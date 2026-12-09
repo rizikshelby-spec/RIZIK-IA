@@ -1,6 +1,7 @@
-/* BACH AI 7.0 - CÉREBRO AVANÇADO (Fusão ChatGPT + Claude, Citação Fiel, Contexto Real & Mídias)
+/* BACH AI 7.0 - CÉREBRO AVANÇADO (Fusão ChatGPT + Claude, Citação Fiel, Contexto Real, Animes & Mídias)
  * - Sem lookbehind (?<!) para rodar sem erro em qualquer celular/Safari.
- * - Integra FusaoEstilo + Praticas + citação inteligente + buscador legal de mídias e YouTube.
+ * - Corrige "Pesquise" / "Procure" / "Certo procure" (com e sem ↩ Responder).
+ * - Corrige recomendações de animes ("Animes para assistir", "Quero animes +18", gêneros).
  */
 
 import { AutoGuard } from "./autoguard.js?v=2";
@@ -91,7 +92,7 @@ function senhaRapida(n = 14) {
 
 /* ---------- Recuperação de Contexto Real do Histórico ---------- */
 
-const RE_RUIDO_HIST = /^(?:ue+|uai+|oxe+|oxente|ah+|oh+|eh+|mas eu falei|eu ja falei|ja falei|mas ja escrevi|ja escrevi|me diga|o que eu faco|e agora|vc que nao entende|voce que nao entende|vc nao entende|vc errando|voce errou|vc erra|pesquisa errada|busca errada|burr[oa]|idiota|copiar|sim|nao|nem se vc procurar mais|eu to te respondendo.*|o deus|mds|pqp|crlh|tabom|ok|entendi|sei sei|so resumiu|k+a*s*k*.*|h+a+h+a+.*|r+s+r+s+.*|dormir kkk)$/;
+const RE_RUIDO_HIST = /^(?:ue+|uai+|oxe+|oxente|ah+|oh+|eh+|mas eu falei|eu ja falei|ja falei|mas ja escrevi|ja escrevi|me diga|o que eu faco|e agora|vc que nao entende|voce que nao entende|vc nao entende|nao entende e|vc errando|voce errou|vc erra|pesquisa errada|busca errada|pesquise|pesquisa|procure|procura|busque|busca|certo procure|ok pesquise|burr[oa]|idiota|copiar|sim|nao|nem se vc procurar mais|eu to te respondendo.*|o deus|mds|pqp|crlh|tabom|ok|entendi|sei sei|so resumiu|k+a*s*k*.*|h+a+h+a+.*|r+s+r+s+.*|dormir kkk)$/;
 
 function recuperarUltimoAssuntoReal(history) {
   const h = Array.isArray(history) ? history : [];
@@ -108,6 +109,17 @@ function recuperarUltimoAssuntoReal(history) {
     return { pergunta: raw, normPerg: n, respostaBot: respBot, idx: i };
   }
   return null;
+}
+
+function extrairTemaDeResposta(texto) {
+  const s = String(texto || "");
+  const m1 = s.match(/Análise Equilibrada\s*[—:-]\s*([^\n*]+)/i);
+  if (m1) return m1[1].replace(/\*\*/g, "").trim();
+  const m2 = s.match(/detalhes específicos de\s*\*\*([^*]+)\*\*/i);
+  if (m2) return m2[1].trim();
+  const m3 = s.match(/PLANO COMPLETO DE VIAGEM\s*[—:-]\s*([^\n(]+)/i);
+  if (m3) return "viagem " + m3[1].trim();
+  return "";
 }
 
 function recuperarUltimasMensagensUser(history, max = 5) {
@@ -490,6 +502,50 @@ const FILMES_GENERO = {
   brasileiro: ["Cidade de Deus (2002)", "O Auto da Compadecida (2000)", "Central do Brasil (1998)", "Bacurau (2019)"]
 };
 
+const ANIMES_GENERO = {
+  adulto: [
+    "**Berserk (1997)** — Fantasia sombria medieval, ação brutal e drama psicológico pesado.",
+    "**Monster** — Suspense policial psicológico maduro, denso e realista.",
+    "**Devilman Crybaby** — Ação intensa, horror e temas adultos extremos (Netflix).",
+    "**Hellsing Ultimate** — Ação sobrenatural visceral com vampiros e combate pesado.",
+    "**Cyberpunk: Edgerunners** — Ficção distópica, violência e drama adulto (Netflix).",
+    "**Vinland Saga** — Drama histórico maduro sobre guerra, vingança e redenção.",
+    "**Parasyte: The Maxim** — Terror sci-fi com tensão psicológica e ação."
+  ],
+  acao: [
+    "**Attack on Titan (Shingeki no Kyojin)** — Ação épica e reviravoltas intensas.",
+    "**Jujutsu Kaisen** — Lutas coreografadas e energia sombria.",
+    "**Demon Slayer (Kimetsu no Yaiba)** — Animação impecável e batalhas emocionantes.",
+    "**Chainsaw Man** — Ação frenética e humor ácido.",
+    "**Solo Leveling** — Evolução rápida e lutas em masmorras."
+  ],
+  terror: [
+    "**Another** — Terror escolar com mistério e mortes inexplicáveis.",
+    "**Parasyte: The Maxim** — Horror corporal e sobrevivência.",
+    "**Higurashi: When They Cry** — Terror psicológico e suspense.",
+    "**Tokyo Ghoul (1ª temp.)** — Fantasia sombria urbana.",
+    "**Death Note** — Suspense psicológico entre gênios."
+  ],
+  romance: [
+    "**Your Name (Kimi no Na wa)** — Filme emocionante de romance e fantasia.",
+    "**Horimiya** — Romance escolar leve e natural.",
+    "**Kaguya-sama: Love Is War** — Comédia romântica inteligente.",
+    "**Fruits Basket (2019)** — Romance e drama familiar profundo."
+  ],
+  comedia: [
+    "**Spy x Family** — Espionagem, família improvisada e muita comédia.",
+    "**One Punch Man** — Sátira de heróis com lutas absurdas.",
+    "**Mob Psycho 100** — Comédia, poderes psíquicos e coração.",
+    "**KonoSuba** — Paródia hilária de mundo de fantasia."
+  ],
+  isekai: [
+    "**Frieren: Beyond Journey's End** — Fantasia contemplativa e emocionante.",
+    "**Fullmetal Alchemist: Brotherhood** — Clássico absoluto de fantasia e aventura.",
+    "**Re:Zero** — Isekai sombrio de viagem no tempo e sobrevivência.",
+    "**That Time I Got Reincarnated as a Slime** — Isekai leve de construção de mundo."
+  ]
+};
+
 const MUSICAS_GENERO = {
   sertanejo: ["Chitãozinho & Xororó — Evidências", "Marília Mendonça — Leão", "Jorge & Mateus — Sosseguei", "Ana Castela — Nosso Quadro"],
   mpb: ["Tim Maia — Gostava Tanto de Você", "Djavan — Oceano", "Chico Buarque — Construção", "Elis Regina & Tom Jobim — Águas de Março"],
@@ -630,6 +686,16 @@ function detectarGeneroFilme(t) {
   return null;
 }
 
+function detectarGeneroAnime(t, raw) {
+  if (/\b(18|adulto|adultos|maduro|maduros|seinen|gore|violento|maiores|pesado|sombrio)\b/.test(t) || /\+18|18\+/.test(raw)) return ["adulto", "Adultos / Maduros (+18)"];
+  if (/acao|luta|shonen|batalha|porrada/.test(t)) return ["acao", "Ação / Shonen"];
+  if (/terror|horror|suspense|psicologico|misterio/.test(t)) return ["terror", "Terror & Suspense"];
+  if (/romance|amor|casal/.test(t)) return ["romance", "Romance"];
+  if (/comedia|engracado|humor/.test(t)) return ["comedia", "Comédia"];
+  if (/isekai|fantasia|magia|outro mundo/.test(t)) return ["isekai", "Fantasia & Isekai"];
+  return null;
+}
+
 function detectarGeneroMusica(t) {
   if (/sertanejo|modao|sofr/.test(t)) return ["sertanejo", "Sertanejo"];
   if (/mpb|classico brasileiro|bossa/.test(t)) return ["mpb", "MPB"];
@@ -663,6 +729,13 @@ async function responderSobreCitacao(t, raw, ctx) {
     return { texto: "Aqui está o trecho citado completo para copiar:\n\n" + wrapCodeFence(alvo, "txt"), origem: "📋 cópia da citação" };
   }
 
+  if (/^(?:(?:certo|ok|blz|beleza|sim|entao|pode)\s+)?(?:pesquis\w*|procur\w*|busc\w*)(?:\s+(?:sobre\s+)?(?:isso|isto|esse assunto|esse tema|ai|aqui|por favor|pfv))?$/.test(t)) {
+    const temaCit = extrairTemaDeResposta(alvo) || ctx.ultimoTema || recuperarUltimoAssuntoReal(ctx.history)?.pergunta || "";
+    if (temaCit) {
+      return { pesquisarTema: temaCit, ultimoTema: temaCit };
+    }
+  }
+
   if (/^(?:mas\s+)?(?:eu\s+)?(?:ja\s+)?(?:falei|disse|respondi|mandei|escrevi)\b/.test(t) || /\b(nao leu|perdeu o fio|estava respondendo|to respondendo)\b/.test(t)) {
     const ant = recuperarUltimoAssuntoReal(ctx.history);
     if (ant) {
@@ -694,10 +767,12 @@ async function responderSobreCitacao(t, raw, ctx) {
       };
     }
 
-    if (ctx.ultimoTema) {
+    const temaCit = extrairTemaDeResposta(alvo) || ctx.ultimoTema;
+    if (temaCit) {
       const jaMostradas = alvo.split(/\n+/).map(l => l.replace(/^[•\-*\s]+/, "").trim()).filter(l => l.length > 20);
       return {
-        pesquisarTema: ctx.ultimoTema,
+        pesquisarTema: temaCit,
+        ultimoTema: temaCit,
         aprofundarOpts: { aprofundar: true, semResumir: true, excluirFrases: jaMostradas }
       };
     }
@@ -917,10 +992,21 @@ async function responder(raw, ctx = {}) {
   }
 
   const ultPerg = ctx.session?.lastBotQuestion || ctx.ultimoBot || "";
-  if (ctx.ultimoTema && /aprofunde|pesquise mais detalhes|detalhe melhor|quer que eu busque|detalhe algum ponto/i.test(ultPerg)) {
+  const temaFollow = extrairTemaDeResposta(ultPerg) || extrairTemaDeResposta(ctx.ultimoBot) || ctx.ultimoTema || recuperarUltimoAssuntoReal(ctx.history)?.pergunta || "";
+  const ehPedidoPesquisaSolta = /^(?:(?:certo|ok|blz|beleza|sim|entao|pode)\s+)?(?:pesquis\w*|procur\w*|busc\w*)(?:\s+(?:sobre\s+)?(?:isso|isto|esse assunto|esse tema|ai|aqui|por favor|pfv))?$/.test(t);
+
+  if (ehPedidoPesquisaSolta && temaFollow) {
+    return { pesquisarTema: temaFollow, ultimoTema: temaFollow };
+  }
+
+  if (temaFollow && /aprofunde|pesquise|detalhe melhor|quer que eu busque|detalhe algum ponto/i.test(ultPerg)) {
     if (/^(?:sim|quero|pode|claro|manda|vai|bora|por favor|pfv)$/.test(t)) {
+      if (/pesquise detalhes específicos/i.test(ultPerg)) {
+        return { pesquisarTema: temaFollow, ultimoTema: temaFollow };
+      }
       return {
-        pesquisarTema: ctx.ultimoTema,
+        pesquisarTema: temaFollow,
+        ultimoTema: temaFollow,
         aprofundarOpts: {
           aprofundar: true,
           semResumir: true,
@@ -1198,8 +1284,35 @@ async function responder(raw, ctx = {}) {
     return { texto: semRepetir("conv-solta", ["Claro! Sobre o que você quer trocar ideia hoje?", "Estou por aqui. Quer conversar sobre algum assunto do dia ou tirar alguma dúvida?"], ctx), origem: "💬 conversa" };
   }
 
-  const pedeRec = /\b(recomenda\w*|indica\w*|suger\w*|lista\w*|melhores|bons|boas|quero assistir|quero ouvir)\b/.test(t);
-  const pedeAtual = /\b(atualizado|atualizados|recente|recentes|de agora|2025|2026|novo|novos|lancamento|lancamentos)\b/.test(t);
+  const pedeRec = /\b(recomenda\w*|indica\w*|suger\w*|lista\w*|melhores|bons|boas|quero assistir|quero ouvir|quero ver|para assistir|pra assistir|para ver|pra ver|para ouvir|pra ouvir)\b/.test(t) ||
+    /^quero\s+(?:um|uma|uns|umas)?\s*(?:filme|filmes|serie|series|anime|animes|musica|musicas)\b/.test(t);
+  const pedeAtual = /\b(atualizado|atualizados|recente|recentes|de agora|2025|2026|novo|novos|lancamento|lancamentos|temporada)\b/.test(t);
+
+  const genAnime = detectarGeneroAnime(t, s);
+  if (/\b(anime|animes)\b/.test(t) && !/\b(pesquis\w*|procur\w*|busc\w*|o que e|significa|historia)\b/.test(t) && (pedeRec || genAnime) && !pedeAtual && !/\b(baixa|baixar|abaixa|abaixar)\b/.test(t)) {
+    if (genAnime) {
+      const [key, nome] = genAnime;
+      const notaAdulto = key === "adulto"
+        ? "\n\n*(Nota: são títulos com temática adulta/sombria +18 disponíveis em streamings; não gero nem busco pornografia explícita.)*"
+        : "";
+      return {
+        texto: "⛩️ **Animes recomendados — " + nome + ":**\n\n" + ANIMES_GENERO[key].map((a, i) => (i + 1) + ". " + a).join("\n") + notaAdulto,
+        origem: "⛩️ recomendações de animes",
+        ultimoTema: "animes " + nome
+      };
+    }
+    return {
+      texto: "⛩️ **Animes muito bem avaliados para assistir:**\n\n" +
+        "• **Ação / Shonen:** Attack on Titan, Jujutsu Kaisen, Demon Slayer, Chainsaw Man\n" +
+        "• **Suspense / Maduro:** Death Note, Monster, Vinland Saga, Berserk (1997)\n" +
+        "• **Aventura / Fantasia:** Fullmetal Alchemist: Brotherhood, Frieren, Hunter x Hunter\n" +
+        "• **Comédia:** Spy x Family, One Punch Man, Mob Psycho 100\n\n" +
+        "Se quiser um estilo específico, peça ex.: `animes de ação`, `animes +18` ou `animes da temporada`!",
+      origem: "⛩️ recomendações de animes",
+      ultimoTema: "animes para assistir"
+    };
+  }
+
   const genMusica = detectarGeneroMusica(t);
   if (genMusica && (pedeRec || (t.split(" ").length <= 4 && !/\b(baixa|baixar|abaixa|abaixar)\b/.test(t))) && !pedeAtual) {
     const [key, nome] = genMusica;
@@ -1216,7 +1329,7 @@ async function responder(raw, ctx = {}) {
   }
 
   if (/\b(serie|series)\b/.test(t) && pedeRec && !pedeAtual) {
-    const termoLimpo = t.replace(/\b(me|recomenda\w*|indica\w*|suger\w*|uma|umas|serie|series|boas|bons|de|para|assistir)\b/g, "").trim();
+    const termoLimpo = t.replace(/\b(me|recomenda\w*|indica\w*|suger\w*|uma|umas|serie|series|boas|bons|de|para|pra|assistir|ver)\b/g, "").trim();
     if (termoLimpo.length >= 3) { const tv = await buscarSeriesTVMaze(termoLimpo); if (tv) return tv; }
     return { texto: "📺 **Séries recomendadas:**\n\n" + SERIES_GERAL.map((s, i) => (i + 1) + ". " + s).join("\n"), origem: "📺 recomendações" };
   }
@@ -1230,7 +1343,10 @@ async function responder(raw, ctx = {}) {
   }
 
   const fusaoResp = FusaoEstilo.analisarComparacaoOuProsContras?.(s, ctx);
-  if (fusaoResp) return fusaoResp;
+  if (fusaoResp) {
+    const temaFusao = extrairTemaDeResposta(fusaoResp.texto);
+    return temaFusao ? { ...fusaoResp, ultimoTema: temaFusao } : fusaoResp;
+  }
 
   for (const [re, resp] of CONHECIMENTO_PRATICO) if (re.test(t)) return { texto: resp, origem: "📚 conhecimento prático" };
 
