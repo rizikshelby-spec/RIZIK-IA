@@ -1,8 +1,7 @@
-/* BACH AI 5.9 - CÉREBRO AVANÇADO (Contexto Real do Histórico + YouTube + Player Vídeo/Áudio + Estilo Claude)
- * - Recupera o último assunto real do histórico quando o usuário diz "Mas eu falei", "Eu já falei", "Nem se procurar mais?".
- * - Busca vídeos reais no YouTube ("abrir youtube ...", "abrir video de ...") e cria cartões clicáveis no chat.
- * - Busca fotos, áudios/músicas e vídeos/filmes em acervo público com player e download no chat.
- * - Implementa "Copiar" direto na última resposta ou citação, além de base de /global transparente.
+/* BACH AI 6.0 - CÉREBRO AVANÇADO (Continuação de Pesquisa, Contexto Real, YouTube & Mídias)
+ * - Trata "Sim / Quero / Pode" após "Quer que eu aprofunde algum desses pontos?".
+ * - Impede "Pesquisa errada" / "Busca errada" de pesquisar a palavra "errada".
+ * - Retoma o último assunto real do histórico em "Mas eu falei" / "Eu já falei".
  */
 
 import { AutoGuard } from "./autoguard.js?v=2";
@@ -81,7 +80,7 @@ function senhaRapida(n = 14) {
 
 /* ---------- Recuperação de Contexto Real do Histórico ---------- */
 
-const RE_RUIDO_HIST = /^(?:ue+|uai+|oxe+|oxente|ah+|oh+|eh+|mas eu falei|eu ja falei|ja falei|vc que nao entende|voce que nao entende|vc nao entende|vc errando|voce errou|vc erra|burr[oa]|idiota|copiar|nem se vc procurar mais|eu to te respondendo.*|o deus|mds|pqp|crlh|tabom|ok|entendi|sei sei|k+a*s*k*.*|h+a+h+a+.*|r+s+r+s+.*)$/;
+const RE_RUIDO_HIST = /^(?:ue+|uai+|oxe+|oxente|ah+|oh+|eh+|mas eu falei|eu ja falei|ja falei|vc que nao entende|voce que nao entende|vc nao entende|vc errando|voce errou|vc erra|pesquisa errada|busca errada|burr[oa]|idiota|copiar|sim|nao|nem se vc procurar mais|eu to te respondendo.*|o deus|mds|pqp|crlh|tabom|ok|entendi|sei sei|k+a*s*k*.*|h+a+h+a+.*|r+s+r+s+.*)$/;
 
 function recuperarUltimoAssuntoReal(history) {
   const h = Array.isArray(history) ? history : [];
@@ -166,23 +165,19 @@ function injetarCardsMidiaNoChat(itens) {
           setTimeout(() => { btnBaixar.disabled = false; btnBaixar.textContent = "⬇️ Baixar"; }, 2200);
         };
         top.append(tit, btnBaixar);
-      } else {
-        const btnAbrirYT = document.createElement("a");
-        btnAbrirYT.href = u;
-        btnAbrirYT.target = "_blank";
-        btnAbrirYT.rel = "noopener noreferrer";
-        btnAbrirYT.textContent = "▶️ Assistir ↗";
-        btnAbrirYT.style.cssText = "padding:5px 10px;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:12px;font-weight:bold;text-decoration:none";
-        top.append(tit, btnAbrirYT);
-      }
 
-      if (item.kind !== "youtube") {
         const linkPagina = document.createElement("a");
         linkPagina.href = urlHttpSegura(item.pagina || u) || u;
         linkPagina.target = "_blank"; linkPagina.rel = "noopener noreferrer";
         linkPagina.textContent = "Fonte ↗";
         linkPagina.style.cssText = "color:var(--accent2);font-size:12px;font-weight:bold;text-decoration:none;padding:0 4px";
         top.append(linkPagina);
+      } else {
+        const btnAbrirYT = document.createElement("a");
+        btnAbrirYT.href = u; btnAbrirYT.target = "_blank"; btnAbrirYT.rel = "noopener noreferrer";
+        btnAbrirYT.textContent = "▶️ Assistir ↗";
+        btnAbrirYT.style.cssText = "padding:5px 10px;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:12px;font-weight:bold;text-decoration:none";
+        top.append(tit, btnAbrirYT);
       }
 
       card.appendChild(top);
@@ -230,10 +225,7 @@ async function buscarVideosYouTube(busca) {
   const out = [], seen = new Set();
   for (const m of ms) {
     let link = m[2];
-    try {
-      const u = new URL(link);
-      if (u.hostname.includes("duckduckgo.com")) link = u.searchParams.get("uddg") || link;
-    } catch {}
+    try { const u = new URL(link); if (u.hostname.includes("duckduckgo.com")) link = u.searchParams.get("uddg") || link; } catch {}
     const seguro = urlHttpSegura(link);
     if (!seguro || seen.has(seguro) || !/(?:youtube\.com\/watch|youtu\.be\/)/i.test(seguro)) continue;
     seen.add(seguro);
@@ -312,7 +304,7 @@ async function tratarPedidoMidiaBaixar(t, raw) {
     return {
       texto: "⚖️ **Sobre torrents:**\n\n" +
         "• **Não busco nem indico torrents piratas** de filmes, séries, jogos ou músicas protegidos por direitos autorais.\n" +
-        "• Um navegador no GitHub Pages também não tem motor BitTorrent embutido para baixar arquivos `.torrent` sozinho.\n" +
+        "• O navegador também não tem motor BitTorrent embutido.\n" +
         "• Para **mídias livres e legais** (domínio público / Creative Commons), posso buscar vídeos, filmes clássicos, áudios e fotos direto aqui no chat — ex.: `baixar filme chaplin` ou `baixar video nasa`!",
       origem: "⚖️ mídia legal"
     };
@@ -620,16 +612,13 @@ function responderSobreCitacao(t, raw, ctx) {
     const ant = recuperarUltimoAssuntoReal(ctx.history);
     if (ant) {
       return {
-        texto: "Você tem razão — você tinha falado sobre **“" + ant.pergunta + "”**.\n\nQuer que eu busque na web mais detalhes sobre esse tema (sinopse, notícias ou onde assistir/ouvir oficialmente) ou prefere mudar de assunto?",
+        texto: "Você tem razão — você tinha falado sobre **“" + ant.pergunta + "”**.\n\nQuer que eu busque na web mais detalhes sobre esse tema ou prefere perguntar outra coisa?",
         origem: "🧠 retomada de contexto"
       };
     }
   }
   if (/\b(oq vc errou|o que voce errou|oque voce errou|qual erro)\b/.test(t)) {
-    return {
-      texto: "Sobre **“" + trecho + retic + "”**: a resposta anterior ficou genérica em vez de seguir direto o que você tinha perguntado antes. Me diga em uma frase o assunto que você quer ver agora!",
-      origem: "🔄 explicação"
-    };
+    return { texto: "Sobre **“" + trecho + retic + "”**: a resposta anterior ficou genérica em vez de seguir direto o que você perguntou antes. Me diga em uma frase o que você quer ver agora!", origem: "🔄 explicação" };
   }
   if (/^(?:e |mas )?(?:isso|isto|ele|ela)\s+(?:e|eh|ta|esta)?\s*(?:bom|boa|ruim|verdade|serio|certo|normal)$/.test(t) ||
       /^(?:serio|jura|mesmo|como assim|por que|porque|nao entendi|gostei|legal|daora|interessante|nao concordo|explica|discordo|verdade|concordo)$/.test(t)) {
@@ -663,18 +652,35 @@ async function responder(raw, ctx = {}) {
     if (respCit) return respCit;
   }
 
-  // 1) "Copiar" sozinho (copia última resposta ou explica como copiar tudo)
-  if (/^(?:copiar|copia|me da pra copiar)$/.test(t)) {
-    const alvoCopiar = ctx.alvo || ctx.ultimoBot;
-    if (alvoCopiar) {
-      return {
-        texto: "📋 Aqui está a última resposta pronta para copiar (ou digite `/copiar` para baixar a conversa inteira):\n\n" + wrapCodeFence(alvoCopiar, "txt"),
-        origem: "📋 cópia"
-      };
+  // 0) Resposta afirmativa ("Sim / Quero / Pode") quando a BACH perguntou se quer aprofundar a pesquisa
+  const ultPerg = ctx.session?.lastBotQuestion || ctx.ultimoBot || "";
+  if (ctx.ultimoTema && /aprofunde|pesquise mais detalhes|detalhe melhor|quer que eu busque/i.test(ultPerg)) {
+    if (/^(?:sim|quero|pode|claro|manda|vai|bora|por favor|pfv)$/.test(t)) {
+      return { pesquisarTema: ctx.ultimoTema + " explicacao completa detalhes" };
     }
   }
 
-  // 2) Continuações de contexto ("Nem se vc procurar mais?", "Mas eu falei", "Eu ja falei")
+  // 1) "Pesquisa errada" / "Busca errada" / "Revisar todos os erros"
+  if (/^(?:pesquisa|busca)\s+(?:errada|ruim|horrivel|falsa|nada a ver|inutil|bosta)$/.test(t)) {
+    const ant = recuperarUltimoAssuntoReal(ctx.history);
+    return {
+      texto: "Desculpa! Essa busca saiu fora do ponto" + (ant ? " em **“" + ant.pergunta + "”**" : "") + ". Me diga com outras palavras o que você queria saber que eu pesquiso certinho!",
+      origem: "🔄 autocorreção"
+    };
+  }
+  if (/^(?:revisar|revisa|ver|mostrar|mostra)\s+(?:todos?\s+)?(?:os\s+|suas?\s+)?erros(?:\s+do\s+chat)?$/.test(t)) {
+    return { texto: AutoGuard.diagnose() + "\n\n💡 Para auditar as falhas de conversa deste chat, digite `/auditar`.", origem: "🩺 diagnóstico" };
+  }
+
+  // 2) "Copiar" sozinho
+  if (/^(?:copiar|copia|me da pra copiar)$/.test(t)) {
+    const alvoCopiar = ctx.alvo || ctx.ultimoBot;
+    if (alvoCopiar) {
+      return { texto: "📋 Aqui está a última resposta pronta para copiar (ou digite `/copiar` para baixar a conversa inteira):\n\n" + wrapCodeFence(alvoCopiar, "txt"), origem: "📋 cópia" };
+    }
+  }
+
+  // 3) Continuações de contexto ("Nem se vc procurar mais?", "Mas eu falei", "Eu ja falei")
   if (/^(?:nem\s+se\s+(?:voce|vc)\s+procurar(?:\s+mais)?|procura\s+(?:mais|direito)|tenta\s+procurar|busca\s+mesmo\s+assim)$/.test(t)) {
     const ant = recuperarUltimoAssuntoReal(ctx.history);
     const uBot = String(ctx.ultimoBot || "");
@@ -690,14 +696,11 @@ async function responder(raw, ctx = {}) {
   if (/^(?:mas\s+)?(?:eu\s+)?(?:ja\s+)?(?:falei|disse|respondi|mandei)(?:\s+isso|\s+ai)?$|\b(?:eu\s+te\s+respondi|fiz\s+uma\s+pergunta\s+ao\s+mesmo\s+tempo)\b/.test(t)) {
     const ant = recuperarUltimoAssuntoReal(ctx.history);
     if (ant) {
-      return {
-        texto: "Peguei o fio de volta — o último assunto válido que você mandou foi **“" + ant.pergunta + "”**.\n\nQuer que eu faça uma busca na web sobre isso ou prefere perguntar de outro jeito?",
-        origem: "🧠 retomada de contexto"
-      };
+      return { texto: "Peguei o fio de volta — o último assunto válido que você mandou foi **“" + ant.pergunta + "”**.\n\nQuer que eu faça uma busca na web sobre isso ou prefere perguntar de outro jeito?", origem: "🧠 retomada de contexto" };
     }
   }
 
-  // 3) Chat Global (/global)
+  // 4) Chat Global (/global)
   if (/^\/?global$/.test(t) || /\b(?:chat\s+global|sala\s+global)\b/.test(t)) {
     return {
       texto: "🌐 **Sobre o Chat Global na BACH AI:**\n\n" +
@@ -708,7 +711,7 @@ async function responder(raw, ctx = {}) {
     };
   }
 
-  // 4) Abrir YouTube / vídeos do YouTube direto com cartão clicável
+  // 5) Abrir YouTube / vídeos do YouTube direto
   const mYT = s.match(/^(?:abre|abrir|manda|busca|procura|quero\s+ver)\s+(?:o\s+)?youtube(?:\s+(?:com|sobre|de|para))?\s*(.*)$/i)
     || s.match(/^(?:abre|abrir)\s+(?:um\s+)?v[íi]deo\s+(?:d[eoa]s?\s+|sobre\s+)?(.+)$/i);
   if (mYT) {
@@ -733,7 +736,7 @@ async function responder(raw, ctx = {}) {
     };
   }
 
-  // 5) Datas, fuso, idioma, identidade, arquitetura
+  // 6) Datas, fuso, idioma, identidade, arquitetura
   const dtResp = responderDataRapida(t);
   if (dtResp) return { texto: dtResp, origem: "📅 calendário" };
 
@@ -779,7 +782,6 @@ async function responder(raw, ctx = {}) {
     return { texto: "Links de texto/código eu leio e resumo; para buscar fotos, áudios ou vídeos livres para ouvir/baixar, peça `baixar foto de ...`, `baixar audio de ...` ou `abrir youtube ...`!", origem: "📥 como funciona" };
   }
 
-  // Perguntas clássicas estilo prints
   if (/^(?:qual|quem)\s+(?:e\s+)?(?:o\s+)?melhor\s+jogador\s+(?:de\s+futebol\s+)?do\s+mundo(?:\s+(?:hoje|atualmente|agora|2026))?$/.test(t)) {
     return {
       texto: "Essa é uma pergunta sem resposta única — depende muito do critério!\n\n" +
@@ -825,12 +827,12 @@ async function responder(raw, ctx = {}) {
     return { texto: "Sem problema, pode mandar! Pergunta “besta” também é pergunta — se bater uma curiosidade aleatória, manda aí. 😊", origem: "💬 conversa" };
   }
 
-  // 6) Buscador de mídias livres (e recusa de torrent pirata)
+  // 7) Buscador de mídias livres (e recusa de torrent pirata)
   const midiaResp = await tratarPedidoMidiaBaixar(t, s);
   if (midiaResp) return midiaResp;
 
-  if (/\bgta\b/.test(t) && /\b(baixar|abaixar|abaixo|instalar|link|celular|pc|ios|android)\b/.test(t)) {
-    return { pesquisarTema: "como baixar gta para celular " + t };
+  if (/\btorrent\b/i.test(t) || (/\bgta\b/.test(t) && /\b(baixar|abaixar|abaixo|instalar|link|celular|pc|ios|android)\b/.test(t))) {
+    if (/\bgta\b/.test(t)) return { pesquisarTema: "como baixar gta para celular " + t };
   }
 
   if (/\bpc\b.*\b(barato|vale a pena|compensa)\b.*\b(net|internet|online)\b/.test(t)) {
