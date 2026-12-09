@@ -1,7 +1,7 @@
-/* BACH AI 6.2 - SABER 4.4 (Filtro PT-BR, Anti-Espanhol, Aprofundamento Real & Alertas)
- * - Penaliza resultados em inglês E espanhol para manter respostas em português.
- * - Suporta opts.aprofundar + opts.excluirFrases para nunca repetir texto em "Aprofunde".
- * - Trata alertas meteorológicos (INMET/Defesa Civil) como atualidade e bloqueia buscas vazias ("Me diga??").
+/* BACH AI 6.3 - SABER 5.0 (Filtro PT-BR Rigoroso, Anti-Espanhol/Inglês, Modo Completo Sem Resumir)
+ * - Bloqueia resultados em espanhol e inglês com penalidade forte e lista refinada sem falsos positivos.
+ * - Normaliza pontuação/acentos em excluirFrases para `Aprofunde` nunca repetir frases já mostradas.
+ * - Suporta opts.semResumir e opts.aprofundar trazendo até 8–10 frases ricas e completas.
  */
 
 const KB_KEY = "bach_conhecimento_v2";
@@ -19,7 +19,7 @@ const STOP = new Set((
   "perguntando pergunto pergunta perguntas responde responda responder respondendo esqueceu esqueci esquecer lembra lembro lembrar " +
   "serve servem servir servisse presta errando errado errada corrigir arrumar falou disse respondeu travou rir chutar " +
   "fica ficam tipo tip coisa coisas tudo querer escrever escrevi saber sabe sabia precisa precisam forma maneira jeito " +
-  "entendi entendeu tabom so legal besta"
+  "entendi entendeu tabom so legal besta completo completa detalhado detalhada resumir"
 ).split(" "));
 
 const INTENCAO_STOP = new Set((
@@ -27,6 +27,7 @@ const INTENCAO_STOP = new Set((
 ).split(" "));
 
 const norm = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const normPlano = t => norm(t).replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
 
 function hostPrivadoOuLocal(hostname) {
   const h = String(hostname || "").toLowerCase().replace(/^\[|\]$/g, "");
@@ -62,6 +63,8 @@ function expandirGirias(t) {
     .replace(/\bpeneu\b/g, "pneu")
     .replace(/\bcaburador\b/g, "carburador")
     .replace(/\bem cada\b/g, "em casa")
+    .replace(/\bniva esperanca\b/g, "nova esperanca")
+    .replace(/\bfletando\b/g, "flertando")
     .replace(/\b(da )?onda\b/g, "$1honda")
     .replace(/\b(para|como)\s+dormi\b/g, "$1 dormir")
     .replace(/\bpisodios\b/g, "episodios");
@@ -83,7 +86,7 @@ function topWords(text, n = 8) {
 
 function sentences(text) {
   const t = String(text || "").slice(0, 120000).replace(/\s+/g, " ");
-  return (t.match(/[^.!?]+[.!?]+/g) || [t]).map(s => s.trim()).filter(s => s.length >= 35 && s.length <= 420);
+  return (t.match(/[^.!?]+[.!?]+/g) || [t]).map(s => s.trim()).filter(s => s.length >= 35 && s.length <= 550);
 }
 
 function best(list, scoreFn, k) {
@@ -96,7 +99,7 @@ function best(list, scoreFn, k) {
     .map(x => x.s);
 }
 
-function summarize(text, k = 4) {
+function summarize(text, k = 5) {
   const f = freq(kwAssunto(text));
   return best(sentences(text), s => {
     const w = kwAssunto(s);
@@ -148,16 +151,16 @@ function analyzeCode(text) {
 function lerTexto(text) {
   const sample = String(text || "").slice(0, 400000);
   if (isCode(sample)) return analyzeCode(sample);
-  const resumo = summarize(sample, 4);
+  const resumo = summarize(sample, 5);
   const palavras = sample.trim().split(/\s+/).length;
   let out = "📖 Li o texto: " + palavras + " palavras.";
-  if (resumo.length) out += "\n\nResumo:\n• " + resumo.join("\n• ");
+  if (resumo.length) out += "\n\nPontos principais:\n• " + resumo.join("\n• ");
   const k = topWords(sample);
   if (k.length) out += "\n\nAssuntos principais: " + k.join(", ") + ".";
   return out;
 }
 
-/* ---------- Guias Seguros de Jogos & Pesquisas Populares ---------- */
+/* ---------- Guias Seguros de Jogos ---------- */
 
 function guiaJogoCelular(qn) {
   const querBaixarOuJogar = /\b(baixar|instalar|download|jogar|onde|tem|roda|funciona|celular|android|iphone|ios|mobile|apk|link)\b/.test(qn);
@@ -274,7 +277,7 @@ async function buscarAnimesJikan(qn, assunto, progresso) {
     const nota = a.score ? " • Nota " + a.score : "";
     const eps = a.episodes ? " (" + a.episodes + " eps)" : "";
     const gen = (a.genres || []).slice(0, 3).map(g => g.name).join(", ");
-    return (i + 1) + ". " + a.title + eps + nota + (gen ? " — " + gen : "");
+    return (i + 1) + ". **" + a.title + "**" + eps + nota + (gen ? " — " + gen : "");
   });
 
   return {
@@ -315,7 +318,6 @@ function limparConsulta(q) {
     termos: termosAssunto.length ? termosAssunto : termosTodos
   };
 }
-
 function paragrafos(texto) {
   const corte = String(texto || "").split(/\n(?:Ver também|Referências|Ligações externas|Notas|Bibliografia|Leitura adicional)\s*\n/)[0];
   const out = [];
@@ -339,7 +341,7 @@ function resumirDesambiguacao(texto, titulo) {
     .filter(l => l.length > 18 && !/^(Ver também|Ligações externas|Referências)/i.test(l) && !DESAMBIGUA.test(l));
   if (!linhas.length) return null;
   return "**“" + titulo + "”** pode se referir a vários temas:\n\n• " +
-    linhas.slice(0, 5).join("\n• ") +
+    linhas.slice(0, 6).join("\n• ") +
     "\n\nQual deles você procura?";
 }
 
@@ -449,7 +451,7 @@ async function web(q) {
     const ini = ms[i].index + ms[i][0].length;
     const fim = i + 1 < ms.length ? ms[i + 1].index : txt.length;
     const titulo = limparMd(ms[i][1]);
-    let snippet = limparMd(txt.slice(ini, fim)).replace(/…+|\.{3,}\s*$/g, "").trim().slice(0, 340);
+    let snippet = limparMd(txt.slice(ini, fim)).replace(/…+|\.{3,}\s*$/g, "").trim().slice(0, 420);
     if (snippet && !/[.!?]$/.test(snippet)) snippet += ".";
     if (titulo.length < 4) continue;
     seen.add(linkSeguro);
@@ -458,21 +460,25 @@ async function web(q) {
   return out;
 }
 
-const pareceIngles = t => /\b(the|was|were|is|are|with|from|which|that|developed|publicly|revealed|based)\b/i.test(t) &&
-  !/[ãõçáéíóúâêô]/i.test(t);
+const pareceIngles = t =>
+  !/[ãõçáéíóúâêôà]/i.test(t) &&
+  /\b(the|was|were|are|with|from|which|that|developed|publicly|revealed|based|how to|you can|your|this|these|those|and the|for the|in the)\b/i.test(t);
 
-const pareceEspanhol = t =>
-  !/[ãõçê]/i.test(t) &&
-  /\b(los|las|una|unos|unas|propietarios|continuacion|paso\s+a\s+paso|dificultad|perdida|puede|pueden|mantenimiento|neumaticos|carburar\s+una|moto\s+150\s+,\s+pensada|al\s+ralenti)\b/i.test(norm(t));
+const pareceEspanhol = t => {
+  if (/[ãõçêâôà]/i.test(t)) return false;
+  if (/[¿¡ñ]/.test(t)) return true;
+  const n = norm(t);
+  return /\b(los|las|una|unos|unas|muy|pero|tambien|despues|ademas|mientras|aunque|segun|hacia|hasta|muchos|muchas|encuentran|propietarios|tironeos|perdida|combustible|dificultad|mantener|encendido|ralenti|continuacion|presenta|expertas|realizarlo|requiere|equipamiento|complejo|neumaticos|bujia|aceite|frenos|coche|coches|llanta|llantas|talleres|herramientas|paso a paso|a continuacion|se presenta|en el|en los|en las|de los|de las|es un|es una|para una|con una|al ralenti|no se requiere|y (?:los|las|el|un|una|su|para|con|en|se|no))\b/i.test(n);
+};
 
 function filtrar(links, qs, permiteAdulto = false, anoAtual = "") {
   const ranq = links.filter(l => permiteAdulto || !CONTEUDO_ADULTO.test(l.titulo + " " + l.snippet + " " + l.url)).map(l => {
     const texto = l.titulo + " " + l.snippet;
     const k = new Set(kr(texto));
     const hits = [...qs].filter(w => k.has(w)).length;
-    const bonusPT = /pt\.wikipedia|\.br\/|brasilescola|todamateria|significados|mundoeducacao|bbc\.|g1\.globo|ge\.globo|uol|techtudo|canaltech|tudocelular|adorocinema|omelete|tecmundo|play\.google|apps\.apple|tuasaude|drauziovarella|minhavida|msdmanuals|carrodegaragem|bonopneus/i.test(l.url) ? 3 : 0;
-    const penEn = (/en\.wikipedia/i.test(l.url) || pareceIngles(texto)) ? -3 : 0;
-    const penEs = (/es\.wikipedia|\.es\/|motodinamia/i.test(l.url) || pareceEspanhol(texto)) ? -5 : 0;
+    const bonusPT = /pt\.wikipedia|\.br\/|brasilescola|todamateria|significados|mundoeducacao|bbc\.|g1\.globo|ge\.globo|uol|techtudo|canaltech|tudocelular|adorocinema|omelete|tecmundo|play\.google|apps\.apple|tuasaude|drauziovarella|minhavida|msdmanuals|carrodegaragem|bonopneus|motonline|mobiauto|quatrorodas|panelinha|tudogostoso|receiteria/i.test(l.url) ? 4 : 0;
+    const penEn = (/en\.wikipedia/i.test(l.url) || pareceIngles(texto)) ? -12 : 0;
+    const penEs = (/es\.wikipedia|\.es\/|\.mx\/|\.ar\/|\.co\/|\.cl\/|motodinamia|soymotero|mundomotero|formulamoto|todocircuito|autofacil|motorpasion/i.test(l.url) || pareceEspanhol(texto)) ? -15 : 0;
     const bonusAno = anoAtual && (texto.includes(anoAtual) || texto.includes(String(Number(anoAtual) - 1))) ? 3 : 0;
     return { ...l, hits, v: hits * 2 + bonusPT + penEn + penEs + bonusAno };
   });
@@ -490,19 +496,19 @@ function cleanPage(t) {
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/https?:\/\/\S+/g, " ")
     .replace(/[#*_`>|]/g, " ")
-    .slice(0, 35000);
+    .slice(0, 45000);
 }
 
 async function readPage(link, qs) {
   const linkSeguro = urlPublicaSegura(link?.url);
   if (!linkSeguro) return [];
-  const txt = cleanPage(await get("https://r.jina.ai/" + linkSeguro, 10000));
+  const txt = cleanPage(await get("https://r.jina.ai/" + linkSeguro, 11000));
   return best(paragrafos(txt), s => {
     if (pareceIngles(s) || pareceEspanhol(s)) return 0;
     const n = new Set(kr(s));
     const hits = [...qs].filter(w => n.has(w)).length;
-    return hits ? hits * 3 + (s.length > 60 && s.length < 360 ? 1 : 0) : 0;
-  }, 12);
+    return hits ? hits * 3 + (s.length > 60 && s.length < 480 ? 1 : 0) : 0;
+  }, 16);
 }
 
 /* ---------- Ler links colados ---------- */
@@ -566,7 +572,7 @@ function buscarConhecimento(texto) {
   return top.resumo;
 }
 
-/* ---------- Montar a resposta limpa (Estilo Claude) ---------- */
+/* ---------- Montar a resposta completa ---------- */
 
 const LIXO = /(cookie|copyright|©|todos os direitos|pol[ií]tica de privacidade|termos de uso|inscreva|assine|newsletter|clique aqui|leia mais|compartilhe|whatsapp|facebook|instagram|login|cadastr|publicidade|an[uú]ncio|aceitar|menu principal|veja também|ver também)/i;
 
@@ -587,25 +593,26 @@ function jac(a, b) {
 
 function fraseJaExcluida(s, excluirSets) {
   if (!excluirSets.length) return false;
+  const snp = normPlano(s);
   const k = new Set(kr(s));
   for (const ex of excluirSets) {
-    if (ex.raw && norm(s).includes(ex.raw)) return true;
-    if (ex.k.size && jac(k, ex.k) >= 0.72) return true;
+    if (ex.raw && (snp.includes(ex.raw) || ex.raw.includes(snp.slice(0, 65)))) return true;
+    if (ex.k.size && jac(k, ex.k) >= 0.58) return true;
   }
   return false;
 }
 
-function candidatas(fontes, qs, permiteAdulto = false, anoAtual = "", excluirFrases = []) {
+function candidatas(fontes, qs, permiteAdulto = false, anoAtual = "", excluirFrases = [], maxFraseLen = 540) {
   const out = [];
   const excluirSets = (Array.isArray(excluirFrases) ? excluirFrases : [])
     .map(f => String(f || "").trim())
-    .filter(f => f.length > 20)
-    .map(f => ({ raw: norm(f).slice(0, 80), k: new Set(kr(f)) }));
+    .filter(f => f.length > 18)
+    .map(f => ({ raw: normPlano(f).slice(0, 90), k: new Set(kr(f)) }));
 
   fontes.forEach((f, fi) => {
     f.frases.forEach((raw, pos) => {
       const s = limparFrase(raw);
-      if (s.length < 35 || s.length > 360 || LIXO.test(s) || !/[.!][)"'”»]?$/.test(s) || /^(R|P|Q|A):\s/.test(s)) return;
+      if (s.length < 35 || s.length > maxFraseLen || LIXO.test(s) || !/[.!][)"'”»]?$/.test(s) || /^(R|P|Q|A):\s/.test(s)) return;
       if (!permiteAdulto && CONTEUDO_ADULTO.test(s)) return;
       if (/^[,;:)\]]/.test(s) || !/^[A-ZÁÉÍÓÚÂÊÔÃÕÇ0-9"“]/.test(s)) return;
       if (pareceIngles(s) || pareceEspanhol(s)) return;
@@ -618,7 +625,7 @@ function candidatas(fontes, qs, permiteAdulto = false, anoAtual = "", excluirFra
       if (f.primario && f.tituloStems) {
         const nao = [...qs].filter(w => !f.tituloStems.has(w));
         const achou = nao.filter(w => k.has(w)).length;
-        if (nao.length ? !achou && !lead : pos >= 6) return;
+        if (nao.length ? !achou && !lead : pos >= 8) return;
         hits = qs.size - nao.length + achou;
         cob = qs.size ? hits / qs.size : 0;
       } else if (!hits && !lead) return;
@@ -629,7 +636,7 @@ function candidatas(fontes, qs, permiteAdulto = false, anoAtual = "", excluirFra
   return out;
 }
 
-function escolher(c, qs, pedeLista, n = 4, ehAtual = false) {
+function escolher(c, qs, pedeLista, n = 6, ehAtual = false) {
   const temPrincipal = c.some(x => x.principal);
   const N = c.length || 1;
   const df = {};
@@ -637,7 +644,7 @@ function escolher(c, qs, pedeLista, n = 4, ehAtual = false) {
   const avg = c.reduce((a, x) => a + x.len, 0) / N || 1;
   const idf = w => Math.log(1 + (N - (df[w] || 0) + 0.5) / ((df[w] || 0) + 0.5));
   const k1 = 1.2, b = 0.75;
-  const minCob = qs.size <= 1 ? 1 : 0.45;
+  const minCob = qs.size <= 1 ? 1 : 0.4;
 
   c.forEach(x => {
     let bm = 0;
@@ -645,9 +652,9 @@ function escolher(c, qs, pedeLista, n = 4, ehAtual = false) {
     x.apoio = new Set(c.filter(y => y.fi !== x.fi && jac(x.k, y.k) > 0.25).map(y => y.fi)).size;
     const lista = pedeLista && (x.s.match(/,/g) || []).length >= 2 ? 1.5 : 0;
     const bonusAtual = ehAtual ? (x.temAnoAtual ? 5 : (x.wiki ? -3 : 0)) : 0;
-    const penEn = x.emIngles ? -2.5 : 0;
+    const penEn = x.emIngles ? -4 : 0;
     x.v = bm + 3 * x.cob + 1.5 * x.apoio + (x.wiki ? 1 : 0) + (x.lead ? 5 : 0) + (x.principal ? 3 : 0) + lista + bonusAtual + penEn;
-    if (x.wiki && !x.principal && temPrincipal) x.v -= 5;
+    if (x.wiki && !x.principal && temPrincipal) x.v -= 4;
   });
 
   const ok = c.filter(x => x.lead || x.cob >= minCob).sort((a, b2) => b2.v - a.v);
@@ -660,11 +667,12 @@ function escolher(c, qs, pedeLista, n = 4, ehAtual = false) {
   return { sel, total: c.length };
 }
 
-function compor(q, fontes, n = 4, permiteAdulto = false, ehAtual = false, anoAtual = "", excluirFrases = []) {
+function compor(q, fontes, n = 6, permiteAdulto = false, ehAtual = false, anoAtual = "", excluirFrases = [], completo = false) {
   const qk = kwAssunto(q);
   const qs = new Set((qk.length ? qk : kw(q)).map(radical));
   const pedeLista = /^\s*(quais|quantos|quantas|cite|liste|tipos|exemplos|melhores)\b|\b(cores|tipos|exemplos|lista|membros|integrantes|filmes|series|jogos)\b/i.test(norm(q));
-  const { sel: escolhidas } = escolher(candidatas(fontes, qs, permiteAdulto, anoAtual, excluirFrases), qs, pedeLista, Math.min(6, n), ehAtual);
+  const maxItens = completo ? Math.min(10, n) : Math.min(8, n);
+  const { sel: escolhidas } = escolher(candidatas(fontes, qs, permiteAdulto, anoAtual, excluirFrases, completo ? 650 : 520), qs, pedeLista, maxItens, ehAtual);
   if (!escolhidas.length) return null;
   if (qs.size >= 2 && !escolhidas.some(x => x.lead || x.cob >= 0.4)) return null;
 
@@ -672,7 +680,7 @@ function compor(q, fontes, n = 4, permiteAdulto = false, ehAtual = false, anoAtu
   const usados = [...new Set(sel.map(x => x.fi))].sort((a, b) => a - b);
   const [primeira, ...resto] = sel;
 
-  let corpo = (excluirFrases?.length ? "Mais detalhes encontrados:\n\n• " + primeira.s : primeira.s);
+  let corpo = (excluirFrases?.length ? "🔎 **Mais detalhes sobre o assunto:**\n\n• " + primeira.s : primeira.s);
   if (resto.length) corpo += (excluirFrases?.length ? "\n" : "\n\n") + resto.map(x => "• " + x.s).join("\n");
 
   const principal = fontes.some(f => f.primario);
@@ -681,12 +689,13 @@ function compor(q, fontes, n = 4, permiteAdulto = false, ehAtual = false, anoAtu
   const conf = principal && (apoio >= 1 || forte >= 2) ? "alta" : principal || apoio >= 1 || (usados.length >= 2 && forte >= 1) ? "média" : "baixa";
 
   const dominios = usados.slice(0, 3).map(fi => fontes[fi].dominio || fontes[fi].nome.split(" — ")[0]).filter(Boolean);
-  let t = corpo + "\n\nQuer que eu aprofunde algum desses pontos ou pesquise mais detalhes? 🙂" +
+  let t = corpo +
+    (completo ? "" : "\n\nSe quiser que eu detalhe algum ponto específico, é só pedir!") +
     (dominios.length ? "\n\n*Fontes: " + [...new Set(dominios)].join(" • ") + "*" : "");
-  return { texto: t, corpo, conf, usados: usados.slice(0, 2) };
+  return { texto: t, corpo, conf, usados: usados.slice(0, 3) };
 }
 
-const PALAVRAS_GENERICAS_SOLTAS = /^(serve|fazer|falar|dizer|diga|diz|ver|ter|ir|vir|dar|saber|poder|querer|achar|ficar|melhorar|posso|audio|rir|travou|arrumar|esqueceu|lembra|perguntando|pergunto|respondi|respondeu|entendeu|entendi|certo|errado|errada|chega|chegando|amanha|ontem|fofoca|fofocas|gerar)$/;
+const PALAVRAS_GENERICAS_SOLTAS = /^(serve|fazer|falar|dizer|diga|diz|ver|ter|ir|vir|dar|saber|poder|querer|achar|ficar|melhorar|posso|audio|rir|travou|arrumar|esqueceu|lembra|perguntando|pergunto|respondi|respondeu|entendeu|entendi|certo|errado|errada|chega|chegando|amanha|ontem|fofoca|fofocas|gerar|resumiu|escrevi)$/;
 
 async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}) {
   const qn = expandirGirias(q);
@@ -730,6 +739,7 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   const qs = new Set(qk.map(radical));
   const fontes = [];
   let desambigInfo = null;
+  const completo = Boolean(opts.semResumir || opts.aprofundar);
 
   if (!info.ehAtualidade && !info.ehTutorial && !info.ehSaudeOuEfeito) {
     progresso("📚 Consultando a Wikipédia...");
@@ -737,7 +747,7 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
       const resWiki = await wiki(entidade, kwAssunto(entidade).length ? kwAssunto(entidade) : qk, info.permiteAdulto, info.ehPessoa);
       desambigInfo = resWiki.desambigInfo;
       resWiki.artigos.forEach((p, i) => fontes.push({
-        nome: "Wikipédia: " + p.titulo, dominio: "Wikipédia", url: p.url, frases: paragrafos(p.texto).slice(0, 400), wiki: true,
+        nome: "Wikipédia: " + p.titulo, dominio: "Wikipédia", url: p.url, frases: paragrafos(p.texto).slice(0, 450), wiki: true,
         primario: i === 0 && p.cob >= 0.65, tituloStems: new Set(kr(p.titulo))
       }));
     } catch (e) { console.warn("wiki", e); }
@@ -757,41 +767,41 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
     : (info.webQuery.length >= assunto.length ? info.webQuery : assunto);
 
   try { links = await web(consultaWeb); } catch (e) { console.warn("web", e); }
-  if (opts.aprofundar || ((fundo || opts.semLimite || info.ehTutorial || info.ehSaudeOuEfeito) && links.length < 3)) {
+  if (completo || fundo || opts.semLimite || info.ehTutorial || info.ehSaudeOuEfeito || links.length < 3) {
     try {
       const extra = opts.aprofundar
-        ? (info.webQuery || assunto) + " guia completo detalhes"
+        ? (info.webQuery || assunto) + " passo a passo completo dicas"
         : info.ehAtualidade ? assunto + " " + (Number(anoAtual) - 1) + " " + anoAtual
         : info.ehSaudeOuEfeito ? assunto + " riscos saude"
-        : info.ehTutorial ? assunto + " passo a passo"
+        : info.ehTutorial ? assunto + " passo a passo completo"
         : info.ehLancamento ? assunto + " lancou"
-        : assunto + " resumo";
+        : assunto + " explicacao completa";
       const mais = await web(extra);
       const vistos = new Set(links.map(l => l.url));
       mais.forEach(l => { if (!vistos.has(l.url)) links.push(l); });
     } catch (e) { console.warn("web2", e); }
   }
 
-  progresso("🧹 Filtrando " + links.length + " resultado(s)...");
+  progresso("🧹 Filtrando " + links.length + " resultado(s) em português...");
   links = filtrar(links, qs, info.permiteAdulto, info.ehAtualidade ? anoAtual : "");
   const webFontes = links.map(l => ({ nome: host(l.url), dominio: host(l.url), url: l.url, frases: l.snippet ? [l.snippet] : [] }));
   fontes.push(...webFontes);
 
-  const maxPaginas = opts.aprofundar ? 6 : (opts.semLimite ? 6 : 4);
-  if ((fundo || opts.aprofundar || opts.semLimite || info.ehTutorial || info.ehSaudeOuEfeito) && webFontes.length) {
-    progresso("📖 Lendo as melhores fontes...");
+  const maxPaginas = completo ? 6 : (opts.semLimite ? 6 : 4);
+  if ((fundo || completo || opts.semLimite || info.ehTutorial || info.ehSaudeOuEfeito) && webFontes.length) {
+    progresso("📖 Lendo conteúdo completo das fontes...");
     await Promise.allSettled(webFontes.slice(0, maxPaginas).map(async f => {
       f.frases.push(...await readPage(f, qs));
     }));
   }
 
-  progresso("🧩 Organizando a resposta...");
-  const nFrases = opts.aprofundar ? 5 : 4;
-  const r = compor(assunto, fontes, nFrases, info.permiteAdulto, info.ehAtualidade, anoAtual, opts.excluirFrases || []);
+  progresso("🧩 Organizando resposta completa...");
+  const nFrases = completo ? 8 : 6;
+  const r = compor(assunto, fontes, nFrases, info.permiteAdulto, info.ehAtualidade, anoAtual, opts.excluirFrases || [], completo);
   if (!r) {
     if (opts.aprofundar && fontes.length) {
       return {
-        texto: "Esses já são os principais detalhes em português que encontrei nas fontes sobre **" + assunto + "**.\n\nVocê pode abrir os links abaixo para ler a matéria completa ou me perguntar algo específico dentro desse tema!",
+        texto: "Esses já são os principais detalhes em português disponíveis nas fontes sobre **" + assunto + "**.\n\nVocê pode abrir os links abaixo ou me perguntar uma dúvida bem específica dentro desse tema que eu respondo direto!",
         conf: "média",
         fontes: webFontes.slice(0, 2).map(f => ({ titulo: f.dominio || f.nome, url: f.url }))
       };
