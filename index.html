@@ -16,7 +16,14 @@
 *{box-sizing:border-box}
 html,body{height:100%}
 body{margin:0;background:radial-gradient(circle at top,rgba(255,255,255,.04),transparent 55%),var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;transition:background .4s ease}
-#orb-bg{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:.68}
+#orb-bg{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:.68;transition:opacity .35s ease}
+body.clean-ui{background:var(--bg)}
+body.clean-ui #orb-bg{opacity:.07}
+body.clean-ui h2{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:var(--text)}
+body.clean-ui .bot{border-color:transparent;box-shadow:none}
+body.clean-ui .user{border-color:rgba(255,255,255,.09);box-shadow:none}
+body.clean-ui .modo.on{background:var(--accent);box-shadow:none}
+body.clean-ui #verBadge.nova,body.clean-ui #enviar:not(.stop),body.clean-ui .ebar button.primary{background:var(--accent)}
 header,#modos,#chat,#barras,footer{position:relative;z-index:1}
 
 header{padding:11px 16px;background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--border);flex:none}
@@ -133,7 +140,7 @@ textarea#entrada{flex:1;min-width:0;min-height:44px;padding:10px 13px;border:1px
   <div class="htop">
     <button id="btnDrawer" aria-label="Abrir menu">☰</button>
     <div class="hbrand">
-      <div class="htitle"><h2>BACH AI 🧠</h2><span id="verBadge" title="Sobre e novidades">v6.1</span></div>
+      <div class="htitle"><h2>BACH AI 🧠</h2><span id="verBadge" title="Sobre e novidades">v6.2</span></div>
       <div id="status">Carregando...</div>
     </div>
   </div>
@@ -208,7 +215,7 @@ textarea#entrada{flex:1;min-width:0;min-height:44px;padding:10px 13px;border:1px
     <button class="dbtn" data-d="sobre">ℹ️ Sobre o App &amp; Atualizações</button>
     <div class="dinfo">
       <b>Criador:</b> Rizik<br>
-      <b>Versão:</b> 6.1 (2026)<br>
+      <b>Versão:</b> 6.2 (2026)<br>
       100% Própria • Rede Neural + RAG IndexedDB + memória em 3 camadas.
     </div>
   </aside>
@@ -365,7 +372,7 @@ const Dic = mDic.Dic || { detectar: () => null, consultar: async () => null };
 const Historico = mHist.Historico || { salvarAtual: () => {}, listar: () => ({ pagina: 1, paginas: 1, totalPaginas: 1, total: 0, atual: "", itens: [] }), abrir: () => null, nova: () => {}, apagar: () => null, limparTudo: () => {}, idAtual: () => "" };
 const Base = mBase.Base || { montar: async () => { throw new Error("base.js indisponível"); }, importar: () => 0 };
 const SkillRouter = mReg.SkillRouter || { handle: () => null, instructions: () => "", modePrompt: () => "" };
-const LLM = mLLM.LLM || { hasModel: () => false, command: () => null, label: () => "BACH AI 6.1 (Motor Próprio)", getConfig: () => ({ model: "BACH-AI-6.1-Nativa", reasoningDepth: "normal" }) };
+const LLM = mLLM.LLM || { hasModel: () => false, command: () => null, label: () => "BACH AI 6.2 (Motor Próprio)", getConfig: () => ({ model: "BACH-AI-6.2-Nativa", reasoningDepth: "normal" }) };
 const CerebroAvancado = mAv.CerebroAvancado || { responder: async () => null };
 const AutoCorretor = mAuto.AutoCorretor || { ehReclamacao: () => false, tratarExclamacao: () => null, processarSeguimentoDeCorrecao: () => null, registrarFalhaPublica: () => {}, analisarEPreparar: () => null, formatarChat: h => JSON.stringify(h), auditarChat: () => "Módulo autocorretor.js não carregado." };
 const Revisor = mRev.Revisor || { detectarPedidoDireto: () => null, avaliarSite: async () => "revisor.js não carregado.", revisarCodigoFiel: () => null, revisarPortugues: () => null };
@@ -388,7 +395,7 @@ const $ = id => document.getElementById(id);
 const chat = $("chat"), entrada = $("entrada"), botao = $("enviar"), status = $("status"), hist = $("hist"), sobreEl = $("sobre"), errosModal = $("errosModal");
 const HISTORY_KEY = "bach_chat_history_v1", KEY_TEMA = "bach_theme_v1", KEY_CRIADOR = "bach_creator_v1", KEY_ADM_HASH = "bach_adm_hash_v1", KEY_VER = "bach_last_version";
 const DEFAULT_ADM_HASH = "461e8ec592e737d05458eded7a914e6f5b57d1f27f75d735898789d3953844a8";
-const APP_VER = "6.1", APP_CRIADA = "2026", APP_ATUALIZADA = "09/12/2026";
+const APP_VER = "6.2", APP_CRIADA = "2026", APP_ATUALIZADA = "09/12/2026";
 const LONGO = 700;
 const BT = String.fromCharCode(96).repeat(3);
 const RE_BLOCO_RM = new RegExp(BT + "[\\s\\S]*?" + BT, "g");
@@ -407,7 +414,9 @@ const TEMAS = {
   verde:    { nome: "💚 Verde",    bg:"#06150f", panel:"rgba(10,30,22,.90)", panel2:"rgba(7,22,16,.96)",  border:"rgba(25,215,140,.32)",  accent:"#10d48e", accent2:"#7dff7a", bot:"rgba(12,38,28,.78)", user:"rgba(14,132,88,.54)",  orb1:"#0fd68c", orb2:"#4dff88", glow:"rgba(20,215,140,.6)" },
   rosa:     { nome: "🩷 Rosa",     bg:"#170713", panel:"rgba(34,12,30,.90)", panel2:"rgba(24,9,22,.96)",  border:"rgba(255,85,185,.34)",  accent:"#ff4db8", accent2:"#a66bff", bot:"rgba(40,16,36,.78)", user:"rgba(182,36,126,.54)", orb1:"#ff3ea5", orb2:"#a66bff", glow:"rgba(255,65,175,.65)" },
   dourado:  { nome: "💛 Dourado",  bg:"#150f05", panel:"rgba(32,24,11,.90)", panel2:"rgba(22,16,7,.96)",  border:"rgba(255,180,45,.34)",  accent:"#ffb020", accent2:"#ff662b", bot:"rgba(38,28,14,.78)", user:"rgba(176,108,14,.54)", orb1:"#ffb020", orb2:"#ff5e36", glow:"rgba(255,175,35,.62)" },
-  neon:     { nome: "⚡ Neon",     bg:"#090716", panel:"rgba(16,14,34,.92)", panel2:"rgba(10,9,24,.97)",  border:"rgba(0,245,212,.34)",   accent:"#00e5c8", accent2:"#f15bb5", bot:"rgba(18,22,48,.80)", user:"rgba(116,34,198,.54)", orb1:"#00f5d4", orb2:"#f15bb5", glow:"rgba(0,240,210,.62)" }
+  neon:     { nome: "⚡ Neon",     bg:"#090716", panel:"rgba(16,14,34,.92)", panel2:"rgba(10,9,24,.97)",  border:"rgba(0,245,212,.34)",   accent:"#00e5c8", accent2:"#f15bb5", bot:"rgba(18,22,48,.80)", user:"rgba(116,34,198,.54)", orb1:"#00f5d4", orb2:"#f15bb5", glow:"rgba(0,240,210,.62)" },
+  chatgpt:  { nome: "🤖 ChatGPT",  bg:"#212121", panel:"rgba(24,24,24,.96)", panel2:"rgba(23,23,23,.98)", border:"rgba(255,255,255,.13)", accent:"#10a37f", accent2:"#19c37d", bot:"rgba(38,38,38,.92)", user:"rgba(47,47,47,.96)",  orb1:"#10a37f", orb2:"#19c37d", glow:"rgba(16,163,127,.28)", clean:true },
+  claude:   { nome: "🟠 Claude",   bg:"#1f1e1b", panel:"rgba(28,27,24,.96)", panel2:"rgba(24,23,20,.98)", border:"rgba(217,119,87,.26)",  accent:"#d97757", accent2:"#e69273", bot:"rgba(38,37,33,.92)", user:"rgba(56,52,45,.96)",  orb1:"#d97757", orb2:"#e69273", glow:"rgba(217,119,87,.28)", clean:true }
 };
 
 const NOMES_MODOS = {
@@ -463,6 +472,7 @@ function aplicarTema(nome) {
   const t = TEMAS[k];
   temaAtual = k;
   if (window.__setOrbColors) window.__setOrbColors(t.orb1, t.orb2);
+  document.body.classList.toggle("clean-ui", Boolean(t.clean));
   const r = document.documentElement.style;
   r.setProperty("--bg", t.bg); r.setProperty("--panel", t.panel); r.setProperty("--panel2", t.panel2);
   r.setProperty("--border", t.border); r.setProperty("--accent", t.accent); r.setProperty("--accent2", t.accent2);
@@ -806,14 +816,14 @@ function abrirSobre() {
     "<b>Versão atual:</b> v" + escHtml(APP_VER) + " (atualizada em " + escHtml(APP_ATUALIZADA) + ")<br>" +
     "<b>Ano de criação:</b> " + escHtml(APP_CRIADA) + "<br>" +
     "<b>Criador:</b> Rizik<br>" +
-    "<b>Motor:</b> " + escHtml(LLM.label ? LLM.label() : "BACH AI 6.1 (100% Própria)");
+    "<b>Motor:</b> " + escHtml(LLM.label ? LLM.label() : "BACH AI 6.2 (100% Própria)");
 
   const nov = mk("div", "scard");
   nov.innerHTML =
     "<b>✨ Novidades da v" + escHtml(APP_VER) + ":</b><br>" +
-    "• <b>Pesquisas Limpas:</b> estilo organizado em tópicos, YouTube direto e mídias livres<br>" +
-    "• <b>Clima 7 dias:</b> aceita Estado/Cidade e perguntas de sábado/domingo/sexta<br>" +
-    "• <b>OCR Anti-Ruído:</b> não inventa texto em fotos sem escrita<br>" +
+    "• <b>Temas ChatGPT & Claude:</b> visuais limpos além dos 7 temas originais<br>" +
+    "• <b>Clima + Alertas Inteligentes:</b> aceita `tempo para Cidade no sábado` e vincula alertas à sua cidade<br>" +
+    "• <b>Aprofundamento sem repetição:</b> `Aprofunde` expande fontes novas sem repetir o mesmo texto<br>" +
     "• <b>Rede Neural 3.0 + RAG IndexedDB + Editor ADM Seguro</b>";
 
   const dados = mk("div", "scard");
@@ -907,15 +917,19 @@ const extrairPesquisa = t => {
   if (/^(?:pesquisa|busca)\s+(?:errada|ruim|horrivel|falsa|nada a ver|inutil|bosta|atoa)\s*[!?.]*$/i.test(s)) return null;
   return (s.match(/^(?:(?:fa[cç]a|faz|fazer|pode)\s+)?(?:uma\s+)?(?:pesquise|pesquisa|pesquisar|procure|procura|buscar|busque|busca)\s+(?:(?:uma\s+)?(?:pesquisa|busca)\s+)?(?:(?:na\s+internet|na\s+web|na\s+net|no\s+google|online)\s+)?(?:pra\s+mim\s+|por\s+favor\s+)?(?:sobre\s+|por\s+|a\s+respeito\s+de\s+)?(.+)/i) || [])[1]?.trim() ?? null;
 };
+
+const DIAS_CLIMA_TXT = "(?:hoje|hj|agora|amanh[aã]|amanha|s[aá]bado|sabado|domingo|segunda(?:-feira)?|ter[cç]a(?:-feira)?|terca(?:-feira)?|quarta(?:-feira)?|quinta(?:-feira)?|sexta(?:-feira)?|essa\\s+semana|semana|fim\\s+de\\s+semana)";
 const extrairClima = t => {
   const x = t.trim().replace(/[?!.]+$/, "");
-  const m = x.match(/^(?:(?:e|mas|entao|então)\s+)?(?:(?:olha|ver|veja|qual|como)\s+(?:(?:est[aá]|ta|t[aá]|[ée])\s+)?(?:a\s+|o\s+)?)?(?:(?:clima|previs[aã]o(?:\s+do\s+tempo)?)\s+(?:em|de|para|pra|na|no|do|da)|tempo\s+(?:em|na|no))\s+(.+)$/i)
-    || x.match(/^(?:(?:e|mas|entao|então)\s+)?(?:vai|ir[aá]|tem|vem)\s+(?:chover|chuva)\s+(?:em|na|no|para|pra)\s+(.+?)(?:\s+(?:hoje|hj|amanh[aã]|agora|s[aá]bado|sabado|domingo|segunda|ter[cç]a|quarta|quinta|sexta))?$/i)
-    || x.match(/^(?:(?:e|mas|entao|então)\s+)?(?:vai|ir[aá]|tem|vem)\s+(?:chover|chuva)\s+(?:no|na|em)?\s*(?:hoje|hj|amanh[aã]|agora|s[aá]bado|sabado|domingo|segunda|ter[cç]a|quarta|quinta|sexta)\s+(?:em|na|no)\s+(.+)$/i)
+  const m = x.match(/^(?:(?:e|mas|entao|então)\s+)?(?:(?:olha|ver|veja|qual|como)\s+(?:(?:est[aá]|ta|t[aá]|[ée])\s+)?(?:a\s+|o\s+)?)?(?:(?:clima|previs[aã]o(?:\s+do\s+tempo)?)\s+(?:em|de|para|pra|na|no|do|da)|tempo\s+(?:em|na|no|para|pra|de))\s+(.+)$/i)
+    || x.match(new RegExp("^(?:(?:e|mas|entao|então)\\s+)?(?:vai|ir[aá]|tem|vem)\\s+(?:chover|chuva)\\s+(?:em|na|no|para|pra)\\s+(.+?)(?:\\s+(?:no|na|em|para|pra)?\\s*" + DIAS_CLIMA_TXT + ")?$", "i"))
+    || x.match(new RegExp("^(?:(?:e|mas|entao|então)\\s+)?(?:vai|ir[aá]|tem|vem)\\s+(?:chover|chuva)\\s+(?:no|na|em)?\\s*" + DIAS_CLIMA_TXT + "\\s+(?:em|na|no)\\s+(.+)$", "i"))
     || x.match(/^(?:est[aá]|ta|t[aá]\s+)?(?:chovendo|fazendo\s+(?:frio|calor))\s+(?:em|na|no)\s+(.+)$/i);
   if (!m) return null;
-  const cid = m[1].trim();
-  return /^(hoje|hj|agora|amanha|amanhã|essa semana|semana|s[aá]bado|sabado|domingo|segunda|ter[cç]a|terca|quarta|quinta|sexta|fim de semana)$/i.test(cid) ? null : cid;
+  const cid = m[1]
+    .replace(new RegExp("\\s+(?:(?:no|na|em|para|pra)\\s+)?" + DIAS_CLIMA_TXT + "$", "i"), "")
+    .trim();
+  return (!cid || new RegExp("^" + DIAS_CLIMA_TXT + "$", "i").test(cid)) ? null : cid;
 };
 const extrairProfundo = t => (t.match(/^(?:(?:fa[cç]a|faz|pode)\s+)?(?:uma\s+)?(?:(?:pesquise|pesquisa|pesquisar|busque|busca|procure)\s+(?:a\s*fundo|profundamente|em\s+profundidade|bem\s+fundo)|pesquisa profunda|aprofunde|\/profundo)\s*(?:sobre\s+|a respeito de\s+)?(.+)/i) || [])[1]?.trim() ?? null;
 function dividirTemas(q) {
@@ -951,28 +965,32 @@ async function noticias(q) {
   } catch (e) { console.error(e); falar("Não consegui buscar as notícias agora. Tente de novo em instantes."); }
 }
 
-async function pesquisaProfunda(q, fundo = true, salvarArquivo = false) {
+async function pesquisaProfunda(q, fundo = true, salvarArquivo = false, optsExtra = {}) {
   const temas = dividirTemas(q);
-  if (temas.length > 1) { for (const t of temas) { if (cancelado) return; await pesquisaProfunda(t, fundo, salvarArquivo); } return; }
+  if (temas.length > 1) { for (const t of temas) { if (cancelado) return; await pesquisaProfunda(t, fundo, salvarArquivo, optsExtra); } return; }
   q = temas[0] || q;
   const temaLimpo = Mente.tema(q) || q;
   ultimoTema = temaLimpo;
   const engDepth = LLM.getConfig?.().reasoningDepth === "profundo";
-  const usarFundo = modoProfundo || modoCriador || modoAtual === "raciocinio" || engDepth || fundo;
+  const usarFundo = modoProfundo || modoCriador || modoAtual === "raciocinio" || engDepth || fundo || Boolean(optsExtra.aprofundar);
 
   let deuFato = false;
-  if (/\b(piadas?|humor|engra[cç]ad[oa]s?)\b/i.test(q)) {
+  if (!optsExtra.aprofundar && /\b(piadas?|humor|engra[cç]ad[oa]s?)\b/i.test(q)) {
     const pResp = SkillRouter.handle("piada");
     falar(pResp?.texto || ("😄 " + Prog.humor("conta uma piada")), "bot", "😄 piada interativa");
     return;
   }
-  const fato = Fatos.responder(temaLimpo) || Fatos.responder(q);
+  const fato = optsExtra.aprofundar ? null : (Fatos.responder(temaLimpo) || Fatos.responder(q));
   if (fato && !usarFundo) { deuFato = true; RizikBrain.logTopic(temaLimpo); falar(fato, "bot", "📘 base de fatos"); return; }
   if (fato) { deuFato = true; RizikBrain.logTopic(temaLimpo); falar(fato, "bot", "📘 base de fatos"); }
 
   passo((usarFundo ? "🔎 Pesquisando a fundo: " : "🔎 Pesquisando: ") + temaLimpo);
   try {
-    const r = await Saber.pesquisaProfunda(q, passo, usarFundo, { semLimite: modoCriador });
+    const r = await Saber.pesquisaProfunda(q, passo, usarFundo, {
+      semLimite: modoCriador,
+      aprofundar: Boolean(optsExtra.aprofundar),
+      excluirFrases: optsExtra.excluirFrases || []
+    });
     const tx = r.texto.replace(/\n\n💬 Em poucas palavras:[^\n]*/, "").replace(/\n\n🔍 Como cheguei nisso:[^\n]*/, "").replace(/\nℹ️[^\n]*/, "").replace(/\n\n💾 Guardei[^\n]*/, "").replace(/\n\n🚫 Não guardei[^\n]*/, "");
     if (r.conf !== "baixa") { Mente.lembrarTema(temaLimpo); RizikBrain.logTopic(temaLimpo); }
     falar(tx, "bot", "🌐 internet, filtrada e resumida");
@@ -993,7 +1011,7 @@ async function pesquisaProfunda(q, fundo = true, salvarArquivo = false) {
       return;
     }
     const msgErr = e.message === "irrelevante"
-      ? "Não achei resultados confiáveis para “" + temaLimpo + "”. Tente perguntar com outras palavras."
+      ? "Não achei novos resultados confiáveis para “" + temaLimpo + "”. Tente perguntar com outras palavras."
       : "Não consegui consultar a internet agora. No modo local continuo respondendo normalmente.";
     registrarErroPublico("pesquisa-falhou", q, msgErr, e.message || "erro");
     NLUNeural.marcarFalha(q);
@@ -1067,7 +1085,8 @@ async function processarArquivo(f, silenciosoSeTexto = false) {
     falar("Não consegui abrir esse arquivo. " + (e.message || ""));
   } finally { busy(false); }
 }
-  function novaConversa() {
+
+function novaConversa() {
   Voz.parar();
   Historico.nova(); history = []; try { localStorage.removeItem(HISTORY_KEY); } catch {}
   ultimoArquivo = null; ultimaImagem = null; ultimaMidiaInfo = null; ultimoTema = null;
@@ -1169,7 +1188,7 @@ async function seguir(texto) {
   }
   if (/^(?:me\s+)?(resuma|resume|resumir|resumo|mais curto|encurta|encurte|resumindo)( isso| tudo| a resposta| esse texto| essa foto| essa imagem)?$/.test(nt)) {
     if (ultimoArquivo?.texto && /Guardei em:|Li o texto|Funções que encontrei|Texto que consegui ler|Texto encontrado|Texto visível/i.test(base)) {
-      const resp = Mente.responder("me resume", { alvo });
+      const resp = Mente.responder("me resume", { alvo, history });
       if (resp?.texto) { falar(resp.texto, "bot", "📝 resumo do arquivo"); return true; }
     }
     falar(Fatos.resumir(base) || "Essa resposta já é curta. 🙂", "bot", "📝 resumo"); return true;
@@ -1179,13 +1198,17 @@ async function seguir(texto) {
     (/(esse|este|esses|estes|isso|aqui|codigo|codigos|texto|arquivo|foto|imagem|print|cadeia|ele|ela|nele|site).*(faz|fazem|serve|servem|explic|funciona|o que e|o que|escrito|diz|copiar|modulos)/.test(nt) ||
      /^(me\s+)?(explica|explique|explicar|o que faz|fazem o que|ele faz|para que serve|o que e isso|o que esta escrito)/.test(nt));
   if (pedeExplicarArquivo && ultimoArquivo?.texto) {
-    const resp = Mente.responder(texto, { alvo });
+    const resp = Mente.responder(texto, { alvo, history });
     if (resp?.texto) { falar(resp.texto, "bot", "📖 leitura do arquivo"); return true; }
   }
 
   if (/^(me\s+)?(explica|explique|explicar)(\s+isso|\s+melhor|\s+o\s+que\s+(e|eh)\s+isso)?$/.test(nt) ||
-      /^(mais detalhes|detalhe|detalhes|aprofunde|aprofunda|me explique mais|conte mais|conta mais|fale mais|continue|e mais)( isso| sobre isso)?$/.test(nt)) {
-    if (ultimoTema && /fatos|internet|dicionário/.test(ultimaOrigem)) { await pesquisaProfunda(ultimoTema, true); return true; }
+      /^(mais detalhes|detalhe|detalhes|aprofunde|aprofunda|aprofundar|me explique mais|conte mais|conta mais|fale mais|continue|e mais)( isso| sobre isso)?$/.test(nt)) {
+    if (ultimoTema && /fatos|internet|dicionário/.test(ultimaOrigem)) {
+      const jaMostradas = base.split(/\n+/).map(l => l.replace(/^[•\-*\s]+/, "").trim()).filter(l => l.length > 25);
+      await pesquisaProfunda(ultimoTema, true, false, { aprofundar: true, excluirFrases: jaMostradas });
+      return true;
+    }
     if (base.length > 140) { falar("📌 Resumindo:\n\n" + (Fatos.resumir(base) || base.slice(0, 500)), "bot", "🧠 contexto"); return true; }
   }
   return false;
@@ -1401,13 +1424,13 @@ async function rotear(texto) {
   }
 
   if (Mente.jogando()) {
-    const mtJogo = Mente.responder(texto, { alvo });
+    const mtJogo = Mente.responder(texto, { alvo, history });
     if (mtJogo) { falar(mtJogo.texto, "bot", mtJogo.origem || "🎮 jogo"); return; }
   }
 
   const arq = Arquivos.comando(texto); if (arq) { falar(arq, "bot", "📁 seus arquivos"); return; }
   if (/^\/(pastas?|mover|palavras?)\b/i.test(texto)) {
-    const mtCmd = Mente.responder(texto, { alvo });
+    const mtCmd = Mente.responder(texto, { alvo, history });
     if (mtCmd) { falar(mtCmd.texto, "bot", mtCmd.origem); return; }
   }
 
@@ -1532,11 +1555,10 @@ async function rotear(texto) {
   }
 
   const cidSalva = (() => { try { return localStorage.getItem("bach_cidade"); } catch { return null; } })();
-  const DIAS_CLIMA = "hoje|hj|agora|amanh[aã]|amanha|s[aá]bado|sabado|domingo|segunda(?:-feira)?|ter[cç]a(?:-feira)?|terca(?:-feira)?|quarta(?:-feira)?|quinta(?:-feira)?|sexta(?:-feira)?|semana|fim\\s+de\\s+semana";
   const pedeClimaSemCidade =
-    new RegExp("^(?:(?:e|mas|entao|então)\\s+)?(?:(?:olha|ver|veja|mostra|qual|como)\\s+(?:(?:o|a|est[aá]|ta|t[aá]|[ée])\\s+)?)?(?:o\\s+)?(?:clima|tempo|previs[aã]o(?:\\s+do\\s+tempo)?)(?:\\s+(?:para|pra|de|em|no|na))?(?:\\s+(?:" + DIAS_CLIMA + "))?\\s*\\??$", "i").test(texto) ||
-    new RegExp("^(?:(?:e|mas|entao|então)\\s+)?(?:como\\s+(?:est[aá]|ta|t[aá]|anda)\\s+(?:o\\s+)?(?:tempo|clima)(?:\\s+(?:para|em|no|na))?(?:\\s+(?:" + DIAS_CLIMA + "))?)\\s*\\??$", "i").test(texto) ||
-    new RegExp("^(?:(?:e|mas|entao|então)\\s+)?(?:(?:" + DIAS_CLIMA + ")\\s+)?(?:tem|vai|vem|est[aá]|ta|t[aá]|esta)\\s+.{0,15}(?:chuva|chover|chovendo)(?:\\s+(?:no|na|em|para|pra)?\\s*(?:" + DIAS_CLIMA + "))?\\s*\\??$", "i").test(texto);
+    new RegExp("^(?:(?:e|mas|entao|então)\\s+)?(?:(?:olha|ver|veja|mostra|qual|como)\\s+(?:(?:o|a|est[aá]|ta|t[aá]|[ée])\\s+)?)?(?:o\\s+)?(?:clima|tempo|previs[aã]o(?:\\s+do\\s+tempo)?)(?:\\s+(?:para|pra|de|em|no|na))?(?:\\s+" + DIAS_CLIMA_TXT + ")?\\s*\\??$", "i").test(texto) ||
+    new RegExp("^(?:(?:e|mas|entao|então)\\s+)?(?:como\\s+(?:est[aá]|ta|t[aá]|anda)\\s+(?:o\\s+)?(?:tempo|clima)(?:\\s+(?:para|em|no|na))?(?:\\s+" + DIAS_CLIMA_TXT + ")?)\\s*\\??$", "i").test(texto) ||
+    new RegExp("^(?:(?:e|mas|entao|então)\\s+)?(?:" + DIAS_CLIMA_TXT + "\\s+)?(?:tem|vai|vem|est[aá]|ta|t[aá]|esta)\\s+.{0,15}(?:chuva|chover|chovendo)(?:\\s+(?:no|na|em|para|pra)?\\s*" + DIAS_CLIMA_TXT + ")?\\s*\\??$", "i").test(texto);
   if (pedeClimaSemCidade) {
     if (cidSalva) return clima(cidSalva);
     aguardaCidade = true; falar("De qual cidade? Me diga só o nome (ex.: Londrina) 🌤️"); return;
@@ -1551,7 +1573,7 @@ async function rotear(texto) {
   if (modoAtual === "documentos") {
     if (!ultimoArquivo && !(Arquivos.total?.() > 0)) { falar("📄 Modo Documentos ativo: cole um texto longo, um link ou anexe um arquivo pelo +."); return; }
     if (ultimoArquivo) {
-      const mtDoc = Mente.responder(texto, { alvo });
+      const mtDoc = Mente.responder(texto, { alvo, history });
       if (mtDoc?.texto) { falar(mtDoc.texto, "bot", "📄 documentos"); return; }
     }
     falar("📄 Não achei esse trecho nos seus arquivos. Tente `/rag palavra-chave` ou anexe um novo documento pelo +.", "bot", "📄 documentos");
@@ -1559,7 +1581,7 @@ async function rotear(texto) {
   }
 
   if (/\b(jogar|jogo da velha|jogo da forca|forca|adivinhe o numero)\b/i.test(tn) && !/\b(crie|criar|faca|fazer|programe|explique|o que e|fora|lixo|oq|nao)\b/i.test(tn)) {
-    const mtJ = Mente.responder(texto, { alvo });
+    const mtJ = Mente.responder(texto, { alvo, history });
     if (mtJ?.texto) { NLUNeural.registrarSucessoAposFalha(texto, "humor_jogo"); falar(mtJ.texto, "bot", mtJ.origem || "🎮 jogos"); return; }
   }
   if (/^\s*(?:quais\s+(?:sao\s+)?(?:as\s+)?)?(?:ultimas\s+)?noticias(?:\s+(?:do|de)\s+(?:brasil|mundo|hoje))?\s*\??$/i.test(tn)) {
@@ -1575,11 +1597,11 @@ async function rotear(texto) {
   if (av) {
     if (av.tema) {
       const nomeT = aplicarTema(av.tema);
-      falar("🎨 Pronto! Mudei o visual para **" + nomeT + "** (inclusive a esfera 3D do fundo!). Se sair do site e voltar, ele continua assim. ✨", "bot", "🎨 temas");
+      falar("🎨 Pronto! Mudei o visual para **" + nomeT + "**. Se sair do site e voltar, ele continua assim. ✨", "bot", "🎨 temas");
       return;
     }
     if (av.usarMenteTexto && ultimoArquivo?.texto) {
-      const mtTex = Mente.responder(texto, { alvo }) || { texto: Saber.lerTexto(ultimoArquivo.texto), origem: "📖 leitura do arquivo" };
+      const mtTex = Mente.responder(texto, { alvo, history }) || { texto: Saber.lerTexto(ultimoArquivo.texto), origem: "📖 leitura do arquivo" };
       falar(mtTex.texto, "bot", mtTex.origem || "📖 leitura do arquivo");
       return;
     }
@@ -1620,11 +1642,16 @@ async function rotear(texto) {
     return;
   }
 
-  const mt = Mente.responder(texto, { alvo });
+  const mt = Mente.responder(texto, { alvo, history });
   if (mt) {
     NLUNeural.registrarSucessoAposFalha(texto, mt.pesquisa ? "pesquisa" : "termux_dev");
     if (mt.noticias) return noticias(mt.q);
-    if (mt.pesquisa) return pesquisaProfunda(mt.pesquisa, mt.fundo !== false, false);
+    if (mt.pesquisa) {
+      const qEnriq = (/\b(alerta\s+(?:amarelo|laranja|vermelho|de\s+chuva|meteorologico|inmet|defesa\s+civil))\b/i.test(mt.pesquisa) && cidSalva && !tn.includes(sn(cidSalva)))
+        ? mt.pesquisa.replace(/[?!.]+$/, "") + " em " + cidSalva + " INMET"
+        : mt.pesquisa;
+      return pesquisaProfunda(qEnriq, mt.fundo !== false, false);
+    }
     if (mt.apagar) { const resAp = Arquivos.comando("/apagar " + mt.apagar); falar(resAp || "Não consegui apagar esse arquivo.", "bot", "🗑️ arquivos"); return; }
     falar(mt.texto, "bot", mt.origem || "🧠 minha mente"); return;
   }
@@ -1658,7 +1685,12 @@ async function rotear(texto) {
   if (Mente.pergunta(texto) || parecePerguntaGeral(texto, tn)) {
     if (Fatos.sobreVoce(texto)) { falar("Sou a BACH AI 🧠! Pode me perguntar de outro jeito ou digitar `/ajuda` para ver tudo que sei fazer.", "bot", "🧠 sobre mim"); return; }
     const tm = Mente.tema(texto) || tn;
-    if (tm && tm.length >= 2) return pesquisaProfunda(texto, true, false);
+    if (tm && tm.length >= 2) {
+      const qEnriq = (/\b(alerta\s+(?:amarelo|laranja|vermelho|de\s+chuva|meteorologico|inmet|defesa\s+civil))\b/i.test(texto) && cidSalva && !tn.includes(sn(cidSalva)))
+        ? texto.replace(/[?!.]+$/, "") + " em " + cidSalva + " INMET"
+        : texto;
+      return pesquisaProfunda(qEnriq, true, false);
+    }
     const respVaga = "Pode me explicar um pouquinho melhor o que você quer saber? 🤔";
     NLUNeural.marcarFalha(texto);
     registrarErroPublico("vaga", texto, respVaga, "pergunta sem tema claro");
