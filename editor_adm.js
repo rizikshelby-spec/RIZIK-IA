@@ -1,7 +1,7 @@
-/* BACH AI 5.4 — EDITOR ADM BLINDADO, VALIDAÇÃO PRÉ-COMMIT, ROLLBACK & PACOTE .TXT
+/* BACH AI 6.3 — EDITOR ADM BLINDADO, VALIDAÇÃO PRÉ-COMMIT, ROLLBACK & PACOTE .TXT
  * - Valida sintaxe estrutural JS/HTML e bloqueia segredos antes de enviar ao GitHub.
  * - Salva a versão anterior do arquivo para reversão rápida com /desfazer_edicao.
- * - Exporta todos os 42 módulos alinhados em .txt (/tudotxt) e lista /ajuda.
+ * - Exporta todos os 43 módulos alinhados em .txt (/tudotxt) incluindo praticas.js e lista /ajuda.
  */
 
 const K_GH = "gh_adm_token_v1";
@@ -18,6 +18,7 @@ export const MODULOS_SITE = [
   "brain.js",
   "mente.js",
   "cerebro_avancado.js",
+  "praticas.js",
   "rede_neural.js",
   "nlu_neural.js",
   "autocorretor.js",
@@ -124,7 +125,7 @@ function validarChavesJS(src) {
   const pilha = [];
   const par = { "{": "}", "(": ")", "[": "]" };
   const fechaParaAbre = { "}": "{", ")": "(", "]": "[" };
-  let estado = "normal"; // normal | sq | dq | tpl | line | block | regex | regex_class
+  let estado = "normal";
   let linha = 1;
   let prevTokenChar = "";
 
@@ -226,7 +227,6 @@ function validarCodigoAntesDePublicar(arquivo, codigo) {
 
   return null;
 }
-
 const ativo = isAdm => Boolean(isAdm && sessao);
 const paraTxt = nome => String(nome || "").replace(/\.(js|html)$/i, "") + ".txt";
 const pad = (v, n) => String(v).padEnd(n);
@@ -281,7 +281,7 @@ async function gerarPacoteTxt(passo = () => {}) {
 
   const header =
     "====================================================================================\n" +
-    "BACH AI 5.4 — TODOS OS MÓDULOS E CÓDIGOS ALINHADOS EM .TXT (MODO ADM)\n" +
+    "BACH AI 6.3 — TODOS OS MÓDULOS E CÓDIGOS ALINHADOS EM .TXT (MODO ADM)\n" +
     "Gerado em: " + new Date().toLocaleString("pt-BR") + "\n" +
     "Módulos lidos: " + lidos + " de " + MODULOS_SITE.length + "\n" +
     "====================================================================================\n\n" +
@@ -572,10 +572,16 @@ async function processar(raw, isAdm, passo = () => {}) {
 }
 
 function ajudaComandos(isAdm) {
-  let out = "⌨️ **TODOS OS COMANDOS COM `/` DA BACH AI**\n\n" +
+  let out = "⌨️ **TODOS OS COMANDOS & PRÁTICAS DA BACH AI**\n\n" +
+    "🧭 **Guias Práticos (só conversar normal, sem `/`):**\n" +
+    "• **Mecânica:** pneu furado (moto/carro), carburador, tunar 150, motor fervendo, bateria\n" +
+    "• **Saúde & Emergências:** primeiros socorros, fraturas, queimaduras, sintomas comuns\n" +
+    "• **Onde fica:** `onde fica posto/oficina/hospital/farmácia em Cidade` (com links de mapa)\n" +
+    "• **Viagem & Comidas:** `plano para viajar para ...`, `comidas diferentes`, `receita de lámen`\n" +
+    "• **Citação & Sem Resumir:** use **↩ Responder** em qualquer mensagem ou peça `sem resumir`\n\n" +
     "🧬 **Rede Neural & Motor Próprio:**\n" +
     "• `/neural status` • `/neural testar frase` • `/neural treinar`\n" +
-    "• `/neural ensinar frase => intencao` • `/neural exportar`\n" +
+    "• `/neural ensinar frase => intencao`\n" +
     "• `/ia status` • `/ia rapido` • `/ia normal` • `/ia profundo`\n\n" +
     "🛠️ **Apps, Scripts & Termux:**\n" +
     "• `/app pomodoro` (ou `notas`, `gastos`, `cobrinha`, ou qualquer tema) — cria app completo + preview!\n" +
@@ -614,7 +620,7 @@ function ajudaComandos(isAdm) {
       "• `/admsenha SENHA` e `/adm SENHA` — senha ADM com hash SHA-256 (`sai do adm` para sair)\n" +
       "• `/nuvem status` • `/nuvem https://seu-worker.workers.dev` — nuvem gratuita Cloudflare D1\n" +
       "• `/erroremoto https://ntfy.sh/canal` — receber erros de outros aparelhos\n" +
-      "• `/tudotxt` — gera todos os 42 módulos alinhados em `.txt`\n" +
+      "• `/tudotxt` — gera todos os 43 módulos alinhados em `.txt`\n" +
       "• `/editar` e `/desfazer_edicao` — editar módulos com validação prévia e reversão no GitHub\n" +
       "• `/ghconfig usuario/repo TOKEN [branch]` • `/ghsair`\n" +
       "• `/basedados` • `/importarbase` • `/diagnostico` • `/rollback`\n" +
