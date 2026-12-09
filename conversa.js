@@ -1,7 +1,7 @@
-/* BACH AI 5.5 — Conversa Inteligente, Articulada & Empática (Estilo Claude)
+/* BACH AI 7.0 — Conversa Inteligente, Articulada & Empática (Estilo Claude)
  * - Alinhado com brain.js?v=21.
  * - Tom calmo, direto e natural: sem repetição robótica do nome do usuário nem bordões prontos.
- * - Reconhece gírias/abreviações (obgd, vlws, blza), desabafos ("triste", "fui mandado embora") e debates abertos.
+ * - Reconhece gírias/abreviações, desabafos e pedidos naturais ("animes para assistir", "filmes para assistir").
  */
 
 import { RizikBrain } from "./brain.js?v=21";
@@ -411,7 +411,6 @@ function responderContextoSituacional(t, raw, ctx, sess) {
 
   return null;
 }
-
 function responderPerguntaPendente(t, raw, ctx, sess) {
   const qBot = norm(sess?.lastBotQuestion || "");
   if (!qBot || t.split(" ").length > 10) return null;
@@ -703,8 +702,9 @@ function responder(texto, ctx = {}) {
       : "Sobre o que você quer conversar hoje — trabalho, algum projeto, ou só trocar ideia?";
   }
 
-  if (/\b(recomenda|recomend\w*|indica|indique|sugere|sugira|procura|procure|quero ouvir|quero ver|quero assistir)\b/.test(t) &&
-      !/\b(atualizado|atualizados|recente|recentes|de agora|2025|2026|novo|novos)\b/.test(t)) {
+  const pedeMidiaRec = /\b(recomenda|recomend\w*|indica|indique|sugere|sugira|procura|procure|quero ouvir|quero ver|quero assistir|para assistir|pra assistir|para ver|pra ver|para ouvir|pra ouvir)\b/.test(t) ||
+    /^(?:quero|queria|manda|me da|melhores|bons|boas)\s+(?:ver\s+|ouvir\s+|assistir\s+)?(?:um|uma|uns|umas)?\s*(?:musica|musicas|filme|filmes|anime|animes)\b/.test(t);
+  if (pedeMidiaRec && !/\b(atualizado|atualizados|recente|recentes|de agora|2025|2026|novo|novos)\b/.test(t)) {
     if (/\b(musica|musicas|som|cancao|cancoes)\b/.test(t)) {
       if (/rock/.test(t)) return MUSICAS_BR.rock;
       if (/rap|hip hop/.test(t)) return MUSICAS_BR.rap;
