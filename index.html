@@ -21,9 +21,10 @@ body.clean-ui{background:var(--bg)}
 body.clean-ui #orb-bg{opacity:0}
 body.clean-ui h2{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:var(--text)}
 body.clean-ui .msg{font-size:15.5px;line-height:1.68}
-body.clean-ui .bot{background:transparent;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;max-width:100%;width:100%;padding:6px 4px;border-radius:0}
-body.clean-ui .user{border:1px solid rgba(255,255,255,.11);border-radius:20px;padding:11px 16px;max-width:min(82%,580px);box-shadow:none}
+body.clean-ui .msg.bot{background:transparent;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;max-width:100%;width:100%;padding:6px 4px;border-radius:0}
+body.clean-ui .msg.user{border:1px solid rgba(255,255,255,.11);border-radius:20px;padding:11px 16px;max-width:min(82%,580px);box-shadow:none}
 body.clean-ui .acoes{opacity:.82}
+body.clean-ui .acoes.user{border:0;padding:0;max-width:none;border-radius:0;background:none;box-shadow:none}
 body.clean-ui .modo.on{background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:none}
 body.clean-ui #verBadge.nova,body.clean-ui #enviar:not(.stop),body.clean-ui .ebar button.primary{background:linear-gradient(135deg,var(--accent),var(--accent2))}
 header,#modos,#chat,#barras,footer{position:relative;z-index:1}
@@ -72,7 +73,7 @@ h2{margin:0;background:linear-gradient(90deg,#fff,var(--accent),var(--accent2));
 .pensando{opacity:.92;border-style:dashed;white-space:pre-line;font-size:13.5px;color:var(--muted)}
 
 .acoes{display:flex;gap:6px;margin:2px 2px 10px;flex-wrap:wrap}
-.acoes.user{justify-content:flex-end;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:0}
+.acoes.user{justify-content:flex-end;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:0;padding:0;max-width:none}
 .acoes button{padding:4px 10px;font-size:12px;font-weight:normal;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.11);backdrop-filter:blur(6px);border-radius:10px;color:var(--text)}
 .meta{color:var(--muted);font-size:11px;margin:0 4px 10px;white-space:pre-line}
 
@@ -830,7 +831,7 @@ function falar(texto, tipo = "bot", origem = "", forcar = false, cit = "") {
       const semCod = textoFinal.replace(RE_BLOCO_RM, "").replace(/https?:\/\/\S+/g, "").trim();
       const linhas = semCod.split(/\n+/).map(l => l.trim()).filter(Boolean);
       const perg = [...linhas].reverse().find(l => /\?/.test(l)) || "";
-      const ehFallbackBot = /O que foi\?|Me diga rapidinho|Qual comando ou pergunta|quer continuar nesse assunto|não ficou claro o que você quer|O que não saiu certo\?|Percebi que algo falhou/i.test(perg);
+      const ehFallbackBot = /O que foi\?|Me diga rapidinho|Qual comando ou pergunta|quer continuar nesse assunto|não ficou claro o que você quer|O que não saiu certo\?|Percebi que algo falhou|Pode me dar só mais um detalhe|Não captei toda a ideia ainda|Me diga mais detalhes do que você precisa|Não peguei o assunto completo/i.test(perg);
       RizikBrain.updateSessionState?.({ lastBotQuestion: ehFallbackBot ? "" : perg.slice(-220) });
     }
   }
@@ -1325,6 +1326,16 @@ function ultimoBotTexto() {
   for (let i = history.length - 1; i >= 0; i--) if (history[i].type !== "user") return String(history[i].text);
   return "";
 }
+function extrairTemaDoTextoBot(base) {
+  const s = String(base || "");
+  const m1 = s.match(/An[áa]lise Equilibrada\s*[—\-:]\s*([^\n*]+)/i);
+  if (m1) return m1[1].trim();
+  const m2 = s.match(/pesquise detalhes espec[íi]ficos de \*\*([^*]+)\*\*/i);
+  if (m2) return m2[1].trim();
+  const m3 = s.match(/Apoio [àa] Decis[ãa]o[:\s]*([^\n*]+)/i);
+  if (m3) return m3[1].trim();
+  return "";
+}
 async function seguir(texto) {
   const ntBruto = sn(texto);
   if (ntBruto.split(" ").length > 10) return false;
@@ -1350,11 +1361,20 @@ async function seguir(texto) {
     if (resp?.texto) { falar(resp.texto, "bot", "📖 leitura do arquivo"); return true; }
   }
 
+  if (/^(?:me\s+)?(?:pesquis\w*|procur\w*|busc\w*)(?:\s+(?:sobre\s+)?(?:isso|ai|melhor|mais|detalhes|na internet|na web))?$/.test(nt)) {
+    const temaEncontrado = extrairTemaDoTextoBot(base) || ultimoTema || "";
+    if (temaEncontrado) {
+      await pesquisaProfunda(temaEncontrado, true, true);
+      return true;
+    }
+  }
+
   if (/^(me\s+)?(explica|explique|explicar)(\s+isso|\s+melhor|\s+o\s+que\s+(e|eh)\s+isso)?$/.test(nt) ||
       /^(mais detalhes|detalhe|detalhes|aprofunde|aprofunda|aprofundar|me explique mais|conte mais|conta mais|fale mais|continue|e mais|sem resumir|fala completo)( isso| sobre isso)?$/.test(nt)) {
-    if (ultimoTema && /fatos|internet|dicionário/.test(ultimaOrigem)) {
+    const temaAlvo = extrairTemaDoTextoBot(base) || ultimoTema;
+    if (temaAlvo && (ultimaOrigem === "" || /fatos|internet|dicionário|análise|decisão|fusão|BACH/i.test(ultimaOrigem))) {
       const jaMostradas = base.split(/\n+/).map(l => l.replace(/^[•\-*\s]+/, "").trim()).filter(l => l.length > 20);
-      await pesquisaProfunda(ultimoTema, true, false, { aprofundar: true, semResumir: true, excluirFrases: jaMostradas });
+      await pesquisaProfunda(temaAlvo, true, false, { aprofundar: true, semResumir: true, excluirFrases: jaMostradas });
       return true;
     }
     if (base.length > 140) { falar("📌 **Texto completo e detalhado:**\n\n" + base, "bot", "🧠 contexto"); return true; }
@@ -1390,8 +1410,7 @@ const parecePerguntaGeral = (raw, tn) => {
   if (/\?\s*$/.test(String(raw)) && tn.split(" ").length >= 3) return true;
   return /^(?:qual|quais|quem|como|onde|quando|porque|por que|quanto|quantos|quantas|o que|de qual|em qual|sera que|existe|existem|para que serve)\b/.test(tn) && tn.split(" ").length >= 3;
 };
-
-async function rotear(texto) {
+  async function rotear(texto) {
   const cmd = texto.toLowerCase().trim();
   const tn = sn(texto);
   const ehComandoCurto = texto.length <= 80 && !/\n/.test(texto) && !Saber.isCode(texto);
@@ -1663,6 +1682,13 @@ async function rotear(texto) {
       const mtTex = Mente.responder(texto, { alvo, history }) || { texto: Saber.lerTexto(ultimoArquivo.texto), origem: "📖 leitura do arquivo" };
       falar(mtTex.texto, "bot", mtTex.origem || "📖 leitura do arquivo"); return;
     }
+    if (av.ultimoTema) {
+      ultimoTema = av.ultimoTema;
+      Mente.lembrarTema?.(av.ultimoTema);
+    } else if (av.texto) {
+      const temaExt = extrairTemaParaSeguir(av.texto);
+      if (temaExt) { ultimoTema = temaExt; Mente.lembrarTema?.(temaExt); }
+    }
     if (av.pesquisarTema) { NLUNeural.registrarSucessoAposFalha(texto, "pesquisa"); return pesquisaProfunda(av.pesquisarTema, true, true, av.aprofundarOpts || {}); }
     if (av.texto) { if (av.origem !== "🔄 autocorreção") NLUNeural.registrarSucessoAposFalha(texto, "conversa_geral"); falar(av.texto, "bot", av.origem || "🧠 BACH AI"); return; }
   }
@@ -1885,7 +1911,7 @@ menu.onclick = e => {
   if (a === "copiarChat") copiarChatInteiro();
   if (a === "auditar") rodarAuditoria();
   if (a === "errosAdm") abrirErrosADM("");
-  if (a === "profundo") { modoProfundo = !modoProfundo; b.textContent = "🧠 Pensar bastante: " + (modoProfundo ? "ligado" : "desligado"); falar(modoProfundo ? "Modo pensar bastante LIGADO 🧠" : "Modo pensar bastante desligado."); }
+  if (a === "profundo") { modoProfundo = !modoProfundo; b.textContent = "🧠 Pensar bastante: " + (modoProfundo ? "ligado" : "desligado"); falar(modoProfundo ? "Modo pensar bastante LIGADO 🧠" : "Modo pensar bastante desligado.", "bot", "", true); }
   if (a === "voz") { lerAuto = !lerAuto; b.textContent = "🔊 Ler respostas sozinha: " + (lerAuto ? "ligado" : "desligado"); if (lerAuto) Voz.desbloquear?.(); else Voz.parar(); }
   if (a === "arquivos") { entrada.value = "/arquivos"; enviar(); }
   if (a === "jogo") { entrada.value = "vamos jogar"; enviar(); }
