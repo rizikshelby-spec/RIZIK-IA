@@ -1,13 +1,14 @@
-/* BACH AI 5.2 — base de dados, backup completo e exportador .txt alinhado (ADM Blindado).
- * Exporta memórias, conversas, arquivos e o código de todos os 42 módulos.
+/* BACH AI 6.3 — base de dados, backup completo e exportador .txt alinhado (ADM Blindado).
+ * Exporta memórias, conversas, arquivos e o código de todos os 43 módulos.
  * Segurança: chaves secretas, hashes ADM e configurações sensíveis nunca são exportadas
  * nem podem ser sobrescritas na importação; proteção contra Prototype Pollution.
  */
 
 export const ARQUIVOS = [
-  ["index.html", "Interface, temas transparentes, esfera animada, 10 modos, painel de erros ADM e chat"],
-  ["cerebro_avancado.js", "NLU, citação (alvo), meta-diálogo, comparação de sites, preview, recomendações e escrita"],
-  ["rede_neural.js", "Rede Neural MLP própria (256->48->12) com backpropagation e pesos da nuvem"],
+  ["index.html", "Interface, temas ChatGPT/Claude, esfera animada, 10 modos, painel de erros ADM e chat"],
+  ["cerebro_avancado.js", "NLU, citação inteligente, meta-diálogo, comparação de sites, preview, recomendações e escrita"],
+  ["praticas.js", "Mecânica moto/carro, saúde & emergências, onde fica + mapas, planos de viagem e comidas diferentes"],
+  ["rede_neural.js", "Rede Neural MLP própria (384->64->12) com backpropagation e pesos da nuvem"],
   ["nlu_neural.js", "Roteamento neural, autoaprendizado por reformulação e sincronização com Cloudflare D1"],
   ["llm.js", "Motor nativo próprio da BACH AI (100% independente de IAs externas)"],
   ["brain.js", "Cérebro, memória de longo prazo, estado situacional da conversa, humor e aprendizado"],
@@ -19,9 +20,9 @@ export const ARQUIVOS = [
   ["conhecimento.js", "Conhecimento de programação"],
   ["programacao_termux.js", "Termux, Bash/Linux, scripts e criador autônomo de apps"],
   ["executor_sandbox.js", "Executor seguro de JavaScript e preview ao vivo de apps HTML/CSS/JS"],
-  ["saber.js", "Leitura de textos, código, links e pesquisa"],
+  ["saber.js", "Leitura de textos, código, links e pesquisa PT-BR completa"],
   ["dicionario.js", "Dicionário, definições e tradução"],
-  ["arquivos.js", "Arquivos e leitura de mídia/OCR"],
+  ["arquivos.js", "Arquivos, IndexedDB, RAG BM25 e leitura de mídia/OCR"],
   ["programacao.js", "Programação, detector de digitação solta e humor existente"],
   ["historico.js", "Histórico de conversas"],
   ["base.js", "Exportação, importação de backup e pacote .txt"],
@@ -95,8 +96,8 @@ const CONHECIDAS = {
   bach_mente_v1: "mente",
   bach_sessoes_v1: "conversas",
   bach_chat_history_v1: "conversaAberta",
-  bach_neural_local_v2: "redeNeural",
-  bach_neural_local_v1: "redeNeuralAntiga"
+  bach_neural_local_v3: "redeNeural",
+  bach_neural_local_v2: "redeNeuralAntiga"
 };
 
 const ehChaveSegura = key => {
@@ -164,7 +165,6 @@ async function lerFonte(path) {
 function nomeTxt(path) {
   return String(path).replace(/\.(js|html)$/i, "") + ".txt";
 }
-
 async function gerarTudoTxt(progresso = () => {}) {
   const linhasIndice = [];
   const blocos = [];
@@ -210,7 +210,7 @@ async function gerarTudoTxt(progresso = () => {}) {
 
   const cabecalho =
     "====================================================================================\n" +
-    "BACH AI 5.2 — PACOTE COMPLETO DE MÓDULOS E CÓDIGOS EM .TXT (MODO ADM)\n" +
+    "BACH AI 6.3 — PACOTE COMPLETO DE MÓDULOS E CÓDIGOS EM .TXT (MODO ADM)\n" +
     "Gerado em: " + new Date().toLocaleString("pt-BR") + "\n" +
     "Arquivos lidos: " + lidos + " de " + ARQUIVOS.length + "\n" +
     "====================================================================================\n\n" +
@@ -279,7 +279,7 @@ async function montar(context = {}) {
     ["Palavras aprendidas", quantidade(mente.lex)],
     ["Assuntos lembrados", quantidade(mente.assuntos)],
     ["Fatos cadastrados", context.totalFatos ?? "?"],
-    ["Departamentos no catálogo", 36],
+    ["Departamentos no catálogo", 37],
     ["Arquivos de código listados", ARQUIVOS.length]
   ];
 
@@ -299,7 +299,7 @@ async function montar(context = {}) {
 
   const backup = {
     bach: {
-      versao: "5.2",
+      versao: "6.3",
       geradoEm: new Date().toISOString()
     },
     tabelas: {
