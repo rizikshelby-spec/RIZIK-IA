@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d0e1a">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; worker-src 'self' blob: https://cdn.jsdelivr.net; child-src 'self' blob: data:; frame-src 'self' blob: data:; connect-src 'self' https: data: blob:; object-src 'none'; base-uri 'self';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; child-src 'self' blob: data:; frame-src 'self' blob: data:; connect-src 'self' https: data: blob:; object-src 'none'; base-uri 'self';">
 <title>BACH AI</title>
 <style>
 :root{
@@ -54,8 +54,8 @@ h2{margin:0;background:linear-gradient(90deg,#fff,var(--accent),var(--accent2));
 .cartao summary{padding:6px 10px;font-size:12px;color:var(--muted);cursor:pointer}
 .cartao pre{margin:0;padding:10px;max-height:320px;overflow:auto;font-size:12px;line-height:1.45;white-space:pre-wrap;color:#eef0ff}
 
-.result{background:var(--bot);border:1px solid var(--border);border-radius:14px;padding:11px 14px;margin:8px 0;max-width:min(86%,680px);font-size:13px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-.result h3{margin:0 0 6px;color:#fff;font-size:14px}.result a{color:var(--accent2);overflow-wrap:anywhere;font-weight:bold}
+.result{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.07);border:1px solid var(--border);border-radius:999px;padding:5px 12px;margin:4px 6px 4px 0;font-size:12px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.result h3{margin:0;color:#fff;font-size:12px;font-weight:normal}.result a{color:var(--accent2);font-weight:bold;text-decoration:none}
 .msg img,.msg video{max-width:100%;border-radius:12px;display:block}
 
 footer{flex:none;background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--border);padding:9px 12px;padding-bottom:max(9px,env(safe-area-inset-bottom))}
@@ -133,7 +133,7 @@ textarea#entrada{flex:1;min-width:0;min-height:44px;padding:10px 13px;border:1px
   <div class="htop">
     <button id="btnDrawer" aria-label="Abrir menu">☰</button>
     <div class="hbrand">
-      <div class="htitle"><h2>BACH AI 🧠</h2><span id="verBadge" title="Sobre e novidades">v5.5</span></div>
+      <div class="htitle"><h2>BACH AI 🧠</h2><span id="verBadge" title="Sobre e novidades">v6.0</span></div>
       <div id="status">Carregando...</div>
     </div>
   </div>
@@ -146,9 +146,9 @@ textarea#entrada{flex:1;min-width:0;min-height:44px;padding:10px 13px;border:1px
   <button class="modo" data-modo="aprendizado">📚 Aprendizado</button>
   <button class="modo" data-modo="programacao">💻 Programação</button>
   <button class="modo" data-modo="matematica">🔢 Matemática</button>
-  <button class="modo" data-modo="visao">👁 Imagens</button>
-  <button class="modo" data-modo="voz">🎙 Voz</button>
-  <button class="modo" data-modo="criatividade">✍ Criatividade</button>
+  <button class="modo" data-modo="visao">👁️ Imagens</button>
+  <button class="modo" data-modo="voz">🎙️ Voz</button>
+  <button class="modo" data-modo="criatividade">✍️ Criatividade</button>
   <button class="modo" data-modo="documentos">📄 Documentos</button>
 </nav>
 
@@ -176,7 +176,7 @@ textarea#entrada{flex:1;min-width:0;min-height:44px;padding:10px 13px;border:1px
   <button data-acao="auditar">🩺 Auditar erros do chat</button>
   <button data-acao="errosAdm" id="menuErrosAdm" hidden>🚨 Erros do Público (0)</button>
   <div class="msep"></div>
-  <button data-acao="sobre">ℹ Sobre a BACH AI</button>
+  <button data-acao="sobre">ℹ️ Sobre a BACH AI</button>
 </div>
 
 <div id="drawerBack">
@@ -205,10 +205,10 @@ textarea#entrada{flex:1;min-width:0;min-height:44px;padding:10px 13px;border:1px
     <div class="dsec">🎨 Temas e Cores (ou peça no chat!)</div>
     <div class="dtemas" id="listaTemas"></div>
 
-    <button class="dbtn" data-d="sobre">ℹ Sobre o App &amp; Atualizações</button>
+    <button class="dbtn" data-d="sobre">ℹ️ Sobre o App &amp; Atualizações</button>
     <div class="dinfo">
       <b>Criador:</b> Rizik<br>
-      <b>Versão:</b> 5.5 (2026)<br>
+      <b>Versão:</b> 6.0 (2026)<br>
       100% Própria • Rede Neural + RAG IndexedDB + memória em 3 camadas.
     </div>
   </aside>
@@ -237,7 +237,7 @@ textarea#entrada{flex:1;min-width:0;min-height:44px;padding:10px 13px;border:1px
     const y = 1 - (i / (N - 1)) * 2, r = Math.sqrt(1 - y * y), th = phi * i;
     PTS.push({ x: Math.cos(th) * r, y, z: Math.sin(th) * r, s: i % 5 === 0 ? 2.2 : 1.25 });
   }
-  const RINGS = [{rx:0,ry:0,rz:0},{rx:.55,ry:4,rz:.2},{rx:-.6,ry:.8,rz:-.3},{rx:1.05,ry:-.35,rz:.6},{rx:1.45,ry:.2,rz:-.7}];
+  const RINGS = [{rx:0,ry:0,rz:0},{rx:.55,ry:.4,rz:.2},{rx:-.6,ry:.8,rz:-.3},{rx:1.05,ry:-.35,rz:.6},{rx:1.45,ry:.2,rz:-.7}];
   let W = 0, H = 0, dpr = 1;
   const resize = () => {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -332,10 +332,10 @@ const [
   mAuto, mRev, mEd, mErros, mVoz, mExec, mNeural, mNLU
 ] = await Promise.all([
   loadMod("brain.js", "./brain.js?v=21"),
-  loadMod("saber.js", "./saber.js?v=15"),
-  loadMod("programacao.js", "./programacao.js?v=6"),
+  loadMod("saber.js", "./saber.js?v=60"),
+  loadMod("programacao.js", "./programacao.js?v=60"),
   loadMod("arquivos.js", "./arquivos.js?v=6"),
-  loadMod("mente.js", "./mente.js?v=21"),
+  loadMod("mente.js", "./mente.js?v=60"),
   loadMod("fatos.js", "./fatos.js?v=8"),
   loadMod("conversa.js", "./conversa.js?v=11"),
   loadMod("dicionario.js", "./dicionario.js?v=5"),
@@ -343,8 +343,8 @@ const [
   loadMod("base.js", "./base.js?v=10"),
   loadMod("registry.js", "./registry.js?v=11"),
   loadMod("llm.js", "./llm.js?v=4"),
-  loadMod("cerebro_avancado.js", "./cerebro_avancado.js?v=5"),
-  loadMod("autocorretor.js", "./autocorretor.js?v=8"),
+  loadMod("cerebro_avancado.js", "./cerebro_avancado.js?v=60"),
+  loadMod("autocorretor.js", "./autocorretor.js?v=60"),
   loadMod("revisor.js", "./revisor.js?v=3"),
   loadMod("editor_adm.js", "./editor_adm.js?v=8"),
   loadMod("erros_adm.js", "./erros_adm.js?v=2"),
@@ -365,7 +365,7 @@ const Dic = mDic.Dic || { detectar: () => null, consultar: async () => null };
 const Historico = mHist.Historico || { salvarAtual: () => {}, listar: () => ({ pagina: 1, paginas: 1, totalPaginas: 1, total: 0, atual: "", itens: [] }), abrir: () => null, nova: () => {}, apagar: () => null, limparTudo: () => {}, idAtual: () => "" };
 const Base = mBase.Base || { montar: async () => { throw new Error("base.js indisponível"); }, importar: () => 0 };
 const SkillRouter = mReg.SkillRouter || { handle: () => null, instructions: () => "", modePrompt: () => "" };
-const LLM = mLLM.LLM || { hasModel: () => false, command: () => null, label: () => "BACH AI 5.5 (Motor Próprio)", getConfig: () => ({ model: "BACH-AI-5.5-Nativa", reasoningDepth: "normal" }) };
+const LLM = mLLM.LLM || { hasModel: () => false, command: () => null, label: () => "BACH AI 6.0 (Motor Próprio)", getConfig: () => ({ model: "BACH-AI-6.0-Nativa", reasoningDepth: "normal" }) };
 const CerebroAvancado = mAv.CerebroAvancado || { responder: async () => null };
 const AutoCorretor = mAuto.AutoCorretor || { ehReclamacao: () => false, tratarExclamacao: () => null, processarSeguimentoDeCorrecao: () => null, registrarFalhaPublica: () => {}, analisarEPreparar: () => null, formatarChat: h => JSON.stringify(h), auditarChat: () => "Módulo autocorretor.js não carregado." };
 const Revisor = mRev.Revisor || { detectarPedidoDireto: () => null, avaliarSite: async () => "revisor.js não carregado.", revisarCodigoFiel: () => null, revisarPortugues: () => null };
@@ -388,7 +388,7 @@ const $ = id => document.getElementById(id);
 const chat = $("chat"), entrada = $("entrada"), botao = $("enviar"), status = $("status"), hist = $("hist"), sobreEl = $("sobre"), errosModal = $("errosModal");
 const HISTORY_KEY = "bach_chat_history_v1", KEY_TEMA = "bach_theme_v1", KEY_CRIADOR = "bach_creator_v1", KEY_ADM_HASH = "bach_adm_hash_v1", KEY_VER = "bach_last_version";
 const DEFAULT_ADM_HASH = "";
-const APP_VER = "5.5", APP_CRIADA = "2026", APP_ATUALIZADA = "27/11/2026";
+const APP_VER = "6.0", APP_CRIADA = "2026", APP_ATUALIZADA = "09/12/2026";
 const LONGO = 700;
 const BT = String.fromCharCode(96).repeat(3);
 const RE_BLOCO_RM = new RegExp(BT + "[\\s\\S]*?" + BT, "g");
@@ -402,7 +402,7 @@ function wrapFence(code, lang = "txt") {
 
 const TEMAS = {
   roxo:     { nome: "💜 Roxo",     bg:"#0d0e1a", panel:"rgba(20,22,38,.90)", panel2:"rgba(14,16,30,.96)", border:"rgba(138,118,255,.32)", accent:"#8266ff", accent2:"#e056fd", bot:"rgba(22,25,46,.78)", user:"rgba(88,58,205,.54)", orb1:"#8c6eff", orb2:"#ff4fd8", glow:"rgba(140,110,255,.65)" },
-  vermelho: { nome: "❤ Vermelho", bg:"#16070b", panel:"rgba(34,12,18,.90)", panel2:"rgba(24,8,13,.96)",  border:"rgba(255,70,95,.34)",   accent:"#ff3555", accent2:"#ff7c43", bot:"rgba(38,14,22,.78)", user:"rgba(180,28,52,.54)", orb1:"#ff2a4b", orb2:"#ff8533", glow:"rgba(255,50,80,.65)" },
+  vermelho: { nome: "❤️ Vermelho", bg:"#16070b", panel:"rgba(34,12,18,.90)", panel2:"rgba(24,8,13,.96)",  border:"rgba(255,70,95,.34)",   accent:"#ff3555", accent2:"#ff7c43", bot:"rgba(38,14,22,.78)", user:"rgba(180,28,52,.54)", orb1:"#ff2a4b", orb2:"#ff8533", glow:"rgba(255,50,80,.65)" },
   azul:     { nome: "💙 Azul",     bg:"#07101f", panel:"rgba(12,22,40,.90)", panel2:"rgba(8,16,32,.96)",  border:"rgba(55,165,255,.32)",  accent:"#2997ff", accent2:"#00e5ff", bot:"rgba(14,28,52,.78)", user:"rgba(22,98,195,.54)", orb1:"#2997ff", orb2:"#00f2fe", glow:"rgba(40,160,255,.65)" },
   verde:    { nome: "💚 Verde",    bg:"#06150f", panel:"rgba(10,30,22,.90)", panel2:"rgba(7,22,16,.96)",  border:"rgba(25,215,140,.32)",  accent:"#10d48e", accent2:"#7dff7a", bot:"rgba(12,38,28,.78)", user:"rgba(14,132,88,.54)",  orb1:"#0fd68c", orb2:"#4dff88", glow:"rgba(20,215,140,.6)" },
   rosa:     { nome: "🩷 Rosa",     bg:"#170713", panel:"rgba(34,12,30,.90)", panel2:"rgba(24,9,22,.96)",  border:"rgba(255,85,185,.34)",  accent:"#ff4db8", accent2:"#a66bff", bot:"rgba(40,16,36,.78)", user:"rgba(182,36,126,.54)", orb1:"#ff3ea5", orb2:"#a66bff", glow:"rgba(255,65,175,.65)" },
@@ -413,7 +413,7 @@ const TEMAS = {
 const NOMES_MODOS = {
   auto: "🤖 Automático", raciocinio: "🧠 Raciocínio", pesquisa: "🌐 Pesquisa",
   aprendizado: "📚 Aprendizado", programacao: "💻 Programação", matematica: "🔢 Matemática",
-  visao: "👁 Imagens", voz: "🎙 Voz", criatividade: "✍ Criatividade", documentos: "📄 Documentos"
+  visao: "👁️ Imagens", voz: "🎙️ Voz", criatividade: "✍️ Criatividade", documentos: "📄 Documentos"
 };
 
 let history = [], pensando = null, modoProfundo = false, lerAuto = false, modoAtual = "auto";
@@ -544,7 +544,7 @@ const EXT = { html: "html", js: "js", javascript: "js", css: "css", python: "py"
 function mk(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
 
 function cartao(titulo, conteudo, arquivo, aberto, previa) {
-  const c = mk("div", "cartao"), top = mk("div", "topo"), b1 = mk("button", "", "📋 Copiar"), b2 = mk("button", "", "⬇ Baixar");
+  const c = mk("div", "cartao"), top = mk("div", "topo"), b1 = mk("button", "", "📋 Copiar"), b2 = mk("button", "", "⬇️ Baixar");
   b1.onclick = () => copiar(conteudo, b1); b2.onclick = () => baixar(conteudo, arquivo);
   top.append(mk("span", "", titulo), b1, b2);
   const d = mk("details"); if (aberto) d.open = true;
@@ -642,7 +642,7 @@ function falar(texto, tipo = "bot", origem = "", forcar = false, cit = "") {
   history.push({ text: String(texto), type: tipo, ...(cit ? { cit } : {}) }); salvarHist();
   if (tipo === "bot") {
     ultimaOrigem = origem;
-    if (!/^⏹|^⚠/.test(String(texto))) {
+    if (!/^⏹|^⚠️/.test(String(texto))) {
       const semCod = String(texto).replace(RE_BLOCO_RM, "").replace(/https?:\/\/\S+/g, "").trim();
       const linhas = semCod.split(/\n+/).map(l => l.trim()).filter(Boolean);
       const perg = [...linhas].reverse().find(l => /\?/.test(l)) || "";
@@ -666,9 +666,9 @@ function restaurar() {
 function criarResultado(titulo, resumo, url) {
   const hrefSeguro = urlSegura(url);
   if (!hrefSeguro) return;
-  const c = mk("article", "result"), a = mk("a", "", "Abrir fonte ↗");
+  const c = mk("article", "result"), a = mk("a", "", "Abrir ↗");
   a.href = hrefSeguro; a.target = "_blank"; a.rel = "noopener noreferrer";
-  c.append(mk("h3", "", titulo)); if (resumo) c.appendChild(mk("div", "", resumo)); c.append(a);
+  c.append(mk("h3", "", titulo)); c.append(a);
   chat.appendChild(c); chat.scrollTop = chat.scrollHeight;
 }
 
@@ -708,7 +708,7 @@ function abrirErrosADM(filtro = "") {
   top.append(mk("b", "", "🚨 Erros ADM (" + lista.length + ")"), busca, fechar);
 
   const bar = mk("div", "ebar");
-  const bSelAll = mk("button", "", "☑ Selecionar todos");
+  const bSelAll = mk("button", "", "☑️ Selecionar todos");
   const bDelSel = mk("button", "danger", "🗑 Excluir selecionados (" + selecionadosErr.size + ")");
   const bDelAll = mk("button", "danger", "🗑 Excluir tudo");
   const bCopiar = mk("button", "primary", "📋 Copiar erros");
@@ -762,7 +762,7 @@ function abrirErrosADM(filtro = "") {
     const ent = mk("div", "", "👤 " + e.entrada);
     info.append(cab, ent);
     if (e.resposta) info.append(mk("div", "edata", "🤖 " + e.resposta));
-    if (e.motivo) info.append(mk("div", "edata", "ℹ " + e.motivo));
+    if (e.motivo) info.append(mk("div", "edata", "ℹ️ " + e.motivo));
 
     const bDel = mk("button", "", "🗑");
     bDel.title = "Excluir este erro";
@@ -797,7 +797,7 @@ function abrirSobre() {
 
   const box = mk("div", "sbox"), top = mk("div", "htopo"), fechar = mk("button", "", "✕");
   fechar.onclick = () => sobreEl.classList.remove("aberto");
-  top.append(mk("b", "", "ℹ Sobre a BACH AI"), mk("span", "", ""), fechar);
+  top.append(mk("b", "", "ℹ️ Sobre a BACH AI"), mk("span", "", ""), fechar);
   top.children[1].style.flex = "1";
 
   const info = mk("div", "scard");
@@ -806,15 +806,15 @@ function abrirSobre() {
     "<b>Versão atual:</b> v" + escHtml(APP_VER) + " (atualizada em " + escHtml(APP_ATUALIZADA) + ")<br>" +
     "<b>Ano de criação:</b> " + escHtml(APP_CRIADA) + "<br>" +
     "<b>Criador:</b> Rizik<br>" +
-    "<b>Motor:</b> " + escHtml(LLM.label ? LLM.label() : "BACH AI 5.5 (100% Própria)");
+    "<b>Motor:</b> " + escHtml(LLM.label ? LLM.label() : "BACH AI 6.0 (100% Própria)");
 
   const nov = mk("div", "scard");
   nov.innerHTML =
     "<b>✨ Novidades da v" + escHtml(APP_VER) + ":</b><br>" +
-    "• <b>Rede Neural 3.0 (384→64→12):</b> 16 sinais linguísticos + treino estável<br>" +
-    "• <b>IndexedDB + RAG BM25 (`/rag`):</b> guarda e copia arquivos completos sem cortes<br>" +
-    "• <b>Conversa Natural & Contexto:</b> respostas articuladas e buscas atualizadas sob demanda<br>" +
-    "• <b>Editor ADM Seguro:</b> valida sintaxe JS/HTML antes de subir e permite `/desfazer_edicao`";
+    "• <b>Pesquisas Limpas:</b> estilo organizado em tópicos, YouTube direto e mídias livres<br>" +
+    "• <b>Clima 7 dias:</b> previsão estendida até o fim de semana<br>" +
+    "• <b>Contexto Real:</b> retoma o último assunto válido em continuações<br>" +
+    "• <b>Rede Neural 3.0 + RAG IndexedDB + Editor ADM Seguro</b>";
 
   const dados = mk("div", "scard");
   dados.innerHTML =
@@ -857,30 +857,39 @@ async function clima(cidade) {
     if (!l) throw new Error("Cidade não encontrada.");
     try { localStorage.setItem("bach_cidade", l.name); } catch {}
     RizikBrain.logTopic("clima em " + l.name);
-    passo("🌡 Buscando a previsão de " + l.name + "...");
+    passo("🌡️ Buscando a previsão de " + l.name + "...");
     const p = new URLSearchParams({
       latitude: l.latitude, longitude: l.longitude,
       current: "temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m",
       daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
-      timezone: "auto", forecast_days: "3"
+      timezone: "auto", forecast_days: "7"
     });
     const d = await (await requisicao("https://api.open-meteo.com/v1/forecast?" + p)).json(), c = d.current;
     const cond = k => k === 0 ? "Céu limpo" : [1, 2, 3].includes(k) ? "Nublado" : [45, 48].includes(k) ? "Neblina" : [51, 53, 55, 61, 63, 65, 80, 81, 82].includes(k) ? "Chuva ou garoa" : [95, 96, 99].includes(k) ? "Tempestade" : "Variável";
-    let r = "🌤 CLIMA: " + l.name + "\n\nTemperatura: " + c.temperature_2m + "°C (sensação " + c.apparent_temperature + "°C)\nCondição: " + cond(c.weather_code) + "\nUmidade: " + c.relative_humidity_2m + "%\nVento: " + c.wind_speed_10m + " km/h\n\nPREVISÃO:\n";
-    d.daily.time.forEach((x, i) => r += x + ": " + cond(d.daily.weather_code[i]) + ", " + d.daily.temperature_2m_min[i] + "°–" + d.daily.temperature_2m_max[i] + "°C, chuva " + d.daily.precipitation_probability_max[i] + "%\n");
-    falar(r, "bot", "🌤 clima");
+    const diasSem = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+    let r = "🌤️ **CLIMA: " + l.name + "**\n\nTemperatura: " + c.temperature_2m + "°C (sensação " + c.apparent_temperature + "°C)\nCondição: " + cond(c.weather_code) + "\nUmidade: " + c.relative_humidity_2m + "%\nVento: " + c.wind_speed_10m + " km/h\n\n**PREVISÃO (7 DIAS):**\n";
+    d.daily.time.forEach((x, i) => {
+      const dt = new Date(x + "T12:00:00");
+      const sem = diasSem[dt.getDay()] || "";
+      r += "• " + x.slice(8, 10) + "/" + x.slice(5, 7) + " (" + sem + "): " + cond(d.daily.weather_code[i]) + ", " + d.daily.temperature_2m_min[i] + "°–" + d.daily.temperature_2m_max[i] + "°C, chuva " + d.daily.precipitation_probability_max[i] + "%\n";
+    });
+    falar(r, "bot", "🌤️ clima");
   } catch (e) { console.error(e); falar("Não consegui consultar o clima dessa cidade."); }
 }
 
-const extrairPesquisa = t => (t.match(/^(?:(?:fa[cç]a|faz|fazer|pode)\s+)?(?:uma\s+)?(?:pesquise|pesquisa|pesquisar|procure|procura|buscar|busque|busca)\s+(?:(?:uma\s+)?(?:pesquisa|busca)\s+)?(?:(?:na\s+internet|na\s+web|na\s+net|no\s+google|online)\s+)?(?:pra\s+mim\s+|por\s+favor\s+)?(?:sobre\s+|por\s+|a\s+respeito\s+de\s+)?(.+)/i) || [])[1]?.trim() ?? null;
+const extrairPesquisa = t => {
+  const s = String(t || "").trim();
+  if (/^(?:pesquisa|busca)\s+(?:errada|ruim|horrivel|falsa|nada a ver|inutil|bosta|atoa)\s*[!?.]*$/i.test(s)) return null;
+  return (s.match(/^(?:(?:fa[cç]a|faz|fazer|pode)\s+)?(?:uma\s+)?(?:pesquise|pesquisa|pesquisar|procure|procura|buscar|busque|busca)\s+(?:(?:uma\s+)?(?:pesquisa|busca)\s+)?(?:(?:na\s+internet|na\s+web|na\s+net|no\s+google|online)\s+)?(?:pra\s+mim\s+|por\s+favor\s+)?(?:sobre\s+|por\s+|a\s+respeito\s+de\s+)?(.+)/i) || [])[1]?.trim() ?? null;
+};
 const extrairClima = t => {
   const x = t.trim().replace(/[?!.]+$/, "");
   const m = x.match(/^(?:(?:olha|ver|veja|qual|como)\s+(?:(?:est[aá]|ta|t[aá]|[ée])\s+)?(?:a\s+|o\s+)?)?(?:(?:clima|previs[aã]o(?:\s+do\s+tempo)?)\s+(?:em|de|para|pra|na|no|do|da)|tempo\s+(?:em|na|no))\s+(.+)$/i)
-    || x.match(/^(?:vai|ir[aá]|tem|vem)\s+(?:chover|chuva)\s+(?:em|na|no|para|pra)\s+(.+?)(?:\s+(?:hoje|hj|amanh[aã]|agora))?$/i)
+    || x.match(/^(?:vai|ir[aá]|tem|vem)\s+(?:chover|chuva)\s+(?:em|na|no|para|pra)\s+(.+?)(?:\s+(?:hoje|hj|amanh[aã]|agora|s[aá]bado|sabado|domingo|segunda|ter[cç]a|quarta|quinta|sexta))?$/i)
     || x.match(/^(?:est[aá]|ta|t[aá]\s+)?(?:chovendo|fazendo\s+(?:frio|calor))\s+(?:em|na|no)\s+(.+)$/i);
   if (!m) return null;
   const cid = m[1].trim();
-  return /^(hoje|hj|agora|amanha|amanhã|essa semana|semana)$/i.test(cid) ? null : cid;
+  return /^(hoje|hj|agora|amanha|amanhã|essa semana|semana|s[aá]bado|sabado|domingo|segunda|ter[cç]a|terca|quarta|quinta|sexta|fim de semana)$/i.test(cid) ? null : cid;
 };
 const extrairProfundo = t => (t.match(/^(?:(?:fa[cç]a|faz|pode)\s+)?(?:uma\s+)?(?:(?:pesquise|pesquisa|pesquisar|busque|busca|procure)\s+(?:a\s*fundo|profundamente|em\s+profundidade|bem\s+fundo)|pesquisa profunda|aprofunde|\/profundo)\s*(?:sobre\s+|a respeito de\s+)?(.+)/i) || [])[1]?.trim() ?? null;
 function dividirTemas(q) {
@@ -938,7 +947,7 @@ async function pesquisaProfunda(q, fundo = true, salvarArquivo = false) {
   passo((usarFundo ? "🔎 Pesquisando a fundo: " : "🔎 Pesquisando: ") + temaLimpo);
   try {
     const r = await Saber.pesquisaProfunda(q, passo, usarFundo, { semLimite: modoCriador });
-    const tx = r.texto.replace(/\n\n💬 Em poucas palavras:[^\n]*/, "").replace(/\n\n🔍 Como cheguei nisso:[^\n]*/, "").replace(/\nℹ[^\n]*/, "").replace(/\n\n💾 Guardei[^\n]*/, "").replace(/\n\n🚫 Não guardei[^\n]*/, "");
+    const tx = r.texto.replace(/\n\n💬 Em poucas palavras:[^\n]*/, "").replace(/\n\n🔍 Como cheguei nisso:[^\n]*/, "").replace(/\nℹ️[^\n]*/, "").replace(/\n\n💾 Guardei[^\n]*/, "").replace(/\n\n🚫 Não guardei[^\n]*/, "");
     if (r.conf !== "baixa") { Mente.lembrarTema(temaLimpo); RizikBrain.logTopic(temaLimpo); }
     falar(tx, "bot", "🌐 internet, filtrada e resumida");
     if (salvarArquivo && r.conf === "alta" && temaLimpo.length >= 4) {
@@ -1032,7 +1041,7 @@ async function processarArquivo(f, silenciosoSeTexto = false) {
     falar("Não consegui abrir esse arquivo. " + (e.message || ""));
   } finally { busy(false); }
 }
-function novaConversa() {
+  function novaConversa() {
   Voz.parar();
   Historico.nova(); history = []; try { localStorage.removeItem(HISTORY_KEY); } catch {}
   ultimoArquivo = null; ultimaImagem = null; ultimaMidiaInfo = null; ultimoTema = null;
@@ -1179,8 +1188,7 @@ function extrairAlvoTraducao(fonteOpcional = "") {
 const sn = t => String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
 
 const parecePerguntaGeral = (raw, tn) => {
-  if (/\b(voce|vc|bach|bash|seu nome|sua idade|meu nome|esqueceu|esqueci|lembra|lembro|perguntando|pergunto|respondi|respondeu|certo|errado)\b/.test(tn)) return false;
-  if (/\b(19|20)\d{2}\b/.test(tn) && tn.split(" ").length <= 6) return true;
+  if (/\b(voce|vc|bach|bash|seu nome|sua idade|meu nome|esqueceu|esqueci|lembra|lembro|perguntando|pergunto|respondi|respondeu|certo|errado|errada)\b/.test(tn)) return false;
   if (/\?\s*$/.test(String(raw)) && tn.split(" ").length >= 2) return true;
   return /^(?:qual|quais|quem|como|onde|quando|porque|por que|quanto|quantos|quantas|o que|de qual|em qual|sera que|existe|existem|para que serve)\b/.test(tn) && tn.split(" ").length >= 3;
 };
@@ -1193,7 +1201,7 @@ async function rotear(texto) {
 
   if (ehComandoCurto && /^\/admsenha\b/i.test(texto.trim())) {
     if (!modoCriador) {
-      falar("🔒 Entre no modo ADM primeiro para definir ou alterar sua senha com hash SHA-256.", "bot", "🔒 adm", true);
+      falar("🔒 Entre no modo ADM primeiro usando `/adm SUA_SENHA`.", "bot", "🔒 adm", true);
       return;
     }
     const novaSenha = texto.trim().replace(/^\/admsenha\s*/i, "").trim();
@@ -1208,11 +1216,11 @@ async function rotear(texto) {
     }
     const h = await sha256Hex(novaSenha);
     if (!h) {
-      falar("⚠ Seu navegador não suporta WebCrypto SHA-256 neste contexto.", "bot", "🔒 adm", true);
+      falar("⚠️ Seu navegador não suporta WebCrypto SHA-256 neste contexto.", "bot", "🔒 adm", true);
       return;
     }
     try { localStorage.setItem(KEY_ADM_HASH, h); } catch {}
-    falar("🔐 **Senha ADM salva com hash SHA-256!**\nAgora entre usando `/adm SUA_SENHA`.\n\n💡 Para funcionar também em outros aparelhos sem expor sua senha no código, cole este hash em `DEFAULT_ADM_HASH` no `index.html`:\n`" + h + "`", "bot", "🔒 adm", true);
+    falar("🔐 **Senha ADM salva com hash SHA-256!**\nAgora entre usando `/adm SUA_SENHA`.\n\n💡 Para funcionar também em outros aparelhos, cole este hash em `DEFAULT_ADM_HASH` no `index.html`:\n`" + h + "`", "bot", "🔒 adm", true);
     return;
   }
 
@@ -1225,7 +1233,7 @@ async function rotear(texto) {
     const tentativa = texto.trim().replace(/^\/adm\s*/i, "").trim();
     const hashSalvo = getAdmHash();
     if (!hashSalvo) {
-      falar("ℹ Nenhuma senha SHA-256 configurada ainda. No aparelho onde o ADM já estiver conectado, use `/admsenha SUA_SENHA` e cole o hash gerado em `DEFAULT_ADM_HASH`.", "bot", "🔒 adm", true);
+      falar("ℹ️ Nenhuma senha SHA-256 configurada em `DEFAULT_ADM_HASH` ainda.", "bot", "🔒 adm", true);
       return;
     }
     const hTent = tentativa ? await sha256Hex(tentativa) : "";
@@ -1271,7 +1279,7 @@ async function rotear(texto) {
   if (cmdNeural) { falar(cmdNeural, "bot", "🧬 rede neural", true); return; }
 
   const cmdNuvem = NLUNeural.comando(texto, modoCriador);
-  if (cmdNuvem) { falar(cmdNuvem, "bot", "☁ nuvem", true); return; }
+  if (cmdNuvem) { falar(cmdNuvem, "bot", "☁️ nuvem", true); return; }
 
   const ehCmdEditor = /^\/(editar|trocareditor|editarmodulo|desfazer_edicao|tudotxt|pacotetotxt|pacotetxts?|modulos?txt|codigostxt)\b/i.test(texto.trim()) ||
     EditorADM.ehPedidoTudoTxt?.(texto) ||
@@ -1279,7 +1287,7 @@ async function rotear(texto) {
   if (ehCmdEditor) {
     const ed = await EditorADM.processar(texto, modoCriador, passo);
     if (ed) {
-      falar(ed.texto, "bot", "🛠 editor adm", true);
+      falar(ed.texto, "bot", "🛠️ editor adm", true);
       if (ed.arquivo && ed.codigo) {
         chat.appendChild(cartao("📦 " + ed.arquivo, ed.codigo, ed.arquivo, false, 1600));
         chat.scrollTop = chat.scrollHeight;
@@ -1289,7 +1297,7 @@ async function rotear(texto) {
   }
 
   if (/^\/ajuda\b/i.test(cmd)) {
-    falar(EditorADM.ajudaComandos(modoCriador), "bot", "⌨ comandos");
+    falar(EditorADM.ajudaComandos(modoCriador), "bot", "⌨️ comandos");
     return;
   }
 
@@ -1307,17 +1315,17 @@ async function rotear(texto) {
     falar("📥 Escolha o arquivo .json que você baixou com /basedados."); $("seletorBase").click(); return;
   }
   if (/^\/(auditar|erros|erro)\b/.test(cmd) ||
-      /^(?:auditar|ver|verifica\w*|mostra\w*|analis\w*|list\w*|ach\w*|encontr\w*)(?:\s+todas?)?(?:\s+as?)?(?:\s+suas?)?\s+(?:erros|falhas|bugs)(?:\s+do\s+chat)?$/i.test(tn)) {
+      /^(?:auditar|revisar|revisa|ver|verifica\w*|mostra\w*|analis\w*|list\w*|ach\w*|encontr\w*)(?:\s+todas?|\s+todos?)?(?:\s+as?|\s+os?)?(?:\s+suas?)?\s+(?:erros|falhas|bugs)(?:\s+do\s+chat)?$/i.test(tn)) {
     rodarAuditoria();
     return;
   }
   if (/^(sobre|sobre a bach|versao|sobre o app)$/i.test(tn)) { abrirSobre(); return; }
 
   if (ExecutorSandbox.detectarPedido(texto)) {
-    passo("▶ Executando em sandbox isolado...");
+    passo("▶️ Executando em sandbox isolado...");
     const arqCompleto = ultimoArquivo?.nome ? { nome: ultimoArquivo.nome, texto: Arquivos.obterTextoCompleto?.(ultimoArquivo.nome) || ultimoArquivo.texto } : ultimoArquivo;
     const ex = await ExecutorSandbox.executar(texto, { ultimoArquivo: arqCompleto });
-    falar(ex.texto, "bot", "▶ sandbox");
+    falar(ex.texto, "bot", "▶️ sandbox");
     if (ex.previewHtml) {
       chat.appendChild(ExecutorSandbox.criarCardPreview(ex.previewHtml, ex.previewTitle));
       chat.scrollTop = chat.scrollHeight;
@@ -1407,7 +1415,7 @@ async function rotear(texto) {
         const cidSalva = (() => { try { return localStorage.getItem("bach_cidade"); } catch { return null; } })();
         const cidR = extrairClima(acao.pergunta) || cidSalva;
         if (cidR) return clima(cidR);
-        aguardaCidade = true; falar("De qual cidade? Me diga só o nome (ex.: Londrina) 🌤"); return;
+        aguardaCidade = true; falar("De qual cidade? Me diga só o nome (ex.: Londrina) 🌤️"); return;
       }
       if (acao.tipo === "traducao") {
         falar(acao.aviso, "bot", "🔄 autocorreção");
@@ -1465,10 +1473,10 @@ async function rotear(texto) {
       falar(querCodigo
         ? "📝 Texto completo de **" + ultimoArquivo.nome + "** pronto para copiar:\n\n" + wrapFence(txtCheio, "txt")
         : "📝 Texto encontrado em **" + ultimoArquivo.nome + "**:\n\n“" + txtCheio.slice(0, 4000) + "”",
-        "bot", "👁 leitura direta");
+        "bot", "👁️ leitura direta");
       return;
     }
-    if (ultimaMidiaInfo) { falar(ultimaMidiaInfo.resumo, "bot", "👁 análise de mídia"); return; }
+    if (ultimaMidiaInfo) { falar(ultimaMidiaInfo.resumo, "bot", "👁️ análise de mídia"); return; }
   }
 
   if ((modoAtual === "documentos" || /\b(nos meus arquivos|no meu arquivo|no documento|nos documentos|no texto que enviei|no arquivo que mandei)\b/.test(tn)) &&
@@ -1483,20 +1491,21 @@ async function rotear(texto) {
   }
 
   const cidSalva = (() => { try { return localStorage.getItem("bach_cidade"); } catch { return null; } })();
+  const DIAS_CLIMA = "hoje|hj|agora|amanh[aã]|amanha|s[aá]bado|sabado|domingo|segunda(?:-feira)?|ter[cç]a(?:-feira)?|terca(?:-feira)?|quarta(?:-feira)?|quinta(?:-feira)?|sexta(?:-feira)?|semana|fim\\s+de\\s+semana";
   const pedeClimaSemCidade =
-    /^(?:(?:olha|ver|veja|mostra|qual|como)\s+(?:(?:o|a|est[aá]|ta|t[aá]|[ée])\s+)?)?(?:o\s+)?(?:clima|tempo|previs[aã]o(?:\s+do\s+tempo)?)(?:\s+(?:para|pra|de|em))?(?:\s+(?:hoje|hj|agora|amanh[aã]|amanha))?\s*\??$/i.test(texto) ||
-    /^(?:como\s+(?:est[aá]|ta|t[aá]|anda)\s+(?:o\s+)?(?:tempo|clima)(?:\s+(?:hoje|hj|agora))?)\s*\??$/i.test(texto) ||
-    /^(?:tem|vai|vem|est[aá]|ta|t[aá]|esta)\s+.{0,15}(?:chuva|chover|chovendo)(?:\s+(?:hoje|hj|agora|amanh[aã]|amanha))?\s*\??$/i.test(texto);
+    new RegExp("^(?:(?:olha|ver|veja|mostra|qual|como)\\s+(?:(?:o|a|est[aá]|ta|t[aá]|[ée])\\s+)?)?(?:o\\s+)?(?:clima|tempo|previs[aã]o(?:\\s+do\\s+tempo)?)(?:\\s+(?:para|pra|de|em|no|na))?(?:\\s+(?:" + DIAS_CLIMA + "))?\\s*\\??$", "i").test(texto) ||
+    new RegExp("^(?:como\\s+(?:est[aá]|ta|t[aá]|anda)\\s+(?:o\\s+)?(?:tempo|clima)(?:\\s+(?:para|em|no|na))?(?:\\s+(?:" + DIAS_CLIMA + "))?)\\s*\\??$", "i").test(texto) ||
+    new RegExp("^(?:(?:" + DIAS_CLIMA + ")\\s+)?(?:tem|vai|vem|est[aá]|ta|t[aá]|esta)\\s+.{0,15}(?:chuva|chover|chovendo)(?:\\s+(?:no|na|em|para|pra)?\\s*(?:" + DIAS_CLIMA + "))?\\s*\\??$", "i").test(texto);
   if (pedeClimaSemCidade) {
     if (cidSalva) return clima(cidSalva);
-    aguardaCidade = true; falar("De qual cidade? Me diga só o nome (ex.: Londrina) 🌤"); return;
+    aguardaCidade = true; falar("De qual cidade? Me diga só o nome (ex.: Londrina) 🌤️"); return;
   }
   const cid = extrairClima(texto); if (cid) return clima(cid);
 
   if (modoAtual === "pesquisa") return pesquisaProfunda(extrairProfundo(texto) || extrairPesquisa(texto) || texto, true, true);
   if (modoAtual === "visao") {
-    if (!ultimaImagem && !ultimaMidiaInfo) { falar("👁 Modo Imagens ativo: toque no + para enviar uma foto ou vídeo!"); return; }
-    falar(ultimaMidiaInfo?.resumo || "Envie uma foto pelo + para eu analisar.", "bot", "👁 análise de imagem"); return;
+    if (!ultimaImagem && !ultimaMidiaInfo) { falar("👁️ Modo Imagens ativo: toque no + para enviar uma foto ou vídeo!"); return; }
+    falar(ultimaMidiaInfo?.resumo || "Envie uma foto pelo + para eu analisar.", "bot", "👁️ análise de imagem"); return;
   }
   if (modoAtual === "documentos") {
     if (!ultimoArquivo && !(Arquivos.total?.() > 0)) { falar("📄 Modo Documentos ativo: cole um texto longo, um link ou anexe um arquivo pelo +."); return; }
@@ -1575,7 +1584,7 @@ async function rotear(texto) {
     NLUNeural.registrarSucessoAposFalha(texto, mt.pesquisa ? "pesquisa" : "termux_dev");
     if (mt.noticias) return noticias(mt.q);
     if (mt.pesquisa) return pesquisaProfunda(mt.pesquisa, mt.fundo !== false, false);
-    if (mt.apagar) { const resAp = Arquivos.comando("/apagar " + mt.apagar); falar(resAp || "Não consegui apagar esse arquivo.", "bot", "🗑 arquivos"); return; }
+    if (mt.apagar) { const resAp = Arquivos.comando("/apagar " + mt.apagar); falar(resAp || "Não consegui apagar esse arquivo.", "bot", "🗑️ arquivos"); return; }
     falar(mt.texto, "bot", mt.origem || "🧠 minha mente"); return;
   }
 
@@ -1596,12 +1605,12 @@ async function rotear(texto) {
   if (/^\/[a-z0-9_-]+/i.test(texto.trim())) {
     const tok = texto.trim().split(/\s+/)[0].toLowerCase();
     if (/^\/(juda|ajud|ajda|ajdua|ajuda+)$/.test(tok)) {
-      falar("💡 Você digitou `" + tok + "` — abri o `/ajuda` pra você:\n\n" + EditorADM.ajudaComandos(modoCriador), "bot", "⌨ comandos");
+      falar("💡 Você digitou `" + tok + "` — abri o `/ajuda` pra você:\n\n" + EditorADM.ajudaComandos(modoCriador), "bot", "⌨️ comandos");
       return;
     }
-    const msgCmd = "⌨ Não reconheci o comando `" + tok + "`. Digite `/ajuda` para ver todos os comandos.";
+    const msgCmd = "⌨️ Não reconheci o comando `" + tok + "`. Digite `/ajuda` para ver todos os comandos.";
     registrarErroPublico("comando-invalido", texto, msgCmd, "comando / desconhecido");
-    falar(msgCmd, "bot", "⌨ comandos");
+    falar(msgCmd, "bot", "⌨️ comandos");
     return;
   }
 
@@ -1686,7 +1695,7 @@ async function enviar() {
     if (cmdGH) {
       alvo = null;
       falar(cmdGH.secret ? texto.split(/\s+/).slice(0, 2).join(" ") + " ••••••" : texto, "user", "", false, cit);
-      falar(cmdGH.texto, "bot", "⚙ github adm", true);
+      falar(cmdGH.texto, "bot", "⚙️ github adm", true);
       return;
     }
 
@@ -1694,7 +1703,7 @@ async function enviar() {
     if (cmdLLM) {
       alvo = null;
       falar(cmdLLM.secret ? texto.split(/\s+/)[0] + " ••••••" : texto, "user", "", false, cit);
-      falar(cmdLLM.text, "bot", "⚙ motor próprio", true); status.textContent = statusPadrao(); return;
+      falar(cmdLLM.text, "bot", "⚙️ motor próprio", true); status.textContent = statusPadrao(); return;
     }
   }
 
@@ -1812,12 +1821,12 @@ entrada.addEventListener("keydown", e => {
 
 aplicarTema(temaAtual);
 atualizarBadge();
-status.textContent = falhas.length ? "⚠ Erro em: " + falhas[0] : statusPadrao();
+status.textContent = falhas.length ? "⚠️ Erro em: " + falhas[0] : statusPadrao();
 ajustar();
 try { Historico.salvarAtual(history); } catch {}
 try { restaurar(); } catch (e) { console.warn(e); }
 if (falhas.length) {
-  falar("⚠ Alguns módulos não carregaram no GitHub: " + falhas.join(", ") + "\nConfira os nomes ou cole esses arquivos inteiros.", "bot", "⚠ diagnóstico", true);
+  falar("⚠️ Alguns módulos não carregaram no GitHub: " + falhas.join(", ") + "\nConfira os nomes ou cole esses arquivos inteiros.", "bot", "⚠️ diagnóstico", true);
 } else if (!history.length) {
   const nomeSalvo = RizikBrain.recall("userName");
   falar((nomeSalvo ? "Olá, **" + nomeSalvo + "**! " : "Olá! ") + "Sou a **BACH AI** 🧠 (v" + APP_VER + "), com motor próprio, Rede Neural 3.0, RAG em IndexedDB e memória em 3 camadas. Digite `/ajuda` para ver os comandos ou mande o que você precisa.", "bot", "", true);
@@ -1825,3 +1834,4 @@ if (falhas.length) {
 </script>
 </body>
 </html>
+// === FIM DA PARTE 1 — COLE A PARTE 2 LOGO ABAIXO ===
