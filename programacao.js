@@ -1,5 +1,5 @@
-/* BACH AI 6.3 - PROGRAMAÇÃO + HUMOR + FALLBACK NATURAL INTELIGENTE
- * - Remove o fallback robótico "qual é o principal obstáculo" em frases comuns com "vou ...".
+/* BACH AI 7.0 - PROGRAMAÇÃO + HUMOR + FALLBACK NATURAL INTELIGENTE
+ * - Remove o fallback robótico "monto a solução completa" em desejos gerais ("quero ...").
  * - Normaliza "jkk", "entendii", "fletando", "caburador", "peneu".
  * - Mantém resposta acolhedora e natural para letras soltas, gírias e continuações do chat.
  */
@@ -248,9 +248,15 @@ function desconhecido(t = "", ctx = {}) {
   }
 
   if (/^(?:eu\s+)?(?:quero|queria|preciso|to pensando em|estou pensando em)\b/.test(n)) {
+    if (/\b(criar|fazer|montar|aprender|estudar|resolver|consertar|arrumar|projeto|app|site|codigo|plano|viagem)\b/.test(n)) {
+      return escolherInedita([
+        "Me diga mais detalhes do que você precisa que eu monto a solução completa para você!",
+        "Se quiser, me conta o contexto completo que eu já te dou um plano passo a passo."
+      ], ctx);
+    }
     return escolherInedita([
-      "Me diga mais detalhes do que você precisa que eu monto a solução completa para você!",
-      "Se quiser, me conta o contexto completo que eu já te dou um plano passo a passo."
+      "O que exatamente você está procurando nisso? Me dê só mais um detalhe para eu acertar em cheio!",
+      "Pode dizer só um pouco mais sobre o que você quer ver ou saber?"
     ], ctx);
   }
 
