@@ -1,12 +1,11 @@
-/* BACH AI 6.3 - CÉREBRO AVANÇADO (Citação Fiel, Contexto Real, Sem Resumir, Práticas, YouTube & Mídias)
- * - Responde com precisão a qualquer mensagem marcada (↩ Responder), cruzando o texto marcado com o histórico.
- * - Recupera automaticamente o assunto anterior quando o usuário manda "o que eu faço?", "me diga", "mas já escrevi".
- * - Integra Praticas (Mecânica Moto/Carro, Saúde/Emergência, Onde Fica + Mapas, Viagem, Comidas Diferentes).
- * - Trata comentários sobre chuva/clima, flerte, gírias ("entendii", "jkk") e pedidos "sem resumir" / "completo".
+/* BACH AI 7.0 - CÉREBRO AVANÇADO (Fusão ChatGPT + Claude, Citação Fiel, Contexto Real & Mídias)
+ * - Sem lookbehind (?<!) para rodar sem erro em qualquer celular/Safari.
+ * - Integra FusaoEstilo + Praticas + citação inteligente + buscador legal de mídias e YouTube.
  */
 
 import { AutoGuard } from "./autoguard.js?v=2";
 import { Praticas } from "./praticas.js?v=1";
+import { FusaoEstilo } from "./fusao_estilo.js?v=1";
 
 const norm = t => String(t || "").slice(0, 1200).toLowerCase().normalize("NFD")
   .replace(/[\u0300-\u036f]/g, "")
@@ -263,7 +262,7 @@ function injetarCardsMidiaNoChat(itens) {
 async function buscarVideosYouTube(busca) {
   const txt = await fetchText("https://r.jina.ai/http://html.duckduckgo.com/html/?kl=br-pt&q=" + encodeURIComponent("site:youtube.com " + busca), 11000);
   if (!txt) return [];
-  const ms = [...txt.matchAll(/^(?:#{1,4}\s+|[-*]\s+|\d+\.\s+)?(?<!!)\[([^\]]{3,160})\]\((https?:\/\/[^)\s]+)\)/gm)];
+  const ms = [...txt.matchAll(/(?:^|[^!])\[([^\]]{3,160})\]\((https?:\/\/[^)\s]+)\)/g)];
   const out = [], seen = new Set();
   for (const m of ms) {
     let link = m[2];
@@ -511,27 +510,27 @@ const SERIES_GERAL = [
 ];
 
 const COMPARACOES = {
-  "javascript|python": "⚖️ **JavaScript vs Python:** JS roda nativo na web/sites; Python domina dados, IA e automação.",
-  "html|css": "⚖️ **HTML vs CSS:** HTML é a estrutura; CSS é o visual (cores, tamanhos, animações).",
-  "ssd|hd": "⚖️ **SSD vs HD:** HD é disco mecânico mais lento; SSD é memória flash muito mais rápida.",
-  "alcool|etanol|gasolina": "⚖️ **Etanol vs Gasolina:** divida o preço do etanol pelo da gasolina; até **0,70** costuma compensar.",
-  "debito|credito": "⚖️ **Débito vs Crédito:** débito sai na hora; crédito concentra na fatura mas exige pagar o total em dia.",
-  "android|iphone|ios": "⚖️ **Android vs iPhone:** Android dá mais liberdade de arquivos/Termux; iPhone tem integração estável."
+  "javascript|python": "⚖️ **JavaScript vs Python:**\n• **JavaScript:** roda direto no navegador (front-end), apps web e servidores Node.js.\n• **Python:** excelente para dados, IA, automação e back-end limpo.\n\n> Se quer criar sites/apps no navegador, comece por JS; se quer dados e scripts rápidos, Python.",
+  "html|css": "⚖️ **HTML vs CSS:**\n• **HTML:** é a estrutura e conteúdo da página (títulos, textos, botões).\n• **CSS:** é o visual (cores, fontes, espaçamento e animações).",
+  "ssd|hd": "⚖️ **SSD vs HD:**\n• **HD:** disco mecânico mais barato por TB, porém lento.\n• **SSD:** memória flash sem partes móveis, várias vezes mais rápido para ligar o sistema e abrir apps.",
+  "alcool|etanol|gasolina": "⚖️ **Etanol vs Gasolina:**\n• Divida o preço do etanol pelo da gasolina; se der até **0,70** (70%), o etanol costuma compensar financeiramente no carro flex.",
+  "debito|credito": "⚖️ **Débito vs Crédito:**\n• **Débito:** sai na hora da conta, evita dívida.\n• **Crédito:** concentra na fatura e ajuda no histórico/pontos, mas exige pagar 100% em dia para não cair nos juros.",
+  "android|iphone|ios": "⚖️ **Android vs iPhone:**\n• **Android:** mais liberdade de arquivos, Termux, variedade de preços e personalização.\n• **iPhone (iOS):** integração estável, atualizações longas e ótima revenda."
 };
 
 const CONHECIMENTO_PRATICO = [
   [/\b(dicas? de produtividade|como vencer a procrastin|procrastinacao|estudar melhor|como estudar|dicas? de foco|como ter foco|como me concentrar)\b/,
-   "🎯 **Foco e estudo:** Pomodoro (25/5 min) + estudo ativo (explicar em voz alta) + regra dos 2 minutos."],
+   "🎯 **Foco e estudo (método prático):**\n• **Pomodoro (25/5 min):** 25 min focado sem celular + 5 min de pausa.\n• **Estudo ativo:** explique o tema em voz alta ou faça questões em vez de só reler.\n• **Regra dos 2 minutos:** se leva menos de 2 min, faça na hora."],
   [/\b(50 30 20|organizar dinheiro|como economizar|orcamento pessoal|educacao financeira|como guardar dinheiro)\b/,
-   "💰 **Método 50-30-20:** 50% essenciais, 30% lazer/desejos, 20% reserva e investimentos."],
+   "💰 **Regra 50-30-20:**\n• **50%** para essenciais (moradia, comida, contas, transporte).\n• **30%** para desejos e lazer.\n• **20%** para reserva de emergência e metas/investimentos."],
   [/\b(como fazer(?: uma)? redacao|estrutura(?: da)? redacao|dicas? de redacao)\b/,
-   "✍️ **Redação ENEM:** Introdução (tema + tese) • D1/D2 (argumentos + repertório) • Conclusão (Quem + O quê + Como + Para quê)."],
+   "✍️ **Estrutura da Redação (ENEM):**\n1. **Introdução:** contextualização + problema + tese com 2 argumentos.\n2. **Desenvolvimento 1 e 2:** tópico frasal + explicação + repertório + consequência.\n3. **Conclusão:** Agente + Ação + Meio/Modo + Finalidade + Detalhamento."],
   [/\b(dicas? de curriculo|como fazer(?: um)? curriculo|dicas? de entrevista|conseguir(?: um)? emprego|arrumar emprego)\b/,
-   "💼 **Currículo e Entrevista:** 1–2 páginas focadas em resultados reais e método **STAR** na entrevista."],
+   "💼 **Currículo & Entrevista:**\n• Mantenha **1–2 páginas**, foco em resultados reais e ferramentas que domina.\n• Na entrevista use o método **STAR**: Situação → Tarefa → Ação → Resultado."],
   [/\b(direitos? do consumidor|procon|direito de arrependimento|prazo(?: de)? garantia)\b/,
-   "⚖️ **CDC Brasil:** compras online têm **7 dias corridos** para arrependimento e reembolso total."],
+   "⚖️ **CDC Brasil:** compras feitas fora da loja física (internet, telefone, catálogo) têm **7 dias corridos** a partir do recebimento para arrependimento com reembolso total."],
   [/\b(fui demitido|mandado embora|direitos trabalhistas|acerto rescisao|seguro desemprego)\b.*\b(direito|direitos|receber|acerto|rescisao|fgts)\b/,
-   "📋 **Demissão sem justa causa (CLT):** saldo de salário, aviso prévio, 13º, férias + 1/3, FGTS + multa 40% e guias do seguro-desemprego."]
+   "📋 **Demissão sem justa causa (CLT):** saldo de salário, aviso prévio (trabalhado ou indenizado), 13º proporcional, férias vencidas/proporcionais + 1/3, saque do FGTS + multa de 40% e guias do seguro-desemprego (se cumprir os requisitos)."]
 ];
 
 function extrairSitesAvaliados(history) {
@@ -595,7 +594,7 @@ async function buscarSeriesTVMaze(termo) {
   return { texto: "📺 **Séries encontradas para “" + termo + "”:**\n\n" + arr.slice(0, 6).map((x, i) => (i + 1) + ". " + x.show.name + (x.show.premiered ? " (" + x.show.premiered.slice(0, 4) + ")" : "")).join("\n"), origem: "📺 catálogo de séries" };
 }
 
-const TODOS_TEMAS = ["roxo", "vermelho", "azul", "verde", "rosa", "dourado", "neon", "chatgpt", "claude"];
+const TODOS_TEMAS = ["fusao", "chatgpt", "claude", "roxo", "vermelho", "azul", "verde", "rosa", "dourado", "neon"];
 function detectarTemaPedido(t) {
   if (/^que tema o que$/.test(t)) return { ignora: true };
   if (/^(quais temas|temas|quais cores|mudar cor|trocar cor|mudar tema|trocar tema)$/.test(t)) return { listar: true };
@@ -604,6 +603,7 @@ function detectarTemaPedido(t) {
       !/\b(tema do site|tema do app|tema da tela|aparencia|interface)\b/.test(t)) return null;
   const pedeTema = /\b(tema|aparencia|visual|interface)\b/.test(t) || /\b(?:muda|mudar|troca|trocar|coloca|colocar|bota|botar|deixa|deixar|ativa|ativar)\b.*\b(tema|cor|fundo|visual|tela)\b/.test(t);
   if (!pedeTema) return null;
+  if (/\b(fusao|hibrido|gpt e claude|chatgpt e claude)\b/.test(t)) return "fusao";
   if (/\bchatgpt\b/.test(t)) return "chatgpt";
   if (/\bclaude\b/.test(t)) return "claude";
   if (/\bvermelh[oa]\b/.test(t)) return "vermelho";
@@ -758,10 +758,9 @@ async function responderSobreCitacao(t, raw, ctx) {
   return null;
 }
 
-/* ---------- Contexto Vivo da Conversa (Sem Resumir, Flerte, Chuva, "O que eu faço") ---------- */
+/* ---------- Contexto Vivo da Conversa ---------- */
 
 async function responderContextoConversa(t, s, ctx) {
-  // 1) Perguntas sobre o que a BACH falou ou pedido completo sem resumir
   if (/^(?:o que|oque)\s+(?:voce|vc)\s+(?:disse|falou|respondeu|quis dizer)(?:\s+(?:antes|ai|agora))?$/.test(t) ||
       /^(?:explica|fala|manda|responde)\s+(?:completo|tudo|sem resumir|direito)$/.test(t) ||
       /\b(?:sem resumir|nao resume|nao resuma|so resumiu|para de resumir)\b/.test(t)) {
@@ -793,11 +792,9 @@ async function responderContextoConversa(t, s, ctx) {
     }
   }
 
-  // 2) "O que eu faço?", "Me diga", "Mas já escrevi", "E agora?" -> lê histórico recente e resolve!
   if (/^(?:o que eu faco(?:\s+bach)?|me diga|me diz|diz ai|e agora|como assim|mas ja escrevi|ja escrevi|ja falei|ajuda bach)$/.test(t)) {
     const recentes = recuperarUltimasMensagensUser(ctx.history, 4);
     if (recentes.length) {
-      // Testa da mais recente para a mais antiga + combinada
       for (const msgAnt of recentes) {
         const pr1 = await Praticas.handleAsync(msgAnt, ctx);
         if (pr1) return pr1;
@@ -821,7 +818,6 @@ async function responderContextoConversa(t, s, ctx) {
     }
   }
 
-  // 3) Comentários sobre chuva / tempo logo após previsão ou sozinho
   if (/^(?:pelo visto vai chover|vai chover mesmo|muita chuva|ta chovendo muito|ta chovendo aqui(?:\s+o que eu faco)?|chovendo aqui(?:\s+o que eu faco)?)$/.test(t) ||
       (/\bchovendo\b/.test(t) && /\bo que eu faco\b/.test(t))) {
     const prevHist = extrairPrevisaoDoHistorico(ctx.history);
@@ -842,7 +838,6 @@ async function responderContextoConversa(t, s, ctx) {
     };
   }
 
-  // 4) Flerte / brincadeira afetiva com a BACH
   if (/\b(flertando|cantada|tava dando em cima|dando em cima de vc|dando em cima de voce|gostando de vc|apaixonado por vc)\b/.test(t)) {
     return {
       texto: "Haha, agora eu saquei! 😄 Confesso que você me pegou de surpresa aí — como eu sou uma IA, não consigo corresponder de verdade, mas mandou bem no bom humor!",
@@ -850,7 +845,6 @@ async function responderContextoConversa(t, s, ctx) {
     };
   }
 
-  // 5) Confirmações e risadas com texto curto ("entendii", "dormir kkk")
   if (/^(?:entendi|entendi tudo|saquei|compreendi)$/.test(t)) {
     return {
       texto: "Perfeito! 😊 Se quiser continuar desse assunto, aprofundar sem resumir ou mandar outra dúvida, estou por aqui.",
@@ -872,7 +866,15 @@ function resolverEscolhaOuDilema(t, raw) {
   const mDuv = t.match(/^(?:to|estou|tou)\s+em\s+duvida\s+(?:se|entre)\s+(.+)$/) ||
     t.match(/^(?:voce acha que )?(?:eu\s+)?(?:devo|vale a pena|e melhor)\s+(.+?)\s+ou\s+(.+)$/);
   if (mDuv && mDuv[2]) {
-    return { texto: "⚖️ Entre **" + mDuv[1].trim() + "** e **" + mDuv[2].trim() + "**, vale pesar três pontos na prática:\n1. **Custo de voltar atrás** se escolher errado.\n2. **Resultado real daqui a 6 meses**.\n3. **Desgaste imediato** de tempo e dinheiro.\n\nSe me contar os detalhes de cada opção, eu analiso os prós e contras completos para você decidir!", origem: "🧠 apoio à decisão" };
+    return {
+      texto: "⚖️ **Análise Equilibrada: " + mDuv[1].trim() + " vs " + mDuv[2].trim() + "**\n\n" +
+        "**1. Custo de reversão:** qual opção é mais fácil de corrigir ou trocar se você se arrepender?\n" +
+        "**2. Retorno em 6 meses:** qual delas constrói mais resultado real no médio prazo (e não só alívio hoje)?\n" +
+        "**3. Energia e tempo imediato:** qual cabe melhor na sua rotina atual sem quebrar o resto?\n\n" +
+        "> Se o risco for baixo, comece pela opção mais rápida de testar na prática.\n\n" +
+        "Se me contar o contexto ou orçamento de cada uma, eu ajudo a pesar os prós e contras exatos!",
+      origem: "🧠 apoio à decisão"
+    };
   }
   return null;
 }
@@ -887,13 +889,11 @@ async function responder(raw, ctx = {}) {
 
   const temPerguntaPendente = Boolean(ctx.session?.lastBotQuestion);
 
-  // 1) Se marcou uma mensagem (↩ Responder)
   if (ctx.alvo) {
     const respCit = await responderSobreCitacao(t, s, ctx);
     if (respCit) return respCit;
   }
 
-  // 2) Perguntas sobre foto/vídeo recém-enviado
   if (fotoRecenteNoChat(ctx) &&
       (/\b(qual|que)\s+(?:e\s+)?(?:o\s+)?(?:nome|marca|modelo|ano|cor|raca|especie|pessoa|lugar)\b/.test(t) ||
        /\b(dessa|desta|essa|esta|na|da)\s+(?:moto|carro|bike|bicicleta|foto|imagem|pessoa|roupa|tenis|cachorro|gato|planta)\b/.test(t))) {
@@ -903,29 +903,19 @@ async function responder(raw, ctx = {}) {
     };
   }
 
-  // 3) Contexto vivo da conversa ("o que eu faço?", "sem resumir", "chuva", "flertando", "entendii")
   const ctxResp = await responderContextoConversa(t, s, ctx);
   if (ctxResp) return ctxResp;
 
-  // 4) Conhecimento Prático Completo (Mecânica Moto/Carro, Saúde/Emergência, Onde Fica + Mapas, Viagem, Comidas Diferentes)
   const prat = await Praticas.handleAsync(s, ctx);
   if (prat) return prat;
 
-  // 5) Dúvidas sobre SHA-256 ou comandos ADM digitados sem "/"
   if (/^sha\s*256$/.test(t)) {
-    return {
-      texto: "🔐 **SHA-256** é o formato criptográfico que a BACH usa para proteger sua senha de administrador sem deixá-la escrita no código.\n\nPara gerar o hash da sua nova senha aqui no chat, digite **`/gerarhash SUA_NOVA_SENHA`** (com `/` na frente)!",
-      origem: "🔐 ajuda adm"
-    };
+    return { texto: "🔐 **SHA-256** é o formato criptográfico que a BACH usa para proteger sua senha de administrador.\n\nPara gerar o hash da sua nova senha aqui no chat, digite **`/gerarhash SUA_NOVA_SENHA`**!", origem: "🔐 ajuda adm" };
   }
   if (/^admsenha\b/.test(t)) {
-    return {
-      texto: "🔒 Comandos de administrador precisam começar com barra **`/`**:\n• Primeiro gere seu hash com `/gerarhash SUA_NOVA_SENHA` e cole em `DEFAULT_ADM_HASH` no `index.html`.\n• Depois entre no chat digitando **`/adm SUA_SENHA`**.",
-      origem: "🔒 ajuda adm"
-    };
+    return { texto: "🔒 Comandos de administrador começam com barra **`/`**:\n• Gere seu hash com `/gerarhash SUA_NOVA_SENHA` e cole em `DEFAULT_ADM_HASH` no `index.html`.\n• Depois entre digitando **`/adm SUA_SENHA`**.", origem: "🔒 ajuda adm" };
   }
 
-  // 6) Resposta afirmativa para aprofundar pesquisa anterior
   const ultPerg = ctx.session?.lastBotQuestion || ctx.ultimoBot || "";
   if (ctx.ultimoTema && /aprofunde|pesquise mais detalhes|detalhe melhor|quer que eu busque|detalhe algum ponto/i.test(ultPerg)) {
     if (/^(?:sim|quero|pode|claro|manda|vai|bora|por favor|pfv)$/.test(t)) {
@@ -1029,7 +1019,7 @@ async function responder(raw, ctx = {}) {
   }
 
   if (/^(?:voce\s+(?:e|eh)|vc\s+(?:e|eh))\s+(?:o\s+|a\s+)?(?:claude|chatgpt|gemini|gpt)\??$/.test(t)) {
-    return { texto: "Não! Eu sou a **BACH AI** 🧠 — feita do zero pelo **Rizik** com motor próprio.", origem: "🧠 identidade" };
+    return { texto: "Não! Eu sou a **BACH AI** 🧠 — criada do zero pelo **Rizik** com motor próprio, unindo a clareza estruturada do estilo ChatGPT com a naturalidade e análise equilibrada do estilo Claude.", origem: "🧠 identidade" };
   }
 
   if (/\b(?:e|eh)\s+basead[oa]\s+no\s+o\s*que\b|\bbasead[oa]\s+em\s+que\b|\bcomo\s+(?:voce|vc)\s+(?:funciona|foi feita)\b/.test(t)) {
@@ -1037,6 +1027,7 @@ async function responder(raw, ctx = {}) {
       texto: "Eu funciono 100% com **motor próprio em JavaScript** criado pelo Rizik — sem depender de APIs externas:\n\n" +
         "• **Memória em 3 camadas:** perfil, contexto do chat e ensinamentos.\n" +
         "• **Rede Neural MLP própria (`384→64→12`):** classifica intenções livres.\n" +
+        "• **Fusão ChatGPT + Claude (`fusao_estilo.js`):** organiza respostas em passos claros com tom natural e análise equilibrada.\n" +
         "• **Departamentos Práticos + Pesquisa Web:** mecânica, saúde, viagens, receitas, localização/mapas, apps (`/app`), YouTube e busca na internet.",
       origem: "🧠 arquitetura"
     };
@@ -1049,7 +1040,7 @@ async function responder(raw, ctx = {}) {
         "• **Saúde & Emergências** — primeiros socorros e orientações seguras\n" +
         "• **Onde fica & Mapas** — postos, oficinas, farmácias, hospitais com links de rota\n" +
         "• **Planos de Viagem & Culinária** — roteiros completos dia a dia e receitas de comidas diferentes passo a passo\n" +
-        "• **Programação, Apps, Traduções e Pesquisa Web** — `/app`, `/executar`, `/revisar`, clima e buscas",
+        "• **Análise, Programação, Apps & Pesquisa Web** — prós e contras, `/app`, `/executar`, `/revisar`, clima e buscas",
       origem: "🧠 habilidades"
     };
   }
@@ -1185,7 +1176,7 @@ async function responder(raw, ctx = {}) {
   const temaPedido = detectarTemaPedido(t);
   if (temaPedido) {
     if (temaPedido.ignora) return { texto: "Certo, mantenho o tema atual.", origem: "💬 conversa" };
-    if (temaPedido.listar) return { texto: "🎨 **Temas:** 💜 Roxo • ❤️ Vermelho • 💙 Azul • 💚 Verde • 🩷 Rosa • 💛 Dourado • ⚡ Neon • 🤖 ChatGPT • 🟠 Claude. Peça ex.: `tema chatgpt`.", origem: "🎨 temas" };
+    if (temaPedido.listar) return { texto: "🎨 **Temas:** ✨ Fusão GPT+Claude • 🤖 ChatGPT • 🟠 Claude • 💜 Roxo • ❤️ Vermelho • 💙 Azul • 💚 Verde • 🩷 Rosa • 💛 Dourado • ⚡ Neon. Peça ex.: `tema fusao` ou `tema claude`.", origem: "🎨 temas" };
     return { tema: temaPedido };
   }
 
@@ -1237,6 +1228,9 @@ async function responder(raw, ctx = {}) {
       if (partes.some(p => mComp[1].includes(p)) && partes.some(p => mComp[2].includes(p))) return { texto: resp, origem: "⚖️ comparação" };
     }
   }
+
+  const fusaoResp = FusaoEstilo.analisarComparacaoOuProsContras?.(s, ctx);
+  if (fusaoResp) return fusaoResp;
 
   for (const [re, resp] of CONHECIMENTO_PRATICO) if (re.test(t)) return { texto: resp, origem: "📚 conhecimento prático" };
 
