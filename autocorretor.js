@@ -1,6 +1,7 @@
-/* BACH AI 5.7 — AUTOCORRETOR NATURAL & TOM ADAPTATIVO
+/* BACH AI 7.0 — AUTOCORRETOR NATURAL & TOM ADAPTATIVO
  * - Corrige bug de maiúscula + letras repetidas ("Aaaaaah" -> "ah", "Oooooh" -> "oh", "Hummmm" -> "hum").
- * - Reconhece reclamações naturais e preserva o fio da conversa sem respostas robóticas.
+ * - Reconhece os fallbacks atuais em analisarEPreparar e /auditar.
+ * - Reencaminha pedidos curtos de pesquisa ("Pesquise"/"Procure") usando o tema recente.
  */
 
 import { RizikBrain } from "./brain.js?v=21";
@@ -49,12 +50,13 @@ const norm = t => String(t || "").slice(0, 600).toLowerCase().normalize("NFD")
   .replace(/\s+/g, " ")
   .trim();
 
-// Converte para minúsculo ANTES de reduzir letras repetidas ("Aaaaaah" -> "ah")
 const reduzirRepetidas = t => String(t || "").slice(0, 600).toLowerCase().replace(/([a-zà-ÿ])\1{2,}/g, "$1");
 
 const RE_RECLAMACAO = /^(?:erro|errou)$|\b(voce errou|vc errou|vc erro|voce erro|errou|e errou ainda|para de errar|esses erros|nesses erros|erros atrais|erros atras|tudo errado|tudo esta errado|tudo ta errado|ta erra(?:do)?\s+(?:vc|voce)?\s*todo|erra(?:ndo)?\s+(?:tudo|todo|toda)|(?:vc|voce)\s+(?:todo|tudo)\s+errad[oa]|(?:vc|voce|tu)\s+piorou|piorou\s+(?:muito|agora|demais)|(?:tu|voce|vc)\s+buga|bugando|perde(?:u)?\s+o\s+foco|nao foi isso|nao era isso|fugiu do assunto|saiu do assunto|mudou de assunto|nada a ver|nada aver|nada haver|nao entende|nao entendeu|nunca entende|nao capta|respondeu errado|falou errado|disse errado|ta errado|esta errado|nao mandei pesquisar|nao pedi pesquisa|nao pedi pra pesquisar|nao era pra pesquisar|nao mandei vc falar|nao pedi isso|nem disse isso|texto do nada|isso ta errado|fazendo pesquisa|fazer pesquisa agora|para de pesquisar|so pesquisa|o que (?:voce )?nao entendeu|senha bosta|chatao|pqp bach|o droga|voce e burro|voce e burra)\b/;
 
 const RE_REACAO_RUIDO = /^(?:erro|errou|exatamente|oush+|oxe+|oxente|ue+|uai+|eita+|vixi+|vish+|ave+|nossa+|caramba+|aff+|mds+|aiai+|ai+|pqp|crlh|vsf|kct|porra|merda|burr[oa](?:\s+ate\s+d\+?)?|idiota|inutil|meu deus+|o deus+|meu ovo|meu obo|aham|uhum|ok|okay|claro|dnv isso|de novo isso|se vc diz ne|so segue a cvs|viu entende nada|combinado oq|o que|oque|nao oush|ruim de vc|reacao ruim de vc|sentiu o que|nao quero|so foca em melhorar|pois e entao nao fala bosta|mas eu marquei a palavra|larga de ser burra|seja certo|tudo|piorou)$/;
+
+const RE_FALLBACK_BOT = /Entendi que você está falando sobre|Não captei bem|Não entendi direito|Não peguei bem|Fiquei na dúvida|não ficou claro|Não ficou claro|Faltou contexto|Pode me dar só mais um detalhe|Não captei toda a ideia ainda|Me diga mais detalhes do que você precisa|Não peguei o assunto completo|Deu um erro inesperado/i;
 
 function ehReclamacao(texto) {
   const s = String(texto || "");
@@ -294,6 +296,12 @@ function processarSeguimentoDeCorrecao(texto, history = []) {
   return null;
 }
 
+function extrairTemaCitacaoOuUltimo(cit, ultimoTema) {
+  const m = String(cit || "").match(/Análise Equilibrada\s*[—:-]\s*([^\n*]+)/i);
+  if (m) return m[1].replace(/\*\*/g, "").trim();
+  return ultimoTema || "";
+}
+
 function analisarEPreparar(history, ctx = {}) {
   const alvoAnt = (ctx.alvo ? encontrarAlvoMarcado(history, ctx.alvo) : null) || encontrarPerguntaAnterior(history);
   if (!alvoAnt) {
@@ -305,6 +313,14 @@ function analisarEPreparar(history, ctx = {}) {
   const t = norm(reduzirRepetidas(orig));
   const botErr = String(alvoAnt.respostaBot || "");
   RizikBrain.setPendingError?.(orig, botErr);
+
+  if (/^(?:(?:certo|ok|blz|beleza|sim|entao|pode)\s+)?(?:pesquis\w*|procur\w*|busc\w*)(?:\s+(?:sobre\s+)?(?:isso|isto|ai|aqui))?$/.test(t)) {
+    const temaReal = extrairTemaCitacaoOuUltimo(alvoAnt.cit, ctx.ultimoTema);
+    if (temaReal) {
+      registrarCorrecao(orig, "pesquisa-curta-nao-disparada", "reencaminhar-pesquisa");
+      return { tipo: "pesquisar", query: temaReal, aviso: "Entendi! Pesquisando agora sobre **“" + temaReal + "”**:" };
+    }
+  }
 
   if (/\bresum/.test(t) && /\bcodig/.test(t) && ctx.ultimoArquivo?.texto) {
     registrarCorrecao(orig, "faltou-resumo-com-codigo", "entregou-resumo-e-codigo");
@@ -332,7 +348,7 @@ function analisarEPreparar(history, ctx = {}) {
     return { tipo: "direto", texto: "Desculpa por ter pesquisado sem você pedir. O que você esperava para **“" + orig + "”**?" };
   }
 
-  if (/Entendi que você está falando sobre|Não captei bem|Não entendi direito|Não peguei bem|Fiquei na dúvida|não ficou claro|Não ficou claro/i.test(botErr)) {
+  if (RE_FALLBACK_BOT.test(botErr)) {
     if (/^(o que e|o que sao|quem foi|quem e|onde fica|como funciona|me explica)\b/.test(t) || /\bdistancia\b/.test(t)) {
       registrarCorrecao(orig, "nao-entendeu-pergunta", "pesquisar-pergunta");
       return { tipo: "pesquisar", query: orig, aviso: "Entendi — buscando a resposta para **“" + orig + "”**:" };
@@ -370,7 +386,7 @@ function auditarChat(history, isAdm = false) {
     const antUser = lista[i - 1]?.type === "user" ? String(lista[i - 1].text) : "";
 
     if (m.type !== "user") {
-      if (/Não captei bem|Não entendi direito|Não peguei bem|Fiquei na dúvida|Deu um erro inesperado|não ficou claro|Não ficou claro|Faltou contexto/i.test(txt)) {
+      if (RE_FALLBACK_BOT.test(txt)) {
         erros.push("• [" + num + "] Fallback ou erro de compreensão: “" + antUser.slice(0, 65) + "”");
       }
       if (ultimaBot && txt === ultimaBot && txt.length > 25 && !/Nova conversa|Alguns módulos não carregaram/i.test(txt)) {
