@@ -1,5 +1,6 @@
-/* BACH AI 5.5 — Orquestrador Central dos Departamentos, 10 Modos Reais & Watchdog AutoGuard
+/* BACH AI 6.3 — Orquestrador Central dos Departamentos (37), 10 Modos Reais & Watchdog AutoGuard
  * 100% BACH AI própria (sem IAs externas).
+ * Registra o novo departamento `praticas` (Mecânica, Saúde, Viagens, Comidas e Locais).
  */
 
 import { AutoGuard } from "./autoguard.js?v=2";
@@ -21,6 +22,7 @@ let estudosHandle = null;
 let devHandle = null;
 let progTermuxHandle = null;
 let saberesProHandle = null;
+let praticasHandle = null;
 
 const prontoModulos = Promise.allSettled([
   import("./utilidades.js?v=2").then(m => { if (m?.Utilidades?.handle) utilHandle = m.Utilidades.handle; }),
@@ -29,7 +31,8 @@ const prontoModulos = Promise.allSettled([
   import("./estudos.js?v=1").then(m => { if (m?.Estudos?.handle) estudosHandle = m.Estudos.handle; }),
   import("./dev_ferramentas.js?v=1").then(m => { if (m?.DevFerramentas?.handle) devHandle = m.DevFerramentas.handle; }),
   import("./programacao_termux.js?v=4").then(m => { if (m?.ProgramacaoTermux?.handle) progTermuxHandle = m.ProgramacaoTermux.handle; }),
-  import("./saberes_pro.js?v=1").then(m => { if (m?.SaberesPro?.handle) saberesProHandle = m.SaberesPro.handle; })
+  import("./saberes_pro.js?v=1").then(m => { if (m?.SaberesPro?.handle) saberesProHandle = m.SaberesPro.handle; }),
+  import("./praticas.js?v=1").then(m => { if (m?.Praticas?.handle) praticasHandle = m.Praticas.handle; })
 ]);
 
 await prontoModulos;
@@ -73,7 +76,8 @@ const DEPARTMENTS = [
   { id: "voz-tts", name: "33. Voz natural (TTS)", status: "ATIVO", control: false, skills: "Leitura em português dividida em trechos (compatível com iPhone, Android e PC)." },
   { id: "erros-adm", name: "34. Central de erros ADM", status: "ATIVO", control: false, skills: "Captura automática de falhas do público com busca, seleção, exclusão e cópia no ADM." },
   { id: "rede-neural", name: "35. Rede Neural Própria", status: "NEURAL", control: false, skills: "MLP com backpropagation, n-gramas e pesos treinados no próprio projeto." },
-  { id: "nlu-nuvem", name: "36. NLU Neural & Nuvem D1", status: "NUVEM + LOCAL", control: false, skills: "Entendimento livre, autoaprendizado por reformulação e coleta na Cloudflare D1." }
+  { id: "nlu-nuvem", name: "36. NLU Neural & Nuvem D1", status: "NUVEM + LOCAL", control: false, skills: "Entendimento livre, autoaprendizado por reformulação e coleta na Cloudflare D1." },
+  { id: "praticas", name: "37. Práticas reais (Mecânica, Saúde, Viagem, Culinária e Locais)", status: "ATIVO", control: true, skills: "Mecânica de moto/carro, primeiros socorros/saúde, roteiros de viagem, comidas diferentes e mapas locais." }
 ];
 
 const AJUDA_FERRAMENTAS = {
@@ -90,7 +94,6 @@ const AJUDA_FERRAMENTAS = {
   "/contar": "📊 Use `/contar seu texto aqui` para contar palavras, caracteres e tempo de leitura.",
   "/cadeia": "🧠 **Execução em cadeia (`/cadeia`):**\nSepare de 2 a 4 passos com `;` para eu resolver tudo em sequência.\nEx.: `/cadeia 10+5*2 ; converter 10 km para m ; /senha 12`"
 };
-
 function loadSettings() {
   try {
     const value = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
@@ -117,7 +120,7 @@ function enabled(id) {
 }
 
 function listModules() {
-  return "🧠 BACH AI 5.5 — DEPARTAMENTOS (" + DEPARTMENTS.length + ")\n\n" +
+  return "🧠 BACH AI 6.3 — DEPARTAMENTOS (" + DEPARTMENTS.length + ")\n\n" +
     DEPARTMENTS.map(d => {
       const flag = d.control ? (enabled(d.id) ? "🟢" : "⚪") : "🔹";
       return flag + " " + d.name + "\n   ID: " + d.id + " • " + d.status + "\n   " + d.skills;
@@ -163,6 +166,7 @@ const HANDLERS = [
   ["dev-ferramentas", (raw, ctx) => (devHandle ? devHandle(raw, ctx) : null), "🛠️ ferramentas dev"],
   ["programacao-termux", (raw, ctx) => (progTermuxHandle ? progTermuxHandle(raw, ctx) : null), "💻 termux & criador de apps"],
   ["saberes-pro", (raw, ctx) => (saberesProHandle ? saberesProHandle(raw, ctx) : null), "📚 sabedoria avançada"],
+  ["praticas", (raw, ctx) => (praticasHandle ? praticasHandle(raw, ctx) : null), "🧭 guia prático"],
   ["inteligencia", Intelligence.handle, "🔢 cálculo local"],
   ["financas", Finance.handle, "💰 finanças"],
   ["ciencias", Science.handle, "🔬 fórmulas de física"],
@@ -178,7 +182,7 @@ const PRIORIDADE_MODO = {
   programacao: ["programacao-termux", "dev-ferramentas", "saberes-pro", "estrategia"],
   aprendizado: ["estudos", "educacao", "saberes-pro"],
   criatividade: ["criatividade", "personalidade"],
-  raciocinio: ["inteligencia", "ciencias", "financas", "estrategia", "saberes-pro"]
+  raciocinio: ["inteligencia", "ciencias", "financas", "estrategia", "saberes-pro", "praticas"]
 };
 
 function ordenarHandlers(mode = "auto") {
@@ -340,7 +344,7 @@ function modePrompt(mode = "auto") {
 function instructions() {
   return `REGRAS DA BACH AI (MOTOR PRÓPRIO):
 - 100% independente de IAs externas.
-- Usa memória contínua, rede neural própria e pesquisa web verificada.`;
+- Usa memória contínua, rede neural própria, guias práticos e pesquisa web verificada.`;
 }
 
 export const SkillRouter = {
