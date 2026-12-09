@@ -1,7 +1,7 @@
-/* BACH AI 6.3 — MENTE 4.3 (Alinhado saber.js?v=63 + Anti-Pesquisa-Vazia + Contexto Moto/Carro)
+/* BACH AI 7.0 — MENTE 4.4 (Alinhado saber.js?v=63 + Correção mt.pesquisa + Anti-Pesquisa-Vazia)
+ * - Corrige retorno { pesquisarTema } -> { pesquisa } (evita resposta undefined).
  * - Alinha import com ./saber.js?v=63.
  * - Normaliza erros comuns ("entendii", "fletando", "caburador", "peneu", "niva esperanca", "jkk").
- * - Bloqueia reações e frases conversacionais ("Me diga??", "Mas ja escrevi", "So resumiu") de buscar na web.
  */
 
 import { Saber } from "./saber.js?v=63";
@@ -320,7 +320,7 @@ function cadeiaCodigoLocal(t) {
 function explicarCodigoLocal(t) {
   const linhas = t.split("\n").length;
   const partes = [];
-  if (/<!doctype html>|<html|<head|<body|<style|<script/i.test(t)) partes.push("• Monta uma página web completa (HTML + CSS + JS).");
+  if (/<!doctype html|<html|<head|<body|<style|<script/i.test(t)) partes.push("• Monta uma página web completa (HTML + CSS + JS).");
   if (/\bimport\b/.test(t)) partes.push("• Importa módulos externos.");
   if (/\bexport\b/.test(t)) partes.push("• Exporta funções/objetos para outros arquivos.");
   if (/localStorage/.test(t)) partes.push("• Salva dados no navegador (localStorage).");
@@ -356,7 +356,6 @@ function sobreTexto(p) {
   return "📄 " + ctx.nome + "\n" + Saber.lerTexto(t);
 }
 const BT = "\x60\x60\x60";
-
 /* ---------- jogos no chat ---------- */
 const PAL = "computador programacao javascript internet teclado algoritmo navegador variavel funcao servidor python aplicativo memoria pesquisa inteligencia arquivo biblioteca notebook".split(" ");
 const QUIZ = [
@@ -606,7 +605,7 @@ function responder(msg, opts = {}) {
   if (!outroAssunto && (PEDIDO_TEXTO_BARE.test(p) || (has(p, REF_ARQUIVO) && has(p, ACAO_ARQUIVO))) && (pedeExplicitoArq || ctx.ultimo?.t === "texto")) {
     if (ctx.texto) return { texto: sobreTexto(p), origem: "📖 leitura do seu arquivo" };
     if (ctx.ultimoMidia) return { texto: "Na última mídia (“" + ctx.ultimoMidia.nome + "”) não encontrei texto legível.", origem: "🧠 contexto" };
-    if (ctx.tema && !opts?.alvo) return { pesquisarTema: ctx.tema, fundo: true };
+    if (ctx.tema && !opts?.alvo) return { pesquisa: ctx.tema, fundo: true };
     return { texto: "Cole o texto/código aqui ou diga o assunto que você quer que eu explique.", origem: "🧠 contexto" };
   }
 
@@ -663,7 +662,7 @@ function responder(msg, opts = {}) {
   return null;
 }
 
-const SMALL = /(tudo bem|como vai|como voce|e voce|bom dia|boa tarde|boa noite|voce esta|voce e |que bom|tudo certo|vamos falar sobre|falar sobre o que|nao foi isso|travou foi|sabe rir|velho do ceu|conversa comigo|opa o que|oxe o que|entende o que|eu falo de|nao mandei|como assim|porque nao|eu que pergunto|to te perguntando|consciencia|fazendo pesquisa|nao entendeu|nao entende|acertei|que humor ruim|melhore|sentiu o que|blz o que|jogar voce fora|vai ficar repetindo|dormi bem|e isso e bom|isso e bom|e bom|serio mesmo|ta bem|ta bravo|ta brava|aconteceu algo|que pergunta|q pergunta|e agora|nao e|ne|esqueceu foi|seja certo|vc lembra|voce lembra|ta erra|posso desabafar|o que eu faco|oque eu faco|o que voce acha|voce gosta|voce prefere|tudo bem ai|como foi la|vai ficar tudo bem|sair adm|obgd|entendi so isso|so isso|e quando chega|quando chega|tabom|ta bom|sei sei|faltou foi tudo|bem ate|meu dia esta bem|sabe gerar fofocas|aaaaa+h+|me diga|mas ja escrevi|ja escrevi|so resumiu|flertando)/;
+const SMALL = /(tudo bem|como vai|como voce|e voce|bom dia|boa tarde|boa noite|voce esta|voce e |que bom|tudo certo|vamos falar sobre|falar sobre o que|nao foi isso|travou foi|sabe rir|velho do ceu|conversa comigo|opa o que|oxe o que|entende o que|eu falo de|nao mandei|como assim|porque nao|eu que pergunto|to te perguntando|consciencia|fazendo pesquisa|nao entendeu|nao entende|acertei|que humor ruim|melhore|sentiu o que|blz o que|jogar voce fora|vai ficar repetindo|dormi bem|e isso e bom|isso e bom|e bom|serio mesmo|ta bem|ta bravo|ta brava|aconteceu algo|que pergunta|q pergunta|e agora|nao e|ne|esqueceu foi|seja certo|vc lembra|voce lembra|ta erra|posso desabafar|o que eu faco|oque eu faco|o que voce acha|voce gosta|voce prefere|tudo bem ai|como foi la|vai ficar tudo bem|sair adm|obgd|entendi so isso|so isso|e quando chega|quando chega|tabom|ta bom|sei sei|faltou foi tudo|bem ate|meu dia esta bem|sabe gerar fofocas|aaaaa+h+|me diga|mas ja escrevi|ja escrevi|so resumiu|flertando|pesquise|procure|certo procure)/;
 
 const BLOQUEIO_PESQUISA_CONV = /\b(pergunto|perguntando|digo|disse|falei|mandei|entende|entendeu|entendi|pesquisando|fazendo pesquisa|queria que|falasse|dialogo|testar|esqueceu|esqueci|lembra|lembro|respondeu|desabafar|sentindo|triste|cansado|ansioso|mandado embora|demitido|faco agora|adm|rizik|repetindo|repete|fofocas|chega|diga|escrevi|resumiu|flertando)\b/;
 
