@@ -1,9 +1,16 @@
-/* BACH AI 5.6 - PROGRAMAÇÃO + HUMOR + RESPOSTA NATURAL A LETRAS SOLTAS (ESTILO PRINTS)
- * - Trata letras avulsas ("A", "D", "H", "J", "K", "T") no tom natural e acolhedor dos prints.
- * - Mantém histórico curto das letras enviadas na sessão para responder de forma inteligente.
+/* BACH AI 6.3 - PROGRAMAÇÃO + HUMOR + FALLBACK NATURAL INTELIGENTE
+ * - Remove o fallback robótico "qual é o principal obstáculo" em frases comuns com "vou ...".
+ * - Normaliza "jkk", "entendii", "fletando", "caburador", "peneu".
+ * - Mantém resposta acolhedora e natural para letras soltas, gírias e continuações do chat.
  */
 
-const norm = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9+# ]+/g, " ").replace(/\s+/g, " ").trim();
+const norm = t => String(t || "").toLowerCase().normalize("NFD")
+  .replace(/[\u0300-\u036f]/g, "")
+  .replace(/\bjkk+\b/g, "kkk")
+  .replace(/\b(entendii+|tendii+)\b/g, "entendi")
+  .replace(/[^a-z0-9+# ]+/g, " ")
+  .replace(/\s+/g, " ")
+  .trim();
 const pick = a => a[Math.floor(Math.random() * a.length)];
 
 const TOPICOS = [
@@ -78,7 +85,6 @@ function proximaPiada(cat) {
   if (idx < 0) { saco = todas(); idx = saco.findIndex(i => !cat || PIADAS[i].c === cat); }
   return PIADAS[saco.splice(idx, 1)[0]].t;
 }
-
 function humor(texto) {
   const t = norm(texto);
 
@@ -186,9 +192,9 @@ function desconhecido(t = "", ctx = {}) {
     }
 
     return escolherInedita([
-      "Oi de novo! Vou perguntar direto: você está testando o chat, ou tem algo em mente que gostaria de conversar? Fico à disposição de qualquer jeito.",
-      "Oi! Mais uma letra solta por aqui. Sem problema algum, mas para eu poder ajudar de verdade, preciso que me conte o que você precisa — pode ser uma pergunta, um texto para escrever, uma dúvida, o que for. O que você gostaria de fazer?",
-      "Oi! Ainda recebendo letras avulsas 🙂 Quando quiser mesmo começar uma conversa ou pedir alguma coisa, estou aqui!"
+      "Oi de novo! Você está testando o chat ou tem algo em mente para resolvermos agora? Fico à disposição.",
+      "Mais um caractere avulso por aqui 🙂 Quando quiser mandar sua pergunta, receita, plano ou dúvida, é só escrever!",
+      "Estou por aqui! Se precisar de ajuda com mecânica, saúde, viagem, culinária, código ou qualquer dúvida, pode mandar."
     ], ctx);
   }
 
@@ -218,6 +224,13 @@ function desconhecido(t = "", ctx = {}) {
     return "Quando parece que tudo está falhando junto, normalmente tem um ponto específico puxando os outros. Qual foi a resposta minha que mais te incomodou agora?";
   }
 
+  if (/^(?:eu\s+)?(?:vou|pretendo)\s+(.+)/.test(n)) {
+    return escolherInedita([
+      "Legal! Quer alguma dica, previsão do tempo ou planejamento para isso?",
+      "Boa! Se precisar de ajuda para organizar ou pesquisar algo sobre isso, é só falar."
+    ], ctx);
+  }
+
   if (/^(?:ai|e ai|entao|depois|hoje|ontem|eu|ela|ele|a gente|nois|nos)\b/.test(n) && raw.split(/\s+/).length >= 3) {
     if (/\b(comprei|ganhei|consegui|passei|fui|assisti|joguei|terminei|comecei|fiz|aprendi|encontrei|vi|achei)\b/.test(n)) {
       return escolherInedita([
@@ -227,27 +240,27 @@ function desconhecido(t = "", ctx = {}) {
     }
     if (/\b(perdi|quebrou|estragou|briguei|briga|falhou|dificil|complicado|puxado|corrido|problema|preocupad|medo|estress|chato|triste|ruim|foda|merda|bosta)\b/.test(n)) {
       return escolherInedita([
-        "Situação chata mesmo. Você já vê uma saída prática ou ainda está avaliando as opções?",
-        "Entendi o peso disso. Quer detalhar o que aconteceu para pensarmos no próximo passo?"
+        "Situação chata mesmo. Quer detalhar o que aconteceu para eu te dar um passo a passo prático?",
+        "Entendi o peso disso. Me conta o detalhe principal que eu tento te ajudar a resolver agora."
       ], ctx);
     }
-    return "Estou acompanhando. O que veio logo depois disso?";
+    return "Estou acompanhando. O que aconteceu logo depois disso?";
   }
 
-  if (/^(?:eu\s+)?(?:quero|queria|preciso|to pensando em|estou pensando em|vou|pretendo)\b/.test(n)) {
+  if (/^(?:eu\s+)?(?:quero|queria|preciso|to pensando em|estou pensando em)\b/.test(n)) {
     return escolherInedita([
-      "Certo — qual é o principal obstáculo nisso hoje?",
-      "Se quiser, podemos quebrar esse objetivo em passos simples para você começar agora."
+      "Me diga mais detalhes do que você precisa que eu monto a solução completa para você!",
+      "Se quiser, me conta o contexto completo que eu já te dou um plano passo a passo."
     ], ctx);
   }
 
   if (/\?\s*$/.test(raw)) {
-    return "Não peguei o contexto completo dessa pergunta. Pode dar só mais um detalhe (ou pedir `pesquise sobre ...` se quiser busca na internet)?";
+    return "Não peguei o assunto completo dessa pergunta. Pode dar só mais um detalhe (ou pedir `pesquise sobre ...` para busca na internet)?";
   }
 
   return escolherInedita([
-    "Não peguei bem o que você quis dizer com isso — pode escrever com outras palavras?",
-    "Faltou contexto para eu responder direito essa frase. O que você queria dizer ou fazer exatamente?"
+    "Pode me dar só mais um detalhe do que você quer resolver? Assim eu te respondo completo e direto.",
+    "Não captei toda a ideia ainda — me explica em mais uma frase o que você precisa!"
   ], ctx);
 }
 
