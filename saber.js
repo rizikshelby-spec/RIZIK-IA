@@ -1,7 +1,6 @@
-/* BACH AI 6.3 - SABER 5.0 (Filtro PT-BR Rigoroso, Anti-Espanhol/Inglês, Modo Completo Sem Resumir)
- * - Bloqueia resultados em espanhol e inglês com penalidade forte e lista refinada sem falsos positivos.
- * - Normaliza pontuação/acentos em excluirFrases para `Aprofunde` nunca repetir frases já mostradas.
- * - Suporta opts.semResumir e opts.aprofundar trazendo até 8–10 frases ricas e completas.
+/* BACH AI 7.0 - SABER 5.1 (Fusão ChatGPT + Claude, Filtro PT-BR & Sem Lookbehind)
+ * - Remove (?<!!) para compatibilidade total em Android, iOS/Safari e PC.
+ * - Bloqueia resultados em espanhol e inglês, suporta semResumir/aprofundar sem repetição.
  */
 
 const KB_KEY = "bach_conhecimento_v2";
@@ -141,10 +140,10 @@ function analyzeCode(text) {
   if (/\.test\(|\.match\(|RegExp/.test(sample)) feats.push("usa expressões regulares");
 
   let out = "📖 Li o arquivo. Parece **" + lang + "** (" + sample.split("\n").length + " linhas, " + sample.split(/\s+/).length + " palavras).";
-  if (comment) out += "\n\nDescrição no código: " + comment.replace(/\s+/g, " ").trim().slice(0, 220);
-  if (funcs.size) out += "\n\nFunções encontradas (" + funcs.size + "): " + [...funcs].slice(0, 15).join(", ") + (funcs.size > 15 ? "..." : "");
-  if (feats.length) out += "\n\nO que ele faz:\n• " + feats.join("\n• ");
-  if (urls.length) out += "\n\nEndereços usados:\n• " + urls.join("\n• ");
+  if (comment) out += "\n\n**Descrição no código:** " + comment.replace(/\s+/g, " ").trim().slice(0, 220);
+  if (funcs.size) out += "\n\n**Funções encontradas (" + funcs.size + "):** " + [...funcs].slice(0, 15).join(", ") + (funcs.size > 15 ? "..." : "");
+  if (feats.length) out += "\n\n**O que ele faz:**\n• " + feats.join("\n• ");
+  if (urls.length) out += "\n\n**Endereços usados:**\n• " + urls.join("\n• ");
   return out + "\n\n💡 Agora você pode pedir: “explica”, “revisa o código”, “cadeia de códigos” ou “copiar código”.";
 }
 
@@ -153,10 +152,10 @@ function lerTexto(text) {
   if (isCode(sample)) return analyzeCode(sample);
   const resumo = summarize(sample, 5);
   const palavras = sample.trim().split(/\s+/).length;
-  let out = "📖 Li o texto: " + palavras + " palavras.";
-  if (resumo.length) out += "\n\nPontos principais:\n• " + resumo.join("\n• ");
+  let out = "📖 Li o texto: **" + palavras + " palavras**.";
+  if (resumo.length) out += "\n\n**Pontos principais:**\n• " + resumo.join("\n• ");
   const k = topWords(sample);
-  if (k.length) out += "\n\nAssuntos principais: " + k.join(", ") + ".";
+  if (k.length) out += "\n\n**Assuntos principais:** " + k.join(", ") + ".";
   return out;
 }
 
@@ -318,6 +317,7 @@ function limparConsulta(q) {
     termos: termosAssunto.length ? termosAssunto : termosTodos
   };
 }
+
 function paragrafos(texto) {
   const corte = String(texto || "").split(/\n(?:Ver também|Referências|Ligações externas|Notas|Bibliografia|Leitura adicional)\s*\n/)[0];
   const out = [];
@@ -438,9 +438,11 @@ const host = u => { try { return new URL(u).hostname.replace(/^www\./, ""); } ca
 
 async function web(q) {
   const txt = await get("https://r.jina.ai/http://html.duckduckgo.com/html/?kl=br-pt&q=" + encodeURIComponent(q), 12000);
-  const ms = [...txt.matchAll(/^(?:#{1,4}\s+|[-*]\s+|\d+\.\s+)?(?<!!)\[([^\]]{3,180})\]\((https?:\/\/[^)\s]+)\)/gm)];
+  const ms = [...txt.matchAll(/^(?:#{1,4}\s+|[-*]\s+|\d+\.\s+)?\[([^\]]{3,180})\]\((https?:\/\/[^)\s]+)\)/gm)];
   const out = [], seen = new Set();
   for (let i = 0; i < ms.length && out.length < 10; i++) {
+    const brIdx = ms[i].index + ms[i][0].indexOf("[");
+    if (brIdx > 0 && txt[brIdx - 1] === "!") continue;
     let link = ms[i][2];
     try {
       const u = new URL(link);
@@ -536,7 +538,6 @@ async function lerLink(url) {
   if (texto.length < 20) throw new Error("vazio");
   return { texto: texto.slice(0, 350000), nome, url: u };
 }
-
 /* ---------- Base de conhecimento ---------- */
 
 function loadKB() {
@@ -572,7 +573,7 @@ function buscarConhecimento(texto) {
   return top.resumo;
 }
 
-/* ---------- Montar a resposta completa ---------- */
+/* ---------- Montar a resposta completa (Fusão ChatGPT + Claude) ---------- */
 
 const LIXO = /(cookie|copyright|©|todos os direitos|pol[ií]tica de privacidade|termos de uso|inscreva|assine|newsletter|clique aqui|leia mais|compartilhe|whatsapp|facebook|instagram|login|cadastr|publicidade|an[uú]ncio|aceitar|menu principal|veja também|ver também)/i;
 
@@ -680,8 +681,12 @@ function compor(q, fontes, n = 6, permiteAdulto = false, ehAtual = false, anoAtu
   const usados = [...new Set(sel.map(x => x.fi))].sort((a, b) => a - b);
   const [primeira, ...resto] = sel;
 
-  let corpo = (excluirFrases?.length ? "🔎 **Mais detalhes sobre o assunto:**\n\n• " + primeira.s : primeira.s);
-  if (resto.length) corpo += (excluirFrases?.length ? "\n" : "\n\n") + resto.map(x => "• " + x.s).join("\n");
+  let corpo = (excluirFrases?.length
+    ? "🔎 **Mais detalhes sobre o assunto:**\n\n• " + primeira.s
+    : primeira.s);
+  if (resto.length) {
+    corpo += (excluirFrases?.length ? "\n" : "\n\n**Pontos principais:**\n") + resto.map(x => "• " + x.s).join("\n");
+  }
 
   const principal = fontes.some(f => f.primario);
   const apoio = Math.max(...sel.map(x => x.apoio));
@@ -690,7 +695,7 @@ function compor(q, fontes, n = 6, permiteAdulto = false, ehAtual = false, anoAtu
 
   const dominios = usados.slice(0, 3).map(fi => fontes[fi].dominio || fontes[fi].nome.split(" — ")[0]).filter(Boolean);
   let t = corpo +
-    (completo ? "" : "\n\nSe quiser que eu detalhe algum ponto específico, é só pedir!") +
+    (completo ? "" : "\n\nSe quiser que eu aprofunde algum ponto específico, é só pedir!") +
     (dominios.length ? "\n\n*Fontes: " + [...new Set(dominios)].join(" • ") + "*" : "");
   return { texto: t, corpo, conf, usados: usados.slice(0, 3) };
 }
