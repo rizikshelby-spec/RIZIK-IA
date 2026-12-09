@@ -1,6 +1,7 @@
-/* BACH AI 7.0 - SABER 5.1 (Fusão ChatGPT + Claude, Filtro PT-BR & Sem Lookbehind)
+/* BACH AI 7.0 - SABER 5.2 (Fusão ChatGPT + Claude, Filtro PT-BR, Jikan Gêneros/+18 & Anti-Clickbait)
  * - Remove (?<!!) para compatibilidade total em Android, iOS/Safari e PC.
- * - Bloqueia resultados em espanhol e inglês, suporta semResumir/aprofundar sem repetição.
+ * - Bloqueia resultados em espanhol, inglês e frases de introdução de listas/blogs.
+ * - Mapeia gêneros e classificação +18/maduro na API Jikan.
  */
 
 const KB_KEY = "bach_conhecimento_v2";
@@ -262,12 +263,41 @@ const META_REFERENCIA = /\b(isso|aquilo|essa resposta|sua resposta)\b[\s\S]{0,25
 async function buscarAnimesJikan(qn, assunto, progresso) {
   progresso("⛩️ Consultando catálogo ao vivo de animes...");
   const ehAtual = /\b(atual|atuais|atualizado|recentes?|agora|temporada|2025|2026|novo|novos)\b/.test(qn);
+  const ehAdulto = /\b(18|adulto|adultos|maduro|maduros|seinen|gore|violento|maiores)\b/.test(qn);
+  const generosPt = [
+    [/\bacao|luta|shonen\b/, 1, "Ação"],
+    [/\baventura\b/, 2, "Aventura"],
+    [/\bcomedia\b/, 4, "Comédia"],
+    [/\bdrama\b/, 8, "Drama"],
+    [/\bfantasia|isekai\b/, 10, "Fantasia"],
+    [/\bterror|horror\b/, 14, "Terror"],
+    [/\bmisterio\b/, 7, "Mistério"],
+    [/\bromance\b/, 22, "Romance"],
+    [/\bficcao|sci fi\b/, 24, "Ficção Científica"],
+    [/\bsuspense|psicologico\b/, 41, "Suspense"],
+    [/\bseinen\b/, 42, "Seinen"]
+  ];
+  const genMatch = generosPt.find(([re]) => re.test(qn));
   const ehTop = /\b(recomenda\w*|melhor\w*|top|indica\w*|bom|bons|assistir|populares)\b/.test(qn) || assunto === "anime" || assunto === "animes";
-  const url = ehAtual
-    ? "https://api.jikan.moe/v4/seasons/now?sfw&limit=8"
-    : ehTop
-      ? "https://api.jikan.moe/v4/top/anime?sfw&limit=8"
-      : "https://api.jikan.moe/v4/anime?q=" + encodeURIComponent(assunto) + "&sfw&limit=6&order_by=score&sort=desc";
+
+  let url = "";
+  let rotulo = "busca: " + assunto;
+  if (ehAtual) {
+    url = "https://api.jikan.moe/v4/seasons/now?sfw&limit=8";
+    rotulo = "temporada atual";
+  } else if (ehAdulto) {
+    url = "https://api.jikan.moe/v4/anime?rating=r17&order_by=score&sort=desc&sfw&limit=8";
+    rotulo = "temática adulta / +18 (R-17+)";
+  } else if (genMatch) {
+    url = "https://api.jikan.moe/v4/anime?genres=" + genMatch[1] + "&order_by=score&sort=desc&sfw&limit=8";
+    rotulo = genMatch[2];
+  } else if (ehTop) {
+    url = "https://api.jikan.moe/v4/top/anime?sfw&limit=8";
+    rotulo = "mais bem avaliados";
+  } else {
+    url = "https://api.jikan.moe/v4/anime?q=" + encodeURIComponent(assunto) + "&sfw&limit=6&order_by=score&sort=desc";
+  }
+
   const data = await get(url, 10000, true);
   const lista = data?.data || [];
   if (!lista.length) return null;
@@ -280,8 +310,9 @@ async function buscarAnimesJikan(qn, assunto, progresso) {
   });
 
   return {
-    texto: "⛩️ **Animes encontrados (" + (ehAtual ? "temporada atual" : ehTop ? "mais bem avaliados" : "busca: " + assunto) + "):**\n\n" +
+    texto: "⛩️ **Animes encontrados (" + rotulo + "):**\n\n" +
       linhas.join("\n") +
+      (ehAdulto ? "\n\n*(Nota: são títulos maduros/intensos +18 bem avaliados; não gero nem busco pornografia explícita.)*" : "") +
       "\n\nQuer a sinopse ou mais detalhes de algum específico?",
     conf: "alta",
     fontes: lista.slice(0, 2).map(a => ({ titulo: a.title, url: a.url }))
@@ -575,7 +606,7 @@ function buscarConhecimento(texto) {
 
 /* ---------- Montar a resposta completa (Fusão ChatGPT + Claude) ---------- */
 
-const LIXO = /(cookie|copyright|©|todos os direitos|pol[ií]tica de privacidade|termos de uso|inscreva|assine|newsletter|clique aqui|leia mais|compartilhe|whatsapp|facebook|instagram|login|cadastr|publicidade|an[uú]ncio|aceitar|menu principal|veja também|ver também)/i;
+const LIXO = /(cookie|copyright|©|todos os direitos|pol[ií]tica de privacidade|termos de uso|inscreva|assine|newsletter|clique aqui|leia mais|leia tamb[eé]m|compartilhe|whatsapp|facebook|instagram|login|cadastr|publicidade|an[uú]ncio|aceitar|menu principal|veja tamb[eé]m|ver tamb[eé]m|abaixo,?\s+voc[eê]\s+confere|confira (?:a seguir|abaixo|nossa lista|nosso top|os melhores)|fizemos uma lista|separamos (?:para|pra) voc[eê]|preparamos uma lista|vale a pena conferir|neste artigo|nesse post|esta produ[cç][aã]o pode ser|voc[eê] sabe\.?$)/i;
 
 function limparFrase(s) {
   return String(s)
@@ -613,7 +644,7 @@ function candidatas(fontes, qs, permiteAdulto = false, anoAtual = "", excluirFra
   fontes.forEach((f, fi) => {
     f.frases.forEach((raw, pos) => {
       const s = limparFrase(raw);
-      if (s.length < 35 || s.length > maxFraseLen || LIXO.test(s) || !/[.!][)"'”»]?$/.test(s) || /^(R|P|Q|A):\s/.test(s)) return;
+      if (s.length < 35 || s.length > maxFraseLen || LIXO.test(s) || /\.\.\./.test(s) || !/[.!][)"'”»]?$/.test(s) || /^(R|P|Q|A):\s/.test(s)) return;
       if (!permiteAdulto && CONTEUDO_ADULTO.test(s)) return;
       if (/^[,;:)\]]/.test(s) || !/^[A-ZÁÉÍÓÚÂÊÔÃÕÇ0-9"“]/.test(s)) return;
       if (pareceIngles(s) || pareceEspanhol(s)) return;
@@ -721,7 +752,7 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   if (/\b(anime|animes)\b/.test(qn) && !/\b(significa|historia|origem|o que e)\b/.test(qn)) {
     try {
       const ja = await buscarAnimesJikan(qn, assunto, progresso);
-      if (ja) return ja;
+      if (ja && !opts.aprofundar) return ja;
     } catch (e) { console.warn("jikan", e); }
   }
 
@@ -745,8 +776,10 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   const fontes = [];
   let desambigInfo = null;
   const completo = Boolean(opts.semResumir || opts.aprofundar);
+  const ehListaOuRec = /\b(top\s*\d+|melhores|lista|animes?|filmes?|series?|jogos?|recomend\w*|indic\w*|18|adulto|maduro)\b/.test(qn) &&
+    !/\b(o que e|significa|historia|origem|criador)\b/.test(qn);
 
-  if (!info.ehAtualidade && !info.ehTutorial && !info.ehSaudeOuEfeito) {
+  if (!info.ehAtualidade && !info.ehTutorial && !info.ehSaudeOuEfeito && !ehListaOuRec) {
     progresso("📚 Consultando a Wikipédia...");
     try {
       const resWiki = await wiki(entidade, kwAssunto(entidade).length ? kwAssunto(entidade) : qk, info.permiteAdulto, info.ehPessoa);
