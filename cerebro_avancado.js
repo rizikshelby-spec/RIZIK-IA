@@ -1,7 +1,7 @@
-/* BACH AI 6.0 - CÉREBRO AVANÇADO (Continuação de Pesquisa, Contexto Real, YouTube & Mídias)
- * - Trata "Sim / Quero / Pode" após "Quer que eu aprofunde algum desses pontos?".
- * - Impede "Pesquisa errada" / "Busca errada" de pesquisar a palavra "errada".
- * - Retoma o último assunto real do histórico em "Mas eu falei" / "Eu já falei".
+/* BACH AI 6.1 - CÉREBRO AVANÇADO (Citação Inteligente + Consciência de Foto + YouTube + Mídias)
+ * - Responde perguntas sobre fotos recém-enviadas ("Qual nome dessa moto?") sem inventar busca aleatória.
+ * - Entende "Isso e bom ne" / "Isso e ruim ne" respondendo ao clima ou qualquer mensagem citada.
+ * - Orienta sobre SHA-256 / comandos ADM sem barra e aprofunda pesquisas ao responder "Sim".
  */
 
 import { AutoGuard } from "./autoguard.js?v=2";
@@ -61,7 +61,7 @@ function wrapCodeFence(code, lang = "txt") {
 
 function ehEntradaSensivel(texto) {
   const s = String(texto || "").trim();
-  return /^\/(?:adm|admsenha|ghconfig|chave)\b/i.test(s) || /@rizik2442/i.test(s);
+  return /^\/?(?:adm|admsenha|gerarhash|ghconfig|chave)\b/i.test(s) || /@rizik2442/i.test(s);
 }
 
 function senhaRapida(n = 14) {
@@ -97,6 +97,12 @@ function recuperarUltimoAssuntoReal(history) {
     return { pergunta: raw, normPerg: n, respostaBot: respBot };
   }
   return null;
+}
+
+function fotoRecenteNoChat(ctx) {
+  if (ctx.ultimaMidiaInfo?.tipo === "imagem") return true;
+  const h = Array.isArray(ctx.history) ? ctx.history : [];
+  return h.slice(-6).some(m => m && m.type !== "user" && /🖼️ Imagem \d+×\d+|Guardei em: Imagens\//i.test(String(m.text || "")));
 }
 
 /* ---------- Buscador Legal de Mídias & YouTube ---------- */
@@ -602,6 +608,7 @@ function detectarGeneroMusica(t) {
 function responderSobreCitacao(t, raw, ctx) {
   const alvo = String(ctx.alvo || "").trim();
   if (!alvo) return null;
+  const alvoN = norm(alvo);
   const trecho = alvo.replace(/\s+/g, " ").slice(0, 110);
   const retic = alvo.length > 110 ? "..." : "";
 
@@ -620,8 +627,23 @@ function responderSobreCitacao(t, raw, ctx) {
   if (/\b(oq vc errou|o que voce errou|oque voce errou|qual erro)\b/.test(t)) {
     return { texto: "Sobre **“" + trecho + retic + "”**: a resposta anterior ficou genérica em vez de seguir direto o que você perguntou antes. Me diga em uma frase o que você quer ver agora!", origem: "🔄 explicação" };
   }
-  if (/^(?:e |mas )?(?:isso|isto|ele|ela)\s+(?:e|eh|ta|esta)?\s*(?:bom|boa|ruim|verdade|serio|certo|normal)$/.test(t) ||
-      /^(?:serio|jura|mesmo|como assim|por que|porque|nao entendi|gostei|legal|daora|interessante|nao concordo|explica|discordo|verdade|concordo)$/.test(t)) {
+
+  // Reação natural a mensagem citada ("Isso e bom ne", "Isso e ruim ne", "Legal ne")
+  if (/^(?:e |mas )?(?:isso|isto|ele|ela)\s+(?:e|eh|ta|esta)?\s*(?:muito\s+)?(?:bom|boa|ruim|legal|otim[oa]|pessim[oa]|verdade|serio|certo|normal)(?:\s+(?:ne|nao e|sim))?$/.test(t)) {
+    if (/\b(clima|previsao|tempestade|chuva|nublado|temperatura)\b/.test(alvoN)) {
+      const temChuva = /chuva|tempestade|garoa/.test(alvoN);
+      return {
+        texto: temChuva
+          ? "Depende do seu plano! 😊 **Chuva/tempestade** é ótimo para refrescar o clima e ajudar na natureza, mas atrapalha se você precisa sair de moto ou fazer algo ao ar livre. Você ia sair algum dia dessa semana?"
+          : "Com tempo mais aberto e sem chuva forte fica ótimo para sair tranquilo — só lembre de se hidratar se a temperatura subir!",
+        origem: "🌤️ sobre a previsão"
+      };
+    }
+    if (/\b(ruim|pessim)\b/.test(t)) return { texto: "Pois é, olhando por esse lado complica mesmo. Quer que eu veja alguma alternativa ou mais detalhes sobre isso?", origem: "💬 sobre a citação" };
+    return { texto: "Sim! Pelo contexto aí (**“" + trecho.slice(0, 65) + "”**), faz bastante diferença na prática. Quer saber mais algum detalhe sobre isso?", origem: "💬 sobre a citação" };
+  }
+
+  if (/^(?:serio|jura|mesmo|como assim|por que|porque|nao entendi|gostei|legal|daora|interessante|nao concordo|explica|discordo|verdade|concordo)(?:\s+ne)?$/.test(t)) {
     return { texto: "Sobre **“" + trecho + retic + "”**: quer que eu detalhe melhor algum ponto ou mude a abordagem?", origem: "💬 sobre a citação" };
   }
   return null;
@@ -652,7 +674,31 @@ async function responder(raw, ctx = {}) {
     if (respCit) return respCit;
   }
 
-  // 0) Resposta afirmativa ("Sim / Quero / Pode") quando a BACH perguntou se quer aprofundar a pesquisa
+  // Perguntas sobre foto/vídeo recém-enviado ("Qual nome dessa moto?", "Que marca é?", "O que é isso na foto?")
+  if (fotoRecenteNoChat(ctx) &&
+      (/\b(qual|que)\s+(?:e\s+)?(?:o\s+)?(?:nome|marca|modelo|ano|cor|raca|especie|pessoa|lugar)\b/.test(t) ||
+       /\b(dessa|desta|essa|esta|na|da)\s+(?:moto|carro|bike|bicicleta|foto|imagem|pessoa|roupa|tenis|cachorro|gato|planta)\b/.test(t))) {
+    return {
+      texto: "Como eu rodo **100% localmente** sem um modelo de visão na nuvem, consigo analisar **resolução, cores e ler textos escritos** na imagem (como placas ou etiquetas) — mas ainda não consigo identificar marcas ou modelos de motos, objetos ou pessoas só pela aparência da foto.\n\nSe houver algum nome, placa ou texto bem nítido escrito nela, pode mandar uma foto de perto que eu leio!",
+      origem: "👁️ limite visual local"
+    };
+  }
+
+  // Dúvidas sobre SHA-256 ou comandos ADM digitados sem "/"
+  if (/^sha\s*256$/.test(t)) {
+    return {
+      texto: "🔐 **SHA-256** é o formato criptográfico que a BACH usa para proteger sua senha de administrador sem deixá-la escrita no código.\n\nPara gerar o hash da sua nova senha aqui no chat, digite **`/gerarhash SUA_NOVA_SENHA`** (com `/` na frente)!",
+      origem: "🔐 ajuda adm"
+    };
+  }
+  if (/^admsenha\b/.test(t)) {
+    return {
+      texto: "🔒 Comandos de administrador precisam começar com barra **`/`**:\n• Primeiro gere seu hash com `/gerarhash SUA_NOVA_SENHA` e cole em `DEFAULT_ADM_HASH` no `index.html`.\n• Depois entre no chat digitando **`/adm SUA_SENHA`**.",
+      origem: "🔒 ajuda adm"
+    };
+  }
+
+  // Resposta afirmativa ("Sim / Quero / Pode") quando a BACH perguntou se quer aprofundar a pesquisa
   const ultPerg = ctx.session?.lastBotQuestion || ctx.ultimoBot || "";
   if (ctx.ultimoTema && /aprofunde|pesquise mais detalhes|detalhe melhor|quer que eu busque/i.test(ultPerg)) {
     if (/^(?:sim|quero|pode|claro|manda|vai|bora|por favor|pfv)$/.test(t)) {
@@ -660,7 +706,6 @@ async function responder(raw, ctx = {}) {
     }
   }
 
-  // 1) "Pesquisa errada" / "Busca errada" / "Revisar todos os erros"
   if (/^(?:pesquisa|busca)\s+(?:errada|ruim|horrivel|falsa|nada a ver|inutil|bosta)$/.test(t)) {
     const ant = recuperarUltimoAssuntoReal(ctx.history);
     return {
@@ -672,7 +717,6 @@ async function responder(raw, ctx = {}) {
     return { texto: AutoGuard.diagnose() + "\n\n💡 Para auditar as falhas de conversa deste chat, digite `/auditar`.", origem: "🩺 diagnóstico" };
   }
 
-  // 2) "Copiar" sozinho
   if (/^(?:copiar|copia|me da pra copiar)$/.test(t)) {
     const alvoCopiar = ctx.alvo || ctx.ultimoBot;
     if (alvoCopiar) {
@@ -680,7 +724,6 @@ async function responder(raw, ctx = {}) {
     }
   }
 
-  // 3) Continuações de contexto ("Nem se vc procurar mais?", "Mas eu falei", "Eu ja falei")
   if (/^(?:nem\s+se\s+(?:voce|vc)\s+procurar(?:\s+mais)?|procura\s+(?:mais|direito)|tenta\s+procurar|busca\s+mesmo\s+assim)$/.test(t)) {
     const ant = recuperarUltimoAssuntoReal(ctx.history);
     const uBot = String(ctx.ultimoBot || "");
@@ -700,7 +743,6 @@ async function responder(raw, ctx = {}) {
     }
   }
 
-  // 4) Chat Global (/global)
   if (/^\/?global$/.test(t) || /\b(?:chat\s+global|sala\s+global)\b/.test(t)) {
     return {
       texto: "🌐 **Sobre o Chat Global na BACH AI:**\n\n" +
@@ -711,7 +753,6 @@ async function responder(raw, ctx = {}) {
     };
   }
 
-  // 5) Abrir YouTube / vídeos do YouTube direto
   const mYT = s.match(/^(?:abre|abrir|manda|busca|procura|quero\s+ver)\s+(?:o\s+)?youtube(?:\s+(?:com|sobre|de|para))?\s*(.*)$/i)
     || s.match(/^(?:abre|abrir)\s+(?:um\s+)?v[íi]deo\s+(?:d[eoa]s?\s+|sobre\s+)?(.+)$/i);
   if (mYT) {
@@ -736,7 +777,6 @@ async function responder(raw, ctx = {}) {
     };
   }
 
-  // 6) Datas, fuso, idioma, identidade, arquitetura
   const dtResp = responderDataRapida(t);
   if (dtResp) return { texto: dtResp, origem: "📅 calendário" };
 
@@ -827,12 +867,11 @@ async function responder(raw, ctx = {}) {
     return { texto: "Sem problema, pode mandar! Pergunta “besta” também é pergunta — se bater uma curiosidade aleatória, manda aí. 😊", origem: "💬 conversa" };
   }
 
-  // 7) Buscador de mídias livres (e recusa de torrent pirata)
   const midiaResp = await tratarPedidoMidiaBaixar(t, s);
   if (midiaResp) return midiaResp;
 
-  if (/\btorrent\b/i.test(t) || (/\bgta\b/.test(t) && /\b(baixar|abaixar|abaixo|instalar|link|celular|pc|ios|android)\b/.test(t))) {
-    if (/\bgta\b/.test(t)) return { pesquisarTema: "como baixar gta para celular " + t };
+  if (/\bgta\b/.test(t) && /\b(baixar|abaixar|abaixo|instalar|link|celular|pc|ios|android)\b/.test(t)) {
+    return { pesquisarTema: "como baixar gta para celular " + t };
   }
 
   if (/\bpc\b.*\b(barato|vale a pena|compensa)\b.*\b(net|internet|online)\b/.test(t)) {
