@@ -42,7 +42,7 @@ h2{margin:0;background:linear-gradient(90deg,#fff,var(--accent),var(--accent2));
 .pensando{opacity:.9;border-style:dashed;white-space:pre-line}
 
 .acoes{display:flex;gap:6px;margin:2px 2px 8px;flex-wrap:wrap}
-.acoes.user{justify-content:flex-end}
+.acoes.user{justify-content:flex-end;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:0}
 .acoes button{padding:4px 10px;font-size:12px;font-weight:normal;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(6px);border-radius:10px;color:var(--text)}
 .meta{color:var(--muted);font-size:11px;margin:0 4px 10px;white-space:pre-line}
 
@@ -133,7 +133,7 @@ textarea#entrada{flex:1;min-width:0;min-height:44px;padding:10px 13px;border:1px
   <div class="htop">
     <button id="btnDrawer" aria-label="Abrir menu">☰</button>
     <div class="hbrand">
-      <div class="htitle"><h2>BACH AI 🧠</h2><span id="verBadge" title="Sobre e novidades">v6.0</span></div>
+      <div class="htitle"><h2>BACH AI 🧠</h2><span id="verBadge" title="Sobre e novidades">v6.1</span></div>
       <div id="status">Carregando...</div>
     </div>
   </div>
@@ -208,7 +208,7 @@ textarea#entrada{flex:1;min-width:0;min-height:44px;padding:10px 13px;border:1px
     <button class="dbtn" data-d="sobre">ℹ️ Sobre o App &amp; Atualizações</button>
     <div class="dinfo">
       <b>Criador:</b> Rizik<br>
-      <b>Versão:</b> 6.0 (2026)<br>
+      <b>Versão:</b> 6.1 (2026)<br>
       100% Própria • Rede Neural + RAG IndexedDB + memória em 3 camadas.
     </div>
   </aside>
@@ -332,10 +332,10 @@ const [
   mAuto, mRev, mEd, mErros, mVoz, mExec, mNeural, mNLU
 ] = await Promise.all([
   loadMod("brain.js", "./brain.js?v=21"),
-  loadMod("saber.js", "./saber.js?v=60"),
-  loadMod("programacao.js", "./programacao.js?v=60"),
-  loadMod("arquivos.js", "./arquivos.js?v=6"),
-  loadMod("mente.js", "./mente.js?v=60"),
+  loadMod("saber.js", "./saber.js?v=61"),
+  loadMod("programacao.js", "./programacao.js?v=61"),
+  loadMod("arquivos.js", "./arquivos.js?v=61"),
+  loadMod("mente.js", "./mente.js?v=61"),
   loadMod("fatos.js", "./fatos.js?v=8"),
   loadMod("conversa.js", "./conversa.js?v=11"),
   loadMod("dicionario.js", "./dicionario.js?v=5"),
@@ -343,8 +343,8 @@ const [
   loadMod("base.js", "./base.js?v=10"),
   loadMod("registry.js", "./registry.js?v=11"),
   loadMod("llm.js", "./llm.js?v=4"),
-  loadMod("cerebro_avancado.js", "./cerebro_avancado.js?v=60"),
-  loadMod("autocorretor.js", "./autocorretor.js?v=60"),
+  loadMod("cerebro_avancado.js", "./cerebro_avancado.js?v=61"),
+  loadMod("autocorretor.js", "./autocorretor.js?v=61"),
   loadMod("revisor.js", "./revisor.js?v=3"),
   loadMod("editor_adm.js", "./editor_adm.js?v=8"),
   loadMod("erros_adm.js", "./erros_adm.js?v=2"),
@@ -365,7 +365,7 @@ const Dic = mDic.Dic || { detectar: () => null, consultar: async () => null };
 const Historico = mHist.Historico || { salvarAtual: () => {}, listar: () => ({ pagina: 1, paginas: 1, totalPaginas: 1, total: 0, atual: "", itens: [] }), abrir: () => null, nova: () => {}, apagar: () => null, limparTudo: () => {}, idAtual: () => "" };
 const Base = mBase.Base || { montar: async () => { throw new Error("base.js indisponível"); }, importar: () => 0 };
 const SkillRouter = mReg.SkillRouter || { handle: () => null, instructions: () => "", modePrompt: () => "" };
-const LLM = mLLM.LLM || { hasModel: () => false, command: () => null, label: () => "BACH AI 6.0 (Motor Próprio)", getConfig: () => ({ model: "BACH-AI-6.0-Nativa", reasoningDepth: "normal" }) };
+const LLM = mLLM.LLM || { hasModel: () => false, command: () => null, label: () => "BACH AI 6.1 (Motor Próprio)", getConfig: () => ({ model: "BACH-AI-6.1-Nativa", reasoningDepth: "normal" }) };
 const CerebroAvancado = mAv.CerebroAvancado || { responder: async () => null };
 const AutoCorretor = mAuto.AutoCorretor || { ehReclamacao: () => false, tratarExclamacao: () => null, processarSeguimentoDeCorrecao: () => null, registrarFalhaPublica: () => {}, analisarEPreparar: () => null, formatarChat: h => JSON.stringify(h), auditarChat: () => "Módulo autocorretor.js não carregado." };
 const Revisor = mRev.Revisor || { detectarPedidoDireto: () => null, avaliarSite: async () => "revisor.js não carregado.", revisarCodigoFiel: () => null, revisarPortugues: () => null };
@@ -388,7 +388,7 @@ const $ = id => document.getElementById(id);
 const chat = $("chat"), entrada = $("entrada"), botao = $("enviar"), status = $("status"), hist = $("hist"), sobreEl = $("sobre"), errosModal = $("errosModal");
 const HISTORY_KEY = "bach_chat_history_v1", KEY_TEMA = "bach_theme_v1", KEY_CRIADOR = "bach_creator_v1", KEY_ADM_HASH = "bach_adm_hash_v1", KEY_VER = "bach_last_version";
 const DEFAULT_ADM_HASH = "";
-const APP_VER = "6.0", APP_CRIADA = "2026", APP_ATUALIZADA = "09/12/2026";
+const APP_VER = "6.1", APP_CRIADA = "2026", APP_ATUALIZADA = "09/12/2026";
 const LONGO = 700;
 const BT = String.fromCharCode(96).repeat(3);
 const RE_BLOCO_RM = new RegExp(BT + "[\\s\\S]*?" + BT, "g");
@@ -806,14 +806,14 @@ function abrirSobre() {
     "<b>Versão atual:</b> v" + escHtml(APP_VER) + " (atualizada em " + escHtml(APP_ATUALIZADA) + ")<br>" +
     "<b>Ano de criação:</b> " + escHtml(APP_CRIADA) + "<br>" +
     "<b>Criador:</b> Rizik<br>" +
-    "<b>Motor:</b> " + escHtml(LLM.label ? LLM.label() : "BACH AI 6.0 (100% Própria)");
+    "<b>Motor:</b> " + escHtml(LLM.label ? LLM.label() : "BACH AI 6.1 (100% Própria)");
 
   const nov = mk("div", "scard");
   nov.innerHTML =
     "<b>✨ Novidades da v" + escHtml(APP_VER) + ":</b><br>" +
     "• <b>Pesquisas Limpas:</b> estilo organizado em tópicos, YouTube direto e mídias livres<br>" +
-    "• <b>Clima 7 dias:</b> previsão estendida até o fim de semana<br>" +
-    "• <b>Contexto Real:</b> retoma o último assunto válido em continuações<br>" +
+    "• <b>Clima 7 dias:</b> aceita Estado/Cidade e perguntas de sábado/domingo/sexta<br>" +
+    "• <b>OCR Anti-Ruído:</b> não inventa texto em fotos sem escrita<br>" +
     "• <b>Rede Neural 3.0 + RAG IndexedDB + Editor ADM Seguro</b>";
 
   const dados = mk("div", "scard");
@@ -849,12 +849,37 @@ async function requisicao(url, tempo = 16000) {
   const c = new AbortController(), t = setTimeout(() => c.abort(), tempo);
   try { const r = await fetch(url, { signal: c.signal }); if (!r.ok) throw new Error("HTTP " + r.status); return r; } finally { clearTimeout(t); }
 }
+
+const ESTADOS_BR_RE = /^(?:acre|ac|alagoas|al|amapa|ap|amazonas|am|bahia|ba|ceara|ce|distrito federal|df|espirito santo|es|goias|go|maranhao|ma|mato grosso do sul|ms|mato grosso|mt|minas gerais|mg|para|pa|paraiba|pb|parana|pr|pernambuco|pe|piaui|pi|rio de janeiro|rj|rio grande do norte|rn|rio grande do sul|rs|rondonia|ro|roraima|rr|santa catarina|sc|sao paulo|sp|sergipe|se|tocantins|to)$/i;
+function limparCandidatosCidade(entrada) {
+  const raw = String(entrada || "").trim();
+  const cands = [raw];
+  if (/[\/,\-]/.test(raw)) {
+    const partes = raw.split(/[\/,\-]+/).map(x => x.trim()).filter(Boolean);
+    const semEstado = partes.filter(p => !ESTADOS_BR_RE.test(p.normalize("NFD").replace(/[\u0300-\u036f]/g, "")));
+    if (semEstado.length) cands.push(semEstado.join(" "));
+    partes.slice().reverse().forEach(p => cands.push(p));
+  }
+  const semUfFim = raw.replace(/\s+(?:parana|paran[aá]|pr|sp|rj|mg|rs|sc|ba|go|pe|ce|pa|df|es|mt|ms|am|rn|pb|al|pi|ma|se|ro|to|ac|ap|rr)$/i, "").trim();
+  if (semUfFim && semUfFim.length >= 3) cands.push(semUfFim);
+  return [...new Set(cands.map(x => x.trim()).filter(x => x.length >= 2))];
+}
+
 async function clima(cidade) {
   try {
     passo("📍 Procurando “" + cidade + "”...");
-    const geo = await (await requisicao("https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(cidade) + "&count=5&language=pt&format=json")).json();
-    const L = geo.results || [], l = L.find(x => x.country_code === "BR") || L[0];
-    if (!l) throw new Error("Cidade não encontrada.");
+    let l = null;
+    for (const cand of limparCandidatosCidade(cidade)) {
+      const geo = await (await requisicao("https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(cand) + "&count=5&language=pt&format=json")).json();
+      const L = geo.results || [];
+      l = L.find(x => x.country_code === "BR") || L[0] || null;
+      if (l) break;
+    }
+    if (!l) {
+      aguardaCidade = true;
+      falar("Não achei a cidade **“" + cidade + "”**. Mande só o nome dela (ex.: `Nova Esperança` ou `Londrina`). 🌤️");
+      return;
+    }
     try { localStorage.setItem("bach_cidade", l.name); } catch {}
     RizikBrain.logTopic("clima em " + l.name);
     passo("🌡️ Buscando a previsão de " + l.name + "...");
@@ -874,7 +899,7 @@ async function clima(cidade) {
       r += "• " + x.slice(8, 10) + "/" + x.slice(5, 7) + " (" + sem + "): " + cond(d.daily.weather_code[i]) + ", " + d.daily.temperature_2m_min[i] + "°–" + d.daily.temperature_2m_max[i] + "°C, chuva " + d.daily.precipitation_probability_max[i] + "%\n";
     });
     falar(r, "bot", "🌤️ clima");
-  } catch (e) { console.error(e); falar("Não consegui consultar o clima dessa cidade."); }
+  } catch (e) { console.error(e); falar("Não consegui consultar o clima agora. Tente de novo em instantes."); }
 }
 
 const extrairPesquisa = t => {
@@ -884,8 +909,9 @@ const extrairPesquisa = t => {
 };
 const extrairClima = t => {
   const x = t.trim().replace(/[?!.]+$/, "");
-  const m = x.match(/^(?:(?:olha|ver|veja|qual|como)\s+(?:(?:est[aá]|ta|t[aá]|[ée])\s+)?(?:a\s+|o\s+)?)?(?:(?:clima|previs[aã]o(?:\s+do\s+tempo)?)\s+(?:em|de|para|pra|na|no|do|da)|tempo\s+(?:em|na|no))\s+(.+)$/i)
-    || x.match(/^(?:vai|ir[aá]|tem|vem)\s+(?:chover|chuva)\s+(?:em|na|no|para|pra)\s+(.+?)(?:\s+(?:hoje|hj|amanh[aã]|agora|s[aá]bado|sabado|domingo|segunda|ter[cç]a|quarta|quinta|sexta))?$/i)
+  const m = x.match(/^(?:(?:e|mas|entao|então)\s+)?(?:(?:olha|ver|veja|qual|como)\s+(?:(?:est[aá]|ta|t[aá]|[ée])\s+)?(?:a\s+|o\s+)?)?(?:(?:clima|previs[aã]o(?:\s+do\s+tempo)?)\s+(?:em|de|para|pra|na|no|do|da)|tempo\s+(?:em|na|no))\s+(.+)$/i)
+    || x.match(/^(?:(?:e|mas|entao|então)\s+)?(?:vai|ir[aá]|tem|vem)\s+(?:chover|chuva)\s+(?:em|na|no|para|pra)\s+(.+?)(?:\s+(?:hoje|hj|amanh[aã]|agora|s[aá]bado|sabado|domingo|segunda|ter[cç]a|quarta|quinta|sexta))?$/i)
+    || x.match(/^(?:(?:e|mas|entao|então)\s+)?(?:vai|ir[aá]|tem|vem)\s+(?:chover|chuva)\s+(?:no|na|em)?\s*(?:hoje|hj|amanh[aã]|agora|s[aá]bado|sabado|domingo|segunda|ter[cç]a|quarta|quinta|sexta)\s+(?:em|na|no)\s+(.+)$/i)
     || x.match(/^(?:est[aá]|ta|t[aá]\s+)?(?:chovendo|fazendo\s+(?:frio|calor))\s+(?:em|na|no)\s+(.+)$/i);
   if (!m) return null;
   const cid = m[1].trim();
@@ -1019,14 +1045,14 @@ async function processarArquivo(f, silenciosoSeTexto = false) {
     } else if (r.tipo === "imagem") {
       ultimaMidiaInfo = { nome: f.name, tipo: r.tipo, resumo: r.resumo };
       ultimaImagem = await imagemParaBase64(f);
-      const ocrMatch = String(r.resumo || "").match(/Texto que consegui ler na imagem:\s*\n[“"]([\s\S]+)[”"]\s*$/);
+      const ocrMatch = String(r.resumo || "").match(/Texto (?:que consegui ler|encontrado) na imagem:\s*\n[“"]([\s\S]+)[”"]\s*$/);
       const ocrTexto = ocrMatch ? ocrMatch[1].trim() : "";
       Mente.setMidia(f.name, r.tipo, ocrTexto);
       ultimoArquivo = ocrTexto ? { nome: f.name, texto: ocrTexto } : null;
     } else {
       ultimaMidiaInfo = { nome: f.name, tipo: r.tipo, resumo: r.resumo };
       ultimaImagem = null;
-      const vidOcr = String(r.resumo || "").match(/Texto visível no quadro do vídeo:\s*\n[“"]([\s\S]+)[”"]\s*$/);
+      const vidOcr = String(r.resumo || "").match(/Texto visível no (?:quadro do )?vídeo:\s*\n[“"]([\s\S]+)[”"]\s*$/);
       const vidTexto = vidOcr ? vidOcr[1].trim() : "";
       Mente.setMidia(f.name, r.tipo, vidTexto);
       ultimoArquivo = vidTexto ? { nome: f.name, texto: vidTexto } : null;
@@ -1142,14 +1168,14 @@ async function seguir(texto) {
     falar(Fatos.enumerar(base) || "Não achei uma lista para numerar nessa resposta. 🤔", "bot", "🔢 formatação"); return true;
   }
   if (/^(?:me\s+)?(resuma|resume|resumir|resumo|mais curto|encurta|encurte|resumindo)( isso| tudo| a resposta| esse texto| essa foto| essa imagem)?$/.test(nt)) {
-    if (ultimoArquivo?.texto && /Guardei em:|Li o texto|Funções que encontrei|Texto que consegui ler|Texto visível/i.test(base)) {
+    if (ultimoArquivo?.texto && /Guardei em:|Li o texto|Funções que encontrei|Texto que consegui ler|Texto encontrado|Texto visível/i.test(base)) {
       const resp = Mente.responder("me resume", { alvo });
       if (resp?.texto) { falar(resp.texto, "bot", "📝 resumo do arquivo"); return true; }
     }
     falar(Fatos.resumir(base) || "Essa resposta já é curta. 🙂", "bot", "📝 resumo"); return true;
   }
 
-  const pedeExplicarArquivo = /Guardei em:|Texto que consegui ler|Texto visível|Li o texto|Funções que encontrei|Parece (HTML|JavaScript|Python|código)/i.test(base) &&
+  const pedeExplicarArquivo = /Guardei em:|Texto que consegui ler|Texto encontrado|Texto visível|Li o texto|Funções que encontrei|Parece (HTML|JavaScript|Python|código)/i.test(base) &&
     (/(esse|este|esses|estes|isso|aqui|codigo|codigos|texto|arquivo|foto|imagem|print|cadeia|ele|ela|nele|site).*(faz|fazem|serve|servem|explic|funciona|o que e|o que|escrito|diz|copiar|modulos)/.test(nt) ||
      /^(me\s+)?(explica|explique|explicar|o que faz|fazem o que|ele faz|para que serve|o que e isso|o que esta escrito)/.test(nt));
   if (pedeExplicarArquivo && ultimoArquivo?.texto) {
@@ -1199,9 +1225,24 @@ async function rotear(texto) {
 
   const ehComandoCurto = texto.length <= 80 && !/\n/.test(texto) && !Saber.isCode(texto);
 
+  if (ehComandoCurto && /^\/gerarhash\b/i.test(texto.trim())) {
+    const s = texto.trim().replace(/^\/gerarhash\s*/i, "").trim();
+    if (s.length < 6) {
+      falar("🔐 Use `/gerarhash SUA_SENHA` (com pelo menos 6 caracteres) para gerar seu hash SHA-256.", "bot", "🔐 hash", true);
+      return;
+    }
+    const h = await sha256Hex(s);
+    if (!h) {
+      falar("⚠️ Seu navegador não suporta WebCrypto SHA-256 neste contexto.", "bot", "🔐 hash", true);
+      return;
+    }
+    falar("🔐 **Seu hash SHA-256 foi gerado:**\n\n`" + h + "`\n\n**Como ativar o ADM para sempre:**\n1. Copie esse hash e cole no `index.html` dentro de:\n`const DEFAULT_ADM_HASH = \"" + h + "\";`\n2. Depois de salvar no GitHub, entre em qualquer aparelho digitando `/adm SUA_SENHA`!", "bot", "🔐 hash", true);
+    return;
+  }
+
   if (ehComandoCurto && /^\/admsenha\b/i.test(texto.trim())) {
     if (!modoCriador) {
-      falar("🔒 Entre no modo ADM primeiro usando `/adm SUA_SENHA`.", "bot", "🔒 adm", true);
+      falar("🔒 Entre no modo ADM primeiro com `/adm SUA_SENHA`.\n\n*(Se ainda não configurou `DEFAULT_ADM_HASH` no `index.html`, gere o hash com `/gerarhash SUA_NOVA_SENHA`.)*", "bot", "🔒 adm", true);
       return;
     }
     const novaSenha = texto.trim().replace(/^\/admsenha\s*/i, "").trim();
@@ -1233,7 +1274,7 @@ async function rotear(texto) {
     const tentativa = texto.trim().replace(/^\/adm\s*/i, "").trim();
     const hashSalvo = getAdmHash();
     if (!hashSalvo) {
-      falar("ℹ️ Nenhuma senha SHA-256 configurada em `DEFAULT_ADM_HASH` ainda.", "bot", "🔒 adm", true);
+      falar("ℹ️ Nenhuma senha configurada em `DEFAULT_ADM_HASH` ainda.\n\nUse `/gerarhash SUA_SENHA_SECRETA`, copie o hash gerado e cole em `const DEFAULT_ADM_HASH = \"...\";` no `index.html`.", "bot", "🔒 adm", true);
       return;
     }
     const hTent = tentativa ? await sha256Hex(tentativa) : "";
@@ -1301,9 +1342,9 @@ async function rotear(texto) {
     return;
   }
 
-  if (aguardaCidade) {
+  if (aguardaCidade || (alvo && /De qual cidade\?|Não achei a cidade/i.test(alvo))) {
     aguardaCidade = false;
-    if (!/^\//.test(texto) && texto.split(/\s+/).length <= 5) return clima(texto.replace(/^(em|na|no|de|para)\s+/i, "").replace(/[?!.]+$/, ""));
+    if (!/^\//.test(texto) && texto.split(/\s+/).length <= 6) return clima(texto.replace(/^(em|na|no|de|para)\s+/i, "").replace(/[?!.]+$/, ""));
   }
 
   if (/^\/(basedados|dadosbach)\b/.test(cmd)) {
@@ -1493,9 +1534,9 @@ async function rotear(texto) {
   const cidSalva = (() => { try { return localStorage.getItem("bach_cidade"); } catch { return null; } })();
   const DIAS_CLIMA = "hoje|hj|agora|amanh[aã]|amanha|s[aá]bado|sabado|domingo|segunda(?:-feira)?|ter[cç]a(?:-feira)?|terca(?:-feira)?|quarta(?:-feira)?|quinta(?:-feira)?|sexta(?:-feira)?|semana|fim\\s+de\\s+semana";
   const pedeClimaSemCidade =
-    new RegExp("^(?:(?:olha|ver|veja|mostra|qual|como)\\s+(?:(?:o|a|est[aá]|ta|t[aá]|[ée])\\s+)?)?(?:o\\s+)?(?:clima|tempo|previs[aã]o(?:\\s+do\\s+tempo)?)(?:\\s+(?:para|pra|de|em|no|na))?(?:\\s+(?:" + DIAS_CLIMA + "))?\\s*\\??$", "i").test(texto) ||
-    new RegExp("^(?:como\\s+(?:est[aá]|ta|t[aá]|anda)\\s+(?:o\\s+)?(?:tempo|clima)(?:\\s+(?:para|em|no|na))?(?:\\s+(?:" + DIAS_CLIMA + "))?)\\s*\\??$", "i").test(texto) ||
-    new RegExp("^(?:(?:" + DIAS_CLIMA + ")\\s+)?(?:tem|vai|vem|est[aá]|ta|t[aá]|esta)\\s+.{0,15}(?:chuva|chover|chovendo)(?:\\s+(?:no|na|em|para|pra)?\\s*(?:" + DIAS_CLIMA + "))?\\s*\\??$", "i").test(texto);
+    new RegExp("^(?:(?:e|mas|entao|então)\\s+)?(?:(?:olha|ver|veja|mostra|qual|como)\\s+(?:(?:o|a|est[aá]|ta|t[aá]|[ée])\\s+)?)?(?:o\\s+)?(?:clima|tempo|previs[aã]o(?:\\s+do\\s+tempo)?)(?:\\s+(?:para|pra|de|em|no|na))?(?:\\s+(?:" + DIAS_CLIMA + "))?\\s*\\??$", "i").test(texto) ||
+    new RegExp("^(?:(?:e|mas|entao|então)\\s+)?(?:como\\s+(?:est[aá]|ta|t[aá]|anda)\\s+(?:o\\s+)?(?:tempo|clima)(?:\\s+(?:para|em|no|na))?(?:\\s+(?:" + DIAS_CLIMA + "))?)\\s*\\??$", "i").test(texto) ||
+    new RegExp("^(?:(?:e|mas|entao|então)\\s+)?(?:(?:" + DIAS_CLIMA + ")\\s+)?(?:tem|vai|vem|est[aá]|ta|t[aá]|esta)\\s+.{0,15}(?:chuva|chover|chovendo)(?:\\s+(?:no|na|em|para|pra)?\\s*(?:" + DIAS_CLIMA + "))?\\s*\\??$", "i").test(texto);
   if (pedeClimaSemCidade) {
     if (cidSalva) return clima(cidSalva);
     aguardaCidade = true; falar("De qual cidade? Me diga só o nome (ex.: Londrina) 🌤️"); return;
@@ -1713,7 +1754,7 @@ async function enviar() {
   }
 
   cancelado = false; busy(true);
-  const ehSegredoAdm = texto.length <= 80 && !/\n/.test(texto) && /^\/(adm|admsenha)\s+\S+/i.test(texto);
+  const ehSegredoAdm = texto.length <= 80 && !/\n/.test(texto) && /^\/(adm|admsenha|gerarhash)\s+\S+/i.test(texto);
   const bolhaUser = ehSegredoAdm
     ? texto.split(/\s+/)[0] + " ••••••"
     : EditorADM.ativo(modoCriador) && texto.length > 200
@@ -1834,4 +1875,3 @@ if (falhas.length) {
 </script>
 </body>
 </html>
-// === FIM DA PARTE 1 — COLE A PARTE 2 LOGO ABAIXO ===
