@@ -1,7 +1,6 @@
-/* BACH AI 5.5 — ARQUIVOS 3.1 (IndexedDB Ilimitado + RAG BM25 + Cópia 100% Completa)
- * - Guarda textos/códigos completos (até 500 KB por arquivo, 200 arquivos) no IndexedDB.
- * - /abrir entrega o conteúdo completo sem corte de 3.200 caracteres e com cerca dinâmica de crases.
- * - Inclui busca semântica por trechos (/rag pergunta) 100% própria em JS.
+/* BACH AI 6.0 — ARQUIVOS 3.2 (IndexedDB + RAG BM25 + Filtro Anti-Lixo no OCR)
+ * - Filtra ruído do Tesseract em fotos comuns (motos, paisagens, pessoas) para não gerar texto aleatório.
+ * - Preserva textos/códigos completos no IndexedDB e entrega cópia sem cortes.
  */
 
 const KEY = "bach_arquivos_v1";
@@ -35,8 +34,7 @@ const tokensRag = t => norm(t)
 function wrapCodeFence(code, lang = "txt") {
   const s = String(code || "");
   const runs = s.match(/`{3,}/g) || [];
-  const maxRun = runs.reduce((m, r) => Math.max(m, r.length), 2);
-  const fence = "`".repeat(maxRun + 1);
+  const fence = "`".repeat(runs.reduce((m, r) => Math.max(m, r.length), 2) + 1);
   return fence + (lang || "txt") + "\n" + s + "\n" + fence;
 }
 
@@ -47,30 +45,20 @@ function limparRotulo(val, fallback, maxLen = 60) {
 }
 
 function loadLS() {
-  try {
-    const a = JSON.parse(localStorage.getItem(KEY));
-    return Array.isArray(a) ? a : [];
-  } catch {
-    return [];
-  }
+  try { const a = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(a) ? a : []; }
+  catch { return []; }
 }
 
 function saveLS(lista) {
   try {
     const compacto = lista.slice(-40).map(x => ({
-      id: x.id,
-      nome: x.nome,
-      pasta: x.pasta,
-      tipo: x.tipo,
+      id: x.id, nome: x.nome, pasta: x.pasta, tipo: x.tipo,
       texto: String(x.texto || "").slice(0, 4000),
       resumo: String(x.resumo || "").slice(0, 400),
-      tamanho: x.tamanho || String(x.texto || "").length,
-      em: x.em
+      tamanho: x.tamanho || String(x.texto || "").length, em: x.em
     }));
     localStorage.setItem(KEY, JSON.stringify(compacto));
-  } catch (e) {
-    console.warn("LS arquivos:", e);
-  }
+  } catch (e) { console.warn("LS arquivos:", e); }
 }
 
 let cacheMemoria = loadLS();
@@ -79,27 +67,17 @@ let dbPromise = null;
 
 function abrirDB() {
   if (dbPromise) return dbPromise;
-  if (typeof indexedDB === "undefined") {
-    dbPromise = Promise.resolve(null);
-    return dbPromise;
-  }
+  if (typeof indexedDB === "undefined") { dbPromise = Promise.resolve(null); return dbPromise; }
   dbPromise = new Promise(resolve => {
     try {
       const req = indexedDB.open(DB_NAME, 1);
       req.onupgradeneeded = () => {
         const db = req.result;
-        if (!db.objectStoreNames.contains(STORE_NAME)) {
-          db.createObjectStore(STORE_NAME, { keyPath: "id" });
-        }
+        if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME, { keyPath: "id" });
       };
-      req.onsuccess = () => {
-        idbDisponivel = true;
-        resolve(req.result);
-      };
+      req.onsuccess = () => { idbDisponivel = true; resolve(req.result); };
       req.onerror = () => resolve(null);
-    } catch {
-      resolve(null);
-    }
+    } catch { resolve(null); }
   });
   return dbPromise;
 }
@@ -113,9 +91,7 @@ async function idbPut(item) {
       tx.objectStore(STORE_NAME).put(item);
       tx.oncomplete = () => resolve(true);
       tx.onerror = () => resolve(false);
-    } catch {
-      resolve(false);
-    }
+    } catch { resolve(false); }
   });
 }
 
@@ -128,9 +104,7 @@ async function idbDelete(id) {
       tx.objectStore(STORE_NAME).delete(id);
       tx.oncomplete = () => resolve(true);
       tx.onerror = () => resolve(false);
-    } catch {
-      resolve(false);
-    }
+    } catch { resolve(false); }
   });
 }
 
@@ -144,25 +118,15 @@ async function sincronizarCacheInicial() {
       req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
       req.onerror = () => resolve([]);
     });
-
     const mapa = new Map();
     for (const x of loadLS()) if (x?.id) mapa.set(x.id, x);
     for (const x of itensIdb) if (x?.id) mapa.set(x.id, x);
-
-    const mesclado = [...mapa.values()]
-      .sort((a, b) => (a.em || 0) - (b.em || 0))
-      .slice(-MAX_ITENS_IDB);
-
+    const mesclado = [...mapa.values()].sort((a, b) => (a.em || 0) - (b.em || 0)).slice(-MAX_ITENS_IDB);
     cacheMemoria = mesclado;
     saveLS(mesclado);
-
     const idsIdb = new Set(itensIdb.map(x => x.id));
-    for (const item of mesclado) {
-      if (!idsIdb.has(item.id)) idbPut(item);
-    }
-  } catch (e) {
-    console.warn("IDB sync:", e);
-  }
+    for (const item of mesclado) if (!idsIdb.has(item.id)) idbPut(item);
+  } catch (e) { console.warn("IDB sync:", e); }
 }
 
 sincronizarCacheInicial();
@@ -195,13 +159,9 @@ function salvar({ nome, pasta, texto = "", resumo = "", tipo = "texto" }) {
 
   const item = {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
-    nome: n,
-    pasta: pastaSegura,
-    tipo: limparRotulo(tipo, "texto", 20),
-    texto: textoCheio,
-    resumo: String(resumo || "").slice(0, 500),
-    tamanho: textoCheio.length,
-    em: Date.now()
+    nome: n, pasta: pastaSegura, tipo: limparRotulo(tipo, "texto", 20),
+    texto: textoCheio, resumo: String(resumo || "").slice(0, 500),
+    tamanho: textoCheio.length, em: Date.now()
   };
 
   lista.push(item);
@@ -209,7 +169,6 @@ function salvar({ nome, pasta, texto = "", resumo = "", tipo = "texto" }) {
     const rem = lista.shift();
     if (rem?.id) idbDelete(rem.id);
   }
-
   cacheMemoria = lista;
   saveLS(lista);
   idbPut(item);
@@ -227,8 +186,7 @@ function achar(termo) {
 
 function obterTextoCompleto(nome) {
   const a = achar(nome);
-  if (!a) return null;
-  return a.texto || a.resumo || "";
+  return a ? (a.texto || a.resumo || "") : null;
 }
 
 function listar() {
@@ -252,13 +210,10 @@ function listar() {
   return out + "\n\nComandos: /abrir nome • /buscar palavra • /rag pergunta • /apagar nome";
 }
 
-/* ---------- Motor RAG Local (BM25 por trechos) ---------- */
-
 function quebrarEmTrechos(texto, tam = 520, overlap = 100) {
   const s = String(texto || "").trim();
   if (!s) return [];
   if (s.length <= tam) return [s];
-
   const blocos = [];
   let pos = 0;
   while (pos < s.length && blocos.length < 180) {
@@ -278,7 +233,6 @@ function quebrarEmTrechos(texto, tam = 520, overlap = 100) {
 function buscarRAG(pergunta, limite = 3) {
   const qTokens = tokensRag(pergunta);
   if (!qTokens.length) return [];
-
   const qSet = new Set(qTokens);
   const lista = obterTodos();
   const docs = [];
@@ -288,25 +242,14 @@ function buscarRAG(pergunta, limite = 3) {
     if (!fonte.trim()) continue;
     const trechos = quebrarEmTrechos(fonte);
     const nomeToks = new Set(tokensRag(arq.nome));
-
     trechos.forEach((trecho, idx) => {
       const toks = tokensRag(trecho);
       if (!toks.length) return;
       const tf = Object.create(null);
       for (const w of toks) tf[w] = (tf[w] || 0) + 1;
-      docs.push({
-        arquivo: arq.nome,
-        pasta: arq.pasta,
-        trecho,
-        idx,
-        toks,
-        len: toks.length,
-        tf,
-        nomeToks
-      });
+      docs.push({ arquivo: arq.nome, pasta: arq.pasta, trecho, idx, toks, len: toks.length, tf, nomeToks });
     });
   }
-
   if (!docs.length) return [];
 
   const N = docs.length;
@@ -320,10 +263,8 @@ function buscarRAG(pergunta, limite = 3) {
 
   const k1 = 1.4, b = 0.75;
   const ranqueado = [];
-
   for (const d of docs) {
-    let score = 0;
-    let acertos = 0;
+    let score = 0, acertos = 0;
     for (const w of qSet) {
       const f = (d.tf[w] || 0) + (d.nomeToks.has(w) ? 1.5 : 0);
       if (!f) continue;
@@ -332,16 +273,9 @@ function buscarRAG(pergunta, limite = 3) {
       score += idf * ((f * (k1 + 1)) / (f + k1 * (1 - b + b * (d.len / avgLen))));
     }
     if (score > 0 && (qSet.size === 1 || acertos >= Math.min(2, qSet.size))) {
-      ranqueado.push({
-        arquivo: d.arquivo,
-        pasta: d.pasta,
-        trecho: d.trecho,
-        score: Number(score.toFixed(2)),
-        acertos
-      });
+      ranqueado.push({ arquivo: d.arquivo, pasta: d.pasta, trecho: d.trecho, score: Number(score.toFixed(2)), acertos });
     }
   }
-
   return ranqueado.sort((a, b2) => b2.score - a.score).slice(0, limite);
 }
 
@@ -358,51 +292,42 @@ function detectarLang(a) {
 function comando(texto) {
   const t = String(texto || "").trim();
   if (/^(\/arquivos|meus arquivos)$/i.test(t)) return listar();
-
-  if (/^\/abrir\s*$/i.test(t)) return "Diga o nome do arquivo depois de /abrir. Ex.: /abrir main\nVeja os nomes com /arquivos";
+  if (/^\/abrir\s*$/i.test(t)) return "Diga o nome do arquivo depois de /abrir. Ex.: /abrir main";
   let m = t.match(/^\/abrir\s+(.+)$/i);
   if (m) {
     const a = achar(m[1]);
     if (!a) return "Não achei esse arquivo. Veja os nomes com /arquivos";
     const conteudo = a.texto || a.resumo || "";
-    const lang = detectarLang(a);
-    return "📄 **" + a.nome + "** (" + a.pasta + " • " + conteudo.length + " caracteres completos)\n\n" +
-      wrapCodeFence(conteudo, lang);
+    return "📄 **" + a.nome + "** (" + a.pasta + " • " + conteudo.length + " caracteres completos)\n\n" + wrapCodeFence(conteudo, detectarLang(a));
   }
-
-  if (/^\/(apagar|excluir)\s*$/i.test(t)) return "Diga o nome do arquivo depois de /apagar. Ex.: /apagar pesquisa filme\nVeja os nomes com /arquivos";
+  if (/^\/(apagar|excluir)\s*$/i.test(t)) return "Diga o nome do arquivo depois de /apagar.";
   m = t.match(/^\/(?:apagar|excluir)\s+(.+)$/i);
   if (m) {
-    const q = m[1].trim();
-    const a = achar(q);
-    if (!a) return "Não achei “" + q + "”. Veja os nomes exatos com `/arquivos`.";
+    const q = m[1].trim(), a = achar(q);
+    if (!a) return "Não achei “" + q + "”. Veja os nomes com `/arquivos`.";
     cacheMemoria = obterTodos().filter(x => x.id !== a.id);
-    saveLS(cacheMemoria);
-    idbDelete(a.id);
+    saveLS(cacheMemoria); idbDelete(a.id);
     return "🗑️ Apaguei: " + a.nome;
   }
-
-  if (/^\/buscar\s*$/i.test(t)) return "Diga a palavra que quer buscar depois de /buscar. Ex.: /buscar codigo";
+  if (/^\/buscar\s*$/i.test(t)) return "Diga a palavra que quer buscar depois de /buscar.";
   m = t.match(/^\/buscar\s+(.+)$/i);
   if (m) {
     const q = norm(m[1]);
     const r = obterTodos().filter(x => norm(x.nome + " " + x.texto + " " + x.resumo).includes(q));
     return r.length ? "🔎 Achei em " + r.length + " arquivo(s):\n• " + r.map(x => x.pasta + "/" + x.nome).join("\n• ") : "Não achei “" + m[1] + "” nos seus arquivos.";
   }
-
-  if (/^\/rag\s*$/i.test(t)) return "🔎 Use `/rag sua pergunta` para pesquisar por significado dentro de todos os documentos salvos.";
+  if (/^\/rag\s*$/i.test(t)) return "🔎 Use `/rag sua pergunta` para pesquisar por significado dentro dos documentos salvos.";
   m = t.match(/^\/rag\s+([\s\S]+)$/i);
   if (m) {
     const hits = buscarRAG(m[1], 3);
-    if (!hits.length) return "🔎 Não encontrei trechos relacionados a “" + m[1].trim() + "” nos seus arquivos guardados.";
-    return "📚 **Trechos mais relevantes nos seus arquivos (RAG local):**\n\n" +
+    if (!hits.length) return "🔎 Não encontrei trechos relacionados a “" + m[1].trim() + "” nos seus arquivos.";
+    return "📚 **Trechos mais relevantes nos seus arquivos:**\n\n" +
       hits.map((h, i) => (i + 1) + ". **" + h.pasta + "/" + h.arquivo + "** (relevância " + h.score + ")\n“" + h.trecho.slice(0, 480) + "”").join("\n\n");
   }
-
   return null;
 }
 
-/* ---------- Análise visual e pré-processamento de OCR ---------- */
+/* ---------- Análise visual e filtro anti-ruído no OCR ---------- */
 
 function nomeCor(r, g, b) {
   const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, l = (mx + mn) / 510;
@@ -436,47 +361,60 @@ function prepararParaOCR(fonte, w, h) {
   let escala = 1;
   if (maxDim < 1000) escala = Math.min(2, 1200 / Math.max(1, maxDim));
   else if (maxDim > 1700) escala = 1700 / maxDim;
-
   c.width = Math.max(1, Math.round(w * escala));
   c.height = Math.max(1, Math.round(h * escala));
   const ctx = c.getContext("2d", { willReadFrequently: true });
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = "high";
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
   ctx.drawImage(fonte, 0, 0, c.width, c.height);
 
-  const imgData = ctx.getImageData(0, 0, c.width, c.height);
-  const d = imgData.data;
-
+  const imgData = ctx.getImageData(0, 0, c.width, c.height), d = imgData.data;
   let somaLum = 0;
-  const totalPixels = d.length / 4;
-  for (let i = 0; i < d.length; i += 4) {
-    somaLum += d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
-  }
-  const ehEscura = (somaLum / Math.max(1, totalPixels)) < 125;
+  for (let i = 0; i < d.length; i += 4) somaLum += d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
+  const ehEscura = (somaLum / Math.max(1, d.length / 4)) < 125;
 
   for (let i = 0; i < d.length; i += 4) {
     let g = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
     if (ehEscura) g = 255 - g;
-    g = (g - 128) * 1.45 + 128;
-    if (g < 0) g = 0;
-    else if (g > 255) g = 255;
+    g = Math.max(0, Math.min(255, (g - 128) * 1.45 + 128));
     d[i] = d[i + 1] = d[i + 2] = g;
   }
   ctx.putImageData(imgData, 0, 0);
   return { dataUrl: c.toDataURL("image/png"), modoEscuro: ehEscura };
 }
 
-function limparTextoOCR(bruto) {
+function ehPalavraRealOCR(tok) {
+  const limpo = tok.replace(/[^a-zA-ZÀ-ÿ]/g, "");
+  if (limpo.length < 3) return false;
+  if (!/[aeiouáàâãéêíóôõúü]/i.test(limpo)) return false;
+  if (/^[A-ZÀ-Ÿ]{3,}$/.test(limpo) && limpo.length <= 4 && !/^(SIM|NAO|NÃO|BOM|BOA|DIA|SOL|LUA|PAZ|MAR|COR|VER|TER|SER|DAR|ANO|MES|DIA|SEM|COM|POR|QUE|OLA|OLÁ|PIX|CPF|CEP|DNA|API|USB|LED|DVD|GPS|PDF|JPG|PNG|HTML|CSS|JSON|HTTP)$/.test(limpo)) {
+    return false;
+  }
+  return true;
+}
+
+function limparTextoOCR(bruto, confidence = 100) {
+  if (Number.isFinite(confidence) && confidence < 52) return "";
   const linhas = String(bruto || "")
     .replace(/\r/g, "")
     .split("\n")
     .map(l => l.replace(/[ \t]+/g, " ").trim())
     .filter(l => {
-      if (l.length < 2) return false;
+      if (l.length < 3) return false;
       const alnum = (l.match(/[A-Za-zÀ-ÿ0-9]/g) || []).length;
-      return alnum >= 2 && alnum / l.length >= 0.45;
+      const lixoSimb = (l.match(/[&><=\\/|*#@~^;:«»]/g) || []).length;
+      if (alnum < 3 || alnum / l.length < 0.55 || lixoSimb / l.length > 0.16) return false;
+      const toks = l.split(/\s+/).filter(Boolean);
+      const curtos = toks.filter(t => t.replace(/[^a-zA-ZÀ-ÿ0-9]/g, "").length <= 2).length;
+      if (toks.length >= 3 && curtos / toks.length > 0.6) return false;
+      const reais = toks.filter(ehPalavraRealOCR).length;
+      return reais >= 1 || /\b\d{3,}\b/.test(l);
     });
-  return linhas.join("\n").trim();
+
+  const texto = linhas.join("\n").trim();
+  if (texto.length < 6) return "";
+  const palavrasReais = texto.split(/\s+/).filter(ehPalavraRealOCR).length;
+  if (palavrasReais < 2 && !/\b[A-Z]{2,4}[-\s]?\d{3,4}\b/.test(texto)) return "";
+  return texto;
 }
 
 async function rodarOCR(fonte, w, h) {
@@ -487,11 +425,8 @@ async function rodarOCR(fonte, w, h) {
       window.Tesseract.recognize(prep.dataUrl, "por", { logger: () => {} }),
       new Promise((_, rej) => setTimeout(() => rej(new Error("tempo esgotado")), 35000))
     ]);
-    return limparTextoOCR(r?.data?.text || "");
-  } catch (e) {
-    console.warn("OCR falhou:", e);
-    return "";
-  }
+    return limparTextoOCR(r?.data?.text || "", r?.data?.confidence);
+  } catch (e) { console.warn("OCR falhou:", e); return ""; }
 }
 
 const fmt = s => !Number.isFinite(s) || s <= 0 ? "desconhecida"
@@ -522,32 +457,26 @@ async function lerMidia(file, passo = () => {}) {
 
   if (file.type.startsWith("image/")) {
     if (file.size > MAX_IMAGEM_BYTES) throw new Error("Imagem grande demais (limite de 25 MB).");
-    passo("🖼️ Carregando e tratando a nitidez da imagem...");
+    passo("🖼️ Carregando e analisando a imagem...");
     const url = URL.createObjectURL(file);
     const img = new Image(); img.src = url;
-    try {
-      await esperar(img, "load", 15000);
-    } catch (e) {
-      URL.revokeObjectURL(url);
-      throw e;
-    }
+    try { await esperar(img, "load", 15000); }
+    catch (e) { URL.revokeObjectURL(url); throw e; }
 
     const w = img.naturalWidth, h = img.naturalHeight;
     passo("🎨 Analisando cores e iluminação...");
     const infoCor = analisarCores(img, w, h);
 
-    passo("🔎 Lendo textos na imagem...");
+    passo("🔎 Procurando texto legível na imagem...");
     const textoLido = await rodarOCR(img, w, h);
-    const temTexto = textoLido.length > 2;
+    const temTexto = textoLido.length > 5;
 
     return {
-      tipo: "imagem",
-      pasta: "Imagens",
-      preview: { url, kind: "img" },
+      tipo: "imagem", pasta: "Imagens", preview: { url, kind: "img" },
       resumo: "🖼️ Imagem " + w + "×" + h + " (" + orient(w, h) + "), " + kb + " KB.\n" + infoCor +
         (temTexto
-          ? "\n\n📝 Texto que consegui ler na imagem:\n“" + textoLido.slice(0, 1500) + (textoLido.length > 1500 ? "…" : "") + "”"
-          : "\n\nℹ️ Não encontrei texto legível nessa foto (pode ser uma imagem apenas visual ou com texto muito pequeno/borrado).")
+          ? "\n\n📝 Texto encontrado na imagem:\n“" + textoLido.slice(0, 1500) + (textoLido.length > 1500 ? "…" : "") + "”"
+          : "\n\nℹ️ Não detectei texto legível nessa imagem (apenas elementos visuais).")
     };
   }
 
@@ -557,45 +486,28 @@ async function lerMidia(file, passo = () => {}) {
     const url = URL.createObjectURL(file);
     const v = document.createElement("video");
     v.muted = true; v.playsInline = true; v.preload = "auto"; v.src = url;
-    try {
-      await esperar(v, "loadeddata", 15000);
-    } catch {
-      try { await esperar(v, "loadedmetadata", 5000); }
-      catch (e) { URL.revokeObjectURL(url); throw e; }
-    }
+    try { await esperar(v, "loadeddata", 15000); }
+    catch { try { await esperar(v, "loadedmetadata", 5000); } catch (e) { URL.revokeObjectURL(url); throw e; } }
 
-    const w = v.videoWidth || 0;
-    const h = v.videoHeight || 0;
-    let cores = "";
-    let textoFrame = "";
-
+    const w = v.videoWidth || 0, h = v.videoHeight || 0;
+    let cores = "", textoFrame = "";
     if (w > 0 && h > 0) {
       try {
         passo("🎞️ Analisando quadros do vídeo...");
         if (Number.isFinite(v.duration) && v.duration > 1.5) {
           v.currentTime = Math.min(1.5, v.duration / 2);
-          await Promise.race([
-            new Promise(ok => v.addEventListener("seeked", ok, { once: true })),
-            new Promise(ok => setTimeout(ok, 3500))
-          ]);
+          await Promise.race([new Promise(ok => v.addEventListener("seeked", ok, { once: true })), new Promise(ok => setTimeout(ok, 3500))]);
         }
         cores = "\n" + analisarCores(v, w, h);
         textoFrame = await rodarOCR(v, w, h);
-      } catch (e) {
-        console.warn("Frame de vídeo:", e);
-      }
+      } catch (e) { console.warn("Frame de vídeo:", e); }
     }
 
     return {
-      tipo: "video",
-      pasta: "Vídeos",
-      preview: { url, kind: "video" },
+      tipo: "video", pasta: "Vídeos", preview: { url, kind: "video" },
       resumo: "🎬 Vídeo " + (w && h ? w + "×" + h + " (" + orient(w, h) + "), " : "") +
         "duração " + fmt(v.duration) + ", " + (kb > 1024 ? (kb / 1024).toFixed(1) + " MB" : kb + " KB") + "." +
-        cores +
-        (textoFrame.length > 4
-          ? "\n\n📝 Texto visível no quadro do vídeo:\n“" + textoFrame.slice(0, 800) + "”"
-          : "")
+        cores + (textoFrame.length > 5 ? "\n\n📝 Texto visível no vídeo:\n“" + textoFrame.slice(0, 800) + "”" : "")
     };
   }
 
@@ -605,15 +517,7 @@ async function lerMidia(file, passo = () => {}) {
     return { tipo: "texto", texto: (await file.text()).slice(0, MAX_ARQUIVO_CHARS) };
   }
 
-  throw new Error("Esse formato (" + (ext || file.type || "desconhecido") + ") eu ainda não leio. Aceito fotos, vídeos e arquivos de texto/código.");
+  throw new Error("Esse formato (" + (ext || file.type || "desconhecido") + ") eu ainda não leio.");
 }
 
-export const Arquivos = {
-  salvar,
-  comando,
-  listar,
-  lerMidia,
-  buscarRAG,
-  obterTextoCompleto,
-  total: () => obterTodos().length
-};
+export const Arquivos = { salvar, comando, listar, lerMidia, buscarRAG, obterTextoCompleto, total: () => obterTodos().length };
