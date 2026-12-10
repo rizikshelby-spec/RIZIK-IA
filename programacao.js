@@ -1,7 +1,6 @@
-/* BACH AI 7.1 - PROGRAMAÇÃO + HUMOR + FALLBACK CONSCIENTE
- * - Mantém detecção de fala cotidiana (tudo, vou/pretendo, comprei/ganhei, emoção)
- *   somada à consciência de sessão (lastBotIntent, lastTopic, lastItems).
- * - Remove respostas vagas/robóticas.
+/* BACH AI 7.5 - PROGRAMAÇÃO + HUMOR + FALLBACK CONSCIENTE
+ * - Protege contra respostas fora de lugar para falas sobre a IA ("Ela não sabe ter diálogos").
+ * - Bloqueia vazamento de código HTML/JS em mensagens de contexto.
  */
 
 const norm = t => String(t || "").toLowerCase().normalize("NFD")
@@ -114,7 +113,7 @@ const CURTAS_VALIDAS = new Set((
   "tal tao dor flor pao cha sal mel gol voo mae pai tio tia avo irma irmao " +
   "rua lar bar par cor voz vez mes ano hora hoje ontem agora tudo nada algo cada todo outro mesmo " +
   "ela ele nos voce mim ti si lhe um uma uns umas dois tres dez cem mil onu gta " +
-  "frio calor fome sede sono medo odio amor raiva triste feliz calma"
+  "frio calor fome sede sono medo odio amor raiva triste feliz calma sair"
 ).split(" "));
 
 const CLUSTERS_INI = new Set("bl br ch cl cr dr fl fr gl gr gu kn ph pl pr ps qu sh sk sl sm sn sp st sw th tr vr wh".split(" "));
@@ -186,8 +185,17 @@ function desconhecido(t = "", ctx = {}) {
   const em = ctx?.session?.emotion || ctx?.mood || "neutro";
   const sit = ctx?.session?.situation?.resumo || "";
   const lastIntent = ctx?.session?.lastBotIntent || "";
-  const lastTopic = ctx?.session?.lastTopic || ctx?.ultimoTema || "";
+  const rawTopic = ctx?.session?.lastTopic || ctx?.ultimoTema || "";
+  const lastTopic = (rawTopic && !/<[a-z]|const\s+|function\s+|import\s+/i.test(rawTopic) && rawTopic.length <= 70) ? rawTopic : "";
   const lastItems = Array.isArray(ctx?.session?.lastItems) ? ctx.session.lastItems : [];
+
+  if (/^(?:sair|fechar|encerrar|voltar)$/.test(n)) {
+    return "Tranquilo, saímos desse assunto! Sobre o que você quer falar ou fazer agora?";
+  }
+
+  if (/\b(ela|ele|voce|bach)\b/.test(n) && /\b(dialogo|dialogos|conversar|conversa|sabe|entende|errando|errou)\b/.test(n)) {
+    return "Percebi que perdi o fio no diálogo — pode mandar direto o que você quer conversar ou perguntar agora que eu respondo no ponto.";
+  }
 
   const temSinalEmocionalAtual = /\b(triste|mal|chatead|cansad|exaust|ansios|sozinh|desanimad|dificil|pesado|demitid|mandad|emprego|raiva|odio|problema|desabaf|choro|medo)\b/.test(n);
   if ((em === "triste" || em === "cansado" || em === "ansioso") &&
@@ -221,7 +229,7 @@ function desconhecido(t = "", ctx = {}) {
     ], ctx);
   }
 
-  if (/^(?:ai|e ai|entao|depois|hoje|ontem|eu|ela|ele|a gente|nois|nos)\b/.test(n) && raw.split(/\s+/).length >= 3) {
+  if (/^(?:ai|e ai|entao|depois|hoje|ontem|eu|a gente|nois|nos)\b/.test(n) && raw.split(/\s+/).length >= 3) {
     if (/\b(comprei|ganhei|consegui|passei|fui|assisti|joguei|terminei|comecei|fiz|aprendi|encontrei|vi|achei)\b/.test(n)) {
       return escolherInedita([
         "Interessante — e como isso se desenrolou depois?",
