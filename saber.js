@@ -1,6 +1,7 @@
-/* BACH AI 7.6 — SABER 6.2 (Pesquisa Turbinada PT-BR & Bloqueio de Desvio Enciclopédico)
+/* BACH AI 7.8 — SABER 7.0 (Pesquisa Multi-Motores PT-BR: Bing + Yahoo BR + Wikidata + Wikipédia + DDG reserva)
+ * - Muito mais estável e fácil de achar links em português do que depender só do DuckDuckGo.
+ * - Decodifica links reais de redirecionamento do Bing (/ck/a) e Yahoo (/RU=...).
  * - Bloqueia biografias aleatórias da Wikipédia em perguntas de opinião, preço, compra e utilidade.
- * - Filtra introduções genéricas de blogs e palavras vagas soltas.
  */
 
 const KB_KEY = "bach_conhecimento_v2";
@@ -223,7 +224,7 @@ function guiaJogoCelular(qn) {
   return null;
 }
 
-/* ---------- Pesquisa profunda ---------- */
+/* ---------- Pesquisa profunda multi-motores ---------- */
 
 async function get(url, ms = 14000, json = false) {
   const c = new AbortController();
@@ -482,43 +483,113 @@ const limparMd = t => String(t || "")
 
 const host = u => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return u; } };
 
-function extrairLinksMarkdownDDG(txt) {
+function desembrulharUrl(link) {
+  let out = String(link || "").trim();
+  if (out.startsWith("//")) out = "https:" + out;
+  try {
+    const u = new URL(out);
+    if (u.hostname.includes("duckduckgo.com")) {
+      return u.searchParams.get("uddg") || out;
+    }
+    if (u.hostname.includes("search.yahoo.com")) {
+      const mRu = out.match(/\/RU=([^/]+)/i);
+      if (mRu) return decodeURIComponent(mRu[1]);
+    }
+    if (u.hostname.includes("bing.com") && u.pathname.startsWith("/ck/")) {
+      const rawU = u.searchParams.get("u") || "";
+      if (rawU.startsWith("a1")) {
+        const b64 = rawU.slice(2).replace(/-/g, "+").replace(/_/g, "/");
+        const dec = atob(b64);
+        if (/^https?:\/\//i.test(dec)) return dec;
+      }
+    }
+  } catch {}
+  return out;
+}
+
+const RE_MOTOR_INTERNO = /(?:duckduckgo\.com|bing\.com\/(?:search|images|videos|news|account|ck\/)|go\.microsoft\.com|microsoft\.com\/.*bing|search\.yahoo\.com|yahoo\.com\/search|br\.search\.yahoo|jina\.ai|policies\.google\.com|accounts\.google)/i;
+
+function extrairLinksMarkdownBusca(txt) {
   const ms = [...String(txt || "").matchAll(/\[([^\]]{3,180})\]\(((?:https?:)?\/\/[^)\s]+)\)/g)];
   const out = [], seen = new Set();
-  for (let i = 0; i < ms.length && out.length < 12; i++) {
+  for (let i = 0; i < ms.length && out.length < 14; i++) {
     if (ms[i].index > 0 && txt[ms[i].index - 1] === "!") continue;
-    let link = ms[i][2];
-    if (link.startsWith("//")) link = "https:" + link;
-    try {
-      const u = new URL(link);
-      if (u.hostname.includes("duckduckgo.com")) link = u.searchParams.get("uddg") || link;
-    } catch {}
+    const link = desembrulharUrl(ms[i][2]);
     const linkSeguro = urlPublicaSegura(link);
-    if (!linkSeguro || seen.has(linkSeguro) || /duckduckgo\.com|jina\.ai/i.test(linkSeguro)) continue;
+    if (!linkSeguro || seen.has(linkSeguro) || RE_MOTOR_INTERNO.test(linkSeguro)) continue;
+
     const ini = ms[i].index + ms[i][0].length;
     const fim = i + 1 < ms.length ? ms[i + 1].index : txt.length;
     const titulo = limparMd(ms[i][1]);
+    if (titulo.length < 4 || /^(avancar|proximo|proxima|anterior|imagens|videos|noticias|entrar|configuracoes|privacidade|termos|saiba mais|cach[eê]|traduzir)$/i.test(norm(titulo))) continue;
+
     let snippet = limparMd(txt.slice(ini, fim)).replace(/\.{3,}/g, ". ").replace(/\s+/g, " ").trim().slice(0, 420);
     if (snippet && !/[.!?]$/.test(snippet)) snippet += ".";
-    if (titulo.length < 4) continue;
     seen.add(linkSeguro);
     out.push({ titulo, url: linkSeguro, snippet });
   }
   return out;
 }
 
-async function web(q) {
+async function buscarBing(q) {
   try {
-    const txt = await get("https://r.jina.ai/http://html.duckduckgo.com/html/?kl=br-pt&q=" + encodeURIComponent(q), 11000);
-    const l1 = extrairLinksMarkdownDDG(txt);
+    const txt = await get("https://r.jina.ai/https://www.bing.com/search?q=" + encodeURIComponent(q) + "&setlang=pt-br&cc=BR", 10000);
+    return extrairLinksMarkdownBusca(txt);
+  } catch { return []; }
+}
+
+async function buscarYahooBR(q) {
+  try {
+    const txt = await get("https://r.jina.ai/https://br.search.yahoo.com/search?p=" + encodeURIComponent(q), 10000);
+    return extrairLinksMarkdownBusca(txt);
+  } catch { return []; }
+}
+
+async function buscarDDG(q) {
+  try {
+    const txt = await get("https://r.jina.ai/http://html.duckduckgo.com/html/?kl=br-pt&q=" + encodeURIComponent(q), 9000);
+    const l1 = extrairLinksMarkdownBusca(txt);
     if (l1.length) return l1;
   } catch {}
   try {
-    const txt2 = await get("https://r.jina.ai/http://lite.duckduckgo.com/lite/?kl=br-pt&q=" + encodeURIComponent(q), 11000);
-    return extrairLinksMarkdownDDG(txt2);
-  } catch {
-    return [];
+    const txt2 = await get("https://r.jina.ai/http://lite.duckduckgo.com/lite/?kl=br-pt&q=" + encodeURIComponent(q), 9000);
+    return extrairLinksMarkdownBusca(txt2);
+  } catch { return []; }
+}
+
+async function buscarWikidataJSON(q) {
+  try {
+    const data = await get("https://www.wikidata.org/w/api.php?" + new URLSearchParams({
+      action: "wbsearchentities", language: "pt", uselang: "pt", format: "json", origin: "*", limit: "3", search: q
+    }), 6500, true);
+    return (data?.search || [])
+      .filter(x => x?.label && x?.description && x.description.length > 8)
+      .map(x => ({
+        titulo: x.label,
+        url: "https://www.wikidata.org/wiki/" + encodeURIComponent(x.id),
+        snippet: x.label + ": " + x.description + "."
+      }));
+  } catch { return []; }
+}
+
+async function web(q) {
+  // 1) Dispara Bing Brasil + Yahoo Brasil juntos (muito mais estáveis que DuckDuckGo)
+  const [rBing, rYahoo] = await Promise.allSettled([buscarBing(q), buscarYahooBR(q)]);
+  const links = [];
+  const seen = new Set();
+  const add = arr => {
+    for (const item of (arr || [])) {
+      if (!seen.has(item.url)) { seen.add(item.url); links.push(item); }
+    }
+  };
+  if (rBing.status === "fulfilled") add(rBing.value);
+  if (rYahoo.status === "fulfilled") add(rYahoo.value);
+
+  // 2) Só aciona DuckDuckGo como reserva se Bing + Yahoo juntos trouxerem menos de 4 links
+  if (links.length < 4) {
+    add(await buscarDDG(q));
   }
+  return links.slice(0, 14);
 }
 
 const pareceIngles = t =>
@@ -537,7 +608,7 @@ function filtrar(links, qs, permiteAdulto = false, anoAtual = "", ehPessoa = fal
     const texto = l.titulo + " " + l.snippet;
     const k = new Set(kr(texto));
     const hits = [...qs].filter(w => k.has(w)).length;
-    const ehWikiUrl = /wikipedia\.org/i.test(l.url);
+    const ehWikiUrl = /wikipedia\.org|wikidata\.org/i.test(l.url);
     const bonusPT = /pt\.wikipedia|\.br\/|brasilescola|todamateria|significados|mundoeducacao|bbc\.|g1\.globo|ge\.globo|uol|techtudo|canaltech|tudocelular|adorocinema|omelete|tecmundo|play\.google|apps\.apple|tuasaude|drauziovarella|minhavida|msdmanuals|carrodegaragem|bonopneus|motonline|mobiauto|quatrorodas|panelinha|tudogostoso|receiteria|cybercook|autoesporte|motor1|webmotors|buscape|zoom|magazineluiza|mercadolivre|amazon\.com\.br/i.test(l.url) ? 4 : 0;
     const penWikiOpiniao = (!ehPessoa && ehNaoEnciclopedico && ehWikiUrl) ? -20 : 0;
     const penEn = (/en\.wikipedia/i.test(l.url) || pareceIngles(texto)) ? -12 : 0;
@@ -831,14 +902,24 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   }
 
   if (!fontes.length && !ehNaoEnciclopedico) {
-    progresso("📚 Consultando a Wikipédia...");
+    progresso("📚 Consultando Wikipédia e Wikidata...");
     try {
-      const resWiki = await wiki(entidade, kwAssunto(entidade).length ? kwAssunto(entidade) : qk, info.permiteAdulto, info.ehPessoa);
-      desambigInfo = resWiki.desambigInfo;
-      resWiki.artigos.forEach((p, i) => fontes.push({
-        nome: "Wikipédia: " + p.titulo, dominio: "Wikipédia", url: p.url, frases: paragrafos(p.texto).slice(0, 450), wiki: true,
-        primario: i === 0 && p.cob >= 0.5, tituloStems: new Set(kr(p.titulo))
-      }));
+      const [resWiki, resWD] = await Promise.allSettled([
+        wiki(entidade, kwAssunto(entidade).length ? kwAssunto(entidade) : qk, info.permiteAdulto, info.ehPessoa),
+        buscarWikidataJSON(entidade)
+      ]);
+      if (resWiki.status === "fulfilled") {
+        desambigInfo = resWiki.value.desambigInfo;
+        resWiki.value.artigos.forEach((p, i) => fontes.push({
+          nome: "Wikipédia: " + p.titulo, dominio: "Wikipédia", url: p.url, frases: paragrafos(p.texto).slice(0, 450), wiki: true,
+          primario: i === 0 && p.cob >= 0.5, tituloStems: new Set(kr(p.titulo))
+        }));
+      }
+      if (resWD.status === "fulfilled" && !fontes.length && resWD.value.length) {
+        resWD.value.forEach(wd => fontes.push({
+          nome: "Wikidata", dominio: "Wikidata", url: wd.url, frases: [wd.snippet], wiki: true
+        }));
+      }
     } catch (e) { console.warn("wiki", e); }
   }
 
@@ -846,7 +927,7 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
     return { texto: desambigInfo.texto, conf: "média", fontes: [{ titulo: "Wikipédia", url: desambigInfo.url }] };
   }
 
-  progresso("🌐 Buscando na internet" + (info.ehAtualidade ? " (" + anoAtual + ")" : "") + "...");
+  progresso("🌐 Buscando no Bing / Yahoo Brasil" + (info.ehAtualidade ? " (" + anoAtual + ")" : "") + "...");
   let links = [];
   const consultaWeb = info.ehAtualidade ? (info.webQuery || assunto) + " " + anoAtual
     : (info.ehTutorial || info.ehSaudeOuEfeito) ? (info.webQuery || assunto)
@@ -903,4 +984,4 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   return { texto: r.texto, conf: r.conf, fontes: r.usados.map(i => ({ titulo: fontes[i].dominio || fontes[i].nome, url: fontes[i].url })) };
 }
 
-export const Saber = { lerTexto, summarize, pesquisaProfunda, buscarConhecimento, isCode, compor, lerLink, urlsEm };
+export const Saber = { lerTexto, summarize, pesquisaProfunda, buscarConhecimento, isCode, compor, lerLink, urlsEm, web };
