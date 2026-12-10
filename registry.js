@@ -1,6 +1,7 @@
-/* BACH AI 7.0 — Orquestrador Central dos Departamentos (38), 10 Modos Reais & Watchdog AutoGuard
+/* BACH AI 7.1 — Orquestrador Central dos Departamentos (38), 10 Modos Reais & Watchdog AutoGuard
  * 100% BACH AI própria (sem IAs externas).
- * Registra praticas.js (37) e fusao_estilo.js (38).
+ * - Atualiza praticas.js?v=71 para derrubar cache antigo.
+ * - Quando há citação (context.alvo), evita roubar reações curtas antes do CerebroAvancado.
  */
 
 import { AutoGuard } from "./autoguard.js?v=2";
@@ -32,7 +33,7 @@ const prontoModulos = Promise.allSettled([
   import("./dev_ferramentas.js?v=1").then(m => { if (m?.DevFerramentas?.handle) devHandle = m.DevFerramentas.handle; }),
   import("./programacao_termux.js?v=4").then(m => { if (m?.ProgramacaoTermux?.handle) progTermuxHandle = m.ProgramacaoTermux.handle; }),
   import("./saberes_pro.js?v=1").then(m => { if (m?.SaberesPro?.handle) saberesProHandle = m.SaberesPro.handle; }),
-  import("./praticas.js?v=1").then(m => { if (m?.Praticas?.handle) praticasHandle = m.Praticas.handle; })
+  import("./praticas.js?v=71").then(m => { if (m?.Praticas?.handle) praticasHandle = m.Praticas.handle; })
 ]);
 
 await prontoModulos;
@@ -122,7 +123,7 @@ function enabled(id) {
 }
 
 function listModules() {
-  return "🧠 BACH AI 7.0 — DEPARTAMENTOS (" + DEPARTMENTS.length + ")\n\n" +
+  return "🧠 BACH AI 7.1 — DEPARTAMENTOS (" + DEPARTMENTS.length + ")\n\n" +
     DEPARTMENTS.map(d => {
       const flag = d.control ? (enabled(d.id) ? "🟢" : "⚪") : "🔹";
       return flag + " " + d.name + "\n   ID: " + d.id + " • " + d.status + "\n   " + d.skills;
@@ -308,6 +309,11 @@ function handle(text, context = {}) {
 
   const cadeia = executarPassosEmCadeia(rawOriginal, context);
   if (cadeia) return cadeia;
+
+  // Se o usuário respondeu citando (↩) uma mensagem sem comando "/", deixa o CerebroAvancado ler o contexto da citação primeiro
+  if (context.alvo && !rawOriginal.startsWith("/")) {
+    return null;
+  }
 
   const raw = adaptarEntradaPorModo(rawOriginal, mode);
   const listaOrdenada = ordenarHandlers(mode);
