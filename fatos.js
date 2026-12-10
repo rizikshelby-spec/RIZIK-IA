@@ -1,6 +1,5 @@
-/* BACH AI 7.0 - FATOS 2.8
-   Base de fatos verificados + distâncias espaciais/geográficas + respostas sobre a própria BACH.
-   Correções 2.8: impede "celular" de colidir com "célula" no stemmer e no corretor por distância 1. */
+/* BACH AI 7.3 — FATOS 3.0
+   Base de fatos verificados + distâncias + física + medicina básica + respostas sobre a BACH. */
 
 const norm = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
   .replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
@@ -8,10 +7,11 @@ const norm = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u030
 const SEM_VALOR = new Set(("qual quais quem quanto quantos quantas como onde quando porque por que para pra o a os as um uma uns umas " +
   "de do da dos das em no na nos nas e eh ao aos me se fale fala falar diga dizer explique explica explicar sobre significa " +
   "significado definicao conceito mesmo voce vc eu sao foi ser ha tem existe existem exatamente basicamente resumo resuma " +
-  "conte conta pode poderia favor pf entao ai tipo seria era passe passa manda mande quero preciso gostaria crie cria faca fazer ajuda ajude algum alguma uns umas pesquise pesquisa busque procure ensina ensine mostra mostre bach ate fica").split(" "));
+  "conte conta pode poderia favor pf entao ai tipo seria era passe passa manda mande quero preciso gostaria crie cria faca fazer ajuda ajude algum alguma uns umas pesquise pesquisa busque procure ensina ensine mostra mostre bach ate fica " +
+  "possivel utilizar usar proprio propria com sem que").split(" "));
 
-const CURTAS_VALIDAS = new Set(["pi", "sol", "lua", "dna", "adn", "pib", "cpu", "ram", "bit", "som", "pix", "bts"]);
-const NAO_CORRIGIR = new Set(["celular", "celulares", "miojo", "anime", "animes", "comida", "comidas", "mandar", "preparar", "estudar", "receita", "receitas"]);
+const CURTAS_VALIDAS = new Set(["pi", "sol", "lua", "dna", "adn", "pib", "cpu", "ram", "bit", "som", "pix", "bts", "f1"]);
+const NAO_CORRIGIR = new Set(["celular", "celulares", "miojo", "anime", "animes", "comida", "comidas", "mandar", "preparar", "estudar", "receita", "receitas", "vidro", "areia", "fratura", "luxacao"]);
 
 const stem = w => {
   w = w.replace(/(coes|oes|aes)$/, "ao");
@@ -37,6 +37,8 @@ const FATOS = [
  "🚀 A distância entre a Terra e Marte varia conforme suas órbitas: a média é de ~225 milhões de km. Na máxima aproximação registrada pode chegar a ~54,6 milhões de km, e no ponto mais distante passa de 400 milhões de km. Do Sol, Marte fica a ~228 milhões de km (1,52 UA)."],
 ["distancia lua|distancia terra lua|lua distancia|longe lua|terra lua",
  "🌙 A distância média entre a Terra e a Lua é de cerca de 384.400 km (variando entre ~363 mil km no perigeu e ~405 mil km no apogeu). A luz leva cerca de 1,28 segundo para ir da Terra à Lua."],
+["tempo ir lua|tempo chegar lua|viagem lua|quanto tempo lua|tempo leva ir lua",
+ "🚀 **Tempo de viagem até a Lua (~384.400 km):**\n• **Missões tripuladas (como a Apollo):** levam cerca de **3 dias** (~72 horas).\n• **Sondas não tripuladas rápidas:** a New Horizons passou pela órbita lunar em cerca de **8 horas e 35 minutos**.\n• **Missões econômicas de baixo consumo:** podem levar de algumas semanas a poucos meses."],
 ["distancia sol|distancia terra sol|sol distancia|longe sol|unidade astronomica",
  "☀️ A Terra fica em média a ~149,6 milhões de km do Sol — distância chamada de 1 Unidade Astronômica (UA). A luz solar leva cerca de 8 minutos e 20 segundos para chegar aqui."],
 ["distancia mercurio|mercurio distancia|distancia venus|venus distancia|distancia jupiter|jupiter distancia|distancia saturno|saturno distancia|distancia urano|urano distancia|distancia netuno|netuno distancia",
@@ -49,8 +51,16 @@ const FATOS = [
  "☀️ O Sol é uma estrela anã amarela (tipo G) no centro do Sistema Solar. Concentra cerca de 99,86% da massa do sistema. Fica a ~149,6 milhões de km da Terra (1 unidade astronômica) e sua luz leva cerca de 8 minutos e 20 segundos para chegar aqui."],
 ["lua|satelite natural terra",
  "🌙 A Lua é o único satélite natural da Terra, a cerca de 384.400 km em média. Ela leva ~27,3 dias para dar uma volta na Terra, e o ciclo completo das fases dura ~29,5 dias."],
+["corpo velocidade luz|movimento velocidade luz|atravesse velocidade luz|ultrapassar velocidade luz|viajar velocidade luz",
+ "⚡ **Não é possível pela física atual (Relatividade Restrita de Einstein):**\n• Nenhum corpo com massa consegue atingir ou ultrapassar a velocidade da luz no vácuo (~300.000 km/s). Quanto mais rápido um objeto se move, mais energia é exigida — aproximando-se de **energia infinita** perto de *c*.\n• Além disso, um movimento humano rápido (como um soco ou corrida) fica na casa de **10 a 20 m/s**, dezenas de milhões de vezes abaixo da luz."],
 ["velocidade luz|velocidade da luz",
  "💡 No vácuo a luz viaja a 299.792.458 m/s, ou seja, cerca de 300.000 km/s."],
+["velocidade formula 1|velocidade formula um|carro formula 1|carro formula um|velocidade f1|maxima formula 1",
+ "🏎️ **Velocidade de um carro de Fórmula 1:**\n• Em circuitos rápidos (como Monza ou Baku), os carros de F1 costumam atingir **340 km/h a 360 km/h** no fim das retas.\n• Com vácuo e asa móvel (DRS), já passaram de **370 km/h** em corrida oficial (o recorde em classificação/corrida passa de **372 km/h**)."],
+["vidro areia|fazer vidro areia|areia vira vidro|como feito vidro",
+ "🪟 **Sim, é possível — o vidro comum é feito principalmente de areia!**\n• Usa-se **areia rica em sílica** (dióxido de silício, SiO₂), misturada com **barrilha** (carbonato de sódio, que baixa a temperatura de fusão) e **calcário** (para dar resistência).\n• A mistura é derretida em fornos a cerca de **1.500 °C – 1.700 °C** e depois moldada e resfriada lentamente."],
+["diferenca fratura luxacao|fratura luxacao|fratura ou luxacao",
+ "🦴 **Diferença entre Fratura e Luxação:**\n• **Fratura:** é a **quebra ou rachadura de um osso** (pode ser fechada ou exposta).\n• **Luxação:** é quando o **osso sai do lugar na articulação** (desencaixe entre dois ossos, como no ombro, joelho ou dedo), machucando ligamentos sem necessariamente quebrar o osso.\n• Em ambos os casos, imobilize sem tentar colocar no lugar e procure a **UPA / 192 (SAMU)**."],
 ["via lactea|nossa galaxia",
  "🌌 A Via Láctea é a galáxia espiral onde fica o Sistema Solar. Tem algo entre 100 e 400 bilhões de estrelas e cerca de 100 mil anos-luz de diâmetro."],
 ["estacoes ano|estacoes|causa estacoes|por que existem estacoes",
@@ -217,12 +227,6 @@ const FATOS = [
  "🌐 Internet é a rede mundial de redes de computadores interligadas, que trocam dados por protocolos como o TCP/IP. A Web (sites, navegadores, HTTP) é só um dos serviços que rodam nela. Sua origem é a ARPANET, nos anos 1960-70."],
 ["inteligencia artificial",
  "🤖 Inteligência artificial é a área da computação que cria sistemas capazes de executar tarefas que normalmente exigem inteligência humana, como entender linguagem, reconhecer imagens ou tomar decisões. Hoje a maior parte vem de aprendizado de máquina, em que o sistema aprende padrões a partir de dados."],
-["chatgpt|chat gpt",
- "🤖 ChatGPT é um assistente conversacional de IA da OpenAI, baseado em grandes modelos de linguagem (família GPT), lançado em novembro de 2022."],
-["claude",
- "🤖 Claude é uma família de assistentes de IA desenvolvida pela Anthropic, baseada em grandes modelos de linguagem."],
-["gemini|gemini google",
- "🤖 Gemini é a família de modelos de IA desenvolvida pelo Google."],
 ["llm|modelo linguagem|grande modelo linguagem|modelos linguagem",
  "🤖 LLM (grande modelo de linguagem) é uma rede neural treinada com enormes quantidades de texto para prever a próxima palavra. Dessa tarefa simples surge a capacidade de conversar, resumir, traduzir e programar."],
 ["bit|byte|quantos bits byte",
@@ -334,9 +338,9 @@ function responder(texto) {
       for (const w of f) if (!q.has(w)) { tudo = false; break; }
       if (!tudo) continue;
       const cob = f.size / q.size;
-      const minCob = f.size >= 2 ? 0.65 : 0.75;
+      const minCob = f.size >= 3 ? 0.22 : f.size === 2 ? 0.35 : 0.75;
       if (cob < minCob) continue;
-      const n = cob + f.size * 0.01;
+      const n = cob + f.size * 0.05;
       if (n > nota) { nota = n; melhor = e; }
     }
   }
@@ -346,7 +350,7 @@ function responder(texto) {
 const SOBRE = {
   nome: "Meu nome é BACH AI 🧠.",
   quem: "Sou a BACH AI 🧠, sua assistente inteligente própria! Converso, guardo memórias, traduzo idiomas, pesquiso na web, analiso textos, códigos, fotos e vídeos, crio apps, executo scripts e jogo com você.",
-  servir: "Eu sirvo para:\n• conversar, lembrar do que você me conta e aprender respostas novas (ensine: pergunta => resposta)\n• criar aplicativos web completos (`/app`) e rodar scripts JavaScript (`/executar`)\n• atuar em 10 modos (Automático, Raciocínio, Pesquisa, Aprendizado, Programação, Matemática, Imagens, Voz, Criatividade, Documentos)\n• recomendar filmes por gênero, séries, animes e músicas\n• traduzir palavras e pesquisar na internet citando as fontes\n• ler textos, códigos, links, fotos e vídeos.",
+  servir: "Eu sirvo para:\n• conversar, lembrar do que você me conta e aprender respostas novas (ensine: pergunta => resposta)\n• criar aplicativos web completos (`/app`) e rodar scripts JavaScript (`/executar`)\n• recomendar filmes por gênero, séries, animes e músicas\n• traduzir palavras e pesquisar na internet citando as fontes\n• ler textos, códigos, links, fotos e vídeos.",
   como: "Funciono de forma integrada, juntando memória local, compreensão natural, ferramentas próprias (cálculo, código, dicionário, sandbox, OCR de imagens) e pesquisa online automática quando preciso de informação atual.",
   ia: "Sou a BACH AI — uma inteligência própria desenvolvida especialmente no seu projeto, privada, rápida e que aprende com o que você ensina.",
   erro: "Você tem razão em cobrar. Quando alguma resposta sair fora do alvo, você pode reformular com mais contexto ou me ensinar a resposta certa com: corrija: pergunta => resposta certa.",
@@ -364,14 +368,12 @@ function sobreMim(texto) {
       /\bpara que voce foi (criada|feita|criado|feito)\b/.test(t)) return SOBRE.servir;
   if (new RegExp("\\bcomo " + eu + " (funciona|pensa|aprende|responde|e feita)\\b").test(t) ||
       /\bvoce (usa|roda|funciona com|e feita com) (ia|inteligencia artificial|internet|api)\b/.test(t)) return SOBRE.como;
-  if (/\bvoce e (uma |um )?(ia|inteligencia artificial|robo|chatgpt|humana|gente|pessoa|real)\b/.test(t)) return SOBRE.ia;
+  if (/\bvoce e (uma |um )?(ia|inteligencia artificial|robo|humana|gente|pessoa|real)\b/.test(t)) return SOBRE.ia;
   if (/\bvoce (esta|ta|anda|so|vive|sempre|muito|ainda) (errando|errada|falhando|dando errado|entendendo)\b/.test(t) ||
       /\b(errando voce|falou errado|voce errou|voce esta errando|ta errando)\b/.test(t) ||
       /\b(respostas?) (erradas?|diferentes|trocadas)\b/.test(t) ||
       /\bpor que voce nao entende\b/.test(t) || /\bvoce nao (entende|entendeu)\b/.test(t)) return SOBRE.erro;
   if (/\b(suas|quais (sao )?(as )?(suas )?) ?(limitacoes|limites)\b/.test(t) || /\bvoce nao (consegue|sabe) tudo\b/.test(t)) return SOBRE.limite;
-  if (/\bvoce e (melhor|igual|parecida?) (que|do|de|ao|com) (o )?(chatgpt|claude|gemini)\b/.test(t) ||
-      /\b(melhor|igual) (que|do|de|ao) (o )?(chatgpt|claude|gemini)\b.*\bvoce\b/.test(t)) return SOBRE.melhor;
   return null;
 }
 
