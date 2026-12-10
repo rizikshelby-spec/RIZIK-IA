@@ -1,6 +1,6 @@
-/* BACH AI 7.4 — CONHECIMENTO PRÁTICO COMPLETO
+/* BACH AI 7.6 — CONHECIMENTO PRÁTICO COMPLETO
+ * - Mecânica, saúde/emergências, locais/mapas, viagens, receitas e cotidiano prático.
  * - Ignora textos longos ou históricos de chat colados.
- * - Limpa destino de viagem e responde pendências técnicas sem precisar marcar (↩).
  */
 
 const norm = t => String(t || "").slice(0, 800).toLowerCase().normalize("NFD")
@@ -32,7 +32,7 @@ function detectarVeiculoContexto(t, ctx = {}) {
   return null;
 }
 
-/* ================= 0. RESPOSTAS A PERGUNTAS PENDENTES DE PRÁTICAS ================= */
+/* ================= 0. RESPOSTAS A PERGUNTAS PENDENTES ================= */
 
 function tratarRespostaPendentePraticas(t, ctx = {}) {
   const qBot = norm(ctx.session?.lastBotQuestion || "");
@@ -45,9 +45,9 @@ function tratarRespostaPendentePraticas(t, ctx = {}) {
       return {
         texto:
           "🔧 **Preparação para Moto 150 Carburada:**\n\n" +
-          "• **Acerto obrigatório:** se colocar filtro esportivo ou escape mais aberto, suba o **giclê de alta** em 2–5 pontos para não empobrecer a mistura e superaquecer a cabeça do pistão.\n" +
-          "• **Carburador maior (opcional):** trocar pelo carburador da Twister/CRF 230 dá fôlego extra em média/alta quando combinado com comando preparado.\n" +
-          "• **Relação:** coroa maior (+2 ou +3 dentes) deixa a saída muito mais esperta na cidade.\n\n" +
+          "• **Acerto obrigatório:** se colocar filtro esportivo ou escape mais aberto, suba o **giclê de alta** em 2–5 pontos para não empobrecer a mistura.\n" +
+          "• **Carburador maior (opcional):** o da Twister/CRF 230 dá fôlego em média/alta junto com comando preparado.\n" +
+          "• **Relação:** coroa maior (+2 ou +3 dentes) deixa a saída mais esperta na cidade.\n\n" +
           "Quer focar mais em **arrancada** ou **velocidade final**?",
         origem: "🔧 mecânica de motos"
       };
@@ -56,27 +56,21 @@ function tratarRespostaPendentePraticas(t, ctx = {}) {
       return {
         texto:
           "🔧 **Preparação para Moto 150 Injetada (Mix / Flex):**\n\n" +
-          "• **Sem erro de mistura:** a central ajusta um pouco sozinha em alterações leves (vela Iridium + relação), mas se abrir muito filtro + escape ou aumentar cilindrada (170/190cc), o ideal é **remapear a ECU** ou usar bico de maior vazão.\n" +
-          "• **Custo-benefício imediato:** kit relação bem escolhido + pneus novos + revisão de bomba/bico.\n\n" +
+          "• A central compensa alterações leves (vela Iridium + relação), mas se abrir muito filtro + escape ou subir cilindrada (170/190cc), precisa **remapear a ECU** ou ajustar vazão.\n" +
+          "• **Custo-benefício imediato:** kit relação bem escolhido + pneus bons + revisão de bomba/bico.\n\n" +
           "Você prefere mais **arrancada na cidade** ou **final na estrada**?",
         origem: "🔧 mecânica de motos"
       };
     }
     if (/\barrancada|forca|saida\b/.test(t)) {
       return {
-        texto: "⚡ **Foco em Arrancada (CG/150):**\n• Suba **2 a 3 dentes na coroa** (ou reduza 1 dente no pinhão) — a moto sai muito mais forte e sobe ladeiras em marcha mais alta.\n• Só lembre que a rotação na estrada vai ficar um pouco maior.",
+        texto: "⚡ **Foco em Arrancada (CG/150):**\n• Suba **2 a 3 dentes na coroa** (ou reduza 1 dente no pinhão) para sair forte e subir ladeiras melhor — sabendo que na rodovia a rotação sobe um pouco.",
         origem: "🔧 mecânica de motos"
       };
     }
     if (/\bvelocidade final|final|estrada\b/.test(t)) {
       return {
-        texto: "🛣️ **Foco em Velocidade Final (CG/150):**\n• Diminua **2 dentes na coroa** (ou suba 1 no pinhão) para alongar as marchas e o motor trabalhar mais aliviado na rodovia.\n• Se alongar demais sem força no motor, a 5ª marcha perde fôlego em subida.",
-        origem: "🔧 mecânica de motos"
-      };
-    }
-    if (/\bvisual|estetica\b/.test(t)) {
-      return {
-        texto: "✨ **Foco em Visual (sem dor de cabeça com blitz):**\n• Manetes esportivos reguláveis, retrovisores estilo naked homologados, fita/pintura de roda e farol/setas dentro do padrão permitido.\n• Evite dobrar placa, tirar retrovisor ou rodar com escape aberto demais.",
+        texto: "🛣️ **Foco em Velocidade Final (CG/150):**\n• Diminua **2 dentes na coroa** (ou suba 1 no pinhão) para alongar as marchas e o motor trabalhar mais aliviado na estrada.",
         origem: "🔧 mecânica de motos"
       };
     }
@@ -85,13 +79,13 @@ function tratarRespostaPendentePraticas(t, ctx = {}) {
   if (/raiada.*liga leve|com camara.*sem camara/.test(qBot)) {
     if (/\braiad[oa]|com camara\b/.test(t)) {
       return {
-        texto: "🛞 Como é **roda raiada (com câmara)**, vai precisar tirar a roda, descolar o pneu com espátulas e remendar a câmara com cola fria e estrela (ou trocar a câmara). Se estiver na rua sem ferramentas, o melhor é ir empurrando/devagar até a borracharia mais próxima para não rasgar o pneu.",
+        texto: "🛞 Como é **roda raiada (com câmara)**, precisa tirar a roda, descolar o pneu com espátulas e remendar ou trocar a câmara. Na rua sem ferramentas, o mais seguro é levar até a borracharia mais próxima.",
         origem: "🏍️ mecânica de motos"
       };
     }
     if (/\bliga leve|sem camara|tubeless\b/.test(t)) {
       return {
-        texto: "🛞 Como é **roda de liga leve (sem câmara)**, com um **kit macarrão** e uma bomba portátil dá para vedar o furo em 5 minutos sem nem tirar a roda da moto!",
+        texto: "🛞 Como é **roda de liga leve (sem câmara)**, com um **kit macarrão** e bomba portátil você veda o furo em 5 minutos sem tirar a roda!",
         origem: "🏍️ mecânica de motos"
       };
     }
@@ -111,6 +105,73 @@ function tratarRespostaPendentePraticas(t, ctx = {}) {
   return null;
 }
 
+/* ================= 0.5 COTIDIANO, CASA & CONSUMO (SEM WIKIPÉDIA ALEATÓRIA) ================= */
+
+function tratarCotidianoPratico(raw, t) {
+  if (/\b(geladeira|refrigerador)\b/.test(t) && /\b(motivo|porque|por que|devo ter|preciso ter|serve|importancia|vantagem|vale a pena)\b/.test(t)) {
+    return {
+      texto:
+        "🧊 **Por que vale a pena ter uma geladeira em casa:**\n\n" +
+        "1. **Segurança alimentar:** mantém carnes, laticínios e comida pronta abaixo de 4–5 °C, freando a multiplicação de bactérias que causam intoxicação.\n" +
+        "2. **Economia e menos desperdício:** permite comprar alimentos com calma, aproveitar promoções e guardar sobras ou marmitas no congelador.\n" +
+        "3. **Praticidade na rotina:** você não precisa ir ao mercado todo dia e sempre tem água gelada e ingredientes conservados.\n" +
+        "4. **Cuidados extras:** alguns medicamentos, colírios e cosméticos também exigem refrigeração.\n\n" +
+        "Você está pesquisando modelos/tamanho para comprar ou montando casa agora?",
+      origem: "🏠 raciocínio prático"
+    };
+  }
+
+  if (/^(?:o que|oq|quais coisas)\s+(?:eu\s+)?(?:deveria|preciso|tenho que|devo|vale a pena)\s+ter\s+em\s+casa\b/.test(t) ||
+      /\b(itens essenciais|o que nao pode faltar)\s+(?:em|numa|na)\s+casa\b/.test(t)) {
+    return {
+      texto:
+        "🏠 **O que vale ter em casa para não passar aperto:**\n\n" +
+        "**🍽️ Cozinha e conservação:**\n" +
+        "• Geladeira, fogão/cooktop, 1 panela média, 1 frigideira, faca boa e filtro de água.\n" +
+        "• Estoque básico (arroz, feijão, macarrão, óleo, sal, café).\n\n" +
+        "**🩹 Saúde e emergência:**\n" +
+        "• Termômetro, soro fisiológico, curativos, antisséptico e analgésico comum (com orientação médica/farmacêutica).\n" +
+        "• Lanterna (ou powerbank carregado) e velas para queda de energia.\n\n" +
+        "**🔧 Manutenção e documentos:**\n" +
+        "• Kit simples de ferramentas (chave de fenda/Philips, alicate, fita isolante, trena).\n" +
+        "• Limpeza básica (detergente, álcool, água sanitária, panos) e documentos guardados em local seco.\n\n" +
+        "Você está pensando em **morar sozinho**, **cozinha**, ou **kit de emergência**?",
+      origem: "🏠 guia prático"
+    };
+  }
+
+  if (/\b(pod|pods|vape|cigarro eletronico|pen drive de fumar)\b/.test(t) &&
+      /\b(e bom|e boa|vale a pena|compensa|faz mal|presta|recomenda|melhor|usar|fumar)\b/.test(t)) {
+    return {
+      texto:
+        "💨 **Pod / Cigarro eletrônico é bom? (Visão direta e equilibrada):**\n\n" +
+        "• **Por que chama atenção:** não deixa o cheiro forte da fumaça do cigarro comum, tem sabores variados e é prático de carregar.\n" +
+        "• **Os pontos negativos reais:** a maioria tem **alta concentração de nicotina** (vicia muito rápido), o vapor aquece solventes e aromatizantes que irritam os pulmões, o gasto mensal com refis/pods descartáveis pesa no bolso e, no Brasil, a comercialização é **proibida pela Anvisa** — ou seja, falta controle do que realmente vem dentro.\n\n" +
+        "**Resumo:** se você não fuma, **não vale a pena começar**. Se já usa cigarro e quer parar, conversar com um médico sobre opções seguras costuma funcionar melhor.",
+      origem: "🩺 saúde & consumo"
+    };
+  }
+
+  const mTer = t.match(/^(?:por qual motivo|por que|porque|para que)\s+(?:eu\s+)?(?:devo|deveria|preciso|vale a pena)\s+ter\s+(?:um|uma|o|a)?\s*(.+?)(?:\s+em casa)?$/);
+  if (mTer) {
+    const item = mTer[1].trim();
+    if (item.length >= 2 && item.length <= 45) {
+      return {
+        texto:
+          "💡 **Sobre ter “" + item + "” em casa:**\n\n" +
+          "Para decidir se realmente vale a pena, vale olhar três critérios práticos:\n" +
+          "1. **Frequência de uso:** você vai usar toda semana ou vai ficar encostado?\n" +
+          "2. **Ganho real de tempo, saúde ou economia:** resolve um problema recorrente na sua rotina?\n" +
+          "3. **Custo contínuo e espaço:** além do preço de compra, consome energia, manutenção ou espaço útil?\n\n" +
+          "Se você me contar como pretende usar **" + item + "** no dia a dia, eu te ajudo a avaliar se compensa no seu caso!",
+        origem: "🧠 raciocínio prático"
+      };
+    }
+  }
+
+  return null;
+}
+
 /* ================= 1. SAÚDE & EMERGÊNCIAS ================= */
 
 function tratarSaudeEmergencia(t) {
@@ -122,14 +183,11 @@ function tratarSaudeEmergencia(t) {
         "• **193 — Corpo de Bombeiros** (desabamento, pessoas presas, risco estrutural)\n" +
         "• **192 — SAMU** (atendimento médico de urgência)\n\n" +
         "**2. Proteja a si mesmo antes de tudo:**\n" +
-        "• **Não entre** nem tente levantar escombros grandes se paredes ou telhado ainda puderem cair.\n" +
-        "• Se houver fio elétrico caído ou cheiro de gás, mantenha distância e avise o **193**.\n\n" +
-        "**3. Cuidados com a vítima enquanto o resgate chega:**\n" +
-        "• **NÃO puxe nem mova a pessoa** (risco de agravar fraturas ou lesão na coluna/pescoço), a menos que haja risco imediato de fogo ou novo desabamento.\n" +
-        "• Converse com ela para mantê-la calma, verifique se está respirando e cubra para evitar frio.\n" +
-        "• Se houver sangramento visível, pressione com um **pano limpo** de forma firme e contínua.\n" +
-        "• Ao ligar, passe **endereço exato, ponto de referência** e diga se a pessoa está consciente.\n\n" +
-        "Ele está consciente e respondendo agora?",
+        "• **Não entre** nem tente levantar escombros grandes se houver risco de novo desabamento, fio elétrico caído ou cheiro de gás.\n\n" +
+        "**3. Cuidados com a vítima até o resgate chegar:**\n" +
+        "• **NÃO mova a pessoa** (risco de agravar coluna/pescoço), salvo risco imediato de fogo.\n" +
+        "• Se houver sangramento visível, pressione firme com um **pano limpo**.\n\n" +
+        "Ela está consciente e respondendo agora?",
       origem: "🚨 emergência médica"
     };
   }
@@ -140,13 +198,12 @@ function tratarSaudeEmergencia(t) {
       texto:
         "🩹 **Suspeita de Fratura ou Luxação — O que fazer agora:**\n\n" +
         "**🚨 Vá direto ao Pronto-Socorro / UPA ou ligue 192 (SAMU) se houver:**\n" +
-        "• Osso aparente (fratura exposta), deformidade visível no membro ou dor insuportável.\n" +
-        "• Mão ou dedos **frios, roxos, pálidos ou dormentes/formigando**.\n\n" +
-        "**✅ Primeiros cuidados seguros até chegar ao médico:**\n" +
-        "1. **Não tente colocar o osso ou articulação no lugar.**\n" +
-        "2. **Imobilize na posição em que está:** para o braço, use uma tipoia improvisada (lenço ou camiseta) apoiando do punho ao pescoço sem apertar.\n" +
-        "3. **Gelo protegido:** aplique bolsa de gelo envolta em pano por 15 minutos se não houver ferida aberta.\n\n" +
-        "O membro está inchado, torto ou ele consegue mexer os dedos normalmente?",
+        "• Osso aparente, deformidade visível ou dedos **frios, roxos ou dormentes**.\n\n" +
+        "**✅ Cuidados seguros até o médico:**\n" +
+        "1. **Não tente colocar no lugar.**\n" +
+        "2. **Imobilize na posição atual** (no braço, use uma tipoia improvisada sem apertar).\n" +
+        "3. **Gelo envolto em pano** por 15 minutos se não houver ferida aberta.\n\n" +
+        "O membro está muito inchado ou torto?",
       origem: "🩺 primeiros socorros"
     };
   }
@@ -155,11 +212,10 @@ function tratarSaudeEmergencia(t) {
     return {
       texto:
         "🔥 **Primeiros Socorros para Queimaduras:**\n\n" +
-        "1. **Resfrie imediatamente** com **água corrente em temperatura ambiente/fria** por **15 a 20 minutos** (nunca use gelo direto).\n" +
-        "2. **Retire anéis, relógios ou roupas** que não estejam grudadas antes de inchar.\n" +
-        "3. **Não passe** pasta de dente, manteiga, óleo ou café, e **não estoure bolhas**.\n" +
-        "4. Cubra suavemente com gaze estéril ou plástico filme limpo.\n" +
-        "5. **Procure a UPA/192** se for extensa, profunda, elétrica, química ou no rosto/mãos/pés.",
+        "1. **Resfrie na hora** com **água corrente em temperatura ambiente/fria** por **15 a 20 minutos** (nunca gelo direto).\n" +
+        "2. **Retire anéis/relógios** antes de inchar.\n" +
+        "3. **Não passe** pasta de dente, manteiga ou óleo e **não estoure bolhas**.\n" +
+        "4. Procure a **UPA/192** se for extensa, profunda, elétrica, química ou no rosto/mãos/pés.",
       origem: "🩺 primeiros socorros"
     };
   }
@@ -169,19 +225,19 @@ function tratarSaudeEmergencia(t) {
     let tema = "sintomas gerais", esp = "";
     if (/\bdengue\b/.test(t)) {
       tema = "suspeita de dengue";
-      esp = "• **Hidratação intensa:** água, soro oral e líquidos.\n• **NUNCA tome AAS (Aspirina), Ibuprofeno ou anti-inflamatórios** por conta própria.\n• **Vá ao hospital na hora se houver:** dor abdominal forte, vômitos persistentes, tontura ao levantar ou sangramentos.";
+      esp = "• **Hidratação intensa:** água e soro oral.\n• **NUNCA tome AAS (Aspirina), Ibuprofeno ou anti-inflamatórios** por conta própria.\n• **Procure urgência se houver:** dor abdominal forte, vômitos contínuos, tontura ou sangramento.";
     } else if (/\bfebre|gripe|resfriado|garganta\b/.test(t)) {
       tema = "febre / quadro gripal";
-      esp = "• Repouso, bastante água/chás mornos e ambiente ventilado.\n• **Procure médico se:** febre > 39°C durar mais de 48–72h, ou houver falta de ar / dor no peito.";
+      esp = "• Repouso e bastante água/líquidos.\n• **Procure médico se:** febre > 39°C durar mais de 48–72h, ou houver falta de ar / dor no peito.";
     } else if (/\bdiarreia|vomito|dor de barriga|enjoo\b/.test(t)) {
       tema = "desconforto gastrointestinal";
-      esp = "• Reidrate em goles pequenos e frequentes de água ou soro oral; evite frituras, leite e café por 24–48h.\n• **Procure atendimento se:** não segurar líquidos, houver sangue ou febre alta.";
+      esp = "• Reidrate em goles pequenos de água ou soro oral; evite frituras, leite e café.\n• **Procure atendimento se:** não segurar líquidos, houver sangue ou febre alta.";
     } else if (/\bpressao|tontura\b/.test(t)) {
       tema = "pressão / tontura";
-      esp = "• Sente-se/deite-se em local ventilado e confira a pressão se possível.\n• **Ligue 192 imediatamente se houver:** dor no peito, falta de ar, formigamento de um lado do corpo, fala enrolada ou desmaio.";
+      esp = "• Sente-se em local ventilado e confira a pressão.\n• **Ligue 192 imediatamente se houver:** dor no peito, falta de ar, formigamento unilateral, fala enrolada ou desmaio.";
     } else {
       tema = "dor de cabeça / enxaqueca";
-      esp = "• Descanse em lugar silencioso/escuro, beba um copo de água e use compressa fria na testa.\n• **Procure urgência se:** for dor súbita muito forte, vier após pancada ou com febre/visão dupla.";
+      esp = "• Descanse em lugar silencioso/escuro, beba água e use compressa fria na testa.\n• **Procure urgência se:** for dor súbita explosiva, após pancada ou com febre/rigidez no pescoço.";
     }
     return { texto: "🩺 **Orientação sobre " + tema + ":**\n\n" + esp + "\n\nℹ️ *Orientação educativa; não substitui avaliação médica.*", origem: "🩺 saúde" };
   }
@@ -199,33 +255,26 @@ function tratarMecanica(t, ctx = {}) {
       (/\b(preparar|melhorar|mexer)\b/.test(t) && /\b(moto|motor|cg|titan|fan|150|160)\b/.test(t))) {
     return {
       texto:
-        "🏍️ **Guia Completo para Tunar / Melhorar uma Moto 150 (Honda CG/Titan/Fan ou Yamaha):**\n\n" +
-        "**1. Revisão Base (antes de mexer):**\n" +
-        "• Válvulas reguladas, vela nova, filtro limpo, embreagem firme e óleo na viscosidade correta.\n\n" +
-        "**2. Ganho Leve e Seguro (sem abrir motor):**\n" +
-        "• **Kit Relação:** mais dentes na coroa = mais **arrancada**; menos dentes na coroa = mais **velocidade final**.\n" +
-        "• **Vela de Iridium + filtro esportivo + escape esportivo (com DB Killer)**.\n" +
-        "• **Carburação / Injeção:** em **carburada**, acerte o giclê de alta ao abrir filtro/escape; em **injetada**, remapeamento em preparação maior.\n\n" +
-        "**3. Preparação Pesada (abrindo motor):**\n" +
-        "• Kit cilindro **170cc/190cc** + comando preparado + retrabalho de cabeçote (exige troca de óleo a cada 1.000 km).\n\n" +
-        "A sua 150 é **carburada ou injetada**? E você quer mais **arrancada, velocidade final ou visual**?",
+        "🏍️ **Guia Completo para Tunar / Melhorar uma Moto 150:**\n\n" +
+        "**1. Base em dia:** válvulas reguladas, vela nova, filtro limpo, embreagem firme e óleo correto.\n" +
+        "**2. Ganho seguro sem abrir motor:**\n" +
+        "• **Relação:** coroa maior = mais **arrancada**; coroa menor = mais **velocidade final**.\n" +
+        "• **Vela de Iridium + filtro esportivo + escape (com DB Killer)**.\n" +
+        "• **Carburação/Injeção:** em **carburada**, acerte o giclê de alta; em **injetada**, remapeamento em preparação maior.\n\n" +
+        "A sua 150 é **carburada ou injetada**? E você quer mais **arrancada ou velocidade final**?",
       origem: "🔧 mecânica de motos"
     };
   }
 
   if (/\bcarburador\b/.test(t) || (/\b(falhando|engasgando|afogando|morrendo na lenta|excesso de combustivel)\b/.test(t) && veic)) {
     const tipo = veic === "moto" ? "Moto" : "Carro";
-    const ehMoto = veic === "moto";
     return {
       texto:
-        "🔧 **Problema no Carburador (" + tipo + ") — Diagnóstico e Solução:**\n\n" +
-        "• **Morre na lenta:** giclê da lenta entupido, parafuso da lenta desregulado ou entrada de ar falso.\n" +
-        "• **Afogando / vazando gasolina:** agulha da bóia travada ou bóia encharcada (se estiver pingando no motor quente, **NÃO dê partida** pelo risco de fogo!).\n" +
+        "🔧 **Problema no Carburador (" + tipo + "):**\n\n" +
+        "• **Morre na lenta:** giclê da lenta sujo, parafuso desregulado ou entrada de ar falso.\n" +
+        "• **Vazando gasolina / afogando:** agulha da bóia travada (**não dê partida** se pingar no motor quente).\n" +
         "• **Engasga ao acelerar:** giclê principal sujo ou filtro entupido.\n\n" +
-        "**O que checar e limpar:**\n" +
-        "1. Confira afogador, mangueiras e " + (ehMoto ? "dreno da cuba + torneirinha/reserva" : "filtro de combustível + bomba") + ".\n" +
-        "2. Limpe os giclês com **descarbonizante (CAR 80)** e ar comprimido — **nunca enfie arame duro** nos furinhos.\n\n" +
-        "O que exatamente ele está fazendo agora: **não pega, morre na lenta, engasga ou está vazando gasolina**?",
+        "Limpe os giclês com descarbonizante e ar comprimido (sem enfiar arame duro). O que ela está fazendo agora?",
       origem: "🔧 mecânica"
     };
   }
@@ -235,39 +284,34 @@ function tratarMecanica(t, ctx = {}) {
     if (veic === "moto") {
       return {
         texto:
-          "🏍️ **Como arrumar Pneu Furado de MOTO em casa:**\n\n" +
-          "**✅ Pneu SEM CÂMARA (roda liga leve — Kit Macarrão):**\n" +
-          "1. Apoie firme no cavalete, ache o furo com água e sabão e só tire o prego com a ferramenta pronta.\n" +
-          "2. Passe o escareador, aplique o macarrão com a agulha deixando ~1,5 cm fora, gire 1/4 de volta e puxe.\n" +
-          "3. Corte o excesso (~3 mm) e calibre (~28–33 PSI).\n\n" +
-          "**✅ Pneu COM CÂMARA (roda raiada):**\n" +
-          "• Não use macarrão. Solte o eixo, descole o pneu com 2 espátulas sem morder a câmara, ache o furo na água, lixe, passe cola fria, espere 3–5 min e aplique o remendo. Passe a mão por dentro do pneu antes de remontar!\n\n" +
-          "Sua moto é de roda **raiada (com câmara)** ou **liga leve (sem câmara)**?",
+          "🏍️ **Pneu Furado de MOTO:**\n\n" +
+          "• **Liga leve (sem câmara):** use **kit macarrão** (ache o furo com sabão, passe o escareador, aplique com a agulha deixando 1,5 cm fora, gire 1/4 e puxe; corte o excesso e calibre).\n" +
+          "• **Roda raiada (com câmara):** não use macarrão — precisa desmontar a roda, remendar a câmara com cola fria ou trocar.\n\n" +
+          "Sua moto é de roda **raiada** ou **liga leve**?",
         origem: "🏍️ mecânica de motos"
       };
     }
 
     return {
       texto:
-        "🚗 **Como trocar ou consertar Pneu Furado de CARRO:**\n\n" +
-        "1. Estacione em piso plano e firme, puxe o freio de mão, engate a 1ª (ou P) e calce a roda oposta.\n" +
-        "2. Afrouxe 1/2 volta os parafusos antes de erguer no macaco (apoie na longarina reforçada).\n" +
-        "3. Troque pelo **estepe**, encoste em cruz (X), abaixe e dê o aperto final.\n" +
-        "*(Só use kit macarrão na banda de rodagem, nunca na lateral do pneu.)*\n\n" +
-        "Você está com o estepe no carro ou precisa achar uma **borracharia** aberta perto de você?",
+        "🚗 **Pneu Furado de CARRO:**\n\n" +
+        "1. Pare em piso plano, puxe o freio de mão, engate a 1ª (ou P) e calce a roda oposta.\n" +
+        "2. Afrouxe 1/2 volta os parafusos antes de erguer o macaco na longarina.\n" +
+        "3. Troque pelo **estepe**, aperte em cruz (X), abaixe e dê o aperto final.\n\n" +
+        "Você está com o estepe no carro ou precisa achar uma **borracharia** próxima?",
       origem: "🚗 mecânica automotiva"
     };
   }
 
   if (veic && /\b(nao pega|nao liga|morreu|bateria|arranque|partida|freio|fervendo|esquentando|temperatura)\b/.test(t)) {
     if (/\b(fervendo|esquentando|temperatura)\b/.test(t)) {
-      return { texto: "🌡️ **Motor Fervendo:** pare imediatamente, desligue o motor e **NUNCA abra a tampa do radiador quente** (risco grave de queimadura). Espere 30–40 min esfriar e cheque ventoinha, mangueiras e nível do líquido.", origem: "🔧 mecânica" };
+      return { texto: "🌡️ **Motor Fervendo:** pare, desligue e **NUNCA abra a tampa do radiador quente**. Espere 30–40 min esfriar e cheque ventoinha e nível do líquido.", origem: "🔧 mecânica" };
     }
     if (/\b(nao pega|nao liga|bateria|arranque|partida)\b/.test(t)) {
-      return { texto: "🔋 **Não pega:** se o painel acende fraco ou faz 'tec-tec' → **bateria/polos**; se acende forte sem barulho → **arranque/relé/fusível** (ou sensor de pezinho/corta-corrente na moto); se gira forte e não pega → **vela/faísca ou combustível**. O painel chega a acender normal?", origem: "🔧 mecânica" };
+      return { texto: "🔋 **Não pega:** painel fraco ou 'tec-tec' → **bateria/polos**; painel forte sem barulho → **arranque/relé/fusível** (ou sensor de pezinho na moto); gira forte e não pega → **vela ou combustível**. O painel acende normal?", origem: "🔧 mecânica" };
     }
     if (/\bfreio\b/.test(t)) {
-      return { texto: "🛑 **Problema no Freio:** chiado metálico = pastilha/lona no ferro; pedal/manete esponjoso = ar ou vazamento no fluido. Use freio motor e revise antes de pegar rodovia.", origem: "🔧 mecânica" };
+      return { texto: "🛑 **Freio:** chiado metálico = pastilha/lona gasta; pedal/manete esponjoso = ar ou vazamento no fluido. Revise antes de pegar rodovia.", origem: "🔧 mecânica" };
     }
   }
 
@@ -377,7 +421,7 @@ function tratarViagem(raw, t) {
   const roteiroDias = [];
   for (let d = 1; d <= Math.min(dias, 5); d++) {
     if (d === 1) roteiroDias.push("**Dia 1 — Chegada:** deslocamento, check-in e caminhada leve pela região central para reconhecer mercados e farmácias.");
-    else if (d === dias) roteiroDias.push("**Dia " + d + " — Retorno:** café reforçado, passeio curto perto da hospedagem, conferência de documentos/tomadas e volta.");
+    else if (d === dias) roteiroDias.push("**Dia " + d + " — Retorno:** café reforçado, passeio curto perto da hospedagem, conferência de documentos e volta.");
     else if (d === 2) roteiroDias.push("**Dia 2 — Atrações principais:** visite os pontos principais cedo, almoce comida típica local e feche com passeio noturno leve.");
     else roteiroDias.push("**Dia " + d + " — Bate-volta:** explore um parque, mirante ou cidade vizinha levando água e lanche.");
   }
@@ -385,131 +429,84 @@ function tratarViagem(raw, t) {
   return {
     texto:
       "✈️ **PLANO COMPLETO DE VIAGEM — " + titulo.toUpperCase() + " (" + dias + " dia" + (dias > 1 ? "s" : "") + ")**\n\n" +
-      "**1. Preparação & Documentos:** RG/CNH, comprovantes de hospedagem, mapa offline no Google Maps e dinheiro trocado.\n\n" +
+      "**1. Preparação & Documentos:** RG/CNH, comprovantes, mapa offline e dinheiro trocado.\n\n" +
       "**2. Roteiro Dia a Dia:**\n" + roteiroDias.join("\n") + "\n\n" +
-      "**3. Divisão de Orçamento:** ~38% hospedagem • ~28% alimentação • ~18% transporte • ~16% passeios e imprevistos.\n\n" +
-      "**4. Mala Essencial:** roupas por camadas + casaco/capa de chuva, kit farmacinha (analgésico, antialérgico, protetor solar, repelente) e powerbank.\n\n" +
+      "**3. Orçamento:** ~38% hospedagem • ~28% alimentação • ~18% transporte • ~16% passeios/imprevistos.\n\n" +
+      "**4. Mala Essencial:** roupas por camadas + capa de chuva, kit farmacinha e powerbank.\n\n" +
       (destino
         ? "Quer adaptar para **moto, carro ou orçamento econômico** em " + destino + "?"
-        : "Me diga **qual cidade**, **quantos dias** e se vai de **moto, carro, ônibus ou avião** para eu personalizar!"),
+        : "Me diga **qual cidade**, **quantos dias** e como vai viajar para eu personalizar!"),
     origem: "✈️ plano de viagem"
   };
 }
 
-/* ================= 5. COMIDAS & RECEITAS COMPLETAS ================= */
+/* ================= 5. COMIDAS & RECEITAS ================= */
 
 const RECEITAS_COMPLETAS = [
   {
     k: /\b(miojo|macarrao instantaneo)\b/,
     texto:
-      "🍜 **COMO FAZER MIOJO (Clássico + Versão Turbinada) — Passo a Passo**\n\n" +
-      "**✅ 1. Modo Clássico (sem erro — ~3 min):**\n" +
-      "1. Coloque **400 ml de água** (~2 xícaras) em uma panela e leve ao fogo alto até ferver.\n" +
-      "2. Quando ferver, coloque o bloco de macarrão e cozinhe por **3 minutos**, mexendo com um garfo na metade para soltar os fios.\n" +
-      "3. **Desligue o fogo** (se quiser mais cremoso e menos aguado, tire metade da água antes), misture o sachê de tempero e sirva quente.\n\n" +
-      "**🔥 2. Modo Turbinado (fica muito melhor!):**\n" +
-      "• **Com ovo e queijo:** nos últimos 40 segundos, quebre 1 ovo por cima e tampe a panela; desligue e misture o tempero + 1 colher de requeijão ou queijo ralado.\n" +
-      "• **Sem o sachê (mais natural):** escorra o macarrão, refogue 1 dente de alho na manteiga, junte 1 colher de shoyu ou molho de tomate, orégano e queijo!"
+      "🍜 **COMO FAZER MIOJO (Clássico + Turbinado)**\n\n" +
+      "**1. Clássico (~3 min):** ferva **400 ml de água**, cozinhe o macarrão por **3 minutos**, desligue o fogo (se quiser mais cremoso, tire metade da água) e misture o sachê.\n\n" +
+      "**2. Turbinado:** nos últimos 40s, quebre 1 ovo por cima e tampe; depois misture 1 colher de requeijão ou queijo ralado. Sem sachê: refogue alho na manteiga + 1 colher de shoyu + queijo!"
   },
   {
     k: /\b(strogonoff|estrogonofe)\b/,
     texto:
-      "🍲 **STROGONOFF DE FRANGO OU CARNE COMPLETO — Passo a Passo**\n\n" +
-      "**Ingredientes:** 500 g de peito de frango (ou alcatra) em cubos • 1 cebola • 2 dentes de alho • 2 colheres (sopa) de ketchup + 1 de mostarda + 3 de molho/extrato de tomate • 1 caixinha (200 g) de creme de leite • manteiga/óleo, sal e pimenta.\n\n" +
-      "**Preparo:**\n" +
-      "1. Tempere e sele o frango/carne em panela bem quente até dourar (aos poucos para não juntar água) e reserve.\n" +
-      "2. Doure cebola e alho na manteiga, volte a carne, adicione ketchup, mostarda e molho de tomate e cozinhe 3–4 min.\n" +
-      "3. **Abaixe para fogo mínimo (ou desligue)** e misture o creme de leite sem deixar ferver forte.\n" +
-      "4. Sirva com arroz branco e batata palha!"
+      "🍲 **STROGONOFF COMPLETO**\n\nSele 500 g de frango/carne em cubos em panela quente e reserve. Doure cebola e alho na manteiga, volte a carne, adicione 2 col. de ketchup + 1 de mostarda + 3 de molho de tomate (3–4 min). Abaixe para fogo mínimo/desligue e misture 1 caixinha de creme de leite."
   },
   {
     k: /\b(lamen|ramen)\b/,
     texto:
-      "🍜 **LÁMEN (RAMEN) CASEIRO COMPLETO — Passo a Passo**\n\n" +
-      "**Ingredientes:** 2 pacotes de macarrão lámen (sem o sachê) • 1 L de caldo de frango/carne • 300 g de carne/lombo/frango fatiado fino • 3 colheres de shoyu • 2 dentes de alho + gengibre ralado • 2 ovos • cebolinha e gergelim.\n\n" +
-      "**Preparo:**\n" +
-      "1. **Ovo cremoso:** cozinhe em água fervente por **6 min 30 seg**, resfrie na água gelada e descasque.\n" +
-      "2. **Carne:** sele em frigideira quente com sal e 1 colher de shoyu.\n" +
-      "3. **Caldo:** refogue alho e gengibre por 30s, junte o caldo + 2 colheres de shoyu e ferva 10 min.\n" +
-      "4. Cozinhe o macarrão separado, monte na tigela com caldo quente, carne, ovo ao meio e cebolinha."
+      "🍜 **LÁMEN CASEIRO**\n\n1. Ovo cremoso: ferva por **6 min 30s** e resfrie na água gelada.\n2. Sele 300 g de carne/lombo fatiado com shoyu.\n3. Caldo: refogue alho e gengibre, junte 1 L de caldo + 3 col. de shoyu e ferva 10 min.\n4. Monte na tigela com o macarrão cozido separado, caldo quente, carne, ovo e cebolinha."
   },
   {
     k: /\bpad thai\b/,
     texto:
-      "🥢 **PAD THAI (Macarrão Tailandês) — Receita Completa**\n\n" +
-      "1. Hidrate **200 g de macarrão de arroz** em água morna por 10 min.\n" +
-      "2. Misture o molho: 3 colheres de shoyu + 2 de açúcar mascavo + suco de 1 limão + pimenta.\n" +
-      "3. Frite 250 g de frango/camarão em frigideira quente, empurre pro lado, mexa 2 ovos com alho, junte o macarrão e o molho por 2–3 min.\n" +
-      "4. Finalize com amendoim torrado picado, cebolinha e limão."
+      "🥢 **PAD THAI:** hidrate 200 g de macarrão de arroz em água morna (10 min). Frite frango/camarão, mexa 2 ovos com alho, junte o macarrão e o molho (3 col. shoyu + 2 açúcar mascavo + suco de 1 limão + pimenta) e finalize com amendoim e cebolinha."
   },
   {
     k: /\b(shawarma|kebab|esfiha|homus)\b/,
     texto:
-      "🥙 **SHAWARMA DE FRANGO ÁRABE — Receita Completa**\n\n" +
-      "1. Marine 500 g de frango em tiras por 20 min com limão, azeite, alho, cominho, páprica, canela em pó, sal e pimenta.\n" +
-      "2. Grelhe em fogo alto até dourar.\n" +
-      "3. Molho de alho: 4 colheres de iogurte natural + 2 de maionese + 1 dente de alho bem ralado + limão e sal.\n" +
-      "4. Monte no pão sírio/rap10 com tomate, cebola roxa, alface e picles, enrole e toste 30s."
+      "🥙 **SHAWARMA ÁRABE:** marine 500 g de frango em tiras com limão, azeite, alho, cominho, páprica e canela; grelhe em fogo alto. Enrole no pão sírio/rap10 com molho de alho (iogurte + maionese + alho + limão), tomate e alface."
   },
   {
     k: /\bceviche\b/,
     texto:
-      "🐟 **CEVICHE PERUANO — Receita Completa**\n\n" +
-      "1. Deixe 1 cebola roxa fatiada fina em água gelada por 10 min.\n" +
-      "2. Misture 400 g de peixe branco fresco em cubos com sal, alho amassado, pimenta dedo-de-moça e suco de **4–5 limões**.\n" +
-      "3. Gele por **10–15 min**, junte coentro e a cebola escorrida e sirva com milho e batata-doce."
+      "🐟 **CEVICHE PERUANO:** misture 400 g de peixe branco em cubos com sal, pimenta, coentro, cebola roxa fatiada e suco de 4–5 limões; gele 10–15 min e sirva."
   },
   {
     k: /\b(tacos?|burrito|guacamole|mexican[oa])\b/,
     texto:
-      "🌮 **TACOS MEXICANOS + GUACAMOLE — Receita Completa**\n\n" +
-      "1. Doure 400 g de carne moída com cebola, alho, páprica defumada, cominho, extrato de tomate e sal.\n" +
-      "2. **Guacamole:** amasse 1/2 abacate firme e misture tomate sem semente, cebola roxa, coentro, sal e suco de 1 limão.\n" +
-      "3. Toste tortilhas/rap10 20s, recheie com a carne, queijo, alface e guacamole."
+      "🌮 **TACOS MEXICANOS + GUACAMOLE:** doure 400 g de carne moída com páprica e cominho; misture 1/2 abacate amassado com tomate, cebola, coentro e limão; sirva em tortilhas tostadas."
   },
   {
     k: /\b(butter chicken|curry indiano|frango ao curry)\b/,
     texto:
-      "🍛 **FRANGO AO CURRY CREMOSO — Receita Completa**\n\n" +
-      "1. Sele 500 g de frango temperado com sal, curry e páprica na manteiga.\n" +
-      "2. Doure cebola, alho e gengibre, junte 3 colheres de molho de tomate + 200 ml de leite de coco e volte o frango por 10–12 min em fogo baixo.\n" +
-      "3. Sirva com arroz branco."
+      "🍛 **FRANGO AO CURRY:** sele 500 g de frango com curry, páprica e sal; junte cebola, alho, gengibre, 3 col. de molho de tomate e 200 ml de leite de coco em fogo baixo por 10 min."
   },
   {
     k: /\b(baiao de dois|moqueca)\b/,
     texto:
-      "🇧🇷 **BAIÃO DE DOIS COMPLETO — Receita Passo a Passo**\n\n" +
-      "1. Doure cubos de queijo coalho na manteiga e reserve.\n" +
-      "2. Frite bacon/carne seca dessalgada, junte cebola, alho, pimentão e 2 xícaras de arroz cru.\n" +
-      "3. Adicione 2 xícaras de feijão-de-corda cozido + 3 xícaras do caldo quente do feijão, cozinhe em fogo baixo até secar e misture o queijo e cheiro-verde."
+      "🇧🇷 **BAIÃO DE DOIS:** doure queijo coalho, frite bacon/carne seca, refogue cebola/alho/pimentão com 2 xícaras de arroz cru e cozinhe com 2 xícaras de feijão-de-corda e 3 xícaras do caldo até secar; misture o queijo e cheiro-verde."
   },
   {
     k: /\barroz\b/,
     texto:
-      "🍚 **ARROZ BRANCO SOLTINHO — Passo a Passo**\n\n" +
-      "1. Refogue 2 dentes de alho em 1 colher de óleo/azeite (sem queimar).\n" +
-      "2. Junte 1 xícara de arroz, mexa 1 min, despeje **2 xícaras de água fervente** + 1 colher (chá) rasa de sal.\n" +
-      "3. Quando ferver, abaixe pro mínimo com a panela **semi-tampada**. Secou (~13 min), desligue, tampe 5 min e solte com garfo."
+      "🍚 **ARROZ SOLTINHO:** refogue 2 dentes de alho no óleo, junte 1 xícara de arroz, despeje 2 xícaras de água fervente + sal, abaixe pro mínimo semi-tampado (~13 min) e deixe 5 min tampado."
   },
   {
     k: /\b(alho e oleo|macarrao)\b/,
     texto:
-      "🍝 **MACARRÃO ALHO E ÓLEO TURBINADO (~15 min)**\n\n" +
-      "1. Cozinhe 250 g de espaguete em água fervente com sal até ficar *al dente* (guarde 1 concha da água do cozimento!).\n" +
-      "2. Em fogo baixo, doure 4 dentes de alho fatiados em 4 colheres de azeite (não deixe escurecer demais para não amargar).\n" +
-      "3. Junte o macarrão escorrido + meia concha da água do cozimento, pimenta, cheiro-verde e queijo ralado!"
+      "🍝 **MACARRÃO ALHO E ÓLEO:** cozinhe 250 g de espaguete *al dente* (guarde 1 concha da água), doure 4 dentes de alho no azeite em fogo baixo e misture tudo com 1/2 concha da água + queijo ralado."
   },
   {
     k: /\bomelete\b/,
-    texto:
-      "🍳 **OMELETE CREMOSO (~5 min)**\n\n" +
-      "Bata 2–3 ovos com 1 colher (sopa) de leite/água, sal e pimenta. Despeje na frigideira untada em fogo baixo, puxe as bordas para o centro, adicione queijo/tomate/presunto de um lado e dobre ao meio ainda macio."
+    texto: "🍳 **OMELETE CREMOSO:** bata 2–3 ovos com 1 col. de leite/água e sal, cozinhe em fogo baixo puxando as bordas, recheie e dobre ainda macio."
   },
   {
     k: /\bbrigadeiro\b/,
-    texto:
-      "🍫 **BRIGADEIRO TRADICIONAL (~10 min)**\n\n" +
-      "Misture 1 lata de leite condensado + 1 colher (sopa) de manteiga + 3 colheres (sopa) de chocolate em pó 50% com o fogo desligado. Cozinhe em fogo baixo mexendo sem parar até soltar totalmente do fundo ao inclinar a panela."
+    texto: "🍫 **BRIGADEIRO:** misture 1 leite condensado + 1 col. manteiga + 3 col. chocolate 50% e mexa em fogo baixo até soltar do fundo."
   }
 ];
 
@@ -517,46 +514,20 @@ function montarCatalogoComidas(ehDiferente = false) {
   return (
     (ehDiferente
       ? "🍽️ **Sugestões de Comidas Diferentes (do rápido ao especial):**\n\n"
-      : "🍽️ **Boas opções de Comidas & Receitas (práticas e saborosas):**\n\n") +
-    "**⚡ Rápidas e fáceis (10–25 min):**\n" +
-    "1. **Strogonoff de Frango/Carne** — cremoso, clássico e rápido com arroz e batata palha.\n" +
-    "2. **Shawarma Árabe Caseiro** — frango bem temperado no pão sírio com molho de alho.\n" +
-    "3. **Tacos Mexicanos com Guacamole** — carne temperada + creme fresco de abacate.\n" +
-    "4. **Miojo Turbinado** — com ovo, queijo e alho na manteiga (ou shoyu).\n\n" +
-    "**🔥 Especiais & Diferentes (30–45 min):**\n" +
-    "5. **Lámen (Ramen) Caseiro** — caldo aromático, ovo de gema cremosa e carne selada.\n" +
-    "6. **Pad Thai Tailandês** — macarrão de arroz agridoce com ovo, limão e amendoim.\n" +
-    "7. **Frango ao Curry Indiano** — molho cremoso condimentado com leite de coco.\n" +
-    "8. **Baião de Dois Completo** — arroz, feijão-de-corda, queijo coalho e carne seca.\n\n" +
-    "Qual dessas você quer fazer? Mande o **número (1 a 8)** ou o **nome** (ou me diga **o que tem na geladeira**)."
+      : "🍽️ **Boas opções de Comidas & Receitas:**\n\n") +
+    "1. **Strogonoff** (~20 min) • 2. **Shawarma Árabe** • 3. **Tacos Mexicanos** • 4. **Miojo Turbinado**\n" +
+    "5. **Lámen Caseiro** • 6. **Pad Thai** • 7. **Frango ao Curry** • 8. **Baião de Dois**\n\n" +
+    "Qual dessas você quer fazer? Mande o **número (1 a 8)** ou o **nome** (ou me diga o que tem na geladeira)."
   );
 }
 
 function tratarComidas(raw, t) {
   for (const r of RECEITAS_COMPLETAS) {
-    if (r.k.test(t) && r.texto) {
-      return { texto: r.texto, origem: "🍽️ culinária & receitas" };
-    }
+    if (r.k.test(t) && r.texto) return { texto: r.texto, origem: "🍽️ culinária & receitas" };
   }
-
   if (/\b(comidas? diferentes?|pratos? diferentes?|comida exotica|comer algo diferente|o que fazer para comer|o que comer hoje|ideias? de comida|sugestao de comida|janta diferente|almoco diferente|receitas? de comidas?|receitas? boas?|receitas? faceis|receitas? rapidas|recomenda\w* (?:uma )?comida|indica\w* (?:uma )?comida|comida boa|boas comidas|quero comer algo|qual comida)\b/.test(t)) {
     return { texto: montarCatalogoComidas(/diferente|exotic/.test(t)), origem: "🍽️ culinária & receitas" };
   }
-
-  const mIng = raw.match(/\b(?:tenho|so tem|na geladeira tem)\s+(.+?)(?:\s+o que (?:faco|fazer|posso fazer)|$)/i);
-  if (mIng && /\b(ovo|frango|carne|arroz|batata|queijo|macarrao|tomate|leite|farinha|pao|atum|banana)\b/.test(t)) {
-    const itens = mIng[1].trim();
-    return {
-      texto:
-        "🍳 **Ideias práticas usando o que você tem (" + itens + "):**\n\n" +
-        "1. **Shakshuka / Caçarola na frigideira:** refogue cebola/tomate com temperos, abra espaços e quebre os ovos por cima tampando até a clara firmar.\n" +
-        "2. **Arroz frito estilo Yakimeshi:** salteie em fogo alto com arroz cozido frio, proteína/legumes picados, ovo mexido e um toque de shoyu ou alho.\n" +
-        "3. **Tortilha ou Panqueca recheada:** faça a base dourada na frigideira e dobre com o recheio temperado.\n\n" +
-        "Quer o passo a passo completo de uma dessas?",
-      origem: "🍳 cozinha prática"
-    };
-  }
-
   return null;
 }
 
@@ -570,6 +541,9 @@ function handleSync(raw, ctx = {}) {
 
   const pend = tratarRespostaPendentePraticas(t, ctx);
   if (pend) return pend;
+
+  const cot = tratarCotidianoPratico(s, t);
+  if (cot) return cot;
 
   const saude = tratarSaudeEmergencia(t);
   if (saude) return saude;
