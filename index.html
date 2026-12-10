@@ -8,99 +8,103 @@
 <title>BACH AI</title>
 <style>
 :root{
-  --bg:#18181b;--panel:rgba(24,24,28,.94);--panel2:rgba(20,20,24,.98);
-  --border:rgba(255,255,255,.12);--accent:#8b7cf6;--accent2:#d97757;
+  --bg:#18181b;--panel:rgba(24,24,28,.90);--panel2:rgba(20,20,24,.98);
+  --border:rgba(255,255,255,.11);--accent:#8b7cf6;--accent2:#d97757;
   --text:#f4f4f5;--muted:#a1a1aa;--bot:rgba(34,34,39,.88);--user:rgba(49,49,56,.96);
   --orb1:#8b7cf6;--orb2:#d97757;--orbGlow:rgba(139,124,246,.32);
 }
 *{box-sizing:border-box}
 html,body{height:100%}
-body{margin:0;background:radial-gradient(circle at top,rgba(255,255,255,.03),transparent 55%),var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Arial,sans-serif;display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;transition:background .35s ease}
+body{margin:0;background:radial-gradient(circle at top,rgba(255,255,255,.035),transparent 55%),var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Arial,sans-serif;display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;transition:background .35s ease;-webkit-font-smoothing:antialiased}
 #orb-bg{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:.62;transition:opacity .35s ease}
 body.clean-ui{background:var(--bg)}
 body.clean-ui #orb-bg{opacity:0}
 body.clean-ui h2{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:var(--text)}
 body.clean-ui .msg{font-size:15.5px;line-height:1.68}
-body.clean-ui .msg.bot{background:transparent;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;max-width:100%;width:100%;padding:6px 4px;border-radius:0}
-body.clean-ui .msg.user{border:1px solid rgba(255,255,255,.11);border-radius:20px;padding:11px 16px;max-width:min(84%,600px);box-shadow:none}
+body.clean-ui .msg.bot{background:transparent;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;max-width:100%;width:100%;padding:8px 4px;border-radius:0}
+body.clean-ui .msg.user{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.10);border-radius:22px;padding:11px 16px;max-width:min(85%,620px);box-shadow:none}
 body.clean-ui .msg.user:has(.cartao){width:100%;max-width:min(96%,760px);padding:10px 12px}
-body.clean-ui .acoes{opacity:.82}
+body.clean-ui .acoes{opacity:.72}
 body.clean-ui .acoes.user{border:0;padding:0;max-width:none;border-radius:0;background:none;box-shadow:none}
 body.clean-ui .modo.on{background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:none}
 body.clean-ui #verBadge.nova,body.clean-ui #enviar:not(.stop),body.clean-ui .ebar button.primary{background:linear-gradient(135deg,var(--accent),var(--accent2))}
 header,#modos,#chat,#barras,footer{position:relative;z-index:1}
 
-header{padding:11px 16px;background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--border);flex:none}
-.htop{display:flex;align-items:center;gap:12px;max-width:860px;margin:0 auto}
-#btnDrawer{width:40px;height:40px;padding:0;font-size:20px;background:rgba(255,255,255,.07);border:1px solid var(--border);border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
+header{padding:10px 14px;background:var(--panel);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--border);flex:none}
+.htop{display:flex;align-items:center;gap:12px;max-width:820px;margin:0 auto}
+#btnDrawer{width:38px;height:38px;padding:0;font-size:19px;background:rgba(255,255,255,.06);border:1px solid var(--border);border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none;color:var(--text)}
 .hbrand{flex:1;min-width:0}
 .htitle{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-h2{margin:0;background:linear-gradient(90deg,#fff,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent;font-size:18.5px;letter-spacing:-.2px}
-#verBadge{font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.09);border:1px solid var(--border);color:var(--text);cursor:pointer;font-weight:600}
+h2{margin:0;background:linear-gradient(90deg,#fff,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent;font-size:17.5px;letter-spacing:-.2px;font-weight:700}
+#verBadge{font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid var(--border);color:var(--text);cursor:pointer;font-weight:600}
 #verBadge.nova{background:linear-gradient(90deg,var(--accent),var(--accent2));border-color:transparent}
-#status{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+#status{color:var(--muted);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 
 /* Barra de modos oculta apenas visualmente; toda a lógica continua ativa */
 #modos{display:none!important}
 
-#chat{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 14px 24px;width:100%;max-width:860px;margin:0 auto;display:block}
-.msg{padding:11px 15px;margin:10px 0 4px;border-radius:18px;max-width:min(88%,720px);width:fit-content;line-height:1.6;overflow-wrap:anywhere;font-size:15px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 4px 16px rgba(0,0,0,.18)}
+#chat{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 14px 28px;width:100%;max-width:820px;margin:0 auto;display:block;scroll-behavior:smooth}
+.msg{padding:12px 16px;margin:12px 0 4px;border-radius:20px;max-width:min(88%,720px);width:fit-content;line-height:1.64;overflow-wrap:anywhere;font-size:15px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 4px 16px rgba(0,0,0,.16)}
 .msg:has(.cartao){width:100%;max-width:min(96%,760px);backdrop-filter:none;-webkit-backdrop-filter:none}
 .msg .t{white-space:pre-wrap}
-.md-h{font-weight:700;font-size:1.08em;color:#fff;margin:10px 0 4px;letter-spacing:-.15px}
-.md-quote{border-left:3px solid var(--accent2);background:rgba(255,255,255,.05);padding:6px 11px;margin:6px 0;border-radius:0 10px 10px 0;color:#e4e4e7}
-.md-li{padding-left:14px;position:relative;margin:2px 0}
+.md-h{font-weight:700;font-size:1.06em;color:#fff;margin:12px 0 5px;letter-spacing:-.15px}
+.md-quote{border-left:3px solid var(--accent2);background:rgba(255,255,255,.05);padding:8px 12px;margin:8px 0;border-radius:0 12px 12px 0;color:#e4e4e7}
+.md-li{padding-left:15px;position:relative;margin:3px 0}
 .md-li::before{content:"•";position:absolute;left:2px;color:var(--accent2);font-weight:bold}
-.md-ol{padding-left:4px;margin:2px 0}
-.md-hr{border:0;height:1px;background:var(--border);margin:10px 0}
-.md-link{color:var(--accent2);text-decoration:underline;text-underline-offset:2px;font-weight:600}
-.md-code{background:rgba(255,255,255,.12);padding:1px 6px;border-radius:6px;font-size:.9em;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.md-ol{padding-left:4px;margin:3px 0}
+.md-hr{border:0;height:1px;background:var(--border);margin:12px 0}
+.md-link{color:var(--accent2);text-decoration:underline;text-underline-offset:3px;font-weight:600}
+.md-code{background:rgba(255,255,255,.11);padding:1.5px 6px;border-radius:6px;font-size:.88em;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
 .cursor-live::after{content:"▍";display:inline-block;margin-left:2px;color:var(--accent2);animation:pisca .8s infinite}
 @keyframes pisca{0%,49%{opacity:1}50%,100%{opacity:0}}
 
-.boas-vindas{max-width:680px;margin:26px auto 12px;padding:18px 14px;text-align:center}
-.bv-logo{font-size:38px;margin-bottom:8px}
-.bv-tit{font-size:22px;font-weight:700;margin:0 0 6px;color:#fff}
-.bv-sub{font-size:13.5px;color:var(--muted);margin:0 0 18px;line-height:1.5}
+.boas-vindas{max-width:680px;margin:34px auto 14px;padding:18px 12px;text-align:center}
+.bv-logo{width:54px;height:54px;margin:0 auto 12px;border-radius:16px;background:linear-gradient(135deg,rgba(139,124,246,.22),rgba(217,119,87,.22));border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:28px;box-shadow:0 8px 24px rgba(0,0,0,.22)}
+.bv-tit{font-size:22px;font-weight:700;margin:0 0 6px;color:#fff;letter-spacing:-.3px}
+.bv-sub{font-size:13.5px;color:var(--muted);margin:0 0 22px;line-height:1.55}
 .bv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;text-align:left}
-.bv-card{background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:14px;padding:12px 13px;cursor:pointer;transition:.18s;color:var(--text);font-weight:normal;text-align:left}
-.bv-card:hover,.bv-card:active{background:rgba(255,255,255,.10);border-color:var(--accent)}
+.bv-card{background:rgba(255,255,255,.045);border:1px solid var(--border);border-radius:16px;padding:13px 14px;cursor:pointer;transition:.18s ease;color:var(--text);font-weight:normal;text-align:left}
+.bv-card:hover,.bv-card:active{background:rgba(255,255,255,.09);border-color:var(--accent);transform:translateY(-1px)}
 .bv-card b{display:block;font-size:13.5px;margin-bottom:4px;color:#fff}
 .bv-card span{display:block;font-size:12px;color:var(--muted);line-height:1.4}
 
 .bot{background:var(--bot);border:1px solid var(--border);border-bottom-left-radius:6px;margin-right:auto}
-.user{background:var(--user);border:1px solid rgba(255,255,255,.16);border-bottom-right-radius:6px;margin-left:auto}
+.user{background:var(--user);border:1px solid rgba(255,255,255,.15);border-bottom-right-radius:6px;margin-left:auto}
 .pensando{opacity:.92;border-style:dashed;white-space:pre-line;font-size:13.5px;color:var(--muted)}
 
-.acoes{display:flex;gap:6px;margin:2px 2px 10px;flex-wrap:wrap}
+.acoes{display:flex;gap:5px;margin:3px 2px 10px;flex-wrap:wrap;transition:opacity .15s ease}
+.acoes:hover{opacity:1!important}
 .acoes.user{justify-content:flex-end;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:0;padding:0;max-width:none}
-.acoes button{padding:4px 10px;font-size:12px;font-weight:normal;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.11);backdrop-filter:blur(6px);border-radius:10px;color:var(--text)}
-.meta{color:var(--muted);font-size:11px;margin:0 4px 10px;white-space:pre-line}
+.acoes button{padding:4px 9px;font-size:11.5px;font-weight:500;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);border-radius:999px;color:var(--muted)}
+.acoes button:hover,.acoes button:active{color:var(--text);background:rgba(255,255,255,.10)}
+.meta{color:var(--muted);font-size:11px;margin:0 4px 10px;white-space:pre-line;opacity:.85}
 
-.cartao{border:1px solid rgba(255,255,255,.14);border-radius:14px;margin:10px 0;background:#0d0f17;overflow:hidden;width:100%;box-shadow:0 6px 20px rgba(0,0,0,.28)}
+.cartao{border:1px solid rgba(255,255,255,.13);border-radius:16px;margin:10px 0;background:#0d0f17;overflow:hidden;width:100%;box-shadow:0 8px 24px rgba(0,0,0,.28)}
 .topo{display:flex;align-items:center;gap:8px;padding:9px 12px;font-size:12.5px;font-weight:600;color:#e4e4e7;background:rgba(255,255,255,.05);border-bottom:1px solid rgba(255,255,255,.08)}
 .topo span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.topo button{flex:none;padding:5px 10px;font-size:11.5px;font-weight:600;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#f4f4f5}
+.topo button{flex:none;padding:5px 10px;font-size:11.5px;font-weight:600;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.12);border-radius:9px;color:#f4f4f5}
 .cartao details{border-top:0}
 .cartao summary{padding:7px 12px;font-size:12px;color:var(--muted);cursor:pointer;background:rgba(255,255,255,.02)}
 .cartao pre{margin:0;padding:12px 14px;max-height:55dvh;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-x pan-y;font-size:12.5px;line-height:1.55;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;color:#e6edf3;background:#0a0c12}
 .cartao.codigo pre{white-space:pre;overflow-x:auto;tab-size:2}
 .cartao.texto pre{white-space:pre-wrap;overflow-wrap:anywhere;font-family:inherit;font-size:13.5px}
 
-.result{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.07);border:1px solid var(--border);border-radius:999px;padding:5px 12px;margin:4px 6px 4px 0;font-size:12px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.result{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.06);border:1px solid var(--border);border-radius:999px;padding:5px 12px;margin:4px 6px 4px 0;font-size:12px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .result h3{margin:0;color:#fff;font-size:12px;font-weight:normal}.result a{color:var(--accent2);font-weight:bold;text-decoration:none}
 .msg img,.msg video{max-width:100%;border-radius:12px;display:block}
 
-footer{flex:none;background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--border);padding:9px 12px;padding-bottom:max(9px,env(safe-area-inset-bottom))}
-.fwrap{display:flex;align-items:flex-end;gap:8px;width:100%;max-width:860px;margin:0 auto}
+footer{flex:none;background:transparent;padding:8px 12px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+.fwrap{display:flex;align-items:flex-end;gap:6px;width:100%;max-width:820px;margin:0 auto;background:var(--panel);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.14);border-radius:26px;padding:5px 6px;box-shadow:0 8px 28px rgba(0,0,0,.32)}
+.fwrap:focus-within{border-color:var(--accent)}
 input[type=text]{flex:1;min-width:0;padding:11px;border:1px solid var(--border);border-radius:12px;background:rgba(0,0,0,.38);color:#fff;font-size:16px}
 button{padding:10px 15px;border:0;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-weight:bold;cursor:pointer}
-button.stop{background:#c0392b}
-#mais,#mic{width:44px;height:44px;padding:0;font-size:20px;background:rgba(255,255,255,.08);border:1px solid var(--border);border-radius:14px;flex:none;display:flex;align-items:center;justify-content:center}
-#enviar{height:44px;border-radius:14px;flex:none;padding:0 16px}
+button.stop{background:#c0392b!important}
+#mais,#mic{width:38px;height:38px;padding:0;font-size:19px;background:rgba(255,255,255,.06);border:1px solid transparent;border-radius:999px;flex:none;display:flex;align-items:center;justify-content:center;color:var(--text)}
+#mais:active,#mic:active{background:rgba(255,255,255,.14)}
+#enviar{height:38px;min-width:40px;border-radius:999px;flex:none;padding:0 14px;font-size:14px;display:flex;align-items:center;justify-content:center}
 #mic.gravando{background:#c0392b;border-color:transparent}
 
-#menu{display:none;position:fixed;left:max(12px,calc(50% - 420px));bottom:calc(70px + env(safe-area-inset-bottom));background:var(--panel2);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--border);border-radius:16px;padding:8px;z-index:18;min-width:270px;max-width:calc(100vw - 24px);max-height:68dvh;overflow-y:auto;box-shadow:0 14px 36px rgba(0,0,0,.6)}
+#menu{display:none;position:fixed;left:max(12px,calc(50% - 410px));bottom:calc(72px + env(safe-area-inset-bottom));background:var(--panel2);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--border);border-radius:18px;padding:8px;z-index:18;min-width:270px;max-width:calc(100vw - 24px);max-height:68dvh;overflow-y:auto;box-shadow:0 14px 36px rgba(0,0,0,.6)}
 #menu.aberto{display:flex;flex-direction:column;gap:3px}
 #menu button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;padding:10px 12px;font-weight:normal;font-size:14.5px;border-radius:11px;color:var(--text)}
 #menu button:hover,#menu button:active{background:rgba(255,255,255,.09)}
@@ -152,9 +156,9 @@ button.stop{background:#c0392b}
 .eitem button{background:rgba(231,76,60,.25);padding:5px 8px;font-size:13px;flex:none}
 .scard{background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:12px;padding:12px;font-size:13px;line-height:1.55}
 [hidden]{display:none!important}
-textarea#entrada{flex:1;min-width:0;min-height:44px;padding:10px 13px;border:1px solid var(--border);border-radius:14px;background:rgba(0,0,0,.38);color:#fff;font-size:16px;font-family:inherit;line-height:1.35;resize:none;max-height:130px;overflow-y:auto}
-#barras{flex:none;background:var(--panel);border-top:1px solid var(--border)}
-#citbar,#anexos{display:flex;align-items:center;gap:8px;padding:7px 14px;font-size:12px;color:#e5dcff;flex-wrap:wrap;max-width:860px;margin:0 auto}
+textarea#entrada{flex:1;min-width:0;min-height:38px;padding:8px 8px;border:0;border-radius:14px;background:transparent;color:#fff;font-size:16px;font-family:inherit;line-height:1.35;resize:none;max-height:130px;overflow-y:auto;outline:none}
+#barras{flex:none;background:transparent}
+#citbar,#anexos{display:flex;align-items:center;gap:8px;padding:7px 14px;font-size:12px;color:#e5dcff;flex-wrap:wrap;max-width:820px;margin:0 auto 4px;background:var(--panel);border:1px solid var(--border);border-radius:14px}
 #citbar{flex-wrap:nowrap;border-left:3px solid var(--accent)}
 #citbar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #citbar button,#anexos button{padding:3px 9px;font-size:12px;background:rgba(255,255,255,.12)}
@@ -171,7 +175,7 @@ textarea#entrada{flex:1;min-width:0;min-height:44px;padding:10px 13px;border:1px
     <div class="hbrand">
       <div class="htitle">
         <h2>BACH AI 🧠</h2>
-        <span id="verBadge" title="Sobre e novidades">v7.6</span>
+        <span id="verBadge" title="Sobre e novidades">v7.7</span>
       </div>
       <div id="status">Carregando...</div>
     </div>
@@ -197,9 +201,9 @@ textarea#entrada{flex:1;min-width:0;min-height:44px;padding:10px 13px;border:1px
 <footer>
   <div class="fwrap">
     <button id="mais" aria-label="Mais opções">+</button>
-    <textarea id="entrada" rows="1" enterkeyhint="enter" placeholder="Mensagem ou /ajuda..." autocomplete="off"></textarea>
+    <textarea id="entrada" rows="1" enterkeyhint="enter" placeholder="Pergunte qualquer coisa ou /ajuda..." autocomplete="off"></textarea>
     <button id="mic" aria-label="Falar">🎤</button>
-    <button id="enviar">Enviar</button>
+    <button id="enviar" aria-label="Enviar">↑</button>
   </div>
 </footer>
 
@@ -248,7 +252,7 @@ textarea#entrada{flex:1;min-width:0;min-height:44px;padding:10px 13px;border:1px
     <button class="dbtn" data-d="sobre">ℹ️ Sobre o App &amp; Atualizações</button>
     <div class="dinfo">
       <b>Criador:</b> Rizik<br>
-      <b>Versão:</b> 7.6<br>
+      <b>Versão:</b> 7.7<br>
       100% Própria • Inteligência unificada, memória contínua e pesquisa em tempo real.
     </div>
   </aside>
@@ -369,30 +373,31 @@ async function loadMod(nome, path) {
 const [
   mBrain, mSaber, mProg, mArq, mMente, mFatos,
   mConv, mDic, mHist, mBase, mReg, mLLM, mAv,
-  mAuto, mRev, mEd, mErros, mVoz, mExec, mNeural, mNLU, mFusao
+  mAuto, mRev, mEd, mErros, mVoz, mExec, mNeural, mNLU, mFusao, mUniv
 ] = await Promise.all([
-  loadMod("brain.js", "./brain.js?v=76"),
-  loadMod("saber.js", "./saber.js?v=76"),
-  loadMod("programacao.js", "./programacao.js?v=76"),
-  loadMod("arquivos.js", "./arquivos.js?v=76"),
-  loadMod("mente.js", "./mente.js?v=76"),
-  loadMod("fatos.js", "./fatos.js?v=76"),
-  loadMod("conversa.js", "./conversa.js?v=76"),
-  loadMod("dicionario.js", "./dicionario.js?v=76"),
-  loadMod("historico.js", "./historico.js?v=76"),
-  loadMod("base.js", "./base.js?v=76"),
-  loadMod("registry.js", "./registry.js?v=76"),
-  loadMod("llm.js", "./llm.js?v=76"),
-  loadMod("cerebro_avancado.js", "./cerebro_avancado.js?v=76"),
-  loadMod("autocorretor.js", "./autocorretor.js?v=76"),
-  loadMod("revisor.js", "./revisor.js?v=76"),
-  loadMod("editor_adm.js", "./editor_adm.js?v=76"),
-  loadMod("erros_adm.js", "./erros_adm.js?v=76"),
-  loadMod("voz.js", "./voz.js?v=76"),
-  loadMod("executor_sandbox.js", "./executor_sandbox.js?v=76"),
-  loadMod("rede_neural.js", "./rede_neural.js?v=76"),
-  loadMod("nlu_neural.js", "./nlu_neural.js?v=76"),
-  loadMod("fusao_estilo.js", "./fusao_estilo.js?v=76")
+  loadMod("brain.js", "./brain.js?v=77"),
+  loadMod("saber.js", "./saber.js?v=77"),
+  loadMod("programacao.js", "./programacao.js?v=77"),
+  loadMod("arquivos.js", "./arquivos.js?v=77"),
+  loadMod("mente.js", "./mente.js?v=77"),
+  loadMod("fatos.js", "./fatos.js?v=77"),
+  loadMod("conversa.js", "./conversa.js?v=77"),
+  loadMod("dicionario.js", "./dicionario.js?v=77"),
+  loadMod("historico.js", "./historico.js?v=77"),
+  loadMod("base.js", "./base.js?v=77"),
+  loadMod("registry.js", "./registry.js?v=77"),
+  loadMod("llm.js", "./llm.js?v=77"),
+  loadMod("cerebro_avancado.js", "./cerebro_avancado.js?v=77"),
+  loadMod("autocorretor.js", "./autocorretor.js?v=77"),
+  loadMod("revisor.js", "./revisor.js?v=77"),
+  loadMod("editor_adm.js", "./editor_adm.js?v=77"),
+  loadMod("erros_adm.js", "./erros_adm.js?v=77"),
+  loadMod("voz.js", "./voz.js?v=77"),
+  loadMod("executor_sandbox.js", "./executor_sandbox.js?v=77"),
+  loadMod("rede_neural.js", "./rede_neural.js?v=77"),
+  loadMod("nlu_neural.js", "./nlu_neural.js?v=77"),
+  loadMod("fusao_estilo.js", "./fusao_estilo.js?v=77"),
+  loadMod("sabedoria_universal.js", "./sabedoria_universal.js?v=77")
 ]);
 
 const RizikBrain = mBrain.RizikBrain || { think: () => ({ handled: false }), learn: () => {}, remember: () => {}, recall: () => null, logTopic: () => {}, getRecentTopics: () => [], getProfile: () => ({}), getStats: () => ({ examples: 0, synonyms: 0, facts: 0, notes: 0 }), searchMemory: () => [], updateTone: () => ({ mood: "neutro", score: 0 }), getMood: () => ({ mood: "neutro", score: 0, humorAllowed: false }), getSessionState: () => ({}), updateSessionState: () => ({}), resetSessionState: () => {} };
@@ -406,7 +411,7 @@ const Dic = mDic.Dic || { detectar: () => null, consultar: async () => null };
 const Historico = mHist.Historico || { salvarAtual: () => {}, listar: () => ({ pagina: 1, paginas: 1, totalPaginas: 1, total: 0, atual: "", itens: [] }), abrir: () => null, nova: () => {}, apagar: () => null, limparTudo: () => {}, idAtual: () => "" };
 const Base = mBase.Base || { montar: async () => { throw new Error("base.js indisponível"); }, importar: () => 0 };
 const SkillRouter = mReg.SkillRouter || { handle: () => null, instructions: () => "", modePrompt: () => "" };
-const LLM = mLLM.LLM || { hasModel: () => false, command: () => null, label: () => "BACH AI 7.6 (Motor Próprio)", getConfig: () => ({ model: "BACH-AI-7.6", reasoningDepth: "normal" }) };
+const LLM = mLLM.LLM || { hasModel: () => false, command: () => null, label: () => "BACH AI 7.7 (Motor Próprio)", getConfig: () => ({ model: "BACH-AI-7.7", reasoningDepth: "normal" }) };
 const CerebroAvancado = mAv.CerebroAvancado || { responder: async () => null };
 const AutoCorretor = mAuto.AutoCorretor || { ehReclamacao: () => false, tratarExclamacao: () => null, processarSeguimentoDeCorrecao: () => null, registrarFalhaPublica: () => {}, analisarEPreparar: () => null, formatarChat: h => JSON.stringify(h), auditarChat: () => "Módulo autocorretor.js não carregado." };
 const Revisor = mRev.Revisor || { detectarPedidoDireto: () => null, avaliarSite: async () => "revisor.js não carregado.", revisarCodigoFiel: () => null, revisarPortugues: () => null };
@@ -416,6 +421,7 @@ const Voz = mVoz.Voz || { ler: () => false, parar: () => {}, desbloquear: () => 
 const ExecutorSandbox = mExec.ExecutorSandbox || { detectarPedido: () => false, executar: async () => ({ texto: "executor_sandbox.js não carregado." }), criarCardPreview: () => document.createElement("div") };
 const RedeNeural = mNeural.RedeNeural || { comando: () => null, predict: () => ({ intent: "conversa_geral", confidence: 0 }), reinforce: () => false, getStats: () => ({ dim: 384, hidden: 64, classes: 12, epochs: 0, acc: 0, source: "offline", learnedCount: 0 }) };
 const NLUNeural = mNLU.NLUNeural || { decidir: () => null, marcarFalha: () => {}, registrarSucessoAposFalha: () => false, enviarParaNuvem: () => {}, comando: () => null };
+const SabedoriaUniversal = mUniv.SabedoriaUniversal || { handle: () => null, corrigirTextoComum: t => t };
 const FusaoEstilo = mFusao.FusaoEstilo || {
   SUGESTOES_INICIAIS: [
     { icon: "✈️", titulo: "Plano de viagem", prompt: "Faz um plano completo para viajar para Campos do Jordão" },
@@ -443,7 +449,7 @@ const $ = id => document.getElementById(id);
 const chat = $("chat"), entrada = $("entrada"), botao = $("enviar"), status = $("status"), hist = $("hist"), sobreEl = $("sobre"), errosModal = $("errosModal");
 const HISTORY_KEY = "bach_chat_history_v1", KEY_TEMA = "bach_theme_v1", KEY_CRIADOR = "bach_creator_v1", KEY_ADM_HASH = "bach_adm_hash_v1", KEY_VER = "bach_last_version";
 const DEFAULT_ADM_HASH = "461e8ec592e737d05458eded7a914e6f5b57d1f27f75d735898789d3953844a8";
-const APP_VER = "7.6", APP_CRIADA = "2026", APP_ATUALIZADA = "10/12/2026";
+const APP_VER = "7.7", APP_CRIADA = "2026", APP_ATUALIZADA = "10/12/2026";
 const LONGO = 700;
 const BT = String.fromCharCode(96).repeat(3);
 const RE_BLOCO_RM = new RegExp(BT + "[\\s\\S]*?" + BT, "g");
@@ -455,9 +461,9 @@ function wrapFence(code, lang = "txt") {
 }
 
 const TEMAS = {
-  bach:      { nome: "🧠 BACH AI",        bg:"#18181b", panel:"rgba(24,24,28,.94)", panel2:"rgba(20,20,24,.98)", border:"rgba(255,255,255,.12)", accent:"#8b7cf6", accent2:"#d97757", bot:"rgba(34,34,39,.88)", user:"rgba(49,49,56,.96)", orb1:"#8b7cf6", orb2:"#d97757", glow:"rgba(139,124,246,.32)", clean:true },
-  esmeralda: { nome: "🟢 Esmeralda",      bg:"#212121", panel:"rgba(24,24,24,.96)", panel2:"rgba(23,23,23,.98)", border:"rgba(255,255,255,.13)", accent:"#10a37f", accent2:"#19c37d", bot:"rgba(38,38,38,.92)", user:"rgba(47,47,47,.96)", orb1:"#10a37f", orb2:"#19c37d", glow:"rgba(16,163,127,.28)", clean:true },
-  terracota: { nome: "🟠 Terracota",      bg:"#1f1e1b", panel:"rgba(28,27,24,.96)", panel2:"rgba(24,23,20,.98)", border:"rgba(217,119,87,.26)",  accent:"#d97757", accent2:"#e69273", bot:"rgba(38,37,33,.92)", user:"rgba(56,52,45,.96)", orb1:"#d97757", orb2:"#e69273", glow:"rgba(217,119,87,.28)", clean:true },
+  bach:      { nome: "🧠 BACH AI",        bg:"#18181b", panel:"rgba(24,24,28,.92)", panel2:"rgba(20,20,24,.98)", border:"rgba(255,255,255,.11)", accent:"#8b7cf6", accent2:"#d97757", bot:"rgba(34,34,39,.88)", user:"rgba(49,49,56,.96)", orb1:"#8b7cf6", orb2:"#d97757", glow:"rgba(139,124,246,.32)", clean:true },
+  esmeralda: { nome: "🟢 Esmeralda",      bg:"#212121", panel:"rgba(24,24,24,.94)", panel2:"rgba(23,23,23,.98)", border:"rgba(255,255,255,.12)", accent:"#10a37f", accent2:"#19c37d", bot:"rgba(38,38,38,.92)", user:"rgba(47,47,47,.96)", orb1:"#10a37f", orb2:"#19c37d", glow:"rgba(16,163,127,.28)", clean:true },
+  terracota: { nome: "🟠 Terracota",      bg:"#1f1e1b", panel:"rgba(28,27,24,.94)", panel2:"rgba(24,23,20,.98)", border:"rgba(217,119,87,.25)",  accent:"#d97757", accent2:"#e69273", bot:"rgba(38,37,33,.92)", user:"rgba(56,52,45,.96)", orb1:"#d97757", orb2:"#e69273", glow:"rgba(217,119,87,.28)", clean:true },
   roxo:      { nome: "💜 Roxo (Esfera)",  bg:"#0d0e1a", panel:"rgba(20,22,38,.90)", panel2:"rgba(14,16,30,.96)", border:"rgba(138,118,255,.32)", accent:"#8266ff", accent2:"#e056fd", bot:"rgba(22,25,46,.78)", user:"rgba(88,58,205,.54)", orb1:"#8c6eff", orb2:"#ff4fd8", glow:"rgba(140,110,255,.65)" },
   vermelho:  { nome: "❤️ Vermelho",       bg:"#16070b", panel:"rgba(34,12,18,.90)", panel2:"rgba(24,8,13,.96)",  border:"rgba(255,70,95,.34)",   accent:"#ff3555", accent2:"#ff7c43", bot:"rgba(38,14,22,.78)", user:"rgba(180,28,52,.54)", orb1:"#ff2a4b", orb2:"#ff8533", glow:"rgba(255,50,80,.65)" },
   azul:      { nome: "💙 Azul",           bg:"#07101f", panel:"rgba(12,22,40,.90)", panel2:"rgba(8,16,32,.96)",  border:"rgba(55,165,255,.32)",  accent:"#2997ff", accent2:"#00e5ff", bot:"rgba(14,28,52,.78)", user:"rgba(22,98,195,.54)", orb1:"#2997ff", orb2:"#00f2fe", glow:"rgba(40,160,255,.65)" },
@@ -578,7 +584,7 @@ const salvarHist = () => {
 };
   function busy(b) {
   ocupado = b;
-  botao.textContent = b ? "⏹" : "Enviar";
+  botao.textContent = b ? "⏹" : "↑";
   botao.classList.toggle("stop", b);
   if (!b) status.textContent = statusPadrao();
 }
@@ -596,12 +602,15 @@ function baixar(t, nome) {
 const EXT = { html: "html", js: "js", javascript: "js", css: "css", python: "py", py: "py", json: "json", sql: "sql", java: "java", ts: "ts", lua: "lua", txt: "txt" };
 function mk(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
 
+const fmtLinhas = n => n === 1 ? "1 linha" : n + " linhas";
+
 function cartao(titulo, conteudo, arquivo, aberto, previa, tipoCard = "codigo") {
   const c = mk("div", "cartao " + tipoCard), top = mk("div", "topo"), b1 = mk("button", "", "📋 Copiar"), b2 = mk("button", "", "⬇️ Baixar");
   b1.onclick = () => copiar(conteudo, b1); b2.onclick = () => baixar(conteudo, arquivo);
   top.append(mk("span", "", titulo), b1, b2);
   const d = mk("details"); if (aberto) d.open = true;
-  d.append(mk("summary", "", "Ver conteúdo (" + conteudo.split("\n").length + " linhas)"), mk("pre", "", previa && conteudo.length > previa ? conteudo.slice(0, previa) + "\n\n[... prévia: use Copiar ou Baixar]" : conteudo));
+  const nLin = conteudo.split("\n").length;
+  d.append(mk("summary", "", "Ver conteúdo (" + fmtLinhas(nLin) + ")"), mk("pre", "", previa && conteudo.length > previa ? conteudo.slice(0, previa) + "\n\n[... prévia: use Copiar ou Baixar]" : conteudo));
   c.append(top, d); return c;
 }
 
@@ -690,7 +699,7 @@ function preencherConteudoMsg(w, texto, tipo) {
         const n = t.split(/\n/).length;
         const ehCod = Saber.isCode(t);
         w.appendChild(cartao(
-          ehCod ? "💻 Código • " + n + " linhas" : "📄 Texto • " + t.split(/\s+/).length + " palavras • " + n + " linhas",
+          ehCod ? "💻 Código • " + fmtLinhas(n) : "📄 Texto • " + t.split(/\s+/).length + " palavras • " + fmtLinhas(n),
           t,
           ehCod ? "codigo-bach.js" : "texto-bach.txt",
           false,
@@ -701,7 +710,7 @@ function preencherConteudoMsg(w, texto, tipo) {
     } else {
       const code = seg.val.replace(/\n$/, ""), n = code.split("\n").length;
       const rotulo = (seg.lang || "código").toUpperCase();
-      w.appendChild(cartao("💻 " + rotulo + " • " + n + " linhas", code, "bach-codigo." + (EXT[seg.lang] || "txt"), n <= 24, 0, "codigo"));
+      w.appendChild(cartao("💻 " + rotulo + " • " + fmtLinhas(n), code, "bach-codigo." + (EXT[seg.lang] || "txt"), n <= 24, 0, "codigo"));
     }
   }
 }
@@ -736,7 +745,7 @@ function renderBoasVindas() {
   wrap.append(
     mk("div", "bv-logo", "🧠"),
     mk("h1", "bv-tit", "BACH AI"),
-    mk("p", "bv-sub", "Assistente própria e inteligente • Memória contínua, raciocínio prático e pesquisa em tempo real.")
+    mk("p", "bv-sub", "Assistente própria e inteligente • Diálogo contínuo, raciocínio prático, código e pesquisa em tempo real.")
   );
   const grid = mk("div", "bv-grid");
   for (const s of (FusaoEstilo.SUGESTOES_INICIAIS || [])) {
@@ -749,7 +758,11 @@ function renderBoasVindas() {
   chat.appendChild(wrap);
 }
 
-const ehTemaRuido = s => /^(?:oi|ola|olá|bom dia|boa tarde|boa noite|tudo bem|entendi|ok|okay|sair|errado|errada|oxe|ue|uai|resolva|analisa|analiza|isso e bom|e bom)$/i.test(String(s || "").trim());
+const ehTemaRuido = s => {
+  const str = String(s || "").trim();
+  if (str.length > 75 || /,/.test(str)) return true;
+  return /^(?:oi|ola|olá|bom dia|boa tarde|boa noite|tudo bem|entendi|ok|okay|sair|errado|errada|oxe|ue|uai|resolva|analisa|analiza|isso e bom|e bom|mano|respondeu certo|de forma direta|choque\*?)$/i.test(str);
+};
 
 function falar(texto, tipo = "bot", origem = "", forcar = false, cit = "") {
   if (tipo === "bot" && cancelado && !forcar) return;
@@ -808,7 +821,7 @@ function falar(texto, tipo = "bot", origem = "", forcar = false, cit = "") {
       const semCod = textoFinal.replace(RE_BLOCO_RM, "").replace(/https?:\/\/\S+/g, "").trim();
       const linhas = semCod.split(/\n+/).map(l => l.trim()).filter(Boolean);
       const perg = [...linhas].reverse().find(l => /\?/.test(l)) || "";
-      const ehFallbackBot = /O que foi\?|Me diga rapidinho|Qual comando ou pergunta|quer continuar nesse assunto|não ficou claro o que você quer|O que não saiu certo\?|Percebi que algo falhou|Pode me dar só mais um detalhe|Não captei toda a ideia ainda|Me diga mais detalhes do que você precisa|Não peguei o assunto completo|Não entendi o sentido|Não captei como|Faltou um pouco de contexto|Não peguei direito o que você quis dizer|me diga um pouquinho mais do que você quer ver sobre essa parte|o que você quer saber ou ajustar exatamente a partir dela|Não achei novos resultados confiáveis/i.test(textoFinal);
+      const ehFallbackBot = /O que foi\?|Me diga rapidinho|Qual comando ou pergunta|quer continuar nesse assunto|não ficou claro o que você quer|O que não saiu certo\?|Percebi que algo falhou|Pode me dar só mais um detalhe|Não captei toda a ideia ainda|Me diga mais detalhes do que você precisa|Não peguei o assunto completo|Não entendi o sentido|Não captei como|Faltou um pouco de contexto|Não peguei direito o que você quis dizer|me diga um pouquinho mais do que você quer ver sobre essa parte|o que você quer saber ou ajustar exatamente a partir dela|Não achei novos resultados confiáveis|só me diga \*\*por qual tema você quer começar/i.test(textoFinal);
       const itensExtraidos = [...semCod.matchAll(/^(?:•|\d+[.)])\s+\*{0,2}([^:\n*—–-]+(?:\([^)\n]+\))?)/gm)]
         .map(m => m[1].trim())
         .filter(x => x.length >= 2 && x.length <= 60)
@@ -816,7 +829,7 @@ function falar(texto, tipo = "bot", origem = "", forcar = false, cit = "") {
       const botIntent =
         /Qual categoria você quer agora\?/i.test(textoFinal) ? "pediu_categoria_rec" :
         /CLIMA:|PREVISÃO \(7 DIAS\)/i.test(textoFinal) ? "clima" :
-        /Animes (?:recomendados|encontrados)|Filmes (?:recomendados|muito bem avaliados)|Séries (?:encontradas|recomendadas)|Recomendações de/i.test(textoFinal) ? "recomendacao" :
+        /Animes (?:recomendados|encontrados)|Filmes (?:recomendados de|muito bem avaliados)|Séries (?:encontradas|recomendadas)|Recomendações de/i.test(textoFinal) ? "recomendacao" :
         /Comidas|Receita|Modo de Preparo|COMO FAZER MIOJO|Miojo|Strogonoff|Lámen|Pad Thai|Shawarma|Ceviche|Tacos|Curry|Baião/i.test(textoFinal) ? "culinaria" :
         /Análise (?:Equilibrada|Concreta)|Prós e contras/i.test(textoFinal) ? "analise" :
         /Fontes:/i.test(textoFinal) ? "pesquisa" : "conversa";
@@ -963,14 +976,14 @@ function abrirSobre() {
     "<b>Versão atual:</b> v" + escHtml(APP_VER) + " (atualizada em " + escHtml(APP_ATUALIZADA) + ")<br>" +
     "<b>Ano de criação:</b> " + escHtml(APP_CRIADA) + "<br>" +
     "<b>Criador:</b> Rizik<br>" +
-    "<b>Motor:</b> " + escHtml(LLM.label ? LLM.label() : "BACH AI 7.6 (Motor Próprio)");
+    "<b>Motor:</b> " + escHtml(LLM.label ? LLM.label() : "BACH AI 7.7 (Motor Próprio)");
 
   const nov = mk("div", "scard");
   nov.innerHTML =
     "<b>✨ Novidades da v" + escHtml(APP_VER) + ":</b><br>" +
-    "• <b>Diálogo Contínuo:</b> acompanha o fio real do chat, aceita auto-análise, reexecução e follow-ups de preços/modelos sem precisar citar<br>" +
-    "• <b>Raciocínio Prático &amp; Código:</b> avalia códigos enviados e responde perguntas cotidianas sem cair em artigos aleatórios<br>" +
-    "• <b>Pesquisa Precisa:</b> filtra biografias fora de hora e entrega respostas limpas em português";
+    "• <b>Visual Moderno:</b> barra de mensagens em pílula, ações limpas e leitura mais fluida<br>" +
+    "• <b>Sabedoria Universal (Módulo 45):</b> responde perguntas naturais, preços médios, animais, segurança elétrica, múltiplos temas e tutoriais práticos<br>" +
+    "• <b>Auto-Correção Ativa:</b> correções com `*` (ex.: `Choque*`), análise de respostas anteriores e resumo direto em textos colados";
 
   const dados = mk("div", "scard");
   dados.innerHTML =
@@ -1333,6 +1346,14 @@ function ultimoBotTexto() {
   for (let i = history.length - 1; i >= 0; i--) if (history[i].type !== "user") return String(history[i].text);
   return "";
 }
+function extrairUltimoHtmlDoHistorico() {
+  for (let i = history.length - 1; i >= 0; i--) {
+    const txt = String(history[i]?.text || "");
+    const m = txt.match(/```html\r?\n([\s\S]*?)```/i);
+    if (m && m[1]) return m[1].trim();
+  }
+  return "";
+}
 function extrairTemaDoTextoBot(base) {
   const s = String(base || "");
   if (/^===\s*(?:CONVERSA|CENTRAL)/i.test(s.trim()) || /👤 Você:[\s\S]*🧠 BACH:/i.test(s)) return "";
@@ -1437,19 +1458,21 @@ function extrairAlvoTraducao(fonteOpcional = "") {
 
 const sn = t => String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
 
-const PALAVRAS_VAGAS_GERAL = new Set("a o as os um uma uns umas e eh de do da dos das em no na nos nas por para pra com sem que se ao aos isso isto aquilo ele ela eles elas esse essa este esta bom boa bons boas ruim ruins legal serio verdade certo errado errada ter ser estar fazer aqui ali agora tudo nada algo coisa coisas sim nao".split(" "));
+const PALAVRAS_VAGAS_GERAL = new Set("a o as os um uma uns umas e eh de do da dos das em no na nos nas por para pra com sem que se ao aos isso isto aquilo ele ela eles elas esse essa este esta bom boa bons boas ruim ruins legal serio verdade certo errado errada ter ser estar fazer aqui ali agora tudo nada algo coisa coisas sim nao mano cara".split(" "));
 const parecePerguntaGeral = (raw, tn) => {
   if (/\b(voce|vc|bach|bash|seu nome|sua idade|meu nome|esqueceu|esqueci|lembra|lembro|perguntando|pergunto|respondi|respondeu|certo|errado|errada|me diga|ja escrevi)\b/.test(tn)) return false;
   const termosReais = tn.split(" ").filter(w => w.length >= 2 && !PALAVRAS_VAGAS_GERAL.has(w));
   if (!termosReais.length) return false;
+  if (/^(?:me\s+)?(?:fala|fale|conta|conte|explica|explique|diz|diga)\s+(?:sobre|de|do|da)\b/.test(tn) && termosReais.length >= 2) return true;
   if (/^(?:e possivel|tem como|da pra|da para|e verdade que|verdade que)\b/.test(tn) && termosReais.length >= 1) return true;
   if (/\b(eu|mim|comigo|meu|minha|nos|gente)\b/.test(tn) &&
-      !/\b(como\s+(?:eu\s+)?(?:faco|faço|posso\s+(?:fazer|baixar|instalar|resolver|arrumar))|onde\s+(?:eu\s+)?(?:baixo|compro|encontro|acho)|o que\s+(?:eu\s+)?(?:faco|tomo|uso))\b/.test(tn)) return false;
+      !/\b(como\s+(?:eu\s+)?(?:faco|faço|posso\s+(?:fazer|baixar|instalar|resolver|arrumar|mexer))|onde\s+(?:eu\s+)?(?:baixo|compro|encontro|acho)|o que\s+(?:eu\s+)?(?:faco|tomo|uso))\b/.test(tn)) return false;
   if (/\?\s*$/.test(String(raw)) && tn.split(" ").length >= 3 && termosReais.length >= 1) return true;
   return /^(?:qual|quais|quem|como|onde|quando|porque|por que|quanto|quantos|quantas|o que|de qual|em qual|sera que|existe|existem|para que serve)\b/.test(tn) && termosReais.length >= 1;
 };
 
 async function rotear(texto) {
+  texto = SabedoriaUniversal.corrigirTextoComum ? SabedoriaUniversal.corrigirTextoComum(texto) : texto;
   const cmd = texto.toLowerCase().trim();
   const tn = sn(texto);
   const ehComandoCurto = texto.length <= 80 && !/\n/.test(texto) && !Saber.isCode(texto);
@@ -1562,18 +1585,27 @@ async function rotear(texto) {
       ultimoArquivo = { nome: a.nome, texto }; Mente.setTexto(a.nome, texto);
       ultimaImagem = null; ultimaMidiaInfo = null; ultimoTema = null;
       Mente.limparTema?.();
-      falar("📋 Recebi o registro da conversa (" + texto.split("\n").length + " linhas) e guardei em **" + a.pasta + "/" + a.nome + "**.\n💡 Se quiser testar alguma pergunta dele aqui, mande ela sozinha — ou digite `/auditar` para analisar os erros.", "bot", "📄 log de conversa");
+      falar("📋 Recebi o registro da conversa (" + fmtLinhas(texto.split("\n").length) + ") e guardei em **" + a.pasta + "/" + a.nome + "**.\n💡 Se quiser testar alguma pergunta dele aqui, mande ela sozinha — ou digite `/auditar` para analisar os erros.", "bot", "📄 log de conversa");
       return;
     }
-    const cod = Saber.isCode(texto);
-    const leitura = Saber.lerTexto(texto).replace(/\n+💡 Agora você pode pedir:[^\n]+$/i, "");
-    const a = Arquivos.salvar({ texto, pasta: Mente.pasta(cod ? "Códigos" : "Textos"), resumo: leitura.slice(0, 300) });
-    ultimoArquivo = { nome: a.nome, texto }; Mente.setTexto(a.nome, texto);
+    const primeiraLinha = texto.split("\n")[0].trim();
+    const corpoSemCmd = texto.slice(primeiraLinha.length).trim();
+    const pedeResumoDireto = /^(?:me\s+)?(resum\w*|explic\w*|revis\w*)(?:\s+(?:esse|este|o))?(?:\s+(?:texto|codigo|arquivo))?\s*:?$/i.test(primeiraLinha) && corpoSemCmd.length > 120;
+    const textoBase = pedeResumoDireto ? corpoSemCmd : texto;
+    const cod = Saber.isCode(textoBase);
+    const leitura = Saber.lerTexto(textoBase).replace(/\n+💡 Agora você pode pedir:[^\n]+$/i, "");
+    const a = Arquivos.salvar({ texto: textoBase, pasta: Mente.pasta(cod ? "Códigos" : "Textos"), resumo: leitura.slice(0, 300) });
+    ultimoArquivo = { nome: a.nome, texto: textoBase }; Mente.setTexto(a.nome, textoBase);
     ultimaImagem = null; ultimaMidiaInfo = null;
     ultimoTema = (cod ? "código " : "texto ") + a.nome;
     RizikBrain.logTopic(a.nome);
     RizikBrain.updateSessionState?.({ lastTopic: ultimoTema, lastBotQuestion: "", lastBotIntent: cod ? "codigo" : "texto" });
-    const revExtra = cod ? "\n\n" + Revisor.revisarCodigoFiel(texto) : "";
+    if (pedeResumoDireto) {
+      const mtAcao = Mente.responder(primeiraLinha, { alvo, history });
+      falar((mtAcao?.texto || leitura) + "\n\n📁 Guardei em: " + a.pasta + "/" + a.nome, "bot", "📝 resumo direto");
+      return;
+    }
+    const revExtra = cod ? "\n\n" + Revisor.revisarCodigoFiel(textoBase) : "";
     falar(leitura + revExtra + "\n\n📁 Guardei em: " + a.pasta + "/" + a.nome + "\nVeja tudo com /arquivos\n💡 Agora pergunte: “isso é bom?”, “explica”, “cadeia de códigos”, “resume”, “/rag pergunta”, “/revisar” ou “/executar”.");
     return;
   }
@@ -1581,7 +1613,7 @@ async function rotear(texto) {
   if (ExecutorSandbox.detectarPedido(texto)) {
     passo("▶️ Executando em sandbox isolado...");
     const arqCompleto = ultimoArquivo?.nome ? { nome: ultimoArquivo.nome, texto: Arquivos.obterTextoCompleto?.(ultimoArquivo.nome) || ultimoArquivo.texto } : ultimoArquivo;
-    const ex = await ExecutorSandbox.executar(texto, { ultimoArquivo: arqCompleto });
+    const ex = await ExecutorSandbox.executar(texto, { ultimoArquivo: arqCompleto, ultimoHtml: extrairUltimoHtmlDoHistorico() });
     falar(ex.texto, "bot", "▶️ sandbox");
     if (ex.previewHtml) { chat.appendChild(ExecutorSandbox.criarCardPreview(ex.previewHtml, ex.previewTitle)); chat.scrollTop = chat.scrollHeight; }
     return;
@@ -1642,6 +1674,10 @@ async function rotear(texto) {
 
   const segCorr = AutoCorretor.processarSeguimentoDeCorrecao?.(texto, history.slice(0, -1));
   if (segCorr) {
+    if (segCorr.tipo === "reprocessar" && segCorr.query) {
+      falar(segCorr.aviso, "bot", "🔄 correção aplicada");
+      return rotear(segCorr.query);
+    }
     if (segCorr.tipo === "pesquisar") { falar(segCorr.aviso, "bot", "🔄 aprendizado"); return pesquisaProfunda(segCorr.query, true, true); }
     if (segCorr.texto) { falar(segCorr.texto, "bot", "🧠 aprendi com você"); return; }
   }
@@ -1769,6 +1805,14 @@ async function rotear(texto) {
     if (av.texto) { if (av.origem !== "🔄 auto-revisão" && av.origem !== "🔄 autocorreção") NLUNeural.registrarSucessoAposFalha(texto, "conversa_geral"); falar(av.texto, "bot", av.origem || "🧠 BACH AI"); return; }
   }
 
+  const univ = SabedoriaUniversal.handle(texto, { ultimoTema, session: tomInfo.session || RizikBrain.getSessionState?.(), history });
+  if (univ) {
+    if (univ.ultimoTema === "") { ultimoTema = null; Mente.limparTema?.(); }
+    else if (univ.ultimoTema && !ehTemaRuido(univ.ultimoTema)) { ultimoTema = univ.ultimoTema; Mente.lembrarTema?.(univ.ultimoTema); }
+    if (univ.pesquisarTema) { NLUNeural.registrarSucessoAposFalha(texto, "pesquisa"); return pesquisaProfunda(univ.pesquisarTema, true, true, univ.aprofundarOpts || {}); }
+    if (univ.texto) { NLUNeural.registrarSucessoAposFalha(texto, "conversa_geral"); falar(univ.texto, "bot", univ.origem || "🧠 sabedoria"); return; }
+  }
+
   if (await seguir(texto)) return;
 
   const prof = extrairProfundo(texto); if (prof !== null) { NLUNeural.registrarSucessoAposFalha(texto, "pesquisa"); return pesquisaProfunda(prof, true, true, { semResumir: true }); }
@@ -1864,7 +1908,7 @@ async function rotear(texto) {
   falar(desc);
 }
 
-function ajustar() { entrada.style.height = "auto"; entrada.style.height = Math.max(44, Math.min(entrada.scrollHeight, 130)) + "px"; }
+function ajustar() { entrada.style.height = "auto"; entrada.style.height = Math.max(38, Math.min(entrada.scrollHeight, 130)) + "px"; }
 function desenharAnexos() {
   const box = $("anexos"); box.innerHTML = ""; box.hidden = !pendentes.length;
   pendentes.forEach((f, i) => {
@@ -1921,7 +1965,7 @@ async function enviar() {
   const bolhaUser = ehSegredoAdm
     ? texto.split(/\s+/)[0] + " ••••••"
     : EditorADM.ativo(modoCriador) && texto.length > 200
-      ? "📦 [Código enviado para o módulo no Editor ADM • " + texto.split("\n").length + " linhas]"
+      ? "📦 [Código enviado para o módulo no Editor ADM • " + fmtLinhas(texto.split("\n").length) + "]"
       : texto;
   falar(bolhaUser, "user", "", false, cit);
   pensando = pensar(); passo("👀 Analisando sua mensagem...");
