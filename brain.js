@@ -1,5 +1,6 @@
-/* BACH AI 5.5 - CÉREBRO 3.2 (Memória em 3 Camadas + Decaimento Emocional Natural)
- * - Camada 1 (Curto Prazo): sessionState em sessionStorage (emoção com decaimento natural, situação, fio da conversa).
+/* BACH AI 7.1 - CÉREBRO 3.3 (Memória em 3 Camadas + Rastreio de Intenção & Fio Completo)
+ * - Camada 1 (Curto Prazo): sessionState em sessionStorage (emoção, situação, lastBotQuestion,
+ *   lastBotIntent, lastTopic, lastItems, threadLog com todo o fio da conversa).
  * - Camada 2 (Estruturada): perfil completo (nome, cidade, idade, profissão, turno, gostos, projetos).
  * - Camada 3 (Semântica): matching com radicais em português + Levenshtein em ensinamentos e notas.
  */
@@ -26,7 +27,7 @@ const BASE = {
     interactions: 0
   },
   topics: [],
-  version: 13
+  version: 14
 };
 
 function limparObjPlano(src, maxValLen = 500) {
@@ -49,7 +50,7 @@ function load() {
         ...BASE,
         ...s,
         name: "BACH AI",
-        version: 13,
+        version: 14,
         facts: limparObjPlano(s.facts, 400),
         examples: Array.isArray(s.examples) ? s.examples : [],
         synonyms: limparObjPlano(s.synonyms, 80),
@@ -88,6 +89,10 @@ function defaultSession() {
     situation: null,
     lastEvents: [],
     lastBotQuestion: "",
+    lastBotIntent: "",
+    lastTopic: "",
+    lastItems: [],
+    threadLog: [],
     updatedAt: Date.now()
   };
 }
@@ -100,7 +105,9 @@ function loadSession() {
         ...defaultSession(),
         ...s,
         neutralStreak: Number.isFinite(s.neutralStreak) ? s.neutralStreak : 0,
-        lastEvents: Array.isArray(s.lastEvents) ? s.lastEvents.slice(-10) : []
+        lastEvents: Array.isArray(s.lastEvents) ? s.lastEvents.slice(-12) : [],
+        lastItems: Array.isArray(s.lastItems) ? s.lastItems.slice(0, 8) : [],
+        threadLog: Array.isArray(s.threadLog) ? s.threadLog.slice(-24) : []
       };
     }
   } catch {}
@@ -125,7 +132,9 @@ function getSessionState() {
   return {
     ...sessionState,
     situation: sessionState.situation ? { ...sessionState.situation } : null,
-    lastEvents: [...(sessionState.lastEvents || [])]
+    lastEvents: [...(sessionState.lastEvents || [])],
+    lastItems: [...(sessionState.lastItems || [])],
+    threadLog: [...(sessionState.threadLog || [])]
   };
 }
 
@@ -143,8 +152,24 @@ function updateSessionState(patch = {}) {
       : null;
   }
   if (typeof patch.lastBotQuestion === "string") sessionState.lastBotQuestion = patch.lastBotQuestion.slice(0, 220);
+  if (typeof patch.lastBotIntent === "string") sessionState.lastBotIntent = patch.lastBotIntent.slice(0, 40);
+  if (typeof patch.lastTopic === "string") sessionState.lastTopic = patch.lastTopic.slice(0, 120);
+  if (Array.isArray(patch.lastItems)) {
+    sessionState.lastItems = patch.lastItems.filter(x => typeof x === "string").slice(0, 8);
+  }
   if (typeof patch.addEvent === "string" && patch.addEvent.trim()) {
-    sessionState.lastEvents = [...(sessionState.lastEvents || []), patch.addEvent.trim().slice(0, 140)].slice(-10);
+    sessionState.lastEvents = [...(sessionState.lastEvents || []), patch.addEvent.trim().slice(0, 140)].slice(-12);
+  }
+  if (patch.addThread && typeof patch.addThread === "object") {
+    const item = {
+      q: String(patch.addThread.q || "").slice(0, 120),
+      intent: String(patch.addThread.intent || "").slice(0, 40),
+      topic: String(patch.addThread.topic || "").slice(0, 80),
+      at: Date.now()
+    };
+    if (item.q || item.topic) {
+      sessionState.threadLog = [...(sessionState.threadLog || []), item].slice(-24);
+    }
   }
   saveSession();
   return getSessionState();
@@ -265,7 +290,7 @@ function fixTypos(text) {
 
 function ehSegredo(texto) {
   const s = String(texto || "").trim();
-  return /^\/(?:adm|admsenha|ghconfig|chave)\b/i.test(s) || /@rizik2442/i.test(s);
+  return /^\/(?:adm|admsenha|gerarhash|ghconfig|chave)\b/i.test(s) || /@rizik2442/i.test(s);
 }
 
 function learn(q, a) {
@@ -678,6 +703,7 @@ function buildMemorySummary() {
   const parts = [];
   parts.push("**Camada 1 — Sessão Atual:**");
   parts.push("• Tom atual: " + (sess.emotion || "neutro"));
+  if (sess.lastTopic) parts.push("• Assunto ativo: " + sess.lastTopic);
   if (sess.situation?.resumo) parts.push("• Situação citada: " + sess.situation.resumo);
   if (sess.lastEvents?.length) parts.push("• Eventos recentes: " + sess.lastEvents.slice(-3).join(" | "));
 
