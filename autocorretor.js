@@ -1,7 +1,6 @@
-/* BACH AI 7.1 — AUTOCORRETOR NATURAL & TOM ADAPTATIVO
- * - Alinhado com brain.js?v=71.
- * - Reconhece todos os fallbacks em analisarEPreparar e /auditar.
- * - Protege diálogos normais de serem gravados como correção sem erro pendente.
+/* BACH AI 7.2 — AUTOCORRETOR NATURAL & TOM ADAPTATIVO
+ * - Reconhece reclamações como "outro erro", "outro erro tambem", "mais um erro".
+ * - Inclui respostas genéricas de citação no detector de fallbacks.
  */
 
 import { RizikBrain } from "./brain.js?v=71";
@@ -42,6 +41,7 @@ const norm = t => String(t || "").slice(0, 600).toLowerCase().normalize("NFD")
   .replace(/\b(hj)\b/g, "hoje")
   .replace(/\b(tip)\b/g, "tipo")
   .replace(/\b(mn)\b/g, "mano")
+  .replace(/\b(tbm|tb|tmb)\b/g, "tambem")
   .replace(/\bcvs\b/g, "conversar")
   .replace(/\bpse\b/g, "pois e")
   .replace(/\bentt\b/g, "entao")
@@ -52,11 +52,11 @@ const norm = t => String(t || "").slice(0, 600).toLowerCase().normalize("NFD")
 
 const reduzirRepetidas = t => String(t || "").slice(0, 600).toLowerCase().replace(/([a-zà-ÿ])\1{2,}/g, "$1");
 
-const RE_RECLAMACAO = /^(?:erro|errou)$|\b(voce errou|vc errou|vc erro|voce erro|errou|e errou ainda|para de errar|esses erros|nesses erros|erros atrais|erros atras|tudo errado|tudo esta errado|tudo ta errado|ta erra(?:do)?\s+(?:vc|voce)?\s*todo|erra(?:ndo)?\s+(?:tudo|todo|toda)|(?:vc|voce)\s+(?:todo|tudo)\s+errad[oa]|(?:vc|voce|tu)\s+piorou|piorou\s+(?:muito|agora|demais)|(?:tu|voce|vc)\s+buga|bugando|perde(?:u)?\s+o\s+foco|nao foi isso|nao era isso|fugiu do assunto|saiu do assunto|mudou de assunto|nada a ver|nada aver|nada haver|nao entende|nao entendeu|nunca entende|nao capta|respondeu errado|falou errado|disse errado|ta errado|esta errado|nao mandei pesquisar|nao pedi pesquisa|nao pedi pra pesquisar|nao era pra pesquisar|nao mandei vc falar|nao pedi isso|nem disse isso|texto do nada|isso ta errado|fazendo pesquisa|fazer pesquisa agora|para de pesquisar|so pesquisa|o que (?:voce )?nao entendeu|senha bosta|chatao|pqp bach|o droga|voce e burro|voce e burra)\b/;
+const RE_RECLAMACAO = /^(?:erro|errou)$|^(?:outro erro|mais um erro|outro bug|deu erro|so erro)(?:\s+tambem)?$|\b(voce errou|vc errou|vc erro|voce erro|errou de novo|errou dnv|continua errando|outro erro|mais um erro|e errou ainda|para de errar|esses erros|nesses erros|erros atrais|erros atras|tudo errado|tudo esta errado|tudo ta errado|ta erra(?:do)?\s+(?:vc|voce)?\s*todo|erra(?:ndo)?\s+(?:tudo|todo|toda)|(?:vc|voce)\s+(?:todo|tudo)\s+errad[oa]|(?:vc|voce|tu)\s+piorou|piorou\s+(?:muito|agora|demais)|(?:tu|voce|vc)\s+buga|bugando|perde(?:u)?\s+o\s+foco|nao foi isso|nao era isso|fugiu do assunto|saiu do assunto|mudou de assunto|nada a ver|nada aver|nada haver|nao entende|nao entendeu|nunca entende|nao capta|respondeu errado|falou errado|disse errado|ta errado|esta errado|nao mandei pesquisar|nao pedi pesquisa|nao pedi pra pesquisar|nao era pra pesquisar|nao mandei vc falar|nao pedi isso|nem disse isso|texto do nada|isso ta errado|fazendo pesquisa|fazer pesquisa agora|para de pesquisar|so pesquisa|o que (?:voce )?nao entendeu|senha bosta|chatao|pqp bach|o droga|voce e burro|voce e burra)\b/;
 
-const RE_REACAO_RUIDO = /^(?:erro|errou|exatamente|oush+|oxe+|oxente|ue+|uai+|eita+|vixi+|vish+|ave+|nossa+|caramba+|aff+|mds+|aiai+|ai+|pqp|crlh|vsf|kct|porra|merda|burr[oa](?:\s+ate\s+d\+?)?|idiota|inutil|meu deus+|o deus+|meu ovo|meu obo|aham|uhum|ok|okay|claro|dnv isso|de novo isso|se vc diz ne|so segue a cvs|viu entende nada|combinado oq|o que|oque|nao oush|ruim de vc|reacao ruim de vc|sentiu o que|nao quero|so foca em melhorar|pois e entao nao fala bosta|mas eu marquei a palavra|larga de ser burra|seja certo|tudo|piorou)$/;
+const RE_REACAO_RUIDO = /^(?:erro|errou|outro erro|outro erro tambem|exatamente|oush+|oxe+|oxente|ue+|uai+|eita+|vixi+|vish+|ave+|nossa+|caramba+|aff+|mds+|aiai+|ai+|pqp|crlh|vsf|kct|porra|merda|burr[oa](?:\s+ate\s+d\+?)?|idiota|inutil|meu deus+|o deus+|meu ovo|meu obo|aham|uhum|ok|okay|claro|dnv isso|de novo isso|se vc diz ne|so segue a cvs|viu entende nada|combinado oq|o que|oque|nao oush|ruim de vc|reacao ruim de vc|sentiu o que|nao quero|so foca em melhorar|pois e entao nao fala bosta|mas eu marquei a palavra|larga de ser burra|seja certo|tudo|piorou)$/;
 
-const RE_FALLBACK_BOT = /Entendi que você está falando sobre|Não captei bem|Não entendi direito|Não entendi o sentido|Não captei como|Não peguei bem|Fiquei na dúvida|não ficou claro|Não ficou claro|Faltou contexto|Pode me dar só mais um detalhe|Não captei toda a ideia ainda|Me diga mais detalhes do que você precisa|Não peguei o assunto completo|Não achei novos resultados confiáveis|Deu um erro inesperado/i;
+const RE_FALLBACK_BOT = /Entendi que você está falando sobre|Não captei bem|Não entendi direito|Não entendi o sentido|Não captei como|Não peguei bem|Fiquei na dúvida|não ficou claro|Não ficou claro|Faltou contexto|Pode me dar só mais um detalhe|Não captei toda a ideia ainda|Me diga mais detalhes do que você precisa|Não peguei o assunto completo|Não achei novos resultados confiáveis|Deu um erro inesperado|me diga um pouquinho mais do que você quer ver sobre essa parte/i;
 
 function ehReclamacao(texto) {
   const s = String(texto || "");
@@ -182,7 +182,7 @@ function registrarCorrecao(pergunta, motivo, acao) {
 }
 
 function ehMensagemDeDesculpaBot(txt) {
-  return /O que não saiu certo\?|Percebi que algo falhou|Desculpa por ter fugido|Me diga em uma frase direta|Me diga em poucas palavras|Realmente não acertei|Essa resposta saiu fora|Parece que algo não saiu/i.test(String(txt || ""));
+  return /O que não saiu certo\?|Percebi que algo falhou|Desculpa por ter fugido|Me diga em uma frase direta|Me diga em poucas palavras|Realmente não acertei|Essa resposta saiu fora|Parece que algo não saiu|Você tem razão — saí do alvo/i.test(String(txt || ""));
 }
 
 function encontrarAlvoMarcado(history, textoMarcado) {
