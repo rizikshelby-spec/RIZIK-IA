@@ -1,7 +1,7 @@
 /* BACH AI 7.9 — GERENCIADOR DE DIÁLOGO (DST Blindado)
- * - Não extrai opções de perguntas genéricas/meta ("falar ou fazer agora", "saber ou ajustar").
- * - Limpa `entidade` automaticamente ao trocar de assunto.
- * - Aceita "vamos mudar de assunto?", "sair", etc.
+ * - Só extrai opções quando há escolha explícita concreta (sem pegar "falar ou fazer" / "saber ou ajustar").
+ * - Só extrai itensLista de catálogos selecionáveis (recomendação, culinária, GitHub, YouTube).
+ * - Limpa entidade automaticamente ao trocar de assunto e evita falsas cidades em "em ...".
  */
 
 const K_DST = "bach_dst_state_v1";
@@ -12,6 +12,8 @@ const norm = t => String(t || "").toLowerCase().normalize("NFD")
   .trim();
 
 const LUGAR_RE = /\b(borracharia|mecanica|mecanico|oficina(?:\s+mecanica)?|posto(?:\s+de\s+(?:combustivel|gasolina|saude))?|hospital|upa|pronto\s+socorro|farmacia|drogaria|supermercado|mercado|padaria|restaurante|auto\s+eletrica)\b/;
+
+const NAO_CIDADE_RE = /\b(casa|rua|aula|trabalho|servico|curso|site|codigo|youtube|github|internet|web|celular|pc|computador|javascript|js|python|html|css|sql|php|java|programar|programacao|portugues|ingles|espanhol|geral|cima|baixo|paz|ordem|termux|acode)\b/i;
 
 function estadoPadrao() {
   return {
@@ -90,33 +92,41 @@ function extrairEntidadeLugar(txt) {
 
 function ehPerguntaMetaOuGenerica(pergunta) {
   const n = norm(pergunta);
-  return /\b(falar ou fazer|saber ou ajustar|ver outro exemplo|mudar de assunto|trocar de assunto|puxar outro assunto|outro ponto|outra coisa|faz mais sentido|o que voce quer (?:falar|saber|ver|fazer|ajustar)|quer aprofundar|quer que eu aprofunde|quer continuar|sair desse assunto|algo especifico)\b/.test(n);
+  return /\b(falar ou fazer|saber ou ajustar|ver outro exemplo|mudar de assunto|trocar de assunto|puxar outro assunto|outro ponto|outra coisa|faz mais sentido|o que voce quer (?:falar|saber|ver|fazer|ajustar)|quer aprofundar|quer que eu aprofunde|quer continuar|sair desse assunto|algo especifico|sugira melhorias)\b/.test(n);
 }
 
 function extrairOpcoesDaPergunta(pergunta) {
   const limpa = String(pergunta || "").replace(/\*\*/g, "").trim();
   if (!limpa || !/\?/.test(limpa) || ehPerguntaMetaOuGenerica(limpa)) return [];
 
-  const mOu = limpa.match(/(?:entre|prefere|quer adaptar para|quer focar em|é de roda|sua \d+ é)\s+([^?]+?\s+ou\s+[^?]+)\??$/i) ||
-    limpa.match(/([^.,:;\n]{2,32})\s+ou\s+([^.,:;\n?]{2,32})\??$/i);
+  const mOu = limpa.match(/(?:entre|prefere(?:\s+algo)?|quer adaptar para|quer focar(?:\s+mais)?\s+em|é de roda|sua \d+ é)\s+([^?]+?\s+ou\s+[^?]+)\??$/i);
   if (!mOu) return [];
 
-  const bruto = mOu[2] ? (mOu[1] + " ou " + mOu[2]) : mOu[1];
+  const bruto = mOu[1];
   const partes = bruto
     .split(/\s+ou\s+|\s*,\s*/i)
     .map(p => p
-      .replace(/^(?:adaptar\s+para|focar\s+em|a|o|um|uma|em|no|na|de|do|da|mais|para|só|apenas)\s+/i, "")
+      .replace(/^(?:adaptar\s+para|focar\s+(?:mais\s+)?em|mais|a|o|um|uma|em|no|na|de|do|da|para|só|apenas)\s+/i, "")
       .replace(/\s+em\s+[A-ZÀ-Ÿ].*$/, "")
       .replace(/[?!.]+$/, "")
       .trim()
     )
-    .filter(p => p.length >= 2 && p.length <= 32 && !/^(?:falar|fazer|saber|ajustar|ver|mudar|continuar|aprofundar|isso|aquilo|agora|aqui)$/i.test(p));
+    .filter(p => {
+      if (p.length < 2 || p.length > 28) return false;
+      if (p.split(/\s+/).length > 3) return false;
+      const pn = norm(p);
+      if (/^(?:falar|fazer|saber|ajustar|ver|mudar|trocar|continuar|aprofundar|isso|aquilo|agora|aqui|algo|outro|outra)$/.test(pn)) return false;
+      if (/^(?:quer|voce|que|como|pode|sugira|explique|mostrar|ver|falar|fazer)\b/.test(pn)) return false;
+      return true;
+    });
 
-  return [...new Set(partes)].slice(0, 4);
+  const unicas = [...new Set(partes)].slice(0, 4);
+  return unicas.length >= 2 ? unicas : [];
 }
 
 function extrairItensLista(texto) {
-  return [...String(texto || "").matchAll(/^(?:•|\d+[.)])\s+\*{0,2}([^:\n*—–-]+(?:\([^)\n]+\))?)/gm)]
+  const semCod = String(texto || "").replace(/```[\s\S]*?```/g, "");
+  return [...semCod.matchAll(/^(?:•|\d+[.)])\s+\*{0,2}([^:\n*—–-]+(?:\([^)\n]+\))?)/gm)]
     .map(m => m[1].replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").trim())
     .filter(x => x.length >= 2 && x.length <= 65)
     .slice(0, 10);
@@ -125,6 +135,9 @@ function extrairItensLista(texto) {
 function inferirAcao(origem = "", texto = "") {
   const o = norm(origem);
   const t = norm(texto);
+  if (/nao peguei|nao captei|faltou um pouco|o que foi\?|ainda estamos (?:decidindo )?entre|seguindo no assunto de|estamos em \*\*[^*]+\*\*|essa resposta nao acertou|percebi varias teclas soltas|pode mandar o que queria dizer|nao achei novos resultados confiaveis/.test(t)) {
+    return "fallback";
+  }
   if (/youtube/.test(o)) return "youtube";
   if (/github/.test(o)) return "github";
   if (/localizacao|mapa/.test(o)) return "local";
@@ -136,7 +149,6 @@ function inferirAcao(origem = "", texto = "") {
   if (/preco/.test(o)) return "preco";
   if (/criador de ia|sandbox|codigo/.test(o)) return "codigo";
   if (/internet|fatos|pesquisa/.test(o)) return "pesquisa";
-  if (/nao peguei direito|nao captei|faltou um pouco|o que foi\?/.test(t)) return "fallback";
   return "conversa";
 }
 
@@ -164,6 +176,7 @@ function atualizarComEntradaUsuario(raw) {
     estado.opcoesOferecidas = [];
     estado.perguntaAberta = "";
     estado.itensLista = [];
+    estado.ultimaAcao = "conversa";
     save();
     return getEstado();
   }
@@ -176,8 +189,8 @@ function atualizarComEntradaUsuario(raw) {
     if (cidLS && cidLS.trim().length >= 2) estado.cidade = cidLS.trim();
   } catch {}
 
-  const mCid = s.match(/\b(?:moro em|sou de|aqui em|em)\s+([A-Za-zÀ-ÿ\s]{3,35}(?:\s+[A-Z]{2})?)$/i);
-  if (mCid && !/\b(casa|rua|aula|trabalho|servico|curso|site|codigo|youtube|github)\b/i.test(mCid[1])) {
+  const mCid = s.match(/\b(?:moro em|sou de|aqui em)\s+([A-Za-zÀ-ÿ\s]{3,35}(?:\s+[A-Z]{2})?)$/i);
+  if (mCid && !NAO_CIDADE_RE.test(mCid[1])) {
     const cand = mCid[1].trim();
     if (cand.split(/\s+/).length <= 4) estado.cidade = cand;
   }
@@ -201,7 +214,7 @@ function atualizarComRespostaBot(textoBot, origem = "", assuntoDetectado = "") {
     return getEstado();
   }
 
-  if (/fechamos esse assunto|sai(?:mos)? desse assunto/i.test(txt)) {
+  if (/fechamos esse assunto|fechado,?\s*sa[íi]mos desse assunto|sa[íi]mos desse assunto/i.test(txt)) {
     estado.assunto = "";
     estado.entidade = "";
     estado.opcoesOferecidas = [];
@@ -226,11 +239,12 @@ function atualizarComRespostaBot(textoBot, origem = "", assuntoDetectado = "") {
     estado.pilha = estado.pilha.slice(-4);
   }
   if (novoAssunto) estado.assunto = novoAssunto.slice(0, 100);
+  else if (/^(codigo|youtube|github|culinaria|recomendacao|clima)$/.test(acao)) estado.assunto = "";
 
   const entBot = extrairEntidadeLugar(txt);
   if (entBot) {
     estado.entidade = entBot;
-  } else if (mudouAssunto || /^(youtube|github|culinaria|recomendacao|codigo|clima)$/.test(acao)) {
+  } else if (mudouAssunto || !/^(local|mecanica)$/.test(acao)) {
     estado.entidade = "";
   }
 
@@ -239,8 +253,12 @@ function atualizarComRespostaBot(textoBot, origem = "", assuntoDetectado = "") {
   estado.perguntaAberta = ultPerg.slice(0, 220);
   estado.opcoesOferecidas = extrairOpcoesDaPergunta(ultPerg);
 
-  const itens = extrairItensLista(txt);
-  if (itens.length >= 2) estado.itensLista = itens;
+  if (/^(recomendacao|culinaria|github|youtube)$/.test(acao)) {
+    const itens = extrairItensLista(txt);
+    estado.itensLista = itens.length >= 2 ? itens : [];
+  } else if (mudouAssunto || acao !== "conversa") {
+    estado.itensLista = [];
+  }
 
   estado.ultimaAcao = acao;
   save();
