@@ -1,44 +1,45 @@
-/* BACH AI 7.2 — base de dados, backup completo e exportador .txt alinhado (ADM Blindado).
- * Exporta memórias, conversas, arquivos e o código de todos os 44 módulos.
+/* BACH AI 7.8 — base de dados, backup completo e exportador .txt alinhado (ADM Blindado).
+ * Exporta memórias, conversas, arquivos e o código de todos os 46 módulos.
  * Segurança: chaves secretas, hashes ADM e configurações sensíveis nunca são exportadas
  * nem podem ser sobrescritas na importação; proteção contra Prototype Pollution.
  */
 
 export const ARQUIVOS = [
   ["index.html", "Interface limpa, temas BACH, esfera animada, painel de erros ADM e chat"],
+  ["brain.js", "Cérebro, memória de longo prazo, estado situacional da conversa, humor e aprendizado"],
+  ["mente.js", "Contexto, jogos, inspeção de módulos, criação de apps e pastas"],
   ["cerebro_avancado.js", "NLU, citação inteligente, respostas sem marcação, comparação de sites e escrita"],
   ["praticas.js", "Mecânica moto/carro, saúde & emergências, onde fica + mapas, planos de viagem e comidas diferentes"],
+  ["sabedoria_universal.js", "Sabedoria universal, preços médios, segurança elétrica, biologia e tutoriais cotidianos"],
+  ["buscador_midia_github.js", "YouTube (3 métodos), buscador/leitor GitHub e músicas/fotos livres (Openverse/Archive/Wikimedia)"],
   ["fusao_estilo.js", "Estilo unificado BACH AI: estrutura clara, tom natural, análise equilibrada e escrita fluida"],
   ["rede_neural.js", "Rede Neural MLP própria (384->64->12) com backpropagation e pesos da nuvem"],
   ["nlu_neural.js", "Roteamento neural, autoaprendizado por reformulação e sincronização com Cloudflare D1"],
-  ["llm.js", "Motor nativo próprio da BACH AI (100% independente de IAs externas)"],
-  ["brain.js", "Cérebro, memória de longo prazo, estado situacional da conversa, humor e aprendizado"],
-  ["mente.js", "Contexto, jogos, inspeção de módulos, criação de apps e pastas"],
-  ["conversa.js", "Personalidade adaptativa, consciência situacional/emocional e conversação natural"],
-  ["fatos.js", "Base de fatos e distâncias"],
-  ["saberes.js", "Conhecimento adicional"],
-  ["saberes_pro.js", "Sabedoria geral avançada (web, ciência, direito, economia, filosofia)"],
-  ["conhecimento.js", "Conhecimento de programação"],
-  ["programacao_termux.js", "Termux, Bash/Linux, scripts e criador autônomo de apps"],
-  ["executor_sandbox.js", "Executor seguro de JavaScript e preview ao vivo de apps HTML/CSS/JS"],
-  ["saber.js", "Leitura de textos, código, links e pesquisa PT-BR completa"],
-  ["dicionario.js", "Dicionário, definições e tradução"],
-  ["arquivos.js", "Arquivos, IndexedDB, RAG BM25 e leitura de mídia/OCR"],
-  ["programacao.js", "Programação, detector de digitação solta e humor existente"],
-  ["historico.js", "Histórico de conversas organizado por data"],
-  ["base.js", "Exportação, importação de backup e pacote .txt"],
-  ["autoguard.js", "Monitoramento, Watchdog, Failure Memory, Self-Healing e Rollback"],
-  ["registry.js", "Catálogo, instruções e roteador de habilidades"],
   ["autocorretor.js", "Autocorreção pelo histórico, auditoria /auditar e envio à Central ADM"],
   ["erros_adm.js", "Central de erros do público para o ADM com busca, seleção, exclusão e envio remoto"],
   ["voz.js", "Motor de voz natural (TTS) corrigido para iOS/Android/PC"],
   ["revisor.js", "Revisor fiel de português, sílabas, código e avaliação de sites"],
   ["editor_adm.js", "Editor interativo ADM (/editar), /tudotxt e central /ajuda"],
+  ["saber.js", "Leitura de textos, código, links e pesquisa PT-BR multi-motores (Bing, Yahoo BR, Wikidata, DDG)"],
+  ["fatos.js", "Base de fatos e distâncias"],
+  ["saberes.js", "Conhecimento adicional"],
+  ["saberes_pro.js", "Sabedoria geral avançada (web, ciência, direito, economia, filosofia)"],
+  ["conversa.js", "Personalidade adaptativa, consciência situacional/emocional e conversação natural"],
+  ["dicionario.js", "Dicionário, definições e tradução"],
+  ["programacao.js", "Programação, detector de digitação solta e humor existente"],
+  ["conhecimento.js", "Conhecimento de programação"],
+  ["programacao_termux.js", "Termux, Bash/Linux, scripts e criador autônomo de apps"],
+  ["executor_sandbox.js", "Executor seguro de JavaScript e preview ao vivo de apps HTML/CSS/JS"],
+  ["arquivos.js", "Arquivos, IndexedDB, RAG BM25 e leitura de mídia/OCR"],
+  ["historico.js", "Histórico de conversas organizado por data"],
+  ["base.js", "Exportação, importação de backup e pacote .txt"],
+  ["autoguard.js", "Monitoramento, Watchdog, Failure Memory, Self-Healing e Rollback"],
+  ["registry.js", "Catálogo, instruções e roteador de habilidades"],
   ["utilidades.js", "Senhas, dados, moeda, sorteios, datas, CPF de teste e contador"],
   ["conversor_texto.js", "Link WhatsApp, maiúsculo/minúsculo, sem acento, inverter, slug e Base64"],
   ["saude_bemestar.js", "IMC, meta de água, calorias, respiração 4-7-8 e pausa ativa"],
   ["estudos.js", "Flashcards, simulado com pontuação e técnicas de estudo"],
-  ["dev_ferramentas.js", "Conversor HEX/RGB/HSL, CSS vidro transparente, meta tags e paletas"],
+  ["dev_ferramentas.js", "Conversor HEX/RGB/HSL, CSS vidro transparente, meta tags SEO e paletas"],
   ["intelligence.js", "Cálculo local e raciocínio aritmético"],
   ["personality.js", "Piadas interativas que aguardam a resposta do usuário"],
   ["creativity.js", "Ideias, personagens e histórias offline"],
@@ -48,12 +49,14 @@ export const ARQUIVOS = [
   ["finance.js", "Juros simples e compostos"],
   ["science.js", "Fórmulas introdutórias de física"],
   ["education.js", "Quiz educativo offline"],
-  ["automation.js", "Roteiros seguros de automação"]
+  ["automation.js", "Roteiros seguros de automação"],
+  ["llm.js", "Motor nativo próprio da BACH AI (100% independente de IAs externas)"]
 ];
 
 export const COMANDOS = [
   "/ajuda", "/estilo equilibrado", "/neural status", "/neural testar", "/neural treinar", "/nuvem status",
   "/termux", "/app pomodoro", "/executar codigo", "/preview html",
+  "/youtube tema", "/github script",
   "/calc (2+3)*4", "/converter 10 km para m",
   "/juros simples 1000 2 12", "/fisica velocidade 100 2",
   "/golpe mensagem suspeita", "/quiz", "/resposta A",
@@ -188,8 +191,8 @@ async function gerarTudoTxt(progresso = () => {}) {
 
     linhasIndice.push(
       pad((i + 1) + ".", 4) +
-      pad(path, 26) + " -> " +
-      pad(arqTxt, 26) +
+      pad(path, 28) + " -> " +
+      pad(arqTxt, 28) +
       pad(ok ? qtdLinhas + " linhas" : "NÃO LIDO", 14) +
       pad(kb, 11) +
       funcao
@@ -212,14 +215,14 @@ async function gerarTudoTxt(progresso = () => {}) {
 
   const cabecalho =
     "====================================================================================\n" +
-    "BACH AI 7.2 — PACOTE COMPLETO DE MÓDULOS E CÓDIGOS EM .TXT (MODO ADM)\n" +
+    "BACH AI 7.8 — PACOTE COMPLETO DE MÓDULOS E CÓDIGOS EM .TXT (MODO ADM)\n" +
     "Gerado em: " + new Date().toLocaleString("pt-BR") + "\n" +
     "Arquivos lidos: " + lidos + " de " + ARQUIVOS.length + "\n" +
     "====================================================================================\n\n" +
-    pad("N°", 4) + pad("ORIGEM", 26) + "    " + pad("DESTINO .TXT", 26) + pad("TAMANHO", 14) + pad("KB", 11) + "FUNÇÃO\n" +
-    "-".repeat(112) + "\n" +
+    pad("N°", 4) + pad("ORIGEM", 28) + "    " + pad("DESTINO .TXT", 28) + pad("TAMANHO", 14) + pad("KB", 11) + "FUNÇÃO\n" +
+    "-".repeat(116) + "\n" +
     linhasIndice.join("\n") + "\n" +
-    "-".repeat(112) + "\n\n";
+    "-".repeat(116) + "\n\n";
 
   const conteudo = cabecalho + blocos.join("\n\n");
   const date = new Date().toISOString().slice(0, 10);
@@ -281,7 +284,7 @@ async function montar(context = {}) {
     ["Palavras aprendidas", quantidade(mente.lex)],
     ["Assuntos lembrados", quantidade(mente.assuntos)],
     ["Fatos cadastrados", context.totalFatos ?? "?"],
-    ["Departamentos no catálogo", 38],
+    ["Departamentos no catálogo", 39],
     ["Arquivos de código listados", ARQUIVOS.length]
   ];
 
@@ -301,7 +304,7 @@ async function montar(context = {}) {
 
   const backup = {
     bach: {
-      versao: "7.2",
+      versao: "7.8",
       geradoEm: new Date().toISOString()
     },
     tabelas: {
