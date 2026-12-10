@@ -1,13 +1,11 @@
-/* BACH AI 7.1 — NLU NEURAL & AUTO-APRENDIZADO CONTÍNUO
- * 100% BACH AI própria (sem IAs externas).
- * - Alinhado com rede_neural.js?v=3, brain.js?v=71 e fatos.js?v=71.
- * - Bloqueia disparos aleatórios de pesquisa em conversas, citações (ctx.alvo) e frases em 1ª pessoa.
+/* BACH AI 7.6 — NLU NEURAL & AUTO-APRENDIZADO CONTÍNUO
+ * Alinhado com rede_neural.js?v=76, brain.js?v=76, fatos.js?v=76 e saberes_pro.js?v=76.
  */
 
-import { RedeNeural, INTENCOES } from "./rede_neural.js?v=3";
-import { RizikBrain } from "./brain.js?v=71";
-import { Fatos } from "./fatos.js?v=71";
-import { SaberesPro } from "./saberes_pro.js?v=1";
+import { RedeNeural, INTENCOES } from "./rede_neural.js?v=76";
+import { RizikBrain } from "./brain.js?v=76";
+import { Fatos } from "./fatos.js?v=76";
+import { SaberesPro } from "./saberes_pro.js?v=76";
 
 const K_CLOUD = "bach_cloud_url_v1";
 const DEFAULT_CLOUD_URL = "";
@@ -160,7 +158,7 @@ function normBasico(t) {
 }
 
 function pareceDesabafoOuConversa(tn) {
-  return /\b(estou|to|tou|fui|estava|tava|trabalh\w*|turno|mandado|mandaram|demitid\w*|odio|raiva|triste|mal|cansad\w*|queria que|era pra|falasse|dissesse|respondesse|dialogo|conversar|testar|nao quero|vc|voce|bach|meu dia|hoje eu|ontem eu|aconteceu|comprei|briguei|amig[oa]|namorad[oa]|familia|escola|prova|dinheiro|eu|digo|disse|falei|respondi|resposta|pergunta|referente|sua|seu|e ai|ss|poderia|mandar|mando|vaga|vagas|lembra|inicio|comeco|certo|legal|gostei|erros)\b/.test(tn);
+  return /\b(estou|to|tou|fui|estava|tava|trabalh\w*|turno|mandado|mandaram|demitid\w*|odio|raiva|triste|mal|cansad\w*|queria que|era pra|falasse|dissesse|respondesse|dialogo|dialogos|conversar|testar|nao quero|vc|voce|bach|meu dia|hoje eu|ontem eu|aconteceu|comprei|briguei|amig[oa]|namorad[oa]|familia|escola|prova|dinheiro|eu|digo|disse|falei|respondi|resposta|pergunta|referente|sua|seu|e ai|ss|poderia|mandar|mando|vaga|vagas|lembra|inicio|comeco|certo|legal|gostei|erros|resolva|analisa|analiza|errado)\b/.test(tn);
 }
 
 function parecePedidoInformacional(raw, tn) {
