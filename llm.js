@@ -1,6 +1,6 @@
-/* BACH AI 7.2 — Motor Nativo 100% Próprio
+/* BACH AI 7.8 — Motor Nativo 100% Próprio
  * Criada do zero por Rizik — sem modelos ou APIs de IAs externas.
- * Coordena o perfil do motor local (Rede Neural + Memória + Inteligência Unificada + Pesquisa Web).
+ * Coordena o perfil do motor local (Rede Neural + DST + Inteligência Unificada + Pesquisa Multi-Motores).
  */
 
 const K_ENGINE = "bach_engine_prefs_v1";
@@ -9,7 +9,7 @@ const DEFAULT_CFG = {
   provider: "bach-nativa",
   key: "",
   url: "",
-  model: "BACH-AI-7.2",
+  model: "BACH-AI-7.8",
   reasoningDepth: "normal" // "rapido" | "normal" | "profundo"
 };
 
@@ -48,7 +48,7 @@ function hasModel() {
 
 function label() {
   const c = loadPrefs();
-  return "BACH AI 7.2 (Motor Próprio • " + c.reasoningDepth + ")";
+  return "BACH AI 7.8 (Motor Próprio • " + c.reasoningDepth + ")";
 }
 
 function command(raw) {
@@ -61,7 +61,7 @@ function command(raw) {
     return {
       handled: true,
       secret: true,
-      text: "🧠 A **BACH AI** não usa chaves externas — ela opera 100% com cérebro, rede neural, memória e pesquisa próprios."
+      text: "🧠 A **BACH AI** não usa chaves externas — ela opera 100% com cérebro, rede neural, DST e pesquisa próprios."
     };
   }
 
@@ -80,8 +80,8 @@ function command(raw) {
     handled: true,
     secret: false,
     text: "🧠 **MOTOR PRÓPRIO DA BACH AI**\n" +
-      "• Motor ativo: **BACH AI 7.2 (100% Própria)**\n" +
-      "• Arquitetura: **Rede Neural MLP + Inteligência Unificada + Memória Contínua + 38 Departamentos + Pesquisa Web**\n" +
+      "• Motor ativo: **BACH AI 7.8 (100% Própria)**\n" +
+      "• Arquitetura: **Rede Neural MLP + Gerenciador de Diálogo (DST) + Memória 3 Camadas + 40 Departamentos + Pesquisa Multi-Motores**\n" +
       "• Profundidade atual: **`" + c.reasoningDepth + "`**\n" +
       "• Dependências de IAs externas: **Nenhuma (100% independente)**\n\n" +
       "Ajuste o ritmo com: `/ia rapido`, `/ia normal` ou `/ia profundo`."
