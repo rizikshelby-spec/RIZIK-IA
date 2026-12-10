@@ -1,4 +1,4 @@
-/* BACH AI 7.8 — AUTOCORRETOR NATURAL & TOM ADAPTATIVO */
+/* BACH AI 7.8 — AUTOCORRETOR NATURAL & REPROCESSAMENTO COM * */
 
 import { RizikBrain } from "./brain.js?v=78";
 
@@ -48,6 +48,47 @@ const norm = t => String(t || "").slice(0, 600).toLowerCase().normalize("NFD")
   .trim();
 
 const reduzirRepetidas = t => String(t || "").slice(0, 600).toLowerCase().replace(/([a-zà-ÿ])\1{2,}/g, "$1");
+
+function distSimples(a, b) {
+  const m = a.length, n = b.length;
+  if (!m) return n;
+  if (!n) return m;
+  let prev = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    const cur = [i];
+    for (let j = 1; j <= n; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    prev = cur;
+  }
+  return prev[n];
+}
+
+function aplicarCorrecaoNaFraseAnterior(fraseAnt, correcao) {
+  const corrNorm = norm(correcao);
+  const palavrasCorr = corrNorm.split(" ").filter(Boolean);
+  if (palavrasCorr.length !== 1) return correcao;
+  const alvoCorr = palavrasCorr[0];
+  const tokensOrig = String(fraseAnt || "").trim().split(/\s+/);
+  if (tokensOrig.length <= 1) return correcao;
+
+  let melhorIdx = -1, melhorDist = 99;
+  for (let i = 0; i < tokensOrig.length; i++) {
+    const tkNorm = norm(tokensOrig[i]);
+    if (!tkNorm) continue;
+    const d = distSimples(tkNorm, alvoCorr);
+    const lim = Math.max(2, Math.floor(Math.max(tkNorm.length, alvoCorr.length) * 0.45));
+    if (d > 0 && d <= lim && d < melhorDist) {
+      melhorDist = d;
+      melhorIdx = i;
+    }
+  }
+  if (melhorIdx >= 0) {
+    tokensOrig[melhorIdx] = correcao;
+    return tokensOrig.join(" ");
+  }
+  return null;
+}
 
 const RE_RECLAMACAO = /^(?:erro|errou|errado|errada|falso|incorreto|viajou)$|^(?:outro erro|mais um erro|outro bug|deu erro|so erro)(?:\s+tambem)?$|\b(voce errou|errou de novo|errou dnv|continua errando|outro erro|mais um erro|e errou ainda|para de errar|esses erros|nesses erros|erros atrais|erros atras|tudo errado|tudo esta errado|tudo ta errado|ta erra(?:do)?\s+(?:voce)?\s*todo|erra(?:ndo)?\s+(?:tudo|todo|toda)|voce\s+(?:todo|tudo)\s+errad[oa]|(?:voce|tu)\s+piorou|piorou\s+(?:muito|agora|demais)|(?:tu|voce)\s+buga|bugando|perde(?:u)?\s+o\s+foco|nao foi isso|nao era isso|falei uma coisa e (?:voce|tu) (?:falou |respondeu )?outra|fugiu do assunto|saiu do assunto|mudou de assunto|nada a ver|nada aver|nada haver|nao entende|nao entendeu|nunca entende|nao capta|respondeu errado|respondeu outra coisa|falou errado|disse errado|ta errado|esta errado|nao mandei pesquisar|nao pedi pesquisa|nao pedi para pesquisar|nao era para pesquisar|nao mandei voce falar|nao mandei falar|nao pedi para voce falar|nao te mandei falar|nao pedi isso|nem disse isso|texto do nada|isso ta errado|fazendo pesquisa|fazer pesquisa agora|para de pesquisar|so pesquisa|o que (?:voce )?nao entendeu|senha bosta|chatao|pqp bach|o droga|voce e burro|voce e burra)\b/;
 
@@ -240,13 +281,25 @@ function processarSeguimentoDeCorrecao(texto, history = []) {
   const raw = String(texto || "").trim();
   if (!raw || ehEntradaSensivel(raw)) return null;
 
-  if (/\*$/.test(raw) && raw.length <= 60) {
-    const limpoAst = raw.replace(/\*+$/, "").trim();
-    const ultUser = [...(Array.isArray(history) ? history : [])].reverse().find(m => m && m.type === "user" && m.text !== raw);
-    if (ultUser) {
+  // Correção com asterisco no final ou início (ex.: "Choque*" ou "*Choque") -> reprocessa a frase anterior corrigida
+  const mAst = raw.match(/^(?:\*([^*]+)|([^*]+)\*)$/);
+  if (mAst && raw.length <= 60) {
+    const limpoAst = (mAst[1] || mAst[2] || "").trim();
+    const ultUser = [...(Array.isArray(history) ? history : [])].reverse().find(m => m && m.type === "user" && m.text !== raw && !ehEntradaSensivel(m.text) && String(m.text).length <= 300);
+    if (ultUser && limpoAst) {
       const a = norm(ultUser.text).split(" ");
       const b = norm(limpoAst).split(" ");
-      if (a.length === 1 && b.length === 1 && a[0] !== b[0] && a[0].length >= 2 && b[0].length >= 2) RizikBrain.learnSynonym?.(a[0], b[0]);
+      if (a.length === 1 && b.length === 1 && a[0] !== b[0] && a[0].length >= 2 && b[0].length >= 2) {
+        RizikBrain.learnSynonym?.(a[0], b[0]);
+      }
+      const novaQuery = aplicarCorrecaoNaFraseAnterior(ultUser.text, limpoAst);
+      if (novaQuery && norm(novaQuery) !== norm(ultUser.text)) {
+        return {
+          tipo: "reprocessar",
+          query: novaQuery,
+          aviso: "🔄 Entendi a correção para **“" + novaQuery + "”** — respondendo agora:"
+        };
+      }
     }
     return { tipo: "direto", texto: "Entendi a correção (“" + limpoAst + "”). Pode continuar." };
   }
