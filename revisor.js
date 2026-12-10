@@ -1,6 +1,6 @@
-/* BACH AI 5.5 — REVISOR FIEL BLINDADO (Ortografia, Sílabas, Código e Avaliação de Sites)
- * Remove strings, template literals, regexes e comentários antes de auditar código JS,
- * evitando falsos positivos em blocos de exemplo ou expressões regulares.
+/* BACH AI 7.6 — REVISOR FIEL BLINDADO (Ortografia, Sílabas, Código e Avaliação de Sites)
+ * Remove strings, template literals, regexes e comentários antes de auditar código JS.
+ * Ignora limpeza segura .innerHTML = "" para evitar falsos positivos.
  */
 
 const VOGAIS = "aáàâãeéêiíoóôõuúüy";
@@ -216,7 +216,7 @@ function revisarPortugues(texto) {
 
 function limparCodigoJS(src) {
   let out = "";
-  let estado = "normal"; // normal | sq | dq | tpl | line | block | regex | regex_class
+  let estado = "normal";
   let prevToken = "";
 
   for (let i = 0; i < src.length; i++) {
@@ -291,9 +291,12 @@ function revisarCodigoFiel(codigo) {
 
   linhasLimpas.forEach((l, idx) => {
     const n = idx + 1;
+    const linhaBruta = linhasBrutas[idx] || "";
     if (/\bvar\s+/.test(l)) erros.push("• Linha " + n + ": usa `var` (prefira `let` ou `const`).");
     if (/[^=!<>]==[^=]/.test(l)) erros.push("• Linha " + n + ": usa `==` (prefira `===` para evitar bugs de tipo).");
-    if (/\.innerHTML\s*=/.test(l)) erros.push("• Linha " + n + ": usa `.innerHTML =` (cuidado com XSS; prefira `.textContent` para textos).");
+    if (/\.innerHTML\s*=/.test(l) && !/\.innerHTML\s*=\s*(?:""|''|``)\s*(?:;|$)/.test(linhaBruta)) {
+      erros.push("• Linha " + n + ": usa `.innerHTML =` (cuidado com XSS; prefira `.textContent` para textos).");
+    }
     if (/\beval\s*\(|new\s+Function\s*\(/.test(l)) erros.push("• Linha " + n + ": usa `eval`/`Function` (risco de segurança).");
     if (/\bconsole\.log\s*\(/.test(l)) erros.push("• Linha " + n + ": `console.log` de debug deixado no código.");
   });
