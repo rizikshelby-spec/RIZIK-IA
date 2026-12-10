@@ -1,7 +1,6 @@
-/* BACH AI 7.7 — SABEDORIA UNIVERSAL & RACIOCÍNIO COTIDIANO (Módulo 45)
- * - Entende frases naturais ("me fala sobre...", "é preciso comprar...", "preços de...", listas de temas).
- * - Responde biologia/animais, segurança elétrica, preços médios no Brasil, utilidades de casa e tutoriais práticos.
- * - Corrige erros comuns de digitação em português sem alterar códigos ou comandos.
+/* BACH AI 7.8 — SABEDORIA UNIVERSAL & RACIOCÍNIO COTIDIANO (Módulo 45)
+ * - Entende frases naturais ("é preciso comprar...", "preços de...", segurança elétrica, biologia).
+ * - Corrige erros comuns de digitação em português sem quebrar siglas ou palavras em inglês.
  */
 
 function corrigirTextoComum(texto) {
@@ -10,10 +9,10 @@ function corrigirTextoComum(texto) {
     return s;
   }
   return s
-    .replace(/\beo\b/gi, "e o")
-    .replace(/\bea\b/gi, "e a")
-    .replace(/\beos\b/gi, "e os")
-    .replace(/\beas\b/gi, "e as")
+    .replace(/\beo\b/g, "e o")
+    .replace(/\beos\b/g, "e os")
+    .replace(/\beas\b/g, "e as")
+    .replace(/\bea\s+(?=(?:minha|sua|nossa|outra|mesma|casa|moto|agua|água|luz|vida|hora|parte|gente|coisa|pessoa|musica|música|foto|historia|história|diferenca|diferença)\b)/gi, "e a ")
     .replace(/\b(?:este[cç][aã]o|exte[cç][aã]o|exten[sç][aã]o)\b/gi, "extensão")
     .replace(/\b(levar|tomar|dar|sem)\s+chique\b/gi, "$1 choque")
     .replace(/\boara\b/gi, "para")
@@ -224,16 +223,6 @@ function tratarAnimaisBiologia(t, temaAtivo = "") {
     }
   }
 
-  const mAnimal = t.match(/^(?:me\s+)?(?:fala|fale|conta|conte|explica|explique)\s+(?:algo\s+)?sobre\s+(?:um|uma|o|a|os|as)?\s*(.+)$/);
-  if (mAnimal) {
-    const assunto = mAnimal[1].trim();
-    if (assunto.length >= 2) {
-      return {
-        pesquisarTema: assunto,
-        ultimoTema: assunto
-      };
-    }
-  }
   return null;
 }
 
