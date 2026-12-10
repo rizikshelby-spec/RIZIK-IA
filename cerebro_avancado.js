@@ -1,11 +1,11 @@
-/* BACH AI 7.3 — CÉREBRO AVANÇADO (Diálogo Contínuo, Auto-Revisão & Práticas)
+/* BACH AI 7.4 — CÉREBRO AVANÇADO (Diálogo Contínuo, Auto-Revisão & Práticas)
  * - Revisa o histórico recente do chat para responder com ou sem marcação (↩).
- * - Trata "mudar de assunto", "apagar arquivo", avaliações/escolhas e falhas anteriores.
+ * - Reconhece logs colados, "mudar de assunto", "apagar arquivo" e "te mandei um texto".
  * - 100% BACH AI (sem nomes de outras IAs).
  */
 
 import { AutoGuard } from "./autoguard.js?v=2";
-import { Praticas } from "./praticas.js?v=71";
+import { Praticas } from "./praticas.js?v=74";
 import { FusaoEstilo } from "./fusao_estilo.js?v=71";
 
 const norm = t => String(t || "").slice(0, 1200).toLowerCase().normalize("NFD")
@@ -94,7 +94,7 @@ function senhaRapida(n = 14) {
 
 /* ---------- Recuperação de Contexto Real & Revisão do Chat ---------- */
 
-const RE_RUIDO_HIST = /^(?:ue+|uai+|oxe+|oxente|ah+|oh+|eh+|mas eu falei|eu ja falei|ja falei|mas ja escrevi|ja escrevi|me diga|o que eu faco|e agora|vc que nao entende|voce que nao entende|vc nao entende|nao entende e|vc errando|voce errou|vc erra|outro erro|outro erro tambem|pesquisa errada|busca errada|pesquise|pesquisa|procure|procura|busque|busca|certo procure|ok pesquise|burr[oa]|idiota|copiar|sim|nao|nao quero|nada|mudar de assunto|mude de assunto|quero mudar de assunto|nem se vc procurar mais|eu to te respondendo.*|o deus|mds|pqp|crlh|tabom|ok|certo|legal|erros|entendi|sei sei|so resumiu|k+a*s*k*.*|h+a+h+a+.*|r+s+r+s+.*|dormir kkk)$/;
+const RE_RUIDO_HIST = /^(?:ue+|uai+|oxe+|oxente|ah+|oh+|eh+|mas eu falei|eu ja falei|ja falei|mas ja escrevi|ja escrevi|me diga|o que eu faco|e agora|vc que nao entende|voce que nao entende|vc nao entende|nao entende e|vc errando|voce errou|vc erra|outro erro|outro erro tambem|pesquisa errada|busca errada|pesquise|pesquisa|procure|procura|busque|busca|certo procure|ok pesquise|burr[oa]|idiota|copiar|sim|nao|nao quero|nada|mudar de assunto|mude de assunto|quero mudar de assunto|nao mandei voce falar|nem se vc procurar mais|eu to te respondendo.*|o deus|mds|pqp|crlh|tabom|ok|certo|legal|erros|entendi|sei sei|so resumiu|k+a*s*k*.*|h+a+h+a+.*|r+s+r+s+.*|dormir kkk)$/;
 
 function recuperarUltimoAssuntoReal(history) {
   const h = Array.isArray(history) ? history : [];
@@ -162,6 +162,7 @@ function encontrarContextoDaCitacao(history, alvo) {
 
 function extrairTemaDeResposta(texto) {
   const s = String(texto || "");
+  if (/^===\s*(?:CONVERSA|CENTRAL)/i.test(s.trim()) || /👤 Você:[\s\S]*🧠 BACH:/i.test(s)) return "";
   const m1 = s.match(/Análise (?:Equilibrada|Concreta)\s*[—:-]\s*([^\n*]+)/i);
   if (m1) return m1[1].replace(/\*\*/g, "").trim();
   const m2 = s.match(/detalhes específicos de\s*\*\*([^*]+)\*\*/i);
@@ -417,10 +418,7 @@ const FILMES_COMERCIAIS_RE = /\b(vingadores|avengers|homem aranha|spider man|bat
 
 async function tratarPedidoMidiaBaixar(t, raw) {
   if (/\btorrent\b/i.test(t)) {
-    return {
-      texto: "⚖️ **Sobre torrents:**\n\n• **Não busco nem indico torrents piratas** de conteúdos protegidos.\n• Para **mídias livres e legais**, peça ex.: `baixar filme chaplin` ou `baixar video nasa`!",
-      origem: "⚖️ mídia legal"
-    };
+    return { texto: "⚖️ **Sobre torrents:**\n\n• **Não busco nem indico torrents piratas** de conteúdos protegidos.\n• Para **mídias livres e legais**, peça ex.: `baixar filme chaplin` ou `baixar video nasa`!", origem: "⚖️ mídia legal" };
   }
 
   const m = raw.match(/^(?:como\s+)?(?:baixa[r]?|abaixa[r]?|faz(?:er)?\s+download\s+d[eoa]s?|manda(?:r)?|pega(?:r)?|envia(?:r)?|quero(?:\s+baixar)?)\s+(?:um|uma|o|a|os|as|uns|umas)?\s*(fotos?|imagens?|imagem|wallpaper|m[uú]sicas?|msc|[áa]udios?|sons?|v[íi]deos?|filmes?|funk|sertanejo|rap|trap|rock|pagode|eletr[oô]nica)(?:\s+(?:dos|das|nos|nas|de|do|da|sobre|para|chamado|chamada))?\s*(.*)$/i);
@@ -465,12 +463,8 @@ async function tratarPedidoMidiaBaixar(t, raw) {
 
   if (/\b(video|videos|filme|filmes)\b/.test(tipoRaw)) {
     const ehFilme = /filme/.test(tipoRaw);
-    if (ehFilme && !termoBruto) {
-      return { texto: "🎬 Qual filme você procura? Para clássicos em domínio público peça ex.: `baixar filme chaplin`.", origem: "🎬 filmes" };
-    }
-    if (ehFilme && FILMES_COMERCIAIS_RE.test(norm(termoBruto))) {
-      return { texto: "🎬 **“" + termoBruto + "”** é protegido por direitos autorais — disponível oficialmente em **Disney+**, **Netflix**, **Prime Video**, **Max** ou **YouTube Filmes**.", origem: "🎬 filmes" };
-    }
+    if (ehFilme && !termoBruto) return { texto: "🎬 Qual filme você procura? Para clássicos em domínio público peça ex.: `baixar filme chaplin`.", origem: "🎬 filmes" };
+    if (ehFilme && FILMES_COMERCIAIS_RE.test(norm(termoBruto))) return { texto: "🎬 **“" + termoBruto + "”** é protegido por direitos autorais — disponível oficialmente em **Disney+**, **Netflix**, **Prime Video**, **Max** ou **YouTube Filmes**.", origem: "🎬 filmes" };
     const busca = termoBruto || "natureza espaco";
     const videos = await buscarVideosOuFilmesLivres(busca, ehFilme);
     if (videos.length) {
@@ -827,6 +821,19 @@ function autoRevisarErroAnterior(t, ctx) {
 async function responderSobreCitacao(t, raw, ctx) {
   const alvo = String(ctx.alvo || "").trim();
   if (!alvo) return null;
+
+  // Se o trecho citado for um log/histórico colado no chat
+  if (/^===\s*(?:CONVERSA|CENTRAL)/i.test(alvo) || /👤 Você:[\s\S]*🧠 BACH:/i.test(alvo)) {
+    if (/\b(copia|copiar)\b/.test(t)) {
+      return { texto: "Aqui está o registro citado completo:\n\n" + wrapCodeFence(alvo, "txt"), origem: "📋 cópia da citação" };
+    }
+    return {
+      texto: "📋 Isso é um **registro exportado de conversa** (vários blocos de mensagens entre você e mim).\n\nSe quiser **auditar os erros** dele digite `/auditar`, ou mande uma dessas perguntas aqui direto que eu respondo com o motor já corrigido!",
+      origem: "📄 log de conversa",
+      ultimoTema: ""
+    };
+  }
+
   const alvoN = norm(alvo);
   const trecho = alvo.replace(/\s+/g, " ").slice(0, 120);
   const retic = alvo.length > 120 ? "..." : "";
@@ -948,7 +955,6 @@ async function responderContextoConversa(t, s, ctx) {
   const autoRev = autoRevisarErroAnterior(t, ctx);
   if (autoRev) return autoRev;
 
-  // Mudar / trocar de assunto (encerra tema anterior para não travar perguntas futuras)
   if (/^(?:(?:eu\s+)?(?:quero|queria|vamos|bora|pode|pode\s+ser)\s+)?(?:mudar|muda|mude|trocar|troca|troque)\s+(?:o\s+|de\s+)?assunto$/.test(t) ||
       /^(?:outro\s+assunto|esquece\s+esse\s+assunto|deixa\s+esse\s+assunto)$/.test(t)) {
     return {
@@ -960,6 +966,14 @@ async function responderContextoConversa(t, s, ctx) {
 
   if (/^(?:apagar|excluir|deletar)\s+(?:o\s+|um\s+)?(?:arquivo|arquivos|codigo|codigos)$/.test(t)) {
     return { texto: "🗑️ Para apagar um arquivo salvo, veja os nomes com `/arquivos` e depois digite **`/apagar nome_do_arquivo`**.", origem: "📁 arquivos" };
+  }
+
+  if (/\b(?:te mandei|mandei|enviei)\s+(?:um\s+)?(?:texto|codigo|log|historico)\b/.test(t) && /\b(?:manda isso|respondeu isso|responde isso|errado)\b/.test(t)) {
+    return {
+      texto: "Verdade — acabei interpretando uma palavra solta dentro do texto longo que você mandou em vez de tratar como arquivo/registro! Agora já corrigi a ordem para textos longos caírem direto na leitura de documentos.",
+      origem: "🔄 auto-revisão",
+      ultimoTema: ""
+    };
   }
 
   const ultBot = String(ctx.ultimoBot || "").trim();
