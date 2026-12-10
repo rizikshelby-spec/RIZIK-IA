@@ -1,6 +1,5 @@
-/* BACH AI 7.6 - PROGRAMAÇÃO + HUMOR + FALLBACK NATURAL ESTILO CHATGPT/CLAUDE
- * - Sem templates robóticos do tipo "Não captei como X se liga a Y".
- * - Responde naturalmente a comentários sobre o diálogo, mudanças de tema e falas soltas.
+/* BACH AI 7.8 - PROGRAMAÇÃO + HUMOR + FALLBACK NATURAL E CONTEXTUAL
+ * - Aproveita o assunto ativo (lastTopic / lastBotIntent) em vez de cair em respostas robóticas.
  */
 
 const norm = t => String(t || "").toLowerCase().normalize("NFD")
@@ -16,7 +15,7 @@ const TOPICOS = [
   { amb: true, k: ["variavel", "variaveis", "const", "let"], t: "📦 Variável é um nome associado a um valor na memória.\n\nJavaScript:\nlet idade = 20;\nconst nome = \"Ana\";\n\nPython:\nidade = 20\nnome = \"Ana\"\n\nPrefira `const` quando a referência não vai mudar." },
   { amb: true, k: ["funcao", "funcoes", "function", "def"], t: "⚙️ Função é um bloco reutilizável que recebe entradas e devolve um resultado.\n\nJavaScript:\nfunction soma(a, b) {\n  return a + b;\n}\n\nPython:\ndef soma(a, b):\n    return a + b" },
   { amb: true, k: ["loop", "loops", "laco", "repeticao", "for", "while"], t: "🔁 Loop repete um bloco enquanto uma condição valer.\n\nJavaScript:\nfor (let i = 0; i < 5; i++) {\n  console.log(i);\n}\n\nPython:\nfor i in range(5):\n    print(i)" },
-  { amb: true, k: ["condicional", "condicionais", "if", "else", "se senao"], t: "🔀 Condicional escolhe o fluxo conforme uma condição booleana.\n\nJavaScript:\nif (idade >= 18) {\n  console.log(\"Maior\");\n} else {\n  console.log(\"Menor\");\n}" },
+  { amb: true, k: ["condicional", "condicionais", "if", "else", "se senao"], t: "🔀 Condicional escolhe o fluxo conforme uma condição verdadeira ou falsa.\n\nJavaScript:\nif (idade >= 18) {\n  console.log(\"Maior\");\n} else {\n  console.log(\"Menor\");\n}" },
   { amb: true, k: ["array", "arrays", "lista", "listas", "vetor"], t: "📋 Array (ou lista) organiza vários valores em sequência.\n\nJavaScript:\nconst frutas = [\"maçã\", \"uva\"];\nfrutas.push(\"pera\");\n\nPython:\nfrutas = [\"maçã\", \"uva\"]\nfrutas.append(\"pera\")" },
   { amb: true, k: ["objeto", "objetos", "dicionario", "dict", "json"], t: "🗂️ Objeto (JS) ou dicionário (Python) guarda pares chave → valor.\n\nJavaScript:\nconst pessoa = { nome: \"Ana\", idade: 20 };\nJSON.stringify(pessoa);" },
   { amb: true, k: ["classe", "classes", "orientacao a objetos", "poo", "oop"], t: "🏗️ Classe define um molde de dados e comportamentos.\n\nclass Pessoa {\n  constructor(nome) { this.nome = nome; }\n  falar() { return \"Oi, sou \" + this.nome; }\n}" },
@@ -186,6 +185,7 @@ function desconhecido(t = "", ctx = {}) {
   const em = ctx?.session?.emotion || ctx?.mood || "neutro";
   const sit = ctx?.session?.situation?.resumo || "";
   const lastIntent = ctx?.session?.lastBotIntent || "";
+  const lastTopic = ctx?.session?.lastTopic || ctx?.ultimoTema || "";
   const lastItems = Array.isArray(ctx?.session?.lastItems) ? ctx.session.lastItems : [];
 
   if (/^(?:sair|fechar|encerrar|voltar|parar|cancelar)$/.test(n)) {
@@ -239,6 +239,10 @@ function desconhecido(t = "", ctx = {}) {
       return "Situação chata mesmo. Me conta o que aconteceu depois disso para eu tentar ajudar de forma prática.";
     }
     return "Entendi — e o que você quer fazer a partir disso agora?";
+  }
+
+  if (lastTopic && raw.split(/\s+/).length <= 6) {
+    return "Sobre **" + lastTopic + "**: você quer que eu explique outro ponto, busque na internet ou mude de assunto?";
   }
 
   if (/\?\s*$/.test(raw)) {
