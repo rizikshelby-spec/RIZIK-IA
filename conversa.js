@@ -1,7 +1,7 @@
-/* BACH AI 7.1 — Conversa Inteligente, Consciente & Empática (Estilo Claude + ChatGPT)
- * - Alinhado com brain.js?v=71.
- * - Mantém consciência do último tópico, lista de itens e pergunta pendente do bot.
- * - Elimina frases genéricas tipo "pode mandar a próxima mensagem quando quiser".
+/* BACH AI 7.2 — Conversa Inteligente, Consciente & Empática
+ * - Mantém consciência do último tópico, lista de itens e pergunta pendente do bot (sem precisar marcar ↩).
+ * - Corrige falso positivo de "erro/errei" em frases como "Outro erro".
+ * - Linguagem natural, estruturada e direta.
  */
 
 import { RizikBrain } from "./brain.js?v=71";
@@ -187,7 +187,7 @@ function extrairMemoriaDoChat(ctx) {
   let ultimoAssuntoReal = "";
   for (let i = assuntos.length - 1; i >= 0; i--) {
     const na = norm(assuntos[i]);
-    if (!/^(errou|burr|pqp|crlh|nada a ver|nao mandei|fala mais|continua|ok|sim|nao|certo|legal|erros)$/.test(na)) {
+    if (!/^(errou|outro erro|burr|pqp|crlh|nada a ver|nao mandei|fala mais|continua|ok|sim|nao|certo|legal|erros)$/.test(na)) {
       ultimoAssuntoReal = assuntos[i];
       break;
     }
@@ -230,7 +230,7 @@ function resumoSessaoCompleta(ctx) {
 
 const TEMAS_ARGUMENTO = [
   {
-    re: /\b(inteligencia artificial|as ias?|chatgpt|claude|robo|robos|automacao)\b.*\b(emprego|trabalho|substituir|dominar|perigo|futuro|bom|ruim|ajuda|melhor|parecido)\b|\b(o que (?:voce|vc) acha d[aeo]s? ias?|ias? vao dominar)\b/,
+    re: /\b(inteligencia artificial|as ias?|robo|robos|automacao)\b.*\b(emprego|trabalho|substituir|dominar|perigo|futuro|bom|ruim|ajuda|melhor|parecido)\b|\b(o que (?:voce|vc) acha d[aeo]s? ias?|ias? vao dominar)\b/,
     resp: () =>
       "A questão central sobre IA é menos 'robôs substituindo tudo' e mais **mudança de onde está o valor**: tarefas repetitivas e rascunhos ficam rápidos, enquanto julgamento crítico, contexto real e responsabilidade continuam humanos.\n\n" +
       "Quem trata IA como substituta do próprio raciocínio tende a produzir coisa genérica; quem usa como ferramenta de aceleração ganha escala. Você está pensando nisso pelo lado profissional ou técnico?"
@@ -278,7 +278,7 @@ const TEMAS_ARGUMENTO = [
       "Mesmo quando a rotina aperta, proteger uma janela fixa de descanso e diminuir tela forte antes de deitar ajuda o corpo a recuperar ritmo. Quantas horas você tem conseguido dormir?"
   },
   {
-    re: /\b(passado|arrependimento|erro|errei|culpa|se eu tivesse|voltar no tempo)\b/,
+    re: /\b(arrependimento|me arrependo|me arrependi|culpa|se eu tivesse|voltar no tempo|escolha do passado|errei feio na vida|errei com ela|errei com ele)\b/,
     resp: () =>
       "Avaliar uma escolha antiga com a clareza que você só ganhou depois é injusto consigo mesmo. Naquele momento você decidiu com as informações e o estado emocional que tinha.\n\n" +
       "O passado funciona melhor como referência do que ajustar daqui pra frente. Tem alguma decisão específica pesando agora?"
@@ -417,7 +417,44 @@ function responderContextoSituacional(t, raw, ctx, sess) {
 
 function responderPerguntaPendente(t, raw, ctx, sess) {
   const qBot = norm(sess?.lastBotQuestion || "");
-  if (!qBot || t.split(" ").length > 10) return null;
+  const lastIntent = sess?.lastBotIntent || "";
+  const lastTopic = sess?.lastTopic || ctx.ultimoTema || "";
+  if ((!qBot && !lastIntent) || t.split(" ").length > 10) return null;
+
+  if (lastIntent === "pediu_categoria_rec") {
+    if (/\b(filme|filmes)\b/.test(t)) {
+      RizikBrain.updateSessionState?.({ lastBotIntent: "recomendacao", lastBotQuestion: "" });
+      return FILMES_LISTA;
+    }
+    if (/\b(anime|animes)\b/.test(t)) {
+      RizikBrain.updateSessionState?.({ lastBotIntent: "recomendacao", lastBotQuestion: "" });
+      return ANIMES_LISTA;
+    }
+    if (/\b(musica|musicas|som)\b/.test(t)) {
+      RizikBrain.updateSessionState?.({ lastBotIntent: "recomendacao", lastBotQuestion: "" });
+      return "🎶 **Recomendações de Música Brasileira:**\n\n" + MUSICAS_BR.mpb + "\n\n" + MUSICAS_BR.rock + "\n\n" + MUSICAS_BR.rap;
+    }
+  }
+
+  if (!qBot) return null;
+
+  if (/^(?:nao quero|nao preciso|deixa|deixa quieto|esquece|nenhum|nenhuma|nada|nao obg|nao obrigado)$/.test(t)) {
+    RizikBrain.updateSessionState?.({ lastBotQuestion: "", lastTopic: "" });
+    return "Tranquilo! Fechamos esse assunto então. Quando quiser falar de outra coisa, é só mandar.";
+  }
+
+  if (/tentando programar|programar algo no celular|escolhendo por qual linguagem|termux/.test(qBot)) {
+    RizikBrain.updateSessionState?.({ lastBotQuestion: "" });
+    if (/\b(ja tentei|tentei|sim|ja|usei|mexi|fiz)\b/.test(t) && !/\b(nao|nunca)\b/.test(t)) {
+      return "Que massa! E como foi a experiência pelo celular? Você usou algum editor ou terminal (como **Termux** ou **Acode**), ou travou em alguma parte específica — tipo digitação, lógica ou rodar o projeto?";
+    }
+    if (/\b(ainda nao|nao tentei|nunca|nao|escolhendo|comecar)\b/.test(t)) {
+      return "Boa! Para começar leve direto no celular, dois caminhos funcionam muito bem:\n• **HTML + CSS + JavaScript** — você vê o resultado na hora (dá até pra testar aqui usando `/executar` ou `/preview`).\n• **Python no Termux** — ótimo para lógica e automações rápidas.\n\nQual dos dois combina mais com o que você quer criar?";
+    }
+    if (/\b(termux|python|html|css|js|javascript)\b/.test(t)) {
+      return "Excelente escolha! Se quiser, posso te passar um roteiro passo a passo de **" + raw.trim() + "** no celular ou gerar um mini projeto prático para você testar agora.";
+    }
+  }
 
   if (/dormiu bem|noite de sono/.test(qBot)) {
     if (/^(sim|dormi|muito bem|otimo|bem|demais|bastante|de boa)$/.test(t)) {
@@ -503,9 +540,26 @@ function responderPerguntaPendente(t, raw, ctx, sess) {
     }
   }
 
-  if (/^(?:nao|nem|nao precisa|deixa|ta bom assim)$/.test(t)) {
+  // Fallback inteligente para qualquer pergunta aberta que a BACH fez no turno anterior
+  if (/^(?:sim|ja|ja tentei|ja fiz|tentei|tenho|quero|pode|claro|com certeza)$/.test(t)) {
     RizikBrain.updateSessionState?.({ lastBotQuestion: "" });
-    return "Combinado! Se surgir outra dúvida ou assunto, estou por aqui.";
+    return lastTopic
+      ? "Certo! Dentro de **" + lastTopic + "**, o que você quer ajustar, tirar dúvida ou colocar em prática agora?"
+      : "Combinado! Me diga o próximo detalhe que eu sigo daqui.";
+  }
+
+  if (/^(?:nao|ainda nao|nao tentei|nunca|nao tenho|nao fiz)$/.test(t)) {
+    RizikBrain.updateSessionState?.({ lastBotQuestion: "" });
+    return lastTopic
+      ? "Entendido! Se quiser, posso te passar um passo a passo bem simples para começar com **" + lastTopic + "** do zero."
+      : "Tranquilo! Se quiser ir por outro caminho ou perguntar outra coisa, é só falar.";
+  }
+
+  if (/^(?:os dois|ambos|tanto faz|qualquer um|mais ou menos)$/.test(t)) {
+    RizikBrain.updateSessionState?.({ lastBotQuestion: "" });
+    return lastTopic
+      ? "Boa — dá para unir as duas coisas em **" + lastTopic + "**. Quer que eu resuma o melhor caminho prático?"
+      : "Certo! Me diga qual parte prefere começar primeiro.";
   }
 
   return null;
@@ -843,7 +897,7 @@ function responder(texto, ctx = {}) {
   if (/\b(quantos anos voce tem|qual (e )?(a )?sua idade|quando voce nasceu)\b/.test(t)) return "Fui criada por Rizik em 2026 e sigo evoluindo continuamente.";
   if (/\bvoce (tem )?(sentimentos?|emocoes|consciencia|alma)\b/.test(t)) return "Não tenho emoções biológicas, mas acompanho seu tom e o contexto da conversa para responder com respeito e clareza.";
   if (/\bvoce (dorme|come|cansa|sonha)\b/.test(t)) return "Não durmo nem canso — fico disponível sempre que você abrir a página.";
-  if (/\b(cor|comida|filme|musica|animal|jogo) favorit[oa]\b/.test(t) && /\b(voce|sua|seu)\b/.test(t)) return "Roxo é a cor padrão da BACH (e o tema neon também fica ótimo). Qual é a sua?";
+  if (/\b(cor|comida|filme|musica|animal|jogo) favorit[oa]\b/.test(t) && /\b(voce|sua|seu)\b/.test(t)) return "Roxo é a cor clássica da BACH (e o tema padrão escuro combina com tudo). Qual é a sua?";
   if (/qual (e )?o sentido da vida/.test(t)) return "Na ficção dizem 42. Na prática, costuma envolver propósito no que você constrói, curiosidade para aprender e boas relações ao redor.";
 
   if (/(curiosidade|fato curioso|algo interessante|me surpreend|voce sabia|me conta (algo|uma coisa)|me ensina (algo|uma coisa))/.test(t)) {
