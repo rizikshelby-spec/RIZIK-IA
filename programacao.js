@@ -1,7 +1,7 @@
-/* BACH AI 7.0 - PROGRAMAÇÃO + HUMOR + FALLBACK NATURAL INTELIGENTE
- * - Remove o fallback robótico "monto a solução completa" em desejos gerais ("quero ...").
- * - Normaliza "jkk", "entendii", "fletando", "caburador", "peneu".
- * - Mantém resposta acolhedora e natural para letras soltas, gírias e continuações do chat.
+/* BACH AI 7.1 - PROGRAMAÇÃO + HUMOR + FALLBACK CONSCIENTE
+ * - Mantém detecção de fala cotidiana (tudo, vou/pretendo, comprei/ganhei, emoção)
+ *   somada à consciência de sessão (lastBotIntent, lastTopic, lastItems).
+ * - Remove respostas vagas/robóticas.
  */
 
 const norm = t => String(t || "").toLowerCase().normalize("NFD")
@@ -142,15 +142,10 @@ function ehTeclaOuNumeroSolto(raw) {
   if (!s) return true;
   const n = norm(s);
   if (!n || /^[\d\s]+$/.test(n)) return true;
-
   const hasWeirdPunct = /[;[\]~´`\\/=_+*<>{}|]|\.{2,}|^\.|^[.,]|,[a-z]|[a-z],[.,;]?$/i.test(s);
   const toks = n.split(/\s+/).filter(Boolean);
-
   if (toks.length === 1) return tokenRuido(toks[0], hasWeirdPunct);
-  if (toks.length <= 3) {
-    if (toks.every(tk => tokenRuido(tk, hasWeirdPunct))) return true;
-    if (hasWeirdPunct && toks.every(tk => tk.length <= 2)) return true;
-  }
+  if (toks.length <= 3 && toks.every(tk => tokenRuido(tk, hasWeirdPunct))) return true;
   return false;
 }
 
@@ -175,26 +170,13 @@ function desconhecido(t = "", ctx = {}) {
       if (!letrasRecentes.includes(letra)) letrasRecentes.push(letra);
       letrasRecentes = letrasRecentes.slice(-6);
     }
-
-    if (ruidosSeguidos === 1) {
-      return escolherInedita([
-        `“${letra}”? Pode detalhar um pouco mais o que você precisa? Estou aqui para ajudar.`,
-        `“${letra}”? Não entendi bem o que você precisa. Pode escrever com mais detalhes, por favor?`
-      ], ctx);
-    }
-
-    if (ruidosSeguidos === 2) {
-      return `“${letra}”? Não entendi bem o que você precisa. Pode escrever com mais detalhes, por favor?`;
-    }
-
+    if (ruidosSeguidos <= 2) return `“${letra}”? Se foi digitação sem querer tudo bem — pode mandar o que queria dizer.`;
     if (ruidosSeguidos === 3 && letrasRecentes.length >= 2) {
-      return `Oi! Percebi que você enviou só algumas letras soltas (${letrasRecentes.join(", ")}...). Está tudo bem? Se quiser conversar sobre alguma coisa específica, é só me contar. 😊`;
+      return `Percebi várias teclas soltas (${letrasRecentes.join(", ")}...). Está testando o teclado ou quer conversar sobre algo específico?`;
     }
-
     return escolherInedita([
-      "Oi de novo! Você está testando o chat ou tem algo em mente para resolvermos agora? Fico à disposição.",
-      "Mais um caractere avulso por aqui 🙂 Quando quiser mandar sua pergunta, receita, plano ou dúvida, é só escrever!",
-      "Estou por aqui! Se precisar de ajuda com mecânica, saúde, viagem, culinária, código ou qualquer dúvida, pode mandar."
+      "Estou por aqui quando quiser mandar uma pergunta ou assunto real.",
+      "Mais caracteres avulsos — quando quiser falar de algum tema, receita, problema ou dúvida, é só escrever."
     ], ctx);
   }
 
@@ -203,21 +185,29 @@ function desconhecido(t = "", ctx = {}) {
   const n = norm(raw);
   const em = ctx?.session?.emotion || ctx?.mood || "neutro";
   const sit = ctx?.session?.situation?.resumo || "";
+  const lastIntent = ctx?.session?.lastBotIntent || "";
+  const lastTopic = ctx?.session?.lastTopic || ctx?.ultimoTema || "";
+  const lastItems = Array.isArray(ctx?.session?.lastItems) ? ctx.session.lastItems : [];
 
   const temSinalEmocionalAtual = /\b(triste|mal|chatead|cansad|exaust|ansios|sozinh|desanimad|dificil|pesado|demitid|mandad|emprego|raiva|odio|problema|desabaf|choro|medo)\b/.test(n);
-  if ((em === "triste" || em === "cansado" || em === "ansioso") && (temSinalEmocionalAtual || (raw.split(/\s+/).length >= 4 && !/^(vc|voce|eu|ele|ela|oi|ola)\b/.test(n)))) {
+  if ((em === "triste" || em === "cansado" || em === "ansioso") &&
+      (temSinalEmocionalAtual || (raw.split(/\s+/).length >= 4 && !/^(vc|voce|eu|ele|ela|oi|ola)\b/.test(n)))) {
     const gancho = sit ? " considerando o que você contou (" + sit + ")" : "";
     return escolherInedita([
-      "Estou te ouvindo" + gancho + ". O que está pesando mais para você nesse momento?",
-      "Faz sentido sentir isso" + gancho + ". Se quiser organizar os próximos passos com calma ou só colocar pra fora, estou aqui."
+      "Estou acompanhando" + gancho + ". O que mais está pesando para você nisso agora?",
+      "Faz sentido sentir isso" + gancho + ". Se quiser organizar o que fazer com calma ou só desabafar, estou aqui."
     ], ctx);
   }
 
+  if (lastIntent === "recomendacao" && lastItems.length) {
+    return "Sobre **“" + raw.slice(0, 50) + "”**: você está falando de algum título da lista anterior (como **" + lastItems[0] + "**) ou quer que eu busque outra coisa?";
+  }
+  if (lastIntent === "culinaria") {
+    return "Não peguei qual prato ou ingrediente você quer — me diga o nome da comida (ex.: `como fazer miojo`, `receita de strogonoff`) que eu te passo completo!";
+  }
+
   if (ctx?.mood === "frustrado" || /\b(erra\w*|falh\w*|bug\w*|burr\w*|pior\w*|mds|seja certo|respondeu|nao entendeu)\b/.test(n)) {
-    return escolherInedita([
-      "Realmente não acertei a interpretação aqui. Me diga em uma frase direta o que você queria dizer ou saber.",
-      "Essa resposta passou longe do que você esperava. Pode mandar direto o que queria?"
-    ], ctx);
+    return "Realmente não acertei o sentido de **“" + raw.slice(0, 60) + "”**. Me diga em outras palavras o que você queria que eu respondesse.";
   }
 
   if (/^tudo$/.test(n) && ctx?.ultimoBot) {
@@ -226,8 +216,8 @@ function desconhecido(t = "", ctx = {}) {
 
   if (/^(?:eu\s+)?(?:vou|pretendo)\s+(.+)/.test(n)) {
     return escolherInedita([
-      "Legal! Quer alguma dica, previsão do tempo ou planejamento para isso?",
-      "Boa! Se precisar de ajuda para organizar ou pesquisar algo sobre isso, é só falar."
+      "Legal! Quer alguma dica prática, previsão do tempo ou planejamento para isso?",
+      "Boa! Se quiser ajuda para organizar ou pesquisar detalhes sobre isso, é só falar."
     ], ctx);
   }
 
@@ -238,36 +228,21 @@ function desconhecido(t = "", ctx = {}) {
         "Boa! E valeu a pena no resultado final?"
       ], ctx);
     }
-    if (/\b(perdi|quebrou|estragou|briguei|briga|falhou|dificil|complicado|puxado|corrido|problema|preocupad|medo|estress|chato|triste|ruim|foda|merda|bosta)\b/.test(n)) {
-      return escolherInedita([
-        "Situação chata mesmo. Quer detalhar o que aconteceu para eu te dar um passo a passo prático?",
-        "Entendi o peso disso. Me conta o detalhe principal que eu tento te ajudar a resolver agora."
-      ], ctx);
+    if (/\b(perdi|quebrou|estragou|briguei|briga|falhou|dificil|complicado|puxado|corrido|problema|preocupad|medo|estress|chato|triste|ruim)\b/.test(n)) {
+      return "Situação chata mesmo. Me conta o que aconteceu depois disso para eu tentar ajudar de forma prática.";
     }
-    return "Estou acompanhando. O que aconteceu logo depois disso?";
-  }
-
-  if (/^(?:eu\s+)?(?:quero|queria|preciso|to pensando em|estou pensando em)\b/.test(n)) {
-    if (/\b(criar|fazer|montar|aprender|estudar|resolver|consertar|arrumar|projeto|app|site|codigo|plano|viagem)\b/.test(n)) {
-      return escolherInedita([
-        "Me diga mais detalhes do que você precisa que eu monto a solução completa para você!",
-        "Se quiser, me conta o contexto completo que eu já te dou um plano passo a passo."
-      ], ctx);
-    }
-    return escolherInedita([
-      "O que exatamente você está procurando nisso? Me dê só mais um detalhe para eu acertar em cheio!",
-      "Pode dizer só um pouco mais sobre o que você quer ver ou saber?"
-    ], ctx);
+    return "Estou acompanhando — e o que aconteceu em seguida?";
   }
 
   if (/\?\s*$/.test(raw)) {
-    return "Não peguei o assunto completo dessa pergunta. Pode dar só mais um detalhe (ou pedir `pesquise sobre ...` para busca na internet)?";
+    return "Não peguei o assunto completo dessa pergunta. Pode reformular dizendo direto o tema (ou usar `pesquise sobre ...`)?";
   }
 
-  return escolherInedita([
-    "Pode me dar só mais um detalhe do que você quer resolver? Assim eu te respondo completo e direto.",
-    "Não captei toda a ideia ainda — me explica em mais uma frase o que você precisa!"
-  ], ctx);
+  if (lastTopic) {
+    return "Não captei como **“" + raw.slice(0, 50) + "”** se liga ao que estávamos vendo (**" + lastTopic + "**). Você quer continuar nesse tema ou mudar de assunto?";
+  }
+
+  return "Não entendi o sentido de **“" + raw.slice(0, 60) + "”** ainda — me explique em outras palavras o que você quer saber ou conversar.";
 }
 
 export const Prog = { responder, humor, desconhecido, ehTeclaOuNumeroSolto };
