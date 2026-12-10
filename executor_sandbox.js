@@ -1,5 +1,5 @@
-/* BACH AI 7.8 — Executor Seguro de Scripts & Preview de Apps (Sandbox Blindado)
- * - /preview sem código após o comando abre automaticamente o último HTML gerado no chat (ctx.ultimoHtml).
+/* BACH AI 7.9 — Executor Seguro de Scripts & Preview de Apps (Sandbox Blindado)
+ * - Aceita "/preview", "quero testar", "testar isso" para abrir o último HTML gerado no chat (ctx.ultimoHtml).
  * - Sandbox isolado sem acesso aos dados da BACH e com CSP bloqueando rede externa.
  */
 
@@ -218,16 +218,22 @@ function detectarPedido(raw) {
   const s = String(raw || "").trim();
   if (/^\/(executar|rodar|run|preview)\b/i.test(s)) return true;
   if (/^(?:roda|rode|rodar|executa|execute|executar|testa|teste|testar|abre|abrir)\s+(?:esse|este|o)?\s*(?:codigo|script|app|html|programa|preview)\b/i.test(s)) return true;
+  if (/^(?:quero\s+)?(?:testar|rodar|abrir)(?:\s+(?:isso|ele|agora|aqui|o\s+preview|no\s+preview|pra\s+mim))?$/i.test(s)) return true;
   return false;
 }
 
 async function executar(raw, ctx = {}) {
   const s = String(raw || "").trim();
-  const pediuPreview = /^\/preview\b/i.test(s) || /\b(html|preview)\b/i.test(s);
+  const pediuPreview = /^\/preview\b/i.test(s) || /\b(html|preview)\b/i.test(s) ||
+    /^(?:quero\s+)?(?:testar|rodar|abrir)(?:\s+(?:isso|ele|agora|aqui|pra\s+mim))?$/i.test(s);
   let codigo = extrairCodigoDoTexto(s);
   let veioDeArquivo = false;
 
-  if (!codigo || /^(?:esse|este|o)?\s*(?:codigo|script|app|html|programa|preview)$/i.test(codigo)) {
+  const ehPedidoSemCodigoInline = !codigo ||
+    /^(?:esse|este|o)?\s*(?:codigo|script|app|html|programa|preview)$/i.test(codigo) ||
+    /^(?:quero\s+)?(?:testar|rodar|abrir)(?:\s+(?:isso|ele|agora|aqui|pra\s+mim))?$/i.test(codigo);
+
+  if (ehPedidoSemCodigoInline) {
     if (pediuPreview && ctx.ultimoHtml && ehHTML(ctx.ultimoHtml)) {
       codigo = ctx.ultimoHtml;
     } else if (ctx.ultimoArquivo?.texto) {
@@ -245,7 +251,7 @@ async function executar(raw, ctx = {}) {
       texto: "▶️ **Executor Seguro (Sandbox):**\n" +
         "Cole o código depois do comando para rodar ao vivo:\n" +
         "• `/executar console.log(2 + 2)` — roda JavaScript isolado\n" +
-        "• `/preview <h1>Oi!</h1>` — abre HTML/CSS/JS na tela (ou digite só `/preview` depois de eu criar um código HTML!)\n" +
+        "• `/preview <h1>Oi!</h1>` — abre HTML/CSS/JS na tela (ou digite só `/preview` / `quero testar` depois de eu gerar um código HTML!)\n" +
         "• Ou peça um app (ex.: `/app pomodoro`) que já abro funcionando."
     };
   }
