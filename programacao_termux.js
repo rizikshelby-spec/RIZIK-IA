@@ -1,8 +1,4 @@
-/* BACH AI 5.1 — Programação Completa, Termux, Bash, Python, Node & Gerador Autônomo de Apps (Blindado)
- * Cria aplicativos HTML/CSS/JS completos sob demanda, gera scripts .sh prontos e ensina Termux.
- * Segurança: sanitização estrita de título/chave em templates HTML, validação de dados do
- * localStorage nos apps gerados e compatibilidade total com Sandbox sem allow-modals.
- */
+/* BACH AI 7.6 — Programação Completa, Termux, Bash, Python, Node & Criador Autônomo de Apps */
 
 const BT = String.fromCharCode(96).repeat(3);
 
@@ -30,32 +26,29 @@ const GUIAS_TERMUX = [
    "• `pwd` (onde estou) • `ls -la` (listar tudo)\n" +
    "• `cd pasta` (entrar) • `cd ..` (voltar) • `cd ~` (início)\n" +
    "• `mkdir projeto` (criar pasta) • `touch app.py` (criar arquivo)\n" +
-   "• `nano app.py` (editar: Ctrl+O salva, Ctrl+X sai)\n" +
-   "• `rm -rf pasta` (apagar pasta — cuidado!)\n\n" +
+   "• `nano app.py` (editar: Ctrl+O salva, Ctrl+X sai)\n\n" +
    "**4. Rodar um servidor web no celular:**\n" +
    BT + "bash\npython -m http.server 8080\n" + BT + "\n" +
-   "Depois abra `http://localhost:8080` no navegador!\n\n" +
-   "💡 Peça: `termux python`, `termux node`, `termux git`, `criar script sh` ou diga `cria um app`!"],
+   "Depois abra `http://localhost:8080` no navegador!"],
 
   [/\btermux\b.*\b(python|pip|flask|bot)\b|\bpython\b.*\btermux\b/,
-   "🐍 **Python no Termux:**\n" + BT + "bash\npkg install python -y\npython --version\npip install --upgrade pip\n" + BT + "\nPara criar um ambiente virtual e rodar scripts:\n" + BT + "bash\npython -m venv venv\nsource venv/bin/activate\npip install requests flask\npython meu_script.py\n" + BT],
+   "🐍 **Python no Termux:**\n" + BT + "bash\npkg install python -y\npython --version\npip install --upgrade pip\n" + BT],
 
   [/\btermux\b.*\b(node|nodejs|npm|javascript|js|express)\b|\b(node|nodejs)\b.*\btermux\b/,
-   "🟢 **Node.js no Termux:**\n" + BT + "bash\npkg install nodejs-lts -y\nnode -v && npm -v\nmkdir meu-app && cd meu-app\nnpm init -y\n" + BT + "\nPara rodar um servidor ou script:\n" + BT + "bash\nnode index.js\n" + BT],
+   "🟢 **Node.js no Termux:**\n" + BT + "bash\npkg install nodejs-lts -y\nnode -v && npm -v\n" + BT],
 
   [/\btermux\b.*\b(git|github|clonar|clone|push)\b/,
-   "🌿 **Git e GitHub no Termux:**\n" + BT + "bash\npkg install git -y\ngit config --global user.name \"Seu Nome\"\ngit config --global user.email \"seu@email.com\"\ngit clone https://github.com/usuario/repositorio.git\n" + BT + "\nPara enviar alterações:\n" + BT + "bash\ngit add .\ngit commit -m \"atualizacao\"\ngit push\n" + BT],
+   "🌿 **Git e GitHub no Termux:**\n" + BT + "bash\npkg install git -y\ngit clone https://github.com/usuario/repositorio.git\n" + BT],
 
   [/\btermux\b.*\b(ssh|servidor|acesso remoto|tmux)\b/,
-   "🔐 **SSH & Sessões em 2º Plano (`tmux`) no Termux:**\n" + BT + "bash\npkg install openssh tmux -y\npasswd\nsshd\nwhoami\n" + BT + "\nNo PC, conecte com: `ssh -p 8022 USUARIO@IP_DO_CELULAR`\nPara deixar rodando em segundo plano: `tmux new -s robo` (Ctrl+B depois D minimiza; `tmux attach -t robo` volta)."],
+   "🔐 **SSH & `tmux` no Termux:**\n" + BT + "bash\npkg install openssh tmux -y\npasswd\nsshd\n" + BT],
 
   [/\b(script|criar script|fazer script)\b.*\b(sh|bash|linux|termux|automacao)\b|\b(chmod|shebang|bash)\b/,
-   "📜 **Como criar e executar um Script `.sh` no Termux/Linux:**\n\n1. Crie o arquivo `nano rodar.sh`:\n" + BT + "bash\n#!/data/data/com.termux/files/usr/bin/bash\necho \"🚀 Iniciando tarefa...\"\ndate\npkg list-installed | head -n 10\n" + BT + "\n2. Dê permissão de execução e rode:\n" + BT + "bash\nchmod +x rodar.sh\n./rodar.sh\n" + BT + "\n*(Diga **“cria um script”** que eu gero um script painel completo pronto para você!)*"]
+   "📜 **Como criar e executar um Script `.sh` no Termux/Linux:**\n" + BT + "bash\nnano rodar.sh\nchmod +x rodar.sh\n./rodar.sh\n" + BT]
 ];
 
 function gerarScriptTermuxPronto() {
   const sh = `#!/data/data/com.termux/files/usr/bin/bash
-# Painel Rápido Termux — criado pela BACH AI
 clear
 echo "====================================="
 echo "  🤖 PAINEL TERMUX - BACH AI"
@@ -70,15 +63,12 @@ read -p "Escolha uma opção: " op
 case $op in
   1) pkg update && pkg upgrade -y ;;
   2) df -h && uname -a ;;
-  3) echo "Abra http://localhost:8080 no navegador" && python -m http.server 8080 ;;
+  3) echo "Abra http://localhost:8080" && python -m http.server 8080 ;;
   4) ifconfig 2>/dev/null || ip a ;;
   *) echo "Até mais!" ;;
 esac`;
 
-  return "📜 **Aqui está um Script `.sh` completo e pronto para usar no Termux (`painel.sh`):**\n\n" +
-    BT + "bash\n" + sh + "\n" + BT + "\n\n" +
-    "**Para rodar no Termux:**\n" +
-    BT + "bash\nnano painel.sh\n# cole o código, salve com Ctrl+O, Enter, Ctrl+X\nchmod +x painel.sh\n./painel.sh\n" + BT;
+  return "📜 **Script `.sh` pronto para o Termux (`painel.sh`):**\n\n" + BT + "bash\n" + sh + "\n" + BT;
 }
 
 function montarHTML(titulo, css, body, script) {
@@ -160,8 +150,7 @@ try {
 } catch {}
 function salvar() { try { localStorage.setItem("app_notas_v1", JSON.stringify(notas)); } catch {} }
 function render() {
-  const el = document.getElementById("lista");
-  el.innerHTML = "";
+  const el = document.getElementById("lista"); el.innerHTML = "";
   notas.forEach((n, i) => {
     const d = document.createElement("div"); d.className = "item";
     const s = document.createElement("span"); s.textContent = n;
@@ -365,35 +354,47 @@ function handle(text, context = {}) {
   if (/\b(abre|abrir)\b.*\b(terminal|termux|console|shell)\b/.test(t) ||
       (/^(?:nao consegue\??|(?:voce|vc) nao consegue abrir\??|abre|abrir)$/.test(t) && /termux|terminal|sandbox|executar/i.test(antBot))) {
     return "📱 **Sobre abrir o Terminal / Termux aqui:**\n" +
-      "Por segurança do celular e do navegador, um site não consegue abrir o aplicativo **Termux** nem um terminal real do sistema diretamente.\n\n" +
-      "• Para rodar comandos Linux/Bash: abra o app **Termux** no seu celular e cole os comandos.\n" +
-      "• Para rodar código **JavaScript ou HTML** aqui dentro mesmo: use `/executar codigo` ou `/preview <h1>Oi</h1>`!";
+      "Por segurança do celular e do navegador, um site não consegue abrir o aplicativo **Termux** diretamente.\n\n" +
+      "• Para comandos Linux/Bash: abra o app **Termux** no seu celular e cole os comandos.\n" +
+      "• Para rodar **JavaScript ou HTML** aqui mesmo: use `/executar codigo` ou `/preview <h1>Oi</h1>`.";
   }
 
   if (/^(?:abre\s+)?(?:o\s+)?painel$/.test(t) && /meu-painel\.html|Preview ao vivo/i.test(antBot)) {
-    return "🖼️ O painel criado apareceu no cartão **▶️ Preview ao vivo** logo acima — você já pode clicar e testar direto dentro dele ou tocar em **⛶ Tela cheia**.";
+    return "🖼️ O painel criado apareceu no cartão **▶️ Preview ao vivo** logo acima — toque nele para testar ou use **⛶ Tela cheia**.";
+  }
+
+  // "Como posso criar um app?" -> explica de forma clara (estilo ChatGPT/Claude)
+  if (/^como\s+(?:eu\s+)?(?:posso|faco|fazer|comeco|comecar\s+a)?\s*(?:criar|fazer|desenvolver|programar)\s+(?:um\s+|meu\s+)?(?:app|aplicativo|sistema)\b/.test(t)) {
+    return "📱 **Como criar um app do zero (caminho prático):**\n\n" +
+      "**1. Defina o objetivo em uma frase:** qual problema ele resolve e quais 2–3 telas precisa ter.\n" +
+      "**2. Escolha a tecnologia pelo seu objetivo:**\n" +
+      "• **Web / Celular leve (mais rápido):** HTML + CSS + JavaScript (roda em qualquer navegador e vira PWA instalável).\n" +
+      "• **App nativo para Play Store / App Store:** React Native (JS) ou Flutter (Dart).\n" +
+      "• **Sem código (protótipo rápido):** FlutterFlow, Glide ou Bubble.\n\n" +
+      "**3. Comece pequeno:** faça primeiro uma tela funcional salvando no `localStorage`, depois vá evoluindo.\n\n" +
+      "💡 Se quiser testar na prática agora, **eu posso criar um app funcional aqui no chat para você** — me diga qual ideia você quer (ou digite `/app pomodoro`, `/app notas`, `/app gastos`).";
+  }
+
+  // Pedido vago ("vc pode criar para mim um?" / "cria um pra mim") -> pergunta qual tema em vez de despejar painel genérico
+  if (/^(?:(?:voce|vc)\s+)?(?:pode\s+)?(?:criar|cria|fazer|faz)\s+(?:um\s+)?(?:para mim|pra mim)(?:\s+um)?$/.test(t)) {
+    if (/termux|bash|chmod|\.sh|script/i.test(antBot)) return gerarScriptTermuxPronto();
+    return "Claro! Posso montar o código HTML/CSS/JS completo e abrir funcionando aqui no chat mesmo.\n\nQual tipo de app você quer? Pode escolher um pronto (**pomodoro**, **bloco de notas**, **controle de gastos**, **calculadora**, **cobrinha**) ou me dizer qualquer ideia sua (ex.: `/app lista de compras`).";
   }
 
   const ehPesquisaOuPergunta = /\b(pesquis\w*|procur\w*|busc\w*|explic\w*|o que|como|porque|por que|qual|quais|quem)\b/.test(t);
   if (!ehPesquisaOuPergunta && /\b(cria|crie|criar|faz|faca|fazer|gera|gere)\b/.test(t) && t.split(" ").length <= 7 &&
-      (/\b(para mim|pra mim|e so criar|e so fazer|abre ai|abre e cria|cria ai|faz ai)\b/.test(t) ||
+      (/\b(e so criar|e so fazer|abre ai|abre e cria|cria ai|faz ai)\b/.test(t) ||
        /^(?:entendi+|ok|blz|pode|vamos|entao)?\s*(?:cria|crie|criar|faz|fazer)(?:\s+(?:ai|isso|um|uma))?$/.test(t))) {
-    if (/termux|bash|chmod|\.sh|script/i.test(antBot)) {
-      return gerarScriptTermuxPronto();
-    }
-    return criarAppSobMedida("Meu Painel");
+    if (/termux|bash|chmod|\.sh|script/i.test(antBot)) return gerarScriptTermuxPronto();
+    return "Qual app você quer que eu crie? Me diga o tema (ex.: `cria um app de controle de gastos` ou `/app pomodoro`)!";
   }
 
   const m = raw.match(/^\/app(?:\s+([\s\S]+))?$/i);
   if (m) {
     if (!m[1]) {
       return "🛠️ **Criador de Apps da BACH AI:**\n" +
-        "Diga o que você quer criar! Exemplos:\n" +
-        "• `/app pomodoro` (cronômetro de estudos)\n" +
-        "• `/app bloco de notas`\n" +
-        "• `/app controle de gastos`\n" +
-        "• `/app jogo da cobrinha`\n" +
-        "• `/app academia` (qualquer tema — gero HTML/CSS/JS completo e abro o preview ao vivo!)";
+        "• `/app pomodoro` • `/app bloco de notas` • `/app controle de gastos` • `/app jogo da cobrinha`\n" +
+        "• Ou qualquer tema: `/app academia`";
     }
     return criarAppSobMedida(m[1]);
   }
