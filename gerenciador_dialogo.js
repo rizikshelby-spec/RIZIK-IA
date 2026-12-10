@@ -1,6 +1,7 @@
-/* BACH AI 7.8 — GERENCIADOR DE DIÁLOGO (Dialogue State Tracker + Slot Filling)
- * Mantém os slots estruturados da conversa atual (assunto, entidade, veículo, cidade,
- * opções oferecidas, lista de itens e pilha de assuntos para retorno).
+/* BACH AI 7.9 — GERENCIADOR DE DIÁLOGO (DST Blindado)
+ * - Não extrai opções de perguntas genéricas/meta ("falar ou fazer agora", "saber ou ajustar").
+ * - Limpa `entidade` automaticamente ao trocar de assunto.
+ * - Aceita "vamos mudar de assunto?", "sair", etc.
  */
 
 const K_DST = "bach_dst_state_v1";
@@ -87,19 +88,29 @@ function extrairEntidadeLugar(txt) {
   return m ? m[1] : "";
 }
 
+function ehPerguntaMetaOuGenerica(pergunta) {
+  const n = norm(pergunta);
+  return /\b(falar ou fazer|saber ou ajustar|ver outro exemplo|mudar de assunto|trocar de assunto|puxar outro assunto|outro ponto|outra coisa|faz mais sentido|o que voce quer (?:falar|saber|ver|fazer|ajustar)|quer aprofundar|quer que eu aprofunde|quer continuar|sair desse assunto|algo especifico)\b/.test(n);
+}
+
 function extrairOpcoesDaPergunta(pergunta) {
   const limpa = String(pergunta || "").replace(/\*\*/g, "").trim();
-  if (!limpa || !/\?/.test(limpa)) return [];
+  if (!limpa || !/\?/.test(limpa) || ehPerguntaMetaOuGenerica(limpa)) return [];
 
-  const mOu = limpa.match(/(?:entre|prefere|quer|vai querer|é de roda|é|fica|escolhe|focar em)\s+([^?]+?\s+ou\s+[^?]+)\??$/i) ||
-    limpa.match(/([^.,:;\n]{2,35})\s+ou\s+([^.,:;\n?]{2,35})\??$/i);
+  const mOu = limpa.match(/(?:entre|prefere|quer adaptar para|quer focar em|é de roda|sua \d+ é)\s+([^?]+?\s+ou\s+[^?]+)\??$/i) ||
+    limpa.match(/([^.,:;\n]{2,32})\s+ou\s+([^.,:;\n?]{2,32})\??$/i);
   if (!mOu) return [];
 
   const bruto = mOu[2] ? (mOu[1] + " ou " + mOu[2]) : mOu[1];
   const partes = bruto
     .split(/\s+ou\s+|\s*,\s*/i)
-    .map(p => p.replace(/^(?:a|o|um|uma|em|no|na|de|do|da|mais|para|só|apenas)\s+/i, "").replace(/[?!.]+$/, "").trim())
-    .filter(p => p.length >= 2 && p.length <= 36);
+    .map(p => p
+      .replace(/^(?:adaptar\s+para|focar\s+em|a|o|um|uma|em|no|na|de|do|da|mais|para|só|apenas)\s+/i, "")
+      .replace(/\s+em\s+[A-ZÀ-Ÿ].*$/, "")
+      .replace(/[?!.]+$/, "")
+      .trim()
+    )
+    .filter(p => p.length >= 2 && p.length <= 32 && !/^(?:falar|fazer|saber|ajustar|ver|mudar|continuar|aprofundar|isso|aquilo|agora|aqui)$/i.test(p));
 
   return [...new Set(partes)].slice(0, 4);
 }
@@ -118,10 +129,12 @@ function inferirAcao(origem = "", texto = "") {
   if (/github/.test(o)) return "github";
   if (/localizacao|mapa/.test(o)) return "local";
   if (/mecanica/.test(o)) return "mecanica";
+  if (/viagem/.test(o)) return "viagem";
   if (/culinaria|receita/.test(o)) return "culinaria";
   if (/recomend/.test(o)) return "recomendacao";
   if (/clima/.test(o)) return "clima";
   if (/preco/.test(o)) return "preco";
+  if (/criador de ia|sandbox|codigo/.test(o)) return "codigo";
   if (/internet|fatos|pesquisa/.test(o)) return "pesquisa";
   if (/nao peguei direito|nao captei|faltou um pouco|o que foi\?/.test(t)) return "fallback";
   return "conversa";
@@ -130,9 +143,11 @@ function inferirAcao(origem = "", texto = "") {
 function atualizarComEntradaUsuario(raw) {
   const s = String(raw || "").trim();
   if (!s || s.startsWith("/") || s.length > 500) return getEstado();
-  const n = norm(s);
+  const n = norm(s).replace(/[?!.]+$/, "").trim();
 
-  if (/^(?:sair|fechar|encerrar|mudar de assunto|trocar de assunto|outro assunto|esquece esse assunto)$/.test(n)) {
+  if (/^(?:sair|fechar|encerrar)$/.test(n) ||
+      /^(?:(?:vamos|bora|quero|queria|pode|podemos)\s+)?(?:mudar|muda|mude|trocar|troca|troque)\s+(?:o\s+|de\s+)?assunto$/.test(n) ||
+      /^(?:outro\s+assunto|esquece\s+esse\s+assunto|deixa\s+esse\s+assunto)$/.test(n)) {
     if (estado.assunto) {
       estado.pilha.push({
         assunto: estado.assunto,
@@ -181,11 +196,12 @@ function atualizarComRespostaBot(textoBot, origem = "", assuntoDetectado = "") {
   const acao = inferirAcao(origem, txt);
   if (acao === "fallback") {
     estado.ultimaAcao = "fallback";
+    estado.opcoesOferecidas = [];
     save();
     return getEstado();
   }
 
-  if (/fechamos esse assunto|sai(mos)? desse assunto/i.test(txt)) {
+  if (/fechamos esse assunto|sai(?:mos)? desse assunto/i.test(txt)) {
     estado.assunto = "";
     estado.entidade = "";
     estado.opcoesOferecidas = [];
@@ -197,7 +213,8 @@ function atualizarComRespostaBot(textoBot, origem = "", assuntoDetectado = "") {
   }
 
   const novoAssunto = String(assuntoDetectado || "").trim();
-  if (novoAssunto && novoAssunto !== estado.assunto && estado.assunto) {
+  const mudouAssunto = Boolean(novoAssunto && novoAssunto !== estado.assunto);
+  if (mudouAssunto && estado.assunto) {
     estado.pilha.push({
       assunto: estado.assunto,
       entidade: estado.entidade,
@@ -211,7 +228,11 @@ function atualizarComRespostaBot(textoBot, origem = "", assuntoDetectado = "") {
   if (novoAssunto) estado.assunto = novoAssunto.slice(0, 100);
 
   const entBot = extrairEntidadeLugar(txt);
-  if (entBot) estado.entidade = entBot;
+  if (entBot) {
+    estado.entidade = entBot;
+  } else if (mudouAssunto || /^(youtube|github|culinaria|recomendacao|codigo|clima)$/.test(acao)) {
+    estado.entidade = "";
+  }
 
   const linhas = txt.replace(/```[\s\S]*?```/g, "").split(/\n+/).map(l => l.trim()).filter(Boolean);
   const ultPerg = [...linhas].reverse().find(l => /\?/.test(l)) || "";
