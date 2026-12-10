@@ -1,9 +1,6 @@
-/* BACH AI 7.4 — AUTOCORRETOR NATURAL & TOM ADAPTATIVO
- * - Corrige regra "nao mandei voce falar" (após norm() converter vc -> voce).
- * - Reconhece "outro erro", "te mandei um texto", etc.
- */
+/* BACH AI 7.6 — AUTOCORRETOR NATURAL & TOM ADAPTATIVO */
 
-import { RizikBrain } from "./brain.js?v=71";
+import { RizikBrain } from "./brain.js?v=76";
 
 let errosAdmMod = null;
 import("./erros_adm.js?v=2").then(m => { errosAdmMod = m?.ErrosADM || null; }).catch(() => {});
@@ -52,11 +49,11 @@ const norm = t => String(t || "").slice(0, 600).toLowerCase().normalize("NFD")
 
 const reduzirRepetidas = t => String(t || "").slice(0, 600).toLowerCase().replace(/([a-zà-ÿ])\1{2,}/g, "$1");
 
-const RE_RECLAMACAO = /^(?:erro|errou)$|^(?:outro erro|mais um erro|outro bug|deu erro|so erro)(?:\s+tambem)?$|\b(voce errou|errou de novo|errou dnv|continua errando|outro erro|mais um erro|e errou ainda|para de errar|esses erros|nesses erros|erros atrais|erros atras|tudo errado|tudo esta errado|tudo ta errado|ta erra(?:do)?\s+(?:voce)?\s*todo|erra(?:ndo)?\s+(?:tudo|todo|toda)|voce\s+(?:todo|tudo)\s+errad[oa]|(?:voce|tu)\s+piorou|piorou\s+(?:muito|agora|demais)|(?:tu|voce)\s+buga|bugando|perde(?:u)?\s+o\s+foco|nao foi isso|nao era isso|fugiu do assunto|saiu do assunto|mudou de assunto|nada a ver|nada aver|nada haver|nao entende|nao entendeu|nunca entende|nao capta|respondeu errado|falou errado|disse errado|ta errado|esta errado|nao mandei pesquisar|nao pedi pesquisa|nao pedi para pesquisar|nao era para pesquisar|nao mandei voce falar|nao mandei falar|nao pedi para voce falar|nao te mandei falar|nao pedi isso|nem disse isso|texto do nada|isso ta errado|fazendo pesquisa|fazer pesquisa agora|para de pesquisar|so pesquisa|o que (?:voce )?nao entendeu|senha bosta|chatao|pqp bach|o droga|voce e burro|voce e burra)\b/;
+const RE_RECLAMACAO = /^(?:erro|errou|errado|errada|falso|incorreto|viajou)$|^(?:outro erro|mais um erro|outro bug|deu erro|so erro)(?:\s+tambem)?$|\b(voce errou|errou de novo|errou dnv|continua errando|outro erro|mais um erro|e errou ainda|para de errar|esses erros|nesses erros|erros atrais|erros atras|tudo errado|tudo esta errado|tudo ta errado|ta erra(?:do)?\s+(?:voce)?\s*todo|erra(?:ndo)?\s+(?:tudo|todo|toda)|voce\s+(?:todo|tudo)\s+errad[oa]|(?:voce|tu)\s+piorou|piorou\s+(?:muito|agora|demais)|(?:tu|voce)\s+buga|bugando|perde(?:u)?\s+o\s+foco|nao foi isso|nao era isso|falei uma coisa e (?:voce|tu) (?:falou |respondeu )?outra|fugiu do assunto|saiu do assunto|mudou de assunto|nada a ver|nada aver|nada haver|nao entende|nao entendeu|nunca entende|nao capta|respondeu errado|respondeu outra coisa|falou errado|disse errado|ta errado|esta errado|nao mandei pesquisar|nao pedi pesquisa|nao pedi para pesquisar|nao era para pesquisar|nao mandei voce falar|nao mandei falar|nao pedi para voce falar|nao te mandei falar|nao pedi isso|nem disse isso|texto do nada|isso ta errado|fazendo pesquisa|fazer pesquisa agora|para de pesquisar|so pesquisa|o que (?:voce )?nao entendeu|senha bosta|chatao|pqp bach|o droga|voce e burro|voce e burra)\b/;
 
-const RE_REACAO_RUIDO = /^(?:erro|errou|outro erro|outro erro tambem|exatamente|oush+|oxe+|oxente|ue+|uai+|eita+|vixi+|vish+|ave+|nossa+|caramba+|aff+|mds+|aiai+|ai+|pqp|crlh|vsf|kct|porra|merda|burr[oa](?:\s+ate\s+d\+?)?|idiota|inutil|meu deus+|o deus+|meu ovo|meu obo|aham|uhum|ok|okay|claro|dnv isso|de novo isso|se voce diz ne|so segue a cvs|viu entende nada|combinado oq|o que|oque|nao oush|ruim de voce|reacao ruim de voce|sentiu o que|nao quero|so foca em melhorar|pois e entao nao fala bosta|mas eu marquei a palavra|larga de ser burra|seja certo|tudo|piorou|nao mandei voce falar)$/;
+const RE_REACAO_RUIDO = /^(?:erro|errou|errado|errada|outro erro|outro erro tambem|exatamente|oush+|oxe+|oxente|ue+|uai+|eita+|vixi+|vish+|ave+|nossa+|caramba+|aff+|mds+|aiai+|ai+|pqp|crlh|vsf|kct|porra|merda|burr[oa](?:\s+ate\s+d\+?)?|idiota|inutil|meu deus+|o deus+|meu ovo|meu obo|aham|uhum|ok|okay|claro|dnv isso|de novo isso|se voce diz ne|so segue a cvs|viu entende nada|combinado oq|o que|oque|nao oush|ruim de voce|reacao ruim de voce|sentiu o que|nao quero|so foca em melhorar|pois e entao nao fala bosta|mas eu marquei a palavra|larga de ser burra|seja certo|tudo|piorou|nao mandei voce falar|ta respondendo|sim mas falei uma coisa e voce outra|resolva|analiza oq vc disse|analisa o que voce disse|ela nao sabe ter dialogos)$/;
 
-const RE_FALLBACK_BOT = /Entendi que você está falando sobre|Não captei bem|Não entendi direito|Não entendi o sentido|Não captei como|Não peguei bem|Fiquei na dúvida|não ficou claro|Não ficou claro|Faltou contexto|Pode me dar só mais um detalhe|Não captei toda a ideia ainda|Me diga mais detalhes do que você precisa|Não peguei o assunto completo|Não achei novos resultados confiáveis|Deu um erro inesperado|me diga um pouquinho mais do que você quer ver sobre essa parte|o que você quer saber ou ajustar exatamente a partir dela/i;
+const RE_FALLBACK_BOT = /Entendi que você está falando sobre|Não captei bem|Não entendi direito|Não entendi o sentido|Não captei como|Não peguei bem|Não peguei direito|Fiquei na dúvida|não ficou claro|Não ficou claro|Faltou contexto|Faltou um pouco de contexto|Pode me dar só mais um detalhe|Não captei toda a ideia ainda|Me diga mais detalhes do que você precisa|Não peguei o assunto completo|Não entendi o sentido|Não achei novos resultados confiáveis|Deu um erro inesperado|me diga um pouquinho mais do que você quer ver sobre essa parte|o que você quer saber ou ajustar exatamente a partir dela/i;
 
 function ehReclamacao(texto) {
   const s = String(texto || "");
@@ -141,8 +138,8 @@ function tratarExclamacao(texto, history = []) {
   if (/^(?:a+h+|o+h+|e+h+|i+h+|u+h+|h+u+m+|h+m+|uai+|eita+|nossa+|vixi+|vish+|socorro+|meu deus+|o deus+|deus+|caramba+|misericordia+|aff+s?|mds+|ave+|aiai+|ai+|oxi+|oxe+)(?:\s+(?:a+h+|o+h+|deus+|meu deus+|o deus+|nossa+|eita+|senhor+|socorro+|ave+|mds+))*$/.test(limpo)) {
     return serioOuBravo
       ? girar("exc-serio", [
-          "Parece que algo não saiu como você queria — me diga direto o que precisa agora que eu ajusto!",
-          "Percebi a frustração aí. Qual pergunta ou tarefa você quer tentar agora?"
+          "Desculpa, saí fora do que você queria ali — me diga direto o que precisa que eu ajusto na hora!",
+          "Percebi que não respondeu bem à sua expectativa. Qual pergunta ou assunto quer tentar agora?"
         ])
       : girar("exc-leve", [
           "O que foi? Se quiser perguntar algo ou mudar de assunto, é só falar.",
@@ -151,7 +148,7 @@ function tratarExclamacao(texto, history = []) {
   }
 
   if (/\b(tem|possui|existe|voce tem)\b/.test(limpo) && /\b(consciencia|sentimentos|emocoes|alma)\b/.test(limpo) && limpo.split(" ").length <= 10) {
-    return "Não tenho consciência humana, mas acompanho o contexto da conversa e tudo que já falamos para responder de forma natural.";
+    return "Não tenho consciência humana, mas acompanho o contexto da conversa para responder de forma natural.";
   }
 
   if (/^(?:eu que pergunto|tipo o que|o que voce quer fazer|fazer o que agora)/.test(limpo) && limpo.split(" ").length <= 8) {
@@ -182,7 +179,7 @@ function registrarCorrecao(pergunta, motivo, acao) {
 }
 
 function ehMensagemDeDesculpaBot(txt) {
-  return /O que não saiu certo\?|Percebi que algo falhou|Desculpa por ter fugido|Me diga em uma frase direta|Me diga em poucas palavras|Realmente não acertei|Essa resposta saiu fora|Parece que algo não saiu|Você tem razão — saí do alvo/i.test(String(txt || ""));
+  return /O que não saiu certo\?|Percebi que algo falhou|Desculpa por ter fugido|Me diga em uma frase direta|Me diga em poucas palavras|Realmente não acertei|Essa resposta saiu fora|Parece que algo não saiu|Você tem razão — saí do alvo|Desculpa, saí fora/i.test(String(txt || ""));
 }
 
 function encontrarAlvoMarcado(history, textoMarcado) {
@@ -217,7 +214,7 @@ function encontrarPerguntaAnterior(history) {
     const m = history[i];
     if (!m || m.type !== "user" || !m.text) continue;
     const txt = String(m.text).trim();
-    if (!txt || ehRuidoParaAlvo(txt)) continue;
+    if (!txt || txt.length > 260 || ehRuidoParaAlvo(txt)) continue;
     let respBot = "";
     for (let j = i + 1; j < history.length; j++) {
       if (history[j] && history[j].type !== "user" && history[j].text) { respBot = String(history[j].text); break; }
@@ -309,7 +306,7 @@ function analisarEPreparar(history, ctx = {}) {
   const alvoAnt = (ctx.alvo ? encontrarAlvoMarcado(history, ctx.alvo) : null) || encontrarPerguntaAnterior(history);
   if (!alvoAnt) {
     registrarCorrecao("(sem pergunta anterior)", "reclamacao-sem-alvo", "pediu-clareza");
-    return { tipo: "direto", texto: "Você tem razão — saí do alvo ali. Me diga direto o que queria saber ou conversar agora." };
+    return { tipo: "direto", texto: "Você tem razão — saí fora do ponto ali. Me diga direto o que queria saber ou conversar agora." };
   }
 
   const orig = alvoAnt.pergunta;
@@ -348,7 +345,7 @@ function analisarEPreparar(history, ctx = {}) {
       return { tipo: "direto", texto: "Entendi que o resultado sobre **“" + orig + "”** não ficou bom. O que exatamente estava faltando?" };
     }
     registrarCorrecao(orig, "pesquisa-indevida", "pediu-acao-direta");
-    return { tipo: "direto", texto: "Desculpa por ter pesquisado sem você pedir. O que você esperava para **“" + orig + "”**?" };
+    return { tipo: "direto", texto: "Desculpa por ter puxado pesquisa fora de hora para **“" + orig + "”**. O que você queria saber de fato?" };
   }
 
   if (RE_FALLBACK_BOT.test(botErr)) {
