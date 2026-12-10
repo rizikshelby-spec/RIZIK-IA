@@ -1,5 +1,5 @@
-/* BACH AI 6.3 — base de dados, backup completo e exportador .txt alinhado (ADM Blindado).
- * Exporta memórias, conversas, arquivos e o código de todos os 43 módulos.
+/* BACH AI 7.0 — base de dados, backup completo e exportador .txt alinhado (ADM Blindado).
+ * Exporta memórias, conversas, arquivos e o código de todos os 44 módulos.
  * Segurança: chaves secretas, hashes ADM e configurações sensíveis nunca são exportadas
  * nem podem ser sobrescritas na importação; proteção contra Prototype Pollution.
  */
@@ -8,6 +8,7 @@ export const ARQUIVOS = [
   ["index.html", "Interface, temas ChatGPT/Claude, esfera animada, 10 modos, painel de erros ADM e chat"],
   ["cerebro_avancado.js", "NLU, citação inteligente, meta-diálogo, comparação de sites, preview, recomendações e escrita"],
   ["praticas.js", "Mecânica moto/carro, saúde & emergências, onde fica + mapas, planos de viagem e comidas diferentes"],
+  ["fusao_estilo.js", "Fusão ChatGPT + Claude: estrutura clara, tom empático, análise equilibrada e escrita suave"],
   ["rede_neural.js", "Rede Neural MLP própria (384->64->12) com backpropagation e pesos da nuvem"],
   ["nlu_neural.js", "Roteamento neural, autoaprendizado por reformulação e sincronização com Cloudflare D1"],
   ["llm.js", "Motor nativo próprio da BACH AI (100% independente de IAs externas)"],
@@ -51,7 +52,7 @@ export const ARQUIVOS = [
 ];
 
 export const COMANDOS = [
-  "/ajuda", "/neural status", "/neural testar", "/neural treinar", "/nuvem status",
+  "/ajuda", "/estilo fusion", "/neural status", "/neural testar", "/neural treinar", "/nuvem status",
   "/termux", "/app pomodoro", "/executar codigo", "/preview html",
   "/calc (2+3)*4", "/converter 10 km para m",
   "/juros simples 1000 2 12", "/fisica velocidade 100 2",
@@ -210,7 +211,7 @@ async function gerarTudoTxt(progresso = () => {}) {
 
   const cabecalho =
     "====================================================================================\n" +
-    "BACH AI 6.3 — PACOTE COMPLETO DE MÓDULOS E CÓDIGOS EM .TXT (MODO ADM)\n" +
+    "BACH AI 7.0 — PACOTE COMPLETO DE MÓDULOS E CÓDIGOS EM .TXT (MODO ADM)\n" +
     "Gerado em: " + new Date().toLocaleString("pt-BR") + "\n" +
     "Arquivos lidos: " + lidos + " de " + ARQUIVOS.length + "\n" +
     "====================================================================================\n\n" +
@@ -279,7 +280,7 @@ async function montar(context = {}) {
     ["Palavras aprendidas", quantidade(mente.lex)],
     ["Assuntos lembrados", quantidade(mente.assuntos)],
     ["Fatos cadastrados", context.totalFatos ?? "?"],
-    ["Departamentos no catálogo", 37],
+    ["Departamentos no catálogo", 38],
     ["Arquivos de código listados", ARQUIVOS.length]
   ];
 
@@ -299,7 +300,7 @@ async function montar(context = {}) {
 
   const backup = {
     bach: {
-      versao: "6.3",
+      versao: "7.0",
       geradoEm: new Date().toISOString()
     },
     tabelas: {
