@@ -1,5 +1,5 @@
 /* BACH AI 7.8 — base de dados, backup completo e exportador .txt alinhado (ADM Blindado).
- * Exporta memórias, conversas, arquivos e o código de todos os 46 módulos.
+ * Exporta memórias, conversas, arquivos e o código de todos os 49 módulos.
  * Segurança: chaves secretas, hashes ADM e configurações sensíveis nunca são exportadas
  * nem podem ser sobrescritas na importação; proteção contra Prototype Pollution.
  */
@@ -12,6 +12,9 @@ export const ARQUIVOS = [
   ["praticas.js", "Mecânica moto/carro, saúde & emergências, onde fica + mapas, planos de viagem e comidas diferentes"],
   ["sabedoria_universal.js", "Sabedoria universal, preços médios, segurança elétrica, biologia e tutoriais cotidianos"],
   ["buscador_midia_github.js", "YouTube (3 métodos), buscador/leitor GitHub e músicas/fotos livres (Openverse/Archive/Wikimedia)"],
+  ["gerenciador_dialogo.js", "Gerenciador de Diálogo (DST + slots de conversa e pilha de assuntos)"],
+  ["resolvedor_contexto.js", "Resolvedor de co-referência e respostas curtas antes do roteamento"],
+  ["construtor_respostas.js", "Construtor natural de respostas ancorado no contexto ativo (NLG)"],
   ["fusao_estilo.js", "Estilo unificado BACH AI: estrutura clara, tom natural, análise equilibrada e escrita fluida"],
   ["rede_neural.js", "Rede Neural MLP própria (384->64->12) com backpropagation e pesos da nuvem"],
   ["nlu_neural.js", "Roteamento neural, autoaprendizado por reformulação e sincronização com Cloudflare D1"],
@@ -54,7 +57,7 @@ export const ARQUIVOS = [
 ];
 
 export const COMANDOS = [
-  "/ajuda", "/estilo equilibrado", "/neural status", "/neural testar", "/neural treinar", "/nuvem status",
+  "/ajuda", "/estado_dialogo", "/estilo equilibrado", "/neural status", "/neural testar", "/neural treinar", "/nuvem status",
   "/termux", "/app pomodoro", "/executar codigo", "/preview html",
   "/youtube tema", "/github script",
   "/calc (2+3)*4", "/converter 10 km para m",
@@ -284,7 +287,7 @@ async function montar(context = {}) {
     ["Palavras aprendidas", quantidade(mente.lex)],
     ["Assuntos lembrados", quantidade(mente.assuntos)],
     ["Fatos cadastrados", context.totalFatos ?? "?"],
-    ["Departamentos no catálogo", 39],
+    ["Departamentos no catálogo", 40],
     ["Arquivos de código listados", ARQUIVOS.length]
   ];
 
