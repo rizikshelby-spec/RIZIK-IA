@@ -1,9 +1,9 @@
-/* BACH AI 7.5 — Conversa Inteligente, Consciente & Empática
- * - Aceita "Bem e o seu", "Tudo bem e o seu", "To falando com você" e respostas naturais.
- * - Mantém consciência do último tópico, lista de itens e pergunta pendente do bot.
+/* BACH AI 7.6 — Conversa Inteligente, Consciente & Empática
+ * - Resume a conversa atual sem misturar tópicos velhos de outros dias em "o que eu disse a você?".
+ * - Responde naturalmente a "Bem e o seu", desabafos, opiniões e confirmações.
  */
 
-import { RizikBrain } from "./brain.js?v=71";
+import { RizikBrain } from "./brain.js?v=76";
 
 const norm = t => String(t || "").slice(0, 700).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
   .replace(/\bqm\b/g, "quem")
@@ -152,16 +152,17 @@ function estaSerioOuBravo(ctx, texto) {
   if (m === "frustrado" || m === "triste" || m === "serio" || em === "triste" || em === "frustrado") return true;
   if ((ctx.humorScore ?? 0) <= -0.6) return true;
   const t = norm(texto);
-  if (/\b(burr[oa]|pqp|crlh|merda|porra|idiota|inutil|lixo|errou|errando|ruim|nada a ver|nunca entende|odio|ta erra|falhas|triste|demitid[oa]|mandad[oa] embora)\b/.test(t)) return true;
+  if (/\b(burr[oa]|pqp|crlh|merda|porra|idiota|inutil|lixo|errou|errando|errado|ruim|nada a ver|nunca entende|odio|ta erra|falhas|triste|demitid[oa]|mandad[oa] embora)\b/.test(t)) return true;
   const h = Array.isArray(ctx.history) ? ctx.history : [];
   const ultUsers = h.filter(x => x && x.type === "user" && x.text).slice(-2);
-  return ultUsers.some(u => /\b(burr[oa]|pqp|crlh|errou|nada a ver|nunca entende|nao entende|triste|odio|ta erra|demitid[oa]|mandad[oa] embora)\b/.test(norm(u.text)));
+  return ultUsers.some(u => /\b(burr[oa]|pqp|crlh|errou|errado|nada a ver|nunca entende|nao entende|triste|odio|ta erra|demitid[oa]|mandad[oa] embora)\b/.test(norm(u.text)));
 }
+
+const RE_NOISE_MEM = /^(?:oi|ola|ok|sim|nao|aham|uhum|beleza|e ai|tudo bem|bom dia|boa tarde|boa noite|obrigado|valeu|tchau|certo|legal|errou|errado|errada|outro erro|oxe|ue|uai|o deus|burr.*|pqp|crlh|nada a ver|ta respondendo|sim mas falei.*|nao foi isso.*|resolva|resolve|analiza.*|analisa.*|e o que eu disse.*|o que eu disse.*|sair|ela nao sabe.*|fala mais|continua|erros)$/;
 
 function extrairMemoriaDoChat(ctx) {
   const h = Array.isArray(ctx.history) ? ctx.history : [];
   const perf = RizikBrain.getProfile?.() || {};
-  const topics = RizikBrain.getRecentTopics?.(8) || [];
   const sess = ctx.session || RizikBrain.getSessionState?.() || {};
 
   const falasUser = h
@@ -170,12 +171,15 @@ function extrairMemoriaDoChat(ctx) {
 
   const assuntos = [];
   const fatosMencionados = [];
+  let enviouCodigo = false;
 
   for (const f of falasUser) {
+    if (f.length > 260 || /<[a-z]|const\s+|function\s+|import\s+/i.test(f)) {
+      enviouCodigo = true;
+      continue;
+    }
     const nf = norm(f);
-    if (!nf || nf.length < 4) continue;
-    if (/^(oi|ola|ok|sim|nao|aham|uhum|beleza|e ai|tudo bem|bom dia|boa tarde|boa noite|obrigado|valeu|tchau|certo|legal)$/.test(nf)) continue;
-    if (/^\/[a-z]+/i.test(f)) continue;
+    if (!nf || nf.length < 4 || RE_NOISE_MEM.test(nf) || /^\/[a-z]+/i.test(f)) continue;
 
     if (/\b(gosto|adoro|curto|moro|trabalho|trabalhava|turno|estudo|criando|fazendo|comprei|briguei|tenho \d+ anos|meu nome|favorit|demitid|mandado embora)\b/.test(nf)) {
       if (!fatosMencionados.includes(f)) fatosMencionados.push(f.slice(0, 95));
@@ -183,22 +187,15 @@ function extrairMemoriaDoChat(ctx) {
     if (!assuntos.includes(f) && assuntos.length < 15) assuntos.push(f.slice(0, 80));
   }
 
-  let ultimoAssuntoReal = "";
-  for (let i = assuntos.length - 1; i >= 0; i--) {
-    const na = norm(assuntos[i]);
-    if (!/^(errou|outro erro|burr|pqp|crlh|nada a ver|nao mandei|fala mais|continua|ok|sim|nao|certo|legal|erros)$/.test(na)) {
-      ultimoAssuntoReal = assuntos[i];
-      break;
-    }
-  }
+  const ultimoAssuntoReal = assuntos.length ? assuntos[assuntos.length - 1] : "";
 
   return {
     totalUserMsgs: falasUser.length,
+    enviouCodigo,
     assuntos,
     fatosMencionados,
     ultimoAssuntoReal,
     perf,
-    topics: topics.map(x => x.topic),
     situation: sess.situation,
     emotion: sess.emotion || "neutro",
     lastBotIntent: sess.lastBotIntent || "",
@@ -207,22 +204,27 @@ function extrairMemoriaDoChat(ctx) {
   };
 }
 
-function resumoSessaoCompleta(ctx) {
+function resumoSessaoCompleta(ctx, apenasChatAtual = false) {
   const mem = extrairMemoriaDoChat(ctx);
   const linhas = [];
 
-  if (mem.perf.userName) linhas.push("• **Nome:** " + mem.perf.userName);
+  if (mem.perf.userName) linhas.push("• **Seu nome:** " + mem.perf.userName);
   if (mem.perf.city) linhas.push("• **Cidade:** " + mem.perf.city);
   if (mem.perf.workShift) linhas.push("• **Trabalho / turno:** " + mem.perf.workShift);
   if (mem.situation?.resumo) linhas.push("• **Situação citada:** " + mem.situation.resumo);
-  if (mem.perf.likes?.length) linhas.push("• **Gostos:** " + mem.perf.likes.slice(-5).join(", "));
-  if (mem.perf.projects?.length) linhas.push("• **Projetos / estudos:** " + mem.perf.projects.slice(-4).join(", "));
+  if (mem.perf.likes?.length) linhas.push("• **Gostos salvos:** " + mem.perf.likes.slice(-5).join(", "));
+  if (mem.perf.projects?.length) linhas.push("• **Projetos:** " + mem.perf.projects.slice(-4).join(", "));
   if (mem.fatosMencionados.length) linhas.push("• **Mencionado nesta conversa:** " + mem.fatosMencionados.slice(-4).join(" | "));
-  if (mem.assuntos.length) linhas.push("• **Assuntos do chat:**\n  - " + mem.assuntos.slice(-8).join("\n  - "));
-  if (mem.topics.length) linhas.push("• **Temas recentes:** " + mem.topics.slice(0, 6).join(", "));
+  if (mem.enviouCodigo) linhas.push("• **Arquivo/código:** você enviou um código para análise neste chat.");
+  if (mem.assuntos.length) {
+    linhas.push("• **Perguntas e assuntos desta conversa:**\n  - " + mem.assuntos.slice(-8).join("\n  - "));
+  } else if (!apenasChatAtual) {
+    const topics = (RizikBrain.getRecentTopics?.(6) || []).map(x => x.topic).filter(Boolean);
+    if (topics.length) linhas.push("• **Tópicos recentes salvos:** " + topics.join(", "));
+  }
 
   if (!linhas.length) {
-    return "Ainda estamos no começo da conversa — conforme você compartilhar projetos, preferências ou dúvidas, eu vou guardando e conectando tudo aqui.";
+    return "Nesta conversa ainda não falamos de nenhum assunto longo — pode mandar sua pergunta ou tema agora!";
   }
   return "🧠 **O que lembro sobre você e esta conversa:**\n\n" + linhas.join("\n");
 }
@@ -232,13 +234,13 @@ const TEMAS_ARGUMENTO = [
     re: /\b(inteligencia artificial|as ias?|robo|robos|automacao)\b.*\b(emprego|trabalho|substituir|dominar|perigo|futuro|bom|ruim|ajuda|melhor|parecido)\b|\b(o que (?:voce|vc) acha d[aeo]s? ias?|ias? vao dominar)\b/,
     resp: () =>
       "A questão central sobre IA é menos 'robôs substituindo tudo' e mais **mudança de onde está o valor**: tarefas repetitivas e rascunhos ficam rápidos, enquanto julgamento crítico, contexto real e responsabilidade continuam humanos.\n\n" +
-      "Quem trata IA como substituta do próprio raciocínio tende a produzir coisa genérica; quem usa como ferramenta de aceleração ganha escala. Você está pensando nisso pelo lado profissional ou técnico?"
+      "Quem usa IA como ferramenta de aceleração ganha escala; quem depende sem revisar produz coisa genérica. Você está pensando nisso pelo lado profissional ou técnico?"
   },
   {
     re: /\b(dinheiro|grana|rico|pobre|salario|riqueza)\b.*\b(felicidade|traz|compra|tudo|importante|vale a pena|problema)\b|\bdinheiro (?:e|eh) tudo\b/,
     resp: () =>
       "Dinheiro não garante felicidade sozinho, mas compra algo muito concreto: **margem de segurança, saúde, tempo e menos ansiedade por sobrevivência**.\n\n" +
-      "Até cobrir conforto e reserva básica, o impacto no bem-estar é enorme; depois desse patamar, acumular só por status costuma gerar retorno emocional bem menor. Você está lidando com alguma decisão financeira agora?"
+      "Até cobrir conforto e reserva básica, o impacto no bem-estar é enorme; depois desse patamar, acumular só por status gera retorno bem menor. Você está lidando com alguma decisão financeira agora?"
   },
   {
     re: /\b(amizade|amigo|amigos|gente falsa|falsidade|confiar|confianca|trair|traicao|pessoas)\b.*\b(dificil|raro|falsa|ninguem|mundo|hoje|mudar|mudam)\b|\bnao da pra confiar\b/,
@@ -249,44 +251,37 @@ const TEMAS_ARGUMENTO = [
   {
     re: /\b(procrastin|preguica|sem vontade|nao consigo comecar|desanim|foco|disciplina|adiando|depois eu faco)\b/,
     resp: () =>
-      "Na maioria das vezes, procrastinação não é preguiça — é **atrito alto + objetivo vago**. Quando a tarefa soa gigante ('preciso resolver tudo'), o cérebro busca alívio rápido.\n\n" +
-      "O que destrava melhor é reduzir a primeira ação para algo de 5 minutos com critério claro de término. Qual é a tarefa exata que está travada aí?"
+      "Na maioria das vezes, procrastinação não é preguiça — é **atrito alto + objetivo vago**. O que destrava melhor é reduzir a primeira ação para algo de 5 minutos com critério claro de término. Qual é a tarefa exata que está travada aí?"
   },
   {
     re: /\b(rede social|instagram|tiktok|celular|vicio|algoritmo|internet)\b.*\b(estraga|vicia|tempo|lixo|ruim|ansiedade|comparacao|perda)\b/,
     resp: () =>
-      "Redes sociais otimizam retenção, não bem-estar — o feed entrega curiosidade, comparação e indignação em ciclos curtos porque é isso que segura atenção.\n\n" +
-      "Quando você entra com intenção clara (pesquisar, publicar, falar com alguém), ela serve como ferramenta; quando vira piloto automático, drena tempo e foco. Você sente que está pesando mais na atenção ou no humor?"
+      "Redes sociais otimizam retenção, não bem-estar — o feed entrega curiosidade e comparação em ciclos curtos porque é isso que segura atenção. Quando você entra com intenção clara, serve como ferramenta; no piloto automático, drena tempo e foco."
   },
   {
     re: /\b(sorte|azar|esforco|talento|merito|sucesso|vencer na vida)\b/,
     resp: () =>
-      "Esforço sozinho não controla todas as variáveis — contexto, timing e oportunidades contam muito. Mas preparo contínuo aumenta bastante a chance de você aproveitar uma porta quando ela aparece.\n\n" +
-      "Tem algum projeto ou meta em que você sente que o retorno não está acompanhando o esforço?"
+      "Esforço sozinho não controla todas as variáveis — contexto e timing contam muito. Mas preparo contínuo aumenta bastante a chance de aproveitar uma porta quando ela aparece."
   },
   {
     re: /\b(amor|relacionamento|namoro|casamento|ciume|gostar de alguem|sozinho|solidao)\b.*\b(complicado|dificil|vale a pena|medo|errado|mudou|cansativo)\b/,
     resp: () =>
-      "Relacionamentos ficam desgastantes quando falta clareza e sobram suposições. Intensidade inicial chama atenção, mas o que sustenta ao longo do tempo é respeito no conflito e alinhamento no dia comum.\n\n" +
-      "Você está passando por alguma situação específica ou refletindo sobre isso?"
+      "Relacionamentos ficam desgastantes quando falta clareza e sobram suposições. O que sustenta ao longo do tempo é respeito no conflito e alinhamento no dia comum. Você está passando por alguma situação específica?"
   },
   {
     re: /\b(dormir|sono|noite|madrugada|cansado|acordar cedo|trabalhar de noite|turno)\b.*\b(ruim|mata|acaba|pesado|dificil|saude|rotina)\b/,
     resp: () =>
-      "Sono irregular cobra preço rápido: reduz tolerância ao estresse, piora memória e faz problemas normais parecerem maiores do que são.\n\n" +
-      "Mesmo quando a rotina aperta, proteger uma janela fixa de descanso e diminuir tela forte antes de deitar ajuda o corpo a recuperar ritmo. Quantas horas você tem conseguido dormir?"
+      "Sono irregular cobra preço rápido: reduz tolerância ao estresse e piora memória. Mesmo quando a rotina aperta, proteger uma janela fixa de descanso ajuda o corpo a recuperar ritmo. Quantas horas você tem conseguido dormir?"
   },
   {
     re: /\b(arrependimento|me arrependo|me arrependi|culpa|se eu tivesse|voltar no tempo|escolha do passado|errei feio na vida|errei com ela|errei com ele)\b/,
     resp: () =>
-      "Avaliar uma escolha antiga com a clareza que você só ganhou depois é injusto consigo mesmo. Naquele momento você decidiu com as informações e o estado emocional que tinha.\n\n" +
-      "O passado funciona melhor como referência do que ajustar daqui pra frente. Tem alguma decisão específica pesando agora?"
+      "Avaliar uma escolha antiga com a clareza que você só ganhou depois é injusto consigo mesmo. O passado funciona melhor como referência do que ajustar daqui pra frente. Tem alguma decisão pesando agora?"
   },
   {
     re: /\b(a vida|vida (?:e|eh|ta|esta) dificil|sentido d[aeo] tudo|porque tudo da errado|nada da certo|cansado de tudo|desistir de tudo)\b/,
     resp: () =>
-      "Quando várias coisas apertam juntas, a exaustão cria a impressão de que nada anda — mas isso costuma ser cansaço acumulado falando, não uma sentença definitiva.\n\n" +
-      "Nessas horas ajuda reduzir o escopo para o que precisa ser resolvido hoje, sem tentar carregar os próximos seis meses de uma vez. O que pesou mais recentemente?"
+      "Quando várias coisas apertam juntas, a exaustão cria a impressão de que nada anda — mas isso costuma ser cansaço acumulado falando. Nessas horas ajuda reduzir o escopo para o que precisa ser resolvido hoje. O que pesou mais recentemente?"
   }
 ];
 
@@ -304,8 +299,7 @@ function dialogoArgumentativo(t, raw) {
   if (mOp) {
     const temaOp = mOp[1].replace(/[?!.]+$/, "").trim();
     if (temaOp.length >= 3 && !/\b(voce|bach|seu nome)\b/.test(temaOp)) {
-      return "Sobre **" + temaOp + "**, costuma fazer sentido avaliar três ângulos: o benefício prático imediato, o custo escondido ao longo do tempo e se isso combina com o momento em que você está agora.\n\n" +
-        "Você está olhando para isso pensando em aplicar na prática ou por curiosidade sobre o tema?";
+      return "Sobre **" + temaOp + "**, costuma fazer sentido avaliar três ângulos: o benefício prático imediato, o custo escondido ao longo do tempo e se isso combina com o seu momento atual.\n\nVocê está pensando em aplicar na prática ou perguntando por curiosidade?";
     }
   }
 
@@ -319,8 +313,7 @@ function responderDemissao(raw) {
     situation: { tipo: "emprego", resumo: "foi mandado embora / perdeu o emprego" },
     addEvent: raw
   });
-  return "Sinto muito mesmo por isso. Levar uma demissão assim traz um choque imediato — mistura frustração com preocupação prática sobre o que vem depois.\n\n" +
-    "Você prefere desabafar sobre como aconteceu ou organizar os próximos passos práticos (conferência de acerto/FGTS/seguro-desemprego, currículo e busca)?";
+  return "Sinto muito mesmo por isso. Levar uma demissão assim traz um choque imediato — mistura frustração com preocupação prática sobre o que vem depois.\n\nVocê prefere desabafar sobre como aconteceu ou organizar os próximos passos práticos (acerto, currículo e busca)?";
 }
 
 function responderTristeza(raw, emocao = "triste") {
@@ -329,13 +322,9 @@ function responderTristeza(raw, emocao = "triste") {
     activeThread: "desabafo",
     addEvent: raw
   });
-  if (emocao === "cansado") {
-    return "Cansaço acumulado pesa tanto na cabeça quanto no corpo. Foi um dia específico mais puxado ou isso já vem de dias seguidos?";
-  }
-  if (emocao === "ansioso") {
-    return "Quando a ansiedade sobe, a cabeça tenta resolver dez cenários futuros ao mesmo tempo. O que está tirando mais a sua tranquilidade agora?";
-  }
-  return "Sinto muito que você esteja passando por isso agora. Se quiser conversar sobre o que aconteceu ou apenas pensar com calma no que fazer hoje, estou por aqui.";
+  if (emocao === "cansado") return "Cansaço acumulado pesa tanto na cabeça quanto no corpo. Foi um dia específico mais puxado ou isso já vem de dias seguidos?";
+  if (emocao === "ansioso") return "Quando a ansiedade sobe, a cabeça tenta resolver dez cenários futuros ao mesmo tempo. O que está tirando mais a sua tranquilidade agora?";
+  return "Sinto muito que você esteja passando por isso agora. Se quiser conversar sobre o que aconteceu ou pensar com calma no que fazer hoje, estou por aqui.";
 }
 
 function responderContextoSituacional(t, raw, ctx, sess) {
@@ -361,11 +350,9 @@ function responderContextoSituacional(t, raw, ctx, sess) {
   }
 
   if (/\b(turno|trabalh\w*|escala|expediente|patrao|chefe|servico|empresa|trampo)\b/.test(t)) {
-    if (sit?.tipo === "trabalho_turno" && sit.turnoAntigo && sit.turnoNovo) {
-      if (/\b(trabalhava|antes|noite|madrugada|dia)\b/.test(t) && sit.turnoAntigo !== sit.turnoNovo) {
-        return "Faz sentido ficar incomodado: sair da " + sit.turnoAntigo +
-          " para o turno do " + sit.turnoNovo + " desregula sono e rotina fora do trabalho. Essa troca é definitiva ou ainda há espaço para negociar?";
-      }
+    if (sit?.tipo === "trabalho_turno" && sit.turnoAntigo && sit.turnoNovo && /\b(trabalhava|antes|noite|madrugada|dia)\b/.test(t) && sit.turnoAntigo !== sit.turnoNovo) {
+      return "Faz sentido ficar incomodado: sair da " + sit.turnoAntigo +
+        " para o turno do " + sit.turnoNovo + " desregula sono e rotina fora do trabalho. Essa troca é definitiva ou ainda há espaço para negociar?";
     }
     if (/\b(fui mandad[oa]|me mandaram|me mudaram|me passaram|me colocaram|trocaram)\b/.test(t) && sit?.turnoNovo) {
       return "Mudar para o turno do " + sit.turnoNovo + " de repente mexe bastante na rotina. Em qual horário você estava antes?";
@@ -381,15 +368,9 @@ function responderContextoSituacional(t, raw, ctx, sess) {
   }
 
   if (/^(?:mas\s+)?(?:que|q)\s+(?:odio|raiva|saco|droga|merda|bosta|inferno)\b|\b(?:que|q)\s+odio\b|\b(?:que|q)\s+raiva\b|\bt[oô]\s+com\s+(?:muita\s+)?(?:raiva|odio)\b|\b(?:revoltante|nao aguento mais|saco cheio|dia lixo|dia horrivel|dia pessimo)\b/.test(t)) {
-    if (sit?.tipo === "emprego") {
-      return "É compreensível sentir revolta com uma demissão assim. Se quiser falar sobre o que houve ou organizar o que fazer agora, estou ouvindo.";
-    }
-    if (sit?.tipo === "trabalho_turno") {
-      return "Mudar sua rotina sem considerar seu ritmo (" + (sit.resumo || "troca de turno") + ") gera frustração mesmo. Quer falar sobre isso ou distrair a cabeça?";
-    }
-    if (em === "triste" || em === "frustrado") {
-      return "Sinto muito que esteja carregando esse peso todo agora. Aconteceu algo específico hoje ou foi acúmulo de várias coisas?";
-    }
+    if (sit?.tipo === "emprego") return "É compreensível sentir revolta com uma demissão assim. Se quiser falar sobre o que houve ou organizar o que fazer agora, estou ouvindo.";
+    if (sit?.tipo === "trabalho_turno") return "Mudar sua rotina sem considerar seu ritmo (" + (sit.resumo || "troca de turno") + ") gera frustração mesmo. Quer falar sobre isso ou distrair a cabeça?";
+    if (em === "triste" || em === "frustrado") return "Sinto muito que esteja carregando esse peso todo agora. Aconteceu algo específico hoje ou foi acúmulo de várias coisas?";
     return "O que aconteceu para te tirar do sério assim?";
   }
 
@@ -421,23 +402,14 @@ function responderPerguntaPendente(t, raw, ctx, sess) {
   if ((!qBot && !lastIntent) || t.split(" ").length > 10) return null;
 
   if (lastIntent === "pediu_categoria_rec") {
-    if (/\b(filme|filmes)\b/.test(t)) {
-      RizikBrain.updateSessionState?.({ lastBotIntent: "recomendacao", lastBotQuestion: "" });
-      return FILMES_LISTA;
-    }
-    if (/\b(anime|animes)\b/.test(t)) {
-      RizikBrain.updateSessionState?.({ lastBotIntent: "recomendacao", lastBotQuestion: "" });
-      return ANIMES_LISTA;
-    }
-    if (/\b(musica|musicas|som)\b/.test(t)) {
-      RizikBrain.updateSessionState?.({ lastBotIntent: "recomendacao", lastBotQuestion: "" });
-      return "🎶 **Recomendações de Música Brasileira:**\n\n" + MUSICAS_BR.mpb + "\n\n" + MUSICAS_BR.rock + "\n\n" + MUSICAS_BR.rap;
-    }
+    if (/\b(filme|filmes)\b/.test(t)) { RizikBrain.updateSessionState?.({ lastBotIntent: "recomendacao", lastBotQuestion: "" }); return FILMES_LISTA; }
+    if (/\b(anime|animes)\b/.test(t)) { RizikBrain.updateSessionState?.({ lastBotIntent: "recomendacao", lastBotQuestion: "" }); return ANIMES_LISTA; }
+    if (/\b(musica|musicas|som)\b/.test(t)) { RizikBrain.updateSessionState?.({ lastBotIntent: "recomendacao", lastBotQuestion: "" }); return "🎶 **Recomendações de Música Brasileira:**\n\n" + MUSICAS_BR.mpb + "\n\n" + MUSICAS_BR.rock + "\n\n" + MUSICAS_BR.rap; }
   }
 
   if (!qBot) return null;
 
-  if (/^(?:nao quero|nao preciso|deixa|deixa quieto|esquece|nenhum|nenhuma|nada|nao obg|nao obrigado)$/.test(t)) {
+  if (/^(?:sair|fechar|nao quero|nao preciso|deixa|deixa quieto|esquece|nenhum|nenhuma|nada|nao obg|nao obrigado)$/.test(t)) {
     RizikBrain.updateSessionState?.({ lastBotQuestion: "", lastTopic: "" });
     return "Tranquilo! Fechamos esse assunto então. Quando quiser falar de outra coisa, é só mandar.";
   }
@@ -445,13 +417,13 @@ function responderPerguntaPendente(t, raw, ctx, sess) {
   if (/tentando programar|programar algo no celular|escolhendo por qual linguagem|termux/.test(qBot)) {
     RizikBrain.updateSessionState?.({ lastBotQuestion: "" });
     if (/\b(ja tentei|tentei|sim|ja|usei|mexi|fiz)\b/.test(t) && !/\b(nao|nunca)\b/.test(t)) {
-      return "Que massa! E como foi a experiência pelo celular? Você usou algum editor ou terminal (como **Termux** ou **Acode**), ou travou em alguma parte específica — tipo digitação, lógica ou rodar o projeto?";
+      return "Que massa! E como foi a experiência pelo celular? Você usou **Termux** ou **Acode**, ou travou em alguma parte específica?";
     }
     if (/\b(ainda nao|nao tentei|nunca|nao|escolhendo|comecar)\b/.test(t)) {
-      return "Boa! Para começar leve direto no celular, dois caminhos funcionam muito bem:\n• **HTML + CSS + JavaScript** — você vê o resultado na hora (dá até pra testar aqui usando `/executar` ou `/preview`).\n• **Python no Termux** — ótimo para lógica e automações rápidas.\n\nQual dos dois combina mais com o que você quer criar?";
+      return "Para começar leve no celular:\n• **HTML + CSS + JavaScript** (dá para testar direto aqui usando `/executar` ou `/preview`).\n• **Python no Termux** para lógica e automações.\n\nQual dos dois te chama mais atenção?";
     }
     if (/\b(termux|python|html|css|js|javascript)\b/.test(t)) {
-      return "Excelente escolha! Se quiser, posso te passar um roteiro passo a passo de **" + raw.trim() + "** no celular ou gerar um mini projeto prático para você testar agora.";
+      return "Excelente escolha! Se quiser, posso te passar um roteiro passo a passo de **" + raw.trim() + "** no celular ou gerar um mini projeto prático agora.";
     }
   }
 
@@ -485,55 +457,22 @@ function responderPerguntaPendente(t, raw, ctx, sess) {
       RizikBrain.updateSessionState?.({ lastBotQuestion: "" });
       if (t === "mais ou menos") return "Algo específico deixou o dia meio atravessado ou é só cansaço?";
       if (t === "trabalhando") return "Bom trabalho por aí. Se precisar de alguma ajuda prática no meio do expediente, só chamar.";
-      if (t === "estudando") return "Ótimo foco! Se quiser revisar conteúdo, tirar dúvidas ou testar um `/flashcard`, estou aqui.";
+      if (t === "estudando") return "Ótimo foco! Se quiser revisar conteúdo ou testar um `/flashcard`, estou aqui.";
     }
   }
 
   if (/android ou iphone|celular ou no pc|no celular.*pc|gta/.test(qBot)) {
-    if (/^(?:android|no android|meu e android|celular android)$/.test(t)) {
-      RizikBrain.updateSessionState?.({ lastBotQuestion: "" });
-      return "No **Android** você tem mais facilidade: para jogos clássicos da Rockstar use a **Google Play Store** (ou versão Netflix Games); e para programar no celular, o **Termux** e o **Acode** funcionam muito bem.";
-    }
-    if (/^(?:iphone|ios|no iphone|meu e iphone)$/.test(t)) {
-      RizikBrain.updateSessionState?.({ lastBotQuestion: "" });
-      return "No **iPhone (iOS)** o caminho oficial é direto pela **App Store** (ou via **Xbox Cloud Gaming** no Safari para jogos de console/PC na nuvem).";
-    }
-    if (/^(?:pc|no pc|computador|notebook)$/.test(t)) {
-      RizikBrain.updateSessionState?.({ lastBotQuestion: "" });
-      return "No **PC** você tem acesso completo às lojas oficiais (Steam, Epic Games) e IDEs leves (VS Code) sem limitação de teclado ou tela.";
-    }
+    if (/^(?:android|no android|meu e android|celular android)$/.test(t)) { RizikBrain.updateSessionState?.({ lastBotQuestion: "" }); return "No **Android** você tem mais facilidade: use a **Google Play Store** para jogos oficiais e o **Termux** / **Acode** para programar."; }
+    if (/^(?:iphone|ios|no iphone|meu e iphone)$/.test(t)) { RizikBrain.updateSessionState?.({ lastBotQuestion: "" }); return "No **iPhone (iOS)** o caminho oficial é direto pela **App Store** (ou via **Xbox Cloud Gaming** no Safari)."; }
+    if (/^(?:pc|no pc|computador|notebook)$/.test(t)) { RizikBrain.updateSessionState?.({ lastBotQuestion: "" }); return "No **PC** você tem acesso completo às lojas oficiais (Steam, Epic Games) e IDEs como VS Code."; }
   }
 
   if (/desabafar|proximos passos|o que aconteceu/.test(qBot)) {
     if (/^(?:nao sei|sei la|sla|quero desabafar|desabafar|so desabafar|proximos passos|os dois|ambos|curriculo|plano|nada)$/.test(t)) {
       RizikBrain.updateSessionState?.({ lastBotQuestion: "" });
-      if (/desabafar|dois|ambos/.test(t)) {
-        return "Pode contar sem filtro o que aconteceu e como você está lidando com isso. Depois, se quiser, organizamos a parte prática com calma.";
-      }
-      if (/proximos passos|curriculo|plano/.test(t)) {
-        return "Podemos ir por três pontos objetivos:\n1. Conferir prazos e direitos do acerto (até 10 dias corridos, FGTS, multa de 40% e guias do seguro-desemprego, se aplicável).\n2. Atualizar currículo destacando resultados reais do que você fazia.\n3. Mapear contatos e vagas compatíveis.\n\nQuer ajuda para montar um rascunho de currículo ou mensagem para recrutadores?";
-      }
-      if (/nao sei|sei la|sla/.test(t)) {
-        return "É normal ficar sem direção clara logo depois de um baque desses. Não precisa decidir tudo hoje — quer conversar sobre o que mais está te preocupando nisso?";
-      }
-    }
-  }
-
-  if (/definitivo|negociar/.test(qBot)) {
-    if (/^(definitivo|sim|nao da|ja tentei|impossivel)$/.test(t)) {
-      RizikBrain.updateSessionState?.({ lastBotQuestion: "" });
-      return "Quando não dá para negociar, o principal passa a ser proteger seu sono e reorganizar os horários fora do expediente para não virar desgaste de saúde.";
-    }
-  }
-
-  if (/consciente e respondendo|inchado.*torto/.test(qBot)) {
-    if (/^(?:sim|esta|consciente|mexendo|mexe normal)$/.test(t)) {
-      RizikBrain.updateSessionState?.({ lastBotQuestion: "" });
-      return "Ótimo sinal ele estar consciente/respondendo. Continue mantendo a pessoa calma e imóvel até avaliação médica — qualquer tontura, falta de ar ou perda de sensibilidade, ligue **192 (SAMU)** na hora.";
-    }
-    if (/^(?:nao|inconsciente|nao responde|inchado|torto|nao mexe)$/.test(t)) {
-      RizikBrain.updateSessionState?.({ lastBotQuestion: "" });
-      return "🚨 **Atenção máxima:** se estiver inconsciente, muito inchado, torto ou sem mexer os dedos, **não movimente** e acione o **192 (SAMU)** / **193 (Bombeiros)** ou leve imobilizado ao pronto-socorro imediatamente.";
+      if (/desabafar|dois|ambos/.test(t)) return "Pode contar sem filtro o que aconteceu e como você está lidando com isso. Depois, se quiser, organizamos a parte prática com calma.";
+      if (/proximos passos|curriculo|plano/.test(t)) return "Podemos ir por três pontos objetivos:\n1. Conferir prazos e direitos do acerto (FGTS, multa de 40%, guias do seguro-desemprego).\n2. Atualizar currículo destacando resultados reais.\n3. Mapear contatos e vagas compatíveis.\n\nQuer ajuda para montar um rascunho de currículo?";
+      if (/nao sei|sei la|sla/.test(t)) return "É normal ficar sem direção clara logo depois de um baque desses. Quer conversar sobre o que mais está te preocupando nisso?";
     }
   }
 
@@ -547,15 +486,8 @@ function responderPerguntaPendente(t, raw, ctx, sess) {
   if (/^(?:nao|ainda nao|nao tentei|nunca|nao tenho|nao fiz)$/.test(t)) {
     RizikBrain.updateSessionState?.({ lastBotQuestion: "" });
     return lastTopic
-      ? "Entendido! Se quiser, posso te passar um passo a passo bem simples para começar com **" + lastTopic + "** do zero."
+      ? "Entendido! Se quiser, posso te passar um passo a passo simples para começar com **" + lastTopic + "**."
       : "Tranquilo! Se quiser ir por outro caminho ou perguntar outra coisa, é só falar.";
-  }
-
-  if (/^(?:os dois|ambos|tanto faz|qualquer um|mais ou menos)$/.test(t)) {
-    RizikBrain.updateSessionState?.({ lastBotQuestion: "" });
-    return lastTopic
-      ? "Boa — dá para unir as duas coisas em **" + lastTopic + "**. Quer que eu resuma o melhor caminho prático?"
-      : "Certo! Me diga qual parte prefere começar primeiro.";
   }
 
   return null;
@@ -597,7 +529,7 @@ function entenderFalaLivre(t, raw, ctx) {
   }
 
   if (/\b(quebrou|estragou|parou de funcionar|travando muito|caiu no chao|tela trincou)\b/.test(t) && /\b(celular|telefone|pc|computador|notebook|fone|tv|moto|carro|tela)\b/.test(t)) {
-    return "Aparelho pifando na hora que mais precisa complica bastante. Parece defeito físico ou algum erro de software que dê para tentar recuperar?";
+    return "Aparelho pifando na hora que mais precisa complica bastante. Parece defeito físico ou algum erro de software?";
   }
 
   if (/\b(sem dinheiro|sem grana|duro|quebrado|boleto|contas pra pagar|divida|salario acabou|muito caro|gastei tudo|conta atrasada)\b/.test(t)) {
@@ -607,36 +539,22 @@ function entenderFalaLivre(t, raw, ctx) {
 
   if (/\b(prova|provas|vestibular|enem|faculdade|escola|colegio|materia|semestre|reprovei|passei de ano)\b/.test(t)) {
     if (/\b(passei|tirei nota boa|fui bem|gabaritei)\b/.test(t)) return "Excelente resultado! Nada melhor do que ver o estudo dando retorno.";
-    if (/\b(dificil|reprovei|fui mal|nervos[oa]|medo|nao entendi nada|atrasad[oa])\b/.test(t)) {
-      return "Pressão de prova costuma travar até o que já sabemos. Qual matéria está dando mais nó agora? Posso resumir conceitos ou gerar `/flashcard`.";
-    }
+    if (/\b(dificil|reprovei|fui mal|nervos[oa]|medo|nao entendi nada|atrasad[oa])\b/.test(t)) return "Pressão de prova costuma travar até o que já sabemos. Qual matéria está dando mais nó agora? Posso resumir conceitos ou gerar `/flashcard`.";
     return "Como estão os estudos por aí? Se quiser revisar algum tópico ou rodar um `/simulado`, é só pedir.";
   }
 
-  if (/^(?:faz sentido|concordo|verdade mesmo|pura verdade|bem isso|exato|isso ai)$/.test(t)) {
-    return "Pois é — quando colocamos em perspectiva fica bem mais claro. Quer aprofundar esse ponto ou seguir para outra coisa?";
-  }
-  if (/^(?:discordo|nao concordo|nao acho|acho que nao|nem tanto|nada a ver isso)$/.test(t)) {
-    return "Justo — qual ponto exatamente você vê diferente?";
-  }
+  if (/^(?:faz sentido|concordo|verdade mesmo|pura verdade|bem isso|exato|isso ai)$/.test(t)) return "Pois é — quando colocamos em perspectiva fica bem mais claro. Quer aprofundar esse ponto ou seguir para outra coisa?";
+  if (/^(?:discordo|nao concordo|nao acho|acho que nao|nem tanto|nada a ver isso)$/.test(t)) return "Justo — qual ponto exatamente você vê diferente?";
 
   return null;
 }
 
 function responderConfirmacaoComContexto(ctx, serio) {
   const mem = extrairMemoriaDoChat(ctx);
-  if (mem.emotion === "triste" || mem.emotion === "frustrado") {
-    return "Estou aqui acompanhando. Se quiser desabafar mais sobre isso ou mudar o foco, você decide.";
-  }
-  if (mem.lastBotIntent === "clima") {
-    return "Com essa previsão marcada, vale se prevenir antes de sair (especialmente se for de moto ou viagem). Quer planejar algum dia específico dessa semana?";
-  }
-  if (mem.lastBotIntent === "recomendacao" && mem.lastItems.length) {
-    return "Algum desses (como **" + mem.lastItems[0] + "**" + (mem.lastItems[1] ? " ou **" + mem.lastItems[1] + "**" : "") + ") te interessou para eu detalhar, ou prefere outra sugestão?";
-  }
-  if (mem.lastBotIntent === "culinaria") {
-    return "Se quiser a receita completa de algum prato dessa lista (ou de outro diferente), é só mandar o nome ou número!";
-  }
+  if (mem.emotion === "triste" || mem.emotion === "frustrado") return "Estou aqui acompanhando. Se quiser desabafar mais sobre isso ou mudar o foco, você decide.";
+  if (mem.lastBotIntent === "clima") return "Com essa previsão marcada, vale se prevenir antes de sair (especialmente se for de moto ou viagem). Quer planejar algum dia específico dessa semana?";
+  if (mem.lastBotIntent === "recomendacao" && mem.lastItems.length) return "Algum desses (como **" + mem.lastItems[0] + "**" + (mem.lastItems[1] ? " ou **" + mem.lastItems[1] + "**" : "") + ") te interessou para eu detalhar, ou prefere outra sugestão?";
+  if (mem.lastBotIntent === "culinaria") return "Se quiser a receita completa de algum prato dessa lista (ou de outro diferente), é só mandar o nome ou número!";
   if (mem.lastTopic || (mem.ultimoAssuntoReal && mem.ultimoAssuntoReal.length >= 6)) {
     const foco = mem.lastTopic || mem.ultimoAssuntoReal.slice(0, 55);
     return "Beleza — seguimos em **" + foco + "**, ou se quiser puxar outro assunto é só falar.";
@@ -681,17 +599,17 @@ function responder(texto, ctx = {}) {
       return "Como acabamos de ver a previsão de chuva, você pode perguntar por exemplo:\n• `vou sair sábado de moto, o que faço?`\n• `onde fica borracharia ou posto em Nova Esperança`\n• ou trocar de assunto (`receita de miojo`, `animes de ação`, `prós e contras de ...`).";
     }
     if (lastIntent === "recomendacao" && sess.lastItems?.length) {
-      return "Você pode pedir mais detalhes de algum título (ex.: `me fala sobre " + sess.lastItems[0] + "`), pedir outro gênero ou mandar qualquer dúvida prática (receitas, mecânica, viagens, código).";
+      return "Você pode pedir mais detalhes de algum título (ex.: `me fala sobre " + sess.lastItems[0] + "`), pedir outro gênero ou mandar qualquer dúvida prática.";
     }
     return "Você pode mandar o que quiser:\n• **Conversa ou problema do dia:** contar como foi seu dia, tirar dúvida de mecânica (`pneu da moto furou`) ou saúde\n• **Culinária & Viagens:** `como fazer miojo`, `receitas de comidas`, `plano de viagem para ...`\n• **Análises & Recomendações:** `prós e contras de ...`, `animes de ação`, `pesquise sobre ...`\n• **Apps & Código:** `/app pomodoro` ou `/revisar seu texto`.";
   }
 
-  if (/\b(?:dialogo bom|conversa boa|conversar direito|nao quero testar|parece robo|muito vaga|mensagens? vagas?|sem consciencia)\b/.test(t)) {
+  if (/\b(?:dialogo bom|conversa boa|conversar direito|nao quero testar|parece robo|muito vaga|mensagens? vagas?|sem consciencia|nao sabe ter dialogos?)\b/.test(t)) {
     const sit = sess.situation?.resumo;
     return "Você tem razão — quando respondo com frases prontas, parece robô mesmo.\n\n" +
       (sit
         ? "Eu ainda lembro do que você contou (**" + sit + "**). Quer continuar conversando sobre isso ou puxar outro assunto real?"
-        : "Vamos conversar normal então, sem rodeios: o que está acontecendo por aí hoje ou sobre o que você quer trocar ideia?");
+        : "Vamos conversar normal então, sem rodeios: qual assunto você quer tratar ou resolver agora?");
   }
 
   if (/^(?:so\s+)?(?:zoeira|zuera|brincadeira)$/.test(t)) return "Modo descontraído então — quer uma `piada`, uma `charada`, uma `curiosidade` ou só papo solto?";
@@ -701,15 +619,9 @@ function responder(texto, ctx = {}) {
   if (/^(?:(?:mds+|oxe+|oxente|aff+|uai+|eita+|po+)\s+)?(?:eu\s+)?(?:ja\s+)?respondi\s+(?:a\s+|sua\s+)?(?:pergunta(?:\s+anterior)?|voce)$/.test(t)) {
     return "Verdade, perdi o fio ali. Pode continuar daí que estou acompanhando.";
   }
-  if (/^(?:eu\s+)?(?:to|estou|tou)\s+(?:te\s+)?perguntando$/.test(t)) {
-    return "Qual é a pergunta exatamente? Pode mandar ela direta aqui.";
-  }
-  if (/^(?:seja\s+certo|responde\s+(?:certo|direito)|responda\s+(?:certo|direito))$/.test(t)) {
-    return "Certo — sem respostas automáticas soltas. Mande direto o que você quer saber ou conversar.";
-  }
-  if (/^(?:esqueceu(?:\s+foi)?|vc\s+esqueceu|voce\s+esqueceu|voce\s+lembra\s+o\s+que|lembra\s+o\s+que)$/.test(t)) {
-    return resumoSessaoCompleta(ctx);
-  }
+  if (/^(?:eu\s+)?(?:to|estou|tou)\s+(?:te\s+)?perguntando$/.test(t)) return "Qual é a pergunta exatamente? Pode mandar ela direta aqui.";
+  if (/^(?:seja\s+certo|responde\s+(?:certo|direito)|responda\s+(?:certo|direito))$/.test(t)) return "Certo — sem respostas automáticas soltas. Mande direto o que você quer saber ou conversar.";
+  if (/^(?:esqueceu(?:\s+foi)?|vc\s+esqueceu|voce\s+esqueceu|voce\s+lembra\s+o\s+que|lembra\s+o\s+que)$/.test(t)) return resumoSessaoCompleta(ctx, true);
 
   const sitResp = responderContextoSituacional(t, raw, ctx, sess);
   if (sitResp) return sitResp;
@@ -721,13 +633,15 @@ function responder(texto, ctx = {}) {
     return "Tudo bem por aqui" + n + "! Em que posso te ajudar hoje?";
   }
 
-  if (/\b(lembra do inicio|lembra do comeco|do que ja falamos|do que nos falamos|resumo da conversa|inicio da conversa|tudo que falamos|comeco da conversa|o que eu disse|o que eu falei antes|voce esqueceu|vc lembra de mim)\b/.test(t)) {
-    return resumoSessaoCompleta(ctx);
+  if (/^(?:e\s+)?(?:o\s+que|oq)\s+eu\s+(?:disse|falei|mandei|perguntei)\s+(?:a\s+|pra\s+|para\s+)?(?:voce|vc)?$/.test(t) ||
+      /\b(lembra do inicio|lembra do comeco|do que ja falamos|do que nos falamos|resumo da conversa|inicio da conversa|tudo que falamos|comeco da conversa|o que eu disse|o que eu falei antes)\b/.test(t)) {
+    return resumoSessaoCompleta(ctx, true);
+  }
+  if (/\b(voce esqueceu|vc lembra de mim)\b/.test(t)) {
+    return resumoSessaoCompleta(ctx, false);
   }
 
-  if (/^(?:eu\s+)?(?:acabei de acordar|acordei agora|acordei|bom dia acordei)$/.test(t)) {
-    return "Bom dia! Conseguiu dormir bem ou acordou ainda cansado?";
-  }
+  if (/^(?:eu\s+)?(?:acabei de acordar|acordei agora|acordei|bom dia acordei)$/.test(t)) return "Bom dia! Conseguiu dormir bem ou acordou ainda cansado?";
   if (/^(?:pergunta|pergunte)\s+se\s+(?:eu\s+)?dormi\s+bem$/.test(t)) return "Você dormiu bem hoje?";
   if (/^(?:sim\s+)?dormi\s+(?:bem|muito bem|otimo|direito|sim)$/.test(t)) return "Ótimo — uma boa noite de sono muda o rendimento do dia. Tem algo planejado para hoje?";
   if (/^(?:dormi\s+mal|nao\s+dormi\s+(?:bem|direito)|dormi\s+pouco)$/.test(t)) return "Dormir mal deixa tudo mais pesado no dia seguinte. Se der, evite sobrecarregar a agenda hoje.";
@@ -748,7 +662,7 @@ function responder(texto, ctx = {}) {
   }
 
   if (/\b(voce|bach)\b/.test(t) && /\b(acredita|cre|fe)\b/.test(t) && /\bdeus\b/.test(t)) {
-    return "Como sou um sistema de software, não tenho crenças pessoais — mas respeito todas as tradições e posso conversar ou pesquisar sobre filosofia, história das religiões e textos bíblicos sempre que quiser.";
+    return "Como sou um sistema de software, não tenho crenças pessoais — mas respeito todas as tradições e posso conversar ou pesquisar sobre filosofia e história das religiões.";
   }
   if (/\b(senso de humor|sem humor|nao tem humor|sem graca|seja engracad[oa])\b/.test(t)) {
     return "Eu ajusto meu tom conforme a conversa: se estamos brincando, entro na leveza; se o assunto é sério ou pessoal, evito soltar piada fora de hora.";
@@ -769,7 +683,7 @@ function responder(texto, ctx = {}) {
   }
 
   if (/^(quais (sao )?)?(os )?meus dados$|^(o que )?(voce )?(sabe|guardou|guarda|tem) (sobre|de) mim$|^o que voce sabe de mim$/.test(t)) {
-    return resumoSessaoCompleta(ctx);
+    return resumoSessaoCompleta(ctx, false);
   }
 
   if (/(me matar|suicid|nao quero (mais )?viver|quero morrer|acabar com (tudo|minha vida)|nao aguento mais viver)/.test(t)) {
@@ -788,26 +702,16 @@ function responder(texto, ctx = {}) {
       ? "Estávamos em **“" + mem.ultimoAssuntoReal + "”** — o que você quer explorar a partir daí?"
       : "Estou acompanhando. Pode mandar o assunto que quiser.";
   }
-  if (/^(?:sim\s+)?aconteceu(?:\s+algo)?$/.test(t) || /^aconteceu\s+algo$/.test(t)) {
-    return "Se quiser contar o que aconteceu, estou ouvindo.";
-  }
+  if (/^(?:sim\s+)?aconteceu(?:\s+algo)?$/.test(t) || /^aconteceu\s+algo$/.test(t)) return "Se quiser contar o que aconteceu, estou ouvindo.";
   if (/^(?:exatamente|isso\s+exatamente)$/.test(t)) return "Certo, estamos alinhados.";
 
   if (/\b(burro|burra|idiota|inutil|lixo|horrivel|pessima|nao serve pra nada|so fala besteira)\b/.test(t)) {
     return "Se a resposta anterior ficou ruim ou fora do ponto, me mostre qual era a intenção exata ou use `corrija: pergunta => resposta`.";
   }
-  if (/^(?:pqp|crlh|vsf|kct|porra|merda|meu\s+(?:ovo|obo))$/.test(t)) {
-    return "Algo falhou por aqui ou aconteceu algum perrengue por aí?";
-  }
-  if (/^(?:vamos|quero|pode\s+)?sumir(?:\s+daqui)?$/.test(t)) {
-    return "Fico por aqui caso você precise mais tarde.";
-  }
-  if (/\b(humor ruim|piada ruim|piada bosta|piada sem graca)\b/.test(t)) {
-    return "Justo — essa piada foi fraca mesmo. Se quiser tentar outra, use `/humor`.";
-  }
-  if (/^(melhore|melhora|melhora isso|pode melhorar|evolua|evolui)$/.test(t)) {
-    return "Combinado. Sempre que eu errar, você pode apontar com `/auditar` ou corrigir direto com `ensine: pergunta => resposta`.";
-  }
+  if (/^(?:pqp|crlh|vsf|kct|porra|merda|meu\s+(?:ovo|obo))$/.test(t)) return "Algo falhou por aqui ou aconteceu algum perrengue por aí?";
+  if (/^(?:vamos|quero|pode\s+)?sumir(?:\s+daqui)?$/.test(t)) return "Fico por aqui caso você precise mais tarde.";
+  if (/\b(humor ruim|piada ruim|piada bosta|piada sem graca)\b/.test(t)) return "Justo — essa piada foi fraca mesmo. Se quiser tentar outra, use `/humor`.";
+  if (/^(melhore|melhora|melhora isso|pode melhorar|evolua|evolui)$/.test(t)) return "Combinado. Sempre que eu errar, você pode apontar com `/auditar` ou corrigir direto com `ensine: pergunta => resposta`.";
   if (/^(?:quer|vamos|bora)\s+conversar\s+sobre\s+o\s+que$/.test(t) || /^(?:sobre\s+o\s+que\s+(?:voce\s+)?quer\s+conversar)$/.test(t)) {
     return "Podemos falar sobre tecnologia e IA, trabalho/projetos, recomendações de filmes e animes, dilemas do dia a dia ou alguma curiosidade aleatória. O que te interessa mais agora?";
   }
@@ -918,9 +822,7 @@ function responder(texto, ctx = {}) {
       "Com certeza. Você está mais focado em trabalho/projetos esses dias ou quer espairecer com outro assunto?"
     ], ctx);
   }
-  if (/^(me ajuda|me ajude|preciso de ajuda|ajuda|socorro)$/.test(t)) {
-    return "Claro — me diga o que você precisa resolver agora.";
-  }
+  if (/^(me ajuda|me ajude|preciso de ajuda|ajuda|socorro)$/.test(t)) return "Claro — me diga o que você precisa resolver agora.";
 
   const sb = t.match(/^(?:bach |bach ai )?(?:voce )?(?:sabe|entende|conhece|manja|domina|consegue|traduz|sabe sobre|entende de|sabe de)\s+(?:de |sobre |a respeito de |em )?(.+)$/);
   if (sb) {
