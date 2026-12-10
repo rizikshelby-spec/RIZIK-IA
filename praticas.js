@@ -1,5 +1,5 @@
-/* BACH AI 7.6 — CONHECIMENTO PRÁTICO COMPLETO
- * - Mecânica, saúde/emergências, locais/mapas, viagens, receitas e cotidiano prático.
+/* BACH AI 7.8 — CONHECIMENTO PRÁTICO COMPLETO
+ * - Mecânica, saúde/emergências, locais/mapas contextuais ("mostra a localização"), viagens, receitas e cotidiano prático.
  * - Ignora textos longos ou históricos de chat colados.
  */
 
@@ -80,7 +80,8 @@ function tratarRespostaPendentePraticas(t, ctx = {}) {
     if (/\braiad[oa]|com camara\b/.test(t)) {
       return {
         texto: "🛞 Como é **roda raiada (com câmara)**, precisa tirar a roda, descolar o pneu com espátulas e remendar ou trocar a câmara. Na rua sem ferramentas, o mais seguro é levar até a borracharia mais próxima.",
-        origem: "🏍️ mecânica de motos"
+        origem: "🏍️ mecânica de motos",
+        ultimoTema: "borracharia"
       };
     }
     if (/\bliga leve|sem camara|tubeless\b/.test(t)) {
@@ -105,7 +106,7 @@ function tratarRespostaPendentePraticas(t, ctx = {}) {
   return null;
 }
 
-/* ================= 0.5 COTIDIANO, CASA & CONSUMO (SEM WIKIPÉDIA ALEATÓRIA) ================= */
+/* ================= 0.5 COTIDIANO, CASA & CONSUMO ================= */
 
 function tratarCotidianoPratico(raw, t) {
   if (/\b(geladeira|refrigerador)\b/.test(t) && /\b(motivo|porque|por que|devo ter|preciso ter|serve|importancia|vantagem|vale a pena)\b/.test(t)) {
@@ -117,7 +118,8 @@ function tratarCotidianoPratico(raw, t) {
         "3. **Praticidade na rotina:** você não precisa ir ao mercado todo dia e sempre tem água gelada e ingredientes conservados.\n" +
         "4. **Cuidados extras:** alguns medicamentos, colírios e cosméticos também exigem refrigeração.\n\n" +
         "Você está pesquisando modelos/tamanho para comprar ou montando casa agora?",
-      origem: "🏠 raciocínio prático"
+      origem: "🏠 raciocínio prático",
+      ultimoTema: "geladeira"
     };
   }
 
@@ -299,7 +301,8 @@ function tratarMecanica(t, ctx = {}) {
         "2. Afrouxe 1/2 volta os parafusos antes de erguer o macaco na longarina.\n" +
         "3. Troque pelo **estepe**, aperte em cruz (X), abaixe e dê o aperto final.\n\n" +
         "Você está com o estepe no carro ou precisa achar uma **borracharia** próxima?",
-      origem: "🚗 mecânica automotiva"
+      origem: "🚗 mecânica automotiva",
+      ultimoTema: "borracharia"
     };
   }
 
@@ -318,9 +321,10 @@ function tratarMecanica(t, ctx = {}) {
   return null;
 }
 
-/* ================= 3. ONDE FICA / LOCAIS PRÓXIMOS ================= */
+/* ================= 3. ONDE FICA / LOCAIS PRÓXIMOS (COM CONTEXTO) ================= */
 
 const ESTADOS_RE = /^(?:pr|sp|rj|mg|rs|sc|ba|go|pe|ce|pa|df|es|mt|ms|am|rn|pb|al|pi|ma|se|ro|to|ac|ap|rr|parana|sao paulo)$/i;
+const TIPOS_LUGAR_RE = /\b(posto(?:s)?(?: de combustivel| de gasolina)?|mecanica|mecanico|oficina(?: mecanica)?|borracharia|auto eletrica|hospital|upa|pronto socorro|posto de saude|farmacia|drogaria|restaurante|lanchonete|pizzaria|padaria|supermercado|mercado|hotel|pousada|banco|loterica|academia|shopping|rodoviaria|aeroporto)\b/;
 
 function obterCidadeSalva(ctx) {
   try {
@@ -330,24 +334,44 @@ function obterCidadeSalva(ctx) {
   return ctx?.cidade || null;
 }
 
-function extrairPedidoLocal(raw, ctx) {
+function extrairPedidoLocal(raw, ctx = {}) {
   const s = String(raw || "").trim();
   if (s.length > 260) return null;
   const t = norm(s);
-  const gatilhoLugar = /\b(onde fica|mais perto|mais proxim[oa]|aqui perto|perto de|tem algum|tem um|tem uma|onde tem|encontrar|localizar|endereco de|como chegar)\b/.test(t);
-  const tiposLugar = /\b(posto(?:s)?(?: de combustivel| de gasolina)?|mecanica|mecanico|oficina(?: mecanica)?|borracharia|auto eletrica|hospital|upa|pronto socorro|posto de saude|farmacia|drogaria|restaurante|lanchonete|pizzaria|padaria|supermercado|mercado|hotel|pousada|banco|loterica|academia|shopping|rodoviaria|aeroporto)\b/;
-  if (!gatilhoLugar && !tiposLugar.test(t)) return null;
+
+  const pedeLocalizacaoCtx = /\b(localizacao|endereco|mapa|gps|rotas?|mais proxim[oa]|mais perto|aqui perto|perto de mim)\b/.test(t) ||
+    /^(?:mostra|mostre|cade|onde fica|manda|envia|ver|achar)\s+(?:a\s+|o\s+)?(?:localizacao|endereco|mapa|mais perto|mais proxim[oa]|isso)$/.test(t);
+
+  const gatilhoLugar = pedeLocalizacaoCtx ||
+    /\b(onde fica|mais perto|mais proxim[oa]|aqui perto|perto de|tem algum|tem um|tem uma|onde tem|encontrar|localizar|endereco de|como chegar)\b/.test(t);
+
+  if (!gatilhoLugar && !TIPOS_LUGAR_RE.test(t)) return null;
   if (/\b(o que fazer|como arrumar|como consertar|carburador|pneu furado)\b/.test(t)) return null;
 
-  const mTipo = t.match(tiposLugar);
-  const lugar = mTipo ? mTipo[0] : (t.match(/onde fica\s+(?:o|a|um|uma)?\s*(.+)/)?.[1] || "").trim();
+  let mTipo = t.match(TIPOS_LUGAR_RE);
+  let lugar = mTipo ? mTipo[0] : "";
+
+  if (!lugar && pedeLocalizacaoCtx) {
+    const textosCtx = [
+      ctx.alvo,
+      ctx.ultimoBot,
+      ctx.session?.lastTopic,
+      ...(Array.isArray(ctx.history) ? ctx.history.slice(-4).map(m => m?.text) : [])
+    ].filter(Boolean).join(" ");
+    const mCtx = norm(textosCtx).match(TIPOS_LUGAR_RE);
+    if (mCtx) lugar = mCtx[0];
+  }
+
+  if (!lugar) {
+    lugar = (t.match(/onde fica\s+(?:o|a|um|uma)?\s*(.+)/)?.[1] || "").trim();
+  }
   if (!lugar) return null;
 
   let cidade = null;
   const mCid = t.match(/\b(?:aqui\s+(?:em|de|na|no)|em|na|no|de)\s+([a-z0-9\s]{3,40})$/);
   if (mCid) {
     const cand = mCid[1].replace(/\b(aqui|perto|agora|aberto|hoje)\b/g, "").trim();
-    if (cand.length >= 3 && !tiposLugar.test(cand) && !ESTADOS_RE.test(cand)) {
+    if (cand.length >= 3 && !TIPOS_LUGAR_RE.test(cand) && !ESTADOS_RE.test(cand)) {
       cidade = cand.split(" ").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
     }
   }
@@ -359,45 +383,54 @@ async function buscarLocal(raw, ctx = {}) {
   const info = extrairPedidoLocal(raw, ctx);
   if (!info) return null;
 
-  const busca = info.cidade ? info.lugar + " " + info.cidade : info.lugar;
+  const busca = info.cidade ? info.lugar + " " + info.cidade : info.lugar + " perto de mim";
   const gmapsUrl = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(busca);
-  const wazeUrl = "https://waze.com/ul?q=" + encodeURIComponent(busca);
-  const osmUrl = "https://www.openstreetmap.org/search?query=" + encodeURIComponent(busca);
+  const wazeUrl = "https://waze.com/ul?q=" + encodeURIComponent(info.cidade ? info.lugar + " " + info.cidade : info.lugar);
+  const osmUrl = "https://www.openstreetmap.org/search?query=" + encodeURIComponent(info.cidade ? info.lugar + " " + info.cidade : info.lugar);
 
   let achados = [];
-  try {
-    const c = new AbortController();
-    const timer = setTimeout(() => c.abort(), 7000);
-    const resp = await fetch(
-      "https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=5&countrycodes=br&q=" + encodeURIComponent(busca),
-      { signal: c.signal, headers: { "Accept-Language": "pt-BR" } }
-    );
-    clearTimeout(timer);
-    if (resp.ok) {
-      const data = await resp.json();
-      if (Array.isArray(data)) {
-        achados = data.slice(0, 4).map(d => {
-          const nome = d.name || String(d.display_name || "").split(",")[0];
-          const rua = d.address?.road ? d.address.road + (d.address.house_number ? ", " + d.address.house_number : "") : "";
-          const bairro = d.address?.suburb || d.address?.neighbourhood || "";
-          const cid = d.address?.city || d.address?.town || d.address?.village || info.cidade || "";
-          const end = [rua, bairro, cid].filter(Boolean).join(" — ") || String(d.display_name || "").split(",").slice(0, 3).join(",");
-          const pin = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(d.lat + "," + d.lon);
-          return "• **" + nome + "**\n  📍 " + end + " — [Ver no Mapa](" + pin + ")";
-        });
+  if (info.cidade) {
+    try {
+      const c = new AbortController();
+      const timer = setTimeout(() => c.abort(), 7000);
+      const resp = await fetch(
+        "https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=5&countrycodes=br&q=" + encodeURIComponent(info.lugar + " " + info.cidade),
+        { signal: c.signal, headers: { "Accept-Language": "pt-BR" } }
+      );
+      clearTimeout(timer);
+      if (resp.ok) {
+        const data = await resp.json();
+        if (Array.isArray(data)) {
+          achados = data.slice(0, 4).map(d => {
+            const nome = d.name || String(d.display_name || "").split(",")[0];
+            const rua = d.address?.road ? d.address.road + (d.address.house_number ? ", " + d.address.house_number : "") : "";
+            const bairro = d.address?.suburb || d.address?.neighbourhood || "";
+            const cid = d.address?.city || d.address?.town || d.address?.village || info.cidade || "";
+            const uf = d.address?.state || "";
+            const end = [rua, bairro, cid, uf].filter(Boolean).join(" — ") || String(d.display_name || "").split(",").slice(0, 3).join(",");
+            const pin = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(d.lat + "," + d.lon);
+            return "• **" + nome + "**\n  📍 " + end + " — [Ver no Mapa](" + pin + ")";
+          });
+        }
       }
-    }
-  } catch {}
+    } catch {}
+  }
 
-  const tituloCid = info.cidade ? " em **" + info.cidade + "**" : "";
+  const tituloCid = info.cidade ? " em " + info.cidade : " perto de você";
   let out = "📍 **Localizando: " + info.lugar + tituloCid + "**\n\n";
   if (achados.length) out += "**Locais encontrados no mapa:**\n" + achados.join("\n\n") + "\n\n";
-  out += "**Abrir busca por distância em tempo real:**\n" +
+  out += "**Abrir busca por distância no GPS agora:**\n" +
     "• 🗺️ [Abrir no Google Maps (" + busca + ")](" + gmapsUrl + ")\n" +
     "• 🚗 [Abrir rota no Waze](" + wazeUrl + ")\n" +
     "• 🌐 [Ver no OpenStreetMap](" + osmUrl + ")";
-  if (!info.cidade) out += "\n\n💡 *Me diga sua cidade (ex.: `moro em Nova Esperança`) para filtrar automaticamente!*";
-  return { texto: out, origem: "📍 localização & mapas" };
+
+  if (!info.cidade) {
+    out += "\n\n💡 *O link do Google Maps já usa o GPS do seu celular! Se quiser endereços exatos aqui no chat, me diga sua cidade + estado (ex.: `borracharia em Nova Esperança PR`).*";
+  } else if (!/\b[A-Z]{2}\b/.test(info.cidade)) {
+    out += "\n\n💡 *Se existir outra cidade com esse nome, envie com a sigla do estado (ex.: `" + info.lugar + " em " + info.cidade + " PR`).*";
+  }
+
+  return { texto: out, origem: "📍 localização & mapas", ultimoTema: info.lugar + (info.cidade ? " em " + info.cidade : "") };
 }
 
 /* ================= 4. PLANO DE VIAGEM COMPLETO ================= */
@@ -574,5 +607,6 @@ export const Praticas = {
   handle: handleSync,
   handleAsync,
   buscarLocal,
+  extrairPedidoLocal,
   detectarVeiculoContexto
 };
