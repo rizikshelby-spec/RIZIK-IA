@@ -1,10 +1,10 @@
-/* BACH AI 7.0 — MENTE 4.4 (Alinhado saber.js?v=63 + Correção mt.pesquisa + Anti-Pesquisa-Vazia)
- * - Corrige retorno { pesquisarTema } -> { pesquisa } (evita resposta undefined).
- * - Alinha import com ./saber.js?v=63.
- * - Normaliza erros comuns ("entendii", "fletando", "caburador", "peneu", "niva esperanca", "jkk").
+/* BACH AI 7.1 — MENTE 4.5 (Alinhado saber.js?v=71 + Anti-Pesquisa-Aleatória)
+ * - Alinhado com ./saber.js?v=71.
+ * - Impede perguntas conversacionais ("poderia mandar", "aprofunde no...", "o que eu faço")
+ *   de virarem busca aleatória na web/Wikipédia.
  */
 
-import { Saber } from "./saber.js?v=63";
+import { Saber } from "./saber.js?v=71";
 import { KB, ERROS } from "./conhecimento.js?v=1";
 
 const KF = "bach_arquivos_v1";
@@ -62,7 +62,7 @@ const BASE_LEX = (
   "mundo noticia noticias hoje agora ontem amanha semana mes ano seculo tempo clima chuva calor frio sol lua estrela terra planeta universo galaxia marte " +
   "pais cidade estado capital brasil mundo pessoa gente homem mulher crianca jovem adulto idoso amigo amiga familia pai mae irmao irma filho filha " +
   "casa apartamento quarto cozinha sala rua bairro escola faculdade universidade trabalho emprego empresa dinheiro banco salario preco compra venda " +
-  "comida agua cafe leite pao arroz feijao carne frango peixe fruta banana maca laranja doce bolo pizza lanche suco cerveja vinho chocolate cacau receita receitas macarrao " +
+  "comida agua cafe leite pao arroz feijao carne frango peixe fruta banana maca laranja doce bolo pizza lanche suco cerveja vinho chocolate cacau receita receitas macarrao miojo " +
   "animal cachorro gato cavalo passaro peixe pato leao tigre urso lobo macaco cobra tubarao baleia dinossauro inseto planta arvore flor floresta pinguim galinha " +
   "cores azul verde vermelho amarelo preto branco rosa roxo laranja marrom cinza dourado prateado pintar pintura quadro quadros desenho desenhar " +
   "tema temas esfera bolinha transparente modulo modulos melhorar risos musica cantar dancar instrumento violao guitarra piano bateria banda show album letra " +
@@ -113,7 +113,7 @@ function lev(a, b) {
 function corrigir(w) {
   if (w.length < 5 || /\d|\s/.test(w)) return w;
   if (/(?:ando|endo|indo|mente|inho|inha|coes|sao)$/.test(w)) return w;
-  if (/^(passe|passa|passar|passou|arroz|manda|mande|pede|pedir|quero|prece|pesse|lancou|lanca|lancar|estreou|saiu|presta|recomenda|indica|bugado|bugada|fazem|travou|arrumo|arrumar|consertar|entende|entendeu|entendi|mandei|responde|respondeu|pergunto|perguntando|consciencia|sobreviver|melhore|melhora|melhor|melhores|repetindo|repetir|dormi|dormir|acordar|gravidez|natal|sereia|sereias|formula|criado|criada|fruta|membros|episodios|trabalhava|mandado|dialogo|falasse|queria|esqueceu|esqueci|lembra|lembro|verifica|falhas|zoeira|certo|embora|demitido|demitida|tristeza|desanimado|ansioso|cansado|atualizado|recentes|baixar|instalar|jogar|jogador|jogadores|celular|iphone|android|computador|receita|receitas|comprei|ganhou|venceu|existe|existem|atestado|cortar|pegar|fofocas|chega|chegando|lanches|macarrao|carburador|pneu|flertando|tunar|posto|braco|quebrou|furou|oficina|mecanica|borracharia|viagem|roteiro)$/.test(w)) return w;
+  if (/^(passe|passa|passar|passou|arroz|manda|mande|mandar|mando|poderia|podia|deveria|pede|pedir|quero|prece|pesse|lancou|lanca|lancar|estreou|saiu|presta|recomenda|indica|bugado|bugada|fazem|travou|arrumo|arrumar|consertar|entende|entendeu|entendi|mandei|responde|respondeu|pergunto|perguntando|consciencia|sobreviver|melhore|melhora|melhor|melhores|repetindo|repetir|dormi|dormir|acordar|gravidez|natal|sereia|sereias|formula|criado|criada|fruta|membros|episodios|trabalhava|mandado|dialogo|falasse|queria|esqueceu|esqueci|lembra|lembro|verifica|falhas|zoeira|certo|embora|demitido|demitida|tristeza|desanimado|ansioso|cansado|atualizado|recentes|baixar|instalar|jogar|jogador|jogadores|celular|iphone|android|computador|receita|receitas|comprei|ganhou|venceu|existe|existem|atestado|cortar|pegar|fofocas|chega|chegando|lanches|macarrao|miojo|carburador|pneu|flertando|tunar|posto|braco|quebrou|furou|oficina|mecanica|borracharia|viagem|roteiro)$/.test(w)) return w;
   const L = lexico();
   if (L.has(w)) return w;
   const max = 1;
@@ -176,7 +176,7 @@ function tema(t) {
   for (let k = 0; k < 4; k++) {
     x = x.replace(CMD, "").replace(PERG, "").replace(ART, "").replace(SUF, "").trim();
   }
-  if (/^(isso|aquilo|ele|ela|eles|elas|esse|essa|este|esta|falar|falasse|queria|perguntei|aqui|travou|rir|audio|opa|oxe|ue|entende|entendi|digo|disse|falo|falei|mandei|pergunto|perguntando|tipo|bom|boa|cara|mano|odio|testar|dialogo|esqueceu|esqueci|lembra|lembro|foi|certo|errado|zoeira|falhas|verifica|embora|triste|mal|cansado|ansioso|desanimado|passa|atualizado|chega|chegando|diga|diz|escrevi|resumiu|sair|faco)$/.test(x)) return "";
+  if (/^(isso|aquilo|ele|ela|eles|elas|esse|essa|este|esta|falar|falasse|queria|perguntei|aqui|travou|rir|audio|opa|oxe|ue|entende|entendi|digo|disse|falo|falei|mandei|mandar|mando|poderia|podia|pergunto|perguntando|tipo|bom|boa|cara|mano|odio|testar|dialogo|esqueceu|esqueci|lembra|lembro|foi|certo|errado|erros|zoeira|falhas|verifica|embora|triste|mal|cansado|ansioso|desanimado|passa|atualizado|chega|chegando|diga|diz|escrevi|resumiu|sair|faco|legal|gostei|aprofunde|aprofundar)$/.test(x)) return "";
   return x;
 }
 
@@ -356,6 +356,7 @@ function sobreTexto(p) {
   return "📄 " + ctx.nome + "\n" + Saber.lerTexto(t);
 }
 const BT = "\x60\x60\x60";
+
 /* ---------- jogos no chat ---------- */
 const PAL = "computador programacao javascript internet teclado algoritmo navegador variavel funcao servidor python aplicativo memoria pesquisa inteligencia arquivo biblioteca notebook".split(" ");
 const QUIZ = [
@@ -434,6 +435,7 @@ function jogar(p, raw) {
   }
   return null;
 }
+
 /* ---------- criar apps/jogos/telas ---------- */
 const H = (titulo, css, corpo) => "<!DOCTYPE html><html lang=\"pt-BR\"><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>" + titulo + "</title><style>body{font-family:Arial;background:#10111a;color:#fff;text-align:center}button{border:0;border-radius:10px;background:#7864ed;color:#fff}" + css + "</style>" + corpo + "</html>";
 const TEMPLATES = {
@@ -602,10 +604,10 @@ function responder(msg, opts = {}) {
   const REF_ARQUIVO = / (esse|este|isso|aqui|texto|textos|codigo|codigos|arquivo|arquivos|imagem|foto|print|cadeia) /;
   const ACAO_ARQUIVO = /(o que e|o que faz|faz o que|fazem o que|o que fazem|para que serve|pra que serve|como funciona|explica|explique|resum|erro|problema|entend|leia|le |analis|revis|conserta|arruma|escrito|diz|cadeia|copiar|usar)/;
 
-  if (!outroAssunto && (PEDIDO_TEXTO_BARE.test(p) || (has(p, REF_ARQUIVO) && has(p, ACAO_ARQUIVO))) && (pedeExplicitoArq || ctx.ultimo?.t === "texto")) {
+  if (!opts?.alvo && !outroAssunto && (PEDIDO_TEXTO_BARE.test(p) || (has(p, REF_ARQUIVO) && has(p, ACAO_ARQUIVO))) && (pedeExplicitoArq || ctx.ultimo?.t === "texto")) {
     if (ctx.texto) return { texto: sobreTexto(p), origem: "📖 leitura do seu arquivo" };
     if (ctx.ultimoMidia) return { texto: "Na última mídia (“" + ctx.ultimoMidia.nome + "”) não encontrei texto legível.", origem: "🧠 contexto" };
-    if (ctx.tema && !opts?.alvo) return { pesquisa: ctx.tema, fundo: true };
+    if (ctx.tema) return { pesquisa: ctx.tema, fundo: true };
     return { texto: "Cole o texto/código aqui ou diga o assunto que você quer que eu explique.", origem: "🧠 contexto" };
   }
 
@@ -646,7 +648,7 @@ function responder(msg, opts = {}) {
     if (tmCap.length >= 2 && pergunta(raw)) { lembrarTema(tmCap); return { pesquisa: tmCap, fundo: true }; }
   }
 
-  if (pergunta(raw) && !has(p, / (voce|horas|hora|dia|data|bach|meu nome|seu nome|digo|disse|falei|mandei|entende|entendeu|entendi|pergunto|perguntando|esqueceu|esqueci|lembra|lembro|certo|errado|respondeu|zoeira|falhas|verifica|fofocas|chega|diga|diz|escrevi|resumiu|flertando) /)) {
+  if (pergunta(raw) && !has(p, / (voce|horas|hora|dia|data|bach|meu nome|seu nome|digo|disse|falei|mandei|mandar|mando|poderia|podia|deveria|entende|entendeu|entendi|pergunto|perguntando|esqueceu|esqueci|lembra|lembro|certo|errado|erros|respondeu|zoeira|falhas|verifica|fofocas|chega|diga|diz|escrevi|resumiu|flertando|dialogo|legal|gostei) /)) {
     const tm = tema(raw);
     if (tm.length >= 2) {
       let queryPesquisa = raw;
@@ -662,12 +664,12 @@ function responder(msg, opts = {}) {
   return null;
 }
 
-const SMALL = /(tudo bem|como vai|como voce|e voce|bom dia|boa tarde|boa noite|voce esta|voce e |que bom|tudo certo|vamos falar sobre|falar sobre o que|nao foi isso|travou foi|sabe rir|velho do ceu|conversa comigo|opa o que|oxe o que|entende o que|eu falo de|nao mandei|como assim|porque nao|eu que pergunto|to te perguntando|consciencia|fazendo pesquisa|nao entendeu|nao entende|acertei|que humor ruim|melhore|sentiu o que|blz o que|jogar voce fora|vai ficar repetindo|dormi bem|e isso e bom|isso e bom|e bom|serio mesmo|ta bem|ta bravo|ta brava|aconteceu algo|que pergunta|q pergunta|e agora|nao e|ne|esqueceu foi|seja certo|vc lembra|voce lembra|ta erra|posso desabafar|o que eu faco|oque eu faco|o que voce acha|voce gosta|voce prefere|tudo bem ai|como foi la|vai ficar tudo bem|sair adm|obgd|entendi so isso|so isso|e quando chega|quando chega|tabom|ta bom|sei sei|faltou foi tudo|bem ate|meu dia esta bem|sabe gerar fofocas|aaaaa+h+|me diga|mas ja escrevi|ja escrevi|so resumiu|flertando|pesquise|procure|certo procure)/;
+const SMALL = /(tudo bem|como vai|como voce|e voce|bom dia|boa tarde|boa noite|voce esta|voce e |que bom|tudo certo|vamos falar sobre|falar sobre o que|nao foi isso|travou foi|sabe rir|velho do ceu|conversa comigo|opa o que|oxe o que|entende o que|eu falo de|nao mandei|como assim|porque nao|eu que pergunto|to te perguntando|consciencia|fazendo pesquisa|nao entendeu|nao entende|acertei|que humor ruim|melhore|sentiu o que|blz o que|jogar voce fora|vai ficar repetindo|dormi bem|e isso e bom|isso e bom|e bom|serio mesmo|ta bem|ta bravo|ta brava|aconteceu algo|que pergunta|q pergunta|e agora|nao e|ne|esqueceu foi|seja certo|vc lembra|voce lembra|ta erra|posso desabafar|o que eu faco|oque eu faco|o que voce acha|voce gosta|voce prefere|tudo bem ai|como foi la|vai ficar tudo bem|sair adm|obgd|entendi so isso|so isso|e quando chega|quando chega|tabom|ta bom|sei sei|faltou foi tudo|bem ate|meu dia esta bem|sabe gerar fofocas|aaaaa+h+|me diga|mas ja escrevi|ja escrevi|so resumiu|flertando|pesquise|procure|certo procure|poderia mandar|posso mandar|dialogo bom|conversa boa)/;
 
-const BLOQUEIO_PESQUISA_CONV = /\b(pergunto|perguntando|digo|disse|falei|mandei|entende|entendeu|entendi|pesquisando|fazendo pesquisa|queria que|falasse|dialogo|testar|esqueceu|esqueci|lembra|lembro|respondeu|desabafar|sentindo|triste|cansado|ansioso|mandado embora|demitido|faco agora|adm|rizik|repetindo|repete|fofocas|chega|diga|escrevi|resumiu|flertando)\b/;
+const BLOQUEIO_PESQUISA_CONV = /\b(pergunto|perguntando|digo|disse|falei|mandei|mandar|mando|poderia|podia|deveria|entende|entendeu|entendi|pesquisando|fazendo pesquisa|queria que|falasse|dialogo|testar|esqueceu|esqueci|lembra|lembro|respondeu|desabafar|sentindo|triste|cansado|ansioso|mandado embora|demitido|faco agora|adm|rizik|repetindo|repete|fofocas|chega|diga|escrevi|resumiu|flertando|erros|legal|gostei|aprofunde|aprofundar)\b/;
 
 const PALAVRAS_CONVERSA_SEM_TEMA = new Set(
-  "a o as os um uma e eh de do da em no na por para com sem que se isso isto aquilo ele ela eles elas esse essa este esta bom boa ruim legal serio verdade certo errado agora sim nao tudo nada aqui ali ne oxe uai ue cara mano vei po vc voce eu meu minha seu sua foi era sou esqueceu esqueci lembra lembro sabia disse falou respondeu perguntando pergunto seja verifica falhas zoeira assim la ai aqui hoje ontem amanha entendi chega chegando so me diga diz escrevi resumiu sair faco".split(" ")
+  "a o as os um uma e eh de do da em no na por para com sem que se isso isto aquilo ele ela eles elas esse essa este esta bom boa ruim legal serio verdade certo errado erros agora sim nao tudo nada aqui ali ne oxe uai ue cara mano vei po vc voce eu meu minha seu sua foi era sou esqueceu esqueci lembra lembro sabia disse falou respondeu perguntando pergunto seja verifica falhas zoeira assim la ai aqui hoje ontem amanha entendi chega chegando so me diga diz escrevi resumiu sair faco poderia podia deveria mandar mando gostei aprofunde aprofundar".split(" ")
 );
 
 const pergunta = t => {
