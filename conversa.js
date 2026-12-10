@@ -1,10 +1,10 @@
-/* BACH AI 7.0 — Conversa Inteligente, Articulada & Empática (Estilo Claude)
- * - Alinhado com brain.js?v=21.
- * - Tom calmo, direto e natural: sem repetição robótica do nome do usuário nem bordões prontos.
- * - Reconhece gírias/abreviações, desabafos e pedidos naturais ("animes para assistir", "filmes para assistir").
+/* BACH AI 7.1 — Conversa Inteligente, Consciente & Empática (Estilo Claude + ChatGPT)
+ * - Alinhado com brain.js?v=71.
+ * - Mantém consciência do último tópico, lista de itens e pergunta pendente do bot.
+ * - Elimina frases genéricas tipo "pode mandar a próxima mensagem quando quiser".
  */
 
-import { RizikBrain } from "./brain.js?v=21";
+import { RizikBrain } from "./brain.js?v=71";
 
 const norm = t => String(t || "").slice(0, 700).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
   .replace(/\bqm\b/g, "quem")
@@ -19,7 +19,7 @@ const norm = t => String(t || "").slice(0, 700).toLowerCase().normalize("NFD").r
   .replace(/\b(pse)\b/g, "pois e")
   .replace(/\b(entt)\b/g, "entao")
   .replace(/\b(ahamn|ahamm)\b/g, "aham")
-  .replace(/\b(tendii+)\b/g, "entendi")
+  .replace(/\b(tendii+|entendii+)\b/g, "entendi")
   .replace(/\b(td|tdo)\b/g, "tudo")
   .replace(/\b(blz|blza)\b/g, "beleza")
   .replace(/\b(obgd|obgda|obg)\b/g, "obrigado")
@@ -51,7 +51,7 @@ function escolherSemRepetir(k, arr, ctx = {}) {
 }
 
 const ehEntradaSensivel = t =>
-  /^\/(?:adm|admsenha|ghconfig|chave)\b/i.test(String(t || "").trim()) || /@rizik2442/i.test(String(t || ""));
+  /^\/(?:adm|admsenha|gerarhash|ghconfig|chave)\b/i.test(String(t || "").trim()) || /@rizik2442/i.test(String(t || ""));
 
 const CURIOSIDADES = [
   "🐙 O polvo tem três corações e sangue azul: dois bombeiam para as guelras e o terceiro para o corpo — e esse terceiro para de bater enquanto ele nada.",
@@ -175,7 +175,7 @@ function extrairMemoriaDoChat(ctx) {
   for (const f of falasUser) {
     const nf = norm(f);
     if (!nf || nf.length < 4) continue;
-    if (/^(oi|ola|ok|sim|nao|aham|uhum|beleza|e ai|tudo bem|bom dia|boa tarde|boa noite|obrigado|valeu|tchau)$/.test(nf)) continue;
+    if (/^(oi|ola|ok|sim|nao|aham|uhum|beleza|e ai|tudo bem|bom dia|boa tarde|boa noite|obrigado|valeu|tchau|certo|legal)$/.test(nf)) continue;
     if (/^\/[a-z]+/i.test(f)) continue;
 
     if (/\b(gosto|adoro|curto|moro|trabalho|trabalhava|turno|estudo|criando|fazendo|comprei|briguei|tenho \d+ anos|meu nome|favorit|demitid|mandado embora)\b/.test(nf)) {
@@ -187,7 +187,7 @@ function extrairMemoriaDoChat(ctx) {
   let ultimoAssuntoReal = "";
   for (let i = assuntos.length - 1; i >= 0; i--) {
     const na = norm(assuntos[i]);
-    if (!/^(errou|burr|pqp|crlh|nada a ver|nao mandei|fala mais|continua|ok|sim|nao)/.test(na)) {
+    if (!/^(errou|burr|pqp|crlh|nada a ver|nao mandei|fala mais|continua|ok|sim|nao|certo|legal|erros)$/.test(na)) {
       ultimoAssuntoReal = assuntos[i];
       break;
     }
@@ -201,7 +201,10 @@ function extrairMemoriaDoChat(ctx) {
     perf,
     topics: topics.map(x => x.topic),
     situation: sess.situation,
-    emotion: sess.emotion || "neutro"
+    emotion: sess.emotion || "neutro",
+    lastBotIntent: sess.lastBotIntent || "",
+    lastTopic: sess.lastTopic || "",
+    lastItems: Array.isArray(sess.lastItems) ? sess.lastItems : []
   };
 }
 
@@ -411,6 +414,7 @@ function responderContextoSituacional(t, raw, ctx, sess) {
 
   return null;
 }
+
 function responderPerguntaPendente(t, raw, ctx, sess) {
   const qBot = norm(sess?.lastBotQuestion || "");
   if (!qBot || t.split(" ").length > 10) return null;
@@ -435,8 +439,8 @@ function responderPerguntaPendente(t, raw, ctx, sess) {
         /^(?:bem|otim[oa]|tranquil[oa]|de boa|suave|beleza|indo|nada(?:\s+demais)?)\s*,?\s*(?:e\s+(?:ai|por ai|voce|com voce))$/.test(t)) {
       RizikBrain.updateSessionState?.({ lastBotQuestion: "" });
       return /\be\s+(?:ai|por ai|voce|com voce)$/.test(t)
-        ? "Tudo ótimo por aqui também. O que você anda aprontando hoje?"
-        : "Que bom. Se surgir alguma dúvida, projeto ou assunto para conversar, é só mandar.";
+        ? "Tudo ótimo por aqui também. O que você anda fazendo hoje?"
+        : "Que bom. Se surgir alguma dúvida, projeto ou assunto para conversar, é só falar.";
     }
     if (/^(corrido|puxado|cansativo|pesado|dificil|complicado|osso|uma correria|agitado|arrastado|chato|tedioso)$/.test(t)) {
       RizikBrain.updateSessionState?.({ lastBotQuestion: "" });
@@ -447,7 +451,22 @@ function responderPerguntaPendente(t, raw, ctx, sess) {
       if (t === "mais ou menos") return "Algo específico deixou o dia meio atravessado ou é só cansaço?";
       if (t === "trabalhando") return "Bom trabalho por aí. Se precisar de alguma ajuda prática no meio do expediente, só chamar.";
       if (t === "estudando") return "Ótimo foco! Se quiser revisar conteúdo, tirar dúvidas ou testar um `/flashcard`, estou aqui.";
-      return "Que bom que está tranquilo. Fico à disposição se quiser conversar ou testar algo.";
+      return "Que bom que está tranquilo. Fico à disposição para o que precisar.";
+    }
+  }
+
+  if (/android ou iphone|celular ou no pc|no celular.*pc|gta/.test(qBot)) {
+    if (/^(?:android|no android|meu e android|celular android)$/.test(t)) {
+      RizikBrain.updateSessionState?.({ lastBotQuestion: "" });
+      return "No **Android** você tem mais facilidade: para jogos clássicos da Rockstar use a **Google Play Store** (ou versão Netflix Games); e para programar no celular, o **Termux** e o **Acode** funcionam muito bem.";
+    }
+    if (/^(?:iphone|ios|no iphone|meu e iphone)$/.test(t)) {
+      RizikBrain.updateSessionState?.({ lastBotQuestion: "" });
+      return "No **iPhone (iOS)** o caminho oficial é direto pela **App Store** (ou via **Xbox Cloud Gaming** no Safari para jogos de console/PC na nuvem).";
+    }
+    if (/^(?:pc|no pc|computador|notebook)$/.test(t)) {
+      RizikBrain.updateSessionState?.({ lastBotQuestion: "" });
+      return "No **PC** você tem acesso completo às lojas oficiais (Steam, Epic Games) e IDEs leves (VS Code) sem limitação de teclado ou tela.";
     }
   }
 
@@ -471,6 +490,22 @@ function responderPerguntaPendente(t, raw, ctx, sess) {
       RizikBrain.updateSessionState?.({ lastBotQuestion: "" });
       return "Quando não dá para negociar, o principal passa a ser proteger seu sono e reorganizar os horários fora do expediente para não virar desgaste de saúde.";
     }
+  }
+
+  if (/consciente e respondendo|inchado.*torto/.test(qBot)) {
+    if (/^(?:sim|esta|consciente|mexendo|mexe normal)$/.test(t)) {
+      RizikBrain.updateSessionState?.({ lastBotQuestion: "" });
+      return "Ótimo sinal ele estar consciente/respondendo. Continue mantendo a pessoa calma e imóvel até avaliação médica — qualquer tontura, falta de ar ou perda de sensibilidade, ligue **192 (SAMU)** na hora.";
+    }
+    if (/^(?:nao|inconsciente|nao responde|inchado|torto|nao mexe)$/.test(t)) {
+      RizikBrain.updateSessionState?.({ lastBotQuestion: "" });
+      return "🚨 **Atenção máxima:** se estiver inconsciente, muito inchado, torto ou sem mexer os dedos, **não movimente** e acione o **192 (SAMU)** / **193 (Bombeiros)** ou leve imobilizado ao pronto-socorro imediatamente.";
+    }
+  }
+
+  if (/^(?:nao|nem|nao precisa|deixa|ta bom assim)$/.test(t)) {
+    RizikBrain.updateSessionState?.({ lastBotQuestion: "" });
+    return "Combinado! Se surgir outra dúvida ou assunto, estou por aqui.";
   }
 
   return null;
@@ -538,12 +573,22 @@ function entenderFalaLivre(t, raw, ctx) {
 function responderConfirmacaoComContexto(ctx, serio) {
   const mem = extrairMemoriaDoChat(ctx);
   if (mem.emotion === "triste" || mem.emotion === "frustrado") {
-    return "Estou aqui acompanhando. Se quiser continuar falando sobre isso ou mudar de foco, você decide.";
+    return "Estou aqui acompanhando. Se quiser desabafar mais sobre isso ou mudar o foco, você decide.";
   }
-  if (mem.ultimoAssuntoReal && mem.ultimoAssuntoReal.length >= 6) {
-    return "Certo — estávamos em **“" + mem.ultimoAssuntoReal.slice(0, 55) + "”**. Se quiser aprofundar algum ponto ou mudar de tema, pode mandar.";
+  if (mem.lastBotIntent === "clima") {
+    return "Com essa previsão marcada, vale se prevenir antes de sair (especialmente se for de moto ou viagem). Quer planejar algum dia específico dessa semana?";
   }
-  return serio ? "Certo. Qual o próximo ponto?" : "Certo — pode mandar a próxima mensagem quando quiser.";
+  if (mem.lastBotIntent === "recomendacao" && mem.lastItems.length) {
+    return "Algum desses (como **" + mem.lastItems[0] + "**" + (mem.lastItems[1] ? " ou **" + mem.lastItems[1] + "**" : "") + ") te interessou para eu detalhar, ou prefere outra sugestão?";
+  }
+  if (mem.lastBotIntent === "culinaria") {
+    return "Se quiser a receita completa de algum prato dessa lista (ou de outro diferente), é só mandar o nome ou número!";
+  }
+  if (mem.lastTopic || (mem.ultimoAssuntoReal && mem.ultimoAssuntoReal.length >= 6)) {
+    const foco = mem.lastTopic || mem.ultimoAssuntoReal.slice(0, 55);
+    return "Beleza — seguimos em **" + foco + "**, ou se quiser puxar outro assunto é só falar.";
+  }
+  return serio ? "Certo. Qual ponto você quer ver agora?" : "Beleza — sobre o que você quer conversar agora?";
 }
 
 function contextoEspacoRecente(ctx) {
@@ -575,6 +620,25 @@ function responder(texto, ctx = {}) {
       const r = charadaAtual[1]; charadaAtual = null;
       return "🎉 Acertou! Era **" + r.charAt(0).toLowerCase() + r.slice(1) + "**.\nQuer outra? Peça `outra charada`.";
     }
+  }
+
+  if (/^(?:o que|oque)\s+(?:eu\s+)?(?:poderia|posso|devo|daria\s+para)\s+(?:mandar|perguntar|falar|pedir|testar)(?:\s+agora|\s+aqui)?$/.test(t)) {
+    const lastIntent = sess.lastBotIntent || "";
+    if (lastIntent === "clima") {
+      return "Como acabamos de ver a previsão de chuva, você pode perguntar por exemplo:\n• `vou sair sábado de moto, o que faço?`\n• `onde fica borracharia ou posto em Nova Esperança`\n• ou trocar de assunto (`receita de miojo`, `animes de ação`, `prós e contras de ...`).";
+    }
+    if (lastIntent === "recomendacao" && sess.lastItems?.length) {
+      return "Você pode pedir mais detalhes de algum título (ex.: `me fala sobre " + sess.lastItems[0] + "`), pedir outro gênero ou mandar qualquer dúvida prática (receitas, mecânica, viagens, código).";
+    }
+    return "Você pode mandar o que quiser:\n• **Conversa ou problema do dia:** contar como foi seu dia, tirar dúvida de mecânica (`pneu da moto furou`) ou saúde\n• **Culinária & Viagens:** `como fazer miojo`, `receitas de comidas`, `plano de viagem para ...`\n• **Análises & Recomendações:** `prós e contras de ...`, `animes de ação`, `pesquise sobre ...`\n• **Apps & Código:** `/app pomodoro` ou `/revisar seu texto`.";
+  }
+
+  if (/\b(?:dialogo bom|conversa boa|conversar direito|nao quero testar|parece robo|muito vaga|mensagens? vagas?|sem consciencia)\b/.test(t)) {
+    const sit = sess.situation?.resumo;
+    return "Você tem razão — quando respondo com frases prontas, parece robô mesmo.\n\n" +
+      (sit
+        ? "Eu ainda lembro do que você contou (**" + sit + "**). Quer continuar conversando sobre isso ou puxar outro assunto real?"
+        : "Vamos conversar normal então, sem rodeios: o que está acontecendo por aí hoje ou sobre o que você quer trocar ideia?");
   }
 
   if (/^(?:so\s+)?(?:zoeira|zuera|brincadeira)$/.test(t)) return "Modo descontraído então — quer uma `piada`, uma `charada`, uma `curiosidade` ou só papo solto?";
