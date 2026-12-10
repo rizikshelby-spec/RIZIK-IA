@@ -1,6 +1,6 @@
-/* BACH AI 7.4 — CÉREBRO AVANÇADO (Diálogo Contínuo, Auto-Revisão & Práticas)
+/* BACH AI 7.5 — CÉREBRO AVANÇADO (Diálogo Contínuo, Auto-Revisão & Práticas)
  * - Revisa o histórico recente do chat para responder com ou sem marcação (↩).
- * - Reconhece logs colados, "mudar de assunto", "apagar arquivo" e "te mandei um texto".
+ * - Protege contra vazamento de código/saudação em temaCit.
  * - 100% BACH AI (sem nomes de outras IAs).
  */
 
@@ -94,7 +94,7 @@ function senhaRapida(n = 14) {
 
 /* ---------- Recuperação de Contexto Real & Revisão do Chat ---------- */
 
-const RE_RUIDO_HIST = /^(?:ue+|uai+|oxe+|oxente|ah+|oh+|eh+|mas eu falei|eu ja falei|ja falei|mas ja escrevi|ja escrevi|me diga|o que eu faco|e agora|vc que nao entende|voce que nao entende|vc nao entende|nao entende e|vc errando|voce errou|vc erra|outro erro|outro erro tambem|pesquisa errada|busca errada|pesquise|pesquisa|procure|procura|busque|busca|certo procure|ok pesquise|burr[oa]|idiota|copiar|sim|nao|nao quero|nada|mudar de assunto|mude de assunto|quero mudar de assunto|nao mandei voce falar|nem se vc procurar mais|eu to te respondendo.*|o deus|mds|pqp|crlh|tabom|ok|certo|legal|erros|entendi|sei sei|so resumiu|k+a*s*k*.*|h+a+h+a+.*|r+s+r+s+.*|dormir kkk)$/;
+const RE_RUIDO_HIST = /^(?:oi|ola|bom dia|boa tarde|boa noite|ue+|uai+|oxe+|oxente|ah+|oh+|eh+|mas eu falei|eu ja falei|ja falei|mas ja escrevi|ja escrevi|me diga|o que eu faco|e agora|vc que nao entende|voce que nao entende|vc nao entende|nao entende e|vc errando|voce errou|vc erra|outro erro|outro erro tambem|pesquisa errada|busca errada|pesquise|pesquisa|procure|procura|busque|busca|certo procure|ok pesquise|burr[oa]|idiota|copiar|sim|nao|nao quero|nada|mudar de assunto|mude de assunto|quero mudar de assunto|nao mandei voce falar|to falando com voce|nem se vc procurar mais|eu to te respondendo.*|o deus|mds|pqp|crlh|tabom|ok|certo|legal|erros|entendi|sei sei|so resumiu|k+a*s*k*.*|h+a+h+a+.*|r+s+r+s+.*|dormir kkk)$/;
 
 function recuperarUltimoAssuntoReal(history) {
   const h = Array.isArray(history) ? history : [];
@@ -102,6 +102,7 @@ function recuperarUltimoAssuntoReal(history) {
     const m = h[i];
     if (!m || m.type !== "user" || !m.text) continue;
     const raw = String(m.text).trim();
+    if (raw.length > 260 || /<[a-z]|const\s+|function\s+|👤 Você:/i.test(raw)) continue;
     const n = norm(raw);
     if (!n || n.length <= 2 || RE_RUIDO_HIST.test(n) || ehEntradaSensivel(raw)) continue;
     let respBot = "";
@@ -152,6 +153,7 @@ function encontrarContextoDaCitacao(history, alvo) {
     const m = h[i];
     if (!m || m.type !== "user" || !m.text || ehEntradaSensivel(m.text)) continue;
     const raw = String(m.text).trim();
+    if (raw.length > 260) continue;
     const nm = norm(raw);
     if (!nm || nm.length < 4 || RE_RUIDO_HIST.test(nm) || /^\/[a-z]+/i.test(raw)) continue;
     if (!linhaTempo.includes(raw) && linhaTempo.length < 10) linhaTempo.push(raw.slice(0, 75));
@@ -192,9 +194,11 @@ function recuperarUltimasMensagensUser(history, max = 5) {
   for (let i = h.length - 1; i >= 0 && out.length < max; i--) {
     const m = h[i];
     if (!m || m.type !== "user" || !m.text || ehEntradaSensivel(m.text)) continue;
-    const n = norm(m.text);
+    const raw = String(m.text).trim();
+    if (raw.length > 260) continue;
+    const n = norm(raw);
     if (!n || n.length <= 2 || RE_RUIDO_HIST.test(n)) continue;
-    out.push(String(m.text).trim());
+    out.push(raw);
   }
   return out;
 }
@@ -803,7 +807,7 @@ function autoRevisarErroAnterior(t, ctx) {
   const h = Array.isArray(ctx.history) ? ctx.history : [];
   if (h.length < 2) return null;
   const ultBot = [...h].reverse().find(m => m && m.type !== "user" && m.text)?.text || "";
-  const botErrouAntes = /Em dia de chuva dormir|Não captei como|Não peguei o assunto completo|Não achei novos resultados confiáveis|Avaliar uma escolha antiga|me diga um pouquinho mais do que você quer ver sobre essa parte/i.test(ultBot);
+  const botErrouAntes = /Em dia de chuva dormir|Não captei como|Não peguei o assunto completo|Não achei novos resultados confiáveis|Avaliar uma escolha antiga|me diga um pouquinho mais do que você quer ver sobre essa parte|o que você quer saber ou ajustar/i.test(ultBot);
 
   if (botErrouAntes && /^(?:oxe+|uai+|ue+|que\??|oi\??|como assim\??|nao entendi|viajou)$/.test(t)) {
     const ant = recuperarUltimoAssuntoReal(h);
@@ -822,7 +826,6 @@ async function responderSobreCitacao(t, raw, ctx) {
   const alvo = String(ctx.alvo || "").trim();
   if (!alvo) return null;
 
-  // Se o trecho citado for um log/histórico colado no chat
   if (/^===\s*(?:CONVERSA|CENTRAL)/i.test(alvo) || /👤 Você:[\s\S]*🧠 BACH:/i.test(alvo)) {
     if (/\b(copia|copiar)\b/.test(t)) {
       return { texto: "Aqui está o registro citado completo:\n\n" + wrapCodeFence(alvo, "txt"), origem: "📋 cópia da citação" };
@@ -839,14 +842,37 @@ async function responderSobreCitacao(t, raw, ctx) {
   const retic = alvo.length > 120 ? "..." : "";
   const citCtx = encontrarContextoDaCitacao(ctx.history, alvo);
   const origemUser = citCtx?.perguntaQueGerou || "";
+  const ehSaudOuCurta = /^(?:oi|ola|e ai|bom dia|boa tarde|boa noite|opa|salve)$/i.test(norm(origemUser));
+  const ehGrandeOuCod = origemUser.length > 100 || /<[a-z]|const\s+|function\s+|👤 Você:|🧠 BACH:/i.test(origemUser);
+  const origemLimpa = (!ehSaudOuCurta && !ehGrandeOuCod) ? origemUser : "";
   const itensCitados = extrairItensDeTexto(alvo);
-  const temaCit = extrairTemaDeResposta(alvo) || origemUser || ctx.ultimoTema || "";
+  const temaCit = extrairTemaDeResposta(alvo) || origemLimpa || (ctx.ultimoTema && !/<[a-z]/i.test(ctx.ultimoTema) ? ctx.ultimoTema : "") || "";
 
   if (/\b(copia|copiar|manda de novo|manda inteiro|codigo)\b/.test(t)) {
     return { texto: "Aqui está o trecho citado completo para copiar:\n\n" + wrapCodeFence(alvo, "txt"), origem: "📋 cópia da citação" };
   }
   if (/^(?:nao quero|nao preciso|nada|deixa|deixa quieto|esquece|nenhum|nenhuma|nao obg|nao obrigado|ta bom)$/.test(t)) {
     return { texto: "Tranquilo! Fechamos esse assunto então. Qual outro tema ou dúvida você quer ver agora?", origem: "💬 conversa", ultimoTema: "" };
+  }
+
+  // Saudação citada (ex.: marcou "Bom dia, Rizik! Como está seu dia?" e respondeu "Bem e o seu?")
+  if (/\b(bom dia|boa tarde|boa noite|como esta seu dia|como voce esta|tudo certo por ai)\b/.test(alvoN)) {
+    if (/\b(bem|otim|tranquil|de boa|suave|tudo)\b/.test(t)) {
+      return {
+        texto: /\be\s+(?:ai|por ai|voce|com voce|o seu|o teu|a sua)\b/.test(t)
+          ? "O meu está ótimo também" + (ctx.nome ? ", " + ctx.nome : "") + "! Em que posso te ajudar hoje?"
+          : "Que bom! Se precisar de alguma ajuda hoje, é só falar.",
+        origem: "💬 conversa",
+        ultimoTema: ""
+      };
+    }
+  }
+
+  // Pergunta sobre o texto/arquivo recém-guardado (ex.: "Oq tem nesse texto")
+  if ((/\b(recebi o registro|guardei em|textos\/|codigos\/)\b/i.test(alvo) || ctx.ultimoArquivo?.texto) &&
+      /\b(o que tem|tem o que|o que diz|resume|resuma|explica|sobre o que e)\b/.test(t) &&
+      /\b(texto|arquivo|ele|isso|aqui)\b/.test(t)) {
+    return { usarMenteTexto: true, ultimoTema: "" };
   }
 
   const avEsc = responderAvaliacaoOuEscolha(t, alvo, itensCitados, temaCit);
@@ -869,14 +895,14 @@ async function responderSobreCitacao(t, raw, ctx) {
   if (/\b(lembra disso|lembra desse|o que (?:a gente|nos|voce) (?:falou|falamos|estava falando)|do que (?:estavamos|agente tava) falando|como chegamos|sobre o que era|qual era o assunto|resume o que falamos)\b/.test(t)) {
     const resumoLinha = citCtx?.linhaTempo?.length ? "\n\n**Fio da nossa conversa até aqui:**\n• " + citCtx.linhaTempo.join("\n• ") : "";
     return {
-      texto: "🧠 **Lembro sim!** Naquela parte da conversa" + (origemUser ? ", você tinha falado/perguntado: **“" + origemUser + "”**" : "") + " e eu respondi sobre:\n> “" + trecho + retic + "”" + resumoLinha + "\n\nQuer retomar desse ponto ou aprofundar alguma parte?",
+      texto: "🧠 **Lembro sim!** Naquela parte da conversa" + (origemLimpa ? ", você tinha falado/perguntado: **“" + origemLimpa + "”**" : "") + " e eu respondi sobre:\n> “" + trecho + retic + "”" + resumoLinha + "\n\nQuer retomar desse ponto ou aprofundar alguma parte?",
       origem: "🧠 memória da conversa",
       ultimoTema: temaCit
     };
   }
 
   if (/^(?:mas\s+)?(?:eu\s+)?(?:ja\s+)?(?:falei|disse|respondi|mandei|escrevi)\b/.test(t) || /\b(nao leu|perdeu o fio|estava respondendo|to respondendo)\b/.test(t)) {
-    const alvoReal = origemUser || recuperarUltimoAssuntoReal(ctx.history)?.pergunta || "";
+    const alvoReal = origemLimpa || recuperarUltimoAssuntoReal(ctx.history)?.pergunta || "";
     if (alvoReal) {
       const pr = await Praticas.handleAsync(alvoReal, ctx);
       if (pr) return pr;
@@ -885,7 +911,7 @@ async function responderSobreCitacao(t, raw, ctx) {
   }
 
   if (/\b(oq vc errou|o que voce errou|oque voce errou|qual erro|por que (?:voce|vc) (?:disse|falou|respondeu) isso)\b/.test(t)) {
-    return { texto: (origemUser ? "Naquele momento, você mandou **“" + origemUser + "”** e minha resposta fugiu do que você queria." : "Minha resposta sobre **“" + trecho + retic + "”** acabou saindo fora do ponto.") + " Me diga em uma frase direta o ponto certo que eu ajusto na hora!", origem: "🔄 auto-revisão" };
+    return { texto: (origemLimpa ? "Naquele momento, você mandou **“" + origemLimpa + "”** e minha resposta fugiu do que você queria." : "Minha resposta sobre **“" + trecho + retic + "”** acabou saindo fora do ponto.") + " Me diga em uma frase direta o ponto certo que eu ajusto na hora!", origem: "🔄 auto-revisão" };
   }
 
   if (/^(?:o que|oque)\s+(?:eu\s+)?(?:poderia|posso|devo|daria\s+para)\s+(?:mandar|perguntar|falar|pedir|testar)(?:\s+agora|\s+aqui)?$/.test(t)) {
@@ -911,7 +937,7 @@ async function responderSobreCitacao(t, raw, ctx) {
       const jaMostradas = alvo.split(/\n+/).map(l => l.replace(/^[•\-*\s]+/, "").trim()).filter(l => l.length > 20);
       return { pesquisarTema: temaCit, ultimoTema: temaCit, aprofundarOpts: { aprofundar: true, semResumir: true, excluirFrases: jaMostradas } };
     }
-    return { texto: "📌 **Contexto daquela fala:**\n" + (origemUser ? "• Sua pergunta: **“" + origemUser + "”**\n" : "") + "• Resposta: “" + trecho + retic + "”\n\nQual parte específica dela você quer que eu explique melhor?", origem: "💬 explicação da citação" };
+    return { texto: "📌 **Contexto daquela fala:**\n" + (origemLimpa ? "• Sua pergunta: **“" + origemLimpa + "”**\n" : "") + "• Resposta: “" + trecho + retic + "”\n\nQual parte específica dela você quer que eu explique melhor?", origem: "💬 explicação da citação" };
   }
 
   if (/\b(clima|previsao|tempestade|chuva|nublado|temperatura|sair de moto|plano)\b/.test(alvoN)) {
@@ -940,7 +966,7 @@ async function responderSobreCitacao(t, raw, ctx) {
     if (/animes|filmes|series|recomend/i.test(alvoN) && itensCitados.length) {
       return { texto: "Que bom que curtiu! Dessa lista" + (itensCitados.length >= 2 ? " (**" + itensCitados[0] + "**, **" + itensCitados[1] + "**...)" : "") + ", qual te chamou mais atenção?", origem: "💬 sobre a citação", ultimoTema: temaCit };
     }
-    return { texto: (origemUser ? "Retomando sobre **“" + origemUser.slice(0, 60) + "”**: " : "") + "quer que eu aprofunde algum detalhe disso ou seguimos para outro ponto?", origem: "💬 sobre a citação", ultimoTema: temaCit };
+    return { texto: (origemLimpa ? "Retomando sobre **“" + origemLimpa.slice(0, 60) + "”**: " : "") + "quer que eu aprofunde algum detalhe disso ou seguimos para outro ponto?", origem: "💬 sobre a citação", ultimoTema: temaCit };
   }
 
   if (t.split(" ").length <= 12 && !/\b(pesquise|pesquisa|procure|quem foi|o que e)\b/.test(t)) {
@@ -957,15 +983,15 @@ async function responderContextoConversa(t, s, ctx) {
 
   if (/^(?:(?:eu\s+)?(?:quero|queria|vamos|bora|pode|pode\s+ser)\s+)?(?:mudar|muda|mude|trocar|troca|troque)\s+(?:o\s+|de\s+)?assunto$/.test(t) ||
       /^(?:outro\s+assunto|esquece\s+esse\s+assunto|deixa\s+esse\s+assunto)$/.test(t)) {
-    return {
-      texto: "Fechado, assunto encerrado! Sobre o que você quer falar ou pesquisar agora?",
-      origem: "💬 novo assunto",
-      ultimoTema: ""
-    };
+    return { texto: "Fechado, assunto encerrado! Sobre o que você quer falar ou pesquisar agora?", origem: "💬 novo assunto", ultimoTema: "" };
   }
 
   if (/^(?:apagar|excluir|deletar)\s+(?:o\s+|um\s+)?(?:arquivo|arquivos|codigo|codigos)$/.test(t)) {
     return { texto: "🗑️ Para apagar um arquivo salvo, veja os nomes com `/arquivos` e depois digite **`/apagar nome_do_arquivo`**.", origem: "📁 arquivos" };
+  }
+
+  if (ctx.ultimoArquivo?.texto && /\b(o que tem|tem o que|o que diz|resume|resuma|sobre o que e)\b/.test(t) && /\b(texto|arquivo|ele|isso|aqui)\b/.test(t)) {
+    return { usarMenteTexto: true, ultimoTema: "" };
   }
 
   if (/\b(?:te mandei|mandei|enviei)\s+(?:um\s+)?(?:texto|codigo|log|historico)\b/.test(t) && /\b(?:manda isso|respondeu isso|responde isso|errado)\b/.test(t)) {
