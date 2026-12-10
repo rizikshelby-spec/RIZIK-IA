@@ -1,7 +1,5 @@
-/* BACH AI 7.1 — Orquestrador Central dos Departamentos (38), 10 Modos Reais & Watchdog AutoGuard
+/* BACH AI 7.2 — Orquestrador Central dos Departamentos (38), Modos & Watchdog AutoGuard
  * 100% BACH AI própria (sem IAs externas).
- * - Atualiza praticas.js?v=71 para derrubar cache antigo.
- * - Quando há citação (context.alvo), evita roubar reações curtas antes do CerebroAvancado.
  */
 
 import { AutoGuard } from "./autoguard.js?v=2";
@@ -79,7 +77,7 @@ const DEPARTMENTS = [
   { id: "rede-neural", name: "35. Rede Neural Própria", status: "NEURAL", control: false, skills: "MLP com backpropagation, n-gramas e pesos treinados no próprio projeto." },
   { id: "nlu-nuvem", name: "36. NLU Neural & Nuvem D1", status: "NUVEM + LOCAL", control: false, skills: "Entendimento livre, autoaprendizado por reformulação e coleta na Cloudflare D1." },
   { id: "praticas", name: "37. Práticas reais (Mecânica, Saúde, Viagem, Culinária e Locais)", status: "ATIVO", control: true, skills: "Mecânica de moto/carro, primeiros socorros/saúde, roteiros de viagem, comidas diferentes e mapas locais." },
-  { id: "fusao-estilo", name: "38. Fusão de Estilos (ChatGPT + Claude)", status: "ATIVO", control: false, skills: "Modelagem estruturada, tom empático, análise de prós/contras e alternância /estilo." }
+  { id: "fusao-estilo", name: "38. Estilo Unificado BACH AI", status: "ATIVO", control: false, skills: "Modelagem estruturada, tom natural, análise concreta e alternância /estilo." }
 ];
 
 const AJUDA_FERRAMENTAS = {
@@ -123,7 +121,7 @@ function enabled(id) {
 }
 
 function listModules() {
-  return "🧠 BACH AI 7.1 — DEPARTAMENTOS (" + DEPARTMENTS.length + ")\n\n" +
+  return "🧠 BACH AI 7.2 — DEPARTAMENTOS (" + DEPARTMENTS.length + ")\n\n" +
     DEPARTMENTS.map(d => {
       const flag = d.control ? (enabled(d.id) ? "🟢" : "⚪") : "🔹";
       return flag + " " + d.name + "\n   ID: " + d.id + " • " + d.status + "\n   " + d.skills;
@@ -310,7 +308,6 @@ function handle(text, context = {}) {
   const cadeia = executarPassosEmCadeia(rawOriginal, context);
   if (cadeia) return cadeia;
 
-  // Se o usuário respondeu citando (↩) uma mensagem sem comando "/", deixa o CerebroAvancado ler o contexto da citação primeiro
   if (context.alvo && !rawOriginal.startsWith("/")) {
     return null;
   }
