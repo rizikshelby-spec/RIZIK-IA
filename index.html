@@ -166,7 +166,7 @@ textarea#entrada{flex:1;min-width:0;min-height:44px;padding:10px 13px;border:1px
     <div class="hbrand">
       <div class="htitle">
         <h2>BACH AI 🧠</h2>
-        <span id="verBadge" title="Sobre e novidades">v7.0</span>
+        <span id="verBadge" title="Sobre e novidades">v7.1</span>
         <span id="estiloBadge" title="Alternar estilo ChatGPT + Claude">✨ Fusão</span>
       </div>
       <div id="status">Carregando...</div>
@@ -244,7 +244,7 @@ textarea#entrada{flex:1;min-width:0;min-height:44px;padding:10px 13px;border:1px
     <button class="dbtn" data-d="sobre">ℹ️ Sobre o App &amp; Atualizações</button>
     <div class="dinfo">
       <b>Criador:</b> Rizik<br>
-      <b>Versão:</b> 7.0 (Fusão ChatGPT + Claude)<br>
+      <b>Versão:</b> 7.1 (Fusão ChatGPT + Claude)<br>
       100% Própria • Rede Neural + RAG IndexedDB + memória em 3 camadas.
     </div>
   </aside>
@@ -367,28 +367,28 @@ const [
   mConv, mDic, mHist, mBase, mReg, mLLM, mAv,
   mAuto, mRev, mEd, mErros, mVoz, mExec, mNeural, mNLU, mFusao
 ] = await Promise.all([
-  loadMod("brain.js", "./brain.js?v=21"),
-  loadMod("saber.js", "./saber.js?v=63"),
-  loadMod("programacao.js", "./programacao.js?v=63"),
+  loadMod("brain.js", "./brain.js?v=71"),
+  loadMod("saber.js", "./saber.js?v=71"),
+  loadMod("programacao.js", "./programacao.js?v=71"),
   loadMod("arquivos.js", "./arquivos.js?v=61"),
-  loadMod("mente.js", "./mente.js?v=63"),
-  loadMod("fatos.js", "./fatos.js?v=8"),
-  loadMod("conversa.js", "./conversa.js?v=63"),
+  loadMod("mente.js", "./mente.js?v=71"),
+  loadMod("fatos.js", "./fatos.js?v=71"),
+  loadMod("conversa.js", "./conversa.js?v=71"),
   loadMod("dicionario.js", "./dicionario.js?v=5"),
   loadMod("historico.js", "./historico.js?v=3"),
   loadMod("base.js", "./base.js?v=63"),
-  loadMod("registry.js", "./registry.js?v=63"),
+  loadMod("registry.js", "./registry.js?v=71"),
   loadMod("llm.js", "./llm.js?v=4"),
-  loadMod("cerebro_avancado.js", "./cerebro_avancado.js?v=63"),
-  loadMod("autocorretor.js", "./autocorretor.js?v=61"),
+  loadMod("cerebro_avancado.js", "./cerebro_avancado.js?v=71"),
+  loadMod("autocorretor.js", "./autocorretor.js?v=71"),
   loadMod("revisor.js", "./revisor.js?v=3"),
   loadMod("editor_adm.js", "./editor_adm.js?v=63"),
   loadMod("erros_adm.js", "./erros_adm.js?v=2"),
   loadMod("voz.js", "./voz.js?v=2"),
   loadMod("executor_sandbox.js", "./executor_sandbox.js?v=3"),
   loadMod("rede_neural.js", "./rede_neural.js?v=3"),
-  loadMod("nlu_neural.js", "./nlu_neural.js?v=3"),
-  loadMod("fusao_estilo.js", "./fusao_estilo.js?v=1")
+  loadMod("nlu_neural.js", "./nlu_neural.js?v=71"),
+  loadMod("fusao_estilo.js", "./fusao_estilo.js?v=71")
 ]);
 
 const RizikBrain = mBrain.RizikBrain || { think: () => ({ handled: false }), learn: () => {}, remember: () => {}, recall: () => null, logTopic: () => {}, getRecentTopics: () => [], getProfile: () => ({}), getStats: () => ({ examples: 0, synonyms: 0, facts: 0, notes: 0 }), searchMemory: () => [], updateTone: () => ({ mood: "neutro", score: 0 }), getMood: () => ({ mood: "neutro", score: 0, humorAllowed: false }), getSessionState: () => ({}), updateSessionState: () => ({}), resetSessionState: () => {} };
@@ -402,7 +402,7 @@ const Dic = mDic.Dic || { detectar: () => null, consultar: async () => null };
 const Historico = mHist.Historico || { salvarAtual: () => {}, listar: () => ({ pagina: 1, paginas: 1, totalPaginas: 1, total: 0, atual: "", itens: [] }), abrir: () => null, nova: () => {}, apagar: () => null, limparTudo: () => {}, idAtual: () => "" };
 const Base = mBase.Base || { montar: async () => { throw new Error("base.js indisponível"); }, importar: () => 0 };
 const SkillRouter = mReg.SkillRouter || { handle: () => null, instructions: () => "", modePrompt: () => "" };
-const LLM = mLLM.LLM || { hasModel: () => false, command: () => null, label: () => "BACH AI 7.0 (Fusão ChatGPT + Claude)", getConfig: () => ({ model: "BACH-AI-7.0-Fusao", reasoningDepth: "normal" }) };
+const LLM = mLLM.LLM || { hasModel: () => false, command: () => null, label: () => "BACH AI 7.1 (Fusão ChatGPT + Claude)", getConfig: () => ({ model: "BACH-AI-7.1-Fusao", reasoningDepth: "normal" }) };
 const CerebroAvancado = mAv.CerebroAvancado || { responder: async () => null };
 const AutoCorretor = mAuto.AutoCorretor || { ehReclamacao: () => false, tratarExclamacao: () => null, processarSeguimentoDeCorrecao: () => null, registrarFalhaPublica: () => {}, analisarEPreparar: () => null, formatarChat: h => JSON.stringify(h), auditarChat: () => "Módulo autocorretor.js não carregado." };
 const Revisor = mRev.Revisor || { detectarPedidoDireto: () => null, avaliarSite: async () => "revisor.js não carregado.", revisarCodigoFiel: () => null, revisarPortugues: () => null };
@@ -439,7 +439,7 @@ const $ = id => document.getElementById(id);
 const chat = $("chat"), entrada = $("entrada"), botao = $("enviar"), status = $("status"), hist = $("hist"), sobreEl = $("sobre"), errosModal = $("errosModal");
 const HISTORY_KEY = "bach_chat_history_v1", KEY_TEMA = "bach_theme_v1", KEY_CRIADOR = "bach_creator_v1", KEY_ADM_HASH = "bach_adm_hash_v1", KEY_VER = "bach_last_version";
 const DEFAULT_ADM_HASH = "461e8ec592e737d05458eded7a914e6f5b57d1f27f75d735898789d3953844a8";
-const APP_VER = "7.0", APP_CRIADA = "2026", APP_ATUALIZADA = "09/12/2026";
+const APP_VER = "7.1", APP_CRIADA = "2026", APP_ATUALIZADA = "09/12/2026";
 const LONGO = 700;
 const BT = String.fromCharCode(96).repeat(3);
 const RE_BLOCO_RM = new RegExp(BT + "[\\s\\S]*?" + BT, "g");
@@ -570,13 +570,13 @@ function registrarErroPublico(tipo, entrada, resposta, motivo) {
 const statusPadrao = () => "BACH AI • " + (NOMES_MODOS[modoAtual] || "🤖 Automático") + (modoCriador ? " • 👑 Criador" : "");
 const salvarHist = () => {
   try {
-    localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(-80).map((h, idx, arr) => ({
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(-120).map((h, idx, arr) => ({
       ...h,
       text: String(h.text).slice(0, idx >= arr.length - 12 ? 120000 : 8000)
     }))));
   } catch {
     try {
-      localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(-40).map(h => ({ ...h, text: String(h.text).slice(0, 12000) }))));
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(-60).map(h => ({ ...h, text: String(h.text).slice(0, 12000) }))));
     } catch (e2) { console.warn(e2); }
   }
   try { Historico.salvarAtual(history); } catch (e) { console.warn(e); }
@@ -831,15 +831,33 @@ function falar(texto, tipo = "bot", origem = "", forcar = false, cit = "") {
       const semCod = textoFinal.replace(RE_BLOCO_RM, "").replace(/https?:\/\/\S+/g, "").trim();
       const linhas = semCod.split(/\n+/).map(l => l.trim()).filter(Boolean);
       const perg = [...linhas].reverse().find(l => /\?/.test(l)) || "";
-      const ehFallbackBot = /O que foi\?|Me diga rapidinho|Qual comando ou pergunta|quer continuar nesse assunto|não ficou claro o que você quer|O que não saiu certo\?|Percebi que algo falhou|Pode me dar só mais um detalhe|Não captei toda a ideia ainda|Me diga mais detalhes do que você precisa|Não peguei o assunto completo/i.test(perg);
-      RizikBrain.updateSessionState?.({ lastBotQuestion: ehFallbackBot ? "" : perg.slice(-220) });
+      const ehFallbackBot = /O que foi\?|Me diga rapidinho|Qual comando ou pergunta|quer continuar nesse assunto|não ficou claro o que você quer|O que não saiu certo\?|Percebi que algo falhou|Pode me dar só mais um detalhe|Não captei toda a ideia ainda|Me diga mais detalhes do que você precisa|Não peguei o assunto completo|Não entendi o sentido|Não captei como/i.test(perg);
+      const itensExtraidos = [...semCod.matchAll(/^(?:•|\d+[.)])\s+\*{0,2}([^:\n*—–-]+(?:\([^)\n]+\))?)/gm)]
+        .map(m => m[1].trim())
+        .filter(x => x.length >= 2 && x.length <= 60)
+        .slice(0, 8);
+      const botIntent =
+        /CLIMA:|PREVISÃO \(7 DIAS\)/i.test(textoFinal) ? "clima" :
+        /Animes recomendados|Filmes recomendados|Séries encontradas|Recomendações de/i.test(textoFinal) ? "recomendacao" :
+        /Comidas|Receita|Modo de Preparo|MIOJO/i.test(textoFinal) ? "culinaria" :
+        /Análise (?:Equilibrada|Concreta)|Prós e contras/i.test(textoFinal) ? "analise" :
+        /Fontes:/i.test(textoFinal) ? "pesquisa" : "conversa";
+      const ultUserMsg = [...history].reverse().find(m => m && m.type === "user")?.text || "";
+      const topicoAtual = ultimoTema || extrairTemaParaSeguir(textoFinal) || "";
+      RizikBrain.updateSessionState?.({
+        lastBotQuestion: ehFallbackBot ? "" : perg.slice(-220),
+        lastBotIntent: botIntent,
+        lastTopic: topicoAtual,
+        lastItems: itensExtraidos,
+        addThread: { q: ultUserMsg, intent: botIntent, topic: topicoAtual }
+      });
     }
   }
   if (tipo === "bot" && (lerAuto || modoAtual === "voz")) Voz.ler(textoFinal);
 }
 
 function restaurar() {
-  history = history.slice(-100);
+  history = history.slice(-120);
   for (const h of history) {
     if (!h || typeof h.text !== "string") continue;
     const u = h.type === "user";
@@ -965,14 +983,14 @@ function abrirSobre() {
     "<b>Versão atual:</b> v" + escHtml(APP_VER) + " (atualizada em " + escHtml(APP_ATUALIZADA) + ")<br>" +
     "<b>Ano de criação:</b> " + escHtml(APP_CRIADA) + "<br>" +
     "<b>Criador:</b> Rizik<br>" +
-    "<b>Motor:</b> " + escHtml(LLM.label ? LLM.label() : "BACH AI 7.0 (Fusão Própria)");
+    "<b>Motor:</b> " + escHtml(LLM.label ? LLM.label() : "BACH AI 7.1 (Fusão Própria)");
 
   const nov = mk("div", "scard");
   nov.innerHTML =
     "<b>✨ Novidades da v" + escHtml(APP_VER) + ":</b><br>" +
-    "• <b>Fusão ChatGPT + Claude (`fusao_estilo.js`):</b> 100% motor próprio unindo estrutura prática e clareza empática, com `/estilo fusion|chatgpt|claude`<br>" +
-    "• <b>Interface e Markdown completos:</b> tela inicial interativa, citações (`>`), listas, escrita progressiva suave e temas<br>" +
-    "• <b>Práticas & Pesquisa PT-BR:</b> mecânica, saúde, mapas, viagens e receitas passo a passo sem resumir";
+    "• <b>Consciência de Diálogo e Citação:</b> lembra do início ao fim, sabe quando você responde à pergunta dela e entende mensagens antigas marcadas com ↩<br>" +
+    "• <b>Fusão ChatGPT + Claude (`fusao_estilo.js`):</b> análises concretas sem respostas vagas, mecânica, saúde, mapas, viagens e receitas<br>" +
+    "• <b>Pesquisa PT-BR precisa (`saber.js`):</b> sem colisões (`celular` ≠ `célula`) e sem buscas aleatórias";
 
   const dados = mk("div", "scard");
   dados.innerHTML =
@@ -1328,15 +1346,26 @@ function ultimoBotTexto() {
 }
 function extrairTemaDoTextoBot(base) {
   const s = String(base || "");
-  const m1 = s.match(/An[áa]lise Equilibrada\s*[—\-:]\s*([^\n*]+)/i);
-  if (m1) return m1[1].trim();
+  const m1 = s.match(/An[áa]lise (?:Equilibrada|Concreta)\s*[—\-:]\s*([^\n*]+)/i);
+  if (m1) return m1[1].replace(/\*\*/g, "").trim();
   const m2 = s.match(/pesquise detalhes espec[íi]ficos de \*\*([^*]+)\*\*/i);
   if (m2) return m2[1].trim();
   const m3 = s.match(/Apoio [àa] Decis[ãa]o[:\s]*([^\n*]+)/i);
-  if (m3) return m3[1].trim();
+  if (m3) return m3[1].replace(/\*\*/g, "").trim();
   return "";
 }
-async function seguir(texto) {
+function extrairTemaParaSeguir(texto) {
+  const base = extrairTemaDoTextoBot(texto);
+  if (base) return base;
+  const s = String(texto || "");
+  const mAnime = s.match(/Animes recomendados\s*[—\-:]\s*([^\n*]+)/i);
+  if (mAnime) return "animes " + mAnime[1].replace(/\*\*/g, "").trim();
+  const mFilme = s.match(/Filmes recomendados de\s*([^\n*:]+)/i);
+  if (mFilme) return "filmes de " + mFilme[1].replace(/\*\*/g, "").trim();
+  if (/Comidas Diferentes|Comidas & Receitas/i.test(s)) return "receitas de comidas";
+  return "";
+}
+  async function seguir(texto) {
   const ntBruto = sn(texto);
   if (ntBruto.split(" ").length > 10) return false;
   const nt = ntBruto.replace(/^(?:(?:ah|oh|sim|ok|okay|certo|blz|beleza|entendi|tendi|saquei|ta|tudo bem|bom|entao|agora|por favor|pfv|pf)\s+)+/, "").trim();
@@ -1361,8 +1390,21 @@ async function seguir(texto) {
     if (resp?.texto) { falar(resp.texto, "bot", "📖 leitura do arquivo"); return true; }
   }
 
+  const mAprFoco = nt.match(/^(?:aprofunde|aprofunda|aprofundar|detalhe|detalha|detalhar|fale mais|fala mais|explique mais|explica mais|foca|foque)\s+(?:no|na|nos|nas|em|sobre)\s+(.+)$/);
+  if (mAprFoco && (ultimoTema || extrairTemaParaSeguir(base))) {
+    const temaBase = extrairTemaParaSeguir(base) || ultimoTema;
+    const foco = mAprFoco[1].trim();
+    if (sn(temaBase).includes(sn(foco)) || foco.split(" ").length <= 2) {
+      const consulta = sn(temaBase).includes(sn(foco))
+        ? temaBase + " vantagens desafios dicas praticas"
+        : temaBase + " " + foco;
+      await pesquisaProfunda(consulta, true, false, { aprofundar: true, semResumir: true });
+      return true;
+    }
+  }
+
   if (/^(?:me\s+)?(?:pesquis\w*|procur\w*|busc\w*)(?:\s+(?:sobre\s+)?(?:isso|ai|melhor|mais|detalhes|na internet|na web))?$/.test(nt)) {
-    const temaEncontrado = extrairTemaDoTextoBot(base) || ultimoTema || "";
+    const temaEncontrado = extrairTemaParaSeguir(base) || ultimoTema || "";
     if (temaEncontrado) {
       await pesquisaProfunda(temaEncontrado, true, true);
       return true;
@@ -1371,7 +1413,7 @@ async function seguir(texto) {
 
   if (/^(me\s+)?(explica|explique|explicar)(\s+isso|\s+melhor|\s+o\s+que\s+(e|eh)\s+isso)?$/.test(nt) ||
       /^(mais detalhes|detalhe|detalhes|aprofunde|aprofunda|aprofundar|me explique mais|conte mais|conta mais|fale mais|continue|e mais|sem resumir|fala completo)( isso| sobre isso)?$/.test(nt)) {
-    const temaAlvo = extrairTemaDoTextoBot(base) || ultimoTema;
+    const temaAlvo = extrairTemaParaSeguir(base) || ultimoTema;
     if (temaAlvo && (ultimaOrigem === "" || /fatos|internet|dicionário|análise|decisão|fusão|BACH/i.test(ultimaOrigem))) {
       const jaMostradas = base.split(/\n+/).map(l => l.replace(/^[•\-*\s]+/, "").trim()).filter(l => l.length > 20);
       await pesquisaProfunda(temaAlvo, true, false, { aprofundar: true, semResumir: true, excluirFrases: jaMostradas });
@@ -1407,10 +1449,13 @@ const sn = t => String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f
 
 const parecePerguntaGeral = (raw, tn) => {
   if (/\b(voce|vc|bach|bash|seu nome|sua idade|meu nome|esqueceu|esqueci|lembra|lembro|perguntando|pergunto|respondi|respondeu|certo|errado|errada|me diga|ja escrevi)\b/.test(tn)) return false;
+  if (/\b(eu|mim|comigo|meu|minha|nos|gente)\b/.test(tn) &&
+      !/\b(como\s+(?:eu\s+)?(?:faco|faço|posso\s+(?:fazer|baixar|instalar|resolver|arrumar))|onde\s+(?:eu\s+)?(?:baixo|compro|encontro|acho)|o que\s+(?:eu\s+)?(?:faco|tomo|uso))\b/.test(tn)) return false;
   if (/\?\s*$/.test(String(raw)) && tn.split(" ").length >= 3) return true;
   return /^(?:qual|quais|quem|como|onde|quando|porque|por que|quanto|quantos|quantas|o que|de qual|em qual|sera que|existe|existem|para que serve)\b/.test(tn) && tn.split(" ").length >= 3;
 };
-  async function rotear(texto) {
+
+async function rotear(texto) {
   const cmd = texto.toLowerCase().trim();
   const tn = sn(texto);
   const ehComandoCurto = texto.length <= 80 && !/\n/.test(texto) && !Saber.isCode(texto);
@@ -1504,6 +1549,7 @@ const parecePerguntaGeral = (raw, tn) => {
     falar("📥 Escolha o arquivo .json que você baixou com /basedados."); $("seletorBase").click(); return;
   }
   if (/^\/(auditar|erros|erro)\b/.test(cmd) ||
+      /^(?:erros|auditar)$/i.test(tn) ||
       /^(?:auditar|revisar|revisa|ver|verifica\w*|mostra\w*|analis\w*|list\w*|ach\w*|encontr\w*)(?:\s+todas?|\s+todos?)?(?:\s+as?|\s+os?)?(?:\s+suas?)?\s+(?:erros|falhas|bugs)(?:\s+do\s+chat)?$/i.test(tn)) {
     rodarAuditoria(); return;
   }
@@ -1548,7 +1594,11 @@ const parecePerguntaGeral = (raw, tn) => {
     if (mtCmd) { falar(mtCmd.texto, "bot", mtCmd.origem); return; }
   }
 
-  const dept = SkillRouter.handle(texto, { hasAI: false, history, mode: modoAtual, mood: tomInfo.mood, modoCriador, cidade: RizikBrain.getProfile()?.city });
+  const dept = SkillRouter.handle(texto, {
+    hasAI: false, history, mode: modoAtual, mood: tomInfo.mood, modoCriador,
+    cidade: RizikBrain.getProfile()?.city, alvo,
+    session: tomInfo.session || RizikBrain.getSessionState?.()
+  });
   if (dept) {
     NLUNeural.registrarSucessoAposFalha(texto, /^\/?app|cria/i.test(texto) ? "criar_app" : /^\/?termux|terminal/i.test(texto) ? "termux_dev" : "utilidades");
     falar(dept.texto, "bot", dept.origem);
@@ -1693,10 +1743,10 @@ const parecePerguntaGeral = (raw, tn) => {
     if (av.texto) { if (av.origem !== "🔄 autocorreção") NLUNeural.registrarSucessoAposFalha(texto, "conversa_geral"); falar(av.texto, "bot", av.origem || "🧠 BACH AI"); return; }
   }
 
+  if (await seguir(texto)) return;
+
   const prof = extrairProfundo(texto); if (prof !== null) { NLUNeural.registrarSucessoAposFalha(texto, "pesquisa"); return pesquisaProfunda(prof, true, true, { semResumir: true }); }
   const cons = extrairPesquisa(texto); if (cons !== null) { NLUNeural.registrarSucessoAposFalha(texto, "pesquisa"); return pesquisaProfunda(cons, modoProfundo || modoCriador, true); }
-
-  if (await seguir(texto)) return;
 
   const pedidoDic = Dic.detectar(texto);
   if (pedidoDic && pedidoDic.q === "__ALVO__") pedidoDic.q = extrairAlvoTraducao();
