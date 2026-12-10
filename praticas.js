@@ -1,6 +1,5 @@
-/* BACH AI 7.8 — CONHECIMENTO PRÁTICO COMPLETO
- * - Mecânica, saúde/emergências, locais/mapas contextuais ("mostra a localização"), viagens, receitas e cotidiano prático.
- * - Ignora textos longos ou históricos de chat colados.
+/* BACH AI 7.9 — CONHECIMENTO PRÁTICO COMPLETO
+ * - Mecânica, saúde/emergências, locais/mapas contextuais, viagens (+ adaptação moto/carro/econômico), receitas e cotidiano.
  */
 
 const norm = t => String(t || "").slice(0, 800).toLowerCase().normalize("NFD")
@@ -35,10 +34,54 @@ function detectarVeiculoContexto(t, ctx = {}) {
 /* ================= 0. RESPOSTAS A PERGUNTAS PENDENTES ================= */
 
 function tratarRespostaPendentePraticas(t, ctx = {}) {
-  const qBot = norm(ctx.session?.lastBotQuestion || "");
+  const qBot = norm(ctx.session?.lastBotQuestion || ctx.ultimoBot || "");
   const lastIntent = ctx.session?.lastBotIntent || "";
   if (!qBot && lastIntent !== "culinaria") return null;
   if (t.split(" ").length > 8) return null;
+
+  // Adaptação de viagem (moto / carro / orçamento econômico)
+  if (/adaptar para.*moto.*carro.*orcamento economico/.test(qBot) || /plano completo de viagem/i.test(ctx.ultimoBot || "")) {
+    const destMatch = String(ctx.session?.lastBotQuestion || ctx.ultimoBot || "").match(/em\s+([^?\n]+)\?/i) ||
+      String(ctx.ultimoBot || "").match(/PLANO COMPLETO DE VIAGEM\s*[—:-]\s*([^\n(]+)/i);
+    const destino = destMatch ? destMatch[1].replace(/\*\*/g, "").trim() : "sua viagem";
+
+    if (/\bmoto\b/.test(t)) {
+      return {
+        texto:
+          "🏍️ **Plano adaptado para viajar de MOTO até " + destino + ":**\n\n" +
+          "**1. Revisão pré-estrada:** calibre os pneus, confira tensão e lubrificação da corrente, pastilhas de freio, óleo e farol.\n" +
+          "**2. Bagagem & clima:** use mochila presa com aranha/rede ou baú (nunca peso solto), leve **capa de chuva** de acesso fácil e segunda pele/luva (estradas de serra esfriam rápido).\n" +
+          "**3. Na estrada:** antecipe freadas nas curvas, redobre o cuidado em piso úmido/neblina, abasteça antes da reserva e faça pausas a cada 1h30–2h.\n\n" +
+          "Quer calcular o gasto de combustível ou ver sugestões de paradas?",
+        origem: "🏍️ viagem de moto",
+        ultimoTema: "viagem de moto para " + destino
+      };
+    }
+    if (/\bcarro\b/.test(t)) {
+      return {
+        texto:
+          "🚗 **Plano adaptado para viajar de CARRO até " + destino + ":**\n\n" +
+          "**1. Revisão rápida:** pneus (incluindo estepe), freios (use freio motor nas descidas de serra), líquido do radiador e limpadores.\n" +
+          "**2. Custos extras:** separe reserva para pedágios, combustível e estacionamento pago nas áreas centrais.\n" +
+          "**3. Horário:** sair cedo evita filas na chegada e facilita estacionar perto das atrações.\n\n" +
+          "Quer dicas de passeios ou estimativa de orçamento?",
+        origem: "🚗 viagem de carro",
+        ultimoTema: "viagem de carro para " + destino
+      };
+    }
+    if (/\b(economico|economica|barato|orcamento)\b/.test(t)) {
+      return {
+        texto:
+          "💰 **Plano adaptado para ORÇAMENTO ECONÔMICO em " + destino + ":**\n\n" +
+          "• **Hospedagem:** ficar um pouco fora da avenida principal ou em cidade vizinha costuma reduzir a diária pela metade.\n" +
+          "• **Alimentação:** almoce em restaurantes simples/self-service fora do eixo turístico e leve água e lanches na mochila.\n" +
+          "• **Passeios grátis:** priorize parques abertos, mirantes, praças e caminhada pelos pontos históricos.\n\n" +
+          "Quer simular quanto gastar por dia?",
+        origem: "💰 viagem econômica",
+        ultimoTema: "viagem econômica para " + destino
+      };
+    }
+  }
 
   if (/carburada ou injetada|arrancada.*velocidade final/.test(qBot)) {
     if (/\bcarburad[oa]\b/.test(t)) {
@@ -321,7 +364,7 @@ function tratarMecanica(t, ctx = {}) {
   return null;
 }
 
-/* ================= 3. ONDE FICA / LOCAIS PRÓXIMOS (COM CONTEXTO) ================= */
+/* ================= 3. ONDE FICA / LOCAIS PRÓXIMOS ================= */
 
 const ESTADOS_RE = /^(?:pr|sp|rj|mg|rs|sc|ba|go|pe|ce|pa|df|es|mt|ms|am|rn|pb|al|pi|ma|se|ro|to|ac|ap|rr|parana|sao paulo)$/i;
 const TIPOS_LUGAR_RE = /\b(posto(?:s)?(?: de combustivel| de gasolina)?|mecanica|mecanico|oficina(?: mecanica)?|borracharia|auto eletrica|hospital|upa|pronto socorro|posto de saude|farmacia|drogaria|restaurante|lanchonete|pizzaria|padaria|supermercado|mercado|hotel|pousada|banco|loterica|academia|shopping|rodoviaria|aeroporto)\b/;
@@ -340,7 +383,7 @@ function extrairPedidoLocal(raw, ctx = {}) {
   const t = norm(s);
 
   const pedeLocalizacaoCtx = /\b(localizacao|endereco|mapa|gps|rotas?|mais proxim[oa]|mais perto|aqui perto|perto de mim)\b/.test(t) ||
-    /^(?:mostra|mostre|cade|onde fica|manda|envia|ver|achar)\s+(?:a\s+|o\s+)?(?:localizacao|endereco|mapa|mais perto|mais proxim[oa]|isso)$/.test(t);
+    /^(?:mostra|mostre|cade|manda|envia|ver|achar)\s+(?:a\s+|o\s+)?(?:localizacao|endereco|mapa|mais perto|mais proxim[oa]|isso)$/.test(t);
 
   const gatilhoLugar = pedeLocalizacaoCtx ||
     /\b(onde fica|mais perto|mais proxim[oa]|aqui perto|perto de|tem algum|tem um|tem uma|onde tem|encontrar|localizar|endereco de|como chegar)\b/.test(t);
@@ -469,7 +512,8 @@ function tratarViagem(raw, t) {
       (destino
         ? "Quer adaptar para **moto, carro ou orçamento econômico** em " + destino + "?"
         : "Me diga **qual cidade**, **quantos dias** e como vai viajar para eu personalizar!"),
-    origem: "✈️ plano de viagem"
+    origem: "✈️ plano de viagem",
+    ultimoTema: "viagem " + titulo
   };
 }
 
