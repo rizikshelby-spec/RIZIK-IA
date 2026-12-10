@@ -1,13 +1,13 @@
-/* BACH AI 7.7 — CÉREBRO AVANÇADO (Diálogo Contínuo, Auto-Análise, Código & Práticas)
- * - Integrado com SabedoriaUniversal (?v=77).
- * - Responde naturalmente a citações ("Termux", "E os preco", "Respondeu certo?"),
- *   esclarecimentos ("Estamos falando sobre...") e gera código real de site de IA quando pedido.
+/* BACH AI 7.8 — CÉREBRO AVANÇADO (Diálogo Contínuo, Auto-Análise, Código, Mídias & GitHub)
+ * - Integrado com BuscadorMidiaGithub, Praticas, FusaoEstilo e SabedoriaUniversal (?v=78).
+ * - Resolve localização contextual ("Mostra a localização") mesmo após respostas curtas como "Raiada".
  */
 
-import { AutoGuard } from "./autoguard.js?v=77";
-import { Praticas } from "./praticas.js?v=77";
-import { FusaoEstilo } from "./fusao_estilo.js?v=77";
-import { SabedoriaUniversal } from "./sabedoria_universal.js?v=77";
+import { AutoGuard } from "./autoguard.js?v=78";
+import { Praticas } from "./praticas.js?v=78";
+import { FusaoEstilo } from "./fusao_estilo.js?v=78";
+import { SabedoriaUniversal } from "./sabedoria_universal.js?v=78";
+import { BuscadorMidiaGithub } from "./buscador_midia_github.js?v=78";
 
 const norm = t => String(t || "").slice(0, 1200).toLowerCase().normalize("NFD")
   .replace(/[\u0300-\u036f]/g, "")
@@ -97,9 +97,15 @@ function senhaRapida(n = 14) {
   return "🔐 **Senha forte gerada (" + tam + " caracteres):**\n\n`" + out + "`\n\nℹ️ Gerada localmente no seu aparelho (não salvo senhas).";
 }
 
+async function fetchJson(url, ms = 9000) {
+  const c = new AbortController(); const id = setTimeout(() => c.abort(), ms);
+  try { const r = await fetch(url, { signal: c.signal }); return r.ok ? await r.json() : null; }
+  catch { return null; } finally { clearTimeout(id); }
+}
+
 /* ---------- Recuperação de Contexto Real & Avaliação ---------- */
 
-const RE_RUIDO_HIST = /^(?:oi|ola|bom dia|boa tarde|boa noite|ue+|uai+|oxe+|oxente|ah+|oh+|eh+|mano|cara|vei|mas eu falei|eu ja falei|ja falei|mas ja escrevi|ja escrevi|me diga|o que eu faco|e agora|vc que nao entende|voce que nao entende|vc nao entende|nao entende e|vc errando|voce errou|vc erra|errado|errada|outro erro|outro erro tambem|pesquisa errada|busca errada|pesquise|pesquisa|procure|procura|busque|busca|certo procure|ok pesquise|burr[oa]|idiota|copiar|sim|nao|nao quero|nada|sair|fechar|parar|mudar de assunto|mude de assunto|quero mudar de assunto|nao mandei voce falar|to falando com voce|nem se vc procurar mais|eu to te respondendo.*|o deus|mds|pqp|crlh|tabom|ok|certo|legal|erros|entendi|sei sei|so resumiu|ta respondendo|sim mas falei uma coisa e voce outra|nao foi isso.*|resolva|resolve|analiza.*|analisa.*|ela nao sabe ter dialogos|isso e bom|e bom|e o preco|e os preco|me mostre os precos|oq voce nao pegou|de forma direta ok|respondeu certo|voce falou o certo ou esta errado|k+a*s*k*.*|h+a+h+a+.*|r+s+r+s+.*|dormir kkk)$/;
+const RE_RUIDO_HIST = /^(?:oi|ola|bom dia|boa tarde|boa noite|ue+|uai+|oxe+|oxente|ah+|oh+|eh+|mano|cara|vei|mas eu falei|eu ja falei|ja falei|mas ja escrevi|ja escrevi|me diga|o que eu faco|e agora|vc que nao entende|voce que nao entende|vc nao entende|nao entende e|vc errando|voce errou|vc erra|errado|errada|outro erro|outro erro tambem|pesquisa errada|busca errada|pesquise|pesquisa|procure|procura|busque|busca|certo procure|ok pesquise|burr[oa]|idiota|copiar|sim|nao|nao quero|nada|sair|fechar|parar|mudar de assunto|mude de assunto|quero mudar de assunto|nao mandei voce falar|to falando com voce|nem se vc procurar mais|eu to te respondendo.*|o deus|mds|pqp|crlh|tabom|ok|certo|legal|erros|entendi|sei sei|so resumiu|ta respondendo|sim mas falei uma coisa e voce outra|nao foi isso.*|resolva|resolve|analiza.*|analisa.*|ela nao sabe ter dialogos|isso e bom|e bom|e o preco|e os preco|me mostre os precos|oq voce nao pegou|de forma direta ok|respondeu certo|voce falou o certo ou esta errado|raiada|liga leve|mostra a localizacao|k+a*s*k*.*|h+a+h+a+.*|r+s+r+s+.*|dormir kkk)$/;
 
 function ehTemaInvalido(s) {
   const str = String(s || "").trim();
@@ -114,7 +120,7 @@ function recuperarUltimoAssuntoReal(history) {
     const m = h[i];
     if (!m || m.type !== "user" || !m.text) continue;
     const raw = String(m.text).trim();
-    if (raw.length > 260 || /<[a-z]|const\s+|function\s+|👤 Você:/i.test(raw) || /,.*etc/i.test(raw)) continue;
+    if (raw.length > 260 || /<[a-z]|const\s+|function\s+|import\s+|👤 Você:/i.test(raw) || /,.*etc/i.test(raw)) continue;
     const n = norm(raw);
     if (!n || n.length <= 2 || RE_RUIDO_HIST.test(n) || ehEntradaSensivel(raw)) continue;
     let respBot = "";
@@ -196,6 +202,7 @@ function extrairTemaDeResposta(texto) {
   if (m5) return m5[1] ? "filmes de " + m5[1].replace(/\*\*/g, "").trim() : "filmes para assistir";
   const m6 = s.match(/COMO FAZER\s+([A-ZÀ-Ÿ0-9\s]+?)(?:\s*\(|—|\n|$)/i);
   if (m6) return m6[1].trim().toLowerCase();
+  if (/borracharia/i.test(s)) return "borracharia";
   if (/geladeira/i.test(s)) return "geladeira";
   if (/Comidas|Receitas|Culinária/i.test(s)) return "receitas de comidas";
   return "";
@@ -421,265 +428,6 @@ f.onsubmit = e => {
   };
 }
 
-/* ---------- Buscador Legal de Mídias & YouTube ---------- */
-
-function urlHttpSegura(u) {
-  try { const p = new URL(String(u || "").trim()); return (p.protocol === "https:" || p.protocol === "http:") ? p.href : null; }
-  catch { return null; }
-}
-
-async function fetchJson(url, ms = 10000) {
-  const c = new AbortController(); const id = setTimeout(() => c.abort(), ms);
-  try { const r = await fetch(url, { signal: c.signal }); return r.ok ? await r.json() : null; }
-  catch { return null; } finally { clearTimeout(id); }
-}
-
-async function fetchText(url, ms = 11000) {
-  const c = new AbortController(); const id = setTimeout(() => c.abort(), ms);
-  try { const r = await fetch(url, { signal: c.signal }); return r.ok ? await r.text() : ""; }
-  catch { return ""; } finally { clearTimeout(id); }
-}
-
-async function tentarBlobDownload(url, maxBytes = 14 * 1024 * 1024) {
-  const c = new AbortController(); const id = setTimeout(() => c.abort(), 14000);
-  try {
-    const r = await fetch(url, { signal: c.signal });
-    if (!r.ok) return null;
-    const len = Number(r.headers.get("content-length") || 0);
-    if (len > maxBytes) return null;
-    const blob = await r.blob();
-    if (blob.size > maxBytes || blob.size < 200) return null;
-    return URL.createObjectURL(blob);
-  } catch { return null; } finally { clearTimeout(id); }
-}
-
-function injetarCardsMidiaNoChat(itens) {
-  if (typeof document === "undefined" || !Array.isArray(itens) || !itens.length) return;
-  setTimeout(() => {
-    const chatEl = document.getElementById("chat");
-    if (!chatEl) return;
-    itens.forEach(item => {
-      const u = urlHttpSegura(item.url);
-      if (!u) return;
-      const card = document.createElement("div");
-      card.className = "cartao";
-      card.style.maxWidth = "min(86%, 560px)";
-
-      const top = document.createElement("div");
-      top.className = "topo";
-      const tit = document.createElement("span");
-      tit.textContent = item.titulo;
-
-      if (item.kind !== "youtube") {
-        const btnBaixar = document.createElement("button");
-        btnBaixar.textContent = "⬇️ Baixar";
-        btnBaixar.onclick = async () => {
-          btnBaixar.disabled = true; btnBaixar.textContent = "⏳ Baixando...";
-          const blobUrl = await tentarBlobDownload(u);
-          if (blobUrl) {
-            const a = document.createElement("a"); a.href = blobUrl; a.download = item.arquivo || "midia-bach"; a.click();
-            setTimeout(() => URL.revokeObjectURL(blobUrl), 8000);
-            btnBaixar.textContent = "✅ Baixado";
-          } else {
-            window.open(u, "_blank", "noopener,noreferrer");
-            btnBaixar.textContent = "↗️ Aberto";
-          }
-          setTimeout(() => { btnBaixar.disabled = false; btnBaixar.textContent = "⬇️ Baixar"; }, 2200);
-        };
-        top.append(tit, btnBaixar);
-
-        const linkPagina = document.createElement("a");
-        linkPagina.href = urlHttpSegura(item.pagina || u) || u;
-        linkPagina.target = "_blank"; linkPagina.rel = "noopener noreferrer";
-        linkPagina.textContent = "Fonte ↗";
-        linkPagina.style.cssText = "color:var(--accent2);font-size:12px;font-weight:bold;text-decoration:none;padding:0 4px";
-        top.appendChild(linkPagina);
-      } else {
-        const btnAbrirYT = document.createElement("a");
-        btnAbrirYT.href = u; btnAbrirYT.target = "_blank"; btnAbrirYT.rel = "noopener noreferrer";
-        btnAbrirYT.textContent = "▶️ Assistir ↗";
-        btnAbrirYT.style.cssText = "padding:5px 10px;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:12px;font-weight:bold;text-decoration:none";
-        top.append(tit, btnAbrirYT);
-      }
-
-      card.appendChild(top);
-
-      if (item.kind === "image") {
-        const img = document.createElement("img");
-        img.src = u; img.alt = item.titulo; img.loading = "lazy";
-        img.style.cssText = "width:100%;max-height:280px;object-fit:contain;background:#080912;display:block";
-        card.appendChild(img);
-      } else if (item.kind === "audio" || item.kind === "video") {
-        const ehVid = item.kind === "video";
-        const wrap = document.createElement("div");
-        wrap.style.cssText = "padding:8px 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap";
-        const btnOuvir = document.createElement("button");
-        btnOuvir.textContent = ehVid ? "▶️ Carregar vídeo aqui" : "▶️ Carregar player";
-        btnOuvir.style.cssText = "padding:6px 12px;font-size:12px;border-radius:8px;background:rgba(255,255,255,.12)";
-        btnOuvir.onclick = async () => {
-          btnOuvir.disabled = true; btnOuvir.textContent = ehVid ? "⏳ Carregando vídeo..." : "⏳ Carregando áudio...";
-          const blobUrl = await tentarBlobDownload(u, 14 * 1024 * 1024);
-          if (blobUrl) {
-            const el = document.createElement(ehVid ? "video" : "audio");
-            el.controls = true; el.src = blobUrl;
-            if (ehVid) { el.playsInline = true; el.style.cssText = "width:100%;max-height:280px;border-radius:10px"; }
-            else { el.style.cssText = "width:100%;height:38px"; }
-            wrap.innerHTML = ""; wrap.appendChild(el); el.play().catch(() => {});
-          } else {
-            btnOuvir.textContent = "↗️ Abrir no navegador";
-            btnOuvir.disabled = false;
-            btnOuvir.onclick = () => window.open(u, "_blank", "noopener,noreferrer");
-          }
-        };
-        wrap.appendChild(btnOuvir);
-        card.appendChild(wrap);
-      }
-      chatEl.appendChild(card);
-    });
-    chatEl.scrollTop = chatEl.scrollHeight;
-  }, 50);
-}
-
-async function buscarVideosYouTube(busca) {
-  const txt = await fetchText("https://r.jina.ai/http://html.duckduckgo.com/html/?kl=br-pt&q=" + encodeURIComponent("site:youtube.com " + busca), 11000);
-  if (!txt) return [];
-  const ms = [...txt.matchAll(/(?:^|[^!])\[([^\]]{3,160})\]\((https?:\/\/[^)\s]+)\)/g)];
-  const out = [], seen = new Set();
-  for (const m of ms) {
-    let link = m[2];
-    try { const u = new URL(link); if (u.hostname.includes("duckduckgo.com")) link = u.searchParams.get("uddg") || link; } catch {}
-    const seguro = urlHttpSegura(link);
-    if (!seguro || seen.has(seguro) || !/(?:youtube\.com\/watch|youtu\.be\/)/i.test(seguro)) continue;
-    seen.add(seguro);
-    out.push({ kind: "youtube", titulo: "📺 " + m[1].replace(/[#*_`\[\]]/g, "").slice(0, 52), url: seguro });
-    if (out.length >= 3) break;
-  }
-  return out;
-}
-
-async function buscarFotosWikimedia(termo) {
-  const api = "https://commons.wikimedia.org/w/api.php?" + new URLSearchParams({
-    action: "query", generator: "search", gsrsearch: termo + " filetype:bitmap",
-    gsrnamespace: "6", gsrlimit: "5", prop: "imageinfo", iiprop: "url|mime|size", iiurlwidth: "900", format: "json", origin: "*"
-  });
-  const data = await fetchJson(api);
-  const itens = [];
-  for (const pg of Object.values(data?.query?.pages || {})) {
-    const info = pg?.imageinfo?.[0];
-    if (!info?.url || !/^image\/(jpeg|png|webp)$/i.test(info.mime || "")) continue;
-    const ext = info.mime.includes("png") ? "png" : info.mime.includes("webp") ? "webp" : "jpg";
-    const nomeLimpo = String(pg.title || "foto").replace(/^File:/i, "").slice(0, 48);
-    itens.push({ kind: "image", titulo: "🖼️ " + nomeLimpo, url: info.thumburl || info.url, pagina: info.descriptionurl || info.url, arquivo: nomeLimpo.replace(/[^a-zA-Z0-9._-]/g, "_") + "." + ext });
-    if (itens.length >= 3) break;
-  }
-  return itens;
-}
-
-async function buscarAudiosLivres(termo) {
-  const itens = [];
-  const ia = await fetchJson("https://archive.org/advancedsearch.php?" + new URLSearchParams({
-    q: "(" + termo + ") AND mediatype:audio", "fl[]": "identifier,title", "sort[]": "downloads desc", rows: "4", output: "json"
-  }), 9000);
-  await Promise.allSettled((ia?.response?.docs || []).slice(0, 3).map(async d => {
-    const meta = await fetchJson("https://archive.org/metadata/" + encodeURIComponent(d.identifier), 8000);
-    const arq = (meta?.files || []).find(f => /\.(mp3|ogg|wav)$/i.test(f.name || "") && Number(f.size || 0) > 1000 && Number(f.size || 0) < 12 * 1024 * 1024);
-    if (!arq) return;
-    const ext = (arq.name.match(/\.(mp3|ogg|wav)$/i) || ["", "mp3"])[1].toLowerCase();
-    const titulo = String(d.title || d.identifier).slice(0, 50);
-    itens.push({ kind: "audio", titulo: "🎵 " + titulo, url: "https://archive.org/download/" + encodeURIComponent(d.identifier) + "/" + encodeURIComponent(arq.name), pagina: "https://archive.org/details/" + encodeURIComponent(d.identifier), arquivo: titulo.replace(/[^a-zA-Z0-9._-]/g, "_") + "." + ext });
-  }));
-  if (itens.length < 2) {
-    const wm = await fetchJson("https://commons.wikimedia.org/w/api.php?" + new URLSearchParams({
-      action: "query", generator: "search", gsrsearch: termo + " filetype:audio", gsrnamespace: "6", gsrlimit: "4", prop: "imageinfo", iiprop: "url|mime|size", format: "json", origin: "*"
-    }), 9000);
-    for (const pg of Object.values(wm?.query?.pages || {})) {
-      const info = pg?.imageinfo?.[0];
-      if (!info?.url || !/audio|ogg/i.test(info.mime || "")) continue;
-      const nomeLimpo = String(pg.title || "audio").replace(/^File:/i, "").slice(0, 48);
-      itens.push({ kind: "audio", titulo: "🔊 " + nomeLimpo, url: info.url, pagina: info.descriptionurl || info.url, arquivo: nomeLimpo.replace(/[^a-zA-Z0-9._-]/g, "_") });
-      if (itens.length >= 3) break;
-    }
-  }
-  return itens.slice(0, 3);
-}
-
-async function buscarVideosOuFilmesLivres(termo, ehFilme = false) {
-  const itens = [];
-  const ia = await fetchJson("https://archive.org/advancedsearch.php?" + new URLSearchParams({
-    q: "(" + termo + ") AND mediatype:movies", "fl[]": "identifier,title,year", "sort[]": "downloads desc", rows: "4", output: "json"
-  }), 9000);
-  await Promise.allSettled((ia?.response?.docs || []).slice(0, 3).map(async d => {
-    const meta = await fetchJson("https://archive.org/metadata/" + encodeURIComponent(d.identifier), 8000);
-    const arq = (meta?.files || []).find(f => /\.(mp4|ogv|webm)$/i.test(f.name || "") && Number(f.size || 0) > 5000);
-    if (!arq) return;
-    const ext = (arq.name.match(/\.(mp4|ogv|webm)$/i) || ["", "mp4"])[1].toLowerCase();
-    const titulo = String(d.title || d.identifier).slice(0, 48) + (d.year ? " (" + d.year + ")" : "");
-    itens.push({ kind: "video", titulo: (ehFilme ? "🎬 " : "🎥 ") + titulo, url: "https://archive.org/download/" + encodeURIComponent(d.identifier) + "/" + encodeURIComponent(arq.name), pagina: "https://archive.org/details/" + encodeURIComponent(d.identifier), arquivo: titulo.replace(/[^a-zA-Z0-9._-]/g, "_") + "." + ext });
-  }));
-  return itens.slice(0, 3);
-}
-
-const FILMES_COMERCIAIS_RE = /\b(vingadores|avengers|homem aranha|spider man|batman|superman|avatar|titanic|deadpool|divertida mente|moana|frozen|harry potter|velozes e furiosos|john wick|interestelar|barbie|oppenheimer|coringa|joker|pantera negra|guardioes da galaxia|duna|wicked|gladiador|marvel|disney)\b/;
-
-async function tratarPedidoMidiaBaixar(t, raw) {
-  if (/\btorrent\b/i.test(t)) {
-    return { texto: "⚖️ **Sobre torrents:**\n\n• **Não busco nem indico torrents piratas** de conteúdos protegidos.\n• Para **mídias livres e legais**, peça ex.: `baixar filme chaplin` ou `baixar video nasa`!", origem: "⚖️ mídia legal" };
-  }
-
-  const m = raw.match(/^(?:como\s+)?(?:baixa[r]?|abaixa[r]?|faz(?:er)?\s+download\s+d[eoa]s?|manda(?:r)?|pega(?:r)?|envia(?:r)?|quero(?:\s+baixar)?)\s+(?:um|uma|o|a|os|as|uns|umas)?\s*(fotos?|imagens?|imagem|wallpaper|m[uú]sicas?|msc|[áa]udios?|sons?|v[íi]deos?|filmes?|funk|sertanejo|rap|trap|rock|pagode|eletr[oô]nica)(?:\s+(?:dos|das|nos|nas|de|do|da|sobre|para|chamado|chamada))?\s*(.*)$/i);
-  if (!m) {
-    const mArt = raw.match(/^(?:baixa[r]?|abaixa[r]?)\s+(?:a\s+m[uú]sica\s+d[eo]\s+|som\s+d[eo]\s+)?(dj\s+\S+|mc\s+\S+|.+)$/i);
-    if (!mArt) return null;
-    const alvoTxt = mArt[1].trim();
-    if (/\b(gta|minecraft|roblox|fortnite|free fire|app|jogo|pdf|arquivo)\b/i.test(alvoTxt)) return null;
-    const audios = await buscarAudiosLivres(alvoTxt);
-    if (audios.length) {
-      injetarCardsMidiaNoChat(audios);
-      return { texto: "🎵 Encontrei **" + audios.length + " áudio(s)** livres para **“" + alvoTxt + "”** logo abaixo!", origem: "🎵 música" };
-    }
-    return { texto: "🎵 **“" + alvoTxt + "”** é música comercial protegida — para baixar offline legalmente, use **Spotify**, **YouTube Music**, **Deezer** ou **Apple Music**.", origem: "🎵 música" };
-  }
-
-  const tipoRaw = norm(m[1]);
-  const termoBruto = String(m[2] || "")
-    .replace(/^(?:dos|das|nos|nas|de|do|da)\s+/i, "")
-    .replace(/\b(?:por favor|pfv|pra mim|para mim|aqui|para baixar|pra baixar|gratis|de graca)\b/gi, "")
-    .replace(/[?!.]+$/, "").trim();
-
-  if (/\b(foto|fotos|imagem|imagens|wallpaper)\b/.test(tipoRaw)) {
-    const busca = termoBruto || "natureza brasil";
-    const fotos = await buscarFotosWikimedia(busca);
-    if (fotos.length) {
-      injetarCardsMidiaNoChat(fotos);
-      return { texto: "🖼️ Encontrei **" + fotos.length + " foto(s) livres** para **“" + busca + "”** (Wikimedia Commons). Veja abaixo e toque em **⬇️ Baixar**!", origem: "🖼️ fotos livres" };
-    }
-    return { texto: "🖼️ Não encontrei fotos livres para **“" + busca + "”** no Wikimedia Commons. Tente `baixar foto de leão` ou `baixar foto da lua`!", origem: "🖼️ fotos" };
-  }
-
-  if (/\b(musica|musicas|msc|audio|audios|som|sons|funk|sertanejo|rap|trap|rock|pagode|eletronica)\b/.test(tipoRaw)) {
-    const busca = (/\b(funk|sertanejo|rap|trap|rock|pagode|eletronica)\b/.test(tipoRaw) ? tipoRaw + " " + termoBruto : termoBruto).trim() || "instrumental";
-    const audios = await buscarAudiosLivres(busca);
-    if (audios.length) {
-      injetarCardsMidiaNoChat(audios);
-      return { texto: "🎵 Encontrei **" + audios.length + " áudio(s) livres** para **“" + busca + "”**! Toque em **▶️ Carregar player** ou **⬇️ Baixar**.", origem: "🎵 áudios & músicas" };
-    }
-    return { texto: "🎵 Não achei áudios livres de **“" + busca + "”** em acervo público. Músicas comerciais ficam no **Spotify**, **YouTube Music** ou **Deezer**.", origem: "🎵 música" };
-  }
-
-  if (/\b(video|videos|filme|filmes)\b/.test(tipoRaw)) {
-    const ehFilme = /filme/.test(tipoRaw);
-    if (ehFilme && !termoBruto) return { texto: "🎬 Qual filme você procura? Para clássicos em domínio público peça ex.: `baixar filme chaplin`.", origem: "🎬 filmes" };
-    if (ehFilme && FILMES_COMERCIAIS_RE.test(norm(termoBruto))) return { texto: "🎬 **“" + termoBruto + "”** é protegido por direitos autorais — disponível oficialmente em **Disney+**, **Netflix**, **Prime Video**, **Max** ou **YouTube Filmes**.", origem: "🎬 filmes" };
-    const busca = termoBruto || "natureza espaco";
-    const videos = await buscarVideosOuFilmesLivres(busca, ehFilme);
-    if (videos.length) {
-      injetarCardsMidiaNoChat(videos);
-      return { texto: (ehFilme ? "🎬" : "🎥") + " Encontrei **" + videos.length + " arquivo(s) em domínio público** para **“" + busca + "”**!", origem: ehFilme ? "🎬 filmes livres" : "🎥 vídeos livres" };
-    }
-    return { texto: (ehFilme ? "🎬" : "🎥") + " Não encontrei arquivos gratuitos livres para **“" + busca + "”**.", origem: ehFilme ? "🎬 filmes" : "🎥 vídeos" };
-  }
-  return null;
-}
 /* ---------- Datas, Hora Mundial, Receitas & Escrita ---------- */
 
 const DIAS_SEM = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
@@ -1041,24 +789,28 @@ async function responderSobreCitacao(t, raw, ctx) {
     };
   }
 
+  // Se citou uma resposta que fala de borracharia/mecânica/hospital e pediu localização/mapa -> resolve na hora!
+  if (Praticas.extrairPedidoLocal?.(raw, ctx)) {
+    const locCit = await Praticas.buscarLocal(raw, ctx);
+    if (locCit) return locCit;
+  }
+
   const alvoN = norm(alvo);
   const trecho = alvo.replace(/\s+/g, " ").slice(0, 120);
   const retic = alvo.length > 120 ? "..." : "";
   const citCtx = encontrarContextoDaCitacao(ctx.history, alvo);
   const origemUser = citCtx?.perguntaQueGerou || "";
-  const ehSaudOuCurta = /^(?:oi|ola|e ai|bom dia|boa tarde|boa noite|opa|salve)$/i.test(norm(origemUser));
+  const ehSaudOuCurta = /^(?:oi|ola|e ai|bom dia|boa tarde|boa noite|opa|salve|raiada|liga leve|sim|nao)$/i.test(norm(origemUser));
   const ehGrandeOuCod = origemUser.length > 100 || /<[a-z]|const\s+|function\s+|👤 Você:|🧠 BACH:/i.test(origemUser);
   const origemLimpa = (!ehSaudOuCurta && !ehGrandeOuCod) ? origemUser : "";
   const itensCitados = extrairItensDeTexto(alvo);
   const candTema = extrairTemaDeResposta(alvo) || origemLimpa || ctx.ultimoTema || "";
   const temaCit = ehTemaInvalido(candTema) ? "" : candTema;
 
-  // Avaliação direta da resposta citada ("Respondeu certo?", "Ta certo isso?")
   if (/^(?:respondeu certo|ta certo|esta certo|voce falou o certo ou esta errado|falou o certo ou esta errado|certo ou errado|isso ta certo)$/.test(t)) {
     return avaliarRespostaCitada(alvo, origemLimpa, temaCit);
   }
 
-  // Resposta direta à pergunta citada sobre Termux ou Acode
   if (/usou\s+termux\s+ou\s+acode|travou em alguma parte/i.test(alvoN)) {
     if (/\btermux\b/.test(t)) {
       return {
@@ -1076,7 +828,6 @@ async function responderSobreCitacao(t, raw, ctx) {
     }
   }
 
-  // Preços citados (ex: citou resposta de geladeira e escreveu "E os preco")
   const univCit = SabedoriaUniversal.handle(raw, { ultimoTema: temaCit || alvo.slice(0, 120), session: ctx.session, history: ctx.history });
   if (univCit) return univCit;
 
@@ -1159,7 +910,7 @@ async function responderSobreCitacao(t, raw, ctx) {
 
   if (/^(?:o que|oque)\s+(?:eu\s+)?(?:poderia|posso|devo|daria\s+para)\s+(?:mandar|perguntar|falar|pedir|testar)(?:\s+agora|\s+aqui)?$/.test(t)) {
     if (itensCitados.length) return { texto: "Você pode pedir detalhes de qualquer item dessa lista (ex.: `me fala sobre " + itensCitados[0] + "`), perguntar qual é o melhor ou puxar outro assunto!", origem: "💡 sugestões" };
-    return { texto: "Você pode comentar o que achou, pedir para eu aprofundar sem resumir ou mandar outro tema (mecânica, saúde, receitas, viagens, apps `/app` ou pesquisa)!", origem: "💡 o que mandar" };
+    return { texto: "Você pode comentar o que achou, pedir para eu aprofundar sem resumir ou mandar outro tema (mecânica, YouTube, GitHub, músicas, receitas, viagens ou apps `/app`)!", origem: "💡 o que mandar" };
   }
 
   if (itensCitados.length && /^(?:fala sobre|me fala sobre|conta sobre|detalhes de|sinopse de|receita de|o que e|qual e)\s+(.+)$/i.test(t)) {
@@ -1230,7 +981,6 @@ async function responderContextoConversa(t, s, ctx) {
     return { texto: "Fechado, saímos desse assunto! Sobre o que você quer falar ou fazer agora?", origem: "💬 conversa", ultimoTema: "" };
   }
 
-  // Resposta direta à pergunta pendente sobre Termux / Acode (sem despejar tutorial)
   const qPend = norm(ctx.session?.lastBotQuestion || "");
   if (/usou\s+termux\s+ou\s+acode|travou em alguma parte/.test(qPend)) {
     if (t === "termux" || /\busei (?:o )?termux\b/.test(t)) {
@@ -1249,13 +999,11 @@ async function responderContextoConversa(t, s, ctx) {
     }
   }
 
-  // Continuação do guia "Como fazer uma IA do zero" -> "Cria esses codigos pois quero criala em um site"
   if (/\b(cria|crie|criar|faz|faca|gera|gere)\b/.test(t) && /\b(codigos?|site)\b/.test(t) &&
       ctx.history?.slice(-6).some(m => m && m.type !== "user" && /Como fazer uma IA do zero|Passo \d+ —/i.test(String(m.text || "")))) {
     return criarSiteIAChatStarter();
   }
 
-  // Esclarecimento de tópico: "Estamos falando sobre X"
   const mFalando = t.match(/^(?:(?:nos|a gente)\s+)?(?:estamos|estavamos|to|estou)\s+falando\s+(?:sobre|de|do|da)\s+(.+)$/) ||
     t.match(/^o\s+assunto\s+(?:e|eh|era)\s+(.+)$/);
   if (mFalando) {
@@ -1267,7 +1015,6 @@ async function responderContextoConversa(t, s, ctx) {
     return { pesquisarTema: temaReal, ultimoTema: temaReal };
   }
 
-  // Meta-reclamações e falas curtas de diálogo
   if (/^(?:mano|cara|vei|veio)$/.test(t)) {
     return { texto: "Tô aqui! Manda direto o que você quer saber ou conversar agora.", origem: "💬 conversa" };
   }
@@ -1337,7 +1084,6 @@ async function responderContextoConversa(t, s, ctx) {
   const antReal = recuperarUltimoAssuntoReal(ctx.history);
   const temaFollowLimpo = temaUlt || (antReal && !ehTemaInvalido(antReal.pergunta) ? antReal.pergunta : "");
 
-  // Verifica SabedoriaUniversal já com o tema ativo (resolve "Eo preco?", "Me fala dos precos da geladeira", etc.)
   const univCtx = SabedoriaUniversal.handle(s, { ultimoTema: temaFollowLimpo, session: ctx.session, history: ctx.history });
   if (univCtx) return univCtx;
 
@@ -1477,6 +1223,9 @@ async function responder(raw, ctx = {}) {
     return { texto: "Como rodo **100% localmente** no seu aparelho, consigo analisar **resolução, cores e ler textos escritos** na imagem (placas, etiquetas, prints) — mas ainda não identifico marcas ou modelos só pela aparência da foto.", origem: "👁️ limite visual local" };
   }
 
+  const buscouMidiaOuGH = await BuscadorMidiaGithub.handle(s);
+  if (buscouMidiaOuGH) return buscouMidiaOuGH;
+
   const ctxResp = await responderContextoConversa(t, s, ctx);
   if (ctxResp) return ctxResp;
 
@@ -1546,28 +1295,11 @@ async function responder(raw, ctx = {}) {
     return { texto: "🌐 Como o site roda no GitHub Pages (100% estático), não existe servidor central entre usuários diferentes — para ter chat global real, conecte Firebase, Supabase ou Cloudflare Worker + D1.", origem: "🌐 chat global" };
   }
 
-  const mYT = s.match(/^(?:abre|abrir|manda|busca|procura|quero\s+ver)\s+(?:o\s+)?youtube(?:\s+(?:com|sobre|de|para))?\s*(.*)$/i)
-    || s.match(/^(?:abre|abrir)\s+(?:um\s+)?v[íi]deo\s+(?:d[eoa]s?\s+|sobre\s+)?(.+)$/i);
-  if (mYT) {
-    const buscaYT = String(mYT[1] || "").trim();
-    if (!buscaYT) {
-      injetarCardsMidiaNoChat([{ kind: "youtube", titulo: "📺 YouTube (Página Inicial)", url: "https://www.youtube.com" }]);
-      return { texto: "📺 Acesso direto ao **YouTube** abaixo (ou peça `abrir youtube [vídeo]`)!", origem: "📺 YouTube" };
-    }
-    const videosYT = await buscarVideosYouTube(buscaYT);
-    if (videosYT.length) {
-      injetarCardsMidiaNoChat(videosYT);
-      return { texto: "📺 Encontrei **" + videosYT.length + " vídeo(s) no YouTube** para **“" + buscaYT + "”** — toque em **▶️ Assistir ↗** abaixo!", origem: "📺 YouTube" };
-    }
-    injetarCardsMidiaNoChat([{ kind: "youtube", titulo: "📺 Buscar “" + buscaYT + "” no YouTube", url: "https://www.youtube.com/results?search_query=" + encodeURIComponent(buscaYT) }]);
-    return { texto: "📺 Botão direto de busca no **YouTube** para **“" + buscaYT + "”** abaixo!", origem: "📺 YouTube" };
-  }
-
   const dtResp = responderDataRapida(t);
   if (dtResp) return { texto: dtResp, origem: "📅 calendário" };
 
   if (/^(?:por que|porque)\s+(?:voce\s+)?nao\s+(?:achou|encontrou|conseguiu)/.test(t)) {
-    if (/Wikimedia Commons/i.test(String(ctx.ultimoBot || ""))) return { texto: "Porque o **Wikimedia Commons** só guarda fotos reais de acervo público, não artes de anime ou conteúdo comercial.", origem: "🧠 contexto" };
+    if (/Wikimedia Commons|Openverse/i.test(String(ctx.ultimoBot || ""))) return { texto: "Porque o **Wikimedia Commons / Openverse** só guarda fotos livres de acervo público, não artes de anime ou conteúdo comercial.", origem: "🧠 contexto" };
     return { texto: "Não encontrei uma fonte confiável que batesse exatamente com as palavras usadas. Tente reformular de forma direta!", origem: "🧠 contexto" };
   }
 
@@ -1578,17 +1310,14 @@ async function responder(raw, ctx = {}) {
     return { texto: "Não! Sou a **BACH AI** 🧠 — criada do zero pelo **Rizik**, com motor próprio, memória contínua e respostas naturais e objetivas.", origem: "🧠 identidade" };
   }
   if (/\b(?:e|eh)\s+basead[oa]\s+no\s+o\s*que\b|\bbasead[oa]\s+em\s+que\b|\bcomo\s+(?:voce|vc)\s+(?:funciona|foi feita)\b/.test(t)) {
-    return { texto: "Rodo 100% com **motor próprio em JavaScript** criado pelo Rizik: memória em 3 camadas, Rede Neural MLP própria, guias práticos e pesquisa web em tempo real.", origem: "🧠 arquitetura" };
+    return { texto: "Rodo 100% com **motor próprio em JavaScript** criado pelo Rizik: memória em 3 camadas, Rede Neural MLP própria, guias práticos e pesquisa web multi-motores.", origem: "🧠 arquitetura" };
   }
   if (/^(?:o\s+que\s+(?:mais\s+)?(?:voce|vc)\s+sabe\s+fazer|oq\s+mais\s+(?:voce|vc)\s+sabe\s+fazer)$/.test(t)) {
-    return { texto: "Ajudo com mecânica de moto/carro, saúde e emergências, locais/mapas, planos de viagem, receitas passo a passo, análise de prós e contras, apps (`/app`), código (`/executar`, `/revisar`), clima e pesquisa web.", origem: "🧠 habilidades" };
+    return { texto: "Ajudo com YouTube, GitHub (scripts/módulos), músicas livres, mecânica de moto/carro, saúde, locais/mapas, planos de viagem, receitas, prós e contras, apps (`/app`), código (`/executar`, `/revisar`), clima e pesquisa web.", origem: "🧠 habilidades" };
   }
   if (/^(?:qual|quem)\s+(?:e\s+)?(?:o\s+)?melhor\s+jogador\s+(?:de\s+futebol\s+)?do\s+mundo(?:\s+(?:hoje|atualmente|agora|2026))?$/.test(t)) {
     return { texto: "Depende do critério!\n• **Harry Kane** venceu a **Bola de Ouro 2026**, seguido por **Mbappé** e **Lamine Yamal**.\n• Historicamente, **Messi** e **Cristiano Ronaldo** marcaram quase duas décadas.\n\nVocê tem algum palpite ou time do coração?", origem: "⚽ futebol (2026)" };
   }
-
-  const midiaResp = await tratarPedidoMidiaBaixar(t, s);
-  if (midiaResp) return midiaResp;
 
   if (/\bgta\b/.test(t) && /\b(baixar|abaixar|abaixo|instalar|link|celular|pc|ios|android)\b/.test(t)) {
     return { pesquisarTema: "como baixar gta para celular " + t };
@@ -1615,7 +1344,7 @@ async function responder(raw, ctx = {}) {
   if (hMundial) return { texto: hMundial, origem: "🕒 fuso horário" };
 
   if (/\b(copia|copiar|manda|reenvia|me da|mostra)\b.*\b(codigo|codigos|script|html)\b/.test(t) &&
-      !/\.[a-z]{2,4}\b/i.test(s) && !/\b(cria|crie|faz|faca|escrev|gerar|gera|explica|revisa|erro|como)\b/.test(t) && t.split(" ").length <= 12) {
+      !/\.[a-z]{2,4}\b/i.test(s) && !/\b(cria|crie|faz|faca|escrev|gerar|gera|explica|revisa|erro|como|github)\b/.test(t) && t.split(" ").length <= 12) {
     if (ctx.ultimoArquivo?.texto && ctx.ultimoArquivo.texto.length > 40) return { usarMenteTexto: true };
     const codHist = extrairUltimoCodigoDoHistorico(ctx.history);
     if (codHist) return { texto: "📋 Último código completo:\n\n" + wrapCodeFence(codHist.code, codHist.lang), origem: "📋 cópia de código" };
