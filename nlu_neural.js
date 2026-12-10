@@ -1,13 +1,12 @@
-/* BACH AI 5.5 — NLU NEURAL & AUTO-APRENDIZADO CONTÍNUO
+/* BACH AI 7.1 — NLU NEURAL & AUTO-APRENDIZADO CONTÍNUO
  * 100% BACH AI própria (sem IAs externas).
- * - Alinhado com rede_neural.js?v=3 e brain.js?v=21.
- * - Roteia todas as 12 intenções da Rede Neural com validação contextual.
- * - Não registra teclas soltas/ruído como falha nem polui a nuvem.
+ * - Alinhado com rede_neural.js?v=3, brain.js?v=71 e fatos.js?v=71.
+ * - Bloqueia disparos aleatórios de pesquisa em conversas, citações (ctx.alvo) e frases em 1ª pessoa.
  */
 
 import { RedeNeural, INTENCOES } from "./rede_neural.js?v=3";
-import { RizikBrain } from "./brain.js?v=21";
-import { Fatos } from "./fatos.js?v=8";
+import { RizikBrain } from "./brain.js?v=71";
+import { Fatos } from "./fatos.js?v=71";
 import { SaberesPro } from "./saberes_pro.js?v=1";
 
 const K_CLOUD = "bach_cloud_url_v1";
@@ -161,13 +160,13 @@ function normBasico(t) {
 }
 
 function pareceDesabafoOuConversa(tn) {
-  return /\b(estou|to|tou|fui|estava|tava|trabalh\w*|turno|mandado|mandaram|demitid\w*|odio|raiva|triste|mal|cansad\w*|queria que|era pra|falasse|dissesse|respondesse|dialogo|conversar|testar|nao quero|vc|voce|bach|meu dia|hoje eu|ontem eu|aconteceu|comprei|briguei|amig[oa]|namorad[oa]|familia|escola|prova|dinheiro|celular|eu|digo|disse|falei|respondi|resposta|pergunta|referente|sua|seu|e ai|ss)\b/.test(tn);
+  return /\b(estou|to|tou|fui|estava|tava|trabalh\w*|turno|mandado|mandaram|demitid\w*|odio|raiva|triste|mal|cansad\w*|queria que|era pra|falasse|dissesse|respondesse|dialogo|conversar|testar|nao quero|vc|voce|bach|meu dia|hoje eu|ontem eu|aconteceu|comprei|briguei|amig[oa]|namorad[oa]|familia|escola|prova|dinheiro|eu|digo|disse|falei|respondi|resposta|pergunta|referente|sua|seu|e ai|ss|poderia|mandar|mando|vaga|vagas|lembra|inicio|comeco|certo|legal|gostei|erros)\b/.test(tn);
 }
 
 function parecePedidoInformacional(raw, tn) {
   if (pareceDesabafoOuConversa(tn)) return false;
-  return /^(?:quem|o que|qual|quais|como|onde|quantos|quantas|porque|por que|pesquis\w*|procur\w*|busc\w*|me fala sobre|fala sobre|explica|(?:quando)\s+(?:foi|sera|aconteceu|comecou|terminou|surgiu|nasceu|morreu|estreia|lanca|e|eh))\b/.test(tn) ||
-    /\b(historia de|significa|origem de|distancia|formula de|quantos episodios|membros d[oa]|existem?)\b/.test(tn);
+  return /^(?:quem\s+(?:foi|e|eh|era|sao)|o\s+que\s+(?:e|eh|sao|foi|significa)|quais\s+(?:sao|os|as)|qual\s+(?:e|a|o)|onde\s+(?:fica|esta)|quantos|quantas|pesquis\w*|procur\w*|busc\w*|me\s+fala\s+sobre|fala\s+sobre|explica)\b/.test(tn) ||
+    /\b(historia de|significa|origem de|distancia|formula de|quantos episodios|membros d[oa])\b/.test(tn);
 }
 
 function decidir(texto, ctx = {}) {
@@ -239,11 +238,11 @@ function decidir(texto, ctx = {}) {
 
     case "memoria_eu":
       if (!/\b(meu nome|lembra|sobre mim|de mim|moro|anos|gosto|conversamos|falamos|aprendeu|aprendido|ensinei)\b/.test(tn)) return null;
-      return { intent, confidence: conf, texto: RizikBrain.think("o que voce aprendeu")?.text || "Ainda estou montando sua memória — pode me contar seu nome ou do que você gosta." };
+      return { intent, confidence: conf, texto: RizikBrain.think("o que voce lembra de mim")?.text || "Ainda estou montando sua memória — pode me contar seu nome ou do que você gosta." };
 
     case "conversa_geral":
-      if (palavras.length <= 8 && /\b(entendi|beleza|valeu|obrigado|obgd|tchau|aham|uhum|ok)\b/.test(tn)) {
-        return { intent, confidence: conf, texto: serio ? "Certo. Pode continuar." : "Certo — pode mandar a próxima." };
+      if (palavras.length <= 6 && /\b(valeu|obrigado|obgd|tchau|aham|uhum)\b/.test(tn)) {
+        return { intent, confidence: conf, texto: serio ? "Certo. Pode continuar." : "Por nada — estou por aqui!" };
       }
       return null;
 
