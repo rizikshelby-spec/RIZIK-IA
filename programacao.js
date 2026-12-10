@@ -1,6 +1,6 @@
-/* BACH AI 7.5 - PROGRAMAÇÃO + HUMOR + FALLBACK CONSCIENTE
- * - Protege contra respostas fora de lugar para falas sobre a IA ("Ela não sabe ter diálogos").
- * - Bloqueia vazamento de código HTML/JS em mensagens de contexto.
+/* BACH AI 7.6 - PROGRAMAÇÃO + HUMOR + FALLBACK NATURAL ESTILO CHATGPT/CLAUDE
+ * - Sem templates robóticos do tipo "Não captei como X se liga a Y".
+ * - Responde naturalmente a comentários sobre o diálogo, mudanças de tema e falas soltas.
  */
 
 const norm = t => String(t || "").toLowerCase().normalize("NFD")
@@ -84,6 +84,7 @@ function proximaPiada(cat) {
   if (idx < 0) { saco = todas(); idx = saco.findIndex(i => !cat || PIADAS[i].c === cat); }
   return PIADAS[saco.splice(idx, 1)[0]].t;
 }
+
 function humor(texto) {
   const t = norm(texto);
 
@@ -185,16 +186,14 @@ function desconhecido(t = "", ctx = {}) {
   const em = ctx?.session?.emotion || ctx?.mood || "neutro";
   const sit = ctx?.session?.situation?.resumo || "";
   const lastIntent = ctx?.session?.lastBotIntent || "";
-  const rawTopic = ctx?.session?.lastTopic || ctx?.ultimoTema || "";
-  const lastTopic = (rawTopic && !/<[a-z]|const\s+|function\s+|import\s+/i.test(rawTopic) && rawTopic.length <= 70) ? rawTopic : "";
   const lastItems = Array.isArray(ctx?.session?.lastItems) ? ctx.session.lastItems : [];
 
-  if (/^(?:sair|fechar|encerrar|voltar)$/.test(n)) {
+  if (/^(?:sair|fechar|encerrar|voltar|parar|cancelar)$/.test(n)) {
     return "Tranquilo, saímos desse assunto! Sobre o que você quer falar ou fazer agora?";
   }
 
-  if (/\b(ela|ele|voce|bach)\b/.test(n) && /\b(dialogo|dialogos|conversar|conversa|sabe|entende|errando|errou)\b/.test(n)) {
-    return "Percebi que perdi o fio no diálogo — pode mandar direto o que você quer conversar ou perguntar agora que eu respondo no ponto.";
+  if (/\b(ela|ele|voce|vc|bach)\b/.test(n) && /\b(dialogo|dialogos|conversar|conversa|sabe|entende|errando|errou|responde|respondendo)\b/.test(n)) {
+    return "Você tem razão — acabei perdendo o fio do diálogo ali. Manda direto o assunto ou pergunta que você quer conversar agora que eu sigo certinho!";
   }
 
   const temSinalEmocionalAtual = /\b(triste|mal|chatead|cansad|exaust|ansios|sozinh|desanimad|dificil|pesado|demitid|mandad|emprego|raiva|odio|problema|desabaf|choro|medo)\b/.test(n);
@@ -208,49 +207,48 @@ function desconhecido(t = "", ctx = {}) {
   }
 
   if (lastIntent === "recomendacao" && lastItems.length) {
-    return "Sobre **“" + raw.slice(0, 50) + "”**: você está falando de algum título da lista anterior (como **" + lastItems[0] + "**) ou quer que eu busque outra coisa?";
+    return "Você está falando de algum título da lista anterior (como **" + lastItems[0] + "**) ou quer outra sugestão?";
   }
   if (lastIntent === "culinaria") {
-    return "Não peguei qual prato ou ingrediente você quer — me diga o nome da comida (ex.: `como fazer miojo`, `receita de strogonoff`) que eu te passo completo!";
+    return "Qual prato ou ingrediente você quer preparar? Me diga o nome da comida (ex.: `receita de strogonoff`) que eu te passo completo.";
   }
 
   if (ctx?.mood === "frustrado" || /\b(erra\w*|falh\w*|bug\w*|burr\w*|pior\w*|mds|seja certo|respondeu|nao entendeu)\b/.test(n)) {
-    return "Realmente não acertei o sentido de **“" + raw.slice(0, 60) + "”**. Me diga em outras palavras o que você queria que eu respondesse.";
+    return "Desculpa, essa resposta não acertou o que você queria. Me diz em poucas palavras o que você espera agora que eu ajusto!";
   }
 
   if (/^tudo$/.test(n) && ctx?.ultimoBot) {
-    return "Quando parece que tudo está falhando junto, normalmente tem um ponto específico puxando os outros. Qual foi a resposta minha que mais te incomodou agora?";
+    return "Quando parece que tudo está falhando junto, geralmente tem um ponto específico travando o resto. Qual resposta minha ficou pior agora?";
   }
 
   if (/^(?:eu\s+)?(?:vou|pretendo)\s+(.+)/.test(n)) {
     return escolherInedita([
-      "Legal! Quer alguma dica prática, previsão do tempo ou planejamento para isso?",
-      "Boa! Se quiser ajuda para organizar ou pesquisar detalhes sobre isso, é só falar."
+      "Boa! Quer alguma dica prática, previsão do tempo ou ajuda para organizar isso?",
+      "Legal! Se precisar planejar ou pesquisar detalhes sobre isso, é só falar."
     ], ctx);
   }
 
   if (/^(?:ai|e ai|entao|depois|hoje|ontem|eu|a gente|nois|nos)\b/.test(n) && raw.split(/\s+/).length >= 3) {
     if (/\b(comprei|ganhei|consegui|passei|fui|assisti|joguei|terminei|comecei|fiz|aprendi|encontrei|vi|achei)\b/.test(n)) {
       return escolherInedita([
-        "Interessante — e como isso se desenrolou depois?",
-        "Boa! E valeu a pena no resultado final?"
+        "Interessante — e como isso terminou?",
+        "Boa! E curtiu o resultado?"
       ], ctx);
     }
     if (/\b(perdi|quebrou|estragou|briguei|briga|falhou|dificil|complicado|puxado|corrido|problema|preocupad|medo|estress|chato|triste|ruim)\b/.test(n)) {
       return "Situação chata mesmo. Me conta o que aconteceu depois disso para eu tentar ajudar de forma prática.";
     }
-    return "Estou acompanhando — e o que aconteceu em seguida?";
+    return "Entendi — e o que você quer fazer a partir disso agora?";
   }
 
   if (/\?\s*$/.test(raw)) {
-    return "Não peguei o assunto completo dessa pergunta. Pode reformular dizendo direto o tema (ou usar `pesquise sobre ...`)?";
+    return "Não peguei bem o contexto dessa pergunta — pode dizer de forma direta o tema ou o que você quer saber?";
   }
 
-  if (lastTopic) {
-    return "Não captei como **“" + raw.slice(0, 50) + "”** se liga ao que estávamos vendo (**" + lastTopic + "**). Você quer continuar nesse tema ou mudar de assunto?";
-  }
-
-  return "Não entendi o sentido de **“" + raw.slice(0, 60) + "”** ainda — me explique em outras palavras o que você quer saber ou conversar.";
+  return escolherInedita([
+    "Não peguei direito o que você quis dizer com **“" + raw.slice(0, 60) + "”**. Pode explicar em outra frase ou dizer direto o que precisa?",
+    "Faltou um pouco de contexto em **“" + raw.slice(0, 60) + "”** — você quer conversar sobre isso, tirar alguma dúvida ou mudar de assunto?"
+  ], ctx);
 }
 
 export const Prog = { responder, humor, desconhecido, ehTeclaOuNumeroSolto };
