@@ -1,6 +1,6 @@
-/* BACH AI 5.2 — Utilidades práticas locais
-   Gerador de senhas seguras, sorteios, dado, moeda, datas/dias (com feriados e datas
-   comemorativas pelo nome), contador de texto e validador/gerador de CPF de teste. */
+/* BACH AI 7.3 — Utilidades práticas locais
+   Gerador de senhas seguras, sorteios, dado, moeda, datas/dias (aceita "falta quantos dias para...",
+   anos diretos como 2027, "em que ano estamos"), contador de texto e validador/gerador de CPF de teste. */
 
 const norm = t => String(t || "").toLowerCase().normalize("NFD")
   .replace(/[\u0300-\u036f]/g, "")
@@ -10,6 +10,11 @@ const norm = t => String(t || "").toLowerCase().normalize("NFD")
 const DIAS_SEMANA = [
   "domingo", "segunda-feira", "terça-feira", "quarta-feira",
   "quinta-feira", "sexta-feira", "sábado"
+];
+
+const MESES = [
+  "janeiro", "fevereiro", "março", "abril", "maio", "junho",
+  "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"
 ];
 
 const DATAS_NOMEADAS = {
@@ -103,7 +108,14 @@ function resolverDataNomeada(str) {
     .replace(/\s+de\s+(\d{4})$/, "")
     .replace(/[?!.]+$/, "")
     .trim();
-  if (!chave || !Object.hasOwn(DATAS_NOMEADAS, chave)) return null;
+  if (!chave) return null;
+
+  if (/^(?:19|20)\d{2}$/.test(chave)) {
+    const ano = Number(chave);
+    return { d: new Date(ano, 0, 1), rotulo: "Ano de " + ano + " (01/01/" + ano + ")", temAno: true };
+  }
+
+  if (!Object.hasOwn(DATAS_NOMEADAS, chave)) return null;
   const [dia, mes, rotulo] = DATAS_NOMEADAS[chave];
   const mAno = String(str || "").match(/\b(20\d{2}|19\d{2})\b/);
   const hoje = new Date();
@@ -134,6 +146,16 @@ function handle(text) {
   const raw = String(text || "").trim();
   const t = norm(raw);
 
+  // 0) Ano e mês atuais
+  if (/^(?:em\s+que\s+ano\s+(?:nos\s+)?estamos|qual\s+(?:e\s+)?o\s+ano(?:\s+atual)?|que\s+ano\s+(?:e|eh)(?:\s+hoje)?)\??$/.test(t)) {
+    const agora = new Date();
+    return "📅 Estamos em **" + agora.getFullYear() + "** (hoje é " + agora.toLocaleDateString("pt-BR") + ").";
+  }
+  if (/^(?:em\s+que\s+mes\s+(?:nos\s+)?estamos|qual\s+(?:e\s+)?o\s+mes(?:\s+atual)?|que\s+mes\s+(?:e|eh)(?:\s+hoje)?)\??$/.test(t)) {
+    const agora = new Date();
+    return "📅 Estamos em **" + MESES[agora.getMonth()] + " de " + agora.getFullYear() + "**.";
+  }
+
   // 1) Senha forte
   let m = raw.match(/^(?:\/senha(?:\s+(\d{1,2}))?|(?:gere|gerar|crie|criar|faz|faca|me da|manda)\s+(?:uma\s+)?senha(?:\s+(?:forte|segura))?(?:\s+(?:de|com)\s+(\d{1,2})\s*(?:caracteres|digitos|letras)?)?)$/i);
   if (m) return gerarSenha(m[1] || m[2] || 14);
@@ -143,14 +165,14 @@ function handle(text) {
     return aleatorio(2) === 0 ? "🪙 Deu **CARA**!" : "🪙 Deu **COROA**!";
   }
 
-  // 3) Dado (d6, d20, etc.)
+  // 3) Dado
   m = t.match(/^(?:\/dado(?:\s+(\d{1,4}))?|d(\d{1,4})|(?:joga|jogue|rola|role|lanca|lance)\s+(?:um\s+)?dado(?:\s+de\s+(\d{1,4})\s+lados)?)$/);
   if (m) {
     const lados = Math.min(1000, Math.max(2, Number(m[1] || m[2] || m[3] || 6)));
     return "🎲 Rolei um d" + lados + ": saiu **" + (aleatorio(lados) + 1) + "**!";
   }
 
-  // 4) Sorteio de número ou lista
+  // 4) Sorteio
   m = t.match(/^(?:\/sortear|sorteia|sortear|escolhe|escolher)\s+(?:um\s+numero\s+)?(?:de|entre)\s+(\d+)\s+(?:e|a|ate)\s+(\d+)$/);
   if (m) {
     let a = Number(m[1]), b = Number(m[2]);
@@ -166,8 +188,8 @@ function handle(text) {
     }
   }
 
-  // 5) Datas e contagem de dias (numéricas ou datas comemorativas pelo nome)
-  m = t.match(/^quantos dias (?:faltam|tem|da|ate) (?:para|pra|pro|ate)?\s*(.+?)\??$/);
+  // 5) Datas e contagem de dias (aceita "falta quantos dias..." e "quantos dias faltam...")
+  m = t.match(/^(?:quantos\s+dias\s+(?:faltam|falta|tem|da|ate)|faltam?\s+quantos\s+dias|quanto\s+tempo\s+falta)\s+(?:para|pra|pro|ate)?\s*(.+?)\??$/);
   if (m) {
     const alvoTxt = m[1].trim();
     const hoje = new Date();
