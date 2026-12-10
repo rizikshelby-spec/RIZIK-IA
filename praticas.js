@@ -1,6 +1,6 @@
-/* BACH AI 7.1 — CONHECIMENTO PRÁTICO COMPLETO (Estilo ChatGPT/Claude)
- * - Corrige falso positivo de "fazer"/"preparar" em receitas/comidas.
- * - Sabe quando o usuário responde às perguntas técnicas (carburada/injetada, raiada/liga leve, número do prato).
+/* BACH AI 7.4 — CONHECIMENTO PRÁTICO COMPLETO
+ * - Ignora textos longos ou históricos de chat colados.
+ * - Limpa destino de viagem e responde pendências técnicas sem precisar marcar (↩).
  */
 
 const norm = t => String(t || "").slice(0, 800).toLowerCase().normalize("NFD")
@@ -288,6 +288,7 @@ function obterCidadeSalva(ctx) {
 
 function extrairPedidoLocal(raw, ctx) {
   const s = String(raw || "").trim();
+  if (s.length > 260) return null;
   const t = norm(s);
   const gatilhoLugar = /\b(onde fica|mais perto|mais proxim[oa]|aqui perto|perto de|tem algum|tem um|tem uma|onde tem|encontrar|localizar|endereco de|como chegar)\b/.test(t);
   const tiposLugar = /\b(posto(?:s)?(?: de combustivel| de gasolina)?|mecanica|mecanico|oficina(?: mecanica)?|borracharia|auto eletrica|hospital|upa|pronto socorro|posto de saude|farmacia|drogaria|restaurante|lanchonete|pizzaria|padaria|supermercado|mercado|hotel|pousada|banco|loterica|academia|shopping|rodoviaria|aeroporto)\b/;
@@ -358,13 +359,14 @@ async function buscarLocal(raw, ctx = {}) {
 /* ================= 4. PLANO DE VIAGEM COMPLETO ================= */
 
 function tratarViagem(raw, t) {
+  if (String(raw || "").length > 320) return null;
   if (!/\b(plano|roteiro|planejar|organizar|checklist|mala|viajar|viagem)\b/.test(t)) return null;
   if (!/\b(viajar|viagem|ferias|passeio|turismo|roteiro|destino|praia|serra|estrada|mochila|mala)\b/.test(t)) return null;
 
   const mDias = t.match(/(\d{1,2})\s*dias?/);
   const dias = mDias ? Math.min(15, Math.max(1, Number(mDias[1]))) : 3;
-  const mDest = raw.match(/\b(?:para|pra|em|no|na|destino)\s+([A-Za-zÀ-ÿ0-9\s-]{3,40}?)(?:\s+(?:por|de|em|com|\d+\s+dias)|[?!.]|$)/i);
-  let destino = mDest ? mDest[1].trim() : "";
+  const mDest = raw.match(/\b(?:viajar\s+(?:para|pra)|para|pra|em|no|na|destino)\s+([A-Za-zÀ-ÿ0-9\s-]{3,40}?)(?:\s+(?:por|de|em|com|\d+\s+dias)|[?!.]|$)/i);
+  let destino = mDest ? mDest[1].replace(/^(?:viajar\s+(?:para|pra)|ir\s+(?:para|pra))\s+/i, "").trim() : "";
   if (/^(viajar|viagem|descansar|passear|curtir|economizar|ir)$/i.test(destino)) destino = "";
 
   const estilo = /\bpraia|litoral|mar\b/.test(t) ? "praia"
@@ -562,7 +564,7 @@ function tratarComidas(raw, t) {
 
 function handleSync(raw, ctx = {}) {
   const s = String(raw || "").trim();
-  if (!s || s.startsWith("/")) return null;
+  if (!s || s.startsWith("/") || s.length > 450 || /^===\s*(?:CONVERSA|CENTRAL)/i.test(s) || /👤 Você:|🧠 BACH:/i.test(s)) return null;
   const t = norm(s);
   if (!t) return null;
 
