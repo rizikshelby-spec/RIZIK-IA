@@ -1,11 +1,11 @@
-/* BACH AI 7.6 — MENTE 4.7
- * - Sincroniza import de saber.js e conhecimento.js (?v=76).
+/* BACH AI 7.8 — MENTE 4.8
+ * - Sincronizado com saber.js?v=78 e conhecimento.js?v=78.
  * - Não sequestra "Como posso criar um app?" para a lista curta de templates.
- * - Protege "sair", "resolva", "analisa", "errado" e "isso e bom" contra buscas indevidas.
+ * - Protege continuações de diálogo e pedidos locais contra buscas indevidas na web.
  */
 
-import { Saber } from "./saber.js?v=76";
-import { KB, ERROS } from "./conhecimento.js?v=76";
+import { Saber } from "./saber.js?v=78";
+import { KB, ERROS } from "./conhecimento.js?v=78";
 
 const KF = "bach_arquivos_v1";
 const PROIBIDAS = new Set(["__proto__", "constructor", "prototype"]);
@@ -83,7 +83,7 @@ const BASE_LEX = (
   "imagem video foto audio som voz tela teclado mouse camera microfone arquivo pasta pastas documento " +
   "praia montanha rio mar oceano lago ilha deserto neve vento tempestade raio trovao fogo gelo pedra areia " +
   "javascript python html css sql java php csharp ruby rust go kotlin swift react node linux windows android ios github " +
-  "turno noite dialogo zoeira verifica falhas atualizado recentes oficina mecanica borracharia flertando lamen shawarma ceviche tacos"
+  "turno noite dialogo zoeira verifica falhas atualizado recentes oficina mecanica borracharia flertando lamen shawarma ceviche tacos localizacao"
 ).split(" ");
 
 let LEXS = null;
@@ -113,7 +113,7 @@ function lev(a, b) {
 function corrigir(w) {
   if (w.length < 5 || /\d|\s/.test(w)) return w;
   if (/(?:ando|endo|indo|mente|inho|inha|coes|sao)$/.test(w)) return w;
-  if (/^(passe|passa|passar|passou|arroz|manda|mande|mandar|mando|poderia|podia|deveria|pede|pedir|quero|prece|pesse|lancou|lanca|lancar|estreou|saiu|presta|recomenda|indica|bugado|bugada|fazem|travou|arrumo|arrumar|consertar|entende|entendeu|entendi|mandei|responde|respondeu|pergunto|perguntando|consciencia|sobreviver|melhore|melhora|melhor|melhores|repetindo|repetir|dormi|dormir|acordar|gravidez|natal|sereia|sereias|formula|criado|criada|fruta|membros|episodios|trabalhava|mandado|dialogo|dialogos|falasse|queria|esqueceu|esqueci|lembra|lembro|verifica|falhas|zoeira|certo|embora|demitido|demitida|tristeza|desanimado|ansioso|cansado|atualizado|recentes|baixar|instalar|jogar|jogador|jogadores|celular|iphone|android|computador|receita|receitas|comprei|ganhou|venceu|existe|existem|atestado|cortar|pegar|fofocas|chega|chegando|lanches|macarrao|miojo|carburador|pneu|flertando|tunar|posto|braco|quebrou|furou|oficina|mecanica|borracharia|viagem|roteiro|luxacao|fratura|atingir|vidro|areia|tempo|comprar|carros|baratos|assunto|geladeira|precos|resolva|analisa|analiza|deveria)$/.test(w)) return w;
+  if (/^(passe|passa|passar|passou|arroz|manda|mande|mandar|mando|poderia|podia|deveria|pede|pedir|quero|prece|pesse|lancou|lanca|lancar|estreou|saiu|presta|recomenda|indica|bugado|bugada|fazem|travou|arrumo|arrumar|consertar|entende|entendeu|entendi|mandei|responde|respondeu|pergunto|perguntando|consciencia|sobreviver|melhore|melhora|melhor|melhores|repetindo|repetir|dormi|dormir|acordar|gravidez|natal|sereia|sereias|formula|criado|criada|fruta|membros|episodios|trabalhava|mandado|dialogo|dialogos|falasse|queria|esqueceu|esqueci|lembra|lembro|verifica|falhas|zoeira|certo|embora|demitido|demitida|tristeza|desanimado|ansioso|cansado|atualizado|recentes|baixar|instalar|jogar|jogador|jogadores|celular|iphone|android|computador|receita|receitas|comprei|ganhou|venceu|existe|existem|atestado|cortar|pegar|fofocas|chega|chegando|lanches|macarrao|miojo|carburador|pneu|flertando|tunar|posto|braco|quebrou|furou|oficina|mecanica|borracharia|viagem|roteiro|luxacao|fratura|atingir|vidro|areia|tempo|comprar|carros|baratos|assunto|geladeira|precos|resolva|analisa|analiza|deveria|localizacao)$/.test(w)) return w;
   const L = lexico();
   if (L.has(w)) return w;
   const max = 1;
@@ -176,7 +176,7 @@ function tema(t) {
   for (let k = 0; k < 4; k++) {
     x = x.replace(CMD, "").replace(PERG, "").replace(ART, "").replace(SUF, "").trim();
   }
-  if (/^(isso|aquilo|ele|ela|eles|elas|esse|essa|este|esta|falar|falasse|queria|perguntei|aqui|travou|rir|audio|opa|oxe|ue|entende|entendi|digo|disse|falo|falei|mandei|mandar|mando|poderia|podia|pergunto|perguntando|tipo|bom|boa|cara|mano|odio|testar|dialogo|dialogos|esqueceu|esqueci|lembra|lembro|foi|certo|errado|erros|zoeira|falhas|verifica|embora|triste|mal|cansado|ansioso|desanimado|passa|atualizado|chega|chegando|diga|diz|escrevi|resumiu|sair|faco|legal|gostei|aprofunde|aprofundar|assunto|resolva|analisa|analiza|precos)$/.test(x)) return "";
+  if (/^(isso|aquilo|ele|ela|eles|elas|esse|essa|este|esta|falar|falasse|queria|perguntei|aqui|travou|rir|audio|opa|oxe|ue|entende|entendi|digo|disse|falo|falei|mandei|mandar|mando|poderia|podia|pergunto|perguntando|tipo|bom|boa|cara|mano|odio|testar|dialogo|dialogos|esqueceu|esqueci|lembra|lembro|foi|certo|errado|erros|zoeira|falhas|verifica|embora|triste|mal|cansado|ansioso|desanimado|passa|atualizado|chega|chegando|diga|diz|escrevi|resumiu|sair|faco|legal|gostei|aprofunde|aprofundar|assunto|resolva|analisa|analiza|precos|localizacao)$/.test(x)) return "";
   return x;
 }
 
@@ -456,10 +456,10 @@ const PASSOS = [
   ["index.html: a tela do chat (campo, botão e área de mensagens)", "Crie um input, um botão e uma div. Ao clicar, pegue o texto, mostre na div e chame uma função responder(texto).\n\n" + BT + "html\n<div id=\"chat\"></div>\n<input id=\"i\"><button id=\"b\">Enviar</button>\n<script>\nb.onclick = () => {\n  chat.innerHTML += \"<p>\" + i.value + \"</p>\";\n  i.value = \"\";\n};\n</script>\n" + BT],
   ["brain.js: o cérebro (regras e intenção)", "Crie normalize(texto) (minúsculas, sem acento), uma lista de regras {padrão, resposta} e think(msg), que devolve a resposta da primeira regra que bater ou null.\n\n" + BT + "js\nconst regras = [{ p: /oi|ola/, r: \"Olá!\" }];\nexport const think = m => (regras.find(x => x.p.test(m)) || {}).r || null;\n" + BT],
   ["Memória: guardar o que ela aprende", "Use localStorage.setItem com JSON.stringify e carregue com JSON.parse dentro de try/catch."],
-  ["saber.js: pesquisar e resumir", "Faça fetch na API da Wikipédia e DuckDuckGo/Jina e escolha as frases mais relevantes."],
+  ["saber.js: pesquisar e resumir", "Faça fetch no Bing/Yahoo/Wikipédia e escolha as frases mais relevantes."],
   ["arquivos.js: pastas", "Salve objetos {nome, pasta, texto} numa lista no IndexedDB/localStorage."],
   ["mente.js: contexto", "Guarde o último texto e o último assunto para continuações naturais."],
-  ["Evoluir", "Use BM25 + Rede Neural para entender intenções e aprender com reformulações."]
+  ["Evoluir", "Use BM25 + Rede Neural + Gerenciador de Diálogo (DST) para manter fluxos completos."]
 ];
 const GUIA = "🤖 Como fazer uma IA do zero:\n\n" + PASSOS.map((x, i) => (i + 1) + ") " + x[0]).join("\n") + "\n\nDiga “passo 1” (ou só o número) para ver o código.";
 
@@ -573,7 +573,6 @@ function responder(msg, opts = {}) {
 
   const sg = seguimento(p, w); if (sg) return { texto: sg, origem: "🧠 lembrei do assunto" };
 
-  // Não sequestra perguntas "Como posso criar um app?" para lista curta de templates
   const ehComoCriar = /^ ?como\b/.test(w) || has(p, / (como posso|como criar|como fazer|como desenvolver|aprender a criar) /);
   const criarV = has(p, / (cria|crie|criar|faz|faca|fazer|monta|monte|gera|gere|programa|programe|constroi) /);
   if (criarV && !ehComoCriar && has(p, / (jogo|jogos|app|aplicativo|tela|site|pagina|calculadora|tarefas|lista de tarefas|landing) /)) return { texto: criar(p), origem: "🛠️ criador de apps" };
@@ -651,13 +650,13 @@ function responder(msg, opts = {}) {
     const x = cap[1].trim();
     if (has(p, / (programar|codigo|codar|jogar|resumir|pesquisar|escrever|criar|calcular|ler|traduzir|rir) /) && !has(p, / (quadro|desenho|musica|carro|cozinhar|dancar|cantar) /)) {
       if (/\brir\b/.test(x)) return { texto: "Haha claro! Manda `piada` ou `/humor`.", origem: "😄 humor" };
-      return { texto: "Sim! Sei programar, Termux, criar apps (`/app`), rodar scripts (`/executar`), jogar, resumir, revisar, buscar mídias livres, pesquisar e traduzir.", origem: "🧠 minhas habilidades" };
+      return { texto: "Sim! Sei programar, Termux, buscar no YouTube/GitHub/músicas, criar apps (`/app`), rodar scripts (`/executar`), jogar, resumir, revisar e pesquisar.", origem: "🧠 minhas habilidades" };
     }
     const tmCap = tema(x) || x;
     if (tmCap.length >= 2 && pergunta(raw)) { lembrarTema(tmCap); return { pesquisa: tmCap, fundo: true }; }
   }
 
-  if (pergunta(raw) && !has(p, / (voce|horas|hora|dia|data|ano|mes|bach|meu nome|seu nome|assunto|digo|disse|falei|mandei|mandar|mando|poderia|podia|deveria|entende|entendeu|entendi|pergunto|perguntando|esqueceu|esqueci|lembra|lembro|certo|errado|erros|respondeu|zoeira|falhas|verifica|fofocas|chega|diga|diz|escrevi|resumiu|flertando|dialogo|dialogos|legal|gostei|resolva|analisa|analiza) /)) {
+  if (pergunta(raw) && !has(p, / (voce|horas|hora|dia|data|ano|mes|bach|meu nome|seu nome|assunto|digo|disse|falei|mandei|mandar|mando|poderia|podia|deveria|entende|entendeu|entendi|pergunto|perguntando|esqueceu|esqueci|lembra|lembro|certo|errado|erros|respondeu|zoeira|falhas|verifica|fofocas|chega|diga|diz|escrevi|resumiu|flertando|dialogo|dialogos|legal|gostei|resolva|analisa|analiza|localizacao) /)) {
     const tm = tema(raw);
     if (tm.length >= 2) {
       let queryPesquisa = raw;
@@ -673,12 +672,12 @@ function responder(msg, opts = {}) {
   return null;
 }
 
-const SMALL = /(tudo bem|como vai|como voce|e voce|bom dia|boa tarde|boa noite|voce esta|voce e |que bom|tudo certo|vamos falar sobre|falar sobre o que|nao foi isso|travou foi|sabe rir|velho do ceu|conversa comigo|opa o que|oxe o que|entende o que|eu falo de|nao mandei|como assim|porque nao|eu que pergunto|to te perguntando|consciencia|fazendo pesquisa|nao entendeu|nao entende|acertei|que humor ruim|melhore|sentiu o que|blz o que|jogar voce fora|vai ficar repetindo|dormi bem|e isso e bom|isso e bom|e bom|serio mesmo|ta bem|ta bravo|ta brava|aconteceu algo|que pergunta|q pergunta|e agora|nao e|ne|esqueceu foi|seja certo|vc lembra|voce lembra|ta erra|posso desabafar|o que eu faco|oque eu faco|o que voce acha|voce gosta|voce prefere|tudo bem ai|como foi la|vai ficar tudo bem|sair adm|obgd|entendi so isso|so isso|e quando chega|quando chega|tabom|ta bom|sei sei|faltou foi tudo|bem ate|meu dia esta bem|sabe gerar fofocas|aaaaa+h+|me diga|mas ja escrevi|ja escrevi|so resumiu|flertando|pesquise|procure|certo procure|poderia mandar|posso mandar|dialogo bom|conversa boa|mudar de assunto|mude de assunto|em que ano estamos|ta respondendo|sim mas falei|nao foi isso que eu disse|resolva|analiza|analisa|ela nao sabe|me mostre os precos|pod e bom|deveria ter em casa|geladeira em casa)/;
+const SMALL = /(tudo bem|como vai|como voce|e voce|bom dia|boa tarde|boa noite|voce esta|voce e |que bom|tudo certo|vamos falar sobre|falar sobre o que|nao foi isso|travou foi|sabe rir|velho do ceu|conversa comigo|opa o que|oxe o que|entende o que|eu falo de|nao mandei|como assim|porque nao|eu que pergunto|to te perguntando|consciencia|fazendo pesquisa|nao entendeu|nao entende|acertei|que humor ruim|melhore|sentiu o que|blz o que|jogar voce fora|vai ficar repetindo|dormi bem|e isso e bom|isso e bom|e bom|serio mesmo|ta bem|ta bravo|ta brava|aconteceu algo|que pergunta|q pergunta|e agora|nao e|ne|esqueceu foi|seja certo|vc lembra|voce lembra|ta erra|posso desabafar|o que eu faco|oque eu faco|o que voce acha|voce gosta|voce prefere|tudo bem ai|como foi la|vai ficar tudo bem|sair adm|obgd|entendi so isso|so isso|e quando chega|quando chega|tabom|ta bom|sei sei|faltou foi tudo|bem ate|meu dia esta bem|sabe gerar fofocas|aaaaa+h+|me diga|mas ja escrevi|ja escrevi|so resumiu|flertando|pesquise|procure|certo procure|poderia mandar|posso mandar|dialogo bom|conversa boa|mudar de assunto|mude de assunto|em que ano estamos|ta respondendo|sim mas falei|nao foi isso que eu disse|resolva|analiza|analisa|ela nao sabe|me mostre os precos|pod e bom|deveria ter em casa|geladeira em casa|mostra a localizacao|onde fica isso|volta no assunto|e depois|tem outro)/;
 
-const BLOQUEIO_PESQUISA_CONV = /\b(pergunto|perguntando|digo|disse|falei|mandei|mandar|mando|poderia|podia|deveria|entende|entendeu|entendi|pesquisando|fazendo pesquisa|queria que|falasse|dialogo|dialogos|testar|esqueceu|esqueci|lembra|lembro|respondeu|desabafar|sentindo|triste|cansado|ansioso|mandado embora|demitido|faco agora|adm|rizik|repetindo|repete|fofocas|chega|diga|escrevi|resumiu|flertando|erros|legal|gostei|aprofunde|aprofundar|assunto|resolva|analisa|analiza)\b/;
+const BLOQUEIO_PESQUISA_CONV = /\b(pergunto|perguntando|digo|disse|falei|mandei|mandar|mando|poderia|podia|deveria|entende|entendeu|entendi|pesquisando|fazendo pesquisa|queria que|falasse|dialogo|dialogos|testar|esqueceu|esqueci|lembra|lembro|respondeu|desabafar|sentindo|triste|cansado|ansioso|mandado embora|demitido|faco agora|adm|rizik|repetindo|repete|fofocas|chega|diga|escrevi|resumiu|flertando|erros|legal|gostei|aprofunde|aprofundar|assunto|resolva|analisa|analiza|localizacao)\b/;
 
 const PALAVRAS_CONVERSA_SEM_TEMA = new Set(
-  "a o as os um uma e eh de do da em no na por para com sem que se isso isto aquilo ele ela eles elas esse essa este esta bom boa ruim legal serio verdade certo errado erros agora sim nao tudo nada aqui ali ne oxe uai ue cara mano vei po vc voce eu meu minha seu sua foi era sou esqueceu esqueci lembra lembro sabia disse falou respondeu perguntando pergunto seja verifica falhas zoeira assim la ai aqui hoje ontem amanha entendi chega chegando so me diga diz escrevi resumiu sair faco poderia podia deveria mandar mando gostei aprofunde aprofundar assunto resolva analisa analiza precos".split(" ")
+  "a o as os um uma e eh de do da em no na por para com sem que se isso isto aquilo ele ela eles elas esse essa este esta bom boa ruim legal serio verdade certo errado erros agora sim nao tudo nada aqui ali ne oxe uai ue cara mano vei po vc voce eu meu minha seu sua foi era sou esqueceu esqueci lembra lembro sabia disse falou respondeu perguntando pergunto seja verifica falhas zoeira assim la ai aqui hoje ontem amanha entendi chega chegando so me diga diz escrevi resumiu sair faco poderia podia deveria mandar mando gostei aprofunde aprofundar assunto resolva analisa analiza precos localizacao".split(" ")
 );
 
 const pergunta = t => {
