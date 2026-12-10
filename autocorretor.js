@@ -1,10 +1,10 @@
-/* BACH AI 7.0 — AUTOCORRETOR NATURAL & TOM ADAPTATIVO
- * - Corrige bug de maiúscula + letras repetidas ("Aaaaaah" -> "ah", "Oooooh" -> "oh", "Hummmm" -> "hum").
- * - Reconhece os fallbacks atuais em analisarEPreparar e /auditar.
- * - Reencaminha pedidos curtos de pesquisa ("Pesquise"/"Procure") usando o tema recente.
+/* BACH AI 7.1 — AUTOCORRETOR NATURAL & TOM ADAPTATIVO
+ * - Alinhado com brain.js?v=71.
+ * - Reconhece todos os fallbacks em analisarEPreparar e /auditar.
+ * - Protege diálogos normais de serem gravados como correção sem erro pendente.
  */
 
-import { RizikBrain } from "./brain.js?v=21";
+import { RizikBrain } from "./brain.js?v=71";
 
 let errosAdmMod = null;
 import("./erros_adm.js?v=2").then(m => { errosAdmMod = m?.ErrosADM || null; }).catch(() => {});
@@ -17,7 +17,7 @@ const girar = (k, arr) => { giro[k] = ((giro[k] ?? -1) + 1) % arr.length; return
 
 function redigirSegredos(texto) {
   let s = String(texto || "");
-  s = s.replace(/(\/(?:adm|admsenha|ghconfig|chave)\b)[^\n]*/gi, "$1 [OCULTO]");
+  s = s.replace(/(\/(?:adm|admsenha|gerarhash|ghconfig|chave)\b)[^\n]*/gi, "$1 [OCULTO]");
   s = s.replace(/@rizik2442/gi, "[ADM]");
   s = s.replace(/\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{12,}\b/g, "[TOKEN_GH]");
   s = s.replace(/\bgithub_pat_[A-Za-z0-9_]{20,}\b/g, "[TOKEN_GH]");
@@ -28,7 +28,7 @@ function redigirSegredos(texto) {
 
 function ehEntradaSensivel(texto) {
   const s = String(texto || "").trim();
-  return /^\/(?:adm|admsenha|ghconfig|chave)\b/i.test(s) || /@rizik2442/i.test(s);
+  return /^\/(?:adm|admsenha|gerarhash|ghconfig|chave)\b/i.test(s) || /@rizik2442/i.test(s);
 }
 
 const norm = t => String(t || "").slice(0, 600).toLowerCase().normalize("NFD")
@@ -56,7 +56,7 @@ const RE_RECLAMACAO = /^(?:erro|errou)$|\b(voce errou|vc errou|vc erro|voce erro
 
 const RE_REACAO_RUIDO = /^(?:erro|errou|exatamente|oush+|oxe+|oxente|ue+|uai+|eita+|vixi+|vish+|ave+|nossa+|caramba+|aff+|mds+|aiai+|ai+|pqp|crlh|vsf|kct|porra|merda|burr[oa](?:\s+ate\s+d\+?)?|idiota|inutil|meu deus+|o deus+|meu ovo|meu obo|aham|uhum|ok|okay|claro|dnv isso|de novo isso|se vc diz ne|so segue a cvs|viu entende nada|combinado oq|o que|oque|nao oush|ruim de vc|reacao ruim de vc|sentiu o que|nao quero|so foca em melhorar|pois e entao nao fala bosta|mas eu marquei a palavra|larga de ser burra|seja certo|tudo|piorou)$/;
 
-const RE_FALLBACK_BOT = /Entendi que você está falando sobre|Não captei bem|Não entendi direito|Não peguei bem|Fiquei na dúvida|não ficou claro|Não ficou claro|Faltou contexto|Pode me dar só mais um detalhe|Não captei toda a ideia ainda|Me diga mais detalhes do que você precisa|Não peguei o assunto completo|Deu um erro inesperado/i;
+const RE_FALLBACK_BOT = /Entendi que você está falando sobre|Não captei bem|Não entendi direito|Não entendi o sentido|Não captei como|Não peguei bem|Fiquei na dúvida|não ficou claro|Não ficou claro|Faltou contexto|Pode me dar só mais um detalhe|Não captei toda a ideia ainda|Me diga mais detalhes do que você precisa|Não peguei o assunto completo|Não achei novos resultados confiáveis|Deu um erro inesperado/i;
 
 function ehReclamacao(texto) {
   const s = String(texto || "");
@@ -229,13 +229,13 @@ function encontrarPerguntaAnterior(history) {
 
 function botPediuExplicacaoPosErro(history = []) {
   const ultBot = [...(Array.isArray(history) ? history : [])].reverse().find(m => m && m.type !== "user" && m.text)?.text || "";
-  return /esperava dessa mensagem|Me diga o que estava errado|Me diga em poucas palavras|o que você queria saber de fato/i.test(ultBot);
+  return /esperava dessa mensagem|esperava para|Me diga o que estava errado|Me diga em poucas palavras|o que você queria saber de fato/i.test(ultBot);
 }
 
 function ehPerguntaMuitoGenericaParaSalvar(perg) {
   const np = norm(perg);
   if (!np || np === "mensagem marcada") return true;
-  if (/^(?:e |mas )?(?:isso|isto|aquilo|ele|ela|tudo|esta bem|como anda)\b/.test(np) && np.split(" ").length <= 5) return true;
+  if (/^(?:e |mas )?(?:isso|isto|aquilo|ele|ela|tudo|esta bem|como anda|oq eu poderia|o que eu poderia)\b/.test(np) && np.split(" ").length <= 6) return true;
   return false;
 }
 
@@ -256,10 +256,12 @@ function processarSeguimentoDeCorrecao(texto, history = []) {
 
   const pend = RizikBrain.getPendingError?.();
   const aguardandoPosErro = Boolean(pend) || botPediuExplicacaoPosErro(history);
+  if (!aguardandoPosErro) return null;
+
   const n = norm(raw);
 
   const ehExplicacaoContextual = /\b(referente|respondendo|sua resposta|sua pergunta|o que (?:vc|voce) perguntou|o que (?:vc|voce) falou|quando (?:eu )?digo|quando disse|eu disse isso|tava respondendo|estava respondendo|era resposta|foi resposta|eu respondi)\b/.test(n);
-  if (aguardandoPosErro && ehExplicacaoContextual) {
+  if (ehExplicacaoContextual) {
     const pergOriginal = pend?.question || "";
     RizikBrain.clearPendingError?.();
     return { tipo: "direto", texto: "Entendi agora — você estava respondendo à minha fala anterior" + (pergOriginal ? " com **“" + pergOriginal + "”**" : "") + " e eu perdi o fio. Pode continuar daqui." };
@@ -268,7 +270,7 @@ function processarSeguimentoDeCorrecao(texto, history = []) {
   const mFala = raw.match(/^(?:eu\s+)?(?:queria|esperava|gostaria)\s+(?:que\s+(?:vc|voce|você)\s+)?(?:falasse|dissesse|respondesse|fizesse|fosse)\s+([\s\S]+)$/i) ||
     raw.match(/^(?:era\s+(?:para|pra)\s+(?:vc|voce|você)\s+(?:falar|dizer|responder)|pode\s+responder)\s+([\s\S]+)$/i);
 
-  if (mFala && (aguardandoPosErro || mFala[1].trim().split(/\s+/).length <= 8)) {
+  if (mFala) {
     const esperado = mFala[1].trim().replace(/^["“']|["”']$/g, "");
     const pergOriginal = pend?.question || "";
     RizikBrain.clearPendingError?.();
@@ -279,9 +281,10 @@ function processarSeguimentoDeCorrecao(texto, history = []) {
     return { tipo: "direto", texto: "Entendi — você esperava uma resposta direta tipo **“" + esperado + "”**." };
   }
 
-  const mExp = n.match(/^(?:o que eu queria|eu queria|queria|era para|era pra|eu quis dizer|quis dizer|eu estava falando de|eu falei sobre|eu falei de)\s+(?:que\s+(?:voce\s+)?)?(.+)$/);
-  if (aguardandoPosErro && mExp) {
+  const mExp = n.match(/^(?:o que eu queria|eu queria|era para|era pra|eu quis dizer|quis dizer|eu estava falando de|eu falei sobre|eu falei de)\s+(?:que\s+(?:voce\s+)?)?(.+)$/);
+  if (mExp) {
     const intencao = mExp[1].trim();
+    if (/\b(dialogo bom|conversa boa|conversar)\b/.test(intencao)) return null;
     RizikBrain.clearPendingError?.();
     if (/^(?:pesquis|procur|busc)/.test(intencao)) {
       const temaLimpo = intencao.replace(/^(?:voce\s+)?(?:pesquis\w*|procur\w*|busc\w*)\s*(?:sobre)?\s*/, "").trim();
@@ -297,7 +300,7 @@ function processarSeguimentoDeCorrecao(texto, history = []) {
 }
 
 function extrairTemaCitacaoOuUltimo(cit, ultimoTema) {
-  const m = String(cit || "").match(/Análise Equilibrada\s*[—:-]\s*([^\n*]+)/i);
+  const m = String(cit || "").match(/Análise (?:Equilibrada|Concreta)\s*[—:-]\s*([^\n*]+)/i);
   if (m) return m[1].replace(/\*\*/g, "").trim();
   return ultimoTema || "";
 }
