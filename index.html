@@ -43,9 +43,9 @@ h2{margin:0;background:linear-gradient(90deg,#fff,var(--accent),var(--accent2));
 /* Barra de modos oculta apenas visualmente; toda a lógica continua ativa */
 #modos{display:none!important}
 
-#chat{flex:1;min-height:0;overflow-y:auto;padding:14px 14px 24px;width:100%;max-width:860px;margin:0 auto;display:block}
+#chat{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 14px 24px;width:100%;max-width:860px;margin:0 auto;display:block}
 .msg{padding:11px 15px;margin:10px 0 4px;border-radius:18px;max-width:min(88%,720px);width:fit-content;line-height:1.6;overflow-wrap:anywhere;font-size:15px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 4px 16px rgba(0,0,0,.18)}
-.msg:has(.cartao){width:100%;max-width:min(96%,760px)}
+.msg:has(.cartao){width:100%;max-width:min(96%,760px);backdrop-filter:none;-webkit-backdrop-filter:none}
 .msg .t{white-space:pre-wrap}
 .md-h{font-weight:700;font-size:1.08em;color:#fff;margin:10px 0 4px;letter-spacing:-.15px}
 .md-quote{border-left:3px solid var(--accent2);background:rgba(255,255,255,.05);padding:6px 11px;margin:6px 0;border-radius:0 10px 10px 0;color:#e4e4e7}
@@ -83,7 +83,7 @@ h2{margin:0;background:linear-gradient(90deg,#fff,var(--accent),var(--accent2));
 .topo button{flex:none;padding:5px 10px;font-size:11.5px;font-weight:600;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#f4f4f5}
 .cartao details{border-top:0}
 .cartao summary{padding:7px 12px;font-size:12px;color:var(--muted);cursor:pointer;background:rgba(255,255,255,.02)}
-.cartao pre{margin:0;padding:12px 14px;max-height:360px;overflow:auto;font-size:12.5px;line-height:1.55;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;color:#e6edf3;background:#0a0c12}
+.cartao pre{margin:0;padding:12px 14px;max-height:55dvh;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-x pan-y;font-size:12.5px;line-height:1.55;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;color:#e6edf3;background:#0a0c12}
 .cartao.codigo pre{white-space:pre;overflow-x:auto;tab-size:2}
 .cartao.texto pre{white-space:pre-wrap;overflow-wrap:anywhere;font-family:inherit;font-size:13.5px}
 
@@ -171,7 +171,7 @@ textarea#entrada{flex:1;min-width:0;min-height:44px;padding:10px 13px;border:1px
     <div class="hbrand">
       <div class="htitle">
         <h2>BACH AI 🧠</h2>
-        <span id="verBadge" title="Sobre e novidades">v7.2</span>
+        <span id="verBadge" title="Sobre e novidades">v7.3</span>
       </div>
       <div id="status">Carregando...</div>
     </div>
@@ -248,7 +248,7 @@ textarea#entrada{flex:1;min-width:0;min-height:44px;padding:10px 13px;border:1px
     <button class="dbtn" data-d="sobre">ℹ️ Sobre o App &amp; Atualizações</button>
     <div class="dinfo">
       <b>Criador:</b> Rizik<br>
-      <b>Versão:</b> 7.2<br>
+      <b>Versão:</b> 7.3<br>
       100% Própria • Inteligência unificada, memória contínua e pesquisa em tempo real.
     </div>
   </aside>
@@ -372,18 +372,18 @@ const [
   mAuto, mRev, mEd, mErros, mVoz, mExec, mNeural, mNLU, mFusao
 ] = await Promise.all([
   loadMod("brain.js", "./brain.js?v=71"),
-  loadMod("saber.js", "./saber.js?v=71"),
+  loadMod("saber.js", "./saber.js?v=73"),
   loadMod("programacao.js", "./programacao.js?v=71"),
   loadMod("arquivos.js", "./arquivos.js?v=61"),
-  loadMod("mente.js", "./mente.js?v=71"),
-  loadMod("fatos.js", "./fatos.js?v=71"),
+  loadMod("mente.js", "./mente.js?v=73"),
+  loadMod("fatos.js", "./fatos.js?v=73"),
   loadMod("conversa.js", "./conversa.js?v=72"),
   loadMod("dicionario.js", "./dicionario.js?v=5"),
   loadMod("historico.js", "./historico.js?v=72"),
   loadMod("base.js", "./base.js?v=72"),
   loadMod("registry.js", "./registry.js?v=72"),
   loadMod("llm.js", "./llm.js?v=72"),
-  loadMod("cerebro_avancado.js", "./cerebro_avancado.js?v=72"),
+  loadMod("cerebro_avancado.js", "./cerebro_avancado.js?v=73"),
   loadMod("autocorretor.js", "./autocorretor.js?v=72"),
   loadMod("revisor.js", "./revisor.js?v=3"),
   loadMod("editor_adm.js", "./editor_adm.js?v=63"),
@@ -406,7 +406,7 @@ const Dic = mDic.Dic || { detectar: () => null, consultar: async () => null };
 const Historico = mHist.Historico || { salvarAtual: () => {}, listar: () => ({ pagina: 1, paginas: 1, totalPaginas: 1, total: 0, atual: "", itens: [] }), abrir: () => null, nova: () => {}, apagar: () => null, limparTudo: () => {}, idAtual: () => "" };
 const Base = mBase.Base || { montar: async () => { throw new Error("base.js indisponível"); }, importar: () => 0 };
 const SkillRouter = mReg.SkillRouter || { handle: () => null, instructions: () => "", modePrompt: () => "" };
-const LLM = mLLM.LLM || { hasModel: () => false, command: () => null, label: () => "BACH AI 7.2 (Motor Próprio)", getConfig: () => ({ model: "BACH-AI-7.2", reasoningDepth: "normal" }) };
+const LLM = mLLM.LLM || { hasModel: () => false, command: () => null, label: () => "BACH AI 7.3 (Motor Próprio)", getConfig: () => ({ model: "BACH-AI-7.3", reasoningDepth: "normal" }) };
 const CerebroAvancado = mAv.CerebroAvancado || { responder: async () => null };
 const AutoCorretor = mAuto.AutoCorretor || { ehReclamacao: () => false, tratarExclamacao: () => null, processarSeguimentoDeCorrecao: () => null, registrarFalhaPublica: () => {}, analisarEPreparar: () => null, formatarChat: h => JSON.stringify(h), auditarChat: () => "Módulo autocorretor.js não carregado." };
 const Revisor = mRev.Revisor || { detectarPedidoDireto: () => null, avaliarSite: async () => "revisor.js não carregado.", revisarCodigoFiel: () => null, revisarPortugues: () => null };
@@ -443,7 +443,7 @@ const $ = id => document.getElementById(id);
 const chat = $("chat"), entrada = $("entrada"), botao = $("enviar"), status = $("status"), hist = $("hist"), sobreEl = $("sobre"), errosModal = $("errosModal");
 const HISTORY_KEY = "bach_chat_history_v1", KEY_TEMA = "bach_theme_v1", KEY_CRIADOR = "bach_creator_v1", KEY_ADM_HASH = "bach_adm_hash_v1", KEY_VER = "bach_last_version";
 const DEFAULT_ADM_HASH = "461e8ec592e737d05458eded7a914e6f5b57d1f27f75d735898789d3953844a8";
-const APP_VER = "7.2", APP_CRIADA = "2026", APP_ATUALIZADA = "10/12/2026";
+const APP_VER = "7.3", APP_CRIADA = "2026", APP_ATUALIZADA = "10/12/2026";
 const LONGO = 700;
 const BT = String.fromCharCode(96).repeat(3);
 const RE_BLOCO_RM = new RegExp(BT + "[\\s\\S]*?" + BT, "g");
@@ -835,7 +835,7 @@ function falar(texto, tipo = "bot", origem = "", forcar = false, cit = "") {
       const semCod = textoFinal.replace(RE_BLOCO_RM, "").replace(/https?:\/\/\S+/g, "").trim();
       const linhas = semCod.split(/\n+/).map(l => l.trim()).filter(Boolean);
       const perg = [...linhas].reverse().find(l => /\?/.test(l)) || "";
-      const ehFallbackBot = /O que foi\?|Me diga rapidinho|Qual comando ou pergunta|quer continuar nesse assunto|não ficou claro o que você quer|O que não saiu certo\?|Percebi que algo falhou|Pode me dar só mais um detalhe|Não captei toda a ideia ainda|Me diga mais detalhes do que você precisa|Não peguei o assunto completo|Não entendi o sentido|Não captei como|me diga um pouquinho mais do que você quer ver sobre essa parte|o que você quer saber ou ajustar exatamente a partir dela/i.test(perg);
+      const ehFallbackBot = /O que foi\?|Me diga rapidinho|Qual comando ou pergunta|quer continuar nesse assunto|não ficou claro o que você quer|O que não saiu certo\?|Percebi que algo falhou|Pode me dar só mais um detalhe|Não captei toda a ideia ainda|Me diga mais detalhes do que você precisa|Não peguei o assunto completo|Não entendi o sentido|Não captei como|me diga um pouquinho mais do que você quer ver sobre essa parte|o que você quer saber ou ajustar exatamente a partir dela|Não achei novos resultados confiáveis/i.test(textoFinal);
       const itensExtraidos = [...semCod.matchAll(/^(?:•|\d+[.)])\s+\*{0,2}([^:\n*—–-]+(?:\([^)\n]+\))?)/gm)]
         .map(m => m[1].trim())
         .filter(x => x.length >= 2 && x.length <= 60)
@@ -847,7 +847,7 @@ function falar(texto, tipo = "bot", origem = "", forcar = false, cit = "") {
         /Comidas|Receita|Modo de Preparo|COMO FAZER MIOJO|Miojo|Strogonoff|Lámen|Pad Thai|Shawarma|Ceviche|Tacos|Curry|Baião/i.test(textoFinal) ? "culinaria" :
         /Análise (?:Equilibrada|Concreta)|Prós e contras/i.test(textoFinal) ? "analise" :
         /Fontes:/i.test(textoFinal) ? "pesquisa" : "conversa";
-      const fechouAssunto = /Fechamos esse assunto então/i.test(textoFinal);
+      const fechouAssunto = /Fechamos esse assunto então|Fechado, assunto encerrado|Não achei novos resultados confiáveis/i.test(textoFinal);
       const ultUserMsg = [...history].reverse().find(m => m && m.type === "user")?.text || "";
       const topicoAtual = fechouAssunto ? "" : (ultimoTema || extrairTemaParaSeguir(textoFinal) || "");
       RizikBrain.updateSessionState?.({
@@ -989,14 +989,14 @@ function abrirSobre() {
     "<b>Versão atual:</b> v" + escHtml(APP_VER) + " (atualizada em " + escHtml(APP_ATUALIZADA) + ")<br>" +
     "<b>Ano de criação:</b> " + escHtml(APP_CRIADA) + "<br>" +
     "<b>Criador:</b> Rizik<br>" +
-    "<b>Motor:</b> " + escHtml(LLM.label ? LLM.label() : "BACH AI 7.2 (Motor Próprio)");
+    "<b>Motor:</b> " + escHtml(LLM.label ? LLM.label() : "BACH AI 7.3 (Motor Próprio)");
 
   const nov = mk("div", "scard");
   nov.innerHTML =
     "<b>✨ Novidades da v" + escHtml(APP_VER) + ":</b><br>" +
     "• <b>Diálogo Contínuo:</b> responde naturalmente sem precisar marcar mensagens, lembrando do início ao fim da conversa<br>" +
     "• <b>Inteligência Unificada:</b> respostas diretas, organizadas e concretas para código, mecânica, saúde, mapas, viagens e receitas<br>" +
-    "• <b>Auto-Revisão &amp; Pesquisa Precisa:</b> corrige desvios pelo contexto e busca direto ao ponto em português";
+    "• <b>Pesquisa Precisa &amp; Auto-Revisão:</b> busca direto ao ponto em português, faz comparações e corrige desvios automaticamente";
 
   const dados = mk("div", "scard");
   dados.innerHTML =
@@ -1141,7 +1141,6 @@ async function pesquisaProfunda(q, fundo = true, salvarArquivo = false, optsExtr
   if (temas.length > 1) { for (const t of temas) { if (cancelado) return; await pesquisaProfunda(t, fundo, salvarArquivo, optsExtra); } return; }
   q = temas[0] || q;
   const temaLimpo = Mente.tema(q) || q;
-  ultimoTema = temaLimpo;
   const engDepth = LLM.getConfig?.().reasoningDepth === "profundo";
   const usarFundo = modoProfundo || modoCriador || modoAtual === "raciocinio" || engDepth || fundo || Boolean(optsExtra.aprofundar);
 
@@ -1151,9 +1150,9 @@ async function pesquisaProfunda(q, fundo = true, salvarArquivo = false, optsExtr
     falar(pResp?.texto || ("😄 " + Prog.humor("conta uma piada")), "bot", "😄 piada interativa");
     return;
   }
-  const fato = optsExtra.aprofundar ? null : (Fatos.responder(temaLimpo) || Fatos.responder(q));
-  if (fato && !usarFundo) { deuFato = true; RizikBrain.logTopic(temaLimpo); falar(fato, "bot", "📘 base de fatos"); return; }
-  if (fato) { deuFato = true; RizikBrain.logTopic(temaLimpo); falar(fato, "bot", "📘 base de fatos"); }
+  const fato = optsExtra.aprofundar ? null : (Fatos.responder(q) || Fatos.responder(temaLimpo));
+  if (fato && !usarFundo) { ultimoTema = temaLimpo; deuFato = true; RizikBrain.logTopic(temaLimpo); falar(fato, "bot", "📘 base de fatos"); return; }
+  if (fato) { ultimoTema = temaLimpo; deuFato = true; RizikBrain.logTopic(temaLimpo); falar(fato, "bot", "📘 base de fatos"); }
 
   passo((usarFundo ? "🔎 Pesquisando a fundo: " : "🔎 Pesquisando: ") + temaLimpo);
   try {
@@ -1164,7 +1163,7 @@ async function pesquisaProfunda(q, fundo = true, salvarArquivo = false, optsExtr
       excluirFrases: optsExtra.excluirFrases || []
     });
     const tx = r.texto.replace(/\n\n💬 Em poucas palavras:[^\n]*/, "").replace(/\n\n🔍 Como cheguei nisso:[^\n]*/, "").replace(/\nℹ️[^\n]*/, "").replace(/\n\n💾 Guardei[^\n]*/, "").replace(/\n\n🚫 Não guardei[^\n]*/, "");
-    if (r.conf !== "baixa") { Mente.lembrarTema(temaLimpo); RizikBrain.logTopic(temaLimpo); }
+    if (r.conf !== "baixa") { ultimoTema = temaLimpo; Mente.lembrarTema(temaLimpo); RizikBrain.logTopic(temaLimpo); }
     falar(tx, "bot", "🌐 internet, filtrada e completa");
     if (salvarArquivo && r.conf === "alta" && temaLimpo.length >= 4) {
       Arquivos.salvar({ nome: "pesquisa-" + temaLimpo.slice(0, 32), pasta: Mente.pasta("Pesquisas"), texto: r.texto, tipo: "pesquisa" });
@@ -1173,6 +1172,8 @@ async function pesquisaProfunda(q, fundo = true, salvarArquivo = false, optsExtr
   } catch (e) {
     console.error(e);
     if (e.message === "irrelevante" && deuFato) return;
+    ultimoTema = null;
+    Mente.limparTema?.();
     if (e.message === "sem-dados-futuros") {
       falar("Não consigo prever uma lista completa de lançamentos futuros do próximo mês sem um calendário específico. Se quiser recomendações atuais, peça `filmes recentes` ou `animes da temporada`.");
       return;
@@ -1467,6 +1468,7 @@ const sn = t => String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f
 
 const parecePerguntaGeral = (raw, tn) => {
   if (/\b(voce|vc|bach|bash|seu nome|sua idade|meu nome|esqueceu|esqueci|lembra|lembro|perguntando|pergunto|respondi|respondeu|certo|errado|errada|me diga|ja escrevi)\b/.test(tn)) return false;
+  if (/^(?:e possivel|tem como|da pra|da para|e verdade que|verdade que)\b/.test(tn) && tn.split(" ").length >= 4) return true;
   if (/\b(eu|mim|comigo|meu|minha|nos|gente)\b/.test(tn) &&
       !/\b(como\s+(?:eu\s+)?(?:faco|faço|posso\s+(?:fazer|baixar|instalar|resolver|arrumar))|onde\s+(?:eu\s+)?(?:baixo|compro|encontro|acho)|o que\s+(?:eu\s+)?(?:faco|tomo|uso))\b/.test(tn)) return false;
   if (/\?\s*$/.test(String(raw)) && tn.split(" ").length >= 3) return true;
