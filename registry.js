@@ -1,4 +1,4 @@
-/* BACH AI 7.2 — Orquestrador Central dos Departamentos (38), Modos & Watchdog AutoGuard
+/* BACH AI 7.4 — Orquestrador Central dos Departamentos (38), Modos & Watchdog AutoGuard
  * 100% BACH AI própria (sem IAs externas).
  */
 
@@ -24,14 +24,14 @@ let saberesProHandle = null;
 let praticasHandle = null;
 
 const prontoModulos = Promise.allSettled([
-  import("./utilidades.js?v=2").then(m => { if (m?.Utilidades?.handle) utilHandle = m.Utilidades.handle; }),
+  import("./utilidades.js?v=73").then(m => { if (m?.Utilidades?.handle) utilHandle = m.Utilidades.handle; }),
   import("./conversor_texto.js?v=1").then(m => { if (m?.ConversorTexto?.handle) convTextoHandle = m.ConversorTexto.handle; }),
   import("./saude_bemestar.js?v=1").then(m => { if (m?.SaudeBemEstar?.handle) saudeHandle = m.SaudeBemEstar.handle; }),
   import("./estudos.js?v=1").then(m => { if (m?.Estudos?.handle) estudosHandle = m.Estudos.handle; }),
   import("./dev_ferramentas.js?v=1").then(m => { if (m?.DevFerramentas?.handle) devHandle = m.DevFerramentas.handle; }),
   import("./programacao_termux.js?v=4").then(m => { if (m?.ProgramacaoTermux?.handle) progTermuxHandle = m.ProgramacaoTermux.handle; }),
   import("./saberes_pro.js?v=1").then(m => { if (m?.SaberesPro?.handle) saberesProHandle = m.SaberesPro.handle; }),
-  import("./praticas.js?v=71").then(m => { if (m?.Praticas?.handle) praticasHandle = m.Praticas.handle; })
+  import("./praticas.js?v=74").then(m => { if (m?.Praticas?.handle) praticasHandle = m.Praticas.handle; })
 ]);
 
 await prontoModulos;
@@ -121,7 +121,7 @@ function enabled(id) {
 }
 
 function listModules() {
-  return "🧠 BACH AI 7.2 — DEPARTAMENTOS (" + DEPARTMENTS.length + ")\n\n" +
+  return "🧠 BACH AI 7.4 — DEPARTAMENTOS (" + DEPARTMENTS.length + ")\n\n" +
     DEPARTMENTS.map(d => {
       const flag = d.control ? (enabled(d.id) ? "🟢" : "⚪") : "🔹";
       return flag + " " + d.name + "\n   ID: " + d.id + " • " + d.status + "\n   " + d.skills;
@@ -274,6 +274,10 @@ function executarPassosEmCadeia(raw, context = {}) {
 
 function handle(text, context = {}) {
   const rawOriginal = String(text || "").trim();
+  if (!rawOriginal.startsWith("/") && (rawOriginal.length > 600 || /^===\s*(?:CONVERSA|CENTRAL)/i.test(rawOriginal))) {
+    return null;
+  }
+
   const low = rawOriginal.toLowerCase();
   const mode = context.mode || "auto";
 
