@@ -1,19 +1,24 @@
 /* BACH AI 7.7 — SABEDORIA UNIVERSAL & RACIOCÍNIO COTIDIANO (Módulo 45)
  * - Entende frases naturais ("me fala sobre...", "é preciso comprar...", "preços de...", listas de temas).
  * - Responde biologia/animais, segurança elétrica, preços médios no Brasil, utilidades de casa e tutoriais práticos.
- * - Corrige erros comuns de digitação em português antes de rotear.
+ * - Corrige erros comuns de digitação em português sem alterar códigos ou comandos.
  */
 
 function corrigirTextoComum(texto) {
-  return String(texto || "")
+  const s = String(texto || "");
+  if (!s || s.length > 500 || /^\//.test(s.trim()) || /\b(const|let|var|function|import|export)\b|<\/?[a-z]+>/i.test(s)) {
+    return s;
+  }
+  return s
     .replace(/\beo\b/gi, "e o")
     .replace(/\bea\b/gi, "e a")
     .replace(/\beos\b/gi, "e os")
     .replace(/\beas\b/gi, "e as")
-    .replace(/\beste[cç][aã]o\b/gi, "extensão")
-    .replace(/\bexten[sç][aã]o\b/gi, "extensão")
+    .replace(/\b(?:este[cç][aã]o|exte[cç][aã]o|exten[sç][aã]o)\b/gi, "extensão")
     .replace(/\b(levar|tomar|dar|sem)\s+chique\b/gi, "$1 choque")
     .replace(/\boara\b/gi, "para")
+    .replace(/\bcomorar\b/gi, "comprar")
+    .replace(/\bassuto\b/gi, "assunto")
     .replace(/\bprecos\b/gi, "preços")
     .replace(/\baviao\b/gi, "avião");
 }
@@ -126,12 +131,14 @@ function tratarDecisaoCompra(t) {
   return null;
 }
 
-function tratarPrecos(t, temaAtivo = "") {
+function tratarPrecos(t, temaAtivo = "", ctx = {}) {
   const perguntaPreco = /\b(preco|precos|valor|valores|quanto custa|quanto ta|quanto esta|media de preco|faixa de preco)\b/.test(t) ||
     /^(?:e\s+)?(?:o|os)\s+preco\w*$/.test(t);
   if (!perguntaPreco) return null;
 
-  const contexto = (t + " " + norm(temaAtivo)).trim();
+  const extraCtx = [temaAtivo, ctx.alvo, ctx.ultimoBot].filter(Boolean).join(" ").slice(0, 500);
+  const contexto = (t + " " + norm(extraCtx)).trim();
+
   for (const item of FAIXAS_PRECO) {
     if (item.k.test(contexto)) {
       return {
@@ -142,7 +149,6 @@ function tratarPrecos(t, temaAtivo = "") {
     }
   }
 
-  // Se não tem item na base fixa, mas temos um tópico ativo, pesquisa os preços atuais desse tópico
   const mItem = t.match(/\b(?:precos?|valores?|quanto custa)\s+(?:d[eoa]s?|para|um|uma)?\s*(.+)$/);
   const alvo = (mItem && !/^(?:isso|ele|ela|deles|delas)$/.test(mItem[1].trim())) ? mItem[1].trim() : norm(temaAtivo);
   if (alvo && alvo.length >= 2) {
@@ -177,8 +183,11 @@ function tratarSegurancaEletrica(t) {
   return null;
 }
 
-function tratarAnimaisBiologia(t) {
-  if (/\b(macaco|macacos|primata|primatas|mico|sagui|chipanze|chimpanze|gorila)\b/.test(t)) {
+function tratarAnimaisBiologia(t, temaAtivo = "") {
+  const falandoDeMacaco = /\b(macaco|macacos|primata|primatas|mico|sagui|chipanze|chimpanze|gorila)\b/.test(t) ||
+    (/\bmacac/.test(norm(temaAtivo)) && /\b(filho|filhos|filhote|filhotes|vive|expectativa|come|alimenta|idade|tempo)\b/.test(t));
+
+  if (falandoDeMacaco) {
     if (/\b(filho|filhos|filhote|filhotes|cria|crias|gestacao|nasce|nascem|reproducao)\b/.test(t)) {
       return {
         texto:
@@ -187,6 +196,14 @@ function tratarAnimaisBiologia(t) {
           "• **Saguis e micos-leões:** são a grande exceção — costumam ter **2 filhotes (gêmeos)** na maioria das gestações!\n" +
           "• **Tempo de gestação:** varia conforme o porte — cerca de **4,5 a 6 meses** em macacos pequenos/médios, e **7,5 a 9 meses** nos grandes primatas (como chimpanzés e gorilas).\n\n" +
           "Os filhotes costumam ficar agarrados nas costas ou no peito da mãe nos primeiros meses até aprenderem a se locomover e comer sozinhos.",
+        origem: "🐒 biologia animal",
+        ultimoTema: "macacos"
+      };
+    }
+
+    if (/\b(vive|expectativa|anos|idade|tempo de vida)\b/.test(t)) {
+      return {
+        texto: "🐒 **Quanto tempo vive um macaco?**\n• Espécies pequenas (como saguis): cerca de **10 a 16 anos**.\n• Macacos médios (como macaco-prego): **25 a 40 anos**.\n• Grandes primatas (chimpanzés e gorilas): **35 a 50+ anos**.",
         origem: "🐒 biologia animal",
         ultimoTema: "macacos"
       };
@@ -240,7 +257,6 @@ function tratarTutoriaisDiaADia(t) {
 
 function tratarMultiTemas(raw, t) {
   const palavras = t.split(" ").filter(Boolean);
-  // Se o usuário mandou uma lista solta de 5+ substantivos/temas variados sem verbo de pergunta único
   const semVerboPerg = !/^(?:qual|quais|quem|como|onde|quando|porque|por que|quanto|o que|me |pesquis)/.test(t);
   const temVirgulaOuEtc = /,|etc\.{0,3}/i.test(raw);
   if ((semVerboPerg && palavras.length >= 6 && temVirgulaOuEtc) || (semVerboPerg && /\betc\b/.test(t) && palavras.length >= 5)) {
@@ -266,6 +282,8 @@ function handle(raw, ctx = {}) {
   const t = norm(s);
   if (!t) return null;
 
+  const temaAtivo = ctx.ultimoTema || ctx.session?.lastTopic || "";
+
   const seg = tratarSegurancaEletrica(t);
   if (seg) return seg;
 
@@ -275,13 +293,13 @@ function handle(raw, ctx = {}) {
   const dec = tratarDecisaoCompra(t);
   if (dec) return dec;
 
-  const preco = tratarPrecos(t, ctx.ultimoTema || ctx.session?.lastTopic || "");
+  const preco = tratarPrecos(t, temaAtivo, ctx);
   if (preco) return preco;
 
   const multi = tratarMultiTemas(s, t);
   if (multi) return multi;
 
-  const anim = tratarAnimaisBiologia(t);
+  const anim = tratarAnimaisBiologia(t, temaAtivo);
   if (anim) return anim;
 
   return null;
