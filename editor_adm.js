@@ -1,7 +1,7 @@
-/* BACH AI 7.6 — EDITOR ADM BLINDADO, VALIDAÇÃO PRÉ-COMMIT, ROLLBACK & PACOTE .TXT
+/* BACH AI 7.8 — EDITOR ADM BLINDADO, VALIDAÇÃO PRÉ-COMMIT, ROLLBACK & PACOTE .TXT
  * - Valida sintaxe estrutural JS/HTML e bloqueia segredos antes de enviar ao GitHub.
  * - Aceita /tudotxt e /tudo txt.
- * - Exporta todos os 44 módulos alinhados em .txt.
+ * - Exporta todos os 46 módulos alinhados em .txt.
  */
 
 const K_GH = "gh_adm_token_v1";
@@ -19,6 +19,8 @@ export const MODULOS_SITE = [
   "mente.js",
   "cerebro_avancado.js",
   "praticas.js",
+  "sabedoria_universal.js",
+  "buscador_midia_github.js",
   "fusao_estilo.js",
   "rede_neural.js",
   "nlu_neural.js",
@@ -260,8 +262,8 @@ async function gerarPacoteTxt(passo = () => {}) {
 
     indice.push(
       pad((i + 1) + ".", 4) +
-      pad(arq, 26) + " -> " +
-      pad(arqTxt, 26) +
+      pad(arq, 28) + " -> " +
+      pad(arqTxt, 28) +
       pad(ok ? linhas + " linhas" : "NÃO LIDO", 14) +
       kb
     );
@@ -283,14 +285,14 @@ async function gerarPacoteTxt(passo = () => {}) {
 
   const header =
     "====================================================================================\n" +
-    "BACH AI 7.6 — TODOS OS MÓDULOS E CÓDIGOS ALINHADOS EM .TXT (MODO ADM)\n" +
+    "BACH AI 7.8 — TODOS OS MÓDULOS E CÓDIGOS ALINHADOS EM .TXT (MODO ADM)\n" +
     "Gerado em: " + new Date().toLocaleString("pt-BR") + "\n" +
     "Módulos lidos: " + lidos + " de " + MODULOS_SITE.length + "\n" +
     "====================================================================================\n\n" +
-    pad("N°", 4) + pad("MÓDULO ORIGINAL", 26) + "    " + pad("ARQUIVO FINAL .TXT", 26) + pad("LINHAS", 14) + "KB\n" +
-    "-".repeat(90) + "\n" +
+    pad("N°", 4) + pad("MÓDULO ORIGINAL", 28) + "    " + pad("ARQUIVO FINAL .TXT", 28) + pad("LINHAS", 14) + "KB\n" +
+    "-".repeat(94) + "\n" +
     indice.join("\n") + "\n" +
-    "-".repeat(90) + "\n\n";
+    "-".repeat(94) + "\n\n";
 
   const conteudo = header + blocos.join("\n\n");
   const kbTotal = +(new Blob([conteudo]).size / 1024).toFixed(1);
@@ -575,12 +577,12 @@ async function processar(raw, isAdm, passo = () => {}) {
 
 function ajudaComandos(isAdm) {
   let out = "⌨️ **TODOS OS COMANDOS & PRÁTICAS DA BACH AI**\n\n" +
-    "🧭 **Guias Práticos (só conversar normal, sem `/`):**\n" +
-    "• **Mecânica:** pneu furado (moto/carro), carburador, tunar 150, motor fervendo, bateria\n" +
-    "• **Saúde & Emergências:** primeiros socorros, fraturas, queimaduras, sintomas comuns\n" +
-    "• **Onde fica:** `onde fica posto/oficina/hospital/farmácia em Cidade` (com links de mapa)\n" +
-    "• **Viagem & Comidas:** `plano para viajar para ...`, `comidas diferentes`, `receita de lámen`\n" +
-    "• **Citação & Sem Resumir:** use **↩ Responder** em qualquer mensagem ou peça `sem resumir`\n\n" +
+    "🧭 **Guias Práticos & Buscadores (só conversar normal, sem `/`):**\n" +
+    "• **YouTube:** `busca no youtube ...` ou `manda um link do youtube de ...`\n" +
+    "• **GitHub:** `procura no github script ...` ou `abre o github e acha módulo ...`\n" +
+    "• **Músicas & Fotos:** `baixar musica lo-fi`, `baixar foto de leão`\n" +
+    "• **Mecânica & Locais:** `pneu da moto furou`, `mostra a localização`, `mecânica em Cidade UF`\n" +
+    "• **Saúde, Viagem & Receitas:** primeiros socorros, `plano de viagem para ...`, `receita de lámen`\n\n" +
     "🧬 **Rede Neural, Estilo & Motor Próprio:**\n" +
     "• `/estilo equilibrado` (ou `estruturado`, `direto`) — alterna o estilo das respostas\n" +
     "• `/neural status` • `/neural testar frase` • `/neural treinar`\n" +
