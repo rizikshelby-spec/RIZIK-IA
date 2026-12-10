@@ -1,4 +1,4 @@
-/* BACH AI 5.4 — Motor Nativo 100% Próprio
+/* BACH AI 7.0 — Motor Nativo 100% Próprio (Fusão ChatGPT + Claude)
  * Criada do zero por Rizik — sem modelos ou APIs de IAs externas.
  * Coordena o perfil do motor local (Rede Neural + Memória + Regras + Pesquisa Web).
  */
@@ -9,7 +9,7 @@ const DEFAULT_CFG = {
   provider: "bach-nativa",
   key: "",
   url: "",
-  model: "BACH-AI-5.4-Nativa",
+  model: "BACH-AI-7.0-Fusao",
   reasoningDepth: "normal" // "rapido" | "normal" | "profundo"
 };
 
@@ -50,7 +50,7 @@ function hasModel() {
 
 function label() {
   const c = loadPrefs();
-  return "BACH AI 5.4 (Motor Próprio • " + c.reasoningDepth + ")";
+  return "BACH AI 7.0 (Fusão Própria • " + c.reasoningDepth + ")";
 }
 
 function command(raw) {
@@ -82,8 +82,8 @@ function command(raw) {
     handled: true,
     secret: false,
     text: "🧠 **MOTOR PRÓPRIO DA BACH AI**\n" +
-      "• Motor ativo: **BACH AI 5.4 (100% Própria)**\n" +
-      "• Arquitetura: **Rede Neural MLP + Memória Contínua + 36 Departamentos + Pesquisa Web**\n" +
+      "• Motor ativo: **BACH AI 7.0 (100% Própria)**\n" +
+      "• Arquitetura: **Rede Neural MLP + Fusão ChatGPT/Claude + Memória Contínua + 38 Departamentos + Pesquisa Web**\n" +
       "• Profundidade atual: **`" + c.reasoningDepth + "`**\n" +
       "• IAs externas: **Nenhuma (100% independente)**\n\n" +
       "Ajuste o ritmo com: `/ia rapido`, `/ia normal` ou `/ia profundo`."
