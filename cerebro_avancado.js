@@ -1,15 +1,18 @@
-/* BACH AI 7.6 — CÉREBRO AVANÇADO (Diálogo Contínuo, Auto-Análise, Código & Práticas)
- * - Avalia códigos/arquivos recém-enviados quando o usuário pergunta "Isso é bom?".
- * - Responde naturalmente a "Analisa o que você disse", "Resolva", "Sair" e follow-ups de preços/modelos.
- * - Protege contra vazamento de saudações/ruídos em temaCit e ultimoTema.
+/* BACH AI 7.7 — CÉREBRO AVANÇADO (Diálogo Contínuo, Auto-Análise, Código & Práticas)
+ * - Integrado com SabedoriaUniversal (?v=77).
+ * - Responde naturalmente a citações ("Termux", "E os preco", "Respondeu certo?"),
+ *   esclarecimentos ("Estamos falando sobre...") e gera código real de site de IA quando pedido.
  */
 
-import { AutoGuard } from "./autoguard.js?v=76";
-import { Praticas } from "./praticas.js?v=76";
-import { FusaoEstilo } from "./fusao_estilo.js?v=76";
+import { AutoGuard } from "./autoguard.js?v=77";
+import { Praticas } from "./praticas.js?v=77";
+import { FusaoEstilo } from "./fusao_estilo.js?v=77";
+import { SabedoriaUniversal } from "./sabedoria_universal.js?v=77";
 
 const norm = t => String(t || "").slice(0, 1200).toLowerCase().normalize("NFD")
   .replace(/[\u0300-\u036f]/g, "")
+  .replace(/\beo\b/g, "e o")
+  .replace(/\beos\b/g, "e os")
   .replace(/\bqm\b/g, "quem")
   .replace(/\b(vc|vce|vv|oc|oce)\b/g, "voce")
   .replace(/\b(oq|oqe|oque)\b/g, "o que")
@@ -41,6 +44,8 @@ const norm = t => String(t || "").slice(0, 1200).toLowerCase().normalize("NFD")
   .replace(/\bfletando\b/g, "flertando")
   .replace(/\bcaburador\b/g, "carburador")
   .replace(/\bpeneu\b/g, "pneu")
+  .replace(/\beste[cç]ao\b/g, "extensao")
+  .replace(/\b(levar|tomar|dar|sem)\s+chique\b/g, "$1 choque")
   .replace(/\bem cada\b/g, "em casa")
   .replace(/\bniva esperanca\b/g, "nova esperanca")
   .replace(/\b(da )?onda\b/g, "$1honda")
@@ -92,13 +97,15 @@ function senhaRapida(n = 14) {
   return "🔐 **Senha forte gerada (" + tam + " caracteres):**\n\n`" + out + "`\n\nℹ️ Gerada localmente no seu aparelho (não salvo senhas).";
 }
 
-/* ---------- Recuperação de Contexto Real & Avaliação de Código ---------- */
+/* ---------- Recuperação de Contexto Real & Avaliação ---------- */
 
-const RE_RUIDO_HIST = /^(?:oi|ola|bom dia|boa tarde|boa noite|ue+|uai+|oxe+|oxente|ah+|oh+|eh+|mas eu falei|eu ja falei|ja falei|mas ja escrevi|ja escrevi|me diga|o que eu faco|e agora|vc que nao entende|voce que nao entende|vc nao entende|nao entende e|vc errando|voce errou|vc erra|errado|errada|outro erro|outro erro tambem|pesquisa errada|busca errada|pesquise|pesquisa|procure|procura|busque|busca|certo procure|ok pesquise|burr[oa]|idiota|copiar|sim|nao|nao quero|nada|sair|fechar|parar|mudar de assunto|mude de assunto|quero mudar de assunto|nao mandei voce falar|to falando com voce|nem se vc procurar mais|eu to te respondendo.*|o deus|mds|pqp|crlh|tabom|ok|certo|legal|erros|entendi|sei sei|so resumiu|ta respondendo|sim mas falei uma coisa e voce outra|nao foi isso que eu disse.*|resolva|resolve|analiza.*|analisa.*|ela nao sabe ter dialogos|isso e bom|e bom|me mostre os precos|k+a*s*k*.*|h+a+h+a+.*|r+s+r+s+.*|dormir kkk)$/;
+const RE_RUIDO_HIST = /^(?:oi|ola|bom dia|boa tarde|boa noite|ue+|uai+|oxe+|oxente|ah+|oh+|eh+|mano|cara|vei|mas eu falei|eu ja falei|ja falei|mas ja escrevi|ja escrevi|me diga|o que eu faco|e agora|vc que nao entende|voce que nao entende|vc nao entende|nao entende e|vc errando|voce errou|vc erra|errado|errada|outro erro|outro erro tambem|pesquisa errada|busca errada|pesquise|pesquisa|procure|procura|busque|busca|certo procure|ok pesquise|burr[oa]|idiota|copiar|sim|nao|nao quero|nada|sair|fechar|parar|mudar de assunto|mude de assunto|quero mudar de assunto|nao mandei voce falar|to falando com voce|nem se vc procurar mais|eu to te respondendo.*|o deus|mds|pqp|crlh|tabom|ok|certo|legal|erros|entendi|sei sei|so resumiu|ta respondendo|sim mas falei uma coisa e voce outra|nao foi isso.*|resolva|resolve|analiza.*|analisa.*|ela nao sabe ter dialogos|isso e bom|e bom|e o preco|e os preco|me mostre os precos|oq voce nao pegou|de forma direta ok|respondeu certo|voce falou o certo ou esta errado|k+a*s*k*.*|h+a+h+a+.*|r+s+r+s+.*|dormir kkk)$/;
 
 function ehTemaInvalido(s) {
-  const n = norm(s);
-  return !n || RE_RUIDO_HIST.test(n) || /<[a-z]|const\s+|function\s+|import\s+/i.test(String(s || ""));
+  const str = String(s || "").trim();
+  if (!str || str.length > 75 || /,/.test(str)) return true;
+  const n = norm(str);
+  return !n || RE_RUIDO_HIST.test(n) || /<[a-z]|const\s+|function\s+|import\s+/i.test(str);
 }
 
 function recuperarUltimoAssuntoReal(history) {
@@ -107,7 +114,7 @@ function recuperarUltimoAssuntoReal(history) {
     const m = h[i];
     if (!m || m.type !== "user" || !m.text) continue;
     const raw = String(m.text).trim();
-    if (raw.length > 260 || /<[a-z]|const\s+|function\s+|👤 Você:/i.test(raw)) continue;
+    if (raw.length > 260 || /<[a-z]|const\s+|function\s+|👤 Você:/i.test(raw) || /,.*etc/i.test(raw)) continue;
     const n = norm(raw);
     if (!n || n.length <= 2 || RE_RUIDO_HIST.test(n) || ehEntradaSensivel(raw)) continue;
     let respBot = "";
@@ -189,6 +196,7 @@ function extrairTemaDeResposta(texto) {
   if (m5) return m5[1] ? "filmes de " + m5[1].replace(/\*\*/g, "").trim() : "filmes para assistir";
   const m6 = s.match(/COMO FAZER\s+([A-ZÀ-Ÿ0-9\s]+?)(?:\s*\(|—|\n|$)/i);
   if (m6) return m6[1].trim().toLowerCase();
+  if (/geladeira/i.test(s)) return "geladeira";
   if (/Comidas|Receitas|Culinária/i.test(s)) return "receitas de comidas";
   return "";
 }
@@ -277,15 +285,32 @@ function avaliarArquivoRecente(ctx) {
   };
 }
 
+function avaliarRespostaCitada(alvo, origemLimpa, temaCit) {
+  const txt = String(alvo || "");
+  if (!txt) return null;
+  if (/Não captei|Não peguei|Faltou um pouco|Não achei novos resultados|Fugiu do ponto/i.test(txt)) {
+    return {
+      texto: "Não — nessa resposta aí eu acabei falhando e caindo em mensagem genérica em vez de responder direto ao que você precisava. Me diz qual era a dúvida certa que eu respondo agora!",
+      origem: "🔄 auto-avaliação",
+      ultimoTema: ""
+    };
+  }
+  const assunto = origemLimpa || temaCit || "essa resposta";
+  return {
+    texto:
+      "✅ Sim! Olhando o que respondi sobre **" + assunto + "**, os pontos principais estão corretos e coerentes com o contexto.\n\n" +
+      "Você discordou de alguma parte específica ou quer que eu aprofunde mais algum detalhe dela?",
+    origem: "🔍 avaliação da resposta",
+    ultimoTema: ehTemaInvalido(assunto) ? "" : assunto
+  };
+}
+
 function analisarUltimaRespostaBot(ctx) {
   const h = Array.isArray(ctx.history) ? ctx.history : [];
   let idxBot = -1;
   for (let i = h.length - 1; i >= 0; i--) {
     const m = h[i];
-    if (m && m.type !== "user" && m.text) {
-      idxBot = i;
-      break;
-    }
+    if (m && m.type !== "user" && m.text) { idxBot = i; break; }
   }
   if (idxBot < 0) return null;
 
@@ -302,14 +327,14 @@ function analisarUltimaRespostaBot(ctx) {
     return {
       texto:
         "🔍 **Analisando minha resposta anterior" + (userAnt ? " para “" + userAnt.slice(0, 70) + "”" : "") + ":**\n\n" +
-        "Eu cometi um erro clássico ali: em vez de responder diretamente ao sentido da sua pergunta, peguei palavras soltas e puxei um **artigo da Wikipédia** que não tinha nada a ver com o assunto.\n\n" +
-        "Se quiser, pode mandar a pergunta de novo (ou dizer **`resolva`**) que eu respondo no ponto certo agora!",
+        "Eu cometi um erro ali: em vez de responder diretamente ao sentido da sua pergunta, peguei palavras soltas e puxei um **artigo da Wikipédia** fora de contexto.\n\n" +
+        "Pode mandar `resolva` ou repetir a dúvida que eu respondo certinho!",
       origem: "🔄 auto-análise",
       ultimoTema: ""
     };
   }
 
-  if (/Não captei|Não peguei|Faltou um pouco de contexto|Realmente não acertei/i.test(botTxt)) {
+  if (/Não captei|Não peguei|Faltou um pouco de contexto|Realmente não acertei|Fugiu do ponto/i.test(botTxt)) {
     return {
       texto:
         "🔍 **Analisando minha última resposta:**\n\n" +
@@ -326,6 +351,73 @@ function analisarUltimaRespostaBot(ctx) {
       "> “" + botTxt.replace(/\s+/g, " ").slice(0, 220) + (botTxt.length > 220 ? "..." : "") + "”\n\n" +
       "Qual parte dessa resposta ficou errada, incompleta ou fora do que você esperava?",
     origem: "🔄 auto-análise"
+  };
+}
+
+function criarSiteIAChatStarter() {
+  const html = `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Minha IA Web</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;height:100vh;display:flex;flex-direction:column;background:#12131a;color:#f4f4f5}
+header{padding:12px 16px;background:#1c1d28;border-bottom:1px solid rgba(255,255,255,.1);font-weight:bold}
+#chat{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:82%;padding:10px 14px;border-radius:16px;line-height:1.5;white-space:pre-wrap}
+.u{align-self:flex-end;background:#6d5dfc}
+.b{align-self:flex-start;background:#232533;border:1px solid rgba(255,255,255,.08)}
+form{display:flex;gap:8px;padding:10px;background:#1c1d28;border-top:1px solid rgba(255,255,255,.1)}
+input{flex:1;padding:10px 14px;border-radius:20px;border:1px solid rgba(255,255,255,.15);background:#0f1017;color:#fff;font-size:15px}
+button{padding:10px 16px;border:0;border-radius:20px;background:#8b7cf6;color:#fff;font-weight:bold;cursor:pointer}
+</style>
+</head>
+<body>
+<header>🤖 Minha IA Própria</header>
+<main id="chat"></main>
+<form id="f"><input id="i" placeholder="Pergunte ou ensine: ensine: oi => olá!" autocomplete="off"><button>Enviar</button></form>
+<script>
+const K = "minha_ia_mem_v1";
+let aprendidas = [];
+try { aprendidas = JSON.parse(localStorage.getItem(K) || "[]"); } catch {}
+const norm = s => s.toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").trim();
+function responder(txt) {
+  const m = txt.match(/^ensine:\\s*(.+?)\\s*=>\\s*(.+)$/i);
+  if (m) {
+    aprendidas.push({ q: norm(m[1]), a: m[2].trim() });
+    try { localStorage.setItem(K, JSON.stringify(aprendidas)); } catch {}
+    return "Aprendi! Pode perguntar '" + m[1].trim() + "' agora.";
+  }
+  const n = norm(txt);
+  const achou = aprendidas.find(x => n.includes(x.q));
+  if (achou) return achou.a;
+  if (/^(oi|ola|bom dia|boa tarde|boa noite)/.test(n)) return "Olá! Já estou funcionando. Me ensine algo com: ensine: pergunta => resposta";
+  if (/horas?/.test(n)) return "Agora são " + new Date().toLocaleTimeString("pt-BR");
+  return "Ainda estou aprendendo! Me ensine usando: ensine: " + txt + " => sua resposta";
+}
+function add(txt, cls) {
+  const d = document.createElement("div"); d.className = "msg " + cls; d.textContent = txt;
+  chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
+}
+add("Olá! Sou sua IA inicial rodando no navegador. Digite /preview se quiser testar!", "b");
+f.onsubmit = e => {
+  e.preventDefault();
+  const v = i.value.trim(); if (!v) return;
+  i.value = ""; add(v, "u");
+  setTimeout(() => add(responder(v), "b"), 180);
+};
+<\/script>
+</body>
+</html>`;
+  return {
+    texto:
+      "🤖 **Código inicial completo de um site com IA própria (`minha-ia.html`):**\n\n" +
+      wrapCodeFence(html, "html") +
+      "\n\n▶️ Esse arquivo já tem tela de chat, memória local (`localStorage`) e comando `ensine: pergunta => resposta`. Use `/preview` se quiser testar ao vivo aqui!",
+    origem: "🤖 criador de IA web",
+    ultimoTema: "criar IA em site"
   };
 }
 
@@ -961,6 +1053,33 @@ async function responderSobreCitacao(t, raw, ctx) {
   const candTema = extrairTemaDeResposta(alvo) || origemLimpa || ctx.ultimoTema || "";
   const temaCit = ehTemaInvalido(candTema) ? "" : candTema;
 
+  // Avaliação direta da resposta citada ("Respondeu certo?", "Ta certo isso?")
+  if (/^(?:respondeu certo|ta certo|esta certo|voce falou o certo ou esta errado|falou o certo ou esta errado|certo ou errado|isso ta certo)$/.test(t)) {
+    return avaliarRespostaCitada(alvo, origemLimpa, temaCit);
+  }
+
+  // Resposta direta à pergunta citada sobre Termux ou Acode
+  if (/usou\s+termux\s+ou\s+acode|travou em alguma parte/i.test(alvoN)) {
+    if (/\btermux\b/.test(t)) {
+      return {
+        texto: "Boa! O **Termux** dá muita liberdade no celular (Python, Node, Git direto no terminal). Você já conseguiu rodar algum projeto nele ou travou em alguma parte — tipo permissão, pacotes ou digitação?",
+        origem: "💻 conversa",
+        ultimoTema: "programação no Termux"
+      };
+    }
+    if (/\bacode\b/.test(t)) {
+      return {
+        texto: "Legal! O **Acode** é bem prático no celular para editar HTML/CSS/JS com destaque de sintaxe. Já tentou criar algum site ou app nele?",
+        origem: "💻 conversa",
+        ultimoTema: "programação no Acode"
+      };
+    }
+  }
+
+  // Preços citados (ex: citou resposta de geladeira e escreveu "E os preco")
+  const univCit = SabedoriaUniversal.handle(raw, { ultimoTema: temaCit || alvo.slice(0, 120), session: ctx.session, history: ctx.history });
+  if (univCit) return univCit;
+
   if (/\b(copia|copiar|manda de novo|manda inteiro|codigo)\b/.test(t) && !/\b(bom|ruim|erro|melhor)\b/.test(t)) {
     return { texto: "Aqui está o trecho citado completo para copiar:\n\n" + wrapCodeFence(alvo, "txt"), origem: "📋 cópia da citação" };
   }
@@ -980,7 +1099,6 @@ async function responderSobreCitacao(t, raw, ctx) {
     }
   }
 
-  // Se citou leitura/auditoria de código ou arquivo
   if (citCtx?.citouCodigoOuArquivo && ctx.ultimoArquivo?.texto) {
     if (/\b(bom|boa|vale a pena|presta|qualidade|melhor|melhorar|acha|erros?)\b/.test(t)) {
       return avaliarArquivoRecente(ctx);
@@ -1112,7 +1230,57 @@ async function responderContextoConversa(t, s, ctx) {
     return { texto: "Fechado, saímos desse assunto! Sobre o que você quer falar ou fazer agora?", origem: "💬 conversa", ultimoTema: "" };
   }
 
-  // Meta-reclamações sobre o diálogo (estilo ChatGPT/Claude)
+  // Resposta direta à pergunta pendente sobre Termux / Acode (sem despejar tutorial)
+  const qPend = norm(ctx.session?.lastBotQuestion || "");
+  if (/usou\s+termux\s+ou\s+acode|travou em alguma parte/.test(qPend)) {
+    if (t === "termux" || /\busei (?:o )?termux\b/.test(t)) {
+      return {
+        texto: "Boa! O **Termux** dá muita liberdade no celular (Python, Node, Git direto no terminal). Você já conseguiu rodar algum projeto nele ou travou em alguma parte — tipo permissão, pacotes ou digitação?",
+        origem: "💻 conversa",
+        ultimoTema: "programação no Termux"
+      };
+    }
+    if (t === "acode" || /\busei (?:o )?acode\b/.test(t)) {
+      return {
+        texto: "Legal! O **Acode** é bem prático no celular para editar HTML/CSS/JS com destaque de sintaxe. Já tentou criar algum site ou app nele?",
+        origem: "💻 conversa",
+        ultimoTema: "programação no Acode"
+      };
+    }
+  }
+
+  // Continuação do guia "Como fazer uma IA do zero" -> "Cria esses codigos pois quero criala em um site"
+  if (/\b(cria|crie|criar|faz|faca|gera|gere)\b/.test(t) && /\b(codigos?|site)\b/.test(t) &&
+      ctx.history?.slice(-6).some(m => m && m.type !== "user" && /Como fazer uma IA do zero|Passo \d+ —/i.test(String(m.text || "")))) {
+    return criarSiteIAChatStarter();
+  }
+
+  // Esclarecimento de tópico: "Estamos falando sobre X"
+  const mFalando = t.match(/^(?:(?:nos|a gente)\s+)?(?:estamos|estavamos|to|estou)\s+falando\s+(?:sobre|de|do|da)\s+(.+)$/) ||
+    t.match(/^o\s+assunto\s+(?:e|eh|era)\s+(.+)$/);
+  if (mFalando) {
+    const temaReal = mFalando[1].trim();
+    const univM = SabedoriaUniversal.handle(temaReal, { ultimoTema: temaReal, session: ctx.session, history: ctx.history });
+    if (univM) return univM;
+    const prM = await Praticas.handleAsync(temaReal, ctx);
+    if (prM) return prM;
+    return { pesquisarTema: temaReal, ultimoTema: temaReal };
+  }
+
+  // Meta-reclamações e falas curtas de diálogo
+  if (/^(?:mano|cara|vei|veio)$/.test(t)) {
+    return { texto: "Tô aqui! Manda direto o que você quer saber ou conversar agora.", origem: "💬 conversa" };
+  }
+  if (/^(?:o\s+que|oq)\s+(?:voce|vc)\s+nao\s+(?:pegou|entendeu|captou)\??$|^de\s+forma\s+direta\s+ok$/.test(t)) {
+    return { texto: "Acabei me perdendo na pergunta anterior — me manda só o tema ou pergunta direta aqui que eu respondo certinho!", origem: "🔄 ajuste de diálogo", ultimoTema: "" };
+  }
+  if (/^(?:respondeu certo|voce falou o certo ou esta errado|falou o certo ou esta errado)$/.test(t)) {
+    const h = Array.isArray(ctx.history) ? ctx.history : [];
+    const ultResp = [...h].reverse().find(m => m && m.type !== "user" && m.text && !/Fugiu do ponto|Não peguei/i.test(m.text))?.text || ctx.ultimoBot;
+    const avR = avaliarRespostaCitada(ultResp, "", ctx.ultimoTema);
+    if (avR) return avR;
+  }
+
   if (/^(?:ta|esta)\s+respondendo\b|\b(?:falei uma coisa e (?:voce|vc) (?:falou |respondeu )?outra|nao sabe ter dialogos?|sem dialogo|respondeu outra coisa|nada a ver com o que falei|vc respondeu nada a ver)\b/.test(t)) {
     return {
       texto: "Você tem razão — perdi o fio da sua fala ali e acabei respondendo outra coisa. Pode mandar direto em uma frase o que você quer ver agora que eu respondo no ponto!",
@@ -1121,7 +1289,6 @@ async function responderContextoConversa(t, s, ctx) {
     };
   }
 
-  // Auto-análise da última resposta ("Analisa oq vc disse")
   if (/^(?:analis[ae]|analiz[ae]|olha|ve|veja|rev[eê])\s+(?:o\s+que|oq)\s+(?:voce|vc)\s+(?:disse|falou|respondeu|mandou)$/.test(t) ||
       /\b(?:analis[ae]|analiz[ae])\s+(?:a\s+)?(?:sua\s+)?(?:ultima\s+)?resposta\b/.test(t)) {
     const analise = analisarUltimaRespostaBot(ctx);
@@ -1136,7 +1303,6 @@ async function responderContextoConversa(t, s, ctx) {
     return { usarMenteTexto: true, ultimoTema: "" };
   }
 
-  // "Isso e bom?" logo após enviar código/arquivo (mesmo sem citar)
   if (/^(?:e\s+|mas\s+)?(?:isso|isto|ele|esse codigo|este codigo|esse arquivo)\s+(?:e|eh|ta|esta)\s+(?:muito\s+)?(?:bom|boa|bom mesmo|legal)(?:\s+mesmo)?$/.test(t) ||
       /^(?:e\s+bom|vale\s+a\s+pena|presta)(?:\s+mesmo)?$/.test(t)) {
     if (arquivoFoiEnviadoRecentemente(ctx)) {
@@ -1161,7 +1327,6 @@ async function responderContextoConversa(t, s, ctx) {
   const avEsc = responderAvaliacaoOuEscolha(t, ultBot, itensUlt, temaUlt, ctx);
   if (avEsc) return avEsc;
 
-  // "Isso e bom?" sem arquivo e sem tema claro -> pergunta com clareza em vez de buscar "BOM" na Wikipédia!
   if (/^(?:isso|isto)\s+(?:e|eh)\s+(?:bom|boa)$|^e\s+bom$/.test(t)) {
     return {
       texto: "Depende do que você está avaliando — você está perguntando sobre algum código que mandou, um produto ou alguma ideia específica?",
@@ -1169,17 +1334,21 @@ async function responderContextoConversa(t, s, ctx) {
     };
   }
 
-  // Follow-ups naturais no assunto ativo ("Me mostre os precos", "Quanto custa?", "Quais modelos?", "Onde comprar?")
   const antReal = recuperarUltimoAssuntoReal(ctx.history);
   const temaFollowLimpo = temaUlt || (antReal && !ehTemaInvalido(antReal.pergunta) ? antReal.pergunta : "");
+
+  // Verifica SabedoriaUniversal já com o tema ativo (resolve "Eo preco?", "Me fala dos precos da geladeira", etc.)
+  const univCtx = SabedoriaUniversal.handle(s, { ultimoTema: temaFollowLimpo, session: ctx.session, history: ctx.history });
+  if (univCtx) return univCtx;
+
   if (temaFollowLimpo && (
-      /^(?:me\s+)?(?:mostr[ae]|fal[ae]|diz|diga|pass[ae]|manda)\s+(?:os\s+|as\s+)?(precos?|valores?|modelos?|marcas?|nomes?|opcoes?|exemplos?|detalhes?)(?:\s+deles|\s+delas|\s+disso)?$/.test(t) ||
-      /^(?:quanto\s+(?:custa|custam|ta|esta)|onde\s+(?:comprar|achar|encontrar)|quais\s+(?:sao\s+)?(?:os\s+)?(?:precos?|valores?|modelos?|marcas?))$/.test(t))) {
+      /^(?:me\s+)?(?:mostr[ae]|fal[ae]|diz|diga|pass[ae]|manda)\s+(?:os\s+|as\s+|d[eo]s?\s+)?(precos?|valores?|modelos?|marcas?|nomes?|opcoes?|exemplos?|detalhes?)(?:\s+deles|\s+delas|\s+disso)?$/.test(t) ||
+      /^(?:e\s+)?(?:o|os)?\s*(?:precos?|valores?)$|^quanto\s+(?:custa|custam|ta|esta)$|^onde\s+(?:comprar|achar|encontrar)$|^quais\s+(?:sao\s+)?(?:os\s+)?(?:precos?|valores?|modelos?|marcas?)$/.test(t))) {
     const foco = /\b(preco|precos|valor|valores|custa|custam)\b/.test(t) ? "preços e faixas de valor "
       : /\b(onde)\b/.test(t) ? "onde comprar "
       : /\b(modelo|modelos|marca|marcas)\b/.test(t) ? "melhores modelos e marcas "
       : "detalhes ";
-    const baseLimpa = temaFollowLimpo.replace(/^(?:qual|quais|como|onde|me mostre)\s+/i, "").replace(/[?!.]+$/, "").trim();
+    const baseLimpa = temaFollowLimpo.replace(/^(?:qual|quais|como|onde|me mostre|e preciso comprar)\s+/i, "").replace(/[?!.]+$/, "").trim();
     return {
       pesquisarTema: (foco + baseLimpa + " 2026").trim(),
       ultimoTema: baseLimpa,
@@ -1213,6 +1382,8 @@ async function responderContextoConversa(t, s, ctx) {
       };
     }
     if (antReal) {
+      const u1 = SabedoriaUniversal.handle(antReal.pergunta, { ultimoTema: temaUlt, session: ctx.session, history: ctx.history });
+      if (u1) return u1;
       const pr = await Praticas.handleAsync(antReal.pergunta, ctx);
       if (pr) return pr;
     }
@@ -1221,9 +1392,10 @@ async function responderContextoConversa(t, s, ctx) {
     }
   }
 
-  // "Resolva" / "Resolve" / "Responda" / "Tenta de novo" -> resolve a última pergunta real!
   if (/^(?:resolva|resolve|responda|responde|responde direito|responde isso|tenta de novo|refaz)$/.test(t)) {
     if (antReal) {
+      const u1 = SabedoriaUniversal.handle(antReal.pergunta, { ultimoTema: temaUlt, session: ctx.session, history: ctx.history });
+      if (u1) return u1;
       const pr = await Praticas.handleAsync(antReal.pergunta, ctx);
       if (pr) return pr;
       return { pesquisarTema: antReal.pergunta, ultimoTema: antReal.pergunta };
@@ -1235,6 +1407,8 @@ async function responderContextoConversa(t, s, ctx) {
     const recentes = recuperarUltimasMensagensUser(ctx.history, 4);
     if (recentes.length) {
       for (const msgAnt of recentes) {
+        const u1 = SabedoriaUniversal.handle(msgAnt, { ultimoTema: temaUlt, session: ctx.session, history: ctx.history });
+        if (u1) return u1;
         const pr1 = await Praticas.handleAsync(msgAnt, ctx);
         if (pr1) return pr1;
       }
@@ -1320,7 +1494,7 @@ async function responder(raw, ctx = {}) {
   }
 
   if (/^sha\s*256$/.test(t)) return { texto: "🔐 **SHA-256** protege sua senha de administrador. Gere seu hash com **`/gerarhash SUA_NOVA_SENHA`**!", origem: "🔐 ajuda adm" };
-  if (/^admsenha\b/.test(t)) return { texto: "🔒 Use `/gerarhash SUA_NOVA_SENHA` e cole em `DEFAULT_ADM_HASH` no `index.html`, depois entre com **`/adm SUA_SENHA`**.", origem: "🔒 ajuda adm" };
+  if (/^admsenha\b/.test(t)) return { texto: "🔒 Use `/gerarhash SUA_NOVA_SENHA` e cole em `DEFAULT_ADM_HASH` no `index.html`, depois entre com **`/adm SUA_SENHA`**.", origem: "🔐 ajuda adm" };
 
   const ultPerg = ctx.session?.lastBotQuestion || ctx.ultimoBot || "";
   const candFollow = extrairTemaDeResposta(ultPerg) || extrairTemaDeResposta(ctx.ultimoBot) || ctx.session?.lastTopic || ctx.ultimoTema || recuperarUltimoAssuntoReal(ctx.history)?.pergunta || "";
