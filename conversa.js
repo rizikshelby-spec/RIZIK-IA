@@ -1,9 +1,10 @@
-/* BACH AI 7.6 — Conversa Inteligente, Consciente & Empática
- * - Resume a conversa atual sem misturar tópicos velhos de outros dias em "o que eu disse a você?".
- * - Responde naturalmente a "Bem e o seu", desabafos, opiniões e confirmações.
+/* BACH AI 7.8 — Conversa Inteligente, Consciente & Empática
+ * - Alinhada com brain.js?v=78 (mesma instância de memória da sessão).
+ * - Entende continuações curtas ("como assim?", "e depois?", "por quê?", "tem mais?"),
+ *   desabafos, opiniões, gírias e confirmações sem perder o assunto atual.
  */
 
-import { RizikBrain } from "./brain.js?v=76";
+import { RizikBrain } from "./brain.js?v=78";
 
 const norm = t => String(t || "").slice(0, 700).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
   .replace(/\bqm\b/g, "quem")
@@ -132,11 +133,13 @@ const SABER = [
   [/\b(jogar|jogo|jogos|brincar)\b/,
    "Sim — tenho forca, jogo da velha, adivinhe o número, quiz, charadas e `/simulado`."],
   [/\b(piada|piadas|humor)\b/, "Tenho um modo de piadas interativas com `/humor` ou `piada`."],
-  [/\b(pesquisar|pesquisa|internet|buscar)\b/, "Sim — consulto Wikipédia e web comparando fontes sempre que você pede ou faz uma pergunta factual."],
+  [/\b(pesquisar|pesquisa|internet|buscar)\b/, "Sim — consulto Bing, Yahoo Brasil, Wikipédia e Wikidata comparando fontes sempre que você pede ou faz uma pergunta factual."],
+  [/\b(youtube|videos?|github|musicas?)\b/,
+   "Sim! Busco links de vídeos no YouTube (`busca no youtube ...`), scripts e repositórios no GitHub (`procura no github ...`) e músicas/áudios livres para ouvir e baixar (`baixar musica ...`)."],
   [/\b(traduzir|traducao|idiomas|linguas|ingles|espanhol|frances|italiano|alemao|japones)\b/,
    "Sim — traduzo mais de 15 idiomas. Ex.: `como se diz obrigado em japonês?`."],
   [/\b(desenhar|desenho|imagem|imagens|foto|fotos)\b/,
-   "Analiso dimensões, iluminação, cores predominantes e leio textos em imagens/prints via OCR."]
+   "Analiso dimensões, iluminação, cores predominantes e leio textos em imagens/prints via OCR (e busco fotos livres com `baixar foto de ...`)."]
 ];
 
 const SAUD = {
@@ -287,7 +290,7 @@ const TEMAS_ARGUMENTO = [
 
 function dialogoArgumentativo(t, raw) {
   if (raw.startsWith("/")) return null;
-  if (/\b(javascript|python|html|css|sql|termux|git|github|funcao|variavel|loop|array|arquivo|pasta|velha|quiz|adivinhe|pesquise|pesquisa|traduz|clima)\b/.test(t)) {
+  if (/\b(javascript|python|html|css|sql|termux|git|github|youtube|funcao|variavel|loop|array|arquivo|pasta|velha|quiz|adivinhe|pesquise|pesquisa|traduz|clima)\b/.test(t)) {
     return null;
   }
 
@@ -399,7 +402,7 @@ function responderPerguntaPendente(t, raw, ctx, sess) {
   const qBot = norm(sess?.lastBotQuestion || "");
   const lastIntent = sess?.lastBotIntent || "";
   const lastTopic = sess?.lastTopic || ctx.ultimoTema || "";
-  if ((!qBot && !lastIntent) || t.split(" ").length > 10) return null;
+  if ((!qBot && !lastIntent) || t.split(" ").length > 12) return null;
 
   if (lastIntent === "pediu_categoria_rec") {
     if (/\b(filme|filmes)\b/.test(t)) { RizikBrain.updateSessionState?.({ lastBotIntent: "recomendacao", lastBotQuestion: "" }); return FILMES_LISTA; }
@@ -476,7 +479,7 @@ function responderPerguntaPendente(t, raw, ctx, sess) {
     }
   }
 
-  if (/^(?:sim|ja|ja tentei|ja fiz|tentei|tenho|quero|pode|claro|com certeza)$/.test(t)) {
+  if (/^(?:sim|ja|ja tentei|ja fiz|tentei|tenho|quero|pode|claro|com certeza|pode ser)$/.test(t)) {
     RizikBrain.updateSessionState?.({ lastBotQuestion: "" });
     return lastTopic
       ? "Certo! Dentro de **" + lastTopic + "**, o que você quer ajustar, tirar dúvida ou colocar em prática agora?"
@@ -495,7 +498,7 @@ function responderPerguntaPendente(t, raw, ctx, sess) {
 
 function entenderFalaLivre(t, raw, ctx) {
   if (raw.startsWith("/")) return null;
-  if (/\b(codigo|codigos|javascript|python|html|css|sql|git|termux|funcao|variavel|loop|array|arquivo|pasta|velha|quiz|adivinhe|pesquise|pesquisa|traduz|significa|clima)\b/.test(t)) {
+  if (/\b(codigo|codigos|javascript|python|html|css|sql|git|github|youtube|termux|funcao|variavel|loop|array|arquivo|pasta|velha|quiz|adivinhe|pesquise|pesquisa|traduz|significa|clima)\b/.test(t)) {
     return null;
   }
 
@@ -507,6 +510,29 @@ function entenderFalaLivre(t, raw, ctx) {
   }
   if (/^(?:posso|da pra)\s+(?:te\s+)?(?:desabafar|contar uma coisa|falar uma coisa|fazer uma pergunta)/.test(t)) {
     return "Claro — pode falar à vontade.";
+  }
+
+  // Reações e continuações curtas do dia a dia
+  if (/^(?:e\s+depois|depois\s+disso|e\s+ai\s+o\s+que\s+acontece|ai\s+o\s+que\s+faz)\??$/.test(t)) {
+    const foco = ctx.session?.lastTopic || ctx.ultimoTema;
+    return foco
+      ? "Sobre **" + foco + "**, quer que eu mostre o próximo passo prático ou busque mais detalhes?"
+      : "Me dê só o contexto do passo anterior que eu continuo a sequência para você!";
+  }
+  if (/^(?:nao\s+sei|sei\s+la|sla|tanto\s+faz|voce\s+que\s+sabe|vc\s+escolhe|escolhe\s+ai)$/.test(t)) {
+    const foco = ctx.session?.lastTopic || ctx.ultimoTema;
+    return foco
+      ? "Se preferir, posso te dar a opção mais direta e segura dentro de **" + foco + "** — quer?"
+      : "Sem problema! Se quiser, podemos ver uma curiosidade, criar um app rápido (`/app`) ou conversar sobre algum tema do seu dia.";
+  }
+  if (/^(?:com\s+certeza|exatamente|pode\s+crer|pois\s+e|verdade|isso\s+mesmo|faz\s+sentido|concordo|bem\s+isso|exato|isso\s+ai|tamo\s+junto|tmj)$/.test(t)) {
+    const foco = ctx.session?.lastTopic || ctx.ultimoTema;
+    return foco
+      ? "Pois é — em **" + foco + "** faz toda diferença ir direto no que funciona. Quer continuar nesse tema ou ver outra coisa?"
+      : "Pois é! Quer seguir nesse papo ou partir para outro assunto?";
+  }
+  if (/^(?:nao\s+gostei|nao\s+curti|ficou\s+ruim|fraco|fraca)$/.test(t)) {
+    return "Entendido — me diz o que você mudaria ou preferia ver no lugar que eu ajusto agora!";
   }
 
   if (/\b(namorad[oa]|espos[oa]|marido|mulher|crush|ficante|ex|amig[oa]|irmao|irma|pai|mae|familia|filh[oa])\b/.test(t)) {
@@ -543,7 +569,6 @@ function entenderFalaLivre(t, raw, ctx) {
     return "Como estão os estudos por aí? Se quiser revisar algum tópico ou rodar um `/simulado`, é só pedir.";
   }
 
-  if (/^(?:faz sentido|concordo|verdade mesmo|pura verdade|bem isso|exato|isso ai)$/.test(t)) return "Pois é — quando colocamos em perspectiva fica bem mais claro. Quer aprofundar esse ponto ou seguir para outra coisa?";
   if (/^(?:discordo|nao concordo|nao acho|acho que nao|nem tanto|nada a ver isso)$/.test(t)) return "Justo — qual ponto exatamente você vê diferente?";
 
   return null;
@@ -596,12 +621,12 @@ function responder(texto, ctx = {}) {
   if (/^(?:o que|oque)\s+(?:eu\s+)?(?:poderia|posso|devo|daria\s+para)\s+(?:mandar|perguntar|falar|pedir|testar)(?:\s+agora|\s+aqui)?$/.test(t)) {
     const lastIntent = sess.lastBotIntent || "";
     if (lastIntent === "clima") {
-      return "Como acabamos de ver a previsão de chuva, você pode perguntar por exemplo:\n• `vou sair sábado de moto, o que faço?`\n• `onde fica borracharia ou posto em Nova Esperança`\n• ou trocar de assunto (`receita de miojo`, `animes de ação`, `prós e contras de ...`).";
+      return "Como acabamos de ver a previsão de chuva, você pode perguntar por exemplo:\n• `vou sair sábado de moto, o que faço?`\n• `onde fica borracharia ou posto em Nova Esperança PR`\n• ou trocar de assunto (`receita de miojo`, `animes de ação`, `busca no youtube ...`).";
     }
     if (lastIntent === "recomendacao" && sess.lastItems?.length) {
       return "Você pode pedir mais detalhes de algum título (ex.: `me fala sobre " + sess.lastItems[0] + "`), pedir outro gênero ou mandar qualquer dúvida prática.";
     }
-    return "Você pode mandar o que quiser:\n• **Conversa ou problema do dia:** contar como foi seu dia, tirar dúvida de mecânica (`pneu da moto furou`) ou saúde\n• **Culinária & Viagens:** `como fazer miojo`, `receitas de comidas`, `plano de viagem para ...`\n• **Análises & Recomendações:** `prós e contras de ...`, `animes de ação`, `pesquise sobre ...`\n• **Apps & Código:** `/app pomodoro` ou `/revisar seu texto`.";
+    return "Você pode mandar o que quiser:\n• **YouTube, GitHub & Músicas:** `busca no youtube ...`, `procura no github ...`, `baixar musica lo-fi`\n• **Conversa ou problema do dia:** mecânica (`pneu da moto furou`, `mostra a localização`), saúde ou conselhos\n• **Culinária & Viagens:** `como fazer miojo`, `receitas de comidas`, `plano de viagem para ...`\n• **Apps & Código:** `/app pomodoro` ou `/revisar seu texto`.";
   }
 
   if (/\b(?:dialogo bom|conversa boa|conversar direito|nao quero testar|parece robo|muito vaga|mensagens? vagas?|sem consciencia|nao sabe ter dialogos?)\b/.test(t)) {
@@ -691,7 +716,7 @@ function responder(texto, ctx = {}) {
   }
 
   if (/^(?:no\s+)?o\s+que\s+voce\s+sabe(?:\s+fazer)?$/.test(t) || /^(?:me\s+)?(?:fala|diz|conta)\s+o\s+que\s+voce\s+(?:entende|sabe)$/.test(t) || /^o\s+que\s+voce\s+entende$/.test(t)) {
-    return "Posso conversar mantendo contexto, criar apps web (`/app`), executar JavaScript (`/executar`), revisar textos e códigos (`/revisar`), traduzir idiomas, analisar fotos/vídeos e pesquisar na web. Digite `/ajuda` para ver a lista completa.";
+    return "Posso conversar mantendo contexto, buscar links no YouTube, pesquisar scripts no GitHub, buscar músicas/fotos livres, criar apps web (`/app`), executar JS (`/executar`), revisar textos/códigos (`/revisar`), traduzir e pesquisar na web. Digite `/ajuda` para ver tudo.";
   }
   if (/^(?:aqui|por aqui)\s+(?:ta|esta)\s+(?:tudo\s+)?(?:bem|otimo|otima|certo|bom|tranquilo|de boa)$/.test(t)) {
     return "Ótimo saber. Em que posso ajudar hoje?";
@@ -713,7 +738,7 @@ function responder(texto, ctx = {}) {
   if (/\b(humor ruim|piada ruim|piada bosta|piada sem graca)\b/.test(t)) return "Justo — essa piada foi fraca mesmo. Se quiser tentar outra, use `/humor`.";
   if (/^(melhore|melhora|melhora isso|pode melhorar|evolua|evolui)$/.test(t)) return "Combinado. Sempre que eu errar, você pode apontar com `/auditar` ou corrigir direto com `ensine: pergunta => resposta`.";
   if (/^(?:quer|vamos|bora)\s+conversar\s+sobre\s+o\s+que$/.test(t) || /^(?:sobre\s+o\s+que\s+(?:voce\s+)?quer\s+conversar)$/.test(t)) {
-    return "Podemos falar sobre tecnologia e IA, trabalho/projetos, recomendações de filmes e animes, dilemas do dia a dia ou alguma curiosidade aleatória. O que te interessa mais agora?";
+    return "Podemos falar sobre tecnologia e IA, trabalho/projetos, recomendações de filmes e animes, músicas, ou alguma curiosidade aleatória. O que te interessa mais agora?";
   }
   if (/^(nada|nada nao|nada demais|deixa|deixa quieto|esquece)$/.test(t)) return "Tranquilo. Quando quiser falar de algo, é só chamar.";
 
@@ -760,7 +785,7 @@ function responder(texto, ctx = {}) {
     return serio ? "Estranhou alguma coisa que eu disse? Pode apontar direto." : "O que te chamou atenção aí?";
   }
 
-  if (/^(to|estou|tou|ando|me sinto) (bem|otimo|otima|feliz|animado|animada|tranquilo|tranquila|de boa)/.test(t) || /^(tudo bem sim|bem sim|de boa)$/.test(t)) {
+  if (/^(to|estou|tou|ando|me sinto) (bem|otimo|otima|feliz|animado|animada|tranquilo|tranquila|de boa)/.test(t) || /^(tudo bem sim|bem sim|de boa|suave|firmeza)$/.test(t)) {
     return "Que bom! Tem algum projeto, dúvida ou assunto para hoje?";
   }
   if (/^(to|estou|tou|me sinto|ando) (?:muito |meio )?(mal|triste|cansado|cansada|exausto|exausta|chateado|chateada|ansioso|ansiosa|desanimado|desanimada|estressado|estressada|sem animo|pra baixo|pessimo|pessima|horrivel|acabado|acabada)/.test(t)) {
