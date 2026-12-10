@@ -1,7 +1,7 @@
-/* BACH AI 7.0 - SABER 5.2 (Fusão ChatGPT + Claude, Filtro PT-BR, Jikan Gêneros/+18 & Anti-Clickbait)
- * - Remove (?<!!) para compatibilidade total em Android, iOS/Safari e PC.
- * - Bloqueia resultados em espanhol, inglês e frases de introdução de listas/blogs.
- * - Mapeia gêneros e classificação +18/maduro na API Jikan.
+/* BACH AI 7.1 - SABER 5.3 (Fusão ChatGPT + Claude, Filtro PT-BR, Jikan Gêneros/+18 & Anti-Clickbait)
+ * - Sem lookbehind (?<!) para compatibilidade total em Android, iOS/Safari e PC.
+ * - Corrige radical() para 8 chars (impede "celular" de colidir com "célula").
+ * - Bloqueia buscas aleatórias por verbos soltos ("poderia", "mandar") e textos genéricos do Brainly.
  */
 
 const KB_KEY = "bach_conhecimento_v2";
@@ -10,16 +10,16 @@ const STOP = new Set((
   "a o as os um uma uns umas de do da dos das em no na nos nas por para oara praa com sem que e eh se ao aos " +
   "mais menos como mas foi ser ou ja tambem seu sua seus suas isso isto este esta esse essa sao tem ha foram sobre entre " +
   "ate quando muito muitos muita muitas nao sim me te lhe eu tu ele ela nos vos eles elas meu minha meus minhas " +
-  "teu tua seus suas pode podem pelo pela pelos pelas era eram sera serao cada outro outra outros outras qual quais onde " +
+  "teu tua seus suas pode podem poder poderia podia deveria devo posso pelo pela pelos pelas era eram sera serao cada outro outra outros outras qual quais onde " +
   "quem qm quanto quantos quantas porque pq pk mesmo voce vc voces entao seria fazer faz faco vai vou vao vamos vem vim vir ter tinha " +
-  "passa passe manda mande uns umas alguem alguma algum quero preciso gostaria fale fala conte diga diz " +
-  "pesquisa pesquisar pesquise procure procura buscar busque explica explicar explique resume resumir " +
+  "passa passe manda mande mandar mando uns umas alguem alguma algum quero preciso gostaria fale fala conte diga diz " +
+  "pesquisa pesquisar pesquise procure procura buscar busque explica explicar explique resume resumir aprofunde aprofundar " +
   "net internet web google online pra pro pros pras ai ta to ne la ca oq oqe oque aqui escrito escrita " +
   "nisso nisto disso mes meses ano anos semana semanas dia dias hoje amanha ontem falar perguntei perguntar pergutar " +
   "perguntando pergunto pergunta perguntas responde responda responder respondendo esqueceu esqueci esquecer lembra lembro lembrar " +
   "serve servem servir servisse presta errando errado errada corrigir arrumar falou disse respondeu travou rir chutar " +
   "fica ficam tipo tip coisa coisas tudo querer escrever escrevi saber sabe sabia precisa precisam forma maneira jeito " +
-  "entendi entendeu tabom so legal besta completo completa detalhado detalhada resumir"
+  "entendi entendeu tabom so legal besta completo completa detalhado detalhada resumir comecar mudar trocar continuar"
 ).split(" "));
 
 const INTENCAO_STOP = new Set((
@@ -243,7 +243,7 @@ async function get(url, ms = 14000, json = false) {
 const radical = w => {
   w = w.replace(/(coes|oes|aes)$/, "ao");
   if (w.length > 4) w = w.replace(/s$/, "");
-  return w.length > 5 ? w.slice(0, 5) : w;
+  return w.length > 8 ? w.slice(0, 8) : w;
 };
 const kr = t => kwAssunto(t).map(radical);
 
@@ -329,8 +329,8 @@ function limparConsulta(q) {
   const termosTodos = kw(n);
   const temAno = /\b(19|20)\d{2}\b/.test(n);
   const termosLimpos = termosAssunto.filter(w => !/^\d+$/.test(w));
-  const ehTutorial = /\b(como\s+(?:baixar|instalar|fazer|jogar|usar|criar|configurar|resolver|tirar|pegar|conseguir|emitir|solicitar|cortar|ganhar|atualizar|formatar|desbloquear|tunar|arrumar|consertar)|onde\s+(?:baixar|assistir|comprar|encontrar)|passo\s+a\s+passo|tutorial|receita\s+de|receitas\s+de)\b/.test(n) ||
-    /\b(baixar|instalar|download|atestado|tunar|carburador|pneu)\b/.test(n);
+  const ehTutorial = /\b(como\s+(?:baixar|instalar|fazer|jogar|usar|criar|configurar|resolver|tirar|pegar|conseguir|emitir|solicitar|cortar|ganhar|atualizar|formatar|desbloquear|tunar|arrumar|consertar|preparar)|onde\s+(?:baixar|assistir|comprar|encontrar)|passo\s+a\s+passo|tutorial|receita\s+de|receitas\s+de)\b/.test(n) ||
+    /\b(baixar|instalar|download|atestado|tunar|carburador|pneu|miojo)\b/.test(n);
   const ehSaudeOuEfeito = /\b(faz\s+mal|faz\s+bem|saude|engorda|emagrece|vicia|sintomas|maleficios|beneficios|perigoso|mata)\b/.test(n);
 
   return {
@@ -509,11 +509,12 @@ function filtrar(links, qs, permiteAdulto = false, anoAtual = "") {
     const texto = l.titulo + " " + l.snippet;
     const k = new Set(kr(texto));
     const hits = [...qs].filter(w => k.has(w)).length;
-    const bonusPT = /pt\.wikipedia|\.br\/|brasilescola|todamateria|significados|mundoeducacao|bbc\.|g1\.globo|ge\.globo|uol|techtudo|canaltech|tudocelular|adorocinema|omelete|tecmundo|play\.google|apps\.apple|tuasaude|drauziovarella|minhavida|msdmanuals|carrodegaragem|bonopneus|motonline|mobiauto|quatrorodas|panelinha|tudogostoso|receiteria/i.test(l.url) ? 4 : 0;
+    const bonusPT = /pt\.wikipedia|\.br\/|brasilescola|todamateria|significados|mundoeducacao|bbc\.|g1\.globo|ge\.globo|uol|techtudo|canaltech|tudocelular|adorocinema|omelete|tecmundo|play\.google|apps\.apple|tuasaude|drauziovarella|minhavida|msdmanuals|carrodegaragem|bonopneus|motonline|mobiauto|quatrorodas|panelinha|tudogostoso|receiteria|cybercook/i.test(l.url) ? 4 : 0;
     const penEn = (/en\.wikipedia/i.test(l.url) || pareceIngles(texto)) ? -12 : 0;
     const penEs = (/es\.wikipedia|\.es\/|\.mx\/|\.ar\/|\.co\/|\.cl\/|motodinamia|soymotero|mundomotero|formulamoto|todocircuito|autofacil|motorpasion/i.test(l.url) || pareceEspanhol(texto)) ? -15 : 0;
+    const penBrainly = /brainly\.com\.br|passeidireto|respostas\.com/i.test(l.url) ? -7 : 0;
     const bonusAno = anoAtual && (texto.includes(anoAtual) || texto.includes(String(Number(anoAtual) - 1))) ? 3 : 0;
-    return { ...l, hits, v: hits * 2 + bonusPT + penEn + penEs + bonusAno };
+    return { ...l, hits, v: hits * 2 + bonusPT + penEn + penEs + penBrainly + bonusAno };
   });
 
   const minHits = qs.size >= 2 ? 2 : 1;
@@ -569,6 +570,7 @@ async function lerLink(url) {
   if (texto.length < 20) throw new Error("vazio");
   return { texto: texto.slice(0, 350000), nome, url: u };
 }
+
 /* ---------- Base de conhecimento ---------- */
 
 function loadKB() {
@@ -606,7 +608,7 @@ function buscarConhecimento(texto) {
 
 /* ---------- Montar a resposta completa (Fusão ChatGPT + Claude) ---------- */
 
-const LIXO = /(cookie|copyright|©|todos os direitos|pol[ií]tica de privacidade|termos de uso|inscreva|assine|newsletter|clique aqui|leia mais|leia tamb[eé]m|compartilhe|whatsapp|facebook|instagram|login|cadastr|publicidade|an[uú]ncio|aceitar|menu principal|veja tamb[eé]m|ver tamb[eé]m|abaixo,?\s+voc[eê]\s+confere|confira (?:a seguir|abaixo|nossa lista|nosso top|os melhores)|fizemos uma lista|separamos (?:para|pra) voc[eê]|preparamos uma lista|vale a pena conferir|neste artigo|nesse post|esta produ[cç][aã]o pode ser|voc[eê] sabe\.?$)/i;
+const LIXO = /(cookie|copyright|©|todos os direitos|pol[ií]tica de privacidade|termos de uso|inscreva|assine|newsletter|clique aqui|leia mais|leia tamb[eé]m|compartilhe|whatsapp|facebook|instagram|login|cadastr|publicidade|an[uú]ncio|aceitar|menu principal|veja tamb[eé]m|ver tamb[eé]m|abaixo,?\s+voc[eê]\s+confere|confira (?:a seguir|abaixo|nossa lista|nosso top|os melhores)|fizemos uma lista|separamos (?:para|pra) voc[eê]|preparamos uma lista|vale a pena conferir|neste artigo|nesse post|esta produ[cç][aã]o pode ser|voc[eê] sabe\.?$|para entender como uma receita|dividida em tr[eê]s se[cç][oõ]es|import[aâ]ncia\s*:\s*seguir|prepara[cç][aã]o adequada\s*:|clique no nome do prato|vamos listar aqui as nossas melhores receitas)/i;
 
 function limparFrase(s) {
   return String(s)
@@ -731,7 +733,7 @@ function compor(q, fontes, n = 6, permiteAdulto = false, ehAtual = false, anoAtu
   return { texto: t, corpo, conf, usados: usados.slice(0, 3) };
 }
 
-const PALAVRAS_GENERICAS_SOLTAS = /^(serve|fazer|falar|dizer|diga|diz|ver|ter|ir|vir|dar|saber|poder|querer|achar|ficar|melhorar|posso|audio|rir|travou|arrumar|esqueceu|lembra|perguntando|pergunto|respondi|respondeu|entendeu|entendi|certo|errado|errada|chega|chegando|amanha|ontem|fofoca|fofocas|gerar|resumiu|escrevi)$/;
+const PALAVRAS_GENERICAS_SOLTAS = /^(serve|fazer|falar|dizer|diga|diz|ver|ter|ir|vir|dar|saber|poder|poderia|podia|deveria|posso|mandar|mando|aprofunde|aprofundar|querer|achar|ficar|melhorar|comecar|mudar|trocar|continuar|audio|rir|travou|arrumar|esqueceu|lembra|perguntando|pergunto|respondi|respondeu|entendeu|entendi|certo|errado|errada|chega|chegando|amanha|ontem|fofoca|fofocas|gerar|resumiu|escrevi)$/;
 
 async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}) {
   const qn = expandirGirias(q);
