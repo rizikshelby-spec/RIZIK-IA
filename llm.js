@@ -1,6 +1,6 @@
-/* BACH AI 7.0 — Motor Nativo 100% Próprio (Fusão ChatGPT + Claude)
+/* BACH AI 7.2 — Motor Nativo 100% Próprio
  * Criada do zero por Rizik — sem modelos ou APIs de IAs externas.
- * Coordena o perfil do motor local (Rede Neural + Memória + Regras + Pesquisa Web).
+ * Coordena o perfil do motor local (Rede Neural + Memória + Inteligência Unificada + Pesquisa Web).
  */
 
 const K_ENGINE = "bach_engine_prefs_v1";
@@ -9,7 +9,7 @@ const DEFAULT_CFG = {
   provider: "bach-nativa",
   key: "",
   url: "",
-  model: "BACH-AI-7.0-Fusao",
+  model: "BACH-AI-7.2",
   reasoningDepth: "normal" // "rapido" | "normal" | "profundo"
 };
 
@@ -43,14 +43,12 @@ function getConfig() {
 }
 
 function hasModel() {
-  // Mantido false para indicar que não há IA externa acoplada;
-  // toda a inteligência roda nos módulos próprios da BACH AI.
   return false;
 }
 
 function label() {
   const c = loadPrefs();
-  return "BACH AI 7.0 (Fusão Própria • " + c.reasoningDepth + ")";
+  return "BACH AI 7.2 (Motor Próprio • " + c.reasoningDepth + ")";
 }
 
 function command(raw) {
@@ -63,7 +61,7 @@ function command(raw) {
     return {
       handled: true,
       secret: true,
-      text: "🧠 A **BACH AI** não usa chaves de IAs externas — ela opera 100% com cérebro, rede neural, memória e pesquisa próprios."
+      text: "🧠 A **BACH AI** não usa chaves externas — ela opera 100% com cérebro, rede neural, memória e pesquisa próprios."
     };
   }
 
@@ -82,10 +80,10 @@ function command(raw) {
     handled: true,
     secret: false,
     text: "🧠 **MOTOR PRÓPRIO DA BACH AI**\n" +
-      "• Motor ativo: **BACH AI 7.0 (100% Própria)**\n" +
-      "• Arquitetura: **Rede Neural MLP + Fusão ChatGPT/Claude + Memória Contínua + 38 Departamentos + Pesquisa Web**\n" +
+      "• Motor ativo: **BACH AI 7.2 (100% Própria)**\n" +
+      "• Arquitetura: **Rede Neural MLP + Inteligência Unificada + Memória Contínua + 38 Departamentos + Pesquisa Web**\n" +
       "• Profundidade atual: **`" + c.reasoningDepth + "`**\n" +
-      "• IAs externas: **Nenhuma (100% independente)**\n\n" +
+      "• Dependências de IAs externas: **Nenhuma (100% independente)**\n\n" +
       "Ajuste o ritmo com: `/ia rapido`, `/ia normal` ou `/ia profundo`."
   };
 }
