@@ -1,6 +1,6 @@
 /* BACH AI 7.9 — Executor Seguro de Scripts & Preview de Apps (Sandbox Blindado)
- * - Aceita "/preview", "quero testar", "testar isso" para abrir o último HTML gerado no chat (ctx.ultimoHtml).
- * - Sandbox isolado sem acesso aos dados da BACH e com CSP bloqueando rede externa.
+ * - Aceita "/preview", "quero testar", "testar", "testa pra mim" para abrir HTML ou rodar JS.
+ * - Prioriza o código HTML recém-gerado no chat quando o último arquivo salvo for texto comum.
  */
 
 const MAX_CODE_CHARS = 150000;
@@ -11,7 +11,7 @@ const CSP_JS = `<meta http-equiv="Content-Security-Policy" content="default-src 
 
 function extrairCodigoDoTexto(raw) {
   const s = String(raw || "").trim();
-  const bloco = s.match(/```(?:[\w+-]*)\n([\s\S]*?)```/);
+  const bloco = s.match(/`{3,}(?:[\w+-]*)\r?\n([\s\S]*?)`{3,}/);
   if (bloco) return bloco[1].trim();
   return s
     .replace(/^\/(?:executar|rodar|run|preview)\s*:?\s*/i, "")
@@ -38,6 +38,7 @@ function pareceTextoComum(codigo) {
   const s = String(codigo || "").trim();
   if (!s) return true;
   if (/^===\s*(?:CENTRAL DE ERROS|CONVERSA BACH AI)/i.test(s)) return true;
+  if (/^🐙 \*\*Repositório GitHub:/i.test(s)) return true;
   if (ehHTML(s) || pareceModuloOuScriptJS(s)) return false;
   const temSintaxeJS = /[;{}()]/.test(s) && /(\b(?:const|let|var|function|return|if|for|while|console|Math|JSON|alert)\b|=>)/.test(s);
   return !temSintaxeJS;
@@ -217,30 +218,37 @@ function criarCardPreview(html, titulo = "▶️ Preview ao vivo (Sandbox)") {
 function detectarPedido(raw) {
   const s = String(raw || "").trim();
   if (/^\/(executar|rodar|run|preview)\b/i.test(s)) return true;
-  if (/^(?:roda|rode|rodar|executa|execute|executar|testa|teste|testar|abre|abrir)\s+(?:esse|este|o)?\s*(?:codigo|script|app|html|programa|preview)\b/i.test(s)) return true;
-  if (/^(?:quero\s+)?(?:testar|rodar|abrir)(?:\s+(?:isso|ele|agora|aqui|o\s+preview|no\s+preview|pra\s+mim))?$/i.test(s)) return true;
+  if (/^(?:pode\s+|quero\s+|vamos\s+)?(?:roda|rode|rodar|executa|execute|executar|testa|teste|testar|abre|abrir)\s+(?:esse|este|o)?\s*(?:codigo|código|script|app|html|programa|preview)\b/i.test(s)) return true;
+  if (/^(?:(?:eu\s+)?quero\s+|pode\s+|vamos\s+)?(?:testa[r]?|roda[r]?|abri[r]?)(?:\s+(?:isso|ele|agora|aqui|o\s+preview|no\s+preview|pra\s+mim|para\s+mim))?$/i.test(s)) return true;
   return false;
 }
 
 async function executar(raw, ctx = {}) {
   const s = String(raw || "").trim();
-  const pediuPreview = /^\/preview\b/i.test(s) || /\b(html|preview)\b/i.test(s) ||
-    /^(?:quero\s+)?(?:testar|rodar|abrir)(?:\s+(?:isso|ele|agora|aqui|pra\s+mim))?$/i.test(s);
+  const pediuPreviewExplicito = /^\/preview\b/i.test(s) || /\b(html|preview|site|pagina|página|app|tela)\b/i.test(s);
+  const pediuScriptExplicito = /^\/(executar|rodar|run)\b/i.test(s) || /\b(script|js|javascript)\b/i.test(s);
   let codigo = extrairCodigoDoTexto(s);
   let veioDeArquivo = false;
 
   const ehPedidoSemCodigoInline = !codigo ||
-    /^(?:esse|este|o)?\s*(?:codigo|script|app|html|programa|preview)$/i.test(codigo) ||
-    /^(?:quero\s+)?(?:testar|rodar|abrir)(?:\s+(?:isso|ele|agora|aqui|pra\s+mim))?$/i.test(codigo);
+    /^(?:esse|este|o)?\s*(?:codigo|código|script|app|html|programa|preview)$/i.test(codigo) ||
+    /^(?:(?:eu\s+)?quero\s+|pode\s+|vamos\s+)?(?:testa[r]?|roda[r]?|abri[r]?)(?:\s+(?:isso|ele|agora|aqui|o\s+preview|no\s+preview|pra\s+mim|para\s+mim))?$/i.test(codigo);
 
   if (ehPedidoSemCodigoInline) {
-    if (pediuPreview && ctx.ultimoHtml && ehHTML(ctx.ultimoHtml)) {
+    const temHtml = Boolean(ctx.ultimoHtml && ehHTML(ctx.ultimoHtml));
+    const arqTexto = ctx.ultimoArquivo?.texto || "";
+    const arqEhCodigo = Boolean(arqTexto && !pareceTextoComum(arqTexto));
+
+    if (pediuPreviewExplicito && temHtml) {
       codigo = ctx.ultimoHtml;
-    } else if (ctx.ultimoArquivo?.texto) {
-      codigo = ctx.ultimoArquivo.texto;
+    } else if (pediuScriptExplicito && arqEhCodigo) {
+      codigo = arqTexto;
       veioDeArquivo = true;
-    } else if (ctx.ultimoHtml && ehHTML(ctx.ultimoHtml)) {
+    } else if (temHtml) {
       codigo = ctx.ultimoHtml;
+    } else if (arqTexto) {
+      codigo = arqTexto;
+      veioDeArquivo = true;
     } else {
       codigo = "";
     }
@@ -284,7 +292,7 @@ async function executar(raw, ctx = {}) {
     };
   }
 
-  if (ehHTML(codigo) || (pediuPreview && !pareceModuloOuScriptJS(codigo))) {
+  if (ehHTML(codigo) || (pediuPreviewExplicito && !pareceModuloOuScriptJS(codigo))) {
     return {
       texto: "▶️ **App HTML/CSS/JS iniciado no Preview Isolado!** Teste direto abaixo ou toque em **⛶ Tela cheia**.",
       previewHtml: codigo,
