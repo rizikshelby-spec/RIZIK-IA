@@ -1,7 +1,7 @@
-/* BACH AI 7.0 — EDITOR ADM BLINDADO, VALIDAÇÃO PRÉ-COMMIT, ROLLBACK & PACOTE .TXT
+/* BACH AI 7.6 — EDITOR ADM BLINDADO, VALIDAÇÃO PRÉ-COMMIT, ROLLBACK & PACOTE .TXT
  * - Valida sintaxe estrutural JS/HTML e bloqueia segredos antes de enviar ao GitHub.
- * - Salva a versão anterior do arquivo para reversão rápida com /desfazer_edicao.
- * - Exporta todos os 44 módulos alinhados em .txt (/tudotxt) incluindo praticas.js e fusao_estilo.js.
+ * - Aceita /tudotxt e /tudo txt.
+ * - Exporta todos os 44 módulos alinhados em .txt.
  */
 
 const K_GH = "gh_adm_token_v1";
@@ -228,6 +228,7 @@ function validarCodigoAntesDePublicar(arquivo, codigo) {
 
   return null;
 }
+
 const ativo = isAdm => Boolean(isAdm && sessao);
 const paraTxt = nome => String(nome || "").replace(/\.(js|html)$/i, "") + ".txt";
 const pad = (v, n) => String(v).padEnd(n);
@@ -282,7 +283,7 @@ async function gerarPacoteTxt(passo = () => {}) {
 
   const header =
     "====================================================================================\n" +
-    "BACH AI 7.0 — TODOS OS MÓDULOS E CÓDIGOS ALINHADOS EM .TXT (MODO ADM)\n" +
+    "BACH AI 7.6 — TODOS OS MÓDULOS E CÓDIGOS ALINHADOS EM .TXT (MODO ADM)\n" +
     "Gerado em: " + new Date().toLocaleString("pt-BR") + "\n" +
     "Módulos lidos: " + lidos + " de " + MODULOS_SITE.length + "\n" +
     "====================================================================================\n\n" +
@@ -304,6 +305,7 @@ async function gerarPacoteTxt(passo = () => {}) {
     kb: kbTotal
   };
 }
+
 function menuLista() {
   const gh = getGH();
   return "🛠️ **EDITOR DE MÓDULOS (MODO ADM)**\n" +
@@ -427,7 +429,7 @@ function ehPedidoTudoTxt(raw) {
   const s = String(raw || "").trim();
   if (s.length > 90 || /<\/?[a-z]+>|\bfunction\b|\bconst\b|\n/i.test(s)) return false;
   const t = s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  return /^\/(tudotxt|pacotetotxt|pacotetxts?|modulos?txt|codigostxt)\b/.test(t) ||
+  return /^\/(tudo\s*txt|pacotetotxt|pacotetxts?|modulos?txt|codigostxt)\b/.test(t) ||
     (/\b(todos|tudo)\b/.test(t) && /\b(modulos?|codigos?|arquivos?)\b/.test(t) && /\btxt\b/.test(t));
 }
 
@@ -580,7 +582,7 @@ function ajudaComandos(isAdm) {
     "• **Viagem & Comidas:** `plano para viajar para ...`, `comidas diferentes`, `receita de lámen`\n" +
     "• **Citação & Sem Resumir:** use **↩ Responder** em qualquer mensagem ou peça `sem resumir`\n\n" +
     "🧬 **Rede Neural, Estilo & Motor Próprio:**\n" +
-    "• `/estilo fusion` (ou `chatgpt`, `claude`) — alterna o estilo das respostas\n" +
+    "• `/estilo equilibrado` (ou `estruturado`, `direto`) — alterna o estilo das respostas\n" +
     "• `/neural status` • `/neural testar frase` • `/neural treinar`\n" +
     "• `/neural ensinar frase => intencao`\n" +
     "• `/ia status` • `/ia rapido` • `/ia normal` • `/ia profundo`\n\n" +
@@ -621,7 +623,7 @@ function ajudaComandos(isAdm) {
       "• `/admsenha SENHA` e `/adm SENHA` — senha ADM com hash SHA-256 (`sai do adm` para sair)\n" +
       "• `/nuvem status` • `/nuvem https://seu-worker.workers.dev` — nuvem gratuita Cloudflare D1\n" +
       "• `/erroremoto https://ntfy.sh/canal` — receber erros de outros aparelhos\n" +
-      "• `/tudotxt` — gera todos os " + MODULOS_SITE.length + " módulos alinhados em `.txt`\n" +
+      "• `/tudotxt` (ou `/tudo txt`) — gera todos os " + MODULOS_SITE.length + " módulos alinhados em `.txt`\n" +
       "• `/editar` e `/desfazer_edicao` — editar módulos com validação prévia e reversão no GitHub\n" +
       "• `/ghconfig usuario/repo TOKEN [branch]` • `/ghsair`\n" +
       "• `/basedados` • `/importarbase` • `/diagnostico` • `/rollback`\n" +
