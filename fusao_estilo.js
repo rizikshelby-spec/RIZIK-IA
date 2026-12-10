@@ -1,7 +1,6 @@
-/* BACH AI 7.0 — FUSÃO DE ESTILO (ChatGPT + Claude 100% Nativa)
- * - Unifica a organização prática e proativa (estilo ChatGPT) com a clareza,
- *   empatia, nuance e raciocínio equilibrado (estilo Claude) — zero APIs externas.
- * - Protege blocos de código (```...```) antes de formatar qualquer resposta.
+/* BACH AI 7.1 — FUSÃO DE ESTILO (ChatGPT + Claude 100% Nativa)
+ * - Elimina moldes genéricos/vagos em "Prós e contras" e "Como organizar/melhorar".
+ * - Entrega análises concretas para temas comuns e encaminha temas inéditos para pesquisa real.
  */
 
 const K_STYLE = "bach_fusion_style_v1";
@@ -18,8 +17,9 @@ const norm = t => String(t || "").slice(0, 800).toLowerCase().normalize("NFD")
   .replace(/[\u0300-\u036f]/g, "")
   .replace(/\b(vc|vce)\b/g, "voce")
   .replace(/\b(oq|oqe|oque)\b/g, "o que")
-  .replace(/\b(pq|pk)\b/g, "porque")
+  .replace(/\bpq|pk\b/g, "porque")
   .replace(/\b(pra|oara)\b/g, "para")
+  .replace(/\b(cel|celukar)\b/g, "celular")
   .replace(/[^a-z0-9\s]/g, " ")
   .replace(/\s+/g, " ")
   .trim();
@@ -59,27 +59,20 @@ function comando(raw) {
     return "✨ **ESTILO DA BACH AI (100% MOTOR PRÓPRIO)**\n\n" +
       "• Estilo ativo: **" + labelEstilo() + "**\n\n" +
       "**Trocar comportamento:**\n" +
-      "• `/estilo fusion` — junta estrutura em passos (ChatGPT) + tom humano e análise equilibrada (Claude)\n" +
-      "• `/estilo chatgpt` — foco máximo em listas, passos objetivos e próximos passos\n" +
-      "• `/estilo claude` — texto fluido, direto, empático e sem rodeios";
+      "• `/estilo fusion` — estrutura prática + tom humano e análise equilibrada\n" +
+      "• `/estilo chatgpt` — foco em listas, passos objetivos e próximos passos\n" +
+      "• `/estilo claude` — texto fluido, direto e empático";
   }
 
   const novo = setEstilo(arg);
-  if (!novo) {
-    return "Escolha um estilo válido: `/estilo fusion`, `/estilo chatgpt` ou `/estilo claude`.";
-  }
-
-  return "✅ Estilo alterado para **" + labelEstilo(novo) + "**! Todas as respostas já seguem esse padrão.";
+  if (!novo) return "Escolha um estilo válido: `/estilo fusion`, `/estilo chatgpt` ou `/estilo claude`.";
+  return "✅ Estilo alterado para **" + labelEstilo(novo) + "**!";
 }
-
-/* ---------- Proteção de Blocos de Código ---------- */
 
 function separarBlocosCodigo(texto) {
   const linhas = String(texto || "").split(/\r?\n/);
   const partes = [];
-  let buf = [];
-  let emCod = false;
-  let fenceLen = 3;
+  let buf = [], emCod = false, fenceLen = 3;
 
   for (const ln of linhas) {
     const tr = ln.trim();
@@ -87,27 +80,19 @@ function separarBlocosCodigo(texto) {
       const abre = tr.match(/^(`{3,})([\w+-]*)$/);
       if (abre) {
         if (buf.length) { partes.push({ tipo: "txt", val: buf.join("\n") }); buf = []; }
-        emCod = true;
-        fenceLen = abre[1].length;
-        buf.push(ln);
-      } else {
-        buf.push(ln);
-      }
+        emCod = true; fenceLen = abre[1].length; buf.push(ln);
+      } else buf.push(ln);
     } else {
       buf.push(ln);
       const fecha = tr.match(/^(`{3,})$/);
       if (fecha && fecha[1].length >= fenceLen) {
-        partes.push({ tipo: "cod", val: buf.join("\n") });
-        buf = [];
-        emCod = false;
+        partes.push({ tipo: "cod", val: buf.join("\n") }); buf = []; emCod = false;
       }
     }
   }
   if (buf.length) partes.push({ tipo: emCod ? "cod" : "txt", val: buf.join("\n") });
   return partes;
 }
-
-/* ---------- Modelagem de Resposta (ChatGPT + Claude) ---------- */
 
 function limparExcessoRobotico(txt) {
   return String(txt || "")
@@ -122,7 +107,6 @@ function modelarTexto(texto, opts = {}) {
   const origem = String(opts.origem || "");
   const serio = mood === "frustrado" || mood === "triste" || mood === "serio";
 
-  // Não mexe em comandos técnicos, códigos ou saídas de diagnóstico/auditoria
   if (!texto || /^\/|^(?:===|📦|🩺|🛡️|⌨️|🚨)/.test(String(texto).trim()) || /adm|auditoria|sandbox|cópia/i.test(origem)) {
     return String(texto || "");
   }
@@ -132,12 +116,7 @@ function modelarTexto(texto, opts = {}) {
   let out = partes.map(p => {
     if (p.tipo === "cod") return p.val;
     let t = p.val;
-
-    if (estilo === "claude" || estilo === "fusion") {
-      t = limparExcessoRobotico(t);
-    }
-
-    // Se vier um bloco longo corrido sem quebras (>380 chars e >=3 frases), organiza em parágrafos legíveis
+    if (estilo === "claude" || estilo === "fusion") t = limparExcessoRobotico(t);
     if (!temCodigo && t.length > 380 && !/\n\s*[•\-\d*]/.test(t) && !/\n\n/.test(t)) {
       const frases = t.match(/[^.!?]+[.!?]+/g);
       if (frases && frases.length >= 3) {
@@ -148,60 +127,73 @@ function modelarTexto(texto, opts = {}) {
     return t;
   }).join("\n");
 
-  // No estilo ChatGPT ou Fusão, em respostas informativas sem pergunta final e sem tom frustrado, garante clareza sem exagero
-  if ((estilo === "chatgpt") && !serio && !temCodigo && out.length > 160 && !/[?!]\s*$/.test(out) && !/Fontes:/i.test(out)) {
+  if (estilo === "chatgpt" && !serio && !temCodigo && out.length > 160 && !/[?!]\s*$/.test(out) && !/Fontes:/i.test(out)) {
     out += "\n\nSe quiser que eu aprofunde algum ponto ou dê exemplos práticos, é só pedir.";
   }
-
   return out;
 }
 
-/* ---------- Raciocínio Comparativo & Análise Local (Claude + ChatGPT) ---------- */
+const ANALISES_CONCRETAS = [
+  {
+    re: /\b(programac[aã]o|programar|codigo|codar)\b.*\bcelular\b|\bcelular\b.*\b(programac[aã]o|programar|codigo|codar)\b/,
+    titulo: "estudar programação pelo celular",
+    texto:
+      "⚖️ **Análise Concreta — Estudar programação pelo celular**\n\n" +
+      "**✅ Pontos fortes (Prós):**\n" +
+      "• **Custo zero para começar:** você já pratica lógica, HTML, CSS, JavaScript e Python sem precisar esperar ter um notebook (usando **Termux**, **Acode**, **Spck Editor** ou o próprio `/executar` aqui).\n" +
+      "• **Constância em qualquer lugar:** dá para ler código, testar scripts rápidos e estudar nos intervalos do trabalho ou ônibus.\n" +
+      "• **Base real de Git/Linux:** com o **Termux**, você aprende terminal Linux, Python, Node.js e Git de verdade.\n\n" +
+      "**⚠️ Limitações reais (Contras):**\n" +
+      "• **Digitação e tela pequena:** símbolos como `{ } [ ] => ;` cansam no teclado virtual e dificultam ler arquivos grandes lado a lado.\n" +
+      "• **Limites em projetos pesados:** rodar Android Studio, Docker ou jogos 3D não funciona bem no celular.\n" +
+      "• **Gerenciamento de abas:** alternar entre documentação, código e navegador exige mais paciência.\n\n" +
+      "**🧭 Veredito prático:**\n" +
+      "> Para aprender **lógica, Python, JavaScript, HTML/CSS e scripts**, o celular resolve muito bem (um teclado Bluetooth barato já dobra sua velocidade). Quando for entrar em projetos pesados ou back-end complexo, aí vale migrar para um PC.\n\n" +
+      "Você já está tentando programar algo no celular (como Termux ou HTML/JS) ou está escolhendo por qual linguagem começar?"
+  },
+  {
+    re: /\b(trabalh\w*|turno)\b.*\b(noite|noturno|dia|diurno)\b/,
+    titulo: "turno da noite vs turno do dia",
+    texto:
+      "⚖️ **Análise Concreta — Turno da noite vs Turno do dia**\n\n" +
+      "**🌙 Turno da noite — Prós e Contras:**\n" +
+      "• **Prós:** adicional noturno no salário, ambiente geralmente mais calmo/menos chefia em cima e menos trânsito.\n" +
+      "• **Contras:** desregula o ciclo circadiano (dormir de dia rende menos por luz e barulho) e reduz o tempo livre nos horários em que amigos/família estão acordados.\n\n" +
+      "**☀️ Turno do dia — Prós e Contras:**\n" +
+      "• **Prós:** sono alinhado ao ciclo natural, mais facilidade para resolver banco/médico/faculdade e vida social normal à noite.\n" +
+      "• **Contras:** perda do adicional noturno, ritmo mais corrido e mais cobrança/movimento.\n\n" +
+      "No seu caso, o que mais pesou nessa mudança: o horário de sono, a rotina fora do serviço ou a diferença no salário?"
+  },
+  {
+    re: /\b(faculdade|universidade)\b.*\b(sozinho|autodidata|curso)\b|\b(autodidata|sozinho)\b.*\bfaculdade\b/,
+    titulo: "faculdade vs estudar por conta própria",
+    texto:
+      "⚖️ **Análise Concreta — Faculdade vs Estudar por conta própria**\n\n" +
+      "**🎓 Faculdade:** dá diploma (ainda exigido em concursos e vagas de estágio), rede de contatos e base teórica — mas é mais lenta e nem sempre acompanha o mercado.\n" +
+      "**💻 Autodidata / Cursos práticos:** muito mais rápido para montar portfólio e aprender ferramentas atuais — mas exige disciplina e não abre portas de estágio formal.\n\n" +
+      "Você está olhando para área de tecnologia ou outra profissão?"
+  }
+];
 
-function analisarComparacaoOuProsContras(raw, ctx = {}) {
+function analisarComparacaoOuProsContras(raw) {
   const s = String(raw || "").trim();
   if (!s || s.startsWith("/") || s.length > 350) return null;
   const t = norm(s);
   if (!t) return null;
 
-  // 1) "Prós e contras de X" / "Vantagens e desvantagens de X"
+  for (const item of ANALISES_CONCRETAS) {
+    if (item.re.test(t) && /\b(pros|contras|vantagens|desvantagens|vale a pena|diferenca|compar|melhor|vs)\b/.test(t)) {
+      return { texto: item.texto, origem: "⚖️ análise concreta", ultimoTema: item.titulo };
+    }
+  }
+
   const mPros = s.match(/^(?:quais\s+(?:sao\s+)?(?:os\s+|as\s+)?)?(?:pr[oó]s\s+e\s+contras|vantagens\s+e\s+desvantagens|pontos\s+positivos\s+e\s+negativos)\s+(?:de|do|da|em)\s+(.+?)[?!.]*$/i);
   if (mPros) {
     const tema = mPros[1].trim();
     return {
-      texto: "⚖️ **Análise Equilibrada — " + tema + "**\n\n" +
-        "**✅ Pontos fortes (Prós):**\n" +
-        "• **Praticidade e ganho direto:** costuma acelerar o resultado quando aplicado no contexto certo.\n" +
-        "• **Aprendizado e flexibilidade:** permite testar rápido e ajustar conforme a necessidade real.\n\n" +
-        "**⚠️ Pontos de atenção (Contras):**\n" +
-        "• **Custo escondido ou curva de adaptação:** pode exigir tempo, manutenção ou disciplina para não virar frustração.\n" +
-        "• **Limitações de cenário:** nem sempre funciona igual para todos os objetivos ou orçamentos.\n\n" +
-        "**🧭 Critério prático para decidir:**\n" +
-        "> Se o benefício principal resolve uma dor que você tem **agora** e o custo de testar é baixo, vale avançar; se o risco for alto, faça um teste pequeno antes.\n\n" +
-        "Quer que eu pesquise detalhes específicos de **" + tema + "** ou aplique essa análise ao seu caso concreto?",
-      origem: "⚖️ análise estruturada"
+      pesquisarTema: "vantagens e desvantagens de " + tema,
+      ultimoTema: tema
     };
-  }
-
-  // 2) Pedidos abertos de organização / estratégia / melhoria ("como organizar minha rotina", "como melhorar nos estudos", etc.)
-  const mComo = t.match(/^(?:como\s+(?:eu\s+)?(?:posso\s+)?(?:organizar|melhorar|estruturar|planejar|comecar))\s+(?:a\s+|o\s+|os\s+|as\s+|meu\s+|minha\s+)?(.+)$/);
-  if (mComo && !/\b(codigo|site|html|css|js|python|moto|carro|carburador|pneu|baixar|instalar)\b/.test(t) && t.split(" ").length <= 12) {
-    const alvo = mComo[1].replace(/[?!.]+$/, "").trim();
-    if (alvo.length >= 4) {
-      return {
-        texto: "🧭 **Estratégia Prática para " + alvo + "**\n\n" +
-          "**1. Diagnóstico rápido (clareza antes de agir):**\n" +
-          "• Defina **1 objetivo principal** para os próximos 7 dias em vez de tentar mudar tudo de uma vez.\n\n" +
-          "**2. Plano em 3 blocos executáveis:**\n" +
-          "• **Base:** corte o que mais rouba tempo/energia sem dar retorno.\n" +
-          "• **Rotina mínima:** escolha uma ação de 15–20 minutos que você consiga cumprir mesmo em dias ruins.\n" +
-          "• **Revisão:** ao fim da semana, ajuste o que travou sem culpa.\n\n" +
-          "**3. O erro mais comum aqui:**\n" +
-          "> Montar um plano perfeito para o 'eu ideal' com energia infinita e abandonar no terceiro dia por excesso de metas.\n\n" +
-          "Se você me contar como está sua rotina atual em **" + alvo + "**, eu monto um passo a passo personalizado para você!",
-        origem: "🧠 estratégia ChatGPT+Claude"
-      };
-    }
   }
 
   return null;
