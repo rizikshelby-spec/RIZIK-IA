@@ -1,7 +1,6 @@
-/* BACH AI 5.2 - FATOS 2.7
+/* BACH AI 7.0 - FATOS 2.8
    Base de fatos verificados + distâncias espaciais/geográficas + respostas sobre a própria BACH.
-   Correções 2.7: libera termos curtos válidos (pi, sol, lua, dna, cpu, ram, pix) e adiciona
-   respostas diretas para fórmula de Pi, fruta do chocolate, membros do BTS, sereias e medidas comuns. */
+   Correções 2.8: impede "celular" de colidir com "célula" no stemmer e no corretor por distância 1. */
 
 const norm = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
   .replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
@@ -12,11 +11,12 @@ const SEM_VALOR = new Set(("qual quais quem quanto quantos quantas como onde qua
   "conte conta pode poderia favor pf entao ai tipo seria era passe passa manda mande quero preciso gostaria crie cria faca fazer ajuda ajude algum alguma uns umas pesquise pesquisa busque procure ensina ensine mostra mostre bach ate fica").split(" "));
 
 const CURTAS_VALIDAS = new Set(["pi", "sol", "lua", "dna", "adn", "pib", "cpu", "ram", "bit", "som", "pix", "bts"]);
+const NAO_CORRIGIR = new Set(["celular", "celulares", "miojo", "anime", "animes", "comida", "comidas", "mandar", "preparar", "estudar", "receita", "receitas"]);
 
 const stem = w => {
   w = w.replace(/(coes|oes|aes)$/, "ao");
   if (w.length > 4) w = w.replace(/s$/, "");
-  return w.length > 6 ? w.slice(0, 6) : w;
+  return w.length > 7 ? w.slice(0, 7) : w;
 };
 const toks = t => norm(t).split(" ").filter(w => w && !SEM_VALOR.has(w)).map(stem);
 
@@ -300,7 +300,7 @@ function lev(a, b) {
 }
 function consertar(lista) {
   return lista.map(w => {
-    if (w.length < 4 || VOC.has(w)) return w;
+    if (w.length < 4 || VOC.has(w) || NAO_CORRIGIR.has(w)) return w;
     let melhor = null, n = 0;
     for (const v of VOC) {
       if (Math.abs(v.length - w.length) > 1 || v.length < 4) continue;
