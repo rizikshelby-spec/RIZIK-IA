@@ -1,10 +1,10 @@
-/* BACH AI 7.1 — FUSÃO DE ESTILO (ChatGPT + Claude 100% Nativa)
- * - Elimina moldes genéricos/vagos em "Prós e contras" e "Como organizar/melhorar".
- * - Entrega análises concretas para temas comuns e encaminha temas inéditos para pesquisa real.
+/* BACH AI 7.2 — ESTILO UNIFICADO DA BACH AI (100% Nativo)
+ * Une estrutura prática, clareza objetiva, tom humano e análises concretas sem respostas vagas.
+ * Sem exibição ou dependência de outras IAs.
  */
 
 const K_STYLE = "bach_fusion_style_v1";
-const ESTILOS_VALIDOS = new Set(["fusion", "chatgpt", "claude"]);
+const ESTILOS_VALIDOS = new Set(["equilibrado", "estruturado", "direto"]);
 
 const SUGESTOES_INICIAIS = [
   { icon: "✈️", titulo: "Plano de viagem", prompt: "Faz um plano completo para viajar para Campos do Jordão" },
@@ -24,29 +24,35 @@ const norm = t => String(t || "").slice(0, 800).toLowerCase().normalize("NFD")
   .replace(/\s+/g, " ")
   .trim();
 
+function mapearEstilo(v) {
+  const e = String(v || "").toLowerCase().trim();
+  if (e === "fusion" || e === "fusao" || e === "hibrido" || e === "equilibrado" || e === "padrao") return "equilibrado";
+  if (e === "estruturado" || e === "pratico" || e === "chatgpt" || e === "gpt") return "estruturado";
+  if (e === "direto" || e === "natural" || e === "claude") return "direto";
+  return null;
+}
+
 function getEstilo() {
   try {
-    const v = String(localStorage.getItem(K_STYLE) || "fusion").toLowerCase();
-    return ESTILOS_VALIDOS.has(v) ? v : "fusion";
+    const mapped = mapearEstilo(localStorage.getItem(K_STYLE) || "equilibrado");
+    return ESTILOS_VALIDOS.has(mapped) ? mapped : "equilibrado";
   } catch {
-    return "fusion";
+    return "equilibrado";
   }
 }
 
 function setEstilo(estilo) {
-  const e = String(estilo || "").toLowerCase().trim();
-  const alvo = e === "fusao" || e === "hibrido" ? "fusion"
-    : e === "gpt" ? "chatgpt"
-    : ESTILOS_VALIDOS.has(e) ? e : null;
+  const alvo = mapearEstilo(estilo);
   if (!alvo) return null;
   try { localStorage.setItem(K_STYLE, alvo); } catch {}
   return alvo;
 }
 
 function labelEstilo(e = getEstilo()) {
-  if (e === "chatgpt") return "ChatGPT (Estruturado & Prático)";
-  if (e === "claude") return "Claude (Natural, Reflexivo & Direto)";
-  return "Fusão ChatGPT + Claude (Equilibrado)";
+  const m = mapearEstilo(e) || "equilibrado";
+  if (m === "estruturado") return "BACH Estruturado (Listas & Passos)";
+  if (m === "direto") return "BACH Natural (Direto & Fluido)";
+  return "BACH Equilibrado (Completo)";
 }
 
 function comando(raw) {
@@ -58,14 +64,14 @@ function comando(raw) {
   if (!arg || arg === "status") {
     return "✨ **ESTILO DA BACH AI (100% MOTOR PRÓPRIO)**\n\n" +
       "• Estilo ativo: **" + labelEstilo() + "**\n\n" +
-      "**Trocar comportamento:**\n" +
-      "• `/estilo fusion` — estrutura prática + tom humano e análise equilibrada\n" +
-      "• `/estilo chatgpt` — foco em listas, passos objetivos e próximos passos\n" +
-      "• `/estilo claude` — texto fluido, direto e empático";
+      "**Ajustar forma de responder:**\n" +
+      "• `/estilo equilibrado` — estrutura prática + tom humano e análise equilibrada\n" +
+      "• `/estilo estruturado` — foco em listas, passos objetivos e próximos passos\n" +
+      "• `/estilo direto` — texto fluido, direto e empático";
   }
 
   const novo = setEstilo(arg);
-  if (!novo) return "Escolha um estilo válido: `/estilo fusion`, `/estilo chatgpt` ou `/estilo claude`.";
+  if (!novo) return "Escolha um estilo válido: `/estilo equilibrado`, `/estilo estruturado` ou `/estilo direto`.";
   return "✅ Estilo alterado para **" + labelEstilo(novo) + "**!";
 }
 
@@ -102,7 +108,7 @@ function limparExcessoRobotico(txt) {
 }
 
 function modelarTexto(texto, opts = {}) {
-  const estilo = opts.estilo || getEstilo();
+  const estilo = mapearEstilo(opts.estilo) || getEstilo();
   const mood = opts.mood || "neutro";
   const origem = String(opts.origem || "");
   const serio = mood === "frustrado" || mood === "triste" || mood === "serio";
@@ -116,7 +122,7 @@ function modelarTexto(texto, opts = {}) {
   let out = partes.map(p => {
     if (p.tipo === "cod") return p.val;
     let t = p.val;
-    if (estilo === "claude" || estilo === "fusion") t = limparExcessoRobotico(t);
+    if (estilo === "direto" || estilo === "equilibrado") t = limparExcessoRobotico(t);
     if (!temCodigo && t.length > 380 && !/\n\s*[•\-\d*]/.test(t) && !/\n\n/.test(t)) {
       const frases = t.match(/[^.!?]+[.!?]+/g);
       if (frases && frases.length >= 3) {
@@ -127,7 +133,7 @@ function modelarTexto(texto, opts = {}) {
     return t;
   }).join("\n");
 
-  if (estilo === "chatgpt" && !serio && !temCodigo && out.length > 160 && !/[?!]\s*$/.test(out) && !/Fontes:/i.test(out)) {
+  if (estilo === "estruturado" && !serio && !temCodigo && out.length > 160 && !/[?!]\s*$/.test(out) && !/Fontes:/i.test(out)) {
     out += "\n\nSe quiser que eu aprofunde algum ponto ou dê exemplos práticos, é só pedir.";
   }
   return out;
@@ -204,7 +210,7 @@ function configAnimacao() {
   return {
     ativo: true,
     estilo: e,
-    chunkChars: e === "claude" ? 10 : 14,
+    chunkChars: e === "direto" ? 10 : 14,
     intervalMs: 14,
     limiteAnimar: 2600
   };
