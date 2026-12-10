@@ -1,6 +1,6 @@
-/* BACH AI 7.8 — RESOLVEDOR DE CONTEXTO E CO-REFERÊNCIA
- * Reescreve mensagens curtas/ambíguas usando os slots ativos do GerenciadorDialogo
- * ANTES de enviar para o roteador principal — evitando falhas de continuação.
+/* BACH AI 7.9 — RESOLVEDOR DE CONTEXTO E CO-REFERÊNCIA
+ * - Resolve opções pelo nome ("moto", "carro", "economico") e por ordinal ("1", "a primeira").
+ * - Só usa itensLista em catálogos reais e evita mandar código/conversa para pesquisa na web.
  */
 
 import { GerenciadorDialogo } from "./gerenciador_dialogo.js?v=78";
@@ -14,6 +14,20 @@ const norm = t => String(t || "").toLowerCase().normalize("NFD")
   .replace(/[^a-z0-9\s]/g, " ")
   .replace(/\s+/g, " ")
   .trim();
+
+function encontrarOpcaoPorNome(t, opcoes) {
+  if (!t || t.split(" ").length > 4 || !Array.isArray(opcoes) || !opcoes.length) return null;
+  for (const op of opcoes) {
+    const on = norm(op);
+    if (!on) continue;
+    if (t === on) return op;
+    const palavrasOp = on.split(" ").filter(w => w.length >= 4);
+    if (palavrasOp.some(w => t === w || t.split(" ").includes(w))) {
+      return op;
+    }
+  }
+  return null;
+}
 
 function resolver(raw, ctx = {}) {
   const s = String(raw || "").trim();
@@ -57,8 +71,12 @@ function resolver(raw, ctx = {}) {
     }
   }
 
-  // 3) Escolha ordinal quando a IA ofereceu opções ("raiada ou liga leve", "rápido ou caprichado")
+  // 3) Escolha por nome da opção ou por ordinal quando a IA ofereceu opções
   if (est.opcoesOferecidas?.length >= 2) {
+    const optNome = encontrarOpcaoPorNome(t, est.opcoesOferecidas);
+    if (optNome) {
+      return { reescrever: optNome };
+    }
     const ordMap = {
       "a primeira": 0, "o primeiro": 0, "primeira": 0, "primeiro": 0, "1": 0, "opcao 1": 0,
       "a segunda": 1, "o segundo": 1, "segunda": 1, "segundo": 1, "2": 1, "opcao 2": 1,
@@ -72,8 +90,8 @@ function resolver(raw, ctx = {}) {
     }
   }
 
-  // 4) Seleção de item de lista numerada (receitas, filmes, animes, buscas)
-  if (est.itensLista?.length >= 2) {
+  // 4) Seleção de item de lista numerada apenas para catálogos reais
+  if (est.itensLista?.length >= 2 && /^(recomendacao|culinaria|github|youtube)$/.test(est.ultimaAcao)) {
     const mOrd = t.match(/^(?:o|a|fala\s+(?:sobre|do|da)|me\s+fala\s+(?:sobre|do|da)|detalhes\s+(?:do|da)|receita\s+(?:do|da)|escolho\s+(?:o|a)|quero\s+(?:o|a))?\s*(primeiro|primeira|segundo|segunda|terceiro|terceira|quarto|quarta|quinto|quinta|[1-8])$/);
     if (mOrd) {
       const mapa = {
@@ -88,6 +106,7 @@ function resolver(raw, ctx = {}) {
       if (idx !== undefined && est.itensLista[idx]) {
         const item = est.itensLista[idx];
         if (est.ultimaAcao === "culinaria") return { reescrever: "receita de " + item };
+        if (est.ultimaAcao === "github") return { reescrever: "abrir " + (idx + 1) };
         return { reescrever: "me explica detalhes sobre " + item };
       }
     }
@@ -98,15 +117,15 @@ function resolver(raw, ctx = {}) {
     return { reescrever: "preço de " + est.assunto };
   }
 
-  // 6) Perguntas curtas de continuação ("por quê?", "como assim?", "explica melhor", "e depois?")
+  // 6) Perguntas curtas de continuação apenas em pesquisa/youtube/github
   if (est.assunto && t.split(" ").length <= 5) {
-    if (/^(?:por que|porque|como assim|nao entendi essa parte|explica isso|explica melhor|detalha isso|sem resumir)$/.test(t)) {
+    if (est.ultimaAcao === "pesquisa" && /^(?:por que|porque|como assim|nao entendi essa parte|explica isso|explica melhor|detalha isso|sem resumir)$/.test(t)) {
       return { reescrever: "aprofunde sobre " + est.assunto };
     }
     if (/^(?:e\s+depois|e\s+agora|proximo\s+passo|tem\s+mais|mais\s+detalhes)$/.test(t)) {
       if (est.ultimaAcao === "youtube") return { reescrever: "busca no youtube mais videos sobre " + est.assunto.replace(/^youtube\s+/i, "") };
       if (est.ultimaAcao === "github") return { reescrever: "procura no github " + est.assunto.replace(/^github\s+/i, "") };
-      return { reescrever: "aprofunde sobre " + est.assunto + " passo a passo" };
+      if (est.ultimaAcao === "pesquisa") return { reescrever: "aprofunde sobre " + est.assunto + " passo a passo" };
     }
   }
 
