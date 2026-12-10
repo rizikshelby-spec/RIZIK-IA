@@ -171,7 +171,7 @@ textarea#entrada{flex:1;min-width:0;min-height:44px;padding:10px 13px;border:1px
     <div class="hbrand">
       <div class="htitle">
         <h2>BACH AI 🧠</h2>
-        <span id="verBadge" title="Sobre e novidades">v7.3</span>
+        <span id="verBadge" title="Sobre e novidades">v7.4</span>
       </div>
       <div id="status">Carregando...</div>
     </div>
@@ -248,7 +248,7 @@ textarea#entrada{flex:1;min-width:0;min-height:44px;padding:10px 13px;border:1px
     <button class="dbtn" data-d="sobre">ℹ️ Sobre o App &amp; Atualizações</button>
     <div class="dinfo">
       <b>Criador:</b> Rizik<br>
-      <b>Versão:</b> 7.3<br>
+      <b>Versão:</b> 7.4<br>
       100% Própria • Inteligência unificada, memória contínua e pesquisa em tempo real.
     </div>
   </aside>
@@ -381,10 +381,10 @@ const [
   loadMod("dicionario.js", "./dicionario.js?v=5"),
   loadMod("historico.js", "./historico.js?v=72"),
   loadMod("base.js", "./base.js?v=72"),
-  loadMod("registry.js", "./registry.js?v=72"),
+  loadMod("registry.js", "./registry.js?v=74"),
   loadMod("llm.js", "./llm.js?v=72"),
-  loadMod("cerebro_avancado.js", "./cerebro_avancado.js?v=73"),
-  loadMod("autocorretor.js", "./autocorretor.js?v=72"),
+  loadMod("cerebro_avancado.js", "./cerebro_avancado.js?v=74"),
+  loadMod("autocorretor.js", "./autocorretor.js?v=74"),
   loadMod("revisor.js", "./revisor.js?v=3"),
   loadMod("editor_adm.js", "./editor_adm.js?v=63"),
   loadMod("erros_adm.js", "./erros_adm.js?v=2"),
@@ -406,7 +406,7 @@ const Dic = mDic.Dic || { detectar: () => null, consultar: async () => null };
 const Historico = mHist.Historico || { salvarAtual: () => {}, listar: () => ({ pagina: 1, paginas: 1, totalPaginas: 1, total: 0, atual: "", itens: [] }), abrir: () => null, nova: () => {}, apagar: () => null, limparTudo: () => {}, idAtual: () => "" };
 const Base = mBase.Base || { montar: async () => { throw new Error("base.js indisponível"); }, importar: () => 0 };
 const SkillRouter = mReg.SkillRouter || { handle: () => null, instructions: () => "", modePrompt: () => "" };
-const LLM = mLLM.LLM || { hasModel: () => false, command: () => null, label: () => "BACH AI 7.3 (Motor Próprio)", getConfig: () => ({ model: "BACH-AI-7.3", reasoningDepth: "normal" }) };
+const LLM = mLLM.LLM || { hasModel: () => false, command: () => null, label: () => "BACH AI 7.4 (Motor Próprio)", getConfig: () => ({ model: "BACH-AI-7.4", reasoningDepth: "normal" }) };
 const CerebroAvancado = mAv.CerebroAvancado || { responder: async () => null };
 const AutoCorretor = mAuto.AutoCorretor || { ehReclamacao: () => false, tratarExclamacao: () => null, processarSeguimentoDeCorrecao: () => null, registrarFalhaPublica: () => {}, analisarEPreparar: () => null, formatarChat: h => JSON.stringify(h), auditarChat: () => "Módulo autocorretor.js não carregado." };
 const Revisor = mRev.Revisor || { detectarPedidoDireto: () => null, avaliarSite: async () => "revisor.js não carregado.", revisarCodigoFiel: () => null, revisarPortugues: () => null };
@@ -443,7 +443,7 @@ const $ = id => document.getElementById(id);
 const chat = $("chat"), entrada = $("entrada"), botao = $("enviar"), status = $("status"), hist = $("hist"), sobreEl = $("sobre"), errosModal = $("errosModal");
 const HISTORY_KEY = "bach_chat_history_v1", KEY_TEMA = "bach_theme_v1", KEY_CRIADOR = "bach_creator_v1", KEY_ADM_HASH = "bach_adm_hash_v1", KEY_VER = "bach_last_version";
 const DEFAULT_ADM_HASH = "461e8ec592e737d05458eded7a914e6f5b57d1f27f75d735898789d3953844a8";
-const APP_VER = "7.3", APP_CRIADA = "2026", APP_ATUALIZADA = "10/12/2026";
+const APP_VER = "7.4", APP_CRIADA = "2026", APP_ATUALIZADA = "10/12/2026";
 const LONGO = 700;
 const BT = String.fromCharCode(96).repeat(3);
 const RE_BLOCO_RM = new RegExp(BT + "[\\s\\S]*?" + BT, "g");
@@ -989,7 +989,7 @@ function abrirSobre() {
     "<b>Versão atual:</b> v" + escHtml(APP_VER) + " (atualizada em " + escHtml(APP_ATUALIZADA) + ")<br>" +
     "<b>Ano de criação:</b> " + escHtml(APP_CRIADA) + "<br>" +
     "<b>Criador:</b> Rizik<br>" +
-    "<b>Motor:</b> " + escHtml(LLM.label ? LLM.label() : "BACH AI 7.3 (Motor Próprio)");
+    "<b>Motor:</b> " + escHtml(LLM.label ? LLM.label() : "BACH AI 7.4 (Motor Próprio)");
 
   const nov = mk("div", "scard");
   nov.innerHTML =
@@ -1363,6 +1363,7 @@ function ultimoBotTexto() {
 }
 function extrairTemaDoTextoBot(base) {
   const s = String(base || "");
+  if (/^===\s*(?:CONVERSA|CENTRAL)/i.test(s.trim()) || /👤 Você:[\s\S]*🧠 BACH:/i.test(s)) return "";
   const m1 = s.match(/An[áa]lise (?:Equilibrada|Concreta)\s*[—\-:]\s*([^\n*]+)/i);
   if (m1) return m1[1].replace(/\*\*/g, "").trim();
   const m2 = s.match(/detalhes espec[íi]ficos de \*\*([^*]+)\*\*/i);
@@ -1375,6 +1376,7 @@ function extrairTemaParaSeguir(texto) {
   const base = extrairTemaDoTextoBot(texto);
   if (base) return base;
   const s = String(texto || "");
+  if (/^===\s*(?:CONVERSA|CENTRAL)/i.test(s.trim()) || /👤 Você:[\s\S]*🧠 BACH:/i.test(s)) return "";
   const mAnime = s.match(/Animes (?:recomendados|encontrados)\s*(?:[—\-:]|\()\s*([^\n*)]+)/i);
   if (mAnime) return "animes " + mAnime[1].replace(/\*\*/g, "").trim();
   const mFilme = s.match(/Filmes (?:recomendados de|muito bem avaliados)\s*([^\n*:]*)/i);
@@ -1394,7 +1396,7 @@ async function seguir(texto) {
     falar(Fatos.enumerar(base) || "Não achei uma lista para numerar nessa resposta. 🤔", "bot", "🔢 formatação"); return true;
   }
   if (/^(?:me\s+)?(resuma|resume|resumir|resumo|mais curto|encurta|encurte|resumindo)( isso| tudo| a resposta| esse texto| essa foto| essa imagem)?$/.test(nt)) {
-    if (ultimoArquivo?.texto && /Guardei em:|Li o texto|Funções que encontrei|Texto que consegui ler|Texto encontrado|Texto visível/i.test(base)) {
+    if (ultimoArquivo?.texto && /Guardei em:|Li o texto|Funções que encontrei|Texto que consegui ler|Texto encontrado|Texto visível|Recebi o registro/i.test(base)) {
       const resp = Mente.responder("me resume", { alvo, history });
       if (resp?.texto) { falar(resp.texto, "bot", "📝 resumo do arquivo"); return true; }
     }
@@ -1574,6 +1576,33 @@ async function rotear(texto) {
     rodarAuditoria(); return;
   }
   if (/^(sobre|sobre a bach|versao|sobre o app)$/i.test(tn)) { abrirSobre(); return; }
+
+  // Intercepta textos longos, códigos e registros de conversa colados ANTES de qualquer roteador de fala curta
+  const ehLogColado = /^===\s*(?:CONVERSA|CENTRAL)/i.test(texto.trim()) || /👤 Você:[\s\S]*🧠 BACH:/i.test(texto);
+  const ehTextoLongo = !texto.trim().startsWith("/") && (
+    ehLogColado ||
+    texto.length > 600 ||
+    (Saber.isCode(texto) && texto.length > 140) ||
+    (texto.split("\n").length >= 5 && texto.length > 220)
+  );
+  if (ehTextoLongo) {
+    if (ehLogColado) {
+      const a = Arquivos.salvar({ nome: "conversa-colada", pasta: Mente.pasta("Textos"), texto, resumo: "Registro de conversa colado" });
+      ultimoArquivo = { nome: a.nome, texto }; Mente.setTexto(a.nome, texto);
+      ultimaImagem = null; ultimaMidiaInfo = null; ultimoTema = null;
+      Mente.limparTema?.();
+      falar("📋 Recebi o registro da conversa (" + texto.split("\n").length + " linhas) e guardei em **" + a.pasta + "/" + a.nome + "**.\n💡 Se quiser testar alguma pergunta dele aqui, mande ela sozinha — ou digite `/auditar` para analisar os erros.", "bot", "📄 log de conversa");
+      return;
+    }
+    const cod = Saber.isCode(texto), leitura = Saber.lerTexto(texto);
+    const a = Arquivos.salvar({ texto, pasta: Mente.pasta(cod ? "Códigos" : "Textos"), resumo: leitura.slice(0, 300) });
+    ultimoArquivo = { nome: a.nome, texto }; Mente.setTexto(a.nome, texto);
+    ultimaImagem = null; ultimaMidiaInfo = null;
+    RizikBrain.logTopic(a.nome);
+    const revExtra = cod ? "\n\n" + Revisor.revisarCodigoFiel(texto) : "";
+    falar(leitura + revExtra + "\n\n📁 Guardei em: " + a.pasta + "/" + a.nome + "\nVeja tudo com /arquivos\n💡 Agora pergunte: “explica”, “cadeia de códigos”, “resume”, “/rag pergunta”, “/revisar” ou “/executar”.");
+    return;
+  }
 
   if (ExecutorSandbox.detectarPedido(texto)) {
     passo("▶️ Executando em sandbox isolado...");
