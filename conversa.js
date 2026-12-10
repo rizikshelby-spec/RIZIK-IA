@@ -1,7 +1,6 @@
-/* BACH AI 7.2 — Conversa Inteligente, Consciente & Empática
- * - Mantém consciência do último tópico, lista de itens e pergunta pendente do bot (sem precisar marcar ↩).
- * - Corrige falso positivo de "erro/errei" em frases como "Outro erro".
- * - Linguagem natural, estruturada e direta.
+/* BACH AI 7.5 — Conversa Inteligente, Consciente & Empática
+ * - Aceita "Bem e o seu", "Tudo bem e o seu", "To falando com você" e respostas naturais.
+ * - Mantém consciência do último tópico, lista de itens e pergunta pendente do bot.
  */
 
 import { RizikBrain } from "./brain.js?v=71";
@@ -467,28 +466,26 @@ function responderPerguntaPendente(t, raw, ctx, sess) {
     }
   }
 
-  if (/como (?:voce|vc) (?:ta|esta)|como (?:estao|ta) (?:as coisas|seu dia)|tudo certo por ai|o que voce esta fazendo|novidade/.test(qBot)) {
+  if (/como (?:voce|vc) (?:ta|esta)|como (?:estao|ta) (?:as coisas|seu dia)|como esta seu dia|tudo certo por ai|o que voce esta fazendo|novidade/.test(qBot)) {
     if (/^(?:nao(?:\s+muito)?|nada bem|mal|muito mal|triste|pessim[oa]|horrivel|uma bosta|uma merda|cansad[oa]|exaust[oa]|desanimad[oa]|ansios[oa]|estressad[oa]|chatead[oa]|zoad[oa]|quebrad[oa]|acabado|acabada|pra baixo)$/.test(t)) {
       RizikBrain.updateSessionState?.({ lastBotQuestion: "", emotion: /cansad|exaust/.test(t) ? "cansado" : "triste" });
       return "Sinto muito ouvir isso. O que aconteceu hoje para pesar desse jeito?";
     }
-    if (/^(sim|tudo(?:\s+(?:sim|bem|certo|bom|otimo|tranquilo|de boa))?)(?:\s*,?\s*(?:e\s+(?:ai|por ai|voce|com voce)))?$/.test(t) ||
-        /^(?:bem|otim[oa]|tranquil[oa]|de boa|suave|beleza|indo|nada(?:\s+demais)?)\s*,?\s*(?:e\s+(?:ai|por ai|voce|com voce))$/.test(t)) {
+    if (/^(?:sim|tudo(?:\s+(?:sim|bem|certo|bom|otimo|tranquilo|de boa))?|bem|otim[oa]|tranquil[oa]|de boa|suave|beleza|indo|nada(?:\s+demais)?)(?:\s*,?\s*(?:e\s+(?:ai|por ai|voce|com voce|o seu|o teu|a sua)))?$/.test(t)) {
       RizikBrain.updateSessionState?.({ lastBotQuestion: "" });
-      return /\be\s+(?:ai|por ai|voce|com voce)$/.test(t)
-        ? "Tudo ótimo por aqui também. O que você anda fazendo hoje?"
-        : "Que bom. Se surgir alguma dúvida, projeto ou assunto para conversar, é só falar.";
+      return /\be\s+(?:ai|por ai|voce|com voce|o seu|o teu|a sua)$/.test(t)
+        ? "O meu está ótimo também" + (ctx.nome ? ", " + ctx.nome : "") + "! Em que posso te ajudar hoje?"
+        : "Que bom! Se surgir alguma dúvida, projeto ou assunto para conversar, é só falar.";
     }
     if (/^(corrido|puxado|cansativo|pesado|dificil|complicado|osso|uma correria|agitado|arrastado|chato|tedioso)$/.test(t)) {
       RizikBrain.updateSessionState?.({ lastBotQuestion: "" });
       return "Dias puxados assim sugam bastante energia. Foi algo pontual de hoje ou rotina acumulada?";
     }
-    if (/^(tranquilo|calmo|de boa|suave|normal|otimo|bom|bem|indo|vai indo|mais ou menos|nada|descansando|trabalhando|estudando)$/.test(t)) {
+    if (/^(mais ou menos|descansando|trabalhando|estudando)$/.test(t)) {
       RizikBrain.updateSessionState?.({ lastBotQuestion: "" });
       if (t === "mais ou menos") return "Algo específico deixou o dia meio atravessado ou é só cansaço?";
       if (t === "trabalhando") return "Bom trabalho por aí. Se precisar de alguma ajuda prática no meio do expediente, só chamar.";
       if (t === "estudando") return "Ótimo foco! Se quiser revisar conteúdo, tirar dúvidas ou testar um `/flashcard`, estou aqui.";
-      return "Que bom que está tranquilo. Fico à disposição para o que precisar.";
     }
   }
 
@@ -540,7 +537,6 @@ function responderPerguntaPendente(t, raw, ctx, sess) {
     }
   }
 
-  // Fallback inteligente para qualquer pergunta aberta que a BACH fez no turno anterior
   if (/^(?:sim|ja|ja tentei|ja fiz|tentei|tenho|quero|pode|claro|com certeza)$/.test(t)) {
     RizikBrain.updateSessionState?.({ lastBotQuestion: "" });
     return lastTopic
@@ -571,6 +567,9 @@ function entenderFalaLivre(t, raw, ctx) {
     return null;
   }
 
+  if (/^(?:(?:eu\s+)?(?:to|estou|tou)\s+falando\s+com\s+(?:voce|vc)|e\s+com\s+(?:voce|vc)\s+mesmo|responde\s+para\s+mim)$/.test(t)) {
+    return "Estou aqui te ouvindo! Pode mandar direto o que você quer conversar ou perguntar.";
+  }
   if (/^(?:o que|oq)\s+(?:voce|vc)\s+(?:ta|esta)\s+fazendo\b/.test(t)) {
     return "Estou por aqui aguardando a próxima conversa ou tarefa sua. E você, o que está fazendo agora?";
   }
@@ -718,8 +717,8 @@ function responder(texto, ctx = {}) {
   const pendResp = responderPerguntaPendente(t, raw, ctx, sess);
   if (pendResp) return pendResp;
 
-  if (/^(?:(?:sim|tudo(?:\s+(?:bem|certo|bom|otim[oa]|tranquil[oa]|de boa))?|bem|otim[oa]|tranquil[oa]|de boa|suave|beleza|indo|nada(?:\s+demais)?)\s*,?\s*)?(?:e\s+(?:ai|por ai|voce|com voce))$/.test(t)) {
-    return "Tudo bem por aqui! Como estão as coisas do seu lado?";
+  if (/^(?:(?:sim|tudo(?:\s+(?:bem|certo|bom|otim[oa]|tranquil[oa]|de boa))?|bem|otim[oa]|tranquil[oa]|de boa|suave|beleza|indo|nada(?:\s+demais)?)\s*,?\s*)?(?:e\s+(?:ai|por ai|voce|com voce|o seu|o teu|a sua))$/.test(t)) {
+    return "Tudo bem por aqui" + n + "! Em que posso te ajudar hoje?";
   }
 
   if (/\b(lembra do inicio|lembra do comeco|do que ja falamos|do que nos falamos|resumo da conversa|inicio da conversa|tudo que falamos|comeco da conversa|o que eu disse|o que eu falei antes|voce esqueceu|vc lembra de mim)\b/.test(t)) {
@@ -846,8 +845,8 @@ function responder(texto, ctx = {}) {
     const q = /bom dia|good morning|buenos dias/.test(t) ? "manha" : /boa tarde|good afternoon|buenas tardes/.test(t) ? "tarde" : "noite";
     return SAUD[q][0].replace("!", "") + n + "! Tudo certo por aí?";
   }
-  if (/^(?:bem e voce|tudo bem e voce|to bem e voce|estou bem e voce)$/.test(t)) {
-    return "Tudo ótimo por aqui também. O que você anda fazendo hoje?";
+  if (/^(?:bem e voce|tudo bem e voce|to bem e voce|estou bem e voce|bem e o seu|tudo bem e o seu|to bem e o seu)$/.test(t)) {
+    return "Tudo ótimo por aqui também" + n + "! Em que posso ajudar hoje?";
   }
   if (/^(tudo bem|como (voce )?(vai|esta|ta|anda)|tudo certo|tudo bom|beleza|como vai voce|how are you|como estas)( bach)?$/.test(t)) {
     return "Tudo bem por aqui" + n + ". Como está sendo o seu dia?";
