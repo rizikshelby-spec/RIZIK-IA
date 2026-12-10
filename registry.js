@@ -1,18 +1,18 @@
-/* BACH AI 7.6 — Orquestrador Central dos Departamentos (38), Modos & Watchdog AutoGuard
- * 100% BACH AI própria (sem IAs externas).
+/* BACH AI 7.8 — Orquestrador Central dos Departamentos, Modos & Watchdog AutoGuard
+ * Todos os imports alinhados em ?v=78.
  */
 
-import { AutoGuard } from "./autoguard.js?v=76";
-import { Intelligence } from "./intelligence.js?v=76";
-import { Personality } from "./personality.js?v=76";
-import { Creativity } from "./creativity.js?v=76";
-import { Planning } from "./planning.js?v=76";
-import { Security } from "./security.js?v=76";
-import { Units } from "./units.js?v=76";
-import { Finance } from "./finance.js?v=76";
-import { Science } from "./science.js?v=76";
-import { Education } from "./education.js?v=76";
-import { Automation } from "./automation.js?v=76";
+import { AutoGuard } from "./autoguard.js?v=78";
+import { Intelligence } from "./intelligence.js?v=78";
+import { Personality } from "./personality.js?v=78";
+import { Creativity } from "./creativity.js?v=78";
+import { Planning } from "./planning.js?v=78";
+import { Security } from "./security.js?v=78";
+import { Units } from "./units.js?v=78";
+import { Finance } from "./finance.js?v=78";
+import { Science } from "./science.js?v=78";
+import { Education } from "./education.js?v=78";
+import { Automation } from "./automation.js?v=78";
 
 let utilHandle = null;
 let convTextoHandle = null;
@@ -24,14 +24,14 @@ let saberesProHandle = null;
 let praticasHandle = null;
 
 const prontoModulos = Promise.allSettled([
-  import("./utilidades.js?v=76").then(m => { if (m?.Utilidades?.handle) utilHandle = m.Utilidades.handle; }),
-  import("./conversor_texto.js?v=76").then(m => { if (m?.ConversorTexto?.handle) convTextoHandle = m.ConversorTexto.handle; }),
-  import("./saude_bemestar.js?v=76").then(m => { if (m?.SaudeBemEstar?.handle) saudeHandle = m.SaudeBemEstar.handle; }),
-  import("./estudos.js?v=76").then(m => { if (m?.Estudos?.handle) estudosHandle = m.Estudos.handle; }),
-  import("./dev_ferramentas.js?v=76").then(m => { if (m?.DevFerramentas?.handle) devHandle = m.DevFerramentas.handle; }),
-  import("./programacao_termux.js?v=76").then(m => { if (m?.ProgramacaoTermux?.handle) progTermuxHandle = m.ProgramacaoTermux.handle; }),
-  import("./saberes_pro.js?v=76").then(m => { if (m?.SaberesPro?.handle) saberesProHandle = m.SaberesPro.handle; }),
-  import("./praticas.js?v=76").then(m => { if (m?.Praticas?.handle) praticasHandle = m.Praticas.handle; })
+  import("./utilidades.js?v=78").then(m => { if (m?.Utilidades?.handle) utilHandle = m.Utilidades.handle; }),
+  import("./conversor_texto.js?v=78").then(m => { if (m?.ConversorTexto?.handle) convTextoHandle = m.ConversorTexto.handle; }),
+  import("./saude_bemestar.js?v=78").then(m => { if (m?.SaudeBemEstar?.handle) saudeHandle = m.SaudeBemEstar.handle; }),
+  import("./estudos.js?v=78").then(m => { if (m?.Estudos?.handle) estudosHandle = m.Estudos.handle; }),
+  import("./dev_ferramentas.js?v=78").then(m => { if (m?.DevFerramentas?.handle) devHandle = m.DevFerramentas.handle; }),
+  import("./programacao_termux.js?v=78").then(m => { if (m?.ProgramacaoTermux?.handle) progTermuxHandle = m.ProgramacaoTermux.handle; }),
+  import("./saberes_pro.js?v=78").then(m => { if (m?.SaberesPro?.handle) saberesProHandle = m.SaberesPro.handle; }),
+  import("./praticas.js?v=78").then(m => { if (m?.Praticas?.handle) praticasHandle = m.Praticas.handle; })
 ]);
 
 await prontoModulos;
@@ -43,7 +43,7 @@ const DEPARTMENTS = [
   { id: "inteligencia", name: "1. Inteligência e raciocínio", status: "LOCAL", control: true, skills: "Raciocínio lógico, resolução de problemas, cálculo seguro e análise de situações." },
   { id: "personalidade", name: "2. Personalidade e piadas interativas", status: "LOCAL", control: true, skills: "Piadas interativas que esperam sua resposta, humor adaptativo e estilo próprio da BACH." },
   { id: "memoria", name: "3. Memória e aprendizado", status: "ATIVO", control: false, skills: "Memória de longo prazo, contexto do início ao fim, ensinamentos, correções e histórico." },
-  { id: "pesquisa", name: "4. Conhecimento e pesquisa", status: "ONLINE", control: false, skills: "Pesquisa na internet, notícias, Wikipédia e comparação de fontes." },
+  { id: "pesquisa", name: "4. Conhecimento e pesquisa", status: "ONLINE", control: false, skills: "Pesquisa multi-motores (Bing, Yahoo BR, Wikipédia, Wikidata, DDG) e notícias." },
   { id: "ciencias", name: "5. Ciências e matemática", status: "LOCAL", control: true, skills: "Matemática, fórmulas físicas, química, biologia e lógica." },
   { id: "criatividade", name: "6. Criatividade", status: "LOCAL", control: true, skills: "Histórias, personagens, ideias, roteiros e textos originais." },
   { id: "tecnologia", name: "7. Programação e tecnologia", status: "ATIVO", control: false, skills: "JavaScript, HTML, CSS, Python, SQL, criação de apps e revisão de código." },
@@ -54,7 +54,7 @@ const DEPARTMENTS = [
   { id: "evolucao", name: "12. Evolução da BACH", status: "CATÁLOGO", control: false, skills: "Diagnóstico, monitoramento de desempenho, backup /basedados e controle de módulos." },
   { id: "games", name: "13. Games", status: "ATIVO", control: false, skills: "Jogos no chat (forca, velha, quiz, adivinhação) e scripts de criação." },
   { id: "entretenimento", name: "14. Entretenimento", status: "ATIVO + ONLINE", control: false, skills: "Filmes por gênero, séries ao vivo (TVmaze) e animes (Jikan)." },
-  { id: "musica", name: "15. Música", status: "ATIVO", control: false, skills: "Recomendações por gênero brasileiro e internacional." },
+  { id: "musica", name: "15. Música", status: "ATIVO", control: false, skills: "Recomendações por gênero e busca/download de áudios livres (Openverse/Archive)." },
   { id: "redes", name: "16. Redes sociais", status: "ATIVO", control: false, skills: "Boas práticas, legendas, bios e segurança digital." },
   { id: "saude", name: "17. Saúde", status: "EDUCACIONAL", control: false, skills: "Educação em saúde sem substituir diagnóstico profissional." },
   { id: "financas", name: "18. Finanças", status: "LOCAL", control: true, skills: "Juros simples e compostos, método 50-30-20 e noções financeiras." },
@@ -77,7 +77,9 @@ const DEPARTMENTS = [
   { id: "rede-neural", name: "35. Rede Neural Própria", status: "NEURAL", control: false, skills: "MLP com backpropagation, n-gramas e pesos treinados no próprio projeto." },
   { id: "nlu-nuvem", name: "36. NLU Neural & Nuvem D1", status: "NUVEM + LOCAL", control: false, skills: "Entendimento livre, autoaprendizado por reformulação e coleta na Cloudflare D1." },
   { id: "praticas", name: "37. Práticas reais (Mecânica, Saúde, Viagem, Culinária, Cotidiano e Locais)", status: "ATIVO", control: true, skills: "Mecânica, primeiros socorros/saúde, raciocínio cotidiano, roteiros de viagem, comidas e mapas locais." },
-  { id: "fusao-estilo", name: "38. Estilo Unificado BACH AI", status: "ATIVO", control: false, skills: "Modelagem estruturada, tom natural, análise concreta e alternância /estilo." }
+  { id: "fusao-estilo", name: "38. Estilo Unificado BACH AI", status: "ATIVO", control: false, skills: "Modelagem estruturada, tom natural, análise concreta e alternância /estilo." },
+  { id: "buscador-midia-github", name: "39. YouTube, GitHub & Músicas Livres", status: "ONLINE", control: false, skills: "Busca YouTube (3 métodos), repositórios/scripts GitHub e áudios/fotos Openverse." },
+  { id: "gerenciador-dialogo", name: "40. Gerenciador de Diálogo (DST + Coreferência)", status: "ATIVO", control: false, skills: "Rastreamento de slots da conversa, resolução de respostas curtas e continuidade natural." }
 ];
 
 const AJUDA_FERRAMENTAS = {
@@ -121,7 +123,7 @@ function enabled(id) {
 }
 
 function listModules() {
-  return "🧠 BACH AI 7.6 — DEPARTAMENTOS (" + DEPARTMENTS.length + ")\n\n" +
+  return "🧠 BACH AI 7.8 — DEPARTAMENTOS (" + DEPARTMENTS.length + ")\n\n" +
     DEPARTMENTS.map(d => {
       const flag = d.control ? (enabled(d.id) ? "🟢" : "⚪") : "🔹";
       return flag + " " + d.name + "\n   ID: " + d.id + " • " + d.status + "\n   " + d.skills;
@@ -353,7 +355,7 @@ function modePrompt(mode = "auto") {
 function instructions() {
   return `REGRAS DA BACH AI (MOTOR PRÓPRIO):
 - 100% independente de IAs externas.
-- Usa memória contínua, rede neural própria, guias práticos e pesquisa web verificada.`;
+- Usa memória contínua, Gerenciador de Diálogo (DST), rede neural própria, buscadores YouTube/GitHub/mídias e pesquisa web multi-motores.`;
 }
 
 export const SkillRouter = {
