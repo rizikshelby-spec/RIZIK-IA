@@ -1,18 +1,18 @@
-/* BACH AI 7.4 — Orquestrador Central dos Departamentos (38), Modos & Watchdog AutoGuard
+/* BACH AI 7.6 — Orquestrador Central dos Departamentos (38), Modos & Watchdog AutoGuard
  * 100% BACH AI própria (sem IAs externas).
  */
 
-import { AutoGuard } from "./autoguard.js?v=2";
-import { Intelligence } from "./intelligence.js?v=2";
-import { Personality } from "./personality.js?v=2";
-import { Creativity } from "./creativity.js?v=1";
-import { Planning } from "./planning.js?v=1";
-import { Security } from "./security.js?v=1";
-import { Units } from "./units.js?v=2";
-import { Finance } from "./finance.js?v=1";
-import { Science } from "./science.js?v=1";
-import { Education } from "./education.js?v=1";
-import { Automation } from "./automation.js?v=1";
+import { AutoGuard } from "./autoguard.js?v=76";
+import { Intelligence } from "./intelligence.js?v=76";
+import { Personality } from "./personality.js?v=76";
+import { Creativity } from "./creativity.js?v=76";
+import { Planning } from "./planning.js?v=76";
+import { Security } from "./security.js?v=76";
+import { Units } from "./units.js?v=76";
+import { Finance } from "./finance.js?v=76";
+import { Science } from "./science.js?v=76";
+import { Education } from "./education.js?v=76";
+import { Automation } from "./automation.js?v=76";
 
 let utilHandle = null;
 let convTextoHandle = null;
@@ -24,14 +24,14 @@ let saberesProHandle = null;
 let praticasHandle = null;
 
 const prontoModulos = Promise.allSettled([
-  import("./utilidades.js?v=73").then(m => { if (m?.Utilidades?.handle) utilHandle = m.Utilidades.handle; }),
-  import("./conversor_texto.js?v=1").then(m => { if (m?.ConversorTexto?.handle) convTextoHandle = m.ConversorTexto.handle; }),
-  import("./saude_bemestar.js?v=1").then(m => { if (m?.SaudeBemEstar?.handle) saudeHandle = m.SaudeBemEstar.handle; }),
-  import("./estudos.js?v=1").then(m => { if (m?.Estudos?.handle) estudosHandle = m.Estudos.handle; }),
-  import("./dev_ferramentas.js?v=1").then(m => { if (m?.DevFerramentas?.handle) devHandle = m.DevFerramentas.handle; }),
-  import("./programacao_termux.js?v=4").then(m => { if (m?.ProgramacaoTermux?.handle) progTermuxHandle = m.ProgramacaoTermux.handle; }),
-  import("./saberes_pro.js?v=1").then(m => { if (m?.SaberesPro?.handle) saberesProHandle = m.SaberesPro.handle; }),
-  import("./praticas.js?v=74").then(m => { if (m?.Praticas?.handle) praticasHandle = m.Praticas.handle; })
+  import("./utilidades.js?v=76").then(m => { if (m?.Utilidades?.handle) utilHandle = m.Utilidades.handle; }),
+  import("./conversor_texto.js?v=76").then(m => { if (m?.ConversorTexto?.handle) convTextoHandle = m.ConversorTexto.handle; }),
+  import("./saude_bemestar.js?v=76").then(m => { if (m?.SaudeBemEstar?.handle) saudeHandle = m.SaudeBemEstar.handle; }),
+  import("./estudos.js?v=76").then(m => { if (m?.Estudos?.handle) estudosHandle = m.Estudos.handle; }),
+  import("./dev_ferramentas.js?v=76").then(m => { if (m?.DevFerramentas?.handle) devHandle = m.DevFerramentas.handle; }),
+  import("./programacao_termux.js?v=76").then(m => { if (m?.ProgramacaoTermux?.handle) progTermuxHandle = m.ProgramacaoTermux.handle; }),
+  import("./saberes_pro.js?v=76").then(m => { if (m?.SaberesPro?.handle) saberesProHandle = m.SaberesPro.handle; }),
+  import("./praticas.js?v=76").then(m => { if (m?.Praticas?.handle) praticasHandle = m.Praticas.handle; })
 ]);
 
 await prontoModulos;
@@ -76,7 +76,7 @@ const DEPARTMENTS = [
   { id: "erros-adm", name: "34. Central de erros ADM", status: "ATIVO", control: false, skills: "Captura automática de falhas do público com busca, seleção, exclusão e cópia no ADM." },
   { id: "rede-neural", name: "35. Rede Neural Própria", status: "NEURAL", control: false, skills: "MLP com backpropagation, n-gramas e pesos treinados no próprio projeto." },
   { id: "nlu-nuvem", name: "36. NLU Neural & Nuvem D1", status: "NUVEM + LOCAL", control: false, skills: "Entendimento livre, autoaprendizado por reformulação e coleta na Cloudflare D1." },
-  { id: "praticas", name: "37. Práticas reais (Mecânica, Saúde, Viagem, Culinária e Locais)", status: "ATIVO", control: true, skills: "Mecânica de moto/carro, primeiros socorros/saúde, roteiros de viagem, comidas diferentes e mapas locais." },
+  { id: "praticas", name: "37. Práticas reais (Mecânica, Saúde, Viagem, Culinária, Cotidiano e Locais)", status: "ATIVO", control: true, skills: "Mecânica, primeiros socorros/saúde, raciocínio cotidiano, roteiros de viagem, comidas e mapas locais." },
   { id: "fusao-estilo", name: "38. Estilo Unificado BACH AI", status: "ATIVO", control: false, skills: "Modelagem estruturada, tom natural, análise concreta e alternância /estilo." }
 ];
 
@@ -121,7 +121,7 @@ function enabled(id) {
 }
 
 function listModules() {
-  return "🧠 BACH AI 7.4 — DEPARTAMENTOS (" + DEPARTMENTS.length + ")\n\n" +
+  return "🧠 BACH AI 7.6 — DEPARTAMENTOS (" + DEPARTMENTS.length + ")\n\n" +
     DEPARTMENTS.map(d => {
       const flag = d.control ? (enabled(d.id) ? "🟢" : "⚪") : "🔹";
       return flag + " " + d.name + "\n   ID: " + d.id + " • " + d.status + "\n   " + d.skills;
