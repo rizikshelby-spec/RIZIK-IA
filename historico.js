@@ -1,11 +1,14 @@
-/* BACH AI 5.5 - HISTÓRICO 1.2
-   Guarda as conversas preservando códigos recentes (até 40 KB) e reduzindo graciosamente só se a cota acabar. */
+/* BACH AI 7.2 - HISTÓRICO 2.0
+   Guarda as conversas preservando códigos recentes (até 40 KB), evita títulos com comandos secretos
+   (como /adm) e organiza por período (Hoje, Ontem, Últimos 7 dias, Anteriores). */
 
 const KEY = "bach_sessoes_v1", KEY_ATUAL = "bach_conv_atual";
-export const PAGINAS = 10, POR_PAGINA = 10, MAXIMO = PAGINAS * POR_PAGINA;
+export const PAGINAS = 10, POR_PAGINA = 12, MAXIMO = PAGINAS * POR_PAGINA;
 
 const norm = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+const RE_TITULO_OCULTO = /^\/(?:adm|admsenha|gerarhash|ghconfig|chave)\b|•{4,}/i;
 
 function carregar() {
   try {
@@ -53,11 +56,54 @@ function idAtual() {
   }
 }
 
+function limparTextoTitulo(t) {
+  return String(t || "")
+    .replace(/^📎\s*/, "Arquivo: ")
+    .replace(/```[\s\S]*?```/g, "[código]")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 function titulo(msgs) {
-  const u = msgs.find(m => m.type === "user" && String(m.text).trim());
-  if (!u) return "Conversa nova";
-  const t = String(u.text).replace(/^📎\s*/, "Arquivo: ").replace(/\s+/g, " ").trim();
-  return t.length > 48 ? t.slice(0, 47) + "…" : t;
+  const candidatas = (msgs || []).filter(m =>
+    m && m.type === "user" && String(m.text || "").trim() && !RE_TITULO_OCULTO.test(String(m.text).trim())
+  );
+  const u = candidatas[0];
+  if (!u) {
+    const temAdm = (msgs || []).some(m => m && m.type === "user" && RE_TITULO_OCULTO.test(String(m.text || "")));
+    return temAdm ? "Sessão administrativa" : "Conversa nova";
+  }
+  const t = limparTextoTitulo(u.text);
+  return t.length > 52 ? t.slice(0, 51) + "…" : (t || "Conversa nova");
+}
+
+function previaUltima(msgs) {
+  for (let i = msgs.length - 1; i >= 0; i--) {
+    const m = msgs[i];
+    if (!m || !m.text) continue;
+    const raw = String(m.text).trim();
+    if (!raw || RE_TITULO_OCULTO.test(raw)) continue;
+    const limpo = raw
+      .replace(/```[\s\S]*?```/g, "[código]")
+      .replace(/[*_`#>]/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!limpo) continue;
+    return (m.type === "user" ? "Você: " : "BACH: ") + (limpo.length > 64 ? limpo.slice(0, 63) + "…" : limpo);
+  }
+  return "";
+}
+
+function grupoData(ts) {
+  const agora = new Date();
+  const hoje0 = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate()).getTime();
+  const ontem0 = hoje0 - 86400000;
+  const sem0 = hoje0 - 6 * 86400000;
+  const em = Number(ts) || 0;
+  if (em >= hoje0) return "Hoje";
+  if (em >= ontem0) return "Ontem";
+  if (em >= sem0) return "Últimos 7 dias";
+  return "Anteriores";
 }
 
 function salvarAtual(msgs) {
@@ -91,20 +137,27 @@ function listar(pagina = 1, termo = "") {
   const t = norm(termo).trim();
   let l = ordenar(carregar());
   if (t) l = l.filter(s => norm(s.titulo).includes(t) || s.msgs.some(m => norm(m.text).includes(t)));
-  const totalPaginas = Math.max(1, Math.ceil(l.length / POR_PAGINA));
-  const p = Math.min(Math.max(1, pagina | 0), PAGINAS);
+  const totalPaginas = Math.min(PAGINAS, Math.max(1, Math.ceil(l.length / POR_PAGINA)));
+  const p = Math.min(Math.max(1, pagina | 0), totalPaginas);
   return {
     pagina: p,
-    paginas: PAGINAS,
-    totalPaginas: Math.min(totalPaginas, PAGINAS),
+    paginas: totalPaginas,
+    totalPaginas,
     total: l.length,
     atual: idAtual(),
-    itens: l.slice((p - 1) * POR_PAGINA, p * POR_PAGINA).map(s => ({
-      id: s.id,
-      titulo: s.titulo,
-      em: s.em,
-      qtd: s.msgs.length
-    }))
+    itens: l.slice((p - 1) * POR_PAGINA, p * POR_PAGINA).map(s => {
+      const titLimpo = RE_TITULO_OCULTO.test(String(s.titulo || ""))
+        ? titulo(s.msgs || [])
+        : s.titulo;
+      return {
+        id: s.id,
+        titulo: titLimpo,
+        previa: previaUltima(s.msgs || []),
+        grupo: grupoData(s.em),
+        em: s.em,
+        qtd: (s.msgs || []).length
+      };
+    })
   };
 }
 
