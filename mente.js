@@ -1,7 +1,8 @@
-/* BACH AI 7.1 — MENTE 4.5 (Alinhado saber.js?v=71 + Anti-Pesquisa-Aleatória)
- * - Alinhado com ./saber.js?v=71.
- * - Impede perguntas conversacionais ("poderia mandar", "aprofunde no...", "o que eu faço")
- *   de virarem busca aleatória na web/Wikipédia.
+/* BACH AI 7.3 — MENTE 4.6
+ * - Corrige corte de "quanto tempo" -> "po" (adiciona fronteira de palavra \b).
+ * - Reconhece perguntas com "é possível", "tem como", "dá pra".
+ * - Não sequestra "mudar de assunto", "em que ano estamos" nem "falta quantos dias".
+ * - Ajuda quando o usuário digita "apagar arquivo" sem barra.
  */
 
 import { Saber } from "./saber.js?v=71";
@@ -28,7 +29,7 @@ const VOCAB = {
   mt: "muito", mto: "muito", mta: "muita", mts: "muitos", muinto: "muito",
   blz: "beleza", blza: "beleza", fmz: "firmeza", suave: "tranquilo", dboa: "de boa", deboa: "de boa",
   vlw: "valeu", vlws: "valeu", obg: "obrigado", obgd: "obrigado", obgda: "obrigada",
-  melho: "melhor", atualisado: "atualizado",
+  melho: "melhor", atualisado: "atualizado", comorar: "comprar", assuto: "assunto",
   hj: "hoje", ontm: "ontem", amnh: "amanha", agr: "agora", dps: "depois", smp: "sempre", nnc: "nunca",
   td: "tudo", tdo: "tudo", tds: "todos", nd: "nada", nda: "nada", msm: "mesmo", ctz: "certeza",
   dnv: "de novo", denovo: "de novo", vdd: "verdade", fds: "fim de semana", sdds: "saudade",
@@ -61,20 +62,20 @@ const VOCAB = {
 const BASE_LEX = (
   "mundo noticia noticias hoje agora ontem amanha semana mes ano seculo tempo clima chuva calor frio sol lua estrela terra planeta universo galaxia marte " +
   "pais cidade estado capital brasil mundo pessoa gente homem mulher crianca jovem adulto idoso amigo amiga familia pai mae irmao irma filho filha " +
-  "casa apartamento quarto cozinha sala rua bairro escola faculdade universidade trabalho emprego empresa dinheiro banco salario preco compra venda " +
+  "casa apartamento quarto cozinha sala rua bairro escola faculdade universidade trabalho emprego empresa dinheiro banco salario preco compra comprar venda " +
   "comida agua cafe leite pao arroz feijao carne frango peixe fruta banana maca laranja doce bolo pizza lanche suco cerveja vinho chocolate cacau receita receitas macarrao miojo " +
   "animal cachorro gato cavalo passaro peixe pato leao tigre urso lobo macaco cobra tubarao baleia dinossauro inseto planta arvore flor floresta pinguim galinha " +
   "cores azul verde vermelho amarelo preto branco rosa roxo laranja marrom cinza dourado prateado pintar pintura quadro quadros desenho desenhar " +
   "tema temas esfera bolinha transparente modulo modulos melhorar risos musica cantar dancar instrumento violao guitarra piano bateria banda show album letra " +
   "filme filmes serie series anime animes desenho desenhos livro livros historia conto novela cinema ator atriz diretor lancamento estreia trailer sinopse critica nota " +
   "jogo jogos game games console computador celular internet site pagina rede social aplicativo programa codigo codigos algoritmo dado dados banco servidor nuvem " +
-  "baixar instalar download configurar atualizar formatar desbloquear rodar gta minecraft roblox fortnite atestado cortar pegar moto carro pneu carburador posto tunar " +
-  "erro bug falha problema solucao texto textos resumo explicar explicacao significa significado diferenca exemplo pergunta resposta ajuda ajudar " +
+  "baixar instalar download configurar atualizar formatar desbloquear rodar gta minecraft roblox fortnite atestado cortar pegar moto carro carros barato baratos pneu carburador posto tunar " +
+  "erro bug falha problema solucao texto textos resumo explicar explicacao significa significado diferenca exemplo pergunta resposta ajuda ajudar assunto " +
   "aprender ensinar estudar escrever falar ouvir ler ver assistir pensar lembrar esquecer memoria comecar terminar continuar tentar conseguir " +
-  "criar fazer construir montar editar apagar excluir salvar abrir fechar buscar procurar pesquisar encontrar saber entender conhecer distancia " +
-  "esporte futebol basquete volei tenis corrida natacao luta campeonato copa time jogador jogadores gol campeao brasileirao " +
-  "carro moto bicicleta aviao onibus trem navio viagem turismo hotel mapa estrada transito roteiro " +
-  "hospital medico doenca saude remedio vacina corpo cabeca olho boca mao pe coracao cerebro sangue gravidez gestacao dormir dormi acordar braco fratura " +
+  "criar fazer construir montar editar apagar excluir salvar abrir fechar buscar procurar pesquisar encontrar saber entender conhecer distancia velocidade atingir " +
+  "esporte futebol basquete volei tenis corrida natacao luta campeonato copa time jogador jogadores gol campeao brasileirao formula " +
+  "carro moto bicicleta aviao onibus trem navio viagem turismo hotel mapa estrada transito roteiro vidro areia " +
+  "hospital medico doenca saude remedio vacina corpo cabeca olho boca mao pe coracao cerebro sangue gravidez gestacao dormir dormi acordar braco fratura luxacao " +
   "amor feliz felicidade triste tristeza raiva medo susto calma paz alegria saudade sonho esperanca natal sereia sereias formula " +
   "importante facil dificil grande pequeno alto baixo novo velho rapido devagar muito pouco tudo nada algum alguem ninguem melhor melhores " +
   "sempre nunca depois antes durante porque quando quanto onde quem qual qualquer outro mesmo primeiro ultimo ultimas repetindo repetir " +
@@ -113,7 +114,7 @@ function lev(a, b) {
 function corrigir(w) {
   if (w.length < 5 || /\d|\s/.test(w)) return w;
   if (/(?:ando|endo|indo|mente|inho|inha|coes|sao)$/.test(w)) return w;
-  if (/^(passe|passa|passar|passou|arroz|manda|mande|mandar|mando|poderia|podia|deveria|pede|pedir|quero|prece|pesse|lancou|lanca|lancar|estreou|saiu|presta|recomenda|indica|bugado|bugada|fazem|travou|arrumo|arrumar|consertar|entende|entendeu|entendi|mandei|responde|respondeu|pergunto|perguntando|consciencia|sobreviver|melhore|melhora|melhor|melhores|repetindo|repetir|dormi|dormir|acordar|gravidez|natal|sereia|sereias|formula|criado|criada|fruta|membros|episodios|trabalhava|mandado|dialogo|falasse|queria|esqueceu|esqueci|lembra|lembro|verifica|falhas|zoeira|certo|embora|demitido|demitida|tristeza|desanimado|ansioso|cansado|atualizado|recentes|baixar|instalar|jogar|jogador|jogadores|celular|iphone|android|computador|receita|receitas|comprei|ganhou|venceu|existe|existem|atestado|cortar|pegar|fofocas|chega|chegando|lanches|macarrao|miojo|carburador|pneu|flertando|tunar|posto|braco|quebrou|furou|oficina|mecanica|borracharia|viagem|roteiro)$/.test(w)) return w;
+  if (/^(passe|passa|passar|passou|arroz|manda|mande|mandar|mando|poderia|podia|deveria|pede|pedir|quero|prece|pesse|lancou|lanca|lancar|estreou|saiu|presta|recomenda|indica|bugado|bugada|fazem|travou|arrumo|arrumar|consertar|entende|entendeu|entendi|mandei|responde|respondeu|pergunto|perguntando|consciencia|sobreviver|melhore|melhora|melhor|melhores|repetindo|repetir|dormi|dormir|acordar|gravidez|natal|sereia|sereias|formula|criado|criada|fruta|membros|episodios|trabalhava|mandado|dialogo|falasse|queria|esqueceu|esqueci|lembra|lembro|verifica|falhas|zoeira|certo|embora|demitido|demitida|tristeza|desanimado|ansioso|cansado|atualizado|recentes|baixar|instalar|jogar|jogador|jogadores|celular|iphone|android|computador|receita|receitas|comprei|ganhou|venceu|existe|existem|atestado|cortar|pegar|fofocas|chega|chegando|lanches|macarrao|miojo|carburador|pneu|flertando|tunar|posto|braco|quebrou|furou|oficina|mecanica|borracharia|viagem|roteiro|luxacao|fratura|atingir|vidro|areia|tempo|comprar|carros|baratos|assunto)$/.test(w)) return w;
   const L = lexico();
   if (L.has(w)) return w;
   const max = 1;
@@ -169,14 +170,14 @@ const prep = t => " " + normSimples(t)
 function tema(t) {
   let x = prep(t).trim();
   const CMD = /^(?:(?:pode|poderia|consegue|faz|faca|fazer|quero|gostaria)\s+)?(?:me\s+)?(?:explica|explique|explicar|fala|fale|falar|diz|diga|conta|conte|mostra|mostre|pesquisa|pesquise|pesquisar|procure|procura|procurar|busca|busque|buscar|indica|indique|recomenda|recomende)(?:\s+uma\s+pesquisa)?(?:\s+na\s+(?:internet|web|net)|no\s+google|\s+online)?(?:\s+pra\s+mim|\s+por\s+favor)?(?:\s+(?:sobre|de|por|a\s+respeito\s+de))?(?:\s+|$)/;
-  const PERG = /^(?:o\s+que|quem|quais|qual|quantos|quantas|quanto|onde|quando|como|por\s+que|porque|para\s+que|sera\s+que)\s+(?:e|a|o|as|os|sao|foi|foram|era|eram|esta|estao|significa|significam|funciona|funcionam|aconteceu|existe|existem|fica|ficam|fazer|faco|faz|tem|vai|vao)?\s*/;
+  const PERG = /^(?:o\s+que|quem|quais|qual|quantos|quantas|quanto|onde|quando|como|por\s+que|porque|para\s+que|sera\s+que|e\s+possivel|tem\s+como|da\s+para|da\s+pra)\b\s*(?:(?:e|a|o|as|os|sao|foi|foram|era|eram|esta|estao|significa|significam|funciona|funcionam|aconteceu|existe|existem|fica|ficam|fazer|faco|faz|tem|vai|vao)\b\s*)?/;
   const ART = /^(?:a|o|as|os|um|uma|uns|umas|de|do|da|dos|das|no|na|nos|nas|que|sobre|na\s+internet|na\s+web|no\s+google|por\s+favor|pra\s+mim)\s+/;
   const SUF = /\s+(?:ja\s+lancou|lancou|vai\s+lancar|ja\s+saiu|vai\s+sair|e\s+bom|e\s+boa|sao\s+bons|sao\s+boas|vale\s+a\s+pena|presta|e\s+legal|sao\s+legais|legais|legal|bom|boa|hoje|agora|atualmente|por\s+favor)$/;
 
   for (let k = 0; k < 4; k++) {
     x = x.replace(CMD, "").replace(PERG, "").replace(ART, "").replace(SUF, "").trim();
   }
-  if (/^(isso|aquilo|ele|ela|eles|elas|esse|essa|este|esta|falar|falasse|queria|perguntei|aqui|travou|rir|audio|opa|oxe|ue|entende|entendi|digo|disse|falo|falei|mandei|mandar|mando|poderia|podia|pergunto|perguntando|tipo|bom|boa|cara|mano|odio|testar|dialogo|esqueceu|esqueci|lembra|lembro|foi|certo|errado|erros|zoeira|falhas|verifica|embora|triste|mal|cansado|ansioso|desanimado|passa|atualizado|chega|chegando|diga|diz|escrevi|resumiu|sair|faco|legal|gostei|aprofunde|aprofundar)$/.test(x)) return "";
+  if (/^(isso|aquilo|ele|ela|eles|elas|esse|essa|este|esta|falar|falasse|queria|perguntei|aqui|travou|rir|audio|opa|oxe|ue|entende|entendi|digo|disse|falo|falei|mandei|mandar|mando|poderia|podia|pergunto|perguntando|tipo|bom|boa|cara|mano|odio|testar|dialogo|esqueceu|esqueci|lembra|lembro|foi|certo|errado|erros|zoeira|falhas|verifica|embora|triste|mal|cansado|ansioso|desanimado|passa|atualizado|chega|chegando|diga|diz|escrevi|resumiu|sair|faco|legal|gostei|aprofunde|aprofundar|assunto)$/.test(x)) return "";
   return x;
 }
 
@@ -561,6 +562,12 @@ function responder(msg, opts = {}) {
     ctx.esperando = null; persist();
   }
 
+  if (has(p, / (mudar|mude|muda|trocar|troque|troca) (?:de )?assunto /)) return null;
+
+  if (has(p, /^ ?(?:apagar|excluir|deletar) (?:o |um )?(?:arquivo|arquivos|codigo|codigos) ?$/)) {
+    return { texto: "🗑️ Para apagar um arquivo salvo, veja o nome exato com `/arquivos` e digite **`/apagar nome_do_arquivo`**.", origem: "📁 arquivos" };
+  }
+
   if (ctx.texto && has(p, /\b(entra nele|entra no site|quantos modulos|quais modulos|veja os modulos|lista os modulos|modulos tem)\b/)) {
     return { texto: inspecionarModulosNoCodigo(ctx.texto, ctx.nome), origem: "📦 análise de módulos" };
   }
@@ -648,7 +655,7 @@ function responder(msg, opts = {}) {
     if (tmCap.length >= 2 && pergunta(raw)) { lembrarTema(tmCap); return { pesquisa: tmCap, fundo: true }; }
   }
 
-  if (pergunta(raw) && !has(p, / (voce|horas|hora|dia|data|bach|meu nome|seu nome|digo|disse|falei|mandei|mandar|mando|poderia|podia|deveria|entende|entendeu|entendi|pergunto|perguntando|esqueceu|esqueci|lembra|lembro|certo|errado|erros|respondeu|zoeira|falhas|verifica|fofocas|chega|diga|diz|escrevi|resumiu|flertando|dialogo|legal|gostei) /)) {
+  if (pergunta(raw) && !has(p, / (voce|horas|hora|dia|data|ano|mes|bach|meu nome|seu nome|assunto|digo|disse|falei|mandei|mandar|mando|poderia|podia|deveria|entende|entendeu|entendi|pergunto|perguntando|esqueceu|esqueci|lembra|lembro|certo|errado|erros|respondeu|zoeira|falhas|verifica|fofocas|chega|diga|diz|escrevi|resumiu|flertando|dialogo|legal|gostei) /)) {
     const tm = tema(raw);
     if (tm.length >= 2) {
       let queryPesquisa = raw;
@@ -664,12 +671,12 @@ function responder(msg, opts = {}) {
   return null;
 }
 
-const SMALL = /(tudo bem|como vai|como voce|e voce|bom dia|boa tarde|boa noite|voce esta|voce e |que bom|tudo certo|vamos falar sobre|falar sobre o que|nao foi isso|travou foi|sabe rir|velho do ceu|conversa comigo|opa o que|oxe o que|entende o que|eu falo de|nao mandei|como assim|porque nao|eu que pergunto|to te perguntando|consciencia|fazendo pesquisa|nao entendeu|nao entende|acertei|que humor ruim|melhore|sentiu o que|blz o que|jogar voce fora|vai ficar repetindo|dormi bem|e isso e bom|isso e bom|e bom|serio mesmo|ta bem|ta bravo|ta brava|aconteceu algo|que pergunta|q pergunta|e agora|nao e|ne|esqueceu foi|seja certo|vc lembra|voce lembra|ta erra|posso desabafar|o que eu faco|oque eu faco|o que voce acha|voce gosta|voce prefere|tudo bem ai|como foi la|vai ficar tudo bem|sair adm|obgd|entendi so isso|so isso|e quando chega|quando chega|tabom|ta bom|sei sei|faltou foi tudo|bem ate|meu dia esta bem|sabe gerar fofocas|aaaaa+h+|me diga|mas ja escrevi|ja escrevi|so resumiu|flertando|pesquise|procure|certo procure|poderia mandar|posso mandar|dialogo bom|conversa boa)/;
+const SMALL = /(tudo bem|como vai|como voce|e voce|bom dia|boa tarde|boa noite|voce esta|voce e |que bom|tudo certo|vamos falar sobre|falar sobre o que|nao foi isso|travou foi|sabe rir|velho do ceu|conversa comigo|opa o que|oxe o que|entende o que|eu falo de|nao mandei|como assim|porque nao|eu que pergunto|to te perguntando|consciencia|fazendo pesquisa|nao entendeu|nao entende|acertei|que humor ruim|melhore|sentiu o que|blz o que|jogar voce fora|vai ficar repetindo|dormi bem|e isso e bom|isso e bom|e bom|serio mesmo|ta bem|ta bravo|ta brava|aconteceu algo|que pergunta|q pergunta|e agora|nao e|ne|esqueceu foi|seja certo|vc lembra|voce lembra|ta erra|posso desabafar|o que eu faco|oque eu faco|o que voce acha|voce gosta|voce prefere|tudo bem ai|como foi la|vai ficar tudo bem|sair adm|obgd|entendi so isso|so isso|e quando chega|quando chega|tabom|ta bom|sei sei|faltou foi tudo|bem ate|meu dia esta bem|sabe gerar fofocas|aaaaa+h+|me diga|mas ja escrevi|ja escrevi|so resumiu|flertando|pesquise|procure|certo procure|poderia mandar|posso mandar|dialogo bom|conversa boa|mudar de assunto|mude de assunto|em que ano estamos)/;
 
-const BLOQUEIO_PESQUISA_CONV = /\b(pergunto|perguntando|digo|disse|falei|mandei|mandar|mando|poderia|podia|deveria|entende|entendeu|entendi|pesquisando|fazendo pesquisa|queria que|falasse|dialogo|testar|esqueceu|esqueci|lembra|lembro|respondeu|desabafar|sentindo|triste|cansado|ansioso|mandado embora|demitido|faco agora|adm|rizik|repetindo|repete|fofocas|chega|diga|escrevi|resumiu|flertando|erros|legal|gostei|aprofunde|aprofundar)\b/;
+const BLOQUEIO_PESQUISA_CONV = /\b(pergunto|perguntando|digo|disse|falei|mandei|mandar|mando|poderia|podia|deveria|entende|entendeu|entendi|pesquisando|fazendo pesquisa|queria que|falasse|dialogo|testar|esqueceu|esqueci|lembra|lembro|respondeu|desabafar|sentindo|triste|cansado|ansioso|mandado embora|demitido|faco agora|adm|rizik|repetindo|repete|fofocas|chega|diga|escrevi|resumiu|flertando|erros|legal|gostei|aprofunde|aprofundar|assunto)\b/;
 
 const PALAVRAS_CONVERSA_SEM_TEMA = new Set(
-  "a o as os um uma e eh de do da em no na por para com sem que se isso isto aquilo ele ela eles elas esse essa este esta bom boa ruim legal serio verdade certo errado erros agora sim nao tudo nada aqui ali ne oxe uai ue cara mano vei po vc voce eu meu minha seu sua foi era sou esqueceu esqueci lembra lembro sabia disse falou respondeu perguntando pergunto seja verifica falhas zoeira assim la ai aqui hoje ontem amanha entendi chega chegando so me diga diz escrevi resumiu sair faco poderia podia deveria mandar mando gostei aprofunde aprofundar".split(" ")
+  "a o as os um uma e eh de do da em no na por para com sem que se isso isto aquilo ele ela eles elas esse essa este esta bom boa ruim legal serio verdade certo errado erros agora sim nao tudo nada aqui ali ne oxe uai ue cara mano vei po vc voce eu meu minha seu sua foi era sou esqueceu esqueci lembra lembro sabia disse falou respondeu perguntando pergunto seja verifica falhas zoeira assim la ai aqui hoje ontem amanha entendi chega chegando so me diga diz escrevi resumiu sair faco poderia podia deveria mandar mando gostei aprofunde aprofundar assunto".split(" ")
 );
 
 const pergunta = t => {
@@ -677,10 +684,10 @@ const pergunta = t => {
   const palavras = p.trim().split(" ").filter(Boolean);
   if (has(p, SMALL)) return false;
   if (has(p, BLOQUEIO_PESQUISA_CONV)) return false;
-  if (has(p, / (eu|comigo|mim|voce|vc|nos|gente) /) && !has(p, / (baixar|instalar|celular|pc|computador|jogo|app|fazer|receita) /)) return false;
+  if (has(p, / (eu|comigo|mim|voce|vc|nos|gente) /) && !has(p, / (baixar|instalar|celular|pc|computador|jogo|app|fazer|receita|corpo|velocidade|luz|atravesse) /)) return false;
 
-  if (has(p, /^ ?(o que (?:e|sao|foi|significa|fazer|aconteceu|acontece|causa|provoca)|quem (?:e|foi|sao|ganhou|venceu|criou|inventou|descobriu|escreveu|canta|atua|joga)|quais (?:sao|os|as|melhores|piores)|qual (?:e|a|o|foi|sao|melhor|pior|maior|menor|diferenca)|quantos|quantas|quanto (?:custa|vale|mede|pesa|tempo|fica)|onde (?:fica|esta|baixar|instalar|assistir|comprar|encontrar|mora|surgiu)|quando (?:foi|sera|aconteceu|lanca|estreia|comecou|terminou|surgiu)|como (?:baixar|instalar|fazer|jogar|usar|criar|configurar|resolver|tirar|pegar|conseguir|cortar|ganhar|atualizar|formatar|desbloquear|tunar|arrumar|consertar|funciona|funcionam|surgiu|comecou|preparar|limpar|chegar|saber)|por que|porque|para que serve|me explica|explique|explica|fale sobre|fala sobre|historia d[aeo]|receita d[aeo]|receitas d[aeo]|diferenca entre|melhores (?:jogos|filmes|series|animes|celulares|apps)|baixar |instalar |download )/)) {
-    const termosReais = palavras.filter(w => w.length >= 2 && !PALAVRAS_CONVERSA_SEM_TEMA.has(w) && !/^(o|que|e|sao|foi|significa|quem|quais|qual|de|em|com|quantos|quantas|quanto|onde|fica|esta|quando|aconteceu|como|funciona|fazer|faco|posso|surgiu|por|porque|para|serve|me|explica|explique|fale|fala|sobre|historia|da|do|baixar|instalar)$/.test(w));
+  if (has(p, /^ ?(o que (?:e|sao|foi|significa|fazer|aconteceu|acontece|causa|provoca)|quem (?:e|foi|sao|ganhou|venceu|criou|inventou|descobriu|escreveu|canta|atua|joga)|quais (?:sao|os|as|melhores|piores)|qual (?:e|a|o|foi|sao|melhor|pior|maior|menor|diferenca|velocidade)|quantos|quantas|quanto (?:custa|vale|mede|pesa|tempo|fica|leva)|onde (?:fica|esta|baixar|instalar|assistir|comprar|encontrar|mora|surgiu)|quando (?:foi|sera|aconteceu|lanca|estreia|comecou|terminou|surgiu)|como (?:baixar|instalar|fazer|jogar|usar|criar|configurar|resolver|tirar|pegar|conseguir|cortar|ganhar|atualizar|formatar|desbloquear|tunar|arrumar|consertar|funciona|funcionam|surgiu|comecou|preparar|limpar|chegar|saber)|por que|porque|para que serve|me explica|explique|explica|fale sobre|fala sobre|historia d[aeo]|receita d[aeo]|receitas d[aeo]|diferenca entre|melhores (?:jogos|filmes|series|animes|celulares|apps)|baixar |instalar |download |e possivel |tem como |da para |da pra )/)) {
+    const termosReais = palavras.filter(w => w.length >= 2 && !PALAVRAS_CONVERSA_SEM_TEMA.has(w) && !/^(o|que|e|sao|foi|significa|quem|quais|qual|de|em|com|quantos|quantas|quanto|onde|fica|esta|quando|aconteceu|como|funciona|fazer|faco|posso|possivel|surgiu|por|porque|para|serve|me|explica|explique|fale|fala|sobre|historia|da|do|baixar|instalar)$/.test(w));
     return termosReais.length >= 1;
   }
 
