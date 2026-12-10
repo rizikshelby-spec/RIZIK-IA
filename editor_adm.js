@@ -1,7 +1,7 @@
 /* BACH AI 7.8 — EDITOR ADM BLINDADO, VALIDAÇÃO PRÉ-COMMIT, ROLLBACK & PACOTE .TXT
  * - Valida sintaxe estrutural JS/HTML e bloqueia segredos antes de enviar ao GitHub.
  * - Aceita /tudotxt e /tudo txt.
- * - Exporta todos os 46 módulos alinhados em .txt.
+ * - Exporta todos os 49 módulos alinhados em .txt.
  */
 
 const K_GH = "gh_adm_token_v1";
@@ -21,6 +21,9 @@ export const MODULOS_SITE = [
   "praticas.js",
   "sabedoria_universal.js",
   "buscador_midia_github.js",
+  "gerenciador_dialogo.js",
+  "resolvedor_contexto.js",
+  "construtor_respostas.js",
   "fusao_estilo.js",
   "rede_neural.js",
   "nlu_neural.js",
@@ -582,7 +585,8 @@ function ajudaComandos(isAdm) {
     "• **GitHub:** `procura no github script ...` ou `abre o github e acha módulo ...`\n" +
     "• **Músicas & Fotos:** `baixar musica lo-fi`, `baixar foto de leão`\n" +
     "• **Mecânica & Locais:** `pneu da moto furou`, `mostra a localização`, `mecânica em Cidade UF`\n" +
-    "• **Saúde, Viagem & Receitas:** primeiros socorros, `plano de viagem para ...`, `receita de lámen`\n\n" +
+    "• **Saúde, Viagem & Receitas:** primeiros socorros, `plano de viagem para ...`, `receita de lámen`\n" +
+    "• **Diálogo:** `/estado_dialogo` (ver memória de estado atual) • `volta no assunto`\n\n" +
     "🧬 **Rede Neural, Estilo & Motor Próprio:**\n" +
     "• `/estilo equilibrado` (ou `estruturado`, `direto`) — alterna o estilo das respostas\n" +
     "• `/neural status` • `/neural testar frase` • `/neural treinar`\n" +
