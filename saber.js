@@ -1,7 +1,6 @@
-/* BACH AI 7.3 — SABER 6.0 (Pesquisa Turbinada PT-BR, Comparações Reais & Anti-Desvio de Contexto)
- * - Sem lookbehind (?<!) para compatibilidade total em Android, iOS/Safari e PC.
- * - Corrige "diferença entre X e Y", typos comuns ("comorar" -> "comprar"), "fórmula um" -> "formula 1 / f1".
- * - Fallback DuckDuckGo HTML + Lite + Wikipédia por entidade com trava estrita de contexto.
+/* BACH AI 7.5 — SABER 6.1 (Pesquisa Turbinada PT-BR & Bloqueio de Desvio Enciclopédico)
+ * - Pula Wikipédia em perguntas de opinião, motivo, preço, compra e utilidade ("é bom?", "motivo", "barato").
+ * - Impede que "bom", "motivo", "devo", "casa" disparem biografias aleatórias.
  */
 
 const KB_KEY = "bach_conhecimento_v2";
@@ -10,7 +9,7 @@ const STOP = new Set((
   "a o as os um uma uns umas de do da dos das em no na nos nas por para oara praa com sem que e eh se ao aos " +
   "mais menos como mas foi ser ou ja tambem seu sua seus suas isso isto este esta esse essa sao tem ha foram sobre entre " +
   "ate quando muito muitos muita muitas nao sim me te lhe eu tu ele ela nos vos eles elas meu minha meus minhas " +
-  "teu tua seus suas pode podem poder poderia podia deveria devo posso pelo pela pelos pelas era eram sera serao cada outro outra outros outras qual quais onde " +
+  "teu tua seus suas pode podem poder poderia podia deveria devo deve devemos posso pelo pela pelos pelas era eram sera serao cada outro outra outros outras qual quais onde " +
   "quem qm quanto quantos quantas porque pq pk mesmo voce vc voces entao seria fazer faz faco vai vou vao vamos vem vim vir ter tinha " +
   "passa passe manda mande mandar mando uns umas alguem alguma algum quero preciso gostaria fale fala conte diga diz " +
   "pesquisa pesquisar pesquise procure procura buscar busque explica explicar explique resume resumir aprofunde aprofundar " +
@@ -20,11 +19,12 @@ const STOP = new Set((
   "serve servem servir servisse presta errando errado errada corrigir arrumar falou disse respondeu travou rir chutar " +
   "fica ficam tipo tip coisa coisas tudo querer escrever escrevi saber sabe sabia precisa precisam forma maneira jeito " +
   "entendi entendeu tabom so legal besta completo completa detalhado detalhada resumir comecar mudar trocar continuar " +
-  "possivel possivelmente diferenca diferencas utilizar usar proprio propria leva ir chegar atingir conseguir"
+  "possivel possivelmente diferenca diferencas utilizar usar proprio propria leva ir chegar atingir conseguir " +
+  "bom boa bons boas motivo motivos razao razoes casa"
 ).split(" "));
 
 const INTENCAO_STOP = new Set((
-  "recomenda recomende indica indique assistir assisto ver saber proximo proxima proximos proximas vem vim vir chegar comprar barato baratos caro caros"
+  "recomenda recomende indica indique assistir assisto ver saber proximo proxima proximos proximas vem vim vir chegar comprar barato baratos barata baratas caro caros preco precos valor valores"
 ).split(" "));
 
 const norm = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -178,8 +178,7 @@ function guiaJogoCelular(qn) {
       return {
         texto: "🎮 **GTA V no celular / PC / iOS — como funciona:**\n\n" +
           "• **PC:** disponível oficialmente na **Steam**, **Epic Games Store** e **Rockstar Launcher**.\n" +
-          "• **Celular (Android / iOS):** a Rockstar não lançou versão nativa do GTA V para celular. Você joga de forma oficial usando **nuvem / streaming**: **Xbox Cloud Gaming** (navegador), **Remote Play** (PS/Xbox) ou **Steam Link** (transmitindo do seu PC).\n\n" +
-          "⚠️ **Cuidado:** sites oferecendo “APK do GTA 5 para celular” costumam ser golpes ou vírus.\n\n" +
+          "• **Celular (Android / iOS):** a Rockstar não lançou versão nativa do GTA V para celular. Você joga de forma oficial usando **nuvem / streaming**: **Xbox Cloud Gaming**, **Remote Play** ou **Steam Link**.\n\n" +
           "Você quer jogar GTA no celular (como o San Andreas oficial) ou no PC?",
         conf: "alta",
         fontes: [{ titulo: "Rockstar Games", url: "https://www.rockstargames.com/gta-v" }]
@@ -188,10 +187,8 @@ function guiaJogoCelular(qn) {
 
     return {
       texto: "🎮 **Como baixar GTA no celular (oficial e seguro):**\n\n" +
-        "Os jogos da trilogia clássica têm versão oficial para **Android** e **iPhone (iOS)**:\n\n" +
         "• **GTA: San Andreas**, **GTA: Vice City** e **GTA III** — disponíveis na **Google Play Store** e **App Store**.\n" +
-        "• **Pela Netflix (sem custo extra se você assina):** pesquise **“GTA San Andreas Netflix”** (ou Vice City / III *Definitive Edition*) na loja do celular e entre com sua conta Netflix.\n\n" +
-        "⚠️ Evite arquivos `.apk` modificados de sites aleatórios para não pegar vírus.\n\n" +
+        "• **Pela Netflix:** pesquise **“GTA San Andreas Netflix”** na loja do celular e entre com sua conta.\n\n" +
         "Seu celular é Android ou iPhone?",
       conf: "alta",
       fontes: [{ titulo: "Rockstar Games", url: "https://www.rockstargames.com/games" }]
@@ -200,10 +197,7 @@ function guiaJogoCelular(qn) {
 
   if (/\bminecraft\b/.test(qn)) {
     return {
-      texto: "⛏️ **Como baixar Minecraft no celular:**\n\n" +
-        "• **Android:** abra a **Google Play Store** e procure por **Minecraft** (ou **Minecraft Trial** para testar grátis).\n" +
-        "• **iPhone / iPad:** procure por **Minecraft** na **App Store**.\n\n" +
-        "Você joga mais no celular ou no PC?",
+      texto: "⛏️ **Como baixar Minecraft no celular:**\n\n• **Android:** Google Play Store → **Minecraft** (ou **Minecraft Trial**).\n• **iPhone / iPad:** App Store → **Minecraft**.\n\nVocê joga mais no celular ou no PC?",
       conf: "alta",
       fontes: [{ titulo: "Minecraft Oficial", url: "https://www.minecraft.net/pt-br" }]
     };
@@ -211,10 +205,7 @@ function guiaJogoCelular(qn) {
 
   if (/\bfortnite\b/.test(qn)) {
     return {
-      texto: "🪂 **Como baixar Fortnite no celular:**\n\n" +
-        "• **Android:** baixe a **Epic Games Store** em `fortnite.com/mobile` e instale por lá.\n" +
-        "• **iPhone no Brasil / celulares leves:** jogue grátis direto pelo navegador via **Xbox Cloud Gaming** (`xbox.com/play`) ou **GeForce NOW**.\n\n" +
-        "Quer ajuda para abrir pelo navegador ou no Android?",
+      texto: "🪂 **Como baixar Fortnite no celular:**\n\n• **Android:** baixe a **Epic Games Store** em `fortnite.com/mobile`.\n• **iPhone / celulares leves:** jogue grátis pelo navegador via **Xbox Cloud Gaming** (`xbox.com/play`).",
       conf: "alta",
       fontes: [{ titulo: "Fortnite Mobile", url: "https://www.fortnite.com/mobile" }]
     };
@@ -223,10 +214,7 @@ function guiaJogoCelular(qn) {
   if (/\b(roblox|free fire|cod mobile|call of duty|brawl stars|pubg|genshin)\b/.test(qn)) {
     const nome = (qn.match(/\b(roblox|free fire|cod mobile|call of duty|brawl stars|pubg|genshin)\b/) || ["o jogo"])[1].toUpperCase();
     return {
-      texto: "📱 **Como baixar " + nome + " no celular:**\n\n" +
-        "• **Android:** abra a **Google Play Store**, busque **" + nome + "** e toque em **Instalar**.\n" +
-        "• **iPhone (iOS):** abra a **App Store**, busque **" + nome + "** e toque em **Obter**.\n\n" +
-        "Está dando algum erro de espaço ou compatibilidade no seu aparelho?",
+      texto: "📱 **Como baixar " + nome + " no celular:**\n\n• **Android:** Google Play Store → **" + nome + "**.\n• **iPhone:** App Store → **" + nome + "**.",
       conf: "alta",
       fontes: []
     };
@@ -250,7 +238,7 @@ async function get(url, ms = 14000, json = false) {
 const radical = w => {
   if (!w) return "";
   w = w.replace(/(coes|oes|aes)$/, "ao");
-  if (/^(f1|lua|sol|1)$/.test(w)) return w;
+  if (/^(f1|lua|sol|1|tv|pod)$/.test(w)) return w;
   if (w.length > 4) w = w.replace(/s$/, "");
   if (w.length > 6 && /(?:ando|endo|indo|ar|er|ir)$/.test(w)) w = w.replace(/(?:ando|endo|indo|ar|er|ir)$/, "");
   return w.length > 8 ? w.slice(0, 8) : w;
@@ -342,6 +330,7 @@ function limparConsulta(q) {
   const ehTutorial = /\b(como\s+(?:baixar|instalar|fazer|jogar|usar|criar|configurar|resolver|tirar|pegar|conseguir|emitir|solicitar|cortar|ganhar|atualizar|formatar|desbloquear|tunar|arrumar|consertar|preparar)|onde\s+(?:baixar|assistir|comprar|encontrar)|passo\s+a\s+passo|tutorial|receita\s+de|receitas\s+de)\b/.test(n) ||
     /\b(baixar|instalar|download|atestado|tunar|carburador|pneu|miojo)\b/.test(n);
   const ehSaudeOuEfeito = /\b(faz\s+mal|faz\s+bem|saude|engorda|emagrece|vicia|sintomas|maleficios|beneficios|perigoso|mata|fratura|luxacao)\b/.test(n);
+  const ehOpiniao = /\b(e bom|e boa|vale a pena|presta|critica|nota|legal|legais|recomenda|facil|barato|barata|baratos|comprar|preco|precos|motivo|motivos|por qual motivo|por que ter|para que serve)\b/.test(n);
 
   return {
     assunto: (termosAssunto.length ? termosAssunto : termosTodos).join(" "),
@@ -351,8 +340,8 @@ function limparConsulta(q) {
     ehTutorial,
     ehSaudeOuEfeito,
     ehLancamento: /\b(lancou|lanca|lancar|lancamento|estreia|estreou|saiu|quando sai|recente|recentes|atualizado|de agora|chegando)\b/.test(n),
-    ehOpiniao: /\b(e bom|e boa|vale a pena|presta|critica|nota|legal|legais|recomenda|facil|barato|baratos)\b/.test(n),
-    ehAtualidade: /\b(eleic|ganhou|venceu|campeao|resultado|placar|atual|atuais|atualizado|atualmente|recente|recentes|de agora|esse ano|deste ano|2025|2026|presidente|governador|prefeito|melhor do mundo|bola de ouro|the best|ranking|artilheiro|time atual|onde joga|quanto custa|preco|chegando|brasileirao|barato|baratos|comprar|alerta\s+(?:amarelo|laranja|vermelho|meteorologico|de\s+chuva)|inmet|defesa\s+civil)\b/.test(n) ||
+    ehOpiniao,
+    ehAtualidade: /\b(eleic|ganhou|venceu|campeao|resultado|placar|atual|atuais|atualizado|atualmente|recente|recentes|de agora|esse ano|deste ano|2025|2026|presidente|governador|prefeito|melhor do mundo|bola de ouro|the best|ranking|artilheiro|time atual|onde joga|quanto custa|preco|precos|chegando|brasileirao|barato|barata|baratos|comprar|alerta\s+(?:amarelo|laranja|vermelho|meteorologico|de\s+chuva)|inmet|defesa\s+civil)\b/.test(n) ||
       (!temAno && /\b(hoje|agora|ultimos|ultimas)\b/.test(n)),
     permiteAdulto: CONTEUDO_ADULTO.test(n),
     termos: termosAssunto.length ? termosAssunto : termosTodos,
@@ -548,7 +537,7 @@ function filtrar(links, qs, permiteAdulto = false, anoAtual = "") {
     const texto = l.titulo + " " + l.snippet;
     const k = new Set(kr(texto));
     const hits = [...qs].filter(w => k.has(w)).length;
-    const bonusPT = /pt\.wikipedia|\.br\/|brasilescola|todamateria|significados|mundoeducacao|bbc\.|g1\.globo|ge\.globo|uol|techtudo|canaltech|tudocelular|adorocinema|omelete|tecmundo|play\.google|apps\.apple|tuasaude|drauziovarella|minhavida|msdmanuals|carrodegaragem|bonopneus|motonline|mobiauto|quatrorodas|panelinha|tudogostoso|receiteria|cybercook|autoesporte|motor1|webmotors|nasa\.gov|space\.com|uol\.com|terra\.com|ig\.com/i.test(l.url) ? 4 : 0;
+    const bonusPT = /pt\.wikipedia|\.br\/|brasilescola|todamateria|significados|mundoeducacao|bbc\.|g1\.globo|ge\.globo|uol|techtudo|canaltech|tudocelular|adorocinema|omelete|tecmundo|play\.google|apps\.apple|tuasaude|drauziovarella|minhavida|msdmanuals|carrodegaragem|bonopneus|motonline|mobiauto|quatrorodas|panelinha|tudogostoso|receiteria|cybercook|autoesporte|motor1|webmotors|buscape|zoom|magazineluiza|mercadolivre|amazon\.com\.br/i.test(l.url) ? 4 : 0;
     const penEn = (/en\.wikipedia/i.test(l.url) || pareceIngles(texto)) ? -12 : 0;
     const penEs = (/es\.wikipedia|\.es\/|\.mx\/|\.ar\/|\.co\/|\.cl\/|motodinamia|soymotero|mundomotero|formulamoto|todocircuito|autofacil|motorpasion/i.test(l.url) || pareceEspanhol(texto)) ? -15 : 0;
     const penBrainly = /brainly\.com\.br|passeidireto|respostas\.com/i.test(l.url) ? -7 : 0;
@@ -626,7 +615,7 @@ function saveKB(entry) {
 
 function buscarConhecimento(texto) {
   const qn = expandirGirias(texto);
-  if (/\b(atualizado|atual|atuais|recente|recentes|agora|hoje|2025|2026|novo|novos|melhor do mundo|baixar|instalar|barato|baratos|comprar|preco)\b/.test(qn)) return null;
+  if (/\b(atualizado|atual|atuais|recente|recentes|agora|hoje|2025|2026|novo|novos|melhor do mundo|baixar|instalar|barato|baratos|comprar|preco|precos)\b/.test(qn)) return null;
   const qRaw = kwAssunto(texto);
   const qk = new Set(qRaw.map(radical));
   if (!qk.size || (qk.size === 1 && qRaw[0].length < 5)) return null;
@@ -816,10 +805,9 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   let desambigInfo = null;
   const completo = Boolean(opts.semResumir || opts.aprofundar);
   const ehComparacao = /\b(diferenca|compar\w*|versus|vs)\b/.test(qn);
-  const ehListaOuRec = /\b(top\s*\d+|melhores|lista|animes?|filmes?|series?|jogos?|recomend\w*|indic\w*|18|adulto|maduro|barato|baratos|comprar)\b/.test(qn) &&
+  const ehListaOuRec = /\b(top\s*\d+|melhores|lista|animes?|filmes?|series?|jogos?|recomend\w*|indic\w*|18|adulto|maduro|barato|barata|baratos|comprar|preco|precos)\b/.test(qn) &&
     !/\b(o que e|significa|historia|origem|criador)\b/.test(qn);
 
-  // Tratamento especial para comparações ("diferença entre X e Y")
   const mDiff = qn.match(/\bdiferenca\s+entre\s+([a-z0-9\s]+?)\s+e\s+([a-z0-9\s]+)$/);
   if (mDiff && !opts.aprofundar) {
     const tA = mDiff[1].trim(), tB = mDiff[2].trim();
@@ -836,7 +824,8 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
     } catch {}
   }
 
-  if (!fontes.length && !info.ehAtualidade && !info.ehTutorial && !ehListaOuRec) {
+  // Só consulta a Wikipédia para conceitos enciclopédicos/históricos/científicos — nunca para opinião/preço/compra/motivo
+  if (!fontes.length && !info.ehAtualidade && !info.ehTutorial && !info.ehOpiniao && !ehListaOuRec) {
     progresso("📚 Consultando a Wikipédia...");
     try {
       const resWiki = await wiki(entidade, kwAssunto(entidade).length ? kwAssunto(entidade) : qk, info.permiteAdulto, info.ehPessoa);
@@ -848,7 +837,7 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
     } catch (e) { console.warn("wiki", e); }
   }
 
-  if (desambigInfo && !fontes.length && !opts.aprofundar) {
+  if (desambigInfo && !fontes.length && !opts.aprofundar && !info.ehOpiniao) {
     return { texto: desambigInfo.texto, conf: "média", fontes: [{ titulo: "Wikipédia", url: desambigInfo.url }] };
   }
 
@@ -857,7 +846,7 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   const consultaWeb = info.ehAtualidade ? (info.webQuery || assunto) + " " + anoAtual
     : (info.ehTutorial || info.ehSaudeOuEfeito) ? (info.webQuery || assunto)
     : info.ehLancamento ? (info.webQuery || assunto) + " data de lancamento"
-    : info.ehOpiniao ? (info.webQuery || assunto) + " recomendacao"
+    : info.ehOpiniao ? (info.webQuery || assunto)
     : info.ehPessoa ? "quem foi " + assunto
     : (info.webQuery.length >= assunto.length ? info.webQuery : assunto);
 
@@ -882,7 +871,7 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   fontes.push(...webFontes);
 
   const maxPaginas = completo ? 6 : (opts.semLimite ? 6 : 4);
-  if ((fundo || completo || opts.semLimite || info.ehTutorial || info.ehSaudeOuEfeito) && webFontes.length) {
+  if ((fundo || completo || opts.semLimite || info.ehTutorial || info.ehSaudeOuEfeito || info.ehOpiniao) && webFontes.length) {
     progresso("📖 Lendo conteúdo completo das fontes...");
     await Promise.allSettled(webFontes.slice(0, maxPaginas).map(async f => {
       f.frases.push(...await readPage(f, qs));
@@ -903,7 +892,7 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
     throw new Error("irrelevante");
   }
 
-  const guardou = r.conf !== "baixa" && !info.ehAtualidade && !opts.aprofundar;
+  const guardou = r.conf !== "baixa" && !info.ehAtualidade && !info.ehOpiniao && !opts.aprofundar;
   if (guardou) saveKB({ q: assunto, resumo: r.texto, at: Date.now() });
 
   return { texto: r.texto, conf: r.conf, fontes: r.usados.map(i => ({ titulo: fontes[i].dominio || fontes[i].nome, url: fontes[i].url })) };
