@@ -1,7 +1,6 @@
-/* BACH AI 5.5 — Executor Seguro de Scripts & Preview de Apps (Sandbox Blindado)
- * Executa código JavaScript em iframe isolado (sandbox="allow-scripts", sem acesso aos dados da BACH)
- * com proteção contra quebra de tag </script>, detecção fiel JS vs HTML vs texto comum,
- * verificação de origem postMessage, limite anti-DoS de logs e CSP isolada bloqueando rede externa.
+/* BACH AI 7.8 — Executor Seguro de Scripts & Preview de Apps (Sandbox Blindado)
+ * - /preview sem código após o comando abre automaticamente o último HTML gerado no chat (ctx.ultimoHtml).
+ * - Sandbox isolado sem acesso aos dados da BACH e com CSP bloqueando rede externa.
  */
 
 const MAX_CODE_CHARS = 150000;
@@ -224,13 +223,21 @@ function detectarPedido(raw) {
 
 async function executar(raw, ctx = {}) {
   const s = String(raw || "").trim();
-  const pediuPreview = /^\/preview\b/i.test(s);
+  const pediuPreview = /^\/preview\b/i.test(s) || /\b(html|preview)\b/i.test(s);
   let codigo = extrairCodigoDoTexto(s);
   let veioDeArquivo = false;
 
   if (!codigo || /^(?:esse|este|o)?\s*(?:codigo|script|app|html|programa|preview)$/i.test(codigo)) {
-    codigo = ctx.ultimoArquivo?.texto || "";
-    veioDeArquivo = true;
+    if (pediuPreview && ctx.ultimoHtml && ehHTML(ctx.ultimoHtml)) {
+      codigo = ctx.ultimoHtml;
+    } else if (ctx.ultimoArquivo?.texto) {
+      codigo = ctx.ultimoArquivo.texto;
+      veioDeArquivo = true;
+    } else if (ctx.ultimoHtml && ehHTML(ctx.ultimoHtml)) {
+      codigo = ctx.ultimoHtml;
+    } else {
+      codigo = "";
+    }
   }
 
   if (!codigo) {
@@ -238,7 +245,7 @@ async function executar(raw, ctx = {}) {
       texto: "▶️ **Executor Seguro (Sandbox):**\n" +
         "Cole o código depois do comando para rodar ao vivo:\n" +
         "• `/executar console.log(2 + 2)` — roda JavaScript isolado\n" +
-        "• `/preview <h1>Oi!</h1>` — abre HTML/CSS/JS na tela\n" +
+        "• `/preview <h1>Oi!</h1>` — abre HTML/CSS/JS na tela (ou digite só `/preview` depois de eu criar um código HTML!)\n" +
         "• Ou peça um app (ex.: `/app pomodoro`) que já abro funcionando."
     };
   }
