@@ -1,11 +1,11 @@
-/* BACH AI 7.6 — NLU NEURAL & AUTO-APRENDIZADO CONTÍNUO
- * Alinhado com rede_neural.js?v=76, brain.js?v=76, fatos.js?v=76 e saberes_pro.js?v=76.
+/* BACH AI 7.8 — NLU NEURAL & AUTO-APRENDIZADO CONTÍNUO
+ * Alinhado com rede_neural.js?v=78, brain.js?v=78, fatos.js?v=78 e saberes_pro.js?v=78.
  */
 
-import { RedeNeural, INTENCOES } from "./rede_neural.js?v=76";
-import { RizikBrain } from "./brain.js?v=76";
-import { Fatos } from "./fatos.js?v=76";
-import { SaberesPro } from "./saberes_pro.js?v=76";
+import { RedeNeural, INTENCOES } from "./rede_neural.js?v=78";
+import { RizikBrain } from "./brain.js?v=78";
+import { Fatos } from "./fatos.js?v=78";
+import { SaberesPro } from "./saberes_pro.js?v=78";
 
 const K_CLOUD = "bach_cloud_url_v1";
 const DEFAULT_CLOUD_URL = "";
@@ -196,7 +196,7 @@ function decidir(texto, ctx = {}) {
       return {
         intent,
         confidence: conf,
-        texto: "Converso mantendo contexto, crio apps (`/app`), executo JS (`/executar`), reviso textos e códigos (`/revisar`), traduzo idiomas, analiso fotos/vídeos e pesquiso na web. Digite `/ajuda` para ver tudo."
+        texto: "Converso mantendo contexto, busco no YouTube, GitHub e músicas livres, crio apps (`/app`), executo JS (`/executar`), reviso textos/códigos (`/revisar`), traduzo idiomas, analiso fotos/vídeos e pesquiso na web. Digite `/ajuda` para ver tudo."
       };
 
     case "pesquisa":
