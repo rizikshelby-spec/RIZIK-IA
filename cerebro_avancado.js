@@ -1,12 +1,11 @@
-/* BACH AI 7.0 - CÉREBRO AVANÇADO (Fusão ChatGPT + Claude, Citação Fiel, Contexto Real, Animes & Mídias)
+/* BACH AI 7.1 - CÉREBRO AVANÇADO (Fusão ChatGPT + Claude, Citação do Início ao Fim, Contexto Real & Mídias)
  * - Sem lookbehind (?<!) para rodar sem erro em qualquer celular/Safari.
- * - Corrige "Pesquise" / "Procure" / "Certo procure" (com e sem ↩ Responder).
- * - Corrige recomendações de animes ("Animes para assistir", "Quero animes +18", gêneros).
+ * - Imports alinhados com ?v=71 para derrubar caches antigos.
  */
 
 import { AutoGuard } from "./autoguard.js?v=2";
-import { Praticas } from "./praticas.js?v=1";
-import { FusaoEstilo } from "./fusao_estilo.js?v=1";
+import { Praticas } from "./praticas.js?v=71";
+import { FusaoEstilo } from "./fusao_estilo.js?v=71";
 
 const norm = t => String(t || "").slice(0, 1200).toLowerCase().normalize("NFD")
   .replace(/[\u0300-\u036f]/g, "")
@@ -90,9 +89,9 @@ function senhaRapida(n = 14) {
   return "🔐 **Senha forte gerada (" + tam + " caracteres):**\n\n`" + out + "`\n\nℹ️ Gerada localmente no seu aparelho (não salvo senhas).";
 }
 
-/* ---------- Recuperação de Contexto Real do Histórico ---------- */
+/* ---------- Recuperação de Contexto Real & Citação do Início ao Fim ---------- */
 
-const RE_RUIDO_HIST = /^(?:ue+|uai+|oxe+|oxente|ah+|oh+|eh+|mas eu falei|eu ja falei|ja falei|mas ja escrevi|ja escrevi|me diga|o que eu faco|e agora|vc que nao entende|voce que nao entende|vc nao entende|nao entende e|vc errando|voce errou|vc erra|pesquisa errada|busca errada|pesquise|pesquisa|procure|procura|busque|busca|certo procure|ok pesquise|burr[oa]|idiota|copiar|sim|nao|nem se vc procurar mais|eu to te respondendo.*|o deus|mds|pqp|crlh|tabom|ok|entendi|sei sei|so resumiu|k+a*s*k*.*|h+a+h+a+.*|r+s+r+s+.*|dormir kkk)$/;
+const RE_RUIDO_HIST = /^(?:ue+|uai+|oxe+|oxente|ah+|oh+|eh+|mas eu falei|eu ja falei|ja falei|mas ja escrevi|ja escrevi|me diga|o que eu faco|e agora|vc que nao entende|voce que nao entende|vc nao entende|nao entende e|vc errando|voce errou|vc erra|pesquisa errada|busca errada|pesquise|pesquisa|procure|procura|busque|busca|certo procure|ok pesquise|burr[oa]|idiota|copiar|sim|nao|nem se vc procurar mais|eu to te respondendo.*|o deus|mds|pqp|crlh|tabom|ok|certo|legal|erros|entendi|sei sei|so resumiu|k+a*s*k*.*|h+a+h+a+.*|r+s+r+s+.*|dormir kkk)$/;
 
 function recuperarUltimoAssuntoReal(history) {
   const h = Array.isArray(history) ? history : [];
@@ -111,14 +110,65 @@ function recuperarUltimoAssuntoReal(history) {
   return null;
 }
 
+function encontrarContextoDaCitacao(history, alvo) {
+  const h = Array.isArray(history) ? history : [];
+  const alvoStr = String(alvo || "").trim();
+  const alvoNorm = norm(alvoStr).slice(0, 120);
+  if (!alvoStr || !h.length) return null;
+
+  let idx = -1;
+  for (let i = h.length - 1; i >= 0; i--) {
+    const txt = String(h[i]?.text || "");
+    if (!txt) continue;
+    if (txt === alvoStr || txt.includes(alvoStr.slice(0, 90)) || (alvoNorm.length >= 12 && norm(txt).includes(alvoNorm.slice(0, 70)))) {
+      idx = i;
+      break;
+    }
+  }
+
+  let perguntaQueGerou = "";
+  let respostaLigada = "";
+  if (idx >= 0) {
+    const marcada = h[idx];
+    if (marcada.type !== "user") {
+      for (let j = idx - 1; j >= 0; j--) {
+        if (h[j]?.type === "user" && h[j]?.text && !ehEntradaSensivel(h[j].text)) {
+          const nj = norm(h[j].text);
+          if (!RE_RUIDO_HIST.test(nj)) { perguntaQueGerou = String(h[j].text).trim(); break; }
+        }
+      }
+    } else {
+      for (let j = idx + 1; j < h.length; j++) {
+        if (h[j]?.type !== "user" && h[j]?.text) { respostaLigada = String(h[j].text).trim(); break; }
+      }
+    }
+  }
+
+  const linhaTempo = [];
+  for (let i = 0; i < h.length; i++) {
+    const m = h[i];
+    if (!m || m.type !== "user" || !m.text || ehEntradaSensivel(m.text)) continue;
+    const raw = String(m.text).trim();
+    const nm = norm(raw);
+    if (!nm || nm.length < 4 || RE_RUIDO_HIST.test(nm) || /^\/[a-z]+/i.test(raw)) continue;
+    if (!linhaTempo.includes(raw) && linhaTempo.length < 10) linhaTempo.push(raw.slice(0, 75));
+  }
+
+  return { idx, perguntaQueGerou, respostaLigada, linhaTempo };
+}
+
 function extrairTemaDeResposta(texto) {
   const s = String(texto || "");
-  const m1 = s.match(/Análise Equilibrada\s*[—:-]\s*([^\n*]+)/i);
+  const m1 = s.match(/Análise (?:Equilibrada|Concreta)\s*[—:-]\s*([^\n*]+)/i);
   if (m1) return m1[1].replace(/\*\*/g, "").trim();
   const m2 = s.match(/detalhes específicos de\s*\*\*([^*]+)\*\*/i);
   if (m2) return m2[1].trim();
   const m3 = s.match(/PLANO COMPLETO DE VIAGEM\s*[—:-]\s*([^\n(]+)/i);
   if (m3) return "viagem " + m3[1].trim();
+  const m4 = s.match(/Animes recomendados\s*[—:-]\s*([^\n*]+)/i);
+  if (m4) return "animes " + m4[1].replace(/\*\*/g, "").trim();
+  const m5 = s.match(/Filmes recomendados de\s*([^\n*:]+)/i);
+  if (m5) return "filmes de " + m5[1].replace(/\*\*/g, "").trim();
   return "";
 }
 
@@ -224,7 +274,7 @@ function injetarCardsMidiaNoChat(itens) {
         linkPagina.target = "_blank"; linkPagina.rel = "noopener noreferrer";
         linkPagina.textContent = "Fonte ↗";
         linkPagina.style.cssText = "color:var(--accent2);font-size:12px;font-weight:bold;text-decoration:none;padding:0 4px";
-        top.append(linkPagina);
+        top.appendChild(linkPagina);
       } else {
         const btnAbrirYT = document.createElement("a");
         btnAbrirYT.href = u; btnAbrirYT.target = "_blank"; btnAbrirYT.rel = "noopener noreferrer";
@@ -427,6 +477,7 @@ async function tratarPedidoMidiaBaixar(t, raw) {
   }
   return null;
 }
+
 /* ---------- Datas, Hora Mundial, Receitas rápidas & Escrita ---------- */
 
 const DIAS_SEM = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
@@ -466,11 +517,11 @@ function horaMundial(t) {
 }
 
 const RECEITAS = [
-  [/\barroz\b/, "🍚 **Arroz soltinho completo:**\n• 1 xícara de arroz branco • 2 xícaras de água fervente • 2 dentes de alho picados • 1 colher (sopa) de óleo/azeite • 1 colher (chá) rasa de sal.\n\n1. Aqueça o óleo em fogo médio e refogue o alho sem deixar queimar.\n2. Coloque o arroz e mexa por 1–2 minutos para envolver os grãos.\n3. Despeje a água fervente e o sal, mexa uma vez, deixe ferver e abaixe para fogo mínimo com a panela **semi-tampada**.\n4. Quando a água secar (~12–15 min), desligue, tampe por completo e aguarde 5 minutos antes de soltar com um garfo."],
-  [/\bbrigadeiro\b/, "🍫 **Brigadeiro tradicional completo:**\n• 1 lata de leite condensado (395 g) • 1 colher (sopa) de manteiga sem sal • 3 colheres (sopa) de chocolate em pó 50% cacau.\n\n1. Misture tudo na panela de fundo grosso ainda com o fogo desligado.\n2. Ligue em fogo baixo e mexa sem parar raspando fundo e laterais.\n3. Quando ferver e soltar completamente do fundo ao inclinar a panela (~8–10 min), desligue e deixe esfriar."],
-  [/\bomelete\b/, "🍳 **Omelete cremoso completo:**\n• 2–3 ovos • 1 colher (sopa) de leite ou água • sal, pimenta e cheiro-verde • recheio a gosto.\n\n1. Bata os ovos com o leite/água e temperos.\n2. Unte frigideira antiaderente com manteiga em fogo baixo.\n3. Despeje, puxe as bordas para o centro, coloque o recheio de um lado e dobre ao meio ainda macio."],
-  [/\bpanqueca\b/, "🥞 **Massa de panqueca perfeita:**\n• 1 xícara de leite • 1 xícara de farinha de trigo • 1 ovo • 1 colher (sopa) de óleo • 1 pitada de sal.\n\n1. Bata tudo no liquidificador por 1 minuto.\n2. Unte de leve a frigideira, aqueça em fogo médio e espalhe 1 concha fina.\n3. Doure ~1 min de cada lado, recheie e enrole."],
-  [/\bbolo simples|bolo de chocolate\b/, "🍰 **Bolo fofinho completo:**\n• 3 ovos • 1 xícara de açúcar • 1/2 xícara de óleo • 1 xícara de leite • 2 xícaras de farinha (+ 1/2 de chocolate em pó se quiser) • 1 colher (sopa) de fermento.\n\n1. Bata ovos, açúcar, óleo e leite por 3 min.\n2. Misture a farinha (e o chocolate) devagar e por último o fermento.\n3. Asse em forma untada a **180 °C por 35–40 minutos**."]
+  [/\barroz\b/, "🍚 **Arroz soltinho completo:**\n• 1 xícara de arroz branco • 2 xícaras de água fervente • 2 dentes de alho picados • 1 colher (sopa) de óleo/azeite • 1 colher (chá) rasa de sal.\n\n1. Aqueça o óleo em fogo médio e refogue o alho sem deixar queimar.\n2. Coloque o arroz e mexa por 1–2 minutos.\n3. Despeje a água fervente e o sal, abaixe para fogo mínimo com a panela **semi-tampada**.\n4. Quando a água secar (~12–15 min), desligue, tampe por completo e aguarde 5 min antes de soltar."],
+  [/\bbrigadeiro\b/, "🍫 **Brigadeiro tradicional:**\n• 1 lata de leite condensado • 1 colher (sopa) de manteiga • 3 colheres (sopa) de chocolate em pó 50%.\nMisture tudo antes de ligar o fogo, cozinhe em fogo baixo mexendo sem parar até soltar do fundo da panela (~8–10 min)."],
+  [/\bomelete\b/, "🍳 **Omelete cremoso:**\nBata 2–3 ovos com 1 colher de leite/água e sal. Despeje em frigideira untada em fogo baixo, puxe as bordas para o centro, recheie de um lado e dobre ainda macio."],
+  [/\bpanqueca\b/, "🥞 **Massa de panqueca:**\nBata 1 xícara de leite + 1 xícara de farinha + 1 ovo + 1 colher de óleo + pitada de sal por 1 min. Doure conchas finas (~1 min cada lado) em frigideira untada."],
+  [/\bbolo simples|bolo de chocolate\b/, "🍰 **Bolo fofinho:**\nBata 3 ovos, 1 xícara de açúcar, 1/2 xícara de óleo e 1 xícara de leite por 3 min. Misture 2 xícaras de farinha (+ 1/2 de chocolate em pó se quiser) e por último 1 colher de fermento. Asse a **180 °C por 35–40 min**."]
 ];
 
 function gerarEscrita(t, raw) {
@@ -588,7 +639,6 @@ const CONHECIMENTO_PRATICO = [
   [/\b(fui demitido|mandado embora|direitos trabalhistas|acerto rescisao|seguro desemprego)\b.*\b(direito|direitos|receber|acerto|rescisao|fgts)\b/,
    "📋 **Demissão sem justa causa (CLT):** saldo de salário, aviso prévio (trabalhado ou indenizado), 13º proporcional, férias vencidas/proporcionais + 1/3, saque do FGTS + multa de 40% e guias do seguro-desemprego (se cumprir os requisitos)."]
 ];
-
 function extrairSitesAvaliados(history) {
   const sites = [];
   for (const m of (Array.isArray(history) ? history : [])) {
@@ -708,7 +758,7 @@ function detectarGeneroMusica(t) {
   return null;
 }
 
-/* ---------- CITAÇÃO / MARCAÇÃO INTELIGENTE (SEM RESUMIR) ---------- */
+/* ---------- CITAÇÃO / MARCAÇÃO DE QUALQUER MENSAGEM DO CHAT ---------- */
 
 function encontrarDiaNaPrevisao(textoPrev, diaAlvo) {
   const linhas = String(textoPrev || "").split("\n");
@@ -718,56 +768,109 @@ function encontrarDiaNaPrevisao(textoPrev, diaAlvo) {
   return linhas.find(l => l.toLowerCase().includes("(" + sig + ")")) || "";
 }
 
+function extrairItensDeTexto(texto) {
+  return [...String(texto || "").matchAll(/^(?:•|\d+[.)])\s+\*{0,2}([^:\n*—–-]+(?:\([^)\n]+\))?)/gm)]
+    .map(m => m[1].trim())
+    .filter(x => x.length >= 2 && x.length <= 60)
+    .slice(0, 8);
+}
+
 async function responderSobreCitacao(t, raw, ctx) {
   const alvo = String(ctx.alvo || "").trim();
   if (!alvo) return null;
   const alvoN = norm(alvo);
   const trecho = alvo.replace(/\s+/g, " ").slice(0, 120);
   const retic = alvo.length > 120 ? "..." : "";
+  const citCtx = encontrarContextoDaCitacao(ctx.history, alvo);
+  const origemUser = citCtx?.perguntaQueGerou || "";
+  const itensCitados = extrairItensDeTexto(alvo);
 
   if (/\b(copia|copiar|manda de novo|manda inteiro|codigo)\b/.test(t)) {
     return { texto: "Aqui está o trecho citado completo para copiar:\n\n" + wrapCodeFence(alvo, "txt"), origem: "📋 cópia da citação" };
   }
 
   if (/^(?:(?:certo|ok|blz|beleza|sim|entao|pode)\s+)?(?:pesquis\w*|procur\w*|busc\w*)(?:\s+(?:sobre\s+)?(?:isso|isto|esse assunto|esse tema|ai|aqui|por favor|pfv))?$/.test(t)) {
-    const temaCit = extrairTemaDeResposta(alvo) || ctx.ultimoTema || recuperarUltimoAssuntoReal(ctx.history)?.pergunta || "";
-    if (temaCit) {
-      return { pesquisarTema: temaCit, ultimoTema: temaCit };
-    }
+    const temaCit = extrairTemaDeResposta(alvo) || origemUser || ctx.ultimoTema || recuperarUltimoAssuntoReal(ctx.history)?.pergunta || "";
+    if (temaCit) return { pesquisarTema: temaCit, ultimoTema: temaCit };
+  }
+
+  if (/\b(lembra disso|lembra desse|o que (?:a gente|nos|voce) (?:falou|falamos|estava falando)|do que (?:estavamos|agente tava) falando|como chegamos|sobre o que era|qual era o assunto|resume o que falamos)\b/.test(t)) {
+    const resumoLinha = citCtx?.linhaTempo?.length
+      ? "\n\n**Fio da nossa conversa até aqui:**\n• " + citCtx.linhaTempo.join("\n• ")
+      : "";
+    return {
+      texto:
+        "🧠 **Lembro sim!** Naquela parte da conversa" +
+        (origemUser ? ", você tinha falado/perguntado: **“" + origemUser + "”**" : "") +
+        " e eu respondi sobre:\n> “" + trecho + retic + "”" +
+        resumoLinha +
+        "\n\nQuer retomar exatamente desse ponto ou aprofundar alguma parte?",
+      origem: "🧠 memória da conversa",
+      ultimoTema: extrairTemaDeResposta(alvo) || origemUser || ctx.ultimoTema || ""
+    };
   }
 
   if (/^(?:mas\s+)?(?:eu\s+)?(?:ja\s+)?(?:falei|disse|respondi|mandei|escrevi)\b/.test(t) || /\b(nao leu|perdeu o fio|estava respondendo|to respondendo)\b/.test(t)) {
-    const ant = recuperarUltimoAssuntoReal(ctx.history);
-    if (ant) {
-      const pr = await Praticas.handleAsync(ant.pergunta, ctx);
+    const alvoReal = origemUser || recuperarUltimoAssuntoReal(ctx.history)?.pergunta || "";
+    if (alvoReal) {
+      const pr = await Praticas.handleAsync(alvoReal, ctx);
       if (pr) return pr;
       return {
-        texto: "Você tem razão — você tinha mandado: **“" + ant.pergunta + "”**.\n\nQuer que eu responda isso com mais detalhes agora ou busque uma solução passo a passo?",
+        texto: "Verdade — naquele ponto você tinha mandado: **“" + alvoReal + "”**.\n\nQuer que eu responda isso com mais detalhes agora ou busque uma solução passo a passo?",
         origem: "🧠 retomada de contexto"
       };
     }
   }
 
-  if (/\b(oq vc errou|o que voce errou|oque voce errou|qual erro)\b/.test(t)) {
-    return { texto: "Sobre **“" + trecho + retic + "”**: a resposta anterior ficou rasa e não respondeu ao que você perguntou de verdade. Me diga em uma frase o que você queria ver que eu entrego completo!", origem: "🔄 explicação" };
+  if (/\b(oq vc errou|o que voce errou|oque voce errou|qual erro|por que (?:voce|vc) (?:disse|falou|respondeu) isso)\b/.test(t)) {
+    return {
+      texto: (origemUser
+        ? "Naquele momento, você mandou **“" + origemUser + "”** e eu respondi **“" + trecho + retic + "”**."
+        : "Sobre **“" + trecho + retic + "”**:") +
+        "\n\nSe essa resposta fugiu do que você queria, me diga em uma frase direta o ponto certo que eu sigo daqui!",
+      origem: "🔄 explicação da citação"
+    };
   }
 
-  if (/\b(sem resumir|nao resum|fala completo|manda completo|explica melhor|explica isso|o que (?:voce|vc) (?:quis dizer|disse|falou)|detalha|detalhe|aprofunde|aprofunda|como assim|por que|porque)\b/.test(t) &&
+  if (/^(?:o que|oque)\s+(?:eu\s+)?(?:poderia|posso|devo|daria\s+para)\s+(?:mandar|perguntar|falar|pedir|testar)(?:\s+agora|\s+aqui)?$/.test(t)) {
+    if (/\b(clima|previsao|tempestade|chuva)\b/.test(alvoN)) {
+      return { texto: "Com essa previsão que marquei, você pode perguntar:\n• `vou sair sábado de moto, o que faço?`\n• `onde fica oficina/posto mais perto`\n• ou puxar outro assunto (`receita de miojo`, `animes de ação`, `prós e contras de ...`).", origem: "💡 sugestões" };
+    }
+    if (itensCitados.length) {
+      return { texto: "Você pode pedir detalhes de qualquer item dessa lista (ex.: `me fala sobre " + itensCitados[0] + "`), pedir outro estilo ou puxar qualquer outro assunto!", origem: "💡 sugestões" };
+    }
+    return {
+      texto: "Você pode responder comentando o que achou, pedir para eu aprofundar sem resumir, ou mandar outro tema (mecânica, saúde, receitas, viagens, apps `/app`, pesquisa ou conversa livre)!",
+      origem: "💡 o que mandar"
+    };
+  }
+
+  if (itensCitados.length && /^(?:fala sobre|me fala sobre|conta sobre|detalhes de|sinopse de|receita de|o que e|qual e)\s+(.+)$/i.test(t)) {
+    const mEscolha = t.match(/^(?:fala sobre|me fala sobre|conta sobre|detalhes de|sinopse de|receita de|o que e|qual e)\s+(.+)$/i);
+    const qItem = mEscolha ? mEscolha[1].trim() : "";
+    const idxMap = { primeiro: 0, "1": 0, segundo: 1, "2": 1, terceiro: 2, "3": 2, quarto: 3, "4": 3, quinto: 4, "5": 4 };
+    const escolhido = Object.hasOwn(idxMap, qItem)
+      ? itensCitados[idxMap[qItem]]
+      : itensCitados.find(x => norm(x).includes(qItem)) || qItem;
+    if (escolhido) {
+      return { pesquisarTema: escolhido + (/anime|filme|serie/i.test(alvoN) ? " sinopse detalhes" : " detalhes"), ultimoTema: escolhido, aprofundarOpts: { semResumir: true } };
+    }
+  }
+
+  if (/\b(sem resumir|nao resum|fala completo|manda completo|explica melhor|explica isso|o que (?:voce|vc) (?:quis dizer|disse|falou)|detalha|detalhe|aprofunde|aprofunda|como assim)\b/.test(t) &&
       t.split(" ").length <= 14) {
     const pr = await Praticas.handleAsync(alvo, ctx);
     if (pr) return pr;
 
     if (/\b(clima|previsao|tempestade|chuva|nublado|temperatura)\b/.test(alvoN)) {
       return {
-        texto: "🌤️ **Explicando os detalhes completos da previsão marcada:**\n\n" + alvo +
-          "\n\n• **Temperatura & Sensação:** a sensação térmica considera umidade e vento; umidade alta (acima de 80%) deixa o ar mais abafado.\n" +
-          "• **Porcentagem de chuva:** indica a chance de chover em algum momento daquele dia (acima de 70% = bem provável).\n" +
-          "• **Dica prática:** se for sair de moto ou fazer programa ao ar livre nesses dias, vale levar capa/guarda-chuva e acompanhar pouco antes de sair.",
+        texto: "🌤️ **Detalhes da previsão citada:**\n\n" + alvo +
+          "\n\n• **Sensação térmica** considera umidade e vento.\n• **% de chuva** indica probabilidade de chuva em algum momento daquele dia.\n• Se for sair de moto/a pé com alerta de tempestade, leve capa e evite áreas de enxurrada.",
         origem: "🌤️ explicação completa"
       };
     }
 
-    const temaCit = extrairTemaDeResposta(alvo) || ctx.ultimoTema;
+    const temaCit = extrairTemaDeResposta(alvo) || origemUser || ctx.ultimoTema;
     if (temaCit) {
       const jaMostradas = alvo.split(/\n+/).map(l => l.replace(/^[•\-*\s]+/, "").trim()).filter(l => l.length > 20);
       return {
@@ -778,9 +881,9 @@ async function responderSobreCitacao(t, raw, ctx) {
     }
 
     return {
-      texto: "📌 **Explicando por completo o que eu disse em “" + trecho + retic + "”:**\n\n" +
-        alvo + "\n\n" +
-        "O ponto principal dessa resposta é responder diretamente ao contexto que estávamos tratando — me diga qual parte exata você quer resolver ou expandir!",
+      texto: "📌 **Explicando o contexto completo daquela fala:**\n" +
+        (origemUser ? "• Você tinha dito: **“" + origemUser + "”**\n" : "") +
+        "• Minha resposta: “" + alvo + "”\n\nMe diga qual parte exata dela você quer aprofundar ou corrigir!",
       origem: "💬 explicação da citação"
     };
   }
@@ -797,10 +900,10 @@ async function responderSobreCitacao(t, raw, ctx) {
           (linhaDia ? "📅 **Para " + mDia[1] + ", a previsão marca:**\n" + linhaDia.replace(/^•\s*/, "") + "\n\n" : "") +
           (/\b(tempestade|chuva)\b/i.test(linhaDia || alvo)
             ? "⛈️ Como a chance de chuva/tempestade está alta" + (mDia ? " no " + mDia[1] : "") + ", se você for sair" + (ehMoto ? " de **moto**" : "") + ":\n" +
-              "• Leve capa de chuva ou guarda-chuva e proteja celular e documentos em plástico fechado.\n" +
-              (ehMoto ? "• Redobre o cuidado com pista escorregadia nas primeiras gotas, evite faixas pintadas e poças fundas.\n" : "") +
-              "• Se for passeio ao ar livre, já deixa um plano B coberto ou saia no horário em que a chuva der trégua!"
-            : "🌤️ O tempo parece favorável para sair! Mesmo assim, vale dar uma olhada no céu pouco antes."),
+              "• Leve capa de chuva ou guarda-chuva e proteja celular e documentos.\n" +
+              (ehMoto ? "• Cuidado extra com pista escorregadia nas primeiras gotas, faixas pintadas e poças.\n" : "") +
+              "• Tenha um plano B coberto se apertar!"
+            : "🌤️ O tempo parece favorável para sair!"),
         origem: "🌤️ plano + clima"
       };
     }
@@ -809,25 +912,52 @@ async function responderSobreCitacao(t, raw, ctx) {
       const temChuva = /chuva|tempestade|garoa/.test(alvoN);
       return {
         texto: temChuva
-          ? "Depende do seu plano! 😊 **Chuva/tempestade** é ótimo para refrescar o clima e ajudar na natureza, mas atrapalha se você precisa sair de moto, viajar ou fazer algo ao ar livre. Você ia sair algum dia dessa semana?"
-          : "Com tempo mais aberto fica ótimo para sair tranquilo — só lembre de se hidratar se a temperatura subir!",
+          ? "Depende do seu plano! Chuva ajuda a refrescar, mas atrapalha se você precisa sair de moto, viajar ou fazer algo ao ar livre. Você ia sair algum dia dessa semana?"
+          : "Com tempo mais aberto fica ótimo para sair tranquilo!",
         origem: "🌤️ sobre a previsão"
       };
     }
   }
 
   if (/\b(kkk|haha|rsrs|dormir|nada|comer|preguica)\b/.test(t) && t.split(" ").length <= 5) {
-    return {
-      texto: "Haha, justo demais 😂 Em dia de chuva dormir ganha de quase qualquer programa mesmo! Mas se resolver sair, já sai preparado.",
-      origem: "💬 conversa"
-    };
+    return { texto: "Haha, justo demais 😂 Em dia de chuva dormir ganha de quase qualquer programa mesmo!", origem: "💬 conversa" };
   }
 
   const prCit = await Praticas.handleAsync(raw, ctx);
   if (prCit) return prCit;
 
-  if (/^(?:serio|jura|mesmo|nao entendi|gostei|legal|daora|interessante|nao concordo|discordo|verdade|concordo)(?:\s+ne)?$/.test(t)) {
-    return { texto: "Sobre **“" + trecho + retic + "”**: faz sentido — se quiser, posso detalhar qualquer ponto ou seguir para o próximo passo com você.", origem: "💬 sobre a citação" };
+  if (/^(?:serio|jura|mesmo|nao entendi|gostei|legal|daora|massa|show|top|bom|boa|interessante|nao concordo|discordo|verdade|concordo|sim|nao)(?:\s+ne)?$/.test(t)) {
+    if (/animes|filmes|series|recomend/i.test(alvoN) && itensCitados.length) {
+      return {
+        texto: "Que bom que curtiu! Dessa lista" + (itensCitados.length >= 2 ? " (**" + itensCitados[0] + "**, **" + itensCitados[1] + "**...)" : "") + ", qual te chamou mais atenção? Posso te contar a premissa sem spoilers ou indicar mais parecidos.",
+        origem: "💬 sobre a citação",
+        ultimoTema: extrairTemaDeResposta(alvo) || ctx.ultimoTema || ""
+      };
+    }
+    if (/receita|comida|miojo|lamen|strogonoff/i.test(alvoN)) {
+      return {
+        texto: "Boa! Quer que eu passe a receita completa de algum prato específico ou prefere uma dica com o que você tem em casa?",
+        origem: "💬 sobre a citação",
+        ultimoTema: "receitas de comidas"
+      };
+    }
+    return {
+      texto: (origemUser ? "Retomando aquilo que falamos sobre **“" + origemUser.slice(0, 60) + "”**: " : "") +
+        "quer que eu aprofunde algum detalhe disso ou seguimos daqui?",
+      origem: "💬 sobre a citação",
+      ultimoTema: extrairTemaDeResposta(alvo) || origemUser || ctx.ultimoTema || ""
+    };
+  }
+
+  // Para qualquer pergunta/fala curta ligada a uma mensagem marcada, nunca deixa cair na Wikipédia aleatória!
+  if (t.split(" ").length <= 12 && !/\b(pesquise|pesquisa|procure|quem foi|o que e)\b/.test(t)) {
+    return {
+      texto: "Sobre **“" + trecho + retic + "”**" +
+        (origemUser ? " (quando você mandou **“" + origemUser.slice(0, 50) + "”**)" : "") +
+        ": me diga um pouquinho mais do que você quer ver sobre essa parte que eu respondo focado nela!",
+      origem: "💬 contexto da citação",
+      ultimoTema: extrairTemaDeResposta(alvo) || origemUser || ctx.ultimoTema || ""
+    };
   }
 
   return null;
@@ -836,6 +966,19 @@ async function responderSobreCitacao(t, raw, ctx) {
 /* ---------- Contexto Vivo da Conversa ---------- */
 
 async function responderContextoConversa(t, s, ctx) {
+  const mApr = t.match(/^(?:aprofund[ae]\w*|detalh[ae]\w*|foca|foque)\s+(?:no|na|nos|nas|em|sobre)\s+(.+)$/);
+  if (mApr && (ctx.ultimoTema || ctx.session?.lastTopic)) {
+    const baseT = ctx.session?.lastTopic || ctx.ultimoTema;
+    const foco = mApr[1].trim();
+    if (norm(baseT).includes(foco) || foco.split(" ").length <= 2) {
+      return {
+        pesquisarTema: norm(baseT).includes(foco) ? baseT + " vantagens desafios dicas praticas" : baseT + " " + foco,
+        ultimoTema: baseT,
+        aprofundarOpts: { aprofundar: true, semResumir: true }
+      };
+    }
+  }
+
   if (/^(?:o que|oque)\s+(?:voce|vc)\s+(?:disse|falou|respondeu|quis dizer)(?:\s+(?:antes|ai|agora))?$/.test(t) ||
       /^(?:explica|fala|manda|responde)\s+(?:completo|tudo|sem resumir|direito)$/.test(t) ||
       /\b(?:sem resumir|nao resume|nao resuma|so resumiu|para de resumir)\b/.test(t)) {
@@ -846,22 +989,19 @@ async function responderContextoConversa(t, s, ctx) {
       return {
         pesquisarTema: ctx.ultimoTema,
         aprofundarOpts: {
-          aprofundar: true,
-          semResumir: true,
+          aprofundar: true, semResumir: true,
           excluirFrases: ultBot.split(/\n+/).map(l => l.replace(/^[•\-*\s]+/, "").trim()).filter(l => l.length > 20)
         }
       };
     }
-
     if (ant) {
       const pr = await Praticas.handleAsync(ant.pergunta, ctx);
       if (pr) return pr;
     }
-
     if (ultBot) {
       return {
-        texto: "📋 **Aqui está o que eu respondi por completo (sem resumir):**\n\n" + ultBot +
-          (ant ? "\n\n*(Isso foi referente a: **“" + ant.pergunta + "”**. Se quiser que eu detalhe ainda mais ou corrija algum ponto, me diga qual parte!)*" : ""),
+        texto: "📋 **Aqui está o que eu respondi por completo:**\n\n" + ultBot +
+          (ant ? "\n\n*(Referente a: **“" + ant.pergunta + "”**. Me diga qual parte quer aprofundar!)*" : ""),
         origem: "💬 resposta completa"
       };
     }
@@ -874,18 +1014,13 @@ async function responderContextoConversa(t, s, ctx) {
         const pr1 = await Praticas.handleAsync(msgAnt, ctx);
         if (pr1) return pr1;
       }
-      const combinado = recentes.slice().reverse().join(" ");
-      const prComb = await Praticas.handleAsync(combinado, ctx);
-      if (prComb) return prComb;
-
       const ultima = recentes[0];
       if (/\bchov|chuva|tempestade\b/.test(norm(ultima))) {
         return {
-          texto: "☔ **Se está chovendo aí agora:**\n• Se você ia sair (especialmente de moto), vale esperar a chuva forte passar ou ir com capa de chuva e farol aceso.\n• Em casa, aproveite para tirar eletrônicos sensíveis da tomada se tiver trovoadas e manter janelas bem vedadas.\n\nVocê precisa sair agora ou está tentando resolver alguma coisa por causa da chuva?",
+          texto: "☔ **Se está chovendo aí agora:**\n• Se for sair de moto, vale esperar a chuva forte passar ou ir com capa e farol aceso.\n• Em casa, tire eletrônicos sensíveis da tomada se tiver trovoadas.\n\nVocê precisa sair agora?",
           origem: "🌧️ dica prática"
         };
       }
-
       return {
         texto: "Sobre **“" + ultima + "”** — me diga um detalhe a mais do que está acontecendo agora para eu te dar a solução exata passo a passo!",
         origem: "🧠 retomada de contexto"
@@ -898,39 +1033,32 @@ async function responderContextoConversa(t, s, ctx) {
     const prevHist = extrairPrevisaoDoHistorico(ctx.history);
     if (/\bo que eu faco\b/.test(t)) {
       return {
-        texto: "🌧️ **Se está chovendo forte aí agora:**\n" +
-          "• **Vai sair?** Se for de moto, espere a chuva engrossar menos, use capa e redobre a distância de frenagem (asfalto no começo da chuva fica bem liso).\n" +
-          "• **Em casa:** feche janelas onde bate vento, tire TV/computador da tomada se houver raios e confira calhas/ralos.\n" +
-          "• **Quer passar o tempo?** Posso te sugerir filmes, jogos no chat (`vamos jogar`), receitas diferentes para dia de chuva ou planejar algo!",
+        texto: "🌧️ **Se está chovendo forte aí agora:**\n• **Vai sair?** Se for de moto, espere o temporal diminuir, use capa e redobre distância de frenagem.\n• **Em casa:** feche janelas onde bate vento e desconecte eletrônicos se houver raios.\n• **Em casa de boa?** Posso sugerir filmes, jogos no chat ou receitas quentinhas!",
         origem: "🌧️ chuva & dicas"
       };
     }
     return {
       texto: prevHist
-        ? "Pois é — a previsão que puxamos mostra chance alta de chuva/tempestade nos próximos dias mesmo! Se tiver que sair, já deixa capa ou guarda-chuva à mão. Você precisa sair hoje?"
-        : "Sim, se fechou para chuva vale prevenir! Quer que eu veja a previsão dos próximos 7 dias para sua cidade ou precisa de alguma dica para o dia chuvoso?",
+        ? "Pois é — a previsão mostra chuva/tempestade nos próximos dias mesmo! Se tiver que sair, já deixa capa ou guarda-chuva à mão. Você precisa sair hoje?"
+        : "Sim, se fechou para chuva vale prevenir! Quer que eu veja a previsão dos próximos 7 dias para sua cidade?",
       origem: "🌦️ clima & conversa"
     };
   }
 
   if (/\b(flertando|cantada|tava dando em cima|dando em cima de vc|dando em cima de voce|gostando de vc|apaixonado por vc)\b/.test(t)) {
-    return {
-      texto: "Haha, agora eu saquei! 😄 Confesso que você me pegou de surpresa aí — como eu sou uma IA, não consigo corresponder de verdade, mas mandou bem no bom humor!",
-      origem: "😄 conversa"
-    };
+    return { texto: "Haha, agora eu saquei! 😄 Mandou bem no bom humor — como eu sou uma IA não consigo corresponder de verdade, mas sigo aqui pro papo!", origem: "😄 conversa" };
   }
 
   if (/^(?:entendi|entendi tudo|saquei|compreendi)$/.test(t)) {
-    return {
-      texto: "Perfeito! 😊 Se quiser continuar desse assunto, aprofundar sem resumir ou mandar outra dúvida, estou por aqui.",
-      origem: "💬 conversa"
-    };
+    const foco = ctx.session?.lastTopic || ctx.ultimoTema;
+    if (ctx.session?.lastBotIntent === "clima") {
+      return { texto: "Com esse tempo chuvoso, se precisar planejar algum passeio ou saída me avisa!", origem: "💬 conversa" };
+    }
+    return { texto: foco ? "Ótimo — se quiser aprofundar mais em **" + foco + "** ou mudar de assunto, é só dizer." : "Perfeito! Sobre o que quer falar agora?", origem: "💬 conversa" };
   }
+
   if (/^dormir(?:\s+kkk+)?$/.test(t)) {
-    return {
-      texto: "Haha, descansar também é um ótimo plano! 😂 Se precisar de alguma coisa antes de ir dormir, é só chamar.",
-      origem: "💬 conversa"
-    };
+    return { texto: "Haha, descansar também é um ótimo plano! 😂 Se precisar de algo antes de dormir, é só chamar.", origem: "💬 conversa" };
   }
 
   return null;
@@ -942,12 +1070,11 @@ function resolverEscolhaOuDilema(t, raw) {
     t.match(/^(?:voce acha que )?(?:eu\s+)?(?:devo|vale a pena|e melhor)\s+(.+?)\s+ou\s+(.+)$/);
   if (mDuv && mDuv[2]) {
     return {
-      texto: "⚖️ **Análise Equilibrada: " + mDuv[1].trim() + " vs " + mDuv[2].trim() + "**\n\n" +
-        "**1. Custo de reversão:** qual opção é mais fácil de corrigir ou trocar se você se arrepender?\n" +
-        "**2. Retorno em 6 meses:** qual delas constrói mais resultado real no médio prazo (e não só alívio hoje)?\n" +
-        "**3. Energia e tempo imediato:** qual cabe melhor na sua rotina atual sem quebrar o resto?\n\n" +
-        "> Se o risco for baixo, comece pela opção mais rápida de testar na prática.\n\n" +
-        "Se me contar o contexto ou orçamento de cada uma, eu ajudo a pesar os prós e contras exatos!",
+      texto: "⚖️ **Análise para decidir: " + mDuv[1].trim() + " vs " + mDuv[2].trim() + "**\n\n" +
+        "**1. Custo de reversão:** qual opção é mais fácil de corrigir se não der certo?\n" +
+        "**2. Retorno em 6 meses:** qual constrói resultado duradouro (e não só alívio momentâneo)?\n" +
+        "**3. Rotina atual:** qual cabe de verdade no seu tempo e orçamento hoje?\n\n" +
+        "Me conta o contexto de cada uma que eu comparo os prós e contras exatos!",
       origem: "🧠 apoio à decisão"
     };
   }
@@ -973,7 +1100,7 @@ async function responder(raw, ctx = {}) {
       (/\b(qual|que)\s+(?:e\s+)?(?:o\s+)?(?:nome|marca|modelo|ano|cor|raca|especie|pessoa|lugar)\b/.test(t) ||
        /\b(dessa|desta|essa|esta|na|da)\s+(?:moto|carro|bike|bicicleta|foto|imagem|pessoa|roupa|tenis|cachorro|gato|planta)\b/.test(t))) {
     return {
-      texto: "Como eu rodo **100% localmente** sem um modelo de visão na nuvem, consigo analisar **resolução, cores e ler textos escritos** na imagem (como placas ou etiquetas) — mas ainda não consigo identificar marcas ou modelos de motos, objetos ou pessoas só pela aparência da foto.\n\nSe houver algum nome, placa ou texto bem nítido escrito nela, pode mandar uma foto de perto que eu leio!",
+      texto: "Como eu rodo **100% localmente** sem um modelo de visão na nuvem, consigo analisar **resolução, cores e ler textos escritos** na imagem (placas, etiquetas, prints) — mas ainda não identifico marcas ou modelos só pela aparência da foto.",
       origem: "👁️ limite visual local"
     };
   }
@@ -984,32 +1111,41 @@ async function responder(raw, ctx = {}) {
   const prat = await Praticas.handleAsync(s, ctx);
   if (prat) return prat;
 
+  if (ctx.session?.lastBotIntent === "recomendacao" && Array.isArray(ctx.session?.lastItems) && ctx.session.lastItems.length) {
+    const mSel = t.match(/^(?:fala sobre|me fala sobre|conta sobre|detalhes de|sinopse de|sobre)\s+(.+)$/) || t.match(/^([1-7])$/);
+    if (mSel) {
+      const arg = mSel[1].trim();
+      const idx = /^[1-7]$/.test(arg) ? Number(arg) - 1 : -1;
+      const item = idx >= 0 ? ctx.session.lastItems[idx] : ctx.session.lastItems.find(x => norm(x).includes(arg));
+      if (item) {
+        return { pesquisarTema: item + " sinopse detalhes", ultimoTema: item, aprofundarOpts: { semResumir: true } };
+      }
+    }
+  }
+
   if (/^sha\s*256$/.test(t)) {
-    return { texto: "🔐 **SHA-256** é o formato criptográfico que a BACH usa para proteger sua senha de administrador.\n\nPara gerar o hash da sua nova senha aqui no chat, digite **`/gerarhash SUA_NOVA_SENHA`**!", origem: "🔐 ajuda adm" };
+    return { texto: "🔐 **SHA-256** protege sua senha de administrador. Gere seu hash com **`/gerarhash SUA_NOVA_SENHA`**!", origem: "🔐 ajuda adm" };
   }
   if (/^admsenha\b/.test(t)) {
-    return { texto: "🔒 Comandos de administrador começam com barra **`/`**:\n• Gere seu hash com `/gerarhash SUA_NOVA_SENHA` e cole em `DEFAULT_ADM_HASH` no `index.html`.\n• Depois entre digitando **`/adm SUA_SENHA`**.", origem: "🔒 ajuda adm" };
+    return { texto: "🔒 Use `/gerarhash SUA_NOVA_SENHA` e cole em `DEFAULT_ADM_HASH` no `index.html`, depois entre com **`/adm SUA_SENHA`**.", origem: "🔒 ajuda adm" };
   }
 
   const ultPerg = ctx.session?.lastBotQuestion || ctx.ultimoBot || "";
-  const temaFollow = extrairTemaDeResposta(ultPerg) || extrairTemaDeResposta(ctx.ultimoBot) || ctx.ultimoTema || recuperarUltimoAssuntoReal(ctx.history)?.pergunta || "";
+  const temaFollow = extrairTemaDeResposta(ultPerg) || extrairTemaDeResposta(ctx.ultimoBot) || ctx.session?.lastTopic || ctx.ultimoTema || recuperarUltimoAssuntoReal(ctx.history)?.pergunta || "";
   const ehPedidoPesquisaSolta = /^(?:(?:certo|ok|blz|beleza|sim|entao|pode)\s+)?(?:pesquis\w*|procur\w*|busc\w*)(?:\s+(?:sobre\s+)?(?:isso|isto|esse assunto|esse tema|ai|aqui|por favor|pfv))?$/.test(t);
 
   if (ehPedidoPesquisaSolta && temaFollow) {
     return { pesquisarTema: temaFollow, ultimoTema: temaFollow };
   }
 
-  if (temaFollow && /aprofunde|pesquise|detalhe melhor|quer que eu busque|detalhe algum ponto/i.test(ultPerg)) {
+  if (temaFollow && /aprofunde|pesquise|detalhe melhor|quer que eu busque|detalhe algum ponto|mais detalhes/i.test(ultPerg)) {
     if (/^(?:sim|quero|pode|claro|manda|vai|bora|por favor|pfv)$/.test(t)) {
-      if (/pesquise detalhes específicos/i.test(ultPerg)) {
-        return { pesquisarTema: temaFollow, ultimoTema: temaFollow };
-      }
+      if (/pesquise detalhes específicos/i.test(ultPerg)) return { pesquisarTema: temaFollow, ultimoTema: temaFollow };
       return {
         pesquisarTema: temaFollow,
         ultimoTema: temaFollow,
         aprofundarOpts: {
-          aprofundar: true,
-          semResumir: true,
+          aprofundar: true, semResumir: true,
           excluirFrases: String(ctx.ultimoBot || "").split(/\n+/).map(l => l.replace(/^[•\-*\s]+/, "").trim()).filter(l => l.length > 20)
         }
       };
@@ -1018,10 +1154,7 @@ async function responder(raw, ctx = {}) {
 
   if (/^(?:pesquisa|busca)\s+(?:errada|ruim|horrivel|falsa|nada a ver|inutil|bosta)$/.test(t)) {
     const ant = recuperarUltimoAssuntoReal(ctx.history);
-    return {
-      texto: "Desculpa! Essa busca saiu fora do ponto" + (ant ? " em **“" + ant.pergunta + "”**" : "") + ". Me diga com outras palavras o que você queria saber que eu pesquiso certinho!",
-      origem: "🔄 autocorreção"
-    };
+    return { texto: "Desculpa! Essa busca saiu fora do ponto" + (ant ? " em **“" + ant.pergunta + "”**" : "") + ". Me diga com outras palavras o que você queria saber!", origem: "🔄 autocorreção" };
   }
   if (/^(?:revisar|revisa|ver|mostrar|mostra)\s+(?:todos?\s+)?(?:os\s+|suas?\s+)?erros(?:\s+do\s+chat)?$/.test(t)) {
     return { texto: AutoGuard.diagnose() + "\n\n💡 Para auditar as falhas de conversa deste chat, digite `/auditar`.", origem: "🩺 diagnóstico" };
@@ -1029,19 +1162,14 @@ async function responder(raw, ctx = {}) {
 
   if (/^(?:copiar|copia|me da pra copiar)$/.test(t)) {
     const alvoCopiar = ctx.alvo || ctx.ultimoBot;
-    if (alvoCopiar) {
-      return { texto: "📋 Aqui está a última resposta pronta para copiar (ou digite `/copiar` para baixar a conversa inteira):\n\n" + wrapCodeFence(alvoCopiar, "txt"), origem: "📋 cópia" };
-    }
+    if (alvoCopiar) return { texto: "📋 Última resposta pronta para copiar:\n\n" + wrapCodeFence(alvoCopiar, "txt"), origem: "📋 cópia" };
   }
 
   if (/^(?:nem\s+se\s+(?:voce|vc)\s+procurar(?:\s+mais)?|procura\s+(?:mais|direito)|tenta\s+procurar|busca\s+mesmo\s+assim)$/.test(t)) {
     const ant = recuperarUltimoAssuntoReal(ctx.history);
     const uBot = String(ctx.ultimoBot || "");
     if (/direitos autorais|comercial/i.test(uBot)) {
-      return {
-        texto: "Mesmo procurando mais, eu não busco downloads piratas de filmes ou músicas protegidos por direitos autorais — mas posso buscar **trailers, notícias, elenco ou onde assistir oficialmente** sobre **" + (ant?.pergunta || "esse tema") + "**. Quer que eu faça isso?",
-        origem: "⚖️ explicação"
-      };
+      return { texto: "Mesmo procurando mais, não busco downloads piratas protegidos — mas posso buscar **trailers, notícias ou onde assistir oficialmente** sobre **" + (ant?.pergunta || "esse tema") + "**.", origem: "⚖️ explicação" };
     }
     if (ant) return { pesquisarTema: ant.pergunta + " detalhes", aprofundarOpts: { aprofundar: true, semResumir: true } };
   }
@@ -1051,18 +1179,12 @@ async function responder(raw, ctx = {}) {
     if (ant) {
       const pr = await Praticas.handleAsync(ant.pergunta, ctx);
       if (pr) return pr;
-      return { texto: "Peguei o fio de volta — o último assunto válido que você mandou foi **“" + ant.pergunta + "”**.\n\nQuer que eu faça uma busca na web completa sobre isso ou prefere detalhar o que precisa?", origem: "🧠 retomada de contexto" };
+      return { texto: "Peguei o fio de volta — o último assunto válido que você mandou foi **“" + ant.pergunta + "”**. Quer que eu aprofunde ou busque uma solução passo a passo?", origem: "🧠 retomada de contexto" };
     }
   }
 
   if (/^\/?global$/.test(t) || /\b(?:chat\s+global|sala\s+global)\b/.test(t)) {
-    return {
-      texto: "🌐 **Sobre o Chat Global na BACH AI:**\n\n" +
-        "Como o seu site roda no **GitHub Pages** (100% estático no celular de cada pessoa), **não existe um servidor central** guardando mensagens de vários usuários ao mesmo tempo.\n\n" +
-        "• Para funcionar um Chat Global real entre pessoas diferentes, você precisa conectar um banco gratuito em tempo real (ex.: **Firebase Realtime Database**, **Supabase** ou **Cloudflare Worker + D1**).\n" +
-        "• Se você criar esse backend gratuito, eu monto o módulo `chat_global.js` ligando o chat direto nele!",
-      origem: "🌐 chat global"
-    };
+    return { texto: "🌐 Como o site roda no GitHub Pages (100% estático), não existe servidor central entre usuários diferentes — para ter chat global real, conecte Firebase Realtime DB, Supabase ou Cloudflare Worker + D1.", origem: "🌐 chat global" };
   }
 
   const mYT = s.match(/^(?:abre|abrir|manda|busca|procura|quero\s+ver)\s+(?:o\s+)?youtube(?:\s+(?:com|sobre|de|para))?\s*(.*)$/i)
@@ -1071,22 +1193,19 @@ async function responder(raw, ctx = {}) {
     const buscaYT = String(mYT[1] || "").trim();
     if (!buscaYT) {
       injetarCardsMidiaNoChat([{ kind: "youtube", titulo: "📺 YouTube (Página Inicial)", url: "https://www.youtube.com" }]);
-      return { texto: "📺 Aqui está o acesso direto ao **YouTube** — ou peça `abrir youtube [nome do vídeo/música]` que eu já busco o vídeo exato!", origem: "📺 YouTube" };
+      return { texto: "📺 Acesso direto ao **YouTube** abaixo (ou peça `abrir youtube [vídeo]`)!", origem: "📺 YouTube" };
     }
     const videosYT = await buscarVideosYouTube(buscaYT);
     if (videosYT.length) {
       injetarCardsMidiaNoChat(videosYT);
-      return { texto: "📺 Encontrei **" + videosYT.length + " vídeo(s) no YouTube** para **“" + buscaYT + "”** — toque em **▶️ Assistir ↗** logo abaixo!", origem: "📺 YouTube" };
+      return { texto: "📺 Encontrei **" + videosYT.length + " vídeo(s) no YouTube** para **“" + buscaYT + "”** — toque em **▶️ Assistir ↗** abaixo!", origem: "📺 YouTube" };
     }
     injetarCardsMidiaNoChat([{ kind: "youtube", titulo: "📺 Buscar “" + buscaYT + "” no YouTube", url: "https://www.youtube.com/results?search_query=" + encodeURIComponent(buscaYT) }]);
-    return { texto: "📺 Deixei o botão direto de busca no **YouTube** para **“" + buscaYT + "”** logo abaixo!", origem: "📺 YouTube" };
+    return { texto: "📺 Botão direto de busca no **YouTube** para **“" + buscaYT + "”** abaixo!", origem: "📺 YouTube" };
   }
 
   if (/^(?:\d+\s+)?(?:abre|abrir)\s+filmes?$/.test(t)) {
-    return {
-      texto: "🎬 Não abro apps de streaming pagos sozinho, mas posso:\n• **Recomendar filmes** por gênero (`filmes de ação`, `terror`, `comédia`, `filmes recentes`)\n• **Buscar e rodar filmes clássicos livres** direto aqui (`baixar filme chaplin`)\n\nQual você quer ver?",
-      origem: "🎬 filmes"
-    };
+    return { texto: "🎬 Peça filmes por gênero (`filmes de ação`, `terror`, `comédia`, `filmes recentes`) ou clássicos gratuitos (`baixar filme chaplin`).", origem: "🎬 filmes" };
   }
 
   const dtResp = responderDataRapida(t);
@@ -1094,10 +1213,8 @@ async function responder(raw, ctx = {}) {
 
   if (/^(?:por que|porque)\s+(?:voce\s+)?nao\s+(?:achou|encontrou|conseguiu)/.test(t)) {
     const uBot = String(ctx.ultimoBot || "");
-    if (/Wikimedia Commons/i.test(uBot)) {
-      return { texto: "Porque o **Wikimedia Commons** só guarda fotos reais de acervo público/educacional — artes ou avatares de anime raramente ficam lá. Se quiser, posso pesquisar informações sobre o tema na web!", origem: "🧠 contexto" };
-    }
-    return { texto: "Não encontrei uma fonte confiável que batesse exatamente com as palavras usadas. Tente reformular de forma mais direta!", origem: "🧠 contexto" };
+    if (/Wikimedia Commons/i.test(uBot)) return { texto: "Porque o **Wikimedia Commons** só guarda fotos reais de acervo público, não artes de anime ou conteúdo comercial.", origem: "🧠 contexto" };
+    return { texto: "Não encontrei uma fonte confiável que batesse exatamente com as palavras usadas. Tente reformular de forma direta!", origem: "🧠 contexto" };
   }
 
   if (/^(?:me\s+)?(?:respond[ae]|fal[ae]|escrev[ae]|convers[ae])\s+(?:so\s+)?em\s+portugues$/.test(t)) {
@@ -1105,80 +1222,39 @@ async function responder(raw, ctx = {}) {
   }
 
   if (/^(?:voce\s+(?:e|eh)|vc\s+(?:e|eh))\s+(?:o\s+|a\s+)?(?:claude|chatgpt|gemini|gpt)\??$/.test(t)) {
-    return { texto: "Não! Eu sou a **BACH AI** 🧠 — criada do zero pelo **Rizik** com motor próprio, unindo a clareza estruturada do estilo ChatGPT com a naturalidade e análise equilibrada do estilo Claude.", origem: "🧠 identidade" };
+    return { texto: "Não! Sou a **BACH AI** 🧠 — criada do zero pelo **Rizik**, combinando a estrutura prática do estilo ChatGPT com a clareza e análise do estilo Claude.", origem: "🧠 identidade" };
   }
 
   if (/\b(?:e|eh)\s+basead[oa]\s+no\s+o\s*que\b|\bbasead[oa]\s+em\s+que\b|\bcomo\s+(?:voce|vc)\s+(?:funciona|foi feita)\b/.test(t)) {
-    return {
-      texto: "Eu funciono 100% com **motor próprio em JavaScript** criado pelo Rizik — sem depender de APIs externas:\n\n" +
-        "• **Memória em 3 camadas:** perfil, contexto do chat e ensinamentos.\n" +
-        "• **Rede Neural MLP própria (`384→64→12`):** classifica intenções livres.\n" +
-        "• **Fusão ChatGPT + Claude (`fusao_estilo.js`):** organiza respostas em passos claros com tom natural e análise equilibrada.\n" +
-        "• **Departamentos Práticos + Pesquisa Web:** mecânica, saúde, viagens, receitas, localização/mapas, apps (`/app`), YouTube e busca na internet.",
-      origem: "🧠 arquitetura"
-    };
+    return { texto: "Rodo 100% com **motor próprio em JavaScript** criado pelo Rizik: memória em 3 camadas, Rede Neural MLP própria, fusão de estilo, guias práticos e pesquisa web em tempo real.", origem: "🧠 arquitetura" };
   }
 
   if (/^(?:o\s+que\s+(?:mais\s+)?(?:voce|vc)\s+sabe\s+fazer|oq\s+mais\s+(?:voce|vc)\s+sabe\s+fazer)$/.test(t)) {
-    return {
-      texto: "Posso ajudar com bastante coisa na prática:\n\n" +
-        "• **Mecânica & Problemas do dia a dia** — diagnóstico de moto e carro, carburador, pneu furado, preparação\n" +
-        "• **Saúde & Emergências** — primeiros socorros e orientações seguras\n" +
-        "• **Onde fica & Mapas** — postos, oficinas, farmácias, hospitais com links de rota\n" +
-        "• **Planos de Viagem & Culinária** — roteiros completos dia a dia e receitas de comidas diferentes passo a passo\n" +
-        "• **Análise, Programação, Apps & Pesquisa Web** — prós e contras, `/app`, `/executar`, `/revisar`, clima e buscas",
-      origem: "🧠 habilidades"
-    };
+    return { texto: "Ajudo com mecânica de moto/carro, saúde e emergências, locais/mapas, planos de viagem, receitas passo a passo, análise de prós e contras, apps (`/app`), código (`/executar`, `/revisar`), clima e pesquisa web.", origem: "🧠 habilidades" };
   }
 
   if (/\b(?:abaixa|baixa)\s+link\b|\be\s+se\s+for\s+videos?\s+ou\s+imagens?\b/.test(t)) {
-    return { texto: "Links de texto/código eu leio e resumo; para buscar fotos, áudios ou vídeos livres para ouvir/baixar, peça `baixar foto de ...`, `baixar audio de ...` ou `abrir youtube ...`!", origem: "📥 como funciona" };
+    return { texto: "Links de texto/código eu leio e resumo; para fotos, áudios ou vídeos livres, peça `baixar foto de ...`, `baixar audio de ...` ou `abrir youtube ...`!", origem: "📥 como funciona" };
   }
 
   if (/^(?:qual|quem)\s+(?:e\s+)?(?:o\s+)?melhor\s+jogador\s+(?:de\s+futebol\s+)?do\s+mundo(?:\s+(?:hoje|atualmente|agora|2026))?$/.test(t)) {
     return {
-      texto: "Essa é uma pergunta sem resposta única — depende muito do critério!\n\n" +
-        "• **Harry Kane** — venceu a **Bola de Ouro 2026**, com números altíssimos de gols e títulos.\n" +
-        "• **Kylian Mbappé** e **Lamine Yamal** — fecharam o pódio (2º e 3º na Bola de Ouro 2026).\n" +
-        "• **Haaland, Vinícius Júnior, Dembélé e Bellingham** — seguem entre os mais decisivos.\n\n" +
-        "Historicamente, **Lionel Messi** e **Cristiano Ronaldo** dominaram esse debate por quase duas décadas. Você tem algum palpite ou time do coração? 😁",
+      texto: "Depende do critério!\n• **Harry Kane** venceu a **Bola de Ouro 2026**, seguido por **Mbappé** e **Lamine Yamal**.\n• Historicamente, **Messi** e **Cristiano Ronaldo** marcaram quase duas décadas.\n\nVocê tem algum palpite ou time do coração?",
       origem: "⚽ futebol (2026)"
     };
   }
 
   if (/^(?:o\s+)?mundo\s+vai\s+acabar(?:\s+(?:mesmo|logo|em\s+breve))?$/.test(t)) {
-    return {
-      texto: "Não há nenhuma evidência científica de que o mundo vá acabar em breve:\n\n" +
-        "• **Curto prazo:** previsões de “fim do mundo” nunca se confirmaram.\n" +
-        "• **Riscos reais:** clima, pandemias e conflitos são desafios de gestão, não fim inevitável.\n" +
-        "• **Longuíssimo prazo:** o Sol só deve afetar a habitabilidade da Terra daqui a ~5 bilhões de anos.\n\n" +
-        "Viu alguma notícia específica sobre isso?",
-      origem: "🌍 ciência"
-    };
+    return { texto: "Não há evidência científica de fim do mundo próximo — o Sol só afetará a habitabilidade da Terra daqui a ~5 bilhões de anos. Viu alguma notícia específica?", origem: "🌍 ciência" };
   }
 
   if (/^quem\s+(?:e|eh)\s+(?:o\s+|a\s+)?(?:pessoa\s+)?mais\s+inteligente\s+do\s+mundo$/.test(t)) {
-    return {
-      texto: "Não existe um ranking único aceito por todos:\n\n" +
-        "• **QI registrado:** nomes como **Marilyn vos Savant** e **William James Sidis** são muito citados, mas testes de QI têm limites.\n" +
-        "• **Conquistas históricas:** **Einstein**, **Newton** e **Alan Turing** marcaram a ciência.\n" +
-        "• **Tipos de inteligência:** lógica, emocional, criativa, espacial.\n\n" +
-        "Viu algum ranking ou curiosidade sobre isso?",
-      origem: "🧠 ciência & reflexão"
-    };
+    return { texto: "Não existe um ranking único: nomes como **Marilyn vos Savant** e **William James Sidis** aparecem em QI, enquanto **Einstein**, **Newton** e **Alan Turing** marcaram a ciência. Existem vários tipos de inteligência.", origem: "🧠 ciência & reflexão" };
   }
 
-  if (/^(?:jogos\s+de\s+futebol|futebol\s+hoje)$/.test(t)) {
-    return { texto: "Qual campeonato ou time você quer consultar? (Ex.: **Brasileirão**, **Champions League**, **Flamengo**, **Palmeiras**...) ⚽", origem: "⚽ esportes" };
-  }
-
-  if (/^(?:brasileirao|campeonato brasileiro|tabela do brasileirao|jogos do brasileirao)$/.test(t)) {
-    return { pesquisarTema: "brasileirao 2026 resultados jogos recentes tabela classificacao" };
-  }
-
-  if (/^(?:a\s+nao\s+)?(?:so\s+)?perguntas?\s+bestas?$/.test(t)) {
-    return { texto: "Sem problema, pode mandar! Pergunta “besta” também é pergunta — se bater uma curiosidade aleatória, manda aí. 😊", origem: "💬 conversa" };
-  }
+  if (/^(?:jogos\s+de\s+futebol|futebol\s+hoje)$/.test(t)) return { texto: "Qual campeonato ou time você quer consultar? (Ex.: **Brasileirão**, **Champions League**, **Flamengo**...)", origem: "⚽ esportes" };
+  if (/^(?:brasileirao|campeonato brasileiro|tabela do brasileirao|jogos do brasileirao)$/.test(t)) return { pesquisarTema: "brasileirao 2026 resultados jogos recentes tabela classificacao" };
+  if (/^(?:a\s+nao\s+)?(?:so\s+)?perguntas?\s+bestas?$/.test(t)) return { texto: "Pode mandar qualquer dúvida ou curiosidade aleatória mesmo — sem problema! 😊", origem: "💬 conversa" };
 
   const midiaResp = await tratarPedidoMidiaBaixar(t, s);
   if (midiaResp) return midiaResp;
@@ -1188,15 +1264,7 @@ async function responder(raw, ctx = {}) {
   }
 
   if (/\bpc\b.*\b(barato|vale a pena|compensa)\b.*\b(net|internet|online)\b/.test(t)) {
-    return {
-      texto: "💻 **Comprar PC pela internet costuma ser mais barato que em loja física**, sim — mas cuide de 4 pontos:\n\n" +
-        "• **Preço realista:** PC básico sai em R$ 1.300–R$ 2.000; PC gamer de entrada novo parte de R$ 2.800–R$ 3.800.\n" +
-        "• **Desconfie de preço milagroso:** “PC Gamer com monitor por R$ 900” costuma vir com peças de 12 anos atrás.\n" +
-        "• **Lojas confiáveis:** KaBuM!, Pichau, Terabyte, Amazon/ML oficial.\n" +
-        "• **Exija SSD** e fonte de marca confiável.\n\n" +
-        "Você quer um PC para jogos ou estudos/trabalho?",
-      origem: "💻 compras & hardware"
-    };
+    return { texto: "💻 Comprar PC pela internet costuma ser mais barato que loja física (KaBuM!, Pichau, Terabyte). Exija **SSD**, fonte de marca confiável e desconfie de 'PC Gamer com monitor por R$ 900'. Quer pra jogos ou estudos?", origem: "💻 hardware" };
   }
 
   const mRec = t.match(/^(?:passa|manda|me da|quero|busca|pesquisa)?\s*(?:umas?\s+)?receitas?\s+(?:completa\s+)?de\s+(.+)$/);
@@ -1207,22 +1275,22 @@ async function responder(raw, ctx = {}) {
   }
 
   if (/\bgerar fofocas\b|\bfofocas\b/.test(t) && /\b(sabe|faz|gera|conta)\b/.test(t)) {
-    return { texto: "Não invento fofocas sobre pessoas reais 😅 — mas posso criar **histórias fictícias** ou buscar **notícias reais**. Qual prefere?", origem: "💬 conversa" };
+    return { texto: "Não invento fofocas sobre pessoas reais 😅 — mas posso criar histórias fictícias ou buscar notícias reais.", origem: "💬 conversa" };
   }
 
   const escrita = gerarEscrita(t, s);
   if (escrita) return { texto: escrita, origem: "✍️ escrita criativa" };
 
   if (/^(?:bem\s+ate|tudo\s+bem\s+ate|o\s+meu\s+dia\s+(?:esta|ta)\s+(?:bem|bom|otimo|tranquilo|de\s+boa)|meu\s+dia\s+(?:esta|ta)\s+(?:bem|bom))$/.test(t)) {
-    return { texto: "Que bom! 😊 Quer conversar sobre algum assunto, tirar uma dúvida ou testar alguma ferramenta?", origem: "💬 conversa" };
+    return { texto: "Que bom! Quer conversar sobre algum assunto, tirar uma dúvida ou testar algo?", origem: "💬 conversa" };
   }
   if (/^(?:entendi\s+so\s+isso|so\s+isso|sei\s+sei|faltou\s+foi\s+tudo.*)$/.test(t)) {
-    return { texto: "Se ficou faltando o que você queria saber, me manda direto o tema ou diga `sem resumir` que eu respondo por completo!", origem: "💬 conversa" };
+    return { texto: "Se ficou faltando o que você queria saber, me manda direto o tema ou diga `sem resumir`!", origem: "💬 conversa" };
   }
-  if (/^tabom$|^ta\s+bom$/.test(t)) return { texto: "Certo! Quando quiser mandar a próxima, estou aqui.", origem: "💬 conversa" };
+  if (/^tabom$|^ta\s+bom$/.test(t)) return null;
 
   if (/^(?:vc|voce)\s+(?:tem\s+que\s+ir\s+alem|parece\s+um?\s+boot?|so\s+repete\s+as\s+falas|nao\s+le\s+as\s+proprias\s+palavras|nem\s+calcula\s+as\s+palavras|nao\s+sabe\s+o\s+que\s+responder)$/.test(t)) {
-    return { texto: "Você tem razão em cobrar — quando eu caio em resposta genérica parece robô mesmo. Manda uma pergunta real ou tema que eu respondo direto no ponto!", origem: "🔄 feedback" };
+    return { texto: "Você tem razão em cobrar — quando eu caio em resposta genérica parece robô mesmo. Manda o assunto direto que eu respondo no ponto!", origem: "🔄 feedback" };
   }
 
   const hMundial = horaMundial(t);
@@ -1345,7 +1413,7 @@ async function responder(raw, ctx = {}) {
   const fusaoResp = FusaoEstilo.analisarComparacaoOuProsContras?.(s, ctx);
   if (fusaoResp) {
     const temaFusao = extrairTemaDeResposta(fusaoResp.texto);
-    return temaFusao ? { ...fusaoResp, ultimoTema: temaFusao } : fusaoResp;
+    return temaFusao && !fusaoResp.ultimoTema ? { ...fusaoResp, ultimoTema: temaFusao } : fusaoResp;
   }
 
   for (const [re, resp] of CONHECIMENTO_PRATICO) if (re.test(t)) return { texto: resp, origem: "📚 conhecimento prático" };
