@@ -1,9 +1,9 @@
-/* BACH AI 7.6 — AUTOCORRETOR NATURAL & TOM ADAPTATIVO */
+/* BACH AI 7.8 — AUTOCORRETOR NATURAL & TOM ADAPTATIVO */
 
-import { RizikBrain } from "./brain.js?v=76";
+import { RizikBrain } from "./brain.js?v=78";
 
 let errosAdmMod = null;
-import("./erros_adm.js?v=2").then(m => { errosAdmMod = m?.ErrosADM || null; }).catch(() => {});
+import("./erros_adm.js?v=78").then(m => { errosAdmMod = m?.ErrosADM || null; }).catch(() => {});
 
 const K_CORR = "bach_autocorrecoes_v1";
 const K_FAIL = "bach_failures_v1";
@@ -53,7 +53,7 @@ const RE_RECLAMACAO = /^(?:erro|errou|errado|errada|falso|incorreto|viajou)$|^(?
 
 const RE_REACAO_RUIDO = /^(?:erro|errou|errado|errada|outro erro|outro erro tambem|exatamente|oush+|oxe+|oxente|ue+|uai+|eita+|vixi+|vish+|ave+|nossa+|caramba+|aff+|mds+|aiai+|ai+|pqp|crlh|vsf|kct|porra|merda|burr[oa](?:\s+ate\s+d\+?)?|idiota|inutil|meu deus+|o deus+|meu ovo|meu obo|aham|uhum|ok|okay|claro|dnv isso|de novo isso|se voce diz ne|so segue a cvs|viu entende nada|combinado oq|o que|oque|nao oush|ruim de voce|reacao ruim de voce|sentiu o que|nao quero|so foca em melhorar|pois e entao nao fala bosta|mas eu marquei a palavra|larga de ser burra|seja certo|tudo|piorou|nao mandei voce falar|ta respondendo|sim mas falei uma coisa e voce outra|resolva|analiza oq vc disse|analisa o que voce disse|ela nao sabe ter dialogos)$/;
 
-const RE_FALLBACK_BOT = /Entendi que você está falando sobre|Não captei bem|Não entendi direito|Não entendi o sentido|Não captei como|Não peguei bem|Não peguei direito|Fiquei na dúvida|não ficou claro|Não ficou claro|Faltou contexto|Faltou um pouco de contexto|Pode me dar só mais um detalhe|Não captei toda a ideia ainda|Me diga mais detalhes do que você precisa|Não peguei o assunto completo|Não entendi o sentido|Não achei novos resultados confiáveis|Deu um erro inesperado|me diga um pouquinho mais do que você quer ver sobre essa parte|o que você quer saber ou ajustar exatamente a partir dela/i;
+const RE_FALLBACK_BOT = /Entendi que você está falando sobre|Não captei bem|Não entendi direito|Não entendi o sentido|Não captei como|Não peguei bem|Não peguei direito|Fiquei na dúvida|não ficou claro|Não ficou claro|Faltou contexto|Faltou um pouco de contexto|Pode me dar só mais um detalhe|Não captei toda a ideia ainda|Me diga mais detalhes do que você precisa|Não peguei o assunto completo|Não achei novos resultados confiáveis|Deu um erro inesperado|me diga um pouquinho mais do que você quer ver sobre essa parte|o que você quer saber ou ajustar exatamente a partir dela/i;
 
 function ehReclamacao(texto) {
   const s = String(texto || "");
@@ -155,7 +155,7 @@ function tratarExclamacao(texto, history = []) {
     return "Você escolhe: podemos conversar sobre seu dia, debater algum tema ou pesquisar algo se você quiser.";
   }
   if (/^(?:desde quando (?:voce )?entende|sabe o que exatamente|nah sabe o que)/.test(limpo)) {
-    return "Trabalho bem com programação, Termux, apps (`/app`), ortografia (`/revisar`), avaliação de sites (`/site`), traduções, clima, contas e pesquisa na web.";
+    return "Trabalho bem com programação, Termux, apps (`/app`), ortografia (`/revisar`), avaliação de sites (`/site`), YouTube, GitHub, traduções, clima, contas e pesquisa na web.";
   }
   if (/^(?:acertei mesmo|acertei|ganhei)$/.test(limpo)) {
     return "Acertou sim! Quer jogar outro (`forca`, `quiz`, `velha`, `adivinhe` ou `piada`) ou mudar de assunto?";
