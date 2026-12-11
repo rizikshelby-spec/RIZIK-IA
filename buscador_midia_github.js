@@ -1,8 +1,10 @@
 /* BACH AI 7.9 — BUSCADOR DE MÍDIAS, YOUTUBE & GITHUB (Módulo 46)
- * - YouTube: decodifica links reais do Bing (/ck/a) e Yahoo (/RU=...) + Piped JSON + Jina.
- * - GitHub: busca repositórios, abre links github.com/user/repo colados via API e lê scripts/README.
+ * - YouTube: limpa preposições/verbos sobrando, usa Piped + Invidious + Bing + Yahoo BR.
+ * - GitHub: abre qualquer extensão de arquivo e registra no Mente.setTexto para revisão/explicação.
  * - Músicas/Áudios & Fotos livres: Openverse API + Internet Archive + Wikimedia Commons.
  */
+
+import { Mente } from "./mente.js?v=78";
 
 const K_GH_SEARCH = "bach_last_github_search_v1";
 const BT = String.fromCharCode(96).repeat(3);
@@ -43,13 +45,13 @@ function desembrulharUrl(link) {
   return out;
 }
 
-async function fetchJson(url, ms = 10000) {
+async function fetchJson(url, ms = 9000) {
   const c = new AbortController(); const id = setTimeout(() => c.abort(), ms);
   try { const r = await fetch(url, { signal: c.signal }); return r.ok ? await r.json() : null; }
   catch { return null; } finally { clearTimeout(id); }
 }
 
-async function fetchText(url, ms = 11000) {
+async function fetchText(url, ms = 10000) {
   const c = new AbortController(); const id = setTimeout(() => c.abort(), ms);
   try { const r = await fetch(url, { signal: c.signal }); return r.ok ? await r.text() : ""; }
   catch { return ""; } finally { clearTimeout(id); }
@@ -70,7 +72,7 @@ async function tentarBlobDownload(url, maxBytes = 15 * 1024 * 1024) {
 
 function injetarCardsMidiaNoChat(itens) {
   if (typeof document === "undefined" || !Array.isArray(itens) || !itens.length) return;
-  setTimeout(() => {
+  const inserir = () => {
     const chatEl = document.getElementById("chat");
     if (!chatEl) return;
     itens.forEach(item => {
@@ -158,7 +160,9 @@ function injetarCardsMidiaNoChat(itens) {
       chatEl.appendChild(card);
     });
     chatEl.scrollTop = chatEl.scrollHeight;
-  }, 60);
+  };
+
+  setTimeout(() => requestAnimationFrame(inserir), 90);
 }
 
 /* ================= 1. YOUTUBE (MULTI-MÉTODO COM DECODIFICADOR) ================= */
@@ -181,19 +185,19 @@ function extrairVideosYouTubeDeMarkdown(txt) {
 }
 
 async function buscarYouTubeBing(busca) {
-  const txt = await fetchText("https://r.jina.ai/https://www.bing.com/search?q=" + encodeURIComponent("site:youtube.com " + busca) + "&setlang=pt-br&cc=BR", 9500);
+  const txt = await fetchText("https://r.jina.ai/https://www.bing.com/search?q=" + encodeURIComponent("site:youtube.com " + busca) + "&setlang=pt-br&cc=BR", 9000);
   return extrairVideosYouTubeDeMarkdown(txt);
 }
 
 async function buscarYouTubeYahoo(busca) {
-  const txt = await fetchText("https://r.jina.ai/https://br.search.yahoo.com/search?p=" + encodeURIComponent("site:youtube.com " + busca), 9500);
+  const txt = await fetchText("https://r.jina.ai/https://br.search.yahoo.com/search?p=" + encodeURIComponent("site:youtube.com " + busca), 9000);
   return extrairVideosYouTubeDeMarkdown(txt);
 }
 
 async function buscarYouTubePiped(busca) {
   const instancias = ["https://pipedapi.kavin.rocks", "https://api.piped.yt", "https://pipedapi.adminforge.de"];
   for (const base of instancias) {
-    const data = await fetchJson(base + "/search?q=" + encodeURIComponent(busca) + "&filter=videos", 5000);
+    const data = await fetchJson(base + "/search?q=" + encodeURIComponent(busca) + "&filter=videos", 4500);
     const items = Array.isArray(data?.items) ? data.items : [];
     const out = [];
     for (const it of items) {
@@ -211,14 +215,36 @@ async function buscarYouTubePiped(busca) {
   return [];
 }
 
+async function buscarYouTubeInvidious(busca) {
+  const instancias = ["https://inv.nadeko.net", "https://invidious.nerdvpn.de"];
+  for (const base of instancias) {
+    const data = await fetchJson(base + "/api/v1/search?q=" + encodeURIComponent(busca) + "&type=video", 4500);
+    if (!Array.isArray(data)) continue;
+    const out = [];
+    for (const it of data) {
+      if (!it?.videoId || !/^[A-Za-z0-9_-]{11}$/.test(it.videoId)) continue;
+      out.push({
+        kind: "youtube",
+        titulo: "📺 " + String(it.title || "Vídeo no YouTube").slice(0, 62),
+        url: "https://www.youtube.com/watch?v=" + it.videoId
+      });
+      if (out.length >= 4) break;
+    }
+    if (out.length) return out;
+  }
+  return [];
+}
+
 async function buscarVideosYouTube(busca) {
-  const [rBing, rYahoo, rPiped] = await Promise.allSettled([
+  const [rPiped, rInv, rBing, rYahoo] = await Promise.allSettled([
+    buscarYouTubePiped(busca),
+    buscarYouTubeInvidious(busca),
     buscarYouTubeBing(busca),
-    buscarYouTubeYahoo(busca),
-    buscarYouTubePiped(busca)
+    buscarYouTubeYahoo(busca)
   ]);
   const todos = [
     ...(rPiped.status === "fulfilled" ? rPiped.value : []),
+    ...(rInv.status === "fulfilled" ? rInv.value : []),
     ...(rBing.status === "fulfilled" ? rBing.value : []),
     ...(rYahoo.status === "fulfilled" ? rYahoo.value : [])
   ];
@@ -227,10 +253,23 @@ async function buscarVideosYouTube(busca) {
   for (const v of todos) {
     if (!seen.has(v.url)) { seen.add(v.url); unicos.push(v); }
   }
-  if (unicos.length) return unicos.slice(0, 4);
+  return unicos.slice(0, 4);
+}
 
-  const txtDireto = await fetchText("https://r.jina.ai/https://www.youtube.com/results?search_query=" + encodeURIComponent(busca), 9000);
-  return extrairVideosYouTubeDeMarkdown(txtDireto);
+function limparConsultaYouTube(raw) {
+  let b = String(raw || "")
+    .replace(/^\/?youtube\s*/i, "")
+    .replace(/\b(?:no|do|pelo|na|de|para|pro)\s+youtube\b/gi, " ")
+    .replace(/\byoutube\b/gi, " ")
+    .replace(/[?!.]+$/, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  for (let i = 0; i < 4; i++) {
+    b = b.replace(/^(?:pode|consegue|quero|queria|me|abre|abrir|manda|mandar|busca|buscar|procura|procurar|pesquisa|pesquisar|acha|achar|toca|tocar|assistir|ver|ouvir|pega|pegar|um|uma|uns|umas|links?|videos?|v[íi]deos?|musicas?|m[uú]sicas?|algo|algum|alguma|sobre|de|da|do|com|para|pra)\s+/i, "").trim();
+  }
+  if (/^(?:youtube|videos?|links?|pesquisa|pesquisar|busca|buscar|assistir|abrir|abre)$/i.test(b)) return "";
+  return b;
 }
 
 async function tratarPedidoYouTube(s, t) {
@@ -238,17 +277,8 @@ async function tratarPedidoYouTube(s, t) {
     /^(?:abre|abrir|manda|busca|buscar|procura|procurar|pesquisa|pesquisar|toca|tocar|acha|achar|ver|assistir)\s+(?:um\s+)?v[íi]deo\b/.test(t);
   if (!ehYT) return null;
 
-  let busca = String(s || "")
-    .replace(/^\/?youtube\s*/i, "")
-    .replace(/^(?:pode\s+|consegue\s+)?(?:me\s+)?(?:abre|abrir|manda|mandar|busca|buscar|procura|procurar|pesquisa|pesquisar|acha|achar|toca|tocar|assistir|ver|ouvir|quero\s+(?:ver|assistir|ouvir)|pega|pegar)\s+/i, "")
-    .replace(/\b(?:links?|videos?|v[íi]deos?|musicas?|m[uú]sicas?|algo|algum|alguma)\s+(?:no|do|pelo|na|de)\s+youtube\b/gi, "")
-    .replace(/\b(?:no|do|pelo|o|para|pro)\s+youtube\b/gi, "")
-    .replace(/^(?:sobre|de|da|do|com|para|pra|um|uma)\s+/i, "")
-    .replace(/[?!.]+$/, "")
-    .replace(/\s+/g, " ")
-    .trim();
-
-  if (!busca || /^(youtube|video|link)$/i.test(busca)) {
+  const busca = limparConsultaYouTube(s);
+  if (!busca) {
     injetarCardsMidiaNoChat([{ kind: "youtube", titulo: "📺 YouTube (Página Inicial)", url: "https://www.youtube.com" }]);
     return { texto: "📺 Acesso direto ao **YouTube** abaixo! Me diga o que você quer assistir (ex.: `busca no youtube games eduu`).", origem: "📺 YouTube" };
   }
@@ -286,12 +316,16 @@ async function lerArquivoGitHub(ownerRepo, path, branch = "main") {
   const url = "https://raw.githubusercontent.com/" + ownerRepo + "/" + encodeURIComponent(branch) + "/" + path.split("/").map(encodeURIComponent).join("/");
   const txt = await fetchText(url, 10000);
   if (!txt) return null;
+
+  const nomeCurto = path.split("/").pop() || path;
+  Mente.setTexto?.(nomeCurto, txt);
+
   const ext = (path.split(".").pop() || "txt").toLowerCase();
-  const lang = /^(js|ts|py|html|css|json|sh|lua|md)$/.test(ext) ? ext : "txt";
+  const lang = /^(js|mjs|ts|py|html|css|json|sh|lua|md|yml|yaml|sql|java|c|cpp)$/.test(ext) ? ext : "txt";
   const corte = txt.slice(0, 12000);
   return {
     texto: "🐙 **Arquivo `" + path + "` de `" + ownerRepo + "`:**\n\n" +
-      BT + lang + "\n" + corte + (txt.length > 12000 ? "\n// [... arquivo truncado em 12.000 caracteres]" : "") + "\n" + BT +
+      BT + lang + "\n" + corte + (txt.length > 12000 ? "\n// [... arquivo truncado em 12.000 caracteres na prévia; use “explica” ou “revisa”]" : "") + "\n" + BT +
       "\n\n🔗 [Ver completo no GitHub](https://github.com/" + ownerRepo + "/blob/" + branch + "/" + path + ")",
     origem: "🐙 GitHub código",
     ultimoTema: "github " + ownerRepo
@@ -304,7 +338,7 @@ async function inspecionarRepoUrlGitHub(urlStr) {
 
   const ownerRepo = mRepo[1] + "/" + mRepo[2].replace(/\.git$/i, "");
   const branch = mRepo[3] || "";
-  const subPath = mRepo[4] || "";
+  const subPath = mRepo[4] ? mRepo[4].split("/").filter(Boolean).map(encodeURIComponent).join("/") : "";
 
   const [info, tree] = await Promise.all([
     fetchJson("https://api.github.com/repos/" + ownerRepo, 8000),
@@ -347,10 +381,11 @@ async function tratarPedidoGitHub(s, t) {
 
   const ultimo = getUltimoGH();
   if (ultimo?.repos?.length) {
-    const mAbrirArquivo = t.match(/^(?:abre|abrir|ler|leia|ver|mostra|manda)\s+(?:o\s+)?(?:arquivo\s+|script\s+|modulo\s+)?([a-z0-9._-]+\.(?:js|ts|py|html|css|json|sh|md|lua))$/i);
-    if (mAbrirArquivo && ultimo.topFiles?.length) {
-      const alvo = ultimo.topFiles.find(f => f.name.toLowerCase() === mAbrirArquivo[1].toLowerCase()) ||
-        ultimo.topFiles.find(f => f.name.toLowerCase().includes(mAbrirArquivo[1].toLowerCase()));
+    const mAbrirArquivo = s.trim().match(/^(?:abre|abrir|ler|leia|ver|mostra|manda)\s+(?:o\s+)?(?:arquivo\s+|script\s+|m[oó]dulo\s+)?([a-zA-Z0-9._\/-]+)$/i);
+    if (mAbrirArquivo && ultimo.topFiles?.length && (/\./.test(mAbrirArquivo[1]) || /^(?:readme|license|makefile|dockerfile)$/i.test(mAbrirArquivo[1]))) {
+      const qNome = mAbrirArquivo[1].toLowerCase();
+      const alvo = ultimo.topFiles.find(f => f.name.toLowerCase() === qNome) ||
+        ultimo.topFiles.find(f => f.name.toLowerCase().includes(qNome));
       if (alvo) {
         const res = await lerArquivoGitHub(ultimo.topRepo, alvo.path, ultimo.topBranch);
         if (res) return res;
@@ -381,15 +416,17 @@ async function tratarPedidoGitHub(s, t) {
 
   let busca = String(s || "")
     .replace(/^\/?github\s*/i, "")
-    .replace(/^(?:pode\s+|consegue\s+)?(?:me\s+)?(?:abre|abrir|busca|buscar|procura|procurar|pesquisa|pesquisar|acha|achar|encontra|encontrar|manda|mandar)\s+/i, "")
-    .replace(/\b(?:no|o|do|pelo)\s+github\b/gi, "")
-    .replace(/\b(?:para|pra)\s+(?:achar|encontrar|buscar|procurar|ver|pegar)\s+/gi, "")
-    .replace(/^(?:um|uma|uns|umas|algum|alguns|o|a)\s+(?:script|modulo|módulo|repositorio|repositório|codigo|código|projeto)\s+(?:de|sobre|para|com)?\s*/i, "")
-    .replace(/^(?:sobre|de|para)\s+/i, "")
+    .replace(/\b(?:no|o|do|pelo)\s+github\b/gi, " ")
+    .replace(/\bgithub\b/gi, " ")
     .replace(/[?!.]+$/, "")
+    .replace(/\s+/g, " ")
     .trim();
 
-  if (!busca || /^(github|repositorio)$/i.test(busca)) {
+  for (let i = 0; i < 4; i++) {
+    busca = busca.replace(/^(?:pode|consegue|me|abre|abrir|busca|buscar|procura|procurar|pesquisa|pesquisar|acha|achar|encontra|encontrar|manda|mandar|para|pra|ver|pegar|um|uma|uns|umas|algum|alguns|o|a|script|modulo|módulo|repositorio|repositório|codigo|código|projeto|sobre|de)\s+/i, "").trim();
+  }
+
+  if (!busca || /^(github|repositorio|repositório)$/i.test(busca)) {
     injetarCardsMidiaNoChat([{ kind: "github", titulo: "🐙 GitHub (Página Inicial)", url: "https://github.com" }]);
     return {
       texto: "🐙 Acesso ao **GitHub** abaixo! Para procurar scripts ou módulos, peça ex.: `procura no github script chatbot javascript`.",
@@ -413,7 +450,7 @@ async function tratarPedidoGitHub(s, t) {
   try {
     const tree = await fetchJson("https://api.github.com/repos/" + top.full_name + "/contents", 7000);
     if (Array.isArray(tree)) {
-      topFiles = tree.filter(x => x.type === "file" && /\.(js|ts|py|html|css|sh|lua|json|md)$/i.test(x.name)).slice(0, 10);
+      topFiles = tree.filter(x => x.type === "file" && /\.(js|mjs|ts|py|html|css|sh|lua|json|md|txt|yml|yaml)$/i.test(x.name)).slice(0, 12);
     }
   } catch {}
 
