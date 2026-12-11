@@ -1,7 +1,7 @@
-/* BACH AI 7.9 — SABER 7.2 (Multi-Motores PT-BR + GitHub Repo API + Anti-Desvio Enciclopédico)
- * - Não joga fora palavras-chave como "boas/bons/casa/motivo/preço/barato".
- * - Impede que buscas de ranking/músicas ("rank música brasileira", "músicas boas") caiam na Wikipédia.
- * - Reduz rajadas simultâneas no r.jina.ai e sincroniza repositórios GitHub com o buscador interativo.
+/* BACH AI 7.9 — SABER 7.3 (Multi-Motores PT-BR + Anti-Anúncio/Abas + GitHub Repo API)
+ * - Filtra abas de interface ("Tudo", "Modo De IA") e anúncios/breadcrumbs ("site.com › ...", /aclick) no Bing/Yahoo.
+ * - Permite consulta na Wikipédia PT para eventos datados (ex.: eleições 2026), bloqueando apenas opiniões/rankings/tutoriais.
+ * - Entrega respostas mais ricas (até 8–10 pontos relevantes).
  */
 
 const KB_KEY = "bach_conhecimento_v2";
@@ -241,7 +241,7 @@ async function get(url, ms = 14000, json = false) {
 const radical = w => {
   if (!w) return "";
   w = w.replace(/(coes|oes|aes)$/, "ao");
-  if (/^(f1|lua|sol|1|tv|pod|bom|boa)$/.test(w)) return w;
+  if (/^(f1|lua|sol|1|tv|pod|bom|boa|funk|rank)$/.test(w)) return w;
   if (w.length > 4) w = w.replace(/s$/, "");
   if (w.length > 6 && /(?:ando|endo|indo|ar|er|ir)$/.test(w)) w = w.replace(/(?:ando|endo|indo|ar|er|ir)$/, "");
   return w.length > 8 ? w.slice(0, 8) : w;
@@ -510,12 +510,13 @@ function desembrulharUrl(link) {
   return out;
 }
 
-const RE_MOTOR_INTERNO = /(?:duckduckgo\.com|bing\.com\/(?:search|images|videos|news|account|ck\/)|go\.microsoft\.com|microsoft\.com\/.*bing|search\.yahoo\.com|yahoo\.com\/search|br\.search\.yahoo|jina\.ai|policies\.google\.com|accounts\.google)/i;
+const RE_MOTOR_INTERNO = /(?:duckduckgo\.com|bing\.com\/(?:search|images|videos|news|account|ck\/|aclick)|r\.bing\.com|go\.microsoft\.com|support\.microsoft|microsoft\.com\/.*bing|search\.yahoo\.com|yahoo\.com\/search|br\.search\.yahoo|jina\.ai|policies\.google\.com|accounts\.google|support\.google|googleadservices|doubleclick|adservice\.google|estacio\.br)/i;
+const RE_TITULO_LIXO = /^(?:tudo|modo de ia|copilot|imagens?|videos?|noticias|mapas?|shopping|voos|hoteis|livros|financas|ferramentas|mais|avancar|proximo|proxima|anterior|entrar|configuracoes|privacidade|termos|saiba mais|cache|traduzir|anuncio|patrocinado|feedback|ajuda|sobre|pular para|ir para|pesquisar|todos|ocultar|ver mais|abrir|fechar|limpar|filtrar|buscar|resultados?|noticias principais|principais noticias|web)$/i;
 
 function extrairLinksMarkdownBusca(txt) {
   const ms = [...String(txt || "").matchAll(/\[([^\]]{3,180})\]\(((?:https?:)?\/\/[^)\s]+)\)/g)];
   const out = [], seen = new Set();
-  for (let i = 0; i < ms.length && out.length < 14; i++) {
+  for (let i = 0; i < ms.length; i++) {
     if (ms[i].index > 0 && txt[ms[i].index - 1] === "!") continue;
     const link = desembrulharUrl(ms[i][2]);
     const linkSeguro = urlPublicaSegura(link);
@@ -523,13 +524,17 @@ function extrairLinksMarkdownBusca(txt) {
 
     const ini = ms[i].index + ms[i][0].length;
     const fim = i + 1 < ms.length ? ms[i + 1].index : txt.length;
-    const titulo = limparMd(ms[i][1]);
-    if (titulo.length < 4 || /^(avancar|proximo|proxima|anterior|imagens|videos|noticias|entrar|configuracoes|privacidade|termos|saiba mais|cach[eê]|traduzir)$/i.test(norm(titulo))) continue;
+    const tituloBruto = ms[i][1].replace(/[#*_`\[\]]/g, "").replace(/\s+/g, " ").trim();
+    if (/\s[›>]\s/.test(tituloBruto) || /^[a-z0-9.-]+\.[a-z]{2,}(?:\.[a-z]{2})?(?:\s|$)/i.test(tituloBruto)) continue;
+
+    const titulo = limparMd(tituloBruto);
+    if (titulo.length < 10 || RE_TITULO_LIXO.test(norm(titulo))) continue;
 
     let snippet = limparMd(txt.slice(ini, fim)).replace(/\.{3,}/g, ". ").replace(/\s+/g, " ").trim().slice(0, 420);
     if (snippet && !/[.!?]$/.test(snippet)) snippet += ".";
     seen.add(linkSeguro);
     out.push({ titulo, url: linkSeguro, snippet });
+    if (out.length >= 14) break;
   }
   return out;
 }
@@ -576,7 +581,7 @@ async function buscarWikidataJSON(q) {
 }
 
 async function web(q) {
-  const [rBing, rYahoo] = await Promise.allSettled([buscarBing(q), buscarYahooBR(q)]);
+  const [rYahoo, rBing] = await Promise.allSettled([buscarYahooBR(q), buscarBing(q)]);
   const links = [];
   const seen = new Set();
   const add = arr => {
@@ -584,9 +589,9 @@ async function web(q) {
       if (!seen.has(item.url)) { seen.add(item.url); links.push(item); }
     }
   };
-  if (rBing.status === "fulfilled") add(rBing.value);
   if (rYahoo.status === "fulfilled") add(rYahoo.value);
-  if (links.length < 3) add(await buscarDDG(q));
+  if (rBing.status === "fulfilled") add(rBing.value);
+  if (links.length < 4) add(await buscarDDG(q));
   return links.slice(0, 14);
 }
 
@@ -607,7 +612,7 @@ function filtrar(links, qs, permiteAdulto = false, anoAtual = "", ehPessoa = fal
     const k = new Set(kr(texto));
     const hits = [...qs].filter(w => k.has(w)).length;
     const ehWikiUrl = /wikipedia\.org|wikidata\.org/i.test(l.url);
-    const bonusPT = /pt\.wikipedia|\.br\/|brasilescola|todamateria|significados|mundoeducacao|bbc\.|g1\.globo|ge\.globo|uol|techtudo|canaltech|tudocelular|adorocinema|omelete|tecmundo|play\.google|apps\.apple|tuasaude|drauziovarella|minhavida|msdmanuals|carrodegaragem|bonopneus|motonline|mobiauto|quatrorodas|panelinha|tudogostoso|receiteria|cybercook|autoesporte|motor1|webmotors|buscape|zoom|magazineluiza|mercadolivre|amazon\.com\.br|letras\.mus|vagalume|kworb|billboard|rollingstone|tenhomaisdiscos|cnnbrasil|folha/i.test(l.url) ? 4 : 0;
+    const bonusPT = /pt\.wikipedia|\.br\/|brasilescola|todamateria|significados|mundoeducacao|bbc\.|g1\.globo|ge\.globo|uol|techtudo|canaltech|tudocelular|adorocinema|omelete|tecmundo|play\.google|apps\.apple|tuasaude|drauziovarella|minhavida|msdmanuals|carrodegaragem|bonopneus|motonline|mobiauto|quatrorodas|panelinha|tudogostoso|receiteria|cybercook|autoesporte|motor1|webmotors|buscape|zoom|magazineluiza|mercadolivre|amazon\.com\.br|letras\.mus|vagalume|kworb|billboard|rollingstone|tenhomaisdiscos|cnnbrasil|folha|tse\.jus|agenciabrasil|poder360|metropoles/i.test(l.url) ? 4 : 0;
     const penWikiOpiniao = (!ehPessoa && ehNaoEnciclopedico && ehWikiUrl) ? -35 : 0;
     const penEn = (/en\.wikipedia/i.test(l.url) || pareceIngles(texto)) ? -12 : 0;
     const penEs = (/es\.wikipedia|\.es\/|\.mx\/|\.ar\/|\.co\/|\.cl\/|motodinamia|soymotero|mundomotero|formulamoto|todocircuito|autofacil|motorpasion/i.test(l.url) || pareceEspanhol(texto)) ? -15 : 0;
@@ -667,7 +672,6 @@ async function lerLink(url) {
   const entradaSegura = urlPublicaSegura(url);
   if (!entradaSegura) throw new Error("link-bloqueado");
 
-  // Repositório GitHub (/owner/repo ou /owner/repo/tree/branch/subpath) via API oficial
   const mRepo = entradaSegura.match(/^https?:\/\/github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)(?:\/tree\/([^/?#\s]+)(?:\/([^?#\s]+))?)?\/?$/i);
   if (mRepo) {
     const ownerRepo = mRepo[1] + "/" + mRepo[2].replace(/\.git$/i, "");
@@ -688,7 +692,6 @@ async function lerLink(url) {
         const apenasArqs = arqs.filter(x => x.type === "file");
         const lista = arqs.slice(0, 50).map(x => (x.type === "dir" ? "📁 " : "📄 ") + x.name).join("\n");
 
-        // Sincroniza com o leitor interativo do BuscadorMidiaGithub ("abrir nome.js")
         try {
           sessionStorage.setItem(K_GH_SEARCH, JSON.stringify({
             repos: [{ full_name: ownerRepo, html_url: "https://github.com/" + ownerRepo, default_branch: branchReal }],
@@ -738,7 +741,7 @@ function saveKB(entry) {
 
 function buscarConhecimento(texto) {
   const qn = expandirGirias(texto);
-  if (/\b(atualizado|atual|atuais|recente|recentes|agora|hoje|2025|2026|novo|novos|melhor do mundo|baixar|instalar|barato|baratos|comprar|preco|precos|custa|rank|ranking|top|boas|bons)\b/.test(qn)) return null;
+  if (/\b(atualizado|atual|atuais|recente|recentes|agora|hoje|2025|2026|novo|novos|melhor do mundo|baixar|instalar|barato|baratos|comprar|preco|precos|custa|rank|ranking|top|boas|bons|eleic|ganhou)\b/.test(qn)) return null;
   const qRaw = kwAssunto(texto);
   const qk = new Set(qRaw.map(radical));
   if (!qk.size || (qk.size === 1 && qRaw[0].length < 5)) return null;
@@ -823,7 +826,7 @@ function candidatas(fontes, qs, permiteAdulto = false, anoAtual = "", excluirFra
   return out;
 }
 
-function escolher(c, qs, pedeLista, n = 6, ehAtual = false, ehComparacao = false) {
+function escolher(c, qs, pedeLista, n = 8, ehAtual = false, ehComparacao = false) {
   const temPrincipal = c.some(x => x.principal);
   const N = c.length || 1;
   const df = {};
@@ -831,14 +834,14 @@ function escolher(c, qs, pedeLista, n = 6, ehAtual = false, ehComparacao = false
   const avg = c.reduce((a, x) => a + x.len, 0) / N || 1;
   const idf = w => Math.log(1 + (N - (df[w] || 0) + 0.5) / ((df[w] || 0) + 0.5));
   const k1 = 1.2, b = 0.75;
-  const minCob = ehComparacao ? 0.32 : (qs.size <= 1 ? 1 : (qs.size >= 3 ? 0.33 : 0.5));
+  const minCob = ehComparacao ? 0.30 : (qs.size <= 1 ? 1 : (qs.size >= 3 ? 0.30 : 0.45));
 
   c.forEach(x => {
     let bm = 0;
     for (const w of qs) if (x.k.has(w)) bm += idf(w) * ((k1 + 1) / (1 + k1 * (1 - b + b * x.len / avg)));
     x.apoio = new Set(c.filter(y => y.fi !== x.fi && jac(x.k, y.k) > 0.25).map(y => y.fi)).size;
     const lista = pedeLista && (x.s.match(/,/g) || []).length >= 2 ? 1.5 : 0;
-    const bonusAtual = ehAtual ? (x.temAnoAtual ? 5 : (x.wiki ? -3 : 0)) : 0;
+    const bonusAtual = ehAtual ? (x.temAnoAtual ? 5 : (x.wiki ? -1 : 0)) : 0;
     const penEn = x.emIngles ? -4 : 0;
     x.v = bm + 3 * x.cob + 1.5 * x.apoio + (x.wiki ? 1 : 0) + (x.lead ? 5 : 0) + (x.principal ? 3 : 0) + lista + bonusAtual + penEn;
     if (x.wiki && !x.principal && temPrincipal) x.v -= 3;
@@ -854,12 +857,12 @@ function escolher(c, qs, pedeLista, n = 6, ehAtual = false, ehComparacao = false
   return { sel, total: c.length };
 }
 
-function compor(q, fontes, n = 6, permiteAdulto = false, ehAtual = false, anoAtual = "", excluirFrases = [], completo = false, ehComparacao = false, ehPessoa = false) {
+function compor(q, fontes, n = 8, permiteAdulto = false, ehAtual = false, anoAtual = "", excluirFrases = [], completo = false, ehComparacao = false, ehPessoa = false) {
   const qk = kwAssunto(q);
   const qs = new Set((qk.length ? qk : kw(q)).map(radical).filter(Boolean));
   const pedeLista = /^\s*(quais|quantos|quantas|cite|liste|tipos|exemplos|melhores)\b|\b(cores|tipos|exemplos|lista|membros|integrantes|filmes|series|jogos|rank|ranking|top|musicas)\b/i.test(norm(q));
   const maxItens = completo ? Math.min(10, n) : Math.min(8, n);
-  const { sel: escolhidas } = escolher(candidatas(fontes, qs, permiteAdulto, anoAtual, excluirFrases, completo ? 650 : 520, ehPessoa), qs, pedeLista, maxItens, ehAtual, ehComparacao);
+  const { sel: escolhidas } = escolher(candidatas(fontes, qs, permiteAdulto, anoAtual, excluirFrases, completo ? 650 : 540, ehPessoa), qs, pedeLista, maxItens, ehAtual, ehComparacao);
   if (!escolhidas.length) return null;
 
   const sel = [...escolhidas].sort((a, b) => (b.temAnoAtual - a.temAnoAtual) || (b.lead - a.lead) || (a.fi - b.fi) || (a.pos - b.pos));
@@ -880,7 +883,7 @@ function compor(q, fontes, n = 6, permiteAdulto = false, ehAtual = false, anoAtu
 
   const dominios = usados.slice(0, 3).map(fi => fontes[fi].dominio || fontes[fi].nome.split(" — ")[0]).filter(Boolean);
   let t = corpo +
-    (completo ? "" : "\n\nSe quiser que eu aprofunde algum ponto específico, é só pedir!") +
+    (completo ? "" : "\n\nSe quiser que eu aprofunde algum ponto específico ou busque mais detalhes, é só pedir!") +
     (dominios.length ? "\n\n*Fontes: " + [...new Set(dominios)].join(" • ") + "*" : "");
   return { texto: t, corpo, conf, usados: usados.slice(0, 3) };
 }
@@ -933,7 +936,7 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   const ehComparacao = /\b(diferenca|compar\w*|versus|vs)\b/.test(qn);
   const ehListaOuRec = /\b(top\s*\d+|melhores|lista|animes?|filmes?|series?|jogos?|musicas?|recomend\w*|indic\w*|18|adulto|maduro|barato|barata|baratos|comprar|preco|precos|rank|ranking|parada|paradas|boas|bons)\b/.test(qn) &&
     !/\b(o que e|significa|historia|origem|criador)\b/.test(qn);
-  const ehNaoEnciclopedico = info.ehOpiniao || info.ehAtualidade || info.ehTutorial || info.ehListaOuRank || ehListaOuRec;
+  const ehNaoEnciclopedico = info.ehOpiniao || info.ehTutorial || info.ehListaOuRank || ehListaOuRec;
 
   const mDiff = qn.match(/\bdiferenca\s+entre\s+([a-z0-9\s]+?)\s+e\s+([a-z0-9\s]+)$/);
   if (mDiff && !opts.aprofundar) {
@@ -954,15 +957,16 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   if (!fontes.length && !ehNaoEnciclopedico) {
     progresso("📚 Consultando Wikipédia e Wikidata...");
     try {
+      const termoWiki = /\beleic/i.test(qn) && /\b2026\b/.test(qn) ? "eleições gerais no brasil em 2026" : assunto;
       const [resWiki, resWD] = await Promise.allSettled([
-        wiki(entidade, kwAssunto(entidade).length ? kwAssunto(entidade) : qk, info.permiteAdulto, info.ehPessoa),
+        wiki(termoWiki, kwAssunto(termoWiki).length ? kwAssunto(termoWiki) : qk, info.permiteAdulto, info.ehPessoa),
         buscarWikidataJSON(entidade)
       ]);
       if (resWiki.status === "fulfilled") {
         desambigInfo = resWiki.value.desambigInfo;
         resWiki.value.artigos.forEach((p, i) => fontes.push({
           nome: "Wikipédia: " + p.titulo, dominio: "Wikipédia", url: p.url, frases: paragrafos(p.texto).slice(0, 450), wiki: true,
-          primario: i === 0 && p.cob >= 0.5, tituloStems: new Set(kr(p.titulo))
+          primario: i === 0 && p.cob >= 0.45, tituloStems: new Set(kr(p.titulo))
         }));
       }
       if (resWD.status === "fulfilled" && !fontes.length && resWD.value.length) {
@@ -978,15 +982,17 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   }
 
   let queryFinalWeb = info.webQuery || assunto;
-  if (info.ehListaOuRank && /\b(musica|musicas)\b/.test(qn) && !/\b(o que e|historia|origem)\b/.test(qn)) {
-    if (/\b(rank|ranking|parada|top)\b/.test(qn) && /\b(brasil|brasileira|nacional)\b/.test(qn)) {
+  if (info.ehListaOuRank && /\b(musica|musicas|funk|sertanejo|rap|pop|rock)\b/.test(qn) && !/\b(o que e|historia|origem)\b/.test(qn)) {
+    if (/\bfunk\b/.test(qn)) {
+      queryFinalWeb = "funk brasileiro mais tocadas mundo spotify billboard " + anoAtual;
+    } else if (/\b(rank|ranking|parada|top)\b/.test(qn) && /\b(brasil|brasileira|nacional)\b/.test(qn)) {
       queryFinalWeb = "top musicas mais tocadas brasil spotify billboard " + anoAtual;
     } else if (/\b(boas|bons|melhores)\b/.test(qn)) {
       queryFinalWeb = "melhores musicas brasileiras mais ouvidas " + anoAtual;
     }
   }
 
-  progresso("🌐 Buscando no Bing / Yahoo Brasil" + (info.ehAtualidade ? " (" + anoAtual + ")" : "") + "...");
+  progresso("🌐 Buscando no Yahoo / Bing Brasil" + (info.ehAtualidade ? " (" + anoAtual + ")" : "") + "...");
   let links = [];
   const consultaWeb = info.ehAtualidade ? (queryFinalWeb.includes(anoAtual) ? queryFinalWeb : queryFinalWeb + " " + anoAtual)
     : (info.ehTutorial || info.ehSaudeOuEfeito) ? queryFinalWeb
@@ -1024,7 +1030,7 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   }
 
   progresso("🧩 Organizando resposta completa...");
-  const nFrases = completo ? 8 : 6;
+  const nFrases = completo ? 10 : 8;
   const r = compor(assunto, fontes, nFrases, info.permiteAdulto, info.ehAtualidade, anoAtual, opts.excluirFrases || [], completo, ehComparacao, info.ehPessoa);
   if (!r) {
     if (opts.aprofundar && fontes.length) {
