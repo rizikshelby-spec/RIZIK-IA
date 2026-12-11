@@ -1,6 +1,6 @@
 /* BACH AI 7.9 — CONHECIMENTO PRÁTICO COMPLETO TURBINADO
  * - Mecânica (moto e carro), saúde/emergências, cotidiano doméstico, locais/mapas, viagens e receitas.
- * - Evita vazamento de entidades de mensagens antigas e preserva 100% da base original.
+ * - Separa emergências (hemorragia, inconsciência, desabamento) e atualiza ultimoTema sem vazar assuntos antigos.
  */
 
 const norm = t => String(t || "").slice(0, 800).toLowerCase().normalize("NFD")
@@ -10,6 +10,10 @@ const norm = t => String(t || "").slice(0, 800).toLowerCase().normalize("NFD")
   .replace(/\bpq\b/g, "porque")
   .replace(/\b(pra|oara)\b/g, "para")
   .replace(/\bcaburador\b/g, "carburador")
+  .replace(/\bcaburad([oa])\b/g, "carburad$1")
+  .replace(/\bingetad([oa])\b/g, "injetad$1")
+  .replace(/\bcon[cs]+iente\b/g, "consciente")
+  .replace(/\bincon[cs]+iente\b/g, "inconsciente")
   .replace(/\bpeneu\b/g, "pneu")
   .replace(/\bem cada\b/g, "em casa")
   .replace(/\b(da )?onda\b/g, "$1honda")
@@ -40,6 +44,30 @@ function tratarRespostaPendentePraticas(t, ctx = {}) {
   const lastIntent = ctx.session?.lastBotIntent || "";
   if (!qBot && lastIntent !== "culinaria") return null;
   if (t.split(" ").length > 8) return null;
+
+  if (/esta consciente e respondendo agora|esta consciente|membro esta muito inchado ou torto/.test(qBot)) {
+    if (/\b(nao|nao esta|nao ta|inconsciente|desmaiou|nao responde|sem resposta|torto|muito inchado)\b/.test(t)) {
+      return {
+        texto: /\b(torto|inchado)\b/.test(t)
+          ? "🚨 **Suspeita de fratura grave ou deslocamento!**\n\n1. **Ligue 192 (SAMU)** ou leve ao pronto-socorro sem tentar colocar no lugar.\n2. **Imobilize exatamente como está** e mantenha a pessoa calma e aquecida."
+          : "🚨 **PESSOA INCONSCIENTE — LIGUE 192 (SAMU) IMEDIATAMENTE!**\n\n" +
+            "1. **Chame o 192 agora** (coloque no viva-voz para o atendente orientar passo a passo).\n" +
+            "2. **Confira se está respirando** (olhe o peito subir e descer por ~10 segundos):\n" +
+            "   • **Se respira e NÃO há suspeita de trauma na coluna:** coloque com cuidado de lado (**posição lateral de segurança**) para não engasgar.\n" +
+            "   • **Se NÃO respira normalmente:** inicie compressões firmes no centro do peito (**RCP**) seguindo o 192.\n" +
+            "3. **Se estiver sangrando:** mantenha pressão firme com pano limpo e **NUNCA dê água ou comida** para pessoa inconsciente.",
+        origem: "🚨 emergência médica",
+        ultimoTema: "primeiros socorros"
+      };
+    }
+    if (/\b(sim|esta|ta|consciente|respondendo|acordad[oa])\b/.test(t)) {
+      return {
+        texto: "✅ Bom sinal ela estar consciente. Mantenha a pessoa parada, aquecida e comprimindo qualquer sangramento com pano limpo até o **SAMU (192)** ou atendimento médico chegar.",
+        origem: "🩺 primeiros socorros",
+        ultimoTema: "primeiros socorros"
+      };
+    }
+  }
 
   if (/adaptar para.*moto.*carro.*orcamento economico/.test(qBot) || /plano completo de viagem/i.test(brutoRef)) {
     const destMatch = brutoRef.match(/em\s+([^?\n]+)\?/i) ||
@@ -93,7 +121,8 @@ function tratarRespostaPendentePraticas(t, ctx = {}) {
           "• **Carburador maior (opcional):** o da Twister/CRF 230 dá fôlego em média/alta junto com comando preparado.\n" +
           "• **Relação:** coroa maior (+2 ou +3 dentes) deixa a saída mais esperta na cidade.\n\n" +
           "Quer focar mais em **arrancada** ou **velocidade final**?",
-        origem: "🔧 mecânica de motos"
+        origem: "🔧 mecânica de motos",
+        ultimoTema: "moto 150 carburada"
       };
     }
     if (/\binjetad[oa]\b/.test(t)) {
@@ -103,19 +132,22 @@ function tratarRespostaPendentePraticas(t, ctx = {}) {
           "• A central compensa alterações leves (vela Iridium + relação), mas se abrir muito filtro + escape ou subir cilindrada (170/190cc), precisa **remapear a ECU** ou ajustar vazão.\n" +
           "• **Custo-benefício imediato:** kit relação bem escolhido + pneus bons + revisão de bomba/bico.\n\n" +
           "Você prefere mais **arrancada na cidade** ou **final na estrada**?",
-        origem: "🔧 mecânica de motos"
+        origem: "🔧 mecânica de motos",
+        ultimoTema: "moto 150 injetada"
       };
     }
     if (/\barrancada|forca|saida\b/.test(t)) {
       return {
         texto: "⚡ **Foco em Arrancada (CG/150):**\n• Suba **2 a 3 dentes na coroa** (ou reduza 1 dente no pinhão) para sair forte e subir ladeiras melhor — sabendo que na rodovia a rotação sobe um pouco.",
-        origem: "🔧 mecânica de motos"
+        origem: "🔧 mecânica de motos",
+        ultimoTema: "arrancada moto 150"
       };
     }
     if (/\bvelocidade final|final|estrada\b/.test(t)) {
       return {
         texto: "🛣️ **Foco em Velocidade Final (CG/150):**\n• Diminua **2 dentes na coroa** (ou suba 1 no pinhão) para alongar as marchas e o motor trabalhar mais aliviado na estrada.",
-        origem: "🔧 mecânica de motos"
+        origem: "🔧 mecânica de motos",
+        ultimoTema: "velocidade final moto 150"
       };
     }
   }
@@ -131,7 +163,8 @@ function tratarRespostaPendentePraticas(t, ctx = {}) {
     if (/\bliga leve|sem camara|tubeless\b/.test(t)) {
       return {
         texto: "🛞 Como é **roda de liga leve (sem câmara)**, com um **kit macarrão** e bomba portátil você veda o furo em 5 minutos sem tirar a roda!",
-        origem: "🏍️ mecânica de motos"
+        origem: "🏍️ mecânica de motos",
+        ultimoTema: "pneu sem câmara"
       };
     }
   }
@@ -144,7 +177,7 @@ function tratarRespostaPendentePraticas(t, ctx = {}) {
     };
     const chave = Object.hasOwn(mapaNum, t) ? mapaNum[t] : t;
     for (const r of RECEITAS_COMPLETAS) {
-      if (r.k.test(chave)) return { texto: r.texto, origem: "🍽️ culinária & receitas" };
+      if (r.k.test(chave)) return { texto: r.texto, origem: "🍽️ culinária & receitas", ultimoTema: chave };
     }
   }
 
@@ -164,7 +197,8 @@ function tratarCotidianoPratico(raw, t) {
         "2. **Feche o registro** do botijão (ou válvula central) e **abra todas as portas e janelas**.\n" +
         "3. Se puder com segurança, leve o botijão para área externa aberta e confira vazamento com **espuma de sabão** (nunca com fogo!).\n" +
         "4. Se o cheiro estiver muito forte sem parar, saia do local e ligue **193 (Bombeiros)**.",
-      origem: "🚨 segurança doméstica"
+      origem: "🚨 segurança doméstica",
+      ultimoTema: "vazamento de gás"
     };
   }
 
@@ -175,7 +209,8 @@ function tratarCotidianoPratico(raw, t) {
         "• **1º passo obrigatório:** desligue o **disjuntor do chuveiro** no quadro de luz antes de tocar nele.\n" +
         "• Se a resistência partiu, compre o modelo exato (mesma marca, modelo, **voltagem 127V ou 220V** e potência).\n" +
         "• **Regra de ouro depois de trocar:** antes de ligar o disjuntor de volta, deixe correr **água fria por ~20–30 segundos** para encher o copo — ligar sem água queima a resistência nova na hora!",
-      origem: "🔧 manutenção doméstica"
+      origem: "🔧 manutenção doméstica",
+      ultimoTema: "resistência do chuveiro"
     };
   }
 
@@ -186,7 +221,8 @@ function tratarCotidianoPratico(raw, t) {
         "1. **Sifão (embaixo da pia):** coloque um balde embaixo, desenrosque o copo do sifão com a mão e limpe a gordura/restos presos.\n" +
         "2. **Mistura leve (gordura):** jogue **3 colheres de bicarbonato + 1/2 copo de vinagre**, espere 15 min e despeje água quente (não fervente se o cano for PVC fino).\n" +
         "3. **Cabelo no ralo:** use um arame/gancho fino para puxar os fios.\n\n⚠️ *Evite misturar produtos químicos fortes (como água sanitária com ácidos ou soda cáustica), pois liberam gases tóxicos.*",
-      origem: "🏠 manutenção doméstica"
+      origem: "🏠 manutenção doméstica",
+      ultimoTema: "desentupir pia ou ralo"
     };
   }
 
@@ -198,7 +234,8 @@ function tratarCotidianoPratico(raw, t) {
         "2. Tire capinha, chip e seque por fora com papel toalha/pano sem sacudir forte.\n" +
         "3. **Não use secador de cabelo quente** (derrete vedações e empurra água pra dentro) e **evite arroz** (poeira/amido entra no conector).\n" +
         "4. Deixe em local ventilado/seco (ou com **sílica gel** em pote fechado) por 24–48h. Se entrou em água salgada/suja, leve rápido à assistência.",
-      origem: "📱 cuidados técnicos"
+      origem: "📱 cuidados técnicos",
+      ultimoTema: "celular molhou"
     };
   }
 
@@ -231,7 +268,8 @@ function tratarCotidianoPratico(raw, t) {
         "• Kit simples de ferramentas (chave de fenda/Philips, alicate, fita isolante, trena).\n" +
         "• Limpeza básica (detergente, álcool, água sanitária, panos) e documentos guardados em local seco.\n\n" +
         "Você está pensando em **morar sozinho**, **cozinha**, ou **kit de emergência**?",
-      origem: "🏠 guia prático"
+      origem: "🏠 guia prático",
+      ultimoTema: "itens essenciais em casa"
     };
   }
 
@@ -243,7 +281,8 @@ function tratarCotidianoPratico(raw, t) {
         "• **Por que chama atenção:** não deixa o cheiro forte da fumaça do cigarro comum, tem sabores variados e é prático de carregar.\n" +
         "• **Os pontos negativos reais:** a maioria tem **alta concentração de nicotina** (vicia muito rápido), o vapor aquece solventes e aromatizantes que irritam os pulmões, o gasto mensal com refis/pods descartáveis pesa no bolso e, no Brasil, a comercialização é **proibida pela Anvisa** — ou seja, falta controle do que realmente vem dentro.\n\n" +
         "**Resumo:** se você não fuma, **não vale a pena começar**. Se já usa cigarro e quer parar, conversar com um médico sobre opções seguras costuma funcionar melhor.",
-      origem: "🩺 saúde & consumo"
+      origem: "🩺 saúde & consumo",
+      ultimoTema: "cigarro eletrônico"
     };
   }
 
@@ -259,7 +298,8 @@ function tratarCotidianoPratico(raw, t) {
           "2. **Ganho real de tempo, saúde ou economia:** resolve um problema recorrente na sua rotina?\n" +
           "3. **Custo contínuo e espaço:** além do preço de compra, consome energia, manutenção ou espaço útil?\n\n" +
           "Se você me contar como pretende usar **" + item + "** no dia a dia, eu te ajudo a avaliar se compensa no seu caso!",
-        origem: "🧠 raciocínio prático"
+        origem: "🧠 raciocínio prático",
+        ultimoTema: item
       };
     }
   }
@@ -270,20 +310,51 @@ function tratarCotidianoPratico(raw, t) {
 /* ================= 1. SAÚDE & EMERGÊNCIAS ================= */
 
 function tratarSaudeEmergencia(t) {
-  if (/\b(casa caiu|desabou|desabamento|teto caiu|parede caiu|soterrad[oa]|esmagad[oa]|atropelad[oa]|acidente grave|nao respira|parou de respirar|inconsciente|desmaiou|convulsao|sangrando muito|hemorragia|choque eletrico|dor no peito|falta de ar intensa)\b/.test(t)) {
+  if (/\b(casa caiu|desabou|desabamento|teto caiu|parede caiu|soterrad[oa]|esmagad[oa]|escombros)\b/.test(t)) {
     return {
       texto:
-        "🚨 **EMERGÊNCIA — AJA AGORA COM SEGURANÇA:**\n\n" +
-        "**1. Ligue imediatamente para o socorro:**\n" +
-        "• **193 — Corpo de Bombeiros** (desabamento, pessoas presas, risco estrutural)\n" +
-        "• **192 — SAMU** (atendimento médico de urgência)\n\n" +
-        "**2. Proteja a si mesmo antes de tudo:**\n" +
-        "• **Não entre** nem tente levantar escombros grandes se houver risco de novo desabamento, fio elétrico caído ou cheiro de gás.\n\n" +
-        "**3. Cuidados com a vítima até o resgate chegar:**\n" +
-        "• **NÃO mova a pessoa** (risco de agravar coluna/pescoço), salvo risco imediato de fogo.\n" +
-        "• Se houver sangramento visível, pressione firme com um **pano limpo**.\n\n" +
+        "🚨 **DESABAMENTO / SOTERRAMENTO — AJA COM SEGURANÇA:**\n\n" +
+        "**1. Ligue imediatamente:**\n" +
+        "• **193 — Corpo de Bombeiros** (pessoas presas, risco estrutural)\n" +
+        "• **192 — SAMU** (atendimento médico)\n\n" +
+        "**2. Não entre em área instável:**\n" +
+        "• **Não entre** nem tente levantar escombros grandes se houver risco de novo desabamento, fio elétrico caído ou cheiro de gás.\n" +
+        "• Se a vítima estiver acessível sem risco, **não a mova** e comprima sangramentos com pano limpo.\n\n" +
         "Ela está consciente e respondendo agora?",
-      origem: "🚨 emergência médica"
+      origem: "🚨 emergência médica",
+      ultimoTema: "primeiros socorros"
+    };
+  }
+
+  if (/\b(inconsciente|nao esta consciente|nao ta consciente|nao responde|desmaiou|nao respira|parou de respirar|convulsao|choque eletrico|dor no peito|falta de ar intensa|atropelad[oa]|acidente grave)\b/.test(t)) {
+    return {
+      texto:
+        "🚨 **EMERGÊNCIA MÉDICA — LIGUE 192 (SAMU) IMEDIATAMENTE!**\n\n" +
+        "**1. Acione o socorro agora:**\n" +
+        "• **192 — SAMU** (ou **193 — Bombeiros** se houver risco no local / choque elétrico).\n" +
+        "• Coloque o celular no **viva-voz** para receber orientação do médico regulador.\n\n" +
+        "**2. Cuidados imediatos até o resgate chegar:**\n" +
+        "• **Não mova** a pessoa se houve queda, fratura ou acidente grave (risco de lesão na coluna).\n" +
+        "• **Choque elétrico:** desligue o disjuntor antes de tocar na vítima.\n" +
+        "• **Se inconsciente, mas respirando (sem trauma de coluna):** vire de lado (**posição lateral de segurança**) para não engasgar.\n" +
+        "• **Se NÃO respira normalmente:** inicie compressões rápidas no centro do peito (**RCP**) orientado pelo 192.\n" +
+        "• **Nunca dê água, café ou remédio** para pessoa inconsciente ou passando mal.",
+      origem: "🚨 emergência médica",
+      ultimoTema: "primeiros socorros"
+    };
+  }
+
+  if (/\b(sangrando muito|hemorragia|muito sangue|nao para de sangrar|jorra|jorrando)\b/.test(t)) {
+    return {
+      texto:
+        "🚨 **HEMORRAGIA / SANGRAMENTO INTENSO — AJA AGORA:**\n\n" +
+        "1. **Ligue 192 (SAMU)** ou leve imediatamente para a **UPA / Pronto-Socorro**.\n" +
+        "2. **Comprima firme e sem parar** direto sobre o ferimento com um **pano limpo ou gaze**.\n" +
+        "3. **Não retire o primeiro pano** mesmo se encharcar de sangue (se encharcar, coloque **outro pano por cima** e continue pressionando forte — tirar o pano arranca o coágulo).\n" +
+        "4. Deite a pessoa e mantenha-a aquecida (não dê água nem comida se houver suspeita de choque/cirurgia).\n\n" +
+        "Ela está consciente e respondendo agora?",
+      origem: "🚨 emergência médica",
+      ultimoTema: "primeiros socorros"
     };
   }
 
@@ -291,11 +362,12 @@ function tratarSaudeEmergencia(t) {
     return {
       texto:
         "🚨 **Engasgo Grave (Não consegue tossir nem falar):**\n\n" +
-        "1. **Ligue 192 (SAMU) ou 193 (Bombeiros)** imediatamente (se houver outra pessoa, peça para ligar enquanto você age).\n" +
+        "1. **Ligue 192 (SAMU) ou 193 (Bombeiros)** imediatamente.\n" +
         "2. **Adulto/criança maior (Manobra de Heimlich):** fique atrás da pessoa, feche uma mão em punho acima do umbigo (abaixo das costelas), segure com a outra mão e faça compressões rápidas **para dentro e para cima** até desobstruir.\n" +
         "3. **Bebê (< 1 ano):** apoie de bruços no antebraço com a cabeça mais baixa e dê **5 tapas firmes entre as escápulas** + **5 compressões no peito** se necessário (nunca aperte o abdômen de bebê).\n" +
         "• *Se a pessoa ainda tosse com força, incentive a continuar tossindo sem bater nas costas.*",
-      origem: "🚨 primeiros socorros"
+      origem: "🚨 primeiros socorros",
+      ultimoTema: "primeiros socorros"
     };
   }
 
@@ -306,7 +378,8 @@ function tratarSaudeEmergencia(t) {
         "1. **Comprima firme** o ferimento com pano limpo ou gaze por **5 a 10 minutos sem ficar levantando para espiar**.\n" +
         "2. Se for pequeno, lave depois com água corrente e sabão neutro (não passe pó de café nem álcool direto dentro de corte aberto).\n" +
         "3. **Vá à UPA / ligue 192 se:** o sangue jorrar em jatos, não estancar em 10 min, o corte for profundo/aberto (precisar ponto) ou causado por metal enferrujado/sujo.",
-      origem: "🩺 primeiros socorros"
+      origem: "🩺 primeiros socorros",
+      ultimoTema: "primeiros socorros"
     };
   }
 
@@ -317,7 +390,8 @@ function tratarSaudeEmergencia(t) {
         "• Se o ferrão ficou preso, raspe de lado com um cartão/unha (não aperte com pinça para não espremer mais veneno).\n" +
         "• Lave com água e sabão e aplique compressa fria/gelo envolto em pano.\n" +
         "• **🚨 LIGUE 192 / VÁ À UPA IMEDIATAMENTE se houver:** inchaço nos lábios, língua ou olhos, falta de ar, voz rouca, tontura ou placas vermelhas pelo corpo (sinal de alergia grave/anafilaxia).",
-      origem: "🩺 primeiros socorros"
+      origem: "🩺 primeiros socorros",
+      ultimoTema: "primeiros socorros"
     };
   }
 
@@ -327,13 +401,14 @@ function tratarSaudeEmergencia(t) {
       texto:
         "🩹 **Suspeita de Fratura ou Luxação — O que fazer agora:**\n\n" +
         "**🚨 Vá direto ao Pronto-Socorro / UPA ou ligue 192 (SAMU) se houver:**\n" +
-        "• Osso aparente, deformidade visível ou dedos **frios, roxos ou dormentes**.\n\n" +
+        "• Osso aparente, deformidade visível, sangramento ou dedos **frios, roxos ou dormentes**.\n\n" +
         "**✅ Cuidados seguros até o médico:**\n" +
         "1. **Não tente colocar no lugar.**\n" +
         "2. **Imobilize na posição atual** (no braço, use uma tipoia improvisada sem apertar).\n" +
         "3. **Gelo envolto em pano** por 15 minutos se não houver ferida aberta.\n\n" +
         "O membro está muito inchado ou torto?",
-      origem: "🩺 primeiros socorros"
+      origem: "🩺 primeiros socorros",
+      ultimoTema: "primeiros socorros"
     };
   }
 
@@ -345,7 +420,8 @@ function tratarSaudeEmergencia(t) {
         "2. **Retire anéis/relógios** antes de inchar.\n" +
         "3. **Não passe** pasta de dente, manteiga ou óleo e **não estoure bolhas**.\n" +
         "4. Procure a **UPA/192** se for extensa, profunda, elétrica, química ou no rosto/mãos/pés.",
-      origem: "🩺 primeiros socorros"
+      origem: "🩺 primeiros socorros",
+      ultimoTema: "primeiros socorros"
     };
   }
 
@@ -368,11 +444,12 @@ function tratarSaudeEmergencia(t) {
       tema = "dor de cabeça / enxaqueca";
       esp = "• Descanse em lugar silencioso/escuro, beba água e use compressa fria na testa.\n• **Procure urgência se:** for dor súbita explosiva, após pancada ou com febre/rigidez no pescoço.";
     }
-    return { texto: "🩺 **Orientação sobre " + tema + ":**\n\n" + esp + "\n\nℹ️ *Orientação educativa; não substitui avaliação médica.*", origem: "🩺 saúde" };
+    return { texto: "🩺 **Orientação sobre " + tema + ":**\n\n" + esp + "\n\nℹ️ *Orientação educativa; não substitui avaliação médica.*", origem: "🩺 saúde", ultimoTema: tema };
   }
 
   return null;
 }
+
 /* ================= 2. MECÂNICA (MOTO E CARRO) ================= */
 
 function tratarMecanica(t, ctx = {}) {
@@ -390,7 +467,8 @@ function tratarMecanica(t, ctx = {}) {
         "• **Vela de Iridium + filtro esportivo + escape (com DB Killer)**.\n" +
         "• **Carburação/Injeção:** em **carburada**, acerte o giclê de alta; em **injetada**, remapeamento em preparação maior.\n\n" +
         "A sua 150 é **carburada ou injetada**? E você quer mais **arrancada ou velocidade final**?",
-      origem: "🔧 mecânica de motos"
+      origem: "🔧 mecânica de motos",
+      ultimoTema: "tunar moto 150"
     };
   }
 
@@ -401,7 +479,8 @@ function tratarMecanica(t, ctx = {}) {
         "• **Folga ideal:** geralmente **2 a 3 cm** de movimento no meio da corrente (nunca esticada feito corda de violão, senão força rolamento e coroa).\n" +
         "• **Limpeza e lubrificação:** limpe com querosene/desengraxante e escova macia, seque e passe **lubrificante próprio de corrente (ou óleo SAE 90)** a cada ~400–500 km ou depois de pegar chuva.\n" +
         "• **Hora de trocar:** se esticar e logo folgar de novo, ou se os dentes da coroa estiverem finos/pontudos ('dente de tubarão'), troque o kit completo (coroa + pinhão + corrente).",
-      origem: "🏍️ mecânica de motos"
+      origem: "🏍️ mecânica de motos",
+      ultimoTema: "corrente da moto"
     };
   }
 
@@ -411,7 +490,8 @@ function tratarMecanica(t, ctx = {}) {
       texto: ehMoto
         ? "🛢️ **Troca de Óleo em Moto:**\n• Em motos 125–160cc de uso diário, confira o nível semanalmente e troque geralmente a cada **1.000 a 1.500 km** (ou conforme o manual — nunca rode com nível baixo porque o óleo também lubrifica o câmbio e a embreagem).\n• Use sempre a viscosidade indicada pelo fabricante (ex.: **10W-30** ou **20W-50** específico para moto 4T JASO MA/MA2 — **nunca óleo de carro**, pois faz a embreagem patinar!)."
         : "🛢️ **Troca de Óleo em Carro:**\n• Respeite a quilometragem/prazo do manual (geralmente **5.000 km** para mineral ou **10.000 km / 1 ano** para sintético) e troque o **filtro de óleo** junto.\n• Meça na vareta com o carro em piso plano e motor frio/desligado há alguns minutos.",
-      origem: "🔧 mecânica preventiva"
+      origem: "🔧 mecânica preventiva",
+      ultimoTema: ehMoto ? "troca de óleo da moto" : "troca de óleo do carro"
     };
   }
 
@@ -421,7 +501,8 @@ function tratarMecanica(t, ctx = {}) {
         "🌧️ **Moto Falhando ou Morrendo na Chuva:**\n\n" +
         "• Causa nº 1: **umidade no cachimbo da vela**, cabo rachado ou filtro de ar encharcado — a faísca foge para o bloco do motor.\n" +
         "• **O que fazer na hora:** seque o cachimbo e a cerâmica da vela com pano seco. Se o cachimbo estiver frouxo ou trincado, troque por um novo com borracha de vedação boa (custa barato e resolve de vez).",
-      origem: "🏍️ mecânica de motos"
+      origem: "🏍️ mecânica de motos",
+      ultimoTema: "moto falhando na chuva"
     };
   }
 
@@ -432,7 +513,8 @@ function tratarMecanica(t, ctx = {}) {
         "1. Confira primeiro a **lâmpada** (filamento partido ou mau contato no soquete).\n" +
         "2. Confira a **caixa de fusíveis** (um fusível queimado corta o circuito na hora — troque sempre pela mesma amperagem, nunca por arame/papel alumínio!).\n" +
         "3. Se pisca rápido ou não pisca nada nas 4 setas, geralmente é o **relé do pisca**.",
-      origem: "🔧 elétrica automotiva"
+      origem: "🔧 elétrica automotiva",
+      ultimoTema: "parte elétrica do veículo"
     };
   }
 
@@ -442,7 +524,8 @@ function tratarMecanica(t, ctx = {}) {
         "🛞 **Calibragem & Desgaste do Pneu:**\n\n" +
         "• **Calibre a cada 15 dias com os pneus frios**, seguindo a etiqueta na balança da moto (em geral ~25–29 PSI dianteiro / ~29–33 PSI traseiro) ou na coluna da porta do carro (~30–34 PSI).\n" +
         "• **Quando trocar:** olhe a marca **TWI** dentro dos sulcos da borracha — quando o piso encosta na elevação do TWI (1,6 mm), o pneu já está careca e perigoso na chuva (além de dar multa).",
-      origem: "🔧 mecânica preventiva"
+      origem: "🔧 mecânica preventiva",
+      ultimoTema: "calibragem de pneu"
     };
   }
 
@@ -455,7 +538,8 @@ function tratarMecanica(t, ctx = {}) {
         "• **Vazando gasolina / afogando:** agulha da bóia travada (**não dê partida** se pingar no motor quente).\n" +
         "• **Engasga ao acelerar:** giclê principal sujo ou filtro entupido.\n\n" +
         "Limpe os giclês com descarbonizante e ar comprimido (sem enfiar arame duro). O que ela está fazendo agora?",
-      origem: "🔧 mecânica"
+      origem: "🔧 mecânica",
+      ultimoTema: "carburador"
     };
   }
 
@@ -468,7 +552,8 @@ function tratarMecanica(t, ctx = {}) {
           "• **Liga leve (sem câmara):** use **kit macarrão** (ache o furo com sabão, passe o escareador, aplique com a agulha deixando 1,5 cm fora, gire 1/4 e puxe; corte o excesso e calibre).\n" +
           "• **Roda raiada (com câmara):** não use macarrão — precisa desmontar a roda, remendar a câmara com cola fria ou trocar.\n\n" +
           "Sua moto é de roda **raiada** ou **liga leve**?",
-        origem: "🏍️ mecânica de motos"
+        origem: "🏍️ mecânica de motos",
+        ultimoTema: "pneu furado de moto"
       };
     }
 
@@ -486,13 +571,13 @@ function tratarMecanica(t, ctx = {}) {
 
   if (veic && (/\b(nao pega|nao liga|morreu|bateria|arranque|partida|freio|fervendo|esquentando|temperatura)\b/).test(t)) {
     if (/\b(fervendo|esquentando|temperatura)\b/.test(t)) {
-      return { texto: "🌡️ **Motor Fervendo:** pare, desligue e **NUNCA abra a tampa do radiador quente**. Espere 30–40 min esfriar e cheque ventoinha e nível do líquido.", origem: "🔧 mecânica" };
+      return { texto: "🌡️ **Motor Fervendo:** pare, desligue e **NUNCA abra a tampa do radiador quente**. Espere 30–40 min esfriar e cheque ventoinha e nível do líquido.", origem: "🔧 mecânica", ultimoTema: "motor fervendo" };
     }
     if (/\b(nao pega|nao liga|bateria|arranque|partida)\b/.test(t)) {
-      return { texto: "🔋 **Não pega:** painel fraco ou 'tec-tec' → **bateria/polos**; painel forte sem barulho → **arranque/relé/fusível** (ou sensor de pezinho na moto); gira forte e não pega → **vela ou combustível**. O painel acende normal?", origem: "🔧 mecânica" };
+      return { texto: "🔋 **Não pega:** painel fraco ou 'tec-tec' → **bateria/polos**; painel forte sem barulho → **arranque/relé/fusível** (ou sensor de pezinho na moto); gira forte e não pega → **vela ou combustível**. O painel acende normal?", origem: "🔧 mecânica", ultimoTema: "partida do veículo" };
     }
     if (/\bfreio\b/.test(t)) {
-      return { texto: "🛑 **Freio:** chiado metálico = pastilha/lona gasta; pedal/manete esponjoso = ar ou vazamento no fluido. Revise antes de pegar rodovia.", origem: "🔧 mecânica" };
+      return { texto: "🛑 **Freio:** chiado metálico = pastilha/lona gasta; pedal/manete esponjoso = ar ou vazamento no fluido. Revise antes de pegar rodovia.", origem: "🔧 mecânica", ultimoTema: "freio do veículo" };
     }
   }
 
@@ -771,10 +856,10 @@ function montarCatalogoComidas(ehDiferente = false) {
 
 function tratarComidas(raw, t) {
   for (const r of RECEITAS_COMPLETAS) {
-    if (r.k.test(t) && r.texto) return { texto: r.texto, origem: "🍽️ culinária & receitas" };
+    if (r.k.test(t) && r.texto) return { texto: r.texto, origem: "🍽️ culinária & receitas", ultimoTema: "receitas de comidas" };
   }
   if (/\b(comidas? diferentes?|pratos? diferentes?|comida exotica|comer algo diferente|o que fazer para comer|o que comer hoje|ideias? de comida|sugestao de comida|janta diferente|almoco diferente|receitas? de comidas?|receitas? boas?|receitas? faceis|receitas? rapidas|recomenda\w* (?:uma )?comida|indica\w* (?:uma )?comida|comida boa|boas comidas|quero comer algo|qual comida)\b/.test(t)) {
-    return { texto: montarCatalogoComidas(/diferente|exotic/.test(t)), origem: "🍽️ culinária & receitas" };
+    return { texto: montarCatalogoComidas(/diferente|exotic/.test(t)), origem: "🍽️ culinária & receitas", ultimoTema: "receitas de comidas" };
   }
   return null;
 }
