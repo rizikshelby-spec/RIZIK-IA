@@ -1,6 +1,6 @@
-/* BACH AI 4.8 — Sabedoria Geral Turbinada
+/* BACH AI 7.8 — Sabedoria Geral Turbinada
  * Conhecimento estruturado imediato em tecnologia avançada, segurança digital, direito,
- * economia, ciências, filosofia e produtividade (zero conflito com conversa normal).
+ * economia, ciências, filosofia, psicologia prática e produtividade.
  */
 
 const norm = s => String(s || "").toLowerCase().normalize("NFD")
@@ -90,6 +90,49 @@ const ENCICLOPEDIA = [
     k: ["neuroplasticidade", "como o cerebro aprende", "sono e memoria"],
     r: "🧠 **Neuroplasticidade & Sono:**\n" +
       "O cérebro cria e reforça conexões (sinapses) sempre que você pratica algo novo. É durante o **sono profundo e REM** que o cérebro consolida memórias e limpa resíduos metabólicos do dia."
+  },
+  {
+    k: ["como funciona rede neural", "o que e backpropagation", "redes neurais", "deep learning"],
+    r: "🧬 **Como funciona uma Rede Neural Artificial:**\n" +
+      "1. **Entrada:** transforma textos, números ou pixels em vetores.\n" +
+      "2. **Camadas ocultas:** multiplicam por pesos, somam vieses e aplicam funções de ativação (como `tanh` ou `ReLU`).\n" +
+      "3. **Erro & Backpropagation:** compara a saída com a resposta certa e ajusta os pesos aos poucos para acertar mais nas próximas tentativas."
+  },
+  {
+    k: ["como criar habitos", "formar habitos", "disciplina e habitos", "loop do habito"],
+    r: "🔁 **Como Construir Hábitos Duradouros (Ciência Comportamental):**\n" +
+      "Todo hábito segue o ciclo **Gatilho → Rotina → Recompensa**:\n" +
+      "• **Deixe óbvio:** deixe o objeto do hábito visível (livro na mesa, garrafa de água ao lado).\n" +
+      "• **Comece ridiculamente pequeno:** 5 minutos por dia vencem a inércia inicial.\n" +
+      "• **Nunca falhe dois dias seguidos:** se falhar hoje, retome amanhã sem culpa."
+  },
+  {
+    k: ["inteligencia emocional", "controle emocional", "lidar com emocoes"],
+    r: "🧘 **Inteligência Emocional na Prática:**\n" +
+      "• **Autoconhecimento:** nomear exatamente o que está sentindo (raiva, cansaço, frustração ou medo) já reduz a intensidade da reação.\n" +
+      "• **Pausa antes de responder:** 10 segundos de respiro evitam decisões impulsivas.\n" +
+      "• **Empatia com limites:** entender o outro sem abrir mão do próprio respeito."
+  },
+  {
+    k: ["modelo tcp ip", "o que e ip", "como funciona internet", "ip e dns"],
+    r: "🌐 **Como os dados viajam na Internet (IP, TCP e HTTP):**\n" +
+      "1. **DNS:** traduz o nome do site (ex.: `google.com`) para o número **IP**.\n" +
+      "2. **TCP/IP:** divide a informação em pequenos pacotes, garante que cheguem na ordem certa e os remonta no destino.\n" +
+      "3. **HTTPS:** criptografa o conteúdo entre seu navegador e o servidor."
+  },
+  {
+    k: ["comunicacao nao violenta", "cnv", "como conversar melhor", "resolver conflitos"],
+    r: "🗣️ **Comunicação Não Violenta (CNV — 4 passos):**\n" +
+      "1. **Observação:** diga o fato sem julgamento ('Quando aconteceu X...').\n" +
+      "2. **Sentimento:** expresse como você se sentiu ('...eu me senti sobrecarregado').\n" +
+      "3. **Necessidade:** diga o que importa para você ('...porque preciso de organização').\n" +
+      "4. **Pedido claro:** peça algo concreto e possível de fazer agora."
+  },
+  {
+    k: ["efeito dunning kruger", "dunning kruger", "sindrome do impostor"],
+    r: "📈 **Dunning-Kruger vs Síndrome do Impostor:**\n" +
+      "• **Efeito Dunning-Kruger:** quem sabe muito pouco sobre um assunto tende a superestimar o quanto domina, pois ainda não enxerga a complexidade real.\n" +
+      "• **Síndrome do Impostor:** quem já é competente duvida da própria capacidade e acha que 'não merece' ou vai ser descoberto."
   }
 ];
 
