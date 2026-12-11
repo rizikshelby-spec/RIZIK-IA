@@ -1,7 +1,6 @@
-/* BACH AI 7.8 — EDITOR ADM BLINDADO, VALIDAÇÃO PRÉ-COMMIT, ROLLBACK & PACOTE .TXT
- * - Valida sintaxe estrutural JS/HTML e bloqueia segredos antes de enviar ao GitHub.
- * - Aceita /tudotxt e /tudo txt.
- * - Exporta todos os 49 módulos alinhados em .txt.
+/* BACH AI 7.9 — EDITOR ADM BLINDADO, VALIDAÇÃO PRÉ-COMMIT, ROLLBACK & PACOTE .TXT
+ * - Valida sintaxe estrutural JS/HTML (com suporte completo a ${...} dentro de template literals).
+ * - Bloqueia segredos antes de enviar ao GitHub e exporta todos os 49 módulos em .txt.
  */
 
 const K_GH = "gh_adm_token_v1";
@@ -156,7 +155,17 @@ function validarChavesJS(src) {
     }
     if (estado === "tpl") {
       if (c === "\\") { i++; continue; }
-      if (c === "`") estado = "normal";
+      if (c === "$" && nxt === "{") {
+        pilha.push({ ch: "${", linha });
+        estado = "normal";
+        prevTokenChar = "{";
+        i++;
+        continue;
+      }
+      if (c === "`") {
+        estado = "normal";
+        prevTokenChar = "`";
+      }
       continue;
     }
     if (estado === "regex" || estado === "regex_class") {
@@ -165,7 +174,7 @@ function validarChavesJS(src) {
         if (c === "]") estado = "regex";
       } else {
         if (c === "[") estado = "regex_class";
-        else if (c === "/") estado = "normal";
+        else if (c === "/") { estado = "normal"; prevTokenChar = "/"; }
         else if (c === "\n") estado = "normal";
       }
       continue;
@@ -184,6 +193,16 @@ function validarChavesJS(src) {
 
     if (par[c]) {
       pilha.push({ ch: c, linha });
+    } else if (c === "}") {
+      const topo = pilha.pop();
+      if (!topo || (topo.ch !== "{" && topo.ch !== "${")) {
+        return "Símbolo `}` inesperado ou sem abertura na linha " + linha + ".";
+      }
+      if (topo.ch === "${") {
+        estado = "tpl";
+        prevTokenChar = "";
+        continue;
+      }
     } else if (fechaParaAbre[c]) {
       const topo = pilha.pop();
       if (!topo || topo.ch !== fechaParaAbre[c]) {
