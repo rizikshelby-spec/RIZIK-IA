@@ -1,6 +1,6 @@
 /* BACH AI 7.9 — GERENCIADOR DE DIÁLOGO (DST Blindado + Multi-Perguntas + Rastreio Cognitivo)
  * - Extrai opções concretas inclusive destacadas em negrito (**A** ou **B**) nas perguntas da IA.
- * - Mantém 100% da pilha de assuntos, entidades de local, veículo, cidade e listas de catálogo.
+ * - Limpa corretamente o assunto ativo quando muda para saúde, estudos, identidade, utilidades etc.
  * - Reconhece ações do módulo #51 (raciocínio, comparação, decisão, diagnóstico, planejamento).
  */
 
@@ -39,9 +39,9 @@ function load() {
         ...estadoPadrao(),
         ...raw,
         turnosNoAssunto: Number.isFinite(raw.turnosNoAssunto) ? raw.turnosNoAssunto : 0,
-        itensLista: Array.isArray(raw.itensLista) ? raw.itensLista.slice(0, 10) : [],
+        itensLista: Array.isArray(raw.itensLista) ? raw.itensLista.slice(0, 12) : [],
         opcoesOferecidas: Array.isArray(raw.opcoesOferecidas) ? raw.opcoesOferecidas.slice(0, 6) : [],
-        pilha: Array.isArray(raw.pilha) ? raw.pilha.slice(-6) : []
+        pilha: Array.isArray(raw.pilha) ? raw.pilha.slice(-12) : []
       };
     }
   } catch {}
@@ -121,7 +121,6 @@ function extrairOpcoesDeUmaFrase(frase) {
   const limpa = original.replace(/\*\*/g, "").trim();
   if (!limpa || !(/\?/).test(limpa) || ehPerguntaMetaOuGenerica(limpa)) return [];
 
-  // 1) Detecta pares explicitamente destacados em negrito: "**celular** ou pelo **computador**"
   const negritos = [...original.matchAll(/\*\*([^*\n]{2,30})\*\*/g)]
     .map(m => limparOpcao(m[1]))
     .filter(opcaoValida);
@@ -129,7 +128,6 @@ function extrairOpcoesDeUmaFrase(frase) {
     return [...new Set(negritos)].slice(0, 4);
   }
 
-  // 2) Detecta padrões naturais de pergunta com alternativas ("entre X ou Y", "prefere X ou Y", "pelo X ou pelo Y", "X ou Y?")
   const mOu = limpa.match(/(?:entre|prefere(?:\s+algo)?|quer adaptar para|quer focar(?:\s+mais)?\s+em|pretende(?:\s+estudar)?(?:\s+mais)?|ja esta(?:\s+tentando)?|esta escolhendo|é de roda|sua \d+ é|mais|pelo|por)\s+([^?]+?\s+ou\s+[^?]+)\??$/i);
   if (!mOu) return [];
 
@@ -159,13 +157,13 @@ function extrairItensLista(texto) {
   return [...semCod.matchAll(/^(?:•|\d+[.)])\s+\*{0,2}([^:\n*—–-]+(?:\([^)\n]+\))?)/gm)]
     .map(m => m[1].replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").trim())
     .filter(x => x.length >= 2 && x.length <= 65)
-    .slice(0, 10);
+    .slice(0, 12);
 }
 
 function inferirAcao(origem = "", texto = "") {
   const o = norm(origem);
   const t = norm(texto);
-  if (/nao peguei|nao captei|faltou um pouco|o que foi\?|ainda estamos (?:decidindo )?entre|seguindo no assunto de|estamos em \*\*[^*]+\*\*|essa resposta nao acertou|percebi varias teclas soltas|pode mandar o que queria dizer|nao achei novos resultados confiaveis/.test(t)) {
+  if (/nao peguei|nao captei|faltou um pouco|o que foi\?|ainda estamos (?:decidindo )?entre|seguindo no assunto de|estamos em \*\*[^*]+\*\*|essa resposta nao acertou|percebi varias teclas soltas|pode mandar o que queria dizer|nao achei novos resultados confiaveis|nao consegui responder isso melhor/.test(t)) {
     return "fallback";
   }
   if (/youtube/.test(o)) return "youtube";
@@ -178,6 +176,10 @@ function inferirAcao(origem = "", texto = "") {
   if (/clima/.test(o)) return "clima";
   if (/preco/.test(o)) return "preco";
   if (/criador de ia|sandbox|codigo/.test(o)) return "codigo";
+  if (/estudante|simulado|quiz|flashcard/.test(o) || /simulado \(|quiz —/i.test(texto)) return "estudos";
+  if (/primeiros socorros|emergencia|saude|fratura/.test(o)) return "saude";
+  if (/sobre mim|minha memoria|habilidades|auto-evolucao|auditoria/.test(o)) return "identidade";
+  if (/utilidades|calculo|financas|fisica|unidades/.test(o)) return "utilidades";
   if (/raciocinio|analise|decisao|comparativo|planejamento|diagnostico/.test(o)) return "raciocinio";
   if (/internet|fatos|pesquisa|auto-reparo/.test(o)) return "pesquisa";
   return "conversa";
@@ -188,7 +190,7 @@ function atualizarComEntradaUsuario(raw) {
   if (!s || s.startsWith("/") || s.length > 500) return getEstado();
   const n = norm(s).replace(/[?!.]+$/, "").trim();
 
-  if (/^(?:sair|fechar|encerrar)$/.test(n) ||
+  if (/^(?:sair|saor|saior|ssair|fechar|encerrar)$/.test(n) ||
       /^(?:(?:vamos|bora|quero|queria|pode|podemos)\s+)?(?:mudar|muda|mude|trocar|troca|troque)\s+(?:o\s+|de\s+)?assunto$/.test(n) ||
       /^(?:outro\s+assunto|esquece\s+esse\s+assunto|deixa\s+esse\s+assunto)$/.test(n)) {
     if (estado.assunto) {
@@ -201,7 +203,7 @@ function atualizarComEntradaUsuario(raw) {
         ultimaAcao: estado.ultimaAcao,
         turnosNoAssunto: estado.turnosNoAssunto
       });
-      estado.pilha = estado.pilha.slice(-6);
+      estado.pilha = estado.pilha.slice(-12);
     }
     estado.assunto = "";
     estado.entidade = "";
@@ -271,14 +273,17 @@ function atualizarComRespostaBot(textoBot, origem = "", assuntoDetectado = "") {
       ultimaAcao: estado.ultimaAcao,
       turnosNoAssunto: estado.turnosNoAssunto
     });
-    estado.pilha = estado.pilha.slice(-6);
+    estado.pilha = estado.pilha.slice(-12);
     estado.turnosNoAssunto = 1;
   } else if (novoAssunto || estado.assunto) {
     estado.turnosNoAssunto = (estado.turnosNoAssunto || 0) + 1;
   }
 
-  if (novoAssunto) estado.assunto = novoAssunto.slice(0, 100);
-  else if (/^(codigo|youtube|github|culinaria|recomendacao|clima)$/.test(acao)) estado.assunto = "";
+  if (novoAssunto) {
+    estado.assunto = novoAssunto.slice(0, 100);
+  } else if (acao !== "conversa") {
+    estado.assunto = "";
+  }
 
   const entBot = extrairEntidadeLugar(txt);
   if (entBot) {
