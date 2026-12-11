@@ -1,5 +1,6 @@
-/* BACH AI 7.3 — FATOS 3.0
-   Base de fatos verificados + distâncias + física + medicina básica + respostas sobre a BACH. */
+/* BACH AI 7.9 — FATOS 3.5 TURBINADO
+   Base de fatos verificados ampliada + distâncias + física + medicina básica + tecnologia + capitais + respostas sobre a BACH.
+   Alinhado com saberes.js?v=78. */
 
 const norm = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
   .replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
@@ -10,8 +11,8 @@ const SEM_VALOR = new Set(("qual quais quem quanto quantos quantas como onde qua
   "conte conta pode poderia favor pf entao ai tipo seria era passe passa manda mande quero preciso gostaria crie cria faca fazer ajuda ajude algum alguma uns umas pesquise pesquisa busque procure ensina ensine mostra mostre bach ate fica " +
   "possivel utilizar usar proprio propria com sem que").split(" "));
 
-const CURTAS_VALIDAS = new Set(["pi", "sol", "lua", "dna", "adn", "pib", "cpu", "ram", "bit", "som", "pix", "bts", "f1"]);
-const NAO_CORRIGIR = new Set(["celular", "celulares", "miojo", "anime", "animes", "comida", "comidas", "mandar", "preparar", "estudar", "receita", "receitas", "vidro", "areia", "fratura", "luxacao"]);
+const CURTAS_VALIDAS = new Set(["pi", "sol", "lua", "dna", "adn", "pib", "cpu", "ram", "bit", "som", "pix", "bts", "f1", "gps", "vpn", "ssd", "gpu", "rgb", "ph"]);
+const NAO_CORRIGIR = new Set(["celular", "celulares", "miojo", "anime", "animes", "comida", "comidas", "mandar", "preparar", "estudar", "receita", "receitas", "vidro", "areia", "fratura", "luxacao", "bateria", "energia", "planeta", "internet", "vacina"]);
 
 const stem = w => {
   w = w.replace(/(coes|oes|aes)$/, "ao");
@@ -51,6 +52,12 @@ const FATOS = [
  "☀️ O Sol é uma estrela anã amarela (tipo G) no centro do Sistema Solar. Concentra cerca de 99,86% da massa do sistema. Fica a ~149,6 milhões de km da Terra (1 unidade astronômica) e sua luz leva cerca de 8 minutos e 20 segundos para chegar aqui."],
 ["lua|satelite natural terra",
  "🌙 A Lua é o único satélite natural da Terra, a cerca de 384.400 km em média. Ela leva ~27,3 dias para dar uma volta na Terra, e o ciclo completo das fases dura ~29,5 dias."],
+["fases lua|fases da lua|quais sao fases lua",
+ "🌒 As quatro fases principais da Lua são: **Nova**, **Crescente**, **Cheia** e **Minguante**, completando um ciclo a cada ~29,5 dias (lunação)."],
+["mares|por que existem mares|mare alta|mare baixa|gravidade lua mares",
+ "🌊 As marés dos oceanos acontecem principalmente pela atração gravitacional da **Lua** (e em menor grau do **Sol**) combinada com a rotação da Terra, puxando as massas de água."],
+["aneis saturno|saturno aneis|do que sao feitos aneis saturno",
+ "🪐 Os anéis de Saturno são formados por bilhões de pedaços de **gelo de água**, poeira cósmica e rochas que variam do tamanho de um grão de areia até blocos do porte de uma casa."],
 ["corpo velocidade luz|movimento velocidade luz|atravesse velocidade luz|ultrapassar velocidade luz|viajar velocidade luz",
  "⚡ **Não é possível pela física atual (Relatividade Restrita de Einstein):**\n• Nenhum corpo com massa consegue atingir ou ultrapassar a velocidade da luz no vácuo (~300.000 km/s). Quanto mais rápido um objeto se move, mais energia é exigida — aproximando-se de **energia infinita** perto de *c*.\n• Além disso, um movimento humano rápido (como um soco ou corrida) fica na casa de **10 a 20 m/s**, dezenas de milhões de vezes abaixo da luz."],
 ["velocidade luz|velocidade da luz",
@@ -175,7 +182,7 @@ const FATOS = [
  "🇧🇷 A esquadra de Pedro Álvares Cabral chegou ao território hoje brasileiro em 22 de abril de 1500 (Porto Seguro, Bahia)."],
 ["lei aurea|abolicao escravidao brasil|abolicao",
  "🇧🇷 A Lei Áurea, assinada pela princesa Isabel em 13 de maio de 1888, aboliu a escravidão no Brasil."],
-["maior pais|maior pais mundo",
+   ["maior pais|maior pais mundo",
  "🌍 O maior país do mundo em área é a Rússia (~17,1 milhões de km²). O Brasil é o 5º maior."],
 ["menor pais|menor pais mundo",
  "🌍 O menor país do mundo é o Vaticano (~0,44 km²)."],
@@ -201,6 +208,16 @@ const FATOS = [
  "📜 A Segunda Guerra Mundial durou de 1939 (invasão da Polônia pela Alemanha, 1º de setembro) a 1945 (rendição alemã em maio e japonesa em 2 de setembro). Opôs os Aliados ao Eixo (Alemanha, Itália e Japão)."],
 ["primeira guerra mundial|primeira guerra|i guerra mundial",
  "📜 A Primeira Guerra Mundial ocorreu de 1914 a 1918. O estopim foi o assassinato do arquiduque Francisco Ferdinando, em Sarajevo."],
+["guerra fria|o que foi guerra fria",
+ "📜 A Guerra Fria (1947–1991) foi a disputa geopolítica, ideológica e tecnológica entre Estados Unidos (capitalismo) e União Soviética (socialismo), sem combate militar direto declarado entre as duas superpotências."],
+["renascimento|renascimento cultural",
+ "🎨 O Renascimento foi um movimento cultural, artístico e científico que começou na Itália (séculos XIV–XVI), valorizando a razão, a ciência e a cultura greco-romana (com nomes como Da Vinci, Michelangelo e Galileu)."],
+["idade media|feudalismo",
+ "🏰 A Idade Média (476–1453) foi o período entre a queda de Roma Ocidental e a tomada de Constantinopla, marcado na Europa pelo feudalismo, castelos e forte influência da Igreja."],
+["constituicao 1988|constituicao brasileira|constituicao cidada",
+ "⚖️ A atual Constituição Federal do Brasil foi promulgada em **5 de outubro de 1988** (conhecida como Constituição Cidadã), estabelecendo direitos fundamentais, o SUS e o retorno pleno da democracia."],
+["sus|o que e sus|sistema unico de saude",
+ "🏥 O **SUS (Sistema Único de Saúde)**, criado pela Constituição de 1988, garante acesso universal, integral e gratuito à saúde no Brasil (de vacinas e atenção básica a transplantes e Samu 192)."],
 ["revolucao francesa",
  "📜 A Revolução Francesa começou em 1789 (com a Queda da Bastilha, 14 de julho) e derrubou a monarquia absolutista, trazendo o lema 'Liberdade, Igualdade e Fraternidade'."],
 ["muro berlim|queda muro berlim",
@@ -237,12 +254,44 @@ const FATOS = [
  "💻 CPU (processador) é o 'cérebro' do computador: executa as instruções dos programas, fazendo cálculos e controlando as outras partes."],
 ["ram|memoria ram",
  "💻 RAM é a memória de trabalho do computador: rápida e temporária (apaga ao desligar), guarda o que está em uso agora. O armazenamento (SSD/HD) guarda os arquivos de forma permanente."],
+["gpu|placa de video",
+ "🎮 GPU (placa de vídeo) é o processador especializado em gráficos 3D, vídeos e cálculos paralelos em massa — essencial tanto para jogos quanto para treinar Inteligência Artificial."],
+["vpn|o que e vpn",
+ "🔒 VPN (Rede Privada Virtual) cria um túnel criptografado entre seu aparelho e um servidor, protegendo seus dados em redes Wi-Fi públicas e ocultando seu IP real dos sites."],
+["ssd|hd|o que e ssd",
+ "💾 SSD armazena dados em chips de memória flash (sem partes móveis), sendo muito mais rápido e resistente a choques do que o HD tradicional de disco magnético."],
+["computacao em nuvem|cloud computing|o que e nuvem",
+ "☁️ Computação em nuvem significa usar servidores, bancos de dados e processamento pela internet sob demanda, sem precisar manter toda a infraestrutura física em casa."],
+["open source|codigo aberto",
+ "🔓 Software de código aberto (*open source*) tem o código-fonte público para qualquer pessoa estudar, auditar, modificar e melhorar seguindo a licença do projeto."],
+["hertz|fps|taxa de atualizacao",
+ "🖥️ **Hz (Hertz)** mede quantas vezes por segundo a tela atualiza a imagem (60 Hz, 120 Hz, 144 Hz). **FPS** é quantos quadros por segundo o jogo/vídeo gera."],
 ["sistema operacional",
  "💻 Sistema operacional é o programa que gerencia o hardware e permite rodar os outros programas. Exemplos: Windows, macOS, Linux, Android e iOS."],
 ["http|https",
  "🔒 HTTP é o protocolo usado pelos navegadores para pedir e receber páginas. HTTPS é o mesmo protocolo com criptografia (TLS), que protege os dados no caminho."],
 ["dns|dominio",
  "🌐 DNS é o sistema que traduz nomes (como exemplo.com) em endereços IP numéricos, a 'lista telefônica' da internet. Domínio é o nome registrado de um site."],
+["energia solar|como funciona energia solar|painel solar",
+ "☀️ Painéis solares fotovoltaicos usam células de silício que convertem a luz do Sol diretamente em corrente elétrica contínua (efeito fotovoltaico), transformada por um inversor para uso na casa."],
+["terremoto|placas tectonicas|por que acontecem terremotos",
+ "🌋 Terremotos acontecem quando grandes blocos da crosta terrestre (**placas tectônicas**) deslizam, colidem ou se rompem acumulando tensão que se libera de repente em ondas sísmicas."],
+["diferenca magma lava|magma lava",
+ "🌋 **Magma** é a rocha derretida ainda debaixo da superfície da Terra; quando chega à superfície por um vulcão, passa a se chamar **lava**."],
+["aurora boreal|aurora austral",
+ "🌌 A aurora boreal ocorre quando partículas carregadas do vento solar colidem com gases da alta atmosfera perto dos polos guiadas pelo campo magnético da Terra, gerando cortinas de luz verde e violeta."],
+["camada ozonio|ozonio",
+ "🛡️ A camada de ozônio (O₃), na estratosfera, filtra a maior parte da radiação ultravioleta (UV) nociva do Sol antes que ela chegue à superfície."],
+["diferenca relampago trovao|raio trovao relampago",
+ "⚡ **Relâmpago** é o clarão de luz da descarga elétrica; **raio** é a descarga elétrica em si; **trovão** é o som causado pela expansão brusca do ar aquecido — por isso vemos o clarão antes de ouvir o som."],
+["escala ph|o que e ph|acido base",
+ "🧪 A escala de **pH** vai de **0 a 14**: abaixo de 7 é **ácido** (limão, vinagre), **7 é neutro** (água pura) e acima de 7 é **básico/alcalino** (sabão, bicarbonato)."],
+["copas do mundo brasil|quantas copas brasil|titulos brasil copa",
+ "🏆 A Seleção Brasileira é a maior campeã da Copa do Mundo masculina, com **5 títulos** (1958, 1962, 1970, 1994 e 2002)."],
+["morcego|morcego e ave|morcegos",
+ "🦇 Morcegos são os **únicos mamíferos capazes de voo verdadeiro** (não são aves). Muitas espécies se orientam à noite por ecolocalização (sonar biológico)."],
+["baleia peixe|baleia mamifero",
+ "🐋 Baleias e golfinhos **não são peixes — são mamíferos marinhos**! Eles respiram ar pelos pulmões, têm sangue quente e amamentam os filhotes."],
 ["alfabeto portugues|quantas letras alfabeto|letras alfabeto",
  "🔤 O alfabeto da língua portuguesa tem 26 letras (K, W e Y foram oficializadas pelo Acordo Ortográfico, em vigor no Brasil desde 2009)."],
 ["notas musicais|notas musica",
@@ -251,8 +300,12 @@ const FATOS = [
  "📅 Um ano comum tem 365 dias e o bissexto tem 366 (fevereiro ganha o dia 29). São bissextos os anos divisíveis por 4, exceto os divisíveis por 100 que não sejam também por 400 (2000 foi bissexto; 1900 não)."],
 ["milha km|quantos km milha|1 milha|milha em km",
  "📏 1 milha ≈ 1,609 km. Para converter km em milhas, divida por 1,609."],
+["polegada cm|quantos cm polegada|1 polegada",
+ "📏 1 polegada equivale exatamente a **2,54 centímetros**."],
 ["centimetros metro|quantos centimetros metro|1 metro centimetros",
  "📏 1 metro equivale a **100 centímetros** (e 1.000 milímetros)."],
+["quilometro hora metros segundo|converter kmh ms",
+ "🚗 Para converter **km/h → m/s**, divida por **3,6** (ex.: 72 km/h = 20 m/s). De **m/s → km/h**, multiplique por **3,6**."],
 ["celsius fahrenheit|converter celsius fahrenheit|fahrenheit celsius",
  "🌡️ °F = °C × 9/5 + 32. E °C = (°F − 32) × 5/9. Exemplo: 25 °C = 77 °F."]
 ];
@@ -266,23 +319,34 @@ const CAPITAIS = {
   "brasil": ["Brasil", "Brasília"], "franca": ["França", "Paris"], "alemanha": ["Alemanha", "Berlim"],
   "italia": ["Itália", "Roma"], "espanha": ["Espanha", "Madri"], "portugal": ["Portugal", "Lisboa"],
   "argentina": ["Argentina", "Buenos Aires"], "chile": ["Chile", "Santiago"], "uruguai": ["Uruguai", "Montevidéu"],
-  "paraguai": ["Paraguai", "Assunção"], "peru": ["Peru", "Lima"], "colombia": ["Colômbia", "Bogotá"],
+  "paraguai": ["Paraguai", "Assunção"], "bolivia": ["Bolívia", "Sucre (constitucional) e La Paz (sede do governo)"],
+  "peru": ["Peru", "Lima"], "colombia": ["Colômbia", "Bogotá"],
   "venezuela": ["Venezuela", "Caracas"], "equador": ["Equador", "Quito"], "mexico": ["México", "Cidade do México"],
   "estados unidos": ["Estados Unidos", "Washington, D.C."], "eua": ["Estados Unidos", "Washington, D.C."],
   "canada": ["Canadá", "Ottawa"], "japao": ["Japão", "Tóquio"], "china": ["China", "Pequim"],
   "india": ["Índia", "Nova Délhi"], "russia": ["Rússia", "Moscou"], "reino unido": ["Reino Unido", "Londres"],
-  "inglaterra": ["Inglaterra", "Londres"], "australia": ["Austrália", "Camberra"], "egito": ["Egito", "Cairo"],
-  "turquia": ["Turquia", "Ancara"], "coreia do sul": ["Coreia do Sul", "Seul"], "suica": ["Suíça", "Berna"],
-  "belgica": ["Bélgica", "Bruxelas"], "grecia": ["Grécia", "Atenas"], "suecia": ["Suécia", "Estocolmo"],
-  "noruega": ["Noruega", "Oslo"], "angola": ["Angola", "Luanda"], "mocambique": ["Moçambique", "Maputo"],
-  "nigeria": ["Nigéria", "Abuja"], "arabia saudita": ["Arábia Saudita", "Riade"], "ira": ["Irã", "Teerã"],
+  "inglaterra": ["Inglaterra", "Londres"], "escocia": ["Escócia", "Edimburgo"], "australia": ["Austrália", "Camberra"],
+  "egito": ["Egito", "Cairo"], "turquia": ["Turquia", "Ancara"], "coreia do sul": ["Coreia do Sul", "Seul"],
+  "coreia do norte": ["Coreia do Norte", "Pyongyang"], "suica": ["Suíça", "Berna"], "belgica": ["Bélgica", "Bruxelas"],
+  "holanda": ["Holanda (Países Baixos)", "Amsterdã"], "paises baixos": ["Países Baixos", "Amsterdã"],
+  "grecia": ["Grécia", "Atenas"], "suecia": ["Suécia", "Estocolmo"], "noruega": ["Noruega", "Oslo"],
+  "dinamarca": ["Dinamarca", "Copenhague"], "finlandia": ["Finlândia", "Helsinque"],
+  "angola": ["Angola", "Luanda"], "mocambique": ["Moçambique", "Maputo"], "cabo verde": ["Cabo Verde", "Praia"],
+  "nigeria": ["Nigéria", "Abuja"], "africa do sul": ["África do Sul", "Pretória (executiva), Cidade do Cabo (legislativa) e Bloemfontein (judiciária)"],
+  "marrocos": ["Marrocos", "Rabat"], "quenia": ["Quênia", "Nairóbi"],
+  "arabia saudita": ["Arábia Saudita", "Riade"], "ira": ["Irã", "Teerã"], "israel": ["Israel", "Jerusalém"],
+  "emirados arabes": ["Emirados Árabes Unidos", "Abu Dhabi"], "catar": ["Catar", "Doha"],
+  "tailandia": ["Tailândia", "Bangkok"], "vietna": ["Vietnã", "Hanói"], "indonesia": ["Indonésia", "Jacarta"],
+  "filipinas": ["Filipinas", "Manila"], "singapura": ["Singapura", "Singapura (cidade-Estado)"],
   "cuba": ["Cuba", "Havana"], "polonia": ["Polônia", "Varsóvia"], "austria": ["Áustria", "Viena"],
-  "irlanda": ["Irlanda", "Dublin"], "ucrania": ["Ucrânia", "Kiev"], "nova zelandia": ["Nova Zelândia", "Wellington"]
+  "irlanda": ["Irlanda", "Dublin"], "ucrania": ["Ucrânia", "Kiev"], "nova zelandia": ["Nova Zelândia", "Wellington"],
+  "croacia": ["Croácia", "Zagreb"], "hungria": ["Hungria", "Budapeste"], "romenia": ["Romênia", "Bucareste"],
+  "republica tcheca": ["República Tcheca (Tchéquia)", "Praga"]
 };
 
 const VOC = new Set(); BASE.forEach(e => e.frases.forEach(f => f.forEach(w => VOC.add(w))));
 
-import("./saberes.js?v=2").then(m => {
+import("./saberes.js?v=78").then(m => {
   if (Array.isArray(m?.MAIS)) {
     for (const [k, r] of m.MAIS) {
       const frases = k.split("|").map(f => new Set(toks(f))).filter(s => s.size);
@@ -318,7 +382,7 @@ function capital(t) {
   const m = t.match(/^(?:(?:qual|me diga|diga) (?:e )?)?(?:a )?capital (?:d[aeo]s? )?(.+)$/);
   if (!m) return null;
   const nome = m[1].replace(/\b(mesmo|mesma|hoje|atual)\b/g, "").trim();
-  const c = CAPITAIS[nome];
+  const c = Object.hasOwn(CAPITAIS, nome) ? CAPITAIS[nome] : null;
   return c ? "🏙️ Capital — " + c[0] + ": " + c[1].replace(/\.$/, "") + "." : null;
 }
 
@@ -349,11 +413,11 @@ function responder(texto) {
 
 const SOBRE = {
   nome: "Meu nome é BACH AI 🧠.",
-  quem: "Sou a BACH AI 🧠, sua assistente inteligente própria! Converso, guardo memórias, traduzo idiomas, pesquiso na web, analiso textos, códigos, fotos e vídeos, crio apps, executo scripts e jogo com você.",
+  quem: "Sou a BACH AI 🧠, sua assistente inteligente própria! Converso, guardo memórias, traduzo idiomas, pesquiso na web, analiso textos, códigos, fotos e vídeos, crio apps, executo scripts, me auto-reparo após falhas e jogo com você.",
   servir: "Eu sirvo para:\n• conversar, lembrar do que você me conta e aprender respostas novas (ensine: pergunta => resposta)\n• criar aplicativos web completos (`/app`) e rodar scripts JavaScript (`/executar`)\n• recomendar filmes por gênero, séries, animes e músicas\n• traduzir palavras e pesquisar na internet citando as fontes\n• ler textos, códigos, links, fotos e vídeos.",
-  como: "Funciono de forma integrada, juntando memória local, compreensão natural, ferramentas próprias (cálculo, código, dicionário, sandbox, OCR de imagens) e pesquisa online automática quando preciso de informação atual.",
+  como: "Funciono de forma integrada, juntando memória local em 3 camadas, rede neural própria, módulo de auto-reparo, ferramentas práticas (cálculo, código, dicionário, sandbox, OCR de imagens) e pesquisa online automática quando preciso de informação atual.",
   ia: "Sou a BACH AI — uma inteligência própria desenvolvida especialmente no seu projeto, privada, rápida e que aprende com o que você ensina.",
-  erro: "Você tem razão em cobrar. Quando alguma resposta sair fora do alvo, você pode reformular com mais contexto ou me ensinar a resposta certa com: corrija: pergunta => resposta certa.",
+  erro: "Você tem razão em cobrar. Quando alguma resposta sair fora do alvo, meu auto-reparo tenta corrigir automaticamente e você também pode usar **↩ Responder** ou `corrija: pergunta => resposta certa`.",
   limite: "Ainda estou evoluindo: em vídeos e fotos sem texto escrito eu descrevo cores, dimensões e iluminação (e leio textos escritos em prints!), e executo JavaScript em sandbox isolado.",
   melhor: "Meu diferencial é ser 100% sua, rodar leve direto no seu aparelho, guardar suas preferências e combinar ferramentas práticas com pesquisa na internet na hora."
 };
@@ -392,7 +456,7 @@ function enumerar(texto) {
     if (itens.length >= 3) return "🔢 " + semEmoji(m[1]) + ":\n" + itens.map((x, i) => (i + 1) + ". " + maiuscula(x)).join("\n");
   }
   const linhas = base.split("\n").map(l => l.replace(/^[•\-*]\s*|^\d+[.)]\s*/, "").replace(/\s*\[\d+\]/g, "").trim())
-    .filter(l => l.length > 25 && !/^(Além disso|Fontes|Sobre|Pesquisei|Aqui está)/.test(l));
+    .filter(l => l.length > 25 && !(/^(Além disso|Fontes|Sobre|Pesquisei|Aqui está)/).test(l));
   const fr = (linhas.length >= 2 ? linhas : dividirFrases(plano).map(semEmoji).filter(l => l.length > 25)).slice(0, 12);
   return fr.length >= 2 ? "🔢 Em numeração:\n" + fr.map((x, i) => (i + 1) + ". " + x).join("\n") : null;
 }
@@ -403,6 +467,6 @@ function resumir(texto) {
   return fr.length ? "📝 Resumindo: " + fr.slice(0, 2).join(" ") : null;
 }
 
-const sobreVoce = texto => /\b(voce|vc|bach|bash)\b/.test(norm(texto));
+const sobreVoce = texto => (/\b(voce|vc|bach|bash)\b/).test(norm(texto));
 
 export const Fatos = { responder, sobreMim, sobreVoce, enumerar, resumir, total: FATOS.length };
