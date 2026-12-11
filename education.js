@@ -1,5 +1,5 @@
-/* BACH AI 4.0 — quiz local simples.
- * Use /quiz, depois /resposta a|b|c|d.
+/* BACH AI 7.9 — quiz local simples.
+ * Use /quiz e responda diretamente com A, B, C, D (ou /resposta A).
  */
 
 const QUESTIONS = [
@@ -101,6 +101,7 @@ function handle(text) {
       return "Ainda não tenho perguntas dessa categoria.";
     }
 
+    try { sessionStorage.removeItem("bach_simulado_v1"); } catch {}
     setCurrent(q);
 
     return "🧩 QUIZ — " + q.c.toUpperCase() +
@@ -108,14 +109,15 @@ function handle(text) {
       "\n\n" + q.a.map((x, i) =>
         String.fromCharCode(65 + i) + ") " + x
       ).join("\n") +
-      "\n\nResponda com: /resposta A";
+      "\n\nResponda com: **A**, **B**, **C** ou **D** (ou `/resposta A`).";
   }
 
-  const answer = raw.match(/^\/resposta\s+([a-d])$/i);
+  const q = getCurrent();
+  const answerCmd = raw.match(/^\/resposta\s+([a-d])$/i);
+  const answerDireto = q ? raw.match(/^(?:resposta\s+|letra\s+|alternativa\s+)?([a-d])\)?$/i) : null;
+  const answer = answerCmd || answerDireto;
 
   if (!answer) return null;
-
-  const q = getCurrent();
 
   if (!q) {
     return "Nenhum quiz ativo. Comece com /quiz.";
