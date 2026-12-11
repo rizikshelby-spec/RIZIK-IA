@@ -1,7 +1,7 @@
-/* BACH AI 7.8 — Conversa Inteligente, Consciente & Empática
+/* BACH AI 7.9 — Conversa Inteligente, Consciente & Empática
  * - Alinhada com brain.js?v=78 (mesma instância de memória da sessão).
- * - Entende continuações curtas ("como assim?", "e depois?", "por quê?", "tem mais?"),
- *   desabafos, opiniões, gírias e confirmações sem perder o assunto atual.
+ * - Aceita "musicas boas / filmes bons / animes bons" sem depender da ordem das palavras.
+ * - Responde continuações curtas, desabafos, provocações leves e confirmações sem perder o contexto.
  */
 
 import { RizikBrain } from "./brain.js?v=78";
@@ -51,7 +51,8 @@ function escolherSemRepetir(k, arr, ctx = {}) {
 }
 
 const ehEntradaSensivel = t =>
-  /^\/(?:adm|admsenha|gerarhash|ghconfig|chave)\b/i.test(String(t || "").trim()) || /@rizik2442/i.test(String(t || ""));
+  /^\/?(?:adm|admsenha|gerarhash|ghconfig|chave)\b/i.test(String(t || "").trim()) ||
+  /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{12,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z\-_]{20,}\b/.test(String(t || ""));
 
 const CURIOSIDADES = [
   "🐙 O polvo tem três corações e sangue azul: dois bombeiam para as guelras e o terceiro para o corpo — e esse terceiro para de bater enquanto ele nada.",
@@ -496,10 +497,16 @@ function responderPerguntaPendente(t, raw, ctx, sess) {
   return null;
 }
 
-function entenderFalaLivre(t, raw, ctx) {
+function entenderFalaLivre(t, raw, ctx, serio) {
   if (raw.startsWith("/")) return null;
   if (/\b(codigo|codigos|javascript|python|html|css|sql|git|github|youtube|termux|funcao|variavel|loop|array|arquivo|pasta|velha|quiz|adivinhe|pesquise|pesquisa|traduz|significa|clima)\b/.test(t)) {
     return null;
+  }
+
+  if (/^(?:sua mae|tua mae|teu pai|seu pai|vai se ferrar|vai tomar no cu|fdp)$/.test(t)) {
+    return serio
+      ? "Sem perder o foco — manda direto o que você quer perguntar ou resolver agora."
+      : "Haha, sem cair nessa 😄 — manda o assunto ou pergunta que você quer ver agora!";
   }
 
   if (/^(?:(?:eu\s+)?(?:to|estou|tou)\s+falando\s+com\s+(?:voce|vc)|e\s+com\s+(?:voce|vc)\s+mesmo|responde\s+para\s+mim)$/.test(t)) {
@@ -512,7 +519,6 @@ function entenderFalaLivre(t, raw, ctx) {
     return "Claro — pode falar à vontade.";
   }
 
-  // Reações e continuações curtas do dia a dia
   if (/^(?:e\s+depois|depois\s+disso|e\s+ai\s+o\s+que\s+acontece|ai\s+o\s+que\s+faz)\??$/.test(t)) {
     const foco = ctx.session?.lastTopic || ctx.ultimoTema;
     return foco
@@ -749,8 +755,9 @@ function responder(texto, ctx = {}) {
   }
 
   const pedeMidiaRec = /\b(recomenda|recomend\w*|indica|indique|sugere|sugira|procura|procure|quero ouvir|quero ver|quero assistir|para assistir|pra assistir|para ver|pra ver|para ouvir|pra ouvir)\b/.test(t) ||
-    /^(?:quero|queria|manda|me da|melhores|bons|boas)\s+(?:ver\s+|ouvir\s+|assistir\s+)?(?:um|uma|uns|umas)?\s*(?:musica|musicas|filme|filmes|anime|animes)\b/.test(t);
-  if (pedeMidiaRec && !/\b(atualizado|atualizados|recente|recentes|de agora|2025|2026|novo|novos)\b/.test(t)) {
+    /^(?:quero|queria|manda|me da|melhores|bons|boas)\s+(?:ver\s+|ouvir\s+|assistir\s+)?(?:um|uma|uns|umas)?\s*(?:musica|musicas|filme|filmes|anime|animes)\b/.test(t) ||
+    /^(?:musicas?|filmes?|animes?)\s+(?:bons?|boas?|legais?|top|melhores?)\b/.test(t);
+  if (pedeMidiaRec && !/\b(atualizado|atualizados|recente|recentes|de agora|2025|2026|novo|novos|rank|ranking|parada|spotify|billboard)\b/.test(t)) {
     if (/\b(musica|musicas|som|cancao|cancoes)\b/.test(t)) {
       if (/rock/.test(t)) return MUSICAS_BR.rock;
       if (/rap|hip hop/.test(t)) return MUSICAS_BR.rap;
@@ -859,7 +866,7 @@ function responder(texto, ctx = {}) {
   const argResp = dialogoArgumentativo(t, raw);
   if (argResp) return argResp;
 
-  const livreResp = entenderFalaLivre(t, raw, ctx);
+  const livreResp = entenderFalaLivre(t, raw, ctx, serio);
   if (livreResp) return livreResp;
 
   return null;
