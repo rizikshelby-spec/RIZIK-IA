@@ -1,6 +1,6 @@
-/* BACH AI 7.9 — CONHECIMENTO PRÁTICO COMPLETO
- * - Mecânica, saúde/emergências, locais/mapas contextuais, viagens (+ adaptação moto/carro/econômico), receitas e cotidiano.
- * - Evita vazamento de entidades de mensagens antigas do histórico e não sequestra perguntas geográficas ("onde fica a França?").
+/* BACH AI 7.9 — CONHECIMENTO PRÁTICO COMPLETO TURBINADO
+ * - Mecânica (moto e carro), saúde/emergências, cotidiano doméstico, locais/mapas, viagens e receitas.
+ * - Evita vazamento de entidades de mensagens antigas e preserva 100% da base original.
  */
 
 const norm = t => String(t || "").slice(0, 800).toLowerCase().normalize("NFD")
@@ -18,7 +18,7 @@ const norm = t => String(t || "").slice(0, 800).toLowerCase().normalize("NFD")
   .replace(/\s+/g, " ")
   .trim();
 
-const COMIDA_RE = /\b(miojo|arroz|feijao|macarrao|comida|comidas|receita|receitas|lamen|ramen|bolo|ovo|frango|carne|strogonoff|estrogonofe|pizza|pao|cafe|cha|suco|doce|tacos|shawarma|ceviche|curry|panqueca|omelete|brigadeiro|pudim|baiao)\b/;
+const COMIDA_RE = /\b(miojo|arroz|feijao|macarrao|comida|comidas|receita|receitas|lamen|ramen|bolo|ovo|frango|carne|strogonoff|estrogonofe|pizza|pao|cafe|cha|suco|doce|tacos|shawarma|ceviche|curry|panqueca|omelete|brigadeiro|pudim|baiao|tapioca|lasanha|escondidinho|bife)\b/;
 
 function detectarVeiculoContexto(t, ctx = {}) {
   if (/\b(moto|motocicleta|cg|titan|fan\s*\d+|cg\s*fan|honda\s*fan|biz|broz|bros|yamaha\s*fazer|fazer\s*\d+|factor|lander|xtz|cb\s*\d+|pcx|nmax|pop\s*110|xre|twister)\b/.test(t)) return "moto";
@@ -41,7 +41,6 @@ function tratarRespostaPendentePraticas(t, ctx = {}) {
   if (!qBot && lastIntent !== "culinaria") return null;
   if (t.split(" ").length > 8) return null;
 
-  // Adaptação de viagem (moto / carro / orçamento econômico)
   if (/adaptar para.*moto.*carro.*orcamento economico/.test(qBot) || /plano completo de viagem/i.test(brutoRef)) {
     const destMatch = brutoRef.match(/em\s+([^?\n]+)\?/i) ||
       brutoRef.match(/PLANO COMPLETO DE VIAGEM\s*[—:-]\s*([^\n(]+)/i);
@@ -140,9 +139,10 @@ function tratarRespostaPendentePraticas(t, ctx = {}) {
   if (lastIntent === "culinaria" || /qual dessas voce quer fazer/i.test(qBot)) {
     const mapaNum = {
       "1": "strogonoff", "2": "shawarma", "3": "tacos", "4": "miojo",
-      "5": "lamen", "6": "pad thai", "7": "frango ao curry", "8": "baiao de dois"
+      "5": "lamen", "6": "pad thai", "7": "frango ao curry", "8": "baiao de dois",
+      "9": "escondidinho", "10": "tapioca"
     };
-    const chave = mapaNum[t] || t;
+    const chave = Object.hasOwn(mapaNum, t) ? mapaNum[t] : t;
     for (const r of RECEITAS_COMPLETAS) {
       if (r.k.test(chave)) return { texto: r.texto, origem: "🍽️ culinária & receitas" };
     }
@@ -156,6 +156,52 @@ function tratarRespostaPendentePraticas(t, ctx = {}) {
 const ITENS_CASA_RE = /\b(geladeira|refrigerador|fogao|cooktop|microondas|maquina de lavar|lavadora|tv|televisao|notebook|computador|pc|celular|carro|moto|ferramenta|extensao|filtro|aspirador|airfryer|ventilador|ar condicionado|sofa|colchao|mesa)\b/;
 
 function tratarCotidianoPratico(raw, t) {
+  if (/\b(cheiro de gas|vazamento de gas|botijao vazando|gas vazando)\b/.test(t)) {
+    return {
+      texto:
+        "🚨 **Cheiro de Gás em Casa — Segurança Imediata:**\n\n" +
+        "1. **NÃO acenda luzes**, não risque fósforo, não ligue o fogão nem tire plugues da tomada (faísca pode explodir).\n" +
+        "2. **Feche o registro** do botijão (ou válvula central) e **abra todas as portas e janelas**.\n" +
+        "3. Se puder com segurança, leve o botijão para área externa aberta e confira vazamento com **espuma de sabão** (nunca com fogo!).\n" +
+        "4. Se o cheiro estiver muito forte sem parar, saia do local e ligue **193 (Bombeiros)**.",
+      origem: "🚨 segurança doméstica"
+    };
+  }
+
+  if (/\b(chuveiro nao esquenta|chuveiro queimou|trocar resistencia|agua fria no chuveiro)\b/.test(t)) {
+    return {
+      texto:
+        "🚿 **Chuveiro Parou de Esquentar — O que fazer com segurança:**\n\n" +
+        "• **1º passo obrigatório:** desligue o **disjuntor do chuveiro** no quadro de luz antes de tocar nele.\n" +
+        "• Se a resistência partiu, compre o modelo exato (mesma marca, modelo, **voltagem 127V ou 220V** e potência).\n" +
+        "• **Regra de ouro depois de trocar:** antes de ligar o disjuntor de volta, deixe correr **água fria por ~20–30 segundos** para encher o copo — ligar sem água queima a resistência nova na hora!",
+      origem: "🔧 manutenção doméstica"
+    };
+  }
+
+  if (/\b(pia entupida|ralo entupido|desentupir pia|desentupir ralo)\b/.test(t)) {
+    return {
+      texto:
+        "🚰 **Como Desentupir Pia ou Ralo Sem Quebrar Tudo:**\n\n" +
+        "1. **Sifão (embaixo da pia):** coloque um balde embaixo, desenrosque o copo do sifão com a mão e limpe a gordura/restos presos.\n" +
+        "2. **Mistura leve (gordura):** jogue **3 colheres de bicarbonato + 1/2 copo de vinagre**, espere 15 min e despeje água quente (não fervente se o cano for PVC fino).\n" +
+        "3. **Cabelo no ralo:** use um arame/gancho fino para puxar os fios.\n\n⚠️ *Evite misturar produtos químicos fortes (como água sanitária com ácidos ou soda cáustica), pois liberam gases tóxicos.*",
+      origem: "🏠 manutenção doméstica"
+    };
+  }
+
+  if (/\b(celular molhou|celular caiu na agua|telefone molhou|molhei o celular)\b/.test(t)) {
+    return {
+      texto:
+        "📱 **Celular Molhou — O que fazer AGORA (sem cair em mito):**\n\n" +
+        "1. **Desligue imediatamente** e **NÃO coloque no carregador**.\n" +
+        "2. Tire capinha, chip e seque por fora com papel toalha/pano sem sacudir forte.\n" +
+        "3. **Não use secador de cabelo quente** (derrete vedações e empurra água pra dentro) e **evite arroz** (poeira/amido entra no conector).\n" +
+        "4. Deixe em local ventilado/seco (ou com **sílica gel** em pote fechado) por 24–48h. Se entrou em água salgada/suja, leve rápido à assistência.",
+      origem: "📱 cuidados técnicos"
+    };
+  }
+
   if (/\b(geladeira|refrigerador)\b/.test(t) && /\b(motivo|porque|por que|devo ter|preciso ter|serve|importancia|vantagem|vale a pena)\b/.test(t)) {
     return {
       texto:
@@ -171,7 +217,7 @@ function tratarCotidianoPratico(raw, t) {
   }
 
   if (/^(?:o que|oq|quais coisas)\s+(?:eu\s+)?(?:deveria|preciso|tenho que|devo|vale a pena)\s+ter\s+em\s+casa\b/.test(t) ||
-      /\b(itens essenciais|o que nao pode faltar)\s+(?:em|numa|na)\s+casa\b/.test(t)) {
+      (/\b(itens essenciais|o que nao pode faltar)\s+(?:em|numa|na)\s+casa\b/).test(t)) {
     return {
       texto:
         "🏠 **O que vale ter em casa para não passar aperto:**\n\n" +
@@ -190,7 +236,7 @@ function tratarCotidianoPratico(raw, t) {
   }
 
   if (/\b(pod|pods|vape|cigarro eletronico|pen drive de fumar)\b/.test(t) &&
-      /\b(e bom|e boa|vale a pena|compensa|faz mal|presta|recomenda|melhor|usar|fumar)\b/.test(t)) {
+      (/\b(e bom|e boa|vale a pena|compensa|faz mal|presta|recomenda|melhor|usar|fumar)\b/).test(t)) {
     return {
       texto:
         "💨 **Pod / Cigarro eletrônico é bom? (Visão direta e equilibrada):**\n\n" +
@@ -202,7 +248,7 @@ function tratarCotidianoPratico(raw, t) {
   }
 
   const mTer = t.match(/^(?:por qual motivo|por que|porque|para que)\s+(?:eu\s+)?(?:devo|deveria|preciso|vale a pena)\s+ter\s+(?:um|uma|o|a)?\s*(.+?)(?:\s+em casa)?$/);
-  if (mTer && (/\bem casa\b/.test(t) || ITENS_CASA_RE.test(mTer[1]))) {
+  if (mTer && ((/\bem casa\b/).test(t) || ITENS_CASA_RE.test(mTer[1]))) {
     const item = mTer[1].trim();
     if (item.length >= 2 && item.length <= 45) {
       return {
@@ -241,8 +287,42 @@ function tratarSaudeEmergencia(t) {
     };
   }
 
+  if (/\b(engasgou|engasgo|engasgado|engasgada)\b/.test(t)) {
+    return {
+      texto:
+        "🚨 **Engasgo Grave (Não consegue tossir nem falar):**\n\n" +
+        "1. **Ligue 192 (SAMU) ou 193 (Bombeiros)** imediatamente (se houver outra pessoa, peça para ligar enquanto você age).\n" +
+        "2. **Adulto/criança maior (Manobra de Heimlich):** fique atrás da pessoa, feche uma mão em punho acima do umbigo (abaixo das costelas), segure com a outra mão e faça compressões rápidas **para dentro e para cima** até desobstruir.\n" +
+        "3. **Bebê (< 1 ano):** apoie de bruços no antebraço com a cabeça mais baixa e dê **5 tapas firmes entre as escápulas** + **5 compressões no peito** se necessário (nunca aperte o abdômen de bebê).\n" +
+        "• *Se a pessoa ainda tosse com força, incentive a continuar tossindo sem bater nas costas.*",
+      origem: "🚨 primeiros socorros"
+    };
+  }
+
+  if (/\b(corte|cortei|cortou|sangrando|sangramento)\b/.test(t) && !(/\b(cabelo|energia|agua|internet|gasto|salario)\b/).test(t)) {
+    return {
+      texto:
+        "🩹 **Primeiros Socorros para Cortes e Sangramento:**\n\n" +
+        "1. **Comprima firme** o ferimento com pano limpo ou gaze por **5 a 10 minutos sem ficar levantando para espiar**.\n" +
+        "2. Se for pequeno, lave depois com água corrente e sabão neutro (não passe pó de café nem álcool direto dentro de corte aberto).\n" +
+        "3. **Vá à UPA / ligue 192 se:** o sangue jorrar em jatos, não estancar em 10 min, o corte for profundo/aberto (precisar ponto) ou causado por metal enferrujado/sujo.",
+      origem: "🩺 primeiros socorros"
+    };
+  }
+
+  if (/\b(picada de abelha|abelha picou|marimbondo|vespa picou)\b/.test(t)) {
+    return {
+      texto:
+        "🐝 **Picada de Abelha ou Vespa:**\n\n" +
+        "• Se o ferrão ficou preso, raspe de lado com um cartão/unha (não aperte com pinça para não espremer mais veneno).\n" +
+        "• Lave com água e sabão e aplique compressa fria/gelo envolto em pano.\n" +
+        "• **🚨 LIGUE 192 / VÁ À UPA IMEDIATAMENTE se houver:** inchaço nos lábios, língua ou olhos, falta de ar, voz rouca, tontura ou placas vermelhas pelo corpo (sinal de alergia grave/anafilaxia).",
+      origem: "🩺 primeiros socorros"
+    };
+  }
+
   if (/\b(braco|perna|ombro|punho|mao|pe|tornozelo|dedo|osso|clavicula|joelho)\b/.test(t) &&
-      /\b(caiu|quebrou|fratura|fraturou|deslocou|luxacao|torceu|machucou|inchado|roxo|doendo muito|nao mexe)\b/.test(t)) {
+      (/\b(caiu|quebrou|fratura|fraturou|deslocou|luxacao|torceu|machucou|inchado|roxo|doendo muito|nao mexe)\b/).test(t)) {
     return {
       texto:
         "🩹 **Suspeita de Fratura ou Luxação — O que fazer agora:**\n\n" +
@@ -257,7 +337,7 @@ function tratarSaudeEmergencia(t) {
     };
   }
 
-  if (/\b(queimadura|queimei|queimou)\b/.test(t) && !/\b(vela|bobina|fusivel|motor|placa|chuveiro)\b/.test(t)) {
+  if (/\b(queimadura|queimei|queimou)\b/.test(t) && !(/\b(vela|bobina|fusivel|motor|placa|chuveiro)\b/).test(t)) {
     return {
       texto:
         "🔥 **Primeiros Socorros para Queimaduras:**\n\n" +
@@ -270,7 +350,7 @@ function tratarSaudeEmergencia(t) {
   }
 
   if (/\b(febre|gripe|resfriado|dor de garganta|dor de cabeca|enxaqueca|dengue|dor de barriga|diarreia|vomito|enjoo|pressao alta|pressao baixa|tontura)\b/.test(t) &&
-      !/\b(carro|moto|computador)\b/.test(t)) {
+      !(/\b(carro|moto|computador)\b/).test(t)) {
     let tema = "sintomas gerais", esp = "";
     if (/\bdengue\b/.test(t)) {
       tema = "suspeita de dengue";
@@ -293,7 +373,6 @@ function tratarSaudeEmergencia(t) {
 
   return null;
 }
-
 /* ================= 2. MECÂNICA (MOTO E CARRO) ================= */
 
 function tratarMecanica(t, ctx = {}) {
@@ -301,7 +380,7 @@ function tratarMecanica(t, ctx = {}) {
   const veic = detectarVeiculoContexto(t, ctx);
 
   if ((/\b(tunar|aumentar potencia|fazer motor)\b/.test(t) && (veic === "moto" || /\b150\b|\b160\b/.test(t))) ||
-      (/\b(preparar|melhorar|mexer)\b/.test(t) && /\b(moto|motor|cg|titan|fan|150|160)\b/.test(t))) {
+      (/\b(preparar|melhorar|mexer)\b/.test(t) && (/\b(moto|motor|cg|titan|fan|150|160)\b/).test(t))) {
     return {
       texto:
         "🏍️ **Guia Completo para Tunar / Melhorar uma Moto 150:**\n\n" +
@@ -315,7 +394,59 @@ function tratarMecanica(t, ctx = {}) {
     };
   }
 
-  if (/\bcarburador\b/.test(t) || (/\b(falhando|engasgando|afogando|morrendo na lenta|excesso de combustivel)\b/.test(t) && veic)) {
+  if (/\bcorrente\b/.test(t) && /\b(frouxa|folgada|esticar|barulho|batendo|lubrificar|graxa|oleo)\b/.test(t)) {
+    return {
+      texto:
+        "⛓️ **Cuidados com a Corrente da Moto (Relação):**\n\n" +
+        "• **Folga ideal:** geralmente **2 a 3 cm** de movimento no meio da corrente (nunca esticada feito corda de violão, senão força rolamento e coroa).\n" +
+        "• **Limpeza e lubrificação:** limpe com querosene/desengraxante e escova macia, seque e passe **lubrificante próprio de corrente (ou óleo SAE 90)** a cada ~400–500 km ou depois de pegar chuva.\n" +
+        "• **Hora de trocar:** se esticar e logo folgar de novo, ou se os dentes da coroa estiverem finos/pontudos ('dente de tubarão'), troque o kit completo (coroa + pinhão + corrente).",
+      origem: "🏍️ mecânica de motos"
+    };
+  }
+
+  if (/\b(trocar oleo|troca de oleo|oleo do motor|oleo da moto|oleo do carro|nivel do oleo)\b/.test(t)) {
+    const ehMoto = veic === "moto" || /\bmoto\b/.test(t);
+    return {
+      texto: ehMoto
+        ? "🛢️ **Troca de Óleo em Moto:**\n• Em motos 125–160cc de uso diário, confira o nível semanalmente e troque geralmente a cada **1.000 a 1.500 km** (ou conforme o manual — nunca rode com nível baixo porque o óleo também lubrifica o câmbio e a embreagem).\n• Use sempre a viscosidade indicada pelo fabricante (ex.: **10W-30** ou **20W-50** específico para moto 4T JASO MA/MA2 — **nunca óleo de carro**, pois faz a embreagem patinar!)."
+        : "🛢️ **Troca de Óleo em Carro:**\n• Respeite a quilometragem/prazo do manual (geralmente **5.000 km** para mineral ou **10.000 km / 1 ano** para sintético) e troque o **filtro de óleo** junto.\n• Meça na vareta com o carro em piso plano e motor frio/desligado há alguns minutos.",
+      origem: "🔧 mecânica preventiva"
+    };
+  }
+
+  if (/\b(falhando na chuva|moto morrendo na chuva|molhou e falhou|cachimbo de vela|cachimbo da vela)\b/.test(t)) {
+    return {
+      texto:
+        "🌧️ **Moto Falhando ou Morrendo na Chuva:**\n\n" +
+        "• Causa nº 1: **umidade no cachimbo da vela**, cabo rachado ou filtro de ar encharcado — a faísca foge para o bloco do motor.\n" +
+        "• **O que fazer na hora:** seque o cachimbo e a cerâmica da vela com pano seco. Se o cachimbo estiver frouxo ou trincado, troque por um novo com borracha de vedação boa (custa barato e resolve de vez).",
+      origem: "🏍️ mecânica de motos"
+    };
+  }
+
+  if (/\b(farol|seta|pisca|luz de freio|buzina)\b/.test(t) && /\b(nao acende|parou|queimou|fraco|nao funciona|fusivel)\b/.test(t)) {
+    return {
+      texto:
+        "💡 **Parte Elétrica (Farol, Seta ou Luz de Freio Parou):**\n\n" +
+        "1. Confira primeiro a **lâmpada** (filamento partido ou mau contato no soquete).\n" +
+        "2. Confira a **caixa de fusíveis** (um fusível queimado corta o circuito na hora — troque sempre pela mesma amperagem, nunca por arame/papel alumínio!).\n" +
+        "3. Se pisca rápido ou não pisca nada nas 4 setas, geralmente é o **relé do pisca**.",
+      origem: "🔧 elétrica automotiva"
+    };
+  }
+
+  if (/\b(calibrar|calibragem|libras|psi|pneu careca|hora de trocar pneu)\b/.test(t)) {
+    return {
+      texto:
+        "🛞 **Calibragem & Desgaste do Pneu:**\n\n" +
+        "• **Calibre a cada 15 dias com os pneus frios**, seguindo a etiqueta na balança da moto (em geral ~25–29 PSI dianteiro / ~29–33 PSI traseiro) ou na coluna da porta do carro (~30–34 PSI).\n" +
+        "• **Quando trocar:** olhe a marca **TWI** dentro dos sulcos da borracha — quando o piso encosta na elevação do TWI (1,6 mm), o pneu já está careca e perigoso na chuva (além de dar multa).",
+      origem: "🔧 mecânica preventiva"
+    };
+  }
+
+  if (/\bcarburador\b/.test(t) || ((/\b(falhando|engasgando|afogando|morrendo na lenta|excesso de combustivel)\b/).test(t) && veic)) {
     const tipo = veic === "moto" ? "Moto" : "Carro";
     return {
       texto:
@@ -328,8 +459,8 @@ function tratarMecanica(t, ctx = {}) {
     };
   }
 
-  if ((/\bpneu\b/.test(t) && /\b(furado|furou|vazio|murchou|esvaziou|arrumar|consertar|remendar|plugar|trocar)\b/.test(t)) ||
-      /\b(minha moto|meu carro)\s+(furou|esvaziou)\b/.test(t)) {
+  if ((/\bpneu\b/.test(t) && (/\b(furado|furou|vazio|murchou|esvaziou|arrumar|consertar|remendar|plugar|trocar)\b/).test(t)) ||
+      (/\b(minha moto|meu carro)\s+(furou|esvaziou)\b/).test(t)) {
     if (veic === "moto") {
       return {
         texto:
@@ -353,7 +484,7 @@ function tratarMecanica(t, ctx = {}) {
     };
   }
 
-  if (veic && /\b(nao pega|nao liga|morreu|bateria|arranque|partida|freio|fervendo|esquentando|temperatura)\b/.test(t)) {
+  if (veic && (/\b(nao pega|nao liga|morreu|bateria|arranque|partida|freio|fervendo|esquentando|temperatura)\b/).test(t)) {
     if (/\b(fervendo|esquentando|temperatura)\b/.test(t)) {
       return { texto: "🌡️ **Motor Fervendo:** pare, desligue e **NUNCA abra a tampa do radiador quente**. Espere 30–40 min esfriar e cheque ventoinha e nível do líquido.", origem: "🔧 mecânica" };
     }
@@ -371,7 +502,7 @@ function tratarMecanica(t, ctx = {}) {
 /* ================= 3. ONDE FICA / LOCAIS PRÓXIMOS ================= */
 
 const ESTADOS_RE = /^(?:pr|sp|rj|mg|rs|sc|ba|go|pe|ce|pa|df|es|mt|ms|am|rn|pb|al|pi|ma|se|ro|to|ac|ap|rr|parana|sao paulo)$/i;
-const TIPOS_LUGAR_RE = /\b(posto(?:s)?(?: de combustivel| de gasolina)?|mecanica|mecanico|oficina(?: mecanica)?|borracharia|auto eletrica|hospital|upa|pronto socorro|posto de saude|farmacia|drogaria|restaurante|lanchonete|pizzaria|padaria|supermercado|mercado|hotel|pousada|banco|loterica|academia|shopping|rodoviaria|aeroporto)\b/;
+const TIPOS_LUGAR_RE = /\b(posto(?:s)?(?: de combustivel| de gasolina)?|mecanica|mecanico|oficina(?: mecanica)?|borracharia|auto eletrica|hospital|upa|pronto socorro|posto de saude|farmacia|drogaria|restaurante|lanchonete|pizzaria|padaria|supermercado|mercado|hotel|pousada|banco|loterica|academia|shopping|rodoviaria|aeroporto|dentista|clinica|cartorio|correios|papelaria|pet\s*shop|veterinario|barbearia|estacionamento)\b/;
 
 function obterCidadeSalva(ctx) {
   try {
@@ -390,7 +521,7 @@ function extrairPedidoLocal(raw, ctx = {}) {
     /^(?:mostra|mostre|cade|manda|envia|ver|achar)\s+(?:a\s+|o\s+)?(?:localizacao|endereco|mapa|mais perto|mais proxim[oa]|isso)$/.test(t);
 
   const gatilhoLugar = pedeLocalizacaoCtx ||
-    /\b(onde fica|mais perto|mais proxim[oa]|aqui perto|perto de|tem algum|tem um|tem uma|onde tem|encontrar|localizar|endereco de|como chegar)\b/.test(t);
+    (/\b(onde fica|mais perto|mais proxim[oa]|aqui perto|perto de|tem algum|tem um|tem uma|onde tem|encontrar|localizar|endereco de|como chegar)\b/).test(t);
 
   if (!gatilhoLugar && !TIPOS_LUGAR_RE.test(t)) return null;
   if (/\b(o que fazer|como arrumar|como consertar|carburador|pneu furado)\b/.test(t)) return null;
@@ -417,7 +548,7 @@ function extrairPedidoLocal(raw, ctx = {}) {
     }
   }
 
-  if (!lugar && mCid && cidade && /\b(onde fica|como chegar|endereco de)\b/.test(t)) {
+  if (!lugar && mCid && cidade && (/\b(onde fica|como chegar|endereco de)\b/).test(t)) {
     lugar = (t.match(/(?:onde fica|como chegar(?:\s+em|\s+na|\s+no)?|endereco de)\s+(?:o|a|um|uma)?\s*(.+?)(?:\s+(?:aqui\s+)?(?:em|na|no|de)\s+[a-z0-9\s]{3,40})?$/)?.[1] || "").trim();
   }
   if (!lugar) return null;
@@ -473,7 +604,7 @@ async function buscarLocal(raw, ctx = {}) {
 
   if (!info.cidade) {
     out += "\n\n💡 *O link do Google Maps já usa o GPS do seu celular! Se quiser endereços exatos aqui no chat, me diga sua cidade + estado (ex.: `borracharia em Nova Esperança PR`).*";
-  } else if (!/\b[A-Z]{2}\b/.test(info.cidade)) {
+  } else if (!(/\b[A-Z]{2}\b/).test(info.cidade)) {
     out += "\n\n💡 *Se existir outra cidade com esse nome, envie com a sigla do estado (ex.: `" + info.lugar + " em " + info.cidade + " PR`).*";
   }
 
@@ -484,8 +615,8 @@ async function buscarLocal(raw, ctx = {}) {
 
 function tratarViagem(raw, t) {
   if (String(raw || "").length > 320) return null;
-  if (!/\b(plano|roteiro|planejar|organizar|checklist|mala|viajar|viagem)\b/.test(t)) return null;
-  if (!/\b(viajar|viagem|ferias|passeio|turismo|roteiro|destino|praia|serra|estrada|mochila|mala)\b/.test(t)) return null;
+  if (!(/\b(plano|roteiro|planejar|organizar|checklist|mala|viajar|viagem)\b/).test(t)) return null;
+  if (!(/\b(viajar|viagem|ferias|passeio|turismo|roteiro|destino|praia|serra|estrada|mochila|mala)\b/).test(t)) return null;
 
   const mDias = t.match(/(\d{1,2})\s*dias?/);
   const dias = mDias ? Math.min(15, Math.max(1, Number(mDias[1]))) : 3;
@@ -572,6 +703,41 @@ const RECEITAS_COMPLETAS = [
       "🇧🇷 **BAIÃO DE DOIS:** doure queijo coalho, frite bacon/carne seca, refogue cebola/alho/pimentão com 2 xícaras de arroz cru e cozinhe com 2 xícaras de feijão-de-corda e 3 xícaras do caldo até secar; misture o queijo e cheiro-verde."
   },
   {
+    k: /\bescondidinho\b/,
+    texto:
+      "🥧 **ESCONDIDINHO DE CARNE/FRANGO:** cozinhe 600 g de mandioca/batata e amasse com 1 col. de manteiga + 1/2 xícara de leite + sal. Refogue 500 g de carne moída/desfiada com alho, cebola e extrato de tomate. Monte em camadas (purê + recheio + purê + queijo por cima) e leve ao forno a **200 °C por ~20 min** até gratinar."
+  },
+  {
+    k: /\btapioca\b/,
+    texto:
+      "🫓 **TAPIOCA PERFEITA (sem quebrar):** peneire 4 a 5 colheres de goma hidratada direto na frigideira quente (sem óleo). Espere 1 minuto até unir sem mexer, coloque o recheio (queijo + frango/ovo/banana com canela), dobre ao meio e deixe mais 30 segundos."
+  },
+  {
+    k: /\bbife acebolado\b/,
+    texto:
+      "🥩 **BIFE ACEBOLADO SUCULENTO:** deixe a frigideira bem quente antes de colocar o bife temperado com alho e sal; sele 2 min de um lado e 1–2 min do outro sem ficar furando. Tire os bifes, jogue cebola fatiada com 1 pingo de água/shoyu na mesma panela para pegar o fundo e cubra os bifes."
+  },
+  {
+    k: /\bbatata rustica|batata na airfryer\b/,
+    texto:
+      "🍟 **BATATA RÚSTICA NA AIRFRYER:** corte batatas em gomos, seque bem no pano, misture com 1 col. de azeite, páprica, alho em pó, orégano e sal. Coloque a **200 °C por 18–22 min**, sacudindo a cesta na metade do tempo."
+  },
+  {
+    k: /\blasanha\b/,
+    texto:
+      "🍝 **LASANHA PRÁTICA:** alterne em um refratário: molho de carne moída bem úmido → massa de lasanha pré-cozida/direta ao forno → presunto → muçarela → molho branco/creme de leite. Termine com bastante molho e queijo, cubra com alumínio por 25 min a **190 °C** e destampe 10 min para dourar."
+  },
+  {
+    k: /\bpanqueca\b/,
+    texto:
+      "🥞 **PANQUECA RECHEADA:** bata no liquidificador 1 xícara de leite + 1 xícara de farinha + 1 ovo + 1 col. de óleo + pitada de sal. Doure discos finos na frigideira untada, recheie com carne moída ou frango cremoso, enrole, cubra com molho de tomate e queijo."
+  },
+  {
+    k: /\bfeijao tropeiro\b/,
+    texto:
+      "🥘 **FEIJÃO TROPEIRO:** frite bacon e calabresa em cubinhos, junte alho, cebola e couve fatiada fina; misture 2 xícaras de feijão cozido **escorrido (sem caldo)**, 2 ovos mexidos, cheiro-verde e vá colocando farinha de mandioca aos poucos até ficar soltinho e úmido."
+  },
+  {
     k: /\barroz\b/,
     texto:
       "🍚 **ARROZ SOLTINHO:** refogue 2 dentes de alho no óleo, junte 1 xícara de arroz, despeje 2 xícaras de água fervente + sal, abaixe pro mínimo semi-tampado (~13 min) e deixe 5 min tampado."
@@ -597,8 +763,9 @@ function montarCatalogoComidas(ehDiferente = false) {
       ? "🍽️ **Sugestões de Comidas Diferentes (do rápido ao especial):**\n\n"
       : "🍽️ **Boas opções de Comidas & Receitas:**\n\n") +
     "1. **Strogonoff** (~20 min) • 2. **Shawarma Árabe** • 3. **Tacos Mexicanos** • 4. **Miojo Turbinado**\n" +
-    "5. **Lámen Caseiro** • 6. **Pad Thai** • 7. **Frango ao Curry** • 8. **Baião de Dois**\n\n" +
-    "Qual dessas você quer fazer? Mande o **número (1 a 8)** ou o **nome** (ou me diga o que tem na geladeira)."
+    "5. **Lámen Caseiro** • 6. **Pad Thai** • 7. **Frango ao Curry** • 8. **Baião de Dois**\n" +
+    "9. **Escondidinho** • 10. **Tapioca Recheada**\n\n" +
+    "Qual dessas você quer fazer? Mande o **número (1 a 10)** ou o **nome** (ou me diga o que tem na geladeira)."
   );
 }
 
@@ -616,7 +783,7 @@ function tratarComidas(raw, t) {
 
 function handleSync(raw, ctx = {}) {
   const s = String(raw || "").trim();
-  if (!s || s.startsWith("/") || s.length > 450 || /^===\s*(?:CONVERSA|CENTRAL)/i.test(s) || /👤 Você:|🧠 BACH:/i.test(s)) return null;
+  if (!s || s.startsWith("/") || s.length > 450 || (/^===\s*(?:CONVERSA|CENTRAL)/i).test(s) || (/👤 Você:|🧠 BACH:/i).test(s)) return null;
   const t = norm(s);
   if (!t) return null;
 
