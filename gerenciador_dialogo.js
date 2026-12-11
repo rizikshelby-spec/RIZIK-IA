@@ -1,7 +1,7 @@
 /* BACH AI 7.9 — GERENCIADOR DE DIÁLOGO (DST Blindado + Multi-Perguntas + Rastreio Cognitivo)
  * - Extrai opções concretas inclusive destacadas em negrito (**A** ou **B**) nas perguntas da IA.
- * - Limpa corretamente o assunto ativo quando muda para saúde, estudos, identidade, utilidades etc.
- * - Reconhece ações do módulo #51 (raciocínio, comparação, decisão, diagnóstico, planejamento).
+ * - Limpa corretamente o assunto ativo quando muda para saúde, estudos, identidade, utilidades ou fallback.
+ * - Reconhece todos os fallbacks para não prender o usuário em tópico errado.
  */
 
 const K_DST = "bach_dst_state_v1";
@@ -95,7 +95,7 @@ function extrairEntidadeLugar(txt) {
 
 function ehPerguntaMetaOuGenerica(pergunta) {
   const n = norm(pergunta);
-  return (/\b(falar ou fazer|saber ou ajustar|ver outro exemplo|mudar de assunto|trocar de assunto|puxar outro assunto|outro ponto|outra coisa|faz mais sentido|o que voce quer (?:falar|saber|ver|fazer|ajustar)|quer aprofundar|quer que eu aprofunde|quer continuar|sair desse assunto|algo especifico|sugira melhorias)\b/).test(n);
+  return (/\b(falar ou fazer|saber ou ajustar|ver outro exemplo|mudar de assunto|trocar de assunto|puxar outro assunto|outro ponto|outra coisa|faz mais sentido|o que voce quer (?:falar|saber|ver|fazer|ajustar)|quer aprofundar|quer que eu aprofunde|quer continuar|sair desse assunto|algo especifico|sugira melhorias|explique outro ponto)\b/).test(n);
 }
 
 function limparOpcao(p) {
@@ -163,7 +163,7 @@ function extrairItensLista(texto) {
 function inferirAcao(origem = "", texto = "") {
   const o = norm(origem);
   const t = norm(texto);
-  if (/nao peguei|nao captei|faltou um pouco|o que foi\?|ainda estamos (?:decidindo )?entre|seguindo no assunto de|estamos em \*\*[^*]+\*\*|essa resposta nao acertou|percebi varias teclas soltas|pode mandar o que queria dizer|nao achei novos resultados confiaveis|nao consegui responder isso melhor/.test(t)) {
+  if (/nao peguei|nao captei|faltou um pouco|o que foi\?|ainda estamos (?:decidindo )?entre|seguindo no assunto de|estamos em \*\*[^*]+\*\*|essa resposta nao acertou|percebi varias teclas soltas|pode mandar o que queria dizer|nao achei novos resultados confiaveis|nao consegui responder isso melhor|voce quer que eu explique outro ponto|pode dizer de forma direta|sai fora do ponto|o que voce quer saber ou ajustar exatamente/.test(t)) {
     return "fallback";
   }
   if (/youtube/.test(o)) return "youtube";
@@ -262,7 +262,10 @@ function atualizarComRespostaBot(textoBot, origem = "", assuntoDetectado = "") {
   }
 
   const novoAssunto = String(assuntoDetectado || "").trim();
-  const mudouAssunto = Boolean(novoAssunto && novoAssunto !== estado.assunto);
+  const ehAssuntoRuido = !novoAssunto || /\b(burr|erro|oq|voce|vc|tu|bem e o seu)\b/.test(norm(novoAssunto));
+  const assuntoLimpo = ehAssuntoRuido ? "" : novoAssunto;
+
+  const mudouAssunto = Boolean(assuntoLimpo && assuntoLimpo !== estado.assunto);
   if (mudouAssunto && estado.assunto) {
     estado.pilha.push({
       assunto: estado.assunto,
@@ -275,12 +278,12 @@ function atualizarComRespostaBot(textoBot, origem = "", assuntoDetectado = "") {
     });
     estado.pilha = estado.pilha.slice(-12);
     estado.turnosNoAssunto = 1;
-  } else if (novoAssunto || estado.assunto) {
+  } else if (assuntoLimpo || estado.assunto) {
     estado.turnosNoAssunto = (estado.turnosNoAssunto || 0) + 1;
   }
 
-  if (novoAssunto) {
-    estado.assunto = novoAssunto.slice(0, 100);
+  if (assuntoLimpo) {
+    estado.assunto = assuntoLimpo.slice(0, 100);
   } else if (acao !== "conversa") {
     estado.assunto = "";
   }
