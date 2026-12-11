@@ -1,6 +1,6 @@
 /* BACH AI 7.9 — Executor Seguro de Scripts & Preview de Apps (Sandbox Blindado)
+ * - Não captura "abrir" solto nem "abrir arquivo.js" (só abre preview/app/script quando explícito).
  * - Aceita "/preview", "quero testar", "testar", "testa pra mim" para abrir HTML ou rodar JS.
- * - Prioriza o código HTML recém-gerado no chat quando o último arquivo salvo for texto comum.
  */
 
 const MAX_CODE_CHARS = 150000;
@@ -219,7 +219,8 @@ function detectarPedido(raw) {
   const s = String(raw || "").trim();
   if (/^\/(executar|rodar|run|preview)\b/i.test(s)) return true;
   if (/^(?:pode\s+|quero\s+|vamos\s+)?(?:roda|rode|rodar|executa|execute|executar|testa|teste|testar|abre|abrir)\s+(?:esse|este|o)?\s*(?:codigo|código|script|app|html|programa|preview)\b/i.test(s)) return true;
-  if (/^(?:(?:eu\s+)?quero\s+|pode\s+|vamos\s+)?(?:testa[r]?|roda[r]?|abri[r]?)(?:\s+(?:isso|ele|agora|aqui|o\s+preview|no\s+preview|pra\s+mim|para\s+mim))?$/i.test(s)) return true;
+  if (/^(?:(?:eu\s+)?quero\s+|pode\s+|vamos\s+)?(?:testa[r]?|roda[r]?)(?:\s+(?:isso|ele|agora|aqui|o\s+preview|no\s+preview|pra\s+mim|para\s+mim))?$/i.test(s)) return true;
+  if (/^(?:(?:eu\s+)?quero\s+|pode\s+|vamos\s+)?abri[r]?\s+(?:o\s+preview|no\s+preview|o\s+app)$/i.test(s)) return true;
   return false;
 }
 
@@ -232,7 +233,7 @@ async function executar(raw, ctx = {}) {
 
   const ehPedidoSemCodigoInline = !codigo ||
     /^(?:esse|este|o)?\s*(?:codigo|código|script|app|html|programa|preview)$/i.test(codigo) ||
-    /^(?:(?:eu\s+)?quero\s+|pode\s+|vamos\s+)?(?:testa[r]?|roda[r]?|abri[r]?)(?:\s+(?:isso|ele|agora|aqui|o\s+preview|no\s+preview|pra\s+mim|para\s+mim))?$/i.test(codigo);
+    /^(?:(?:eu\s+)?quero\s+|pode\s+|vamos\s+)?(?:testa[r]?|roda[r]?|abri[r]?)(?:\s+(?:isso|ele|agora|aqui|o\s+preview|no\s+preview|o\s+app|pra\s+mim|para\s+mim))?$/i.test(codigo);
 
   if (ehPedidoSemCodigoInline) {
     const temHtml = Boolean(ctx.ultimoHtml && ehHTML(ctx.ultimoHtml));
@@ -259,7 +260,7 @@ async function executar(raw, ctx = {}) {
       texto: "▶️ **Executor Seguro (Sandbox):**\n" +
         "Cole o código depois do comando para rodar ao vivo:\n" +
         "• `/executar console.log(2 + 2)` — roda JavaScript isolado\n" +
-        "• `/preview <h1>Oi!</h1>` — abre HTML/CSS/JS na tela (ou digite só `/preview` / `quero testar` depois de eu gerar um código HTML!)\n" +
+        "• `/preview <h1>Oi!</h1>` — abre HTML/CSS/JS na tela (ou digite `/preview` / `quero testar` depois de eu gerar um código HTML!)\n" +
         "• Ou peça um app (ex.: `/app pomodoro`) que já abro funcionando."
     };
   }
