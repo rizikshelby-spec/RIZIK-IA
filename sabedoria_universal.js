@@ -1,14 +1,23 @@
-/* BACH AI 7.8 — SABEDORIA UNIVERSAL & RACIOCÍNIO COTIDIANO (Módulo 45)
- * - Entende frases naturais ("é preciso comprar...", "preços de...", segurança elétrica, biologia).
- * - Corrige erros comuns de digitação em português sem quebrar siglas ou palavras em inglês.
+/* BACH AI 7.9 — SABEDORIA UNIVERSAL & RACIOCÍNIO COTIDIANO TURBINADO (Módulo 6)
+ * - Protege URLs e e-mails em corrigirTextoComum para não quebrar links.
+ * - Multiplica faixas de preço, segurança elétrica, biologia animal e tutoriais do dia a dia.
+ * - Mantém 100% das funções e respostas originais.
  */
 
 function corrigirTextoComum(texto) {
   const s = String(texto || "");
-  if (!s || s.length > 500 || /^\//.test(s.trim()) || /\b(const|let|var|function|import|export)\b|<\/?[a-z]+>/i.test(s)) {
+  if (!s || s.length > 500 || (/^\//).test(s.trim()) || (/\b(const|let|var|function|import|export)\b|<\/?[a-z]+>/i).test(s)) {
     return s;
   }
-  return s
+
+  const protegidos = [];
+  const mascarado = s.replace(/(?:https?:\/\/\S+|www\.\S+|[^\s@]+@[^\s@]+\.[^\s@]+)/gi, m => {
+    const idx = protegidos.length;
+    protegidos.push(m);
+    return "__U" + idx + "__";
+  });
+
+  const ajustado = mascarado
     .replace(/\beo\b/g, "e o")
     .replace(/\beos\b/g, "e os")
     .replace(/\beas\b/g, "e as")
@@ -19,7 +28,13 @@ function corrigirTextoComum(texto) {
     .replace(/\bcomorar\b/gi, "comprar")
     .replace(/\bassuto\b/gi, "assunto")
     .replace(/\bprecos\b/gi, "preços")
-    .replace(/\baviao\b/gi, "avião");
+    .replace(/\baviao\b/gi, "avião")
+    .replace(/\btelevisao\b/gi, "televisão")
+    .replace(/\bcartao\b/gi, "cartão")
+    .replace(/\bonibus\b/gi, "ônibus")
+    .replace(/\binformacao\b/gi, "informação");
+
+  return ajustado.replace(/__U(\d+)__/g, (_, i) => protegidos[Number(i)] || "");
 }
 
 const norm = t => corrigirTextoComum(t)
@@ -93,6 +108,97 @@ const FAIXAS_PRECO = [
       "• **Tanquinho semiautomático:** R$ 450 a R$ 750.\n" +
       "• **Automática 11–13 kg:** R$ 1.600 a R$ 2.400.\n" +
       "• **Lava e Seca (Inverter):** R$ 3.000 a R$ 4.800."
+  },
+  {
+    k: /\b(moto|motocicleta|cg\s*160|titan|fan\s*160|factor|biz|bros)\b/,
+    nome: "Motos (Brasil — média atual)",
+    texto:
+      "🏍️ **Faixa de preços de Motos no Brasil:**\n\n" +
+      "• **Usadas econômicas (CG 125/150, Factor 125/150, Biz antiga em bom estado):** R$ 7.500 a R$ 13.500.\n" +
+      "• **Novas de entrada / trabalho (Pop 110i, Mottu/Start 160, Factor 150):** R$ 11.500 a R$ 18.500.\n" +
+      "• **Street 160–250 cc novas (CG Titan, Fazer 250, Twister 300F):** R$ 19.500 a R$ 27.000.\n\n" +
+      "💡 *Além da compra, reserve verba para capacete bom, documentação/IPVA e seguro contra roubo.*"
+  },
+  {
+    k: /\b(carro usado|carro popular|carros usados|automovel)\b/,
+    nome: "Carros usados (Brasil — média atual)",
+    texto:
+      "🚗 **Faixa de preços de Carros Usados no Brasil:**\n\n" +
+      "• **Econômicos mais antigos (2008–2013: Gol, Uno, Celta, Palio, Corsa):** R$ 20.000 a R$ 34.000.\n" +
+      "• **Intermediários custo-benefício (2015–2020: Onix, HB20, Ka, Sandero):** R$ 42.000 a R$ 62.000.\n" +
+      "• **Seminovos completos (2021+):** a partir de R$ 65.000.\n\n" +
+      "💡 Sempre confira tabela FIPE e faça vistoria cautelar antes de fechar!"
+  },
+  {
+    k: /\b(ar condicionado|ar-condicionado|split|btus)\b/,
+    nome: "Ar-condicionado",
+    texto:
+      "❄️ **Faixa de preços de Ar-condicionado Split:**\n\n" +
+      "• **9.000 BTUs Inverter (quarto até ~12–15 m²):** R$ 1.850 a R$ 2.500.\n" +
+      "• **12.000 BTUs Inverter (quarto grande / sala pequena ~20 m²):** R$ 2.100 a R$ 2.900.\n" +
+      "• **18.000–24.000 BTUs Inverter (salas amplas):** R$ 3.300 a R$ 5.200.\n\n" +
+      "💡 *Considere também R$ 450 a R$ 800 da instalação profissional com tubulação de cobre.*"
+  },
+  {
+    k: /\b(airfryer|air fryer|fritadeira eletrica)\b/,
+    nome: "Airfryer",
+    texto:
+      "🍟 **Faixa de preços de Airfryer:**\n\n" +
+      "• **Compacta (3,5–4 L — 1 a 2 pessoas):** R$ 230 a R$ 380.\n" +
+      "• **Grande (5–6,5 L — família):** R$ 380 a R$ 650.\n" +
+      "• **Oven / com visor e grelhas (10–12 L):** R$ 550 a R$ 950."
+  },
+  {
+    k: /\b(microondas|micro-ondas)\b/,
+    nome: "Micro-ondas",
+    texto:
+      "♨️ **Faixa de preços de Micro-ondas:**\n\n" +
+      "• **20–23 litros (básico):** R$ 480 a R$ 650.\n" +
+      "• **30–34 litros (família):** R$ 680 a R$ 980."
+  },
+  {
+    k: /\b(colchao|cama box)\b/,
+    nome: "Colchão / Cama Box",
+    texto:
+      "🛏️ **Faixa de preços de Colchão:**\n\n" +
+      "• **Solteiro espuma D28/D33:** R$ 400 a R$ 850.\n" +
+      "• **Casal espuma D33 ou molas ensacadas:** R$ 900 a R$ 2.200.\n" +
+      "• **Queen / King molas ensacadas:** R$ 1.600 a R$ 4.000+."
+  },
+  {
+    k: /\b(bicicleta|bike)\b/,
+    nome: "Bicicleta",
+    texto:
+      "🚲 **Faixa de preços de Bicicleta:**\n\n" +
+      "• **Urbana / passeio simples:** R$ 700 a R$ 1.300.\n" +
+      "• **Mountain Bike aro 29 de entrada (Shimano básico):** R$ 1.300 a R$ 2.400.\n" +
+      "• **Intermediária / trilha séria ou speed:** R$ 3.000 a R$ 7.000+."
+  },
+  {
+    k: /\b(monitor|tela pc)\b/,
+    nome: "Monitor de PC",
+    texto:
+      "🖥️ **Faixa de preços de Monitor:**\n\n" +
+      "• **21,5\"–24\" Full HD IPS (trabalho/estudo):** R$ 550 a R$ 850.\n" +
+      "• **24\"–27\" 144Hz–180Hz IPS (gamer / fluido):** R$ 850 a R$ 1.500.\n" +
+      "• **Ultrawide ou QHD/4K:** R$ 1.500 a R$ 3.200+."
+  },
+  {
+    k: /\b(cadeira ergonomica|cadeira gamer|cadeira escritorio)\b/,
+    nome: "Cadeira ergonômica / gamer",
+    texto:
+      "🪑 **Faixa de preços de Cadeiras para PC:**\n\n" +
+      "• **Escritório simples:** R$ 300 a R$ 550.\n" +
+      "• **Ergonômica em tela mesh com apoio lombar e braços ajustáveis:** R$ 750 a R$ 1.600 (melhor para passar horas estudando/programando)."
+  },
+  {
+    k: /\b(ps5|playstation 5|xbox series|nintendo switch|videogame)\b/,
+    nome: "Consoles (videogames)",
+    texto:
+      "🎮 **Faixa de preços de Consoles:**\n\n" +
+      "• **Xbox Series S:** R$ 2.300 a R$ 2.900.\n" +
+      "• **Nintendo Switch (OLED):** R$ 2.000 a R$ 2.500.\n" +
+      "• **PlayStation 5 (Digital / Disco):** R$ 3.300 a R$ 4.200."
   }
 ];
 
@@ -179,6 +285,31 @@ function tratarSegurancaEletrica(t) {
       ultimoTema: "segurança elétrica com extensão"
     };
   }
+
+  if (/\b(disjuntor|chave geral)\b/.test(t) && /\b(caindo|desarmando|desligando|caiu)\b/.test(t)) {
+    return {
+      texto:
+        "⚡ **Por que o disjuntor fica caindo (desarmando)?**\n\n" +
+        "• **Sobrecarga:** muitos aparelhos fortes ligados juntos no mesmo circuito (ex.: chuveiro + torneira elétrica + micro-ondas).\n" +
+        "• **Curto-circuito:** fios encostando dentro de tomada, chuveiro ou aparelho com defeito.\n" +
+        "• **Disjuntor velho/frouxo:** contato frouxo esquenta e desarma mesmo com carga normal.\n\n" +
+        "**O que fazer seguro:** desligue o último aparelho ligado antes de rearmar. Se cair imediatamente sem nada ligado ou houver **cheiro de queimado**, chame um eletricista.",
+      origem: "⚡ segurança elétrica"
+    };
+  }
+
+  if (/\b(cheiro de queimado|fio derretendo|faisca na tomada)\b/.test(t)) {
+    return {
+      texto:
+        "🚨 **Cheiro de queimado ou faísca elétrica:**\n\n" +
+        "1. **Desligue o disjuntor** do cômodo ou o geral imediatamente.\n" +
+        "2. Tire os aparelhos daquela tomada (sem tocar em partes metálicas ou fios expostos).\n" +
+        "3. **Nunca jogue água** em fogo ou faísca elétrica.\n" +
+        "4. Chame um eletricista para trocar tomada/fiação derretida antes de religar.",
+      origem: "🚨 segurança elétrica"
+    };
+  }
+
   return null;
 }
 
@@ -223,6 +354,41 @@ function tratarAnimaisBiologia(t, temaAtivo = "") {
     }
   }
 
+  if (/\b(cachorro|caes|cao)\b/.test(t) && /\b(nao pode comer|proibido|faz mal|toxico|chocolate|uva)\b/.test(t)) {
+    return {
+      texto:
+        "🐶 **Alimentos PERIGOSOS para Cachorros (Nunca dê):**\n\n" +
+        "• **Chocolate e cafeína** (teobromina ataca coração e sistema nervoso).\n" +
+        "• **Uva e uva-passa** (podem causar falência renal aguda).\n" +
+        "• **Cebola, alho e alho-poró** (destroem glóbulos vermelhos).\n" +
+        "• **Abacate, xilitol (adoçante), álcool e ossos cozidos** (lascam e perfuram).",
+      origem: "🐾 cuidados com pets"
+    };
+  }
+
+  if (/\b(gato|gatos)\b/.test(t) && /\b(nao pode comer|proibido|faz mal|toxico|leite|planta)\b/.test(t)) {
+    return {
+      texto:
+        "🐱 **Cuidados Alimentares e Tóxicos para Gatos:**\n\n" +
+        "• **Leite de vaca comum:** a maioria dos gatos adultos tem intolerância à lactose e dá diarreia.\n" +
+        "• **Proibidos:** cebola, alho, chocolate, uva, cafeína e **lírios** (a flor/pólen do lírio é altamente letal para gatos).\n" +
+        "• **Água:** gatos preferem água fresca corrente (fontes ajudam a evitar problemas renais).",
+      origem: "🐾 cuidados com pets"
+    };
+  }
+
+  if (/\b(picada de cobra|cobra picou|serpente picou|escorpiao picou)\b/.test(t)) {
+    return {
+      texto:
+        "🚨 **Picada de Cobra ou Escorpião — O que fazer JÁ:**\n\n" +
+        "1. **Vá imediatamente ao hospital / UPA ou ligue 192 (SAMU)** (soro antiofídico/antiescorpiônico só existe no hospital).\n" +
+        "2. Lave o local só com **água e sabão** e mantenha a pessoa em **repouso**.\n" +
+        "3. **NUNCA faça torniquete**, não corte o local e não tente sugar o veneno.\n" +
+        "4. Se possível com segurança, tire uma foto do animal à distância para ajudar o médico.",
+      origem: "🚨 emergência"
+    };
+  }
+
   return null;
 }
 
@@ -241,12 +407,58 @@ function tratarTutoriaisDiaADia(t) {
       ultimoTema: "avião de papel"
     };
   }
+
+  if (/\b(fazer cafe|passar cafe|cafe coado perfeito|cafe bom)\b/.test(t)) {
+    return {
+      texto:
+        "☕ **Como Fazer um Café Coado Muito Bom:**\n\n" +
+        "• **Proporção base:** cerca de **1 colher (sopa) cheia (~10 g)** de pó para cada **100–120 ml de água**.\n" +
+        "• **Água:** desligue assim que começar a formar bolinhas antes de ferver forte (~92–96 °C) — água fervendo demais queima e amarga.\n" +
+        "• **Pré-infusão:** molhe o filtro de papel antes (tira o gosto de papel), coloque o pó, jogue só um pouquinho de água para hidratar 20 segundos e depois despeje o restante em movimentos circulares.",
+      origem: "☕ passo a passo"
+    };
+  }
+
+  if (/\b(economizar bateria|bateria acabando rapido|durar mais a bateria|cuidar da bateria)\b/.test(t)) {
+    return {
+      texto:
+        "🔋 **Como Fazer a Bateria do Celular Durar Mais:**\n\n" +
+        "• Reduza o brilho automático em excesso e use **tema escuro** (em telas OLED/AMOLED economiza bastante).\n" +
+        "• Desative 5G/Bluetooth/GPS quando não estiver usando em áreas de sinal fraco.\n" +
+        "• **Evite calor:** carregar jogando ou no sol degrada a bateria rápido.\n" +
+        "• Manter a carga geralmente entre **20% e 85%** reduz desgaste a longo prazo.",
+      origem: "📱 dicas práticas"
+    };
+  }
+
+  if (/\b(limpar tela|limpar monitor|limpar tv|tirar mancha da tela)\b/.test(t)) {
+    return {
+      texto:
+        "🖥️ **Como Limpar Tela de Celular, Notebook ou TV Sem Estragar:**\n\n" +
+        "• **Desligue a tela** (ajuda a ver manchas e evita curto).\n" +
+        "• Use **pano de microfibra macio** levemente umedecido com água filtrada (ou álcool isopropílico próprio — **nunca** álcool comum 70% em gel, veja ou limpa-vidros com amônia, pois removem a camada antirreflexo).\n" +
+        "• Seque suavemente com o lado seco do pano.",
+      origem: "🧼 dicas práticas"
+    };
+  }
+
+  if (/\b(tirar mofo|cheiro de mofo|umidade no guarda roupa|cheiro de fechado)\b/.test(t)) {
+    return {
+      texto:
+        "🧺 **Como Tirar Cheiro de Mofo e Umidade de Armários:**\n\n" +
+        "• Esvazie o armário e passe pano úmido com **vinagre branco de álcool** (não deixa cheiro depois de seco e combate fungos).\n" +
+        "• Deixe as portas abertas arejando por algumas horas.\n" +
+        "• Coloque potinhos com **bicarbonato de sódio** ou giz escolar / carvão vegetal para absorver umidade contínua.",
+      origem: "🏠 dicas práticas"
+    };
+  }
+
   return null;
 }
 
 function tratarMultiTemas(raw, t) {
   const palavras = t.split(" ").filter(Boolean);
-  const semVerboPerg = !/^(?:qual|quais|quem|como|onde|quando|porque|por que|quanto|o que|me |pesquis)/.test(t);
+  const semVerboPerg = !(/^(?:qual|quais|quem|como|onde|quando|porque|por que|quanto|o que|me |pesquis)/).test(t);
   const temVirgulaOuEtc = /,|etc\.{0,3}/i.test(raw);
   if ((semVerboPerg && palavras.length >= 6 && temVirgulaOuEtc) || (semVerboPerg && /\betc\b/.test(t) && palavras.length >= 5)) {
     const limpos = palavras.filter(w => w.length >= 3 && w !== "etc" && w !== "com" && w !== "para").slice(0, 8);
@@ -265,7 +477,7 @@ function tratarMultiTemas(raw, t) {
 
 function handle(raw, ctx = {}) {
   const s = String(raw || "").trim();
-  if (!s || s.startsWith("/") || s.length > 500 || /^===\s*(?:CONVERSA|CENTRAL)/i.test(s) || /👤 Você:|🧠 BACH:/i.test(s)) {
+  if (!s || s.startsWith("/") || s.length > 500 || (/^===\s*(?:CONVERSA|CENTRAL)/i).test(s) || (/👤 Você:|🧠 BACH:/i).test(s)) {
     return null;
   }
   const t = norm(s);
