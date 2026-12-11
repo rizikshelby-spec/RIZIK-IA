@@ -1,7 +1,6 @@
-/* BACH AI 7.9 — SABER 7.5 (Busca Multi-Sites + Progresso Visível + Anti-Desvio)
+/* BACH AI 7.9 — SABER 7.6 (Busca Multi-Sites + Progresso Visível + Anti-Propaganda)
  * - Busca em paralelo em Yahoo BR, Bing, DuckDuckGo, Wikipédia, Wikidata e BBC Brasil.
- * - Mostra na tela de pensamento os sites encontrados e os sites que estão sendo lidos.
- * - Exige cobertura real na Wikipédia em buscas de 2+ palavras (evita artigos aleatórios como "O Pasquim").
+ * - Preserva 100% da leitura de códigos/links/GitHub e amplia filtros contra SEO spam e propagandas.
  */
 
 const KB_KEY = "bach_conhecimento_v2";
@@ -64,6 +63,8 @@ function expandirGirias(t) {
     .replace(/\bwhatzapp\b/g, "whatsapp")
     .replace(/\bcomorar\b/g, "comprar")
     .replace(/\bassuto\b/g, "assunto")
+    .replace(/\bprogamacao\b/g, "programacao")
+    .replace(/\bprogamar\b/g, "programar")
     .replace(/\bformula\s+(?:um|1)\b/g, "formula 1 f1")
     .replace(/\bf1\b/g, "formula 1 f1")
     .replace(/\bmelho\b/g, "melhor")
@@ -214,8 +215,8 @@ function guiaJogoCelular(qn) {
     };
   }
 
-  if (/\b(roblox|free fire|cod mobile|call of duty|brawl stars|pubg|genshin)\b/.test(qn)) {
-    const nome = (qn.match(/\b(roblox|free fire|cod mobile|call of duty|brawl stars|pubg|genshin)\b/) || ["o jogo"])[1].toUpperCase();
+  if (/\b(roblox|free fire|cod mobile|call of duty|brawl stars|pubg|genshin|stumble guys|among us|clash royale|fifa mobile|ea fc mobile)\b/.test(qn)) {
+    const nome = (qn.match(/\b(roblox|free fire|cod mobile|call of duty|brawl stars|pubg|genshin|stumble guys|among us|clash royale|fifa mobile|ea fc mobile)\b/) || ["o jogo"])[1].toUpperCase();
     return {
       texto: "📱 **Como baixar " + nome + " no celular:**\n\n• **Android:** Google Play Store → **" + nome + "**.\n• **iPhone:** App Store → **" + nome + "**.",
       conf: "alta",
@@ -396,7 +397,7 @@ async function wiki(q, qk, permiteAdulto = false, ehPessoa = false) {
     const principais = qk.filter(w => w.length >= 4).slice(0, 2);
     for (const term of principais) {
       const dr = await buscar(term);
-      if (dr?.query?.search?.length) res.push(...dr.query.search.slice(0, 2));
+      if (dr?.query?.search?.length) res.push(...dr.query?.search.slice(0, 2));
     }
   }
 
@@ -474,7 +475,6 @@ async function wiki(q, qk, permiteAdulto = false, ehPessoa = false) {
 
   return { artigos: filtrados, desambigInfo };
 }
-
 const limparMd = t => String(t || "")
   .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
   .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
@@ -511,7 +511,7 @@ function desembrulharUrl(link) {
   return out;
 }
 
-const RE_MOTOR_INTERNO = /(?:duckduckgo\.com|bing\.com\/(?:search|images|videos|news|account|ck\/|aclick)|r\.bing\.com|go\.microsoft\.com|support\.microsoft|microsoft\.com\/.*bing|search\.yahoo\.com|yahoo\.com\/search|br\.search\.yahoo|jina\.ai|policies\.google\.com|accounts\.google|support\.google|googleadservices|doubleclick|adservice\.google|estacio\.br)/i;
+const RE_MOTOR_INTERNO = /(?:duckduckgo\.com|bing\.com\/(?:search|images|videos|news|account|ck\/|aclick)|r\.bing\.com|go\.microsoft\.com|support\.microsoft|microsoft\.com\/.*bing|search\.yahoo\.com|yahoo\.com\/search|br\.search\.yahoo|jina\.ai|policies\.google\.com|accounts\.google|support\.google|googleadservices|doubleclick|adservice\.google|taboola\.com|outbrain\.com|criteo\.com|estacio\.br)/i;
 const RE_TITULO_LIXO = /^(?:tudo|modo de ia|copilot|imagens?|v[íi]deos?|not[íi]cias|mapas?|shopping|voos|hot[eé]is|livros|finan[çc]as|ferramentas|mais|avan[çc]ar|pr[óo]xim[oa]|anterior|entrar|configura[çc][õo]es|privacidade|termos|saiba mais|cach[êe]|traduzir|an[úu]ncio|patrocinado|feedback|ajuda|sobre|pular para|ir para|pesquisar|todos|ocultar|ver mais|abrir|fechar|limpar|filtrar|buscar|resultados?|not[íi]cias principais|principais not[íi]cias|web|assinar|newsletter)$/i;
 
 function extrairLinksMarkdownBusca(txt) {
@@ -752,7 +752,7 @@ function saveKB(entry) {
   try {
     const kb = loadKB().filter(e => norm(e.q) !== norm(entry.q));
     kb.push(entry);
-    localStorage.setItem(KB_KEY, JSON.stringify(kb.slice(-40)));
+    localStorage.setItem(KB_KEY, JSON.stringify(kb.slice(-50)));
   } catch (e) { console.warn(e); }
 }
 
@@ -778,9 +778,16 @@ function buscarConhecimento(texto) {
 
 /* ---------- Montar a resposta completa ---------- */
 
-const LIXO = /(cookie|copyright|©|todos os direitos|pol[ií]tica de privacidade|termos de uso|inscreva|assine|newsletter|clique aqui|leia mais|leia tamb[eé]m|compartilhe|whatsapp|facebook|instagram|login|cadastr|publicidade|an[uú]ncio|aceitar|menu principal|veja tamb[eé]m|ver tamb[eé]m|abaixo,?\s+voc[eê]\s+confere|confira (?:a seguir|abaixo|nossa lista|nosso top|os melhores)|fizemos uma lista|separamos (?:para|pra) voc[eê]|preparamos uma (?:lista|sele[çc][ãa]o)|pensando nisso,?\s+n[óo]s|vale a pena conferir|neste artigo|nesse post|esta produ[cç][aã]o pode ser|voc[eê] sabe\.?$|para entender como uma receita|dividida em tr[eê]s se[cç][oõ]es|import[aâ]ncia\s*:\s*seguir|prepara[cç][aã]o adequada\s*:|clique no nome do prato|vamos listar aqui as nossas melhores receitas)/i;
+const LIXO = /(cookie|copyright|©|todos os direitos|pol[ií]tica de privacidade|termos de uso|inscreva|assine|newsletter|clique aqui|leia mais|leia tamb[eé]m|compartilhe|whatsapp|facebook|instagram|login|cadastr|publicidade|an[uú]ncio|aceitar|menu principal|veja tamb[eé]m|ver tamb[eé]m|abaixo,?\s+voc[eê]\s+confere|confira (?:a seguir|abaixo|nossa lista|nosso top|os melhores)|fizemos uma lista|separamos (?:para|pra) voc[eê]|preparamos uma (?:lista|sele[çc][ãa]o)|pensando nisso,?\s+n[óo]s|vale a pena conferir|neste artigo|nesse post|esta produ[cç][aã]o pode ser|voc[eê] sabe\.?$|para entender como uma receita|dividida em tr[eê]s se[cç][oõ]es|import[aâ]ncia\s*:\s*seguir|prepara[cç][aã]o adequada\s*:|clique no nome do prato|vamos listar aqui as nossas melhores receitas|n[aã]o deixe de aproveitar|aproveite essas vantagens|baixe (?:o |nosso )?(?:app|aplicativo)|download gr[aá]tis|teste gr[aá]tis|fa[cç]a seu cadastro|cadastre-se|entre em contato|fale com (?:um )?especialista|continue lendo|neste guia completo|ao final deste artigo|curta e compartilhe|siga-nos|deixe seu coment[aá]rio|veja como fazer isso.*com os apps|ele fica ao lado da aula)/i;
 
 const BIOGRAFIA_LEAD_RE = /\b(é um personagem fict[íi]cio|é uma personagem fict[íi]cia|é um influenciador|é uma influenciadora|é um youtuber|é um ator|é uma atriz|é um cantor|é uma cantora|é um futebolista|mais conhecido por)\b|\([A-Za-zÀ-ÿ\s]+,\s*\d{1,2}\s+de\s+[a-zç]+\s+de\s+\d{4}\)/i;
+
+const FECHAMENTOS_PESQUISA = [
+  "Se quiser que eu aprofunde algum ponto ou busque outro ângulo, é só dizer.",
+  "Quer explorar algum detalhe específico disso ou seguir para outro assunto?",
+  "Posso detalhar qualquer uma dessas partes se você precisar."
+];
+let giroPesq = 0;
 
 function limparFrase(s) {
   return String(s)
@@ -837,7 +844,8 @@ function candidatas(fontes, qs, permiteAdulto = false, anoAtual = "", excluirFra
         cob = qs.size ? hits / qs.size : 0;
       } else if (!hits && !lead) return;
       const temAnoAtual = Boolean(anoAtual && (s.includes(anoAtual) || s.includes(String(Number(anoAtual) - 1))));
-      out.push({ s, k, fi, pos, hits, cob, wiki: !!f.wiki, lead, principal: !!f.primario, temAnoAtual, emIngles: pareceIngles(s), len: k.size });
+      const ehPromo = /!$/.test(s) || /\b(?:nosso app|nosso site|agora mesmo|venha conhecer|se você está interessado)\b/i.test(s);
+      out.push({ s, k, fi, pos, hits, cob, wiki: !!f.wiki, lead, principal: !!f.primario, temAnoAtual, emIngles: pareceIngles(s), ehPromo, len: k.size });
     });
   });
   return out;
@@ -860,7 +868,8 @@ function escolher(c, qs, pedeLista, n = 8, ehAtual = false, ehComparacao = false
     const lista = pedeLista && (x.s.match(/,/g) || []).length >= 2 ? 1.5 : 0;
     const bonusAtual = ehAtual ? (x.temAnoAtual ? 5 : (x.wiki ? -1 : 0)) : 0;
     const penEn = x.emIngles ? -4 : 0;
-    x.v = bm + 3 * x.cob + 1.5 * x.apoio + (x.wiki ? 1 : 0) + (x.lead ? 5 : 0) + (x.principal ? 3 : 0) + lista + bonusAtual + penEn;
+    const penPromo = x.ehPromo ? -3.5 : 0;
+    x.v = bm + 3 * x.cob + 1.5 * x.apoio + (x.wiki ? 1 : 0) + (x.lead ? 5 : 0) + (x.principal ? 3 : 0) + lista + bonusAtual + penEn + penPromo;
     if (x.wiki && !x.principal && temPrincipal) x.v -= 3;
   });
 
@@ -899,8 +908,11 @@ function compor(q, fontes, n = 8, permiteAdulto = false, ehAtual = false, anoAtu
   const conf = principal && (apoio >= 1 || forte >= 2) ? "alta" : principal || apoio >= 1 || (usados.length >= 2 && forte >= 1) ? "média" : "baixa";
 
   const dominios = usados.slice(0, 4).map(fi => fontes[fi].dominio || fontes[fi].nome.split(" — ")[0]).filter(Boolean);
+  const fech = FECHAMENTOS_PESQUISA[giroPesq % FECHAMENTOS_PESQUISA.length];
+  giroPesq++;
+
   let t = corpo +
-    (completo ? "" : "\n\nSe quiser que eu aprofunde algum ponto específico ou busque mais detalhes, é só pedir!") +
+    (completo ? "" : "\n\n" + fech) +
     (dominios.length ? "\n\n*Fontes consultadas: " + [...new Set(dominios)].join(" • ") + "*" : "");
   return { texto: t, corpo, conf, usados: usados.slice(0, 4) };
 }
