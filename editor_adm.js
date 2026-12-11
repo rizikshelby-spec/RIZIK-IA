@@ -1,6 +1,6 @@
 /* BACH AI 7.9 — EDITOR ADM BLINDADO, VALIDAÇÃO PRÉ-COMMIT, ROLLBACK & PACOTE .TXT
- * - Valida sintaxe estrutural JS/HTML (com suporte completo a ${...} dentro de template literals).
- * - Bloqueia segredos antes de enviar ao GitHub e exporta todos os 49 módulos em .txt.
+ * - Atualizado para 51 módulos (inclui #50 auto_reparo.js e #51 raciocinio_ia.js).
+ * - Valida sintaxe estrutural JS/JSON/HTML, bloqueia segredos antes do GitHub e exporta tudo em .txt.
  */
 
 const K_GH = "gh_adm_token_v1";
@@ -61,7 +61,9 @@ export const MODULOS_SITE = [
   "science.js",
   "education.js",
   "automation.js",
-  "llm.js"
+  "llm.js",
+  "auto_reparo.js",
+  "raciocinio_ia.js"
 ];
 
 let sessao = null;
@@ -307,7 +309,7 @@ async function gerarPacoteTxt(passo = () => {}) {
 
   const header =
     "====================================================================================\n" +
-    "BACH AI 7.8 — TODOS OS MÓDULOS E CÓDIGOS ALINHADOS EM .TXT (MODO ADM)\n" +
+    "BACH AI 7.9 — TODOS OS MÓDULOS E CÓDIGOS ALINHADOS EM .TXT (MODO ADM)\n" +
     "Gerado em: " + new Date().toLocaleString("pt-BR") + "\n" +
     "Módulos lidos: " + lidos + " de " + MODULOS_SITE.length + "\n" +
     "====================================================================================\n\n" +
@@ -606,6 +608,9 @@ function ajudaComandos(isAdm) {
     "• **Mecânica & Locais:** `pneu da moto furou`, `mostra a localização`, `mecânica em Cidade UF`\n" +
     "• **Saúde, Viagem & Receitas:** primeiros socorros, `plano de viagem para ...`, `receita de lámen`\n" +
     "• **Diálogo:** `/estado_dialogo` (ver memória de estado atual) • `volta no assunto`\n\n" +
+    "🛡️ **Auto-Reparo 24h & Raciocínio Cognitivo:**\n" +
+    "• `/autoreparo` (`status`, `rodar`, `testar frase`) • `/reparo24h` • `/reparar`\n" +
+    "• `/raciocinio` (`status`, `analisar sua pergunta`) • `/pensar`\n\n" +
     "🧬 **Rede Neural, Estilo & Motor Próprio:**\n" +
     "• `/estilo equilibrado` (ou `estruturado`, `direto`) — alterna o estilo das respostas\n" +
     "• `/neural status` • `/neural testar frase` • `/neural treinar`\n" +
