@@ -1,5 +1,5 @@
 /* BACH AI 7.9 — EDITOR ADM BLINDADO, VALIDAÇÃO PRÉ-COMMIT, ROLLBACK & PACOTE .TXT
- * - Atualizado para 51 módulos (inclui #50 auto_reparo.js e #51 raciocinio_ia.js).
+ * - Atualizado para 52 módulos (inclui #50 auto_reparo.js, #51 raciocinio_ia.js e #52 evolucao_adm.js).
  * - Valida sintaxe estrutural JS/JSON/HTML, bloqueia segredos antes do GitHub e exporta tudo em .txt.
  */
 
@@ -63,7 +63,8 @@ export const MODULOS_SITE = [
   "automation.js",
   "llm.js",
   "auto_reparo.js",
-  "raciocinio_ia.js"
+  "raciocinio_ia.js",
+  "evolucao_adm.js"
 ];
 
 let sessao = null;
@@ -177,7 +178,7 @@ function validarChavesJS(src) {
       } else {
         if (c === "[") estado = "regex_class";
         else if (c === "/") { estado = "normal"; prevTokenChar = "/"; }
-        else if (c === "\n") estado = "normal";
+        else if (c === "\n") { estado = "normal"; }
       }
       continue;
     }
@@ -445,7 +446,7 @@ function comandoConfig(raw, isAdm) {
     return {
       handled: true,
       secret: true,
-      texto: "✅ GitHub conectado (`" + repo + "` • branch `" + branch + "` • " + (fixo ? "salvo fixo" : "sessão segura") + ")!\nAgora quando usar `/editar`, eu valido a sintaxe e salvo backup para `/desfazer_edicao`."
+      texto: "✅ GitHub conectado (`" + repo + "` • branch `" + branch + "` • " + (fixo ? "salvo fixo" : "sessão segura") + ")!\nAgora quando usar `/editar` ou `/evoluir`, eu valido a sintaxe e salvo backup para `/desfazer_edicao`."
     };
   }
   return null;
@@ -650,6 +651,7 @@ function ajudaComandos(isAdm) {
   if (isAdm) {
     out += "\n\n👑 **COMANDOS DE ADMINISTRADOR:**\n" +
       "• **Menu ☰ → 🚨 Erros do Público** — ver, buscar, selecionar, excluir ou copiar todos os erros\n" +
+      "• `/evoluir` (`status`, `aprovar`, `recusar`) — analisa erros, pesquisa na web e propõe melhorias no GitHub\n" +
       "• `/admsenha SENHA` e `/adm SENHA` — senha ADM com hash SHA-256 (`sai do adm` para sair)\n" +
       "• `/nuvem status` • `/nuvem https://seu-worker.workers.dev` — nuvem gratuita Cloudflare D1\n" +
       "• `/erroremoto https://ntfy.sh/canal` — receber erros de outros aparelhos\n" +
@@ -671,5 +673,8 @@ export const EditorADM = {
   gerarPacoteTxt,
   comandoConfig,
   processar,
-  ajudaComandos
+  ajudaComandos,
+  publicarGitHub,
+  validarCodigoAntesDePublicar,
+  hasGH: () => Boolean(getGH())
 };
