@@ -1,8 +1,9 @@
-/* BACH AI 7.1 - CÉREBRO 3.3 (Memória em 3 Camadas + Rastreio de Intenção & Fio Completo)
+/* BACH AI 7.9 - CÉREBRO 3.4 (Memória em 3 Camadas + Rastreio de Intenção & Fio Completo)
  * - Camada 1 (Curto Prazo): sessionState em sessionStorage (emoção, situação, lastBotQuestion,
  *   lastBotIntent, lastTopic, lastItems, threadLog com todo o fio da conversa).
  * - Camada 2 (Estruturada): perfil completo (nome, cidade, idade, profissão, turno, gostos, projetos).
  * - Camada 3 (Semântica): matching com radicais em português + Levenshtein em ensinamentos e notas.
+ * - Corrige captura de profissão ("sou ...") e amplia respostas diretas sobre o perfil salvo.
  */
 
 const KEY = "rizik_brain_v1";
@@ -201,7 +202,17 @@ function normalize(t) {
     .replace(/\bcvs\b/g, "conversar")
     .replace(/\bnd\b/g, "nada")
     .replace(/\bq\b/g, "que")
-    .replace(/\b(obgd|obg|obgda)\b/g, "obrigado")
+    .replace(/\b(blz|blza)\b/g, "beleza")
+    .replace(/\bhj\b/g, "hoje")
+    .replace(/\bagr\b/g, "agora")
+    .replace(/\bdps\b/g, "depois")
+    .replace(/\b(tdbem|tudobem)\b/g, "tudo bem")
+    .replace(/\b(pfv|pfvr)\b/g, "por favor")
+    .replace(/\bdms\b/g, "demais")
+    .replace(/\bcomorar\b/g, "comprar")
+    .replace(/\bpesquiza\b/g, "pesquisa")
+    .replace(/\bprogamar\b/g, "programar")
+    .replace(/\b(obgd|obg|obgda|obgdo)\b/g, "obrigado")
     .replace(/\b(vlw|vlws)\b/g, "valeu")
     .replace(/\bmelho\b/g, "melhor")
     .replace(/\bmuinto\b/g, "muito")
@@ -259,9 +270,10 @@ const CORE_WORDS = (
   "sinonimo antonimo dicionario idioma lingua ingles espanhol frances italiano alemao japones " +
   "filme filmes serie series anime animes desenho animado jogo jogos musica livro historia ciencia tecnologia " +
   "programacao codigo javascript python html css sql github arquivo pasta imagem foto video texto " +
-  "ajuda ajudar aprender ensinar estudar escrever falar ouvir ler criar jogar lembrar esquecer memoria " +
-  "gosto adoro curto odeio moro cidade idade trabalho projeto ideia problema solucao resposta pergunta " +
-  "turno noite dia dialogo conversa triste cansado odio raiva profissao aprendeu ensinei " +
+  "ajuda ajudar aprender ensinar estudar escrever falar ouvir ler ver assistir pensar lembrar esquecer memoria " +
+  "gosto adoro curto odeio moro cidade idade trabalho profissao projeto ideia problema solucao resposta pergunta " +
+  "turno noite dia dialogo conversa triste cansado odio raiva aprendeu ensinei " +
+  "energia solar bateria wifi bluetooth gps vacina consumidor rescisao fgts curriculo entrevista habitos comunicacao redes neurais privacidade " +
   "hello hi hey thanks please sorry bye hola gracias adios bonjour merci ciao hallo danke"
 ).split(" ");
 
@@ -290,7 +302,9 @@ function fixTypos(text) {
 
 function ehSegredo(texto) {
   const s = String(texto || "").trim();
-  return /^\/(?:adm|admsenha|gerarhash|ghconfig|chave)\b/i.test(s) || /@rizik2442/i.test(s);
+  const reCmd = /^\/(?:adm|admsenha|gerarhash|ghconfig|chave|erroremoto)\b/i;
+  const reTok = /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{12,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z\-_]{20,}\b/;
+  return reCmd.test(s) || reTok.test(s) || /@rizik2442/i.test(s);
 }
 
 function learn(q, a) {
@@ -542,6 +556,10 @@ function pushUnique(arr, val, max = 30) {
   return false;
 }
 
+const PROFISSOES_RE = /\b(programador\w*|desenvolvedor\w*|dev|mecanico|mecanica|eletricista|professor\w*|medico\w*|enfermeir\w*|advogad\w*|engenheir\w*|designer|motorista|entregador\w*|vendedor\w*|estudante|pedreiro|carpinteiro|barbeiro|cabeleireir\w*|cozinheir\w*|padeiro|contador\w*|tecnic[oa]|autonom[oa]|empreendedor\w*|freelancer|analista|garcom|porteiro|vigilante|operador\w*|atendente|balconista|soldador\w*|pintor\w*|marceneiro|agricultor\w*|music[oa]|fotograf[oa]|editor\w*|streamer|youtuber|policial|bombeiro|militar|psicolog[oa]|dentista|veterinari[oa]|farmaceutic[oa]|arquiteto|arquitetura|jornalista|auxiliar|assistente|gerente|supervisor\w*|diretor\w*|estagiari[oa]|aprendiz|servente|ajudante|webdesigner|suporte)\b/i;
+
+const BLOQUEIO_PROFISSAO_RE = /\b(seu dono|seu criador|de boa|tranquilo|tranquila|cansado|cansada|triste|feliz|de|do|da|rizik|novo|nova|timid[oa]|legal|chato|chata|burr[oa]|assim|amigo|amiga|fa|fã|solteir[oa]|casad[oa]|homem|mulher|jovem|crianca|brasileir[oa]|adult[oa]|otimo|otima|pessimo|pessima|aqui|muito|pouco)\b/i;
+
 function captureUserMemory(original) {
   const raw = String(original || "").trim();
   if (!raw || raw.includes("?") || raw.length > 140) return null;
@@ -577,10 +595,15 @@ function captureUserMemory(original) {
     return `Anotado: ${data.profile.age} anos.`;
   }
 
-  m = raw.match(/^(?:eu\s+)?(?:trabalho como|sou|minha profiss[aã]o [eé])\s+(?:um\s+|uma\s+)?([A-Za-zÀ-ÿ\s]{3,40})$/i);
-  if (m && !/\b(seu dono|seu criador|de boa|tranquilo|cansado|triste|feliz|de|do|da|rizik)\b/i.test(m[1])) {
+  m = raw.match(/^(?:eu\s+)?(?:trabalho como|minha profiss[aã]o [eé]|sou)\s+(?:um\s+|uma\s+)?([A-Za-zÀ-ÿ\s]{3,40})$/i);
+  if (m) {
     const prof = m[1].trim().replace(/[.!]+$/, "");
-    if (prof.split(/\s+/).length <= 4) {
+    const veioDeSou = /^(?:eu\s+)?sou\b/i.test(raw);
+    const profNorm = normalize(prof);
+    const ehProfReal = PROFISSOES_RE.test(profNorm);
+    const bloqueada = BLOQUEIO_PROFISSAO_RE.test(profNorm);
+
+    if (prof.split(/\s+/).length <= 4 && !bloqueada && (!veioDeSou || ehProfReal)) {
       data.profile.profession = prof;
       save();
       return `Guardei que você atua como ${prof}.`;
@@ -643,6 +666,9 @@ function classify(message) {
   if (/^(onde (eu )?moro|qual (e )?(a )?minha cidade)$/.test(t)) return "city";
   if (/^(quantos anos (eu )?tenho|qual (e )?(a )?minha idade)$/.test(t)) return "age";
   if (/^(do que eu gosto|quais (sao )?(os )?meus gostos)$/.test(t)) return "likes";
+  if (/^(do que eu nao gosto|o que eu nao curto|o que eu detesto)$/.test(t)) return "dislikes";
+  if (/^(qual (e )?(a )?minha profissao|no que eu trabalho|qual (e )?(o )?meu trabalho)$/.test(t)) return "profession";
+  if (/^(quais (sao )?(os )?meus projetos|o que eu estou criando|no que estou trabalhando)$/.test(t)) return "projects";
   if (/^(?:mostr[ae]\s+)?(?:o que|quais coisas)\s+(?:voce\s+)?(?:ja\s+)?(?:aprendeu|aprendendo|memorizou|te ensinei|eu te ensinei)(?:\s+(?:comigo|ate agora|ate aqui|hoje|de mim|sobre mim))?$/.test(t)) return "learnedSummary";
   if (/^(o que voce lembra de mim|o que voce sabe de mim|o que voce sabe sobre mim|lembra do que falamos|do que falamos|quais assuntos falamos)$/.test(t)) return "memorySummary";
   return "unknown";
@@ -922,6 +948,12 @@ function think(message) {
       return R(data.profile.age ? "Você me disse que tem " + data.profile.age + " anos." : "Ainda não sei sua idade.", intent);
     case "likes":
       return R(data.profile.likes.length ? "Você comentou que gosta de: " + data.profile.likes.join(", ") + "." : "Ainda não sei do que você gosta.", intent);
+    case "dislikes":
+      return R(data.profile.dislikes.length ? "Você comentou que não curte: " + data.profile.dislikes.join(", ") + "." : "Você ainda não me disse algo que não gosta.", "likes");
+    case "profession":
+      return R(data.profile.profession ? "Você me disse que atua como **" + data.profile.profession + "**." : (data.profile.workShift ? "Você comentou que está no " + data.profile.workShift + "." : "Ainda não sei com o que você trabalha."), "memorySummary");
+    case "projects":
+      return R(data.profile.projects.length ? "Você comentou que está trabalhando/estudando em: " + data.profile.projects.join(", ") + "." : "Ainda não anotamos nenhum projeto seu por aqui.", "memorySummary");
     case "learnedSummary":
       return R(buildLearnedSummary(), "memorySummary");
     case "memorySummary":
