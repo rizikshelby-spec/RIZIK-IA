@@ -1,7 +1,7 @@
-/* BACH AI 7.9 — SABER 7.3 (Multi-Motores PT-BR + Anti-Anúncio/Abas + GitHub Repo API)
- * - Filtra abas de interface ("Tudo", "Modo De IA") e anúncios/breadcrumbs ("site.com › ...", /aclick) no Bing/Yahoo.
- * - Permite consulta na Wikipédia PT para eventos datados (ex.: eleições 2026), bloqueando apenas opiniões/rankings/tutoriais.
- * - Entrega respostas mais ricas (até 8–10 pontos relevantes).
+/* BACH AI 7.9 — SABER 7.4 (Busca Multi-Sites em Paralelo + Progresso Visível + Anti-Anúncio)
+ * - Busca em paralelo em Yahoo BR, Bing, DuckDuckGo, Wikipédia, Wikidata e portais de notícias.
+ * - Mostra na tela de pensamento os sites encontrados e os sites que estão sendo lidos.
+ * - Filtra abas/anúncios ("Tudo", "Modo De IA", "site.com › ...", /aclick).
  */
 
 const KB_KEY = "bach_conhecimento_v2";
@@ -262,7 +262,7 @@ function ehFuturoGenerico(qn) {
 const META_REFERENCIA = /\b(isso|aquilo|essa resposta|sua resposta)\b[\s\S]{0,25}\b(que (me |voce |vc )?(disse|falou|respondeu|mandou|explicou))\b|\bo que (voce|vc) (quis dizer|falou|disse|respondeu)\b/;
 
 async function buscarAnimesJikan(qn, assunto, progresso) {
-  progresso("⛩️ Consultando catálogo ao vivo de animes...");
+  progresso("⛩️ Consultando catálogo ao vivo de animes (MyAnimeList/Jikan)...");
   const ehAtual = /\b(atual|atuais|atualizado|recentes?|agora|temporada|2025|2026|novo|novos)\b/.test(qn);
   const ehAdulto = /\b(18|adulto|adultos|maduro|maduros|seinen|gore|violento|maiores)\b/.test(qn);
   const generosPt = [
@@ -511,7 +511,7 @@ function desembrulharUrl(link) {
 }
 
 const RE_MOTOR_INTERNO = /(?:duckduckgo\.com|bing\.com\/(?:search|images|videos|news|account|ck\/|aclick)|r\.bing\.com|go\.microsoft\.com|support\.microsoft|microsoft\.com\/.*bing|search\.yahoo\.com|yahoo\.com\/search|br\.search\.yahoo|jina\.ai|policies\.google\.com|accounts\.google|support\.google|googleadservices|doubleclick|adservice\.google|estacio\.br)/i;
-const RE_TITULO_LIXO = /^(?:tudo|modo de ia|copilot|imagens?|videos?|noticias|mapas?|shopping|voos|hoteis|livros|financas|ferramentas|mais|avancar|proximo|proxima|anterior|entrar|configuracoes|privacidade|termos|saiba mais|cache|traduzir|anuncio|patrocinado|feedback|ajuda|sobre|pular para|ir para|pesquisar|todos|ocultar|ver mais|abrir|fechar|limpar|filtrar|buscar|resultados?|noticias principais|principais noticias|web)$/i;
+const RE_TITULO_LIXO = /^(?:tudo|modo de ia|copilot|imagens?|v[íi]deos?|not[íi]cias|mapas?|shopping|voos|hot[eé]is|livros|finan[çc]as|ferramentas|mais|avan[çc]ar|pr[óo]xim[oa]|anterior|entrar|configura[çc][õo]es|privacidade|termos|saiba mais|cach[êe]|traduzir|an[úu]ncio|patrocinado|feedback|ajuda|sobre|pular para|ir para|pesquisar|todos|ocultar|ver mais|abrir|fechar|limpar|filtrar|buscar|resultados?|not[íi]cias principais|principais not[íi]cias|web|assinar|newsletter)$/i;
 
 function extrairLinksMarkdownBusca(txt) {
   const ms = [...String(txt || "").matchAll(/\[([^\]]{3,180})\]\(((?:https?:)?\/\/[^)\s]+)\)/g)];
@@ -528,13 +528,13 @@ function extrairLinksMarkdownBusca(txt) {
     if (/\s[›>]\s/.test(tituloBruto) || /^[a-z0-9.-]+\.[a-z]{2,}(?:\.[a-z]{2})?(?:\s|$)/i.test(tituloBruto)) continue;
 
     const titulo = limparMd(tituloBruto);
-    if (titulo.length < 10 || RE_TITULO_LIXO.test(norm(titulo))) continue;
+    if (titulo.length < 12 || RE_TITULO_LIXO.test(norm(titulo))) continue;
 
     let snippet = limparMd(txt.slice(ini, fim)).replace(/\.{3,}/g, ". ").replace(/\s+/g, " ").trim().slice(0, 420);
     if (snippet && !/[.!?]$/.test(snippet)) snippet += ".";
     seen.add(linkSeguro);
     out.push({ titulo, url: linkSeguro, snippet });
-    if (out.length >= 14) break;
+    if (out.length >= 16) break;
   }
   return out;
 }
@@ -565,6 +565,13 @@ async function buscarDDG(q) {
   } catch { return []; }
 }
 
+async function buscarBBCNoticias() {
+  try {
+    const txt = await get("https://r.jina.ai/https://www.bbc.com/portuguese", 9000);
+    return extrairLinksMarkdownBusca(txt).filter(x => /bbc\.com\/portuguese\/articles/i.test(x.url));
+  } catch { return []; }
+}
+
 async function buscarWikidataJSON(q) {
   try {
     const data = await get("https://www.wikidata.org/w/api.php?" + new URLSearchParams({
@@ -580,19 +587,28 @@ async function buscarWikidataJSON(q) {
   } catch { return []; }
 }
 
-async function web(q) {
-  const [rYahoo, rBing] = await Promise.allSettled([buscarYahooBR(q), buscarBing(q)]);
+async function web(q, progresso = () => {}) {
+  const ehNoticias = /\b(not[íi]cias|manchetes)\b/i.test(q);
+  progresso("🌐 Buscando em múltiplos sites (Yahoo BR, Bing, DuckDuckGo" + (ehNoticias ? ", BBC Brasil" : "") + ")...");
+
+  const promessas = [buscarYahooBR(q), buscarBing(q), buscarDDG(q)];
+  if (ehNoticias) promessas.push(buscarBBCNoticias());
+
+  const resultados = await Promise.allSettled(promessas);
   const links = [];
   const seen = new Set();
-  const add = arr => {
-    for (const item of (arr || [])) {
+  for (const res of resultados) {
+    if (res.status !== "fulfilled") continue;
+    for (const item of (res.value || [])) {
       if (!seen.has(item.url)) { seen.add(item.url); links.push(item); }
     }
-  };
-  if (rYahoo.status === "fulfilled") add(rYahoo.value);
-  if (rBing.status === "fulfilled") add(rBing.value);
-  if (links.length < 4) add(await buscarDDG(q));
-  return links.slice(0, 14);
+  }
+
+  const sitesUnicos = [...new Set(links.map(l => host(l.url)))].slice(0, 6);
+  if (sitesUnicos.length) {
+    progresso("🔗 " + links.length + " links em " + sitesUnicos.length + "+ sites (" + sitesUnicos.slice(0, 4).join(", ") + ")");
+  }
+  return links.slice(0, 16);
 }
 
 const pareceIngles = t =>
@@ -623,8 +639,8 @@ function filtrar(links, qs, permiteAdulto = false, anoAtual = "", ehPessoa = fal
 
   const minHits = qs.size >= 3 ? 2 : 1;
   const fortes = ranq.filter(l => l.hits >= minHits && l.v > -1).sort((x, y) => y.v - x.v);
-  if (fortes.length) return fortes.slice(0, 7);
-  return ranq.filter(l => l.hits >= 1 && l.v > -1).sort((x, y) => y.v - x.v).slice(0, 5);
+  if (fortes.length) return fortes.slice(0, 8);
+  return ranq.filter(l => l.hits >= 1 && l.v > -1).sort((x, y) => y.v - x.v).slice(0, 6);
 }
 
 function cleanPage(t) {
@@ -881,11 +897,11 @@ function compor(q, fontes, n = 8, permiteAdulto = false, ehAtual = false, anoAtu
   const forte = sel.filter(x => x.cob >= 0.5).length;
   const conf = principal && (apoio >= 1 || forte >= 2) ? "alta" : principal || apoio >= 1 || (usados.length >= 2 && forte >= 1) ? "média" : "baixa";
 
-  const dominios = usados.slice(0, 3).map(fi => fontes[fi].dominio || fontes[fi].nome.split(" — ")[0]).filter(Boolean);
+  const dominios = usados.slice(0, 4).map(fi => fontes[fi].dominio || fontes[fi].nome.split(" — ")[0]).filter(Boolean);
   let t = corpo +
     (completo ? "" : "\n\nSe quiser que eu aprofunde algum ponto específico ou busque mais detalhes, é só pedir!") +
-    (dominios.length ? "\n\n*Fontes: " + [...new Set(dominios)].join(" • ") + "*" : "");
-  return { texto: t, corpo, conf, usados: usados.slice(0, 3) };
+    (dominios.length ? "\n\n*Fontes consultadas: " + [...new Set(dominios)].join(" • ") + "*" : "");
+  return { texto: t, corpo, conf, usados: usados.slice(0, 4) };
 }
 
 const PALAVRAS_GENERICAS_SOLTAS = /^(serve|fazer|falar|dizer|diga|diz|ver|ter|ir|vir|dar|saber|poder|poderia|podia|deveria|posso|mandar|mando|aprofunde|aprofundar|querer|achar|ficar|melhorar|comecar|mudar|trocar|continuar|audio|rir|travou|arrumar|esqueceu|lembra|perguntando|pergunto|respondi|respondeu|entendeu|entendi|certo|errado|errada|chega|chegando|amanha|ontem|fofoca|fofocas|gerar|resumiu|escrevi|assunto|bom|boa|bons|boas|ruim|ruins|algo|coisa|coisas|motivo|resolva|analisa|analiza|precos|preco|modelos|sair)$/;
@@ -941,7 +957,7 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   const mDiff = qn.match(/\bdiferenca\s+entre\s+([a-z0-9\s]+?)\s+e\s+([a-z0-9\s]+)$/);
   if (mDiff && !opts.aprofundar) {
     const tA = mDiff[1].trim(), tB = mDiff[2].trim();
-    progresso("📚 Comparando “" + tA + "” e “" + tB + "”...");
+    progresso("📚 Comparando na Wikipédia: “" + tA + "” e “" + tB + "”...");
     try {
       const [wA, wB] = await Promise.allSettled([
         wiki(tA, kwAssunto(tA), info.permiteAdulto, false),
@@ -955,7 +971,7 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   }
 
   if (!fontes.length && !ehNaoEnciclopedico) {
-    progresso("📚 Consultando Wikipédia e Wikidata...");
+    progresso("📚 Consultando Wikipédia PT e Wikidata...");
     try {
       const termoWiki = /\beleic/i.test(qn) && /\b2026\b/.test(qn) ? "eleições gerais no brasil em 2026" : assunto;
       const [resWiki, resWD] = await Promise.allSettled([
@@ -992,7 +1008,6 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
     }
   }
 
-  progresso("🌐 Buscando no Yahoo / Bing Brasil" + (info.ehAtualidade ? " (" + anoAtual + ")" : "") + "...");
   let links = [];
   const consultaWeb = info.ehAtualidade ? (queryFinalWeb.includes(anoAtual) ? queryFinalWeb : queryFinalWeb + " " + anoAtual)
     : (info.ehTutorial || info.ehSaudeOuEfeito) ? queryFinalWeb
@@ -1001,8 +1016,8 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
     : info.ehPessoa ? "quem foi " + assunto
     : (queryFinalWeb.length >= assunto.length ? queryFinalWeb : assunto);
 
-  try { links = await web(consultaWeb); } catch (e) { console.warn("web", e); }
-  if (links.length < 3) {
+  try { links = await web(consultaWeb, progresso); } catch (e) { console.warn("web", e); }
+  if (links.length < 4) {
     try {
       const extra = opts.aprofundar
         ? (queryFinalWeb || assunto) + " passo a passo completo dicas"
@@ -1010,26 +1025,26 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
         : info.ehSaudeOuEfeito ? assunto + " o que e"
         : info.ehTutorial ? assunto + " passo a passo"
         : assunto;
-      const mais = await web(extra);
+      const mais = await web(extra, progresso);
       const vistos = new Set(links.map(l => l.url));
       mais.forEach(l => { if (!vistos.has(l.url)) links.push(l); });
     } catch (e) { console.warn("web2", e); }
   }
 
-  progresso("🧹 Filtrando " + links.length + " resultado(s) em português...");
   links = filtrar(links, qs, info.permiteAdulto, info.ehAtualidade ? anoAtual : "", info.ehPessoa, ehNaoEnciclopedico);
   const webFontes = links.map(l => ({ nome: host(l.url), dominio: host(l.url), url: l.url, frases: l.snippet ? [l.snippet] : [] }));
   fontes.push(...webFontes);
 
-  const maxPaginas = completo ? 4 : 3;
+  const maxPaginas = completo ? 4 : 4;
   if ((fundo || completo || opts.semLimite || info.ehTutorial || info.ehSaudeOuEfeito || info.ehOpiniao) && webFontes.length) {
-    progresso("📖 Lendo conteúdo das principais fontes...");
-    await Promise.allSettled(webFontes.slice(0, maxPaginas).map(async f => {
+    const alvos = webFontes.slice(0, maxPaginas);
+    progresso("📖 Lendo " + alvos.length + " site(s): " + alvos.map(f => f.dominio || f.nome).join(", "));
+    await Promise.allSettled(alvos.map(async f => {
       f.frases.push(...await readPage(f, qs));
     }));
   }
 
-  progresso("🧩 Organizando resposta completa...");
+  progresso("🧩 Cruzando informações de " + fontes.length + " fonte(s)...");
   const nFrases = completo ? 10 : 8;
   const r = compor(assunto, fontes, nFrases, info.permiteAdulto, info.ehAtualidade, anoAtual, opts.excluirFrases || [], completo, ehComparacao, info.ehPessoa);
   if (!r) {
