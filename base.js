@@ -1,5 +1,5 @@
 /* BACH AI 7.9 — base de dados, backup completo e exportador .txt alinhado (ADM Blindado).
- * Exporta memórias, conversas, arquivos e o código de todos os 51 módulos.
+ * Exporta memórias, conversas, arquivos e o código de todos os 52 módulos.
  * Segurança: chaves secretas, hashes ADM e configurações sensíveis nunca são exportadas
  * nem podem ser sobrescritas na importação; proteção contra Prototype Pollution.
  */
@@ -55,12 +55,14 @@ export const ARQUIVOS = [
   ["automation.js", "Roteiros seguros de automação"],
   ["llm.js", "Motor nativo próprio da BACH AI (100% independente de IAs externas)"],
   ["auto_reparo.js", "Sentinela 24h, aprendizado autônomo pós-erro, reparo de storage/DST e blindagem de saída"],
-  ["raciocinio_ia.js", "Motor cognitivo local, decomposição de intenção e lapidação estilo ChatGPT + Claude"]
+  ["raciocinio_ia.js", "Motor cognitivo local, decomposição de intenção e lapidação estilo ChatGPT + Claude"],
+  ["evolucao_adm.js", "Auto-evolução ADM: analisa todos os erros do sistema, audita módulos e propõe melhorias"]
 ];
 
 export const COMANDOS = [
   "/ajuda", "/estado_dialogo", "/estilo equilibrado", "/autoreparo", "/reparo24h", "/reparar",
-  "/raciocinio", "/pensar", "/neural status", "/neural testar", "/neural treinar", "/nuvem status",
+  "/raciocinio", "/pensar", "/evoluir", "/evoluir status", "/evoluir erros",
+  "/neural status", "/neural testar", "/neural treinar", "/nuvem status",
   "/termux", "/app pomodoro", "/executar codigo", "/preview html",
   "/youtube tema", "/github script",
   "/calc (2+3)*4", "/converter 10 km para m",
@@ -77,7 +79,7 @@ export const COMANDOS = [
   "/ideia assunto", "/historia tema", "/personagem tema",
   "/plano objetivo", "/automacao tarefa", "/humor",
   "/auditar", "/copiar", "/diagnostico", "/rollback",
-  "/modulos", "/modulo ID on|off", "/editar", "/tudotxt", "/erroremoto URL",
+  "/modulos", "/modulo ID on|off", "/editar", "/desfazer_edicao", "/tudotxt", "/erroremoto URL",
   "/admsenha SENHA", "/adm SENHA",
   "/ia status", "/historico", "/nova", "/arquivos",
   "/abrir nome", "/buscar palavra", "/apagar nome",
@@ -109,7 +111,8 @@ const CONHECIDAS = {
   bach_neural_local_v3: "redeNeural",
   bach_neural_local_v2: "redeNeuralAntiga",
   bach_autoreparo_v1: "autoReparo",
-  bach_autoreparo_24h_v1: "autoReparo24h"
+  bach_autoreparo_24h_v1: "autoReparo24h",
+  bach_evolucao_adm_v1: "evolucaoAdm"
 };
 
 const ehChaveSegura = key => {
@@ -345,6 +348,7 @@ async function montar(context = {}) {
     mente,
     autoReparo: memoria.autoReparo || null,
     autoReparo24h: memoria.autoReparo24h || null,
+    evolucaoAdm: memoria.evolucaoAdm || null,
     outrosDados: outros,
     codigo: fontes,
     aviso: "Chaves secretas, hashes ADM e logs internos foram excluídos deste backup por segurança."
@@ -374,7 +378,8 @@ function importar(obj) {
     ["pesquisas", "bach_conhecimento_v2", Array.isArray],
     ["mente", "bach_mente_v1", ehObjetoSimples],
     ["autoReparo", "bach_autoreparo_v1", ehObjetoSimples],
-    ["autoReparo24h", "bach_autoreparo_24h_v1", ehObjetoSimples]
+    ["autoReparo24h", "bach_autoreparo_24h_v1", ehObjetoSimples],
+    ["evolucaoAdm", "bach_evolucao_adm_v1", ehObjetoSimples]
   ];
 
   let feitos = 0;
