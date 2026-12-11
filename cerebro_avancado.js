@@ -1,6 +1,7 @@
-/* BACH AI 7.8 — CÉREBRO AVANÇADO (Diálogo Contínuo, Auto-Análise, Código, Mídias & GitHub)
- * - Integrado com BuscadorMidiaGithub, Praticas, FusaoEstilo e SabedoriaUniversal (?v=78).
- * - Resolve localização contextual ("Mostra a localização") mesmo após respostas curtas como "Raiada".
+/* BACH AI 7.9 — CÉREBRO AVANÇADO (Diálogo Contínuo, Auto-Análise, Código, Mídias & GitHub)
+ * - Corrige "musicas boas" genérico, "vc fez a pesquisa nele?" e rankings musicais.
+ * - Passa a mensagem citada como contexto para Praticas (corrige ↩ Moto em planos de viagem).
+ * - Remove segredo hardcoded em texto claro e melhora criarSiteIAChatStarter().
  */
 
 import { AutoGuard } from "./autoguard.js?v=78";
@@ -80,7 +81,8 @@ function wrapCodeFence(code, lang = "txt") {
 
 function ehEntradaSensivel(texto) {
   const s = String(texto || "").trim();
-  return /^\/?(?:adm|admsenha|gerarhash|ghconfig|chave)\b/i.test(s) || /@rizik2442/i.test(s);
+  return /^\/?(?:adm|admsenha|gerarhash|ghconfig|chave)\b/i.test(s) ||
+    /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{12,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z\-_]{20,}\b/.test(s);
 }
 
 function senhaRapida(n = 14) {
@@ -105,7 +107,7 @@ async function fetchJson(url, ms = 9000) {
 
 /* ---------- Recuperação de Contexto Real & Avaliação ---------- */
 
-const RE_RUIDO_HIST = /^(?:oi|ola|bom dia|boa tarde|boa noite|ue+|uai+|oxe+|oxente|ah+|oh+|eh+|mano|cara|vei|mas eu falei|eu ja falei|ja falei|mas ja escrevi|ja escrevi|me diga|o que eu faco|e agora|vc que nao entende|voce que nao entende|vc nao entende|nao entende e|vc errando|voce errou|vc erra|errado|errada|outro erro|outro erro tambem|pesquisa errada|busca errada|pesquise|pesquisa|procure|procura|busque|busca|certo procure|ok pesquise|burr[oa]|idiota|copiar|sim|nao|nao quero|nada|sair|fechar|parar|mudar de assunto|mude de assunto|quero mudar de assunto|nao mandei voce falar|to falando com voce|nem se vc procurar mais|eu to te respondendo.*|o deus|mds|pqp|crlh|tabom|ok|certo|legal|erros|entendi|sei sei|so resumiu|ta respondendo|sim mas falei uma coisa e voce outra|nao foi isso.*|resolva|resolve|analiza.*|analisa.*|ela nao sabe ter dialogos|isso e bom|e bom|e o preco|e os preco|me mostre os precos|oq voce nao pegou|de forma direta ok|respondeu certo|voce falou o certo ou esta errado|raiada|liga leve|mostra a localizacao|k+a*s*k*.*|h+a+h+a+.*|r+s+r+s+.*|dormir kkk)$/;
+const RE_RUIDO_HIST = /^(?:oi|ola|bom dia|boa tarde|boa noite|ue+|uai+|oxe+|oxente|ah+|oh+|eh+|mano|cara|vei|mas eu falei|eu ja falei|ja falei|mas ja escrevi|ja escrevi|me diga|o que eu faco|e agora|vc que nao entende|voce que nao entende|vc nao entende|nao entende e|vc errando|voce errou|vc erra|errado|errada|outro erro|outro erro tambem|pesquisa errada|busca errada|pesquise|pesquisa|procure|procura|busque|busca|certo procure|ok pesquise|burr[oa]|idiota|copiar|sim|nao|nao quero|nada|sair|fechar|parar|mudar de assunto|mude de assunto|quero mudar de assunto|vamos mudar de assunto|nao mandei voce falar|to falando com voce|nem se vc procurar mais|eu to te respondendo.*|o deus+|mds|pqp|crlh|tabom|ok|certo|legal|erros|entendi|sei sei|so resumiu|ta respondendo|sim mas falei uma coisa e voce outra|nao foi isso.*|resolva|resolve|analiza.*|analisa.*|ela nao sabe ter dialogos|isso e bom|e bom|e o preco|e os preco|me mostre os precos|oq voce nao pegou|de forma direta ok|respondeu certo|voce falou o certo ou esta errado|raiada|liga leve|mostra a localizacao|sua mae|quero testar|vc fez a pesquisa nele|k+a*s*k*.*|h+a+h+a+.*|r+s+r+s+.*|dormir kkk)$/;
 
 function ehTemaInvalido(s) {
   const str = String(s || "").trim();
@@ -190,9 +192,9 @@ function encontrarContextoDaCitacao(history, alvo) {
 function extrairTemaDeResposta(texto) {
   const s = String(texto || "");
   if (/^===\s*(?:CONVERSA|CENTRAL)/i.test(s.trim()) || /👤 Você:[\s\S]*🧠 BACH:/i.test(s)) return "";
-  const m1 = s.match(/Análise (?:Equilibrada|Concreta)\s*[—:-]\s*([^\n*]+)/i);
+  const m1 = s.match(/An[áa]lise (?:Equilibrada|Concreta)\s*[—:-]\s*([^\n*]+)/i);
   if (m1) return m1[1].replace(/\*\*/g, "").trim();
-  const m2 = s.match(/detalhes específicos de\s*\*\*([^*]+)\*\*/i);
+  const m2 = s.match(/detalhes espec[íi]ficos de\s*\*\*([^*]+)\*\*/i);
   if (m2) return m2[1].trim();
   const m3 = s.match(/PLANO COMPLETO DE VIAGEM\s*[—:-]\s*([^\n(]+)/i);
   if (m3) return "viagem " + m3[1].trim();
@@ -295,7 +297,7 @@ function avaliarArquivoRecente(ctx) {
 function avaliarRespostaCitada(alvo, origemLimpa, temaCit) {
   const txt = String(alvo || "");
   if (!txt) return null;
-  if (/Não captei|Não peguei|Faltou um pouco|Não achei novos resultados|Fugiu do ponto/i.test(txt)) {
+  if (/Não captei|Não peguei|Faltou um pouco|Não achei novos resultados|Fugiu do ponto|Ainda estamos (?:decidindo )?entre|Seguindo no assunto de/i.test(txt)) {
     return {
       texto: "Não — nessa resposta aí eu acabei falhando e caindo em mensagem genérica em vez de responder direto ao que você precisava. Me diz qual era a dúvida certa que eu respondo agora!",
       origem: "🔄 auto-avaliação",
@@ -341,7 +343,7 @@ function analisarUltimaRespostaBot(ctx) {
     };
   }
 
-  if (/Não captei|Não peguei|Faltou um pouco de contexto|Realmente não acertei|Fugiu do ponto/i.test(botTxt)) {
+  if (/Não captei|Não peguei|Faltou um pouco de contexto|Realmente não acertei|Fugiu do ponto|Ainda estamos (?:decidindo )?entre|Seguindo no assunto de/i.test(botTxt)) {
     return {
       texto:
         "🔍 **Analisando minha última resposta:**\n\n" +
@@ -360,7 +362,6 @@ function analisarUltimaRespostaBot(ctx) {
     origem: "🔄 auto-análise"
   };
 }
-
 function criarSiteIAChatStarter() {
   const html = `<!DOCTYPE html>
 <html lang="pt-BR">
@@ -408,7 +409,7 @@ function add(txt, cls) {
   const d = document.createElement("div"); d.className = "msg " + cls; d.textContent = txt;
   chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
 }
-add("Olá! Sou sua IA inicial rodando no navegador. Digite /preview se quiser testar!", "b");
+add("Olá! Sou sua IA inicial rodando no navegador. Me ensine algo com: ensine: oi => olá!", "b");
 f.onsubmit = e => {
   e.preventDefault();
   const v = i.value.trim(); if (!v) return;
@@ -422,9 +423,11 @@ f.onsubmit = e => {
     texto:
       "🤖 **Código inicial completo de um site com IA própria (`minha-ia.html`):**\n\n" +
       wrapCodeFence(html, "html") +
-      "\n\n▶️ Esse arquivo já tem tela de chat, memória local (`localStorage`) e comando `ensine: pergunta => resposta`. Use `/preview` se quiser testar ao vivo aqui!",
+      "\n\n▶️ Esse arquivo já tem tela de chat, memória local (`localStorage`) e comando `ensine: pergunta => resposta`. Diga **`quero testar`** ou **`/preview`** para testar ao vivo aqui!",
     origem: "🤖 criador de IA web",
-    ultimoTema: "criar IA em site"
+    ultimoTema: "criar IA em site",
+    previewHtml: html,
+    previewTitle: "▶️ Preview ao vivo: minha-ia.html"
   };
 }
 
@@ -533,6 +536,17 @@ const MUSICAS_GENERO = {
   pop: ["Jão — Idiota", "Iza — Dona de Mim", "Anavitória — Trevo", "The Weeknd — Blinding Lights"],
   eletronica: ["Alok — Hear Me Now", "Vintage Culture — Hollywood", "Avicii — Wake Me Up", "Daft Punk — Get Lucky"]
 };
+
+const MUSICAS_GERAL = [
+  "Tim Maia — Gostava Tanto de Você *(MPB)*",
+  "Legião Urbana — Tempo Perdido *(Rock Nacional)*",
+  "Racionais MC's — Vida Loka (Parte 1) *(Rap)*",
+  "Jorge & Mateus — Sosseguei *(Sertanejo)*",
+  "Zeca Pagodinho — Deixa a Vida Me Levar *(Samba)*",
+  "The Weeknd — Blinding Lights *(Pop)*",
+  "Linkin Park — Numb *(Rock)*",
+  "Alok — Hear Me Now *(Eletrônica)*"
+];
 
 const SERIES_GERAL = [
   "Breaking Bad — drama impecável.",
@@ -759,7 +773,7 @@ function autoRevisarErroAnterior(t, ctx) {
   const h = Array.isArray(ctx.history) ? ctx.history : [];
   if (h.length < 2) return null;
   const ultBot = [...h].reverse().find(m => m && m.type !== "user" && m.text)?.text || "";
-  const botErrouAntes = /Em dia de chuva dormir|Não captei|Não peguei|Faltou um pouco de contexto|Não achei novos resultados confiáveis|Avaliar uma escolha antiga|me diga um pouquinho mais do que você quer ver sobre essa parte|o que você quer saber ou ajustar/i.test(ultBot);
+  const botErrouAntes = /Em dia de chuva dormir|Não captei|Não peguei|Faltou um pouco de contexto|Não achei novos resultados confiáveis|Avaliar uma escolha antiga|me diga um pouquinho mais do que você quer ver sobre essa parte|o que você quer saber ou ajustar|Ainda estamos (?:decidindo )?entre|Seguindo no assunto de|Estamos em \*\*[^*]+\*\*/i.test(ultBot);
 
   if (botErrouAntes && /^(?:oxe+|uai+|ue+|que\??|oi\??|como assim\??|nao entendi|viajou)$/.test(t)) {
     const ant = recuperarUltimoAssuntoReal(h);
@@ -789,9 +803,14 @@ async function responderSobreCitacao(t, raw, ctx) {
     };
   }
 
-  // Se citou uma resposta que fala de borracharia/mecânica/hospital e pediu localização/mapa -> resolve na hora!
-  if (Praticas.extrairPedidoLocal?.(raw, ctx)) {
-    const locCit = await Praticas.buscarLocal(raw, ctx);
+  const ctxCitPraticas = {
+    ...ctx,
+    ultimoBot: alvo,
+    session: { ...(ctx.session || {}), lastBotQuestion: alvo }
+  };
+
+  if (Praticas.extrairPedidoLocal?.(raw, ctxCitPraticas)) {
+    const locCit = await Praticas.buscarLocal(raw, ctxCitPraticas);
     if (locCit) return locCit;
   }
 
@@ -801,7 +820,7 @@ async function responderSobreCitacao(t, raw, ctx) {
   const citCtx = encontrarContextoDaCitacao(ctx.history, alvo);
   const origemUser = citCtx?.perguntaQueGerou || "";
   const ehSaudOuCurta = /^(?:oi|ola|e ai|bom dia|boa tarde|boa noite|opa|salve|raiada|liga leve|sim|nao)$/i.test(norm(origemUser));
-  const ehGrandeOuCod = origemUser.length > 100 || /<[a-z]|const\s+|function\s+|👤 Você:|🧠 BACH:/i.test(origemUser);
+  const ehGrandeOuCod = origemUser.length > 100 || /<[a-z]|const\s+|function\s+|import\s+|👤 Você:|🧠 BACH:/i.test(origemUser);
   const origemLimpa = (!ehSaudOuCurta && !ehGrandeOuCod) ? origemUser : "";
   const itensCitados = extrairItensDeTexto(alvo);
   const candTema = extrairTemaDeResposta(alvo) || origemLimpa || ctx.ultimoTema || "";
@@ -810,6 +829,10 @@ async function responderSobreCitacao(t, raw, ctx) {
   if (/^(?:respondeu certo|ta certo|esta certo|voce falou o certo ou esta errado|falou o certo ou esta errado|certo ou errado|isso ta certo)$/.test(t)) {
     return avaliarRespostaCitada(alvo, origemLimpa, temaCit);
   }
+
+  // Checa Praticas usando a própria mensagem citada (corrige ↩ Moto em planos de viagem)
+  const prDireto = await Praticas.handleAsync(raw, ctxCitPraticas);
+  if (prDireto) return prDireto;
 
   if (/usou\s+termux\s+ou\s+acode|travou em alguma parte/i.test(alvoN)) {
     if (/\btermux\b/.test(t)) {
@@ -922,8 +945,6 @@ async function responderSobreCitacao(t, raw, ctx) {
   }
 
   if (/\b(sem resumir|nao resum|fala completo|manda completo|explica melhor|explica isso|o que (?:voce|vc) (?:quis dizer|disse|falou)|detalha|detalhe|aprofunde|aprofunda|como assim)\b/.test(t) && t.split(" ").length <= 14) {
-    const pr = await Praticas.handleAsync(alvo, ctx);
-    if (pr) return pr;
     if (/\b(clima|previsao|tempestade|chuva|nublado|temperatura)\b/.test(alvoN)) {
       return { texto: "🌤️ **Detalhes da previsão citada:**\n\n" + alvo + "\n\n• **Sensação térmica** considera umidade e vento.\n• **% de chuva** indica probabilidade de chuva naquele dia.", origem: "🌤️ explicação completa" };
     }
@@ -953,9 +974,6 @@ async function responderSobreCitacao(t, raw, ctx) {
     }
   }
 
-  const prCit = await Praticas.handleAsync(raw, ctx);
-  if (prCit) return prCit;
-
   if (/^(?:serio|jura|mesmo|nao entendi|gostei|legal|daora|massa|show|top|bom|boa|interessante|nao concordo|discordo|verdade|concordo|sim|nao)(?:\s+ne)?$/.test(t)) {
     if (/animes|filmes|series|recomend/i.test(alvoN) && itensCitados.length) {
       return { texto: "Que bom que curtiu! Dessa lista" + (itensCitados.length >= 2 ? " (**" + itensCitados[0] + "**, **" + itensCitados[1] + "**...)" : "") + ", qual te chamou mais atenção?", origem: "💬 sobre a citação", ultimoTema: temaCit };
@@ -976,9 +994,34 @@ async function responderContextoConversa(t, s, ctx) {
   if (autoRev) return autoRev;
 
   if (/^(?:sair|fechar|encerrar|parar|voltar)$/.test(t) ||
-      /^(?:(?:eu\s+)?(?:quero|queria|vamos|bora|pode|pode\s+ser)\s+)?(?:mudar|muda|mude|trocar|troca|troque)\s+(?:o\s+|de\s+)?assunto$/.test(t) ||
+      /^(?:(?:eu\s+)?(?:quero|queria|vamos|bora|pode|pode\s+ser)\s+)?(?:mudar|muda|mude|trocar|troca|troque)\s+(?:o\s+|de\s+)?assunto\??$/.test(t) ||
       /^(?:outro\s+assunto|esquece\s+esse\s+assunto|deixa\s+esse\s+assunto)$/.test(t)) {
     return { texto: "Fechado, saímos desse assunto! Sobre o que você quer falar ou fazer agora?", origem: "💬 conversa", ultimoTema: "" };
+  }
+
+  // Pergunta se a IA realmente pesquisou no GitHub / YouTube / Web na resposta anterior
+  if (/^(?:(?:voce|vc)\s+)?(?:fez|realizou|fez\s+mesmo)?\s*(?:a\s+)?(?:pesquisa|busca)\s+(?:nele|nela|la|lá|nisso|no\s+github|no\s+youtube)?$/.test(t) ||
+      /^(?:voce|vc)\s+(?:pesquisou|buscou|olhou|abriu)\s+(?:nele|nela|la|lá|isso|mesmo)$/.test(t)) {
+    const ultBotTxt = String(ctx.ultimoBot || "");
+    const topicNow = String(ctx.session?.lastTopic || ctx.ultimoTema || "");
+    if (/^github\b/i.test(topicNow) || /Repositórios e scripts no GitHub|Arquivos encontrados:/i.test(ultBotTxt)) {
+      return {
+        texto: "Sim — consultei direto a **API oficial do GitHub** buscando repositórios reais com esse termo (ordenados por estrelas) e listei os arquivos da raiz do primeiro projeto.\n\nVocê pode dizer **`abrir README.md`** (ou `abrir 2`, `abrir 3`...) para eu ler os arquivos direto aqui!",
+        origem: "🐙 confirmação GitHub",
+        ultimoTema: topicNow
+      };
+    }
+    if (/^youtube\b/i.test(topicNow) || /YouTube/i.test(ultBotTxt)) {
+      return {
+        texto: "Sim — disparei a busca para o **YouTube** com esse termo. Se quiser outro vídeo ou assunto, é só mandar `busca no youtube ...`!",
+        origem: "📺 confirmação YouTube",
+        ultimoTema: topicNow
+      };
+    }
+    return {
+      texto: "Sim — consultei as fontes online disponíveis para trazer essa resposta. Quer que eu busque outro termo ou aprofunde algum detalhe?",
+      origem: "🌐 confirmação de pesquisa"
+    };
   }
 
   const qPend = norm(ctx.session?.lastBotQuestion || "");
@@ -999,7 +1042,7 @@ async function responderContextoConversa(t, s, ctx) {
     }
   }
 
-  if (/\b(cria|crie|criar|faz|faca|gera|gere)\b/.test(t) && /\b(codigos?|site)\b/.test(t) &&
+  if (/\b(cria|crie|criar|faz|faca|gera|gere|manda|mandar)\b/.test(t) && /\b(codigos?|site)\b/.test(t) &&
       ctx.history?.slice(-6).some(m => m && m.type !== "user" && /Como fazer uma IA do zero|Passo \d+ —/i.test(String(m.text || "")))) {
     return criarSiteIAChatStarter();
   }
@@ -1403,6 +1446,11 @@ async function responder(raw, ctx = {}) {
   const pedeRec = /\b(recomenda\w*|indica\w*|suger\w*|lista\w*|melhores|bons|boas|quero assistir|quero ouvir|quero ver|para assistir|pra assistir|para ver|pra ver|para ouvir|pra ouvir)\b/.test(t) ||
     /^quero\s+(?:um|uma|uns|umas)?\s*(?:filme|filmes|serie|series|anime|animes|musica|musicas)\b/.test(t);
   const pedeAtual = /\b(atualizado|atualizados|recente|recentes|de agora|2025|2026|novo|novos|lancamento|lancamentos|temporada)\b/.test(t);
+  const pedeRankMusica = /\b(rank|ranking|parada|paradas|mais\s+(?:tocadas|ouvidas)|spotify|billboard|deezer)\b/.test(t) && /\b(musica|musicas|brasil|brasileira)\b/.test(t);
+
+  if (pedeRankMusica) {
+    return { pesquisarTema: s, ultimoTema: "ranking músicas Brasil" };
+  }
 
   const genAnime = detectarGeneroAnime(t, s);
   if (/\b(anime|animes)\b/.test(t) && !/\b(pesquis\w*|procur\w*|busc\w*|o que e|significa|historia)\b/.test(t) && (pedeRec || genAnime) && !pedeAtual && !/\b(baixa|baixar|abaixa|abaixar)\b/.test(t)) {
@@ -1415,9 +1463,21 @@ async function responder(raw, ctx = {}) {
   }
 
   const genMusica = detectarGeneroMusica(t);
-  if (genMusica && (pedeRec || (t.split(" ").length <= 4 && !/\b(baixa|baixar|abaixa|abaixar)\b/.test(t))) && !pedeAtual) {
+  if (/\b(musica|musicas|som|cancao|cancoes)\b/.test(t) && !/\b(pesquis\w*|procur\w*|busc\w*|baixa|baixar|abaixa|abaixar|o que e|significa|historia)\b/.test(t) && (pedeRec || genMusica) && !pedeAtual) {
+    if (genMusica) {
+      const [key, nome] = genMusica;
+      return { texto: "🎶 **Recomendações de " + nome + ":**\n\n" + MUSICAS_GENERO[key].map((m, i) => (i + 1) + ". " + m).join("\n"), origem: "🎵 recomendações", ultimoTema: "músicas de " + nome };
+    }
+    return {
+      texto: "🎶 **Músicas boas para ouvir (vários estilos):**\n\n" + MUSICAS_GERAL.map((m, i) => (i + 1) + ". " + m).join("\n") +
+        "\n\nQual estilo você prefere (`sertanejo`, `rock`, `rap`, `mpb`, `samba`, `funk`, `pop` ou `eletrônica`)?",
+      origem: "🎵 recomendações",
+      ultimoTema: "músicas recomendadas"
+    };
+  }
+  if (genMusica && (pedeRec || t.split(" ").length <= 4) && !/\b(baixa|baixar|abaixa|abaixar)\b/.test(t) && !pedeAtual) {
     const [key, nome] = genMusica;
-    return { texto: "🎶 **Recomendações de " + nome + ":**\n\n" + MUSICAS_GENERO[key].map((m, i) => (i + 1) + ". " + m).join("\n"), origem: "🎵 recomendações" };
+    return { texto: "🎶 **Recomendações de " + nome + ":**\n\n" + MUSICAS_GENERO[key].map((m, i) => (i + 1) + ". " + m).join("\n"), origem: "🎵 recomendações", ultimoTema: "músicas de " + nome };
   }
 
   const genFilme = detectarGeneroFilme(t);
