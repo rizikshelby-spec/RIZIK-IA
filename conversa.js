@@ -1,7 +1,8 @@
-/* BACH AI 7.9 — Conversa Inteligente, Consciente & Empática
+/* BACH AI 7.9 — Conversa Inteligente, Sábia, Consciente & Empática (v3.5 Super Turbinada)
  * - Alinhada com brain.js?v=78 (mesma instância de memória da sessão).
- * - Aceita "musicas boas / filmes bons / animes bons" sem depender da ordem das palavras.
- * - Responde continuações curtas, desabafos, provocações leves e confirmações sem perder o contexto.
+ * - Preserva 100% do repertório original e expande para milhares de palavras em sabedorias,
+ *   provérbios comentados, parábolas, debates profundos, curiosidades, charadas e falas livres.
+ * - Validada contra falsos desvios ("bash" vs "bach", "o que é sabedoria?" e validador do editor ADM).
  */
 
 import { RizikBrain } from "./brain.js?v=78";
@@ -22,7 +23,7 @@ const norm = t => String(t || "").slice(0, 700).toLowerCase().normalize("NFD").r
   .replace(/\b(tendii+|entendii+)\b/g, "entendi")
   .replace(/\b(td|tdo)\b/g, "tudo")
   .replace(/\b(blz|blza)\b/g, "beleza")
-  .replace(/\b(obgd|obgda|obg)\b/g, "obrigado")
+  .replace(/\b(obgd|obgda|obg|obgdo)\b/g, "obrigado")
   .replace(/\b(vlw|vlws)\b/g, "valeu")
   .replace(/\bmelho\b/g, "melhor")
   .replace(/\bmuinto\b/g, "muito")
@@ -30,6 +31,10 @@ const norm = t => String(t || "").slice(0, 700).toLowerCase().normalize("NFD").r
   .replace(/\bq\b/g, "que")
   .replace(/\bnn\b/g, "nao")
   .replace(/\bss+\b/g, "sim")
+  .replace(/\b(tdbem|tudobem)\b/g, "tudo bem")
+  .replace(/\b(bomdia)\b/g, "bom dia")
+  .replace(/\b(boatarde)\b/g, "boa tarde")
+  .replace(/\b(boanoite)\b/g, "boa noite")
   .replace(/\beai+\b/g, "e ai")
   .replace(/[^a-z0-9\s]/g, " ")
   .replace(/\s+/g, " ")
@@ -51,8 +56,8 @@ function escolherSemRepetir(k, arr, ctx = {}) {
 }
 
 const ehEntradaSensivel = t =>
-  /^\/?(?:adm|admsenha|gerarhash|ghconfig|chave)\b/i.test(String(t || "").trim()) ||
-  /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{12,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z\-_]{20,}\b/.test(String(t || ""));
+  (/^\/?(?:adm|admsenha|gerarhash|ghconfig|chave)\b/i).test(String(t || "").trim()) ||
+  (/\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{12,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z\-_]{20,}\b/).test(String(t || ""));
 
 const CURIOSIDADES = [
   "🐙 O polvo tem três corações e sangue azul: dois bombeiam para as guelras e o terceiro para o corpo — e esse terceiro para de bater enquanto ele nada.",
@@ -63,7 +68,38 @@ const CURIOSIDADES = [
   "🪲 Um dos primeiros 'bugs' documentados na computação foi literalmente uma mariposa presa em um relé do Mark II, em 1947.",
   "🐍 Python não recebeu esse nome por causa da cobra: Guido van Rossum homenageou o grupo de comédia britânico Monty Python.",
   "⌨️ O JavaScript foi criado por Brendan Eich em 1995 em apenas 10 dias.",
-  "🌙 A Lua se afasta da Terra cerca de 3,8 cm por ano — aproximadamente a velocidade em que crescem as unhas."
+  "🌙 A Lua se afasta da Terra cerca de 3,8 cm por ano — aproximadamente a velocidade em que crescem as unhas.",
+  "🧠 Embora represente cerca de 2% do peso do corpo, o cérebro humano consome aproximadamente 20% de toda a energia que gastamos por dia.",
+  "🌊 Conhecemos e mapeamos melhor a superfície de Marte e da Lua do que o fundo dos oceanos terrestres em alta resolução.",
+  "🐝 As abelhas conseguem reconhecer padrões faciais humanos simples e se orientam usando o campo magnético da Terra e a posição do Sol.",
+  "⚡ Um único raio pode aquecer o ar ao redor a cerca de 30.000 °C — aproximadamente cinco vezes mais quente que a superfície do Sol.",
+  "🍯 O mel natural praticamente não estraga: potes de mel com mais de 3.000 anos encontrados em tumbas egípcias ainda estavam preservados.",
+  "🌳 Árvores em uma floresta trocam nutrientes e sinais químicos de alerta pelo solo através de redes de fungos conectadas às raízes.",
+  "🦈 Os tubarões existem nos oceanos há mais de 400 milhões de anos — antes mesmo de surgirem as árvores na Terra e os anéis de Saturno.",
+  "⏱️ Relógios em satélites de GPS precisam compensar a relatividade de Einstein todos os dias: sem esse ajuste, o mapa erraria quilômetros em poucas horas.",
+  "🧊 A água quente pode congelar mais rápido que a água fria em certas condições — fenômeno conhecido como efeito Mpemba.",
+  "🐋 O canto das baleias-jubarte viaja por centenas de quilômetros debaixo d'água e muda de 'melodia' ao longo das temporadas.",
+  "🌋 Mais de 75% dos vulcões ativos da Terra ficam submersos no fundo dos oceanos, longe dos nossos olhos.",
+  "🧬 Você compartilha cerca de 60% de semelhança genética básica com uma banana — prova de que toda vida na Terra usa blocos moleculares parecidos.",
+  "🦋 Borboletas sentem o gosto das folhas onde pousam através de receptores sensoriais localizados nas patas.",
+  "☀️ A luz que sai do núcleo do Sol pode levar dezenas de milhares de anos para chegar até a superfície solar, mas depois leva só 8 minutos e 20 segundos até a Terra.",
+  "🐬 Golfinhos dormem com apenas metade do cérebro desligada por vez, mantendo a outra metade alerta para subir e respirar.",
+  "📖 A Universidade de Oxford é mais antiga que o Império Asteca: já tinha ensino organizado no século XI, enquanto Tenochtitlán foi fundada em 1325.",
+  "🌵 Cactos fecham seus poros durante o dia quente e só absorvem gás carbônico à noite para não perder água por evaporação.",
+  "🌌 Há mais estrelas no universo observável do que grãos de areia somados de todas as praias e desertos da Terra.",
+  "🎵 Ouvir música que você ama libera dopamina no cérebro de forma semelhante a experiências recompensadoras como comer algo delicioso.",
+  "🐦 Os corvos conseguem guardar rancor de rostos humanos específicos por anos e até ensinar outros corvos a reconhecer quem os ameaçou.",
+  "⏳ Quando olhamos para estrelas distantes à noite, estamos literalmente olhando para o passado, porque a luz delas saiu há décadas ou milhares de anos.",
+  "💎 Chove diamantes nas profundezas de gigantes gasosos como Netuno e Urano, devido à pressão extrema sobre átomos de carbono.",
+  "🫀 Seu coração bate cerca de 100.000 vezes por dia, bombeando mais de 7.000 litros de sangue pelos vasos sanguíneos.",
+  "🦒 Girafas e seres humanos têm exatamente o mesmo número de vértebras no pescoço: sete — apenas bem maiores nelas.",
+  "🦉 As corujas têm penas especiais com bordas serrilhadas que quebram a turbulência do ar, tornando o voo praticamente silencioso.",
+  "🌍 A Antártida é o maior deserto do mundo: quase não chove lá, embora seja coberta por gelo acumulado há milhões de anos.",
+  "🍌 Bananas são naturalmente levemente radioativas por conterem potássio-40, mas você precisaria comer milhões de uma vez para fazer qualquer diferença.",
+  "🧲 A Terra funciona como um grande ímã gigante por causa do movimento de ferro líquido no seu núcleo externo — e esse campo protege nossa atmosfera dos ventos solares.",
+  "🐘 Elefantes conseguem reconhecer a própria imagem no espelho e demonstram comportamentos ligados à memória de grupo e luto por companheiros.",
+  "🌬️ Um furacão médio libera em um único dia mais energia térmica do que várias vezes o consumo elétrico mundial inteiro no mesmo período.",
+  "🔤 A palavra 'set' no dicionário inglês tradicional possui centenas de definições diferentes, sendo uma das palavras mais polissêmicas do idioma."
 ];
 
 const CHARADAS = [
@@ -73,14 +109,124 @@ const CHARADAS = [
   ["O que é, o que é: tem cidades, mas não tem casas; tem rios, mas não tem água?", "O mapa."],
   ["O que é, o que é: sempre vem, mas nunca chega?", "O amanhã."],
   ["O que é, o que é: quanto mais você divide com alguém, mais você tem?", "O conhecimento."],
-  ["O que é, o que é: tem várias chaves, mas não abre nenhuma porta?", "O teclado (ou piano)."]
+  ["O que é, o que é: tem várias chaves, mas não abre nenhuma porta?", "O teclado (ou piano)."],
+  ["O que é, o que é: anda com os pés na cabeça?", "O piolho."],
+  ["O que é, o que é: tem dentes, mas nunca morde nem come?", "O pente."],
+  ["O que é, o que é: quanto mais você olha no escuro, menos consegue enxergar, mas sem ele você também não lê nada?", "O olho (ou a luz)."],
+  ["O que é, o que é: sobe quando a chuva desce?", "O guarda-chuva."],
+  ["O que é, o que é: pertence a você, mas todo mundo usa mais do que você mesmo?", "O seu nome."],
+  ["O que é, o que é: passa diante do Sol e não faz sombra?", "O vento."],
+  ["O que é, o que é: tem pescoço, mas não tem cabeça; tem braços, mas não tem mãos?", "A camisa."],
+  ["O que é, o que é: nasce grande e morre pequeno?", "O lápis (ou a vela)."],
+  ["O que é, o que é: tem asas mas não voa, tem bico mas não bica?", "O bule."],
+  ["O que é, o que é: o que você quebra só de falar o nome dele?", "O silêncio."],
+  ["O que é, o que é: corre o tempo todo, tem leito, mas nunca dorme?", "O rio."],
+  ["O que é, o que é: entra na água e não se molha?", "A sombra (ou o reflexo)."],
+  ["O que é, o que é: tem coroa mas não é rei, tem escamas mas não é peixe?", "O abacaxi."],
+  ["O que é, o que é: tem olhos mas não enxerga nada?", "A agulha (ou a batata)."],
+  ["O que é, o que é: quanto mais você tira de mim, mais eu fico leve, mas se me encher de ar eu subo?", "O balão."],
+  ["O que é, o que é: não tem pés mas corre, não tem boca mas murmura, e nunca volta atrás?", "O tempo (ou o rio)."],
+  ["O que é, o que é: fica no meio da rua e nunca é atropelado?", "A letra U."],
+  ["O que é, o que é: se você me alimentar eu vivo, se me der água eu morro?", "O fogo."]
 ];
 let charadaAtual = null;
 
 const MOTIVACAO = [
   "Disciplina conta justamente nos dias em que não há empolgação. Um passo pequeno bem feito hoje vale mais do que um plano perfeito parado.",
   "Errar durante a construção não é sinal de incapacidade — é retorno direto do que ajustar na próxima tentativa.",
-  "Quando tudo parecer grande demais, isole só a próxima ação executável e resolva ela primeiro."
+  "Quando tudo parecer grande demais, isole só a próxima ação executável e resolva ela primeiro.",
+  "Consistência silenciosa vence intensidade passageira: fazer um pouco todo dia constrói resultados que pareciam impossíveis no início.",
+  "Você não precisa ter certeza de todo o caminho para dar o primeiro passo — basta enxergar o próximo metro com clareza.",
+  "Comparar o seu bastidor difícil com o palco editado dos outros só drena energia. Meça sua evolução em relação a quem você era há alguns meses.",
+  "Pausar para recuperar o fôlego não é desistir; é garantir que você continue inteiro para chegar até onde quer.",
+  "Ninguém nasce pronto em nada: quem hoje parece talentoso passou por centenas de horas invisíveis errando e ajustando o básico.",
+  "Não espere sentir confiança para agir — na maior parte das vezes, a confiança só nasce depois que você enfrenta a tarefa mesmo inseguro.",
+  "Uma escolha simples mantida por seis meses muda mais sua vida do que um plano grandioso abandonado na segunda semana.",
+  "Se o dia pesou e você só conseguiu fazer 20% do que planejou, esses 20% ainda são vitória contra a inércia.",
+  "A clareza não vem de pensar em círculos na cama; ela vem de testar na realidade, observar o retorno e corrigir a rota.",
+  "Proteger sua atenção é proteger sua vida: aquilo a que você dá suas horas vira o formato do seu futuro.",
+  "Você já superou dias que achava que não daria conta antes — o histórico da sua própria resistência prova mais do que o medo de hoje.",
+  "Gentileza consigo mesmo não é passar pano para desculpas; é falar consigo mesmo com o mesmo respeito que você teria com um amigo cansado.",
+  "Grandes viradas raramente acontecem num estalo cinematográfico — elas acontecem em manhãs comuns em que você escolhe não se sabotar.",
+  "Quando faltar motivação, reduza o atrito: prepare o ambiente na noite anterior para que o hábito certo seja o caminho mais fácil.",
+  "Se o plano falhou, mude o plano — nunca desista do objetivo só porque a primeira rota tinha buracos.",
+  "O progresso real quase sempre parece entediante no meio do processo; é exatamente aí que a maioria para e quem continua se destaca.",
+  "Não deixe a perfeição impedir o progresso: um projeto simples funcionando hoje ensina dez vezes mais que uma ideia perfeita na gaveta.",
+  "Cada habilidade difícil que você domina hoje já foi algo que você não fazia ideia de como começar um dia.",
+  "A sua versão futura agradece cada decisão em que você escolheu respeito próprio e preparo em vez de impulso."
+];
+
+const SABEDORIAS_VIDA = [
+  "🧭 **Sabedoria sobre Tempo & Paciência:**\nNem tudo o que demora está errado, e nem tudo o que acontece rápido é bênção. Muitas decisões ruins nascem da pressa de aliviar uma ansiedade imediata trocando o que constrói seu futuro pelo que distrai seu presente.",
+  "🗣️ **Sabedoria sobre Escuta & Silêncio:**\nQuem fala o tempo todo só repete o que já sabe; quem aprende a ouvir com atenção descobre intenções, detalhes e oportunidades que passam invisíveis para a maioria. Nem toda provocação merece resposta — o silêncio calmo economiza paz.",
+  "⚖️ **Sabedoria sobre Controle & Serenidade:**\nSofremos em dobro quando tentamos controlar o que não depende de nós — o passado já fechado, a reação dos outros, o tempo das coisas. Quando você concentra energia no que está nas suas mãos hoje, metade da angústia perde força.",
+  "🧱 **Sabedoria sobre Limites & Respeito Próprio:**\nDizer 'não' com educação não é falta de bondade; é o que garante que o seu 'sim' tenha valor verdadeiro. Quem aceita tudo para não desagradar acaba ressentido com pessoas que nem sabiam que estavam passando do limite.",
+  "🌱 **Sabedoria sobre Aprendizado & Humildade:**\nA pessoa mais difícil de ensinar é aquela que tem certeza de que já sabe tudo. Manter a humildade de perguntar, revisar os próprios erros e atualizar opiniões diante de fatos novos é um dos sinais mais raros de inteligência real.",
+  "💰 **Sabedoria sobre Dinheiro & Liberdade:**\nDinheiro bem cuidado não serve para impressionar desconhecidos; serve para comprar tranquilidade nas emergências, dignidade nas escolhas e tempo com quem importa. Riqueza começa quando seus gastos não sequestram sua paz.",
+  "🤝 **Sabedoria sobre Pessoas & Confiança:**\nObserve menos o que as pessoas prometem quando estão animadas e mais como elas agem quando estão contrariadas ou quando não têm nada a ganhar com você. Caráter aparece nos pequenos compromissos cumpridos.",
+  "🔥 **Sabedoria sobre Raiva & Impulso:**\nA raiva entrega energia rápida, mas péssima mira. Uma palavra dita no calor de cinco minutos pode custar anos de confiança. Respire, ganhe distância e só responda quando sua razão voltar ao comando.",
+  "🪞 **Sabedoria sobre Autocrítica & Maturidade:**\nMaturidade não é nunca errar — é parar de terceirizar toda culpa para o mundo e perguntar com honestidade: 'Qual parte disso eu alimentei e o que posso fazer diferente na próxima vez?'",
+  "🌊 **Sabedoria sobre Mudanças:**\nSegurar com força algo que já acabou (um ciclo, um hábito ruim, uma fase que fechou) fere mais as mãos do que soltar. Aceitar que algo mudou abre espaço para construir o próximo capítulo com lucidez.",
+  "🎯 **Sabedoria sobre Foco & Prioridades:**\nDizer 'sim' para dez projetos ao mesmo tempo é uma forma disfarçada de não concluir nenhum. Excelência nasce de escolher poucas coisas essenciais e sustentar atenção nelas até ficarem sólidas.",
+  "🧠 **Sabedoria sobre Pensamento Crítico:**\nNem todo pensamento que passa pela sua cabeça merece ser tratado como fato — principalmente tarde da noite ou quando você está exausto. Aprenda a questionar suas próprias conclusões antes de sofrer por cenários imaginários.",
+  "☀️ **Sabedoria sobre o Presente:**\nQuem vive preso no arrependimento de ontem ou no medo de amanhã perde o único lugar onde a vida realmente acontece: o dia de hoje. Cuide do futuro planejando com calma, mas esteja inteiro no que faz agora.",
+  "🛠️ **Sabedoria sobre Trabalho & Valor:**\nFazer bem feito mesmo quando ninguém está olhando constrói uma reputação silenciosa que abre portas anos depois. Capricho consistente é raro num mundo acostumado ao mínimo necessário.",
+  "❤️ **Sabedoria sobre Afeto & Convivência:**\nAs relações não quebram só por grandes traições; muitas vezes elas secam por pequenas indiferenças repetidas todos os dias. Um agradecimento sincero, presença real sem celular na mão e escuta sem ironia sustentam laços profundos.",
+  "🌧️ **Sabedoria sobre Dias Difíceis:**\nDias ruins distorcem a percepção do todo: quando a tempestade cai, parece que nunca mais vai abrir o sol. Lembre-se de que estados emocionais são como o clima — intensos, mas passageiros.",
+  "📚 **Sabedoria sobre Conhecimento vs Sabedoria:**\nConhecimento é acumular informações; sabedoria é saber qual informação usar, na hora certa, com a medida certa e sem perder a humanidade no caminho.",
+  "🪜 **Sabedoria sobre Crescimento:**\nSe todos ao seu redor sempre concordam com você, talvez você esteja num lugar confortável demais para crescer. Boas conversas incluem pessoas que respeitam você o suficiente para discordar com argumento.",
+  "🕊️ **Sabedoria sobre Perdão & Leveza:**\nGuardar rancor é tomar veneno esperando que o outro passe mal. Perdoar não significa esquecer nem voltar a confiar cegamente — significa recusar que o erro de alguém continue governando seus dias.",
+  "⚡ **Sabedoria sobre Energia & Descanso:**\nProdutividade sem descanso vira desgaste disfarçado de esforço. O arco que fica esticado o tempo inteiro perde a força; saber desligar na hora certa faz você voltar muito mais afiado.",
+  "🔍 **Sabedoria sobre Verdade:**\nUma verdade dita com cuidado dói por um instante, mas cura; uma mentira dita para agradar traz conforto por cinco minutos e cobra juros altos lá na frente.",
+  "🌟 **Sabedoria sobre Propósito:**\nVocê não precisa descobrir um grande propósito único para a vida inteira hoje. Basta ser útil no que está diante de você, aprender com curiosidade e deixar os lugares um pouco melhores do que encontrou.",
+  "🦁 **Sabedoria sobre Coragem & Medo:**\nCoragem não é ausência de medo — é agir de forma íntegra apesar do medo. Quem espera todo frio na barriga sumir antes de começar acaba assistindo à vida passar da plateia.",
+  "🌾 **Sabedoria sobre Gratidão & Contentamento:**\nAmbição saudável constrói o futuro sem desprezar o presente; ganância transforma qualquer conquista em insatisfação imediata. Agradeça pelo que já tem hoje enquanto trabalha pelo que quer melhorar.",
+  "🚪 **Sabedoria sobre Escolhas & Renúncias:**\nToda escolha verdadeira inclui uma renúncia: dizer sim para uma carreira, um projeto ou um relacionamento exige dizer não para dezenas de distrações paralelas. Quem quer manter todas as portas abertas o tempo todo não entra em nenhuma.",
+  "🏛️ **Sabedoria sobre Disciplina & Liberdade:**\nParece contraditório, mas disciplina diária cria liberdade: quem cuida do corpo, das finanças e dos estudos ganha opções reais no futuro; quem vive só pelo impulso do momento vira refém das urgências.",
+  "🧭 **Sabedoria sobre Amizade Verdadeira:**\nAmigos de verdade não são só os que riem junto na sexta à noite; são os que falam a verdade em particular quando você está errando e não somem quando a fase vira.",
+  "🪞 **Sabedoria sobre Solidão & Autoconhecimento:**\nQuem não suporta ficar meia hora em silêncio consigo mesmo acaba aceitando qualquer companhia só para preencher o vazio. Conhecer seus próprios valores protege você de relações rasas.",
+  "💬 **Sabedoria sobre Comunicação Clara:**\nMetade dos conflitos humanos nasce de expectativas não ditas: esperamos que o outro adivinhe o que sentimos e nos irritamos quando ele não adivinha. Clareza respeitosa evita mágoas silenciosas.",
+  "🔄 **Sabedoria sobre Erros & Recomeços:**\nErrar não apaga todo o caminho percorrido; só mostra onde o mapa precisava de correção. Quem aprende a cair sem se destruir levanta muito mais rápido e mais experiente.",
+  "🩺 **Sabedoria sobre Saúde & Longevidade:**\nQuem não reserva tempo para cuidar da saúde hoje, cedo ou tarde será obrigado a reservar tempo para cuidar da doença amanhã. Água, sono, movimento e comida de verdade são investimentos silenciosos.",
+  "⏳ **Sabedoria sobre Tempo & Finitude:**\nO recurso mais raro que existe não é dinheiro — dinheiro perdido pode ser refeito, mas uma hora desperdiçada nunca volta. Gaste seu tempo com atenção em quem e no que realmente importa.",
+  "🧘 **Sabedoria sobre Paz Interior:**\nPaz não é um lugar onde não existem problemas; é a capacidade de manter o centro estável mesmo quando há barulho e imprevistos ao redor.",
+  "👀 **Sabedoria sobre Inveja & Comparação:**\nQuando você admira o resultado de alguém e transforma isso em estudo, você cresce; quando transforma em ressentimento, você só paralisa. Cada árvore floresce em uma estação diferente.",
+  "🧱 **Sabedoria sobre Consistência:**\nUma gota d'água não fura a pedra pela força de um golpe, mas pela constância de nunca parar de cair no mesmo ponto. Pequenos avanços diários superam grandes arrancadas esporádicas.",
+  "🛡️ **Sabedoria sobre Críticas Alheias:**\nAntes de absorver uma crítica como verdade absoluta, pergunte três coisas: a pessoa entende do assunto? Ela realmente quer me ver crescer? O argumento traz algum fato útil? Se não, agradeça mentalmente e siga seu caminho."
+];
+
+const PROVERBIOS = [
+  "🏛️ *'Não nos perturbam as coisas em si, mas a opinião que formamos sobre elas.'* (Epicteto)\n💡 **Na prática:** dois eventos iguais geram reações opostas dependendo da interpretação. Mudar o ângulo mental já reduz metade do sofrimento.",
+  "🌿 *'A melhor época para plantar uma árvore foi há vinte anos. A segunda melhor época é agora.'* (Provérbio Chinês)\n💡 **Na prática:** lamentar o tempo perdido não muda o passado; começar hoje muda os próximos anos.",
+  "🌊 *'Águas calmas não formam bons marinheiros.'* (Provérbio Popular)\n💡 **Na prática:** fases fáceis são confortáveis, mas é lidando com imprevistos que você desenvolve casca, critério e autonomia.",
+  "🔨 *'Para quem só tem um martelo, todo problema parece prego.'* (Abraham Maslow)\n💡 **Na prática:** aprenda ferramentas e formas de pensar variadas; usar a mesma reação para tudo trava soluções simples.",
+  "🕯️ *'É melhor acender uma pequena vela do que passar a noite amaldiçoando a escuridão.'* (Provérbio)\n💡 **Na prática:** reclamar alivia por segundos; uma ação concreta de cinco minutos começa a resolver o problema.",
+  "🦅 *'Quem quer agradar a todo mundo acaba não sendo fiel nem a si mesmo.'* (Sêneca / Tradição Estoica)\n💡 **Na prática:** ter valores claros inevitavelmente vai desagradar quem esperava tirar vantagem ou controlar suas escolhas.",
+  "⏳ *'Devagar também é pressa quando o caminho exige firmeza.'* (Sabedoria Popular)\n💡 **Na prática:** fazer com atenção uma única vez leva menos tempo do que fazer correndo e ter que refazer três vezes.",
+  "🪞 *'Conhece-te a ti mesmo.'* (Inscrição de Delfos / Sócrates)\n💡 **Na prática:** entender seus gatilhos, limites e pontos fortes evita entrar em guerras que não são suas.",
+  "⚖️ *'A medida da inteligência de alguém se vê mais pelas perguntas que faz do que pelas respostas que decora.'* (Voltaire)\n💡 **Na prática:** curiosidade bem direcionada abre portas que nenhuma memorização mecânica alcança.",
+  "🌬️ *'Não se pode impedir que os pássaros da preocupação voem sobre a cabeça, mas pode-se impedir que façam ninho nos cabelos.'* (Provérbio)\n💡 **Na prática:** pensamentos ruins surgem naturalmente; o que você escolhe é se vai alimentá-los por horas ou deixá-los passar.",
+  "🧱 *'Roma não foi construída em um dia, mas colocavam tijolos nela todas as horas.'* (Adaptado)\n💡 **Na prática:** resultados sólidos pedem ritmo contínuo, não milagres instantâneos.",
+  "🤝 *'Se quer ir rápido, vá sozinho; se quer ir longe, vá acompanhado.'* (Provérbio Africano)\n💡 **Na prática:** autonomia resolve rápido o curto prazo, mas alianças leais sustentam projetos grandes."
+];
+
+const PARABOLAS = [
+  "📜 **Parábola dos Dois Lobos:**\nUm ancião contou ao neto que dentro de cada pessoa vivem dois lobos em conflito: um alimentado por raiva, inveja, medo e ressentimento; o outro por serenidade, coragem, verdade e bondade. O neto perguntou: *'Qual deles vence?'* O avô respondeu: ***'Aquele que você alimenta todos os dias.'***\n\n💡 *Lição:* nossos pensamentos e hábitos repetidos definem qual lado cresce mais forte.",
+  "📜 **Parábola da Xícara Cheia:**\nUm estudioso visitou um mestre para aprender sobre sabedoria, mas não parava de falar o quanto já sabia. O mestre começou a servir chá na xícara do visitante e continuou despejando mesmo depois de transbordar. O visitante gritou: *'Está cheia, não cabe mais!'* O mestre sorriu: ***'Assim está sua mente. Como posso te ensinar algo novo se você não esvazia a xícara primeiro?'***\n\n💡 *Lição:* aprender de verdade exige suspender a vaidade e ouvir com mente aberta.",
+  "📜 **Parábola das Pedras no Caminho:**\nUm rei colocou uma pedra enorme no meio da estrada e ficou observando. Vários viajantes reclamaram do rei e desviaram. Até que um camponês parou, empurrou a pedra com muito esforço para fora da pista e encontrou debaixo dela um saco com moedas e um bilhete: *'O obstáculo no caminho é o próprio caminho.'*\n\n💡 *Lição:* problemas que a maioria evita costumam esconder as melhores oportunidades de crescimento.",
+  "📜 **Parábola do Bambu Chinês:**\nDepois de plantar a semente do bambu, você rega e aduba por cinco anos inteiros sem ver quase nada acima da terra. Quem não conhece desiste no segundo ano. Mas no quinto ano, em poucas semanas, ele cresce dezenas de metros — porque nos primeiros anos estava construindo raízes profundas para sustentar tudo.\n\n💡 *Lição:* progresso invisível ainda é progresso; a base vem antes da altura.",
+  "📜 **Parábola do Copo d'Água:**\nUma professora levantou um copo meio cheio e perguntou quanto pesava. Os alunos chutaram gramas. Ela respondeu: *'O peso absoluto quase não importa; importa quanto tempo eu o seguro. Por um minuto é leve; por uma hora dói o braço; por um dia inteiro paralisa.'*\n\n💡 *Lição:* preocupações não pesam só pelo tamanho, mas pelo tempo que você insiste em carregá-las sem soltar.",
+  "📜 **Parábola da Janela Limpa:**\nUm casal mudou-se para uma casa nova. Toda manhã a esposa olhava a vizinha estender roupas e dizia: *'Nossa, aquela roupa está suja, ela não sabe lavar.'* Dias depois, olhou e se espantou: *'Finalmente a vizinha aprendeu a lavar bem!'* O marido respondeu: ***'Na verdade, acordei mais cedo hoje e limpei o vidro da nossa janela.'***\n\n💡 *Lição:* muitas vezes julgamos o mundo através das nossas próprias lentes cansadas ou sujas antes de olhar para dentro.",
+  "📜 **Parábola do Barqueiro & do Sábio:**\nUm acadêmico entrou num barco e perguntou ao barqueiro se ele conhecia filosofia, história ou geografia. O barqueiro disse que não. O acadêmico comentou: *'Então você desperdiçou metade da vida.'* Minutos depois veio uma tempestade e o barco começou a afundar. O barqueiro perguntou: ***'O senhor sabe nadar?'***\n\n💡 *Lição:* teoria sem preparo prático para a realidade falha justamente na hora da tempestade.",
+  "📜 **Parábola das Duas Sementes:**\nDuas sementes caíram na mesma terra úmida. A primeira disse: *'Quero crescer! Quero sentir o sol e estender raízes!'* — e enfrentou o escuro do solo até romper a superfície. A segunda disse: *'Tenho medo de que os insetos comam minhas raízes ou que o frio queime meus brotos; vou esperar um momento sem risco.'* Enquanto esperava, um pássaro a encontrou e a engoliu.\n\n💡 *Lição:* esperar o cenário perfeito sem risco nenhum muitas vezes é o maior risco de todos."
+];
+
+const PERGUNTAS_REFLEXAO = [
+  "🤔 **Pergunta para pensar:** Se você pudesse mandar um conselho honesto de três linhas para você mesmo de cinco anos atrás, o que diria?",
+  "🤔 **Pergunta para pensar:** Qual problema você está adiando há semanas que, se fosse resolvido hoje em 20 minutos, te daria um alívio enorme?",
+  "🤔 **Pergunta para pensar:** Você está trabalhando mais no que realmente importa para o seu futuro ou apenas apagando incêndios urgentes dos outros?",
+  "🤔 **Pergunta para pensar:** Se ninguém pudesse saber ou aplaudir o que você faz, o que você continuaria fazendo mesmo assim?",
+  "🤔 **Pergunta para pensar:** Qual hábito pequeno da sua rotina atual mais ajuda você — e qual mais sabota sua energia?"
 ];
 
 const FRASES_ALEATORIAS = [
@@ -88,9 +234,25 @@ const FRASES_ALEATORIAS = [
   "Regra prática de foco: se uma tarefa leva menos de dois minutos, resolver na hora evita acúmulo mental.",
   "A luz do Sol leva cerca de 8 minutos e 20 segundos para chegar até a Terra.",
   "Você pode ensinar respostas ou atalhos novos usando `ensine: pergunta => resposta`.",
-  "No Termux, manter `pkg update && pkg upgrade -y` evita a maioria dos conflitos de pacotes."
+  "No Termux, manter `pkg update && pkg upgrade -y` evita a maioria dos conflitos de pacotes.",
+  "Antes de tomar uma decisão importante com raiva ou cansaço, espere dormir uma noite — a clareza muda completamente.",
+  "Explicar um assunto em voz alta como se estivesse ensinando alguém é uma das formas mais rápidas de descobrir o que você realmente entendeu.",
+  "Em finanças pessoais, pagar a fatura total do cartão e ter uma reserva básica de emergência vale mais que qualquer atalho arriscado.",
+  "Você pode testar qualquer código JavaScript isolado direto aqui no chat com `/executar`.",
+  "Quando um problema parece travado, escrever exatamente o que está dando errado em uma frase costuma revelar metade da solução.",
+  "Ler um livro ou artigo difícil por 15 páginas por dia soma mais de 5.000 páginas em um ano.",
+  "Não confunda movimento com progresso: estar ocupado o dia todo sem prioridade clara só gera cansaço.",
+  "Se você não decide como usar suas primeiras horas do dia, as notificações do celular decidem por você.",
+  "A qualidade das suas perguntas costuma definir a qualidade das respostas que você recebe na vida.",
+  "Guardar o histórico do que funcionou e do que falhou economiza anos de repetição de erros.",
+  "Um ambiente organizado reduz a fadiga mental antes mesmo de você começar a trabalhar.",
+  "Descanse antes de quebrar: prevenção custa menos energia do que reconstrução.",
+  "Falar menos sobre planos ainda verdes e mostrar mais trabalho pronto preserva foco e motivação.",
+  "Quem aprende a controlar o impulso nos primeiros 10 segundos evita metade das brigas inúteis da vida.",
+  "Qualquer grande habilidade começa como algo estranho e desajeitado nas primeiras semanas de prática.",
+  "A clareza do seu 'não' protege o valor do seu 'sim'.",
+  "Cuidar do sono, da água e do movimento diário melhora humor, foco e paciência muito mais do que parece."
 ];
-
 const MUSICAS_BR = {
   mpb: "🎵 **MPB / Clássicos Brasileiros:**\n1. Tim Maia — Gostava Tanto de Você\n2. Djavan — Oceano\n3. Chico Buarque — Construção\n4. Elis Regina & Tom Jobim — Águas de Março\n5. Marisa Monte — Ainda Bem",
   rock: "🎸 **Rock Nacional:**\n1. Legião Urbana — Tempo Perdido\n2. Charlie Brown Jr. — Dias de Luta, Dias de Glória\n3. Skank — Vou Deixar\n4. Capital Inicial — Primeiros Erros",
@@ -140,7 +302,17 @@ const SABER = [
   [/\b(traduzir|traducao|idiomas|linguas|ingles|espanhol|frances|italiano|alemao|japones)\b/,
    "Sim — traduzo mais de 15 idiomas. Ex.: `como se diz obrigado em japonês?`."],
   [/\b(desenhar|desenho|imagem|imagens|foto|fotos)\b/,
-   "Analiso dimensões, iluminação, cores predominantes e leio textos em imagens/prints via OCR (e busco fotos livres com `baixar foto de ...`)."]
+   "Analiso dimensões, iluminação, cores predominantes e leio textos em imagens/prints via OCR (e busco fotos livres com `baixar foto de ...`)."],
+  [/\b(saude|primeiros socorros|imc|agua|calorias|bem estar)\b/,
+   "Sim — oriento primeiros socorros básicos, sintomas comuns (educativo) e calculo IMC (`/imc`), água diária (`/agua`) e calorias (`/calorias`)."],
+  [/\b(financas|dinheiro|juros|investimento|orcamento|economia)\b/,
+   "Sim — calculo juros simples/compostos (`/juros`), explico CDI, Tesouro Direto, reserva de emergência e regra 50-30-20."],
+  [/\b(viagem|viagens|roteiro|mapa|localizacao|gps)\b/,
+   "Sim — monto planos completos de viagem (inclusive adaptados para moto, carro ou econômico) e localizo lugares no Google Maps e Waze."],
+  [/\b(receita|receitas|comida|cozinhar|culinaria)\b/,
+   "Sim — passo receitas completas passo a passo (miojo turbinado, strogonoff, lámen, shawarma, tacos, arroz soltinho e muito mais) ou busco pratos novos na web!"],
+  [/\b(sabedoria|filosofia|conselho|conselhos|reflexao|parabola)\b/,
+   "Sim — posso compartilhar sabedorias práticas, provérbios comentados, parábolas ou conversar sobre decisões difíceis e dilemas do dia a dia."]
 ];
 
 const SAUD = {
@@ -159,10 +331,10 @@ function estaSerioOuBravo(ctx, texto) {
   if (/\b(burr[oa]|pqp|crlh|merda|porra|idiota|inutil|lixo|errou|errando|errado|ruim|nada a ver|nunca entende|odio|ta erra|falhas|triste|demitid[oa]|mandad[oa] embora)\b/.test(t)) return true;
   const h = Array.isArray(ctx.history) ? ctx.history : [];
   const ultUsers = h.filter(x => x && x.type === "user" && x.text).slice(-2);
-  return ultUsers.some(u => /\b(burr[oa]|pqp|crlh|errou|errado|nada a ver|nunca entende|nao entende|triste|odio|ta erra|demitid[oa]|mandad[oa] embora)\b/.test(norm(u.text)));
+  return ultUsers.some(u => (/\b(burr[oa]|pqp|crlh|errou|errado|nada a ver|nunca entende|nao entende|triste|odio|ta erra|demitid[oa]|mandad[oa] embora)\b/).test(norm(u.text)));
 }
 
-const RE_NOISE_MEM = /^(?:oi|ola|ok|sim|nao|aham|uhum|beleza|e ai|tudo bem|bom dia|boa tarde|boa noite|obrigado|valeu|tchau|certo|legal|errou|errado|errada|outro erro|oxe|ue|uai|o deus|burr.*|pqp|crlh|nada a ver|ta respondendo|sim mas falei.*|nao foi isso.*|resolva|resolve|analiza.*|analisa.*|e o que eu disse.*|o que eu disse.*|sair|ela nao sabe.*|fala mais|continua|erros)$/;
+const RE_NOISE_MEM = /^(?:oi|ola|ok|sim|nao|aham|uhum|beleza|e ai|tudo bem|bom dia|boa tarde|boa noite|obrigado|valeu|tchau|certo|legal|errou|errado|errada|outro erro|oxe|ue|uai|o deus|burr.*|pqp|crlh|nada a ver|ta respondendo|sim mas falei.*|nao foi isso.*|resolva|resolve|analiza.*|analisa.*|e o que eu disse.*|o que eu disse.*|sair|ela nao sabe.*|fala mais|continua|erros|esqueceu|voce esqueceu|vc lembra.*|lembra.*)$/;
 
 function extrairMemoriaDoChat(ctx) {
   const h = Array.isArray(ctx.history) ? ctx.history : [];
@@ -183,7 +355,7 @@ function extrairMemoriaDoChat(ctx) {
       continue;
     }
     const nf = norm(f);
-    if (!nf || nf.length < 4 || RE_NOISE_MEM.test(nf) || /^\/[a-z]+/i.test(f)) continue;
+    if (!nf || nf.length < 4 || RE_NOISE_MEM.test(nf) || (/^\/[a-z]+/i).test(f)) continue;
 
     if (/\b(gosto|adoro|curto|moro|trabalho|trabalhava|turno|estudo|criando|fazendo|comprei|briguei|tenho \d+ anos|meu nome|favorit|demitid|mandado embora)\b/.test(nf)) {
       if (!fatosMencionados.includes(f)) fatosMencionados.push(f.slice(0, 95));
@@ -214,6 +386,7 @@ function resumoSessaoCompleta(ctx, apenasChatAtual = false) {
 
   if (mem.perf.userName) linhas.push("• **Seu nome:** " + mem.perf.userName);
   if (mem.perf.city) linhas.push("• **Cidade:** " + mem.perf.city);
+  if (mem.perf.profession) linhas.push("• **Profissão:** " + mem.perf.profession);
   if (mem.perf.workShift) linhas.push("• **Trabalho / turno:** " + mem.perf.workShift);
   if (mem.situation?.resumo) linhas.push("• **Situação citada:** " + mem.situation.resumo);
   if (mem.perf.likes?.length) linhas.push("• **Gostos salvos:** " + mem.perf.likes.slice(-5).join(", "));
@@ -231,6 +404,20 @@ function resumoSessaoCompleta(ctx, apenasChatAtual = false) {
     return "Nesta conversa ainda não falamos de nenhum assunto longo — pode mandar sua pergunta ou tema agora!";
   }
   return "🧠 **O que lembro sobre você e esta conversa:**\n\n" + linhas.join("\n");
+}
+
+function buscarSabedoriaPorTema(t, ctx) {
+  const mTema = t.match(/\bsabedoria\s+(?:sobre|de|do|da|para|pra)\s+(.+)$/);
+  if (mTema) {
+    const alvo = mTema[1].trim();
+    const palavras = alvo.split(" ").filter(w => w.length >= 3);
+    const achada = SABEDORIAS_VIDA.find(s => {
+      const sn = norm(s);
+      return palavras.some(w => sn.includes(w));
+    });
+    if (achada) return achada + "\n\n*(Se quiser outra reflexão, peça `outra sabedoria` ou `provérbio`.)*";
+  }
+  return escolherSemRepetir("sabedoria-vida", SABEDORIAS_VIDA, ctx) + "\n\n*(Quer outra? Peça `outra sabedoria`, `provérbio` ou `parábola`.)*";
 }
 
 const TEMAS_ARGUMENTO = [
@@ -286,6 +473,131 @@ const TEMAS_ARGUMENTO = [
     re: /\b(a vida|vida (?:e|eh|ta|esta) dificil|sentido d[aeo] tudo|porque tudo da errado|nada da certo|cansado de tudo|desistir de tudo)\b/,
     resp: () =>
       "Quando várias coisas apertam juntas, a exaustão cria a impressão de que nada anda — mas isso costuma ser cansaço acumulado falando. Nessas horas ajuda reduzir o escopo para o que precisa ser resolvido hoje. O que pesou mais recentemente?"
+  },
+  {
+    re: /\b(medo de errar|medo de tentar|medo de falhar|e se der errado|medo de comecar|inseguro|insegura)\b/,
+    resp: () =>
+      "O medo de errar costuma crescer quando a gente enxerga o primeiro passo como definitivo. Na prática, quase toda tentativa inicial é só um teste reversível — você ajusta no caminho conforme vê o resultado real. O que você está querendo começar?"
+  },
+  {
+    re: /\b(me comparo|comparacao|todo mundo na frente|estou atrasado na vida|to atrasado na vida|inveja)\b/,
+    resp: () =>
+      "Cada pessoa parte de condições, tempos e oportunidades diferentes — comparar a sua caminhada real com os melhores recortes da vida dos outros sempre gera distorção. O parâmetro justo é se você está um passo mais estruturado do que estava há seis meses."
+  },
+  {
+    re: /\b(recomecar|comecar do zero|mudar de vida|mudanca de fase|nao sei o que fazer da vida|to perdido|estou perdido|estou perdida)\b/,
+    resp: () =>
+      "Recomeçar assusta porque mistura perda do que era familiar com incerteza do novo. Um bom jeito de tirar o peso é separar em três áreas simples: **o que mantém as contas em pé agora**, **o que você quer aprender** e **o que precisa cortar da rotina**. Qual dessas três está pesando mais hoje?"
+  },
+  {
+    re: /\b(ninguem me entende|ninguem me valoriza|nao reconhecem|me sinto usado|me sinto usada|faco tudo pelos outros)\b/,
+    resp: () =>
+      "Doar esforço sem retorno nem reconhecimento desgasta muito — principalmente quando você está sempre disponível e os outros tratam isso como obrigação. Muitas vezes, o primeiro ajuste não é esperar que mudem sozinhos, e sim colocar **limites claros** e guardar energia para quem retribui com respeito. Isso está acontecendo no trabalho ou na vida pessoal?"
+  },
+  {
+    re: /\b(critica|criticas|julgamento|opiniao dos outros|o que vao pensar|falando mal de mim|fofoca)\b/,
+    resp: () =>
+      "A opinião alheia pesa demais quando tentamos agradar quem não paga nossas contas nem vive nossas consequências. Separe o conselho de quem realmente constrói algo e quer seu bem do barulho de quem só comenta da arquibancada."
+  },
+  {
+    re: /\b(mundo injusto|tudo injusto|injustica|pessoa ruim se da bem|gente boa sofre)\b/,
+    resp: () =>
+      "É frustrante ver gente agindo sem escrúpulos passar ilesa no curto prazo. O que sustenta a integridade não é a garantia de recompensa imediata, e sim o fato de você conseguir dormir em paz com quem é e construir relações baseadas em confiança verdadeira."
+  },
+  {
+    re: /\b(fracassei|sou um fracasso|falhei de novo|tentei e deu errado|nao sirvo pra nada|nao consigo aprender)\b/,
+    resp: () =>
+      "Um resultado ruim mede a **estratégia daquela tentativa**, não o seu valor como pessoa. Quase todo avanço real vem de ajustar método, ferramenta ou ritmo depois de bater na parede. Qual parte específica travou?"
+  },
+  {
+    re: /\b(familia dificil|briga em casa|pais nao entendem|conflito em casa|ambiente pesado em casa)\b/,
+    resp: () =>
+      "Conflito dentro de casa drena mais porque não dá para simplesmente virar a esquina e esquecer. Proteger sua calma com conversas objetivas (sem tentar vencer discussões no grito) e buscar autonomia aos poucos ajuda a respirar melhor."
+  },
+  {
+    re: /\b(estresse|burnout|esgotamento|cabeca cheia|nao consigo desligar|muita pressao|sobrecarregado|sobrecarregada)\b/,
+    resp: () =>
+      "Cabeça cheia o tempo todo é sinal de que você está carregando decisões em aberto sem descarregar no papel nem fazer pausas reais. Tente tirar da mente tudo que está pendente em uma lista curta e escolher só **uma** prioridade para fechar hoje."
+  },
+  {
+    re: /\b(pressa|ansioso pelo resultado|quero tudo rapido|demora demais|sem paciencia)\b/,
+    resp: () =>
+      "Querer resultado rápido em coisas que levam tempo cria uma impaciência que faz muita gente abandonar o caminho exatamente antes de começar a colher. Foque em medir a execução da semana, não o resultado final todo dia."
+  },
+  {
+    re: /\b(gratidao|sou grato|sou grata|valorizar o que tenho|coisas simples)\b/,
+    resp: () =>
+      "Perceber valor no que já está funcionando hoje — saúde, teto, alguém com quem contar, capacidade de aprender — não impede você de buscar crescer, mas impede que a busca pelo amanhã roube a paz de agora."
+  },
+  {
+    re: /\b(liberdade|independencia|morar sozinho|sair da casa dos pais|ter meu proprio dinheiro)\b/,
+    resp: () =>
+      "Independência real é construída com três pilares: **renda previsível**, **controle básico de gastos** e **capacidade de resolver os próprios imprevistos**. Cada passo pequeno que aumenta sua autonomia reduz o peso de depender da aprovação dos outros."
+  },
+  {
+    re: /\b(mentira|mentiram pra mim|verdade doi|descobri uma mentira|falsidade)\b/,
+    resp: () =>
+      "Descobrir uma mentira dói na hora porque desmonta uma expectativa, mas também traz um ganho silencioso: **realidade**. É melhor lidar com uma verdade desconfortável do que continuar investindo tempo em algo ilusório."
+  },
+  {
+    re: /\b(solitude|ficar sozinho e bom|gosto de ficar sozinho|prefiro ficar na minha)\b/,
+    resp: () =>
+      "Saber ficar bem na própria companhia é sinal de equilíbrio, não de defeito. Existe uma diferença grande entre **solidão** (sentir falta de conexão) e **solitude** (escolher silêncio para organizar as ideias e recarregar)."
+  },
+  {
+    re: /\b(proposito|sentido da minha vida|pra que eu to aqui|vazio existencial)\b/,
+    resp: () =>
+      "Muita gente trava procurando um propósito grandioso pronto, quando na prática o sentido vai sendo montado enquanto você **aprende algo útil**, **cuida de pessoas importantes** e **assume responsabilidade pelo próprio caminho**."
+  },
+  {
+    re: /\b(futuro|medo do futuro|como vai ser o futuro|inseguranca do amanha)\b/,
+    resp: () =>
+      "O futuro assusta quando tentamos prever todos os cenários ruins de uma vez só. O melhor antídoto contra o medo do amanhã é construir **capacidade de adaptação hoje**: aprender habilidades úteis, cuidar da saúde e manter uma reserva básica."
+  },
+  {
+    re: /\b(paciencia|como ter paciencia|perco a paciencia rapido|me irrito facil)\b/,
+    resp: () =>
+      "Paciência não é aceitar tudo passivamente — é conseguir segurar os primeiros 10 segundos de impulso para não reagir de um jeito que você vai ter que consertar depois. Sono ruim e fome costumam cortar nossa paciência pela metade."
+  },
+  {
+    re: /\b(chefe chato|patrao chato|colega folgado|ambiente toxico|trabalho toxico)\b/,
+    resp: () =>
+      "Lidar com ambiente tóxico no trabalho pede estratégia fria: documente combinados por escrito, cumpra sua parte sem alimentar fofoca e — se não houver chance real de mudança — use o tempo fora do expediente para preparar sua saída com calma."
+  },
+  {
+    re: /\b(nao tenho tempo|falta tempo|rotina baguncada|dia nao rende|sem tempo pra nada)\b/,
+    resp: () =>
+      "Quando o dia parece curto demais, quase sempre o tempo está vazando em três ralos: interrupções sem filtro, tarefas começadas sem terminar e tentar fazer tudo sem ordem. Defina **três blocos claros por dia** e proteja o primeiro antes de abrir mensagens."
+  },
+  {
+    re: /\b(autoestima|me cobro demais|cobranca excessiva|nao me acho suficiente|me sinto incapaz)\b/,
+    resp: () =>
+      "Autocobrança extrema se disfarça de exigência por excelência, mas na prática costuma paralisar. Trate seus erros como dados de ajuste, não como sentença sobre quem você é — e reconheça os passos reais que você já sustenta."
+  },
+  {
+    re: /\b(pessoa toxica|gente toxica|como lidar com gente dificil|afastar pessoas)\b/,
+    resp: () =>
+      "Com pessoas difíceis que drenam sua energia, discutir para provar quem está certo raramente funciona. O método mais eficaz é reduzir acesso: respostas curtas, educação firme, menos exposição da sua vida pessoal e distância saudável."
+  },
+  {
+    re: /\b(saudade|sinto falta|perdi alguem|luto|saudades de)\b/,
+    resp: () =>
+      "Saudade é o preço que a gente paga por ter vivido algo ou conhecido alguém que realmente importou. Não precisa tentar apagar a lembrança à força — com o tempo, a dor aguda vai cedendo espaço para um carinho mais sereno."
+  },
+  {
+    re: /\b(aprendizado lento|demoro para aprender|nao entra na cabeca|dificuldade de aprender)\b/,
+    resp: () =>
+      "Aprender devagar no início não significa falta de capacidade — muitas vezes quem demora um pouco mais para montar a base constrói um entendimento muito mais sólido depois. Troque leitura passiva por prática curta e repetição em dias alternados."
+  },
+  {
+    re: /\b(natureza humana|ser humano|as pessoas sao estranhas|por que as pessoas fazem isso)\b/,
+    resp: () =>
+      "O comportamento humano mistura razão com medo, hábito e busca de pertencimento. Muita gente não age por maldade calculada, mas por insegurança, pressa ou repetição automática do que aprendeu sem questionar."
+  },
+  {
+    re: /\b(escolha dificil|encruzilhada|decisao importante|nao sei qual caminho seguir)\b/,
+    resp: () =>
+      "Em uma encruzilhada difícil, faça duas perguntas práticas:\n1. **Daqui a 2 anos**, de qual escolha você provavelmente teria mais orgulho?\n2. Qual opção tem **custo de reversão menor** se precisar corrigir depois?\n\nSe quiser colocar as opções na mesa aqui, comparamos ponto por ponto."
   }
 ];
 
@@ -302,7 +614,7 @@ function dialogoArgumentativo(t, raw) {
   const mOp = t.match(/^(?:qual (?:e )?a sua opiniao sobre|o que (?:voce|vc) acha d[eoa]s?|vale a pena|voce concorda (?:que|com)|por que as pessoas)\s+(.+)$/);
   if (mOp) {
     const temaOp = mOp[1].replace(/[?!.]+$/, "").trim();
-    if (temaOp.length >= 3 && !/\b(voce|bach|seu nome)\b/.test(temaOp)) {
+    if (temaOp.length >= 3 && !(/\b(voce|bach|seu nome)\b/).test(temaOp)) {
       return "Sobre **" + temaOp + "**, costuma fazer sentido avaliar três ângulos: o benefício prático imediato, o custo escondido ao longo do tempo e se isso combina com o seu momento atual.\n\nVocê está pensando em aplicar na prática ou perguntando por curiosidade?";
     }
   }
@@ -354,7 +666,7 @@ function responderContextoSituacional(t, raw, ctx, sess) {
   }
 
   if (/\b(turno|trabalh\w*|escala|expediente|patrao|chefe|servico|empresa|trampo)\b/.test(t)) {
-    if (sit?.tipo === "trabalho_turno" && sit.turnoAntigo && sit.turnoNovo && /\b(trabalhava|antes|noite|madrugada|dia)\b/.test(t) && sit.turnoAntigo !== sit.turnoNovo) {
+    if (sit?.tipo === "trabalho_turno" && sit.turnoAntigo && sit.turnoNovo && (/\b(trabalhava|antes|noite|madrugada|dia)\b/).test(t) && sit.turnoAntigo !== sit.turnoNovo) {
       return "Faz sentido ficar incomodado: sair da " + sit.turnoAntigo +
         " para o turno do " + sit.turnoNovo + " desregula sono e rotina fora do trabalho. Essa troca é definitiva ou ainda há espaço para negociar?";
     }
@@ -365,7 +677,7 @@ function responderContextoSituacional(t, raw, ctx, sess) {
       return "Quando o ambiente ou ritmo no trabalho fica pesado assim, vai drenando aos poucos. O que mais está desgastando lá — a carga de trabalho, o horário ou a convivência?";
     }
     if (/\b(indo trabalhar|vou trabalhar|no trabalho|cheguei do trabalho|sai do trabalho)\b/.test(t)) {
-      return /\b(cheguei|sai)\b/.test(t)
+      return (/\b(cheguei|sai)\b/).test(t)
         ? "Mais um expediente encerrado. Como foi por lá hoje?"
         : "Bom trabalho por aí. Que o turno corra tranquilo.";
     }
@@ -418,9 +730,24 @@ function responderPerguntaPendente(t, raw, ctx, sess) {
     return "Tranquilo! Fechamos esse assunto então. Quando quiser falar de outra coisa, é só mandar.";
   }
 
+  if (/sobre o que|interessa mais|falar hoje|quer conversar/.test(qBot)) {
+    if (/^(?:tecnologia|ia|inteligencia artificial)$/.test(t)) {
+      RizikBrain.updateSessionState?.({ lastBotQuestion: "" });
+      return "Boa escolha! Você curte acompanhar o lado técnico (como redes neurais e apps), novidades de gadgets ou o impacto da IA no trabalho?";
+    }
+    if (/^(?:filosofia|sabedoria|reflexao)$/.test(t)) {
+      RizikBrain.updateSessionState?.({ lastBotQuestion: "" });
+      return buscarSabedoriaPorTema("sabedoria", ctx);
+    }
+    if (/^(?:trabalho|projetos|projeto)$/.test(t)) {
+      RizikBrain.updateSessionState?.({ lastBotQuestion: "" });
+      return "Massa! Você está tocando algum projeto próprio agora (tipo site, app ou negócio) ou pensando em ideias novas para começar?";
+    }
+  }
+
   if (/tentando programar|programar algo no celular|escolhendo por qual linguagem|termux/.test(qBot)) {
     RizikBrain.updateSessionState?.({ lastBotQuestion: "" });
-    if (/\b(ja tentei|tentei|sim|ja|usei|mexi|fiz)\b/.test(t) && !/\b(nao|nunca)\b/.test(t)) {
+    if (/\b(ja tentei|tentei|sim|ja|usei|mexi|fiz)\b/.test(t) && !(/\b(nao|nunca)\b/).test(t)) {
       return "Que massa! E como foi a experiência pelo celular? Você usou **Termux** ou **Acode**, ou travou em alguma parte específica?";
     }
     if (/\b(ainda nao|nao tentei|nunca|nao|escolhendo|comecar)\b/.test(t)) {
@@ -449,7 +776,7 @@ function responderPerguntaPendente(t, raw, ctx, sess) {
     }
     if (/^(?:sim|tudo(?:\s+(?:sim|bem|certo|bom|otimo|tranquilo|de boa))?|bem|otim[oa]|tranquil[oa]|de boa|suave|beleza|indo|nada(?:\s+demais)?)(?:\s*,?\s*(?:e\s+(?:ai|por ai|voce|com voce|o seu|o teu|a sua)))?$/.test(t)) {
       RizikBrain.updateSessionState?.({ lastBotQuestion: "" });
-      return /\be\s+(?:ai|por ai|voce|com voce|o seu|o teu|a sua)$/.test(t)
+      return (/\be\s+(?:ai|por ai|voce|com voce|o seu|o teu|a sua)$/).test(t)
         ? "O meu está ótimo também" + (ctx.nome ? ", " + ctx.nome : "") + "! Em que posso te ajudar hoje?"
         : "Que bom! Se surgir alguma dúvida, projeto ou assunto para conversar, é só falar.";
     }
@@ -503,10 +830,66 @@ function entenderFalaLivre(t, raw, ctx, serio) {
     return null;
   }
 
+  const n = ctx.nome ? ", " + ctx.nome : "";
+
   if (/^(?:sua mae|tua mae|teu pai|seu pai|vai se ferrar|vai tomar no cu|fdp)$/.test(t)) {
     return serio
       ? "Sem perder o foco — manda direto o que você quer perguntar ou resolver agora."
       : "Haha, sem cair nessa 😄 — manda o assunto ou pergunta que você quer ver agora!";
+  }
+
+  if (/^(?:ta ai|esta ai|voce esta ai|oi sumida|oi sumido|sumida|sumido|qual a boa|manda a boa|novidades)$/.test(t)) {
+    return "Tô por aqui sim" + n + "! O que manda de bom hoje?";
+  }
+
+  if (/^(?:o que e|oque e|o que significa)\s+sabedoria$/.test(t)) {
+    return "📚 **Sabedoria** é mais do que acumular informação: é a capacidade de unir **conhecimento**, **experiência prática** e **equilíbrio emocional** para escolher o que faz sentido na hora certa e da forma justa.";
+  }
+
+  if (/\b(sabedoria|frase sabia|uma reflexao|reflexao|pensamento do dia|licao de vida|me faz pensar|filosofia de vida)\b/.test(t) && !(/\b(grega|estoica|historia da)\b/).test(t)) {
+    return buscarSabedoriaPorTema(t, ctx);
+  }
+  if (/^(?:outra sabedoria|mais sabedoria|outra reflexao|mais reflexao|outra frase sabia)$/.test(t)) {
+    return escolherSemRepetir("sabedoria-vida", SABEDORIAS_VIDA, ctx) + "\n\n*(Quer outra? Peça `outra sabedoria`, `provérbio` ou `parábola`.)*";
+  }
+
+  if (/\b(proverbio|ditado|citacao sabia|frase filosofica|outro proverbio)\b/.test(t)) {
+    return escolherSemRepetir("proverbio", PROVERBIOS, ctx) + "\n\n*(Se quiser outro, peça `outro provérbio`.)*";
+  }
+
+  if (/\b(parabola|fabula|historia com licao|historia sabia|metafora de vida|outra parabola)\b/.test(t)) {
+    return escolherSemRepetir("parabola", PARABOLAS, ctx) + "\n\n*(Se quiser outra, peça `outra parábola`.)*";
+  }
+
+  if (/\b(vamos filosofar|pergunta dificil|me faz uma pergunta|pergunta profunda|bora filosofar|faz pensar)\b/.test(t)) {
+    return escolherSemRepetir("perg-prof", PERGUNTAS_REFLEXAO, ctx);
+  }
+
+  if (/\b(me da um conselho|preciso de um conselho|o que voce me aconselha|conselho pra vida|conselho para vida)\b/.test(t)) {
+    return escolherSemRepetir("conselho-vida", [
+      "Um conselho prático que quase sempre evita arrependimento: **não tome decisões permanentes em momentos de raiva ou exaustão** — descanse primeiro, depois decida com clareza.",
+      "Conselho direto: **separe o que depende de você do que não depende**. Gaste energia no que você consegue mudar hoje; o resto só drena foco.",
+      "Na dúvida entre fazer perfeito e começar simples: **comece simples e corrija no caminho**. Movimento real ensina mais do que ficar só planejando.",
+      "Cuide de duas coisas silenciosas que sustentam todo o resto: **sono regular** e **dinheiro sem descontrole**. Quando essas duas ficam em pé, a cabeça pensa muito melhor.",
+      "Observe com cuidado onde você coloca sua atenção todos os dias — sua vida daqui a dois anos vai ser o espelho do que você repete hoje."
+    ], ctx);
+  }
+
+  if (/^(?:meu dia foi bom|tive um dia bom|hoje foi bom|hoje o dia foi otimo|hoje foi produtivo|dia foi top)$/.test(t)) {
+    return "Que ótimo ouvir isso" + n + "! Dias assim renovam o ânimo — o que fez o dia render bem hoje?";
+  }
+
+  if (/^(?:sextou|final de semana|fim de semana chegou|ebaaa?)$/.test(t)) {
+    return "Enfim descanso merecido! Já tem algo planejado para aproveitar ou vai só descansar?";
+  }
+  if (/^(?:domingo a noite|domingo de noite|odeio domingo)$/.test(t)) {
+    return "Domingo à noite costuma dar aquela ansiedade pela semana que vai começar. Separar só as 2 primeiras tarefas da segunda já alivia metade do peso na cabeça.";
+  }
+  if (/^(?:segunda feira|odeio segunda|comecou a semana)$/.test(t)) {
+    return "Começo de semana costuma ser mais pesado para engrenar mesmo — se organizar as 2 prioridades principais do dia já tira metade da pressão.";
+  }
+  if (/^(?:to de ferias|estou de ferias|entrei de ferias)$/.test(t)) {
+    return "Boa!! Aproveite para desligar a cabeça das cobranças de verdade. Vai viajar ou descansar por casa mesmo?";
   }
 
   if (/^(?:(?:eu\s+)?(?:to|estou|tou)\s+falando\s+com\s+(?:voce|vc)|e\s+com\s+(?:voce|vc)\s+mesmo|responde\s+para\s+mim)$/.test(t)) {
@@ -529,9 +912,9 @@ function entenderFalaLivre(t, raw, ctx, serio) {
     const foco = ctx.session?.lastTopic || ctx.ultimoTema;
     return foco
       ? "Se preferir, posso te dar a opção mais direta e segura dentro de **" + foco + "** — quer?"
-      : "Sem problema! Se quiser, podemos ver uma curiosidade, criar um app rápido (`/app`) ou conversar sobre algum tema do seu dia.";
+      : "Sem problema! Se quiser, podemos ver uma `sabedoria`, um `provérbio`, uma `curiosidade`, criar um app rápido (`/app`) ou conversar sobre algum tema do seu dia.";
   }
-  if (/^(?:com\s+certeza|exatamente|pode\s+crer|pois\s+e|verdade|isso\s+mesmo|faz\s+sentido|concordo|bem\s+isso|exato|isso\s+ai|tamo\s+junto|tmj)$/.test(t)) {
+  if (/^(?:com\s+certeza|exatamente|pode\s+crer|pois\s+e|verdade|isso\s+mesmo|faz\s+sentido|concordo|bem\s+isso|exato|isso\s+ai|tamo\s+junto|tmj|verdade ne)$/.test(t)) {
     const foco = ctx.session?.lastTopic || ctx.ultimoTema;
     return foco
       ? "Pois é — em **" + foco + "** faz toda diferença ir direto no que funciona. Quer continuar nesse tema ou ver outra coisa?"
@@ -552,7 +935,7 @@ function entenderFalaLivre(t, raw, ctx, serio) {
     }
   }
 
-  if (/\b(comprei|ganhei|troquei|chegou|peguei)\b/.test(t) && t.split(" ").length >= 3 && !/\?\s*$/.test(raw)) {
+  if (/\b(comprei|ganhei|troquei|chegou|peguei)\b/.test(t) && t.split(" ").length >= 3 && !(/\?\s*$/.test(raw))) {
     RizikBrain.updateSessionState?.({ addEvent: raw });
     if (/\b(quebr|estrag|defeito|ruim|nao liga|nao funciona|travando)\b/.test(t)) {
       return "Pegar algo novo já com defeito é frustrante. Se foi compra online, vale lembrar do direito de arrependimento/troca em até 7 dias corridos (ou garantia legal).";
@@ -596,14 +979,17 @@ function responderConfirmacaoComContexto(ctx, serio) {
 function contextoEspacoRecente(ctx) {
   const h = Array.isArray(ctx.history) ? ctx.history : [];
   const ultBot = [...h].reverse().slice(0, 8).filter(m => m && m.type !== "user" && m.text).map(m => String(m.text)).join("\n");
-  return /plut[aã]o|planeta|sistema solar|merc[uú]rio|marte|j[uú]piter|saturno|sol/i.test(ultBot) ? ultBot : "";
+  const temEspaco = (/plut[aã]o|planeta|sistema solar|merc[uú]rio|marte|j[uú]piter|saturno|sol/i).test(ultBot);
+  return temEspaco ? ultBot : "";
 }
 
 function responder(texto, ctx = {}) {
   const raw = String(texto || "");
   if (!raw || raw.length > 600) return null;
-  const t = norm(raw).replace(/\bbash\b/g, "bach");
-  if (!t) return null;
+  const t0 = norm(raw);
+  if (!t0) return null;
+  const falandoDeTerminal = /\b(script|linux|termux|shell|comando|comandos|sh|terminal)\b/.test(t0);
+  const t = falandoDeTerminal ? t0 : t0.replace(/\bbash\b/g, "bach");
 
   const n = ctx.nome ? ", " + ctx.nome : "";
   const palavras = t.split(" ").length;
@@ -616,7 +1002,7 @@ function responder(texto, ctx = {}) {
     const r = charadaAtual[1]; charadaAtual = null;
     return "A resposta é: **" + r + "**\n\nSe quiser outra, peça `outra charada`.";
   }
-  if (charadaAtual && palavras <= 5 && !/^(charada|outra|conta|pesquis|o que|quem|qual)/.test(t)) {
+  if (charadaAtual && palavras <= 5 && !(/^(charada|outra|conta|pesquis|o que|quem|qual)/).test(t)) {
     const certa = norm(charadaAtual[1]).replace(/^(um|uma|o|a)\s/, "").split(" ")[0];
     if (certa && t.includes(certa)) {
       const r = charadaAtual[1]; charadaAtual = null;
@@ -632,7 +1018,7 @@ function responder(texto, ctx = {}) {
     if (lastIntent === "recomendacao" && sess.lastItems?.length) {
       return "Você pode pedir mais detalhes de algum título (ex.: `me fala sobre " + sess.lastItems[0] + "`), pedir outro gênero ou mandar qualquer dúvida prática.";
     }
-    return "Você pode mandar o que quiser:\n• **YouTube, GitHub & Músicas:** `busca no youtube ...`, `procura no github ...`, `baixar musica lo-fi`\n• **Conversa ou problema do dia:** mecânica (`pneu da moto furou`, `mostra a localização`), saúde ou conselhos\n• **Culinária & Viagens:** `como fazer miojo`, `receitas de comidas`, `plano de viagem para ...`\n• **Apps & Código:** `/app pomodoro` ou `/revisar seu texto`.";
+    return "Você pode mandar o que quiser:\n• **Sabedoria & Papo:** `me dá uma sabedoria`, `provérbio`, `parábola`, `curiosidade`, `me dá um conselho`\n• **YouTube, GitHub & Músicas:** `busca no youtube ...`, `procura no github ...`, `baixar musica lo-fi`\n• **Conversa ou problema do dia:** mecânica (`pneu da moto furou`, `mostra a localização`), saúde ou dúvidas\n• **Culinária & Viagens:** `como fazer miojo`, `receitas de comidas`, `plano de viagem para ...`\n• **Apps & Código:** `/app pomodoro` ou `/revisar seu texto`.";
   }
 
   if (/\b(?:dialogo bom|conversa boa|conversar direito|nao quero testar|parece robo|muito vaga|mensagens? vagas?|sem consciencia|nao sabe ter dialogos?)\b/.test(t)) {
@@ -665,7 +1051,7 @@ function responder(texto, ctx = {}) {
   }
 
   if (/^(?:e\s+)?(?:o\s+que|oq)\s+eu\s+(?:disse|falei|mandei|perguntei)\s+(?:a\s+|pra\s+|para\s+)?(?:voce|vc)?$/.test(t) ||
-      /\b(lembra do inicio|lembra do comeco|do que ja falamos|do que nos falamos|resumo da conversa|inicio da conversa|tudo que falamos|comeco da conversa|o que eu disse|o que eu falei antes)\b/.test(t)) {
+      (/\b(lembra do inicio|lembra do comeco|do que ja falamos|do que nos falamos|resumo da conversa|inicio da conversa|tudo que falamos|comeco da conversa|o que eu disse|o que eu falei antes)\b/).test(t)) {
     return resumoSessaoCompleta(ctx, true);
   }
   if (/\b(voce esqueceu|vc lembra de mim)\b/.test(t)) {
@@ -699,7 +1085,7 @@ function responder(texto, ctx = {}) {
     return "Eu ajusto meu tom conforme a conversa: se estamos brincando, entro na leveza; se o assunto é sério ou pessoal, evito soltar piada fora de hora.";
   }
   if (/\b(auto\s*corrig\w*|auto\s*correcao|autocorrecao|se\s+corrig\w*|se\s+arrum\w*|aprender\s+sozinha)\b/.test(t)) {
-    return "Minha autocorreção trabalha em três frentes:\n1. Reanalisa o alvo quando você avisa que errei ou usa **↩ Responder**.\n2. A rede neural reforça a intenção certa quando você reformula após uma falha.\n3. Você pode ensinar respostas exatas com `ensine: pergunta => resposta`.";
+    return "Minha autocorreção trabalha em três frentes:\n1. Reanalisa o alvo quando você avisa que errei ou usa **↩ Responder**.\n2. O módulo de auto-reparo corrige erros após pesquisas e mensagens automaticamente.\n3. Você pode ensinar respostas exatas com `ensine: pergunta => resposta`.";
   }
 
   const mAleat = t.match(/^(?:me\s+)?(?:manda|mandar|envia|enviar|escreve|escreva|fala|fale)\s+(\d{1,2})\s+mensagens?(?:\s+aleatoriamente|\s+aleatorias?)?$/);
@@ -722,7 +1108,7 @@ function responder(texto, ctx = {}) {
   }
 
   if (/^(?:no\s+)?o\s+que\s+voce\s+sabe(?:\s+fazer)?$/.test(t) || /^(?:me\s+)?(?:fala|diz|conta)\s+o\s+que\s+voce\s+(?:entende|sabe)$/.test(t) || /^o\s+que\s+voce\s+entende$/.test(t)) {
-    return "Posso conversar mantendo contexto, buscar links no YouTube, pesquisar scripts no GitHub, buscar músicas/fotos livres, criar apps web (`/app`), executar JS (`/executar`), revisar textos/códigos (`/revisar`), traduzir e pesquisar na web. Digite `/ajuda` para ver tudo.";
+    return "Posso conversar mantendo contexto, trazer sabedorias, provérbios e parábolas, buscar links no YouTube, pesquisar scripts no GitHub, buscar músicas/fotos livres, criar apps web (`/app`), executar JS (`/executar`), revisar textos/códigos (`/revisar`), traduzir e pesquisar na web. Digite `/ajuda` para ver tudo.";
   }
   if (/^(?:aqui|por aqui)\s+(?:ta|esta)\s+(?:tudo\s+)?(?:bem|otimo|otima|certo|bom|tranquilo|de boa)$/.test(t)) {
     return "Ótimo saber. Em que posso ajudar hoje?";
@@ -744,20 +1130,20 @@ function responder(texto, ctx = {}) {
   if (/\b(humor ruim|piada ruim|piada bosta|piada sem graca)\b/.test(t)) return "Justo — essa piada foi fraca mesmo. Se quiser tentar outra, use `/humor`.";
   if (/^(melhore|melhora|melhora isso|pode melhorar|evolua|evolui)$/.test(t)) return "Combinado. Sempre que eu errar, você pode apontar com `/auditar` ou corrigir direto com `ensine: pergunta => resposta`.";
   if (/^(?:quer|vamos|bora)\s+conversar\s+sobre\s+o\s+que$/.test(t) || /^(?:sobre\s+o\s+que\s+(?:voce\s+)?quer\s+conversar)$/.test(t)) {
-    return "Podemos falar sobre tecnologia e IA, trabalho/projetos, recomendações de filmes e animes, músicas, ou alguma curiosidade aleatória. O que te interessa mais agora?";
+    return "Podemos falar sobre tecnologia e IA, trabalho/projetos, sabedorias práticas da vida, recomendações de filmes e animes, músicas, ou alguma curiosidade aleatória. O que te interessa mais agora?";
   }
   if (/^(nada|nada nao|nada demais|deixa|deixa quieto|esquece)$/.test(t)) return "Tranquilo. Quando quiser falar de algo, é só chamar.";
 
   if (/^(fale|fala|fale algo|fala comigo|fale alguma coisa|me fale algo|vamos falar|vamos falar sobre o que|sobre o que vamos falar|sobre o que quer falar|sobre o que podemos falar)$/.test(t)) {
     return leve
-      ? "Uma curiosidade para abrir o papo:\n\n" + escolherSemRepetir("curi", CURIOSIDADES, ctx) + "\n\nQuer ir por ciência, filmes/animes ou algum assunto do seu dia?"
-      : "Sobre o que você quer conversar hoje — trabalho, algum projeto, ou só trocar ideia?";
+      ? "Uma curiosidade para abrir o papo:\n\n" + escolherSemRepetir("curi", CURIOSIDADES, ctx) + "\n\nQuer ir por ciência, filmes/animes, uma sabedoria ou algum assunto do seu dia?"
+      : "Sobre o que você quer conversar hoje — trabalho, algum projeto, uma reflexão ou só trocar ideia?";
   }
 
   const pedeMidiaRec = /\b(recomenda|recomend\w*|indica|indique|sugere|sugira|procura|procure|quero ouvir|quero ver|quero assistir|para assistir|pra assistir|para ver|pra ver|para ouvir|pra ouvir)\b/.test(t) ||
     /^(?:quero|queria|manda|me da|melhores|bons|boas)\s+(?:ver\s+|ouvir\s+|assistir\s+)?(?:um|uma|uns|umas)?\s*(?:musica|musicas|filme|filmes|anime|animes)\b/.test(t) ||
     /^(?:musicas?|filmes?|animes?)\s+(?:bons?|boas?|legais?|top|melhores?)\b/.test(t);
-  if (pedeMidiaRec && !/\b(atualizado|atualizados|recente|recentes|de agora|2025|2026|novo|novos|rank|ranking|parada|spotify|billboard)\b/.test(t)) {
+  if (pedeMidiaRec && !(/\b(atualizado|atualizados|recente|recentes|de agora|2025|2026|novo|novos|rank|ranking|parada|spotify|billboard)\b/).test(t)) {
     if (/\b(musica|musicas|som|cancao|cancoes)\b/.test(t)) {
       if (/rock/.test(t)) return MUSICAS_BR.rock;
       if (/rap|hip hop/.test(t)) return MUSICAS_BR.rap;
@@ -766,25 +1152,25 @@ function responder(texto, ctx = {}) {
       if (/mpb/.test(t)) return MUSICAS_BR.mpb;
       return "🎶 **Recomendações de Música Brasileira:**\n\n" + MUSICAS_BR.mpb + "\n\n" + MUSICAS_BR.rock + "\n\n" + MUSICAS_BR.rap;
     }
-    if (/\b(filme|filmes)\b/.test(t) && !/\bsobre\b/.test(t)) return FILMES_LISTA;
-    if (/\b(anime|animes)\b/.test(t) && !/\bsobre\b/.test(t)) return ANIMES_LISTA;
+    if (/\b(filme|filmes)\b/.test(t) && !(/\bsobre\b/).test(t)) return FILMES_LISTA;
+    if (/\b(anime|animes)\b/.test(t) && !(/\bsobre\b/).test(t)) return ANIMES_LISTA;
   }
 
-  if (/^(?:(?:o+i+)+|r?o+i+|o+l+a+|e ai|opa+|salve|hey|hello|hi|o+i+e+|alo+|hola|bonjour|ciao|hallo)(?:\s+(?:o+i+|bach|bach ai|tudo bem))?$/.test(t)) {
+  if (/^(?:(?:o+i+)+|r?o+i+|o+l+a+|e ai|opa+|salve|hey|hello|hi|o+i+e+|alo+|hola|bonjour|ciao|hallo)(?:\s+(?:o+i+|bach|bach ai|mano|cara|amigo|amiga|pessoal|galera|gente|tudo bem|tudo certo))+$|^(?:(?:o+i+)+|r?o+i+|o+l+a+|e ai|opa+|salve|hey|hello|hi|o+i+e+|alo+|hola|bonjour|ciao|hallo)$/.test(t)) {
     const s = SAUD[periodo(h)];
     return escolherSemRepetir("saud", [
       s[0].replace("!", "") + n + "! Como está seu dia?",
       "Oi" + n + "! Em que posso te ajudar hoje?"
     ], ctx);
   }
-  if (/^(bom dia|boa tarde|boa noite|good morning|good afternoon|good night|buenos dias|buenas tardes|buenas noches)( bach| bach ai)?$/.test(t)) {
+  if (/^(bom dia|boa tarde|boa noite|good morning|good afternoon|good night|buenos dias|buenas tardes|buenas noches)(?:\s+(?:bach|bach ai|mano|cara|amigo|amiga|galera|pessoal|gente|tudo bem|tudo certo))?$/.test(t)) {
     const q = /bom dia|good morning|buenos dias/.test(t) ? "manha" : /boa tarde|good afternoon|buenas tardes/.test(t) ? "tarde" : "noite";
     return SAUD[q][0].replace("!", "") + n + "! Tudo certo por aí?";
   }
   if (/^(?:bem e voce|tudo bem e voce|to bem e voce|estou bem e voce|bem e o seu|tudo bem e o seu|to bem e o seu)$/.test(t)) {
     return "Tudo ótimo por aqui também" + n + "! Em que posso ajudar hoje?";
   }
-  if (/^(tudo bem|como (voce )?(vai|esta|ta|anda)|tudo certo|tudo bom|beleza|como vai voce|how are you|como estas)( bach)?$/.test(t)) {
+  if (/^(tudo bem|como (voce )?(vai|esta|ta|anda)|tudo certo|tudo bom|beleza|como vai voce|how are you|como estas)(?:\s+(?:bach|mano|cara|ai))?$/.test(t)) {
     return "Tudo bem por aqui" + n + ". Como está sendo o seu dia?";
   }
 
@@ -806,23 +1192,23 @@ function responder(texto, ctx = {}) {
     return "Lembre de beber água e se refrescar.";
   }
   if (/(to|estou|tou) (entediado|entediada|sem fazer nada|sem nada pra fazer)|\btedio\b|me entretem|me distrai|\bme diverte\b/.test(t)) {
-    return "Podemos quebrar o tédio com uma `curiosidade`, uma `charada`, um jogo (`forca`, `quiz`, `velha`), ou criar algo rápido com `/app jogo da cobrinha`. O que prefere?";
+    return "Podemos quebrar o tédio com uma `sabedoria`, uma `parábola`, uma `curiosidade`, uma `charada`, um jogo (`forca`, `quiz`, `velha`), ou criar algo rápido com `/app jogo da cobrinha`. O que prefere?";
   }
 
-  if (/^(muito )?(obrigad[oa]|valeu|brigado|brigada|agradecid[oa]|valeu demais|thanks|thank you|gracias|merci|grazie|danke)( bach| viu| mesmo)?$/.test(t)) {
-    return "Por nada! Sempre que precisar, é só chamar.";
+  if (/^(?:muito\s+)?(?:obrigad[oa]|valeu|brigado|brigada|agradecid[oa]|thanks|thank you|gracias|merci|grazie|danke)(?:\s+(?:demais|mesmo|pela\s+ajuda|por\s+tudo|pela\s+dica|bach|viu|mano|cara|amigo|amiga))?$/.test(t)) {
+    return "Por nada" + n + "! Sempre que precisar, é só chamar.";
   }
-  if (/^(tchau|ate mais|ate logo|falou|fui|ate amanha|boa noite bach|durma bem|bye|goodbye|adios)( bach)?$/.test(t)) {
+  if (/^(?:tchau|ate mais|ate logo|falou|fui|ate amanha|boa noite|durma bem|bye|goodbye|adios)(?:\s+(?:tarde|bach|mano|cara|pessoal|gente|nessa))?$/.test(t)) {
     return "Até mais" + n + "! O que conversamos fica guardado aqui para quando você voltar.";
   }
   if (/^(k{3,}|ha{2,}h?a?|rs+|rsrs+|he{2,}|hue+|kkk+)$/.test(t)) {
     return serio ? "Entendi. Como posso te ajudar agora?" : "Haha, boa! Pode continuar.";
   }
-  if (/^(hm+|hmm+|ok|okay|certo|entendi|uhum|aham|tendi|sei|ata|at|ah|ah entendi|saquei|show|massa|legal|top|boa|bacana|beleza|otimo|otima)$/.test(t)) {
+  if (/^(hm+|hmm+|ok|okay|certo|entendi|uhum|aham|tendi|sei|ata|at|ah|ah entendi|saquei|show|massa|legal|top|boa|bacana|beleza|otimo|otima|que massa|que daora|que bom|legal demais)$/.test(t)) {
     return responderConfirmacaoComContexto(ctx, serio);
   }
 
-  if (/\bvoce (e|esta|ta) (muito |super |bem |mais )?(legal|inteligente|esperta|boa|incrivel|demais|fofa|top|otima|massa|engracada|especial)\b/.test(t) || /^gostei de voce/.test(t) || /^te amo$/.test(t)) {
+  if (/\bvoce (e|esta|ta) (muito |super |bem |mais )?(legal|inteligente|esperta|boa|incrivel|demais|fofa|top|otima|massa|engracada|especial|sabia)\b/.test(t) || /^gostei de voce/.test(t) || /^te amo$/.test(t)) {
     return "Obrigada! Fico feliz que esteja funcionando bem para você.";
   }
   if (/^\s*(?:quem\s+e\s+voce|sobre\s+a\s+bach)\s*$/.test(t)) {
@@ -841,7 +1227,7 @@ function responder(texto, ctx = {}) {
   if (/^outra curiosidade|^mais uma curiosidade|^mais curiosidade/.test(t)) {
     return escolherSemRepetir("curi", CURIOSIDADES, ctx) + "\n\n(Se quiser outra, peça `outra curiosidade`.)";
   }
-  if (/(charada|adivinha|adivinhacao|enigma)/.test(t) && !/numero|forca/.test(t)) {
+  if (/(charada|adivinha|adivinhacao|enigma)/.test(t) && !(/numero|forca/).test(t)) {
     charadaAtual = girar("char", CHARADAS);
     return "🧩 " + charadaAtual[0] + "\n\n(Tente responder, ou diga `resposta` para revelar.)";
   }
@@ -851,7 +1237,8 @@ function responder(texto, ctx = {}) {
   if (/^(vamos conversar|conversa comigo|fala comigo|puxa assunto|me faz uma pergunta|vamos bater papo|bora conversar|quero conversar)/.test(t)) {
     return escolherSemRepetir("puxar", [
       "Claro — se você pudesse resolver um problema prático da sua rotina hoje, qual seria?",
-      "Com certeza. Você está mais focado em trabalho/projetos esses dias ou quer espairecer com outro assunto?"
+      "Com certeza. Você está mais focado em trabalho/projetos esses dias ou quer espairecer com outro assunto?",
+      "Bora! Você prefere falar de alguma ideia sua, ouvir uma sabedoria/parábola ou trocar ideia sobre o seu dia?"
     ], ctx);
   }
   if (/^(me ajuda|me ajude|preciso de ajuda|ajuda|socorro)$/.test(t)) return "Claro — me diga o que você precisa resolver agora.";
@@ -872,4 +1259,7 @@ function responder(texto, ctx = {}) {
   return null;
 }
 
-export const Conversa = { responder, total: CURIOSIDADES.length + CHARADAS.length };
+export const Conversa = {
+  responder,
+  total: CURIOSIDADES.length + CHARADAS.length + SABEDORIAS_VIDA.length + PROVERBIOS.length + PARABOLAS.length
+};
