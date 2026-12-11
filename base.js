@@ -1,5 +1,5 @@
-/* BACH AI 7.8 — base de dados, backup completo e exportador .txt alinhado (ADM Blindado).
- * Exporta memórias, conversas, arquivos e o código de todos os 49 módulos.
+/* BACH AI 7.9 — base de dados, backup completo e exportador .txt alinhado (ADM Blindado).
+ * Exporta memórias, conversas, arquivos e o código de todos os 51 módulos.
  * Segurança: chaves secretas, hashes ADM e configurações sensíveis nunca são exportadas
  * nem podem ser sobrescritas na importação; proteção contra Prototype Pollution.
  */
@@ -53,11 +53,14 @@ export const ARQUIVOS = [
   ["science.js", "Fórmulas introdutórias de física"],
   ["education.js", "Quiz educativo offline"],
   ["automation.js", "Roteiros seguros de automação"],
-  ["llm.js", "Motor nativo próprio da BACH AI (100% independente de IAs externas)"]
+  ["llm.js", "Motor nativo próprio da BACH AI (100% independente de IAs externas)"],
+  ["auto_reparo.js", "Sentinela 24h, aprendizado autônomo pós-erro, reparo de storage/DST e blindagem de saída"],
+  ["raciocinio_ia.js", "Motor cognitivo local, decomposição de intenção e lapidação estilo ChatGPT + Claude"]
 ];
 
 export const COMANDOS = [
-  "/ajuda", "/estado_dialogo", "/estilo equilibrado", "/neural status", "/neural testar", "/neural treinar", "/nuvem status",
+  "/ajuda", "/estado_dialogo", "/estilo equilibrado", "/autoreparo", "/reparo24h", "/reparar",
+  "/raciocinio", "/pensar", "/neural status", "/neural testar", "/neural treinar", "/nuvem status",
   "/termux", "/app pomodoro", "/executar codigo", "/preview html",
   "/youtube tema", "/github script",
   "/calc (2+3)*4", "/converter 10 km para m",
@@ -104,7 +107,9 @@ const CONHECIDAS = {
   bach_sessoes_v1: "conversas",
   bach_chat_history_v1: "conversaAberta",
   bach_neural_local_v3: "redeNeural",
-  bach_neural_local_v2: "redeNeuralAntiga"
+  bach_neural_local_v2: "redeNeuralAntiga",
+  bach_autoreparo_v1: "autoReparo",
+  bach_autoreparo_24h_v1: "autoReparo24h"
 };
 
 const ehChaveSegura = key => {
@@ -218,7 +223,7 @@ async function gerarTudoTxt(progresso = () => {}) {
 
   const cabecalho =
     "====================================================================================\n" +
-    "BACH AI 7.8 — PACOTE COMPLETO DE MÓDULOS E CÓDIGOS EM .TXT (MODO ADM)\n" +
+    "BACH AI 7.9 — PACOTE COMPLETO DE MÓDULOS E CÓDIGOS EM .TXT (MODO ADM)\n" +
     "Gerado em: " + new Date().toLocaleString("pt-BR") + "\n" +
     "Arquivos lidos: " + lidos + " de " + ARQUIVOS.length + "\n" +
     "====================================================================================\n\n" +
@@ -287,7 +292,7 @@ async function montar(context = {}) {
     ["Palavras aprendidas", quantidade(mente.lex)],
     ["Assuntos lembrados", quantidade(mente.assuntos)],
     ["Fatos cadastrados", context.totalFatos ?? "?"],
-    ["Departamentos no catálogo", 40],
+    ["Departamentos no catálogo", 42],
     ["Arquivos de código listados", ARQUIVOS.length]
   ];
 
@@ -307,7 +312,7 @@ async function montar(context = {}) {
 
   const backup = {
     bach: {
-      versao: "7.8",
+      versao: "7.9",
       geradoEm: new Date().toISOString()
     },
     tabelas: {
@@ -338,6 +343,8 @@ async function montar(context = {}) {
     pesquisas,
     pesquisasAntigas: memoria.pesquisasAntigas || [],
     mente,
+    autoReparo: memoria.autoReparo || null,
+    autoReparo24h: memoria.autoReparo24h || null,
     outrosDados: outros,
     codigo: fontes,
     aviso: "Chaves secretas, hashes ADM e logs internos foram excluídos deste backup por segurança."
@@ -365,7 +372,9 @@ function importar(obj) {
     ["memoria", "rizik_brain_v1", ehObjetoSimples],
     ["arquivos", "bach_arquivos_v1", Array.isArray],
     ["pesquisas", "bach_conhecimento_v2", Array.isArray],
-    ["mente", "bach_mente_v1", ehObjetoSimples]
+    ["mente", "bach_mente_v1", ehObjetoSimples],
+    ["autoReparo", "bach_autoreparo_v1", ehObjetoSimples],
+    ["autoReparo24h", "bach_autoreparo_24h_v1", ehObjetoSimples]
   ];
 
   let feitos = 0;
