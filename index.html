@@ -368,7 +368,7 @@ textarea#entrada{flex:1;min-width:0;min-height:38px;padding:8px 8px;border:0;bor
 </script>
 <script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script type="module">
-const falhas = [];
+  const falhas = [];
 async function loadMod(nome, path) {
   try { return await import(path); }
   catch (e) { console.error("Erro no módulo " + nome, e); falhas.push(nome + " (" + (e.message || "erro") + ")"); return {}; }
@@ -775,7 +775,7 @@ function renderBoasVindas() {
 const ehTemaRuido = s => {
   const str = String(s || "").trim();
   if (str.length > 75 || /,/.test(str) || /\*$/.test(str)) return true;
-  return /^(?:oi|ola|olá|bom dia|boa tarde|boa noite|tudo bem|entendi|ok|okay|certo|legal|sair|erros?|errado|errada|oxe|ue|uai|resolva|analisa|analiza|isso e bom|e bom|mano|respondeu certo|de forma direta|oq vc nao pegou|vc falou o certo|raiada|liga leve|mostra a localizacao)$/i.test(str);
+  return /^(?:oi|ola|olá|bom dia|boa tarde|boa noite|tudo bem|entendi|ok|okay|certo|legal|sair|erros?|errado|errada|oxe|ue|uai|resolva|analisa|analiza|isso e bom|e bom|mano|respondeu certo|de forma direta|oq vc nao pegou|vc falou o certo|raiada|liga leve|mostra a localizacao|sua mae|quero testar|vc fez a pesquisa nele)$/i.test(str);
 };
 
 function falar(texto, tipo = "bot", origem = "", forcar = false, cit = "") {
@@ -835,19 +835,22 @@ function falar(texto, tipo = "bot", origem = "", forcar = false, cit = "") {
       const semCod = textoFinal.replace(RE_BLOCO_RM, "").replace(/https?:\/\/\S+/g, "").trim();
       const linhas = semCod.split(/\n+/).map(l => l.trim()).filter(Boolean);
       const perg = [...linhas].reverse().find(l => /\?/.test(l)) || "";
-      const ehFallbackBot = /O que foi\?|Me diga rapidinho|Qual comando ou pergunta|quer continuar nesse assunto|não ficou claro o que você quer|O que não saiu certo\?|Percebi que algo falhou|Pode me dar só mais um detalhe|Não captei toda a ideia ainda|Me diga mais detalhes do que você precisa|Não peguei o assunto completo|Não entendi o sentido|Não captei como|Faltou um pouco de contexto|Não peguei direito o que você quis dizer|me diga um pouquinho mais do que você quer ver sobre essa parte|o que você quer saber ou ajustar exatamente a partir dela|Não achei novos resultados confiáveis|só me diga \*\*por qual tema você quer começar/i.test(textoFinal);
-      const itensExtraidos = [...semCod.matchAll(/^(?:•|\d+[.)])\s+\*{0,2}([^:\n*—–-]+(?:\([^)\n]+\))?)/gm)]
-        .map(m => m[1].trim())
-        .filter(x => x.length >= 2 && x.length <= 60)
-        .slice(0, 8);
+      const ehFallbackBot = /O que foi\?|Me diga rapidinho|Qual comando ou pergunta|quer continuar nesse assunto|não ficou claro o que você quer|O que não saiu certo\?|Percebi que algo falhou|Pode me dar só mais um detalhe|Não captei toda a ideia ainda|Me diga mais detalhes do que você precisa|Não peguei o assunto completo|Não entendi o sentido|Não captei como|Faltou um pouco de contexto|Não peguei direito o que você quis dizer|me diga um pouquinho mais do que você quer ver sobre essa parte|o que você quer saber ou ajustar exatamente a partir dela|Não achei novos resultados confiáveis|só me diga \*\*por qual tema você quer começar|Ainda estamos (?:decidindo )?entre|Seguindo no assunto de|Estamos em \*\*[^*]+\*\*|Sobre \*\*[^*]+\*\*: você quer que eu explique|Percebi várias teclas soltas|Essa resposta não acertou/i.test(textoFinal);
       const botIntent =
         /Qual categoria você quer agora\?/i.test(textoFinal) ? "pediu_categoria_rec" :
         /CLIMA:|PREVISÃO \(7 DIAS\)/i.test(textoFinal) ? "clima" :
-        /Animes (?:recomendados|encontrados)|Filmes (?:recomendados de|muito bem avaliados)|Séries (?:encontradas|recomendadas)|Recomendações de/i.test(textoFinal) ? "recomendacao" :
+        /Animes (?:recomendados|encontrados)|Filmes (?:recomendados de|muito bem avaliados)|Séries (?:encontradas|recomendadas)|Recomendações de|Músicas boas para ouvir/i.test(textoFinal) ? "recomendacao" :
         /Comidas|Receita|Modo de Preparo|COMO FAZER MIOJO|Miojo|Strogonoff|Lámen|Pad Thai|Shawarma|Ceviche|Tacos|Curry|Baião/i.test(textoFinal) ? "culinaria" :
         /Análise (?:Equilibrada|Concreta)|Prós e contras/i.test(textoFinal) ? "analise" :
         /Fontes:/i.test(textoFinal) ? "pesquisa" : "conversa";
-      const fechouAssunto = /Fechamos esse assunto então|Fechado, assunto encerrado|saímos desse assunto|Não achei novos resultados confiáveis/i.test(textoFinal);
+      const itensExtraidos = (botIntent === "recomendacao" || botIntent === "culinaria")
+        ? [...semCod.matchAll(/^(?:•|\d+[.)])\s+\*{0,2}([^:\n*—–-]+(?:\([^)\n]+\))?)/gm)]
+            .map(m => m[1].trim())
+            .filter(x => x.length >= 2 && x.length <= 60)
+            .slice(0, 8)
+        : [];
+      const fechouAssunto = /Fechamos esse assunto então|Fechado, assunto encerrado|Fechado, saímos desse assunto|saímos desse assunto|Não achei novos resultados confiáveis/i.test(textoFinal);
+      if (fechouAssunto) { ultimoTema = null; Mente.limparTema?.(); }
       const ultUserMsg = [...history].reverse().find(m => m && m.type === "user")?.text || "";
       const candTopico = fechouAssunto ? "" : (ultimoTema || extrairTemaParaSeguir(textoFinal) || "");
       const topicoAtual = ehTemaRuido(candTopico) ? "" : candTopico;
@@ -1010,7 +1013,7 @@ function abrirSobre() {
   box.append(top, info, nov, dados);
   sobreEl.append(box);
 }
-  function pensar() {
+function pensar() {
   const div = mk("div", "msg bot pensando"), t0 = performance.now(), linhas = [];
   const render = () => { div.textContent = "🤔 Pensando... " + ((performance.now() - t0) / 1000).toFixed(1) + " s\n" + linhas.join("\n") + "\n(toque em ⏹ para cancelar)"; };
   const timer = setInterval(render, 200); chat.appendChild(div); render(); chat.scrollTop = chat.scrollHeight;
@@ -1184,8 +1187,7 @@ async function pesquisaProfunda(q, fundo = true, salvarArquivo = false, optsExtr
     falar(msgErr);
   }
 }
-
-function imagemParaBase64(file) {
+  function imagemParaBase64(file) {
   return new Promise(resolve => {
     const url = URL.createObjectURL(file), img = new Image();
     const timer = setTimeout(() => { URL.revokeObjectURL(url); resolve(null); }, 10000);
@@ -1256,7 +1258,7 @@ function novaConversa() {
   Voz.parar(); finalizarAnimacaoPendente();
   Historico.nova(); history = []; try { localStorage.removeItem(HISTORY_KEY); } catch {}
   ultimoArquivo = null; ultimaImagem = null; ultimaMidiaInfo = null; ultimoTema = null;
-  Mente.limparTema?.(); RizikBrain.resetSessionState?.(); GerenciadorDialogo.resetar?.();
+  Mente.limparTema?.(true); RizikBrain.resetSessionState?.(); GerenciadorDialogo.resetar?.();
   chat.innerHTML = ""; hist.classList.remove("aberto");
   renderBoasVindas();
 }
@@ -1354,9 +1356,20 @@ function ultimoBotTexto() {
 }
 function extrairUltimoHtmlDoHistorico() {
   for (let i = history.length - 1; i >= 0; i--) {
-    const txt = String(history[i]?.text || "");
-    const m = txt.match(/```html\r?\n([\s\S]*?)```/i);
-    if (m && m[1]) return m[1].trim();
+    const linhas = String(history[i]?.text || "").split(/\r?\n/);
+    let inicio = -1, fenceLen = 3;
+    for (let j = 0; j < linhas.length; j++) {
+      const mAbre = linhas[j].trim().match(/^(`{3,})html$/i);
+      if (mAbre) { inicio = j; fenceLen = mAbre[1].length; break; }
+    }
+    if (inicio >= 0) {
+      let fim = -1;
+      for (let j = linhas.length - 1; j > inicio; j--) {
+        const mFecha = linhas[j].trim().match(/^(`{3,})$/);
+        if (mFecha && mFecha[1].length >= fenceLen) { fim = j; break; }
+      }
+      if (fim > inicio + 1) return linhas.slice(inicio + 1, fim).join("\n").trim();
+    }
   }
   return "";
 }
@@ -1477,6 +1490,7 @@ const parecePerguntaGeral = (raw, tn) => {
   if (/\?\s*$/.test(String(raw)) && tn.split(" ").length >= 3 && termosReais.length >= 1) return true;
   return /^(?:qual|quais|quem|como|onde|quando|porque|por que|quanto|quantos|quantas|o que|de qual|em qual|sera que|existe|existem|para que serve)\b/.test(tn) && termosReais.length >= 1;
 };
+
 async function rotear(texto) {
   texto = SabedoriaUniversal.corrigirTextoComum ? SabedoriaUniversal.corrigirTextoComum(texto) : texto;
   let cmd = texto.toLowerCase().trim();
@@ -1559,7 +1573,6 @@ async function rotear(texto) {
   if (/^\/ajuda\b/i.test(cmd)) { falar(EditorADM.ajudaComandos(modoCriador), "bot", "⌨️ comandos"); return; }
   if (/^\/estado_dialogo\b/i.test(cmd)) { falar(GerenciadorDialogo.descreverEstado(), "bot", "🧭 estado DST", true); return; }
 
-  // Atualiza slots do DST e resolve co-referências / respostas curtas antes do roteamento
   GerenciadorDialogo.atualizarComEntradaUsuario?.(texto);
   const resCtx = ResolvedorContexto.resolver?.(texto, { alvo, history });
   if (resCtx?.respostaDireta) {
@@ -1585,9 +1598,9 @@ async function rotear(texto) {
     if (!modoCriador) { falar("🔒 O comando `/importarbase` é exclusivo de administrador.", "bot", "🔒 adm"); return; }
     falar("📥 Escolha o arquivo .json que você baixou com /basedados."); $("seletorBase").click(); return;
   }
-  if (/^\/(auditar|erros|erro)\b/.test(cmd) ||
+  if (/^\/(auditar|erros)\b|^\/erro$/i.test(cmd) ||
       /^(?:erros|auditar)$/i.test(tn) ||
-      /^(?:auditar|revisar|revisa|ver|verifica\w*|mostra\w*|analis\w*|list\w*|ach\w*|encontr\w*)(?:\s+todas?|\s+todos?)?(?:\s+as?|\s+os?)?(?:\s+suas?)?\s+(?:erros|falhas|bugs)(?:\s+do\s+chat)?$/i.test(tn)) {
+      /^(?:auditar|revisar|revisa|ver|verifica\w*|mostra\w*|analis\w*|list\w*|ach\w*|encontr\w*)(?:\s+todas?|\s+todos?)?(?:\s+(?:as|os))?(?:\s+(?:seus?|suas?))?\s+(?:erros|falhas|bugs)(?:\s+do\s+chat)?$/i.test(tn)) {
     rodarAuditoria(); return;
   }
   if (/^(sobre|sobre a bach|versao|sobre o app)$/i.test(tn)) { abrirSobre(); return; }
@@ -1633,7 +1646,7 @@ async function rotear(texto) {
   if (ExecutorSandbox.detectarPedido(texto)) {
     passo("▶️ Executando em sandbox isolado...");
     const arqCompleto = ultimoArquivo?.nome ? { nome: ultimoArquivo.nome, texto: Arquivos.obterTextoCompleto?.(ultimoArquivo.nome) || ultimoArquivo.texto } : ultimoArquivo;
-    const ex = await ExecutorSandbox.executar(texto, { ultimoArquivo: arqCompleto, ultimoHtml: extrairUltimoHtmlDoHistorico() });
+    const ex = await ExecutorSandbox.executar(texto, { ultimoArquivo: arqCompleto, ultimoHtml: extrairUltimoHtmlDoHistorico(), ultimoBot: ultimoBotTexto() });
     falar(ex.texto, "bot", "▶️ sandbox");
     if (ex.previewHtml) { chat.appendChild(ExecutorSandbox.criarCardPreview(ex.previewHtml, ex.previewTitle)); chat.scrollTop = chat.scrollHeight; }
     return;
@@ -1671,7 +1684,7 @@ async function rotear(texto) {
 
   const dept = SkillRouter.handle(texto, {
     hasAI: false, history, mode: modoAtual, mood: tomInfo.mood, modoCriador,
-    cidade: RizikBrain.getProfile()?.city, alvo,
+    cidade: RizikBrain.getProfile()?.city, alvo, ultimoBot: ultimoBotTexto(),
     session: tomInfo.session || RizikBrain.getSessionState?.()
   });
   if (dept) {
@@ -1684,12 +1697,14 @@ async function rotear(texto) {
 
   const links = Saber.urlsEm(texto);
   if (links.length && texto.length < 400 && !Saber.isCode(texto) && texto.replace(links[0], "").trim().split(/\s+/).filter(Boolean).length <= 12) {
-    if (/\b(bom|ruim|presta|avalia|analisa|nota|erros?)\b/i.test(tn)) {
+    const avaliaSite = /\b(bom|ruim|presta|avalia|analisa|nota|erros?)\b/i.test(tn);
+    const ehRepoGithub = /^https?:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+(?:\/tree\/[^?\s#]+)?\/?$/i.test(links[0]);
+    if (avaliaSite) {
       passo("🌐 Avaliando o site " + links[0] + "...");
       falar(await Revisor.avaliarSite(links[0]), "bot", "🌐 avaliador de sites");
       return;
     }
-    return lerLinkMsg(links[0]);
+    if (!ehRepoGithub) return lerLinkMsg(links[0]);
   }
 
   const segCorr = AutoCorretor.processarSeguimentoDeCorrecao?.(texto, history.slice(0, -1));
@@ -1822,7 +1837,13 @@ async function rotear(texto) {
       if (temaExt && !ehTemaRuido(temaExt)) { ultimoTema = temaExt; Mente.lembrarTema?.(temaExt); }
     }
     if (av.pesquisarTema) { NLUNeural.registrarSucessoAposFalha(texto, "pesquisa"); return pesquisaProfunda(av.pesquisarTema, true, true, av.aprofundarOpts || {}); }
-    if (av.texto) { if (av.origem !== "🔄 auto-revisão" && av.origem !== "🔄 autocorreção") NLUNeural.registrarSucessoAposFalha(texto, "conversa_geral"); falar(av.texto, "bot", av.origem || "🧠 BACH AI"); return; }
+    if (av.texto) {
+      if (av.origem !== "🔄 auto-revisão" && av.origem !== "🔄 autocorreção") NLUNeural.registrarSucessoAposFalha(texto, "conversa_geral");
+      if (av.previewHtml) { ultimoTema = null; Mente.limparTema?.(); }
+      falar(av.texto, "bot", av.origem || "🧠 BACH AI");
+      if (av.previewHtml) { chat.appendChild(ExecutorSandbox.criarCardPreview(av.previewHtml, av.previewTitle)); chat.scrollTop = chat.scrollHeight; }
+      return;
+    }
   }
 
   const univ = SabedoriaUniversal.handle(texto, {
