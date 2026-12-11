@@ -1,6 +1,6 @@
-/* BACH AI 7.9 — RESOLVEDOR DE CONTEXTO E CO-REFERÊNCIA
- * - Resolve opções pelo nome ("moto", "carro", "economico") e por ordinal ("1", "a primeira").
- * - Só usa itensLista em catálogos reais e evita mandar código/conversa para pesquisa na web.
+/* BACH AI 7.9 — RESOLVEDOR DE CONTEXTO E CO-REFERÊNCIA TURBINADO
+ * - Resolve respostas curtas como "Celular", "Computador", "Iniciante", "Do zero", "Dá um exemplo", "Prós e contras".
+ * - Preserva 100% os fluxos de moto/carro/localização/listas/YouTube/GitHub/culinária/preços.
  */
 
 import { GerenciadorDialogo } from "./gerenciador_dialogo.js?v=78";
@@ -11,6 +11,8 @@ const norm = t => String(t || "").toLowerCase().normalize("NFD")
   .replace(/\b(oq|oqe|oque)\b/g, "o que")
   .replace(/\bpq\b/g, "porque")
   .replace(/\b(pra|oara)\b/g, "para")
+  .replace(/\b(cel|celukar)\b/g, "celular")
+  .replace(/\b(pc|note)\b/g, "computador")
   .replace(/[^a-z0-9\s]/g, " ")
   .replace(/\s+/g, " ")
   .trim();
@@ -26,6 +28,54 @@ function encontrarOpcaoPorNome(t, opcoes) {
       return op;
     }
   }
+  return null;
+}
+
+function resolverRespostaCurtaProgramacaoOuEstudo(t, est) {
+  const perg = norm(est.perguntaAberta || "");
+  const ass = norm(est.assunto || "");
+  const emCtxProg = /\b(programar|programacao|linguagem|codigo|estudar|aprender|app|termux|acode)\b/.test(perg + " " + ass);
+  if (!emCtxProg) return null;
+
+  if (/^(?:celular|no celular|pelo celular|so celular|so no celular)$/.test(t)) {
+    return {
+      respostaDireta:
+        "📱 **Caminho prático para programar direto pelo celular:**\n\n" +
+        "**1. Escolha seu ambiente conforme o que quer fazer:**\n" +
+        "• **Sites & Apps Web (HTML + CSS + JavaScript):** use o **Acode** (editor leve com preview) ou teste seus scripts aqui no `/executar` e `/preview`.\n" +
+        "• **Python, Node.js, Git & Linux de verdade:** instale o **Termux** (baixe pela F-Droid ou GitHub oficial, não a versão antiga da Play Store).\n\n" +
+        "**2. Dica que muda o jogo:**\n" +
+        "• Ative o teclado de programação (Hacker's Keyboard ou barra de símbolos `{ } ( ) ; =>` do Acode) para não sofrer digitando código.\n\n" +
+        "Você já está tentando fazer algum projeto específico ou quer um **primeiro exercício guiado em JavaScript ou Python**?",
+      origem: "📱 contexto celular & programação"
+    };
+  }
+
+  if (/^(?:computador|no computador|pelo computador|pc|no pc|notebook|no notebook)$/.test(t)) {
+    return {
+      respostaDireta:
+        "💻 **Caminho prático para programar pelo computador:**\n\n" +
+        "**1. Ferramenta base:** instale o **VS Code** (gratuito, leve e padrão do mercado) + **Git**.\n" +
+        "**2. Para começar rápido:**\n" +
+        "• **Web (HTML/CSS/JS):** só criar um `index.html` e abrir no navegador (extensão *Live Server* no VS Code).\n" +
+        "• **Python / Automação:** instale o Python oficial e rode direto no terminal do VS Code.\n\n" +
+        "Quer começar por **Web (HTML/JS)** ou **Python**?",
+      origem: "💻 contexto computador & programação"
+    };
+  }
+
+  if (/^(?:do zero|totalmente do zero|iniciante|comecando agora|nunca programei|sou iniciante)$/.test(t)) {
+    return {
+      respostaDireta:
+        "🌱 **Começando do zero sem ficar travado em teoria:**\n\n" +
+        "**Semana 1:** variáveis, `if/else` (condições) e `for/while` (repetições).\n" +
+        "**Semana 2:** funções e arrays (listas) criando 3 mini-desafios simples (calculadora de desconto, lista de tarefas e validador de senha).\n" +
+        "**Regra de ouro:** não só assista aula — copie o exemplo, mude algo e quebre de propósito para ver como funciona.\n\n" +
+        "Quer que eu te passe o **Desafio 1 (bem simples)** para resolver agora?",
+      origem: "🌱 trilha iniciante"
+    };
+  }
+
   return null;
 }
 
@@ -70,6 +120,10 @@ function resolver(raw, ctx = {}) {
       return { reescrever: "onde fica " + lugar + cid };
     }
   }
+
+  // 2.5) Resposta curta de contexto para estudo/programação (corrige bug "Celular" / "PC" / "Do zero")
+  const respProg = resolverRespostaCurtaProgramacaoOuEstudo(t, est);
+  if (respProg) return respProg;
 
   // 3) Escolha por nome da opção ou por ordinal quando a IA ofereceu opções
   if (est.opcoesOferecidas?.length >= 2) {
@@ -117,15 +171,22 @@ function resolver(raw, ctx = {}) {
     return { reescrever: "preço de " + est.assunto };
   }
 
-  // 6) Perguntas curtas de continuação apenas em pesquisa/youtube/github
+  // 6) Perguntas curtas de continuação (pesquisa, raciocínio, YouTube, GitHub)
   if (est.assunto && t.split(" ").length <= 5) {
-    if (est.ultimaAcao === "pesquisa" && /^(?:por que|porque|como assim|nao entendi essa parte|explica isso|explica melhor|detalha isso|sem resumir)$/.test(t)) {
+    if (/^(?:pesquis\w*|procur\w*|busc\w*)(?:\s+(?:sobre|isso|mais))?$/.test(t)) {
+      return { reescrever: "pesquise sobre " + est.assunto };
+    }
+    if (/^(?:raciocinio|pesquisa|analise|pros e contras|vantagens e desvantagens)$/.test(t)) {
+      return { reescrever: t === "pros e contras" || t === "vantagens e desvantagens" ? "pros e contras de " + est.assunto : "aprofunde sobre " + est.assunto };
+    }
+    if (/^(?:por que|porque|como assim|nao entendi essa parte|explica isso|explica melhor|detalha isso|sem resumir)$/.test(t) &&
+        /^(pesquisa|raciocinio)$/.test(est.ultimaAcao)) {
       return { reescrever: "aprofunde sobre " + est.assunto };
     }
-    if (/^(?:e\s+depois|e\s+agora|proximo\s+passo|tem\s+mais|mais\s+detalhes)$/.test(t)) {
+    if (/^(?:e\s+depois|e\s+agora|proximo\s+passo|tem\s+mais|mais\s+detalhes|da\s+um\s+exemplo|me\s+da\s+um\s+exemplo)$/.test(t)) {
       if (est.ultimaAcao === "youtube") return { reescrever: "busca no youtube mais videos sobre " + est.assunto.replace(/^youtube\s+/i, "") };
       if (est.ultimaAcao === "github") return { reescrever: "procura no github " + est.assunto.replace(/^github\s+/i, "") };
-      if (est.ultimaAcao === "pesquisa") return { reescrever: "aprofunde sobre " + est.assunto + " passo a passo" };
+      if (/^(pesquisa|raciocinio)$/.test(est.ultimaAcao)) return { reescrever: "aprofunde sobre " + est.assunto + " passo a passo" };
     }
   }
 
