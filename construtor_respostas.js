@@ -1,6 +1,6 @@
 /* BACH AI 7.9 — CONSTRUTOR NATURAL DE RESPOSTAS (Camada NLG Estilo ChatGPT + Claude)
  * - Nunca força opções ou entidades antigas quando o usuário faz pergunta nova ou muda de assunto.
- * - Varia a construção natural para evitar respostas secas ou repetitivas.
+ * - Evita loop quando a última resposta já era um pedido de esclarecimento ou continuação.
  */
 
 import { GerenciadorDialogo } from "./gerenciador_dialogo.js?v=78";
@@ -12,7 +12,7 @@ const norm = t => String(t || "").toLowerCase().normalize("NFD")
   .trim();
 
 const RE_INDECISAO = /^(?:qual|quais|qual deles|qual delas|tanto faz|qualquer um|qualquer uma|nao sei|sei la|sla|vc escolhe|voce escolhe|escolhe ai|esse|essa|aquele|aquela|nao entendi as opcoes)$/;
-const RE_SEGUIR_VAGO = /^(?:e agora|fala mais|conta mais|continua|continue|vai|manda|pode|sim|isso|esse|essa)$/;
+const RE_SEGUIR_VAGO = /^(?:e agora|fala mais|conta mais|continua|continue|vai|manda|pode|isso|esse|essa)$/;
 
 const giro = Object.create(null);
 function variar(k, opcoes, ultBot = "") {
@@ -36,10 +36,15 @@ function construirEsclarecimento(raw, ctx = {}) {
   const h = Array.isArray(ctx.history) ? ctx.history : [];
   const ultBot = [...h].reverse().find(m => m && m.type !== "user" && m.text)?.text || "";
 
+  // Evita entrar em loop se a fala anterior do bot já era esclarecimento/fallback
+  if (/você quer que eu explique outro ponto|Ainda estamos em \*\*|quer que eu aprofunde com exemplos|Não peguei direito|Faltou um pouco de contexto|essa resposta não acertou/i.test(ultBot)) {
+    return null;
+  }
+
   // Nunca sequestra perguntas completas, provocações, referências à IA ou temas novos
   const parecePerguntaOuTemaNovo = /\?$/.test(s) ||
     /^(?:o que|oq|qual|quais|quem|como|onde|quando|porque|por que|quanto)\b/.test(n) ||
-    /\b(vc|voce|bach|erro|errou|errado|errada|pesquisa|link|codigo|testar)\b/.test(n);
+    /\b(vc|voce|tu|bach|erro|errou|errado|errada|pesquisa|link|codigo|testar|arrume|arruma)\b/.test(n);
 
   if (parecePerguntaOuTemaNovo) return null;
 
