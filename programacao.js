@@ -1,9 +1,12 @@
-/* BACH AI 7.8 - PROGRAMAÇÃO + HUMOR + FALLBACK NATURAL E CONTEXTUAL
- * - Aproveita o assunto ativo (lastTopic / lastBotIntent) em vez de cair em respostas robóticas.
+/* BACH AI 7.9 - PROGRAMAÇÃO + HUMOR + FALLBACK NATURAL E CONTEXTUAL
+ * - Não sequestra perguntas sobre a IA ("vc e oq?"), perguntas com "?" nem reações curtas para o último tópico.
+ * - Orienta corretamente quando o usuário pede "arrume" / "se arrume" no chat.
  */
 
 const norm = t => String(t || "").toLowerCase().normalize("NFD")
   .replace(/[\u0300-\u036f]/g, "")
+  .replace(/\b(vc|vce)\b/g, "voce")
+  .replace(/\b(oq|oqe|oque)\b/g, "o que")
   .replace(/\bjkk+\b/g, "kkk")
   .replace(/\b(entendii+|tendii+)\b/g, "entendi")
   .replace(/[^a-z0-9+# ]+/g, " ")
@@ -25,7 +28,7 @@ const TOPICOS = [
   { amb: true, k: ["css", "estilo", "estilizar"], t: "🎨 CSS controla cores, tipografia, espaçamento e responsividade (Flexbox e Grid)." },
   { amb: false, k: ["api", "apis", "fetch", "requisicao"], t: "🌐 API é a ponte de dados entre cliente e servidor. Em JS, `fetch()` busca ou envia JSON de forma assíncrona com `try/catch`." },
   { amb: false, k: ["git", "github", "commit"], t: "🌿 Git versiona alterações do código; GitHub hospeda o repositório remoto e publica sites estáticos com GitHub Pages." },
-  { amb: false, k: ["sql", "banco de dados", "database", "mysql"], t: "🗄️ SQL consulta e altera tabelas relacionais com comandos como `SELECT`, `INSERT`, `UPDATE` e `JOIN`." },
+  { amb: false, k: ["sql", "banco de dados", "database", "mysql"], t: "🗄️ SQL conversa com tabelas relacionais com comandos como `SELECT`, `INSERT`, `UPDATE` e `JOIN`." },
   { amb: false, k: ["recursao", "recursiva"], t: "🪞 Recursão é uma função que chama a si mesma até atingir um caso base de parada." },
   { amb: false, k: ["algoritmo", "algoritmos", "logica de programacao"], t: "🧩 Algoritmo é uma sequência clara e finita de passos para transformar uma entrada em saída esperada." },
   { amb: true, k: ["bug", "bugs", "erro no codigo", "debug", "depurar", "nao funciona"], t: "🐛 Para isolar um bug rápido:\n1. Leia o erro exato e a linha.\n2. Reduza o caso ao menor trecho que ainda falha.\n3. Confira valores intermediários antes da falha.\n\nSe quiser, cole o trecho aqui que eu reviso." },
@@ -113,7 +116,7 @@ const CURTAS_VALIDAS = new Set((
   "tal tao dor flor pao cha sal mel gol voo mae pai tio tia avo irma irmao " +
   "rua lar bar par cor voz vez mes ano hora hoje ontem agora tudo nada algo cada todo outro mesmo " +
   "ela ele nos voce mim ti si lhe um uma uns umas dois tres dez cem mil onu gta " +
-  "frio calor fome sede sono medo odio amor raiva triste feliz calma sair"
+  "frio calor fome sede sono medo odio amor raiva triste feliz calma sair arrume arruma confia"
 ).split(" "));
 
 const CLUSTERS_INI = new Set("bl br ch cl cr dr fl fr gl gr gu kn ph pl pr ps qu sh sk sl sm sn sp st sw th tr vr wh".split(" "));
@@ -192,6 +195,18 @@ function desconhecido(t = "", ctx = {}) {
     return "Tranquilo, saímos desse assunto! Sobre o que você quer falar ou fazer agora?";
   }
 
+  if (/^(?:arrume|arruma|se arrume|se arruma|conserta|se conserta|arrume isso|arruma isso|melhora isso|pode arrumar)$/.test(n)) {
+    return "🛠️ Para eu auditar todos os erros e gerar correções automaticamente, use **`/evoluir`** (ou **`/evoluir erros`** para ver o painel completo e **`/reparar`** para varrer memória e storage).";
+  }
+
+  if (/^(?:confia|confia ne|pode confiar)$/.test(n)) {
+    return "Tô ligada! Pode mandar a próxima pergunta ou tarefa que eu sigo daqui.";
+  }
+
+  if (/\b(?:voce|bach)\b/.test(n) && /\b(o que|quem|qual|como|serve)\b/.test(n)) {
+    return "Sou a **BACH AI** 🧠 — sua assistente inteligente própria! Posso conversar, pesquisar na web, criar apps (`/app`), revisar códigos (`/revisar`) e me auto-auditar (`/evoluir`).";
+  }
+
   if (/\b(ela|ele|voce|vc|bach)\b/.test(n) && /\b(dialogo|dialogos|conversar|conversa|sabe|entende|errando|errou|responde|respondendo)\b/.test(n)) {
     return "Você tem razão — acabei perdendo o fio do diálogo ali. Manda direto o assunto ou pergunta que você quer conversar agora que eu sigo certinho!";
   }
@@ -241,7 +256,8 @@ function desconhecido(t = "", ctx = {}) {
     return "Entendi — e o que você quer fazer a partir disso agora?";
   }
 
-  if (lastTopic && raw.split(/\s+/).length <= 6) {
+  const ehAssuntoValido = lastTopic && !/\b(burr|erro|oq|voce|vc|tu)\b/.test(norm(lastTopic));
+  if (ehAssuntoValido && !/\?\s*$/.test(raw) && !/\b(voce|vc|tu|bach)\b/.test(n) && raw.split(/\s+/).length <= 4) {
     return "Sobre **" + lastTopic + "**: você quer que eu explique outro ponto, busque na internet ou mude de assunto?";
   }
 
