@@ -302,7 +302,6 @@ async function tratarPedidoYouTube(s, t) {
     ultimoTema: "youtube " + busca
   };
 }
-
 /* ================= 2. GITHUB BUSCADOR & LEITOR DE REPO ================= */
 
 function getUltimoGH() {
