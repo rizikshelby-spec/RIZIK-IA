@@ -1,4 +1,5 @@
-/* BACH AI 6.0 — ARQUIVOS 3.2 (IndexedDB + RAG BM25 + Filtro Anti-Lixo no OCR)
+/* BACH AI 7.9 — ARQUIVOS 3.3 (IndexedDB + RAG BM25 + Filtro Anti-Lixo no OCR)
+ * - Corrige condição de corrida entre sincronizarCacheInicial() e operações recentes de salvar/apagar.
  * - Filtra ruído do Tesseract em fotos comuns (motos, paisagens, pessoas) para não gerar texto aleatório.
  * - Preserva textos/códigos completos no IndexedDB e entrega cópia sem cortes.
  */
@@ -62,6 +63,7 @@ function saveLS(lista) {
 }
 
 let cacheMemoria = loadLS();
+const idsApagadosLocal = new Set();
 let idbDisponivel = false;
 let dbPromise = null;
 
@@ -108,6 +110,15 @@ async function idbDelete(id) {
   });
 }
 
+function escolherMelhorCopia(a, b) {
+  if (!a) return b;
+  if (!b) return a;
+  const lenA = String(a.texto || "").length;
+  const lenB = String(b.texto || "").length;
+  const textoMelhor = lenA >= lenB ? a.texto : b.texto;
+  return { ...a, ...b, texto: textoMelhor, pasta: b.pasta || a.pasta };
+}
+
 async function sincronizarCacheInicial() {
   const db = await abrirDB();
   if (!db) return;
@@ -118,14 +129,28 @@ async function sincronizarCacheInicial() {
       req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
       req.onerror = () => resolve([]);
     });
+
     const mapa = new Map();
-    for (const x of loadLS()) if (x?.id) mapa.set(x.id, x);
-    for (const x of itensIdb) if (x?.id) mapa.set(x.id, x);
+    const adicionar = lista => {
+      for (const x of lista) {
+        if (!x?.id || idsApagadosLocal.has(x.id)) continue;
+        mapa.set(x.id, escolherMelhorCopia(mapa.get(x.id), x));
+      }
+    };
+
+    adicionar(loadLS());
+    adicionar(itensIdb);
+    adicionar(cacheMemoria);
+
     const mesclado = [...mapa.values()].sort((a, b) => (a.em || 0) - (b.em || 0)).slice(-MAX_ITENS_IDB);
     cacheMemoria = mesclado;
     saveLS(mesclado);
+
     const idsIdb = new Set(itensIdb.map(x => x.id));
-    for (const item of mesclado) if (!idsIdb.has(item.id)) idbPut(item);
+    for (const item of mesclado) {
+      if (!idsIdb.has(item.id)) idbPut(item);
+    }
+    for (const id of idsApagadosLocal) idbDelete(id);
   } catch (e) { console.warn("IDB sync:", e); }
 }
 
@@ -135,10 +160,12 @@ function obterTodos() {
   const ls = loadLS();
   if (ls.length) {
     const mapaLs = new Map(ls.map(x => [x.id, x]));
-    cacheMemoria = cacheMemoria.map(item => {
-      const l = mapaLs.get(item.id);
-      return l && l.pasta !== item.pasta ? { ...item, pasta: l.pasta } : item;
-    });
+    cacheMemoria = cacheMemoria
+      .filter(item => item?.id && !idsApagadosLocal.has(item.id))
+      .map(item => {
+        const l = mapaLs.get(item.id);
+        return l && l.pasta !== item.pasta ? { ...item, pasta: l.pasta } : item;
+      });
   }
   return cacheMemoria;
 }
@@ -167,7 +194,10 @@ function salvar({ nome, pasta, texto = "", resumo = "", tipo = "texto" }) {
   lista.push(item);
   while (lista.length > MAX_ITENS_IDB) {
     const rem = lista.shift();
-    if (rem?.id) idbDelete(rem.id);
+    if (rem?.id) {
+      idsApagadosLocal.add(rem.id);
+      idbDelete(rem.id);
+    }
   }
   cacheMemoria = lista;
   saveLS(lista);
@@ -305,6 +335,7 @@ function comando(texto) {
   if (m) {
     const q = m[1].trim(), a = achar(q);
     if (!a) return "Não achei “" + q + "”. Veja os nomes com `/arquivos`.";
+    idsApagadosLocal.add(a.id);
     cacheMemoria = obterTodos().filter(x => x.id !== a.id);
     saveLS(cacheMemoria); idbDelete(a.id);
     return "🗑️ Apaguei: " + a.nome;
