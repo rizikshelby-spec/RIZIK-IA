@@ -1,0 +1,469 @@
+/* BACH AI 7.9 — MÓDULO #51: RACIOCINIO_IA.JS (Motor Cognitivo, Síntese Estruturada & Verificador de Falas)
+ * - 100% próprio em JavaScript (sem APIs ou modelos externos).
+ * - Multiplica a capacidade analítica com decomposição de intenção, restrições reais e resposta estilo ChatGPT + Claude.
+ */
+
+import { RizikBrain } from "./brain.js?v=78";
+import { GerenciadorDialogo } from "./gerenciador_dialogo.js?v=78";
+
+const norm = t => String(t || "").slice(0, 900).toLowerCase().normalize("NFD")
+  .replace(/[\u0300-\u036f]/g, "")
+  .replace(/\b(vc|vce|vv)\b/g, "voce")
+  .replace(/\b(oq|oqe|oque)\b/g, "o que")
+  .replace(/\bpq|pk\b/g, "porque")
+  .replace(/\b(pra|oara|praa)\b/g, "para")
+  .replace(/\b(tb|tbm|tmb)\b/g, "tambem")
+  .replace(/\b(cel|celukar)\b/g, "celular")
+  .replace(/[^a-z0-9\s./-]/g, " ")
+  .replace(/\s+/g, " ")
+  .trim();
+
+function limparTema(raw) {
+  return String(raw || "")
+    .replace(/^(?:me\s+)?(?:explica|explique|explicar|fala|fale|conta|conte|diz|diga|analisa|analise|avalia|avalie|ajuda|ajude)\s+(?:sobre|a|o|como|em)?\s*/i, "")
+    .replace(/^(?:o que|oq)\s+(?:e|eh|sao|fazer|eu faco)\s+(?:sobre|com|em|para)?\s*/i, "")
+    .replace(/[?!.]+$/, "")
+    .trim();
+}
+
+function extrairRestricoes(t) {
+  const tags = [];
+  if (/\b(barat[oa]|economiz\w*|sem gastar|gratis|gratuito|pouco dinheiro|sem dinheiro|de graca)\b/.test(t)) tags.push("baixo_custo");
+  if (/\b(celular|android|iphone|sem pc|sem computador|so com celular)\b/.test(t)) tags.push("celular");
+  if (/\b(iniciante|do zero|comecar|comecando|nunca fiz|leigo|basico)\b/.test(t)) tags.push("iniciante");
+  if (/\b(rapido|urgente|hoje|agora|emergencia|logo|pouco tempo)\b/.test(t)) tags.push("urgente");
+  if (/\b(em casa|sozinho|sozinha|por conta propria)\b/.test(t)) tags.push("autonomo");
+  if (/\b(seguro|seguranca|sem risco|sem erro|confiavel)\b/.test(t)) tags.push("seguranca");
+  return tags;
+}
+
+function ehConsultaFactualSimples(t) {
+  return /^(?:quem\s+(?:foi|e|eh|era|inventou|criou|descobriu)|qual\s+(?:a\s+)?(?:capital|distancia|formula|idade|altura|populacao)|quantos\s+(?:dias|anos|ossos|planetas|estados|episodios)|que\s+(?:horas|dia)|clima\s+em|previsao\s+do\s+tempo)\b/.test(t);
+}
+
+function analisarIntencaoProfunda(raw) {
+  const s = String(raw || "").trim();
+  if (!s || s.startsWith("/") || s.length > 550 || /https?:\/\//i.test(s)) return null;
+  const t = norm(s);
+  if (!t || t.split(" ").length < 3 || ehConsultaFactualSimples(t)) return null;
+
+  const restricoes = extrairRestricoes(t);
+
+  // 1) Comparação entre A e B
+  const mComp = t.match(/^(?:qual\s+(?:e\s+)?melhor|vale\s+mais\s+a\s+pena|diferenca\s+entre|compar\w*\s+(?:entre)?)\s+(.+?)\s+(?:ou|e|vs|versus)\s+(.+)$/) ||
+    t.match(/^(.+?)\s+(?:ou|vs|versus)\s+(.+?)(?:\s*[-,:]\s*qual\s+(?:e\s+)?melhor|\s+qual\s+escolher)?$/);
+  if (mComp && mComp[1].length >= 2 && mComp[2].length >= 2 && mComp[1].split(" ").length <= 5 && mComp[2].split(" ").length <= 5) {
+    if (!/\b(eu|voce|vc|sim|nao)\b/.test(mComp[1])) {
+      return { tipo: "comparacao", a: mComp[1].trim(), b: mComp[2].trim(), restricoes, raw: s, norm: t };
+    }
+  }
+
+  // 2) Decisão / Vale a pena
+  const mDec = t.match(/^(?:vale\s+a\s+pena|compensa|devo|e\s+uma\s+boa|sera\s+que\s+(?:devo|vale))\s+(.+)$/);
+  if (mDec && mDec[1].length >= 4) {
+    return { tipo: "decisao", tema: mDec[1].trim(), restricoes, raw: s, norm: t };
+  }
+
+  // 3) Diagnóstico de problema ("meu X travou / está lento / não abre / deu erro")
+  if (/\b(travando|lento|lenta|nao\s+(?:abre|carrega|funciona|liga|conecta|instala)|parou\s+de\s+funcionar|esquentando\s+muito|sem\s+espaco|memoria\s+cheia|dando\s+erro)\b/.test(t)) {
+    return { tipo: "problema_tecnico", tema: limparTema(s), restricoes, raw: s, norm: t };
+  }
+
+  // 4) Planejamento / Como começar / Como organizar
+  const mPlan = t.match(/^(?:como\s+(?:eu\s+)?(?:posso|faco\s+para|comeco\s+a|organizo|monto|crio)|por\s+onde\s+comecar(?:\s+(?:a|em|no|na))?|quero\s+(?:aprender|comecar|montar|organizar))\s+(.+)$/);
+  if (mPlan && mPlan[1].length >= 4) {
+    return { tipo: "planejamento", tema: mPlan[1].trim(), restricoes, raw: s, norm: t };
+  }
+
+  // 5) Feedback / Como melhorar algo específico
+  const mMelh = t.match(/^(?:como\s+(?:posso\s+)?melhorar|dicas?\s+(?:para|pra)\s+melhorar|o\s+que\s+melhorar\s+em)\s+(.+)$/);
+  if (mMelh && mMelh[1].length >= 3) {
+    return { tipo: "melhoria", tema: mMelh[1].trim(), restricoes, raw: s, norm: t };
+  }
+
+  return { tipo: "aberto", tema: limparTema(s), restricoes, raw: s, norm: t };
+}
+
+/* ================= BASE DE CONHECIMENTO ESTRUTURADO (ESTILO CHATGPT + CLAUDE) ================= */
+
+const GUIAS_COGNITIVOS = [
+  {
+    re: /\b(celular|android|telefone)\b.*\b(lento|travando|sem espaco|memoria cheia|esquentando|pesado)\b|\b(limpar|otimizar|deixar mais rapido)\b.*\b(celular|android)\b/,
+    origem: "📱 diagnóstico técnico",
+    tema: "celular lento ou travando",
+    texto:
+      "📱 **Por que o celular fica lento e como destravar de verdade (sem app enganoso):**\n\n" +
+      "**1. Libere espaço real (causa nº 1 de travamento):**\n" +
+      "• Armazenamento acima de **85%–90% cheio** derruba a velocidade do sistema.\n" +
+      "• No WhatsApp: vá em *Configurações → Armazenamento e dados → Gerenciar armazenamento* e apague vídeos repetidos/encaminhados.\n\n" +
+      "**2. Limpe cache dos apps pesados (sem apagar sua conta):**\n" +
+      "• *Configurações → Aplicativos* → entre em TikTok, Instagram, Chrome e YouTube → **Limpar cache** (nunca *Limpar dados* se não quiser deslogar).\n\n" +
+      "**3. Corte processos invisíveis e animação:**\n" +
+      "• Desinstale 'otimizadores/limpadores de RAM' milagrosos — eles gastam mais bateria e memória do que economizam.\n" +
+      "• Reinicie o aparelho 1x por semana e mantenha só o necessário rodando em segundo plano.\n\n" +
+      "Seu aparelho é Android ou iPhone, e o problema é mais **espaço cheio**, **travamento em apps** ou **aquecimento**?"
+  },
+  {
+    re: /\b(pc|computador|notebook)\b.*\b(lento|travando|demora para ligar|disco 100|travar)\b/,
+    origem: "💻 diagnóstico técnico",
+    tema: "computador lento",
+    texto:
+      "💻 **Diagnóstico direto — PC ou Notebook lento:**\n\n" +
+      "**1. O maior gargalo hoje costuma ser HD mecânico:** se o sistema ainda roda em HD (e não **SSD**) e o Gerenciador de Tarefas mostra *Disco em 100%*, trocar por um SSD transforma o PC da água para o vinho.\n" +
+      "**2. Memória RAM:** com **4 GB** o Windows + navegador moderno já sofrem; **8 GB** é o mínimo confortável e **16 GB** é o ideal.\n" +
+      "**3. Limpeza rápida gratuita agora:**\n" +
+      "• Desative programas pesados na aba **Inicializar** do Gerenciador de Tarefas (`Ctrl + Shift + Esc`).\n" +
+      "• Confira temperatura/poeira nas saídas de ar (superaquecimento reduz o clock do processador sozinho).\n\n" +
+      "Você sabe se ele usa **HD ou SSD** e quanta **RAM** tem?"
+  },
+  {
+    re: /\b(precificar|quanto cobrar|como cobrar|preco do meu servico|valor do meu trabalho|vender servico)\b/,
+    origem: "💼 estratégia prática",
+    tema: "precificação de serviços",
+    texto:
+      "💼 **Como definir o preço do seu serviço sem trabalhar no prejuízo:**\n\n" +
+      "**1. Calcule seu piso mínimo (para não pagar para trabalhar):**\n" +
+      "• Some: *custos diretos (material, transporte, taxas)* + *(suas horas gastas × valor mínimo da sua hora)*.\n" +
+      "• Adicione uma margem de **15%–25%** para imprevistos e desgaste de ferramentas.\n\n" +
+      "**2. Olhe o valor percebido pelo cliente:**\n" +
+      "• Você não cobra só pelos minutos na mão — cobra pelo problema que resolveu, pela garantia e pelo tempo que o cliente economizou.\n\n" +
+      "**3. Dica prática ao passar orçamento:**\n" +
+      "• Sempre que possível, dê **2 opções** (ex.: *Básico funcional* vs *Completo com garantia/extra*). Isso evita que o cliente compare você só pelo menor preço.\n\n" +
+      "Qual serviço ou produto você quer precificar agora? Se me passar os custos estimados, fazemos a conta juntos."
+  },
+  {
+    re: /\b(comecar um negocio|abrir negocio|empreender|ideia de negocio|vender algo|ganhar dinheiro com pouco)\b/,
+    origem: "💼 estratégia de negócio",
+    tema: "começar negócio com pouco dinheiro",
+    texto:
+      "🚀 **Como começar um negócio pequeno sem queimar dinheiro à toa:**\n\n" +
+      "**1. Valide antes de montar estrutura cara:**\n" +
+      "• Em vez de alugar ponto ou comprar estoque grande logo no início, teste vendendo para os **primeiros 5 a 10 clientes** sob encomenda ou por entrega local.\n\n" +
+      "**2. Resolva uma dor recorrente e simples:**\n" +
+      "• Serviços rápidos (consertos, manutenção, alimentação prática, organização, criação de páginas/artes para comércios do bairro) giram caixa muito mais rápido que ideias complexas.\n\n" +
+      "**3. Separe seu bolso do caixa:**\n" +
+      "• Desde o primeiro real, anote o que entrou, o que foi custo de reposição e só retire lucro depois de repor o material.\n\n" +
+      "Você já tem alguma área em mente (comida, serviços presenciais, revenda ou digital)?"
+  },
+  {
+    re: /\b(a vista|avista)\b.*\b(parcelado|parcelar|cartao)\b|\b(parcelado|parcelar)\b.*\b(a vista|avista)\b/,
+    origem: "💰 decisão financeira",
+    tema: "pagar à vista ou parcelado",
+    texto:
+      "💳 **Pagar à vista com desconto ou parcelar sem juros? (Conta rápida que resolve):**\n\n" +
+      "**• Vale pagar À VISTA quando:** o desconto for bom (acima de ~**5% a 10%**) **E** esse dinheiro não for zerar sua reserva de emergência.\n" +
+      "**• Vale PARCELAR SEM JUROS quando:** o preço é o mesmo à vista e parcelado — desde que você **tenha o dinheiro rendendo** (CDB/Tesouro) e a parcela caiba com folga no mês.\n" +
+      "**• Cuidado com a armadilha:** parcelar várias compras 'pequenas' ao mesmo tempo trava sua renda dos próximos 6–12 meses e impede qualquer imprevisto.\n\n" +
+      "Se quiser me passar o valor à vista, o desconto e as parcelas, eu calculo exatamente qual compensa mais."
+  },
+  {
+    re: /\b(aprender|estudar)\b.*\b(programacao|programar|codigo|desenvolvimento|ti)\b.*\b(do zero|comecar|por onde|iniciante)\b|\bpor onde comecar.*programar\b/,
+    origem: "💻 plano de aprendizado",
+    tema: "começar em programação",
+    texto:
+      "💻 **Roteiro direto para começar em programação sem ficar perdido:**\n\n" +
+      "**Fase 1 — Lógica de verdade (2 a 3 semanas):**\n" +
+      "• Domine variáveis, `if/else`, loops (`for`/`while`), listas (arrays) e funções. Não pule isso.\n\n" +
+      "**Fase 2 — Escolha UM trilho inicial (não 5 ao mesmo tempo):**\n" +
+      "• **Web / Apps visuais:** HTML + CSS + JavaScript (vê resultado imediato na tela e dá para testar até no celular).\n" +
+      "• **Automação / Dados / Back-end:** Python (sintaxe limpa e muito usada no mercado).\n\n" +
+      "**Fase 3 — Aprenda construindo mini-projetos:**\n" +
+      "• Em vez de assistir 40 horas de vídeo passivo, faça: *calculadora → lista de tarefas → app com API/clima*.\n\n" +
+      "Você pretende estudar mais pelo **celular** ou pelo **computador**?"
+  },
+  {
+    re: /\b(conversa dificil|falar a verdade|dizer nao|colocar limite|lidar com cobranca|responder alguem sem brigar)\b/,
+    origem: "🗣️ comunicação madura",
+    tema: "conversa difícil sem briga",
+    texto:
+      "🗣️ **Como ter uma conversa difícil com firmeza e sem virar barraco:**\n\n" +
+      "**1. Fale do fato, não ataque o caráter:**\n" +
+      "• Em vez de *'Você nunca respeita nada'*, use *'Quando aconteceu X na terça, isso me prejudicou em Y'*.\n\n" +
+      "**2. Seja curto e específico:**\n" +
+      "• Textões longos cheios de desabafos dão brecha para o outro fugir do ponto principal. Diga o problema e o combinado que você espera daqui pra frente.\n\n" +
+      "**3. Não negocie sob grito ou ironia:**\n" +
+      "• Se a outra pessoa subir o tom, diga com calma: *'Quando você estiver tranquilo(a) para conversar sem ataque, a gente resolve'*.\n\n" +
+      "Quer que eu ajude a montar o rascunho da mensagem exata para essa situação?"
+  },
+  {
+    re: /\b(montar|fazer)\b.*\bportfolio\b|\bconseguir\b.*\b(primeiro emprego|primeira vaga)\b.*\b(ti|programacao|dev)\b/,
+    origem: "💼 carreira em tecnologia",
+    tema: "primeiro emprego e portfólio em programação",
+    texto:
+      "🚀 **O que realmente faz diferença para conquistar a primeira vaga em programação:**\n\n" +
+      "**1. Troque projetos genéricos por 3 projetos bem acabados:**\n" +
+      "• Mais vale **3 projetos reais no GitHub** (com README explicando o problema, prints e link funcionando no GitHub Pages/Vercel) do que 20 clones de tutorial.\n\n" +
+      "**2. Mostre que você resolve problemas completos:**\n" +
+      "• Inclua validação de erros, layout limpo no celular, código organizado e histórico de commits reais.\n\n" +
+      "**3. Networking prático:**\n" +
+      "• Compartilhe o que está construindo, peça revisão de código e candidate-se mesmo sem preencher 100% dos requisitos da vaga (vagas júnior pedem lista de desejos, não perfeição)."
+  }
+];
+
+function aplicarNotasRestricao(restricoes) {
+  const notas = [];
+  if (restricoes.includes("baixo_custo")) notas.push("💰 **Foco em custo zero / econômico:** priorize o que já funciona sem compra cara antes de investir dinheiro.");
+  if (restricoes.includes("celular")) notas.push("📱 **Adaptado para celular:** mantenha soluções leves no navegador, Termux ou apps gratuitos sem depender de PC.");
+  if (restricoes.includes("iniciante")) notas.push("🌱 **Nível iniciante:** comece pela etapa 1 simples antes de tentar otimizar tudo de uma vez.");
+  if (restricoes.includes("urgente")) notas.push("⏱️ **Prioridade rápida:** resolva primeiro o passo que destrava o problema hoje e deixe refinamentos para depois.");
+  return notas.length ? "\n\n" + notas.join("\n") : "";
+}
+
+function compararDinamico(a, b, restricoes) {
+  const blocoRest = aplicarNotasRestricao(restricoes);
+  return "⚖️ **Comparação Estruturada: " + a + " vs " + b + "**\n\n" +
+    "**1. Critério de Escolha Rápida:**\n" +
+    "• **Escolha `" + a + "` se** você prioriza o fluxo mais direto para o seu cenário atual, menor atrito para começar ou melhor encaixe na sua rotina.\n" +
+    "• **Escolha `" + b + "` se** você precisa de mais flexibilidade no médio prazo, recursos extras ou menor dependência de limitações iniciais.\n\n" +
+    "**2. Três perguntas para bater o martelo sem erro:**\n" +
+    "• **Custo total (tempo + dinheiro):** qual dos dois dá menos dor de cabeça nos primeiros 30 dias?\n" +
+    "• **Reversibilidade:** se você escolher um hoje, quão fácil é trocar para o outro depois?\n" +
+    "• **Uso real:** você vai usar isso toda semana ou só em casos raros?" +
+    blocoRest +
+    "\n\nMe diga o seu objetivo principal entre **" + a + "** e **" + b + "** que eu aponto qual faz mais sentido para você!";
+}
+
+function decidirDinamico(tema, restricoes, ctx = {}) {
+  const blocoRest = aplicarNotasRestricao(restricoes);
+  const perf = RizikBrain.getProfile?.() || {};
+  const ctxPessoal = perf.profession ? " considerando sua rotina como **" + perf.profession + "**" : "";
+
+  return "🧭 **Análise de Decisão — " + tema + "**\n\n" +
+    "Para saber se realmente vale a pena" + ctxPessoal + ", o jeito mais claro é olhar por três filtros práticos:\n\n" +
+    "**✅ Quando COSTUMA valer a pena:**\n" +
+    "• Resolve um problema frequente seu (várias vezes na semana) ou economiza tempo/dinheiro real.\n" +
+    "• Cabe no seu orçamento e energia atuais sem comprometer itens essenciais.\n\n" +
+    "**⚠️ Quando vale SEGURAR ou repensar:**\n" +
+    "• Quando a decisão nasce só de impulso, pressa ou comparação com os outros.\n" +
+    "• Quando existe um jeito simples e barato de testar em pequena escala antes de assumir custo alto." +
+    blocoRest +
+    "\n\nSe quiser me contar o que está pesando a favor e o que está te deixando com pé atrás sobre **" + tema + "**, analisamos os prós e contras exatos!";
+}
+function resolverProblemaDinamico(tema, raw, restricoes) {
+  const blocoRest = aplicarNotasRestricao(restricoes);
+  const assunto = tema || "esse problema";
+
+  return "🔧 **Diagnóstico Passo a Passo — " + assunto + "**\n\n" +
+    "**1. Isole a causa em 3 testes rápidos (do mais simples ao mais complexo):**\n" +
+    "• **Mudança recente:** começou logo depois de alguma atualização, queda, instalação ou troca de configuração?\n" +
+    "• **Teste mínimo:** acontece só em uma função/app específico ou em tudo?\n" +
+    "• **Reinício limpo:** fechar tudo completamente (ou desligar e aguardar 30 segundos) resolve temporariamente?\n\n" +
+    "**2. O que evitar agora para não piorar:**\n" +
+    "• Não altere várias coisas ao mesmo tempo sem anotar o que mudou — senão você não descobre o que resolveu ou quebrou.\n" +
+    "• Evite soluções radicais (resetar tudo ou apagar dados) antes de confirmar se não é apenas cache, conexão ou permissão." +
+    blocoRest +
+    "\n\nMe conte exatamente **qual erro aparece na tela** ou **em que momento ele falha** que eu afunilo para a solução exata!";
+}
+
+function planejarDinamico(tema, restricoes) {
+  const blocoRest = aplicarNotasRestricao(restricoes);
+  return "🗺️ **Plano Prático para " + tema + "**\n\n" +
+    "**Etapa 1 — Definir o alvo mínimo (Hoje):**\n" +
+    "• Escolha uma meta pequena e mensurável para os primeiros **7 dias**, sem tentar abraçar tudo de uma vez.\n\n" +
+    "**Etapa 2 — Preparar o básico que destrava o resto:**\n" +
+    "• Separe apenas as ferramentas e informações essenciais para dar o primeiro passo real (evite ficar só pesquisando teoria).\n\n" +
+    "**Etapa 3 — Execução em blocos curtos:**\n" +
+    "• Trabalhe em sessões focadas de **25 a 40 minutos**, registrando o que funcionou e onde travou.\n\n" +
+    "**Etapa 4 — Revisão e ajuste:**\n" +
+    "• No fim da primeira semana, corte o que só deu trabalho sem resultado e dobre a aposta no que avançou mais rápido." +
+    blocoRest +
+    "\n\nVocê está partindo **totalmente do zero** nisso ou já tem alguma base para ajustarmos esse plano ao seu ritmo?";
+}
+
+function melhorarDinamico(tema, restricoes) {
+  const blocoRest = aplicarNotasRestricao(restricoes);
+  return "📈 **Como evoluir em " + tema + " com resultado visível:**\n\n" +
+    "**1. Ache o gargalo principal (regra 80/20):**\n" +
+    "• Em vez de tentar melhorar dez detalhes pequenos, ataque o **único ponto** que hoje mais gera erro, atraso ou retrabalho.\n\n" +
+    "**2. Padronize o básico:**\n" +
+    "• Crie um checklist simples do que sempre precisa ser conferido antes de concluir.\n\n" +
+    "**3. Meça antes e depois:**\n" +
+    "• Compare o resultado de hoje com o daqui a 7 dias para saber de verdade o que deu efeito." +
+    blocoRest +
+    "\n\nQual parte de **" + tema + "** você sente que está travando mais hoje?";
+}
+
+function separarBlocosTexto(texto) {
+  const linhas = String(texto || "").split(/\r?\n/);
+  const partes = [];
+  let buf = [], emCod = false, fenceLen = 3;
+
+  for (const ln of linhas) {
+    const tr = ln.trim();
+    if (!emCod) {
+      const abre = tr.match(/^(`{3,})([\w+-]*)$/);
+      if (abre) {
+        if (buf.length) { partes.push({ tipo: "txt", val: buf.join("\n") }); buf = []; }
+        emCod = true;
+        fenceLen = abre[1].length;
+        buf.push(ln);
+      } else {
+        buf.push(ln);
+      }
+    } else {
+      buf.push(ln);
+      const fecha = tr.match(/^(`{3,})$/);
+      if (fecha && fecha[1].length >= fenceLen) {
+        partes.push({ tipo: "cod", val: buf.join("\n") });
+        buf = [];
+        emCod = false;
+      }
+    }
+  }
+  if (buf.length) partes.push({ tipo: emCod ? "cod" : "txt", val: buf.join("\n") });
+  return partes;
+}
+
+function verificarERefinarFala(texto, opts = {}) {
+  const bruto = String(texto || "");
+  if (!bruto.trim()) return bruto;
+
+  const origem = String(opts.origem || "");
+  const mood = String(opts.mood || "neutro");
+  const serio = mood === "triste" || mood === "frustrado" || mood === "serio";
+
+  if (/^(?:===|📦|🩺|🛡️|⌨️|🚨)/.test(bruto.trim()) || /adm|auditoria|sandbox|cópia|hash/i.test(origem)) {
+    return bruto;
+  }
+
+  const partes = separarBlocosTexto(bruto);
+  const temCodigo = partes.some(p => p.tipo === "cod");
+
+  const refinado = partes.map(p => {
+    if (p.tipo === "cod") return p.val;
+
+    let t = p.val
+      // Remove clichês robóticos de abertura quando há conteúdo útil logo depois
+      .replace(/^(?:Com certeza!|Excelente pergunta!|Ótima pergunta!|Claro!|Entendido!)\s+(?=\S{15,})/i, "")
+      // Evita múltiplos pontos de exclamação exagerados
+      .replace(/!{2,}/g, "!")
+      // Normaliza espaços múltiplos sem destruir quebras de linha
+      .replace(/[ \t]{2,}/g, " ")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+
+    if (serio) {
+      t = t
+        .replace(/\b(?:Haha|hehe|kkk+)\b[,!\s]*/gi, "")
+        .replace(/[😄😜🤪😂🤣]/g, "");
+    }
+
+    // Quebra paredões de texto corrido em parágrafos leves estilo Claude/ChatGPT
+    if (!temCodigo && t.length > 420 && !/\n\s*[•\-\d*]/.test(t) && !/\n\n/.test(t)) {
+      const frases = t.match(/[^.!?]+[.!?]+/g);
+      if (frases && frases.length >= 4) {
+        const corte1 = Math.ceil(frases.length / 2);
+        t = frases.slice(0, corte1).join(" ").trim() + "\n\n" + frases.slice(corte1).join(" ").trim();
+      }
+    }
+
+    return t;
+  }).join("\n");
+
+  return refinado.trim() || bruto;
+}
+
+const TEMAS_ESPECIALIZADOS = /\b(youtube|github|baixar|abaixar|receita|strogonoff|miojo|lamen|arroz|feijao|clima|previsao|chover|pneu|carburador|borracharia|moto|carro|viagem|filme|filmes|anime|animes|serie|series|musica|musicas|forca|velha|quiz|adivinhe|triste|demitid|mandado embora|sereia|bts|planeta|distancia|luz|vidro|areia|fratura|luxacao)\b/;
+
+function processar(raw, ctx = {}) {
+  const analise = analisarIntencaoProfunda(raw);
+  if (!analise) return null;
+
+  const t = analise.norm;
+
+  // 1) Guias cognitivos de alta precisão (celular lento, PC lento, precificação, portfólio, à vista vs parcelado, conversa difícil)
+  for (const g of GUIAS_COGNITIVOS) {
+    if (g.re.test(t)) {
+      return {
+        texto: g.texto,
+        origem: g.origem,
+        ultimoTema: g.tema
+      };
+    }
+  }
+
+  // Não atropela domínios que têm buscadores ou módulos especializados próprios
+  if (TEMAS_ESPECIALIZADOS.test(t)) return null;
+
+  if (analise.tipo === "comparacao") {
+    return {
+      texto: compararDinamico(analise.a, analise.b, analise.restricoes),
+      origem: "⚖️ raciocínio comparativo",
+      ultimoTema: analise.a + " vs " + analise.b
+    };
+  }
+
+  if (analise.tipo === "decisao") {
+    return {
+      texto: decidirDinamico(analise.tema, analise.restricoes, ctx),
+      origem: "🧭 raciocínio de decisão",
+      ultimoTema: analise.tema
+    };
+  }
+
+  if (analise.tipo === "problema_tecnico") {
+    return {
+      texto: resolverProblemaDinamico(analise.tema, analise.raw, analise.restricoes),
+      origem: "🔧 diagnóstico estruturado",
+      ultimoTema: analise.tema
+    };
+  }
+
+  if (analise.tipo === "planejamento") {
+    return {
+      texto: planejarDinamico(analise.tema, analise.restricoes),
+      origem: "🗺️ planejamento estruturado",
+      ultimoTema: analise.tema
+    };
+  }
+
+  if (analise.tipo === "melhoria") {
+    return {
+      texto: melhorarDinamico(analise.tema, analise.restricoes),
+      origem: "📈 análise de melhoria",
+      ultimoTema: analise.tema
+    };
+  }
+
+  return null;
+}
+
+function comando(raw) {
+  const s = String(raw || "").trim();
+  const m = s.match(/^\/(?:raciocinio|pensar)(?:\s+([\s\S]+))?$/i);
+  if (!m) return null;
+
+  const arg = (m[1] || "").trim();
+  if (!arg || /^status$/i.test(arg)) {
+    const perf = RizikBrain.getProfile?.() || {};
+    const dst = GerenciadorDialogo.getEstado?.() || {};
+    return "🧠 **MOTOR COGNITIVO & VERIFICADOR (#51 — RACIOCINIO_IA.JS)**\n\n" +
+      "• **Guias estruturados nativos:** " + GUIAS_COGNITIVOS.length + "\n" +
+      "• **Camadas de análise:** Comparação • Decisão • Diagnóstico • Planejamento • Melhoria • Lapidador de Falas\n" +
+      "• **Contexto carregado do perfil:** " + (perf.userName || "anônimo") + (perf.profession ? " • " + perf.profession : "") + (perf.city ? " • " + perf.city : "") + "\n" +
+      "• **Assunto DST ativo:** " + (dst.assunto || "(nenhum)") + "\n\n" +
+      "Teste com: `/raciocinio analisar vale a pena comprar notebook usado ou novo?`";
+  }
+
+  const mAn = arg.match(/^analisar\s+([\s\S]+)$/i);
+  if (mAn) {
+    const q = mAn[1].trim();
+    const info = analisarIntencaoProfunda(q);
+    const res = processar(q, {});
+    return "🔍 **Decomposição Cognitiva de “" + q + "”:**\n\n" +
+      "• **Tipo de raciocínio:** `" + (info?.tipo || "simples/factual") + "`\n" +
+      "• **Restrições detectadas:** " + (info?.restricoes?.length ? info.restricoes.join(", ") : "nenhuma") + "\n" +
+      "• **Tema extraído:** " + (info?.tema || (info?.a ? info.a + " vs " + info.b : "(direto)")) + "\n\n" +
+      (res?.texto ? "**Prévia da resposta gerada:**\n\n" + res.texto : "ℹ️ Essa pergunta segue para os módulos especialistas (Fatos, Práticas, Buscadores ou Web).");
+  }
+
+  return "Use `/raciocinio status` ou `/raciocinio analisar sua pergunta aqui`.";
+}
+
+export const RaciocinioIA = {
+  analisarIntencaoProfunda,
+  verificarERefinarFala,
+  processar,
+  comando,
+  totalGuias: GUIAS_COGNITIVOS.length
+};
