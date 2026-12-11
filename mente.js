@@ -1,7 +1,8 @@
-/* BACH AI 7.9 — MENTE 4.9
+/* BACH AI 7.9 — MENTE 5.0
  * - Sincronizado com saber.js?v=78 e conhecimento.js?v=78.
- * - limparTema() não apaga mais o último arquivo/código salvo (ctx.texto / ctx.nome).
- * - Notícias só disparam para manchetes/notícias reais do dia, sem roubar perguntas com "novidades de X".
+ * - Corrige bug crítico na regex SMALL (agora usa \b para não bloquear palavras com "ne", "diz", "diga", "chega" no meio).
+ * - Preserva o assunto pedido nas notícias (ex.: "notícias de futebol hoje").
+ * - Amplia vocabulário de gírias/abreviações e léxico sem remover nada do que já existe.
  */
 
 import { Saber } from "./saber.js?v=78";
@@ -25,32 +26,34 @@ const VOCAB = {
   vc: "voce", vce: "voce", vv: "voce", vcs: "voces", voces: "voces", nois: "nos", gnt: "gente",
   pq: "porque", pk: "porque", prq: "porque",
   tb: "tambem", tbm: "tambem", tmb: "tambem",
-  mt: "muito", mto: "muito", mta: "muita", mts: "muitos", muinto: "muito",
-  blz: "beleza", blza: "beleza", fmz: "firmeza", suave: "tranquilo", dboa: "de boa", deboa: "de boa",
-  vlw: "valeu", vlws: "valeu", obg: "obrigado", obgd: "obrigado", obgda: "obrigada",
+  mt: "muito", mto: "muito", mta: "muita", mts: "muitos", muinto: "muito", dms: "demais",
+  blz: "beleza", blza: "beleza", fmz: "firmeza", suave: "tranquilo", suav: "tranquilo", dboa: "de boa", deboa: "de boa",
+  vlw: "valeu", vlws: "valeu", obg: "obrigado", obgd: "obrigado", obgda: "obrigada", obgdo: "obrigado",
   melho: "melhor", atualisado: "atualizado", comorar: "comprar", assuto: "assunto",
   hj: "hoje", ontm: "ontem", amnh: "amanha", agr: "agora", dps: "depois", smp: "sempre", nnc: "nunca",
   td: "tudo", tdo: "tudo", tds: "todos", nd: "nada", nda: "nada", msm: "mesmo", ctz: "certeza",
   dnv: "de novo", denovo: "de novo", vdd: "verdade", fds: "fim de semana", sdds: "saudade",
-  ta: "esta", tao: "estao", to: "estou", tava: "estava", tamo: "estamos", vamo: "vamos",
+  ta: "esta", tao: "estao", to: "estou", tou: "estou", tava: "estava", tamo: "estamos", vamo: "vamos",
   pra: "para", oara: "para", praa: "para", pro: "para o", pras: "para as", pros: "para os",
-  qro: "quero", fzer: "fazer", assitir: "assistir", asist: "assistir", recomnda: "recomenda", recomeda: "recomenda",
+  qro: "quero", qria: "queria", fz: "faz", fzer: "fazer", assitir: "assistir", asist: "assistir", recomnda: "recomenda", recomeda: "recomenda",
   cmg: "comigo", entt: "entao", pse: "pois e", msc: "musica", sla: "sei la", rlx: "relaxa", nmrl: "na moral",
   ngm: "ninguem", algm: "alguem", msg: "mensagem", tip: "tipo", cvs: "conversar",
-  pf: "por favor", pfv: "por favor", plis: "por favor", pls: "por favor",
+  pf: "por favor", pfv: "por favor", pfvr: "por favor", plis: "por favor", pls: "por favor",
   n: "nao", naum: "nao", nn: "nao", s: "sim", ss: "sim", eh: "e",
   kd: "cade", qnd: "quando", qdo: "quando", cm: "como", cmo: "como",
   qto: "quanto", qtos: "quantos", qtas: "quantas", ctg: "contigo",
-  add: "adicionar", app: "app", apps: "app", cel: "celular", celukar: "celular", pc: "computador", net: "internet",
+  add: "adicionar", app: "app", apps: "app", cel: "celular", celukar: "celular", celula: "celular", pc: "computador", net: "internet",
   zap: "whatsapp", wpp: "whatsapp", whatzapp: "whatsapp", yt: "youtube", insta: "instagram", face: "facebook",
-  cod: "codigo", progamacao: "programacao", codigo: "codigo",
+  cod: "codigo", progamacao: "programacao", progamar: "programar", progamando: "programando", codigo: "codigo",
+  pesquiza: "pesquisa", pesquizar: "pesquisar", tradusir: "traduzir",
   abaixo: "baixar", abaixa: "baixar", abaixar: "baixar",
   caburador: "carburador", peneu: "pneu", fletando: "flertando",
   entendii: "entendi", entendiii: "entendi", tendii: "entendi",
   jkk: "kkk", jkkk: "kkk",
   iries: "iris", bash: "bach", bax: "bach", arcoiris: "arco iris", sao: "sao",
   ola: "ola", oii: "oi", oiii: "oi", oie: "oi", roi: "oi", roii: "oi", roiii: "oi",
-  eae: "e ai", eai: "e ai", flw: "falou", bora: "bora",
+  tdbem: "tudo bem", tudobem: "tudo bem", bomdia: "bom dia", boatarde: "boa tarde", boanoite: "boa noite",
+  eae: "e ai", eai: "e ai", flw: "falou", flws: "falou", bora: "bora",
   tmj: "tamo junto", slc: "voce e louco", slk: "voce e louco", mds: "meu deus", mdss: "meu deus",
   pco: "pouco", mlr: "melhor", mior: "melhor", btf: "boto fe", tlg: "ta ligado", tlgd: "ta ligado",
   daora: "legal", massa: "legal", brabo: "bom", braba: "boa", top: "bom", show: "bom",
@@ -83,7 +86,8 @@ const BASE_LEX = (
   "imagem video foto audio som voz tela teclado mouse camera microfone arquivo pasta pastas documento " +
   "praia montanha rio mar oceano lago ilha deserto neve vento tempestade raio trovao fogo gelo pedra areia " +
   "javascript python html css sql java php csharp ruby rust go kotlin swift react node linux windows android ios github youtube " +
-  "turno noite dialogo zoeira verifica falhas atualizado recentes oficina mecanica borracharia flertando lamen shawarma ceviche tacos localizacao ranking brasileira"
+  "turno noite dialogo zoeira verifica falhas atualizado recentes oficina mecanica borracharia flertando lamen shawarma ceviche tacos localizacao ranking brasileira " +
+  "solar wifi bluetooth gps vitamina pressao orcamento investimento reserva consumidor direitos trabalhista rescisao fgts curriculo entrevista habito habitos emocional comunicacao redes neurais seguranca privacidade navegador"
 ).split(" ");
 
 let LEXS = null;
@@ -113,7 +117,7 @@ function lev(a, b) {
 function corrigir(w) {
   if (w.length < 6 || /\d|\s/.test(w)) return w;
   if (/(?:ando|endo|indo|mente|inho|inha|coes|sao)$/.test(w)) return w;
-  if (/^(passe|passa|passar|passou|arroz|manda|mande|mandar|mando|poderia|podia|deveria|pede|pedir|quero|prece|pesse|lancou|lanca|lancar|estreou|saiu|presta|recomenda|indica|bugado|bugada|fazem|travou|arrumo|arrumar|consertar|entende|entendeu|entendi|mandei|responde|respondeu|pergunto|perguntando|consciencia|sobreviver|melhore|melhora|melhor|melhores|repetindo|repetir|dormi|dormir|acordar|gravidez|natal|sereia|sereias|formula|criado|criada|fruta|membros|episodios|trabalhava|mandado|dialogo|dialogos|falasse|queria|esqueceu|esqueci|lembra|lembro|verifica|falhas|zoeira|certo|embora|demitido|demitida|tristeza|desanimado|ansioso|cansado|atualizado|recentes|baixar|instalar|jogar|jogador|jogadores|celular|iphone|android|computador|receita|receitas|comprei|ganhou|venceu|existe|existem|atestado|cortar|pegar|fofocas|chega|chegando|lanches|macarrao|miojo|carburador|pneu|flertando|tunar|posto|braco|quebrou|furou|oficina|mecanica|borracharia|viagem|roteiro|luxacao|fratura|atingir|vidro|areia|tempo|comprar|carros|baratos|assunto|geladeira|precos|resolva|analisa|analiza|deveria|localizacao|musicas|ranking|brasileira|testar|campos|jordao)$/.test(w)) return w;
+  if (/^(passe|passa|passar|passou|arroz|manda|mande|mandar|mando|poderia|podia|deveria|pede|pedir|quero|prece|pesse|lancou|lanca|lancar|estreou|saiu|presta|recomenda|indica|bugado|bugada|fazem|travou|arrumo|arrumar|consertar|entende|entendeu|entendi|mandei|responde|respondeu|pergunto|perguntando|consciencia|sobreviver|melhore|melhora|melhor|melhores|repetindo|repetir|dormi|dormir|acordar|gravidez|natal|sereia|sereias|formula|criado|criada|fruta|membros|episodios|trabalhava|mandado|dialogo|dialogos|falasse|queria|esqueceu|esqueci|lembra|lembro|verifica|falhas|zoeira|certo|embora|demitido|demitida|tristeza|desanimado|ansioso|cansado|atualizado|recentes|baixar|instalar|jogar|jogador|jogadores|celular|iphone|android|computador|receita|receitas|comprei|ganhou|venceu|existe|existem|atestado|cortar|pegar|fofocas|chega|chegando|lanches|macarrao|miojo|carburador|pneu|flertando|tunar|posto|braco|quebrou|furou|oficina|mecanica|borracharia|viagem|roteiro|luxacao|fratura|atingir|vidro|areia|tempo|comprar|carros|baratos|assunto|geladeira|precos|resolva|analisa|analiza|deveria|localizacao|musicas|ranking|brasileira|testar|campos|jordao|vitamina|bateria|placebo|vacina|rescisao|consumidor|curriculo|entrevista|navegador|privacidade)$/.test(w)) return w;
   const L = lexico();
   if (L.has(w)) return w;
   const max = 1;
@@ -547,7 +551,7 @@ function responder(msg, opts = {}) {
     return { texto: "📚 Aprendi: “" + k + "” = “" + ctx.vocab[k] + "”.", origem: "📚 vocabulário" };
   }
   if (/^\/palavras$/i.test(raw)) return { texto: "📚 Sei " + (Object.keys(VOCAB).length + Object.keys(ctx.vocab).length) + " gírias/abreviações e " + lexico().size + " palavras.", origem: "📚 vocabulário" };
-  if (raw.length > 260) return null;
+  if (raw.length > 450) return null;
   const p = prep(raw), w = p.trim();
 
   if (ctx.jogo) { const r = jogar(w, raw); if (r) return { texto: r, origem: "🎮 jogo" }; }
@@ -640,7 +644,15 @@ function responder(msg, opts = {}) {
 
   if (has(p, / (noticia|noticias|manchete|manchetes|ultimas novidades|novidades de hoje|novidades do brasil|novidades do mundo|acontecendo no mundo|acontecendo no brasil|acontecendo hoje) /) &&
       !has(p, / (minha|meu|contar|boa|ruim|serie|filme|anime|jogo|iphone|celular|app) /)) {
-    ctx.tema = "noticias"; return { noticias: true, q: has(p, / brasil /) ? "ultimas noticias do brasil hoje" : "ultimas noticias do mundo hoje" };
+    ctx.tema = "noticias";
+    const temaNoticia = p
+      .replace(/\b(quais|qual|sao|as|os|a|o|de|do|da|dos|das|sobre|ultimas|ultima|noticias?|manchetes?|novidades|hoje|agora|no|na|mundo|brasil|acontecendo|me|fala|conta|mostra)\b/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (temaNoticia.length >= 3) {
+      return { noticias: true, q: "noticias " + temaNoticia + " hoje" };
+    }
+    return { noticias: true, q: has(p, / brasil /) ? "ultimas noticias do brasil hoje" : "ultimas noticias do mundo hoje" };
   }
 
   const ti = ACAO_TELA.test(p) ? null : achaTopico(p);
@@ -676,7 +688,7 @@ function responder(msg, opts = {}) {
   return null;
 }
 
-const SMALL = /(tudo bem|como vai|como voce|e voce|bom dia|boa tarde|boa noite|voce esta|voce e |que bom|tudo certo|vamos falar sobre|falar sobre o que|nao foi isso|travou foi|sabe rir|velho do ceu|conversa comigo|opa o que|oxe o que|entende o que|eu falo de|nao mandei|como assim|porque nao|eu que pergunto|to te perguntando|consciencia|fazendo pesquisa|nao entendeu|nao entende|acertei|que humor ruim|melhore|sentiu o que|blz o que|jogar voce fora|vai ficar repetindo|dormi bem|e isso e bom|isso e bom|e bom|serio mesmo|ta bem|ta bravo|ta brava|aconteceu algo|que pergunta|q pergunta|e agora|nao e|ne|esqueceu foi|seja certo|vc lembra|voce lembra|ta erra|posso desabafar|o que eu faco|oque eu faco|o que voce acha|voce gosta|voce prefere|tudo bem ai|como foi la|vai ficar tudo bem|sair adm|obgd|entendi so isso|so isso|e quando chega|quando chega|tabom|ta bom|sei sei|faltou foi tudo|bem ate|meu dia esta bem|sabe gerar fofocas|aaaaa+h+|me diga|mas ja escrevi|ja escrevi|so resumiu|flertando|pesquise|procure|certo procure|poderia mandar|posso mandar|dialogo bom|conversa boa|mudar de assunto|mude de assunto|em que ano estamos|ta respondendo|sim mas falei|nao foi isso que eu disse|resolva|analiza|analisa|ela nao sabe|me mostre os precos|pod e bom|deveria ter em casa|geladeira em casa|mostra a localizacao|onde fica isso|volta no assunto|e depois|tem outro|fez a pesquisa)/;
+const SMALL = /\b(?:tudo bem|como vai|como voce|e voce|bom dia|boa tarde|boa noite|voce esta|voce e|que bom|tudo certo|vamos falar sobre|falar sobre o que|nao foi isso|travou foi|sabe rir|velho do ceu|conversa comigo|opa o que|oxe o que|entende o que|eu falo de|nao mandei|como assim|porque nao|eu que pergunto|to te perguntando|consciencia|fazendo pesquisa|nao entendeu|nao entende|acertei|que humor ruim|melhore|sentiu o que|blz o que|jogar voce fora|vai ficar repetindo|dormi bem|e isso e bom|isso e bom|e bom|serio mesmo|ta bem|ta bravo|ta brava|aconteceu algo|que pergunta|q pergunta|e agora|nao e|ne|esqueceu foi|seja certo|vc lembra|voce lembra|ta errad[oa]|ta errando|ta erra|posso desabafar|o que eu faco|oque eu faco|o que voce acha|voce gosta|voce prefere|tudo bem ai|como foi la|vai ficar tudo bem|sair adm|obgd|entendi so isso|so isso|e quando chega|quando chega|tabom|ta bom|sei sei|faltou foi tudo|bem ate|meu dia esta bem|sabe gerar fofocas|aaaaa+h+|me diga|mas ja escrevi|ja escrevi|so resumiu|flertando|pesquise|procure|certo procure|poderia mandar|posso mandar|dialogo bom|conversa boa|mudar de assunto|mude de assunto|em que ano estamos|ta respondendo|sim mas falei|nao foi isso que eu disse|resolva|analiza|analisa|ela nao sabe|me mostre os precos|pod e bom|deveria ter em casa|geladeira em casa|mostra a localizacao|onde fica isso|volta no assunto|e depois|tem outro|fez a pesquisa)\b/;
 
 const BLOQUEIO_PESQUISA_CONV = /\b(pergunto|perguntando|digo|disse|falei|mandei|mandar|mando|poderia|podia|deveria|entende|entendeu|entendi|pesquisando|fazendo pesquisa|queria que|falasse|dialogo|dialogos|testar|esqueceu|esqueci|lembra|lembro|respondeu|desabafar|sentindo|triste|cansado|ansioso|mandado embora|demitido|faco agora|adm|rizik|repetindo|repete|fofocas|chega|diga|escrevi|resumiu|flertando|erros|legal|gostei|aprofunde|aprofundar|assunto|resolva|analisa|analiza|localizacao|nele|nela)\b/;
 
