@@ -1,5 +1,5 @@
-/* BACH AI 7.8 — Orquestrador Central dos Departamentos, Modos & Watchdog AutoGuard
- * Todos os imports alinhados em ?v=78.
+/* BACH AI 7.9 — Orquestrador Central dos Departamentos, Modos & Watchdog AutoGuard
+ * Todos os imports alinhados em ?v=78, incluindo #50 auto_reparo.js e #51 raciocinio_ia.js.
  */
 
 import { AutoGuard } from "./autoguard.js?v=78";
@@ -22,6 +22,8 @@ let devHandle = null;
 let progTermuxHandle = null;
 let saberesProHandle = null;
 let praticasHandle = null;
+let autoReparoCmd = null;
+let raciocinioCmd = null;
 
 const prontoModulos = Promise.allSettled([
   import("./utilidades.js?v=78").then(m => { if (m?.Utilidades?.handle) utilHandle = m.Utilidades.handle; }),
@@ -31,7 +33,9 @@ const prontoModulos = Promise.allSettled([
   import("./dev_ferramentas.js?v=78").then(m => { if (m?.DevFerramentas?.handle) devHandle = m.DevFerramentas.handle; }),
   import("./programacao_termux.js?v=78").then(m => { if (m?.ProgramacaoTermux?.handle) progTermuxHandle = m.ProgramacaoTermux.handle; }),
   import("./saberes_pro.js?v=78").then(m => { if (m?.SaberesPro?.handle) saberesProHandle = m.SaberesPro.handle; }),
-  import("./praticas.js?v=78").then(m => { if (m?.Praticas?.handle) praticasHandle = m.Praticas.handle; })
+  import("./praticas.js?v=78").then(m => { if (m?.Praticas?.handle) praticasHandle = m.Praticas.handle; }),
+  import("./auto_reparo.js?v=78").then(m => { if (m?.AutoReparo?.comando) autoReparoCmd = m.AutoReparo.comando; }),
+  import("./raciocinio_ia.js?v=78").then(m => { if (m?.RaciocinioIA?.comando) raciocinioCmd = m.RaciocinioIA.comando; })
 ]);
 
 await prontoModulos;
@@ -79,7 +83,9 @@ const DEPARTMENTS = [
   { id: "praticas", name: "37. Práticas reais (Mecânica, Saúde, Viagem, Culinária, Cotidiano e Locais)", status: "ATIVO", control: true, skills: "Mecânica, primeiros socorros/saúde, raciocínio cotidiano, roteiros de viagem, comidas e mapas locais." },
   { id: "fusao-estilo", name: "38. Estilo Unificado BACH AI", status: "ATIVO", control: false, skills: "Modelagem estruturada, tom natural, análise concreta e alternância /estilo." },
   { id: "buscador-midia-github", name: "39. YouTube, GitHub & Músicas Livres", status: "ONLINE", control: false, skills: "Busca YouTube (3 métodos), repositórios/scripts GitHub e áudios/fotos Openverse." },
-  { id: "gerenciador-dialogo", name: "40. Gerenciador de Diálogo (DST + Coreferência)", status: "ATIVO", control: false, skills: "Rastreamento de slots da conversa, resolução de respostas curtas e continuidade natural." }
+  { id: "gerenciador-dialogo", name: "40. Gerenciador de Diálogo (DST + Coreferência)", status: "ATIVO", control: false, skills: "Rastreamento de slots da conversa, resolução de respostas curtas e continuidade natural." },
+  { id: "auto-reparo", name: "41. Sentinela Auto-Reparo 24h (#50)", status: "24H ATIVO", control: false, skills: "Monitoramento 24h, reparo de storage/JSON/DST/histórico, aprendizado pós-erro e blindagem." },
+  { id: "raciocinio-ia", name: "42. Motor Cognitivo & Estilo ChatGPT/Claude (#51)", status: "ATIVO", control: true, skills: "Decomposição de intenção, comparações, decisões, diagnósticos e refinamento de falas." }
 ];
 
 const AJUDA_FERRAMENTAS = {
@@ -123,12 +129,12 @@ function enabled(id) {
 }
 
 function listModules() {
-  return "🧠 BACH AI 7.8 — DEPARTAMENTOS (" + DEPARTMENTS.length + ")\n\n" +
+  return "🧠 BACH AI 7.9 — DEPARTAMENTOS (" + DEPARTMENTS.length + ")\n\n" +
     DEPARTMENTS.map(d => {
       const flag = d.control ? (enabled(d.id) ? "🟢" : "⚪") : "🔹";
       return flag + " " + d.name + "\n   ID: " + d.id + " • " + d.status + "\n   " + d.skills;
     }).join("\n\n") +
-    "\n\nComandos ADM: /statusmodulos • /modulo ID on • /modulo ID off • /diagnostico • /rollback • /tudotxt";
+    "\n\nComandos ADM: /statusmodulos • /modulo ID on • /modulo ID off • /autoreparo • /diagnostico • /rollback • /tudotxt";
 }
 
 function moduleCommand(text, context = {}) {
@@ -283,6 +289,16 @@ function handle(text, context = {}) {
   const low = rawOriginal.toLowerCase();
   const mode = context.mode || "auto";
 
+  if (autoReparoCmd) {
+    const cmdAR = autoReparoCmd(rawOriginal, Boolean(context.modoCriador));
+    if (cmdAR) return { texto: cmdAR, origem: "🩺 auto-reparo 24h" };
+  }
+
+  if (raciocinioCmd && enabled("raciocinio-ia")) {
+    const cmdRac = raciocinioCmd(rawOriginal);
+    if (cmdRac) return { texto: cmdRac, origem: "🧠 raciocínio cognitivo" };
+  }
+
   if (Object.hasOwn(AJUDA_FERRAMENTAS, low)) {
     return { texto: AJUDA_FERRAMENTAS[low], origem: "🛠️ ajuda da ferramenta" };
   }
@@ -355,7 +371,7 @@ function modePrompt(mode = "auto") {
 function instructions() {
   return `REGRAS DA BACH AI (MOTOR PRÓPRIO):
 - 100% independente de IAs externas.
-- Usa memória contínua, Gerenciador de Diálogo (DST), rede neural própria, buscadores YouTube/GitHub/mídias e pesquisa web multi-motores.`;
+- Usa memória contínua, Gerenciador de Diálogo (DST), rede neural própria, auto-reparo 24h, motor cognitivo e pesquisa web multi-motores.`;
 }
 
 export const SkillRouter = {
