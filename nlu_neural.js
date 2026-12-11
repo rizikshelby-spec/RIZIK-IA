@@ -1,4 +1,4 @@
-/* BACH AI 7.8 — NLU NEURAL & AUTO-APRENDIZADO CONTÍNUO
+/* BACH AI 7.9 — NLU NEURAL & AUTO-APRENDIZADO CONTÍNUO
  * Alinhado com rede_neural.js?v=78, brain.js?v=78, fatos.js?v=78 e saberes_pro.js?v=78.
  */
 
@@ -89,7 +89,7 @@ function enviarParaNuvem({ tipo = "evento", entrada = "", intencao = "", motivo 
 }
 
 const CURTAS_VALIDAS = new Set(
-  ("oi ok ei ue ai hi eu tu vc pq oq qm hj td nd ox e uai opa sim nao bom mal sol lua ss obg obgd obgda vlw vlws blz blza mto qro").split(" ")
+  ("oi ok ei ue ai hi eu tu vc pq oq qm hj td nd ox e uai opa sim nao nah bom mal sol lua ss obg obgd obgda vlw vlws blz blza mto qro").split(" ")
 );
 const CLUSTERS_INI = new Set([
   "bl","br","ch","cl","cr","dr","fl","fr","gl","gr","gu","kn","ph","pl","pr",
@@ -192,7 +192,7 @@ function decidir(texto, ctx = {}) {
       return { intent, confidence: conf, texto: serio ? "Olá. Como você está agora?" : "Oi! Tudo certo por aí?" };
 
     case "habilidades":
-      if (!/\b(sabe|faz|entende|serve|func|consegue|capacidad|criou|criada|limite|neural)\b/.test(tn)) return null;
+      if (!/\b(sabe|faz|entende|serve|func|consegue|pode|capacidad|criou|criada|limite|neural|pesquisa|pesquisas)\b/.test(tn)) return null;
       return {
         intent,
         confidence: conf,
@@ -235,7 +235,7 @@ function decidir(texto, ctx = {}) {
       return { intent, confidence: conf, texto: "Posso recomendar **filmes**, **séries**, **animes** ou **músicas**. Qual estilo prefere?" };
 
     case "memoria_eu":
-      if (!/\b(meu nome|lembra|sobre mim|de mim|moro|anos|gosto|conversamos|falamos|aprendeu|aprendido|ensinei)\b/.test(tn)) return null;
+      if (!/\b(meu nome|quem eu sou|quem e eu|me conhece|lembra|sobre mim|de mim|moro|anos|gosto|conversamos|falamos|aprendeu|aprendido|ensinei)\b/.test(tn)) return null;
       return { intent, confidence: conf, texto: RizikBrain.think("o que voce lembra de mim")?.text || "Ainda estou montando sua memória — pode me contar seu nome ou do que você gosta." };
 
     case "conversa_geral":
@@ -259,14 +259,17 @@ function comando(raw, isAdm) {
     const u = getCloudUrl();
     return "☁️ **NUVEM DE APRENDIZADO BACH AI (Cloudflare D1):**\n" +
       (u ? "• Status: 🟢 Conectada (`" + u + "`)\n" : "• Status: ⚪ Ainda não configurada neste aparelho.\n") +
-      "\nPara ativar (no modo ADM): `/nuvem https://seu-worker.workers.dev`";
+      "\nPara ativar (no modo ADM): `/nuvem https://bach-nuvem.seunome.workers.dev`";
   }
 
   if (!isAdm) return "🔒 Apenas o administrador pode configurar a URL da nuvem.";
   if (/^(off|desligar)$/i.test(arg)) { setCloudUrl(""); return "🔌 Conexão com a nuvem desligada neste aparelho."; }
+  if (/seu-worker\.workers\.dev/i.test(arg)) {
+    return "⚠️ `https://seu-worker.workers.dev` é apenas a URL de exemplo! Crie seu Worker gratuito no Cloudflare Workers e envie a sua URL real (ex.: `/nuvem https://bach-nuvem.seunome.workers.dev`).";
+  }
 
   const segura = urlNuvemSegura(arg);
-  if (!segura) return "Envie uma URL **HTTPS** válida e pública (ex.: `/nuvem https://bach-nuvem.seuuser.workers.dev`).";
+  if (!segura) return "Envie uma URL **HTTPS** válida e pública (ex.: `/nuvem https://bach-nuvem.seunome.workers.dev`).";
 
   setCloudUrl(segura);
   return "✅ Nuvem conectada (`" + getCloudUrl() + "`)! Para funcionar no celular de todos os visitantes, cole essa mesma URL em `DEFAULT_CLOUD_URL` dentro de `nlu_neural.js`.";
