@@ -1,5 +1,5 @@
-/* BACH AI 4.8 — Saberes Adicionais para fatos.js
- * Exporta o array MAIS carregado automaticamente pelo módulo fatos.js.
+/* BACH AI 7.8 — Saberes Adicionais para fatos.js
+ * Mantém todo o conteúdo original e acrescenta novos fatos essenciais.
  */
 
 export const MAIS = [
@@ -26,5 +26,37 @@ export const MAIS = [
   ["pix brasil|o que e pix",
    "💸 O Pix é o sistema brasileiro de pagamentos instantâneos criado pelo Banco Central em 2020, funcionando 24 horas por dia em todos os dias do ano."],
   ["codigo morse|o que e morse",
-   "📡 O código Morse representa letras e números usando combinações de sinais curtos (pontos) e longos (traços), criado no século XIX para o telégrafo."]
+   "📡 O código Morse representa letras e números usando combinações de sinais curtos (pontos) e longos (traços), criado no século XIX para o telégrafo."],
+  ["vitamina d|sol vitamina|como obter vitamina d",
+   "☀️ A vitamina D é produzida principalmente pela pele quando exposta à luz solar (raios UVB), ajudando na absorção de cálcio e na saúde óssea e imunológica."],
+  ["pressao arterial normal|pressao normal|12 por 8",
+   "🩺 Em adultos em repouso, a pressão arterial considerada ótima gira em torno de 120×80 mmHg ('12 por 8'). Valores persistentes ≥ 140×90 mmHg indicam hipertensão e pedem avaliação médica."],
+  ["como funciona bateria|bateria litio|bateria celular",
+   "🔋 Baterias de íons de lítio armazenam energia movendo íons entre dois eletrodos (ânodo e cátodo). Evitar descarregar a 0% com frequência e evitar calor extremo ajuda a prolongar a vida útil."],
+  ["wifi|como funciona wifi|o que e wifi",
+   "📶 O Wi-Fi transmite dados pelo ar usando ondas de rádio (geralmente em 2,4 GHz, 5 GHz ou 6 GHz). O 2,4 GHz atravessa paredes melhor; o 5 GHz é mais rápido de perto."],
+  ["bluetooth|o que e bluetooth",
+   "🎧 Bluetooth é uma comunicação sem fio de curto alcance (geralmente até ~10 m) usada para conectar fones, caixas de som, teclados e transferências rápidas entre aparelhos."],
+  ["o que e gps|como funciona gps",
+   "🛰️ O GPS calcula sua posição na Terra medindo o tempo exato que sinais de rádio levam para chegar de pelo menos 4 satélites até o seu aparelho (trilateração)."],
+  ["por que o mar e salgado|agua mar salgada",
+   "🌊 O mar é salgado porque a água da chuva dissolve sais minerais das rochas ao longo de milhões de anos e os rios levam esses sais para os oceanos, onde a água evapora mas o sal fica."],
+  ["por que sonhamos|o que sao sonhos|fase rem",
+   "💤 Os sonhos acontecem principalmente na fase REM do sono, quando o cérebro está bem ativo reorganizando memórias, processando emoções e simulando cenários."],
+  ["efeito placebo|o que e placebo",
+   "🧠 O efeito placebo ocorre quando uma pessoa apresenta melhora real de sintomas apenas por acreditar que está recebendo um tratamento eficaz, mostrando a força da conexão mente-corpo."],
+  ["lei da oferta e procura|oferta e demanda",
+   "📊 Pela lei da oferta e procura: quando muita gente quer um produto e há pouco disponível, o preço tende a subir; quando há sobra e pouca procura, o preço tende a cair."],
+  ["juros rotativo|cartao de credito rotativo",
+   "💳 O crédito rotativo ocorre quando você paga menos que o valor total da fatura do cartão. Por ter juros muito altos, é uma das dívidas mais caras — vale sempre pagar a fatura inteira."],
+  ["o que e cpf|para que serve cpf",
+   "🪪 O CPF (Cadastro de Pessoas Físicas) é o registro único do cidadão na Receita Federal do Brasil, usado para identificar contribuintes em bancos, notas fiscais, trabalho e serviços públicos."],
+  ["como funciona vacina|o que e vacina",
+   "💉 A vacina treina o sistema imunológico apresentando uma versão enfraquecida, morta ou apenas um fragmento seguro de um agente causador de doença, criando memória de defesa sem causar a doença grave."],
+  ["por que o ceu muda de cor|por do sol vermelho",
+   "🌅 No nascer e no pôr do sol, a luz solar atravessa uma camada muito maior de atmosfera; a luz azul se espalha antes de chegar aos olhos, deixando passar os tons vermelhos, laranjas e dourados."],
+  ["o que e nubank|banco digital",
+   "🏦 Bancos digitais operam principalmente por aplicativo sem agências físicas tradicionais, reduzindo custos de manutenção e oferecendo serviços como Pix, conta remunerada e cartão pelo celular."],
+  ["como funciona microondas|forno microondas",
+   "🍲 O micro-ondas emite ondas eletromagnéticas que fazem as moléculas de água presentes nos alimentos vibrarem rapidamente, gerando calor por atrito interno de dentro para fora das camadas úmidas."]
 ];
