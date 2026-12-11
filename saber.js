@@ -1,7 +1,7 @@
-/* BACH AI 7.9 — SABER 7.4 (Busca Multi-Sites em Paralelo + Progresso Visível + Anti-Anúncio)
- * - Busca em paralelo em Yahoo BR, Bing, DuckDuckGo, Wikipédia, Wikidata e portais de notícias.
+/* BACH AI 7.9 — SABER 7.5 (Busca Multi-Sites + Progresso Visível + Anti-Desvio)
+ * - Busca em paralelo em Yahoo BR, Bing, DuckDuckGo, Wikipédia, Wikidata e BBC Brasil.
  * - Mostra na tela de pensamento os sites encontrados e os sites que estão sendo lidos.
- * - Filtra abas/anúncios ("Tudo", "Modo De IA", "site.com › ...", /aclick).
+ * - Exige cobertura real na Wikipédia em buscas de 2+ palavras (evita artigos aleatórios como "O Pasquim").
  */
 
 const KB_KEY = "bach_conhecimento_v2";
@@ -408,6 +408,7 @@ async function wiki(q, qk, permiteAdulto = false, ehPessoa = false) {
     return permiteAdulto || !CONTEUDO_ADULTO.test(r.title + " " + stripHtml(r.snippet));
   });
 
+  const minCobWiki = qk.length >= 2 ? 0.75 : 0.5;
   const cand = resUnicos.map((r, i) => {
     const tkTitulo = new Set(kr(r.title));
     const tkSnippet = new Set(kr(r.title + " " + stripHtml(r.snippet)));
@@ -418,7 +419,7 @@ async function wiki(q, qk, permiteAdulto = false, ehPessoa = false) {
     const extra = [...tkTitulo].filter(w => !alvo.has(w)).length;
     const exatoBonus = (cobTitulo >= 0.95 && extra === 0) ? 0.6 : 0;
     return { titulo: r.title, rank: i, cob, cobTitulo, hitsTitulo, extra, v: cob + exatoBonus + (i === 0 ? 0.12 : 0) - 0.12 * extra - i * 0.02 };
-  }).filter(c => c.cobTitulo >= 0.5 || c.cob >= 0.5 || (c.hitsTitulo >= 1 && c.extra <= 1)).sort((a, b) => b.v - a.v);
+  }).filter(c => c.cobTitulo >= minCobWiki || c.cob >= minCobWiki || (qk.length === 1 && c.hitsTitulo >= 1 && c.extra <= 1)).sort((a, b) => b.v - a.v);
 
   let escolhidos = cand.slice(0, 2);
   if (escolhidos.length === 2 && escolhidos[0].cobTitulo >= 0.9 && escolhidos[0].extra === 0 && escolhidos[1].extra > 0 && qk.length <= 2) {
@@ -637,7 +638,7 @@ function filtrar(links, qs, permiteAdulto = false, anoAtual = "", ehPessoa = fal
     return { ...l, hits, v: hits * 2.5 + bonusPT + penWikiOpiniao + penEn + penEs + penBrainly + bonusAno };
   });
 
-  const minHits = qs.size >= 3 ? 2 : 1;
+  const minHits = qs.size >= 2 ? 2 : 1;
   const fortes = ranq.filter(l => l.hits >= minHits && l.v > -1).sort((x, y) => y.v - x.v);
   if (fortes.length) return fortes.slice(0, 8);
   return ranq.filter(l => l.hits >= 1 && l.v > -1).sort((x, y) => y.v - x.v).slice(0, 6);
@@ -982,7 +983,7 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
         desambigInfo = resWiki.value.desambigInfo;
         resWiki.value.artigos.forEach((p, i) => fontes.push({
           nome: "Wikipédia: " + p.titulo, dominio: "Wikipédia", url: p.url, frases: paragrafos(p.texto).slice(0, 450), wiki: true,
-          primario: i === 0 && p.cob >= 0.45, tituloStems: new Set(kr(p.titulo))
+          primario: i === 0 && p.cob >= (qk.length >= 2 ? 0.85 : 0.5), tituloStems: new Set(kr(p.titulo))
         }));
       }
       if (resWD.status === "fulfilled" && !fontes.length && resWD.value.length) {
@@ -1035,7 +1036,7 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   const webFontes = links.map(l => ({ nome: host(l.url), dominio: host(l.url), url: l.url, frases: l.snippet ? [l.snippet] : [] }));
   fontes.push(...webFontes);
 
-  const maxPaginas = completo ? 4 : 4;
+  const maxPaginas = 4;
   if ((fundo || completo || opts.semLimite || info.ehTutorial || info.ehSaudeOuEfeito || info.ehOpiniao) && webFontes.length) {
     const alvos = webFontes.slice(0, maxPaginas);
     progresso("📖 Lendo " + alvos.length + " site(s): " + alvos.map(f => f.dominio || f.nome).join(", "));
