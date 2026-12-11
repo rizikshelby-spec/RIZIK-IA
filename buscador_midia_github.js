@@ -1,5 +1,5 @@
 /* BACH AI 7.9 — BUSCADOR DE MÍDIAS, YOUTUBE & GITHUB (Módulo 46)
- * - YouTube: limpa preposições/verbos sobrando, usa Piped + Invidious + Bing + Yahoo BR.
+ * - YouTube: preserva "musicas ..." / "videos ...", limpa só verbos de comando e filtra anúncios do Bing/Yahoo.
  * - GitHub: abre qualquer extensão de arquivo e registra no Mente.setTexto para revisão/explicação.
  * - Músicas/Áudios & Fotos livres: Openverse API + Internet Archive + Wikimedia Commons.
  */
@@ -171,12 +171,13 @@ function extrairVideosYouTubeDeMarkdown(txt) {
   const out = [], seen = new Set();
   for (const m of String(txt || "").matchAll(/\[([^\]]{3,160})\]\(((?:https?:)?\/\/[^)\s]+)\)/g)) {
     const dest = desembrulharUrl(m[2]);
+    if (/bing\.com\/aclick|googleadservices|doubleclick/i.test(dest)) continue;
     const mId = dest.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([A-Za-z0-9_-]{11})/i);
     if (!mId) continue;
     const id = mId[1];
     if (seen.has(id)) continue;
     const tit = m[1].replace(/[#*_`\[\]]/g, "").replace(/\s*-\s*YouTube$/i, "").replace(/\s+/g, " ").trim();
-    if (!tit || /^(assistir|ver|watch|youtube|reproduzir)$/i.test(tit)) continue;
+    if (!tit || /^(assistir|ver|watch|youtube|reproduzir|tudo|modo de ia|videos?|imagens?)$/i.test(tit)) continue;
     seen.add(id);
     out.push({ kind: "youtube", titulo: "📺 " + tit.slice(0, 62), url: "https://www.youtube.com/watch?v=" + id });
     if (out.length >= 4) break;
@@ -236,17 +237,17 @@ async function buscarYouTubeInvidious(busca) {
 }
 
 async function buscarVideosYouTube(busca) {
-  const [rPiped, rInv, rBing, rYahoo] = await Promise.allSettled([
+  const [rPiped, rInv, rYahoo, rBing] = await Promise.allSettled([
     buscarYouTubePiped(busca),
     buscarYouTubeInvidious(busca),
-    buscarYouTubeBing(busca),
-    buscarYouTubeYahoo(busca)
+    buscarYouTubeYahoo(busca),
+    buscarYouTubeBing(busca)
   ]);
   const todos = [
     ...(rPiped.status === "fulfilled" ? rPiped.value : []),
     ...(rInv.status === "fulfilled" ? rInv.value : []),
-    ...(rBing.status === "fulfilled" ? rBing.value : []),
-    ...(rYahoo.status === "fulfilled" ? rYahoo.value : [])
+    ...(rYahoo.status === "fulfilled" ? rYahoo.value : []),
+    ...(rBing.status === "fulfilled" ? rBing.value : [])
   ];
   const seen = new Set();
   const unicos = [];
@@ -266,8 +267,9 @@ function limparConsultaYouTube(raw) {
     .trim();
 
   for (let i = 0; i < 4; i++) {
-    b = b.replace(/^(?:pode|consegue|quero|queria|me|abre|abrir|manda|mandar|busca|buscar|procura|procurar|pesquisa|pesquisar|acha|achar|toca|tocar|assistir|ver|ouvir|pega|pegar|um|uma|uns|umas|links?|videos?|v[íi]deos?|musicas?|m[uú]sicas?|algo|algum|alguma|sobre|de|da|do|com|para|pra)\s+/i, "").trim();
+    b = b.replace(/^(?:pode|consegue|quero|queria|me|abre|abrir|manda|mandar|busca|buscar|procura|procurar|pesquisa|pesquisar|acha|achar|toca|tocar|assistir|ver|ouvir|pega|pegar|um|uma|uns|umas|links?(?:\s+de)?|algo|algum|alguma|sobre|de|da|do|com|para|pra)\s+/i, "").trim();
   }
+  b = b.replace(/^(?:um\s+)?v[íi]deos?\s+(?:de|sobre|do|da)\s+/i, "").trim();
   if (/^(?:youtube|videos?|links?|pesquisa|pesquisar|busca|buscar|assistir|abrir|abre)$/i.test(b)) return "";
   return b;
 }
@@ -280,7 +282,7 @@ async function tratarPedidoYouTube(s, t) {
   const busca = limparConsultaYouTube(s);
   if (!busca) {
     injetarCardsMidiaNoChat([{ kind: "youtube", titulo: "📺 YouTube (Página Inicial)", url: "https://www.youtube.com" }]);
-    return { texto: "📺 Acesso direto ao **YouTube** abaixo! Me diga o que você quer assistir (ex.: `busca no youtube games eduu`).", origem: "📺 YouTube" };
+    return { texto: "📺 Acesso direto ao **YouTube** abaixo! Me diga o que você quer assistir (ex.: `busca no youtube games eduu` ou `musicas no youtube brasileiro`).", origem: "📺 YouTube" };
   }
 
   const videos = await buscarVideosYouTube(busca);
@@ -297,11 +299,12 @@ async function tratarPedidoYouTube(s, t) {
   const urlBusca = "https://www.youtube.com/results?search_query=" + encodeURIComponent(busca);
   injetarCardsMidiaNoChat([{ kind: "youtube", titulo: "📺 Buscar “" + busca + "” no YouTube", url: urlBusca }]);
   return {
-    texto: "📺 [Abrir busca de “" + busca + "” direto no YouTube](" + urlBusca + ") — toque no botão abaixo!",
+    texto: "📺 [Abrir busca de “" + busca + "” direto no YouTube](" + urlBusca + ") — toque no botão abaixo para ver os vídeos!",
     origem: "📺 YouTube",
     ultimoTema: "youtube " + busca
   };
 }
+
 /* ================= 2. GITHUB BUSCADOR & LEITOR DE REPO ================= */
 
 function getUltimoGH() {
@@ -348,7 +351,7 @@ async function inspecionarRepoUrlGitHub(urlStr) {
 
   const branchReal = branch || info?.default_branch || "main";
   const arqs = Array.isArray(tree) ? tree : [];
-  const nomes = arqs.slice(0, 20).map(x => (x.type === "dir" ? "📁 " : "📄 ") + "`" + x.name + "`");
+  const nomes = arqs.slice(0, 24).map(x => (x.type === "dir" ? "📁 " : "📄 ") + "`" + x.name + "`");
   const apenasArqs = arqs.filter(x => x.type === "file");
 
   setUltimoGH({
