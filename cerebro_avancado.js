@@ -1,7 +1,7 @@
-/* BACH AI 7.9 — CÉREBRO AVANÇADO (Diálogo Contínuo, Auto-Análise, Código, Mídias & GitHub)
- * - Corrige "musicas boas" genérico, "vc fez a pesquisa nele?" e rankings musicais.
- * - Passa a mensagem citada como contexto para Praticas (corrige ↩ Moto em planos de viagem).
- * - Remove segredo hardcoded em texto claro e melhora criarSiteIAChatStarter().
+/* BACH AI 7.9 — CÉREBRO AVANÇADO TURBINADO (Diálogo Contínuo, Auto-Análise, Código, Mídias & GitHub)
+ * - Corrige recuperarUltimoAssuntoReal / recuperarUltimasMensagensUser para ignorar a mensagem atual.
+ * - Multiplica receitas, comparações, conhecimento prático, recomendações e falas contextuais.
+ * - Mantém 100% da base original sem remover funcionalidades.
  */
 
 import { AutoGuard } from "./autoguard.js?v=78";
@@ -40,7 +40,7 @@ const norm = t => String(t || "").slice(0, 1200).toLowerCase().normalize("NFD")
   .replace(/\bassuto\b/g, "assunto")
   .replace(/\bmelho\b/g, "melhor")
   .replace(/\batualisado\b/g, "atualizado")
-  .replace(/\b(obgd|obg|obgda)\b/g, "obrigado")
+  .replace(/\b(obgd|obg|obgda|obgdo)\b/g, "obrigado")
   .replace(/\b(entendii+|tendii+)\b/g, "entendi")
   .replace(/\bfletando\b/g, "flertando")
   .replace(/\bcaburador\b/g, "carburador")
@@ -81,8 +81,8 @@ function wrapCodeFence(code, lang = "txt") {
 
 function ehEntradaSensivel(texto) {
   const s = String(texto || "").trim();
-  return /^\/?(?:adm|admsenha|gerarhash|ghconfig|chave)\b/i.test(s) ||
-    /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{12,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z\-_]{20,}\b/.test(s);
+  return (/^\/?(?:adm|admsenha|gerarhash|ghconfig|chave)\b/i).test(s) ||
+    (/\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{12,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z\-_]{20,}\b/).test(s);
 }
 
 function senhaRapida(n = 14) {
@@ -107,23 +107,30 @@ async function fetchJson(url, ms = 9000) {
 
 /* ---------- Recuperação de Contexto Real & Avaliação ---------- */
 
-const RE_RUIDO_HIST = /^(?:oi|ola|bom dia|boa tarde|boa noite|ue+|uai+|oxe+|oxente|ah+|oh+|eh+|mano|cara|vei|mas eu falei|eu ja falei|ja falei|mas ja escrevi|ja escrevi|me diga|o que eu faco|e agora|vc que nao entende|voce que nao entende|vc nao entende|nao entende e|vc errando|voce errou|vc erra|errado|errada|outro erro|outro erro tambem|pesquisa errada|busca errada|pesquise|pesquisa|procure|procura|busque|busca|certo procure|ok pesquise|burr[oa]|idiota|copiar|sim|nao|nao quero|nada|sair|fechar|parar|mudar de assunto|mude de assunto|quero mudar de assunto|vamos mudar de assunto|nao mandei voce falar|to falando com voce|nem se vc procurar mais|eu to te respondendo.*|o deus+|mds|pqp|crlh|tabom|ok|certo|legal|erros|entendi|sei sei|so resumiu|ta respondendo|sim mas falei uma coisa e voce outra|nao foi isso.*|resolva|resolve|analiza.*|analisa.*|ela nao sabe ter dialogos|isso e bom|e bom|e o preco|e os preco|me mostre os precos|oq voce nao pegou|de forma direta ok|respondeu certo|voce falou o certo ou esta errado|raiada|liga leve|mostra a localizacao|sua mae|quero testar|vc fez a pesquisa nele|k+a*s*k*.*|h+a+h+a+.*|r+s+r+s+.*|dormir kkk)$/;
+const RE_RUIDO_HIST = /^(?:oi|ola|bom dia|boa tarde|boa noite|ue+|uai+|oxe+|oxente|ah+|oh+|eh+|mano|cara|vei|mas eu falei|eu ja falei|ja falei|mas ja escrevi|ja escrevi|me diga|me diz|diz ai|o que eu faco|e agora|vc que nao entende|voce que nao entende|vc nao entende|nao entende e|vc errando|voce errou|vc erra|errado|errada|outro erro|outro erro tambem|pesquisa errada|busca errada|pesquise|pesquisa|procure|procura|busque|busca|certo procure|ok pesquise|burr[oa]|idiota|copiar|sim|nao|nao quero|nada|sair|fechar|parar|mudar de assunto|mude de assunto|quero mudar de assunto|vamos mudar de assunto|nao mandei voce falar|to falando com voce|nem se vc procurar mais|eu to te respondendo.*|o deus+|mds|pqp|crlh|tabom|ok|certo|legal|erros|entendi|sei sei|so resumiu|ta respondendo|sim mas falei uma coisa e voce outra|nao foi isso.*|resolva|resolve|responda|responde|responde direito|responde isso|tenta de novo|refaz|analiza.*|analisa.*|ela nao sabe ter dialogos|isso e bom|e bom|e o preco|e os preco|e os valores|quanto custa|quanto custam|onde comprar|me mostre os precos|oq voce nao pegou|de forma direta ok|respondeu certo|voce falou o certo ou esta errado|raiada|liga leve|mostra a localizacao|sua mae|quero testar|vc fez a pesquisa nele|k+a*s*k*.*|h+a+h+a+.*|r+s+r+s+.*|dormir kkk)$/;
 
 function ehTemaInvalido(s) {
   const str = String(s || "").trim();
   if (!str || str.length > 75 || /,/.test(str)) return true;
   const n = norm(str);
-  return !n || RE_RUIDO_HIST.test(n) || /<[a-z]|const\s+|function\s+|import\s+/i.test(str);
+  return !n || RE_RUIDO_HIST.test(n) || (/<[a-z]|const\s+|function\s+|import\s+/i).test(str);
 }
 
-function recuperarUltimoAssuntoReal(history) {
+function recuperarUltimoAssuntoReal(history, atualRaw = "") {
   const h = Array.isArray(history) ? history : [];
+  const atualNorm = norm(atualRaw);
+  let pulouAtual = false;
+
   for (let i = h.length - 1; i >= 0; i--) {
     const m = h[i];
     if (!m || m.type !== "user" || !m.text) continue;
     const raw = String(m.text).trim();
-    if (raw.length > 260 || /<[a-z]|const\s+|function\s+|import\s+|👤 Você:/i.test(raw) || /,.*etc/i.test(raw)) continue;
     const n = norm(raw);
+    if (!pulouAtual && i >= h.length - 2 && atualNorm && n === atualNorm) {
+      pulouAtual = true;
+      continue;
+    }
+    if (raw.length > 260 || /<[a-z]|const\s+|function\s+|import\s+|👤 Você:/i.test(raw) || /,.*etc/i.test(raw)) continue;
     if (!n || n.length <= 2 || RE_RUIDO_HIST.test(n) || ehEntradaSensivel(raw)) continue;
     let respBot = "";
     for (let j = i + 1; j < h.length; j++) {
@@ -152,7 +159,7 @@ function encontrarContextoDaCitacao(history, alvo) {
 
   let perguntaQueGerou = "";
   let respostaLigada = "";
-  let citouCodigoOuArquivo = /Li o arquivo|Funções que encontrei|AUDITORIA DE CÓDIGO|Guardei em:\s*(?:Códigos|Textos)\//i.test(alvoStr);
+  let citouCodigoOuArquivo = (/Li o arquivo|Funções que encontrei|AUDITORIA DE CÓDIGO|Guardei em:\s*(?:Códigos|Textos)\//i).test(alvoStr);
 
   if (idx >= 0) {
     const marcada = h[idx];
@@ -182,7 +189,7 @@ function encontrarContextoDaCitacao(history, alvo) {
     const raw = String(m.text).trim();
     if (raw.length > 260) continue;
     const nm = norm(raw);
-    if (!nm || nm.length < 4 || RE_RUIDO_HIST.test(nm) || /^\/[a-z]+/i.test(raw)) continue;
+    if (!nm || nm.length < 4 || RE_RUIDO_HIST.test(nm) || (/^\/[a-z]+/i).test(raw)) continue;
     if (!linhaTempo.includes(raw) && linhaTempo.length < 10) linhaTempo.push(raw.slice(0, 75));
   }
 
@@ -217,15 +224,22 @@ function extrairItensDeTexto(texto) {
     .slice(0, 10);
 }
 
-function recuperarUltimasMensagensUser(history, max = 5) {
+function recuperarUltimasMensagensUser(history, max = 5, atualRaw = "") {
   const h = Array.isArray(history) ? history : [];
+  const atualNorm = norm(atualRaw);
   const out = [];
+  let pulouAtual = false;
+
   for (let i = h.length - 1; i >= 0 && out.length < max; i--) {
     const m = h[i];
     if (!m || m.type !== "user" || !m.text || ehEntradaSensivel(m.text)) continue;
     const raw = String(m.text).trim();
-    if (raw.length > 260) continue;
     const n = norm(raw);
+    if (!pulouAtual && i >= h.length - 2 && atualNorm && n === atualNorm) {
+      pulouAtual = true;
+      continue;
+    }
+    if (raw.length > 260) continue;
     if (!n || n.length <= 2 || RE_RUIDO_HIST.test(n)) continue;
     out.push(raw);
   }
@@ -246,13 +260,13 @@ function extrairPrevisaoDoHistorico(history) {
 function fotoRecenteNoChat(ctx) {
   if (ctx.ultimaMidiaInfo?.tipo === "imagem") return true;
   const h = Array.isArray(ctx.history) ? ctx.history : [];
-  return h.slice(-6).some(m => m && m.type !== "user" && /🖼️ Imagem \d+×\d+|Guardei em: Imagens\//i.test(String(m.text || "")));
+  return h.slice(-6).some(m => m && m.type !== "user" && (/🖼️ Imagem \d+×\d+|Guardei em: Imagens\//i).test(String(m.text || "")));
 }
 
 function arquivoFoiEnviadoRecentemente(ctx) {
   if (!ctx.ultimoArquivo?.texto) return false;
   const h = Array.isArray(ctx.history) ? ctx.history : [];
-  return h.slice(-6).some(m => m && m.type !== "user" && /Li o arquivo|AUDITORIA DE CÓDIGO|Guardei em:\s*(?:Códigos|Textos)\//i.test(String(m.text || "")));
+  return h.slice(-6).some(m => m && m.type !== "user" && (/Li o arquivo|AUDITORIA DE CÓDIGO|Guardei em:\s*(?:Códigos|Textos)\//i).test(String(m.text || "")));
 }
 
 function avaliarArquivoRecente(ctx) {
@@ -362,6 +376,7 @@ function analisarUltimaRespostaBot(ctx) {
     origem: "🔄 auto-análise"
   };
 }
+
 function criarSiteIAChatStarter() {
   const html = `<!DOCTYPE html>
 <html lang="pt-BR">
@@ -455,12 +470,18 @@ function responderDataRapida(t) {
 
 const FUSOS = {
   "brasil": ["Brasil (Brasília)", "America/Sao_Paulo"], "brasilia": ["Brasília", "America/Sao_Paulo"],
-  "sao paulo": ["São Paulo", "America/Sao_Paulo"], "portugal": ["Portugal (Lisboa)", "Europe/Lisbon"],
+  "sao paulo": ["São Paulo", "America/Sao_Paulo"], "rio de janeiro": ["Rio de Janeiro", "America/Sao_Paulo"],
+  "manaus": ["Manaus", "America/Manaus"], "portugal": ["Portugal (Lisboa)", "Europe/Lisbon"],
   "lisboa": ["Lisboa", "Europe/Lisbon"], "londres": ["Londres", "Europe/London"],
-  "paris": ["Paris", "Europe/Paris"], "nova york": ["Nova York", "America/New_York"],
-  "estados unidos": ["EUA (Nova York)", "America/New_York"], "toquio": ["Tóquio", "Asia/Tokyo"],
-  "japao": ["Japão (Tóquio)", "Asia/Tokyo"], "china": ["China (Pequim)", "Asia/Shanghai"],
-  "coreia": ["Coreia do Sul (Seul)", "Asia/Seoul"], "argentina": ["Argentina (Buenos Aires)", "America/Argentina/Buenos_Aires"]
+  "paris": ["Paris", "Europe/Paris"], "madri": ["Madri", "Europe/Madrid"], "espanha": ["Espanha (Madri)", "Europe/Madrid"],
+  "roma": ["Roma", "Europe/Rome"], "italia": ["Itália (Roma)", "Europe/Rome"], "berlim": ["Berlim", "Europe/Berlin"],
+  "nova york": ["Nova York", "America/New_York"], "miami": ["Miami", "America/New_York"],
+  "estados unidos": ["EUA (Nova York)", "America/New_York"], "los angeles": ["Los Angeles", "America/Los_Angeles"],
+  "toronto": ["Toronto", "America/Toronto"], "canada": ["Canadá (Toronto)", "America/Toronto"],
+  "toquio": ["Tóquio", "Asia/Tokyo"], "japao": ["Japão (Tóquio)", "Asia/Tokyo"],
+  "china": ["China (Pequim)", "Asia/Shanghai"], "coreia": ["Coreia do Sul (Seul)", "Asia/Seoul"],
+  "dubai": ["Dubai", "Asia/Dubai"], "sydney": ["Sydney", "Australia/Sydney"],
+  "argentina": ["Argentina (Buenos Aires)", "America/Argentina/Buenos_Aires"]
 };
 function horaMundial(t) {
   const m = t.match(/^(?:que horas sao|hora agora|horario)\s+(?:em|na|no|de)\s+(.+)$/);
@@ -474,39 +495,93 @@ function horaMundial(t) {
 
 const RECEITAS = [
   [/\barroz\b/, "🍚 **Arroz soltinho completo:**\n• 1 xícara de arroz branco • 2 xícaras de água fervente • 2 dentes de alho • 1 colher (sopa) de óleo/azeite • 1 colher (chá) rasa de sal.\n\n1. Refogue o alho no óleo sem queimar.\n2. Junte o arroz e mexa 1–2 min.\n3. Despeje a água fervente e o sal, abaixe para fogo mínimo com a panela semi-tampada (~12–15 min) e deixe descansar 5 min tampado."],
+  [/\bfeijao\b/, "🫘 **Feijão caseiro bem temperado:**\nDeixe 500 g de feijão de molho por 6–8h (descarte a água). Cozinhe na pressão com água nova (2 dedos acima) e 2 folhas de louro por ~20 min após pegar pressão. À parte, frite bacon/alho/cebola, amasse 1 concha de feijão no refogado e volte para apurar o caldo por 10 min."],
   [/\bbrigadeiro\b/, "🍫 **Brigadeiro tradicional:**\n• 1 lata de leite condensado • 1 colher (sopa) de manteiga • 3 colheres (sopa) de chocolate em pó 50%. Cozinhe em fogo baixo mexendo sem parar até soltar do fundo."],
-  [/\bomelete\b/, "🍳 **Omelete cremoso:**\nBata 2–3 ovos com 1 colher de leite/água e sal. Cozinhe em fogo baixo, recheie e dobre ainda macio."],
-  [/\bpanqueca\b/, "🥞 **Massa de panqueca:**\nBata 1 xícara de leite + 1 xícara de farinha + 1 ovo + 1 colher de óleo + pitada de sal e doure dos dois lados."],
-  [/\bbolo simples|bolo de chocolate\b/, "🍰 **Bolo fofinho:**\nBata 3 ovos, 1 xícara de açúcar, 1/2 xícara de óleo e 1 xícara de leite. Misture 2 xícaras de farinha e 1 colher de fermento. Asse a **180 °C por 35–40 min**."]
+  [/\bomelete\b/, "🍳 **Omelete cremoso:**\nBata 2–3 ovos com 1 colher de leite/água e sal. Cozinhe em fogo baixo, recheie com queijo/tomate/orégano e dobre ainda macio."],
+  [/\bpanqueca\b/, "🥞 **Massa de panqueca:**\nBata 1 xícara de leite + 1 xícara de farinha + 1 ovo + 1 colher de óleo + pitada de sal no liquidificador e doure dos dois lados em frigideira untada."],
+  [/\bbolo simples|bolo de chocolate\b/, "🍰 **Bolo fofinho:**\nBata 3 ovos, 1 xícara de açúcar, 1/2 xícara de óleo e 1 xícara de leite. Misture 2 xícaras de farinha e 1 colher de fermento. Asse a **180 °C por 35–40 min**."],
+  [/\bpudim\b/, "🍮 **Pudim de leite condensado liso:**\nCaramelize 1 xícara de açúcar na forma. Bata no liquidificador 1 lata de leite condensado + 1 medida de leite + 3 ovos (sem espumar demais). Asse em banho-maria coberto com papel-alumínio a **180 °C por ~1h15** e gele bem antes de desenformar."],
+  [/\bpao de queijo\b/, "🧀 **Pão de queijo prático (3 ingredientes):**\nMisture 1 caixinha de creme de leite (200 g) + 1 xícara de queijo muçarela/parmesão ralado + ~1,5 a 2 xícaras de polvilho doce/azedo até soltar das mãos. Faça bolinhas e asse a **200 °C por ~20–25 min**."],
+  [/\bmacarrao|espaguete\b/, "🍝 **Macarrão prático de molho cremoso:**\nCozinhe 250 g de macarrão *al dente* (reserve 1 concha da água). Doure alho e cebola no azeite, junte molho de tomate temperado + 1/2 caixinha de creme de leite + 1/2 concha da água do cozimento e misture a massa."],
+  [/\bfrango grelhado|peito de frango\b/, "🍗 **Peito de frango suculento:**\nCorte em filés médios, tempere com limão, alho, sal, páprica e azeite (15 min). Aqueça bem a frigideira, grelhe **sem mexer** por 3–4 min de cada lado até dourar e deixe descansar 2 min antes de cortar."],
+  [/\bcarne moida\b/, "🥩 **Carne moída soltinha e saborosa:**\nAqueça bem a panela com fio de óleo, sele 500 g de carne moída em fogo alto até perder a água e dourar. Só depois entre com alho, cebola, sal, páprica/cominho, tomate picado e cheiro-verde."],
+  [/\bchocolate quente\b/, "☕ **Chocolate quente cremoso:**\nDissolva 1 colher (chá) de amido de milho em 200 ml de leite frio. Leve ao fogo baixo com 2 colheres de chocolate em pó 50% (ou 60 g de chocolate em barra) + 1 colher de açúcar mexendo até engrossar."],
+  [/\bvitamina|smoothie\b/, "🥤 **Vitamina energética rápida:**\nBata 250 ml de leite (ou bebida vegetal) + 1 banana madura congelada + 2 colheres de aveia + 1 pitada de canela (opcional: 1 colher de pasta de amendoim ou cacau)."],
+  [/\bcafe gelado\b/, "🧊 **Café gelado cremoso:**\nMisture 50 ml de café forte passado na hora + 1 colher de açúcar/leite condensado, despeje sobre um copo cheio de gelo e complete com 150 ml de leite gelado."],
+  [/\bguacamole\b/, "🥑 **Guacamole fresca:**\nAmasse 1 avocado/abacate firme, misture tomate picado sem sementes, cebola roxa bem picadinha, coentro, suco de 1 limão, sal e fio de azeite."]
 ];
 
 function gerarEscrita(t, raw) {
   const s = String(raw || "").slice(0, 800);
-  const m = s.match(/(?:escrev[ae]|faz|faca|crie|cria|monte|monta|redija|conta|conte)\s+(?:um\s+|uma\s+)?(e-?mail|mensagem|carta|aviso|convite|texto(?:\s+legal)?|redacao|hist[oó]ria|conto|legenda|bio|poema|roteiro)(?:\s+que\s+(?:vc|voc[eê])\s+criou|\s+sobre|\s+de|\s+para|\s+com\s+o\s+tema)?\s*(.*)$/i);
+  const m = s.match(/(?:escrev[ae]|faz|faca|crie|cria|monte|monta|redija|conta|conte|gera|gere)\s+(?:um\s+|uma\s+)?(e-?mail|mensagem|carta|aviso|convite|texto(?:\s+legal)?|redacao|hist[oó]ria|conto|legenda|bio|poema|poesia|roteiro|discurso|parab[eé]ns|pedido de desculpas|desculpas|an[uú]ncio|propaganda)(?:\s+que\s+(?:vc|voc[eê])\s+criou|\s+sobre|\s+de|\s+para|\s+com\s+o\s+tema)?\s*(.*)$/i);
   if (!m) return null;
   const tipo = norm(m[1]);
-  const assunto = (m[2] || "uma aventura inesperada").replace(/^(?:de|do|da|sobre|para)\s+/i, "").replace(/[?!.]+$/, "").trim().slice(0, 120) || "uma aventura inesperada";
+  const assunto = (m[2] || "uma jornada marcante").replace(/^(?:de|do|da|sobre|para|pra)\s+/i, "").replace(/[?!.]+$/, "").trim().slice(0, 120) || "uma jornada marcante";
 
   if (/email|carta/.test(tipo)) return "✉️ **Rascunho de E-mail:**\n\n**Assunto:** " + assunto + "\n\nOlá, [Nome],\n\nEscrevo para tratar sobre **" + assunto + "**. Gostaria de alinhar os próximos passos e confirmar sua disponibilidade.\n\nAtenciosamente,\n[Seu Nome]";
   if (/mensagem|aviso|convite/.test(tipo)) return "💬 **Modelo de Mensagem:**\n\nOi, [Nome]! Tudo bem? Passando para falar sobre **" + assunto + "**. Quando puder, me retorna para combinarmos certinho!";
   if (/legenda|bio/.test(tipo)) return "✨ **Legendas sobre “" + assunto + "”:**\n\n1. \"Um passo de cada vez na direção certa. (" + assunto + ")\"\n2. \"Foco no processo, consistência no resultado.\"\n3. \"Construindo hoje o que vai fazer diferença amanhã.\"";
+  if (/poema|poesia/.test(tipo)) return "🪶 **Poema — " + assunto + ":**\n\nNos dias lentos em que o vento muda,\nHá força calma no que não se vê,\nCada passo firme que o tempo ajuda,\nConstrói o chão onde nasce o porquê.\n\nSobre **" + assunto + "**, que o olhar atento,\nGuarde a clareza de cada momento.";
+  if (/parabens/.test(tipo)) return "🎉 **Mensagem de Parabéns (" + assunto + "):**\n\nParabéns por **" + assunto + "**! Que essa conquista seja só o começo de uma fase com muita saúde, clareza e novas portas abertas. Você merece comemorar!";
+  if (/desculpas/.test(tipo)) return "🤝 **Mensagem de Pedido de Desculpas:**\n\nOi, [Nome]. Estive pensando sobre **" + assunto + "** e queria pedir desculpas de forma sincera pela minha parte nisso. Reconheço que não conduzi bem na hora e quero alinhar para não repetir.";
+  if (/anuncio|propaganda/.test(tipo)) return "📣 **Texto de Anúncio — " + assunto + ":**\n\n🔥 Chegou a hora de resolver **" + assunto + "** sem complicação!\n✅ Prático, direto e com excelente custo-benefício.\n📲 Chama no WhatsApp/Direct para saber mais!";
+  if (/discurso/.test(tipo)) return "🎙️ **Roteiro de Discurso — " + assunto + ":**\n\n• **Abertura:** Agradeço a presença de todos. Hoje falamos de algo essencial: **" + assunto + "**.\n• **Ponto central:** Mais do que teoria, o que transforma resultados é consistência e respeito no dia a dia.\n• **Fechamento:** Obrigado — vamos colocar em prática a partir de hoje.";
   if (/redacao/.test(tipo)) return "📝 **Estrutura Completa de Redação (modelo ENEM):**\n\n• **Introdução:** Contextualização + problema + tese com 2 argumentos.\n• **Desenvolvimento 1 e 2:** Tópico frasal + explicação + repertório + consequência.\n• **Conclusão:** Agente + Ação + Meio/Modo + Finalidade + Detalhamento.";
   if (/texto/.test(tipo)) return "📝 **Texto sobre " + assunto + ":**\n\nQuando olhamos com atenção para **" + assunto + "**, percebemos que os pequenos detalhes do dia a dia fazem toda a diferença. É na constância e no cuidado com o que construímos que **" + assunto + "** ganha valor real.\n\nQuer que eu adapte para um tom mais formal, engraçado ou poético?";
   if (/historia|conto|roteiro/.test(tipo)) return "📖 **História original — " + assunto + ":**\n\nNaquela noite, as luzes da rua apagaram de repente, deixando só o brilho de uma lanterna antiga na varanda. Um som rítmico vinha do portão da esquina — alguém batendo código Morse no ferro. Ao abrir, a surpresa: havia um mapa dobrado apontando para um lugar que não existia em nenhum registro da cidade.\n\nQuer que eu continue a cena seguinte ou crie outra história?";
   return null;
 }
-
 const FILMES_GENERO = {
-  drama: ["Um Sonho de Liberdade (1994)", "À Espera de um Milagre (1999)", "À Procura da Felicidade (2006)", "Central do Brasil (1998)", "Parasita (2019)"],
-  aventura: ["Interestelar (2014)", "O Senhor dos Anéis (2001)", "Piratas do Caribe (2003)", "Jurassic Park (1993)", "Duna: Parte Dois (2024)"],
-  acao: ["Batman: O Cavaleiro das Trevas (2008)", "Mad Max: Estrada da Fúria (2015)", "John Wick (2014)", "Top Gun: Maverick (2022)", "Tropa de Elite (2007)"],
-  terror: ["Invocação do Mal (2013)", "Corra! (2017)", "O Iluminado (1980)", "Hereditário (2018)", "Fale Comigo (2022)"],
-  suspense: ["Seven (1995)", "Ilha do Medo (2010)", "Os Suspeitos (2013)", "Garota Exemplar (2014)", "O Silêncio dos Inocentes (1991)"],
-  comedia: ["Se Beber, Não Case! (2009)", "As Branquelas (2004)", "O Auto da Compadecida (2000)", "Minha Mãe é uma Peça (2013)"],
-  ficcao: ["A Origem (2010)", "Interestelar (2014)", "Blade Runner 2049 (2017)", "A Chegada (2016)", "Ex Machina (2014)"],
-  romance: ["Questão de Tempo (2013)", "Brilho Eterno de uma Mente Sem Lembranças (2004)", "Orgulho e Preconceito (2005)", "La La Land (2016)"],
-  animacao: ["Homem-Aranha no Aranhaverso (2018)", "A Viagem de Chihiro (2001)", "Divertida Mente (2015)", "Gato de Botas 2 (2022)"],
-  brasileiro: ["Cidade de Deus (2002)", "O Auto da Compadecida (2000)", "Central do Brasil (1998)", "Bacurau (2019)"]
+  drama: [
+    "Um Sonho de Liberdade (1994)", "À Espera de um Milagre (1999)", "À Procura da Felicidade (2006)",
+    "Central do Brasil (1998)", "Parasita (2019)", "A Lista de Schindler (1993)",
+    "Clube da Luta (1999)", "O Pianista (2002)"
+  ],
+  aventura: [
+    "Interestelar (2014)", "O Senhor dos Anéis: A Sociedade do Anel (2001)", "Piratas do Caribe (2003)",
+    "Jurassic Park (1993)", "Duna: Parte Dois (2024)", "Indiana Jones e os Caçadores da Arca Perdida (1981)",
+    "A Vida Secreta de Walter Mitty (2013)", "Náufrago (2000)"
+  ],
+  acao: [
+    "Batman: O Cavaleiro das Trevas (2008)", "Mad Max: Estrada da Fúria (2015)", "John Wick (2014)",
+    "Top Gun: Maverick (2022)", "Tropa de Elite (2007)", "Gladiador (2000)",
+    "O Resgate do Soldado Ryan (1998)", "Missão: Impossível — Efeito Fallout (2018)"
+  ],
+  terror: [
+    "Invocação do Mal (2013)", "Corra! (2017)", "O Iluminado (1980)",
+    "Hereditário (2018)", "Fale Comigo (2022)", "O Exorcista (1973)",
+    "Um Lugar Silencioso (2018)", "O Babadook (2014)"
+  ],
+  suspense: [
+    "Seven: Os Sete Crimes Capitais (1995)", "Ilha do Medo (2010)", "Os Suspeitos (2013)",
+    "Garota Exemplar (2014)", "O Silêncio dos Inocentes (1991)", "Zodíaco (2007)",
+    "Onde os Fracos Não Têm Vez (2007)", "O Sexto Sentido (1999)"
+  ],
+  comedia: [
+    "Se Beber, Não Case! (2009)", "As Branquelas (2004)", "O Auto da Compadecida (2000)",
+    "Minha Mãe é uma Peça (2013)", "Superbad (2007)", "Click (2006)",
+    "O Terminal (2004)", "Gente Grande (2010)"
+  ],
+  ficcao: [
+    "A Origem (2010)", "Interestelar (2014)", "Blade Runner 2049 (2017)",
+    "A Chegada (2016)", "Ex Machina (2014)", "Matrix (1999)",
+    "Perdido em Marte (2015)", "Distrito 9 (2009)"
+  ],
+  romance: [
+    "Questão de Tempo (2013)", "Brilho Eterno de uma Mente Sem Lembranças (2004)", "Orgulho e Preconceito (2005)",
+    "La La Land (2016)", "Antes do Amanhecer (1995)", "Como Eu Era Antes de Você (2016)",
+    "Diário de uma Paixão (2004)"
+  ],
+  animacao: [
+    "Homem-Aranha no Aranhaverso (2018)", "A Viagem de Chihiro (2001)", "Divertida Mente (2015)",
+    "Gato de Botas 2: O Último Pedido (2022)", "WALL-E (2008)", "Viva: A Vida é uma Festa (2017)",
+    "Os Incríveis (2004)", "O Rei Leão (1994)"
+  ],
+  brasileiro: [
+    "Cidade de Deus (2002)", "O Auto da Compadecida (2000)", "Central do Brasil (1998)",
+    "Bacurau (2019)", "Tropa de Elite (2007)", "Que Horas Ela Volta? (2015)",
+    "Estômago (2007)", "O Som ao Redor (2012)"
+  ]
 };
 
 const ANIMES_GENERO = {
@@ -517,24 +592,52 @@ const ANIMES_GENERO = {
     "**Hellsing Ultimate** — Ação sobrenatural visceral com vampiros e combate pesado.",
     "**Cyberpunk: Edgerunners** — Ficção distópica, violência e drama adulto (Netflix).",
     "**Vinland Saga** — Drama histórico maduro sobre guerra, vingança e redenção.",
-    "**Parasyte: The Maxim** — Terror sci-fi com tensão psicológica e ação."
+    "**Parasyte: The Maxim** — Terror sci-fi com tensão psicológica e ação.",
+    "**Psycho-Pass (1ª temp.)** — Policial sci-fi sombrio sobre crime e controle social."
   ],
-  acao: ["**Attack on Titan** — Ação épica.", "**Jujutsu Kaisen** — Lutas coreografadas.", "**Demon Slayer** — Animação impecável.", "**Chainsaw Man** — Ação frenética.", "**Solo Leveling** — Masmorras e evolução."],
-  terror: ["**Another** — Terror escolar.", "**Parasyte: The Maxim** — Horror corporal.", "**Higurashi** — Terror psicológico.", "**Tokyo Ghoul (1ª temp.)** — Fantasia sombria.", "**Death Note** — Suspense psicológico."],
-  romance: ["**Your Name** — Romance e fantasia.", "**Horimiya** — Romance escolar leve.", "**Kaguya-sama** — Comédia romântica.", "**Fruits Basket (2019)** — Drama e romance."],
-  comedia: ["**Spy x Family** — Espionagem e comédia.", "**One Punch Man** — Sátira de heróis.", "**Mob Psycho 100** — Ação e comédia.", "**KonoSuba** — Paródia isekai."],
-  isekai: ["**Frieren** — Fantasia contemplativa.", "**Fullmetal Alchemist: Brotherhood** — Clássico absoluto.", "**Re:Zero** — Isekai sombrio.", "**That Time I Got Reincarnated as a Slime** — Construção de mundo."]
+  acao: [
+    "**Attack on Titan** — Ação épica e reviravoltas.", "**Jujutsu Kaisen** — Lutas coreografadas.",
+    "**Demon Slayer** — Animação impecável.", "**Chainsaw Man** — Ação frenética.",
+    "**Solo Leveling** — Masmorras e evolução.", "**Hunter x Hunter (2011)** — Estratégia e combate.",
+    "**One Punch Man** — Ação explosiva com sátira."
+  ],
+  terror: [
+    "**Another** — Terror escolar e mistério.", "**Parasyte: The Maxim** — Horror corporal.",
+    "**Higurashi** — Terror psicológico.", "**Tokyo Ghoul (1ª temp.)** — Fantasia sombria.",
+    "**Death Note** — Suspense psicológico.", "**Shiki** — Terror lento em vila isolada.",
+    "**The Promised Neverland (1ª temp.)** — Tensão e fuga."
+  ],
+  romance: [
+    "**Your Name** — Romance e fantasia.", "**Horimiya** — Romance escolar leve.",
+    "**Kaguya-sama** — Comédia romântica.", "**Fruits Basket (2019)** — Drama e romance.",
+    "**Toradora!** — Clássico de comédia romântica.", "**A Silent Voice** — Drama emocional profundo."
+  ],
+  comedia: [
+    "**Spy x Family** — Espionagem e comédia.", "**One Punch Man** — Sátira de heróis.",
+    "**Mob Psycho 100** — Ação, humor e coração.", "**KonoSuba** — Paródia isekai.",
+    "**Saiki Kusuo** — Humor rápido de cotidiano.", "**Gintama** — Sátira e ação."
+  ],
+  isekai: [
+    "**Frieren** — Fantasia contemplativa.", "**Fullmetal Alchemist: Brotherhood** — Clássico absoluto.",
+    "**Re:Zero** — Isekai sombrio.", "**That Time I Got Reincarnated as a Slime** — Construção de mundo.",
+    "**Mushoku Tensei** — Aventura de fantasia densa.", "**Overlord** — Estratégia com protagonista vilão."
+  ],
+  esporte: [
+    "**Haikyuu!!** — Vôlei com energia contagiante.", "**Blue Lock** — Futebol competitivo intenso.",
+    "**Hajime no Ippo** — Boxe clássico de superação.", "**Kuroko no Basket** — Basquete dinâmico."
+  ]
 };
 
 const MUSICAS_GENERO = {
-  sertanejo: ["Chitãozinho & Xororó — Evidências", "Marília Mendonça — Leão", "Jorge & Mateus — Sosseguei", "Ana Castela — Nosso Quadro"],
-  mpb: ["Tim Maia — Gostava Tanto de Você", "Djavan — Oceano", "Chico Buarque — Construção", "Elis Regina & Tom Jobim — Águas de Março"],
-  rock: ["Legião Urbana — Tempo Perdido", "Charlie Brown Jr. — Dias de Luta, Dias de Glória", "Skank — Vou Deixar", "Linkin Park — Numb"],
-  rap: ["Racionais MC's — Vida Loka (Parte 1)", "Sabotage — Um Bom Lugar", "Emicida — AmarElo", "Matuê — Máquina do Tempo"],
-  samba: ["Cartola — As Rosas Não Falam", "Zeca Pagodinho — Deixa a Vida Me Levar", "Menos é Mais — Melhor Eu Ir"],
-  funk: ["MC Kevinho — Olha a Explosão", "Ludmilla — Favela Chegou", "Anitta — Envolver", "MC Hariel — Maçã Verde"],
-  pop: ["Jão — Idiota", "Iza — Dona de Mim", "Anavitória — Trevo", "The Weeknd — Blinding Lights"],
-  eletronica: ["Alok — Hear Me Now", "Vintage Culture — Hollywood", "Avicii — Wake Me Up", "Daft Punk — Get Lucky"]
+  sertanejo: ["Chitãozinho & Xororó — Evidências", "Marília Mendonça — Leão", "Jorge & Mateus — Sosseguei", "Ana Castela — Nosso Quadro", "Henrique & Juliano — Liberdade Provisória", "Zezé Di Camargo & Luciano — É o Amor"],
+  mpb: ["Tim Maia — Gostava Tanto de Você", "Djavan — Oceano", "Chico Buarque — Construção", "Elis Regina & Tom Jobim — Águas de Março", "Marisa Monte — Ainda Bem", "Caetano Veloso — Sozinho"],
+  rock: ["Legião Urbana — Tempo Perdido", "Charlie Brown Jr. — Dias de Luta, Dias de Glória", "Skank — Vou Deixar", "Linkin Park — Numb", "Nirvana — Smells Like Teen Spirit", "Queen — Bohemian Rhapsody"],
+  rap: ["Racionais MC's — Vida Loka (Parte 1)", "Sabotage — Um Bom Lugar", "Emicida — AmarElo", "Matuê — Máquina do Tempo", "Criolo — Não Existe Amor em SP", "Djonga — Olho de Tigre"],
+  samba: ["Cartola — As Rosas Não Falam", "Zeca Pagodinho — Deixa a Vida Me Levar", "Menos é Mais — Melhor Eu Ir", "Raça Negra — Cheia de Manias", "Jorge Aragão — Coisa de Pele"],
+  funk: ["MC Kevinho — Olha a Explosão", "Ludmilla — Favela Chegou", "Anitta — Envolver", "MC Hariel — Maçã Verde", "MC Poze do Rodo — Vida Louca"],
+  pop: ["Jão — Idiota", "Iza — Dona de Mim", "Anavitória — Trevo", "The Weeknd — Blinding Lights", "Dua Lipa — Levitating", "Bruno Mars — Locked Out of Heaven"],
+  eletronica: ["Alok — Hear Me Now", "Vintage Culture — Hollywood", "Avicii — Wake Me Up", "Daft Punk — Get Lucky", "Calvin Harris — Summer"],
+  lofi: ["Nujabes — Feather", "Lofi Girl — Beats to Relax/Study", "Jinsang — Affection", "Idealism — Controlla"]
 };
 
 const MUSICAS_GERAL = [
@@ -545,39 +648,79 @@ const MUSICAS_GERAL = [
   "Zeca Pagodinho — Deixa a Vida Me Levar *(Samba)*",
   "The Weeknd — Blinding Lights *(Pop)*",
   "Linkin Park — Numb *(Rock)*",
-  "Alok — Hear Me Now *(Eletrônica)*"
+  "Alok — Hear Me Now *(Eletrônica)*",
+  "Djavan — Oceano *(MPB)*",
+  "Nujabes — Feather *(Lo-Fi)*"
 ];
 
 const SERIES_GERAL = [
-  "Breaking Bad — drama impecável.",
-  "Stranger Things — mistério e ficção.",
-  "Dark — ficção científica sobre viagem no tempo.",
-  "The Last of Us — drama pós-apocalíptico.",
-  "The Boys — sátira sobre super-heróis."
+  "Breaking Bad — drama e tensão impecáveis do início ao fim.",
+  "Stranger Things — mistério, amizade e ficção dos anos 80.",
+  "Dark — ficção científica complexa sobre viagem no tempo.",
+  "The Last of Us — drama pós-apocalíptico focado em relações humanas.",
+  "The Boys — sátira ácida sobre super-heróis.",
+  "Better Call Saul — construção brilhante de personagem e suspense jurídico.",
+  "Black Mirror — episódios independentes sobre tecnologia e sociedade.",
+  "Peaky Blinders — drama criminal de época com estética forte."
 ];
 
 const COMPARACOES = {
   "javascript|python": "⚖️ **JavaScript vs Python:**\n• **JavaScript:** roda no navegador, apps web e Node.js.\n• **Python:** excelente para dados, IA, automação e back-end.",
   "html|css": "⚖️ **HTML vs CSS:**\n• **HTML:** estrutura e conteúdo.\n• **CSS:** visual, cores e layout.",
-  "ssd|hd": "⚖️ **SSD vs HD:** SSD usa memória flash (muito mais rápido); HD é disco mecânico mais barato por TB.",
-  "alcool|etanol|gasolina": "⚖️ **Etanol vs Gasolina:** divida o preço do etanol pelo da gasolina; até **0,70** costuma compensar.",
-  "debito|credito": "⚖️ **Débito vs Crédito:** débito sai na hora; crédito concentra na fatura e exige pagamento total em dia.",
-  "android|iphone|ios": "⚖️ **Android vs iPhone:** Android dá mais liberdade (Termux/arquivos); iPhone tem sistema fechado e ótima revenda."
+  "ssd|hd": "⚖️ **SSD vs HD:** SSD usa memória flash (muito mais rápido e silencioso); HD é disco mecânico mais barato por TB para arquivamento.",
+  "alcool|etanol|gasolina": "⚖️ **Etanol vs Gasolina:** divida o preço do etanol pelo da gasolina; até **0,70** costuma compensar financeiramente (varia conforme o rendimento do veículo).",
+  "debito|credito": "⚖️ **Débito vs Crédito:** débito sai na hora da conta; crédito concentra na fatura e só vale a pena pagando 100% em dia.",
+  "android|iphone|ios": "⚖️ **Android vs iPhone:** Android dá mais liberdade (Termux, arquivos, variedade de preços); iPhone tem sistema fechado, câmera consistente e ótima revenda.",
+  "notebook|pc|computador": "⚖️ **Notebook vs PC de Mesa:** Notebook ganha em mobilidade e economia de espaço; PC de mesa entrega mais desempenho e facilidade de upgrade pelo mesmo preço.",
+  "clt|pj": "⚖️ **CLT vs PJ:** CLT inclui FGTS, férias + 1/3, 13º, INSS e seguro-desemprego; PJ tem menos descontos imediatos, mas exige cobrar bem mais (geralmente +40% a +60%) para cobrir férias, impostos e reserva.",
+  "aluguel|financiamento|financiar": "⚖️ **Alugar vs Financiar Imóvel:** Alugar preserva seu dinheiro investido e dá flexibilidade para mudar; financiar constrói patrimônio fixo, mas exige entrada e cuidado com os juros totais ao longo de décadas.",
+  "inverter|comum": "⚖️ **Ar-condicionado Inverter vs Comum:** o Inverter mantém o compressor em rotação contínua suave (economiza até 40–60% de energia e faz menos barulho); o comum liga e desliga dando picos de consumo.",
+  "wifi 2.4|5g|5ghz": "⚖️ **Wi-Fi 2.4 GHz vs 5 GHz:** 2.4 GHz alcança mais longe e atravessa paredes melhor; 5 GHz é bem mais rápido e estável perto do roteador com menos interferência.",
+  "oled|lcd|ips|led": "⚖️ **Tela OLED/AMOLED vs LCD/IPS:** OLED entrega preto puro, contraste infinito e economia em tema escuro; IPS/LCD costuma durar sem risco de *burn-in* e tem ótimo custo-benefício.",
+  "sql|nosql": "⚖️ **SQL vs NoSQL:** SQL organiza em tabelas rígidas com relações seguras (ótimo para financeiro/cadastros); NoSQL usa documentos/chave-valor flexíveis (ótimo para escala horizontal e dados variados).",
+  "linux|windows": "⚖️ **Linux vs Windows:** Windows tem compatibilidade nativa com quase todos os jogos e softwares comerciais; Linux é leve, seguro, gratuito e domina servidores e programação.",
+  "moto|carro": "⚖️ **Moto vs Carro:** Moto ganha de longe em economia de combustível, manutenção barata e fugir do trânsito; carro vence em conforto, chuva, bagagem e proteção passiva.",
+  "poupanca|cdb": "⚖️ **Poupança vs CDB 100% CDI:** ambos são protegidos pelo FGC, mas um CDB 100% do CDI com liquidez diária costuma render bem mais que a poupança mesmo após o Imposto de Renda.",
+  "automatico|manual": "⚖️ **Câmbio Automático vs Manual:** Automático oferece muito mais conforto no trânsito urbano; manual costuma ter manutenção mais barata e menor custo de compra em carros populares.",
+  "airfryer|forno": "⚖️ **Airfryer vs Forno:** Airfryer aquece muito mais rápido para porções pequenas e deixa crocante sem óleo; forno elétrico/gás vence em assados grandes, bolos e várias assadeiras.",
+  "sintetico|mineral": "⚖️ **Óleo Sintético vs Mineral:** Sintético aguenta melhor temperatura alta, protege mais na partida a frio e dura mais km; mineral é mais barato, mas exige trocas mais curtas e é usado em motores antigos."
 };
 
 const CONHECIMENTO_PRATICO = [
   [/\b(dicas? de produtividade|como vencer a procrastin|procrastinacao|estudar melhor|como estudar|dicas? de foco|como ter foco|como me concentrar)\b/,
-   "🎯 **Foco e estudo (método prático):**\n• **Pomodoro (25/5 min)** • **Estudo ativo** (explicar em voz alta) • **Regra dos 2 minutos**."],
+   "🎯 **Foco e estudo (método prático):**\n• **Pomodoro (25/5 min)** para vencer a inércia.\n• **Estudo ativo:** explique em voz alta ou faça exercícios em vez de só reler.\n• **Regra dos 2 minutos:** se leva menos de 2 min, faça na hora.\n• **Ambiente limpo:** deixe o celular longe durante blocos de foco."],
   [/\b(50 30 20|organizar dinheiro|como economizar|orcamento pessoal|educacao financeira|como guardar dinheiro)\b/,
-   "💰 **Regra 50-30-20:** 50% essenciais • 30% desejos • 20% reserva e investimentos."],
+   "💰 **Regra 50-30-20:**\n• **50%** para essenciais (moradia, comida, luz, transporte).\n• **30%** para desejos e lazer.\n• **20%** para reserva de emergência, quitar dívidas ou investir.\n\n💡 Transfira os 20% assim que o pagamento cair, antes de gastar o resto."],
+  [/\b(sair das dividas|quitar dividas|estou endividado|to endividado|nome sujo|limpar nome)\b/,
+   "📉 **Plano Prático para Sair das Dívidas:**\n1. **Liste tudo** (valor, parcela e taxa de juros).\n2. **Ataque os juros mais altos primeiro** (cartão rotativo e cheque especial).\n3. **Corte vazamentos temporários** por 60–90 dias para ganhar fôlego.\n4. **Negocie à vista ou com parcela que caiba no mês** (não feche acordo que vai atrasar de novo)."],
   [/\b(como fazer(?: uma)? redacao|estrutura(?: da)? redacao|dicas? de redacao)\b/,
-   "✍️ **Estrutura da Redação (ENEM):** Introdução (tese + 2 argumentos) → Desenvolvimento 1 e 2 → Conclusão (Agente + Ação + Meio + Finalidade + Detalhamento)."],
+   "✍️ **Estrutura da Redação (ENEM):**\n• **Introdução:** contextualização + problema + tese com 2 argumentos.\n• **Desenvolvimento 1 e 2:** tópico frasal + explicação + repertório + consequência.\n• **Conclusão:** Agente + Ação + Meio/Modo + Finalidade + Detalhamento."],
   [/\b(dicas? de curriculo|como fazer(?: um)? curriculo|dicas? de entrevista|conseguir(?: um)? emprego|arrumar emprego)\b/,
-   "💼 **Currículo & Entrevista:** mantenha 1–2 páginas com resultados reais e use o método **STAR** na entrevista."],
+   "💼 **Currículo & Entrevista:**\n• Mantenha **1 a 2 páginas** limpas, sem foto desnecessária, destacando resultados reais e ferramentas que domina.\n• Na entrevista, use o método **STAR** (Situação, Tarefa, Ação e Resultado) para contar experiências de forma objetiva."],
+  [/\b(negociar salario|pedir aumento|aumento de salario)\b/,
+   "💼 **Como Pedir Aumento com Argumento:**\n1. Escolha um momento após entregar um resultado concreto (nunca no meio de crise pessoal).\n2. Traga **fatos e entregas** (o que você assumiu a mais, economizou ou resolveu) + faixa de mercado da função.\n3. Proponha plano claro caso o 'sim' venha condicionado a metas."],
   [/\b(direitos? do consumidor|procon|direito de arrependimento|prazo(?: de)? garantia)\b/,
-   "⚖️ **CDC Brasil:** compras fora da loja física têm **7 dias corridos** do recebimento para arrependimento com reembolso total."],
+   "⚖️ **CDC Brasil:**\n• Compras fora da loja física (internet/telefone) têm **7 dias corridos** do recebimento para arrependimento com reembolso total (inclusive frete).\n• Garantia legal: **30 dias** para não duráveis e **90 dias** para duráveis."],
   [/\b(fui demitido|mandado embora|direitos trabalhistas|acerto rescisao|seguro desemprego)\b.*\b(direito|direitos|receber|acerto|rescisao|fgts)\b/,
-   "📋 **Demissão sem justa causa (CLT):** saldo de salário, aviso prévio, 13º proporcional, férias + 1/3, FGTS + multa de 40% e seguro-desemprego (se elegível)."]
+   "📋 **Demissão sem justa causa (CLT):** saldo de salário, aviso prévio (trabalhado ou indenizado), 13º proporcional, férias vencidas/proporcionais + 1/3, saque do FGTS + multa de 40% e guias do seguro-desemprego (se cumprir o tempo mínimo)."],
+  [/\b(comprar carro usado|comprar moto usada|avaliar carro usado|avaliar moto usada|nao cair em golpe de carro)\b/,
+   "🚗 **Checklist Antes de Comprar Carro/Moto Usada:**\n• **Nunca pague sinal adiantado** antes de ver o veículo pessoalmente e conferir documentos.\n• Consulte placa/chassi (histórico de leilão, sinistro, multas e bloqueio judicial).\n• Confira se o motor está frio na chegada (para ver se pega bem), olhe vazamentos, fumaça azul/branca e faça vistoria cautelar."],
+  [/\b(alugar casa|alugar apartamento|alugar imovel|contrato de aluguel|cuidados ao alugar)\b/,
+   "🏠 **Cuidados ao Alugar um Imóvel:**\n• Fotografe e filme **todos os detalhes** na vistoria inicial (torneiras, pintura, tomadas, rachaduras) e anexe ao contrato.\n• Confira valor total real (aluguel + condomínio + IPTU + seguro).\n• Leia a cláusula de multa por saída antecipada e prazos de aviso."],
+  [/\b(seguranca digital|proteger contas|nao ser hackeado|evitar golpes|autenticacao em dois fatores|2fa)\b/,
+   "🛡️ **Segurança Digital Essencial:**\n• Ative **2FA (autenticação em dois fatores)** por aplicativo autenticador no e-mail, banco e redes.\n• Nunca use a mesma senha em vários sites.\n• Desconfie de urgência, links encurtados e pedidos de código por WhatsApp."],
+  [/\b(falar em publico|medo de apresentar|apresentacao de trabalho|travar falando)\b/,
+   "🎤 **Como Falar em Público Sem Travar:**\n• Domine bem os **30 primeiros segundos** (abertura) — depois que começa, o nervosismo cai pela metade.\n• Use tópicos curtos em vez de decorar texto palavra por palavra.\n• Fale um pouco mais devagar do que acha normal e respire nas pausas."],
+  [/\b(dormir melhor|higiene do sono|acordar descansado|melhorar o sono)\b/,
+   "😴 **Higiene do Sono (O que realmente funciona):**\n• Horário fixo para acordar (mesmo no fim de semana).\n• Luz forte pela manhã; telas reduzidas e luz baixa 45 min antes de dormir.\n• Evite cafeína após o início da tarde e refeições pesadas logo antes de deitar."],
+  [/\b(aprender ingles|estudar idiomas|aprender outro idioma|como aprender ingles)\b/,
+   "🌍 **Como Aprender Idiomas na Prática:**\n• Combine **20 min de contato diário** (áudio/vídeo com legenda no idioma) + frases úteis do dia a dia.\n• Use repetição espaçada (flashcards) em vez de decorar listas soltas de palavras."],
+  [/\b(fake news|noticia falsa|como saber se noticia e verdade|verificar noticia)\b/,
+   "🔎 **Como Checar se uma Notícia é Verdadeira:**\n1. Confira **data** (muito conteúdo antigo volta como se fosse hoje).\n2. Veja se veículos jornalísticos sérios independentes publicaram o mesmo fato.\n3. Desconfie de títulos que apelam só para raiva, choque ou 'compartilhe antes que apaguem'."],
+  [/\b(economizar energia|baixar conta de luz|gastar menos energia)\b/,
+   "💡 **Como Reduzir a Conta de Luz Sem Sofrimento:**\n• **Chuveiro elétrico** no modo verão e banhos mais curtos (é um dos maiores vilões).\n• **Geladeira:** borracha da porta vedando bem e longe do fogão/sol.\n• **Ar-condicionado:** manter em **23–24 °C** com filtro limpo."],
+  [/\b(como fazer um resumo|resumir livro|resumir texto|fichamento)\b/,
+   "📝 **Como Fazer um Bom Resumo Rápido:**\n1. Leia um bloco inteiro sem grifar tudo.\n2. Identifique a **ideia central** de cada parágrafo em 1 frase.\n3. Reescreva com suas próprias palavras conectando causa → efeito → conclusão."]
 ];
 
 function extrairSitesAvaliados(history) {
@@ -647,8 +790,8 @@ function detectarTemaPedido(t) {
   if (/^(quais temas|temas|quais cores|mudar cor|trocar cor|mudar tema|trocar tema)$/.test(t)) return { listar: true };
   if (/^(?:muda|mudar|troca|trocar|escolhe|escolher)(?:\s+de)?\s+tema(?:\s+se\s+(?:voce\s+)?quiser|\s+aleatorio)?$/.test(t)) return girar("auto-tema", TODOS_TEMAS);
   if (/\b(significa|significado|por que|porque|qual e a cor|qual a cor|bandeira|arco iris|ceu|mar|sol|sangue|planta|redacao|conversa|poco|texto|assunto)\b/.test(t) &&
-      !/\b(tema do site|tema do app|tema da tela|aparencia|interface)\b/.test(t)) return null;
-  const pedeTema = /\b(tema|aparencia|visual|interface)\b/.test(t) || /\b(?:muda|mudar|troca|trocar|coloca|colocar|bota|botar|deixa|deixar|ativa|ativar)\b.*\b(tema|cor|fundo|visual|tela)\b/.test(t);
+      !(/\b(tema do site|tema do app|tema da tela|aparencia|interface)\b/).test(t)) return null;
+  const pedeTema = /\b(tema|aparencia|visual|interface)\b/.test(t) || (/\b(?:muda|mudar|troca|trocar|coloca|colocar|bota|botar|deixa|deixar|ativa|ativar)\b.*\b(tema|cor|fundo|visual|tela)\b/).test(t);
   if (!pedeTema) return null;
   if (/\b(bach|padrao|original|fusao|hibrido)\b/.test(t)) return "bach";
   if (/\besmeralda\b/.test(t)) return "esmeralda";
@@ -684,6 +827,7 @@ function detectarGeneroAnime(t, raw) {
   if (/romance|amor|casal/.test(t)) return ["romance", "Romance"];
   if (/comedia|engracado|humor/.test(t)) return ["comedia", "Comédia"];
   if (/isekai|fantasia|magia|outro mundo/.test(t)) return ["isekai", "Fantasia & Isekai"];
+  if (/esporte|futebol|volei|basquete|boxe/.test(t)) return ["esporte", "Esportes"];
   return null;
 }
 
@@ -696,6 +840,7 @@ function detectarGeneroMusica(t) {
   if (/funk/.test(t)) return ["funk", "Funk"];
   if (/pop/.test(t)) return ["pop", "Pop"];
   if (/eletronica|dj|edm/.test(t)) return ["eletronica", "Eletrônica"];
+  if (/lofi|lo fi|estudar|relaxar/.test(t)) return ["lofi", "Lo-Fi / Estudo"];
   return null;
 }
 
@@ -725,7 +870,7 @@ function responderAvaliacaoOuEscolha(t, textoRef, itensRef, temaRef, ctx = {}) {
         origem: "🍽️ culinária"
       };
     }
-    if (/\b(receita|comida|strogonoff|lamen|shawarma|tacos|pad thai|baiao|arroz|omelete|brigadeiro|curry)\b/.test(refN + " " + norm(temaLimpo))) {
+    if (/\b(receita|comida|strogonoff|lamen|shawarma|tacos|pad thai|baiao|arroz|omelete|brigadeiro|curry|pudim|feijao)\b/.test(refN + " " + norm(temaLimpo))) {
       return { texto: "Fica muito bom sim! O segredo é acertar o tempo de fogo e o tempero na hora de refogar. Você já tem os ingredientes aí ou quer adaptar com o que tiver em casa?", origem: "🍽️ culinária" };
     }
     if (/\b(filmes?|animes?|series?)\b/.test(refN + " " + norm(temaLimpo))) {
@@ -776,7 +921,7 @@ function autoRevisarErroAnterior(t, ctx) {
   const botErrouAntes = /Em dia de chuva dormir|Não captei|Não peguei|Faltou um pouco de contexto|Não achei novos resultados confiáveis|Avaliar uma escolha antiga|me diga um pouquinho mais do que você quer ver sobre essa parte|o que você quer saber ou ajustar|Ainda estamos (?:decidindo )?entre|Seguindo no assunto de|Estamos em \*\*[^*]+\*\*/i.test(ultBot);
 
   if (botErrouAntes && /^(?:oxe+|uai+|ue+|que\??|oi\??|como assim\??|nao entendi|viajou)$/.test(t)) {
-    const ant = recuperarUltimoAssuntoReal(h);
+    const ant = recuperarUltimoAssuntoReal(h, t);
     return {
       texto: "Perdão, minha resposta anterior saiu do ponto ali" +
         (ant ? " (depois de **“" + ant.pergunta + "”**)" : "") +
@@ -787,7 +932,6 @@ function autoRevisarErroAnterior(t, ctx) {
   }
   return null;
 }
-
 async function responderSobreCitacao(t, raw, ctx) {
   const alvo = String(ctx.alvo || "").trim();
   if (!alvo) return null;
@@ -820,7 +964,7 @@ async function responderSobreCitacao(t, raw, ctx) {
   const citCtx = encontrarContextoDaCitacao(ctx.history, alvo);
   const origemUser = citCtx?.perguntaQueGerou || "";
   const ehSaudOuCurta = /^(?:oi|ola|e ai|bom dia|boa tarde|boa noite|opa|salve|raiada|liga leve|sim|nao)$/i.test(norm(origemUser));
-  const ehGrandeOuCod = origemUser.length > 100 || /<[a-z]|const\s+|function\s+|import\s+|👤 Você:|🧠 BACH:/i.test(origemUser);
+  const ehGrandeOuCod = origemUser.length > 100 || (/<[a-z]|const\s+|function\s+|import\s+|👤 Você:|🧠 BACH:/i).test(origemUser);
   const origemLimpa = (!ehSaudOuCurta && !ehGrandeOuCod) ? origemUser : "";
   const itensCitados = extrairItensDeTexto(alvo);
   const candTema = extrairTemaDeResposta(alvo) || origemLimpa || ctx.ultimoTema || "";
@@ -830,7 +974,6 @@ async function responderSobreCitacao(t, raw, ctx) {
     return avaliarRespostaCitada(alvo, origemLimpa, temaCit);
   }
 
-  // Checa Praticas usando a própria mensagem citada (corrige ↩ Moto em planos de viagem)
   const prDireto = await Praticas.handleAsync(raw, ctxCitPraticas);
   if (prDireto) return prDireto;
 
@@ -854,7 +997,7 @@ async function responderSobreCitacao(t, raw, ctx) {
   const univCit = SabedoriaUniversal.handle(raw, { ultimoTema: temaCit || alvo.slice(0, 120), session: ctx.session, history: ctx.history });
   if (univCit) return univCit;
 
-  if (/\b(copia|copiar|manda de novo|manda inteiro|codigo)\b/.test(t) && !/\b(bom|ruim|erro|melhor)\b/.test(t)) {
+  if (/\b(copia|copiar|manda de novo|manda inteiro|codigo)\b/.test(t) && !(/\b(bom|ruim|erro|melhor)\b/).test(t)) {
     return { texto: "Aqui está o trecho citado completo para copiar:\n\n" + wrapCodeFence(alvo, "txt"), origem: "📋 cópia da citação" };
   }
   if (/^(?:sair|fechar|parar|nao quero|nao preciso|nada|deixa|deixa quieto|esquece|nenhum|nenhuma|nao obg|nao obrigado|ta bom)$/.test(t)) {
@@ -882,9 +1025,9 @@ async function responderSobreCitacao(t, raw, ctx) {
     }
   }
 
-  if ((/\b(recebi o registro|guardei em|textos\/|codigos\/)\b/i.test(alvo) || ctx.ultimoArquivo?.texto) &&
-      /\b(o que tem|tem o que|o que diz|resume|resuma|explica|sobre o que e)\b/.test(t) &&
-      /\b(texto|arquivo|ele|isso|aqui)\b/.test(t)) {
+  if (((/\b(recebi o registro|guardei em|textos\/|codigos\/)\b/i).test(alvo) || ctx.ultimoArquivo?.texto) &&
+      (/\b(o que tem|tem o que|o que diz|resume|resuma|explica|sobre o que e)\b/).test(t) &&
+      (/\b(texto|arquivo|ele|isso|aqui)\b/).test(t)) {
     return { usarMenteTexto: true, ultimoTema: "" };
   }
 
@@ -896,7 +1039,7 @@ async function responderSobreCitacao(t, raw, ctx) {
   }
 
   if (/tentando programar|programar algo no celular|linguagem comecar/.test(alvoN)) {
-    if (/\b(ja tentei|tentei|sim|ja)\b/.test(t) && !/\b(nao|nunca)\b/.test(t)) {
+    if (/\b(ja tentei|tentei|sim|ja)\b/.test(t) && !(/\b(nao|nunca)\b/).test(t)) {
       return { texto: "Que massa! E como foi tentando pelo celular — usou **Termux**, **Acode** ou algum editor online? Travou em alguma parte específica?", origem: "💻 conversa", ultimoTema: "programação no celular" };
     }
     if (/\b(ainda nao|nao tentei|nunca|nao|escolhendo)\b/.test(t)) {
@@ -905,7 +1048,7 @@ async function responderSobreCitacao(t, raw, ctx) {
   }
 
   if (/^(?:(?:certo|ok|blz|beleza|sim|entao|pode)\s+)?(?:pesquis\w*|procur\w*|busc\w*)(?:\s+(?:sobre\s+)?(?:isso|isto|esse assunto|esse tema|ai|aqui|por favor|pfv))?$/.test(t)) {
-    const temaPesq = temaCit || recuperarUltimoAssuntoReal(ctx.history)?.pergunta || "";
+    const temaPesq = temaCit || recuperarUltimoAssuntoReal(ctx.history, raw)?.pergunta || "";
     if (temaPesq) return { pesquisarTema: temaPesq, ultimoTema: temaPesq };
   }
 
@@ -918,8 +1061,8 @@ async function responderSobreCitacao(t, raw, ctx) {
     };
   }
 
-  if (/^(?:mas\s+)?(?:eu\s+)?(?:ja\s+)?(?:falei|disse|respondi|mandei|escrevi)\b/.test(t) || /\b(nao leu|perdeu o fio|estava respondendo|to respondendo)\b/.test(t)) {
-    const alvoReal = origemLimpa || recuperarUltimoAssuntoReal(ctx.history)?.pergunta || "";
+  if (/^(?:mas\s+)?(?:eu\s+)?(?:ja\s+)?(?:falei|disse|respondi|mandei|escrevi)\b/.test(t) || (/\b(nao leu|perdeu o fio|estava respondendo|to respondendo)\b/).test(t)) {
+    const alvoReal = origemLimpa || recuperarUltimoAssuntoReal(ctx.history, raw)?.pergunta || "";
     if (alvoReal) {
       const pr = await Praticas.handleAsync(alvoReal, ctx);
       if (pr) return pr;
@@ -981,7 +1124,7 @@ async function responderSobreCitacao(t, raw, ctx) {
     return { texto: (origemLimpa ? "Retomando sobre **“" + origemLimpa.slice(0, 60) + "”**: " : "") + "quer que eu aprofunde algum detalhe disso ou seguimos para outro ponto?", origem: "💬 sobre a citação", ultimoTema: temaCit };
   }
 
-  if (t.split(" ").length <= 12 && !/\b(pesquise|pesquisa|procure|quem foi|o que e)\b/.test(t)) {
+  if (t.split(" ").length <= 12 && !(/\b(pesquise|pesquisa|procure|quem foi|o que e)\b/).test(t)) {
     return { texto: (temaCit ? "Sobre **" + temaCit + "**: " : "Sobre essa mensagem: ") + "o que você quer saber ou ajustar exatamente a partir dela?", origem: "💬 contexto", ultimoTema: temaCit };
   }
   return null;
@@ -999,7 +1142,6 @@ async function responderContextoConversa(t, s, ctx) {
     return { texto: "Fechado, saímos desse assunto! Sobre o que você quer falar ou fazer agora?", origem: "💬 conversa", ultimoTema: "" };
   }
 
-  // Pergunta se a IA realmente pesquisou no GitHub / YouTube / Web na resposta anterior
   if (/^(?:(?:voce|vc)\s+)?(?:fez|realizou|fez\s+mesmo)?\s*(?:a\s+)?(?:pesquisa|busca)\s+(?:nele|nela|la|lá|nisso|no\s+github|no\s+youtube)?$/.test(t) ||
       /^(?:voce|vc)\s+(?:pesquisou|buscou|olhou|abriu)\s+(?:nele|nela|la|lá|isso|mesmo)$/.test(t)) {
     const ultBotTxt = String(ctx.ultimoBot || "");
@@ -1042,8 +1184,8 @@ async function responderContextoConversa(t, s, ctx) {
     }
   }
 
-  if (/\b(cria|crie|criar|faz|faca|gera|gere|manda|mandar)\b/.test(t) && /\b(codigos?|site)\b/.test(t) &&
-      ctx.history?.slice(-6).some(m => m && m.type !== "user" && /Como fazer uma IA do zero|Passo \d+ —/i.test(String(m.text || "")))) {
+  if (/\b(cria|crie|criar|faz|faca|gera|gere|manda|mandar)\b/.test(t) && (/\b(codigos?|site)\b/).test(t) &&
+      ctx.history?.slice(-6).some(m => m && m.type !== "user" && (/Como fazer uma IA do zero|Passo \d+ —/i).test(String(m.text || "")))) {
     return criarSiteIAChatStarter();
   }
 
@@ -1066,7 +1208,7 @@ async function responderContextoConversa(t, s, ctx) {
   }
   if (/^(?:respondeu certo|voce falou o certo ou esta errado|falou o certo ou esta errado)$/.test(t)) {
     const h = Array.isArray(ctx.history) ? ctx.history : [];
-    const ultResp = [...h].reverse().find(m => m && m.type !== "user" && m.text && !/Fugiu do ponto|Não peguei/i.test(m.text))?.text || ctx.ultimoBot;
+    const ultResp = [...h].reverse().find(m => m && m.type !== "user" && m.text && !(/Fugiu do ponto|Não peguei/i).test(m.text))?.text || ctx.ultimoBot;
     const avR = avaliarRespostaCitada(ultResp, "", ctx.ultimoTema);
     if (avR) return avR;
   }
@@ -1080,7 +1222,7 @@ async function responderContextoConversa(t, s, ctx) {
   }
 
   if (/^(?:analis[ae]|analiz[ae]|olha|ve|veja|rev[eê])\s+(?:o\s+que|oq)\s+(?:voce|vc)\s+(?:disse|falou|respondeu|mandou)$/.test(t) ||
-      /\b(?:analis[ae]|analiz[ae])\s+(?:a\s+)?(?:sua\s+)?(?:ultima\s+)?resposta\b/.test(t)) {
+      (/\b(?:analis[ae]|analiz[ae])\s+(?:a\s+)?(?:sua\s+)?(?:ultima\s+)?resposta\b/).test(t)) {
     const analise = analisarUltimaRespostaBot(ctx);
     if (analise) return analise;
   }
@@ -1089,7 +1231,7 @@ async function responderContextoConversa(t, s, ctx) {
     return { texto: "🗑️ Para apagar um arquivo salvo, veja os nomes com `/arquivos` e depois digite **`/apagar nome_do_arquivo`**.", origem: "📁 arquivos" };
   }
 
-  if (ctx.ultimoArquivo?.texto && /\b(o que tem|tem o que|o que diz|resume|resuma|sobre o que e)\b/.test(t) && /\b(texto|arquivo|ele|isso|aqui)\b/.test(t)) {
+  if (ctx.ultimoArquivo?.texto && (/\b(o que tem|tem o que|o que diz|resume|resuma|sobre o que e)\b/).test(t) && (/\b(texto|arquivo|ele|isso|aqui)\b/).test(t)) {
     return { usarMenteTexto: true, ultimoTema: "" };
   }
 
@@ -1101,7 +1243,7 @@ async function responderContextoConversa(t, s, ctx) {
     }
   }
 
-  if (/\b(?:te mandei|mandei|enviei)\s+(?:um\s+)?(?:texto|codigo|log|historico)\b/.test(t) && /\b(?:manda isso|respondeu isso|responde isso|errado)\b/.test(t)) {
+  if (/\b(?:te mandei|mandei|enviei)\s+(?:um\s+)?(?:texto|codigo|log|historico)\b/.test(t) && (/\b(?:manda isso|respondeu isso|responde isso|errado)\b/).test(t)) {
     return {
       texto: "Verdade — agora textos longos e códigos ficam salvos certinho como arquivo e você já pode perguntar direto “isso é bom?”, “explica” ou “revisa”.",
       origem: "🔄 auto-revisão",
@@ -1124,7 +1266,7 @@ async function responderContextoConversa(t, s, ctx) {
     };
   }
 
-  const antReal = recuperarUltimoAssuntoReal(ctx.history);
+  const antReal = recuperarUltimoAssuntoReal(ctx.history, s);
   const temaFollowLimpo = temaUlt || (antReal && !ehTemaInvalido(antReal.pergunta) ? antReal.pergunta : "");
 
   const univCtx = SabedoriaUniversal.handle(s, { ultimoTema: temaFollowLimpo, session: ctx.session, history: ctx.history });
@@ -1163,7 +1305,7 @@ async function responderContextoConversa(t, s, ctx) {
 
   if (/^(?:o que|oque)\s+(?:voce|vc)\s+(?:disse|falou|respondeu|quis dizer)(?:\s+(?:antes|ai|agora))?$/.test(t) ||
       /^(?:explica|fala|manda|responde)\s+(?:completo|tudo|sem resumir|direito)$/.test(t) ||
-      /\b(?:sem resumir|nao resume|nao resuma|so resumiu|para de resumir)\b/.test(t)) {
+      (/\b(?:sem resumir|nao resume|nao resuma|so resumiu|para de resumir)\b/).test(t)) {
     if (/\bso resumiu\b/.test(t) && temaUlt) {
       return {
         pesquisarTema: temaUlt,
@@ -1193,7 +1335,7 @@ async function responderContextoConversa(t, s, ctx) {
   }
 
   if (/^(?:o que eu faco(?:\s+bach)?|me diga|me diz|diz ai|e agora|como assim|mas ja escrevi|ja escrevi|ja falei|ajuda bach)$/.test(t)) {
-    const recentes = recuperarUltimasMensagensUser(ctx.history, 4);
+    const recentes = recuperarUltimasMensagensUser(ctx.history, 4, s);
     if (recentes.length) {
       for (const msgAnt of recentes) {
         const u1 = SabedoriaUniversal.handle(msgAnt, { ultimoTema: temaUlt, session: ctx.session, history: ctx.history });
@@ -1229,7 +1371,7 @@ async function responderContextoConversa(t, s, ctx) {
 }
 
 function resolverEscolhaOuDilema(t, raw) {
-  if (raw.startsWith("/") || /\b(converter|km|metros|kg|gramas|celsius|fahrenheit|pesquise|codigo)\b/.test(t)) return null;
+  if (raw.startsWith("/") || (/\b(converter|km|metros|kg|gramas|celsius|fahrenheit|pesquise|codigo)\b/).test(t)) return null;
   const mDuv = t.match(/^(?:to|estou|tou)\s+em\s+duvida\s+(?:se|entre)\s+(.+)$/) ||
     t.match(/^(?:voce acha que )?(?:eu\s+)?(?:devo|vale a pena|e melhor)\s+(.+?)\s+ou\s+(.+)$/);
   if (mDuv && mDuv[2]) {
@@ -1262,7 +1404,7 @@ async function responder(raw, ctx = {}) {
 
   if (fotoRecenteNoChat(ctx) &&
       (/\b(qual|que)\s+(?:e\s+)?(?:o\s+)?(?:nome|marca|modelo|ano|cor|raca|especie|pessoa|lugar)\b/.test(t) ||
-       /\b(dessa|desta|essa|esta|na|da)\s+(?:moto|carro|bike|bicicleta|foto|imagem|pessoa|roupa|tenis|cachorro|gato|planta)\b/.test(t))) {
+       (/\b(dessa|desta|essa|esta|na|da)\s+(?:moto|carro|bike|bicicleta|foto|imagem|pessoa|roupa|tenis|cachorro|gato|planta)\b/).test(t))) {
     return { texto: "Como rodo **100% localmente** no seu aparelho, consigo analisar **resolução, cores e ler textos escritos** na imagem (placas, etiquetas, prints) — mas ainda não identifico marcas ou modelos só pela aparência da foto.", origem: "👁️ limite visual local" };
   }
 
@@ -1279,7 +1421,7 @@ async function responder(raw, ctx = {}) {
     const mSel = t.match(/^(?:fala sobre|me fala sobre|conta sobre|detalhes de|sinopse de|sobre)\s+(.+)$/) || t.match(/^([1-7])$/);
     if (mSel) {
       const arg = mSel[1].trim();
-      const idx = /^[1-7]$/.test(arg) ? Number(arg) - 1 : -1;
+      const idx = (/^[1-7]$/).test(arg) ? Number(arg) - 1 : -1;
       const item = idx >= 0 ? ctx.session.lastItems[idx] : ctx.session.lastItems.find(x => norm(x).includes(arg));
       if (item) return { pesquisarTema: item + " sinopse detalhes", ultimoTema: item, aprofundarOpts: { semResumir: true } };
     }
@@ -1289,13 +1431,13 @@ async function responder(raw, ctx = {}) {
   if (/^admsenha\b/.test(t)) return { texto: "🔒 Use `/gerarhash SUA_NOVA_SENHA` e cole em `DEFAULT_ADM_HASH` no `index.html`, depois entre com **`/adm SUA_SENHA`**.", origem: "🔐 ajuda adm" };
 
   const ultPerg = ctx.session?.lastBotQuestion || ctx.ultimoBot || "";
-  const candFollow = extrairTemaDeResposta(ultPerg) || extrairTemaDeResposta(ctx.ultimoBot) || ctx.session?.lastTopic || ctx.ultimoTema || recuperarUltimoAssuntoReal(ctx.history)?.pergunta || "";
+  const candFollow = extrairTemaDeResposta(ultPerg) || extrairTemaDeResposta(ctx.ultimoBot) || ctx.session?.lastTopic || ctx.ultimoTema || recuperarUltimoAssuntoReal(ctx.history, s)?.pergunta || "";
   const temaFollow = ehTemaInvalido(candFollow) ? "" : candFollow;
 
   const ehPedidoPesquisaSolta = /^(?:(?:certo|ok|blz|beleza|sim|entao|pode)\s+)?(?:pesquis\w*|procur\w*|busc\w*)(?:\s+(?:sobre\s+)?(?:isso|isto|esse assunto|esse tema|ai|aqui|por favor|pfv))?$/.test(t);
   if (ehPedidoPesquisaSolta && temaFollow) return { pesquisarTema: temaFollow, ultimoTema: temaFollow };
 
-  if (temaFollow && /aprofunde|pesquise|detalhe melhor|quer que eu busque|detalhe algum ponto|mais detalhes/i.test(ultPerg)) {
+  if (temaFollow && (/aprofunde|pesquise|detalhe melhor|quer que eu busque|detalhe algum ponto|mais detalhes/i).test(ultPerg)) {
     if (/^(?:sim|quero|pode|claro|manda|vai|bora|por favor|pfv)$/.test(t)) {
       if (/pesquise detalhes específicos/i.test(ultPerg)) return { pesquisarTema: temaFollow, ultimoTema: temaFollow };
       return {
@@ -1306,7 +1448,7 @@ async function responder(raw, ctx = {}) {
   }
 
   if (/^(?:pesquisa|busca)\s+(?:errada|ruim|horrivel|falsa|nada a ver|inutil|bosta)$/.test(t)) {
-    const ant = recuperarUltimoAssuntoReal(ctx.history);
+    const ant = recuperarUltimoAssuntoReal(ctx.history, s);
     return { texto: "Desculpa! Essa busca saiu fora do ponto" + (ant ? " em **“" + ant.pergunta + "”**" : "") + ". Me diga com outras palavras o que você queria saber!", origem: "🔄 autocorreção" };
   }
   if (/^(?:revisar|revisa|ver|mostrar|mostra)\s+(?:todos?\s+)?(?:os\s+|suas?\s+)?erros(?:\s+do\s+chat)?$/.test(t)) {
@@ -1318,7 +1460,7 @@ async function responder(raw, ctx = {}) {
   }
 
   if (/^(?:nem\s+se\s+(?:voce|vc)\s+procurar(?:\s+mais)?|procura\s+(?:mais|direito)|tenta\s+procurar|busca\s+mesmo\s+assim)$/.test(t)) {
-    const ant = recuperarUltimoAssuntoReal(ctx.history);
+    const ant = recuperarUltimoAssuntoReal(ctx.history, s);
     if (/direitos autorais|comercial/i.test(String(ctx.ultimoBot || ""))) {
       return { texto: "Mesmo procurando mais, não busco downloads piratas protegidos — mas posso buscar **trailers, notícias ou onde assistir oficialmente** sobre **" + (ant?.pergunta || "esse tema") + "**.", origem: "⚖️ explicação" };
     }
@@ -1326,15 +1468,15 @@ async function responder(raw, ctx = {}) {
   }
 
   if (/^(?:mas\s+)?(?:eu\s+)?(?:ja\s+)?(?:falei|disse|respondi|mandei)(?:\s+isso|\s+ai)?$|\b(?:eu\s+te\s+respondi|fiz\s+uma\s+pergunta\s+ao\s+mesmo\s+tempo)\b/.test(t)) {
-    const ant = recuperarUltimoAssuntoReal(ctx.history);
+    const ant = recuperarUltimoAssuntoReal(ctx.history, s);
     if (ant) {
       const pr = await Praticas.handleAsync(ant.pergunta, ctx);
       if (pr) return pr;
-      return { texto: "Peguei o fio de volta — o último assunto válido que você mandou foi **“" + ant.pergunta + "”**. Quer que eu aprofunde ou busque uma solução passo a passo?", origem: "🧠 retomada de contexto" };
+      return { texto: "Verdade — o último assunto válido que você mandou foi **“" + ant.pergunta + "”**. Quer que eu responda isso com mais detalhes?", origem: "🧠 retomada de contexto" };
     }
   }
 
-  if (/^\/?global$/.test(t) || /\b(?:chat\s+global|sala\s+global)\b/.test(t)) {
+  if (/^\/?global$/.test(t) || (/\b(?:chat\s+global|sala\s+global)\b/).test(t)) {
     return { texto: "🌐 Como o site roda no GitHub Pages (100% estático), não existe servidor central entre usuários diferentes — para ter chat global real, conecte Firebase, Supabase ou Cloudflare Worker + D1.", origem: "🌐 chat global" };
   }
 
@@ -1353,16 +1495,16 @@ async function responder(raw, ctx = {}) {
     return { texto: "Não! Sou a **BACH AI** 🧠 — criada do zero pelo **Rizik**, com motor próprio, memória contínua e respostas naturais e objetivas.", origem: "🧠 identidade" };
   }
   if (/\b(?:e|eh)\s+basead[oa]\s+no\s+o\s*que\b|\bbasead[oa]\s+em\s+que\b|\bcomo\s+(?:voce|vc)\s+(?:funciona|foi feita)\b/.test(t)) {
-    return { texto: "Rodo 100% com **motor próprio em JavaScript** criado pelo Rizik: memória em 3 camadas, Rede Neural MLP própria, guias práticos e pesquisa web multi-motores.", origem: "🧠 arquitetura" };
+    return { texto: "Rodo 100% com **motor próprio em JavaScript** criado pelo Rizik: memória em 3 camadas, Rede Neural MLP própria, auto-reparo pós-erro, guias práticos e pesquisa web multi-motores.", origem: "🧠 arquitetura" };
   }
   if (/^(?:o\s+que\s+(?:mais\s+)?(?:voce|vc)\s+sabe\s+fazer|oq\s+mais\s+(?:voce|vc)\s+sabe\s+fazer)$/.test(t)) {
-    return { texto: "Ajudo com YouTube, GitHub (scripts/módulos), músicas livres, mecânica de moto/carro, saúde, locais/mapas, planos de viagem, receitas, prós e contras, apps (`/app`), código (`/executar`, `/revisar`), clima e pesquisa web.", origem: "🧠 habilidades" };
+    return { texto: "Ajudo com YouTube, GitHub (scripts/módulos), músicas livres, mecânica de moto/carro, saúde, locais/mapas, planos de viagem, receitas, prós e contras, sabedorias, apps (`/app`), código (`/executar`, `/revisar`), clima e pesquisa web.", origem: "🧠 habilidades" };
   }
   if (/^(?:qual|quem)\s+(?:e\s+)?(?:o\s+)?melhor\s+jogador\s+(?:de\s+futebol\s+)?do\s+mundo(?:\s+(?:hoje|atualmente|agora|2026))?$/.test(t)) {
     return { texto: "Depende do critério!\n• **Harry Kane** venceu a **Bola de Ouro 2026**, seguido por **Mbappé** e **Lamine Yamal**.\n• Historicamente, **Messi** e **Cristiano Ronaldo** marcaram quase duas décadas.\n\nVocê tem algum palpite ou time do coração?", origem: "⚽ futebol (2026)" };
   }
 
-  if (/\bgta\b/.test(t) && /\b(baixar|abaixar|abaixo|instalar|link|celular|pc|ios|android)\b/.test(t)) {
+  if (/\bgta\b/.test(t) && (/\b(baixar|abaixar|abaixo|instalar|link|celular|pc|ios|android)\b/).test(t)) {
     return { pesquisarTema: "como baixar gta para celular " + t };
   }
   if (/\bpc\b.*\b(barato|vale a pena|compensa)\b.*\b(net|internet|online)\b/.test(t)) {
@@ -1387,7 +1529,7 @@ async function responder(raw, ctx = {}) {
   if (hMundial) return { texto: hMundial, origem: "🕒 fuso horário" };
 
   if (/\b(copia|copiar|manda|reenvia|me da|mostra)\b.*\b(codigo|codigos|script|html)\b/.test(t) &&
-      !/\.[a-z]{2,4}\b/i.test(s) && !/\b(cria|crie|faz|faca|escrev|gerar|gera|explica|revisa|erro|como|github)\b/.test(t) && t.split(" ").length <= 12) {
+      !(/\.[a-z]{2,4}\b/i).test(s) && !(/\b(cria|crie|faz|faca|escrev|gerar|gera|explica|revisa|erro|como|github)\b/).test(t) && t.split(" ").length <= 12) {
     if (ctx.ultimoArquivo?.texto && ctx.ultimoArquivo.texto.length > 40) return { usarMenteTexto: true };
     const codHist = extrairUltimoCodigoDoHistorico(ctx.history);
     if (codHist) return { texto: "📋 Último código completo:\n\n" + wrapCodeFence(codHist.code, codHist.lang), origem: "📋 cópia de código" };
@@ -1426,7 +1568,7 @@ async function responder(raw, ctx = {}) {
 
   if (/\b(nao foi|nao era|falou errado|disse errado|respondeu errado|entendeu errado|errando|ta errado|esta errado|vc ainda erra|voce ainda erra|so erra|voce e burro|burro|burra|nada a ver|nada aver|nada haver|fez uma pesquisa atoa|pesquisa atoa|outro erro|mais um erro)\b/.test(t)) {
     if (!ehEntradaSensivel(s)) AutoGuard.recordFailure({ module: "conversa", type: "user-feedback", input: s, detail: ctx.ultimoBot ? ctx.ultimoBot.slice(0, 100) : "insatisfação" });
-    const ant = recuperarUltimoAssuntoReal(ctx.history);
+    const ant = recuperarUltimoAssuntoReal(ctx.history, s);
     return {
       texto: semRepetir("fb-err", [
         "Você tem razão — saí fora do ponto" + (ant ? " em **“" + ant.pergunta + "”**" : "") + ". Me diga direto o que você quer saber ou fazer agora!",
@@ -1437,23 +1579,23 @@ async function responder(raw, ctx = {}) {
     };
   }
 
-  if (!temPerguntaPendente && /^(?:aham|ahan|uhum|ok|okay|blz|beleza|ata|tendi|saquei|fechou|suave|de boa|firmeza|show|top)$/.test(t)) return null;
+  if (!temPerguntaPendente && (/^(?:aham|ahan|uhum|ok|okay|blz|beleza|ata|tendi|saquei|fechou|suave|de boa|firmeza|show|top)$/).test(t)) return null;
 
   if (/^(conversa comigo|vamos conversar|bora conversar|fala comigo|fale comigo)$/.test(t)) {
-    return { texto: semRepetir("conv-solta", ["Claro! Sobre o que você quer trocar ideia hoje?", "Estou por aqui. Quer conversar sobre algum assunto do dia ou tirar alguma dúvida?"], ctx), origem: "💬 conversa" };
+    return { texto: semRepetir("conv-solta", ["Claro! Sobre o que você quer trocar ideia hoje?", "Estou por aqui. Quer conversar sobre algum assunto do dia, ouvir uma sabedoria ou tirar alguma dúvida?"], ctx), origem: "💬 conversa" };
   }
 
   const pedeRec = /\b(recomenda\w*|indica\w*|suger\w*|lista\w*|melhores|bons|boas|quero assistir|quero ouvir|quero ver|para assistir|pra assistir|para ver|pra ver|para ouvir|pra ouvir)\b/.test(t) ||
     /^quero\s+(?:um|uma|uns|umas)?\s*(?:filme|filmes|serie|series|anime|animes|musica|musicas)\b/.test(t);
   const pedeAtual = /\b(atualizado|atualizados|recente|recentes|de agora|2025|2026|novo|novos|lancamento|lancamentos|temporada)\b/.test(t);
-  const pedeRankMusica = /\b(rank|ranking|parada|paradas|mais\s+(?:tocadas|ouvidas)|spotify|billboard|deezer)\b/.test(t) && /\b(musica|musicas|brasil|brasileira)\b/.test(t);
+  const pedeRankMusica = /\b(rank|ranking|parada|paradas|mais\s+(?:tocadas|ouvidas)|spotify|billboard|deezer)\b/.test(t) && (/\b(musica|musicas|brasil|brasileira)\b/).test(t);
 
   if (pedeRankMusica) {
     return { pesquisarTema: s, ultimoTema: "ranking músicas Brasil" };
   }
 
   const genAnime = detectarGeneroAnime(t, s);
-  if (/\b(anime|animes)\b/.test(t) && !/\b(pesquis\w*|procur\w*|busc\w*|o que e|significa|historia)\b/.test(t) && (pedeRec || genAnime) && !pedeAtual && !/\b(baixa|baixar|abaixa|abaixar)\b/.test(t)) {
+  if (/\b(anime|animes)\b/.test(t) && !(/\b(pesquis\w*|procur\w*|busc\w*|o que e|significa|historia)\b/).test(t) && (pedeRec || genAnime) && !pedeAtual && !(/\b(baixa|baixar|abaixa|abaixar)\b/).test(t)) {
     if (genAnime) {
       const [key, nome] = genAnime;
       const notaAdulto = key === "adulto" ? "\n\n*(Nota: títulos maduros/sombrios +18 disponíveis em streamings.)*" : "";
@@ -1463,25 +1605,25 @@ async function responder(raw, ctx = {}) {
   }
 
   const genMusica = detectarGeneroMusica(t);
-  if (/\b(musica|musicas|som|cancao|cancoes)\b/.test(t) && !/\b(pesquis\w*|procur\w*|busc\w*|baixa|baixar|abaixa|abaixar|o que e|significa|historia)\b/.test(t) && (pedeRec || genMusica) && !pedeAtual) {
+  if (/\b(musica|musicas|som|cancao|cancoes)\b/.test(t) && !(/\b(pesquis\w*|procur\w*|busc\w*|baixa|baixar|abaixa|abaixar|o que e|significa|historia)\b/).test(t) && (pedeRec || genMusica) && !pedeAtual) {
     if (genMusica) {
       const [key, nome] = genMusica;
       return { texto: "🎶 **Recomendações de " + nome + ":**\n\n" + MUSICAS_GENERO[key].map((m, i) => (i + 1) + ". " + m).join("\n"), origem: "🎵 recomendações", ultimoTema: "músicas de " + nome };
     }
     return {
       texto: "🎶 **Músicas boas para ouvir (vários estilos):**\n\n" + MUSICAS_GERAL.map((m, i) => (i + 1) + ". " + m).join("\n") +
-        "\n\nQual estilo você prefere (`sertanejo`, `rock`, `rap`, `mpb`, `samba`, `funk`, `pop` ou `eletrônica`)?",
+        "\n\nQual estilo você prefere (`sertanejo`, `rock`, `rap`, `mpb`, `samba`, `funk`, `pop`, `lofi` ou `eletrônica`)?",
       origem: "🎵 recomendações",
       ultimoTema: "músicas recomendadas"
     };
   }
-  if (genMusica && (pedeRec || t.split(" ").length <= 4) && !/\b(baixa|baixar|abaixa|abaixar)\b/.test(t) && !pedeAtual) {
+  if (genMusica && (pedeRec || t.split(" ").length <= 4) && !(/\b(baixa|baixar|abaixa|abaixar)\b/).test(t) && !pedeAtual) {
     const [key, nome] = genMusica;
     return { texto: "🎶 **Recomendações de " + nome + ":**\n\n" + MUSICAS_GENERO[key].map((m, i) => (i + 1) + ". " + m).join("\n"), origem: "🎵 recomendações", ultimoTema: "músicas de " + nome };
   }
 
   const genFilme = detectarGeneroFilme(t);
-  if (/\b(filme|filmes)\b/.test(t) && (pedeRec || genFilme) && !pedeAtual && !/\b(baixa|baixar|abaixa|abaixar)\b/.test(t)) {
+  if (/\b(filme|filmes)\b/.test(t) && (pedeRec || genFilme) && !pedeAtual && !(/\b(baixa|baixar|abaixa|abaixar)\b/).test(t)) {
     if (genFilme) {
       const [key, nome] = genFilme;
       return { texto: "🎬 **Filmes recomendados de " + nome + ":**\n\n" + FILMES_GENERO[key].map((f, i) => (i + 1) + ". " + f).join("\n"), origem: "🎬 recomendações" };
@@ -1510,6 +1652,19 @@ async function responder(raw, ctx = {}) {
   }
 
   for (const [re, resp] of CONHECIMENTO_PRATICO) if (re.test(t)) return { texto: resp, origem: "📚 conhecimento prático" };
+
+  if (/\b(ganhar dinheiro|renda extra|como fazer renda extra|fazer dinheiro)\b/.test(t)) {
+    return {
+      texto:
+        "💼 **Caminhos Práticos para Fazer Renda Extra com Pé no Chão:**\n\n" +
+        "1. **Serviços locais rápidos:** manutenção, entregas, instalação, edição simples de vídeo/artes ou organização.\n" +
+        "2. **Habilidades digitais:** criação de sites simples para comércios locais, gestão de WhatsApp/Instagram ou planilhas.\n" +
+        "3. **Revenda sem estoque alto:** começar com encomenda ou itens que já giram rápido no bairro.\n\n" +
+        "Você tem mais afinidade com serviço presencial, celular/computador ou vendas?",
+      origem: "💼 renda prática",
+      ultimoTema: "renda extra"
+    };
+  }
 
   const mPlano = t.match(/^(?:cria|crie|faz|faca|monta|monte|me ajuda a)?\s*(?:um\s+)?(?:plano de estudos|roteiro de estudos|como aprender|passo a passo para aprender)\s+(?:de\s+|para\s+)?(.+)$/);
   if (mPlano) {
