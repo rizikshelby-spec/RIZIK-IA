@@ -1,7 +1,6 @@
-/* BACH AI 7.9 — CÉREBRO AVANÇADO TURBINADO (Diálogo Contínuo, Auto-Análise, Código, Mídias & GitHub)
- * - Corrige recuperarUltimoAssuntoReal / recuperarUltimasMensagensUser para ignorar a mensagem atual.
- * - Multiplica receitas, comparações, conhecimento prático, recomendações e falas contextuais.
- * - Mantém 100% da base original sem remover funcionalidades.
+/* BACH AI 7.9 — CÉREBRO AVANÇADO TURBINADO (Diálogo Contínuo, Raciocínio Cognitivo, Código, Mídias & GitHub)
+ * - Integrado ao módulo #51 (raciocinio_ia.js) para análises profundas estilo ChatGPT + Claude.
+ * - Multiplica receitas, fusos, comparações, escrita criativa e conhecimento prático sem remover nada da base.
  */
 
 import { AutoGuard } from "./autoguard.js?v=78";
@@ -9,6 +8,7 @@ import { Praticas } from "./praticas.js?v=78";
 import { FusaoEstilo } from "./fusao_estilo.js?v=78";
 import { SabedoriaUniversal } from "./sabedoria_universal.js?v=78";
 import { BuscadorMidiaGithub } from "./buscador_midia_github.js?v=78";
+import { RaciocinioIA } from "./raciocinio_ia.js?v=78";
 
 const norm = t => String(t || "").slice(0, 1200).toLowerCase().normalize("NFD")
   .replace(/[\u0300-\u036f]/g, "")
@@ -199,7 +199,7 @@ function encontrarContextoDaCitacao(history, alvo) {
 function extrairTemaDeResposta(texto) {
   const s = String(texto || "");
   if (/^===\s*(?:CONVERSA|CENTRAL)/i.test(s.trim()) || /👤 Você:[\s\S]*🧠 BACH:/i.test(s)) return "";
-  const m1 = s.match(/An[áa]lise (?:Equilibrada|Concreta)\s*[—:-]\s*([^\n*]+)/i);
+  const m1 = s.match(/An[áa]lise (?:Equilibrada|Concreta|de Decis[aã]o)\s*[—:-]\s*([^\n*]+)/i);
   if (m1) return m1[1].replace(/\*\*/g, "").trim();
   const m2 = s.match(/detalhes espec[íi]ficos de\s*\*\*([^*]+)\*\*/i);
   if (m2) return m2[1].trim();
@@ -471,13 +471,19 @@ function responderDataRapida(t) {
 const FUSOS = {
   "brasil": ["Brasil (Brasília)", "America/Sao_Paulo"], "brasilia": ["Brasília", "America/Sao_Paulo"],
   "sao paulo": ["São Paulo", "America/Sao_Paulo"], "rio de janeiro": ["Rio de Janeiro", "America/Sao_Paulo"],
-  "manaus": ["Manaus", "America/Manaus"], "portugal": ["Portugal (Lisboa)", "Europe/Lisbon"],
-  "lisboa": ["Lisboa", "Europe/Lisbon"], "londres": ["Londres", "Europe/London"],
-  "paris": ["Paris", "Europe/Paris"], "madri": ["Madri", "Europe/Madrid"], "espanha": ["Espanha (Madri)", "Europe/Madrid"],
-  "roma": ["Roma", "Europe/Rome"], "italia": ["Itália (Roma)", "Europe/Rome"], "berlim": ["Berlim", "Europe/Berlin"],
+  "curitiba": ["Curitiba", "America/Sao_Paulo"], "belo horizonte": ["Belo Horizonte", "America/Sao_Paulo"],
+  "salvador": ["Salvador", "America/Bahia"], "recife": ["Recife", "America/Recife"],
+  "manaus": ["Manaus", "America/Manaus"], "cuiaba": ["Cuiabá", "America/Cuiaba"],
+  "portugal": ["Portugal (Lisboa)", "Europe/Lisbon"], "lisboa": ["Lisboa", "Europe/Lisbon"],
+  "londres": ["Londres", "Europe/London"], "inglaterra": ["Inglaterra (Londres)", "Europe/London"],
+  "paris": ["Paris", "Europe/Paris"], "franca": ["França (Paris)", "Europe/Paris"],
+  "madri": ["Madri", "Europe/Madrid"], "espanha": ["Espanha (Madri)", "Europe/Madrid"],
+  "roma": ["Roma", "Europe/Rome"], "italia": ["Itália (Roma)", "Europe/Rome"],
+  "berlim": ["Berlim", "Europe/Berlin"], "alemanha": ["Alemanha (Berlim)", "Europe/Berlin"],
   "nova york": ["Nova York", "America/New_York"], "miami": ["Miami", "America/New_York"],
   "estados unidos": ["EUA (Nova York)", "America/New_York"], "los angeles": ["Los Angeles", "America/Los_Angeles"],
   "toronto": ["Toronto", "America/Toronto"], "canada": ["Canadá (Toronto)", "America/Toronto"],
+  "mexico": ["México (Cidade do México)", "America/Mexico_City"],
   "toquio": ["Tóquio", "Asia/Tokyo"], "japao": ["Japão (Tóquio)", "Asia/Tokyo"],
   "china": ["China (Pequim)", "Asia/Shanghai"], "coreia": ["Coreia do Sul (Seul)", "Asia/Seoul"],
   "dubai": ["Dubai", "Asia/Dubai"], "sydney": ["Sydney", "Australia/Sydney"],
@@ -508,18 +514,24 @@ const RECEITAS = [
   [/\bchocolate quente\b/, "☕ **Chocolate quente cremoso:**\nDissolva 1 colher (chá) de amido de milho em 200 ml de leite frio. Leve ao fogo baixo com 2 colheres de chocolate em pó 50% (ou 60 g de chocolate em barra) + 1 colher de açúcar mexendo até engrossar."],
   [/\bvitamina|smoothie\b/, "🥤 **Vitamina energética rápida:**\nBata 250 ml de leite (ou bebida vegetal) + 1 banana madura congelada + 2 colheres de aveia + 1 pitada de canela (opcional: 1 colher de pasta de amendoim ou cacau)."],
   [/\bcafe gelado\b/, "🧊 **Café gelado cremoso:**\nMisture 50 ml de café forte passado na hora + 1 colher de açúcar/leite condensado, despeje sobre um copo cheio de gelo e complete com 150 ml de leite gelado."],
-  [/\bguacamole\b/, "🥑 **Guacamole fresca:**\nAmasse 1 avocado/abacate firme, misture tomate picado sem sementes, cebola roxa bem picadinha, coentro, suco de 1 limão, sal e fio de azeite."]
+  [/\bguacamole\b/, "🥑 **Guacamole fresca:**\nAmasse 1 avocado/abacate firme, misture tomate picado sem sementes, cebola roxa bem picadinha, coentro, suco de 1 limão, sal e fio de azeite."],
+  [/\bcuscuz\b/, "🌽 **Cuscuz nordestino fofinho:**\nHidrate 1 xícara de flocão de milho com 1/2 xícara de água e 1 pitada de sal por **10 minutos**. Coloque na cuscuzeira sem apertar e cozinhe por ~8–10 min após começar a sair vapor. Sirva com manteiga, ovo ou queijo coalho."],
+  [/\bovo cozido|ovos cozidos\b/, "🥚 **Ponto exato do Ovo Cozido (a partir da água fervendo):**\n• **Gema cremosa:** 6 a 7 min\n• **Gema macia firme:** 8 a 9 min\n• **Gema totalmente cozida (sem ficar verde):** 10 a 11 min.\nDepois tire e mergulhe em água fria para descascar fácil."],
+  [/\bpipoca\b/, "🍿 **Pipoca sequinha de panela:**\nColoque 2 col. de óleo/manteiga + 1/2 xícara de milho em panela funda tampada em fogo médio. Agite a panela de leve quando começar a estourar e desligue assim que os estouros espaçarem mais de 2 segundos para não queimar."],
+  [/\blimonada suica\b/, "🍋 **Limonada suíça sem amargar:**\nLave 2 limões Taiti, corte as pontinhas, tire o miolo branco central (onde fica o amargo) e bata no liquidificador com 500 ml de água gelada e gelo por apenas **15 segundos** (modo pulsar). Coe na hora, adoce a gosto (ou com leite condensado) e sirva."],
+  [/\bmolho branco\b/, "🥣 **Molho branco liso (sem empelotar):**\nDerreta 2 col. de manteiga, misture 2 col. de farinha de trigo por 1 min, vá jogando **500 ml de leite frio** aos poucos mexendo firme com fuê até engrossar. Tempere com sal, pimenta e noz-moscada."]
 ];
 
 function gerarEscrita(t, raw) {
   const s = String(raw || "").slice(0, 800);
-  const m = s.match(/(?:escrev[ae]|faz|faca|crie|cria|monte|monta|redija|conta|conte|gera|gere)\s+(?:um\s+|uma\s+)?(e-?mail|mensagem|carta|aviso|convite|texto(?:\s+legal)?|redacao|hist[oó]ria|conto|legenda|bio|poema|poesia|roteiro|discurso|parab[eé]ns|pedido de desculpas|desculpas|an[uú]ncio|propaganda)(?:\s+que\s+(?:vc|voc[eê])\s+criou|\s+sobre|\s+de|\s+para|\s+com\s+o\s+tema)?\s*(.*)$/i);
+  const m = s.match(/(?:escrev[ae]|faz|faca|crie|cria|monte|monta|redija|conta|conte|gera|gere)\s+(?:um\s+|uma\s+)?(e-?mail|mensagem|carta|aviso|convite|texto(?:\s+legal)?|redacao|hist[oó]ria|conto|legenda|bio|poema|poesia|roteiro|discurso|parab[eé]ns|pedido de desculpas|desculpas|an[uú]ncio|propaganda|agradecimento|artigo|biografia)(?:\s+que\s+(?:vc|voc[eê])\s+criou|\s+sobre|\s+de|\s+para|\s+com\s+o\s+tema)?\s*(.*)$/i);
   if (!m) return null;
   const tipo = norm(m[1]);
   const assunto = (m[2] || "uma jornada marcante").replace(/^(?:de|do|da|sobre|para|pra)\s+/i, "").replace(/[?!.]+$/, "").trim().slice(0, 120) || "uma jornada marcante";
 
   if (/email|carta/.test(tipo)) return "✉️ **Rascunho de E-mail:**\n\n**Assunto:** " + assunto + "\n\nOlá, [Nome],\n\nEscrevo para tratar sobre **" + assunto + "**. Gostaria de alinhar os próximos passos e confirmar sua disponibilidade.\n\nAtenciosamente,\n[Seu Nome]";
   if (/mensagem|aviso|convite/.test(tipo)) return "💬 **Modelo de Mensagem:**\n\nOi, [Nome]! Tudo bem? Passando para falar sobre **" + assunto + "**. Quando puder, me retorna para combinarmos certinho!";
+  if (/agradecimento/.test(tipo)) return "🙏 **Mensagem de Agradecimento (" + assunto + "):**\n\nQuero agradecer de verdade por **" + assunto + "**. Fez muita diferença no momento certo — conte comigo quando precisar!";
   if (/legenda|bio/.test(tipo)) return "✨ **Legendas sobre “" + assunto + "”:**\n\n1. \"Um passo de cada vez na direção certa. (" + assunto + ")\"\n2. \"Foco no processo, consistência no resultado.\"\n3. \"Construindo hoje o que vai fazer diferença amanhã.\"";
   if (/poema|poesia/.test(tipo)) return "🪶 **Poema — " + assunto + ":**\n\nNos dias lentos em que o vento muda,\nHá força calma no que não se vê,\nCada passo firme que o tempo ajuda,\nConstrói o chão onde nasce o porquê.\n\nSobre **" + assunto + "**, que o olhar atento,\nGuarde a clareza de cada momento.";
   if (/parabens/.test(tipo)) return "🎉 **Mensagem de Parabéns (" + assunto + "):**\n\nParabéns por **" + assunto + "**! Que essa conquista seja só o começo de uma fase com muita saúde, clareza e novas portas abertas. Você merece comemorar!";
@@ -527,10 +539,12 @@ function gerarEscrita(t, raw) {
   if (/anuncio|propaganda/.test(tipo)) return "📣 **Texto de Anúncio — " + assunto + ":**\n\n🔥 Chegou a hora de resolver **" + assunto + "** sem complicação!\n✅ Prático, direto e com excelente custo-benefício.\n📲 Chama no WhatsApp/Direct para saber mais!";
   if (/discurso/.test(tipo)) return "🎙️ **Roteiro de Discurso — " + assunto + ":**\n\n• **Abertura:** Agradeço a presença de todos. Hoje falamos de algo essencial: **" + assunto + "**.\n• **Ponto central:** Mais do que teoria, o que transforma resultados é consistência e respeito no dia a dia.\n• **Fechamento:** Obrigado — vamos colocar em prática a partir de hoje.";
   if (/redacao/.test(tipo)) return "📝 **Estrutura Completa de Redação (modelo ENEM):**\n\n• **Introdução:** Contextualização + problema + tese com 2 argumentos.\n• **Desenvolvimento 1 e 2:** Tópico frasal + explicação + repertório + consequência.\n• **Conclusão:** Agente + Ação + Meio/Modo + Finalidade + Detalhamento.";
-  if (/texto/.test(tipo)) return "📝 **Texto sobre " + assunto + ":**\n\nQuando olhamos com atenção para **" + assunto + "**, percebemos que os pequenos detalhes do dia a dia fazem toda a diferença. É na constância e no cuidado com o que construímos que **" + assunto + "** ganha valor real.\n\nQuer que eu adapte para um tom mais formal, engraçado ou poético?";
+  if (/biografia/.test(tipo)) return "👤 **Modelo de Bio Profissional — " + assunto + ":**\n\nTrabalho com **" + assunto + "**, focado em soluções práticas e resultado real no dia a dia. Sempre aprendendo e construindo projetos úteis.\n\nQuer adaptar para **Instagram**, **LinkedIn** ou **currículo**?";
+  if (/artigo|texto/.test(tipo)) return "📝 **Texto sobre " + assunto + ":**\n\nQuando olhamos com atenção para **" + assunto + "**, percebemos que os pequenos detalhes do dia a dia fazem toda a diferença. É na constância e no cuidado com o que construímos que **" + assunto + "** ganha valor real.\n\nQuer que eu adapte para um tom mais formal, engraçado ou poético?";
   if (/historia|conto|roteiro/.test(tipo)) return "📖 **História original — " + assunto + ":**\n\nNaquela noite, as luzes da rua apagaram de repente, deixando só o brilho de uma lanterna antiga na varanda. Um som rítmico vinha do portão da esquina — alguém batendo código Morse no ferro. Ao abrir, a surpresa: havia um mapa dobrado apontando para um lugar que não existia em nenhum registro da cidade.\n\nQuer que eu continue a cena seguinte ou crie outra história?";
   return null;
 }
+
 const FILMES_GENERO = {
   drama: [
     "Um Sonho de Liberdade (1994)", "À Espera de um Milagre (1999)", "À Procura da Felicidade (2006)",
@@ -683,7 +697,9 @@ const COMPARACOES = {
   "poupanca|cdb": "⚖️ **Poupança vs CDB 100% CDI:** ambos são protegidos pelo FGC, mas um CDB 100% do CDI com liquidez diária costuma render bem mais que a poupança mesmo após o Imposto de Renda.",
   "automatico|manual": "⚖️ **Câmbio Automático vs Manual:** Automático oferece muito mais conforto no trânsito urbano; manual costuma ter manutenção mais barata e menor custo de compra em carros populares.",
   "airfryer|forno": "⚖️ **Airfryer vs Forno:** Airfryer aquece muito mais rápido para porções pequenas e deixa crocante sem óleo; forno elétrico/gás vence em assados grandes, bolos e várias assadeiras.",
-  "sintetico|mineral": "⚖️ **Óleo Sintético vs Mineral:** Sintético aguenta melhor temperatura alta, protege mais na partida a frio e dura mais km; mineral é mais barato, mas exige trocas mais curtas e é usado em motores antigos."
+  "sintetico|mineral": "⚖️ **Óleo Sintético vs Mineral:** Sintético aguenta melhor temperatura alta, protege mais na partida a frio e dura mais km; mineral é mais barato, mas exige trocas mais curtas e é usado em motores antigos.",
+  "pix|ted|doc": "⚖️ **Pix vs TED:** Pix cai em segundos 24h por dia (inclusive fins de semana) e é gratuito para pessoa física; TED funciona só em horário bancário útil.",
+  "bluetooth|cabo": "⚖️ **Fone Bluetooth vs Cabo:** Bluetooth traz praticidade sem fio para rua e academia; cabo não precisa carregar bateria, tem latência zero em jogos e custa menos pela mesma qualidade sonora."
 };
 
 const CONHECIMENTO_PRATICO = [
@@ -691,6 +707,8 @@ const CONHECIMENTO_PRATICO = [
    "🎯 **Foco e estudo (método prático):**\n• **Pomodoro (25/5 min)** para vencer a inércia.\n• **Estudo ativo:** explique em voz alta ou faça exercícios em vez de só reler.\n• **Regra dos 2 minutos:** se leva menos de 2 min, faça na hora.\n• **Ambiente limpo:** deixe o celular longe durante blocos de foco."],
   [/\b(50 30 20|organizar dinheiro|como economizar|orcamento pessoal|educacao financeira|como guardar dinheiro)\b/,
    "💰 **Regra 50-30-20:**\n• **50%** para essenciais (moradia, comida, luz, transporte).\n• **30%** para desejos e lazer.\n• **20%** para reserva de emergência, quitar dívidas ou investir.\n\n💡 Transfira os 20% assim que o pagamento cair, antes de gastar o resto."],
+  [/\b(guardar dinheiro ganhando pouco|economizar ganhando pouco|juntar dinheiro salario minimo)\b/,
+   "💰 **Como juntar dinheiro mesmo ganhando pouco:**\n1. **Comece pequeno e automático:** separe R$ 20, R$ 50 ou 5% no dia que receber, antes das pequenas compras do mês.\n2. **Corte vazamentos invisíveis:** assinaturas esquecidas, delivery frequente e taxas bancárias somam muito sem você perceber.\n3. **Regra das 48 horas:** para compras não essenciais, espere 2 dias antes de fechar — metade da vontade passa."],
   [/\b(sair das dividas|quitar dividas|estou endividado|to endividado|nome sujo|limpar nome)\b/,
    "📉 **Plano Prático para Sair das Dívidas:**\n1. **Liste tudo** (valor, parcela e taxa de juros).\n2. **Ataque os juros mais altos primeiro** (cartão rotativo e cheque especial).\n3. **Corte vazamentos temporários** por 60–90 dias para ganhar fôlego.\n4. **Negocie à vista ou com parcela que caiba no mês** (não feche acordo que vai atrasar de novo)."],
   [/\b(como fazer(?: uma)? redacao|estrutura(?: da)? redacao|dicas? de redacao)\b/,
@@ -707,8 +725,8 @@ const CONHECIMENTO_PRATICO = [
    "🚗 **Checklist Antes de Comprar Carro/Moto Usada:**\n• **Nunca pague sinal adiantado** antes de ver o veículo pessoalmente e conferir documentos.\n• Consulte placa/chassi (histórico de leilão, sinistro, multas e bloqueio judicial).\n• Confira se o motor está frio na chegada (para ver se pega bem), olhe vazamentos, fumaça azul/branca e faça vistoria cautelar."],
   [/\b(alugar casa|alugar apartamento|alugar imovel|contrato de aluguel|cuidados ao alugar)\b/,
    "🏠 **Cuidados ao Alugar um Imóvel:**\n• Fotografe e filme **todos os detalhes** na vistoria inicial (torneiras, pintura, tomadas, rachaduras) e anexe ao contrato.\n• Confira valor total real (aluguel + condomínio + IPTU + seguro).\n• Leia a cláusula de multa por saída antecipada e prazos de aviso."],
-  [/\b(seguranca digital|proteger contas|nao ser hackeado|evitar golpes|autenticacao em dois fatores|2fa)\b/,
-   "🛡️ **Segurança Digital Essencial:**\n• Ative **2FA (autenticação em dois fatores)** por aplicativo autenticador no e-mail, banco e redes.\n• Nunca use a mesma senha em vários sites.\n• Desconfie de urgência, links encurtados e pedidos de código por WhatsApp."],
+  [/\b(seguranca digital|proteger contas|nao ser hackeado|evitar golpes|autenticacao em dois fatores|2fa|golpe do pix|golpe whatsapp)\b/,
+   "🛡️ **Segurança Digital Essencial:**\n• Ative **2FA (autenticação em dois fatores)** por aplicativo autenticador no e-mail, banco e redes.\n• Nunca use a mesma senha em vários sites.\n• Desconfie de urgência, links encurtados e pedidos de código/Pix por WhatsApp — sempre confirme por ligação real."],
   [/\b(falar em publico|medo de apresentar|apresentacao de trabalho|travar falando)\b/,
    "🎤 **Como Falar em Público Sem Travar:**\n• Domine bem os **30 primeiros segundos** (abertura) — depois que começa, o nervosismo cai pela metade.\n• Use tópicos curtos em vez de decorar texto palavra por palavra.\n• Fale um pouco mais devagar do que acha normal e respire nas pausas."],
   [/\b(dormir melhor|higiene do sono|acordar descansado|melhorar o sono)\b/,
@@ -722,7 +740,6 @@ const CONHECIMENTO_PRATICO = [
   [/\b(como fazer um resumo|resumir livro|resumir texto|fichamento)\b/,
    "📝 **Como Fazer um Bom Resumo Rápido:**\n1. Leia um bloco inteiro sem grifar tudo.\n2. Identifique a **ideia central** de cada parágrafo em 1 frase.\n3. Reescreva com suas próprias palavras conectando causa → efeito → conclusão."]
 ];
-
 function extrairSitesAvaliados(history) {
   const sites = [];
   for (const m of (Array.isArray(history) ? history : [])) {
@@ -932,6 +949,7 @@ function autoRevisarErroAnterior(t, ctx) {
   }
   return null;
 }
+
 async function responderSobreCitacao(t, raw, ctx) {
   const alvo = String(ctx.alvo || "").trim();
   if (!alvo) return null;
@@ -1044,6 +1062,9 @@ async function responderSobreCitacao(t, raw, ctx) {
     }
     if (/\b(ainda nao|nao tentei|nunca|nao|escolhendo)\b/.test(t)) {
       return { texto: "Para começar leve no celular sem dor de cabeça, **HTML/CSS + JavaScript** (testando direto aqui no `/executar` ou `/preview`) ou **Python no Termux** são os melhores caminhos. Qual te chama mais atenção?", origem: "💻 conversa", ultimoTema: "programação no celular" };
+    }
+    if (/\bcelular\b/.test(t)) {
+      return { texto: "No celular dá para ir bem longe com **Acode** (para HTML/CSS/JS) e **Termux** (para Python/Node/Git). Quer que eu te passe um guia rápido de instalação ou um primeiro exercício?", origem: "💻 conversa", ultimoTema: "programação no celular" };
     }
   }
 
@@ -1287,6 +1308,14 @@ async function responderContextoConversa(t, s, ctx) {
     };
   }
 
+  if (temaFollowLimpo && /^(?:explica|fala|resume)\s+(?:mais\s+)?(?:simples|facil|de forma simples|resumido)$/.test(t)) {
+    return {
+      texto: "💡 Em uma frase simples sobre **" + temaFollowLimpo + "**: o foco principal é resolver o ponto que destrava sua rotina hoje gastando o mínimo de tempo e energia. Qual parte você quer que eu traduza sem termos técnicos?",
+      origem: "💬 explicação simples",
+      ultimoTema: temaFollowLimpo
+    };
+  }
+
   if (/^(?:nao quero|nao preciso|deixa quieto|esquece|nao obg|nao obrigado)$/.test(t)) {
     return { texto: "Tranquilo! Fechamos esse assunto então. Se quiser perguntar ou conversar sobre outra coisa, é só mandar.", origem: "💬 conversa", ultimoTema: "" };
   }
@@ -1329,6 +1358,8 @@ async function responderContextoConversa(t, s, ctx) {
       if (u1) return u1;
       const pr = await Praticas.handleAsync(antReal.pergunta, ctx);
       if (pr) return pr;
+      const racAnt = RaciocinioIA.processar?.(antReal.pergunta, ctx);
+      if (racAnt) return racAnt;
       return { pesquisarTema: antReal.pergunta, ultimoTema: antReal.pergunta };
     }
     return { texto: "Pode mandar o problema ou pergunta que você quer que eu resolva agora!", origem: "💬 conversa" };
@@ -1392,6 +1423,10 @@ function resolverEscolhaOuDilema(t, raw) {
 async function responder(raw, ctx = {}) {
   const s = String(raw || "");
   if (!s || s.length > 1500) return null;
+
+  const cmdRac = RaciocinioIA.comando?.(s);
+  if (cmdRac) return { texto: cmdRac, origem: "🧠 raciocínio cognitivo" };
+
   const t = norm(s);
   if (!t) return null;
 
@@ -1495,10 +1530,10 @@ async function responder(raw, ctx = {}) {
     return { texto: "Não! Sou a **BACH AI** 🧠 — criada do zero pelo **Rizik**, com motor próprio, memória contínua e respostas naturais e objetivas.", origem: "🧠 identidade" };
   }
   if (/\b(?:e|eh)\s+basead[oa]\s+no\s+o\s*que\b|\bbasead[oa]\s+em\s+que\b|\bcomo\s+(?:voce|vc)\s+(?:funciona|foi feita)\b/.test(t)) {
-    return { texto: "Rodo 100% com **motor próprio em JavaScript** criado pelo Rizik: memória em 3 camadas, Rede Neural MLP própria, auto-reparo pós-erro, guias práticos e pesquisa web multi-motores.", origem: "🧠 arquitetura" };
+    return { texto: "Rodo 100% com **motor próprio em JavaScript** criado pelo Rizik: memória em 3 camadas, Rede Neural MLP própria, auto-reparo 24h, raciocínio cognitivo, guias práticos e pesquisa web multi-motores.", origem: "🧠 arquitetura" };
   }
   if (/^(?:o\s+que\s+(?:mais\s+)?(?:voce|vc)\s+sabe\s+fazer|oq\s+mais\s+(?:voce|vc)\s+sabe\s+fazer)$/.test(t)) {
-    return { texto: "Ajudo com YouTube, GitHub (scripts/módulos), músicas livres, mecânica de moto/carro, saúde, locais/mapas, planos de viagem, receitas, prós e contras, sabedorias, apps (`/app`), código (`/executar`, `/revisar`), clima e pesquisa web.", origem: "🧠 habilidades" };
+    return { texto: "Ajudo com YouTube, GitHub (scripts/módulos), músicas livres, mecânica de moto/carro, saúde, locais/mapas, planos de viagem, receitas, prós e contras, decisões, diagnóstico de problemas, sabedorias, apps (`/app`), código (`/executar`, `/revisar`), clima e pesquisa web.", origem: "🧠 habilidades" };
   }
   if (/^(?:qual|quem)\s+(?:e\s+)?(?:o\s+)?melhor\s+jogador\s+(?:de\s+futebol\s+)?do\s+mundo(?:\s+(?:hoje|atualmente|agora|2026))?$/.test(t)) {
     return { texto: "Depende do critério!\n• **Harry Kane** venceu a **Bola de Ouro 2026**, seguido por **Mbappé** e **Lamine Yamal**.\n• Historicamente, **Messi** e **Cristiano Ronaldo** marcaram quase duas décadas.\n\nVocê tem algum palpite ou time do coração?", origem: "⚽ futebol (2026)" };
@@ -1521,7 +1556,7 @@ async function responder(raw, ctx = {}) {
   const escrita = gerarEscrita(t, s);
   if (escrita) return { texto: escrita, origem: "✍️ escrita criativa" };
 
-  if (/^(?:vc|voce)\s+(?:tem\s+que\s+ir\s+alem|parece\s+um?\s+boot?|so\s+repete\s+as\s+falas|nao\s+le\s+as\s+proprias\s+palavras|nem\s+calcula\s+as\s+palavras|nao\s+sabe\s+o\s+que\s+responder)$/.test(t)) {
+  if (/^(?:vc|voce)\s+(?:tem\s+que\s+ir\s+alem|parece\s+um?\s+boot?|so\s+repete\s+as\s+palas|so\s+repete\s+as\s+falas|nao\s+le\s+as\s+proprias\s+palavras|nem\s+calcula\s+as\s+palavras|nao\s+sabe\s+o\s+que\s+responder)$/.test(t)) {
     return { texto: "Você tem razão em cobrar — quando eu caio em resposta genérica parece robô mesmo. Manda o assunto direto que eu respondo no ponto!", origem: "🔄 feedback" };
   }
 
@@ -1665,6 +1700,15 @@ async function responder(raw, ctx = {}) {
       ultimoTema: "renda extra"
     };
   }
+
+  const univAntes = SabedoriaUniversal.handle(s, {
+    ultimoTema: ctx.ultimoTema, alvo: ctx.alvo, ultimoBot: ctx.ultimoBot,
+    session: ctx.session, history: ctx.history
+  });
+  if (univAntes) return univAntes;
+
+  const rac = RaciocinioIA.processar?.(s, ctx);
+  if (rac) return rac;
 
   const mPlano = t.match(/^(?:cria|crie|faz|faca|monta|monte|me ajuda a)?\s*(?:um\s+)?(?:plano de estudos|roteiro de estudos|como aprender|passo a passo para aprender)\s+(?:de\s+|para\s+)?(.+)$/);
   if (mPlano) {
