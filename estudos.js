@@ -1,5 +1,5 @@
-/* BACH AI 4.7 — Modo Estudante Avançado
- * Comandos: /flashcard [materia], /virar, /simulado [materia], /alt A|B|C|D, /tecnica
+/* BACH AI 7.9 — Modo Estudante Avançado
+ * Comandos: /flashcard [materia], /virar, /simulado [materia], /alt A|B|C|D (ou só A/B/C/D), /tecnica
  */
 
 const K_FC = "bach_flashcard_v1";
@@ -49,13 +49,12 @@ function mostrarQuestaoSim(sim) {
   return "📝 **SIMULADO (" + (sim.idx + 1) + "/" + sim.itens.length + ") — " + item.m.toUpperCase() + "**\n\n" +
     item.q + "\n\n" +
     item.o.map((alt, i) => String.fromCharCode(65 + i) + ") " + alt).join("\n") +
-    "\n\nResponda com: `/alt A` (ou B, C, D)";
+    "\n\nResponda direto com **A**, **B**, **C** ou **D** (ou `/alt A`).";
 }
 
 function handle(text) {
   const raw = String(text || "").trim();
 
-  // Flashcards
   let m = raw.match(/^\/flashcard(?:\s+(\S+))?$/i);
   if (m) {
     const mat = m[1] ? aliasMateria(m[1]) : "";
@@ -78,7 +77,6 @@ function handle(text) {
       "\n\nQuer outro? Digite `/flashcard` (ou `/flashcard " + card.m + "`).";
   }
 
-  // Simulado com pontuação
   m = raw.match(/^\/simulado(?:\s+(\S+))?$/i);
   if (m) {
     const mat = m[1] ? aliasMateria(m[1]) : "";
@@ -86,15 +84,18 @@ function handle(text) {
     if (!itens.length) {
       return "Matérias disponíveis para `/simulado`: `js`, `historia`, `geografia`, `ciencias`, `portugues`, `matematica`.";
     }
+    delSS("bach_quiz_active_v1");
     itens = itens.sort(() => Math.random() - 0.5).slice(0, 4);
     const sim = { idx: 0, pts: 0, itens };
     setSS(K_SIM, sim);
     return mostrarQuestaoSim(sim);
   }
 
-  m = raw.match(/^\/alt\s+([a-d])$/i);
+  const sim = getSS(K_SIM);
+  const altCmd = raw.match(/^\/alt\s+([a-d])$/i);
+  const altDireto = sim ? raw.match(/^(?:resposta\s+|letra\s+|alternativa\s+)?([a-d])\)?$/i) : null;
+  m = altCmd || altDireto;
   if (m) {
-    const sim = getSS(K_SIM);
     if (!sim || !sim.itens?.[sim.idx]) return "Nenhum simulado ativo. Comece com `/simulado`.";
     const atual = sim.itens[sim.idx];
     const esc = m[1].toUpperCase().charCodeAt(0) - 65;
@@ -115,7 +116,6 @@ function handle(text) {
     return fb + "\n\n" + mostrarQuestaoSim(sim);
   }
 
-  // Técnicas de memorização
   if (/^\/?(?:tecnica|tecnicas de estudo|memorizacao|como memorizar)$/i.test(norm(raw))) {
     return "🎓 **Técnicas Científicas para Memorizar Mais Rápido:**\n\n" +
       "1. **Repetição Espaçada:** revise o conteúdo após **1 dia → 3 dias → 7 dias → 30 dias**.\n" +
