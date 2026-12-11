@@ -1,5 +1,6 @@
-/* BACH AI 7.9 — FATOS 3.5 TURBINADO
+/* BACH AI 7.9 — FATOS 3.6 TURBINADO
    Base de fatos verificados ampliada + distâncias + física + medicina básica + tecnologia + capitais + respostas sobre a BACH.
+   Corrige perguntas diretas sobre a IA ("vc e oq?", "tu e quem?", "o que voce e?") e perguntas de senso comum ("moto voa?").
    Alinhado com saberes.js?v=78. */
 
 const norm = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
@@ -11,8 +12,8 @@ const SEM_VALOR = new Set(("qual quais quem quanto quantos quantas como onde qua
   "conte conta pode poderia favor pf entao ai tipo seria era passe passa manda mande quero preciso gostaria crie cria faca fazer ajuda ajude algum alguma uns umas pesquise pesquisa busque procure ensina ensine mostra mostre bach ate fica " +
   "possivel utilizar usar proprio propria com sem que").split(" "));
 
-const CURTAS_VALIDAS = new Set(["pi", "sol", "lua", "dna", "adn", "pib", "cpu", "ram", "bit", "som", "pix", "bts", "f1", "gps", "vpn", "ssd", "gpu", "rgb", "ph"]);
-const NAO_CORRIGIR = new Set(["celular", "celulares", "miojo", "anime", "animes", "comida", "comidas", "mandar", "preparar", "estudar", "receita", "receitas", "vidro", "areia", "fratura", "luxacao", "bateria", "energia", "planeta", "internet", "vacina"]);
+const CURTAS_VALIDAS = new Set(["pi", "sol", "lua", "dna", "adn", "pib", "cpu", "ram", "bit", "som", "pix", "bts", "f1", "gps", "vpn", "ssd", "gpu", "rgb", "ph", "voa"]);
+const NAO_CORRIGIR = new Set(["celular", "celulares", "miojo", "anime", "animes", "comida", "comidas", "mandar", "preparar", "estudar", "receita", "receitas", "vidro", "areia", "fratura", "luxacao", "bateria", "energia", "planeta", "internet", "vacina", "moto", "motos", "voa", "voam"]);
 
 const stem = w => {
   w = w.replace(/(coes|oes|aes)$/, "ao");
@@ -64,6 +65,8 @@ const FATOS = [
  "💡 No vácuo a luz viaja a 299.792.458 m/s, ou seja, cerca de 300.000 km/s."],
 ["velocidade formula 1|velocidade formula um|carro formula 1|carro formula um|velocidade f1|maxima formula 1",
  "🏎️ **Velocidade de um carro de Fórmula 1:**\n• Em circuitos rápidos (como Monza ou Baku), os carros de F1 costumam atingir **340 km/h a 360 km/h** no fim das retas.\n• Com vácuo e asa móvel (DRS), já passaram de **370 km/h** em corrida oficial (o recorde em classificação/corrida passa de **372 km/h**)."],
+["moto voa|motos voam|moto voadora|carro voa|carros voam",
+ "🏍️ **Motos comuns e carros de rua não voam** — eles são projetados para rodar no solo.\n• Hoje existem apenas protótipos experimentais de *hoverbikes* e veículos elétricos voadores (eVTOLs) em testes restritos, ainda fora do uso comum nas ruas."],
 ["vidro areia|fazer vidro areia|areia vira vidro|como feito vidro",
  "🪟 **Sim, é possível — o vidro comum é feito principalmente de areia!**\n• Usa-se **areia rica em sílica** (dióxido de silício, SiO₂), misturada com **barrilha** (carbonato de sódio, que baixa a temperatura de fusão) e **calcário** (para dar resistência).\n• A mistura é derretida em fornos a cerca de **1.500 °C – 1.700 °C** e depois moldada e resfriada lentamente."],
 ["diferenca fratura luxacao|fratura luxacao|fratura ou luxacao",
@@ -182,7 +185,7 @@ const FATOS = [
  "🇧🇷 A esquadra de Pedro Álvares Cabral chegou ao território hoje brasileiro em 22 de abril de 1500 (Porto Seguro, Bahia)."],
 ["lei aurea|abolicao escravidao brasil|abolicao",
  "🇧🇷 A Lei Áurea, assinada pela princesa Isabel em 13 de maio de 1888, aboliu a escravidão no Brasil."],
-   ["maior pais|maior pais mundo",
+["maior pais|maior pais mundo",
  "🌍 O maior país do mundo em área é a Rússia (~17,1 milhões de km²). O Brasil é o 5º maior."],
 ["menor pais|menor pais mundo",
  "🌍 O menor país do mundo é o Vaticano (~0,44 km²)."],
@@ -413,7 +416,7 @@ function responder(texto) {
 
 const SOBRE = {
   nome: "Meu nome é BACH AI 🧠.",
-  quem: "Sou a BACH AI 🧠, sua assistente inteligente própria! Converso, guardo memórias, traduzo idiomas, pesquiso na web, analiso textos, códigos, fotos e vídeos, crio apps, executo scripts, me auto-reparo após falhas e jogo com você.",
+  quem: "Sou a BACH AI 🧠, sua assistente inteligente própria! Converso, guardo memórias, traduzo idiomas, pesquiso na web, analiso textos, códigos, fotos e vídeos, crio apps (`/app`), executo scripts, me auto-reparo e jogo com você.",
   servir: "Eu sirvo para:\n• conversar, lembrar do que você me conta e aprender respostas novas (ensine: pergunta => resposta)\n• criar aplicativos web completos (`/app`) e rodar scripts JavaScript (`/executar`)\n• recomendar filmes por gênero, séries, animes e músicas\n• traduzir palavras e pesquisar na internet citando as fontes\n• ler textos, códigos, links, fotos e vídeos.",
   como: "Funciono de forma integrada, juntando memória local em 3 camadas, rede neural própria, módulo de auto-reparo, ferramentas práticas (cálculo, código, dicionário, sandbox, OCR de imagens) e pesquisa online automática quando preciso de informação atual.",
   ia: "Sou a BACH AI — uma inteligência própria desenvolvida especialmente no seu projeto, privada, rápida e que aprende com o que você ensina.",
@@ -423,10 +426,17 @@ const SOBRE = {
 };
 
 function sobreMim(texto) {
-  const t = norm(texto).replace(/\bbash\b/g, "bach").replace(/\b(oq|oqe|oque)\b/g, "o que").replace(/\bvc\b/g, "voce").replace(/\bpra\b/g, "para");
-  const eu = "(?:voce|a bach|bach|a bach ai|bach ai)";
+  const t = norm(texto)
+    .replace(/\bbash\b/g, "bach")
+    .replace(/\b(oq|oqe|oque)\b/g, "o que")
+    .replace(/\b(vc|vce)\b/g, "voce")
+    .replace(/\bpra\b/g, "para");
+  const eu = "(?:voce|tu|a bach|bach|a bach ai|bach ai)";
   if (/\b(qual|como) (e )?(o )?(seu nome|voce se chama)\b/.test(t) || /^como voce se chama$/.test(t)) return SOBRE.nome;
-  if (new RegExp("\\b(quem|o que) (e|eh) " + eu + "\\b").test(t) || /^quem e voce/.test(t)) return SOBRE.quem;
+  if (new RegExp("\\b(quem|o que) (e|eh) " + eu + "\\b").test(t) ||
+      new RegExp("^" + eu + " (e|eh) (o que|quem)$").test(t) ||
+      new RegExp("^(o que|quem) " + eu + " (e|eh)$").test(t) ||
+      /^quem e voce/.test(t)) return SOBRE.quem;
   if ((/\b(voce|bach)\b/.test(t) && /\b(serve|servir|presta|funciona|utilidade)\b/.test(t)) ||
       /\b(qual|quais) (e )?(a |as )?(sua|suas) (funcao|funcoes|utilidade|objetivo|proposito|capacidades)\b/.test(t) ||
       /\bpara que voce foi (criada|feita|criado|feito)\b/.test(t)) return SOBRE.servir;
@@ -467,6 +477,6 @@ function resumir(texto) {
   return fr.length ? "📝 Resumindo: " + fr.slice(0, 2).join(" ") : null;
 }
 
-const sobreVoce = texto => (/\b(voce|vc|bach|bash)\b/).test(norm(texto));
+const sobreVoce = texto => (/\b(voce|vc|tu|bach|bash)\b/).test(norm(texto));
 
 export const Fatos = { responder, sobreMim, sobreVoce, enumerar, resumir, total: FATOS.length };
