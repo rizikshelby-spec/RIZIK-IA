@@ -1,8 +1,9 @@
-/* BACH AI 7.9 — MÓDULO #52: EVOLUCAO_ADM.JS (Auto-Evolução Controlada 100% Motor Próprio)
- * - ZERO IAs externas: usa apenas ErrosADM, AutoReparo, pesquisa web da BACH e GitHub API do ADM.
- * - Analisa erros reais do público, pesquisa na web o que faltou, audita os módulos e
- *   SEMPRE pede permissão ao ADM antes de alterar ou publicar qualquer arquivo no GitHub.
- * - Preserva 100% do conteúdo existente (apenas acrescenta, sem trava curta de 3000 itens).
+/* BACH AI 7.9 — MÓDULO #52: EVOLUCAO_ADM.JS (Auto-Diagnóstico Completo & Auto-Evolução ADM)
+ * - ZERO IAs externas: usa ErrosADM, AutoGuard (bach_failures_v1), AutoCorretor (bach_autocorrecoes_v1),
+ *   AutoReparo (#50), pesquisa web e GitHub API do ADM.
+ * - Bloqueia perguntas pessoais/meta para não poluir saberes.js ("vc pode colar la", "vc lembra quem eu sou").
+ * - Audita todos os 52 módulos (sintaxe, imports locais quebrados, tamanho, sincronia com base.js).
+ * - Gera correções completas e validadas para saberes.js e base.js e pede permissão antes de publicar.
  */
 
 import { ErrosADM } from "./erros_adm.js?v=78";
@@ -11,7 +12,9 @@ import { AutoReparo } from "./auto_reparo.js?v=78";
 import { MODULOS_SITE } from "./editor_adm.js?v=78";
 
 const K_EVOL = "bach_evolucao_adm_v1";
-const MAX_ARQUIVO_BYTES = 480000; // margem segura abaixo de 500 KB por arquivo no GitHub
+const K_FAIL = "bach_failures_v1";
+const K_CORR = "bach_autocorrecoes_v1";
+const MAX_ARQUIVO_BYTES = 480000;
 
 let propostaPendente = null;
 
@@ -23,17 +26,26 @@ function norm(t) {
     .trim();
 }
 
-function loadState() {
+function readLS(key, fallback) {
   try {
-    const o = JSON.parse(localStorage.getItem(K_EVOL) || "null");
-    if (o && typeof o === "object" && !Array.isArray(o)) {
-      return {
-        processados: Array.isArray(o.processados) ? o.processados.slice(-400) : [],
-        historico: Array.isArray(o.historico) ? o.historico.slice(-50) : [],
-        totalEvolucoes: Number.isFinite(o.totalEvolucoes) ? o.totalEvolucoes : 0
-      };
-    }
-  } catch {}
+    const v = JSON.parse(localStorage.getItem(key) || "null");
+    if (v === null || v === undefined) return fallback;
+    if (Array.isArray(fallback) && !Array.isArray(v)) return fallback;
+    return v;
+  } catch {
+    return fallback;
+  }
+}
+
+function loadState() {
+  const o = readLS(K_EVOL, null);
+  if (o && typeof o === "object" && !Array.isArray(o)) {
+    return {
+      processados: Array.isArray(o.processados) ? o.processados.slice(-400) : [],
+      historico: Array.isArray(o.historico) ? o.historico.slice(-50) : [],
+      totalEvolucoes: Number.isFinite(o.totalEvolucoes) ? o.totalEvolucoes : 0
+    };
+  }
   return { processados: [], historico: [], totalEvolucoes: 0 };
 }
 
@@ -47,25 +59,34 @@ function saveState(st) {
   } catch {}
 }
 
+function coletarTodosErrosDoSistema() {
+  const adm = ErrosADM.listar("");
+  const fails = readLS(K_FAIL, []);
+  const corrs = readLS(K_CORR, []);
+  const repStats = AutoReparo.getStats?.() || { totalCorrigidos: 0, aprendidos: 0, vocabularios: 0 };
+  return { adm, fails, corrs, repStats };
+}
+
 function ehEntradaAproveitavel(txt) {
   const s = String(txt || "").trim();
   const n = norm(s);
-  if (!n || s.startsWith("/") || s.length < 5 || s.length > 160) return false;
+  if (!n || s.startsWith("/") || s.length < 6 || s.length > 160) return false;
   if (/^\[monitor|^===|👤 Você:|🧠 BACH:/i.test(s)) return false;
   if (/^(?:oi|ola|ok|sim|nao|oxe|ue|uai|entendi|nah|saor|sair|erros?|deu erros?|cola la|guarda na memoria|mas ja falei|to te respondendo|extrair conversa)\b/.test(n)) return false;
   if (/\b(burr[oa]|idiota|pqp|crlh|merda|porra|errou|errado|errada|nada a ver)\b/.test(n)) return false;
+  if (/\b(vc|voce|bach|bash|eu|meu|minha|comigo|mim|lembra|esqueceu|colar|la|aqui|disse|falei|mandei|respondeu)\b/.test(n)) return false;
   return n.split(" ").length >= 2;
 }
 
 function ehPerguntaConhecimento(txt) {
   const n = norm(txt);
-  return /^(?:o que|oque|quem|qual|quais|como|onde|quando|porque|por que|quanto|quantos|me fala|fala sobre|explica|explique|busque|pesquise|procure)\b/.test(n) ||
-    /\?$/.test(String(txt || "").trim());
+  if (/\b(vc|voce|bach|eu|meu|minha|comigo|mim)\b/.test(n)) return false;
+  return /^(?:o que e|o que sao|quem foi|quem e|qual e|quais sao|como funciona|onde fica|quando foi|porque|por que|quanto custa)\b/.test(n);
 }
 
 function limparChaveFato(pergunta) {
   return norm(pergunta)
-    .replace(/^(?:me\s+)?(?:pesquise|pesquisa|busque|busca|procure|procura|fale|fala|explique|explica|diga|diz)\s+(?:na internet\s+)?(?:sobre\s+)?/, "")
+    .replace(/^(?:me\s+)?(?:pesquise|pesquisa|busque|busca|procure|procurar|fale|fala|explique|explica|diga|diz)\s+(?:na internet\s+)?(?:sobre\s+)?/, "")
     .replace(/^(?:o que e|o que sao|quem foi|quem e|quais sao|qual e|como funciona|como fazer|como)\s+/, "")
     .trim()
     .slice(0, 70);
@@ -84,8 +105,24 @@ function resumirParaFato(textoWeb) {
   return linhas.slice(0, 4).join("\n").slice(0, 700);
 }
 
+function verificarImportsLocais(arq, cod, modSet) {
+  const problemas = [];
+  if (!/\.js$/i.test(arq)) return problemas;
+  const reImp = /(?:from\s+["']\.\/([^"'?]+)(?:\?[^"']*)?["']|loadMod\(\s*["'][^"']+["']\s*,\s*["']\.\/([^"'?]+))/g;
+  let m;
+  while ((m = reImp.exec(cod)) !== null) {
+    const alvo = (m[1] || m[2] || "").trim();
+    if (alvo && !modSet.has(alvo) && alvo !== "pesos_neurais.json") {
+      problemas.push("• `" + arq + "`: importa `./" + alvo + "` que não está listado em `MODULOS_SITE`.");
+    }
+  }
+  return problemas;
+}
+
 async function auditarModulosLocais(passo = () => {}, validarFn = null) {
   const alertas = [];
+  const modSet = new Set(MODULOS_SITE);
+  const fontes = {};
   let lidos = 0;
 
   for (let i = 0; i < MODULOS_SITE.length; i++) {
@@ -99,10 +136,16 @@ async function auditarModulosLocais(passo = () => {}, validarFn = null) {
       }
       const cod = await r.text();
       lidos++;
+      fontes[arq] = cod;
+
       if (validarFn && /\.(js|json|html)$/i.test(arq)) {
         const err = validarFn(arq, cod);
         if (err) alertas.push("• `" + arq + "`: " + err);
       }
+
+      const imps = verificarImportsLocais(arq, cod, modSet);
+      for (const p of imps) alertas.push(p);
+
       const bytes = new Blob([cod]).size;
       if (bytes > MAX_ARQUIVO_BYTES) {
         alertas.push("• `" + arq + "`: perto do limite do GitHub (" + Math.round(bytes / 1024) + " KB)");
@@ -111,21 +154,92 @@ async function auditarModulosLocais(passo = () => {}, validarFn = null) {
       alertas.push("• `" + arq + "`: erro ao ler arquivo local");
     }
   }
-  return { total: MODULOS_SITE.length, lidos, alertas };
+
+  let patchBaseJs = null;
+  if (fontes["base.js"]) {
+    const faltantes = MODULOS_SITE.filter(m => !fontes["base.js"].includes('"' + m + '"'));
+    if (faltantes.length) {
+      alertas.push("• `base.js`: faltam " + faltantes.length + " módulo(s) na tabela `ARQUIVOS` (" + faltantes.join(", ") + ").");
+      const codBase = montarPatchBaseJs(fontes["base.js"], faltantes, validarFn);
+      if (codBase) patchBaseJs = { path: "base.js", codigo: codBase, motivo: "adicionar " + faltantes.join(", ") };
+    }
+  }
+
+  return { total: MODULOS_SITE.length, lidos, alertas, patchBaseJs };
+}
+
+function montarPatchBaseJs(orig, faltantes, validarFn) {
+  const m = orig.match(/export const ARQUIVOS = \[[\s\S]*?\n\];/);
+  if (!m) return null;
+  const blocoArr = m[0];
+  const idxFim = blocoArr.lastIndexOf("];");
+  if (idxFim < 0) return null;
+
+  const linhasNovas = faltantes.map(f =>
+    '  ["' + f + '", "Módulo integrado da BACH AI (' + f + ')"]'
+  );
+  const antes = blocoArr.slice(0, idxFim).trimEnd();
+  const precisaVirgula = !antes.endsWith(",") && !antes.endsWith("[");
+  const novoBloco = antes + (precisaVirgula ? "," : "") + "\n" + linhasNovas.join(",\n") + "\n];";
+  const novoCodigo = orig.replace(blocoArr, novoBloco);
+
+  if (new Blob([novoCodigo]).size > MAX_ARQUIVO_BYTES) return null;
+  if (validarFn && validarFn("base.js", novoCodigo)) return null;
+  return novoCodigo;
+}
+
+function relatorioTodosErros() {
+  const { adm, fails, corrs, repStats } = coletarTodosErrosDoSistema();
+  const lines = [
+    "🚨 **VISÃO GERAL DE TODOS OS ERROS DA BACH AI**\n",
+    "• **Central ADM (erros do público):** " + adm.length,
+    "• **AutoGuard (erros técnicos JS/runtime):** " + fails.length,
+    "• **AutoCorretor (reclamações/desvios):** " + corrs.length,
+    "• **Auto-Reparo 24h:** " + (repStats.totalCorrigidos || 0) + " correção(ões) • " + (repStats.aprendidos || 0) + " aprendidos",
+    ""
+  ];
+
+  if (adm.length) {
+    lines.push("👤 **Últimos do Público (ErrosADM):**");
+    adm.slice(0, 6).forEach((e, i) => {
+      lines.push((i + 1) + ". [" + e.tipo + "] “" + e.entrada + "”" + (e.motivo ? " (" + e.motivo + ")" : ""));
+    });
+    lines.push("");
+  }
+  if (fails.length) {
+    lines.push("⚙️ **Últimos Técnicos (AutoGuard):**");
+    fails.slice(-5).reverse().forEach((f, i) => {
+      lines.push((i + 1) + ". [" + f.module + "/" + f.type + "] " + (f.detail || f.input || ""));
+    });
+    lines.push("");
+  }
+  if (corrs.length) {
+    lines.push("🔄 **Últimas Auto-Correções:**");
+    corrs.slice(-4).reverse().forEach((c, i) => {
+      lines.push((i + 1) + ". “" + c.pergunta + "” → " + c.motivo);
+    });
+    lines.push("");
+  }
+
+  lines.push("Comandos: `/evoluir` (auditar e gerar correções) • `/evoluir limpar` (limpar erros antigos)");
+  return lines.join("\n");
 }
 
 async function gerarProposta(deps = {}) {
   const passo = deps.passo || (() => {});
   const st = loadState();
   const jaProc = new Set(st.processados);
-  const todosErros = ErrosADM.listar("");
-  const novosErros = todosErros.filter(e => !jaProc.has(e.id) && ehEntradaAproveitavel(e.entrada));
+  const { adm, fails, corrs, repStats } = coletarTodosErrosDoSistema();
+
+  const todosNovosAdm = adm.filter(e => !jaProc.has(e.id));
+  const novosAproveitaveis = todosNovosAdm.filter(e => ehEntradaAproveitavel(e.entrada));
+  const ruidosIgnorados = todosNovosAdm.length - novosAproveitaveis.length;
 
   const auditoria = await auditarModulosLocais(passo, deps.validarFn);
 
   const candidatosPergunta = [];
   const vistos = new Set();
-  for (const e of novosErros) {
+  for (const e of novosAproveitaveis) {
     const ch = norm(e.entrada);
     if (!ch || vistos.has(ch)) continue;
     if (ehPerguntaConhecimento(e.entrada)) {
@@ -137,11 +251,11 @@ async function gerarProposta(deps = {}) {
 
   const novosSaberes = [];
   const novosEnsinos = [];
-  const idsAnalisados = novosErros.map(e => e.id);
+  const idsAnalisados = todosNovosAdm.map(e => e.id);
 
   if (candidatosPergunta.length && deps.pesquisarFn) {
     for (const item of candidatosPergunta) {
-      passo("🌐 Pesquisando para evoluir saber sobre: “" + item.entrada.slice(0, 45) + "”...");
+      passo("🌐 Pesquisando lacuna real: “" + item.entrada.slice(0, 45) + "”...");
       try {
         const res = await deps.pesquisarFn(item.entrada, passo, true, {});
         if (res?.texto && res.conf !== "baixa") {
@@ -161,7 +275,11 @@ async function gerarProposta(deps = {}) {
     }
   }
 
-  let codigoSaberesAtualizado = null;
+  const arquivosPropostos = [];
+  if (auditoria.patchBaseJs) {
+    arquivosPropostos.push(auditoria.patchBaseJs);
+  }
+
   let avisoSaberes = "";
   if (novosSaberes.length) {
     try {
@@ -180,7 +298,11 @@ async function gerarProposta(deps = {}) {
             const novoCodigo = antes + (precisaVirgula ? "," : "") + "\n" + blocos.join(",\n") + "\n" + orig.slice(idxFim);
             if (new Blob([novoCodigo]).size <= MAX_ARQUIVO_BYTES) {
               if (!deps.validarFn || !deps.validarFn("saberes.js", novoCodigo)) {
-                codigoSaberesAtualizado = novoCodigo;
+                arquivosPropostos.push({
+                  path: "saberes.js",
+                  codigo: novoCodigo,
+                  motivo: "+" + adicionaveis.length + " conhecimento(s) novo(s)"
+                });
               } else {
                 avisoSaberes = "Falhou na validação de sintaxe ao montar `saberes.js`.";
               }
@@ -195,15 +317,16 @@ async function gerarProposta(deps = {}) {
     }
   }
 
-  if (!novosErros.length && !auditoria.alertas.length) {
+  const temErroTecnico = fails.length > 0;
+  if (!todosNovosAdm.length && !auditoria.alertas.length && !temErroTecnico && !arquivosPropostos.length) {
     propostaPendente = null;
     return {
       texto:
         "🧬 **AUTO-EVOLUÇÃO ADM (100% Motor Próprio):**\n\n" +
-        "• **Módulos verificados:** " + auditoria.lidos + "/" + auditoria.total + " sem nenhum erro de sintaxe!\n" +
-        "• **Erros novos pendentes:** 0\n" +
-        "• **Auto-Reparo 24h:** " + (AutoReparo.getStats?.().aprendidos || 0) + " conhecimento(s) local(is) aprendido(s)\n\n" +
-        "✅ Tudo saudável! Quando acumularem novas dúvidas ou falhas de visitantes, rode `/evoluir` novamente."
+        "• **Módulos auditados:** " + auditoria.lidos + "/" + auditoria.total + " (sintaxe e imports OK!)\n" +
+        "• **Erros novos no sistema:** 0 pendentes\n" +
+        "• **Auto-Reparo 24h:** " + (repStats.aprendidos || 0) + " conhecimento(s) • " + (repStats.totalCorrigidos || 0) + " correção(ões)\n\n" +
+        "✅ Tudo saudável! Use `/evoluir erros` para ver o histórico completo."
     };
   }
 
@@ -212,43 +335,53 @@ async function gerarProposta(deps = {}) {
     idsAnalisados,
     novosSaberes,
     novosEnsinos,
-    codigoSaberesAtualizado,
+    arquivosPropostos,
     auditoria
   };
 
   const linhas = [
-    "🧬 **PROPOSTA DE AUTO-EVOLUÇÃO ADM (Sem outras IAs)**\n",
+    "🧬 **PROPOSTA DE AUTO-EVOLUÇÃO & DIAGNÓSTICO ADM**\n",
     "• **Módulos auditados:** " + auditoria.lidos + "/" + auditoria.total +
-      (auditoria.alertas.length ? " (" + auditoria.alertas.length + " aviso(s))" : " (todos válidos!)"),
-    "• **Novos erros analisados:** " + novosErros.length
+      (auditoria.alertas.length ? " (" + auditoria.alertas.length + " alerta(s))" : " (todos válidos!)"),
+    "• **Erros no sistema:** " + todosNovosAdm.length + " novo(s) no público" +
+      (ruidosIgnorados ? " (" + ruidosIgnorados + " pessoal/ruído filtrado)" : "") +
+      " • " + fails.length + " técnico(s) • " + corrs.length + " autocorreção(ões)"
   ];
 
   if (auditoria.alertas.length) {
-    linhas.push("\n⚠️ **Alertas encontrados nos módulos:**\n" + auditoria.alertas.slice(0, 8).join("\n"));
+    linhas.push("\n⚠️ **Alertas detectados nos módulos:**\n" + auditoria.alertas.slice(0, 8).join("\n"));
+  }
+
+  if (fails.length) {
+    linhas.push("\n⚙️ **Erros técnicos recentes (AutoGuard):**\n" +
+      fails.slice(-4).reverse().map(f => "• [" + f.module + "] " + (f.detail || f.input || "erro")).join("\n"));
   }
 
   if (novosSaberes.length) {
-    linhas.push("\n🌐 **Novos conhecimentos pesquisados na web para `saberes.js` (" + novosSaberes.length + "):**");
+    linhas.push("\n🌐 **Novos conhecimentos para `saberes.js` (" + novosSaberes.length + "):**");
     novosSaberes.forEach((s, i) => {
       linhas.push((i + 1) + ". `" + s.chave + "` ← *“" + s.perguntaOriginal + "”*");
     });
-  } else if (novosErros.length) {
-    linhas.push("\n🧾 **Falhas recentes listadas (sem pesquisa aplicável):**\n" +
-      novosErros.slice(0, 5).map(e => "• [" + e.tipo + "] “" + e.entrada + "”").join("\n"));
+  } else if (novosAproveitaveis.length) {
+    linhas.push("\n🧾 **Erros de conversa/fluxo que exigem revisão manual:**\n" +
+      novosAproveitaveis.slice(0, 5).map(e => "• [" + e.tipo + "] “" + e.entrada + "”").join("\n"));
+  }
+
+  if (arquivosPropostos.length) {
+    linhas.push("\n🛠️ **Arquivos prontos para auto-correção:**\n" +
+      arquivosPropostos.map(a => "• `" + a.path + "` — " + a.motivo).join("\n"));
   }
 
   if (avisoSaberes) linhas.push("\n⚠️ " + avisoSaberes);
 
-  const temAlteracaoArquivo = Boolean(codigoSaberesAtualizado);
-  if (temAlteracaoArquivo || novosEnsinos.length) {
+  if (arquivosPropostos.length || novosEnsinos.length || idsAnalisados.length) {
     linhas.push(
       "\n🔐 **Posso aplicar essas melhorias" +
-      (temAlteracaoArquivo ? (deps.hasGHFn?.() ? " e publicar `saberes.js` no GitHub" : " e gerar o novo `saberes.js` pronto") : "") +
+      (arquivosPropostos.length ? (deps.hasGHFn?.() ? " e publicar no GitHub" : " e gerar os arquivos prontos") : " e marcar esses erros como tratados") +
       "?**\nResponda **`sim`** (ou `/evoluir aprovar`) para confirmar, ou **`não`** para cancelar."
     );
   } else {
     propostaPendente = null;
-    linhas.push("\nℹ️ Nenhuma alteração automática segura foi necessária agora. Os erros continuam disponíveis no painel 🚨 Erros do Público.");
   }
 
   return { texto: linhas.join("\n") };
@@ -273,47 +406,53 @@ async function aplicarProposta(deps = {}) {
   st.historico.push({
     at: Date.now(),
     saberes: p.novosSaberes?.length || 0,
+    arquivos: p.arquivosPropostos?.length || 0,
     ensinos: ensinosSalvos,
     errosLidos: p.idsAnalisados?.length || 0
   });
   saveState(st);
 
-  if (p.codigoSaberesAtualizado) {
-    if (deps.hasGHFn?.() && deps.publicarFn) {
-      deps.passo?.("🚀 Publicando melhoria em `saberes.js` no GitHub...");
-      const res = await deps.publicarFn("saberes.js", p.codigoSaberesAtualizado, "Auto-evolução ADM: +" + p.novosSaberes.length + " conhecimento(s)", true);
-      if (res?.ok) {
-        return {
-          texto:
-            "✅ **Auto-evolução aprovada e publicada no GitHub!**\n" +
-            "• Arquivo atualizado: `saberes.js` (+" + p.novosSaberes.length + " fato(s) preservando todos os anteriores)\n" +
-            "• Ensinamentos locais gravados: " + ensinosSalvos + "\n" +
-            "• Erros marcados como analisados: " + (p.idsAnalisados?.length || 0) + "\n\n" +
-            "♻️ Se quiser reverter depois, use `/desfazer_edicao`.",
-          arquivo: "saberes.js",
-          codigo: p.codigoSaberesAtualizado
-        };
-      }
-      return {
-        texto:
-          "⚠️ Aprendi localmente (" + ensinosSalvos + " item(ns)), mas o envio direto para o GitHub falhou (" + (res?.motivo || "erro") + ").\n" +
-          "Deixei o arquivo `saberes.js` completo abaixo para você copiar ou baixar:",
-        arquivo: "saberes.js",
-        codigo: p.codigoSaberesAtualizado
-      };
-    }
-
+  const propostos = p.arquivosPropostos || [];
+  if (!propostos.length) {
     return {
-      texto:
-        "✅ **Auto-evolução gerada!** (" + ensinosSalvos + " aprendizado(s) salvo(s) neste aparelho).\n" +
-        "Como o `/ghconfig` não está conectado aqui, copie ou baixe o `saberes.js` atualizado no cartão abaixo:",
-      arquivo: "saberes.js",
-      codigo: p.codigoSaberesAtualizado
+      texto: "✅ **Análise concluída!**\n• Ensinamentos locais salvos: " + ensinosSalvos + "\n• Erros marcados como analisados: " + (p.idsAnalisados?.length || 0)
     };
   }
 
+  const publicados = [];
+  const falhos = [];
+
+  if (deps.hasGHFn?.() && deps.publicarFn) {
+    for (const arq of propostos) {
+      deps.passo?.("🚀 Publicando `" + arq.path + "` no GitHub...");
+      const res = await deps.publicarFn(arq.path, arq.codigo, "Auto-evolução ADM: " + arq.path + " (" + arq.motivo + ")", true);
+      if (res?.ok) publicados.push(arq.path);
+      else falhos.push({ ...arq, erro: res?.motivo || "erro" });
+    }
+  } else {
+    for (const arq of propostos) falhos.push({ ...arq, erro: "sem-ghconfig" });
+  }
+
+  const primeiroCard = falhos[0] || propostos[0];
+  let texto = "";
+  if (publicados.length) {
+    texto += "✅ **Auto-evolução publicada no GitHub!**\n• Arquivos atualizados: " + publicados.map(x => "`" + x + "`").join(", ") +
+      "\n• Ensinamentos locais salvos: " + ensinosSalvos +
+      "\n• Erros processados: " + (p.idsAnalisados?.length || 0) +
+      "\n\n♻️ Se precisar reverter o último arquivo: `/desfazer_edicao`.";
+  }
+  if (falhos.length) {
+    const semGH = falhos.every(f => f.erro === "sem-ghconfig");
+    texto += (texto ? "\n\n" : "") +
+      (semGH
+        ? "✅ **Auto-evolução gerada!** (" + ensinosSalvos + " aprendizado(s) salvo(s)).\nComo o `/ghconfig` não está conectado, copie ou baixe `" + primeiroCard.path + "` no cartão abaixo:"
+        : "⚠️ Falhou ao enviar para o GitHub: " + falhos.map(f => "`" + f.path + "` (" + f.erro + ")").join(", ") + ".\nDeixei o arquivo pronto abaixo para baixar:");
+  }
+
   return {
-    texto: "✅ **Evolução aplicada na memória local!**\n• Ensinos salvos: " + ensinosSalvos + "\n• Erros processados: " + (p.idsAnalisados?.length || 0)
+    texto,
+    arquivo: primeiroCard?.path,
+    codigo: primeiroCard?.codigo
   };
 }
 
@@ -330,7 +469,7 @@ async function comando(raw, isAdm, deps = {}) {
     }
     if (/^(?:\/evoluir\s+)?(?:nao|não|n|recusar|recuso|cancelar|cancela)$/i.test(s)) {
       propostaPendente = null;
-      return { texto: "❌ Proposta de evolução cancelada. Nada foi alterado no GitHub." };
+      return { texto: "❌ Proposta de evolução cancelada. Nada foi alterado." };
     }
     if (!/^\/evoluir\b/i.test(s)) {
       propostaPendente = null;
@@ -344,16 +483,30 @@ async function comando(raw, isAdm, deps = {}) {
   const arg = s.replace(/^\/evoluir\s*/i, "").trim().toLowerCase();
   if (arg === "status") {
     const st = loadState();
-    const pendentes = ErrosADM.listar("").filter(e => !st.processados.includes(e.id) && ehEntradaAproveitavel(e.entrada)).length;
+    const { adm, fails, corrs } = coletarTodosErrosDoSistema();
+    const pendentes = adm.filter(e => !st.processados.includes(e.id) && ehEntradaAproveitavel(e.entrada)).length;
     return {
       texto:
         "🧬 **STATUS DA AUTO-EVOLUÇÃO ADM (#52):**\n\n" +
         "• Evoluções aprovadas: **" + st.totalEvolucoes + "**\n" +
         "• Erros já processados: **" + st.processados.length + "**\n" +
-        "• Novos erros prontos para análise: **" + pendentes + "**\n" +
-        "• GitHub automático (`/ghconfig`): " + (deps.hasGHFn?.() ? "🟢 Conectado" : "🟡 Não conectado (gera arquivo para baixar)") + "\n\n" +
-        "Digite `/evoluir` para auditar os módulos, pesquisar lacunas e gerar uma proposta!"
+        "• Novos erros aproveitáveis (público): **" + pendentes + "**\n" +
+        "• Erros técnicos (AutoGuard): **" + fails.length + "** • Autocorreções: **" + corrs.length + "**\n" +
+        "• GitHub automático (`/ghconfig`): " + (deps.hasGHFn?.() ? "🟢 Conectado" : "🟡 Não conectado") + "\n\n" +
+        "Comandos: `/evoluir` • `/evoluir erros` • `/evoluir limpar`"
     };
+  }
+
+  if (arg === "erros" || arg === "todos") {
+    return { texto: relatorioTodosErros() };
+  }
+
+  if (arg === "limpar") {
+    try { localStorage.removeItem(K_FAIL); } catch {}
+    try { localStorage.removeItem(K_CORR); } catch {}
+    ErrosADM.limparTudo();
+    saveState({ processados: [], historico: loadState().historico, totalEvolucoes: loadState().totalEvolucoes });
+    return { texto: "🧹 Todos os registros de erros (ErrosADM, AutoGuard e AutoCorretor) foram limpos!" };
   }
 
   if (arg === "aprovar") return await aplicarProposta(deps);
