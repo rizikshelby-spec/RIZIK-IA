@@ -1,4 +1,8 @@
-/* BACH AI 7.8 — AUTOCORRETOR NATURAL & REPROCESSAMENTO COM * */
+/* BACH AI 7.9 — AUTOCORRETOR NATURAL & REPROCESSAMENTO COM *
+ * - /auditar agora detecta todos os fallbacks (ConstrutorRespostas, Prog.desconhecido e NLUNeural).
+ * - Não confunde perguntas sobre erros em código/texto do usuário com reclamação contra a IA.
+ * - Sem segredos em texto claro no código.
+ */
 
 import { RizikBrain } from "./brain.js?v=78";
 
@@ -14,7 +18,6 @@ const girar = (k, arr) => { giro[k] = ((giro[k] ?? -1) + 1) % arr.length; return
 function redigirSegredos(texto) {
   let s = String(texto || "");
   s = s.replace(/(\/(?:adm|admsenha|gerarhash|ghconfig|chave)\b)[^\n]*/gi, "$1 [OCULTO]");
-  s = s.replace(/@rizik2442/gi, "[ADM]");
   s = s.replace(/\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{12,}\b/g, "[TOKEN_GH]");
   s = s.replace(/\bgithub_pat_[A-Za-z0-9_]{20,}\b/g, "[TOKEN_GH]");
   s = s.replace(/\b(?:sk-[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z\-_]{20,})\b/g, "[CHAVE_API]");
@@ -24,7 +27,8 @@ function redigirSegredos(texto) {
 
 function ehEntradaSensivel(texto) {
   const s = String(texto || "").trim();
-  return /^\/(?:adm|admsenha|gerarhash|ghconfig|chave)\b/i.test(s) || /@rizik2442/i.test(s);
+  return /^\/?(?:adm|admsenha|gerarhash|ghconfig|chave)\b/i.test(s) ||
+    /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{12,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z\-_]{20,}\b/.test(s);
 }
 
 const norm = t => String(t || "").slice(0, 600).toLowerCase().normalize("NFD")
@@ -94,13 +98,17 @@ const RE_RECLAMACAO = /^(?:erro|errou|errado|errada|falso|incorreto|viajou)$|^(?
 
 const RE_REACAO_RUIDO = /^(?:erro|errou|errado|errada|outro erro|outro erro tambem|exatamente|oush+|oxe+|oxente|ue+|uai+|eita+|vixi+|vish+|ave+|nossa+|caramba+|aff+|mds+|aiai+|ai+|pqp|crlh|vsf|kct|porra|merda|burr[oa](?:\s+ate\s+d\+?)?|idiota|inutil|meu deus+|o deus+|meu ovo|meu obo|aham|uhum|ok|okay|claro|dnv isso|de novo isso|se voce diz ne|so segue a cvs|viu entende nada|combinado oq|o que|oque|nao oush|ruim de voce|reacao ruim de voce|sentiu o que|nao quero|so foca em melhorar|pois e entao nao fala bosta|mas eu marquei a palavra|larga de ser burra|seja certo|tudo|piorou|nao mandei voce falar|ta respondendo|sim mas falei uma coisa e voce outra|resolva|analiza oq vc disse|analisa o que voce disse|ela nao sabe ter dialogos)$/;
 
-const RE_FALLBACK_BOT = /Entendi que você está falando sobre|Não captei bem|Não entendi direito|Não entendi o sentido|Não captei como|Não peguei bem|Não peguei direito|Fiquei na dúvida|não ficou claro|Não ficou claro|Faltou contexto|Faltou um pouco de contexto|Pode me dar só mais um detalhe|Não captei toda a ideia ainda|Me diga mais detalhes do que você precisa|Não peguei o assunto completo|Não achei novos resultados confiáveis|Deu um erro inesperado|me diga um pouquinho mais do que você quer ver sobre essa parte|o que você quer saber ou ajustar exatamente a partir dela/i;
+const RE_FALLBACK_BOT = /Entendi que você está falando sobre|Não captei bem|Não entendi direito|Não entendi o sentido|Não captei como|Não peguei bem|Não peguei direito|Fiquei na dúvida|não ficou claro|Não ficou claro|Faltou contexto|Faltou um pouco de contexto|Pode me dar só mais um detalhe|Não captei toda a ideia ainda|Me diga mais detalhes do que você precisa|Não peguei o assunto completo|Não achei novos resultados confiáveis|Deu um erro inesperado|me diga um pouquinho mais do que você quer ver sobre essa parte|o que você quer saber ou ajustar exatamente a partir dela|Ainda estamos (?:decidindo )?entre|Seguindo no assunto de|Estamos em \*\*[^*]+\*\*|Sobre \*\*[^*]+\*\*: você quer que eu explique|Percebi várias teclas soltas|Essa resposta não acertou/i;
 
 function ehReclamacao(texto) {
   const s = String(texto || "");
   if (!s || s.length > 300) return false;
   const t = norm(reduzirRepetidas(s));
   if (!t || t.split(" ").length > 16) return false;
+  if (/\b(nesse|neste|no meu|nesse meu|desse|deste)\s+(codigo|script|texto|arquivo|site|html|css|js|python|frase)\b/.test(t) ||
+      /\b(veja|revisa|revise|confere|corrige|corrija|qual|onde)\b.*\berro\b/.test(t)) {
+    return false;
+  }
   return RE_RECLAMACAO.test(t);
 }
 
@@ -281,7 +289,6 @@ function processarSeguimentoDeCorrecao(texto, history = []) {
   const raw = String(texto || "").trim();
   if (!raw || ehEntradaSensivel(raw)) return null;
 
-  // Correção com asterisco no final ou início (ex.: "Choque*" ou "*Choque") -> reprocessa a frase anterior corrigida
   const mAst = raw.match(/^(?:\*([^*]+)|([^*]+)\*)$/);
   if (mAst && raw.length <= 60) {
     const limpoAst = (mAst[1] || mAst[2] || "").trim();
@@ -350,7 +357,7 @@ function processarSeguimentoDeCorrecao(texto, history = []) {
 }
 
 function extrairTemaCitacaoOuUltimo(cit, ultimoTema) {
-  const m = String(cit || "").match(/Análise (?:Equilibrada|Concreta)\s*[—:-]\s*([^\n*]+)/i);
+  const m = String(cit || "").match(/An[áa]lise (?:Equilibrada|Concreta)\s*[—:-]\s*([^\n*]+)/i);
   if (m) return m[1].replace(/\*\*/g, "").trim();
   return ultimoTema || "";
 }
