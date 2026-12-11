@@ -1,7 +1,7 @@
-/* BACH AI 7.9 — GERENCIADOR DE DIÁLOGO (DST Blindado + Multi-Perguntas)
- * - Extrai opções concretas de todas as perguntas feitas na resposta da IA.
- * - Só extrai itensLista de catálogos selecionáveis (recomendação, culinária, GitHub, YouTube).
- * - Limpa entidade automaticamente ao trocar de assunto e evita falsas cidades em "em ...".
+/* BACH AI 7.9 — GERENCIADOR DE DIÁLOGO (DST Blindado + Multi-Perguntas + Rastreio Cognitivo)
+ * - Extrai opções concretas inclusive destacadas em negrito (**A** ou **B**) nas perguntas da IA.
+ * - Mantém 100% da pilha de assuntos, entidades de local, veículo, cidade e listas de catálogo.
+ * - Reconhece ações do módulo #51 (raciocínio, comparação, decisão, diagnóstico, planejamento).
  */
 
 const K_DST = "bach_dst_state_v1";
@@ -25,6 +25,7 @@ function estadoPadrao() {
     opcoesOferecidas: [],
     perguntaAberta: "",
     ultimaAcao: "conversa",
+    turnosNoAssunto: 0,
     pilha: [],
     atualizadoEm: Date.now()
   };
@@ -37,9 +38,10 @@ function load() {
       return {
         ...estadoPadrao(),
         ...raw,
+        turnosNoAssunto: Number.isFinite(raw.turnosNoAssunto) ? raw.turnosNoAssunto : 0,
         itensLista: Array.isArray(raw.itensLista) ? raw.itensLista.slice(0, 10) : [],
         opcoesOferecidas: Array.isArray(raw.opcoesOferecidas) ? raw.opcoesOferecidas.slice(0, 6) : [],
-        pilha: Array.isArray(raw.pilha) ? raw.pilha.slice(-4) : []
+        pilha: Array.isArray(raw.pilha) ? raw.pilha.slice(-6) : []
       };
     }
   } catch {}
@@ -79,7 +81,8 @@ function voltarAssuntoAnterior() {
     itensLista: anterior.itensLista || [],
     opcoesOferecidas: anterior.opcoesOferecidas || [],
     perguntaAberta: anterior.perguntaAberta || "",
-    ultimaAcao: anterior.ultimaAcao || "conversa"
+    ultimaAcao: anterior.ultimaAcao || "conversa",
+    turnosNoAssunto: anterior.turnosNoAssunto || 1
   };
   save();
   return getEstado();
@@ -95,30 +98,46 @@ function ehPerguntaMetaOuGenerica(pergunta) {
   return (/\b(falar ou fazer|saber ou ajustar|ver outro exemplo|mudar de assunto|trocar de assunto|puxar outro assunto|outro ponto|outra coisa|faz mais sentido|o que voce quer (?:falar|saber|ver|fazer|ajustar)|quer aprofundar|quer que eu aprofunde|quer continuar|sair desse assunto|algo especifico|sugira melhorias)\b/).test(n);
 }
 
+function limparOpcao(p) {
+  return String(p || "")
+    .replace(/\*\*/g, "")
+    .replace(/^(?:adaptar\s+para|focar\s+(?:mais\s+)?em|mais|pelo|pela|no|na|em|de|do|da|para|a|o|um|uma|só|apenas)\s+/i, "")
+    .replace(/\s+em\s+[A-ZÀ-Ÿ].*$/, "")
+    .replace(/[?!.]+$/, "")
+    .trim();
+}
+
+function opcaoValida(p) {
+  if (!p || p.length < 2 || p.length > 32) return false;
+  if (p.split(/\s+/).length > 4) return false;
+  const pn = norm(p);
+  if (/^(?:falar|fazer|saber|ajustar|ver|mudar|trocar|continuar|aprofundar|isso|aquilo|agora|aqui|algo|outro|outra|sim|nao)$/.test(pn)) return false;
+  if (/^(?:quer|voce|que|como|pode|sugira|explique|mostrar|ver|falar|fazer|esta)$/.test(pn)) return false;
+  return true;
+}
+
 function extrairOpcoesDeUmaFrase(frase) {
-  const limpa = String(frase || "").replace(/\*\*/g, "").trim();
+  const original = String(frase || "").trim();
+  const limpa = original.replace(/\*\*/g, "").trim();
   if (!limpa || !(/\?/).test(limpa) || ehPerguntaMetaOuGenerica(limpa)) return [];
 
-  const mOu = limpa.match(/(?:entre|prefere(?:\s+algo)?|quer adaptar para|quer focar(?:\s+mais)?\s+em|é de roda|sua \d+ é|mais)\s+([^?]+?\s+ou\s+[^?]+)\??$/i);
+  // 1) Detecta pares explicitamente destacados em negrito: "**celular** ou pelo **computador**"
+  const negritos = [...original.matchAll(/\*\*([^*\n]{2,30})\*\*/g)]
+    .map(m => limparOpcao(m[1]))
+    .filter(opcaoValida);
+  if (negritos.length >= 2 && /\bou\b/i.test(limpa)) {
+    return [...new Set(negritos)].slice(0, 4);
+  }
+
+  // 2) Detecta padrões naturais de pergunta com alternativas ("entre X ou Y", "prefere X ou Y", "pelo X ou pelo Y", "X ou Y?")
+  const mOu = limpa.match(/(?:entre|prefere(?:\s+algo)?|quer adaptar para|quer focar(?:\s+mais)?\s+em|pretende(?:\s+estudar)?(?:\s+mais)?|ja esta(?:\s+tentando)?|esta escolhendo|é de roda|sua \d+ é|mais|pelo|por)\s+([^?]+?\s+ou\s+[^?]+)\??$/i);
   if (!mOu) return [];
 
   const bruto = mOu[1];
   const partes = bruto
     .split(/\s+ou\s+|\s*,\s*/i)
-    .map(p => p
-      .replace(/^(?:adaptar\s+para|focar\s+(?:mais\s+)?em|mais|a|o|um|uma|em|no|na|de|do|da|para|só|apenas)\s+/i, "")
-      .replace(/\s+em\s+[A-ZÀ-Ÿ].*$/, "")
-      .replace(/[?!.]+$/, "")
-      .trim()
-    )
-    .filter(p => {
-      if (p.length < 2 || p.length > 28) return false;
-      if (p.split(/\s+/).length > 3) return false;
-      const pn = norm(p);
-      if (/^(?:falar|fazer|saber|ajustar|ver|mudar|trocar|continuar|aprofundar|isso|aquilo|agora|aqui|algo|outro|outra)$/.test(pn)) return false;
-      if (/^(?:quer|voce|que|como|pode|sugira|explique|mostrar|ver|falar|fazer)\b/.test(pn)) return false;
-      return true;
-    });
+    .map(limparOpcao)
+    .filter(opcaoValida);
 
   const unicas = [...new Set(partes)].slice(0, 4);
   return unicas.length >= 2 ? unicas : [];
@@ -159,6 +178,7 @@ function inferirAcao(origem = "", texto = "") {
   if (/clima/.test(o)) return "clima";
   if (/preco/.test(o)) return "preco";
   if (/criador de ia|sandbox|codigo/.test(o)) return "codigo";
+  if (/raciocinio|analise|decisao|comparativo|planejamento|diagnostico/.test(o)) return "raciocinio";
   if (/internet|fatos|pesquisa|auto-reparo/.test(o)) return "pesquisa";
   return "conversa";
 }
@@ -178,9 +198,10 @@ function atualizarComEntradaUsuario(raw) {
         itensLista: estado.itensLista,
         opcoesOferecidas: estado.opcoesOferecidas,
         perguntaAberta: estado.perguntaAberta,
-        ultimaAcao: estado.ultimaAcao
+        ultimaAcao: estado.ultimaAcao,
+        turnosNoAssunto: estado.turnosNoAssunto
       });
-      estado.pilha = estado.pilha.slice(-4);
+      estado.pilha = estado.pilha.slice(-6);
     }
     estado.assunto = "";
     estado.entidade = "";
@@ -188,6 +209,7 @@ function atualizarComEntradaUsuario(raw) {
     estado.perguntaAberta = "";
     estado.itensLista = [];
     estado.ultimaAcao = "conversa";
+    estado.turnosNoAssunto = 0;
     save();
     return getEstado();
   }
@@ -232,6 +254,7 @@ function atualizarComRespostaBot(textoBot, origem = "", assuntoDetectado = "") {
     estado.perguntaAberta = "";
     estado.itensLista = [];
     estado.ultimaAcao = "conversa";
+    estado.turnosNoAssunto = 0;
     save();
     return getEstado();
   }
@@ -245,10 +268,15 @@ function atualizarComRespostaBot(textoBot, origem = "", assuntoDetectado = "") {
       itensLista: estado.itensLista,
       opcoesOferecidas: estado.opcoesOferecidas,
       perguntaAberta: estado.perguntaAberta,
-      ultimaAcao: estado.ultimaAcao
+      ultimaAcao: estado.ultimaAcao,
+      turnosNoAssunto: estado.turnosNoAssunto
     });
-    estado.pilha = estado.pilha.slice(-4);
+    estado.pilha = estado.pilha.slice(-6);
+    estado.turnosNoAssunto = 1;
+  } else if (novoAssunto || estado.assunto) {
+    estado.turnosNoAssunto = (estado.turnosNoAssunto || 0) + 1;
   }
+
   if (novoAssunto) estado.assunto = novoAssunto.slice(0, 100);
   else if (/^(codigo|youtube|github|culinaria|recomendacao|clima)$/.test(acao)) estado.assunto = "";
 
@@ -280,7 +308,7 @@ function atualizarComRespostaBot(textoBot, origem = "", assuntoDetectado = "") {
 function descreverEstado() {
   const e = getEstado();
   return "🧭 **ESTADO ATUAL DO DIÁLOGO (DST):**\n\n" +
-    "• **Assunto ativo:** " + (e.assunto || "(nenhum)") + "\n" +
+    "• **Assunto ativo:** " + (e.assunto || "(nenhum)") + (e.turnosNoAssunto ? " (" + e.turnosNoAssunto + " turno(s))" : "") + "\n" +
     "• **Entidade/Local em foco:** " + (e.entidade || "(nenhum)") + "\n" +
     "• **Veículo:** " + (e.veiculo || "(não citado)") + " • **Cidade:** " + (e.cidade || "(não citada)") + "\n" +
     "• **Última ação:** `" + e.ultimaAcao + "`\n" +
