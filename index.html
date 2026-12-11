@@ -635,11 +635,52 @@ function busy(b) {
   if (!b) status.textContent = statusPadrao();
 }
 
-async function copiar(t, btn) {
-  try { await navigator.clipboard.writeText(t); }
-  catch { const a = document.createElement("textarea"); a.value = t; document.body.appendChild(a); a.select(); document.execCommand("copy"); a.remove(); }
-  if (btn) { const o = btn.textContent; btn.textContent = "✅ Copiado"; setTimeout(() => btn.textContent = o, 1500); }
+function copiarSyncIOS(texto) {
+  try {
+    const a = document.createElement("textarea");
+    a.value = texto;
+    a.setAttribute("readonly", "");
+    a.contentEditable = "true";
+    a.style.cssText = "position:fixed;top:0;left:0;width:2px;height:2px;padding:0;border:0;outline:none;opacity:0.01;font-size:16px";
+    document.body.appendChild(a);
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (isIOS) {
+      const range = document.createRange();
+      range.selectNodeContents(a);
+      const sel = window.getSelection();
+      if (sel) { sel.removeAllRanges(); sel.addRange(range); }
+      a.setSelectionRange(0, texto.length);
+    } else {
+      a.focus({ preventScroll: true });
+      a.select();
+      a.setSelectionRange(0, texto.length);
+    }
+    const ok = document.execCommand("copy");
+    if (isIOS) { const sel = window.getSelection(); if (sel) sel.removeAllRanges(); }
+    a.remove();
+    return Boolean(ok);
+  } catch {
+    return false;
+  }
 }
+
+async function copiar(t, btn) {
+  const texto = String(t ?? "");
+  let ok = copiarSyncIOS(texto);
+  if (!ok && navigator.clipboard && window.isSecureContext) {
+    try {
+      await navigator.clipboard.writeText(texto);
+      ok = true;
+    } catch {}
+  }
+  if (btn) {
+    const o = btn.textContent;
+    btn.textContent = ok ? "✅ Copiado" : "⚠️ Use Baixar";
+    setTimeout(() => btn.textContent = o, 1800);
+  }
+  return ok;
+}
+
 function baixar(t, nome) {
   const nomeSeguro = String(nome || "arquivo.txt").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 80) || "arquivo.txt";
   const u = URL.createObjectURL(new Blob([t], { type: /\.json$/.test(nomeSeguro) ? "application/json" : "text/plain;charset=utf-8" }));
@@ -923,11 +964,11 @@ function criarResultado(titulo, resumo, url) {
 
 async function copiarChatInteiro() {
   const txt = AutoCorretor.formatarChat(history);
-  await copiar(txt);
-  chat.appendChild(cartao("📋 Conversa inteira (" + history.length + " msgs)", txt, "conversa-bach.txt", false, 1600, "texto"));
+  const ok = await copiar(txt);
+  chat.appendChild(cartao("📋 Conversa inteira (" + history.length + " msgs)", txt, "conversa-bach.txt", !ok, 1600, "texto"));
   chat.scrollTop = chat.scrollHeight;
-  status.textContent = "✅ Conversa copiada! Agora é só colar.";
-  setTimeout(() => { if (!ocupado) status.textContent = statusPadrao(); }, 3000);
+  status.textContent = ok ? "✅ Conversa copiada! Agora é só colar." : "📋 Cartão aberto abaixo — toque em 📋 Copiar nele.";
+  setTimeout(() => { if (!ocupado) status.textContent = statusPadrao(); }, 3500);
 }
 
 function rodarAuditoria() {
@@ -1549,6 +1590,7 @@ const parecePerguntaGeral = (raw, tn) => {
 async function rotear(texto) {
   texto = SabedoriaUniversal.corrigirTextoComum ? SabedoriaUniversal.corrigirTextoComum(texto) : texto;
   texto = AutoReparo.preProcessar ? AutoReparo.preProcessar(texto) : texto;
+  if (/^(?:saor|saior|ssair)$/i.test(texto.trim())) texto = "sair";
   let cmd = texto.toLowerCase().trim();
   let tn = sn(texto);
   const ehComandoCurto = texto.length <= 80 && !/\n/.test(texto) && !Saber.isCode(texto);
@@ -1661,7 +1703,7 @@ async function rotear(texto) {
     falar("📥 Escolha o arquivo .json que você baixou com /basedados."); $("seletorBase").click(); return;
   }
   if (/^\/(auditar|erros)\b|^\/erro$/i.test(cmd) ||
-      /^(?:erros|auditar)$/i.test(tn) ||
+      /^(?:erros|auditar|deu erros|ver erros|mostrar erros)$/i.test(tn) ||
       /^(?:auditar|revisar|revisa|ver|verifica\w*|mostra\w*|analis\w*|list\w*|ach\w*|encontr\w*)(?:\s+todas?|\s+todos?)?(?:\s+(?:as|os))?(?:\s+(?:seus?|suas?))?\s+(?:erros|falhas|bugs)(?:\s+do\s+chat)?$/i.test(tn)) {
     rodarAuditoria(); return;
   }
@@ -2067,7 +2109,7 @@ async function enviar() {
 
   if (!arquivos.length) {
     if (/^(\/clear|clear|\/limpar|\/nova|nova conversa|limpar hist[oó]rico)$/i.test(texto)) { alvo = null; novaConversa(); return; }
-    if (/^(\/copiar|copiar chat|copiar conversa|copiar tudo)$/i.test(texto)) { alvo = null; copiarChatInteiro(); return; }
+    if (/^(\/copiar|copiar(?:\s+(?:a|as|o|os))?\s+(?:chat|conversa(?:\s+inteira)?|mensagens|msgs?|tudo)|extrair(?:\s+(?:a|as|o|os))?\s+(?:chat|conversa(?:\s+inteira)?|mensagens|msgs?))$/i.test(texto)) { alvo = null; copiarChatInteiro(); return; }
     if (/^(\/historico|\/histórico|histórico|historico)(\s+\d+)?$/i.test(texto)) { alvo = null; abrirHistorico(parseInt((texto.match(/\d+/) || [1])[0], 10) || 1); return; }
     if (/^(sobre|sobre a bach|vers[aã]o|sobre o app)$/i.test(texto)) { alvo = null; abrirSobre(); return; }
 
