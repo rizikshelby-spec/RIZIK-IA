@@ -1,6 +1,7 @@
-/* BACH AI 7.9 — SABER 7.6 (Busca Multi-Sites + Progresso Visível + Anti-Propaganda)
+/* BACH AI 7.9 — SABER 7.7 (Busca Multi-Sites + Progresso Visível + Anti-Propaganda)
  * - Busca em paralelo em Yahoo BR, Bing, DuckDuckGo, Wikipédia, Wikidata e BBC Brasil.
- * - Preserva 100% da leitura de códigos/links/GitHub e amplia filtros contra SEO spam e propagandas.
+ * - Exige relevância no título da Wikipédia antes de marcá-la como fonte primária.
+ * - Penaliza sites de conjugação/dicionário em perguntas práticas ("como ...").
  */
 
 const KB_KEY = "bach_conhecimento_v2";
@@ -71,6 +72,8 @@ function expandirGirias(t) {
     .replace(/\batualisado\b/g, "atualizado")
     .replace(/\bpeneu\b/g, "pneu")
     .replace(/\bcaburador\b/g, "carburador")
+    .replace(/\bcaburad([oa])\b/g, "carburad$1")
+    .replace(/\b(fitines|fitnes)\b/g, "fitness")
     .replace(/\bem cada\b/g, "em casa")
     .replace(/\bniva esperanca\b/g, "nova esperanca")
     .replace(/\bfletando\b/g, "flertando")
@@ -331,9 +334,9 @@ function limparConsulta(q) {
   const termosTodos = kw(n);
   const temAno = /\b(19|20)\d{2}\b/.test(n);
   const termosLimpos = termosAssunto.filter(w => !/^\d+$/.test(w));
-  const ehTutorial = /\b(como\s+(?:baixar|instalar|fazer|jogar|usar|criar|configurar|resolver|tirar|pegar|conseguir|emitir|solicitar|cortar|ganhar|atualizar|formatar|desbloquear|tunar|arrumar|consertar|preparar)|onde\s+(?:baixar|assistir|comprar|encontrar)|passo\s+a\s+passo|tutorial|receita\s+de|receitas\s+de)\b/.test(n) ||
+  const ehTutorial = /\b(como\s+(?:baixar|instalar|fazer|jogar|usar|criar|configurar|resolver|tirar|pegar|conseguir|emitir|solicitar|cortar|ganhar|atualizar|formatar|desbloquear|tunar|arrumar|consertar|preparar|carregar|recarregar|deixar|colar|revisar|estudar|limpar|proteger|cuidar|montar|decorar|enfeitar|cozinhar|economizar|ficar)|onde\s+(?:baixar|assistir|comprar|encontrar)|passo\s+a\s+passo|tutorial|receita\s+de|receitas\s+de)\b/.test(n) ||
     /\b(baixar|instalar|download|atestado|tunar|carburador|pneu|miojo)\b/.test(n);
-  const ehSaudeOuEfeito = /\b(faz\s+mal|faz\s+bem|saude|engorda|emagrece|vicia|sintomas|maleficios|beneficios|perigoso|mata|fratura|luxacao)\b/.test(n);
+  const ehSaudeOuEfeito = /\b(faz\s+mal|faz\s+bem|saude|engorda|emagrece|vicia|sintomas|maleficios|beneficios|perigoso|mata|fratura|luxacao|fitness)\b/.test(n);
   const ehListaOuRank = /\b(rank|ranking|top\s*\d*|parada|paradas|mais\s+(?:tocadas|ouvidas|vistas|assistidas|vendidas|jogadas|populares|famosas)|melhores|boas|bons|hits|sucessos|spotify|billboard|deezer|chart|charts)\b/.test(n);
   const ehOpiniao = ehListaOuRank || /\b(e bom|e boa|vale a pena|presta|critica|nota|legal|legais|recomenda|facil|barato|barata|baratos|comprar|preco|precos|custa|custam|motivo|motivos|por qual motivo|devo ter|deveria ter|por que ter|para que serve)\b/.test(n);
 
@@ -347,7 +350,7 @@ function limparConsulta(q) {
     ehListaOuRank,
     ehLancamento: /\b(lancou|lanca|lancar|lancamento|estreia|estreou|saiu|quando sai|recente|recentes|atualizado|de agora|chegando)\b/.test(n),
     ehOpiniao,
-    ehAtualidade: ehListaOuRank || /\b(eleic|ganhou|venceu|campeao|resultado|placar|atual|atuais|atualizado|atualmente|recente|recentes|de agora|esse ano|deste ano|2025|2026|presidente|governador|prefeito|melhor do mundo|bola de ouro|the best|ranking|artilheiro|time atual|onde joga|quanto custa|custa|preco|precos|chegando|brasileirao|barato|barata|baratos|comprar|alerta\s+(?:amarelo|laranja|vermelho|meteorologico|de\s+chuva)|inmet|defesa\s+civil)\b/.test(n) ||
+    ehAtualidade: ehListaOuRank || /\b(eleic|ganhou|venceu|campeao|resultado|placar|atual|atuais|atualizado|atualmente|recente|recentes|de agora|esse ano|deste ano|2025|2026|presidente|governador|prefeito|melhor do mundo|bola de ouro|the best|ranking|artilheiro|time atual|onde joga|quanto custa|custa|preco|precos|chegando|brasileirao|barato|barata|baratos|comprar|escala\s*5|5\s*x\s*2|5\s*por\s*2|jornada\s+de\s+trabalho|mudou\s+mesmo|reforma|alerta\s+(?:amarelo|laranja|vermelho|meteorologico|de\s+chuva)|inmet|defesa\s+civil)\b/.test(n) ||
       (!temAno && /\b(hoje|agora|ultimos|ultimas)\b/.test(n)),
     permiteAdulto: CONTEUDO_ADULTO.test(n),
     termos: termosAssunto.length ? termosAssunto : termosTodos,
@@ -420,7 +423,10 @@ async function wiki(q, qk, permiteAdulto = false, ehPessoa = false) {
     const extra = [...tkTitulo].filter(w => !alvo.has(w)).length;
     const exatoBonus = (cobTitulo >= 0.95 && extra === 0) ? 0.6 : 0;
     return { titulo: r.title, rank: i, cob, cobTitulo, hitsTitulo, extra, v: cob + exatoBonus + (i === 0 ? 0.12 : 0) - 0.12 * extra - i * 0.02 };
-  }).filter(c => c.cobTitulo >= minCobWiki || c.cob >= minCobWiki || (qk.length === 1 && c.hitsTitulo >= 1 && c.extra <= 1)).sort((a, b) => b.v - a.v);
+  }).filter(c => {
+    if (!ehPessoa && c.hitsTitulo === 0 && qk.length >= 2) return false;
+    return c.cobTitulo >= minCobWiki || c.cob >= minCobWiki || (qk.length === 1 && c.hitsTitulo >= 1 && c.extra <= 1);
+  }).sort((a, b) => b.v - a.v);
 
   let escolhidos = cand.slice(0, 2);
   if (escolhidos.length === 2 && escolhidos[0].cobTitulo >= 0.9 && escolhidos[0].extra === 0 && escolhidos[1].extra > 0 && qk.length <= 2) {
@@ -446,7 +452,7 @@ async function wiki(q, qk, permiteAdulto = false, ehPessoa = false) {
     }
     if (!permiteAdulto && CONTEUDO_ADULTO.test(texto.slice(0, 600))) return;
     out[n] = {
-      titulo: pg.title || c.titulo, texto, cob: c.cob,
+      titulo: pg.title || c.titulo, texto, cob: c.cob, cobTitulo: c.cobTitulo,
       url: "https://pt.wikipedia.org/wiki/" + encodeURIComponent((pg.title || c.titulo).replace(/ /g, "_"))
     };
   }));
@@ -465,7 +471,7 @@ async function wiki(q, qk, permiteAdulto = false, ehPessoa = false) {
         const tx2 = (pg2?.extract || "").slice(0, 60000);
         if (tx2 && !DESAMBIGUA.test(tx2.slice(0, 500))) {
           filtrados.push({
-            titulo: pg2.title || r2.title, texto: tx2, cob: 0.85,
+            titulo: pg2.title || r2.title, texto: tx2, cob: 0.85, cobTitulo: 0.85,
             url: "https://pt.wikipedia.org/wiki/" + encodeURIComponent((pg2.title || r2.title).replace(/ /g, "_"))
           });
         }
@@ -623,19 +629,21 @@ const pareceEspanhol = t => {
   return /\b(los|las|una|unos|unas|muy|pero|tambien|despues|ademas|mientras|aunque|segun|hacia|hasta|muchos|muchas|encuentran|propietarios|tironeos|perdida|combustible|dificultad|mantener|encendido|ralenti|continuacion|presenta|expertas|realizarlo|requiere|equipamiento|complejo|neumaticos|bujia|aceite|frenos|coche|coches|llanta|llantas|talleres|herramientas|paso a paso|a continuacion|se presenta|en el|en los|en las|de los|de las|es un|es una|para una|con una|al ralenti|no se requiere|y (?:los|las|el|un|una|su|para|con|en|se|no))\b/i.test(n);
 };
 
-function filtrar(links, qs, permiteAdulto = false, anoAtual = "", ehPessoa = false, ehNaoEnciclopedico = false) {
+function filtrar(links, qs, permiteAdulto = false, anoAtual = "", ehPessoa = false, ehNaoEnciclopedico = false, ehTutorial = false) {
   const ranq = links.filter(l => permiteAdulto || !CONTEUDO_ADULTO.test(l.titulo + " " + l.snippet + " " + l.url)).map(l => {
     const texto = l.titulo + " " + l.snippet;
     const k = new Set(kr(texto));
     const hits = [...qs].filter(w => k.has(w)).length;
     const ehWikiUrl = /wikipedia\.org|wikidata\.org/i.test(l.url);
+    const ehDicUrl = /dicio\.com|dicionariodebase|conjugacao\.com|sinonimos\.com|antonimos\.com|michaelis|priberam/i.test(l.url);
     const bonusPT = /pt\.wikipedia|\.br\/|brasilescola|todamateria|significados|mundoeducacao|bbc\.|g1\.globo|ge\.globo|uol|techtudo|canaltech|tudocelular|adorocinema|omelete|tecmundo|play\.google|apps\.apple|tuasaude|drauziovarella|minhavida|msdmanuals|carrodegaragem|bonopneus|motonline|mobiauto|quatrorodas|panelinha|tudogostoso|receiteria|cybercook|autoesporte|motor1|webmotors|buscape|zoom|magazineluiza|mercadolivre|amazon\.com\.br|letras\.mus|vagalume|kworb|billboard|rollingstone|tenhomaisdiscos|cnnbrasil|folha|tse\.jus|agenciabrasil|poder360|metropoles/i.test(l.url) ? 4 : 0;
     const penWikiOpiniao = (!ehPessoa && ehNaoEnciclopedico && ehWikiUrl) ? -35 : 0;
+    const penDicTutorial = (ehTutorial && ehDicUrl) ? -30 : 0;
     const penEn = (/en\.wikipedia/i.test(l.url) || pareceIngles(texto)) ? -12 : 0;
     const penEs = (/es\.wikipedia|\.es\/|\.mx\/|\.ar\/|\.co\/|\.cl\/|motodinamia|soymotero|mundomotero|formulamoto|todocircuito|autofacil|motorpasion/i.test(l.url) || pareceEspanhol(texto)) ? -15 : 0;
     const penBrainly = /brainly\.com\.br|passeidireto|respostas\.com/i.test(l.url) ? -7 : 0;
     const bonusAno = anoAtual && (texto.includes(anoAtual) || texto.includes(String(Number(anoAtual) - 1))) ? 3 : 0;
-    return { ...l, hits, v: hits * 2.5 + bonusPT + penWikiOpiniao + penEn + penEs + penBrainly + bonusAno };
+    return { ...l, hits, v: hits * 2.5 + bonusPT + penWikiOpiniao + penDicTutorial + penEn + penEs + penBrainly + bonusAno };
   });
 
   const minHits = qs.size >= 2 ? 2 : 1;
@@ -752,13 +760,13 @@ function saveKB(entry) {
   try {
     const kb = loadKB().filter(e => norm(e.q) !== norm(entry.q));
     kb.push(entry);
-    localStorage.setItem(KB_KEY, JSON.stringify(kb.slice(-50)));
+    localStorage.setItem(KB_KEY, JSON.stringify(kb.slice(-400)));
   } catch (e) { console.warn(e); }
 }
 
 function buscarConhecimento(texto) {
   const qn = expandirGirias(texto);
-  if (/\b(atualizado|atual|atuais|recente|recentes|agora|hoje|2025|2026|novo|novos|melhor do mundo|baixar|instalar|barato|baratos|comprar|preco|precos|custa|rank|ranking|top|boas|bons|eleic|ganhou)\b/.test(qn)) return null;
+  if (/\b(atualizado|atual|atuais|recente|recentes|agora|hoje|2025|2026|novo|novos|melhor do mundo|baixar|instalar|barato|baratos|comprar|preco|precos|custa|rank|ranking|top|boas|bons|eleic|ganhou|escala|mudou)\b/.test(qn)) return null;
   const qRaw = kwAssunto(texto);
   const qk = new Set(qRaw.map(radical));
   if (!qk.size || (qk.size === 1 && qRaw[0].length < 5)) return null;
@@ -778,7 +786,7 @@ function buscarConhecimento(texto) {
 
 /* ---------- Montar a resposta completa ---------- */
 
-const LIXO = /(cookie|copyright|©|todos os direitos|pol[ií]tica de privacidade|termos de uso|inscreva|assine|newsletter|clique aqui|leia mais|leia tamb[eé]m|compartilhe|whatsapp|facebook|instagram|login|cadastr|publicidade|an[uú]ncio|aceitar|menu principal|veja tamb[eé]m|ver tamb[eé]m|abaixo,?\s+voc[eê]\s+confere|confira (?:a seguir|abaixo|nossa lista|nosso top|os melhores)|fizemos uma lista|separamos (?:para|pra) voc[eê]|preparamos uma (?:lista|sele[çc][ãa]o)|pensando nisso,?\s+n[óo]s|vale a pena conferir|neste artigo|nesse post|esta produ[cç][aã]o pode ser|voc[eê] sabe\.?$|para entender como uma receita|dividida em tr[eê]s se[cç][oõ]es|import[aâ]ncia\s*:\s*seguir|prepara[cç][aã]o adequada\s*:|clique no nome do prato|vamos listar aqui as nossas melhores receitas|n[aã]o deixe de aproveitar|aproveite essas vantagens|baixe (?:o |nosso )?(?:app|aplicativo)|download gr[aá]tis|teste gr[aá]tis|fa[cç]a seu cadastro|cadastre-se|entre em contato|fale com (?:um )?especialista|continue lendo|neste guia completo|ao final deste artigo|curta e compartilhe|siga-nos|deixe seu coment[aá]rio|veja como fazer isso.*com os apps|ele fica ao lado da aula)/i;
+const LIXO = /(cookie|copyright|©|todos os direitos|pol[ií]tica de privacidade|termos de uso|inscreva|assine|newsletter|clique aqui|leia mais|leia tamb[eé]m|compartilhe|whatsapp|facebook|instagram|login|cadastr|publicidade|an[uú]ncio|aceitar|menu principal|veja tamb[eé]m|ver tamb[eé]m|abaixo,?\s+voc[eê]\s+confere|confira (?:a seguir|abaixo|nossa lista|nosso top|os melhores)|fizemos uma lista|separamos (?:para|pra) voc[eê]|preparamos uma (?:lista|sele[çc][ãa]o)|pensando nisso,?\s+n[óo]s|vale a pena conferir|neste artigo|nesse post|esta produ[cç][aã]o pode ser|voc[eê] sabe\.?$|para entender como uma receita|dividida em tr[eê]s se[cç][oõ]es|import[aâ]ncia\s*:\s*seguir|prepara[cç][aã]o adequada\s*:|clique no nome do prato|vamos listar aqui as nossas melhores receitas|n[aã]o deixe de aproveitar|aproveite essas vantagens|baixe (?:o |nosso )?(?:app|aplicativo)|download gr[aá]tis|teste gr[aá]tis|fa[cç]a seu cadastro|cadastre-se|entre em contato|fale com (?:um )?especialista|continue lendo|neste guia completo|ao final deste artigo|curta e compartilhe|siga-nos|deixe seu coment[aá]rio|veja como fazer isso.*com os apps|ele fica ao lado da aula|no v[íi]deo de hoje|bem-vindo ao|separei \d+ dicas|se liga!?$|pertence [àa] primeira conjuga[cç][aã]o|termina em -ar\b|a interpreta[cç][aã]o de \w+ depende|os equivalentes mais adequados|deixar para depois:|deixar para l[áa]:|deixar passar:|deixar em paz:)/i;
 
 const BIOGRAFIA_LEAD_RE = /\b(é um personagem fict[íi]cio|é uma personagem fict[íi]cia|é um influenciador|é uma influenciadora|é um youtuber|é um ator|é uma atriz|é um cantor|é uma cantora|é um futebolista|mais conhecido por)\b|\([A-Za-zÀ-ÿ\s]+,\s*\d{1,2}\s+de\s+[a-zç]+\s+de\s+\d{4}\)/i;
 
@@ -917,7 +925,7 @@ function compor(q, fontes, n = 8, permiteAdulto = false, ehAtual = false, anoAtu
   return { texto: t, corpo, conf, usados: usados.slice(0, 4) };
 }
 
-const PALAVRAS_GENERICAS_SOLTAS = /^(serve|fazer|falar|dizer|diga|diz|ver|ter|ir|vir|dar|saber|poder|poderia|podia|deveria|posso|mandar|mando|aprofunde|aprofundar|querer|achar|ficar|melhorar|comecar|mudar|trocar|continuar|audio|rir|travou|arrumar|esqueceu|lembra|perguntando|pergunto|respondi|respondeu|entendeu|entendi|certo|errado|errada|chega|chegando|amanha|ontem|fofoca|fofocas|gerar|resumiu|escrevi|assunto|bom|boa|bons|boas|ruim|ruins|algo|coisa|coisas|motivo|resolva|analisa|analiza|precos|preco|modelos|sair)$/;
+const PALAVRAS_GENERICAS_SOLTAS = /^(serve|fazer|falar|dizer|diga|diz|ver|ter|ir|vir|dar|saber|poder|poderia|podia|deveria|posso|mandar|mando|aprofunde|aprofundar|querer|achar|ficar|melhorar|comecar|mudar|trocar|continuar|audio|rir|travou|arrumar|esqueceu|lembra|perguntando|pergunto|respondi|respondeu|entendeu|entendi|certo|errado|errada|chega|chegando|amanha|ontem|fofoca|fofocas|gerar|resumiu|escrevi|assunto|bom|boa|bons|boas|ruim|ruins|algo|coisa|coisas|motivo|resolva|analisa|analiza|precos|preco|modelos|sair|guarda|memoria|cola|ganho)$/;
 
 async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}) {
   const qn = expandirGirias(q);
@@ -978,8 +986,8 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
       ]);
       const artA = wA.status === "fulfilled" ? wA.value.artigos?.[0] : null;
       const artB = wB.status === "fulfilled" ? wB.value.artigos?.[0] : null;
-      if (artA) fontes.push({ nome: "Wikipédia: " + artA.titulo, dominio: "Wikipédia", url: artA.url, frases: paragrafos(artA.texto).slice(0, 180), wiki: true, primario: true, tituloStems: new Set(kr(artA.titulo)) });
-      if (artB) fontes.push({ nome: "Wikipédia: " + artB.titulo, dominio: "Wikipédia", url: artB.url, frases: paragrafos(artB.texto).slice(0, 180), wiki: true, primario: true, tituloStems: new Set(kr(artB.titulo)) });
+      if (artA) fontes.push({ nome: "Wikipédia: " + artA.titulo, dominio: "Wikipédia", url: artA.url, frases: paragrafos(artA.texto).slice(0, 180), wiki: true, primario: artA.cobTitulo >= 0.5, tituloStems: new Set(kr(artA.titulo)) });
+      if (artB) fontes.push({ nome: "Wikipédia: " + artB.titulo, dominio: "Wikipédia", url: artB.url, frases: paragrafos(artB.texto).slice(0, 180), wiki: true, primario: artB.cobTitulo >= 0.5, tituloStems: new Set(kr(artB.titulo)) });
     } catch {}
   }
 
@@ -995,7 +1003,7 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
         desambigInfo = resWiki.value.desambigInfo;
         resWiki.value.artigos.forEach((p, i) => fontes.push({
           nome: "Wikipédia: " + p.titulo, dominio: "Wikipédia", url: p.url, frases: paragrafos(p.texto).slice(0, 450), wiki: true,
-          primario: i === 0 && p.cob >= (qk.length >= 2 ? 0.85 : 0.5), tituloStems: new Set(kr(p.titulo))
+          primario: i === 0 && (p.cobTitulo ?? 0) >= 0.5 && p.cob >= (qk.length >= 2 ? 0.85 : 0.5), tituloStems: new Set(kr(p.titulo))
         }));
       }
       if (resWD.status === "fulfilled" && !fontes.length && resWD.value.length) {
@@ -1044,7 +1052,7 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
     } catch (e) { console.warn("web2", e); }
   }
 
-  links = filtrar(links, qs, info.permiteAdulto, info.ehAtualidade ? anoAtual : "", info.ehPessoa, ehNaoEnciclopedico);
+  links = filtrar(links, qs, info.permiteAdulto, info.ehAtualidade ? anoAtual : "", info.ehPessoa, ehNaoEnciclopedico, info.ehTutorial);
   const webFontes = links.map(l => ({ nome: host(l.url), dominio: host(l.url), url: l.url, frases: l.snippet ? [l.snippet] : [] }));
   fontes.push(...webFontes);
 
