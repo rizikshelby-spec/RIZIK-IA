@@ -1,6 +1,6 @@
 /* BACH AI 7.9 — RESOLVEDOR DE CONTEXTO E CO-REFERÊNCIA TURBINADO
- * - Resolve respostas curtas como "Celular", "Computador", "Iniciante", "Do zero", "Dá um exemplo", "Prós e contras".
- * - Preserva 100% os fluxos de moto/carro/localização/listas/YouTube/GitHub/culinária/preços.
+ * - Resolve respostas curtas como "Celular", "Computador", "Iniciante", "Do zero", "Queria comer".
+ * - Evita falsos positivos de clima ("tempo para casa") e loops com "sim" após fallback.
  */
 
 import { GerenciadorDialogo } from "./gerenciador_dialogo.js?v=78";
@@ -88,6 +88,19 @@ function resolver(raw, ctx = {}) {
   const t = norm(s);
   if (!t) return null;
 
+  // Evita que frases como "tempo para casa" caiam na busca de cidade do clima (Casablanca!)
+  if (/^(?:tempo|previsao)\s+(?:para|pra|de|em|no|na)\s+(?:casa|trabalho|mim|nos|voce|frio|calor|chuva|estudar|dormir|comer|pensar|resolver)$/.test(t)) {
+    return {
+      respostaDireta: "🌤️ Se você quer a previsão do tempo da sua região, me diga o nome da **cidade** (ex.: `clima em Curitiba` ou `tempo em São Paulo`).",
+      origem: "🌤️ clareza de cidade"
+    };
+  }
+
+  // Pedido curto de comida ("queria comer" / "to com fome")
+  if (/^(?:eu\s+)?(?:queria|quero|preciso|tava com vontade de|to com vontade de)\s+comer(?:\s+algo|\s+alguma coisa)?$/.test(t)) {
+    return { reescrever: "o que comer hoje" };
+  }
+
   const est = GerenciadorDialogo.getEstado();
 
   // 1) Voltar para o assunto anterior na pilha
@@ -121,7 +134,7 @@ function resolver(raw, ctx = {}) {
     }
   }
 
-  // 2.5) Resposta curta de contexto para estudo/programação (corrige bug "Celular" / "PC" / "Do zero")
+  // 2.5) Resposta curta de contexto para estudo/programação
   const respProg = resolverRespostaCurtaProgramacaoOuEstudo(t, est);
   if (respProg) return respProg;
 
@@ -171,8 +184,8 @@ function resolver(raw, ctx = {}) {
     return { reescrever: "preço de " + est.assunto };
   }
 
-  // 6) Perguntas curtas de continuação (pesquisa, raciocínio, YouTube, GitHub)
-  if (est.assunto && t.split(" ").length <= 5) {
+  // 6) Perguntas curtas de continuação (sem prender "sim" após fallback/clima)
+  if (est.assunto && t.split(" ").length <= 5 && !/\b(voce|vc|tu|bach)\b/.test(t)) {
     if (/^(?:pesquis\w*|procur\w*|busc\w*)(?:\s+(?:sobre|isso|mais))?$/.test(t)) {
       return { reescrever: "pesquise sobre " + est.assunto };
     }
