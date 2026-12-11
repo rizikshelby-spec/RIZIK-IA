@@ -1,5 +1,6 @@
 /* BACH AI 7.9 — EDITOR ADM BLINDADO, VALIDAÇÃO PRÉ-COMMIT, ROLLBACK & PACOTE .TXT
  * - Atualizado para 52 módulos (inclui #50 auto_reparo.js, #51 raciocinio_ia.js e #52 evolucao_adm.js).
+ * - Corrige /ghconfig com 1 argumento para orientar em vez de dar comando desconhecido.
  * - Valida sintaxe estrutural JS/JSON/HTML, bloqueia segredos antes do GitHub e exporta tudo em .txt.
  */
 
@@ -336,7 +337,7 @@ async function gerarPacoteTxt(passo = () => {}) {
 function menuLista() {
   const gh = getGH();
   return "🛠️ **EDITOR DE MÓDULOS (MODO ADM)**\n" +
-    (gh ? "🟢 GitHub conectado: `" + gh.repo + "` (branch `" + gh.branch + "`" + (gh.fixo ? " • salvo fixo" : " • sessão") + ")\n\n" : "🟡 GitHub ainda não conectado (use `/ghconfig usuario/repo TOKEN` para publicar automático; sem isso, gero o arquivo pronto para baixar).\n\n") +
+    (gh ? "🟢 GitHub conectado: `" + gh.repo + "` (branch `" + gh.branch + "`" + (gh.fixo ? " • salvo fixo" : " • sessão") + ")\n\n" : "🟡 GitHub ainda não conectado (use `/ghconfig usuario/repositorio SEU_TOKEN_GITHUB` para publicar automático; sem isso, gero o arquivo pronto para baixar).\n\n") +
     "Escolha o número do arquivo que quer trocar ou `0` para criar um novo:\n\n" +
     "**0.** ➕ Criar um novo módulo/arquivo\n" +
     MODULOS_SITE.map((m, i) => "**" + (i + 1) + ".** `" + m + "`").join("\n") +
@@ -424,29 +425,37 @@ function comandoConfig(raw, isAdm) {
     return { handled: true, texto: "🔌 Conexão com o GitHub removida deste aparelho." };
   }
 
-  const m = t.match(/^\/ghconfig(?:\s+(\S+)\s+(\S+)(?:\s+(\S+))?(?:\s+(fixo))?)?$/i);
-  if (m) {
-    if (!isAdm) return { handled: true, secret: Boolean(m[2]), texto: "🔒 Comando exclusivo de administrador." };
-    if (!m[1] || !m[2]) {
+  if (/^\/ghconfig\b/i.test(t)) {
+    const partes = t.split(/\s+/);
+    if (!isAdm) return { handled: true, secret: partes.length >= 3, texto: "🔒 Comando exclusivo de administrador." };
+
+    const m = t.match(/^\/ghconfig(?:\s+(\S+)\s+(\S+)(?:\s+(\S+))?(?:\s+(fixo))?)?$/i);
+    if (!m || !m[1] || !m[2]) {
       const atual = getGH();
       return {
         handled: true,
         texto: "⚙️ **Configurar publicação direta no GitHub (ADM):**\n" +
           (atual ? "• Atual: `" + atual.repo + "` (branch `" + atual.branch + "`" + (atual.fixo ? ", salvo fixo" : ", só nesta sessão") + ")\n" : "• Ainda não configurado.\n") +
-          "Use: `/ghconfig usuario/repositorio SEU_TOKEN`\n" +
-          "*(Opcional: passe outra branch antes de publicar em produção: `/ghconfig usuario/repo TOKEN teste`.)*\n" +
+          "\nEnvie **tudo na mesma linha** (usuário/repositório + token do GitHub juntos):\n" +
+          "`/ghconfig usuario/repositorio SEU_TOKEN_GITHUB`\n" +
+          "*(Opcional: passe a branch ou `fixo` no final: `/ghconfig usuario/repo TOKEN main fixo`.)*\n" +
           "Para remover: `/ghsair`"
       };
     }
+
     const repo = m[1].trim(), token = m[2].trim(), branch = (m[3] || "main").trim(), fixo = Boolean(m[4]);
     if (!RE_REPO.test(repo) || repo.includes("..") || !RE_BRANCH.test(branch) || branch.includes("..") || token.length < 10) {
-      return { handled: true, secret: true, texto: "Confira o formato: `/ghconfig usuario/repositorio SEU_TOKEN`" };
+      return {
+        handled: true,
+        secret: true,
+        texto: "⚠️ Formato inválido! Mande o repositório com barra (`usuario/repositorio`) e o token real na mesma linha:\n`/ghconfig seu-usuario/seu-repo SEU_TOKEN_GITHUB`"
+      };
     }
     setGH(repo, token, branch, fixo);
     return {
       handled: true,
       secret: true,
-      texto: "✅ GitHub conectado (`" + repo + "` • branch `" + branch + "` • " + (fixo ? "salvo fixo" : "sessão segura") + ")!\nAgora quando usar `/editar` ou `/evoluir`, eu valido a sintaxe e salvo backup para `/desfazer_edicao`."
+      texto: "✅ GitHub conectado (`" + repo + "` • branch `" + branch + "` • " + (fixo ? "salvo fixo" : "sessão segura") + ")!\nAgora quando usar `/editar` ou `/evoluir`, eu valido a sintaxe, publico direto no GitHub e salvo backup para `/desfazer_edicao`."
     };
   }
   return null;
@@ -591,7 +600,7 @@ async function processar(raw, isAdm, passo = () => {}) {
 
     return {
       texto: "📦 Código de **`" + arquivoAlvo + "`** validado (" + codigoLimpo.split("\n").length + " linhas)!\n\n" +
-        "💡 Para publicar **direto no GitHub sem sair do chat**, configure uma vez com:\n`/ghconfig usuario/repositorio SEU_TOKEN`\n\nPor enquanto, você pode baixar ou copiar no cartão abaixo:",
+        "💡 Para publicar **direto no GitHub sem sair do chat**, configure uma vez com:\n`/ghconfig usuario/repositorio SEU_TOKEN_GITHUB`\n\nPor enquanto, você pode baixar ou copiar no cartão abaixo:",
       arquivo: arquivoAlvo,
       codigo: codigoLimpo
     };
@@ -651,7 +660,7 @@ function ajudaComandos(isAdm) {
   if (isAdm) {
     out += "\n\n👑 **COMANDOS DE ADMINISTRADOR:**\n" +
       "• **Menu ☰ → 🚨 Erros do Público** — ver, buscar, selecionar, excluir ou copiar todos os erros\n" +
-      "• `/evoluir` (`status`, `aprovar`, `recusar`) — analisa erros, pesquisa na web e propõe melhorias no GitHub\n" +
+      "• `/evoluir` (`status`, `erros`, `aprovar`, `recusar`, `limpar`) — lê todos os erros do sistema, audita os módulos e propõe melhorias no GitHub\n" +
       "• `/admsenha SENHA` e `/adm SENHA` — senha ADM com hash SHA-256 (`sai do adm` para sair)\n" +
       "• `/nuvem status` • `/nuvem https://seu-worker.workers.dev` — nuvem gratuita Cloudflare D1\n" +
       "• `/erroremoto https://ntfy.sh/canal` — receber erros de outros aparelhos\n" +
