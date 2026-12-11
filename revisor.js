@@ -1,6 +1,7 @@
-/* BACH AI 7.6 — REVISOR FIEL BLINDADO (Ortografia, Sílabas, Código e Avaliação de Sites)
- * Remove strings, template literals, regexes e comentários antes de auditar código JS.
- * Ignora limpeza segura .innerHTML = "" para evitar falsos positivos.
+/* BACH AI 7.9 — REVISOR FIEL BLINDADO (Ortografia, Sílabas, Código e Avaliação de Sites)
+ * - Protege URLs (https://..., www....) e e-mails durante a revisão ortográfica.
+ * - Remove strings, template literals, regexes e comentários antes de auditar código JS.
+ * - Ignora limpeza segura .innerHTML = "" para evitar falsos positivos.
  */
 
 const VOGAIS = "aáàâãeéêiíoóôõuúüy";
@@ -165,8 +166,15 @@ function revisarPortugues(texto) {
   const orig = String(texto || "").trim().slice(0, 20000);
   if (!orig) return "📝 Cole o texto depois de `/revisar` para eu revisar cada erro!";
 
+  const tokensProtegidos = [];
+  const mascarado = orig.replace(/(?:https?:\/\/\S+|www\.\S+|[^\s@]+@[^\s@]+\.[^\s@]+)/gi, m => {
+    const id = tokensProtegidos.length;
+    tokensProtegidos.push(m);
+    return "__MASK" + id + "__";
+  });
+
   const erros = [];
-  let corrigido = orig;
+  let corrigido = mascarado;
 
   for (const [re, sub, desc] of REGRAS_PT) {
     if (re.test(corrigido)) {
@@ -192,17 +200,20 @@ function revisarPortugues(texto) {
     erros.push("• A frase começa com **letra minúscula**.");
     corrigido = corrigido.charAt(0).toUpperCase() + corrigido.slice(1);
   }
-  if (/[A-Za-zÀ-ÿ0-9]$/.test(corrigido) && corrigido.split(/\s+/).length >= 4) {
+  if (/[A-Za-zÀ-ÿ0-9]$/.test(corrigido) && !/__MASK\d+__$/.test(corrigido) && corrigido.split(/\s+/).length >= 4) {
     erros.push("• Faltou **pontuação final** (`.`, `?` ou `!`).");
     corrigido += ".";
   }
 
-  const palavras = orig.split(/\s+/).map(w => w.replace(/[^a-záàâãéêíóôõúüç]/gi, "")).filter(w => w.length >= 4);
+  const semMascaras = mascarado.replace(/__MASK\d+__/g, " ");
+  const palavras = semMascaras.split(/\s+/).map(w => w.replace(/[^a-záàâãéêíóôõúüç]/gi, "")).filter(w => w.length >= 4);
   for (const p of palavras) {
     if (/[bcdfghjklmnpqrstvwxz]{4,}/i.test(p)) {
       erros.push("• Palavra suspeita **“" + p + "”** (muitas consoantes seguidas; sílabas: `" + separarSilabaPalavra(p) + "`).");
     }
   }
+
+  corrigido = corrigido.replace(/__MASK(\d+)__/g, (_, i) => tokensProtegidos[Number(i)] || "");
 
   if (!erros.length) {
     return "✅ **Revisão de texto:** não encontrei erros óbvios de ortografia, espaçamento ou pontuação!\n\n" +
