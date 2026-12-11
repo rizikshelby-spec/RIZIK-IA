@@ -223,6 +223,7 @@ textarea#entrada{flex:1;min-width:0;min-height:38px;padding:8px 8px;border:0;bor
   <button data-acao="copiarChat">📋 Copiar conversa inteira</button>
   <button data-acao="auditar">🩺 Auditar erros do chat</button>
   <button data-acao="autoreparo">🛡️ Auto-Reparo 24h</button>
+  <button data-acao="evoluirAdm" id="menuEvoluirAdm" hidden>🧬 Auto-Evolução ADM</button>
   <button data-acao="errosAdm" id="menuErrosAdm" hidden>🚨 Erros do Público (0)</button>
   <div class="msep"></div>
   <button data-acao="sobre">ℹ️ Sobre a BACH AI</button>
@@ -239,6 +240,7 @@ textarea#entrada{flex:1;min-width:0;min-height:38px;padding:8px 8px;border:0;bor
     </div>
 
     <button class="dbtn admErr" data-d="errosAdm" id="drawerErrosAdm" hidden>🚨 Erros do Público (0)</button>
+    <button class="dbtn" data-d="evoluirAdm" id="drawerEvoluirAdm" hidden>🧬 Auto-Evolução ADM</button>
 
     <div class="dsec">Conversas e Arquivos</div>
     <button class="dbtn" data-d="nova">➕ Nova conversa</button>
@@ -259,7 +261,7 @@ textarea#entrada{flex:1;min-width:0;min-height:38px;padding:8px 8px;border:0;bor
     <div class="dinfo">
       <b>Criador:</b> Rizik<br>
       <b>Versão:</b> 7.9<br>
-      100% Própria • 51 módulos: Auto-Reparo 24h, Motor Cognitivo, Diálogo Contínuo, YouTube, GitHub e Pesquisa Multi-Motores.
+      100% Própria • 52 módulos: Auto-Evolução ADM, Auto-Reparo 24h, Motor Cognitivo, Diálogo Contínuo, YouTube, GitHub e Pesquisa Multi-Motores.
     </div>
   </aside>
 </div>
@@ -372,14 +374,14 @@ textarea#entrada{flex:1;min-width:0;min-height:38px;padding:8px 8px;border:0;bor
 <script type="module">
 const falhas = [];
 const modStatus = [];
-async function loadMod(nome, path) {
+async function loadMod(nome, path, opcional = false) {
   try {
     const m = await import(path);
     modStatus.push({ nome, ok: true });
     return m;
   } catch (e) {
     console.error("Erro no módulo " + nome, e);
-    falhas.push(nome + " (" + (e.message || "erro") + ")");
+    if (!opcional) falhas.push(nome + " (" + (e.message || "erro") + ")");
     modStatus.push({ nome, ok: false });
     return {};
   }
@@ -389,7 +391,7 @@ const [
   mBrain, mSaber, mProg, mArq, mMente, mFatos,
   mConv, mDic, mHist, mBase, mReg, mLLM, mAv,
   mAuto, mRev, mEd, mErros, mVoz, mExec, mNeural, mNLU, mFusao, mUniv,
-  mDST, mRes, mConst, mReparo, mRac
+  mDST, mRes, mConst, mReparo, mRac, mEvol
 ] = await Promise.all([
   loadMod("brain.js", "./brain.js?v=78"),
   loadMod("saber.js", "./saber.js?v=78"),
@@ -418,10 +420,10 @@ const [
   loadMod("resolvedor_contexto.js", "./resolvedor_contexto.js?v=78"),
   loadMod("construtor_respostas.js", "./construtor_respostas.js?v=78"),
   loadMod("auto_reparo.js", "./auto_reparo.js?v=78"),
-  loadMod("raciocinio_ia.js", "./raciocinio_ia.js?v=78")
+  loadMod("raciocinio_ia.js", "./raciocinio_ia.js?v=78"),
+  loadMod("evolucao_adm.js", "./evolucao_adm.js?v=78", true)
 ]);
-
-const RizikBrain = mBrain.RizikBrain || { think: () => ({ handled: false }), learn: () => {}, remember: () => {}, recall: () => null, logTopic: () => {}, getRecentTopics: () => [], getProfile: () => ({}), getStats: () => ({ examples: 0, synonyms: 0, facts: 0, notes: 0 }), searchMemory: () => [], updateTone: () => ({ mood: "neutro", score: 0 }), getMood: () => ({ mood: "neutro", score: 0, humorAllowed: false }), getSessionState: () => ({}), updateSessionState: () => ({}), resetSessionState: () => {} };
+  const RizikBrain = mBrain.RizikBrain || { think: () => ({ handled: false }), learn: () => {}, remember: () => {}, recall: () => null, logTopic: () => {}, getRecentTopics: () => [], getProfile: () => ({}), getStats: () => ({ examples: 0, synonyms: 0, facts: 0, notes: 0 }), searchMemory: () => [], updateTone: () => ({ mood: "neutro", score: 0 }), getMood: () => ({ mood: "neutro", score: 0, humorAllowed: false }), getSessionState: () => ({}), updateSessionState: () => ({}), resetSessionState: () => {} };
 const Saber = mSaber.Saber || { urlsEm: () => [], isCode: () => false, lerTexto: t => t, buscarConhecimento: () => null, summarize: () => [], pesquisaProfunda: async () => { throw new Error("saber.js indisponível"); }, lerLink: async () => { throw new Error("saber.js indisponível"); } };
 const Prog = mProg.Prog || { humor: () => null, responder: () => null, desconhecido: () => "Não entendi isso." };
 const Arquivos = mArq.Arquivos || { comando: () => null, salvar: a => ({ nome: a.nome || "arquivo", pasta: a.pasta || "Textos" }), lerMidia: async () => { throw new Error("arquivos.js indisponível"); }, buscarRAG: () => [], obterTextoCompleto: () => null, total: () => 0 };
@@ -455,6 +457,7 @@ const AutoReparo = mReparo.AutoReparo || {
   registrarModulosCarregados: () => {},
   iniciarMonitorProcessamento: () => {},
   finalizarMonitorProcessamento: () => {},
+  aprenderSemRemover: () => false,
   gerarRelatorio: () => "auto_reparo.js indisponível",
   comando: () => null
 };
@@ -462,6 +465,10 @@ const RaciocinioIA = mRac.RaciocinioIA || {
   processar: () => null,
   verificarERefinarFala: t => t,
   comando: () => null
+};
+const EvolucaoADM = mEvol?.EvolucaoADM || {
+  ativo: () => false,
+  comando: async () => null
 };
 const FusaoEstilo = mFusao.FusaoEstilo || {
   SUGESTOES_INICIAIS: [
@@ -604,8 +611,11 @@ function atualizarBadge() {
   if (du) du.textContent = modoCriador ? "👑 Criador Rizik conectado" : "Criada por Rizik • Gratuita";
   const qtdErr = ErrosADM.contar();
   const btnD = $("drawerErrosAdm"), btnM = $("menuErrosAdm");
+  const btnEvD = $("drawerEvoluirAdm"), btnEvM = $("menuEvoluirAdm");
   if (btnD) { btnD.hidden = !modoCriador; btnD.textContent = "🚨 Erros do Público (" + qtdErr + ")"; }
   if (btnM) { btnM.hidden = !modoCriador; btnM.textContent = "🚨 Erros do Público (" + qtdErr + ")"; }
+  if (btnEvD) btnEvD.hidden = !modoCriador;
+  if (btnEvM) btnEvM.hidden = !modoCriador;
 }
 
 function registrarErroPublico(tipo, entrada, resposta, motivo) {
@@ -848,7 +858,7 @@ function renderBoasVindas() {
 const ehTemaRuido = s => {
   const str = String(s || "").trim();
   if (str.length > 75 || /,/.test(str) || /\*$/.test(str)) return true;
-  return /^(?:oi|ola|olá|bom dia|boa tarde|boa noite|tudo bem|entendi|ok|okay|certo|legal|sair|erros?|errado|errada|oxe|ue|uai|resolva|analisa|analiza|isso e bom|e bom|mano|respondeu certo|de forma direta|oq vc nao pegou|vc falou o certo|raiada|liga leve|mostra a localizacao|sua mae|quero testar|vc fez a pesquisa nele)$/i.test(str);
+  return /^(?:oi|ola|olá|bom dia|boa tarde|boa noite|tudo bem|entendi|ok|okay|certo|legal|sair|saor|saior|erros?|deu erros?|errado|errada|oxe|ue|uai|resolva|analisa|analiza|isso e bom|e bom|mano|respondeu certo|de forma direta|oq vc nao pegou|vc falou o certo|raiada|liga leve|mostra a localizacao|sua mae|quero testar|vc fez a pesquisa nele|to te respondendo nessa|mas ja falei|ja falei|guarda na memoria|salva na memoria|cola la|vc pode colar la|extrair conversa|ela nao mantem uma conversa|oq eu ganho com isso|nao ele nao ta consciente|nah)$/i.test(str);
 };
 
 function falar(texto, tipo = "bot", origem = "", forcar = false, cit = "") {
@@ -912,10 +922,12 @@ function falar(texto, tipo = "bot", origem = "", forcar = false, cit = "") {
       const semCod = textoFinal.replace(RE_BLOCO_RM, "").replace(/https?:\/\/\S+/g, "").trim();
       const linhas = semCod.split(/\n+/).map(l => l.trim()).filter(Boolean);
       const perg = [...linhas].reverse().find(l => /\?/.test(l)) || "";
-      const ehFallbackBot = /O que foi\?|Me diga rapidinho|Qual comando ou pergunta|quer continuar nesse assunto|não ficou claro o que você quer|O que não saiu certo\?|Percebi que algo falhou|Pode me dar só mais um detalhe|Não captei toda a ideia ainda|Me diga mais detalhes do que você precisa|Não peguei o assunto completo|Não entendi o sentido|Não captei como|Faltou um pouco de contexto|Não peguei direito o que você quis dizer|me diga um pouquinho mais do que você quer ver sobre essa parte|o que você quer saber ou ajustar exatamente a partir dela|Ainda estamos (?:decidindo )?entre|Seguindo no assunto de|Estamos em \*\*[^*]+\*\*|Sobre \*\*[^*]+\*\*: você quer que eu explique|Percebi várias teclas soltas|Essa resposta não acertou/i.test(textoFinal);
+      const ehFallbackBot = /O que foi\?|Me diga rapidinho|Qual comando ou pergunta|quer continuar nesse assunto|não ficou claro o que você quer|O que não saiu certo\?|Percebi que algo falhou|Não consegui responder isso melhor|Pode me dar só mais um detalhe|Não captei toda a ideia ainda|Me diga mais detalhes do que você precisa|Não peguei o assunto completo|Não entendi o sentido|Não captei como|Faltou um pouco de contexto|Não peguei direito o que você quis dizer|me diga um pouquinho mais do que você quer ver sobre essa parte|o que você quer saber ou ajustar exatamente a partir dela|Ainda estamos (?:decidindo )?entre|Seguindo no assunto de|Estamos em \*\*[^*]+\*\*|Sobre \*\*[^*]+\*\*: você quer que eu explique|Percebi várias teclas soltas|Essa resposta não acertou/i.test(textoFinal);
       const botIntent =
         /Qual categoria você quer agora\?/i.test(textoFinal) ? "pediu_categoria_rec" :
         /CLIMA:|PREVISÃO \(7 DIAS\)/i.test(textoFinal) ? "clima" :
+        /SIMULADO \(|QUIZ —/i.test(textoFinal) ? "estudo" :
+        /EMERGÊNCIA|Primeiros Socorros|Suspeita de Fratura/i.test(textoFinal) ? "saude" :
         /Animes (?:recomendados|encontrados)|Filmes (?:recomendados de|muito bem avaliados)|Séries (?:encontradas|recomendadas)|Recomendações de|Músicas boas para ouvir/i.test(textoFinal) ? "recomendacao" :
         /Comidas|Receita|Modo de Preparo|COMO FAZER MIOJO|Miojo|Strogonoff|Lámen|Pad Thai|Shawarma|Ceviche|Tacos|Curry|Baião/i.test(textoFinal) ? "culinaria" :
         /Análise (?:Equilibrada|Concreta|de Decisão)|Comparação Estruturada|Diagnóstico Passo a Passo|Plano Prático para|Como evoluir em|Prós e contras/i.test(textoFinal) ? "analise" :
@@ -942,8 +954,7 @@ function falar(texto, tipo = "bot", origem = "", forcar = false, cit = "") {
   }
   if (tipo === "bot" && (lerAuto || modoAtual === "voz")) Voz.ler(textoFinal);
 }
-
-function restaurar() {
+  function restaurar() {
   history = history.slice(-120);
   for (const h of history) {
     if (!h || typeof h.text !== "string") continue;
@@ -972,6 +983,7 @@ async function copiarChatInteiro() {
 }
 
 function rodarAuditoria() {
+  ultimoTema = null; Mente.limparTema?.();
   const rel = AutoCorretor.auditarChat(history, modoCriador);
   falar(rel, "bot", "🩺 auditoria", true);
 }
@@ -1075,9 +1087,9 @@ function abrirSobre() {
   const nov = mk("div", "scard");
   nov.innerHTML =
     "<b>✨ Novidades da v" + escHtml(APP_VER) + ":</b><br>" +
+    "• <b>Auto-Evolução ADM (#52):</b> analisa erros reais, pesquisa na web, monta melhorias nos módulos e pede permissão no ADM antes de publicar<br>" +
     "• <b>Sentinela Auto-Reparo 24h (#50):</b> verifica e repara storage, JSON, histórico, DST e blocos de código continuamente<br>" +
-    "• <b>Motor Cognitivo (#51):</b> decomposição de intenção e respostas lapidadas no estilo natural e estruturado<br>" +
-    "• <b>51 módulos unificados:</b> diálogo contínuo corrigido, YouTube, GitHub, mídias livres e pesquisa anti-propaganda";
+    "• <b>52 módulos unificados:</b> diálogo contínuo blindado, YouTube, GitHub, mídias livres e pesquisa anti-propaganda";
 
   const dados = mk("div", "scard");
   dados.innerHTML =
@@ -1145,7 +1157,8 @@ async function clima(cidade) {
       return;
     }
     try { localStorage.setItem("bach_cidade", l.name); } catch {}
-    RizikBrain.logTopic("clima em " + l.name);
+    ultimoTema = "clima em " + l.name;
+    RizikBrain.logTopic(ultimoTema);
     passo("🌡️ Buscando a previsão de " + l.name + "...");
     const p = new URLSearchParams({
       latitude: l.latitude, longitude: l.longitude,
@@ -1203,6 +1216,7 @@ async function noticias(q) {
   try {
     const itens = await Saber.web?.(q + " hoje") || [];
     if (!itens.length) throw new Error("vazio");
+    ultimoTema = "notícias";
     RizikBrain.logTopic("notícias");
     falar("📰 **Manchetes de " + new Date().toLocaleDateString("pt-BR") + ":**\n\n" + itens.slice(0, 6).map(x => "• **" + x.titulo + "**" + (x.snippet ? "\n  " + x.snippet.slice(0, 180) : "")).join("\n\n"), "bot", "🌐 notícias");
     itens.slice(0, 6).forEach(x => { try { criarResultado(new URL(x.url).hostname.replace(/^www\./, ""), "", x.url); } catch {} });
@@ -1220,6 +1234,7 @@ async function pesquisaProfunda(q, fundo = true, salvarArquivo = false, optsExtr
   let deuFato = false;
   if (!optsExtra.aprofundar && /\b(piadas?|humor|engra[cç]ad[oa]s?)\b/i.test(q)) {
     const pResp = SkillRouter.handle("piada");
+    ultimoTema = null; Mente.limparTema?.();
     falar(pResp?.texto || ("😄 " + Prog.humor("conta uma piada")), "bot", "😄 piada interativa");
     return;
   }
@@ -1261,7 +1276,6 @@ async function pesquisaProfunda(q, fundo = true, salvarArquivo = false, optsExtr
       fatosFn: Fatos.responder,
       sabedoriaFn: SabedoriaUniversal.handle,
       raciocinioFn: RaciocinioIA.processar,
-      conversaFn: Conversa.responder,
       dicFn: Dic,
       pesquisaFn: Saber.pesquisaProfunda,
       passo,
@@ -1283,7 +1297,8 @@ async function pesquisaProfunda(q, fundo = true, salvarArquivo = false, optsExtr
     falar(msgErr);
   }
 }
-  function imagemParaBase64(file) {
+
+function imagemParaBase64(file) {
   return new Promise(resolve => {
     const url = URL.createObjectURL(file), img = new Image();
     const timer = setTimeout(() => { URL.revokeObjectURL(url); resolve(null); }, 10000);
@@ -1362,6 +1377,7 @@ function abrirConversa(id) {
   const msgs = Historico.abrir(id); if (!msgs) return;
   history = msgs.map(m => ({ text: m.text, type: m.type, ...(m.cit ? { cit: m.cit } : {}) }));
   try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); } catch {}
+  ultimoTema = null; Mente.limparTema?.();
   RizikBrain.resetSessionState?.(); GerenciadorDialogo.resetar?.();
   chat.innerHTML = ""; restaurar();
   if (!history.length) renderBoasVindas();
@@ -1390,7 +1406,7 @@ function abrirHistorico(pag = 1, termo = "") {
       e.stopPropagation();
       if (!confirm("Apagar esta conversa do histórico?")) return;
       const nova = Historico.apagar(s.id);
-      if (nova) { history = []; try { localStorage.removeItem(HISTORY_KEY); } catch {} GerenciadorDialogo.resetar?.(); chat.innerHTML = ""; renderBoasVindas(); }
+      if (nova) { history = []; try { localStorage.removeItem(HISTORY_KEY); } catch {} ultimoTema = null; GerenciadorDialogo.resetar?.(); chat.innerHTML = ""; renderBoasVindas(); }
       abrirHistorico(r.pagina, termo);
     };
     li.append(info, del); lista.append(li);
@@ -1412,7 +1428,7 @@ function abrirHistorico(pag = 1, termo = "") {
   tudo.onclick = () => {
     if (!confirm("Apagar TODO o histórico de conversas? A memória de aprendizado não é apagada.")) return;
     Historico.limparTudo(); history = []; try { localStorage.removeItem(HISTORY_KEY); } catch {}
-    RizikBrain.resetSessionState?.(); GerenciadorDialogo.resetar?.();
+    ultimoTema = null; RizikBrain.resetSessionState?.(); GerenciadorDialogo.resetar?.();
     chat.innerHTML = ""; hist.classList.remove("aberto");
     renderBoasVindas();
   };
@@ -1492,6 +1508,7 @@ function extrairTemaParaSeguir(texto) {
   const mReceta = s.match(/COMO FAZER\s+([A-ZÀ-Ÿ0-9\s]+?)(?:\s*\(|—|\n|$)/i);
   if (mReceta) return mReceta[1].trim().toLowerCase();
   if (/borracharia/i.test(s)) return "borracharia";
+  if (/geladeira/i.test(s)) return "geladeira";
   if (/Comidas|Receitas|Culinária/i.test(s)) return "receitas de comidas";
   return "";
 }
@@ -1550,7 +1567,7 @@ async function seguir(texto) {
   }
   return false;
 }
-function ctxConversa(tomInfo = { mood: "neutro", score: 0 }) {
+  function ctxConversa(tomInfo = { mood: "neutro", score: 0 }) {
   const arquivos = Arquivos.total ? Arquivos.total() : 0;
   const st = RizikBrain.getStats(), perf = RizikBrain.getProfile();
   return {
@@ -1590,7 +1607,7 @@ const parecePerguntaGeral = (raw, tn) => {
 async function rotear(texto) {
   texto = SabedoriaUniversal.corrigirTextoComum ? SabedoriaUniversal.corrigirTextoComum(texto) : texto;
   texto = AutoReparo.preProcessar ? AutoReparo.preProcessar(texto) : texto;
-  if (/^(?:saor|saior|ssair)$/i.test(texto.trim())) texto = "sair";
+  if (/^(?:saor|saior|ssair|sair+)[.!?\s]*$/i.test(texto.trim())) texto = "sair";
   let cmd = texto.toLowerCase().trim();
   let tn = sn(texto);
   const ehComandoCurto = texto.length <= 80 && !/\n/.test(texto) && !Saber.isCode(texto);
@@ -1663,6 +1680,21 @@ async function rotear(texto) {
   const cmdRac = RaciocinioIA.comando?.(texto);
   if (cmdRac) { falar(cmdRac, "bot", "🧠 raciocínio cognitivo", true); return; }
 
+  if (/^\/evoluir\b/i.test(texto.trim()) || EvolucaoADM.ativo?.(modoCriador)) {
+    const ev = await EvolucaoADM.comando?.(texto, modoCriador, {
+      passo,
+      pesquisarFn: Saber.pesquisaProfunda,
+      publicarFn: EditorADM.publicarGitHub,
+      validarFn: EditorADM.validarCodigoAntesDePublicar,
+      hasGHFn: EditorADM.hasGH
+    });
+    if (ev) {
+      falar(ev.texto, "bot", "🧬 auto-evolução adm", true);
+      if (ev.arquivo && ev.codigo) { chat.appendChild(cartao("🧬 " + ev.arquivo, ev.codigo, ev.arquivo, false, 1600, "codigo")); chat.scrollTop = chat.scrollHeight; }
+      return;
+    }
+  }
+
   const ehCmdEditor = /^\/(editar|trocareditor|editarmodulo|desfazer_edicao|tudo\s*txt|pacotetotxt|pacotetxts?|modulos?txt|codigostxt)\b/i.test(texto.trim()) ||
     EditorADM.ehPedidoTudoTxt?.(texto) || EditorADM.ativo(modoCriador);
   if (ehCmdEditor) {
@@ -1674,7 +1706,7 @@ async function rotear(texto) {
     }
   }
 
-  if (/^\/ajuda\b/i.test(cmd)) { falar(EditorADM.ajudaComandos(modoCriador), "bot", "⌨️ comandos"); return; }
+  if (/^\/ajuda\b/i.test(cmd)) { ultimoTema = null; Mente.limparTema?.(); falar(EditorADM.ajudaComandos(modoCriador), "bot", "⌨️ comandos"); return; }
   if (/^\/estado_dialogo\b/i.test(cmd)) { falar(GerenciadorDialogo.descreverEstado(), "bot", "🧭 estado DST", true); return; }
 
   GerenciadorDialogo.atualizarComEntradaUsuario?.(texto);
@@ -1703,11 +1735,27 @@ async function rotear(texto) {
     falar("📥 Escolha o arquivo .json que você baixou com /basedados."); $("seletorBase").click(); return;
   }
   if (/^\/(auditar|erros)\b|^\/erro$/i.test(cmd) ||
-      /^(?:erros|auditar|deu erros|ver erros|mostrar erros)$/i.test(tn) ||
+      /^(?:erros|auditar|deu erros|ver erros|mostrar erros|ver os erros|mostrar os erros|quais erros)$/i.test(tn) ||
       /^(?:auditar|revisar|revisa|ver|verifica\w*|mostra\w*|analis\w*|list\w*|ach\w*|encontr\w*)(?:\s+todas?|\s+todos?)?(?:\s+(?:as|os))?(?:\s+(?:seus?|suas?))?\s+(?:erros|falhas|bugs)(?:\s+do\s+chat)?$/i.test(tn)) {
     rodarAuditoria(); return;
   }
   if (/^(sobre|sobre a bach|versao|sobre o app)$/i.test(tn)) { abrirSobre(); return; }
+
+  if (/^(?:guarda|guarde|salva|salve|grava|grave|memoriza|memorize|anota|anote)(?:\s+(?:isso|isto|ele|ela))?(?:\s+(?:na|em|pra)\s+memoria)?$/.test(tn) ||
+      /^(?:lembra|lembre)\s+(?:disso|isso|desse assunto)$/.test(tn)) {
+    const ultResp = alvo || [...history].slice(0, -1).reverse().find(m => m && m.type !== "user" && m.text)?.text || "";
+    const chaveMem = (!ehTemaRuido(ultimoTema) ? ultimoTema : "") ||
+      [...history].slice(0, -1).reverse().find(m => m && m.type === "user" && m.text && !ehTemaRuido(sn(m.text)))?.text || "";
+    if (ultResp && !/Não consegui|Percebi uma falha|Não peguei|Fechamos esse assunto/i.test(ultResp)) {
+      const resumoMem = (chaveMem ? "[" + chaveMem.slice(0, 60) + "] " : "") + ultResp.replace(/\s+/g, " ").slice(0, 220);
+      RizikBrain.think("lembre: " + resumoMem);
+      if (chaveMem) AutoReparo.aprenderSemRemover?.(chaveMem, ultResp, "salvo-pelo-usuario");
+      falar("🧠 Pronto! Guardei isso na sua memória" + (chaveMem ? " (**“" + chaveMem.slice(0, 50) + "”**)" : "") + ". Você pode conferir depois com `minhas notas` ou `o que você lembra de mim`.", "bot", "🧠 memória salva");
+      return;
+    }
+    falar("Não achei nenhuma resposta útil logo acima para guardar na memória. Se quiser salvar algo direto, mande `lembre: seu texto`.", "bot", "🧠 memória");
+    return;
+  }
 
   const ehLogColado = /^===\s*(?:CONVERSA|CENTRAL)/i.test(texto.trim()) || /👤 Você:[\s\S]*🧠 BACH:/i.test(texto);
   const ehTextoLongo = !texto.trim().startsWith("/") && (
@@ -1777,13 +1825,13 @@ async function rotear(texto) {
 
   if (Mente.jogando()) {
     const mtJogo = Mente.responder(texto, { alvo, history });
-    if (mtJogo) { falar(mtJogo.texto, "bot", mtJogo.origem || "🎮 jogo"); return; }
+    if (mtJogo) { ultimoTema = null; falar(mtJogo.texto, "bot", mtJogo.origem || "🎮 jogo"); return; }
   }
 
-  const arq = Arquivos.comando(texto); if (arq) { falar(arq, "bot", "📁 seus arquivos"); return; }
+  const arq = Arquivos.comando(texto); if (arq) { ultimoTema = null; falar(arq, "bot", "📁 seus arquivos"); return; }
   if (/^\/(pastas?|mover|palavras?)\b/i.test(texto)) {
     const mtCmd = Mente.responder(texto, { alvo, history });
-    if (mtCmd) { falar(mtCmd.texto, "bot", mtCmd.origem); return; }
+    if (mtCmd) { ultimoTema = null; falar(mtCmd.texto, "bot", mtCmd.origem); return; }
   }
 
   const dept = SkillRouter.handle(texto, {
@@ -1793,7 +1841,11 @@ async function rotear(texto) {
   });
   if (dept) {
     NLUNeural.registrarSucessoAposFalha(texto, /^\/?app|cria/i.test(texto) ? "criar_app" : /^\/?termux|terminal/i.test(texto) ? "termux_dev" : "utilidades");
-    if (dept.previewHtml) { ultimoTema = null; Mente.limparTema?.(); }
+    if (dept.ultimoTema === "") { ultimoTema = null; Mente.limparTema?.(); }
+    else if (dept.ultimoTema && !ehTemaRuido(dept.ultimoTema)) { ultimoTema = dept.ultimoTema; Mente.lembrarTema?.(dept.ultimoTema); }
+    else if (dept.previewHtml || /^(?:🚨|🩺|🔧|🏍️|🚗|🎓|🧩|🧮|🔢|💰|⚙️|🔐|🎲|🛠️)/.test(dept.origem || "")) {
+      ultimoTema = null; Mente.limparTema?.();
+    }
     falar(dept.texto, "bot", dept.origem);
     if (dept.previewHtml) { chat.appendChild(ExecutorSandbox.criarCardPreview(dept.previewHtml, dept.previewTitle)); chat.scrollTop = chat.scrollHeight; }
     return;
@@ -1859,8 +1911,12 @@ async function rotear(texto) {
     return;
   }
 
-  const MEMORIA_DIRETA = new Set(["learning", "forget", "synonym", "name-set", "note", "notes", "export", "import", "stats", "help", "profile-memory", "autocorrected", "declined", "confirm", "memorySummary", "learned", "name", "city", "age", "likes"]);
-  if (r.handled && MEMORIA_DIRETA.has(r.intent)) { falar(r.text, "bot", "🧠 minha memória"); return; }
+  const MEMORIA_DIRETA = new Set(["learning", "forget", "synonym", "name-set", "note", "notes", "export", "import", "stats", "help", "profile-memory", "autocorrected", "declined", "confirm", "memorySummary", "learned", "name", "city", "age", "likes", "identity", "capabilities", "time", "date"]);
+  if (r.handled && MEMORIA_DIRETA.has(r.intent)) {
+    ultimoTema = null; Mente.limparTema?.();
+    falar(r.text, "bot", "🧠 minha memória");
+    return;
+  }
 
   const ehCurtaNaoCodigo = !Saber.isCode(texto) && texto.length <= 160 && tn.split(" ").length <= 18;
   if (ehCurtaNaoCodigo && ultimaMidiaInfo?.tipo === "video" && /\b(audio|som|voz|fala|falou|disse|falei|cantou)\b/.test(tn)) {
@@ -1914,7 +1970,7 @@ async function rotear(texto) {
 
   if (/\b(jogar|jogo da velha|jogo da forca|forca|adivinhe o numero)\b/i.test(tn) && !/\b(crie|criar|faca|fazer|programe|explique|o que e|fora|lixo|oq|nao)\b/i.test(tn)) {
     const mtJ = Mente.responder(texto, { alvo, history });
-    if (mtJ?.texto) { NLUNeural.registrarSucessoAposFalha(texto, "humor_jogo"); falar(mtJ.texto, "bot", mtJ.origem || "🎮 jogos"); return; }
+    if (mtJ?.texto) { ultimoTema = null; NLUNeural.registrarSucessoAposFalha(texto, "humor_jogo"); falar(mtJ.texto, "bot", mtJ.origem || "🎮 jogos"); return; }
   }
   if (/^\s*(?:quais\s+(?:sao\s+)?(?:as\s+)?)?(?:ultimas\s+)?noticias(?:\s+(?:do|de)\s+(?:brasil|mundo|hoje))?\s*\??$/i.test(tn)) {
     return noticias(/brasil/i.test(texto) ? "ultimas noticias do brasil hoje" : "ultimas noticias do mundo hoje");
@@ -1974,7 +2030,7 @@ async function rotear(texto) {
     if (respDic) { NLUNeural.registrarSucessoAposFalha(texto, "traducao_texto"); if (pedidoDic.q && pedidoDic.q !== "__ALVO__") RizikBrain.logTopic(pedidoDic.q.slice(0, 60)); falar(respDic, "bot", "🌍 dicionário"); return; }
   }
 
-  const eu = Fatos.sobreMim(texto); if (eu) { NLUNeural.registrarSucessoAposFalha(texto, "habilidades"); falar(eu, "bot", "🧠 sobre mim"); return; }
+  const eu = Fatos.sobreMim(texto); if (eu) { ultimoTema = null; Mente.limparTema?.(); NLUNeural.registrarSucessoAposFalha(texto, "habilidades"); falar(eu, "bot", "🧠 sobre mim"); return; }
   const fato = Fatos.responder(texto);
   if (fato) { NLUNeural.registrarSucessoAposFalha(texto, "pesquisa"); ultimoTema = Mente.tema(texto) || texto; RizikBrain.logTopic(ultimoTema); falar(fato, "bot", "📘 base de fatos"); return; }
   if (pedidoDic && pedidoDic.tipo === "def") {
@@ -1984,7 +2040,11 @@ async function rotear(texto) {
   }
 
   const papo = Conversa.responder(texto, ctxConversa(tomInfo));
-  if (papo) { NLUNeural.registrarSucessoAposFalha(texto, /\bsabe\b|\bentende\b/.test(tn) ? "habilidades" : "conversa_geral"); falar(papo, "bot", "💬 conversa"); return; }
+  if (papo) {
+    NLUNeural.registrarSucessoAposFalha(texto, /\bsabe\b|\bentende\b/.test(tn) ? "habilidades" : "conversa_geral");
+    falar(papo, "bot", "💬 conversa");
+    return;
+  }
 
   const mt = Mente.responder(texto, { alvo, history });
   if (mt) {
@@ -1999,9 +2059,9 @@ async function rotear(texto) {
     falar(mt.texto, "bot", mt.origem || "🧠 minha mente"); return;
   }
 
-  if (r.handled) { NLUNeural.registrarSucessoAposFalha(texto, r.intent === "capabilities" ? "habilidades" : "conversa_geral"); falar(r.text, "bot", "🧠 minha memória"); return; }
+  if (r.handled) { ultimoTema = null; Mente.limparTema?.(); NLUNeural.registrarSucessoAposFalha(texto, r.intent === "capabilities" ? "habilidades" : "conversa_geral"); falar(r.text, "bot", "🧠 minha memória"); return; }
 
-  const graca = Prog.humor(texto); if (graca) { NLUNeural.registrarSucessoAposFalha(texto, "humor_jogo"); falar(graca, "bot", "😄 meu repertório"); return; }
+  const graca = Prog.humor(texto); if (graca) { ultimoTema = null; NLUNeural.registrarSucessoAposFalha(texto, "humor_jogo"); falar(graca, "bot", "😄 meu repertório"); return; }
   const prog = Prog.responder(texto); if (prog) { NLUNeural.registrarSucessoAposFalha(texto, "termux_dev"); falar(prog, "bot", "💻 programação"); return; }
 
   const podeBuscarCache = Mente.pergunta(texto) || parecePerguntaGeral(texto, tn) || /\b(pesquis|explica|resum|quem foi|o que e|historia)\b/.test(tn);
@@ -2017,7 +2077,11 @@ async function rotear(texto) {
   }
 
   if (Mente.pergunta(texto) || parecePerguntaGeral(texto, tn)) {
-    if (Fatos.sobreVoce(texto)) { falar("Sou a BACH AI 🧠! Pode me perguntar de outro jeito ou digitar `/ajuda` para ver tudo que sei fazer.", "bot", "🧠 sobre mim"); return; }
+    if (Fatos.sobreVoce(texto)) {
+      ultimoTema = null; Mente.limparTema?.();
+      falar("Sou a BACH AI 🧠! Pode me perguntar de outro jeito ou digitar `/ajuda` para ver tudo que sei fazer.", "bot", "🧠 sobre mim");
+      return;
+    }
     const tm = Mente.tema(texto) || tn;
     if (tm && tm.length >= 2) {
       const qEnriq = (/\b(alerta\s+(?:amarelo|laranja|vermelho|de\s+chuva|meteorologico|inmet|defesa\s+civil))\b/i.test(texto) && cidSalva && !tn.includes(sn(cidSalva)))
@@ -2040,6 +2104,7 @@ async function rotear(texto) {
     if (dec.criarApp) {
       const appRes = SkillRouter.handle("/app " + dec.criarApp, { hasAI: false, history, mode: modoAtual, mood: tomInfo.mood, modoCriador });
       if (appRes) {
+        ultimoTema = null;
         falar(appRes.texto, "bot", "🧬 rede neural (" + Math.round(dec.confidence * 100) + "%)");
         if (appRes.previewHtml) { chat.appendChild(ExecutorSandbox.criarCardPreview(appRes.previewHtml, appRes.previewTitle)); chat.scrollTop = chat.scrollHeight; }
         return;
@@ -2109,7 +2174,7 @@ async function enviar() {
 
   if (!arquivos.length) {
     if (/^(\/clear|clear|\/limpar|\/nova|nova conversa|limpar hist[oó]rico)$/i.test(texto)) { alvo = null; novaConversa(); return; }
-    if (/^(\/copiar|copiar(?:\s+(?:a|as|o|os))?\s+(?:chat|conversa(?:\s+inteira)?|mensagens|msgs?|tudo)|extrair(?:\s+(?:a|as|o|os))?\s+(?:chat|conversa(?:\s+inteira)?|mensagens|msgs?))$/i.test(texto)) { alvo = null; copiarChatInteiro(); return; }
+    if (/^(\/copiar|copiar(?:\s+(?:a|as|o|os))?\s+(?:chat(?:\s+inteir[oa])?|conversa(?:\s+inteira)?|mensagens|msgs?|tudo)|extrair(?:\s+(?:a|as|o|os))?\s+(?:chat(?:\s+inteir[oa])?|conversa(?:\s+inteira)?|mensagens|msgs?|tudo)|exportar(?:\s+(?:a|as|o|os))?\s+(?:chat|conversa(?:\s+inteira)?))$/i.test(texto)) { alvo = null; copiarChatInteiro(); return; }
     if (/^(\/historico|\/histórico|histórico|historico)(\s+\d+)?$/i.test(texto)) { alvo = null; abrirHistorico(parseInt((texto.match(/\d+/) || [1])[0], 10) || 1); return; }
     if (/^(sobre|sobre a bach|vers[aã]o|sobre o app)$/i.test(texto)) { alvo = null; abrirSobre(); return; }
 
@@ -2187,6 +2252,7 @@ $("drawer").onclick = e => {
   drawerBack.classList.remove("aberto");
   const d = b.dataset.d;
   if (d === "errosAdm") abrirErrosADM("");
+  if (d === "evoluirAdm") { entrada.value = "/evoluir"; enviar(); }
   if (d === "nova") novaConversa();
   if (d === "copiarChat") copiarChatInteiro();
   if (d === "auditar") rodarAuditoria();
@@ -2210,6 +2276,7 @@ menu.onclick = e => {
   if (a === "copiarChat") copiarChatInteiro();
   if (a === "auditar") rodarAuditoria();
   if (a === "autoreparo") falar(AutoReparo.gerarRelatorio(true), "bot", "🛡️ auto-reparo 24h", true);
+  if (a === "evoluirAdm") { entrada.value = "/evoluir"; enviar(); }
   if (a === "errosAdm") abrirErrosADM("");
   if (a === "profundo") { modoProfundo = !modoProfundo; b.textContent = "🧠 Pensar bastante: " + (modoProfundo ? "ligado" : "desligado"); falar(modoProfundo ? "Modo pensar bastante LIGADO 🧠" : "Modo pensar bastante desligado.", "bot", "", true); }
   if (a === "voz") { lerAuto = !lerAuto; b.textContent = "🔊 Ler respostas sozinha: " + (lerAuto ? "ligado" : "desligado"); if (lerAuto) Voz.desbloquear?.(); else Voz.parar(); }
