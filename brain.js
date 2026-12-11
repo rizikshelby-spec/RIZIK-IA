@@ -1,9 +1,9 @@
-/* BACH AI 7.9 - CÉREBRO 3.4 (Memória em 3 Camadas + Rastreio de Intenção & Fio Completo)
+/* BACH AI 7.9 — CÉREBRO 3.5 (Memória em 3 Camadas + Rastreio de Intenção & Fio Completo)
  * - Camada 1 (Curto Prazo): sessionState em sessionStorage (emoção, situação, lastBotQuestion,
  *   lastBotIntent, lastTopic, lastItems, threadLog com todo o fio da conversa).
  * - Camada 2 (Estruturada): perfil completo (nome, cidade, idade, profissão, turno, gostos, projetos).
  * - Camada 3 (Semântica): matching com radicais em português + Levenshtein em ensinamentos e notas.
- * - Corrige captura de profissão ("sou ...") e amplia respostas diretas sobre o perfil salvo.
+ * - Corrige captura de perguntas de identidade/capacidades/pesquisas/nome e amplia capacidade de memória.
  */
 
 const KEY = "rizik_brain_v1";
@@ -28,7 +28,7 @@ const BASE = {
     interactions: 0
   },
   topics: [],
-  version: 14
+  version: 15
 };
 
 function limparObjPlano(src, maxValLen = 500) {
@@ -51,7 +51,7 @@ function load() {
         ...BASE,
         ...s,
         name: "BACH AI",
-        version: 14,
+        version: 15,
         facts: limparObjPlano(s.facts, 400),
         examples: Array.isArray(s.examples) ? s.examples : [],
         synonyms: limparObjPlano(s.synonyms, 80),
@@ -106,9 +106,9 @@ function loadSession() {
         ...defaultSession(),
         ...s,
         neutralStreak: Number.isFinite(s.neutralStreak) ? s.neutralStreak : 0,
-        lastEvents: Array.isArray(s.lastEvents) ? s.lastEvents.slice(-12) : [],
-        lastItems: Array.isArray(s.lastItems) ? s.lastItems.slice(0, 8) : [],
-        threadLog: Array.isArray(s.threadLog) ? s.threadLog.slice(-24) : []
+        lastEvents: Array.isArray(s.lastEvents) ? s.lastEvents.slice(-16) : [],
+        lastItems: Array.isArray(s.lastItems) ? s.lastItems.slice(0, 10) : [],
+        threadLog: Array.isArray(s.threadLog) ? s.threadLog.slice(-40) : []
       };
     }
   } catch {}
@@ -156,10 +156,10 @@ function updateSessionState(patch = {}) {
   if (typeof patch.lastBotIntent === "string") sessionState.lastBotIntent = patch.lastBotIntent.slice(0, 40);
   if (typeof patch.lastTopic === "string") sessionState.lastTopic = patch.lastTopic.slice(0, 120);
   if (Array.isArray(patch.lastItems)) {
-    sessionState.lastItems = patch.lastItems.filter(x => typeof x === "string").slice(0, 8);
+    sessionState.lastItems = patch.lastItems.filter(x => typeof x === "string").slice(0, 10);
   }
   if (typeof patch.addEvent === "string" && patch.addEvent.trim()) {
-    sessionState.lastEvents = [...(sessionState.lastEvents || []), patch.addEvent.trim().slice(0, 140)].slice(-12);
+    sessionState.lastEvents = [...(sessionState.lastEvents || []), patch.addEvent.trim().slice(0, 140)].slice(-16);
   }
   if (patch.addThread && typeof patch.addThread === "object") {
     const item = {
@@ -169,7 +169,7 @@ function updateSessionState(patch = {}) {
       at: Date.now()
     };
     if (item.q || item.topic) {
-      sessionState.threadLog = [...(sessionState.threadLog || []), item].slice(-24);
+      sessionState.threadLog = [...(sessionState.threadLog || []), item].slice(-40);
     }
   }
   saveSession();
@@ -264,9 +264,9 @@ function similarity(a, b) {
 
 const CORE_WORDS = (
   "oi ola eai opa bom dia tarde noite quem criou voce fez desenvolveu bach " +
-  "faz sabe fazer capacidades funcoes tudo bem como vai esta obrigado obrigada valeu tchau " +
+  "faz sabe fazer pode consegue capacidades funcoes tudo bem como vai esta obrigado obrigada valeu tchau " +
   "ate mais horas hora agora data hoje amanha ontem meu minha nome beleza legal massa show bora vamos partiu " +
-  "pesquisa pesquisar procura procurar explicar explica resume resumir traduz traduzir significa significado " +
+  "pesquisa pesquisas pesquisar procura procurar explicar explica resume resumir traduz traduzir significa significado " +
   "sinonimo antonimo dicionario idioma lingua ingles espanhol frances italiano alemao japones " +
   "filme filmes serie series anime animes desenho animado jogo jogos musica livro historia ciencia tecnologia " +
   "programacao codigo javascript python html css sql github arquivo pasta imagem foto video texto " +
@@ -309,7 +309,7 @@ function ehSegredo(texto) {
 
 function learn(q, a) {
   q = String(q || "").trim().slice(0, 400);
-  a = String(a || "").trim().slice(0, 2000);
+  a = String(a || "").trim().slice(0, 2500);
   if (!q || !a || ehSegredo(q) || ehSegredo(a)) return false;
   const key = applySyn(q);
   const i = data.examples.findIndex(x => applySyn(x.question) === key);
@@ -360,7 +360,7 @@ function logTopic(topic) {
   if (!clean || clean.length < 2) return;
   data.topics = data.topics.filter(x => normalize(x.topic) !== normalize(clean));
   data.topics.push({ topic: clean, at: Date.now() });
-  data.topics = data.topics.slice(-100);
+  data.topics = data.topics.slice(-300);
   save();
 }
 
@@ -544,7 +544,7 @@ function clearPendingError() {
 
 /* ---------- Captura contínua de memória ---------- */
 
-function pushUnique(arr, val, max = 30) {
+function pushUnique(arr, val, max = 50) {
   const v = val.trim().replace(/[.!]+$/, "");
   if (!v || v.length < 2) return false;
   if (!arr.some(x => normalize(x) === normalize(v))) {
@@ -613,7 +613,7 @@ function captureUserMemory(original) {
   m = raw.match(/^(?:eu\s+)?(?:estou|to)\s+(?:criando|fazendo|desenvolvendo|estudando|aprendendo)\s+(.+)$/i);
   if (m && !/^(nada|isso|testando|tentando)\b/i.test(m[1])) {
     const proj = m[1].trim().replace(/[.!]+$/, "");
-    if (pushUnique(data.profile.projects, proj, 15)) {
+    if (pushUnique(data.profile.projects, proj, 25)) {
       return `Legal — anotei que você está trabalhando em ${proj}.`;
     }
   }
@@ -648,10 +648,12 @@ function classify(message) {
   const c = t.replace(/\s/g, "");
 
   if (/(?:que dia|quando|em que ano)\s+(?:voce|a bach|bach)\s+foi\s+criad[oa]/.test(t)) return "created";
-  if (/quem criou voce|quem fez voce|quem desenvolveu voce|quem criou bach|quem criou a bach|quem e voce/.test(t) ||
+  if (/quem criou voce|quem te criou|quem fez voce|quem te fez|quem desenvolveu voce|quem criou bach|quem criou a bach|quem e (?:o )?(?:seu|teu) criador|quem e voce/.test(t) ||
     /quemcriouvoce|quemfezvoce|quemcrioubach/.test(c)) return "identity";
-  if (/o que voce faz|oque voce faz|que voce sabe fazer|faz de bom|suas capacidades|suas funcoes/.test(t) ||
-    /oquevocefaz|quevocefaz/.test(c)) return "capabilities";
+  if (/^(?:quais|que)\s+pesquisas?\s+(?:voce\s+)?(?:faz|realiza|consegue\s+fazer|sabe\s+fazer)/.test(t) ||
+      /^o\s+que\s+(?:voce\s+)?(?:pesquisa|busca)$/.test(t)) return "searchCapabilities";
+  if (/o que (?:voce )?(?:faz|pode fazer|consegue fazer|da pra fazer|sabe fazer)|oque (?:voce )?(?:faz|pode fazer|sabe fazer)|que voce sabe fazer|faz de bom|suas capacidades|suas funcoes/.test(t) ||
+    /oquevocefaz|oquevocepode|quevocefaz/.test(c)) return "capabilities";
   if (/^(voce )?sabe (ler|resolver|entender|interpretar|analisar)/.test(t)) return "canread";
   if (/^(oi|ola|eai|opa|bom dia|boa tarde|boa noite|hello|hi|hey|hola|bonjour|ciao|hallo)$/.test(t)) return "greeting";
   if (/^(bora|vamos|partiu|vambora|vamos nessa|bora la)$/.test(t)) return "encouragement";
@@ -662,7 +664,9 @@ function classify(message) {
   if (/^(tchau|ate mais|falou|fui|ate logo|bye|adios)$/.test(t)) return "goodbye";
   if (/^(?:que horas sao|que horas e|que hora e|qual (?:e )?(?:a )?hora(?: agora)?|hora agora|me diz as horas|diz as horas)$/.test(t)) return "time";
   if (/^(?:que dia (?:e )?hoje|hoje e que dia|qual (?:e )?(?:a )?data(?: de hoje)?|data de hoje|que data e hoje)$/.test(t)) return "date";
-  if (/^(qual (e )?(o )?|como (se )?chama (o )?)?meu nome$/.test(t) || /^quem sou eu$/.test(t)) return "name";
+  if (/^(?:(?:voce )?(?:lembra|sabe) )?(?:qual (?:e )?(?:o )?|como (?:se )?chama (?:o )?)?meu nome$/.test(t) ||
+      /^(?:(?:voce )?(?:lembra|sabe) )?quem (?:eu sou|e eu|sou eu)$/.test(t) ||
+      /^(?:voce )?(?:me conhece|lembra o meu nome|sabe o meu nome)$/.test(t)) return "name";
   if (/^(onde (eu )?moro|qual (e )?(a )?minha cidade)$/.test(t)) return "city";
   if (/^(quantos anos (eu )?tenho|qual (e )?(a )?minha idade)$/.test(t)) return "age";
   if (/^(do que eu gosto|quais (sao )?(os )?meus gostos)$/.test(t)) return "likes";
@@ -670,7 +674,7 @@ function classify(message) {
   if (/^(qual (e )?(a )?minha profissao|no que eu trabalho|qual (e )?(o )?meu trabalho)$/.test(t)) return "profession";
   if (/^(quais (sao )?(os )?meus projetos|o que eu estou criando|no que estou trabalhando)$/.test(t)) return "projects";
   if (/^(?:mostr[ae]\s+)?(?:o que|quais coisas)\s+(?:voce\s+)?(?:ja\s+)?(?:aprendeu|aprendendo|memorizou|te ensinei|eu te ensinei)(?:\s+(?:comigo|ate agora|ate aqui|hoje|de mim|sobre mim))?$/.test(t)) return "learnedSummary";
-  if (/^(o que voce lembra de mim|o que voce sabe de mim|o que voce sabe sobre mim|lembra do que falamos|do que falamos|quais assuntos falamos)$/.test(t)) return "memorySummary";
+  if (/^(?:(?:voce )?(?:lembra|sabe) de mim|o que voce lembra de mim|o que voce sabe de mim|o que voce sabe sobre mim|(?:voce )?lembra do que falamos|do que falamos|quais assuntos falamos)$/.test(t)) return "memorySummary";
   return "unknown";
 }
 
@@ -756,7 +760,7 @@ function importarMemoriaSegura(d) {
   if (!d || typeof d !== "object" || Array.isArray(d)) return false;
 
   if (Array.isArray(d.examples)) {
-    for (const e of d.examples.slice(0, 300)) {
+    for (const e of d.examples.slice(0, 2000)) {
       if (e && typeof e.question === "string" && typeof e.answer === "string") learn(e.question, e.answer);
     }
   }
@@ -769,18 +773,18 @@ function importarMemoriaSegura(d) {
   }
 
   if (Array.isArray(d.notes)) {
-    for (const n of d.notes.slice(0, 200)) {
+    for (const n of d.notes.slice(0, 500)) {
       if (n && typeof n.text === "string" && !ehSegredo(n.text)) {
         data.notes.push({ text: n.text.slice(0, 300), at: Number(n.at) || Date.now() });
       }
     }
-    data.notes = data.notes.slice(-200);
+    data.notes = data.notes.slice(-500);
   }
 
   if (d.profile && typeof d.profile === "object" && !Array.isArray(d.profile)) {
     if (Array.isArray(d.profile.likes)) d.profile.likes.filter(x => typeof x === "string").forEach(x => pushUnique(data.profile.likes, x));
     if (Array.isArray(d.profile.dislikes)) d.profile.dislikes.filter(x => typeof x === "string").forEach(x => pushUnique(data.profile.dislikes, x));
-    if (Array.isArray(d.profile.projects)) d.profile.projects.filter(x => typeof x === "string").forEach(x => pushUnique(data.profile.projects, x, 15));
+    if (Array.isArray(d.profile.projects)) d.profile.projects.filter(x => typeof x === "string").forEach(x => pushUnique(data.profile.projects, x, 25));
     if (typeof d.profile.city === "string") data.profile.city = d.profile.city.slice(0, 45);
     if (typeof d.profile.profession === "string") data.profile.profession = d.profile.profession.slice(0, 80);
     if (typeof d.profile.workShift === "string") data.profile.workShift = d.profile.workShift.slice(0, 80);
@@ -852,7 +856,7 @@ function think(message) {
   if (m) {
     if (ehSegredo(m[1])) return R("Por segurança, não guardo senhas ou comandos administrativos nas notas. 🔒", "note");
     data.notes.push({ text: m[1].trim().slice(0, 300), at: Date.now() });
-    data.notes = data.notes.slice(-200);
+    data.notes = data.notes.slice(-500);
     save();
     return R("Anotado.", "note");
   }
@@ -901,7 +905,17 @@ function think(message) {
   const intent = classify(original);
 
   if (intent === "created") return R("Fui criada por Rizik em 2026 e sigo recebendo atualizações constantes.", "identity");
-  if (intent === "identity") return R("Sou a BACH AI 🧠, criada por Rizik para rodar leve e gratuita com motor próprio, memória em 3 camadas, leitura de mídia/códigos e pesquisa na web.", intent);
+  if (intent === "identity") return R("Sou a BACH AI 🧠, criada por Rizik para rodar leve e gratuita com motor próprio, memória em 3 camadas, leitura de mídia/códigos e pesquisa na web.", "identity");
+  if (intent === "searchCapabilities") {
+    return R(
+      "🌐 **As pesquisas que eu faço direto para você:**\n\n" +
+      "• **Web Geral & Notícias:** Yahoo Brasil, Bing, DuckDuckGo, Wikipédia, Wikidata e BBC Brasil (com filtragem anti-propaganda).\n" +
+      "• **YouTube & GitHub:** busco links de vídeos (`busca no youtube ...`) e repositórios/códigos (`procura no github ...`).\n" +
+      "• **Animes, Séries & Mídias Livres:** MyAnimeList (Jikan), TVmaze, Openverse, Wikimedia Commons e Internet Archive.\n" +
+      "• **Locais & Clima:** previsão de 7 dias e endereços no mapa/GPS.\n• **Seus Arquivos (RAG):** pesquisa local com `/rag sua pergunta`.",
+      "capabilities"
+    );
+  }
 
   const { item, score } = bestExample(original);
   if (item && score >= 0.85) {
@@ -933,7 +947,7 @@ function think(message) {
     case "goodbye":
       return R("Até logo. O que conversamos continua salvo aqui.", intent);
     case "capabilities":
-      return R("Converso mantendo o fio da conversa, lembro do seu perfil e contexto, crio apps (`/app`), executo JS (`/executar`), reviso textos e códigos (`/revisar`), traduzo idiomas, leio fotos/vídeos e pesquiso na internet.", intent);
+      return R("Converso mantendo o fio da conversa, lembro do seu perfil e contexto, pesquiso na internet (Bing, Yahoo BR, Wikipédia, YouTube, GitHub, músicas e fotos livres), crio apps (`/app`), executo JS (`/executar`), reviso textos e códigos (`/revisar`), traduzo idiomas, leio fotos/vídeos e monto guias práticos. Digite `/ajuda` para ver todos os comandos!", intent);
     case "canread":
       return R("Sim — leio textos, códigos, links, fotos (incluindo OCR em prints) e vídeos.", intent);
     case "time":
@@ -941,7 +955,7 @@ function think(message) {
     case "date":
       return R("Hoje é " + new Date().toLocaleDateString("pt-BR") + ".", intent);
     case "name":
-      return R(nome ? "Seu nome é **" + nome + "**." : "Ainda não sei seu nome. Se quiser que eu lembre, diga `meu nome é ...`.", intent);
+      return R(nome ? "Seu nome é **" + nome + "**." + (data.profile.city ? " Você comentou que é de " + data.profile.city + "." : "") : "Ainda não sei seu nome. Se quiser que eu lembre, diga `meu nome é ...`.", intent);
     case "city":
       return R(data.profile.city ? "Você me disse que é de " + data.profile.city + "." : "Ainda não sei onde você mora.", intent);
     case "age":
