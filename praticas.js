@@ -1,5 +1,6 @@
 /* BACH AI 7.9 — CONHECIMENTO PRÁTICO COMPLETO
  * - Mecânica, saúde/emergências, locais/mapas contextuais, viagens (+ adaptação moto/carro/econômico), receitas e cotidiano.
+ * - Evita vazamento de entidades de mensagens antigas do histórico e não sequestra perguntas geográficas ("onde fica a França?").
  */
 
 const norm = t => String(t || "").slice(0, 800).toLowerCase().normalize("NFD")
@@ -23,7 +24,7 @@ function detectarVeiculoContexto(t, ctx = {}) {
   if (/\b(moto|motocicleta|cg|titan|fan\s*\d+|cg\s*fan|honda\s*fan|biz|broz|bros|yamaha\s*fazer|fazer\s*\d+|factor|lander|xtz|cb\s*\d+|pcx|nmax|pop\s*110|xre|twister)\b/.test(t)) return "moto";
   if (/\b(carro|automovel|gol|uno|palio|celta|onix|hb20|civic|corolla|corsa|fusca|estepe|macaco|porta malas)\b/.test(t)) return "carro";
   const h = Array.isArray(ctx.history) ? ctx.history : [];
-  for (let i = h.length - 1; i >= Math.max(0, h.length - 10); i--) {
+  for (let i = h.length - 1; i >= Math.max(0, h.length - 6); i--) {
     const m = norm(h[i]?.text || "");
     if (/\b(moto|motocicleta|cg|titan|fan\s*\d+|cg\s*fan|yamaha\s*fazer|fazer\s*\d+|factor|honda 150|150cc|160cc)\b/.test(m)) return "moto";
     if (/\b(carro|automovel|estepe|macaco)\b/.test(m)) return "carro";
@@ -34,15 +35,16 @@ function detectarVeiculoContexto(t, ctx = {}) {
 /* ================= 0. RESPOSTAS A PERGUNTAS PENDENTES ================= */
 
 function tratarRespostaPendentePraticas(t, ctx = {}) {
-  const qBot = norm(ctx.session?.lastBotQuestion || ctx.ultimoBot || "");
+  const brutoRef = String(ctx.session?.lastBotQuestion || ctx.ultimoBot || ctx.alvo || "");
+  const qBot = norm(brutoRef);
   const lastIntent = ctx.session?.lastBotIntent || "";
   if (!qBot && lastIntent !== "culinaria") return null;
   if (t.split(" ").length > 8) return null;
 
   // Adaptação de viagem (moto / carro / orçamento econômico)
-  if (/adaptar para.*moto.*carro.*orcamento economico/.test(qBot) || /plano completo de viagem/i.test(ctx.ultimoBot || "")) {
-    const destMatch = String(ctx.session?.lastBotQuestion || ctx.ultimoBot || "").match(/em\s+([^?\n]+)\?/i) ||
-      String(ctx.ultimoBot || "").match(/PLANO COMPLETO DE VIAGEM\s*[—:-]\s*([^\n(]+)/i);
+  if (/adaptar para.*moto.*carro.*orcamento economico/.test(qBot) || /plano completo de viagem/i.test(brutoRef)) {
+    const destMatch = brutoRef.match(/em\s+([^?\n]+)\?/i) ||
+      brutoRef.match(/PLANO COMPLETO DE VIAGEM\s*[—:-]\s*([^\n(]+)/i);
     const destino = destMatch ? destMatch[1].replace(/\*\*/g, "").trim() : "sua viagem";
 
     if (/\bmoto\b/.test(t)) {
@@ -151,6 +153,8 @@ function tratarRespostaPendentePraticas(t, ctx = {}) {
 
 /* ================= 0.5 COTIDIANO, CASA & CONSUMO ================= */
 
+const ITENS_CASA_RE = /\b(geladeira|refrigerador|fogao|cooktop|microondas|maquina de lavar|lavadora|tv|televisao|notebook|computador|pc|celular|carro|moto|ferramenta|extensao|filtro|aspirador|airfryer|ventilador|ar condicionado|sofa|colchao|mesa)\b/;
+
 function tratarCotidianoPratico(raw, t) {
   if (/\b(geladeira|refrigerador)\b/.test(t) && /\b(motivo|porque|por que|devo ter|preciso ter|serve|importancia|vantagem|vale a pena)\b/.test(t)) {
     return {
@@ -198,7 +202,7 @@ function tratarCotidianoPratico(raw, t) {
   }
 
   const mTer = t.match(/^(?:por qual motivo|por que|porque|para que)\s+(?:eu\s+)?(?:devo|deveria|preciso|vale a pena)\s+ter\s+(?:um|uma|o|a)?\s*(.+?)(?:\s+em casa)?$/);
-  if (mTer) {
+  if (mTer && (/\bem casa\b/.test(t) || ITENS_CASA_RE.test(mTer[1]))) {
     const item = mTer[1].trim();
     if (item.length >= 2 && item.length <= 45) {
       return {
@@ -398,17 +402,11 @@ function extrairPedidoLocal(raw, ctx = {}) {
     const textosCtx = [
       ctx.alvo,
       ctx.ultimoBot,
-      ctx.session?.lastTopic,
-      ...(Array.isArray(ctx.history) ? ctx.history.slice(-4).map(m => m?.text) : [])
+      ctx.session?.lastTopic
     ].filter(Boolean).join(" ");
     const mCtx = norm(textosCtx).match(TIPOS_LUGAR_RE);
     if (mCtx) lugar = mCtx[0];
   }
-
-  if (!lugar) {
-    lugar = (t.match(/onde fica\s+(?:o|a|um|uma)?\s*(.+)/)?.[1] || "").trim();
-  }
-  if (!lugar) return null;
 
   let cidade = null;
   const mCid = t.match(/\b(?:aqui\s+(?:em|de|na|no)|em|na|no|de)\s+([a-z0-9\s]{3,40})$/);
@@ -418,6 +416,12 @@ function extrairPedidoLocal(raw, ctx = {}) {
       cidade = cand.split(" ").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
     }
   }
+
+  if (!lugar && mCid && cidade && /\b(onde fica|como chegar|endereco de)\b/.test(t)) {
+    lugar = (t.match(/(?:onde fica|como chegar(?:\s+em|\s+na|\s+no)?|endereco de)\s+(?:o|a|um|uma)?\s*(.+?)(?:\s+(?:aqui\s+)?(?:em|na|no|de)\s+[a-z0-9\s]{3,40})?$/)?.[1] || "").trim();
+  }
+  if (!lugar) return null;
+
   if (!cidade) cidade = obterCidadeSalva(ctx);
   return { lugar, cidade };
 }
