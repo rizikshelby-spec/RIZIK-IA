@@ -1,8 +1,8 @@
 /* BACH AI 7.9 — BUSCADOR DE MÍDIAS, VÍDEOS, YOUTUBE & GITHUB (Módulo 46)
- * - Busca vários vídeos (singular/plural: "vídeos de...", "manda vários vídeos", "youtube").
- * - Entrega links compatíveis com a Galeria e Player Completo do index.html (Qualidade, Pular, Tela Cheia e Playlist).
- * - GitHub: abre qualquer extensão de arquivo e registra no Mente.setTexto para revisão/explicação.
- * - Músicas/Áudios & Fotos livres: Openverse API + Internet Archive + Wikimedia Commons.
+ * - Busca vários vídeos via YouTube direto (Jina), DuckDuckGo, Yahoo BR, Bing e Invidious/Piped rápidos.
+ * - Extrator multi-formato (links aninhados [![...](...)](...), watch?...&v= e URLs soltas).
+ * - Fallback automático para vídeos MP4 do Archive.org se YouTube estiver bloqueado.
+ * - Entrega links compatíveis com a Galeria e Player Completo do index.html.
  */
 
 import { Mente } from "./mente.js?v=78";
@@ -59,7 +59,7 @@ async function fetchJson(url, ms = 9000) {
   catch { return null; } finally { clearTimeout(id); }
 }
 
-async function fetchText(url, ms = 10000) {
+async function fetchText(url, ms = 11000) {
   const c = new AbortController(); const id = setTimeout(() => c.abort(), ms);
   try { const r = await fetch(url, { signal: c.signal }); return r.ok ? await r.text() : ""; }
   catch { return ""; } finally { clearTimeout(id); }
@@ -177,96 +177,142 @@ const fmtDur = seg => {
   return m + ":" + String(s).padStart(2, "0");
 };
 
-function extrairVideosYouTubeDeMarkdown(txt) {
-  const out = [], seen = new Set();
-  for (const m of String(txt || "").matchAll(/\[([^\]]{3,160})\]\(((?:https?:)?\/\/[^)\s]+)\)/g)) {
+function extrairIdYouTube(url) {
+  const m = String(url || "").match(/(?:youtube\.com\/(?:watch\?(?:[^)\s"'<>]*&)?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i);
+  return m ? m[1] : null;
+}
+
+function limparTituloVideo(raw) {
+  const t = String(raw || "")
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+    .replace(/[#*_`\[\]]/g, "")
+    .replace(/\s*[-|•]\s*YouTube$/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!t || t.length < 3) return "";
+  if (/^(?:assistir|ver|watch|youtube|reproduzir|tudo|modo de ia|videos?|imagens?|shorts?|image|thumbnail|reproduzir vídeo|\d{1,2}:\d{2}(?::\d{2})?)$/i.test(t)) return "";
+  if (/^https?:\/\//i.test(t)) return "";
+  return t.slice(0, 72);
+}
+
+function extrairVideosYouTubeDeMarkdown(txt, buscaFallback = "") {
+  const s = String(txt || "");
+  const porId = new Map();
+
+  // Passo 1: Links Markdown simples [Título](URL)
+  for (const m of s.matchAll(/\[([^\]\n]{2,180})\]\(((?:https?:)?\/\/[^)\s]+)\)/g)) {
+    if (m.index > 0 && s[m.index - 1] === "!") continue;
     const dest = desembrulharUrl(m[2]);
     if (/bing\.com\/aclick|googleadservices|doubleclick/i.test(dest)) continue;
-    const mId = dest.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([A-Za-z0-9_-]{11})/i);
-    if (!mId) continue;
-    const id = mId[1];
-    if (seen.has(id)) continue;
-    const tit = m[1].replace(/[#*_`\[\]]/g, "").replace(/\s*-\s*YouTube$/i, "").replace(/\s+/g, " ").trim();
-    if (!tit || /^(assistir|ver|watch|youtube|reproduzir|tudo|modo de ia|videos?|imagens?)$/i.test(tit)) continue;
-    seen.add(id);
-    out.push({ kind: "youtube", titulo: "📺 " + tit.slice(0, 72), url: "https://www.youtube.com/watch?v=" + id });
+    const id = extrairIdYouTube(dest);
+    if (!id) continue;
+    const tit = limparTituloVideo(m[1]);
+    if (tit && (!porId.has(id) || porId.get(id).generico)) {
+      porId.set(id, { titulo: tit, generico: false });
+    } else if (!porId.has(id)) {
+      porId.set(id, { titulo: "", generico: true });
+    }
+  }
+
+  // Passo 2: Links com imagem aninhada [![...](img)](URL) ou URLs soltas
+  for (const m of s.matchAll(/(?:https?:)?\/\/[^\s)"'<>]+/g)) {
+    const dest = desembrulharUrl(m[0]);
+    if (/bing\.com\/aclick|googleadservices|doubleclick|ytimg\.com/i.test(dest)) continue;
+    const id = extrairIdYouTube(dest);
+    if (!id) continue;
+    if (!porId.has(id) || porId.get(id).generico) {
+      const trechoAntes = s.slice(Math.max(0, m.index - 180), m.index);
+      const linhas = trechoAntes.split(/\r?\n/).map(l => limparTituloVideo(l)).filter(Boolean);
+      const tit = linhas.length ? linhas[linhas.length - 1] : "";
+      if (tit) porId.set(id, { titulo: tit, generico: false });
+      else if (!porId.has(id)) porId.set(id, { titulo: "", generico: true });
+    }
+  }
+
+  const out = [];
+  let n = 1;
+  for (const [id, info] of porId.entries()) {
+    const titFinal = info.titulo || ("Vídeo " + (buscaFallback ? "sobre " + buscaFallback + " " : "") + "#" + n);
+    out.push({
+      kind: "youtube",
+      titulo: "📺 " + titFinal,
+      url: "https://www.youtube.com/watch?v=" + id
+    });
+    n++;
     if (out.length >= 6) break;
   }
   return out;
 }
 
+async function buscarYouTubeDiretoJina(busca) {
+  const txt = await fetchText("https://r.jina.ai/https://www.youtube.com/results?search_query=" + encodeURIComponent(busca), 11000);
+  return extrairVideosYouTubeDeMarkdown(txt, busca);
+}
+
 async function buscarYouTubeBing(busca) {
-  const txt = await fetchText("https://r.jina.ai/https://www.bing.com/search?q=" + encodeURIComponent("site:youtube.com " + busca) + "&setlang=pt-br&cc=BR", 9500);
-  return extrairVideosYouTubeDeMarkdown(txt);
+  const txt = await fetchText("https://r.jina.ai/https://www.bing.com/search?q=" + encodeURIComponent("site:youtube.com/watch " + busca) + "&setlang=pt-br&cc=BR", 10000);
+  return extrairVideosYouTubeDeMarkdown(txt, busca);
 }
 
 async function buscarYouTubeYahoo(busca) {
-  const txt = await fetchText("https://r.jina.ai/https://br.search.yahoo.com/search?p=" + encodeURIComponent("site:youtube.com " + busca), 9500);
-  return extrairVideosYouTubeDeMarkdown(txt);
+  const txt = await fetchText("https://r.jina.ai/https://br.search.yahoo.com/search?p=" + encodeURIComponent("site:youtube.com/watch " + busca), 10000);
+  return extrairVideosYouTubeDeMarkdown(txt, busca);
 }
 
-async function buscarYouTubePiped(busca) {
-  const instancias = [
-    "https://pipedapi.kavin.rocks",
-    "https://api.piped.yt",
-    "https://pipedapi.adminforge.de",
-    "https://pipedapi.syncpundit.io"
-  ];
-  for (const base of instancias) {
-    const data = await fetchJson(base + "/search?q=" + encodeURIComponent(busca) + "&filter=videos", 4500);
-    const items = Array.isArray(data?.items) ? data.items : [];
-    const out = [];
-    for (const it of items) {
-      const mId = String(it?.url || "").match(/v=([A-Za-z0-9_-]{11})/);
-      if (!mId) continue;
-      const dur = fmtDur(it.duration);
-      out.push({
-        kind: "youtube",
-        titulo: "📺 " + String(it.title || "Vídeo no YouTube").slice(0, 68) + (dur ? " (" + dur + ")" : ""),
-        url: "https://www.youtube.com/watch?v=" + mId[1]
-      });
-      if (out.length >= 6) break;
-    }
-    if (out.length) return out;
-  }
-  return [];
+async function buscarYouTubeDDG(busca) {
+  const txt = await fetchText("https://r.jina.ai/https://html.duckduckgo.com/html/?kl=br-pt&q=" + encodeURIComponent("site:youtube.com/watch " + busca), 10000);
+  return extrairVideosYouTubeDeMarkdown(txt, busca);
 }
 
-async function buscarYouTubeInvidious(busca) {
-  const instancias = [
-    "https://inv.nadeko.net",
-    "https://invidious.nerdvpn.de",
-    "https://yt.artemislena.eu"
-  ];
-  for (const base of instancias) {
-    const data = await fetchJson(base + "/api/v1/search?q=" + encodeURIComponent(busca) + "&type=video", 4500);
-    if (!Array.isArray(data)) continue;
-    const out = [];
-    for (const it of data) {
-      if (!it?.videoId || !/^[A-Za-z0-9_-]{11}$/.test(it.videoId)) continue;
-      const dur = fmtDur(it.lengthSeconds);
-      out.push({
-        kind: "youtube",
-        titulo: "📺 " + String(it.title || "Vídeo no YouTube").slice(0, 68) + (dur ? " (" + dur + ")" : ""),
-        url: "https://www.youtube.com/watch?v=" + it.videoId
-      });
-      if (out.length >= 6) break;
-    }
-    if (out.length) return out;
+async function buscarYouTubePipedRapido(busca) {
+  const data = await fetchJson("https://pipedapi.kavin.rocks/search?q=" + encodeURIComponent(busca) + "&filter=videos", 3500);
+  const items = Array.isArray(data?.items) ? data.items : [];
+  const out = [];
+  for (const it of items) {
+    const mId = String(it?.url || "").match(/v=([A-Za-z0-9_-]{11})/);
+    if (!mId) continue;
+    const dur = fmtDur(it.duration);
+    out.push({
+      kind: "youtube",
+      titulo: "📺 " + String(it.title || "Vídeo no YouTube").slice(0, 68) + (dur ? " (" + dur + ")" : ""),
+      url: "https://www.youtube.com/watch?v=" + mId[1]
+    });
+    if (out.length >= 6) break;
   }
-  return [];
+  return out;
+}
+
+async function buscarYouTubeInvidiousRapido(busca) {
+  const data = await fetchJson("https://inv.nadeko.net/api/v1/search?q=" + encodeURIComponent(busca) + "&type=video", 3500);
+  if (!Array.isArray(data)) return [];
+  const out = [];
+  for (const it of data) {
+    if (!it?.videoId || !/^[A-Za-z0-9_-]{11}$/.test(it.videoId)) continue;
+    const dur = fmtDur(it.lengthSeconds);
+    out.push({
+      kind: "youtube",
+      titulo: "📺 " + String(it.title || "Vídeo no YouTube").slice(0, 68) + (dur ? " (" + dur + ")" : ""),
+      url: "https://www.youtube.com/watch?v=" + it.videoId
+    });
+    if (out.length >= 6) break;
+  }
+  return out;
 }
 
 async function buscarVideosYouTube(busca) {
-  const [rPiped, rInv, rYahoo, rBing] = await Promise.allSettled([
-    buscarYouTubePiped(busca),
-    buscarYouTubeInvidious(busca),
+  const [rYT, rInv, rPiped, rDDG, rYahoo, rBing] = await Promise.allSettled([
+    buscarYouTubeDiretoJina(busca),
+    buscarYouTubeInvidiousRapido(busca),
+    buscarYouTubePipedRapido(busca),
+    buscarYouTubeDDG(busca),
     buscarYouTubeYahoo(busca),
     buscarYouTubeBing(busca)
   ]);
   const todos = [
-    ...(rPiped.status === "fulfilled" ? rPiped.value : []),
     ...(rInv.status === "fulfilled" ? rInv.value : []),
+    ...(rPiped.status === "fulfilled" ? rPiped.value : []),
+    ...(rYT.status === "fulfilled" ? rYT.value : []),
+    ...(rDDG.status === "fulfilled" ? rDDG.value : []),
     ...(rYahoo.status === "fulfilled" ? rYahoo.value : []),
     ...(rBing.status === "fulfilled" ? rBing.value : [])
   ];
@@ -321,6 +367,18 @@ async function tratarPedidoYouTube(s, t) {
         "\n\n🎬 Toque em **▶️ Abrir e Assistir** nos cards abaixo para abrir o player com **qualidade, pular (-10s/+10s/+30s), velocidade e tela cheia**!",
       origem: "📺 YouTube & Vídeos",
       ultimoTema: "youtube " + busca
+    };
+  }
+
+  // Fallback automático garantido: vídeos MP4 no Internet Archive (funciona direto no Player!)
+  const livres = await buscarVideosOuFilmesLivres(busca, false);
+  if (livres.length) {
+    return {
+      texto: "🎥 **Vídeos encontrados para “" + busca + "” (" + livres.length + " resultados em MP4):**\n\n" +
+        livres.map((v, i) => (i + 1) + ". [" + v.titulo.replace(/^[🎬🎥]\s*/, "") + "](" + v.url + ")").join("\n") +
+        "\n\n🎬 Toque em **▶️ Abrir e Assistir** abaixo para abrir o player com **pular (-10s/+10s/+30s), velocidade e tela cheia**!",
+      origem: "🎥 vídeos MP4",
+      ultimoTema: "videos " + busca
     };
   }
 
@@ -629,11 +687,13 @@ async function buscarVideosOuFilmesLivres(termo, ehFilme = false) {
   const ia = await fetchJson("https://archive.org/advancedsearch.php?" + new URLSearchParams({
     q: "(" + termo + ") AND mediatype:movies", "fl[]": "identifier,title,year", "sort[]": "downloads desc", rows: "6", output: "json"
   }), 9000);
-  await Promise.allSettled((ia?.response?.docs || []).slice(0, 4).map(async d => {
-    const meta = await fetchJson("https://archive.org/metadata/" + encodeURIComponent(d.identifier), 8000);
-    const arq = (meta?.files || []).find(f => /\.(mp4|ogv|webm)$/i.test(f.name || "") && Number(f.size || 0) > 5000);
+  await Promise.allSettled((ia?.response?.docs || []).slice(0, 5).map(async d => {
+    const meta = await fetchJson("https://archive.org/metadata/" + encodeURIComponent(d.identifier), 7000);
+    const files = meta?.files || [];
+    const arq = files.find(f => /\.(mp4|mov)$/i.test(f.name || "") && Number(f.size || 0) > 5000) ||
+      files.find(f => /\.(webm|ogv)$/i.test(f.name || "") && Number(f.size || 0) > 5000);
     if (!arq) return;
-    const ext = (arq.name.match(/\.(mp4|ogv|webm)$/i) || ["", "mp4"])[1].toLowerCase();
+    const ext = (arq.name.match(/\.(mp4|mov|ogv|webm)$/i) || ["", "mp4"])[1].toLowerCase();
     const titulo = String(d.title || d.identifier).slice(0, 56) + (d.year ? " (" + d.year + ")" : "");
     itens.push({
       kind: "video",
@@ -667,7 +727,7 @@ async function tratarPedidoMidiaBaixar(t, raw) {
   else if (/\b(video|videos)\b/.test(t) && !/\b(musica|som|audio)\b/.test(t)) tipo = "video";
 
   const termoBruto = String(raw || "")
-    .replace(/^(?:como\s+|tem\s+como\s+|onde\s+|quero\s+|pode\s+|consegue\s+)?(?:baixa[r]?|abaixa[r]?|fazer\s+download(?:\s+d[eoa]s?)?|download(?:\s+d[eoa]s?)?|manda[r]?|pega[r]?|envia[r]?)\s+/i, "")
+    .replace(/^(?:(?:me|pode|quero|queria|consegue)\s+)*(?:como\s+|tem\s+como\s+|onde\s+)?(?:baixa[r]?|abaixa[r]?|fazer\s+download(?:\s+d[eoa]s?)?|download(?:\s+d[eoa]s?)?|manda[r]?|mande|pega[r]?|envia[r]?|envie)\s+/i, "")
     .replace(/\b(?:uma?|uns|umas|v[aá]rios|v[aá]rias|o|a|os|as|essa|esse)\s+(?:fotos?|imagens?|imagem|wallpaper|m[uú]sicas?|msc|[áa]udios?|sons?|v[íi]deos?|filmes?)\b/gi, "")
     .replace(/\b(?:fotos?|imagens?|m[uú]sicas?|[áa]udios?|v[íi]deos?|filmes?)\s+(?:d[eoa]s?|para|sobre|chamada|chamado)?\b/gi, "")
     .replace(/\b(?:por favor|pfv|pra mim|para mim|aqui|para baixar|pra baixar|gratis|de graca|em mp3|mp3)\b/gi, "")
