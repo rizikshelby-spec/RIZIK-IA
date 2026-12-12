@@ -48,7 +48,7 @@ h2{margin:0;background:linear-gradient(90deg,#fff,var(--accent),var(--accent2));
 @keyframes msgIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
 .msg{padding:12px 16px;margin:12px 0 4px;border-radius:20px;max-width:min(88%,720px);width:fit-content;line-height:1.66;overflow-wrap:anywhere;font-size:15px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 4px 16px rgba(0,0,0,.16);animation:msgIn .18s ease-out}
 .msg:has(.cartao),.msg:has(.vgrid){width:100%;max-width:min(96%,760px);backdrop-filter:none;-webkit-backdrop-filter:none}
-.msg .t{white-space:pre-wrap}
+.msg .t{white-space:pre-wrap;-webkit-user-select:text;user-select:text}
 .md-h{font-weight:700;font-size:1.07em;color:#fff;margin:12px 0 5px;letter-spacing:-.15px}
 .md-quote{border-left:3px solid var(--accent2);background:rgba(255,255,255,.045);padding:9px 13px;margin:9px 0;border-radius:0 12px 12px 0;color:#e4e4e7}
 .md-li{padding-left:16px;position:relative;margin:4px 0}
@@ -74,7 +74,7 @@ h2{margin:0;background:linear-gradient(90deg,#fff,var(--accent),var(--accent2));
 .user{background:var(--user);border:1px solid rgba(255,255,255,.15);border-bottom-right-radius:6px;margin-left:auto}
 .pensando{opacity:.92;border-style:dashed;white-space:pre-line;font-size:13.5px;color:var(--muted)}
 
-.acoes{display:flex;gap:5px;margin:3px 2px 10px;flex-wrap:wrap;transition:opacity .15s ease}
+.acoes{display:flex;gap:5px;margin:3px 2px 10px;flex-wrap:wrap;transition:opacity .15s ease;-webkit-user-select:none;user-select:none}
 .acoes:hover{opacity:1!important}
 .acoes.user{justify-content:flex-end;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:0;padding:0;max-width:none}
 .acoes button{padding:4px 10px;font-size:11.5px;font-weight:500;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);border-radius:999px;color:var(--muted)}
@@ -92,17 +92,17 @@ h2{margin:0;background:linear-gradient(90deg,#fff,var(--accent),var(--accent2));
 .cartao.codigo pre{white-space:pre;overflow-x:auto;tab-size:2}
 .cartao.texto pre{white-space:pre-wrap;overflow-wrap:anywhere;font-family:inherit;font-size:13.5px}
 
-/* Galeria de Vídeos & Player Avançado BACH (Multi-Sites) */
-.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin:12px 0 4px;width:100%}
-.vcard{background:#0f111a;border:1px solid rgba(255,255,255,.14);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 6px 18px rgba(0,0,0,.28)}
-.vthumb{position:relative;aspect-ratio:16/9;background:#07080d;cursor:pointer;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:28px}
+/* Galeria Compacta de Vídeos & Player Avançado BACH */
+.vgrid{display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;margin:8px 0 2px;padding:2px 2px 6px;width:100%;-webkit-user-select:none;user-select:none}
+.vcard{flex:0 0 156px;background:#0f111a;border:1px solid rgba(255,255,255,.14);border-radius:11px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.vthumb{position:relative;aspect-ratio:16/9;height:86px;background:#07080d;cursor:pointer;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:20px}
 .vthumb img{width:100%;height:100%;object-fit:cover;display:block;border-radius:0}
-.vplay-ico{position:absolute;width:46px;height:46px;border-radius:999px;background:rgba(0,0,0,.72);border:2px solid rgba(255,255,255,.85);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 4px 14px rgba(0,0,0,.5)}
-.vbadge{position:absolute;bottom:6px;right:6px;background:rgba(0,0,0,.84);color:#fff;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:6px}
-.vinfo{padding:9px 10px;display:flex;flex-direction:column;gap:8px;flex:1}
-.vtit{font-size:12.5px;font-weight:600;line-height:1.35;color:#f4f4f5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.vbtns{display:flex;gap:6px;margin-top:auto}
-.vbtns button,.vbtns a{flex:1;padding:6px 8px;font-size:11.5px;border-radius:9px;text-align:center;text-decoration:none;font-weight:600;border:0;cursor:pointer}
+.vplay-ico{position:absolute;width:30px;height:30px;border-radius:999px;background:rgba(0,0,0,.72);border:1.5px solid rgba(255,255,255,.85);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.vbadge{position:absolute;bottom:4px;right:4px;background:rgba(0,0,0,.84);color:#fff;font-size:9.5px;font-weight:700;padding:1px 5px;border-radius:5px}
+.vinfo{padding:6px 7px;display:flex;flex-direction:column;gap:5px;flex:1}
+.vtit{font-size:11px;font-weight:600;line-height:1.25;color:#f4f4f5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vbtns{display:flex;gap:4px;margin-top:auto}
+.vbtns button,.vbtns a{flex:1;padding:4px 6px;font-size:10.5px;border-radius:7px;text-align:center;text-decoration:none;font-weight:600;border:0;cursor:pointer}
 .vbtns button,.vbtns a.vprimary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;display:inline-flex;align-items:center;justify-content:center}
 .vbtns a.vext{flex:0 0 auto;background:rgba(255,255,255,.10);color:#f4f4f5;display:inline-flex;align-items:center;justify-content:center}
 
@@ -133,7 +133,7 @@ h2{margin:0;background:linear-gradient(90deg,#fff,var(--accent),var(--accent2));
 
 .result{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.06);border:1px solid var(--border);border-radius:999px;padding:5px 12px;margin:4px 6px 4px 0;font-size:12px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .result h3{margin:0;color:#fff;font-size:12px;font-weight:normal}.result a{color:var(--accent2);font-weight:bold;text-decoration:none}
-.msg img,.msg video{max-width:100%;border-radius:12px;display:block}
+.msg img,.msg video{max-width:100%;max-height:220px;width:auto;border-radius:12px;display:block}
 
 footer{flex:none;background:transparent;padding:8px 12px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
 .fwrap{display:flex;align-items:flex-end;gap:6px;width:100%;max-width:800px;margin:0 auto;background:var(--panel);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.14);border-radius:26px;padding:5px 6px;box-shadow:0 8px 28px rgba(0,0,0,.32);transition:border-color .18s ease}
@@ -694,24 +694,14 @@ function copiarSyncIOS(texto) {
   try {
     const a = document.createElement("textarea");
     a.value = texto;
-    a.setAttribute("readonly", "");
-    a.contentEditable = "true";
-    a.style.cssText = "position:fixed;top:0;left:0;width:2px;height:2px;padding:0;border:0;outline:none;opacity:0.01;font-size:16px";
+    a.setAttribute("inputmode", "none");
+    a.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;padding:0;border:0;outline:none;opacity:0.01;font-size:16px";
     document.body.appendChild(a);
-    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    if (isIOS) {
-      const range = document.createRange();
-      range.selectNodeContents(a);
-      const sel = window.getSelection();
-      if (sel) { sel.removeAllRanges(); sel.addRange(range); }
-      a.setSelectionRange(0, texto.length);
-    } else {
-      a.focus({ preventScroll: true });
-      a.select();
-      a.setSelectionRange(0, texto.length);
-    }
+    a.focus({ preventScroll: true });
+    a.select();
+    a.setSelectionRange(0, texto.length);
     const ok = document.execCommand("copy");
-    if (isIOS) { const sel = window.getSelection(); if (sel) sel.removeAllRanges(); }
+    a.blur();
     a.remove();
     return Boolean(ok);
   } catch {
@@ -721,13 +711,14 @@ function copiarSyncIOS(texto) {
 
 async function copiar(t, btn) {
   const texto = String(t ?? "");
-  let ok = copiarSyncIOS(texto);
-  if (!ok && navigator.clipboard && window.isSecureContext) {
+  let ok = false;
+  if (navigator.clipboard && window.isSecureContext) {
     try {
       await navigator.clipboard.writeText(texto);
       ok = true;
     } catch {}
   }
+  if (!ok) ok = copiarSyncIOS(texto);
   if (btn) {
     const o = btn.textContent;
     btn.textContent = ok ? "✅ Copiado" : "⚠️ Use Baixar";
@@ -774,8 +765,12 @@ function extrairVideosDoTexto(texto) {
     const seg = urlSegura(uRaw, true);
     if (!seg) return;
 
+    let hostUrl = "";
+    try { hostUrl = new URL(seg).hostname.replace(/^www\./, "").toLowerCase(); } catch {}
+    if (/(?:bing\.com|yahoo\.com|google\.com|duckduckgo\.com|yandex\.|baidu\.com|msn\.com)/i.test(hostUrl)) return;
+
     const mYT = seg.match(/(?:youtube\.com\/(?:watch\?(?:[^)\s]*&)?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i);
-    if (mYT) {
+    if (mYT && /(?:youtube\.com|youtu\.be)$/i.test(hostUrl)) {
       const key = "yt:" + mYT[1];
       if (seen.has(key)) return;
       seen.add(key);
@@ -789,7 +784,7 @@ function extrairVideosDoTexto(texto) {
     }
 
     const mDM = seg.match(/(?:dailymotion\.com\/(?:embed\/)?video\/|dai\.ly\/)([A-Za-z0-9]+)/i);
-    if (mDM) {
+    if (mDM && /(?:dailymotion\.com|dai\.ly)$/i.test(hostUrl)) {
       const key = "dm:" + mDM[1];
       if (seen.has(key)) return;
       seen.add(key);
@@ -803,7 +798,7 @@ function extrairVideosDoTexto(texto) {
     }
 
     const mVM = seg.match(/vimeo\.com\/(?:video\/)?(\d{5,12})/i);
-    if (mVM) {
+    if (mVM && /vimeo\.com$/i.test(hostUrl)) {
       const key = "vm:" + mVM[1];
       if (seen.has(key)) return;
       seen.add(key);
@@ -840,7 +835,7 @@ function extrairVideosDoTexto(texto) {
     }
 
     const mIA = seg.match(/archive\.org\/(?:details|embed)\/([^/?#\s]+)/i);
-    if (mIA && marcadoComoVideo) {
+    if (mIA && /archive\.org$/i.test(hostUrl) && marcadoComoVideo) {
       const key = "ia:" + mIA[1];
       if (seen.has(key)) return;
       seen.add(key);
@@ -852,16 +847,14 @@ function extrairVideosDoTexto(texto) {
       return;
     }
 
-    const ehSiteVideo = /\b(twitch\.tv|tiktok\.com|rumble\.com|odysee\.com|kwai\.com|bilibili\.com|ted\.com\/talks)\b/i.test(seg);
+    const ehSiteVideo = /(?:twitch\.tv|tiktok\.com|rumble\.com|odysee\.com|kwai\.com|bilibili\.com|ted\.com)$/i.test(hostUrl);
     if ((marcadoComoVideo || ehSiteVideo) && !/\/results\?search_query=/.test(seg)) {
       const key = "web:" + seg;
       if (seen.has(key)) return;
       seen.add(key);
-      let dom = "Web";
-      try { dom = new URL(seg).hostname.replace(/^www\./, ""); } catch {}
       lista.push({
         kind: "webvideo", id: "", title: limparTit(tituloRaw),
-        url: seg, thumb: "", source: dom, icon: "🌐"
+        url: seg, thumb: "", source: hostUrl || "Web", icon: "🌐"
       });
     }
   };
@@ -1247,12 +1240,12 @@ function criarGaleriaVideos(videos) {
     info.append(mk("div", "vtit", v.title));
     const btns = mk("div", "vbtns");
     if (v.kind === "webvideo") {
-      const aPri = mk("a", "vprimary", "🌐 Abrir Vídeo ↗");
+      const aPri = mk("a", "vprimary", "🌐 Abrir ↗");
       aPri.href = urlSegura(v.url, true) || "#";
       aPri.target = "_blank"; aPri.rel = "noopener noreferrer";
       btns.append(aPri);
     } else {
-      const bAssistir = mk("button", "", "▶️ Abrir e Assistir");
+      const bAssistir = mk("button", "", "▶ Assistir");
       bAssistir.onclick = () => abrirVideoModal(videos, idx);
       const aExt = mk("a", "vext", "🔗");
       aExt.href = urlSegura(v.url, true) || "#";
