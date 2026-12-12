@@ -1,11 +1,31 @@
-/* BACH AI 7.9 — Leitor Real de Vídeos & Filtro de Fidelidade Exata */
+/* BACH AI 7.9 — Leitor Real de Vídeos & Filtro Anti-Captcha / Anti-Falsos */
 
-const STOP = new Set(("a o as os um uma uns umas de do da dos das em no na nos nas por para pra " +
-  "com sem que e eh se ao aos me manda mandar mande envia enviar envie passa passar passe " +
-  "quero ver assistir video videos youtube dailymotion vimeo net internet site sites link links sobre").split(" "));
+const STOP = new Set(
+  ("a o as os um uma uns umas de do da dos das em no na nos nas por para pra " +
+   "com sem que e eh se ao aos me manda mandar mande envia enviar envie passa passar passe " +
+   "quero ver assistir video videos youtube dailymotion vimeo net internet site sites link links sobre").split(" ")
+);
+
+const BLOQUEIO_PAG = /(?:confirme que e humano|verify you are human|just a moment|attention required|cloudflare|captcha|site:youtube\.com|bing\.com\/search|google\.com\/search|404 not found|video unavailable|sign in)/i;
+const DOMINIO_LIXO = /(?:bing\.com|yahoo\.com|google\.com|duckduckgo\.com|yandex\.|baidu\.com|msn\.com)/i;
 
 const norm = t => String(t || "").toLowerCase().normalize("NFD")
-  .replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+  .replace(/[\u0300-\u036f]/g, "")
+  .replace(/[^a-z0-9\s]/g, " ")
+  .replace(/\s+/g, " ")
+  .trim();
+
+function batePalavra(textoNorm, w) {
+  if (!w) return false;
+  const rad = w.length >= 6 ? w.slice(0, -2) : w.length === 5 ? w.slice(0, -1) : w;
+  const reExata = new RegExp("(?:^|\\s)" + w + "(?:\\s|$)");
+  if (reExata.test(textoNorm)) return true;
+  if (rad.length >= 4) {
+    const reRad = new RegExp("(?:^|\\s)" + rad + "[a-z0-9]*");
+    return reRad.test(textoNorm);
+  }
+  return false;
+}
 
 export function extrairTermosFieis(pedido) {
   const limpo = norm(pedido)
@@ -14,23 +34,30 @@ export function extrairTermosFieis(pedido) {
 }
 
 export function avaliarFidelidade(titulo, desc, pedido) {
+  if (BLOQUEIO_PAG.test(norm(titulo))) {
+    return { fiel: false, score: 0, acertos: 0, total: 0 };
+  }
   const termos = extrairTermosFieis(pedido);
   if (!termos.length) return { fiel: true, score: 50, acertos: 0, total: 0 };
-  const tNorm = norm(titulo), dNorm = norm(desc), frase = termos.join(" ");
-  let acertosTit = 0, acertosTot = 0;
+
+  const tNorm = norm(titulo);
+  const dNorm = norm(desc);
+  const frase = termos.join(" ");
+  let acertosTit = 0;
+  let acertosTot = 0;
 
   for (const w of termos) {
-    const rad = w.length > 5 ? w.slice(0, -1) : w;
-    const noTit = tNorm.includes(w) || (rad.length >= 4 && tNorm.includes(rad));
-    const naDesc = dNorm.includes(w) || (rad.length >= 4 && dNorm.includes(rad));
+    const noTit = batePalavra(tNorm, w);
+    const naDesc = batePalavra(dNorm, w);
     if (noTit) acertosTit++;
     if (noTit || naDesc) acertosTot++;
   }
 
   const bonusFrase = tNorm.includes(frase) ? 45 : dNorm.includes(frase) ? 18 : 0;
-  const minimo = termos.length === 1 ? 1 : termos.length === 2 ? 2 : Math.ceil(termos.length * 0.75);
-  const fiel = acertosTot >= minimo && acertosTit >= (termos.length === 1 ? 1 : Math.ceil(termos.length * 0.5));
-  const score = Math.round((acertosTit / termos.length) * 60 + (acertosTot / termos.length) * 30 + bonusFrase);
+  const minTot = termos.length === 1 ? 1 : termos.length === 2 ? 2 : Math.ceil(termos.length * 0.65);
+  const minTit = termos.length === 1 ? 1 : Math.ceil(termos.length * 0.5);
+  const fiel = acertosTot >= minTot && acertosTit >= minTit;
+  const score = Math.round((acertosTit / termos.length) * 65 + (acertosTot / termos.length) * 25 + bonusFrase);
   return { fiel, score, acertos: acertosTot, total: termos.length };
 }
 
@@ -41,8 +68,11 @@ async function fetchComTimeout(url, ms = 5500, json = true) {
     const r = await fetch(url, { signal: c.signal });
     if (!r.ok) return { ok: false, status: r.status, data: null };
     return { ok: true, status: r.status, data: json ? await r.json() : await r.text() };
-  } catch { return { ok: false, status: 0, data: null }; }
-  finally { clearTimeout(id); }
+  } catch {
+    return { ok: false, status: 0, data: null };
+  } finally {
+    clearTimeout(id);
+  }
 }
 
 function extrairIdYT(u) {
@@ -52,9 +82,20 @@ function extrairIdYT(u) {
 
 export async function lerEVerificarVideo(item, pedido) {
   const url = String(item?.url || "").trim();
+  try {
+    if (DOMINIO_LIXO.test(new URL(url).hostname)) {
+      return { ...item, abre: false, fidelidade: { fiel: false, score: 0 } };
+    }
+  } catch {
+    return { ...item, abre: false, fidelidade: { fiel: false, score: 0 } };
+  }
+
   let titulo = String(item?.tituloRaw || item?.titulo || "").replace(/^[📺🎥🎬🎞️🌐\s]+/, "").trim();
   let desc = String(item?.desc || "");
-  let abre = false, embedOk = false, urlFinal = url, thumb = item?.thumb || "";
+  let abre = false;
+  let embedOk = false;
+  let urlFinal = url;
+  let thumb = item?.thumb || "";
 
   const ytId = extrairIdYT(url);
   if (ytId) {
@@ -64,21 +105,31 @@ export async function lerEVerificarVideo(item, pedido) {
       titulo = oe.data.title;
       desc = (oe.data.author_name || "") + " " + desc;
       thumb = oe.data.thumbnail_url || thumb;
-      abre = true; embedOk = true;
-    } else if (oe.status === 401 || oe.status === 403) {
-      abre = false; // Dono bloqueou incorporação no player
+      abre = true;
+      embedOk = true;
     }
   } else if (/dailymotion\.com\/video\/([A-Za-z0-9]+)/i.test(url)) {
     const oe = await fetchComTimeout("https://www.dailymotion.com/services/oembed?url=" + encodeURIComponent(url) + "&format=json");
-    if (oe.ok && oe.data?.title) { titulo = oe.data.title; abre = true; embedOk = true; thumb = oe.data.thumbnail_url || thumb; }
+    if (oe.ok && oe.data?.title) {
+      titulo = oe.data.title;
+      thumb = oe.data.thumbnail_url || thumb;
+      abre = true;
+      embedOk = true;
+    }
   } else if (/vimeo\.com\/(?:video\/)?(\d+)/i.test(url)) {
     const oe = await fetchComTimeout("https://vimeo.com/api/oembed.json?url=" + encodeURIComponent(url));
-    if (oe.ok && oe.data?.title) { titulo = oe.data.title; desc = oe.data.description || desc; abre = true; embedOk = true; }
+    if (oe.ok && oe.data?.title) {
+      titulo = oe.data.title;
+      desc = oe.data.description || desc;
+      abre = true;
+      embedOk = true;
+    }
   } else if (item?.apiVerificado && titulo) {
-    abre = true; embedOk = true;
-  } else if (/^https?:\/\//i.test(url)) {
+    abre = true;
+    embedOk = true;
+  } else {
     const pg = await fetchComTimeout("https://r.jina.ai/" + url, 6500, false);
-    if (pg.ok && pg.data && !/404|page not found|video unavailable|não encontrado/i.test(pg.data.slice(0, 500))) {
+    if (pg.ok && pg.data && !BLOQUEIO_PAG.test(norm(pg.data.slice(0, 800)))) {
       const mTit = pg.data.match(/^Title:\s*(.+)$/m);
       if (mTit) titulo = mTit[1].trim();
       desc = pg.data.slice(0, 600);
@@ -86,7 +137,19 @@ export async function lerEVerificarVideo(item, pedido) {
     }
   }
 
-  if (!abre || !titulo) return { ...item, url: urlFinal, abre: false, fidelidade: { fiel: false, score: 0 } };
+  if (!abre || !titulo || BLOQUEIO_PAG.test(norm(titulo))) {
+    return { ...item, url: urlFinal, abre: false, fidelidade: { fiel: false, score: 0 } };
+  }
+
   const fidelidade = avaliarFidelidade(titulo, desc, pedido);
-  return { ...item, url: urlFinal, titulo: (item.icon || "🎬") + " " + titulo.slice(0, 74), desc, thumb, abre: true, embedOk, fidelidade };
+  return {
+    ...item,
+    url: urlFinal,
+    titulo: (item.icon || "🎬") + " " + titulo.replace(/[\[\]]/g, "").slice(0, 74),
+    desc,
+    thumb,
+    abre: true,
+    embedOk,
+    fidelidade
+  };
 }
