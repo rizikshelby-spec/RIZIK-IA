@@ -333,7 +333,6 @@ function learnSynonym(from, to) {
   save();
   return true;
 }
-
 function forget(q) {
   const key = applySyn(q);
   const n = data.examples.length;
@@ -668,7 +667,7 @@ function classify(message) {
       /^(?:(?:voce )?(?:lembra|sabe) )?quem (?:eu sou|e eu|sou eu)$/.test(t) ||
       /^(?:voce )?(?:me conhece|lembra o meu nome|sabe o meu nome)$/.test(t)) return "name";
   if (/^(onde (eu )?moro|qual (e )?(a )?minha cidade)$/.test(t)) return "city";
-  if (/^(quantos anos (eu )?tenho|qual (e )?(a )?minha idade)$/.test(t)) return "age";
+    if (/^(quantos anos (eu )?tenho|qual (e )?(a )?minha idade)$/.test(t)) return "age";
   if (/^(do que eu gosto|quais (sao )?(os )?meus gostos)$/.test(t)) return "likes";
   if (/^(do que eu nao gosto|o que eu nao curto|o que eu detesto)$/.test(t)) return "dislikes";
   if (/^(qual (e )?(a )?minha profissao|no que eu trabalho|qual (e )?(o )?meu trabalho)$/.test(t)) return "profession";
