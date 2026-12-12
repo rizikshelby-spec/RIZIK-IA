@@ -1793,6 +1793,21 @@ async function noticias(q) {
   } catch (e) { console.error(e); falar("Não consegui buscar as notícias agora. Tente de novo em instantes."); }
 }
 
+const KEY_MODO_ADULTO = "bach_modo_adulto_18_v1";
+
+function modoAdultoAtivo() {
+  try { return localStorage.getItem(KEY_MODO_ADULTO) === "confirmado"; }
+  catch { return false; }
+}
+
+function definirModoAdulto(ativo) {
+  try {
+    if (ativo) localStorage.setItem(KEY_MODO_ADULTO, "confirmado");
+    else localStorage.removeItem(KEY_MODO_ADULTO);
+    return true;
+  } catch { return false; }
+}
+
 async function pesquisaProfunda(q, fundo = true, salvarArquivo = false, optsExtra = {}) {
   const temas = dividirTemas(q);
   if (temas.length > 1) { for (const t of temas) { if (cancelado) return; await pesquisaProfunda(t, fundo, salvarArquivo, optsExtra); } return; }
@@ -1822,6 +1837,7 @@ async function pesquisaProfunda(q, fundo = true, salvarArquivo = false, optsExtr
   try {
     const r = await Saber.pesquisaProfunda(q, passo, true, {
       semLimite: modoCriador,
+      adulto: modoAdultoAtivo(),
       aprofundar: Boolean(optsExtra.aprofundar),
       semResumir: Boolean(optsExtra.semResumir) || true,
       querLinks,
@@ -2209,6 +2225,28 @@ async function rotear(texto) {
   let cmd = texto.toLowerCase().trim();
   let tn = sn(texto);
   const ehComandoCurto = texto.length <= 80 && !/\n/.test(texto) && !Saber.isCode(texto);
+
+  if (ehComandoCurto && /^\/adulto(?:\s+|$)/i.test(texto.trim())) {
+    const acao = texto.trim().replace(/^\/adulto\s*/i, "").trim().toLowerCase();
+    if (/^(?:desativar|off|não|nao|sair)$/.test(acao)) {
+      definirModoAdulto(false);
+      falar("🔞 Modo +18 desativado neste navegador.", "bot", "🔞 modo +18");
+      return;
+    }
+    if (/^(?:status|ver)$/.test(acao)) {
+      falar(modoAdultoAtivo() ? "🔞 Modo +18 está ativado neste navegador por autodeclaração." : "🔞 Modo +18 está desativado. Use `/adulto ativar` para confirmar que tem 18 anos ou mais.", "bot", "🔞 modo +18");
+      return;
+    }
+    if (/^(?:ativar|on)$/.test(acao)) {
+      if (modoAdultoAtivo()) { falar("🔞 O modo +18 já está ativado neste navegador.", "bot", "🔞 modo +18"); return; }
+      const confirmou = typeof window !== "undefined" && window.confirm("Declaração de idade: você confirma que tem 18 anos ou mais?\n\nEsta confirmação é apenas uma autodeclaração local, não uma verificação oficial de idade.");
+      if (confirmou && definirModoAdulto(true)) falar("🔞 Modo +18 ativado neste navegador. Sites e serviços externos ainda podem aplicar suas próprias regras e restrições.", "bot", "🔞 modo +18");
+      else falar("Modo +18 não foi ativado.", "bot", "🔞 modo +18");
+      return;
+    }
+    falar("Use `/adulto ativar`, `/adulto desativar` ou `/adulto status`. A ativação exige autodeclaração de 18 anos ou mais.", "bot", "🔞 modo +18");
+    return;
+  }
 
   if (ehComandoCurto && /^\/gerarhash\b/i.test(texto.trim())) {
     const s = texto.trim().replace(/^\/gerarhash\s*/i, "").trim();
