@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#18181b">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; child-src 'self' blob: data: https://www.youtube.com https://www.youtube-nocookie.com https://archive.org; frame-src 'self' blob: data: https://www.youtube.com https://www.youtube-nocookie.com https://archive.org; connect-src 'self' https: data: blob:; object-src 'none'; base-uri 'self';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; child-src 'self' blob: data: https:; frame-src 'self' blob: data: https:; connect-src 'self' https: data: blob:; object-src 'none'; base-uri 'self';">
 <title>BACH AI</title>
 <style>
 :root{
@@ -92,19 +92,19 @@ h2{margin:0;background:linear-gradient(90deg,#fff,var(--accent),var(--accent2));
 .cartao.codigo pre{white-space:pre;overflow-x:auto;tab-size:2}
 .cartao.texto pre{white-space:pre-wrap;overflow-wrap:anywhere;font-family:inherit;font-size:13.5px}
 
-/* Galeria de Vídeos & Player Avançado BACH */
+/* Galeria de Vídeos & Player Avançado BACH (Multi-Sites) */
 .vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin:12px 0 4px;width:100%}
 .vcard{background:#0f111a;border:1px solid rgba(255,255,255,.14);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 6px 18px rgba(0,0,0,.28)}
-.vthumb{position:relative;aspect-ratio:16/9;background:#07080d;cursor:pointer;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.vthumb{position:relative;aspect-ratio:16/9;background:#07080d;cursor:pointer;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:28px}
 .vthumb img{width:100%;height:100%;object-fit:cover;display:block;border-radius:0}
 .vplay-ico{position:absolute;width:46px;height:46px;border-radius:999px;background:rgba(0,0,0,.72);border:2px solid rgba(255,255,255,.85);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 4px 14px rgba(0,0,0,.5)}
-.vbadge{position:absolute;bottom:6px;right:6px;background:rgba(0,0,0,.82);color:#fff;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:6px}
+.vbadge{position:absolute;bottom:6px;right:6px;background:rgba(0,0,0,.84);color:#fff;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:6px}
 .vinfo{padding:9px 10px;display:flex;flex-direction:column;gap:8px;flex:1}
 .vtit{font-size:12.5px;font-weight:600;line-height:1.35;color:#f4f4f5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .vbtns{display:flex;gap:6px;margin-top:auto}
 .vbtns button,.vbtns a{flex:1;padding:6px 8px;font-size:11.5px;border-radius:9px;text-align:center;text-decoration:none;font-weight:600;border:0;cursor:pointer}
-.vbtns button{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
-.vbtns a{flex:0 0 auto;background:rgba(255,255,255,.10);color:#f4f4f5;display:inline-flex;align-items:center;justify-content:center}
+.vbtns button,.vbtns a.vprimary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;display:inline-flex;align-items:center;justify-content:center}
+.vbtns a.vext{flex:0 0 auto;background:rgba(255,255,255,.10);color:#f4f4f5;display:inline-flex;align-items:center;justify-content:center}
 
 #videoModal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.86);backdrop-filter:blur(8px);z-index:95;align-items:center;justify-content:center;padding:12px}
 #videoModal.aberto{display:flex}
@@ -117,6 +117,8 @@ h2{margin:0;background:linear-gradient(90deg,#fff,var(--accent),var(--accent2));
 .vstage{position:relative;width:100%;background:#000;aspect-ratio:16/9;max-height:58dvh;display:flex;align-items:center;justify-content:center;flex:none}
 .vbox.expanded .vstage{flex:1;max-height:none}
 .vstage video,.vstage iframe{width:100%;height:100%;border:0;display:block;background:#000;object-fit:contain}
+.vfallback{padding:24px;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;color:#e4e4e7;font-size:14px}
+.vfallback a{padding:10px 18px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-weight:700;text-decoration:none}
 .vctrl{padding:10px 12px;background:rgba(255,255,255,.04);border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px}
 .vseek-row{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--muted)}
 .vseek-row input[type=range]{flex:1;accent-color:var(--accent2);cursor:pointer;height:6px}
@@ -125,7 +127,7 @@ h2{margin:0;background:linear-gradient(90deg,#fff,var(--accent),var(--accent2));
 .vbar button,.vbar select{padding:6px 9px;font-size:11.5px;border-radius:9px;background:rgba(255,255,255,.11);color:#fff;border:1px solid rgba(255,255,255,.12);font-weight:600}
 .vbar select option{background:#18181b;color:#fff}
 .vplaylist{display:flex;gap:8px;overflow-x:auto;padding:8px 12px 10px;background:rgba(0,0,0,.35);border-top:1px solid var(--border);flex:none}
-.vp-item{flex:0 0 165px;background:rgba(255,255,255,.06);border:1px solid transparent;border-radius:10px;padding:6px;cursor:pointer;display:flex;flex-direction:column;gap:4px;text-align:left}
+.vp-item{flex:0 0 170px;background:rgba(255,255,255,.06);border:1px solid transparent;border-radius:10px;padding:6px;cursor:pointer;display:flex;flex-direction:column;gap:4px;text-align:left}
 .vp-item.on{border-color:var(--accent2);background:rgba(217,119,87,.16)}
 .vp-item span{font-size:11px;color:#f4f4f5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}
 
@@ -298,7 +300,7 @@ textarea#entrada{flex:1;min-width:0;min-height:38px;padding:8px 8px;border:0;bor
     <div class="dinfo">
       <b>Criador:</b> Rizik<br>
       <b>Versão:</b> 7.9<br>
-      100% Própria • 52 módulos: Auto-Evolução ADM, Auto-Reparo 24h, Motor Cognitivo, Diálogo Contínuo, Player de Vídeos HD, GitHub e Pesquisa Multi-Motores com Links.
+      100% Própria • 52 módulos: Auto-Evolução ADM, Auto-Reparo 24h, Motor Cognitivo, Vídeos de Todos os Sites com Player HD, GitHub e Pesquisa com Links.
     </div>
   </aside>
 </div>
@@ -754,7 +756,7 @@ function cartao(titulo, conteudo, arquivo, aberto, previa, tipoCard = "codigo") 
   c.append(top, d); return c;
 }
 
-/* ---------- Player Completo de Vídeos BACH AI (Qualidade + Pular + Tela Cheia + Playlist) ---------- */
+/* ---------- Player Completo de Vídeos Multi-Sites BACH AI (Qualidade + Pular + Tela Cheia + Playlist) ---------- */
 
 const fmtTempoVid = seg => {
   const s = Math.max(0, Math.floor(Number(seg) || 0));
@@ -765,47 +767,115 @@ const fmtTempoVid = seg => {
 function extrairVideosDoTexto(texto) {
   const s = String(texto || "");
   const lista = [], seen = new Set();
-  const addYT = (id, tituloRaw) => {
-    if (!id || !/^[A-Za-z0-9_-]{11}$/.test(id) || seen.has("yt:" + id)) return;
-    seen.add("yt:" + id);
-    const tit = String(tituloRaw || "Vídeo no YouTube").replace(/^[📺🎥🎬▶\s]+/, "").trim() || "Vídeo no YouTube";
-    lista.push({
-      kind: "youtube",
-      id,
-      title: tit,
-      url: "https://www.youtube.com/watch?v=" + id,
-      thumb: "https://i.ytimg.com/vi/" + id + "/mqdefault.jpg",
-      source: "YouTube"
-    });
-  };
-  const addMP4 = (u, tituloRaw) => {
-    const seg = urlSegura(u, true);
-    if (!seg || seen.has("mp4:" + seg)) return;
-    seen.add("mp4:" + seg);
-    const tit = String(tituloRaw || "Vídeo").replace(/^[📺🎥🎬▶\s]+/, "").trim() || "Vídeo";
-    lista.push({
-      kind: "mp4",
-      id: "",
-      title: tit,
-      url: seg,
-      thumb: "",
-      source: /^blob:/i.test(seg) ? "Local" : "MP4"
-    });
+
+  const limparTit = r => String(r || "Vídeo").replace(/^[📺🎥🎬🎞️▶🌐\s]+/, "").trim() || "Vídeo";
+
+  const classificarUrlVideo = (uRaw, tituloRaw, marcadoComoVideo = false) => {
+    const seg = urlSegura(uRaw, true);
+    if (!seg) return;
+
+    const mYT = seg.match(/(?:youtube\.com\/(?:watch\?(?:[^)\s]*&)?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i);
+    if (mYT) {
+      const key = "yt:" + mYT[1];
+      if (seen.has(key)) return;
+      seen.add(key);
+      lista.push({
+        kind: "youtube", id: mYT[1], title: limparTit(tituloRaw),
+        url: "https://www.youtube.com/watch?v=" + mYT[1],
+        thumb: "https://i.ytimg.com/vi/" + mYT[1] + "/mqdefault.jpg",
+        source: "YouTube", icon: "📺"
+      });
+      return;
+    }
+
+    const mDM = seg.match(/(?:dailymotion\.com\/(?:embed\/)?video\/|dai\.ly\/)([A-Za-z0-9]+)/i);
+    if (mDM) {
+      const key = "dm:" + mDM[1];
+      if (seen.has(key)) return;
+      seen.add(key);
+      lista.push({
+        kind: "dailymotion", id: mDM[1], title: limparTit(tituloRaw),
+        url: "https://www.dailymotion.com/video/" + mDM[1],
+        thumb: "https://www.dailymotion.com/thumbnail/video/" + mDM[1],
+        source: "Dailymotion", icon: "🎞️"
+      });
+      return;
+    }
+
+    const mVM = seg.match(/vimeo\.com\/(?:video\/)?(\d{5,12})/i);
+    if (mVM) {
+      const key = "vm:" + mVM[1];
+      if (seen.has(key)) return;
+      seen.add(key);
+      lista.push({
+        kind: "vimeo", id: mVM[1], title: limparTit(tituloRaw),
+        url: "https://vimeo.com/" + mVM[1],
+        thumb: "https://vumbnail.com/" + mVM[1] + ".jpg",
+        source: "Vimeo", icon: "🎬"
+      });
+      return;
+    }
+
+    const mPT = seg.match(/^https?:\/\/([^/]+)\/(?:w|videos\/watch)\/([A-Za-z0-9-]{8,40})/i);
+    if (mPT) {
+      const key = "pt:" + mPT[1] + "/" + mPT[2];
+      if (seen.has(key)) return;
+      seen.add(key);
+      lista.push({
+        kind: "peertube", id: mPT[2], host: mPT[1], title: limparTit(tituloRaw),
+        url: seg, thumb: "", source: mPT[1], icon: "🎥"
+      });
+      return;
+    }
+
+    if (/\.(mp4|webm|ogv|mov)(?:\?|$)/i.test(seg)) {
+      const key = "mp4:" + seg;
+      if (seen.has(key)) return;
+      seen.add(key);
+      lista.push({
+        kind: "mp4", id: "", title: limparTit(tituloRaw),
+        url: seg, thumb: "", source: /^blob:/i.test(seg) ? "Local" : "MP4 Direto", icon: "🎥"
+      });
+      return;
+    }
+
+    const mIA = seg.match(/archive\.org\/(?:details|embed)\/([^/?#\s]+)/i);
+    if (mIA && marcadoComoVideo) {
+      const key = "ia:" + mIA[1];
+      if (seen.has(key)) return;
+      seen.add(key);
+      lista.push({
+        kind: "archive", id: mIA[1], title: limparTit(tituloRaw),
+        url: seg, thumb: "https://archive.org/services/img/" + encodeURIComponent(mIA[1]),
+        source: "Archive.org", icon: "🎥"
+      });
+      return;
+    }
+
+    const ehSiteVideo = /\b(twitch\.tv|tiktok\.com|rumble\.com|odysee\.com|kwai\.com|bilibili\.com|ted\.com\/talks)\b/i.test(seg);
+    if ((marcadoComoVideo || ehSiteVideo) && !/\/results\?search_query=/.test(seg)) {
+      const key = "web:" + seg;
+      if (seen.has(key)) return;
+      seen.add(key);
+      let dom = "Web";
+      try { dom = new URL(seg).hostname.replace(/^www\./, ""); } catch {}
+      lista.push({
+        kind: "webvideo", id: "", title: limparTit(tituloRaw),
+        url: seg, thumb: "", source: dom, icon: "🌐"
+      });
+    }
   };
 
-  for (const m of s.matchAll(/\[([^\]\n]{2,140})\]\((https?:\/\/[^)\s]+)\)/g)) {
+  for (const m of s.matchAll(/\[([^\]\n]{2,150})\]\((https?:\/\/[^)\s]+)\)/g)) {
     const tit = m[1], u = m[2];
-    const mYT = u.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/|youtube\.com\/embed\/)([A-Za-z0-9_-]{11})/i);
-    if (mYT) { addYT(mYT[1], tit); continue; }
-    if (/\.(mp4|webm|ogv|mov)(?:\?|$)/i.test(u)) addMP4(u, tit);
+    const marcado = /^[📺🎥🎬🎞️]/.test(tit.trim());
+    classificarUrlVideo(u, tit, marcado);
   }
   for (const m of s.matchAll(/(https?:\/\/[^\s"'`)<>]+)/g)) {
     const u = m[1].replace(/[.,;:!?]+$/, "");
-    const mYT = u.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/|youtube\.com\/embed\/)([A-Za-z0-9_-]{11})/i);
-    if (mYT) { addYT(mYT[1], "Vídeo do YouTube"); continue; }
-    if (/\.(mp4|webm|ogv|mov)(?:\?|$)/i.test(u)) addMP4(u, "Vídeo");
+    classificarUrlVideo(u, "Vídeo da Web", false);
   }
-  return lista.slice(0, 10);
+  return lista.slice(0, 12);
 }
 
 async function buscarStreamsYouTubeLocal(videoId) {
@@ -912,7 +982,7 @@ function abrirVideoModal(playlist, idxInicial = 0) {
   if (plEl) box.append(plEl);
   videoModal.append(box);
 
-  let videoEl = null, iframeEl = null;
+  let videoEl = null, iframeEl = null, atualKind = "";
   let tempoAtual = 0, duracaoTotal = 0, pausadoYT = false;
 
   btnExpand.onclick = () => {
@@ -937,7 +1007,7 @@ function abrirVideoModal(playlist, idxInicial = 0) {
   };
 
   const ytCmd = (func, args = []) => {
-    if (!iframeEl?.contentWindow) return;
+    if (!iframeEl?.contentWindow || atualKind !== "youtube") return;
     try {
       iframeEl.contentWindow.postMessage(JSON.stringify({ event: "command", func, args }), "https://www.youtube-nocookie.com");
     } catch {}
@@ -969,7 +1039,7 @@ function abrirVideoModal(playlist, idxInicial = 0) {
     if (videoEl) {
       const alvoT = Math.max(0, Math.min(videoEl.duration || 1e9, (videoEl.currentTime || 0) + delta));
       videoEl.currentTime = alvoT;
-    } else if (iframeEl) {
+    } else if (iframeEl && atualKind === "youtube") {
       tempoAtual = Math.max(0, tempoAtual + delta);
       ytCmd("seekTo", [tempoAtual, true]);
       tCur.textContent = fmtTempoVid(tempoAtual);
@@ -981,13 +1051,13 @@ function abrirVideoModal(playlist, idxInicial = 0) {
   btnFwd30.onclick = () => pular(30);
   btnPlay.onclick = () => {
     if (videoEl) { if (videoEl.paused) videoEl.play().catch(() => {}); else videoEl.pause(); }
-    else if (iframeEl) { ytCmd(pausadoYT ? "playVideo" : "pauseVideo"); pausadoYT = !pausadoYT; }
+    else if (iframeEl && atualKind === "youtube") { ytCmd(pausadoYT ? "playVideo" : "pauseVideo"); pausadoYT = !pausadoYT; }
   };
   seekBar.oninput = () => {
     const pct = Number(seekBar.value) / 100;
     if (videoEl && Number.isFinite(videoEl.duration)) {
       videoEl.currentTime = pct * videoEl.duration;
-    } else if (iframeEl && duracaoTotal > 0) {
+    } else if (iframeEl && atualKind === "youtube" && duracaoTotal > 0) {
       tempoAtual = pct * duracaoTotal;
       ytCmd("seekTo", [tempoAtual, true]);
       tCur.textContent = fmtTempoVid(tempoAtual);
@@ -996,7 +1066,7 @@ function abrirVideoModal(playlist, idxInicial = 0) {
   selVel.onchange = () => {
     const rate = Number(selVel.value) || 1;
     if (videoEl) videoEl.playbackRate = rate;
-    else if (iframeEl) ytCmd("setPlaybackRate", [rate]);
+    else if (iframeEl && atualKind === "youtube") ytCmd("setPlaybackRate", [rate]);
   };
 
   function montarPlayerDireto(srcUrl, startSec = 0) {
@@ -1026,35 +1096,46 @@ function abrirVideoModal(playlist, idxInicial = 0) {
     stage.append(videoEl);
   }
 
-  function montarPlayerYouTube(id, vq = "auto", startSec = 0) {
+  function montarIframeGenerico(embedUrl, ehYT = false) {
     stage.innerHTML = "";
     videoEl = null;
     iframeEl = document.createElement("iframe");
     iframeEl.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen";
     iframeEl.allowFullscreen = true;
     iframeEl.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
-    const params = new URLSearchParams({
-      autoplay: "1", playsinline: "1", rel: "0", modestbranding: "1", enablejsapi: "1",
-      origin: location.origin
-    });
+    iframeEl.src = embedUrl;
+    if (ehYT) {
+      iframeEl.onload = () => {
+        try { iframeEl.contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1 }), "https://www.youtube-nocookie.com"); } catch {}
+      };
+    }
+    stage.append(iframeEl);
+  }
+
+  function montarPlayerYouTube(id, vq = "auto", startSec = 0) {
+    const params = new URLSearchParams({ autoplay: "1", playsinline: "1", rel: "0", modestbranding: "1", enablejsapi: "1" });
+    if (location.origin && location.origin !== "null") params.set("origin", location.origin);
     if (startSec > 1) params.set("start", String(Math.floor(startSec)));
     if (vq && vq !== "auto") params.set("vq", vq);
-    iframeEl.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(id) + "?" + params.toString();
-    iframeEl.onload = () => {
-      try {
-        iframeEl.contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1 }), "https://www.youtube-nocookie.com");
-      } catch {}
-    };
-    stage.append(iframeEl);
+    montarIframeGenerico("https://www.youtube-nocookie.com/embed/" + encodeURIComponent(id) + "?" + params.toString(), true);
   }
 
   async function carregarVideo(idx) {
     atualIdx = (idx + lista.length) % lista.length;
     const item = lista[atualIdx];
+    atualKind = item.kind;
     tempoAtual = 0; duracaoTotal = 0; pausadoYT = false;
     tCur.textContent = "00:00"; tDur.textContent = "00:00"; seekBar.value = "0";
-    titEl.textContent = (lista.length > 1 ? "(" + (atualIdx + 1) + "/" + lista.length + ") " : "") + item.title;
+    titEl.textContent = (lista.length > 1 ? "(" + (atualIdx + 1) + "/" + lista.length + ") " : "") + item.title + (item.source ? " • " + item.source : "");
     btnLink.onclick = () => window.open(item.url, "_blank", "noopener,noreferrer");
+
+    const usaSeekExterno = item.kind === "mp4" || item.kind === "youtube";
+    seekRow.style.display = usaSeekExterno ? "flex" : "none";
+    btnBack10.hidden = !usaSeekExterno;
+    btnFwd10.hidden = !usaSeekExterno;
+    btnFwd30.hidden = !usaSeekExterno;
+    btnPlay.hidden = !usaSeekExterno;
+    selVel.hidden = !usaSeekExterno;
 
     if (plEl) {
       plEl.innerHTML = "";
@@ -1067,6 +1148,8 @@ function abrirVideoModal(playlist, idxInicial = 0) {
     }
 
     selQual.innerHTML = "";
+    selQual.hidden = false;
+
     if (item.kind === "youtube") {
       [
         ["yt:auto", "Qualidade: Auto (HD)"],
@@ -1084,6 +1167,8 @@ function abrirVideoModal(playlist, idxInicial = 0) {
       selQual.onchange = () => {
         const v = selQual.value;
         if (v.startsWith("mp4:")) {
+          seekRow.style.display = "flex";
+          btnBack10.hidden = btnFwd10.hidden = btnFwd30.hidden = btnPlay.hidden = selVel.hidden = false;
           montarPlayerDireto(v.slice(4), tempoAtual);
         } else {
           montarPlayerYouTube(item.id, v.replace(/^yt:/, ""), tempoAtual);
@@ -1099,6 +1184,28 @@ function abrirVideoModal(playlist, idxInicial = 0) {
           selQual.append(op);
         }
       }
+    } else if (item.kind === "dailymotion") {
+      selQual.hidden = true;
+      montarIframeGenerico("https://www.dailymotion.com/embed/video/" + encodeURIComponent(item.id) + "?autoplay=1");
+    } else if (item.kind === "vimeo") {
+      selQual.hidden = true;
+      montarIframeGenerico("https://player.vimeo.com/video/" + encodeURIComponent(item.id) + "?autoplay=1");
+    } else if (item.kind === "peertube") {
+      selQual.hidden = true;
+      montarIframeGenerico("https://" + encodeURIComponent(item.host) + "/videos/embed/" + encodeURIComponent(item.id) + "?autoplay=1");
+    } else if (item.kind === "archive") {
+      selQual.hidden = true;
+      montarIframeGenerico("https://archive.org/embed/" + encodeURIComponent(item.id) + "?autoplay=1");
+    } else if (item.kind === "webvideo") {
+      selQual.hidden = true;
+      stage.innerHTML = "";
+      videoEl = null; iframeEl = null;
+      const boxFb = mk("div", "vfallback");
+      boxFb.append(mk("div", "", "🌐 Este vídeo está hospedado em " + (item.source || "site externo") + ", que abre melhor no player oficial do site."));
+      const linkBtn = mk("a", "", "▶️ Abrir Vídeo em " + (item.source || "Site"));
+      linkBtn.href = item.url; linkBtn.target = "_blank"; linkBtn.rel = "noopener noreferrer";
+      boxFb.append(linkBtn);
+      stage.append(boxFb);
     } else {
       const fontes = Array.isArray(item.qualities) && item.qualities.length
         ? item.qualities
@@ -1130,29 +1237,36 @@ function criarGaleriaVideos(videos) {
       img.src = v.thumb; img.alt = v.title; img.loading = "lazy";
       th.append(img);
     } else {
-      th.append(mk("div", "", "🎬"));
+      th.append(mk("div", "", v.icon || "🎬"));
     }
     th.append(mk("div", "vplay-ico", "▶"));
     th.append(mk("span", "vbadge", v.source || "Vídeo"));
-    th.onclick = () => abrirVideoModal(videos, idx);
+    th.onclick = () => v.kind === "webvideo" ? window.open(v.url, "_blank", "noopener,noreferrer") : abrirVideoModal(videos, idx);
 
     const info = mk("div", "vinfo");
     info.append(mk("div", "vtit", v.title));
     const btns = mk("div", "vbtns");
-    const bAssistir = mk("button", "", "▶️ Abrir e Assistir");
-    bAssistir.onclick = () => abrirVideoModal(videos, idx);
-    const aExt = mk("a", "", "🔗");
-    aExt.href = urlSegura(v.url, true) || "#";
-    aExt.target = "_blank"; aExt.rel = "noopener noreferrer";
-    aExt.title = "Abrir link externo";
-    btns.append(bAssistir, aExt);
+    if (v.kind === "webvideo") {
+      const aPri = mk("a", "vprimary", "🌐 Abrir Vídeo ↗");
+      aPri.href = urlSegura(v.url, true) || "#";
+      aPri.target = "_blank"; aPri.rel = "noopener noreferrer";
+      btns.append(aPri);
+    } else {
+      const bAssistir = mk("button", "", "▶️ Abrir e Assistir");
+      bAssistir.onclick = () => abrirVideoModal(videos, idx);
+      const aExt = mk("a", "vext", "🔗");
+      aExt.href = urlSegura(v.url, true) || "#";
+      aExt.target = "_blank"; aExt.rel = "noopener noreferrer";
+      aExt.title = "Abrir link externo";
+      btns.append(bAssistir, aExt);
+    }
     info.append(btns);
     card.append(th, info);
     grid.append(card);
   });
   return grid;
 }
-  function extrairSegmentosMensagem(txtBruto) {
+function extrairSegmentosMensagem(txtBruto) {
   const linhas = String(txtBruto || "").split(/\r?\n/);
   const segs = [];
   let bufTxt = [], bufCode = [], emCodigo = false, fenceLen = 3, lang = "";
@@ -1297,7 +1411,7 @@ function renderBoasVindas() {
   wrap.append(
     mk("div", "bv-logo", "🧠"),
     mk("h1", "bv-tit", "BACH AI"),
-    mk("p", "bv-sub", "Assistente própria e inteligente • Pesquisas completas com links, Vídeos com Player HD (qualidade, pular e tela cheia), Auto-Reparo 24h e GitHub.")
+    mk("p", "bv-sub", "Assistente própria e inteligente • Pesquisas completas com links, Vídeos de vários sites com Player HD (qualidade, pular e tela cheia), Auto-Reparo 24h e GitHub.")
   );
   const grid = mk("div", "bv-grid");
   for (const s of (FusaoEstilo.SUGESTOES_INICIAIS || [])) {
@@ -1387,7 +1501,7 @@ function falar(texto, tipo = "bot", origem = "", forcar = false, cit = "") {
         /Animes (?:recomendados|encontrados)|Filmes (?:recomendados de|muito bem avaliados)|Séries (?:encontradas|recomendadas)|Recomendações de|Músicas boas para ouvir/i.test(textoFinal) ? "recomendacao" :
         /Comidas|Receita|Modo de Preparo|COMO FAZER MIOJO|Miojo|Strogonoff|Lámen|Pad Thai|Shawarma|Ceviche|Tacos|Curry|Baião/i.test(textoFinal) ? "culinaria" :
         /Análise (?:Equilibrada|Concreta|de Decisão)|Comparação Estruturada|Diagnóstico Passo a Passo|Plano Prático para|Como evoluir em|Prós e contras/i.test(textoFinal) ? "analise" :
-        /Fontes|Links úteis/i.test(textoFinal) ? "pesquisa" : "conversa";
+        /Fontes|Links/i.test(textoFinal) ? "pesquisa" : "conversa";
       const itensExtraidos = (botIntent === "recomendacao" || botIntent === "culinaria")
         ? [...semCod.matchAll(/^(?:•|\d+[.)])\s+\*{0,2}([^:\n*—–-]+(?:\([^)\n]+\))?)/gm)]
             .map(m => m[1].trim())
@@ -1545,8 +1659,8 @@ function abrirSobre() {
   const nov = mk("div", "scard");
   nov.innerHTML =
     "<b>✨ Novidades da v" + escHtml(APP_VER) + ":</b><br>" +
+    "• <b>Vídeos de Vários Sites:</b> YouTube, Dailymotion, Vimeo, Archive.org, PeerTube, Bing/Yahoo Vídeos e mais com Player Completo<br>" +
     "• <b>Pesquisas Turbinadas + Links:</b> respostas detalhadas e links clicáveis diretos das fontes<br>" +
-    "• <b>Player de Vídeos Completo:</b> vários vídeos na conversa com qualidade, pular (-10s/+10s/+30s), velocidade, playlist e tela cheia<br>" +
     "• <b>Auto-Evolução ADM (#52) &amp; Auto-Reparo 24h (#50):</b> correção contínua e 52 módulos integrados";
 
   const dados = mk("div", "scard");
@@ -1935,9 +2049,9 @@ async function exportarBase() {
 }
 
 async function lerLinkMsg(url) {
-  const mYT = String(url || "").match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([A-Za-z0-9_-]{11})/i);
-  if (mYT) {
-    falar("📺 **Vídeo do YouTube pronto para assistir aqui:**\n\n1. [📺 Abrir vídeo no Player HD](" + url + ")", "bot", "📺 YouTube");
+  const vids = extrairVideosDoTexto(url);
+  if (vids.length) {
+    falar("🎬 **Vídeo pronto para assistir aqui:**\n\n1. [" + (vids[0].icon || "▶️") + " " + vids[0].title + "](" + vids[0].url + ")", "bot", "🎬 vídeo");
     return;
   }
   passo("🔗 Abrindo o link: " + url.slice(0, 60) + "...");
@@ -2326,11 +2440,10 @@ async function rotear(texto) {
     if (mtCmd) { ultimoTema = null; falar(mtCmd.texto, "bot", mtCmd.origem); return; }
   }
 
-  // Prioriza pedidos de vídeos/YouTube/GitHub/mídias antes que departamentos práticos interceptem (ex.: "vídeos de moto/receita")
-  const ehPedidoVideoMidia = /\b(youtube|videos?|github)\b/.test(tn) ||
+  const ehPedidoVideoMidia = /\b(youtube|videos?|dailymotion|vimeo|github)\b/.test(tn) ||
     (/\b(baixa[r]?|abaixa[r]?|download|manda[r]?|envia[r]?)\b/.test(tn) && /\b(fotos?|imagens?|m[uú]sicas?|msc|[áa]udios?|filmes?|v[íi]deos?)\b/i.test(texto));
   if (ehPedidoVideoMidia && BuscadorMidiaGithub?.handle) {
-    passo("🎬 Buscando vídeos / mídias...");
+    passo("🎬 Buscando vídeos e mídias em vários sites...");
     const resMidia = await BuscadorMidiaGithub.handle(texto);
     if (resMidia) {
       if (resMidia.ultimoTema) { ultimoTema = resMidia.ultimoTema; Mente.lembrarTema?.(resMidia.ultimoTema); }
