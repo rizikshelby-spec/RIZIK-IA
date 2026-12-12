@@ -1,6 +1,7 @@
 /* BACH AI 7.9 — MÓDULO #50: AUTO_REPARO.JS (Monitor 24h + Aprendizado & Self-Healing Autônomo)
- * - Mantém 100% do aprendizado autônomo pós-pesquisa/pós-mensagem sem apagar o que já funciona.
- * - Adiciona sentinela contínua 24h: verifica JSONs, memória, DST, histórico, storage, UI e runtime.
+ * - Corrige blindarResposta() para não apagar respostas quando o usuário repete a mesma pergunta
+ *   ou quando a saída contém links, vídeos, código ou conteúdo estruturado.
+ * - Mantém sentinela contínua 24h: verifica JSONs, memória, DST, histórico, storage, UI e runtime.
  */
 
 import { RizikBrain } from "./brain.js?v=78";
@@ -545,6 +546,7 @@ function executarVarredura(origem = "ciclo-24h") {
     reparos24h: mon.reparos24h
   };
 }
+
 async function tentarCamadasLocais(consulta, deps = {}) {
   if (deps.fatosFn) {
     const f = deps.fatosFn(consulta);
@@ -679,7 +681,6 @@ function blindarResposta(textoResposta, history = []) {
     return RESPOSTAS_SABIAS_APOIO[0];
   }
 
-  // Fecha blocos de código abertos para não quebrar a renderização do chat
   const fences = txt.match(/^`{3,}/gm) || [];
   if (fences.length % 2 !== 0) {
     txt = txt + "\n```";
@@ -688,11 +689,14 @@ function blindarResposta(textoResposta, history = []) {
 
   txt = txt.replace(/\n{4,}/g, "\n\n\n");
 
-  const ultBot = [...(Array.isArray(history) ? history : [])]
-    .reverse()
-    .find(m => m && m.type !== "user" && m.text)?.text || "";
+  const hist = Array.isArray(history) ? history : [];
+  const ultBot = [...hist].reverse().find(m => m && m.type !== "user" && m.text)?.text || "";
+  const usersRecentes = hist.filter(m => m && m.type === "user" && m.text).slice(-2);
+  const usuarioRepetiuPergunta = usersRecentes.length === 2 &&
+    norm(usersRecentes[0].text) === norm(usersRecentes[1].text);
+  const temConteudoRico = /https?:\/\/|```|📺|🎥|🎬|🔗|🐙|🌤️|📋|🛠️|⛩️|🎶|🎵/.test(txt);
 
-  if (ultBot && ultBot.trim() === txt && txt.length > 40 && !/Nova conversa|Cancelei|Alguns módulos/i.test(txt)) {
+  if (!usuarioRepetiuPergunta && !temConteudoRico && ultBot && ultBot.trim() === txt && txt.length > 40 && !/Nova conversa|Cancelei|Alguns módulos/i.test(txt)) {
     registrarLog("resposta-repetida", "(loop evitado)", "variação natural", "resposta idêntica à anterior");
     return RESPOSTAS_SABIAS_APOIO[1];
   }
