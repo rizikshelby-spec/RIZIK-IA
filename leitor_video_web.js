@@ -1,4 +1,4 @@
-/* BACH AI 7.9 — Leitor Real de Vídeos & Filtro Anti-Captcha / Anti-Falsos */
+/* BACH AI 7.9 — Leitor Real de Vídeos, Filtro Anti-Francês/Captcha & Tolerância a Erros de Digitação */
 
 const STOP = new Set(
   ("a o as os um uma uns umas de do da dos das em no na nos nas por para pra " +
@@ -8,12 +8,28 @@ const STOP = new Set(
 
 const BLOQUEIO_PAG = /(?:confirme que e humano|verify you are human|just a moment|attention required|cloudflare|captcha|site:youtube\.com|bing\.com\/search|google\.com\/search|404 not found|video unavailable|sign in)/i;
 const DOMINIO_LIXO = /(?:bing\.com|yahoo\.com|google\.com|duckduckgo\.com|yandex\.|baidu\.com|msn\.com)/i;
+const FRANCES_RUIDO = /\b(?:classe de|college|ecole|dans|avec|pour|cette|chez|vous etes|en train de|une|des colons|filmes en|filmés|vidéo inédite|etats unis)\b/i;
 
 const norm = t => String(t || "").toLowerCase().normalize("NFD")
   .replace(/[\u0300-\u036f]/g, "")
   .replace(/[^a-z0-9\s]/g, " ")
   .replace(/\s+/g, " ")
   .trim();
+
+function distAte1(a, b) {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0, j = 0, erros = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { i++; j++; }
+    else {
+      if (++erros > 1) return false;
+      if (a.length > b.length) i++;
+      else if (b.length > a.length) j++;
+      else { i++; j++; }
+    }
+  }
+  return erros + (a.length - i) + (b.length - j) <= 1;
+}
 
 function batePalavra(textoNorm, w) {
   if (!w) return false;
@@ -22,7 +38,12 @@ function batePalavra(textoNorm, w) {
   if (reExata.test(textoNorm)) return true;
   if (rad.length >= 4) {
     const reRad = new RegExp("(?:^|\\s)" + rad + "[a-z0-9]*");
-    return reRad.test(textoNorm);
+    if (reRad.test(textoNorm)) return true;
+  }
+  if (w.length >= 6) {
+    for (const tok of textoNorm.split(" ")) {
+      if (tok.length >= 6 && distAte1(w, tok)) return true;
+    }
   }
   return false;
 }
@@ -34,9 +55,14 @@ export function extrairTermosFieis(pedido) {
 }
 
 export function avaliarFidelidade(titulo, desc, pedido) {
+  const titNormBruto = String(titulo || "").toLowerCase();
   if (BLOQUEIO_PAG.test(norm(titulo))) {
     return { fiel: false, score: 0, acertos: 0, total: 0 };
   }
+  if (FRANCES_RUIDO.test(titNormBruto) && !FRANCES_RUIDO.test(String(pedido || "").toLowerCase())) {
+    return { fiel: false, score: 0, acertos: 0, total: 0 };
+  }
+
   const termos = extrairTermosFieis(pedido);
   if (!termos.length) return { fiel: true, score: 50, acertos: 0, total: 0 };
 
@@ -53,11 +79,11 @@ export function avaliarFidelidade(titulo, desc, pedido) {
     if (noTit || naDesc) acertosTot++;
   }
 
-  const bonusFrase = tNorm.includes(frase) ? 45 : dNorm.includes(frase) ? 18 : 0;
+  const bonusFrase = tNorm.includes(frase) ? 25 : dNorm.includes(frase) ? 10 : 0;
   const minTot = termos.length === 1 ? 1 : termos.length === 2 ? 2 : Math.ceil(termos.length * 0.65);
   const minTit = termos.length === 1 ? 1 : Math.ceil(termos.length * 0.5);
   const fiel = acertosTot >= minTot && acertosTit >= minTit;
-  const score = Math.round((acertosTit / termos.length) * 65 + (acertosTot / termos.length) * 25 + bonusFrase);
+  const score = Math.min(100, Math.round((acertosTit / termos.length) * 65 + (acertosTot / termos.length) * 20 + bonusFrase));
   return { fiel, score, acertos: acertosTot, total: termos.length };
 }
 
@@ -98,6 +124,8 @@ export async function lerEVerificarVideo(item, pedido) {
   let thumb = item?.thumb || "";
 
   const ytId = extrairIdYT(url);
+  const mDM = url.match(/dailymotion\.com\/video\/([A-Za-z0-9]+)/i);
+
   if (ytId) {
     urlFinal = "https://www.youtube.com/watch?v=" + ytId;
     const oe = await fetchComTimeout("https://www.youtube.com/oembed?url=" + encodeURIComponent(urlFinal) + "&format=json");
@@ -108,11 +136,15 @@ export async function lerEVerificarVideo(item, pedido) {
       abre = true;
       embedOk = true;
     }
-  } else if (/dailymotion\.com\/video\/([A-Za-z0-9]+)/i.test(url)) {
-    const oe = await fetchComTimeout("https://www.dailymotion.com/services/oembed?url=" + encodeURIComponent(url) + "&format=json");
-    if (oe.ok && oe.data?.title) {
-      titulo = oe.data.title;
-      thumb = oe.data.thumbnail_url || thumb;
+  } else if (item?.apiVerificado && titulo) {
+    abre = true;
+    embedOk = true;
+  } else if (mDM) {
+    const dm = await fetchComTimeout("https://api.dailymotion.com/video/" + encodeURIComponent(mDM[1]) + "?fields=title,description,allow_embed,thumbnail_360_url");
+    if (dm.ok && dm.data?.title && dm.data.allow_embed !== false) {
+      titulo = dm.data.title;
+      desc = dm.data.description || desc;
+      thumb = dm.data.thumbnail_360_url || thumb;
       abre = true;
       embedOk = true;
     }
@@ -124,9 +156,6 @@ export async function lerEVerificarVideo(item, pedido) {
       abre = true;
       embedOk = true;
     }
-  } else if (item?.apiVerificado && titulo) {
-    abre = true;
-    embedOk = true;
   } else {
     const pg = await fetchComTimeout("https://r.jina.ai/" + url, 6500, false);
     if (pg.ok && pg.data && !BLOQUEIO_PAG.test(norm(pg.data.slice(0, 800)))) {
