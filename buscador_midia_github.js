@@ -1,8 +1,7 @@
-/* BACH AI 7.9 — BUSCADOR MULTI-SITES DE VÍDEOS, MÍDIAS, YOUTUBE & GITHUB (Módulo 46)
- * - Busca vídeos em TODOS os sites: YouTube, Dailymotion, Vimeo, PeerTube (SepiaSearch),
- *   Internet Archive (MP4 diretos), Bing Vídeos, Yahoo Vídeos e DuckDuckGo.
- * - Intercala resultados de fontes diferentes para não depender só do YouTube.
- * - Entrega links compatíveis com a Galeria e Player Completo do index.html (Qualidade, Pular, Tela Cheia e Playlist).
+/* BACH AI 7.9 — BUSCADOR MULTI-SITES FIEL DE VÍDEOS, MÍDIAS, YOUTUBE & GITHUB (Módulo 46)
+ * - Filtro rigoroso de relevância para nunca retornar vídeos aleatórios fora do tema pedido.
+ * - Controle de concorrência no r.jina.ai (evita erro 429) + backup CORS via codetabs.
+ * - Busca vídeos em vários sites: YouTube, Dailymotion (PT-BR), Vimeo, PeerTube, Internet Archive, Yahoo e DDG.
  */
 
 import { Mente } from "./mente.js?v=78";
@@ -10,11 +9,32 @@ import { Mente } from "./mente.js?v=78";
 const K_GH_SEARCH = "bach_last_github_search_v1";
 const BT = String.fromCharCode(96).repeat(3);
 
+const STOP_VID = new Set(
+  "a o as os um uma uns umas de do da dos das em no na nos nas por para pra com sem que e eh se ao aos video videos sobre me manda enviar envia quero ver assistir"
+    .split(" ")
+);
+
 const norm = t => String(t || "").slice(0, 600).toLowerCase().normalize("NFD")
   .replace(/[\u0300-\u036f]/g, "")
   .replace(/[^a-z0-9\s./_-]/g, " ")
   .replace(/\s+/g, " ")
   .trim();
+
+const palavrasChaveBusca = busca => norm(busca)
+  .split(/\s+/)
+  .filter(w => (w.length >= 3 || /^\d+$/.test(w)) && !STOP_VID.has(w));
+
+function videoRelevante(titulo, url, busca, estrito = false) {
+  const termos = palavrasChaveBusca(busca);
+  if (!termos.length) return true;
+  const alvo = norm(titulo + " " + (estrito ? "" : url));
+  let hits = 0;
+  for (const w of termos) {
+    const rad = w.length > 5 ? w.slice(0, -1) : w;
+    if (alvo.includes(w) || (rad.length >= 4 && alvo.includes(rad))) hits++;
+  }
+  return estrito ? hits >= Math.min(termos.length, 2) || (termos.length === 1 && hits === 1) : hits >= 1;
+}
 
 function urlHttpSegura(u) {
   try {
@@ -41,13 +61,19 @@ function desembrulharUrl(link) {
     if (u.hostname.includes("search.yahoo.com")) {
       const mRu = out.match(/\/RU=([^/]+)/i);
       if (mRu) return decodeURIComponent(mRu[1]);
+      const rurl = u.searchParams.get("rurl") || u.searchParams.get("u");
+      if (rurl && /^https?:\/\//i.test(rurl)) return rurl;
     }
-    if (u.hostname.includes("bing.com") && u.pathname.startsWith("/ck/")) {
-      const rawU = u.searchParams.get("u") || "";
-      if (rawU.startsWith("a1")) {
-        const dec = decodeBase64Utf8Seguro(rawU.slice(2));
-        if (/^https?:\/\//i.test(dec)) return dec;
+    if (u.hostname.includes("bing.com")) {
+      if (u.pathname.startsWith("/ck/")) {
+        const rawU = u.searchParams.get("u") || "";
+        if (rawU.startsWith("a1")) {
+          const dec = decodeBase64Utf8Seguro(rawU.slice(2));
+          if (/^https?:\/\//i.test(dec)) return dec;
+        }
       }
+      const ru = u.searchParams.get("ru") || u.searchParams.get("rurl");
+      if (ru && /^https?:\/\//i.test(ru)) return ru;
     }
   } catch {}
   return out;
@@ -71,6 +97,21 @@ function parseJsonEmTexto(txt) {
   const fim = s.lastIndexOf("}");
   if (ini < 0 || fim <= ini) return null;
   try { return JSON.parse(s.slice(ini, fim + 1)); } catch { return null; }
+}
+
+async function fetchViaProxyTexto(urlAlvo, usarJinaPrimeiro = true) {
+  if (usarJinaPrimeiro) {
+    const t1 = await fetchText("https://r.jina.ai/" + urlAlvo, 10000);
+    if (t1 && !/Too Many Requests|HTTP 429|rate limit exceeded/i.test(t1.slice(0, 300))) {
+      return t1;
+    }
+  }
+  const t2 = await fetchText("https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(urlAlvo), 9000);
+  if (t2) return t2;
+  if (!usarJinaPrimeiro) {
+    return await fetchText("https://r.jina.ai/" + urlAlvo, 10000);
+  }
+  return "";
 }
 
 async function tentarBlobDownload(url, maxBytes = 15 * 1024 * 1024) {
@@ -197,227 +238,155 @@ function limparTituloVideo(raw) {
     .replace(/\s*[-|•]\s*(?:YouTube|Dailymotion|Vimeo|Twitch|TikTok|Rumble|UOL|Globo)$/i, "")
     .replace(/\s+/g, " ")
     .trim();
-  if (!t || t.length < 3) return "";
-  if (/^(?:assistir|ver|watch|youtube|dailymotion|vimeo|reproduzir|tudo|modo de ia|videos?|v[íi]deos?|imagens?|shorts?|image|thumbnail|reproduzir vídeo|\d{1,2}:\d{2}(?::\d{2})?)$/i.test(t)) return "";
+  if (!t || t.length < 4) return "";
+  if (/^(?:assistir|ver|watch|youtube|dailymotion|vimeo|reproduzir|tudo|modo de ia|videos?|v[íi]deos?|imagens?|shorts?|image|thumbnail|reproduzir vídeo|related videos|sign in|privacy|terms|cookies?|\d{1,2}:\d{2}(?::\d{2})?)$/i.test(t)) return "";
   if (/^https?:\/\//i.test(t)) return "";
-  return t.slice(0, 72);
+  return t.slice(0, 74);
 }
 
-function extrairVideosYouTubeDeMarkdown(txt, buscaFallback = "") {
+function extrairVideosDePaginaBusca(txt, busca, filtrarRelevancia = true) {
   const s = String(txt || "");
-  const porId = new Map();
+  const out = [], seen = new Set();
 
-  for (const m of s.matchAll(/\[([^\]\n]{2,180})\]\(((?:https?:)?\/\/[^)\s]+)\)/g)) {
+  const registrar = (kind, fonte, icon, titulo, url) => {
+    const uSeg = urlHttpSegura(url);
+    if (!uSeg || seen.has(uSeg)) return;
+    if (filtrarRelevancia && !videoRelevante(titulo, uSeg, busca, false)) return;
+    seen.add(uSeg);
+    out.push({ kind, fonte, titulo: icon + " " + titulo, url: uSeg });
+  };
+
+  for (const m of s.matchAll(/\[([^\]\n]{3,180})\]\(((?:https?:)?\/\/[^)\s]+)\)/g)) {
     if (m.index > 0 && s[m.index - 1] === "!") continue;
     const dest = desembrulharUrl(m[2]);
     if (/bing\.com\/aclick|googleadservices|doubleclick/i.test(dest)) continue;
-    const id = extrairIdYouTube(dest);
-    if (!id) continue;
     const tit = limparTituloVideo(m[1]);
-    if (tit && (!porId.has(id) || porId.get(id).generico)) porId.set(id, { titulo: tit, generico: false });
-    else if (!porId.has(id)) porId.set(id, { titulo: "", generico: true });
-  }
+    if (!tit) continue;
 
-  for (const m of s.matchAll(/(?:https?:)?\/\/[^\s)"'<>]+/g)) {
-    const dest = desembrulharUrl(m[0]);
-    if (/bing\.com\/aclick|googleadservices|doubleclick|ytimg\.com/i.test(dest)) continue;
-    const id = extrairIdYouTube(dest);
-    if (!id) continue;
-    if (!porId.has(id) || porId.get(id).generico) {
-      const trechoAntes = s.slice(Math.max(0, m.index - 180), m.index);
-      const linhas = trechoAntes.split(/\r?\n/).map(l => limparTituloVideo(l)).filter(Boolean);
-      const tit = linhas.length ? linhas[linhas.length - 1] : "";
-      if (tit) porId.set(id, { titulo: tit, generico: false });
-      else if (!porId.has(id)) porId.set(id, { titulo: "", generico: true });
+    const ytId = extrairIdYouTube(dest);
+    if (ytId) { registrar("youtube", "YouTube", "📺", tit, "https://www.youtube.com/watch?v=" + ytId); continue; }
+
+    const dm = dest.match(/dailymotion\.com\/(?:embed\/)?video\/([A-Za-z0-9]+)/i);
+    if (dm) { registrar("dailymotion", "Dailymotion", "🎞️", tit, "https://www.dailymotion.com/video/" + dm[1]); continue; }
+
+    const vm = dest.match(/vimeo\.com\/(?:video\/)?(\d{5,12})/i);
+    if (vm) { registrar("vimeo", "Vimeo", "🎬", tit, "https://vimeo.com/" + vm[1]); continue; }
+
+    if (/\b(twitch\.tv|tiktok\.com|rumble\.com|odysee\.com|kwai\.com|bilibili\.com|ted\.com\/talks)\b/i.test(dest)) {
+      let dom = "Web";
+      try { dom = new URL(dest).hostname.replace(/^www\./, ""); } catch {}
+      registrar("webvideo", dom, "🎬", tit, dest);
     }
   }
 
+  if (out.length < 4) {
+    for (const m of s.matchAll(/(?:https?:)?\/\/[^\s)"'<>]+/g)) {
+      const dest = desembrulharUrl(m[0]);
+      if (/bing\.com\/aclick|googleadservices|doubleclick|ytimg\.com/i.test(dest)) continue;
+      const ytId = extrairIdYouTube(dest);
+      if (ytId && !seen.has("https://www.youtube.com/watch?v=" + ytId)) {
+        const trecho = s.slice(Math.max(0, m.index - 160), m.index).split(/\r?\n/).map(limparTituloVideo).filter(Boolean);
+        const tit = trecho.pop() || "";
+        if (tit) registrar("youtube", "YouTube", "📺", tit, "https://www.youtube.com/watch?v=" + ytId);
+      }
+      if (out.length >= 8) break;
+    }
+  }
+
+  return out;
+}
+
+async function buscarYouTubeDireto(busca) {
+  const txt = await fetchViaProxyTexto("https://www.youtube.com/results?search_query=" + encodeURIComponent(busca), true);
+  if (!txt) return [];
+  const porId = new Map();
+  for (const m of txt.matchAll(/\[([^\]\n]{3,180})\]\((https?:\/\/www\.youtube\.com\/watch\?[^)\s]+)\)/g)) {
+    const id = extrairIdYouTube(m[2]);
+    const tit = limparTituloVideo(m[1]);
+    if (id && tit && !porId.has(id)) porId.set(id, tit);
+  }
   const out = [];
-  let n = 1;
-  for (const [id, info] of porId.entries()) {
-    const titFinal = info.titulo || ("Vídeo " + (buscaFallback ? "sobre " + buscaFallback + " " : "") + "#" + n);
-    out.push({ kind: "youtube", fonte: "YouTube", titulo: "📺 " + titFinal, url: "https://www.youtube.com/watch?v=" + id });
-    n++;
-    if (out.length >= 6) break;
+  for (const [id, tit] of porId.entries()) {
+    if (!videoRelevante(tit, "", busca, false)) continue;
+    out.push({ kind: "youtube", fonte: "YouTube", titulo: "📺 " + tit, url: "https://www.youtube.com/watch?v=" + id });
+    if (out.length >= 5) break;
   }
   return out;
 }
 
-async function buscarYouTubeDiretoJina(busca) {
-  const txt = await fetchText("https://r.jina.ai/https://www.youtube.com/results?search_query=" + encodeURIComponent(busca), 10500);
-  return extrairVideosYouTubeDeMarkdown(txt, busca);
-}
-
-async function buscarYouTubeBing(busca) {
-  const txt = await fetchText("https://r.jina.ai/https://www.bing.com/search?q=" + encodeURIComponent("site:youtube.com/watch " + busca) + "&setlang=pt-br&cc=BR", 9500);
-  return extrairVideosYouTubeDeMarkdown(txt, busca);
-}
-
-async function buscarYouTubeYahoo(busca) {
-  const txt = await fetchText("https://r.jina.ai/https://br.search.yahoo.com/search?p=" + encodeURIComponent("site:youtube.com/watch " + busca), 9500);
-  return extrairVideosYouTubeDeMarkdown(txt, busca);
-}
-
-async function buscarYouTubeDDG(busca) {
-  const txt = await fetchText("https://r.jina.ai/https://html.duckduckgo.com/html/?kl=br-pt&q=" + encodeURIComponent("site:youtube.com/watch " + busca), 9500);
-  return extrairVideosYouTubeDeMarkdown(txt, busca);
-}
-
-async function buscarYouTubePipedRapido(busca) {
-  const data = await fetchJson("https://pipedapi.kavin.rocks/search?q=" + encodeURIComponent(busca) + "&filter=videos", 3500);
-  const items = Array.isArray(data?.items) ? data.items : [];
-  const out = [];
-  for (const it of items) {
-    const mId = String(it?.url || "").match(/v=([A-Za-z0-9_-]{11})/);
-    if (!mId) continue;
-    const dur = fmtDur(it.duration);
-    out.push({
-      kind: "youtube",
-      fonte: "YouTube",
-      titulo: "📺 " + String(it.title || "Vídeo no YouTube").slice(0, 68) + (dur ? " (" + dur + ")" : ""),
-      url: "https://www.youtube.com/watch?v=" + mId[1]
-    });
-    if (out.length >= 6) break;
-  }
-  return out;
-}
-
-async function buscarYouTubeInvidiousRapido(busca) {
-  const data = await fetchJson("https://inv.nadeko.net/api/v1/search?q=" + encodeURIComponent(busca) + "&type=video", 3500);
-  if (!Array.isArray(data)) return [];
-  const out = [];
-  for (const it of data) {
-    if (!it?.videoId || !/^[A-Za-z0-9_-]{11}$/.test(it.videoId)) continue;
-    const dur = fmtDur(it.lengthSeconds);
-    out.push({
-      kind: "youtube",
-      fonte: "YouTube",
-      titulo: "📺 " + String(it.title || "Vídeo no YouTube").slice(0, 68) + (dur ? " (" + dur + ")" : ""),
-      url: "https://www.youtube.com/watch?v=" + it.videoId
-    });
-    if (out.length >= 6) break;
-  }
-  return out;
-}
-
-async function buscarVideosYouTube(busca) {
-  const [rYT, rInv, rPiped, rDDG, rYahoo, rBing] = await Promise.allSettled([
-    buscarYouTubeDiretoJina(busca),
-    buscarYouTubeInvidiousRapido(busca),
-    buscarYouTubePipedRapido(busca),
-    buscarYouTubeDDG(busca),
-    buscarYouTubeYahoo(busca),
-    buscarYouTubeBing(busca)
+async function buscarYouTubeInvidiousPiped(busca) {
+  const [inv, pip] = await Promise.allSettled([
+    fetchJson("https://inv.nadeko.net/api/v1/search?q=" + encodeURIComponent(busca) + "&type=video", 3500),
+    fetchJson("https://pipedapi.kavin.rocks/search?q=" + encodeURIComponent(busca) + "&filter=videos", 3500)
   ]);
-  const todos = [
-    ...(rInv.status === "fulfilled" ? rInv.value : []),
-    ...(rPiped.status === "fulfilled" ? rPiped.value : []),
-    ...(rYT.status === "fulfilled" ? rYT.value : []),
-    ...(rDDG.status === "fulfilled" ? rDDG.value : []),
-    ...(rYahoo.status === "fulfilled" ? rYahoo.value : []),
-    ...(rBing.status === "fulfilled" ? rBing.value : [])
-  ];
-  const seen = new Set();
-  const unicos = [];
-  for (const v of todos) {
-    if (!seen.has(v.url)) { seen.add(v.url); unicos.push(v); }
+  const out = [], seen = new Set();
+  if (inv.status === "fulfilled" && Array.isArray(inv.value)) {
+    for (const it of inv.value) {
+      if (!it?.videoId || !/^[A-Za-z0-9_-]{11}$/.test(it.videoId) || seen.has(it.videoId)) continue;
+      seen.add(it.videoId);
+      const dur = fmtDur(it.lengthSeconds);
+      out.push({ kind: "youtube", fonte: "YouTube", titulo: "📺 " + String(it.title || "").slice(0, 68) + (dur ? " (" + dur + ")" : ""), url: "https://www.youtube.com/watch?v=" + it.videoId });
+    }
   }
-  return unicos.slice(0, 6);
+  if (pip.status === "fulfilled" && Array.isArray(pip.value?.items)) {
+    for (const it of pip.value.items) {
+      const mId = String(it?.url || "").match(/v=([A-Za-z0-9_-]{11})/);
+      if (!mId || seen.has(mId[1])) continue;
+      seen.add(mId[1]);
+      const dur = fmtDur(it.duration);
+      out.push({ kind: "youtube", fonte: "YouTube", titulo: "📺 " + String(it.title || "").slice(0, 68) + (dur ? " (" + dur + ")" : ""), url: "https://www.youtube.com/watch?v=" + mId[1] });
+    }
+  }
+  return out.slice(0, 6);
 }
 
-/* ---------- Dailymotion ---------- */
 async function buscarVideosDailymotion(busca) {
+  const apiUrl = "https://api.dailymotion.com/videos?search=" + encodeURIComponent(busca) + "&fields=id,title,duration&limit=8&country=br&languages=pt";
+  let txt = await fetchViaProxyTexto(apiUrl, false);
+  let json = parseJsonEmTexto(txt);
+  if (!Array.isArray(json?.list) || !json.list.length) {
+    const apiGlobal = "https://api.dailymotion.com/videos?search=" + encodeURIComponent(busca) + "&fields=id,title,duration&limit=6";
+    txt = await fetchViaProxyTexto(apiGlobal, false);
+    json = parseJsonEmTexto(txt);
+  }
   const out = [], seen = new Set();
-  const apiUrl = "https://api.dailymotion.com/videos?search=" + encodeURIComponent(busca) + "&fields=id,title,duration&limit=5&localization=br";
-  const txtApi = await fetchText("https://r.jina.ai/" + apiUrl, 8500);
-  const json = parseJsonEmTexto(txtApi);
   if (Array.isArray(json?.list)) {
     for (const v of json.list) {
       if (!v?.id || seen.has(v.id)) continue;
+      const tit = String(v.title || "").trim();
+      if (!tit || !videoRelevante(tit, "", busca, false)) continue;
       seen.add(v.id);
       const dur = fmtDur(v.duration);
       out.push({
         kind: "dailymotion",
         fonte: "Dailymotion",
-        titulo: "🎞️ " + String(v.title || "Vídeo Dailymotion").slice(0, 66) + (dur ? " (" + dur + ")" : ""),
+        titulo: "🎞️ " + tit.slice(0, 66) + (dur ? " (" + dur + ")" : ""),
         url: "https://www.dailymotion.com/video/" + v.id
       });
+      if (out.length >= 5) break;
     }
   }
-
-  if (out.length < 3) {
-    const [bTxt, yTxt] = await Promise.allSettled([
-      fetchText("https://r.jina.ai/https://www.bing.com/search?q=" + encodeURIComponent("site:dailymotion.com/video " + busca) + "&setlang=pt-br&cc=BR", 8500),
-      fetchText("https://r.jina.ai/https://br.search.yahoo.com/search?p=" + encodeURIComponent("site:dailymotion.com/video " + busca), 8500)
-    ]);
-    for (const r of [bTxt, yTxt]) {
-      if (r.status !== "fulfilled") continue;
-      for (const m of String(r.value || "").matchAll(/\[([^\]\n]{3,160})\]\(((?:https?:)?\/\/[^)\s]+)\)/g)) {
-        const dest = desembrulharUrl(m[2]);
-        const mId = dest.match(/dailymotion\.com\/video\/([A-Za-z0-9]+)/i);
-        if (!mId || seen.has(mId[1])) continue;
-        const tit = limparTituloVideo(m[1]);
-        if (!tit) continue;
-        seen.add(mId[1]);
-        out.push({
-          kind: "dailymotion",
-          fonte: "Dailymotion",
-          titulo: "🎞️ " + tit,
-          url: "https://www.dailymotion.com/video/" + mId[1]
-        });
-        if (out.length >= 4) break;
-      }
-    }
-  }
-  return out.slice(0, 4);
+  return out;
 }
 
-/* ---------- Vimeo ---------- */
-async function buscarVideosVimeo(busca) {
-  const out = [], seen = new Set();
-  const [bTxt, dTxt] = await Promise.allSettled([
-    fetchText("https://r.jina.ai/https://www.bing.com/search?q=" + encodeURIComponent("site:vimeo.com " + busca) + "&setlang=pt-br&cc=BR", 8500),
-    fetchText("https://r.jina.ai/https://html.duckduckgo.com/html/?kl=br-pt&q=" + encodeURIComponent("site:vimeo.com " + busca), 8500)
-  ]);
-  for (const r of [bTxt, dTxt]) {
-    if (r.status !== "fulfilled") continue;
-    for (const m of String(r.value || "").matchAll(/\[([^\]\n]{3,160})\]\(((?:https?:)?\/\/[^)\s]+)\)/g)) {
-      const dest = desembrulharUrl(m[2]);
-      const mId = dest.match(/vimeo\.com\/(?:video\/)?(\d{5,12})/i);
-      if (!mId || seen.has(mId[1])) continue;
-      const tit = limparTituloVideo(m[1]);
-      if (!tit) continue;
-      seen.add(mId[1]);
-      out.push({
-        kind: "vimeo",
-        fonte: "Vimeo",
-        titulo: "🎬 " + tit,
-        url: "https://vimeo.com/" + mId[1]
-      });
-      if (out.length >= 3) break;
-    }
-  }
-  return out.slice(0, 3);
-}
-
-/* ---------- PeerTube (SepiaSearch — milhares de servidores de vídeo) ---------- */
 async function buscarVideosPeerTube(busca) {
-  const url = "https://sepiasearch.org/api/v1/search/videos?search=" + encodeURIComponent(busca) + "&count=4";
-  let data = await fetchJson(url, 4500);
+  const url = "https://sepiasearch.org/api/v1/search/videos?search=" + encodeURIComponent(busca) + "&count=6";
+  let data = await fetchJson(url, 4000);
   if (!data) {
-    const txt = await fetchText("https://r.jina.ai/" + url, 7500);
+    const txt = await fetchViaProxyTexto(url, false);
     data = parseJsonEmTexto(txt);
   }
   const items = Array.isArray(data?.data) ? data.data : [];
   const out = [];
   for (const it of items) {
     const u = urlHttpSegura(it?.url);
-    if (!u) continue;
+    const tit = String(it?.name || "").trim();
+    if (!u || !tit || !videoRelevante(tit, u, busca, true)) continue;
     const dur = fmtDur(it.duration);
     out.push({
       kind: "peertube",
       fonte: "PeerTube",
-      titulo: "🎥 " + String(it.name || "Vídeo PeerTube").slice(0, 64) + (dur ? " (" + dur + ")" : ""),
+      titulo: "🎥 " + tit.slice(0, 64) + (dur ? " (" + dur + ")" : ""),
       url: u
     });
     if (out.length >= 3) break;
@@ -425,49 +394,57 @@ async function buscarVideosPeerTube(busca) {
   return out;
 }
 
-/* ---------- Buscador Geral de Vídeos na Web (Bing Vídeos + Yahoo Vídeos: Twitch, TikTok, Rumble, UOL, G1, etc.) ---------- */
-const RE_DOMINIO_BUSCA_VIDEO = /(?:bing\.com|yahoo\.com|duckduckgo\.com|microsoft\.com|google\.com|googleadservices|doubleclick|jina\.ai|youtube\.com|youtu\.be)/i;
-
-function extrairVideosWebGerais(txt) {
-  const out = [], seen = new Set();
-  for (const m of String(txt || "").matchAll(/\[([^\]\n]{3,160})\]\(((?:https?:)?\/\/[^)\s]+)\)/g)) {
-    if (m.index > 0 && txt[m.index - 1] === "!") continue;
-    const dest = desembrulharUrl(m[2]);
-    const uSeg = urlHttpSegura(dest);
-    if (!uSeg || seen.has(uSeg) || RE_DOMINIO_BUSCA_VIDEO.test(uSeg)) continue;
-    if (!/\b(video|watch|twitch\.tv|tiktok\.com|rumble\.com|odysee\.com|dailymotion\.com|vimeo\.com|ted\.com|kwai\.com|bilibili\.com|uol\.com|globo\.com|g1\.globo|archive\.org|\.mp4|\.webm)/i.test(uSeg)) {
-      continue;
-    }
-    const tit = limparTituloVideo(m[1]);
-    if (!tit) continue;
-    seen.add(uSeg);
-    let dom = "Web";
-    try { dom = new URL(uSeg).hostname.replace(/^www\./, ""); } catch {}
-    out.push({
-      kind: "webvideo",
-      fonte: dom,
-      titulo: "🎬 " + tit + " (" + dom + ")",
-      url: uSeg
-    });
-    if (out.length >= 5) break;
-  }
-  return out;
-}
-
-async function buscarVideosWebGerais(busca) {
-  const [bVid, yVid] = await Promise.allSettled([
-    fetchText("https://r.jina.ai/https://www.bing.com/videos/search?q=" + encodeURIComponent(busca) + "&setlang=pt-br&cc=BR", 9500),
-    fetchText("https://r.jina.ai/https://br.video.search.yahoo.com/search/video?p=" + encodeURIComponent(busca), 9500)
+async function buscarVideosYahooEDDG(busca) {
+  const [yTxt, dTxt] = await Promise.allSettled([
+    fetchViaProxyTexto("https://br.search.yahoo.com/search?p=" + encodeURIComponent("video " + busca + " (site:youtube.com OR site:dailymotion.com OR site:vimeo.com OR site:tiktok.com OR site:twitch.tv)"), true),
+    fetchViaProxyTexto("https://html.duckduckgo.com/html/?kl=br-pt&q=" + encodeURIComponent(busca + " video"), true)
   ]);
-  const todos = [
-    ...(bVid.status === "fulfilled" ? extrairVideosWebGerais(bVid.value) : []),
-    ...(yVid.status === "fulfilled" ? extrairVideosWebGerais(yVid.value) : [])
-  ];
-  const seen = new Set();
-  return todos.filter(v => { if (seen.has(v.url)) return false; seen.add(v.url); return true; }).slice(0, 4);
+  const res = [];
+  if (yTxt.status === "fulfilled" && yTxt.value) res.push(...extrairVideosDePaginaBusca(yTxt.value, busca, true));
+  if (dTxt.status === "fulfilled" && dTxt.value) res.push(...extrairVideosDePaginaBusca(dTxt.value, busca, true));
+  return res;
 }
 
-function intercalarVideos(grupos, max = 9) {
+async function buscarVideosArchiveFieis(busca, ehFilme = false, retornarLinkEmbed = true) {
+  const termos = palavrasChaveBusca(busca);
+  if (!termos.length) return [];
+  const qTitulo = termos.map(w => "title:(" + w + ")").join(" AND ") + " AND mediatype:movies";
+  const ia = await fetchJson("https://archive.org/advancedsearch.php?" + new URLSearchParams({
+    q: qTitulo, "fl[]": "identifier,title,year", "sort[]": "downloads desc", rows: "6", output: "json"
+  }), 7000);
+  const docs = (ia?.response?.docs || []).filter(d => d?.title && videoRelevante(d.title, "", busca, true));
+  if (!docs.length) return [];
+
+  if (retornarLinkEmbed) {
+    return docs.slice(0, 3).map(d => ({
+      kind: "archive",
+      fonte: "Archive.org",
+      titulo: (ehFilme ? "🎬 " : "🎥 ") + String(d.title).slice(0, 58) + (d.year ? " (" + d.year + ")" : ""),
+      url: "https://archive.org/details/" + encodeURIComponent(d.identifier)
+    }));
+  }
+
+  const itens = [];
+  await Promise.allSettled(docs.slice(0, 4).map(async d => {
+    const meta = await fetchJson("https://archive.org/metadata/" + encodeURIComponent(d.identifier), 7000);
+    const files = meta?.files || [];
+    const arq = files.find(f => /\.(mp4|mov)$/i.test(f.name || "") && Number(f.size || 0) > 5000) ||
+      files.find(f => /\.(webm|ogv)$/i.test(f.name || "") && Number(f.size || 0) > 5000);
+    if (!arq) return;
+    const titulo = String(d.title || d.identifier).slice(0, 56) + (d.year ? " (" + d.year + ")" : "");
+    itens.push({
+      kind: "video",
+      fonte: "Archive.org",
+      titulo: (ehFilme ? "🎬 " : "🎥 ") + titulo,
+      url: "https://archive.org/download/" + encodeURIComponent(d.identifier) + "/" + encodeURIComponent(arq.name),
+      pagina: "https://archive.org/details/" + encodeURIComponent(d.identifier),
+      arquivo: titulo.replace(/[^a-zA-Z0-9._-]/g, "_") + ".mp4"
+    });
+  }));
+  return itens.slice(0, 4);
+}
+
+function intercalarVideos(grupos, max = 8) {
   const out = [], seen = new Set();
   let adicionou = true, rodada = 0;
   while (out.length < max && adicionou) {
@@ -488,24 +465,52 @@ function intercalarVideos(grupos, max = 9) {
   return out;
 }
 
+async function buscarVideosYouTube(busca) {
+  const [rYT, rApi, rWeb] = await Promise.allSettled([
+    buscarYouTubeDireto(busca),
+    buscarYouTubeInvidiousPiped(busca),
+    buscarVideosYahooEDDG(busca)
+  ]);
+  const todos = [
+    ...(rApi.status === "fulfilled" ? rApi.value : []),
+    ...(rYT.status === "fulfilled" ? rYT.value : []),
+    ...(rWeb.status === "fulfilled" ? rWeb.value.filter(x => x.kind === "youtube") : [])
+  ];
+  const seen = new Set();
+  return todos.filter(v => { if (seen.has(v.url)) return false; seen.add(v.url); return true; }).slice(0, 6);
+}
+
 async function buscarVideosTodosSites(busca) {
-  const [rYT, rDM, rVM, rIA, rPT, rGerais] = await Promise.allSettled([
-    buscarVideosYouTube(busca),
+  const [rDM, rYT, rApiYT, rWeb, rPT, rIA] = await Promise.allSettled([
     buscarVideosDailymotion(busca),
-    buscarVideosVimeo(busca),
-    buscarVideosOuFilmesLivres(busca, false),
+    buscarYouTubeDireto(busca),
+    buscarYouTubeInvidiousPiped(busca),
+    buscarVideosYahooEDDG(busca),
     buscarVideosPeerTube(busca),
-    buscarVideosWebGerais(busca)
+    buscarVideosArchiveFieis(busca, false, true)
   ]);
 
-  const yt = rYT.status === "fulfilled" ? rYT.value : [];
   const dm = rDM.status === "fulfilled" ? rDM.value : [];
-  const vm = rVM.status === "fulfilled" ? rVM.value : [];
-  const ia = rIA.status === "fulfilled" ? rIA.value : [];
+  const yt = [
+    ...(rApiYT.status === "fulfilled" ? rApiYT.value : []),
+    ...(rYT.status === "fulfilled" ? rYT.value : [])
+  ];
+  const web = rWeb.status === "fulfilled" ? rWeb.value : [];
+  const webYT = web.filter(x => x.kind === "youtube");
+  const webDM = web.filter(x => x.kind === "dailymotion");
+  const webVM = web.filter(x => x.kind === "vimeo");
+  const webOutros = web.filter(x => x.kind === "webvideo");
   const pt = rPT.status === "fulfilled" ? rPT.value : [];
-  const gr = rGerais.status === "fulfilled" ? rGerais.value : [];
+  const ia = rIA.status === "fulfilled" ? rIA.value : [];
 
-  return intercalarVideos([yt, dm, vm, ia, pt, gr], 9);
+  return intercalarVideos([
+    yt.length ? yt : webYT,
+    dm.length ? dm : webDM,
+    webVM,
+    webOutros,
+    pt,
+    ia
+  ], 8);
 }
 
 function limparConsultaYouTube(raw) {
@@ -540,7 +545,7 @@ async function tratarPedidoYouTube(s, t) {
   const busca = limparConsultaYouTube(s);
   if (!busca) {
     return {
-      texto: "🎬 Me diga o tema dos vídeos que você quer assistir (ex.: `Me manda vídeos de jogos`, `vídeos de futebol` ou `vídeos de receita`)!",
+      texto: "🎬 Me diga o tema dos vídeos que você quer assistir (ex.: `vídeos de academia`, `vídeos de jogos` ou `vídeos de receita`)!",
       origem: "🎬 vídeos multi-sites"
     };
   }
@@ -548,7 +553,7 @@ async function tratarPedidoYouTube(s, t) {
   let videos = [];
   if (pediuSoYT) videos = await buscarVideosYouTube(busca);
   else if (pediuDM) videos = await buscarVideosDailymotion(busca);
-  else if (pediuVM) videos = await buscarVideosVimeo(busca);
+  else if (pediuVM) videos = (await buscarVideosYahooEDDG(busca)).filter(v => v.kind === "vimeo");
   else videos = await buscarVideosTodosSites(busca);
 
   if (!videos.length && (pediuSoYT || pediuDM || pediuVM)) {
@@ -573,7 +578,7 @@ async function tratarPedidoYouTube(s, t) {
   const urlBuscaYT = "https://www.youtube.com/results?search_query=" + encodeURIComponent(busca);
   const urlBuscaDM = "https://www.dailymotion.com/search/" + encodeURIComponent(busca);
   return {
-    texto: "🎬 Não consegui extrair os vídeos individuais agora, mas aqui estão buscas diretas:\n\n" +
+    texto: "🎬 Não encontrei vídeos fiéis ao tema **“" + busca + "”** nas APIs agora, mas aqui estão buscas diretas:\n\n" +
       "1. [Buscar “" + busca + "” no YouTube](" + urlBuscaYT + ")\n" +
       "2. [Buscar “" + busca + "” no Dailymotion](" + urlBuscaDM + ")",
     origem: "🎬 busca de vídeos",
@@ -873,31 +878,6 @@ async function buscarAudiosLivres(termo) {
   return itens.slice(0, 3);
 }
 
-async function buscarVideosOuFilmesLivres(termo, ehFilme = false) {
-  const itens = [];
-  const ia = await fetchJson("https://archive.org/advancedsearch.php?" + new URLSearchParams({
-    q: "(" + termo + ") AND mediatype:movies", "fl[]": "identifier,title,year", "sort[]": "downloads desc", rows: "6", output: "json"
-  }), 9000);
-  await Promise.allSettled((ia?.response?.docs || []).slice(0, 5).map(async d => {
-    const meta = await fetchJson("https://archive.org/metadata/" + encodeURIComponent(d.identifier), 7000);
-    const files = meta?.files || [];
-    const arq = files.find(f => /\.(mp4|mov)$/i.test(f.name || "") && Number(f.size || 0) > 5000) ||
-      files.find(f => /\.(webm|ogv)$/i.test(f.name || "") && Number(f.size || 0) > 5000);
-    if (!arq) return;
-    const ext = (arq.name.match(/\.(mp4|mov|ogv|webm)$/i) || ["", "mp4"])[1].toLowerCase();
-    const titulo = String(d.title || d.identifier).slice(0, 56) + (d.year ? " (" + d.year + ")" : "");
-    itens.push({
-      kind: "video",
-      fonte: "Archive.org",
-      titulo: (ehFilme ? "🎬 " : "🎥 ") + titulo,
-      url: "https://archive.org/download/" + encodeURIComponent(d.identifier) + "/" + encodeURIComponent(arq.name),
-      pagina: "https://archive.org/details/" + encodeURIComponent(d.identifier),
-      arquivo: titulo.replace(/[^a-zA-Z0-9._-]/g, "_") + "." + ext
-    });
-  }));
-  return itens.slice(0, 5);
-}
-
 const FILMES_COMERCIAIS_RE = /\b(vingadores|avengers|homem aranha|spider man|batman|superman|avatar|titanic|deadpool|divertida mente|moana|frozen|harry potter|velozes e furiosos|john wick|interestelar|barbie|oppenheimer|coringa|joker|pantera negra|guardioes da galaxia|duna|wicked|gladiador|marvel|disney)\b/;
 
 async function tratarPedidoMidiaBaixar(t, raw) {
@@ -979,7 +959,7 @@ async function tratarPedidoMidiaBaixar(t, raw) {
       origem: ehFilme ? "🎬 filmes & vídeos" : "🎥 vídeos multi-sites"
     };
   }
-  return { texto: (ehFilme ? "🎬" : "🎥") + " Não encontrei vídeos para **“" + buscaVid + "”** no momento.", origem: ehFilme ? "🎬 filmes" : "🎥 vídeos" };
+  return { texto: (ehFilme ? "🎬" : "🎥") + " Não encontrei vídeos fiéis ao tema **“" + buscaVid + "”** no momento.", origem: ehFilme ? "🎬 filmes" : "🎥 vídeos" };
 }
 
 async function handle(raw) {
