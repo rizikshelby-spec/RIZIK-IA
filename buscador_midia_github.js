@@ -1,5 +1,6 @@
-/* BACH AI 7.9 — BUSCADOR DE MÍDIAS, YOUTUBE & GITHUB (Módulo 46)
- * - YouTube: preserva "musicas ..." / "videos ...", limpa só verbos de comando e filtra anúncios do Bing/Yahoo.
+/* BACH AI 7.9 — BUSCADOR DE MÍDIAS, VÍDEOS, YOUTUBE & GITHUB (Módulo 46)
+ * - Busca vários vídeos (singular/plural: "vídeos de...", "manda vários vídeos", "youtube").
+ * - Entrega links compatíveis com a Galeria e Player Completo do index.html (Qualidade, Pular, Tela Cheia e Playlist).
  * - GitHub: abre qualquer extensão de arquivo e registra no Mente.setTexto para revisão/explicação.
  * - Músicas/Áudios & Fotos livres: Openverse API + Internet Archive + Wikimedia Commons.
  */
@@ -22,6 +23,15 @@ function urlHttpSegura(u) {
   } catch { return null; }
 }
 
+function decodeBase64Utf8Seguro(b64Raw) {
+  let b64 = String(b64Raw || "").replace(/-/g, "+").replace(/_/g, "/").replace(/\s+/g, "");
+  while (b64.length % 4) b64 += "=";
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+}
+
 function desembrulharUrl(link) {
   let out = String(link || "").trim();
   if (out.startsWith("//")) out = "https:" + out;
@@ -35,9 +45,7 @@ function desembrulharUrl(link) {
     if (u.hostname.includes("bing.com") && u.pathname.startsWith("/ck/")) {
       const rawU = u.searchParams.get("u") || "";
       if (rawU.startsWith("a1")) {
-        let b64 = rawU.slice(2).replace(/-/g, "+").replace(/_/g, "/");
-        while (b64.length % 4) b64 += "=";
-        const dec = atob(b64);
+        const dec = decodeBase64Utf8Seguro(rawU.slice(2));
         if (/^https?:\/\//i.test(dec)) return dec;
       }
     }
@@ -76,6 +84,7 @@ function injetarCardsMidiaNoChat(itens) {
     const chatEl = document.getElementById("chat");
     if (!chatEl) return;
     itens.forEach(item => {
+      if (item.kind === "youtube" || item.kind === "video") return;
       const u = urlHttpSegura(item.url);
       if (!u) return;
       const card = document.createElement("div");
@@ -87,12 +96,12 @@ function injetarCardsMidiaNoChat(itens) {
       const tit = document.createElement("span");
       tit.textContent = item.titulo;
 
-      if (item.kind === "youtube" || item.kind === "github") {
+      if (item.kind === "github") {
         const btnAbrir = document.createElement("a");
         btnAbrir.href = u;
         btnAbrir.target = "_blank";
         btnAbrir.rel = "noopener noreferrer";
-        btnAbrir.textContent = item.kind === "youtube" ? "▶️ Assistir ↗" : "🐙 Abrir ↗";
+        btnAbrir.textContent = "🐙 Abrir ↗";
         btnAbrir.style.cssText = "padding:5px 10px;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:12px;font-weight:bold;text-decoration:none";
         top.append(tit, btnAbrir);
       } else {
@@ -132,27 +141,21 @@ function injetarCardsMidiaNoChat(itens) {
         img.src = u; img.alt = item.titulo; img.loading = "lazy";
         img.style.cssText = "width:100%;max-height:280px;object-fit:contain;background:#080912;display:block";
         card.appendChild(img);
-      } else if (item.kind === "audio" || item.kind === "video") {
-        const ehVid = item.kind === "video";
+      } else if (item.kind === "audio") {
         const wrap = document.createElement("div");
         wrap.style.cssText = "padding:8px 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap";
         const btnOuvir = document.createElement("button");
-        btnOuvir.textContent = ehVid ? "▶️ Carregar vídeo aqui" : "▶️ Ouvir aqui";
+        btnOuvir.textContent = "▶️ Ouvir aqui";
         btnOuvir.style.cssText = "padding:6px 12px;font-size:12px;border-radius:8px;background:rgba(255,255,255,.12)";
         btnOuvir.onclick = async () => {
-          btnOuvir.disabled = true; btnOuvir.textContent = ehVid ? "⏳ Carregando vídeo..." : "⏳ Carregando áudio...";
-          const blobUrl = await tentarBlobDownload(u, 14 * 1024 * 1024);
-          if (blobUrl) {
-            const el = document.createElement(ehVid ? "video" : "audio");
-            el.controls = true; el.src = blobUrl;
-            if (ehVid) { el.playsInline = true; el.style.cssText = "width:100%;max-height:280px;border-radius:10px"; }
-            else { el.style.cssText = "width:100%;height:38px"; }
-            wrap.innerHTML = ""; wrap.appendChild(el); el.play().catch(() => {});
-          } else {
-            btnOuvir.textContent = "↗️ Abrir no navegador";
-            btnOuvir.disabled = false;
-            btnOuvir.onclick = () => window.open(u, "_blank", "noopener,noreferrer");
-          }
+          btnOuvir.disabled = true; btnOuvir.textContent = "⏳ Carregando áudio...";
+          const blobUrl = await tentarBlobDownload(u, 15 * 1024 * 1024);
+          const el = document.createElement("audio");
+          el.controls = true;
+          el.src = blobUrl || u;
+          el.style.cssText = "width:100%;height:38px";
+          wrap.innerHTML = ""; wrap.appendChild(el);
+          el.play().catch(() => {});
         };
         wrap.appendChild(btnOuvir);
         card.appendChild(wrap);
@@ -165,7 +168,14 @@ function injetarCardsMidiaNoChat(itens) {
   setTimeout(() => requestAnimationFrame(inserir), 90);
 }
 
-/* ================= 1. YOUTUBE (MULTI-MÉTODO COM DECODIFICADOR) ================= */
+/* ================= 1. YOUTUBE & VÍDEOS (MULTI-MÉTODO) ================= */
+
+const fmtDur = seg => {
+  const n = Number(seg);
+  if (!Number.isFinite(n) || n <= 0) return "";
+  const m = Math.floor(n / 60), s = Math.floor(n % 60);
+  return m + ":" + String(s).padStart(2, "0");
+};
 
 function extrairVideosYouTubeDeMarkdown(txt) {
   const out = [], seen = new Set();
@@ -179,24 +189,29 @@ function extrairVideosYouTubeDeMarkdown(txt) {
     const tit = m[1].replace(/[#*_`\[\]]/g, "").replace(/\s*-\s*YouTube$/i, "").replace(/\s+/g, " ").trim();
     if (!tit || /^(assistir|ver|watch|youtube|reproduzir|tudo|modo de ia|videos?|imagens?)$/i.test(tit)) continue;
     seen.add(id);
-    out.push({ kind: "youtube", titulo: "📺 " + tit.slice(0, 62), url: "https://www.youtube.com/watch?v=" + id });
-    if (out.length >= 4) break;
+    out.push({ kind: "youtube", titulo: "📺 " + tit.slice(0, 72), url: "https://www.youtube.com/watch?v=" + id });
+    if (out.length >= 6) break;
   }
   return out;
 }
 
 async function buscarYouTubeBing(busca) {
-  const txt = await fetchText("https://r.jina.ai/https://www.bing.com/search?q=" + encodeURIComponent("site:youtube.com " + busca) + "&setlang=pt-br&cc=BR", 9000);
+  const txt = await fetchText("https://r.jina.ai/https://www.bing.com/search?q=" + encodeURIComponent("site:youtube.com " + busca) + "&setlang=pt-br&cc=BR", 9500);
   return extrairVideosYouTubeDeMarkdown(txt);
 }
 
 async function buscarYouTubeYahoo(busca) {
-  const txt = await fetchText("https://r.jina.ai/https://br.search.yahoo.com/search?p=" + encodeURIComponent("site:youtube.com " + busca), 9000);
+  const txt = await fetchText("https://r.jina.ai/https://br.search.yahoo.com/search?p=" + encodeURIComponent("site:youtube.com " + busca), 9500);
   return extrairVideosYouTubeDeMarkdown(txt);
 }
 
 async function buscarYouTubePiped(busca) {
-  const instancias = ["https://pipedapi.kavin.rocks", "https://api.piped.yt", "https://pipedapi.adminforge.de"];
+  const instancias = [
+    "https://pipedapi.kavin.rocks",
+    "https://api.piped.yt",
+    "https://pipedapi.adminforge.de",
+    "https://pipedapi.syncpundit.io"
+  ];
   for (const base of instancias) {
     const data = await fetchJson(base + "/search?q=" + encodeURIComponent(busca) + "&filter=videos", 4500);
     const items = Array.isArray(data?.items) ? data.items : [];
@@ -204,12 +219,13 @@ async function buscarYouTubePiped(busca) {
     for (const it of items) {
       const mId = String(it?.url || "").match(/v=([A-Za-z0-9_-]{11})/);
       if (!mId) continue;
+      const dur = fmtDur(it.duration);
       out.push({
         kind: "youtube",
-        titulo: "📺 " + String(it.title || "Vídeo no YouTube").slice(0, 62),
+        titulo: "📺 " + String(it.title || "Vídeo no YouTube").slice(0, 68) + (dur ? " (" + dur + ")" : ""),
         url: "https://www.youtube.com/watch?v=" + mId[1]
       });
-      if (out.length >= 4) break;
+      if (out.length >= 6) break;
     }
     if (out.length) return out;
   }
@@ -217,19 +233,24 @@ async function buscarYouTubePiped(busca) {
 }
 
 async function buscarYouTubeInvidious(busca) {
-  const instancias = ["https://inv.nadeko.net", "https://invidious.nerdvpn.de"];
+  const instancias = [
+    "https://inv.nadeko.net",
+    "https://invidious.nerdvpn.de",
+    "https://yt.artemislena.eu"
+  ];
   for (const base of instancias) {
     const data = await fetchJson(base + "/api/v1/search?q=" + encodeURIComponent(busca) + "&type=video", 4500);
     if (!Array.isArray(data)) continue;
     const out = [];
     for (const it of data) {
       if (!it?.videoId || !/^[A-Za-z0-9_-]{11}$/.test(it.videoId)) continue;
+      const dur = fmtDur(it.lengthSeconds);
       out.push({
         kind: "youtube",
-        titulo: "📺 " + String(it.title || "Vídeo no YouTube").slice(0, 62),
+        titulo: "📺 " + String(it.title || "Vídeo no YouTube").slice(0, 68) + (dur ? " (" + dur + ")" : ""),
         url: "https://www.youtube.com/watch?v=" + it.videoId
       });
-      if (out.length >= 4) break;
+      if (out.length >= 6) break;
     }
     if (out.length) return out;
   }
@@ -254,7 +275,7 @@ async function buscarVideosYouTube(busca) {
   for (const v of todos) {
     if (!seen.has(v.url)) { seen.add(v.url); unicos.push(v); }
   }
-  return unicos.slice(0, 4);
+  return unicos.slice(0, 6);
 }
 
 function limparConsultaYouTube(raw) {
@@ -266,40 +287,46 @@ function limparConsultaYouTube(raw) {
     .replace(/\s+/g, " ")
     .trim();
 
-  for (let i = 0; i < 4; i++) {
-    b = b.replace(/^(?:pode|consegue|quero|queria|me|abre|abrir|manda|mandar|busca|buscar|procura|procurar|pesquisa|pesquisar|acha|achar|toca|tocar|assistir|ver|ouvir|pega|pegar|um|uma|uns|umas|links?(?:\s+de)?|algo|algum|alguma|sobre|de|da|do|com|para|pra)\s+/i, "").trim();
+  for (let i = 0; i < 6; i++) {
+    b = b.replace(/^(?:pode|consegue|quero|queria|me|abre|abrir|manda|mandar|mande|envia|enviar|envie|passa|passar|passe|busca|buscar|busque|procura|procurar|procure|pesquisa|pesquisar|pesquise|acha|achar|toca|tocar|assistir|ver|ouvir|pega|pegar|um|uma|uns|umas|v[aá]rios|varias|v[aá]rias|muitos|muitas|links?(?:\s+de)?|algo|algum|alguma|v[íi]deos?|sobre|de|da|do|com|para|pra)\s+/i, "").trim();
   }
-  b = b.replace(/^(?:um\s+)?v[íi]deos?\s+(?:de|sobre|do|da)\s+/i, "").trim();
-  if (/^(?:youtube|videos?|links?|pesquisa|pesquisar|busca|buscar|assistir|abrir|abre)$/i.test(b)) return "";
+  b = b.replace(/^(?:v[aá]rios\s+|uns\s+)?v[íi]deos?\s+(?:de|sobre|do|da|para|pra)?\s*/i, "").trim();
+  if (/^(?:youtube|v[íi]deos?|links?|pesquisa|pesquisar|busca|buscar|assistir|abrir|abre|v[aá]rios)$/i.test(b)) return "";
   return b;
 }
 
 async function tratarPedidoYouTube(s, t) {
+  const ehPerguntaArquivoVideo = /\b(esse|este|desse|deste|meu|enviei|mandei)\s+v[íi]deo\b|\b(dura[cç][aã]o|resolu[cç][aã]o|escrito|texto|áudio|audio|som)\s+do\s+v[íi]deo\b/i.test(s);
+  if (ehPerguntaArquivoVideo) return null;
+
   const ehYT = /\byoutube\b/.test(t) ||
-    /^(?:abre|abrir|manda|busca|buscar|procura|procurar|pesquisa|pesquisar|toca|tocar|acha|achar|ver|assistir)\s+(?:um\s+)?v[íi]deo\b/.test(t);
+    /^(?:\/?v[íi]deos?\b|(?:pode\s+|consegue\s+|quero\s+|queria\s+|me\s+)?(?:abre|abrir|manda|mandar|mande|envia|enviar|envie|passa|passar|passe|busca|buscar|busque|procura|procurar|procure|pesquisa|pesquisar|pesquise|toca|tocar|acha|achar|ver|assistir)\s+(?:um\s+|uns\s+|v[aá]rios\s+|muitos\s+)?v[íi]deos?\b)/i.test(s.trim()) ||
+    /\bv[íi]deos?\s+(?:sobre|de|do|da|para|pra)\b/i.test(s);
   if (!ehYT) return null;
 
   const busca = limparConsultaYouTube(s);
   if (!busca) {
-    injetarCardsMidiaNoChat([{ kind: "youtube", titulo: "📺 YouTube (Página Inicial)", url: "https://www.youtube.com" }]);
-    return { texto: "📺 Acesso direto ao **YouTube** abaixo! Me diga o que você quer assistir (ex.: `busca no youtube games eduu` ou `musicas no youtube brasileiro`).", origem: "📺 YouTube" };
+    return {
+      texto: "📺 Me diga qual assunto você quer assistir (ex.: `manda vários vídeos de futebol`, `vídeos de receita de bolo` ou `busca no youtube programação`)!",
+      origem: "📺 YouTube & Vídeos"
+    };
   }
 
   const videos = await buscarVideosYouTube(busca);
   if (videos.length) {
-    injetarCardsMidiaNoChat(videos);
     const listaLinks = videos.map((v, i) => (i + 1) + ". [" + v.titulo.replace(/^📺\s*/, "") + "](" + v.url + ")").join("\n");
     return {
-      texto: "📺 **Vídeos encontrados no YouTube para “" + busca + "”:**\n\n" + listaLinks + "\n\nToque nos links acima ou nos botões **▶️ Assistir ↗** abaixo!",
-      origem: "📺 YouTube",
+      texto: "📺 **Vídeos encontrados para “" + busca + "” (" + videos.length + " resultados):**\n\n" +
+        listaLinks +
+        "\n\n🎬 Toque em **▶️ Abrir e Assistir** nos cards abaixo para abrir o player com **qualidade, pular (-10s/+10s/+30s), velocidade e tela cheia**!",
+      origem: "📺 YouTube & Vídeos",
       ultimoTema: "youtube " + busca
     };
   }
 
   const urlBusca = "https://www.youtube.com/results?search_query=" + encodeURIComponent(busca);
-  injetarCardsMidiaNoChat([{ kind: "youtube", titulo: "📺 Buscar “" + busca + "” no YouTube", url: urlBusca }]);
   return {
-    texto: "📺 [Abrir busca de “" + busca + "” direto no YouTube](" + urlBusca + ") — toque no botão abaixo para ver os vídeos!",
+    texto: "📺 Não consegui listar os vídeos individuais agora, mas aqui está a busca direta:\n\n🔗 [Abrir vídeos de “" + busca + "” no YouTube](" + urlBusca + ")",
     origem: "📺 YouTube",
     ultimoTema: "youtube " + busca
   };
@@ -600,14 +627,14 @@ async function buscarAudiosLivres(termo) {
 async function buscarVideosOuFilmesLivres(termo, ehFilme = false) {
   const itens = [];
   const ia = await fetchJson("https://archive.org/advancedsearch.php?" + new URLSearchParams({
-    q: "(" + termo + ") AND mediatype:movies", "fl[]": "identifier,title,year", "sort[]": "downloads desc", rows: "4", output: "json"
+    q: "(" + termo + ") AND mediatype:movies", "fl[]": "identifier,title,year", "sort[]": "downloads desc", rows: "6", output: "json"
   }), 9000);
-  await Promise.allSettled((ia?.response?.docs || []).slice(0, 3).map(async d => {
+  await Promise.allSettled((ia?.response?.docs || []).slice(0, 4).map(async d => {
     const meta = await fetchJson("https://archive.org/metadata/" + encodeURIComponent(d.identifier), 8000);
     const arq = (meta?.files || []).find(f => /\.(mp4|ogv|webm)$/i.test(f.name || "") && Number(f.size || 0) > 5000);
     if (!arq) return;
     const ext = (arq.name.match(/\.(mp4|ogv|webm)$/i) || ["", "mp4"])[1].toLowerCase();
-    const titulo = String(d.title || d.identifier).slice(0, 48) + (d.year ? " (" + d.year + ")" : "");
+    const titulo = String(d.title || d.identifier).slice(0, 56) + (d.year ? " (" + d.year + ")" : "");
     itens.push({
       kind: "video",
       titulo: (ehFilme ? "🎬 " : "🎥 ") + titulo,
@@ -616,7 +643,7 @@ async function buscarVideosOuFilmesLivres(termo, ehFilme = false) {
       arquivo: titulo.replace(/[^a-zA-Z0-9._-]/g, "_") + "." + ext
     });
   }));
-  return itens.slice(0, 3);
+  return itens.slice(0, 5);
 }
 
 const FILMES_COMERCIAIS_RE = /\b(vingadores|avengers|homem aranha|spider man|batman|superman|avatar|titanic|deadpool|divertida mente|moana|frozen|harry potter|velozes e furiosos|john wick|interestelar|barbie|oppenheimer|coringa|joker|pantera negra|guardioes da galaxia|duna|wicked|gladiador|marvel|disney)\b/;
@@ -641,7 +668,7 @@ async function tratarPedidoMidiaBaixar(t, raw) {
 
   const termoBruto = String(raw || "")
     .replace(/^(?:como\s+|tem\s+como\s+|onde\s+|quero\s+|pode\s+|consegue\s+)?(?:baixa[r]?|abaixa[r]?|fazer\s+download(?:\s+d[eoa]s?)?|download(?:\s+d[eoa]s?)?|manda[r]?|pega[r]?|envia[r]?)\s+/i, "")
-    .replace(/\b(?:uma?|uns|umas|o|a|os|as|essa|esse)\s+(?:fotos?|imagens?|imagem|wallpaper|m[uú]sicas?|msc|[áa]udios?|sons?|v[íi]deos?|filmes?)\b/gi, "")
+    .replace(/\b(?:uma?|uns|umas|v[aá]rios|v[aá]rias|o|a|os|as|essa|esse)\s+(?:fotos?|imagens?|imagem|wallpaper|m[uú]sicas?|msc|[áa]udios?|sons?|v[íi]deos?|filmes?)\b/gi, "")
     .replace(/\b(?:fotos?|imagens?|m[uú]sicas?|[áa]udios?|v[íi]deos?|filmes?)\s+(?:d[eoa]s?|para|sobre|chamada|chamado)?\b/gi, "")
     .replace(/\b(?:por favor|pfv|pra mim|para mim|aqui|para baixar|pra baixar|gratis|de graca|em mp3|mp3)\b/gi, "")
     .replace(/^(?:d[eoa]s?|para)\s+/i, "")
@@ -672,10 +699,9 @@ async function tratarPedidoMidiaBaixar(t, raw) {
 
     const yt = await buscarVideosYouTube(busca + " musica oficial");
     if (yt.length) {
-      injetarCardsMidiaNoChat(yt.slice(0, 2));
       return {
-        texto: "🎵 **“" + busca + "”** não está em acervo livre para download direto (direitos autorais) — músicas comerciais ficam para download offline no **Spotify**, **YouTube Music** ou **Deezer**.\n\n📺 Já achei no YouTube para você ouvir agora:\n" +
-          yt.slice(0, 2).map((v, i) => (i + 1) + ". [" + v.titulo.replace(/^📺\s*/, "") + "](" + v.url + ")").join("\n"),
+        texto: "🎵 **“" + busca + "”** não está em acervo livre para download direto (direitos autorais), mas encontrei no YouTube para você assistir e ouvir agora no Player:\n\n" +
+          yt.slice(0, 4).map((v, i) => (i + 1) + ". [" + v.titulo.replace(/^📺\s*/, "") + "](" + v.url + ")").join("\n"),
         origem: "🎵 música + YouTube",
         ultimoTema: "música " + busca
       };
@@ -694,8 +720,21 @@ async function tratarPedidoMidiaBaixar(t, raw) {
   const buscaVid = termoBruto || "natureza espaco";
   const videos = await buscarVideosOuFilmesLivres(buscaVid, ehFilme);
   if (videos.length) {
-    injetarCardsMidiaNoChat(videos);
-    return { texto: (ehFilme ? "🎬" : "🎥") + " Encontrei **" + videos.length + " arquivo(s) em domínio público** para **“" + buscaVid + "”**!", origem: ehFilme ? "🎬 filmes livres" : "🎥 vídeos livres" };
+    return {
+      texto: (ehFilme ? "🎬" : "🎥") + " **Encontrei " + videos.length + " vídeo(s) livres (MP4) para “" + buscaVid + "”:**\n\n" +
+        videos.map((v, i) => (i + 1) + ". [" + v.titulo.replace(/^[🎬🎥]\s*/, "") + "](" + v.url + ")").join("\n") +
+        "\n\nToque em **▶️ Abrir e Assistir** nos cards abaixo para ver em tela cheia e controlar velocidade/avanço!",
+      origem: ehFilme ? "🎬 filmes livres" : "🎥 vídeos livres"
+    };
+  }
+  const ytFallback = await buscarVideosYouTube(buscaVid);
+  if (ytFallback.length) {
+    return {
+      texto: "📺 **Vídeos encontrados para “" + buscaVid + "”:**\n\n" +
+        ytFallback.map((v, i) => (i + 1) + ". [" + v.titulo.replace(/^📺\s*/, "") + "](" + v.url + ")").join("\n"),
+      origem: "📺 vídeos YouTube",
+      ultimoTema: "youtube " + buscaVid
+    };
   }
   return { texto: (ehFilme ? "🎬" : "🎥") + " Não encontrei arquivos gratuitos em domínio público para **“" + buscaVid + "”**.", origem: ehFilme ? "🎬 filmes" : "🎥 vídeos" };
 }
