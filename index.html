@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#18181b">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; child-src 'self' blob: data:; frame-src 'self' blob: data:; connect-src 'self' https: data: blob:; object-src 'none'; base-uri 'self';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; child-src 'self' blob: data: https://www.youtube.com https://www.youtube-nocookie.com https://archive.org; frame-src 'self' blob: data: https://www.youtube.com https://www.youtube-nocookie.com https://archive.org; connect-src 'self' https: data: blob:; object-src 'none'; base-uri 'self';">
 <title>BACH AI</title>
 <style>
 :root{
@@ -47,7 +47,7 @@ h2{margin:0;background:linear-gradient(90deg,#fff,var(--accent),var(--accent2));
 #chat{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;padding:16px 14px 30px;width:100%;max-width:800px;margin:0 auto;display:block;scroll-behavior:smooth}
 @keyframes msgIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
 .msg{padding:12px 16px;margin:12px 0 4px;border-radius:20px;max-width:min(88%,720px);width:fit-content;line-height:1.66;overflow-wrap:anywhere;font-size:15px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 4px 16px rgba(0,0,0,.16);animation:msgIn .18s ease-out}
-.msg:has(.cartao){width:100%;max-width:min(96%,760px);backdrop-filter:none;-webkit-backdrop-filter:none}
+.msg:has(.cartao),.msg:has(.vgrid){width:100%;max-width:min(96%,760px);backdrop-filter:none;-webkit-backdrop-filter:none}
 .msg .t{white-space:pre-wrap}
 .md-h{font-weight:700;font-size:1.07em;color:#fff;margin:12px 0 5px;letter-spacing:-.15px}
 .md-quote{border-left:3px solid var(--accent2);background:rgba(255,255,255,.045);padding:9px 13px;margin:9px 0;border-radius:0 12px 12px 0;color:#e4e4e7}
@@ -55,7 +55,7 @@ h2{margin:0;background:linear-gradient(90deg,#fff,var(--accent),var(--accent2));
 .md-li::before{content:"•";position:absolute;left:2px;color:var(--accent2);font-weight:bold}
 .md-ol{padding-left:4px;margin:4px 0}
 .md-hr{border:0;height:1px;background:var(--border);margin:14px 0}
-.md-link{color:var(--accent2);text-decoration:underline;text-underline-offset:3px;font-weight:600}
+.md-link{color:var(--accent2);text-decoration:underline;text-underline-offset:3px;font-weight:600;word-break:break-word}
 .md-code{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.07);padding:1.5px 6px;border-radius:6px;font-size:.87em;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
 .cursor-live::after{content:"▍";display:inline-block;margin-left:2px;color:var(--accent2);animation:pisca .8s infinite}
 @keyframes pisca{0%,49%{opacity:1}50%,100%{opacity:0}}
@@ -91,6 +91,43 @@ h2{margin:0;background:linear-gradient(90deg,#fff,var(--accent),var(--accent2));
 .cartao pre{margin:0;padding:12px 14px;max-height:55dvh;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-x pan-y;font-size:12.5px;line-height:1.55;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;color:#e6edf3;background:#0a0c12}
 .cartao.codigo pre{white-space:pre;overflow-x:auto;tab-size:2}
 .cartao.texto pre{white-space:pre-wrap;overflow-wrap:anywhere;font-family:inherit;font-size:13.5px}
+
+/* Galeria de Vídeos & Player Avançado BACH */
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin:12px 0 4px;width:100%}
+.vcard{background:#0f111a;border:1px solid rgba(255,255,255,.14);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 6px 18px rgba(0,0,0,.28)}
+.vthumb{position:relative;aspect-ratio:16/9;background:#07080d;cursor:pointer;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.vthumb img{width:100%;height:100%;object-fit:cover;display:block;border-radius:0}
+.vplay-ico{position:absolute;width:46px;height:46px;border-radius:999px;background:rgba(0,0,0,.72);border:2px solid rgba(255,255,255,.85);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+.vbadge{position:absolute;bottom:6px;right:6px;background:rgba(0,0,0,.82);color:#fff;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:6px}
+.vinfo{padding:9px 10px;display:flex;flex-direction:column;gap:8px;flex:1}
+.vtit{font-size:12.5px;font-weight:600;line-height:1.35;color:#f4f4f5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vbtns{display:flex;gap:6px;margin-top:auto}
+.vbtns button,.vbtns a{flex:1;padding:6px 8px;font-size:11.5px;border-radius:9px;text-align:center;text-decoration:none;font-weight:600;border:0;cursor:pointer}
+.vbtns button{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
+.vbtns a{flex:0 0 auto;background:rgba(255,255,255,.10);color:#f4f4f5;display:inline-flex;align-items:center;justify-content:center}
+
+#videoModal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.86);backdrop-filter:blur(8px);z-index:95;align-items:center;justify-content:center;padding:12px}
+#videoModal.aberto{display:flex}
+.vbox{background:#0c0d14;border:1px solid rgba(255,255,255,.16);border-radius:18px;width:100%;max-width:880px;max-height:94dvh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.7)}
+.vbox.expanded{max-width:100vw;width:100vw;height:100dvh;max-height:100dvh;border-radius:0;border:0}
+.vhead{display:flex;align-items:center;gap:8px;padding:10px 14px;background:rgba(255,255,255,.06);border-bottom:1px solid var(--border)}
+.vhead b{flex:1;min-width:0;font-size:13.5px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vhead button{padding:6px 10px;font-size:12px;background:rgba(255,255,255,.12);border-radius:9px}
+.vhead button.vclose{background:rgba(231,76,60,.45)}
+.vstage{position:relative;width:100%;background:#000;aspect-ratio:16/9;max-height:58dvh;display:flex;align-items:center;justify-content:center;flex:none}
+.vbox.expanded .vstage{flex:1;max-height:none}
+.vstage video,.vstage iframe{width:100%;height:100%;border:0;display:block;background:#000;object-fit:contain}
+.vctrl{padding:10px 12px;background:rgba(255,255,255,.04);border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px}
+.vseek-row{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--muted)}
+.vseek-row input[type=range]{flex:1;accent-color:var(--accent2);cursor:pointer;height:6px}
+.vbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between}
+.vgrp{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.vbar button,.vbar select{padding:6px 9px;font-size:11.5px;border-radius:9px;background:rgba(255,255,255,.11);color:#fff;border:1px solid rgba(255,255,255,.12);font-weight:600}
+.vbar select option{background:#18181b;color:#fff}
+.vplaylist{display:flex;gap:8px;overflow-x:auto;padding:8px 12px 10px;background:rgba(0,0,0,.35);border-top:1px solid var(--border);flex:none}
+.vp-item{flex:0 0 165px;background:rgba(255,255,255,.06);border:1px solid transparent;border-radius:10px;padding:6px;cursor:pointer;display:flex;flex-direction:column;gap:4px;text-align:left}
+.vp-item.on{border-color:var(--accent2);background:rgba(217,119,87,.16)}
+.vp-item span{font-size:11px;color:#f4f4f5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}
 
 .result{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.06);border:1px solid var(--border);border-radius:999px;padding:5px 12px;margin:4px 6px 4px 0;font-size:12px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .result h3{margin:0;color:#fff;font-size:12px;font-weight:normal}.result a{color:var(--accent2);font-weight:bold;text-decoration:none}
@@ -261,7 +298,7 @@ textarea#entrada{flex:1;min-width:0;min-height:38px;padding:8px 8px;border:0;bor
     <div class="dinfo">
       <b>Criador:</b> Rizik<br>
       <b>Versão:</b> 7.9<br>
-      100% Própria • 52 módulos: Auto-Evolução ADM, Auto-Reparo 24h, Motor Cognitivo, Diálogo Contínuo, YouTube, GitHub e Pesquisa Multi-Motores.
+      100% Própria • 52 módulos: Auto-Evolução ADM, Auto-Reparo 24h, Motor Cognitivo, Diálogo Contínuo, Player de Vídeos HD, GitHub e Pesquisa Multi-Motores com Links.
     </div>
   </aside>
 </div>
@@ -270,6 +307,7 @@ textarea#entrada{flex:1;min-width:0;min-height:38px;padding:8px 8px;border:0;bor
 <div id="hist"></div>
 <div id="sobre"></div>
 <div id="errosModal"></div>
+<div id="videoModal" aria-hidden="true"></div>
 <input id="seletorBase" type="file" hidden accept=".json,application/json">
 
 <script>
@@ -391,7 +429,7 @@ const [
   mBrain, mSaber, mProg, mArq, mMente, mFatos,
   mConv, mDic, mHist, mBase, mReg, mLLM, mAv,
   mAuto, mRev, mEd, mErros, mVoz, mExec, mNeural, mNLU, mFusao, mUniv,
-  mDST, mRes, mConst, mReparo, mRac, mEvol
+  mDST, mRes, mConst, mReparo, mRac, mEvol, mMidia
 ] = await Promise.all([
   loadMod("brain.js", "./brain.js?v=78"),
   loadMod("saber.js", "./saber.js?v=78"),
@@ -421,9 +459,11 @@ const [
   loadMod("construtor_respostas.js", "./construtor_respostas.js?v=78"),
   loadMod("auto_reparo.js", "./auto_reparo.js?v=78"),
   loadMod("raciocinio_ia.js", "./raciocinio_ia.js?v=78"),
-  loadMod("evolucao_adm.js", "./evolucao_adm.js?v=78", true)
+  loadMod("evolucao_adm.js", "./evolucao_adm.js?v=78", true),
+  loadMod("buscador_midia_github.js", "./buscador_midia_github.js?v=78", true)
 ]);
-  const RizikBrain = mBrain.RizikBrain || { think: () => ({ handled: false }), learn: () => {}, remember: () => {}, recall: () => null, logTopic: () => {}, getRecentTopics: () => [], getProfile: () => ({}), getStats: () => ({ examples: 0, synonyms: 0, facts: 0, notes: 0 }), searchMemory: () => [], updateTone: () => ({ mood: "neutro", score: 0 }), getMood: () => ({ mood: "neutro", score: 0, humorAllowed: false }), getSessionState: () => ({}), updateSessionState: () => ({}), resetSessionState: () => {} };
+
+const RizikBrain = mBrain.RizikBrain || { think: () => ({ handled: false }), learn: () => {}, remember: () => {}, recall: () => null, logTopic: () => {}, getRecentTopics: () => [], getProfile: () => ({}), getStats: () => ({ examples: 0, synonyms: 0, facts: 0, notes: 0 }), searchMemory: () => [], updateTone: () => ({ mood: "neutro", score: 0 }), getMood: () => ({ mood: "neutro", score: 0, humorAllowed: false }), getSessionState: () => ({}), updateSessionState: () => ({}), resetSessionState: () => {} };
 const Saber = mSaber.Saber || { urlsEm: () => [], isCode: () => false, lerTexto: t => t, buscarConhecimento: () => null, summarize: () => [], pesquisaProfunda: async () => { throw new Error("saber.js indisponível"); }, lerLink: async () => { throw new Error("saber.js indisponível"); } };
 const Prog = mProg.Prog || { humor: () => null, responder: () => null, desconhecido: () => "Não entendi isso." };
 const Arquivos = mArq.Arquivos || { comando: () => null, salvar: a => ({ nome: a.nome || "arquivo", pasta: a.pasta || "Textos" }), lerMidia: async () => { throw new Error("arquivos.js indisponível"); }, buscarRAG: () => [], obterTextoCompleto: () => null, total: () => 0 };
@@ -470,6 +510,7 @@ const EvolucaoADM = mEvol?.EvolucaoADM || {
   ativo: () => false,
   comando: async () => null
 };
+const BuscadorMidiaGithub = mMidia?.BuscadorMidiaGithub || { handle: async () => null };
 const FusaoEstilo = mFusao.FusaoEstilo || {
   SUGESTOES_INICIAIS: [
     { icon: "✈️", titulo: "Plano de viagem", prompt: "Faz um plano completo para viajar para Campos do Jordão" },
@@ -496,7 +537,7 @@ try {
 } catch {}
 
 const $ = id => document.getElementById(id);
-const chat = $("chat"), entrada = $("entrada"), botao = $("enviar"), status = $("status"), hist = $("hist"), sobreEl = $("sobre"), errosModal = $("errosModal");
+const chat = $("chat"), entrada = $("entrada"), botao = $("enviar"), status = $("status"), hist = $("hist"), sobreEl = $("sobre"), errosModal = $("errosModal"), videoModal = $("videoModal");
 const HISTORY_KEY = "bach_chat_history_v1", KEY_TEMA = "bach_theme_v1", KEY_CRIADOR = "bach_creator_v1", KEY_ADM_HASH = "bach_adm_hash_v1", KEY_VER = "bach_last_version";
 const DEFAULT_ADM_HASH = "461e8ec592e737d05458eded7a914e6f5b57d1f27f75d735898789d3953844a8";
 const APP_VER = "7.9", APP_CRIADA = "2026", APP_ATUALIZADA = "11/12/2026";
@@ -544,9 +585,11 @@ const escHtml = s => String(s ?? "")
   .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
   .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
-function urlSegura(u) {
+function urlSegura(u, permitirBlob = false) {
   try {
-    const parsed = new URL(String(u || "").trim());
+    const raw = String(u || "").trim();
+    if (permitirBlob && /^blob:/i.test(raw)) return raw;
+    const parsed = new URL(raw);
     return (parsed.protocol === "https:" || parsed.protocol === "http:") ? parsed.href : null;
   } catch { return null; }
 }
@@ -711,7 +754,405 @@ function cartao(titulo, conteudo, arquivo, aberto, previa, tipoCard = "codigo") 
   c.append(top, d); return c;
 }
 
-function extrairSegmentosMensagem(txtBruto) {
+/* ---------- Player Completo de Vídeos BACH AI (Qualidade + Pular + Tela Cheia + Playlist) ---------- */
+
+const fmtTempoVid = seg => {
+  const s = Math.max(0, Math.floor(Number(seg) || 0));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+  return h > 0 ? h + ":" + String(m).padStart(2, "0") + ":" + String(r).padStart(2, "0") : String(m).padStart(2, "0") + ":" + String(r).padStart(2, "0");
+};
+
+function extrairVideosDoTexto(texto) {
+  const s = String(texto || "");
+  const lista = [], seen = new Set();
+  const addYT = (id, tituloRaw) => {
+    if (!id || !/^[A-Za-z0-9_-]{11}$/.test(id) || seen.has("yt:" + id)) return;
+    seen.add("yt:" + id);
+    const tit = String(tituloRaw || "Vídeo no YouTube").replace(/^[📺🎥🎬▶\s]+/, "").trim() || "Vídeo no YouTube";
+    lista.push({
+      kind: "youtube",
+      id,
+      title: tit,
+      url: "https://www.youtube.com/watch?v=" + id,
+      thumb: "https://i.ytimg.com/vi/" + id + "/mqdefault.jpg",
+      source: "YouTube"
+    });
+  };
+  const addMP4 = (u, tituloRaw) => {
+    const seg = urlSegura(u, true);
+    if (!seg || seen.has("mp4:" + seg)) return;
+    seen.add("mp4:" + seg);
+    const tit = String(tituloRaw || "Vídeo").replace(/^[📺🎥🎬▶\s]+/, "").trim() || "Vídeo";
+    lista.push({
+      kind: "mp4",
+      id: "",
+      title: tit,
+      url: seg,
+      thumb: "",
+      source: /^blob:/i.test(seg) ? "Local" : "MP4"
+    });
+  };
+
+  for (const m of s.matchAll(/\[([^\]\n]{2,140})\]\((https?:\/\/[^)\s]+)\)/g)) {
+    const tit = m[1], u = m[2];
+    const mYT = u.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/|youtube\.com\/embed\/)([A-Za-z0-9_-]{11})/i);
+    if (mYT) { addYT(mYT[1], tit); continue; }
+    if (/\.(mp4|webm|ogv|mov)(?:\?|$)/i.test(u)) addMP4(u, tit);
+  }
+  for (const m of s.matchAll(/(https?:\/\/[^\s"'`)<>]+)/g)) {
+    const u = m[1].replace(/[.,;:!?]+$/, "");
+    const mYT = u.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/|youtube\.com\/embed\/)([A-Za-z0-9_-]{11})/i);
+    if (mYT) { addYT(mYT[1], "Vídeo do YouTube"); continue; }
+    if (/\.(mp4|webm|ogv|mov)(?:\?|$)/i.test(u)) addMP4(u, "Vídeo");
+  }
+  return lista.slice(0, 10);
+}
+
+async function buscarStreamsYouTubeLocal(videoId) {
+  const streams = [];
+  const urls = [
+    ["inv", "https://inv.nadeko.net/api/v1/videos/" + encodeURIComponent(videoId)],
+    ["inv", "https://invidious.nerdvpn.de/api/v1/videos/" + encodeURIComponent(videoId)],
+    ["pip", "https://pipedapi.kavin.rocks/streams/" + encodeURIComponent(videoId)]
+  ];
+  for (const [tipo, endpoint] of urls) {
+    const c = new AbortController();
+    const timer = setTimeout(() => c.abort(), 3800);
+    try {
+      const r = await fetch(endpoint, { signal: c.signal });
+      clearTimeout(timer);
+      if (!r.ok) continue;
+      const d = await r.json();
+      if (tipo === "inv" && Array.isArray(d?.formatStreams)) {
+        for (const f of d.formatStreams) {
+          if (f?.url && /^https?:\/\//i.test(f.url)) {
+            streams.push({ label: (f.qualityLabel || f.resolution || "MP4") + " (Direto)", url: f.url });
+          }
+        }
+      } else if (tipo === "pip" && Array.isArray(d?.videoStreams)) {
+        for (const v of d.videoStreams) {
+          if (!v?.videoOnly && v?.url && /^https?:\/\//i.test(v.url)) {
+            streams.push({ label: (v.quality || "MP4") + " (Direto)", url: v.url });
+          }
+        }
+      }
+      if (streams.length) break;
+    } catch { clearTimeout(timer); }
+  }
+  const seen = new Set();
+  return streams.filter(s => { if (seen.has(s.label)) return false; seen.add(s.label); return true; });
+}
+
+let ytMsgHandler = null;
+function fecharVideoModal() {
+  if (ytMsgHandler) { window.removeEventListener("message", ytMsgHandler); ytMsgHandler = null; }
+  if (document.fullscreenElement) { try { document.exitFullscreen(); } catch {} }
+  videoModal.classList.remove("aberto");
+  videoModal.setAttribute("aria-hidden", "true");
+  videoModal.innerHTML = "";
+}
+
+function abrirVideoModal(playlist, idxInicial = 0) {
+  const lista = Array.isArray(playlist) ? playlist.filter(v => v && urlSegura(v.url, true)) : [];
+  if (!lista.length) return;
+  let atualIdx = Math.max(0, Math.min(lista.length - 1, idxInicial));
+
+  fecharVideoModal();
+  videoModal.classList.add("aberto");
+  videoModal.setAttribute("aria-hidden", "false");
+  videoModal.onclick = e => { if (e.target === videoModal) fecharVideoModal(); };
+
+  const box = mk("div", "vbox");
+  const head = mk("div", "vhead");
+  const titEl = mk("b", "", "");
+  const btnExpand = mk("button", "", "⛶ Aumentar tela");
+  const btnLink = mk("button", "", "🔗 Abrir");
+  const btnFechar = mk("button", "vclose", "✕");
+  btnFechar.onclick = fecharVideoModal;
+  head.append(titEl, btnExpand, btnLink, btnFechar);
+
+  const stage = mk("div", "vstage");
+  const ctrl = mk("div", "vctrl");
+  const seekRow = mk("div", "vseek-row");
+  const tCur = mk("span", "", "00:00");
+  const seekBar = document.createElement("input");
+  seekBar.type = "range"; seekBar.min = "0"; seekBar.max = "100"; seekBar.value = "0";
+  const tDur = mk("span", "", "00:00");
+  seekRow.append(tCur, seekBar, tDur);
+
+  const bar = mk("div", "vbar");
+  const gEsq = mk("div", "vgrp");
+  const btnBack10 = mk("button", "", "⏪ -10s");
+  const btnPlay = mk("button", "", "⏯ Play/Pause");
+  const btnFwd10 = mk("button", "", "⏩ +10s");
+  const btnFwd30 = mk("button", "", "⏩ +30s");
+  const btnPrev = mk("button", "", "⏮ Ant.");
+  const btnNext = mk("button", "", "⏭ Próx.");
+  gEsq.append(btnBack10, btnPlay, btnFwd10, btnFwd30);
+  if (lista.length > 1) gEsq.append(btnPrev, btnNext);
+
+  const gDir = mk("div", "vgrp");
+  const selQual = document.createElement("select");
+  selQual.setAttribute("aria-label", "Qualidade do vídeo");
+  const selVel = document.createElement("select");
+  selVel.setAttribute("aria-label", "Velocidade do vídeo");
+  ["0.5", "1", "1.25", "1.5", "2"].forEach(v => {
+    const op = document.createElement("option");
+    op.value = v; op.textContent = v + "x";
+    if (v === "1") op.selected = true;
+    selVel.append(op);
+  });
+  const btnFS = mk("button", "", "📺 Tela cheia");
+  gDir.append(selQual, selVel, btnFS);
+  bar.append(gEsq, gDir);
+  ctrl.append(seekRow, bar);
+
+  const plEl = lista.length > 1 ? mk("div", "vplaylist") : null;
+  box.append(head, stage, ctrl);
+  if (plEl) box.append(plEl);
+  videoModal.append(box);
+
+  let videoEl = null, iframeEl = null;
+  let tempoAtual = 0, duracaoTotal = 0, pausadoYT = false;
+
+  btnExpand.onclick = () => {
+    const exp = box.classList.toggle("expanded");
+    btnExpand.textContent = exp ? "🗗 Reduzir" : "⛶ Aumentar tela";
+  };
+  btnFS.onclick = () => {
+    if (videoEl?.webkitEnterFullscreen && /iPad|iPhone|iPod/.test(navigator.userAgent)) {
+      try { videoEl.webkitEnterFullscreen(); return; } catch {}
+    }
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    } else if (box.requestFullscreen) {
+      box.requestFullscreen().catch(() => {
+        const exp = box.classList.toggle("expanded");
+        btnExpand.textContent = exp ? "🗗 Reduzir" : "⛶ Aumentar tela";
+      });
+    } else {
+      const exp = box.classList.toggle("expanded");
+      btnExpand.textContent = exp ? "🗗 Reduzir" : "⛶ Aumentar tela";
+    }
+  };
+
+  const ytCmd = (func, args = []) => {
+    if (!iframeEl?.contentWindow) return;
+    try {
+      iframeEl.contentWindow.postMessage(JSON.stringify({ event: "command", func, args }), "https://www.youtube-nocookie.com");
+    } catch {}
+  };
+
+  if (ytMsgHandler) window.removeEventListener("message", ytMsgHandler);
+  ytMsgHandler = ev => {
+    if (!iframeEl || ev.source !== iframeEl.contentWindow) return;
+    try {
+      const d = typeof ev.data === "string" ? JSON.parse(ev.data) : ev.data;
+      if (d?.event === "infoDelivery" && d.info) {
+        if (Number.isFinite(d.info.currentTime)) {
+          tempoAtual = d.info.currentTime;
+          tCur.textContent = fmtTempoVid(tempoAtual);
+          if (duracaoTotal > 0) seekBar.value = String(Math.min(100, (tempoAtual / duracaoTotal) * 100));
+        }
+        if (Number.isFinite(d.info.duration) && d.info.duration > 0) {
+          duracaoTotal = d.info.duration;
+          tDur.textContent = fmtTempoVid(duracaoTotal);
+        }
+        if (d.info.playerState === 2) pausadoYT = true;
+        if (d.info.playerState === 1) pausadoYT = false;
+      }
+    } catch {}
+  };
+  window.addEventListener("message", ytMsgHandler);
+
+  function pular(delta) {
+    if (videoEl) {
+      const alvoT = Math.max(0, Math.min(videoEl.duration || 1e9, (videoEl.currentTime || 0) + delta));
+      videoEl.currentTime = alvoT;
+    } else if (iframeEl) {
+      tempoAtual = Math.max(0, tempoAtual + delta);
+      ytCmd("seekTo", [tempoAtual, true]);
+      tCur.textContent = fmtTempoVid(tempoAtual);
+    }
+  }
+
+  btnBack10.onclick = () => pular(-10);
+  btnFwd10.onclick = () => pular(10);
+  btnFwd30.onclick = () => pular(30);
+  btnPlay.onclick = () => {
+    if (videoEl) { if (videoEl.paused) videoEl.play().catch(() => {}); else videoEl.pause(); }
+    else if (iframeEl) { ytCmd(pausadoYT ? "playVideo" : "pauseVideo"); pausadoYT = !pausadoYT; }
+  };
+  seekBar.oninput = () => {
+    const pct = Number(seekBar.value) / 100;
+    if (videoEl && Number.isFinite(videoEl.duration)) {
+      videoEl.currentTime = pct * videoEl.duration;
+    } else if (iframeEl && duracaoTotal > 0) {
+      tempoAtual = pct * duracaoTotal;
+      ytCmd("seekTo", [tempoAtual, true]);
+      tCur.textContent = fmtTempoVid(tempoAtual);
+    }
+  };
+  selVel.onchange = () => {
+    const rate = Number(selVel.value) || 1;
+    if (videoEl) videoEl.playbackRate = rate;
+    else if (iframeEl) ytCmd("setPlaybackRate", [rate]);
+  };
+
+  function montarPlayerDireto(srcUrl, startSec = 0) {
+    stage.innerHTML = "";
+    iframeEl = null;
+    videoEl = document.createElement("video");
+    videoEl.controls = true;
+    videoEl.playsInline = true;
+    videoEl.preload = "metadata";
+    videoEl.src = srcUrl;
+    videoEl.playbackRate = Number(selVel.value) || 1;
+    videoEl.onloadedmetadata = () => {
+      duracaoTotal = videoEl.duration || 0;
+      tDur.textContent = fmtTempoVid(duracaoTotal);
+      if (startSec > 0 && startSec < duracaoTotal) videoEl.currentTime = startSec;
+      videoEl.play().catch(() => {});
+    };
+    videoEl.ontimeupdate = () => {
+      tempoAtual = videoEl.currentTime || 0;
+      duracaoTotal = videoEl.duration || duracaoTotal;
+      tCur.textContent = fmtTempoVid(tempoAtual);
+      if (duracaoTotal > 0) {
+        tDur.textContent = fmtTempoVid(duracaoTotal);
+        seekBar.value = String((tempoAtual / duracaoTotal) * 100);
+      }
+    };
+    stage.append(videoEl);
+  }
+
+  function montarPlayerYouTube(id, vq = "auto", startSec = 0) {
+    stage.innerHTML = "";
+    videoEl = null;
+    iframeEl = document.createElement("iframe");
+    iframeEl.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen";
+    iframeEl.allowFullscreen = true;
+    iframeEl.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+    const params = new URLSearchParams({
+      autoplay: "1", playsinline: "1", rel: "0", modestbranding: "1", enablejsapi: "1",
+      origin: location.origin
+    });
+    if (startSec > 1) params.set("start", String(Math.floor(startSec)));
+    if (vq && vq !== "auto") params.set("vq", vq);
+    iframeEl.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(id) + "?" + params.toString();
+    iframeEl.onload = () => {
+      try {
+        iframeEl.contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1 }), "https://www.youtube-nocookie.com");
+      } catch {}
+    };
+    stage.append(iframeEl);
+  }
+
+  async function carregarVideo(idx) {
+    atualIdx = (idx + lista.length) % lista.length;
+    const item = lista[atualIdx];
+    tempoAtual = 0; duracaoTotal = 0; pausadoYT = false;
+    tCur.textContent = "00:00"; tDur.textContent = "00:00"; seekBar.value = "0";
+    titEl.textContent = (lista.length > 1 ? "(" + (atualIdx + 1) + "/" + lista.length + ") " : "") + item.title;
+    btnLink.onclick = () => window.open(item.url, "_blank", "noopener,noreferrer");
+
+    if (plEl) {
+      plEl.innerHTML = "";
+      lista.forEach((v, k) => {
+        const b = mk("button", "vp-item" + (k === atualIdx ? " on" : ""));
+        b.append(mk("span", "", (k + 1) + ". " + v.title));
+        b.onclick = () => carregarVideo(k);
+        plEl.append(b);
+      });
+    }
+
+    selQual.innerHTML = "";
+    if (item.kind === "youtube") {
+      [
+        ["yt:auto", "Qualidade: Auto (HD)"],
+        ["yt:hd1080", "1080p HD (YouTube)"],
+        ["yt:hd720", "720p HD (YouTube)"],
+        ["yt:large", "480p (YouTube)"],
+        ["yt:medium", "360p (YouTube)"]
+      ].forEach(([val, lbl]) => {
+        const op = document.createElement("option");
+        op.value = val; op.textContent = lbl;
+        selQual.append(op);
+      });
+      montarPlayerYouTube(item.id, "auto", 0);
+
+      selQual.onchange = () => {
+        const v = selQual.value;
+        if (v.startsWith("mp4:")) {
+          montarPlayerDireto(v.slice(4), tempoAtual);
+        } else {
+          montarPlayerYouTube(item.id, v.replace(/^yt:/, ""), tempoAtual);
+        }
+      };
+
+      const extras = await buscarStreamsYouTubeLocal(item.id);
+      if (lista[atualIdx]?.id === item.id && extras.length) {
+        for (const s of extras) {
+          const op = document.createElement("option");
+          op.value = "mp4:" + s.url;
+          op.textContent = s.label;
+          selQual.append(op);
+        }
+      }
+    } else {
+      const fontes = Array.isArray(item.qualities) && item.qualities.length
+        ? item.qualities
+        : [{ label: "Qualidade: Original", url: item.url }];
+      fontes.forEach(q => {
+        const op = document.createElement("option");
+        op.value = q.url; op.textContent = q.label;
+        selQual.append(op);
+      });
+      selQual.onchange = () => montarPlayerDireto(selQual.value, tempoAtual);
+      montarPlayerDireto(fontes[0].url, 0);
+    }
+  }
+
+  btnPrev.onclick = () => carregarVideo(atualIdx - 1);
+  btnNext.onclick = () => carregarVideo(atualIdx + 1);
+  carregarVideo(atualIdx);
+}
+
+window.__bachAbrirVideo = abrirVideoModal;
+
+function criarGaleriaVideos(videos) {
+  const grid = mk("div", "vgrid");
+  videos.forEach((v, idx) => {
+    const card = mk("div", "vcard");
+    const th = mk("div", "vthumb");
+    if (v.thumb) {
+      const img = document.createElement("img");
+      img.src = v.thumb; img.alt = v.title; img.loading = "lazy";
+      th.append(img);
+    } else {
+      th.append(mk("div", "", "🎬"));
+    }
+    th.append(mk("div", "vplay-ico", "▶"));
+    th.append(mk("span", "vbadge", v.source || "Vídeo"));
+    th.onclick = () => abrirVideoModal(videos, idx);
+
+    const info = mk("div", "vinfo");
+    info.append(mk("div", "vtit", v.title));
+    const btns = mk("div", "vbtns");
+    const bAssistir = mk("button", "", "▶️ Abrir e Assistir");
+    bAssistir.onclick = () => abrirVideoModal(videos, idx);
+    const aExt = mk("a", "", "🔗");
+    aExt.href = urlSegura(v.url, true) || "#";
+    aExt.target = "_blank"; aExt.rel = "noopener noreferrer";
+    aExt.title = "Abrir link externo";
+    btns.append(bAssistir, aExt);
+    info.append(btns);
+    card.append(th, info);
+    grid.append(card);
+  });
+  return grid;
+}
+  function extrairSegmentosMensagem(txtBruto) {
   const linhas = String(txtBruto || "").split(/\r?\n/);
   const segs = [];
   let bufTxt = [], bufCode = [], emCodigo = false, fenceLen = 3, lang = "";
@@ -742,7 +1183,7 @@ function extrairSegmentosMensagem(txtBruto) {
 }
 
 function anexarInline(pai, s) {
-  const re = /(\[[^\]\n]+\]\(https?:\/\/[^)\s]+\)|\*\*[^*\n]+\*\*|`[^`\n]+`|\*[^*\n]+\*)/g;
+  const re = /(\[[^\]\n]+\]\(https?:\/\/[^)\s]+\)|https?:\/\/[^\s<>"')\]]+|\*\*[^*\n]+\*\*|`[^`\n]+`|\*[^*\n]+\*)/g;
   let ult = 0, m;
   while ((m = re.exec(s)) !== null) {
     if (m.index > ult) pai.appendChild(document.createTextNode(s.slice(ult, m.index)));
@@ -754,6 +1195,16 @@ function anexarInline(pai, s) {
         const a = mk("a", "md-link", ml[1]);
         a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer";
         pai.appendChild(a);
+      } else pai.appendChild(document.createTextNode(tok));
+    } else if (/^https?:\/\//i.test(tok)) {
+      const limpoUrl = tok.replace(/[.,;:!?]+$/, "");
+      const restoPont = tok.slice(limpoUrl.length);
+      const href = urlSegura(limpoUrl);
+      if (href) {
+        const a = mk("a", "md-link", limpoUrl);
+        a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer";
+        pai.appendChild(a);
+        if (restoPont) pai.appendChild(document.createTextNode(restoPont));
       } else pai.appendChild(document.createTextNode(tok));
     } else if (tok.startsWith("**")) {
       pai.appendChild(mk("strong", "", tok.slice(2, -2)));
@@ -810,6 +1261,10 @@ function preencherConteudoMsg(w, texto, tipo) {
       w.appendChild(cartao("💻 " + rotulo + " • " + fmtLinhas(n), code, "bach-codigo." + (EXT[seg.lang] || "txt"), n <= 24, 0, "codigo"));
     }
   }
+  if (tipo === "bot") {
+    const vids = extrairVideosDoTexto(texto);
+    if (vids.length) w.appendChild(criarGaleriaVideos(vids));
+  }
 }
 
 function montar(texto, tipo, cit = "") {
@@ -842,7 +1297,7 @@ function renderBoasVindas() {
   wrap.append(
     mk("div", "bv-logo", "🧠"),
     mk("h1", "bv-tit", "BACH AI"),
-    mk("p", "bv-sub", "Assistente própria e inteligente • Auto-Reparo 24h, Raciocínio Cognitivo, YouTube, GitHub, músicas e pesquisa em tempo real.")
+    mk("p", "bv-sub", "Assistente própria e inteligente • Pesquisas completas com links, Vídeos com Player HD (qualidade, pular e tela cheia), Auto-Reparo 24h e GitHub.")
   );
   const grid = mk("div", "bv-grid");
   for (const s of (FusaoEstilo.SUGESTOES_INICIAIS || [])) {
@@ -878,7 +1333,8 @@ function falar(texto, tipo = "bot", origem = "", forcar = false, cit = "") {
     : textoModelado;
 
   const cfgAnim = FusaoEstilo.configAnimacao?.() || { ativo: true, chunkChars: 14, intervalMs: 12, limiteAnimar: 2600 };
-  const animar = tipo === "bot" && !forcar && cfgAnim.ativo && textoFinal.length > 18 && textoFinal.length <= cfgAnim.limiteAnimar && !textoFinal.includes(BT);
+  const temVideos = tipo === "bot" && extrairVideosDoTexto(textoFinal).length > 0;
+  const animar = tipo === "bot" && !forcar && !temVideos && cfgAnim.ativo && textoFinal.length > 18 && textoFinal.length <= cfgAnim.limiteAnimar && !textoFinal.includes(BT);
 
   const w = mk("div", "msg " + tipo);
   if (cit) w.appendChild(mk("div", "cit", "↩ " + cit));
@@ -931,7 +1387,7 @@ function falar(texto, tipo = "bot", origem = "", forcar = false, cit = "") {
         /Animes (?:recomendados|encontrados)|Filmes (?:recomendados de|muito bem avaliados)|Séries (?:encontradas|recomendadas)|Recomendações de|Músicas boas para ouvir/i.test(textoFinal) ? "recomendacao" :
         /Comidas|Receita|Modo de Preparo|COMO FAZER MIOJO|Miojo|Strogonoff|Lámen|Pad Thai|Shawarma|Ceviche|Tacos|Curry|Baião/i.test(textoFinal) ? "culinaria" :
         /Análise (?:Equilibrada|Concreta|de Decisão)|Comparação Estruturada|Diagnóstico Passo a Passo|Plano Prático para|Como evoluir em|Prós e contras/i.test(textoFinal) ? "analise" :
-        /Fontes:/i.test(textoFinal) ? "pesquisa" : "conversa";
+        /Fontes|Links úteis/i.test(textoFinal) ? "pesquisa" : "conversa";
       const itensExtraidos = (botIntent === "recomendacao" || botIntent === "culinaria")
         ? [...semCod.matchAll(/^(?:•|\d+[.)])\s+\*{0,2}([^:\n*—–-]+(?:\([^)\n]+\))?)/gm)]
             .map(m => m[1].trim())
@@ -954,7 +1410,8 @@ function falar(texto, tipo = "bot", origem = "", forcar = false, cit = "") {
   }
   if (tipo === "bot" && (lerAuto || modoAtual === "voz")) Voz.ler(textoFinal);
 }
-  function restaurar() {
+
+function restaurar() {
   history = history.slice(-120);
   for (const h of history) {
     if (!h || typeof h.text !== "string") continue;
@@ -964,6 +1421,7 @@ function falar(texto, tipo = "bot", origem = "", forcar = false, cit = "") {
   }
   chat.scrollTop = chat.scrollHeight;
 }
+
 function criarResultado(titulo, resumo, url) {
   const hrefSeguro = urlSegura(url);
   if (!hrefSeguro) return;
@@ -1087,9 +1545,9 @@ function abrirSobre() {
   const nov = mk("div", "scard");
   nov.innerHTML =
     "<b>✨ Novidades da v" + escHtml(APP_VER) + ":</b><br>" +
-    "• <b>Auto-Evolução ADM (#52):</b> analisa erros reais, pesquisa na web, monta melhorias nos módulos e pede permissão no ADM antes de publicar<br>" +
-    "• <b>Sentinela Auto-Reparo 24h (#50):</b> verifica e repara storage, JSON, histórico, DST e blocos de código continuamente<br>" +
-    "• <b>52 módulos unificados:</b> diálogo contínuo blindado, YouTube, GitHub, mídias livres e pesquisa anti-propaganda";
+    "• <b>Pesquisas Turbinadas + Links:</b> respostas detalhadas e links clicáveis diretos das fontes<br>" +
+    "• <b>Player de Vídeos Completo:</b> vários vídeos na conversa com qualidade, pular (-10s/+10s/+30s), velocidade, playlist e tela cheia<br>" +
+    "• <b>Auto-Evolução ADM (#52) &amp; Auto-Reparo 24h (#50):</b> correção contínua e 52 módulos integrados";
 
   const dados = mk("div", "scard");
   dados.innerHTML =
@@ -1101,6 +1559,7 @@ function abrirSobre() {
   box.append(top, info, nov, dados);
   sobreEl.append(box);
 }
+
 function pensar() {
   const div = mk("div", "msg bot pensando"), t0 = performance.now(), linhas = [];
   const render = () => { div.textContent = "🤔 Pensando... " + ((performance.now() - t0) / 1000).toFixed(1) + " s\n" + linhas.join("\n") + "\n(toque em ⏹ para cancelar)"; };
@@ -1182,6 +1641,8 @@ async function clima(cidade) {
 const extrairPesquisa = t => {
   const s = String(t || "").trim();
   if (/^(?:pesquisa|busca)\s+(?:errada|ruim|horrivel|falsa|nada a ver|inutil|bosta|atoa)\s*[!?.]*$/i.test(s)) return null;
+  const mLink = s.match(/^(?:(?:me\s+)?(?:manda|mandar|mande|envia|enviar|envie|passa|passar|passe|quero|busca|buscar|procura|procurar|acha|achar|quais(?:\s+s[aã]o)?)\s+)?(?:(?:os|uns|alguns)\s+)?(?:links?|sites?|urls?)\s+(?:sobre|de|do|da|para|pra|com)\s+(.+)/i);
+  if (mLink) return mLink[1].trim();
   return (s.match(/^(?:(?:fa[cç]a|faz|fazer|pode)\s+)?(?:uma\s+)?(?:pesquise|pesquisa|pesquisar|procure|procura|buscar|busque|busca)\s+(?:(?:uma\s+)?(?:pesquisa|busca)\s+)?(?:(?:na\s+internet|na\s+web|na\s+net|no\s+google|online)\s+)?(?:pra\s+mim\s+|por\s+favor\s+)?(?:sobre\s+|por\s+|a\s+respeito\s+de\s+)?(.+)/i) || [])[1]?.trim() ?? null;
 };
 
@@ -1218,7 +1679,10 @@ async function noticias(q) {
     if (!itens.length) throw new Error("vazio");
     ultimoTema = "notícias";
     RizikBrain.logTopic("notícias");
-    falar("📰 **Manchetes de " + new Date().toLocaleDateString("pt-BR") + ":**\n\n" + itens.slice(0, 6).map(x => "• **" + x.titulo + "**" + (x.snippet ? "\n  " + x.snippet.slice(0, 180) : "")).join("\n\n"), "bot", "🌐 notícias");
+    const listaLinks = itens.slice(0, 6).map((x, i) =>
+      (i + 1) + ". [**" + x.titulo + "**](" + x.url + ")" + (x.snippet ? "\n   " + x.snippet.slice(0, 220) : "")
+    ).join("\n\n");
+    falar("📰 **Manchetes de " + new Date().toLocaleDateString("pt-BR") + ":**\n\n" + listaLinks, "bot", "🌐 notícias");
     itens.slice(0, 6).forEach(x => { try { criarResultado(new URL(x.url).hostname.replace(/^www\./, ""), "", x.url); } catch {} });
   } catch (e) { console.error(e); falar("Não consegui buscar as notícias agora. Tente de novo em instantes."); }
 }
@@ -1229,37 +1693,50 @@ async function pesquisaProfunda(q, fundo = true, salvarArquivo = false, optsExtr
   q = temas[0] || q;
   const temaLimpo = Mente.tema(q) || q;
   const engDepth = LLM.getConfig?.().reasoningDepth === "profundo";
-  const usarFundo = modoProfundo || modoCriador || modoAtual === "raciocinio" || engDepth || fundo || Boolean(optsExtra.aprofundar);
+  const querLinks = /\b(links?|sites?|urls?|fontes?|refer[eê]ncias?)\b/i.test(q) || Boolean(optsExtra.querLinks);
+  const pesquisaExplicita = Boolean(optsExtra.pesquisaExplicita);
+  const usarFundo = modoProfundo || modoCriador || modoAtual === "raciocinio" || engDepth || fundo || Boolean(optsExtra.aprofundar) || querLinks;
 
-  let deuFato = false;
-  if (!optsExtra.aprofundar && /\b(piadas?|humor|engra[cç]ad[oa]s?)\b/i.test(q)) {
+  if (!optsExtra.aprofundar && !querLinks && /\b(piadas?|humor|engra[cç]ad[oa]s?)\b/i.test(q)) {
     const pResp = SkillRouter.handle("piada");
     ultimoTema = null; Mente.limparTema?.();
     falar(pResp?.texto || ("😄 " + Prog.humor("conta uma piada")), "bot", "😄 piada interativa");
     return;
   }
-  const fato = optsExtra.aprofundar ? null : (Fatos.responder(q) || Fatos.responder(temaLimpo));
-  if (fato && !usarFundo) { ultimoTema = temaLimpo; deuFato = true; RizikBrain.logTopic(temaLimpo); falar(fato, "bot", "📘 base de fatos"); return; }
-  if (fato) { ultimoTema = temaLimpo; deuFato = true; RizikBrain.logTopic(temaLimpo); falar(fato, "bot", "📘 base de fatos"); }
 
-  passo((usarFundo ? "🔎 Pesquisando a fundo: " : "🔎 Pesquisando: ") + temaLimpo);
+  const fato = optsExtra.aprofundar ? null : (Fatos.responder(q) || Fatos.responder(temaLimpo));
+  if (fato && !usarFundo && !querLinks && !pesquisaExplicita) {
+    ultimoTema = temaLimpo;
+    RizikBrain.logTopic(temaLimpo);
+    falar(fato, "bot", "📘 base de fatos");
+    return;
+  }
+
+  passo((usarFundo ? "🔎 Pesquisando a fundo e coletando links: " : "🔎 Pesquisando: ") + temaLimpo);
   try {
-    const r = await Saber.pesquisaProfunda(q, passo, usarFundo, {
+    const r = await Saber.pesquisaProfunda(q, passo, true, {
       semLimite: modoCriador,
       aprofundar: Boolean(optsExtra.aprofundar),
-      semResumir: Boolean(optsExtra.semResumir),
+      semResumir: Boolean(optsExtra.semResumir) || true,
+      querLinks,
+      fatoBase: fato || "",
       excluirFrases: optsExtra.excluirFrases || []
     });
     const tx = r.texto.replace(/\n\n💬 Em poucas palavras:[^\n]*/, "").replace(/\n\n🔍 Como cheguei nisso:[^\n]*/, "").replace(/\nℹ️[^\n]*/, "").replace(/\n\n💾 Guardei[^\n]*/, "").replace(/\n\n🚫 Não guardei[^\n]*/, "");
     if (r.conf !== "baixa" && !ehTemaRuido(temaLimpo)) { ultimoTema = temaLimpo; Mente.lembrarTema(temaLimpo); RizikBrain.logTopic(temaLimpo); }
-    falar(tx, "bot", "🌐 internet, filtrada e completa");
+    falar(tx, "bot", "🌐 internet, completa com links");
     if (salvarArquivo && r.conf === "alta" && temaLimpo.length >= 4) {
       Arquivos.salvar({ nome: "pesquisa-" + temaLimpo.slice(0, 32), pasta: Mente.pasta("Pesquisas"), texto: r.texto, tipo: "pesquisa" });
     }
     r.fontes.forEach(f => criarResultado(f.titulo, "", f.url));
   } catch (e) {
     console.error(e);
-    if (e.message === "irrelevante" && deuFato) return;
+    if (fato) {
+      ultimoTema = temaLimpo;
+      RizikBrain.logTopic(temaLimpo);
+      falar(fato, "bot", "📘 base de fatos");
+      return;
+    }
     if (e.message === "sem-dados-futuros") {
       ultimoTema = null; Mente.limparTema?.();
       falar("Não consigo prever uma lista completa de lançamentos futuros do próximo mês sem um calendário específico. Se quiser recomendações atuais, peça `filmes recentes` ou `animes da temporada`.");
@@ -1317,12 +1794,21 @@ function imagemParaBase64(file) {
   });
 }
 
-function mostrarPreview(p) {
+function mostrarPreview(p, nome = "Vídeo enviado") {
   if (!p || !/^blob:/i.test(String(p.url || ""))) return;
   const d = mk("div", "msg bot"), el = document.createElement(p.kind === "video" ? "video" : "img");
   el.src = p.url;
-  if (p.kind === "video") { el.controls = true; el.muted = true; el.playsInline = true; }
-  d.appendChild(el); chat.appendChild(d);
+  if (p.kind === "video") {
+    el.controls = true; el.muted = true; el.playsInline = true;
+    d.appendChild(el);
+    const btnFull = mk("button", "", "🎬 Abrir no Player Completo (Tela cheia / Pular)");
+    btnFull.style.cssText = "margin-top:8px;width:100%;padding:8px 12px;font-size:12.5px;border-radius:10px";
+    btnFull.onclick = () => abrirVideoModal([{ kind: "mp4", title: nome, url: p.url, source: "Local" }], 0);
+    d.appendChild(btnFull);
+  } else {
+    d.appendChild(el);
+  }
+  chat.appendChild(d);
 }
 
 async function processarArquivo(f, silenciosoSeTexto = false) {
@@ -1330,7 +1816,7 @@ async function processarArquivo(f, silenciosoSeTexto = false) {
   passo("📂 Abrindo " + f.name + "...");
   try {
     const r = await Arquivos.lerMidia(f, passo);
-    if (r.preview) mostrarPreview(r.preview);
+    if (r.preview) mostrarPreview(r.preview, f.name);
     let resposta = r.resumo, pasta = r.pasta, texto = "";
 
     if (r.tipo === "texto") {
@@ -1449,6 +1935,11 @@ async function exportarBase() {
 }
 
 async function lerLinkMsg(url) {
+  const mYT = String(url || "").match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([A-Za-z0-9_-]{11})/i);
+  if (mYT) {
+    falar("📺 **Vídeo do YouTube pronto para assistir aqui:**\n\n1. [📺 Abrir vídeo no Player HD](" + url + ")", "bot", "📺 YouTube");
+    return;
+  }
   passo("🔗 Abrindo o link: " + url.slice(0, 60) + "...");
   try {
     const r = await Saber.lerLink(url), leitura = Saber.lerTexto(r.texto);
@@ -1552,7 +2043,7 @@ async function seguir(texto) {
 
   if (/^(?:me\s+)?(?:pesquis\w*|procur\w*|busc\w*)(?:\s+(?:sobre\s+)?(?:isso|ai|melhor|mais|detalhes|na internet|na web))?$/.test(nt)) {
     const temaEncontrado = extrairTemaParaSeguir(base) || ultimoTema || "";
-    if (temaEncontrado) { await pesquisaProfunda(temaEncontrado, true, true); return true; }
+    if (temaEncontrado) { await pesquisaProfunda(temaEncontrado, true, true, { pesquisaExplicita: true }); return true; }
   }
 
   if (/^(me\s+)?(explica|explique|explicar)(\s+isso|\s+melhor|\s+o\s+que\s+(e|eh)\s+isso)?$/.test(nt) ||
@@ -1567,7 +2058,8 @@ async function seguir(texto) {
   }
   return false;
 }
-  function ctxConversa(tomInfo = { mood: "neutro", score: 0 }) {
+
+function ctxConversa(tomInfo = { mood: "neutro", score: 0 }) {
   const arquivos = Arquivos.total ? Arquivos.total() : 0;
   const st = RizikBrain.getStats(), perf = RizikBrain.getProfile();
   return {
@@ -1834,21 +2326,37 @@ async function rotear(texto) {
     if (mtCmd) { ultimoTema = null; falar(mtCmd.texto, "bot", mtCmd.origem); return; }
   }
 
-  const dept = SkillRouter.handle(texto, {
-    hasAI: false, history, mode: modoAtual, mood: tomInfo.mood, modoCriador,
-    cidade: RizikBrain.getProfile()?.city, alvo, ultimoBot: ultimoBotTexto(),
-    session: tomInfo.session || RizikBrain.getSessionState?.()
-  });
-  if (dept) {
-    NLUNeural.registrarSucessoAposFalha(texto, /^\/?app|cria/i.test(texto) ? "criar_app" : /^\/?termux|terminal/i.test(texto) ? "termux_dev" : "utilidades");
-    if (dept.ultimoTema === "") { ultimoTema = null; Mente.limparTema?.(); }
-    else if (dept.ultimoTema && !ehTemaRuido(dept.ultimoTema)) { ultimoTema = dept.ultimoTema; Mente.lembrarTema?.(dept.ultimoTema); }
-    else if (dept.previewHtml || /^(?:🚨|🩺|🔧|🏍️|🚗|🎓|🧩|🧮|🔢|💰|⚙️|🔐|🎲|🛠️)/.test(dept.origem || "")) {
-      ultimoTema = null; Mente.limparTema?.();
+  // Prioriza pedidos de vídeos/YouTube/GitHub/mídias antes que departamentos práticos interceptem (ex.: "vídeos de moto/receita")
+  const ehPedidoVideoMidia = /\b(youtube|videos?|github)\b/.test(tn) ||
+    (/\b(baixa[r]?|abaixa[r]?|download|manda[r]?|envia[r]?)\b/.test(tn) && /\b(fotos?|imagens?|m[uú]sicas?|msc|[áa]udios?|filmes?|v[íi]deos?)\b/i.test(texto));
+  if (ehPedidoVideoMidia && BuscadorMidiaGithub?.handle) {
+    passo("🎬 Buscando vídeos / mídias...");
+    const resMidia = await BuscadorMidiaGithub.handle(texto);
+    if (resMidia) {
+      if (resMidia.ultimoTema) { ultimoTema = resMidia.ultimoTema; Mente.lembrarTema?.(resMidia.ultimoTema); }
+      falar(resMidia.texto, "bot", resMidia.origem || "🎬 mídia");
+      return;
     }
-    falar(dept.texto, "bot", dept.origem);
-    if (dept.previewHtml) { chat.appendChild(ExecutorSandbox.criarCardPreview(dept.previewHtml, dept.previewTitle)); chat.scrollTop = chat.scrollHeight; }
-    return;
+  }
+
+  const ehPedidoLink = /\b(links?|sites?|urls?)\b/.test(tn) && !/^\/(linkzap|site)\b/i.test(texto.trim()) && !/https?:\/\//i.test(texto);
+  if (!ehPedidoLink) {
+    const dept = SkillRouter.handle(texto, {
+      hasAI: false, history, mode: modoAtual, mood: tomInfo.mood, modoCriador,
+      cidade: RizikBrain.getProfile()?.city, alvo, ultimoBot: ultimoBotTexto(),
+      session: tomInfo.session || RizikBrain.getSessionState?.()
+    });
+    if (dept) {
+      NLUNeural.registrarSucessoAposFalha(texto, /^\/?app|cria/i.test(texto) ? "criar_app" : /^\/?termux|terminal/i.test(texto) ? "termux_dev" : "utilidades");
+      if (dept.ultimoTema === "") { ultimoTema = null; Mente.limparTema?.(); }
+      else if (dept.ultimoTema && !ehTemaRuido(dept.ultimoTema)) { ultimoTema = dept.ultimoTema; Mente.lembrarTema?.(dept.ultimoTema); }
+      else if (dept.previewHtml || /^(?:🚨|🩺|🔧|🏍️|🚗|🎓|🧩|🧮|🔢|💰|⚙️|🔐|🎲|🛠️)/.test(dept.origem || "")) {
+        ultimoTema = null; Mente.limparTema?.();
+      }
+      falar(dept.texto, "bot", dept.origem);
+      if (dept.previewHtml) { chat.appendChild(ExecutorSandbox.criarCardPreview(dept.previewHtml, dept.previewTitle)); chat.scrollTop = chat.scrollHeight; }
+      return;
+    }
   }
 
   const links = Saber.urlsEm(texto);
@@ -1869,7 +2377,7 @@ async function rotear(texto) {
       falar(segCorr.aviso, "bot", "🔄 correção aplicada");
       return rotear(segCorr.query);
     }
-    if (segCorr.tipo === "pesquisar") { falar(segCorr.aviso, "bot", "🔄 aprendizado"); return pesquisaProfunda(segCorr.query, true, true); }
+    if (segCorr.tipo === "pesquisar") { falar(segCorr.aviso, "bot", "🔄 aprendizado"); return pesquisaProfunda(segCorr.query, true, true, { pesquisaExplicita: true }); }
     if (segCorr.texto) { falar(segCorr.texto, "bot", "🧠 aprendi com você"); return; }
   }
 
@@ -1892,7 +2400,7 @@ async function rotear(texto) {
         const rTr = await Dic.consultar({ tipo: "trad", q: extrairAlvoTraducao(acao.cit), alvo: "pt" }, passo);
         if (rTr) { falar(rTr, "bot", "🌍 dicionário"); return; }
       }
-      if (acao.tipo === "pesquisar") { falar(acao.aviso, "bot", "🔄 autocorreção"); return pesquisaProfunda(acao.query, true, true); }
+      if (acao.tipo === "pesquisar") { falar(acao.aviso, "bot", "🔄 autocorreção"); return pesquisaProfunda(acao.query, true, true, { pesquisaExplicita: true }); }
       if (acao.texto) { falar(acao.texto, "bot", "🔄 autocorreção"); return; }
     }
   }
@@ -1953,7 +2461,7 @@ async function rotear(texto) {
   }
   const cid = extrairClima(texto); if (cid) return clima(cid);
 
-  if (modoAtual === "pesquisa") return pesquisaProfunda(extrairProfundo(texto) || extrairPesquisa(texto) || texto, true, true);
+  if (modoAtual === "pesquisa") return pesquisaProfunda(extrairProfundo(texto) || extrairPesquisa(texto) || texto, true, true, { pesquisaExplicita: true, querLinks: true });
   if (modoAtual === "visao") {
     if (!ultimaImagem && !ultimaMidiaInfo) { falar("👁️ Modo Imagens ativo: toque no + para enviar uma foto ou vídeo!"); return; }
     falar(ultimaMidiaInfo?.resumo || "Envie uma foto pelo + para eu analisar.", "bot", "👁️ análise de imagem"); return;
@@ -1976,51 +2484,57 @@ async function rotear(texto) {
     return noticias(/brasil/i.test(texto) ? "ultimas noticias do brasil hoje" : "ultimas noticias do mundo hoje");
   }
 
-  const ultimoArquivoAudit = (ultimoArquivo?.texto && Saber.isCode(ultimoArquivo.texto))
-    ? Revisor.revisarCodigoFiel(ultimoArquivo.texto) : "";
-  const av = await CerebroAvancado.responder(texto, {
-    ultimoArquivo, ultimoArquivoAudit, ultimoTema, ultimaMidiaInfo, ultimoBot: ultimoBotTexto(),
-    alvo, session: tomInfo.session || RizikBrain.getSessionState?.(),
-    modoCriador, nome: RizikBrain.recall("userName"), cidade: RizikBrain.getProfile()?.city,
-    history, mood: tomInfo.mood, humorScore: tomInfo.score, estilo: FusaoEstilo.getEstilo()
-  });
-  if (av) {
-    if (av.tema) { const nomeT = aplicarTema(av.tema); falar("🎨 Pronto! Mudei o visual para **" + nomeT + "**. Se sair do site e voltar, ele continua assim. ✨", "bot", "🎨 temas"); return; }
-    if (av.usarMenteTexto && ultimoArquivo?.texto) {
-      const mtTex = Mente.responder(texto, { alvo, history }) || { texto: Saber.lerTexto(ultimoArquivo.texto), origem: "📖 leitura do arquivo" };
-      falar(mtTex.texto, "bot", mtTex.origem || "📖 leitura do arquivo"); return;
+  if (!ehPedidoLink) {
+    const ultimoArquivoAudit = (ultimoArquivo?.texto && Saber.isCode(ultimoArquivo.texto))
+      ? Revisor.revisarCodigoFiel(ultimoArquivo.texto) : "";
+    const av = await CerebroAvancado.responder(texto, {
+      ultimoArquivo, ultimoArquivoAudit, ultimoTema, ultimaMidiaInfo, ultimoBot: ultimoBotTexto(),
+      alvo, session: tomInfo.session || RizikBrain.getSessionState?.(),
+      modoCriador, nome: RizikBrain.recall("userName"), cidade: RizikBrain.getProfile()?.city,
+      history, mood: tomInfo.mood, humorScore: tomInfo.score, estilo: FusaoEstilo.getEstilo()
+    });
+    if (av) {
+      if (av.tema) { const nomeT = aplicarTema(av.tema); falar("🎨 Pronto! Mudei o visual para **" + nomeT + "**. Se sair do site e voltar, ele continua assim. ✨", "bot", "🎨 temas"); return; }
+      if (av.usarMenteTexto && ultimoArquivo?.texto) {
+        const mtTex = Mente.responder(texto, { alvo, history }) || { texto: Saber.lerTexto(ultimoArquivo.texto), origem: "📖 leitura do arquivo" };
+        falar(mtTex.texto, "bot", mtTex.origem || "📖 leitura do arquivo"); return;
+      }
+      if (av.ultimoTema === "") { ultimoTema = null; Mente.limparTema?.(); }
+      else if (av.ultimoTema && !ehTemaRuido(av.ultimoTema)) { ultimoTema = av.ultimoTema; Mente.lembrarTema?.(av.ultimoTema); }
+      else if (av.texto) {
+        const temaExt = extrairTemaParaSeguir(av.texto);
+        if (temaExt && !ehTemaRuido(temaExt)) { ultimoTema = temaExt; Mente.lembrarTema?.(temaExt); }
+      }
+      if (av.pesquisarTema) { NLUNeural.registrarSucessoAposFalha(texto, "pesquisa"); return pesquisaProfunda(av.pesquisarTema, true, true, { ...(av.aprofundarOpts || {}), pesquisaExplicita: true }); }
+      if (av.texto) {
+        if (av.origem !== "🔄 auto-revisão" && av.origem !== "🔄 autocorreção") NLUNeural.registrarSucessoAposFalha(texto, "conversa_geral");
+        if (av.previewHtml) { ultimoTema = null; Mente.limparTema?.(); }
+        falar(av.texto, "bot", av.origem || "🧠 BACH AI");
+        if (av.previewHtml) { chat.appendChild(ExecutorSandbox.criarCardPreview(av.previewHtml, av.previewTitle)); chat.scrollTop = chat.scrollHeight; }
+        return;
+      }
     }
-    if (av.ultimoTema === "") { ultimoTema = null; Mente.limparTema?.(); }
-    else if (av.ultimoTema && !ehTemaRuido(av.ultimoTema)) { ultimoTema = av.ultimoTema; Mente.lembrarTema?.(av.ultimoTema); }
-    else if (av.texto) {
-      const temaExt = extrairTemaParaSeguir(av.texto);
-      if (temaExt && !ehTemaRuido(temaExt)) { ultimoTema = temaExt; Mente.lembrarTema?.(temaExt); }
-    }
-    if (av.pesquisarTema) { NLUNeural.registrarSucessoAposFalha(texto, "pesquisa"); return pesquisaProfunda(av.pesquisarTema, true, true, av.aprofundarOpts || {}); }
-    if (av.texto) {
-      if (av.origem !== "🔄 auto-revisão" && av.origem !== "🔄 autocorreção") NLUNeural.registrarSucessoAposFalha(texto, "conversa_geral");
-      if (av.previewHtml) { ultimoTema = null; Mente.limparTema?.(); }
-      falar(av.texto, "bot", av.origem || "🧠 BACH AI");
-      if (av.previewHtml) { chat.appendChild(ExecutorSandbox.criarCardPreview(av.previewHtml, av.previewTitle)); chat.scrollTop = chat.scrollHeight; }
-      return;
-    }
-  }
 
-  const univ = SabedoriaUniversal.handle(texto, {
-    ultimoTema, alvo, ultimoBot: ultimoBotTexto(),
-    session: tomInfo.session || RizikBrain.getSessionState?.(), history
-  });
-  if (univ) {
-    if (univ.ultimoTema === "") { ultimoTema = null; Mente.limparTema?.(); }
-    else if (univ.ultimoTema && !ehTemaRuido(univ.ultimoTema)) { ultimoTema = univ.ultimoTema; Mente.lembrarTema?.(univ.ultimoTema); }
-    if (univ.pesquisarTema) { NLUNeural.registrarSucessoAposFalha(texto, "pesquisa"); return pesquisaProfunda(univ.pesquisarTema, true, true, univ.aprofundarOpts || {}); }
-    if (univ.texto) { NLUNeural.registrarSucessoAposFalha(texto, "conversa_geral"); falar(univ.texto, "bot", univ.origem || "🧠 sabedoria"); return; }
+    const univ = SabedoriaUniversal.handle(texto, {
+      ultimoTema, alvo, ultimoBot: ultimoBotTexto(),
+      session: tomInfo.session || RizikBrain.getSessionState?.(), history
+    });
+    if (univ) {
+      if (univ.ultimoTema === "") { ultimoTema = null; Mente.limparTema?.(); }
+      else if (univ.ultimoTema && !ehTemaRuido(univ.ultimoTema)) { ultimoTema = univ.ultimoTema; Mente.lembrarTema?.(univ.ultimoTema); }
+      if (univ.pesquisarTema) { NLUNeural.registrarSucessoAposFalha(texto, "pesquisa"); return pesquisaProfunda(univ.pesquisarTema, true, true, { ...(univ.aprofundarOpts || {}), pesquisaExplicita: true }); }
+      if (univ.texto) { NLUNeural.registrarSucessoAposFalha(texto, "conversa_geral"); falar(univ.texto, "bot", univ.origem || "🧠 sabedoria"); return; }
+    }
   }
 
   if (await seguir(texto)) return;
 
-  const prof = extrairProfundo(texto); if (prof !== null) { NLUNeural.registrarSucessoAposFalha(texto, "pesquisa"); return pesquisaProfunda(prof, true, true, { semResumir: true }); }
-  const cons = extrairPesquisa(texto); if (cons !== null) { NLUNeural.registrarSucessoAposFalha(texto, "pesquisa"); return pesquisaProfunda(cons, modoProfundo || modoCriador, true); }
+  const prof = extrairProfundo(texto); if (prof !== null) { NLUNeural.registrarSucessoAposFalha(texto, "pesquisa"); return pesquisaProfunda(prof, true, true, { semResumir: true, pesquisaExplicita: true, querLinks }); }
+  const cons = extrairPesquisa(texto); if (cons !== null) { NLUNeural.registrarSucessoAposFalha(texto, "pesquisa"); return pesquisaProfunda(cons, true, true, { pesquisaExplicita: true, querLinks: true }); }
+  if (ehPedidoLink) {
+    const temaL = tn.replace(/\b(me|manda|mandar|mande|envia|enviar|envie|passa|passar|passe|quero|quais|sao|os|uns|alguns|links?|sites?|urls?|sobre|de|do|da|para|pra)\b/g, " ").replace(/\s+/g, " ").trim();
+    if (temaL.length >= 2) { NLUNeural.registrarSucessoAposFalha(texto, "pesquisa"); return pesquisaProfunda(temaL, true, true, { pesquisaExplicita: true, querLinks: true }); }
+  }
 
   const pedidoDic = Dic.detectar(texto);
   if (pedidoDic && pedidoDic.q === "__ALVO__") pedidoDic.q = extrairAlvoTraducao();
@@ -2032,7 +2546,13 @@ async function rotear(texto) {
 
   const eu = Fatos.sobreMim(texto); if (eu) { ultimoTema = null; Mente.limparTema?.(); NLUNeural.registrarSucessoAposFalha(texto, "habilidades"); falar(eu, "bot", "🧠 sobre mim"); return; }
   const fato = Fatos.responder(texto);
-  if (fato) { NLUNeural.registrarSucessoAposFalha(texto, "pesquisa"); ultimoTema = Mente.tema(texto) || texto; RizikBrain.logTopic(ultimoTema); falar(fato, "bot", "📘 base de fatos"); return; }
+  if (fato && !/\b(links?|sites?|fontes?|pesquis)\b/i.test(texto)) {
+    NLUNeural.registrarSucessoAposFalha(texto, "pesquisa");
+    ultimoTema = Mente.tema(texto) || texto;
+    RizikBrain.logTopic(ultimoTema);
+    falar(fato, "bot", "📘 base de fatos");
+    return;
+  }
   if (pedidoDic && pedidoDic.tipo === "def") {
     passo("📖 Consultando dicionário...");
     const respDic = await Dic.consultar(pedidoDic, passo);
@@ -2053,7 +2573,7 @@ async function rotear(texto) {
     if (mt.pesquisa) {
       const qEnriq = (/\b(alerta\s+(?:amarelo|laranja|vermelho|de\s+chuva|meteorologico|inmet|defesa\s+civil))\b/i.test(mt.pesquisa) && cidSalva && !tn.includes(sn(cidSalva)))
         ? mt.pesquisa.replace(/[?!.]+$/, "") + " em " + cidSalva + " INMET" : mt.pesquisa;
-      return pesquisaProfunda(qEnriq, mt.fundo !== false, false);
+      return pesquisaProfunda(qEnriq, mt.fundo !== false, false, { pesquisaExplicita: true });
     }
     if (mt.apagar) { const resAp = Arquivos.comando("/apagar " + mt.apagar); falar(resAp || "Não consegui apagar esse arquivo.", "bot", "🗑️ arquivos"); return; }
     falar(mt.texto, "bot", mt.origem || "🧠 minha mente"); return;
@@ -2065,7 +2585,7 @@ async function rotear(texto) {
   const prog = Prog.responder(texto); if (prog) { NLUNeural.registrarSucessoAposFalha(texto, "termux_dev"); falar(prog, "bot", "💻 programação"); return; }
 
   const podeBuscarCache = Mente.pergunta(texto) || parecePerguntaGeral(texto, tn) || /\b(pesquis|explica|resum|quem foi|o que e|historia)\b/.test(tn);
-  const k = podeBuscarCache ? Saber.buscarConhecimento(texto) : null;
+  const k = (!ehPedidoLink && podeBuscarCache) ? Saber.buscarConhecimento(texto) : null;
   if (k) { NLUNeural.registrarSucessoAposFalha(texto, "pesquisa"); falar(k, "bot", "📚 o que aprendi"); return; }
 
   if (/^\/[a-z0-9_-]+/i.test(texto.trim())) {
@@ -2086,7 +2606,7 @@ async function rotear(texto) {
     if (tm && tm.length >= 2) {
       const qEnriq = (/\b(alerta\s+(?:amarelo|laranja|vermelho|de\s+chuva|meteorologico|inmet|defesa\s+civil))\b/i.test(texto) && cidSalva && !tn.includes(sn(cidSalva)))
         ? texto.replace(/[?!.]+$/, "") + " em " + cidSalva + " INMET" : texto;
-      return pesquisaProfunda(qEnriq, true, false);
+      return pesquisaProfunda(qEnriq, true, false, { pesquisaExplicita: true });
     }
     const respVaga = "Pode me explicar um pouquinho melhor o que você quer saber? 🤔";
     NLUNeural.marcarFalha(texto); registrarErroPublico("vaga", texto, respVaga, "pergunta sem tema claro");
@@ -2100,7 +2620,7 @@ async function rotear(texto) {
 
   const dec = NLUNeural.decidir(texto, ctxConversa(tomInfo));
   if (dec) {
-    if (dec.pesquisar) return pesquisaProfunda(dec.pesquisar, true, false);
+    if (dec.pesquisar) return pesquisaProfunda(dec.pesquisar, true, false, { pesquisaExplicita: true });
     if (dec.criarApp) {
       const appRes = SkillRouter.handle("/app " + dec.criarApp, { hasAI: false, history, mode: modoAtual, mood: tomInfo.mood, modoCriador });
       if (appRes) {
@@ -2266,7 +2786,12 @@ $("drawer").onclick = e => {
 
 $("mais").onclick = e => { e.stopPropagation(); atualizarBadge(); menu.classList.toggle("aberto"); };
 document.addEventListener("click", e => { if (menu.classList.contains("aberto") && !menu.contains(e.target) && e.target !== $("mais")) menu.classList.remove("aberto"); });
-document.addEventListener("keydown", e => { if (e.key === "Escape") menu.classList.remove("aberto"); });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") {
+    menu.classList.remove("aberto");
+    if (videoModal.classList.contains("aberto")) fecharVideoModal();
+  }
+});
 
 menu.onclick = e => {
   const b = e.target.closest("button[data-acao]"); if (!b) return; menu.classList.remove("aberto");
