@@ -1,5 +1,5 @@
 /* BACH AI 7.9 — base de dados, backup completo e exportador .txt alinhado (ADM Blindado).
- * Exporta memórias, conversas, arquivos e o código de todos os 52 módulos.
+ * Exporta memórias, conversas, arquivos e o código de todos os 56 módulos.
  * Segurança: chaves secretas, hashes ADM e configurações sensíveis nunca são exportadas
  * nem podem ser sobrescritas na importação; proteção contra Prototype Pollution.
  */
@@ -54,9 +54,13 @@ export const ARQUIVOS = [
   ["education.js", "Quiz educativo offline"],
   ["automation.js", "Roteiros seguros de automação"],
   ["llm.js", "Motor nativo próprio da BACH AI (100% independente de IAs externas)"],
-  ["auto_reparo.js", "Sentinela 24h, aprendizado autônomo pós-erro, reparo de storage/DST e blindagem de saída"],
+  ["auto_reparo.js", "Sentinela 24h, aprendizado autônomo pós-erro, reparo de storage/JSON/DST e blindagem de saída"],
   ["raciocinio_ia.js", "Motor cognitivo local, decomposição de intenção e lapidação estilo ChatGPT + Claude"],
-  ["evolucao_adm.js", "Auto-evolução ADM: analisa todos os erros do sistema, audita módulos e propõe melhorias"]
+  ["evolucao_adm.js", "Auto-evolução ADM: analisa todos os erros do sistema, audita módulos e propõe melhorias"],
+  ["leitor_video_web.js", "Leitor real de vídeos via oEmbed/API/Web e filtro de fidelidade exata"],
+  ["clones_bach.js", "Pool paralelo com 8 Clones da Bach para ler até 100 sites rapidamente"],
+  ["buscador_100_sites.js", "Coletor multi-motores de até 100 links de vídeos na web"],
+  ["motor_videos_bach.js", "Motor orquestrador de vídeos fiéis (100 sites + 8 clones)"]
 ];
 
 export const COMANDOS = [
