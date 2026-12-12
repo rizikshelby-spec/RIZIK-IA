@@ -290,10 +290,11 @@ function ehFuturoGenerico(qn) {
 
 const META_REFERENCIA = /\b(isso|aquilo|essa resposta|sua resposta)\b[\s\S]{0,25}\b(que (me |voce |vc )?(disse|falou|respondeu|mandou|explicou))\b|\bo que (voce|vc) (quis dizer|falou|disse|respondeu)\b/;
 
-async function buscarAnimesJikan(qn, assunto, progresso) {
+async function buscarAnimesJikan(qn, assunto, progresso, opts = {}) {
   progresso("⛩️ Consultando catálogo ao vivo de animes (MyAnimeList/Jikan)...");
   const ehAtual = /\b(atual|atuais|atualizado|recentes?|agora|temporada|2025|2026|novo|novos)\b/.test(qn);
   const ehAdulto = /\b(18|adulto|adultos|maduro|maduros|seinen|gore|violento|maiores)\b/.test(qn);
+  const modoAdultoLiberado = opts.adulto === true && ehAdulto;
   const generosPt = [
     [/\bacao|luta|shonen\b/, 1, "Ação"],
     [/\baventura\b/, 2, "Aventura"],
@@ -315,9 +316,14 @@ async function buscarAnimesJikan(qn, assunto, progresso) {
   if (ehAtual) {
     url = "https://api.jikan.moe/v4/seasons/now?sfw&limit=8";
     rotulo = "temporada atual";
+  } else if (ehAdulto && modoAdultoLiberado) {
+    // Modo 18+ confirmado: permite catálogo R-17+; não remove bloqueios legais/de segurança.
+    url = "https://api.jikan.moe/v4/anime?rating=r17&order_by=score&sort=desc&limit=8";
+    rotulo = "temática madura / R-17+";
   } else if (ehAdulto) {
-    url = "https://api.jikan.moe/v4/anime?rating=r17&order_by=score&sort=desc&sfw&limit=8";
-    rotulo = "temática adulta / +18 (R-17+)";
+    // Sem confirmação 18+, mantém a pesquisa estritamente SFW.
+    url = "https://api.jikan.moe/v4/anime?genres=42&order_by=score&sort=desc&sfw&limit=8";
+    rotulo = "temática madura (catálogo seguro)";
   } else if (genMatch) {
     url = "https://api.jikan.moe/v4/anime?genres=" + genMatch[1] + "&order_by=score&sort=desc&sfw&limit=8";
     rotulo = genMatch[2];
@@ -343,7 +349,7 @@ async function buscarAnimesJikan(qn, assunto, progresso) {
   return {
     texto: "⛩️ **Animes encontrados (" + rotulo + "):**\n\n" +
       linhas.join("\n") +
-      (ehAdulto ? "\n\n*(Nota: são títulos maduros/intensos +18 bem avaliados; não gero nem busco pornografia explícita.)*" : "") +
+      (ehAdulto ? "\n\n*(Catálogo de animação com classificação indicativa; isso não libera pornografia explícita nem conteúdo ilegal.)*" : "") +
       "\n\nQuer a sinopse ou mais detalhes de algum específico?",
     conf: "alta",
     fontes: lista.slice(0, 4).map(a => ({ titulo: a.title, url: a.url }))
@@ -408,7 +414,7 @@ function resumirDesambiguacao(texto, titulo) {
   const linhas = String(texto || "").split("\n")
     .map(l => l.trim())
     .filter(l => l.length > 18 && !/^(Ver também|Ligações externas|Referências)/i.test(l) && !DESAMBIGUA.test(l));
-  if (!linhas.length) return null;
+    if (!linhas.length) return null;
   return "**“" + titulo + "”** pode se referir a vários temas:\n\n• " +
     linhas.slice(0, 6).join("\n• ") +
     "\n\nQual deles você procura?";
@@ -824,7 +830,7 @@ async function lerLink(url) {
   try { nome = decodeURIComponent(new URL(u).pathname.split("/").filter(Boolean).pop() || nome); } catch {}
   const raw = /^https:\/\/raw\.githubusercontent\.com\//i.test(u);
   let texto = raw ? await get(u, 15000) : String(await get("https://r.jina.ai/" + u, 15000)).replace(/!\[[^\]]*\]\([^)]*\)/g, " ");
-  texto = texto.trim();
+    texto = texto.trim();
   if (texto.length < 20) throw new Error("vazio");
   return { texto: texto.slice(0, 350000), nome, url: u };
 }
@@ -1045,7 +1051,7 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
 
   if (/\b(anime|animes)\b/.test(qn) && !/\b(significa|historia|origem|o que e)\b/.test(qn)) {
     try {
-      const ja = await buscarAnimesJikan(qn, assunto, progresso);
+      const ja = await buscarAnimesJikan(qn, assunto, progresso, opts);
       if (ja && !opts.aprofundar) return ja;
     } catch (e) { console.warn("jikan", e); }
   }
