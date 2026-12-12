@@ -108,13 +108,13 @@ export async function coletar100SitesVideo(busca, opts = {}) {
 
   const q = encodeURIComponent(busca);
   const res = await Promise.allSettled([
-    req("https://api.dailymotion.com/videos?search=" + q + "&fields=id,title,description&limit=25&page=1", 6000),
-    req("https://api.dailymotion.com/videos?search=" + q + "&fields=id,title,description&limit=25&page=2", 6000),
-    req("https://sepiasearch.org/api/v1/search/videos?search=" + q + "&count=25", 6000),
+    req("https://api.dailymotion.com/videos?search=" + q + "&fields=id,title,description,allow_embed,thumbnail_360_url&limit=25&page=1&languages=pt&country=br", 6500),
+    req("https://api.dailymotion.com/videos?search=" + q + "&fields=id,title,description,allow_embed,thumbnail_360_url&limit=25&page=2", 6500),
+    req("https://sepiasearch.org/api/v1/search/videos?search=" + q + "&count=20&nsfw=false", 6000),
     req("https://archive.org/advancedsearch.php?q=" + q + "+AND+mediatype:movies&fl[]=identifier,title,description&rows=20&output=json", 6500),
-    req("https://inv.nadeko.net/api/v1/search?q=" + q + "&type=video&page=1", 5000),
-    req("https://invidious.nerdvpn.de/api/v1/search?q=" + q + "&type=video&page=1", 5000),
-    req("https://pipedapi.kavin.rocks/search?q=" + q + "&filter=videos", 5000),
+    req("https://inv.nadeko.net/api/v1/search?q=" + q + "&type=video&page=1", 5500),
+    req("https://invidious.nerdvpn.de/api/v1/search?q=" + q + "&type=video&page=1", 5500),
+    req("https://pipedapi.kavin.rocks/search?q=" + q + "&filter=videos", 5500),
     reqProxy("https://www.youtube.com/results?search_query=" + q),
     reqProxy("https://br.search.yahoo.com/search?p=" + encodeURIComponent(busca + " video youtube")),
     reqProxy("https://html.duckduckgo.com/html/?kl=br-pt&q=" + encodeURIComponent(busca + " video"))
@@ -124,15 +124,20 @@ export async function coletar100SitesVideo(busca, opts = {}) {
   const add = x => { if (x?.url) brutos.push(x); };
 
   [0, 1].forEach(i => {
-    (res[i].value?.list || []).forEach(v => add({
-      url: "https://www.dailymotion.com/video/" + v.id,
-      tituloRaw: v.title,
-      desc: v.description || "",
-      fonte: "Dailymotion",
-      icon: "🎞️",
-      kind: "dailymotion",
-      apiVerificado: true
-    }));
+    (res[i].value?.list || []).forEach(v => {
+      if (v?.id && v.allow_embed !== false) {
+        add({
+          url: "https://www.dailymotion.com/video/" + v.id,
+          tituloRaw: v.title,
+          desc: v.description || "",
+          thumb: v.thumbnail_360_url || "",
+          fonte: "Dailymotion",
+          icon: "🎞️",
+          kind: "dailymotion",
+          apiVerificado: true
+        });
+      }
+    });
   });
 
   (res[2].value?.data || []).forEach(v => add({
