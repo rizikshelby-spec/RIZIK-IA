@@ -1,7 +1,7 @@
-/* BACH AI 7.9 — SABER 7.7 (Busca Multi-Sites + Progresso Visível + Anti-Propaganda)
- * - Busca em paralelo em Yahoo BR, Bing, DuckDuckGo, Wikipédia, Wikidata e BBC Brasil.
- * - Exige relevância no título da Wikipédia antes de marcá-la como fonte primária.
- * - Penaliza sites de conjugação/dicionário em perguntas práticas ("como ...").
+/* BACH AI 7.9 — SABER 8.0 (Pesquisa Profunda Turbinada + Links Diretos + Multi-Motores)
+ * - Busca em paralelo em Yahoo BR, Bing, DuckDuckGo, Wikipédia PT/EN, Wikidata e BBC Brasil.
+ * - Preserva listas, passos de tutoriais e parágrafos completos (sem cortar artigos na 8ª frase).
+ * - Inclui links clicáveis [Título](URL) diretamente no corpo da resposta e no histórico.
  */
 
 const KB_KEY = "bach_conhecimento_v2";
@@ -21,7 +21,8 @@ const STOP = new Set((
   "serve servem servir servisse presta errando errado errada corrigir arrumar falou disse respondeu travou rir chutar " +
   "fica ficam tipo tip coisa coisas tudo querer escrever escrevi saber sabe sabia precisa precisam forma maneira jeito " +
   "entendi entendeu tabom so legal besta completo completa detalhado detalhada resumir comecar mudar trocar continuar " +
-  "possivel possivelmente diferenca diferencas utilizar usar proprio propria leva ir chegar atingir conseguir"
+  "possivel possivelmente diferenca diferencas utilizar usar proprio propria leva ir chegar atingir conseguir " +
+  "link links site sites url urls fonte fontes"
 ).split(" "));
 
 const INTENCAO_STOP = new Set((
@@ -165,7 +166,7 @@ function lerTexto(text) {
   const sample = String(text || "").slice(0, 400000);
   if (sample.startsWith("🐙 **Repositório GitHub:")) return sample;
   if (isCode(sample)) return analyzeCode(sample);
-  const resumo = summarize(sample, 5);
+  const resumo = summarize(sample, 6);
   const palavras = sample.trim().split(/\s+/).length;
   let out = "📖 Li o texto: **" + palavras + " palavras**.";
   if (resumo.length) out += "\n\n**Pontos principais:**\n• " + resumo.join("\n• ");
@@ -174,7 +175,7 @@ function lerTexto(text) {
   return out;
 }
 
-/* ---------- Guias Seguros de Jogos ---------- */
+/* ---------- Guias Seguros de Jogos (com links clicáveis) ---------- */
 
 function guiaJogoCelular(qn) {
   const querBaixarOuJogar = /\b(baixar|instalar|download|jogar|onde|tem|roda|funciona|celular|android|iphone|ios|mobile|apk|link)\b/.test(qn);
@@ -186,9 +187,15 @@ function guiaJogoCelular(qn) {
         texto: "🎮 **GTA V no celular / PC / iOS — como funciona:**\n\n" +
           "• **PC:** disponível oficialmente na **Steam**, **Epic Games Store** e **Rockstar Launcher**.\n" +
           "• **Celular (Android / iOS):** a Rockstar não lançou versão nativa do GTA V para celular. Você joga de forma oficial usando **nuvem / streaming**: **Xbox Cloud Gaming**, **Remote Play** ou **Steam Link**.\n\n" +
+          "🔗 **Links oficiais:**\n" +
+          "• [Rockstar Games — GTA V](https://www.rockstargames.com/gta-v)\n" +
+          "• [Xbox Cloud Gaming](https://www.xbox.com/play)\n\n" +
           "Você quer jogar GTA no celular (como o San Andreas oficial) ou no PC?",
         conf: "alta",
-        fontes: [{ titulo: "Rockstar Games", url: "https://www.rockstargames.com/gta-v" }]
+        fontes: [
+          { titulo: "Rockstar Games", url: "https://www.rockstargames.com/gta-v" },
+          { titulo: "Xbox Cloud", url: "https://www.xbox.com/play" }
+        ]
       };
     }
 
@@ -196,15 +203,24 @@ function guiaJogoCelular(qn) {
       texto: "🎮 **Como baixar GTA no celular (oficial e seguro):**\n\n" +
         "• **GTA: San Andreas**, **GTA: Vice City** e **GTA III** — disponíveis na **Google Play Store** e **App Store**.\n" +
         "• **Pela Netflix:** pesquise **“GTA San Andreas Netflix”** na loja do celular e entre com sua conta.\n\n" +
+        "🔗 **Links oficiais:**\n" +
+        "• [Rockstar Games](https://www.rockstargames.com/games)\n" +
+        "• [Google Play — GTA San Andreas](https://play.google.com/store/search?q=gta%20san%20andreas&c=apps)\n\n" +
         "Seu celular é Android ou iPhone?",
       conf: "alta",
-      fontes: [{ titulo: "Rockstar Games", url: "https://www.rockstargames.com/games" }]
+      fontes: [
+        { titulo: "Rockstar Games", url: "https://www.rockstargames.com/games" },
+        { titulo: "Google Play", url: "https://play.google.com/store/search?q=gta%20san%20andreas&c=apps" }
+      ]
     };
   }
 
   if (/\bminecraft\b/.test(qn)) {
     return {
-      texto: "⛏️ **Como baixar Minecraft no celular:**\n\n• **Android:** Google Play Store → **Minecraft** (ou **Minecraft Trial**).\n• **iPhone / iPad:** App Store → **Minecraft**.\n\nVocê joga mais no celular ou no PC?",
+      texto: "⛏️ **Como baixar Minecraft no celular:**\n\n" +
+        "• **Android:** Google Play Store → **Minecraft** (ou **Minecraft Trial**).\n" +
+        "• **iPhone / iPad:** App Store → **Minecraft**.\n\n" +
+        "🔗 **Link oficial:** [Minecraft Brasil](https://www.minecraft.net/pt-br)\n\nVocê joga mais no celular ou no PC?",
       conf: "alta",
       fontes: [{ titulo: "Minecraft Oficial", url: "https://www.minecraft.net/pt-br" }]
     };
@@ -212,18 +228,27 @@ function guiaJogoCelular(qn) {
 
   if (/\bfortnite\b/.test(qn)) {
     return {
-      texto: "🪂 **Como baixar Fortnite no celular:**\n\n• **Android:** baixe a **Epic Games Store** em `fortnite.com/mobile`.\n• **iPhone / celulares leves:** jogue grátis pelo navegador via **Xbox Cloud Gaming** (`xbox.com/play`).",
+      texto: "🪂 **Como baixar Fortnite no celular:**\n\n" +
+        "• **Android:** baixe a **Epic Games Store** em [fortnite.com/mobile](https://www.fortnite.com/mobile).\n" +
+        "• **iPhone / celulares leves:** jogue grátis pelo navegador via [Xbox Cloud Gaming](https://www.xbox.com/play).",
       conf: "alta",
-      fontes: [{ titulo: "Fortnite Mobile", url: "https://www.fortnite.com/mobile" }]
+      fontes: [
+        { titulo: "Fortnite Mobile", url: "https://www.fortnite.com/mobile" },
+        { titulo: "Xbox Cloud", url: "https://www.xbox.com/play" }
+      ]
     };
   }
 
   if (/\b(roblox|free fire|cod mobile|call of duty|brawl stars|pubg|genshin|stumble guys|among us|clash royale|fifa mobile|ea fc mobile)\b/.test(qn)) {
     const nome = (qn.match(/\b(roblox|free fire|cod mobile|call of duty|brawl stars|pubg|genshin|stumble guys|among us|clash royale|fifa mobile|ea fc mobile)\b/) || ["o jogo"])[1].toUpperCase();
+    const gpUrl = "https://play.google.com/store/search?q=" + encodeURIComponent(nome) + "&c=apps";
     return {
-      texto: "📱 **Como baixar " + nome + " no celular:**\n\n• **Android:** Google Play Store → **" + nome + "**.\n• **iPhone:** App Store → **" + nome + "**.",
+      texto: "📱 **Como baixar " + nome + " no celular:**\n\n" +
+        "• **Android:** Google Play Store → **" + nome + "**.\n" +
+        "• **iPhone:** App Store → **" + nome + "**.\n\n" +
+        "🔗 [Buscar " + nome + " na Google Play](" + gpUrl + ")",
       conf: "alta",
-      fontes: []
+      fontes: [{ titulo: "Google Play", url: gpUrl }]
     };
   }
 
@@ -245,7 +270,7 @@ async function get(url, ms = 14000, json = false) {
 const radical = w => {
   if (!w) return "";
   w = w.replace(/(coes|oes|aes)$/, "ao");
-  if (/^(f1|lua|sol|1|tv|pod|bom|boa|funk|rank)$/.test(w)) return w;
+  if (/^(f1|lua|sol|1|tv|pod|bom|boa|funk|rank|js|py|ai|ia)$/.test(w)) return w;
   if (w.length > 4) w = w.replace(/s$/, "");
   if (w.length > 6 && /(?:ando|endo|indo|ar|er|ir)$/.test(w)) w = w.replace(/(?:ando|endo|indo|ar|er|ir)$/, "");
   return w.length > 8 ? w.slice(0, 8) : w;
@@ -311,7 +336,8 @@ async function buscarAnimesJikan(qn, assunto, progresso) {
     const nota = a.score ? " • Nota " + a.score : "";
     const eps = a.episodes ? " (" + a.episodes + " eps)" : "";
     const gen = (a.genres || []).slice(0, 3).map(g => g.name).join(", ");
-    return (i + 1) + ". **" + a.title + "**" + eps + nota + (gen ? " — " + gen : "");
+    const link = a.url ? " — [Ver ficha](" + a.url + ")" : "";
+    return (i + 1) + ". **" + a.title + "**" + eps + nota + (gen ? " — " + gen : "") + link;
   });
 
   return {
@@ -320,13 +346,13 @@ async function buscarAnimesJikan(qn, assunto, progresso) {
       (ehAdulto ? "\n\n*(Nota: são títulos maduros/intensos +18 bem avaliados; não gero nem busco pornografia explícita.)*" : "") +
       "\n\nQuer a sinopse ou mais detalhes de algum específico?",
     conf: "alta",
-    fontes: lista.slice(0, 2).map(a => ({ titulo: a.title, url: a.url }))
+    fontes: lista.slice(0, 4).map(a => ({ titulo: a.title, url: a.url }))
   };
 }
 
 function limparConsulta(q) {
   const n = expandirGirias(q)
-    .replace(/^(?:me\s+)?(?:explica|explique|explicar|pesquisa|pesquise|procure|procura|busca|busque|fale|fala)\s+(?:uma\s+pesquisa\s+)?(?:na\s+(?:net|internet|web)|no\s+google)?\s*(?:sobre\s+|se\s+)?/i, "")
+    .replace(/^(?:me\s+)?(?:explica|explique|explicar|pesquisa|pesquise|procure|procura|busca|busque|fale|fala|manda|mandar|mande|envia|enviar|passa|passe)\s+(?:uma\s+pesquisa\s+)?(?:(?:os|uns)\s+)?(?:links?|sites?|urls?)?\s*(?:na\s+(?:net|internet|web)|no\s+google)?\s*(?:sobre\s+|de\s+|do\s+|da\s+|para\s+|se\s+)?/i, "")
     .replace(/^(?:quem\s+(?:foi|e|eh|era|sao)|o\s+que\s+(?:e|eh|sao|foi|significa)|de\s+qual|qual\s+(?:e|a|o)\s+|e\s+possivel\s+)\s*/i, "")
     .replace(/[?!.]+$/g, "")
     .trim();
@@ -362,12 +388,15 @@ function paragrafos(texto) {
   const corte = String(texto || "").split(/\n(?:Ver também|Referências|Ligações externas|Notas|Bibliografia|Leitura adicional)\s*\n/)[0];
   const out = [];
   for (const p of corte.split(/\n+/)) {
-    const t = p.replace(/\s+/g, " ").trim();
-    if (t.length < 35) continue;
+    let t = p.replace(/^[\s•*\-]+/, "").replace(/\s+/g, " ").trim();
+    if (t.length < 24) continue;
+    if (!/[.!?:)]$/.test(t) && t.length >= 28 && t.length <= 240) {
+      t += ".";
+    }
     const marcado = t.replace(/([.!?])\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ0-9"“])/g, "$1\n");
     for (const s of marcado.split("\n")) {
       const limpoS = s.trim();
-      if (limpoS) out.push(limpoS);
+      if (limpoS.length >= 24) out.push(limpoS);
     }
   }
   return out;
@@ -385,11 +414,22 @@ function resumirDesambiguacao(texto, titulo) {
     "\n\nQual deles você procura?";
 }
 
+async function traduzirTrechoENParaPT(texto) {
+  const s = String(texto || "").trim().slice(0, 460);
+  if (!s) return "";
+  try {
+    const j = await get("https://api.mymemory.translated.net/get?q=" + encodeURIComponent(s) + "&langpair=en|pt", 7000, true);
+    const r = j?.responseData?.translatedText;
+    if (!r || /MYMEMORY WARNING|INVALID|QUERY LENGTH LIMIT/i.test(r)) return "";
+    return stripHtml(r);
+  } catch { return ""; }
+}
+
 async function wiki(q, qk, permiteAdulto = false, ehPessoa = false) {
   const base = "https://pt.wikipedia.org/w/api.php?";
   const buscar = async termo => get(base + new URLSearchParams({
     action: "query", list: "search", srsearch: termo, srlimit: "6", srinfo: "suggestion", format: "json", origin: "*"
-  }), 14000, true);
+  }), 12000, true);
 
   let d = await buscar(q);
   let res = d?.query?.search || [];
@@ -412,20 +452,20 @@ async function wiki(q, qk, permiteAdulto = false, ehPessoa = false) {
     return permiteAdulto || !CONTEUDO_ADULTO.test(r.title + " " + stripHtml(r.snippet));
   });
 
-  const minCobWiki = qk.length >= 2 ? 0.75 : 0.5;
+  const minCobWiki = qk.length >= 2 ? 0.60 : 0.50;
   const cand = resUnicos.map((r, i) => {
     const tkTitulo = new Set(kr(r.title));
     const tkSnippet = new Set(kr(r.title + " " + stripHtml(r.snippet)));
     const cobTitulo = alvo.size ? [...alvo].filter(w => tkTitulo.has(w)).length / alvo.size : 0;
     const cobSnippet = alvo.size ? [...alvo].filter(w => tkSnippet.has(w)).length / alvo.size : 0;
-    const cob = Math.max(cobTitulo, cobSnippet * 0.85);
+    const cob = Math.max(cobTitulo, cobSnippet * 0.88);
     const hitsTitulo = [...alvo].filter(w => tkTitulo.has(w)).length;
     const extra = [...tkTitulo].filter(w => !alvo.has(w)).length;
     const exatoBonus = (cobTitulo >= 0.95 && extra === 0) ? 0.6 : 0;
-    return { titulo: r.title, rank: i, cob, cobTitulo, hitsTitulo, extra, v: cob + exatoBonus + (i === 0 ? 0.12 : 0) - 0.12 * extra - i * 0.02 };
+    return { titulo: r.title, rank: i, cob, cobTitulo, hitsTitulo, extra, v: cob + exatoBonus + (i === 0 ? 0.12 : 0) - 0.10 * extra - i * 0.02 };
   }).filter(c => {
     if (!ehPessoa && c.hitsTitulo === 0 && qk.length >= 2) return false;
-    return c.cobTitulo >= minCobWiki || c.cob >= minCobWiki || (qk.length === 1 && c.hitsTitulo >= 1 && c.extra <= 1);
+    return c.cobTitulo >= minCobWiki || c.cob >= minCobWiki || (qk.length === 1 && c.hitsTitulo >= 1 && c.extra <= 2);
   }).sort((a, b) => b.v - a.v);
 
   let escolhidos = cand.slice(0, 2);
@@ -439,7 +479,7 @@ async function wiki(q, qk, permiteAdulto = false, ehPessoa = false) {
     const p = await get(base + new URLSearchParams({
       action: "query", prop: "extracts", explaintext: "1", exsectionformat: "plain", redirects: "1",
       titles: c.titulo, format: "json", origin: "*"
-    }), 15000, true);
+    }), 14000, true);
     const pg = Object.values(p?.query?.pages || {})[0];
     const texto = (pg?.extract || "").slice(0, 60000);
     if (!texto) return;
@@ -466,7 +506,7 @@ async function wiki(q, qk, permiteAdulto = false, ehPessoa = false) {
         const p2 = await get(base + new URLSearchParams({
           action: "query", prop: "extracts", explaintext: "1", exsectionformat: "plain", redirects: "1",
           titles: r2.title, format: "json", origin: "*"
-        }), 12000, true);
+        }), 11000, true);
         const pg2 = Object.values(p2?.query?.pages || {})[0];
         const tx2 = (pg2?.extract || "").slice(0, 60000);
         if (tx2 && !DESAMBIGUA.test(tx2.slice(0, 500))) {
@@ -481,6 +521,37 @@ async function wiki(q, qk, permiteAdulto = false, ehPessoa = false) {
 
   return { artigos: filtrados, desambigInfo };
 }
+
+async function wikiENFallback(q) {
+  try {
+    const base = "https://en.wikipedia.org/w/api.php?";
+    const d = await get(base + new URLSearchParams({
+      action: "query", list: "search", srsearch: q, srlimit: "3", format: "json", origin: "*"
+    }), 9000, true);
+    const hit = d?.query?.search?.[0];
+    if (!hit?.title) return null;
+    const p = await get(base + new URLSearchParams({
+      action: "query", prop: "extracts", exintro: "1", explaintext: "1", redirects: "1",
+      titles: hit.title, format: "json", origin: "*"
+    }), 9000, true);
+    const pg = Object.values(p?.query?.pages || {})[0];
+    const texto = String(pg?.extract || "").trim().slice(0, 1800);
+    if (!texto || DESAMBIGUA.test(texto.slice(0, 400))) return null;
+    const partes = texto.match(/[^.!?]+[.!?]+/g) || [texto];
+    const blocos = [];
+    for (let i = 0; i < Math.min(4, partes.length); i += 2) {
+      const tr = await traduzirTrechoENParaPT((partes[i] + " " + (partes[i + 1] || "")).trim());
+      if (tr) blocos.push(tr);
+    }
+    if (!blocos.length) return null;
+    return {
+      titulo: pg.title || hit.title,
+      url: "https://en.wikipedia.org/wiki/" + encodeURIComponent((pg.title || hit.title).replace(/ /g, "_")),
+      frases: paragrafos(blocos.join("\n"))
+    };
+  } catch { return null; }
+}
+
 const limparMd = t => String(t || "")
   .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
   .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
@@ -493,6 +564,15 @@ const limparMd = t => String(t || "")
   .trim();
 
 const host = u => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return u; } };
+
+function decodeBase64Utf8Seguro(b64Raw) {
+  let b64 = String(b64Raw || "").replace(/-/g, "+").replace(/_/g, "/").replace(/\s+/g, "");
+  while (b64.length % 4) b64 += "=";
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+}
 
 function desembrulharUrl(link) {
   let out = String(link || "").trim();
@@ -507,9 +587,7 @@ function desembrulharUrl(link) {
     if (u.hostname.includes("bing.com") && u.pathname.startsWith("/ck/")) {
       const rawU = u.searchParams.get("u") || "";
       if (rawU.startsWith("a1")) {
-        let b64 = rawU.slice(2).replace(/-/g, "+").replace(/_/g, "/");
-        while (b64.length % 4) b64 += "=";
-        const dec = atob(b64);
+        const dec = decodeBase64Utf8Seguro(rawU.slice(2));
         if (/^https?:\/\//i.test(dec)) return dec;
       }
     }
@@ -518,10 +596,10 @@ function desembrulharUrl(link) {
 }
 
 const RE_MOTOR_INTERNO = /(?:duckduckgo\.com|bing\.com\/(?:search|images|videos|news|account|ck\/|aclick)|r\.bing\.com|go\.microsoft\.com|support\.microsoft|microsoft\.com\/.*bing|search\.yahoo\.com|yahoo\.com\/search|br\.search\.yahoo|jina\.ai|policies\.google\.com|accounts\.google|support\.google|googleadservices|doubleclick|adservice\.google|taboola\.com|outbrain\.com|criteo\.com|estacio\.br)/i;
-const RE_TITULO_LIXO = /^(?:tudo|modo de ia|copilot|imagens?|v[íi]deos?|not[íi]cias|mapas?|shopping|voos|hot[eé]is|livros|finan[çc]as|ferramentas|mais|avan[çc]ar|pr[óo]xim[oa]|anterior|entrar|configura[çc][õo]es|privacidade|termos|saiba mais|cach[êe]|traduzir|an[úu]ncio|patrocinado|feedback|ajuda|sobre|pular para|ir para|pesquisar|todos|ocultar|ver mais|abrir|fechar|limpar|filtrar|buscar|resultados?|not[íi]cias principais|principais not[íi]cias|web|assinar|newsletter)$/i;
+const RE_TITULO_LIXO = /^(?:tudo|modo de ia|copilot|imagens?|v[íi]deos?|not[íi]cias|mapas?|shopping|voos|hot[eé]is|livros|finan[çc]as|ferramentas|mais|avan[çc]ar|pr[óo]xim[oa]|anterior|entrar|configura[çc][õo]es|privacidade|termos|saiba mais|cach[êe]|traduzir|an[úu]ncio|patrocinado|feedback|ajuda|sobre|pular para|ir para|pesquisar|todos|ocultar|ver mais|abrir|fechar|limpar|filtrar|buscar|resultados?|not[íi]cias principais|principais not[íi]cias|web|assinar|newsletter|home|in[íi]cio|login|cadastre-se|entrar na conta)$/i;
 
 function extrairLinksMarkdownBusca(txt) {
-  const ms = [...String(txt || "").matchAll(/\[([^\]]{3,180})\]\(((?:https?:)?\/\/[^)\s]+)\)/g)];
+  const ms = [...String(txt || "").matchAll(/\[([^\]]{2,180})\]\(((?:https?:)?\/\/[^)\s]+)\)/g)];
   const out = [], seen = new Set();
   for (let i = 0; i < ms.length; i++) {
     if (ms[i].index > 0 && txt[ms[i].index - 1] === "!") continue;
@@ -532,42 +610,42 @@ function extrairLinksMarkdownBusca(txt) {
     const ini = ms[i].index + ms[i][0].length;
     const fim = i + 1 < ms.length ? ms[i + 1].index : txt.length;
     const tituloBruto = ms[i][1].replace(/[#*_`\[\]]/g, "").replace(/\s+/g, " ").trim();
-    if (/\s[›>]\s/.test(tituloBruto) || /^[a-z0-9.-]+\.[a-z]{2,}(?:\.[a-z]{2})?(?:\s|$)/i.test(tituloBruto)) continue;
+    if (/\s[›>]\s/.test(tituloBruto) || /^[a-z0-9.-]+\.[a-z]{2,}(?:\.[a-z]{2})?$/i.test(tituloBruto)) continue;
 
     const titulo = limparMd(tituloBruto);
-    if (titulo.length < 12 || RE_TITULO_LIXO.test(norm(titulo))) continue;
+    if (titulo.length < 4 || RE_TITULO_LIXO.test(norm(titulo))) continue;
 
-    let snippet = limparMd(txt.slice(ini, fim)).replace(/\.{3,}/g, ". ").replace(/\s+/g, " ").trim().slice(0, 420);
+    let snippet = limparMd(txt.slice(ini, fim)).replace(/\.{3,}/g, ". ").replace(/\s+/g, " ").trim().slice(0, 520);
     if (snippet && !/[.!?]$/.test(snippet)) snippet += ".";
     seen.add(linkSeguro);
     out.push({ titulo, url: linkSeguro, snippet });
-    if (out.length >= 16) break;
+    if (out.length >= 20) break;
   }
   return out;
 }
 
 async function buscarBing(q) {
   try {
-    const txt = await get("https://r.jina.ai/https://www.bing.com/search?q=" + encodeURIComponent(q) + "&setlang=pt-br&cc=BR", 10000);
+    const txt = await get("https://r.jina.ai/https://www.bing.com/search?q=" + encodeURIComponent(q) + "&setlang=pt-br&cc=BR", 10500);
     return extrairLinksMarkdownBusca(txt);
   } catch { return []; }
 }
 
 async function buscarYahooBR(q) {
   try {
-    const txt = await get("https://r.jina.ai/https://br.search.yahoo.com/search?p=" + encodeURIComponent(q), 10000);
+    const txt = await get("https://r.jina.ai/https://br.search.yahoo.com/search?p=" + encodeURIComponent(q), 10500);
     return extrairLinksMarkdownBusca(txt);
   } catch { return []; }
 }
 
 async function buscarDDG(q) {
   try {
-    const txt = await get("https://r.jina.ai/http://html.duckduckgo.com/html/?kl=br-pt&q=" + encodeURIComponent(q), 9000);
+    const txt = await get("https://r.jina.ai/https://html.duckduckgo.com/html/?kl=br-pt&q=" + encodeURIComponent(q), 9500);
     const l1 = extrairLinksMarkdownBusca(txt);
     if (l1.length) return l1;
   } catch {}
   try {
-    const txt2 = await get("https://r.jina.ai/http://lite.duckduckgo.com/lite/?kl=br-pt&q=" + encodeURIComponent(q), 9000);
+    const txt2 = await get("https://r.jina.ai/https://lite.duckduckgo.com/lite/?kl=br-pt&q=" + encodeURIComponent(q), 9500);
     return extrairLinksMarkdownBusca(txt2);
   } catch { return []; }
 }
@@ -615,7 +693,7 @@ async function web(q, progresso = () => {}) {
   if (sitesUnicos.length) {
     progresso("🔗 " + links.length + " links em " + sitesUnicos.length + "+ sites (" + sitesUnicos.slice(0, 4).join(", ") + ")");
   }
-  return links.slice(0, 16);
+  return links.slice(0, 20);
 }
 
 const pareceIngles = t =>
@@ -636,20 +714,20 @@ function filtrar(links, qs, permiteAdulto = false, anoAtual = "", ehPessoa = fal
     const hits = [...qs].filter(w => k.has(w)).length;
     const ehWikiUrl = /wikipedia\.org|wikidata\.org/i.test(l.url);
     const ehDicUrl = /dicio\.com|dicionariodebase|conjugacao\.com|sinonimos\.com|antonimos\.com|michaelis|priberam/i.test(l.url);
-    const bonusPT = /pt\.wikipedia|\.br\/|brasilescola|todamateria|significados|mundoeducacao|bbc\.|g1\.globo|ge\.globo|uol|techtudo|canaltech|tudocelular|adorocinema|omelete|tecmundo|play\.google|apps\.apple|tuasaude|drauziovarella|minhavida|msdmanuals|carrodegaragem|bonopneus|motonline|mobiauto|quatrorodas|panelinha|tudogostoso|receiteria|cybercook|autoesporte|motor1|webmotors|buscape|zoom|magazineluiza|mercadolivre|amazon\.com\.br|letras\.mus|vagalume|kworb|billboard|rollingstone|tenhomaisdiscos|cnnbrasil|folha|tse\.jus|agenciabrasil|poder360|metropoles/i.test(l.url) ? 4 : 0;
+    const bonusPT = /pt\.wikipedia|\.br\/|brasilescola|todamateria|significados|mundoeducacao|bbc\.|g1\.globo|ge\.globo|uol|techtudo|canaltech|tudocelular|adorocinema|omelete|tecmundo|play\.google|apps\.apple|tuasaude|drauziovarella|minhavida|msdmanuals|carrodegaragem|bonopneus|motonline|mobiauto|quatrorodas|panelinha|tudogostoso|receiteria|cybercook|autoesporte|motor1|webmotors|buscape|zoom|magazineluiza|mercadolivre|amazon\.com\.br|letras\.mus|vagalume|kworb|billboard|rollingstone|tenhomaisdiscos|cnnbrasil|folha|tse\.jus|agenciabrasil|poder360|metropoles|alura|rocketseat|dev\.to|developer\.mozilla|python\.org|github\.com/i.test(l.url) ? 4 : 0;
     const penWikiOpiniao = (!ehPessoa && ehNaoEnciclopedico && ehWikiUrl) ? -35 : 0;
     const penDicTutorial = (ehTutorial && ehDicUrl) ? -30 : 0;
-    const penEn = (/en\.wikipedia/i.test(l.url) || pareceIngles(texto)) ? -12 : 0;
-    const penEs = (/es\.wikipedia|\.es\/|\.mx\/|\.ar\/|\.co\/|\.cl\/|motodinamia|soymotero|mundomotero|formulamoto|todocircuito|autofacil|motorpasion/i.test(l.url) || pareceEspanhol(texto)) ? -15 : 0;
+    const penEn = (/en\.wikipedia/i.test(l.url) || pareceIngles(texto)) ? -9 : 0;
+    const penEs = (/es\.wikipedia|\.es\/|\.mx\/|\.ar\/|\.co\/|\.cl\/|motodinamia|soymotero|mundomotero|formulamoto|todocircuito|autofacil|motorpasion/i.test(l.url) || pareceEspanhol(texto)) ? -14 : 0;
     const penBrainly = /brainly\.com\.br|passeidireto|respostas\.com/i.test(l.url) ? -7 : 0;
     const bonusAno = anoAtual && (texto.includes(anoAtual) || texto.includes(String(Number(anoAtual) - 1))) ? 3 : 0;
     return { ...l, hits, v: hits * 2.5 + bonusPT + penWikiOpiniao + penDicTutorial + penEn + penEs + penBrainly + bonusAno };
   });
 
-  const minHits = qs.size >= 2 ? 2 : 1;
+  const minHits = qs.size >= 3 ? 2 : 1;
   const fortes = ranq.filter(l => l.hits >= minHits && l.v > -1).sort((x, y) => y.v - x.v);
-  if (fortes.length) return fortes.slice(0, 8);
-  return ranq.filter(l => l.hits >= 1 && l.v > -1).sort((x, y) => y.v - x.v).slice(0, 6);
+  if (fortes.length) return fortes.slice(0, 10);
+  return ranq.filter(l => l.hits >= 1 && l.v > -2).sort((x, y) => y.v - x.v).slice(0, 8);
 }
 
 function cleanPage(t) {
@@ -658,19 +736,21 @@ function cleanPage(t) {
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/https?:\/\/\S+/g, " ")
     .replace(/[#*_`>|]/g, " ")
-    .slice(0, 45000);
+    .slice(0, 55000);
 }
 
-async function readPage(link, qs) {
+async function readPage(link, qs, ehTutorial = false) {
   const linkSeguro = urlPublicaSegura(link?.url);
   if (!linkSeguro) return [];
-  const txt = cleanPage(await get("https://r.jina.ai/" + linkSeguro, 11000));
+  const txt = cleanPage(await get("https://r.jina.ai/" + linkSeguro, 11500));
   return best(paragrafos(txt), s => {
     if (pareceIngles(s) || pareceEspanhol(s)) return 0;
     const n = new Set(kr(s));
     const hits = [...qs].filter(w => n.has(w)).length;
-    return hits ? hits * 3 + (s.length > 55 && s.length < 480 ? 1.5 : 0) : 0;
-  }, 16);
+    if (!hits) return 0;
+    const bonusPasso = ehTutorial && /\b(passo|primeiro|depois|clique|abra|instale|use|acesse|adicione|configure|digite|misture)\b/i.test(s) ? 2.5 : 0;
+    return hits * 3 + bonusPasso + (s.length > 55 && s.length < 560 ? 1.8 : 0);
+  }, 20);
 }
 
 /* ---------- Ler links colados (+ Repositórios GitHub via API sincronizado) ---------- */
@@ -766,7 +846,7 @@ function saveKB(entry) {
 
 function buscarConhecimento(texto) {
   const qn = expandirGirias(texto);
-  if (/\b(atualizado|atual|atuais|recente|recentes|agora|hoje|2025|2026|novo|novos|melhor do mundo|baixar|instalar|barato|baratos|comprar|preco|precos|custa|rank|ranking|top|boas|bons|eleic|ganhou|escala|mudou)\b/.test(qn)) return null;
+  if (/\b(atualizado|atual|atuais|recente|recentes|agora|hoje|2025|2026|novo|novos|melhor do mundo|baixar|instalar|barato|baratos|comprar|preco|precos|custa|rank|ranking|top|boas|bons|eleic|ganhou|escala|mudou|links?|sites?)\b/.test(qn)) return null;
   const qRaw = kwAssunto(texto);
   const qk = new Set(qRaw.map(radical));
   if (!qk.size || (qk.size === 1 && qRaw[0].length < 5)) return null;
@@ -784,18 +864,11 @@ function buscarConhecimento(texto) {
   return top.resumo;
 }
 
-/* ---------- Montar a resposta completa ---------- */
+/* ---------- Montar a resposta completa + Links clicáveis ---------- */
 
-const LIXO = /(cookie|copyright|©|todos os direitos|pol[ií]tica de privacidade|termos de uso|inscreva|assine|newsletter|clique aqui|leia mais|leia tamb[eé]m|compartilhe|whatsapp|facebook|instagram|login|cadastr|publicidade|an[uú]ncio|aceitar|menu principal|veja tamb[eé]m|ver tamb[eé]m|abaixo,?\s+voc[eê]\s+confere|confira (?:a seguir|abaixo|nossa lista|nosso top|os melhores)|fizemos uma lista|separamos (?:para|pra) voc[eê]|preparamos uma (?:lista|sele[çc][ãa]o)|pensando nisso,?\s+n[óo]s|vale a pena conferir|neste artigo|nesse post|esta produ[cç][aã]o pode ser|voc[eê] sabe\.?$|para entender como uma receita|dividida em tr[eê]s se[cç][oõ]es|import[aâ]ncia\s*:\s*seguir|prepara[cç][aã]o adequada\s*:|clique no nome do prato|vamos listar aqui as nossas melhores receitas|n[aã]o deixe de aproveitar|aproveite essas vantagens|baixe (?:o |nosso )?(?:app|aplicativo)|download gr[aá]tis|teste gr[aá]tis|fa[cç]a seu cadastro|cadastre-se|entre em contato|fale com (?:um )?especialista|continue lendo|neste guia completo|ao final deste artigo|curta e compartilhe|siga-nos|deixe seu coment[aá]rio|veja como fazer isso.*com os apps|ele fica ao lado da aula|no v[íi]deo de hoje|bem-vindo ao|separei \d+ dicas|se liga!?$|pertence [àa] primeira conjuga[cç][aã]o|termina em -ar\b|a interpreta[cç][aã]o de \w+ depende|os equivalentes mais adequados|deixar para depois:|deixar para l[áa]:|deixar passar:|deixar em paz:)/i;
+const LIXO = /(cookie|copyright|©|todos os direitos|pol[ií]tica de privacidade|termos de uso|inscreva|assine|newsletter|clique aqui|leia mais|leia tamb[eé]m|compartilhe|login|cadastr|publicidade|an[uú]ncio|aceitar|menu principal|veja tamb[eé]m|ver tamb[eé]m|abaixo,?\s+voc[eê]\s+confere|confira (?:a seguir|abaixo|nossa lista|nosso top|os melhores)|fizemos uma lista|separamos (?:para|pra) voc[eê]|preparamos uma (?:lista|sele[çc][ãa]o)|pensando nisso,?\s+n[óo]s|vale a pena conferir|esta produ[cç][aã]o pode ser|voc[eê] sabe\.?$|dividida em tr[eê]s se[cç][oõ]es|clique no nome do prato|vamos listar aqui as nossas melhores receitas|n[aã]o deixe de aproveitar|aproveite essas vantagens|baixe (?:o |nosso )?(?:app|aplicativo)|download gr[aá]tis|teste gr[aá]tis|fa[cç]a seu cadastro|cadastre-se|entre em contato|fale com (?:um )?especialista|continue lendo|curta e compartilhe|siga-nos|deixe seu coment[aá]rio|no v[íi]deo de hoje|bem-vindo ao|se liga!?$|pertence [àa] primeira conjuga[cç][aã]o|termina em -ar\b|os equivalentes mais adequados|deixar para depois:|deixar para l[áa]:|deixar passar:|deixar em paz:)/i;
 
 const BIOGRAFIA_LEAD_RE = /\b(é um personagem fict[íi]cio|é uma personagem fict[íi]cia|é um influenciador|é uma influenciadora|é um youtuber|é um ator|é uma atriz|é um cantor|é uma cantora|é um futebolista|mais conhecido por)\b|\([A-Za-zÀ-ÿ\s]+,\s*\d{1,2}\s+de\s+[a-zç]+\s+de\s+\d{4}\)/i;
-
-const FECHAMENTOS_PESQUISA = [
-  "Se quiser que eu aprofunde algum ponto ou busque outro ângulo, é só dizer.",
-  "Quer explorar algum detalhe específico disso ou seguir para outro assunto?",
-  "Posso detalhar qualquer uma dessas partes se você precisar."
-];
-let giroPesq = 0;
 
 function limparFrase(s) {
   return String(s)
@@ -823,7 +896,7 @@ function fraseJaExcluida(s, excluirSets) {
   return false;
 }
 
-function candidatas(fontes, qs, permiteAdulto = false, anoAtual = "", excluirFrases = [], maxFraseLen = 540, ehPessoa = false) {
+function candidatas(fontes, qs, permiteAdulto = false, anoAtual = "", excluirFrases = [], maxFraseLen = 720, ehPessoa = false) {
   const out = [];
   const excluirSets = (Array.isArray(excluirFrases) ? excluirFrases : [])
     .map(f => String(f || "").trim())
@@ -833,7 +906,7 @@ function candidatas(fontes, qs, permiteAdulto = false, anoAtual = "", excluirFra
   fontes.forEach((f, fi) => {
     f.frases.forEach((raw, pos) => {
       const s = limparFrase(raw);
-      if (s.length < 32 || s.length > maxFraseLen || LIXO.test(s) || !/[.!][)"'”»]?$/.test(s) || /^(R|P|Q|A):\s/.test(s)) return;
+      if (s.length < 24 || s.length > maxFraseLen || LIXO.test(s) || /^(R|P|Q|A):\s/.test(s)) return;
       if (!ehPessoa && BIOGRAFIA_LEAD_RE.test(s)) return;
       if (!permiteAdulto && CONTEUDO_ADULTO.test(s)) return;
       if (/^[,;:)\]]/.test(s) || !/^[A-ZÁÉÍÓÚÂÊÔÃÕÇ0-9"“]/.test(s)) return;
@@ -843,12 +916,12 @@ function candidatas(fontes, qs, permiteAdulto = false, anoAtual = "", excluirFra
       const k = new Set(kr(s));
       let hits = [...qs].filter(w => k.has(w)).length;
       let cob = qs.size ? hits / qs.size : 0;
-      const lead = !!f.primario && pos === 0;
+      const lead = !!f.primario && pos <= 2;
       if (f.primario && f.tituloStems) {
         const nao = [...qs].filter(w => !f.tituloStems.has(w));
         const achou = nao.filter(w => k.has(w)).length;
-        if (nao.length ? !achou && !lead : pos >= 8) return;
-        hits = qs.size - nao.length + achou;
+        if (nao.length ? (!achou && !lead && pos >= 12) : pos >= 45) return;
+        hits = Math.min(qs.size, qs.size - nao.length + achou);
         cob = qs.size ? hits / qs.size : 0;
       } else if (!hits && !lead) return;
       const temAnoAtual = Boolean(anoAtual && (s.includes(anoAtual) || s.includes(String(Number(anoAtual) - 1))));
@@ -859,7 +932,7 @@ function candidatas(fontes, qs, permiteAdulto = false, anoAtual = "", excluirFra
   return out;
 }
 
-function escolher(c, qs, pedeLista, n = 8, ehAtual = false, ehComparacao = false) {
+function escolher(c, qs, pedeLista, n = 12, ehAtual = false, ehComparacao = false) {
   const temPrincipal = c.some(x => x.principal);
   const N = c.length || 1;
   const df = {};
@@ -867,18 +940,19 @@ function escolher(c, qs, pedeLista, n = 8, ehAtual = false, ehComparacao = false
   const avg = c.reduce((a, x) => a + x.len, 0) / N || 1;
   const idf = w => Math.log(1 + (N - (df[w] || 0) + 0.5) / ((df[w] || 0) + 0.5));
   const k1 = 1.2, b = 0.75;
-  const minCob = ehComparacao ? 0.30 : (qs.size <= 1 ? 1 : (qs.size >= 3 ? 0.30 : 0.45));
+  const minCob = ehComparacao ? 0.25 : (qs.size <= 1 ? 1 : (qs.size >= 3 ? 0.25 : 0.40));
 
   c.forEach(x => {
     let bm = 0;
     for (const w of qs) if (x.k.has(w)) bm += idf(w) * ((k1 + 1) / (1 + k1 * (1 - b + b * x.len / avg)));
-    x.apoio = new Set(c.filter(y => y.fi !== x.fi && jac(x.k, y.k) > 0.25).map(y => y.fi)).size;
+    x.apoio = new Set(c.filter(y => y.fi !== x.fi && jac(x.k, y.k) > 0.22).map(y => y.fi)).size;
     const lista = pedeLista && (x.s.match(/,/g) || []).length >= 2 ? 1.5 : 0;
     const bonusAtual = ehAtual ? (x.temAnoAtual ? 5 : (x.wiki ? -1 : 0)) : 0;
     const penEn = x.emIngles ? -4 : 0;
     const penPromo = x.ehPromo ? -3.5 : 0;
-    x.v = bm + 3 * x.cob + 1.5 * x.apoio + (x.wiki ? 1 : 0) + (x.lead ? 5 : 0) + (x.principal ? 3 : 0) + lista + bonusAtual + penEn + penPromo;
-    if (x.wiki && !x.principal && temPrincipal) x.v -= 3;
+    const bonusTam = x.s.length >= 75 ? 1.2 : 0;
+    x.v = bm + 3 * x.cob + 1.5 * x.apoio + (x.wiki ? 1 : 0) + (x.lead ? 5 : 0) + (x.principal ? 3 : 0) + lista + bonusAtual + bonusTam + penEn + penPromo;
+    if (x.wiki && !x.principal && temPrincipal) x.v -= 2;
   });
 
   const ok = c.filter(x => x.lead || x.cob >= minCob).sort((a, b2) => b2.v - a.v);
@@ -891,41 +965,67 @@ function escolher(c, qs, pedeLista, n = 8, ehAtual = false, ehComparacao = false
   return { sel, total: c.length };
 }
 
-function compor(q, fontes, n = 8, permiteAdulto = false, ehAtual = false, anoAtual = "", excluirFrases = [], completo = false, ehComparacao = false, ehPessoa = false) {
+function compor(q, fontes, n = 12, permiteAdulto = false, ehAtual = false, anoAtual = "", excluirFrases = [], completo = true, ehComparacao = false, ehPessoa = false, opcoesExtra = {}) {
   const qk = kwAssunto(q);
   const qs = new Set((qk.length ? qk : kw(q)).map(radical).filter(Boolean));
   const pedeLista = /^\s*(quais|quantos|quantas|cite|liste|tipos|exemplos|melhores)\b|\b(cores|tipos|exemplos|lista|membros|integrantes|filmes|series|jogos|rank|ranking|top|musicas)\b/i.test(norm(q));
-  const maxItens = completo ? Math.min(10, n) : Math.min(8, n);
-  const { sel: escolhidas } = escolher(candidatas(fontes, qs, permiteAdulto, anoAtual, excluirFrases, completo ? 650 : 540, ehPessoa), qs, pedeLista, maxItens, ehAtual, ehComparacao);
-  if (!escolhidas.length) return null;
+  const maxItens = completo ? Math.min(14, Math.max(10, n)) : Math.min(10, n);
+  const { sel: escolhidas } = escolher(candidatas(fontes, qs, permiteAdulto, anoAtual, excluirFrases, 720, ehPessoa), qs, pedeLista, maxItens, ehAtual, ehComparacao);
+  if (!escolhidas.length && !opcoesExtra.fatoBase) return null;
 
   const sel = [...escolhidas].sort((a, b) => (b.temAnoAtual - a.temAnoAtual) || (b.lead - a.lead) || (a.fi - b.fi) || (a.pos - b.pos));
   const usados = [...new Set(sel.map(x => x.fi))].sort((a, b) => a - b);
-  const [primeira, ...resto] = sel;
 
-  let corpo = (excluirFrases?.length
-    ? "🔎 **Mais detalhes sobre o assunto:**\n\n• " + primeira.s
-    : primeira.s);
-  if (resto.length) {
-    corpo += (excluirFrases?.length ? "\n" : "\n\n**Pontos principais:**\n") + resto.map(x => "• " + x.s).join("\n");
+  let corpo = "";
+  if (opcoesExtra.fatoBase && !excluirFrases?.length) {
+    corpo = opcoesExtra.fatoBase.trim();
+    if (sel.length) corpo += "\n\n**Complemento da pesquisa na web:**\n" + sel.slice(0, 8).map(x => "• " + x.s).join("\n");
+  } else if (sel.length) {
+    const [primeira, segunda, ...resto] = sel;
+    if (excluirFrases?.length) {
+      corpo = "🔎 **Mais detalhes sobre o assunto:**\n\n" + sel.map(x => "• " + x.s).join("\n");
+    } else {
+      corpo = "📌 **" + (opcoesExtra.tituloResumo || "Resumo direto") + ":**\n" +
+        primeira.s + (segunda ? " " + segunda.s : "");
+      if (resto.length) {
+        corpo += "\n\n**Detalhes e pontos principais:**\n" + resto.map(x => "• " + x.s).join("\n");
+      }
+    }
   }
 
   const principal = fontes.some(f => f.primario);
-  const apoio = Math.max(...sel.map(x => x.apoio));
-  const forte = sel.filter(x => x.cob >= 0.5).length;
+  const apoio = sel.length ? Math.max(...sel.map(x => x.apoio)) : 0;
+  const forte = sel.filter(x => x.cob >= 0.45).length;
   const conf = principal && (apoio >= 1 || forte >= 2) ? "alta" : principal || apoio >= 1 || (usados.length >= 2 && forte >= 1) ? "média" : "baixa";
 
-  const dominios = usados.slice(0, 4).map(fi => fontes[fi].dominio || fontes[fi].nome.split(" — ")[0]).filter(Boolean);
-  const fech = FECHAMENTOS_PESQUISA[giroPesq % FECHAMENTOS_PESQUISA.length];
-  giroPesq++;
+  const fontesLinkadas = [];
+  const urlsVistas = new Set();
+  for (const fi of usados) {
+    const f = fontes[fi];
+    if (f?.url && !urlsVistas.has(f.url)) {
+      urlsVistas.add(f.url);
+      fontesLinkadas.push({ titulo: f.tituloLink || f.nome, url: f.url, dominio: f.dominio || host(f.url), snippet: f.frases?.[0] || "" });
+    }
+  }
+  for (const f of fontes) {
+    if (fontesLinkadas.length >= (opcoesExtra.querLinks ? 6 : 4)) break;
+    if (f?.url && !urlsVistas.has(f.url)) {
+      urlsVistas.add(f.url);
+      fontesLinkadas.push({ titulo: f.tituloLink || f.nome, url: f.url, dominio: f.dominio || host(f.url), snippet: f.frases?.[0] || "" });
+    }
+  }
 
-  let t = corpo +
-    (completo ? "" : "\n\n" + fech) +
-    (dominios.length ? "\n\n*Fontes consultadas: " + [...new Set(dominios)].join(" • ") + "*" : "");
-  return { texto: t, corpo, conf, usados: usados.slice(0, 4) };
+  const blocoLinks = fontesLinkadas.length
+    ? "\n\n🔗 **Links e fontes para acessar:**\n" + fontesLinkadas.map((f, idx) =>
+        (idx + 1) + ". [" + f.titulo.replace(/[\[\]]/g, "") + " (" + f.dominio + ")](" + f.url + ")"
+      ).join("\n")
+    : "";
+
+  const textoFinal = (corpo + blocoLinks).trim();
+  return { texto: textoFinal, corpo, conf, usados: usados.slice(0, 6), fontesLinkadas };
 }
 
-const PALAVRAS_GENERICAS_SOLTAS = /^(serve|fazer|falar|dizer|diga|diz|ver|ter|ir|vir|dar|saber|poder|poderia|podia|deveria|posso|mandar|mando|aprofunde|aprofundar|querer|achar|ficar|melhorar|comecar|mudar|trocar|continuar|audio|rir|travou|arrumar|esqueceu|lembra|perguntando|pergunto|respondi|respondeu|entendeu|entendi|certo|errado|errada|chega|chegando|amanha|ontem|fofoca|fofocas|gerar|resumiu|escrevi|assunto|bom|boa|bons|boas|ruim|ruins|algo|coisa|coisas|motivo|resolva|analisa|analiza|precos|preco|modelos|sair|guarda|memoria|cola|ganho)$/;
+const PALAVRAS_GENERICAS_SOLTAS = /^(serve|fazer|falar|dizer|diga|diz|ver|ter|ir|vir|dar|saber|poder|poderia|podia|deveria|posso|mandar|mando|aprofunde|aprofundar|querer|achar|ficar|melhorar|comecar|mudar|trocar|continuar|audio|rir|travou|arrumar|esqueceu|lembra|perguntando|pergunto|respondi|respondeu|entendeu|entendi|certo|errado|errada|chega|chegando|amanha|ontem|fofoca|fofocas|gerar|resumiu|escrevi|assunto|bom|boa|bons|boas|ruim|ruins|algo|coisa|coisas|motivo|resolva|analisa|analiza|precos|preco|modelos|sair|guarda|memoria|cola|ganho|link|links|site|sites)$/;
 
 async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}) {
   const qn = expandirGirias(q);
@@ -959,9 +1059,13 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
         "5. Batman: O Cavaleiro das Trevas (2008) — Ação\n6. Ilha do Medo (2010) — Mistério\n" +
         "7. À Espera de um Milagre (1999) — Drama\n8. Duna: Parte Dois (2024) — Ficção\n" +
         "9. Homem-Aranha no Aranhaverso (2018) — Animação\n10. O Auto da Compadecida (2000) — Comédia Brasileira\n\n" +
+        "🔗 [Ver mais no AdoroCinema](https://www.adorocinema.com/filmes/melhores/) • [IMDb Top 250](https://www.imdb.com/chart/top/)\n\n" +
         "💡 Se quiser lançamentos recentes (2025/2026), peça `filmes recentes`.",
       conf: "alta",
-      fontes: []
+      fontes: [
+        { titulo: "AdoroCinema", url: "https://www.adorocinema.com/filmes/melhores/" },
+        { titulo: "IMDb Top 250", url: "https://www.imdb.com/chart/top/" }
+      ]
     };
   }
 
@@ -969,7 +1073,8 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   const qs = new Set(qk.map(radical).filter(Boolean));
   const fontes = [];
   let desambigInfo = null;
-  const completo = Boolean(opts.semResumir || opts.aprofundar);
+  const completo = true;
+  const querLinks = Boolean(opts.querLinks) || /\b(links?|sites?|urls?|fontes?)\b/i.test(q);
   const ehComparacao = /\b(diferenca|compar\w*|versus|vs)\b/.test(qn);
   const ehListaOuRec = /\b(top\s*\d+|melhores|lista|animes?|filmes?|series?|jogos?|musicas?|recomend\w*|indic\w*|18|adulto|maduro|barato|barata|baratos|comprar|preco|precos|rank|ranking|parada|paradas|boas|bons)\b/.test(qn) &&
     !/\b(o que e|significa|historia|origem|criador)\b/.test(qn);
@@ -986,8 +1091,8 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
       ]);
       const artA = wA.status === "fulfilled" ? wA.value.artigos?.[0] : null;
       const artB = wB.status === "fulfilled" ? wB.value.artigos?.[0] : null;
-      if (artA) fontes.push({ nome: "Wikipédia: " + artA.titulo, dominio: "Wikipédia", url: artA.url, frases: paragrafos(artA.texto).slice(0, 180), wiki: true, primario: artA.cobTitulo >= 0.5, tituloStems: new Set(kr(artA.titulo)) });
-      if (artB) fontes.push({ nome: "Wikipédia: " + artB.titulo, dominio: "Wikipédia", url: artB.url, frases: paragrafos(artB.texto).slice(0, 180), wiki: true, primario: artB.cobTitulo >= 0.5, tituloStems: new Set(kr(artB.titulo)) });
+      if (artA) fontes.push({ nome: "Wikipédia: " + artA.titulo, tituloLink: artA.titulo, dominio: "pt.wikipedia.org", url: artA.url, frases: paragrafos(artA.texto).slice(0, 180), wiki: true, primario: artA.cobTitulo >= 0.5, tituloStems: new Set(kr(artA.titulo)) });
+      if (artB) fontes.push({ nome: "Wikipédia: " + artB.titulo, tituloLink: artB.titulo, dominio: "pt.wikipedia.org", url: artB.url, frases: paragrafos(artB.texto).slice(0, 180), wiki: true, primario: artB.cobTitulo >= 0.5, tituloStems: new Set(kr(artB.titulo)) });
     } catch {}
   }
 
@@ -1002,31 +1107,31 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
       if (resWiki.status === "fulfilled") {
         desambigInfo = resWiki.value.desambigInfo;
         resWiki.value.artigos.forEach((p, i) => fontes.push({
-          nome: "Wikipédia: " + p.titulo, dominio: "Wikipédia", url: p.url, frases: paragrafos(p.texto).slice(0, 450), wiki: true,
-          primario: i === 0 && (p.cobTitulo ?? 0) >= 0.5 && p.cob >= (qk.length >= 2 ? 0.85 : 0.5), tituloStems: new Set(kr(p.titulo))
+          nome: "Wikipédia: " + p.titulo, tituloLink: p.titulo, dominio: "pt.wikipedia.org", url: p.url, frases: paragrafos(p.texto).slice(0, 450), wiki: true,
+          primario: i === 0 && (p.cobTitulo ?? 0) >= 0.5 && p.cob >= (qk.length >= 2 ? 0.70 : 0.5), tituloStems: new Set(kr(p.titulo))
         }));
       }
       if (resWD.status === "fulfilled" && !fontes.length && resWD.value.length) {
         resWD.value.forEach(wd => fontes.push({
-          nome: "Wikidata", dominio: "Wikidata", url: wd.url, frases: [wd.snippet], wiki: true
+          nome: "Wikidata: " + wd.titulo, tituloLink: wd.titulo, dominio: "wikidata.org", url: wd.url, frases: [wd.snippet], wiki: true
         }));
       }
     } catch (e) { console.warn("wiki", e); }
   }
 
-  if (desambigInfo && !fontes.length && !opts.aprofundar && !ehNaoEnciclopedico) {
-    return { texto: desambigInfo.texto, conf: "média", fontes: [{ titulo: "Wikipédia", url: desambigInfo.url }] };
+  if (desambigInfo && !fontes.length && !opts.aprofundar && !ehNaoEnciclopedico && !querLinks) {
+    return {
+      texto: desambigInfo.texto + "\n\n🔗 [Ver desambiguação na Wikipédia](" + desambigInfo.url + ")",
+      conf: "média",
+      fontes: [{ titulo: "Wikipédia", url: desambigInfo.url }]
+    };
   }
 
   let queryFinalWeb = info.webQuery || assunto;
   if (info.ehListaOuRank && /\b(musica|musicas|funk|sertanejo|rap|pop|rock)\b/.test(qn) && !/\b(o que e|historia|origem)\b/.test(qn)) {
-    if (/\bfunk\b/.test(qn)) {
-      queryFinalWeb = "funk brasileiro mais tocadas mundo spotify billboard " + anoAtual;
-    } else if (/\b(rank|ranking|parada|top)\b/.test(qn) && /\b(brasil|brasileira|nacional)\b/.test(qn)) {
-      queryFinalWeb = "top musicas mais tocadas brasil spotify billboard " + anoAtual;
-    } else if (/\b(boas|bons|melhores)\b/.test(qn)) {
-      queryFinalWeb = "melhores musicas brasileiras mais ouvidas " + anoAtual;
-    }
+    if (/\bfunk\b/.test(qn)) queryFinalWeb = "funk brasileiro mais tocadas mundo spotify billboard " + anoAtual;
+    else if (/\b(rank|ranking|parada|top)\b/.test(qn) && /\b(brasil|brasileira|nacional)\b/.test(qn)) queryFinalWeb = "top musicas mais tocadas brasil spotify billboard " + anoAtual;
+    else if (/\b(boas|bons|melhores)\b/.test(qn)) queryFinalWeb = "melhores musicas brasileiras mais ouvidas " + anoAtual;
   }
 
   let links = [];
@@ -1038,7 +1143,7 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
     : (queryFinalWeb.length >= assunto.length ? queryFinalWeb : assunto);
 
   try { links = await web(consultaWeb, progresso); } catch (e) { console.warn("web", e); }
-  if (links.length < 4) {
+  if (links.length < 5) {
     try {
       const extra = opts.aprofundar
         ? (queryFinalWeb || assunto) + " passo a passo completo dicas"
@@ -1053,27 +1158,70 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   }
 
   links = filtrar(links, qs, info.permiteAdulto, info.ehAtualidade ? anoAtual : "", info.ehPessoa, ehNaoEnciclopedico, info.ehTutorial);
-  const webFontes = links.map(l => ({ nome: host(l.url), dominio: host(l.url), url: l.url, frases: l.snippet ? [l.snippet] : [] }));
+  const webFontes = links.map(l => ({
+    nome: l.titulo || host(l.url),
+    tituloLink: l.titulo || host(l.url),
+    dominio: host(l.url),
+    url: l.url,
+    frases: l.snippet ? [l.snippet] : []
+  }));
   fontes.push(...webFontes);
 
-  const maxPaginas = 4;
-  if ((fundo || completo || opts.semLimite || info.ehTutorial || info.ehSaudeOuEfeito || info.ehOpiniao) && webFontes.length) {
+  const maxPaginas = 5;
+  if (webFontes.length) {
     const alvos = webFontes.slice(0, maxPaginas);
-    progresso("📖 Lendo " + alvos.length + " site(s): " + alvos.map(f => f.dominio || f.nome).join(", "));
+    progresso("📖 Lendo " + alvos.length + " página(s): " + alvos.map(f => f.dominio).join(", "));
     await Promise.allSettled(alvos.map(async f => {
-      f.frases.push(...await readPage(f, qs));
+      const fr = await readPage(f, qs, info.ehTutorial);
+      f.frases.push(...fr);
     }));
   }
 
-  progresso("🧩 Cruzando informações de " + fontes.length + " fonte(s)...");
-  const nFrases = completo ? 10 : 8;
-  const r = compor(assunto, fontes, nFrases, info.permiteAdulto, info.ehAtualidade, anoAtual, opts.excluirFrases || [], completo, ehComparacao, info.ehPessoa);
+  if (fontes.every(f => f.frases.length < 2) && !ehNaoEnciclopedico) {
+    progresso("🌍 Consultando base internacional e traduzindo...");
+    const enArt = await wikiENFallback(assunto);
+    if (enArt && enArt.frases.length) {
+      fontes.push({
+        nome: "Wikipédia EN: " + enArt.titulo,
+        tituloLink: enArt.titulo + " (traduzido)",
+        dominio: "en.wikipedia.org",
+        url: enArt.url,
+        frases: enArt.frases,
+        wiki: true,
+        primario: true,
+        tituloStems: new Set(kr(assunto))
+      });
+    }
+  }
+
+  progresso("🧩 Montando resposta completa e links de referência...");
+  const nFrases = completo ? 14 : 10;
+  let r = compor(assunto, fontes, nFrases, info.permiteAdulto, info.ehAtualidade, anoAtual, opts.excluirFrases || [], completo, ehComparacao, info.ehPessoa, {
+    querLinks,
+    fatoBase: opts.fatoBase || ""
+  });
+
+  if (!r && webFontes.length) {
+    const topLinks = webFontes.slice(0, 6);
+    const textoLinks = "🔗 **Links encontrados para “" + assunto + "”:**\n\n" +
+      topLinks.map((f, i) =>
+        (i + 1) + ". [**" + f.tituloLink.replace(/[\[\]]/g, "") + "** (" + f.dominio + ")](" + f.url + ")" +
+        (f.frases?.[0] ? "\n   " + f.frases[0].slice(0, 220) : "")
+      ).join("\n\n");
+    return {
+      texto: textoLinks,
+      conf: "média",
+      fontes: topLinks.map(f => ({ titulo: f.dominio, url: f.url }))
+    };
+  }
+
   if (!r) {
     if (opts.aprofundar && fontes.length) {
       return {
-        texto: "Esses já são os principais detalhes em português disponíveis nas fontes sobre **" + assunto + "**.\n\nVocê pode abrir os links abaixo ou me perguntar uma dúvida bem específica dentro desse tema que eu respondo direto!",
+        texto: "Esses já são os principais detalhes em português disponíveis nas fontes sobre **" + assunto + "**.\n\n" +
+          webFontes.slice(0, 4).map((f, i) => (i + 1) + ". [" + f.tituloLink + "](" + f.url + ")").join("\n"),
         conf: "média",
-        fontes: webFontes.slice(0, 2).map(f => ({ titulo: f.dominio || f.nome, url: f.url }))
+        fontes: webFontes.slice(0, 4).map(f => ({ titulo: f.dominio || f.nome, url: f.url }))
       };
     }
     throw new Error("irrelevante");
@@ -1082,7 +1230,11 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   const guardou = r.conf !== "baixa" && !info.ehAtualidade && !info.ehOpiniao && !opts.aprofundar;
   if (guardou) saveKB({ q: assunto, resumo: r.texto, at: Date.now() });
 
-  return { texto: r.texto, conf: r.conf, fontes: r.usados.map(i => ({ titulo: fontes[i].dominio || fontes[i].nome, url: fontes[i].url })) };
+  return {
+    texto: r.texto,
+    conf: r.conf,
+    fontes: (r.fontesLinkadas || []).map(f => ({ titulo: f.dominio, url: f.url }))
+  };
 }
 
 export const Saber = { lerTexto, summarize, pesquisaProfunda, buscarConhecimento, isCode, compor, lerLink, urlsEm, web };
