@@ -1,5 +1,5 @@
 /* BACH AI 7.9 — EDITOR ADM BLINDADO, VALIDAÇÃO PRÉ-COMMIT, ROLLBACK & PACOTE .TXT
- * - Atualizado para 52 módulos (inclui #50 auto_reparo.js, #51 raciocinio_ia.js e #52 evolucao_adm.js).
+ * - Atualizado para 56 módulos (inclui leitor_video_web.js, clones_bach.js, buscador_100_sites.js e motor_videos_bach.js).
  * - Corrige /ghconfig com 1 argumento para orientar em vez de dar comando desconhecido.
  * - Valida sintaxe estrutural JS/JSON/HTML, bloqueia segredos antes do GitHub e exporta tudo em .txt.
  */
@@ -65,7 +65,11 @@ export const MODULOS_SITE = [
   "llm.js",
   "auto_reparo.js",
   "raciocinio_ia.js",
-  "evolucao_adm.js"
+  "evolucao_adm.js",
+  "leitor_video_web.js",
+  "clones_bach.js",
+  "buscador_100_sites.js",
+  "motor_videos_bach.js"
 ];
 
 let sessao = null;
