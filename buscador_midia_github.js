@@ -1,10 +1,12 @@
 /* BACH AI 7.9 — BUSCADOR MULTI-SITES FIEL DE VÍDEOS, MÍDIAS, YOUTUBE & GITHUB (Módulo 46)
+ * - Integrado ao motor_videos_bach.js (100 sites + 8 Clones da Bach com verificação real).
  * - Filtro rigoroso de relevância para nunca retornar vídeos aleatórios fora do tema pedido.
  * - Controle de concorrência no r.jina.ai (evita erro 429) + backup CORS via codetabs.
  * - Busca vídeos em vários sites: YouTube, Dailymotion (PT-BR), Vimeo, PeerTube, Internet Archive, Yahoo e DDG.
  */
 
 import { Mente } from "./mente.js?v=78";
+import { buscarVideos100Fieis } from "./motor_videos_bach.js?v=78";
 
 const K_GH_SEARCH = "bach_last_github_search_v1";
 const BT = String.fromCharCode(96).repeat(3);
@@ -180,7 +182,7 @@ function injetarCardsMidiaNoChat(itens) {
         linkPagina.rel = "noopener noreferrer";
         linkPagina.textContent = "Fonte ↗";
         linkPagina.style.cssText = "color:var(--accent2);font-size:12px;font-weight:bold;text-decoration:none;padding:0 4px";
-        top.appendChild(linkPagina);
+        top.append(linkPagina);
       }
 
       card.appendChild(top);
@@ -530,7 +532,7 @@ function limparConsultaYouTube(raw) {
   return b;
 }
 
-async function tratarPedidoYouTube(s, t) {
+async function tratarPedidoYouTube(s, t, opts = {}) {
   const ehPerguntaArquivoVideo = /\b(esse|este|desse|deste|meu|enviei|mandei)\s+v[íi]deo\b|\b(dura[cç][aã]o|resolu[cç][aã]o|escrito|texto|áudio|audio|som)\s+do\s+v[íi]deo\b/i.test(s);
   if (ehPerguntaArquivoVideo) return null;
 
@@ -548,6 +550,30 @@ async function tratarPedidoYouTube(s, t) {
       texto: "🎬 Me diga o tema dos vídeos que você quer assistir (ex.: `vídeos de academia`, `vídeos de jogos` ou `vídeos de receita`)!",
       origem: "🎬 vídeos multi-sites"
     };
+  }
+
+  if (!pediuDM && !pediuVM) {
+    const res100 = await buscarVideos100Fieis(busca, { ...opts, limite: 100, clones: 8 });
+    if (res100?.ok) {
+      if (pediuSoYT) {
+        const ytOnly = (res100.videos || []).filter(v => v.fonte === "YouTube");
+        if (ytOnly.length) {
+          const linksYT = ytOnly.map((v, i) => {
+            const tit = String(v.titulo || "Vídeo").replace(/[\[\]]/g, "").trim();
+            const url = String(v.url || "").replace(/[()]/g, "");
+            return (i + 1) + ". [" + tit + "](" + url + ") — *YouTube • " + v.fidelidade.score + "% fiel*";
+          }).join("\n");
+          return {
+            ...res100,
+            videos: ytOnly,
+            texto: "🎬 **Vídeos verificados no YouTube para “" + busca + "”** (" + ytOnly.length + " fiéis entre **" + res100.totalLidos + " sites**):\n\n" + linksYT + "\n\n✅ Todos testados: abrem no player abaixo!",
+            origem: "📺 YouTube verificado (8 clones)"
+          };
+        }
+      }
+      return res100;
+    }
+    if (res100?.totalLidos > 0 && res100?.texto) return res100;
   }
 
   let videos = [];
@@ -880,7 +906,7 @@ async function buscarAudiosLivres(termo) {
 
 const FILMES_COMERCIAIS_RE = /\b(vingadores|avengers|homem aranha|spider man|batman|superman|avatar|titanic|deadpool|divertida mente|moana|frozen|harry potter|velozes e furiosos|john wick|interestelar|barbie|oppenheimer|coringa|joker|pantera negra|guardioes da galaxia|duna|wicked|gladiador|marvel|disney)\b/;
 
-async function tratarPedidoMidiaBaixar(t, raw) {
+async function tratarPedidoMidiaBaixar(t, raw, opts = {}) {
   if (/\btorrent\b/i.test(t)) {
     return {
       texto: "⚖️ **Sobre torrents:**\n\n• **Não busco nem indico torrents piratas** de conteúdos protegidos.\n• Para **mídias livres e legais**, peça ex.: `baixar filme chaplin` ou `baixar musica lo-fi`!",
@@ -949,7 +975,11 @@ async function tratarPedidoMidiaBaixar(t, raw) {
   if (ehFilme && FILMES_COMERCIAIS_RE.test(norm(termoBruto))) {
     return { texto: "🎬 **“" + termoBruto + "”** é protegido por direitos autorais — disponível oficialmente em **Disney+**, **Netflix**, **Prime Video**, **Max** ou **YouTube Filmes**.", origem: "🎬 filmes" };
   }
+
   const buscaVid = termoBruto || "natureza espaco";
+  const res100 = await buscarVideos100Fieis(buscaVid, { ...opts, limite: 100, clones: 8 });
+  if (res100?.ok || res100?.totalLidos > 0) return res100;
+
   const videos = await buscarVideosTodosSites(buscaVid);
   if (videos.length) {
     return {
@@ -962,7 +992,7 @@ async function tratarPedidoMidiaBaixar(t, raw) {
   return { texto: (ehFilme ? "🎬" : "🎥") + " Não encontrei vídeos fiéis ao tema **“" + buscaVid + "”** no momento.", origem: ehFilme ? "🎬 filmes" : "🎥 vídeos" };
 }
 
-async function handle(raw) {
+async function handle(raw, opts = {}) {
   const s = String(raw || "").trim();
   if (!s || s.length > 500) return null;
   const t = norm(s);
@@ -971,10 +1001,10 @@ async function handle(raw) {
   const gh = await tratarPedidoGitHub(s, t);
   if (gh) return gh;
 
-  const yt = await tratarPedidoYouTube(s, t);
+  const yt = await tratarPedidoYouTube(s, t, opts);
   if (yt) return yt;
 
-  const midia = await tratarPedidoMidiaBaixar(t, s);
+  const midia = await tratarPedidoMidiaBaixar(t, s, opts);
   if (midia) return midia;
 
   return null;
