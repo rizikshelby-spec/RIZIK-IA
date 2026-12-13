@@ -149,7 +149,7 @@ assert.equal(
 );
 const saidaRag = Arquivos.comando("/rag bateria moto multimetro");
 assert.match(saidaRag, /fonte 1/);
-assert.match(saidaRag, /caracteres \\d+–\\d+/);
+assert.match(saidaRag, /caracteres \d+–\d+/);
 assert.match(saidaRag, /guardado localmente em/);
 assert.match(saidaRag, /relevância lexical/);
 
@@ -159,7 +159,7 @@ const documentoLongo = {
   nome: "manual-longo.txt",
   pasta: "Teste",
   tipo: "texto",
-  texto: filler + "\nRegistro final: solenoide zirconita geodesico.",
+  texto: "  \n" + filler + "\nRegistro final: solenoide zirconita geodesico.  ",
   resumo: "",
   tamanho: filler.length + 50,
   em: 4
