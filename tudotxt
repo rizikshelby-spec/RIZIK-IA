@@ -1859,3 +1859,35 @@ Data: 13/12/2026
 - Negativas, perguntas completas, descrições e opções de assunto anterior não podem ser interpretadas como seleção.
 - A prioridade do seletor genérico sobre respostas especializadas permanece, evitando que "no celular" dispare prematuramente uma explicação longa.
 
+
+
+BACH AI — EXCLUSÃO SEGURA NA CENTRAL ADM
+Data: 13/12/2026
+
+FALHAS IDENTIFICADAS
+- O botão de lixeira de cada erro apagava sem confirmação, embora as ações em lote já pedissem confirmação.
+- ErrosADM.excluir(), excluirVarios() e limparTudo() podiam indicar sucesso sem persistência quando o armazenamento local falhava.
+- registrar() podia retornar o item e enviar remotamente mesmo quando a gravação local falhava.
+
+ARQUIVOS ALTERADOS
+1. erros_adm.js
+- gravar() agora retorna sucesso/falha explícitos.
+- excluir(id) e excluirVarios(ids) retornam quantidade removida; retornam -1 quando não foi possível persistir e 0 quando nada foi removido.
+- limparTudo() retorna booleano e não oculta erro de remoção.
+- registrar() só confirma/retorna o registro e só tenta envio remoto depois que a gravação local foi concluída.
+
+2. index.html
+- Exclusão individual da Central ADM agora pede confirmação explícita.
+- Exclusão individual, múltipla e total informam falha de persistência e não atualizam a interface como se tivessem sido concluídas.
+
+3. scripts/testar_erros_adm_exclusao.mjs (novo)
+- Testa remoção individual, múltipla, total, ID inexistente, falha de setItem/removeItem, registro não persistido e presença de confirmação na interface.
+- Teste usa storage simulado e não substitui validação manual no Safari/iPhone.
+
+4. .github/workflows/validar-bach.yml
+- Inclui o novo teste de exclusão segura da Central ADM no pipeline Node 24/26.
+
+LIMITES E PENDÊNCIAS
+- ErrosADM continua usando localStorage; não há lixeira/undo persistente nem sincronização transacional entre abas.
+- Exclusões de erros e arquivos não têm ainda trilha de auditoria assinada/imutável.
+- Rollback e auto-evolução ADM ainda precisam ser auditados para falhas parciais, repetição idempotente, confirmação por arquivo/efeito e recuperação depois de interrupção.
