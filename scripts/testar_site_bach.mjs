@@ -69,6 +69,7 @@ try {
   if (!response || !response.ok()) failures.push("Página pública não respondeu com HTTP 2xx.");
   await page.locator("#entrada").waitFor({ state: "visible", timeout: 30000 });
   await page.locator("#enviar").waitFor({ state: "visible" });
+  await page.waitForFunction(() => typeof document.querySelector("#enviar")?.onclick === "function", { timeout: 45000 });
 
   for (const selector of ["#chat", "#audioRec", "#mic", "#seletor"]) {
     if (await page.locator(selector).count() !== 1) failures.push("Elemento ausente ou duplicado: " + selector);
@@ -152,7 +153,7 @@ try {
 
   await page.locator("#mic").click();
   const micStatus = (await page.locator("#statusTexto").innerText()).trim();
-  if (!micStatus.includes("transcrição de áudio própria")) failures.push("O botão de ditado não informou corretamente que a transcrição local própria ainda não existe.");
+  if (!micStatus.includes("transcrever sem enviar áudio")) failures.push("O botão de ditado não explicou corretamente o fluxo de transcrição local e privacidade.");
 
   let audioDiagnostic = "não executado";
   try {
