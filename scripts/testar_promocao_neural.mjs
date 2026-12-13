@@ -86,7 +86,7 @@ assert.equal(invalida.accepted, false);
 assert.equal(invalida.status, "rejected-invalid-candidate");
 
 const trainer = fs.readFileSync(new URL("../treinar_neural.mjs", import.meta.url), "utf8");
-assert.ok(trainer.includes('import { avaliarPromocaoNeural } from "./promocao_neural.mjs"'));
+assert.ok(trainer.includes("import { avaliarPromocaoNeural } from " + JSON.stringify("./promocao_neural.mjs")));
 assert.ok(trainer.includes("const promocao=avaliarPromocaoNeural("));
 assert.ok(trainer.includes("if(promocao.accepted)"));
 assert.ok(trainer.includes("Promoção rejeitada: os pesos anteriores foram preservados."));
