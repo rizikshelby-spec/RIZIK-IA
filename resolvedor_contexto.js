@@ -161,11 +161,8 @@ function resolver(raw, ctx = {}) {
     }
   }
 
-  // 2.5) Resposta curta de contexto para estudo/programação
-  const respProg = resolverRespostaCurtaProgramacaoOuEstudo(t, est);
-  if (respProg) return respProg;
-
-  // 3) Escolha por nome da opção ou por ordinal quando a IA ofereceu opções
+  // 2.5) Se a BACH acabou de oferecer opções explícitas, resolva a escolha primeiro.
+  // Assim, "no celular" seleciona o rótulo oferecido em vez de disparar uma resposta genérica.
   if (est.opcoesOferecidas?.length >= 2) {
     const optNome = encontrarOpcaoPorNome(t, est.opcoesOferecidas);
     if (optNome) {
@@ -183,6 +180,10 @@ function resolver(raw, ctx = {}) {
       return { reescrever: est.opcoesOferecidas[0] };
     }
   }
+
+  // 3) Sem opções explícitas pendentes, use respostas curtas especializadas.
+  const respProg = resolverRespostaCurtaProgramacaoOuEstudo(t, est);
+  if (respProg) return respProg;
 
   // 4) Seleção de item de lista numerada apenas para catálogos reais
   if (est.itensLista?.length >= 2 && /^(recomendacao|culinaria|github|youtube)$/.test(est.ultimaAcao)) {
