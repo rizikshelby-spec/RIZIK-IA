@@ -11,7 +11,7 @@ const KEY_SESSION = "bach_session_state_v1";
 const PROIBIDAS = new Set(["__proto__", "constructor", "prototype"]);
 const LIMITES_MEMORIA = Object.freeze({
   factos: 200, chave: 80, valor: 400, exemplos: 2000,
-  pergunta: 400, resposta: 2500, sinonimos: 500,
+  pergunta: 400, resposta: 2500, exemplosTexto: 300000, sinonimos: 500,
   notas: 500, nota: 300, topicos: 300, topico: 80,
   listaPerfil: 50, itemPerfil: 80, backupChars: 500000
 });
@@ -38,13 +38,13 @@ const BASE = {
   version: 16
 };
 
-function limparObjPlano(src, maxValLen = 500, maxItens = 200) {
+function limparObjPlano(src, maxValLen = 500, maxItens = 200, bloquearChavesSensíveis = false) {
   const out = {};
   if (!src || typeof src !== "object" || Array.isArray(src)) return out;
   let aceitos = 0;
   for (const k of Object.keys(src)) {
     if (aceitos >= maxItens) break;
-    if (!k || k.length > LIMITES_MEMORIA.chave || PROIBIDAS.has(k) || ehDadoSensivel(k)) continue;
+    if (!k || k.length > LIMITES_MEMORIA.chave || PROIBIDAS.has(k) || (bloquearChavesSensíveis && ehChaveSensivel(k))) continue;
     const v = src[k];
     if (typeof v === "string" && !ehDadoSensivel(v)) { out[k] = v.slice(0, maxValLen); aceitos++; }
     else if (typeof v === "number" && Number.isFinite(v)) { out[k] = v; aceitos++; }
@@ -71,20 +71,29 @@ function limparListaTexto(lista, maxItens, maxLen) {
 
 function limparExemplos(lista) {
   if (!Array.isArray(lista)) return [];
-  const saida = [];
+  const candidatos = [];
   for (const item of lista.slice(-LIMITES_MEMORIA.exemplos)) {
     if (!item || typeof item !== "object" || Array.isArray(item)) continue;
     const question = textoMemoriaSeguro(item.question, LIMITES_MEMORIA.pergunta);
     const answer = textoMemoriaSeguro(item.answer, LIMITES_MEMORIA.resposta);
     if (!question || !answer) continue;
-    const existente = saida.findIndex(x => normalize(x.question) === normalize(question));
     const limpo = {
       question, answer,
       updatedAt: Number.isFinite(item.updatedAt) && item.updatedAt > 0 ? item.updatedAt : 0,
       uses: Number.isFinite(item.uses) && item.uses >= 0 ? Math.floor(item.uses) : 0
     };
-    if (existente >= 0) saida[existente] = limpo;
-    else saida.push(limpo);
+    const existente = candidatos.findIndex(x => normalize(x.question) === normalize(question));
+    if (existente >= 0) candidatos[existente] = limpo;
+    else candidatos.push(limpo);
+  }
+  const saida = [];
+  let caracteres = 0;
+  for (let i = candidatos.length - 1; i >= 0; i--) {
+    const item = candidatos[i];
+    const custo = item.question.length + item.answer.length;
+    if (caracteres + custo > LIMITES_MEMORIA.exemplosTexto) continue;
+    saida.unshift(item);
+    caracteres += custo;
   }
   return saida.slice(-LIMITES_MEMORIA.exemplos);
 }
@@ -127,7 +136,7 @@ function load() {
     const s = JSON.parse(localStorage.getItem(KEY));
     if (s && typeof s === "object" && !Array.isArray(s)) {
       const perfil = s.profile && typeof s.profile === "object" && !Array.isArray(s.profile) ? s.profile : {};
-      const facts = limparObjPlano(s.facts, LIMITES_MEMORIA.valor, LIMITES_MEMORIA.factos);
+      const facts = limparObjPlano(s.facts, LIMITES_MEMORIA.valor, LIMITES_MEMORIA.factos, true);
       const humor = Number.isFinite(perfil.humorScore) ? Math.max(-4, Math.min(4, perfil.humorScore)) : 0;
       return {
         ...BASE,
@@ -148,7 +157,7 @@ function load() {
           age: Number.isInteger(perfil.age) && perfil.age >= 1 && perfil.age <= 120 ? perfil.age : null,
           profession: textoMemoriaSeguro(perfil.profession, 80) || null,
           workShift: textoMemoriaSeguro(perfil.workShift, 80) || null,
-          favorites: limparObjPlano(perfil.favorites, 80, 20),
+          favorites: limparObjPlano(perfil.favorites, 80, 20, true),
           humorScore: humor,
           interactions: Number.isFinite(perfil.interactions) ? Math.max(0, Math.floor(perfil.interactions)) : 0
         },
@@ -415,18 +424,28 @@ function ehSegredo(texto) {
   return reCmd.test(s) || reTok.test(s) || /@rizik2442/i.test(s);
 }
 
+function ehChaveSensivel(chave) {
+  const s = String(chave || "")
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[_-]+/g, " ")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+  return /(?:^| )(?:e mail|email|telefone|celular|phone|mobile|cpf|cnpj|senha|password|passcode|token|api key|secret|private key|cartao|credit card)(?:$| )/.test(s);
+}
+
 function ehDadoSensivel(texto) {
   const s = String(texto || "").trim();
   if (!s) return false;
-  const campo = s.replace(/([a-z])([A-Z])/g, "$1 $2");
   return ehSegredo(s) ||
-    /\b(?:e-?mail|telefone|celular|cpf|cart[aã]o|senha|password|passcode|token|api[_ -]?key|chave privada|secret)\b/i.test(campo) ||
     /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i.test(s) ||
     /\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/.test(s) ||
     /(?:\+?55\s*)?(?:\(?\d{2}\)?[ .-]?)9?\d{4}[ .-]?\d{4}\b/.test(s) ||
     /\b(?:\d[ -]?){13,19}\b/.test(s) ||
-    /\b(?:senha|password|passcode|api[_ -]?key|chave privada|secret)\s*(?::|=)\s*\S{4,}/i.test(s) ||
-    /\b(?:minha senha|meu token|minha chave privada|my password|my token)\s+(?:é|e|is)\s+\S{4,}/i.test(s);
+    /\b(?:e-?mail|telefone|celular|cpf|cart[aã]o|senha|password|passcode|token|api[_ -]?key|chave privada|secret)\s*(?:é|e|:|=)\s*\S{4,}/i.test(s) ||
+    /\b(?:meu|minha|seu|sua)\s+(?:e-?mail|telefone|celular|cpf|senha|password|token|chave privada)\s+(?:é|e|:|=)\s*\S{4,}/i.test(s);
 }
 
 function learn(q, a) {
@@ -434,19 +453,28 @@ function learn(q, a) {
   a = String(a || "").trim().slice(0, LIMITES_MEMORIA.resposta);
   if (!q || !a || ehDadoSensivel(q) || ehDadoSensivel(a)) return false;
   const key = applySyn(q);
-  const i = data.examples.findIndex(x => applySyn(x.question) === key);
+  const anteriores = data.examples;
+  const novaLista = [...data.examples];
+  let indice = novaLista.findIndex(x => applySyn(x.question) === key);
   const item = {
     question: q,
     answer: a,
     updatedAt: Date.now(),
-    uses: i >= 0 ? data.examples[i].uses || 0 : 0
+    uses: indice >= 0 ? novaLista[indice].uses || 0 : 0
   };
-  if (i >= 0) data.examples[i] = item;
-  else {
-    if (data.examples.length >= LIMITES_MEMORIA.exemplos) data.examples.shift();
-    data.examples.push(item);
+  if (indice >= 0) novaLista[indice] = item;
+  else { novaLista.push(item); indice = novaLista.length - 1; }
+
+  const tamanho = () => novaLista.reduce((soma, x) => soma + x.question.length + x.answer.length, 0);
+  while (novaLista.length > LIMITES_MEMORIA.exemplos || tamanho() > LIMITES_MEMORIA.exemplosTexto) {
+    const remover = indice === 0 ? (novaLista.length > 1 ? 1 : -1) : 0;
+    if (remover < 0) return false;
+    novaLista.splice(remover, 1);
+    if (remover < indice) indice--;
   }
-  save();
+  if (indice < 0 || !novaLista[indice] || applySyn(novaLista[indice].question) !== key) return false;
+  data.examples = novaLista;
+  if (!save()) { data.examples = anteriores; return false; }
   return true;
 }
 
@@ -473,7 +501,7 @@ function forget(q) {
 function remember(k, v, source = "user_explicit") {
   if (typeof k !== "string") return false;
   const key = k.trim();
-  if (!key || key.length > LIMITES_MEMORIA.chave || PROIBIDAS.has(key) || ehDadoSensivel(key)) return false;
+  if (!key || key.length > LIMITES_MEMORIA.chave || PROIBIDAS.has(key) || ehChaveSensivel(key)) return false;
   let valor = v;
   if (typeof valor === "string") {
     valor = valor.trim().slice(0, LIMITES_MEMORIA.valor);
@@ -936,7 +964,7 @@ function importarMemoriaSegura(d) {
       if (e && typeof e === "object" && typeof e.question === "string" && typeof e.answer === "string") learn(e.question, e.answer);
     }
   }
-  const fatosImportados = limparObjPlano(d.facts, LIMITES_MEMORIA.valor, LIMITES_MEMORIA.factos);
+  const fatosImportados = limparObjPlano(d.facts, LIMITES_MEMORIA.valor, LIMITES_MEMORIA.factos, true);
   for (const [chave, valor] of Object.entries(fatosImportados)) remember(chave, valor, "imported_backup");
 
   if (d.synonyms && typeof d.synonyms === "object" && !Array.isArray(d.synonyms)) {
@@ -967,7 +995,7 @@ function importarMemoriaSegura(d) {
     if (profession) data.profile.profession = profession;
     if (workShift) data.profile.workShift = workShift;
     if (Number.isInteger(d.profile.age) && d.profile.age >= 1 && d.profile.age <= 120) data.profile.age = d.profile.age;
-    Object.assign(data.profile.favorites, limparObjPlano(d.profile.favorites, 80, 20));
+    Object.assign(data.profile.favorites, limparObjPlano(d.profile.favorites, 80, 20, true));
   }
 
   save();
