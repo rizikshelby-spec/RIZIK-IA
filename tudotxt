@@ -2383,3 +2383,10 @@ VALIDAÇÃO
 - CI anterior aprovou Node 24 e 26 no SHA 7b6c87d70f4895a6e83613818e38fb97449cb5fa, antes da alteração de TTL.
 - A nova rodada de CI ainda precisa validar os commits desta melhoria.
 - sessionStorage continua sendo acessível por scripts da mesma origem. A solução forte é backend/GitHub App com credencial server-side e autorização no servidor; expiração no cliente é defesa adicional, não substituto.
+
+
+CORREÇÃO DO TESTE DE ROLLBACK DA LIMPEZA
+- O simulador de falha de removeItem/setItem usava uma expressão booleana que retornava false em vez de lançar a exceção pretendida; por isso o cenário não exercitava rollback.
+- scripts/testar_limpeza_evolucao.mjs foi corrigido para lançar uma exceção de uso único no ponto exato (remoção AutoCorretor e gravação do estado de evolução), permitindo que a restauração subsequente funcione.
+- A regra de produção não foi enfraquecida; o teste agora injeta uma falha real e verifica os quatro valores originais após a tentativa de restauração.
+- CI Node 24/26 do HEAD após esta correção ainda precisa concluir.
