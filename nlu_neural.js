@@ -89,7 +89,7 @@ function setCloudConsent(ativo) {
 
 function enviarParaNuvem({ tipo = "evento", entrada = "", intencao = "", motivo = "" }) {
   const base = getCloudUrl();
-  if (!base || !getCloudConsent() || ehEntradaSensivel(entrada)) return;
+  if (!base || !getCloudConsent() || ehEntradaSensivel(entrada) || ehEntradaSensivel(intencao) || ehEntradaSensivel(motivo)) return;
   const agora = Date.now();
   if (agora - ultimoEnvioNuvem < 2000) return;
   ultimoEnvioNuvem = agora;
