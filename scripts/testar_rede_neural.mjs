@@ -16,9 +16,9 @@ for(const label of INTENCOES){
 }
 const a=dividirDatasetEstratificado(dataset,12345);
 const b=dividirDatasetEstratificado(dataset,12345);
-assert.equal(a.train.length,36);
+assert.equal(a.train.length,48);
 assert.equal(a.validation.length,12);
-assert.equal(a.test.length,24);
+assert.equal(a.test.length,12);
 assert.deepEqual(a,b);
 const key=row=>row[1]+"|"+norm(row[0]);
 const sets=[a.train,a.validation,a.test].map(rows=>new Set(rows.map(key)));
