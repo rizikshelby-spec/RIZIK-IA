@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import { formatarResumoAudio } from "../arquivos.js";
+const resumo = formatarResumoAudio("voz.m4a", 125, 2048);
+assert.match(resumo, /voz\.m4a/);
+assert.match(resumo, /2min 5s/);
+assert.match(resumo, /2\.0 MB/);
+assert.match(resumo, /transcrição automática ainda não está disponível/);
+const desconhecido = formatarResumoAudio("audio.ogg", NaN, 12);
+assert.match(desconhecido, /duração desconhecida/);
+console.log("OK: metadados de áudio e limitações de transcrição são descritos corretamente.");
