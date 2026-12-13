@@ -1,16 +1,20 @@
 import { strict as assert } from "node:assert";
 import { BACHMemory } from "../memoria_contextual.js";
-const brain={
- getProfile:()=>({userName:"Rizik",likes:["Roblox","programação"],dislikes:["respostas inventadas"],projects:["BACH AI"]}),
- searchMemory:()=>[{score:.9,texto:"O projeto BACH não deve usar provedores externos."},{score:.2,texto:"irrelevante"},{score:.99,texto:"sk-12345678901234567890"}],
- getSessionState:()=>({threadLog:[{topic:"Motor generativo",q:"Integração do Transformer"}]})
-};
-const ctx=BACHMemory.buildContext("Como está o projeto?",brain);
-assert.match(ctx,/Rizik/);
-assert.match(ctx,/Roblox/);
-assert.match(ctx,/BACH AI/);
-assert.match(ctx,/não deve usar provedores externos/);
-assert.match(ctx,/Motor generativo/);
-assert.doesNotMatch(ctx,/sk-123456/);
-assert.equal(BACHMemory.buildContext("teste",null),"");
-console.log("BACHMemory: testes de recuperação contextual aprovados.");
+const data=new Map(),storage={getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
+const thread=[
+ {topic:"Projeto BACH AI",q:"Decidimos implementar memória episódica no projeto BACH",at:100},
+ {topic:"Saúde",q:"Quero falar sobre meu diagnóstico e medicamento",at:101},
+ {topic:"Credencial",q:"Configuração sk-12345678901234567890",at:102},
+ {topic:"Conversa casual",q:"Oi tudo bem",at:103}
+];
+const brain={getProfile:()=>({userName:"Rizik",likes:["Roblox","programação"],dislikes:["respostas inventadas"],projects:["BACH AI"]}),searchMemory:()=>[{score:.9,texto:"O projeto BACH não deve usar provedores externos."},{score:.2,texto:"irrelevante"},{score:.99,texto:"sk-12345678901234567890"}],getSessionState:()=>({threadLog:thread})};
+const ctx=BACHMemory.buildContext("Como está o projeto BACH?",brain,{storage});
+assert.match(ctx,/Rizik/);assert.match(ctx,/Roblox/);assert.match(ctx,/BACH AI/);
+assert.match(ctx,/não deve usar provedores externos/);assert.match(ctx,/Episódios anteriores relevantes/i);
+assert.doesNotMatch(ctx,/diagnóstico|medicamento|sk-123456/);
+assert.equal(BACHMemory.listEpisodes({storage}).length,1);
+assert.equal(BACHMemory.captureEpisodes(brain,{storage}),0,"não deve duplicar episódios");
+assert.equal(BACHMemory.retrieveEpisodes("memória episódica BACH",{storage}).length,1);
+assert.equal(BACHMemory.clearEpisodes({storage}),true);assert.equal(BACHMemory.listEpisodes({storage}).length,0);
+assert.equal(BACHMemory.buildContext("teste",null,{storage}),"");
+console.log("BACHMemory: perfil, recuperação episódica, deduplicação e filtros aprovados.");
