@@ -20,7 +20,7 @@ def features(text):
         for n in (3,4,5):
             for i in range(max(0,len(padded)-n+1)): counts["c:"+padded[i:i+n]]+=1
     return counts
-def build_vector_data(texts):
+def build_vector_data(texts, max_features=160):
     raw=[features(text) for text in texts];df=Counter()
     for row in raw: df.update({fnv1a(key) for key in row})
     total=len(raw);vectors=[]
@@ -29,6 +29,8 @@ def build_vector_data(texts):
         for feature,tf in row.items():
             key=fnv1a(feature);idf=math.log(1+(total+1)/(df[key]+1))+1
             weighted[key]=(1+math.log(tf))*idf
+        if max_features and max_features > 0 and len(weighted) > max_features:
+            weighted=dict(sorted(weighted.items(),key=lambda item:item[1],reverse=True)[:max_features])
         norm=math.sqrt(sum(v*v for v in weighted.values()))
         vectors.append({k:round(v/norm,7) for k,v in weighted.items()} if norm else {})
     return vectors,dict(df)
