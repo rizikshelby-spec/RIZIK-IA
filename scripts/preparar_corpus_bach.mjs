@@ -129,6 +129,7 @@ export function prepararCorpus(registros, opcoes = {}) {
   const validos = [];
   const rejeitados = [];
   const hashesVistos = new Map();
+  const idsVistos = new Set();
   let duplicatasRemovidas = 0;
 
   registros.forEach((registro, indice) => {
@@ -143,6 +144,12 @@ export function prepararCorpus(registros, opcoes = {}) {
     }
 
     const item = validacao.registro;
+    if (idsVistos.has(item.id)) {
+      rejeitados.push({ indice, idHash: hash(item.id), motivos: ["id_duplicado"] });
+      continue;
+    }
+    idsVistos.add(item.id);
+
     const duplicado = hashesVistos.get(item.textHash);
     if (duplicado) {
       duplicatasRemovidas++;
