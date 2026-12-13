@@ -1,5 +1,5 @@
 /* BACH AI 7.13 — base de dados, backup completo e exportador .txt alinhado (ADM Blindado).
- * Exporta memórias, conversas, arquivos e o código de todos os 67 módulos.
+ * Exporta memórias, conversas, arquivos e o código de todos os 68 módulos.
  * Segurança: chaves secretas, hashes ADM e configurações sensíveis nunca são exportadas
  * nem podem ser sobrescritas na importação; proteção contra Prototype Pollution.
  */
@@ -24,6 +24,7 @@ export const ARQUIVOS = [
   ["promocao_neural.mjs", "Portão de promoção de checkpoints com comparação pareada e regressões por classe"],
   ["auditoria_cadeia.mjs", "Execução rastreável de cadeias com diagnóstico por etapa e redação de dados"],
   ["handler_sincrono.mjs", "Valida retorno síncrono, rejeita Promise inesperada e observa exceções dos handlers"],
+  ["reconhecimento_voz.mjs", "Controla ciclo de vida do SpeechRecognition, permissões, resultados e eventos atrasados"],
   ["dataset_intencoes.mjs", "Dataset curado de intenções para treino e inferência da rede neural"],
   ["aprendizado.js", "Aprendizado e atualização de exemplos da BACH"],
   ["nlu_neural.js", "Roteamento neural, autoaprendizado por reformulação e sincronização com Cloudflare D1"],
