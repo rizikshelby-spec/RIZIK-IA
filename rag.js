@@ -39,7 +39,8 @@ function searchIndex(data,query,options={}){
   let bm25=0;
   for(const term of unique){const f=freq.get(term)||0;if(!f)continue;const n=Number(df[term])||0,idf=Math.log(1+(N-n+0.5)/(n+0.5));bm25+=idf*(f*(k1+1))/(f+k1*(1-b+b*(Number(doc.length)||1)/avg));}
   let cosine=0;if(qVector&&doc.vector)for(const [key,value] of qVector)cosine+=value*(Number(doc.vector[key])||0);
-  if(bm25>0||cosine>0)results.push({bm25,cosine,doc});
+  let neural=0;if(nVector&&Array.isArray(doc.neural_vector))for(let i=0;i<Math.min(nVector.length,doc.neural_vector.length);i++)neural+=nVector[i]*(Number(doc.neural_vector[i])||0);
+  if(bm25>0||cosine>0||neural>0)results.push({bm25,cosine,neural,doc});
  }
  const maxBM25=Math.max(0,...results.map(x=>x.bm25));
  const score=x=>data.schema_version===3?0.50*x.neural+0.25*x.cosine+0.25*(maxBM25?x.bm25/maxBM25:0):data.schema_version===2?0.58*x.cosine+0.42*(maxBM25?x.bm25/maxBM25:0):x.bm25;
