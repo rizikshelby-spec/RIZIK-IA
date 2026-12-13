@@ -1,0 +1,72 @@
+BACH AI 7.10 — REGISTRO DE ATUALIZAÇÕES
+Data: 13/12/2026
+Repositório: rizikshelby-spec/RIZIK-IA
+Branch: main
+
+OBJETIVO
+Melhorar a entrada, leitura, revisão, geração e estudo de código; aproximar ferramentas existentes de programação, criação de IA, mídia e autoevolução sem substituir o núcleo próprio da BACH AI.
+
+MÓDULOS ALTERADOS
+1. index.html
+- Adicionado botão 📋 para tentar ler a área de transferência após ação explícita do usuário.
+- Adicionado tratamento de colagem para reconhecer mensagens com código e múltiplas linhas.
+- Contexto do último arquivo agora é entregue ao roteador de habilidades.
+- Códigos colados, anexados ou extraídos por OCR recebem cartões com copiar/baixar.
+- A detecção de código também considera trechos menores.
+- Aviso explícito de que OCR pode errar caracteres; usuário deve conferir antes de executar.
+- Atualizada a versão visual para 7.10.
+
+2. programacao_termux.js
+- Adicionada revisão estática do último código recebido (/revisar-codigo).
+- Adicionado estudo guiado (/estudar-codigo).
+- Adicionada geração de exemplos (/codigo fibonacci, calculadora, chatbot e busca de API).
+- Adicionado protótipo local de IA por regras/exemplos (/criar-ia tema), com preview.
+- A revisão não executa o código e identifica padrões de risco, possíveis segredos, imports, funções e sintaxe de JSON/JavaScript quando aplicável.
+- O protótipo gerado é didático e não é apresentado como LLM.
+
+3. arquivos.js
+- OCR agora tenta detectar imagens com código e preserva pontuação, indentação e quebras de linha.
+- O filtro anti-ruído de texto comum não é aplicado ao trecho reconhecido como código.
+- O limite de confiança do OCR continua ativo; OCR não é garantia de transcrição perfeita.
+
+4. registry.js
+- Atualizado o carregamento/cache do módulo programacao_termux.js para a versão 79.
+
+5. editor_adm.js
+- Atualizada a ajuda com os novos comandos do DevEstudio.
+
+6. base.js
+- Atualizada a descrição do módulo de programação e a lista de comandos exportados.
+
+COMANDOS NOVOS
+- /codigo fibonacci
+- /codigo calculadora
+- /codigo chatbot
+- /codigo buscar api
+- /revisar-codigo
+- /estudar-codigo
+- /criar-ia tema
+
+RECURSOS EXISTENTES MANTIDOS
+- /app tema: criação de apps e preview.
+- /executar e /preview: execução JavaScript/HTML no sandbox existente, somente quando solicitado.
+- Pesquisa de vídeos e player: buscador_midia_github.js, motor_videos_bach.js, bach_explorar.html e player em index.html.
+- /evoluir, /autoreparo, /auditar, /diagnostico e /rollback: diagnóstico, propostas de correção e evolução assistida já existentes.
+
+LIMITES E SEGURANÇA
+- Uma página web não pode ler livremente o conteúdo de outra aba. A BACH só recebe esse conteúdo se o usuário copiar/colar, usar o botão de área de transferência quando o navegador permitir, ou anexar arquivo/imagem.
+- O botão de área de transferência pode ser bloqueado por permissões do navegador/iOS; a colagem manual continua disponível.
+- OCR pode confundir caracteres semelhantes (por exemplo: 0/O, 1/l, aspas, chaves e sinais). Conferir antes de usar.
+- Revisão estática não comprova funcionamento e não executa código recebido.
+- Protótipo /criar-ia é classificador didático local, não um modelo de linguagem geral.
+- Nenhum código enviado é publicado no GitHub automaticamente por estas novas funções.
+- Alterações automáticas devem continuar passando por validação, backup e confirmação explícita antes de publicação.
+
+TESTES PENDENTES
+- Testar no iPhone/Safari e em desktop: botão de colar, colagem manual, upload JS/HTML/JSON e cartões copiar/baixar.
+- Testar OCR em capturas de código com tema claro/escuro.
+- Testar /revisar-codigo, /estudar-codigo, /codigo e /criar-ia.
+- Testar /executar e /preview com exemplos confiáveis e verificar player/pesquisa de vídeos.
+- Executar auditoria completa da BACH após a atualização e corrigir qualquer regressão detectada.
+
+Este arquivo registra as mudanças desta atualização; não substitui o pacote completo gerado pelo comando /tudotxt.
