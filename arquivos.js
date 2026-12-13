@@ -100,7 +100,6 @@ function salvarExclusoes(ids) {
 let cacheMemoria = loadLS();
 const idsApagadosLocal = new Set(carregarExclusoes());
 let exclusaoPendente = null;
-const idsApagadosLocal = new Set();
 let idbDisponivel = false;
 let dbPromise = null;
 
@@ -433,13 +432,13 @@ function comando(texto) {
   m = t.match(/^\/confirmar\s+apagar\s+(.+)$/i);
   if (m) {
     const pendente = exclusaoPendente;
-    if (!pendente) return "Não há exclusão pendente. Primeiro use \`/apagar nome_do_arquivo\`.";
+    if (!pendente) return "Não há exclusão pendente. Primeiro use `/apagar nome_do_arquivo`.";
     if (Date.now() - pendente.solicitadoEm > CONFIRMACAO_EXCLUSAO_MS) {
       exclusaoPendente = null;
       return "A confirmação expirou. O arquivo continua salvo; solicite a exclusão novamente.";
     }
     if (normNome(m[1]) !== normNome(pendente.nome)) {
-      return "O nome não corresponde ao arquivo pendente. Para cancelar, use \`/cancelar apagar\`.";
+      return "O nome não corresponde ao arquivo pendente. Para cancelar, use `/cancelar apagar`.";
     }
     const atual = obterTodos().find(x => String(x.id) === pendente.id);
     if (!atual || normNome(atual.nome) !== normNome(pendente.nome)) {
@@ -467,15 +466,15 @@ function comando(texto) {
   m = t.match(/^\/(?:apagar|excluir)\s+(.+)$/i);
   if (m) {
     const q = m[1].trim(), a = achar(q);
-    if (!a) return "Não achei “" + q + "”. Veja os nomes com \`/arquivos\`.";
+    if (!a) return "Não achei “" + q + "”. Veja os nomes com `/arquivos`.";
     exclusaoPendente = {
       id: String(a.id),
       nome: String(a.nome),
       solicitadoEm: Date.now()
     };
     return "⚠️ **Confirmação necessária para excluir um arquivo**\n\nArquivo: **" + a.nome +
-      "**\nPasta: " + a.pasta + "\n\nPara confirmar exatamente este arquivo, envie \`/confirmar apagar " +
-      a.nome + "\`. Para desistir, envie \`/cancelar apagar\`. A confirmação expira em 2 minutos.";
+      "**\nPasta: " + a.pasta + "\n\nPara confirmar exatamente este arquivo, envie `/confirmar apagar " +
+      a.nome + "`. Para desistir, envie `/cancelar apagar`. A confirmação expira em 2 minutos.";
   }
 
   if (/^\/buscar\s*$/i.test(t)) return "Diga a palavra que quer buscar depois de /buscar.";
