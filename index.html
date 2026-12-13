@@ -410,20 +410,26 @@ const falhas = [];
 const modStatus = [];
 async function loadMod(nome, path, opcional = false) {
   let moduleUrl = path;
-  try {
-    // Resolve cada módulo a partir do endereço real da página.
-    // Isso evita imports relativos inválidos em páginas GitHub Pages e subpastas.
-    moduleUrl = new URL(path, document.baseURI).href;
-    const m = await import(moduleUrl);
-    modStatus.push({ nome, ok: true, url: moduleUrl });
-    return m;
-  } catch (e) {
-    console.error("Erro ao carregar módulo " + nome + " em " + moduleUrl, e);
-    const detalhe = (e && e.message) ? e.message : "erro desconhecido";
-    if (!opcional) falhas.push(nome + " (" + detalhe + ")");
-    modStatus.push({ nome, ok: false, url: moduleUrl, erro: detalhe });
-    return {};
+  let ultimoErro = null;
+  // Uma falha transitória HTTP do Pages/CDN não deve derrubar um único módulo.
+  for (let tentativa = 0; tentativa < 3; tentativa++) {
+    try {
+      const base = new URL(path, document.baseURI);
+      if (tentativa) base.searchParams.set("bach_retry", String(tentativa) + "-" + Date.now());
+      moduleUrl = base.href;
+      const m = await import(moduleUrl);
+      modStatus.push({ nome, ok: true, url: moduleUrl, tentativa: tentativa + 1 });
+      return m;
+    } catch (e) {
+      ultimoErro = e;
+      if (tentativa < 2) await new Promise(resolve => setTimeout(resolve, 350 * (tentativa + 1)));
+    }
   }
+  console.error("Erro ao carregar módulo " + nome + " em " + moduleUrl, ultimoErro);
+  const detalhe = (ultimoErro && ultimoErro.message) ? ultimoErro.message : "erro desconhecido";
+  if (!opcional) falhas.push(nome + " (" + detalhe + ")");
+  modStatus.push({ nome, ok: false, url: moduleUrl, erro: detalhe });
+  return {};
 }
 
 const [
@@ -445,7 +451,7 @@ const [
   loadMod("registry.js", "./registry.js?v=80"),
   loadMod("llm.js", "./llm.js?v=87"),
   loadMod("cerebro_avancado.js", "./cerebro_avancado.js?v=79"),
-  loadMod("autocorretor.js", "./autocorretor.js?v=79"),
+  loadMod("autocorretor.js", "./autocorretor.js?v=80"),
   loadMod("revisor.js", "./revisor.js?v=79"),
   loadMod("editor_adm.js", "./editor_adm.js?v=79"),
   loadMod("erros_adm.js", "./erros_adm.js?v=79"),
