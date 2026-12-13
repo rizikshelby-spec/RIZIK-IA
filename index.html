@@ -440,7 +440,7 @@ const [
   mBrain, mSaber, mProg, mArq, mMente, mFatos,
   mConv, mDic, mHist, mBase, mReg, mLLM, mAv,
   mAuto, mRev, mEd, mErros, mVoz, mExec, mNeural, mNLU, mFusao, mUniv,
-  mDST, mRes, mConst, mReparo, mRac, mEvol, mMidia, mPrev
+  mDST, mRes, mConst, mReparo, mRac, mEvol, mMidia, mPrev, mSpeech
 ] = await Promise.all([
   loadMod("brain.js", "./brain.js?v=84"),
   loadMod("saber.js", "./saber.js?v=84"),
@@ -472,7 +472,8 @@ const [
   loadMod("raciocinio_ia.js", "./raciocinio_ia.js?v=84"),
   loadMod("evolucao_adm.js", "./evolucao_adm.js?v=84", true),
   loadMod("buscador_midia_github.js", "./buscador_midia_github.js?v=84", true),
-  loadMod("previews.js", "./previews.js?v=84")
+  loadMod("previews.js", "./previews.js?v=84"),
+  loadMod("reconhecimento_voz.mjs", "./reconhecimento_voz.mjs?v=84")
 ]);
 
 const RizikBrain = mBrain.RizikBrain || { think: () => ({ handled: false }), learn: () => {}, remember: () => {}, recall: () => null, logTopic: () => {}, getRecentTopics: () => [], getProfile: () => ({}), getStats: () => ({ examples: 0, synonyms: 0, facts: 0, notes: 0 }), searchMemory: () => [], updateTone: () => ({ mood: "neutro", score: 0 }), getMood: () => ({ mood: "neutro", score: 0, humorAllowed: false }), getSessionState: () => ({}), updateSessionState: () => ({}), resetSessionState: () => {} };
@@ -3107,15 +3108,45 @@ seletor.onchange = () => {
   entrada.focus();
 };
 
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition; let rec = null;
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const reconhecimentoVoz = mSpeech.criarControladorReconhecimentoVoz?.({
+  Recognition: SR,
+  lang: "pt-BR",
+  maxChars: 8000,
+  onTranscript: evento => {
+    if (typeof evento.text !== "string") return;
+    entrada.value = evento.text;
+    ajustar();
+  },
+  onState: evento => {
+    const mic = $("mic");
+    const ativo = evento.state === "starting" || evento.state === "recording";
+    mic.classList.toggle("gravando", ativo);
+    mic.setAttribute("aria-pressed", String(ativo));
+    mic.title = evento.lastError?.message || (ativo ? "Ouvindo em português" : "Falar");
+    if (evento.lastError) {
+      statusTempo.textContent = "🎙️ " + evento.lastError.message;
+    } else if (evento.state === "recording") {
+      statusTempo.textContent = "🎙️ Ouvindo… toque novamente para encerrar.";
+    } else if (evento.state === "idle") {
+      statusTempo.textContent = "";
+      if (entrada.value.trim()) entrada.focus();
+    } else if (evento.state === "starting") {
+      statusTempo.textContent = "🎙️ Preparando o microfone…";
+    }
+  }
+}) || null;
 $("mic").onclick = () => {
-  if (!SR) { falar("Seu navegador não tem reconhecimento de voz. Tente no Chrome.", "bot", "", true); return; }
-  if (rec) { rec.stop(); return; }
-  rec = new SR(); rec.lang = "pt-BR"; rec.interimResults = true; $("mic").classList.add("gravando");
-  rec.onresult = e => { entrada.value = [...e.results].map(r => r[0].transcript).join(" "); ajustar(); };
-  rec.onend = () => { rec = null; $("mic").classList.remove("gravando"); if (entrada.value.trim()) entrada.focus(); };
-  rec.onerror = () => { rec = null; $("mic").classList.remove("gravando"); };
-  rec.start();
+  if (!reconhecimentoVoz) {
+    statusTempo.textContent = "🎙️ Reconhecimento de voz indisponível neste navegador.";
+    return;
+  }
+  const resultado = reconhecimentoVoz.toggle();
+  if (!resultado.ok && resultado.reason === "start-failed") {
+    statusTempo.textContent = "🎙️ " + (resultado.error?.message || "Não foi possível iniciar o microfone.");
+  } else if (!resultado.ok && resultado.reason === "unsupported") {
+    statusTempo.textContent = "🎙️ Este navegador não oferece reconhecimento de voz.";
+  }
 };
 botao.onclick = enviar;
 entrada.addEventListener("input", ajustar);
