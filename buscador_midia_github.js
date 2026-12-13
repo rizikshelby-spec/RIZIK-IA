@@ -5,8 +5,8 @@
  * - Busca vídeos em vários sites: YouTube, Dailymotion (PT-BR), Vimeo, PeerTube, Internet Archive, Yahoo e DDG.
  */
 
-import { Mente } from "./mente.js?v=78";
-import { buscarVideos100Fieis } from "./motor_videos_bach.js?v=78";
+import { Mente } from "./mente.js?v=84";
+import { buscarVideos100Fieis } from "./motor_videos_bach.js?v=84";
 
 const K_GH_SEARCH = "bach_last_github_search_v1";
 const BT = String.fromCharCode(96).repeat(3);
