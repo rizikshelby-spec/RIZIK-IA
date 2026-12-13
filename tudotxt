@@ -249,3 +249,82 @@ COMPLEMENTO DA PESQUISA — DADOS, COMPUTE E PÓS-TREINAMENTO
 - Referências consultadas: paper Transformer 2017 (Google Research/NeurIPS), Common Crawl, Hugging Face TRL e NIST AI RMF GenAI Profile.
 - Auditoria de CI: o validador estático passou, mas o teste do aprendizado falhou por um caso de teste inválido: usava "Oi" (2 caracteres), enquanto a curadoria corretamente exige mínimo de 3. Ajustado o exemplo de teste para "Oi BACH"; módulo de produção não precisou ser alterado por esse erro.
 - Nova execução de CI será consultada antes de declarar aprovação.
+
+
+BACH AI 7.13 — NÚCLEO NEURAL COMPARTILHADO, TREINO E TESTE INDEPENDENTE
+Data: 13/12/2026
+
+OBJETIVO
+Corrigir a incompatibilidade entre os pesos produzidos pelo treinador e a rede que roda no navegador, tornar o treinamento reproduzível e medir a generalização em dados que não entram no treino.
+
+ARQUIVOS/MÓDULOS NOVOS OU ALTERADOS
+1. neural_core.mjs (novo)
+- Núcleo compartilhado pelo Node.js e navegador.
+- Define arquitetura 384 entradas → 64 unidades ocultas → 12 classes.
+- Centraliza normalização, hashing, vetorização, recursos de palavras/bigramas/trigramas e divisão estratificada.
+- Evita que treinamento e inferência transformem o mesmo texto em vetores diferentes.
+
+2. treinar_neural.mjs
+- Passa a importar o encoder compartilhado.
+- Gera pesos no formato compatível com rede_neural.js.
+- Separa treino, validação e teste; o holdout persistente não volta ao conjunto de treino.
+- Seleciona o melhor checkpoint pela validação e aplica early stopping.
+- Faz curadoria de amostras e rejeita entradas com padrões comuns de segredos/dados administrativos.
+- Gera métricas por classe, precisão, recall, macro-F1, weighted-F1, matriz de confusão, losses e hash dos dados.
+
+3. rede_neural.js
+- Usa o mesmo encoder do treinador.
+- Valida dimensões e featureSpec antes de aceitar pesos.
+- Exibe separadamente métricas de treino, validação e teste independente.
+- Treino local invalida métricas de holdout antigas, para não apresentar resultados desatualizados como se ainda fossem válidos.
+
+4. scripts/testar_rede_neural.mjs (novo)
+- Testa arquitetura, normalização, determinismo, divisão estratificada e ausência de sobreposição entre treino, validação e teste.
+- Inclui testes de privacidade para garantir que o holdout não seja absorvido no dataset de treino.
+
+5. .github/workflows/validar-bach.yml
+- Executa validação estática, testes do aprendizado curado e testes do núcleo neural.
+
+6. .github/workflows/treinar-bach.yml
+- Executa testes antes de treinar.
+- Dispara em alterações relevantes, por agenda ou manualmente.
+- Ignora commits que alteram apenas os artefatos de treino.
+- Usa grupo de concorrência para cancelar execuções antigas e evitar vários treinamentos simultâneos/publicações concorrentes.
+
+7. index.html
+- Atualiza cache do núcleo neural compartilhado.
+- Versão visual atualizada para 7.13 em commits anteriores desta mesma etapa.
+
+8. ARQUITETURA_IA_BACH.md
+- Registra a arquitetura real, a falha de compatibilidade, a correção e as limitações de avaliação.
+
+9. Artefatos gerados pelo treinamento
+- dataset_holdout.json: conjunto fixo de validação e teste.
+- pesos_neurais.json: pesos compatíveis com a arquitetura e métricas separadas.
+- relatorio_treinamento.json: relatório detalhado de avaliação.
+- dataset_neural.json: somente dados de treino.
+
+TESTES E RESULTADOS CONFIRMADOS NO GITHUB ACTIONS
+- Validação estática e testes da rede neural concluídos com sucesso no commit 26bd0298.
+- Treinamento executado com sucesso no commit 6c5e687b.
+- Publicação dos pesos/datasets/relatório concluída no commit e847d744.
+- Arquitetura avaliada: 384 → 64 → 12.
+- Amostras: treino 210; validação 36; teste 36.
+- Acurácia: treino 100%; validação 83,33%; teste independente 69,44%.
+- Macro-F1 no teste: 0,669.
+- A avaliação independente é pequena: apenas três exemplos de teste por classe. A classe recomendacao acertou 0 de 3. Isso evidencia que a base precisa crescer e ficar mais diversa; não declarar que a rede já tem inteligência geral.
+- Houve duas execuções de treino concorrentes que falharam ao tentar publicar ao mesmo tempo; uma execução final publicou com sucesso. Foi adicionada concorrência ao workflow para evitar repetição desse conflito.
+
+LIMITES TÉCNICOS
+- Esta rede é uma MLP classificadora de intenções; não é Transformer nem LLM generativo.
+- O teste independente mede apenas as 12 classes atuais e não prova competência ampla em programação, ciência, conversa ou raciocínio.
+- Acurácia de treino alta não substitui teste externo; priorizar ampliação curada e diversificada da base.
+- A publicação no GitHub não equivale a atualização automática de um modelo de linguagem geral.
+- Testes manuais no Safari/iPhone continuam necessários para verificar o carregamento real dos novos pesos e a experiência da interface.
+
+PRÓXIMAS ETAPAS
+1. Ampliar cada classe com exemplos independentes, variados e revisados.
+2. Criar um conjunto de teste maior e estável, sem reutilização em treino.
+3. Medir matriz de confusão e desempenho por classe a cada versão.
+4. Validar o carregamento dos pesos no Safari/iPhone.
+5. Continuar auditoria dos módulos de programação, leitura de arquivos/código, geração de apps, pesquisa e vídeos sem substituir o núcleo próprio BACH AI.
