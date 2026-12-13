@@ -1820,3 +1820,22 @@ VALIDAÇÃO E LIMITES
 - O teste mockado não substitui teste manual com IndexedDB/Safari/iPhone, várias abas abertas, fechamento inesperado entre gravações e falha de quota real.
 - O fluxo agora exige confirmação por comando dedicado; ainda não é um gate universal para todas as ações do sistema.
 - Próximo trabalho: auditar apagamento de conversas, exclusão de erros ADM, rollback, publicação GitHub, acesso a rede e comandos administrativos. Cada efeito deve ter escopo, autorização, confirmação adequada, registro e resultado verificável.
+
+BACH AI — PRIORIDADE DE ESCOLHA DE OPÇÕES NO RESOLVEDOR DE CONTEXTO
+Data: 13/12/2026
+
+FALHA IDENTIFICADA
+- O resolvedor continha um caminho especializado para respostas como "no celular" durante conversas sobre programação.
+- Quando a BACH perguntava "No celular ou no computador?", esse caminho especializado podia ser executado antes do seletor de opções; a resposta era transformada em uma explicação longa em vez de registrar a escolha "No celular".
+
+CORREÇÃO
+1. resolvedor_contexto.js
+- Antes de aplicar uma resposta especializada de estudo/programação, verifica se o texto corresponde a uma das opções oferecidas na pergunta anterior.
+- Se houver uma correspondência única, devolve o controle ao seletor genérico, que reescreve para a opção exata apresentada.
+- Sem opções oferecidas, os caminhos especializados ("no celular", "no computador", "do zero") continuam disponíveis.
+- Negação, pergunta completa e frase descritiva continuam fora do seletor, conforme as regras existentes.
+
+VALIDAÇÃO
+- scripts/testar_resolvedor_contexto.mjs já cobre opção exata, opção composta reconhecida por palavra distintiva, ordinal, escolha afirmativa, negação, pergunta, descrição e mudança de assunto.
+- A alteração foi feita para corrigir a ordem de prioridade, não para relaxar o reconhecimento de escolhas.
+- A confirmação final depende do CI Node 24/26 no commit atual.
