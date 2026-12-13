@@ -116,7 +116,7 @@ def train(args):
             batch=train_pairs[start:start+args.batch]
             c=torch.tensor([x[0] for x in batch],device=device)
             p=torch.tensor([x[1] for x in batch],device=device)
-            n=torch.multinomial(noise,args.batch*args.negatives,replacement=True).view(len(batch),args.negatives).to(device)
+            n=torch.multinomial(noise,len(batch)*args.negatives,replacement=True).view(len(batch),args.negatives).to(device)
             loss=model.loss(c,p,n)
             optimizer.zero_grad(set_to_none=True);loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(),1.0);optimizer.step()
