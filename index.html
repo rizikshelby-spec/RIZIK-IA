@@ -3118,6 +3118,8 @@ seletor.onchange = () => {
 };
 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let consentiuReconhecimentoRemoto = false;
+let avisoReconhecimentoRemotoMostrado = false;
 const reconhecimentoVoz = mRecognition.criarControladorReconhecimentoVoz?.({
   Recognition: SR,
   lang: "pt-BR",
@@ -3146,9 +3148,22 @@ const reconhecimentoVoz = mRecognition.criarControladorReconhecimentoVoz?.({
   }
 }) || null;
 $("mic").onclick = () => {
-  if (!reconhecimentoVoz) {
+  if (!reconhecimentoVoz || typeof SR !== "function") {
     statusTempo.textContent = "🎙️ Reconhecimento de voz indisponível neste navegador.";
     return;
+  }
+  // Alguns navegadores enviam áudio para serviço remoto. A captura só começa
+  // depois que o usuário vê o aviso e toca novamente para consentir nesta sessão.
+  if (!consentiuReconhecimentoRemoto) {
+    if (!avisoReconhecimentoRemotoMostrado) {
+      avisoReconhecimentoRemotoMostrado = true;
+      falar(
+        "Aviso de privacidade: o reconhecimento de fala deste navegador pode enviar o áudio a um serviço remoto para transcrição. A BACH não controla o processamento do navegador. Não fale senhas, tokens ou dados sensíveis. Para autorizar o microfone nesta sessão, toque novamente no botão.",
+        "bot", "", true
+      );
+      return;
+    }
+    consentiuReconhecimentoRemoto = true;
   }
   const resultado = reconhecimentoVoz.toggle();
   if (!resultado.ok && resultado.reason === "start-failed") {
