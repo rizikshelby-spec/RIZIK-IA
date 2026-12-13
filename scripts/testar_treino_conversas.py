@@ -22,8 +22,10 @@ class ConversationalTrainingTests(unittest.TestCase):
         for label,part in enumerate(parts):
             for row in part:
                 key=" ".join(row["user"].casefold().split())
-                self.assertNotIn(key,owners,"a mesma pergunta apareceu em mais de um conjunto")
-                owners[key]=label
+                if key in owners:
+                    self.assertEqual(owners[key],label,"a mesma pergunta apareceu em mais de um conjunto")
+                else:
+                    owners[key]=label
         self.assertEqual(sum(len(part) for part in parts),31)
     def test_duplicate_pairs_are_removed(self):
         with tempfile.TemporaryDirectory() as td:
