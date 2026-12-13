@@ -37,7 +37,7 @@ export const ARQUIVOS = [
   ["conhecimento.js", "Conhecimento de programação"],
   ["programacao_termux.js", "Termux, criador de apps, revisão estática, estudo de código, geração de exemplos e protótipo de IA local"],
   ["devstudio.js", "Inventário de projetos, limites de arquivos, análise estática, caminhos seguros, imports e alertas de risco"],
-  ["executor_sandbox.js", "Executor seguro de JavaScript e preview ao vivo de apps HTML/CSS/JS"],
+  ["executor_sandbox.js", "Executor experimental em iframe; sem isolamento de sistema operacional e sem proteção contra loops síncronos infinitos"],
   ["arquivos.js", "Arquivos, IndexedDB, RAG BM25 e leitura de mídia/OCR"],
   ["historico.js", "Histórico de conversas organizado por data"],
   ["base.js", "Exportação, importação de backup e pacote .txt"],
