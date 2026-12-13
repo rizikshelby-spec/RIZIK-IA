@@ -323,6 +323,12 @@
         "por que",
         "porque"
       ]
+    },
+    "pt-006": {
+      "required_all": [
+        "substantivo",
+        "adjetivo"
+      ]
     }
   }
 }
