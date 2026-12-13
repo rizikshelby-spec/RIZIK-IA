@@ -169,5 +169,5 @@ async function generate(prompt,options={}){
   options.onMetrics?.(lastMetrics);
   return tokenizer.decode(generated);
 }
-function status(){return {engine:"BACHGPT/ONNX",runtime:"ONNX Runtime Web",backend:"WASM CPU",loaded:!!sessionPromise,...lastMetrics};}
+function status(){return {engine:"BACHGPT/ONNX",runtime:"ONNX Runtime Web",backend:"WASM CPU",loaded:sessionPromises.size>0,...lastMetrics};}
 export const BACHRuntime={load,generate,status,validateManifest};
