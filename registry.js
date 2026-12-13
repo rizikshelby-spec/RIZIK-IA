@@ -1,5 +1,5 @@
-/* BACH AI 7.10 — Orquestrador Central dos Departamentos, Modos & Watchdog AutoGuard
- * Todos os imports alinhados em ?v=80, incluindo #50 auto_reparo.js e #51 raciocinio_ia.js.
+/* BACH AI 7.13 — Orquestrador Central dos Departamentos, Modos & Watchdog AutoGuard
+ * Imports locais versionados alinhados em ?v=84.
  */
 
 import { AutoGuard } from "./autoguard.js?v=84";
