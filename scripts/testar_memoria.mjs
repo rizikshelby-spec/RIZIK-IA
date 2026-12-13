@@ -136,6 +136,12 @@ assert.equal(RizikBrain.getPendingError(), null);
 const noteBlocked = RizikBrain.think("lembre: meu email é pessoa@example.com");
 assert.match(noteBlocked.text, /não guardo/i);
 assert.match(RizikBrain.think("lembre: revisar testes da BACH").text, /Anotado/);
+const notaExplicita = RizikBrain.searchMemory("revisar testes da BACH").find(item => item.camada === "nota");
+assert.equal(notaExplicita?.source, "user_explicit", "Notas criadas na conversa devem registrar sua origem.");
+assert.ok(notaExplicita && !Object.hasOwn(notaExplicita, "stale"), "Não declarar uma nota atual sem política de validade.");
+const notaLegada = RizikBrain.searchMemory("nota segura 504").find(item => item.camada === "nota");
+assert.equal(notaLegada?.source, "legacy", "Notas antigas sem proveniência devem permanecer identificadas como legadas.");
+assert.ok(notaLegada && !Object.hasOwn(notaLegada, "stale"));
 assert.match(RizikBrain.think("lembre: guia para configurar um e-mail profissional").text, /Anotado/,
   "Conteúdo educativo sobre e-mail não deve ser confundido com dado pessoal.");
 
@@ -212,8 +218,11 @@ assert.equal(diagnosticoMemoria.counts.conflicts, 0);
 const hitMemoria = RizikBrain.searchMemory("pergunta segura").find(item => item.camada === "aprendizado");
 assert.equal(hitMemoria?.source, "user_explicit");
 assert.ok(hitMemoria?.updatedAt > 0);
-assert.equal(hitMemoria?.stale, false);
+assert.equal(Object.hasOwn(hitMemoria, "stale"), false, "Sem política TTL/freshness, não marcar a lembrança como atual.");
 assert.equal(hitMemoria?.conflict, false);
+const notaImportada = RizikBrain.searchMemory("nota importada").find(item => item.camada === "nota");
+assert.equal(notaImportada?.source, "imported_backup", "Nota vinda de backup não pode parecer criada neste dispositivo.");
+assert.equal(Object.hasOwn(notaImportada || {}, "stale"), false);
 
 // Exclusões persistentes: backups antigos não podem ressuscitar fatos, exemplos,
 // notas ou campos do perfil apagados explicitamente.
@@ -342,4 +351,40 @@ assert.equal(BrainDeleteSemQuota.forgetFact("protegido"), false);
 assert.equal(BrainDeleteSemQuota.recall("protegido"), "valor permanece",
   "Falha ao persistir o tombstone não pode apagar o dado apenas em memória.");
 
-console.log("OK: saneamento, limites, proveniência, PII, conflitos, exclusões persistentes, não ressurreição por backup, reaquisição explícita e rollback de quota.");
+// Limite máximo de tombstones: quando a tabela está cheia, falha fechado.
+// Não apagar o dado sem conseguir registrar a exclusão de forma durável.
+const estadoCheio = JSON.parse(storagePrincipal.getItem("rizik_brain_v1"));
+estadoCheio.facts = { ...(estadoCheio.facts || {}), protegidoPeloLimite: "valor preservado" };
+estadoCheio.factMeta = {
+  ...(estadoCheio.factMeta || {}),
+  protegidoPeloLimite: { source: "user_explicit", updatedAt: 100 }
+};
+estadoCheio.deletedMemory = Object.fromEntries(
+  Array.from({ length: 1000 }, (_, i) => [
+    "note:" + i.toString(16).padStart(8, "0"),
+    { deletedAt: i + 1, source: "user_explicit" }
+  ])
+);
+globalThis.localStorage = criarStorage({ rizik_brain_v1: JSON.stringify(estadoCheio) });
+globalThis.sessionStorage = criarStorage();
+const { RizikBrain: BrainTombstonesCheios } = await import("../brain.js?test=tombstone-cap");
+assert.equal(BrainTombstonesCheios.getStats().deletionMarkers, 1000);
+assert.equal(BrainTombstonesCheios.forgetFact("protegidoPeloLimite"), false);
+assert.equal(BrainTombstonesCheios.recall("protegidoPeloLimite"), "valor preservado",
+  "A memória não pode apagar o valor se não houver espaço para registrar o tombstone.");
+
+const backupComTombstonesExcessivos = {
+  deletedMemory: {
+    ...estadoCheio.deletedMemory,
+    "fact:marcador-extra": { deletedAt: 5000, source: "user_explicit" }
+  },
+  facts: { outroFato: "não deve ser importado" }
+};
+assert.match(
+  BrainTombstonesCheios.think("importar memória: " + JSON.stringify(backupComTombstonesExcessivos)).text,
+  /não foi possível importar/i
+);
+assert.equal(BrainTombstonesCheios.recall("outroFato"), null,
+  "Backup acima do teto de exclusões deve ser recusado integralmente, sem importação parcial.");
+
+console.log("OK: saneamento, limites, proveniência de notas, PII, conflitos, exclusões persistentes, portabilidade, não ressurreição por backup, limite fail-closed e rollback de quota.");
