@@ -69,9 +69,13 @@ for (const file of ["bach_explorar.html", "explorar.html"]) {
     file + ": não deve prometer player Dailymotion embutido que costuma retornar Forbidden");
   assert.doesNotMatch(html, /https:\/\/www\.dailymotion\.com\/embed\/video\//,
     file + ": não deve construir iframe Dailymotion");
-  assert.match(html, /Busca finalizada:.*resultado\(s\) candidato\(s\)/,
+  assert.match(html, /Busca finalizada:.*candidato\(s\) após filtro de relevância/,
     file + ": deve chamar resultados de candidatos, sem afirmar que foram reproduzidos");
   assert.match(html, /Miniatura do vídeo/,
     file + ": deve oferecer prévia por miniatura quando não houver player");
+  assert.match(html, /target="_blank" rel="noopener noreferrer">Abrir na origem/,
+    file + ": o link de abertura deve usar nova aba e proteção noopener");
+  assert.match(html, /Link reconhecido não garante que o vídeo esteja disponível/,
+    file + ": não pode confundir formato reconhecido com disponibilidade real");
 }
 console.log("OK: pesquisa segura, fallback para origem e status honesto no BACH Explorar.");
