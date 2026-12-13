@@ -726,7 +726,7 @@ function analyzeText(txt) {
   const code = /(\bconst\b|\bfunction\b|=>|<\/?[a-z]+>|\bimport\b|\bexport\b|\breturn\b)/.test(txt);
   return "Recebi um texto grande: " + words + " palavras e " + txt.length + " caracteres." +
     (code ? " Parece código de programação." : "") +
-    "\n\nPosso resumir, explicar o funcionamento, pesquisar trechos com `/rag` ou revisar o código.";
+    "\n\nPosso resumir, explicar o funcionamento, pesquisar nos seus arquivos por assunto ou revisar o código.";
 }
 
 const HELP =
@@ -736,10 +736,10 @@ const HELP =
   "• `esqueça: pergunta` • `sinônimo: gíria = palavra`\n" +
   "• `meu nome é ...` / `eu gosto de ...` / `moro em ...`\n\n" +
   "🔎 **Pesquisar, arquivos e traduzir**\n" +
-  "• `pesquise sobre ...` / `/rag pergunta` nos seus arquivos salvos\n" +
+  "• “Pesquise na web sobre…” ou “pesquise nos meus arquivos sobre…”\n" +
   "• `o que significa ...` / `como se diz ... em inglês` / `clima em Cidade`\n\n" +
   "🛠️ **Ferramentas rápidas**\n" +
-  "• `/ajuda` • `/app pomodoro` • `/calc` • `/converter` • `/revisar` • `/executar`";
+  "• Peça para criar um aplicativo, calcular, converter unidades, revisar código ou executar um exemplo.";
 
 function buildLearnedSummary() {
   const syns = Object.entries(data.synonyms || {});
@@ -1005,7 +1005,7 @@ function think(message) {
       "• **Web Geral & Notícias:** Yahoo Brasil, Bing, DuckDuckGo, Wikipédia, Wikidata e BBC Brasil (com filtragem anti-propaganda).\n" +
       "• **YouTube & GitHub:** busco links de vídeos (`busca no youtube ...`) e repositórios/códigos (`procura no github ...`).\n" +
       "• **Animes, Séries & Mídias Livres:** MyAnimeList (Jikan), TVmaze, Openverse, Wikimedia Commons e Internet Archive.\n" +
-      "• **Locais & Clima:** previsão de 7 dias e endereços no mapa/GPS.\n• **Seus Arquivos (RAG):** pesquisa local com `/rag sua pergunta`.",
+      "• **Locais & Clima:** previsão de 7 dias e endereços no mapa/GPS.\n• **Seus Arquivos:** pesquisa local por significado, pedindo em linguagem natural.",
       "capabilities"
     );
   }
@@ -1040,7 +1040,7 @@ function think(message) {
     case "goodbye":
       return R("Até logo. O que conversamos continua salvo aqui.", intent);
     case "capabilities":
-      return R("Converso mantendo o fio da conversa, lembro do seu perfil e contexto, pesquiso na internet (Bing, Yahoo BR, Wikipédia, YouTube, GitHub, músicas e fotos livres), crio apps (`/app`), executo JS (`/executar`), reviso textos e códigos (`/revisar`), traduzo idiomas, leio fotos/vídeos e monto guias práticos. Digite `/ajuda` para ver todos os comandos!", intent);
+      return R("Converso mantendo o fio da conversa, lembro do seu perfil e contexto, pesquiso na internet (Bing, Yahoo BR, Wikipédia, YouTube, GitHub, músicas e fotos livres), crio aplicativos, executo exemplos de JavaScript e reviso textos e códigos, traduzo idiomas, leio fotos/vídeos e monto guias práticos. Pergunte “o que você pode fazer?” para ver exemplos.", intent);
     case "canread":
       return R("Sim — leio textos, códigos, links, fotos (incluindo OCR em prints) e vídeos.", intent);
     case "time":
