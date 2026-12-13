@@ -30,7 +30,7 @@ const modulosConversacionais = await Promise.all(
   ["brain.js", "conversa.js", "mente.js", "raciocinio_ia.js"].map(path => readFile(new URL("../" + path, import.meta.url), "utf8"))
 );
 for (const fonte of modulosConversacionais) {
-  for (const exemploAntigo of ["`/app", "`/calc", "`/rag", "`/ajuda", "`/executar", "`/revisar", "`/preview", "`/humor", "`/simulado"]) {
+  for (const exemploAntigo of ["`/app", "`/calc", "`/rag", "`/ajuda", "`/executar", "`/revisar", "`/preview", "`/humor", "`/simulado", "`/imc", "`/agua", "`/calorias", "`/juros", "`/respiracao", "`/flashcard", "`/auditar", "`/arquivos", "`/apagar"]) {
     assert.equal(fonte.includes(exemploAntigo), false, "não deve sugerir comandos com barra: " + exemploAntigo);
   }
 }
