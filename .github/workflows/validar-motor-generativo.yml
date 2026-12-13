@@ -1,0 +1,28 @@
+name: Validar BACH Generative Core
+on:
+  push:
+    branches: [main]
+    paths:
+      - "motor_generativo.py"
+      - "scripts/testar_motor_generativo.py"
+      - "requirements-motor.txt"
+      - ".github/workflows/validar-motor-generativo.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-motor.txt
+      - name: Instalar PyTorch CPU
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu -r requirements-motor.txt
+      - name: Testar tokenizer, arquitetura, loss e geração
+        run: python -m unittest scripts/testar_motor_generativo.py -v
