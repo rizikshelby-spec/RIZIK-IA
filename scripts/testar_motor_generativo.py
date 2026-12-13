@@ -111,7 +111,10 @@ console.log('BPE JS/Python compatível');"""
             graph=onnx.load(str(out));onnx.checker.check_model(graph)
             self.assertTrue(out.exists())
             meta=json.loads((root/"manifest.json").read_text(encoding="utf-8"))
-            self.assertEqual(meta["runtime_format"],"onnx-kv-cache-v1")\n            self.assertIs(meta["export_verified"],True)\n            self.assertEqual(meta["export_verification"]["status"],"passed")\n            self.assertEqual(meta["export_verification"]["method"],"onnxruntime-vs-pytorch")
+            self.assertEqual(meta["runtime_format"],"onnx-kv-cache-v1")
+            self.assertIs(meta["export_verified"],True)
+            self.assertEqual(meta["export_verification"]["status"],"passed")
+            self.assertEqual(meta["export_verification"]["method"],"onnxruntime-vs-pytorch")
             import onnxruntime as ort
             session=ort.InferenceSession(str(out),providers=["CPUExecutionProvider"])
             sample=torch.randint(0,cfg["vocab_size"],(1,cfg["context"]),dtype=torch.long)
