@@ -5,13 +5,13 @@ on:
     branches: [main]
     paths:
       - "avaliar_bach.py"
+      - "avaliacao/quality_gate.py"
+      - "avaliacao/criterios.json"
       - "scripts/testar_benchmark_bach.py"
       - "bach_cognition.js"
       - ".github/workflows/avaliar-bachgpt.yml"
   workflow_run:
-    workflows:
-      - "Treinar BACHGPT próprio do zero"
-      - "Treinar conversação própria da BACH"
+    workflows: ["Treinar conversação própria da BACH"]
     types: [completed]
     branches: [main]
 
@@ -27,14 +27,14 @@ jobs:
   benchmark:
     if: github.event_name == 'push' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - name: Baixar código
         uses: actions/checkout@v4
         with:
           ref: main
 
-      - name: Selecionar execução e artefato do modelo
+      - name: Selecionar execução do modelo conversacional
         id: model
         shell: bash
         env:
@@ -45,28 +45,25 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$EVENT_NAME" = "workflow_run" ]; then
-            RUN_ID="$WORKFLOW_RUN_ID"
-            if [ "$WORKFLOW_NAME" = "Treinar conversação própria da BACH" ]; then
-              ARTIFACT_NAME="bach-chat-model"
-            else
-              ARTIFACT_NAME="bachgpt-base-model"
-            fi
-          else
-            RUN_ID="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/treinar-bach-chat.yml/runs?branch=main&status=success&per_page=50" --jq '.workflow_runs | map(select(.conclusion == "success")) | sort_by(.created_at) | last | .id')"
-            if [ -z "$RUN_ID" ] || [ "$RUN_ID" = "null" ]; then
-              echo "::error::Nenhuma execução bem-sucedida de treinamento conversacional foi encontrada."
+            if [ "$WORKFLOW_NAME" != "Treinar conversação própria da BACH" ]; then
+              echo "::error::O benchmark só aceita o artefato do ajuste conversacional próprio."
               exit 1
             fi
-            ARTIFACT_NAME="bach-chat-model"
+            RUN_ID="$WORKFLOW_RUN_ID"
+          else
+            RUN_ID="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/treinar-bach-chat.yml/runs?branch=main&status=success&per_page=50" --jq '.workflow_runs | map(select(.conclusion == "success")) | sort_by(.created_at) | last | .id')"
+          fi
+          if [ -z "$RUN_ID" ] || [ "$RUN_ID" = "null" ]; then
+            echo "::error::Nenhuma execução bem-sucedida do treinamento conversacional foi encontrada."
+            exit 1
           fi
           echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
-          echo "artifact_name=$ARTIFACT_NAME" >> "$GITHUB_OUTPUT"
-          echo "Usando artefato $ARTIFACT_NAME da execução $RUN_ID."
+          echo "Usando bach-chat-model da execução $RUN_ID."
 
-      - name: Baixar modelo treinado
+      - name: Baixar modelo ajustado
         uses: actions/download-artifact@v4
         with:
-          name: ${{ steps.model.outputs.artifact_name }}
+          name: bach-chat-model
           path: artifacts/model
           run-id: ${{ steps.model.outputs.run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
@@ -83,15 +80,30 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r requirements-motor.txt
 
-      - name: Executar benchmark humano em português
+      - name: Testar critérios e avaliador
         run: |
-          python -m py_compile avaliar_bach.py motor_generativo.py tokenizador_bpe.py
+          python -m py_compile avaliar_bach.py avaliacao/quality_gate.py motor_generativo.py tokenizador_bpe.py
+          python -m unittest scripts.testar_benchmark_bach -v
+
+      - name: Executar benchmark e gate determinístico
+        run: |
           python avaliar_bach.py --checkpoint artifacts/model/bach_core.pt --tokenizer artifacts/model/tokenizer.json --max-new-tokens 96 --temperature 0.7 --top-k 40 --seed 20261213
 
-      - name: Guardar relatório para revisão humana
+      - name: Preparar candidato auditável (sem publicação automática)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p candidate
+          cp artifacts/model/manifest.json artifacts/model/tokenizer.json artifacts/model/bach_core.onnx candidate/
+          report="$(ls -t avaliacao/resultados/benchmark-*.json | head -n 1)"
+          test -s "$report"
+          cp "$report" candidate/benchmark.json
+          echo "Candidato preparado. A publicação exige gate automático e aprovação humana vinculada ao hash ONNX."
+
+      - name: Guardar modelo candidato e relatório
         uses: actions/upload-artifact@v4
         with:
-          name: bachgpt-benchmark-humano
-          path: avaliacao/resultados/
+          name: bachgpt-candidate
+          path: candidate/
           if-no-files-found: error
           retention-days: 30
