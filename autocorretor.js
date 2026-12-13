@@ -511,7 +511,8 @@ function auditarChat(history, isAdm = false) {
   if (isAdm) out.push("• Registros históricos na Central ADM: " + admCount);
   out.push("• Auto-correções: " + corrs.length + " • Técnicos: " + fails.length, "");
   if (erros.length) out.push("❌ **Erros encontrados:**", ...erros.slice(-30), "");
-  if (!erros.length && !fails.length) out.push("✅ Nenhuma falha detectada nesta conversa!");
+  if (!erros.length && !fails.length && (!isAdm || !admCount)) out.push("✅ Nenhum fallback ou erro técnico foi identificado no trecho atual da conversa.");
+  else if (!erros.length && !fails.length && isAdm && admCount) out.push("⚠️ Nenhum fallback foi identificado no trecho atual, mas a Central ADM mantém " + admCount + " registro(s) histórico(s) que precisam ser revisados. Esta auditoria não declara o sistema inteiro livre de falhas.");
   return out.join("\n");
 }
 
