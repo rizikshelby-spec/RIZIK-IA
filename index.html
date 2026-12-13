@@ -312,6 +312,7 @@ textarea#entrada{padding:10px 9px;font-size:16px;min-height:40px}
   <div class="msep"></div>
   <button data-acao="jogo">🎮 Jogar um joguinho</button>
   <button data-acao="explorar">🔎 BACH Explorar</button>
+  <button data-acao="ajuda">💡 Como usar a BACH</button>
   <button data-acao="copiarChat">📋 Copiar conversa inteira</button>
   <button data-acao="auditar">🩺 Auditar erros do chat</button>
   <button data-acao="autoreparo">🛡️ Auto-Reparo 24h</button>
@@ -341,7 +342,8 @@ textarea#entrada{padding:10px 9px;font-size:16px;min-height:40px}
     <button class="dbtn" data-d="anexar">📎 Anexar mídia / documento</button>
 
     <div class="dsec">Ferramentas e Diversão</div>
-    <button class="dbtn" data-d="copiarChat">📋 Copiar conversa inteira</button>
+    <button class="dbtn" data-d="ajuda">💡 Como usar a BACH</button>
+  <button class="dbtn" data-d="copiarChat">📋 Copiar conversa inteira</button>
     <button class="dbtn" data-d="auditar">🩺 Auditar erros do chat</button>
     <button class="dbtn" data-d="autoreparo">🛡️ Auto-Reparo 24h</button>
     <button class="dbtn" data-d="jogo">🎮 Jogos no chat</button>
@@ -2042,7 +2044,7 @@ async function processarArquivo(f, silenciosoSeTexto = false) {
     }
 
     const a = Arquivos.salvar({ nome: f.name, pasta, texto, resumo: resposta.slice(0, 300), tipo: r.tipo });
-    if (!silenciosoSeTexto) falar(resposta + "\n\n📁 Guardei em: " + a.pasta + "/" + a.nome + "\nVeja tudo com /arquivos ou pergunte com `/rag pergunta`");
+    if (!silenciosoSeTexto) falar(resposta + "\n\n📁 Guardei em: " + a.pasta + "/" + a.nome + "\nPeça “mostre meus arquivos” ou “pesquise nos meus arquivos sobre…”.");
     if (r.tipo === "texto" && Saber.isCode(texto)) {
       chat.appendChild(cartao("💻 Código recebido • " + fmtLinhas(texto.split(/\\r?\\n/).length), texto, a.nome, false, 1800, "codigo"));
       chat.scrollTop = chat.scrollHeight;
@@ -2157,7 +2159,7 @@ async function lerLinkMsg(url) {
     ultimaImagem = null; ultimaMidiaInfo = null;
     ultimoTema = a.nome;
     RizikBrain.logTopic(a.nome);
-    falar("🔗 Abri " + r.url + "\n\n" + leitura + "\n\n📁 Guardei em: " + a.pasta + "/" + a.nome + "\n💡 Pergunte: “isso é bom?”, “explica”, “quantos módulos tem?”, “cadeia de códigos”, “resume”, “/rag pergunta” ou “revisa”.", "bot", "🔗 link");
+    falar("🔗 Abri " + r.url + "\n\n" + leitura + "\n\n📁 Guardei em: " + a.pasta + "/" + a.nome + "\n💡 Você pode pedir: “explique”, “resuma”, “revise este código” ou “pesquise nos meus arquivos sobre…”.", "bot", "🔗 link");
   } catch (e) { console.error(e); falar("Não consegui abrir esse link. Se for privado, copie o texto e cole aqui. 📋"); }
 }
 
@@ -2514,7 +2516,7 @@ async function rotear(texto) {
       return;
     }
     const revExtra = cod ? "\n\n" + Revisor.revisarCodigoFiel(textoBase) : "";
-    falar(leitura + revExtra + "\n\n📁 Guardei em: " + a.pasta + "/" + a.nome + "\nVeja tudo com /arquivos\n💡 Agora pergunte: “isso é bom?”, “explica”, “cadeia de códigos”, “resume”, “/rag pergunta”, “/revisar-codigo”, “/estudar-codigo” ou “/executar”.");
+    falar(leitura + revExtra + "\n\n📁 Guardei em: " + a.pasta + "/" + a.nome + "\nPeça “mostre meus arquivos” para ver tudo. Você também pode pedir “explique”, “resuma”, “revise este código” ou “estude este código”.");
     if (cod) {
       const extAtual = String(a.nome).split(".").pop().toLowerCase();
       chat.appendChild(cartao("💻 Código recebido • " + fmtLinhas(textoBase.split(/\\r?\\n/).length), textoBase, /^(js|html|css|py|json|sql|ts|java|c|cpp|xml|yml|yaml|md|txt)$/.test(extAtual) ? a.nome : a.nome + ".txt", false, 1800, "codigo"));
@@ -2655,7 +2657,7 @@ async function rotear(texto) {
     ultimoTema = (cod ? "código " : "texto ") + a.nome;
     RizikBrain.logTopic(a.nome);
     const revExtra = cod ? "\n\n" + Revisor.revisarCodigoFiel(texto) : "";
-    falar(leitura + revExtra + "\n\n📁 Guardei em: " + a.pasta + "/" + a.nome + "\nVeja tudo com /arquivos\n💡 Agora pergunte: “isso é bom?”, “explica”, “cadeia de códigos”, “resume”, “/rag pergunta”, “/revisar” ou “/executar”.");
+    falar(leitura + revExtra + "\n\n📁 Guardei em: " + a.pasta + "/" + a.nome + "\nPeça “mostre meus arquivos” para ver tudo. Você também pode pedir “explique”, “resuma” ou “revise este código”.");
     return;
   }
 
@@ -2721,7 +2723,7 @@ async function rotear(texto) {
       const mtDoc = Mente.responder(texto, { alvo, history });
       if (mtDoc?.texto) { falar(mtDoc.texto, "bot", "📄 documentos"); return; }
     }
-    falar("📄 Não achei esse trecho nos seus arquivos. Tente `/rag palavra-chave` ou anexe um novo documento pelo +.", "bot", "📄 documentos");
+    falar("📄 Não achei esse trecho nos seus arquivos. Tente pedir “pesquise nos meus arquivos sobre…” ou anexe outro documento pelo botão +.", "bot", "📄 documentos");
     return;
   }
 
@@ -3081,6 +3083,7 @@ $("drawer").onclick = e => {
   if (d === "errosAdm") abrirErrosADM("");
   if (d === "evoluirAdm") { entrada.value = "/evoluir"; enviar(); }
   if (d === "nova") novaConversa();
+  if (d === "ajuda") falar(EditorADM.ajudaComandos(modoCriador), "bot", "💡 como usar");
   if (d === "copiarChat") copiarChatInteiro();
   if (d === "auditar") rodarAuditoria();
   if (d === "autoreparo") falar(AutoReparo.gerarRelatorio(true), "bot", "🛡️ auto-reparo 24h", true);
@@ -3106,6 +3109,7 @@ menu.onclick = e => {
   const a = b.dataset.acao;
   if (a === "anexar") seletor.click();
   if (a === "estilo") alternarEstiloCiclo();
+  if (a === "ajuda") falar(EditorADM.ajudaComandos(modoCriador), "bot", "💡 como usar");
   if (a === "copiarChat") copiarChatInteiro();
   if (a === "auditar") rodarAuditoria();
   if (a === "autoreparo") falar(AutoReparo.gerarRelatorio(true), "bot", "🛡️ auto-reparo 24h", true);
