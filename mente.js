@@ -580,6 +580,7 @@ function responder(msg, opts = {}) {
       ctx.esperando = null; persist();
       return { texto: "Certo, saí do menu de jogos! O que você quer fazer agora?", origem: "🎮 jogos" };
     }
+    if (/^(?:jogar\s+)?(?:jogo da )?(?:cobra|cobrinha|snake)$/.test(rawClean)) { ctx.esperando = null; persist(); return { texto: criar("criar jogo da cobrinha"), origem: "🐍 cobrinha" }; }
     if (/^(?:jogar\s+)?(forca|jogo da velha|velha|adivinhe(?:\s+(?:o|um)\s+numero)?|quiz)$/.test(rawClean)) {
       return { texto: iniciar(" " + rawClean + " "), origem: "🎮 jogos" };
     }
