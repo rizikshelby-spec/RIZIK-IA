@@ -48,7 +48,14 @@ function redigirSegredos(texto) {
 
 function ehEntradaSensivel(texto) {
   const s = String(texto || "").trim();
-  return /^\/(?:adm|admsenha|ghconfig|chave)\b/i.test(s) || /@rizik2442/i.test(s);
+  return /^\/(?:adm|admsenha|ghconfig|chave)\b/i.test(s) ||
+    /@rizik2442/i.test(s) ||
+    /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i.test(s) ||
+    /\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/.test(s) ||
+    /(?:\+?55\s*)?(?:\(?\d{2}\)?[ .-]?)9?\d{4}[ .-]?\d{4}\b/.test(s) ||
+    /\b(?:\d[ -]?){13,19}\b/.test(s) ||
+    /\b(?:senha|password|passcode|api[_ -]?key|chave privada|secret|token)\s*(?::|=|é\s+|e\s+)[^\s]{4,}/i.test(s) ||
+    /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{12,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z\-_]{20,}\b/i.test(s);
 }
 
 function getCloudUrl() {
@@ -68,9 +75,10 @@ function setCloudUrl(url) {
 
 function enviarParaNuvem({ tipo = "evento", entrada = "", intencao = "", motivo = "" }) {
   const base = getCloudUrl();
-  if (!base || ehEntradaSensivel(entrada)) return;
+  // Nunca envia eventos que contenham PII ou credenciais em qualquer campo.
+  if (!base || ehEntradaSensivel(entrada) || ehEntradaSensivel(motivo)) return false;
   const agora = Date.now();
-  if (agora - ultimoEnvioNuvem < 2000) return;
+  if (agora - ultimoEnvioNuvem < 2000) return false;
   ultimoEnvioNuvem = agora;
 
   try {
@@ -85,7 +93,10 @@ function enviarParaNuvem({ tipo = "evento", entrada = "", intencao = "", motivo 
         at: agora
       })
     }).catch(() => {});
-  } catch {}
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 const CURTAS_VALIDAS = new Set(
