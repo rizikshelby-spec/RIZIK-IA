@@ -1,0 +1,9 @@
+[
+ {"id":"machado-bentinho","query":"Bentinho e Capitu","expected_source":"PG-55752","topic":"literatura"},
+ {"id":"quincas-rubiao","query":"Rubião e Sofia","expected_source":"PG-55682","topic":"literatura"},
+ {"id":"cortico-joao-romao","query":"João Romão e o cortiço","expected_source":"PG-69187","topic":"literatura"},
+ {"id":"iracema","query":"Iracema e o guerreiro","expected_source":"PG-67740","topic":"literatura"},
+ {"id":"silvicultura","query":"Eucalyptos e Acacias","expected_source":"PG-27715","topic":"agricultura"},
+ {"id":"tratado-cores","query":"cores pigmentos luz","expected_source":"PG-31190","topic":"física"},
+ {"id":"ficalho-botanica","query":"descobrimentos portugueses plantas","expected_source":"PG-28055","topic":"botânica"}
+]
