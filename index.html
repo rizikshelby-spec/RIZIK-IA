@@ -440,7 +440,7 @@ const [
   mBrain, mSaber, mProg, mArq, mMente, mFatos,
   mConv, mDic, mHist, mBase, mReg, mLLM, mAv,
   mAuto, mRev, mEd, mErros, mVoz, mExec, mNeural, mNLU, mFusao, mUniv,
-  mDST, mRes, mConst, mReparo, mRac, mEvol, mMidia
+  mDST, mRes, mConst, mReparo, mRac, mEvol, mMidia, mPrev
 ] = await Promise.all([
   loadMod("brain.js", "./brain.js?v=84"),
   loadMod("saber.js", "./saber.js?v=84"),
@@ -471,7 +471,8 @@ const [
   loadMod("auto_reparo.js", "./auto_reparo.js?v=84"),
   loadMod("raciocinio_ia.js", "./raciocinio_ia.js?v=84"),
   loadMod("evolucao_adm.js", "./evolucao_adm.js?v=84", true),
-  loadMod("buscador_midia_github.js", "./buscador_midia_github.js?v=84", true)
+  loadMod("buscador_midia_github.js", "./buscador_midia_github.js?v=84", true),
+  loadMod("previews.js", "./previews.js?v=84")
 ]);
 
 const RizikBrain = mBrain.RizikBrain || { think: () => ({ handled: false }), learn: () => {}, remember: () => {}, recall: () => null, logTopic: () => {}, getRecentTopics: () => [], getProfile: () => ({}), getStats: () => ({ examples: 0, synonyms: 0, facts: 0, notes: 0 }), searchMemory: () => [], updateTone: () => ({ mood: "neutro", score: 0 }), getMood: () => ({ mood: "neutro", score: 0, humorAllowed: false }), getSessionState: () => ({}), updateSessionState: () => ({}), resetSessionState: () => {} };
@@ -493,6 +494,13 @@ const EditorADM = mEd.EditorADM || { ativo: () => false, ehPedidoTudoTxt: () => 
 const ErrosADM = mErros.ErrosADM || { registrar: () => {}, listar: () => [], contar: () => 0, excluir: () => 0, excluirVarios: () => 0, limparTudo: () => {}, formatarParaCopiar: () => "", comando: () => null };
 const Voz = mVoz.Voz || { ler: () => false, parar: () => {}, desbloquear: () => {}, comando: () => null };
 const ExecutorSandbox = mExec.ExecutorSandbox || { detectarPedido: () => false, executar: async () => ({ texto: "executor_sandbox.js não carregado." }), criarCardPreview: () => document.createElement("div") };
+const PreviewRegistry = mPrev.PreviewRegistry || {
+  criar: () => ({
+    registrar: () => false, reter: () => false, liberar: () => false,
+    marcarRemovido: () => false, varrer: () => 0, limparTudo: () => 0,
+    obterEstado: () => null, size: 0
+  })
+};
 const RedeNeural = mNeural.RedeNeural || { comando: () => null, predict: () => ({ intent: "conversa_geral", confidence: 0 }), reinforce: () => false, getStats: () => ({ dim: 384, hidden: 64, classes: 12, epochs: 0, acc: 0, source: "offline", learnedCount: 0 }) };
 const NLUNeural = mNLU.NLUNeural || { decidir: () => null, marcarFalha: () => {}, registrarSucessoAposFalha: () => false, enviarParaNuvem: () => {}, comando: () => null };
 const SabedoriaUniversal = mUniv.SabedoriaUniversal || { handle: () => null, corrigirTextoComum: t => t };
@@ -549,19 +557,11 @@ try {
 
 const $ = id => document.getElementById(id);
 const chat = $("chat"), entrada = $("entrada"), botao = $("enviar"), status = $("statusTexto"), statusTempo = $("statusTempo"), hist = $("hist"), sobreEl = $("sobre"), errosModal = $("errosModal"), videoModal = $("videoModal");
-const previewsAtivos = new Map();
+const previewsAtivos = PreviewRegistry.criar({ revokeObjectURL: url => URL.revokeObjectURL(url) });
+let modalPreviewUrls = new Set();
 if (typeof MutationObserver !== "undefined" && chat) {
   const observadorPreviews = new MutationObserver(() => {
-    for (const [url, elemento] of previewsAtivos) {
-      if (chat.contains(elemento)) continue;
-      try { elemento.pause?.(); } catch {}
-      elemento.removeAttribute("src");
-      if (elemento.tagName === "VIDEO" || elemento.tagName === "AUDIO") {
-        try { elemento.load?.(); } catch {}
-      }
-      URL.revokeObjectURL(url);
-      previewsAtivos.delete(url);
-    }
+    previewsAtivos.varrer(elemento => chat.contains(elemento));
   });
   observadorPreviews.observe(chat, { childList: true, subtree: true });
 }
@@ -945,6 +945,12 @@ let ytMsgHandler = null;
 function fecharVideoModal() {
   if (ytMsgHandler) { window.removeEventListener("message", ytMsgHandler); ytMsgHandler = null; }
   if (document.fullscreenElement) { try { document.exitFullscreen(); } catch {} }
+  for (const player of videoModal.querySelectorAll("video,audio")) {
+    try { player.pause(); } catch {}
+    try { player.removeAttribute("src"); player.load(); } catch {}
+  }
+  for (const url of modalPreviewUrls) previewsAtivos.liberar(url);
+  modalPreviewUrls.clear();
   videoModal.classList.remove("aberto");
   videoModal.setAttribute("aria-hidden", "true");
   videoModal.innerHTML = "";
@@ -956,6 +962,9 @@ function abrirVideoModal(playlist, idxInicial = 0) {
   let atualIdx = Math.max(0, Math.min(lista.length - 1, idxInicial));
 
   fecharVideoModal();
+  for (const url of new Set(lista.map(v => v.url).filter(u => /^blob:/i.test(String(u || ""))))) {
+    if (previewsAtivos.reter(url)) modalPreviewUrls.add(url);
+  }
   videoModal.classList.add("aberto");
   videoModal.setAttribute("aria-hidden", "false");
   videoModal.onclick = e => { if (e.target === videoModal) fecharVideoModal(); };
@@ -1985,7 +1994,7 @@ function mostrarPreview(p, nome = "Vídeo enviado") {
     d.appendChild(el);
   }
   chat.appendChild(d);
-  previewsAtivos.set(p.url, el);
+  previewsAtivos.registrar(p.url, el);
 }
 
 async function processarArquivo(f, silenciosoSeTexto = false) {
