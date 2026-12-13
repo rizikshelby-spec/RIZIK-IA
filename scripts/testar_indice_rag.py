@@ -34,6 +34,18 @@ class TestIndiceRAG(unittest.TestCase):
  def test_rejects_untrained_or_unrecognized_embedding_model(self):
   mp=self.root/"bad-embeddings.json";mp.write_text(json.dumps({"algorithm":"unknown","trained_from_scratch":False}),encoding="utf-8")
   with self.assertRaises(ValueError):build(self.data,self.manifest,self.root/"bad.json",embeddings_path=mp)
+ def test_rejects_invalid_embedding_matrix_values_and_vocabulary(self):
+  base={"algorithm":"bach-skipgram-negative-sampling-v1","trained_from_scratch":True,"dimension":2,
+        "vocabulary":["<pad>","<unk>","planta"],"vectors":[[0,0],[0,0],[1,0]]}
+  invalid=[]
+  bad=json.loads(json.dumps(base));bad["vectors"][2][0]=float("nan");invalid.append(bad)
+  bad=json.loads(json.dumps(base));bad["vocabulary"][2]="<unk>";invalid.append(bad)
+  bad=json.loads(json.dumps(base));bad["vectors"][2]=[1];invalid.append(bad)
+  bad=json.loads(json.dumps(base));bad["vocabulary"][0]="zero";invalid.append(bad)
+  for i,model in enumerate(invalid):
+   mp=self.root/f"invalid-{i}.json";mp.write_text(json.dumps(model),encoding="utf-8")
+   with self.subTest(case=i),self.assertRaises(ValueError):
+    build(self.data,self.manifest,self.root/f"invalid-{i}-index.json",embeddings_path=mp)
  def test_invalid_manifest_rejected(self):
   bad=self.root/"bad.json";bad.write_text('{"schema_version":1,"sources":[],"documents":[]}',encoding="utf-8")
   with self.assertRaises(ValueError):build(self.data,bad,self.root/"bad-index.json")
