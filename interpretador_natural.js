@@ -4,14 +4,14 @@
  * nunca altera a mensagem original exibida no histórico.
  */
 function normalizarTexto(valor) {
-  return String(valor || "").trim().normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase()
-    .replace(/[.!?]+$/g, "").replace(/\\s+/g, " ");
+  return String(valor || "").trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    .replace(/[.!?]+$/g, "").replace(/\s+/g, " ");
 }
 
 function normalizarEntrada(raw) {
   const original = String(raw || "").trim();
-  if (!original || original.length > 180 || original.includes("\\n") ||
-      original.startsWith("/") || /(?:```|<script\\b|function\\s*\\(|=>)/i.test(original)) return original;
+  if (!original || original.length > 180 || original.includes("\n") ||
+      original.startsWith("/") || /(?:```|<script\b|function\s*\(|=>)/i.test(original)) return original;
 
   const t = normalizarTexto(original);
 
