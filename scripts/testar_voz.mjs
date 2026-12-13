@@ -133,4 +133,24 @@ assert.equal(VozCancelamento.getStats().unlocked, true);
 assert.equal(VozCancelamento.getStats().unlocking, false);
 VozCancelamento.parar();
 
-console.log("OK: desbloqueio real, fila longa, eventos duplicados, falha de síntese, cancelamento, timeouts e callbacks tardios do TTS.");
+// O desbloqueio acionado por gesto deve permanecer na fila antes da fala real.
+const { Voz: VozComFila } = await import("../voz.js?test=unlock-before-speech");
+const antesFilaDesbloqueio = synthesizer.utterances.length;
+const cancelamentosAntesFila = synthesizer.cancelled;
+VozComFila.desbloquear();
+const utteranceDesbloqueio = synthesizer.utterances.at(-1);
+const botaoFila = { textContent: "🔊 Ouvir", isConnected: true };
+assert.equal(VozComFila.ler("A BACH está pronta para falar.", botaoFila), true);
+assert.equal(synthesizer.utterances.length, antesFilaDesbloqueio + 2, "A fala real deve ser enfileirada após o desbloqueio silencioso.");
+assert.equal(synthesizer.cancelled, cancelamentosAntesFila, "Iniciar leitura não pode cancelar o desbloqueio acionado pelo usuário.");
+assert.equal(VozComFila.getStats().unlocking, true);
+utteranceDesbloqueio.onstart?.();
+assert.equal(VozComFila.getStats().unlocked, true);
+assert.equal(VozComFila.getStats().unlocking, false);
+utteranceDesbloqueio.onend?.();
+synthesizer.utterances.at(-1).onend?.();
+assert.equal(VozComFila.getStats().falando, false);
+assert.equal(botaoFila.textContent, "🔊 Ouvir");
+VozComFila.parar();
+
+console.log("OK: desbloqueio real, preservação do gesto antes da fala, fila longa, eventos duplicados, falha de síntese, cancelamento, timeouts e callbacks tardios do TTS.");
