@@ -631,6 +631,6 @@ async function comando(raw, isAdm, deps = {}) {
 
 export const EvolucaoADM = {
   ativo,
-  comando
+  comando,
   publicarArquivosDaProposta
 };
