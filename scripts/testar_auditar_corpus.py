@@ -14,6 +14,18 @@ class AuditTests(unittest.TestCase):
    report=audit_text(root,p)
    self.assertEqual(report["documents"],3)
    self.assertEqual(report["duplicate_paragraphs"],2)
+   self.assertEqual(report["duplicate_short_paragraphs"],2)
+   self.assertEqual(report["duplicate_substantive_paragraphs"],0)
+   self.assertEqual(report["status"],"clean")
+ def test_long_duplicate_paragraph_requires_review(self):
+  with tempfile.TemporaryDirectory() as td:
+   root=Path(td); repeated="Conteúdo substancial repetido. "+"informação "*12
+   for name in ("a.txt","b.txt","c.txt"):
+    (root/name).write_text(repeated+"\n"+name+" "+"X"*550,encoding="utf-8")
+   m={"schema_version":1,"sources":[source()],"documents":[{"path":n,"source_id":"S1"} for n in ("a.txt","b.txt","c.txt")]}
+   p=root/"fontes.json";p.write_text(json.dumps(m),encoding="utf-8")
+   report=audit_text(root,p)
+   self.assertEqual(report["duplicate_substantive_paragraphs"],2)
    self.assertEqual(report["status"],"review_required")
  def test_conversation_audit_reports_duplicate_pairs_and_sources(self):
   with tempfile.TemporaryDirectory() as td:
