@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101116">
+<title>BACH Explorar</title>
+<style>
+:root{color-scheme:dark;--bg:#101116;--panel:#1b1c24;--line:#30313d;--txt:#f5f5f7;--muted:#a4a5b2;--accent:#9b8cff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input{font:inherit}button{cursor:pointer;color:inherit}
+header{position:sticky;top:0;z-index:10;background:rgba(16,17,22,.95);backdrop-filter:blur(16px);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 13px 12px}
+.top{max-width:900px;margin:auto;display:flex;align-items:center;gap:12px}
+.back{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:10px 13px}
+.brand{font-weight:850;font-size:18px}.sub{color:var(--muted);font-size:11px;margin-top:3px}
+.search{max-width:900px;margin:12px auto 0;display:flex;gap:8px}
+.search input{flex:1;min-width:0;border:1px solid var(--line);background:#20212a;color:var(--txt);border-radius:14px;padding:13px;font-size:16px}
+.search button{border:0;border-radius:13px;background:var(--accent);color:#171522;padding:0 16px;font-weight:800}
+main{max-width:900px;margin:auto;padding:12px 12px 35px}
+.tabs,.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:4px 0 10px}
+.tab,.chip{white-space:nowrap;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:9px 13px;color:#ddd;font-size:13px}
+.tab.active,.chip.active{background:#302b4d;border-color:#7164bd;color:#fff}
+.heading{display:flex;justify-content:space-between;align-items:center;margin:8px 2px 12px;gap:8px}
+.heading h1{font-size:20px;margin:0}.hint{font-size:12px;color:var(--muted)}
+#status{font-size:13px;color:var(--muted);padding:10px 3px;min-height:35px}
+#results{display:grid;gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.player{width:100%;aspect-ratio:9/16;max-height:75vh;background:#08090d;display:flex;align-items:center;justify-content:center}
+.player.landscape{aspect-ratio:16/9;max-height:55vw}
+.player iframe{width:100%;height:100%;border:0}
+.no-player{padding:25px;text-align:center;color:var(--muted)}
+.body{padding:13px}.title{font-weight:750;font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+.meta{color:var(--muted);font-size:12px;margin-top:6px;line-height:1.5}
+.badge{display:inline-block;border-radius:7px;background:#2c2d38;color:#d7d3ff;padding:4px 7px;font-size:10px;margin-bottom:8px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.actions a,.actions button{display:inline-flex;text-decoration:none;border:1px solid var(--line);background:#252631;color:#fff;border-radius:11px;padding:9px 12px;font-size:12px}
+.actions .go{background:#38315e;border-color:#665aa7}
+.game{display:grid;grid-template-columns:112px 1fr;gap:0}
+.game img{width:112px;height:100%;min-height:140px;object-fit:cover}
+.empty{border:1px dashed #454653;border-radius:16px;padding:22px;color:var(--muted);line-height:1.6}
+.small{font-size:11px;color:var(--muted);line-height:1.5;margin:18px 3px}
+@media(min-width:700px){.player{aspect-ratio:16/9;max-height:520px}.game{grid-template-columns:160px 1fr}.game img{width:160px;min-height:180px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="top"><button class="back" id="back">←</button><div><div class="brand">BACH Explorar ✨</div><div class="sub">Vídeos • Jogos • TikTok • Conhecimento • Tecnologia</div></div></div>
+ <form class="search" id="form"><input id="q" maxlength="160" placeholder="Pesquise vídeos, jogos, tutoriais, assuntos..." autocomplete="off"><button>Buscar</button></form>
+</header>
+<main>
+ <nav class="tabs" id="tabs">
+  <button class="tab active" data-kind="videos">🎬 Vídeos</button><button class="tab" data-kind="games">🎮 Jogos</button>
+  <button class="tab" data-kind="tiktok">📱 TikTok</button><button class="tab" data-kind="knowledge">🧠 Conhecimento</button>
+  <button class="tab" data-kind="tech">💻 Tecnologia</button><button class="tab" data-kind="programming">⌨️ Programação</button>
+  <button class="tab" data-kind="news">📰 Notícias</button>
+ </nav>
+ <div class="chips" id="chips">
+  <button class="chip" data-topic="Roblox">🧱 Roblox</button><button class="chip" data-topic="Minecraft">⛏️ Minecraft</button>
+  <button class="chip" data-topic="jogos de PC">🎮 Jogos de PC</button><button class="chip" data-topic="inteligência artificial">🤖 IA</button>
+  <button class="chip" data-topic="curiosidades">🌎 Curiosidades</button><button class="chip" data-topic="tutoriais">🛠️ Tutoriais</button>
+ </div>
+ <div class="heading"><h1 id="heading">Descobrir vídeos</h1><span class="hint" id="count"></span></div>
+ <div id="status">Escolha uma categoria ou pesquise qualquer assunto.</div>
+ <section id="results" aria-live="polite"></section>
+ <p class="small">A BACH reúne resultados públicos. Nem todo serviço permite reprodução incorporada. Quando não houver player, use “Abrir na origem”. Resultado encontrado não significa que o vídeo foi assistido ou que a reprodução foi garantida.</p>
+</main>
+<script type="module">
+import { coletar100SitesVideo } from "./buscador_100_sites.js?v=79";
+const $=id=>document.getElementById(id);
+const state={kind:"videos",query:"",busy:false,cache:new Map()};
+const titles={videos:"Descobrir vídeos",games:"Explorar jogos",tiktok:"Vídeos curtos e TikTok",knowledge:"Aprender e descobrir",tech:"Tecnologia",programming:"Programação",news:"Notícias e atualidades"};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safe=s=>{try{let u=new URL(s);return /^https?:$/.test(u.protocol)?u.href:""}catch{return ""}};
+function status(s){$("status").textContent=s}
+function videoEmbed(v){
+ const u=safe(v.url);if(!u)return null;
+ let m=u.match(/(?:youtube\.com\/(?:watch\?(?:[^&]+&)?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i);
+ if(m)return ["https://www.youtube-nocookie.com/embed/"+m[1],"landscape"];
+ m=u.match(/dailymotion\.com\/video\/([A-Za-z0-9]+)/i);if(m)return ["https://www.dailymotion.com/embed/video/"+m[1],"landscape"];
+ m=u.match(/vimeo\.com\/(?:video\/)?(\d+)/i);if(m)return ["https://player.vimeo.com/video/"+m[1],"landscape"];
+ m=u.match(/tiktok\.com\/@[^/]+\/video\/(\d+)/i);if(m)return ["https://www.tiktok.com/player/v1/"+m[1]+"?description=1",""];
+ return null;
+}
+function videoCard(v){
+ const u=safe(v.url);if(!u)return "";
+ const e=videoEmbed(v),title=esc(v.tituloRaw||v.titulo||"Vídeo sem título"),source=esc(v.fonte||"Web");
+ const player=e?'<div class="player '+e[1]+'"><iframe src="'+esc(e[0])+'" loading="lazy" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen title="Player externo"></iframe></div>':'<div class="player landscape"><div class="no-player">Este serviço não oferece player incorporado compatível aqui. Abra o vídeo diretamente na plataforma.</div></div>';
+ return '<article class="card">'+player+'<div class="body"><span class="badge">RESULTADO • '+source+'</span><div class="title">'+title+'</div><div class="meta">Encontrado em pesquisa pública. A reprodução depende da plataforma, região, login e disponibilidade.</div><div class="actions"><a class="go" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">Abrir na origem ↗</a><button data-copy="'+esc(u)+'">Copiar link</button></div></div></article>';
+}
+async function videos(q){
+ let old=state.cache.get(q);if(old&&Date.now()-old.at<180000)return old.items;
+ const items=await coletar100SitesVideo(q,{limite:60,onProgresso:s=>status(s)});
+ const seen=new Set();const out=(Array.isArray(items)?items:[]).filter(v=>{let u=safe(v.url);if(!u||seen.has(u))return false;seen.add(u);return true}).slice(0,24);
+ state.cache.set(q,{at:Date.now(),items:out});return out;
+}
+async function games(q){
+ status("Consultando catálogo da Steam…");
+ try{
+  const r=await fetch("https://store.steampowered.com/api/storesearch/?term="+encodeURIComponent(q)+"&l=brazilian&cc=br");
+  if(!r.ok)throw Error("Steam indisponível");const j=await r.json();
+  return (j.items||[]).slice(0,18).map(g=>({name:g.name,image:g.tiny_image||"",price:g.price?.final_formatted||"Consulte a loja",url:"https://store.steampowered.com/app/"+g.id+"/"}));
+ }catch{return null}
+}
+async function wiki(q){
+ const u="https://pt.wikipedia.org/w/api.php?action=query&list=search&srsearch="+encodeURIComponent(q)+"&utf8=1&format=json&origin=*&srlimit=12";
+ const r=await fetch(u);if(!r.ok)throw Error("Wikipedia indisponível");const j=await r.json();
+ return (j.query?.search||[]).map(x=>({title:x.title,snippet:String(x.snippet||"").replace(/<[^>]*>/g,""),url:"https://pt.wikipedia.org/wiki/"+encodeURIComponent(x.title.replace(/ /g,"_"))}));
+}
+function external(label,url){return '<article class="card"><div class="body"><div class="title">'+esc(label)+'</div><div class="meta">Busca direta no serviço. A BACH não afirma ter lido os resultados externos.</div><div class="actions"><a class="go" href="'+esc(url)+'" target="_blank" rel="noopener">Abrir pesquisa ↗</a></div></div></article>'}
+function gameCards(items,q){
+ if(items===null)return '<div class="empty">Não consegui consultar a Steam neste navegador. Use a busca oficial da loja.</div>'+external("Buscar na Steam","https://store.steampowered.com/search/?term="+encodeURIComponent(q));
+ if(!items.length)return '<div class="empty">Nenhum jogo encontrado no catálogo da Steam para este termo.</div>';
+ return items.map(g=>'<article class="card game">'+(g.image?'<img src="'+esc(g.image)+'" loading="lazy" alt="">':'')+'<div class="body"><span class="badge">STEAM</span><div class="title">'+esc(g.name)+'</div><div class="meta">'+esc(g.price)+'</div><div class="actions"><a class="go" href="'+esc(g.url)+'" target="_blank" rel="noopener">Ver jogo ↗</a><a href="https://www.youtube.com/results?search_query='+encodeURIComponent(g.name+" gameplay")+'" target="_blank" rel="noopener">Gameplay</a></div></div></article>').join("");
+}
+function wikiCards(items){return items.length?items.map(x=>'<article class="card"><div class="body"><div class="title">'+esc(x.title)+'</div><div class="meta">'+esc(x.snippet)+'</div><div class="actions"><a class="go" href="'+esc(x.url)+'" target="_blank" rel="noopener">Ler artigo ↗</a></div></div></article>').join(""):'<div class="empty">Nenhum artigo encontrado.</div>'}
+async function run(q){
+ q=String(q||"").trim();if(!q){status("Digite o que deseja pesquisar.");return}if(state.busy)return;
+ state.busy=true;state.query=q;$("results").innerHTML="";$("count").textContent="";
+ try{
+  let out="";
+  if(state.kind==="games"){let a=await games(q);out=gameCards(a,q);$("count").textContent=a===null?"Busca alternativa":a.length+" jogos"}
+  else if(state.kind==="knowledge"){let a=await wiki(q);out=wikiCards(a);$("count").textContent=a.length+" artigos"}
+  else if(state.kind==="news"){out=external("Pesquisar no Google Notícias","https://news.google.com/search?q="+encodeURIComponent(q+"&hl=pt-BR&gl=BR&ceid=BR:pt-419"))+external("Pesquisar no Bing Notícias","https://www.bing.com/news/search?q="+encodeURIComponent(q));$("count").textContent="Busca externa"}
+  else{
+   let term=(state.kind==="tech"?"tecnologia ":state.kind==="programming"?"programação tutorial ":state.kind==="tiktok"?"TikTok ":"")+q;
+   let a=await videos(term);out=a.map(videoCard).join("");$("count").textContent=a.length+" resultados";
+   if(state.kind==="tiktok")out+=external("Abrir busca completa no TikTok","https://www.tiktok.com/search?q="+encodeURIComponent(q));
+   if(state.kind==="programming")out+=external("Pesquisar projetos e código no GitHub","https://github.com/search?q="+encodeURIComponent(q)+"&type=repositories");
+   out+=external("Ver mais resultados no YouTube","https://www.youtube.com/results?search_query="+encodeURIComponent(q));
+  }
+  $("results").innerHTML=out||'<div class="empty">Não encontrei resultados agora. Tente outras palavras.</div>';
+  status("Pesquisa concluída. Confira a fonte e abra o resultado na plataforma quando necessário.");
+ }catch(e){status("Falha na pesquisa: "+(e.message||"erro de conexão"));$("results").innerHTML=external("Abrir busca na web","https://www.google.com/search?q="+encodeURIComponent(q))}
+ finally{state.busy=false}
+}
+$("form").addEventListener("submit",e=>{e.preventDefault();run($("q").value)});
+$("tabs").addEventListener("click",e=>{let b=e.target.closest("[data-kind]");if(!b)return;state.kind=b.dataset.kind;document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));$("heading").textContent=titles[state.kind];if(state.query)run(state.query);else status("Digite um termo para pesquisar.")});
+$("chips").addEventListener("click",e=>{let b=e.target.closest("[data-topic]");if(!b)return;document.querySelectorAll(".chip").forEach(x=>x.classList.toggle("active",x===b));$("q").value=b.dataset.topic;run(b.dataset.topic)});
+$("results").addEventListener("click",async e=>{let b=e.target.closest("[data-copy]");if(!b)return;try{await navigator.clipboard.writeText(b.dataset.copy);b.textContent="Copiado!"}catch{b.textContent="Falha ao copiar"}});
+$("back").addEventListener("click",()=>{if(history.length>1)history.back();else location.href="./"});
+</script>
+</body>
+</html>
