@@ -14,6 +14,9 @@ on:
       - "bach_worker.js"
       - "llm.js"
       - "scripts/testar_motor_generativo.py"
+      - "avaliar_bach.py"
+      - "avaliacao/**"
+      - "scripts/testar_benchmark_bach.py"
       - "requirements-motor.txt"
       - ".github/workflows/validar-motor-generativo.yml"
   workflow_dispatch:
@@ -41,5 +44,9 @@ jobs:
           node --input-type=module --check < tokenizador_bpe.js
       - name: Testar tokenizer, arquitetura, loss, geração e exportação ONNX
         run: python -m unittest scripts/testar_motor_generativo.py -v
+      - name: Validar executor e casos do benchmark
+        run: |
+          python -m py_compile avaliar_bach.py scripts/testar_benchmark_bach.py
+          python -m unittest scripts.testar_benchmark_bach -v
       - name: Testar treinamento conversacional supervisionado
         run: python -m unittest scripts.testar_treino_conversas -v
