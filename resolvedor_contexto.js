@@ -18,15 +18,37 @@ const norm = t => String(t || "").toLowerCase().normalize("NFD")
   .trim();
 
 function encontrarOpcaoPorNome(t, opcoes) {
-  if (!t || t.split(" ").length > 4 || !Array.isArray(opcoes) || !opcoes.length) return null;
-  for (const op of opcoes) {
-    const on = norm(op);
-    if (!on) continue;
-    if (t === on) return op;
-    const palavrasOp = on.split(" ").filter(w => w.length >= 4);
-    if (palavrasOp.some(w => t === w || t.split(" ").includes(w))) {
-      return op;
-    }
+  if (!t || t.length > 100 || t.split(" ").length > 4 || !Array.isArray(opcoes) || !opcoes.length) return null;
+
+  const negativas = /\b(?:nao|nunca|sem|detesto|odeio|discordo|prefiro outra|nao quero|nao gosto|nao curto)\b/.test(t);
+  const pergunta = /^(?:como|por que|porque|qual|quais|o que|oq|quem|quando|onde|quanto|quanto custa)\b/.test(t);
+  if (negativas || pergunta) return null;
+
+  const comparar = valor => {
+    const alvo = norm(valor);
+    return opcoes.find(op => norm(op) === alvo) || null;
+  };
+
+  // A forma exata continua sendo a confirmação mais segura.
+  const exata = comparar(t);
+  if (exata) return exata;
+
+  // Permite formas explícitas de seleção, sem inferir escolha por mera menção.
+  const escolha = t.match(/^(?:opcao(?:\s+numero)?|a opcao|escolho|escolhi|quero|prefiro|vou de|fico com|pode ser|vai de|seleciono|escolhe)\s+(.+)$/);
+  if (escolha) {
+    const selecionada = comparar(escolha[1]);
+    if (selecionada) return selecionada;
+  }
+
+  // Um único termo curto pode identificar uma opção com nome composto,
+  // desde que pertença a somente uma opção e não seja frase de pergunta/negação.
+  const palavrasUsuario = t.split(" ");
+  if (palavrasUsuario.length <= 2) {
+    const candidatas = opcoes.filter(op => {
+      const palavrasOpcao = norm(op).split(" ").filter(w => w.length >= 4);
+      return palavrasUsuario.every(w => w.length >= 3 && palavrasOpcao.includes(w));
+    });
+    if (candidatas.length === 1) return candidatas[0];
   }
   return null;
 }
