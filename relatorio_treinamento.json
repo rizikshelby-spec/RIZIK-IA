@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-13T06:29:33.396Z",
+  "updatedAt": "2026-12-13T06:30:11.308Z",
   "seed": 20261213,
   "featureSpec": "bach-hash-ngram-384-v1",
   "splitVersion": "stratified-holdout-v1",
@@ -16,68 +16,68 @@
   "bestEpoch": 146,
   "earlyStopping": {
     "patience": 25,
-    "bestValidationLoss": 0.700279
+    "bestValidationLoss": 0.500062
   },
   "samples": {
-    "train": 210,
-    "validation": 36,
-    "test": 36,
-    "total": 282
+    "train": 282,
+    "validation": 72,
+    "test": 72,
+    "total": 426
   },
   "accuracy": {
     "train": 1,
     "validation": 0.8333,
-    "test": 0.6944
+    "test": 0.8333
   },
   "macroF1": {
     "train": 1,
-    "validation": 0.8381,
-    "test": 0.669
+    "validation": 0.8321,
+    "test": 0.8335
   },
   "weightedF1": {
     "train": 1,
-    "validation": 0.8381,
-    "test": 0.669
+    "validation": 0.8321,
+    "test": 0.8335
   },
   "loss": {
-    "train": 0.010631,
-    "validation": 0.700279,
-    "test": 1.105207
+    "train": 0.011543,
+    "validation": 0.500062,
+    "test": 0.678327
   },
   "perClassTest": {
     "saudacao": {
-      "support": 3,
-      "tp": 2,
+      "support": 6,
+      "tp": 5,
       "fp": 0,
       "fn": 1,
       "precision": 1,
-      "recall": 0.6667,
-      "f1": 0.8,
-      "accuracy": 0.6667
+      "recall": 0.8333,
+      "f1": 0.9091,
+      "accuracy": 0.8333
     },
     "habilidades": {
-      "support": 3,
-      "tp": 3,
+      "support": 6,
+      "tp": 6,
       "fp": 1,
       "fn": 0,
-      "precision": 0.75,
+      "precision": 0.8571,
       "recall": 1,
-      "f1": 0.8571,
+      "f1": 0.9231,
       "accuracy": 1
     },
     "pesquisa": {
-      "support": 3,
-      "tp": 2,
-      "fp": 3,
+      "support": 6,
+      "tp": 5,
+      "fp": 4,
       "fn": 1,
-      "precision": 0.4,
-      "recall": 0.6667,
-      "f1": 0.5,
-      "accuracy": 0.6667
+      "precision": 0.5556,
+      "recall": 0.8333,
+      "f1": 0.6667,
+      "accuracy": 0.8333
     },
     "criar_app": {
-      "support": 3,
-      "tp": 3,
+      "support": 6,
+      "tp": 6,
       "fp": 0,
       "fn": 0,
       "precision": 1,
@@ -86,89 +86,89 @@
       "accuracy": 1
     },
     "termux_dev": {
-      "support": 3,
-      "tp": 2,
+      "support": 6,
+      "tp": 6,
       "fp": 0,
-      "fn": 1,
+      "fn": 0,
       "precision": 1,
-      "recall": 0.6667,
-      "f1": 0.8,
-      "accuracy": 0.6667
+      "recall": 1,
+      "f1": 1,
+      "accuracy": 1
     },
     "reclamacao": {
-      "support": 3,
-      "tp": 3,
-      "fp": 2,
+      "support": 6,
+      "tp": 6,
+      "fp": 3,
       "fn": 0,
-      "precision": 0.6,
+      "precision": 0.6667,
       "recall": 1,
-      "f1": 0.75,
+      "f1": 0.8,
       "accuracy": 1
     },
     "humor_jogo": {
-      "support": 3,
-      "tp": 3,
-      "fp": 2,
+      "support": 6,
+      "tp": 6,
+      "fp": 3,
       "fn": 0,
-      "precision": 0.6,
+      "precision": 0.6667,
       "recall": 1,
-      "f1": 0.75,
+      "f1": 0.8,
       "accuracy": 1
     },
     "utilidades": {
-      "support": 3,
-      "tp": 2,
+      "support": 6,
+      "tp": 5,
       "fp": 0,
       "fn": 1,
+      "precision": 1,
+      "recall": 0.8333,
+      "f1": 0.9091,
+      "accuracy": 0.8333
+    },
+    "traducao_texto": {
+      "support": 6,
+      "tp": 4,
+      "fp": 0,
+      "fn": 2,
       "precision": 1,
       "recall": 0.6667,
       "f1": 0.8,
       "accuracy": 0.6667
     },
-    "traducao_texto": {
-      "support": 3,
-      "tp": 1,
-      "fp": 1,
-      "fn": 2,
-      "precision": 0.5,
-      "recall": 0.3333,
-      "f1": 0.4,
-      "accuracy": 0.3333
-    },
     "recomendacao": {
-      "support": 3,
-      "tp": 0,
+      "support": 6,
+      "tp": 3,
       "fp": 0,
       "fn": 3,
-      "precision": 0,
-      "recall": 0,
-      "f1": 0,
-      "accuracy": 0
+      "precision": 1,
+      "recall": 0.5,
+      "f1": 0.6667,
+      "accuracy": 0.5
     },
     "memoria_eu": {
-      "support": 3,
-      "tp": 2,
+      "support": 6,
+      "tp": 4,
       "fp": 0,
-      "fn": 1,
+      "fn": 2,
       "precision": 1,
       "recall": 0.6667,
       "f1": 0.8,
       "accuracy": 0.6667
     },
     "conversa_geral": {
-      "support": 3,
-      "tp": 2,
-      "fp": 2,
-      "fn": 1,
-      "precision": 0.5,
+      "support": 6,
+      "tp": 4,
+      "fp": 1,
+      "fn": 2,
+      "precision": 0.8,
       "recall": 0.6667,
-      "f1": 0.5714,
+      "f1": 0.7273,
       "accuracy": 0.6667
     }
   },
   "confusionMatrixTest": {
     "saudacao": {
-      "saudacao": 2,
+      "saudacao": 5,
       "habilidades": 0,
       "pesquisa": 0,
       "criar_app": 0,
@@ -183,7 +183,7 @@
     },
     "habilidades": {
       "saudacao": 0,
-      "habilidades": 3,
+      "habilidades": 6,
       "pesquisa": 0,
       "criar_app": 0,
       "termux_dev": 0,
@@ -198,7 +198,7 @@
     "pesquisa": {
       "saudacao": 0,
       "habilidades": 0,
-      "pesquisa": 2,
+      "pesquisa": 5,
       "criar_app": 0,
       "termux_dev": 0,
       "reclamacao": 0,
@@ -213,7 +213,7 @@
       "saudacao": 0,
       "habilidades": 0,
       "pesquisa": 0,
-      "criar_app": 3,
+      "criar_app": 6,
       "termux_dev": 0,
       "reclamacao": 0,
       "humor_jogo": 0,
@@ -228,11 +228,11 @@
       "habilidades": 0,
       "pesquisa": 0,
       "criar_app": 0,
-      "termux_dev": 2,
+      "termux_dev": 6,
       "reclamacao": 0,
       "humor_jogo": 0,
       "utilidades": 0,
-      "traducao_texto": 1,
+      "traducao_texto": 0,
       "recomendacao": 0,
       "memoria_eu": 0,
       "conversa_geral": 0
@@ -243,7 +243,7 @@
       "pesquisa": 0,
       "criar_app": 0,
       "termux_dev": 0,
-      "reclamacao": 3,
+      "reclamacao": 6,
       "humor_jogo": 0,
       "utilidades": 0,
       "traducao_texto": 0,
@@ -258,7 +258,7 @@
       "criar_app": 0,
       "termux_dev": 0,
       "reclamacao": 0,
-      "humor_jogo": 3,
+      "humor_jogo": 6,
       "utilidades": 0,
       "traducao_texto": 0,
       "recomendacao": 0,
@@ -273,7 +273,7 @@
       "termux_dev": 0,
       "reclamacao": 0,
       "humor_jogo": 0,
-      "utilidades": 2,
+      "utilidades": 5,
       "traducao_texto": 0,
       "recomendacao": 0,
       "memoria_eu": 0,
@@ -288,7 +288,7 @@
       "reclamacao": 0,
       "humor_jogo": 0,
       "utilidades": 0,
-      "traducao_texto": 1,
+      "traducao_texto": 4,
       "recomendacao": 0,
       "memoria_eu": 0,
       "conversa_geral": 1
@@ -299,18 +299,18 @@
       "pesquisa": 0,
       "criar_app": 0,
       "termux_dev": 0,
-      "reclamacao": 0,
+      "reclamacao": 1,
       "humor_jogo": 1,
       "utilidades": 0,
       "traducao_texto": 0,
-      "recomendacao": 0,
+      "recomendacao": 3,
       "memoria_eu": 0,
-      "conversa_geral": 1
+      "conversa_geral": 0
     },
     "memoria_eu": {
       "saudacao": 0,
       "habilidades": 0,
-      "pesquisa": 1,
+      "pesquisa": 2,
       "criar_app": 0,
       "termux_dev": 0,
       "reclamacao": 0,
@@ -318,7 +318,7 @@
       "utilidades": 0,
       "traducao_texto": 0,
       "recomendacao": 0,
-      "memoria_eu": 2,
+      "memoria_eu": 4,
       "conversa_geral": 0
     },
     "conversa_geral": {
@@ -328,15 +328,15 @@
       "criar_app": 0,
       "termux_dev": 0,
       "reclamacao": 1,
-      "humor_jogo": 0,
+      "humor_jogo": 1,
       "utilidades": 0,
       "traducao_texto": 0,
       "recomendacao": 0,
       "memoria_eu": 0,
-      "conversa_geral": 2
+      "conversa_geral": 4
     }
   },
-  "dataFingerprint": "88443f68f29975b85c22a3375787da70a33f5a504960de9d906e93d93c82418b",
+  "dataFingerprint": "5b87720f9a20d4e59b8f931c5eee8acbb49d2cba6a5482b905735764f2b73756",
   "notes": [
     "A divisão de validação e teste fica persistida em dataset_holdout.json e nunca entra no treino.",
     "A acurácia de teste é medida em exemplos separados; o holdout atual ainda é pequeno e não prova generalização ampla.",
