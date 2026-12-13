@@ -3,7 +3,7 @@
  * - Evita falsos positivos de clima ("tempo para casa") e loops com "sim" após fallback.
  */
 
-import { GerenciadorDialogo } from "./gerenciador_dialogo.js?v=78";
+import { GerenciadorDialogo } from "./gerenciador_dialogo.js?v=84";
 
 const norm = t => String(t || "").toLowerCase().normalize("NFD")
   .replace(/[\u0300-\u036f]/g, "")
