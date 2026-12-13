@@ -19,6 +19,7 @@ let convTextoHandle = null;
 let saudeHandle = null;
 let estudosHandle = null;
 let devHandle = null;
+let devStudioHandle = null;
 let progTermuxHandle = null;
 let saberesProHandle = null;
 let praticasHandle = null;
@@ -32,6 +33,7 @@ const prontoModulos = Promise.allSettled([
   import("./saude_bemestar.js?v=80").then(m => { if (m?.SaudeBemEstar?.handle) saudeHandle = m.SaudeBemEstar.handle; }),
   import("./estudos.js?v=80").then(m => { if (m?.Estudos?.handle) estudosHandle = m.Estudos.handle; }),
   import("./dev_ferramentas.js?v=80").then(m => { if (m?.DevFerramentas?.handle) devHandle = m.DevFerramentas.handle; }),
+  import("./devstudio.js?v=1").then(m => { if (m?.DevStudio?.handle) devStudioHandle = m.DevStudio.handle; }),
   import("./programacao_termux.js?v=80").then(m => { if (m?.ProgramacaoTermux?.handle) progTermuxHandle = m.ProgramacaoTermux.handle; }),
   import("./saberes_pro.js?v=80").then(m => { if (m?.SaberesPro?.handle) saberesProHandle = m.SaberesPro.handle; }),
   import("./praticas.js?v=80").then(m => { if (m?.Praticas?.handle) praticasHandle = m.Praticas.handle; }),
@@ -175,6 +177,7 @@ const HANDLERS = [
   ["saude-bemestar", (raw, ctx) => (saudeHandle ? saudeHandle(raw, ctx) : null), "🩺 saúde e bem-estar"],
   ["estudos", (raw, ctx) => (estudosHandle ? estudosHandle(raw, ctx) : null), "🎓 modo estudante"],
   ["dev-ferramentas", (raw, ctx) => (devHandle ? devHandle(raw, ctx) : null), "🛠️ ferramentas dev"],
+  ["devstudio", (raw, ctx) => (devStudioHandle ? devStudioHandle(raw, ctx) : null), "🧰 BACH DevStudio"],
   ["programacao-termux", (raw, ctx) => (progTermuxHandle ? progTermuxHandle(raw, ctx) : null), "💻 termux & criador de apps"],
   ["saberes-pro", (raw, ctx) => (saberesProHandle ? saberesProHandle(raw, ctx) : null), "📚 sabedoria avançada"],
   ["praticas", (raw, ctx) => (praticasHandle ? praticasHandle(raw, ctx) : null), "🧭 guia prático"],
@@ -190,7 +193,7 @@ const HANDLERS = [
 
 const PRIORIDADE_MODO = {
   matematica: ["inteligencia", "mundo", "financas", "ciencias"],
-  programacao: ["programacao-termux", "dev-ferramentas", "saberes-pro", "estrategia"],
+  programacao: ["devstudio", "programacao-termux", "dev-ferramentas", "saberes-pro", "estrategia"],
   aprendizado: ["estudos", "educacao", "saberes-pro"],
   criatividade: ["criatividade", "personalidade"],
   raciocinio: ["inteligencia", "ciencias", "financas", "estrategia", "saberes-pro", "praticas"]
