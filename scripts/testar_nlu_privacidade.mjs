@@ -24,6 +24,7 @@ const entradasSensíveis = [
   "meu telefone 11999999999",
   "cartão 4111 1111 1111 1111",
   "senha: muitoSegura123",
+  "senha é muitoSegura123",
   "token ghp_123456789012345678901234"
 ];
 
@@ -45,6 +46,23 @@ assert.equal(
   "O motivo também precisa passar pelo filtro de privacidade."
 );
 assert.equal(enviados.length, 0, "Nenhum evento sensível pode alcançar o endpoint.");
+assert.equal(NLUNeural.enviarParaNuvem({
+  tipo: "falha",
+  entrada: "frase genérica",
+  intencao: "pessoa@example.com"
+}), false, "A intenção também não pode carregar PII.");
+assert.equal(NLUNeural.enviarParaNuvem({
+  tipo: "pessoa@example.com",
+  entrada: "frase genérica",
+  intencao: "pesquisa"
+}), false, "O tipo também não pode carregar PII.");
+assert.equal(NLUNeural.enviarParaNuvem({
+  tipo: "falha",
+  entrada: "explique como proteger senhas com autenticação multifator",
+  motivo: "pergunta educativa sobre e-mail seguro"
+}), true, "Conteúdo educativo sem credenciais/PII não deve ser bloqueado.");
+assert.equal(enviados.length, 1);
+enviados.length = 0;
 
 assert.equal(
   NLUNeural.enviarParaNuvem({
