@@ -488,7 +488,7 @@ const Dic = mDic.Dic || { detectar: () => null, consultar: async () => null };
 const Historico = mHist.Historico || { salvarAtual: () => {}, listar: () => ({ pagina: 1, paginas: 1, totalPaginas: 1, total: 0, atual: "", itens: [] }), abrir: () => null, nova: () => {}, apagar: () => null, limparTudo: () => {}, idAtual: () => "" };
 const Base = mBase.Base || { montar: async () => { throw new Error("base.js indisponível"); }, importar: () => 0 };
 const SkillRouter = mReg.SkillRouter || { handle: () => null, instructions: () => "", modePrompt: () => "" };
-const LLM = mLLM.LLM || { hasModel: () => false, command: () => null, label: () => "BACH AI 7.10 (Motor Próprio)", getConfig: () => ({ model: "BACH-AI-7.10", reasoningDepth: "normal" }) };
+const LLM = mLLM.LLM || { hasModel: () => false, command: () => null, label: () => "BACH AI 7.13 (núcleo próprio • sem LLM generativo)", getConfig: () => ({ model: "BACH-NATIVE-CORE-7.13", reasoningDepth: "normal" }), getStatus: () => ({ generativeModelLoaded: false, reasoningDepth: "normal" }) };
 const CerebroAvancado = mAv.CerebroAvancado || { responder: async () => null };
 const AutoCorretor = mAuto.AutoCorretor || { ehReclamacao: () => false, tratarExclamacao: () => null, processarSeguimentoDeCorrecao: () => null, registrarFalhaPublica: () => {}, analisarEPreparar: () => null, formatarChat: h => JSON.stringify(h), auditarChat: () => "Módulo autocorretor.js não carregado." };
 const Revisor = mRev.Revisor || { detectarPedidoDireto: () => null, avaliarSite: async () => "revisor.js não carregado.", revisarCodigoFiel: () => null, revisarPortugues: () => null };
@@ -2635,7 +2635,16 @@ async function rotear(texto) {
       Arquivos.buscarRAG && Arquivos.total?.() > 0 && !/^(resume|resuma|explica|explique|revisa)/.test(tn)) {
     const ragHits = Arquivos.buscarRAG(texto, 3);
     if (ragHits.length) {
-      falar("📄 **Encontrei nos seus arquivos salvos (RAG local):**\n\n" + ragHits.map((h, i) => (i + 1) + ". **" + h.pasta + "/" + h.arquivo + "** (relevância " + h.score + ")\n“" + h.trecho.slice(0, 460) + "”").join("\n\n"), "bot", "📄 RAG documentos");
+      falar("📄 **Evidências recuperadas dos seus arquivos (RAG local):**\n\n" + ragHits.map((h, i) => {
+        const data = Number.isFinite(h.documentoEm) ? new Date(h.documentoEm).toLocaleDateString("pt-BR") : "data não registrada";
+        const cobertura = Math.round((h.cobertura || 0) * 100);
+        const termos = Array.isArray(h.termosEncontrados) ? h.termosEncontrados.join(", ") : "";
+        return (i + 1) + ". **Fonte local: " + h.pasta + "/" + h.arquivo + "** (tipo " + h.tipo + " • " + data + " • trecho " + (h.indiceTrecho + 1) + "/" + h.totalTrechos + ")\n" +
+          "Relevância BM25: " + h.scoreBm25 + " • cobertura dos termos: " + cobertura + "%" +
+          (h.correspondenciaExata ? " • frase exata encontrada" : "") +
+          (termos ? "\nTermos encontrados: " + termos : "") +
+          "\n“" + h.trecho.slice(0, 460) + "”";
+      }).join("\n\n") + "\n\nEsses são trechos de evidência recuperados, não uma resposta final nem uma verificação independente do conteúdo do documento.", "bot", "📄 RAG documentos");
       return;
     }
   }
