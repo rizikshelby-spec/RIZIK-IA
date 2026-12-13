@@ -67,6 +67,7 @@ const compactResult=BACHKnowledge.searchIndex(compactIndex,"plantas",{limit:2});
 assert.equal(compactResult[0].source.id,"BIO");
 assert.ok(compactResult[0].neuralScore>0);
 const compactLoaded=structuredClone(compactIndex);
+globalThis.document={baseURI:"https://bach.test/"};
 globalThis.fetch=async()=>({ok:true,json:async()=>compactLoaded});
 BACHKnowledge.clearCache();
 assert.equal((await BACHKnowledge.load({reload:true})).schema_version,4);
