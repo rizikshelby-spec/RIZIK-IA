@@ -19,7 +19,7 @@ const seed = {
   examples: exemplos,
   synonyms: sinonimos,
   notes: [
-    ...Array.from({ length: 505 }, (_, i) => ({ text: "nota segura " + i, at: i + 1 })),
+    ...Array.from({ length: 20 }, (_, i) => ({ text: "nota segura " + i, at: i + 1, source: "legacy" })),
     { text: "contato pessoa@example.com", at: 9999 },
     null
   ],
@@ -393,5 +393,59 @@ assert.match(
 );
 assert.equal(BrainTombstonesCheios.recall("outroFato"), null,
   "Backup acima do teto de exclusões deve ser recusado integralmente, sem importação parcial.");
+
+
+// Limite de leitura de notas legadas: a carga deve continuar limitada a 500.
+const notasLegadas = Array.from({ length: 505 }, (_, i) => ({
+  text: "nota legada " + i, at: i + 1, source: "legacy"
+}));
+globalThis.localStorage = criarStorage({
+  rizik_brain_v1: JSON.stringify({ notes: notasLegadas })
+});
+globalThis.sessionStorage = criarStorage();
+const { RizikBrain: BrainLimiteNotas } = await import("../brain.js?test=notes-load-cap");
+assert.equal(BrainLimiteNotas.getStats().notes, 500);
+
+// Backup não pode expulsar notas locais para abrir espaço na memória cheia.
+const notasLocaisCheias = Array.from({ length: 500 }, (_, i) => ({
+  text: "nota local " + i, at: i + 1, source: "user_explicit"
+}));
+globalThis.localStorage = criarStorage({
+  rizik_brain_v1: JSON.stringify({ notes: notasLocaisCheias })
+});
+globalThis.sessionStorage = criarStorage();
+const { RizikBrain: BrainNotasCheias } = await import("../brain.js?test=notes-full-local");
+assert.match(BrainNotasCheias.think("importar memória: " + JSON.stringify({
+  notes: [{ text: "nota de backup não deve expulsar local", at: 999999 }]
+})).text, /importada com sucesso/i);
+const notasCheiasPersistidas = JSON.parse(localStorage.getItem("rizik_brain_v1")).notes;
+assert.equal(notasCheiasPersistidas.length, 500);
+assert.equal(notasCheiasPersistidas.filter(x => x.source === "user_explicit").length, 500);
+assert.equal(notasCheiasPersistidas.some(x => x.text === "nota de backup não deve expulsar local"), false);
+
+// Quando há notas importadas antigas, somente elas podem ser substituídas por backups mais recentes.
+const notasQuaseCheias = [
+  ...Array.from({ length: 499 }, (_, i) => ({
+    text: "nota local protegida " + i, at: i + 1, source: "user_explicit"
+  })),
+  { text: "nota de backup antiga", at: 10, source: "imported_backup" }
+];
+globalThis.localStorage = criarStorage({
+  rizik_brain_v1: JSON.stringify({ notes: notasQuaseCheias })
+});
+globalThis.sessionStorage = criarStorage();
+const { RizikBrain: BrainNotasMistas } = await import("../brain.js?test=notes-local-priority");
+assert.match(BrainNotasMistas.think("importar memória: " + JSON.stringify({
+  notes: [
+    { text: "nota de backup intermediária", at: 20 },
+    { text: "nota de backup recente", at: 30 }
+  ]
+})).text, /importada com sucesso/i);
+const notasMistas = JSON.parse(localStorage.getItem("rizik_brain_v1")).notes;
+assert.equal(notasMistas.length, 500);
+assert.equal(notasMistas.filter(x => x.source === "user_explicit").length, 499);
+assert.ok(notasMistas.some(x => x.text === "nota de backup recente" && x.source === "imported_backup"));
+assert.equal(notasMistas.some(x => x.text === "nota de backup antiga" || x.text === "nota de backup intermediária"), false);
+assert.ok(notasMistas.every(x => x.text.startsWith("nota local protegida ") || x.text === "nota de backup recente"));
 
 console.log("OK: saneamento, limites, proveniência de notas, PII, conflitos, exclusões persistentes, portabilidade, não ressurreição por backup, limite fail-closed e rollback de quota.");
