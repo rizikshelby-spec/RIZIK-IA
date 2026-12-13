@@ -437,3 +437,9 @@ Data: 13/12/2026
 - scripts/validar_bach.mjs agora exige a presença de devstudio.js.
 - .github/workflows/validar-bach.yml agora executa scripts/testar_devstudio.mjs após os testes existentes.
 - A falha foi tratada como melhoria do validador/teste; não foi ocultada nem ignorada.
+
+
+SEGUNDA CORREÇÃO DO TESTE DEVSTUDIO
+- O scanner estático também detectou o fragmento "./" construído dentro da string de teste, mesmo sem existir um import real no próprio teste.
+- O fixture agora monta o specifier via JSON.stringify("." + "/" + "missing.js"), evitando que o scanner interprete o fixture como dependência do script de teste.
+- O cenário funcional continua verificando um import ausente no arquivo simulado.
