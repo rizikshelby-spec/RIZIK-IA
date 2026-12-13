@@ -19,6 +19,7 @@ const BASE = {
   name: "BACH AI",
   facts: {},
   factMeta: {},
+  factHistory: {},
   examples: [],
   synonyms: {},
   notes: [],
@@ -131,6 +132,29 @@ function limparMetaFatos(meta, facts) {
   return out;
 }
 
+function limparHistoricoFatos(history, facts) {
+  const out = {};
+  if (!history || typeof history !== "object" || Array.isArray(history)) return out;
+  for (const key of Object.keys(facts || {})) {
+    if (!Array.isArray(history[key])) continue;
+    const entries = history[key].slice(-3).flatMap(item => {
+      if (!item || typeof item !== "object" || Array.isArray(item)) return [];
+      const value = item.value;
+      const valido = typeof value === "string"
+        ? Boolean(textoMemoriaSeguro(value, LIMITES_MEMORIA.valor))
+        : typeof value === "number" ? Number.isFinite(value) : typeof value === "boolean";
+      if (!valido || (typeof value === "string" && ehDadoSensivel(value))) return [];
+      return [{
+        value,
+        source: ["user_explicit", "imported_backup", "legacy"].includes(item.source) ? item.source : "legacy",
+        updatedAt: Number.isFinite(item.updatedAt) && item.updatedAt > 0 ? item.updatedAt : 0
+      }];
+    });
+    if (entries.length) out[key] = entries;
+  }
+  return out;
+}
+
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
@@ -145,6 +169,7 @@ function load() {
         version: 16,
         facts,
         factMeta: limparMetaFatos(s.factMeta, facts),
+        factHistory: limparHistoricoFatos(s.factHistory, facts),
         examples: limparExemplos(s.examples),
         synonyms: limparObjPlano(s.synonyms, 80, LIMITES_MEMORIA.sinonimos),
         notes: limparNotas(s.notes),
@@ -298,7 +323,10 @@ function resetSessionState() {
   saveSession();
 }
 
+let suspenderPersistencia = false;
+
 function save() {
+  if (suspenderPersistencia) return true;
   try {
     const serial = JSON.stringify(data);
     if (serial.length > LIMITES_MEMORIA.jsonChars) {
@@ -311,6 +339,16 @@ function save() {
     console.warn("Erro ao salvar memória:", e);
     return false;
   }
+}
+
+function persistirCampo(objeto, chave, valor) {
+  const existia = Object.hasOwn(objeto, chave);
+  const anterior = objeto[chave];
+  objeto[chave] = valor;
+  if (save()) return true;
+  if (existia) objeto[chave] = anterior;
+  else delete objeto[chave];
+  return false;
 }
 
 function normalize(t) {
@@ -528,13 +566,24 @@ function remember(k, v, source = "user_explicit") {
 
   const tinha = Object.hasOwn(data.facts, key);
   const valorAnterior = data.facts[key], metaAnterior = data.factMeta[key];
+  const historicoAnterior = data.factHistory[key] ? [...data.factHistory[key]] : undefined;
   const removido = [];
   const revisado = tinha && JSON.stringify(valorAnterior) !== JSON.stringify(valor);
   if (!tinha && Object.keys(data.facts).length >= LIMITES_MEMORIA.factos) {
     const chaveAntiga = Object.keys(data.facts)[0];
-    removido.push([chaveAntiga, data.facts[chaveAntiga], data.factMeta[chaveAntiga]]);
+    removido.push([chaveAntiga, data.facts[chaveAntiga], data.factMeta[chaveAntiga], data.factHistory[chaveAntiga]]);
     delete data.facts[chaveAntiga];
     delete data.factMeta[chaveAntiga];
+    delete data.factHistory[chaveAntiga];
+  }
+  if (revisado) {
+    const historico = data.factHistory[key] || [];
+    historico.push({
+      value: valorAnterior,
+      source: metaAnterior?.source || "legacy",
+      updatedAt: Number(metaAnterior?.updatedAt) || 0
+    });
+    data.factHistory[key] = historico.slice(-3);
   }
   data.facts[key] = valor;
   data.factMeta[key] = {
@@ -543,11 +592,17 @@ function remember(k, v, source = "user_explicit") {
     revised: Boolean(revisado)
   };
   if (!save()) {
-    if (tinha) { data.facts[key] = valorAnterior; data.factMeta[key] = metaAnterior; }
-    else { delete data.facts[key]; delete data.factMeta[key]; }
-    for (const [chave, antigo, meta] of removido) {
+    if (tinha) {
+      data.facts[key] = valorAnterior;
+      if (metaAnterior) data.factMeta[key] = metaAnterior; else delete data.factMeta[key];
+      if (historicoAnterior) data.factHistory[key] = historicoAnterior; else delete data.factHistory[key];
+    } else {
+      delete data.facts[key]; delete data.factMeta[key]; delete data.factHistory[key];
+    }
+    for (const [chave, antigo, meta, historico] of removido) {
       data.facts[chave] = antigo;
       if (meta) data.factMeta[chave] = meta;
+      if (historico) data.factHistory[chave] = historico;
     }
     return false;
   }
@@ -568,7 +623,8 @@ function recallWithMetadata(k) {
     value: data.facts[key],
     source: meta.source || "legacy",
     updatedAt: Number(meta.updatedAt) || 0,
-    revised: Boolean(meta.revised)
+    revised: Boolean(meta.revised),
+    history: (data.factHistory?.[key] || []).map(item => ({ ...item }))
   };
 }
 
