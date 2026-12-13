@@ -126,7 +126,8 @@ function limparMetaFatos(meta, facts) {
     out[key] = {
       source: ["user_explicit", "imported_backup", "legacy"].includes(item.source) ? item.source : "legacy",
       updatedAt: Number.isFinite(item.updatedAt) && item.updatedAt > 0 ? item.updatedAt : 0,
-      revised: Boolean(item.revised)
+      revised: Boolean(item.revised),
+      conflict: Boolean(item.conflict)
     };
   }
   return out;
@@ -147,7 +148,8 @@ function limparHistoricoFatos(history, facts) {
       return [{
         value,
         source: ["user_explicit", "imported_backup", "legacy"].includes(item.source) ? item.source : "legacy",
-        updatedAt: Number.isFinite(item.updatedAt) && item.updatedAt > 0 ? item.updatedAt : 0
+        updatedAt: Number.isFinite(item.updatedAt) && item.updatedAt > 0 ? item.updatedAt : 0,
+        conflict: Boolean(item.conflict)
       }];
     });
     if (entries.length) out[key] = entries;
@@ -606,6 +608,22 @@ function remember(k, v, source = "user_explicit") {
   const historicoAnterior = data.factHistory[key] ? [...data.factHistory[key]] : undefined;
   const removido = [];
   const revisado = tinha && JSON.stringify(valorAnterior) !== JSON.stringify(valor);
+  if (tinha && source === "imported_backup" && metaAnterior?.source === "user_explicit") {
+    if (!revisado) return true;
+    const historico = data.factHistory[key] || [];
+    const jaExiste = historico.some(item => item.conflict && item.source === "imported_backup" && JSON.stringify(item.value) === JSON.stringify(valor));
+    if (!jaExiste) historico.push({ value: valor, source: "imported_backup", updatedAt: Date.now(), conflict: true });
+    data.factHistory[key] = historico.slice(-3);
+    data.factMeta[key] = { ...metaAnterior, conflict: true };
+    if (!save()) {
+      if (historicoAnterior) data.factHistory[key] = historicoAnterior;
+      else delete data.factHistory[key];
+      if (metaAnterior) data.factMeta[key] = metaAnterior;
+      else delete data.factMeta[key];
+      return false;
+    }
+    return true;
+  }
   if (!tinha && Object.keys(data.facts).length >= LIMITES_MEMORIA.factos) {
     const chaveAntiga = Object.keys(data.facts)[0];
     removido.push([chaveAntiga, data.facts[chaveAntiga], data.factMeta[chaveAntiga], data.factHistory[chaveAntiga]]);
@@ -626,7 +644,8 @@ function remember(k, v, source = "user_explicit") {
   data.factMeta[key] = {
     source: ["user_explicit", "imported_backup", "legacy"].includes(source) ? source : "user_explicit",
     updatedAt: Date.now(),
-    revised: Boolean(revisado)
+    revised: Boolean(revisado),
+    conflict: false
   };
   if (!save()) {
     if (tinha) {
@@ -661,6 +680,7 @@ function recallWithMetadata(k) {
     source: meta.source || "legacy",
     updatedAt: Number(meta.updatedAt) || 0,
     revised: Boolean(meta.revised),
+    conflict: Boolean(meta.conflict),
     history: (data.factHistory?.[key] || []).map(item => ({ ...item }))
   };
 }
@@ -1170,10 +1190,10 @@ function think(message) {
 
   m = original.match(/^sin[oô]nimos?\s*:\s*(.+?)\s*=\s*(.+)$/i);
   if (m) {
-    const ladoA = m[1].split(",").map(normalize).filter(Boolean);
+    const ladoA = [...new Set(m[1].split(",").map(normalize).filter(Boolean))];
     const b = normalize(m[2]);
-    if (!ladoA.length || !b || b.includes(" ") || ladoA.some(a => a.includes(" ") || PROIBIDAS.has(a)) || PROIBIDAS.has(b)) {
-      return R("Use palavras simples. Ex: `sinônimo: blz = beleza`", "synonym");
+    if (!ladoA.length || ladoA.length > 50 || !b || b.includes(" ") || ladoA.some(a => a.includes(" ") || PROIBIDAS.has(a)) || PROIBIDAS.has(b)) {
+      return R("Use até 50 palavras simples e sem espaços. Ex: `sinônimo: blz = beleza`", "synonym");
     }
     const anterior = { ...data.synonyms };
     for (const a of ladoA) {
