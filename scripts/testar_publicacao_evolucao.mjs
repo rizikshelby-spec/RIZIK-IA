@@ -1,5 +1,19 @@
 import assert from "node:assert/strict";
-import { publicarArquivosDaProposta } from "../evolucao_adm.js";
+
+function storage() {
+  const map = new Map();
+  return {
+    getItem: key => map.get(key) ?? null,
+    setItem: (key, value) => map.set(key, String(value)),
+    removeItem: key => map.delete(key),
+    clear: () => map.clear(),
+    key: index => [...map.keys()][index] ?? null,
+    get length() { return map.size; }
+  };
+}
+globalThis.localStorage = storage();
+globalThis.sessionStorage = storage();
+const { publicarArquivosDaProposta } = await import("../evolucao_adm.js?test=publicacao-retomavel");
 
 const proposta = {
   arquivosPropostos: [
