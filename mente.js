@@ -603,6 +603,8 @@ function responder(msg, opts = {}) {
   const criarV = has(p, / (cria|crie|criar|faz|faca|fazer|monta|monte|gera|gere|programa|programe|constroi) /);
   if (criarV && !ehComoCriar && has(p, / (jogo|jogos|app|aplicativo|tela|site|pagina|calculadora|tarefas|lista de tarefas|landing) /)) return { texto: criar(p), origem: "🛠️ criador de apps" };
 
+  const ehCobrinha = /\b(?:jogo da )?(?:cobra|cobrinha|snake)\b/i.test(raw);
+  if (ehCobrinha) return { texto: criar("criar jogo da cobrinha"), origem: "🐍 cobrinha" };
   const ehForcaReal = /\bforca\b/i.test(raw) && !/força/i.test(raw);
   const ehVelhaReal = /\bjogo da velha\b/i.test(raw) || /^(?:jogar\s+)?velha$/i.test(w);
   const ehRejeicaoOuDuvida = has(p, / (fora|lixo|longe|nada|nem|nao|o que|qual|como|porque|sem|minha|meu|essa|esse|coisa|roupa|casa|gente) /);
