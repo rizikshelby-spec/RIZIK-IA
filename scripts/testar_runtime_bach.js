@@ -21,6 +21,6 @@ await check("aceita somente manifesto com verificação aprovada",async()=>{
   const valid={runtime_format:"onnx-kv-cache-v1",onnx_file:"bach_core.onnx",context:256,vocab_size:1024,kv_cache_layers:4,kv_cache_heads:4,kv_cache_head_dim:32,export_verified:true,export_verification:{status:"passed",method:"onnxruntime-vs-pytorch"}};
   BACHRuntime.validateManifest(valid);
 });
-\nconst failed=results.filter(x=>!x.ok);
+const failed=results.filter(x=>!x.ok);
 console.log("BACH runtime tests",results);
 if(failed.length)throw new Error(failed.map(x=>x.name+": "+x.error).join("\n"));
