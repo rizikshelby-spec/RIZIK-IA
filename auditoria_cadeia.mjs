@@ -26,8 +26,11 @@ function lerSaida(answer) {
   if (!answer || typeof answer !== "object" || Array.isArray(answer)) {
     return { ok: false, reason: "empty-output" };
   }
-  if (typeof answer.texto === "string" && answer.texto.trim()) {
-    return { ok: true, texto: answer.texto.trim(), origem: answer.origem || null };
+  if (typeof answer.texto === "string") {
+    const texto = answer.texto.trim();
+    return texto
+      ? { ok: true, texto, origem: answer.origem || null }
+      : { ok: false, reason: "empty-output" };
   }
   const acoes = ["pesquisar", "criarApp", "apagar", "abrir", "executar", "navegar"];
   const acao = acoes.find(chave => typeof answer[chave] === "string" && answer[chave].trim());
