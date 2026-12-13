@@ -12,6 +12,8 @@ on:
       - "dataset_neural.json"
       - "dataset_holdout.json"
       - "relatorio_treinamento.json"
+      - "ARQUITETURA_IA_BACH.md"
+      - "tudotxt"
   schedule:
     - cron: "0 6 * * *"
   workflow_dispatch:
