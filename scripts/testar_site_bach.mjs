@@ -59,6 +59,7 @@ try {
   await page.locator("#chat .msg.user").filter({ hasText: prompt }).waitFor({ state: "visible", timeout: 15000 });
   const botMessage = page.locator("#chat .msg.bot:not(.pensando)").last();
   await botMessage.waitFor({ state: "visible", timeout: 45000 });
+  await page.waitForFunction(() => !document.querySelector("#chat .msg.bot .cursor-live"), { timeout: 20000 });
   const answer = (await botMessage.innerText()).trim();
   if (!answer) failures.push("A BACH criou uma resposta vazia.");
   if (/vários assuntos/i.test(answer)) failures.push("Uma saudação simples foi classificada incorretamente como lista de assuntos.");
@@ -69,6 +70,7 @@ try {
   await page.locator("#chat .msg.user").filter({ hasText: listPrompt }).waitFor({ state: "visible", timeout: 15000 });
   const listReply = page.locator("#chat .msg.bot:not(.pensando)").last();
   await listReply.waitFor({ state: "visible", timeout: 45000 });
+  await page.waitForFunction(() => !document.querySelector("#chat .msg.bot .cursor-live"), { timeout: 20000 });
   const listAnswer = (await listReply.innerText()).trim();
   if (!/vários assuntos/i.test(listAnswer)) failures.push("A lista explícita de temas não foi reconhecida corretamente.");
 
