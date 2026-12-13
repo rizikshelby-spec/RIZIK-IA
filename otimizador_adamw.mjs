@@ -6,6 +6,8 @@
 export const ADAMW_VERSION = "bach-adamw-v1";
 const MAX_PARAMETERS = 2500000;
 const MAX_STEP = 1000000000;
+const MAX_FLOAT32 = 3.402823466e38;
+const MAX_CHECKPOINT_BYTES = 50 * 1024 * 1024;
 
 function validarTensores(parametros, gradientes) {
   if (!parametros || typeof parametros !== "object" || Array.isArray(parametros) ||
@@ -45,8 +47,8 @@ function validarOpcoes(opcoes = {}) {
     }
     return valor;
   };
-  const beta1 = ler("beta1", 0.9, 0, 1, true);
-  const beta2 = ler("beta2", 0.999, 0, 1, true);
+  const beta1 = ler("beta1", 0.9, 0, 0.9999999, true);
+  const beta2 = ler("beta2", 0.999, 0, 0.9999999, true);
   const epsilon = ler("epsilon", 1e-8, 0, 1, false);
   const learningRate = ler("learningRate", 1e-3, 0, 1, false);
   const weightDecay = ler("weightDecay", 0.01, 0, 1, true);
@@ -72,8 +74,16 @@ export function criarEstadoAdamW(parametros) {
 
 function validarEstado(estado, nomes, parametros) {
   if (!estado || estado.version !== ADAMW_VERSION || !Number.isInteger(estado.step) ||
-      estado.step < 0 || estado.step >= MAX_STEP) {
+      estado.step < 0 || estado.step >= MAX_STEP ||
+      !estado.m || typeof estado.m !== "object" || Array.isArray(estado.m) ||
+      !estado.v || typeof estado.v !== "object" || Array.isArray(estado.v)) {
     throw new Error("Estado AdamW inválido.");
+  }
+  const chavesM = Object.keys(estado.m).sort();
+  const chavesV = Object.keys(estado.v).sort();
+  if (chavesM.length !== nomes.length || chavesV.length !== nomes.length ||
+      nomes.some((nome, i) => chavesM[i] !== nome || chavesV[i] !== nome)) {
+    throw new Error("Nomes dos momentos AdamW não correspondem aos parâmetros.");
   }
   for (const nome of nomes) {
     if (!(estado.m?.[nome] instanceof Float32Array) ||
@@ -131,7 +141,9 @@ export function aplicarAdamW(parametros, gradientes, estado, opcoes = {}) {
       const atualizado = p[i] - cfg.learningRate *
         (mHat / (Math.sqrt(vHat) + cfg.epsilon) + decaimento);
 
-      if (![mi, vi, atualizado].every(Number.isFinite) || vi < 0) {
+      if (![mi, vi, atualizado].every(Number.isFinite) ||
+          Math.abs(mi) > MAX_FLOAT32 || vi < 0 || vi > MAX_FLOAT32 ||
+          Math.abs(atualizado) > MAX_FLOAT32) {
         throw new Error("Atualização AdamW produziu valor inválido em " + nome + "[" + i + "].");
       }
       mNovo[i] = mi;
@@ -187,6 +199,9 @@ export function serializarEstadoAdamW(estado) {
 }
 
 export function carregarEstadoAdamW(serializado, parametros) {
+  if (typeof serializado === "string" && serializado.length > MAX_CHECKPOINT_BYTES) {
+    throw new RangeError("Checkpoint do otimizador maior que 50 MB.");
+  }
   const bruto = typeof serializado === "string" ? JSON.parse(serializado) : serializado;
   if (!bruto || bruto.version !== ADAMW_VERSION || !Number.isInteger(bruto.step) ||
       bruto.step < 0 || bruto.step >= MAX_STEP) {
