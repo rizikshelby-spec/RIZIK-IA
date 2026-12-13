@@ -98,7 +98,9 @@ try {
   const botMessage = page.locator("#chat .msg.bot:not(.pensando)").last();
   await botMessage.waitFor({ state: "visible", timeout: 45000 });
   const answer = await aguardarTextoEstavel(botMessage);
+  const bachReplyCore = answer.split("\n\nFontes consultadas")[0].trim();
   if (!answer) failures.push("A BACH criou uma resposta vazia.");
+  if (bachReplyCore.length < 20) failures.push("O motor conversacional retornou menos de 20 caracteres antes das fontes; provável corte prematuro da geração.");
   if (/vários assuntos/i.test(answer)) failures.push("Uma saudação simples foi classificada incorretamente como lista de assuntos.");
 
   const botCountBeforeList = await page.locator("#chat .msg.bot:not(.pensando)").count();
@@ -163,6 +165,7 @@ try {
     neuralModel,
     sentMessage: prompt,
     bachReply: answer,
+    bachReplyCore,
     bachReplyLength: answer.length,
     explicitListPrompt: listPrompt,
     explicitListReply: listAnswer,
