@@ -240,3 +240,12 @@ Limite importante: esta etapa é um adaptador determinístico, não um LLM gener
 - Inclui limites de corpus/entrada/vocabulário, validação da ordem dos merges e serialização JSON segura.
 - Não gera texto, não possui pesos neurais e não é apresentado como LLM. É infraestrutura para um futuro decoder-only Transformer.
 - Novo teste cobre determinismo, round-trip, compressão de padrões repetidos, UTF-8, código, emojis, serialização e dados malformados.
+
+
+## Núcleo de inferência Decoder-only — protótipo de referência
+- Adicionado \`transformer_decoder.mjs\`: embeddings de token/posição, atenção multi-head causal, LayerNorm, feed-forward GELU, projeção de logits e geração autoregressiva.
+- Implementação CPU de referência com limites conservadores de parâmetros, contexto, camadas e tamanho do checkpoint.
+- Checkpoints têm formato/versionamento e validação de dimensões, NaN/Infinity, valores extremos e ordem das camadas.
+- A geração normal recusa checkpoints não treinados; somente testes podem usar \`allowUntrained: true\`.
+- Não existe pipeline de backpropagation/otimizador, conjunto de pesos treinados ou integração no chat. O status da BACH continua informando que não há LLM generativo carregado.
+- Novo teste verifica logits finitos, máscara causal contra vazamento de tokens futuros, contexto anterior, serialização, geração determinística e bloqueio de checkpoint não treinado.
