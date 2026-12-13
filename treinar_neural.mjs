@@ -278,7 +278,8 @@ async function main() {
     macroF1:{train:metricasTreino.macroF1,validation:metricasValidacao.macroF1,test:metricasTeste.macroF1},
     weightedF1:{train:metricasTreino.weightedF1,validation:metricasValidacao.weightedF1,test:metricasTeste.weightedF1},
     loss:{train:metricasTreino.loss,validation:metricasValidacao.loss,test:metricasTeste.loss},
-    perClassTest:metricasTeste.perClass,confusionMatrixTest:metricasTeste.confusionMatrix,dataFingerprint:hashDataset,
+    perClassTrain:metricasTreino.perClass,perClassValidation:metricasValidacao.perClass,perClassTest:metricasTeste.perClass,
+    confusionMatrixValidation:metricasValidacao.confusionMatrix,confusionMatrixTest:metricasTeste.confusionMatrix,dataFingerprint:hashDataset,
     notes:["A divisão de validação e teste fica persistida em dataset_holdout.json e nunca entra no treino.",
       "A acurácia de teste é medida em exemplos separados; o holdout atual ainda é pequeno e não prova generalização ampla.",
       "O treinamento é classificação supervisionada de intenção, não pré-treinamento de linguagem."]
