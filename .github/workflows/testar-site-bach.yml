@@ -1,10 +1,12 @@
 name: Teste real do site BACH AI
 
 on:
-  workflow_run:
-    workflows: ["pages build and deployment"]
-    types: [completed]
+  push:
     branches: [main]
+    paths:
+      - "index.html"
+      - "scripts/testar_site_bach.mjs"
+      - ".github/workflows/testar-site-bach.yml"
   workflow_dispatch:
 
 permissions:
@@ -12,12 +14,26 @@ permissions:
 
 jobs:
   smoke-browser:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
       - name: Baixar repositório
         uses: actions/checkout@v4
+      - name: Esperar a versão auditada chegar ao GitHub Pages
+        shell: bash
+        run: |
+          set -euo pipefail
+          url="https://rizikshelby-spec.github.io/RIZIK-IA/"
+          for tentativa in $(seq 1 36); do
+            if curl --fail --silent --show-error "$url" -o /tmp/bach-site.html 2>/dev/null && grep -Fq 'name="bach-audit-build" content="2026-12-13-audit-01"' /tmp/bach-site.html; then
+              echo "Versão auditada publicada."
+              exit 0
+            fi
+            echo "Aguardando publicação ($tentativa/36)..."
+            sleep 10
+          done
+          echo "::error::A versão auditada não apareceu no GitHub Pages dentro do prazo."
+          exit 1
       - name: Configurar Node.js
         uses: actions/setup-node@v4
         with:
