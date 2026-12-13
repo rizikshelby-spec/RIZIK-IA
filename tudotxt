@@ -1514,3 +1514,50 @@ Data: 13/12/2026
 VALIDAÇÃO
 - As execuções anteriores falharam nesses casos específicos; foram correções dirigidas às causas, não remoção de testes.
 - A rodada do SHA atualizado deve confirmar o resultado. Não declarar CI aprovado enquanto o Actions não concluir Node 24 e Node 26 no head atual.
+
+
+BACH AI — BASELINE INVÁLIDO NÃO PODE SER PROMOVIDO COMO PRIMEIRO TREINO
+Data: 13/12/2026
+
+PROBLEMA PREVENTIVO IDENTIFICADO
+- O treinador distinguia métricas válidas de inválidas, mas carregamento do baseline retornava o mesmo status para arquivo ausente e versão incompatível.
+- Isso poderia fazer o portão aceitar um checkpoint novo sem comparação, mesmo quando já existia um arquivo de pesos incompatível/corrompido.
+- Essa condição não é equivalente a um primeiro treinamento e poderia sobrescrever um checkpoint recuperável.
+
+ARQUIVOS ALTERADOS
+1. treinar_neural.mjs
+- carregarBaselinePesos() diferencia missing (arquivo realmente inexistente), invalid-json, incompatible, invalid-architecture, invalid-weights e valid.
+- Um arquivo de pesos existente mas inválido/incompatível não é tratado como ausência de baseline.
+- A decisão de promoção recebe o estado exato do baseline.
+
+2. promocao_neural.mjs
+- Permite accepted-first-checkpoint somente quando baselineStatus é explicitamente missing.
+- Bloqueia invalid-json, incompatible, invalid-architecture, invalid-weights e baselineStatus valid sem métricas comparáveis.
+- Exige que candidato e baseline tenham o mesmo total de exemplos de teste.
+- Exige que a soma dos supports por classe corresponda exatamente ao total, com suporte inteiro positivo e F1 em [0,1].
+- Impede que comparação não pareada ou classes ausentes sejam consideradas promoção válida.
+
+3. scripts/testar_promocao_neural.mjs
+- Testa o único caso permitido sem baseline (arquivo inexistente).
+- Testa bloqueio de JSON inválido, versão/feature/split incompatíveis, arquitetura/pesos inválidos e baseline existente sem métricas.
+- Testa suporte de teste desigual e classe ausente.
+- Fixtures refletem 72 exemplos (12 classes x 6 exemplos), como o holdout atual da BACH.
+
+INSPEÇÃO DOS PESOS PUBLICADOS NA MAIN
+- O workflow antigo publicou pesos_neurais.json em 13/12/2026 às 07:55:28Z, no commit 2a72c925ea98429e4b2145b0e596f868dba78aae.
+- O arquivo usa arquitetura 384→64→12, featureSpec bach-hash-ngram-384-v1, splitVersion stratified-holdout-v1 e dimensões válidas: W1 24.576, b1 64, W2 768, b2 12.
+- Portanto, o baseline atual na main é estruturalmente compatível com o novo loader. O arquivo existe; a próxima promoção após integração deve compará-lo, não usar caminho de primeiro checkpoint.
+
+RESULTADO REAL DO ÚLTIMO TREINO ANTIGO NA MAIN
+- Amostras: treino 282, validação 72, teste 72; 6 exemplos por intenção no teste.
+- Acurácia: treino 100%, validação 83,33%, teste 83,33%.
+- Macro-F1: treino 1,0000, validação 0,8321, teste 0,8335.
+- Loss: treino 0,011543, validação 0,500062, teste 0,678327.
+- F1 de teste mais fraco: pesquisa 0,6667, recomendação 0,6667, conversa geral 0,7273, reclamação/humor 0,8000.
+- Esses resultados mostram diferença relevante entre treino e teste (sinal de sobreajuste) e um holdout pequeno; não demonstram inteligência geral nem justificam alegar que o modelo entende qualquer assunto.
+- O novo portão ainda não foi executado sobre um treino real. A execução antiga precede o PR e foi executada sem o portão novo.
+
+VALIDAÇÃO
+- O teste sintético do gate reflete o número real de amostras por classe.
+- A matriz Node 24/26 no HEAD que contém estas mudanças precisa concluir antes da etapa ser considerada aprovada.
+- O fluxo de treinamento real na main deve publicar somente se baseline atual for válido e a comparação pareada for aprovada; se pesos existentes estiverem incompatíveis, interrompe a publicação para revisão manual.
