@@ -8,7 +8,7 @@ class AuditTests(unittest.TestCase):
   with tempfile.TemporaryDirectory() as td:
    root=Path(td)
    for name in ("a.txt","b.txt","c.txt"):
-    (root/name).write_text(("Parágrafo repetido.\n"+"X"*550),encoding="utf-8")
+    (root/name).write_text(("Parágrafo repetido.\n"+name+" "+"X"*550),encoding="utf-8")
    m={"schema_version":1,"sources":[source()],"documents":[{"path":n,"source_id":"S1"} for n in ("a.txt","b.txt","c.txt")]}
    p=root/"fontes.json";p.write_text(json.dumps(m),encoding="utf-8")
    report=audit_text(root,p)
