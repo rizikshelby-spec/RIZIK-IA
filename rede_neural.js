@@ -234,48 +234,52 @@ function carregarPayload(obj, sourceLabel) {
   return true;
 }
 
-async function init() {
-  if (pronto) return;
+let promessaInicializacao = null;
+
+function init() {
+  if (promessaInicializacao) return promessaInicializacao;
   pronto = true;
-
-  let carregouNuvem = false;
-  try {
-    const r = await fetch("./pesos_neurais.json?v=" + Date.now());
-    if (r.ok) {
-      const json = await r.json();
-      if (carregarPayload(json, "nuvem-github")) carregouNuvem = true;
-    }
-  } catch {}
-
-  try {
-    const local = JSON.parse(localStorage.getItem(K_NEURAL) || "null");
-    if (local) {
-      if (!carregouNuvem) {
-        carregarPayload(local, local.source || "local-salvo");
-      } else {
-        // Amostras rotuladas ficam pendentes; não alteram os pesos sem ação explícita.
-        net.extraSamples = filtrarAmostras(local.extraSamples);
+  promessaInicializacao = (async () => {
+    let carregouNuvem = false;
+    try {
+      const resposta = await fetch("./pesos_neurais.json?v=" + Date.now());
+      if (resposta.ok) {
+        const json = await resposta.json();
+        if (carregarPayload(json, "nuvem-github")) carregouNuvem = true;
       }
-    } else {
-      const antigo = JSON.parse(localStorage.getItem(K_NEURAL_OLD) || "null");
-      if (antigo?.extraSamples) net.extraSamples = filtrarAmostras(antigo.extraSamples);
-    }
-  } catch {}
+    } catch {}
 
-  try {
-    if (net.epochs === 0) treinarLote(BASE_TREINO, 30, 0.08, false);
-    if (!Number.isFinite(net.epochs) || net.epochs <= 0) {
-      throw new Error("A rede terminou a inicialização sem pesos treinados.");
+    try {
+      const local = JSON.parse(localStorage.getItem(K_NEURAL) || "null");
+      if (local) {
+        if (!carregouNuvem) {
+          carregarPayload(local, local.source || "local-salvo");
+        } else {
+          // Amostras rotuladas ficam pendentes; não alteram os pesos sem ação explícita.
+          net.extraSamples = filtrarAmostras(local.extraSamples);
+        }
+      } else {
+        const antigo = JSON.parse(localStorage.getItem(K_NEURAL_OLD) || "null");
+        if (antigo?.extraSamples) net.extraSamples = filtrarAmostras(antigo.extraSamples);
+      }
+    } catch {}
+
+    try {
+      if (net.epochs === 0) treinarLote(BASE_TREINO, 30, 0.08, false);
+      if (!Number.isFinite(net.epochs) || net.epochs <= 0) {
+        throw new Error("A rede terminou a inicialização sem pesos treinados.");
+      }
+      prontaInferencia = true;
+      erroInicializacao = null;
+      return true;
+    } catch (erro) {
+      prontaInferencia = false;
+      erroInicializacao = String(erro?.message || erro).slice(0, 180);
+      console.warn("BACH Neural: inicialização indisponível; roteamento neural ficará em abstenção.", erro);
+      return false;
     }
-    prontaInferencia = true;
-    erroInicializacao = null;
-    return true;
-  } catch (erro) {
-    prontaInferencia = false;
-    erroInicializacao = String(erro?.message || erro).slice(0, 180);
-    console.warn("BACH Neural: inicialização indisponível; roteamento neural ficará em abstenção.", erro);
-    return false;
-  }
+  })();
+  return promessaInicializacao;
 }
 
 function predict(texto) {
