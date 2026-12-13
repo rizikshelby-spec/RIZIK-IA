@@ -16,6 +16,7 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 from tokenizador_bpe import ByteBPETokenizer
+from validar_corpus import validate_text_corpus
 
 SPECIAL = ["<unk>"]
 class CharTokenizer:
@@ -151,6 +152,7 @@ def main():
     ap.add_argument("--lr",type=float,default=3e-4);ap.add_argument("--seed",type=int,default=20261213)
     args=ap.parse_args()
     random.seed(args.seed);torch.manual_seed(args.seed)
+    validate_text_corpus(args.data_dir,Path(args.data_dir)/"fontes.json")
     docs=load_docs(args.data_dir);random.shuffle(docs)
     try: train_docs,val_docs,test_docs=split_documents(docs)
     except ValueError as e: raise SystemExit(str(e))
