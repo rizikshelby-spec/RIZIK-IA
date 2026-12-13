@@ -2172,3 +2172,59 @@ LIMITES REMANESCENTES
 - Publicação de vários arquivos não é transação atômica: falhas podem deixar parte no GitHub. A retomada evita reenvio dos arquivos conhecidos como concluídos, mas não reverte automaticamente os efeitos já ocorridos.
 - A ação /evoluir limpar ainda precisa de confirmação explícita, rollback verificável e proteção contra falha de storage antes de apagar registros.
 - Validação atual é automatizada com mocks; precisa continuar sendo acompanhada pela validação do CI no SHA final e teste manual da conexão GitHub do ADM.
+
+BACH AI — CONTROLADOR DE RECONHECIMENTO DE VOZ E PRIVACIDADE DO MICROFONE
+Data: 13/12/2026
+
+PESQUISA E LIMITAÇÃO DA PLATAFORMA
+- A revisão multi-turn de Ahmed Sara et al., Findings of EMNLP 2026, destaca que a conversa multimodal exige tratar interrupções, mudanças de tema, continuidade de contexto e transições entre fala e texto; também observa que ouvir/falar evoluiu mais rápido que a coerência sustentada entre turnos. Fonte: https://aclanthology.org/2026.findings-emnlp.2467/
+- A documentação MDN alerta que SpeechRecognition não é Baseline em todos os navegadores e que alguns motores usam serviço remoto por padrão, enviando áudio para processamento. A API de reconhecimento é separada de SpeechSynthesis. Fontes: https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition e https://developer.mozilla.org/en-US/docs/Web/API/Web_Speech_API/Using_the_Web_Speech_API
+- O modo processLocally e a instalação de pacotes de idioma dependem de suporte específico do navegador e não estão uniformemente disponíveis; esta implementação não promete reconhecimento offline. Fontes: https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition e https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition/install_static
+
+ARQUIVOS ALTERADOS
+1. reconhecimento_voz.mjs (novo)
+- Encapsula a API SpeechRecognition/webkitSpeechRecognition num controlador testável.
+- Valida suporte antes de instanciar e captura falhas síncronas de construtor/start/stop/abort.
+- Usa sessões identificadas para ignorar resultados/onend/onerror tardios de gravações anteriores.
+- Bloqueia duas gravações simultâneas; expõe estados starting, recording, stopping, error e idle.
+- Limita texto reconhecido a 8.000 caracteres por padrão; oferece configuração de teto para testes.
+- Trata erros not-allowed, service-not-allowed, audio-capture, no-speech, network e aborted com mensagens compreensíveis.
+- Libera estado ativo imediatamente após onerror e ignora o onend tardio.
+- Inclui watchdog para motor que aceita start() mas não emite onstart/onerror, e timeout para stop()/abort() sem onend.
+- Callbacks de interface/logging são isolados; erro num callback não quebra o controlador.
+- Callback de UI recebe transcrição parcial/atualizada, mas não grava áudio nem transcrição por conta própria.
+
+2. index.html
+- Carrega o novo módulo com versão v84 e troca a lógica inline pelo controlador.
+- Botão do microfone atualiza estado, aria-pressed, title e status da interface conforme o ciclo real do navegador.
+- Falha de permissão, motor ausente, start() inválido e finalização devolvem o botão ao estado inativo.
+
+3. Privacidade no microfone (index.html)
+- Primeiro toque mostra aviso de que o navegador pode enviar o áudio a serviço remoto para transcrição; alerta para não ditar senhas, tokens ou dados sensíveis.
+- Só o segundo toque autoriza o microfone na sessão atual.
+- O consentimento fica apenas em memória e não é salvo em localStorage/sessionStorage; após recarregar a página, o aviso aparece novamente.
+- A BACH não afirma que o áudio fica no aparelho: a implementação Web Speech é controlada pelo navegador/fornecedor de reconhecimento.
+
+4. scripts/testar_reconhecimento_voz.mjs (novo)
+- Simula start/stop, transcrição parcial, limite de texto, duas sessões, permissão negada, start() que lança, erro de callback, onend síncrono, timeout sem onstart e eventos atrasados.
+- Não captura nem reproduz áudio real e não depende de permissão do sistema.
+
+5. scripts/testar_microfone_privacidade.mjs (novo)
+- Verifica que o aviso de processamento remoto aparece antes do consentimento e de qualquer chamada a toggle().
+- Verifica a menção explícita à possibilidade de envio remoto e o alerta para segredos/dados sensíveis.
+- Confirma que o consentimento não é persistido e que o módulo está carregado no index.
+
+6. editor_adm.js e base.js
+- Incluem reconhecimento_voz.mjs no editor e no backup completo; contagem total atualizada para 68 módulos.
+
+7. scripts/testar_integridade_modulos.mjs
+- Exige reconhecimento_voz.mjs em ambos inventários e valida a contagem/igualdade de 68 módulos.
+
+8. .github/workflows/validar-bach.yml e .github/workflows/treinar-bach.yml
+- Incluem os testes de reconhecimento e privacidade antes de validar o PR ou treinar candidatos.
+
+LIMITES E TESTES PENDENTES
+- O teste automatizado simula eventos e falhas, mas não prova qualidade de transcrição, reconhecimento de sotaques, ruído, latência ou compatibilidade real no Safari/iOS.
+- Em alguns browsers o áudio pode ser enviado para um serviço remoto. O aviso/consentimento foi adicionado, mas isso não transforma o reconhecimento em processamento local.
+- Ainda não há ASR próprio da BACH nem pacote local de idioma. Uma fase futura poderá detectar suporte real a processLocally e ativá-lo somente após verificar disponibilidade do pacote pt-BR, sem fallback remoto silencioso.
+- Testar manualmente em iPhone/Safari, Chrome Android e desktop: primeira autorização, segunda sessão, negar permissão, revogar permissão nas configurações, interromper por chamada/alarme, alternar apps e recuperar após falhas de rede.
