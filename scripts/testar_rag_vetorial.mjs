@@ -51,3 +51,30 @@ globalThis.document=savedDocument;
 globalThis.fetch=savedFetch;
 BACHKnowledge.clearCache();
 console.log("BACHKnowledge: integridade do schema v3, dimensões, vetores finitos e vocabulário único aprovados.");
+
+const compactModel={algorithm:"bach-skipgram-negative-sampling-v1",dimension:2,encoding:"int8-base64",scale:127,
+ vocabulary:["<pad>","<unk>","fotossíntese","plantas","motor"],
+ vectors_base64:Buffer.from([0,0,0,0,127,0,114,13,0,127]).toString("base64")};
+const compactIndex={schema_version:4,algorithm:"bm25-neural-compact-v1",vectorizer:"word-char-ngram-fnv1a-tfidf-v1",
+ document_count:2,average_length:2,k1:1.5,b:.75,embedding_model:compactModel,
+ document_frequency:{plantas:1,motor:1},vector_document_frequency:{},
+ documents:[
+  {text:"A fotossíntese nas plantas.",terms:["fotossíntese","plantas"],length:2,vector:{},neural_vector:[126,13],source_id:"BIO",source_title:"Biologia",source_author:"Teste",source_license:"CC0",path:"bio.txt",chunk:0},
+  {text:"O motor elétrico.",terms:["motor","elétrico"],length:2,vector:{},neural_vector:[0,127],source_id:"MOT",source_title:"Motor",source_author:"Teste",source_license:"CC0",path:"motor.txt",chunk:0}
+ ]};
+assert.equal(BACHKnowledge.neuralQueryVector("plantas",compactModel).length,2);
+const compactResult=BACHKnowledge.searchIndex(compactIndex,"plantas",{limit:2});
+assert.equal(compactResult[0].source.id,"BIO");
+assert.ok(compactResult[0].neuralScore>0);
+const compactLoaded=structuredClone(compactIndex);
+globalThis.fetch=async()=>({ok:true,json:async()=>compactLoaded});
+BACHKnowledge.clearCache();
+assert.equal((await BACHKnowledge.load({reload:true})).schema_version,4);
+const brokenCompact=structuredClone(compactIndex);brokenCompact.embedding_model.vectors_base64="AA==";
+globalThis.fetch=async()=>({ok:true,json:async()=>brokenCompact});
+BACHKnowledge.clearCache();
+await assert.rejects(BACHKnowledge.load({reload:true}),/Matriz compacta de embeddings inválida/);
+globalThis.document=savedDocument;
+globalThis.fetch=savedFetch;
+BACHKnowledge.clearCache();
+console.log("BACHKnowledge: RAG v4 int8 compacto, decodificação e integridade aprovados.");
