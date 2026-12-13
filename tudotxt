@@ -567,3 +567,25 @@ VALIDAÇÃO PENDENTE
 - O CI foi acionado após os commits; aguardar resultado final e corrigir qualquer falha.
 - Testes automatizados do módulo não substituem teste manual no Safari/iPhone.
 - O catálogo de jogos da Steam em bach_explorar.html ainda depende de chamada externa do navegador e pode falhar por CORS/rede; não declarar essa busca como confiável até implementar e testar um backend/proxy autorizado ou manter navegação direta à loja como fallback.
+
+
+BACH AI — PRIMEIRA AMPLIAÇÃO DE DOCUMENTOS
+Data: 13/12/2026
+
+ARQUIVOS ALTERADOS
+1. index.html
+- O seletor de anexos agora permite escolher PDF (.pdf / application/pdf).
+
+2. arquivos.js
+- Adicionada extração de texto de PDF usando PDF.js 4.10.38 carregado sob demanda.
+- Limites: 30 MB por arquivo, até 80 páginas e 500.000 caracteres extraídos.
+- O fluxo informa falha de conexão/leitor e avisa quando o PDF não tem texto selecionável; OCR de PDF digitalizado ainda não foi implementado.
+- Não executa conteúdo ativo do PDF; usa extração de texto.
+
+3. tudotxt
+- Registra suporte inicial a PDFs e suas limitações.
+
+VALIDAÇÃO PENDENTE
+- Testar PDFs com texto, PDF protegido, PDF digitalizado e PDFs longos no Safari/iPhone e desktop.
+- Testar disponibilidade do CDN PDF.js em GitHub Pages e verificar worker/CSP.
+- O suporte não inclui DOCX/XLSX/PPTX, áudio ou OCR de PDF digitalizado nesta etapa.
