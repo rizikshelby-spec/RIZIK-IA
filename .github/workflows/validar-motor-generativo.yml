@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - "motor_generativo.py"
+      - "tokenizador_bpe.py"
+      - "tokenizador_bpe.js"
       - "treinar_conversas.py"
       - "scripts/testar_treino_conversas.py"
       - "exportar_motor_onnx.py"
