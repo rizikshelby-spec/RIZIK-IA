@@ -621,3 +621,11 @@ SEGURANÇA E LIMITES
 - Frases ambíguas devem permanecer como texto normal; ampliar aliases exige testes contra falsos positivos.
 - Os comandos internos antigos permanecem compatíveis durante a migração; objetivo é retirar a necessidade de digitá-los, não quebrar administração e manutenção.
 - Nenhum provedor ou outra IA foi adicionado ao núcleo da BACH.
+
+
+COMPLEMENTO — LIMPEZA DE CONTEXTO DA MENTE E DST
+- \`mente.js\`: nova API \`limparContextoPersistente()\` apaga o contexto pessoal/conversacional salvo em \`bach_mente_v1\` e restaura o estado em memória se a gravação falhar.
+- \`gerenciador_dialogo.js\`: \`resetar()\` passa a informar sucesso/falha e restaura o estado anterior quando o sessionStorage não aceita a gravação.
+- \`index.html\`: após confirmação da memória central, executa os dois resets; se qualquer um falhar, mostra aviso de limpeza parcial.
+- \`scripts/testar_memoria.mjs\`: testa falha de persistência, rollback, limpeza de Mente/DST e preservação do índice \`bach_arquivos_v1\`.
+- Histórico arquivado e documentos/arquivos continuam preservados.
