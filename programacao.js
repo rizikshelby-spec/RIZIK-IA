@@ -207,7 +207,9 @@ function desconhecido(t = "", ctx = {}) {
     return "Sou a **BACH AI** 🧠 — sua assistente inteligente própria! Posso conversar, pesquisar na web, criar apps (`/app`), revisar códigos (`/revisar`) e me auto-auditar (`/evoluir`).";
   }
 
-  if (/\b(ela|ele|voce|vc|bach)\b/.test(n) && /\b(dialogo|dialogos|conversar|conversa|sabe|entende|errando|errou|responde|respondendo)\b/.test(n)) {
+  const mencionaAssistente = /\b(ela|ele|voce|vc|bach)\b/.test(n);
+  const criticaDireta = /\b(errou|errando|errado|nao entendeu|nao entende|nao me entende|nao respondeu|nao responde|nao esta respondendo|perdeu o fio|fugiu do assunto|desviou do assunto)\b/.test(n);
+  if (mencionaAssistente && criticaDireta) {
     return "Você tem razão — acabei perdendo o fio do diálogo ali. Manda direto o assunto ou pergunta que você quer conversar agora que eu sigo certinho!";
   }
 
