@@ -11,6 +11,9 @@ export function criarControladorReconhecimentoVoz(opcoes = {}) {
   const Construtor = opcoes.Recognition;
   const idioma = typeof opcoes.lang === "string" && opcoes.lang.trim() ? opcoes.lang : "pt-BR";
   const limite = Number.isInteger(opcoes.maxChars) ? Math.max(100, Math.min(20000, opcoes.maxChars)) : 8000;
+  const timeoutInicio = Number.isInteger(opcoes.startTimeoutMs)
+    ? Math.max(100, Math.min(30000, opcoes.startTimeoutMs))
+    : 12000;
   const onTranscript = opcoes.onTranscript;
   const onState = opcoes.onState;
 
@@ -72,6 +75,8 @@ export function criarControladorReconhecimentoVoz(opcoes = {}) {
 
       instancia.onstart = () => {
         if (!ehSessao(id, instancia) || estado === "stopping") return;
+        if (timerEncerramento !== null) clearTimeout(timerEncerramento);
+        timerEncerramento = null;
         estado = "recording";
         publicar();
       };
@@ -123,9 +128,18 @@ export function criarControladorReconhecimentoVoz(opcoes = {}) {
 
       instancia.onend = () => finalizar(id, instancia, "ended");
 
+      // Protege contra motores que aceitam start(), mas nunca emitem onstart/onerror.
+      timerEncerramento = setTimeout(() => {
+        if (!ehSessao(id, instancia) || estado !== "starting") return;
+        ultimoErro = { code: "start-timeout", message: "O navegador não iniciou a captura do microfone. Tente novamente." };
+        finalizar(id, instancia, "start-timeout");
+        try { instancia.abort?.(); } catch {}
+      }, timeoutInicio);
       instancia.start();
       return { ok: true, state: estado, sessionId: id };
     } catch (error) {
+      if (timerEncerramento !== null) clearTimeout(timerEncerramento);
+      timerEncerramento = null;
       if (instancia && atual === instancia && sessao === id) atual = null;
       estado = "idle";
       ultimoErro = {
