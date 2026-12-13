@@ -1,7 +1,7 @@
 /* BACH AI — Gerenciador do motor generativo próprio.
  * Geração em Web Worker para preservar a interface; sem chamadas a outros modelos.
  */
-import { BACHRuntime } from "./bach_runtime.js?v=7";
+import { BACHRuntime } from "./bach_runtime.js?v=8";
 const K_ENGINE="bach_engine_prefs_v1";
 const DEFAULT_CFG={provider:"bach-nativa",key:"",url:"",model:"BACHGPT-ONNX",reasoningDepth:"normal"};
 let modelReady=false,worker=null,sequence=0;
