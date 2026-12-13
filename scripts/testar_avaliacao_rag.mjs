@@ -147,6 +147,18 @@ assert.equal(
   fonteComReferencia.trecho,
   "O intervalo de caracteres deve reproduzir exatamente o trecho citado."
 );
+const saidaComMetadadosParciais = Arquivos.formatarResultadosRAG([{
+  ...fonteComReferencia,
+  arquivoId: "",
+  pasta: "",
+  guardadoEm: null
+}]);
+assert.match(saidaComMetadadosParciais, /fonte 1/,
+  "O formatador deve recuperar ID original pelo nome do arquivo salvo.");
+assert.match(saidaComMetadadosParciais, /Mecânica\/moto-bateria\.txt/,
+  "A pasta e o nome canônicos devem ser recuperados sem inventar origem.");
+assert.match(saidaComMetadadosParciais, /guardado localmente em/);
+
 const saidaRag = Arquivos.comando("/rag bateria moto multimetro");
 assert.match(saidaRag, /fonte 1/);
 assert.match(saidaRag, /caracteres \d+–\d+/);
