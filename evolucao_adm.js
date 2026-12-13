@@ -92,6 +92,12 @@ export async function publicarArquivosDaProposta(proposta, deps = {}) {
     porCaminho.set(path, arq);
   }
 
+  // Valide a proposta inteira antes de executar qualquer publicação.
+  if (falhos.length) {
+    if (proposta && typeof proposta === "object") proposta.publicados = [...publicados];
+    return { completo: false, semConfig: false, publicados: [...publicados], falhos };
+  }
+
   let conectado = false;
   try { conectado = Boolean(deps.hasGHFn?.() && typeof deps.publicarFn === "function"); }
   catch { conectado = false; }
@@ -450,7 +456,7 @@ async function gerarProposta(deps = {}) {
     linhas.push(
       "\n🔐 **Posso aplicar essas melhorias" +
       (arquivosPropostos.length ? (deps.hasGHFn?.() ? " e publicar no GitHub" : " e gerar os arquivos prontos") : " e marcar esses erros como tratados") +
-      "?**\nResponda **`sim`** (ou `/evoluir aprovar`) para confirmar, ou **`não`** para cancelar."
+      "?**\nPara autorizar, envie \`/evoluir aprovar\`. Para cancelar, envie \`/evoluir recusar\`."
     );
   } else {
     propostaPendente = null;
@@ -558,19 +564,30 @@ async function comando(raw, isAdm, deps = {}) {
   const s = String(raw || "").trim();
 
   if (propostaPendente && isAdm) {
-    if (/^(?:\/evoluir\s+)?(?:sim|s|aprovar|aprovo|pode|pode publicar|confirmar|confirmo)$/i.test(s)) {
+    if (/^\/evoluir\s+(?:aprovar|aprovo|confirmar|confirmo)$/i.test(s)) {
       return await aplicarProposta(deps);
     }
-    if (/^(?:\/evoluir\s+)?(?:nao|não|n|recusar|recuso|cancelar|cancela)$/i.test(s)) {
+    if (/^\/evoluir\s+(?:recusar|cancelar)$/i.test(s)) {
+      const jaPublicados = Array.isArray(propostaPendente.publicados) ? propostaPendente.publicados : [];
       propostaPendente = null;
-      return { texto: "❌ Proposta de evolução cancelada. Nada foi alterado." };
+      return {
+        texto: jaPublicados.length
+          ? "⚠️ Proposta cancelada. Os arquivos já publicados permanecem no GitHub: " + jaPublicados.map(x => "\`" + x + "\`").join(", ") + ". As pendências restantes foram canceladas."
+          : "❌ Proposta de evolução cancelada. Nenhum arquivo foi publicado."
+      };
     }
-    if (!/^\/evoluir\b/i.test(s)) {
-      propostaPendente = null;
-      return null;
+    if (/^\/evoluir\s+limpar$/i.test(s)) {
+      return { texto: "Há uma proposta pendente. Use \`/evoluir recusar\` antes de limpar os registros." };
+    }
+    if (/^\/evoluir\s*$/i.test(s)) {
+      return { texto: "Já existe uma proposta pendente. Use \`/evoluir aprovar\` ou \`/evoluir recusar\`." };
+    }
+    if (!/^\/evoluir\s+(?:status|erros|todos)$/i.test(s)) {
+      // Uma mensagem paralela não deve descartar uma autorização pendente.
+      if (!/^\/evoluir\b/i.test(s)) return null;
+      return { texto: "Conclua ou recuse a proposta pendente antes de criar outra." };
     }
   }
-
   if (!/^\/evoluir\b/i.test(s)) return null;
   if (!isAdm) return { texto: "🔒 O comando `/evoluir` é exclusivo do modo administrador." };
 
@@ -615,4 +632,5 @@ async function comando(raw, isAdm, deps = {}) {
 export const EvolucaoADM = {
   ativo,
   comando
+  publicarArquivosDaProposta
 };
