@@ -1,8 +1,14 @@
 /* BACH AI — orquestrador local: RAG + Transformer próprio.
- * Não usa APIs de terceiros. Se não houver checkpoint ou índice, retorna null
- * para o roteador legado continuar sem fingir que o modelo respondeu.
+ * Não usa APIs de terceiros. Só ativa geração depois do ajuste conversacional
+ * supervisionado; o checkpoint-base literário não é um modelo de chat.
  */
 import { BACHKnowledge } from "./rag.js?v=7";
+
+function isInstructionTunedManifest(manifest) {
+ return !!manifest &&
+  manifest.initialized_from_pretrained === true &&
+  manifest.training_objective === "assistant-only next-token loss";
+}
 
 function buildPrompt(question, hits, history=[], memory="") {
  const recent=(Array.isArray(history)?history:[]).slice(-8).map(m=>{
@@ -38,16 +44,20 @@ function sourceFooter(hits){
 }
 async function respond(question, options={}) {
  const llm=options.llm;
- if(!llm||typeof llm.hasModel!=="function"||typeof llm.generate!=="function")return null;
- // Carrega o modelo próprio sob demanda, inclusive depois que o workflow o publicar.
- if(!llm.hasModel()){
-  if(typeof llm.loadModel!=="function")return null;
-  try{await llm.loadModel({baseUrl:options.modelBaseUrl||"./artifacts/bach-core/"});}
-  catch(error){
-   console.warn("BACHGPT ainda não está disponível; mantendo o fluxo de contingência:",error);
-   return null;
-  }
+ if(!llm||typeof llm.hasModel!=="function"||typeof llm.generate!=="function"||typeof llm.loadModel!=="function")return null;
+
+ // loadModel retorna o manifesto mesmo quando o runtime já está em cache.
+ // O checkpoint-base atual foi pré-treinado em poucos textos literários e
+ // produz texto incoerente em prompts de instrução; não deve responder ao usuário.
+ let manifest;
+ try {
+  manifest=await llm.loadModel({baseUrl:options.modelBaseUrl||"./artifacts/bach-core/"});
+ } catch(error) {
+  console.warn("BACHGPT ainda não está disponível; mantendo o fluxo de contingência:",error);
+  return null;
  }
+ if(!llm.hasModel()||!isInstructionTunedManifest(manifest))return null;
+
  let hits=[];
  try{hits=await BACHKnowledge.search(question,{indexUrl:options.indexUrl||"./rag/index.json.gz?v=2",limit:5});}
  catch(error){
@@ -59,4 +69,4 @@ async function respond(question, options={}) {
  if(!answer)return null;
  return {text:answer+(hits.length?sourceFooter(hits):""),origin:hits.length?"🧠 BACH • modelo próprio + fontes locais":"🧠 BACH • modelo próprio",hits:hits.length};
 }
-export const BACHCognition={respond,buildPrompt};
+export const BACHCognition={respond,buildPrompt,isInstructionTunedManifest};
