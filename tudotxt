@@ -577,3 +577,23 @@ VALIDAÇÃO DO COMMIT FINAL
 - Passaram os testes de curadoria/aprendizado, rede neural, segurança estática, privacidade do aprendizado remoto, diálogo, planejamento, raciocínio e roteamento defensivo.
 - Permanecem alertas: CSP principal permite unsafe-inline/unsafe-eval e Tesseract CDN não tem SRI verificado.
 - Testes reais em iPhone/Safari e desktop continuam pendentes.
+
+
+BACH AI — CONTROLE E EXCLUSÃO DA MEMÓRIA PERSISTENTE
+ARQUIVOS ALTERADOS
+- \`brain.js\`: APIs de status e limpeza da memória central; limpeza em duas etapas com validade de dois minutos; qualquer nova mensagem cancela a confirmação pendente.
+- \`index.html\`: roteamento direto dos comandos /memoria para evitar que ferramentas genéricas os interceptem.
+- \`scripts/testar_memoria.mjs\` (novo): testa status, cancelamento, confirmação expirada, confirmação válida e escopo dos dados apagados.
+- \`.github/workflows/validar-bach.yml\`: executa o novo teste.
+- \`ARQUITETURA_IA_BACH.md\`: documenta armazenamento, limitações e escopo da exclusão.
+
+COMANDOS
+- \`/memoria status\`
+- \`/memoria limpar\`
+- \`/memoria confirmar\`
+- \`/memoria cancelar\`
+
+LIMITES E PRIVACIDADE
+- Esta limpeza apaga apenas a memória central do brain.js e o estado curto associado.
+- Históricos, arquivos do IndexedDB e exemplos de aprendizado de outros módulos são armazenamentos separados e não são apagados.
+- Os dados de memória permanecem em armazenamento local do navegador sem criptografia em repouso; isso é informado pelo status.
