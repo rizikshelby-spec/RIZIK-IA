@@ -465,7 +465,7 @@ function tratarMultiTemas(raw, t) {
   const ultimaParteComConjuncao = /\\b(?:e|etc|entre outros|entre outras)\\b/i.test(segmentos[segmentos.length - 1] || "");
   const listaExplicita = segmentosCurtos && (segmentos.length >= 3 || ultimaParteComConjuncao);
   const mencionaEtc = /\\betc\\b/.test(t) && palavras.length >= 5;
-  if (!saudacaoInicial && semVerboPerg && ((palavras.length >= 6 && listaExplicita) || mencionaEtc)) {
+  if (!saudacaoInicial && semVerboPerg && ((palavras.length >= 3 && listaExplicita) || mencionaEtc)) {
     const limpos = palavras.filter(w => w.length >= 3 && w !== "etc" && w !== "com" && w !== "para").slice(0, 8);
     if (limpos.length >= 4) {
       return {
