@@ -13,6 +13,7 @@ import { Finance } from "./finance.js?v=84";
 import { Science } from "./science.js?v=84";
 import { Education } from "./education.js?v=84";
 import { Automation } from "./automation.js?v=84";
+import { executarCadeiaAuditavel } from "./auditoria_cadeia.mjs?v=84";
 
 let utilHandle = null;
 let convTextoHandle = null;
@@ -249,39 +250,34 @@ function adaptarEntradaPorModo(raw, mode = "auto") {
   return s;
 }
 
+let ultimaCadeia = null;
+
 function executarPassosEmCadeia(raw, context = {}) {
   const mode = context.mode || "auto";
-  const ehCmdCadeia = /^\/cadeia\b/i.test(raw);
+  const ehCmdCadeia = /^\\/cadeia\\b/i.test(raw);
   if (mode !== "raciocinio" && !ehCmdCadeia) return null;
 
-  const corpo = raw.replace(/^\/cadeia\s*/i, "").trim();
-  const partes = corpo.split(/\s*;\s*|\s+e\s+depois\s+/i).map(x => x.trim()).filter(Boolean);
+  const corpo = raw.replace(/^\\/cadeia\\s*/i, "").trim();
+  const partes = corpo.split(/\\s*;\\s*|\\s+e\\s+depois\\s+/i).map(x => x.trim()).filter(Boolean);
   if (ehCmdCadeia && partes.length < 2) {
     return { texto: AJUDA_FERRAMENTAS["/cadeia"], origem: "🧠 raciocínio em cadeia" };
   }
-  if (partes.length < 2 || partes.length > 4) return null;
+  if (partes.length < 2 && mode !== "raciocinio") return null;
+  if (partes.length < 2) return null;
 
-  const saidas = [];
   const lista = ordenarHandlers(mode);
-  for (let i = 0; i < partes.length; i++) {
-    const entrada = adaptarEntradaPorModo(partes[i], mode);
-    let achou = null;
-    for (const [id, fn, origin] of lista) {
-      if (!enabled(id)) continue;
-      const ans = AutoGuard.guard(id, () => fn(entrada, context));
-      if (ans) {
-        const txt = typeof ans === "object" && ans.texto ? ans.texto : String(ans);
-        achou = "**Passo " + (i + 1) + " (" + origin + "):**\n" + txt;
-        break;
-      }
-    }
-    if (!achou) return null;
-    saidas.push(achou);
-  }
+  const resultado = executarCadeiaAuditavel(partes, lista, {
+    maxSteps: 4,
+    context,
+    enabled,
+    guard: (id, fn) => AutoGuard.guard(id, fn)
+  });
+  ultimaCadeia = resultado.diagnostico;
 
   return {
-    texto: "🧠 **Execução em cadeia (Raciocínio BACH):**\n\n" + saidas.join("\n\n---\n\n"),
-    origem: "🧠 raciocínio em cadeia"
+    texto: resultado.texto,
+    origem: resultado.status === "success" ? "🧠 raciocínio em cadeia" : "🧭 diagnóstico da cadeia",
+    diagnosticoCadeia: resultado.diagnostico
   };
 }
 
@@ -390,6 +386,7 @@ export const SkillRouter = {
   modePrompt,
   list: listModules,
   departments: DEPARTMENTS,
+  getLastChainTrace: () => ultimaCadeia ? JSON.parse(JSON.stringify(ultimaCadeia)) : null,
   getStats: () => ({
     total: DEPARTMENTS.length,
     localHandlers: HANDLERS.length,
