@@ -1561,3 +1561,19 @@ VALIDAÇÃO
 - O teste sintético do gate reflete o número real de amostras por classe.
 - A matriz Node 24/26 no HEAD que contém estas mudanças precisa concluir antes da etapa ser considerada aprovada.
 - O fluxo de treinamento real na main deve publicar somente se baseline atual for válido e a comparação pareada for aprovada; se pesos existentes estiverem incompatíveis, interrompe a publicação para revisão manual.
+
+
+BACH AI — CORREÇÃO DA ORDEM DE REDAÇÃO DA FAILURE MEMORY
+Data: 13/12/2026
+
+ARQUIVOS ALTERADOS
+1. autoguard.js
+- A redação da Failure Memory agora remove tokens, Bearer, campos de credenciais e números longos/cartões antes de aplicar padrões genéricos de telefone/CPF.
+- O padrão de telefone não casa dentro de identificadores alfanuméricos ou tokens.
+- Quando o campo informa explicitamente telefone/celular, a redação prioriza o marcador [TELEFONE] antes da verificação de CPF, reduzindo colisão entre 11 dígitos de celular e CPF sem pontuação.
+- Módulo, tipo, entrada e detalhe são redigidos antes de persistir.
+
+VALIDAÇÃO
+- scripts/testar_autoguard_privacidade.mjs já cobre e-mail, CPF formatado, telefone sem pontuação, cartão com espaços, senha, token GitHub, Bearer, texto educativo benigno e PII nos campos módulo/tipo.
+- Uma execução anterior revelou que a regex de telefone podia fragmentar cartão e token; a ordem e os limites foram corrigidos.
+- A validação do commit atualizado ainda precisa concluir Node 24 e Node 26.
