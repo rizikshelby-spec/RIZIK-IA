@@ -2,8 +2,12 @@ import assert from "node:assert/strict";
 
 class MemoryStorage {
   #data = new Map();
+  failWrites = false;
   getItem(key) { return this.#data.has(String(key)) ? this.#data.get(String(key)) : null; }
-  setItem(key, value) { this.#data.set(String(key), String(value)); }
+  setItem(key, value) {
+    if (this.failWrites) throw new Error("quota/storage unavailable");
+    this.#data.set(String(key), String(value));
+  }
   removeItem(key) { this.#data.delete(String(key)); }
   clear() { this.#data.clear(); }
 }
@@ -41,6 +45,13 @@ assert.equal(RizikBrain.getMemoryStatus().examples, 1, "cancelar deve preservar 
 const semConfirmacao = RizikBrain.think("/memoria confirmar");
 assert.equal(semConfirmacao?.intent, "memoryClearExpired");
 assert.equal(RizikBrain.getMemoryStatus().examples, 1, "confirmar sem pedido válido não pode apagar dados");
+
+RizikBrain.think("/memoria limpar");
+localStorage.failWrites = true;
+const falhaArmazenamento = RizikBrain.think("/memoria confirmar");
+assert.equal(falhaArmazenamento?.intent, "memoryClearFailed");
+assert.equal(RizikBrain.getMemoryStatus().examples, 1, "falha ao gravar não pode afirmar que apagou nem perder os dados em memória");
+localStorage.failWrites = false;
 
 RizikBrain.think("/memoria limpar");
 const apagado = RizikBrain.think("/memoria confirmar");
