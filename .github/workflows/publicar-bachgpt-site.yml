@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - ".github/workflows/publicar-bachgpt-site.yml"
+      - "artifacts/bach-core/manifest.json"
   workflow_dispatch:
     inputs:
       training_run_id:
@@ -26,7 +27,8 @@ concurrency:
 
 jobs:
   publicar:
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    # Evita loop quando o próprio workflow publica o manifesto no main.
+    if: github.actor != 'github-actions[bot]' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     steps:
       - name: Baixar código do site
