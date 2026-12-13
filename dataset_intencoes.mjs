@@ -316,10 +316,6 @@ export const BASE_TREINO = [
     "recomendacao"
   ],
   [
-    "meu nome e rizik",
-    "memoria_eu"
-  ],
-  [
     "qual e meu nome",
     "memoria_eu"
   ],
@@ -959,6 +955,6 @@ export const CONTAGEM_POR_INTENCAO = Object.freeze({
   "utilidades": 20,
   "traducao_texto": 18,
   "recomendacao": 16,
-  "memoria_eu": 18,
+  "memoria_eu": 17,
   "conversa_geral": 20
 });
