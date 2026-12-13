@@ -1617,3 +1617,33 @@ VALIDAÇÃO E LIMITES
 - A lista de ações permitidas deve ser atualizada junto de qualquer nova categoria adicionada ao DST; categorias desconhecidas são intencionalmente normalizadas para "conversa".
 - O estado do DST é por sessão de aba/navegador; não implementa sincronização entre dispositivos.
 
+
+
+BACH AI — PROVENIÊNCIA E REFERÊNCIAS EXATAS NO RAG
+Data: 13/12/2026
+
+PESQUISA
+- Yang et al., ACL Anthology, “Lifecycle Faithfulness for Grounded Retrieval-Augmented Generation” (GroundLM 2026): propõe avaliar uma evidência citada não só pelo suporte semântico, mas também por validade no tempo-alvo, ausência de supersessão e proveniência; inclui cenários de informação atual, antiga, obsoleta, atualizada, conflitante e multi-hop. Fonte: https://aclanthology.org/2026.groundlm-1.18/
+- Knollmeyer et al., junho de 2026, revisão de avaliação RAG: separa relevância do contexto recuperado, fidelidade, relevância/correção da resposta e qualidade das citações. Fonte: https://link.springer.com/article/10.1007/s42979-026-05134-x
+- A evidência recuperada precisa indicar origem e posição, mas a data em que o arquivo foi guardado localmente não prova que o conteúdo seja atual ou verdadeiro.
+
+ARQUIVOS ALTERADOS
+1. arquivos.js
+- O segmentador de documentos agora preserva intervalos de caracteres de cada trecho depois de remover espaços externos, incluindo o deslocamento de espaços no início do arquivo.
+- Os resultados BM25 carregam arquivoId, origem arquivo_local, trechoIndice, inicioCaracter, fimCaracter e guardadoEm.
+- O comando /rag mostra referência curta com ID da fonte, faixa de caracteres e data em que o arquivo foi guardado no dispositivo.
+- O rótulo da pontuação foi alterado para “relevância lexical”, para não confundir score BM25 com probabilidade, verdade ou confiança.
+- A referência não afirma a data de publicação do documento; se não houver timestamp válido, informa que a data de armazenamento não foi registrada.
+- O alerta heurístico de instrução não confiável continua exibido ao lado da referência.
+
+2. scripts/testar_avaliacao_rag.mjs
+- Verifica que ID da fonte e origem local são preservados.
+- Verifica que o intervalo de caracteres reproduz exatamente o trecho citado no conteúdo original.
+- Testa saída do /rag com identificação da fonte, faixa de caracteres, data de armazenamento e rotulagem de relevância lexical.
+- Testa offsets em documento com espaços antes/depois do conteúdo e em arquivos longos amostrados.
+
+LIMITES E PRÓXIMOS TESTES
+- A data de armazenamento local não é data de autoria, publicação ou atualização da fonte.
+- Ainda não existe detecção geral de conteúdo obsoleto, supersessão, conflito documental ou validade no tempo-alvo.
+- A busca BM25 é lexical; uma boa posição não demonstra suporte factual, e uma citação não demonstra que a resposta está correta.
+- O próximo benchmark precisa incluir documentos versionados, fatos conflitantes, datas de vigência, perguntas temporais e respostas que devem abster-se quando a fonte for insuficiente.
