@@ -185,3 +185,10 @@ A base foi ampliada para 282 exemplos de treino e holdout independente de 72 exe
 ## Avaliação do raciocínio estruturado — 13/12/2026
 - Novo teste cobre comparação com abstenção quando faltam dados, restrições de baixo custo/iniciante, diagnóstico técnico, planejamento e preservação de blocos de código.
 - A avaliação é de comportamento de regras/raciocínio local; não mede capacidade generativa de LLM nem substitui benchmark amplo com anotação humana.
+
+
+## Validação defensiva de previsões NLU — 13/12/2026
+- O roteador passou a validar a previsão antes de despachar uma intenção neural.
+- São rejeitados: estrutura ausente/malformada, rótulo não pertencente às 12 intenções, confiança não numérica, NaN/Infinity, confiança fora de [0,1] e confiança abaixo do limiar 0,78.
+- O limiar funcional foi mantido; a alteração evita decisões baseadas em saídas inválidas sem afirmar que melhora a acurácia do modelo.
+- Adicionado \`scripts/testar_roteamento.mjs\` e execução no CI.
