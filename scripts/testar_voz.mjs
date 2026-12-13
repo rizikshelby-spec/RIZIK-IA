@@ -160,4 +160,15 @@ assert.equal(VozComFila.getStats().falando, false);
 assert.equal(botaoFila.textContent, "🔊 Ouvir");
 VozComFila.parar();
 
-console.log("OK: desbloqueio real, preservação do gesto antes da fala, fila longa, eventos duplicados, falha de síntese, cancelamento, timeouts e callbacks tardios do TTS.");
+// Limite de caracteres é testado separadamente do teto de trechos.
+const { Voz: VozLimiteTexto } = await import("../voz.js?test=tts-limite-caracteres");
+const leituraExtensa = "Frase segura de teste. ".repeat(1200);
+assert.equal(VozLimiteTexto.ler(leituraExtensa), true);
+assert.equal(VozLimiteTexto.getStats().truncated, true,
+  "Texto acima de 16 mil caracteres deve informar truncamento em vez de tentar falar tudo.");
+assert.ok(VozLimiteTexto.getStats().queued <= 99,
+  "A fila deve respeitar o teto de 100 trechos, incluindo o aviso de corte.");
+VozLimiteTexto.parar();
+assert.equal(VozLimiteTexto.getStats().falando, false);
+
+console.log("OK: desbloqueio real, preservação do gesto antes da fala, fila longa, limite de texto, eventos duplicados, falha de síntese, cancelamento, timeouts e callbacks tardios do TTS.");
