@@ -14,7 +14,7 @@ CASES=ROOT/"avaliacao"/"casos.jsonl"
 
 def load_tokenizer(path: Path):
     raw=json.loads(path.read_text(encoding="utf-8"))
-    return ByteBPETokenizer.load(path) if raw.get("type")=="byte-bpe-v1" else CharTokenizer.load(path)
+    return ByteBPETokenizer.load(path) if raw.get("type") in ("byte-bpe-v1","byte-bpe-v2") else CharTokenizer.load(path)
 
 def file_sha256(path: Path):
     if not path.is_file():
