@@ -1321,3 +1321,23 @@ VALIDAÇÃO E LIMITES
 - A validação do workflow e o fluxo de upload de artefato precisam passar no CI após este commit.
 - A promoção do candidato ainda é um guardrail estatístico provisório, pois o holdout de teste é pequeno e reutilizado; a revisão humana e um benchmark guardião externo continuam necessários.
 - A aprovação do workflow não promove por si só o artefato para o site. A promoção do checkpoint exige uma etapa de release separada, revisão do relatório, validação manual e aprovação explícita.
+
+
+BACH AI — TESTE DE REGRESSÃO DO WORKFLOW DE TREINO
+Data: 13/12/2026
+
+ARQUIVOS ALTERADOS
+1. scripts/testar_workflow_treino.mjs (novo)
+- Impede regressão para gatilho push/schedule.
+- Exige workflow_dispatch manual, contents: read, ausência de git push/commit, upload de artefato para revisão, retenção explícita e dados da nuvem desativados por padrão.
+- Verifica que Node 24/26 de validação roda o próprio teste de segurança do workflow.
+
+2. .github/workflows/validar-bach.yml
+- Inclui o teste do workflow de treino na suíte normal do PR.
+
+3. .github/workflows/treinar-bach.yml
+- Executa o teste de segurança do workflow antes de qualquer treino.
+
+RESULTADO ESPERADO
+- Qualquer alteração que reintroduza publicação automática, gatilho automático ou permissão de escrita reprova o CI antes do job de treino.
+- O artefato é entregue para inspeção; o teste não faz publicação de pesos no site.
