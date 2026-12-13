@@ -1694,3 +1694,32 @@ ARQUIVOS ALTERADOS
 LIMITES
 - A proteção impede a Promise inesperada de sair pelo contrato síncrono, mas não executa automaticamente handlers assíncronos. Um recurso que precise genuinamente de I/O deve ser roteado por um fluxo explicitamente assíncrono, com timeout, cancelamento e estado da interface.
 - A próxima auditoria deve enumerar cada handler e documentar se é sync/async. Não presumir que um retorno não-Promise significa operação concluída externamente.
+
+
+BACH AI — REVISÃO EXPLÍCITA DE CONFLITOS NA MEMÓRIA
+Data: 13/12/2026
+
+PESQUISA
+- MOSAIC (arXiv, 15/05/2026) destaca que memórias persistentes podem acumular contradições silenciosas e propõe checagem ativa de conflitos no momento de gravar. Fonte: https://arxiv.org/abs/2607.16211
+- Agent Zero Memory (arXiv, 30/08/2026) organiza memória durável com eventos temporais, grafo associativo e fatos documentais com proveniência; itens carregam origem, timestamp e ponteiro de evidência. Fonte: https://arxiv.org/abs/2608.29606
+- Nesta implementação, não foi adicionado grafo vetorial nem classificação via LLM. O motor atual é determinístico e usa estruturas locais já existentes.
+
+ARQUIVOS ALTERADOS
+1. brain.js
+- Expõe listarConflitosMemoria(), que reúne fatos marcados com conflict=true, o valor confirmado no aparelho, a origem/timestamp e alternativas importadas do histórico.
+- Adiciona o comando /conflitos memoria (também aceita "conflitos de memória") para mostrar as divergências de forma explícita.
+- Limita a exibição a 10 conflitos e 160 caracteres por valor; remove caracteres de controle e marcadores Markdown perigosos antes de formatar.
+- A memória resumida informa quantos conflitos aguardam confirmação e aponta o comando de revisão.
+- A ajuda da BACH documenta o novo comando.
+- Ao reafirmar o fato com uma informação explícita do usuário, remember() limpa a marca de conflito atual; o histórico permanece como trilha, não como conflito pendente.
+
+2. scripts/testar_memoria.mjs
+- Testa a existência do conflito quando backup antigo traz valor divergente.
+- Confirma que o valor local permanece prioritário e que a alternativa importada continua disponível para revisão.
+- Testa o comando de listagem e o aviso na memória resumida.
+- Reconfirma o valor atual e verifica que o conflito deixa de aparecer como pendente.
+
+LIMITES
+- A comparação atual é por chave e valor; ainda não detecta contradições semânticas entre fatos escritos com chaves diferentes.
+- O sistema não escolhe automaticamente qual versão é verdadeira. A regra é preservar a confirmação local e pedir reafirmação explícita para limpar o conflito.
+- Conflitos de campos do perfil importados com política "só preencher lacunas" não são todos convertidos em conflitos explícitos; a próxima etapa deve estender a trilha temporal ao perfil sem sobrescrever valores confirmados.
