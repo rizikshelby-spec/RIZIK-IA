@@ -2912,6 +2912,14 @@ async function enviar() {
   alvo = citacao ? citacao.texto : null; limparCit();
 
   if (!arquivos.length) {
+    if (/^\/memoria(?:\s+(?:status|limpar|confirmar|cancelar))?$/i.test(texto)) {
+      alvo = null;
+      falar(texto, "user", "", false, cit);
+      const memoria = RizikBrain.think(texto);
+      if (memoria?.handled && memoria.text) falar(memoria.text, "bot", "🧠 memória", true);
+      else falar("Não consegui processar esse comando de memória. Use /memoria status.", "bot", "🧠 memória", true);
+      return;
+    }
     if (/^(\/clear|clear|\/limpar|\/nova|nova conversa|limpar hist[oó]rico)$/i.test(texto)) { alvo = null; novaConversa(); return; }
     if (/^(\/copiar|copiar(?:\s+(?:a|as|o|os))?\s+(?:chat(?:\s+inteir[oa])?|conversa(?:\s+inteira)?|mensagens|msgs?|tudo)|extrair(?:\s+(?:a|as|o|os))?\s+(?:chat(?:\s+inteir[oa])?|conversa(?:\s+inteira)?|mensagens|msgs?|tudo)|exportar(?:\s+(?:a|as|o|os))?\s+(?:chat|conversa(?:\s+inteira)?))$/i.test(texto)) { alvo = null; copiarChatInteiro(); return; }
     if (/^(\/historico|\/histórico|histórico|historico)(\s+\d+)?$/i.test(texto)) { alvo = null; abrirHistorico(parseInt((texto.match(/\d+/) || [1])[0], 10) || 1); return; }
