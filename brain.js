@@ -172,7 +172,7 @@ function limparExclusoes(src) {
     if (tipo === "fact" && alvo.length <= LIMITES_MEMORIA.chave &&
         !PROIBIDAS.has(alvo) && !ehChaveSensivel(alvo)) {
       out[key] = { deletedAt: item.deletedAt, source: ["user_explicit", "imported_backup"].includes(item.source) ? item.source : "user_explicit" };
-    } else if (tipo === "note" && /^[a-f0-9]{8}$/.test(alvo)) {
+    } else if ((tipo === "note" || tipo === "example") && /^[a-f0-9]{8}$/.test(alvo)) {
       out[key] = { deletedAt: item.deletedAt, source: ["user_explicit", "imported_backup"].includes(item.source) ? item.source : "user_explicit" };
     } else if (tipo === "profile" && chavesPerfil.has(alvo)) {
       out[key] = { deletedAt: item.deletedAt, source: ["user_explicit", "imported_backup"].includes(item.source) ? item.source : "user_explicit" };
@@ -184,7 +184,7 @@ function limparExclusoes(src) {
 function limparMetaPerfil(src) {
   const out = {};
   if (!src || typeof src !== "object" || Array.isArray(src)) return out;
-  const permitidas = /^(city|age|profession|workShift|likes|dislikes|projects|favorites:[a-z0-9_-]{1,40})$/;
+  const permitidas = /^(city|age|profession|workShift|likes|dislikes|projects|favorites|favorites:[a-z0-9_-]{1,40})$/;
   for (const key of Object.keys(src).slice(0, 100)) {
     const item = src[key];
     if (!permitidas.test(key) || !item || typeof item !== "object" || Array.isArray(item)) continue;
@@ -234,11 +234,28 @@ function aplicarExclusoesImportadas() {
       data.notes = data.notes.filter(n => hashNota(n.text) !== hash || (Number(n.at) || 0) > marca.deletedAt);
       continue;
     }
+    if (chave.startsWith("example:")) {
+      const hash = chave.slice(8);
+      data.examples = data.examples.filter(item =>
+        hashNota(normalize(item.question)) !== hash || (Number(item.updatedAt) || 0) > marca.deletedAt
+      );
+      continue;
+    }
     if (chave.startsWith("profile:")) {
       const campo = chave.slice(8);
-      const atualizado = Number(data.profileMeta?.[campo]?.updatedAt) || 0;
+      let atualizado = Number(data.profileMeta?.[campo]?.updatedAt) || 0;
+      if (campo === "favorites") {
+        for (const [metaKey, meta] of Object.entries(data.profileMeta || {})) {
+          if (metaKey.startsWith("favorites:")) atualizado = Math.max(atualizado, Number(meta?.updatedAt) || 0);
+        }
+      }
       if (atualizado > marca.deletedAt) continue;
-      if (campo === "favorites") data.profile.favorites = {};
+      if (campo === "favorites") {
+        data.profile.favorites = {};
+        for (const metaKey of Object.keys(data.profileMeta)) {
+          if (metaKey.startsWith("favorites:")) delete data.profileMeta[metaKey];
+        }
+      }
       else if (campo === "likes" || campo === "dislikes" || campo === "projects") data.profile[campo] = [];
       else if (["city", "age", "profession", "workShift"].includes(campo)) data.profile[campo] = null;
       delete data.profileMeta[campo];
@@ -652,18 +669,24 @@ function ehDadoSensivel(texto) {
     /\b(?:meu|minha|seu|sua)\s+(?:e-?mail|telefone|celular|cpf|senha|password|token|chave privada)\s+(?:é|e|:|=)\s*\S{4,}/i.test(s);
 }
 
-function learn(q, a) {
+function learn(q, a, source = "user_explicit", importUpdatedAt = 0) {
   q = String(q || "").trim().slice(0, LIMITES_MEMORIA.pergunta);
   a = String(a || "").trim().slice(0, LIMITES_MEMORIA.resposta);
   if (!q || !a || ehDadoSensivel(q) || ehDadoSensivel(a)) return false;
   const key = applySyn(q);
+  const marcaKey = "example:" + hashNota(key);
+  const marcaAnterior = data.deletedMemory[marcaKey];
+  const importTs = Number.isFinite(importUpdatedAt) && importUpdatedAt > 0 ? importUpdatedAt : 0;
+  if (source === "imported_backup" && marcaAnterior && importTs <= marcaAnterior.deletedAt) return true;
+  if (source === "user_explicit") delete data.deletedMemory[marcaKey];
+
   const anteriores = data.examples;
   const novaLista = [...data.examples];
   let indice = novaLista.findIndex(x => applySyn(x.question) === key);
   const item = {
     question: q,
     answer: a,
-    updatedAt: Date.now(),
+    updatedAt: source === "imported_backup" && importTs ? importTs : Date.now(),
     uses: indice >= 0 ? novaLista[indice].uses || 0 : 0
   };
   if (indice >= 0) novaLista[indice] = item;
@@ -678,7 +701,12 @@ function learn(q, a) {
   }
   if (indice < 0 || !novaLista[indice] || applySyn(novaLista[indice].question) !== key) return false;
   data.examples = novaLista;
-  if (!save()) { data.examples = anteriores; return false; }
+  if (!save()) {
+    data.examples = anteriores;
+    if (marcaAnterior) data.deletedMemory[marcaKey] = marcaAnterior;
+    else if (source === "user_explicit") delete data.deletedMemory[marcaKey];
+    return false;
+  }
   return true;
 }
 
@@ -746,7 +774,12 @@ function forgetProfileField(campoInformado) {
   return transacaoMemoria(() => {
     if (!marcarExclusao("profile:" + chave)) return false;
     if (chave === "likes" || chave === "dislikes" || chave === "projects") data.profile[chave] = [];
-    else if (chave === "favorites") data.profile.favorites = {};
+    else if (chave === "favorites") {
+      data.profile.favorites = {};
+      for (const metaKey of Object.keys(data.profileMeta)) {
+        if (metaKey.startsWith("favorites:")) delete data.profileMeta[metaKey];
+      }
+    }
     else data.profile[chave] = null;
     delete data.profileMeta[chave];
     return true;
@@ -755,10 +788,19 @@ function forgetProfileField(campoInformado) {
 
 function forget(q) {
   const key = applySyn(q);
+  const marcaKey = "example:" + hashNota(key);
   const anteriores = data.examples;
+  const marcaAnterior = data.deletedMemory[marcaKey];
   data.examples = data.examples.filter(x => applySyn(x.question) !== key);
   const removidos = anteriores.length - data.examples.length;
-  if (removidos && !save()) { data.examples = anteriores; return -1; }
+  if (!removidos && !marcaAnterior) return 0;
+  if (!marcarExclusao(marcaKey)) { data.examples = anteriores; return -1; }
+  if (!save()) {
+    data.examples = anteriores;
+    if (marcaAnterior) data.deletedMemory[marcaKey] = marcaAnterior;
+    else delete data.deletedMemory[marcaKey];
+    return -1;
+  }
   return removidos;
 }
 
@@ -1071,7 +1113,7 @@ function clearPendingError() {
 
 /* ---------- Captura contínua de memória ---------- */
 
-function pushUnique(arr, val, max = 50, source = "user_explicit") {
+function pushUnique(arr, val, max = 50, source = "user_explicit", importUpdatedAt = 0) {
   if (typeof val !== "string") return false;
   const v = val.trim().replace(/[.!]+$/, "");
   if (!v || v.length < 2 || ehDadoSensivel(v)) return false;
@@ -1089,11 +1131,12 @@ function pushUnique(arr, val, max = 50, source = "user_explicit") {
       delete data.deletedMemory[marcadorKey];
       data.profileMeta[campo] = { updatedAt: Date.now() };
     } else if (campo && source === "imported_backup") {
-      const importAt = Number(data.profileMeta[campo]?.updatedAt) || 0;
+      const importAt = Number.isFinite(importUpdatedAt) && importUpdatedAt > 0 ? importUpdatedAt : 0;
       if (!permitirImportacao(marcadorKey, importAt)) {
         arr.splice(0, arr.length, ...anteriores);
         return false;
       }
+      if (importAt > 0) data.profileMeta[campo] = { updatedAt: importAt };
     }
     if (!save()) {
       arr.splice(0, arr.length, ...anteriores);
@@ -1316,7 +1359,9 @@ function importarMemoriaSegura(d) {
   return transacaoMemoria(() => {
     if (Array.isArray(d.examples)) {
       for (const e of d.examples.slice(-LIMITES_MEMORIA.exemplos)) {
-        if (e && typeof e === "object" && typeof e.question === "string" && typeof e.answer === "string") learn(e.question, e.answer);
+        if (e && typeof e === "object" && typeof e.question === "string" && typeof e.answer === "string") {
+          learn(e.question, e.answer, "imported_backup", Number(e.updatedAt) || 0);
+        }
       }
     }
     const exclusoesBackup = limparExclusoes(d.deletedMemory);
@@ -1333,7 +1378,7 @@ function importarMemoriaSegura(d) {
     }
 
     if (d.factHistory && typeof d.factHistory === "object") {
-      const historico = limparHistoricoFatos(d.factHistory, fatosImportados);
+      const historico = limparHistoricoFatos(d.factHistory, data.facts);
       for (const [chave, entradas] of Object.entries(historico)) {
         data.factHistory[chave] = [...(data.factHistory[chave] || []), ...entradas].slice(-3);
       }
@@ -1362,13 +1407,13 @@ function importarMemoriaSegura(d) {
       const metaBackup = limparMetaPerfil(d.profileMeta);
       const ts = campo => Number(metaBackup[campo]?.updatedAt) || 0;
       if (!exclusaoMaisNova("profile:likes", ts("likes")) && Array.isArray(d.profile.likes)) {
-        d.profile.likes.slice(-LIMITES_MEMORIA.listaPerfil).forEach(x => pushUnique(data.profile.likes, x, LIMITES_MEMORIA.listaPerfil, "imported_backup"));
+        d.profile.likes.slice(-LIMITES_MEMORIA.listaPerfil).forEach(x => pushUnique(data.profile.likes, x, LIMITES_MEMORIA.listaPerfil, "imported_backup", ts("likes")));
       }
       if (!exclusaoMaisNova("profile:dislikes", ts("dislikes")) && Array.isArray(d.profile.dislikes)) {
-        d.profile.dislikes.slice(-LIMITES_MEMORIA.listaPerfil).forEach(x => pushUnique(data.profile.dislikes, x, LIMITES_MEMORIA.listaPerfil, "imported_backup"));
+        d.profile.dislikes.slice(-LIMITES_MEMORIA.listaPerfil).forEach(x => pushUnique(data.profile.dislikes, x, LIMITES_MEMORIA.listaPerfil, "imported_backup", ts("dislikes")));
       }
       if (!exclusaoMaisNova("profile:projects", ts("projects")) && Array.isArray(d.profile.projects)) {
-        d.profile.projects.slice(-25).forEach(x => pushUnique(data.profile.projects, x, 25, "imported_backup"));
+        d.profile.projects.slice(-25).forEach(x => pushUnique(data.profile.projects, x, 25, "imported_backup", ts("projects")));
       }
       const city = textoMemoriaSeguro(d.profile.city, 45);
       const profession = textoMemoriaSeguro(d.profile.profession, 80);
