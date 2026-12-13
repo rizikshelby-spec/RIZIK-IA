@@ -15,6 +15,7 @@ from typing import List
 import torch
 from torch import nn
 from torch.nn import functional as F
+from tokenizador_bpe import ByteBPETokenizer
 
 SPECIAL = ["<unk>"]
 class CharTokenizer:
@@ -121,7 +122,7 @@ def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--data-dir",default="corpus");ap.add_argument("--out-dir",default="artifacts/bach-core")
     ap.add_argument("--steps",type=int,default=3000);ap.add_argument("--batch",type=int,default=32)
-    ap.add_argument("--context",type=int,default=256);ap.add_argument("--width",type=int,default=128)
+    ap.add_argument("--context",type=int,default=256);ap.add_argument("--vocab-size",type=int,default=1024);ap.add_argument("--width",type=int,default=128)
     ap.add_argument("--layers",type=int,default=4);ap.add_argument("--heads",type=int,default=4)
     ap.add_argument("--lr",type=float,default=3e-4);ap.add_argument("--seed",type=int,default=20261213)
     args=ap.parse_args()
@@ -132,8 +133,8 @@ def main():
     train_text="\n\n".join(t for _,t in train_docs)
     val_text="\n\n".join(t for _,t in val_docs)
     test_text="\n\n".join(t for _,t in test_docs)
-    # O vocabulário usa somente caracteres, sem expor sequências de validação/teste ao treino.
-    tok=CharTokenizer(list("\n\n".join(t for _,t in docs)))
+    # O BPE aprende merges somente no conjunto de treino; validação/teste não vazam para o vocabulário.
+    tok=ByteBPETokenizer.train([train_text],vocab_size=args.vocab_size)
     train=torch.tensor(tok.encode(train_text),dtype=torch.long)
     val=torch.tensor(tok.encode(val_text),dtype=torch.long)
     test=torch.tensor(tok.encode(test_text),dtype=torch.long)
@@ -164,7 +165,7 @@ def main():
     model.load_state_dict(best_ckpt["state_dict"],strict=True)
     test_loss=evaluate(test)
     tok.save(out/"tokenizer.json")
-    meta={"architecture":"BACHGPT-char-decoder-v1","trained_from_scratch":True,"parameters":sum(p.numel() for p in model.parameters()),"documents":len(docs),"train_documents":len(train_docs),"validation_documents":len(val_docs),"test_documents":len(test_docs),"train_chars":len(train_text),"validation_chars":len(val_text),"test_chars":len(test_text),"vocab_size":tok.vocab_size,"context":args.context,"width":args.width,"layers":args.layers,"heads":args.heads,"best_validation_loss":best,"test_loss":test_loss,"device":device,"corpus_sha256":hashlib.sha256((train_text+"\n"+val_text+"\n"+test_text).encode()).hexdigest()}
+    meta={"architecture":"BACHGPT-byte-bpe-decoder-v1","tokenizer_type":"byte-bpe-v1","trained_from_scratch":True,"parameters":sum(p.numel() for p in model.parameters()),"documents":len(docs),"train_documents":len(train_docs),"validation_documents":len(val_docs),"test_documents":len(test_docs),"train_bytes":len(train_text.encode("utf-8")),"validation_bytes":len(val_text.encode("utf-8")),"test_bytes":len(test_text.encode("utf-8")),"vocab_size":tok.vocab_size,"context":args.context,"width":args.width,"layers":args.layers,"heads":args.heads,"best_validation_loss":best,"test_loss":test_loss,"device":device,"corpus_sha256":hashlib.sha256((train_text+"\n"+val_text+"\n"+test_text).encode()).hexdigest()}
     (out/"manifest.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps(meta,ensure_ascii=False,indent=2))
 if __name__=="__main__": main()
