@@ -31,3 +31,17 @@ python -m unittest scripts/testar_motor_generativo.py
 
 ## Próxima etapa
 Criar runtime de inferência no navegador (WebGPU com fallback WASM/CPU), conversor seguro do checkpoint para pesos binários compactos, streaming de tokens e testes de qualidade em português. Não ativar respostas geradas aleatoriamente antes de existir um checkpoint treinado e aprovado.
+
+
+## Treinamento conversacional supervisionado
+
+Foi acrescentado um segundo caminho de treinamento, separado do pré-treinamento textual:
+- `treinar_conversas.py` lê conversas JSONL com os campos `user` e `assistant`.
+- Cada diálogo completo é separado em treino, validação e teste antes da otimização.
+- A função de perda considera apenas os caracteres da resposta da BACH; a pergunta é contexto, não alvo de cópia.
+- O teste fica fora do ajuste de pesos e seu resultado é gravado no manifesto.
+- `corpus_conversas/README.md` documenta o formato e as regras de origem/licença.
+
+O workflow manual `Treinar conversação própria da BACH` valida o corpus, executa os testes, treina o modelo, exporta ONNX e guarda o modelo como artefato do GitHub Actions. Ele não é executado automaticamente sem dados de conversa.
+
+Este caminho ainda treina um Transformer pequeno, do zero e em nível de caractere. Não o confunda com fine-tuning de um grande modelo pré-treinado nem com uma IA de nível ChatGPT. A ativação no chat continua bloqueada até haver corpus suficiente, avaliação qualitativa e integração verificada.
