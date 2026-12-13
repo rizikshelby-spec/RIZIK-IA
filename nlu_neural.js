@@ -1,5 +1,5 @@
 /* BACH AI 7.9 — NLU NEURAL & AUTO-APRENDIZADO CONTÍNUO
- * Alinhado com rede_neural.js?v=78, brain.js?v=78, fatos.js?v=78 e saberes_pro.js?v=78.
+ * Alinhado com rede_neural.js?v=84, brain.js?v=84, fatos.js?v=84 e saberes_pro.js?v=84.
  */
 
 import { RedeNeural, INTENCOES } from "./rede_neural.js?v=84";
