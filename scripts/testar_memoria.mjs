@@ -181,7 +181,8 @@ assert.equal(RizikBrain.getProfile().age, 27, "Backup antigo não deve substitui
 assert.equal(RizikBrain.getProfile().city, "Nova Esperança", "Backup antigo não deve substituir cidade atual.");
 assert.equal(RizikBrain.getProfile().favorites.jogo, "xadrez", "Backup antigo não deve substituir favorito já salvo.");
 assert.equal(RizikBrain.getProfile().favorites.cor, "roxo", "Backup pode preencher um favorito ainda ausente.");
-assert.equal(RizikBrain.getProfile().profession, "motorista", "Backup pode preencher profissão ausente.");
+assert.equal(RizikBrain.getProfile().profession, "dev", "Backup antigo não deve sobrescrever profissão já salva.");
+assert.equal(RizikBrain.getProfile().workShift, "turno da noite", "Backup pode preencher turno ausente.");
 assert.ok(!RizikBrain.getProfile().likes.some(x => /telefone/.test(x)));
 assert.equal(RizikBrain.searchMemory("pessoa@example.com").length, 0);
 
