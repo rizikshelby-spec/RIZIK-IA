@@ -20,7 +20,7 @@ jobs:
           python-version: "3.11"
 
       - name: Verificar sintaxe do preparador
-        run: python -m py_compile preparar_corpus_publico.py validar_corpus.py auditar_corpus.py
+        run: python -m py_compile preparar_corpus_publico.py validar_corpus.py auditar_corpus.py construir_indice_rag.py vetorizador_local.py
 
       - name: Testar limpeza e rejeição de arquivos inválidos
         run: python -m unittest scripts.testar_preparar_corpus_publico -v
@@ -34,7 +34,7 @@ jobs:
       - name: Auditar corpus sem exibir trechos
         run: python auditar_corpus.py --kind text --data corpus --manifest corpus/fontes.json --out corpus/relatorio_auditoria.json
 
-      - name: Publicar corpus e relatórios para revisão
+      - name: Construir índice RAG híbrido local\n        run: python construir_indice_rag.py --data corpus --manifest corpus/fontes.json --out rag/index.json\n\n      - name: Publicar corpus, índice e relatórios para revisão
         uses: actions/upload-artifact@v4
         with:
           name: bach-corpus-publico-inicial
@@ -42,6 +42,6 @@ jobs:
             corpus/*.txt
             corpus/fontes.json
             corpus/download-report.json
-            corpus/relatorio_auditoria.json
+            corpus/relatorio_auditoria.json\n            rag/index.json
           if-no-files-found: error
           retention-days: 30
