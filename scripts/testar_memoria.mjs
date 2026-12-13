@@ -119,6 +119,12 @@ assert.equal(RizikBrain.learn("pergunta de contato", "pessoa@example.com"), fals
 assert.equal(RizikBrain.learn("pergunta segura", "resposta segura"), true);
 assert.equal(RizikBrain.learnSynonym("abc", "senha"), true, "Palavra educativa 'senha' deve ser permitida como vocabulário.");
 assert.equal(RizikBrain.learnSynonym("segredo", "ghp_123456789012345678901234"), false);
+const sinonimosAntesDoComando = RizikBrain.getStats().synonyms;
+const aliasesExcessivos = Array.from({ length: 51 }, (_, i) => "alias" + i).join(", ");
+assert.match(RizikBrain.think("sinônimos: " + aliasesExcessivos + " = palavra").text, /até 50/i);
+assert.equal(RizikBrain.getStats().synonyms, sinonimosAntesDoComando, "Comando acima do limite não deve gravar parcialmente.");
+assert.match(RizikBrain.think("sinônimos: apelido, apelido, codinome = nome").text, /apelido/);
+assert.equal(RizikBrain.getStats().synonyms, sinonimosAntesDoComando + 2, "Sinônimos duplicados devem ser deduplicados.");
 assert.equal(RizikBrain.logTopic("email pessoa@example.com"), false);
 assert.equal(RizikBrain.logTopic("projeto BACH AI"), true);
 RizikBrain.setPendingError("meu telefone 11999999999", "resposta");
@@ -131,7 +137,12 @@ assert.match(RizikBrain.think("lembre: guia para configurar um e-mail profission
   "Conteúdo educativo sobre e-mail não deve ser confundido com dado pessoal.");
 
 const importData = {
-  facts: { origem: "importado com segurança", email: "pessoa@example.com", senha: "abc12345" },
+  facts: {
+    origem: "importado com segurança",
+    email: "pessoa@example.com",
+    senha: "abc12345",
+    preferencia: "backup antigo"
+  },
   examples: [
     { question: "pergunta importada", answer: "resposta importada" },
     { question: "pergunta privada", answer: "email pessoa@example.com" }
@@ -152,6 +163,11 @@ const importado = RizikBrain.think("importar memória: " + JSON.stringify(import
 assert.match(importado.text, /importada com sucesso/i);
 assert.equal(RizikBrain.recall("origem"), "importado com segurança");
 assert.equal(RizikBrain.recallWithMetadata("origem").source, "imported_backup");
+assert.equal(RizikBrain.recall("preferencia"), "respostas detalhadas", "Backup antigo não deve sobrescrever fato confirmado nesta sessão.");
+assert.equal(RizikBrain.recallWithMetadata("preferencia").conflict, true, "Conflito deve ficar marcado para revisão.");
+assert.ok(RizikBrain.recallWithMetadata("preferencia").history.some(item =>
+  item.conflict && item.source === "imported_backup" && item.value === "backup antigo"
+), "Valor conflitante importado deve ficar no histórico, sem substituir o atual.");
 assert.equal(RizikBrain.recall("email"), null);
 assert.equal(RizikBrain.recall("senha"), null);
 assert.equal(RizikBrain.getProfile().age, null);
