@@ -118,6 +118,10 @@ function treinarLote(amostras = BASE_TREINO, epocas = 30, lr = 0.08) {
   }
   net.epochs += epocas;
   net.acc = Math.round((acertos / (tudo.length || 1)) * 100);
+  net.trainAcc = net.acc / 100;
+  net.validationAcc = null;
+  net.testAcc = null;
+  net.testSamples = 0;
   salvarLocal();
   return { loss: Number(lastLoss.toFixed(4)), acc: net.acc, total: tudo.length };
 }
@@ -129,6 +133,8 @@ function salvarLocal() {
       v: 3,
       epochs: net.epochs,
       acc: net.acc,
+      trainAcc: net.trainAcc, validationAcc: net.validationAcc, testAcc: net.testAcc, testSamples: net.testSamples,
+      featureSpec: FEATURE_SPEC,
       source: net.source,
       extraSamples: (net.extraSamples || []).slice(-120),
       W1: round(net.W1),
@@ -169,7 +175,11 @@ function carregarPayload(obj, sourceLabel) {
   net.W2 = new Float32Array(obj.W2);
   net.b2 = new Float32Array(obj.b2);
   net.epochs = Number.isFinite(obj.epochs) && obj.epochs >= 0 ? Math.round(obj.epochs) : 0;
-  net.acc = Number.isFinite(obj.acc) ? Math.max(0, Math.min(100, Math.round(obj.acc))) : 0;
+  net.acc = Number.isFinite(obj.testAcc) ? Math.max(0, Math.min(100, Math.round(obj.testAcc * 100))) : Number.isFinite(obj.acc) ? Math.max(0, Math.min(100, Math.round(obj.acc))) : 0;
+  net.trainAcc = Number.isFinite(obj.trainAcc) ? obj.trainAcc : null;
+  net.validationAcc = Number.isFinite(obj.validationAcc) ? obj.validationAcc : null;
+  net.testAcc = Number.isFinite(obj.testAcc) ? obj.testAcc : null;
+  net.testSamples = Number.isFinite(obj.testSamples) ? Math.max(0, Math.round(obj.testSamples)) : 0;
   net.source = String(sourceLabel || obj.source || "pesos-carregados").replace(/[<>"'`]/g, "").slice(0, 40);
   net.extraSamples = filtrarAmostras(obj.extraSamples);
   return true;
@@ -238,7 +248,9 @@ function comando(raw) {
       "• Arquitetura: **MLP " + DIM + " → " + HIDDEN + " (tanh) → " + INTENCOES.length + " (softmax)**\n" +
       "• Origem dos pesos: `" + net.source + "`\n" +
       "• Épocas treinadas: **" + net.epochs + "**\n" +
-      "• Acurácia na base: **" + net.acc + "%**\n" +
+      "• Acurácia do treino local: **" + net.acc + "%**\n" +
+      "• Acurácia de teste independente: **" + (Number.isFinite(net.testAcc) ? (net.testAcc * 100).toFixed(1) + "%" : "não disponível") + "**\n" +
+      "• Exemplos de teste: **" + (net.testSamples || 0) + "**\n" +
       "• Exemplos aprendidos na sessão: **" + (net.extraSamples?.length || 0) + "**\n\n" +
       "Comandos:\n• `/neural testar sua frase aqui`\n• `/neural treinar`\n• `/neural ensinar Roii tudo bem? => saudacao`";
   }
@@ -276,6 +288,8 @@ function getStats() {
     classes: INTENCOES.length,
     epochs: net.epochs,
     acc: net.acc,
+    trainAcc: net.trainAcc, validationAcc: net.validationAcc, testAcc: net.testAcc, testSamples: net.testSamples,
+    featureSpec: FEATURE_SPEC,
     source: net.source,
     learnedCount: net.extraSamples?.length || 0
   };
