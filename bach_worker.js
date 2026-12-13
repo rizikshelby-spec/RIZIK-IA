@@ -1,4 +1,4 @@
-import { BACHRuntime } from "./bach_runtime.js?v=3";
+import { BACHRuntime } from "./bach_runtime.js?v=4";
 
 self.onmessage=async event=>{
   const msg=event.data||{},id=msg.id;
@@ -11,7 +11,8 @@ self.onmessage=async event=>{
     if(msg.kind==="generate"){
       const text=await BACHRuntime.generate(String(msg.prompt||""),{
         ...msg.options,
-        onToken:token=>self.postMessage({id,kind:"token",token})
+        onToken:token=>self.postMessage({id,kind:"token",token}),
+        onMetrics:metrics=>self.postMessage({id,kind:"metrics",metrics})
       });
       self.postMessage({id,kind:"done",text});
       return;
