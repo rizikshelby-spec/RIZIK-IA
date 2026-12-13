@@ -288,17 +288,33 @@ function updateSessionState(patch = {}) {
     sessionState.emotionAt = Date.now();
     sessionState.neutralStreak = 0;
   }
-  if (patch.activeThread !== undefined) sessionState.activeThread = patch.activeThread;
-  if (patch.situation !== undefined) {
-    sessionState.situation = patch.situation
-      ? { ...(sessionState.situation || {}), ...patch.situation, at: Date.now() }
+  if (patch.activeThread !== undefined) {
+    sessionState.activeThread = typeof patch.activeThread === "string"
+      ? (textoMemoriaSeguro(patch.activeThread, 80) || null)
       : null;
+  }
+  if (patch.situation !== undefined) {
+    const sit = patch.situation && typeof patch.situation === "object" && !Array.isArray(patch.situation) ? patch.situation : null;
+    if (!sit || ehDadoSensivel(JSON.stringify(sit))) sessionState.situation = null;
+    else {
+      const anterior = sessionState.situation || {};
+      sessionState.situation = {
+        tipo: textoMemoriaSeguro(sit.tipo ?? anterior.tipo, 60) || "",
+        turnoNovo: textoMemoriaSeguro(sit.turnoNovo ?? anterior.turnoNovo, 30) || "",
+        turnoAntigo: textoMemoriaSeguro(sit.turnoAntigo ?? anterior.turnoAntigo, 30) || "",
+        resumo: textoMemoriaSeguro(sit.resumo ?? anterior.resumo, 120) || "",
+        at: Date.now()
+      };
+    }
   }
   if (typeof patch.lastBotQuestion === "string" && !ehDadoSensivel(patch.lastBotQuestion)) sessionState.lastBotQuestion = patch.lastBotQuestion.slice(0, 220);
   if (typeof patch.lastBotIntent === "string") sessionState.lastBotIntent = patch.lastBotIntent.slice(0, 40);
   if (typeof patch.lastTopic === "string" && !ehDadoSensivel(patch.lastTopic)) sessionState.lastTopic = patch.lastTopic.slice(0, 120);
   if (Array.isArray(patch.lastItems)) {
-    sessionState.lastItems = patch.lastItems.filter(x => typeof x === "string").slice(0, 10);
+    sessionState.lastItems = patch.lastItems
+      .slice(0, 10)
+      .map(x => textoMemoriaSeguro(x, 80))
+      .filter(Boolean);
   }
   if (typeof patch.addEvent === "string" && patch.addEvent.trim() && !ehDadoSensivel(patch.addEvent)) {
     sessionState.lastEvents = [...(sessionState.lastEvents || []), patch.addEvent.trim().slice(0, 140)].slice(-16);
@@ -660,7 +676,8 @@ function logTopic(topic) {
 }
 
 function getRecentTopics(limit = 10) {
-  return data.topics.slice(-limit).reverse();
+  const n = Number.isFinite(limit) ? Math.max(0, Math.min(LIMITES_MEMORIA.topicos, Math.floor(limit))) : 10;
+  return n ? data.topics.slice(-n).reverse().map(x => ({ ...x })) : [];
 }
 
 function getProfile() {
@@ -832,10 +849,12 @@ function getMood() {
 }
 
 function setPendingError(question, botResponse = "") {
-  if (!question || ehDadoSensivel(question) || ehDadoSensivel(botResponse)) return;
+  const pergunta = typeof question === "string" ? question.trim() : "";
+  const resposta = typeof botResponse === "string" ? botResponse : "";
+  if (!pergunta || pergunta.length > 400 || ehDadoSensivel(pergunta) || ehDadoSensivel(resposta)) return;
   pendingError = {
-    question: String(question).trim(),
-    botResponse: String(botResponse || "").slice(0, 200),
+    question: pergunta,
+    botResponse: resposta.slice(0, 200),
     at: Date.now()
   };
 }
