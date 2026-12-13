@@ -29,5 +29,6 @@ jobs:
           node scripts/testar_rede_neural.mjs
           node scripts/testar_devstudio.mjs
           node scripts/testar_jogos.mjs
+          node scripts/testar_pdf.mjs
           node scripts/testar_executor_sandbox.mjs
           node scripts/testar_integridade_modulos.mjs
