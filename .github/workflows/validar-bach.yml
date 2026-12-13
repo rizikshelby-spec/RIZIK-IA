@@ -23,4 +23,6 @@ jobs:
           node-version: "20"
 
       - name: Validar JavaScript, JSON e imports locais
-        run: node scripts/validar_bach.mjs
+        run: |
+          node scripts/validar_bach.mjs
+          node scripts/testar_aprendizado.mjs
