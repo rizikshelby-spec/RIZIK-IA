@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "sources": [
+    {
+      "id": "BACH-ORIGINAL-001",
+      "title": "Corpus original de instruções e conhecimento básico da BACH — lote 1",
+      "author": "Conteúdo original produzido nesta sessão para o projeto BACH",
+      "url": "",
+      "license": "AI-Generated-Original",
+      "access_date": "2026-12-13",
+      "training_permission": true,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "review_note": "Exemplos originais produzidos para desenvolvimento experimental a pedido do proprietário do projeto. Uso comercial bloqueado; revisão jurídica e de qualidade humana pendentes.",
+      "permission_reference": "Solicitação do proprietário do projeto para criar dados originais de treinamento da BACH nesta conversa."
+    }
+  ]
+}
