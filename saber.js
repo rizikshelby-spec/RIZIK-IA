@@ -1100,7 +1100,7 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
 
   // Recomendações e listas de filmes também passam pela pesquisa real.
   // Evita responder com um top 10 fixo e confiança alta sem consultar fontes.
-  const querFilmeAtual = /\\b(atual|atuais|atualizado|atualizados|de agora|recente|recentes|novo|novos|20\\d{2}|lancamento|lancamentos|streaming)\\b/.test(qn);
+  const querFilmeAtual = /\b(atual|atuais|atualizado|atualizados|de agora|recente|recentes|novo|novos|20\d{2}|lancamento|lancamentos|streaming)\b/.test(qn);
 
   const anoAtual = String(new Date().getFullYear());
   const qs = new Set(qk.map(radical).filter(Boolean));
