@@ -67,6 +67,7 @@ main{max-width:900px;margin:auto;padding:12px 12px 35px}
 </main>
 <script type="module">
 import { coletar100SitesVideo } from "./buscador_100_sites.js?v=79";
+import { filtrarEOrdenarVideos, validarLinkDeVideo } from "./bach_explorar_busca.js?v=1";
 const $=id=>document.getElementById(id);
 const state={kind:"videos",query:"",busy:false,cache:new Map()};
 const titles={videos:"Descobrir vídeos",games:"Explorar jogos",tiktok:"Vídeos curtos e TikTok",knowledge:"Aprender e descobrir",tech:"Tecnologia",programming:"Programação",news:"Notícias e atualidades"};
@@ -84,28 +85,15 @@ function videoEmbed(v){
 }
 function videoCard(v){
  const u=safe(v.url);if(!u)return "";
- const e=videoEmbed(v),title=esc(v.tituloRaw||v.titulo||"Vídeo sem título"),source=esc(v.fonte||"Web");
+ const e=videoEmbed(v),title=esc(v.tituloRaw||v.titulo||"Vídeo sem título"),source=esc(v.fonte||"Web"),verified=validarLinkDeVideo(u),score=Number(v.relevancia||0);
  const preview=v.thumb?'<img src="'+esc(v.thumb)+'" loading="lazy" referrerpolicy="no-referrer" alt="Miniatura do vídeo" style="width:100%;max-height:420px;object-fit:contain;background:#08090d">':'<div class="player landscape"><div class="no-player">Prévia indisponível. Abra o vídeo na plataforma de origem.</div></div>';
  const player=e?'<div class="player '+e[1]+'"><iframe src="'+esc(e[0])+'" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen title="Player do YouTube"></iframe></div>':preview;
- return '<article class="card">'+player+'<div class="body"><span class="badge">RESULTADO • '+source+'</span><div class="title">'+title+'</div><div class="meta">Encontrado em pesquisa pública. A reprodução depende da plataforma, região, login e disponibilidade.</div><div class="actions"><a class="go" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">Abrir na origem ↗</a><button data-copy="'+esc(u)+'">Copiar link</button></div></div></article>';
+ return '<article class="card">'+player+'<div class="body"><span class="badge">CANDIDATO • '+source+(verified?' • link reconhecido':' • origem externa')+(score?' • relevância '+Math.round(score*100)+'%':'')+'</span><div class="title">'+title+'</div><div class="meta">Encontrado em pesquisa pública. A reprodução depende da plataforma, região, login e disponibilidade.</div><div class="actions"><a class="go" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">Abrir na origem ↗</a><button data-copy="'+esc(u)+'">Copiar link</button></div></div></article>';
 }
 async function videos(q){
  let old=state.cache.get(q);if(old&&Date.now()-old.at<180000)return old.items;
  const items=await coletar100SitesVideo(q,{limite:60,onProgresso:s=>status(s)});
-  const norm=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
- const termos=norm(q).split(/[^a-z0-9]+/).filter(x=>x.length>2&&!["para","com","uma","uns","das","dos","the","and","how","the"].includes(x));
- const vistos=new Set();
- const ranked=(Array.isArray(items)?items:[]).map(v=>{
-   const url=safe(v.url),titulo=norm(v.tituloRaw||v.titulo||""),desc=norm(v.desc||"");
-    const noTitulo=termos.filter(t=>titulo.split(/[^a-z0-9]+/).includes(t)).length;
-   const noTexto=termos.filter(t=>(titulo+" "+desc).includes(t)).length;
-   const score=termos.length===1?(noTitulo?1:0):(noTitulo/termos.length*.75+noTexto/termos.length*.25);
-   return {v,url,score,noTitulo};
- }).filter(x=>{
-   if(!x.url||vistos.has(x.url)||!x.noTitulo||x.score<(termos.length===1?1:0.45))return false;
-   vistos.add(x.url);return true;
- }).sort((a,b)=>b.score-a.score).slice(0,24).map(x=>x.v);
- const out=ranked;
+ const out=filtrarEOrdenarVideos(q,items,24);
  state.cache.set(q,{at:Date.now(),items:out});return out;
 }
 async function games(q){
@@ -144,7 +132,7 @@ async function run(q){
    out+=external("Pesquisar diretamente no YouTube","https://www.youtube.com/results?search_query="+encodeURIComponent(q));
   }
   $("results").innerHTML=out||'<div class="empty">Não encontrei resultados agora. Tente outras palavras.</div>';
-  const n=$("results").querySelectorAll(".card").length; status(n ? "Busca finalizada: "+n+" resultado(s) candidato(s). Confira título e origem; a BACH não garante reprodução dentro da página." : "Nenhum resultado utilizável foi encontrado. Tente termos mais específicos ou abra a busca direta no YouTube.");
+  const n=$("results").querySelectorAll(".card").length; status(n ? "Busca finalizada: "+n+" candidato(s) após filtro de relevância. Link reconhecido não garante que o vídeo esteja disponível ou reproduza." : "Nenhum resultado passou pelo filtro de relevância. Tente termos mais específicos ou abra a busca direta no YouTube.");
  }catch(e){status("Falha na pesquisa: "+(e.message||"erro de conexão"));$("results").innerHTML=external("Abrir busca na web","https://www.google.com/search?q="+encodeURIComponent(q))}
  finally{state.busy=false}
 }
