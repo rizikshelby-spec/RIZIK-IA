@@ -182,4 +182,34 @@ console.log('BPE JS/Python compatível');"""
             self.assertTrue(torch.allclose(torch.from_numpy(second[0]),expected2,atol=1e-4,rtol=1e-4))
             self.assertEqual(second[1].shape[2],6)
 
+    def test_generation_uses_incremental_kv_cache(self):
+        from unittest.mock import patch
+        torch.manual_seed(31)
+        model=BACHGPT(vocab_size=24,context=8,width=16,layers=2,heads=2,dropout=0).eval()
+        prompt=torch.tensor([[1,2,3]],dtype=torch.long)
+        with patch.object(model,"forward_cached",wraps=model.forward_cached) as cached, \
+             patch.object(model,"forward",wraps=model.forward) as full:
+            out=model.generate(prompt,max_new_tokens=4,temperature=0.8,top_k=5)
+        self.assertEqual(tuple(out.shape),(1,7))
+        self.assertEqual(cached.call_count,4,"prompt inicial + um passo incremental por token gerado")
+        full.assert_not_called()
+
+    def test_generation_rebuilds_cache_when_context_window_slides(self):
+        from unittest.mock import patch
+        torch.manual_seed(37)
+        model=BACHGPT(vocab_size=24,context=8,width=16,layers=1,heads=2,dropout=0).eval()
+        prompt=torch.tensor([[1,2,3,4,5,6,7]],dtype=torch.long)
+        with patch.object(model,"forward_cached",wraps=model.forward_cached) as cached:
+            out=model.generate(prompt,max_new_tokens=3,temperature=0.8,top_k=5)
+        self.assertEqual(tuple(out.shape),(1,10))
+        self.assertEqual(cached.call_count,3)
+        self.assertEqual(cached.call_args_list[1].args[0].shape[1],1)
+        self.assertEqual(cached.call_args_list[2].args[0].shape[1],8)
+
+    def test_generation_zero_tokens_returns_context_window(self):
+        model=BACHGPT(vocab_size=24,context=8,width=16,layers=1,heads=2,dropout=0).eval()
+        prompt=torch.arange(12).reshape(1,12)
+        out=model.generate(prompt,max_new_tokens=0)
+        self.assertTrue(torch.equal(out,prompt[:,-8:]))
+
 if __name__=="__main__": unittest.main()
