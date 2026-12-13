@@ -2092,3 +2092,14 @@ VALIDAÇÃO E LIMITES
 - O detector de prompt injection é heurístico; não é um sandbox, nem uma autorização de execução.
 - A data de armazenamento local não é data da fonte. A BACH ainda precisa de política de validade temporal, versão da fonte e comparação de evidências conflitantes para afirmar atualidade.
 - A relevância lexical BM25 não mede se a resposta final está apoiada corretamente no trecho. Essa avaliação de fidelidade/citação continua como etapa futura.
+
+
+CORREÇÃO DE ÍNDICE NO FIXTURE DE MEMÓRIA
+Data: 13/12/2026
+
+- A auditoria final do teste de proveniência encontrou referência residual ao item "nota segura 504" depois que o fixture foi reduzido para 20 notas para deixar capacidade disponível à importação de nova nota de backup.
+- O índice correto do último item do fixture é "nota segura 19".
+- Os testes de limite de 500 notas, preservação de notas locais quando a memória está cheia e substituição apenas de notas importadas continuam separados no fim de scripts/testar_memoria.mjs.
+- O caso de memória cheia deve rejeitar a nova nota de backup sem expulsar nenhuma nota local; o caso com nota importada antiga permite substituí-la por uma importação mais recente.
+- A correção evita enfraquecer o comportamento seguro do código para acomodar fixture contraditório.
+- Exige CI novo no HEAD correspondente.
