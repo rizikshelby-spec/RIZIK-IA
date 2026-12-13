@@ -16,6 +16,7 @@ let timerDesbloqueio = null;
 let timerTrecho = null;
 let desbloqueioId = 0;
 let leituraTruncada = false;
+let ultimoEstadoLeitura = "idle";
 const MAX_TRECHOS_VOZ = 100;
 const MAX_TEXTO_VOZ = 16000;
 const TIMEOUT_DESBLOQUEIO_MS = 7000;
@@ -243,11 +244,27 @@ function falarProximo(id) {
   }
 }
 
+function suporteTTSDisponivel() {
+  try {
+    return typeof window !== "undefined" &&
+      Boolean(window && "speechSynthesis" in window) &&
+      typeof SpeechSynthesisUtterance === "function" &&
+      typeof speechSynthesis !== "undefined" &&
+      typeof speechSynthesis.speak === "function";
+  } catch {
+    return false;
+  }
+}
+
 function ler(texto, btn = null) {
-  if (typeof window === "undefined" || !("speechSynthesis" in window) || typeof SpeechSynthesisUtterance !== "function") return false;
+  if (!suporteTTSDisponivel()) {
+    ultimoEstadoLeitura = "unsupported";
+    return false;
+  }
 
   if (falando && btn && btn === btnAtual) {
     parar();
+    ultimoEstadoLeitura = "cancelled-by-toggle";
     return false;
   }
 
@@ -256,8 +273,11 @@ function ler(texto, btn = null) {
   // Se o clique já iniciou o desbloqueio silencioso, não cancele essa utterance:
   // a leitura seguinte deve entrar na fila logo atrás dela.
   parar(desbloqueioPendente);
-  if (!trechos.length) return false;
-  leituraTruncada = Boolean(resultado.truncado);
+  leituraTruncada = Boolean(resultado?.truncado);
+  if (!trechos.length) {
+    ultimoEstadoLeitura = "empty";
+    return false;
+  }
 
   falando = true;
   btnAtual = btn || null;
@@ -265,6 +285,7 @@ function ler(texto, btn = null) {
 
   fila = trechos;
   const id = sessaoId;
+  ultimoEstadoLeitura = "started";
   falarProximo(id);
   return true;
 }
@@ -298,6 +319,8 @@ function getStats() {
     unlocked: desbloqueado,
     unlocking: desbloqueioPendente,
     truncated: leituraTruncada,
+    lastReadState: ultimoEstadoLeitura,
+    supported: suporteTTSDisponivel(),
     voiceAvailable: Boolean(vozEscolhida || escolherVoz())
   });
 }
