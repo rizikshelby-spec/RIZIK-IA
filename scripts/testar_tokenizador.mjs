@@ -36,7 +36,7 @@ for (const texto of amostras) {
   assert.equal(decodificarBPE(tokens, modelo), texto, "encode/decode precisa preservar cada caractere");
 }
 
-const repetido = "banana banana banana banana banana";
+const repetido = "Prompt injection é conteúdo não confiável. ".repeat(5);
 const ids = codificarBPE(repetido, modelo);
 assert.ok(ids.length < new TextEncoder().encode(repetido).length, "BPE deve comprimir padrões repetidos");
 
@@ -53,6 +53,6 @@ assert.throws(() => carregarBPE({ version: "outra-versao", vocabSize: 259, merge
 assert.throws(() => decodificarBPE([99999], modelo), /fora do vocabulário/);
 assert.throws(() => decodificarBPE([BPE_SPECIAL.BOS], modelo), /Token especial/);
 assert.throws(() => treinarBPE([""], {}), /vazio/);
-assert.throws(() => treinarBPE(["texto"], { maxCorpusBytes: 1024 }), /Corpus maior/);
+assert.throws(() => treinarBPE(["x".repeat(1025)], { maxCorpusBytes: 1024 }), /Corpus maior/);
 
 console.log("OK: BPE determinístico, round-trip UTF-8, code, emojis, serialização e validação de modelo.");
