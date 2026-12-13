@@ -675,3 +675,8 @@ ARQUIVOS ALTERADOS
 
 VALIDAÇÃO PENDENTE
 - Aguardar CI e revisar logs se houver falha.
+
+
+AJUSTE DE TESTE — ASSERTS DE VERSÃO
+- Revisei as expressões regulares do teste de integridade para garantir que procurem literalmente a versão 7.13 (sem exigir barra invertida no texto real).
+- O teste agora valida explicitamente 61 módulos, fallbacks 7.13, inventários e imports v84.
