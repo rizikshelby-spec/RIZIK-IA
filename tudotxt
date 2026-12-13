@@ -2228,3 +2228,10 @@ LIMITES E TESTES PENDENTES
 - Em alguns browsers o áudio pode ser enviado para um serviço remoto. O aviso/consentimento foi adicionado, mas isso não transforma o reconhecimento em processamento local.
 - Ainda não há ASR próprio da BACH nem pacote local de idioma. Uma fase futura poderá detectar suporte real a processLocally e ativá-lo somente após verificar disponibilidade do pacote pt-BR, sem fallback remoto silencioso.
 - Testar manualmente em iPhone/Safari, Chrome Android e desktop: primeira autorização, segunda sessão, negar permissão, revogar permissão nas configurações, interromper por chamada/alarme, alternar apps e recuperar após falhas de rede.
+
+
+AJUSTE DE TESTE DO FORMATADOR RAG (13/12/2026)
+- A primeira execução CI do teste compartilhado falhou por uma expectativa de regex que não incluía os dois asteriscos de fechamento do título Markdown. O conteúdo produzido já continha quebras de linha reais; a expressão de teste procurava o título sem o delimitador final.
+- Corrigido scripts/testar_avaliacao_rag.mjs para validar o título Markdown completo seguido por duas quebras de linha e o primeiro resultado.
+- Não foi removida nem enfraquecida nenhuma verificação de segurança, proveniência, amostragem ou sanitização.
+- Nova execução Node 24/26 no HEAD posterior ainda é necessária para concluir a validação.
