@@ -567,7 +567,8 @@ if (typeof MutationObserver !== "undefined" && chat) {
   observadorPreviews.observe(chat, { childList: true, subtree: true });
 }
 
-const HISTORY_KEY = "bach_chat_history_v1", KEY_TEMA = "bach_theme_v1", KEY_CRIADOR = "bach_creator_v1", KEY_ADM_HASH = "bach_adm_hash_v1", KEY_VER = "bach_last_version";
+const HISTORY_KEY = "bach_chat_history_v1", KEY_TEMA = "bach_theme_v1", KEY_ADM_HASH = "bach_adm_hash_v1", KEY_VER = "bach_last_version";
+const KEY_CRIADOR_LEGADO = "bach_creator_v1";
 const DEFAULT_ADM_HASH = "461e8ec592e737d05458eded7a914e6f5b57d1f27f75d735898789d3953844a8";
 const APP_VER = "7.13", APP_CRIADA = "2026", APP_ATUALIZADA = "13/12/2026";
 const LONGO = 700;
@@ -614,7 +615,10 @@ try {
   if (!Array.isArray(history)) history = [];
   const tSalvo = localStorage.getItem(KEY_TEMA) || "bach";
   temaAtual = tSalvo === "fusao" ? "bach" : tSalvo === "chatgpt" ? "esmeralda" : tSalvo === "claude" ? "terracota" : tSalvo;
-  modoCriador = localStorage.getItem(KEY_CRIADOR) === "1";
+  // O modo ADM nunca é restaurado do localStorage. Uma chave manipulável no
+  // navegador não é prova de identidade; exige nova autenticação a cada recarga.
+  modoCriador = false;
+  localStorage.removeItem(KEY_CRIADOR_LEGADO);
   const prevV = localStorage.getItem(KEY_VER);
   if (prevV !== APP_VER) { atualizouAgora = true; localStorage.setItem(KEY_VER, APP_VER); }
 } catch { history = []; }
@@ -2360,9 +2364,9 @@ async function rotear(texto) {
     if (!hashSalvo) { falar("ℹ️ Nenhuma senha configurada em `DEFAULT_ADM_HASH` ainda.\n\nUse `/gerarhash SUA_SENHA_SECRETA`, copie o hash gerado e cole em `const DEFAULT_ADM_HASH = \"...\";` no `index.html`.", "bot", "🔒 adm", true); return; }
     const hTent = tentativa ? await sha256Hex(tentativa) : "";
     if (hTent && hTent === hashSalvo) {
-      admFalhas = 0; modoCriador = true; try { localStorage.setItem(KEY_CRIADOR, "1"); } catch {}
+      admFalhas = 0; modoCriador = true;
       RizikBrain.remember("userName", "Rizik"); atualizarBadge(); status.textContent = statusPadrao();
-      falar("👑 Acesso ADM verificado por SHA-256! Tudo liberado.", "bot", "👑 adm", true);
+      falar("👑 Acesso ADM validado nesta sessão. Por segurança, será necessário autenticar novamente após recarregar ou fechar a página. As permissões reais de publicação continuam dependendo do token e das permissões configuradas no GitHub.", "bot", "👑 adm", true);
     } else {
       admFalhas++; if (admFalhas >= 5) { admBloqueadoAte = Date.now() + 60000; admFalhas = 0; }
       falar("❌ Senha ADM incorreta.", "bot", "🔒 adm", true);
@@ -2372,7 +2376,7 @@ async function rotear(texto) {
 
   if (ehComandoCurto && /^(?:\/?sai(?:r)?\s+(?:do\s+)?adm|\/sairadm)\b/i.test(texto.trim())) {
     if (!modoCriador) { falar("👤 Você já está no modo usuário comum.", "bot", "👤 usuário"); return; }
-    modoCriador = false; try { localStorage.removeItem(KEY_CRIADOR); } catch {}
+    modoCriador = false;
     EditorADM.resetar(); atualizarBadge(); status.textContent = statusPadrao();
     falar("👤 Voltei para o modo usuário comum! Tudo funcionando como para qualquer visitante.", "bot", "👤 usuário");
     return;
