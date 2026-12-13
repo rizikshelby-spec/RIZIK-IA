@@ -102,7 +102,7 @@ class BACHGPT(nn.Module):
             x,key,value=block.forward_cached(x,pk,pv); presents.append((key,value))
         return self.head(self.norm(x)),presents
     @torch.no_grad()
-    def generate(self,idx,max_new_tokens=300,temperature=0.8,top_k=40):
+    def generate(self,idx,max_new_tokens=300,temperature=0.8,top_k=40,eos_token_id=None):
         """Gera tokens com KV Cache; recompõe a janela somente ao atingir o contexto."""
         self.eval()
         if idx.ndim != 2 or idx.shape[0] < 1 or idx.shape[1] < 1:
@@ -123,6 +123,8 @@ class BACHGPT(nn.Module):
             probs=F.softmax(next_logits,dim=-1)
             nxt=torch.multinomial(probs,1)
             idx=torch.cat((idx,nxt),dim=1)
+            if eos_token_id is not None and int(nxt[0,0].item()) == int(eos_token_id):
+                break
             if step+1 < max_new_tokens:
                 cached_length=cache[0][0].shape[2]
                 if cached_length >= self.context:
