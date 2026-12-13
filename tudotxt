@@ -2029,3 +2029,32 @@ Data: 13/12/2026
 VALIDAÇÃO
 - O commit desta correção precisa passar na matriz Node 24/26 antes de ser considerado aprovado.
 - Não há sincronização real entre dois navegadores/dispositivos nesta etapa; o cenário é simulado com storages independentes e backups JSON sintéticos.
+
+
+BACH AI — PRIORIDADE DE NOTAS LOCAIS SOBRE BACKUPS
+Data: 13/12/2026
+
+RISCO ENCONTRADO
+- A importação de backup acrescentava notas importadas à lista local e depois aplicava slice(-500).
+- Quando o aparelho já tinha 500 notas locais, esse procedimento podia expulsar as mais antigas do próprio aparelho para abrir espaço para cópias do backup.
+- A nota importada também podia duplicar/preceder uma nota local com o mesmo texto sem uma regra clara de proveniência.
+
+CORREÇÃO
+1. brain.js
+- Novo helper adicionarNotaImportada() valida texto e timestamp, verifica tombstone e trata duplicatas por proveniência.
+- Nota local user_explicit ou legacy nunca é substituída por uma nota importada do backup.
+- Se já existe a mesma nota importada, só é atualizada quando o backup tem timestamp mais recente.
+- Quando o limite de 500 é alcançado, somente uma nota com source imported_backup pode ser substituída. Se a lista estiver cheia de notas locais, a nota do backup é ignorada em vez de expulsar dado local.
+- Notas criadas pela conversa continuam marcadas como user_explicit.
+- A importação permanece transacional: o conjunto final é persistido de uma vez e volta ao snapshot anterior se o storage falhar.
+
+2. scripts/testar_memoria.mjs
+- Mantém teste de saneamento de 505 notas legadas em fixture isolada, verificando limite de 500.
+- Testa 500 notas locais explícitas e confirma que um backup não expulsa nenhuma.
+- Testa lista mista com 499 notas locais e uma importada antiga; duas notas de backup mais recentes substituem apenas a importada antiga/intermediária, preservando todas as 499 locais.
+- Mantém teste de origem imported_backup em nota importada e searchMemory().
+
+VALIDAÇÃO E LIMITES
+- O CI do commit que contém esta mudança precisa passar em Node 24 e 26.
+- A regra usa timestamp do backup quando disponível. Backups antigos sem timestamp continuam tratados de forma conservadora: não substituem notas locais e podem não atualizar notas importadas.
+- O limite de 500 continua sendo FIFO para novas notas explicitamente registradas pelo próprio usuário; a prioridade descrita aqui protege notas locais especificamente durante importação de backup.
