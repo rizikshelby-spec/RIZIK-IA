@@ -1,4 +1,5 @@
 import { chromium } from "playwright";
+import { existsSync } from "node:fs";
 
 const SITE = "https://rizikshelby-spec.github.io/RIZIK-IA/";
 const failures = [];
@@ -80,38 +81,45 @@ try {
   // Só considera o checkpoint conversacional que passou no gate e foi aprovado por uma pessoa.
   // A ausência do diretório aprovado é um estado válido: o chat continua nos módulos locais.
   let neuralModel = null;
-  try {
-    neuralModel = await page.evaluate(async () => {
-      const manifestResponse = await fetch("./artifacts/bach-chat/manifest.json", { cache: "no-store" });
-      if (!manifestResponse.ok) {
-        return { available: false, blocked: true, reason: "Nenhum modelo conversacional aprovado foi publicado." };
-      }
-      const manifest = await manifestResponse.json();
-      if (manifest.quality_gate?.passed !== true || manifest.human_review?.approved !== true) {
-        throw new Error("O site contém um modelo sem gate ou revisão humana aprovados.");
-      }
-      const moduleUrl = new URL("./llm.js?v=88", location.href).href;
-      const { LLM } = await import(moduleUrl);
-      const loadedManifest = await LLM.loadModel({ baseUrl: "./artifacts/bach-chat/" });
-      const sample = await LLM.generate("Responda apenas com a palavra OK.", {
-        maxNewTokens: 24, temperature: 0.05, topK: 1
+  // Não consulta a URL de um manifesto sabidamente ausente. A inexistência do
+  // diretório é o estado esperado enquanto o modelo ainda não passa no gate.
+  const localManifest = new URL("../artifacts/bach-chat/manifest.json", import.meta.url);
+  if (!existsSync(localManifest)) {
+    neuralModel = { available: false, blocked: true, reason: "Nenhum modelo conversacional aprovado foi publicado." };
+  } else {
+    try {
+      neuralModel = await page.evaluate(async () => {
+        const manifestResponse = await fetch("./artifacts/bach-chat/manifest.json", { cache: "no-store" });
+        if (!manifestResponse.ok) {
+          throw new Error("O manifesto existe no repositório, mas não foi servido pelo GitHub Pages.");
+        }
+        const manifest = await manifestResponse.json();
+        if (manifest.quality_gate?.passed !== true || manifest.human_review?.approved !== true) {
+          throw new Error("O site contém um modelo sem gate ou revisão humana aprovados.");
+        }
+        const moduleUrl = new URL("./llm.js?v=88", location.href).href;
+        const { LLM } = await import(moduleUrl);
+        const loadedManifest = await LLM.loadModel({ baseUrl: "./artifacts/bach-chat/" });
+        const sample = await LLM.generate("Responda apenas com a palavra OK.", {
+          maxNewTokens: 24, temperature: 0.05, topK: 1
+        });
+        return {
+          available: true,
+          loaded: LLM.hasModel(),
+          architecture: loadedManifest.architecture,
+          parameters: loadedManifest.parameters,
+          runtimeFormat: loadedManifest.runtime_format,
+          qualityGate: loadedManifest.quality_gate?.passed === true,
+          humanApproved: loadedManifest.human_review?.approved === true,
+          sample: String(sample || "").slice(0, 120)
+        };
       });
-      return {
-        available: true,
-        loaded: LLM.hasModel(),
-        architecture: loadedManifest.architecture,
-        parameters: loadedManifest.parameters,
-        runtimeFormat: loadedManifest.runtime_format,
-        qualityGate: loadedManifest.quality_gate?.passed === true,
-        humanApproved: loadedManifest.human_review?.approved === true,
-        sample: String(sample || "").slice(0, 120)
-      };
-    });
-    if (neuralModel.available && (!neuralModel.loaded || !neuralModel.sample || !neuralModel.qualityGate || !neuralModel.humanApproved)) {
-      failures.push("O modelo conversacional publicado não passou pela validação de carregamento e aprovação.");
+      if (neuralModel.available && (!neuralModel.loaded || !neuralModel.sample || !neuralModel.qualityGate || !neuralModel.humanApproved)) {
+        failures.push("O modelo conversacional publicado não passou pela validação de carregamento e aprovação.");
+      }
+    } catch (error) {
+      failures.push("Falha ao verificar o modelo conversacional aprovado: " + error.message);
     }
-  } catch (error) {
-    failures.push("Falha ao verificar o modelo conversacional aprovado: " + error.message);
   }
 
   const prompt = "Olá, BACH! Este é um teste automático da conversa. Responda com uma frase curta.";
