@@ -54,6 +54,11 @@ function encontrarOpcaoPorNome(t, opcoes) {
 }
 
 function resolverRespostaCurtaProgramacaoOuEstudo(t, est) {
+  // Se a resposta corresponde a uma opção apresentada na pergunta imediatamente anterior,
+  // o seletor genérico deve tratá-la primeiro. Evita que "no celular" vire um guia longo
+  // antes de a BACH registrar a escolha feita pelo usuário.
+  if (est.opcoesOferecidas?.length >= 2 && encontrarOpcaoPorNome(t, est.opcoesOferecidas)) return null;
+
   const perg = norm(est.perguntaAberta || "");
   const ass = norm(est.assunto || "");
   const emCtxProg = /\b(programar|programacao|linguagem|codigo|estudar|aprender|app|termux|acode)\b/.test(perg + " " + ass);
