@@ -30,7 +30,7 @@ export function criarRegistroPreviews({ revokeObjectURL } = {}) {
     if (!registro || registro.revogado) return false;
     if (!forcar && (!registro.removido || registro.referencias > 0)) return false;
     registro.revogado = true;
-    limparElemento(registro.elemento);
+    if (!registro.elementoLimpo) limparElemento(registro.elemento);
     try { revogar(url); } catch {}
     registros.delete(url);
     return true;
@@ -44,6 +44,7 @@ export function criarRegistroPreviews({ revokeObjectURL } = {}) {
       elemento,
       referencias: 0,
       removido: false,
+      elementoLimpo: false,
       revogado: false
     });
     return true;
@@ -69,6 +70,10 @@ export function criarRegistroPreviews({ revokeObjectURL } = {}) {
     const registro = registros.get(url);
     if (!registro || (elemento && registro.elemento !== elemento)) return false;
     registro.removido = true;
+    if (!registro.elementoLimpo) {
+      limparElemento(registro.elemento);
+      registro.elementoLimpo = true;
+    }
     finalizar(url, registro);
     return true;
   }
