@@ -92,7 +92,21 @@ function videoCard(v){
 async function videos(q){
  let old=state.cache.get(q);if(old&&Date.now()-old.at<180000)return old.items;
  const items=await coletar100SitesVideo(q,{limite:60,onProgresso:s=>status(s)});
- const seen=new Set();const out=(Array.isArray(items)?items:[]).filter(v=>{let u=safe(v.url);if(!u||seen.has(u))return false;seen.add(u);return true}).slice(0,24);
+ const norm=x=>String(x||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase();
+ const termos=norm(q).split(/[^a-z0-9]+/).filter(x=>x.length>2&&!["para","com","uma","uns","das","dos","the","and","how","the"].includes(x));
+ const vistos=new Set();
+ const ranked=(Array.isArray(items)?items:[]).map(v=>{
+   const url=safe(v.url),titulo=norm(v.tituloRaw||v.titulo||""),desc=norm(v.desc||"");
+   const noTitulo=termos.filter(t=>new RegExp("(^|[^a-z0-9])"+t.replace(/[.*+?^${}()|[\\]\\\\]/g,"\\\\ const seen=new Set();const out=(Array.isArray(items)?items:[]).filter(v=>{let u=safe(v.url);if(!u||seen.has(u))return false;seen.add(u);return true}).slice(0,24);
+ state.cache.set(q,{at:Date.now(),items:out});return out;")+"([^a-z0-9]|$)").test(titulo)).length;
+   const noTexto=termos.filter(t=>(titulo+" "+desc).includes(t)).length;
+   const score=termos.length===1?(noTitulo?1:0):(noTitulo/termos.length*.75+noTexto/termos.length*.25);
+   return {v,url,score,noTitulo};
+ }).filter(x=>{
+   if(!x.url||vistos.has(x.url)||!x.noTitulo||x.score<(termos.length===1?1:0.45))return false;
+   vistos.add(x.url);return true;
+ }).sort((a,b)=>b.score-a.score).slice(0,24).map(x=>x.v);
+ const out=ranked;
  state.cache.set(q,{at:Date.now(),items:out});return out;
 }
 async function games(q){
