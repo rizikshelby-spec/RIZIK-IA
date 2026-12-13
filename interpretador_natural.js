@@ -18,7 +18,7 @@ function normalizarEntrada(raw) {
   // Memória: apagar apenas inicia o fluxo de confirmação já implementado no brain.js.
   if (/^(?:mostre|ver|consultar|qual e|como esta) (?:o )?status (?:da )?memoria$/.test(t) ||
       /^(?:o que voce lembra|o que lembra) de mim$/.test(t)) return "/memoria status";
-  if (/^(?:quero|preciso|pode) (?:apagar|limpar|esquecer) (?:toda a |a )?memoria(?: da bach)?$/.test(t) ||
+  if (/^(?:quero|preciso|pode) (?:apagar|limpar|esquecer) (?:toda a |a |minha |sua )?memoria(?: da bach)?$/.test(t) ||
       /^(?:apague|limpe) (?:toda a |a )?memoria(?: da bach)?$/.test(t)) return "/memoria limpar";
   if (/^(?:confirmo|confirmar exclusao|sim, pode apagar|sim pode apagar)$/.test(t)) return "/memoria confirmar";
   if (/^(?:cancele|cancelar|desistir) (?:a )?(?:limpeza|exclusao) da memoria$/.test(t)) return "/memoria cancelar";
