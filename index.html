@@ -303,7 +303,7 @@ textarea#entrada{flex:1;min-width:0;min-height:38px;padding:8px 8px;border:0;bor
     <button class="dbtn" data-d="sobre">ℹ️ Sobre o App &amp; Atualizações</button>
     <div class="dinfo">
       <b>Criador:</b> Rizik<br>
-      <b>Versão:</b> 7.10<br>
+      <b>Versão:</b> 7.12<br>
       100% Própria • 57 módulos: 8 Clones da Bach (100 Sites de Vídeos Fiéis), Leitor Real de Vídeos, Auto-Evolução ADM, Auto-Reparo 24h, Motor Cognitivo, Player HD, GitHub e Pesquisa com Links.
     </div>
   </aside>
@@ -461,7 +461,7 @@ const [
   loadMod("erros_adm.js", "./erros_adm.js?v=79"),
   loadMod("voz.js", "./voz.js?v=79"),
   loadMod("executor_sandbox.js", "./executor_sandbox.js?v=79"),
-  loadMod("rede_neural.js", "./rede_neural.js?v=79"),
+  loadMod("rede_neural.js", "./rede_neural.js?v=82"),
   loadMod("nlu_neural.js", "./nlu_neural.js?v=79"),
   loadMod("fusao_estilo.js", "./fusao_estilo.js?v=79"),
   loadMod("sabedoria_universal.js", "./sabedoria_universal.js?v=79"),
@@ -551,7 +551,7 @@ const $ = id => document.getElementById(id);
 const chat = $("chat"), entrada = $("entrada"), botao = $("enviar"), status = $("statusTexto"), statusTempo = $("statusTempo"), hist = $("hist"), sobreEl = $("sobre"), errosModal = $("errosModal"), videoModal = $("videoModal");
 const HISTORY_KEY = "bach_chat_history_v1", KEY_TEMA = "bach_theme_v1", KEY_CRIADOR = "bach_creator_v1", KEY_ADM_HASH = "bach_adm_hash_v1", KEY_VER = "bach_last_version";
 const DEFAULT_ADM_HASH = "461e8ec592e737d05458eded7a914e6f5b57d1f27f75d735898789d3953844a8";
-const APP_VER = "7.11", APP_CRIADA = "2026", APP_ATUALIZADA = "13/12/2026";
+const APP_VER = "7.12", APP_CRIADA = "2026", APP_ATUALIZADA = "13/12/2026";
 const LONGO = 700;
 const BT = String.fromCharCode(96).repeat(3);
 const RE_BLOCO_RM = new RegExp(BT + "[\\s\\S]*?" + BT, "g");
