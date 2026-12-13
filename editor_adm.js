@@ -367,7 +367,7 @@ async function gerarPacoteTxt(passo = () => {}) {
 function menuLista() {
   const gh = getGH();
   return "🛠️ **EDITOR DE MÓDULOS (MODO ADM)**\n" +
-    (gh ? "🟢 GitHub conectado: `" + gh.repo + "` (branch `" + gh.branch + "`" + (gh.fixo ? " • salvo fixo" : " • sessão") + ")\n\n" : "🟡 GitHub ainda não conectado (use `/ghconfig usuario/repositorio SEU_TOKEN_GITHUB` para publicar automático; sem isso, gero o arquivo pronto para baixar).\n\n") +
+    (gh ? "🟢 GitHub conectado nesta sessão: `" + gh.repo + "` (branch `" + gh.branch + "`)\n\n" : "🟡 GitHub ainda não conectado nesta sessão (use `/ghconfig usuario/repositorio TOKEN [branch]` para conectar temporariamente; sem isso, gero o arquivo pronto para baixar).\n\n") +
     "Escolha o número do arquivo que quer trocar ou `0` para criar um novo:\n\n" +
     "**0.** ➕ Criar um novo módulo/arquivo\n" +
     MODULOS_SITE.map((m, i) => "**" + (i + 1) + ".** `" + m + "`").join("\n") +
