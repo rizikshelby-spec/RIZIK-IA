@@ -84,5 +84,12 @@ assert.throws(() => aplicarAdamW({ x: Float32Array.of(1) }, { y: Float32Array.of
 assert.throws(() => aplicarAdamW({ x: Float32Array.of(1) }, { x: Float32Array.of(1) }, null, { learningRate: 0 }), /learningRate/);
 assert.throws(() => carregarEstadoAdamW("{malformado", parametros), /JSON/);
 assert.throws(() => AdamW.aplicar({ x: [1] }, { x: [1] }), /Float32Array/);
+assert.throws(() => aplicarAdamW({ x: Float32Array.of(1) }, { x: Float32Array.of(1) }, null, { beta1: 1 }), /beta1/);
+const estadoComTensorExtra = carregarEstadoAdamW(serializado, parametros);
+estadoComTensorExtra.m.extra = Float32Array.of(0);
+assert.throws(
+  () => aplicarAdamW(parametros, gradientes, estadoComTensorExtra),
+  /Nomes dos momentos AdamW/
+);
 
 console.log("OK: AdamW, clipping global, weight decay desacoplado, persistência do estado e atualização atômica.");
