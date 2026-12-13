@@ -5,17 +5,7 @@ on:
   push:
     branches: [main]
     paths:
-      - ".github/workflows/preparar-corpus-publico.yml"
-      - "preparar_corpus_publico.py"
-      - "validar_corpus.py"
-      - "auditar_corpus.py"
-      - "construir_indice_rag.py"
-      - "vetorizador_local.py"
-      - "treinar_embeddings.py"
-      - "scripts/testar_preparar_corpus_publico.py"
-      - "scripts/testar_validar_corpus.py"
-      - "scripts/testar_embeddings.py"
-      - "scripts/testar_indice_rag.py"
+      - ".github/workflows/trigger-corpus-build.txt"
 
 permissions:
   contents: read
