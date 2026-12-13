@@ -15,21 +15,25 @@ SOURCES = [
     {
         "id": "PG-55752", "title": "Dom Casmurro", "author": "Machado de Assis",
         "author_death_year": 1908, "original_publication": 1900,
+        "subject": "literatura brasileira e romance psicológico",
         "ebook_id": 55752, "path": "dom-casmurro.txt",
     },
     {
         "id": "PG-55682", "title": "Quincas Borba", "author": "Machado de Assis",
         "author_death_year": 1908, "original_publication": 1892,
+        "subject": "literatura brasileira e crítica social",
         "ebook_id": 55682, "path": "quincas-borba.txt",
     },
     {
         "id": "PG-69187", "title": "O Cortiço", "author": "Aluísio Azevedo",
         "author_death_year": 1913, "original_publication": 1890,
+        "subject": "literatura brasileira e naturalismo",
         "ebook_id": 69187, "path": "o-cortico.txt",
     },
     {
         "id": "PG-67740", "title": "Iracema", "author": "José de Alencar",
         "author_death_year": 1877, "original_publication": 1865,
+        "subject": "literatura brasileira e cultura indígena",
         "ebook_id": 67740, "path": "iracema.txt",
     },
     {
