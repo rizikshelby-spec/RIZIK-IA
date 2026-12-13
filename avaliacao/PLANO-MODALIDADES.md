@@ -99,3 +99,24 @@ Plano de validação:
 - A evidência estruturada é convertida em texto para o contexto do BACHGPT; a detecção é limitada às classes do conjunto COCO e pode omitir ou classificar incorretamente objetos.
 - Novo avaliador independente `avaliacao/visao/avaliar_deteccao.py` mede mAP@0.50, precisão e recall; legendagem e detecção são gates separados.
 - Ainda não há conjunto de imagens anotadas suficiente nem validação de desempenho real no iPhone; não declarar acurácia nem VQA.
+
+
+## Resultado de avaliação integrada — 13/12/2026
+
+### BACHGPT conversacional
+- Executados 31 casos independentes (matemática, ciências, português, lógica, programação, memória, segurança, pesquisa, instruções e demais categorias).
+- Resultado: 0/31 casos aprovados; 6/83 verificações aprovadas (7,23%). A taxa mínima do gate é 75% de verificações e 60% de casos.
+- As gerações observadas são majoritariamente incoerentes. O checkpoint tem 957.184 parâmetros, vocabulário 1.024, contexto 256, 232 conversas de treino e melhor loss de validação ~4,215.
+- Decisão: reprovar o checkpoint atual. Não publicar e não ativar como cérebro conversacional.
+- O workflow agora preserva o artefato para auditoria e termina com falha quando o gate reprova. O relatório inclui taxa por categoria.
+
+### Integração percepção → raciocínio
+- O worker local agora fixa as revisões dos modelos Whisper tiny, ViT-GPT2 e YOLOS-Tiny.
+- Áudio gera transcrição local; imagem gera legenda geral, rótulos/caixas de objetos e OCR separado.
+- A evidência textual de mídia é encaminhada ao prompt do BACHGPT como informação auxiliar explicitamente incerta. BACHGPT continua sendo o único cérebro conversacional; enquanto o checkpoint não for aprovado, a interface apresenta a evidência e informa a limitação.
+- Os testes de unidade dos avaliadores ASR, legenda e detecção (mAP@0,50) passaram no CI. Isso valida os cálculos e os controles de proveniência, não a acurácia dos modelos perceptivos.
+
+### Pendências de validação no aparelho
+- Não há conjunto real PT-BR com áudio e referência dupla revisada no repositório; portanto não existe WER/CER real declarado.
+- Não há conjunto visual anotado e revisado em quantidade suficiente; portanto não existe mAP/qualidade de legenda real declarada.
+- O smoke test automatizado do site simula celular em Chromium, não substitui teste de execução no iPhone 13/Safari.
