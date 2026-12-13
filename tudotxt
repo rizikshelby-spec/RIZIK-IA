@@ -1178,3 +1178,42 @@ AJUSTE DE CONSISTÊNCIA DO CI
 - O workflow treinar-bach.yml também executa testar_avaliacao_rag.mjs, mantendo as mesmas verificações de RAG do workflow de validação normal.
 - A matriz de treino não pode treinar/publicar checkpoint se qualquer teste ou syntax check falhar em Node 24 ou 26.
 - Esta rodada permanece pendente de CI verde no HEAD exato do PR; os resultados de commits anteriores não certificam estes últimos commits.
+
+
+BACH AI — ROBUSTEZ DA FALA (TTS) E TESTES DE EVENTOS DO NAVEGADOR
+Data: 13/12/2026
+
+PROBLEMAS IDENTIFICADOS
+- O desbloqueio da síntese de voz era marcado como concluído imediatamente após chamar speak(), sem esperar o browser confirmar onend. Em Safari/iOS, a chamada pode ser bloqueada ou falhar de forma assíncrona.
+- onend e onerror podiam avançar a fila de um mesmo trecho mais de uma vez se a implementação do navegador emitisse eventos duplicados.
+- Falhas síncronas no motor podiam deixar a interface com estado de fala inconsistente.
+- O limite de 30 trechos podia cortar respostas longas sem aumentar a cobertura de leitura.
+
+ARQUIVOS ALTERADOS
+1. voz.js
+- O desbloqueio agora permanece pendente até onend; em onerror/catch volta ao estado bloqueado e pode ser tentado de novo.
+- Evita várias chamadas simultâneas de desbloqueio.
+- A fila suporta até 100 trechos por resposta.
+- Cada trecho tem trava de finalização: onend/onerror duplicado só avança uma vez.
+- Erro de construção ou envio do SpeechSynthesisUtterance é tratado sem deixar falando=true preso.
+- Callback atrasado de uma sessão antiga continua ignorado pelo identificador de sessão.
+- Restauração de botão é protegida contra elementos desconectados/erro de UI.
+- Expõe getStats() para inspeção técnica do estado da fila, desbloqueio e disponibilidade de voz.
+
+2. scripts/testar_voz.mjs (novo)
+- Usa motor de voz falso, sem emitir áudio e sem depender de vozes ou permissões do sistema.
+- Testa pt-BR, desbloqueio assíncrono, chamadas repetidas, 100 trechos, eventos onend/onerror duplicados, erro de síntese, cancelamento e callback atrasado.
+- Verifica retorno do botão e ausência de fila fantasma.
+
+3. .github/workflows/validar-bach.yml
+- Inclui o teste automatizado da fila TTS no CI.
+
+LIMITES
+- O teste simulado valida a lógica interna, não a qualidade da voz, pronúncia, latência ou compatibilidade real com iPhone/Android/PC.
+- Ainda é necessária validação manual em Safari iOS com a opção de leitura automática, troca de voz, saída de áudio Bluetooth, interrupção por ligação/alarme e retorno do app do segundo plano.
+- O browser/OS controla quais vozes existem e pode recusar reprodução até ocorrer gesto explícito do usuário; BACH não pode forçar uma permissão do sistema.
+
+PENDÊNCIAS DE CONFIABILIDADE GLOBAL
+- CI da nova rodada precisa passar em Node 24 e 26 no SHA mais recente.
+- A promoção de pesos consulta um mesmo holdout em execuções sucessivas; por isso o relatório já registra que é guardrail provisório e exige benchmark guardião externo antes de treino/publicação frequentes.
+- O BM25 continua lexical e não mede fidelidade da resposta; próximos passos são corpus real autorizado, reranking e avaliação de suporte/citações.
