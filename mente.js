@@ -616,7 +616,7 @@ function responder(msg, opts = {}) {
   if (has(p, / (mudar|mude|muda|trocar|troque|troca) (?:de )?assunto /)) return null;
 
   if (has(p, /^ ?(?:apagar|excluir|deletar) (?:o |um )?(?:arquivo|arquivos|codigo|codigos) ?$/)) {
-    return { texto: "🗑️ Para apagar um arquivo salvo, veja o nome exato com `/arquivos` e digite **`/apagar nome_do_arquivo`**.", origem: "📁 arquivos" };
+    return { texto: "🗑️ Para apagar um arquivo salvo, peça “mostre meus arquivos” e depois “apague o arquivo” seguido do nome.", origem: "📁 arquivos" };
   }
 
   if (ctx.texto && has(p, /\b(entra nele|entra no site|quantos modulos|quais modulos|veja os modulos|lista os modulos|modulos tem)\b/)) {
