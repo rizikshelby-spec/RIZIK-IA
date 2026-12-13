@@ -94,7 +94,7 @@ if (arquivosPorVersaoCache.size > 1) {
   avisos.push("Nenhuma versão explícita ?v= encontrada em imports locais; verifique a estratégia de cache.");
 }
 
-for (const essencial of ["index.html", "registry.js", "brain.js", "mente.js", "llm.js", "programacao_termux.js"]) {
+for (const essencial of ["index.html", "registry.js", "brain.js", "mente.js", "llm.js", "programacao_termux.js", "interpretador_natural.js"]) {
   if (!fs.existsSync(path.join(ROOT, essencial))) erros.push("Arquivo essencial ausente: " + essencial);
 }
 
