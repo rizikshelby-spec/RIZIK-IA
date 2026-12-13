@@ -386,3 +386,45 @@ PRÓXIMA ETAPA
 - Criar benchmark de avaliação por categoria e matriz de confusão comparável.
 - Implementar o primeiro núcleo do BACH DevStudio: inventário de arquivos, análise estática, resolução segura de caminhos, limites de tamanho e relatório de achados.
 - Manter execução arbitrária fora do navegador até existir sandbox de sistema operacional isolado.
+
+
+BACH AI — DEVSTUDIO 0.1: PRIMEIRO NÚCLEO DE PROJETOS
+Data: 13/12/2026
+Branch: bach/evolucao-categorias-devstudio-2026-12
+
+MÓDULOS/ARQUIVOS ALTERADOS
+1. devstudio.js (novo)
+- Recebe lista de arquivos de projeto por contexto, com caminho e conteúdo textual.
+- Gera inventário de arquivos e identificação de linguagens por extensão.
+- Impõe limites de 200 arquivos, 200.000 caracteres por arquivo e 2.000.000 caracteres totais.
+- Rejeita caminhos absolutos, traversal (..) e entradas inválidas.
+- Verifica JSON, imports relativos não encontrados, scripts de instalação, segredos aparentes e padrões de execução dinâmica/comandos de sistema.
+- Oculta valores de possíveis segredos nos relatórios.
+- Não executa, instala, modifica ou publica arquivos.
+
+2. registry.js
+- Registra carregamento dinâmico do DevStudio.
+- Adiciona handler /devstudio e /analisar-projeto.
+- Prioriza DevStudio no modo programação.
+
+3. base.js
+- Inclui devstudio.js no inventário/backup de módulos.
+
+4. scripts/testar_devstudio.mjs (novo)
+- Testa inventário, limites, caminhos, JSON, imports, scripts de instalação, segredos e roteamento.
+
+5. tudotxt
+- Registra a implementação e as limitações desta etapa.
+
+LIMITES IMPORTANTES
+- A integração inicial aceita arquivos textuais já disponibilizados no contexto como context.arquivosProjeto ou context.ultimoArquivo.
+- Ainda não implementa extração de ZIP, upload múltiplo no frontend, compilação ou execução.
+- A análise é estática e heurística; pode gerar falsos positivos e não comprova ausência de vulnerabilidades.
+- Não há sandbox de execução nesta versão. Código desconhecido não é executado.
+
+PRÓXIMAS ETAPAS DO DEVSTUDIO
+- Integrar upload múltiplo e extração ZIP com proteção contra zip-slip, arquivos especiais, bombas ZIP e limites de expansão.
+- Resolver dependências/imports e detectar conflitos de versões.
+- Gerar patches revisáveis e diff antes de alterar arquivos.
+- Criar runner isolado fora do navegador, com rede desabilitada por padrão, CPU/memória/tempo limitados e filesystem descartável.
+- Criar testes automatizados e snapshots/backup antes de aplicar atualizações.
