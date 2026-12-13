@@ -507,3 +507,27 @@ MÓDULOS/ARQUIVOS ALTERADOS
 
 LIMITES
 - O executor ainda não oferece isolamento de sistema operacional nem proteção contra negação de serviço por loop síncrono infinito. Não executar código não confiável. Um runner real exigirá backend/container isolado, sem rede por padrão e com limites de CPU, memória e tempo.
+
+
+BACH AI — CORREÇÃO DE IDENTIDADE DOS MÓDULOS E INVENTÁRIOS
+Data: 13/12/2026
+
+PROBLEMAS CONFIRMADOS NA AUDITORIA
+- Imports com query strings diferentes carregavam URLs de módulo distintas (ex.: brain.js v79 na entrada e v78 em módulos internos), permitindo instâncias e estados separados.
+- auto_reparo.js executa boot() no carregamento; URLs distintas podiam iniciar múltiplos monitores.
+- neural_core.mjs, dataset_intencoes.mjs e aprendizado.js existiam, mas faltavam nos inventários de backup/editor. devstudio.js também faltava em MODULOS_SITE.
+- Duas contagens de linhas no index.html usavam regex com barras duplicadas.
+- Identificações visuais e internas divergiam entre 7.9, 7.10 e 7.13.
+
+CORREÇÕES APLICADAS
+1. index.html: módulos carregados pela entrada agora usam ?v=84; selo inicial 7.13; duas regex de contagem corrigidas para /\\r?\\n/.
+2. registry.js, cerebro_avancado.js, conversa.js, autocorretor.js, nlu_neural.js, resolvedor_contexto.js, construtor_respostas.js, auto_reparo.js, raciocinio_ia.js, evolucao_adm.js, rede_neural.js e dataset_intencoes.mjs: imports internos alinhados para ?v=84.
+3. editor_adm.js: MODULOS_SITE agora inclui neural_core.mjs, dataset_intencoes.mjs, aprendizado.js e devstudio.js; extensão .mjs aceita e exportação TXT remove corretamente .mjs; versão visual alinhada para 7.13.
+4. base.js: ARQUIVOS agora inclui neural_core.mjs, dataset_intencoes.mjs e aprendizado.js; versão de backup alinhada para 7.13.
+5. llm.js e registry.js: rótulos de versão atualizados para 7.13.
+6. scripts/testar_integridade_modulos.mjs (novo): verifica versões de imports, inventários, suporte MJS, selo e regex de linhas.
+7. .github/workflows/validar-bach.yml: executa o novo teste de integridade.
+
+OBSERVAÇÃO TÉCNICA
+- A versão de query ?v=84 foi uniformizada nos módulos da cadeia auditada. Ainda é necessário varrer todo o repositório para detectar imports divergentes fora desse conjunto e conferir o resultado do CI antes de considerar a correção concluída.
+- A mudança não substitui testes em navegador real nem confirma ausência de duplicação em módulos não auditados.
