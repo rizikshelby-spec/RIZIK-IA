@@ -2921,8 +2921,24 @@ async function enviar() {
       alvo = null;
       falar(texto, "user", "", false, cit);
       const memoria = RizikBrain.think(textoInterno);
-      if (memoria?.handled && memoria.text) falar(memoria.text, "bot", "🧠 memória", true);
-      else falar("Não consegui processar o pedido de memória. Tente perguntar sobre o estado da memória ou solicite a exclusão novamente.", "bot", "🧠 memória", true);
+      if (memoria?.intent === "memoryCleared") {
+        const menteOk = Mente.limparContextoPersistente?.() !== false;
+        const dialogoOk = GerenciadorDialogo.resetar?.() !== false;
+        if (!menteOk || !dialogoOk) {
+          falar(
+            "A memória central foi apagada, mas o navegador não conseguiu salvar a limpeza de todo o contexto auxiliar. Histórico de conversas e arquivos foram preservados. Verifique o armazenamento do navegador e tente limpar o contexto novamente.",
+            "bot",
+            "⚠️ memória parcialmente limpa",
+            true
+          );
+        } else {
+          falar(memoria.text, "bot", "🧠 memória", true);
+        }
+      } else if (memoria?.handled && memoria.text) {
+        falar(memoria.text, "bot", "🧠 memória", true);
+      } else {
+        falar("Não consegui processar o pedido de memória. Tente perguntar sobre o estado da memória ou solicite a exclusão novamente.", "bot", "🧠 memória", true);
+      }
       return;
     }
     if (/^(\/clear|clear|\/limpar|\/nova|nova conversa|limpar hist[oó]rico)$/i.test(textoInterno)) { alvo = null; novaConversa(); return; }
