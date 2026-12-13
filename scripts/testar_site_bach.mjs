@@ -7,6 +7,21 @@ const failedLocalRequests = [];
 const externalLLMRequests = [];
 const consoleErrors = [];
 
+async function aguardarTextoEstavel(locator, timeout = 20000) {
+  const inicio = Date.now();
+  let anterior = null;
+  let estavel = 0;
+  while (Date.now() - inicio < timeout) {
+    const atual = (await locator.innerText().catch(() => "")).trim();
+    if (atual && atual === anterior) estavel++;
+    else estavel = 0;
+    if (estavel >= 4) return atual;
+    anterior = atual;
+    await new Promise(resolve => setTimeout(resolve, 250));
+  }
+  throw new Error("A resposta não estabilizou dentro do prazo. Último texto: " + String(anterior || "").slice(0, 160));
+}
+
 const browser = await chromium.launch({ headless: true, args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] });
 try {
   const context = await browser.newContext({
@@ -59,8 +74,7 @@ try {
   await page.locator("#chat .msg.user").filter({ hasText: prompt }).waitFor({ state: "visible", timeout: 15000 });
   const botMessage = page.locator("#chat .msg.bot:not(.pensando)").last();
   await botMessage.waitFor({ state: "visible", timeout: 45000 });
-  await page.waitForFunction(() => !document.querySelector("#chat .msg.bot .cursor-live"), { timeout: 20000 });
-  const answer = (await botMessage.innerText()).trim();
+  const answer = await aguardarTextoEstavel(botMessage);
   if (!answer) failures.push("A BACH criou uma resposta vazia.");
   if (/vários assuntos/i.test(answer)) failures.push("Uma saudação simples foi classificada incorretamente como lista de assuntos.");
 
@@ -72,8 +86,7 @@ try {
   await page.waitForFunction(previousCount => document.querySelectorAll("#chat .msg.bot:not(.pensando)").length > previousCount, botCountBeforeList, { timeout: 45000 });
   const listReply = page.locator("#chat .msg.bot:not(.pensando)").last();
   await listReply.waitFor({ state: "visible", timeout: 45000 });
-  await page.waitForFunction(() => !document.querySelector("#chat .msg.bot .cursor-live"), { timeout: 20000 });
-  const listAnswer = (await listReply.innerText()).trim();
+  const listAnswer = await aguardarTextoEstavel(listReply);
   if (!/vários assuntos/i.test(listAnswer)) failures.push("A lista explícita de temas não foi reconhecida corretamente.");
 
   await page.locator("#mic").click();
@@ -126,8 +139,10 @@ try {
     initialStatus: status,
     sentMessage: prompt,
     bachReply: answer,
+    bachReplyLength: answer.length,
     explicitListPrompt: listPrompt,
     explicitListReply: listAnswer,
+    explicitListReplyLength: listAnswer.length,
     micStatus,
     audioRecording: audioDiagnostic,
     imageAttachment: "testado com PNG de 1x1",
