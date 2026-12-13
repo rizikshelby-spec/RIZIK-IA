@@ -43,6 +43,9 @@ assert.throws(
   () => gerarTokensDecoder(checkpoint, tokens, { maxNewTokens: 4 }),
   /Checkpoint não treinado/
 );
+checkpoint.pesos.lmBias.fill(-1);
+checkpoint.pesos.lmBias[65] = 1;
+checkpoint.pesos.lmBias[258] = -2;
 const amostraA = gerarTokensDecoder(checkpoint, tokens, {
   allowUntrained: true, maxNewTokens: 6, temperature: 0, topK: 1, seed: 7
 });
@@ -58,7 +61,7 @@ const restaurado = carregarCheckpointDecoder(salvo);
 assert.equal(restaurado.trained, false);
 assert.deepEqual(Array.from(calcularLogitsDecoder(restaurado, tokens)), Array.from(logits));
 
-assert.throws(() => criarCheckpointDecoder({ ...config, dModel: 7, nHeads: 2 }), /divisível/);
+assert.throws(() => criarCheckpointDecoder({ ...config, dModel: 10, nHeads: 3 }), /divisível/);
 assert.throws(() => calcularLogitsDecoder(checkpoint, [999]), /fora do vocabulário/);
 assert.throws(() => carregarCheckpointDecoder("{malformado"), /JSON/);
 
