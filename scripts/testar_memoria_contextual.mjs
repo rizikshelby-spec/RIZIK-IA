@@ -15,6 +15,14 @@ assert.doesNotMatch(ctx,/diagnóstico|medicamento|sk-123456/);
 assert.equal(BACHMemory.listEpisodes({storage}).length,1);
 assert.equal(BACHMemory.captureEpisodes(brain,{storage}),0,"não deve duplicar episódios");
 assert.equal(BACHMemory.retrieveEpisodes("memória episódica BACH",{storage}).length,1);
+data.set("bach_episodic_memory_v1",JSON.stringify([
+ {id:"generic",topic:"Projeto",summary:"Projeto BACH e melhorias gerais",at:1900000000000},
+ {id:"specific",topic:"Treinamento",summary:"Continuar treinamento do Transformer BACH com contexto maior e validação",at:1890000000000},
+ {id:"unrelated",topic:"Receita",summary:"Receita de bolo de chocolate e cobertura",at:1900000000000}
+]));
+const ranked=BACHMemory.retrieveEpisodes("continuar treinamento Transformer BACH contexto validação",{storage,now:1900000000000});
+assert.equal(ranked[0].id,"specific","a recuperação deve priorizar correspondência semântica lexical mais específica");
+assert.equal(ranked.length,2,"não deve retornar episódios sem correspondência");
 assert.equal(BACHMemory.clearEpisodes({storage}),true);assert.equal(BACHMemory.listEpisodes({storage}).length,0);
 assert.equal(BACHMemory.buildContext("teste",null,{storage}),"");
 console.log("BACHMemory: perfil, recuperação episódica, deduplicação e filtros aprovados.");
