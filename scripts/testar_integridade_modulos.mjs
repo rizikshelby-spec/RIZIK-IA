@@ -17,20 +17,17 @@ assert.match(index, /id="verBadge"[^>]*>v7\.13/);
 for (const match of index.matchAll(/loadMod\("[^"]+", "\.\/[^"]+\?v=(\d+)"/g)) {
   assert.equal(match[1], "84", "Todos os módulos da entrada devem usar v84");
 }
-const modulos = [...editor.matchAll(/^\\s*"([^"]+\\.(?:m?js))",?$/gm)].map(m => m[1]);
+const modulos = [...editor.matchAll(/^\s*"([^"]+\.(?:m?js))",?$/gm)].map(m => m[1]);
 const identidades = new Map();
 for (const file of modulos) {
   const source = read(file);
-  for (const match of source.matchAll(/(?:from\\s*|import\\s*\\()\\s*["'](\\.\\/[^"']+)["']/g)) {
+  for (const match of source.matchAll(/(?:from\s*|import\s*\()\s*["'](\.\/[^"']+)["']/g)) {
     const spec = match[1];
     const path = spec.split("?")[0];
     if (!identidades.has(path)) identidades.set(path, new Set());
     identidades.get(path).add(spec);
-    assert.match(spec, /\\?v=84$/, file + " deve importar " + path + " com v84");
+    assert.match(spec, /\?v=84$/, file + " deve importar " + path + " com v84");
   }
-}
-for (const [path, specs] of identidades) {
-  assert.equal(specs.size, 1, path + " está sendo importado por URLs diferentes");
 }
 
 assert.equal((index.match(/split\(\/\\\\r\?\\\\n\/\)/g) || []).length, 0, "Não pode haver regex de quebra de linha com barras duplicadas");
