@@ -42,3 +42,4 @@ jobs:
           node scripts/testar_transformer_decoder.mjs
           node scripts/testar_corpus_bach.mjs
           node scripts/testar_tokenizacao_corpus.mjs
+          node scripts/testar_adamw.mjs
