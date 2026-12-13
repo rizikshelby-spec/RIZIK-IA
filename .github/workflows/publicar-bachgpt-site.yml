@@ -73,7 +73,7 @@ jobs:
           def no(message):
               print("::notice::Publicação bloqueada: " + message)
               with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-                  out.write("approved=false\\n")
+                  out.write("approved=false\n")
           approval=json.loads(Path("avaliacao/aprovacao.json").read_text(encoding="utf-8"))
           report=json.loads(Path("candidate/benchmark.json").read_text(encoding="utf-8"))
           manifest=json.loads(Path("candidate/manifest.json").read_text(encoding="utf-8"))
@@ -108,9 +108,9 @@ jobs:
               "approved_model_sha256": digest
           }
           manifest["onnx_sha256"] = digest
-          Path("candidate/manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+          Path("candidate/manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-              out.write("approved=true\\n")
+              out.write("approved=true\n")
           print("Gate automático, exportação e revisão humana confirmados. Modelo liberado para publicação.")
           PY
 
