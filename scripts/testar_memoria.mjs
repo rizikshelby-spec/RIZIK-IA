@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 class MemoryStorage {
   #data = new Map();
@@ -29,6 +30,17 @@ RizikBrain.updateSessionState({ lastTopic: "projeto de teste", addEvent: "teste 
 Mente.setTexto("documento.txt", "conteúdo de contexto que será limpo sem apagar o arquivo");
 Mente.lembrarTema("tema confidencial");
 GerenciadorDialogo.atualizarComRespostaBot("Vamos continuar o projeto de teste?", "conversa", "projeto de teste");
+
+localStorage.failWrites = true;
+assert.equal(Mente.limparContextoPersistente(), false, "falha ao persistir contexto da mente deve ser informada");
+assert.equal(Mente.stats().tema, "tema confidencial", "falha de persistência deve restaurar o contexto anterior");
+localStorage.failWrites = false;
+
+sessionStorage.failWrites = true;
+assert.equal(GerenciadorDialogo.resetar(), false, "falha ao persistir DST deve ser informada");
+assert.equal(GerenciadorDialogo.getEstado().assunto, "projeto de teste", "falha de persistência deve restaurar o estado DST anterior");
+sessionStorage.failWrites = false;
+
 const fileIndex = JSON.stringify([{ nome: "documento.txt", pasta: "Textos", texto: "arquivo preservado" }]);
 localStorage.setItem("bach_arquivos_v1", fileIndex);
 
@@ -85,6 +97,11 @@ assert.deepEqual(mentePersistida.vocab, {});
 const dstPersistido = JSON.parse(sessionStorage.getItem("bach_dst_state_v1"));
 assert.equal(dstPersistido.assunto, "");
 
+const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+assert.ok(html.includes('if (memoria?.intent === "memoryCleared")'));
+assert.ok(html.includes("Mente.limparContextoPersistente?.() === true"));
+assert.ok(html.includes("GerenciadorDialogo.resetar?.() === true"));
+
 const persistido = JSON.parse(localStorage.getItem("rizik_brain_v1"));
 assert.deepEqual(persistido.examples, []);
 assert.deepEqual(persistido.notes, []);
@@ -94,4 +111,4 @@ const refeito = RizikBrain.think("/memoria status");
 assert.equal(refeito?.intent, "memoryStatus");
 assert.match(refeito.text, /não são criptografados em repouso/i);
 
-console.log("OK: status transparente, confirmação em duas etapas, cancelamento e limpeza limitada à memória central.");
+console.log("OK: confirmação, falhas de armazenamento, reset do contexto Mente/DST e preservação de arquivos/histórico.");
