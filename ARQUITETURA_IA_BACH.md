@@ -257,3 +257,11 @@ Limite importante: esta etapa é um adaptador determinístico, não um LLM gener
 - A separação é determinística pela seed e gera hashes por partição, hash do dataset e manifesto de proveniência.
 - Não baixa dados, não envia conteúdo a serviços remotos e não altera pesos. O CLI recebe JSONL local e escreve train/validation/test, manifesto e rejeitados.
 - Novo teste cobre consentimento/licença, PII, segredos, URL insegura, duplicatas, splits sem vazamento e determinismo.
+
+
+### Endurecimento da operação de curadoria
+- Limite de 128 MB para o texto agregado do corpus e 160 MB para o JSONL de entrada.
+- IDs de registro/documento precisam usar formato identificador seguro; IDs repetidos são rejeitados.
+- Relatório de rejeição guarda somente SHA-256 do ID, não o identificador bruto.
+- Hashes do corpus e de cada partição incluem texto, IDs, origem, licença, idioma e URL, permitindo detectar alteração de proveniência.
+- Saída criada em diretório temporário e publicada por rename atômico; diretórios já existentes são recusados para impedir sobrescrita acidental.
