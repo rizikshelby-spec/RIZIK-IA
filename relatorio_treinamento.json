@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-13T06:22:29.267Z",
+  "updatedAt": "2026-12-13T06:23:39.693Z",
   "seed": 20261213,
   "featureSpec": "bach-hash-ngram-384-v1",
   "splitVersion": "stratified-holdout-v1",
@@ -12,91 +12,91 @@
     "output": "softmax"
   },
   "epochsMax": 150,
-  "epochsRun": 64,
-  "bestEpoch": 39,
+  "epochsRun": 150,
+  "bestEpoch": 150,
   "earlyStopping": {
     "patience": 25,
-    "bestValidationLoss": 1.640607
+    "bestValidationLoss": 0.687624
   },
   "samples": {
-    "train": 67,
-    "validation": 12,
-    "test": 12,
-    "total": 91
+    "train": 211,
+    "validation": 36,
+    "test": 36,
+    "total": 283
   },
   "accuracy": {
     "train": 1,
-    "validation": 0.3333,
-    "test": 0.3333
+    "validation": 0.8333,
+    "test": 0.6944
   },
   "loss": {
-    "train": 0.02798,
-    "validation": 1.640607,
-    "test": 2.320995
+    "train": 0.01064,
+    "validation": 0.687624,
+    "test": 1.093408
   },
   "perClassTest": {
     "saudacao": {
-      "total": 1,
-      "corretas": 0,
-      "accuracy": 0
+      "total": 3,
+      "corretas": 2,
+      "accuracy": 0.6667
     },
     "habilidades": {
-      "total": 1,
-      "corretas": 1,
+      "total": 3,
+      "corretas": 3,
       "accuracy": 1
     },
     "pesquisa": {
-      "total": 1,
-      "corretas": 0,
-      "accuracy": 0
+      "total": 3,
+      "corretas": 2,
+      "accuracy": 0.6667
     },
     "criar_app": {
-      "total": 1,
-      "corretas": 1,
+      "total": 3,
+      "corretas": 3,
       "accuracy": 1
     },
     "termux_dev": {
-      "total": 1,
-      "corretas": 1,
-      "accuracy": 1
+      "total": 3,
+      "corretas": 2,
+      "accuracy": 0.6667
     },
     "reclamacao": {
-      "total": 1,
-      "corretas": 1,
+      "total": 3,
+      "corretas": 3,
       "accuracy": 1
     },
     "humor_jogo": {
-      "total": 1,
-      "corretas": 0,
-      "accuracy": 0
+      "total": 3,
+      "corretas": 3,
+      "accuracy": 1
     },
     "utilidades": {
-      "total": 1,
-      "corretas": 0,
-      "accuracy": 0
+      "total": 3,
+      "corretas": 2,
+      "accuracy": 0.6667
     },
     "traducao_texto": {
-      "total": 1,
-      "corretas": 0,
-      "accuracy": 0
+      "total": 3,
+      "corretas": 1,
+      "accuracy": 0.3333
     },
     "recomendacao": {
-      "total": 1,
+      "total": 3,
       "corretas": 0,
       "accuracy": 0
     },
     "memoria_eu": {
-      "total": 1,
-      "corretas": 0,
-      "accuracy": 0
+      "total": 3,
+      "corretas": 2,
+      "accuracy": 0.6667
     },
     "conversa_geral": {
-      "total": 1,
-      "corretas": 0,
-      "accuracy": 0
+      "total": 3,
+      "corretas": 2,
+      "accuracy": 0.6667
     }
   },
-  "dataFingerprint": "d1f8a6b02a9b54706a3b4e3cd1b7bf486b91ba0ede2b06425e7f79ff345a986f",
+  "dataFingerprint": "b33e71df20424e9ce487c587e60c43f81e50923d03905a84c43f283308a2aa23",
   "notes": [
     "A divisão de validação e teste fica persistida em dataset_holdout.json e nunca entra no treino.",
     "A acurácia de teste é medida em exemplos separados; o holdout atual ainda é pequeno e não prova generalização ampla.",

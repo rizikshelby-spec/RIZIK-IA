@@ -294,7 +294,5 @@
       "conversa_geral"
     ]
   ],
-  "createdAt": "2026-12-13T06:20:12.954Z",
-  "expandedAt": "2026-12-13T06:22:49.455Z",
-  "notes": "Holdout expandido com frases inéditas que não aparecem no dataset de treino nem na base curada."
+  "createdAt": "2026-12-13T06:20:12.954Z"
 }
