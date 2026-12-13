@@ -474,6 +474,9 @@ const [
   loadMod("buscador_midia_github.js", "./buscador_midia_github.js?v=84", true)
 ]);
 
+const mNatural = await loadMod("interpretador_natural.js", "./interpretador_natural.js?v=84");
+const InterpretadorNatural = mNatural.InterpretadorNatural || { normalizarEntrada: t => t };
+
 const RizikBrain = mBrain.RizikBrain || { think: () => ({ handled: false }), learn: () => {}, remember: () => {}, recall: () => null, logTopic: () => {}, getRecentTopics: () => [], getProfile: () => ({}), getStats: () => ({ examples: 0, synonyms: 0, facts: 0, notes: 0 }), searchMemory: () => [], updateTone: () => ({ mood: "neutro", score: 0 }), getMood: () => ({ mood: "neutro", score: 0, humorAllowed: false }), getSessionState: () => ({}), updateSessionState: () => ({}), resetSessionState: () => {} };
 const Saber = mSaber.Saber || { urlsEm: () => [], isCode: () => false, lerTexto: t => t, buscarConhecimento: () => null, summarize: () => [], pesquisaProfunda: async () => { throw new Error("saber.js indisponível"); }, lerLink: async () => { throw new Error("saber.js indisponível"); } };
 const Prog = mProg.Prog || { humor: () => null, responder: () => null, desconhecido: () => "Não entendi isso." };
@@ -2906,6 +2909,8 @@ async function enviar() {
   if (ocupado) { parar(); return; }
   const texto = entrada.value.trim(), arquivos = pendentes.splice(0);
   if (!texto && !arquivos.length) return;
+  // A pessoa vê e mantém o texto original; somente o roteador interno recebe a intenção adaptada.
+  const textoInterno = arquivos.length ? texto : InterpretadorNatural.normalizarEntrada(texto);
   if (lerAuto || modoAtual === "voz") Voz.desbloquear?.();
   entrada.value = ""; ajustar(); desenharAnexos();
   const cit = citacao ? (citacao.tipo === "user" ? "Você: " : "BACH: ") + citacao.texto.replace(/\s+/g, " ").slice(0, 160) : "";
@@ -2915,9 +2920,9 @@ async function enviar() {
     if (/^\/memoria(?:\s+(?:status|limpar|confirmar|cancelar))?$/i.test(texto)) {
       alvo = null;
       falar(texto, "user", "", false, cit);
-      const memoria = RizikBrain.think(texto);
+      const memoria = RizikBrain.think(textoInterno);
       if (memoria?.handled && memoria.text) falar(memoria.text, "bot", "🧠 memória", true);
-      else falar("Não consegui processar esse comando de memória. Use /memoria status.", "bot", "🧠 memória", true);
+      else falar("Não consegui processar o pedido de memória. Tente perguntar sobre o estado da memória ou solicite a exclusão novamente.", "bot", "🧠 memória", true);
       return;
     }
     if (/^(\/clear|clear|\/limpar|\/nova|nova conversa|limpar hist[oó]rico)$/i.test(texto)) { alvo = null; novaConversa(); return; }
@@ -2925,14 +2930,14 @@ async function enviar() {
     if (/^(\/historico|\/histórico|histórico|historico)(\s+\d+)?$/i.test(texto)) { alvo = null; abrirHistorico(parseInt((texto.match(/\d+/) || [1])[0], 10) || 1); return; }
     if (/^(sobre|sobre a bach|vers[aã]o|sobre o app)$/i.test(texto)) { alvo = null; abrirSobre(); return; }
 
-    const cmdGH = EditorADM.comandoConfig(texto, modoCriador);
+    const cmdGH = EditorADM.comandoConfig(textoInterno, modoCriador);
     if (cmdGH) {
       alvo = null;
       falar(cmdGH.secret ? texto.split(/\s+/)[0] + " ••••••" : texto, "user", "", false, cit);
       falar(cmdGH.texto, "bot", "⚙️ github adm", true);
       return;
     }
-    const cmdLLM = LLM.command(texto);
+    const cmdLLM = LLM.command(textoInterno);
     if (cmdLLM) {
       alvo = null;
       falar(cmdLLM.secret ? texto.split(/\s+/)[0] + " ••••••" : texto, "user", "", false, cit);
@@ -2958,7 +2963,7 @@ async function enviar() {
       : texto;
   falar(bolhaUser, "user", "", false, cit);
   pensando = pensar(); passo("👀 Analisando sua mensagem...");
-  try { await rotear(texto); }
+  try { await rotear(textoInterno); }
   catch (e) {
     console.error(e);
     registrarErroPublico("erro-execucao", texto, e.message || "erro inesperado", "try-catch rotear");
