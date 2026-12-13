@@ -76,14 +76,33 @@ try {
   const micStatus = (await page.locator("#statusTexto").innerText()).trim();
   if (!micStatus.includes("transcrição de áudio própria")) failures.push("O botão de ditado não informou corretamente que a transcrição local própria ainda não existe.");
 
-  await page.locator("#audioRec").click();
-  await page.waitForFunction(() => (document.querySelector("#statusTexto")?.textContent || "").includes("Gravando áudio"), { timeout: 10000 });
-  await page.waitForTimeout(1200);
-  await page.locator("#audioRec").click();
-  await page.waitForFunction(() => (document.querySelector("#statusTexto")?.textContent || "").includes("Gravação pronta"), { timeout: 15000 });
-  const audioChips = page.locator("#anexos .chip");
-  if (await audioChips.count() !== 1) failures.push("A gravação não foi adicionada como anexo.");
-  await audioChips.locator("button").click();
+  let audioDiagnostic = "não executado";
+  try {
+    const audioButton = page.locator("#audioRec");
+    await audioButton.click();
+    await page.waitForFunction(() => (document.querySelector("#statusTexto")?.textContent || "").includes("Gravando áudio"), { timeout: 10000 });
+    await page.waitForTimeout(1200);
+    await audioButton.waitFor({ state: "visible" });
+    await page.waitForFunction(() => {
+      const button = document.querySelector("#audioRec");
+      return !!button && !button.disabled;
+    }, { timeout: 5000 });
+    await audioButton.click();
+    await page.waitForFunction(() => (document.querySelector("#statusTexto")?.textContent || "").includes("Gravação pronta"), { timeout: 15000 });
+    const audioChips = page.locator("#anexos .chip");
+    if (await audioChips.count() !== 1) failures.push("A gravação não foi adicionada como anexo.");
+    else await audioChips.locator("button").click();
+    audioDiagnostic = "gravação iniciada, finalizada e anexada";
+  } catch (error) {
+    const state = await page.locator("#audioRec").evaluate(el => ({
+      disabled: el.disabled,
+      pressed: el.getAttribute("aria-pressed"),
+      className: el.className,
+      status: document.querySelector("#statusTexto")?.textContent || ""
+    })).catch(() => null);
+    audioDiagnostic = JSON.stringify({ error: error.message, state });
+    failures.push("Falha no teste do gravador: " + audioDiagnostic);
+  }
 
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXioAAAAASUVORK5CYII=", "base64");
   await page.locator("#seletor").setInputFiles({ name: "bach-smoke.png", mimeType: "image/png", buffer: png });
@@ -106,7 +125,7 @@ try {
     explicitListPrompt: listPrompt,
     explicitListReply: listAnswer,
     micStatus,
-    audioRecording: "testada com microfone virtual do Chromium",
+    audioRecording: audioDiagnostic,
     imageAttachment: "testado com PNG de 1x1",
     pageErrors,
     localRequestFailures: failedLocalRequests,
