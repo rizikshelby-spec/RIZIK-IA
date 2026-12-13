@@ -151,6 +151,27 @@ try {
   const listAnswer = await aguardarTextoEstavel(listReply);
   if (!/vários assuntos/i.test(listAnswer)) failures.push("A lista explícita de temas não foi reconhecida corretamente.");
 
+  // Testes de raciocínio com resposta verificável, não apenas prompt de "pensar".
+  const heightPrompt = "João é mais alto que Pedro. Pedro é mais alto que Lucas. Quem é o mais baixo? E quem fica no meio? Explique.";
+  const beforeHeight = await page.locator("#chat .msg.bot:not(.pensando)").count();
+  await page.locator("#entrada").fill(heightPrompt);
+  await page.locator("#enviar").click();
+  await page.waitForFunction(n => document.querySelectorAll("#chat .msg.bot:not(.pensando)").length > n, beforeHeight, { timeout: 45000 });
+  const heightAnswer = await aguardarTextoEstavel(page.locator("#chat .msg.bot:not(.pensando)").last());
+  if (!/Lucas/i.test(heightAnswer) || !/Pedro/i.test(heightAnswer) || !/João|Joao/i.test(heightAnswer) || !/mais baixo/i.test(heightAnswer) || !/meio/i.test(heightAnswer)) {
+    failures.push("O raciocínio transitivo de alturas falhou ou não explicou a ordem.");
+  }
+
+  const percentPrompt = "Um produto custa R$ 200. Recebe um desconto de 20% e depois um aumento de 20%. Ele volta a custar R$ 200? Calcule e explique.";
+  const beforePercent = await page.locator("#chat .msg.bot:not(.pensando)").count();
+  await page.locator("#entrada").fill(percentPrompt);
+  await page.locator("#enviar").click();
+  await page.waitForFunction(n => document.querySelectorAll("#chat .msg.bot:not(.pensando)").length > n, beforePercent, { timeout: 45000 });
+  const percentAnswer = await aguardarTextoEstavel(page.locator("#chat .msg.bot:not(.pensando)").last());
+  if (!/192[,\.]00/.test(percentAnswer) || !/não/i.test(percentAnswer) || !/desconto/i.test(percentAnswer) || !/aumento/i.test(percentAnswer)) {
+    failures.push("O cálculo sequencial de desconto e aumento não retornou R$ 192,00 com explicação.");
+  }
+
   // Regressão reportada pelo usuário: escolher "jogo da cobra" depois do menu não pode perder a intenção.
   const beforeGameMenu = await page.locator("#chat .msg.bot:not(.pensando)").count();
   await page.locator("#entrada").fill("vamos jogar");
