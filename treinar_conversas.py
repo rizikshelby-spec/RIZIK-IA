@@ -70,6 +70,29 @@ def batch_examples(examples,indices,device):
     masks=torch.tensor([examples[i][2] for i in indices],dtype=torch.float32,device=device)
     return xs,ys,masks
 
+def load_base_model(base_dir,device):
+    """Carrega pesos e BPE do pré-treino; nunca reinicializa o cérebro no fine-tuning."""
+    root=Path(base_dir)
+    checkpoint_path=root/"bach_core.pt"
+    tokenizer_path=root/"tokenizer.json"
+    if not checkpoint_path.is_file() or not tokenizer_path.is_file():
+        raise ValueError(f"Checkpoint/tokenizador base ausente em {root}. Baixe o artefato bachgpt-base-model.")
+    checkpoint=torch.load(checkpoint_path,map_location=device,weights_only=False)
+    cfg=checkpoint.get("config")
+    required=("vocab_size","context","width","layers","heads")
+    if not isinstance(cfg,dict) or any(k not in cfg for k in required):
+        raise ValueError("Configuração do checkpoint base incompleta.")
+    tokenizer=ByteBPETokenizer.load(tokenizer_path)
+    if tokenizer.vocab_size!=int(cfg["vocab_size"]):
+        raise ValueError("Tokenizador BPE não corresponde ao vocabulário do checkpoint base.")
+    model=BACHGPT(cfg["vocab_size"],cfg["context"],cfg["width"],cfg["layers"],cfg["heads"]).to(device)
+    model.load_state_dict(checkpoint["state_dict"],strict=True)
+    hashes={
+        "base_checkpoint_sha256":hashlib.sha256(checkpoint_path.read_bytes()).hexdigest(),
+        "base_tokenizer_sha256":hashlib.sha256(tokenizer_path.read_bytes()).hexdigest()
+    }
+    return model,tokenizer,cfg,hashes
+
 def masked_loss(model,x,y,mask):
     logits,_=model(x)
     raw=F.cross_entropy(logits.reshape(-1,logits.size(-1)),y.reshape(-1),reduction="none").view_as(y)
@@ -124,11 +147,13 @@ def main():
     if best_state is None: raise SystemExit("Nenhum checkpoint válido foi produzido.")
     model.load_state_dict(best_state); test_loss=evaluate(test)
     out=Path(args.out_dir); out.mkdir(parents=True,exist_ok=True)
-    torch.save({"state_dict":model.cpu().state_dict(),"config":cfg,"validation_loss":best},out/"bach_core.pt")
+    torch.save({"state_dict":model.cpu().state_dict(),"config":cfg,"validation_loss":best,
+      "initialized_from_pretrained":True,**base_hashes},out/"bach_core.pt")
     tokenizer.save(out/"tokenizer.json")
     digest=hashlib.sha256(Path(args.data).read_bytes()).hexdigest()
-    meta={"architecture":"BACHGPT-byte-bpe-chat-v1","tokenizer_type":"byte-bpe-v1","trained_from_scratch":True,
-      "training_objective":"assistant-only next-token loss","documents":len(rows),
+    meta={"architecture":"BACHGPT-byte-bpe-chat-v1","base_architecture":"BACHGPT-byte-bpe-decoder-v1",
+      "tokenizer_type":"byte-bpe-v1","trained_from_scratch":False,"initialized_from_pretrained":True,
+      **base_hashes,"training_objective":"assistant-only next-token loss","documents":len(rows),
       "train_conversations":len(train_rows),"validation_conversations":len(val_rows),
       "test_conversations":len(test_rows),"parameters":sum(p.numel() for p in model.parameters()),
       **cfg,"best_validation_loss":best,"test_loss":test_loss,"device":device,
