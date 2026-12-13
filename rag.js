@@ -26,9 +26,25 @@ async function load(options={}){
  if(!indexPromise||options.reload)indexPromise=fetch(url,{cache:options.reload?"no-store":"default"}).then(r=>{if(!r.ok)throw new Error("Índice de conhecimento BACH não encontrado.");return r.json();}).then(data=>{
   const validV1=data.schema_version===1&&data.algorithm==="bm25-local-v1";
   const validV2=data.schema_version===2&&data.algorithm==="bm25-hash-vector-v1"&&data.vectorizer==="word-char-ngram-fnv1a-tfidf-v1";
-  if((!validV1&&!validV2)||!Array.isArray(data.documents))throw new Error("Formato do índice RAG incompatível.");return data;
+  const validV3=data.schema_version===3&&data.algorithm==="bm25-neural-hash-hybrid-v1"&&data.vectorizer==="word-char-ngram-fnv1a-tfidf-v1"&&data.embedding_model?.algorithm==="bach-skipgram-negative-sampling-v1"&&Array.isArray(data.embedding_model.vocabulary)&&Array.isArray(data.embedding_model.vectors);
+  if((!validV1&&!validV2&&!validV3)||!Array.isArray(data.documents))throw new Error("Formato do índice RAG incompatível.");return data;
  }).catch(err=>{indexPromise=null;throw err;});
  return indexPromise;
+}
+function neuralQueryVector(query,model){
+ if(!model||!Array.isArray(model.vocabulary)||!Array.isArray(model.vectors))return null;
+ const stoi=new Map(model.vocabulary.map((word,i)=>[word,i]));
+ const ids=tokens(query).map(t=>stoi.get(t)).filter(i=>i!==undefined&&i>=2);
+ if(!ids.length)return null;
+ const dim=Number(model.dimension),out=new Array(dim).fill(0);
+ for(const id of ids){
+  const row=model.vectors[id];
+  if(!Array.isArray(row)||row.length!==dim)continue;
+  for(let j=0;j<dim;j++)out[j]+=Number(row[j])||0;
+ }
+ for(let j=0;j<dim;j++)out[j]/=ids.length;
+ const norm=Math.sqrt(out.reduce((sum,v)=>sum+v*v,0));
+ return norm?out.map(v=>v/norm):null;
 }
 function searchIndex(data,query,options={}){
  const terms=tokens(query);if(!terms.length)return [];
