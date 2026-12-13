@@ -40,6 +40,8 @@ function buildPrompt(question, hits, history=[], memory="") {
 let approvedModelPromise = null;
 
 async function loadApprovedModel(llm, options) {
+ // Em Node/CI não existe janela do navegador: não tente resolver URLs de Pages.
+ if (typeof window === "undefined" || typeof fetch !== "function") return null;
  if (!approvedModelPromise) {
   approvedModelPromise = (async () => {
    const base = options.modelBaseUrl || "./artifacts/bach-chat/";
