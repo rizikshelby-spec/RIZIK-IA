@@ -132,7 +132,7 @@ const fmt = v => {
 };
 const enviar = (tipo, dados) => parent.postMessage(Object.assign({ id: ID, tipo }, dados), "*");
 const emitirLog = prefixo => (...a) => {
-  if (logCount > ${MAX_LOGS}) return;
+  if (logCount >= ${MAX_LOGS}) return;
   logCount++;
   enviar("log", { txt: prefixo + a.map(fmt).join(" ") });
 };
