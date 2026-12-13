@@ -1781,3 +1781,42 @@ Data: 13/12/2026
 - scripts/testar_memoria.mjs agora verifica diagnóstico agregado enquanto o conflito está pendente, confirma que nenhum valor pessoal aparece no diagnóstico, depois reconfirma o fato e exige que a contagem de conflitos volte a zero.
 - Nenhuma proteção foi removida. O cenário agora valida os dois estados: conflito visível enquanto pendente e ausência após resolução.
 - A correção precisa passar novamente na matriz Node 24/26 para ser considerada aprovada.
+
+
+BACH AI — CONFIRMAÇÃO DE AÇÕES DESTRUTIVAS E PROTEÇÃO CONTRA RESSURREIÇÃO DE ARQUIVOS
+Data: 13/12/2026
+
+PESQUISA APLICADA
+- OWASP Top 10 for Agentic Applications 2026, seção de mitigação, recomenda autenticação/autorização por chamada de ferramenta, confirmação humana para ações destrutivas, plano/diff antes da execução, sandbox e controle de saída. Fonte: https://genai.owasp.org/wp-content/uploads/2026/11/OWASP-Top-10-for-Agentic-Applications-2026-12.6-1-1.pdf
+- Elmasry, International Journal of Information Security (10/11/2026), alerta que sucesso do estado final não prova autorização correta; a avaliação precisa alcançar o ponto de execução e o efeito protegido. Fonte: https://link.springer.com/article/10.1007/s10207-026-01343-w
+- Luo et al. (arXiv, 05/12/2026) discute medição de privilégio mínimo, uso excessivo, taxa de extrapolação e eficácia da aprovação humana. Fonte: https://arxiv.org/abs/2612.08592
+- As recomendações são aplicadas ao fluxo local de arquivos; a BACH ainda precisa de um gate geral para todas as ferramentas e efeitos externos.
+
+ARQUIVOS ALTERADOS
+1. brain.js
+- Corrigida a expressão regular malformada do comando de consulta de conflitos de memória.
+- O reconhecimento passou a comparar comandos normalizados explicitamente, sem construir regex com barra escapada de forma ambígua.
+- Os testes preexistentes cobrem conflito pendente, exibição das alternativas, confirmação do valor e consulta após resolução.
+
+2. arquivos.js
+- /apagar e /excluir deixaram de apagar imediatamente.
+- Primeiro pedido cria uma solicitação pendente vinculada ao ID interno e nome do arquivo; nenhuma exclusão acontece até /confirmar apagar nome_exato.
+- /cancelar apagar cancela a solicitação.
+- A confirmação expira em 2 minutos, exige correspondência com o nome exato normalizado e revalida o ID/nome antes do efeito.
+- Um tombstone persistente em bach_arquivos_exclusoes_v1 registra IDs excluídos. A sincronização inicial já filtra esses IDs, impedindo que a cópia antiga do IndexedDB seja reintroduzida após reload.
+- O limite é 2.000 tombstones; ao atingir o teto, a operação falha fechada (não apaga) em vez de esquecer exclusões antigas.
+- Se o armazenamento não aceitar a gravação do tombstone, a exclusão é cancelada e o arquivo é preservado.
+- O tombstone é salvo antes da remoção lógica do cache; a limpeza física do IndexedDB é tentada separadamente.
+
+3. scripts/testar_confirmacao_arquivos.mjs (novo)
+- Simula pedido, nome divergente, cancelamento, expiração, confirmação vinculada ao alvo, reload com cópia antiga no cache e falha de quota.
+- Não depende de IndexedDB real nem de navegador; testa a política e o tombstone no localStorage simulado.
+
+4. .github/workflows/validar-bach.yml e .github/workflows/treinar-bach.yml
+- Incluem o teste de confirmação de exclusão antes de aprovar o branch ou iniciar experimento de treinamento.
+
+VALIDAÇÃO E LIMITES
+- O teste automatizado e o CI do commit final precisam passar em Node 24 e 26.
+- O teste mockado não substitui teste manual com IndexedDB/Safari/iPhone, várias abas abertas, fechamento inesperado entre gravações e falha de quota real.
+- O fluxo agora exige confirmação por comando dedicado; ainda não é um gate universal para todas as ações do sistema.
+- Próximo trabalho: auditar apagamento de conversas, exclusão de erros ADM, rollback, publicação GitHub, acesso a rede e comandos administrativos. Cada efeito deve ter escopo, autorização, confirmação adequada, registro e resultado verificável.
