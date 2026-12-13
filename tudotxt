@@ -1147,3 +1147,22 @@ LIMITES E RISCOS RESIDUAIS
 - O conjunto de teste passa a participar da decisão de promoção. Embora não seja usado pelo gradiente nem pela escolha de época, execuções repetidas podem adaptar decisões ao holdout. É necessário criar um conjunto externo/guardião maior, com acesso controlado e auditoria rara, antes de automatizar promoções frequentes.
 - Nenhum peso de LLM/Transformer foi importado ou treinado nesta etapa. O portão protege apenas o checkpoint da MLP classificadora própria da BACH.
 - A execução do treinador real e a avaliação dos pesos candidatos precisam ser feitas num ambiente com Node e arquivos de dados; o CI testa a função de promoção e a integração estática, não treina nem publica pesos.
+
+
+BACH AI — PIPELINE DE TREINO AUTOMÁTICO COM VALIDAÇÃO DUPLA
+Data: 13/12/2026
+
+ARQUIVO ALTERADO
+1. .github/workflows/treinar-bach.yml
+- Atualizado checkout/setup-node para v7 e runtime Node 26 na etapa real de treinamento.
+- Antes de treinar, executa uma matriz completa de testes em Node 24 e Node 26; se qualquer ambiente falhar, o job de treinamento não começa.
+- Adiciona node --check específico para treinar_neural.mjs e promocao_neural.mjs.
+- Executa testes de memória, privacidade, NLU seletivo, calibração e portão de promoção, além da suíte geral.
+- Permissões padrão reduzidas a contents: read; somente o job de treino recebe contents: write para publicar os artefatos previstos.
+- cancel-in-progress passou para false para evitar cancelar treino que já está executando e deixar execução parcialmente interrompida.
+- O commit automatizado continua incluindo pesos, dataset, holdout e relatório; os pesos só mudam quando promocao_neural.mjs aprova o candidato.
+
+LIMITES
+- Este workflow só executa no branch principal, por push/schedule/dispatch. A mudança nesta branch de desenvolvimento não inicia treinamento em main.
+- O pipeline foi atualizado no PR, mas a execução completa de treinamento real só poderá ocorrer depois que a alteração for aprovada/integrada e o workflow for disparado no branch principal.
+- A aprovação da matriz de testes não é substituta de inspeção dos dados reais, nem de auditoria independente do conjunto guardião.
