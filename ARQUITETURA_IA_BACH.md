@@ -192,3 +192,9 @@ A base foi ampliada para 282 exemplos de treino e holdout independente de 72 exe
 - São rejeitados: estrutura ausente/malformada, rótulo não pertencente às 12 intenções, confiança não numérica, NaN/Infinity, confiança fora de [0,1] e confiança abaixo do limiar 0,78.
 - O limiar funcional foi mantido; a alteração evita decisões baseadas em saídas inválidas sem afirmar que melhora a acurácia do modelo.
 - Adicionado \`scripts/testar_roteamento.mjs\` e execução no CI.
+
+
+### Falha de armazenamento no consentimento
+- A gravação e remoção da preferência de consentimento agora retornam estado de sucesso/falha.
+- Se localStorage bloquear uma alteração, o módulo mantém o envio bloqueado na sessão e a interface informa que a preferência não pôde ser persistida.
+- O teste de privacidade simula falha de armazenamento tanto ao autorizar quanto ao revogar; nos dois casos, nenhum novo evento é enviado.
