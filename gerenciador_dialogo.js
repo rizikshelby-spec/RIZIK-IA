@@ -46,6 +46,12 @@ function listaSeguraDST(lista, quantidade, tamanho) {
 
 function limparFrameDST(frame) {
   if (!frame || typeof frame !== "object" || Array.isArray(frame)) return null;
+  const camposOriginais = [
+    frame.assunto, frame.entidade, frame.perguntaAberta,
+    ...(Array.isArray(frame.itensLista) ? frame.itensLista : []),
+    ...(Array.isArray(frame.opcoesOferecidas) ? frame.opcoesOferecidas : [])
+  ];
+  if (camposOriginais.some(valor => typeof valor === "string" && ehDadoSensivelDST(valor))) return null;
   const limpo = {
     assunto: textoSeguroDST(frame.assunto, 100),
     entidade: textoSeguroDST(frame.entidade, 60),
