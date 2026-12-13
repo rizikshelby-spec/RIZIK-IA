@@ -200,11 +200,22 @@ assert.equal(RizikBrain.getProfile().profession, "motorista", "Backup pode preen
 assert.equal(RizikBrain.getProfile().workShift, "turno da noite", "Backup pode preencher turno ausente.");
 assert.ok(!RizikBrain.getProfile().likes.some(x => /telefone/.test(x)));
 assert.equal(RizikBrain.searchMemory("pessoa@example.com").length, 0);
+const diagnosticoMemoria = RizikBrain.getMemoryDiagnostics(1234);
+assert.equal(diagnosticoMemoria.schemaVersion, 17);
+assert.equal(diagnosticoMemoria.checkedAt, 1234);
+assert.ok(diagnosticoMemoria.counts.conflicts >= 1, "Conflito entre memória explícita e backup deve aparecer na auditoria.");
+assert.ok(!JSON.stringify(diagnosticoMemoria).includes("pessoa@example.com"), "Diagnóstico agrega contagens e não expõe o conteúdo pessoal.");
+const hitMemoria = RizikBrain.searchMemory("pergunta segura").find(item => item.camada === "aprendizado");
+assert.equal(hitMemoria?.source, "user_explicit");
+assert.ok(hitMemoria?.updatedAt > 0);
+assert.equal(hitMemoria?.stale, false);
+assert.equal(hitMemoria?.conflict, false);
 
 // Exclusões persistentes: backups antigos não podem ressuscitar fatos, exemplos,
 // notas ou campos do perfil apagados explicitamente.
 assert.match(RizikBrain.think("esqueça fato: preferencia").text, /Apaguei essa informação/i);
 assert.equal(RizikBrain.recall("preferencia"), null);
+assert.equal(RizikBrain.getStats().deletionMarkers >= 1, true);
 assert.match(RizikBrain.think("esqueça nota: guia para configurar um e-mail profissional").text, /Apaguei essa informação/i);
 assert.match(RizikBrain.think("esqueça perfil: cidade").text, /Apaguei essa informação/i);
 assert.equal(RizikBrain.getProfile().city, null);
