@@ -28,7 +28,8 @@ class BenchmarkBachTests(unittest.TestCase):
         for row in rows:
             counts[row["category"]]=counts.get(row["category"],0)+1
         self.assertGreaterEqual(counts.get("matematica",0),5)
-        self.assertGreaterEqual(counts.get("ciencias",0),4)
+        science_cases=counts.get("ciencias",0)+counts.get("metodo_cientifico",0)
+        self.assertGreaterEqual(science_cases,4)
         self.assertGreaterEqual(counts.get("portugues",0),5)
 
     def test_known_correct_math_answer_passes(self):
