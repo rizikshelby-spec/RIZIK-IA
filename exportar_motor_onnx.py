@@ -17,10 +17,19 @@ def main():
     model=BACHGPT(cfg["vocab_size"],cfg["context"],cfg["width"],cfg["layers"],cfg["heads"],dropout=0.0)
     model.load_state_dict(ckpt["state_dict"],strict=True)
     model.eval()
+    class ExportWrapper(torch.nn.Module):
+        def __init__(self, inner):
+            super().__init__()
+            self.inner=inner
+        def forward(self, input_ids):
+            logits,_=self.inner(input_ids)
+            return logits
+
+    wrapper=ExportWrapper(model).eval()
     dummy=torch.zeros((1,cfg["context"]),dtype=torch.long)
     out=Path(args.out);out.parent.mkdir(parents=True,exist_ok=True)
     torch.onnx.export(
-        model,(dummy,),str(out),
+        wrapper,(dummy,),str(out),
         input_names=["input_ids"],output_names=["logits"],
         opset_version=17,dynamo=False,
         do_constant_folding=True
