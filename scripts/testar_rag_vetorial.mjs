@@ -79,6 +79,18 @@ const brokenCompact=structuredClone(compactIndex);brokenCompact.embedding_model.
 globalThis.fetch=async()=>({ok:true,json:async()=>brokenCompact});
 BACHKnowledge.clearCache();
 await assert.rejects(BACHKnowledge.load({reload:true}),/Matriz compacta de embeddings inválida/);
+const malformedV4Cases=[
+ data=>{data.vector_document_frequency=[];},
+ data=>{data.document_frequency={bad:-1};},
+ data=>{data.documents[0].vector={bad:NaN};},
+ data=>{data.documents[0].terms="não-array";},
+];
+for(const mutate of malformedV4Cases){
+ const invalid=structuredClone(compactIndex);mutate(invalid);
+ globalThis.fetch=async()=>({ok:true,json:async()=>invalid});
+ BACHKnowledge.clearCache();
+ await assert.rejects(BACHKnowledge.load({reload:true}),/Formato do índice RAG incompatível/);
+}
 globalThis.document=savedDocument;
 globalThis.fetch=savedFetch;
 BACHKnowledge.clearCache();
