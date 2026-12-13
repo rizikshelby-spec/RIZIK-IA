@@ -474,3 +474,33 @@ VALIDAÇÃO E LIMITES
 - O planejamento continua sendo raciocínio estruturado por regras, não geração livre por LLM.
 - A BACH ainda não possui modelo generativo autoregressivo; não anunciar a MLP de intenções como LLM.
 - Não foram adicionados serviços nem provedores externos de IA.
+
+
+BACH AI — PRIVACIDADE DO APRENDIZADO REMOTO
+DATA: 13/12/2026
+
+ARQUIVOS/MÓDULOS ALTERADOS
+- nlu_neural.js
+- scripts/testar_nuvem_privacidade.mjs (novo)
+- .github/workflows/validar-bach.yml
+- ARQUITETURA_IA_BACH.md
+- tudotxt
+
+MELHORIAS
+- Configurar endpoint HTTPS não ativa mais envio automaticamente.
+- Consentimento explícito por aparelho: /nuvem consentir autoriza; /nuvem revogar interrompe; /nuvem off também remove o endpoint.
+- /nuvem status mostra endpoint e estado do consentimento.
+- Alterar o endpoint revoga a autorização anterior.
+- O bloqueio de dados sensíveis verifica entrada, intenção e motivo, incluindo padrões detectáveis de e-mail, CPF, telefone, senha, token e credenciais administrativas.
+- O endpoint remoto só recebe eventos depois da autorização local explícita.
+- O treinamento no GitHub Actions, que pode baixar exemplos usando CLOUD_URL/CLOUD_KEY do ambiente de CI, permanece separado do envio de eventos do navegador.
+
+TESTE AUTOMATIZADO
+- scripts/testar_nuvem_privacidade.mjs usa localStorage e fetch simulados; não chama um serviço real.
+- Verifica estado inicial sem consentimento, configuração, opt-in, supressão de dados sensíveis em todos os campos, evento permitido, revogação, troca de endpoint e comando off.
+- O teste foi adicionado ao workflow Validar BACH AI.
+
+LIMITES
+- A detecção de PII usa padrões e não pode garantir identificação de toda informação sensível.
+- Consentimento local do navegador não equivale a anonimização completa nem substitui política de retenção, acesso e exclusão no servidor remoto.
+- O usuário deve poder consultar e revogar a opção no mesmo aparelho; limpar dados do navegador também remove essa preferência.
