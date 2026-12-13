@@ -1,6 +1,7 @@
-/* BACH AI 7.10 — Motor Nativo 100% Próprio
- * Criada do zero por Rizik — sem modelos ou APIs de IAs externas.
- * Coordena o perfil do motor local (Rede Neural + DST + Inteligência Unificada + Pesquisa Multi-Motores).
+/* BACH AI 7.13 — Estado do núcleo próprio e interface de geração
+ * O núcleo local combina regras, memória, diálogo, ferramentas e uma MLP de intenções.
+ * Ainda não contém um modelo generativo autoregressivo (LLM) carregado.
+ * Nenhum provedor externo de IA é usado como motor de conversa.
  */
 
 const K_ENGINE = "bach_engine_prefs_v1";
@@ -9,8 +10,8 @@ const DEFAULT_CFG = {
   provider: "bach-nativa",
   key: "",
   url: "",
-  model: "BACH-AI-7.10",
-  reasoningDepth: "normal" // "rapido" | "normal" | "profundo"
+  model: "BACH-NATIVE-CORE-7.13",
+  reasoningDepth: "normal"
 };
 
 function loadPrefs() {
@@ -42,13 +43,32 @@ function getConfig() {
   return loadPrefs();
 }
 
+function getStatus() {
+  const c = loadPrefs();
+  return {
+    appVersion: "7.13",
+    provider: "bach-nativa",
+    modelId: c.model,
+    generativeModelLoaded: false,
+    generationAvailable: false,
+    neuralClassifier: {
+      architecture: "MLP",
+      inputDimension: 384,
+      hiddenUnits: 64,
+      intentClasses: 12
+    },
+    reasoningDepth: c.reasoningDepth,
+    externalAIProvider: false
+  };
+}
+
 function hasModel() {
-  return false;
+  return getStatus().generativeModelLoaded;
 }
 
 function label() {
   const c = loadPrefs();
-  return "BACH AI 7.10 (Motor Próprio • " + c.reasoningDepth + ")";
+  return "BACH AI 7.13 (núcleo próprio • MLP de intenções • sem LLM generativo • " + c.reasoningDepth + ")";
 }
 
 function command(raw) {
@@ -61,7 +81,7 @@ function command(raw) {
     return {
       handled: true,
       secret: true,
-      text: "🧠 A **BACH AI** não usa chaves externas — ela opera 100% com cérebro, rede neural, DST e pesquisa próprios."
+      text: "🧠 A BACH AI não usa chaves de provedores de IA. O núcleo conversacional e o classificador são próprios; os módulos de pesquisa podem consultar fontes externas, mas não chamam outra IA para gerar as respostas."
     };
   }
 
@@ -71,25 +91,28 @@ function command(raw) {
     return {
       handled: true,
       secret: false,
-      text: "⚙️ Profundidade do motor próprio ajustada para **`" + depth + "`**."
+      text: "⚙️ Profundidade do processamento local ajustada para **" + depth + "**."
     };
   }
 
-  const c = loadPrefs();
+  const status = getStatus();
   return {
     handled: true,
     secret: false,
-    text: "🧠 **MOTOR PRÓPRIO DA BACH AI**\n" +
-      "• Motor ativo: **BACH AI 7.10 (100% Própria)**\n" +
-      "• Arquitetura: **Rede Neural MLP + Gerenciador de Diálogo (DST) + Memória 3 Camadas + 40 Departamentos + Pesquisa Multi-Motores**\n" +
-      "• Profundidade atual: **`" + c.reasoningDepth + "`**\n" +
-      "• Dependências de IAs externas: **Nenhuma (100% independente)**\n\n" +
-      "Ajuste o ritmo com: `/ia rapido`, `/ia normal` ou `/ia profundo`."
+    text:
+      "🧠 **ESTADO REAL DO MOTOR BACH AI 7.13**\n\n" +
+      "• **Núcleo conversacional:** regras próprias, memória, gerenciador de diálogo, raciocínio estruturado e ferramentas locais.\n" +
+      "• **Rede neural:** MLP 384 → 64 → 12, usada para classificar e encaminhar 12 intenções.\n" +
+      "• **Geração por LLM próprio:** ainda não implementada/carregada. A MLP não gera texto token a token.\n" +
+      "• **Provedores externos de IA:** nenhum usado como motor de conversa.\n" +
+      "• **Pesquisa:** os módulos podem consultar sites e fontes externas; isso não significa que outra IA esteja respondendo.\n" +
+      "• **Profundidade configurada:** " + status.reasoningDepth + ".\n\n" +
+      "Ajuste o processamento local com: /ia rapido, /ia normal ou /ia profundo."
   };
 }
 
 async function generate() {
-  throw new Error("A BACH AI opera exclusivamente com motor próprio local.");
+  throw new Error("LLM generativo próprio ainda não implementado: a BACH usa atualmente regras, módulos e MLP de classificação de intenções.");
 }
 
-export const LLM = { getConfig, hasModel, label, command, generate, savePrefs };
+export const LLM = { getConfig, getStatus, hasModel, label, command, generate, savePrefs };
