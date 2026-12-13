@@ -88,20 +88,28 @@ console.log('BPE JS/Python compatível');"""
             graph=onnx.load(str(out));onnx.checker.check_model(graph)
             self.assertTrue(out.exists())
             meta=json.loads((root/"manifest.json").read_text(encoding="utf-8"))
-            self.assertEqual(meta["runtime_format"],"onnx-dynamic-context-v1")
+            self.assertEqual(meta["runtime_format"],"onnx-kv-cache-v1")
             import onnxruntime as ort
             session=ort.InferenceSession(str(out),providers=["CPUExecutionProvider"])
             sample=torch.randint(0,cfg["vocab_size"],(1,cfg["context"]),dtype=torch.long)
             with torch.no_grad():
                 expected,_=model(sample)
-            actual=session.run(["logits"],{"input_ids":sample.numpy()})[0]
+            feed={"input_ids":sample.numpy()}
+            for i in range(cfg["layers"]):
+                feed[f"past_key_{i}"]=torch.zeros((1,cfg["heads"],0,cfg["width"]//cfg["heads"])).numpy()
+                feed[f"past_value_{i}"]=torch.zeros((1,cfg["heads"],0,cfg["width"]//cfg["heads"])).numpy()
+            actual=session.run(["logits"],feed)[0]
             self.assertEqual(tuple(actual.shape),tuple(expected.shape))
             self.assertTrue(torch.allclose(torch.from_numpy(actual),expected,atol=1e-4,rtol=1e-4))
             # O ONNX dinâmico aceita apenas o comprimento real, sem calcular padding.
             short=sample[:,:3]
             with torch.no_grad():
                 short_expected,_=model(short)
-            short_actual=session.run(["logits"],{"input_ids":short.numpy()})[0]
+            short_feed={"input_ids":short.numpy()}
+            for i in range(cfg["layers"]):
+                short_feed[f"past_key_{i}"]=torch.zeros((1,cfg["heads"],0,cfg["width"]//cfg["heads"])).numpy()
+                short_feed[f"past_value_{i}"]=torch.zeros((1,cfg["heads"],0,cfg["width"]//cfg["heads"])).numpy()
+            short_actual=session.run(["logits"],short_feed)[0]
             self.assertEqual(tuple(short_actual.shape),(1,3,cfg["vocab_size"]))
             self.assertTrue(torch.allclose(torch.from_numpy(short_actual),short_expected,atol=1e-4,rtol=1e-4))
  
