@@ -523,7 +523,8 @@ async function lerMidia(file, passo = () => {}) {
       resumo: "🖼️ Imagem " + w + "×" + h + " (" + orient(w, h) + "), " + kb + " KB.\n" + infoCor +
         (temTexto
           ? "\n\n📝 Texto encontrado na imagem:\n“" + textoLido.slice(0, 1500) + (textoLido.length > 1500 ? "…" : "") + "”"
-          : "\n\nℹ️ Não detectei texto legível nessa imagem (apenas elementos visuais).")
+          : "\n\nℹ️ Não detectei texto legível nessa imagem.") +
+        "\n\n⚠️ Limite atual: faço leitura de texto (OCR), dimensões, cores e iluminação. Ainda não tenho um modelo de visão local conectado para identificar objetos, pessoas, cenas ou interpretar imagens como um humano."
     };
   }
 
