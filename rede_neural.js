@@ -167,7 +167,8 @@ function filtrarAmostras(lista) {
 
 function carregarPayload(obj, sourceLabel) {
   if (!obj || typeof obj !== "object" || Array.isArray(obj)) return false;
-  if (obj.featureSpec && obj.featureSpec !== FEATURE_SPEC) return false;\n  if (!vetorValido(obj.W1, DIM * HIDDEN) || !vetorValido(obj.b1, HIDDEN) || !vetorValido(obj.W2, HIDDEN * INTENCOES.length) || !vetorValido(obj.b2, INTENCOES.length)) {
+  if (obj.featureSpec && obj.featureSpec !== FEATURE_SPEC) return false;
+  if (!vetorValido(obj.W1, DIM * HIDDEN) || !vetorValido(obj.b1, HIDDEN) || !vetorValido(obj.W2, HIDDEN * INTENCOES.length) || !vetorValido(obj.b2, INTENCOES.length)) {
     return false;
   }
   net.W1 = new Float32Array(obj.W1);
