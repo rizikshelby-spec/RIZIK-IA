@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "purpose": "Catálogo de fontes para expansão do corpus BACH. Nenhuma fonte abaixo está autorizada automaticamente para download ou treinamento.",
+  "policy": {
+    "commercial_training_required": true,
+    "require_item_level_license": true,
+    "require_training_permission": true,
+    "require_provenance": true,
+    "reject_noncommercial": true,
+    "reject_unknown_or_missing_license": true,
+    "reject_personal_or_sensitive_data": true,
+    "no_external_model_generated_content": true
+  },
+  "candidates": [
+    {
+      "id": "SCIELO-ARTIGOS-CCBY",
+      "name": "SciELO — artigos científicos com licença CC BY 4.0 explícita",
+      "url": "https://www.scielo.org/pt-br/sobre-o-scielo/declaracao-de-acesso-aberto/",
+      "subject_areas": [
+        "biologia",
+        "saude_publica",
+        "fisica",
+        "quimica",
+        "educacao",
+        "ciencias_sociais"
+      ],
+      "status": "candidate_requires_item_level_review",
+      "acceptance_rule": "Aceitar somente artigo individual cuja página/PDF declare CC BY 4.0 e permita reutilização comercial; guardar URL, DOI, autores, periódico, ano, licença e hash.",
+      "exclusions": [
+        "artigos com licença diferente ou ausente",
+        "conteúdo de terceiros incorporado sem licença compatível",
+        "dados pessoais ou sensíveis"
+      ],
+      "note": "A política SciELO informa CC BY como padrão para periódicos indexados após 2015; isso não substitui a verificação do artigo."
+    },
+    {
+      "id": "EDUCAPES-OER",
+      "name": "eduCAPES — recursos educacionais abertos",
+      "url": "https://educapes.capes.gov.br/redirect?action=faq",
+      "subject_areas": [
+        "matematica",
+        "fisica",
+        "quimica",
+        "biologia",
+        "computacao",
+        "portugues",
+        "historia",
+        "geografia"
+      ],
+      "status": "candidate_requires_item_level_review",
+      "acceptance_rule": "Aceitar apenas item com CC0, CC BY ou outra licença que permita explicitamente uso comercial e adaptação para treinamento; verificar a licença no registro do item.",
+      "exclusions": [
+        "CC BY-NC",
+        "CC BY-NC-SA",
+        "licença ausente",
+        "autor/titular não identificável",
+        "material com direitos de terceiros não liberados"
+      ],
+      "note": "O portal admite materiais CC BY-NC-SA ou menos restritivos e domínio público; materiais NC não atendem à política de uso comercial deste projeto."
+    },
+    {
+      "id": "DADOS-GOV-BR",
+      "name": "Portal Brasileiro de Dados Abertos",
+      "url": "https://dados.gov.br/",
+      "subject_areas": [
+        "estatistica",
+        "geografia",
+        "economia",
+        "demografia",
+        "meio_ambiente",
+        "servicos_publicos"
+      ],
+      "status": "candidate_requires_dataset_level_review",
+      "acceptance_rule": "Selecionar conjuntos de dados cuja ficha individual indique licença aberta compatível com uso comercial, formato legível por máquina, documentação e proveniência; validar também os direitos sobre textos descritivos.",
+      "exclusions": [
+        "dados pessoais identificáveis",
+        "dados sensíveis",
+        "conjuntos sem licença clara",
+        "restrições específicas do órgão produtor"
+      ],
+      "note": "A condição de dado público ou acesso gratuito, isoladamente, não é prova suficiente de licença para reutilização irrestrita."
+    }
+  ],
+  "training_gate": {
+    "status": "blocked_until_review",
+    "required_fields": [
+      "source_id",
+      "title",
+      "author_or_publisher",
+      "item_url",
+      "license",
+      "access_date",
+      "training_permission",
+      "commercial_use_allowed",
+      "legal_reviewed",
+      "review_note",
+      "sha256"
+    ],
+    "approval": "Uma fonte só pode entrar em corpus/fontes.json após revisão documental do item específico."
+  }
+}
