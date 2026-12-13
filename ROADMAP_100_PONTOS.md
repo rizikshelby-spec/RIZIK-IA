@@ -100,13 +100,13 @@ A BACH atual é um aplicativo próprio com módulos, regras, memória local, pes
 | 51 | Janelas de contexto muito grandes | AUDITAR | Medir limite real do app, truncamento e custo; não anunciar centenas de milhares sem teste. |
 | 52 | Atenção eficiente em contexto longo | NÃO IMPLEMENTADO | Depende de modelo generativo com atenção/contexto longo. |
 | 53 | Memória entre sessões | PARCIAL | Há armazenamento local e histórico; validar consistência e recuperação. |
-| 54 | Recuperação seletiva de memórias | PARCIAL | Há busca/RAG local; avaliar relevância, precisão e esquecimento de ruído. |
+| 54 | Recuperação seletiva de memórias | PARCIAL | BM25 com orçamento global, amostragem distribuída de documentos longos, aviso de amostragem, avaliação Recall@k/Precision@k/MRR/nDCG e alerta heurístico de instruções suspeitas. Ainda falta benchmark humano real, reranking e avaliação de fidelidade/citações. |
 | 55 | Esquecimento controlado | PARCIAL | Implementar expiração, limpeza por categoria e testes de remoção completa. |
 | 56 | Resumo automático de conversas antigas | PARCIAL | Auditar compressão e fidelidade dos resumos. |
 | 57 | Personalização sem vazamento entre usuários | AUDITAR | Testar isolamento de armazenamento e dados em dispositivos/sessões diferentes. |
 | 58 | Resolução de conflitos entre memórias | PARCIAL | Fatos user_explicit são protegidos contra sobrescrita silenciosa por backup conflitante; origem, timestamp, histórico curto e flag de conflito ficam disponíveis. Falta resolução por entidade/tempo/evidência e UI de revisão pelo usuário. |
 | 59 | Controle do usuário sobre memória | PARCIAL | Expor revisão, exportação e exclusão verificável de dados locais. |
-| 60 | Privacidade por padrão | PARCIAL | Minimizar coleta, documentar retenção e revisar chamadas externas/telemetria. |
+| 60 | Privacidade por padrão | PARCIAL | Memória e telemetria filtram PII/credenciais em múltiplos campos; URLs da nuvem rejeitam IPs literais, rede local, credenciais e portas alternativas. A validação do hostname não impede DNS rebinding e ainda requer validação no backend, minimização/retention e auditoria real. |
 
 ### Ferramentas e agentes (61–70)
 
@@ -130,7 +130,7 @@ A BACH atual é um aplicativo próprio com módulos, regras, memória local, pes
 | 71 | Entendimento de imagens | PARCIAL | OCR e metadados existem; avaliar compreensão visual além do texto extraído. |
 | 72 | Geração de imagens | AUDITAR | Confirmar se há gerador próprio funcional ou apenas integração externa. |
 | 73 | Entendimento de áudio/voz | PARCIAL | Há reconhecimento de voz do navegador; testar sotaques, ruído e precisão. |
-| 74 | Geração de voz natural | PARCIAL | Há TTS do navegador; qualidade depende de vozes disponíveis no dispositivo. |
+| 74 | Geração de voz natural | PARCIAL | TTS agora confirma desbloqueio por evento real, protege contra eventos duplicados, timeout e callbacks antigos; limita filas/textos longos com aviso falado. Qualidade e permissão ainda dependem do navegador/OS e precisam de teste no Safari/iOS e Android. |
 | 75 | Entendimento de vídeo | PARCIAL | Leitura de mídia/OCR de quadros; não equivale a compreensão temporal completa. |
 | 76 | Documentos complexos | PARCIAL | Leitura de arquivos existe; avaliar tabelas, gráficos, fórmulas e PDFs longos. |
 | 77 | Raciocínio cruzado entre modalidades | NÃO DEMONSTRADO | Criar testes que cruzem imagem/áudio/texto e verifiquem consistência. |
