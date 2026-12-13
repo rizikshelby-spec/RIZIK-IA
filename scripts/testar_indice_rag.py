@@ -1,4 +1,4 @@
-import json, tempfile, unittest
+import hashlib, json, tempfile, unittest
 from pathlib import Path
 from construir_indice_rag import build, tokenize, chunks
 from vetorizador_local import features, fnv1a, build_vector_data
@@ -7,7 +7,7 @@ class TestIndiceRAG(unittest.TestCase):
   self.tmp=tempfile.TemporaryDirectory();self.root=Path(self.tmp.name);self.data=self.root/"corpus";self.data.mkdir()
   text=("A fotossíntese é o processo pelo qual plantas convertem luz em energia química. A clorofila absorve energia luminosa e participa das reações da fotossíntese. ")*15
   (self.data/"biologia.txt").write_text(text,encoding="utf-8");self.manifest=self.root/"fontes.json"
-  self.manifest.write_text(json.dumps({"schema_version":1,"sources":[{"id":"SRC-1","title":"Texto de biologia","author":"Autoria própria","license":"Original-Author","review_note":"Material próprio autorizado para teste.","permission_reference":"declaração de teste","training_permission":True,"commercial_use_allowed":True,"legal_reviewed":True}],"documents":[{"path":"biologia.txt","source_id":"SRC-1"}]}),encoding="utf-8")
+  self.manifest.write_text(json.dumps({"schema_version":1,"sources":[{"id":"SRC-1","title":"Texto de biologia","author":"Autoria própria","license":"Original-Author","review_note":"Material próprio autorizado para teste.","permission_reference":"declaração de teste","training_permission":True,"commercial_use_allowed":True,"legal_reviewed":True}],"documents":[{"path":"biologia.txt","source_id":"SRC-1","sha256":hashlib.sha256(text.encode("utf-8")).hexdigest()}]}),encoding="utf-8")
  def tearDown(self):self.tmp.cleanup()
  def test_tokenize_portugues(self):self.assertIn("fotossíntese",tokenize("FOTOSSÍNTESE"))
  def test_chunks_overlap(self):self.assertGreater(len(chunks("palavra "*500,size=200,overlap=30)),1)
