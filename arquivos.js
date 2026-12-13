@@ -254,6 +254,7 @@ function quebrarEmTrechos(texto, tam = 520, overlap = 100, maxChunks = 180) {
     ? Array.from({ length: total }, (_, i) => i * passo)
     : Array.from({ length: quantidade }, (_, i) => Math.round(i * (total - 1) / Math.max(1, quantidade - 1)) * passo);
   const blocos = [];
+  const vistos = new Set();
   for (const inicio of posicoes) {
     let fim = Math.min(s.length, inicio + tam);
     if (fim < s.length) {
@@ -261,7 +262,10 @@ function quebrarEmTrechos(texto, tam = 520, overlap = 100, maxChunks = 180) {
       if (quebra > inicio + 180) fim = quebra + 1;
     }
     const trecho = s.slice(inicio, fim).trim();
-    if (trecho && !blocos.includes(trecho)) blocos.push(trecho);
+    if (trecho && !vistos.has(trecho)) {
+      vistos.add(trecho);
+      blocos.push(trecho);
+    }
   }
   return { blocos, amostrado: total > blocos.length, total };
 }
@@ -299,7 +303,6 @@ function buscarRAG(pergunta, limite = 3) {
       });
     });
   }
-  if (!docs.length) return [];
   if (!docs.length) return [];
 
   const N = docs.length;
