@@ -4,5 +4,5 @@
   "approved_model_sha256": "",
   "reviewer": "",
   "reviewed_at_utc": "",
-  "notes": "Nao publicar antes de revisar manualmente as respostas do benchmark e confirmar que o hash ONNX corresponde exatamente ao modelo avaliado."
+  "notes": "REPROVADO no benchmark automático de 13/12/2026: 0/31 casos e 6/83 verificações (7,23%). Não publicar nem ativar este checkpoint. Exigir novo treinamento, benchmark completo aprovado e revisão humana explícita do hash ONNX."
 }
