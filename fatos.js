@@ -1,7 +1,7 @@
 /* BACH AI 7.9 — FATOS 3.6 TURBINADO
    Base de fatos verificados ampliada + distâncias + física + medicina básica + tecnologia + capitais + respostas sobre a BACH.
    Corrige perguntas diretas sobre a IA ("vc e oq?", "tu e quem?", "o que voce e?") e perguntas de senso comum ("moto voa?").
-   Alinhado com saberes.js?v=78. */
+   Alinhado com saberes.js?v=84. */
 
 const norm = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
   .replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
@@ -349,7 +349,7 @@ const CAPITAIS = {
 
 const VOC = new Set(); BASE.forEach(e => e.frases.forEach(f => f.forEach(w => VOC.add(w))));
 
-import("./saberes.js?v=78").then(m => {
+import("./saberes.js?v=84").then(m => {
   if (Array.isArray(m?.MAIS)) {
     for (const [k, r] of m.MAIS) {
       const frases = k.split("|").map(f => new Set(toks(f))).filter(s => s.size);
