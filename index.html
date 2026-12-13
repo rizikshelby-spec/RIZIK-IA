@@ -207,6 +207,56 @@ textarea#entrada{flex:1;min-width:0;min-height:38px;padding:8px 8px;border:0;bor
 #citbar button,#anexos button{padding:3px 9px;font-size:12px;background:rgba(255,255,255,.12)}
 .chip{display:flex;gap:6px;align-items:center;background:rgba(255,255,255,.1);border-radius:10px;padding:4px 6px 4px 10px;max-width:100%;overflow-wrap:anywhere}
 .cit{border-left:3px solid var(--accent2);background:rgba(0,0,0,.28);border-radius:8px;padding:5px 9px;margin-bottom:8px;font-size:12px;color:#e9dfff;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* BACH 8 — interface renovada, mobile-first */
+:root{
+  --bg:#090f1d;--panel:rgba(15,23,42,.88);--panel2:rgba(13,20,36,.98);
+  --border:rgba(148,163,184,.16);--accent:#8b9cff;--accent2:#38d9b5;
+  --text:#eef3ff;--muted:#9aa9c2;--bot:rgba(24,35,57,.72);--user:rgba(43,57,82,.92);
+  --orb1:#7188ff;--orb2:#36d6b2;--orbGlow:rgba(113,136,255,.25)
+}
+body{background:radial-gradient(ellipse at 50% -20%,rgba(87,111,190,.20),transparent 58%),var(--bg)}
+#orb-bg{opacity:.24}
+header{padding:12px 15px;background:rgba(9,15,29,.82);border-bottom:1px solid rgba(148,163,184,.13);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+.htop{max-width:940px;gap:13px}
+#btnDrawer{width:42px;height:42px;border-radius:14px;background:rgba(148,163,184,.08);border-color:rgba(148,163,184,.17)}
+h2{font-size:19px;letter-spacing:-.55px}
+#verBadge,#estiloBadge{padding:4px 9px;background:rgba(148,163,184,.08);border-color:rgba(148,163,184,.14)}
+#status{font-size:11px;margin-top:5px}
+#chat{max-width:940px;padding:24px 18px 36px}
+.msg{font-size:15.5px;line-height:1.72;border-radius:19px;box-shadow:0 8px 28px rgba(0,0,0,.12)}
+.bot{background:rgba(20,31,52,.76);border-color:rgba(148,163,184,.13)}
+.user{background:linear-gradient(135deg,rgba(57,75,111,.92),rgba(39,56,86,.92));border-color:rgba(139,156,255,.20)}
+.boas-vindas{max-width:720px;margin:clamp(28px,8vh,76px) auto 28px;padding:24px 14px;text-align:center}
+.bv-logo{width:66px;height:66px;border-radius:22px;background:linear-gradient(145deg,rgba(113,136,255,.25),rgba(54,214,178,.17));border:1px solid rgba(139,156,255,.25);box-shadow:0 14px 40px rgba(44,76,150,.18);font-size:31px}
+.bv-tit{font-size:clamp(25px,5vw,34px);letter-spacing:-.8px}
+.bv-sub{max-width:520px;margin:8px auto 25px;font-size:14px;line-height:1.65}
+.bv-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.bv-card{min-height:92px;padding:16px;border-radius:18px;background:linear-gradient(145deg,rgba(28,42,68,.86),rgba(17,28,48,.78));border-color:rgba(148,163,184,.14);box-shadow:0 8px 24px rgba(0,0,0,.10)}
+.bv-card b{font-size:14px;color:#f4f7ff;margin-bottom:7px}
+.bv-card span{font-size:12.5px;line-height:1.5}
+footer{padding:9px 13px;padding-bottom:max(12px,env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent,rgba(9,15,29,.72))}
+.fwrap{max-width:940px;padding:6px 7px;border-radius:25px;background:rgba(17,27,46,.94);border-color:rgba(148,163,184,.19);box-shadow:0 12px 38px rgba(0,0,0,.28)}
+.fwrap:focus-within{border-color:rgba(139,156,255,.65);box-shadow:0 0 0 3px rgba(139,156,255,.09),0 12px 38px rgba(0,0,0,.28)}
+textarea#entrada{padding:10px 9px;font-size:16px;min-height:40px}
+#mais,#mic,#colarCodigo{width:40px;height:40px;min-width:40px;border-radius:14px;background:rgba(148,163,184,.08);border-color:rgba(148,163,184,.12)}
+#enviar{height:40px;min-width:40px;background:linear-gradient(135deg,#8195ff,#35cfae);color:#071322;box-shadow:0 5px 16px rgba(66,188,177,.18)}
+#menu,#drawer{background:rgba(12,20,36,.98);border-color:rgba(148,163,184,.17)}
+#drawer{width:min(330px,88vw);padding:18px 15px;gap:9px}
+.dhead{padding-bottom:15px}.dbtn{padding:12px 13px;border-radius:14px;background:rgba(148,163,184,.07);border-color:rgba(148,163,184,.12)}
+.dsec{color:#8fa2c4;letter-spacing:.9px}
+.result{background:rgba(148,163,184,.08);border-color:rgba(148,163,184,.14)}
+@media(max-width:520px){
+  #chat{padding:16px 12px 28px}
+  .boas-vindas{margin:28px auto 18px;padding:18px 3px}
+  .bv-grid{grid-template-columns:1fr;gap:9px}
+  .bv-card{min-height:74px;padding:13px 15px}
+  .msg{max-width:94%;padding:11px 13px;font-size:15px}
+  .htitle{gap:6px}
+  #status{max-width:calc(100vw - 88px)}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
 </style>
 </head>
 <body>
@@ -246,7 +296,7 @@ textarea#entrada{flex:1;min-width:0;min-height:38px;padding:8px 8px;border:0;bor
   <div class="fwrap">
     <button id="mais" aria-label="Mais opções">+</button>
     <button id="colarCodigo" type="button" aria-label="Colar código da área de transferência" title="Ler código copiado">📋</button>
-    <textarea id="entrada" rows="1" enterkeyhint="enter" placeholder="Pergunte qualquer coisa ou /ajuda..." autocomplete="off"></textarea>
+    <textarea id="entrada" rows="1" enterkeyhint="enter" placeholder="Converse com a BACH… pergunte, peça, crie ou pesquise." autocomplete="off"></textarea>
     <button id="mic" aria-label="Falar">🎤</button>
     <button id="enviar" aria-label="Enviar">↑</button>
   </div>
@@ -492,7 +542,7 @@ const LLM = mLLM.LLM || { hasModel: () => false, command: () => null, label: () 
 const CerebroAvancado = mAv.CerebroAvancado || { responder: async () => null };
 const AutoCorretor = mAuto.AutoCorretor || { ehReclamacao: () => false, tratarExclamacao: () => null, processarSeguimentoDeCorrecao: () => null, registrarFalhaPublica: () => {}, analisarEPreparar: () => null, formatarChat: h => JSON.stringify(h), auditarChat: () => "Módulo autocorretor.js não carregado." };
 const Revisor = mRev.Revisor || { detectarPedidoDireto: () => null, avaliarSite: async () => "revisor.js não carregado.", revisarCodigoFiel: () => null, revisarPortugues: () => null };
-const EditorADM = mEd.EditorADM || { ativo: () => false, ehPedidoTudoTxt: () => false, resetar: () => {}, comandoConfig: () => null, processar: async () => null, ajudaComandos: () => "Use /ajuda para ver os comandos." };
+const EditorADM = mEd.EditorADM || { ativo: () => false, ehPedidoTudoTxt: () => false, resetar: () => {}, comandoConfig: () => null, processar: async () => null, ajudaComandos: () => "Explore as ferramentas pelo menu ou descreva o que deseja fazer." };
 const ErrosADM = mErros.ErrosADM || { registrar: () => {}, listar: () => [], contar: () => 0, excluir: () => 0, excluirVarios: () => 0, limparTudo: () => {}, formatarParaCopiar: () => "", comando: () => null };
 const Voz = mVoz.Voz || { ler: () => false, parar: () => {}, desbloquear: () => {}, comando: () => null };
 const ExecutorSandbox = mExec.ExecutorSandbox || { detectarPedido: () => false, executar: async () => ({ texto: "executor_sandbox.js não carregado." }), criarCardPreview: () => document.createElement("div") };
@@ -1416,7 +1466,7 @@ function renderBoasVindas() {
   wrap.append(
     mk("div", "bv-logo", "🧠"),
     mk("h1", "bv-tit", "BACH AI"),
-    mk("p", "bv-sub", "Assistente própria e inteligente • Pesquisas completas com links, Vídeos de 100 sites com 8 Clones e Player HD, Auto-Reparo 24h e GitHub.")
+    mk("p", "bv-sub", "Sua assistente própria. Pergunte naturalmente, peça uma pesquisa, envie arquivos ou crie algo — sem precisar decorar comandos.")
   );
   const grid = mk("div", "bv-grid");
   for (const s of (FusaoEstilo.SUGESTOES_INICIAIS || [])) {
@@ -2798,7 +2848,7 @@ async function rotear(texto) {
   if (Mente.pergunta(texto) || parecePerguntaGeral(texto, tn)) {
     if (Fatos.sobreVoce(texto)) {
       ultimoTema = null; Mente.limparTema?.();
-      falar("Sou a BACH AI 🧠! Pode me perguntar de outro jeito ou digitar `/ajuda` para ver tudo que sei fazer.", "bot", "🧠 sobre mim");
+      falar("Sou a BACH AI 🧠! Pode me pedir qualquer coisa em linguagem natural ou explorar as ferramentas no menu.", "bot", "🧠 sobre mim");
       return;
     }
     const tm = Mente.tema(texto) || tn;
