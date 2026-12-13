@@ -1166,3 +1166,15 @@ LIMITES
 - Este workflow só executa no branch principal, por push/schedule/dispatch. A mudança nesta branch de desenvolvimento não inicia treinamento em main.
 - O pipeline foi atualizado no PR, mas a execução completa de treinamento real só poderá ocorrer depois que a alteração for aprovada/integrada e o workflow for disparado no branch principal.
 - A aprovação da matriz de testes não é substituta de inspeção dos dados reais, nem de auditoria independente do conjunto guardião.
+
+
+CORREÇÃO DE TESTE — RESOLUÇÃO DE IMPORT NO VALIDADOR
+Data: 13/12/2026
+- O scanner de imports locais interpretou o caminho relativo do teste de promoção de forma incorreta e acusou ./promocao_neural.mjs como ausente, apesar do módulo existir na raiz.
+- O teste passou a carregar o módulo por URL construída a partir de import.meta.url, preservando a resolução correta em Node e evitando que o scanner estático confunda o fixture com caminho da raiz.
+- A falha foi tratada no teste, sem excluir a validação do módulo real nem desativar a checagem de imports.
+
+AJUSTE DE CONSISTÊNCIA DO CI
+- O workflow treinar-bach.yml também executa testar_avaliacao_rag.mjs, mantendo as mesmas verificações de RAG do workflow de validação normal.
+- A matriz de treino não pode treinar/publicar checkpoint se qualquer teste ou syntax check falhar em Node 24 ou 26.
+- Esta rodada permanece pendente de CI verde no HEAD exato do PR; os resultados de commits anteriores não certificam estes últimos commits.
