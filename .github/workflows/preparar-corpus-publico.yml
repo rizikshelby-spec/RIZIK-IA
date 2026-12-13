@@ -49,6 +49,14 @@ jobs:
       - name: Construir índice RAG com BM25, vetores lexicais e embeddings neurais
         run: python construir_indice_rag.py --data corpus --manifest corpus/fontes.json --out rag/index.json --embeddings artifacts/bach-embeddings/embeddings.json
 
+      - name: Configurar Node para avaliação da recuperação
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Avaliar recuperação por fonte esperada
+        run: node scripts/avaliar_rag.mjs rag/index.json corpus/avaliacao-rag.json
+
       - name: Publicar corpus, índice, embeddings e relatórios para revisão
         uses: actions/upload-artifact@v4
         with:
@@ -59,6 +67,7 @@ jobs:
             corpus/download-report.json
             corpus/relatorio_auditoria.json
             rag/index.json
+            rag/avaliacao-retrieval.json
             artifacts/bach-embeddings/embeddings.json
           if-no-files-found: error
           retention-days: 30
