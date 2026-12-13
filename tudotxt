@@ -483,3 +483,27 @@ ARQUIVOS/MÓDULOS ALTERADOS
 
 OBSERVAÇÃO
 - Esta é uma auditoria inicial baseada nos arquivos e testes já inspecionados, não certificação independente de todos os 100 itens. Estados marcados AUDITAR exigem inspeção funcional específica antes de qualquer conclusão.
+
+
+BACH AI — CORREÇÃO DE TRANSPARÊNCIA E TESTE DO EXECUTOR
+Data: 13/12/2026
+
+MÓDULOS/ARQUIVOS ALTERADOS
+1. executor_sandbox.js
+- Removida a descrição exagerada de “Sandbox Blindado” e “Executor Seguro”.
+- A interface agora explica que o isolamento é por iframe/origem no navegador, não por sistema operacional.
+- Documentado que o timeout não interrompe com garantia loops síncronos infinitos, que podem travar a aba.
+- Mantidas as políticas internas do iframe: origem opaca (sem allow-same-origin) e connect-src 'none'.
+- O preview e a execução não são apresentados como ambiente seguro para código desconhecido.
+
+2. scripts/testar_executor_sandbox.mjs (novo)
+- Verifica mensagens de limitação, sandbox sem allow-same-origin e bloqueio de conexões no CSP do iframe.
+
+3. .github/workflows/validar-bach.yml
+- Inclui o novo teste no CI.
+
+4. tudotxt
+- Registra a correção e os limites do executor.
+
+LIMITES
+- O executor ainda não oferece isolamento de sistema operacional nem proteção contra negação de serviço por loop síncrono infinito. Não executar código não confiável. Um runner real exigirá backend/container isolado, sem rede por padrão e com limites de CPU, memória e tempo.
