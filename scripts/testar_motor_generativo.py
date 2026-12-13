@@ -115,4 +115,35 @@ console.log('BPE JS/Python compatível');"""
                 logits,cache=model.forward_cached(ids[:,p:p+1],cache); pieces.append(logits)
         self.assertTrue(torch.allclose(full,torch.cat(pieces,dim=1),atol=1e-5,rtol=1e-5))
         self.assertEqual(cache[0][0].shape[2],9)
+\n
+    def test_onnx_kv_cache_incremental(self):
+        import onnx, onnxruntime as ort
+        from exportar_motor_onnx import main as export_main
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td); cfg={"vocab_size":16,"context":8,"width":16,"layers":2,"heads":2}
+            model=BACHGPT(16,8,16,2,2,dropout=0).eval()
+            ck=root/"m.pt"; tp=root/"tokenizer.json"; out=root/"m.onnx"
+            torch.save({"state_dict":model.state_dict(),"config":cfg},ck)
+            tok=CharTokenizer(list("abcdefghijklmno")); tok.save(tp)
+            (root/"manifest.json").write_text(json.dumps({"vocab_size":tok.vocab_size,"context":8}))
+            with patch.object(sys,"argv",["export","--checkpoint",str(ck),"--tokenizer",str(tp),"--out",str(out)]):
+                export_main()
+            graph=onnx.load(str(out)); onnx.checker.check_model(graph)
+            sess=ort.InferenceSession(str(out),providers=["CPUExecutionProvider"])
+            ids=torch.randint(0,16,(1,5)); feed={"input_ids":ids.numpy()}
+            for i in range(2):
+                feed[f"past_key_{i}"]=torch.zeros((1,2,0,8)).numpy()
+                feed[f"past_value_{i}"]=torch.zeros((1,2,0,8)).numpy()
+            names=[x.name for x in sess.get_outputs()]
+            with torch.no_grad(): expected,pcache=model.forward_cached(ids)
+            first=sess.run(names,feed)
+            self.assertTrue(torch.allclose(torch.from_numpy(first[0]),expected,atol=1e-4,rtol=1e-4))
+            nxt=torch.randint(0,16,(1,1)); feed2={"input_ids":nxt.numpy()}
+            for i in range(2):
+                feed2[f"past_key_{i}"]=first[1+i*2]
+                feed2[f"past_value_{i}"]=first[2+i*2]
+            with torch.no_grad(): expected2,_=model.forward_cached(nxt,pcache)
+            second=sess.run(names,feed2)
+            self.assertTrue(torch.allclose(torch.from_numpy(second[0]),expected2,atol=1e-4,rtol=1e-4))
+            self.assertEqual(second[1].shape[2],6)
 \nif __name__=="__main__": unittest.main()
