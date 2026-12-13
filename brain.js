@@ -112,7 +112,15 @@ function limparNotas(lista) {
   return lista.slice(-LIMITES_MEMORIA.notas).flatMap(item => {
     if (!item || typeof item !== "object" || Array.isArray(item)) return [];
     const text = textoMemoriaSeguro(item.text, LIMITES_MEMORIA.nota);
-    return text ? [{ text, at: Number.isFinite(item.at) && item.at > 0 ? item.at : 0 }] : [];
+    if (!text) return [];
+    const source = ["user_explicit", "imported_backup", "legacy"].includes(item.source)
+      ? item.source
+      : "legacy";
+    return [{
+      text,
+      at: Number.isFinite(item.at) && item.at > 0 ? item.at : 0,
+      source
+    }];
   });
 }
 
@@ -1048,15 +1056,15 @@ function searchMemory(query) {
     if (s >= 0.45) resultados.push({
       camada: "aprendizado", score: s, texto: ex.question + " → " + ex.answer,
       source: ex.source || "legacy", updatedAt: Number(ex.updatedAt) || 0,
-      stale: false, conflict: false
+      conflict: false
     });
   }
   for (const n of data.notes) {
     const s = similarity(q, applySyn(n.text));
     if (s >= 0.4) resultados.push({
       camada: "nota", score: s, texto: n.text,
-      source: "user_explicit", updatedAt: Number(n.at) || 0,
-      stale: false, conflict: false
+      source: n.source || "legacy", updatedAt: Number(n.at) || 0,
+      conflict: false
     });
   }
   return resultados.sort((a, b) => b.score - a.score).slice(0, 4);
@@ -1473,9 +1481,14 @@ function importarMemoriaSegura(d) {
         }
       }
     }
+    if (d.deletedMemory && typeof d.deletedMemory === "object" &&
+        !Array.isArray(d.deletedMemory) && Object.keys(d.deletedMemory).length > 1000) {
+      return false;
+    }
     const exclusoesBackup = limparExclusoes(d.deletedMemory);
     for (const [chave, marca] of Object.entries(exclusoesBackup)) {
       const atual = data.deletedMemory[chave];
+      if (!atual && Object.keys(data.deletedMemory).length >= 1000) return false;
       if (!atual || marca.deletedAt > atual.deletedAt) data.deletedMemory[chave] = marca;
     }
     aplicarExclusoesImportadas();
@@ -1506,7 +1519,7 @@ function importarMemoriaSegura(d) {
           const at = Number.isFinite(n.at) && n.at > 0 ? n.at : Date.now();
           const marker = data.deletedMemory["note:" + hashNota(note)];
           if (marker && at <= marker.deletedAt) continue;
-          if (!data.notes.some(x => normalize(x.text) === normalize(note))) data.notes.push({ text: note, at });
+          if (!data.notes.some(x => normalize(x.text) === normalize(note))) data.notes.push({ text: note, at, source: "imported_backup" });
         }
       }
       data.notes = data.notes.slice(-LIMITES_MEMORIA.notas);
@@ -1635,7 +1648,7 @@ function think(message) {
     const marcaKey = "note:" + hashNota(nota);
     const marcaAnterior = data.deletedMemory[marcaKey];
     delete data.deletedMemory[marcaKey];
-    data.notes = [...data.notes, { text: nota, at: Date.now() }].slice(-LIMITES_MEMORIA.notas);
+    data.notes = [...data.notes, { text: nota, at: Date.now(), source: "user_explicit" }].slice(-LIMITES_MEMORIA.notas);
     if (!save()) {
       data.notes = anteriores;
       if (marcaAnterior) data.deletedMemory[marcaKey] = marcaAnterior;
