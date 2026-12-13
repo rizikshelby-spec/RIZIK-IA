@@ -198,3 +198,12 @@ A base foi ampliada para 282 exemplos de treino e holdout independente de 72 exe
 - A gravação e remoção da preferência de consentimento agora retornam estado de sucesso/falha.
 - Se localStorage bloquear uma alteração, o módulo mantém o envio bloqueado na sessão e a interface informa que a preferência não pôde ser persistida.
 - O teste de privacidade simula falha de armazenamento tanto ao autorizar quanto ao revogar; nos dois casos, nenhum novo evento é enviado.
+
+
+## Controles da memória persistente — 13/12/2026
+- Adicionados comandos \`/memoria status\`, \`/memoria limpar\`, \`/memoria confirmar\` e \`/memoria cancelar\`.
+- A limpeza da memória central exige duas etapas, expira após dois minutos e é cancelada se outro comando for enviado no intervalo.
+- A limpeza remove perfil, fatos, respostas ensinadas, sinônimos, notas, tópicos e estado curto do diálogo mantidos em \`brain.js\`.
+- Histórico de conversas, arquivos/documentos e exemplos curados de outros módulos não são apagados por essa operação; cada armazenamento permanece separado.
+- O status informa que esses dados ficam em localStorage/sessionStorage e não são criptografados em repouso. Não afirmar criptografia antes de implementar e validar uma solução compatível com recuperação/backup.
+- Novo teste automatizado cobre solicitação, cancelamento, confirmação sem pedido, confirmação válida e escopo exato da exclusão.
