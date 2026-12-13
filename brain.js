@@ -923,6 +923,46 @@ function recallWithMetadata(k) {
   };
 }
 
+function listarConflitosMemoria() {
+  return Object.keys(data.factMeta || {})
+    .filter(chave => data.factMeta[chave]?.conflict === true && Object.hasOwn(data.facts, chave))
+    .map(chave => ({
+      chave,
+      valorAtual: data.facts[chave],
+      origemAtual: data.factMeta[chave].source || "legacy",
+      atualizadoEm: Number(data.factMeta[chave].updatedAt) || 0,
+      alternativas: (data.factHistory?.[chave] || [])
+        .filter(item => item.conflict === true)
+        .map(item => ({
+          valor: item.value,
+          origem: item.source || "legacy",
+          atualizadoEm: Number(item.updatedAt) || 0
+        }))
+    }));
+}
+
+function formatarConflitosMemoria() {
+  const conflitos = listarConflitosMemoria();
+  if (!conflitos.length) {
+    return "✅ Não há conflitos pendentes na memória. Os fatos confirmados não têm alternativas importadas aguardando revisão.";
+  }
+  const exibirValor = valor => String(valor)
+    .replace(/[\\r\\n\x00-\x1f\x7f`*_#\[\]()<>]/g, " ")
+    .replace(/\\s+/g, " ")
+    .trim()
+    .slice(0, 160);
+  const linhas = conflitos.slice(0, 10).map(item => {
+    const alternativas = item.alternativas.length
+      ? item.alternativas.map(alt => "   • Alternativa do backup: " + exibirValor(alt.valor)).join("\\n")
+      : "   • O backup trouxe outro valor, mas a alternativa detalhada não está disponível.";
+    return "• " + exibirValor(item.chave) + "\\n   • Valor confirmado neste aparelho: " + exibirValor(item.valorAtual) +
+      "\\n" + alternativas;
+  });
+  const restantes = conflitos.length > 10 ? "\\n\\nMais " + (conflitos.length - 10) + " conflito(s) não exibidos." : "";
+  return "⚠️ **Encontrei informações conflitantes em backups:**\\n\\n" + linhas.join("\\n\\n") + restantes +
+    "\\n\\nO valor confirmado neste aparelho foi preservado. Para corrigir, reafirme a informação na conversa (por exemplo: meu nome é ...).";
+}
+
 function logTopic(topic) {
   if (typeof topic !== "string") return false;
   const clean = textoMemoriaSeguro(topic, LIMITES_MEMORIA.topico);
@@ -1370,6 +1410,8 @@ function buildMemorySummary() {
   parts.push("\n**Camada 3 — Memória Semântica & Tópicos:**");
   parts.push("• Respostas ensinadas: " + data.examples.length + " • Notas: " + data.notes.length);
   if (data.topics.length) parts.push("• Assuntos recentes (" + data.topics.length + "): " + data.topics.slice(-10).map(x => x.topic).join(", "));
+  const conflitosPendentes = listarConflitosMemoria().length;
+  if (conflitosPendentes) parts.push("• Conflitos de backup aguardando confirmação: " + conflitosPendentes + " (use /conflitos memoria)");
 
   return "🧠 **MEMÓRIA EM 3 CAMADAS:**\n\n" + parts.join("\n");
 }
@@ -1579,6 +1621,10 @@ function think(message) {
     }
   }
 
+  if (/^(?:\\/conflitos(?:\\s+memoria)?|conflitos(?:\\s+de)?\\s+memoria|ver\\s+conflitos(?:\\s+de)?\\s+memoria)$/.test(t)) {
+    return R(formatarConflitosMemoria(), "memory-conflicts");
+  }
+
   if (/^(estatisticas|status|memoria)$/.test(t)) {
     const s = getStats();
     const mInfo = getMood();
@@ -1689,6 +1735,7 @@ export const RizikBrain = {
   getStats,
   searchMemory,
   recallWithMetadata,
+  listarConflitosMemoria,
   normalize,
   updateTone,
   getMood,
