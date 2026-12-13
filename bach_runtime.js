@@ -14,7 +14,9 @@ async function getOrt() {
   if (!ortPromise) ortPromise = import(`https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VERSION}/dist/ort.min.mjs`).then(mod => {
     const ort = mod.default || mod;
     ort.env.wasm.wasmPaths = ORT_CDN;
-    ort.env.wasm.numThreads = 1;
+    // Multithread WASM só é liberado quando o navegador confirma isolamento.
+    // Em GitHub Pages/Safari comum, mantém uma thread para evitar falha de SharedArrayBuffer.
+    ort.env.wasm.numThreads = self.crossOriginIsolated ? 0 : 1;
     ort.env.wasm.proxy = false;
     return ort;
   });
@@ -48,7 +50,7 @@ async function loadTokenizer(base, manifest) {
 async function load(options={}) {
   const base=baseUrl(options.baseUrl);
   const manifest=await loadManifest(base);
-  if(manifest.runtime_format!=="onnx-static-context-v1"||!manifest.onnx_file) throw new Error("Checkpoint ainda não foi exportado para ONNX.");
+  if(!["onnx-static-context-v1","onnx-dynamic-context-v1"].includes(manifest.runtime_format)||!manifest.onnx_file) throw new Error("Checkpoint ainda não foi exportado para ONNX.");
   if(!sessionPromise) sessionPromise=(async()=>{
     const ort=await getOrt();
     return ort.InferenceSession.create(new URL(manifest.onnx_file,base).href,{
@@ -68,6 +70,7 @@ function sample(logits,temperature=0.8,topK=40){
   for(let i=0;i<ranked.length;i++){pick-=weights[i];if(pick<=0)return ranked[i][1];}
   return ranked[0][1];
 }
+let lastMetrics={};
 async function generate(prompt,options={}){
   const {session,tokenizer,manifest,ort}=await load(options);
   const context=Number(manifest.context)||256;
@@ -76,14 +79,18 @@ async function generate(prompt,options={}){
   if(!ids.length) ids=[0];
   let generated=[];
   const streamDecoder=new TextDecoder();
+  const startedAt=performance.now();let firstTokenMs=null,totalInferenceMs=0;
   for(let step=0;step<maxNew;step++){
     // Tokens válidos começam na posição zero. Padding fica à direita.
     // Assim as posições absolutas dos tokens antigos não mudam a cada geração.
-    const input=new BigInt64Array(context);
     const validLength=Math.min(ids.length,context);
+    const dynamic=manifest.runtime_format==="onnx-dynamic-context-v1";
+    const input=new BigInt64Array(dynamic?validLength:context);
     for(let i=0;i<validLength;i++) input[i]=BigInt(ids[i]);
-    const tensor=new ort.Tensor("int64",input,[1,context]);
+    const tensor=new ort.Tensor("int64",input,[1,dynamic?validLength:context]);
+    const inferenceStarted=performance.now();
     const result=await session.run({input_ids:tensor});
+    totalInferenceMs+=performance.now()-inferenceStarted;
     const logits=result.logits.data;
     const vocab=Number(manifest.vocab_size)||tokenizer.vocabSize;
     const lastOffset=(validLength-1)*vocab;
@@ -91,11 +98,18 @@ async function generate(prompt,options={}){
     const next=sample(last,options.temperature,options.topK);
     ids.push(next);generated.push(next);
     if(ids.length>context)ids=ids.slice(-context);
+    if(firstTokenMs===null)firstTokenMs=performance.now()-startedAt;
     if(options.onToken) options.onToken(tokenizer.decodeToken(next,streamDecoder));
     if(options.signal?.aborted) break;
   }
   if(options.onToken){const tail=tokenizer.flush(streamDecoder);if(tail)options.onToken(tail);}
+  const elapsedMs=performance.now()-startedAt;
+  lastMetrics={generatedTokens:generated.length,elapsedMs,inferenceMs:totalInferenceMs,firstTokenMs,
+    tokensPerSecond:generated.length/(elapsedMs/1000||1),averageInferenceMs:generated.length?totalInferenceMs/generated.length:0,
+    contextUsed:Math.min(tokenizer.encode(prompt).length,context),runtimeFormat:manifest.runtime_format,
+    wasmThreads:self.crossOriginIsolated? "auto":"1"};
+  options.onMetrics?.(lastMetrics);
   return tokenizer.decode(generated);
 }
-function status(){return {engine:"BACHGPT/ONNX",runtime:"ONNX Runtime Web",backend:"WASM CPU",loaded:!!sessionPromise};}
+function status(){return {engine:"BACHGPT/ONNX",runtime:"ONNX Runtime Web",backend:"WASM CPU",loaded:!!sessionPromise,...lastMetrics};}
 export const BACHRuntime={load,generate,status};
