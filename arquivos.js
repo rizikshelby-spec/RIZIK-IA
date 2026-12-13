@@ -427,17 +427,17 @@ function limparTextoOCR(bruto, confidence = 100) {
   const original = String(bruto || "").replace(/\r/g, "");
   const linhasOriginais = original.split("\n");
   const sinaisCodigo = [
-    /\\b(?:const|let|var|function|class|return|import|export|async|await|def|print)\\b/.test(original),
-    /=>|===|!==|\\+\\+|--|[{};]/.test(original),
-    /<\\/?[a-z][^>]*>/i.test(original),
-    /\\b(?:console\\.log|document\\.|addEventListener|def\\s+\\w+|SELECT\\s+.+\\s+FROM)\\b/i.test(original)
+    /\b(?:const|let|var|function|class|return|import|export|async|await|def|print)\b/.test(original),
+    /=>|===|!==|\+\+|--|[{};]/.test(original),
+    /<\/?[a-z][^>]*>/i.test(original),
+    /\b(?:console\.log|document\.|addEventListener|def\s+\w+|SELECT\s+.+\s+FROM)\b/i.test(original)
   ].filter(Boolean).length;
   const pareceCodigo = sinaisCodigo >= 2 && linhasOriginais.length >= 2;
   if (pareceCodigo) {
     if (Number.isFinite(confidence) && confidence < 38) return "";
     // Em código, pontuação, indentação e quebras de linha fazem parte da sintaxe.
     // Não aplicar o filtro anti-ruído de texto comum, que apagaria chaves e operadores.
-    const preservado = linhasOriginais.map(l => l.replace(/[ \\t]+$/g, "")).join("\n").trim();
+    const preservado = linhasOriginais.map(l => l.replace(/[ \t]+$/g, "")).join("\n").trim();
     return preservado.length >= 8 ? preservado.slice(0, MAX_ARQUIVO_CHARS) : "";
   }
   if (Number.isFinite(confidence) && confidence < 52) return "";
@@ -447,7 +447,7 @@ function limparTextoOCR(bruto, confidence = 100) {
     .filter(l => {
       if (l.length < 3) return false;
       const alnum = (l.match(/[A-Za-zÀ-ÿ0-9]/g) || []).length;
-      const lixoSimb = (l.match(/[&><=\\/|*#@~^;:«»]/g) || []).length;
+      const lixoSimb = (l.match(/[&><=\/|*#@~^;:«»]/g) || []).length;
       if (alnum < 3 || alnum / l.length < 0.55 || lixoSimb / l.length > 0.16) return false;
       const toks = l.split(/\s+/).filter(Boolean);
       const curtos = toks.filter(t => t.replace(/[^a-zA-ZÀ-ÿ0-9]/g, "").length <= 2).length;
