@@ -1,4 +1,4 @@
-/* BACH AI 7.9 — EDITOR ADM BLINDADO, VALIDAÇÃO PRÉ-COMMIT, ROLLBACK & PACOTE .TXT
+/* BACH AI 7.13 — EDITOR ADM BLINDADO, VALIDAÇÃO PRÉ-COMMIT, ROLLBACK & PACOTE .TXT
  * - Atualizado para 57 módulos (inclui leitor_video_web.js, clones_bach.js, buscador_100_sites.js e motor_videos_bach.js).
  * - Corrige /ghconfig com 1 argumento para orientar em vez de dar comando desconhecido.
  * - Valida sintaxe estrutural JS/JSON/HTML, bloqueia segredos antes do GitHub e exporta tudo em .txt.
@@ -10,7 +10,7 @@ const BT = "\x60\x60\x60";
 const RE_BLOCO = new RegExp("^\\x60\\x60\\x60[\\w+-]*\\r?\\n([\\s\\S]*?)\\x60\\x60\\x60$");
 const RE_REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 const RE_BRANCH = /^[A-Za-z0-9._\/-]+$/;
-const EXT_PERMITIDAS = /\.(js|html|css|json|txt|md)$/i;
+const EXT_PERMITIDAS = /\.(m?js|html|css|json|txt|md)$/i;
 const MAX_ARQUIVO_CHARS = 500000;
 
 export const MODULOS_SITE = [
@@ -26,6 +26,10 @@ export const MODULOS_SITE = [
   "construtor_respostas.js",
   "fusao_estilo.js",
   "rede_neural.js",
+  "neural_core.mjs",
+  "dataset_intencoes.mjs",
+  "aprendizado.js",
+  "devstudio.js",
   "nlu_neural.js",
   "autocorretor.js",
   "erros_adm.js",
@@ -263,7 +267,7 @@ function validarCodigoAntesDePublicar(arquivo, codigo) {
 }
 
 const ativo = isAdm => Boolean(isAdm && sessao);
-const paraTxt = nome => String(nome || "").replace(/\.(js|html)$/i, "") + ".txt";
+const paraTxt = nome => String(nome || "").replace(/\.(m?js|html)$/i, "") + ".txt";
 const pad = (v, n) => String(v).padEnd(n);
 
 async function gerarPacoteTxt(passo = () => {}) {
