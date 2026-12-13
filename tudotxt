@@ -906,3 +906,77 @@ VALIDAÇÃO E LIMITES
 
 CORREÇÃO DE TESTE
 - Um teste inicial supunha que adicionar dois sinônimos sempre aumentaria o total em dois. Como o catálogo do fixture já estava no limite de 500, o comportamento correto foi substituir entradas antigas e manter o teto. O teste foi corrigido para validar deduplicação e limite, não crescimento impossível acima da capacidade.
+
+
+BACH AI — CALIBRAÇÃO DE CONFIANÇA E ROTEAMENTO SELETIVO DA MLP
+Data: 13/12/2026
+
+PESQUISA RECENTE QUE ORIENTOU A IMPLEMENTAÇÃO
+- Lamb et al., AISTATS 2026 / PMLR 300 (maio de 2026), “Improving Semantic Uncertainty Quantification in Language Model Question-Answering via Token-Level Temperature Scaling”: mostra que temperatura escalar pode ser uma solução simples e eficaz de calibração, mas precisa ser otimizada na distribuição de validação. Fonte: https://proceedings.mlr.press/v300/lamb26a.html
+- Piryani et al., Findings of EMNLP 2026 (outubro de 2026), “Does the Temporal Focus of Information Affect Confidence Calibration in LLMs?”: encontra variação de calibração entre fatias temporais e observa que temperature scaling global não elimina todas as diferenças. Fonte: https://aclanthology.org/2026.findings-emnlp.1854/
+- Wang et al., arXiv:2609.38797 (30/09/2026), “Evaluating Persistent Calibration under Evolving Model Knowledge”: mostra que calibradores ajustados em um checkpoint podem deixar de representar o comportamento depois que o modelo muda. Fonte: https://arxiv.org/abs/2609.38797
+- Zhang et al., ICML 2026 / PMLR 306, “Agentic Confidence Calibration”: alerta que confiança de uma classificação isolada não representa automaticamente a confiabilidade de uma trajetória completa com ferramentas e passos encadeados. Fonte: https://proceedings.mlr.press/v306/zhang26gy.html
+- A pesquisa foi aplicada ao escopo possível da MLP de intenções da BACH. Não foram importados pesos, modelos, APIs ou chamadas de outras IAs.
+
+ARQUIVOS/MÓDULOS ALTERADOS
+1. calibracao_neural.mjs (novo)
+- Implementa softmax estável com temperature scaling.
+- Ajusta temperatura por busca determinística na validação, usando NLL; não recebe nem consulta o conjunto de teste durante o ajuste.
+- Exige pelo menos 24 exemplos válidos, todas as classes representadas e pelo menos duas amostras por classe (configurável).
+- Calcula accuracy, NLL, ECE e Brier multiclasses. O Brier é explicitamente reportado como soma do erro quadrático das classes por amostra.
+- Rejeita logits inválidos, classes duplicadas, temperaturas fora de intervalo e cobertura insuficiente.
+
+2. rede_neural.js
+- O forward agora preserva logits para calibrar probabilidades sem refazer a MLP.
+- Carrega calibração somente se método/versão, featureSpec, splitVersion, timestamp dos pesos, temperatura e quantidade de amostras forem válidos e compatíveis.
+- predict() informa confiança bruta, confiança calibrada, confiança efetiva, entropia, margem top-1/top-2 e estado calibrated.
+- Treino online que realmente altera pesos invalida a calibração e atualiza timestamp; amostras provenientes de reformulações podem ficar em fila para treino explícito, sem alterar pesos automaticamente.
+- O status neural informa se os pesos carregados têm calibração válida.
+- Expõe a Promise ready para que testes e integração esperem o término real da inicialização sem corrida assíncrona.
+
+3. treinar_neural.mjs
+- Ajusta a temperatura somente com o conjunto validation já separado e preservado.
+- Mantém accuracy/Macro-F1 como métricas do classificador, e registra calibração bruta e após scaling em validation e test.
+- O test é usado apenas para relatório independente; não participa do ajuste da temperatura.
+- Grava no artefato de pesos a versão do calibrador, featureSpec, splitVersion e timestamp exato dos pesos aos quais a calibração pertence.
+
+4. nlu_neural.js
+- O roteador usa a confiança efetiva, não presume que softmax bruto está calibrado.
+- Adota limite mínimo de confiança mais conservador sem calibração (0,85) e limite menor quando existe calibração válida (0,78).
+- Adiciona margem top-1/top-2 mínima (0,18 sem calibração; 0,12 com calibração); casos ambíguos, inválidos ou abaixo dos limites são encaminhados aos demais módulos em vez de executar uma intenção neural.
+
+5. scripts/testar_calibracao_neural.mjs (novo)
+- Testa softmax com logits grandes, estabilidade numérica, temperatura inválida, determinismo, classes ausentes e cobertura mínima por classe.
+- Usa conjunto sintético deliberadamente overconfident para verificar redução de NLL, ECE e Brier sem alterar o argmax/acurácia.
+- Testa vínculo da calibração ao timestamp/featureSpec/splitVersion dos pesos e invalidação após aprendizagem online.
+- Testa o gate seletivo de confiança/margem do NLU.
+- Os exemplos são sintéticos; não substituem métricas do modelo treinado em dados reais.
+
+6. .github/workflows/validar-bach.yml
+- Executa scripts/testar_calibracao_neural.mjs no CI de validação.
+
+7. .github/workflows/treinar-bach.yml
+- Executa o teste de calibração antes do treinamento/publicação de novos pesos.
+
+8. editor_adm.js e base.js
+- Incluem calibracao_neural.mjs nos inventários do editor e do backup completo; ambos passam a listar 63 módulos.
+
+9. scripts/testar_integridade_modulos.mjs
+- Exige o novo módulo nos inventários, confere igualdade entre editor/backup e valida contagem de 63 módulos e imports v84.
+
+10. ROADMAP_100_PONTOS.md
+- Atualiza os pontos 39 (calibração de confiança), 42 (abstenção seletiva) e 58 (resolução parcial de conflitos).
+
+VALIDAÇÃO, ESTADO DOS PESOS E LIMITAÇÕES
+- Os testes determinísticos do módulo de calibração passaram no run 49082942406 (commit 6a82ea9); isso foi antes de parte da integração final e não certifica o HEAD atual.
+- O primeiro conjunto de pesos publicado (pesos_neurais.json, updatedAt 2026-12-13T06:30:33.680Z) ainda não contém o campo calibration. Portanto, até que o workflow de treino produza e publique pesos novos, o runtime corretamente fica em modo não calibrado e usa os limites conservadores. Não declarar que a produção já está calibrada.
+- O workflow de treinamento roda no push para main, agendamento ou workflow_dispatch; ele ainda não foi executado a partir desta branch. O PR não foi mesclado nem a main alterada.
+- Temperature scaling calibra a probabilidade da classe prevista, não valida a verdade factual da resposta nem o sucesso de uma sequência de ferramentas.
+- O holdout atual tem 72 exemplos de teste e 72 de validação para 12 classes (conjunto pequeno). Métricas ECE/Brier são sensíveis ao tamanho e aos bins; resultados devem ser reportados com contagem por classe e não tratados como garantia ampla.
+- Calibração global pode falhar sob mudança temporal/distribucional; qualquer retreinamento invalida calibração anterior e exige ajuste novo.
+- O novo teste precisa passar no CI do HEAD final. Ainda faltam medir calibration drift, ampliar holdout independente, testar Safari/iOS e confirmar execução real do workflow de treino após integração aprovada.
+
+PRINCÍPIO DE CONFIANÇA
+- Uma porcentagem softmax bruta não é apresentada como probabilidade confiável.
+- A BACH só usa calibração quando ela é vinculada aos mesmos pesos e versão de features.
+- Se houver incerteza, pouca amostra, classes sem cobertura ou ambiguidade entre duas intenções, o roteador neural se abstém.
