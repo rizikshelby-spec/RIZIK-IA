@@ -47,10 +47,20 @@ async function loadTokenizer(base, manifest) {
   }).catch(error=>{tokenizerPromise=null;throw error;});
   return tokenizerPromise;
 }
+function validateManifest(manifest){
+  if(!manifest||typeof manifest!=="object"||Array.isArray(manifest))throw new Error("Manifesto do BACH inválido.");
+  if(!["onnx-static-context-v1","onnx-dynamic-context-v1","onnx-kv-cache-v1"].includes(manifest.runtime_format)||typeof manifest.onnx_file!=="string"||!manifest.onnx_file.trim())throw new Error("Checkpoint ainda não foi exportado para ONNX.");
+  const positiveInt=(value)=>Number.isSafeInteger(Number(value))&&Number(value)>0;
+  if(!positiveInt(manifest.context)||!positiveInt(manifest.vocab_size))throw new Error("Manifesto inválido: contexto ou vocabulário ausente.");
+  if(manifest.runtime_format==="onnx-kv-cache-v1"){
+    for(const key of ["kv_cache_layers","kv_cache_heads","kv_cache_head_dim"])if(!positiveInt(manifest[key]))throw new Error("Manifesto KV Cache inválido: "+key+".");
+    if(Number(manifest.kv_cache_heads)*Number(manifest.kv_cache_head_dim)>16384)throw new Error("Dimensão KV Cache fora do limite seguro.");
+  }
+}
 async function load(options={}) {
   const base=baseUrl(options.baseUrl);
   const manifest=await loadManifest(base);
-  if(!["onnx-static-context-v1","onnx-dynamic-context-v1","onnx-kv-cache-v1"].includes(manifest.runtime_format)||!manifest.onnx_file) throw new Error("Checkpoint ainda não foi exportado para ONNX.");
+  validateManifest(manifest);
   if(!sessionPromise) sessionPromise=(async()=>{
     const ort=await getOrt();
     return ort.InferenceSession.create(new URL(manifest.onnx_file,base).href,{
@@ -59,6 +69,7 @@ async function load(options={}) {
     });
   })().catch(error=>{sessionPromise=null;throw error;});
   const [session,tokenizer]=await Promise.all([sessionPromise,loadTokenizer(base,manifest)]);
+  if(Number(tokenizer.vocabSize)!==Number(manifest.vocab_size))throw new Error("Vocabulário do tokenizer não corresponde ao manifesto do modelo.");
   return {session,tokenizer,manifest,ort:await getOrt()};
 }
 function sample(logits,temperature=0.8,topK=40){
