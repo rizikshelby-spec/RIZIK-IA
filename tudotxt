@@ -1408,3 +1408,11 @@ VALIDAÇÃO E LIMITAÇÕES
 - TTS usa engine nativo do navegador. A simulação não mede qualidade de voz, latência, compatibilidade real, troca Bluetooth, interrupções do sistema ou suspensão do Safari/iOS.
 - Backup preserva valores já existentes no perfil; se o usuário quiser substituir explicitamente perfil por backup, ainda é necessária uma operação separada de revisão/consentimento.
 - Nenhum modelo/IA externa foi adicionado como motor de raciocínio. As melhorias são código, testes e métricas pertencentes à BACH.
+
+
+BUG REAL ENCONTRADO — CONTRATO ENTRE SEPARADOR DE TEXTO E FILA TTS
+- O CI falhou nos dois runtimes ao chamar Voz.ler() com respostas longas: quebrarEmTrechos() havia sido evoluída para retornar { trechos, truncado }, mas ler() ainda tratava o retorno como array.
+- A mesma função tinha atribuição incorreta da fila a resultado.trechos sem declarar resultado. A leitura era recusada antes de começar e a fila não era inicializada de forma coerente.
+- voz.js agora lê o objeto de resultado, valida que trechos é array e inicializa a fila a partir dele.
+- scripts/testar_voz.mjs confirma que 101 frases iniciam leitura, mantêm 99 pendentes depois do primeiro trecho, respeitam teto 100, falam o aviso de truncamento e rejeitam texto vazio sem deixar estado preso.
+- A falha de CI não foi ignorada nem escondida; a correção foi adicionada ao código e o teste cobre o contrato atualizado.
