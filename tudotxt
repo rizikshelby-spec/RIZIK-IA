@@ -104,6 +104,16 @@ MÓDULOS/ARQUIVOS ALTERADOS NESTA ETAPA
 - Sincroniza nome e identificação do motor nativo para BACH AI 7.10.
 - Mantém o motor próprio; não adiciona dependência de IA externa.
 
+
+7. treinar_neural.mjs
+- CLOUD_URL agora precisa usar HTTPS antes de enviar o cabeçalho secreto da nuvem.
+- Requisição remota tem timeout de 10 segundos.
+- Limita amostras extras da nuvem e do arquivo local.
+- Aceita somente pares com texto e intenção em formato string.
+- Rejeita textos vazios, excessivamente longos ou com caracteres de controle.
+- Trata dataset_neural.json válido que não seja array sem interromper o treinamento.
+- Evita que dados malformados derrubem o job ou aumentem sem limite o volume de treino.
+
 TESTES CI REALIZADOS
 - GitHub Actions executou a validação com sucesso.
 - 58 arquivos JavaScript/MJS verificados.
