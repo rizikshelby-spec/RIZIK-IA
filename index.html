@@ -304,7 +304,7 @@ textarea#entrada{flex:1;min-width:0;min-height:38px;padding:8px 8px;border:0;bor
     <div class="dinfo">
       <b>Criador:</b> Rizik<br>
       <b>Versão:</b> 7.13<br>
-      100% Própria • 57 módulos: 8 Clones da Bach (100 Sites de Vídeos Fiéis), Leitor Real de Vídeos, Auto-Evolução ADM, Auto-Reparo 24h, Motor Cognitivo, Player HD, GitHub e Pesquisa com Links.
+      100% Própria • 61 módulos: 8 Clones da Bach (100 Sites de Vídeos Fiéis), Leitor Real de Vídeos, Auto-Evolução ADM, Auto-Reparo 24h, Motor Cognitivo, Player HD, GitHub e Pesquisa com Links.
     </div>
   </aside>
 </div>
@@ -485,7 +485,7 @@ const Dic = mDic.Dic || { detectar: () => null, consultar: async () => null };
 const Historico = mHist.Historico || { salvarAtual: () => {}, listar: () => ({ pagina: 1, paginas: 1, totalPaginas: 1, total: 0, atual: "", itens: [] }), abrir: () => null, nova: () => {}, apagar: () => null, limparTudo: () => {}, idAtual: () => "" };
 const Base = mBase.Base || { montar: async () => { throw new Error("base.js indisponível"); }, importar: () => 0 };
 const SkillRouter = mReg.SkillRouter || { handle: () => null, instructions: () => "", modePrompt: () => "" };
-const LLM = mLLM.LLM || { hasModel: () => false, command: () => null, label: () => "BACH AI 7.10 (Motor Próprio)", getConfig: () => ({ model: "BACH-AI-7.10", reasoningDepth: "normal" }) };
+const LLM = mLLM.LLM || { hasModel: () => false, command: () => null, label: () => "BACH AI 7.13 (Motor Próprio)", getConfig: () => ({ model: "BACH-AI-7.13", reasoningDepth: "normal" }) };
 const CerebroAvancado = mAv.CerebroAvancado || { responder: async () => null };
 const AutoCorretor = mAuto.AutoCorretor || { ehReclamacao: () => false, tratarExclamacao: () => null, processarSeguimentoDeCorrecao: () => null, registrarFalhaPublica: () => {}, analisarEPreparar: () => null, formatarChat: h => JSON.stringify(h), auditarChat: () => "Módulo autocorretor.js não carregado." };
 const Revisor = mRev.Revisor || { detectarPedidoDireto: () => null, avaliarSite: async () => "revisor.js não carregado.", revisarCodigoFiel: () => null, revisarPortugues: () => null };
@@ -1665,14 +1665,14 @@ function abrirSobre() {
     "<b>Versão atual:</b> v" + escHtml(APP_VER) + " (atualizada em " + escHtml(APP_ATUALIZADA) + ")<br>" +
     "<b>Ano de criação:</b> " + escHtml(APP_CRIADA) + "<br>" +
     "<b>Criador:</b> Rizik<br>" +
-    "<b>Motor:</b> " + escHtml(LLM.label ? LLM.label() : "BACH AI 7.10 (Motor Próprio)");
+    "<b>Motor:</b> " + escHtml(LLM.label ? LLM.label() : "BACH AI 7.13 (Motor Próprio)");
 
   const nov = mk("div", "scard");
   nov.innerHTML =
     "<b>✨ Novidades da v" + escHtml(APP_VER) + ":</b><br>" +
     "• <b>Vídeos de 100 Sites + 8 Clones:</b> leitura real e verificação de fidelidade antes de exibir no Player Completo<br>" +
     "• <b>Pesquisas Turbinadas + Links:</b> respostas detalhadas e links clicáveis diretos das fontes<br>" +
-    "• <b>Auto-Evolução ADM (#52) &amp; Auto-Reparo 24h (#50):</b> correção contínua e 57 módulos integrados";
+    "• <b>Auto-Evolução ADM (#52) &amp; Auto-Reparo 24h (#50):</b> correção contínua e 61 módulos integrados";
 
   const dados = mk("div", "scard");
   dados.innerHTML =
