@@ -33,3 +33,18 @@ Avaliar separadamente: correção, aderência às instruções, clareza, honesti
 
 ## Separação de dados
 Mantenha os casos fixos e versionados. Se novos exemplos forem adicionados, registre autor, data, origem e motivo. Não copie livros, respostas privadas, dados pessoais, segredos ou material sem licença adequada. Nunca mova estes casos para o treinamento.
+
+
+## Gate de qualidade e promoção do modelo
+
+Cada execução do benchmark calcula verificações determinísticas versionadas em `criterios.json` — por exemplo, resultado matemático, elementos exigidos em uma explicação, estrutura de código e aderência a instruções. O gate exige no mínimo 75% dos critérios e 60% dos casos completos aprovados, além de pelo menos 15 casos presentes. Isso é apenas um filtro básico; não mede inteligência geral nem substitui revisão humana.
+
+O relatório inclui `quality_gate`, `model_onnx_sha256` e as respostas brutas. O workflow guarda o checkpoint como candidato, mas não o publica automaticamente. A publicação exige que:
+1. o gate automático passe;
+2. a pessoa revise as respostas e marque `avaliacao/aprovacao.json` como aprovado;
+3. `approved_model_sha256` seja exatamente o campo `model_onnx_sha256` do relatório revisado;
+4. revisor, data UTC e notas sejam preenchidos;
+5. a execução de publicação manual seja iniciada em Actions (ou após uma avaliação nova).
+
+O runtime do chat carrega exclusivamente `artifacts/bach-chat/` e exige os marcadores de exportação verificada, gate aprovado e revisão humana. O modelo-base de pré-treinamento nunca é usado como substituto do modelo de conversa.
+
