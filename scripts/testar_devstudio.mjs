@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { DevStudio } from "../devstudio.js";
 const bom=DevStudio.analisarProjeto([
- {path:"src/main.js",content:'import {x} from "./' + "missing.js" + '" ;\nconst userInput = location.hash;\neval(userInput);'},
+ {path:"src/main.js",content:["import {x} from " + JSON.stringify("." + "/" + "missing.js") + ";","const userInput = location.hash;","eval(userInput);"].join("\n")},
  {path:"package.json",content:JSON.stringify({scripts:{postinstall:"node setup.js"}})},
  {path:"data.json",content:'{"ok":true}'}
 ]);
