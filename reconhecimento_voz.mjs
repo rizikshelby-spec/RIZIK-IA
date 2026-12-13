@@ -71,7 +71,7 @@ export function criarControladorReconhecimentoVoz(opcoes = {}) {
       publicar();
 
       instancia.onstart = () => {
-        if (!ehSessao(id, instancia)) return;
+        if (!ehSessao(id, instancia) || estado === "stopping") return;
         estado = "recording";
         publicar();
       };
@@ -145,9 +145,9 @@ export function criarControladorReconhecimentoVoz(opcoes = {}) {
     publicar();
     try {
       if (typeof instancia.stop === "function") {
-        instancia.stop();
         if (timerEncerramento !== null) clearTimeout(timerEncerramento);
         timerEncerramento = setTimeout(() => finalizar(id, instancia, "stop-timeout"), TIMEOUT_ENCERRAMENTO_MS);
+        instancia.stop();
         return true;
       }
       finalizar(id, instancia, "stop-unavailable");
@@ -167,9 +167,9 @@ export function criarControladorReconhecimentoVoz(opcoes = {}) {
     publicar();
     try {
       if (typeof instancia.abort === "function") {
-        instancia.abort();
         if (timerEncerramento !== null) clearTimeout(timerEncerramento);
         timerEncerramento = setTimeout(() => finalizar(id, instancia, "abort-timeout"), TIMEOUT_ENCERRAMENTO_MS);
+        instancia.abort();
         return true;
       }
       return stop();
