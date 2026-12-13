@@ -6,149 +6,14 @@
 
 const K_NEURAL_OLD = "bach_neural_local_v2";
 const K_NEURAL = "bach_neural_local_v3";
-const DIM = 384;
-const HIDDEN = 64;
-
-export const INTENCOES = [
-  "saudacao",       // 0
-  "habilidades",    // 1
-  "pesquisa",       // 2
-  "criar_app",      // 3
-  "termux_dev",     // 4
-  "reclamacao",     // 5
-  "humor_jogo",     // 6
-  "utilidades",     // 7
-  "traducao_texto", // 8
-  "recomendacao",   // 9
-  "memoria_eu",     // 10
-  "conversa_geral"  // 11
-];
-
-const BASE_TREINO = [
-  ["oi", "saudacao"], ["ola", "saudacao"], ["bom dia", "saudacao"], ["boa tarde", "saudacao"],
-  ["boa noite", "saudacao"], ["e ai tudo bem", "saudacao"], ["aqui ta tudo bem", "saudacao"],
-  ["to bem e vc", "saudacao"], ["como voce esta", "saudacao"], ["oie bach", "saudacao"],
-
-  ["o que voce sabe fazer", "habilidades"], ["no oq vc sabe", "habilidades"],
-  ["me fala oq vc entende", "habilidades"], ["do que voce entende", "habilidades"],
-  ["para que voce serve", "habilidades"], ["quais sao suas funcoes", "habilidades"],
-  ["vc auto corrige", "habilidades"], ["quem criou voce", "habilidades"],
-
-  ["pesquise sobre buraco negro", "pesquisa"], ["quem foi adao e eva", "pesquisa"],
-  ["o que e fotossintese", "pesquisa"], ["qual a distancia da terra ate marte", "pesquisa"],
-  ["historia da segunda guerra", "pesquisa"], ["quem inventou o aviao", "pesquisa"],
-  ["qual a formula de pi", "pesquisa"], ["de qual fruta e feito o chocolate", "pesquisa"],
-  ["sereias existem", "pesquisa"], ["quantos episodios lancados tem one piece", "pesquisa"],
-  ["qual o nome dos membros do bts", "pesquisa"], ["me passa um melhor atualizado", "pesquisa"],
-  ["me passa de agora", "pesquisa"], ["lancamentos recentes 2026", "pesquisa"],
-
-  ["cria um app de pomodoro", "criar_app"], ["faz um aplicativo de notas", "criar_app"],
-  ["crie um jogo da cobrinha", "criar_app"], ["cria uma calculadora html", "criar_app"],
-  ["abre meu painel de gastos", "criar_app"], ["quero criar um app", "criar_app"],
-
-  ["como usar termux", "termux_dev"], ["instalar python no termux", "termux_dev"],
-  ["abre o terminal", "termux_dev"], ["como criar script sh", "termux_dev"],
-  ["o que e uma funcao em javascript", "termux_dev"], ["revisar esse codigo js", "termux_dev"],
-  ["copia o codigo inteiro", "termux_dev"], ["manda o codigo completo", "termux_dev"],
-
-  ["voce errou", "reclamacao"], ["respondeu errado", "reclamacao"], ["nada a ver isso", "reclamacao"],
-  ["voce nao entende nada", "reclamacao"], ["vc e burro", "reclamacao"], ["para de errar", "reclamacao"],
-  ["so foca em melhorar", "reclamacao"], ["muito robo", "reclamacao"], ["parece um robo", "reclamacao"],
-
-  ["conta uma piada", "humor_jogo"], ["vamos jogar forca", "humor_jogo"],
-  ["jogar jogo da velha", "humor_jogo"], ["quero jogar quiz", "humor_jogo"],
-  ["me manda uma charada", "humor_jogo"], ["me faz rir", "humor_jogo"],
-
-  ["gera uma senha forte", "utilidades"], ["manda um cpf aleatorio de teste", "utilidades"],
-  ["joga um dado d20", "utilidades"], ["cara ou coroa", "utilidades"],
-  ["quanto e 15 por cento de 200", "utilidades"], ["converter 10 km para metros", "utilidades"],
-  ["como esta o clima hoje", "utilidades"], ["quantos dias faltam para o natal", "utilidades"],
-
-  ["traduz isso para portugues", "traducao_texto"], ["como se diz obrigado em japones", "traducao_texto"],
-  ["o que significa efemero", "traducao_texto"], ["sinonimo de feliz", "traducao_texto"],
-  ["revisa esse texto de portugues", "traducao_texto"], ["separe as silabas de computador", "traducao_texto"],
-
-  ["me recomenda filmes de acao", "recomendacao"], ["indica animes bons", "recomendacao"],
-  ["recomenda musicas de sertanejo", "recomendacao"], ["quais series boas para assistir", "recomendacao"],
-  ["pesquisa filmes top para assistir", "recomendacao"],
-
-  ["meu nome e rizik", "memoria_eu"], ["qual e meu nome", "memoria_eu"],
-  ["o que voce lembra de mim", "memoria_eu"], ["do que nos falamos desde o inicio", "memoria_eu"],
-  ["eu gosto de programacao", "memoria_eu"], ["lembra do comeco da conversa", "memoria_eu"],
-
-  ["muito obrigado pela ajuda", "conversa_geral"], ["obgd", "conversa_geral"],
-  ["tchau ate mais", "conversa_geral"], ["estou triste", "conversa_geral"],
-  ["fui mandado embora", "conversa_geral"], ["so segue a conversa", "conversa_geral"],
-  ["acabei de acordar", "conversa_geral"], ["dormi bem hoje", "conversa_geral"]
-];
+import { DIM, HIDDEN, INTENCOES, FEATURE_SPEC, norm, vetorizar, mulberry32 } from "./neural_core.mjs?v=82";
+export { INTENCOES } from "./neural_core.mjs?v=82";
 
 function ehEntradaSensivel(texto) {
   const s = String(texto || "").trim();
   return /^\/(?:adm|admsenha|ghconfig|chave)\b/i.test(s) ||
     /@rizik2442/i.test(s) ||
     /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{12,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z\-_]{20,}\b/.test(s);
-}
-
-function norm(t) {
-  return String(t || "").slice(0, 600).toLowerCase().normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/\bqm\b/g, "quem")
-    .replace(/\b(vc|vce|vv|oc|oce)\b/g, "voce")
-    .replace(/\b(oq|oqe|oque)\b/g, "o que")
-    .replace(/\bpq\b/g, "porque")
-    .replace(/\b(tb|tbm)\b/g, "tambem")
-    .replace(/\bcvs\b/g, "conversar")
-    .replace(/\bpse\b/g, "pois e")
-    .replace(/\bentt\b/g, "entao")
-    .replace(/\b(obgd|obgda|obg)\b/g, "obrigado")
-    .replace(/\bmelho\b/g, "melhor")
-    .replace(/\bmuinto\b/g, "muito")
-    .replace(/[^a-z0-9\s]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function hashStr(str) {
-  let h = 2166136261;
-  for (let i = 0; i < str.length; i++) {
-    h ^= str.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
-}
-
-function vetorizar(texto) {
-  const vec = new Float32Array(DIM);
-  const t = norm(texto);
-  if (!t) return vec;
-
-  const palavras = t.split(" ").filter(Boolean).slice(0, 80);
-  for (let i = 0; i < palavras.length; i++) {
-    const w = palavras[i];
-    vec[hashStr("w:" + w) % DIM] += 1.65;
-    if (i + 1 < palavras.length) {
-      vec[hashStr("b:" + w + "_" + palavras[i + 1]) % DIM] += 1.35;
-    }
-    const pad = "#" + w + "#";
-    for (let j = 0; j <= pad.length - 3; j++) {
-      vec[hashStr("c:" + pad.slice(j, j + 3)) % DIM] += 0.55;
-    }
-  }
-
-  let norma = 0;
-  for (let i = 0; i < DIM; i++) norma += vec[i] * vec[i];
-  norma = Math.sqrt(norma) || 1;
-  for (let i = 0; i < DIM; i++) vec[i] /= norma;
-  return vec;
-}
-
-function mulberry32(seed) {
-  return function () {
-    let t = (seed += 0x6D2B79F5);
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }
 
 function criarRede() {
@@ -164,7 +29,7 @@ function criarRede() {
   for (let i = 0; i < W1.length; i++) W1[i] = (rnd() * 2 - 1) * escala1;
   for (let i = 0; i < W2.length; i++) W2[i] = (rnd() * 2 - 1) * escala2;
 
-  return { W1, b1, W2, b2, epochs: 0, acc: 0, source: "bach-neural-3.0", extraSamples: [] };
+  return { W1, b1, W2, b2, epochs: 0, acc: 0, trainAcc: null, validationAcc: null, testAcc: null, testSamples: 0, source: "bach-neural-4.0", extraSamples: [] };
 }
 
 let net = criarRede();
@@ -296,7 +161,7 @@ function filtrarAmostras(lista) {
 
 function carregarPayload(obj, sourceLabel) {
   if (!obj || typeof obj !== "object" || Array.isArray(obj)) return false;
-  if (!vetorValido(obj.W1, DIM * HIDDEN) || !vetorValido(obj.b1, HIDDEN) || !vetorValido(obj.W2, HIDDEN * INTENCOES.length) || !vetorValido(obj.b2, INTENCOES.length)) {
+  if (obj.featureSpec && obj.featureSpec !== FEATURE_SPEC) return false;\n  if (!vetorValido(obj.W1, DIM * HIDDEN) || !vetorValido(obj.b1, HIDDEN) || !vetorValido(obj.W2, HIDDEN * INTENCOES.length) || !vetorValido(obj.b2, INTENCOES.length)) {
     return false;
   }
   net.W1 = new Float32Array(obj.W1);
