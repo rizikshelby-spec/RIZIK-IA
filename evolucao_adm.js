@@ -64,7 +64,11 @@ function saveState(st) {
 
 function caminhoPropostaValido(path) {
   if (typeof path !== "string" || !path.trim() || path.length > 240) return false;
-  if (path.startsWith("/") || path.includes("\\") || /[\\x00-\\x1f\\x7f]/.test(path)) return false;
+  if (path.startsWith("/") || path.includes("\\")) return false;
+  if (Array.from(path).some(ch => {
+    const code = ch.charCodeAt(0);
+    return code < 32 || code === 127;
+  })) return false;
   const partes = path.split("/");
   return partes.every(parte => parte && parte !== "." && parte !== "..");
 }
