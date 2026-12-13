@@ -648,3 +648,30 @@ ARQUIVOS ALTERADOS
 VALIDAÇÃO PENDENTE
 - Testar MP3/M4A/WAV/OGG/OPUS no Safari/iPhone e Chrome/desktop; codecs podem variar por navegador.
 - O recurso toca áudio local e lê metadados; ainda não converte voz em texto.
+
+
+BACH AI — ALINHAMENTO FINAL DE VERSÃO E INVENTÁRIO
+Data: 13/12/2026
+
+ARQUIVOS ALTERADOS
+1. index.html
+- Fallbacks do motor nativo corrigidos de 7.10 para 7.13.
+- Exibição do total corrigida de 57 para 61 módulos.
+
+2. registry.js
+- Cabeçalho atualizado para 7.13 e comentário de imports alinhado em v84.
+
+3. arquivos.js
+- Cabeçalho do módulo alinhado à versão da aplicação 7.13.
+
+4. editor_adm.js e base.js
+- Comentários de inventário atualizados para 61 módulos.
+
+5. scripts/testar_integridade_modulos.mjs
+- Agora valida a versão visual e os fallbacks 7.13, os cabeçalhos do motor/registry/arquivos, a contagem de 61 módulos e igualdade entre editor e backup.
+
+6. tudotxt
+- Cabeçalho identifica 7.13 e a branch de desenvolvimento correta.
+
+VALIDAÇÃO PENDENTE
+- Aguardar CI e revisar logs se houver falha.
