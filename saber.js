@@ -7,6 +7,8 @@
 const KB_KEY = "bach_conhecimento_v2";
 const K_GH_SEARCH = "bach_last_github_search_v1";
 
+import { fundirResultadosBusca } from "./fusao_pesquisa.mjs?v=84";
+
 const STOP = new Set((
   "a o as os um uma uns umas de do da dos das em no na nos nas por para oara praa com sem que e eh se ao aos " +
   "mais menos como mas foi ser ou ja tambem seu sua seus suas isso isto este esta esse essa sao tem ha foram sobre entre " +
@@ -704,20 +706,24 @@ async function web(q, progresso = () => {}) {
   if (ehNoticias) promessas.push(buscarBBCNoticias());
 
   const resultados = await Promise.allSettled(promessas);
-  const links = [];
-  const seen = new Set();
-  for (const res of resultados) {
-    if (res.status !== "fulfilled") continue;
-    for (const item of (res.value || [])) {
-      if (!seen.has(item.url)) { seen.add(item.url); links.push(item); }
-    }
-  }
+  const nomesProvedores = ["yahoo-br", "bing", "duckduckgo", ...(ehNoticias ? ["bbc-brasil"] : [])];
+  const listas = resultados.map((res, i) => ({
+    provedor: nomesProvedores[i] || ("motor-" + i),
+    itens: res.status === "fulfilled" && Array.isArray(res.value) ? res.value : []
+  }));
+  const links = fundirResultadosBusca(listas, {
+    limite: 20,
+    maxPorHost: 3,
+    validarUrl: urlPublicaSegura
+  });
 
-  const sitesUnicos = [...new Set(links.map(l => host(l.url)))].slice(0, 6);
+  const sitesUnicos = [...new Set(links.map(l => l.dominio || host(l.url)))].slice(0, 6);
+  const totalBruto = listas.reduce((n, lista) => n + lista.itens.length, 0);
   if (sitesUnicos.length) {
-    progresso("🔗 " + links.length + " links em " + sitesUnicos.length + "+ sites (" + sitesUnicos.slice(0, 4).join(", ") + ")");
+    progresso("🔗 " + links.length + " páginas únicas após fusão de " + totalBruto + " resultados; " +
+      sitesUnicos.length + " domínios entre os primeiros (" + sitesUnicos.slice(0, 4).join(", ") + ")");
   }
-  return links.slice(0, 20);
+  return links;
 }
 
 const pareceIngles = t =>
