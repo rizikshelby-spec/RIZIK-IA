@@ -3,12 +3,44 @@ from pathlib import Path
 from unittest.mock import patch
 import torch
 from motor_generativo import CharTokenizer, BACHGPT, split_documents
+from tokenizador_bpe import ByteBPETokenizer
+import subprocess, shutil
 
 class MotorGenerativoTests(unittest.TestCase):
     def test_tokenizer_roundtrip(self):
         text="BACH é uma IA própria.\n"
         tok=CharTokenizer(list(text))
         self.assertEqual(tok.decode(tok.encode(text)),text)
+    def test_byte_bpe_roundtrip_portuguese_and_emoji(self):
+        sample="BACH é uma IA própria. Ação, coração, informação! 😎🚀\n"
+        tok=ByteBPETokenizer.train([sample*20],vocab_size=420,min_frequency=2)
+        ids=tok.encode(sample)
+        self.assertEqual(tok.decode(ids),sample)
+        self.assertTrue(all(0 <= token < tok.vocab_size for token in ids))
+        self.assertLess(len(ids),len(sample.encode("utf-8")))
+
+    @unittest.skipUnless(shutil.which("node"),"Node.js não está disponível")
+    def test_python_and_javascript_bpe_ids_match(self):
+        sample="BACH: ação, coração, informação — café ☕😎 中文"
+        tok=ByteBPETokenizer.train([sample*12,"respostas próprias "+sample],vocab_size=480)
+        with tempfile.TemporaryDirectory() as td:
+            path=Path(td)/"tokenizer.json"
+            tok.save(path)
+            expected=json.dumps(tok.encode(sample),ensure_ascii=False)
+            script="""import fs from 'node:fs';
+import {createByteBPETokenizer} from './tokenizador_bpe.js';
+const obj=JSON.parse(fs.readFileSync(process.argv[1],'utf8'));
+const sample=process.argv[2];
+const expected=JSON.parse(process.argv[3]);
+const tok=createByteBPETokenizer(obj);
+const actual=tok.encode(sample);
+if(JSON.stringify(actual)!==JSON.stringify(expected)) throw new Error('IDs JS/Python divergentes');
+if(tok.decode(actual)!==sample) throw new Error('Round-trip JS falhou');
+console.log('BPE JS/Python compatível');"""
+            result=subprocess.run(["node","--input-type=module","-e",script,str(path),sample,expected],
+                cwd=Path(__file__).resolve().parents[1],capture_output=True,text=True)
+            self.assertEqual(result.returncode,0,result.stdout+"\n"+result.stderr)
+
     def test_document_split_has_three_disjoint_sets(self):
         docs=[(str(i),"documento "+str(i)) for i in range(7)]
         train,val,test=split_documents(docs)
