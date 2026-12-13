@@ -40,13 +40,15 @@ def compact_index(source: Path, destination: Path, max_features: int = 160) -> d
     docs=data.get("documents")
     if not isinstance(docs,list) or not docs:
         raise ValueError("Índice sem documentos.")
+    vector_df=Counter()
     for doc in docs:
         vector=doc.get("vector") or {}
-        if not isinstance(vector,dict) or any(not isinstance(v,(int,float)) or not math.isfinite(v) for v in vector.values()):
+        if not isinstance(vector,dict) or any(not isinstance(k,str) or not isinstance(v,(int,float)) or not math.isfinite(v) for k,v in vector.items()):
             raise ValueError("Vetor lexical de documento inválido.")
         ranked=sorted(vector.items(),key=lambda item:abs(float(item[1])),reverse=True)[:max_features]
         norm=math.sqrt(sum(float(v)**2 for _,v in ranked))
         doc["vector"]={str(k):round(float(v)/norm,7) for k,v in ranked} if norm else {}
+        vector_df.update(doc["vector"].keys())
         dense=doc.get("neural_vector") or []
         if not isinstance(dense,list) or (dense and len(dense)!=dim):
             raise ValueError("Vetor neural de documento incompatível.")
@@ -61,6 +63,7 @@ def compact_index(source: Path, destination: Path, max_features: int = 160) -> d
     data["schema_version"]=4
     data["algorithm"]="bm25-neural-compact-v1"
     data["embedding_model"]=compact_model
+    data["vector_document_frequency"]=dict(vector_df)
     data["notice"]="Busca local: BM25 + vetores lexicais compactados + embeddings neurais Skip-Gram quantizados int8, treinados do zero. Confira as fontes."
     destination.parent.mkdir(parents=True,exist_ok=True)
     raw=json.dumps(data,ensure_ascii=False,separators=(",",":")).encode("utf-8")
