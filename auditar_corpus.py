@@ -22,12 +22,21 @@ def audit_text(data_dir,manifest_path):
         if "\x00" in raw: warnings.append({"type":"null_byte","document":item["path"]})
         docs.append({"path":item["path"],"source_id":item["source_id"],"characters":len(raw),"bytes":len(raw.encode("utf-8")),"paragraphs":len(clean),"sha256":digest})
     duplicate_docs=sum(n-1 for n in hashes.values() if n>1)
-    duplicate_paragraphs=sum(n-1 for n in paragraphs.values() if n>1)
+    repeated=[(paragraph,n) for paragraph,n in paragraphs.items() if n>1]
+    duplicate_paragraphs=sum(n-1 for _,n in repeated)
+    # Repetições curtas (falas, títulos, nomes) são comuns em literatura e não
+    # devem reprovar o corpus. Revisar apenas duplicações substanciais (>=80 chars).
+    substantive=[(paragraph,n) for paragraph,n in repeated if len(paragraph)>=80]
+    duplicate_substantive=sum(n-1 for _,n in substantive)
+    duplicate_short=duplicate_paragraphs-duplicate_substantive
     return {"kind":"text","documents":len(docs),"sources":len(manifest["sources"]),
             "total_characters":sum(d["characters"] for d in docs),"total_bytes":sum(d["bytes"] for d in docs),
             "duplicate_documents":duplicate_docs,"duplicate_paragraphs":duplicate_paragraphs,
+            "duplicate_short_paragraphs":duplicate_short,
+            "duplicate_substantive_paragraphs":duplicate_substantive,
+            "substantive_duplicate_min_characters":80,
             "documents_detail":docs,"warnings":warnings,
-            "status":"review_required" if duplicate_docs or duplicate_paragraphs or warnings else "clean"}
+            "status":"review_required" if duplicate_docs or duplicate_substantive or warnings else "clean"}
 
 def audit_conversations(data_path,manifest_path):
     validate_conversation_corpus(data_path,manifest_path)
