@@ -5,10 +5,10 @@
  * - O monitor roda enquanto a página está aberta; não fica ativo com o navegador fechado.
  */
 
-import { RizikBrain } from "./brain.js?v=78";
-import { AutoGuard } from "./autoguard.js?v=78";
-import { GerenciadorDialogo } from "./gerenciador_dialogo.js?v=78";
-import { ErrosADM } from "./erros_adm.js?v=78";
+import { RizikBrain } from "./brain.js?v=84";
+import { AutoGuard } from "./autoguard.js?v=84";
+import { GerenciadorDialogo } from "./gerenciador_dialogo.js?v=84";
+import { ErrosADM } from "./erros_adm.js?v=84";
 
 const K_REPARO = "bach_autoreparo_v1";
 const K_REPARO_BKP = "bach_autoreparo_bkp_v1";
