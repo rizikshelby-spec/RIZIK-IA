@@ -1,49 +1,54 @@
-/* BACH AI — recuperação local de conhecimento (BM25).
- * Não chama provedores externos; cita a origem de cada trecho recuperado.
+/* BACH AI — recuperação híbrida local: BM25 + vetores esparsos lexicais.
+ * Hashing FNV-1a de palavras e n-gramas de caracteres; sem API/modelo externo.
+ * Vetores lexicais não são embeddings neurais e não compreendem sinônimos arbitrários.
  */
 const STOP = new Set(["a","o","as","os","um","uma","de","do","da","dos","das","e","ou","em","no","na","nos","nas","por","para","com","que","como","qual","quais","é","ser","ao","à","se","sua","seu","mais","menos","sobre"]);
-function tokens(value){
- return String(value||"").normalize("NFKC").toLocaleLowerCase("pt-BR")
-  .match(/[\p{L}\p{N}_]+/gu)?.filter(t=>t.length>1&&!STOP.has(t))||[];
+function tokens(value){return String(value||"").normalize("NFKC").toLocaleLowerCase("pt-BR").match(/[\p{L}\p{N}_]+/gu)?.filter(t=>t.length>1&&!STOP.has(t))||[];}
+function hashFeature(value){
+ let h=2166136261;
+ for(const byte of new TextEncoder().encode(value)){h^=byte;h=Math.imul(h,16777619)>>>0;}
+ return String(h>>>0);
+}
+function vectorFeatures(value){
+ const counts=new Map(),words=String(value||"").normalize("NFKC").toLocaleLowerCase("pt-BR").match(/[\p{L}\p{N}_]+/gu)||[];
+ const add=k=>counts.set(k,(counts.get(k)||0)+1);
+ for(const word of words){if(word.length<2)continue;add("w:"+word);const padded="^"+word+"$";for(const n of [3,4,5])for(let i=0;i<=padded.length-n;i++)add("c:"+padded.slice(i,i+n));}
+ return counts;
+}
+function queryVector(value,data){
+ const counts=vectorFeatures(value),df=data.vector_document_frequency||{},N=Number(data.document_count)||data.documents.length,raw=new Map();
+ for(const [feature,tf] of counts){const key=hashFeature(feature),idf=Math.log(1+(N+1)/((Number(df[key])||0)+1))+1;raw.set(key,(1+Math.log(tf))*idf);}
+ const norm=Math.sqrt([...raw.values()].reduce((s,v)=>s+v*v,0));if(norm)for(const [k,v] of raw)raw.set(k,v/norm);return raw;
 }
 let indexPromise=null;
 async function load(options={}){
  const url=new URL(options.indexUrl||"./rag/index.json",document.baseURI);
- if(!indexPromise||options.reload) indexPromise=fetch(url,{cache:options.reload?"no-store":"default"}).then(r=>{
-  if(!r.ok)throw new Error("Índice de conhecimento BACH não encontrado.");
-  return r.json();
- }).then(data=>{
-  if(data.schema_version!==1||data.algorithm!=="bm25-local-v1"||!Array.isArray(data.documents))
-   throw new Error("Formato do índice RAG incompatível.");
-  return data;
+ if(!indexPromise||options.reload)indexPromise=fetch(url,{cache:options.reload?"no-store":"default"}).then(r=>{if(!r.ok)throw new Error("Índice de conhecimento BACH não encontrado.");return r.json();}).then(data=>{
+  const validV1=data.schema_version===1&&data.algorithm==="bm25-local-v1";
+  const validV2=data.schema_version===2&&data.algorithm==="bm25-hash-vector-v1"&&data.vectorizer==="word-char-ngram-fnv1a-tfidf-v1";
+  if((!validV1&&!validV2)||!Array.isArray(data.documents))throw new Error("Formato do índice RAG incompatível.");return data;
  }).catch(err=>{indexPromise=null;throw err;});
  return indexPromise;
 }
 function searchIndex(data,query,options={}){
- const terms=tokens(query); if(!terms.length)return [];
- const docs=data.documents,df=data.document_frequency||{},N=docs.length;
- const k1=Number(data.k1)||1.5,b=Number(data.b)||0.75,avg=Number(data.average_length)||1;
- const unique=[...new Set(terms)];
- const results=[];
+ const terms=tokens(query);if(!terms.length)return [];
+ const docs=data.documents,df=data.document_frequency||{},N=docs.length,k1=Number(data.k1)||1.5,b=Number(data.b)||0.75,avg=Number(data.average_length)||1;
+ const unique=[...new Set(terms)],qVector=data.schema_version===2?queryVector(query,data):null,results=[];
  for(const doc of docs){
   const freq=new Map();for(const t of doc.terms||[])freq.set(t,(freq.get(t)||0)+1);
-  let score=0;
-  for(const term of unique){
-   const f=freq.get(term)||0;if(!f)continue;
-   const n=Number(df[term])||0;
-   const idf=Math.log(1+(N-n+0.5)/(n+0.5));
-   score+=idf*(f*(k1+1))/(f+k1*(1-b+b*(Number(doc.length)||1)/avg));
-  }
-  if(score>0)results.push({score,doc});
+  let bm25=0;
+  for(const term of unique){const f=freq.get(term)||0;if(!f)continue;const n=Number(df[term])||0,idf=Math.log(1+(N-n+0.5)/(n+0.5));bm25+=idf*(f*(k1+1))/(f+k1*(1-b+b*(Number(doc.length)||1)/avg));}
+  let cosine=0;if(qVector&&doc.vector)for(const [key,value] of qVector)cosine+=value*(Number(doc.vector[key])||0);
+  if(bm25>0||cosine>0)results.push({bm25,cosine,doc});
  }
- results.sort((a,b)=>b.score-a.score);
- return results.slice(0,Math.max(1,Math.min(10,Number(options.limit)||5))).map(({score,doc})=>({
-  score:Number(score.toFixed(5)),text:doc.text,source:{
-   id:doc.source_id,title:doc.source_title,author:doc.source_author,
-   license:doc.source_license,path:doc.path,chunk:doc.chunk
-  }
+ const maxBM25=Math.max(0,...results.map(x=>x.bm25));
+ const score=x=>data.schema_version===2?0.58*x.cosine+0.42*(maxBM25?x.bm25/maxBM25:0):x.bm25;
+ results.sort((a,b)=>score(b)-score(a));
+ return results.slice(0,Math.max(1,Math.min(10,Number(options.limit)||5))).map(x=>({
+  score:Number(score(x).toFixed(5)),lexicalScore:Number(x.bm25.toFixed(5)),vectorScore:Number(x.cosine.toFixed(5)),
+  text:x.doc.text,source:{id:x.doc.source_id,title:x.doc.source_title,author:x.doc.source_author,license:x.doc.source_license,path:x.doc.path,chunk:x.doc.chunk}
  }));
 }
 async function search(query,options={}){const data=await load(options);return searchIndex(data,query,options);}
 function clearCache(){indexPromise=null;}
-export const BACHKnowledge={load,search,searchIndex,clearCache};
+export const BACHKnowledge={load,search,searchIndex,clearCache,vectorFeatures,queryVector};
