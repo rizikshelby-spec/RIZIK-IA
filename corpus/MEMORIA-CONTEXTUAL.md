@@ -1,18 +1,14 @@
-# Memória contextual de longo prazo
+# Memória contextual e episódica BACH
 
-`memoria_contextual.js` não cria um segundo banco de dados. Ele organiza, para o modelo generativo, lembranças já guardadas pelo `RizikBrain` no armazenamento local do navegador.
+A memória contextual organiza dados já guardados voluntariamente no RizikBrain local. A camada episódica arquiva seletivamente itens do fio da sessão quando há sinais explícitos de projeto, decisão, plano, meta, implementação, correção ou preferência.
 
-## O que pode entrar no contexto
-- Nome e preferências já registradas no perfil.
-- Projetos já registrados.
-- Notas e exemplos aprendidos que tenham relevância para a pergunta atual.
-- Os últimos itens do fio da conversa na sessão atual.
+## Como funciona
+- Perfil e notas permanecem no armazenamento local existente.
+- Episódios são deduplicados e guardados em `localStorage`, limitados aos 120 mais recentes.
+- A recuperação usa sobreposição lexical simples com a pergunta atual; não é busca semântica por embeddings.
+- A camada não guarda toda mensagem nem gera treinamento automático.
+- Itens com sinais de credenciais ou termos sensíveis são descartados.
+- `BACHMemory.listEpisodes()` lista episódios; `BACHMemory.clearEpisodes()` apaga somente o arquivo episódico.
 
 ## Privacidade e limites
-- A memória permanece no armazenamento local do navegador.
-- O módulo não envia dados para APIs nem aprende silenciosamente com toda mensagem.
-- Segredos com formatos comuns de tokens/chaves são filtrados.
-- A recuperação é lexical/heurística; uma lembrança pode ser irrelevante e o modelo deve tratá-la como contexto, não como verdade infalível.
-- Limpar os dados do site pode apagar a memória local. Faça exportação/backup antes de limpar o armazenamento.
-
-A memória contextual só melhora respostas quando um checkpoint próprio estiver carregado e a geração local for efetivamente executada.
+Os episódios ficam no navegador e podem ser apagados ao limpar os dados do site. Não são enviados a APIs. O filtro é heurístico e não garante detecção de todo dado sensível; evite guardar informações confidenciais. A memória melhora continuidade, mas não altera os pesos do Transformer.
