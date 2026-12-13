@@ -20,7 +20,7 @@ function label(){const c=loadPrefs();return "BACHGPT próprio ("+(modelReady?"ca
 function getWorker(){
  if(typeof Worker==="undefined")return null;
  if(worker)return worker;
- worker=new Worker(new URL("./bach_worker.js?v=6",import.meta.url),{type:"module"});
+ worker=new Worker(new URL("./bach_worker.js?v=7",import.meta.url),{type:"module"});
  worker.onmessage=event=>{
   const msg=event.data||{},job=pending.get(msg.id);if(!job)return;
   if(msg.kind==="token"){job.onToken?.(msg.token);return;}
