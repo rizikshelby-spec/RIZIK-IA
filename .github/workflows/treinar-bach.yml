@@ -1,5 +1,9 @@
 name: Treinar Rede Neural BACH AI
 
+concurrency:
+  group: bach-neural-training-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: [main]
