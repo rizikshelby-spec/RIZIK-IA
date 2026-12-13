@@ -1647,3 +1647,10 @@ LIMITES E PRÓXIMOS TESTES
 - Ainda não existe detecção geral de conteúdo obsoleto, supersessão, conflito documental ou validade no tempo-alvo.
 - A busca BM25 é lexical; uma boa posição não demonstra suporte factual, e uma citação não demonstra que a resposta está correta.
 - O próximo benchmark precisa incluir documentos versionados, fatos conflitantes, datas de vigência, perguntas temporais e respostas que devem abster-se quando a fonte for insuficiente.
+
+
+CORREÇÃO DE PRIVACIDADE DO DST APÓS TESTE DE REGRESSÃO
+- O teste de carga legada mostrou que filtrar apenas o campo sensível poderia manter um frame de histórico incompleto, preservando entidade/listas de um frame cujo assunto continha PII.
+- A política foi fortalecida: se qualquer campo textual de um frame da pilha contiver dado sensível, o frame inteiro é descartado. Isso evita reconstituir contexto parcial de uma conversa que continha informação privada.
+- Campos do estado corrente continuam sendo saneados individualmente, para permitir que assunto seguro sobreviva quando apenas a cidade ou pergunta aberta estiver contaminada.
+- O CI precisa validar o novo comportamento no commit e68ad9619595670744a050e1fb86ba400552c17b; o resultado ainda não deve ser presumido.
