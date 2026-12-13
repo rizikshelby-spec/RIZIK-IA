@@ -209,6 +209,12 @@ function desconhecido(t = "", ctx = {}) {
     return "Você tem razão — acabei perdendo o fio do diálogo ali. Manda direto o assunto ou pergunta que você quer conversar agora que eu sigo certinho!";
   }
 
+  const saudacaoInicial = /^(?:oi|ola|opa|e ai|bom dia|boa tarde|boa noite)\\b/.test(n);
+  const contemPerguntaEspecifica = /\\b(o que|quem|qual|como funciona|onde|quando|porque|por que|quanto|pesquisa|ajuda|explica|ensina)\\b/.test(n);
+  if (saudacaoInicial && !contemPerguntaEspecifica) {
+    return "Olá! Estou aqui. O que você gostaria de conversar?";
+  }
+
   if (/\b(?:voce|bach)\b/.test(n) && /\b(o que|quem|qual|como|serve)\b/.test(n)) {
     return "Sou a **BACH AI** 🧠 — sua assistente inteligente própria! Posso conversar, pesquisar na web, criar apps (`/app`), revisar códigos (`/revisar`) e me auto-auditar (`/evoluir`).";
   }
