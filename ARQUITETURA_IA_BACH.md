@@ -249,3 +249,11 @@ Limite importante: esta etapa é um adaptador determinístico, não um LLM gener
 - A geração normal recusa checkpoints não treinados; somente testes podem usar \`allowUntrained: true\`.
 - Não existe pipeline de backpropagation/otimizador, conjunto de pesos treinados ou integração no chat. O status da BACH continua informando que não há LLM generativo carregado.
 - Novo teste verifica logits finitos, máscara causal contra vazamento de tokens futuros, contexto anterior, serialização, geração determinística e bloqueio de checkpoint não treinado.
+
+
+## Curadoria local do corpus de pré-treinamento
+- Adicionado \`scripts/preparar_corpus_bach.mjs\`: valida registros com origem, URL opcional, licença explicitamente aprovada, revisão de dados pessoais e idioma; rejeita segredos/PII evidente; deduplica texto normalizado.
+- Divide por \`sourceDocumentId\`, garantindo que chunks do mesmo documento permaneçam no mesmo conjunto de treino, validação ou teste.
+- A separação é determinística pela seed e gera hashes por partição, hash do dataset e manifesto de proveniência.
+- Não baixa dados, não envia conteúdo a serviços remotos e não altera pesos. O CLI recebe JSONL local e escreve train/validation/test, manifesto e rejeitados.
+- Novo teste cobre consentimento/licença, PII, segredos, URL insegura, duplicatas, splits sem vazamento e determinismo.
