@@ -33,7 +33,7 @@ function criarRede() {
   for (let i = 0; i < W1.length; i++) W1[i] = (rnd() * 2 - 1) * escala1;
   for (let i = 0; i < W2.length; i++) W2[i] = (rnd() * 2 - 1) * escala2;
 
-  return { W1, b1, W2, b2, epochs: 0, acc: 0, trainAcc: null, validationAcc: null, testAcc: null, testSamples: 0, source: "bach-neural-4.0", extraSamples: [] };
+  return { W1, b1, W2, b2, epochs: 0, acc: 0, trainAcc: null, validationAcc: null, testAcc: null, testMacroF1: null, trainMacroF1: null, validationMacroF1: null, testSamples: 0, source: "bach-neural-4.0", extraSamples: [] };
 }
 
 let net = criarRede();
@@ -125,6 +125,9 @@ function treinarLote(amostras = BASE_TREINO, epocas = 30, lr = 0.08) {
   net.trainAcc = net.acc / 100;
   net.validationAcc = null;
   net.testAcc = null;
+  net.testMacroF1 = null;
+  net.trainMacroF1 = null;
+  net.validationMacroF1 = null;
   net.testSamples = 0;
   salvarLocal();
   return { loss: Number(lastLoss.toFixed(4)), acc: net.acc, total: tudo.length };
@@ -137,7 +140,7 @@ function salvarLocal() {
       v: 3,
       epochs: net.epochs,
       acc: net.acc,
-      trainAcc: net.trainAcc, validationAcc: net.validationAcc, testAcc: net.testAcc, testSamples: net.testSamples,
+      trainAcc: net.trainAcc, validationAcc: net.validationAcc, testAcc: net.testAcc, testMacroF1: net.testMacroF1, trainMacroF1: net.trainMacroF1, validationMacroF1: net.validationMacroF1, testSamples: net.testSamples,
       featureSpec: FEATURE_SPEC,
       source: net.source,
       extraSamples: (net.extraSamples || []).slice(-120),
@@ -184,6 +187,9 @@ function carregarPayload(obj, sourceLabel) {
   net.trainAcc = Number.isFinite(obj.trainAcc) ? obj.trainAcc : null;
   net.validationAcc = Number.isFinite(obj.validationAcc) ? obj.validationAcc : null;
   net.testAcc = Number.isFinite(obj.testAcc) ? obj.testAcc : null;
+  net.testMacroF1 = Number.isFinite(obj.testMacroF1) ? obj.testMacroF1 : null;
+  net.trainMacroF1 = Number.isFinite(obj.trainMacroF1) ? obj.trainMacroF1 : null;
+  net.validationMacroF1 = Number.isFinite(obj.validationMacroF1) ? obj.validationMacroF1 : null;
   net.testSamples = Number.isFinite(obj.testSamples) ? Math.max(0, Math.round(obj.testSamples)) : 0;
   net.source = String(sourceLabel || obj.source || "pesos-carregados").replace(/[<>"'`]/g, "").slice(0, 40);
   net.extraSamples = filtrarAmostras(obj.extraSamples);
@@ -256,6 +262,7 @@ function comando(raw) {
       "• Acurácia de treino: **" + (Number.isFinite(net.trainAcc) ? (net.trainAcc * 100).toFixed(1) + "%" : "não disponível") + "**\n" +
       "• Acurácia de validação: **" + (Number.isFinite(net.validationAcc) ? (net.validationAcc * 100).toFixed(1) + "%" : "não disponível") + "**\n" +
       "• Acurácia de teste independente: **" + (Number.isFinite(net.testAcc) ? (net.testAcc * 100).toFixed(1) + "%" : "não disponível") + "**\n" +
+      "• Macro-F1 de teste: **" + (Number.isFinite(net.testMacroF1) ? net.testMacroF1.toFixed(3) : "não disponível") + "**\n" +
       "• Exemplos de teste: **" + (net.testSamples || 0) + "**\n" +
       "• Exemplos aprendidos na sessão: **" + (net.extraSamples?.length || 0) + "**\n\n" +
       "Comandos:\n• `/neural testar sua frase aqui`\n• `/neural treinar`\n• `/neural ensinar Roii tudo bem? => saudacao`";
