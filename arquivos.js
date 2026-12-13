@@ -12,6 +12,7 @@ const PROIBIDAS = new Set(["__proto__", "constructor", "prototype"]);
 const MAX_TEXTO_BYTES = 5 * 1024 * 1024;
 const MAX_IMAGEM_BYTES = 25 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 120 * 1024 * 1024;
+const MAX_AUDIO_BYTES = 50 * 1024 * 1024;
 const MAX_ARQUIVO_CHARS = 500000;
 const MAX_ITENS_IDB = 200;
 
@@ -523,6 +524,24 @@ async function lerMidia(file, passo = () => {}) {
         (temTexto
           ? "\n\n📝 Texto encontrado na imagem:\n“" + textoLido.slice(0, 1500) + (textoLido.length > 1500 ? "…" : "") + "”"
           : "\n\nℹ️ Não detectei texto legível nessa imagem (apenas elementos visuais).")
+    };
+  }
+
+  if (file.type.startsWith("audio/") || /\\.(mp3|m4a|aac|wav|ogg|oga|opus|webm|flac)$/i.test(file.name || "")) {
+    if (file.size > MAX_AUDIO_BYTES) throw new Error("Áudio grande demais (limite de 50 MB).");
+    passo("🎧 Verificando o áudio...");
+    const url = URL.createObjectURL(file);
+    const audio = document.createElement("audio");
+    audio.preload = "metadata";
+    audio.src = url;
+    try { await esperar(audio, "loadedmetadata", 15000); }
+    catch (e) { URL.revokeObjectURL(url); throw e; }
+    const duracao = Number.isFinite(audio.duration) ? fmt(audio.duration) : "desconhecida";
+    return {
+      tipo: "audio", pasta: "Áudios", preview: { url, kind: "audio" },
+      resumo: "🎧 Áudio recebido: " + (file.type || "formato reconhecido pelo navegador") +
+        ", " + (kb > 1024 ? (kb / 1024).toFixed(1) + " MB" : kb + " KB") +
+        ", duração " + duracao + ".\n\nO arquivo pode ser reproduzido aqui. A BACH ainda não transcreve áudio anexado localmente; não vou inventar uma transcrição."
     };
   }
 
