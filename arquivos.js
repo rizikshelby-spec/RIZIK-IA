@@ -420,15 +420,24 @@ function formatarResultadosRAG(hits, opcoes = {}) {
     catch { return "data de armazenamento não registrada"; }
   };
   const linhas = hits.slice(0, 10).map((h, i) => {
-    const pasta = limparRotuloRAG(h?.pasta || "Textos", 60);
-    const arquivo = limparRotuloRAG(h?.arquivo || "arquivo sem nome", 100);
+    const nomeOriginal = String(h?.arquivo || "");
+    // Reidrata metadados pelo nome canônico salvo; nunca tenta inferir ID/pasta a partir do trecho.
+    const arquivoLocal = nomeOriginal
+      ? obterTodos().find(item => normNome(item.nome) === normNome(nomeOriginal))
+      : null;
+    const pasta = limparRotuloRAG(arquivoLocal?.pasta || h?.pasta || "Textos", 60);
+    const arquivo = limparRotuloRAG(arquivoLocal?.nome || h?.arquivo || "arquivo sem nome", 100);
     const score = Number.isFinite(h?.score) ? h.score.toFixed(2) : "indisponível";
     const faixa = Number.isInteger(h?.inicioCaracter) && Number.isInteger(h?.fimCaracter) &&
       h.fimCaracter >= h.inicioCaracter
       ? "caracteres " + h.inicioCaracter + "–" + h.fimCaracter
       : "posição não registrada";
-    const fonteId = h?.arquivoId ? "fonte " + limparRotuloRAG(h.arquivoId, 80) : "fonte sem ID";
-    const referencia = "[" + fonteId + " • " + faixa + " • " + formatarDataGuardado(h?.guardadoEm) + "]";
+    const idFonte = h?.arquivoId || arquivoLocal?.id;
+    const fonteId = idFonte ? "fonte " + limparRotuloRAG(idFonte, 80) : "fonte sem ID";
+    const dataGuardado = Number.isFinite(h?.guardadoEm) && h.guardadoEm > 0
+      ? h.guardadoEm
+      : arquivoLocal?.em;
+    const referencia = "[" + fonteId + " • " + faixa + " • " + formatarDataGuardado(dataGuardado) + "]";
     const trecho = String(h?.trecho || "").slice(0, limite);
     const risco = Boolean(h?.riscoInstrucao?.suspeita);
     return (i + 1) + ". **" + pasta + "/" + arquivo + "** (relevância lexical " + score + ")\n" +
