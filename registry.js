@@ -152,7 +152,7 @@ function moduleCommand(text, context = {}) {
   const m = raw.match(/^\/modulo\s+([a-z0-9-]+)\s+(on|off|ligar|desligar)$/i);
   if (!m) return null;
 
-  if (context.modoCriador === false) {
+  if (context.modoCriador !== true) {
     return "🔒 O comando `/modulo` é exclusivo do modo administrador.";
   }
 
@@ -319,7 +319,7 @@ function handle(text, context = {}) {
   }
 
   if (/^\/rollback$/i.test(rawOriginal)) {
-    if (context.modoCriador === false) {
+    if (context.modoCriador !== true) {
       return { texto: "🔒 O comando `/rollback` é exclusivo do modo administrador.", origem: "🔒 adm" };
     }
     const rb = AutoGuard.rollback();
