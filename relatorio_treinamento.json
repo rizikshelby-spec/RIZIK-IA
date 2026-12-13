@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-13T06:30:11.308Z",
+  "updatedAt": "2026-12-13T06:30:33.680Z",
   "seed": 20261213,
   "featureSpec": "bach-hash-ngram-384-v1",
   "splitVersion": "stratified-holdout-v1",
@@ -43,6 +43,250 @@
     "train": 0.011543,
     "validation": 0.500062,
     "test": 0.678327
+  },
+  "perClassTrain": {
+    "saudacao": {
+      "support": 25,
+      "tp": 25,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "accuracy": 1
+    },
+    "habilidades": {
+      "support": 25,
+      "tp": 25,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "accuracy": 1
+    },
+    "pesquisa": {
+      "support": 27,
+      "tp": 27,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "accuracy": 1
+    },
+    "criar_app": {
+      "support": 22,
+      "tp": 22,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "accuracy": 1
+    },
+    "termux_dev": {
+      "support": 24,
+      "tp": 24,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "accuracy": 1
+    },
+    "reclamacao": {
+      "support": 26,
+      "tp": 26,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "accuracy": 1
+    },
+    "humor_jogo": {
+      "support": 22,
+      "tp": 22,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "accuracy": 1
+    },
+    "utilidades": {
+      "support": 24,
+      "tp": 24,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "accuracy": 1
+    },
+    "traducao_texto": {
+      "support": 22,
+      "tp": 22,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "accuracy": 1
+    },
+    "recomendacao": {
+      "support": 20,
+      "tp": 20,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "accuracy": 1
+    },
+    "memoria_eu": {
+      "support": 21,
+      "tp": 21,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "accuracy": 1
+    },
+    "conversa_geral": {
+      "support": 24,
+      "tp": 24,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "accuracy": 1
+    }
+  },
+  "perClassValidation": {
+    "saudacao": {
+      "support": 6,
+      "tp": 5,
+      "fp": 1,
+      "fn": 1,
+      "precision": 0.8333,
+      "recall": 0.8333,
+      "f1": 0.8333,
+      "accuracy": 0.8333
+    },
+    "habilidades": {
+      "support": 6,
+      "tp": 6,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "accuracy": 1
+    },
+    "pesquisa": {
+      "support": 6,
+      "tp": 6,
+      "fp": 1,
+      "fn": 0,
+      "precision": 0.8571,
+      "recall": 1,
+      "f1": 0.9231,
+      "accuracy": 1
+    },
+    "criar_app": {
+      "support": 6,
+      "tp": 5,
+      "fp": 3,
+      "fn": 1,
+      "precision": 0.625,
+      "recall": 0.8333,
+      "f1": 0.7143,
+      "accuracy": 0.8333
+    },
+    "termux_dev": {
+      "support": 6,
+      "tp": 4,
+      "fp": 0,
+      "fn": 2,
+      "precision": 1,
+      "recall": 0.6667,
+      "f1": 0.8,
+      "accuracy": 0.6667
+    },
+    "reclamacao": {
+      "support": 6,
+      "tp": 4,
+      "fp": 3,
+      "fn": 2,
+      "precision": 0.5714,
+      "recall": 0.6667,
+      "f1": 0.6154,
+      "accuracy": 0.6667
+    },
+    "humor_jogo": {
+      "support": 6,
+      "tp": 6,
+      "fp": 1,
+      "fn": 0,
+      "precision": 0.8571,
+      "recall": 1,
+      "f1": 0.9231,
+      "accuracy": 1
+    },
+    "utilidades": {
+      "support": 6,
+      "tp": 5,
+      "fp": 0,
+      "fn": 1,
+      "precision": 1,
+      "recall": 0.8333,
+      "f1": 0.9091,
+      "accuracy": 0.8333
+    },
+    "traducao_texto": {
+      "support": 6,
+      "tp": 5,
+      "fp": 1,
+      "fn": 1,
+      "precision": 0.8333,
+      "recall": 0.8333,
+      "f1": 0.8333,
+      "accuracy": 0.8333
+    },
+    "recomendacao": {
+      "support": 6,
+      "tp": 5,
+      "fp": 1,
+      "fn": 1,
+      "precision": 0.8333,
+      "recall": 0.8333,
+      "f1": 0.8333,
+      "accuracy": 0.8333
+    },
+    "memoria_eu": {
+      "support": 6,
+      "tp": 6,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "accuracy": 1
+    },
+    "conversa_geral": {
+      "support": 6,
+      "tp": 3,
+      "fp": 1,
+      "fn": 3,
+      "precision": 0.75,
+      "recall": 0.5,
+      "f1": 0.6,
+      "accuracy": 0.5
+    }
   },
   "perClassTest": {
     "saudacao": {
@@ -164,6 +408,176 @@
       "recall": 0.6667,
       "f1": 0.7273,
       "accuracy": 0.6667
+    }
+  },
+  "confusionMatrixValidation": {
+    "saudacao": {
+      "saudacao": 5,
+      "habilidades": 0,
+      "pesquisa": 0,
+      "criar_app": 0,
+      "termux_dev": 0,
+      "reclamacao": 0,
+      "humor_jogo": 0,
+      "utilidades": 0,
+      "traducao_texto": 0,
+      "recomendacao": 0,
+      "memoria_eu": 0,
+      "conversa_geral": 1
+    },
+    "habilidades": {
+      "saudacao": 0,
+      "habilidades": 6,
+      "pesquisa": 0,
+      "criar_app": 0,
+      "termux_dev": 0,
+      "reclamacao": 0,
+      "humor_jogo": 0,
+      "utilidades": 0,
+      "traducao_texto": 0,
+      "recomendacao": 0,
+      "memoria_eu": 0,
+      "conversa_geral": 0
+    },
+    "pesquisa": {
+      "saudacao": 0,
+      "habilidades": 0,
+      "pesquisa": 6,
+      "criar_app": 0,
+      "termux_dev": 0,
+      "reclamacao": 0,
+      "humor_jogo": 0,
+      "utilidades": 0,
+      "traducao_texto": 0,
+      "recomendacao": 0,
+      "memoria_eu": 0,
+      "conversa_geral": 0
+    },
+    "criar_app": {
+      "saudacao": 0,
+      "habilidades": 0,
+      "pesquisa": 0,
+      "criar_app": 5,
+      "termux_dev": 0,
+      "reclamacao": 0,
+      "humor_jogo": 1,
+      "utilidades": 0,
+      "traducao_texto": 0,
+      "recomendacao": 0,
+      "memoria_eu": 0,
+      "conversa_geral": 0
+    },
+    "termux_dev": {
+      "saudacao": 1,
+      "habilidades": 0,
+      "pesquisa": 0,
+      "criar_app": 0,
+      "termux_dev": 4,
+      "reclamacao": 0,
+      "humor_jogo": 0,
+      "utilidades": 0,
+      "traducao_texto": 1,
+      "recomendacao": 0,
+      "memoria_eu": 0,
+      "conversa_geral": 0
+    },
+    "reclamacao": {
+      "saudacao": 0,
+      "habilidades": 0,
+      "pesquisa": 0,
+      "criar_app": 1,
+      "termux_dev": 0,
+      "reclamacao": 4,
+      "humor_jogo": 0,
+      "utilidades": 0,
+      "traducao_texto": 0,
+      "recomendacao": 1,
+      "memoria_eu": 0,
+      "conversa_geral": 0
+    },
+    "humor_jogo": {
+      "saudacao": 0,
+      "habilidades": 0,
+      "pesquisa": 0,
+      "criar_app": 0,
+      "termux_dev": 0,
+      "reclamacao": 0,
+      "humor_jogo": 6,
+      "utilidades": 0,
+      "traducao_texto": 0,
+      "recomendacao": 0,
+      "memoria_eu": 0,
+      "conversa_geral": 0
+    },
+    "utilidades": {
+      "saudacao": 0,
+      "habilidades": 0,
+      "pesquisa": 0,
+      "criar_app": 1,
+      "termux_dev": 0,
+      "reclamacao": 0,
+      "humor_jogo": 0,
+      "utilidades": 5,
+      "traducao_texto": 0,
+      "recomendacao": 0,
+      "memoria_eu": 0,
+      "conversa_geral": 0
+    },
+    "traducao_texto": {
+      "saudacao": 0,
+      "habilidades": 0,
+      "pesquisa": 0,
+      "criar_app": 0,
+      "termux_dev": 0,
+      "reclamacao": 1,
+      "humor_jogo": 0,
+      "utilidades": 0,
+      "traducao_texto": 5,
+      "recomendacao": 0,
+      "memoria_eu": 0,
+      "conversa_geral": 0
+    },
+    "recomendacao": {
+      "saudacao": 0,
+      "habilidades": 0,
+      "pesquisa": 1,
+      "criar_app": 0,
+      "termux_dev": 0,
+      "reclamacao": 0,
+      "humor_jogo": 0,
+      "utilidades": 0,
+      "traducao_texto": 0,
+      "recomendacao": 5,
+      "memoria_eu": 0,
+      "conversa_geral": 0
+    },
+    "memoria_eu": {
+      "saudacao": 0,
+      "habilidades": 0,
+      "pesquisa": 0,
+      "criar_app": 0,
+      "termux_dev": 0,
+      "reclamacao": 0,
+      "humor_jogo": 0,
+      "utilidades": 0,
+      "traducao_texto": 0,
+      "recomendacao": 0,
+      "memoria_eu": 6,
+      "conversa_geral": 0
+    },
+    "conversa_geral": {
+      "saudacao": 0,
+      "habilidades": 0,
+      "pesquisa": 0,
+      "criar_app": 1,
+      "termux_dev": 0,
+      "reclamacao": 2,
+      "humor_jogo": 0,
+      "utilidades": 0,
+      "traducao_texto": 0,
+      "recomendacao": 0,
+      "memoria_eu": 0,
+      "conversa_geral": 3
     }
   },
   "confusionMatrixTest": {
