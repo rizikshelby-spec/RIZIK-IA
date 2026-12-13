@@ -86,9 +86,7 @@ jobs:
       - name: Executar benchmark humano em português
         run: |
           python -m py_compile avaliar_bach.py motor_generativo.py tokenizador_bpe.py
-          python avaliar_bach.py --checkpoint artifacts/model/bach_core.pt \\
-            --tokenizer artifacts/model/tokenizer.json --max-new-tokens 96 \\
-            --temperature 0.7 --top-k 40 --seed 20261213
+          python avaliar_bach.py --checkpoint artifacts/model/bach_core.pt --tokenizer artifacts/model/tokenizer.json --max-new-tokens 96 --temperature 0.7 --top-k 40 --seed 20261213
 
       - name: Guardar relatório para revisão humana
         uses: actions/upload-artifact@v4
