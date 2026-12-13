@@ -428,3 +428,12 @@ PRÓXIMAS ETAPAS DO DEVSTUDIO
 - Gerar patches revisáveis e diff antes de alterar arquivos.
 - Criar runner isolado fora do navegador, com rede desabilitada por padrão, CPU/memória/tempo limitados e filesystem descartável.
 - Criar testes automatizados e snapshots/backup antes de aplicar atualizações.
+
+
+CORREÇÃO DO PRIMEIRO CICLO CI DO DEVSTUDIO
+Data: 13/12/2026
+- A primeira execução identificou um falso positivo no validador de imports: o teste continha o caminho fictício "./missing.js" dentro de uma string de código, e o validador estático também examinou o próprio arquivo de teste.
+- O teste passou a montar o caminho fictício em tempo de execução, preservando o cenário sem parecer um import do próprio script de teste.
+- scripts/validar_bach.mjs agora exige a presença de devstudio.js.
+- .github/workflows/validar-bach.yml agora executa scripts/testar_devstudio.mjs após os testes existentes.
+- A falha foi tratada como melhoria do validador/teste; não foi ocultada nem ignorada.
