@@ -1,0 +1,76 @@
+name: Publicar índice neural compacto da BACH
+
+on:
+  workflow_run:
+    workflows: ["Preparar corpus público da BACH"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: bach-rag-index-publish
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Baixar repositório principal
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Baixar somente o artefato da execução concluída
+        uses: actions/download-artifact@v4
+        with:
+          name: bach-corpus-publico-inicial
+          path: artifact
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Validar formato e compactar índice para publicação
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path("artifact/rag/index.json")
+          if not p.is_file():
+              raise SystemExit("Artefato sem rag/index.json.")
+          data=json.loads(p.read_text(encoding="utf-8"))
+          if data.get("schema_version") != 4 or data.get("algorithm") != "bm25-neural-compact-v1":
+              raise SystemExit("Índice não é o formato neural compacto v4 esperado.")
+          model=data.get("embedding_model") or {}
+          if model.get("encoding") != "int8-base64" or not model.get("vectors_base64"):
+              raise SystemExit("Matriz neural compacta ausente.")
+          if not data.get("documents"):
+              raise SystemExit("Índice sem documentos.")
+          print(json.dumps({"schema":data["schema_version"],"chunks":len(data["documents"]),
+              "vocabulary":len(model.get("vocabulary",[])),"dimension":model.get("dimension"),
+              "raw_bytes":p.stat().st_size},ensure_ascii=False))
+          PY
+          mkdir -p rag
+          gzip -9 -n -c artifact/rag/index.json > rag/index.json.gz
+          gzip -t rag/index.json.gz
+          echo "Índice gzip: $(wc -c < rag/index.json.gz) bytes"
+
+      - name: Publicar índice validado no branch main
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add rag/index.json.gz
+          if git diff --cached --quiet; then
+            echo "O índice publicado já está atualizado."
+            exit 0
+          fi
+          git commit -m "Publica índice neural compacto da BACH"
+          git push origin HEAD:main
