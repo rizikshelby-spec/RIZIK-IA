@@ -30,7 +30,7 @@ assert.equal(BACHCognition.isInstructionTunedManifest({
  architecture:"BACHGPT-byte-bpe-chat-v2",
  initialized_from_pretrained:true,
  training_objective:"assistant-only next-token loss with explicit EOS target",
- eos_token_id:256
+ tokenizer_type:"byte-bpe-v2",vocab_size:257,eos_token_id:256
 }),false,"fine-tuning sem gate e revisão humana não pode entrar no chat");
 assert.equal(BACHCognition.isInstructionTunedManifest({
  architecture:"BACHGPT-byte-bpe-chat-v2",
