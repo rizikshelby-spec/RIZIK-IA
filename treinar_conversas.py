@@ -102,24 +102,26 @@ def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--data",default="corpus_conversas/conversas.jsonl")
     ap.add_argument("--out-dir",default="artifacts/bach-chat")
+    ap.add_argument("--base-dir",default="artifacts/bach-core")
     ap.add_argument("--epochs",type=int,default=30); ap.add_argument("--batch",type=int,default=16)
-    ap.add_argument("--context",type=int,default=256); ap.add_argument("--vocab-size",type=int,default=1024); ap.add_argument("--width",type=int,default=128)
-    ap.add_argument("--layers",type=int,default=4); ap.add_argument("--heads",type=int,default=4)
+    ap.add_argument("--context",type=int,default=None); ap.add_argument("--vocab-size",type=int,default=None)
     ap.add_argument("--lr",type=float,default=2e-4); ap.add_argument("--seed",type=int,default=20261213)
     args=ap.parse_args()
-    if args.epochs<1 or args.batch<1 or args.context<16: raise SystemExit("epochs/batch devem ser positivos e context >= 16.")
+    if args.epochs<1 or args.batch<1: raise SystemExit("epochs e batch devem ser positivos.")
     random.seed(args.seed); torch.manual_seed(args.seed)
     validate_conversation_corpus(args.data,Path(args.data).parent/"fontes.json")
     rows=load_conversations(args.data); train_rows,val_rows,test_rows=split_conversations(rows,args.seed)
-    # BPE é aprendido apenas com diálogos de treino; validação/teste ficam isolados.
-    train_texts=["Usuário:\n"+r["user"]+"\nBACH:\n"+r["assistant"]+"\n" for r in train_rows]
-    tokenizer=ByteBPETokenizer.train(train_texts,vocab_size=args.vocab_size)
-    train=[encode_conversation(r,tokenizer,args.context) for r in train_rows]
-    val=[encode_conversation(r,tokenizer,args.context) for r in val_rows]
-    test=[encode_conversation(r,tokenizer,args.context) for r in test_rows]
     device="cuda" if torch.cuda.is_available() else "cpu"
-    cfg={"vocab_size":tokenizer.vocab_size,"context":args.context,"width":args.width,"layers":args.layers,"heads":args.heads}
-    model=BACHGPT(**cfg).to(device); opt=torch.optim.AdamW(model.parameters(),lr=args.lr,weight_decay=0.1)
+    model,tokenizer,cfg,base_hashes=load_base_model(args.base_dir,device)
+    if args.context is not None and args.context!=cfg["context"]:
+        raise SystemExit(f"context incompatível com o modelo base: {cfg['context']}.")
+    if args.vocab_size is not None and args.vocab_size!=cfg["vocab_size"]:
+        raise SystemExit(f"vocab_size incompatível com o modelo base: {cfg['vocab_size']}.")
+    context=cfg["context"]
+    train=[encode_conversation(r,tokenizer,context) for r in train_rows]
+    val=[encode_conversation(r,tokenizer,context) for r in val_rows]
+    test=[encode_conversation(r,tokenizer,context) for r in test_rows]
+    opt=torch.optim.AdamW(model.parameters(),lr=args.lr,weight_decay=0.1)
     best=float("inf"); best_state=None; patience=0; history=[]
     def evaluate(data):
         model.eval(); values=[]
@@ -132,8 +134,8 @@ def main():
         return sum(loss*n for loss,n in values)/max(1,denom)
     for epoch in range(1,args.epochs+1):
         model.train(); order=list(range(len(train))); random.shuffle(order); losses=[]
-        for start in range(0,len(order),args.batch):
-            idx=order[start:start+args.batch]; x,y,m=batch_examples(train,idx,device)
+        for offset in range(0,len(order),args.batch):
+            idx=order[offset:offset+args.batch]; x,y,m=batch_examples(train,idx,device)
             loss=masked_loss(model,x,y,m); opt.zero_grad(set_to_none=True); loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(),1.0); opt.step(); losses.append(loss.item())
         vl=evaluate(val); tl=sum(losses)/max(1,len(losses))
@@ -158,8 +160,8 @@ def main():
       "test_conversations":len(test_rows),"parameters":sum(p.numel() for p in model.parameters()),
       **cfg,"best_validation_loss":best,"test_loss":test_loss,"device":device,
       "dataset_sha256":digest,"history":history,
-      "warning":"Modelo pequeno; qualidade depende do volume/diversidade do corpus e deve ser avaliada antes da ativação."}
+      "warning":"Fine-tuning herda o pré-treino BACHGPT. Modelo pequeno; qualidade depende de dados humanos diversos e deve ser avaliada antes da ativação."}
     (out/"manifest.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
-    print(json.dumps({k:meta[k] for k in ("train_conversations","validation_conversations","test_conversations","best_validation_loss","test_loss","parameters")},ensure_ascii=False,indent=2))
+    print(json.dumps({k:meta[k] for k in ("train_conversations","validation_conversations","test_conversations","best_validation_loss","test_loss","parameters","initialized_from_pretrained")},ensure_ascii=False,indent=2))
 
 if __name__=="__main__": main()
