@@ -50,6 +50,54 @@ SOURCES = [
         "subject": "agricultura, silvicultura e botânica",
         "ebook_id": 27715, "path": "eucalyptos-e-acacias.txt",
     },
+    {
+        "id": "PG-44540", "title": "Cinco minutos", "author": "José de Alencar",
+        "author_death_year": 1877, "original_publication": 1856,
+        "ebook_id": 44540, "path": "cinco-minutos-alencar.txt",
+        "subject": "literatura brasileira e romance",
+    },
+    {
+        "id": "PG-29040", "title": "Como e porque sou romancista", "author": "José de Alencar",
+        "author_death_year": 1877, "original_publication": 1893,
+        "ebook_id": 29040, "path": "como-e-porque-sou-romancista.txt",
+        "subject": "literatura, autobiografia e escrita",
+    },
+    {
+        "id": "PG-67724", "title": "O Guarany: romance brazileiro, Vol. 1", "author": "José de Alencar",
+        "author_death_year": 1877, "original_publication": 1857,
+        "ebook_id": 67724, "path": "o-guarany-volume-1.txt",
+        "subject": "literatura brasileira e história",
+    },
+    {
+        "id": "PG-38496", "title": "Ubirajara: Lenda Tupi", "author": "José de Alencar",
+        "author_death_year": 1877, "original_publication": 1874,
+        "ebook_id": 38496, "path": "ubirajara-alencar.txt",
+        "subject": "literatura brasileira e cultura indígena",
+    },
+    {
+        "id": "PG-24401", "title": "Viagens na Minha Terra", "author": "Almeida Garrett",
+        "author_death_year": 1854, "original_publication": 1846,
+        "ebook_id": 24401, "path": "viagens-na-minha-terra.txt",
+        "subject": "literatura portuguesa, viagem e sociedade",
+    },
+    {
+        "id": "PG-67535", "title": "Triste Fim de Policarpo Quaresma", "author": "Lima Barreto",
+        "author_death_year": 1922, "original_publication": 1915,
+        "ebook_id": 67535, "path": "triste-fim-policarpo-quaresma.txt",
+        "subject": "literatura brasileira, história e crítica social",
+    },
+    {
+        "id": "PG-69229", "title": "A Falência", "author": "Júlia Lopes de Almeida",
+        "author_death_year": 1934, "original_publication": 1901,
+        "ebook_id": 69229, "path": "a-falencia-julia-lopes.txt",
+        "subject": "literatura brasileira e sociedade",
+    },
+    {
+        "id": "PG-69239", "title": "Era uma vez...", "author": "Júlia Lopes de Almeida",
+        "author_death_year": 1934, "original_publication": 1917,
+        "ebook_id": 69239, "path": "era-uma-vez-julia-lopes.txt",
+        "subject": "literatura infantil brasileira",
+    },
 ]
 
 def download_text(source: dict) -> tuple[str, str]:

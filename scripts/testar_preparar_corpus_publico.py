@@ -35,5 +35,18 @@ class TestPrepararCorpusPublico(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Marcadores de início/fim"):
                 download_text({"ebook_id": 123, "title": "Teste"})
 
+    def test_curated_sources_have_unique_ids_and_paths(self):
+        from preparar_corpus_publico import SOURCES
+        ids = [item["id"] for item in SOURCES]
+        paths = [item["path"] for item in SOURCES]
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertEqual(len(paths), len(set(paths)))
+        self.assertGreaterEqual(len(SOURCES), 15)
+        for item in SOURCES:
+            self.assertGreater(item["author_death_year"], 0)
+            self.assertGreater(item["ebook_id"], 0)
+            self.assertTrue(item["path"].endswith(".txt"))
+            self.assertTrue(item.get("subject"))
+
 if __name__ == "__main__":
     unittest.main()
