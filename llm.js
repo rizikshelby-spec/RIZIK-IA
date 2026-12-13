@@ -1,6 +1,6 @@
-/* BACH AI 7.10 — Motor Nativo 100% Próprio
- * Criada do zero por Rizik — sem modelos ou APIs de IAs externas.
- * Coordena o perfil do motor local (Rede Neural + DST + Inteligência Unificada + Pesquisa Multi-Motores).
+/* BACH AI — Gerenciador do motor de linguagem.
+ * O Transformer BACH Generative Core está em desenvolvimento e treinamento do zero.
+ * Até existir checkpoint treinado + runtime validado, não afirma que gera linguagem.
  */
 
 const K_ENGINE = "bach_engine_prefs_v1";
@@ -48,7 +48,7 @@ function hasModel() {
 
 function label() {
   const c = loadPrefs();
-  return "BACH AI 7.10 (Motor Próprio • " + c.reasoningDepth + ")";
+  return "BACH Generative Core (em construção • " + c.reasoningDepth + ")";
 }
 
 function command(raw) {
@@ -79,17 +79,18 @@ function command(raw) {
   return {
     handled: true,
     secret: false,
-    text: "🧠 **MOTOR PRÓPRIO DA BACH AI**\n" +
-      "• Motor ativo: **BACH AI 7.10 (100% Própria)**\n" +
-      "• Arquitetura: **Rede Neural MLP + Gerenciador de Diálogo (DST) + Memória 3 Camadas + 40 Departamentos + Pesquisa Multi-Motores**\n" +
-      "• Profundidade atual: **`" + c.reasoningDepth + "`**\n" +
-      "• Dependências de IAs externas: **Nenhuma (100% independente)**\n\n" +
-      "Ajuste o ritmo com: `/ia rapido`, `/ia normal` ou `/ia profundo`."
+    text: "🧠 **BACH Generative Core**\n" +
+      "• Estado: **arquitetura e treinador próprios adicionados; checkpoint ainda não treinado**\n" +
+      "• Arquitetura: **Transformer decoder-only causal, com predição do próximo caractere**\n" +
+      "• Treino: **do zero, com corpus autorizado e validação separada**\n" +
+      "• Runtime de inferência no navegador: **próxima etapa; ainda não conectado ao chat**\n" +
+      "• Profundidade configurada: **`" + c.reasoningDepth + "`**\n\n" +
+      "A BACH não chama outro modelo para responder. Ainda não vou apresentar o protótipo como um LLM pronto."
   };
 }
 
 async function generate() {
-  throw new Error("A BACH AI opera exclusivamente com motor próprio local.");
+  throw new Error("BACH Generative Core ainda não possui checkpoint treinado nem runtime de inferência conectado.");
 }
 
 export const LLM = { getConfig, hasModel, label, command, generate, savePrefs };
