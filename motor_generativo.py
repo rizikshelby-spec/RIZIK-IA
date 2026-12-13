@@ -103,15 +103,34 @@ class BACHGPT(nn.Module):
         return self.head(self.norm(x)),presents
     @torch.no_grad()
     def generate(self,idx,max_new_tokens=300,temperature=0.8,top_k=40):
+        """Gera tokens com KV Cache; recompõe a janela somente ao atingir o contexto."""
         self.eval()
-        for _ in range(max_new_tokens):
-            logits,_=self(idx[:,-self.context:])
-            logits=logits[:,-1,:]/max(temperature,0.05)
-            if top_k and top_k<logits.size(-1):
-                vals,inds=torch.topk(logits,top_k); filt=torch.full_like(logits,float("-inf"));filt.scatter_(1,inds,vals);logits=filt
-            probs=F.softmax(logits,dim=-1)
+        if idx.ndim != 2 or idx.shape[0] < 1 or idx.shape[1] < 1:
+            raise ValueError("idx precisa ter formato [batch, sequência] não vazia.")
+        if max_new_tokens < 0:
+            raise ValueError("max_new_tokens não pode ser negativo.")
+        idx=idx[:,-self.context:]
+        if max_new_tokens == 0:
+            return idx
+        logits,cache=self.forward_cached(idx)
+        for step in range(max_new_tokens):
+            next_logits=logits[:,-1,:]/max(float(temperature),0.05)
+            if top_k and 0 < top_k < next_logits.size(-1):
+                vals,inds=torch.topk(next_logits,top_k)
+                filtered=torch.full_like(next_logits,float("-inf"))
+                filtered.scatter_(1,inds,vals)
+                next_logits=filtered
+            probs=F.softmax(next_logits,dim=-1)
             nxt=torch.multinomial(probs,1)
             idx=torch.cat((idx,nxt),dim=1)
+            if step+1 < max_new_tokens:
+                cached_length=cache[0][0].shape[2]
+                if cached_length >= self.context:
+                    # O embedding posicional é relativo à janela: ao deslizá-la,
+                    # reconstruímos o cache com os últimos tokens do contexto.
+                    logits,cache=self.forward_cached(idx[:,-self.context:])
+                else:
+                    logits,cache=self.forward_cached(nxt,cache)
         return idx
 
 def load_docs(folder):
