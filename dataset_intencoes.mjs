@@ -947,13 +947,32 @@ const BASE_BRUTA = [
   ]
 ];
 
+function dadoSensivel(texto) {
+  const s=String(texto||"");
+  return /(?:gh[pousr]_[A-Za-z0-9_]{12,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z_-]{20,})/i.test(s)
+    || /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(s)
+    || /\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/.test(s)
+    || /\b\d{10,11}\b/.test(s)
+    || /\bmeu nome (?:e|é)\s+[a-zà-ÿ]+/i.test(s);
+}
+
+const labelsPorTexto = new Map();
+for (const item of BASE_BRUTA) {
+  if (!Array.isArray(item) || item.length !== 2) continue;
+  const key = norm(item[0]);
+  if (!key) continue;
+  const labels = labelsPorTexto.get(key) || new Set();
+  labels.add(item[1]);
+  labelsPorTexto.set(key, labels);
+}
+const conflitos = new Set([...labelsPorTexto].filter(([,labels]) => labels.size > 1).map(([key]) => key));
 const vistos = new Set();
 export const BASE_TREINO = BASE_BRUTA.filter(item => {
   if (!Array.isArray(item) || item.length !== 2) return false;
   const texto = String(item[0] || "").trim();
   const label = String(item[1] || "").trim();
   const chave = norm(texto);
-  if (texto.length < 3 || texto.length > 280 || !chave || !INTENCOES.includes(label)) return false;
+  if (texto.length < 3 || texto.length > 280 || !chave || !INTENCOES.includes(label) || dadoSensivel(texto) || conflitos.has(chave)) return false;
   if (/(?:gh[pousr]_[A-Za-z0-9_]{12,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z_-]{20,})/i.test(texto)) return false;
   if (/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(texto)) return false;
   const id = label + "|" + chave;
