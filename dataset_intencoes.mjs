@@ -2,7 +2,7 @@
  * Intenções são classes de roteamento; estes exemplos não são corpus de pré-treinamento de linguagem.
  * Dados sensíveis e exemplos duplicados por normalização são descartados.
  */
-import { INTENCOES, norm } from "./neural_core.mjs?v=83";
+import { INTENCOES, norm } from "./neural_core.mjs?v=84";
 
 const BASE_BRUTA = [
   [
