@@ -151,6 +151,33 @@ try {
   const listAnswer = await aguardarTextoEstavel(listReply);
   if (!/vários assuntos/i.test(listAnswer)) failures.push("A lista explícita de temas não foi reconhecida corretamente.");
 
+  // Regressão reportada pelo usuário: escolher "jogo da cobra" depois do menu não pode perder a intenção.
+  const beforeGameMenu = await page.locator("#chat .msg.bot:not(.pensando)").count();
+  await page.locator("#entrada").fill("vamos jogar");
+  await page.locator("#enviar").click();
+  await page.waitForFunction(n => document.querySelectorAll("#chat .msg.bot:not(.pensando)").length > n, beforeGameMenu, { timeout: 45000 });
+  const gameMenu = await aguardarTextoEstavel(page.locator("#chat .msg.bot:not(.pensando)").last());
+  if (!/Escolha um jogo/i.test(gameMenu)) failures.push("A BACH não abriu o menu de jogos após 'vamos jogar'.");
+
+  const beforeSnake = await page.locator("#chat .msg.bot:not(.pensando)").count();
+  await page.locator("#entrada").fill("Jogo da cobra");
+  await page.locator("#enviar").click();
+  await page.waitForFunction(n => document.querySelectorAll("#chat .msg.bot:not(.pensando)").length > n, beforeSnake, { timeout: 45000 });
+  const snakeReply = await aguardarTextoEstavel(page.locator("#chat .msg.bot:not(.pensando)").last());
+  if (!/cobrinha\.html/i.test(snakeReply) || !/<canvas|canvas/i.test(snakeReply) || !/function passo/i.test(snakeReply)) {
+    failures.push("A BACH não gerou o jogo da cobrinha funcional ao receber 'Jogo da cobra'.");
+  }
+
+  // A auditoria não pode declarar o sistema inteiro saudável quando há registros na Central ADM.
+  const auditText = await page.evaluate(async () => {
+    localStorage.setItem("bach_adm_erros_v1", JSON.stringify([{ id: "smoke-audit", entrada: "teste", tipo: "nao-entendeu" }]));
+    const { AutoCorretor } = await import(new URL("./autocorretor.js?v=81", location.href).href);
+    return AutoCorretor.auditarChat([], true);
+  });
+  if (!/registro\(s\) histórico\(s\)/i.test(auditText) || /sistema inteiro livre de falhas/i.test(auditText)) {
+    failures.push("A auditoria continua escondendo registros da Central ADM ou emitindo conclusão saudável indevida.");
+  }
+
   await page.locator("#mic").click();
   const micStatus = (await page.locator("#statusTexto").innerText()).trim();
   if (!micStatus.includes("transcrever sem enviar áudio")) failures.push("O botão de ditado não explicou corretamente o fluxo de transcrição local e privacidade.");
