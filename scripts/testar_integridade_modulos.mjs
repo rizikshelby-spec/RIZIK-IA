@@ -17,7 +17,9 @@ assert.match(index, /id="verBadge"[^>]*>v7\.13/);
 for (const match of index.matchAll(/loadMod\("[^"]+", "\.\/[^"]+\?v=(\d+)"/g)) {
   assert.equal(match[1], "84", "Todos os módulos da entrada devem usar v84");
 }
-const modulos = [...editor.matchAll(/^\s*"([^"]+\.(?:m?js))",?$/gm)].map(m => m[1]);
+const modulos = [...editor.matchAll(/^\s*"([^"]+\.(?:m?js|html?))",?$/gm)].map(m => m[1]);
+const arquivosBackup = [...base.matchAll(/^\s*\["([^"]+\.(?:m?js|html?))",/gm)].map(m => m[1]);
+assert.deepEqual([...modulos].sort(), [...arquivosBackup].sort(), "MODULOS_SITE e ARQUIVOS do backup devem conter exatamente os mesmos módulos");
 const identidades = new Map();
 for (const file of modulos) {
   const source = read(file);
@@ -29,8 +31,6 @@ for (const file of modulos) {
     assert.match(spec, /\?v=84$/, file + " deve importar " + path + " com v84");
   }
 }
-
+assert.equal((index.match(/split\(\/\\r\?\\n\/\)/g) || []).length >= 2, true, "As contagens de linhas devem usar regex de quebra de linha real");
 assert.equal((index.match(/split\(\/\\\\r\?\\\\n\/\)/g) || []).length, 0, "Não pode haver regex de quebra de linha com barras duplicadas");
-assert.match(index, /texto\.split\(\/\\r\?\\n\/\)/);
-assert.match(index, /textoBase\.split\(\/\\r\?\\n\/\)/);
-console.log("OK: imports versionados, inventários completos, MJS aceito, versão visual e contagem de linhas alinhados.");
+console.log("OK: imports versionados em JS/HTML, inventários iguais, MJS aceito, versão visual e contagem de linhas alinhados.");
