@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-13T06:20:13.199Z",
+  "seed": 20261213,
+  "featureSpec": "bach-hash-ngram-384-v1",
+  "splitVersion": "stratified-holdout-v1",
+  "architecture": {
+    "input": 384,
+    "hidden": 64,
+    "outputs": 12,
+    "activation": "tanh",
+    "output": "softmax"
+  },
+  "epochsMax": 150,
+  "epochsRun": 69,
+  "bestEpoch": 44,
+  "earlyStopping": {
+    "patience": 25,
+    "bestValidationLoss": 1.647027
+  },
+  "samples": {
+    "train": 67,
+    "validation": 12,
+    "test": 12,
+    "total": 91
+  },
+  "accuracy": {
+    "train": 1,
+    "validation": 0.3333,
+    "test": 0.25
+  },
+  "loss": {
+    "train": 0.023852,
+    "validation": 1.647027,
+    "test": 2.345226
+  },
+  "perClassTest": {
+    "saudacao": {
+      "total": 1,
+      "corretas": 0,
+      "accuracy": 0
+    },
+    "habilidades": {
+      "total": 1,
+      "corretas": 1,
+      "accuracy": 1
+    },
+    "pesquisa": {
+      "total": 1,
+      "corretas": 0,
+      "accuracy": 0
+    },
+    "criar_app": {
+      "total": 1,
+      "corretas": 1,
+      "accuracy": 1
+    },
+    "termux_dev": {
+      "total": 1,
+      "corretas": 1,
+      "accuracy": 1
+    },
+    "reclamacao": {
+      "total": 1,
+      "corretas": 0,
+      "accuracy": 0
+    },
+    "humor_jogo": {
+      "total": 1,
+      "corretas": 0,
+      "accuracy": 0
+    },
+    "utilidades": {
+      "total": 1,
+      "corretas": 0,
+      "accuracy": 0
+    },
+    "traducao_texto": {
+      "total": 1,
+      "corretas": 0,
+      "accuracy": 0
+    },
+    "recomendacao": {
+      "total": 1,
+      "corretas": 0,
+      "accuracy": 0
+    },
+    "memoria_eu": {
+      "total": 1,
+      "corretas": 0,
+      "accuracy": 0
+    },
+    "conversa_geral": {
+      "total": 1,
+      "corretas": 0,
+      "accuracy": 0
+    }
+  },
+  "dataFingerprint": "1d26a53ddde36f3b40225e1ffe3a9be12c11d6a0f09d96a13e06fd0e550b4d7d",
+  "notes": [
+    "A divisão de validação e teste fica persistida em dataset_holdout.json e nunca entra no treino.",
+    "A acurácia de teste é medida em exemplos separados; o holdout atual ainda é pequeno e não prova generalização ampla.",
+    "O treinamento é classificação supervisionada de intenção, não pré-treinamento de linguagem."
+  ]
+}

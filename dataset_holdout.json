@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "seed": 20261213,
+  "splitVersion": "stratified-holdout-v1",
+  "validation": [
+    [
+      "do que nos falamos desde o inicio",
+      "memoria_eu"
+    ],
+    [
+      "cria um app de pomodoro",
+      "criar_app"
+    ],
+    [
+      "recomenda musicas de sertanejo",
+      "recomendacao"
+    ],
+    [
+      "joga um dado d20",
+      "utilidades"
+    ],
+    [
+      "revisar esse codigo js",
+      "termux_dev"
+    ],
+    [
+      "traduz isso para portugues",
+      "traducao_texto"
+    ],
+    [
+      "vamos jogar forca",
+      "humor_jogo"
+    ],
+    [
+      "quem foi adao e eva",
+      "pesquisa"
+    ],
+    [
+      "no oq vc sabe fazer",
+      "habilidades"
+    ],
+    [
+      "boa noite",
+      "saudacao"
+    ],
+    [
+      "so segue a conversa",
+      "conversa_geral"
+    ],
+    [
+      "para de errar",
+      "reclamacao"
+    ]
+  ],
+  "test": [
+    [
+      "instalar python no termux",
+      "termux_dev"
+    ],
+    [
+      "como se diz obrigado em japones",
+      "traducao_texto"
+    ],
+    [
+      "lembra do comeco da conversa",
+      "memoria_eu"
+    ],
+    [
+      "indica animes bons",
+      "recomendacao"
+    ],
+    [
+      "previsao do tempo em sao paulo",
+      "utilidades"
+    ],
+    [
+      "do que voce entende",
+      "habilidades"
+    ],
+    [
+      "tchau ate mais",
+      "conversa_geral"
+    ],
+    [
+      "cria uma calculadora html",
+      "criar_app"
+    ],
+    [
+      "me fala do sol",
+      "pesquisa"
+    ],
+    [
+      "to bem e vc",
+      "saudacao"
+    ],
+    [
+      "nada a ver isso",
+      "reclamacao"
+    ],
+    [
+      "jogar jogo da velha",
+      "humor_jogo"
+    ]
+  ],
+  "createdAt": "2026-12-13T06:20:12.954Z"
+}
