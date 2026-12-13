@@ -132,3 +132,13 @@ A base foi ampliada para 282 exemplos de treino e holdout independente de 72 exe
 - Consultas de filmes explicitamente recentes agora acrescentam o ano corrente à consulta web quando ele ainda não está presente.
 - Criado `scripts/testar_pesquisa.mjs` para verificar extração/deduplicação de links, bloqueio de hosts locais/privados e detecção básica de código; incluído no workflow de validação.
 - Aguardando resultado do GitHub Actions para confirmar execução dos novos testes. Não declarar aprovação do CI antes do resultado.
+
+
+## Recuperação contextual de conhecimento — 13/12/2026
+- A busca na base local `bach_conhecimento_v2` deixou de usar Jaccard simples com corte fixo de 0,8.
+- Novo ranking combina cobertura ponderada por IDF, Jaccard, correspondência de frase e penalidade para consultas com poucos termos.
+- A recuperação exige relevância mínima de 0,72 e rejeita resultados ambíguos quando os dois melhores registros têm pontuação muito próxima.
+- Consultas atuais, preços, rankings e mudanças continuam fora da memória estática local e devem ir à pesquisa web.
+- Testes adicionados para correspondência relevante, assunto incompatível e mensagem genérica.
+- Cache do módulo `saber.js` atualizado para v82 no index e no import da Mente, evitando carregar a implementação antiga em cache.
+- GitHub Actions: validação concluída com sucesso no commit `503b16e64172308c83afbd68f017872af72d356a`; treinamento também concluiu com sucesso. O deploy iniciado naquele commit foi cancelado por execuções concorrentes; commits seguintes atualizaram os URLs de cache e acionaram nova publicação.
