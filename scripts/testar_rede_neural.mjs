@@ -33,7 +33,7 @@ for(const row of holdout.test){
   assert.equal(valKeys.has(normKey(row)),false,"teste vazou para validação");
 }
 for(const label of INTENCOES){
-  assert.ok(holdout.validation.filter(x=>x[1]===label).length>=3,"poucos exemplos de validação: "+label);
+  assert.ok(holdout.validation.filter(x=>x[1]===label).length >=6,"poucos exemplos de validação: "+label);
   assert.ok(holdout.test.filter(x=>x[1]===label).length>=3,"poucos exemplos de teste: "+label);
 }
 
