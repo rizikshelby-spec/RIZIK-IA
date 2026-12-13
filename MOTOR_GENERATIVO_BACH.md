@@ -29,8 +29,10 @@ python -m pip install -r requirements-motor.txt
 python -m unittest scripts/testar_motor_generativo.py
 ```
 
-## Próxima etapa
-Criar runtime de inferência no navegador (WebGPU com fallback WASM/CPU), conversor seguro do checkpoint para pesos binários compactos, streaming de tokens e testes de qualidade em português. Não ativar respostas geradas aleatoriamente antes de existir um checkpoint treinado e aprovado.
+## Estado atual e próxima etapa
+O runtime de inferência no navegador já existe em `bach_runtime.js`, com ONNX Runtime Web em WASM/CPU, execução em Web Worker, streaming incremental e suporte ao formato KV Cache. O CI do núcleo generativo passou em 13/12/2026, incluindo testes de tokenizer, arquitetura, máscara causal, geração, exportação ONNX e caminho incremental.
+
+Ainda não há checkpoint treinado nem corpus real no repositório. O próximo passo não é inventar respostas nem ligar o motor vazio: é reunir textos próprios/autorizados, preencher `corpus/fontes.json` e `corpus_conversas/fontes.json`, auditar os dados e só então executar os treinamentos. O benchmark no iPhone real continua pendente.
 
 
 ## Treinamento conversacional supervisionado
