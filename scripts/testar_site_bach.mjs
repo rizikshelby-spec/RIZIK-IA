@@ -71,11 +71,11 @@ try {
   let neuralModel = null;
   try {
     neuralModel = await page.evaluate(async () => {
-      const moduleUrl = new URL("./llm.js?v=87", location.href).href;
+      const moduleUrl = new URL("./llm.js?v=88", location.href).href;
       const { LLM } = await import(moduleUrl);
       const manifest = await LLM.loadModel({ baseUrl: "./artifacts/bach-core/" });
       const sample = await LLM.generate("Responda apenas com a palavra OK.", {
-        maxNewTokens: 6, temperature: 0.05, topK: 1
+        maxNewTokens: 24, temperature: 0.05, topK: 1
       });
       return {
         loaded: LLM.hasModel(),
