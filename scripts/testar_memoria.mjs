@@ -1,0 +1,68 @@
+import assert from "node:assert/strict";
+
+class MemoryStorage {
+  #data = new Map();
+  getItem(key) { return this.#data.has(String(key)) ? this.#data.get(String(key)) : null; }
+  setItem(key, value) { this.#data.set(String(key), String(value)); }
+  removeItem(key) { this.#data.delete(String(key)); }
+  clear() { this.#data.clear(); }
+}
+globalThis.localStorage = new MemoryStorage();
+globalThis.sessionStorage = new MemoryStorage();
+
+const { RizikBrain } = await import("../brain.js?v=84");
+
+RizikBrain.remember("userName", "Ana");
+RizikBrain.remember("city", "Nova Esperança");
+assert.equal(RizikBrain.learn("Pergunta de teste", "Resposta de teste"), true);
+assert.equal(RizikBrain.learnSynonym("blz", "beleza"), true);
+const nota = RizikBrain.think("lembre: nota privada de teste");
+assert.equal(nota?.intent, "note");
+RizikBrain.logTopic("projeto de teste");
+RizikBrain.updateSessionState({ lastTopic: "projeto de teste", addEvent: "teste de sessão" });
+
+let status = RizikBrain.getMemoryStatus();
+assert.equal(status.examples, 1);
+assert.equal(status.synonyms, 1);
+assert.equal(status.notes, 1);
+assert.equal(status.facts, 2);
+assert.equal(status.topics, 1);
+assert.equal(status.encryptedAtRest, false);
+
+const pedido = RizikBrain.think("/memoria limpar");
+assert.equal(pedido?.intent, "memoryClearRequest");
+assert.match(pedido.text, /Não apaga o histórico de conversas/i);
+assert.equal(RizikBrain.getMemoryStatus().examples, 1, "solicitar limpeza não pode apagar dados");
+
+const cancelado = RizikBrain.think("/memoria cancelar");
+assert.equal(cancelado?.intent, "memoryClearCancelled");
+assert.equal(RizikBrain.getMemoryStatus().examples, 1, "cancelar deve preservar memória");
+
+const semConfirmacao = RizikBrain.think("/memoria confirmar");
+assert.equal(semConfirmacao?.intent, "memoryClearExpired");
+assert.equal(RizikBrain.getMemoryStatus().examples, 1, "confirmar sem pedido válido não pode apagar dados");
+
+RizikBrain.think("/memoria limpar");
+const apagado = RizikBrain.think("/memoria confirmar");
+assert.equal(apagado?.intent, "memoryCleared");
+status = RizikBrain.getMemoryStatus();
+assert.equal(status.examples, 0);
+assert.equal(status.synonyms, 0);
+assert.equal(status.notes, 0);
+assert.equal(status.facts, 0);
+assert.equal(status.topics, 0);
+assert.equal(status.profileItems, 0);
+assert.equal(status.sessionEvents, 0);
+assert.equal(RizikBrain.recall("userName"), null);
+assert.equal(RizikBrain.getSessionState().lastTopic, "");
+
+const persistido = JSON.parse(localStorage.getItem("rizik_brain_v1"));
+assert.deepEqual(persistido.examples, []);
+assert.deepEqual(persistido.notes, []);
+assert.deepEqual(persistido.facts, {});
+
+const refeito = RizikBrain.think("/memoria status");
+assert.equal(refeito?.intent, "memoryStatus");
+assert.match(refeito.text, /não são criptografados em repouso/i);
+
+console.log("OK: status transparente, confirmação em duas etapas, cancelamento e limpeza limitada à memória central.");
