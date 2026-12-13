@@ -9,6 +9,11 @@ const K_GH_SEARCH = "bach_last_github_search_v1";
 
 import { fundirResultadosBusca } from "./fusao_pesquisa.mjs?v=84";
 import { criarCacheRequisicoes } from "./cache_requisicoes.mjs?v=84";
+import {
+  classificarIntencaoPesquisa,
+  avaliarQualidadeResultados,
+  criarConsultaComplementar
+} from "./pesquisa_adaptativa.mjs?v=84";
 
 const STOP = new Set((
   "a o as os um uma uns umas de do da dos das em no na nos nas por para oara praa com sem que e eh se ao aos " +
@@ -1212,6 +1217,7 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   }
 
   let links = [];
+  const intentPesquisa = classificarIntencaoPesquisa(qn);
   const consultaWeb = info.ehAtualidade ? (queryFinalWeb.includes(anoAtual) ? queryFinalWeb : queryFinalWeb + " " + anoAtual)
     : (info.ehTutorial || info.ehSaudeOuEfeito) ? queryFinalWeb
     : info.ehLancamento ? queryFinalWeb + " data de lancamento"
@@ -1220,17 +1226,22 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
     : (queryFinalWeb.length >= assunto.length ? queryFinalWeb : assunto);
 
   try { links = await web(consultaWeb, progresso); } catch (e) { console.warn("web", e); }
-  if (links.length < 5) {
+  const qualidadeInicial = avaliarQualidadeResultados(links, [...qs]);
+  if (qualidadeInicial.fraco) {
+    progresso("🧭 Primeira busca insuficiente (" + qualidadeInicial.motivo + "); ajustando a consulta sem mudar o assunto...");
     try {
-      const extra = opts.aprofundar
+      const baseExtra = opts.aprofundar
         ? (queryFinalWeb || assunto) + " passo a passo completo dicas"
         : info.ehAtualidade ? assunto + " " + anoAtual
         : info.ehSaudeOuEfeito ? assunto + " o que e"
         : info.ehTutorial ? assunto + " passo a passo"
         : assunto;
-      const mais = await web(extra, progresso);
-      const vistos = new Set(links.map(l => l.url));
-      mais.forEach(l => { if (!vistos.has(l.url)) links.push(l); });
+      const extra = criarConsultaComplementar(baseExtra, intentPesquisa, Number(anoAtual));
+      if (extra && extra !== consultaWeb) {
+        const mais = await web(extra, progresso);
+        const vistos = new Set(links.map(l => l.url));
+        mais.forEach(l => { if (!vistos.has(l.url)) links.push(l); });
+      }
     } catch (e) { console.warn("web2", e); }
   }
 
