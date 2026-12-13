@@ -646,6 +646,10 @@ function ajudaComandos(isAdm) {
     "• `/ia status` • `/ia rapido` • `/ia normal` • `/ia profundo`\n\n" +
     "🛠️ **Apps, Scripts & Termux:**\n" +
     "• `/app pomodoro` (ou `notas`, `gastos`, `cobrinha`, ou qualquer tema) — cria app completo + preview!\n" +
+    "• `/codigo fibonacci` • `/codigo calculadora` • `/codigo chatbot` — gera exemplos copiáveis\n" +
+    "• `/revisar-codigo` — revisa estaticamente o último código recebido, sem executá-lo\n" +
+    "• `/estudar-codigo` — explica os conceitos encontrados no código\n" +
+    "• `/criar-ia tema` — cria protótipo local didático de IA com preview\n" +
     "• `/executar console.log(2+2)` — executa script JS em sandbox seguro\n" +
     "• `/preview <h1>Oi</h1>` — abre app HTML/CSS/JS ao vivo no chat\n" +
     "• `/cadeia 10+5 ; converter 10 km para m` — executa passos em sequência\n" +
