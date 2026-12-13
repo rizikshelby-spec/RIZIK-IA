@@ -254,11 +254,11 @@ let ultimaCadeia = null;
 
 function executarPassosEmCadeia(raw, context = {}) {
   const mode = context.mode || "auto";
-  const ehCmdCadeia = /^\\/cadeia\\b/i.test(raw);
+  const ehCmdCadeia = /^\/cadeia\b/i.test(raw);
   if (mode !== "raciocinio" && !ehCmdCadeia) return null;
 
-  const corpo = raw.replace(/^\\/cadeia\\s*/i, "").trim();
-  const partes = corpo.split(/\\s*;\\s*|\\s+e\\s+depois\\s+/i).map(x => x.trim()).filter(Boolean);
+  const corpo = raw.replace(/^\/cadeia\s*/i, "").trim();
+  const partes = corpo.split(/\s*;\s*|\s+e\s+depois\s+/i).map(x => x.trim()).filter(Boolean);
   if (ehCmdCadeia && partes.length < 2) {
     return { texto: AJUDA_FERRAMENTAS["/cadeia"], origem: "🧠 raciocínio em cadeia" };
   }
