@@ -63,3 +63,28 @@ A BACH continua sendo o produto e a identidade principal. Não declarar que a ML
 
 ## Nota técnica
 Aumentar exemplos, parâmetros de uma MLP ou arquivos JS não equivale a pré-treinar um LLM. SFT, RLHF/DPO e pré-treinamento exigem arquitetura generativa, dados, hardware e avaliações próprias.
+
+
+## Complemento: escala de dados, compute e pós-treinamento
+- Estimativas de 10–15 trilhões de tokens aparecem em discussões sobre modelos de fronteira, mas não são uma especificação universal nem uma informação verificável para todos os modelos. Registrar como faixa ilustrativa, nunca como meta obrigatória da BACH.
+- Fontes de corpus possíveis: Common Crawl, livros licenciados ou domínio público, código com licença compatível, papers e fóruns conforme termos e direitos aplicáveis.
+- Cada ingestão deve registrar origem, licença/termos, data, idioma, domínio, hash, versão, consentimento quando aplicável e política de remoção.
+- Pipeline de curadoria: parsing, detecção de idioma, remoção de boilerplate, deduplicação exata e aproximada, filtros de qualidade, PII, malware e conteúdo ilegal/abusivo, balanceamento por domínio/idioma e amostragem auditável.
+- Dados sintéticos só podem ser incluídos com proveniência, identificação de geração, avaliação de qualidade e testes contra amplificação de erros.
+- Compute: orçamento de GPU/CPU/armazenamento/rede/energia, perfil de memória, throughput, checkpoint, tolerância a falhas, estimativa de custo e benchmark devem preceder qualquer treino. GitHub Actions é CI, não cluster de treinamento de LLM.
+- Transformer: a arquitetura é pública desde 2017. O diferencial de um sistema está também em dados, treinamento, otimização, pós-treinamento, produto e avaliação.
+- Pós-treinamento: SFT com exemplos curados; preferências com comparações humanas e, quando cabível, DPO/RLHF; auto-crítica/Constitutional AI como procedimento verificável, não como consciência ou garantia de correção.
+- Segurança: políticas por risco, testes de jailbreak e prompt injection, classificação antes/depois da geração, proteção de dados, revisão humana para ações críticas e registro de incidentes.
+- Raciocínio: medir correção e custo em benchmarks; não expor rascunhos privados como cadeia de pensamento. Mostrar etapas resumidas e verificações executadas.
+- Contexto: medir tokens reais por tokenizer, truncamento, recuperação e custo; separar janela de contexto de memória persistente.
+- Ferramentas: treino/avaliação de seleção de ferramentas, esquemas tipados, validação de argumentos, sandbox e confirmação para ações irreversíveis.
+- RAG: registrar trecho, URL, título, data, posição, score e motivo de recuperação; avaliar recall@k, precisão, cobertura de citações, fidelidade e abstenção.
+- Produção: métricas de latência p50/p95, disponibilidade, custos, taxa de erro, abuso, limites por usuário e privacidade; escala de milhões não é meta de hosting estático.
+- Avaliação: conjuntos fixos sem vazamento, holdout, regressão por idioma/domínio, avaliações adversariais e revisão humana periódica.
+
+## Referências adicionais
+- Transformer original (NeurIPS 2017): https://research.google/pubs/attention-is-all-you-need/
+- Common Crawl overview: https://commoncrawl.org/overview
+- Common Crawl data formats and access: https://www.commoncrawl.org/get-started
+- Hugging Face TRL: https://huggingface.co/docs/trl/main/index
+- NIST Generative AI Profile: https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-generative-artificial-intelligence
