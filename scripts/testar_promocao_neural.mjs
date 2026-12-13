@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 const { avaliarPromocaoNeural } = await import(new URL("../promocao_neural.mjs", import.meta.url).href);
 
-function metricas({ accuracy = 0.90, macroF1 = 0.90, loss = 0.50, f1 = 0.90, support = 20 } = {}) {
+function metricas({ accuracy = 0.90, macroF1 = 0.90, loss = 0.50, f1 = 0.90, support = 6 } = {}) {
   const perClass = Object.fromEntries(
     Array.from({ length: 12 }, (_, i) => [
       "classe_" + i,
       { support, f1, precision: f1, recall: f1 }
     ])
   );
-  return { total: 100, accuracy, macroF1, loss, perClass };
+  return { total: support * 12, accuracy, macroF1, loss, perClass };
 }
 
 const calibracaoBoa = { ece: 0.08, brier: 0.18 };
@@ -65,7 +65,16 @@ const faltandoClasse = metricas();
 delete faltandoClasse.perClass.classe_7;
 const classeAusente = avaliarPromocaoNeural(faltandoClasse, baseline, calibracaoBoa, calibracaoBoa);
 assert.equal(classeAusente.accepted, false);
-assert.ok(classeAusente.regressions.some(x => x.reason === "missing-or-incompatible-class-metrics"));
+assert.equal(classeAusente.status, "rejected-invalid-candidate", "Ausência de classe invalida suporte independente da candidata.");
+
+const testeNaoPareado = avaliarPromocaoNeural(
+  metricas({ support: 5 }),
+  baseline,
+  calibracaoBoa,
+  calibracaoBoa
+);
+assert.equal(testeNaoPareado.accepted, false);
+assert.equal(testeNaoPareado.status, "rejected-unpaired-baseline", "Comparação com quantidade diferente de exemplos não é pareada.");
 
 const calibracaoRuim = avaliarPromocaoNeural(
   baseline,
