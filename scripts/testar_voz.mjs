@@ -46,6 +46,7 @@ globalThis.window = { speechSynthesis: synthesizer };
 
 const { Voz } = await import("../voz.js?test=tts-fila-resistente");
 assert.equal(Voz.getStats().voiceAvailable, true);
+assert.equal(Voz.getStats().supported, true, "O harness deve fornecer todas as APIs TTS exigidas pelo motor.");
 
 // Desbloqueio não deve ser declarado concluído antes do evento real do browser.
 const antesUnlock = synthesizer.utterances.length;
@@ -64,7 +65,8 @@ assert.equal(synthesizer.utterances.length, antesUnlock + 1, "Desbloqueio conclu
 // Respostas longas são lidas até o limite explícito, sem corte prematuro de 30 frases.
 const botao = { textContent: "🔊 Ouvir", isConnected: true };
 const frases = Array.from({ length: 101 }, (_, i) => "Frase " + i + " " + "palavra ".repeat(10) + ".");
-assert.equal(Voz.ler(frases.join(" "), botao), true);
+const leituraLongaIniciada = Voz.ler(frases.join(" "), botao);
+assert.equal(leituraLongaIniciada, true, "Falha ao iniciar TTS: " + JSON.stringify(Voz.getStats()));
 assert.equal(botao.textContent, "⏹ Parar");
 assert.equal(Voz.getStats().falando, true);
 assert.equal(Voz.getStats().truncated, true, "Fila acima de 100 trechos deve informar truncamento.");
