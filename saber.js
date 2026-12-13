@@ -8,6 +8,7 @@ const KB_KEY = "bach_conhecimento_v2";
 const K_GH_SEARCH = "bach_last_github_search_v1";
 
 import { fundirResultadosBusca } from "./fusao_pesquisa.mjs?v=84";
+import { criarCacheRequisicoes } from "./cache_requisicoes.mjs?v=84";
 
 const STOP = new Set((
   "a o as os um uma uns umas de do da dos das em no na nos nas por para oara praa com sem que e eh se ao aos " +
@@ -274,14 +275,34 @@ function guiaJogoCelular(qn) {
 
 /* ---------- Pesquisa profunda multi-motores ---------- */
 
+const CACHE_REQUISICOES = criarCacheRequisicoes({
+  maxEntradas: 40,
+  maxCaracteres: 1500000
+});
+
+function ttlRequisicao(url) {
+  const u = String(url || "").toLowerCase();
+  // Conteúdo de páginas pode ser reutilizado por alguns minutos; resultados
+  // de busca e catálogos dinâmicos expiram mais rápido.
+  if (u.includes("r.jina.ai/")) return 4 * 60 * 1000;
+  if (/news|search|jikan|temporada|trending/.test(u)) return 60 * 1000;
+  return 5 * 60 * 1000;
+}
+
 async function get(url, ms = 14000, json = false) {
-  const c = new AbortController();
-  const t = setTimeout(() => c.abort(), ms);
-  try {
-    const r = await fetch(url, { signal: c.signal });
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    return json ? await r.json() : await r.text();
-  } finally { clearTimeout(t); }
+  const corpo = await CACHE_REQUISICOES.executar(String(url), async () => {
+    const c = new AbortController();
+    const t = setTimeout(() => c.abort(), ms);
+    try {
+      const r = await fetch(url, { signal: c.signal });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const texto = await r.text();
+      // Não guardar respostas JSON inválidas no cache.
+      if (json) JSON.parse(texto);
+      return texto;
+    } finally { clearTimeout(t); }
+  }, ttlRequisicao(url));
+  return json ? JSON.parse(corpo) : corpo;
 }
 
 const radical = w => {
