@@ -2,13 +2,24 @@ import tempfile, unittest, sys, json
 from pathlib import Path
 from unittest.mock import patch
 import torch
-from motor_generativo import CharTokenizer, BACHGPT
+from motor_generativo import CharTokenizer, BACHGPT, split_documents
 
 class MotorGenerativoTests(unittest.TestCase):
     def test_tokenizer_roundtrip(self):
         text="BACH é uma IA própria.\n"
         tok=CharTokenizer(list(text))
         self.assertEqual(tok.decode(tok.encode(text)),text)
+    def test_document_split_has_three_disjoint_sets(self):
+        docs=[(str(i),"documento "+str(i)) for i in range(7)]
+        train,val,test=split_documents(docs)
+        self.assertEqual(len(train)+len(val)+len(test),7)
+        self.assertGreaterEqual(len(train),1)
+        self.assertGreaterEqual(len(val),1)
+        self.assertGreaterEqual(len(test),1)
+        self.assertTrue(set(x[0] for x in train).isdisjoint(x[0] for x in val))
+        self.assertTrue(set(x[0] for x in train).isdisjoint(x[0] for x in test))
+        self.assertTrue(set(x[0] for x in val).isdisjoint(x[0] for x in test))
+
     def test_forward_and_loss(self):
         model=BACHGPT(vocab_size=32,context=16,width=32,layers=2,heads=4,dropout=0)
         x=torch.randint(0,32,(2,12)); y=torch.randint(0,32,(2,12))
