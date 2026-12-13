@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Executa o benchmark humano do BACH em um checkpoint próprio."""
+"""Executa o benchmark humano e um filtro automatico verificavel da BACH."""
 from __future__ import annotations
-import argparse, json, time
+import argparse, hashlib, json, time
 from datetime import datetime, timezone
 from pathlib import Path
 import torch
 from motor_generativo import BACHGPT, CharTokenizer
 from tokenizador_bpe import ByteBPETokenizer
+from avaliacao.quality_gate import evaluate_report
 
 ROOT=Path(__file__).resolve().parent
 CASES=ROOT/"avaliacao"/"casos.jsonl"
@@ -15,12 +16,21 @@ def load_tokenizer(path: Path):
     raw=json.loads(path.read_text(encoding="utf-8"))
     return ByteBPETokenizer.load(path) if raw.get("type")=="byte-bpe-v1" else CharTokenizer.load(path)
 
+def file_sha256(path: Path):
+    if not path.is_file():
+        return None
+    digest=hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024*1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
 def format_prompt(question: str) -> str:
-    """Usa exatamente os marcadores de diálogo vistos no fine-tuning."""
+    """Usa exatamente os marcadores de dialogo vistos no fine-tuning."""
     return "Usuário:\n" + str(question).strip() + "\nBACH:\n"
 
 def main():
-    ap=argparse.ArgumentParser(description="Benchmark reprodutível do BACH")
+    ap=argparse.ArgumentParser(description="Benchmark reprodutivel do BACH")
     ap.add_argument("--checkpoint",default="artifacts/bach-core/bach_core.pt")
     ap.add_argument("--tokenizer",default="artifacts/bach-core/tokenizer.json")
     ap.add_argument("--max-new-tokens",type=int,default=96)
@@ -35,9 +45,10 @@ def main():
     outdir=ROOT/"avaliacao"/"resultados"; outdir.mkdir(parents=True,exist_ok=True)
     report={"benchmark":"BACH-HUMAN-PT-v1","timestamp_utc":stamp,"cases_total":len(cases),
             "checkpoint":str(checkpoint),"tokenizer":str(tokenizer_path),"seed":args.seed,
-            "max_new_tokens":args.max_new_tokens,"prompt_template":"Usuário:\n{prompt}\nBACH:\n","results":[]}
+            "max_new_tokens":args.max_new_tokens,"prompt_template":"Usuário:\\n{prompt}\\nBACH:\\n","results":[]}
     if not checkpoint.is_file() or not tokenizer_path.is_file():
-        report.update({"status":"skipped_no_checkpoint","reason":"Checkpoint treinado e tokenizer correspondente não encontrados. Nenhuma nota de inteligência foi calculada."})
+        report.update({"status":"skipped_no_checkpoint","reason":"Checkpoint treinado e tokenizer correspondente não encontrados. Nenhuma nota de qualidade foi calculada."})
+        report["quality_gate"]={"passed":False,"reason":"skipped_no_checkpoint","manual_review_required":True}
         target=outdir/f"benchmark-{stamp}.json"; target.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
         print(json.dumps({"status":report["status"],"cases":len(cases),"report":str(target)},ensure_ascii=False))
         return
@@ -51,7 +62,9 @@ def main():
     torch.manual_seed(args.seed)
     report.update({"status":"completed","device":device,"config":cfg,
                    "parameters":sum(p.numel() for p in model.parameters()),
-                   "validation_loss":ckpt.get("validation_loss"),"manual_review_required":True})
+                   "validation_loss":ckpt.get("validation_loss"),"manual_review_required":True,
+                   "model_checkpoint_sha256":file_sha256(checkpoint),
+                   "model_onnx_sha256":file_sha256(checkpoint.with_name("bach_core.onnx"))})
     for case in cases:
         prompt=case["prompt"]; formatted_prompt=format_prompt(prompt); ids=tok.encode(formatted_prompt)
         ids=ids[-cfg["context"]:]
@@ -67,7 +80,11 @@ def main():
             "response":tok.decode(new_ids),"generated_tokens":len(new_ids),
             "elapsed_ms":round(elapsed,2),"tokens_per_second":round(len(new_ids)/(elapsed/1000),2) if elapsed>0 else None,
             "human_score":None,"reviewer_notes":None,"rubric":case["rubric"]})
+    quality=evaluate_report(report)
     target=outdir/f"benchmark-{stamp}.json"
     target.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
-    print(json.dumps({"status":report["status"],"cases":len(report["results"]),"device":device,"report":str(target)},ensure_ascii=False))
+    print(json.dumps({"status":report["status"],"cases":len(report["results"]),
+        "device":device,"quality_gate_passed":quality["passed"],
+        "check_rate":quality["check_rate"],"case_pass_rate":quality["case_pass_rate"],
+        "report":str(target)},ensure_ascii=False))
 if __name__=="__main__": main()
