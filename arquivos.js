@@ -241,46 +241,65 @@ function listar() {
   return out + "\n\nComandos: /abrir nome • /buscar palavra • /rag pergunta • /apagar nome";
 }
 
-function quebrarEmTrechos(texto, tam = 520, overlap = 100) {
+const MAX_RAG_CHUNKS = 2400;
+
+function quebrarEmTrechos(texto, tam = 520, overlap = 100, maxChunks = 180) {
   const s = String(texto || "").trim();
-  if (!s) return [];
-  if (s.length <= tam) return [s];
+  if (!s) return { blocos: [], amostrado: false, total: 0 };
+  const passo = Math.max(1, tam - overlap);
+  const total = s.length <= tam ? 1 : Math.ceil((s.length - tam) / passo) + 1;
+  const limite = Math.max(1, Math.min(MAX_RAG_CHUNKS, Math.floor(maxChunks) || 1));
+  const quantidade = Math.min(total, limite);
+  const posicoes = quantidade === total
+    ? Array.from({ length: total }, (_, i) => i * passo)
+    : Array.from({ length: quantidade }, (_, i) => Math.round(i * (total - 1) / Math.max(1, quantidade - 1)) * passo);
   const blocos = [];
-  let pos = 0;
-  while (pos < s.length && blocos.length < 180) {
-    let fim = Math.min(s.length, pos + tam);
+  for (const inicio of posicoes) {
+    let fim = Math.min(s.length, inicio + tam);
     if (fim < s.length) {
       const quebra = Math.max(s.lastIndexOf("\n", fim), s.lastIndexOf(". ", fim));
-      if (quebra > pos + 180) fim = quebra + 1;
+      if (quebra > inicio + 180) fim = quebra + 1;
     }
-    const trecho = s.slice(pos, fim).trim();
-    if (trecho) blocos.push(trecho);
-    if (fim >= s.length) break;
-    pos = Math.max(pos + 120, fim - overlap);
+    const trecho = s.slice(inicio, fim).trim();
+    if (trecho && !blocos.includes(trecho)) blocos.push(trecho);
   }
-  return blocos;
+  return { blocos, amostrado: total > blocos.length, total };
 }
 
 function buscarRAG(pergunta, limite = 3) {
-  const qTokens = tokensRag(pergunta);
+  const consulta = typeof pergunta === "string" ? pergunta.trim() : "";
+  if (!consulta || consulta.length > 2000) return [];
+  const k = Number.isInteger(limite) ? Math.max(1, Math.min(10, limite)) : 3;
+  const qTokens = tokensRag(consulta);
   if (!qTokens.length) return [];
   const qSet = new Set(qTokens);
   const lista = obterTodos();
+  const fontes = lista
+    .map(arq => ({ arq, fonte: String(arq.texto || arq.resumo || "") }))
+    .filter(item => item.fonte.trim());
+  if (!fontes.length) return [];
+  // Orçamento global: limita o número de trechos processados e distribui a amostragem
+  // uniformemente pelos documentos, incluindo início/meio/fim de arquivos longos.
+  const quotaPorArquivo = Math.max(1, Math.floor(MAX_RAG_CHUNKS / fontes.length));
   const docs = [];
+  let corpusAmostrado = false;
 
-  for (const arq of lista) {
-    const fonte = String(arq.texto || arq.resumo || "");
-    if (!fonte.trim()) continue;
-    const trechos = quebrarEmTrechos(fonte);
+  for (const { arq, fonte } of fontes) {
+    const partes = quebrarEmTrechos(fonte, 520, 100, quotaPorArquivo);
+    corpusAmostrado ||= partes.amostrado;
     const nomeToks = new Set(tokensRag(arq.nome));
-    trechos.forEach((trecho, idx) => {
+    partes.blocos.forEach((trecho, idx) => {
       const toks = tokensRag(trecho);
       if (!toks.length) return;
       const tf = Object.create(null);
       for (const w of toks) tf[w] = (tf[w] || 0) + 1;
-      docs.push({ arquivo: arq.nome, pasta: arq.pasta, trecho, idx, toks, len: toks.length, tf, nomeToks });
+      docs.push({
+        arquivo: arq.nome, pasta: arq.pasta, trecho, idx, toks,
+        len: toks.length, tf, nomeToks, amostrado: partes.amostrado
+      });
     });
   }
+  if (!docs.length) return [];
   if (!docs.length) return [];
 
   const N = docs.length;
@@ -307,7 +326,10 @@ function buscarRAG(pergunta, limite = 3) {
       ranqueado.push({ arquivo: d.arquivo, pasta: d.pasta, trecho: d.trecho, score: Number(score.toFixed(2)), acertos });
     }
   }
-  return ranqueado.sort((a, b2) => b2.score - a.score).slice(0, limite);
+  return ranqueado.sort((a, b2) => b2.score - a.score).slice(0, k).map(item => ({
+    ...item,
+    corpusAmostrado
+  }));
 }
 
 function detectarLang(a) {
@@ -353,8 +375,11 @@ function comando(texto) {
   if (m) {
     const hits = buscarRAG(m[1], 3);
     if (!hits.length) return "🔎 Não encontrei trechos relacionados a “" + m[1].trim() + "” nos seus arquivos.";
+    const avisoAmostragem = hits.some(h => h.corpusAmostrado)
+      ? "\n\n⚠️ Alguns arquivos longos foram amostrados ao longo do conteúdo para manter a busca responsiva. A busca pode não incluir todos os trechos; tente termos alternativos se faltar evidência."
+      : "";
     return "📚 **Trechos mais relevantes nos seus arquivos:**\n\n" +
-      hits.map((h, i) => (i + 1) + ". **" + h.pasta + "/" + h.arquivo + "** (relevância " + h.score + ")\n“" + h.trecho.slice(0, 480) + "”").join("\n\n");
+      hits.map((h, i) => (i + 1) + ". **" + h.pasta + "/" + h.arquivo + "** (relevância " + h.score + ")\n“" + h.trecho.slice(0, 480) + "”").join("\n\n") + avisoAmostragem;
   }
   return null;
 }
