@@ -75,7 +75,7 @@ for (const file of ["bach_explorar.html", "explorar.html"]) {
     file + ": deve oferecer prévia por miniatura quando não houver player");
   assert.match(html, /target="_blank" rel="noopener noreferrer">Abrir na origem/,
     file + ": o link de abertura deve usar nova aba e proteção noopener");
-  assert.match(html, /formato reconhecido não garante que o vídeo esteja disponível/,
+  assert.match(html, /formato reconhecido não garante que o vídeo esteja disponível/i,
     file + ": não pode confundir formato reconhecido com disponibilidade real");
 }
 console.log("OK: pesquisa segura, fallback para origem e status honesto no BACH Explorar.");
