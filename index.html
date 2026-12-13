@@ -309,7 +309,7 @@ textarea#entrada{flex:1;min-width:0;min-height:38px;padding:8px 8px;border:0;bor
   </aside>
 </div>
 
-<input id="seletor" type="file" hidden multiple accept="image/*,video/*,application/pdf,.pdf,.txt,.md,.js,.html,.css,.json,.csv,.py,.xml,.log,.ts,.java,.c,.cpp,.sql,.yml,.yaml">
+<input id="seletor" type="file" hidden multiple accept="image/*,video/*,audio/*,application/pdf,.pdf,.txt,.md,.js,.html,.css,.json,.csv,.py,.xml,.log,.ts,.java,.c,.cpp,.sql,.yml,.yaml">
 <div id="hist"></div>
 <div id="sobre"></div>
 <div id="errosModal"></div>
@@ -1952,9 +1952,12 @@ function imagemParaBase64(file) {
 
 function mostrarPreview(p, nome = "Vídeo enviado") {
   if (!p || !/^blob:/i.test(String(p.url || ""))) return;
-  const d = mk("div", "msg bot"), el = document.createElement(p.kind === "video" ? "video" : "img");
+  const d = mk("div", "msg bot"), el = document.createElement(p.kind === "video" ? "video" : p.kind === "audio" ? "audio" : "img");
   el.src = p.url;
-  if (p.kind === "video") {
+  if (p.kind === "audio") {
+    el.controls = true; el.preload = "metadata"; el.style.cssText = "display:block;width:100%;max-width:520px;margin-top:8px";
+    d.appendChild(el);
+  } else if (p.kind === "video") {
     el.controls = true; el.muted = true; el.playsInline = true;
     d.appendChild(el);
     const btnFull = mk("button", "", "🎬 Abrir no Player Completo (Tela cheia / Pular)");
