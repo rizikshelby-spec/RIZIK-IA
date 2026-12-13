@@ -138,6 +138,7 @@ h2{margin:0;background:linear-gradient(90deg,#fff,var(--accent),var(--accent2));
 footer{flex:none;background:transparent;padding:8px 12px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
 .fwrap{display:flex;align-items:flex-end;gap:6px;width:100%;max-width:800px;margin:0 auto;background:var(--panel);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.14);border-radius:26px;padding:5px 6px;box-shadow:0 8px 28px rgba(0,0,0,.32);transition:border-color .18s ease}
 .fwrap:focus-within{border-color:var(--accent)}
+#colarCodigo{width:38px;height:38px;min-width:38px;padding:0;border-radius:50%;background:rgba(255,255,255,.07);border:1px solid var(--border);color:var(--text);font-size:15px;flex:none}
 input[type=text]{flex:1;min-width:0;padding:11px;border:1px solid var(--border);border-radius:12px;background:rgba(0,0,0,.38);color:#fff;font-size:16px}
 button{padding:10px 15px;border:0;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-weight:bold;cursor:pointer}
 button.stop{background:#c0392b!important}
@@ -244,6 +245,7 @@ textarea#entrada{flex:1;min-width:0;min-height:38px;padding:8px 8px;border:0;bor
 <footer>
   <div class="fwrap">
     <button id="mais" aria-label="Mais opções">+</button>
+    <button id="colarCodigo" type="button" aria-label="Colar código da área de transferência" title="Ler código copiado">📋</button>
     <textarea id="entrada" rows="1" enterkeyhint="enter" placeholder="Pergunte qualquer coisa ou /ajuda..." autocomplete="off"></textarea>
     <button id="mic" aria-label="Falar">🎤</button>
     <button id="enviar" aria-label="Enviar">↑</button>
@@ -440,36 +442,36 @@ const [
   mAuto, mRev, mEd, mErros, mVoz, mExec, mNeural, mNLU, mFusao, mUniv,
   mDST, mRes, mConst, mReparo, mRac, mEvol, mMidia
 ] = await Promise.all([
-  loadMod("brain.js", "./brain.js?v=78"),
-  loadMod("saber.js", "./saber.js?v=78"),
-  loadMod("programacao.js", "./programacao.js?v=78"),
-  loadMod("arquivos.js", "./arquivos.js?v=78"),
-  loadMod("mente.js", "./mente.js?v=78"),
-  loadMod("fatos.js", "./fatos.js?v=78"),
-  loadMod("conversa.js", "./conversa.js?v=78"),
-  loadMod("dicionario.js", "./dicionario.js?v=78"),
-  loadMod("historico.js", "./historico.js?v=78"),
-  loadMod("base.js", "./base.js?v=78"),
-  loadMod("registry.js", "./registry.js?v=78"),
-  loadMod("llm.js", "./llm.js?v=78"),
-  loadMod("cerebro_avancado.js", "./cerebro_avancado.js?v=78"),
-  loadMod("autocorretor.js", "./autocorretor.js?v=78"),
-  loadMod("revisor.js", "./revisor.js?v=78"),
-  loadMod("editor_adm.js", "./editor_adm.js?v=78"),
-  loadMod("erros_adm.js", "./erros_adm.js?v=78"),
-  loadMod("voz.js", "./voz.js?v=78"),
-  loadMod("executor_sandbox.js", "./executor_sandbox.js?v=78"),
-  loadMod("rede_neural.js", "./rede_neural.js?v=78"),
-  loadMod("nlu_neural.js", "./nlu_neural.js?v=78"),
-  loadMod("fusao_estilo.js", "./fusao_estilo.js?v=78"),
-  loadMod("sabedoria_universal.js", "./sabedoria_universal.js?v=78"),
-  loadMod("gerenciador_dialogo.js", "./gerenciador_dialogo.js?v=78"),
-  loadMod("resolvedor_contexto.js", "./resolvedor_contexto.js?v=78"),
-  loadMod("construtor_respostas.js", "./construtor_respostas.js?v=78"),
-  loadMod("auto_reparo.js", "./auto_reparo.js?v=78"),
-  loadMod("raciocinio_ia.js", "./raciocinio_ia.js?v=78"),
-  loadMod("evolucao_adm.js", "./evolucao_adm.js?v=78", true),
-  loadMod("buscador_midia_github.js", "./buscador_midia_github.js?v=78", true)
+  loadMod("brain.js", "./brain.js?v=79"),
+  loadMod("saber.js", "./saber.js?v=79"),
+  loadMod("programacao.js", "./programacao.js?v=79"),
+  loadMod("arquivos.js", "./arquivos.js?v=79"),
+  loadMod("mente.js", "./mente.js?v=79"),
+  loadMod("fatos.js", "./fatos.js?v=79"),
+  loadMod("conversa.js", "./conversa.js?v=79"),
+  loadMod("dicionario.js", "./dicionario.js?v=79"),
+  loadMod("historico.js", "./historico.js?v=79"),
+  loadMod("base.js", "./base.js?v=79"),
+  loadMod("registry.js", "./registry.js?v=79"),
+  loadMod("llm.js", "./llm.js?v=79"),
+  loadMod("cerebro_avancado.js", "./cerebro_avancado.js?v=79"),
+  loadMod("autocorretor.js", "./autocorretor.js?v=79"),
+  loadMod("revisor.js", "./revisor.js?v=79"),
+  loadMod("editor_adm.js", "./editor_adm.js?v=79"),
+  loadMod("erros_adm.js", "./erros_adm.js?v=79"),
+  loadMod("voz.js", "./voz.js?v=79"),
+  loadMod("executor_sandbox.js", "./executor_sandbox.js?v=79"),
+  loadMod("rede_neural.js", "./rede_neural.js?v=79"),
+  loadMod("nlu_neural.js", "./nlu_neural.js?v=79"),
+  loadMod("fusao_estilo.js", "./fusao_estilo.js?v=79"),
+  loadMod("sabedoria_universal.js", "./sabedoria_universal.js?v=79"),
+  loadMod("gerenciador_dialogo.js", "./gerenciador_dialogo.js?v=79"),
+  loadMod("resolvedor_contexto.js", "./resolvedor_contexto.js?v=79"),
+  loadMod("construtor_respostas.js", "./construtor_respostas.js?v=79"),
+  loadMod("auto_reparo.js", "./auto_reparo.js?v=79"),
+  loadMod("raciocinio_ia.js", "./raciocinio_ia.js?v=79"),
+  loadMod("evolucao_adm.js", "./evolucao_adm.js?v=79", true),
+  loadMod("buscador_midia_github.js", "./buscador_midia_github.js?v=79", true)
 ]);
 
 const RizikBrain = mBrain.RizikBrain || { think: () => ({ handled: false }), learn: () => {}, remember: () => {}, recall: () => null, logTopic: () => {}, getRecentTopics: () => [], getProfile: () => ({}), getStats: () => ({ examples: 0, synonyms: 0, facts: 0, notes: 0 }), searchMemory: () => [], updateTone: () => ({ mood: "neutro", score: 0 }), getMood: () => ({ mood: "neutro", score: 0, humorAllowed: false }), getSessionState: () => ({}), updateSessionState: () => ({}), resetSessionState: () => {} };
@@ -2434,7 +2436,11 @@ async function rotear(texto) {
       return;
     }
     const revExtra = cod ? "\n\n" + Revisor.revisarCodigoFiel(textoBase) : "";
-    falar(leitura + revExtra + "\n\n📁 Guardei em: " + a.pasta + "/" + a.nome + "\nVeja tudo com /arquivos\n💡 Agora pergunte: “isso é bom?”, “explica”, “cadeia de códigos”, “resume”, “/rag pergunta”, “/revisar” ou “/executar”.");
+    falar(leitura + revExtra + "\n\n📁 Guardei em: " + a.pasta + "/" + a.nome + "\nVeja tudo com /arquivos\n💡 Agora pergunte: “isso é bom?”, “explica”, “cadeia de códigos”, “resume”, “/rag pergunta”, “/revisar-codigo”, “/estudar-codigo” ou “/executar”.");
+    if (cod) {
+      chat.appendChild(cartao("💻 Código recebido • " + fmtLinhas(textoBase.split(/\\r?\\n/).length), textoBase, a.nome + (EXT[a.nome.split(".").pop()] ? "." + EXT[a.nome.split(".").pop()] : ".txt"), false, 1800, "codigo"));
+      chat.scrollTop = chat.scrollHeight;
+    }
     return;
   }
 
@@ -2497,6 +2503,7 @@ async function rotear(texto) {
     const dept = SkillRouter.handle(texto, {
       hasAI: false, history, mode: modoAtual, mood: tomInfo.mood, modoCriador,
       cidade: RizikBrain.getProfile()?.city, alvo, ultimoBot: ultimoBotTexto(),
+      ultimoArquivo: ultimoArquivo?.nome ? { nome: ultimoArquivo.nome, texto: Arquivos.obterTextoCompleto?.(ultimoArquivo.nome) || ultimoArquivo.texto } : ultimoArquivo,
       session: tomInfo.session || RizikBrain.getSessionState?.()
     });
     if (dept) {
@@ -2508,6 +2515,7 @@ async function rotear(texto) {
       }
       falar(dept.texto, "bot", dept.origem);
       if (dept.previewHtml) { chat.appendChild(ExecutorSandbox.criarCardPreview(dept.previewHtml, dept.previewTitle)); chat.scrollTop = chat.scrollHeight; }
+      if (dept.codigo && dept.arquivo) { chat.appendChild(cartao("💻 " + dept.arquivo, dept.codigo, dept.arquivo, false, 1600, "codigo")); chat.scrollTop = chat.scrollHeight; }
       return;
     }
   }
@@ -2835,6 +2843,38 @@ function responderA(texto, tipo) {
   bar.append(mk("span", "", "↩ Respondendo " + (tipo === "user" ? "a você: " : "à BACH: ") + String(texto).replace(/\s+/g, " ").slice(0, 90)), x);
   entrada.focus();
 }
+
+const btnColarCodigo = $("colarCodigo");
+btnColarCodigo.onclick = async () => {
+  if (!navigator.clipboard || typeof navigator.clipboard.readText !== "function") {
+    falar("📋 O navegador não liberou a leitura automática da área de transferência. Volte à outra aba, copie o código e cole normalmente no campo de mensagem.", "bot", "📋 área de transferência", true);
+    return;
+  }
+  try {
+    const texto = await navigator.clipboard.readText();
+    if (!texto || !texto.trim()) {
+      falar("A área de transferência está vazia. Copie o código na outra aba e tente novamente.", "bot", "📋 área de transferência", true);
+      return;
+    }
+    entrada.value = texto;
+    ajustar();
+    entrada.focus();
+    status.textContent = "📋 Conteúdo colado (" + texto.length + " caracteres). Confira e toque em Enviar.";
+  } catch (e) {
+    falar("O sistema bloqueou a leitura da área de transferência. Isso é uma proteção do navegador; copie o código na outra aba e use Colar normalmente aqui.", "bot", "📋 área de transferência", true);
+  }
+};
+
+entrada.addEventListener("paste", e => {
+  const txt = e.clipboardData?.getData("text/plain") || "";
+  if (!txt) return;
+  setTimeout(() => {
+    const linhas = txt.split(/\r?\n/).length;
+    if (txt.length > 180 || Saber.isCode(txt)) {
+      status.textContent = "💻 Código/texto detectado na colagem: " + linhas + " linhas. Envie para analisar, revisar ou estudar.";
+    }
+  }, 0);
+});
 
 async function enviar() {
   if (ocupado) { parar(); return; }
