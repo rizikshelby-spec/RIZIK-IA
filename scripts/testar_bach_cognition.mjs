@@ -10,6 +10,8 @@ assert.match(prompt,/Plantas usam luz/);
 assert.match(prompt,/não invente fatos/i);
 assert.match(prompt,/Histórico recente/);
 assert.match(prompt,/Episódio: decidimos manter o motor próprio/);
+assert.match(prompt,/Legenda local: um cachorro no parque/);
+assert.match(prompt,/pode conter erros/);
 
 assert.equal(BACHCognition.isInstructionTunedManifest({
  architecture:"BACHGPT-byte-bpe-decoder-v1",
