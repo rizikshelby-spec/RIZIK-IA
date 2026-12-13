@@ -81,6 +81,7 @@ BACHKnowledge.clearCache();
 console.log("BACHKnowledge: RAG v4 int8 compacto, decodificação e integridade aprovados.");
 
 if(typeof CompressionStream==="function"&&typeof DecompressionStream==="function"){
+ globalThis.document={baseURI:"https://bach.test/"};
  const compressed= new Blob([JSON.stringify(compactIndex)]).stream().pipeThrough(new CompressionStream("gzip"));
  globalThis.fetch=async()=>new Response(compressed,{status:200});
  BACHKnowledge.clearCache();
