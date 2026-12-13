@@ -67,8 +67,10 @@ assert.ok(trainer.includes("calibrarTemperatura(validation"), "A temperatura só
 assert.ok(trainer.includes("medirCalibracao(test"), "O teste independente serve apenas para medir, nunca para ajustar.");
 assert.ok(trainer.includes("weightsUpdatedAt:atualizadoEm"));
 const nlu = fs.readFileSync(new URL("../nlu_neural.js", import.meta.url), "utf8");
-assert.ok(nlu.includes("pred.calibrated ? 0.78 : 0.85"), "Sem calibração, o NLU deve usar o limiar conservador.");
-assert.ok(nlu.includes("pred.effectiveConfidence"), "O NLU deve preferir confiança calibrada quando válida.");
+assert.ok(nlu.includes("export function avaliarConfiancaPredicao"), "O NLU deve expor seu gate de confiança para teste.");
+assert.ok(nlu.includes("const minConfidence = calibrated ? 0.78 : 0.85"));
+assert.ok(nlu.includes("const minMargin = calibrated ? 0.12 : 0.18"));
+assert.ok(nlu.includes("if (!gate.accepted) return null"), "O NLU deve se abster quando confiança ou margem forem insuficientes.");
 
 function criarStorage() {
   const map = new Map();
@@ -131,5 +133,30 @@ globalThis.fetch = async () => ({ ok: true, json: async () => payload(calibracao
 const neuralStale = await import("../rede_neural.js?test=calibracao-desatualizada");
 await neuralStale.ready;
 assert.equal(neuralStale.RedeNeural.getStats().calibrated, false, "Calibração de outra versão de pesos não pode ser reutilizada.");
+
+const { avaliarConfiancaPredicao } = await import("../nlu_neural.js?test=gate-seletivo");
+const rawFraca = avaliarConfiancaPredicao({
+  calibrated: false, confidence: 0.84, effectiveConfidence: 0.84,
+  margin: 0.30, top3: [{ prob: 0.84 }, { prob: 0.54 }]
+});
+assert.equal(rawFraca.accepted, false);
+assert.equal(rawFraca.reason, "low-confidence");
+const rawAmbigua = avaliarConfiancaPredicao({
+  calibrated: false, confidence: 0.93, effectiveConfidence: 0.93,
+  margin: 0.10, top3: [{ prob: 0.93 }, { prob: 0.83 }]
+});
+assert.equal(rawAmbigua.accepted, false);
+assert.equal(rawAmbigua.reason, "ambiguous");
+const calibradaSuficiente = avaliarConfiancaPredicao({
+  calibrated: true, confidence: 0.91, effectiveConfidence: 0.79,
+  margin: 0.13, top3: [{ prob: 0.79 }, { prob: 0.66 }]
+});
+assert.equal(calibradaSuficiente.accepted, true, "Confiança calibrada deve aplicar seus próprios limiares.");
+const inválida = avaliarConfiancaPredicao({
+  calibrated: true, effectiveConfidence: Number.NaN,
+  margin: Number.NaN
+});
+assert.equal(inválida.accepted, false);
+assert.equal(inválida.reason, "invalid");
 
 console.log("OK: softmax estável, temperature scaling, NLL/ECE/Brier, classes ausentes, holdout, vínculo aos pesos e invalidação após aprendizado online.");
