@@ -104,14 +104,20 @@ function trainSample(texto, targetIdx, lr = 0.08) {
   return -Math.log(Math.max(probs[targetIdx], 1e-7));
 }
 
-function treinarLote(amostras = BASE_TREINO, epocas = 30, lr = 0.08) {
+function treinarLote(amostras = BASE_TREINO, epocas = 30, lr = 0.08, incluirAmostrasPendentes = true) {
   const idxMap = new Map(INTENCOES.map((name, i) => [name, i]));
-  const tudo = [...amostras, ...(net.extraSamples || [])].filter(x => Array.isArray(x) && idxMap.has(x[1]));
+  const extras = incluirAmostrasPendentes ? (net.extraSamples || []) : [];
+  const tudo = [...amostras, ...extras].filter(x => Array.isArray(x) && idxMap.has(x[1]));
   let lastLoss = 0;
 
   for (let ep = 0; ep < epocas; ep++) {
     const taxa = lr * (1 - ep / (epocas * 1.3));
-    const ordem = tudo.slice().sort(() => Math.random() - 0.5);
+    const ordem = tudo.slice();
+    const rnd = mulberry32(55026 + net.epochs * 997 + ep);
+    for (let i = ordem.length - 1; i > 0; i--) {
+      const j = Math.floor(rnd() * (i + 1));
+      [ordem[i], ordem[j]] = [ordem[j], ordem[i]];
+    }
     let loss = 0;
     for (const [txt, label] of ordem) loss += trainSample(txt, idxMap.get(label), taxa);
     lastLoss = loss / (ordem.length || 1);
@@ -154,7 +160,11 @@ function salvarLocal() {
       W2: round(net.W2),
       b2: round(net.b2)
     }));
-  } catch (e) { console.warn("Neural save:", e); }
+    return true;
+  } catch (e) {
+    console.warn("Neural save:", e);
+    return false;
+  }
 }
 
 function vetorValido(arr, tamanho) {
@@ -241,11 +251,8 @@ async function init() {
       if (!carregouNuvem) {
         carregarPayload(local, local.source || "local-salvo");
       } else {
-        const extras = filtrarAmostras(local.extraSamples);
-        if (extras.length) {
-          net.extraSamples = extras;
-          treinarLote(extras, 6, 0.05);
-        }
+        // Amostras rotuladas ficam pendentes; não alteram os pesos sem ação explícita.
+        net.extraSamples = filtrarAmostras(local.extraSamples);
       }
     } else {
       const antigo = JSON.parse(localStorage.getItem(K_NEURAL_OLD) || "null");
@@ -253,7 +260,7 @@ async function init() {
     }
   } catch {}
 
-  if (net.epochs === 0) treinarLote(BASE_TREINO, 30, 0.08);
+  if (net.epochs === 0) treinarLote(BASE_TREINO, 30, 0.08, false);
 }
 
 function predict(texto) {
@@ -280,21 +287,54 @@ function predict(texto) {
     effectiveConfidence: primeiro.prob,
     calibrated: temperaturaValida,
     temperature: temperaturaValida ? net.calibration.temperature : null,
+    margin: ranking.length > 1 ? ranking[0].prob - ranking[1].prob : ranking[0]?.prob || 0,
+    entropy: calibrada.reduce((soma, p) => soma - (p > 0 ? p * Math.log(p) : 0), 0),
     top3: ranking.slice(0, 3)
   };
+}
+
+function atualizarFilaAmostras(txt, intencao) {
+  net.extraSamples = (net.extraSamples || []).filter(s => norm(s[0]) !== norm(txt));
+  net.extraSamples.push([txt.slice(0, 140), intencao]);
+  net.extraSamples = net.extraSamples.slice(-120);
+}
+
+function registrarAmostra(texto, intencao) {
+  const idx = INTENCOES.indexOf(intencao);
+  const txt = String(texto || "").trim();
+  if (idx < 0 || !txt || txt.length > 500 || ehEntradaSensivel(txt)) return false;
+  const anteriores = net.extraSamples;
+  atualizarFilaAmostras(txt, intencao);
+  if (!salvarLocal()) {
+    net.extraSamples = anteriores;
+    return false;
+  }
+  return true;
 }
 
 function reinforce(texto, intencao) {
   const idx = INTENCOES.indexOf(intencao);
   const txt = String(texto || "").trim();
-  if (idx < 0 || !txt || ehEntradaSensivel(txt)) return false;
-  net.extraSamples = (net.extraSamples || []).filter(s => norm(s[0]) !== norm(txt));
-  net.extraSamples.push([txt.slice(0, 140), intencao]);
-  net.extraSamples = net.extraSamples.slice(-120);
+  if (idx < 0 || !txt || txt.length > 500 || ehEntradaSensivel(txt)) return false;
+  const anterior = {
+    W1: net.W1.slice(), b1: net.b1.slice(),
+    W2: net.W2.slice(), b2: net.b2.slice(),
+    extraSamples: net.extraSamples.slice(),
+    calibration: net.calibration,
+    updatedAt: net.updatedAt
+  };
+  atualizarFilaAmostras(txt, intencao);
   for (let i = 0; i < 10; i++) trainSample(txt, idx, 0.07);
   net.calibration = null;
   net.updatedAt = new Date().toISOString();
-  salvarLocal();
+  if (!salvarLocal()) {
+    net.W1 = anterior.W1; net.b1 = anterior.b1;
+    net.W2 = anterior.W2; net.b2 = anterior.b2;
+    net.extraSamples = anterior.extraSamples;
+    net.calibration = anterior.calibration;
+    net.updatedAt = anterior.updatedAt;
+    return false;
+  }
   return true;
 }
 
@@ -369,6 +409,7 @@ export const RedeNeural = {
   init,
   predict,
   reinforce,
+  registrarAmostra,
   treinarLote,
   comando,
   getStats,
