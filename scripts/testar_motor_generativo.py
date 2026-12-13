@@ -65,4 +65,12 @@ class MotorGenerativoTests(unittest.TestCase):
             actual=session.run(["logits"],{"input_ids":sample.numpy()})[0]
             self.assertEqual(tuple(actual.shape),tuple(expected.shape))
             self.assertTrue(torch.allclose(torch.from_numpy(actual),expected,atol=1e-4,rtol=1e-4))
+            # Padding à direita não pode alterar os logits dos tokens válidos.
+            short=sample[:,:3]
+            padded=torch.zeros((1,cfg["context"]),dtype=torch.long)
+            padded[:,:3]=short
+            with torch.no_grad():
+                short_expected,_=model(short)
+            padded_actual=session.run(["logits"],{"input_ids":padded.numpy()})[0]
+            self.assertTrue(torch.allclose(torch.from_numpy(padded_actual[:,2,:]),short_expected[:,2,:],atol=1e-4,rtol=1e-4))
 if __name__=="__main__": unittest.main()
