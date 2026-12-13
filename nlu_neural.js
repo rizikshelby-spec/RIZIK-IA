@@ -174,7 +174,8 @@ function decidir(texto, ctx = {}) {
   const tn = normBasico(raw);
   const palavras = tn.replace(/[^a-z0-9\s]/g, " ").trim().split(/\s+/).filter(Boolean);
   const pred = RedeNeural.predict(raw);
-  const conf = pred.confidence;
+  const conf = Number.isFinite(pred.effectiveConfidence) ? pred.effectiveConfidence : pred.confidence;
+  const limiarConfianca = pred.calibrated ? 0.78 : 0.85;
   const intent = pred.intent;
   const serio = ctx.mood === "frustrado" || ctx.mood === "serio" || ctx.mood === "triste";
 
@@ -184,12 +185,14 @@ function decidir(texto, ctx = {}) {
   const localFato = Fatos?.responder?.(raw);
   if (localFato) return { intent: "pesquisa", confidence: 0.95, texto: localFato };
 
-  if (conf < 0.78) return null;
+  // Sem calibração vinculada aos pesos atuais, a BACH adota limiar mais conservador.
+  // A porcentagem bruta do softmax não é tratada como probabilidade calibrada.
+  if (!Number.isFinite(conf) || conf < limiarConfianca) return null;
 
   switch (intent) {
     case "saudacao":
       if (palavras.length > 5 || /\?/.test(raw)) return null;
-      return { intent, confidence: conf, texto: serio ? "Olá. Como você está agora?" : "Oi! Tudo certo por aí?" };
+      return { intent, confidence: conf, calibrated: Boolean(pred.calibrated), rawConfidence: pred.rawConfidence, texto: serio ? "Olá. Como você está agora?" : "Oi! Tudo certo por aí?" };
 
     case "habilidades":
       if (!/\b(sabe|faz|entende|serve|func|consegue|pode|capacidad|criou|criada|limite|neural|pesquisa|pesquisas)\b/.test(tn)) return null;
@@ -200,13 +203,13 @@ function decidir(texto, ctx = {}) {
       };
 
     case "pesquisa":
-      if (palavras.length >= 2 && parecePedidoInformacional(raw, tn)) return { intent, confidence: conf, pesquisar: raw };
+      if (palavras.length >= 2 && parecePedidoInformacional(raw, tn)) return { intent, confidence: conf, calibrated: Boolean(pred.calibrated), rawConfidence: pred.rawConfidence, pesquisar: raw };
       return null;
 
     case "criar_app":
       if (!/\b(app|aplicativo|painel|site|tela|jogo|calculadora|pomodoro|cobrinha)\b/.test(tn) ||
           !/\b(cria|crie|criar|monta|monte|gera|faz|faca|quero)\b/.test(tn)) return null;
-      return { intent, confidence: conf, criarApp: raw };
+      return { intent, confidence: conf, calibrated: Boolean(pred.calibrated), rawConfidence: pred.rawConfidence, criarApp: raw };
 
     case "termux_dev":
       if (!/\b(termux|terminal|bash|script|pkg|apt|chmod|python|javascript|js|git|css|html|codigo)\b/.test(tn)) return null;
