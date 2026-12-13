@@ -6,12 +6,12 @@
  * - Dados externos e memória do exemplo passam por validação e limites.
  */
 
-import { AutoGuard } from "./autoguard.js?v=78";
-import { Praticas } from "./praticas.js?v=78";
-import { FusaoEstilo } from "./fusao_estilo.js?v=78";
-import { SabedoriaUniversal } from "./sabedoria_universal.js?v=78";
-import { BuscadorMidiaGithub } from "./buscador_midia_github.js?v=78";
-import { RaciocinioIA } from "./raciocinio_ia.js?v=78";
+import { AutoGuard } from "./autoguard.js?v=84";
+import { Praticas } from "./praticas.js?v=84";
+import { FusaoEstilo } from "./fusao_estilo.js?v=84";
+import { SabedoriaUniversal } from "./sabedoria_universal.js?v=84";
+import { BuscadorMidiaGithub } from "./buscador_midia_github.js?v=84";
+import { RaciocinioIA } from "./raciocinio_ia.js?v=84";
 
 const norm = t => String(t || "").slice(0, 1200).toLowerCase().normalize("NFD")
   .replace(/[\u0300-\u036f]/g, "")
