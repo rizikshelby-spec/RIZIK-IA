@@ -17,6 +17,7 @@ assert.ok(conjunctionList?.texto.includes("vários assuntos"), "Uma lista explí
 
 const genericGreetingReply = Prog.desconhecido(greeting, {});
 assert.ok(!/Você tem razão/.test(genericGreetingReply), "Uma saudação não pode acionar pedido de desculpas por falha.");
+assert.match(genericGreetingReply, /Olá! Estou aqui/, "Uma saudação deve receber uma resposta natural.");
 
 const explicitComplaint = Prog.desconhecido("BACH, você não entendeu o que eu perguntei", {});
 assert.ok(/Você tem razão/.test(explicitComplaint), "Uma reclamação explícita sobre compreensão deve acionar a recuperação.");
