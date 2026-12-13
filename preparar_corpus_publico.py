@@ -32,7 +32,6 @@ SOURCES = [
         "author_death_year": 1877, "original_publication": 1865,
         "ebook_id": 67740, "path": "iracema.txt",
     },
-,
     {
         "id": "PG-28055", "title": "Memórias sobre a influência dos descobrimentos portugueses no conhecimento das plantas",
         "author": "Francisco Manuel de Melo Ficalho", "author_death_year": 1903,
@@ -92,7 +91,7 @@ def main():
             "author": item["author"],
             "author_death_year": item["author_death_year"],
             "subject": item.get("subject", "literatura"),
-            "original_publication": item["original_publication"],
+            "original_publication": item.get("original_publication"),
             "url": url,
             "license": "Public-Domain-Verified",
             "access_date": date.today().isoformat(),
