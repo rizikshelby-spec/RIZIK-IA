@@ -14,10 +14,11 @@ assert.ok(threeTopics?.texto.includes("vários assuntos"), "Uma lista explícita
 const conjunctionList = SabedoriaUniversal.handle("carros, motos e aviões");
 assert.ok(conjunctionList?.texto.includes("vários assuntos"), "Uma lista explícita com conjunção deve ser detectada.");
 
-console.log("SabedoriaUniversal: saudações simples e listas explícitas aprovadas.");
 
 const genericGreetingReply = Prog.desconhecido(greeting, {});
 assert.ok(!/Você tem razão/.test(genericGreetingReply), "Uma saudação não pode acionar pedido de desculpas por falha.");
 
 const explicitComplaint = Prog.desconhecido("BACH, você não entendeu o que eu perguntei", {});
 assert.ok(/Você tem razão/.test(explicitComplaint), "Uma reclamação explícita sobre compreensão deve acionar a recuperação.");
+
+console.log("SabedoriaUniversal: saudações simples e listas explícitas aprovadas.");
