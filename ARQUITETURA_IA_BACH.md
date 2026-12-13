@@ -300,3 +300,13 @@ Limite importante: esta etapa é um adaptador determinístico, não um LLM gener
 - Respostas HTTP malsucedidas, JSON inválido e respostas maiores que o limite não entram no cache. O cache não persiste entre sessões.
 - Testes cobrem hit, expiração, concorrência, limites de memória e limpeza; integrados ao CI.
 - Limitação: TTL reduz chamadas repetidas, mas não acelera a primeira consulta de uma URL nova; resultados atuais/notícias têm TTL curto para reduzir risco de desatualização.
+
+## Pesquisa adaptativa — classificação e segunda consulta
+
+- `pesquisa_adaptativa.mjs` classifica consultas em atualidade, comparação, tutorial, exata, ampla ou geral.
+- A primeira busca é avaliada por quantidade de resultados, diversidade de domínios e cobertura lexical dos termos da pergunta.
+- Uma segunda busca só é tentada quando a primeira apresenta sinais objetivos de insuficiência; a consulta complementar preserva o assunto e evita expandir consultas técnicas exatas.
+- Consultas de atualidade podem receber o ano corrente; tutoriais e comparações recebem ajustes determinísticos apenas quando isso não duplica a formulação original.
+- O consenso entre provedores é medido, mas não tratado como prova independente: mecanismos podem compartilhar índices e fontes.
+- O teste `scripts/testar_pesquisa_adaptativa.mjs` cobre classificação, expansão conservadora e avaliação de qualidade.
+- A pontuação é uma heurística inicial, não uma métrica de verdade. Deve ser calibrada com um conjunto de perguntas e relevância julgada; resultados ainda precisam passar pela filtragem, leitura das páginas e verificação de fontes.
