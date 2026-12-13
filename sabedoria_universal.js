@@ -459,13 +459,18 @@ function tratarTutoriaisDiaADia(t) {
 function tratarMultiTemas(raw, t) {
   const palavras = t.split(" ").filter(Boolean);
   const semVerboPerg = !(/^(?:qual|quais|quem|como|onde|quando|porque|por que|quanto|o que|me |pesquis)/).test(t);
-  const temVirgulaOuEtc = /,|etc\.{0,3}/i.test(raw);
-  if ((semVerboPerg && palavras.length >= 6 && temVirgulaOuEtc) || (semVerboPerg && /\betc\b/.test(t) && palavras.length >= 5)) {
+  const saudacaoInicial = /^(?:oi|ola|opa|e ai|bom dia|boa tarde|boa noite)\\b/.test(t);
+  const segmentos = String(raw || "").split(/[;,]/).map(x => x.trim()).filter(Boolean);
+  const segmentosCurtos = segmentos.length >= 2 && segmentos.every(x => x.split(/\\s+/).filter(Boolean).length <= 4);
+  const ultimaParteComConjuncao = /\\b(?:e|etc|entre outros|entre outras)\\b/i.test(segmentos[segmentos.length - 1] || "");
+  const listaExplicita = segmentosCurtos && (segmentos.length >= 3 || ultimaParteComConjuncao);
+  const mencionaEtc = /\\betc\\b/.test(t) && palavras.length >= 5;
+  if (!saudacaoInicial && semVerboPerg && ((palavras.length >= 6 && listaExplicita) || mencionaEtc)) {
     const limpos = palavras.filter(w => w.length >= 3 && w !== "etc" && w !== "com" && w !== "para").slice(0, 8);
     if (limpos.length >= 4) {
       return {
         texto:
-          "Você mandou vários assuntos juntos (**" + limpos.join(", ") + "**)!\n\n" +
+          "Você mandou vários assuntos juntos (**" + limpos.join(", ") + "**)!\\n\\n" +
           "Eu consigo conversar e responder sobre qualquer um deles (ciências, corpo humano, carros, motos, comidas, filmes, tecnologia e curiosidades) — só me diga **por qual tema você quer começar** ou faça uma pergunta direta sobre um deles!",
         origem: "🧠 diálogo aberto",
         ultimoTema: ""
@@ -474,7 +479,6 @@ function tratarMultiTemas(raw, t) {
   }
   return null;
 }
-
 function handle(raw, ctx = {}) {
   const s = String(raw || "").trim();
   if (!s || s.startsWith("/") || s.length > 500 || (/^===\s*(?:CONVERSA|CENTRAL)/i).test(s) || (/👤 Você:|🧠 BACH:/i).test(s)) {
