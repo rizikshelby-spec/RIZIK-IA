@@ -99,13 +99,13 @@ A BACH atual é um aplicativo próprio com módulos, regras, memória local, pes
 |---:|---|---|---|
 | 51 | Janelas de contexto muito grandes | AUDITAR | Medir limite real do app, truncamento e custo; não anunciar centenas de milhares sem teste. |
 | 52 | Atenção eficiente em contexto longo | NÃO IMPLEMENTADO | Depende de modelo generativo com atenção/contexto longo. |
-| 53 | Memória entre sessões | PARCIAL | Há armazenamento local e histórico; validar consistência e recuperação. |
+| 53 | Memória entre sessões | PARCIAL | Há memória local, saneamento do armazenamento legado, proveniência, histórico curto de correções, tombstones persistentes e testes de recarga/portabilidade por backup. Ainda não há sincronização transacional entre dispositivos nem criptografia ponta a ponta. |
 | 54 | Recuperação seletiva de memórias | PARCIAL | BM25 com orçamento global, amostragem distribuída de documentos longos, aviso de amostragem, avaliação Recall@k/Precision@k/MRR/nDCG e alerta heurístico de instruções suspeitas. Ainda falta benchmark humano real, reranking e avaliação de fidelidade/citações. |
-| 55 | Esquecimento controlado | PARCIAL | Implementar expiração, limpeza por categoria e testes de remoção completa. |
+| 55 | Esquecimento controlado | PARCIAL | Tombstones persistentes para fatos, exemplos aprendidos, notas e campos do perfil; backups antigos são bloqueados e a exclusão falha fechado se não puder ser persistida. Testes cobrem recarga, portabilidade, backup acima do teto e quota. Limite atual: 1.000 marcadores; ainda faltam expiração por regra, limpeza em todas as cópias externas/logs e UI de gerenciamento. |
 | 56 | Resumo automático de conversas antigas | PARCIAL | Auditar compressão e fidelidade dos resumos. |
 | 57 | Personalização sem vazamento entre usuários | AUDITAR | Testar isolamento de armazenamento e dados em dispositivos/sessões diferentes. |
-| 58 | Resolução de conflitos entre memórias | PARCIAL | Fatos user_explicit são protegidos contra sobrescrita silenciosa por backup conflitante; origem, timestamp, histórico curto e flag de conflito ficam disponíveis. Falta resolução por entidade/tempo/evidência e UI de revisão pelo usuário. |
-| 59 | Controle do usuário sobre memória | PARCIAL | Expor revisão, exportação e exclusão verificável de dados locais. |
+| 58 | Resolução de conflitos entre memórias | PARCIAL | Fatos user_explicit são protegidos contra sobrescrita silenciosa por backup conflitante; origem, timestamp, histórico curto, lista de conflitos e diagnóstico agregado sem conteúdo pessoal ficam disponíveis. Falta resolução semântica entre chaves/entidades diferentes e UI de revisão. |
+| 59 | Controle do usuário sobre memória | PARCIAL | Comandos permitem esquecer respostas ensinadas, fatos, notas e campos do perfil; as exclusões são registradas para impedir ressurreição por backups antigos. Ainda faltam painel visual de revisão, exportação seletiva e confirmação granular de categorias. |
 | 60 | Privacidade por padrão | PARCIAL | Memória e telemetria filtram PII/credenciais em múltiplos campos; URLs da nuvem rejeitam IPs literais, rede local, credenciais e portas alternativas. A validação do hostname não impede DNS rebinding e ainda requer validação no backend, minimização/retention e auditoria real. |
 
 ### Ferramentas e agentes (61–70)
@@ -188,3 +188,14 @@ Um critério só pode mudar para **CONCLUÍDO** quando houver:
 - registro em `tudotxt`.
 
 Não remover funcionalidades por preferência estética. Remover somente após comprovar duplicidade, inutilidade, quebra ou risco, com diff e rollback disponíveis.
+
+
+### Limites atuais de memória e esquecimento (13/12/2026)
+
+- O limite de 1.000 tombstones é intencionalmente fail-closed: quando cheio, uma nova exclusão não apaga o valor; a operação falha e informa que não foi possível registrar a exclusão.
+- Um backup que traga mais de 1.000 marcadores é recusado como transação inteira, evitando descartar silenciosamente exclusões antigas.
+- A portabilidade de exclusões depende de exportar/importar um backup que contenha os tombstones. Isso não é sincronização automática entre dispositivos.
+- Os timestamps dependem do relógio dos dispositivos; relógios desalinhados podem afetar a comparação de versões. A solução futura deve usar versão monotônica/identificador de evento ou política de conflito explícita.
+- Tombstones impedem a reimportação a partir de backups abrangidos, mas não apagam cópias antigas fora do fluxo, logs remotos, exportações ou dados retidos por terceiros.
+- A proveniência de notas e exemplos é registrada como user_explicit/imported_backup/legacy. Não existe ainda política de validade por tipo de fato; por isso a busca não rotula itens como “atuais” ou “não obsoletos”.
+- Filtros de PII são heurísticos; podem gerar falsos positivos e falsos negativos. Não equivalem a garantia de anonimização.
