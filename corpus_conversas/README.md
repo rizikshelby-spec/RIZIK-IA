@@ -29,3 +29,9 @@ python exportar_motor_onnx.py --checkpoint artifacts/bach-chat/bach_core.pt --to
 O treinador reutiliza o checkpoint e tokenizador base, calcula loss apenas nos tokens da resposta e separa perguntas inteiras entre treino, validação e teste. O teste não participa do ajuste.
 
 Este é um primeiro lote experimental, não um pré-treinamento geral. O modelo continua pequeno e o lote é insuficiente para alegar inteligência geral. Não ative o checkpoint sem benchmark independente e revisão humana.
+
+## Banco de candidatos para expansão (não treinável ainda)
+
+O arquivo `candidatos-revisao.jsonl` contém 30 exemplos originais adicionais, categorizados em ciências, português, lógica, matemática, programação, pesquisa e problemas multidisciplinares. Cada registro está marcado como `review_status: pending_human`.
+
+**Importante:** esse arquivo é uma fila de revisão, não faz parte de `conversas.jsonl` e não deve ser passado ao treinador. Os exemplos foram redigidos para ampliar a cobertura, mas ainda precisam de revisão humana factual, pedagógica, linguística e de segurança. Corrija ou descarte itens inadequados e registre revisor/notas antes de promover qualquer linha ao corpus ativo. A fonte de conteúdo original por IA mantém as restrições já descritas neste README e em `fontes.json`.
