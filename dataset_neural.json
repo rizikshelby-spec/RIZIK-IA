@@ -1,119 +1,7 @@
 [
   [
-    "quero jogar quiz",
-    "humor_jogo"
-  ],
-  [
-    "cara ou coroa",
-    "utilidades"
-  ],
-  [
-    "respondeu errado",
-    "reclamacao"
-  ],
-  [
-    "nunca entende nada",
-    "reclamacao"
-  ],
-  [
-    "como usar termux",
-    "termux_dev"
-  ],
-  [
-    "abre terminal do termux aqui",
-    "termux_dev"
-  ],
-  [
-    "o que significa efemero",
-    "traducao_texto"
-  ],
-  [
-    "quais series boas para assistir",
-    "recomendacao"
-  ],
-  [
-    "meu nome e rizik",
-    "memoria_eu"
-  ],
-  [
-    "qm foi eva",
-    "pesquisa"
-  ],
-  [
-    "pesquisa como melhorar uma ia sozinha",
-    "pesquisa"
-  ],
-  [
-    "me fala oq vc entende",
-    "habilidades"
-  ],
-  [
-    "o que e fotossintese",
-    "pesquisa"
-  ],
-  [
-    "no oq vc sabe",
-    "habilidades"
-  ],
-  [
-    "qm foi adam",
-    "pesquisa"
-  ],
-  [
-    "pesquise sobre buraco negro",
-    "pesquisa"
-  ],
-  [
-    "eu gosto de programacao",
-    "memoria_eu"
-  ],
-  [
-    "entre essas duas qual e a melhor",
-    "conversa_geral"
-  ],
-  [
     "ola",
     "saudacao"
-  ],
-  [
-    "voce errou",
-    "reclamacao"
-  ],
-  [
-    "gera uma senha forte",
-    "utilidades"
-  ],
-  [
-    "me conta uma curiosidade",
-    "conversa_geral"
-  ],
-  [
-    "vc e burro",
-    "reclamacao"
-  ],
-  [
-    "separe as silabas de computador",
-    "traducao_texto"
-  ],
-  [
-    "quais sao suas funcoes",
-    "habilidades"
-  ],
-  [
-    "e ai tudo bem",
-    "saudacao"
-  ],
-  [
-    "eu so te respondi",
-    "conversa_geral"
-  ],
-  [
-    "me ajuda a programar em python",
-    "termux_dev"
-  ],
-  [
-    "pode parar o timer",
-    "conversa_geral"
   ],
   [
     "bom dia",
@@ -124,107 +12,39 @@
     "saudacao"
   ],
   [
-    "manda um cpf aleatorio de teste",
-    "utilidades"
-  ],
-  [
-    "conta uma piada",
-    "humor_jogo"
-  ],
-  [
-    "me recomenda filmes de acao",
-    "recomendacao"
+    "e ai tudo bem",
+    "saudacao"
   ],
   [
     "aqui ta tudo bem",
     "saudacao"
   ],
   [
-    "abre o terminal",
-    "termux_dev"
-  ],
-  [
-    "o que voce lembra de mim",
-    "memoria_eu"
-  ],
-  [
-    "faz um aplicativo de notas",
-    "criar_app"
-  ],
-  [
-    "quero criar um app",
-    "criar_app"
-  ],
-  [
-    "como funciona sua autocorrecao",
-    "habilidades"
-  ],
-  [
-    "pqp que erro",
-    "reclamacao"
-  ],
-  [
-    "quem inventou o aviao",
-    "pesquisa"
-  ],
-  [
-    "qual e meu nome",
-    "memoria_eu"
-  ],
-  [
-    "so foca em melhorar",
-    "reclamacao"
-  ],
-  [
-    "pse entt nao fala bosta",
-    "reclamacao"
-  ],
-  [
-    "crie um jogo da cobrinha",
-    "criar_app"
-  ],
-  [
-    "oq eu queria era para vc pesquisar",
-    "pesquisa"
-  ],
-  [
-    "muito obrigado pela ajuda",
-    "conversa_geral"
-  ],
-  [
-    "nao quero jogar agora",
-    "conversa_geral"
-  ],
-  [
-    "como criar script sh",
-    "termux_dev"
-  ],
-  [
-    "quanto e 15 por cento de 200",
-    "utilidades"
-  ],
-  [
-    "historia da segunda guerra",
-    "pesquisa"
-  ],
-  [
-    "me faz rir",
-    "humor_jogo"
-  ],
-  [
     "como voce esta",
     "saudacao"
   ],
   [
-    "abre meu painel de gastos",
-    "criar_app"
+    "oie bach",
+    "saudacao"
   ],
   [
-    "voce nao entende nada",
-    "reclamacao"
+    "o que voce sabe fazer",
+    "habilidades"
+  ],
+  [
+    "no oq vc sabe",
+    "habilidades"
+  ],
+  [
+    "me fala oq vc entende",
+    "habilidades"
   ],
   [
     "para que voce serve",
+    "habilidades"
+  ],
+  [
+    "quais sao suas funcoes",
     "habilidades"
   ],
   [
@@ -232,39 +52,219 @@
     "habilidades"
   ],
   [
-    "o que voce sabe fazer",
+    "como funciona sua autocorrecao",
     "habilidades"
   ],
   [
-    "sinonimo de feliz",
-    "traducao_texto"
+    "pesquise sobre buraco negro",
+    "pesquisa"
   ],
   [
-    "o que e uma funcao em javascript",
-    "termux_dev"
+    "pesquisa como melhorar uma ia sozinha",
+    "pesquisa"
+  ],
+  [
+    "qm foi eva",
+    "pesquisa"
+  ],
+  [
+    "qm foi adam",
+    "pesquisa"
+  ],
+  [
+    "o que e fotossintese",
+    "pesquisa"
   ],
   [
     "qual a distancia da terra ate marte",
     "pesquisa"
   ],
   [
-    "converter 10 km para metros",
-    "utilidades"
+    "historia da segunda guerra",
+    "pesquisa"
+  ],
+  [
+    "quem inventou o aviao",
+    "pesquisa"
+  ],
+  [
+    "oq eu queria era para vc pesquisar",
+    "pesquisa"
+  ],
+  [
+    "faz um aplicativo de notas",
+    "criar_app"
+  ],
+  [
+    "crie um jogo da cobrinha",
+    "criar_app"
+  ],
+  [
+    "abre meu painel de gastos",
+    "criar_app"
+  ],
+  [
+    "quero criar um app",
+    "criar_app"
+  ],
+  [
+    "como usar termux",
+    "termux_dev"
+  ],
+  [
+    "abre terminal do termux aqui",
+    "termux_dev"
+  ],
+  [
+    "abre o terminal",
+    "termux_dev"
+  ],
+  [
+    "como criar script sh",
+    "termux_dev"
+  ],
+  [
+    "o que e uma funcao em javascript",
+    "termux_dev"
+  ],
+  [
+    "me ajuda a programar em python",
+    "termux_dev"
+  ],
+  [
+    "voce errou",
+    "reclamacao"
+  ],
+  [
+    "respondeu errado",
+    "reclamacao"
+  ],
+  [
+    "voce nao entende nada",
+    "reclamacao"
+  ],
+  [
+    "nunca entende nada",
+    "reclamacao"
+  ],
+  [
+    "vc e burro",
+    "reclamacao"
+  ],
+  [
+    "pse entt nao fala bosta",
+    "reclamacao"
+  ],
+  [
+    "pqp que erro",
+    "reclamacao"
+  ],
+  [
+    "so foca em melhorar",
+    "reclamacao"
+  ],
+  [
+    "conta uma piada",
+    "humor_jogo"
+  ],
+  [
+    "quero jogar quiz",
+    "humor_jogo"
   ],
   [
     "me manda uma charada",
     "humor_jogo"
   ],
   [
-    "revisa esse texto de portugues",
-    "traducao_texto"
+    "me faz rir",
+    "humor_jogo"
   ],
   [
-    "oie bach",
-    "saudacao"
+    "gera uma senha forte",
+    "utilidades"
+  ],
+  [
+    "manda um cpf aleatorio de teste",
+    "utilidades"
+  ],
+  [
+    "cara ou coroa",
+    "utilidades"
+  ],
+  [
+    "quanto e 15 por cento de 200",
+    "utilidades"
+  ],
+  [
+    "converter 10 km para metros",
+    "utilidades"
   ],
   [
     "como esta o clima hoje",
     "utilidades"
+  ],
+  [
+    "o que significa efemero",
+    "traducao_texto"
+  ],
+  [
+    "sinonimo de feliz",
+    "traducao_texto"
+  ],
+  [
+    "revisa esse texto de portugues",
+    "traducao_texto"
+  ],
+  [
+    "separe as silabas de computador",
+    "traducao_texto"
+  ],
+  [
+    "me recomenda filmes de acao",
+    "recomendacao"
+  ],
+  [
+    "quais series boas para assistir",
+    "recomendacao"
+  ],
+  [
+    "meu nome e rizik",
+    "memoria_eu"
+  ],
+  [
+    "qual e meu nome",
+    "memoria_eu"
+  ],
+  [
+    "o que voce lembra de mim",
+    "memoria_eu"
+  ],
+  [
+    "eu gosto de programacao",
+    "memoria_eu"
+  ],
+  [
+    "muito obrigado pela ajuda",
+    "conversa_geral"
+  ],
+  [
+    "eu so te respondi",
+    "conversa_geral"
+  ],
+  [
+    "nao quero jogar agora",
+    "conversa_geral"
+  ],
+  [
+    "me conta uma curiosidade",
+    "conversa_geral"
+  ],
+  [
+    "entre essas duas qual e a melhor",
+    "conversa_geral"
+  ],
+  [
+    "pode parar o timer",
+    "conversa_geral"
   ]
 ]

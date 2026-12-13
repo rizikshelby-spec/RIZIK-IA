@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-13T06:20:13.199Z",
+  "updatedAt": "2026-12-13T06:22:29.267Z",
   "seed": 20261213,
   "featureSpec": "bach-hash-ngram-384-v1",
   "splitVersion": "stratified-holdout-v1",
@@ -12,11 +12,11 @@
     "output": "softmax"
   },
   "epochsMax": 150,
-  "epochsRun": 69,
-  "bestEpoch": 44,
+  "epochsRun": 64,
+  "bestEpoch": 39,
   "earlyStopping": {
     "patience": 25,
-    "bestValidationLoss": 1.647027
+    "bestValidationLoss": 1.640607
   },
   "samples": {
     "train": 67,
@@ -27,12 +27,12 @@
   "accuracy": {
     "train": 1,
     "validation": 0.3333,
-    "test": 0.25
+    "test": 0.3333
   },
   "loss": {
-    "train": 0.023852,
-    "validation": 1.647027,
-    "test": 2.345226
+    "train": 0.02798,
+    "validation": 1.640607,
+    "test": 2.320995
   },
   "perClassTest": {
     "saudacao": {
@@ -62,8 +62,8 @@
     },
     "reclamacao": {
       "total": 1,
-      "corretas": 0,
-      "accuracy": 0
+      "corretas": 1,
+      "accuracy": 1
     },
     "humor_jogo": {
       "total": 1,
@@ -96,7 +96,7 @@
       "accuracy": 0
     }
   },
-  "dataFingerprint": "1d26a53ddde36f3b40225e1ffe3a9be12c11d6a0f09d96a13e06fd0e550b4d7d",
+  "dataFingerprint": "d1f8a6b02a9b54706a3b4e3cd1b7bf486b91ba0ede2b06425e7f79ff345a986f",
   "notes": [
     "A divisão de validação e teste fica persistida em dataset_holdout.json e nunca entra no treino.",
     "A acurácia de teste é medida em exemplos separados; o holdout atual ainda é pequeno e não prova generalização ampla.",
