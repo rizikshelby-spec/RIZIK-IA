@@ -5,6 +5,7 @@ import argparse, json
 from pathlib import Path
 import torch
 from motor_generativo import BACHGPT, CharTokenizer
+from tokenizador_bpe import ByteBPETokenizer
 
 def main():
     ap=argparse.ArgumentParser()
@@ -34,7 +35,8 @@ def main():
         opset_version=17,dynamo=False,
         do_constant_folding=True
     )
-    tok=CharTokenizer.load(args.tokenizer)
+    tok_data=json.loads(Path(args.tokenizer).read_text(encoding="utf-8"))
+    tok=ByteBPETokenizer.load(args.tokenizer) if tok_data.get("type")=="byte-bpe-v1" else CharTokenizer.load(args.tokenizer)
     if tok.vocab_size != cfg["vocab_size"]:
         raise SystemExit("Tokenizer e checkpoint não combinam: tamanho do vocabulário diferente.")
     meta_path=out.parent/"manifest.json"
@@ -46,6 +48,7 @@ def main():
         "onnx_output":"logits",
         "onnx_opset":17,
         "tokenizer_file":Path(args.tokenizer).name,
+        "tokenizer_type":tok_data.get("type","char-v1"),
         "export_verified":False
     })
     meta_path.write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
