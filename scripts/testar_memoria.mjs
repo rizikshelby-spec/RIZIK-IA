@@ -63,6 +63,8 @@ localStorage.failWrites = false;
 RizikBrain.think("/memoria limpar");
 const apagado = RizikBrain.think("/memoria confirmar");
 assert.equal(apagado?.intent, "memoryCleared");
+assert.equal(Mente.limparContextoPersistente(), true);
+assert.equal(GerenciadorDialogo.resetar(), true);
 status = RizikBrain.getMemoryStatus();
 assert.equal(status.examples, 0);
 assert.equal(status.synonyms, 0);
