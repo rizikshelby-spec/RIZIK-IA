@@ -4,21 +4,24 @@
  */
 
 function metricaValida(metricas) {
-  return Boolean(
-    metricas &&
-    Number.isFinite(metricas.total) && metricas.total > 0 &&
-    Number.isFinite(metricas.accuracy) && metricas.accuracy >= 0 && metricas.accuracy <= 1 &&
-    Number.isFinite(metricas.macroF1) && metricas.macroF1 >= 0 && metricas.macroF1 <= 1 &&
-    Number.isFinite(metricas.loss) && metricas.loss >= 0 &&
-    metricas.perClass && typeof metricas.perClass === "object"
+  if (!metricas ||
+      !Number.isFinite(metricas.total) || metricas.total <= 0 ||
+      !Number.isFinite(metricas.accuracy) || metricas.accuracy < 0 || metricas.accuracy > 1 ||
+      !Number.isFinite(metricas.macroF1) || metricas.macroF1 < 0 || metricas.macroF1 > 1 ||
+      !Number.isFinite(metricas.loss) || metricas.loss < 0 ||
+      !metricas.perClass || typeof metricas.perClass !== "object" || Array.isArray(metricas.perClass)) return false;
+  const classes = Object.values(metricas.perClass);
+  return classes.length >= 2 && classes.every(item =>
+    item && Number.isFinite(item.support) && item.support > 0 &&
+    Number.isFinite(item.f1) && item.f1 >= 0 && item.f1 <= 1
   );
 }
 
 function metricaCalibracaoValida(metricas) {
   return Boolean(
     metricas &&
-    Number.isFinite(metricas.ece) && metricas.ece >= 0 &&
-    Number.isFinite(metricas.brier) && metricas.brier >= 0
+    Number.isFinite(metricas.ece) && metricas.ece >= 0 && metricas.ece <= 1 &&
+    Number.isFinite(metricas.brier) && metricas.brier >= 0 && metricas.brier <= 2
   );
 }
 
