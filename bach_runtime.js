@@ -56,6 +56,7 @@ function validateManifest(manifest){
   if(manifest.export_verified!==true||manifest.export_verification?.status!=="passed"||manifest.export_verification?.method!=="onnxruntime-vs-pytorch")throw new Error("Modelo bloqueado: a exportação ONNX ainda não possui verificação numérica PyTorch/ONNX aprovada.");
   const positiveInt=(value)=>Number.isSafeInteger(Number(value))&&Number(value)>0;
   if(!positiveInt(manifest.context)||!positiveInt(manifest.vocab_size))throw new Error("Manifesto inválido: contexto ou vocabulário ausente.");
+  if(manifest.tokenizer_type==="byte-bpe-v2"&&(!Number.isSafeInteger(manifest.eos_token_id)||manifest.eos_token_id<0||manifest.eos_token_id>=Number(manifest.vocab_size)))throw new Error("Manifesto BPE v2 inválido: token EOS fora do vocabulário.");
   if(manifest.runtime_format==="onnx-kv-cache-v1"){
     for(const key of ["kv_cache_layers","kv_cache_heads","kv_cache_head_dim"])if(!positiveInt(manifest[key]))throw new Error("Manifesto KV Cache inválido: "+key+".");
     if(Number(manifest.kv_cache_heads)*Number(manifest.kv_cache_head_dim)>16384)throw new Error("Dimensão KV Cache fora do limite seguro.");
