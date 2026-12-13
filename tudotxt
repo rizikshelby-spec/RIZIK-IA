@@ -696,3 +696,11 @@ ARQUIVOS ALTERADOS
 LIMITES
 - O tokenizer é treinado apenas na amostra de treino, com teto de 1 MB e padrão de 128 KB por segurança/desempenho.
 - Este passo prepara IDs de tokens; ainda não treina os pesos do Transformer.
+
+
+BACH AI — OTIMIZADOR ADAMW
+ARQUIVOS ALTERADOS
+- \`otimizador_adamw.mjs\` (novo): AdamW com momentos, bias correction, weight decay desacoplado, clipping global, noDecay e estado serializável.
+- \`scripts/testar_adamw.mjs\` (novo): confere valores de atualização, clipping, weight decay, restauração após checkpoint e rollback atômico em gradiente inválido.
+- \`.github/workflows/validar-bach.yml\`: adiciona teste do otimizador.
+- \`ARQUITETURA_IA_BACH.md\`: registra que retropropagação completa ainda não está conectada.
