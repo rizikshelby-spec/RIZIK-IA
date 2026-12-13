@@ -549,6 +549,23 @@ try {
 
 const $ = id => document.getElementById(id);
 const chat = $("chat"), entrada = $("entrada"), botao = $("enviar"), status = $("statusTexto"), statusTempo = $("statusTempo"), hist = $("hist"), sobreEl = $("sobre"), errosModal = $("errosModal"), videoModal = $("videoModal");
+const previewsAtivos = new Map();
+if (typeof MutationObserver !== "undefined" && chat) {
+  const observadorPreviews = new MutationObserver(() => {
+    for (const [url, elemento] of previewsAtivos) {
+      if (chat.contains(elemento)) continue;
+      try { elemento.pause?.(); } catch {}
+      elemento.removeAttribute("src");
+      if (elemento.tagName === "VIDEO" || elemento.tagName === "AUDIO") {
+        try { elemento.load?.(); } catch {}
+      }
+      URL.revokeObjectURL(url);
+      previewsAtivos.delete(url);
+    }
+  });
+  observadorPreviews.observe(chat, { childList: true, subtree: true });
+}
+
 const HISTORY_KEY = "bach_chat_history_v1", KEY_TEMA = "bach_theme_v1", KEY_CRIADOR = "bach_creator_v1", KEY_ADM_HASH = "bach_adm_hash_v1", KEY_VER = "bach_last_version";
 const DEFAULT_ADM_HASH = "461e8ec592e737d05458eded7a914e6f5b57d1f27f75d735898789d3953844a8";
 const APP_VER = "7.13", APP_CRIADA = "2026", APP_ATUALIZADA = "13/12/2026";
@@ -1968,6 +1985,7 @@ function mostrarPreview(p, nome = "Vídeo enviado") {
     d.appendChild(el);
   }
   chat.appendChild(d);
+  previewsAtivos.set(p.url, el);
 }
 
 async function processarArquivo(f, silenciosoSeTexto = false) {
