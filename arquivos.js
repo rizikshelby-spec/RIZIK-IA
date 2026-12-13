@@ -491,6 +491,17 @@ function esperar(el, ev, ms) {
 }
 
 
+export function formatarTextoPDF(nome, paginas, totalPaginas, limitePaginas, maxChars = MAX_ARQUIVO_CHARS) {
+  const blocos = (Array.isArray(paginas) ? paginas : [])
+    .map((texto, i) => String(texto || "").trim() ? "Página " + (i + 1) + "\\n" + String(texto).trim() : "")
+    .filter(Boolean);
+  if (!blocos.length) return "";
+  const aviso = totalPaginas > limitePaginas
+    ? "\\n\\n[Leitura limitada às primeiras " + limitePaginas + " páginas de " + totalPaginas + ".]"
+    : "";
+  return ("Documento PDF: " + String(nome || "documento.pdf") + "\\n\\n" + blocos.join("\\n\\n")).slice(0, maxChars) + aviso;
+}
+
 async function lerPDF(file, passo = () => {}) {
   const MAX_PDF_BYTES = 30 * 1024 * 1024;
   const MAX_PDF_PAGES = 80;
@@ -514,16 +525,14 @@ async function lerPDF(file, passo = () => {}) {
     passo("📄 Lendo página " + n + " de " + limite + "...");
     const page = await pdf.getPage(n);
     const content = await page.getTextContent();
-    const texto = (content.items || []).map(x => typeof x.str === "string" ? x.str : "").filter(Boolean).join(" ");
-    if (texto.trim()) {
-      const bloco = "Página " + n + "\\n" + texto.trim();
-      paginas.push(bloco.slice(0, Math.max(0, MAX_ARQUIVO_CHARS - total)));
-      total += bloco.length;
+    const texto = (content.items || []).map(x => typeof x.str === "string" ? x.str : "").filter(Boolean).join(" ").trim();
+    if (texto) {
+      paginas.push(texto);
+      total += texto.length + 16;
     }
   }
   if (!total) throw new Error("Este PDF não contém texto selecionável. PDFs digitalizados precisam de OCR, que ainda não está disponível neste fluxo.");
-  const aviso = pdf.numPages > limite ? "\\n\\n[Leitura limitada às primeiras " + limite + " páginas de " + pdf.numPages + ".]" : "";
-  return { tipo: "texto", texto: ("Documento PDF: " + file.name + "\\n\\n" + paginas.join("\\n\\n")).slice(0, MAX_ARQUIVO_CHARS) + aviso, pasta: "Documentos" };
+  return { tipo: "texto", texto: formatarTextoPDF(file.name, paginas, pdf.numPages, limite), pasta: "Documentos" };
 }
 
 async function lerMidia(file, passo = () => {}) {
