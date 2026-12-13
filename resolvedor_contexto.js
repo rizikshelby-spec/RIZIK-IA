@@ -17,6 +17,12 @@ const norm = t => String(t || "").toLowerCase().normalize("NFD")
   .replace(/\s+/g, " ")
   .trim();
 
+function normalizarValorOpcao(opcao) {
+  // O rótulo exibido pode conter uma preposição ("No celular").
+  // O valor encaminhado ao roteador é canônico ("celular").
+  return String(opcao || "").trim().replace(/^(?:no|na)\s+/i, "").trim();
+}
+
 function encontrarOpcaoPorNome(t, opcoes) {
   if (!t || t.length > 100 || t.split(" ").length > 4 || !Array.isArray(opcoes) || !opcoes.length) return null;
 
@@ -26,7 +32,8 @@ function encontrarOpcaoPorNome(t, opcoes) {
 
   const comparar = valor => {
     const alvo = norm(valor);
-    return opcoes.find(op => norm(op) === alvo) || null;
+    const opcao = opcoes.find(op => norm(op) === alvo);
+    return opcao ? normalizarValorOpcao(opcao) : null;
   };
 
   // A forma exata continua sendo a confirmação mais segura.
@@ -174,7 +181,7 @@ function resolver(raw, ctx = {}) {
       "a terceira": 2, "o terceiro": 2, "terceira": 2, "terceiro": 2, "3": 2, "opcao 3": 2
     };
     if (Object.hasOwn(ordMap, t) && est.opcoesOferecidas[ordMap[t]]) {
-      return { reescrever: est.opcoesOferecidas[ordMap[t]] };
+      return { reescrever: normalizarValorOpcao(est.opcoesOferecidas[ordMap[t]]) };
     }
     if (/^(?:tanto faz|qualquer um|qualquer uma|escolhe voce|vc escolhe)$/.test(t)) {
       return { reescrever: est.opcoesOferecidas[0] };
