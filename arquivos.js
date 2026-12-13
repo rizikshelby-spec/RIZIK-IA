@@ -1,4 +1,4 @@
-/* BACH AI 7.9 — ARQUIVOS 3.3 (IndexedDB + RAG BM25 + Filtro Anti-Lixo no OCR)
+/* BACH AI 7.13 — ARQUIVOS 3.3 (IndexedDB + RAG BM25 + Filtro Anti-Lixo no OCR)
  * - Corrige condição de corrida entre sincronizarCacheInicial() e operações recentes de salvar/apagar.
  * - Filtra ruído do Tesseract em fotos comuns (motos, paisagens, pessoas) para não gerar texto aleatório.
  * - Preserva textos/códigos completos no IndexedDB e entrega cópia sem cortes.
