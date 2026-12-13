@@ -25,6 +25,7 @@ def chunks(text, size=900, overlap=140):
     return result
 def build(data_dir, manifest_path, output, size=900, overlap=140, embeddings_path=None):
     embedding_model = None
+    neural_matrix = None
     if embeddings_path:
         model = json.loads(Path(embeddings_path).read_text(encoding="utf-8"))
         if model.get("algorithm") != "bach-skipgram-negative-sampling-v1" or model.get("trained_from_scratch") is not True:
@@ -38,6 +39,7 @@ def build(data_dir, manifest_path, output, size=900, overlap=140, embeddings_pat
             raise ValueError("Os tokens reservados <pad> e <unk> devem ocupar os índices 0 e 1.")
         if any(not isinstance(row, list) or len(row) != dim or any(not isinstance(value, (int, float)) or not math.isfinite(value) for value in row) for row in matrix):
             raise ValueError("Dimensão inconsistente ou valor não finito nos embeddings.")
+        neural_matrix = matrix
         packed=bytes((int(round(max(-1.0,min(1.0,float(value)))*127)) & 0xff) for row in matrix for value in row)
         embedding_model = {"algorithm": model["algorithm"], "dimension": dim, "vocabulary": vocab,
             "encoding": "int8-base64", "scale": 127,
@@ -65,7 +67,7 @@ def build(data_dir, manifest_path, output, size=900, overlap=140, embeddings_pat
     schema_version=2; algorithm="bm25-hash-vector-v1"
     if embedding_model:
         stoi={word:i for i,word in enumerate(embedding_model["vocabulary"])}
-        matrix=embedding_model["vectors"]; dim=embedding_model["dimension"]
+        matrix=neural_matrix; dim=embedding_model["dimension"]
         for row in records:
             ids=[stoi[t] for t in row["terms"] if t in stoi and stoi[t]>=2]
             dense=[sum(matrix[i][j] for i in ids)/len(ids) for j in range(dim)] if ids else []
