@@ -401,3 +401,9 @@ SEGURANÇA E COMPATIBILIDADE
 VALIDAÇÃO
 - Adicionado teste estático para impedir divergência futura nas versões de cache dos módulos locais.
 - CI deve validar sintaxe, imports locais, JSON, testes de aprendizado e rede neural antes de considerar a PR pronta.
+
+
+COMPLEMENTO — CORREÇÃO IDENTIFICADA PELO CI
+- O primeiro CI da branch detectou `mente.js` ainda importando `saber.js` e `conhecimento.js` com `?v=78`.
+- Os dois imports foram atualizados para `?v=84`, alinhando as instâncias usadas pela mente e pela interface.
+- A regra de validação de versões diferentes foi mantida para que novas divergências façam o CI falhar.
