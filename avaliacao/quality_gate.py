@@ -37,7 +37,7 @@ def score_response(response: str, rules: dict[str, Any]) -> dict[str, Any]:
     raw = str(response or "")
     normalized = normalize(raw)
     normalized_lines = normalize_lines(raw)
-    checks: list[dict[str, Any]] =
+    checks: list[dict[str, Any]] = []
 
     def add(name: str, passed: bool) -> None:
         checks.append({"name": name, "passed": bool(passed)})
