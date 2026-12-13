@@ -54,7 +54,7 @@ async function respond(question, options={}) {
   if(options.requireKnowledgeIndex) return {text:"A biblioteca local ainda não está disponível: "+(error?.message||"índice ausente")+".",origin:"🧠 BACH • biblioteca"};
  }
  const prompt=buildPrompt(question,hits,options.history||[],options.memory||"");
- const text=await llm.generate(prompt,{maxNewTokens:options.maxNewTokens||180,temperature:0.65});
+ const text=await llm.generate(prompt,{maxNewTokens:options.maxNewTokens||64,temperature:0.65});
  const answer=String(text||"").trim();
  if(!answer)return null;
  return {text:answer+(hits.length?sourceFooter(hits):""),origin:hits.length?"🧠 BACH • modelo próprio + fontes locais":"🧠 BACH • modelo próprio",hits:hits.length};
