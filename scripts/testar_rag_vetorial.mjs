@@ -27,3 +27,27 @@ assert.equal(neuralResult[0].source.id,"BIO");
 assert.ok(neuralResult[0].neuralScore>0);
 assert.equal(BACHKnowledge.neuralQueryVector("palavra-desconhecida",neuralModel),null);
 console.log("BACHKnowledge: embeddings neurais treinados integrados ao índice v3 aprovados.");
+
+const savedDocument=globalThis.document;
+const savedFetch=globalThis.fetch;
+globalThis.document={baseURI:"https://bach.test/"};
+const validFixture=structuredClone(neuralIndex);
+globalThis.fetch=async()=>({ok:true,json:async()=>validFixture});
+BACHKnowledge.clearCache();
+const loaded=await BACHKnowledge.load({reload:true});
+assert.equal(loaded.schema_version,3,"índice neural válido deve carregar");
+for(const mutate of [
+ data=>{data.embedding_model.dimension=3;},
+ data=>{data.embedding_model.vectors[2][0]=Number.NaN;},
+ data=>{data.documents[0].neural_vector=[1,2,3];},
+ data=>{data.embedding_model.vocabulary[2]=data.embedding_model.vocabulary[3];}
+]){
+ const invalid=structuredClone(neuralIndex);mutate(invalid);
+ globalThis.fetch=async()=>({ok:true,json:async()=>invalid});
+ BACHKnowledge.clearCache();
+ await assert.rejects(BACHKnowledge.load({reload:true}),/Formato do índice RAG incompatível ou embeddings com dimensões inválidas/);
+}
+globalThis.document=savedDocument;
+globalThis.fetch=savedFetch;
+BACHKnowledge.clearCache();
+console.log("BACHKnowledge: integridade do schema v3, dimensões, vetores finitos e vocabulário único aprovados.");
