@@ -137,6 +137,10 @@ assert.match(RizikBrain.think("lembre: revisar testes da BACH").text, /Anotado/)
 assert.match(RizikBrain.think("lembre: guia para configurar um e-mail profissional").text, /Anotado/,
   "Conteúdo educativo sobre e-mail não deve ser confundido com dado pessoal.");
 
+assert.match(RizikBrain.think("moro em Nova Esperança").text, /Guardei que você é de Nova Esperança/);
+assert.match(RizikBrain.think("tenho 27 anos").text, /27 anos/);
+assert.match(RizikBrain.think("meu jogo favorito é xadrez").text, /xadrez/);
+
 const importData = {
   facts: {
     origem: "importado com segurança",
@@ -153,11 +157,13 @@ const importData = {
     { text: "telefone 11999999999", at: 3 }
   ],
   profile: {
-    city: "email pessoa@example.com",
-    age: 300,
+    city: "Maringá",
+    age: 31,
+    profession: "motorista",
+    workShift: "turno da noite",
     likes: ["leitura", "telefone 11999999999"],
     projects: ["BACH AI"],
-    favorites: { jogo: "xadrez", email: "pessoa@example.com" }
+    favorites: { jogo: "damas", cor: "roxo", email: "pessoa@example.com" }
   }
 };
 const importado = RizikBrain.think("importar memória: " + JSON.stringify(importData));
@@ -171,7 +177,11 @@ assert.ok(RizikBrain.recallWithMetadata("preferencia").history.some(item =>
 ), "Valor conflitante importado deve ficar no histórico, sem substituir o atual.");
 assert.equal(RizikBrain.recall("email"), null);
 assert.equal(RizikBrain.recall("senha"), null);
-assert.equal(RizikBrain.getProfile().age, null);
+assert.equal(RizikBrain.getProfile().age, 27, "Backup antigo não deve substituir idade já informada nesta sessão.");
+assert.equal(RizikBrain.getProfile().city, "Nova Esperança", "Backup antigo não deve substituir cidade atual.");
+assert.equal(RizikBrain.getProfile().favorites.jogo, "xadrez", "Backup antigo não deve substituir favorito já salvo.");
+assert.equal(RizikBrain.getProfile().favorites.cor, "roxo", "Backup pode preencher um favorito ainda ausente.");
+assert.equal(RizikBrain.getProfile().profession, "motorista", "Backup pode preencher profissão ausente.");
 assert.ok(!RizikBrain.getProfile().likes.some(x => /telefone/.test(x)));
 assert.equal(RizikBrain.searchMemory("pessoa@example.com").length, 0);
 
