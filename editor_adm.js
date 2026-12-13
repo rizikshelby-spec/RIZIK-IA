@@ -12,6 +12,7 @@ const RE_REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 const RE_BRANCH = /^[A-Za-z0-9._\/-]+$/;
 const EXT_PERMITIDAS = /\.(m?js|html|css|json|txt|md)$/i;
 const MAX_ARQUIVO_CHARS = 500000;
+const GH_SESSION_TTL_MS = 2 * 60 * 60 * 1000;
 
 export const MODULOS_SITE = [
   "index.html",
@@ -102,8 +103,13 @@ function getGH() {
   try { localStorage.removeItem(K_GH); } catch {}
   try {
     const ss = JSON.parse(sessionStorage.getItem(K_GH) || "null");
+    if (!ss || !Number.isFinite(ss.expiresAt) || ss.expiresAt <= Date.now()) {
+      sessionStorage.removeItem(K_GH);
+      return null;
+    }
     return validarCfgGH(ss);
   } catch {
+    try { sessionStorage.removeItem(K_GH); } catch {}
     return null;
   }
 }
@@ -111,7 +117,7 @@ function getGH() {
 function setGH(repo, token, branch = "main") {
   const cfg = validarCfgGH({ repo, token, branch });
   if (!cfg) return false;
-  const payload = JSON.stringify(cfg);
+  const payload = JSON.stringify({ ...cfg, expiresAt: Date.now() + GH_SESSION_TTL_MS });
   try {
     sessionStorage.setItem(K_GH, payload);
     localStorage.removeItem(K_GH);
@@ -514,7 +520,7 @@ function comandoConfig(raw, isAdm) {
           (atual ? "• Atual: `" + atual.repo + "` (branch `" + atual.branch + "`, token temporário nesta aba)\n" : "• Ainda não configurado.\n") +
           "\nEnvie **repositório e token na mesma linha**:\n" +
           "`/ghconfig usuario/repositorio SEU_TOKEN_GITHUB [branch]`\n" +
-          "O token fica somente no sessionStorage desta aba e é apagado ao fechar a sessão. A opção de salvar permanentemente foi removida.\n" +
+          "O token fica somente no sessionStorage desta aba e expira em até 2 horas ou ao fechar a sessão. A opção de salvar permanentemente foi removida.\n" +
           "Para remover imediatamente: `/ghsair`"
       };
     }
