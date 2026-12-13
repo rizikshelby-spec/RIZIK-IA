@@ -621,3 +621,30 @@ VALIDAÇÃO PENDENTE
 CORREÇÃO ADICIONAL — TESTE DE PDF
 - A primeira execução do novo teste detectou que a função extraída ainda preservava barras invertidas duplicadas; corrigi o escape no código-fonte para produzir quebras de linha reais.
 - O CI foi reacionado para validar o caso com teste automatizado. Não considerar aprovado até a execução terminar com sucesso.
+
+
+BACH AI — SUPORTE INICIAL A ARQUIVOS DE ÁUDIO
+Data: 13/12/2026
+
+ARQUIVOS ALTERADOS
+1. arquivos.js
+- Aceita áudio por MIME audio/* e extensões MP3, M4A, AAC, WAV, OGG/OGA, OPUS, FLAC e WEBM.
+- Limite de 50 MB; lê metadados de duração e prepara URL local de reprodução.
+- Adiciona formatarResumoAudio; deixa explícito que transcrição automática não está disponível.
+
+2. index.html
+- Seletor de anexos aceita audio/*.
+- Preview local usa elemento <audio controls> para reprodução compatível com o navegador.
+
+3. scripts/testar_audio.mjs (novo)
+- Testa duração, tamanho, metadados desconhecidos e aviso de ausência de transcrição.
+
+4. .github/workflows/validar-bach.yml
+- Inclui teste de resumo de áudio.
+
+5. tudotxt
+- Registra suporte e limitações.
+
+VALIDAÇÃO PENDENTE
+- Testar MP3/M4A/WAV/OGG/OPUS no Safari/iPhone e Chrome/desktop; codecs podem variar por navegador.
+- O recurso toca áudio local e lê metadados; ainda não converte voz em texto.
