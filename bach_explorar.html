@@ -132,7 +132,7 @@ async function run(q){
    out+=external("Pesquisar diretamente no YouTube","https://www.youtube.com/results?search_query="+encodeURIComponent(q));
   }
   $("results").innerHTML=out||'<div class="empty">Não encontrei resultados agora. Tente outras palavras.</div>';
-  const n=$("results").querySelectorAll(".card").length; status(n ? "Busca finalizada: "+n+" candidato(s) após filtro de relevância. Link reconhecido não garante que o vídeo esteja disponível ou reproduza." : "Nenhum resultado passou pelo filtro de relevância. Tente termos mais específicos ou abra a busca direta no YouTube.");
+  const n=$("results").querySelectorAll(".card").length; status(n ? "Busca finalizada: "+n+" candidato(s) após filtro de relevância. Formato reconhecido não garante que o vídeo esteja disponível ou reproduza." : "Nenhum resultado passou pelo filtro de relevância. Tente termos mais específicos ou abra a busca direta no YouTube.");
  }catch(e){status("Falha na pesquisa: "+(e.message||"erro de conexão"));$("results").innerHTML=external("Abrir busca na web","https://www.google.com/search?q="+encodeURIComponent(q))}
  finally{state.busy=false}
 }
