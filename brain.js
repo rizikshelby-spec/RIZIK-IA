@@ -80,6 +80,7 @@ function load() {
 let data = load();
 let pending = null;
 let pendingError = null;
+let pendingMemoryClearAt = 0;
 
 function defaultSession() {
   return {
@@ -179,6 +180,41 @@ function updateSessionState(patch = {}) {
 function resetSessionState() {
   sessionState = defaultSession();
   saveSession();
+}
+
+function clearPersistentMemory() {
+  data = JSON.parse(JSON.stringify(BASE));
+  pending = null;
+  pendingError = null;
+  pendingMemoryClearAt = 0;
+  save();
+  resetSessionState();
+  return true;
+}
+
+function getMemoryStatus() {
+  const stats = getStats();
+  const profile = data.profile || BASE.profile;
+  const profileItems = [
+    recall("userName"),
+    profile.city,
+    profile.age,
+    profile.profession,
+    profile.workShift
+  ].filter(value => value !== null && value !== undefined && value !== "").length +
+    (profile.likes?.length || 0) +
+    (profile.dislikes?.length || 0) +
+    (profile.projects?.length || 0) +
+    Object.keys(profile.favorites || {}).length;
+
+  return {
+    ...stats,
+    topics: data.topics.length,
+    profileItems,
+    sessionEvents: (sessionState.lastEvents || []).length,
+    storage: "localStorage/sessionStorage deste navegador",
+    encryptedAtRest: false
+  };
 }
 
 function save() {
@@ -800,6 +836,52 @@ function think(message) {
   const t = normalize(original);
   if (!t) return R("Pode escrever sua mensagem!", "empty");
 
+  if (/^\/memoria\s+limpar$/i.test(original)) {
+    pendingMemoryClearAt = Date.now();
+    return R(
+      "⚠️ Confirmação necessária para apagar a memória persistente da BACH.\n\nIsso apagará o perfil salvo (nome, cidade, gostos, projetos e preferências), fatos, respostas ensinadas, sinônimos, notas e assuntos lembrados neste navegador.\n\nNão apaga o histórico de conversas nem os arquivos/documentos salvos — eles têm controles separados.\n\nDigite /memoria confirmar em até 2 minutos para concluir, ou /memoria cancelar para manter tudo.",
+      "memoryClearRequest"
+    );
+  }
+
+  if (/^\/memoria\s+cancelar$/i.test(original)) {
+    const tinhaPedido = pendingMemoryClearAt > 0;
+    pendingMemoryClearAt = 0;
+    return R(
+      tinhaPedido ? "✅ Cancelei a limpeza. Sua memória persistente continua salva." : "Não há uma limpeza de memória pendente.",
+      "memoryClearCancelled"
+    );
+  }
+
+  if (/^\/memoria\s+confirmar$/i.test(original)) {
+    if (!pendingMemoryClearAt || Date.now() - pendingMemoryClearAt > 2 * 60 * 1000) {
+      pendingMemoryClearAt = 0;
+      return R("Não há uma confirmação válida pendente. Para começar, use /memoria limpar.", "memoryClearExpired");
+    }
+    clearPersistentMemory();
+    return R(
+      "🧹 Memória persistente da BACH apagada neste navegador.\n\nRemovi perfil, fatos, respostas ensinadas, sinônimos, notas, tópicos e estado curto de diálogo. O histórico de conversas e os arquivos/documentos salvos foram preservados.",
+      "memoryCleared"
+    );
+  }
+
+  if (pendingMemoryClearAt) pendingMemoryClearAt = 0;
+
+  if (/^\/memoria(?:\s+status)?$/i.test(original)) {
+    const s = getMemoryStatus();
+    return R(
+      "🧠 Estado da memória da BACH neste navegador\n\n" +
+      "• Respostas ensinadas: " + s.examples + "\n" +
+      "• Sinônimos: " + s.synonyms + "\n" +
+      "• Fatos guardados: " + s.facts + "\n" +
+      "• Notas: " + s.notes + "\n" +
+      "• Assuntos lembrados: " + s.topics + "\n" +
+      "• Itens de perfil: " + s.profileItems + "\n\n" +
+      "Os dados desta camada ficam no armazenamento local do navegador e não são criptografados em repouso. O histórico do chat e os arquivos são armazenamentos separados.\n\nPara apagar somente esta memória, use /memoria limpar e depois confirme.",
+      "memoryStatus"
+    );
+  }
+
   if (pending) {
     const p = pending;
     pending = null;
@@ -995,6 +1077,8 @@ export const RizikBrain = {
   getSessionState,
   updateSessionState,
   resetSessionState,
+  clearPersistentMemory,
+  getMemoryStatus,
   setPendingError,
   getPendingError,
   clearPendingError
