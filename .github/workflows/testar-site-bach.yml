@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "index.html"
+      - "artifacts/bach-core/**"
       - "scripts/testar_site_bach.mjs"
       - "sabedoria_universal.js"
       - "programacao.js"
