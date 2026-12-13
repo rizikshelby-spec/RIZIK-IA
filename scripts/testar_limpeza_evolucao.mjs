@@ -51,6 +51,13 @@ globalThis.localStorage = armazenamento;
 globalThis.sessionStorage = armazenamento;
 const { EvolucaoADM } = await import("../evolucao_adm.js?test=limpeza-confirmacao");
 
+// Confirmação isolada e usuário sem privilégio não podem disparar a limpeza.
+const confirmarSemPedido = await EvolucaoADM.comando("/evoluir confirmar-limpeza", true, {});
+assert.match(confirmarSemPedido.texto, /Não há solicitação de limpeza pendente/i);
+const tentarSemAdm = await EvolucaoADM.comando("/evoluir limpar", false, {});
+assert.match(tentarSemAdm.texto, /exclusivo do modo administrador/i);
+for (const [key, value] of Object.entries(seed())) assert.equal(armazenamento.getItem(key), value);
+
 // O pedido apenas mostra o escopo; não pode apagar imediatamente.
 const pedido = await EvolucaoADM.comando("/evoluir limpar", true, {});
 assert.match(pedido.texto, /Confirmação necessária/i);
