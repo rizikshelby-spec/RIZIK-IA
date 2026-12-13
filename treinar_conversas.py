@@ -70,26 +70,44 @@ def batch_examples(examples,indices,device):
     masks=torch.tensor([examples[i][2] for i in indices],dtype=torch.float32,device=device)
     return xs,ys,masks
 
-def load_base_model(base_dir,device):
-    """Carrega pesos e BPE do pré-treino; nunca reinicializa o cérebro no fine-tuning."""
+def load_base_model(base_dir,device,target_context=None):
+    """Carrega pesos e BPE; amplia posições por interpolação apenas se solicitado."""
     root=Path(base_dir)
     checkpoint_path=root/"bach_core.pt"
     tokenizer_path=root/"tokenizer.json"
     if not checkpoint_path.is_file() or not tokenizer_path.is_file():
         raise ValueError(f"Checkpoint/tokenizador base ausente em {root}. Baixe o artefato bachgpt-base-model.")
     checkpoint=torch.load(checkpoint_path,map_location=device,weights_only=False)
-    cfg=checkpoint.get("config")
+    cfg=dict(checkpoint.get("config") or {})
     required=("vocab_size","context","width","layers","heads")
-    if not isinstance(cfg,dict) or any(k not in cfg for k in required):
+    if any(k not in cfg for k in required):
         raise ValueError("Configuração do checkpoint base incompleta.")
+    original_context=int(cfg["context"])
+    requested_context=original_context if target_context is None else int(target_context)
+    if requested_context<original_context:
+        raise ValueError(f"Não reduza o contexto durante o fine-tuning: base={original_context}, solicitado={requested_context}.")
+    if requested_context>2048:
+        raise ValueError("Extensão experimental limitada a 2048 tokens para evitar consumo excessivo de memória.")
     tokenizer=ByteBPETokenizer.load(tokenizer_path)
     if tokenizer.vocab_size!=int(cfg["vocab_size"]):
         raise ValueError("Tokenizador BPE não corresponde ao vocabulário do checkpoint base.")
+    state=dict(checkpoint["state_dict"])
+    if requested_context>original_context:
+        old=state.get("position.weight")
+        if old is None or old.ndim!=2 or old.shape[0]!=original_context:
+            raise ValueError("Embedding posicional do checkpoint não corresponde ao contexto declarado.")
+        # Interpolação linear preserva o conhecimento posicional aprendido como ponto de partida.
+        state["position.weight"]=torch.nn.functional.interpolate(
+            old.detach().float().T.unsqueeze(0),size=requested_context,mode="linear",align_corners=True
+        ).squeeze(0).T.to(dtype=old.dtype)
+    cfg["context"]=requested_context
     model=BACHGPT(cfg["vocab_size"],cfg["context"],cfg["width"],cfg["layers"],cfg["heads"]).to(device)
-    model.load_state_dict(checkpoint["state_dict"],strict=True)
+    model.load_state_dict(state,strict=True)
     hashes={
         "base_checkpoint_sha256":hashlib.sha256(checkpoint_path.read_bytes()).hexdigest(),
-        "base_tokenizer_sha256":hashlib.sha256(tokenizer_path.read_bytes()).hexdigest()
+        "base_tokenizer_sha256":hashlib.sha256(tokenizer_path.read_bytes()).hexdigest(),
+        "base_context":original_context,
+        "context_extension_method":"linear_position_interpolation" if requested_context>original_context else "none"
     }
     return model,tokenizer,cfg,hashes
 
@@ -112,9 +130,7 @@ def main():
     validate_conversation_corpus(args.data,Path(args.data).parent/"fontes.json")
     rows=load_conversations(args.data); train_rows,val_rows,test_rows=split_conversations(rows,args.seed)
     device="cuda" if torch.cuda.is_available() else "cpu"
-    model,tokenizer,cfg,base_hashes=load_base_model(args.base_dir,device)
-    if args.context is not None and args.context!=cfg["context"]:
-        raise SystemExit(f"context incompatível com o modelo base: {cfg['context']}.")
+    model,tokenizer,cfg,base_hashes=load_base_model(args.base_dir,device,args.context)
     if args.vocab_size is not None and args.vocab_size!=cfg["vocab_size"]:
         raise SystemExit(f"vocab_size incompatível com o modelo base: {cfg['vocab_size']}.")
     context=cfg["context"]
