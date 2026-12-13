@@ -714,6 +714,9 @@ function learn(q, a, source = "user_explicit", importUpdatedAt = 0) {
     if (remover < indice) indice--;
   }
   if (indice < 0 || !novaLista[indice] || applySyn(novaLista[indice].question) !== key) return false;
+  // Só revoga tombstone depois que a nova amostra cabe nos limites; se o aprendizado
+  // for recusado por tamanho, a exclusão anterior permanece válida.
+  if (source === "user_explicit") delete data.deletedMemory[marcaKey];
   data.examples = novaLista;
   if (!save()) {
     data.examples = anteriores;
