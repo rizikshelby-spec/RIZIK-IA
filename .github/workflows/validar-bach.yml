@@ -34,3 +34,13 @@ jobs:
           node scripts/testar_pesquisa.mjs
           node scripts/testar_sabedoria_universal.mjs
           node scripts/testar_bach_cognition.mjs
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Validar permissões e integridade do corpus conversacional
+        run: |
+          python -m unittest scripts.testar_validar_corpus -v
+          python validar_corpus.py --kind conversation --data corpus_conversas/conversas.jsonl --manifest corpus_conversas/fontes.json
