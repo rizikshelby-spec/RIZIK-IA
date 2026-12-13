@@ -68,27 +68,36 @@
     "logic-001": {
       "required_any": [
         [
-          "nao podemos concluir",
-          "nao e possivel concluir",
-          "nao da para concluir"
-        ],
-        [
-          "amarelas"
+          "não podemos concluir",
+          "não é possível concluir",
+          "não dá para concluir",
+          "não"
         ]
+      ],
+      "required_all": [
+        "tulipas",
+        "amarelas"
+      ],
+      "forbidden_terms": [
+        "sim, algumas tulipas",
+        "podemos concluir que sim"
       ]
     },
     "logic-002": {
       "required_any": [
         [
-          "nao e possivel determinar",
-          "nao da para saber",
-          "nao podemos determinar",
-          "nao permite descobrir"
-        ],
-        [
-          "feriado",
-          "dia da semana"
+          "não é possível determinar",
+          "não dá para saber",
+          "não podemos determinar",
+          "não permite descobrir",
+          "não"
         ]
+      ],
+      "required_all": [
+        "feriado"
+      ],
+      "forbidden_terms": [
+        "sim, permite descobrir"
       ]
     },
     "code-001": {
