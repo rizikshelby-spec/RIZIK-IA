@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 const store=new Map();
 globalThis.localStorage={getItem:k=>store.has(k)?store.get(k):null,setItem:(k,v)=>store.set(k,String(v))};
 const {Aprendizado}=await import("../aprendizado.js");
-const cleaned=Aprendizado.curar([["Oi","saudacao"],["oi","saudacao"],["","saudacao"],["teste","nao_existe"]]);
+const cleaned=Aprendizado.curar([["Oi BACH","saudacao"],["oi bach","saudacao"],["","saudacao"],["teste","nao_existe"]]);
 assert.equal(cleaned.items.length,1); assert.equal(cleaned.rejected,3);
 assert.match(Aprendizado.handle("/ensinar como voce esta => saudacao"),/guardado/);
 assert.match(Aprendizado.handle("/ensinar COMO VOCE ESTA => saudacao"),/já existe/);
