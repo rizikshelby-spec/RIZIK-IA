@@ -24,6 +24,12 @@ class BenchmarkBachTests(unittest.TestCase):
             self.assertTrue(row["category"])
             self.assertTrue(row["prompt"])
             self.assertTrue(row["rubric"])
+        counts={}
+        for row in rows:
+            counts[row["category"]]=counts.get(row["category"],0)+1
+        self.assertGreaterEqual(counts.get("matematica",0),5)
+        self.assertGreaterEqual(counts.get("ciencias",0),4)
+        self.assertGreaterEqual(counts.get("portugues",0),5)
 
     def test_known_correct_math_answer_passes(self):
         result=score_response("O desconto é R$ 12. O preço final fica R$ 68.", {"required_all":["68","12"]})
