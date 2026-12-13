@@ -258,8 +258,10 @@ function listar() {
 const MAX_RAG_CHUNKS = 2400;
 
 function quebrarEmTrechos(texto, tam = 520, overlap = 100, maxChunks = 180) {
-  const s = String(texto || "").trim();
-  if (!s) return { blocos: [], amostrado: false, total: 0 };
+  const textoBase = String(texto || "");
+  const deslocamento = textoBase.length - textoBase.trimStart().length;
+  const s = textoBase.trim();
+  if (!s) return { blocos: [], intervalos: [], amostrado: false, total: 0 };
   const passo = Math.max(1, tam - overlap);
   const total = s.length <= tam ? 1 : Math.ceil((s.length - tam) / passo) + 1;
   const limite = Math.max(1, Math.min(MAX_RAG_CHUNKS, Math.floor(maxChunks) || 1));
@@ -273,7 +275,7 @@ function quebrarEmTrechos(texto, tam = 520, overlap = 100, maxChunks = 180) {
   for (const inicio of posicoes) {
     let fim = Math.min(s.length, inicio + tam);
     if (fim < s.length) {
-      const quebra = Math.max(s.lastIndexOf("\\n", fim), s.lastIndexOf(". ", fim));
+      const quebra = Math.max(s.lastIndexOf("\n", fim), s.lastIndexOf(". ", fim));
       if (quebra > inicio + 180) fim = quebra + 1;
     }
     const bruto = s.slice(inicio, fim);
@@ -283,7 +285,7 @@ function quebrarEmTrechos(texto, tam = 520, overlap = 100, maxChunks = 180) {
     if (trecho && !vistos.has(trecho)) {
       vistos.add(trecho);
       blocos.push(trecho);
-      intervalos.push({ inicio: inicio + prefixo, fim: inicio + tamanhoUtil });
+      intervalos.push({ inicio: deslocamento + inicio + prefixo, fim: deslocamento + inicio + tamanhoUtil });
     }
   }
   return { blocos, intervalos, amostrado: total > blocos.length, total };
@@ -332,7 +334,7 @@ function buscarRAG(pergunta, limite = 3) {
         nomeToks,
         amostrado: partes.amostrado
       });
-    });;
+    });
   }
   if (!docs.length) return [];
 
@@ -433,16 +435,16 @@ function comando(texto) {
       try { return "guardado localmente em " + new Date(timestamp).toLocaleDateString("pt-BR"); }
       catch { return "data de armazenamento não registrada"; }
     };
-    return "📚 **Trechos mais relevantes nos seus arquivos:**\\n\\n" +
+    return "📚 **Trechos mais relevantes nos seus arquivos:**\n\n" +
       hits.map((h, i) => {
         const faixa = Number.isInteger(h.inicioCaracter) && Number.isInteger(h.fimCaracter)
           ? "caracteres " + h.inicioCaracter + "–" + h.fimCaracter
           : "posição não registrada";
         const fonteId = h.arquivoId ? "fonte " + h.arquivoId : "fonte sem ID";
         const referencia = "[" + fonteId + " • " + faixa + " • " + formatarDataGuardado(h.guardadoEm) + "]";
-        return (i + 1) + ". **" + h.pasta + "/" + h.arquivo + "** (relevância lexical " + h.score + ")\\n" +
-          referencia + (h.riscoInstrucao?.suspeita ? " ⚠️ possível instrução não confiável" : "") + "\\n“" + h.trecho.slice(0, 480) + "”";
-      }).join("\\n\\n") + avisoAmostragem + avisoInstrucao;
+        return (i + 1) + ". **" + h.pasta + "/" + h.arquivo + "** (relevância lexical " + h.score + ")\n" +
+          referencia + (h.riscoInstrucao?.suspeita ? " ⚠️ possível instrução não confiável" : "") + "\n“" + h.trecho.slice(0, 480) + "”";
+      }).join("\n\n") + avisoAmostragem + avisoInstrucao;
   }
   return null;
 }
