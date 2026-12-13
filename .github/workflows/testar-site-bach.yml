@@ -14,7 +14,7 @@ on:
       - "programacao.js"
       - ".github/workflows/testar-site-bach.yml"
   pull_request:
-    branches: [main]
+    branches: [main, fix/integracao-contexto-midia-v2]
     paths:
       - "index.html"
       - "bach_cognition.js"
