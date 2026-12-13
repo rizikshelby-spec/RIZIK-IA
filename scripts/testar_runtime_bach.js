@@ -9,6 +9,7 @@ await check("amostragem segura",async()=>{
   // O teste verifica somente a API pública; inferência requer artefato ONNX treinado.
   const s=BACHRuntime.status();
   if(s.engine!=="BACHGPT/ONNX")throw new Error("identidade do motor incorreta");
+  if(typeof s.loaded!=="boolean")throw new Error("estado de carregamento não é booleano");
 });
 
 await check("bloqueia ONNX sem verificação numérica",async()=>{
