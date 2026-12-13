@@ -66,7 +66,7 @@ O runtime de streaming usa um decodificador UTF-8 incremental para não quebrar 
 
 ## Otimização de desempenho
 
-O exportador ONNX usa agora o formato `onnx-dynamic-context-v1`, com dimensão de sequência dinâmica. O runtime envia apenas os tokens realmente presentes no contexto durante cada inferência, em vez de preencher sempre a janela inteira com padding. O teste ONNX verifica que sequências curtas retornam os mesmos logits do PyTorch.
+O exportador ONNX agora oferece o formato `onnx-kv-cache-v1`: o primeiro passe processa o prompt completo e os passes seguintes recebem apenas o token novo, reutilizando as chaves e valores calculados em cada camada. O formato anterior `onnx-dynamic-context-v1` continua aceito pelo runtime. O teste de equivalência incremental compara a saída token a token com o forward completo; o teste ONNX valida também o prefill e o decode com cache.
 
 O runtime mede tempo até o primeiro token, duração total, tempo acumulado de inferência, tokens por segundo e tamanho do contexto. Essas métricas ficam disponíveis pelo método `LLM.performanceStatus()` e pelo callback `onMetrics` de `LLM.generate()`.
 
@@ -74,4 +74,4 @@ O ONNX Runtime usa configuração automática de threads WASM apenas quando `cro
 
 A pesquisa web também foi ajustada para coletar Yahoo BR, Bing e DuckDuckGo em paralelo, retornar assim que houver um conjunto inicial útil ou após um limite de espera, e reduzir a espera por páginas individuais. Isso não substitui uma pesquisa aprofundada quando ela é necessária; apenas evita aguardar indefinidamente um mecanismo lento.
 
-**Limite conhecido:** ainda não há cache de chaves/valores (KV cache). A cada token gerado o Transformer recalcula o contexto disponível. A próxima otimização estrutural de inferência é implementar KV cache com exportação ONNX e testes de equivalência antes de ativar.
+**Limites:** o KV Cache reduz o recálculo de projeções de atenção, mas não elimina o custo de atender aos tokens anteriores nem garante a mesma velocidade em todos os aparelhos. A janela de contexto continua limitada pelo `context` do modelo. O cache só deve ser usado com um artefato treinado e exportado com `onnx-kv-cache-v1`, depois que os testes PyTorch/ONNX Runtime passarem.
