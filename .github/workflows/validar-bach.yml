@@ -35,4 +35,5 @@ jobs:
           node scripts/testar_executor_sandbox.mjs
           node scripts/testar_integridade_modulos.mjs
           node scripts/testar_memoria.mjs
+          node scripts/testar_selecao_nlu.mjs
           node scripts/testar_calibracao_neural.mjs
