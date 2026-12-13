@@ -21,11 +21,11 @@ python treinar_conversas.py --data corpus_conversas/conversas.jsonl --out-dir ar
 python exportar_motor_onnx.py --checkpoint artifacts/bach-chat/bach_core.pt --tokenizer artifacts/bach-chat/tokenizer.json --out artifacts/bach-chat/bach_core.onnx
 ```
 
-O script separa conversas inteiras em treino, validação e teste. A função de perda é aplicada somente aos caracteres da resposta da BACH, não à pergunta do usuário. O conjunto de teste não participa do ajuste dos pesos.
+O script separa conversas inteiras em treino, validação e teste. O corpus não deve ser confundido com o corpus de pré-treinamento geral: este arquivo sozinho só permite ajuste conversacional limitado, não cria conhecimento amplo. A função de perda é aplicada somente aos caracteres da resposta da BACH, não à pergunta do usuário. O conjunto de teste não participa do ajuste dos pesos.
 
 ## Limitações importantes
 O modelo atual é pequeno e usa tokenização por caracteres. Este treinamento ensina o formato pergunta/resposta, mas não transforma automaticamente o protótipo em um modelo de grande escala nem fornece conhecimento amplo. Para qualidade real, aumente a diversidade e a quantidade de conversas, mantenha avaliação independente e evolua para tokenização subword/BPE e um modelo com mais capacidade. Não ative o checkpoint sem testes qualitativos em português.
 
 ## Controles de qualidade do treinamento
 
-O carregador remove pares pergunta/resposta exatamente duplicados (normalização Unicode, caixa e espaços). Na divisão, todas as respostas associadas à mesma pergunta normalizada permanecem no mesmo conjunto; isso reduz vazamento entre treino e teste. A janela de contexto prioriza preservar a resposta completa e corta primeiro o início da pergunta. Se a resposta for maior que a janela, somente a parte excedente da resposta é truncada.
+O carregador remove pares pergunta/resposta exatamente duplicados (normalização Unicode, caixa e espaços). Na divisão, todas as respostas associadas à mesma pergunta normalizada permanecem no mesmo conjunto; isso reduz vazamento entre treino e teste. A janela de contexto prioriza preservar a resposta completa e corta primeiro o início da pergunta. Se a resposta for maior que a janela, somente a parte excedente da resposta é truncada. O tokenizador atual é byte-level BPE: cobre bytes UTF-8, incluindo português e emojis, sem depender de um vocabulário de caracteres fechado.
