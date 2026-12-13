@@ -142,18 +142,20 @@ function restaurarBotao() {
   btnAtual = null;
 }
 
-function parar() {
+function parar(preservarDesbloqueio = false) {
   sessaoId++;
   falando = false;
   fila = [];
   if (timerTrecho !== null) clearTimeout(timerTrecho);
   timerTrecho = null;
-  if (timerDesbloqueio !== null) clearTimeout(timerDesbloqueio);
-  timerDesbloqueio = null;
-  desbloqueioId++;
-  desbloqueioPendente = false;
+  if (!preservarDesbloqueio) {
+    if (timerDesbloqueio !== null) clearTimeout(timerDesbloqueio);
+    timerDesbloqueio = null;
+    desbloqueioId++;
+    desbloqueioPendente = false;
+  }
   restaurarBotao();
-  if (typeof window !== "undefined" && "speechSynthesis" in window) {
+  if (!preservarDesbloqueio && typeof window !== "undefined" && "speechSynthesis" in window) {
     try { speechSynthesis.cancel(); } catch {}
   }
 }
@@ -221,7 +223,9 @@ function ler(texto, btn = null) {
   }
 
   const trechos = quebrarEmTrechos(texto);
-  parar();
+  // Se o clique já iniciou o desbloqueio silencioso, não cancele essa utterance:
+  // a leitura seguinte deve entrar na fila logo atrás dela.
+  parar(desbloqueioPendente);
   if (!trechos.length) return false;
 
   falando = true;
