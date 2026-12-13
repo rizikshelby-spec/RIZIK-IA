@@ -419,8 +419,19 @@ function comando(texto) {
   if (m) {
     const hits = buscarRAG(m[1], 3);
     if (!hits.length) return "🔎 Não encontrei trechos relacionados a “" + m[1].trim() + "” nos seus arquivos.";
-    return "📚 **Trechos mais relevantes nos seus arquivos:**\n\n" +
-      hits.map((h, i) => (i + 1) + ". **" + h.pasta + "/" + h.arquivo + "** (relevância " + h.score + ")\n“" + h.trecho.slice(0, 480) + "”").join("\n\n");
+    return "📚 **Evidências recuperadas dos seus arquivos (RAG local):**\n\n" +
+      hits.map((h, i) => {
+        const data = Number.isFinite(h.documentoEm) ? new Date(h.documentoEm).toLocaleDateString("pt-BR") : "data não registrada";
+        const cobertura = Math.round((h.cobertura || 0) * 100);
+        const termos = Array.isArray(h.termosEncontrados) ? h.termosEncontrados.join(", ") : "";
+        return (i + 1) + ". **Fonte local: " + h.pasta + "/" + h.arquivo + "**" +
+          " (tipo " + h.tipo + " • " + data + " • trecho " + (h.indiceTrecho + 1) + "/" + h.totalTrechos + ")" +
+          "\n   Relevância BM25: " + h.scoreBm25 + " • cobertura dos termos: " + cobertura + "%" +
+          (h.correspondenciaExata ? " • frase exata encontrada" : "") +
+          (termos ? "\n   Termos encontrados: " + termos : "") +
+          "\n“" + h.trecho.slice(0, 480) + "”";
+      }).join("\n\n") +
+      "\n\nEsses são trechos de evidência recuperados, não uma resposta final nem uma verificação independente do conteúdo do documento.";
   }
   return null;
 }
