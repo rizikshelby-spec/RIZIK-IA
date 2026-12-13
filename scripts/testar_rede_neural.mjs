@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   DIM,HIDDEN,FEATURE_SPEC,INTENCOES,norm,vetorizar,dividirDatasetEstratificado
 } from "../neural_core.mjs";
@@ -15,7 +16,26 @@ assert.equal(Object.keys(CONTAGEM_POR_INTENCAO).length,INTENCOES.length);
 for(const label of INTENCOES)assert.ok(CONTAGEM_POR_INTENCAO[label] >= 10, "poucos exemplos para "+label);
 const baseKeys=new Set();
 for(const [texto,label] of BASE_TREINO){const key=label+"|"+norm(texto);assert.equal(baseKeys.has(key),false,"base contém duplicata");baseKeys.add(key);}
-assert.equal(BASE_TREINO.some(([texto])=>/meu nome e rizik/i.test(texto)),false,"não incluir identificador pessoal na base");
+assert.equal(BASE_TREINO.some(([texto])=>/meu nome (?:e|é) rizik/i.test(texto)),false,"não incluir identificador pessoal na base");
+for(const [texto] of BASE_TREINO){
+  assert.equal(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(texto),false,"e-mail na base");
+  assert.equal(/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/.test(texto),false,"CPF na base");
+  assert.equal(/\b\d{10,11}\b/.test(texto),false,"telefone na base");
+}
+const treinoArquivo=JSON.parse(readFileSync(new URL("../dataset_neural.json",import.meta.url),"utf8"));
+const holdout=JSON.parse(readFileSync(new URL("../dataset_holdout.json",import.meta.url),"utf8"));
+const keysTreino=new Set(treinoArquivo.map(x=>norm(x[0])));
+const normKey=x=>norm(x[0]);
+const valKeys=new Set(holdout.validation.map(normKey));
+for(const row of holdout.validation)assert.equal(keysTreino.has(normKey(row)),false,"validação vazou para treino");
+for(const row of holdout.test){
+  assert.equal(keysTreino.has(normKey(row)),false,"teste vazou para treino");
+  assert.equal(valKeys.has(normKey(row)),false,"teste vazou para validação");
+}
+for(const label of INTENCOES){
+  assert.ok(holdout.validation.filter(x=>x[1]===label).length>=3,"poucos exemplos de validação: "+label);
+  assert.ok(holdout.test.filter(x=>x[1]===label).length>=3,"poucos exemplos de teste: "+label);
+}
 
 const dataset=[];
 for(const label of INTENCOES){
