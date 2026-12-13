@@ -751,7 +751,10 @@ function filtrar(links, qs, permiteAdulto = false, anoAtual = "", ehPessoa = fal
     const penEs = (/es\.wikipedia|\.es\/|\.mx\/|\.ar\/|\.co\/|\.cl\/|motodinamia|soymotero|mundomotero|formulamoto|todocircuito|autofacil|motorpasion/i.test(l.url) || pareceEspanhol(texto)) ? -14 : 0;
     const penBrainly = /brainly\.com\.br|passeidireto|respostas\.com/i.test(l.url) ? -7 : 0;
     const bonusAno = anoAtual && (texto.includes(anoAtual) || texto.includes(String(Number(anoAtual) - 1))) ? 3 : 0;
-    return { ...l, hits, v: hits * 2.5 + bonusPT + penWikiOpiniao + penDicTutorial + penEn + penEs + penBrainly + bonusAno };
+    // O consenso entre motores ajuda a desempatar resultados com relevância lexical
+    // semelhante; o teto evita que popularidade substitua correspondência temática.
+    const bonusConsenso = Math.min(6, Math.max(0, Number(l.scoreRRF) || 0) * 120);
+    return { ...l, hits, v: hits * 2.5 + bonusPT + penWikiOpiniao + penDicTutorial + penEn + penEs + penBrainly + bonusAno + bonusConsenso };
   });
 
   const minHits = qs.size >= 3 ? 2 : 1;
