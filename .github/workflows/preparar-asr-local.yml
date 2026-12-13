@@ -38,6 +38,14 @@ jobs:
           git checkout c331e9ca30b539cb5104150cabd654b6d6cd011c
           test "$(git rev-parse HEAD)" = "c331e9ca30b539cb5104150cabd654b6d6cd011c"
 
+      - name: Ajustar memoria para navegadores moveis
+        shell: bash
+        run: |
+          set -euo pipefail
+          sed -i 's/INITIAL_MEMORY=512MB/INITIAL_MEMORY=256MB/; s/MAXIMUM_MEMORY=2000MB/MAXIMUM_MEMORY=1024MB/' whisper-src/examples/whisper.wasm/CMakeLists.txt
+          grep -q 'INITIAL_MEMORY=256MB' whisper-src/examples/whisper.wasm/CMakeLists.txt
+          grep -q 'MAXIMUM_MEMORY=1024MB' whisper-src/examples/whisper.wasm/CMakeLists.txt
+
       - name: Compilar motor WebAssembly
         shell: bash
         run: |
@@ -74,6 +82,7 @@ jobs:
           cp whisper-src/build-em/bin/whisper.wasm/index.html dist/voz-local/index.html
           cp whisper-src/examples/helpers.js dist/voz-local/helpers.js
           cp whisper-src/examples/coi-serviceworker.js dist/voz-local/coi-serviceworker.js
+          cp whisper-src/LICENSE dist/voz-local/LICENSE-whisper.cpp
           python3 - <<'PY'
           from pathlib import Path
           p = Path("dist/voz-local/index.html")
