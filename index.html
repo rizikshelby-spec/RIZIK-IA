@@ -218,7 +218,7 @@ textarea#entrada{flex:1;min-width:0;min-height:38px;padding:8px 8px;border:0;bor
     <div class="hbrand">
       <div class="htitle">
         <h2>BACH AI 🧠</h2>
-        <span id="verBadge" title="Sobre e novidades">v7.10</span>
+        <span id="verBadge" title="Sobre e novidades">v7.13</span>
         <span id="estiloBadge" title="Alternar estilo da BACH">✨ Equilibrado</span>
       </div>
       <div id="status"><span id="statusTexto" role="status" aria-live="polite">Carregando...</span><span id="statusTempo" aria-live="off"></span></div>
@@ -442,36 +442,36 @@ const [
   mAuto, mRev, mEd, mErros, mVoz, mExec, mNeural, mNLU, mFusao, mUniv,
   mDST, mRes, mConst, mReparo, mRac, mEvol, mMidia
 ] = await Promise.all([
-  loadMod("brain.js", "./brain.js?v=79"),
-  loadMod("saber.js", "./saber.js?v=81"),
-  loadMod("programacao.js", "./programacao.js?v=79"),
-  loadMod("arquivos.js", "./arquivos.js?v=79"),
-  loadMod("mente.js", "./mente.js?v=79"),
-  loadMod("fatos.js", "./fatos.js?v=79"),
-  loadMod("conversa.js", "./conversa.js?v=79"),
-  loadMod("dicionario.js", "./dicionario.js?v=79"),
-  loadMod("historico.js", "./historico.js?v=79"),
-  loadMod("base.js", "./base.js?v=79"),
-  loadMod("registry.js", "./registry.js?v=80"),
-  loadMod("llm.js", "./llm.js?v=79"),
-  loadMod("cerebro_avancado.js", "./cerebro_avancado.js?v=79"),
-  loadMod("autocorretor.js", "./autocorretor.js?v=79"),
-  loadMod("revisor.js", "./revisor.js?v=79"),
-  loadMod("editor_adm.js", "./editor_adm.js?v=79"),
-  loadMod("erros_adm.js", "./erros_adm.js?v=79"),
-  loadMod("voz.js", "./voz.js?v=79"),
-  loadMod("executor_sandbox.js", "./executor_sandbox.js?v=79"),
-  loadMod("rede_neural.js", "./rede_neural.js?v=83"),
-  loadMod("nlu_neural.js", "./nlu_neural.js?v=79"),
-  loadMod("fusao_estilo.js", "./fusao_estilo.js?v=79"),
-  loadMod("sabedoria_universal.js", "./sabedoria_universal.js?v=79"),
-  loadMod("gerenciador_dialogo.js", "./gerenciador_dialogo.js?v=79"),
-  loadMod("resolvedor_contexto.js", "./resolvedor_contexto.js?v=79"),
-  loadMod("construtor_respostas.js", "./construtor_respostas.js?v=79"),
-  loadMod("auto_reparo.js", "./auto_reparo.js?v=79"),
-  loadMod("raciocinio_ia.js", "./raciocinio_ia.js?v=79"),
-  loadMod("evolucao_adm.js", "./evolucao_adm.js?v=79", true),
-  loadMod("buscador_midia_github.js", "./buscador_midia_github.js?v=79", true)
+  loadMod("brain.js", "./brain.js?v=84"),
+  loadMod("saber.js", "./saber.js?v=84"),
+  loadMod("programacao.js", "./programacao.js?v=84"),
+  loadMod("arquivos.js", "./arquivos.js?v=84"),
+  loadMod("mente.js", "./mente.js?v=84"),
+  loadMod("fatos.js", "./fatos.js?v=84"),
+  loadMod("conversa.js", "./conversa.js?v=84"),
+  loadMod("dicionario.js", "./dicionario.js?v=84"),
+  loadMod("historico.js", "./historico.js?v=84"),
+  loadMod("base.js", "./base.js?v=84"),
+  loadMod("registry.js", "./registry.js?v=84"),
+  loadMod("llm.js", "./llm.js?v=84"),
+  loadMod("cerebro_avancado.js", "./cerebro_avancado.js?v=84"),
+  loadMod("autocorretor.js", "./autocorretor.js?v=84"),
+  loadMod("revisor.js", "./revisor.js?v=84"),
+  loadMod("editor_adm.js", "./editor_adm.js?v=84"),
+  loadMod("erros_adm.js", "./erros_adm.js?v=84"),
+  loadMod("voz.js", "./voz.js?v=84"),
+  loadMod("executor_sandbox.js", "./executor_sandbox.js?v=84"),
+  loadMod("rede_neural.js", "./rede_neural.js?v=84"),
+  loadMod("nlu_neural.js", "./nlu_neural.js?v=84"),
+  loadMod("fusao_estilo.js", "./fusao_estilo.js?v=84"),
+  loadMod("sabedoria_universal.js", "./sabedoria_universal.js?v=84"),
+  loadMod("gerenciador_dialogo.js", "./gerenciador_dialogo.js?v=84"),
+  loadMod("resolvedor_contexto.js", "./resolvedor_contexto.js?v=84"),
+  loadMod("construtor_respostas.js", "./construtor_respostas.js?v=84"),
+  loadMod("auto_reparo.js", "./auto_reparo.js?v=84"),
+  loadMod("raciocinio_ia.js", "./raciocinio_ia.js?v=84"),
+  loadMod("evolucao_adm.js", "./evolucao_adm.js?v=84", true),
+  loadMod("buscador_midia_github.js", "./buscador_midia_github.js?v=84", true)
 ]);
 
 const RizikBrain = mBrain.RizikBrain || { think: () => ({ handled: false }), learn: () => {}, remember: () => {}, recall: () => null, logTopic: () => {}, getRecentTopics: () => [], getProfile: () => ({}), getStats: () => ({ examples: 0, synonyms: 0, facts: 0, notes: 0 }), searchMemory: () => [], updateTone: () => ({ mood: "neutro", score: 0 }), getMood: () => ({ mood: "neutro", score: 0, humorAllowed: false }), getSessionState: () => ({}), updateSessionState: () => ({}), resetSessionState: () => {} };
@@ -2000,7 +2000,7 @@ async function processarArquivo(f, silenciosoSeTexto = false) {
     const a = Arquivos.salvar({ nome: f.name, pasta, texto, resumo: resposta.slice(0, 300), tipo: r.tipo });
     if (!silenciosoSeTexto) falar(resposta + "\n\n📁 Guardei em: " + a.pasta + "/" + a.nome + "\nVeja tudo com /arquivos ou pergunte com `/rag pergunta`");
     if (r.tipo === "texto" && Saber.isCode(texto)) {
-      chat.appendChild(cartao("💻 Código recebido • " + fmtLinhas(texto.split(/\\r?\\n/).length), texto, a.nome, false, 1800, "codigo"));
+      chat.appendChild(cartao("💻 Código recebido • " + fmtLinhas(texto.split(/\r?\n/).length), texto, a.nome, false, 1800, "codigo"));
       chat.scrollTop = chat.scrollHeight;
     }
     if ((r.tipo === "imagem" || r.tipo === "video") && ultimoArquivo?.texto && Saber.isCode(ultimoArquivo.texto)) {
@@ -2473,7 +2473,7 @@ async function rotear(texto) {
     falar(leitura + revExtra + "\n\n📁 Guardei em: " + a.pasta + "/" + a.nome + "\nVeja tudo com /arquivos\n💡 Agora pergunte: “isso é bom?”, “explica”, “cadeia de códigos”, “resume”, “/rag pergunta”, “/revisar-codigo”, “/estudar-codigo” ou “/executar”.");
     if (cod) {
       const extAtual = String(a.nome).split(".").pop().toLowerCase();
-      chat.appendChild(cartao("💻 Código recebido • " + fmtLinhas(textoBase.split(/\\r?\\n/).length), textoBase, /^(js|html|css|py|json|sql|ts|java|c|cpp|xml|yml|yaml|md|txt)$/.test(extAtual) ? a.nome : a.nome + ".txt", false, 1800, "codigo"));
+      chat.appendChild(cartao("💻 Código recebido • " + fmtLinhas(textoBase.split(/\r?\n/).length), textoBase, /^(js|html|css|py|json|sql|ts|java|c|cpp|xml|yml|yaml|md|txt)$/.test(extAtual) ? a.nome : a.nome + ".txt", false, 1800, "codigo"));
       chat.scrollTop = chat.scrollHeight;
     }
     return;
