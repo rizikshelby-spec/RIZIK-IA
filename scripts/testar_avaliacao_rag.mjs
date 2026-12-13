@@ -136,6 +136,23 @@ assert.equal(resultadoReal.coverage, 1, "Cada consulta de teste deve recuperar a
 assert.equal(resultadoReal.recallAtK, 1, "BM25 deve recuperar o documento de referência em cada cenário controlado.");
 assert.equal(resultadoReal.mrr, 1, "Documento relevante deve aparecer em primeiro nos cenários limpos.");
 
+const fonteComReferencia = Arquivos.buscarRAG("bateria moto multimetro", 1)[0];
+assert.equal(fonteComReferencia.arquivoId, "1", "Cada trecho deve conservar o ID real do arquivo.");
+assert.equal(fonteComReferencia.origem, "arquivo_local");
+assert.equal(fonteComReferencia.guardadoEm, 1, "A data exposta é a de armazenamento local, não uma data original presumida.");
+assert.ok(Number.isInteger(fonteComReferencia.inicioCaracter));
+assert.ok(Number.isInteger(fonteComReferencia.fimCaracter));
+assert.equal(
+  arquivos[0].texto.slice(fonteComReferencia.inicioCaracter, fonteComReferencia.fimCaracter),
+  fonteComReferencia.trecho,
+  "O intervalo de caracteres deve reproduzir exatamente o trecho citado."
+);
+const saidaRag = Arquivos.comando("/rag bateria moto multimetro");
+assert.match(saidaRag, /fonte 1/);
+assert.match(saidaRag, /caracteres \\d+–\\d+/);
+assert.match(saidaRag, /guardado localmente em/);
+assert.match(saidaRag, /relevância lexical/);
+
 const filler = "conteudo tecnico geral para indexacao sem relevancia especial. ".repeat(7000);
 const documentoLongo = {
   id: "4",
@@ -152,7 +169,14 @@ const { Arquivos: ArquivosLongos } = await import("../arquivos.js?test=rag-long-
 const buscaFim = ArquivosLongos.buscarRAG("solenoide zirconita geodesico", 3);
 assert.ok(buscaFim.some(hit => hit.arquivo === "manual-longo.txt"), "RAG deve recuperar termos que aparecem no final de um arquivo longo.");
 assert.ok(buscaFim.some(hit => hit.corpusAmostrado), "O resultado deve informar que houve amostragem do corpus.");
-assert.ok(buscaFim.find(hit => hit.arquivo === "manual-longo.txt").trecho.includes("solenoide zirconita"));
+const referenciaFim = buscaFim.find(hit => hit.arquivo === "manual-longo.txt");
+assert.ok(referenciaFim.trecho.includes("solenoide zirconita"));
+assert.equal(referenciaFim.arquivoId, "4");
+assert.equal(
+  documentoLongo.texto.slice(referenciaFim.inicioCaracter, referenciaFim.fimCaracter),
+  referenciaFim.trecho,
+  "Offsets em arquivos com espaços iniciais e finais devem apontar para o texto original."
+);
 assert.equal(ArquivosLongos.buscarRAG("x".repeat(2001), 3).length, 0, "Consulta excessivamente longa deve ser recusada para proteger CPU/memória.");
 
 const detector = ArquivosLongos.avaliarRiscoInstrucao;
