@@ -119,7 +119,7 @@ function quebrarEmTrechos(texto) {
     limpo = limpo.slice(0, corte > MAX_TEXTO_VOZ * 0.75 ? corte : MAX_TEXTO_VOZ);
   }
 
-  const frases = limpo.match(/[^.!?;:\\n]+[.!?;:\\n]*/g) || [limpo];
+  const frases = limpo.match(/[^.!?;:\n]+[.!?;:\n]*/g) || [limpo];
   const out = [];
   let buf = "";
 
@@ -133,7 +133,7 @@ function quebrarEmTrechos(texto) {
       if (t.length <= 170) {
         buf = t;
       } else {
-        const palavras = t.split(/\\s+/);
+        const palavras = t.split(/\s+/);
         let sub = "";
         for (const p of palavras) {
           if ((sub + " " + p).length > 165) {
@@ -174,6 +174,7 @@ function parar(preservarDesbloqueio = false) {
   sessaoId++;
   falando = false;
   fila = [];
+  leituraTruncada = false;
   if (timerTrecho !== null) clearTimeout(timerTrecho);
   timerTrecho = null;
   if (!preservarDesbloqueio) {
@@ -256,6 +257,7 @@ function ler(texto, btn = null) {
   // a leitura seguinte deve entrar na fila logo atrás dela.
   parar(desbloqueioPendente);
   if (!trechos.length) return false;
+  leituraTruncada = Boolean(resultado.truncado);
 
   falando = true;
   btnAtual = btn || null;
