@@ -36,6 +36,16 @@ class BenchmarkBachTests(unittest.TestCase):
         self.assertFalse(math["passed"])
         self.assertFalse(portuguese["passed"])
 
+    def test_logic_criteria_rejects_false_positive_about_yellow_tulips(self):
+        criteria=load_criteria()["criteria"]["logic-001"]
+        self.assertFalse(score_response("Sim, podemos concluir que algumas tulipas são amarelas.", criteria)["passed"])
+        self.assertTrue(score_response("Não. Não podemos concluir que algumas tulipas são amarelas.", criteria)["passed"])
+
+    def test_logic_criteria_rejects_false_positive_about_weekday(self):
+        criteria=load_criteria()["criteria"]["logic-002"]
+        self.assertFalse(score_response("Sim, permite descobrir o dia da semana.", criteria)["passed"])
+        self.assertTrue(score_response("Não é possível determinar o dia da semana só com a informação do feriado.", criteria)["passed"])
+
     def test_invalid_regex_is_rejected(self):
         with self.assertRaises(ValueError):
             score_response("qualquer coisa", {"patterns":["("]})
