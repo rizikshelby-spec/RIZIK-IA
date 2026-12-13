@@ -541,7 +541,7 @@ async function lerMidia(file, passo = () => {}) {
       tipo: "audio", pasta: "Áudios", preview: { url, kind: "audio" },
       resumo: "🎧 Áudio recebido: " + (file.type || "formato reconhecido pelo navegador") +
         ", " + (kb > 1024 ? (kb / 1024).toFixed(1) + " MB" : kb + " KB") +
-        ", duração " + duracao + ".\n\nO arquivo pode ser reproduzido aqui. A BACH ainda não transcreve áudio anexado localmente; não vou inventar uma transcrição."
+        ", duração " + duracao + ".\n\nO arquivo pode ser reproduzido nesta conversa enquanto a página estiver aberta. Por enquanto, guardo apenas os dados do anexo, não o áudio binário; ele não continuará disponível após recarregar. A BACH ainda não transcreve áudio anexado localmente."
     };
   }
 
