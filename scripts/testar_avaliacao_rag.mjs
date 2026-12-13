@@ -41,6 +41,24 @@ assert.equal(ordemErrada.recallAtK, 1);
 assert.equal(ordemErrada.mrr, 0.5);
 assert.ok(ordemErrada.ndcgAtK < 1);
 
+const relevanciaGraduadaInvertida = avaliarRAG([
+  { query: "graduada", relevantes: [{ id: "evidencia-forte", grade: 4 }, { id: "evidencia-fraca", grade: 1 }] }
+], () => [{ arquivo: "evidencia-fraca" }, { arquivo: "evidencia-forte" }], { k: 2 });
+const relevanciaGraduadaCorreta = avaliarRAG([
+  { query: "graduada", relevantes: [{ id: "evidencia-forte", grade: 4 }, { id: "evidencia-fraca", grade: 1 }] }
+], () => [{ arquivo: "evidencia-forte" }, { arquivo: "evidencia-fraca" }], { k: 2 });
+assert.ok(relevanciaGraduadaInvertida.ndcgAtK < 1, "nDCG deve penalizar ranking que coloca evidência de menor relevância primeiro.");
+assert.equal(relevanciaGraduadaCorreta.ndcgAtK, 1, "Ranking ideal de relevância graduada deve ter nDCG=1.");
+assert.throws(() => avaliarRAG([
+  { query: "grade fora da faixa", relevantes: [{ id: "documento", grade: 5 }] }
+], () => []), /entre 0 e 4/);
+
+const duplicados = avaliarRAG([
+  { query: "duplicatas", relevantes: ["alvo"] }
+], () => [{ arquivo: "alvo" }, { arquivo: "alvo" }], { k: 2 });
+assert.equal(duplicados.recallAtK, 1);
+assert.equal(duplicados.precisionAtK, 0.5, "Documento duplicado não deve inflar precisão.");
+
 const falha = avaliarRAG([
   { query: "falha", relevantes: ["documento"] }
 ], () => { throw new Error("storage unavailable"); });
