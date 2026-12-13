@@ -1,4 +1,4 @@
-import json, tempfile, unittest
+import hashlib, json, tempfile, unittest
 from pathlib import Path
 from argparse import Namespace
 from treinar_embeddings import train
@@ -15,7 +15,7 @@ class NeuralEmbeddingTests(unittest.TestCase):
             docs=[]
             for i,(name,body) in enumerate(texts):
                 (corpus/name).write_text(body,encoding="utf-8")
-                docs.append({"path":name,"source_id":"s"+str(i)})
+                docs.append({"path":name,"source_id":"s"+str(i),"sha256":hashlib.sha256(body.encode("utf-8")).hexdigest()})
             sources=[]
             for i in range(3):
                 sources.append({"id":"s"+str(i),"title":"Texto de teste "+str(i),"author":"Autor original",
