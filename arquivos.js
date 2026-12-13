@@ -237,7 +237,7 @@ function listar() {
       out += "\n  • " + a.nome + kb;
     }
   }
-  return out + "\n\nComandos: /abrir nome • /buscar palavra • /rag pergunta • /apagar nome";
+  return out + "\n\nVocê pode pedir: “abra o arquivo nome”, “procure nos arquivos por palavra” ou “pesquise nos meus arquivos sobre assunto”.";
 }
 
 function quebrarEmTrechos(texto, tam = 520, overlap = 100) {
@@ -426,15 +426,15 @@ function comando(texto) {
     return encontrados.length ? "🔎 Encontrei em " + encontrados.length + " arquivo(s):\n• " + encontrados.map(x => x.pasta + "/" + x.nome).join("\n• ") : "Não encontrei “" + natural[1] + "” nos seus arquivos.";
   }
   if (/^(\/arquivos|meus arquivos)$/i.test(t)) return listar();
-  if (/^\/abrir\s*$/i.test(t)) return "Diga o nome do arquivo depois de /abrir. Ex.: /abrir main";
+  if (/^\/abrir\s*$/i.test(t)) return "Diga: “abra o arquivo” seguido do nome que deseja abrir.";
   let m = t.match(/^\/abrir\s+(.+)$/i);
   if (m) {
     const a = achar(m[1]);
-    if (!a) return "Não achei esse arquivo. Veja os nomes com /arquivos";
+    if (!a) return "Não encontrei esse arquivo. Peça “mostre meus arquivos” para conferir os nomes.";
     const conteudo = a.texto || a.resumo || "";
     return "📄 **" + a.nome + "** (" + a.pasta + " • " + conteudo.length + " caracteres completos)\n\n" + wrapCodeFence(conteudo, detectarLang(a));
   }
-  if (/^\/(apagar|excluir)\s*$/i.test(t)) return "Diga o nome do arquivo depois de /apagar.";
+  if (/^\/(apagar|excluir)\s*$/i.test(t)) return "Diga “apague o arquivo” seguido do nome que deseja remover.";
   m = t.match(/^\/(?:apagar|excluir)\s+(.+)$/i);
   if (m) {
     const q = m[1].trim(), a = achar(q);
@@ -444,14 +444,14 @@ function comando(texto) {
     saveLS(cacheMemoria); idbDelete(a.id);
     return "🗑️ Apaguei: " + a.nome;
   }
-  if (/^\/buscar\s*$/i.test(t)) return "Diga a palavra que quer buscar depois de /buscar.";
+  if (/^\/buscar\s*$/i.test(t)) return "Diga “procure nos meus arquivos por” seguido da palavra desejada.";
   m = t.match(/^\/buscar\s+(.+)$/i);
   if (m) {
     const q = norm(m[1]);
     const r = obterTodos().filter(x => norm(x.nome + " " + x.texto + " " + x.resumo).includes(q));
     return r.length ? "🔎 Achei em " + r.length + " arquivo(s):\n• " + r.map(x => x.pasta + "/" + x.nome).join("\n• ") : "Não achei “" + m[1] + "” nos seus arquivos.";
   }
-  if (/^\/rag\s*$/i.test(t)) return "🔎 Use `/rag sua pergunta` para pesquisar por significado dentro dos documentos salvos.";
+  if (/^\/rag\s*$/i.test(t)) return "🔎 Peça “pesquise nos meus arquivos sobre…” para buscar por significado nos documentos salvos.";
   m = t.match(/^\/rag\s+([\s\S]+)$/i);
   if (m) {
     const hits = buscarRAG(m[1], 3);
