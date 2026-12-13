@@ -1,0 +1,135 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import {
+  softmaxTemperatura,
+  calibrarTemperatura,
+  medirCalibracao
+} from "../calibracao_neural.mjs";
+import { DIM, HIDDEN, INTENCOES, FEATURE_SPEC, SPLIT_VERSION } from "../neural_core.mjs";
+
+const quase = (a, b, tol = 1e-8) => assert.ok(Math.abs(a - b) <= tol, a + " não está próximo de " + b);
+
+const pBase = softmaxTemperatura([10000, 9999, -10000], 1);
+quase([...pBase].reduce((a, b) => a + b, 0), 1);
+assert.ok(pBase[0] > pBase[1] && pBase[1] > pBase[2]);
+const pSuave = softmaxTemperatura([3, 0], 3);
+assert.ok(pSuave[0] < softmaxTemperatura([3, 0], 1)[0], "Temperatura maior deve suavizar a distribuição.");
+assert.equal(pSuave.indexOf(Math.max(...pSuave)), 0, "Temperature scaling positivo não deve alterar o argmax.");
+assert.throws(() => softmaxTemperatura([1, 2], 0), /Temperatura/);
+assert.throws(() => softmaxTemperatura([1, Number.NaN]), /não finitos/);
+assert.throws(() => softmaxTemperatura([1]), /ao menos duas classes/);
+
+const classes = ["saudacao", "pesquisa"];
+const logitsPorTexto = new Map();
+const validacao = [];
+for (let i = 0; i < 30; i++) {
+  const a = "saudacao correta " + i;
+  const b = "pesquisa correta " + i;
+  logitsPorTexto.set(a, [3, 0]);
+  logitsPorTexto.set(b, [0, 3]);
+  validacao.push([a, "saudacao"], [b, "pesquisa"]);
+}
+for (let i = 0; i < 10; i++) {
+  const a = "saudacao prevista errada " + i;
+  const b = "pesquisa prevista errada " + i;
+  logitsPorTexto.set(a, [0, 3]);
+  logitsPorTexto.set(b, [3, 0]);
+  validacao.push([a, "saudacao"], [b, "pesquisa"]);
+}
+const obterLogits = texto => logitsPorTexto.get(texto);
+const ajuste = calibrarTemperatura(validacao, obterLogits, classes);
+assert.equal(ajuste.fitted, true);
+assert.equal(ajuste.method, "temperature_scaling");
+assert.equal(ajuste.samples, validacao.length);
+assert.ok(ajuste.temperature > 1, "Este conjunto sintético representa previsões excessivamente confiantes.");
+assert.ok(ajuste.nllAfter < ajuste.nllBefore, "O ajuste deve reduzir NLL no conjunto usado para calibrar.");
+assert.deepEqual(ajuste, calibrarTemperatura(validacao, obterLogits, classes), "O ajuste deve ser determinístico.");
+
+const bruta = medirCalibracao(validacao, obterLogits, classes, 1);
+const calibrada = medirCalibracao(validacao, obterLogits, classes, ajuste.temperature);
+assert.equal(bruta.samples, validacao.length);
+assert.equal(bruta.accuracy, calibrada.accuracy, "Calibrar confiança não pode alterar acurácia/argmax.");
+assert.ok(calibrada.nll < bruta.nll);
+assert.ok(calibrada.ece < bruta.ece, "O ECE deve melhorar no conjunto sintético conhecido.");
+assert.ok(calibrada.brier < bruta.brier, "O Brier score deve melhorar no conjunto sintético conhecido.");
+
+const insuficiente = calibrarTemperatura(validacao.slice(0, 20), obterLogits, classes);
+assert.equal(insuficiente.fitted, false);
+assert.equal(insuficiente.reason, "insufficient_validation_samples");
+const classeAusente = calibrarTemperatura(validacao.filter(x => x[1] === "saudacao"), obterLogits, classes);
+assert.equal(classeAusente.fitted, false);
+assert.equal(classeAusente.reason, "missing_validation_classes");
+assert.throws(() => calibrarTemperatura(validacao, obterLogits, ["duplicada", "duplicada"]), /únicos/);
+assert.equal(medirCalibracao([], obterLogits, classes).samples, 0);
+
+const trainer = fs.readFileSync(new URL("../treinar_neural.mjs", import.meta.url), "utf8");
+assert.ok(trainer.includes("calibrarTemperatura(validation"), "A temperatura só pode ser ajustada no conjunto de validação.");
+assert.ok(trainer.includes("medirCalibracao(test"), "O teste independente serve apenas para medir, nunca para ajustar.");
+assert.ok(trainer.includes("weightsUpdatedAt:atualizadoEm"));
+const nlu = fs.readFileSync(new URL("../nlu_neural.js", import.meta.url), "utf8");
+assert.ok(nlu.includes("pred.calibrated ? 0.78 : 0.85"), "Sem calibração, o NLU deve usar o limiar conservador.");
+assert.ok(nlu.includes("pred.effectiveConfidence"), "O NLU deve preferir confiança calibrada quando válida.");
+
+function criarStorage() {
+  const map = new Map();
+  return {
+    getItem: key => map.has(key) ? map.get(key) : null,
+    setItem: (key, value) => map.set(key, String(value)),
+    removeItem: key => map.delete(key),
+    clear: () => map.clear(),
+    key: index => [...map.keys()][index] ?? null,
+    get length() { return map.size; }
+  };
+}
+
+function payload(calibration) {
+  return {
+    v: 3,
+    epochs: 10,
+    featureSpec: FEATURE_SPEC,
+    updatedAt: "2026-12-13T00:00:00.000Z",
+    source: "fixture-de-teste",
+    calibration,
+    W1: Array(DIM * HIDDEN).fill(0),
+    b1: Array(HIDDEN).fill(0),
+    W2: Array(HIDDEN * INTENCOES.length).fill(0),
+    b2: Array(INTENCOES.length).fill(0),
+    extraSamples: []
+  };
+}
+
+const calibracaoValida = {
+  version: 1,
+  fitted: true,
+  method: "temperature_scaling",
+  temperature: 2.5,
+  samples: 72,
+  nllBefore: 1.4,
+  nllAfter: 1.2,
+  featureSpec: FEATURE_SPEC,
+  splitVersion: SPLIT_VERSION,
+  weightsUpdatedAt: "2026-12-13T00:00:00.000Z"
+};
+
+globalThis.localStorage = criarStorage();
+globalThis.fetch = async () => ({ ok: true, json: async () => payload(calibracaoValida) });
+const neural = await import("../rede_neural.js?test=calibracao-valida");
+await neural.ready;
+assert.equal(neural.RedeNeural.getStats().calibrated, true, "Calibração ligada aos pesos carregados deve ser aceita.");
+assert.equal(neural.RedeNeural.getStats().calibrationTemperature, 2.5);
+assert.equal(neural.RedeNeural.predict("teste de integração").calibrated, true);
+assert.equal(neural.RedeNeural.reinforce("frase nova de teste", "saudacao"), true);
+assert.equal(neural.RedeNeural.getStats().calibrated, false, "Aprendizado online deve invalidar a calibração anterior.");
+assert.equal(neural.RedeNeural.predict("frase nova de teste").calibrated, false);
+
+const calibracaoDesatualizada = {
+  ...calibracaoValida,
+  weightsUpdatedAt: "2026-12-12T00:00:00.000Z"
+};
+globalThis.localStorage = criarStorage();
+globalThis.fetch = async () => ({ ok: true, json: async () => payload(calibracaoDesatualizada) });
+const neuralStale = await import("../rede_neural.js?test=calibracao-desatualizada");
+await neuralStale.ready;
+assert.equal(neuralStale.RedeNeural.getStats().calibrated, false, "Calibração de outra versão de pesos não pode ser reutilizada.");
+
+console.log("OK: softmax estável, temperature scaling, NLL/ECE/Brier, classes ausentes, holdout, vínculo aos pesos e invalidação após aprendizado online.");
