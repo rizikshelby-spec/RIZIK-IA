@@ -33,7 +33,7 @@ const seed = {
     ],
     dislikes: ["filme", 5],
     projects: ["BACH AI"],
-    profession: "dev",
+    // Profession is intentionally absent so the import test can prove gap-filling.
     workShift: null,
     favorites: { cor: "roxo", email: "pessoa@example.com" }
   },
