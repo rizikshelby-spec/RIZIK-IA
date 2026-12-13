@@ -162,6 +162,7 @@ const importData = {
   ],
   notes: [
     { text: "nota importada", at: 2 },
+    { text: "revisar testes da BACH", at: 1 },
     { text: "telefone 11999999999", at: 3 }
   ],
   profile: {
@@ -223,6 +224,12 @@ assert.equal(hitMemoria?.conflict, false);
 const notaImportada = RizikBrain.searchMemory("nota importada").find(item => item.camada === "nota");
 assert.equal(notaImportada?.source, "imported_backup", "Nota vinda de backup não pode parecer criada neste dispositivo.");
 assert.equal(Object.hasOwn(notaImportada || {}, "stale"), false);
+const notaLocalPreservada = RizikBrain.searchMemory("revisar testes da BACH").find(item => item.camada === "nota");
+assert.equal(notaLocalPreservada?.source, "user_explicit", "Uma nota local explícita não deve ser substituída por cópia antiga do backup.");
+assert.ok(
+  JSON.parse(localStorage.getItem("rizik_brain_v1")).notes.some(n => n.text === "revisar testes da BACH" && n.source === "user_explicit"),
+  "A proveniência local precisa continuar preservada no armazenamento depois da importação."
+);
 
 // Exclusões persistentes: backups antigos não podem ressuscitar fatos, exemplos,
 // notas ou campos do perfil apagados explicitamente.
