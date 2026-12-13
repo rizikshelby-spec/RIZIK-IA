@@ -62,3 +62,16 @@ Arquivos:
 O tamanho máximo do vocabulário pode ser ajustado com `--vocab-size` (padrão 1024, incluindo os 256 bytes-base). O treinamento pode parar antes desse limite se não houver pares com frequência mínima suficiente. O BPE reduz a quantidade de tokens para sequências frequentes, mas não aumenta sozinho o conhecimento do modelo: isso depende de corpus autorizado, treinamento e avaliação.
 
 O runtime de streaming usa um decodificador UTF-8 incremental para não quebrar acentos e emojis quando um caractere fica dividido entre tokens. No Safari/iOS, a inferência continua em ONNX Runtime Web com WASM/CPU.
+
+
+## Otimização de desempenho
+
+O exportador ONNX usa agora o formato `onnx-dynamic-context-v1`, com dimensão de sequência dinâmica. O runtime envia apenas os tokens realmente presentes no contexto durante cada inferência, em vez de preencher sempre a janela inteira com padding. O teste ONNX verifica que sequências curtas retornam os mesmos logits do PyTorch.
+
+O runtime mede tempo até o primeiro token, duração total, tempo acumulado de inferência, tokens por segundo e tamanho do contexto. Essas métricas ficam disponíveis pelo método `LLM.performanceStatus()` e pelo callback `onMetrics` de `LLM.generate()`.
+
+O ONNX Runtime usa configuração automática de threads WASM apenas quando `crossOriginIsolated` está ativo; caso contrário, usa uma thread para evitar depender de SharedArrayBuffer indisponível. O modelo roda em Web Worker para preservar a responsividade da interface.
+
+A pesquisa web também foi ajustada para coletar Yahoo BR, Bing e DuckDuckGo em paralelo, retornar assim que houver um conjunto inicial útil ou após um limite de espera, e reduzir a espera por páginas individuais. Isso não substitui uma pesquisa aprofundada quando ela é necessária; apenas evita aguardar indefinidamente um mecanismo lento.
+
+**Limite conhecido:** ainda não há cache de chaves/valores (KV cache). A cada token gerado o Transformer recalcula o contexto disponível. A próxima otimização estrutural de inferência é implementar KV cache com exportação ONNX e testes de equivalência antes de ativar.
