@@ -1,1 +1,1 @@
-BACH corpus build after approved expansion to 15 curated Portuguese public-domain works. Commit 28a0e5a9552b50aa075ddf4d2b4d1a16a2a9708d. Validate provenance, train own embeddings, rebuild and evaluate RAG. 2026-12-13.
+BACH corpus rebuild after merge of PR #14: complete missing subject metadata, revalidate 15 curated Portuguese public-domain works, retrain own embeddings, rebuild and evaluate the hybrid RAG index. 2026-12-13.
