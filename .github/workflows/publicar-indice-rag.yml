@@ -49,5 +49,14 @@ jobs:
             echo "Índice sem alterações; publicação ignorada."
           else
             git commit -m "chore(rag): publica índice neural compacto"
-            git push origin HEAD:main
+            for attempt in 1 2 3 4; do
+              git fetch origin main
+              git rebase origin/main
+              if git push origin HEAD:main; then
+                exit 0
+              fi
+              sleep 3
+            done
+            echo "Não foi possível publicar após quatro tentativas." >&2
+            exit 1
           fi
