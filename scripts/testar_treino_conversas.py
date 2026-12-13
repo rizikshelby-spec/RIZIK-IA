@@ -1,7 +1,9 @@
 import tempfile, unittest, json
 from pathlib import Path
-from motor_generativo import CharTokenizer
-from treinar_conversas import split_conversations, encode_conversation, load_conversations
+import torch
+from motor_generativo import CharTokenizer, BACHGPT
+from tokenizador_bpe import ByteBPETokenizer
+from treinar_conversas import split_conversations, encode_conversation, load_conversations, load_base_model
 
 class ConversationalTrainingTests(unittest.TestCase):
     def setUp(self):
