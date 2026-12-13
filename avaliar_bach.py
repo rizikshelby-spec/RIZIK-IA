@@ -17,7 +17,7 @@ def load_tokenizer(path: Path):
 
 def format_prompt(question: str) -> str:
     """Usa exatamente os marcadores de diálogo vistos no fine-tuning."""
-    return "Usuário:\\n" + str(question).strip() + "\\nBACH:\\n"
+    return "Usuário:\n" + str(question).strip() + "\nBACH:\n"
 
 def main():
     ap=argparse.ArgumentParser(description="Benchmark reprodutível do BACH")
@@ -35,7 +35,7 @@ def main():
     outdir=ROOT/"avaliacao"/"resultados"; outdir.mkdir(parents=True,exist_ok=True)
     report={"benchmark":"BACH-HUMAN-PT-v1","timestamp_utc":stamp,"cases_total":len(cases),
             "checkpoint":str(checkpoint),"tokenizer":str(tokenizer_path),"seed":args.seed,
-            "max_new_tokens":args.max_new_tokens,"prompt_template":"Usuário:\\n{prompt}\\nBACH:\\n","results":[]}
+            "max_new_tokens":args.max_new_tokens,"prompt_template":"Usuário:\n{prompt}\nBACH:\n","results":[]}
     if not checkpoint.is_file() or not tokenizer_path.is_file():
         report.update({"status":"skipped_no_checkpoint","reason":"Checkpoint treinado e tokenizer correspondente não encontrados. Nenhuma nota de inteligência foi calculada."})
         target=outdir/f"benchmark-{stamp}.json"; target.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
