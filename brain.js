@@ -1351,6 +1351,7 @@ const HELP =
   "• `ensine: pergunta => resposta` • `corrija: pergunta => nova resposta`\n" +
   "• `esqueça: pergunta` remove uma resposta aprendida; `esqueça fato: chave`, `esqueça nota: texto` e `esqueça perfil: cidade` removem outras memórias.\n" +
   "• Exclusões ficam registradas para não serem restauradas por backups antigos.\n" +
+  "• `/conflitos memoria` mostra informações de backup divergentes e orienta a reafirmar o valor correto.\n" +
   "• `sinônimo: gíria = palavra`\n" +
   "• `meu nome é ...` / `eu gosto de ...` / `moro em ...`\n\n" +
   "🔎 **Pesquisar, arquivos e traduzir**\n" +
