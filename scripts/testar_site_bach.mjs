@@ -7,7 +7,7 @@ const failedLocalRequests = [];
 const externalLLMRequests = [];
 const consoleErrors = [];
 
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ headless: true, args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] });
 try {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
@@ -15,6 +15,7 @@ try {
     isMobile: true,
     hasTouch: true
   });
+  await context.grantPermissions(["microphone"], { origin: new URL(SITE).origin });
   const page = await context.newPage();
 
   page.on("pageerror", error => pageErrors.push(error.message));
@@ -60,6 +61,26 @@ try {
   await botMessage.waitFor({ state: "visible", timeout: 45000 });
   const answer = (await botMessage.innerText()).trim();
   if (!answer) failures.push("A BACH criou uma resposta vazia.");
+
+  await page.locator("#mic").click();
+  const micStatus = (await page.locator("#statusTexto").innerText()).trim();
+  if (!micStatus.includes("transcrição de áudio própria")) failures.push("O botão de ditado não informou corretamente que a transcrição local própria ainda não existe.");
+
+  await page.locator("#audioRec").click();
+  await page.waitForFunction(() => (document.querySelector("#statusTexto")?.textContent || "").includes("Gravando áudio"), { timeout: 10000 });
+  await page.waitForTimeout(1200);
+  await page.locator("#audioRec").click();
+  await page.waitForFunction(() => (document.querySelector("#statusTexto")?.textContent || "").includes("Gravação pronta"), { timeout: 15000 });
+  const audioChips = page.locator("#anexos .chip");
+  if (await audioChips.count() !== 1) failures.push("A gravação não foi adicionada como anexo.");
+  await audioChips.locator("button").click();
+
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXioAAAAASUVORK5CYII=", "base64");
+  await page.locator("#seletor").setInputFiles({ name: "bach-smoke.png", mimeType: "image/png", buffer: png });
+  const imageChips = page.locator("#anexos .chip");
+  await imageChips.waitFor({ state: "visible", timeout: 10000 });
+  if (await imageChips.count() !== 1) failures.push("O anexo de imagem não apareceu na fila.");
+  await imageChips.locator("button").click();
   if (pageErrors.length) failures.push("Erros fatais de JavaScript: " + pageErrors.join(" | "));
   if (failedLocalRequests.length) failures.push("Arquivos locais falharam ao carregar: " + JSON.stringify(failedLocalRequests));
   if (externalLLMRequests.length) failures.push("Foi detectada chamada para API de IA externa: " + externalLLMRequests.join(", "));
@@ -72,6 +93,9 @@ try {
     initialStatus: status,
     sentMessage: prompt,
     bachReply: answer,
+    micStatus,
+    audioRecording: "testada com microfone virtual do Chromium",
+    imageAttachment: "testado com PNG de 1x1",
     pageErrors,
     localRequestFailures: failedLocalRequests,
     externalLLMRequests,
