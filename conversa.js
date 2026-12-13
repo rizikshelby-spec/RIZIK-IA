@@ -294,8 +294,8 @@ const SABER = [
   [/\b(portugues|gramatica|redacao|ortografia|silabas)\b/,
    "Sim — reviso ortografia e separo sílabas e ajudo a estruturar redações."],
   [/\b(jogar|jogo|jogos|brincar)\b/,
-   "Sim — tenho forca, jogo da velha, adivinhe o número, quiz, charadas e `/simulado`."],
-  [/\b(piada|piadas|humor)\b/, "Tenho um modo de piadas interativas com `/humor` ou `piada`."],
+   "Sim — tenho forca, jogo da velha, adivinhe o número, quiz, charadas e simulados."],
+  [/\b(piada|piadas|humor)\b/, "Tenho um modo de piadas interativas: peça uma piada ou diga que quer humor."],
   [/\b(pesquisar|pesquisa|internet|buscar)\b/, "Sim — consulto Bing, Yahoo Brasil, Wikipédia e Wikidata comparando fontes sempre que você pede ou faz uma pergunta factual."],
   [/\b(youtube|videos?|github|musicas?)\b/,
    "Sim! Busco links de vídeos no YouTube (`busca no youtube ...`), scripts e repositórios no GitHub (`procura no github ...`) e músicas/áudios livres para ouvir e baixar (`baixar musica ...`)."],
@@ -955,7 +955,7 @@ function entenderFalaLivre(t, raw, ctx, serio) {
   if (/\b(prova|provas|vestibular|enem|faculdade|escola|colegio|materia|semestre|reprovei|passei de ano)\b/.test(t)) {
     if (/\b(passei|tirei nota boa|fui bem|gabaritei)\b/.test(t)) return "Excelente resultado! Nada melhor do que ver o estudo dando retorno.";
     if (/\b(dificil|reprovei|fui mal|nervos[oa]|medo|nao entendi nada|atrasad[oa])\b/.test(t)) return "Pressão de prova costuma travar até o que já sabemos. Qual matéria está dando mais nó agora? Posso resumir conceitos ou gerar `/flashcard`.";
-    return "Como estão os estudos por aí? Se quiser revisar algum tópico ou rodar um `/simulado`, é só pedir.";
+    return "Como estão os estudos por aí? Se quiser revisar algum tópico ou fazer um simulado, é só pedir.";
   }
 
   if (/^(?:discordo|nao concordo|nao acho|acho que nao|nem tanto|nada a ver isso)$/.test(t)) return "Justo — qual ponto exatamente você vê diferente?";
@@ -1127,7 +1127,7 @@ function responder(texto, ctx = {}) {
   }
   if (/^(?:pqp|crlh|vsf|kct|porra|merda|meu\s+(?:ovo|obo))$/.test(t)) return "Algo falhou por aqui ou aconteceu algum perrengue por aí?";
   if (/^(?:vamos|quero|pode\s+)?sumir(?:\s+daqui)?$/.test(t)) return "Fico por aqui caso você precise mais tarde.";
-  if (/\b(humor ruim|piada ruim|piada bosta|piada sem graca)\b/.test(t)) return "Justo — essa piada foi fraca mesmo. Se quiser tentar outra, use `/humor`.";
+  if (/\b(humor ruim|piada ruim|piada bosta|piada sem graca)\b/.test(t)) return "Justo — essa piada foi fraca mesmo. Se quiser tentar outra, peça mais uma piada.";
   if (/^(melhore|melhora|melhora isso|pode melhorar|evolua|evolui)$/.test(t)) return "Combinado. Sempre que eu errar, você pode apontar com `/auditar` ou corrigir direto com `ensine: pergunta => resposta`.";
   if (/^(?:quer|vamos|bora)\s+conversar\s+sobre\s+o\s+que$/.test(t) || /^(?:sobre\s+o\s+que\s+(?:voce\s+)?quer\s+conversar)$/.test(t)) {
     return "Podemos falar sobre tecnologia e IA, trabalho/projetos, sabedorias práticas da vida, recomendações de filmes e animes, músicas, ou alguma curiosidade aleatória. O que te interessa mais agora?";
