@@ -274,3 +274,11 @@ Limite importante: esta etapa é um adaptador determinístico, não um LLM gener
 - São gerados tokenizer versionado, três arquivos JSONL de IDs de token e manifesto com hashes, tamanho do vocabulário, documentos usados para ajuste e contagem de tokens por partição.
 - Saída atômica e sem sobrescrita.
 - Novo teste confere round-trip de cada split, determinismo e separação entre ajuste e avaliação.
+
+
+## Otimizador AdamW para o futuro treinamento do modelo
+- Adicionado \`otimizador_adamw.mjs\`: momentos de primeira/segunda ordem, correção de bias, weight decay desacoplado, exclusão opcional de bias/norm e clipping global de gradiente.
+- O update pré-calcula e valida todos os tensores antes de alterar qualquer parâmetro; NaN/Infinity ou overflow abortam sem avançar o passo.
+- Estado do otimizador pode ser serializado/restaurado para checkpoints reproduzíveis.
+- Este módulo não calcula gradientes nem treina o Transformer sozinho. A retropropagação e a ligação ao decoder continuam pendentes.
+- Novo teste cobre atualizações numéricas, clipping, decaimento, atomicidade e restauração do estado.
