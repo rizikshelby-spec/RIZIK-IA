@@ -17,7 +17,7 @@
 | Gate automático | **REPROVADO** |
 | Publicação | **BLOQUEADA** |
 
-O processo de avaliação executou com sucesso e produziu um artefato auditável. Isso não significa que o modelo foi aprovado. As respostas observadas são, em grande parte, texto incoerente, com fragmentos de palavras e números sem relação com as perguntas. Os 31 casos chegaram ao limite de 96 tokens; o modelo não encerrou respostas de forma natural.
+O processo de avaliação executou com sucesso e produziu um artefato auditável. Isso não significa que o modelo foi aprovado. As respostas observadas são, em grande parte, texto incoerente, com fragmentos de palavras e números sem relação com as perguntas. Os 31 casos chegaram ao limite de 96 tokens. Há também uma limitação confirmada no gerador: o loop atual emite o número fixo de tokens solicitado e não implementa parada por token/sequência de fim; portanto, atingir 96 tokens não é, isoladamente, evidência de que o modelo tentou continuar.
 
 ## Diagnóstico técnico do candidato
 
