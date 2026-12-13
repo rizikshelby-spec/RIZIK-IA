@@ -123,3 +123,30 @@ O workflow de treinamento foi configurado com concorrência por branch, cancelan
 
 ## Segundo treino após ampliação dos dados — 13/12/2026
 A base foi ampliada para 282 exemplos de treino e holdout independente de 72 exemplos de validação + 72 de teste, com seis exemplos por classe em cada conjunto. O segundo treino foi aprovado pelo CI e publicado no commit 3172faf2. Resultados: acurácia 100% no treino, 83,33% na validação e 83,33% no teste; macro-F1 0,8321 na validação e 0,8335 no teste. O desempenho por classe no teste foi: saudacao 83,3%; habilidades 100%; pesquisa 83,3%; criar_app 100%; termux_dev 100%; reclamacao 100%; humor_jogo 100%; utilidades 83,3%; traducao_texto 66,7%; recomendacao 50%; memoria_eu 66,7%; conversa_geral 66,7%. A amostra ainda é pequena (seis casos por classe), então os resultados são preliminares e não demonstram capacidade geral de linguagem. Reforçar dados para recomendacao, traducao_texto, memoria_eu e conversa_geral.
+
+
+## Auditoria de implementação e correção de cache ESM — 13/12/2026
+
+### Estado verificado no código
+- `index.html` inicializa a aplicação por um carregador de módulos; `registry.js` roteia habilidades; `base.js` monta/importa/exporta backups e pacotes de arquivos, não inicializa o chat.
+- `llm.js` é atualmente uma camada de configuração/identificação: `hasModel()` retorna `false` e `generate()` lança erro. Não apresentar esse arquivo como um gerador de texto funcional.
+- `neural_core.mjs` e `rede_neural.js` implementam uma MLP classificadora de intenções com dimensões 384 → 64 → 12. Isso não é um Transformer nem um LLM autoregressivo.
+- `arquivos.js` oferece armazenamento IndexedDB/localStorage e recuperação textual BM25. Não foi confirmada busca vetorial ou RAG híbrido.
+- A síntese de fala está em `voz.js`; o reconhecimento usa `SpeechRecognition`/`webkitSpeechRecognition` no `index.html`. Não foram encontradas chamadas a `getUserMedia` ou `RTCPeerConnection` na busca de código realizada.
+- Histórico e dados locais usam armazenamento do navegador. Não foi comprovada criptografia em repouso; não prometer isso sem implementação e teste.
+
+### Segurança: achados e decisão
+- A política CSP de `index.html` permite `unsafe-inline`, `unsafe-eval` e `wasm-unsafe-eval`; também há CSS/JavaScript inline e um script Tesseract carregado por CDN sem SRI visível no HTML.
+- `executor_sandbox.js` usa iframe com atributo `sandbox`, `srcdoc` e `new Function` para executar JavaScript somente por solicitação explícita. Remover permissões CSP sem redesenhar e testar essa fronteira pode interromper o preview/executor.
+- Nesta alteração, a CSP e o executor não foram modificados. A migração segura exige primeiro externalizar scripts/estilos, avaliar o isolamento do executor e executar testes de regressão no Safari/iOS e desktop.
+- Filtros de palavras não são defesa suficiente contra prompt injection. Dados vindos de pesquisa, arquivos e páginas devem permanecer dados não confiáveis; permissões e validação devem ser aplicadas no código que executa ferramentas.
+
+### Correção aplicada: identidade de módulos ESM
+- URLs diferentes do mesmo módulo podem criar instâncias distintas de ESM, separando variáveis de módulo, estado e memória em runtime.
+- Padronizadas as referências explícitas de módulos locais em `?v=84` nos arquivos listados no registro `tudotxt`.
+- `scripts/validar_bach.mjs` agora recolhe as versões de cache ESM usadas em arquivos JS/MJS/HTML e falha se encontrar mais de uma versão.
+- A regra verifica specifiers locais relativos com extensão JS/MJS e versão explícita; não altera URLs externas ou cache-busting de outros recursos.
+
+### Limites da verificação
+- Esta auditoria foi estática via conteúdo do repositório e resultados de CI; não equivale a teste manual do app publicado no iPhone/Safari.
+- A correção de cache reduz o risco de instâncias duplicadas, mas não comprova por si só todas as funcionalidades de chat, vídeo, voz, pesquisa ou memória.
