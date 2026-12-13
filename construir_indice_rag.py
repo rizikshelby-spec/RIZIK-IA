@@ -57,7 +57,7 @@ def build(data_dir, manifest_path, output, size=900, overlap=140, embeddings_pat
             if not terms: continue
             records.append({"id":f"{sid}:{Path(rel).stem}:{index}","text":part,"source_id":sid,
                 "source_title":sources[sid]["title"],"source_author":sources[sid]["author"],
-                "source_license":sources[sid]["license"],"path":rel,"chunk":index,"terms":terms,"length":len(terms)})
+                "source_license":sources[sid]["license"],"source_url":sources[sid].get("url",""),"source_license_url":sources[sid].get("license_url",""),"path":rel,"chunk":index,"terms":terms,"length":len(terms)})
     if not records: raise ValueError("Nenhum trecho indexável.")
     df=Counter()
     for row in records: df.update(set(row["terms"]))
