@@ -74,8 +74,10 @@ function criarStorage(inicial = {}) {
   };
 }
 
-globalThis.localStorage = criarStorage({ rizik_brain_v1: JSON.stringify(seed) });
-globalThis.sessionStorage = criarStorage({ bach_session_state_v1: JSON.stringify(sessionSeed) });
+const storagePrincipal = criarStorage({ rizik_brain_v1: JSON.stringify(seed) });
+const sessionPrincipal = criarStorage({ bach_session_state_v1: JSON.stringify(sessionSeed) });
+globalThis.localStorage = storagePrincipal;
+globalThis.sessionStorage = sessionPrincipal;
 
 const { RizikBrain } = await import("../brain.js?test=memoria-guardrails");
 const statsInicial = RizikBrain.getStats();
@@ -221,6 +223,10 @@ assert.equal(BrainOutroDispositivo.getProfile().city, null, "Tombstone importado
 const estadoOutroDispositivo = JSON.parse(localStorage.getItem("rizik_brain_v1"));
 assert.ok(!estadoOutroDispositivo.examples.some(x => x.question === "pergunta segura"));
 assert.ok(!estadoOutroDispositivo.notes.some(x => x.text === "guia para configurar um e-mail profissional"));
+
+// Retorna ao armazenamento do dispositivo original para verificar a persistência local.
+globalThis.localStorage = storagePrincipal;
+globalThis.sessionStorage = sessionPrincipal;
 
 // Recarregar o módulo simula fechar e abrir a BACH no mesmo dispositivo.
 const { RizikBrain: BrainRecarregada } = await import("../brain.js?test=tombstones-reload");
