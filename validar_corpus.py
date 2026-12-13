@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""Valida procedência e permissão dos dados antes do treinamento BACH."""
+from __future__ import annotations
+import argparse, json
+from pathlib import Path
+
+ALLOWED_LICENSES={"CC0-1.0","CC-BY-4.0","CC-BY-SA-4.0","Public-Domain-Verified","Original-Author","Custom-Authorized"}
+
+def read_manifest(path):
+    path=Path(path)
+    if not path.is_file(): raise ValueError(f"Manifesto ausente: {path}. Use fontes.example.json como modelo.")
+    data=json.loads(path.read_text(encoding="utf-8"))
+    if data.get("schema_version")!=1 or not isinstance(data.get("sources"),list):
+        raise ValueError("Manifesto inválido: esperado schema_version=1 e sources como lista.")
+    sources={}
+    for src in data["sources"]:
+        sid=str(src.get("id","")).strip()
+        if not sid or sid in sources: raise ValueError("Cada fonte precisa de id único e não vazio.")
+        for field in ("title","author","license","review_note"):
+            if not str(src.get(field,"")).strip(): raise ValueError(f"Fonte {sid}: campo obrigatório ausente: {field}.")
+        if src["license"] not in ALLOWED_LICENSES: raise ValueError(f"Fonte {sid}: licença não permitida: {src['license']}.")
+        for flag in ("training_permission","commercial_use_allowed","legal_reviewed"):
+            if src.get(flag) is not True: raise ValueError(f"Fonte {sid}: {flag} precisa ser true.")
+        if src["license"]=="Public-Domain-Verified" and len(str(src.get("verification_note","")).strip())<20:
+            raise ValueError(f"Fonte {sid}: domínio público exige verification_note detalhada.")
+        if src["license"] in {"Original-Author","Custom-Authorized"} and not str(src.get("permission_reference","")).strip():
+            raise ValueError(f"Fonte {sid}: informe permission_reference.")
+        sources[sid]=src
+    return data,sources
+
+def validate_text_corpus(data_dir,manifest_path):
+    root=Path(data_dir).resolve(); manifest,sources=read_manifest(manifest_path)
+    documents=manifest.get("documents")
+    if not isinstance(documents,list): raise ValueError("Manifesto precisa conter documents como lista.")
+    listed={}
+    for doc in documents:
+        rel=str(doc.get("path","")).strip(); sid=str(doc.get("source_id","")).strip()
+        p=(root/rel).resolve()
+        if not rel or root not in p.parents or p.suffix.lower()!=".txt": raise ValueError(f"Caminho inválido: {rel}")
+        if rel in listed: raise ValueError(f"Documento duplicado: {rel}")
+        if sid not in sources: raise ValueError(f"source_id inexistente em {rel}: {sid}")
+        if not p.is_file(): raise ValueError(f"Documento não encontrado: {rel}")
+        if len(p.read_text(encoding="utf-8").strip())<500: raise ValueError(f"Documento menor que 500 caracteres: {rel}")
+        listed[rel]=sid
+    actual={str(p.relative_to(root)) for p in root.rglob("*.txt")}
+    if actual-set(listed): raise ValueError("Arquivos sem origem declarada: "+", ".join(sorted(actual-set(listed))))
+    if set(listed)-actual: raise ValueError("Documentos declarados inexistentes: "+", ".join(sorted(set(listed)-actual)))
+    if len(actual)<3: raise ValueError("São necessários pelo menos 3 documentos .txt com fontes verificadas.")
+    return {"documents":len(actual),"sources":len(sources)}
+
+def validate_conversation_corpus(data_path,manifest_path):
+    path=Path(data_path); _,sources=read_manifest(manifest_path)
+    if not sources: raise ValueError("Nenhuma fonte/autoria autorizada cadastrada.")
+    count=0
+    for number,line in enumerate(path.read_text(encoding="utf-8").splitlines(),1):
+        if not line.strip(): continue
+        try: row=json.loads(line)
+        except json.JSONDecodeError as exc: raise ValueError(f"Linha {number}: JSON inválido: {exc}") from exc
+        sid=str(row.get("source_id","")).strip()
+        if sid not in sources: raise ValueError(f"Linha {number}: source_id ausente ou não cadastrado.")
+        if not str(row.get("user","")).strip() or not str(row.get("assistant","")).strip():
+            raise ValueError(f"Linha {number}: user/assistant obrigatórios.")
+        count+=1
+    if count<10: raise ValueError("São necessárias pelo menos 10 conversas válidas.")
+    return {"conversations":count,"sources":len(sources)}
+
+def main():
+    ap=argparse.ArgumentParser()
+    ap.add_argument("--kind",choices=["text","conversation"],required=True)
+    ap.add_argument("--data",required=True); ap.add_argument("--manifest",required=True)
+    args=ap.parse_args()
+    result=validate_text_corpus(args.data,args.manifest) if args.kind=="text" else validate_conversation_corpus(args.data,args.manifest)
+    print(json.dumps({"status":"approved_for_training_pipeline","kind":args.kind,**result},ensure_ascii=False))
+if __name__=="__main__": main()
