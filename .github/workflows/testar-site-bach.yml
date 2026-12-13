@@ -6,6 +6,8 @@ on:
     paths:
       - "index.html"
       - "bach_cognition.js"
+      - "bach_percepcao.js"
+      - "bach_percepcao_worker.js"
       - "artifacts/bach-chat/**"
       - "scripts/testar_site_bach.mjs"
       - "sabedoria_universal.js"
