@@ -1,13 +1,13 @@
 /* BACH AI 7.9 — MENTE 5.1
- * - Sincronizado com saber.js?v=78 e conhecimento.js?v=78.
+ * - Sincronizado com saber.js?v=84 e conhecimento.js?v=84.
  * - Protege palavras válidas em corrigir() (evita "escala" virar "escola" por troca de 1 vogal).
  * - Impede sequestro de ctx.tema quando "esse/essa" acompanha substantivo novo ("Esse escala 5 por 2").
  * - Bloqueia perguntas sobre a própria BACH em pergunta() ("Oq vc pode fazer?", "Quais pesquisas vc faz?").
  * - Amplia vocabulário, léxico e capacidade sem remover nada do que já existe.
  */
 
-import { Saber } from "./saber.js?v=78";
-import { KB, ERROS } from "./conhecimento.js?v=78";
+import { Saber } from "./saber.js?v=84";
+import { KB, ERROS } from "./conhecimento.js?v=84";
 
 const KF = "bach_arquivos_v1";
 const PROIBIDAS = new Set(["__proto__", "constructor", "prototype"]);
@@ -171,6 +171,30 @@ function limparTema(apagarArquivo = false) {
   persist();
 }
 
+function limparContextoPersistente() {
+  const anterior = { ...ctx };
+  Object.assign(ctx, {
+    texto: null,
+    nome: "",
+    pasta: null,
+    jogo: null,
+    ultimo: null,
+    ultimoMidia: null,
+    assuntos: [],
+    esperando: null,
+    vocab: {},
+    tema: null,
+    lex: []
+  });
+  LEXS = null;
+  if (!persist()) {
+    Object.assign(ctx, anterior);
+    LEXS = null;
+    return false;
+  }
+  return true;
+}
+
 const normSimples = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
 function mapearVocab(w) {
@@ -240,9 +264,14 @@ function persist() {
   };
   try {
     localStorage.setItem(KC, JSON.stringify({ ...base, texto: ctx.texto ? ctx.texto.slice(0, 200000) : null }));
+    return true;
   } catch {
-    try { localStorage.setItem(KC, JSON.stringify({ ...base, texto: ctx.texto ? ctx.texto.slice(0, 40000) : null })); } catch {}
+    try {
+      localStorage.setItem(KC, JSON.stringify({ ...base, texto: ctx.texto ? ctx.texto.slice(0, 40000) : null }));
+      return true;
+    } catch {}
   }
+  return false;
 }
 
 const setTexto = (nome, texto) => {
@@ -324,7 +353,7 @@ function revisar(t) {
   if (a !== b) p.push("Chaves desbalanceadas: " + a + " “{” e " + b + " “}”.");
   const x = (t.match(/\(/g) || []).length, y = (t.match(/\)/g) || []).length;
   if (x !== y) p.push("Parênteses desbalanceados: " + x + " “(” e " + y + " “)”.");
-  return "🔍 Revisão rápida (" + t.split("\n").length + " linhas):\n" + (p.length ? p.map(s => "• " + s).join("\n") : "• Não achei problemas óbvios.") + "\n\n💡 Use `/revisar` para auditoria completa.";
+  return "🔍 Revisão rápida (" + t.split("\n").length + " linhas):\n" + (p.length ? p.map(s => "• " + s).join("\n") : "• Não achei problemas óbvios.") + "\n\n💡 Peça “faça uma revisão completa deste código” para uma auditoria mais detalhada.";
 }
 
 function cadeiaCodigoLocal(t) {
@@ -470,9 +499,9 @@ const TEMPLATES = {
 };
 function criar(p) {
   const k = has(p, /velha/) ? "velha" : has(p, /calculadora/) ? "calculadora" : has(p, /tarefa|todo|lista/) ? "tarefas" : has(p, /adivinh|numero/) ? "adivinhacao" : has(p, /site|pagina|tela|landing/) ? "pagina" : null;
-  if (!k) return "Sei montar prontos: jogo da velha, calculadora, lista de tarefas, adivinhe o número, pomodoro, bloco de notas, controle de gastos e cobrinha (ou use `/app tema`)!";
+  if (!k) return "Sei montar prontos: jogo da velha, calculadora, lista de tarefas, adivinhe o número, pomodoro, bloco de notas, controle de gastos e cobrinha (basta descrever o aplicativo que deseja criar)!";
   const [nome, cod] = TEMPLATES[k];
-  return "Aqui está o arquivo " + nome + ". Cole num arquivo com esse nome e abra no navegador (ou teste aqui com `/preview`!):\n\n" + wrapCodeFence(cod, "html");
+  return "Aqui está o arquivo " + nome + ". Cole num arquivo com esse nome e abra no navegador (ou peça para abrir uma prévia):\n\n" + wrapCodeFence(cod, "html");
 }
 
 const PASSOS = [
@@ -531,7 +560,7 @@ function seguimento(p, w) {
 }
 function ajudaProg() {
   ctx.esperando = "prog"; persist();
-  return "Claro! Me diga o que você quer:\n• aprender um assunto (ex.: “o que é função?” ou “termux”)\n• executar um script JS (`/executar ...`)\n• criar um app completo (`/app pomodoro`)";
+  return "Claro! Me diga o que você quer:\n• aprender um assunto (ex.: “o que é função?” ou “termux”)\n• executar um script JavaScript\n• criar um aplicativo completo, como um Pomodoro";
 }
 
 function falouDeMotoRecentemente(opts) {
@@ -587,7 +616,7 @@ function responder(msg, opts = {}) {
   if (has(p, / (mudar|mude|muda|trocar|troque|troca) (?:de )?assunto /)) return null;
 
   if (has(p, /^ ?(?:apagar|excluir|deletar) (?:o |um )?(?:arquivo|arquivos|codigo|codigos) ?$/)) {
-    return { texto: "🗑️ Para apagar um arquivo salvo, veja o nome exato com `/arquivos` e digite **`/apagar nome_do_arquivo`**.", origem: "📁 arquivos" };
+    return { texto: "🗑️ Para apagar um arquivo salvo, peça “mostre meus arquivos” e depois “apague o arquivo” seguido do nome.", origem: "📁 arquivos" };
   }
 
   if (ctx.texto && has(p, /\b(entra nele|entra no site|quantos modulos|quais modulos|veja os modulos|lista os modulos|modulos tem)\b/)) {
@@ -683,8 +712,8 @@ function responder(msg, opts = {}) {
   if (cap && !has(p, / (horas|hora) /)) {
     const x = cap[1].trim();
     if (has(p, / (programar|codigo|codar|jogar|resumir|pesquisar|escrever|criar|calcular|ler|traduzir|rir) /) && !has(p, / (quadro|desenho|musica|carro|cozinhar|dancar|cantar) /)) {
-      if (/\brir\b/.test(x)) return { texto: "Haha claro! Manda `piada` ou `/humor`.", origem: "😄 humor" };
-      return { texto: "Sim! Sei programar, Termux, buscar no YouTube/GitHub/músicas, criar apps (`/app`), rodar scripts (`/executar`), jogar, resumir, revisar e pesquisar.", origem: "🧠 minhas habilidades" };
+      if (/\brir\b/.test(x)) return { texto: "Haha claro! Peça uma piada ou diga que quer humor.", origem: "😄 humor" };
+      return { texto: "Sim! Sei programar, Termux, buscar no YouTube/GitHub/músicas, criar aplicativos e executar scripts, jogar, resumir, revisar e pesquisar.", origem: "🧠 minhas habilidades" };
     }
     const tmCap = tema(x) || x;
     if (tmCap.length >= 2 && pergunta(raw)) { lembrarTema(tmCap); return { pesquisa: tmCap, fundo: true }; }
@@ -737,4 +766,4 @@ const pergunta = t => {
 
 const stats = () => ({ girias: Object.keys(VOCAB).length, lexBase: BASE_LEX.length, kbProg: KB.length, erros: ERROS.length, jogos: 4, modelosApps: Object.keys(TEMPLATES).length, pasta: ctx.pasta, tema: ctx.tema });
 const jogando = () => !!ctx.jogo;
-export const Mente = { jogando, responder, setTexto, setMidia, pasta, pergunta, tema, lembrarTema, limparTema, stats };
+export const Mente = { jogando, responder, setTexto, setMidia, pasta, pergunta, tema, lembrarTema, limparTema, limparContextoPersistente, stats };

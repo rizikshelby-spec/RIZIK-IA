@@ -7,6 +7,14 @@
 const KB_KEY = "bach_conhecimento_v2";
 const K_GH_SEARCH = "bach_last_github_search_v1";
 
+import { fundirResultadosBusca } from "./fusao_pesquisa.mjs?v=84";
+import { criarCacheRequisicoes } from "./cache_requisicoes.mjs?v=84";
+import {
+  classificarIntencaoPesquisa,
+  avaliarQualidadeResultados,
+  criarConsultaComplementar
+} from "./pesquisa_adaptativa.mjs?v=84";
+
 const STOP = new Set((
   "a o as os um uma uns umas de do da dos das em no na nos nas por para oara praa com sem que e eh se ao aos " +
   "mais menos como mas foi ser ou ja tambem seu sua seus suas isso isto este esta esse essa sao tem ha foram sobre entre " +
@@ -33,11 +41,25 @@ const norm = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u030
 const normPlano = t => norm(t).replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
 
 function hostPrivadoOuLocal(hostname) {
-  const h = String(hostname || "").toLowerCase().replace(/^\[|\]$/g, "");
-  if (!h || h === "localhost" || h === "::1" || h.endsWith(".local") || h.endsWith(".internal")) return true;
-  if (/^(?:127\.|10\.|0\.|169\.254\.|192\.168\.)/.test(h)) return true;
-  const m172 = h.match(/^172\.(\d{1,3})\./);
-  if (m172 && Number(m172[1]) >= 16 && Number(m172[1]) <= 31) return true;
+  const h = String(hostname || "").toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
+  if (!h || h === "localhost" || h.endsWith(".localhost") ||
+      h.endsWith(".local") || h.endsWith(".internal") || h.endsWith(".home.arpa")) return true;
+
+  // Política conservadora: não buscar literais IPv6 nesta camada.
+  // Evita loopback, ULA, link-local, multicast e endereços IPv4 mapeados em IPv6.
+  if (h.includes(":")) return true;
+
+  const octetos = h.split(".");
+  if (octetos.length === 4 && octetos.every(x => /^\d{1,3}$/.test(x) && Number(x) <= 255)) {
+    const [a, b, c] = octetos.map(Number);
+    if (a === 0 || a === 10 || a === 127 || a >= 224 || (a === 169 && b === 254) ||
+        (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) ||
+        (a === 100 && b >= 64 && b <= 127) ||
+        (a === 192 && b === 0 && c === 0) || (a === 192 && b === 0 && c === 2) ||
+        (a === 192 && b === 88 && c === 99) || (a === 198 && (b === 18 || b === 19)) ||
+        (a === 198 && b === 51 && c === 100) || (a === 203 && b === 0 && c === 113)) return true;
+  }
+
   return false;
 }
 
@@ -47,6 +69,7 @@ function urlPublicaSegura(url) {
     if (raw.startsWith("//")) raw = "https:" + raw;
     const u = new URL(raw);
     if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+    if (u.username || u.password) return null;
     if (hostPrivadoOuLocal(u.hostname)) return null;
     return u.href;
   } catch { return null; }
@@ -257,14 +280,34 @@ function guiaJogoCelular(qn) {
 
 /* ---------- Pesquisa profunda multi-motores ---------- */
 
+const CACHE_REQUISICOES = criarCacheRequisicoes({
+  maxEntradas: 40,
+  maxCaracteres: 1500000
+});
+
+function ttlRequisicao(url) {
+  const u = String(url || "").toLowerCase();
+  // Conteúdo de páginas pode ser reutilizado por alguns minutos; resultados
+  // de busca e catálogos dinâmicos expiram mais rápido.
+  if (u.includes("r.jina.ai/")) return 4 * 60 * 1000;
+  if (/news|search|jikan|temporada|trending/.test(u)) return 60 * 1000;
+  return 5 * 60 * 1000;
+}
+
 async function get(url, ms = 14000, json = false) {
-  const c = new AbortController();
-  const t = setTimeout(() => c.abort(), ms);
-  try {
-    const r = await fetch(url, { signal: c.signal });
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    return json ? await r.json() : await r.text();
-  } finally { clearTimeout(t); }
+  const corpo = await CACHE_REQUISICOES.executar(String(url), async () => {
+    const c = new AbortController();
+    const t = setTimeout(() => c.abort(), ms);
+    try {
+      const r = await fetch(url, { signal: c.signal });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const texto = await r.text();
+      // Não guardar respostas JSON inválidas no cache.
+      if (json) JSON.parse(texto);
+      return texto;
+    } finally { clearTimeout(t); }
+  }, ttlRequisicao(url));
+  return json ? JSON.parse(corpo) : corpo;
 }
 
 const radical = w => {
@@ -689,20 +732,24 @@ async function web(q, progresso = () => {}) {
   if (ehNoticias) promessas.push(buscarBBCNoticias());
 
   const resultados = await Promise.allSettled(promessas);
-  const links = [];
-  const seen = new Set();
-  for (const res of resultados) {
-    if (res.status !== "fulfilled") continue;
-    for (const item of (res.value || [])) {
-      if (!seen.has(item.url)) { seen.add(item.url); links.push(item); }
-    }
-  }
+  const nomesProvedores = ["yahoo-br", "bing", "duckduckgo", ...(ehNoticias ? ["bbc-brasil"] : [])];
+  const listas = resultados.map((res, i) => ({
+    provedor: nomesProvedores[i] || ("motor-" + i),
+    itens: res.status === "fulfilled" && Array.isArray(res.value) ? res.value : []
+  }));
+  const links = fundirResultadosBusca(listas, {
+    limite: 20,
+    maxPorHost: 3,
+    validarUrl: urlPublicaSegura
+  });
 
-  const sitesUnicos = [...new Set(links.map(l => host(l.url)))].slice(0, 6);
+  const sitesUnicos = [...new Set(links.map(l => l.dominio || host(l.url)))].slice(0, 6);
+  const totalBruto = listas.reduce((n, lista) => n + lista.itens.length, 0);
   if (sitesUnicos.length) {
-    progresso("🔗 " + links.length + " links em " + sitesUnicos.length + "+ sites (" + sitesUnicos.slice(0, 4).join(", ") + ")");
+    progresso("🔗 " + links.length + " páginas únicas após fusão de " + totalBruto + " resultados; " +
+      sitesUnicos.length + " domínios entre os primeiros (" + sitesUnicos.slice(0, 4).join(", ") + ")");
   }
-  return links.slice(0, 20);
+  return links;
 }
 
 const pareceIngles = t =>
@@ -730,7 +777,10 @@ function filtrar(links, qs, permiteAdulto = false, anoAtual = "", ehPessoa = fal
     const penEs = (/es\.wikipedia|\.es\/|\.mx\/|\.ar\/|\.co\/|\.cl\/|motodinamia|soymotero|mundomotero|formulamoto|todocircuito|autofacil|motorpasion/i.test(l.url) || pareceEspanhol(texto)) ? -14 : 0;
     const penBrainly = /brainly\.com\.br|passeidireto|respostas\.com/i.test(l.url) ? -7 : 0;
     const bonusAno = anoAtual && (texto.includes(anoAtual) || texto.includes(String(Number(anoAtual) - 1))) ? 3 : 0;
-    return { ...l, hits, v: hits * 2.5 + bonusPT + penWikiOpiniao + penDicTutorial + penEn + penEs + penBrainly + bonusAno };
+    // O consenso entre motores ajuda a desempatar resultados com relevância lexical
+    // semelhante; o teto evita que popularidade substitua correspondência temática.
+    const bonusConsenso = Math.min(6, Math.max(0, Number(l.scoreRRF) || 0) * 120);
+    return { ...l, hits, v: hits * 2.5 + bonusPT + penWikiOpiniao + penDicTutorial + penEn + penEs + penBrainly + bonusAno + bonusConsenso };
   });
 
   const minHits = qs.size >= 3 ? 2 : 1;
@@ -1098,24 +1148,8 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
     } catch (e) { console.warn("jikan", e); }
   }
 
-  const querFilmeAtual = /\b(atual|atuais|atualizado|atualizados|de agora|recente|recentes|novo|novos|2025|2026|lancamento|lancamentos|streaming)\b/.test(qn);
-  if (!querFilmeAtual && /\b(filme|filmes)\b/.test(qn) && /\b(bom|bons|boa|boas|recomenda\w*|indica\w*|melhor\w*|assistir|procura\w*|top)\b/.test(qn) && qk.length <= 3) {
-    return {
-      texto: "🎬 **10 filmes muito bem avaliados:**\n\n" +
-        "1. Interestelar (2014) — Ficção / Aventura\n2. A Origem (2010) — Suspense / Ficção\n" +
-        "3. Parasita (2019) — Drama / Suspense\n4. Um Sonho de Liberdade (1994) — Drama\n" +
-        "5. Batman: O Cavaleiro das Trevas (2008) — Ação\n6. Ilha do Medo (2010) — Mistério\n" +
-        "7. À Espera de um Milagre (1999) — Drama\n8. Duna: Parte Dois (2024) — Ficção\n" +
-        "9. Homem-Aranha no Aranhaverso (2018) — Animação\n10. O Auto da Compadecida (2000) — Comédia Brasileira\n\n" +
-        "🔗 [Ver mais no AdoroCinema](https://www.adorocinema.com/filmes/melhores/) • [IMDb Top 250](https://www.imdb.com/chart/top/)\n\n" +
-        "💡 Se quiser lançamentos recentes (2025/2026), peça `filmes recentes`.",
-      conf: "alta",
-      fontes: [
-        { titulo: "AdoroCinema", url: "https://www.adorocinema.com/filmes/melhores/" },
-        { titulo: "IMDb Top 250", url: "https://www.imdb.com/chart/top/" }
-      ]
-    };
-  }
+  // Recomendações de filmes também passam pela pesquisa real. Não retornar
+  // listas antigas com confiança alta sem consultar fontes atuais.
 
   const anoAtual = String(new Date().getFullYear());
   const qs = new Set(qk.map(radical).filter(Boolean));
@@ -1183,6 +1217,7 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   }
 
   let links = [];
+  const intentPesquisa = classificarIntencaoPesquisa(qn);
   const consultaWeb = info.ehAtualidade ? (queryFinalWeb.includes(anoAtual) ? queryFinalWeb : queryFinalWeb + " " + anoAtual)
     : (info.ehTutorial || info.ehSaudeOuEfeito) ? queryFinalWeb
     : info.ehLancamento ? queryFinalWeb + " data de lancamento"
@@ -1191,17 +1226,22 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
     : (queryFinalWeb.length >= assunto.length ? queryFinalWeb : assunto);
 
   try { links = await web(consultaWeb, progresso); } catch (e) { console.warn("web", e); }
-  if (links.length < 5) {
+  const qualidadeInicial = avaliarQualidadeResultados(links, [...qs]);
+  if (qualidadeInicial.fraco) {
+    progresso("🧭 Primeira busca insuficiente (" + qualidadeInicial.motivo + "); ajustando a consulta sem mudar o assunto...");
     try {
-      const extra = opts.aprofundar
+      const baseExtra = opts.aprofundar
         ? (queryFinalWeb || assunto) + " passo a passo completo dicas"
         : info.ehAtualidade ? assunto + " " + anoAtual
         : info.ehSaudeOuEfeito ? assunto + " o que e"
         : info.ehTutorial ? assunto + " passo a passo"
         : assunto;
-      const mais = await web(extra, progresso);
-      const vistos = new Set(links.map(l => l.url));
-      mais.forEach(l => { if (!vistos.has(l.url)) links.push(l); });
+      const extra = criarConsultaComplementar(baseExtra, intentPesquisa, Number(anoAtual));
+      if (extra && extra !== consultaWeb && !intentPesquisa.exata) {
+        const mais = await web(extra, progresso);
+        const vistos = new Set(links.map(l => l.url));
+        mais.forEach(l => { if (!vistos.has(l.url)) links.push(l); });
+      }
     } catch (e) { console.warn("web2", e); }
   }
 
@@ -1288,4 +1328,4 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   };
 }
 
-export const Saber = { lerTexto, summarize, pesquisaProfunda, buscarConhecimento, isCode, compor, lerLink, urlsEm, web };
+export const Saber = { lerTexto, summarize, pesquisaProfunda, buscarConhecimento, isCode, compor, lerLink, urlsEm, web, validarUrlPublica: urlPublicaSegura };

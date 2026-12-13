@@ -3,8 +3,8 @@
  * - Multiplica a capacidade analítica com decomposição de intenção, restrições reais e resposta estilo ChatGPT + Claude.
  */
 
-import { RizikBrain } from "./brain.js?v=78";
-import { GerenciadorDialogo } from "./gerenciador_dialogo.js?v=78";
+import { RizikBrain } from "./brain.js?v=84";
+import { GerenciadorDialogo } from "./gerenciador_dialogo.js?v=84";
 
 const norm = t => String(t || "").slice(0, 900).toLowerCase().normalize("NFD")
   .replace(/[\u0300-\u036f]/g, "")
@@ -433,9 +433,19 @@ function processar(raw, ctx = {}) {
 function comando(raw) {
   const s = String(raw || "").trim();
   const m = s.match(/^\/(?:raciocinio|pensar)(?:\s+([\s\S]+))?$/i);
-  if (!m) return null;
-
-  const arg = (m[1] || "").trim();
+  let arg = "";
+  if (m) {
+    arg = (m[1] || "").trim();
+  } else {
+    const natural = s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+    if (/^(?:status do raciocinio|mostre o status do raciocinio|como esta o raciocinio)$/.test(natural)) {
+      arg = "status";
+    } else {
+      const pedido = natural.match(/^(?:analise profundamente|analise com raciocinio|analise esta pergunta|decomponha esta pergunta|pense profundamente sobre)\s+([\s\S]+)$/);
+      if (!pedido) return null;
+      arg = "analisar " + pedido[1];
+    }
+  }
   if (!arg || /^status$/i.test(arg)) {
     const perf = RizikBrain.getProfile?.() || {};
     const dst = GerenciadorDialogo.getEstado?.() || {};
@@ -444,7 +454,7 @@ function comando(raw) {
       "• **Camadas de análise:** Comparação • Decisão • Diagnóstico • Planejamento • Melhoria • Lapidador de Falas\n" +
       "• **Contexto carregado do perfil:** " + (perf.userName || "anônimo") + (perf.profession ? " • " + perf.profession : "") + (perf.city ? " • " + perf.city : "") + "\n" +
       "• **Assunto DST ativo:** " + (dst.assunto || "(nenhum)") + "\n\n" +
-      "Teste com: `/raciocinio analisar vale a pena comprar notebook usado ou novo?`";
+      "Teste dizendo: “analise profundamente se vale a pena comprar notebook usado ou novo”.";
   }
 
   const mAn = arg.match(/^analisar\s+([\s\S]+)$/i);
@@ -459,7 +469,7 @@ function comando(raw) {
       (res?.texto ? "**Prévia da resposta gerada:**\n\n" + res.texto : "ℹ️ Essa pergunta segue para os módulos especialistas (Fatos, Práticas, Buscadores ou Web).");
   }
 
-  return "Use `/raciocinio status` ou `/raciocinio analisar sua pergunta aqui`.";
+  return "Peça “mostre o status do raciocínio” ou “analise profundamente” seguido da sua pergunta.";
 }
 
 export const RaciocinioIA = {

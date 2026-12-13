@@ -1,7 +1,7 @@
 /* BACH AI 7.9 — Motor Orquestrador de Vídeos Fiéis (100 Sites + 8 Clones) */
 
-import { coletar100SitesVideo } from "./buscador_100_sites.js?v=78";
-import { executarClonesBach } from "./clones_bach.js?v=78";
+import { coletar100SitesVideo } from "./buscador_100_sites.js?v=84";
+import { executarClonesBach } from "./clones_bach.js?v=84";
 
 function intercalarPorFonte(lista, max = 10) {
   const grupos = new Map();

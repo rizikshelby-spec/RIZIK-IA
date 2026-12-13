@@ -54,7 +54,10 @@ function save() {
   try {
     estado.atualizadoEm = Date.now();
     sessionStorage.setItem(K_DST, JSON.stringify(estado));
-  } catch {}
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function getEstado() {
@@ -67,8 +70,13 @@ function getEstado() {
 }
 
 function resetar() {
+  const anterior = estado;
   estado = estadoPadrao();
-  save();
+  if (!save()) {
+    estado = anterior;
+    return false;
+  }
+  return true;
 }
 
 function voltarAssuntoAnterior() {

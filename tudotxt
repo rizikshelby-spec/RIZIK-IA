@@ -356,3 +356,351 @@ VALIDAÇÃO FINAL DESTA ETAPA
 - CI estático e testes automatizados passaram no commit e03945c8.
 - O workflow de treinamento passou e publicou pesos/datasets/relatório no commit 3172faf2.
 - A implantação do GitHub Pages deve ser conferida separadamente; CI e treinamento aprovados não substituem teste manual da interface no Safari/iPhone.
+
+
+BACH AI — AUDITORIA ARQUITETURAL E CONSISTÊNCIA DE MÓDULOS ESM
+Data: 13/12/2026
+
+MÓDULOS/ARQUIVOS ALTERADOS NESTA ETAPA
+- index.html
+- registry.js
+- nlu_neural.js
+- auto_reparo.js
+- autocorretor.js
+- cerebro_avancado.js
+- fatos.js
+- raciocinio_ia.js
+- fusao_estilo.js
+- conversa.js
+- resolvedor_contexto.js
+- construtor_respostas.js
+- evolucao_adm.js
+- buscador_midia_github.js
+- motor_videos_bach.js
+- clones_bach.js
+- rede_neural.js
+- dataset_intencoes.mjs
+- explorar.html
+- bach_explorar.html
+- scripts/validar_bach.mjs
+- ARQUITETURA_IA_BACH.md
+- tudotxt
+
+MELHORIAS
+- Padronizadas as URLs explícitas de imports/carregamentos locais de JS/MJS em `?v=84`, evitando instâncias ESM separadas do mesmo arquivo por query strings divergentes.
+- O validador estático agora falha quando detecta mais de uma versão explícita de cache em módulos locais.
+- Documentado o fluxo real: `index.html` inicializa, `registry.js` roteia habilidades e `base.js` cuida de backup/exportação.
+- Documentado o limite real do motor: MLP 384 → 64 → 12 para classificação de intenções; `llm.js` ainda não possui geração funcional de linguagem.
+- Registrados os recursos confirmados de BM25/IndexedDB, voz e as lacunas de segurança/CSP, sem declarar como concluídas funcionalidades não testadas.
+
+SEGURANÇA E COMPATIBILIDADE
+- CSP e `executor_sandbox.js` não foram alterados nesta etapa. Remover `unsafe-inline`/`unsafe-eval` exige migração dos scripts inline, revisão do executor e testes de regressão antes de publicar.
+- Nenhum provedor externo de IA foi adicionado; a identidade e a prioridade da BACH AI permanecem no núcleo próprio.
+- A padronização de cache não substitui testes funcionais no Safari/iOS, Chrome e desktop.
+
+VALIDAÇÃO
+- Adicionado teste estático para impedir divergência futura nas versões de cache dos módulos locais.
+- CI deve validar sintaxe, imports locais, JSON, testes de aprendizado e rede neural antes de considerar a PR pronta.
+
+
+COMPLEMENTO — CORREÇÃO IDENTIFICADA PELO CI
+- O primeiro CI da branch detectou `mente.js` ainda importando `saber.js` e `conhecimento.js` com `?v=78`.
+- Os dois imports foram atualizados para `?v=84`, alinhando as instâncias usadas pela mente e pela interface.
+- A regra de validação de versões diferentes foi mantida para que novas divergências façam o CI falhar.
+
+
+BACH AI — TESTES ESTÁTICOS DE SEGURANÇA
+MÓDULOS/ARQUIVOS ALTERADOS
+- `scripts/testar_seguranca_estatica.mjs` (novo): verifica renderização por nós DOM/textContent, validação de URLs, links externos com noopener/noreferrer e ausência de inserção HTML dinâmica no renderer.
+- `executor_sandbox.js` (somente auditado, sem alteração): o teste exige iframe sandbox sem allow-same-origin, top-navigation ou popups, CSP interna restritiva e validação de origem + ID aleatório das mensagens.
+- `.github/workflows/validar-bach.yml`: passa a executar o teste de segurança estática no CI.
+- `ARQUITETURA_IA_BACH.md`: registra cobertura e riscos ainda pendentes.
+LIMITES
+- O teste é estático e não substitui teste dinâmico no navegador.
+- `unsafe-inline`, `unsafe-eval` e o CDN do Tesseract sem SRI continuam como alertas conhecidos, não como correções concluídas.
+
+
+
+LISTA CONSOLIDADA — TODOS OS ARQUIVOS MODIFICADOS NA PR #4
+
+Código e carregamento/cache ESM:
+- `index.html`
+- `registry.js`
+- `mente.js`
+- `auto_reparo.js`
+- `autocorretor.js`
+- `cerebro_avancado.js`
+- `fatos.js`
+- `raciocinio_ia.js`
+- `fusao_estilo.js`
+- `conversa.js`
+- `resolvedor_contexto.js`
+- `construtor_respostas.js`
+- `evolucao_adm.js`
+- `buscador_midia_github.js`
+- `motor_videos_bach.js`
+- `clones_bach.js`
+- `rede_neural.js`
+- `dataset_intencoes.mjs`
+- `explorar.html`
+- `bach_explorar.html`
+
+Validação, testes e documentação:
+- `scripts/validar_bach.mjs`
+- `scripts/testar_seguranca_estatica.mjs` (novo)
+- `.github/workflows/validar-bach.yml`
+- `ARQUITETURA_IA_BACH.md`
+- `tudotxt`
+
+RESULTADO DO CI FINAL
+- Commit testado: `e87f92ccda5390221ef678a9c46ce1e77e37e34f`.
+- Execução: GitHub Actions `49089192568` — sucesso.
+- Cache ESM: somente `v84`.
+- Validação: 64 arquivos JS/MJS, 4 JSON, 3 scripts inline HTML e 67 imports locais.
+- Testes de aprendizado, rede neural e segurança estática passaram.
+- Alertas de segurança registrados: CSP principal ainda permite `unsafe-inline` e `unsafe-eval`; Tesseract CDN ainda não tem SRI explícito.
+- O CI não equivale a testes de interface no Safari/iPhone; esses testes manuais continuam pendentes.
+
+
+BACH AI — PLANEJAMENTO E CONTINUIDADE CONVERSACIONAL
+MÓDULOS/ARQUIVOS ALTERADOS
+- \`planning.js\`: planejador local específico por domínio (diagnóstico, IA, software, estudo, pesquisa e geral), reconhecimento de restrições e critérios verificáveis de conclusão.
+- \`scripts/testar_planning.mjs\` (novo): valida classificação, etapas, restrições e limites honestos do planejador.
+- \`scripts/testar_dialogo.mjs\` (novo): testa opções curtas, prevenção de repetição de fallback e retorno a assunto anterior.
+- \`.github/workflows/validar-bach.yml\`: inclui os dois testes novos no CI.
+- \`ARQUITETURA_IA_BACH.md\`: registra capacidades e limites da etapa.
+
+VALIDAÇÃO E LIMITES
+- O planejamento continua sendo raciocínio estruturado por regras, não geração livre por LLM.
+- A BACH ainda não possui modelo generativo autoregressivo; não anunciar a MLP de intenções como LLM.
+- Não foram adicionados serviços nem provedores externos de IA.
+
+
+BACH AI — PRIVACIDADE DO APRENDIZADO REMOTO
+DATA: 13/12/2026
+
+ARQUIVOS/MÓDULOS ALTERADOS
+- nlu_neural.js
+- scripts/testar_nuvem_privacidade.mjs (novo)
+- .github/workflows/validar-bach.yml
+- ARQUITETURA_IA_BACH.md
+- tudotxt
+
+MELHORIAS
+- Configurar endpoint HTTPS não ativa mais envio automaticamente.
+- Consentimento explícito por aparelho: /nuvem consentir autoriza; /nuvem revogar interrompe; /nuvem off também remove o endpoint.
+- /nuvem status mostra endpoint e estado do consentimento.
+- Alterar o endpoint revoga a autorização anterior.
+- O bloqueio de dados sensíveis verifica entrada, intenção e motivo, incluindo padrões detectáveis de e-mail, CPF, telefone, senha, token e credenciais administrativas.
+- O endpoint remoto só recebe eventos depois da autorização local explícita.
+- O treinamento no GitHub Actions, que pode baixar exemplos usando CLOUD_URL/CLOUD_KEY do ambiente de CI, permanece separado do envio de eventos do navegador.
+
+TESTE AUTOMATIZADO
+- scripts/testar_nuvem_privacidade.mjs usa localStorage e fetch simulados; não chama um serviço real.
+- Verifica estado inicial sem consentimento, configuração, opt-in, supressão de dados sensíveis em todos os campos, evento permitido, revogação, troca de endpoint e comando off.
+- O teste foi adicionado ao workflow Validar BACH AI.
+
+LIMITES
+- A detecção de PII usa padrões e não pode garantir identificação de toda informação sensível.
+- Consentimento local do navegador não equivale a anonimização completa nem substitui política de retenção, acesso e exclusão no servidor remoto.
+- O usuário deve poder consultar e revogar a opção no mesmo aparelho; limpar dados do navegador também remove essa preferência.
+
+
+BACH AI — TESTES DO MOTOR DE RACIOCÍNIO
+- Novo arquivo: \`scripts/testar_raciocinio.mjs\`.
+- Casos testados: comparação sem vencedor inventado, restrições baixo custo/iniciante/celular, diagnóstico de falha técnica, classificação de planejamento, preservação de código no refinador.
+- \`.github/workflows/validar-bach.yml\`: inclui o teste no CI.
+- \`ARQUITETURA_IA_BACH.md\` e \`tudotxt\`: registram cobertura e limites.
+
+
+BACH AI — VALIDAÇÃO DEFENSIVA DO ROTEADOR NLU
+ARQUIVOS ALTERADOS
+- \`nlu_neural.js\`: nova função \`avaliarPredicao\`; o decisor só usa previsões com intenção conhecida e confiança numérica finita entre 0 e 1, acima do limiar 0,78.
+- \`scripts/testar_roteamento.mjs\` (novo): testa previsão válida, confiança abaixo do limiar, intenção desconhecida, NaN, Infinity, intervalos inválidos, tipos incorretos e limiar fora da faixa.
+- \`.github/workflows/validar-bach.yml\`: inclui o teste de roteamento.
+- \`ARQUITETURA_IA_BACH.md\` e \`tudotxt\`: registram alteração e limite.
+
+LIMITES
+- O limiar 0,78 foi mantido; não foi ajustado sem benchmark.
+- A melhoria protege a integridade do roteamento, mas não altera pesos nem prova melhoria de capacidade linguística.
+
+
+COMPLEMENTO — CONSENTIMENTO COM FALHA FECHADA
+- nlu_neural.js: gravação e remoção do consentimento agora retornam sucesso/falha.
+- Se o navegador bloquear localStorage, a BACH bloqueia o envio na sessão e informa que não conseguiu persistir a preferência; não mostra falso sucesso.
+- scripts/testar_nuvem_privacidade.mjs agora simula storage bloqueado ao autorizar e ao revogar, além de testar revogação persistida.
+- O CI do commit 084e54c2 confirmou a bateria completa, incluindo o novo teste de falha de armazenamento.
+- O cabeçalho do módulo NLU foi atualizado para refletir as dependências locais v84.
+
+
+LISTA FINAL CONSOLIDADA — ESTADO ATUAL DA PR #4
+Esta lista substitui a lista parcial anterior e corresponde ao diff atual entre main e fix/esm-cache-consistency-v84.
+
+ARQUIVOS ALTERADOS:
+- .github/workflows/validar-bach.yml
+- ARQUITETURA_IA_BACH.md
+- auto_reparo.js
+- autocorretor.js
+- bach_explorar.html
+- buscador_midia_github.js
+- cerebro_avancado.js
+- clones_bach.js
+- construtor_respostas.js
+- conversa.js
+- dataset_intencoes.mjs
+- evolucao_adm.js
+- explorar.html
+- fatos.js
+- fusao_estilo.js
+- index.html
+- mente.js
+- motor_videos_bach.js
+- nlu_neural.js
+- planning.js
+- raciocinio_ia.js
+- rede_neural.js
+- registry.js
+- resolvedor_contexto.js
+- scripts/testar_dialogo.mjs
+- scripts/testar_nuvem_privacidade.mjs
+- scripts/testar_planning.mjs
+- scripts/testar_raciocinio.mjs
+- scripts/testar_roteamento.mjs
+- scripts/testar_seguranca_estatica.mjs
+- scripts/validar_bach.mjs
+- tudotxt
+
+VALIDAÇÃO DO COMMIT FINAL
+- Commit: d0b24748fdc259332a50110a737e121313ff8f87.
+- GitHub Actions: execução 49089990024 — sucesso.
+- 69 arquivos JS/MJS, 4 JSON, 3 scripts inline HTML e 74 imports locais.
+- Passaram os testes de curadoria/aprendizado, rede neural, segurança estática, privacidade do aprendizado remoto, diálogo, planejamento, raciocínio e roteamento defensivo.
+- Permanecem alertas: CSP principal permite unsafe-inline/unsafe-eval e Tesseract CDN não tem SRI verificado.
+- Testes reais em iPhone/Safari e desktop continuam pendentes.
+
+
+BACH AI — CONTROLE E EXCLUSÃO DA MEMÓRIA PERSISTENTE
+ARQUIVOS ALTERADOS
+- \`brain.js\`: APIs de status e limpeza da memória central; limpeza em duas etapas com validade de dois minutos; qualquer nova mensagem cancela a confirmação pendente.
+- \`index.html\`: roteamento direto dos comandos /memoria para evitar que ferramentas genéricas os interceptem.
+- \`scripts/testar_memoria.mjs\` (novo): testa status, cancelamento, confirmação expirada, confirmação válida e escopo dos dados apagados.
+- \`.github/workflows/validar-bach.yml\`: executa o novo teste.
+- \`ARQUITETURA_IA_BACH.md\`: documenta armazenamento, limitações e escopo da exclusão.
+
+COMANDOS
+- \`/memoria status\`
+- \`/memoria limpar\`
+- \`/memoria confirmar\`
+- \`/memoria cancelar\`
+
+LIMITES E PRIVACIDADE
+- Esta limpeza apaga apenas a memória central do brain.js e o estado curto associado.
+- Históricos, arquivos do IndexedDB e exemplos de aprendizado de outros módulos são armazenamentos separados e não são apagados.
+- Os dados de memória permanecem em armazenamento local do navegador sem criptografia em repouso; isso é informado pelo status.
+
+- A limpeza só informa sucesso depois de gravar o estado vazio; se localStorage falhar, os dados ativos anteriores são restaurados e a operação retorna erro explícito. Esse cenário é coberto por teste.
+
+
+BACH AI — INTERAÇÃO EM LINGUAGEM NATURAL (ETAPA 1)
+OBJETIVO
+- Reduzir a dependência de comandos visíveis iniciados por / para tarefas comuns. A pessoa conversa normalmente; o adaptador converte apenas pedidos inequívocos em operações internas já existentes.
+- O texto original permanece na bolha do usuário e no histórico. A forma interna adaptada nunca substitui o que a pessoa escreveu.
+- Não se trata de LLM generativo nem de entendimento livre comparável a ChatGPT/Claude; é uma camada determinística inicial, limitada e testável.
+
+ARQUIVOS/MÓDULOS ALTERADOS
+- interpretador_natural.js (novo): adaptador conservador de linguagem natural para ações de ajuda, status/limpeza/confirmar/cancelar memória, nova conversa, copiar chat, histórico, sobre a BACH, profundidade de raciocínio e auditoria.
+- index.html: carrega o adaptador, mantém o texto original na UI e envia a intenção adaptada aos fluxos internos.
+- scripts/testar_interpretador_natural.mjs (novo): cobre frases esperadas, ambiguidades, código, mensagens longas e comandos já existentes.
+- scripts/validar_bach.mjs: exige a presença do novo módulo.
+- .github/workflows/validar-bach.yml: executa o teste do interpretador no CI.
+- ARQUITETURA_IA_BACH.md e tudotxt: documentação da etapa e limitações.
+
+SEGURANÇA E LIMITES
+- Pedidos de exclusão continuam exigindo confirmação explícita; a frase inicial apenas solicita a limpeza.
+- O interpretador não converte texto longo, código, mensagens com várias linhas nem comandos / já existentes.
+- Frases ambíguas devem permanecer como texto normal; ampliar aliases exige testes contra falsos positivos.
+- Os comandos internos antigos permanecem compatíveis durante a migração; objetivo é retirar a necessidade de digitá-los, não quebrar administração e manutenção.
+- Nenhum provedor ou outra IA foi adicionado ao núcleo da BACH.
+
+
+COMPLEMENTO — LIMPEZA DE CONTEXTO DA MENTE E DST
+- \`mente.js\`: nova API \`limparContextoPersistente()\` apaga o contexto pessoal/conversacional salvo em \`bach_mente_v1\` e restaura o estado em memória se a gravação falhar.
+- \`gerenciador_dialogo.js\`: \`resetar()\` passa a informar sucesso/falha e restaura o estado anterior quando o sessionStorage não aceita a gravação.
+- \`index.html\`: após confirmação da memória central, executa os dois resets; se qualquer um falhar, mostra aviso de limpeza parcial.
+- \`scripts/testar_memoria.mjs\`: testa falha de persistência, rollback, limpeza de Mente/DST e preservação do índice \`bach_arquivos_v1\`.
+- Histórico arquivado e documentos/arquivos continuam preservados.
+
+
+BACH AI — RAG LOCAL COM PROVENIÊNCIA
+ARQUIVOS ALTERADOS
+- \`arquivos.js\`: \`buscarRAG\` agora retorna ID, origem, tipo, data, posição do chunk, score BM25, cobertura, correspondência exata e termos encontrados. Adicionado bônus limitado para frase exata e deduplicação de chunks semelhantes do mesmo arquivo.
+- \`arquivos.js\`: resposta de \`/rag\` exibe fonte local e metadados; explicita que são evidências recuperadas, não resposta final.
+- \`index.html\`: modo Documentos exibe nome/pasta, data, cobertura e termos encontrados; informa limite da evidência recuperada. Fallback de \`llm.js\` alinhado à versão 7.13, sem declarar LLM generativo carregado.
+- \`scripts/testar_rag_local.mjs\` (novo): testa busca relevante, fonte correta, metadados, frase exata e retorno vazio sem evidência.
+- \`.github/workflows/validar-bach.yml\`: inclui o teste de RAG local.
+- \`ARQUITETURA_IA_BACH.md\`: registra que o RAG continua BM25 lexical, sem embeddings vetoriais.
+
+
+BACH AI — PRIMEIRO COMPONENTE DO FUTURO LLM PRÓPRIO
+ARQUIVOS ALTERADOS
+- \`tokenizador_bpe.mjs\` (novo): tokenizer byte-level BPE determinístico, com 256 tokens de byte, IDs especiais PAD/BOS/EOS, treinamento controlado por corpus explícito, encode/decode UTF-8, serialização e validação.
+- \`scripts/testar_tokenizador.mjs\` (novo): testa round-trip exato em português, emojis, caracteres fora do corpus e código; determinismo; compressão de padrões; serialização e rejeição de modelos/limites inválidos.
+- \`.github/workflows/validar-bach.yml\`: executa o teste do tokenizer.
+- \`ARQUITETURA_IA_BACH.md\`: registra que este é um componente de preparação e não um LLM generativo.
+
+LIMITES
+- O tokenizer sozinho não produz respostas nem treina um modelo de linguagem.
+- Próximas dependências para geração própria: modelo decoder-only com embeddings posicionais, atenção causal, MLP por bloco, normalização, loss de next-token, gradientes/otimizador, checkpoints, dataset curado e benchmark independente.
+
+
+BACH AI — PROTÓTIPO DE INFERÊNCIA TRANSFORMER DECODER-ONLY
+ARQUIVOS ALTERADOS
+- \`transformer_decoder.mjs\` (novo): núcleo CPU de referência com token/position embeddings, multi-head causal self-attention, LayerNorm, GELU, projeção LM head, logits e geração autoregressiva.
+- \`scripts/testar_transformer_decoder.mjs\` (novo): testa dimensões, logits, causalidade, dependência do contexto anterior, serialização, geração determinística e recusa de pesos não treinados.
+- \`.github/workflows/validar-bach.yml\`: executa o teste do decoder.
+- \`ARQUITETURA_IA_BACH.md\`: registra o estado do protótipo e as dependências ainda ausentes.
+
+LIMITES IMPORTANTES
+- O Transformer é somente a arquitetura de inferência de referência; não há pesos treinados nem treino/backprop nesta etapa.
+- \`gerarTokensDecoder\` bloqueia checkpoints não treinados por padrão; \`allowUntrained\` só serve para testes sintéticos e não deve ser ligado no chat.
+- Não integrar este protótipo na conversa nem apresentá-lo como inteligência pronta até haver pré-treinamento, avaliação independente, guardrails e testes de qualidade.
+
+
+BACH AI — PIPELINE LOCAL DE CURADORIA DE CORPUS
+ARQUIVOS ALTERADOS
+- \`scripts/preparar_corpus_bach.mjs\` (novo): valida registros com sourceDocumentId, origem, URL, licença aprovada, revisão PII e idioma; rejeita emails, telefones e segredos evidentes; remove duplicatas exatas; divide por documento em treino/validação/teste; gera hashes/manifesto; CLI local sem downloads.
+- \`scripts/testar_corpus_bach.mjs\` (novo): valida aceitação/rejeição, deduplicação, separação sem vazamento, determinismo e gravação de arquivos.
+- \`.github/workflows/validar-bach.yml\`: executa o teste do corpus.
+- \`ARQUITETURA_IA_BACH.md\`: registra a etapa de curadoria do futuro pré-treinamento.
+
+LIMITES
+- A curadoria não baixa dados nem aprova licenças por conta própria; exige \`licenseApproved: true\` e \`piiReviewed: true\` definidos após revisão humana.
+- O pipeline prepara dados; ainda não treina nem atualiza pesos do Transformer.
+
+
+COMPLEMENTO — ENDURECIMENTO DO CORPUS
+- Limites agregados: 128 MB de texto e 160 MB para arquivo JSONL.
+- IDs inseguros e duplicados são rejeitados; relatório armazena apenas hash do ID.
+- Hash do dataset/splits agora inclui origem, licença, idioma, URL, IDs e hash do texto.
+- Saída usa staging temporário e rename atômico; não sobrescreve diretório existente.
+- Testes incluem total de bytes, duplicação de ID, PII em metadados, hash de proveniência e proteção contra sobrescrita.
+
+
+BACH AI — TOKENIZAÇÃO DO CORPUS SEM VAZAMENTO
+ARQUIVOS ALTERADOS
+- \`scripts/tokenizar_corpus_bach.mjs\` (novo): lê as três partições curadas; treina BPE somente numa amostra de documentos de treino; aplica o tokenizer treinado a treino/validação/teste; gera tokenizer.json, JSONL de tokens e manifesto com hashes.
+- \`scripts/testar_tokenizacao_corpus.mjs\` (novo): verifica que só treino ajusta merges, validation/test apenas são codificados, round-trip UTF-8, determinismo, tamanho de vocabulário e gravação sem sobrescrita.
+- \`.github/workflows/validar-bach.yml\`: inclui o teste.
+- \`ARQUITETURA_IA_BACH.md\`: documenta o pipeline e o controle anti-vazamento.
+
+LIMITES
+- O tokenizer é treinado apenas na amostra de treino, com teto de 1 MB e padrão de 128 KB por segurança/desempenho.
+- Este passo prepara IDs de tokens; ainda não treina os pesos do Transformer.
+
+
+BACH AI — OTIMIZADOR ADAMW
+ARQUIVOS ALTERADOS
+- \`otimizador_adamw.mjs\` (novo): AdamW com momentos, bias correction, weight decay desacoplado, clipping global, noDecay e estado serializável.
+- \`scripts/testar_adamw.mjs\` (novo): confere valores de atualização, clipping, weight decay, restauração após checkpoint e rollback atômico em gradiente inválido.
+- \`.github/workflows/validar-bach.yml\`: adiciona teste do otimizador.
+- \`ARQUITETURA_IA_BACH.md\`: registra que retropropagação completa ainda não está conectada.

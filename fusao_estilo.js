@@ -4,14 +4,14 @@
  * - Mantém 100% das funções, estilos e análises existentes, multiplicando comparações concretas.
  */
 
-import { RaciocinioIA } from "./raciocinio_ia.js?v=78";
+import { RaciocinioIA } from "./raciocinio_ia.js?v=84";
 
 const K_STYLE = "bach_fusion_style_v1";
 const ESTILOS_VALIDOS = new Set(["equilibrado", "estruturado", "direto"]);
 
 const SUGESTOES_INICIAIS = [
   { icon: "✈️", titulo: "Plano de viagem", prompt: "Faz um plano completo para viajar para Campos do Jordão" },
-  { icon: "💻", titulo: "Criar um app", prompt: "/app pomodoro" },
+  { icon: "💻", titulo: "Criar um app", prompt: "Crie um aplicativo Pomodoro simples com temporizador, pausas e contagem de ciclos." },
   { icon: "🔧", titulo: "Resolver problema", prompt: "Pneu da moto furou, o que fazer?" },
   { icon: "🧠", titulo: "Analisar escolha", prompt: "Prós e contras de estudar programação pelo celular" }
 ];

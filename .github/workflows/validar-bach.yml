@@ -27,3 +27,23 @@ jobs:
           node scripts/validar_bach.mjs
           node scripts/testar_aprendizado.mjs
           node scripts/testar_rede_neural.mjs
+          node scripts/testar_seguranca_estatica.mjs
+          node scripts/testar_validacao_urls_pesquisa.mjs
+          node scripts/testar_fusao_pesquisa.mjs
+          node scripts/testar_cache_requisicoes.mjs
+          node scripts/testar_pesquisa_adaptativa.mjs
+          node scripts/testar_arquivos_linguagem_natural.mjs
+          node scripts/testar_nuvem_privacidade.mjs
+          node scripts/testar_dialogo.mjs
+          node scripts/testar_planning.mjs
+          node scripts/testar_raciocinio.mjs
+          node scripts/testar_roteamento.mjs
+          node scripts/testar_memoria.mjs
+          node scripts/testar_interpretador_natural.mjs
+          node scripts/testar_motor_linguagem.mjs
+          node scripts/testar_rag_local.mjs
+          node scripts/testar_tokenizador.mjs
+          node scripts/testar_transformer_decoder.mjs
+          node scripts/testar_corpus_bach.mjs
+          node scripts/testar_tokenizacao_corpus.mjs
+          node scripts/testar_adamw.mjs

@@ -349,7 +349,7 @@ const CAPITAIS = {
 
 const VOC = new Set(); BASE.forEach(e => e.frases.forEach(f => f.forEach(w => VOC.add(w))));
 
-import("./saberes.js?v=78").then(m => {
+import("./saberes.js?v=84").then(m => {
   if (Array.isArray(m?.MAIS)) {
     for (const [k, r] of m.MAIS) {
       const frases = k.split("|").map(f => new Set(toks(f))).filter(s => s.size);

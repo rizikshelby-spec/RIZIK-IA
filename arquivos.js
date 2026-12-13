@@ -237,7 +237,7 @@ function listar() {
       out += "\n  • " + a.nome + kb;
     }
   }
-  return out + "\n\nComandos: /abrir nome • /buscar palavra • /rag pergunta • /apagar nome";
+  return out + "\n\nVocê pode pedir: “abra o arquivo nome”, “procure nos arquivos por palavra” ou “pesquise nos meus arquivos sobre assunto”.";
 }
 
 function quebrarEmTrechos(texto, tam = 520, overlap = 100) {
@@ -261,9 +261,13 @@ function quebrarEmTrechos(texto, tam = 520, overlap = 100) {
 }
 
 function buscarRAG(pergunta, limite = 3) {
-  const qTokens = tokensRag(pergunta);
+  const consulta = String(pergunta || "").trim();
+  const qTokens = tokensRag(consulta);
   if (!qTokens.length) return [];
+
   const qSet = new Set(qTokens);
+  const fraseConsulta = norm(consulta).replace(/[^a-z0-9]+/g, " ").replace(/\s+/g, " ").trim();
+  const maxResultados = Math.max(1, Math.min(10, Math.trunc(Number(limite) || 3)));
   const lista = obterTodos();
   const docs = [];
 
@@ -272,12 +276,26 @@ function buscarRAG(pergunta, limite = 3) {
     if (!fonte.trim()) continue;
     const trechos = quebrarEmTrechos(fonte);
     const nomeToks = new Set(tokensRag(arq.nome));
+
     trechos.forEach((trecho, idx) => {
       const toks = tokensRag(trecho);
       if (!toks.length) return;
       const tf = Object.create(null);
       for (const w of toks) tf[w] = (tf[w] || 0) + 1;
-      docs.push({ arquivo: arq.nome, pasta: arq.pasta, trecho, idx, toks, len: toks.length, tf, nomeToks });
+      docs.push({
+        documentoId: String(arq.id || ""),
+        arquivo: limparRotulo(arq.nome, "arquivo", 60),
+        pasta: limparRotulo(arq.pasta, "Textos", 60),
+        tipo: limparRotulo(arq.tipo, "texto", 20),
+        documentoEm: Number.isFinite(arq.em) ? arq.em : null,
+        trecho,
+        indiceTrecho: idx,
+        totalTrechos: trechos.length,
+        toks,
+        len: toks.length,
+        tf,
+        nomeToks
+      });
     });
   }
   if (!docs.length) return [];
@@ -295,20 +313,69 @@ function buscarRAG(pergunta, limite = 3) {
   const ranqueado = [];
   for (const d of docs) {
     let score = 0, acertos = 0;
+    const termosEncontrados = [];
     for (const w of qSet) {
       const f = (d.tf[w] || 0) + (d.nomeToks.has(w) ? 1.5 : 0);
       if (!f) continue;
       acertos++;
+      termosEncontrados.push(w);
       const idf = Math.log(1 + (N - df[w] + 0.5) / (df[w] + 0.5));
       score += idf * ((f * (k1 + 1)) / (f + k1 * (1 - b + b * (d.len / avgLen))));
     }
-    if (score > 0 && (qSet.size === 1 || acertos >= Math.min(2, qSet.size))) {
-      ranqueado.push({ arquivo: d.arquivo, pasta: d.pasta, trecho: d.trecho, score: Number(score.toFixed(2)), acertos });
-    }
-  }
-  return ranqueado.sort((a, b2) => b2.score - a.score).slice(0, limite);
-}
 
+    if (!(qSet.size === 1 || acertos >= Math.min(2, qSet.size))) continue;
+    if (score <= 0) continue;
+
+    const trechoNorm = norm(d.trecho).replace(/[^a-z0-9]+/g, " ").replace(/\s+/g, " ").trim();
+    const nomeNorm = norm(d.arquivo).replace(/[^a-z0-9]+/g, " ").replace(/\s+/g, " ").trim();
+    const correspondenciaExata = fraseConsulta.length >= 8 &&
+      (trechoNorm.includes(fraseConsulta) || nomeNorm.includes(fraseConsulta));
+    const bonusFrase = correspondenciaExata ? 1.5 : 0;
+    const cobertura = Number((acertos / qSet.size).toFixed(2));
+
+    ranqueado.push({
+      id: d.documentoId,
+      origem: "arquivo_local",
+      arquivo: d.arquivo,
+      pasta: d.pasta,
+      tipo: d.tipo,
+      documentoEm: d.documentoEm,
+      indiceTrecho: d.indiceTrecho,
+      totalTrechos: d.totalTrechos,
+      trecho: d.trecho,
+      score: Number((score + bonusFrase).toFixed(2)),
+      scoreBm25: Number(score.toFixed(2)),
+      acertos,
+      cobertura,
+      correspondenciaExata,
+      termosEncontrados
+    });
+  }
+
+  ranqueado.sort((a, b2) =>
+    b2.score - a.score ||
+    b2.cobertura - a.cobertura ||
+    a.indiceTrecho - b2.indiceTrecho
+  );
+
+  // Chunks sobrepostos do mesmo documento não devem ocupar todos os primeiros resultados.
+  const selecionados = [];
+  for (const item of ranqueado) {
+    const tokensItem = new Set(tokensRag(item.trecho));
+    const duplicado = selecionados.some(anterior => {
+      if (anterior.id !== item.id) return false;
+      const tokensAnterior = new Set(tokensRag(anterior.trecho));
+      const intersecao = [...tokensItem].filter(w => tokensAnterior.has(w)).length;
+      const uniao = new Set([...tokensItem, ...tokensAnterior]).size || 1;
+      return intersecao / uniao >= 0.82;
+    });
+    if (duplicado) continue;
+    selecionados.push(item);
+    if (selecionados.length >= maxResultados) break;
+  }
+
+  return selecionados;
+}
 function detectarLang(a) {
   const n = String(a.nome || "").toLowerCase();
   if (/\.html?$/.test(n) || /^\s*<!doctype\s+html|<html\b/i.test(a.texto || "")) return "html";
@@ -321,39 +388,87 @@ function detectarLang(a) {
 
 function comando(texto) {
   const t = String(texto || "").trim();
-  if (/^(\/arquivos|meus arquivos)$/i.test(t)) return listar();
-  if (/^\/abrir\s*$/i.test(t)) return "Diga o nome do arquivo depois de /abrir. Ex.: /abrir main";
-  let m = t.match(/^\/abrir\s+(.+)$/i);
-  if (m) {
-    const a = achar(m[1]);
-    if (!a) return "Não achei esse arquivo. Veja os nomes com /arquivos";
+
+  // Linguagem natural: os comandos antigos permanecem apenas como compatibilidade.
+  if (/^(?:meus arquivos|mostrar meus arquivos|mostre meus arquivos|listar meus arquivos|quais arquivos eu tenho)$/i.test(t)) return listar();
+
+  let natural = t.match(/^(?:abra|abrir|mostre|mostrar|leia|ler|ver)\s+(?:o\s+)?arquivo\s+(.+)$/i);
+  if (natural) {
+    const a = achar(natural[1]);
+    if (!a) return "Não encontrei o arquivo “" + natural[1] + "”. Peça para listar seus arquivos e confira o nome.";
     const conteudo = a.texto || a.resumo || "";
     return "📄 **" + a.nome + "** (" + a.pasta + " • " + conteudo.length + " caracteres completos)\n\n" + wrapCodeFence(conteudo, detectarLang(a));
   }
-  if (/^\/(apagar|excluir)\s*$/i.test(t)) return "Diga o nome do arquivo depois de /apagar.";
+
+  natural = t.match(/^(?:apague|exclua|delete|remova)\s+(?:o\s+)?arquivo\s+(.+)$/i);
+  if (natural) {
+    const a = achar(natural[1]);
+    if (!a) return "Não encontrei o arquivo “" + natural[1] + "”.";
+    idsApagadosLocal.add(a.id);
+    cacheMemoria = obterTodos().filter(x => x.id !== a.id);
+    saveLS(cacheMemoria); idbDelete(a.id);
+    return "🗑️ Arquivo removido: " + a.nome;
+  }
+
+  natural = t.match(/^(?:pesquise|procure|busque)\s+(?:nos|em)\s+(?:meus\s+)?arquivos?\s+(?:sobre|por|a respeito de)\s+(.+)$/i);
+  if (natural) {
+    const hits = buscarRAG(natural[1], 3);
+    if (!hits.length) return "Não encontrei trechos relacionados a “" + natural[1] + "” nos seus arquivos.";
+    return "📚 **Encontrei estes trechos nos seus arquivos:**\n\n" + hits.map((h, i) =>
+      (i + 1) + ". **" + h.pasta + "/" + h.arquivo + "** (relevância BM25: " + h.scoreBm25 + ")\n“" + h.trecho.slice(0, 480) + "”"
+    ).join("\n\n") + "\n\nEsses trechos são evidências dos seus documentos, não uma verificação independente.";
+  }
+
+  natural = t.match(/^(?:procure|busque|encontre)\s+(?:nos|em)\s+(?:meus\s+)?arquivos?\s+(?:a\s+palavra\s+)?(.+)$/i);
+  if (natural) {
+    const q = norm(natural[1]);
+    const encontrados = obterTodos().filter(x => norm(x.nome + " " + x.texto + " " + x.resumo).includes(q));
+    return encontrados.length ? "🔎 Encontrei em " + encontrados.length + " arquivo(s):\n• " + encontrados.map(x => x.pasta + "/" + x.nome).join("\n• ") : "Não encontrei “" + natural[1] + "” nos seus arquivos.";
+  }
+  if (/^(\/arquivos|meus arquivos)$/i.test(t)) return listar();
+  if (/^\/abrir\s*$/i.test(t)) return "Diga: “abra o arquivo” seguido do nome que deseja abrir.";
+  let m = t.match(/^\/abrir\s+(.+)$/i);
+  if (m) {
+    const a = achar(m[1]);
+    if (!a) return "Não encontrei esse arquivo. Peça “mostre meus arquivos” para conferir os nomes.";
+    const conteudo = a.texto || a.resumo || "";
+    return "📄 **" + a.nome + "** (" + a.pasta + " • " + conteudo.length + " caracteres completos)\n\n" + wrapCodeFence(conteudo, detectarLang(a));
+  }
+  if (/^\/(apagar|excluir)\s*$/i.test(t)) return "Diga “apague o arquivo” seguido do nome que deseja remover.";
   m = t.match(/^\/(?:apagar|excluir)\s+(.+)$/i);
   if (m) {
     const q = m[1].trim(), a = achar(q);
-    if (!a) return "Não achei “" + q + "”. Veja os nomes com `/arquivos`.";
+    if (!a) return "Não achei “" + q + "”. Peça “mostre meus arquivos” para conferir os nomes.";
     idsApagadosLocal.add(a.id);
     cacheMemoria = obterTodos().filter(x => x.id !== a.id);
     saveLS(cacheMemoria); idbDelete(a.id);
     return "🗑️ Apaguei: " + a.nome;
   }
-  if (/^\/buscar\s*$/i.test(t)) return "Diga a palavra que quer buscar depois de /buscar.";
+  if (/^\/buscar\s*$/i.test(t)) return "Diga “procure nos meus arquivos por” seguido da palavra desejada.";
   m = t.match(/^\/buscar\s+(.+)$/i);
   if (m) {
     const q = norm(m[1]);
     const r = obterTodos().filter(x => norm(x.nome + " " + x.texto + " " + x.resumo).includes(q));
     return r.length ? "🔎 Achei em " + r.length + " arquivo(s):\n• " + r.map(x => x.pasta + "/" + x.nome).join("\n• ") : "Não achei “" + m[1] + "” nos seus arquivos.";
   }
-  if (/^\/rag\s*$/i.test(t)) return "🔎 Use `/rag sua pergunta` para pesquisar por significado dentro dos documentos salvos.";
+  if (/^\/rag\s*$/i.test(t)) return "🔎 Peça “pesquise nos meus arquivos sobre…” para buscar por significado nos documentos salvos.";
   m = t.match(/^\/rag\s+([\s\S]+)$/i);
   if (m) {
     const hits = buscarRAG(m[1], 3);
     if (!hits.length) return "🔎 Não encontrei trechos relacionados a “" + m[1].trim() + "” nos seus arquivos.";
-    return "📚 **Trechos mais relevantes nos seus arquivos:**\n\n" +
-      hits.map((h, i) => (i + 1) + ". **" + h.pasta + "/" + h.arquivo + "** (relevância " + h.score + ")\n“" + h.trecho.slice(0, 480) + "”").join("\n\n");
+    return "📚 **Evidências recuperadas dos seus arquivos (RAG local):**\n\n" +
+      hits.map((h, i) => {
+        const data = Number.isFinite(h.documentoEm) ? new Date(h.documentoEm).toLocaleDateString("pt-BR") : "data não registrada";
+        const cobertura = Math.round((h.cobertura || 0) * 100);
+        const termos = Array.isArray(h.termosEncontrados) ? h.termosEncontrados.join(", ") : "";
+        return (i + 1) + ". **Fonte local: " + h.pasta + "/" + h.arquivo + "**" +
+          " (tipo " + h.tipo + " • " + data + " • trecho " + (h.indiceTrecho + 1) + "/" + h.totalTrechos + ")" +
+          "\n   Relevância BM25: " + h.scoreBm25 + " • cobertura dos termos: " + cobertura + "%" +
+          (h.correspondenciaExata ? " • frase exata encontrada" : "") +
+          (termos ? "\n   Termos encontrados: " + termos : "") +
+          "\n“" + h.trecho.slice(0, 480) + "”";
+      }).join("\n\n") +
+      "\n\nEsses são trechos de evidência recuperados, não uma resposta final nem uma verificação independente do conteúdo do documento.";
   }
   return null;
 }

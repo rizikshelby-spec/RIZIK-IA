@@ -80,6 +80,7 @@ function load() {
 let data = load();
 let pending = null;
 let pendingError = null;
+let pendingMemoryClearAt = 0;
 
 function defaultSession() {
   return {
@@ -181,11 +182,52 @@ function resetSessionState() {
   saveSession();
 }
 
+function clearPersistentMemory() {
+  const previous = data;
+  data = JSON.parse(JSON.stringify(BASE));
+  if (!save()) {
+    data = previous;
+    return false;
+  }
+  pending = null;
+  pendingError = null;
+  pendingMemoryClearAt = 0;
+  resetSessionState();
+  return true;
+}
+
+function getMemoryStatus() {
+  const stats = getStats();
+  const profile = data.profile || BASE.profile;
+  const profileItems = [
+    recall("userName"),
+    profile.city,
+    profile.age,
+    profile.profession,
+    profile.workShift
+  ].filter(value => value !== null && value !== undefined && value !== "").length +
+    (profile.likes?.length || 0) +
+    (profile.dislikes?.length || 0) +
+    (profile.projects?.length || 0) +
+    Object.keys(profile.favorites || {}).length;
+
+  return {
+    ...stats,
+    topics: data.topics.length,
+    profileItems,
+    sessionEvents: (sessionState.lastEvents || []).length,
+    storage: "localStorage/sessionStorage deste navegador",
+    encryptedAtRest: false
+  };
+}
+
 function save() {
   try {
     localStorage.setItem(KEY, JSON.stringify(data));
+    return true;
   } catch (e) {
     console.warn("Erro ao salvar:", e);
+    return false;
   }
 }
 
@@ -684,7 +726,7 @@ function analyzeText(txt) {
   const code = /(\bconst\b|\bfunction\b|=>|<\/?[a-z]+>|\bimport\b|\bexport\b|\breturn\b)/.test(txt);
   return "Recebi um texto grande: " + words + " palavras e " + txt.length + " caracteres." +
     (code ? " Parece código de programação." : "") +
-    "\n\nPosso resumir, explicar o funcionamento, pesquisar trechos com `/rag` ou revisar o código.";
+    "\n\nPosso resumir, explicar o funcionamento, pesquisar nos seus arquivos por assunto ou revisar o código.";
 }
 
 const HELP =
@@ -694,10 +736,10 @@ const HELP =
   "• `esqueça: pergunta` • `sinônimo: gíria = palavra`\n" +
   "• `meu nome é ...` / `eu gosto de ...` / `moro em ...`\n\n" +
   "🔎 **Pesquisar, arquivos e traduzir**\n" +
-  "• `pesquise sobre ...` / `/rag pergunta` nos seus arquivos salvos\n" +
+  "• “Pesquise na web sobre…” ou “pesquise nos meus arquivos sobre…”\n" +
   "• `o que significa ...` / `como se diz ... em inglês` / `clima em Cidade`\n\n" +
   "🛠️ **Ferramentas rápidas**\n" +
-  "• `/ajuda` • `/app pomodoro` • `/calc` • `/converter` • `/revisar` • `/executar`";
+  "• Peça para criar um aplicativo, calcular, converter unidades, revisar código ou executar um exemplo.";
 
 function buildLearnedSummary() {
   const syns = Object.entries(data.synonyms || {});
@@ -799,6 +841,58 @@ function think(message) {
   const original = String(message || "").trim();
   const t = normalize(original);
   if (!t) return R("Pode escrever sua mensagem!", "empty");
+
+  if (/^\/memoria\s+limpar$/i.test(original)) {
+    pendingMemoryClearAt = Date.now();
+    return R(
+      "⚠️ Confirmação necessária para apagar a memória persistente da BACH.\n\nIsso apagará o perfil salvo (nome, cidade, gostos, projetos e preferências), fatos, respostas ensinadas, sinônimos, notas e assuntos lembrados neste navegador.\n\nNão apaga o histórico de conversas nem os arquivos/documentos salvos — eles têm controles separados.\n\nDigite /memoria confirmar em até 2 minutos para concluir, ou /memoria cancelar para manter tudo.",
+      "memoryClearRequest"
+    );
+  }
+
+  if (/^\/memoria\s+cancelar$/i.test(original)) {
+    const tinhaPedido = pendingMemoryClearAt > 0;
+    pendingMemoryClearAt = 0;
+    return R(
+      tinhaPedido ? "✅ Cancelei a limpeza. Sua memória persistente continua salva." : "Não há uma limpeza de memória pendente.",
+      "memoryClearCancelled"
+    );
+  }
+
+  if (/^\/memoria\s+confirmar$/i.test(original)) {
+    if (!pendingMemoryClearAt || Date.now() - pendingMemoryClearAt > 2 * 60 * 1000) {
+      pendingMemoryClearAt = 0;
+      return R("Não há uma confirmação válida pendente. Para começar, use /memoria limpar.", "memoryClearExpired");
+    }
+    if (!clearPersistentMemory()) {
+      pendingMemoryClearAt = 0;
+      return R(
+        "Não consegui confirmar a exclusão no armazenamento local deste navegador. Mantive os dados na memória ativa; confira as permissões ou o espaço disponível e tente novamente.",
+        "memoryClearFailed"
+      );
+    }
+    return R(
+      "🧹 Memória persistente da BACH apagada neste navegador.\n\nRemovi perfil, fatos, respostas ensinadas, sinônimos, notas, tópicos e estado curto de diálogo. O histórico de conversas e os arquivos/documentos salvos foram preservados.",
+      "memoryCleared"
+    );
+  }
+
+  if (pendingMemoryClearAt) pendingMemoryClearAt = 0;
+
+  if (/^\/memoria(?:\s+status)?$/i.test(original)) {
+    const s = getMemoryStatus();
+    return R(
+      "🧠 Estado da memória da BACH neste navegador\n\n" +
+      "• Respostas ensinadas: " + s.examples + "\n" +
+      "• Sinônimos: " + s.synonyms + "\n" +
+      "• Fatos guardados: " + s.facts + "\n" +
+      "• Notas: " + s.notes + "\n" +
+      "• Assuntos lembrados: " + s.topics + "\n" +
+      "• Itens de perfil: " + s.profileItems + "\n\n" +
+      "Os dados desta camada ficam no armazenamento local do navegador e não são criptografados em repouso. O histórico do chat e os arquivos são armazenamentos separados.\n\nPara apagar somente esta memória, use /memoria limpar e depois confirme.",
+      "memoryStatus"
+    );
+  }
 
   if (pending) {
     const p = pending;
@@ -911,7 +1005,7 @@ function think(message) {
       "• **Web Geral & Notícias:** Yahoo Brasil, Bing, DuckDuckGo, Wikipédia, Wikidata e BBC Brasil (com filtragem anti-propaganda).\n" +
       "• **YouTube & GitHub:** busco links de vídeos (`busca no youtube ...`) e repositórios/códigos (`procura no github ...`).\n" +
       "• **Animes, Séries & Mídias Livres:** MyAnimeList (Jikan), TVmaze, Openverse, Wikimedia Commons e Internet Archive.\n" +
-      "• **Locais & Clima:** previsão de 7 dias e endereços no mapa/GPS.\n• **Seus Arquivos (RAG):** pesquisa local com `/rag sua pergunta`.",
+      "• **Locais & Clima:** previsão de 7 dias e endereços no mapa/GPS.\n• **Seus Arquivos:** pesquisa local por significado, pedindo em linguagem natural.",
       "capabilities"
     );
   }
@@ -946,7 +1040,7 @@ function think(message) {
     case "goodbye":
       return R("Até logo. O que conversamos continua salvo aqui.", intent);
     case "capabilities":
-      return R("Converso mantendo o fio da conversa, lembro do seu perfil e contexto, pesquiso na internet (Bing, Yahoo BR, Wikipédia, YouTube, GitHub, músicas e fotos livres), crio apps (`/app`), executo JS (`/executar`), reviso textos e códigos (`/revisar`), traduzo idiomas, leio fotos/vídeos e monto guias práticos. Digite `/ajuda` para ver todos os comandos!", intent);
+      return R("Converso mantendo o fio da conversa, lembro do seu perfil e contexto, pesquiso na internet (Bing, Yahoo BR, Wikipédia, YouTube, GitHub, músicas e fotos livres), crio aplicativos, executo exemplos de JavaScript e reviso textos e códigos, traduzo idiomas, leio fotos/vídeos e monto guias práticos. Pergunte “o que você pode fazer?” para ver exemplos.", intent);
     case "canread":
       return R("Sim — leio textos, códigos, links, fotos (incluindo OCR em prints) e vídeos.", intent);
     case "time":
@@ -995,6 +1089,8 @@ export const RizikBrain = {
   getSessionState,
   updateSessionState,
   resetSessionState,
+  clearPersistentMemory,
+  getMemoryStatus,
   setPendingError,
   getPendingError,
   clearPendingError

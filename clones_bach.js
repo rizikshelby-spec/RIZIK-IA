@@ -1,6 +1,6 @@
 /* BACH AI 7.9 — Clones Paralelos da Bach para Ler até 100 Sites */
 
-import { lerEVerificarVideo } from "./leitor_video_web.js?v=78";
+import { lerEVerificarVideo } from "./leitor_video_web.js?v=84";
 
 export async function executarClonesBach(candidatos, pedido, opts = {}) {
   const lista = Array.isArray(candidatos) ? candidatos : [];
