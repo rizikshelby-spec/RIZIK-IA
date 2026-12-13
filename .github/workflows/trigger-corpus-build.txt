@@ -1,1 +1,1 @@
-BACH RAG v4 + BACHGPT pretraining — build after deterministic evaluation and capacity upgrade 2026-12-13
+BACH corpus build after approved expansion to 15 curated Portuguese public-domain works. Commit 28a0e5a9552b50aa075ddf4d2b4d1a16a2a9708d. Validate provenance, train own embeddings, rebuild and evaluate RAG. 2026-12-13.
