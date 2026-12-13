@@ -5,7 +5,7 @@
  * - Validada contra falsos desvios ("bash" vs "bach", "o que é sabedoria?" e validador do editor ADM).
  */
 
-import { RizikBrain } from "./brain.js?v=78";
+import { RizikBrain } from "./brain.js?v=84";
 
 const norm = t => String(t || "").slice(0, 700).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
   .replace(/\bqm\b/g, "quem")
