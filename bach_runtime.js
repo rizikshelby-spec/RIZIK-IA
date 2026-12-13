@@ -113,10 +113,20 @@ async function generate(prompt,options={}){
   const requested=Math.max(1,Math.min(512,Number(options.maxNewTokens)||160));
   const promptIds=tokenizer.encode(prompt);
   const promptTokenCount=promptIds.length;
-  let ids=promptIds.slice(-context);
-  if(!ids.length)ids=[0];
   const kv=manifest.runtime_format==="onnx-kv-cache-v1";
-  const maxNew=kv?Math.min(requested,Math.max(1,context-ids.length)):requested;
+  // Reserva espaço para a resposta ANTES de cortar o prompt. Antes, um prompt
+  // maior que o contexto ocupava 256/256 posições e deixava só 1 token de saída.
+  const maxNew=kv?Math.min(requested,Math.max(1,context-8)):requested;
+  const promptBudget=kv?Math.max(1,context-maxNew):context;
+  let ids;
+  if(promptIds.length>promptBudget){
+    const headCount=Math.max(1,Math.floor(promptBudget*0.35));
+    const tailCount=Math.max(1,promptBudget-headCount);
+    ids=promptIds.slice(0,headCount).concat(promptIds.slice(-tailCount));
+  }else{
+    ids=promptIds.slice(-promptBudget);
+  }
+  if(!ids.length)ids=[0];
   const layers=Number(manifest.kv_cache_layers)||0;
   let cache=[],generated=[];
   const decoder=new TextDecoder();
@@ -149,7 +159,7 @@ async function generate(prompt,options={}){
   const elapsedMs=performance.now()-startedAt;
   lastMetrics={generatedTokens:generated.length,elapsedMs,inferenceMs:totalInferenceMs,firstTokenMs,
     tokensPerSecond:generated.length/(elapsedMs/1000||1),averageInferenceMs:generated.length?totalInferenceMs/generated.length:0,
-    contextUsed:Math.min(promptTokenCount,context),runtimeFormat:manifest.runtime_format,
+    contextUsed:ids.length,promptTokenCount,promptTruncated:promptTokenCount>ids.length,runtimeFormat:manifest.runtime_format,
     kvCache:kv,wasmThreads:self.crossOriginIsolated?"auto":"1"};
   options.onMetrics?.(lastMetrics);
   return tokenizer.decode(generated);
