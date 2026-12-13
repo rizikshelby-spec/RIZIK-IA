@@ -53,7 +53,7 @@ jobs:
           assert m.get("onnx_file")=="bach_core.onnx"
           assert m.get("tokenizer_file")=="tokenizer.json"
           m["export_verified"]=True
-          p.write_text(json.dumps(m,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
+          p.write_text(json.dumps(m,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
           print("Manifesto do BACHGPT validado para publicação.")
           PY
 
