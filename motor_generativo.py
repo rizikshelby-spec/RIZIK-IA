@@ -143,6 +143,40 @@ def batches(data,batch,context,device):
     y=torch.stack([data[i+1:i+context+1] for i in ix]).to(device)
     return x,y
 
+def evaluation_starts(data_length,context,max_batches=64):
+    """Janelas fixas e espaçadas: avaliação reproduzível, sem amostragem aleatória."""
+    if context<1 or data_length<=context+1:
+        raise ValueError("Sequência de avaliação menor que o contexto do modelo.")
+    if max_batches<1:
+        raise ValueError("max_batches precisa ser positivo.")
+    starts=list(range(0,data_length-context-1,context))
+    if len(starts)<=max_batches:
+        return starts
+    if max_batches==1:
+        return [starts[len(starts)//2]]
+    indices=[round(i*(len(starts)-1)/(max_batches-1)) for i in range(max_batches)]
+    return [starts[i] for i in indices]
+
+
+@torch.no_grad()
+def evaluate_model(model,data,context,device,max_batches=64):
+    """Calcula loss em janelas fixas de toda a sequência, preservando o modo anterior."""
+    starts=evaluation_starts(len(data),context,max_batches)
+    was_training=model.training
+    model.eval()
+    total_loss=0.0
+    total_tokens=0
+    for start in starts:
+        x=data[start:start+context].unsqueeze(0).to(device)
+        y=data[start+1:start+context+1].unsqueeze(0).to(device)
+        _,loss=model(x,y)
+        if not torch.isfinite(loss):
+            raise ValueError("Loss não finita durante avaliação.")
+        total_loss+=float(loss.item())*context
+        total_tokens+=context
+    model.train(was_training)
+    return total_loss/max(1,total_tokens)
+
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--data-dir",default="corpus");ap.add_argument("--out-dir",default="artifacts/bach-core")
@@ -170,12 +204,9 @@ def main():
     model=BACHGPT(tok.vocab_size,args.context,args.width,args.layers,args.heads).to(device)
     opt=torch.optim.AdamW(model.parameters(),lr=args.lr,weight_decay=0.1)
     best=float("inf");out=Path(args.out_dir);out.mkdir(parents=True,exist_ok=True)
+    patience=0;max_patience=8;min_delta=1e-4
     def evaluate(data):
-        model.eval();losses=[]
-        with torch.no_grad():
-            for _ in range(20):
-                x,y=batches(data,min(args.batch,8),args.context,device);_,loss=model(x,y);losses.append(loss.item())
-        model.train();return sum(losses)/len(losses)
+        return evaluate_model(model,data,args.context,device,max_batches=64)
     for step in range(1,args.steps+1):
         x,y=batches(train,args.batch,args.context,device)
         _,loss=model(x,y);opt.zero_grad(set_to_none=True);loss.backward()
@@ -183,10 +214,16 @@ def main():
         if step%100==0 or step==args.steps:
             vl=evaluate(val)
             print(f"step={step} train_loss={loss.item():.4f} val_loss={vl:.4f}")
-            if math.isfinite(vl) and vl<best:
-                best=vl
-                torch.save({"state_dict":model.cpu().state_dict(),"config":{"vocab_size":tok.vocab_size,"context":args.context,"width":args.width,"layers":args.layers,"heads":args.heads},"validation_loss":best},out/"bach_core.pt")
-                model.to(device)
+            if math.isfinite(vl) and vl<best-min_delta:
+                best=vl;patience=0
+                torch.save({"state_dict":{k:v.detach().cpu().clone() for k,v in model.state_dict().items()},"config":{"vocab_size":tok.vocab_size,"context":args.context,"width":args.width,"layers":args.layers,"heads":args.heads},"validation_loss":best},out/"bach_core.pt")
+            else:
+                patience+=1
+                if patience>=max_patience:
+                    print(f"Early stopping: validação não melhorou por {max_patience} avaliações.")
+                    break
+    if not (out/"bach_core.pt").is_file():
+        raise SystemExit("Nenhum checkpoint válido foi produzido.")
     best_ckpt=torch.load(out/"bach_core.pt",map_location=device)
     model.load_state_dict(best_ckpt["state_dict"],strict=True)
     test_loss=evaluate(test)
