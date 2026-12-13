@@ -356,3 +356,48 @@ VALIDAÇÃO FINAL DESTA ETAPA
 - CI estático e testes automatizados passaram no commit e03945c8.
 - O workflow de treinamento passou e publicou pesos/datasets/relatório no commit 3172faf2.
 - A implantação do GitHub Pages deve ser conferida separadamente; CI e treinamento aprovados não substituem teste manual da interface no Safari/iPhone.
+
+
+BACH AI — AUDITORIA ARQUITETURAL E CONSISTÊNCIA DE MÓDULOS ESM
+Data: 13/12/2026
+
+MÓDULOS/ARQUIVOS ALTERADOS NESTA ETAPA
+- index.html
+- registry.js
+- nlu_neural.js
+- auto_reparo.js
+- autocorretor.js
+- cerebro_avancado.js
+- fatos.js
+- raciocinio_ia.js
+- fusao_estilo.js
+- conversa.js
+- resolvedor_contexto.js
+- construtor_respostas.js
+- evolucao_adm.js
+- buscador_midia_github.js
+- motor_videos_bach.js
+- clones_bach.js
+- rede_neural.js
+- dataset_intencoes.mjs
+- explorar.html
+- bach_explorar.html
+- scripts/validar_bach.mjs
+- ARQUITETURA_IA_BACH.md
+- tudotxt
+
+MELHORIAS
+- Padronizadas as URLs explícitas de imports/carregamentos locais de JS/MJS em `?v=84`, evitando instâncias ESM separadas do mesmo arquivo por query strings divergentes.
+- O validador estático agora falha quando detecta mais de uma versão explícita de cache em módulos locais.
+- Documentado o fluxo real: `index.html` inicializa, `registry.js` roteia habilidades e `base.js` cuida de backup/exportação.
+- Documentado o limite real do motor: MLP 384 → 64 → 12 para classificação de intenções; `llm.js` ainda não possui geração funcional de linguagem.
+- Registrados os recursos confirmados de BM25/IndexedDB, voz e as lacunas de segurança/CSP, sem declarar como concluídas funcionalidades não testadas.
+
+SEGURANÇA E COMPATIBILIDADE
+- CSP e `executor_sandbox.js` não foram alterados nesta etapa. Remover `unsafe-inline`/`unsafe-eval` exige migração dos scripts inline, revisão do executor e testes de regressão antes de publicar.
+- Nenhum provedor externo de IA foi adicionado; a identidade e a prioridade da BACH AI permanecem no núcleo próprio.
+- A padronização de cache não substitui testes funcionais no Safari/iOS, Chrome e desktop.
+
+VALIDAÇÃO
+- Adicionado teste estático para impedir divergência futura nas versões de cache dos módulos locais.
+- CI deve validar sintaxe, imports locais, JSON, testes de aprendizado e rede neural antes de considerar a PR pronta.
