@@ -107,3 +107,15 @@ jobs:
           path: candidate/
           if-no-files-found: error
           retention-days: 30
+
+      - name: Bloquear aprovação automática quando o benchmark falhar
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report=json.loads(Path("candidate/benchmark.json").read_text(encoding="utf-8"))
+          gate=report.get("quality_gate") or {}
+          print(json.dumps(gate,ensure_ascii=False,indent=2))
+          if report.get("status") != "completed" or gate.get("passed") is not True:
+              raise SystemExit("BACHGPT reprovado no benchmark. Candidato preservado como artefato, mas a execução falha e não pode ser publicada.")
+          PY
