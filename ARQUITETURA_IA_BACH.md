@@ -291,3 +291,12 @@ Limite importante: esta etapa é um adaptador determinístico, não um LLM gener
 - `scripts/testar_fusao_pesquisa.mjs` cobre canonicalização, bloqueio de URLs inválidas, deduplicação, consenso entre motores e diversidade de hosts; o teste está no CI.
 - Recomendações genéricas de filmes deixaram de usar uma lista fixa com confiança alta sem pesquisa ao vivo; agora seguem o caminho de recuperação de fontes.
 - Limites: os motores atuais continuam sendo Yahoo BR, Bing e DuckDuckGo, com BBC Brasil para notícias. Não são 100 buscadores independentes. RRF melhora a combinação de rankings, mas não comprova exatidão nem independência editorial das fontes.
+
+
+## Desempenho da pesquisa — cache de requisições (13/12/2026)
+- Criado `cache_requisicoes.mjs`: cache em memória com TTL configurável, limite de 40 entradas e aproximadamente 1,5 milhão de caracteres, expiração preguiçosa e política LRU.
+- Requisições simultâneas para a mesma URL compartilham uma única chamada em andamento (single-flight).
+- `saber.js` reutiliza resultados de busca por 60 segundos, respostas de páginas do Jina por 4 minutos e demais respostas públicas por 5 minutos.
+- Respostas HTTP malsucedidas, JSON inválido e respostas maiores que o limite não entram no cache. O cache não persiste entre sessões.
+- Testes cobrem hit, expiração, concorrência, limites de memória e limpeza; integrados ao CI.
+- Limitação: TTL reduz chamadas repetidas, mas não acelera a primeira consulta de uma URL nova; resultados atuais/notícias têm TTL curto para reduzir risco de desatualização.
