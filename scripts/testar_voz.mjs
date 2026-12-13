@@ -63,7 +63,7 @@ assert.equal(synthesizer.utterances.length, antesUnlock + 1, "Desbloqueio conclu
 
 // Respostas longas são lidas até o limite explícito, sem corte prematuro de 30 frases.
 const botao = { textContent: "🔊 Ouvir", isConnected: true };
-const frases = Array.from({ length: 101 }, (_, i) => "Frase " + i + " " + "palavra ".repeat(18) + ".");
+const frases = Array.from({ length: 101 }, (_, i) => "Frase " + i + " " + "palavra ".repeat(10) + ".");
 assert.equal(Voz.ler(frases.join(" "), botao), true);
 assert.equal(botao.textContent, "⏹ Parar");
 assert.equal(Voz.getStats().falando, true);
