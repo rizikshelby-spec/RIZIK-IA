@@ -19,7 +19,16 @@ assert.equal(BACHCognition.isInstructionTunedManifest({
  architecture:"BACHGPT-byte-bpe-chat-v1",
  initialized_from_pretrained:true,
  training_objective:"assistant-only next-token loss"
-}),true,"manifesto de fine-tuning conversacional válido");
+}),false,"fine-tuning sem gate e revisão humana não pode entrar no chat");
+assert.equal(BACHCognition.isInstructionTunedManifest({
+ architecture:"BACHGPT-byte-bpe-chat-v1",
+ initialized_from_pretrained:true,
+ training_objective:"assistant-only next-token loss",
+ export_verified:true,
+ export_verification:{status:"passed"},
+ quality_gate:{passed:true},
+ human_review:{approved:true}
+}),true,"somente modelo exportado, aprovado no gate e revisado pode entrar no chat");
 
 const noModel=await BACHCognition.respond("teste",{llm:{hasModel:()=>false,loadModel:async()=>null}});
 assert.equal(noModel,null);
