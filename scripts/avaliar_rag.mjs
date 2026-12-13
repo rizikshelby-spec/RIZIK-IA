@@ -1,8 +1,10 @@
 import fs from "node:fs";
+import { gunzipSync } from "node:zlib";
 import { BACHKnowledge } from "../rag.js";
 const [indexPath,casesPath]=process.argv.slice(2);
 if(!indexPath||!casesPath)throw new Error("Uso: node scripts/avaliar_rag.mjs <indice.json> <casos.json>");
-const index=JSON.parse(fs.readFileSync(indexPath,"utf8"));
+const indexBytes=fs.readFileSync(indexPath);
+const index=JSON.parse(indexPath.endsWith(".gz")?gunzipSync(indexBytes).toString("utf8"):indexBytes.toString("utf8"));
 const cases=JSON.parse(fs.readFileSync(casesPath,"utf8"));
 if(!Array.isArray(cases)||cases.length<3)throw new Error("A avaliação precisa de pelo menos três casos.");
 const rows=cases.map(test=>{
