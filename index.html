@@ -2711,13 +2711,19 @@ async function rotear(texto) {
   }
   const perguntaMidiaLocal = ehCurtaNaoCodigo && /\b(escrito|escrita|diz|dizendo|aparece|tem aqui|tem nessa|tem na|ve|ver|descrev|analisa|leia|mostra)\b/.test(tn) && /\b(aqui|foto|imagem|print|video|isso|essa|esse|nele|nela|escrito)\b/.test(tn) && !/\b(traduz|traduza|traduzir)\b/.test(tn);
   if (perguntaMidiaLocal && (ultimaMidiaInfo || ultimoArquivo)) {
+    const mediaContext = [ultimaMidiaInfo?.resumo || "", ultimoArquivo?.texto || ""].filter(Boolean).join("\n\n");
+    const respostaVisual = await BACHCognition.respond(texto, {
+      llm: LLM, history, memory: BACHMemory.buildContext(texto, RizikBrain),
+      mediaContext, maxNewTokens: 96, requireKnowledgeIndex: false
+    });
+    if (respostaVisual?.text) { falar(respostaVisual.text, "bot", respostaVisual.origin || "🧠 BACHGPT • evidência visual"); return; }
     if (ultimoArquivo?.texto) {
       const querCodigo = /\b(codigo|copiar|bloco|txt)\b/.test(tn);
       const txtCheio = Arquivos.obterTextoCompleto?.(ultimoArquivo.nome) || ultimoArquivo.texto;
-      falar(querCodigo ? "📝 Texto completo de **" + ultimoArquivo.nome + "** pronto para copiar:\n\n" + wrapFence(txtCheio, "txt") : "📝 Texto encontrado em **" + ultimoArquivo.nome + "**:\n\n“" + txtCheio.slice(0, 4000) + "”", "bot", "👁️ leitura direta");
+      falar(querCodigo ? "📝 Texto completo de **" + ultimoArquivo.nome + "** pronto para copiar:\n\n" + wrapFence(txtCheio, "txt") : "📝 Evidência extraída localmente de **" + ultimoArquivo.nome + "**:\n\n“" + txtCheio.slice(0, 4000) + "”\n\nO BACHGPT ainda não está aprovado para raciocinar sobre esta evidência.", "bot", "👁️ leitura local");
       return;
     }
-    if (ultimaMidiaInfo) { falar(ultimaMidiaInfo.resumo, "bot", "👁️ análise de mídia"); return; }
+    if (ultimaMidiaInfo) { falar(ultimaMidiaInfo.resumo + "\n\nO BACHGPT ainda não está aprovado para raciocinar sobre esta evidência.", "bot", "👁️ análise local"); return; }
   }
 
   if ((modoAtual === "documentos" || /\b(nos meus arquivos|no meu arquivo|no documento|nos documentos|no texto que enviei|no arquivo que mandei)\b/.test(tn)) &&
@@ -2743,7 +2749,13 @@ async function rotear(texto) {
   if (modoAtual === "pesquisa") return pesquisaProfunda(extrairProfundo(texto) || extrairPesquisa(texto) || texto, true, true, { pesquisaExplicita: true, querLinks: true });
   if (modoAtual === "visao") {
     if (!ultimaImagem && !ultimaMidiaInfo) { falar("👁️ Modo Imagens ativo: toque no + para enviar uma foto ou vídeo!"); return; }
-    falar(ultimaMidiaInfo?.resumo || "Envie uma foto pelo + para eu analisar.", "bot", "👁️ análise de imagem"); return;
+    const mediaContext = [ultimaMidiaInfo?.resumo || "", ultimoArquivo?.texto || ""].filter(Boolean).join("\n\n");
+    const respostaVisual = await BACHCognition.respond(texto, {
+      llm: LLM, history, memory: BACHMemory.buildContext(texto, RizikBrain),
+      mediaContext, maxNewTokens: 96, requireKnowledgeIndex: false
+    });
+    if (respostaVisual?.text) { falar(respostaVisual.text, "bot", respostaVisual.origin || "🧠 BACHGPT • evidência visual"); return; }
+    falar((ultimaMidiaInfo?.resumo || "Envie uma foto pelo + para eu analisar.") + "\n\nO BACHGPT ainda não está aprovado para raciocinar sobre esta evidência.", "bot", "👁️ análise local"); return;
   }
   if (modoAtual === "documentos") {
     if (!ultimoArquivo && !(Arquivos.total?.() > 0)) { falar("📄 Modo Documentos ativo: cole um texto longo, um link ou anexe um arquivo pelo +."); return; }
@@ -2940,7 +2952,7 @@ async function rotear(texto) {
   // Última etapa generativa: só responde se houver checkpoint próprio realmente carregado.
   try {
     const respostaPropria = await BACHCognition.respond(texto, {
-      llm: LLM, history, memory: BACHMemory.buildContext(texto, RizikBrain), maxNewTokens: 64, requireKnowledgeIndex: false
+      llm: LLM, history, memory: BACHMemory.buildContext(texto, RizikBrain), mediaContext: [ultimaMidiaInfo?.resumo || "", ultimoArquivo?.texto || ""].filter(Boolean).join("\n\n"), maxNewTokens: 64, requireKnowledgeIndex: false
     });
     if (respostaPropria?.text) {
       NLUNeural.registrarSucessoAposFalha(texto, "conversa_geral");
