@@ -52,6 +52,29 @@ console.log('BPE JS/Python compatível');"""
         self.assertTrue(set(x[0] for x in train).isdisjoint(x[0] for x in test))
         self.assertTrue(set(x[0] for x in val).isdisjoint(x[0] for x in test))
 
+    def test_evaluation_windows_are_deterministic_and_cover_sequence(self):
+        from motor_generativo import evaluation_starts
+        starts=evaluation_starts(1000,16,max_batches=4)
+        self.assertEqual(starts,evaluation_starts(1000,16,max_batches=4))
+        self.assertEqual(len(starts),4)
+        self.assertEqual(starts[0],0)
+        self.assertGreater(starts[-1],starts[0])
+        self.assertTrue(all(0 <= x <= 1000-16-2 for x in starts))
+
+    def test_evaluation_loss_is_deterministic_and_restores_mode(self):
+        from motor_generativo import evaluate_model
+        torch.manual_seed(23)
+        model=BACHGPT(vocab_size=24,context=8,width=16,layers=1,heads=2,dropout=0.2)
+        data=torch.randint(0,24,(256,))
+        model.train()
+        first=evaluate_model(model,data,8,"cpu",max_batches=8)
+        second=evaluate_model(model,data,8,"cpu",max_batches=8)
+        self.assertAlmostEqual(first,second,places=7)
+        self.assertTrue(model.training)
+        model.eval()
+        evaluate_model(model,data,8,"cpu",max_batches=8)
+        self.assertFalse(model.training)
+
     def test_forward_and_loss(self):
         model=BACHGPT(vocab_size=32,context=16,width=32,layers=2,heads=4,dropout=0)
         x=torch.randint(0,32,(2,12)); y=torch.randint(0,32,(2,12))
