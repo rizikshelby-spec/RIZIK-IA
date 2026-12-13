@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { avaliarPromocaoNeural } from "../promocao_neural.mjs";
+const { avaliarPromocaoNeural } = await import(new URL("../promocao_neural.mjs", import.meta.url).href);
 
 function metricas({ accuracy = 0.90, macroF1 = 0.90, loss = 0.50, f1 = 0.90, support = 20 } = {}) {
   const perClass = Object.fromEntries(
