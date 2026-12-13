@@ -459,18 +459,18 @@ function tratarTutoriaisDiaADia(t) {
 function tratarMultiTemas(raw, t) {
   const palavras = t.split(" ").filter(Boolean);
   const semVerboPerg = !(/^(?:qual|quais|quem|como|onde|quando|porque|por que|quanto|o que|me |pesquis)/).test(t);
-  const saudacaoInicial = /^(?:oi|ola|opa|e ai|bom dia|boa tarde|boa noite)\\b/.test(t);
+  const saudacaoInicial = /^(?:oi|ola|opa|e ai|bom dia|boa tarde|boa noite)\b/.test(t);
   const segmentos = String(raw || "").split(/[;,]/).map(x => x.trim()).filter(Boolean);
-  const segmentosCurtos = segmentos.length >= 2 && segmentos.every(x => x.split(/\\s+/).filter(Boolean).length <= 4);
-  const ultimaParteComConjuncao = /\\b(?:e|etc|entre outros|entre outras)\\b/i.test(segmentos[segmentos.length - 1] || "");
+  const segmentosCurtos = segmentos.length >= 2 && segmentos.every(x => x.split(/\s+/).filter(Boolean).length <= 4);
+  const ultimaParteComConjuncao = /\b(?:e|etc|entre outros|entre outras)\b/i.test(segmentos[segmentos.length - 1] || "");
   const listaExplicita = segmentosCurtos && (segmentos.length >= 3 || ultimaParteComConjuncao);
-  const mencionaEtc = /\\betc\\b/.test(t) && palavras.length >= 5;
+  const mencionaEtc = /\betc\b/.test(t) && palavras.length >= 5;
   if (!saudacaoInicial && semVerboPerg && ((palavras.length >= 3 && listaExplicita) || mencionaEtc)) {
     const limpos = palavras.filter(w => w.length >= 3 && w !== "etc" && w !== "com" && w !== "para").slice(0, 8);
-    if (limpos.length >= 4) {
+    if (limpos.length >= 3) {
       return {
         texto:
-          "Você mandou vários assuntos juntos (**" + limpos.join(", ") + "**)!\\n\\n" +
+          "Você mandou vários assuntos juntos (**" + limpos.join(", ") + "**)!\n\n" +
           "Eu consigo conversar e responder sobre qualquer um deles (ciências, corpo humano, carros, motos, comidas, filmes, tecnologia e curiosidades) — só me diga **por qual tema você quer começar** ou faça uma pergunta direta sobre um deles!",
         origem: "🧠 diálogo aberto",
         ultimoTema: ""
