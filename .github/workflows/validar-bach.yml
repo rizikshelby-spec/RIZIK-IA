@@ -49,6 +49,7 @@ jobs:
           node scripts/testar_avaliacao_rag.mjs
           node scripts/testar_auditoria_cadeia.mjs
           node scripts/testar_handler_sincrono.mjs
+          node scripts/testar_erros_adm_exclusao.mjs
           node scripts/testar_autoguard_privacidade.mjs
           node scripts/testar_dst.mjs
           node scripts/testar_resolvedor_contexto.mjs
