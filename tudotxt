@@ -473,7 +473,7 @@ Data: 13/12/2026
 
 ARQUIVOS/MÓDULOS ALTERADOS
 1. ROADMAP_100_PONTOS.md (novo)
-- Mapeia os 100 critérios em seis? Não: dez grupos temáticos originais, com estado inicial e próxima ação verificável para cada item.
+- Mapeia os 100 critérios nos dez grupos temáticos originais, com estado inicial e próxima ação verificável para cada item.
 - Distingue implementação parcial, não implementada, infraestrutura futura e itens que exigem auditoria.
 - Registra a arquitetura real atual: MLP classificadora 384→64→12, módulos próprios, memória local e ferramentas; não declara Transformer/LLM generativo.
 - Define gates para considerar qualquer critério concluído e sequência de execução por prioridade.
