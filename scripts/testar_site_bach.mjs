@@ -1,5 +1,5 @@
 import { chromium } from "playwright";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 const SITE = "https://rizikshelby-spec.github.io/RIZIK-IA/";
 const failures = [];
