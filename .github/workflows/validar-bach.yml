@@ -34,4 +34,4 @@ jobs:
           node scripts/testar_raciocinio.mjs
           node scripts/testar_roteamento.mjs
           node scripts/testar_memoria.mjs
-          node scripts/testar_motor_linguagem.mjs
+          node scripts/testar_interpretador_natural.mjs
