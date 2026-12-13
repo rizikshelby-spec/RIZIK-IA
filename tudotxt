@@ -697,3 +697,17 @@ ARQUIVO ALTERADO
 VALIDAÇÃO PENDENTE
 - Aguardar CI e testar seleção múltipla, duplicados, limite de 10, limite total de 200 MB, cancelamento durante PDF/imagem/vídeo e envio de vários arquivos no Safari/iOS.
 - Os limites reduzem risco, mas não substituem validação de tamanho e tipo no servidor quando houver backend.
+
+
+BACH AI — ROBUSTEZ DE LEITURA DE PDF
+Data: 13/12/2026
+
+ARQUIVOS ALTERADOS
+1. arquivos.js
+- A leitura de PDF agora libera recursos de cada página após extrair o texto e destrói a instância/tarefa do PDF.js ao terminar, inclusive em erro.
+- Erros de leitura são apresentados com contexto para casos de PDF inválido, protegido por senha ou incompatível; o aviso específico para PDF sem texto selecionável é preservado.
+- O limite de caracteres também é aplicado durante a coleta de texto, reduzindo retenção desnecessária de conteúdo em PDFs longos.
+
+VALIDAÇÃO
+- O teste unitário de formatação de PDF já existente continua cobrindo quebras de linha, PDF sem texto e limites de saída.
+- O ciclo de vida do PDF.js (worker, senha e destruição) ainda exige teste de integração em navegador com arquivos reais; não declarar essa parte validada apenas pelo teste unitário.
