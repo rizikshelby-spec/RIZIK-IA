@@ -34,10 +34,24 @@ const normPlano = t => norm(t).replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ")
 
 function hostPrivadoOuLocal(hostname) {
   const h = String(hostname || "").toLowerCase().replace(/^\[|\]$/g, "");
-  if (!h || h === "localhost" || h === "::1" || h.endsWith(".local") || h.endsWith(".internal")) return true;
-  if (/^(?:127\.|10\.|0\.|169\.254\.|192\.168\.)/.test(h)) return true;
-  const m172 = h.match(/^172\.(\d{1,3})\./);
-  if (m172 && Number(m172[1]) >= 16 && Number(m172[1]) <= 31) return true;
+  if (!h || h === "localhost" || h.endsWith(".localhost") ||
+      h.endsWith(".local") || h.endsWith(".internal") || h.endsWith(".home.arpa")) return true;
+
+  // Política conservadora: não buscar literais IPv6 nesta camada.
+  // Evita loopback, ULA, link-local, multicast e endereços IPv4 mapeados em IPv6.
+  if (h.includes(":")) return true;
+
+  const octetos = h.split(".");
+  if (octetos.length === 4 && octetos.every(x => /^\d{1,3}$/.test(x) && Number(x) <= 255)) {
+    const [a, b, c] = octetos.map(Number);
+    if (a === 0 || a === 10 || a === 127 || a >= 224 || (a === 169 && b === 254) ||
+        (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) ||
+        (a === 100 && b >= 64 && b <= 127) ||
+        (a === 192 && b === 0 && c === 0) || (a === 192 && b === 0 && c === 2) ||
+        (a === 192 && b === 88 && c === 99) || (a === 198 && (b === 18 || b === 19)) ||
+        (a === 198 && b === 51 && c === 100) || (a === 203 && b === 0 && c === 113)) return true;
+  }
+
   return false;
 }
 
@@ -47,6 +61,7 @@ function urlPublicaSegura(url) {
     if (raw.startsWith("//")) raw = "https:" + raw;
     const u = new URL(raw);
     if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+    if (u.username || u.password) return null;
     if (hostPrivadoOuLocal(u.hostname)) return null;
     return u.href;
   } catch { return null; }
@@ -1288,4 +1303,4 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   };
 }
 
-export const Saber = { lerTexto, summarize, pesquisaProfunda, buscarConhecimento, isCode, compor, lerLink, urlsEm, web };
+export const Saber = { lerTexto, summarize, pesquisaProfunda, buscarConhecimento, isCode, compor, lerLink, urlsEm, web, validarUrlPublica: urlPublicaSegura };
