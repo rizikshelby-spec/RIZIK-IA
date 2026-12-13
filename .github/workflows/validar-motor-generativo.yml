@@ -1,5 +1,7 @@
 name: Validar BACH Generative Core
 on:
+  pull_request:
+    branches: [main]
   push:
     branches: [main]
     paths:

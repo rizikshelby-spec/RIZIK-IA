@@ -62,9 +62,12 @@ jobs:
           assert m.get("runtime_format")=="onnx-kv-cache-v1"
           assert m.get("onnx_file")=="bach_core.onnx"
           assert m.get("tokenizer_file")=="tokenizer.json"
-          m["export_verified"]=True
-          p.write_text(json.dumps(m,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
-          print("Manifesto do BACHGPT validado para publicação.")
+          if m.get("export_verified") is not True:
+              raise SystemExit("Exportação ONNX não foi verificada numericamente; publicação bloqueada.")
+          check=m.get("export_verification", {})
+          if check.get("status") != "passed" or check.get("method") != "onnxruntime-vs-pytorch":
+              raise SystemExit("Relatório de equivalência PyTorch/ONNX ausente ou inválido.")
+          print("Manifesto do BACHGPT validado com equivalência PyTorch/ONNX.")
           PY
 
       - name: Publicar modelo no GitHub Pages
