@@ -367,6 +367,69 @@ function verificarERefinarFala(texto, opts = {}) {
 
 const TEMAS_ESPECIALIZADOS = /\b(youtube|github|baixar|abaixar|receita|strogonoff|miojo|lamen|arroz|feijao|clima|previsao|chover|pneu|carburador|borracharia|moto|carro|viagem|filme|filmes|anime|animes|serie|series|musica|musicas|forca|velha|quiz|adivinhe|triste|demitid|mandado embora|sereia|bts|planeta|distancia|luz|vidro|areia|fratura|luxacao)\b/;
 
+function resolverRaciocinioDeterministico(raw) {
+  const original = String(raw || "").trim();
+  if (!original || original.length > 500) return null;
+  const t = norm(original);
+
+  // Relações transitivas de altura: A é mais alto que B; B é mais alto que C.
+  if (/\bmais alto que\b/.test(t) && /\bmais baixo\b|\bno meio\b|\bfica no meio\b/.test(t)) {
+    const relacoes = [...t.matchAll(/\b([a-z]{2,})\s+(?:e|eh)\s+mais alto que\s+([a-z]{2,})\b/g)];
+    const nomes = new Set();
+    const menores = new Map();
+    const entradas = new Map();
+    for (const [, alto, baixo] of relacoes) {
+      nomes.add(alto); nomes.add(baixo);
+      menores.set(alto, (menores.get(alto) || 0) + 1);
+      entradas.set(baixo, (entradas.get(baixo) || 0) + 1);
+    }
+    if (relacoes.length >= 2 && nomes.size === 3) {
+      const maisAlto = [...nomes].filter(n => !entradas.has(n));
+      const maisBaixo = [...nomes].filter(n => !menores.has(n));
+      const meio = [...nomes].filter(n => n !== maisAlto[0] && n !== maisBaixo[0]);
+      if (maisAlto.length === 1 && maisBaixo.length === 1 && meio.length === 1) {
+        const nome = n => n.charAt(0).toUpperCase() + n.slice(1);
+        return "📏 **Ordem das alturas:**\n\n" +
+          "• **Mais alto:** " + nome(maisAlto[0]) + ".\n" +
+          "• **Fica no meio:** " + nome(meio[0]) + ".\n" +
+          "• **Mais baixo:** " + nome(maisBaixo[0]) + ".\n\n" +
+          "Explicação: se " + nome(maisAlto[0]) + " é mais alto que " + nome(meio[0]) +
+          ", e " + nome(meio[0]) + " é mais alto que " + nome(maisBaixo[0]) +
+          ", então a ordem é " + nome(maisAlto[0]) + " > " + nome(meio[0]) + " > " + nome(maisBaixo[0]) + ".";
+      }
+    }
+  }
+
+  // Percentuais sucessivos são aplicados sobre o valor já alterado, não sobre o inicial.
+  if (/\bdesconto de\b/.test(t) && /\baumento de\b/.test(t)) {
+    const preco = t.match(/\bcusta\s+r?\s*(\d+(?:[.,]\d{1,2})?)/) ||
+      t.match(/\bpreco(?: inicial)?\s+(?:e|de)\s+r?\s*(\d+(?:[.,]\d{1,2})?)/);
+    const desconto = t.match(/\bdesconto de\s+(\d+(?:[.,]\d+)?)\s*%/);
+    const aumento = t.match(/\baumento de\s+(\d+(?:[.,]\d+)?)\s*%/);
+    if (preco && desconto && aumento) {
+      const valor = Number(preco[1].replace(",", "."));
+      const d = Number(desconto[1].replace(",", "."));
+      const a = Number(aumento[1].replace(",", "."));
+      if (Number.isFinite(valor) && valor > 0 && d >= 0 && d < 100 && a >= 0 && a <= 1000) {
+        const aposDesconto = valor * (1 - d / 100);
+        const final = aposDesconto * (1 + a / 100);
+        const dinheiro = n => "R$ " + n.toFixed(2).replace(".", ",");
+        const diferenca = final - valor;
+        const resposta = Math.abs(diferenca) < 0.005
+          ? "Sim, o preço voltou ao valor inicial."
+          : "Não. O preço final fica " + dinheiro(final) + ", portanto não volta a " + dinheiro(valor) + ".";
+        return "🧮 **Cálculo do desconto e do aumento:**\n\n" +
+          "1. Preço inicial: **" + dinheiro(valor) + "**.\n" +
+          "2. Após o desconto de " + d + "%: " + dinheiro(valor) + " × " + (1 - d / 100).toFixed(2).replace(".", ",") + " = **" + dinheiro(aposDesconto) + "**.\n" +
+          "3. Depois do aumento de " + a + "%: " + dinheiro(aposDesconto) + " × " + (1 + a / 100).toFixed(2).replace(".", ",") + " = **" + dinheiro(final) + "**.\n\n" +
+          resposta + (diferenca < 0 ? " A diferença é de " + dinheiro(Math.abs(diferenca)) + " a menos (" + (Math.abs(diferenca) / valor * 100).toFixed(2).replace(".", ",") + "%)." :
+          diferenca > 0 ? " A diferença é de " + dinheiro(diferenca) + " a mais (" + (diferenca / valor * 100).toFixed(2).replace(".", ",") + "%)." : "");
+      }
+    }
+  }
+  return null;
+}
+
 function processar(raw, ctx = {}) {
   const analise = analisarIntencaoProfunda(raw);
   if (!analise) return null;
@@ -464,6 +527,7 @@ function comando(raw) {
 
 export const RaciocinioIA = {
   analisarIntencaoProfunda,
+  resolverRaciocinioDeterministico,
   verificarERefinarFala,
   processar,
   comando,
