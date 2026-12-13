@@ -6,7 +6,7 @@ from __future__ import annotations
 import math, re, unicodedata
 from collections import Counter
 WORD_RE=re.compile(r"[\wÀ-ÿ]+",re.UNICODE)
-def normalize(text): return unicodedata.normalize("NFKC",str(text or "")).casefold()
+def normalize(text): return unicodedata.normalize("NFKC",str(text or "")).lower()
 def fnv1a(value):
     h=2166136261
     for byte in str(value).encode("utf-8"):
