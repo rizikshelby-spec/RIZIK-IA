@@ -1,0 +1,39 @@
+import tempfile, unittest, json
+from pathlib import Path
+from motor_generativo import CharTokenizer
+from treinar_conversas import split_conversations, encode_conversation, load_conversations
+
+class ConversationalTrainingTests(unittest.TestCase):
+    def setUp(self):
+        self.rows=[{"user":f"pergunta {i}","assistant":f"resposta BACH {i}"} for i in range(30)]
+    def test_split_is_disjoint_and_complete(self):
+        a=split_conversations(self.rows,123)
+        b=split_conversations(self.rows,123)
+        self.assertEqual(a,b)
+        sets=[{x["user"] for x in part} for part in a]
+        self.assertEqual(sum(map(len,sets)),30)
+        self.assertTrue(sets[0].isdisjoint(sets[1]))
+        self.assertTrue(sets[0].isdisjoint(sets[2]))
+        self.assertTrue(sets[1].isdisjoint(sets[2]))
+    def test_loss_mask_only_covers_assistant(self):
+        text="".join(x["user"]+x["assistant"] for x in self.rows)
+        tok=CharTokenizer(list(text))
+        x,y,mask=encode_conversation(self.rows[0],tok,128)
+        self.assertEqual(len(x),128); self.assertEqual(len(y),128); self.assertEqual(len(mask),128)
+        self.assertGreater(sum(mask),0)
+        self.assertLess(sum(mask),len(mask))
+    def test_long_prompt_keeps_response_trainable(self):
+        row={"user":"u"*500,"assistant":"resposta final"}
+        tok=CharTokenizer(list(row["user"]+row["assistant"]+"Usuário:BACH"))
+        x,y,mask=encode_conversation(row,tok,64)
+        self.assertEqual(len(x),64)
+        self.assertGreater(sum(mask),0)
+    def test_jsonl_validation(self):
+        with tempfile.TemporaryDirectory() as td:
+            p=Path(td)/"data.jsonl"
+            p.write_text("\n".join(json.dumps(x,ensure_ascii=False) for x in self.rows),encoding="utf-8")
+            self.assertEqual(len(load_conversations(p)),30)
+            p.write_text('{"user":"oi"}',encoding="utf-8")
+            with self.assertRaises(ValueError): load_conversations(p)
+
+if __name__=="__main__": unittest.main()
