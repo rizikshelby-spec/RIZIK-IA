@@ -17,6 +17,7 @@ on:
       - "explorar.html"
       - "scripts/testar_site_bach.mjs"
       - "scripts/testar_pesquisa.mjs"
+      - "scripts/testar_explorar_browser.mjs"
       - "sabedoria_universal.js"
       - "programacao.js"
       - ".github/workflows/testar-site-bach.yml"
@@ -36,6 +37,7 @@ on:
       - "explorar.html"
       - "scripts/testar_site_bach.mjs"
       - "scripts/testar_pesquisa.mjs"
+      - "scripts/testar_explorar_browser.mjs"
       - ".github/workflows/testar-site-bach.yml"
   workflow_dispatch:
 
@@ -109,6 +111,10 @@ jobs:
           done
           cat /tmp/bach-preview.log
           exit 1
+      - name: Testar busca realista, relevância e abertura de vídeo no navegador
+        env:
+          BACH_TEST_URL: http://127.0.0.1:4173/
+        run: node scripts/testar_explorar_browser.mjs
       - name: Testar interface, áudio e visão com inferência ONNX real
         env:
           BACH_TEST_URL: http://127.0.0.1:4173/
