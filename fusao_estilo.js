@@ -4,7 +4,7 @@
  * - Mantém 100% das funções, estilos e análises existentes, multiplicando comparações concretas.
  */
 
-import { RaciocinioIA } from "./raciocinio_ia.js?v=78";
+import { RaciocinioIA } from "./raciocinio_ia.js?v=84";
 
 const K_STYLE = "bach_fusion_style_v1";
 const ESTILOS_VALIDOS = new Set(["equilibrado", "estruturado", "direto"]);
