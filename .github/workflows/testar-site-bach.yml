@@ -1,10 +1,7 @@
 name: Teste real do site BACH AI
 
 on:
-  push:      - "bach_explorar.html"
-      - "explorar.html"
-      - "scripts/testar_pesquisa.mjs"
-
+  push:
     branches: [main]
     paths:
       - "index.html"
@@ -15,16 +12,15 @@ on:
       - "bach_cognition.js"
       - "bach_percepcao.js"
       - "bach_percepcao_worker.js"
-      - "artifacts/bach-chat/**"
+      - "bach_explorar.html"
+      - "explorar.html"
       - "scripts/testar_site_bach.mjs"
+      - "scripts/testar_pesquisa.mjs"
       - "sabedoria_universal.js"
       - "programacao.js"
       - ".github/workflows/testar-site-bach.yml"
-  pull_request:      - "bach_explorar.html"
-      - "explorar.html"
-      - "scripts/testar_pesquisa.mjs"
-
-    branches: [main, fix/integracao-contexto-midia-v2]
+  pull_request:
+    branches: [main, fix/integracao_contexto_midia-v2]
     paths:
       - "index.html"
       - "mente.js"
@@ -34,7 +30,10 @@ on:
       - "bach_cognition.js"
       - "bach_percepcao.js"
       - "bach_percepcao_worker.js"
+      - "bach_explorar.html"
+      - "explorar.html"
       - "scripts/testar_site_bach.mjs"
+      - "scripts/testar_pesquisa.mjs"
       - ".github/workflows/testar-site-bach.yml"
   workflow_dispatch:
 
@@ -93,6 +92,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Testar relevância estrutural e fallback do Explorar
+        run: node scripts/testar_pesquisa.mjs
       - name: Instalar Playwright
         run: npm install --no-save playwright
       - name: Instalar Chromium
