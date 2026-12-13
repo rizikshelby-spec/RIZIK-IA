@@ -48,7 +48,7 @@ def split_conversations(rows,seed=20261213):
 
 def encode_conversation(row,tokenizer,context):
     prefix_ids=tokenizer.encode("Usuário:\n"+row["user"]+"\nBACH:\n")
-    response_ids=tokenizer.encode(row["assistant"]+"\n")
+    response_ids=tokenizer.encode(row["assistant"]+"\n") + ([tokenizer.eos_token_id] if tokenizer.eos_token_id is not None else [])
     if context<2: raise ValueError("Contexto precisa ter ao menos dois tokens.")
     # Prioriza manter a resposta completa; reduz o início da pergunta se faltar espaço.
     if len(response_ids)>context-1:
@@ -169,9 +169,9 @@ def main():
       "initialized_from_pretrained":True,**base_hashes},out/"bach_core.pt")
     tokenizer.save(out/"tokenizer.json")
     digest=hashlib.sha256(Path(args.data).read_bytes()).hexdigest()
-    meta={"architecture":"BACHGPT-byte-bpe-chat-v1","base_architecture":"BACHGPT-byte-bpe-decoder-v1",
-      "tokenizer_type":"byte-bpe-v1","trained_from_scratch":False,"initialized_from_pretrained":True,
-      **base_hashes,"training_objective":"assistant-only next-token loss","documents":len(rows),
+    meta={"architecture":"BACHGPT-byte-bpe-chat-v2","base_architecture":"BACHGPT-byte-bpe-decoder-v2",
+      "tokenizer_type":tokenizer.format_type,"eos_token_id":tokenizer.eos_token_id,"trained_from_scratch":False,"initialized_from_pretrained":True,
+      **base_hashes,"training_objective":"assistant-only next-token loss with explicit EOS target","documents":len(rows),
       "train_conversations":len(train_rows),"validation_conversations":len(val_rows),
       "test_conversations":len(test_rows),"parameters":sum(p.numel() for p in model.parameters()),
       **cfg,"best_validation_loss":best,"test_loss":test_loss,"device":device,
