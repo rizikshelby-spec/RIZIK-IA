@@ -523,3 +523,11 @@ ARQUIVOS ALTERADOS
 LIMITES
 - O limiar 0,78 foi mantido; não foi ajustado sem benchmark.
 - A melhoria protege a integridade do roteamento, mas não altera pesos nem prova melhoria de capacidade linguística.
+
+
+COMPLEMENTO — CONSENTIMENTO COM FALHA FECHADA
+- nlu_neural.js: gravação e remoção do consentimento agora retornam sucesso/falha.
+- Se o navegador bloquear localStorage, a BACH bloqueia o envio na sessão e informa que não conseguiu persistir a preferência; não mostra falso sucesso.
+- scripts/testar_nuvem_privacidade.mjs agora simula storage bloqueado ao autorizar e ao revogar, além de testar revogação persistida.
+- O CI do commit 084e54c2 confirmou a bateria completa, incluindo o novo teste de falha de armazenamento.
+- O cabeçalho do módulo NLU foi atualizado para refletir as dependências locais v84.
