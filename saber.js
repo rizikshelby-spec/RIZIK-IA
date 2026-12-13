@@ -1,4 +1,4 @@
-/* BACH AI 7.9 — SABER 8.0 (Pesquisa Profunda Turbinada + Links Diretos + Multi-Motores)
+/* BACH AI 7.9 — SABER 8.1 (Correção do modo +18) (Pesquisa Profunda Turbinada + Links Diretos + Multi-Motores)
  * - Busca em paralelo em Yahoo BR, Bing, DuckDuckGo, Wikipédia PT/EN, Wikidata e BBC Brasil.
  * - Preserva listas, passos de tutoriais e parágrafos completos (sem cortar artigos na 8ª frase).
  * - Inclui links clicáveis [Título](URL) diretamente no corpo da resposta e no histórico.
@@ -278,7 +278,10 @@ const radical = w => {
 const kr = t => kwAssunto(t).map(radical).filter(Boolean);
 
 const DESAMBIGUA = /(pode (se )?referir-se a|pode significar|pode designar|p[áa]gina de desambigua|desambigua[çc][ãa]o)/i;
-const CONTEUDO_ADULTO = /\b(pornogr[áa]fic[oa]|porn[oô]|er[óo]tic[oa]|sexo expl[íi]cito|hentai|xvideos|pornhub|onlyfans|adult film)\b/i;
+const CONTEUDO_ADULTO = /\b(pornogr[áa]fic[oa]|porn[oô]|er[óo]tic[oa]|sexo expl[íi]cito|hentai|xvideos|pornhub|onlyfans|adult film|conte[uú]do adulto|site[s]? adulto[s]?)\b|\+\s*18\b|\b18\s*\+/i;
+// Identifica uma solicitação adulta explícita. A permissão só é concedida
+// quando o usuário também confirmou o modo +18 no navegador.
+const PEDIDO_ADULTO = /\b(pornogr[áa]fic[oa]s?|porn[oô]s?|er[óo]tic[oa]s?|sexo expl[íi]cito|hentai|xvideos|pornhub|onlyfans|adult film|conte[uú]do adulto|site[s]? adulto[s]?)\b|\+\s*18\b|\b18\s*\+/i;
 
 function ehFuturoGenerico(qn) {
   const temMidia = /\b(filmes?|series?|animes?|desenhos?|jogos?|apps?|aplicativos?)\b/.test(qn);
@@ -384,7 +387,7 @@ function limparConsulta(q) {
     ehOpiniao,
     ehAtualidade: ehListaOuRank || /\b(eleic|ganhou|venceu|campeao|resultado|placar|atual|atuais|atualizado|atualmente|recente|recentes|de agora|esse ano|deste ano|2025|2026|presidente|governador|prefeito|melhor do mundo|bola de ouro|the best|ranking|artilheiro|time atual|onde joga|quanto custa|custa|preco|precos|chegando|brasileirao|barato|barata|baratos|comprar|escala\s*5|5\s*x\s*2|5\s*por\s*2|jornada\s+de\s+trabalho|mudou\s+mesmo|reforma|alerta\s+(?:amarelo|laranja|vermelho|meteorologico|de\s+chuva)|inmet|defesa\s+civil)\b/.test(n) ||
       (!temAno && /\b(hoje|agora|ultimos|ultimas)\b/.test(n)),
-    permiteAdulto: CONTEUDO_ADULTO.test(n),
+    permiteAdulto: PEDIDO_ADULTO.test(n),
     termos: termosAssunto.length ? termosAssunto : termosTodos,
     termosAmplos: termosTodos
   };
@@ -733,6 +736,9 @@ function filtrar(links, qs, permiteAdulto = false, anoAtual = "", ehPessoa = fal
   const minHits = qs.size >= 3 ? 2 : 1;
   const fortes = ranq.filter(l => l.hits >= minHits && l.v > -1).sort((x, y) => y.v - x.v);
   if (fortes.length) return fortes.slice(0, 10);
+  // Para a busca explícita "sites +18", o mecanismo já recebeu uma consulta
+  // específica; alguns resultados legítimos não repetem "adulto" no título.
+  if (permiteAdulto && qs.has("adulto")) return ranq.sort((x, y) => y.v - x.v).slice(0, 8);
   return ranq.filter(l => l.hits >= 1 && l.v > -2).sort((x, y) => y.v - x.v).slice(0, 8);
 }
 
@@ -1042,9 +1048,21 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   if (guiaJogo) return guiaJogo;
 
   const info = limparConsulta(q);
-  const assunto = info.assunto || q;
+  const pediuBuscaAdulta = PEDIDO_ADULTO.test(qn);
+  // Modo +18 só libera resultados adultos quando está confirmado E a busca
+  // pede explicitamente esse tipo de conteúdo. Sem confirmação, mantém SFW.
+  const permiteAdulto = opts.adulto === true && pediuBuscaAdulta;
+  if (pediuBuscaAdulta && !permiteAdulto) {
+    return {
+      texto: "🔞 Para pesquisar conteúdo adulto legal, primeiro confirme que tem 18 anos ou mais com `/adulto ativar`. Sem essa confirmação, a BACH mantém os resultados filtrados.",
+      conf: "alta",
+      fontes: []
+    };
+  }
+  const pedidoSitesAdultos = permiteAdulto && /\b(sites?|links?|urls?)\b/i.test(qn);
+  const assunto = info.assunto || (pedidoSitesAdultos ? "sites adultos +18" : q);
   const entidade = info.entidade || assunto;
-  const qk = info.termos.length ? info.termos : info.termosAmplos;
+  const qk = pedidoSitesAdultos ? ["adulto"] : info.termos.length ? info.termos : info.termosAmplos.length ? info.termosAmplos : [];
   if (!qk.length || qk.every(w => PALAVRAS_GENERICAS_SOLTAS.test(w))) {
     throw new Error("irrelevante");
   }
@@ -1092,8 +1110,8 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
     progresso("📚 Comparando na Wikipédia: “" + tA + "” e “" + tB + "”...");
     try {
       const [wA, wB] = await Promise.allSettled([
-        wiki(tA, kwAssunto(tA), info.permiteAdulto, false),
-        wiki(tB, kwAssunto(tB), info.permiteAdulto, false)
+        wiki(tA, kwAssunto(tA), permiteAdulto, false),
+        wiki(tB, kwAssunto(tB), permiteAdulto, false)
       ]);
       const artA = wA.status === "fulfilled" ? wA.value.artigos?.[0] : null;
       const artB = wB.status === "fulfilled" ? wB.value.artigos?.[0] : null;
@@ -1107,7 +1125,7 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
     try {
       const termoWiki = /\beleic/i.test(qn) && /\b2026\b/.test(qn) ? "eleições gerais no brasil em 2026" : assunto;
       const [resWiki, resWD] = await Promise.allSettled([
-        wiki(termoWiki, kwAssunto(termoWiki).length ? kwAssunto(termoWiki) : qk, info.permiteAdulto, info.ehPessoa),
+        wiki(termoWiki, kwAssunto(termoWiki).length ? kwAssunto(termoWiki) : qk, permiteAdulto, info.ehPessoa),
         buscarWikidataJSON(entidade)
       ]);
       if (resWiki.status === "fulfilled") {
@@ -1133,7 +1151,7 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
     };
   }
 
-  let queryFinalWeb = info.webQuery || assunto;
+  let queryFinalWeb = pedidoSitesAdultos ? "sites adultos +18" : (info.webQuery || assunto);
   if (info.ehListaOuRank && /\b(musica|musicas|funk|sertanejo|rap|pop|rock)\b/.test(qn) && !/\b(o que e|historia|origem)\b/.test(qn)) {
     if (/\bfunk\b/.test(qn)) queryFinalWeb = "funk brasileiro mais tocadas mundo spotify billboard " + anoAtual;
     else if (/\b(rank|ranking|parada|top)\b/.test(qn) && /\b(brasil|brasileira|nacional)\b/.test(qn)) queryFinalWeb = "top musicas mais tocadas brasil spotify billboard " + anoAtual;
@@ -1163,7 +1181,7 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
     } catch (e) { console.warn("web2", e); }
   }
 
-  links = filtrar(links, qs, info.permiteAdulto, info.ehAtualidade ? anoAtual : "", info.ehPessoa, ehNaoEnciclopedico, info.ehTutorial);
+  links = filtrar(links, qs, permiteAdulto, info.ehAtualidade ? anoAtual : "", info.ehPessoa, ehNaoEnciclopedico, info.ehTutorial);
   const webFontes = links.map(l => ({
     nome: l.titulo || host(l.url),
     tituloLink: l.titulo || host(l.url),
@@ -1202,7 +1220,7 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
 
   progresso("🧩 Montando resposta completa e links de referência...");
   const nFrases = completo ? 14 : 10;
-  let r = compor(assunto, fontes, nFrases, info.permiteAdulto, info.ehAtualidade, anoAtual, opts.excluirFrases || [], completo, ehComparacao, info.ehPessoa, {
+  let r = compor(assunto, fontes, nFrases, permiteAdulto, info.ehAtualidade, anoAtual, opts.excluirFrases || [], completo, ehComparacao, info.ehPessoa, {
     querLinks,
     fatoBase: opts.fatoBase || ""
   });
