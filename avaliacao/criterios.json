@@ -248,6 +248,75 @@
         "palavra"
       ],
       "exact_sentence_count": 2
+    },
+    "math-003": {
+      "required_all": [
+        "30",
+        "270"
+      ]
+    },
+    "math-004": {
+      "required_all": [
+        "21"
+      ]
+    },
+    "math-005": {
+      "required_all": [
+        "2500"
+      ]
+    },
+    "science-001": {
+      "required_all": [
+        "fotossintese",
+        "luz",
+        "agua",
+        "glicose",
+        "oxigenio"
+      ]
+    },
+    "science-002": {
+      "required_all": [
+        "solido",
+        "liquido",
+        "gasoso"
+      ]
+    },
+    "science-003": {
+      "required_any": [
+        [
+          "repouso",
+          "movimento"
+        ]
+      ]
+    },
+    "science-004": {
+      "required_any": [
+        [
+          "variavel dependente",
+          "dependente"
+        ]
+      ]
+    },
+    "pt-003": {
+      "required_all": [
+        "crianças",
+        "brincam"
+      ],
+      "forbidden_terms": [
+        "crianças brinca"
+      ]
+    },
+    "pt-004": {
+      "required_all": [
+        "mas",
+        "mais"
+      ]
+    },
+    "pt-005": {
+      "required_all": [
+        "por que",
+        "porque"
+      ]
     }
   }
 }
