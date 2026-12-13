@@ -1853,7 +1853,7 @@ function definirModoAdulto(ativo) {
 }
 
 async function pesquisaProfunda(q, fundo = true, salvarArquivo = false, optsExtra = {}) {
-  const planoCognitivo = AgenteCognitivo.plan(q, {});
+  const planoCognitivo = AgenteCognitivo.plan(q, { history: (RizikBrain.getSessionState?.().threadLog || []).map(x => ({ type: "user", text: x.q })) });
   q = planoCognitivo.query || q;
   const temas = dividirTemas(q);
   if (temas.length > 1) { for (const t of temas) { if (cancelado) return; await pesquisaProfunda(t, fundo, salvarArquivo, optsExtra); } return; }
