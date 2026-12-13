@@ -177,7 +177,10 @@ function limparExclusoes(src) {
   const out = {};
   if (!src || typeof src !== "object" || Array.isArray(src)) return out;
   const chavesPerfil = new Set(["city", "age", "profession", "workShift", "likes", "dislikes", "projects", "favorites"]);
-  for (const key of Object.keys(src).slice(-1000)) {
+  const chavesOrdenadas = Object.keys(src).sort((a, b) =>
+    (Number(src[b]?.deletedAt) || 0) - (Number(src[a]?.deletedAt) || 0)
+  ).slice(0, 1000);
+  for (const key of chavesOrdenadas) {
     const item = src[key];
     if (!item || typeof item !== "object" || Array.isArray(item) ||
         !Number.isFinite(item.deletedAt) || item.deletedAt <= 0) continue;
