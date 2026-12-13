@@ -1119,24 +1119,8 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
     } catch (e) { console.warn("jikan", e); }
   }
 
-  const querFilmeAtual = /\b(atual|atuais|atualizado|atualizados|de agora|recente|recentes|novo|novos|2025|2026|lancamento|lancamentos|streaming)\b/.test(qn);
-  if (!querFilmeAtual && /\b(filme|filmes)\b/.test(qn) && /\b(bom|bons|boa|boas|recomenda\w*|indica\w*|melhor\w*|assistir|procura\w*|top)\b/.test(qn) && qk.length <= 3) {
-    return {
-      texto: "🎬 **10 filmes muito bem avaliados:**\n\n" +
-        "1. Interestelar (2014) — Ficção / Aventura\n2. A Origem (2010) — Suspense / Ficção\n" +
-        "3. Parasita (2019) — Drama / Suspense\n4. Um Sonho de Liberdade (1994) — Drama\n" +
-        "5. Batman: O Cavaleiro das Trevas (2008) — Ação\n6. Ilha do Medo (2010) — Mistério\n" +
-        "7. À Espera de um Milagre (1999) — Drama\n8. Duna: Parte Dois (2024) — Ficção\n" +
-        "9. Homem-Aranha no Aranhaverso (2018) — Animação\n10. O Auto da Compadecida (2000) — Comédia Brasileira\n\n" +
-        "🔗 [Ver mais no AdoroCinema](https://www.adorocinema.com/filmes/melhores/) • [IMDb Top 250](https://www.imdb.com/chart/top/)\n\n" +
-        "💡 Se quiser lançamentos recentes (2025/2026), peça `filmes recentes`.",
-      conf: "alta",
-      fontes: [
-        { titulo: "AdoroCinema", url: "https://www.adorocinema.com/filmes/melhores/" },
-        { titulo: "IMDb Top 250", url: "https://www.imdb.com/chart/top/" }
-      ]
-    };
-  }
+  // Recomendações de filmes também passam pela pesquisa real. Não retornar
+  // listas antigas com confiança alta sem consultar fontes atuais.
 
   const anoAtual = String(new Date().getFullYear());
   const qs = new Set(qk.map(radical).filter(Boolean));
