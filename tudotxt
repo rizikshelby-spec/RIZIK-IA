@@ -2358,3 +2358,28 @@ LIMITES
 - O snapshot de rollback permanece em memória durante a solicitação; fechar/recarregar a página elimina a confirmação pendente, mas não executa a limpeza.
 - O rollback é best-effort perante falha catastrófica ou bloqueio persistente de armazenamento; quando a restauração não puder ser confirmada, a resposta lista as chaves que exigem recuperação manual.
 - A operação não remove histórico de evolução, backups de arquivos GitHub ou conversas; o escopo foi deliberadamente limitado aos registros ErrosADM, AutoGuard, AutoCorretor e IDs processados.
+
+BACH AI — EXPIRAÇÃO AUTOMÁTICA DE TOKEN GITHUB DA SESSÃO
+Data: 13/12/2026
+
+ARQUIVOS ALTERADOS
+1. editor_adm.js
+- A conexão GitHub estabelecida por /ghconfig continua usando somente sessionStorage; nenhum fallback para localStorage é permitido.
+- O token agora recebe expiresAt no momento de gravação e expira em no máximo 2 horas.
+- getGH() recusa metadados de expiração ausentes, inválidos ou vencidos; remove o token expirado de sessionStorage e retorna sem credencial.
+- /ghsair continua removendo o token temporário imediatamente.
+- A mensagem de instrução e a confirmação de conexão informam o prazo de expiração.
+- O limite de duas horas reduz a duração de exposição de um token deixado numa aba aberta, mas não impede JavaScript same-origin/XSS de ler o token enquanto ele está válido.
+
+2. scripts/testar_admin_sessao.mjs
+- Testa expiração futura com prazo máximo de duas horas.
+- Simula token vencido com a aba ainda aberta; hasGH() deve retornar false e o item precisa ser removido do sessionStorage.
+- Preserva testes de negação por padrão, flag ADM legada, ausência de persistência local, token não fixo, logout e falha do sessionStorage.
+
+3. ROADMAP_100_PONTOS.md
+- Atualiza o estado do ponto 66 e o resumo de credenciais para documentar expiração em até duas horas.
+
+VALIDAÇÃO
+- CI anterior aprovou Node 24 e 26 no SHA 7b6c87d70f4895a6e83613818e38fb97449cb5fa, antes da alteração de TTL.
+- A nova rodada de CI ainda precisa validar os commits desta melhoria.
+- sessionStorage continua sendo acessível por scripts da mesma origem. A solução forte é backend/GitHub App com credencial server-side e autorização no servidor; expiração no cliente é defesa adicional, não substituto.
