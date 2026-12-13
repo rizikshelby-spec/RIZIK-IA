@@ -45,3 +45,20 @@ Para preparar sem treinar: GitHub → Actions → `Preparar corpus público da B
 ## Diversificação temática
 
 A segunda versão do preparador inclui três obras técnicas históricas em português sobre botânica, física das cores e silvicultura. Elas ampliam a variedade temática, mas usam ortografia e terminologia antigas e não substituem fontes científicas modernas. O Project Gutenberg informa domínio público nos EUA; a triagem de prazo no Brasil considera as datas de falecimento e a regra geral do art. 41, mas não é parecer jurídico. A edição digital, créditos e eventuais elementos editoriais devem ser conferidos antes de qualquer uso comercial.
+
+
+## Próxima expansão: catálogo de fontes candidatas
+
+O arquivo `fontes-candidatas.json` registra repositórios oficiais para futura coleta temática. **Ele não autoriza download nem treinamento automaticamente.** Cada item precisa passar por revisão individual antes de entrar em `fontes.json`.
+
+Fontes em avaliação:
+- **SciELO:** selecionar artigos individuais com CC BY 4.0 explícita. O padrão CC BY adotado por periódicos indexados após 2015 não elimina a checagem da licença do artigo nem de material de terceiros.
+- **eduCAPES:** aceitar apenas itens com licença que permita uso comercial e treinamento. Excluir CC BY-NC e CC BY-NC-SA, mesmo quando o acesso ao material é gratuito.
+- **Dados.gov.br:** selecionar conjuntos com licença aberta indicada na ficha do conjunto, documentação e formato legível por máquina. A condição de dado público, por si só, não basta.
+
+Critérios obrigatórios: licença por item, autorização de treinamento, uso comercial compatível, proveniência, hash, revisão documentada e exclusão de dados pessoais/sensíveis. Fontes sem licença clara ficam bloqueadas.
+
+O catálogo é uma lista de candidatas, não uma declaração jurídica de que todos os itens desses portais podem ser usados. Consulte as condições oficiais:
+- SciELO: https://www.scielo.org/pt-br/sobre-o-scielo/declaracao-de-acesso-aberto/
+- eduCAPES: https://educapes.capes.gov.br/redirect?action=faq
+- Dados abertos do Governo Federal: https://www.gov.br/acessoainformacao/pt-br/lai-para-sic/transparencia-ativa/copy_of_guia-de-transparencia-ativa/textos-complementares/formato-aberto
