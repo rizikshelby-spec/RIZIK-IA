@@ -40,7 +40,7 @@ h2{margin:0;background:linear-gradient(90deg,#fff,var(--accent),var(--accent2));
 #verBadge,#estiloBadge{font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid var(--border);color:var(--text);cursor:pointer;font-weight:600;transition:.15s}
 #verBadge:active,#estiloBadge:active{background:rgba(255,255,255,.15)}
 #verBadge.nova{background:linear-gradient(90deg,var(--accent),var(--accent2));border-color:transparent}
-#status{color:var(--muted);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+#status{display:flex;align-items:center;gap:6px;min-width:0;margin-top:3px;color:var(--muted);font-size:11.5px;line-height:1.35}#statusTexto{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#statusTempo{flex:none;font-variant-numeric:tabular-nums;color:var(--accent);font-size:10.5px}
 
 #modos{display:none!important}
 
@@ -221,7 +221,7 @@ textarea#entrada{flex:1;min-width:0;min-height:38px;padding:8px 8px;border:0;bor
         <span id="verBadge" title="Sobre e novidades">v7.10</span>
         <span id="estiloBadge" title="Alternar estilo da BACH">✨ Equilibrado</span>
       </div>
-      <div id="status">Carregando...</div>
+      <div id="status"><span id="statusTexto" role="status" aria-live="polite">Carregando...</span><span id="statusTempo" aria-live="off"></span></div>
     </div>
   </div>
 </header>
@@ -443,7 +443,7 @@ const [
   mDST, mRes, mConst, mReparo, mRac, mEvol, mMidia
 ] = await Promise.all([
   loadMod("brain.js", "./brain.js?v=79"),
-  loadMod("saber.js", "./saber.js?v=79"),
+  loadMod("saber.js", "./saber.js?v=81"),
   loadMod("programacao.js", "./programacao.js?v=79"),
   loadMod("arquivos.js", "./arquivos.js?v=79"),
   loadMod("mente.js", "./mente.js?v=79"),
@@ -548,10 +548,10 @@ try {
 } catch {}
 
 const $ = id => document.getElementById(id);
-const chat = $("chat"), entrada = $("entrada"), botao = $("enviar"), status = $("status"), hist = $("hist"), sobreEl = $("sobre"), errosModal = $("errosModal"), videoModal = $("videoModal");
+const chat = $("chat"), entrada = $("entrada"), botao = $("enviar"), status = $("statusTexto"), statusTempo = $("statusTempo"), hist = $("hist"), sobreEl = $("sobre"), errosModal = $("errosModal"), videoModal = $("videoModal");
 const HISTORY_KEY = "bach_chat_history_v1", KEY_TEMA = "bach_theme_v1", KEY_CRIADOR = "bach_creator_v1", KEY_ADM_HASH = "bach_adm_hash_v1", KEY_VER = "bach_last_version";
 const DEFAULT_ADM_HASH = "461e8ec592e737d05458eded7a914e6f5b57d1f27f75d735898789d3953844a8";
-const APP_VER = "7.10", APP_CRIADA = "2026", APP_ATUALIZADA = "13/12/2026";
+const APP_VER = "7.11", APP_CRIADA = "2026", APP_ATUALIZADA = "13/12/2026";
 const LONGO = 700;
 const BT = String.fromCharCode(96).repeat(3);
 const RE_BLOCO_RM = new RegExp(BT + "[\\s\\S]*?" + BT, "g");
@@ -1552,7 +1552,7 @@ async function copiarChatInteiro() {
   const ok = await copiar(txt);
   chat.appendChild(cartao("📋 Conversa inteira (" + history.length + " msgs)", txt, "conversa-bach.txt", !ok, 1600, "texto"));
   chat.scrollTop = chat.scrollHeight;
-  status.textContent = ok ? "✅ Conversa copiada! Agora é só colar." : "📋 Cartão aberto abaixo — toque em 📋 Copiar nele.";
+  status.textContent = ok ? "✅ Conversa copiada! Agora é só colar." : "📋 Cartão aberto abaixo — toque em 📋 Copiar nele."; status.title = status.textContent;
   setTimeout(() => { if (!ocupado) status.textContent = statusPadrao(); }, 3500);
 }
 
@@ -1675,16 +1675,32 @@ function abrirSobre() {
   box.append(top, info, nov, dados);
   sobreEl.append(box);
 }
-  function pensar() {
-  const div = mk("div", "msg bot pensando"), t0 = performance.now(), linhas = [];
-  const render = () => { div.textContent = "🤔 Pensando... " + ((performance.now() - t0) / 1000).toFixed(1) + " s\n" + linhas.join("\n") + "\n(toque em ⏹ para cancelar)"; };
-  const timer = setInterval(render, 200); chat.appendChild(div); render(); chat.scrollTop = chat.scrollHeight;
+function pensar() {
+  const t0 = performance.now();
+  let atividade = "🧠 Entendendo sua mensagem...";
+  status.textContent = atividade;
+  status.title = atividade;
+  if (statusTempo) statusTempo.textContent = "0s";
+  const timer = setInterval(() => {
+    if (statusTempo) statusTempo.textContent = Math.floor((performance.now() - t0) / 1000) + "s";
+  }, 1000);
   return {
-    passo(t) { linhas.push("• " + t); if (linhas.length > 5) linhas.shift(); render(); },
-    fim() { clearInterval(timer); div.remove(); return (performance.now() - t0) / 1000; }
+    passo(t) {
+      atividade = String(t || "Trabalhando...").replace(/\s+/g, " ").trim().slice(0, 500);
+      status.textContent = atividade;
+      status.title = atividade;
+    },
+    fim() {
+      clearInterval(timer);
+      if (statusTempo) statusTempo.textContent = "";
+      return (performance.now() - t0) / 1000;
+    }
   };
 }
-function passo(t) { if (pensando) pensando.passo(t); status.textContent = t; }
+function passo(t) {
+  if (pensando) pensando.passo(t);
+  else { status.textContent = String(t || "").slice(0, 500); status.title = String(t || ""); }
+}
 function parar() {
   cancelado = true; if (ctrl) ctrl.abort();
   finalizarAnimacaoPendente();
