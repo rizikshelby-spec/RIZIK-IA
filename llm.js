@@ -1,4 +1,4 @@
-/* BACH AI 7.8 — Motor Nativo 100% Próprio
+/* BACH AI 7.10 — Motor Nativo 100% Próprio
  * Criada do zero por Rizik — sem modelos ou APIs de IAs externas.
  * Coordena o perfil do motor local (Rede Neural + DST + Inteligência Unificada + Pesquisa Multi-Motores).
  */
@@ -9,7 +9,7 @@ const DEFAULT_CFG = {
   provider: "bach-nativa",
   key: "",
   url: "",
-  model: "BACH-AI-7.8",
+  model: "BACH-AI-7.10",
   reasoningDepth: "normal" // "rapido" | "normal" | "profundo"
 };
 
@@ -48,7 +48,7 @@ function hasModel() {
 
 function label() {
   const c = loadPrefs();
-  return "BACH AI 7.8 (Motor Próprio • " + c.reasoningDepth + ")";
+  return "BACH AI 7.10 (Motor Próprio • " + c.reasoningDepth + ")";
 }
 
 function command(raw) {
@@ -80,7 +80,7 @@ function command(raw) {
     handled: true,
     secret: false,
     text: "🧠 **MOTOR PRÓPRIO DA BACH AI**\n" +
-      "• Motor ativo: **BACH AI 7.8 (100% Própria)**\n" +
+      "• Motor ativo: **BACH AI 7.10 (100% Própria)**\n" +
       "• Arquitetura: **Rede Neural MLP + Gerenciador de Diálogo (DST) + Memória 3 Camadas + 40 Departamentos + Pesquisa Multi-Motores**\n" +
       "• Profundidade atual: **`" + c.reasoningDepth + "`**\n" +
       "• Dependências de IAs externas: **Nenhuma (100% independente)**\n\n" +
