@@ -4,6 +4,9 @@ on:
     branches: [main]
     paths:
       - "motor_generativo.py"
+      - "exportar_motor_onnx.py"
+      - "bach_runtime.js"
+      - "llm.js"
       - "scripts/testar_motor_generativo.py"
       - "requirements-motor.txt"
       - ".github/workflows/validar-motor-generativo.yml"
@@ -23,6 +26,6 @@ jobs:
       - name: Instalar PyTorch CPU
         run: |
           python -m pip install --upgrade pip
-          python -m pip install --index-url https://download.pytorch.org/whl/cpu -r requirements-motor.txt
-      - name: Testar tokenizer, arquitetura, loss e geração
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r requirements-motor.txt
+      - name: Testar tokenizer, arquitetura, loss, geração e exportação ONNX
         run: python -m unittest scripts/testar_motor_generativo.py -v
