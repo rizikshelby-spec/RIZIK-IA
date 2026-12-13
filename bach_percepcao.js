@@ -11,7 +11,7 @@ function executar(task,payload,onProgress){
     worker.onmessage=event=>{
       const msg=event.data||{};
       if(msg.kind==="progress"){onProgress?.(msg);return;}
-      if(msg.kind==="done")finish(resolve,{text:String(msg.text||"").trim(),task});
+      if(msg.kind==="done")finish(resolve,{text:String(msg.text||"").trim(),objects:Array.isArray(msg.objects)?msg.objects:[],task});
       else if(msg.kind==="error")finish(reject,new Error(msg.error||"Falha no modelo local."));
     };
     worker.onerror=event=>finish(reject,new Error(event.message||"Falha no worker de percepção."));
@@ -55,6 +55,6 @@ async function descreverImagem(file,options={}){
   if(file.size>25*1024*1024)throw new Error("Imagem maior que o limite de 25 MB.");
   const result=await executar("descrever-imagem",{image:file},options.onProgress);
   if(!result.text)throw new Error("O modelo local não conseguiu gerar uma descrição da imagem.");
-  return {...result,engine:"ViT-GPT2 / ONNX WASM local",scope:"Descrição geral; não é VQA nem leitura garantida de detalhes."};
+  return {...result,engine:"ViT-GPT2 + YOLOS-Tiny / ONNX WASM local",scope:"Legenda e detecção de classes conhecidas; não é VQA nem leitura garantida de detalhes."};
 }
 export const BACHPercepcao={transcrever,descreverImagem,prepararAudio};
