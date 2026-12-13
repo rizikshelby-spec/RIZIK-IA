@@ -504,3 +504,10 @@ LIMITES
 - A detecção de PII usa padrões e não pode garantir identificação de toda informação sensível.
 - Consentimento local do navegador não equivale a anonimização completa nem substitui política de retenção, acesso e exclusão no servidor remoto.
 - O usuário deve poder consultar e revogar a opção no mesmo aparelho; limpar dados do navegador também remove essa preferência.
+
+
+BACH AI — TESTES DO MOTOR DE RACIOCÍNIO
+- Novo arquivo: \`scripts/testar_raciocinio.mjs\`.
+- Casos testados: comparação sem vencedor inventado, restrições baixo custo/iniciante/celular, diagnóstico de falha técnica, classificação de planejamento, preservação de código no refinador.
+- \`.github/workflows/validar-bach.yml\`: inclui o teste no CI.
+- \`ARQUITETURA_IA_BACH.md\` e \`tudotxt\`: registram cobertura e limites.
