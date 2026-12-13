@@ -29,15 +29,19 @@ def split_conversations(rows,seed=20261213):
     return rows[:len(rows)-n_test-n_val],rows[len(rows)-n_test-n_val:len(rows)-n_test],rows[len(rows)-n_test:]
 
 def encode_conversation(row,tokenizer,context):
-    prefix="Usuário:\n"+row["user"]+"\nBACH:\n"
-    full=prefix+row["assistant"]+"\n"
-    ids=tokenizer.encode(full)
-    assistant_start=len(prefix)
-    mask=[int(i>=assistant_start) for i in range(len(ids))]
-    # Preserva a resposta inteira sempre que possível; remove primeiro o início do contexto.
-    if len(ids)>context+1:
-        cut=len(ids)-(context+1); ids=ids[cut:]; mask=mask[cut:]
-    x=ids[:-1]; y=ids[1:]; m=mask[1:]
+    prefix_ids=tokenizer.encode("Usuário:\n"+row["user"]+"\nBACH:\n")
+    response_ids=tokenizer.encode(row["assistant"]+"\n")
+    if context<2: raise ValueError("Contexto precisa ter ao menos dois tokens.")
+    # Prioriza manter a resposta completa; reduz o início da pergunta se faltar espaço.
+    if len(response_ids)>context-1:
+        response_ids=response_ids[:context-1]
+    prefix_budget=context-len(response_ids)
+    prefix_ids=prefix_ids[-prefix_budget:] if prefix_budget else []
+    if not prefix_ids:
+        raise ValueError("Contexto insuficiente para preservar o marcador de resposta.")
+    ids=prefix_ids+response_ids
+    x=ids[:-1]; y=ids[1:]
+    m=[0]*max(0,len(prefix_ids)-1)+[1]*len(response_ids)
     if not any(m): raise ValueError("Resposta ficou fora da janela de contexto.")
     pad=context-len(x)
     return (x+[0]*pad,y+[0]*pad,m+[0]*pad)
