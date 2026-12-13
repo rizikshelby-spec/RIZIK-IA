@@ -1,0 +1,44 @@
+name: Preparar corpus público da BACH
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preparar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Verificar sintaxe do preparador
+        run: python -m py_compile preparar_corpus_publico.py validar_corpus.py auditar_corpus.py
+
+      - name: Baixar somente obras públicas selecionadas
+        run: python preparar_corpus_publico.py
+
+      - name: Validar origem, integridade e cobertura
+        run: python validar_corpus.py --kind text --data corpus --manifest corpus/fontes.json
+
+      - name: Auditar corpus sem exibir trechos
+        run: python auditar_corpus.py --kind text --data corpus --manifest corpus/fontes.json --out corpus/relatorio_auditoria.json
+
+      - name: Publicar corpus e relatórios para revisão
+        uses: actions/upload-artifact@v4
+        with:
+          name: bach-corpus-publico-inicial
+          path: |
+            corpus/*.txt
+            corpus/fontes.json
+            corpus/download-report.json
+            corpus/relatorio_auditoria.json
+          if-no-files-found: error
+          retention-days: 30
