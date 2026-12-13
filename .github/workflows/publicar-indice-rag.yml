@@ -1,6 +1,5 @@
 name: Publicar biblioteca neural compacta da BACH
 on:
-  workflow_dispatch:
   workflow_run:
     workflows: ["Preparar corpus público da BACH"]
     types: [completed]
@@ -13,7 +12,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   publicar:
-    if: github.event_name == 'push' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
+    if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -28,7 +27,7 @@ jobs:
           name: bach-corpus-publico-inicial
           github-token: ${{ github.token }}
           repository: ${{ github.repository }}
-          run-id: ${{ github.event.workflow_run.id || '49125328828' }}
+          run-id: ${{ github.event.workflow_run.id }}
           path: artifacts/download
       - name: Testar compactador
         run: python -m unittest scripts.testar_compactar_indice_rag -v
