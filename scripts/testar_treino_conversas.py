@@ -85,6 +85,32 @@ class ConversationalTrainingTests(unittest.TestCase):
             self.assertTrue(hashes["base_checkpoint_sha256"])
             for key,value in original.state_dict().items():
                 self.assertTrue(torch.equal(value,loaded.state_dict()[key]),key)
+    def test_context_can_expand_without_discarding_base_weights(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            tok=ByteBPETokenizer.train(["texto de teste da BACH"],vocab_size=280)
+            cfg={"vocab_size":tok.vocab_size,"context":32,"width":16,"layers":1,"heads":2}
+            original=BACHGPT(**cfg)
+            torch.save({"state_dict":original.state_dict(),"config":cfg},root/"bach_core.pt")
+            tok.save(root/"tokenizer.json")
+            expanded,_,expanded_cfg,hashes=load_base_model(root,"cpu",64)
+            self.assertEqual(expanded_cfg["context"],64)
+            self.assertEqual(tuple(expanded.position.weight.shape),(64,16))
+            self.assertEqual(hashes["base_context"],32)
+            self.assertEqual(hashes["context_extension_method"],"linear_position_interpolation")
+            self.assertTrue(torch.equal(expanded.token.weight,original.token.weight))
+            self.assertTrue(torch.allclose(expanded.position.weight[[0,-1]],original.position.weight[[0,-1]],atol=1e-6))
+
+    def test_context_extension_rejects_shrinking_and_oversized_values(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            tok=ByteBPETokenizer.train(["texto de teste da BACH"],vocab_size=280)
+            cfg={"vocab_size":tok.vocab_size,"context":32,"width":16,"layers":1,"heads":2}
+            torch.save({"state_dict":BACHGPT(**cfg).state_dict(),"config":cfg},root/"bach_core.pt")
+            tok.save(root/"tokenizer.json")
+            with self.assertRaises(ValueError): load_base_model(root,"cpu",16)
+            with self.assertRaises(ValueError): load_base_model(root,"cpu",4096)
+
     def test_base_model_rejects_missing_artifacts(self):
         with tempfile.TemporaryDirectory() as td:
             with self.assertRaises(ValueError): load_base_model(td,"cpu")
