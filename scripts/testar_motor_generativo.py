@@ -57,4 +57,12 @@ class MotorGenerativoTests(unittest.TestCase):
             self.assertTrue(out.exists())
             meta=json.loads((root/"manifest.json").read_text(encoding="utf-8"))
             self.assertEqual(meta["runtime_format"],"onnx-static-context-v1")
+            import onnxruntime as ort
+            session=ort.InferenceSession(str(out),providers=["CPUExecutionProvider"])
+            sample=torch.randint(0,cfg["vocab_size"],(1,cfg["context"]),dtype=torch.long)
+            with torch.no_grad():
+                expected,_=model(sample)
+            actual=session.run(["logits"],{"input_ids":sample.numpy()})[0]
+            self.assertEqual(tuple(actual.shape),tuple(expected.shape))
+            self.assertTrue(torch.allclose(torch.from_numpy(actual),expected,atol=1e-4,rtol=1e-4))
 if __name__=="__main__": unittest.main()
