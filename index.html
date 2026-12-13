@@ -3161,79 +3161,13 @@ window.addEventListener("pagehide", () => {
   limparGravacaoAudio();
 });
 
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+// Ditado externo desativado: a BACH ainda não possui ASR local próprio.
 let rec = null, micAtivo = false;
 const micBtn = $("mic");
-function finalizarMicrofone() {
-  micAtivo = false;
-  rec = null;
-  micBtn.classList.remove("gravando");
-  micBtn.setAttribute("aria-pressed", "false");
-  micBtn.title = "Ditado por voz";
-}
-function erroMicrofone(codigo) {
-  const mensagens = {
-    "not-allowed": "Permissão do microfone negada. Autorize o microfone para este site nos Ajustes do Safari.",
-    "service-not-allowed": "O serviço de reconhecimento de voz foi bloqueado pelo navegador ou sistema.",
-    "audio-capture": "Não consegui acessar o microfone. Verifique se ele está disponível e sem uso por outro aplicativo.",
-    "network": "O reconhecimento de voz falhou por conexão ou serviço de rede. Confira a internet e tente novamente.",
-    "no-speech": "Não detectei fala. Toque no microfone e fale novamente.",
-    "aborted": "Ditado interrompido."
-  };
-  const mensagem = mensagens[codigo] || ("Não foi possível iniciar o ditado (" + String(codigo || "erro desconhecido") + "). Tente novamente ou use o ditado do teclado do iPhone.");
-  status.textContent = "🎙️ " + mensagem;
-}
-micBtn.setAttribute("aria-label", "Ditado por voz");
+micBtn.setAttribute("aria-label", "Ditado local ainda não disponível");
 micBtn.setAttribute("aria-pressed", "false");
 micBtn.onclick = () => {
-  if (!SR) {
-    status.textContent = "🎙️ Este navegador não disponibilizou reconhecimento de voz para a BACH. No iPhone, você pode usar o microfone do teclado do iOS para ditar no campo de mensagem.";
-    entrada.focus();
-    return;
-  }
-  if (micAtivo && rec) {
-    try { rec.stop(); } catch { finalizarMicrofone(); }
-    return;
-  }
-  try {
-    const instancia = new SR();
-    rec = instancia;
-    instancia.lang = "pt-BR";
-    instancia.continuous = false;
-    instancia.interimResults = true;
-    instancia.maxAlternatives = 1;
-    instancia.onstart = () => {
-      micAtivo = true;
-      micBtn.classList.add("gravando");
-      micBtn.setAttribute("aria-pressed", "true");
-      micBtn.title = "Parar ditado";
-      status.textContent = "🎙️ Estou ouvindo… fale agora.";
-    };
-    instancia.onresult = e => {
-      const transcricao = Array.from(e.results || [])
-        .map(resultado => resultado?.[0]?.transcript || "")
-        .join(" ").trim();
-      if (transcricao) {
-        entrada.value = transcricao;
-        ajustar();
-      }
-    };
-    instancia.onerror = e => {
-      erroMicrofone(e?.error);
-      finalizarMicrofone();
-    };
-    instancia.onnomatch = () => {
-      status.textContent = "🎙️ Não consegui entender a fala. Tente falar mais perto do microfone.";
-    };
-    instancia.onend = () => {
-      finalizarMicrofone();
-      if (entrada.value.trim()) entrada.focus();
-    };
-    instancia.start();
-  } catch (e) {
-    finalizarMicrofone();
-    erroMicrofone(e?.name === "NotAllowedError" ? "not-allowed" : e?.name || "erro ao iniciar");
-  }
+  status.textContent = "🎙️ A BACH ainda não tem transcrição de áudio própria. O reconhecimento do navegador foi desativado para não depender de um serviço externo. Você pode gravar e anexar um áudio pelo botão ⏺.";
 };
 botao.onclick = enviar;
 entrada.addEventListener("input", ajustar);
