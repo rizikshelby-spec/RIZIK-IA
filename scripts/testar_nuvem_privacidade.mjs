@@ -1,10 +1,17 @@
 import assert from "node:assert/strict";
 
 const memoria = new Map();
+let falharGravacaoConsentimento = false;
 globalThis.localStorage = {
   getItem: key => memoria.has(key) ? memoria.get(key) : null,
-  setItem: (key, value) => memoria.set(key, String(value)),
-  removeItem: key => memoria.delete(key)
+  setItem: (key, value) => {
+    if (falharGravacaoConsentimento && key === "bach_cloud_consent_v1") throw new Error("storage bloqueado");
+    memoria.set(key, String(value));
+  },
+  removeItem: key => {
+    if (falharGravacaoConsentimento && key === "bach_cloud_consent_v1") throw new Error("storage bloqueado");
+    memoria.delete(key);
+  }
 };
 globalThis.sessionStorage = {
   getItem: key => memoria.has("session:" + key) ? memoria.get("session:" + key) : null,
@@ -36,6 +43,13 @@ assert.equal(NLUNeural.getCloudConsent(), false, "configurar endpoint não autor
 
 NLUNeural.enviarParaNuvem({ tipo: "teste", entrada: "mensagem sem consentimento" });
 assert.equal(posts.length, 0, "não pode enviar sem consentimento");
+
+falharGravacaoConsentimento = true;
+assert.match(NLUNeural.comando("/nuvem consentir", false), /Não consegui salvar seu consentimento/);
+assert.equal(NLUNeural.getCloudConsent(), false, "falha de armazenamento deve manter envio bloqueado");
+NLUNeural.enviarParaNuvem({ tipo: "teste", entrada: "storage bloqueado" });
+assert.equal(posts.length, 0, "falha ao persistir consentimento deve falhar de forma fechada");
+falharGravacaoConsentimento = false;
 
 assert.match(NLUNeural.comando("/nuvem consentir", false), /Consentimento ativado/);
 assert.equal(NLUNeural.getCloudConsent(), true, "consentimento explícito deve ativar apenas este aparelho");
@@ -73,11 +87,20 @@ const payload = JSON.parse(posts[0].options.body);
 assert.equal(payload.entrada, "Como faço para organizar meus estudos?");
 assert.equal(payload.intencao, "conversa_geral");
 
+falharGravacaoConsentimento = true;
+assert.match(NLUNeural.comando("/nuvem revogar", false), /navegador não permitiu salvar a revogação/);
+assert.equal(NLUNeural.getCloudConsent(), false, "falha ao gravar revogação deve bloquear na sessão atual");
+await new Promise(resolve => setTimeout(resolve, 2100));
+NLUNeural.enviarParaNuvem({ tipo: "teste", entrada: "mensagem após revogação com storage bloqueado" });
+assert.equal(posts.length, 1, "falha ao gravar revogação deve impedir novos envios nesta sessão");
+
+falharGravacaoConsentimento = false;
+assert.match(NLUNeural.comando("/nuvem consentir", false), /Consentimento ativado/);
 assert.match(NLUNeural.comando("/nuvem revogar", false), /Consentimento revogado/);
 assert.equal(NLUNeural.getCloudConsent(), false);
 await new Promise(resolve => setTimeout(resolve, 2100));
 NLUNeural.enviarParaNuvem({ tipo: "teste", entrada: "mensagem após revogação" });
-assert.equal(posts.length, 1, "revogação deve impedir novos envios");
+assert.equal(posts.length, 1, "revogação persistida deve impedir novos envios");
 
 NLUNeural.comando("/nuvem consentir", false);
 assert.equal(NLUNeural.getCloudConsent(), true);
