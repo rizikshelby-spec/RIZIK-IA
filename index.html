@@ -142,8 +142,9 @@ footer{flex:none;background:transparent;padding:8px 12px;padding-bottom:max(10px
 input[type=text]{flex:1;min-width:0;padding:11px;border:1px solid var(--border);border-radius:12px;background:rgba(0,0,0,.38);color:#fff;font-size:16px}
 button{padding:10px 15px;border:0;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-weight:bold;cursor:pointer}
 button.stop{background:#c0392b!important}
-#mais,#mic{width:38px;height:38px;padding:0;font-size:19px;background:rgba(255,255,255,.06);border:1px solid transparent;border-radius:999px;flex:none;display:flex;align-items:center;justify-content:center;color:var(--text)}
-#mais:active,#mic:active{background:rgba(255,255,255,.14)}
+#mais,#mic,#audioRec{width:38px;height:38px;padding:0;font-size:19px;background:rgba(255,255,255,.06);border:1px solid transparent;border-radius:999px;flex:none;display:flex;align-items:center;justify-content:center;color:var(--text)}
+#mais:active,#mic:active,#audioRec:active{background:rgba(255,255,255,.14)}
+#audioRec.gravando{background:#c0392b;border-color:transparent;color:#fff}
 #enviar{height:38px;min-width:38px;border-radius:999px;flex:none;padding:0 13px;font-size:16px;display:flex;align-items:center;justify-content:center}
 #mic.gravando{background:#c0392b;border-color:transparent}
 
@@ -249,6 +250,7 @@ textarea#entrada{flex:1;min-width:0;min-height:38px;padding:8px 8px;border:0;bor
     <button id="mais" aria-label="Mais opções">+</button>
     <button id="colarCodigo" type="button" aria-label="Colar código da área de transferência" title="Ler código copiado">📋</button>
     <textarea id="entrada" rows="1" enterkeyhint="enter" placeholder="Pergunte qualquer coisa..." autocomplete="off"></textarea>
+    <button id="audioRec" type="button" aria-label="Gravar áudio" title="Gravar áudio">⏺</button>
     <button id="mic" aria-label="Falar">🎤</button>
     <button id="enviar" aria-label="Enviar">↑</button>
   </div>
@@ -3078,6 +3080,86 @@ seletor.onchange = () => {
   status.textContent = "📎 " + pendentes.length + " anexo(s) prontos. Escreva sua pergunta e toque em Enviar.";
   entrada.focus();
 };
+
+// Gravador de áudio local: grava no navegador e anexa o arquivo à conversa.
+const audioRecBtn = $("audioRec");
+let gravadorAudio = null, streamAudio = null, partesAudio = [], timerAudio = null;
+function limparGravacaoAudio() {
+  if (timerAudio) { clearTimeout(timerAudio); timerAudio = null; }
+  if (streamAudio) { streamAudio.getTracks().forEach(track => track.stop()); streamAudio = null; }
+  gravadorAudio = null;
+  audioRecBtn.classList.remove("gravando");
+  audioRecBtn.setAttribute("aria-pressed", "false");
+  audioRecBtn.textContent = "⏺";
+  audioRecBtn.title = "Gravar áudio";
+}
+audioRecBtn.setAttribute("aria-pressed", "false");
+audioRecBtn.onclick = async () => {
+  if (gravadorAudio && gravadorAudio.state === "recording") {
+    audioRecBtn.disabled = true;
+    status.textContent = "🎧 Finalizando gravação...";
+    try { gravadorAudio.stop(); } catch { limparGravacaoAudio(); audioRecBtn.disabled = false; status.textContent = "Não consegui finalizar a gravação. Tente novamente."; }
+    return;
+  }
+  if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+    status.textContent = "🎙️ Este navegador não oferece gravação de áudio compatível. Atualize o Safari ou anexe um áudio existente.";
+    return;
+  }
+  if (micAtivo && rec) { try { rec.stop(); } catch {} }
+  audioRecBtn.disabled = true;
+  try {
+    status.textContent = "🎙️ Solicitando permissão para usar o microfone...";
+    streamAudio = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    const tipos = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus"];
+    const mime = tipos.find(t => MediaRecorder.isTypeSupported?.(t));
+    gravadorAudio = mime ? new MediaRecorder(streamAudio, { mimeType: mime }) : new MediaRecorder(streamAudio);
+    partesAudio = [];
+    gravadorAudio.ondataavailable = e => { if (e.data && e.data.size) partesAudio.push(e.data); };
+    gravadorAudio.onerror = () => {
+      limparGravacaoAudio();
+      audioRecBtn.disabled = false;
+      status.textContent = "⚠️ A gravação falhou. Verifique a permissão do microfone e tente novamente.";
+    };
+    gravadorAudio.onstop = () => {
+      const tipo = gravadorAudio?.mimeType || mime || "audio/webm";
+      const blob = new Blob(partesAudio, { type: tipo });
+      partesAudio = [];
+      limparGravacaoAudio();
+      audioRecBtn.disabled = false;
+      if (!blob.size) { status.textContent = "Nenhum áudio foi capturado. Tente gravar novamente."; return; }
+      const ext = /mp4|aac/.test(tipo) ? "m4a" : /ogg/.test(tipo) ? "ogg" : "webm";
+      const arquivo = new File([blob], "gravacao-bach-" + Date.now() + "." + ext, { type: tipo, lastModified: Date.now() });
+      pendentes.push(arquivo);
+      desenharAnexos();
+      status.textContent = "🎧 Gravação pronta (" + Math.max(1, Math.round(blob.size / 1024)) + " KB). Envie sua mensagem para anexá-la.";
+    };
+    gravadorAudio.start(1000);
+    audioRecBtn.classList.add("gravando");
+    audioRecBtn.setAttribute("aria-pressed", "true");
+    audioRecBtn.textContent = "■";
+    audioRecBtn.title = "Parar gravação";
+    status.textContent = "🔴 Gravando áudio... Toque no botão vermelho para finalizar. Limite: 2 minutos.";
+    timerAudio = setTimeout(() => {
+      if (gravadorAudio && gravadorAudio.state === "recording") {
+        status.textContent = "⏱️ Limite de 2 minutos atingido. Finalizando áudio...";
+        try { gravadorAudio.stop(); } catch { limparGravacaoAudio(); audioRecBtn.disabled = false; }
+      }
+    }, 120000);
+  } catch (e) {
+    limparGravacaoAudio();
+    audioRecBtn.disabled = false;
+    const msg = e?.name === "NotAllowedError" || e?.name === "PermissionDeniedError"
+      ? "Permissão do microfone negada. Autorize o acesso ao microfone para este site nos Ajustes do Safari."
+      : e?.name === "NotFoundError"
+        ? "Nenhum microfone disponível foi encontrado."
+        : "Não consegui iniciar a gravação (" + (e?.name || "erro") + "). Verifique se o site está aberto em HTTPS e tente novamente.";
+    status.textContent = "🎙️ " + msg;
+  }
+};
+window.addEventListener("pagehide", () => {
+  if (gravadorAudio && gravadorAudio.state !== "inactive") { try { gravadorAudio.stop(); } catch {} }
+  limparGravacaoAudio();
+});
 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec = null, micAtivo = false;
