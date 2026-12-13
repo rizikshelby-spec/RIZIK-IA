@@ -721,6 +721,8 @@ async function comando(raw, isAdm, deps = {}) {
   if (!isAdm) return { texto: "🔒 O comando `/evoluir` é exclusivo do modo administrador." };
 
   const arg = acaoEvolucao;
+  if (arg === "confirmar-limpeza") return { texto: "Não há solicitação de limpeza pendente. Use `/evoluir limpar` primeiro." };
+  if (arg === "cancelar-limpeza") return { texto: "Não há solicitação de limpeza pendente para cancelar." };
   if (arg === "status") {
     const st = loadState();
     const { adm, fails, corrs } = coletarTodosErrosDoSistema();
