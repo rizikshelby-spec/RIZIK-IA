@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse, hashlib, json, math, re, unicodedata
 from collections import Counter
 from pathlib import Path
-from validar_corpus import read_manifest
+from validar_corpus import read_manifest, validate_text_corpus
 from vetorizador_local import build_vector_data
 TOKEN_RE = re.compile(r"[\wÀ-ÿ]+", re.UNICODE)
 def tokenize(text):
@@ -39,6 +39,7 @@ def build(data_dir, manifest_path, output, size=900, overlap=140, embeddings_pat
         if any(not isinstance(row, list) or len(row) != dim or any(not isinstance(value, (int, float)) or not math.isfinite(value) for value in row) for row in matrix):
             raise ValueError("Dimensão inconsistente ou valor não finito nos embeddings.")
         embedding_model = {"algorithm": model["algorithm"], "dimension": dim, "vocabulary": vocab, "vectors": matrix}
+    validate_text_corpus(data_dir, manifest_path)
     root=Path(data_dir).resolve();manifest,sources=read_manifest(manifest_path);docs=manifest.get("documents")
     if not isinstance(docs,list) or not docs: raise ValueError("Manifesto sem documentos.")
     records=[]
