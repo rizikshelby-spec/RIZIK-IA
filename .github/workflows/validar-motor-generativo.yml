@@ -36,6 +36,9 @@ on:
       - "corpus/**"
       - "corpus_conversas/**"
       - "bach_worker.js"
+      - "bach_percepcao.js"
+      - "bach_percepcao_worker.js"
+      - "scripts/testar_percepcao.py"
       - "llm.js"
       - "scripts/testar_motor_generativo.py"
       - "avaliar_bach.py"
@@ -72,6 +75,8 @@ jobs:
           node --input-type=module --check < llm.js
           node --input-type=module --check < bach_runtime.js
           node --input-type=module --check < bach_worker.js
+          node --input-type=module --check < bach_percepcao.js
+          node --input-type=module --check < bach_percepcao_worker.js
           node --input-type=module --check < tokenizador_bpe.js
           node --experimental-default-type=module scripts/testar_runtime_bach.js
       - name: Validar sintaxe dos validadores de corpus
@@ -112,3 +117,7 @@ jobs:
           python -m unittest scripts.testar_benchmark_bach -v
       - name: Testar treinamento conversacional supervisionado
         run: python -m unittest scripts.testar_treino_conversas -v
+      - name: Testar métricas independentes de áudio e visão
+        run: |
+          python -m py_compile avaliacao/audio/avaliar_asr.py avaliacao/visao/avaliar_visao.py scripts/testar_percepcao.py
+          python -m unittest scripts.testar_percepcao -v
