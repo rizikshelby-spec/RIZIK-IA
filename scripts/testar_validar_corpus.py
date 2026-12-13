@@ -1,4 +1,4 @@
-import json,tempfile,unittest
+import hashlib,json,tempfile,unittest
 from pathlib import Path
 from validar_corpus import validate_text_corpus,validate_conversation_corpus
 def src(): return {"id":"S1","title":"Texto original","author":"Equipe","license":"Original-Author","training_permission":True,"commercial_use_allowed":True,"legal_reviewed":True,"review_note":"Autoria e permissão revisadas.","permission_reference":"Autorização interna."}
@@ -7,11 +7,18 @@ class Tests(unittest.TestCase):
   with tempfile.TemporaryDirectory() as td:
    root=Path(td)
    for n in "abc": (root/f"{n}.txt").write_text("X"*600,encoding="utf-8")
-   m={"schema_version":1,"sources":[src()],"documents":[{"path":f"{n}.txt","source_id":"S1"} for n in "abc"]}
+   m={"schema_version":1,"sources":[src()],"documents":[{"path":f"{n}.txt","source_id":"S1","sha256":hashlib.sha256(("X"*600).encode()).hexdigest()} for n in "abc"]}
    p=root/"fontes.json";p.write_text(json.dumps(m),encoding="utf-8")
    self.assertEqual(validate_text_corpus(root,p)["documents"],3)
    (root/"d.txt").write_text("Y"*600,encoding="utf-8")
    with self.assertRaisesRegex(ValueError,"sem origem"): validate_text_corpus(root,p)
+ def test_rejects_changed_document_hash(self):
+  with tempfile.TemporaryDirectory() as td:
+   root=Path(td);body="A"*600;(root/"a.txt").write_text(body,encoding="utf-8")
+   m={"schema_version":1,"sources":[src()],"documents":[{"path":"a.txt","source_id":"S1","sha256":hashlib.sha256(body.encode()).hexdigest()}]}
+   p=root/"fontes.json";p.write_text(json.dumps(m),encoding="utf-8")
+   (root/"a.txt").write_text("B"*600,encoding="utf-8")
+   with self.assertRaisesRegex(ValueError,"SHA-256 não corresponde"): validate_text_corpus(root,p)
  def test_rejects_noncommercial_license(self):
   with tempfile.TemporaryDirectory() as td:
    root=Path(td);s=src();s["license"]="CC-BY-NC-4.0";p=root/"fontes.json"
