@@ -43,4 +43,5 @@ jobs:
           node scripts/testar_selecao_nlu.mjs
           node scripts/testar_nlu_privacidade.mjs
           node scripts/testar_calibracao_neural.mjs
+          node scripts/testar_promocao_neural.mjs
           node scripts/testar_avaliacao_rag.mjs
