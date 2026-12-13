@@ -460,3 +460,17 @@ RESULTADO DO CI FINAL
 - Testes de aprendizado, rede neural e segurança estática passaram.
 - Alertas de segurança registrados: CSP principal ainda permite `unsafe-inline` e `unsafe-eval`; Tesseract CDN ainda não tem SRI explícito.
 - O CI não equivale a testes de interface no Safari/iPhone; esses testes manuais continuam pendentes.
+
+
+BACH AI — PLANEJAMENTO E CONTINUIDADE CONVERSACIONAL
+MÓDULOS/ARQUIVOS ALTERADOS
+- \`planning.js\`: planejador local específico por domínio (diagnóstico, IA, software, estudo, pesquisa e geral), reconhecimento de restrições e critérios verificáveis de conclusão.
+- \`scripts/testar_planning.mjs\` (novo): valida classificação, etapas, restrições e limites honestos do planejador.
+- \`scripts/testar_dialogo.mjs\` (novo): testa opções curtas, prevenção de repetição de fallback e retorno a assunto anterior.
+- \`.github/workflows/validar-bach.yml\`: inclui os dois testes novos no CI.
+- \`ARQUITETURA_IA_BACH.md\`: registra capacidades e limites da etapa.
+
+VALIDAÇÃO E LIMITES
+- O planejamento continua sendo raciocínio estruturado por regras, não geração livre por LLM.
+- A BACH ainda não possui modelo generativo autoregressivo; não anunciar a MLP de intenções como LLM.
+- Não foram adicionados serviços nem provedores externos de IA.
