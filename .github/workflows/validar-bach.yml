@@ -35,6 +35,8 @@ jobs:
           node scripts/testar_sabedoria_universal.mjs
           node scripts/testar_bach_cognition.mjs
           node scripts/testar_memoria_contextual.mjs
+          node --input-type=module --check < bach_percepcao.js
+          node --input-type=module --check < bach_percepcao_worker.js
 
       - name: Configurar Python
         uses: actions/setup-python@v5
@@ -46,3 +48,4 @@ jobs:
           python -m unittest scripts.testar_validar_corpus -v
           python validar_corpus.py --kind conversation --data corpus_conversas/conversas.jsonl --manifest corpus_conversas/fontes.json
           python scripts/testar_candidatos_revisao.py
+          python -m unittest scripts.testar_percepcao -v
