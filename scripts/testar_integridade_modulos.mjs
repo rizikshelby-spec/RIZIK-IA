@@ -19,7 +19,7 @@ for (const match of index.matchAll(/loadMod\("[^"]+", "\.\/[^"]+\?v=(\d+)"/g)) {
 }
 for (const file of ["registry.js", "cerebro_avancado.js", "conversa.js", "autocorretor.js", "nlu_neural.js", "resolvedor_contexto.js", "construtor_respostas.js", "auto_reparo.js", "raciocinio_ia.js", "evolucao_adm.js", "rede_neural.js", "dataset_intencoes.mjs"]) {
   const source = read(file);
-  for (const match of source.matchAll(/(?:from\\s*|import\\s*\\()\s*["']\.\/[^"']+\?v=(\d+)["']/g)) {
+  for (const match of source.matchAll(/(?:from\s*|import\s*\()\s*["']\.\/[^"']+\?v=(\d+)["']/g)) {
     assert.equal(match[1], "84", file + " possui import com versão divergente");
   }
 }
