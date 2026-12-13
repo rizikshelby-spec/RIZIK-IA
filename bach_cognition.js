@@ -20,7 +20,8 @@ function isMediaQuestion(question, mediaType="") {
 function isInstructionTunedManifest(manifest) {
  return !!manifest &&
   manifest.initialized_from_pretrained === true &&
-  manifest.training_objective === "assistant-only next-token loss" &&
+  manifest.training_objective === "assistant-only next-token loss with explicit EOS target" &&
+  Number.isInteger(manifest.eos_token_id) &&
   manifest.export_verified === true &&
   manifest.export_verification?.status === "passed" &&
   manifest.quality_gate?.passed === true &&
