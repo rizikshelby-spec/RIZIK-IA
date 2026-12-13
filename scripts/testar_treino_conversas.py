@@ -71,4 +71,22 @@ class ConversationalTrainingTests(unittest.TestCase):
             p.write_text('{"user":"oi"}',encoding="utf-8")
             with self.assertRaises(ValueError): load_conversations(p)
 
+    def test_base_checkpoint_and_tokenizer_are_loaded_together(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            tok=ByteBPETokenizer.train(["texto de teste da BACH"],vocab_size=280)
+            cfg={"vocab_size":tok.vocab_size,"context":32,"width":16,"layers":1,"heads":2}
+            original=BACHGPT(**cfg)
+            torch.save({"state_dict":original.state_dict(),"config":cfg},root/"bach_core.pt")
+            tok.save(root/"tokenizer.json")
+            loaded,loaded_tok,loaded_cfg,hashes=load_base_model(root,"cpu")
+            self.assertEqual(loaded_cfg,cfg)
+            self.assertEqual(loaded_tok.vocab_size,tok.vocab_size)
+            self.assertTrue(hashes["base_checkpoint_sha256"])
+            for key,value in original.state_dict().items():
+                self.assertTrue(torch.equal(value,loaded.state_dict()[key]),key)
+    def test_base_model_rejects_missing_artifacts(self):
+        with tempfile.TemporaryDirectory() as td:
+            with self.assertRaises(ValueError): load_base_model(td,"cpu")
+
 if __name__=="__main__": unittest.main()
