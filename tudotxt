@@ -1771,3 +1771,13 @@ VALIDAÇÃO E LIMITES
 - O CI do commit que contém esse ajuste precisa passar em Node 24 e 26 antes de considerar a etapa aprovada.
 - A pesquisa sobre situação multi-turn não implica que a BACH adquiriu compreensão de linguagem geral ou um LLM maior; esta etapa corrige uma decisão específica e mensurável do roteador.
 
+
+
+CORREÇÃO DE ORDEM NO TESTE DE AUDITORIA DA MEMÓRIA
+Data: 13/12/2026
+
+- O CI mais recente passou por sintaxe, integridade dos 67 módulos, jogos, PDF, áudio, TTS, previews e executor, mas falhou na asserção de conflitos da auditoria.
+- A inspeção mostrou que o cenário de teste estava resolvendo o conflito com remember("preferencia", ...) antes de verificar getMemoryDiagnostics(). A memória estava correta; o teste tentava encontrar um conflito que já havia sido resolvido deliberadamente.
+- scripts/testar_memoria.mjs agora verifica diagnóstico agregado enquanto o conflito está pendente, confirma que nenhum valor pessoal aparece no diagnóstico, depois reconfirma o fato e exige que a contagem de conflitos volte a zero.
+- Nenhuma proteção foi removida. O cenário agora valida os dois estados: conflito visível enquanto pendente e ausência após resolução.
+- A correção precisa passar novamente na matriz Node 24/26 para ser considerada aprovada.
