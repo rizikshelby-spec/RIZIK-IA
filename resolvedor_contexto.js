@@ -42,8 +42,8 @@ function encontrarOpcaoPorNome(t, opcoes) {
 
   // Um único termo curto pode identificar uma opção com nome composto,
   // desde que pertença a somente uma opção e não seja frase de pergunta/negação.
-  const palavrasUsuario = t.split(" ");
-  if (palavrasUsuario.length <= 2) {
+  const palavrasUsuario = t.split(" ").filter(w => !["a", "o", "as", "os", "no", "na", "nos", "nas", "de", "do", "da", "em", "pelo", "pela"].includes(w));
+  if (palavrasUsuario.length >= 1 && palavrasUsuario.length <= 2) {
     const candidatas = opcoes.filter(op => {
       const palavrasOpcao = norm(op).split(" ").filter(w => w.length >= 4);
       return palavrasUsuario.every(w => w.length >= 3 && palavrasOpcao.includes(w));
