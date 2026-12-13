@@ -47,6 +47,7 @@ jobs:
           node scripts/testar_promocao_neural.mjs
           node scripts/testar_avaliacao_rag.mjs
           node scripts/testar_auditoria_cadeia.mjs
+          node scripts/testar_handler_sincrono.mjs
           node scripts/testar_autoguard_privacidade.mjs
           node scripts/testar_dst.mjs
           node scripts/testar_workflow_treino.mjs
