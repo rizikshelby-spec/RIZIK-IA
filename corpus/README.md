@@ -1,12 +1,21 @@
-# Corpus de treinamento da BACH
+# Corpus de pré-treinamento do BACH
 
-Adicione aqui arquivos `.txt` que a equipe tenha direito de usar no treinamento.
+Adicione arquivos .txt somente quando houver autorização explícita e documentada para uso em treinamento.
 
-Regras:
-- Priorize textos escritos por você, documentação própria, textos em domínio público verificado no Brasil ou conjuntos com licença explícita compatível.
-- Mantenha um arquivo `FONTES.md` com título, autor, URL, licença, data de acesso e observação sobre atribuição para cada fonte.
-- Não inclua conversas privadas, dados pessoais, credenciais, chaves, conteúdo pago, livros recentes sem autorização ou respostas geradas por outro modelo de IA.
-- Separe textos por documento; o treinador reserva documentos inteiros para treino, validação e teste independente.
-- Não misture os documentos de validação/teste no conteúdo de treino nem publique o corpus bruto sem verificar direitos.
+1. Revise a licença de cada documento individualmente.
+2. Registre cada origem em `fontes.json`: autor, título, URL, licença, data de acesso, permissão de treinamento e uso comercial, além da nota da revisão.
+3. Associe cada arquivo em `documents` a um `source_id`.
+4. Não presuma que todos os documentos de um mesmo site ou corpus compartilham uma licença.
+5. A validação técnica não substitui análise jurídica.
 
-O treinador exige pelo menos três documentos de 500 caracteres (um ou mais por conjunto). Isso é apenas o mínimo técnico para testar o pipeline, não volume suficiente para uma IA conversacional competente.
+Valide antes do treino:
+
+```bash
+python validar_corpus.py --kind text --data corpus --manifest corpus/fontes.json
+```
+
+Cada .txt precisa ter ao menos 500 caracteres; são necessários três documentos no mínimo, todos declarados. Use `fontes.example.json` como modelo.
+
+Não inclua conversas privadas, dados pessoais, credenciais, chaves, conteúdo pago, livros recentes sem autorização ou respostas geradas por outro modelo. Separe documentos inteiros para treino, validação e teste. Não publique o corpus bruto sem verificar direitos.
+
+No Brasil, a regra geral de direitos patrimoniais é vida do autor mais 70 anos, contados a partir de 1º de janeiro do ano seguinte ao falecimento, com regras específicas para coautoria, obras anônimas, fotografia e audiovisual. Verifique obra por obra e registre a justificativa. O mínimo técnico de três documentos não é volume suficiente para uma IA competente.
