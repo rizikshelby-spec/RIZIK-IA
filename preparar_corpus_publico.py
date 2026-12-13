@@ -16,21 +16,25 @@ SOURCES = [
         "id": "PG-55752", "title": "Dom Casmurro", "author": "Machado de Assis",
         "author_death_year": 1908, "original_publication": 1900,
         "ebook_id": 55752, "path": "dom-casmurro.txt",
+        "subject": "literatura brasileira, romance e sociedade",
     },
     {
         "id": "PG-55682", "title": "Quincas Borba", "author": "Machado de Assis",
         "author_death_year": 1908, "original_publication": 1892,
         "ebook_id": 55682, "path": "quincas-borba.txt",
+        "subject": "literatura brasileira, romance e filosofia",
     },
     {
         "id": "PG-69187", "title": "O Cortiço", "author": "Aluísio Azevedo",
         "author_death_year": 1913, "original_publication": 1890,
         "ebook_id": 69187, "path": "o-cortico.txt",
+        "subject": "literatura brasileira, naturalismo e sociedade",
     },
     {
         "id": "PG-67740", "title": "Iracema", "author": "José de Alencar",
         "author_death_year": 1877, "original_publication": 1865,
         "ebook_id": 67740, "path": "iracema.txt",
+        "subject": "literatura brasileira, romance indianista e cultura",
     },
     {
         "id": "PG-28055", "title": "Memórias sobre a influência dos descobrimentos portugueses no conhecimento das plantas",
