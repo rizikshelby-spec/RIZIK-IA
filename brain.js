@@ -1673,7 +1673,6 @@ function think(message) {
   ) {
     return R(formatarConflitosMemoria(), "memory-conflicts");
   }
-  }
 
   if (/^(estatisticas|status|memoria)$/.test(t)) {
     const s = getStats();
