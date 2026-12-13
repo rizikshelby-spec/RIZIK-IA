@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "sources": [
+    {
+      "id": "FONTE-001",
+      "title": "Título da fonte",
+      "author": "Autor ou equipe",
+      "url": "https://exemplo.org",
+      "license": "CC0-1.0",
+      "access_date": "2026-12-13",
+      "training_permission": true,
+      "commercial_use_allowed": true,
+      "legal_reviewed": true,
+      "review_note": "Revisão dos termos de uso documentada.",
+      "permission_reference": "Registro interno da autorização."
+    }
+  ],
+  "documents": [
+    {
+      "path": "documento-01.txt",
+      "source_id": "FONTE-001"
+    }
+  ]
+}
