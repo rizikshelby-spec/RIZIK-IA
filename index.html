@@ -471,7 +471,7 @@ const [
   loadMod("agente_cognitivo.js", "./agente_cognitivo.js?v=1", false),
   loadMod("bach_cognition.js", "./bach_cognition.js?v=12", false),
   loadMod("memoria_contextual.js", "./memoria_contextual.js?v=2", false),
-  loadMod("bach_percepcao.js", "./bach_percepcao.js?v=1", true)
+  loadMod("bach_percepcao.js", "./bach_percepcao.js?v=2", true)
 ]);
 
 const RizikBrain = mBrain.RizikBrain || { think: () => ({ handled: false }), learn: () => {}, remember: () => {}, recall: () => null, logTopic: () => {}, getRecentTopics: () => [], getProfile: () => ({}), getStats: () => ({ examples: 0, synonyms: 0, facts: 0, notes: 0 }), searchMemory: () => [], updateTone: () => ({ mood: "neutro", score: 0 }), getMood: () => ({ mood: "neutro", score: 0, humorAllowed: false }), getSessionState: () => ({}), updateSessionState: () => ({}), resetSessionState: () => {} };
@@ -2059,7 +2059,7 @@ async function processarArquivo(f, silenciosoSeTexto = false) {
     }
 
     if (r.tipo === "imagem" && !silenciosoSeTexto) {
-      const btn = mk("button", "acao-percepcao", "👁️ Ativar visão local • baixar modelo ~250 MB");
+      const btn = mk("button", "acao-percepcao", "👁️ Ativar visão local • modelos ~260 MB na primeira vez");
       btn.style.cssText = "display:block;margin:8px 0 12px;padding:10px 14px;border-radius:12px;border:1px solid var(--border);background:rgba(217,119,87,.16);color:var(--text);font-size:12px";
       btn.onclick = async () => {
         btn.disabled = true; btn.textContent = "⏳ Carregando visão local e analisando...";
@@ -2069,10 +2069,10 @@ async function processarArquivo(f, silenciosoSeTexto = false) {
           const ocr = ultimoArquivo?.texto || "";
           const combinado = [vis.text, ocr ? "Texto OCR da imagem:\n"+ocr : ""].filter(Boolean).join("\n");
           ultimoArquivo = {nome:f.name,texto:combinado};
-          ultimaMidiaInfo = {nome:f.name,tipo:"imagem",resumo:"Descrição gerada localmente: "+vis.text+(ocr?"\nTexto OCR: "+ocr:"")};
+          ultimaMidiaInfo = {nome:f.name,tipo:"imagem",resumo:"Descrição/detecção gerada localmente: "+vis.text+(ocr?"\nTexto OCR: "+ocr:"")};
           Mente.setTexto(f.name, combinado);
           Mente.setMidia(f.name, "imagem", combinado);
-          falar("👁️ **Descrição visual local** (ViT-GPT2).\n"+vis.text+"\n\nAtenção: é uma legenda geral, pode errar objetos/detalhes e não responde perguntas visuais complexas.");
+          falar("👁️ **Análise visual local** (ViT-GPT2 + YOLOS-Tiny).\n"+vis.text+"\n\nAtenção: é uma legenda geral, pode errar objetos/detalhes e não responde perguntas visuais complexas.");
           btn.textContent = "✅ Imagem analisada localmente";
         } catch(e) {
           btn.disabled = false; btn.textContent = "👁️ Tentar análise visual novamente";
