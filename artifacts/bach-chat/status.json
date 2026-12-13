@@ -1,0 +1,6 @@
+{
+  "schema_version": 1,
+  "published": false,
+  "model_onnx_sha256": null,
+  "reason": "Nenhum modelo conversacional passou pelo gate automático e pela revisão humana."
+}
