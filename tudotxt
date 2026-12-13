@@ -2130,3 +2130,45 @@ VALIDAÇÃO E LIMITES
 - A data continua sendo a data do armazenamento local, não data de autoria, publicação ou validade.
 - O CI do novo commit precisa passar nos dois ambientes Node 24/26.
 
+
+
+BACH AI — PUBLICAÇÃO RETOMÁVEL DA AUTO-EVOLUÇÃO ADM
+Data: 13/12/2026
+
+FALHA IDENTIFICADA
+- A rotina anterior removia a proposta pendente antes de tentar publicar.
+- Marcava IDs de erros como processados e gravava o histórico antes de saber se todas as alterações no GitHub tinham sido concluídas.
+- Uma falha de rede/HTTP no meio podia deixar publicação parcial, perder o restante da proposta e impedir retomada sem duplicar efeitos.
+- A confirmação genérica 'sim' podia autorizar a proposta enquanto uma mensagem paralela ou mudança de contexto removia o estado pendente.
+
+ALTERAÇÕES
+1. evolucao_adm.js
+- saveState() agora informa sucesso/falha; a conclusão não é declarada quando o registro local não pôde ser gravado.
+- publicarArquivosDaProposta() valida a proposta inteira antes do primeiro efeito: caminho relativo, sem traversal, caracteres de controle, código string e limite de tamanho.
+- Detecta caminhos duplicados com conteúdos diferentes e bloqueia toda a publicação antes de executar.
+- Captura recusa HTTP, exceções de rede e falhas de cada arquivo separadamente.
+- Guarda os caminhos já publicados no objeto da proposta e, numa tentativa posterior, pula os arquivos concluídos e tenta apenas os pendentes.
+- Erros não são marcados como processados antes do sucesso de todas as publicações e da gravação do histórico.
+- Se o GitHub não estiver configurado, mantém a proposta pendente e entrega o arquivo para revisão/download sem marcar os erros como concluídos.
+- Exige comando explícito /evoluir aprovar ou /evoluir recusar; mensagem 'sim' isolada não autoriza publicação.
+- Mensagens paralelas não apagam silenciosamente a proposta pendente; nova análise aguarda decisão sobre a proposta existente.
+- Em cancelamento após publicação parcial, informa claramente que arquivos já enviados permanecem no GitHub; cancelar não tenta reverter efeitos remotos automaticamente.
+
+2. scripts/testar_publicacao_evolucao.mjs (novo)
+- Simula sucesso parcial, timeout, retomada e garantia de não reenviar arquivo já publicado.
+- Testa HTTP 403, falta de configuração, caminho absoluto, traversal, barra invertida, caractere de controle, caminho vazio, código acima do limite e duplicatas conflitantes.
+- Verifica que nenhuma publicação ocorre quando a validação integral da proposta falha.
+
+3. .github/workflows/validar-bach.yml
+- Inclui o teste de publicação retomável da auto-evolução na matriz Node 24/26.
+
+4. scripts/testar_avaliacao_rag.mjs
+- Corrigida a expressão regular que validava as quebras de linha reais no texto do RAG: o teste agora espera novas linhas reais em vez da sequência literal barra+n.
+- Os avisos de segurança, procedência, amostragem, datas e ausência de garantia de veracidade continuam exigidos pelo teste.
+
+LIMITES REMANESCENTES
+- A lista de arquivos publicados está guardada no objeto pendente em memória; ainda não é um journal durável após reload/fechamento da página.
+- Se o GitHub concluir o PUT, mas a resposta se perder antes do cliente registrar o sucesso, a nova tentativa ainda pode criar commit redundante. Próxima melhoria: comparação do conteúdo remoto com o candidato antes de PUT, retornando 'já está atualizado' quando forem idênticos.
+- Publicação de vários arquivos não é transação atômica: falhas podem deixar parte no GitHub. A retomada evita reenvio dos arquivos conhecidos como concluídos, mas não reverte automaticamente os efeitos já ocorridos.
+- A ação /evoluir limpar ainda precisa de confirmação explícita, rollback verificável e proteção contra falha de storage antes de apagar registros.
+- Validação atual é automatizada com mocks; precisa continuar sendo acompanhada pela validação do CI no SHA final e teste manual da conexão GitHub do ADM.
