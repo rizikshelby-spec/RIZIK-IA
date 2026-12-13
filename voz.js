@@ -14,6 +14,7 @@ let desbloqueado = false;
 let desbloqueioPendente = false;
 let timerDesbloqueio = null;
 let timerTrecho = null;
+let desbloqueioId = 0;
 const TIMEOUT_DESBLOQUEIO_MS = 7000;
 const TIMEOUT_TRECHO_MS = 30000;
 
@@ -60,9 +61,10 @@ function desbloquear() {
     u.rate = 1;
     u.lang = "pt-BR";
     desbloqueioPendente = true;
+    const id = ++desbloqueioId;
     let finalizado = false;
     const finalizar = sucesso => {
-      if (finalizado) return;
+      if (finalizado || id !== desbloqueioId) return;
       finalizado = true;
       if (timerDesbloqueio !== null) clearTimeout(timerDesbloqueio);
       timerDesbloqueio = null;
@@ -78,8 +80,9 @@ function desbloquear() {
   } catch {
     if (timerDesbloqueio !== null) clearTimeout(timerDesbloqueio);
     timerDesbloqueio = null;
+    if (!desbloqueioPendente || desbloqueioId === 0) desbloqueado = false;
     desbloqueioPendente = false;
-    desbloqueado = false;
+    desbloqueioId++;
   }
 }
 
@@ -145,6 +148,10 @@ function parar() {
   fila = [];
   if (timerTrecho !== null) clearTimeout(timerTrecho);
   timerTrecho = null;
+  if (timerDesbloqueio !== null) clearTimeout(timerDesbloqueio);
+  timerDesbloqueio = null;
+  desbloqueioId++;
+  desbloqueioPendente = false;
   restaurarBotao();
   if (typeof window !== "undefined" && "speechSynthesis" in window) {
     try { speechSynthesis.cancel(); } catch {}
