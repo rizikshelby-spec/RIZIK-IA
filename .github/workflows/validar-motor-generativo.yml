@@ -38,6 +38,7 @@ jobs:
           node --input-type=module --check < llm.js
           node --input-type=module --check < bach_runtime.js
           node --input-type=module --check < bach_worker.js
+          node --input-type=module --check < tokenizador_bpe.js
       - name: Testar tokenizer, arquitetura, loss, geração e exportação ONNX
         run: python -m unittest scripts/testar_motor_generativo.py -v
       - name: Testar treinamento conversacional supervisionado
