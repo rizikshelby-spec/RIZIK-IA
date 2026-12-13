@@ -186,6 +186,55 @@ assert.equal(RizikBrain.getProfile().workShift, "turno da noite", "Backup pode p
 assert.ok(!RizikBrain.getProfile().likes.some(x => /telefone/.test(x)));
 assert.equal(RizikBrain.searchMemory("pessoa@example.com").length, 0);
 
+// Exclusões persistentes: backups antigos não podem ressuscitar fatos, exemplos,
+// notas ou campos do perfil apagados explicitamente.
+assert.match(RizikBrain.think("esqueça fato: preferencia").text, /Apaguei essa informação/i);
+assert.equal(RizikBrain.recall("preferencia"), null);
+assert.match(RizikBrain.think("esqueça nota: guia para configurar um e-mail profissional").text, /Apaguei essa informação/i);
+assert.match(RizikBrain.think("esqueça perfil: cidade").text, /Apaguei essa informação/i);
+assert.equal(RizikBrain.getProfile().city, null);
+assert.match(RizikBrain.think("esqueça: pergunta segura").text, /esqueci essa resposta/i);
+assert.ok(!JSON.parse(localStorage.getItem("rizik_brain_v1")).examples.some(x => x.question === "pergunta segura"));
+const snapshotComTombstones = JSON.parse(localStorage.getItem("rizik_brain_v1"));
+assert.ok(snapshotComTombstones.deletedMemory["fact:preferencia"]);
+assert.ok(Object.keys(snapshotComTombstones.deletedMemory).some(k => k.startsWith("note:")));
+assert.ok(snapshotComTombstones.deletedMemory["profile:city"]);
+assert.ok(Object.keys(snapshotComTombstones.deletedMemory).some(k => k.startsWith("example:")));
+
+// Recarregar o módulo simula fechar e abrir a BACH no mesmo dispositivo.
+const { RizikBrain: BrainRecarregada } = await import("../brain.js?test=tombstones-reload");
+assert.equal(BrainRecarregada.recall("preferencia"), null);
+assert.equal(BrainRecarregada.getProfile().city, null);
+const backupAntigo = {
+  facts: { preferencia: "backup antigo" },
+  factMeta: { preferencia: { source: "user_explicit", updatedAt: 10 } },
+  examples: [{ question: "pergunta segura", answer: "resposta antiga", updatedAt: 10, source: "user_explicit" }],
+  notes: [{ text: "guia para configurar um e-mail profissional", at: 10 }],
+  profile: { city: "Maringá" },
+  profileMeta: { city: { updatedAt: 10 } }
+};
+assert.match(BrainRecarregada.think("importar memória: " + JSON.stringify(backupAntigo)).text, /importada com sucesso/i);
+assert.equal(BrainRecarregada.recall("preferencia"), null, "Backup antigo não pode restaurar fato apagado.");
+assert.equal(BrainRecarregada.getProfile().city, null, "Backup antigo não pode restaurar cidade apagada.");
+assert.ok(!JSON.parse(localStorage.getItem("rizik_brain_v1")).examples.some(x => x.question === "pergunta segura"),
+  "Backup antigo não pode restaurar resposta ensinada apagada.");
+assert.ok(!JSON.parse(localStorage.getItem("rizik_brain_v1")).notes.some(x => x.text === "guia para configurar um e-mail profissional"),
+  "Backup antigo não pode restaurar nota apagada.");
+
+// Uma nova declaração explícita cria um valor mais recente e revoga o tombstone daquele campo.
+assert.equal(BrainRecarregada.remember("preferencia", "nova preferência"), true);
+assert.equal(BrainRecarregada.learn("pergunta segura", "resposta atualizada"), true);
+assert.match(BrainRecarregada.think("lembre: guia para configurar um e-mail profissional").text, /Anotado/i);
+assert.match(BrainRecarregada.think("moro em Londrina").text, /Guardei que você é de Londrina/i);
+assert.match(BrainRecarregada.think("importar memória: " + JSON.stringify(backupAntigo)).text, /importada com sucesso/i);
+assert.equal(BrainRecarregada.recall("preferencia"), "nova preferência");
+assert.equal(BrainRecarregada.getProfile().city, "Londrina");
+const snapshotDepoisReimportacao = JSON.parse(localStorage.getItem("rizik_brain_v1"));
+assert.equal(snapshotDepoisReimportacao.examples.find(x => x.question === "pergunta segura")?.answer, "resposta atualizada");
+assert.ok(snapshotDepoisReimportacao.notes.some(x => x.text === "guia para configurar um e-mail profissional"));
+
+// O limite de tombstones deve falhar fechado: não apagar o dado se não for possível
+// registrar de forma durável que ele foi apagado.
 const enorme = "importar memória: " + JSON.stringify({ notes: [{ text: "x" }] }).repeat(80000);
 assert.match(RizikBrain.think(enorme).text, /grande demais/i);
 
@@ -219,4 +268,23 @@ const importFalhou = BrainSemStorage.think("importar memória: " + JSON.stringif
 assert.match(importFalhou.text, /memória anterior foi preservada/i);
 assert.equal(BrainSemStorage.recall("transacao"), null);
 
-console.log("OK: saneamento, limites, histórico de correções, proveniência, PII, importação atômica e falhas de quota.");
+const storageDeleteQuotaMap = new Map([["rizik_brain_v1", JSON.stringify({
+  facts: { protegido: "valor permanece" },
+  factMeta: { protegido: { source: "user_explicit", updatedAt: 100 } },
+  factHistory: {}, deletedMemory: {}, examples: [], synonyms: {}, notes: [],
+  profile: { likes: [], dislikes: [], city: null, age: null, profession: null, projects: [], workShift: null, favorites: {}, humorScore: 0, interactions: 0 },
+  topics: [], version: 16
+})]]);
+globalThis.localStorage = {
+  getItem: key => storageDeleteQuotaMap.get(key) ?? null,
+  setItem: () => { throw new Error("QuotaExceededError"); },
+  removeItem: key => storageDeleteQuotaMap.delete(key)
+};
+globalThis.sessionStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
+const { RizikBrain: BrainDeleteSemQuota } = await import("../brain.js?test=tombstone-quota-rollback");
+assert.equal(BrainDeleteSemQuota.recall("protegido"), "valor permanece");
+assert.equal(BrainDeleteSemQuota.forgetFact("protegido"), false);
+assert.equal(BrainDeleteSemQuota.recall("protegido"), "valor permanece",
+  "Falha ao persistir o tombstone não pode apagar o dado apenas em memória.");
+
+console.log("OK: saneamento, limites, proveniência, PII, conflitos, exclusões persistentes, não ressurreição por backup, reaquisição explícita e rollback de quota.");
