@@ -2,6 +2,9 @@ import json, tempfile, unittest, sys
 from pathlib import Path
 from unittest.mock import patch
 import avaliar_bach
+from avaliacao.quality_gate import load_criteria, score_response
+
+ROOT = Path(__file__).resolve().parents[1]
 
 class BenchmarkBachTests(unittest.TestCase):
     def test_prompt_uses_the_same_markers_as_conversation_training(self):
@@ -15,10 +18,27 @@ class BenchmarkBachTests(unittest.TestCase):
         self.assertGreaterEqual(len(rows),15)
         ids=[row["id"] for row in rows]
         self.assertEqual(len(ids),len(set(ids)))
+        criteria=load_criteria()["criteria"]
+        self.assertEqual(set(ids),set(criteria))
         for row in rows:
             self.assertTrue(row["category"])
             self.assertTrue(row["prompt"])
             self.assertTrue(row["rubric"])
+
+    def test_known_correct_math_answer_passes(self):
+        result=score_response("O desconto é R$ 12. O preço final fica R$ 68.", {"required_all":["68","12"]})
+        self.assertTrue(result["passed"])
+
+    def test_gibberish_does_not_pass_math_or_language_checks(self):
+        response="Pemaeveis de invelo usada para genen."
+        math=score_response(response, {"required_all":["68","12"]})
+        portuguese=score_response(response, {"required_any":[["ram"],["ssd"],["volatil","temporaria"]]})
+        self.assertFalse(math["passed"])
+        self.assertFalse(portuguese["passed"])
+
+    def test_invalid_regex_is_rejected(self):
+        with self.assertRaises(ValueError):
+            score_response("qualquer coisa", {"patterns":["("]})
 
     def test_missing_checkpoint_is_reported_as_skipped(self):
         with tempfile.TemporaryDirectory() as td:
@@ -31,6 +51,7 @@ class BenchmarkBachTests(unittest.TestCase):
             self.assertEqual(len(reports),1)
             report=json.loads(reports[0].read_text(encoding="utf-8"))
             self.assertEqual(report["status"],"skipped_no_checkpoint")
+            self.assertFalse(report["quality_gate"]["passed"])
             self.assertEqual(report["cases_total"],1)
 
 if __name__=="__main__": unittest.main()
