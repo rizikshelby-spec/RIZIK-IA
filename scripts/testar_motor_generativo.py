@@ -1,5 +1,6 @@
-import tempfile, unittest
+import tempfile, unittest, sys, json
 from pathlib import Path
+from unittest.mock import patch
 import torch
 from motor_generativo import CharTokenizer, BACHGPT
 
@@ -18,4 +19,31 @@ class MotorGenerativoTests(unittest.TestCase):
         model=BACHGPT(vocab_size=20,context=8,width=16,layers=1,heads=2,dropout=0)
         out=model.generate(torch.zeros((1,3),dtype=torch.long),max_new_tokens=4,top_k=5)
         self.assertEqual(tuple(out.shape),(1,7))
+
+    def test_causal_attention_does_not_see_future(self):
+        torch.manual_seed(7)
+        model=BACHGPT(vocab_size=24,context=8,width=16,layers=2,heads=2,dropout=0).eval()
+        a=torch.tensor([[1,2,3,4,5,6,7,8]])
+        b=torch.tensor([[1,2,3,4,18,19,20,21]])
+        with torch.no_grad():
+            ya,_=model(a);yb,_=model(b)
+        self.assertTrue(torch.allclose(ya[:,:4],yb[:,:4],atol=1e-6))
+
+    def test_onnx_export_and_graph(self):
+        import onnx
+        from exportar_motor_onnx import main as export_main
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);cfg={"vocab_size":12,"context":8,"width":16,"layers":1,"heads":2}
+            model=BACHGPT(cfg["vocab_size"],cfg["context"],cfg["width"],cfg["layers"],cfg["heads"],dropout=0)
+            ckpt=root/"model.pt";tok_path=root/"tokenizer.json";out=root/"model.onnx"
+            torch.save({"state_dict":model.state_dict(),"config":cfg},ckpt)
+            tok=CharTokenizer(list("abcdefghijk"))
+            tok.save(tok_path)
+            (root/"manifest.json").write_text(json.dumps({"vocab_size":tok.vocab_size,"context":8}),encoding="utf-8")
+            with patch.object(sys,"argv",["exportar_motor_onnx.py","--checkpoint",str(ckpt),"--tokenizer",str(tok_path),"--out",str(out)]):
+                export_main()
+            graph=onnx.load(str(out));onnx.checker.check_model(graph)
+            self.assertTrue(out.exists())
+            meta=json.loads((root/"manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(meta["runtime_format"],"onnx-static-context-v1")
 if __name__=="__main__": unittest.main()
