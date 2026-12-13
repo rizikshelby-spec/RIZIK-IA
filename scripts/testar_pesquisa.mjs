@@ -15,6 +15,16 @@ assert.equal(urls.length, 1, "deve deduplicar URLs e bloquear hosts locais/priva
 assert.equal(new URL(urls[0]).hostname, "example.com");
 assert.equal(new URL(urls[0]).protocol, "https:");
 assert.equal(Saber.urlsEm("sem links aqui").length, 0);
+assert.equal(Saber.dominioRegistravel("https://www.noticias.exemplo.com.br/materia"), "exemplo.com.br");
+assert.equal(Saber.dominioRegistravel("https://docs.exemplo.com/guia"), "exemplo.com");
+const candidatos = [
+  { url: "https://www.exemplo.com.br/a" },
+  { url: "https://noticias.exemplo.com.br/b" },
+  { url: "https://outro.org.br/c" },
+  { url: "https://docs.terceiro.com/d" }
+];
+assert.equal(Saber.selecionarFontesDiversas(candidatos, 5).length, 3,
+  "subdomínios do mesmo editor não devem ocupar vagas de fontes independentes");
 assert.equal(Saber.isCode("const soma = (a, b) => { return a + b; };"), true);
 assert.equal(Saber.isCode("Este é um texto comum sobre pesquisa e conhecimento."), false);
 
