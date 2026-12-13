@@ -50,7 +50,7 @@ async function loadTokenizer(base, manifest) {
 async function load(options={}) {
   const base=baseUrl(options.baseUrl);
   const manifest=await loadManifest(base);
-  if(!["onnx-static-context-v1","onnx-dynamic-context-v1"].includes(manifest.runtime_format)||!manifest.onnx_file) throw new Error("Checkpoint ainda não foi exportado para ONNX.");
+  if(!["onnx-static-context-v1","onnx-dynamic-context-v1","onnx-kv-cache-v1"].includes(manifest.runtime_format)||!manifest.onnx_file) throw new Error("Checkpoint ainda não foi exportado para ONNX.");
   if(!sessionPromise) sessionPromise=(async()=>{
     const ort=await getOrt();
     return ort.InferenceSession.create(new URL(manifest.onnx_file,base).href,{
@@ -74,40 +74,44 @@ let lastMetrics={};
 async function generate(prompt,options={}){
   const {session,tokenizer,manifest,ort}=await load(options);
   const context=Number(manifest.context)||256;
-  const maxNew=Math.max(1,Math.min(512,Number(options.maxNewTokens)||160));
+  const requested=Math.max(1,Math.min(512,Number(options.maxNewTokens)||160));
   let ids=tokenizer.encode(prompt).slice(-context);
-  if(!ids.length) ids=[0];
-  let generated=[];
-  const streamDecoder=new TextDecoder();
+  if(!ids.length)ids=[0];
+  const kv=manifest.runtime_format==="onnx-kv-cache-v1";
+  const maxNew=kv?Math.min(requested,Math.max(1,context-ids.length)):requested;
+  const layers=Number(manifest.kv_cache_layers)||0;
+  let cache=[],generated=[];
+  const decoder=new TextDecoder();
   const startedAt=performance.now();let firstTokenMs=null,totalInferenceMs=0;
   for(let step=0;step<maxNew;step++){
-    // Tokens válidos começam na posição zero. Padding fica à direita.
-    // Assim as posições absolutas dos tokens antigos não mudam a cada geração.
-    const validLength=Math.min(ids.length,context);
-    const dynamic=manifest.runtime_format==="onnx-dynamic-context-v1";
-    const input=new BigInt64Array(dynamic?validLength:context);
-    for(let i=0;i<validLength;i++) input[i]=BigInt(ids[i]);
-    const tensor=new ort.Tensor("int64",input,[1,dynamic?validLength:context]);
-    const inferenceStarted=performance.now();
-    const result=await session.run({input_ids:tensor});
-    totalInferenceMs+=performance.now()-inferenceStarted;
-    const logits=result.logits.data;
+    const inputIds=kv?(step===0?ids:[ids[ids.length-1]]):ids.slice(-context);
+    const feed={input_ids:new ort.Tensor("int64",BigInt64Array.from(inputIds,x=>BigInt(x)),[1,inputIds.length])};
+    if(kv)for(let i=0;i<layers;i++){
+      const emptyShape=[1,Number(manifest.kv_cache_heads),0,Number(manifest.kv_cache_head_dim)];
+      feed[`past_key_${i}`]=cache[i]?cache[i][0]:new ort.Tensor("float32",new Float32Array(0),emptyShape);
+      feed[`past_value_${i}`]=cache[i]?cache[i][1]:new ort.Tensor("float32",new Float32Array(0),emptyShape);
+    }
+    const tick=performance.now();
+    const result=await session.run(feed);
+    totalInferenceMs+=performance.now()-tick;
     const vocab=Number(manifest.vocab_size)||tokenizer.vocabSize;
-    const lastOffset=(validLength-1)*vocab;
-    const last=logits.slice(lastOffset,lastOffset+vocab);
-    const next=sample(last,options.temperature,options.topK);
+    const offset=(inputIds.length-1)*vocab;
+    const next=sample(result.logits.data.slice(offset,offset+vocab),options.temperature,options.topK);
+    if(kv){
+      cache=[];
+      for(let i=0;i<layers;i++)cache.push([result[`present_key_${i}`],result[`present_value_${i}`]]);
+    }
     ids.push(next);generated.push(next);
-    if(ids.length>context)ids=ids.slice(-context);
     if(firstTokenMs===null)firstTokenMs=performance.now()-startedAt;
-    if(options.onToken) options.onToken(tokenizer.decodeToken(next,streamDecoder));
-    if(options.signal?.aborted) break;
+    if(options.onToken)options.onToken(tokenizer.decodeToken(next,decoder));
+    if(options.signal?.aborted)break;
   }
-  if(options.onToken){const tail=tokenizer.flush(streamDecoder);if(tail)options.onToken(tail);}
+  if(options.onToken){const tail=tokenizer.flush(decoder);if(tail)options.onToken(tail);}
   const elapsedMs=performance.now()-startedAt;
   lastMetrics={generatedTokens:generated.length,elapsedMs,inferenceMs:totalInferenceMs,firstTokenMs,
     tokensPerSecond:generated.length/(elapsedMs/1000||1),averageInferenceMs:generated.length?totalInferenceMs/generated.length:0,
     contextUsed:Math.min(tokenizer.encode(prompt).length,context),runtimeFormat:manifest.runtime_format,
-    wasmThreads:self.crossOriginIsolated? "auto":"1"};
+    kvCache:kv,wasmThreads:self.crossOriginIsolated?"auto":"1"};
   options.onMetrics?.(lastMetrics);
   return tokenizer.decode(generated);
 }
