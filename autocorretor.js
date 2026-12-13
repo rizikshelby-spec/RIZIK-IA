@@ -508,7 +508,7 @@ function auditarChat(history, isAdm = false) {
     "• Mensagens analisadas: " + lista.length,
     "• Erros detectados no chat: " + erros.length
   ];
-  if (isAdm) out.push("• Central ADM: " + admCount);
+  if (isAdm) out.push("• Registros históricos na Central ADM: " + admCount);
   out.push("• Auto-correções: " + corrs.length + " • Técnicos: " + fails.length, "");
   if (erros.length) out.push("❌ **Erros encontrados:**", ...erros.slice(-30), "");
   if (!erros.length && !fails.length) out.push("✅ Nenhuma falha detectada nesta conversa!");
