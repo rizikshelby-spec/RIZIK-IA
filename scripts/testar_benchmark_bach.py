@@ -32,6 +32,15 @@ class BenchmarkBachTests(unittest.TestCase):
         self.assertGreaterEqual(science_cases,4)
         self.assertGreaterEqual(counts.get("portugues",0),5)
 
+    def test_capability_domains_have_minimum_coverage(self):
+        rows=[json.loads(line) for line in avaliar_bach.CASES.read_text(encoding="utf-8").splitlines() if line.strip()]
+        counts={}
+        for row in rows:
+            counts[row["category"]]=counts.get(row["category"],0)+1
+        self.assertGreaterEqual(counts.get("matematica",0),5)
+        self.assertGreaterEqual(counts.get("ciencias",0)+counts.get("metodo_cientifico",0),4)
+        self.assertGreaterEqual(counts.get("portugues",0),5)
+
     def test_known_correct_math_answer_passes(self):
         result=score_response("O desconto é R$ 12. O preço final fica R$ 68.", {"required_all":["68","12"]})
         self.assertTrue(result["passed"])
