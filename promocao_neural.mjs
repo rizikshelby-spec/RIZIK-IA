@@ -25,7 +25,7 @@ function metricaCalibracaoValida(metricas) {
   );
 }
 
-export function avaliarPromocaoNeural(candidato, baseline = null, calibracaoCandidata = null, calibracaoBaseline = null) {
+export function avaliarPromocaoNeural(candidato, baseline = null, calibracaoCandidata = null, calibracaoBaseline = null, baselineStatus = "auto") {
   if (!metricaValida(candidato)) {
     return {
       accepted: false,
@@ -39,12 +39,60 @@ export function avaliarPromocaoNeural(candidato, baseline = null, calibracaoCand
   const gains = [];
   const regressions = [];
   const comparisons = [];
-  if (!metricaValida(baseline)) {
+
+  if (baselineStatus !== "auto" && !["missing", "valid"].includes(baselineStatus)) {
+    return {
+      accepted: false,
+      status: "rejected-invalid-baseline",
+      reason: baselineStatus,
+      gains,
+      regressions: ["Existe um arquivo de pesos anterior, mas ele está inválido ou incompatível. A publicação foi bloqueada para preservar esse arquivo."],
+      comparisons,
+      tolerances: null
+    };
+  }
+
+  if (baselineStatus === "missing") {
+    if (baseline) {
+      return {
+        accepted: false,
+        status: "rejected-baseline-state-mismatch",
+        reason: "missing-baseline-has-metrics",
+        gains,
+        regressions: ["O estado informa ausência de baseline, mas foram recebidas métricas anteriores."],
+        comparisons,
+        tolerances: null
+      };
+    }
+    return {
+      accepted: true,
+      status: "accepted-first-checkpoint",
+      reason: "no-previous-weights-file",
+      gains: ["Primeiro checkpoint: não existia arquivo de pesos anterior."],
+      regressions,
+      comparisons,
+      tolerances: null
+    };
+  }
+
+  if (baselineStatus === "valid" && !metricaValida(baseline)) {
+    return {
+      accepted: false,
+      status: "rejected-invalid-baseline-metrics",
+      reason: "baseline-metrics-invalid",
+      gains,
+      regressions: ["Os pesos anteriores existem, mas não foi possível gerar métricas válidas para a comparação. A publicação foi bloqueada."],
+      comparisons,
+      tolerances: null
+    };
+  }
+
+  if (baselineStatus === "auto" && !metricaValida(baseline)) {
     return {
       accepted: true,
       status: "accepted-without-baseline",
       reason: "no-compatible-baseline",
-      gains: ["Primeiro checkpoint ou baseline incompatível; candidato passou na validação estrutural."],
+      gains: ["Nenhuma métrica de baseline foi fornecida pelo chamador legado."],
       regressions,
       comparisons,
       tolerances: null
