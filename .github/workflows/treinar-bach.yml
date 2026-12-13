@@ -1,6 +1,13 @@
 name: Treinar Rede Neural BACH AI
 
 on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "pesos_neurais.json"
+      - "dataset_neural.json"
+      - "dataset_holdout.json"
+      - "relatorio_treinamento.json"
   schedule:
     - cron: "0 6 * * *"
   workflow_dispatch:
@@ -20,8 +27,10 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Validar código antes do treinamento
-        run: node scripts/validar_bach.mjs
+      - name: Validar código e testes da rede antes do treinamento
+        run: |
+          node scripts/validar_bach.mjs
+          node scripts/testar_rede_neural.mjs
 
       - name: Treinar Rede Neural BACH
         env:
@@ -33,5 +42,5 @@ jobs:
         run: |
           git config user.name "BACH AI Bot"
           git config user.email "bach-bot@users.noreply.github.com"
-          git add pesos_neurais.json dataset_neural.json
+          git add pesos_neurais.json dataset_neural.json dataset_holdout.json relatorio_treinamento.json
           git diff --staged --quiet || (git commit -m "chore(neural): atualiza pesos neurais automaticamente" && git push)
