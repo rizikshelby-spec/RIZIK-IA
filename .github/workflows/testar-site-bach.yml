@@ -31,7 +31,7 @@ jobs:
           for tentativa in $(seq 1 36); do
             if curl --fail --silent --show-error "$url" -o /tmp/bach-site.html 2>/dev/null \
               && grep -Fq 'name="bach-audit-build" content="2026-12-13-audit-09-perception-yolos"' /tmp/bach-site.html \
-              && grep -Fq 'bach_cognition.js?v=12' /tmp/bach-site.html \\
+              && grep -Fq 'bach_cognition.js?v=12' /tmp/bach-site.html \
               && grep -Fq 'Para transcrever sem enviar áudio' /tmp/bach-site.html \\
               && grep -Fq 'bach_percepcao.js?v=2' /tmp/bach-site.html; then
               echo "Versão auditada e orquestrador novo publicados."
