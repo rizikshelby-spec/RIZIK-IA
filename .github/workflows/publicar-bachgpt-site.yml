@@ -1,19 +1,15 @@
-name: Publicar cérebro BACHGPT no site
+name: Publicar modelo conversacional aprovado da BACH
 
 on:
-  push:
-    paths:
-      - ".github/workflows/publicar-bachgpt-site.yml"
-      - "artifacts/bach-core/manifest.json"
   workflow_dispatch:
     inputs:
-      training_run_id:
-        description: "ID da execução bem-sucedida do treinamento"
-        required: true
-        default: "49134735815"
+      candidate_run_id:
+        description: "ID da execução do benchmark que contém o candidato; vazio usa a mais recente"
+        required: false
+        default: ""
         type: string
   workflow_run:
-    workflows: ["Treinar BACHGPT próprio do zero"]
+    workflows: ["Avaliar BACHGPT após treinamento ou ajuste do avaliador"]
     types: [completed]
     branches: [main]
 
@@ -22,65 +18,120 @@ permissions:
   contents: write
 
 concurrency:
-  group: publicar-bachgpt-site
+  group: publicar-bachgpt-chat-aprovado
   cancel-in-progress: false
 
 jobs:
   publicar:
-    # Evita loop quando o próprio workflow publica o manifesto no main.
-    if: github.actor != 'github-actions[bot]' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
-      - name: Baixar código do site
+      - name: Baixar código da BACH
         uses: actions/checkout@v4
         with:
           ref: main
           fetch-depth: 0
 
-      - name: Baixar modelo validado
+      - name: Selecionar execução avaliada
+        id: candidate
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          WORKFLOW_RUN_ID: ${{ github.event.workflow_run.id }}
+          INPUT_RUN_ID: ${{ inputs.candidate_run_id }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "workflow_run" ]; then
+            RUN_ID="$WORKFLOW_RUN_ID"
+          elif [ -n "$INPUT_RUN_ID" ]; then
+            RUN_ID="$INPUT_RUN_ID"
+          else
+            RUN_ID="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/avaliar-bachgpt.yml/runs?branch=main&status=success&per_page=50" --jq '.workflow_runs | map(select(.conclusion == "success")) | sort_by(.created_at) | last | .id')"
+          fi
+          if [ -z "$RUN_ID" ] || [ "$RUN_ID" = "null" ]; then
+            echo "::error::Não existe benchmark concluído para promover."
+            exit 1
+          fi
+          echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
+
+      - name: Baixar candidato e benchmark da mesma execução
         uses: actions/download-artifact@v4
         with:
-          name: bachgpt-base-model
-          path: model-artifact
-          run-id: ${{ github.event.workflow_run.id || inputs.training_run_id || '49134735815' }}
+          name: bachgpt-candidate
+          path: candidate
+          run-id: ${{ steps.candidate.outputs.run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Preparar arquivos públicos do runtime
+      - name: Validar gate, hash e aprovação humana
+        id: approval
         shell: bash
         run: |
-          set -euo pipefail
-          test -s model-artifact/manifest.json
-          test -s model-artifact/tokenizer.json
-          test -s model-artifact/bach_core.onnx
-          mkdir -p artifacts/bach-core
-          cp model-artifact/manifest.json artifacts/bach-core/
-          cp model-artifact/tokenizer.json artifacts/bach-core/
-          cp model-artifact/bach_core.onnx artifacts/bach-core/
           python - <<'PY'
-          import json
+          import hashlib, json, os
           from pathlib import Path
-          p=Path("artifacts/bach-core/manifest.json")
-          m=json.loads(p.read_text(encoding="utf-8"))
-          assert m.get("runtime_format")=="onnx-kv-cache-v1"
-          assert m.get("onnx_file")=="bach_core.onnx"
-          assert m.get("tokenizer_file")=="tokenizer.json"
-          if m.get("export_verified") is not True:
-              raise SystemExit("Exportação ONNX não foi verificada numericamente; publicação bloqueada.")
-          check=m.get("export_verification", {})
-          if check.get("status") != "passed" or check.get("method") != "onnxruntime-vs-pytorch":
-              raise SystemExit("Relatório de equivalência PyTorch/ONNX ausente ou inválido.")
-          print("Manifesto do BACHGPT validado com equivalência PyTorch/ONNX.")
+          def no(message):
+              print("::notice::Publicação bloqueada: " + message)
+              with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+                  out.write("approved=false\\n")
+          approval=json.loads(Path("avaliacao/aprovacao.json").read_text(encoding="utf-8"))
+          report=json.loads(Path("candidate/benchmark.json").read_text(encoding="utf-8"))
+          manifest=json.loads(Path("candidate/manifest.json").read_text(encoding="utf-8"))
+          model=Path("candidate/bach_core.onnx")
+          tokenizer=Path("candidate/tokenizer.json")
+          if not model.is_file() or not tokenizer.is_file():
+              raise SystemExit("Artefatos ONNX/tokenizer ausentes.")
+          if report.get("status") != "completed":
+              no("benchmark incompleto ou sem modelo executado."); raise SystemExit(0)
+          gate=report.get("quality_gate", {})
+          if gate.get("passed") is not True:
+              no("o gate de qualidade objetiva não atingiu os limiares. O candidato continua fora do site."); raise SystemExit(0)
+          digest=hashlib.sha256(model.read_bytes()).hexdigest()
+          if report.get("model_onnx_sha256") != digest:
+              raise SystemExit("O hash ONNX do benchmark não corresponde ao modelo candidato.")
+          if approval.get("approved") is not True:
+              no("a revisão humana ainda não aprovou o modelo."); raise SystemExit(0)
+          if approval.get("approved_model_sha256") != digest:
+              no("o hash aprovado não corresponde exatamente ao ONNX avaliado."); raise SystemExit(0)
+          if not all(str(approval.get(k, "")).strip() for k in ("reviewer", "reviewed_at_utc", "notes")):
+              no("faltam revisor, data ou notas da revisão humana."); raise SystemExit(0)
+          if manifest.get("initialized_from_pretrained") is not True or manifest.get("training_objective") != "assistant-only next-token loss":
+              raise SystemExit("O artefato não é um checkpoint de ajuste conversacional BACH válido.")
+          if manifest.get("export_verified") is not True or manifest.get("export_verification", {}).get("status") != "passed":
+              raise SystemExit("A equivalência ONNX/PyTorch não foi aprovada.")
+          manifest["quality_gate"] = gate
+          manifest["human_review"] = {
+              "approved": True,
+              "reviewer": approval["reviewer"],
+              "reviewed_at_utc": approval["reviewed_at_utc"],
+              "notes": approval["notes"],
+              "approved_model_sha256": digest
+          }
+          manifest["onnx_sha256"] = digest
+          Path("candidate/manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write("approved=true\\n")
+          print("Gate automático, exportação e revisão humana confirmados. Modelo liberado para publicação.")
           PY
 
-      - name: Publicar modelo no GitHub Pages
+      - name: Publicar somente o candidato aprovado no GitHub Pages
+        if: steps.approval.outputs.approved == 'true'
         run: |
           set -euo pipefail
+          mkdir -p artifacts/bach-chat
+          cp candidate/manifest.json artifacts/bach-chat/manifest.json
+          cp candidate/tokenizer.json artifacts/bach-chat/tokenizer.json
+          cp candidate/bach_core.onnx artifacts/bach-chat/bach_core.onnx
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add artifacts/bach-core/manifest.json artifacts/bach-core/tokenizer.json artifacts/bach-core/bach_core.onnx
+          git add artifacts/bach-chat/manifest.json artifacts/bach-chat/tokenizer.json artifacts/bach-chat/bach_core.onnx
           if git diff --cached --quiet; then
-            echo "Modelo já está atualizado."
+            echo "Modelo aprovado já está atualizado."
           else
-            git commit -m "Publicar modelo neural próprio da BACH"
+            git commit -m "Publicar modelo conversacional aprovado da BACH"
             git push origin HEAD:main
           fi
+
+      - name: Confirmar bloqueio quando ainda não há aprovação
+        if: steps.approval.outputs.approved != 'true'
+        run: echo "Nenhum modelo foi publicado. O chat permanece nos módulos locais de contingência até um candidato ser aprovado."
