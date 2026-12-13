@@ -27,14 +27,16 @@ assert.equal(BACHCognition.isInstructionTunedManifest({
  trained_from_scratch:true
 }),false,"checkpoint-base não pode ser tratado como chat ajustado");
 assert.equal(BACHCognition.isInstructionTunedManifest({
- architecture:"BACHGPT-byte-bpe-chat-v1",
+ architecture:"BACHGPT-byte-bpe-chat-v2",
  initialized_from_pretrained:true,
- training_objective:"assistant-only next-token loss"
+ training_objective:"assistant-only next-token loss with explicit EOS target",
+ eos_token_id:256
 }),false,"fine-tuning sem gate e revisão humana não pode entrar no chat");
 assert.equal(BACHCognition.isInstructionTunedManifest({
- architecture:"BACHGPT-byte-bpe-chat-v1",
+ architecture:"BACHGPT-byte-bpe-chat-v2",
  initialized_from_pretrained:true,
- training_objective:"assistant-only next-token loss",
+ training_objective:"assistant-only next-token loss with explicit EOS target",
+ eos_token_id:256,
  export_verified:true,
  export_verification:{status:"passed"},
  quality_gate:{passed:true},
