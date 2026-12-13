@@ -75,7 +75,10 @@ function setCloudUrl(url) {
   } catch {}
 }
 
+let consentimentoFalhouNestaSessao = false;
+
 function getCloudConsent() {
+  if (consentimentoFalhouNestaSessao) return false;
   try { return localStorage.getItem(K_CLOUD_CONSENT) === "1"; }
   catch { return false; }
 }
@@ -84,7 +87,12 @@ function setCloudConsent(ativo) {
   try {
     if (ativo) localStorage.setItem(K_CLOUD_CONSENT, "1");
     else localStorage.removeItem(K_CLOUD_CONSENT);
-  } catch {}
+    consentimentoFalhouNestaSessao = false;
+    return true;
+  } catch {
+    consentimentoFalhouNestaSessao = true;
+    return false;
+  }
 }
 
 function enviarParaNuvem({ tipo = "evento", entrada = "", intencao = "", motivo = "" }) {
@@ -288,17 +296,21 @@ function comando(raw, isAdm) {
   }
 
   if (/^(?:revogar|cancelar-consentimento|off|desligar)$/i.test(arg)) {
-    setCloudConsent(false);
+    const revogado = setCloudConsent(false);
     if (/^(?:off|desligar)$/i.test(arg)) {
       setCloudUrl("");
-      return "Nuvem desligada neste aparelho; endpoint removido e consentimento revogado.";
+      return revogado
+        ? "Nuvem desligada neste aparelho; endpoint removido e consentimento revogado."
+        : "Nuvem desligada nesta sessão. O navegador bloqueou a gravação da revogação; confira as permissões de armazenamento antes de sair da página.";
     }
-    return "Consentimento revogado neste aparelho. Nenhuma mensagem futura será enviada; a URL configurada foi mantida.";
+    return revogado
+      ? "Consentimento revogado neste aparelho. Nenhuma mensagem futura será enviada; a URL configurada foi mantida."
+      : "Envio bloqueado nesta sessão, mas o navegador não permitiu salvar a revogação. Confira as permissões de armazenamento antes de sair da página.";
   }
 
   if (/^(?:consentir|autorizar|on|ativar)$/i.test(arg)) {
     if (!getCloudUrl()) return "Configure primeiro um endpoint HTTPS no modo ADM. Nenhum dado será enviado até você autorizar.";
-    setCloudConsent(true);
+    if (!setCloudConsent(true)) return "Não consegui salvar seu consentimento neste aparelho. O envio permanece bloqueado; verifique as permissões de armazenamento do navegador e tente novamente.";
     return "Consentimento ativado somente neste aparelho. A BACH poderá enviar ao endpoint configurado mensagens curtas de falhas de roteamento e exemplos corrigidos, junto da intenção/motivo e horário. E-mails, CPFs, telefones e credenciais detectáveis são descartados. Use /nuvem revogar para interromper os envios.";
   }
 
