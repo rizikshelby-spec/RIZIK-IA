@@ -2327,3 +2327,34 @@ VALIDAÇÃO
 - A nova suíte scripts/testar_admin_sessao.mjs foi adicionada ao CI.
 - Os logs das execuções anteriores mostraram os testes de memória e calibração concluídos, mas falha em scripts/testar_avaliacao_rag.mjs por regex de newline superescapada. O teste foi corrigido; a aprovação do HEAD mais recente ainda precisa ser confirmada em nova execução Node 24/26.
 - Não foi feita integração do PR #3 à main.
+
+
+BACH AI — LIMPEZA CONFIRMADA E ROLLBACK DA CENTRAL DE EVOLUÇÃO
+Data: 13/12/2026
+
+RISCO IDENTIFICADO
+- O comando /evoluir limpar removia erros de três módulos e zerava processados sem uma segunda confirmação.
+- As chamadas de remoção e saveState() tinham falhas ignoradas; a interface podia afirmar sucesso mesmo com registros restantes ou estado de evolução não atualizado.
+
+ARQUIVOS ALTERADOS
+1. evolucao_adm.js
+- /evoluir limpar agora cria somente um pedido pendente e mostra a contagem por Central ADM, AutoGuard e AutoCorretor.
+- Somente /evoluir confirmar-limpeza executa; /evoluir cancelar-limpeza cancela sem apagar.
+- A confirmação expira em 60 segundos.
+- Antes de executar, o módulo relê as quatro chaves e compara exatamente com o snapshot do pedido. Se qualquer dado mudou, a confirmação é invalidada e nenhum registro é apagado.
+- A execução remove as três coleções, confirma que estão ausentes e grava processados vazio, preservando o histórico e total de evoluções.
+- Em falha, tenta restaurar todos os valores originais e verifica a restauração; a resposta distingue rollback completo de recuperação incompleta.
+- Mensagens paralelas não são tratadas como confirmação. A confirmação depende exclusivamente do comando explícito.
+
+2. scripts/testar_limpeza_evolucao.mjs (novo)
+- Testa pedido sem efeito imediato, dados alterados entre pedido/confirm, cancelamento, expiração, confirmação válida, preservação de histórico e limpeza dos IDs processados.
+- Simula falha ao remover AutoCorretor e falha ao gravar estado final; ambos os casos precisam restaurar os quatro valores originais.
+- Testa falha de leitura de storage e confirma que o comando falha fechado.
+
+3. .github/workflows/validar-bach.yml
+- Executa os testes de limpeza confirmada e rollback em Node 24 e Node 26.
+
+LIMITES
+- O snapshot de rollback permanece em memória durante a solicitação; fechar/recarregar a página elimina a confirmação pendente, mas não executa a limpeza.
+- O rollback é best-effort perante falha catastrófica ou bloqueio persistente de armazenamento; quando a restauração não puder ser confirmada, a resposta lista as chaves que exigem recuperação manual.
+- A operação não remove histórico de evolução, backups de arquivos GitHub ou conversas; o escopo foi deliberadamente limitado aos registros ErrosADM, AutoGuard, AutoCorretor e IDs processados.
