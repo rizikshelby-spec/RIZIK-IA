@@ -187,8 +187,15 @@ assert.match(respostaConflitos, /informações conflitantes/i);
 assert.match(respostaConflitos, /respostas detalhadas/);
 assert.match(respostaConflitos, /backup antigo/);
 assert.match(RizikBrain.think("o que você sabe de mim").text, /Conflitos de backup aguardando confirmação/);
+const diagnosticoComConflito = RizikBrain.getMemoryDiagnostics(1234);
+assert.equal(diagnosticoComConflito.schemaVersion, 17);
+assert.equal(diagnosticoComConflito.checkedAt, 1234);
+assert.ok(diagnosticoComConflito.counts.conflicts >= 1, "Conflito entre memória explícita e backup deve aparecer na auditoria.");
+assert.ok(!JSON.stringify(diagnosticoComConflito).includes("pessoa@example.com"), "Diagnóstico agrega contagens e não expõe conteúdo pessoal.");
+
 assert.equal(RizikBrain.remember("preferencia", "respostas detalhadas"), true, "Reconfirmação do usuário deve resolver o conflito.");
 assert.equal(RizikBrain.listarConflitosMemoria().length, 0);
+assert.equal(RizikBrain.getMemoryDiagnostics(1234).counts.conflicts, 0, "Conflito resolvido não deve continuar na auditoria.");
 assert.match(RizikBrain.think("/conflitos memoria").text, /não há conflitos pendentes/i);
 assert.equal(RizikBrain.recall("email"), null);
 assert.equal(RizikBrain.recall("senha"), null);
@@ -201,10 +208,7 @@ assert.equal(RizikBrain.getProfile().workShift, "turno da noite", "Backup pode p
 assert.ok(!RizikBrain.getProfile().likes.some(x => /telefone/.test(x)));
 assert.equal(RizikBrain.searchMemory("pessoa@example.com").length, 0);
 const diagnosticoMemoria = RizikBrain.getMemoryDiagnostics(1234);
-assert.equal(diagnosticoMemoria.schemaVersion, 17);
-assert.equal(diagnosticoMemoria.checkedAt, 1234);
-assert.ok(diagnosticoMemoria.counts.conflicts >= 1, "Conflito entre memória explícita e backup deve aparecer na auditoria.");
-assert.ok(!JSON.stringify(diagnosticoMemoria).includes("pessoa@example.com"), "Diagnóstico agrega contagens e não expõe o conteúdo pessoal.");
+assert.equal(diagnosticoMemoria.counts.conflicts, 0);
 const hitMemoria = RizikBrain.searchMemory("pergunta segura").find(item => item.camada === "aprendizado");
 assert.equal(hitMemoria?.source, "user_explicit");
 assert.ok(hitMemoria?.updatedAt > 0);
