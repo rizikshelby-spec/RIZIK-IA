@@ -64,10 +64,12 @@ try {
   if (!answer) failures.push("A BACH criou uma resposta vazia.");
   if (/vários assuntos/i.test(answer)) failures.push("Uma saudação simples foi classificada incorretamente como lista de assuntos.");
 
+  const botCountBeforeList = await page.locator("#chat .msg.bot:not(.pensando)").count();
   const listPrompt = "carros, motos e aviões";
   await page.locator("#entrada").fill(listPrompt);
   await page.locator("#enviar").click();
   await page.locator("#chat .msg.user").filter({ hasText: listPrompt }).waitFor({ state: "visible", timeout: 15000 });
+  await page.waitForFunction(previousCount => document.querySelectorAll("#chat .msg.bot:not(.pensando)").length > previousCount, botCountBeforeList, { timeout: 45000 });
   const listReply = page.locator("#chat .msg.bot:not(.pensando)").last();
   await listReply.waitFor({ state: "visible", timeout: 45000 });
   await page.waitForFunction(() => !document.querySelector("#chat .msg.bot .cursor-live"), { timeout: 20000 });
