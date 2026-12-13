@@ -60,7 +60,10 @@ function ler() {
 function gravar(lista) {
   try {
     localStorage.setItem(K_ERROS, JSON.stringify(lista.slice(-MAX_ERROS)));
-  } catch {}
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function getRemote() {
@@ -160,22 +163,31 @@ function contar() {
 }
 
 function excluir(id) {
+  if (typeof id !== "string" || !id) return 0;
   const antes = ler();
   const depois = antes.filter(x => x.id !== id);
-  gravar(depois);
-  return antes.length - depois.length;
+  const removidos = antes.length - depois.length;
+  if (!removidos) return 0;
+  return gravar(depois) ? removidos : -1;
 }
 
 function excluirVarios(ids) {
-  const set = new Set(ids || []);
+  const set = new Set(Array.isArray(ids) ? ids.filter(id => typeof id === "string" && id) : []);
+  if (!set.size) return 0;
   const antes = ler();
   const depois = antes.filter(x => !set.has(x.id));
-  gravar(depois);
-  return antes.length - depois.length;
+  const removidos = antes.length - depois.length;
+  if (!removidos) return 0;
+  return gravar(depois) ? removidos : -1;
 }
 
 function limparTudo() {
-  try { localStorage.removeItem(K_ERROS); } catch {}
+  try {
+    localStorage.removeItem(K_ERROS);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function formatarParaCopiar(lista = ler().slice().reverse()) {
