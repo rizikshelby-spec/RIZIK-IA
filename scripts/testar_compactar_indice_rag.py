@@ -37,7 +37,7 @@ class CompactTests(unittest.TestCase):
    compact_index(src,dst,max_features=1)
    with gzip.open(dst,"rt",encoding="utf-8") as f:out=json.load(f)
    self.assertEqual(out["embedding_model"],model)
-   self.assertEqual(out["vector_document_frequency"],{"x":1})
+   self.assertEqual(out["vector_document_frequency"],{"y":1})
    self.assertEqual(out["documents"][0]["vector"],{"y":1.0})
  def test_rejects_wrong_schema(self):
   with tempfile.TemporaryDirectory() as td:
