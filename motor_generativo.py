@@ -6,7 +6,7 @@ Uso:
   python motor_generativo.py --data-dir corpus --out-dir artifacts/bach-core
 
 Cada .txt em corpus/ deve conter texto autorizado para treinamento.
-O script separa documentos inteiros entre treino e validação para reduzir vazamento.
+O script separa documentos inteiros em treino, validação e teste independente para reduzir vazamento.
 """
 from __future__ import annotations
 import argparse, json, math, random, hashlib
