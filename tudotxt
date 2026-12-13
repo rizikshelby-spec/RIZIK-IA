@@ -597,3 +597,5 @@ LIMITES E PRIVACIDADE
 - Esta limpeza apaga apenas a memória central do brain.js e o estado curto associado.
 - Históricos, arquivos do IndexedDB e exemplos de aprendizado de outros módulos são armazenamentos separados e não são apagados.
 - Os dados de memória permanecem em armazenamento local do navegador sem criptografia em repouso; isso é informado pelo status.
+
+- A limpeza só informa sucesso depois de gravar o estado vazio; se localStorage falhar, os dados ativos anteriores são restaurados e a operação retorna erro explícito. Esse cenário é coberto por teste.
