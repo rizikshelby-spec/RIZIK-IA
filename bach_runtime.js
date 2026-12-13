@@ -6,7 +6,10 @@ import { createByteBPETokenizer } from "./tokenizador_bpe.js?v=1";
 const ORT_VERSION = "1.23.2";
 const ORT_CDN = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VERSION}/dist/`;
 let ortPromise = null;
-// Caches isolados por URL: carregar o checkpoint-base nunca pode contaminar o candidato aprovado.\nconst sessionPromises = new Map();\nconst tokenizerPromises = new Map();\nconst manifestPromises = new Map();
+// Caches isolados por URL: carregar o checkpoint-base nunca pode contaminar o candidato aprovado.
+const sessionPromises = new Map();
+const tokenizerPromises = new Map();
+const manifestPromises = new Map();
 
 async function getOrt() {
   if (!ortPromise) ortPromise = import(`https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VERSION}/dist/ort.min.mjs`).then(mod => {
