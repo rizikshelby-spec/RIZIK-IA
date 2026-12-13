@@ -53,12 +53,5 @@ assert.match(statusNatural, /MOTOR COGNITIVO/);
 const compatibilidade = RaciocinioIA.comando("/raciocinio status");
 assert.match(compatibilidade, /MOTOR COGNITIVO/);
 
-const analiseNatural = RaciocinioIA.comando("analise profundamente se vale a pena comprar notebook usado ou novo");
-assert.match(analiseNatural, /Decomposição Cognitiva/);
-const statusNatural = RaciocinioIA.comando("mostre o status do raciocinio");
-assert.match(statusNatural, /MOTOR COGNITIVO/);
-const compatibilidade = RaciocinioIA.comando("/raciocinio status");
-assert.match(compatibilidade, /MOTOR COGNITIVO/);
-
 assert.ok(RaciocinioIA.totalGuias > 0);
 console.log("OK: comparação prudente, diagnóstico, planejamento, restrições e preservação de código.");
