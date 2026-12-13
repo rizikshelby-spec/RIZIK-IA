@@ -1,8 +1,10 @@
 /* BACH AI — Base curada compartilhada entre inferência local e treinamento em nuvem.
  * Intenções são classes de roteamento; estes exemplos não são corpus de pré-treinamento de linguagem.
- * Não incluir senhas, tokens, e-mails, telefones ou dados pessoais reais.
+ * Dados sensíveis e exemplos duplicados por normalização são descartados.
  */
-export const BASE_TREINO = [
+import { INTENCOES, norm } from "./neural_core.mjs";
+
+const BASE_BRUTA = [
   [
     "oi",
     "saudacao"
@@ -944,17 +946,25 @@ export const BASE_TREINO = [
     "conversa_geral"
   ]
 ];
-export const CONTAGEM_POR_INTENCAO = Object.freeze({
-  "saudacao": 22,
-  "habilidades": 21,
-  "pesquisa": 23,
-  "criar_app": 18,
-  "termux_dev": 20,
-  "reclamacao": 22,
-  "humor_jogo": 18,
-  "utilidades": 20,
-  "traducao_texto": 18,
-  "recomendacao": 16,
-  "memoria_eu": 17,
-  "conversa_geral": 20
+
+const vistos = new Set();
+export const BASE_TREINO = BASE_BRUTA.filter(item => {
+  if (!Array.isArray(item) || item.length !== 2) return false;
+  const texto = String(item[0] || "").trim();
+  const label = String(item[1] || "").trim();
+  const chave = norm(texto);
+  if (texto.length < 3 || texto.length > 280 || !chave || !INTENCOES.includes(label)) return false;
+  if (/(?:gh[pousr]_[A-Za-z0-9_]{12,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z_-]{20,})/i.test(texto)) return false;
+  if (/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(texto)) return false;
+  const id = label + "|" + chave;
+  if (vistos.has(id)) return false;
+  vistos.add(id);
+  return true;
 });
+
+export const CONTAGEM_POR_INTENCAO = Object.freeze(
+  BASE_TREINO.reduce((acc, [, label]) => {
+    acc[label] = (acc[label] || 0) + 1;
+    return acc;
+  }, {})
+);
