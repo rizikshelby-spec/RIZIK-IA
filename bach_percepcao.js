@@ -4,7 +4,7 @@ const SAMPLE_RATE=16000;
 function executar(task,payload,onProgress){
   return new Promise((resolve,reject)=>{
     let worker;
-    try{worker=new Worker(new URL("./bach_percepcao_worker.js",import.meta.url),{type:"module"});}
+    try{worker=new Worker(new URL("./bach_percepcao_worker.js?v=2",import.meta.url),{type:"module"});}
     catch(error){reject(new Error("Este navegador não conseguiu iniciar o worker local: "+error.message));return;}
     let encerrado=false;
     const finish=(fn,value)=>{if(encerrado)return;encerrado=true;worker.terminate();fn(value);};
