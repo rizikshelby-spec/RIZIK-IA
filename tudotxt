@@ -599,3 +599,12 @@ LIMITES E PRIVACIDADE
 - Os dados de memória permanecem em armazenamento local do navegador sem criptografia em repouso; isso é informado pelo status.
 
 - A limpeza só informa sucesso depois de gravar o estado vazio; se localStorage falhar, os dados ativos anteriores são restaurados e a operação retorna erro explícito. Esse cenário é coberto por teste.
+
+
+BACH AI — CLAREZA DO MOTOR DE LINGUAGEM
+ARQUIVOS ALTERADOS
+- \`llm.js\`: status factual do núcleo 7.13; exposição de \`getStatus()\`; descrição da MLP de intenções e da ausência atual de LLM generativo; erro explícito em \`generate()\`.
+- \`index.html\`: fallback do rótulo atualizado para 7.13, sem sugerir modelo generativo carregado.
+- \`scripts/testar_motor_linguagem.mjs\` (novo): protege o status e a distinção entre classificar intenções e gerar texto.
+- \`.github/workflows/validar-bach.yml\`: executa o novo teste.
+- \`ARQUITETURA_IA_BACH.md\`: documenta o limite atual e o próximo estágio de desenvolvimento.
