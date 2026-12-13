@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""Treino conversacional supervisionado do modelo próprio BACH, sem outro modelo."""
+from __future__ import annotations
+import argparse, hashlib, json, math, random
+from pathlib import Path
+import torch
+from torch.nn import functional as F
+from motor_generativo import BACHGPT, CharTokenizer
+
+def load_conversations(path):
+    rows=[]
+    for number,line in enumerate(Path(path).read_text(encoding="utf-8").splitlines(),1):
+        if not line.strip(): continue
+        try: obj=json.loads(line)
+        except json.JSONDecodeError as exc: raise ValueError(f"Linha {number}: JSON inválido: {exc}") from exc
+        user=str(obj.get("user","")).strip()
+        assistant=str(obj.get("assistant","")).strip()
+        if not user or not assistant: raise ValueError(f"Linha {number}: informe user e assistant.")
+        if len(user)>4000 or len(assistant)>4000: raise ValueError(f"Linha {number}: mensagem excede 4000 caracteres.")
+        rows.append({"user":user,"assistant":assistant})
+    if len(rows)<10: raise ValueError("Adicione pelo menos 10 conversas válidas em formato JSONL.")
+    return rows
+
+def split_conversations(rows,seed=20261213):
+    rows=list(rows); random.Random(seed).shuffle(rows)
+    n_test=max(1,round(len(rows)*0.1)); n_val=max(1,round(len(rows)*0.1))
+    if len(rows)-n_test-n_val<1: raise ValueError("Conversas insuficientes para treino/validação/teste.")
+    return rows[:len(rows)-n_test-n_val],rows[len(rows)-n_test-n_val:len(rows)-n_test],rows[len(rows)-n_test:]
+
+def encode_conversation(row,tokenizer,context):
+    prefix="Usuário:\n"+row["user"]+"\nBACH:\n"
+    full=prefix+row["assistant"]+"\n"
+    ids=tokenizer.encode(full)
+    assistant_start=len(prefix)
+    mask=[int(i>=assistant_start) for i in range(len(ids))]
+    # Preserva a resposta inteira sempre que possível; remove primeiro o início do contexto.
+    if len(ids)>context+1:
+        cut=len(ids)-(context+1); ids=ids[cut:]; mask=mask[cut:]
+    x=ids[:-1]; y=ids[1:]; m=mask[1:]
+    if not any(m): raise ValueError("Resposta ficou fora da janela de contexto.")
+    pad=context-len(x)
+    return (x+[0]*pad,y+[0]*pad,m+[0]*pad)
+
+def batch_examples(examples,indices,device):
+    xs=torch.tensor([examples[i][0] for i in indices],dtype=torch.long,device=device)
+    ys=torch.tensor([examples[i][1] for i in indices],dtype=torch.long,device=device)
+    masks=torch.tensor([examples[i][2] for i in indices],dtype=torch.float32,device=device)
+    return xs,ys,masks
+
+def masked_loss(model,x,y,mask):
+    logits,_=model(x)
+    raw=F.cross_entropy(logits.reshape(-1,logits.size(-1)),y.reshape(-1),reduction="none").view_as(y)
+    return (raw*mask).sum()/mask.sum().clamp_min(1)
+
+def main():
+    ap=argparse.ArgumentParser()
+    ap.add_argument("--data",default="corpus_conversas/conversas.jsonl")
+    ap.add_argument("--out-dir",default="artifacts/bach-chat")
+    ap.add_argument("--epochs",type=int,default=30); ap.add_argument("--batch",type=int,default=16)
+    ap.add_argument("--context",type=int,default=256); ap.add_argument("--width",type=int,default=128)
+    ap.add_argument("--layers",type=int,default=4); ap.add_argument("--heads",type=int,default=4)
+    ap.add_argument("--lr",type=float,default=2e-4); ap.add_argument("--seed",type=int,default=20261213)
+    args=ap.parse_args()
+    if args.epochs<1 or args.batch<1 or args.context<16: raise SystemExit("epochs/batch devem ser positivos e context >= 16.")
+    random.seed(args.seed); torch.manual_seed(args.seed)
+    rows=load_conversations(args.data); train_rows,val_rows,test_rows=split_conversations(rows,args.seed)
+    # O vocabulário pode conhecer caracteres do conjunto completo; nenhum diálogo de validação/teste é treinado.
+    chars="".join(r["user"]+r["assistant"] for r in rows)
+    tokenizer=CharTokenizer(list(chars))
+    train=[encode_conversation(r,tokenizer,args.context) for r in train_rows]
+    val=[encode_conversation(r,tokenizer,args.context) for r in val_rows]
+    test=[encode_conversation(r,tokenizer,args.context) for r in test_rows]
+    device="cuda" if torch.cuda.is_available() else "cpu"
+    cfg={"vocab_size":tokenizer.vocab_size,"context":args.context,"width":args.width,"layers":args.layers,"heads":args.heads}
+    model=BACHGPT(**cfg).to(device); opt=torch.optim.AdamW(model.parameters(),lr=args.lr,weight_decay=0.1)
+    best=float("inf"); best_state=None; patience=0; history=[]
+    def evaluate(data):
+        model.eval(); values=[]
+        with torch.no_grad():
+            for start in range(0,len(data),args.batch):
+                idx=list(range(start,min(start+args.batch,len(data))))
+                x,y,m=batch_examples(data,idx,device); values.append((masked_loss(model,x,y,m).item(),float(m.sum().item())))
+        model.train()
+        denom=sum(n for _,n in values)
+        return sum(loss*n for loss,n in values)/max(1,denom)
+    for epoch in range(1,args.epochs+1):
+        model.train(); order=list(range(len(train))); random.shuffle(order); losses=[]
+        for start in range(0,len(order),args.batch):
+            idx=order[start:start+args.batch]; x,y,m=batch_examples(train,idx,device)
+            loss=masked_loss(model,x,y,m); opt.zero_grad(set_to_none=True); loss.backward()
+            torch.nn.utils.clip_grad_norm_(model.parameters(),1.0); opt.step(); losses.append(loss.item())
+        vl=evaluate(val); tl=sum(losses)/max(1,len(losses))
+        history.append({"epoch":epoch,"train_loss":tl,"validation_loss":vl})
+        print(f"epoch={epoch} train_loss={tl:.4f} val_loss={vl:.4f}")
+        if math.isfinite(vl) and vl<best-1e-5:
+            best=vl; best_state={k:v.detach().cpu().clone() for k,v in model.state_dict().items()}; patience=0
+        else:
+            patience+=1
+            if patience>=8: break
+    if best_state is None: raise SystemExit("Nenhum checkpoint válido foi produzido.")
+    model.load_state_dict(best_state); test_loss=evaluate(test)
+    out=Path(args.out_dir); out.mkdir(parents=True,exist_ok=True)
+    torch.save({"state_dict":model.cpu().state_dict(),"config":cfg,"validation_loss":best},out/"bach_core.pt")
+    tokenizer.save(out/"tokenizer.json")
+    digest=hashlib.sha256(Path(args.data).read_bytes()).hexdigest()
+    meta={"architecture":"BACHGPT-char-decoder-chat-v1","trained_from_scratch":True,
+      "training_objective":"assistant-only next-character loss","documents":len(rows),
+      "train_conversations":len(train_rows),"validation_conversations":len(val_rows),
+      "test_conversations":len(test_rows),"parameters":sum(p.numel() for p in model.parameters()),
+      **cfg,"best_validation_loss":best,"test_loss":test_loss,"device":device,
+      "dataset_sha256":digest,"history":history,
+      "warning":"Modelo pequeno; qualidade depende do volume/diversidade do corpus e deve ser avaliada antes da ativação."}
+    (out/"manifest.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
+    print(json.dumps({k:meta[k] for k in ("train_conversations","validation_conversations","test_conversations","best_validation_loss","test_loss","parameters")},ensure_ascii=False,indent=2))
+
+if __name__=="__main__": main()
