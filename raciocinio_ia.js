@@ -404,8 +404,8 @@ function resolverRaciocinioDeterministico(raw) {
   if (/\bdesconto de\b/.test(t) && /\baumento de\b/.test(t)) {
     const preco = t.match(/\bcusta\s+r?\s*(\d+(?:[.,]\d{1,2})?)/) ||
       t.match(/\bpreco(?: inicial)?\s+(?:e|de)\s+r?\s*(\d+(?:[.,]\d{1,2})?)/);
-    const desconto = t.match(/\bdesconto de\s+(\d+(?:[.,]\d+)?)\s*%/);
-    const aumento = t.match(/\baumento de\s+(\d+(?:[.,]\d+)?)\s*%/);
+    const desconto = t.match(/\bdesconto de\s+(\d+(?:[.,]\d+)?)\s*%?/);
+    const aumento = t.match(/\baumento de\s+(\d+(?:[.,]\d+)?)\s*%?/);
     if (preco && desconto && aumento) {
       const valor = Number(preco[1].replace(",", "."));
       const d = Number(desconto[1].replace(",", "."));
