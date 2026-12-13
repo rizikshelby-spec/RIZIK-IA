@@ -397,14 +397,35 @@ async function buscarVideosPeerTube(busca) {
 }
 
 async function buscarVideosYahooEDDG(busca) {
-  const [yTxt, dTxt] = await Promise.allSettled([
-    fetchViaProxyTexto("https://br.search.yahoo.com/search?p=" + encodeURIComponent("video " + busca + " (site:youtube.com OR site:dailymotion.com OR site:vimeo.com OR site:tiktok.com OR site:twitch.tv)"), true),
-    fetchViaProxyTexto("https://html.duckduckgo.com/html/?kl=br-pt&q=" + encodeURIComponent(busca + " video"), true)
-  ]);
-  const res = [];
-  if (yTxt.status === "fulfilled" && yTxt.value) res.push(...extrairVideosDePaginaBusca(yTxt.value, busca, true));
-  if (dTxt.status === "fulfilled" && dTxt.value) res.push(...extrairVideosDePaginaBusca(dTxt.value, busca, true));
-  return res;
+  // Pesquisa ampla e sequencial: reduz picos de requisições e permite tentar várias fontes.
+  const consultas = [
+    ["Yahoo", "https://br.search.yahoo.com/search?p=" + encodeURIComponent("video " + busca + " (site:youtube.com OR site:dailymotion.com OR site:vimeo.com OR site:tiktok.com OR site:twitch.tv)")],
+    ["DuckDuckGo", "https://html.duckduckgo.com/html/?kl=br-pt&q=" + encodeURIComponent(busca + " video")],
+    ["Bing", "https://www.bing.com/search?q=" + encodeURIComponent(busca + " vídeo")],
+    ["Brave Search", "https://search.brave.com/search?q=" + encodeURIComponent(busca + " video")],
+    ["Mojeek", "https://www.mojeek.com/search?q=" + encodeURIComponent(busca + " video")]
+  ];
+  const resultados = [];
+  const vistos = new Set();
+
+  for (const [fonte, url] of consultas) {
+    try {
+      const txt = await fetchViaProxyTexto(url, true);
+      if (!txt) continue;
+      const lote = extrairVideosDePaginaBusca(txt, busca, true);
+      for (const item of lote) {
+        const chave = item.url;
+        if (vistos.has(chave)) continue;
+        vistos.add(chave);
+        item.fonteBusca = fonte;
+        resultados.push(item);
+      }
+    } catch (e) {
+      console.warn("[BACH mídia] Fonte de busca indisponível:", fonte, e);
+    }
+    if (resultados.length >= 18) break;
+  }
+  return resultados;
 }
 
 async function buscarVideosArchiveFieis(busca, ehFilme = false, retornarLinkEmbed = true) {
@@ -904,6 +925,109 @@ async function buscarAudiosLivres(termo) {
   return itens.slice(0, 3);
 }
 
+/* ================= PESQUISA DE FILMES E SÉRIES EM VÁRIAS FONTES ================= */
+
+function extrairTituloConsultaMidia(raw) {
+  return String(raw || "")
+    .replace(/^(?:me\s+)?(?:pesquise|pesquisar|pesquisa|procure|procurar|busque|buscar|quero\s+saber|me\s+fale|fale|explique|informa[cç][oõ]es?\s+sobre)\s+/i, "")
+    .replace(/^(?:sobre\s+)?(?:o\s+)?(?:filme|filmes|serie|série|seriado)\s+/i, "")
+    .replace(/\b(?:elenco|atores|atrizes|diretor|direção|sinopse|hist[oó]ria|final explicado|trailer|onde assistir|quando lançou|ano de lançamento)\b/gi, " ")
+    .replace(/[?!.]+$/g, "").replace(/\s+/g, " ").trim().slice(0, 120);
+}
+
+async function buscarResumoWikipedia(titulo, idioma = "pt") {
+  const base = idioma === "en" ? "https://en.wikipedia.org/w/api.php" : "https://pt.wikipedia.org/w/api.php";
+  const busca = await fetchJson(base + "?" + new URLSearchParams({
+    action: "query", list: "search", srsearch: titulo, srlimit: "5", format: "json", origin: "*"
+  }), 8000);
+  const resultados = Array.isArray(busca?.query?.search) ? busca.query.search : [];
+  if (!resultados.length) return null;
+  const alvo = norm(titulo);
+  const melhor = resultados.find(x => x && typeof x.title === "string" &&
+    (norm(x.title).includes(alvo) || alvo.includes(norm(x.title)))) || resultados[0];
+  if (!melhor?.title) return null;
+
+  const detalhe = await fetchJson(base + "?" + new URLSearchParams({
+    action: "query", prop: "extracts", exintro: "1", explaintext: "1",
+    exsentences: "6", titles: melhor.title, format: "json", origin: "*"
+  }), 8000);
+  const paginas = detalhe?.query?.pages ? Object.values(detalhe.query.pages) : [];
+  const pagina = paginas.find(x => x && typeof x.extract === "string" && x.extract.trim());
+  if (!pagina) return null;
+  const resumo = pagina.extract.replace(/\s+/g, " ").trim().slice(0, 1300);
+  if (resumo.length < 50) return null;
+  return {
+    titulo: melhor.title, resumo,
+    url: "https://" + (idioma === "en" ? "en" : "pt") + ".wikipedia.org/wiki/" + encodeURIComponent(melhor.title.replace(/ /g, "_")),
+    idioma
+  };
+}
+
+async function buscarSerieTVmaze(titulo) {
+  const dados = await fetchJson("https://api.tvmaze.com/search/shows?q=" + encodeURIComponent(titulo), 8000);
+  if (!Array.isArray(dados)) return [];
+  return dados.filter(x => x?.show?.name).slice(0, 5).map(x => ({
+    titulo: String(x.show.name).slice(0, 120),
+    ano: String(x.show.premiered || "").slice(0, 4),
+    resumo: String(x.show.summary || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 600),
+    url: urlHttpSegura(x.show.url),
+    fonte: "TVmaze"
+  }));
+}
+
+function ehPedidoPesquisaFilme(raw) {
+  const s = String(raw || "").trim();
+  return /\b(?:filme|filmes|s[eé]rie|s[eé]ries|seriado)\b/i.test(s) &&
+    /\b(?:sobre|qual|quem|elenco|ator|atriz|diretor|sinopse|hist[oó]ria|lan[cç]ou|lan[cç]amento|ano|final|explicado|trailer|onde assistir|pesquise|pesquisa|buscar|busque|procure|informa[cç][oõ]es|me fale|me conta|me explique)\b/i.test(s) &&
+    !/\b(?:baixar|download|torrent|arquivo)\b/i.test(s);
+}
+
+async function pesquisarFilmeOuSerie(raw) {
+  const titulo = extrairTituloConsultaMidia(raw);
+  if (titulo.length < 2) return {
+    texto: "🎬 Qual é o nome do filme ou da série? Se souber, diga também o ano para diferenciar títulos parecidos.",
+    origem: "🎬 pesquisa multi-fontes"
+  };
+
+  const fontes = [];
+  // Tenta português e inglês; se a primeira fonte não responder, segue para a próxima.
+  let wiki = await buscarResumoWikipedia(titulo, "pt");
+  if (wiki) fontes.push(wiki);
+  if (!wiki) {
+    wiki = await buscarResumoWikipedia(titulo, "en");
+    if (wiki) fontes.push(wiki);
+  }
+  const series = await buscarSerieTVmaze(titulo);
+  const links = [
+    "[IMDb — ficha, elenco e avaliações](https://www.imdb.com/find/?q=" + encodeURIComponent(titulo) + ")",
+    "[JustWatch Brasil — onde assistir](https://www.justwatch.com/br/busca?q=" + encodeURIComponent(titulo) + ")",
+    "[YouTube — trailers e vídeos](https://www.youtube.com/results?search_query=" + encodeURIComponent(titulo + " trailer oficial") + ")",
+    "[TMDB — pesquisar título](https://www.themoviedb.org/search?query=" + encodeURIComponent(titulo) + ")",
+    "[Google — outras fontes](https://www.google.com/search?q=" + encodeURIComponent(titulo + " filme série elenco sinopse") + ")",
+    "[Bing — outras fontes](https://www.bing.com/search?q=" + encodeURIComponent(titulo + " filme série elenco sinopse") + ")"
+  ];
+
+  const partes = [];
+  if (wiki) partes.push("🎬 **" + wiki.titulo + "**\n" + wiki.resumo + "\nFonte: [Wikipedia (" + (wiki.idioma === "pt" ? "português" : "inglês") + ")](" + wiki.url + ")");
+  if (series.length) {
+    partes.push("📺 **Resultados de séries no TVmaze:**\n" + series.map((x, i) =>
+      (i + 1) + ". **" + x.titulo + "**" + (x.ano ? " (" + x.ano + ")" : "") +
+      (x.resumo ? "\n   " + x.resumo : "") + (x.url ? "\n   [Ficha TVmaze](" + x.url + ")" : "")
+    ).join("\n"));
+  }
+  if (!partes.length) {
+    partes.push("Não consegui confirmar uma ficha confiável para **“" + titulo + "”** nas fontes consultadas agora. Não vou inventar sinopse, elenco, ano ou disponibilidade.");
+  }
+  partes.push("🔎 **Continuar pesquisando em outras fontes:**\n" + links.map((x, i) => (i + 1) + ". " + x).join("\n"));
+  partes.push("ℹ️ A disponibilidade em streaming muda por país e data. Confira no JustWatch antes de considerar um serviço como confirmado.");
+
+  return {
+    texto: partes.join("\n\n"),
+    origem: "🎬 pesquisa multi-fontes (Wikipedia, TVmaze e buscadores)",
+    ultimoTema: "filme ou série " + titulo
+  };
+}
+
 const FILMES_COMERCIAIS_RE = /\b(vingadores|avengers|homem aranha|spider man|batman|superman|avatar|titanic|deadpool|divertida mente|moana|frozen|harry potter|velozes e furiosos|john wick|interestelar|barbie|oppenheimer|coringa|joker|pantera negra|guardioes da galaxia|duna|wicked|gladiador|marvel|disney)\b/;
 
 async function tratarPedidoMidiaBaixar(t, raw, opts = {}) {
@@ -972,9 +1096,7 @@ async function tratarPedidoMidiaBaixar(t, raw, opts = {}) {
 
   const ehFilme = tipo === "filme";
   if (ehFilme && !termoBruto) return { texto: "🎬 Qual filme você procura? Para clássicos em domínio público peça ex.: `baixar filme chaplin`.", origem: "🎬 filmes" };
-  if (ehFilme && FILMES_COMERCIAIS_RE.test(norm(termoBruto))) {
-    return { texto: "🎬 **“" + termoBruto + "”** é protegido por direitos autorais — disponível oficialmente em **Disney+**, **Netflix**, **Prime Video**, **Max** ou **YouTube Filmes**.", origem: "🎬 filmes" };
-  }
+  // Não presumir disponibilidade de streaming: ela varia por país e data.
 
   const buscaVid = termoBruto || "natureza espaco";
   const res100 = await buscarVideos100Fieis(buscaVid, { ...opts, limite: 100, clones: 8 });
@@ -989,7 +1111,17 @@ async function tratarPedidoMidiaBaixar(t, raw, opts = {}) {
       origem: ehFilme ? "🎬 filmes & vídeos" : "🎥 vídeos multi-sites"
     };
   }
-  return { texto: (ehFilme ? "🎬" : "🎥") + " Não encontrei vídeos fiéis ao tema **“" + buscaVid + "”** no momento.", origem: ehFilme ? "🎬 filmes" : "🎥 vídeos" };
+  if (ehFilme) {
+    const q = encodeURIComponent(buscaVid);
+    return {
+      texto: "🎬 Não encontrei uma cópia livre e legal de **“" + buscaVid + "”** nos acervos pesquisados. Não vou indicar cópias não autorizadas nem afirmar disponibilidade sem confirmar. Consulte:\n\n" +
+        "1. [JustWatch Brasil — onde assistir](https://www.justwatch.com/br/busca?q=" + q + ")\n" +
+        "2. [IMDb — ficha e elenco](https://www.imdb.com/find/?q=" + q + ")\n" +
+        "3. [YouTube — trailers oficiais](https://www.youtube.com/results?search_query=" + encodeURIComponent(buscaVid + " trailer oficial") + ")",
+      origem: "🎬 pesquisa legal de filmes"
+    };
+  }
+  return { texto: "🎥 Não encontrei vídeos fiéis ao tema **“" + buscaVid + "”** nas fontes consultadas. Tente [YouTube](https://www.youtube.com/results?search_query=" + encodeURIComponent(buscaVid) + "), [Dailymotion](https://www.dailymotion.com/search/" + encodeURIComponent(buscaVid) + ") ou [Bing Vídeos](https://www.bing.com/videos/search?q=" + encodeURIComponent(buscaVid) + ").", origem: "🎥 vídeos multi-sites" };
 }
 
 async function handle(raw, opts = {}) {
@@ -1000,6 +1132,8 @@ async function handle(raw, opts = {}) {
 
   const gh = await tratarPedidoGitHub(s, t);
   if (gh) return gh;
+
+  if (ehPedidoPesquisaFilme(s)) return await pesquisarFilmeOuSerie(s);
 
   const yt = await tratarPedidoYouTube(s, t, opts);
   if (yt) return yt;
@@ -1017,5 +1151,8 @@ export const BuscadorMidiaGithub = {
   tratarPedidoGitHub,
   tratarPedidoYouTube,
   tratarPedidoMidiaBaixar,
+  pesquisarFilmeOuSerie,
+  buscarResumoWikipedia,
+  buscarSerieTVmaze,
   injetarCardsMidiaNoChat
 };
