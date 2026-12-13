@@ -2,17 +2,17 @@
  * Todos os imports alinhados em ?v=80, incluindo #50 auto_reparo.js e #51 raciocinio_ia.js.
  */
 
-import { AutoGuard } from "./autoguard.js?v=80";
-import { Intelligence } from "./intelligence.js?v=80";
-import { Personality } from "./personality.js?v=80";
-import { Creativity } from "./creativity.js?v=80";
-import { Planning } from "./planning.js?v=80";
-import { Security } from "./security.js?v=80";
-import { Units } from "./units.js?v=80";
-import { Finance } from "./finance.js?v=80";
-import { Science } from "./science.js?v=80";
-import { Education } from "./education.js?v=80";
-import { Automation } from "./automation.js?v=80";
+import { AutoGuard } from "./autoguard.js?v=84";
+import { Intelligence } from "./intelligence.js?v=84";
+import { Personality } from "./personality.js?v=84";
+import { Creativity } from "./creativity.js?v=84";
+import { Planning } from "./planning.js?v=84";
+import { Security } from "./security.js?v=84";
+import { Units } from "./units.js?v=84";
+import { Finance } from "./finance.js?v=84";
+import { Science } from "./science.js?v=84";
+import { Education } from "./education.js?v=84";
+import { Automation } from "./automation.js?v=84";
 
 let utilHandle = null;
 let convTextoHandle = null;
@@ -28,18 +28,18 @@ let raciocinioCmd = null;
 let aprendizadoHandle = null;
 
 const prontoModulos = Promise.allSettled([
-  import("./utilidades.js?v=80").then(m => { if (m?.Utilidades?.handle) utilHandle = m.Utilidades.handle; }),
-  import("./conversor_texto.js?v=80").then(m => { if (m?.ConversorTexto?.handle) convTextoHandle = m.ConversorTexto.handle; }),
-  import("./saude_bemestar.js?v=80").then(m => { if (m?.SaudeBemEstar?.handle) saudeHandle = m.SaudeBemEstar.handle; }),
-  import("./estudos.js?v=80").then(m => { if (m?.Estudos?.handle) estudosHandle = m.Estudos.handle; }),
-  import("./dev_ferramentas.js?v=80").then(m => { if (m?.DevFerramentas?.handle) devHandle = m.DevFerramentas.handle; }),
-  import("./devstudio.js?v=1").then(m => { if (m?.DevStudio?.handle) devStudioHandle = m.DevStudio.handle; }),
-  import("./programacao_termux.js?v=80").then(m => { if (m?.ProgramacaoTermux?.handle) progTermuxHandle = m.ProgramacaoTermux.handle; }),
-  import("./saberes_pro.js?v=80").then(m => { if (m?.SaberesPro?.handle) saberesProHandle = m.SaberesPro.handle; }),
-  import("./praticas.js?v=80").then(m => { if (m?.Praticas?.handle) praticasHandle = m.Praticas.handle; }),
-  import("./auto_reparo.js?v=80").then(m => { if (m?.AutoReparo?.comando) autoReparoCmd = m.AutoReparo.comando; }),
-  import("./raciocinio_ia.js?v=80").then(m => { if (m?.RaciocinioIA?.comando) raciocinioCmd = m.RaciocinioIA.comando; }),
-  import("./aprendizado.js?v=82").then(m => { if (m?.Aprendizado?.handle) aprendizadoHandle = m.Aprendizado.handle; })
+  import("./utilidades.js?v=84").then(m => { if (m?.Utilidades?.handle) utilHandle = m.Utilidades.handle; }),
+  import("./conversor_texto.js?v=84").then(m => { if (m?.ConversorTexto?.handle) convTextoHandle = m.ConversorTexto.handle; }),
+  import("./saude_bemestar.js?v=84").then(m => { if (m?.SaudeBemEstar?.handle) saudeHandle = m.SaudeBemEstar.handle; }),
+  import("./estudos.js?v=84").then(m => { if (m?.Estudos?.handle) estudosHandle = m.Estudos.handle; }),
+  import("./dev_ferramentas.js?v=84").then(m => { if (m?.DevFerramentas?.handle) devHandle = m.DevFerramentas.handle; }),
+  import("./devstudio.js?v=84").then(m => { if (m?.DevStudio?.handle) devStudioHandle = m.DevStudio.handle; }),
+  import("./programacao_termux.js?v=84").then(m => { if (m?.ProgramacaoTermux?.handle) progTermuxHandle = m.ProgramacaoTermux.handle; }),
+  import("./saberes_pro.js?v=84").then(m => { if (m?.SaberesPro?.handle) saberesProHandle = m.SaberesPro.handle; }),
+  import("./praticas.js?v=84").then(m => { if (m?.Praticas?.handle) praticasHandle = m.Praticas.handle; }),
+  import("./auto_reparo.js?v=84").then(m => { if (m?.AutoReparo?.comando) autoReparoCmd = m.AutoReparo.comando; }),
+  import("./raciocinio_ia.js?v=84").then(m => { if (m?.RaciocinioIA?.comando) raciocinioCmd = m.RaciocinioIA.comando; }),
+  import("./aprendizado.js?v=84").then(m => { if (m?.Aprendizado?.handle) aprendizadoHandle = m.Aprendizado.handle; })
 ]);
 
 await prontoModulos;
