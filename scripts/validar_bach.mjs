@@ -8,6 +8,13 @@ const IGNORAR = new Set([".git", "node_modules", ".next", "dist", "build"]);
 const erros = [];
 const avisos = [];
 let arquivosJS = 0, arquivosJSON = 0, scriptsHTML = 0, importsLocais = 0;
+const versoesCacheModulo = new Set();
+
+function registrarVersoesCache(codigo) {
+  const regex = /(["'])((?:\.{1,2}\/)[^"'\r\n]*?\.(?:js|mjs)\?v=(\d+))\1/g;
+  for (const match of codigo.matchAll(regex)) versoesCacheModulo.add(match[3]);
+}
+
 
 function listar(dir) {
   const saida = [];
@@ -50,6 +57,7 @@ for (const arquivo of todos) {
   if (/\.(?:js|mjs|cjs)$/.test(arquivo)) {
     arquivosJS++;
     const codigo = fs.readFileSync(arquivo, "utf8");
+    registrarVersoesCache(codigo);
     checarSintaxe(codigo, relativo);
     checarImports(codigo, arquivo);
   } else if (/\.json$/i.test(arquivo)) {
@@ -58,6 +66,7 @@ for (const arquivo of todos) {
     catch (e) { erros.push(relativo + ": JSON inválido: " + e.message); }
   } else if (/\.html?$/i.test(arquivo)) {
     const html = fs.readFileSync(arquivo, "utf8");
+    registrarVersoesCache(html);
     const tags = /^\s*<script\b([^>]*)>([\s\S]*?)^\s*<\/script\s*>/gim;
     for (const m of html.matchAll(tags)) {
       if (/\bsrc\s*=/.test(m[1])) continue;
@@ -69,6 +78,14 @@ for (const arquivo of todos) {
       checarImports(m[2], arquivo);
     }
   }
+}
+
+if (versoesCacheModulo.size > 1) {
+  erros.push("Versões de cache ESM divergentes: " + [...versoesCacheModulo].sort().join(", ") + ". Use uma única versão para módulos locais.");
+} else if (versoesCacheModulo.size === 1) {
+  console.log("Cache ESM local padronizado: v" + [...versoesCacheModulo][0]);
+} else {
+  avisos.push("Nenhuma versão explícita ?v= encontrada em imports locais; verifique a estratégia de cache.");
 }
 
 for (const essencial of ["index.html", "registry.js", "brain.js", "mente.js", "llm.js", "programacao_termux.js"]) {
