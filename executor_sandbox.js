@@ -1,4 +1,5 @@
-/* BACH AI 7.9 — Executor Seguro de Scripts & Preview de Apps (Sandbox Blindado)
+/* BACH AI 7.9 — Executor de Scripts e Preview em iframe isolado por origem.
+ * Limite importante: não é sandbox de sistema operacional; código síncrono infinito pode travar a aba.
  * - Não captura "abrir" solto nem "abrir arquivo.js" (só abre preview/app/script quando explícito).
  * - Aceita "/preview", "quero testar", "testar", "testa pra mim" para abrir HTML ou rodar JS.
  */
@@ -257,11 +258,12 @@ async function executar(raw, ctx = {}) {
 
   if (!codigo) {
     return {
-      texto: "▶️ **Executor Seguro (Sandbox):**\n" +
-        "Cole o código depois do comando para rodar ao vivo:\n" +
-        "• `/executar console.log(2 + 2)` — roda JavaScript isolado\n" +
-        "• `/preview <h1>Oi!</h1>` — abre HTML/CSS/JS na tela (ou digite `/preview` / `quero testar` depois de eu gerar um código HTML!)\n" +
-        "• Ou peça um app (ex.: `/app pomodoro`) que já abro funcionando."
+      texto: "▶️ **Executor JavaScript em iframe isolado:**\n" +
+        "Cole o código depois do comando para testar:\n" +
+        "• `/executar console.log(2 + 2)` — roda JavaScript em iframe sem acesso direto ao DOM principal e com rede bloqueada pela política do iframe\n" +
+        "• `/preview <h1>Oi!</h1>` — abre HTML/CSS/JS em preview isolado\n" +
+        "• Ou peça um app (ex.: `/app pomodoro`) para abrir o preview.\n\n" +
+        "⚠️ Isto não é isolamento de sistema operacional. Código desconhecido pode travar a aba; o limite de tempo não consegue interromper com garantia um loop síncrono infinito. Não execute código de origem não confiável."
     };
   }
 
@@ -274,7 +276,7 @@ async function executar(raw, ctx = {}) {
 
   if (codigo.length > MAX_CODE_CHARS) {
     return {
-      texto: "⚠️ Esse código passa do limite seguro de 150 KB para execução no sandbox."
+      texto: "⚠️ Esse código passa do limite de 150 KB para execução no iframe."
     };
   }
 
@@ -295,7 +297,7 @@ async function executar(raw, ctx = {}) {
 
   if (ehHTML(codigo) || (pediuPreviewExplicito && !pareceModuloOuScriptJS(codigo))) {
     return {
-      texto: "▶️ **App HTML/CSS/JS iniciado no Preview Isolado!** Teste direto abaixo ou toque em **⛶ Tela cheia**.",
+      texto: "▶️ **Preview HTML/CSS/JS aberto em iframe isolado.** Teste direto abaixo ou toque em **⛶ Tela cheia**.\n\n⚠️ O preview não é uma sandbox de sistema operacional; não use código desconhecido como se fosse seguro.",
       previewHtml: codigo,
       previewTitle: "▶️ App em execução (Sandbox)"
     };
@@ -324,7 +326,7 @@ async function executar(raw, ctx = {}) {
   if (!saida.length) saida.push("✅ Código executado sem erros (nenhum `console.log` ou retorno exibido).");
 
   return {
-    texto: "▶️ **Script JavaScript executado com sucesso** (" + res.ms + " ms):\n\n" + saida.join("\n\n")
+    texto: "▶️ **Script JavaScript executado no iframe** (" + res.ms + " ms):\n\n" + saida.join("\n\n") + "\n\n⚠️ Isolamento de navegador não equivale a sandbox de sistema operacional; loops síncronos podem travar a aba."
   };
 }
 
