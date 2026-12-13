@@ -110,4 +110,27 @@ assert.equal(botao.textContent, "🔊 Ouvir");
 synthesizer.speak = speakOriginal;
 
 Voz.parar();
-console.log("OK: desbloqueio real, fila longa, eventos duplicados, falha de síntese, cancelamento e callbacks tardios do TTS.");
+
+// Uma sessão independente verifica o cancelamento enquanto o desbloqueio ainda está pendente.
+const { Voz: VozCancelamento } = await import("../voz.js?test=unlock-cancel");
+const inicioCancelamento = synthesizer.utterances.length;
+VozCancelamento.desbloquear();
+assert.equal(VozCancelamento.getStats().unlocking, true);
+const desbloqueioAntigo = synthesizer.utterances.at(-1);
+VozCancelamento.parar();
+assert.equal(VozCancelamento.getStats().unlocking, false, "Cancelar deve limpar o estado pendente de desbloqueio.");
+assert.equal(VozCancelamento.getStats().unlocked, false);
+const aposCancelarDesbloqueio = synthesizer.utterances.length;
+desbloqueioAntigo.onstart?.();
+desbloqueioAntigo.onend?.();
+desbloqueioAntigo.onerror?.({ error: "late-unlock-event" });
+assert.equal(VozCancelamento.getStats().unlocked, false, "Eventos atrasados não podem desbloquear uma sessão cancelada.");
+assert.equal(synthesizer.utterances.length, aposCancelarDesbloqueio);
+VozCancelamento.desbloquear();
+assert.equal(synthesizer.utterances.length, inicioCancelamento + 2, "Um novo desbloqueio deve funcionar depois do cancelamento.");
+synthesizer.utterances.at(-1).onstart?.();
+assert.equal(VozCancelamento.getStats().unlocked, true);
+assert.equal(VozCancelamento.getStats().unlocking, false);
+VozCancelamento.parar();
+
+console.log("OK: desbloqueio real, fila longa, eventos duplicados, falha de síntese, cancelamento, timeouts e callbacks tardios do TTS.");
