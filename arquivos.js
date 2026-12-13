@@ -505,7 +505,12 @@ export function formatarTextoPDF(nome, paginas, totalPaginas, limitePaginas, max
   const aviso = totalPaginas > limitePaginas
     ? "\n\n[Leitura limitada às primeiras " + limitePaginas + " páginas de " + totalPaginas + ".]"
     : "";
-  return ("Documento PDF: " + String(nome || "documento.pdf") + "\n\n" + blocos.join("\n\n")).slice(0, maxChars) + aviso;
+  const limite = Number.isFinite(Number(maxChars)) ? Math.max(0, Math.floor(Number(maxChars))) : MAX_ARQUIVO_CHARS;
+  if (!limite) return "";
+  const base = "Documento PDF: " + String(nome || "documento.pdf") + "\n\n" + blocos.join("\n\n");
+  if (!aviso) return base.slice(0, limite);
+  if (aviso.length >= limite) return aviso.slice(0, limite);
+  return base.slice(0, limite - aviso.length) + aviso;
 }
 
 async function lerPDF(file, passo = () => {}) {
