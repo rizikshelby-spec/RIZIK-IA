@@ -443,3 +443,9 @@ SEGUNDA CORREÇÃO DO TESTE DEVSTUDIO
 - O scanner estático também detectou o fragmento "./" construído dentro da string de teste, mesmo sem existir um import real no próprio teste.
 - O fixture agora monta o specifier via JSON.stringify("." + "/" + "missing.js"), evitando que o scanner interprete o fixture como dependência do script de teste.
 - O cenário funcional continua verificando um import ausente no arquivo simulado.
+
+
+CORREÇÃO DO RESOLVEDOR DE IMPORTS DO DEVSTUDIO
+- O teste funcional encontrou um defeito real: o validador de caminhos rejeitava o segmento "." mesmo quando o import "./arquivo.js" era relativo e seguro.
+- O resolvedor agora remove somente o prefixo "./" antes de validar e verificar o caminho no inventário.
+- Caminhos absolutos e traversal ".." continuam rejeitados.
