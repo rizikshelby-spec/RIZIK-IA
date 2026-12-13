@@ -265,3 +265,12 @@ Limite importante: esta etapa é um adaptador determinístico, não um LLM gener
 - Relatório de rejeição guarda somente SHA-256 do ID, não o identificador bruto.
 - Hashes do corpus e de cada partição incluem texto, IDs, origem, licença, idioma e URL, permitindo detectar alteração de proveniência.
 - Saída criada em diretório temporário e publicada por rename atômico; diretórios já existentes são recusados para impedir sobrescrita acidental.
+
+
+## Tokenização do corpus sem vazamento de validação/teste
+- Adicionado \`scripts/tokenizar_corpus_bach.mjs\`.
+- O BPE é ajustado exclusivamente em uma amostra determinística da partição \`train\`, agrupada por documento e limitada em bytes.
+- Validação e teste são apenas codificados com o tokenizer já ajustado; nunca participam do treino de merges.
+- São gerados tokenizer versionado, três arquivos JSONL de IDs de token e manifesto com hashes, tamanho do vocabulário, documentos usados para ajuste e contagem de tokens por partição.
+- Saída atômica e sem sobrescrita.
+- Novo teste confere round-trip de cada split, determinismo e separação entre ajuste e avaliação.
