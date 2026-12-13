@@ -10,7 +10,7 @@ const KEY = "rizik_brain_v1";
 const KEY_SESSION = "bach_session_state_v1";
 const PROIBIDAS = new Set(["__proto__", "constructor", "prototype"]);
 const LIMITES_MEMORIA = Object.freeze({
-  factos: 200, chave: 80, valor: 400, exemplos: 2000,
+  jsonChars: 650000, factos: 200, chave: 80, valor: 400, exemplos: 2000,
   pergunta: 400, resposta: 2500, exemplosTexto: 300000, sinonimos: 500,
   notas: 500, nota: 300, topicos: 300, topico: 80,
   listaPerfil: 50, itemPerfil: 80, backupChars: 500000
@@ -300,9 +300,16 @@ function resetSessionState() {
 
 function save() {
   try {
-    localStorage.setItem(KEY, JSON.stringify(data));
+    const serial = JSON.stringify(data);
+    if (serial.length > LIMITES_MEMORIA.jsonChars) {
+      console.warn("Memória não salva: limite total de armazenamento atingido.");
+      return false;
+    }
+    localStorage.setItem(KEY, serial);
+    return true;
   } catch (e) {
-    console.warn("Erro ao salvar:", e);
+    console.warn("Erro ao salvar memória:", e);
+    return false;
   }
 }
 
@@ -371,11 +378,14 @@ function lev(a, b) {
 
 function similarity(a, b) {
   if (!a || !b) return 0;
-  const ratio = 1 - lev(a, b) / Math.max(a.length, b.length);
-  const A = new Set(a.split(" ").map(stemPt));
-  const B = new Set(b.split(" ").map(stemPt));
+  const A = new Set(a.split(" ").map(stemPt).filter(Boolean));
+  const B = new Set(b.split(" ").map(stemPt).filter(Boolean));
   const inter = [...A].filter(w => B.has(w)).length;
-  const jac = inter / new Set([...A, ...B]).size;
+  const uniao = new Set([...A, ...B]).size;
+  const jac = uniao ? inter / uniao : 0;
+  const maior = Math.max(a.length, b.length);
+  if (maior > 120) return jac * 0.92;
+  const ratio = 1 - lev(a, b) / maior;
   return Math.max(ratio, jac * 0.92);
 }
 
@@ -482,20 +492,27 @@ function learnSynonym(from, to) {
   const a = normalize(from).replace(/\s+/g, "");
   const b = normalize(to);
   if (!a || !b || b.includes(" ") || a.length > 40 || b.length > 40 || PROIBIDAS.has(a) || PROIBIDAS.has(b) || ehDadoSensivel(from) || ehDadoSensivel(to)) return false;
+  const antigo = Object.hasOwn(data.synonyms, a) ? data.synonyms[a] : undefined;
+  const removeu = [];
   if (!Object.hasOwn(data.synonyms, a) && Object.keys(data.synonyms).length >= LIMITES_MEMORIA.sinonimos) {
     const maisAntigo = Object.keys(data.synonyms)[0];
-    if (maisAntigo) delete data.synonyms[maisAntigo];
+    if (maisAntigo) { removeu.push([maisAntigo, data.synonyms[maisAntigo]]); delete data.synonyms[maisAntigo]; }
   }
   data.synonyms[a] = b;
-  save();
+  if (!save()) {
+    if (antigo === undefined) delete data.synonyms[a]; else data.synonyms[a] = antigo;
+    for (const [chave, valor] of removeu) data.synonyms[chave] = valor;
+    return false;
+  }
   return true;
 }
 function forget(q) {
   const key = applySyn(q);
-  const n = data.examples.length;
+  const anteriores = data.examples;
   data.examples = data.examples.filter(x => applySyn(x.question) !== key);
-  save();
-  return n - data.examples.length;
+  const removidos = anteriores.length - data.examples.length;
+  if (removidos && !save()) { data.examples = anteriores; return -1; }
+  return removidos;
 }
 
 function remember(k, v, source = "user_explicit") {
@@ -509,10 +526,13 @@ function remember(k, v, source = "user_explicit") {
   } else if (typeof valor !== "number" && typeof valor !== "boolean") return false;
   else if (typeof valor === "number" && !Number.isFinite(valor)) return false;
 
-  const existe = Object.hasOwn(data.facts, key);
-  const revisado = existe && JSON.stringify(data.facts[key]) !== JSON.stringify(valor);
-  if (!existe && Object.keys(data.facts).length >= LIMITES_MEMORIA.factos) {
+  const tinha = Object.hasOwn(data.facts, key);
+  const valorAnterior = data.facts[key], metaAnterior = data.factMeta[key];
+  const removido = [];
+  const revisado = tinha && JSON.stringify(valorAnterior) !== JSON.stringify(valor);
+  if (!tinha && Object.keys(data.facts).length >= LIMITES_MEMORIA.factos) {
     const chaveAntiga = Object.keys(data.facts)[0];
+    removido.push([chaveAntiga, data.facts[chaveAntiga], data.factMeta[chaveAntiga]]);
     delete data.facts[chaveAntiga];
     delete data.factMeta[chaveAntiga];
   }
@@ -522,7 +542,15 @@ function remember(k, v, source = "user_explicit") {
     updatedAt: Date.now(),
     revised: Boolean(revisado)
   };
-  save();
+  if (!save()) {
+    if (tinha) { data.facts[key] = valorAnterior; data.factMeta[key] = metaAnterior; }
+    else { delete data.facts[key]; delete data.factMeta[key]; }
+    for (const [chave, antigo, meta] of removido) {
+      data.facts[chave] = antigo;
+      if (meta) data.factMeta[chave] = meta;
+    }
+    return false;
+  }
   return true;
 }
 
@@ -548,10 +576,9 @@ function logTopic(topic) {
   if (typeof topic !== "string") return false;
   const clean = textoMemoriaSeguro(topic, LIMITES_MEMORIA.topico);
   if (!clean || clean.length < 2) return false;
-  data.topics = data.topics.filter(x => normalize(x.topic) !== normalize(clean));
-  data.topics.push({ topic: clean, at: Date.now() });
-  data.topics = data.topics.slice(-LIMITES_MEMORIA.topicos);
-  save();
+  const anteriores = data.topics;
+  data.topics = [...data.topics.filter(x => normalize(x.topic) !== normalize(clean)), { topic: clean, at: Date.now() }].slice(-LIMITES_MEMORIA.topicos);
+  if (!save()) { data.topics = anteriores; return false; }
   return true;
 }
 
@@ -580,7 +607,7 @@ function getStats() {
 }
 
 function searchMemory(query) {
-  if (ehDadoSensivel(query)) return [];
+  if (typeof query !== "string" || query.length > 500 || ehDadoSensivel(query)) return [];
   const q = applySyn(query);
   if (!q || q.length < 3) return [];
   const resultados = [];
@@ -748,9 +775,10 @@ function pushUnique(arr, val, max = 50) {
   if (!v || v.length < 2) return false;
   if (!v || ehDadoSensivel(v)) return false;
   if (!arr.some(x => normalize(x) === normalize(v))) {
+    const anteriores = [...arr];
     arr.push(v);
     if (arr.length > max) arr.shift();
-    save();
+    if (!save()) { arr.splice(0, arr.length, ...anteriores); return false; }
     return true;
   }
   return false;
