@@ -7,7 +7,7 @@ Este diretório contém o primeiro treinador de um modelo de linguagem próprio 
 - Tokenização por caracteres aprendida exclusivamente a partir do corpus fornecido.
 - Predição do próximo caractere (cross-entropy / teacher forcing).
 - AdamW, clipping de gradiente e seleção do melhor checkpoint por perda de validação.
-- Separação de documentos inteiros entre treino e validação para reduzir vazamento.
+- Separação de documentos inteiros em treino, validação e teste independente para reduzir vazamento e medir generalização.
 
 ## O que ainda NÃO é
 O treinador não produz, sozinho, uma IA comparável a modelos grandes. Um modelo pequeno e treinado com poucos textos aprende padrões limitados. O checkpoint só deve ser integrado ao chat depois de avaliações independentes e de um runtime de inferência compatível.
