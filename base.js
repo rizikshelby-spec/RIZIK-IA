@@ -1,11 +1,12 @@
 /* BACH AI 7.9 — base de dados, backup completo e exportador .txt alinhado (ADM Blindado).
- * Exporta memórias, conversas, arquivos e o código de todos os 56 módulos.
+ * Exporta memórias, conversas, arquivos e o código de todos os 57 módulos.
  * Segurança: chaves secretas, hashes ADM e configurações sensíveis nunca são exportadas
  * nem podem ser sobrescritas na importação; proteção contra Prototype Pollution.
  */
 
 export const ARQUIVOS = [
   ["index.html", "Interface limpa, temas BACH, esfera animada, painel de erros ADM e chat"],
+  ["bach_explorar.html", "Área de exploração BACH: vídeos, jogos, TikTok, conhecimento, tecnologia e programação"],
   ["brain.js", "Cérebro, memória de longo prazo, estado situacional da conversa, humor e aprendizado"],
   ["mente.js", "Contexto, jogos, inspeção de módulos, criação de apps e pastas"],
   ["cerebro_avancado.js", "NLU, citação inteligente, respostas sem marcação, comparação de sites e escrita"],
