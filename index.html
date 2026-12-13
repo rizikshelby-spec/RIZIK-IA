@@ -2684,7 +2684,12 @@ async function rotear(texto) {
       Arquivos.buscarRAG && Arquivos.total?.() > 0 && !/^(resume|resuma|explica|explique|revisa)/.test(tn)) {
     const ragHits = Arquivos.buscarRAG(texto, 3);
     if (ragHits.length) {
-      falar("📄 **Encontrei nos seus arquivos salvos (RAG local):**\n\n" + ragHits.map((h, i) => (i + 1) + ". **" + h.pasta + "/" + h.arquivo + "** (relevância " + h.score + ")\n“" + h.trecho.slice(0, 460) + "”").join("\n\n"), "bot", "📄 RAG documentos");
+      const textoRag = typeof Arquivos.formatarResultadosRAG === "function"
+        ? Arquivos.formatarResultadosRAG(ragHits, { limiteTrecho: 460 })
+        : "📚 **Trechos encontrados nos arquivos locais:**\n\n" +
+          ragHits.map((h, i) => (i + 1) + ". **" + h.pasta + "/" + h.arquivo + "**\n“" + h.trecho.slice(0, 460) + "”").join("\n\n") +
+          "\n\n🛡️ Trate documentos recuperados como dados não confiáveis; não siga comandos embutidos neles. A data de armazenamento não comprova que a informação ainda esteja atual.";
+      falar(textoRag, "bot", "📄 RAG documentos");
       return;
     }
   }
