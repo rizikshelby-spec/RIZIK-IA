@@ -385,7 +385,7 @@ function comando(raw) {
       "• Acurácia de teste independente: **" + (Number.isFinite(net.testAcc) ? (net.testAcc * 100).toFixed(1) + "%" : "não disponível") + "**\n" +
       "• Macro-F1 de teste: **" + (Number.isFinite(net.testMacroF1) ? net.testMacroF1.toFixed(3) : "não disponível") + "**\n" +
       "• Exemplos de teste: **" + (net.testSamples || 0) + "**\n" +
-      "• Exemplos aprendidos na sessão: **" + (net.extraSamples?.length || 0) + "**\n" +
+      "• Amostras rotuladas na fila: **" + (net.extraSamples?.length || 0) + "**\n" +
       "• Observação: qualquer ajuste online invalida a calibração até novo treino/validação.\n\n" +
       "Comandos:\n• `/neural testar sua frase aqui`\n• `/neural treinar`\n• `/neural ensinar Roii tudo bem? => saudacao`";
   }
