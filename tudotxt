@@ -2010,3 +2010,22 @@ VALIDAÇÃO
 - A suíte inclui recarga, backup antigo, portabilidade de tombstones, reintrodução explícita, limite de marcadores e falhas de quota.
 - Execuções GitHub Actions aprovadas em Node 24 e Node 26: runs 49085726878 (SHA 08b8e0fe70da69d9c9b1ece147ab10f1a19f114f) e 49085763978 (SHA 96969952bb3309b09281611626c76c307e49ca7d).
 - Esses resultados valem somente para os SHAs indicados. A validação do HEAD atual/commits posteriores precisa ser confirmada em uma nova execução antes de declarar o PR inteiro aprovado.
+
+
+CORREÇÃO PREVENTIVA — NOTAS LOCAIS TÊM PRIORIDADE SOBRE CÓPIAS ANTIGAS
+Data: 13/12/2026
+
+1. brain.js
+- A importação de backup usa adicionarNotaImportada(): se uma nota com o mesmo conteúdo já existe localmente como user_explicit ou legacy, uma cópia antiga do backup não substitui nem rebaixa sua proveniência.
+- Notas importadas têm origem imported_backup e timestamp preservado.
+- Ao atingir o limite de 500 notas, a importação só pode substituir uma nota importada; nunca remove uma nota local para abrir espaço.
+- Tombstones de exclusão continuam bloqueando notas antigas com timestamp anterior ou igual à exclusão.
+
+2. scripts/testar_memoria.mjs
+- O fixture de importação inclui uma cópia antiga da mesma nota explícita já existente neste dispositivo.
+- O teste exige que a nota permaneça com origem user_explicit, seja encontrada na memória e continue assim no localStorage após a importação.
+- Mantém testes de origem imported_backup para notas novas, dados legados e exclusões persistentes.
+
+VALIDAÇÃO
+- O commit desta correção precisa passar na matriz Node 24/26 antes de ser considerado aprovado.
+- Não há sincronização real entre dois navegadores/dispositivos nesta etapa; o cenário é simulado com storages independentes e backups JSON sintéticos.
