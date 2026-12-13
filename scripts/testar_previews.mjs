@@ -25,12 +25,13 @@ assert.equal(registry.reter(url), true, "O player modal deve reter uma referênc
 assert.equal(registry.varrer(() => false), 1, "A remoção do cartão deve ser detectada.");
 assert.deepEqual(registry.obterEstado(url), { referencias: 1, removido: true, revogado: false });
 assert.deepEqual(revogados, [], "A URL não pode ser revogada enquanto o modal usa o vídeo.");
+assert.equal(playerPreview.pausas, 1, "O elemento removido precisa parar imediatamente mesmo com URL retida pelo modal.");
+assert.equal(playerPreview.cargas, 1);
+assert.equal(playerPreview.srcRemovido, true, "O elemento antigo precisa soltar sua referência ao recurso.");
 assert.equal(registry.liberar(url), true, "Fechar o modal deve liberar a referência.");
 assert.equal(registry.obterEstado(url), null);
 assert.deepEqual(revogados, [url], "A URL deve ser revogada exatamente uma vez após o último uso.");
-assert.equal(playerPreview.pausas, 1);
-assert.equal(playerPreview.cargas, 1);
-assert.equal(playerPreview.srcRemovido, true);
+assert.equal(playerPreview.pausas, 1, "O elemento já limpo não deve ser pausado novamente.");
 assert.equal(registry.liberar(url), false, "Liberar uma URL já finalizada não pode provocar segunda revogação.");
 
 const urlSemModal = "blob:https://bach.local/image-2";
@@ -45,6 +46,7 @@ registry.registrar(urlComDuasReferencias, player);
 assert.equal(registry.reter(urlComDuasReferencias), true);
 assert.equal(registry.reter(urlComDuasReferencias), true);
 registry.marcarRemovido(urlComDuasReferencias);
+assert.equal(player.pausas, 1, "O preview removido deve parar mesmo se existirem duas referências do modal.");
 registry.liberar(urlComDuasReferencias);
 assert.equal(revogados.includes(urlComDuasReferencias), false, "Uma referência restante deve manter a URL viva.");
 registry.liberar(urlComDuasReferencias);
