@@ -1205,6 +1205,7 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
     } catch (e) { console.warn("web2", e); }
   }
 
+  progresso("🧪 Conferindo relevância, removendo duplicados e priorizando fontes úteis...");
   links = filtrar(links, qs, permiteAdulto, info.ehAtualidade ? anoAtual : "", info.ehPessoa, ehNaoEnciclopedico, info.ehTutorial);
   const webFontes = links.map(l => ({
     nome: l.titulo || host(l.url),
@@ -1225,6 +1226,7 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
     }));
   }
 
+  progresso("🧠 Cruzando informações de " + fontes.length + " fonte(s) e preparando uma resposta clara...");
   if (fontes.every(f => f.frases.length < 2) && !ehNaoEnciclopedico) {
     progresso("🌍 Consultando base internacional e traduzindo...");
     const enArt = await wikiENFallback(assunto);
