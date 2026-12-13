@@ -5,6 +5,9 @@
  */
 
 const KEY = "bach_arquivos_v1";
+const KEY_EXCLUSOES = "bach_arquivos_exclusoes_v1";
+const MAX_EXCLUSOES_PERSISTENTES = 2000;
+const CONFIRMACAO_EXCLUSAO_MS = 120000;
 const DB_NAME = "bach_rag_db_v1";
 const STORE_NAME = "arquivos";
 const PROIBIDAS = new Set(["__proto__", "constructor", "prototype"]);
@@ -77,7 +80,26 @@ function saveLS(lista) {
   } catch (e) { console.warn("LS arquivos:", e); }
 }
 
+function carregarExclusoes() {
+  try {
+    const dados = JSON.parse(localStorage.getItem(KEY_EXCLUSOES) || "[]");
+    return Array.isArray(dados)
+      ? dados.filter(id => typeof id === "string" && id.length > 0 && id.length <= 80).slice(-MAX_EXCLUSOES_PERSISTENTES)
+      : [];
+  } catch { return []; }
+}
+
+function salvarExclusoes(ids) {
+  try {
+    if (ids.size > MAX_EXCLUSOES_PERSISTENTES) return false;
+    localStorage.setItem(KEY_EXCLUSOES, JSON.stringify([...ids]));
+    return true;
+  } catch { return false; }
+}
+
 let cacheMemoria = loadLS();
+const idsApagadosLocal = new Set(carregarExclusoes());
+let exclusaoPendente = null;
 const idsApagadosLocal = new Set();
 let idbDisponivel = false;
 let dbPromise = null;
@@ -402,16 +424,60 @@ function comando(texto) {
     const conteudo = a.texto || a.resumo || "";
     return "📄 **" + a.nome + "** (" + a.pasta + " • " + conteudo.length + " caracteres completos)\n\n" + wrapCodeFence(conteudo, detectarLang(a));
   }
+  if (/^\/cancelar\s+apagar$/i.test(t)) {
+    const haviaPendente = Boolean(exclusaoPendente);
+    exclusaoPendente = null;
+    return haviaPendente ? "✅ Exclusão cancelada. O arquivo continua salvo." : "Não há exclusão pendente para cancelar.";
+  }
+
+  m = t.match(/^\/confirmar\s+apagar\s+(.+)$/i);
+  if (m) {
+    const pendente = exclusaoPendente;
+    if (!pendente) return "Não há exclusão pendente. Primeiro use \`/apagar nome_do_arquivo\`.";
+    if (Date.now() - pendente.solicitadoEm > CONFIRMACAO_EXCLUSAO_MS) {
+      exclusaoPendente = null;
+      return "A confirmação expirou. O arquivo continua salvo; solicite a exclusão novamente.";
+    }
+    if (normNome(m[1]) !== normNome(pendente.nome)) {
+      return "O nome não corresponde ao arquivo pendente. Para cancelar, use \`/cancelar apagar\`.";
+    }
+    const atual = obterTodos().find(x => String(x.id) === pendente.id);
+    if (!atual || normNome(atual.nome) !== normNome(pendente.nome)) {
+      exclusaoPendente = null;
+      return "O arquivo mudou ou não está mais disponível. Nenhum outro arquivo foi apagado.";
+    }
+    if (!idsApagadosLocal.has(pendente.id) && idsApagadosLocal.size >= MAX_EXCLUSOES_PERSISTENTES) {
+      return "Não consegui registrar a exclusão com segurança: o limite local de registros de exclusão foi atingido. Nenhum arquivo foi apagado.";
+    }
+    const exclusoesAnteriores = new Set(idsApagadosLocal);
+    idsApagadosLocal.add(pendente.id);
+    if (!salvarExclusoes(idsApagadosLocal)) {
+      idsApagadosLocal.clear();
+      exclusoesAnteriores.forEach(id => idsApagadosLocal.add(id));
+      return "Não consegui gravar a confirmação no armazenamento local. O arquivo continua salvo.";
+    }
+    cacheMemoria = obterTodos().filter(x => String(x.id) !== pendente.id);
+    saveLS(cacheMemoria);
+    idbDelete(pendente.id);
+    exclusaoPendente = null;
+    return "🗑️ Exclusão confirmada: " + atual.nome + ". O registro de exclusão foi salvo para evitar que uma cópia antiga do IndexedDB reapareça.";
+  }
+
   if (/^\/(apagar|excluir)\s*$/i.test(t)) return "Diga o nome do arquivo depois de /apagar.";
   m = t.match(/^\/(?:apagar|excluir)\s+(.+)$/i);
   if (m) {
     const q = m[1].trim(), a = achar(q);
-    if (!a) return "Não achei “" + q + "”. Veja os nomes com `/arquivos`.";
-    idsApagadosLocal.add(a.id);
-    cacheMemoria = obterTodos().filter(x => x.id !== a.id);
-    saveLS(cacheMemoria); idbDelete(a.id);
-    return "🗑️ Apaguei: " + a.nome;
+    if (!a) return "Não achei “" + q + "”. Veja os nomes com \`/arquivos\`.";
+    exclusaoPendente = {
+      id: String(a.id),
+      nome: String(a.nome),
+      solicitadoEm: Date.now()
+    };
+    return "⚠️ **Confirmação necessária para excluir um arquivo**\n\nArquivo: **" + a.nome +
+      "**\nPasta: " + a.pasta + "\n\nPara confirmar exatamente este arquivo, envie \`/confirmar apagar " +
+      a.nome + "\`. Para desistir, envie \`/cancelar apagar\`. A confirmação expira em 2 minutos.";
   }
+
   if (/^\/buscar\s*$/i.test(t)) return "Diga a palavra que quer buscar depois de /buscar.";
   m = t.match(/^\/buscar\s+(.+)$/i);
   if (m) {
