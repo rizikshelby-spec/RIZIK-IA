@@ -4,7 +4,7 @@ Este diretório contém o primeiro treinador de um modelo de linguagem próprio 
 
 ## O que é
 - Transformer decoder-only causal implementado em PyTorch.
-- Tokenização por caracteres aprendida exclusivamente a partir do corpus fornecido.
+- Tokenização Byte-Level BPE própria: 256 bytes-base e merges aprendidos exclusivamente no conjunto de treino.
 - Predição do próximo caractere (cross-entropy / teacher forcing).
 - AdamW, clipping de gradiente e seleção do melhor checkpoint por perda de validação.
 - Separação de documentos inteiros em treino, validação e teste independente para reduzir vazamento e medir generalização.
@@ -44,4 +44,21 @@ Foi acrescentado um segundo caminho de treinamento, separado do pré-treinamento
 
 O workflow manual `Treinar conversação própria da BACH` valida o corpus, executa os testes, treina o modelo, exporta ONNX e guarda o modelo como artefato do GitHub Actions. Ele não é executado automaticamente sem dados de conversa.
 
-Este caminho ainda treina um Transformer pequeno, do zero e em nível de caractere. Não o confunda com fine-tuning de um grande modelo pré-treinado nem com uma IA de nível ChatGPT. A ativação no chat continua bloqueada até haver corpus suficiente, avaliação qualitativa e integração verificada.
+Este caminho treina um Transformer pequeno, do zero, com tokens Byte-Level BPE. Não o confunda com fine-tuning de um grande modelo pré-treinado nem com uma IA de nível ChatGPT. A ativação no chat continua bloqueada até haver corpus suficiente, avaliação qualitativa e integração verificada.
+
+
+## Evolução Byte-Level BPE
+
+O tokenizador próprio agora usa 256 bytes-base e aprende merges por frequência no corpus de treino. Como qualquer texto UTF-8 é convertido em bytes, acentos, emojis e caracteres fora do corpus continuam codificáveis sem token desconhecido.
+
+Arquivos:
+- `tokenizador_bpe.py`: treinamento, codificação, decodificação e serialização do vocabulário/merges.
+- `tokenizador_bpe.js`: implementação JavaScript correspondente, usada pelo navegador.
+- `motor_generativo.py` e `treinar_conversas.py`: aprendem o BPE apenas com os dados de treino, mantendo validação e teste isolados.
+- `exportar_motor_onnx.py`: confere o tamanho do vocabulário e registra o tipo de tokenizer no manifesto.
+- `bach_runtime.js`: carrega BPE e mantém suporte de leitura a checkpoints antigos de caracteres.
+- `scripts/testar_motor_generativo.py`: testa round-trip UTF-8, português, emojis e igualdade dos IDs gerados em Python e JavaScript.
+
+O tamanho máximo do vocabulário pode ser ajustado com `--vocab-size` (padrão 1024, incluindo os 256 bytes-base). O treinamento pode parar antes desse limite se não houver pares com frequência mínima suficiente. O BPE reduz a quantidade de tokens para sequências frequentes, mas não aumenta sozinho o conhecimento do modelo: isso depende de corpus autorizado, treinamento e avaliação.
+
+O runtime de streaming usa um decodificador UTF-8 incremental para não quebrar acentos e emojis quando um caractere fica dividido entre tokens. No Safari/iOS, a inferência continua em ONNX Runtime Web com WASM/CPU.
