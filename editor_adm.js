@@ -628,71 +628,40 @@ async function processar(raw, isAdm, passo = () => {}) {
 }
 
 function ajudaComandos(isAdm) {
-  let out = "⌨️ **TODOS OS COMANDOS & PRÁTICAS DA BACH AI**\n\n" +
-    "🧭 **Guias Práticos & Buscadores (só conversar normal, sem `/`):**\n" +
-    "• **YouTube:** `busca no youtube ...` ou `manda um link do youtube de ...`\n" +
-    "• **GitHub:** `procura no github script ...` ou `abre o github e acha módulo ...`\n" +
-    "• **Músicas & Fotos:** `baixar musica lo-fi`, `baixar foto de leão`\n" +
-    "• **Mecânica & Locais:** `pneu da moto furou`, `mostra a localização`, `mecânica em Cidade UF`\n" +
-    "• **Saúde, Viagem & Receitas:** primeiros socorros, `plano de viagem para ...`, `receita de lámen`\n" +
-    "• **Diálogo:** `/estado_dialogo` (ver memória de estado atual) • `volta no assunto`\n\n" +
-    "🛡️ **Auto-Reparo 24h & Raciocínio Cognitivo:**\n" +
-    "• `/autoreparo` (`status`, `rodar`, `testar frase`) • `/reparo24h` • `/reparar`\n" +
-    "• `/raciocinio` (`status`, `analisar sua pergunta`) • `/pensar`\n\n" +
-    "🧬 **Rede Neural, Estilo & Motor Próprio:**\n" +
-    "• `/estilo equilibrado` (ou `estruturado`, `direto`) — alterna o estilo das respostas\n" +
-    "• `/neural status` • `/neural testar frase` • `/neural treinar`\n" +
-    "• `/neural ensinar frase => intencao`\n" +
-    "• `/ia status` • `/ia rapido` • `/ia normal` • `/ia profundo`\n\n" +
-    "🛠️ **Apps, Scripts & Termux:**\n" +
-    "• `/app pomodoro` (ou `notas`, `gastos`, `cobrinha`, ou qualquer tema) — cria app completo + preview!\n" +
-    "• `/codigo fibonacci` • `/codigo calculadora` • `/codigo chatbot` — gera exemplos copiáveis\n" +
-    "• `/revisar-codigo` — revisa estaticamente o último código recebido, sem executá-lo\n" +
-    "• `/estudar-codigo` — explica os conceitos encontrados no código\n" +
-    "• `/criar-ia tema` — cria protótipo local didático de IA com preview\n" +
-    "• `/executar console.log(2+2)` — executa script JS em sandbox seguro\n" +
-    "• `/preview <h1>Oi</h1>` — abre app HTML/CSS/JS ao vivo no chat\n" +
-    "• `/cadeia 10+5 ; converter 10 km para m` — executa passos em sequência\n" +
-    "• `/termux` — guia completo de Termux e scripts `.sh`\n\n" +
-    "📚 **Arquivos, IndexedDB & RAG Local:**\n" +
-    "• `/arquivos` • `/abrir nome` • `/buscar palavra` • `/rag pergunta`\n" +
-    "• `/apagar nome` (ou `/excluir nome`) • `/pasta Nome` • `/pastas` • `/mover arquivo para Pasta`\n\n" +
-    "🔢 **Cálculos, Física, Finanças & Unidades:**\n" +
-    "• `/calc (2+3)*4` • `/converter 10 km para m`\n" +
-    "• `/juros simples 1000 2 12` • `/fisica velocidade 100 2`\n\n" +
-    "🧰 **Utilidades & Segurança:**\n" +
-    "• `/senha 16` • `/dado 20` • `/moeda` • `/sortear A, B, C`\n" +
-    "• `/cpf 000.000.000-00` • `/contar texto` • `/golpe mensagem`\n\n" +
-    "🔤 **Conversor de Texto & Links:**\n" +
-    "• `/linkzap 11999999999 oi` • `/slug titulo` • `/base64 texto` • `/debase64 codigo`\n" +
-    "• `/maiusculo texto` • `/minusculo texto` • `/semacento texto` • `/inverter texto`\n\n" +
-    "🩺 **Saúde & Bem-Estar (Educacional):**\n" +
-    "• `/imc 70 1.75` • `/agua 70` • `/calorias 70 1.75 25 m leve` • `/respiracao` • `/pausa`\n\n" +
-    "🎓 **Estudos Avançados & Quiz:**\n" +
-    "• `/flashcard [materia]` • `/virar` • `/simulado [materia]` • `/alt A` • `/tecnica` • `/quiz` • `/resposta A`\n\n" +
-    "💻 **Ferramentas Dev Web, Revisão & Voz:**\n" +
-    "• `/cor #8266ff` • `/vidro` • `/meta Titulo | Descricao` • `/paleta oceano`\n" +
-    "• `/revisar texto` • `/silabas palavra` • `/site https://...`\n" +
-    "• `/voz normal` (`rapida`, `lenta`, `teste`)\n\n" +
-    "🎨 **Piadas, Criatividade & Chat:**\n" +
-    "• `/humor` • `/ideia tema` • `/historia tema` • `/personagem tema` • `/plano objetivo` • `/automacao tarefa`\n" +
-    "• `/palavra giria = significado` • `/palavras` • `/profundo assunto`\n" +
-    "• `/historico` • `/nova` • `/clear` • `/copiar` • `/auditar` • `/exportar`";
+  let out = "✨ **O que posso fazer?**\\n\\n" +
+    "Converse comigo normalmente. Não precisa decorar comandos nem começar mensagens com barras.\\n\\n" +
+    "🔎 **Pesquisar e aprender**\\n" +
+    "• “Pesquise profundamente sobre energia solar e compare fontes.”\\n" +
+    "• “Explique esse assunto como se eu estivesse começando do zero.”\\n" +
+    "• “Compare estas duas opções e mostre vantagens e desvantagens.”\\n" +
+    "• “Confira se essa informação ainda está atualizada.”\\n\\n" +
+    "💻 **Criar e programar**\\n" +
+    "• “Crie um aplicativo Pomodoro com temporizador e pausas.”\\n" +
+    "• “Gere um exemplo de código em JavaScript para…”\\n" +
+    "• “Revise este código, encontre erros e explique como corrigir.”\\n" +
+    "• “Monte uma página HTML com visual moderno para…”\\n\\n" +
+    "📁 **Seus arquivos**\\n" +
+    "• “Mostre meus arquivos.”\\n" +
+    "• “Abra o arquivo chamado exemplo.”\\n" +
+    "• “Pesquise nos meus arquivos sobre determinado assunto.”\\n" +
+    "• “Apague o arquivo antigo chamado exemplo.”\\n\\n" +
+    "🔢 **Cálculos e utilidades**\\n" +
+    "• “Quanto é (2 + 3) × 4?”\\n" +
+    "• “Converta 10 quilômetros em metros.”\\n" +
+    "• “Calcule juros de 1.000 reais a 2% ao mês por 12 meses.”\\n" +
+    "• “Explique a fórmula de velocidade média.”\\n\\n" +
+    "🎨 **Criatividade e conversa**\\n" +
+    "• “Crie uma história de ficção científica.”\\n" +
+    "• “Me ajude a organizar um plano para…”\\n" +
+    "• “Vamos jogar alguma coisa.”\\n\\n" +
+    "📎 **Imagens e documentos**\\n" +
+    "Use o botão + ou o clipe para anexar arquivos e depois diga o que deseja que eu faça com eles.\\n\\n" +
+    "🧭 **Dica:** se eu não entender o pedido, explique o resultado que você espera. Posso fazer perguntas para esclarecer.";
 
   if (isAdm) {
-    out += "\n\n👑 **COMANDOS DE ADMINISTRADOR:**\n" +
-      "• **Menu ☰ → 🚨 Erros do Público** — ver, buscar, selecionar, excluir ou copiar todos os erros\n" +
-      "• `/evoluir` (`status`, `erros`, `aprovar`, `recusar`, `limpar`) — lê todos os erros do sistema, audita os módulos e propõe melhorias no GitHub\n" +
-      "• `/admsenha SENHA` e `/adm SENHA` — senha ADM com hash SHA-256 (`sai do adm` para sair)\n" +
-      "• `/nuvem status` • `/nuvem https://seu-worker.workers.dev` — nuvem gratuita Cloudflare D1\n" +
-      "• `/erroremoto https://ntfy.sh/canal` — receber erros de outros aparelhos\n" +
-      "• `/tudotxt` (ou `/tudo txt`) — gera todos os " + MODULOS_SITE.length + " módulos alinhados em `.txt`\n" +
-      "• `/editar` e `/desfazer_edicao` — editar módulos com validação prévia e reversão no GitHub\n" +
-      "• `/ghconfig usuario/repo TOKEN [branch]` • `/ghsair`\n" +
-      "• `/basedados` • `/importarbase` • `/diagnostico` • `/rollback`\n" +
-      "• `/modulos` • `/modulo ID on|off`";
+    out += "\\n\\n👑 **Área do criador**\\n" +
+      "Use os controles administrativos que aparecem no menu lateral para revisar erros, acompanhar a evolução e executar auditorias. Ações de publicação e alterações no código continuam protegidas por validações e permissões.";
   }
-
   return out;
 }
 
