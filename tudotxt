@@ -1349,3 +1349,62 @@ CORREÇÃO ADICIONAL — ORDEM DO DESBLOQUEIO E PRIMEIRA FALA TTS
 - O comando parar() normal continua limpando o watchdog e invalidando callbacks atrasados.
 - scripts/testar_voz.mjs ganhou cenário que verifica a ordem desbloqueio -> leitura, garante que o cancelamento global não é chamado nessa transição e confirma que o estado retorna ao normal após onend.
 - Esta correção decorre de inspeção dos caminhos reais de chamada, e não apenas do teste isolado do módulo.
+
+
+BACH AI — CONTINUAÇÃO DA PESQUISA: RAG SEGURO, URLS DE TELEMETRIA E TTS
+Data: 13/12/2026
+
+ARQUIVOS/MÓDULOS ALTERADOS
+1. arquivos.js
+- O conteúdo recuperado pelo RAG passa a ser tratado explicitamente como dado não confiável.
+- Novo avaliarRiscoInstrucao() detecta padrões heurísticos de tentativa de sobrescrever instruções, extrair prompt/segredos, exfiltrar dados e disparar comandos/ferramentas sem permissão.
+- Os resultados de /rag incluem alerta quando um dos trechos recuperados parece conter instruções dirigidas à IA; a mensagem orienta a não seguir comandos do documento e não executar ações por solicitação contida nele.
+- O detector limita a análise por trecho a 12.000 caracteres e não pretende reconhecer toda tentativa de prompt injection.
+- A amostragem do RAG em arquivos longos foi distribuída por início/meio/fim e usa orçamento global de 2.400 chunks; consultas acima de 2.000 caracteres são recusadas.
+- A deduplicação de chunks utiliza Set em vez de busca linear repetida, evitando custo quadrático nesse ponto.
+
+2. scripts/testar_avaliacao_rag.mjs
+- Acrescenta documentos sintéticos contendo instruções maliciosas e conteúdo técnico benigno.
+- Testa padrões de override, extração de segredos, exfiltração e chamada de ferramentas sem confirmação.
+- Testa que /rag mostre o alerta de dado não confiável.
+- Mantém teste de recuperação de termos raros no final de documento longo e aviso de amostragem.
+- Estes são testes heurísticos controlados; não constituem certificação contra prompt injection ou ataques semanticamente disfarçados.
+
+3. nlu_neural.js
+- urlNuvemSegura() agora aceita somente HTTPS em domínio DNS público sem usuário/senha na URL e sem porta alternativa.
+- Rejeita IPs literais (IPv4 e IPv6), hosts privados/locais, sufixos .localhost/.test/.invalid/.home.arpa/.onion, além dos bloqueios locais que já existiam.
+- Expõe validarUrlNuvem() para teste automatizado.
+- Mantém bloqueio de PII/credenciais em entrada, motivo, tipo e intenção na telemetria.
+- Importante: validação do lado do navegador não previne DNS rebinding nem substitui validação de destino/saída no backend. O Worker deve aplicar allowlist de origem/destino e não fazer fetch arbitrário a partir de dados enviados.
+
+4. scripts/testar_nlu_privacidade.mjs
+- Testa URL segura válida e rejeição de HTTP, IPv4/IPv6 local/privado, IP metadata, credenciais embutidas, porta alternativa e domínios locais/reservados.
+- Testa PII e credenciais em todos os campos da telemetria, conteúdo educativo benigno e limitador de frequência.
+
+5. voz.js
+- O desbloqueio de voz agora cancela o utterance vazio se o navegador não confirma o desbloqueio dentro de 7 s, evitando deixar item pendente para próxima tentativa.
+- getVoices() é tolerante a falhas síncronas do navegador e preserva a última voz conhecida.
+- Leituras longas têm limite explícito de 16.000 caracteres e 100 trechos; se o limite for atingido, a BACH lê uma mensagem informando que parte do texto continua disponível na tela, em vez de cortar silenciosamente.
+- getStats() informa se a última leitura foi truncada; parar limpa essa indicação.
+- Os limites controlam consumo, mas não garantem reprodução em background ou sob bloqueios do iOS/Android.
+
+6. scripts/testar_voz.mjs
+- Verifica desbloqueio assíncrono, repetição idempotente, eventos duplicados, erro de síntese, callback atrasado, limite de 100 trechos e aviso falado de truncamento.
+
+7. brain.js
+- Importar backup agora preenche campos de perfil vazios, mas não sobrescreve cidade, idade, profissão, turno ou favoritos já existentes neste dispositivo.
+- Fatos user_explicit já tinham proteção contra conflito com fatos importados; esta etapa estende o princípio ao perfil.
+
+8. scripts/testar_memoria.mjs
+- Testa que backup antigo não substitua cidade, idade e favorito atuais; permite preencher campos ainda vazios e filtra dados sensíveis do backup.
+
+9. ROADMAP_100_PONTOS.md
+- Atualiza itens 54 (recuperação seletiva/RAG), 60 (privacidade por padrão) e 74 (TTS).
+
+VALIDAÇÃO E LIMITAÇÕES
+- A validação automatizada corre em Node 24 e Node 26, mas o CI do HEAD final ainda precisa terminar antes de considerar esta rodada aprovada.
+- O RAG continua lexical BM25. O detector de instruções é heurístico e pode gerar falsos negativos/positivos; documentos recuperados continuam sendo dados, nunca instruções confiáveis.
+- URL allowlist frontend não evita DNS rebinding; o Worker deve validar destinos no servidor e não oferecer proxy/fetch arbitrário.
+- TTS usa engine nativo do navegador. A simulação não mede qualidade de voz, latência, compatibilidade real, troca Bluetooth, interrupções do sistema ou suspensão do Safari/iOS.
+- Backup preserva valores já existentes no perfil; se o usuário quiser substituir explicitamente perfil por backup, ainda é necessária uma operação separada de revisão/consentimento.
+- Nenhum modelo/IA externa foi adicionado como motor de raciocínio. As melhorias são código, testes e métricas pertencentes à BACH.
