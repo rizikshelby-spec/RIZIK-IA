@@ -524,7 +524,7 @@ async function lerMidia(file, passo = () => {}) {
         (temTexto
           ? "\n\n📝 Texto encontrado na imagem:\n“" + textoLido.slice(0, 1500) + (textoLido.length > 1500 ? "…" : "") + "”"
           : "\n\nℹ️ Não detectei texto legível nessa imagem.") +
-        "\n\n⚠️ Limite atual: faço leitura de texto (OCR), dimensões, cores e iluminação. Ainda não tenho um modelo de visão local conectado para identificar objetos, pessoas, cenas ou interpretar imagens como um humano."
+        "\n\n👁️ Esta etapa detecta texto (OCR), dimensões, cores e iluminação. Para obter uma legenda visual geral, toque em “Ativar visão local” (download inicial aproximado de 246 MB). A legenda pode errar e não equivale a perguntas e respostas visuais completas."
     };
   }
 
@@ -542,7 +542,7 @@ async function lerMidia(file, passo = () => {}) {
       tipo: "audio", pasta: "Áudios", preview: { url, kind: "audio" },
       resumo: "🎧 Áudio recebido: " + (file.type || "formato reconhecido pelo navegador") +
         ", " + (kb > 1024 ? (kb / 1024).toFixed(1) + " MB" : kb + " KB") +
-        ", duração " + duracao + ".\n\nO arquivo pode ser reproduzido nesta conversa enquanto a página estiver aberta. Por enquanto, guardo apenas os dados do anexo, não o áudio binário; ele não continuará disponível após recarregar. A BACH ainda não transcreve áudio anexado localmente."
+        ", duração " + duracao + ".\n\nO áudio pode ser reproduzido enquanto a página estiver aberta. Toque em “Transcrever localmente” para executar Whisper tiny no aparelho (download inicial aproximado de 41 MB). O arquivo binário não é mantido após recarregar a página."
     };
   }
 
