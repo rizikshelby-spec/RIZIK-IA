@@ -84,6 +84,9 @@ assert.match(synthesizer.utterances.at(-1).text, /leitura foi limitada/i, "A fal
 assert.equal(Voz.getStats().queued, 0);
 assert.equal(Voz.getStats().truncated, true);
 assert.equal(botao.textContent, "🔊 Ouvir");
+assert.match(synthesizer.utterances.at(-1).text, /A leitura foi limitada/, "O aviso de truncamento deve ser falado como último trecho.");
+assert.equal(Voz.ler("   "), false, "Texto vazio deve ser recusado sem travar o estado da voz.");
+assert.equal(Voz.getStats().falando, false);
 
 // Erro de um trecho precisa liberar o próximo em vez de deixar falando=true para sempre.
 assert.equal(Voz.ler("Primeira frase. Segunda frase. Terceira frase. " + "palavra ".repeat(60)), true);
