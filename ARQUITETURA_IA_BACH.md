@@ -318,3 +318,13 @@ Limite importante: esta etapa é um adaptador determinístico, não um LLM gener
 - Ações frequentes de arquivos podem ser solicitadas em português natural: listar, abrir, pesquisar e remover por nome.
 - Comandos antigos conhecidos continuam aceitos por compatibilidade, mas um comando desconhecido iniciado por `/` não bloqueia mais a conversa: o prefixo é removido e a frase segue pelo roteador normal.
 - A interface não foi publicada na branch principal. As alterações permanecem na PR de desenvolvimento e precisam passar pela validação automatizada antes de qualquer publicação.
+
+## Interface conversacional e comandos naturais
+
+- A tela principal usa um layout mobile-first, com barra de modos horizontal e rolável, compositor de mensagem adaptado a telas pequenas, estados de foco acessíveis e respeito à preferência de movimento reduzido.
+- O menu lateral e o menu de ferramentas oferecem acesso visível à ajuda, arquivos, histórico, anexos, pesquisa, auditoria e preferências sem exigir que o usuário memorize atalhos.
+- A ajuda inicial e as respostas de capacidades foram reescritas para orientar por frases naturais, sem exemplos de comandos com barra.
+- O roteador aceita pedidos naturais de ajuda e de raciocínio profundo; o módulo de raciocínio também aceita “mostre o status do raciocínio” e “analise profundamente …”.
+- O modo +18 aceita linguagem natural para ativar, desativar e consultar status, mantendo a confirmação explícita de idade e a autodeclaração local.
+- Atalhos antigos conhecidos continuam aceitos como compatibilidade, mas não são apresentados como a forma normal de uso.
+- Testes cobrem ações naturais em arquivos, guia de ajuda, ausência de exemplos de barra em mensagens conversacionais e compatibilidade antiga do módulo de raciocínio.
