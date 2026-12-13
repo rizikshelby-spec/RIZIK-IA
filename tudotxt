@@ -1297,3 +1297,27 @@ PESQUISA E ADAPTAÇÃO — LANÇAMENTOS CONFIRMADOS EM 13/12/2026
 - Inkling 2 Mini Base é um checkpoint multimodal de base, sem pós-treinamento de assistente, voltado a pesquisa e fine-tuning. O modelo card relata 26,4B parâmetros totais e recomenda infraestrutura de memória/VRAM relevante; não é um componente plug-and-play para o navegador.
 - Não foram baixados pesos, adicionadas APIs ou importado qualquer motor de outra IA para a BACH. As referências foram usadas para selecionar práticas de memória, controle de regressão e avaliação. O núcleo e os algoritmos editados permanecem código próprio do projeto.
 - Referências: https://thinkingmachines.ai/news/inkling-2-mini-base/ ; https://thinkingmachines.ai/model-card/inkling-2-mini-base/ ; https://arxiv.org/abs/2612.16674 ; https://aclanthology.org/2026.emnlp-main.1564/ ; https://aclanthology.org/2026.emnlp-main.1891/ ; https://github.com/nodejs/Release
+
+
+BACH AI — CONTROLE DE PUBLICAÇÃO DO TREINAMENTO
+Data: 13/12/2026
+
+RISCO PREVENTIVO
+- A auditoria encontrou no workflow de treino uma etapa que fazia git push automático de pesos e datasets para a branch executada, além de gatilhos por push/schedule em main.
+- Mesmo com testes e gate de promoção, esse comportamento podia alterar o modelo publicado sem revisão humana. O gate reduz regressão, mas o teste pequeno não substitui aprovação de release.
+
+ARQUIVO ALTERADO
+1. .github/workflows/treinar-bach.yml
+- Remove gatilho automático por push em main e cron agendado.
+- O treinamento passa a ser iniciado somente por workflow_dispatch.
+- Dados da nuvem são opcionais e desligados por padrão; só entram quando o operador seleciona explicitamente o input usar_dados_nuvem.
+- Mantém validação em Node 24 e Node 26 antes do job de treino.
+- Inclui também scripts/testar_voz.mjs na suíte pré-treino.
+- Remove permissão contents: write, git config, git commit e git push.
+- O resultado do treino é publicado apenas como artefato de Actions para revisão humana (pesos, dataset, holdout e relatório), com retenção de 14 dias.
+- Nenhum workflow escreve diretamente em main nem substitui os pesos ativos automaticamente.
+
+VALIDAÇÃO E LIMITES
+- A validação do workflow e o fluxo de upload de artefato precisam passar no CI após este commit.
+- A promoção do candidato ainda é um guardrail estatístico provisório, pois o holdout de teste é pequeno e reutilizado; a revisão humana e um benchmark guardião externo continuam necessários.
+- A aprovação do workflow não promove por si só o artefato para o site. A promoção do checkpoint exige uma etapa de release separada, revisão do relatório, validação manual e aprovação explícita.
