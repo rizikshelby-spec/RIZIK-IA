@@ -218,7 +218,7 @@ textarea#entrada{flex:1;min-width:0;min-height:38px;padding:8px 8px;border:0;bor
     <div class="hbrand">
       <div class="htitle">
         <h2>BACH AI 🧠</h2>
-        <span id="verBadge" title="Sobre e novidades">v7.9</span>
+        <span id="verBadge" title="Sobre e novidades">v7.10</span>
         <span id="estiloBadge" title="Alternar estilo da BACH">✨ Equilibrado</span>
       </div>
       <div id="status">Carregando...</div>
@@ -485,7 +485,7 @@ const Dic = mDic.Dic || { detectar: () => null, consultar: async () => null };
 const Historico = mHist.Historico || { salvarAtual: () => {}, listar: () => ({ pagina: 1, paginas: 1, totalPaginas: 1, total: 0, atual: "", itens: [] }), abrir: () => null, nova: () => {}, apagar: () => null, limparTudo: () => {}, idAtual: () => "" };
 const Base = mBase.Base || { montar: async () => { throw new Error("base.js indisponível"); }, importar: () => 0 };
 const SkillRouter = mReg.SkillRouter || { handle: () => null, instructions: () => "", modePrompt: () => "" };
-const LLM = mLLM.LLM || { hasModel: () => false, command: () => null, label: () => "BACH AI 7.9 (Motor Próprio)", getConfig: () => ({ model: "BACH-AI-7.9", reasoningDepth: "normal" }) };
+const LLM = mLLM.LLM || { hasModel: () => false, command: () => null, label: () => "BACH AI 7.10 (Motor Próprio)", getConfig: () => ({ model: "BACH-AI-7.10", reasoningDepth: "normal" }) };
 const CerebroAvancado = mAv.CerebroAvancado || { responder: async () => null };
 const AutoCorretor = mAuto.AutoCorretor || { ehReclamacao: () => false, tratarExclamacao: () => null, processarSeguimentoDeCorrecao: () => null, registrarFalhaPublica: () => {}, analisarEPreparar: () => null, formatarChat: h => JSON.stringify(h), auditarChat: () => "Módulo autocorretor.js não carregado." };
 const Revisor = mRev.Revisor || { detectarPedidoDireto: () => null, avaliarSite: async () => "revisor.js não carregado.", revisarCodigoFiel: () => null, revisarPortugues: () => null };
@@ -1656,7 +1656,7 @@ function abrirSobre() {
     "<b>Versão atual:</b> v" + escHtml(APP_VER) + " (atualizada em " + escHtml(APP_ATUALIZADA) + ")<br>" +
     "<b>Ano de criação:</b> " + escHtml(APP_CRIADA) + "<br>" +
     "<b>Criador:</b> Rizik<br>" +
-    "<b>Motor:</b> " + escHtml(LLM.label ? LLM.label() : "BACH AI 7.9 (Motor Próprio)");
+    "<b>Motor:</b> " + escHtml(LLM.label ? LLM.label() : "BACH AI 7.10 (Motor Próprio)");
 
   const nov = mk("div", "scard");
   nov.innerHTML =
