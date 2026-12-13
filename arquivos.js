@@ -523,22 +523,39 @@ async function lerPDF(file, passo = () => {}) {
   pdfjs.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
   passo("📖 Extraindo texto do PDF...");
   const bytes = await file.arrayBuffer();
-  const pdf = await pdfjs.getDocument({ data: bytes }).promise;
-  const limite = Math.min(pdf.numPages || 0, MAX_PDF_PAGES);
-  const paginas = [];
-  let total = 0;
-  for (let n = 1; n <= limite && total < MAX_ARQUIVO_CHARS; n++) {
-    passo("📄 Lendo página " + n + " de " + limite + "...");
-    const page = await pdf.getPage(n);
-    const content = await page.getTextContent();
-    const texto = (content.items || []).map(x => typeof x.str === "string" ? x.str : "").filter(Boolean).join(" ").trim();
-    if (texto) {
-      paginas.push(texto);
-      total += texto.length + 16;
+  const tarefa = pdfjs.getDocument({ data: bytes });
+  let pdf = null;
+  try {
+    pdf = await tarefa.promise;
+    const limite = Math.min(pdf.numPages || 0, MAX_PDF_PAGES);
+    const paginas = [];
+    let total = 0;
+    for (let n = 1; n <= limite && total < MAX_ARQUIVO_CHARS; n++) {
+      passo("📄 Lendo página " + n + " de " + limite + "...");
+      let page = null;
+      try {
+        page = await pdf.getPage(n);
+        const content = await page.getTextContent();
+        const texto = (content.items || []).map(x => typeof x.str === "string" ? x.str : "").filter(Boolean).join(" ").trim();
+        if (texto) {
+          paginas.push(texto.slice(0, Math.max(0, MAX_ARQUIVO_CHARS - total)));
+          total += texto.length + 16;
+        }
+      } finally {
+        page?.cleanup?.();
+      }
     }
+    if (!total) throw new Error("Este PDF não contém texto selecionável. PDFs digitalizados precisam de OCR, que ainda não está disponível neste fluxo.");
+    return { tipo: "texto", texto: formatarTextoPDF(file.name, paginas, pdf.numPages, limite), pasta: "Documentos" };
+  } catch (e) {
+    if (e?.message?.includes("não contém texto selecionável")) throw e;
+    throw new Error("Não consegui ler este PDF. Ele pode estar inválido, protegido por senha ou conter dados que o leitor não conseguiu processar. " + (e?.message || ""));
+  } finally {
+    try {
+      if (pdf?.destroy) await pdf.destroy();
+      else if (tarefa?.destroy) await tarefa.destroy();
+    } catch {}
   }
-  if (!total) throw new Error("Este PDF não contém texto selecionável. PDFs digitalizados precisam de OCR, que ainda não está disponível neste fluxo.");
-  return { tipo: "texto", texto: formatarTextoPDF(file.name, paginas, pdf.numPages, limite), pasta: "Documentos" };
 }
 
 async function lerMidia(file, passo = () => {}) {
