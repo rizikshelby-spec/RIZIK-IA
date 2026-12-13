@@ -310,3 +310,11 @@ Limite importante: esta etapa é um adaptador determinístico, não um LLM gener
 - O consenso entre provedores é medido, mas não tratado como prova independente: mecanismos podem compartilhar índices e fontes.
 - O teste `scripts/testar_pesquisa_adaptativa.mjs` cobre classificação, expansão conservadora e avaliação de qualidade.
 - A pontuação é uma heurística inicial, não uma métrica de verdade. Deve ser calibrada com um conjunto de perguntas e relevância julgada; resultados ainda precisam passar pela filtragem, leitura das páginas e verificação de fontes.
+
+## Interface conversacional BACH 8
+
+- A interface recebeu uma camada visual mobile-first com melhor contraste, cartões de início, área de conversa mais ampla e compositor de mensagem adaptado a telas pequenas.
+- O campo principal convida a conversar em linguagem natural; os exemplos iniciais não exigem sintaxe de comando.
+- Ações frequentes de arquivos podem ser solicitadas em português natural: listar, abrir, pesquisar e remover por nome.
+- Comandos antigos conhecidos continuam aceitos por compatibilidade, mas um comando desconhecido iniciado por `/` não bloqueia mais a conversa: o prefixo é removido e a frase segue pelo roteador normal.
+- A interface não foi publicada na branch principal. As alterações permanecem na PR de desenvolvimento e precisam passar pela validação automatizada antes de qualquer publicação.
