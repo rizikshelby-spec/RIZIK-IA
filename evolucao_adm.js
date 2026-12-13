@@ -105,15 +105,19 @@ function resumirParaFato(textoWeb) {
   return linhas.slice(0, 4).join("\n").slice(0, 700);
 }
 
-function verificarImportsLocais(arq, cod, modSet) {
+async function verificarImportsLocais(arq, cod, modSet) {
   const problemas = [];
-  if (!/\.js$/i.test(arq)) return problemas;
-  const reImp = /(?:from\s+["']\.\/([^"'?]+)(?:\?[^"']*)?["']|loadMod\(\s*["'][^"']+["']\s*,\s*["']\.\/([^"'?]+))/g;
+  if (!/\.(?:m?js)$/i.test(arq)) return problemas;
+  const reImp = /(?:\bfrom\s*["']\.\/([^"'?#]+)(?:\?[^"']*)?["']|\bimport\s*\(\s*["']\.\/([^"'?#]+)(?:\?[^"']*)?["']\s*\)|\bimport\s*["']\.\/([^"'?#]+)(?:\?[^"']*)?["']|loadMod\(\s*["'][^"']+["']\s*,\s*["']\.\/([^"'?#]+))/g;
   let m;
   while ((m = reImp.exec(cod)) !== null) {
-    const alvo = (m[1] || m[2] || "").trim();
-    if (alvo && !modSet.has(alvo) && alvo !== "pesos_neurais.json") {
-      problemas.push("• `" + arq + "`: importa `./" + alvo + "` que não está listado em `MODULOS_SITE`.");
+    const alvo = (m[1] || m[2] || m[3] || m[4] || "").trim();
+    if (!alvo || alvo === "pesos_neurais.json" || modSet.has(alvo)) continue;
+    try {
+      const resp = await fetch("./" + alvo + "?audit=" + Date.now());
+      if (!resp.ok) problemas.push("• `" + arq + "`: dependência local `./" + alvo + "` não encontrada (HTTP " + resp.status + ").");
+    } catch {
+      problemas.push("• `" + arq + "`: não foi possível verificar a dependência local `./" + alvo + "`.");
     }
   }
   return problemas;
@@ -138,12 +142,12 @@ async function auditarModulosLocais(passo = () => {}, validarFn = null) {
       lidos++;
       fontes[arq] = cod;
 
-      if (validarFn && /\.(js|json|html)$/i.test(arq)) {
+      if (validarFn && /\.(m?js|json|html)$/i.test(arq)) {
         const err = validarFn(arq, cod);
         if (err) alertas.push("• `" + arq + "`: " + err);
       }
 
-      const imps = verificarImportsLocais(arq, cod, modSet);
+      const imps = await verificarImportsLocais(arq, cod, modSet);
       for (const p of imps) alertas.push(p);
 
       const bytes = new Blob([cod]).size;
