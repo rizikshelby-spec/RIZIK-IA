@@ -629,3 +629,13 @@ COMPLEMENTO — LIMPEZA DE CONTEXTO DA MENTE E DST
 - \`index.html\`: após confirmação da memória central, executa os dois resets; se qualquer um falhar, mostra aviso de limpeza parcial.
 - \`scripts/testar_memoria.mjs\`: testa falha de persistência, rollback, limpeza de Mente/DST e preservação do índice \`bach_arquivos_v1\`.
 - Histórico arquivado e documentos/arquivos continuam preservados.
+
+
+BACH AI — RAG LOCAL COM PROVENIÊNCIA
+ARQUIVOS ALTERADOS
+- \`arquivos.js\`: \`buscarRAG\` agora retorna ID, origem, tipo, data, posição do chunk, score BM25, cobertura, correspondência exata e termos encontrados. Adicionado bônus limitado para frase exata e deduplicação de chunks semelhantes do mesmo arquivo.
+- \`arquivos.js\`: resposta de \`/rag\` exibe fonte local e metadados; explicita que são evidências recuperadas, não resposta final.
+- \`index.html\`: modo Documentos exibe nome/pasta, data, cobertura e termos encontrados; informa limite da evidência recuperada. Fallback de \`llm.js\` alinhado à versão 7.13, sem declarar LLM generativo carregado.
+- \`scripts/testar_rag_local.mjs\` (novo): testa busca relevante, fonte correta, metadados, frase exata e retorno vazio sem evidência.
+- \`.github/workflows/validar-bach.yml\`: inclui o teste de RAG local.
+- \`ARQUITETURA_IA_BACH.md\`: registra que o RAG continua BM25 lexical, sem embeddings vetoriais.
