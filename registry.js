@@ -37,7 +37,7 @@ const prontoModulos = Promise.allSettled([
   import("./praticas.js?v=80").then(m => { if (m?.Praticas?.handle) praticasHandle = m.Praticas.handle; }),
   import("./auto_reparo.js?v=80").then(m => { if (m?.AutoReparo?.comando) autoReparoCmd = m.AutoReparo.comando; }),
   import("./raciocinio_ia.js?v=80").then(m => { if (m?.RaciocinioIA?.comando) raciocinioCmd = m.RaciocinioIA.comando; }),
-  import("./aprendizado.js?v=81").then(m => { if (m?.Aprendizado?.handle) aprendizadoHandle = m.Aprendizado.handle; })
+  import("./aprendizado.js?v=82").then(m => { if (m?.Aprendizado?.handle) aprendizadoHandle = m.Aprendizado.handle; })
 ]);
 
 await prontoModulos;
