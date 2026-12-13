@@ -9,7 +9,7 @@ permissions:
 jobs:
   preparar:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - name: Baixar repositório
         uses: actions/checkout@v4
@@ -37,7 +37,10 @@ jobs:
       - name: Construir índice RAG híbrido local
         run: python construir_indice_rag.py --data corpus --manifest corpus/fontes.json --out rag/index.json
 
-      - name: Publicar corpus, índice e relatórios para revisão
+      - name: Treinar embeddings neurais próprios em corpus autorizado
+        run: python treinar_embeddings.py --data corpus --manifest corpus/fontes.json --out artifacts/bach-embeddings/embeddings.json --dim 64 --epochs 3 --max-pairs 200000
+
+      - name: Publicar corpus, índice, embeddings e relatórios para revisão
         uses: actions/upload-artifact@v4
         with:
           name: bach-corpus-publico-inicial
@@ -47,5 +50,6 @@ jobs:
             corpus/download-report.json
             corpus/relatorio_auditoria.json
             rag/index.json
+            artifacts/bach-embeddings/embeddings.json
           if-no-files-found: error
           retention-days: 30
