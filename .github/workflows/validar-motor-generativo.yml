@@ -11,6 +11,10 @@ on:
       - "exportar_motor_onnx.py"
       - "bach_runtime.js"
       - "requirements-motor.txt"
+      - "validar_corpus.py"
+      - "scripts/testar_validar_corpus.py"
+      - "corpus/**"
+      - "corpus_conversas/**"
       - "bach_worker.js"
       - "llm.js"
       - "scripts/testar_motor_generativo.py"
@@ -42,7 +46,10 @@ jobs:
           node --input-type=module --check < bach_runtime.js
           node --input-type=module --check < bach_worker.js
           node --input-type=module --check < tokenizador_bpe.js
-      - name: Validar sintaxe dos validadores de corpus\n        run: python -m py_compile validar_corpus.py motor_generativo.py treinar_conversas.py\n      - name: Testar procedência e permissões dos corpora\n        run: python -m unittest scripts.testar_validar_corpus -v\n      - name: Testar tokenizer, arquitetura, loss, geração e exportação ONNX
+      - name: Validar sintaxe dos validadores de corpus
+        run: python -m py_compile validar_corpus.py motor_generativo.py treinar_conversas.py
+      - name: Testar procedência e permissões dos corpora
+        run: python -m unittest scripts.testar_validar_corpus -v\n      - name: Testar tokenizer, arquitetura, loss, geração e exportação ONNX
         run: python -m unittest scripts/testar_motor_generativo.py -v
       - name: Validar executor e casos do benchmark
         run: |
