@@ -89,16 +89,22 @@ export function calibrarTemperatura(amostras, obterLogits, classes, opcoes = {})
       melhorT = t;
     }
   }
-  const cobertura = new Set(dados.map(item => item.alvo));
-  if (cobertura.size !== classes.length) {
+  const contagemPorClasse = new Array(classes.length).fill(0);
+  for (const item of dados) contagemPorClasse[item.alvo]++;
+  const minimoPorClasse = Number.isInteger(opcoes.minPorClasse) ? Math.max(1, opcoes.minPorClasse) : 2;
+  const cobertura = contagemPorClasse.every(total => total >= minimoPorClasse);
+  if (!cobertura) {
+    const ausente = contagemPorClasse.some(total => total === 0);
+    const nllAtual = nll(dados, 1);
     return {
       method: "temperature_scaling",
       fitted: false,
-      reason: "missing_validation_classes",
+      reason: ausente ? "missing_validation_classes" : "insufficient_per_class_validation_samples",
       samples: dados.length,
       temperature: 1,
-      nllBefore: Number(nll(dados, 1).toFixed(6)),
-      nllAfter: Number(nll(dados, 1).toFixed(6))
+      nllBefore: Number.isFinite(nllAtual) ? Number(nllAtual.toFixed(6)) : null,
+      nllAfter: Number.isFinite(nllAtual) ? Number(nllAtual.toFixed(6)) : null,
+      classCounts: contagemPorClasse
     };
   }
   return {
