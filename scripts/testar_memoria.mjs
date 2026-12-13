@@ -139,7 +139,7 @@ assert.match(RizikBrain.think("lembre: revisar testes da BACH").text, /Anotado/)
 const notaExplicita = RizikBrain.searchMemory("revisar testes da BACH").find(item => item.camada === "nota");
 assert.equal(notaExplicita?.source, "user_explicit", "Notas criadas na conversa devem registrar sua origem.");
 assert.ok(notaExplicita && !Object.hasOwn(notaExplicita, "stale"), "Não declarar uma nota atual sem política de validade.");
-const notaLegada = RizikBrain.searchMemory("nota segura 504").find(item => item.camada === "nota");
+const notaLegada = RizikBrain.searchMemory("nota segura 19").find(item => item.camada === "nota");
 assert.equal(notaLegada?.source, "legacy", "Notas antigas sem proveniência devem permanecer identificadas como legadas.");
 assert.ok(notaLegada && !Object.hasOwn(notaLegada, "stale"));
 assert.match(RizikBrain.think("lembre: guia para configurar um e-mail profissional").text, /Anotado/,
