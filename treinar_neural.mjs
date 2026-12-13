@@ -7,6 +7,8 @@ import fs from "node:fs";
 
 const DIM = 256;
 const HIDDEN = 48;
+const MAX_AMOSTRAS_EXTRAS = 5000;
+const MAX_TEXTO_AMOSTRA = 280;
 
 const INTENCOES = [
   "saudacao", "habilidades", "pesquisa", "criar_app",
@@ -130,12 +132,24 @@ async function baixarExtrasNuvem() {
   const key = process.env.CLOUD_KEY || "";
   if (!url) return [];
   try {
-    const r = await fetch(url.replace(/\/+$/, "") + "/dataset", {
-      headers: key ? { "x-adm-key": key } : {}
+    const endpoint = new URL(url);
+    if (endpoint.protocol !== "https:") {
+      console.warn("Aviso nuvem: CLOUD_URL precisa usar HTTPS; treinamento seguirá sem dados remotos.");
+      return [];
+    }
+    endpoint.pathname = endpoint.pathname.replace(/\/+$/, "") + "/dataset";
+    endpoint.search = "";
+    endpoint.hash = "";
+    const r = await fetch(endpoint, {
+      headers: key ? { "x-adm-key": key } : {},
+      signal: AbortSignal.timeout(10000)
     });
-    if (!r.ok) return [];
+    if (!r.ok) {
+      console.warn("Aviso nuvem: servidor respondeu HTTP", r.status);
+      return [];
+    }
     const arr = await r.json();
-    return Array.isArray(arr) ? arr.filter(x => Array.isArray(x) && x.length === 2) : [];
+    return Array.isArray(arr) ? arr.slice(0, MAX_AMOSTRAS_EXTRAS) : [];
   } catch (e) {
     console.warn("Aviso nuvem:", e.message);
     return [];
@@ -149,16 +163,27 @@ async function main() {
       extrasArquivo = JSON.parse(fs.readFileSync("dataset_neural.json", "utf8"));
     } catch {}
   }
+  if (!Array.isArray(extrasArquivo)) extrasArquivo = [];
   const extrasNuvem = await baixarExtrasNuvem();
 
   const vistos = new Set();
   const dataset = [];
-  for (const item of [...DATASET_BASE, ...extrasArquivo, ...extrasNuvem]) {
+  const extrasLimitados = [
+    ...extrasArquivo.slice(0, MAX_AMOSTRAS_EXTRAS),
+    ...extrasNuvem.slice(0, MAX_AMOSTRAS_EXTRAS)
+  ];
+  for (const item of [...DATASET_BASE, ...extrasLimitados]) {
     if (!Array.isArray(item) || item.length < 2) continue;
-    const chave = norm(item[0]);
-    if (!chave || !INTENCOES.includes(item[1]) || vistos.has(chave)) continue;
+    if (typeof item[0] !== "string" || typeof item[1] !== "string") continue;
+    const texto = item[0].trim();
+    const intencao = item[1].trim();
+    if (texto.length < 2 || texto.length > MAX_TEXTO_AMOSTRA) continue;
+    if (/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]/.test(texto)) continue;
+    const chave = norm(texto);
+    if (!chave || !INTENCOES.includes(intencao) || vistos.has(chave)) continue;
     vistos.add(chave);
-    dataset.push([item[0], item[1]]);
+    dataset.push([texto, intencao]);
+    if (dataset.length >= DATASET_BASE.length + MAX_AMOSTRAS_EXTRAS) break;
   }
 
   const rnd = mulberry32(42026);
