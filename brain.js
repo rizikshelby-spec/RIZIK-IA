@@ -413,12 +413,15 @@ function ehSegredo(texto) {
 function ehDadoSensivel(texto) {
   const s = String(texto || "").trim();
   if (!s) return false;
+  const campo = s.replace(/([a-z])([A-Z])/g, "$1 $2");
   return ehSegredo(s) ||
+    /\b(?:e-?mail|telefone|celular|cpf|cart[aã]o|senha|password|passcode|token|api[_ -]?key|chave privada|secret)\b/i.test(campo) ||
     /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i.test(s) ||
     /\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/.test(s) ||
     /(?:\+?55\s*)?(?:\(?\d{2}\)?[ .-]?)9?\d{4}[ .-]?\d{4}\b/.test(s) ||
     /\b(?:\d[ -]?){13,19}\b/.test(s) ||
-    /\b(?:senha|password|passcode|api[_ -]?key|chave privada|secret)\s*(?::|=|é\s+|e\s+)[^\s]{4,}/i.test(s);
+    /\b(?:senha|password|passcode|api[_ -]?key|chave privada|secret)\s*(?::|=)\s*\S{4,}/i.test(s) ||
+    /\b(?:minha senha|meu token|minha chave privada|my password|my token)\s+(?:é|e|is)\s+\S{4,}/i.test(s);
 }
 
 function learn(q, a) {
