@@ -24,8 +24,8 @@ No Brasil, a regra geral de direitos patrimoniais é vida do autor mais 70 anos,
 ## Primeiro conjunto de fontes públicas
 
 O workflow manual `Preparar corpus público da BACH para revisão` baixa obras candidatas em português de um espelho oficial do Project Gutenberg, limpa somente o cabeçalho/rodapé padrão do eBook e gera um pacote de revisão isolado em `corpus_candidatos/`, sem substituir o corpus ativo. Nenhuma fonte é autoaprovada: o manifesto usa `Public-Domain-Candidate`, `training_permission=false`, `commercial_use_allowed=false` e `legal_reviewed=false` até revisão humana documentada. O workflow não valida para treinamento, não treina embeddings, não constrói índice e não inicia treinamento neural. Gera:
-- sete arquivos `.txt` com categorias temáticas;
-- `fontes.json` com autoria, fonte, data, identificador e hash SHA-256;
+- arquivos `.txt` das obras candidatas listadas no preparador (atualmente 15 itens);
+- `fontes.json` com autoria, fonte, data, identificador, hash SHA-256 e permissões explicitamente bloqueadas para treinamento;
 - `download-report.json` e `relatorio_auditoria.json`.
 
 Obras selecionadas:
