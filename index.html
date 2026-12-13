@@ -436,7 +436,7 @@ const [
   mBrain, mSaber, mProg, mArq, mMente, mFatos,
   mConv, mDic, mHist, mBase, mReg, mLLM, mAv,
   mAuto, mRev, mEd, mErros, mVoz, mExec, mNeural, mNLU, mFusao, mUniv,
-  mDST, mRes, mConst, mReparo, mRac, mEvol, mMidia, mAgente, mCogn, mMem
+  mDST, mRes, mConst, mReparo, mRac, mEvol, mMidia, mAgente, mCogn, mMem, mPerc
 ] = await Promise.all([
   loadMod("brain.js", "./brain.js?v=78"),
   loadMod("saber.js", "./saber.js?v=83"),
@@ -470,13 +470,15 @@ const [
   loadMod("buscador_midia_github.js", "./buscador_midia_github.js?v=79", true),
   loadMod("agente_cognitivo.js", "./agente_cognitivo.js?v=1", false),
   loadMod("bach_cognition.js", "./bach_cognition.js?v=12", false),
-  loadMod("memoria_contextual.js", "./memoria_contextual.js?v=2", false)
+  loadMod("memoria_contextual.js", "./memoria_contextual.js?v=2", false),
+  loadMod("bach_percepcao.js", "./bach_percepcao.js?v=1", true)
 ]);
 
 const RizikBrain = mBrain.RizikBrain || { think: () => ({ handled: false }), learn: () => {}, remember: () => {}, recall: () => null, logTopic: () => {}, getRecentTopics: () => [], getProfile: () => ({}), getStats: () => ({ examples: 0, synonyms: 0, facts: 0, notes: 0 }), searchMemory: () => [], updateTone: () => ({ mood: "neutro", score: 0 }), getMood: () => ({ mood: "neutro", score: 0, humorAllowed: false }), getSessionState: () => ({}), updateSessionState: () => ({}), resetSessionState: () => {} };
 const Saber = mSaber.Saber || { urlsEm: () => [], isCode: () => false, lerTexto: t => t, buscarConhecimento: () => null, summarize: () => [], pesquisaProfunda: async () => { throw new Error("saber.js indisponível"); }, lerLink: async () => { throw new Error("saber.js indisponível"); } };
 const Prog = mProg.Prog || { humor: () => null, responder: () => null, desconhecido: () => "Não entendi isso." };
 const Arquivos = mArq.Arquivos || { comando: () => null, salvar: a => ({ nome: a.nome || "arquivo", pasta: a.pasta || "Textos" }), lerMidia: async () => { throw new Error("arquivos.js indisponível"); }, buscarRAG: () => [], obterTextoCompleto: () => null, total: () => 0 };
+const BACHPercepcao = mPerc.BACHPercepcao || { transcrever: async()=>{throw new Error("Transcrição local indisponível neste navegador.");}, descreverImagem: async()=>{throw new Error("Visão local indisponível neste navegador.");} };
 const Mente = mMente.Mente || { jogando: () => false, responder: () => null, setTexto: () => {}, setMidia: () => {}, pasta: p => p, pergunta: () => false, tema: () => "", lembrarTema: () => {}, limparTema: () => {}, stats: () => ({}) };
 const Fatos = mFatos.Fatos || { responder: () => null, sobreMim: () => null, sobreVoce: () => false, enumerar: () => null, resumir: () => null, total: 0 };
 const Conversa = mConv.Conversa || { responder: () => null };
@@ -2017,6 +2019,11 @@ async function processarArquivo(f, silenciosoSeTexto = false) {
       const ocrTexto = ocrMatch ? ocrMatch[1].trim() : "";
       Mente.setMidia(f.name, r.tipo, ocrTexto);
       ultimoArquivo = ocrTexto ? { nome: f.name, texto: ocrTexto } : null;
+    } else if (r.tipo === "audio") {
+      ultimaMidiaInfo = { nome: f.name, tipo: r.tipo, resumo: r.resumo };
+      ultimaImagem = null;
+      Mente.setMidia(f.name, "audio", "");
+      ultimoArquivo = null;
     } else {
       ultimaMidiaInfo = { nome: f.name, tipo: r.tipo, resumo: r.resumo };
       ultimaImagem = null;
@@ -2027,7 +2034,54 @@ async function processarArquivo(f, silenciosoSeTexto = false) {
     }
 
     const a = Arquivos.salvar({ nome: f.name, pasta, texto, resumo: resposta.slice(0, 300), tipo: r.tipo });
-    if (!silenciosoSeTexto) falar(resposta + "\n\n📁 Guardei em: " + a.pasta + "/" + a.nome + "\nVeja tudo com /arquivos ou pergunte com `/rag pergunta`");
+    if (!silenciosoSeTexto) falar(resposta + "\n\n📁 Guardei em: " + a.pasta + "/" + a.nome + "\nVeja tudo com /arquivos ou pergunte com /rag pergunta");
+
+    if (r.tipo === "audio" && !silenciosoSeTexto) {
+      const btn = mk("button", "acao-percepcao", "🎙️ Transcrever localmente • modelo ~40 MB na primeira vez");
+      btn.style.cssText = "display:block;margin:8px 0 12px;padding:10px 14px;border-radius:12px;border:1px solid var(--border);background:rgba(139,124,246,.16);color:var(--text);font-size:12px";
+      btn.onclick = async () => {
+        btn.disabled = true; btn.textContent = "⏳ Preparando áudio e carregando modelo local...";
+        busy(true);
+        try {
+          const trans = await BACHPercepcao.transcrever(f, {onProgress:p=>passo(p.status==="progress"?"🎙️ Baixando modelo local...":"🎙️ Transcrevendo no aparelho...")});
+          ultimoArquivo = {nome:f.name,texto:trans.text};
+          ultimaMidiaInfo = {nome:f.name,tipo:"audio",resumo:"Transcrição local concluída:\n"+trans.text};
+          Mente.setTexto(f.name, trans.text);
+          Mente.setMidia(f.name, "audio", trans.text);
+          falar("🎙️ **Transcrição local concluída** (Whisper tiny / WASM).\n\n"+trans.text+"\n\nAgora você pode perguntar à BACH sobre o conteúdo.");
+          btn.textContent = "✅ Áudio transcrito localmente";
+        } catch(e) {
+          btn.disabled = false; btn.textContent = "🎙️ Tentar transcrever novamente";
+          falar("Não consegui transcrever localmente: "+(e.message||e));
+        } finally {busy(false);}
+      };
+      chat.appendChild(btn);
+    }
+
+    if (r.tipo === "imagem" && !silenciosoSeTexto) {
+      const btn = mk("button", "acao-percepcao", "👁️ Ativar visão local • baixar modelo ~250 MB");
+      btn.style.cssText = "display:block;margin:8px 0 12px;padding:10px 14px;border-radius:12px;border:1px solid var(--border);background:rgba(217,119,87,.16);color:var(--text);font-size:12px";
+      btn.onclick = async () => {
+        btn.disabled = true; btn.textContent = "⏳ Carregando visão local e analisando...";
+        busy(true);
+        try {
+          const vis = await BACHPercepcao.descreverImagem(f, {onProgress:p=>passo(p.status==="progress"?"👁️ Baixando modelo de visão...":"👁️ Analisando imagem no aparelho...")});
+          const ocr = ultimoArquivo?.texto || "";
+          const combinado = [vis.text, ocr ? "Texto OCR da imagem:\n"+ocr : ""].filter(Boolean).join("\n");
+          ultimoArquivo = {nome:f.name,texto:combinado};
+          ultimaMidiaInfo = {nome:f.name,tipo:"imagem",resumo:"Descrição gerada localmente: "+vis.text+(ocr?"\nTexto OCR: "+ocr:"")};
+          Mente.setTexto(f.name, combinado);
+          Mente.setMidia(f.name, "imagem", combinado);
+          falar("👁️ **Descrição visual local** (ViT-GPT2).\n"+vis.text+"\n\nAtenção: é uma legenda geral, pode errar objetos/detalhes e não responde perguntas visuais complexas.");
+          btn.textContent = "✅ Imagem analisada localmente";
+        } catch(e) {
+          btn.disabled = false; btn.textContent = "👁️ Tentar análise visual novamente";
+          falar("Não consegui analisar a imagem localmente: "+(e.message||e));
+        } finally {busy(false);}
+      };
+      chat.appendChild(btn);
+    }
+
     if (r.tipo === "texto" && Saber.isCode(texto)) {
       chat.appendChild(cartao("💻 Código recebido • " + fmtLinhas(texto.split(/\\r?\\n/).length), texto, a.nome, false, 1800, "codigo"));
       chat.scrollTop = chat.scrollHeight;
@@ -3169,13 +3223,13 @@ window.addEventListener("pagehide", () => {
   limparGravacaoAudio();
 });
 
-// Ditado externo desativado: a BACH ainda não possui ASR local próprio.
+// Ditado local: gravação pelo navegador e transcrição pelo Whisper ONNX em Web Worker.
 let rec = null, micAtivo = false;
 const micBtn = $("mic");
-micBtn.setAttribute("aria-label", "Ditado local ainda não disponível");
+micBtn.setAttribute("aria-label", "Anexar um áudio para transcrição local");
 micBtn.setAttribute("aria-pressed", "false");
 micBtn.onclick = () => {
-  status.textContent = "🎙️ A BACH ainda não tem transcrição de áudio própria. O reconhecimento do navegador foi desativado para não depender de um serviço externo. Você pode gravar e anexar um áudio pelo botão ⏺.";
+  status.textContent = "🎙️ Para transcrever sem enviar áudio a servidores, grave ou anexe um áudio pelo botão + e toque em “Transcrever localmente”. Na primeira vez, a BACH baixa o modelo Whisper tiny (~40 MB).";
 };
 botao.onclick = enviar;
 entrada.addEventListener("input", ajustar);
