@@ -1455,6 +1455,19 @@ const ehTemaRuido = s => {
   return /^(?:oi|ola|olá|bom dia|boa tarde|boa noite|tudo bem|entendi|ok|okay|certo|legal|sair|saor|saior|erros?|deu erros?|errado|errada|oxe|ue|uai|resolva|analisa|analiza|isso e bom|e bom|mano|respondeu certo|de forma direta|oq vc nao pegou|vc falou o certo|raiada|liga leve|mostra a localizacao|sua mae|quero testar|vc fez a pesquisa nele|to te respondendo nessa|mas ja falei|ja falei|guarda na memoria|salva na memoria|cola la|vc pode colar la|extrair conversa|ela nao mantem uma conversa|oq eu ganho com isso|nao ele nao ta consciente|nah)$/i.test(str);
 };
 
+function posicionarMensagem(chatEl, mensagem, tipo) {
+  requestAnimationFrame(() => {
+    if (!chatEl || !mensagem || !mensagem.isConnected) return;
+    if (tipo === "user") {
+      chatEl.scrollTo({ top: chatEl.scrollHeight, behavior: "smooth" });
+      return;
+    }
+    // Mantém o começo da resposta visível; não força a leitura para o rodapé.
+    const topo = mensagem.getBoundingClientRect().top - chatEl.getBoundingClientRect().top + chatEl.scrollTop;
+    chatEl.scrollTo({ top: Math.max(0, topo - 12), behavior: "smooth" });
+  });
+}
+
 function falar(texto, tipo = "bot", origem = "", forcar = false, cit = "") {
   if (tipo === "bot" && cancelado && !forcar) return;
   limparBoasVindas();
@@ -1482,6 +1495,7 @@ function falar(texto, tipo = "bot", origem = "", forcar = false, cit = "") {
     const tLive = mk("div", "t cursor-live");
     w.appendChild(tLive);
     chat.appendChild(w);
+    posicionarMensagem(chat, w, "bot");
     const ac = acoes(textoFinal, false);
     chat.appendChild(ac);
     if (seg !== null) chat.appendChild(mk("div", "meta", (seg < 0.3 ? "⚡ Respondi na hora" : "⏱ Pensei por " + seg.toFixed(1) + " s") + (origem ? " • " + origem : "")));
@@ -1493,13 +1507,11 @@ function falar(texto, tipo = "bot", origem = "", forcar = false, cit = "") {
       w.innerHTML = "";
       if (cit) w.appendChild(mk("div", "cit", "↩ " + cit));
       preencherConteudoMsg(w, textoFinal, "bot");
-      chat.scrollTop = chat.scrollHeight;
     };
     animFinalizar = concluir;
     animTimer = setInterval(() => {
       pos = Math.min(textoFinal.length, pos + cfgAnim.chunkChars);
       tLive.textContent = textoFinal.slice(0, pos);
-      chat.scrollTop = chat.scrollHeight;
       if (pos >= textoFinal.length) concluir();
     }, cfgAnim.intervalMs);
   } else {
@@ -1507,7 +1519,7 @@ function falar(texto, tipo = "bot", origem = "", forcar = false, cit = "") {
     chat.appendChild(w);
     chat.appendChild(acoes(textoFinal, tipo === "user"));
     if (seg !== null) chat.appendChild(mk("div", "meta", (seg < 0.3 ? "⚡ Respondi na hora" : "⏱ Pensei por " + seg.toFixed(1) + " s") + (origem ? " • " + origem : "")));
-    chat.scrollTop = chat.scrollHeight;
+    posicionarMensagem(chat, w, tipo);
   }
 
   history.push({ text: textoFinal, type: tipo, ...(cit ? { cit } : {}) }); salvarHist();
