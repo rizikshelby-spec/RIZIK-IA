@@ -7,7 +7,6 @@ on:
       - "corpus_conversas/fontes.json"
       - "treinar_conversas.py"
       - "validar_corpus.py"
-      - ".github/workflows/treinar-bach-chat.yml"
   workflow_run:
     workflows: ["Treinar BACHGPT próprio do zero"]
     types: [completed]
