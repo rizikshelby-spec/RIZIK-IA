@@ -1631,13 +1631,15 @@ function abrirErrosADM(filtro = "") {
   bDelSel.onclick = () => {
     if (!selecionadosErr.size) return;
     if (!confirm("Excluir " + selecionadosErr.size + " erro(s) selecionado(s)?")) return;
-    ErrosADM.excluirVarios([...selecionadosErr]);
+    const removidos = ErrosADM.excluirVarios([...selecionadosErr]);
+    if (removidos < 0) { alert("Não consegui salvar a exclusão. Os erros continuam registrados."); return; }
     selecionadosErr.clear(); atualizarBadge(); abrirErrosADM(busca.value);
   };
   bDelAll.onclick = () => {
     if (!ErrosADM.contar()) return;
     if (!confirm("Excluir TODOS os erros registrados?")) return;
-    ErrosADM.limparTudo(); selecionadosErr.clear(); atualizarBadge(); abrirErrosADM("");
+    if (!ErrosADM.limparTudo()) { alert("Não consegui salvar a limpeza. Os erros continuam registrados."); return; }
+    selecionadosErr.clear(); atualizarBadge(); abrirErrosADM("");
   };
   bCopiar.onclick = () => copiar(ErrosADM.formatarParaCopiar(lista), bCopiar);
   bar.append(bSelAll, bDelSel, bDelAll, bCopiar);
@@ -1661,7 +1663,12 @@ function abrirErrosADM(filtro = "") {
     if (e.motivo) info.append(mk("div", "edata", "ℹ️ " + e.motivo));
     const bDel = mk("button", "", "🗑");
     bDel.title = "Excluir este erro";
-    bDel.onclick = () => { ErrosADM.excluir(e.id); selecionadosErr.delete(e.id); atualizarBadge(); abrirErrosADM(busca.value); };
+    bDel.onclick = () => {
+      if (!confirm("Excluir este registro de erro da Central ADM?")) return;
+      const removido = ErrosADM.excluir(e.id);
+      if (removido < 0) { alert("Não consegui salvar a exclusão. O erro continua registrado."); return; }
+      selecionadosErr.delete(e.id); atualizarBadge(); abrirErrosADM(busca.value);
+    };
     row.append(cb, info, bDel); lBox.append(row);
   }
 
