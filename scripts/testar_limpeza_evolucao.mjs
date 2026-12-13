@@ -92,7 +92,12 @@ assert.equal(stateFinal.historico.length, 1);
 // Falha parcial ao remover deve tentar restaurar todos os dados anteriores.
 let falharUmaVez = true;
 const storageComFalha = criarStorage(seed(), {
-  removeItem: key => key === KEYS.corr && falharUmaVez && (falharUmaVez = false)
+  removeItem: key => {
+    if (key === KEYS.corr && falharUmaVez) {
+      falharUmaVez = false;
+      throw new Error("StorageUnavailable");
+    }
+  }
 });
 globalThis.localStorage = storageComFalha;
 globalThis.sessionStorage = storageComFalha;
@@ -105,7 +110,12 @@ for (const [key, value] of Object.entries(seed())) assert.equal(storageComFalha.
 // Falha única ao salvar estado final deve restaurar os logs removidos.
 let falharEstadoUmaVez = true;
 const storageComFalhaEstado = criarStorage(seed(), {
-  setItem: key => key === KEYS.evol && falharEstadoUmaVez && (falharEstadoUmaVez = false)
+  setItem: key => {
+    if (key === KEYS.evol && falharEstadoUmaVez) {
+      falharEstadoUmaVez = false;
+      throw new Error("QuotaExceededError");
+    }
+  }
 });
 globalThis.localStorage = storageComFalhaEstado;
 globalThis.sessionStorage = storageComFalhaEstado;
