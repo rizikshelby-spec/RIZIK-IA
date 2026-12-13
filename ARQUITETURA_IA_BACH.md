@@ -123,3 +123,12 @@ O workflow de treinamento foi configurado com concorrência por branch, cancelan
 
 ## Segundo treino após ampliação dos dados — 13/12/2026
 A base foi ampliada para 282 exemplos de treino e holdout independente de 72 exemplos de validação + 72 de teste, com seis exemplos por classe em cada conjunto. O segundo treino foi aprovado pelo CI e publicado no commit 3172faf2. Resultados: acurácia 100% no treino, 83,33% na validação e 83,33% no teste; macro-F1 0,8321 na validação e 0,8335 no teste. O desempenho por classe no teste foi: saudacao 83,3%; habilidades 100%; pesquisa 83,3%; criar_app 100%; termux_dev 100%; reclamacao 100%; humor_jogo 100%; utilidades 83,3%; traducao_texto 66,7%; recomendacao 50%; memoria_eu 66,7%; conversa_geral 66,7%. A amostra ainda é pequena (seis casos por classe), então os resultados são preliminares e não demonstram capacidade geral de linguagem. Reforçar dados para recomendacao, traducao_texto, memoria_eu e conversa_geral.
+
+
+## Auditoria e primeira correção de pesquisa — 13/12/2026
+- Inventário confirmado: 76 arquivos no branch principal.
+- O motor MLP atual é classificador de 12 intenções (384 → 64 → 12), não um gerador de linguagem. O módulo `llm.js` informa `hasModel() = false` e não implementa geração; não anunciar geração por LLM como recurso ativo.
+- A pesquisa profunda continha uma resposta fixa de 10 filmes, com confiança alta e links genéricos, que desviava a consulta dos mecanismos de busca. Esse atalho foi removido: recomendações de filmes passam pelo fluxo de pesquisa e seleção de fontes.
+- Consultas de filmes explicitamente recentes agora acrescentam o ano corrente à consulta web quando ele ainda não está presente.
+- Criado `scripts/testar_pesquisa.mjs` para verificar extração/deduplicação de links, bloqueio de hosts locais/privados e detecção básica de código; incluído no workflow de validação.
+- Aguardando resultado do GitHub Actions para confirmar execução dos novos testes. Não declarar aprovação do CI antes do resultado.
