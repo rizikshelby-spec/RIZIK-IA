@@ -628,38 +628,38 @@ async function processar(raw, isAdm, passo = () => {}) {
 }
 
 function ajudaComandos(isAdm) {
-  let out = "✨ **O que posso fazer?**\\n\\n" +
-    "Converse comigo normalmente. Não precisa decorar comandos nem começar mensagens com barras.\\n\\n" +
-    "🔎 **Pesquisar e aprender**\\n" +
-    "• “Pesquise profundamente sobre energia solar e compare fontes.”\\n" +
-    "• “Explique esse assunto como se eu estivesse começando do zero.”\\n" +
-    "• “Compare estas duas opções e mostre vantagens e desvantagens.”\\n" +
-    "• “Confira se essa informação ainda está atualizada.”\\n\\n" +
-    "💻 **Criar e programar**\\n" +
-    "• “Crie um aplicativo Pomodoro com temporizador e pausas.”\\n" +
-    "• “Gere um exemplo de código em JavaScript para…”\\n" +
-    "• “Revise este código, encontre erros e explique como corrigir.”\\n" +
-    "• “Monte uma página HTML com visual moderno para…”\\n\\n" +
-    "📁 **Seus arquivos**\\n" +
-    "• “Mostre meus arquivos.”\\n" +
-    "• “Abra o arquivo chamado exemplo.”\\n" +
-    "• “Pesquise nos meus arquivos sobre determinado assunto.”\\n" +
-    "• “Apague o arquivo antigo chamado exemplo.”\\n\\n" +
-    "🔢 **Cálculos e utilidades**\\n" +
-    "• “Quanto é (2 + 3) × 4?”\\n" +
-    "• “Converta 10 quilômetros em metros.”\\n" +
-    "• “Calcule juros de 1.000 reais a 2% ao mês por 12 meses.”\\n" +
-    "• “Explique a fórmula de velocidade média.”\\n\\n" +
-    "🎨 **Criatividade e conversa**\\n" +
-    "• “Crie uma história de ficção científica.”\\n" +
-    "• “Me ajude a organizar um plano para…”\\n" +
-    "• “Vamos jogar alguma coisa.”\\n\\n" +
-    "📎 **Imagens e documentos**\\n" +
-    "Use o botão + ou o clipe para anexar arquivos e depois diga o que deseja que eu faça com eles.\\n\\n" +
+  let out = "✨ **O que posso fazer?**\n\n" +
+    "Converse comigo normalmente. Não precisa decorar comandos nem começar mensagens com barras.\n\n" +
+    "🔎 **Pesquisar e aprender**\n" +
+    "• “Pesquise profundamente sobre energia solar e compare fontes.”\n" +
+    "• “Explique esse assunto como se eu estivesse começando do zero.”\n" +
+    "• “Compare estas duas opções e mostre vantagens e desvantagens.”\n" +
+    "• “Confira se essa informação ainda está atualizada.”\n\n" +
+    "💻 **Criar e programar**\n" +
+    "• “Crie um aplicativo Pomodoro com temporizador e pausas.”\n" +
+    "• “Gere um exemplo de código em JavaScript para…”\n" +
+    "• “Revise este código, encontre erros e explique como corrigir.”\n" +
+    "• “Monte uma página HTML com visual moderno para…”\n\n" +
+    "📁 **Seus arquivos**\n" +
+    "• “Mostre meus arquivos.”\n" +
+    "• “Abra o arquivo chamado exemplo.”\n" +
+    "• “Pesquise nos meus arquivos sobre determinado assunto.”\n" +
+    "• “Apague o arquivo antigo chamado exemplo.”\n\n" +
+    "🔢 **Cálculos e utilidades**\n" +
+    "• “Quanto é (2 + 3) × 4?”\n" +
+    "• “Converta 10 quilômetros em metros.”\n" +
+    "• “Calcule juros de 1.000 reais a 2% ao mês por 12 meses.”\n" +
+    "• “Explique a fórmula de velocidade média.”\n\n" +
+    "🎨 **Criatividade e conversa**\n" +
+    "• “Crie uma história de ficção científica.”\n" +
+    "• “Me ajude a organizar um plano para…”\n" +
+    "• “Vamos jogar alguma coisa.”\n\n" +
+    "📎 **Imagens e documentos**\n" +
+    "Use o botão + ou o clipe para anexar arquivos e depois diga o que deseja que eu faça com eles.\n\n" +
     "🧭 **Dica:** se eu não entender o pedido, explique o resultado que você espera. Posso fazer perguntas para esclarecer.";
 
   if (isAdm) {
-    out += "\\n\\n👑 **Área do criador**\\n" +
+    out += "\n\n👑 **Área do criador**\n" +
       "Use os controles administrativos que aparecem no menu lateral para revisar erros, acompanhar a evolução e executar auditorias. Ações de publicação e alterações no código continuam protegidas por validações e permissões.";
   }
   return out;
