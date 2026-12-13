@@ -191,7 +191,13 @@ function filtrarAmostras(lista) {
 
 function carregarPayload(obj, sourceLabel) {
   if (!obj || typeof obj !== "object" || Array.isArray(obj)) return false;
-  if (obj.featureSpec && obj.featureSpec !== FEATURE_SPEC) return false;
+  // Não misturar pesos de outra representação: mesmo tamanho de vetor não prova compatibilidade.
+  if (obj.featureSpec !== FEATURE_SPEC) return false;
+  if (obj.architecture && (
+    obj.architecture.input !== DIM ||
+    obj.architecture.hidden !== HIDDEN ||
+    obj.architecture.outputs !== INTENCOES.length
+  )) return false;
   if (!vetorValido(obj.W1, DIM * HIDDEN) || !vetorValido(obj.b1, HIDDEN) || !vetorValido(obj.W2, HIDDEN * INTENCOES.length) || !vetorValido(obj.b2, INTENCOES.length)) {
     return false;
   }
