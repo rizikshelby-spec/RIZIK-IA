@@ -356,3 +356,33 @@ VALIDAÇÃO FINAL DESTA ETAPA
 - CI estático e testes automatizados passaram no commit e03945c8.
 - O workflow de treinamento passou e publicou pesos/datasets/relatório no commit 3172faf2.
 - A implantação do GitHub Pages deve ser conferida separadamente; CI e treinamento aprovados não substituem teste manual da interface no Safari/iPhone.
+
+
+BACH AI — EVOLUÇÃO CONTROLADA: CATEGORIAS PRIORITÁRIAS
+Data: 13/12/2026
+Branch: bach/evolucao-categorias-devstudio-2026-12
+Base preservada: main
+
+MÓDULOS/ARQUIVOS ALTERADOS NESTA ETAPA
+1. dataset_intencoes.mjs
+- Adicionados 50 exemplos curados: 15 para recomendação, 13 para tradução, 12 para memória e 10 para conversa geral.
+- Os exemplos cobrem diferentes formulações, objetivos e contextos; não são apresentados como conhecimento geral nem como pré-treinamento de linguagem.
+- Mantida a filtragem existente contra duplicatas normalizadas, rótulos inválidos e dados sensíveis.
+
+2. scripts/testar_rede_neural.mjs
+- Criado piso de cobertura de pelo menos 29 exemplos por categoria prioritária.
+- Mantidos os testes existentes de dimensões, normalização, deduplicação, privacidade e separação treino/validação/teste.
+
+3. tudotxt
+- Registrada esta etapa e os limites de validação.
+
+VALIDAÇÃO
+- A branch foi criada a partir de main; nenhum arquivo da main foi alterado.
+- A validação automatizada deve ser executada na branch por GitHub Actions antes de qualquer proposta de integração.
+- Os pesos neurais não foram substituídos nem publicados nesta etapa.
+- Os exemplos novos aumentam a cobertura do treino; não são evidência de melhora de acurácia até novo treinamento e avaliação no holdout.
+
+PRÓXIMA ETAPA
+- Criar benchmark de avaliação por categoria e matriz de confusão comparável.
+- Implementar o primeiro núcleo do BACH DevStudio: inventário de arquivos, análise estática, resolução segura de caminhos, limites de tamanho e relatório de achados.
+- Manter execução arbitrária fora do navegador até existir sandbox de sistema operacional isolado.
