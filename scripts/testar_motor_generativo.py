@@ -104,4 +104,15 @@ console.log('BPE JS/Python compatível');"""
             short_actual=session.run(["logits"],{"input_ids":short.numpy()})[0]
             self.assertEqual(tuple(short_actual.shape),(1,3,cfg["vocab_size"]))
             self.assertTrue(torch.allclose(torch.from_numpy(short_actual),short_expected,atol=1e-4,rtol=1e-4))
-if __name__=="__main__": unittest.main()
+ 
+    def test_kv_cache_matches_full_forward(self):
+        torch.manual_seed(19)
+        model=BACHGPT(32,16,32,2,4,dropout=0).eval()
+        ids=torch.randint(0,32,(1,9))
+        with torch.no_grad():
+            full,_=model(ids); first,cache=model.forward_cached(ids[:,:5]); pieces=[first]
+            for p in range(5,9):
+                logits,cache=model.forward_cached(ids[:,p:p+1],cache); pieces.append(logits)
+        self.assertTrue(torch.allclose(full,torch.cat(pieces,dim=1),atol=1e-5,rtol=1e-5))
+        self.assertEqual(cache[0][0].shape[2],9)
+\nif __name__=="__main__": unittest.main()
