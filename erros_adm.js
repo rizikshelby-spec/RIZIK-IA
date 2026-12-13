@@ -142,7 +142,7 @@ function registrar({ tipo = "nao-entendeu", entrada = "", resposta = "", motivo 
   };
 
   lista.push(item);
-  gravar(lista);
+  if (!gravar(lista)) return null;
   enviarRemoto(item);
   return item;
 }
