@@ -1010,3 +1010,102 @@ VALIDAÇÃO E LIMITES
 - O CI precisa validar ambos os ambientes 24 e 26 no commit exato antes de considerar a migração concluída.
 - O filtro de privacidade é baseado em padrões e não reconhece todos os tipos de PII, nomes, endereços ou identificadores de todos os países. É uma barreira preventiva, não garantia completa de anonimização.
 - A nuvem continua opcional e não executa inferência por outro modelo; ainda depende do endpoint Cloudflare D1 que o administrador configurou. A telemetria não deve ser tratada como necessária para o motor local da BACH.
+
+
+BACH AI — CALIBRAÇÃO DE CONFIANÇA E ABSTENÇÃO NEURAL
+Data: 13/12/2026
+
+PESQUISA TÉCNICA CONSULTADA
+- Piryani, Mozafari e Jatowt, Findings of EMNLP 2026, estudam calibração temporal e observam que temperature scaling global não elimina toda a variação de confiança entre períodos. Fonte: https://aclanthology.org/2026.findings-emnlp.1854/
+- Nature Machine Intelligence (2026), “Causal evidence that language models use confidence to drive behaviour”, descreve temperature scaling com conjunto de calibração separado e separa calibração (ECE) de discriminação (AUROC). Fonte: https://www.nature.com/articles/s42256-026-01293-x
+- “Selective Classification Under Distribution Shifts” (2026) reforça que a opção de abstenção precisa ser avaliada também fora da distribuição de treino. Fonte: https://pmc.ncbi.nlm.nih.gov/articles/PMC12470254/
+- As referências orientam esta melhoria; o código da BACH foi implementado no próprio repositório, sem importar pesos, serviços ou inferência de outras IAs.
+
+ARQUIVOS ALTERADOS
+1. calibracao_neural.mjs (novo)
+- Implementa softmax com temperature scaling numericamente estável.
+- Ajusta a temperatura somente com amostras de validação, não com treino nem com teste independente.
+- Exige quantidade mínima total e cobertura mínima por classe; quando faltam amostras, informa o motivo e mantém temperatura 1.
+- Mede NLL, ECE e Brier multiclasses, além da acurácia. A transformação não muda o argmax; altera a interpretação da confiança.
+- Trata logits não finitos, classe duplicada, amostra malformada, temperatura fora da faixa e exceções do provedor de logits.
+
+2. treinar_neural.mjs
+- Integra o calibrador depois de selecionar o melhor checkpoint pela validação.
+- Registra métricas de calibração brutas e após temperature scaling em validação e no teste separado.
+- O conjunto de teste apenas mede; nunca escolhe temperatura ou ajusta os pesos.
+- Publica metadados de calibração ligados ao timestamp exato dos pesos e à versão da representação.
+
+3. rede_neural.js
+- A inferência mantém probabilidades brutas e usa as calibradas apenas quando a calibração pertence à mesma versão/timestamp dos pesos.
+- Uma alteração online dos pesos invalida a calibração.
+- O aprendizado implícito por reformulação apenas coloca exemplos numa fila pendente; pesos só mudam por treinamento explícito.
+- A inicialização agora compartilha uma única Promise. Até a rede carregar pesos compatíveis ou terminar o treinamento local, predict() retorna estado de carregamento/abstenção, não classe aleatória.
+- Falha de treinamento ou inicialização é registrada e impede o roteador neural de fingir que a rede está pronta.
+- O carregador rejeita pesos sem FEATURE_SPEC exato e rejeita dimensões declaradas incompatíveis.
+
+4. nlu_neural.js
+- O roteamento usa confiança efetiva e margem entre as duas classes mais prováveis.
+- Com calibração válida: confiança mínima 0,78 e margem mínima 0,12.
+- Sem calibração válida: limiares conservadores de 0,85 e 0,18.
+- Classes fracas, ambíguas, inválidas ou recebidas antes de a rede estar pronta são rejeitadas para o fluxo geral.
+- Valores são limiares operacionais iniciais, não promessas de taxa de erro. Precisam ser reavaliados com métricas por classe e dados fora de distribuição.
+
+5. scripts/testar_calibracao_neural.mjs e scripts/testar_selecao_nlu.mjs
+- Testam estabilidade do softmax, deterministicidade, NLL/ECE/Brier, classe ausente, cobertura por classe insuficiente, vínculo de calibração aos pesos, invalidação após treino online, margem/abstenção e inicialização lenta/sem storage.
+- Verificam que registrar amostra pendente não altera pesos nem previsão.
+
+6. .github/workflows/validar-bach.yml
+- Inclui testes de calibração e seleção neural no CI.
+
+VALIDAÇÃO E LIMITES
+- A calibração altera a confiança, não a classe vencedora, a capacidade linguística ou a acurácia do classificador.
+- Temperature scaling é global; pode continuar mal calibrado em classes, temas ou períodos diferentes.
+- O teste sintético valida implementação e casos-limite; não é evidência de calibração real da BACH.
+- O modelo atual segue sendo classificador MLP 384→64→12 de intenções, não um LLM generativo.
+- A calibração do artefato publicado depende de executar o treinador atualizado e publicar os novos pesos/relatório. Enquanto o artefato atual não trouxer calibração válida, a BACH permanece no modo conservador.
+- Testes de navegador/iPhone ainda são necessários para validar latência, carregamento da rede, fallback offline e transições de interface.
+
+BACH AI — AVALIAÇÃO QUANTITATIVA DO RAG LOCAL
+Data: 13/12/2026
+
+PESQUISA TÉCNICA CONSULTADA
+- Nandi et al., “Retrieval-augmented generation (RAG): a comprehensive survey of architectures, optimization strategies, and open challenges”, publicado em 05/12/2026, destaca avaliação conjunta, mas separada por estágio: recuperação, correção da resposta, fidelidade às fontes, eficiência e robustez. Também alerta que boa recuperação não garante resposta fiel e que uma resposta fiel pode estar ancorada em documento errado. Fonte: https://link.springer.com/article/10.1007/s44163-026-02859-9
+- Knollmeyer et al., revisão de avaliação RAG publicada em 16/06/2026, distingue relevância de contexto, fidelidade, correção da resposta e qualidade de citações. Fonte: https://link.springer.com/article/10.1007/s42979-026-05134-x
+- Elkiran e Rasheed, IEEE Access, 16/02/2026, avaliam recuperação e reranking por Recall, MRR, nDCG, cobertura, fidelidade, latência e custo. Fonte: https://doi.org/10.1109/ACCESS.2026.3664852
+
+ARQUIVOS ALTERADOS
+1. avaliacao_rag.mjs (novo)
+- Cria avaliador offline genérico de recuperação que calcula Precision@k, Recall@k, MRR, nDCG@k, cobertura e falhas do recuperador.
+- Deduplica documentos retornados, aceita relevância graduada, valida consultas e k e registra resultado por caso.
+- Declara explicitamente que mede apenas recuperação/ranking; não afirma medir fidelidade nem correção da resposta.
+
+2. scripts/testar_avaliacao_rag.mjs (novo)
+- Testa as métricas com rankings sintéticos de resultado conhecido.
+- Testa falha do recuperador, consulta inválida, k inválido, ausência de documentos relevantes e duplicatas.
+- Executa avaliação de integração sobre o BM25 real de Arquivos.buscarRAG() com três documentos sintéticos (mecânica, rede neural e culinária).
+
+3. editor_adm.js e base.js
+- Incluem avaliacao_rag.mjs nos inventários do editor e do backup completo; contagem esperada passa para 64 módulos.
+
+4. scripts/testar_integridade_modulos.mjs
+- Exige avaliacao_rag.mjs nos dois inventários e verifica igualdade/contagem total.
+
+5. .github/workflows/validar-bach.yml
+- Inclui o teste de avaliação RAG no CI.
+
+VALIDAÇÃO E LIMITES
+- O corpus da integração é sintético e pequeno; ele prova o comportamento básico do BM25 em cenários controlados, não qualidade em documentos reais variados.
+- O índice atual continua BM25 lexical. Não foi introduzido embedding denso, reranker neural ou busca híbrida nesta etapa.
+- Recall@k/MRR/nDCG não medem se a resposta final usa corretamente os trechos; uma fase futura deve avaliar fidelidade, suporte das afirmações, citação, resposta incorreta apesar do contexto correto e latência.
+- Próxima etapa: criar corpus de perguntas/respostas com documentos reais autorizados e rótulos humanos, medir os mesmos indicadores, depois comparar BM25 puro com expansão de consulta e reranking sem substituir baseline antes dos resultados.
+
+PESQUISA COMPLEMENTAR DE SEGURANÇA E FERRAMENTAS
+- Tian, Shi e Zhao, ToolBench-X (arXiv, 24/06/2026), injeta falhas de especificação, invocação, execução, saída e conflitos entre fontes; mostra que chamar ferramentas corretamente em ambiente limpo não garante recuperação de falhas. Fonte: https://arxiv.org/abs/2606.25819
+- Elmasry, “Authorization assurance for tool-using LLM agents”, publicado em 10/11/2026, diferencia sucesso do estado final de autorização correta: uma tarefa pode chegar ao resultado desejado sem a confirmação/autorização adequada. Fonte: https://link.springer.com/article/10.1007/s10207-026-01343-w
+- Han et al., “Learning to remember: advances in memory mechanisms for large language models”, publicado em 09/11/2026, organiza memória por ciclo de vida (criação, manutenção, recuperação, consolidação, esquecimento, governança e avaliação), distinguindo memória não paramétrica, paramétrica e de evolução do agente. Fonte: https://link.springer.com/article/10.1007/s44336-026-00044-1
+
+PRINCÍPIO DE EVOLUÇÃO
+- Nunca contar chamadas de ferramenta como sucesso sem validar o efeito e a autorização.
+- Nunca contar trechos recuperados como resposta correta sem medir suporte factual.
+- Nunca usar uma confiança antiga depois de alterar pesos.
+- Nunca aceitar autoaprendizado só porque o sistema concordou com uma reformulação; manter fila, revisão, treinamento explícito e comparação com holdout.
