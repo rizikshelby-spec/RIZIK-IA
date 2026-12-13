@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Cria índice híbrido BM25 + vetores esparsos locais, preservando proveniência."""
 from __future__ import annotations
-import argparse, hashlib, json, math, re, unicodedata
+import argparse, base64, hashlib, json, math, re, unicodedata
 from collections import Counter
 from pathlib import Path
 from validar_corpus import read_manifest, validate_text_corpus
@@ -38,7 +38,10 @@ def build(data_dir, manifest_path, output, size=900, overlap=140, embeddings_pat
             raise ValueError("Os tokens reservados <pad> e <unk> devem ocupar os índices 0 e 1.")
         if any(not isinstance(row, list) or len(row) != dim or any(not isinstance(value, (int, float)) or not math.isfinite(value) for value in row) for row in matrix):
             raise ValueError("Dimensão inconsistente ou valor não finito nos embeddings.")
-        embedding_model = {"algorithm": model["algorithm"], "dimension": dim, "vocabulary": vocab, "vectors": matrix}
+        packed=bytes((int(round(max(-1.0,min(1.0,float(value)))*127)) & 0xff) for row in matrix for value in row)
+        embedding_model = {"algorithm": model["algorithm"], "dimension": dim, "vocabulary": vocab,
+            "encoding": "int8-base64", "scale": 127,
+            "vectors_base64": base64.b64encode(packed).decode("ascii")}
     validate_text_corpus(data_dir, manifest_path)
     root=Path(data_dir).resolve();manifest,sources=read_manifest(manifest_path);docs=manifest.get("documents")
     if not isinstance(docs,list) or not docs: raise ValueError("Manifesto sem documentos.")
@@ -57,7 +60,7 @@ def build(data_dir, manifest_path, output, size=900, overlap=140, embeddings_pat
     df=Counter()
     for row in records: df.update(set(row["terms"]))
     avg=sum(x["length"] for x in records)/len(records)
-    vectors,vector_df=build_vector_data([row["text"] for row in records])
+    vectors,vector_df=build_vector_data([row["text"] for row in records],max_features=160)
     for row,vector in zip(records,vectors): row["vector"]=vector
     schema_version=2; algorithm="bm25-hash-vector-v1"
     if embedding_model:
@@ -67,13 +70,13 @@ def build(data_dir, manifest_path, output, size=900, overlap=140, embeddings_pat
             ids=[stoi[t] for t in row["terms"] if t in stoi and stoi[t]>=2]
             dense=[sum(matrix[i][j] for i in ids)/len(ids) for j in range(dim)] if ids else []
             norm=sum(v*v for v in dense)**0.5
-            row["neural_vector"]=[round(v/norm,7) for v in dense] if norm else []
-        schema_version=3; algorithm="bm25-neural-hash-hybrid-v1"
+            row["neural_vector"]=[int(round(max(-1.0,min(1.0,v/norm))*127)) for v in dense] if norm else []
+        schema_version=4; algorithm="bm25-neural-compact-v1"
     payload={"schema_version":schema_version,"algorithm":algorithm,"vectorizer":"word-char-ngram-fnv1a-tfidf-v1",
         "k1":1.5,"b":0.75,"document_count":len(records),"average_length":avg,
         "document_frequency":dict(df),"vector_document_frequency":vector_df,"documents":records,
         "embedding_model":embedding_model,
-        "notice":"Busca local: BM25 + hashing lexical/caracteres" + (" + embeddings neurais Skip-Gram treinados do zero." if embedding_model else ". Sem embeddings neurais neste índice.") + " Confira as fontes."}
+        "notice":"Busca local: BM25 + vetores lexicais compactos" + (" + embeddings neurais Skip-Gram quantizados int8, treinados do zero." if embedding_model else ". Sem embeddings neurais neste índice.") + " Confira as fontes."}
     out=Path(output);out.parent.mkdir(parents=True,exist_ok=True)
     out.write_text(json.dumps(payload,ensure_ascii=False,separators=(",",":")),encoding="utf-8")
     digest=hashlib.sha256(out.read_bytes()).hexdigest()
