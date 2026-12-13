@@ -72,18 +72,18 @@ GerenciadorDialogo.atualizarComRespostaBot(
 );
 assert.deepEqual(
   GerenciadorDialogo.getEstado().opcoesOferecidas,
-  ["celular", "computador"],
-  "O DST normaliza preposições iniciais das opções compostas."
+  ["No celular", "No computador"],
+  "O DST preserva os rótulos exatos das opções em negrito."
 );
 assert.equal(
   ResolvedorContexto.resolver("no celular")?.reescrever,
-  "celular",
-  "A palavra distintiva deve selecionar a opção normalizada, sem reintroduzir preposição removida."
+  "No celular",
+  "A palavra distintiva deve selecionar o rótulo exato que foi oferecido."
 );
 assert.equal(
   ResolvedorContexto.resolver("no computador")?.reescrever,
-  "computador",
-  "A segunda opção composta também deve ser reconhecida pela palavra distintiva."
+  "No computador",
+  "A segunda opção composta também deve preservar seu rótulo exato."
 );
 assert.equal(
   ResolvedorContexto.resolver("não quero celular")?.reescrever,
