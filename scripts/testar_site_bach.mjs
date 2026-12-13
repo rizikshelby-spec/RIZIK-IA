@@ -195,7 +195,7 @@ try {
     const { AutoCorretor } = await import(new URL("./autocorretor.js?v=81", location.href).href);
     return AutoCorretor.auditarChat([], true);
   });
-  if (!/registro\(s\) histórico\(s\)/i.test(auditText) || /sistema inteiro livre de falhas/i.test(auditText)) {
+  if (!/registro\(s\) histórico\(s\)/i.test(auditText) || /Tudo saudável|Nenhuma falha detectada nesta conversa/i.test(auditText)) {
     failures.push("A auditoria continua escondendo registros da Central ADM ou emitindo conclusão saudável indevida.");
   }
 
