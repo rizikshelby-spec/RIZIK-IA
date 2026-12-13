@@ -41,7 +41,7 @@ async function load(options={}){
     (doc.neural_vector.length===0||(doc.neural_vector.length===dim&&doc.neural_vector.every(value=>Number.isFinite(value)))));
   const compact=!!model&&model.algorithm==="bach-skipgram-negative-sampling-v1"&&model.encoding==="int8-base64"&&
    Number(model.scale)===127&&Number.isInteger(dim)&&dim>0&&dim<=512&&
-   Array.isArray(model.vocabulary)&&model.vocabulary.length>=3&&
+   Array.isArray(model.vocabulary)&&model.vocabulary.length>=3&&model.vocabulary[0]==="<pad>"&&model.vocabulary[1]==="<unk>"&&
    new Set(model.vocabulary).size===model.vocabulary.length&&
    model.vocabulary.every(word=>typeof word==="string"&&word.length>0)&&typeof model.vectors_base64==="string";
   const validV4=data.schema_version===4&&data.algorithm==="bm25-neural-compact-v1"&&
