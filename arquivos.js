@@ -433,7 +433,10 @@ function formatarResultadosRAG(hits, opcoes = {}) {
       ? "caracteres " + h.inicioCaracter + "–" + h.fimCaracter
       : "posição não registrada";
     const idFonte = h?.arquivoId || arquivoLocal?.id;
-    const fonteId = idFonte ? "fonte " + limparRotuloRAG(idFonte, 80) : "fonte sem ID";
+    // Sem ID persistente, usar ordinal local da resposta e identificá-lo como temporário.
+    const fonteId = idFonte
+      ? "fonte " + limparRotuloRAG(idFonte, 80)
+      : "fonte " + (i + 1) + " (ID local não disponível)";
     const dataGuardado = Number.isFinite(h?.guardadoEm) && h.guardadoEm > 0
       ? h.guardadoEm
       : arquivoLocal?.em;
