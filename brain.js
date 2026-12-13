@@ -1663,9 +1663,16 @@ function think(message) {
     }
   }
 
-  if (/^\/conflitos(?:\s+memoria)?$/.test(original.trim().toLowerCase()) ||
-      /^(?:conflitos(?:\s+de)?\s+memoria|ver\s+conflitos(?:\s+de)?\s+memoria)$/.test(t)) {
+  const comandoConflitos = original.trim().toLowerCase();
+  if (
+    comandoConflitos === "/conflitos" ||
+    comandoConflitos === "/conflitos memoria" ||
+    t === "conflitos memoria" ||
+    t === "conflitos de memoria" ||
+    t === "ver conflitos de memoria"
+  ) {
     return R(formatarConflitosMemoria(), "memory-conflicts");
+  }
   }
 
   if (/^(estatisticas|status|memoria)$/.test(t)) {
