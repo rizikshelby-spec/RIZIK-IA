@@ -8,9 +8,14 @@ on:
         default: "30"
         type: string
       context:
-        description: "Janela de contexto em caracteres"
+        description: "Janela de contexto em tokens BPE"
         required: true
         default: "256"
+        type: string
+      vocab_size:
+        description: "Tamanho máximo do vocabulário BPE (inclui os 256 bytes base)"
+        required: true
+        default: "1024"
         type: string
 permissions:
   contents: read
@@ -38,7 +43,7 @@ jobs:
           python -m unittest scripts.testar_motor_generativo -v
       - name: Treinar modelo conversacional próprio
         run: |
-          python treinar_conversas.py --data corpus_conversas/conversas.jsonl --out-dir artifacts/bach-chat --epochs "${{ inputs.epochs }}" --context "${{ inputs.context }}"
+          python treinar_conversas.py --data corpus_conversas/conversas.jsonl --out-dir artifacts/bach-chat --epochs "${{ inputs.epochs }}" --context "${{ inputs.context }}" --vocab-size "${{ inputs.vocab_size }}"
       - name: Exportar para ONNX
         run: |
           python exportar_motor_onnx.py --checkpoint artifacts/bach-chat/bach_core.pt --tokenizer artifacts/bach-chat/tokenizer.json --out artifacts/bach-chat/bach_core.onnx
