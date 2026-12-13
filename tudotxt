@@ -732,3 +732,28 @@ VALIDAÇÃO E LIMITES
 - O teste automatizado verifica a presença e a ordem do fluxo de limpeza no código; não simula um navegador real.
 - Ainda é necessário teste manual em navegador: remover conversa com imagem/áudio/vídeo, abrir histórico, limpar histórico e fechar o player durante reprodução.
 - A limpeza ocorre quando o elemento é removido do chat. Se um player externo mantiver uma referência à mesma URL durante remoção simultânea, esse cenário precisa ser validado no navegador.
+
+BACH AI — AUDITORIA DE LIMITES DE PDF E TRANSPARÊNCIA DO EXECUTOR
+Data: 13/12/2026
+
+ARQUIVOS ALTERADOS
+1. arquivos.js
+- Corrigido um limite incompleto na formatação de PDF: antes, o texto era cortado em maxChars e o aviso de páginas não processadas era acrescentado depois, podendo ultrapassar o limite.
+- Agora texto e aviso são contabilizados juntos; o limite é normalizado para inteiro não negativo e também cobre o caso de limite zero.
+
+2. scripts/testar_pdf.mjs
+- Reforçado o teste para exigir que o resultado completo, incluindo aviso, nunca ultrapasse maxChars.
+- Adicionados casos de limite muito pequeno e limite zero.
+
+3. registry.js
+- Removida a classificação enganosa de “Executor seguro (Sandbox)”.
+- O catálogo agora o descreve como executor experimental em iframe, com isolamento limitado e risco de travamento por loops síncronos.
+
+4. base.js
+- Corrigida a descrição do executor no inventário/backup para não prometer isolamento que não existe.
+
+VALIDAÇÃO E LIMITES
+- Os testes unitários de PDF foram ampliados; o CI precisa executar novamente no novo commit.
+- O executor continua executando código em iframe no mesmo processo/aba do navegador. Timeout por timer não consegue interromper com garantia um loop síncrono que bloqueie a thread principal.
+- Não executar código desconhecido ou não confiável. Um runner realmente isolado requer backend/container com limites de CPU, memória, tempo, filesystem e rede.
+- A mudança de descrição não transforma o executor em ambiente seguro; apenas alinha a interface à implementação real.
