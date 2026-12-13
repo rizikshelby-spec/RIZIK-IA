@@ -53,7 +53,7 @@ function limparObjPlano(src, maxValLen = 500, maxItens = 200) {
 
 function textoMemoriaSeguro(valor, maxLen) {
   if (typeof valor !== "string") return "";
-  const texto = valor.trim().replace(/[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F]/g, "").slice(0, maxLen);
+  const texto = valor.trim().replace(/[\u0000-\u001F\u007F]/g, "").slice(0, maxLen);
   return texto && !ehDadoSensivel(texto) ? texto : "";
 }
 
@@ -184,10 +184,25 @@ function loadSession() {
   try {
     const s = JSON.parse(sessionStorage.getItem(KEY_SESSION) || "null");
     if (s && typeof s === "object" && !Array.isArray(s)) {
+      const emocao = ["neutro", "triste", "frustrado", "descontraido", "serio", "cansado", "animado"].includes(s.emotion) ? s.emotion : "neutro";
+      const sit = s.situation && typeof s.situation === "object" && !Array.isArray(s.situation) ? s.situation : null;
+      const situacao = sit && !ehDadoSensivel(JSON.stringify(sit)) ? {
+        tipo: textoMemoriaSeguro(sit.tipo, 60) || "",
+        turnoNovo: textoMemoriaSeguro(sit.turnoNovo, 30) || "",
+        turnoAntigo: textoMemoriaSeguro(sit.turnoAntigo, 30) || "",
+        resumo: textoMemoriaSeguro(sit.resumo, 120) || "",
+        at: Number.isFinite(sit.at) ? sit.at : 0
+      } : null;
       return {
         ...defaultSession(),
         ...s,
-        neutralStreak: Number.isFinite(s.neutralStreak) ? s.neutralStreak : 0,
+        emotion: emocao,
+        activeThread: textoMemoriaSeguro(s.activeThread, 80) || null,
+        situation: situacao,
+        lastBotQuestion: textoMemoriaSeguro(s.lastBotQuestion, 220),
+        lastBotIntent: textoMemoriaSeguro(s.lastBotIntent, 40),
+        lastTopic: textoMemoriaSeguro(s.lastTopic, 120),
+        neutralStreak: Number.isFinite(s.neutralStreak) ? Math.max(0, s.neutralStreak) : 0,
         lastEvents: limparListaTexto(s.lastEvents, 16, 140),
         lastItems: limparListaTexto(s.lastItems, 10, 80),
         threadLog: Array.isArray(s.threadLog) ? s.threadLog.slice(-40).flatMap(item => {
@@ -692,7 +707,8 @@ function clearPendingError() {
 function pushUnique(arr, val, max = 50) {
   const v = val.trim().replace(/[.!]+$/, "");
   if (!v || v.length < 2) return false;
-  if (!v || ehDadoSensivel(v)) return false;\n  if (!arr.some(x => normalize(x) === normalize(v))) {
+  if (!v || ehDadoSensivel(v)) return false;
+  if (!arr.some(x => normalize(x) === normalize(v))) {
     arr.push(v);
     if (arr.length > max) arr.shift();
     save();
