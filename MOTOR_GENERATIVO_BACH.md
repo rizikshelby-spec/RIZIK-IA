@@ -5,7 +5,7 @@ Este diretório contém o primeiro treinador de um modelo de linguagem próprio 
 ## O que é
 - Transformer decoder-only causal implementado em PyTorch.
 - Tokenização Byte-Level BPE própria: 256 bytes-base e merges aprendidos exclusivamente no conjunto de treino.
-- Predição do próximo caractere (cross-entropy / teacher forcing).
+- Predição do próximo token BPE (cross-entropy / teacher forcing).
 - AdamW, clipping de gradiente e seleção do melhor checkpoint por perda de validação.
 - Separação de documentos inteiros em treino, validação e teste independente para reduzir vazamento e medir generalização.
 
@@ -38,7 +38,7 @@ Criar runtime de inferência no navegador (WebGPU com fallback WASM/CPU), conver
 Foi acrescentado um segundo caminho de treinamento, separado do pré-treinamento textual:
 - `treinar_conversas.py` lê conversas JSONL com os campos `user` e `assistant`.
 - Cada diálogo completo é separado em treino, validação e teste antes da otimização.
-- A função de perda considera apenas os caracteres da resposta da BACH; a pergunta é contexto, não alvo de cópia.
+- A função de perda considera apenas os tokens da resposta da BACH; a pergunta é contexto, não alvo de cópia.
 - O teste fica fora do ajuste de pesos e seu resultado é gravado no manifesto.
 - `corpus_conversas/README.md` documenta o formato e as regras de origem/licença.
 
