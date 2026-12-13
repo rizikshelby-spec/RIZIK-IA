@@ -33,7 +33,7 @@ const norm = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u030
 const normPlano = t => norm(t).replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
 
 function hostPrivadoOuLocal(hostname) {
-  const h = String(hostname || "").toLowerCase().replace(/^\[|\]$/g, "");
+  const h = String(hostname || "").toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
   if (!h || h === "localhost" || h.endsWith(".localhost") ||
       h.endsWith(".local") || h.endsWith(".internal") || h.endsWith(".home.arpa")) return true;
 
