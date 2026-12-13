@@ -14,9 +14,12 @@ import { MODULOS_SITE } from "./editor_adm.js?v=84";
 const K_EVOL = "bach_evolucao_adm_v1";
 const K_FAIL = "bach_failures_v1";
 const K_CORR = "bach_autocorrecoes_v1";
+const K_ERROS_ADM = "bach_adm_erros_v1";
+const TEMPO_CONFIRMACAO_LIMPEZA_MS = 60000;
 const MAX_ARQUIVO_BYTES = 480000;
 
 let propostaPendente = null;
+let limpezaPendente = null;
 
 function norm(t) {
   return String(t || "").toLowerCase().normalize("NFD")
@@ -59,6 +62,113 @@ function saveState(st) {
     return true;
   } catch {
     return false;
+  }
+}
+
+function criarSnapshotLimpeza() {
+  const chaves = [K_FAIL, K_CORR, K_ERROS_ADM, K_EVOL];
+  const valores = Object.create(null);
+  try {
+    for (const chave of chaves) valores[chave] = localStorage.getItem(chave);
+  } catch {
+    return null;
+  }
+  return { chaves, valores };
+}
+
+function contarItensSnapshot(valor) {
+  if (typeof valor !== "string") return 0;
+  try {
+    const parseado = JSON.parse(valor);
+    return Array.isArray(parseado) ? parseado.length : 0;
+  } catch { return 0; }
+}
+
+function restaurarSnapshotLimpeza(snapshot) {
+  const falhas = [];
+  for (const chave of snapshot.chaves) {
+    try {
+      const valor = snapshot.valores[chave];
+      if (valor === null) localStorage.removeItem(chave);
+      else localStorage.setItem(chave, valor);
+      if (localStorage.getItem(chave) !== valor) falhas.push(chave);
+    } catch { falhas.push(chave); }
+  }
+  return { ok: falhas.length === 0, falhas };
+}
+
+function solicitarLimpezaErros() {
+  const snapshot = criarSnapshotLimpeza();
+  if (!snapshot) {
+    return { texto: "⚠️ Não consegui ler o armazenamento local com segurança. Nenhum registro foi apagado." };
+  }
+  const quantidade = {
+    errosAdm: contarItensSnapshot(snapshot.valores[K_ERROS_ADM]),
+    autoGuard: contarItensSnapshot(snapshot.valores[K_FAIL]),
+    autoCorretor: contarItensSnapshot(snapshot.valores[K_CORR])
+  };
+  limpezaPendente = { solicitadoEm: Date.now(), snapshot, quantidade };
+  return {
+    texto: "⚠️ **Confirmação necessária para limpar a Central de Evolução.**\n\n" +
+      "• Central ADM: **" + quantidade.errosAdm + "** registros\n" +
+      "• AutoGuard: **" + quantidade.autoGuard + "** registros\n" +
+      "• AutoCorretor: **" + quantidade.autoCorretor + "** registros\n\n" +
+      "Isso remove os registros de erros/correções e zera a lista de IDs processados, mas preserva o histórico de evoluções.\n" +
+      "Para confirmar, envie exatamente `/evoluir confirmar-limpeza`. Para desistir, use `/evoluir cancelar-limpeza`. A confirmação expira em 60 segundos."
+  };
+}
+
+function confirmarLimpezaErros() {
+  const pendente = limpezaPendente;
+  if (!pendente) return { texto: "Não há limpeza pendente. Use `/evoluir limpar` para solicitar." };
+  if (Date.now() - pendente.solicitadoEm > TEMPO_CONFIRMACAO_LIMPEZA_MS) {
+    limpezaPendente = null;
+    return { texto: "A confirmação expirou. Nenhum registro foi apagado; solicite a limpeza novamente." };
+  }
+
+  // O estado não pode ter mudado desde a tela/solicitação que o administrador viu.
+  let atual;
+  try {
+    atual = criarSnapshotLimpeza();
+  } catch { atual = null; }
+  if (!atual || pendente.snapshot.chaves.some(chave => atual.valores[chave] !== pendente.snapshot.valores[chave])) {
+    limpezaPendente = null;
+    return { texto: "Os registros mudaram desde a solicitação. Por segurança, não apaguei nada. Solicite uma nova limpeza e confira as quantidades." };
+  }
+
+  try {
+    localStorage.removeItem(K_FAIL);
+    if (localStorage.getItem(K_FAIL) !== null) throw new Error("autoguard-nao-foi-removido");
+
+    localStorage.removeItem(K_CORR);
+    if (localStorage.getItem(K_CORR) !== null) throw new Error("autocorretor-nao-foi-removido");
+
+    if (!ErrosADM.limparTudo() || localStorage.getItem(K_ERROS_ADM) !== null) {
+      throw new Error("erros-adm-nao-foram-removidos");
+    }
+
+    const anterior = loadState();
+    const salvo = saveState({
+      processados: [],
+      historico: anterior.historico,
+      totalEvolucoes: anterior.totalEvolucoes
+    });
+    if (!salvo || loadState().processados.length !== 0) {
+      throw new Error("estado-de-evolucao-nao-foi-atualizado");
+    }
+
+    limpezaPendente = null;
+    return {
+      texto: "✅ Limpeza concluída e verificada. Erros ADM, AutoGuard e AutoCorretor foram removidos; os IDs processados foram zerados e o histórico de evoluções foi preservado."
+    };
+  } catch (erro) {
+    const restauracao = restaurarSnapshotLimpeza(pendente.snapshot);
+    limpezaPendente = null;
+    return {
+      texto: restauracao.ok
+        ? "⚠️ A limpeza falhou (" + String(erro?.message || erro).slice(0, 120) + "). Restaurei e conferi os registros anteriores; nenhum dado foi perdido."
+        : "🚨 A limpeza falhou e a restauração automática ficou incompleta (" + String(erro?.message || erro).slice(0, 100) + "). Não repita a operação. Registros que precisam de recuperação: " + restauracao.falhas.join(", ") + "."
+    };
   }
 }
 
@@ -566,6 +676,21 @@ function ativo(isAdm) {
 
 async function comando(raw, isAdm, deps = {}) {
   const s = String(raw || "").trim();
+  const acaoEvolucao = s.replace(/^\\/evoluir\\s*/i, "").trim().toLowerCase();
+
+  if (limpezaPendente && isAdm) {
+    if (acaoEvolucao === "confirmar-limpeza") return confirmarLimpezaErros();
+    if (acaoEvolucao === "cancelar-limpeza") {
+      limpezaPendente = null;
+      return { texto: "✅ Limpeza cancelada. Todos os registros continuam preservados." };
+    }
+    if (acaoEvolucao === "limpar") {
+      return { texto: "A limpeza ainda está pendente. Use `/evoluir confirmar-limpeza` ou `/evoluir cancelar-limpeza`." };
+    }
+    if (/^\\/evoluir\\b/i.test(s) && !["status", "erros", "todos"].includes(acaoEvolucao)) {
+      return { texto: "Conclua ou cancele a solicitação de limpeza antes de iniciar outra ação de evolução." };
+    }
+  }
 
   if (propostaPendente && isAdm) {
     if (/^\/evoluir\s+(?:aprovar|aprovo|confirmar|confirmo)$/i.test(s)) {
@@ -608,7 +733,7 @@ async function comando(raw, isAdm, deps = {}) {
         "• Novos erros aproveitáveis (público): **" + pendentes + "**\n" +
         "• Erros técnicos (AutoGuard): **" + fails.length + "** • Autocorreções: **" + corrs.length + "**\n" +
         "• GitHub automático (`/ghconfig`): " + (deps.hasGHFn?.() ? "🟢 Conectado" : "🟡 Não conectado") + "\n\n" +
-        "Comandos: `/evoluir` • `/evoluir erros` • `/evoluir limpar`"
+        "Comandos: `/evoluir` • `/evoluir erros` • `/evoluir limpar` (exige confirmação)"
     };
   }
 
@@ -616,13 +741,7 @@ async function comando(raw, isAdm, deps = {}) {
     return { texto: relatorioTodosErros() };
   }
 
-  if (arg === "limpar") {
-    try { localStorage.removeItem(K_FAIL); } catch {}
-    try { localStorage.removeItem(K_CORR); } catch {}
-    ErrosADM.limparTudo();
-    saveState({ processados: [], historico: loadState().historico, totalEvolucoes: loadState().totalEvolucoes });
-    return { texto: "🧹 Todos os registros de erros (ErrosADM, AutoGuard e AutoCorretor) foram limpos!" };
-  }
+  if (arg === "limpar") return solicitarLimpezaErros();
 
   if (arg === "aprovar") return await aplicarProposta(deps);
   if (arg === "recusar" || arg === "cancelar") {
