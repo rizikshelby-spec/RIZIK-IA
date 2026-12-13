@@ -135,7 +135,21 @@ def evaluate_report(report: dict[str, Any], criteria: dict[str, Any] | None = No
     enough_cases = actual_cases >= minimum_cases and not missing
     passed = enough_cases and check_rate >= minimum_check_rate and case_rate >= minimum_case_rate
 
+    category_stats = {}
+    for item in evaluated:
+        source = results_by_id.get(item["id"], {})
+        category = str(source.get("category") or "sem_categoria")
+        bucket = category_stats.setdefault(category, {"cases_total": 0, "cases_passed": 0, "checks_total": 0, "checks_passed": 0})
+        bucket["cases_total"] += 1
+        bucket["cases_passed"] += int(item["passed"])
+        bucket["checks_total"] += item["checks_total"]
+        bucket["checks_passed"] += item["checks_passed"]
+    for bucket in category_stats.values():
+        bucket["case_pass_rate"] = round(bucket["cases_passed"] / max(1, bucket["cases_total"]), 4)
+        bucket["check_rate"] = round(bucket["checks_passed"] / max(1, bucket["checks_total"]), 4)
+
     summary = {
+        "category_summary": category_stats,
         "criteria_version": f"{criteria.get('benchmark', 'BACH')}-criteria-v{criteria.get('schema_version', 1)}",
         "passed": passed,
         "checks_passed": checks_passed,
