@@ -100,7 +100,9 @@ async function generate(prompt,options={}){
   const {session,tokenizer,manifest,ort}=await load(options);
   const context=Number(manifest.context)||256;
   const requested=Math.max(1,Math.min(512,Number(options.maxNewTokens)||160));
-  let ids=tokenizer.encode(prompt).slice(-context);
+  const promptIds=tokenizer.encode(prompt);
+  const promptTokenCount=promptIds.length;
+  let ids=promptIds.slice(-context);
   if(!ids.length)ids=[0];
   const kv=manifest.runtime_format==="onnx-kv-cache-v1";
   const maxNew=kv?Math.min(requested,Math.max(1,context-ids.length)):requested;
@@ -121,7 +123,8 @@ async function generate(prompt,options={}){
     totalInferenceMs+=performance.now()-tick;
     const vocab=Number(manifest.vocab_size)||tokenizer.vocabSize;
     const offset=(inputIds.length-1)*vocab;
-    const next=sample(result.logits.data.slice(offset,offset+vocab),options.temperature,options.topK);
+    const logits=result.logits.data;
+    const next=sample(logits.subarray(offset,offset+vocab),options.temperature,options.topK);
     if(kv){
       cache=[];
       for(let i=0;i<layers;i++)cache.push([result[`present_key_${i}`],result[`present_value_${i}`]]);
@@ -135,7 +138,7 @@ async function generate(prompt,options={}){
   const elapsedMs=performance.now()-startedAt;
   lastMetrics={generatedTokens:generated.length,elapsedMs,inferenceMs:totalInferenceMs,firstTokenMs,
     tokensPerSecond:generated.length/(elapsedMs/1000||1),averageInferenceMs:generated.length?totalInferenceMs/generated.length:0,
-    contextUsed:Math.min(tokenizer.encode(prompt).length,context),runtimeFormat:manifest.runtime_format,
+    contextUsed:Math.min(promptTokenCount,context),runtimeFormat:manifest.runtime_format,
     kvCache:kv,wasmThreads:self.crossOriginIsolated?"auto":"1"};
   options.onMetrics?.(lastMetrics);
   return tokenizer.decode(generated);
