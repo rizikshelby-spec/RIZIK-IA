@@ -10,6 +10,27 @@ assert.match(prompt,/Plantas usam luz/);
 assert.match(prompt,/não invente fatos/i);
 assert.match(prompt,/Histórico recente/);
 assert.match(prompt,/Episódio: decidimos manter o motor próprio/);
-const noModel=await BACHCognition.respond("teste",{llm:{hasModel:()=>false}});
+
+assert.equal(BACHCognition.isInstructionTunedManifest({
+ architecture:"BACHGPT-byte-bpe-decoder-v1",
+ trained_from_scratch:true
+}),false,"checkpoint-base não pode ser tratado como chat ajustado");
+assert.equal(BACHCognition.isInstructionTunedManifest({
+ architecture:"BACHGPT-byte-bpe-chat-v1",
+ initialized_from_pretrained:true,
+ training_objective:"assistant-only next-token loss"
+}),true,"manifesto de fine-tuning conversacional válido");
+
+const noModel=await BACHCognition.respond("teste",{llm:{hasModel:()=>false,loadModel:async()=>null}});
 assert.equal(noModel,null);
-console.log("BACHCognition: prompt, memória, fontes e proteção sem modelo aprovados.");
+let generated=false;
+const baseModel=await BACHCognition.respond("Crie um código",{
+ llm:{
+  hasModel:()=>true,
+  loadModel:async()=>({architecture:"BACHGPT-byte-bpe-decoder-v1",trained_from_scratch:true}),
+  generate:async()=>{generated=true;return "texto incoerente";}
+ }
+});
+assert.equal(baseModel,null,"checkpoint-base deve ficar fora da conversa");
+assert.equal(generated,false,"o modelo-base não deve gerar resposta ao usuário");
+console.log("BACHCognition: prompt, memória, fontes e bloqueio do checkpoint-base aprovados.");
