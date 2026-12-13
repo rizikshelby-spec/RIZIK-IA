@@ -123,7 +123,7 @@ class BACHGPT(nn.Module):
             probs=F.softmax(next_logits,dim=-1)
             nxt=torch.multinomial(probs,1)
             idx=torch.cat((idx,nxt),dim=1)
-            if eos_token_id is not None and int(nxt[0,0].item()) == int(eos_token_id):
+            if eos_token_id is not None and bool(torch.all(nxt.eq(int(eos_token_id)))):
                 break
             if step+1 < max_new_tokens:
                 cached_length=cache[0][0].shape[2]
@@ -249,7 +249,7 @@ def main():
     model.load_state_dict(best_ckpt["state_dict"],strict=True)
     test_loss=evaluate(test)
     tok.save(out/"tokenizer.json")
-    meta={"architecture":"BACHGPT-byte-bpe-decoder-v1","tokenizer_type":"byte-bpe-v1","trained_from_scratch":True,"parameters":sum(p.numel() for p in model.parameters()),"documents":len(docs),"train_documents":len(train_docs),"validation_documents":len(val_docs),"test_documents":len(test_docs),"train_bytes":len(train_text.encode("utf-8")),"validation_bytes":len(val_text.encode("utf-8")),"test_bytes":len(test_text.encode("utf-8")),"vocab_size":tok.vocab_size,"context":args.context,"width":args.width,"layers":args.layers,"heads":args.heads,"best_validation_loss":best,"test_loss":test_loss,"device":device,"corpus_sha256":hashlib.sha256((train_text+"\n"+val_text+"\n"+test_text).encode()).hexdigest()}
+    meta={"architecture":"BACHGPT-byte-bpe-decoder-v2","tokenizer_type":tok.format_type,"eos_token_id":tok.eos_token_id,"trained_from_scratch":True,"parameters":sum(p.numel() for p in model.parameters()),"documents":len(docs),"train_documents":len(train_docs),"validation_documents":len(val_docs),"test_documents":len(test_docs),"train_bytes":len(train_text.encode("utf-8")),"validation_bytes":len(val_text.encode("utf-8")),"test_bytes":len(test_text.encode("utf-8")),"vocab_size":tok.vocab_size,"context":args.context,"width":args.width,"layers":args.layers,"heads":args.heads,"best_validation_loss":best,"test_loss":test_loss,"device":device,"corpus_sha256":hashlib.sha256((train_text+"\n"+val_text+"\n"+test_text).encode()).hexdigest()}
     (out/"manifest.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps(meta,ensure_ascii=False,indent=2))
 if __name__=="__main__": main()
