@@ -132,7 +132,7 @@ jobs:
               "model_onnx_sha256": manifest["onnx_sha256"],
               "published_at_utc": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat()
           }
-          Path("artifacts/bach-chat/status.json").write_text(json.dumps(status, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+          Path("artifacts/bach-chat/status.json").write_text(json.dumps(status, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
