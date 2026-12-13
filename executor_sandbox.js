@@ -299,7 +299,7 @@ async function executar(raw, ctx = {}) {
     return {
       texto: "▶️ **Preview HTML/CSS/JS aberto em iframe isolado.** Teste direto abaixo ou toque em **⛶ Tela cheia**.\n\n⚠️ O preview não é uma sandbox de sistema operacional; não use código desconhecido como se fosse seguro.",
       previewHtml: codigo,
-      previewTitle: "▶️ App em execução (Sandbox)"
+      previewTitle: "▶️ Preview em iframe isolado"
     };
   }
 
