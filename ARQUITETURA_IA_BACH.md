@@ -113,3 +113,9 @@ O dataset atual tem poucas amostras por intenção e o holdout inicial é pequen
 - Commits gerados apenas com pesos/datasets/relatório não disparam outro treino, evitando ciclo de commits.
 - O CI testa o núcleo comum, as divisões sem vazamento e o aprendizado curado.
 
+
+
+## Resultado do primeiro treino com holdout independente — 13/12/2026
+A primeira execução validada do novo pipeline produziu 210 exemplos de treino, 36 de validação e 36 de teste, nas 12 classes. Acurácia: 100% no treino, 83,33% na validação e 69,44% no teste; macro-F1 no teste: 0,669. O teste tem somente três exemplos por classe e a classe recomendacao acertou 0/3. Esses números são diagnóstico inicial, não prova de inteligência geral. A prioridade é ampliar a base com exemplos variados e independentes, manter o holdout fora do treino e avaliar a matriz de confusão a cada atualização.
+
+O workflow de treinamento foi configurado com concorrência por branch, cancelando execuções antigas para evitar tentativas simultâneas de publicar os mesmos artefatos.
