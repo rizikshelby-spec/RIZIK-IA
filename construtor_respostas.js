@@ -3,7 +3,7 @@
  * - Evita loop quando a última resposta já era um pedido de esclarecimento ou continuação.
  */
 
-import { GerenciadorDialogo } from "./gerenciador_dialogo.js?v=78";
+import { GerenciadorDialogo } from "./gerenciador_dialogo.js?v=84";
 
 const norm = t => String(t || "").toLowerCase().normalize("NFD")
   .replace(/[\u0300-\u036f]/g, "")
