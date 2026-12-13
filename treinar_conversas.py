@@ -5,7 +5,8 @@ import argparse, hashlib, json, math, random, unicodedata
 from pathlib import Path
 import torch
 from torch.nn import functional as F
-from motor_generativo import BACHGPT, CharTokenizer
+from motor_generativo import BACHGPT
+from tokenizador_bpe import ByteBPETokenizer
 
 def _normalize_key(value):
     return " ".join(unicodedata.normalize("NFKC",str(value)).casefold().split())
@@ -78,16 +79,16 @@ def main():
     ap.add_argument("--data",default="corpus_conversas/conversas.jsonl")
     ap.add_argument("--out-dir",default="artifacts/bach-chat")
     ap.add_argument("--epochs",type=int,default=30); ap.add_argument("--batch",type=int,default=16)
-    ap.add_argument("--context",type=int,default=256); ap.add_argument("--width",type=int,default=128)
+    ap.add_argument("--context",type=int,default=256); ap.add_argument("--vocab-size",type=int,default=1024); ap.add_argument("--width",type=int,default=128)
     ap.add_argument("--layers",type=int,default=4); ap.add_argument("--heads",type=int,default=4)
     ap.add_argument("--lr",type=float,default=2e-4); ap.add_argument("--seed",type=int,default=20261213)
     args=ap.parse_args()
     if args.epochs<1 or args.batch<1 or args.context<16: raise SystemExit("epochs/batch devem ser positivos e context >= 16.")
     random.seed(args.seed); torch.manual_seed(args.seed)
     rows=load_conversations(args.data); train_rows,val_rows,test_rows=split_conversations(rows,args.seed)
-    # O vocabulário pode conhecer caracteres do conjunto completo; nenhum diálogo de validação/teste é treinado.
-    chars="".join(r["user"]+r["assistant"] for r in rows)
-    tokenizer=CharTokenizer(list(chars))
+    # BPE é aprendido apenas com diálogos de treino; validação/teste ficam isolados.
+    train_texts=["Usuário:\\n"+r["user"]+"\\nBACH:\\n"+r["assistant"]+"\\n" for r in train_rows]
+    tokenizer=ByteBPETokenizer.train(train_texts,vocab_size=args.vocab_size)
     train=[encode_conversation(r,tokenizer,args.context) for r in train_rows]
     val=[encode_conversation(r,tokenizer,args.context) for r in val_rows]
     test=[encode_conversation(r,tokenizer,args.context) for r in test_rows]
@@ -124,8 +125,8 @@ def main():
     torch.save({"state_dict":model.cpu().state_dict(),"config":cfg,"validation_loss":best},out/"bach_core.pt")
     tokenizer.save(out/"tokenizer.json")
     digest=hashlib.sha256(Path(args.data).read_bytes()).hexdigest()
-    meta={"architecture":"BACHGPT-char-decoder-chat-v1","trained_from_scratch":True,
-      "training_objective":"assistant-only next-character loss","documents":len(rows),
+    meta={"architecture":"BACHGPT-byte-bpe-chat-v1","tokenizer_type":"byte-bpe-v1","trained_from_scratch":True,
+      "training_objective":"assistant-only next-token loss","documents":len(rows),
       "train_conversations":len(train_rows),"validation_conversations":len(val_rows),
       "test_conversations":len(test_rows),"parameters":sum(p.numel() for p in model.parameters()),
       **cfg,"best_validation_loss":best,"test_loss":test_loss,"device":device,
