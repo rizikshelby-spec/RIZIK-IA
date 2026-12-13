@@ -38,7 +38,16 @@ function sourceFooter(hits){
 }
 async function respond(question, options={}) {
  const llm=options.llm;
- if(!llm||typeof llm.hasModel!=="function"||!llm.hasModel()||typeof llm.generate!=="function")return null;
+ if(!llm||typeof llm.hasModel!=="function"||typeof llm.generate!=="function")return null;
+ // Carrega o modelo próprio sob demanda, inclusive depois que o workflow o publicar.
+ if(!llm.hasModel()){
+  if(typeof llm.loadModel!=="function")return null;
+  try{await llm.loadModel({baseUrl:options.modelBaseUrl||"./artifacts/bach-core/"});}
+  catch(error){
+   console.warn("BACHGPT ainda não está disponível; mantendo o fluxo de contingência:",error);
+   return null;
+  }
+ }
  let hits=[];
  try{hits=await BACHKnowledge.search(question,{indexUrl:options.indexUrl||"./rag/index.json.gz?v=2",limit:5});}
  catch(error){
