@@ -50,6 +50,7 @@ async function loadTokenizer(base, manifest) {
 function validateManifest(manifest){
   if(!manifest||typeof manifest!=="object"||Array.isArray(manifest))throw new Error("Manifesto do BACH inválido.");
   if(!["onnx-static-context-v1","onnx-dynamic-context-v1","onnx-kv-cache-v1"].includes(manifest.runtime_format)||typeof manifest.onnx_file!=="string"||!manifest.onnx_file.trim())throw new Error("Checkpoint ainda não foi exportado para ONNX.");
+  if(manifest.export_verified!==true||manifest.export_verification?.status!=="passed"||manifest.export_verification?.method!=="onnxruntime-vs-pytorch")throw new Error("Modelo bloqueado: a exportação ONNX ainda não possui verificação numérica PyTorch/ONNX aprovada.");
   const positiveInt=(value)=>Number.isSafeInteger(Number(value))&&Number(value)>0;
   if(!positiveInt(manifest.context)||!positiveInt(manifest.vocab_size))throw new Error("Manifesto inválido: contexto ou vocabulário ausente.");
   if(manifest.runtime_format==="onnx-kv-cache-v1"){
@@ -165,4 +166,4 @@ async function generate(prompt,options={}){
   return tokenizer.decode(generated);
 }
 function status(){return {engine:"BACHGPT/ONNX",runtime:"ONNX Runtime Web",backend:"WASM CPU",loaded:!!sessionPromise,...lastMetrics};}
-export const BACHRuntime={load,generate,status};
+export const BACHRuntime={load,generate,status,validateManifest};
