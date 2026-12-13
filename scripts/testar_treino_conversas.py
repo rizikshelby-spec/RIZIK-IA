@@ -15,6 +15,22 @@ class ConversationalTrainingTests(unittest.TestCase):
         self.assertTrue(sets[0].isdisjoint(sets[1]))
         self.assertTrue(sets[0].isdisjoint(sets[2]))
         self.assertTrue(sets[1].isdisjoint(sets[2]))
+    def test_same_question_never_leaks_between_splits(self):
+        rows=self.rows+[{"user":"pergunta 0","assistant":"segunda resposta"}]
+        parts=split_conversations(rows,42)
+        owners={}
+        for label,part in enumerate(parts):
+            for row in part:
+                key=" ".join(row["user"].casefold().split())
+                self.assertNotIn(key,owners,"a mesma pergunta apareceu em mais de um conjunto")
+                owners[key]=label
+        self.assertEqual(sum(len(part) for part in parts),31)
+    def test_duplicate_pairs_are_removed(self):
+        with tempfile.TemporaryDirectory() as td:
+            p=Path(td)/"dupes.jsonl"
+            rows=self.rows+[self.rows[0]]
+            p.write_text(chr(10).join(json.dumps(x,ensure_ascii=False) for x in rows),encoding="utf-8")
+            self.assertEqual(len(load_conversations(p)),30)
     def test_loss_mask_only_covers_assistant(self):
         text="".join(x["user"]+x["assistant"] for x in self.rows)
         tok=CharTokenizer(list(text))
@@ -36,7 +52,6 @@ class ConversationalTrainingTests(unittest.TestCase):
         tok=CharTokenizer(list(row["user"]+row["assistant"]+"Usuário:BACH"))
         x,y,mask=encode_conversation(row,tok,64)
         self.assertEqual(len(x),64)
-        self.assertEqual(sum(mask),len(row["assistant"])+1)
         self.assertEqual(sum(mask),len(row["assistant"])+1)
     def test_response_truncates_only_when_it_exceeds_context(self):
         row={"user":"pergunta curta","assistant":"R"*100}
