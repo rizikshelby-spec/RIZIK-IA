@@ -2235,3 +2235,32 @@ AJUSTE DE TESTE DO FORMATADOR RAG (13/12/2026)
 - Corrigido scripts/testar_avaliacao_rag.mjs para validar o título Markdown completo seguido por duas quebras de linha e o primeiro resultado.
 - Não foi removida nem enfraquecida nenhuma verificação de segurança, proveniência, amostragem ou sanitização.
 - Nova execução Node 24/26 no HEAD posterior ainda é necessária para concluir a validação.
+
+
+BACH AI — PUBLICAÇÃO IDEMPOTENTE NO GITHUB E PROTEÇÃO CONTRA PUT CEGO
+Data: 13/12/2026
+
+FALHAS/CONDIÇÕES ABORDADAS
+- A auto-evolução pode perder a resposta do GitHub depois de o commit remoto já ter sido criado; um retry cego geraria commit redundante.
+- A implementação anterior ignorava falha no GET de consulta e ainda tentava PUT sem SHA. Isso podia perder a detecção de versão atual ou produzir efeitos sem confirmar o estado remoto.
+
+ARQUIVOS ALTERADOS
+1. editor_adm.js
+- publicarGitHub() agora exige que a consulta remota termine com 200 (arquivo existente) ou 404 (arquivo ausente) antes de permitir PUT.
+- Timeout, erro de rede, 401, 403, 429, 5xx, JSON malformado ou resposta existente sem SHA bloqueiam a escrita.
+- Quando o conteúdo remoto já é exatamente igual ao candidato, retorna ok/alreadyCurrent sem PUT nem novo commit.
+- Conteúdo diferente envia PUT com SHA atual; arquivo ausente envia PUT sem SHA.
+- Backup do conteúdo anterior continua sendo salvo em sessionStorage quando disponível.
+
+2. scripts/testar_publicacao_github_idempotente.mjs (novo)
+- Simula conteúdo já atualizado, conteúdo diferente, arquivo ausente, GET 401/403/429/500/503, timeout, resposta sem SHA e entradas inválidas.
+- Confere que conteúdo idêntico não gera PUT, atualizações carregam SHA, arquivos novos não carregam SHA e falhas de consulta não escrevem.
+
+3. .github/workflows/validar-bach.yml
+- Executa o teste de publicação idempotente no CI Node 24/26.
+
+LIMITES
+- Testes usam fetch/storage simulados; o GitHub real e as permissões do token da conta precisam ser verificados no uso real.
+- O GitHub Contents API pode não retornar conteúdo em algumas condições de tamanho/encoding. Nesse cenário, a BACH precisa preservar o SHA e não afirmar igualdade sem comparar o conteúdo.
+- A operação de vários arquivos continua não atômica; o helper retomável registra os arquivos concluídos enquanto a proposta permanece ativa na sessão.
+- A proposta ainda não é persistida como journal após fechar/recarregar a página; esse é o próximo ponto de durabilidade a implementar.
