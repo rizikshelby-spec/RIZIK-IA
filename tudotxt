@@ -676,3 +676,11 @@ ARQUIVOS ALTERADOS
 LIMITES
 - A curadoria não baixa dados nem aprova licenças por conta própria; exige \`licenseApproved: true\` e \`piiReviewed: true\` definidos após revisão humana.
 - O pipeline prepara dados; ainda não treina nem atualiza pesos do Transformer.
+
+
+COMPLEMENTO — ENDURECIMENTO DO CORPUS
+- Limites agregados: 128 MB de texto e 160 MB para arquivo JSONL.
+- IDs inseguros e duplicados são rejeitados; relatório armazena apenas hash do ID.
+- Hash do dataset/splits agora inclui origem, licença, idioma, URL, IDs e hash do texto.
+- Saída usa staging temporário e rename atômico; não sobrescreve diretório existente.
+- Testes incluem total de bytes, duplicação de ID, PII em metadados, hash de proveniência e proteção contra sobrescrita.
