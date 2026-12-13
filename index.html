@@ -427,7 +427,7 @@ const [
   mBrain, mSaber, mProg, mArq, mMente, mFatos,
   mConv, mDic, mHist, mBase, mReg, mLLM, mAv,
   mAuto, mRev, mEd, mErros, mVoz, mExec, mNeural, mNLU, mFusao, mUniv,
-  mDST, mRes, mConst, mReparo, mRac, mEvol, mMidia, mAgente
+  mDST, mRes, mConst, mReparo, mRac, mEvol, mMidia, mAgente, mCogn
 ] = await Promise.all([
   loadMod("brain.js", "./brain.js?v=78"),
   loadMod("saber.js", "./saber.js?v=83"),
@@ -459,7 +459,8 @@ const [
   loadMod("raciocinio_ia.js", "./raciocinio_ia.js?v=79"),
   loadMod("evolucao_adm.js", "./evolucao_adm.js?v=79", true),
   loadMod("buscador_midia_github.js", "./buscador_midia_github.js?v=79", true),
-  loadMod("agente_cognitivo.js", "./agente_cognitivo.js?v=1", false)
+  loadMod("agente_cognitivo.js", "./agente_cognitivo.js?v=1", false),
+  loadMod("bach_cognition.js", "./bach_cognition.js?v=1", false)
 ]);
 
 const RizikBrain = mBrain.RizikBrain || { think: () => ({ handled: false }), learn: () => {}, remember: () => {}, recall: () => null, logTopic: () => {}, getRecentTopics: () => [], getProfile: () => ({}), getStats: () => ({ examples: 0, synonyms: 0, facts: 0, notes: 0 }), searchMemory: () => [], updateTone: () => ({ mood: "neutro", score: 0 }), getMood: () => ({ mood: "neutro", score: 0, humorAllowed: false }), getSessionState: () => ({}), updateSessionState: () => ({}), resetSessionState: () => {} };
@@ -474,6 +475,7 @@ const Historico = mHist.Historico || { salvarAtual: () => {}, listar: () => ({ p
 const Base = mBase.Base || { montar: async () => { throw new Error("base.js indisponível"); }, importar: () => 0 };
 const SkillRouter = mReg.SkillRouter || { handle: () => null, instructions: () => "", modePrompt: () => "" };
 const LLM = mLLM.LLM || { hasModel: () => false, command: () => null, label: () => "BACH AI 7.10 (Motor Próprio)", getConfig: () => ({ model: "BACH-AI-7.10", reasoningDepth: "normal" }) };
+const BACHCognition = mCogn.BACHCognition || { respond: async () => null };
 const CerebroAvancado = mAv.CerebroAvancado || { responder: async () => null };
 const AgenteCognitivo = mAgente.AgenteCognitivo || { plan: q => ({ query: q }), assess: r => ({ confidence: r?.conf || "baixa", needsCaution: true }), trace: () => {}, stats: () => ({ runs: 0 }) };
 const AutoCorretor = mAuto.AutoCorretor || { ehReclamacao: () => false, tratarExclamacao: () => null, processarSeguimentoDeCorrecao: () => null, registrarFalhaPublica: () => {}, analisarEPreparar: () => null, formatarChat: h => JSON.stringify(h), auditarChat: () => "Módulo autocorretor.js não carregado." };
@@ -2866,6 +2868,20 @@ async function rotear(texto) {
       falar(esclarecimento, "bot", "🧭 diálogo contextual");
       return;
     }
+  }
+
+  // Última etapa generativa: só responde se houver checkpoint próprio realmente carregado.
+  try {
+    const respostaPropria = await BACHCognition.respond(texto, {
+      llm: LLM, history, maxNewTokens: 180, requireKnowledgeIndex: false
+    });
+    if (respostaPropria?.text) {
+      NLUNeural.registrarSucessoAposFalha(texto, "conversa_geral");
+      falar(respostaPropria.text, "bot", respostaPropria.origin || "🧠 BACH própria");
+      return;
+    }
+  } catch (erroCognitivo) {
+    console.warn("Orquestrador cognitivo BACH indisponível; mantendo fallback:", erroCognitivo);
   }
 
   const desc = Prog.desconhecido(texto, ctxConversa(tomInfo));
