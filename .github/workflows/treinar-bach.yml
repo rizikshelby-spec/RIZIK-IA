@@ -2,7 +2,7 @@ name: Treinar Rede Neural BACH AI
 
 concurrency:
   group: bach-neural-training-${{ github.ref }}
-  cancel-in-progress: true
+  queue: max
 
 on:
   push:
@@ -32,6 +32,11 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "20"
+
+      - name: Atualizar para o commit mais recente antes do treino
+        run: |
+          git fetch origin main
+          git reset --hard origin/main
 
       - name: Validar código e testes da rede antes do treinamento
         run: |
