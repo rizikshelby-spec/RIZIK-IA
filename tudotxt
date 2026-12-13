@@ -796,7 +796,7 @@ LIMITES E CUIDADOS
 - A detecção de PII usa padrões determinísticos e pode ter falsos positivos ou deixar passar formatos incomuns. Ela não substitui classificação de privacidade abrangente.
 - A proveniência atual registra tipo de origem e timestamp; ainda não existe trilha completa de evidência ou grafo de entidades.
 - O armazenamento permanece local no navegador, não sincronizado entre dispositivos.
-- A importação segue sendo merge, não uma operação transacional com rollback automático em caso de falha de quota.
+- A importação mantém semântica de merge, mas a aplicação é transacional: a memória anterior é restaurada quando o parse, validação ou gravação falham. Conflitos entre backup e fatos explicitamente confirmados pelo usuário ficam preservados e sinalizados.
 - O teste automatizado precisa passar no CI. Mesmo com CI aprovado, falta validar manualmente migração de dados reais e UX no Safari/iPhone.
 - Não há treinamento de um novo LLM, Transformer, MoE ou pesos de fronteira nesta etapa; o ganho está em integridade e controle da memória existente.
 
@@ -804,3 +804,62 @@ VALIDAÇÃO PENDENTE
 - Conferir o CI do novo commit e corrigir toda falha revelada.
 - Medir falsos positivos/falsos negativos da detecção de dados sensíveis com conjunto sintético independente.
 - Testar backup grande, storage cheio/corrompido e migração no navegador real.
+
+
+BACH AI — HISTÓRICO DE FATOS E RESOLUÇÃO DE CONFLITOS
+Data: 13/12/2026
+
+ARQUIVOS ALTERADOS
+1. brain.js
+- Fatos que têm origem user_explicit não são sobrescritos silenciosamente por valores diferentes vindos de imported_backup.
+- O valor atual confirmado permanece ativo; o valor conflitante do backup é mantido no histórico temporal (até três entradas) com origem imported_backup e marca conflict.
+- recallWithMetadata() informa conflict e devolve cópia do histórico, sem alterar a interface básica de recall().
+- A higienização de metadados e histórico preserva apenas fontes permitidas, timestamps válidos e valores não sensíveis.
+- O comando "sinônimos:" deduplica aliases e rejeita lotes acima de 50 entradas; chama o caminho controlado learnSynonym(), respeitando limite, validação e falhas de gravação.
+
+2. scripts/testar_memoria.mjs
+- Testa que o backup não substitui fato explícito local, que o conflito fica rastreável e que o valor antigo é mantido no histórico.
+- Testa o limite de 50 aliases e garante que a rejeição do lote não grave parcialmente.
+- Mantém cenários de storage cheio, dados malformados, limites e privacidade sintética.
+
+BACH AI — CICLO DE VIDA SEGURO DE PREVIEWS DE MÍDIA
+Data: 13/12/2026
+
+ARQUIVOS ALTERADOS
+1. previews.js (novo)
+- Implementa gerenciador local de URLs blob com contagem de referências, marcação de remoção, varredura do chat, liberação final e prevenção de dupla revogação.
+- Mantém a URL viva enquanto um player modal ainda a utiliza; URLs HTTP(S) externas não entram neste registro.
+
+2. index.html
+- Carrega previews.js como módulo próprio da BACH.
+- O MutationObserver encaminha elementos removidos ao registro de previews.
+- O player modal retém/libera referências ao abrir/fechar; mídia do modal é pausada e descarregada ao fechar.
+- Ao remover um cartão do chat, o elemento preview antigo é pausado e descarregado imediatamente, mas a URL não é revogada enquanto o modal continuar usando a mesma mídia.
+
+3. scripts/testar_previews.mjs
+- Passa a executar testes de comportamento do registro com elementos simulados e callback de revogação injetável.
+- Testa uma e múltiplas referências, remoção do cartão, modal ainda ativo, liberação final, limpeza forçada e revogação exatamente uma vez.
+- Mantém verificações de integração com index.html.
+
+4. editor_adm.js e base.js
+- Incluem previews.js nos inventários do editor e backup completo; ambos agora devem refletir 62 módulos.
+
+5. scripts/testar_integridade_modulos.mjs
+- Exige previews.js nos dois inventários e valida a igualdade/contagem de 62 módulos.
+
+VALIDAÇÃO E LIMITES
+- CI anterior ao ciclo de conflito de backup e limpeza imediata de elementos preview passou no commit 8fa1c5508151eb57559e5b5a4d510b2e1a261775 (run 49082513038).
+- As alterações mais recentes precisam de execução própria do CI; não herdar o sucesso de commits anteriores.
+- Os testes de preview usam elementos simulados; ainda falta confirmar comportamento em Safari/iOS com vídeo local, remoção da conversa enquanto o modal toca e fechamento de modal durante troca de playlist.
+- O gerenciador evita revogação prematura e vazamento de blob URLs nos caminhos cobertos, mas não prova ausência de todo vazamento em navegadores reais.
+
+PESQUISA COMPLEMENTAR — 13/12/2026
+- LatticeMind (EMNLP 2026) explora memória estruturada que registra conflito no momento da escrita, em vez de depender apenas de seleção posterior por votação. Fonte: https://aclanthology.org/2026.emnlp-main.1564/
+- PGMem (EMNLP 2026) liga sinais de perfil a eventos e evidências que os justificam, para que preferências possam ser rastreadas/revisadas. Fonte: https://aclanthology.org/2026.emnlp-main.1891/
+- ErrorBook-RSI (arXiv:2612.16674, 10/12/2026) propõe separar ganhos e regressões e usar gates pareados/medidos antes de aceitar autoalterações. Fonte: https://arxiv.org/abs/2612.16674
+- Inkling 2 Mini Base, checkpoint aberto de 26,4B parâmetros com MoE em loop (anunciado em 11/12/2026; alguns trackers listam em 13/12), é pré-treinado sem pós-treino de chat/segurança e direcionado a pesquisa/ajuste. Não foi baixado nem integrado: é outro modelo e a BACH mantém motor e código próprios.
+- As datas dos trackers divergem porque alguns registram anúncio e outros a listagem/primeira disponibilidade; não tratar a data agregada como confirmação do dia exato de publicação.
+
+PRINCÍPIO DA ETAPA
+- Toda melhoria de memória deve preservar proveniência, rastrear conflito, respeitar limites e poder ser revertida em falha de persistência.
+- Nenhuma alteração é considerada aprovada só por parecer melhor: exigir teste de regressão e CI para o commit exato.
