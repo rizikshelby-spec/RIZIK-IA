@@ -250,7 +250,8 @@ function ler(texto, btn = null) {
     return false;
   }
 
-  const trechos = quebrarEmTrechos(texto);
+  const resultado = quebrarEmTrechos(texto);
+  const trechos = Array.isArray(resultado?.trechos) ? resultado.trechos : [];
   // Se o clique já iniciou o desbloqueio silencioso, não cancele essa utterance:
   // a leitura seguinte deve entrar na fila logo atrás dela.
   parar(desbloqueioPendente);
@@ -260,7 +261,7 @@ function ler(texto, btn = null) {
   btnAtual = btn || null;
   if (btnAtual) btnAtual.textContent = "⏹ Parar";
 
-  fila = resultado.trechos;
+  fila = trechos;
   const id = sessaoId;
   falarProximo(id);
   return true;
