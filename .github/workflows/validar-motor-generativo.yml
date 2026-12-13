@@ -6,6 +6,7 @@ on:
       - "motor_generativo.py"
       - "exportar_motor_onnx.py"
       - "bach_runtime.js"
+      - "requirements-motor.txt"
       - "bach_worker.js"
       - "llm.js"
       - "scripts/testar_motor_generativo.py"
