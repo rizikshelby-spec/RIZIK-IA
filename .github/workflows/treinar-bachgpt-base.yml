@@ -15,7 +15,7 @@ on:
       steps:
         description: "Passos de pré-treinamento (baseline inicial)"
         required: true
-        default: "600"
+        default: "1200"
         type: string
 
 permissions:
@@ -75,14 +75,14 @@ jobs:
 
       - name: Pré-treinar BACHGPT do zero
         env:
-          TRAIN_STEPS: ${{ github.event_name == 'workflow_dispatch' && inputs.steps || '600' }}
+          TRAIN_STEPS: ${{ github.event_name == 'workflow_dispatch' && inputs.steps || '1200' }}
         run: |
           case "$TRAIN_STEPS" in *[!0-9]*|'') echo "steps inválido"; exit 1;; esac
           test "$TRAIN_STEPS" -ge 100
           test "$TRAIN_STEPS" -le 3000
           python motor_generativo.py --data-dir corpus --out-dir artifacts/bach-core \
-            --steps "$TRAIN_STEPS" --batch 8 --context 128 --vocab-size 512 \
-            --width 96 --layers 3 --heads 4 --lr 3e-4
+            --steps "$TRAIN_STEPS" --batch 8 --context 256 --vocab-size 1024 \
+            --width 128 --layers 4 --heads 4 --lr 3e-4
 
       - name: Exportar BACHGPT para ONNX com KV cache
         run: |
