@@ -6,6 +6,7 @@ import {
 } from "../pesquisa_adaptativa.mjs";
 
 assert.equal(classificarIntencaoPesquisa("preço atual do iPhone").tipo, "atualidade");
+assert.equal(classificarIntencaoPesquisa("notícias de tecnologia 2026").tipo, "atualidade");
 assert.equal(classificarIntencaoPesquisa("diferença entre OLED e AMOLED").tipo, "comparacao");
 assert.equal(classificarIntencaoPesquisa("como configurar roteador").tipo, "tutorial");
 assert.equal(classificarIntencaoPesquisa("erro 0x80070005 Windows 11").tipo, "exata");
