@@ -209,6 +209,7 @@ textarea#entrada{flex:1;min-width:0;min-height:38px;padding:8px 8px;border:0;bor
 .cit{border-left:3px solid var(--accent2);background:rgba(0,0,0,.28);border-radius:8px;padding:5px 9px;margin-bottom:8px;font-size:12px;color:#e9dfff;white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
 <link rel="stylesheet" href="./interface_viva.css?v=1">
+<link rel="stylesheet" href="./interface_hub.css?v=1">
 </head>
 <body>
 <canvas id="orb-bg" aria-hidden="true"></canvas>
@@ -3039,8 +3040,8 @@ menu.onclick = e => {
   if (a === "autoreparo") falar(AutoReparo.gerarRelatorio(true), "bot", "🛡️ auto-reparo 24h", true);
   if (a === "evoluirAdm") { entrada.value = "/evoluir"; enviar(); }
   if (a === "errosAdm") abrirErrosADM("");
-  if (a === "profundo") { modoProfundo = !modoProfundo; b.textContent = "🧠 Pensar bastante: " + (modoProfundo ? "ligado" : "desligado"); falar(modoProfundo ? "Modo pensar bastante LIGADO 🧠" : "Modo pensar bastante desligado.", "bot", "", true); }
-  if (a === "voz") { lerAuto = !lerAuto; b.textContent = "🔊 Ler respostas sozinha: " + (lerAuto ? "ligado" : "desligado"); if (lerAuto) Voz.desbloquear?.(); else Voz.parar(); }
+  if (a === "profundo") { modoProfundo = !modoProfundo; const st = b.querySelector("small"); if (st) st.textContent = "Pensar bastante: " + (modoProfundo ? "ligado" : "desligado"); else b.textContent = "🧠 Pensar bastante: " + (modoProfundo ? "ligado" : "desligado"); falar(modoProfundo ? "Modo pensar bastante LIGADO 🧠" : "Modo pensar bastante desligado.", "bot", "", true); }
+  if (a === "voz") { lerAuto = !lerAuto; const st = b.querySelector("small"); if (st) st.textContent = "Ler respostas sozinha: " + (lerAuto ? "ligado" : "desligado"); else b.textContent = "🔊 Ler respostas sozinha: " + (lerAuto ? "ligado" : "desligado"); if (lerAuto) Voz.desbloquear?.(); else Voz.parar(); }
   if (a === "arquivos") { entrada.value = "/arquivos"; enviar(); }
   if (a === "jogo") { entrada.value = "vamos jogar"; enviar(); }
   if (a === "explorar") location.assign(new URL("./bach_explorar.html", document.baseURI).href);
