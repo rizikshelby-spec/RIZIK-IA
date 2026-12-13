@@ -37,6 +37,7 @@ jobs:
         run: |
           node scripts/validar_bach.mjs
           node scripts/testar_rede_neural.mjs
+          node scripts/testar_calibracao_neural.mjs
 
       - name: Treinar Rede Neural BACH
         env:
