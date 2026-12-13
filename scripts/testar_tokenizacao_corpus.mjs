@@ -57,7 +57,9 @@ try {
     for (const registro of split) {
       assert.ok(registro.tokens.length > 0);
       assert.equal(registro.text, undefined, "saída tokenizada não deve duplicar texto bruto");
-      const original = registros.find(x => x.id === registro.id);
+      // A curadoria remove espaços externos de propósito; o round-trip deve
+      // preservar exatamente o texto curado que será usado no treinamento.
+      const original = Object.values(preparado.splits).flat().find(x => x.id === registro.id);
       assert.ok(original);
       assert.equal(decodificarBPE(registro.tokens, modelo), original.text);
     }
