@@ -1,6 +1,13 @@
-name: Avaliar BACHGPT após treinamento
+name: Avaliar BACHGPT após treinamento ou ajuste do avaliador
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "avaliar_bach.py"
+      - "scripts/testar_benchmark_bach.py"
+      - "bach_cognition.js"
+      - ".github/workflows/avaliar-bachgpt.yml"
   workflow_run:
     workflows:
       - "Treinar BACHGPT próprio do zero"
@@ -18,19 +25,50 @@ concurrency:
 
 jobs:
   benchmark:
-    if: github.event.workflow_run.conclusion == 'success'
+    if: github.event_name == 'push' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - name: Baixar código
         uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Selecionar execução e artefato do modelo
+        id: model
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          WORKFLOW_NAME: ${{ github.event.workflow_run.name }}
+          WORKFLOW_RUN_ID: ${{ github.event.workflow_run.id }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "workflow_run" ]; then
+            RUN_ID="$WORKFLOW_RUN_ID"
+            if [ "$WORKFLOW_NAME" = "Treinar conversação própria da BACH" ]; then
+              ARTIFACT_NAME="bach-chat-model"
+            else
+              ARTIFACT_NAME="bachgpt-base-model"
+            fi
+          else
+            RUN_ID="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/treinar-bach-chat.yml/runs?branch=main&status=success&per_page=50" --jq '.workflow_runs | map(select(.conclusion == "success")) | sort_by(.created_at) | last | .id')"
+            if [ -z "$RUN_ID" ] || [ "$RUN_ID" = "null" ]; then
+              echo "::error::Nenhuma execução bem-sucedida de treinamento conversacional foi encontrada."
+              exit 1
+            fi
+            ARTIFACT_NAME="bach-chat-model"
+          fi
+          echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
+          echo "artifact_name=$ARTIFACT_NAME" >> "$GITHUB_OUTPUT"
+          echo "Usando artefato $ARTIFACT_NAME da execução $RUN_ID."
 
       - name: Baixar modelo treinado
         uses: actions/download-artifact@v4
         with:
-          name: ${{ github.event.workflow_run.name == 'Treinar conversação própria da BACH' && 'bach-chat-model' || 'bachgpt-base-model' }}
+          name: ${{ steps.model.outputs.artifact_name }}
           path: artifacts/model
-          run-id: ${{ github.event.workflow_run.id }}
+          run-id: ${{ steps.model.outputs.run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Configurar Python
@@ -48,8 +86,8 @@ jobs:
       - name: Executar benchmark humano em português
         run: |
           python -m py_compile avaliar_bach.py motor_generativo.py tokenizador_bpe.py
-          python avaliar_bach.py --checkpoint artifacts/model/bach_core.pt \
-            --tokenizer artifacts/model/tokenizer.json --max-new-tokens 96 \
+          python avaliar_bach.py --checkpoint artifacts/model/bach_core.pt \\
+            --tokenizer artifacts/model/tokenizer.json --max-new-tokens 96 \\
             --temperature 0.7 --top-k 40 --seed 20261213
 
       - name: Guardar relatório para revisão humana
