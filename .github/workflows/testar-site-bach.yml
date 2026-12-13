@@ -1,0 +1,30 @@
+name: Teste real do site BACH AI
+
+on:
+  workflow_run:
+    workflows: ["pages build and deployment"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke-browser:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Instalar Playwright
+        run: npm install --no-save playwright
+      - name: Instalar Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Enviar mensagem de teste ao site publicado
+        run: node scripts/testar_site_bach.mjs
