@@ -117,7 +117,7 @@ A BACH atual é um aplicativo próprio com módulos, regras, memória local, pes
 | 63 | Tratamento de falhas de ferramenta | PARCIAL | Padronizar timeout, retry limitado, fallback e mensagem de erro. |
 | 64 | Navegação web em tempo real | PARCIAL | Há pesquisa online multi-motores; melhorar evidências, datas e citações. |
 | 65 | Execução de código | PARCIAL | Existe executor/preview no navegador; não equivale a sandbox de SO isolado. |
-| 66 | Integração com serviços externos | PARCIAL | Token GitHub limitado à sessão do navegador, remoção de cópias persistentes antigas, revogação por /ghsair e recomendação de fine-grained PAT limitado ao repositório. Ainda falta backend/GitHub App para manter credenciais fora do JavaScript da página; sessionStorage continua acessível a scripts same-origin/XSS. |
+| 66 | Integração com serviços externos | PARCIAL | Token GitHub limitado à sessão do navegador, expiração automática em até 2 horas, remoção de cópias persistentes antigas, revogação por /ghsair e recomendação de fine-grained PAT limitado ao repositório. Ainda falta backend/GitHub App para manter credenciais fora do JavaScript da página; sessionStorage continua acessível a scripts same-origin/XSS. |
 | 67 | Agentes autônomos de longa duração | NÃO IMPLEMENTADO | Exige persistência de tarefas, limites, watchdog e aprovação humana. |
 | 68 | Verificação antes de ações irreversíveis | PARCIAL | Exclusão de arquivos tem confirmação com expiração e correspondência exata do nome/ID; treinamento produz artefato para revisão humana; sessão ADM não é restaurada por flag local; roteador nega ações ADM sem modoCriador === true. Ainda falta confirmação unificada, auditoria de cada publicação e autorização server-side. |
 | 69 | Colaboração entre múltiplos agentes | PARCIAL | Existem módulos/clones declarados; medir independência e qualidade, não contar nomes. |
@@ -205,7 +205,7 @@ Não remover funcionalidades por preferência estética. Remover somente após c
 
 - O modo ADM é volátil: recarregar/fechar a página encerra a sessão e exige autenticação novamente. A antiga flag bach_creator_v1 é removida e nunca mais usada como prova de autenticação.
 - O roteador central exige modoCriador === true para comandos de alternância de módulos e rollback. Ausência de contexto é tratada como não autorizado.
-- O token configurado em /ghconfig fica no sessionStorage da aba e é removido por /ghsair. A opção de persistência local foi removida; versões antigas deixam a cópia em localStorage ser eliminada.
+- O token configurado em /ghconfig fica no sessionStorage da aba, expira em até 2 horas e é removido por /ghsair. A opção de persistência local foi removida; versões antigas deixam a cópia em localStorage ser eliminada.
 - sessionStorage NÃO é cofre: scripts executados na mesma origem, inclusive XSS, ainda podem lê-lo. A senha/hash local do ADM também é uma barreira de interface no cliente, não um sistema de identidade de servidor.
 - Permissão efetiva de gravação é concedida pelo GitHub ao token. Usar Fine-grained PAT com somente acesso ao repositório necessário e Contents: Read and write; não conceder administração, Actions ou outros repositórios sem necessidade. Para proteção robusta, migrar a escrita para backend/GitHub App com credencial server-side e autorização no servidor.
 - Testes automatizados validam negação por padrão, flag legada, token em sessionStorage, remoção de localStorage, rejeição do antigo sufixo fixo, logout/revogação e falha de sessionStorage.
