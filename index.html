@@ -1971,10 +1971,11 @@ function mostrarPreview(p, nome = "Vídeo enviado") {
 }
 
 async function processarArquivo(f, silenciosoSeTexto = false) {
-  busy(true); cancelado = false; falar("📎 " + f.name, "user"); pensando = pensar();
+  busy(true); falar("📎 " + f.name, "user"); pensando = pensar();
   passo("📂 Abrindo " + f.name + "...");
   try {
     const r = await Arquivos.lerMidia(f, passo);
+    if (cancelado) { if (r.preview?.url) URL.revokeObjectURL(r.preview.url); return; }
     if (r.preview) mostrarPreview(r.preview, f.name);
     let resposta = r.resumo, pasta = r.pasta, texto = "";
 
@@ -1987,6 +1988,7 @@ async function processarArquivo(f, silenciosoSeTexto = false) {
     } else if (r.tipo === "imagem") {
       ultimaMidiaInfo = { nome: f.name, tipo: r.tipo, resumo: r.resumo };
       ultimaImagem = await imagemParaBase64(f);
+      if (cancelado) { ultimaImagem = null; return; }
       const ocrMatch = String(r.resumo || "").match(/Texto (?:que consegui ler|encontrado) na imagem:\s*\n[“"]([\s\S]+)[”"]\s*$/);
       const ocrTexto = ocrMatch ? ocrMatch[1].trim() : "";
       Mente.setMidia(f.name, r.tipo, ocrTexto);
@@ -2013,10 +2015,12 @@ async function processarArquivo(f, silenciosoSeTexto = false) {
     }
     if (silenciosoSeTexto && pensando) { pensando.fim(); pensando = null; }
   } catch (e) {
-    console.error(e);
-    registrarErroPublico("arquivo-erro", f.name, e.message || "erro ao abrir", "leitura de mídia");
-    falar("Não consegui abrir esse arquivo. " + (e.message || ""));
-  } finally { busy(false); }
+    if (!cancelado) {
+      console.error(e);
+      registrarErroPublico("arquivo-erro", f.name, e.message || "erro ao abrir", "leitura de mídia");
+      falar("Não consegui abrir esse arquivo. " + (e.message || ""));
+    }
+  } finally { if (pensando) { pensando.fim(); pensando = null; } busy(false); }
 }
 
 function novaConversa() {
@@ -2946,6 +2950,7 @@ async function enviar() {
   }
 
   if (arquivos.length) {
+    cancelado = false;
     for (const f of arquivos) { if (cancelado) break; await processarArquivo(f, false); }
     if (!texto || cancelado) { alvo = null; return; }
   }
@@ -3049,9 +3054,22 @@ $("seletorBase").onchange = async () => {
   try { const n = Base.importar(JSON.parse(await f.text())); alert("✅ Backup restaurado (" + n + " partes). A tela vai recarregar."); location.reload(); }
   catch (e) { falar("Não consegui restaurar: " + (e.message || "arquivo inválido"), "bot", "", true); }
 };
+const MAX_ANEXOS_PENDENTES = 10;
+const MAX_TOTAL_ANEXOS_BYTES = 200 * 1024 * 1024;
 seletor.onchange = () => {
-  const L = [...seletor.files]; seletor.value = ""; pendentes.push(...L); desenharAnexos();
-  status.textContent = "📎 " + pendentes.length + " anexo(s) prontos. Escreva sua pergunta e toque em Enviar.";
+  const L = [...seletor.files]; seletor.value = "";
+  const vistos = new Set(pendentes.map(f => [f.name, f.size, f.lastModified].join("|")));
+  let adicionados = 0, rejeitados = 0;
+  for (const f of L) {
+    const chave = [f.name, f.size, f.lastModified].join("|");
+    if (vistos.has(chave)) { rejeitados++; continue; }
+    if (pendentes.length >= MAX_ANEXOS_PENDENTES) { rejeitados++; continue; }
+    const total = pendentes.reduce((n, x) => n + x.size, 0);
+    if (total + f.size > MAX_TOTAL_ANEXOS_BYTES) { rejeitados++; continue; }
+    pendentes.push(f); vistos.add(chave); adicionados++;
+  }
+  desenharAnexos();
+  status.textContent = "📎 " + pendentes.length + " anexo(s) na fila. " + adicionados + " adicionado(s)." + (rejeitados ? " " + rejeitados + " duplicado(s) ou fora dos limites ignorado(s)." : "") + " Limites: 10 arquivos e 200 MB por envio.";
   entrada.focus();
 };
 
