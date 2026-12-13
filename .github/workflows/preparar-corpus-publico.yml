@@ -34,7 +34,10 @@ jobs:
       - name: Auditar corpus sem exibir trechos
         run: python auditar_corpus.py --kind text --data corpus --manifest corpus/fontes.json --out corpus/relatorio_auditoria.json
 
-      - name: Construir índice RAG híbrido local\n        run: python construir_indice_rag.py --data corpus --manifest corpus/fontes.json --out rag/index.json\n\n      - name: Publicar corpus, índice e relatórios para revisão
+      - name: Construir índice RAG híbrido local
+        run: python construir_indice_rag.py --data corpus --manifest corpus/fontes.json --out rag/index.json
+
+      - name: Publicar corpus, índice e relatórios para revisão
         uses: actions/upload-artifact@v4
         with:
           name: bach-corpus-publico-inicial
@@ -42,6 +45,7 @@ jobs:
             corpus/*.txt
             corpus/fontes.json
             corpus/download-report.json
-            corpus/relatorio_auditoria.json\n            rag/index.json
+            corpus/relatorio_auditoria.json
+            rag/index.json
           if-no-files-found: error
           retention-days: 30
