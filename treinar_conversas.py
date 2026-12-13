@@ -87,7 +87,7 @@ def main():
     random.seed(args.seed); torch.manual_seed(args.seed)
     rows=load_conversations(args.data); train_rows,val_rows,test_rows=split_conversations(rows,args.seed)
     # BPE é aprendido apenas com diálogos de treino; validação/teste ficam isolados.
-    train_texts=["Usuário:\\n"+r["user"]+"\\nBACH:\\n"+r["assistant"]+"\\n" for r in train_rows]
+    train_texts=["Usuário:\n"+r["user"]+"\nBACH:\n"+r["assistant"]+"\n" for r in train_rows]
     tokenizer=ByteBPETokenizer.train(train_texts,vocab_size=args.vocab_size)
     train=[encode_conversation(r,tokenizer,args.context) for r in train_rows]
     val=[encode_conversation(r,tokenizer,args.context) for r in val_rows]
