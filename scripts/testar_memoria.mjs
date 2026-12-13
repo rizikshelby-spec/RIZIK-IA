@@ -15,6 +15,8 @@ globalThis.localStorage = new MemoryStorage();
 globalThis.sessionStorage = new MemoryStorage();
 
 const { RizikBrain } = await import("../brain.js?v=84");
+const { Mente } = await import("../mente.js?v=84");
+const { GerenciadorDialogo } = await import("../gerenciador_dialogo.js?v=84");
 
 RizikBrain.remember("userName", "Ana");
 RizikBrain.remember("city", "Nova Esperança");
@@ -24,6 +26,11 @@ const nota = RizikBrain.think("lembre: nota privada de teste");
 assert.equal(nota?.intent, "note");
 RizikBrain.logTopic("projeto de teste");
 RizikBrain.updateSessionState({ lastTopic: "projeto de teste", addEvent: "teste de sessão" });
+Mente.setTexto("documento.txt", "conteúdo de contexto que será limpo sem apagar o arquivo");
+Mente.lembrarTema("tema confidencial");
+GerenciadorDialogo.atualizarComRespostaBot("Vamos continuar o projeto de teste?", "conversa", "projeto de teste");
+const fileIndex = JSON.stringify([{ nome: "documento.txt", pasta: "Textos", texto: "arquivo preservado" }]);
+localStorage.setItem("bach_arquivos_v1", fileIndex);
 
 let status = RizikBrain.getMemoryStatus();
 assert.equal(status.examples, 1);
@@ -66,6 +73,15 @@ assert.equal(status.profileItems, 0);
 assert.equal(status.sessionEvents, 0);
 assert.equal(RizikBrain.recall("userName"), null);
 assert.equal(RizikBrain.getSessionState().lastTopic, "");
+assert.equal(Mente.stats().tema, null);
+assert.equal(GerenciadorDialogo.getEstado().assunto, "");
+assert.equal(localStorage.getItem("bach_arquivos_v1"), fileIndex, "a exclusão da memória não deve apagar arquivos");
+const mentePersistida = JSON.parse(localStorage.getItem("bach_mente_v1"));
+assert.equal(mentePersistida.texto, null);
+assert.equal(mentePersistida.tema, null);
+assert.deepEqual(mentePersistida.vocab, {});
+const dstPersistido = JSON.parse(sessionStorage.getItem("bach_dst_state_v1"));
+assert.equal(dstPersistido.assunto, "");
 
 const persistido = JSON.parse(localStorage.getItem("rizik_brain_v1"));
 assert.deepEqual(persistido.examples, []);
