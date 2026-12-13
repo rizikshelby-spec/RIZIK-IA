@@ -1577,3 +1577,43 @@ VALIDAÇÃO
 - scripts/testar_autoguard_privacidade.mjs já cobre e-mail, CPF formatado, telefone sem pontuação, cartão com espaços, senha, token GitHub, Bearer, texto educativo benigno e PII nos campos módulo/tipo.
 - Uma execução anterior revelou que a regex de telefone podia fragmentar cartão e token; a ordem e os limites foram corrigidos.
 - A validação do commit atualizado ainda precisa concluir Node 24 e Node 26.
+
+
+BACH AI — ISOLAMENTO E PRIVACIDADE DO GERENCIADOR DE DIÁLOGO (DST)
+Data: 13/12/2026
+
+RISCO ENCONTRADO
+- O gerenciador de diálogo mantém um segundo estado de contexto em sessionStorage, separado da memória principal.
+- A carga antiga confiava em campos e tipos do JSON sem validar string, arrays, enumeração de ação ou valores aninhados.
+- getEstado() copiava a pilha apenas superficialmente; os frames e suas listas internas podiam continuar compartilhados com o estado interno.
+- Perguntas abertas, opções e itens de listas podiam conter PII ou dados malformados.
+
+ARQUIVOS ALTERADOS
+1. gerenciador_dialogo.js
+- Adiciona saneamento do estado persistido e dos frames da pilha antes de disponibilizá-los.
+- Valida a ação em uma lista permitida; ações desconhecidas voltam a "conversa".
+- Restringe veículo a "moto" ou "carro", limita assunto, entidade, cidade, pergunta, opções, listas e contador de turnos.
+- Remove e-mails, CPF, telefone brasileiro, números semelhantes a cartões, tokens e credenciais de campos persistentes do DST.
+- Deduplica listas e ignora objetos, números e valores com tipos inesperados.
+- getEstado() agora retorna uma nova estrutura saneada, inclusive cópias dos frames e das listas aninhadas.
+- A pilha guarda snapshots sanitizados, limitada aos 12 frames mais recentes.
+- O retorno ao assunto anterior valida o frame removido antes de restaurá-lo.
+- save() limita o JSON persistido a 40.000 caracteres, informa falha de quota e mantém o estado seguro em memória se sessionStorage estiver indisponível.
+- Entrada de usuário detectada como sensível não é adicionada ao contexto persistente; cidade local e campos extraídos da resposta também passam pelo saneamento.
+
+2. scripts/testar_dst.mjs (novo)
+- Simula um estado legado malformado com PII, tipos inesperados, ação desconhecida, contadores negativos e pilha inválida.
+- Testa deep-copy: mutar o objeto devolvido por getEstado() não pode modificar o estado interno.
+- Testa mudança e retorno a assunto anterior, extração de opções, bloqueio de PII e limites de listas/pilha.
+- Testa falha de gravação por quota sem crash nem perda do estado em memória.
+- Usa somente dados sintéticos.
+
+3. .github/workflows/validar-bach.yml e .github/workflows/treinar-bach.yml
+- Executam o teste de DST na suíte de validação e antes de qualquer treino manual.
+
+VALIDAÇÃO E LIMITES
+- O teste simula sessionStorage e valida a lógica do DST no Node; ainda falta teste manual no Safari/iOS e em navegação real com muitas trocas de assunto.
+- O filtro de dados sensíveis é baseado em padrões comuns e não reconhece todos os documentos, formatos internacionais ou identificadores possíveis.
+- A lista de ações permitidas deve ser atualizada junto de qualquer nova categoria adicionada ao DST; categorias desconhecidas são intencionalmente normalizadas para "conversa".
+- O estado do DST é por sessão de aba/navegador; não implementa sincronização entre dispositivos.
+
