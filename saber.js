@@ -882,24 +882,52 @@ function saveKB(entry) {
   } catch (e) { console.warn(e); }
 }
 
+function pontuarConhecimento(texto, entrada, corpus = []) {
+  const consulta = kwAssunto(texto);
+  const documento = kwAssunto(entrada?.q || "");
+  const qSet = new Set(consulta);
+  const dSet = new Set(documento);
+  if (!qSet.size || !dSet.size) return 0;
+
+  const docs = corpus.length ? corpus : [entrada];
+  const N = Math.max(1, docs.length);
+  let pesoTotal = 0, pesoCoberto = 0, encontrados = 0;
+  for (const termo of qSet) {
+    const df = docs.reduce((n, item) => n + (kwAssunto(item?.q || "").includes(termo) ? 1 : 0), 0);
+    const idf = Math.log(1 + (N - df + 0.5) / (df + 0.5));
+    pesoTotal += idf;
+    if (dSet.has(termo)) { pesoCoberto += idf; encontrados++; }
+  }
+
+  const cobertura = pesoTotal ? pesoCoberto / pesoTotal : 0;
+  const jaccard = encontrados / Math.max(1, new Set([...qSet, ...dSet]).size);
+  const consultaNormalizada = normPlano(texto);
+  const documentoNormalizado = normPlano(entrada?.q || "");
+  const fraseExata = consultaNormalizada === documentoNormalizado;
+  const contencao = documentoNormalizado.includes(consultaNormalizada) ||
+    consultaNormalizada.includes(documentoNormalizado);
+  const bonus = fraseExata ? 0.16 : contencao ? 0.06 : 0;
+  const minimo = qSet.size === 1 ? (consulta[0].length >= 5 ? 1 : 2) : 2;
+  if (encontrados < minimo) return 0;
+  return Math.min(1, cobertura * 0.76 + jaccard * 0.24 + bonus);
+}
+
 function buscarConhecimento(texto) {
   const qn = expandirGirias(texto);
   if (/\b(atualizado|atual|atuais|recente|recentes|agora|hoje|2025|2026|novo|novos|melhor do mundo|baixar|instalar|barato|baratos|comprar|preco|precos|custa|rank|ranking|top|boas|bons|eleic|ganhou|escala|mudou|links?|sites?)\b/.test(qn)) return null;
-  const qRaw = kwAssunto(texto);
-  const qk = new Set(qRaw.map(radical));
-  if (!qk.size || (qk.size === 1 && qRaw[0].length < 5)) return null;
-  let top = null, score = 0;
-  for (const e of loadKB()) {
-    const eRaw = kwAssunto(e.q);
-    const ek = new Set(eRaw.map(radical));
-    if (!ek.size) continue;
-    if (qk.size === 1 && ek.size === 1 && qRaw[0] !== eRaw[0]) continue;
-    const inter = [...qk].filter(w => ek.has(w)).length;
-    const s = inter / Math.max(qk.size, ek.size);
-    if (s > score) { score = s; top = e; }
-  }
-  if (!top || score < 0.8) return null;
-  return top.resumo;
+  const corpus = loadKB();
+  if (!corpus.length) return null;
+  const ranking = corpus
+    .map(entrada => ({ entrada, score: pontuarConhecimento(texto, entrada, corpus) }))
+    .filter(item => item.score >= 0.72)
+    .sort((a, b) => b.score - a.score || Number(b.entrada.at || 0) - Number(a.entrada.at || 0));
+  if (!ranking.length) return null;
+
+  const melhor = ranking[0];
+  const segundo = ranking[1];
+  if (segundo && melhor.score - segundo.score < 0.035 &&
+      normPlano(melhor.entrada.q) !== normPlano(segundo.entrada.q)) return null;
+  return melhor.entrada.resumo || null;
 }
 
 /* ---------- Montar a resposta completa + Links clicáveis ---------- */
@@ -1302,4 +1330,4 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   };
 }
 
-export const Saber = { lerTexto, summarize, pesquisaProfunda, buscarConhecimento, isCode, compor, lerLink, urlsEm, web, dominioRegistravel, selecionarFontesDiversas };
+export const Saber = { lerTexto, summarize, pesquisaProfunda, buscarConhecimento, isCode, compor, lerLink, urlsEm, web, dominioRegistravel, selecionarFontesDiversas, pontuarConhecimento };
