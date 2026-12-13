@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+"""Treinador do BACH Generative Core: Transformer decoder-only treinado do zero.
+
+Uso:
+  python -m pip install -r requirements-motor.txt
+  python motor_generativo.py --data-dir corpus --out-dir artifacts/bach-core
+
+Cada .txt em corpus/ deve conter texto autorizado para treinamento.
+O script separa documentos inteiros entre treino e validação para reduzir vazamento.
+"""
+from __future__ import annotations
+import argparse, json, math, random, hashlib
+from pathlib import Path
+from typing import List
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+SPECIAL = ["<unk>"]
+class CharTokenizer:
+    def __init__(self, chars: List[str]):
+        self.itos = SPECIAL + sorted(set(chars))
+        self.stoi = {c:i for i,c in enumerate(self.itos)}
+    @property
+    def vocab_size(self): return len(self.itos)
+    def encode(self, text): return [self.stoi.get(c,0) for c in text]
+    def decode(self, ids): return "".join(self.itos[i] for i in ids if 0 < i < len(self.itos))
+    def save(self, path): Path(path).write_text(json.dumps({"type":"char-v1","itos":self.itos},ensure_ascii=False),encoding="utf-8")
+    @classmethod
+    def load(cls,path):
+        obj=json.loads(Path(path).read_text(encoding="utf-8"))
+        t=cls([]);t.itos=obj["itos"];t.stoi={c:i for i,c in enumerate(t.itos)};return t
+
+class CausalBlock(nn.Module):
+    def __init__(self, width, heads, dropout):
+        super().__init__()
+        self.heads=heads; self.head_dim=width//heads
+        self.ln1=nn.LayerNorm(width); self.qkv=nn.Linear(width,3*width); self.proj=nn.Linear(width,width)
+        self.ln2=nn.LayerNorm(width); self.ff=nn.Sequential(nn.Linear(width,4*width),nn.GELU(),nn.Linear(4*width,width),nn.Dropout(dropout))
+        self.drop=nn.Dropout(dropout)
+    def forward(self,x):
+        b,t,c=x.shape
+        q,k,v=self.qkv(self.ln1(x)).chunk(3,dim=-1)
+        def split(z): return z.view(b,t,self.heads,self.head_dim).transpose(1,2)
+        a=F.scaled_dot_product_attention(split(q),split(k),split(v),is_causal=True)
+        a=a.transpose(1,2).contiguous().view(b,t,c)
+        x=x+self.drop(self.proj(a))
+        return x+self.ff(self.ln2(x))
+
+class BACHGPT(nn.Module):
+    def __init__(self,vocab_size,context=256,width=128,layers=4,heads=4,dropout=0.1):
+        super().__init__()
+        if width%heads: raise ValueError("width precisa ser divisível por heads")
+        self.context=context
+        self.token=nn.Embedding(vocab_size,width)
+        self.position=nn.Embedding(context,width)
+        self.blocks=nn.Sequential(*[CausalBlock(width,heads,dropout) for _ in range(layers)])
+        self.norm=nn.LayerNorm(width)
+        self.head=nn.Linear(width,vocab_size,bias=False)
+        self.head.weight=self.token.weight
+        self.apply(self._init)
+    @staticmethod
+    def _init(m):
+        if isinstance(m,nn.Linear): nn.init.normal_(m.weight,mean=0.0,std=0.02); nn.init.zeros_(m.bias) if m.bias is not None else None
+        if isinstance(m,nn.Embedding): nn.init.normal_(m.weight,mean=0.0,std=0.02)
+    def forward(self,idx,targets=None):
+        b,t=idx.shape
+        if t>self.context: idx=idx[:,-self.context:]; t=idx.shape[1]
+        pos=torch.arange(t,device=idx.device)
+        x=self.token(idx)+self.position(pos)[None,:,:]
+        logits=self.head(self.norm(self.blocks(x)))
+        loss=F.cross_entropy(logits.reshape(-1,logits.size(-1)),targets[:,-t:].reshape(-1)) if targets is not None else None
+        return logits,loss
+    @torch.no_grad()
+    def generate(self,idx,max_new_tokens=300,temperature=0.8,top_k=40):
+        self.eval()
+        for _ in range(max_new_tokens):
+            logits,_=self(idx[:,-self.context:])
+            logits=logits[:,-1,:]/max(temperature,0.05)
+            if top_k and top_k<logits.size(-1):
+                vals,inds=torch.topk(logits,top_k); filt=torch.full_like(logits,float("-inf"));filt.scatter_(1,inds,vals);logits=filt
+            probs=F.softmax(logits,dim=-1)
+            nxt=torch.multinomial(probs,1)
+            idx=torch.cat((idx,nxt),dim=1)
+        return idx
+
+def load_docs(folder):
+    files=sorted(Path(folder).rglob("*.txt"))
+    docs=[]
+    for p in files:
+        text=p.read_text(encoding="utf-8",errors="replace").strip()
+        if len(text)>=500: docs.append((str(p),text))
+    if len(docs)<3: raise SystemExit("Inclua ao menos 3 arquivos .txt com 500 caracteres ou mais em corpus/ (treino/validação/teste por documento).")
+    return docs
+
+def batches(data,batch,context,device):
+    ix=torch.randint(0,len(data)-context-1,(batch,))
+    x=torch.stack([data[i:i+context] for i in ix]).to(device)
+    y=torch.stack([data[i+1:i+context+1] for i in ix]).to(device)
+    return x,y
+
+def main():
+    ap=argparse.ArgumentParser()
+    ap.add_argument("--data-dir",default="corpus");ap.add_argument("--out-dir",default="artifacts/bach-core")
+    ap.add_argument("--steps",type=int,default=3000);ap.add_argument("--batch",type=int,default=32)
+    ap.add_argument("--context",type=int,default=256);ap.add_argument("--width",type=int,default=128)
+    ap.add_argument("--layers",type=int,default=4);ap.add_argument("--heads",type=int,default=4)
+    ap.add_argument("--lr",type=float,default=3e-4);ap.add_argument("--seed",type=int,default=20261213)
+    args=ap.parse_args()
+    random.seed(args.seed);torch.manual_seed(args.seed)
+    docs=load_docs(args.data_dir);random.shuffle(docs)
+    cut=max(1,int(len(docs)*0.9));train_docs=docs[:cut];val_docs=docs[cut:]
+    if not val_docs: raise SystemExit("Precisa de pelo menos um documento reservado para validação.")
+    train_text="\n\n".join(t for _,t in train_docs);val_text="\n\n".join(t for _,t in val_docs)
+    tok=CharTokenizer(list(train_text))
+    train=torch.tensor(tok.encode(train_text),dtype=torch.long)
+    val=torch.tensor(tok.encode(val_text),dtype=torch.long)
+    if len(train)<args.context*4 or len(val)<args.context*2: raise SystemExit("Corpus insuficiente para o contexto escolhido; adicione textos autorizados.")
+    device="cuda" if torch.cuda.is_available() else "cpu"
+    model=BACHGPT(tok.vocab_size,args.context,args.width,args.layers,args.heads).to(device)
+    opt=torch.optim.AdamW(model.parameters(),lr=args.lr,weight_decay=0.1)
+    best=float("inf");out=Path(args.out_dir);out.mkdir(parents=True,exist_ok=True)
+    def evaluate(data):
+        model.eval();losses=[]
+        with torch.no_grad():
+            for _ in range(20):
+                x,y=batches(data,min(args.batch,8),args.context,device);_,loss=model(x,y);losses.append(loss.item())
+        model.train();return sum(losses)/len(losses)
+    for step in range(1,args.steps+1):
+        x,y=batches(train,args.batch,args.context,device)
+        _,loss=model(x,y);opt.zero_grad(set_to_none=True);loss.backward()
+        torch.nn.utils.clip_grad_norm_(model.parameters(),1.0);opt.step()
+        if step%100==0 or step==args.steps:
+            vl=evaluate(val)
+            print(f"step={step} train_loss={loss.item():.4f} val_loss={vl:.4f}")
+            if math.isfinite(vl) and vl<best:
+                best=vl
+                torch.save({"state_dict":model.cpu().state_dict(),"config":{"vocab_size":tok.vocab_size,"context":args.context,"width":args.width,"layers":args.layers,"heads":args.heads},"validation_loss":best},out/"bach_core.pt")
+                model.to(device)
+    tok.save(out/"tokenizer.json")
+    meta={"architecture":"BACHGPT-char-decoder-v1","trained_from_scratch":True,"parameters":sum(p.numel() for p in model.parameters()),"documents":len(docs),"train_documents":len(train_docs),"validation_documents":len(val_docs),"train_chars":len(train_text),"validation_chars":len(val_text),"vocab_size":tok.vocab_size,"context":args.context,"width":args.width,"layers":args.layers,"heads":args.heads,"best_validation_loss":best,"device":device,"corpus_sha256":hashlib.sha256((train_text+"\n"+val_text).encode()).hexdigest()}
+    (out/"manifest.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
+    print(json.dumps(meta,ensure_ascii=False,indent=2))
+if __name__=="__main__": main()
