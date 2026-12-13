@@ -2347,7 +2347,7 @@ async function rotear(texto) {
   const ehComandoCurto = texto.length <= 80 && !/\n/.test(texto) && !Saber.isCode(texto);
 
   if (ehComandoCurto && (/^\/adulto(?:\s+|$)/i.test(texto.trim()) ||
-      /^(?:ativar|desativar|ligar|desligar)\s+(?:o\s+)?modo\s+\+18\b|^status\s+(?:do\s+)?modo\s+\+18\b/i.test(tn))) {
+      /^(?:ativar|desativar|ligar|desligar)\s+(?:o\s+)?modo\s+\+?18\b|^status\s+(?:do\s+)?modo\s+\+?18\b/i.test(tn))) {
     const originalAcao = texto.trim().replace(/^\/adulto\s*/i, "").trim().toLowerCase();
     const acao = /^\//.test(texto.trim()) ? originalAcao
       : /^(?:ativar|ligar)\b/.test(tn) ? "ativar"
