@@ -1,96 +1,38 @@
-/* BACH AI — Gerenciador do motor de linguagem.
- * O Transformer BACH Generative Core está em desenvolvimento e treinamento do zero.
- * Até existir checkpoint treinado + runtime validado, não afirma que gera linguagem.
+/* BACH AI — Gerenciador do motor generativo próprio.
+ * O runtime executa somente pesos treinados pela BACH; não chama outro modelo.
  */
-
-const K_ENGINE = "bach_engine_prefs_v1";
-
-const DEFAULT_CFG = {
-  provider: "bach-nativa",
-  key: "",
-  url: "",
-  model: "BACH-AI-7.10",
-  reasoningDepth: "normal" // "rapido" | "normal" | "profundo"
-};
-
-function loadPrefs() {
-  try {
-    const raw = JSON.parse(localStorage.getItem(K_ENGINE) || "null");
-    if (raw && typeof raw === "object" && !Array.isArray(raw)) {
-      const depth = ["rapido", "normal", "profundo"].includes(raw.reasoningDepth)
-        ? raw.reasoningDepth
-        : "normal";
-      return { ...DEFAULT_CFG, reasoningDepth: depth };
-    }
-  } catch {}
-  return { ...DEFAULT_CFG };
+import { BACHRuntime } from "./bach_runtime.js";
+const K_ENGINE="bach_engine_prefs_v1";
+const DEFAULT_CFG={provider:"bach-nativa",key:"",url:"",model:"BACHGPT-ONNX",reasoningDepth:"normal"};
+let modelReady=false;
+function loadPrefs(){
+ try{const raw=JSON.parse(localStorage.getItem(K_ENGINE)||"null");if(raw&&typeof raw==="object"&&!Array.isArray(raw)){const d=["rapido","normal","profundo"].includes(raw.reasoningDepth)?raw.reasoningDepth:"normal";return{...DEFAULT_CFG,reasoningDepth:d};}}catch{}
+ return {...DEFAULT_CFG};
 }
-
-function savePrefs(patch = {}) {
-  const atual = loadPrefs();
-  const next = {
-    ...DEFAULT_CFG,
-    reasoningDepth: ["rapido", "normal", "profundo"].includes(patch.reasoningDepth)
-      ? patch.reasoningDepth
-      : atual.reasoningDepth
-  };
-  try { localStorage.setItem(K_ENGINE, JSON.stringify(next)); } catch {}
-  return next;
+function savePrefs(patch={}){
+ const old=loadPrefs(),depth=["rapido","normal","profundo"].includes(patch.reasoningDepth)?patch.reasoningDepth:old.reasoningDepth;
+ const next={...DEFAULT_CFG,reasoningDepth:depth};try{localStorage.setItem(K_ENGINE,JSON.stringify(next));}catch{}return next;
 }
-
-function getConfig() {
-  return loadPrefs();
+function getConfig(){return loadPrefs();}
+function hasModel(){return modelReady;}
+function label(){const c=loadPrefs();return "BACHGPT próprio ("+(modelReady?"carregado":"aguardando modelo")+" • "+c.reasoningDepth+")";}
+function command(raw){
+ const t=String(raw||"").trim();
+ if(!/^\/(ia|chave|modelo)(?:\s+|$)/i.test(t))return null;
+ const arg=t.replace(/^\/(ia|chave|modelo)\s*/i,"").trim().toLowerCase();
+ if(/^\/chave\b/i.test(t))return{handled:true,secret:true,text:"🧠 A BACH usa o motor próprio; não precisa de chave de outra IA."};
+ if(/^(rapido|rápido|normal|profundo)$/.test(arg)){const depth=arg.replace("á","a");savePrefs({reasoningDepth:depth});return{handled:true,secret:false,text:"⚙️ Profundidade ajustada para **"+depth+"**."};}
+ const c=loadPrefs();
+ return{handled:true,secret:false,text:"🧠 **Motor generativo BACH**\n• Arquitetura: Transformer decoder-only treinado do zero.\n• Runtime: ONNX Runtime Web com execução WASM local.\n• Modelo treinado: "+(modelReady?"carregado":"ainda não detectado")+".\n• Profundidade: "+c.reasoningDepth+".\n\nSem checkpoint válido, não invento que a geração está ativa."};
 }
-
-function hasModel() {
-  return false;
+async function generate(prompt,options={}){
+ const cfg=loadPrefs();
+ const result=await BACHRuntime.generate(String(prompt||""),{
+  maxNewTokens:options.maxNewTokens||options.max_tokens||180,
+  temperature:options.temperature??(cfg.reasoningDepth==="rapido"?0.65:0.8),
+  topK:options.topK||40,onToken:options.onToken,signal:options.signal,baseUrl:options.baseUrl
+ });
+ modelReady=true;return result;
 }
-
-function label() {
-  const c = loadPrefs();
-  return "BACH Generative Core (em construção • " + c.reasoningDepth + ")";
-}
-
-function command(raw) {
-  const t = String(raw || "").trim();
-  if (!/^\/(ia|chave|modelo)(?:\s+|$)/i.test(t)) return null;
-
-  const arg = t.replace(/^\/(ia|chave|modelo)\s*/i, "").trim().toLowerCase();
-
-  if (/^\/chave\b/i.test(t)) {
-    return {
-      handled: true,
-      secret: true,
-      text: "🧠 A **BACH AI** não usa chaves externas — ela opera 100% com cérebro, rede neural, DST e pesquisa próprios."
-    };
-  }
-
-  if (/^(rapido|rápido|normal|profundo)$/.test(arg)) {
-    const depth = arg.replace("á", "a");
-    savePrefs({ reasoningDepth: depth });
-    return {
-      handled: true,
-      secret: false,
-      text: "⚙️ Profundidade do motor próprio ajustada para **`" + depth + "`**."
-    };
-  }
-
-  const c = loadPrefs();
-  return {
-    handled: true,
-    secret: false,
-    text: "🧠 **BACH Generative Core**\n" +
-      "• Estado: **arquitetura e treinador próprios adicionados; checkpoint ainda não treinado**\n" +
-      "• Arquitetura: **Transformer decoder-only causal, com predição do próximo caractere**\n" +
-      "• Treino: **do zero, com corpus autorizado e validação separada**\n" +
-      "• Runtime de inferência no navegador: **próxima etapa; ainda não conectado ao chat**\n" +
-      "• Profundidade configurada: **`" + c.reasoningDepth + "`**\n\n" +
-      "A BACH não chama outro modelo para responder. Ainda não vou apresentar o protótipo como um LLM pronto."
-  };
-}
-
-async function generate() {
-  throw new Error("BACH Generative Core ainda não possui checkpoint treinado nem runtime de inferência conectado.");
-}
-
-export const LLM = { getConfig, hasModel, label, command, generate, savePrefs };
+async function loadModel(options={}){const result=await BACHRuntime.load(options);modelReady=true;return result.manifest;}
+export const LLM={getConfig,hasModel,label,command,generate,loadModel,savePrefs};
