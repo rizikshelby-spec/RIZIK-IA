@@ -18,7 +18,8 @@ const sessao = storage({
   gh_adm_token_v1: JSON.stringify({
     repo: "rizikshelby-spec/RIZIK-IA",
     token: "token-de-teste-longo-123456",
-    branch: "bach/test-branch"
+    branch: "bach/test-branch",
+    expiresAt: Date.now() + 60000
   })
 });
 globalThis.sessionStorage = sessao;
