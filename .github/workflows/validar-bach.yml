@@ -27,3 +27,4 @@ jobs:
           node scripts/validar_bach.mjs
           node scripts/testar_aprendizado.mjs
           node scripts/testar_rede_neural.mjs
+          node scripts/testar_seguranca_estatica.mjs
