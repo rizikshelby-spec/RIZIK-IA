@@ -223,3 +223,11 @@ Limite importante: esta etapa é um adaptador determinístico, não um LLM gener
 - O reset da Mente remove texto/contexto temporário, mídia referenciada, tema, tópicos, vocabulário aprendido localmente e pasta ativa; não remove o índice de arquivos \`bach_arquivos_v1\` nem documentos do IndexedDB.
 - O reset DST exige sucesso ao gravar no sessionStorage. Se qualquer reset auxiliar falhar, a interface informa limpeza parcial; não afirma que tudo foi apagado.
 - Testes cobrem falha de gravação em localStorage e sessionStorage, restauração do estado anterior e preservação do índice de arquivos.
+
+
+## RAG local com proveniência de evidências — 13/12/2026
+- A busca BM25 local passou a devolver ID do documento, origem, nome, pasta, tipo, data, índice/total do trecho, score BM25, cobertura da consulta, correspondência de frase e termos encontrados.
+- Frases exatas recebem um bônus limitado de ranking; chunks muito semelhantes do mesmo arquivo são deduplicados para não preencher os resultados com trechos sobrepostos.
+- \`/rag\` e o modo Documentos mostram a fonte local e os metadados de recuperação, identificando o conteúdo como evidência recuperada, não como resposta final ou verificação independente.
+- A busca continua lexical/BM25; não há embeddings ou busca vetorial nesta etapa.
+- Novo teste verifica ordenação de fonte relevante, proveniência, correspondência exata e abstenção quando não há evidência.
