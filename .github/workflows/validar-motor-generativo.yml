@@ -6,6 +6,7 @@ on:
       - "motor_generativo.py"
       - "exportar_motor_onnx.py"
       - "bach_runtime.js"
+      - "bach_worker.js"
       - "llm.js"
       - "scripts/testar_motor_generativo.py"
       - "requirements-motor.txt"
@@ -27,5 +28,10 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r requirements-motor.txt
+      - name: Verificar sintaxe dos módulos JavaScript
+        run: |
+          node --input-type=module --check < llm.js
+          node --input-type=module --check < bach_runtime.js
+          node --input-type=module --check < bach_worker.js
       - name: Testar tokenizer, arquitetura, loss, geração e exportação ONNX
         run: python -m unittest scripts/testar_motor_generativo.py -v
