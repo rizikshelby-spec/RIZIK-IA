@@ -33,11 +33,15 @@ function preparar(amostras, obterLogits, classes) {
   if (!Array.isArray(amostras) || typeof obterLogits !== "function" || !Array.isArray(classes) || classes.length < 2) {
     throw new TypeError("Amostras, função de logits e classes são obrigatórias.");
   }
+  if (classes.some(nome => typeof nome !== "string" || !nome.trim()) || new Set(classes).size !== classes.length) {
+    throw new TypeError("As classes precisam ser nomes únicos e não vazios.");
+  }
   const indices = new Map(classes.map((nome, i) => [nome, i]));
   const dados = [];
   for (const item of amostras) {
     if (!Array.isArray(item) || typeof item[0] !== "string" || !indices.has(item[1])) continue;
-    const logits = obterLogits(item[0]);
+    let logits;
+    try { logits = obterLogits(item[0]); } catch { continue; }
     if (!Array.isArray(logits) && !(logits instanceof Float32Array) && !(logits instanceof Float64Array)) continue;
     if (logits.length !== classes.length) continue;
     if (![...logits].every(Number.isFinite)) continue;
@@ -85,8 +89,21 @@ export function calibrarTemperatura(amostras, obterLogits, classes, opcoes = {})
       melhorT = t;
     }
   }
+  const cobertura = new Set(dados.map(item => item.alvo));
+  if (cobertura.size !== classes.length) {
+    return {
+      method: "temperature_scaling",
+      fitted: false,
+      reason: "missing_validation_classes",
+      samples: dados.length,
+      temperature: 1,
+      nllBefore: Number(nll(dados, 1).toFixed(6)),
+      nllAfter: Number(nll(dados, 1).toFixed(6))
+    };
+  }
   return {
     method: "temperature_scaling",
+    version: 1,
     fitted: true,
     reason: melhorT === 1 ? "temperature_1_is_best_on_validation" : null,
     samples: dados.length,
@@ -136,6 +153,7 @@ export function medirCalibracao(amostras, obterLogits, classes, temperatura = 1,
     nll: Number((totalNll / dados.length).toFixed(6)),
     ece: Number(ece.toFixed(6)),
     brier: Number((totalBrier / dados.length).toFixed(6)),
+    brierDefinition: "multiclass_sum_squared_error_per_sample",
     bins: quantidadeBins,
     temperature: temperatura
   };
