@@ -4,6 +4,7 @@ import { criarControladorReconhecimentoVoz } from "../reconhecimento_voz.mjs";
 class ReconhecimentoFalso {
   static instancias = [];
   static falharNoStart = false;
+  static naoIniciar = false;
   constructor() {
     this.lang = "";
     this.interimResults = false;
@@ -16,6 +17,7 @@ class ReconhecimentoFalso {
   start() {
     this.startCalls++;
     if (ReconhecimentoFalso.falharNoStart) throw new Error("microfone bloqueado");
+    if (ReconhecimentoFalso.naoIniciar) return;
   }
   stop() {
     this.stopCalls++;
@@ -109,6 +111,21 @@ sincrona.endSyncOnStop = true;
 assert.equal(controlador.stop(), true);
 assert.equal(controlador.getState().active, false);
 assert.equal(controlador.getState().state, "idle");
+
+// Engine pode aceitar start() e nunca emitir onstart/onerror: o watchdog libera o estado.
+ReconhecimentoFalso.naoIniciar = true;
+const semEvento = criarControladorReconhecimentoVoz({
+  Recognition: ReconhecimentoFalso,
+  startTimeoutMs: 100
+});
+assert.equal(semEvento.start().ok, true);
+const semEventoInstancia = ReconhecimentoFalso.instancias.at(-1);
+await new Promise(resolve => setTimeout(resolve, 150));
+assert.equal(semEvento.getState().active, false);
+assert.equal(semEvento.getState().state, "idle");
+assert.equal(semEvento.getState().lastError.code, "start-timeout");
+assert.equal(semEventoInstancia.abortCalls, 1);
+ReconhecimentoFalso.naoIniciar = false;
 
 // Callback de interface com erro não pode corromper o controlador.
 const callbackQuebrado = criarControladorReconhecimentoVoz({
