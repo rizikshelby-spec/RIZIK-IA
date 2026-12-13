@@ -25,3 +25,7 @@ O script separa conversas inteiras em treino, validação e teste. A função de
 
 ## Limitações importantes
 O modelo atual é pequeno e usa tokenização por caracteres. Este treinamento ensina o formato pergunta/resposta, mas não transforma automaticamente o protótipo em um modelo de grande escala nem fornece conhecimento amplo. Para qualidade real, aumente a diversidade e a quantidade de conversas, mantenha avaliação independente e evolua para tokenização subword/BPE e um modelo com mais capacidade. Não ative o checkpoint sem testes qualitativos em português.
+
+## Controles de qualidade do treinamento
+
+O carregador remove pares pergunta/resposta exatamente duplicados (normalização Unicode, caixa e espaços). Na divisão, todas as respostas associadas à mesma pergunta normalizada permanecem no mesmo conjunto; isso reduz vazamento entre treino e teste. A janela de contexto prioriza preservar a resposta completa e corta primeiro o início da pergunta. Se a resposta for maior que a janela, somente a parte excedente da resposta é truncada.
