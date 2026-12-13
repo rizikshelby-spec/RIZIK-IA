@@ -24,10 +24,13 @@ const REPORT_PATH = "relatorio_treinamento.json";
 
 function ehEntradaSensivel(texto) {
   const s=String(texto||"").trim();
-  return /^\/(?:adm|admsenha|ghconfig|chave)\b/i.test(s) ||
-    /@rizik2442/i.test(s) ||
-    /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{12,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z\-_]{20,}\b/.test(s) ||
-    /\b(?:senha|password|authorization|api[_ -]?key|secret)\s*[:=]\s*\S+/i.test(s);
+  return /^\/(?:adm|admsenha|ghconfig|chave)\b/i.test(s)
+    || /(?:gh[pousr]_[A-Za-z0-9_]{12,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z_-]{20,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----)/i.test(s)
+    || /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(s)
+    || /\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/.test(s)
+    || /\b\d{10,11}\b/.test(s)
+    || /\b(?:senha|password|authorization|api[_ -]?key|secret|token)\s*[:=]\s*\S+/i.test(s)
+    || /\bmeu nome (?:e|é)\s+[a-zà-ÿ]+/i.test(s);
 }
 
 function lerJsonSeguro(arquivo, fallback) {
