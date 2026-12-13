@@ -60,6 +60,34 @@ Plano de validação:
 - ONNX Runtime Web, implantação no navegador: https://onnxruntime.ai/docs/tutorials/web/build-web-app.html
 - Matriz de suporte por navegador e Execution Provider: https://onnxruntime.ai/docs/get-started/with-javascript/web.html
 
-## Estado
+## Estado atualizado — 13/12/2026
 
-Este documento é um plano técnico, não uma declaração de implementação concluída. Áudio ainda não tem transcrição própria integrada; anexar gravação não é transcrever. A compreensão visual atual não é um modelo VLM multimodal completo; OCR e resumos heurísticos não devem ser descritos como entendimento geral de imagens.
+### Áudio
+- Integrado ao site: `bach_percepcao.js` + `bach_percepcao_worker.js`.
+- Modelo: `Xenova/whisper-tiny`, multilíngue, pesos ONNX quantizados, licença Apache-2.0.
+- O navegador decodifica o áudio no dispositivo, converte para PCM mono 16 kHz e envia o buffer ao Web Worker. O worker executa ONNX/WASM; o arquivo original não é enviado a servidor.
+- Limite inicial: 120 segundos por arquivo para proteger a memória móvel. A transcrição é adicionada ao contexto da BACH para perguntas posteriores.
+- Primeiro uso baixa aproximadamente 41 MB de pesos quantizados. O navegador pode manter os arquivos em cache; disponibilidade offline depende de o cache permanecer.
+- Avaliação separada: WER/CER em `avaliacao/audio/avaliar_asr.py`. Ainda não há conjunto de áudios PT-BR de referência licenciado suficiente para declarar acurácia ou aprovar release.
+
+### Visão
+- Integrado como ação opcional no anexo de imagem: legenda local em Web Worker, combinada com o OCR existente e enviada como evidência textual ao contexto da BACH.
+- Modelo: `Xenova/vit-gpt2-image-captioning`, ONNX quantizado, licença Apache-2.0.
+- Primeiro uso baixa aproximadamente 246 MB de pesos. A ação é explícita para não consumir dados/memória sem consentimento.
+- Escopo deliberadamente limitado: geração de legenda geral + OCR separado. Não é VQA, não conta objetos com garantia, não entende relações complexas e pode alucinar. A BACHGPT continua responsável pela conversa e pelo raciocínio sobre as evidências.
+- Avaliação separada com revisão humana cega em `avaliacao/visao/avaliar_visao.py`. Ainda não há conjunto de imagens de referência e revisão humana suficiente para declarar acurácia ou aprovar release.
+
+### Validação técnica
+- Testes de unidade para WER/CER, entradas duplicadas, revisão humana obrigatória e detecção de legendas com alucinação foram adicionados em `scripts/testar_percepcao.py`.
+- O workflow do núcleo agora verifica sintaxe dos dois módulos, compilação dos avaliadores e testes de percepção.
+- O teste automatizado não baixa os modelos nem mede desempenho real em iPhone; isso precisa de execução no aparelho e conjunto autorizado.
+- As duas modalidades ficam em workers separados por chamada, terminados ao final da tarefa para liberar memória; os pesos podem ser reutilizados pelo cache do navegador.
+
+## Fontes e licenças verificadas
+- Transformers.js: tarefas ASR e image-to-text, execução no navegador via ONNX Runtime: https://huggingface.co/docs/transformers.js/index
+- Transformers.js: cache de modelos e WASM no navegador: https://huggingface.co/docs/transformers.js/api/env
+- Whisper tiny ONNX, Apache-2.0: https://huggingface.co/Xenova/whisper-tiny
+- ViT-GPT2 image captioning ONNX, Apache-2.0: https://huggingface.co/Xenova/vit-gpt2-image-captioning
+- whisper.cpp WASM é uma alternativa local documentada, mas não foi usada nesta primeira integração: https://github.com/ggml-org/whisper.cpp/blob/master/examples/whisper.wasm/README.md
+
+**Não declarar aprovação de modalidade até haver amostras reais autorizadas, avaliação humana e medição de desempenho no iPhone Safari.**
