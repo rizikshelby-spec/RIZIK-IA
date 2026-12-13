@@ -112,10 +112,13 @@ assert.equal(RizikBrain.recall("preferencia"), "respostas curtas");
 assert.equal(RizikBrain.recallWithMetadata("preferencia").source, "user_explicit");
 assert.equal(RizikBrain.remember("preferencia", "respostas detalhadas"), true);
 assert.equal(RizikBrain.recallWithMetadata("preferencia").revised, true);
+assert.equal(RizikBrain.recallWithMetadata("preferencia").history.length, 1);
+assert.equal(RizikBrain.recallWithMetadata("preferencia").history[0].value, "respostas curtas");
 
 assert.equal(RizikBrain.learn("pergunta de contato", "pessoa@example.com"), false);
 assert.equal(RizikBrain.learn("pergunta segura", "resposta segura"), true);
-assert.equal(RizikBrain.learnSynonym("abc", "senha"), false);
+assert.equal(RizikBrain.learnSynonym("abc", "senha"), true, "Palavra educativa 'senha' deve ser permitida como vocabulário.");
+assert.equal(RizikBrain.learnSynonym("segredo", "ghp_123456789012345678901234"), false);
 assert.equal(RizikBrain.logTopic("email pessoa@example.com"), false);
 assert.equal(RizikBrain.logTopic("projeto BACH AI"), true);
 RizikBrain.setPendingError("meu telefone 11999999999", "resposta");
@@ -124,6 +127,8 @@ assert.equal(RizikBrain.getPendingError(), null);
 const noteBlocked = RizikBrain.think("lembre: meu email é pessoa@example.com");
 assert.match(noteBlocked.text, /não guardo/i);
 assert.match(RizikBrain.think("lembre: revisar testes da BACH").text, /Anotado/);
+assert.match(RizikBrain.think("lembre: guia para configurar um e-mail profissional").text, /Anotado/,
+  "Conteúdo educativo sobre e-mail não deve ser confundido com dado pessoal.");
 
 const importData = {
   facts: { origem: "importado com segurança", email: "pessoa@example.com", senha: "abc12345" },
@@ -155,4 +160,35 @@ assert.equal(RizikBrain.searchMemory("pessoa@example.com").length, 0);
 
 const enorme = "importar memória: " + JSON.stringify({ notes: [{ text: "x" }] }).repeat(80000);
 assert.match(RizikBrain.think(enorme).text, /grande demais/i);
-console.log("OK: saneamento de armazenamento legado, limites, proveniência, importação, sessão e bloqueio de dados sensíveis.");
+
+for (let i = 0; i < 140; i++) {
+  assert.equal(RizikBrain.learn("pergunta longa " + i + " " + "q".repeat(350), "resposta " + "r".repeat(2200)), true);
+}
+const memoriaSalva = JSON.parse(localStorage.getItem("rizik_brain_v1"));
+const totalTextoAprendido = memoriaSalva.examples.reduce((n, item) => n + item.question.length + item.answer.length, 0);
+assert.ok(totalTextoAprendido <= 300000, "A aprendizagem deve respeitar o orçamento total de texto.");
+assert.ok(memoriaSalva.examples.length <= 2000);
+
+let falharGravacao = true;
+const storageComQuota = {
+  getItem: () => null,
+  setItem: () => { if (falharGravacao) throw new Error("QuotaExceededError"); },
+  removeItem: () => {},
+  clear: () => {},
+  key: () => null,
+  get length() { return 0; }
+};
+globalThis.localStorage = storageComQuota;
+globalThis.sessionStorage = storageComQuota;
+const { RizikBrain: BrainSemStorage } = await import("../brain.js?test=quota-e-rollback");
+assert.equal(BrainSemStorage.remember("naoPersistido", "valor"), false);
+assert.equal(BrainSemStorage.recall("naoPersistido"), null, "Falha de gravação não pode deixar fato fantasma em memória.");
+assert.equal(BrainSemStorage.learn("naoPersistida", "resposta"), false);
+assert.equal(BrainSemStorage.learnSynonym("teste", "sinonimo"), false);
+assert.equal(BrainSemStorage.logTopic("assunto não persistido"), false);
+assert.match(BrainSemStorage.think("lembre: nota sem espaço").text, /Não consegui salvar/i);
+const importFalhou = BrainSemStorage.think("importar memória: " + JSON.stringify({ facts: { transacao: "não salvar" } }));
+assert.match(importFalhou.text, /memória anterior foi preservada/i);
+assert.equal(BrainSemStorage.recall("transacao"), null);
+
+console.log("OK: saneamento, limites, histórico de correções, proveniência, PII, importação atômica e falhas de quota.");
