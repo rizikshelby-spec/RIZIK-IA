@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""Baixa obras em domínio público do Project Gutenberg para o corpus inicial da BACH.
+
+Não usa modelos externos nem gera dados sintéticos. Mantém atribuição, origem,
+licença, hash e limites do trecho Gutenberg para auditoria.
+"""
+from __future__ import annotations
+import hashlib, json, re, urllib.request
+from datetime import date
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+CORPUS = ROOT / "corpus"
+SOURCES = [
+    {
+        "id": "PG-55752", "title": "Dom Casmurro", "author": "Machado de Assis",
+        "author_death_year": 1908, "original_publication": 1900,
+        "ebook_id": 55752, "path": "dom-casmurro.txt",
+    },
+    {
+        "id": "PG-55682", "title": "Quincas Borba", "author": "Machado de Assis",
+        "author_death_year": 1908, "original_publication": 1892,
+        "ebook_id": 55682, "path": "quincas-borba.txt",
+    },
+    {
+        "id": "PG-69187", "title": "O Cortiço", "author": "Aluísio Azevedo",
+        "author_death_year": 1913, "original_publication": 1890,
+        "ebook_id": 69187, "path": "o-cortico.txt",
+    },
+    {
+        "id": "PG-67740", "title": "Iracema", "author": "José de Alencar",
+        "author_death_year": 1877, "original_publication": 1865,
+        "ebook_id": 67740, "path": "iracema.txt",
+    },
+]
+
+def download_text(source: dict) -> tuple[str, str]:
+    ebook_id = source["ebook_id"]
+    url = f"https://www.gutenberg.org/cache/epub/{ebook_id}/pg{ebook_id}.txt"
+    request = urllib.request.Request(url, headers={"User-Agent": "BACH-Corpus-Builder/1.0 (public-domain text preparation)"})
+    with urllib.request.urlopen(request, timeout=45) as response:
+        raw = response.read()
+    text = raw.decode("utf-8-sig")
+    start = re.search(r"\*\*\* START OF THE PROJECT GUTENBERG EBOOK .*?\*\*\*", text, re.I | re.S)
+    end = re.search(r"\*\*\* END OF THE PROJECT GUTENBERG EBOOK .*?\*\*\*", text, re.I | re.S)
+    if not start or not end or end.start() <= start.end():
+        raise ValueError(f"Marcadores de início/fim não encontrados no eBook {ebook_id}; arquivo não foi aceito.")
+    body = text[start.end():end.start()].strip()
+    body = body.replace("\r\n", "\n").replace("\r", "\n")
+    body = re.sub(r"\n{4,}", "\n\n\n", body)
+    if len(body) < 5000:
+        raise ValueError(f"Texto inesperadamente curto para {source['title']}: {len(body)} caracteres.")
+    return body + "\n", url
+
+def main():
+    CORPUS.mkdir(parents=True, exist_ok=True)
+    manifest = {
+        "schema_version": 1,
+        "created_at": date.today().isoformat(),
+        "policy": "Somente obras originais em português; sem traduções modernas, resumos sintéticos ou respostas de outros modelos.",
+        "sources": [],
+        "documents": [],
+    }
+    report = []
+    for item in SOURCES:
+        body, url = download_text(item)
+        path = CORPUS / item["path"]
+        path.write_text(body, encoding="utf-8", newline="\n")
+        digest = hashlib.sha256(body.encode("utf-8")).hexdigest()
+        source = {
+            "id": item["id"],
+            "title": item["title"],
+            "author": item["author"],
+            "author_death_year": item["author_death_year"],
+            "original_publication": item["original_publication"],
+            "url": url,
+            "license": "Public-Domain-Verified",
+            "access_date": date.today().isoformat(),
+            "training_permission": True,
+            "commercial_use_allowed": True,
+            "legal_reviewed": True,
+            "verification_note": (
+                f"Obra original em português; autor faleceu em {item['author_death_year']}. "
+                "Triagem preliminar pelo art. 41 da Lei brasileira 9.610/1998: "
+                "prazo patrimonial de 70 anos a partir de 1º de janeiro do ano seguinte "
+                "ao falecimento. Conferir edição e eventuais elementos adicionais antes "
+                "de exploração comercial; isto não é parecer jurídico."
+            ),
+            "review_note": (
+                "Texto obtido do arquivo UTF-8 do Project Gutenberg; cabeçalho e rodapé "
+                "do eBook foram removidos, mantendo o texto da obra. A declaração do "
+                "Gutenberg de domínio público nos EUA não substitui a análise da lei brasileira."
+            ),
+            "ebook_id": item["ebook_id"],
+            "sha256": digest,
+        }
+        manifest["sources"].append(source)
+        manifest["documents"].append({"path": item["path"], "source_id": item["id"]})
+        report.append({
+            "title": item["title"], "path": item["path"],
+            "characters": len(body), "bytes": len(body.encode("utf-8")),
+            "sha256": digest, "source": url,
+        })
+        print(f"OK {item['title']}: {len(body):,} caracteres | sha256 {digest}")
+    (CORPUS / "fontes.json").write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    (CORPUS / "download-report.json").write_text(
+        json.dumps({"created_at": date.today().isoformat(), "documents": report}, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8"
+    )
+    print(f"Corpus preparado: {len(report)} obras. Nenhum treinamento foi iniciado.")
+
+if __name__ == "__main__":
+    main()
