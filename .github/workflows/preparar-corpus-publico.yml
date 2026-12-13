@@ -22,6 +22,9 @@ jobs:
       - name: Verificar sintaxe do preparador
         run: python -m py_compile preparar_corpus_publico.py validar_corpus.py auditar_corpus.py
 
+      - name: Testar limpeza e rejeição de arquivos inválidos
+        run: python -m unittest scripts.testar_preparar_corpus_publico -v
+
       - name: Baixar somente obras públicas selecionadas
         run: python preparar_corpus_publico.py
 
