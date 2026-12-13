@@ -2390,3 +2390,9 @@ CORREÇÃO DO TESTE DE ROLLBACK DA LIMPEZA
 - scripts/testar_limpeza_evolucao.mjs foi corrigido para lançar uma exceção de uso único no ponto exato (remoção AutoCorretor e gravação do estado de evolução), permitindo que a restauração subsequente funcione.
 - A regra de produção não foi enfraquecida; o teste agora injeta uma falha real e verifica os quatro valores originais após a tentativa de restauração.
 - CI Node 24/26 do HEAD após esta correção ainda precisa concluir.
+
+
+COMPLEMENTO — TESTES DE AUTORIZAÇÃO DA LIMPEZA
+- scripts/testar_limpeza_evolucao.mjs também verifica que `/evoluir confirmar-limpeza` sem pedido pendente não inicia ação alguma e que `/evoluir limpar` sem modo ADM é negado.
+- O simulador de falha de storage lança exceções de uso único em vez de retornar valores falsos; assim os testes exercitam de fato rollback após falha na remoção e na gravação do estado de evolução.
+- O commit e178476f7679f2e67408ff36e3c9f48879fe7498 passou no CI Node 24/26. A ampliação de autorização exige nova validação no HEAD atual.
