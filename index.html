@@ -427,7 +427,7 @@ const [
   mBrain, mSaber, mProg, mArq, mMente, mFatos,
   mConv, mDic, mHist, mBase, mReg, mLLM, mAv,
   mAuto, mRev, mEd, mErros, mVoz, mExec, mNeural, mNLU, mFusao, mUniv,
-  mDST, mRes, mConst, mReparo, mRac, mEvol, mMidia
+  mDST, mRes, mConst, mReparo, mRac, mEvol, mMidia, mAgente
 ] = await Promise.all([
   loadMod("brain.js", "./brain.js?v=78"),
   loadMod("saber.js", "./saber.js?v=82"),
@@ -474,6 +474,7 @@ const Base = mBase.Base || { montar: async () => { throw new Error("base.js indi
 const SkillRouter = mReg.SkillRouter || { handle: () => null, instructions: () => "", modePrompt: () => "" };
 const LLM = mLLM.LLM || { hasModel: () => false, command: () => null, label: () => "BACH AI 7.10 (Motor Próprio)", getConfig: () => ({ model: "BACH-AI-7.10", reasoningDepth: "normal" }) };
 const CerebroAvancado = mAv.CerebroAvancado || { responder: async () => null };
+const AgenteCognitivo = mAgente.AgenteCognitivo || { plan: q => ({ query: q }), assess: r => ({ confidence: r?.conf || "baixa", needsCaution: true }), trace: () => {}, stats: () => ({ runs: 0 }) };
 const AutoCorretor = mAuto.AutoCorretor || { ehReclamacao: () => false, tratarExclamacao: () => null, processarSeguimentoDeCorrecao: () => null, registrarFalhaPublica: () => {}, analisarEPreparar: () => null, formatarChat: h => JSON.stringify(h), auditarChat: () => "Módulo autocorretor.js não carregado." };
 const Revisor = mRev.Revisor || { detectarPedidoDireto: () => null, avaliarSite: async () => "revisor.js não carregado.", revisarCodigoFiel: () => null, revisarPortugues: () => null };
 const EditorADM = mEd.EditorADM || { ativo: () => false, ehPedidoTudoTxt: () => false, resetar: () => {}, comandoConfig: () => null, processar: async () => null, ajudaComandos: () => "Use /ajuda para ver os comandos." };
@@ -1851,6 +1852,8 @@ function definirModoAdulto(ativo) {
 }
 
 async function pesquisaProfunda(q, fundo = true, salvarArquivo = false, optsExtra = {}) {
+  const planoCognitivo = AgenteCognitivo.plan(q, { history: historicoAtual || [] });
+  q = planoCognitivo.query || q;
   const temas = dividirTemas(q);
   if (temas.length > 1) { for (const t of temas) { if (cancelado) return; await pesquisaProfunda(t, fundo, salvarArquivo, optsExtra); } return; }
   q = temas[0] || q;
@@ -1886,9 +1889,11 @@ async function pesquisaProfunda(q, fundo = true, salvarArquivo = false, optsExtr
       fatoBase: fato || "",
       excluirFrases: optsExtra.excluirFrases || []
     });
+    const auditoriaCognitiva = AgenteCognitivo.assess(r);
+    AgenteCognitivo.trace(planoCognitivo, auditoriaCognitiva);
     const tx = r.texto.replace(/\n\n💬 Em poucas palavras:[^\n]*/, "").replace(/\n\n🔍 Como cheguei nisso:[^\n]*/, "").replace(/\nℹ️[^\n]*/, "").replace(/\n\n💾 Guardei[^\n]*/, "").replace(/\n\n🚫 Não guardei[^\n]*/, "");
     if (r.conf !== "baixa" && !ehTemaRuido(temaLimpo)) { ultimoTema = temaLimpo; Mente.lembrarTema(temaLimpo); RizikBrain.logTopic(temaLimpo); }
-    falar(tx, "bot", "🌐 internet, completa com links");
+    falar(tx + (auditoriaCognitiva.needsCaution ? "\n\n_Nota da BACH: encontrei poucas fontes independentes para confirmar todos os detalhes; trate esta resposta com cautela._" : ""), "bot", "🌐 pesquisa verificada");
     if (salvarArquivo && r.conf === "alta" && temaLimpo.length >= 4) {
       Arquivos.salvar({ nome: "pesquisa-" + temaLimpo.slice(0, 32), pasta: Mente.pasta("Pesquisas"), texto: r.texto, tipo: "pesquisa" });
     }
