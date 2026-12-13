@@ -9,7 +9,7 @@ import {
   norm, vetorizar, mulberry32, embaralhar, dividirDatasetEstratificado
 } from "./neural_core.mjs";
 import { BASE_TREINO } from "./dataset_intencoes.mjs";
-import { calibrarTemperatura, medirCalibracao } from "./calibracao_neural.mjs";
+import { softmaxTemperatura, calibrarTemperatura, medirCalibracao } from "./calibracao_neural.mjs";
 
 const MAX_AMOSTRAS_EXTRAS = 5000;
 const MAX_TEXTO_AMOSTRA = 280;
