@@ -466,3 +466,20 @@ VALIDAÇÃO E LIMITES
 - A seleção múltipla permite analisar arquivos textuais enviados em conjunto; não foi implementado upload de diretório nem extração ZIP nesta etapa.
 - Não executa, instala ou altera o projeto. A análise permanece estática e heurística.
 - Teste manual no Safari/iPhone ainda necessário para confirmar o fluxo completo de anexos múltiplos.
+
+
+BACH AI — AUDITORIA INICIAL DOS 100 CRITÉRIOS
+Data: 13/12/2026
+
+ARQUIVOS/MÓDULOS ALTERADOS
+1. ROADMAP_100_PONTOS.md (novo)
+- Mapeia os 100 critérios em seis? Não: dez grupos temáticos originais, com estado inicial e próxima ação verificável para cada item.
+- Distingue implementação parcial, não implementada, infraestrutura futura e itens que exigem auditoria.
+- Registra a arquitetura real atual: MLP classificadora 384→64→12, módulos próprios, memória local e ferramentas; não declara Transformer/LLM generativo.
+- Define gates para considerar qualquer critério concluído e sequência de execução por prioridade.
+
+2. tudotxt
+- Registra a auditoria e a integração de múltiplos arquivos no DevStudio 0.2.
+
+OBSERVAÇÃO
+- Esta é uma auditoria inicial baseada nos arquivos e testes já inspecionados, não certificação independente de todos os 100 itens. Estados marcados AUDITAR exigem inspeção funcional específica antes de qualquer conclusão.
