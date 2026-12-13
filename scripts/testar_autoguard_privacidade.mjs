@@ -43,6 +43,8 @@ assert.match(falhas[0].detail, /\[CPF\]/);
 assert.match(falhas[0].detail, /\[TELEFONE\]/);
 assert.match(falhas[0].detail, /\[NUMERO_RESTRITO\]/);
 assert.match(falhas[0].detail, /\[OCULTO\]/);
+assert.doesNotMatch(falhas[0].detail, /\b(?:4111|1111|119999|123456)\b/,
+  "A redação não pode deixar fragmentos reconhecíveis de cartão, telefone ou CPF.");
 
 AutoGuard.recordFailure({
   module: "educacao",
