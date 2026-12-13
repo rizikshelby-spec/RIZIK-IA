@@ -39,6 +39,8 @@ function criarRede() {
 
 let net = criarRede();
 let pronto = false;
+let prontaInferencia = false;
+let erroInicializacao = null;
 
 function forward(x) {
   const h = new Float32Array(HIDDEN);
@@ -260,10 +262,39 @@ async function init() {
     }
   } catch {}
 
-  if (net.epochs === 0) treinarLote(BASE_TREINO, 30, 0.08, false);
+  try {
+    if (net.epochs === 0) treinarLote(BASE_TREINO, 30, 0.08, false);
+    if (!Number.isFinite(net.epochs) || net.epochs <= 0) {
+      throw new Error("A rede terminou a inicialização sem pesos treinados.");
+    }
+    prontaInferencia = true;
+    erroInicializacao = null;
+    return true;
+  } catch (erro) {
+    prontaInferencia = false;
+    erroInicializacao = String(erro?.message || erro).slice(0, 180);
+    console.warn("BACH Neural: inicialização indisponível; roteamento neural ficará em abstenção.", erro);
+    return false;
+  }
 }
 
 function predict(texto) {
+  if (!prontaInferencia) {
+    return {
+      intent: "conversa_geral",
+      confidence: 0,
+      rawConfidence: 0,
+      calibratedConfidence: null,
+      effectiveConfidence: 0,
+      calibrated: false,
+      temperature: null,
+      margin: 0,
+      entropy: null,
+      top3: [],
+      loading: !erroInicializacao,
+      error: erroInicializacao
+    };
+  }
   const x = vetorizar(texto);
   const { logits, probs } = forward(x);
   const temperaturaValida = net.calibration?.fitted === true &&
@@ -398,7 +429,9 @@ function getStats() {
     source: net.source,
     learnedCount: net.extraSamples?.length || 0,
     calibrated: Boolean(net.calibration?.fitted && net.calibration.weightsUpdatedAt === net.updatedAt),
-    calibrationTemperature: net.calibration?.temperature ?? null
+    calibrationTemperature: net.calibration?.temperature ?? null,
+    ready: prontaInferencia,
+    initializationError: erroInicializacao
   };
 }
 
