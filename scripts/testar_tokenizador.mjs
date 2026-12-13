@@ -17,7 +17,9 @@ const corpus = [
   "Emoji 🇧🇷, café ☕, caracteres gregos αβγ e texto simples."
 ];
 
-const modelo = treinarBPE(corpus, { maxVocab: 340, minFrequency: 2 });
+const padraoTreino = "Prompt injection é conteúdo não confiável. ";
+const corpusComFrequencia = [...corpus, ...Array(16).fill(padraoTreino)];
+const modelo = treinarBPE(corpusComFrequencia, { maxVocab: 340, minFrequency: 2 });
 assert.equal(modelo.version, BPE_VERSION);
 assert.ok(modelo.vocabSize >= 259);
 assert.ok(modelo.vocabSize <= 340);
@@ -45,7 +47,7 @@ const restaurado = carregarBPE(serializado);
 assert.deepEqual(restaurado, modelo);
 assert.deepEqual(codificarBPE(amostras[1], restaurado), codificarBPE(amostras[1], modelo));
 
-const modelo2 = treinarBPE(corpus, { maxVocab: 340, minFrequency: 2 });
+const modelo2 = treinarBPE(corpusComFrequencia, { maxVocab: 340, minFrequency: 2 });
 assert.deepEqual(modelo2, modelo, "o treinamento deve ser determinístico");
 
 assert.throws(() => carregarBPE("{invalid"), /JSON/);
