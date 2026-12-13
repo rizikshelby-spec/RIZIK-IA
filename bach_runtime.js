@@ -72,14 +72,17 @@ async function generate(prompt,options={}){
   if(!ids.length) ids=[0];
   let generated=[];
   for(let step=0;step<maxNew;step++){
+    // Tokens válidos começam na posição zero. Padding fica à direita.
+    // Assim as posições absolutas dos tokens antigos não mudam a cada geração.
     const input=new BigInt64Array(context);
-    const offset=context-ids.length;
-    for(let i=0;i<ids.length;i++) input[offset+i]=BigInt(ids[i]);
+    const validLength=Math.min(ids.length,context);
+    for(let i=0;i<validLength;i++) input[i]=BigInt(ids[i]);
     const tensor=new ort.Tensor("int64",input,[1,context]);
     const result=await session.run({input_ids:tensor});
     const logits=result.logits.data;
     const vocab=Number(manifest.vocab_size)||tokenizer.itos.length;
-    const last=logits.slice((context-1)*vocab,context*vocab);
+    const lastOffset=(validLength-1)*vocab;
+    const last=logits.slice(lastOffset,lastOffset+vocab);
     const next=sample(last,options.temperature,options.topK);
     ids.push(next);generated.push(next);
     if(ids.length>context)ids=ids.slice(-context);
