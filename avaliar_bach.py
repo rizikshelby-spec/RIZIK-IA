@@ -86,5 +86,5 @@ def main():
     print(json.dumps({"status":report["status"],"cases":len(report["results"]),
         "device":device,"quality_gate_passed":quality["passed"],
         "check_rate":quality["check_rate"],"case_pass_rate":quality["case_pass_rate"],
-        "report":str(target)},ensure_ascii=False))
+        "category_summary":quality.get("category_summary",{}),"report":str(target)},ensure_ascii=False))
 if __name__=="__main__": main()
