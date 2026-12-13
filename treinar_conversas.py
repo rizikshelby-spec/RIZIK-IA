@@ -13,6 +13,7 @@ def load_conversations(path):
         if not line.strip(): continue
         try: obj=json.loads(line)
         except json.JSONDecodeError as exc: raise ValueError(f"Linha {number}: JSON inválido: {exc}") from exc
+        if not isinstance(obj,dict): raise ValueError(f"Linha {number}: cada linha precisa ser um objeto JSON.")
         user=str(obj.get("user","")).strip()
         assistant=str(obj.get("assistant","")).strip()
         if not user or not assistant: raise ValueError(f"Linha {number}: informe user e assistant.")
