@@ -639,3 +639,15 @@ ARQUIVOS ALTERADOS
 - \`scripts/testar_rag_local.mjs\` (novo): testa busca relevante, fonte correta, metadados, frase exata e retorno vazio sem evidência.
 - \`.github/workflows/validar-bach.yml\`: inclui o teste de RAG local.
 - \`ARQUITETURA_IA_BACH.md\`: registra que o RAG continua BM25 lexical, sem embeddings vetoriais.
+
+
+BACH AI — PRIMEIRO COMPONENTE DO FUTURO LLM PRÓPRIO
+ARQUIVOS ALTERADOS
+- \`tokenizador_bpe.mjs\` (novo): tokenizer byte-level BPE determinístico, com 256 tokens de byte, IDs especiais PAD/BOS/EOS, treinamento controlado por corpus explícito, encode/decode UTF-8, serialização e validação.
+- \`scripts/testar_tokenizador.mjs\` (novo): testa round-trip exato em português, emojis, caracteres fora do corpus e código; determinismo; compressão de padrões; serialização e rejeição de modelos/limites inválidos.
+- \`.github/workflows/validar-bach.yml\`: executa o teste do tokenizer.
+- \`ARQUITETURA_IA_BACH.md\`: registra que este é um componente de preparação e não um LLM generativo.
+
+LIMITES
+- O tokenizer sozinho não produz respostas nem treina um modelo de linguagem.
+- Próximas dependências para geração própria: modelo decoder-only com embeddings posicionais, atenção causal, MLP por bloco, normalização, loss de next-token, gradientes/otimizador, checkpoints, dataset curado e benchmark independente.
