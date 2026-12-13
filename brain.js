@@ -35,7 +35,7 @@ const BASE = {
     interactions: 0
   },
   topics: [],
-  version: 15
+  version: 16
 };
 
 function limparObjPlano(src, maxValLen = 500, maxItens = 200) {
@@ -563,7 +563,7 @@ function detectTone(raw) {
 function extractSituationalContext(raw) {
   const s = String(raw || "").trim();
   const n = normalize(s);
-  if (!n || ehSegredo(s) || s.length > 260) return;
+  if (!n || ehDadoSensivel(s) || s.length > 260) return;
 
   const mTurnoAtual = n.match(/\b(?:fui mandad[oa]|me mandaram|me mudaram|me colocaram|me passaram|mudei|mudaram|trocaram|vou trabalhar|trabalho|estou|to)\s+(?:para o |pro |no |de )?(?:turno\s+(?:de |da |do )?)?(dia|manha|tarde|noite|madrugada)\b/);
   const mTurnoAnt = n.match(/\b(?:eu\s+)?(?:trabalhava|estava|ficava|era)\s+(?:a |de |na |no )?(?:turno\s+(?:de |da |do )?)?(noite|madrugada|dia|manha|tarde)\b/);
