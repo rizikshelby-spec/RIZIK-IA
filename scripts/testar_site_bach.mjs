@@ -28,7 +28,8 @@ try {
   page.on("request", request => {
     try {
       const host = new URL(request.url()).hostname.toLowerCase();
-      if (/(^|\\.)((api\\.)?openai\\.com|anthropic\\.com|generativelanguage\\.googleapis\\.com|api\\.groq\\.com|api\\.mistral\\.ai|api\\.cohere\\.ai)$/.test(host)) {
+      const forbiddenHosts = ["openai.com", "anthropic.com", "generativelanguage.googleapis.com", "groq.com", "mistral.ai", "cohere.ai"];
+      if (forbiddenHosts.some(domain => host === domain || host.endsWith("." + domain))) {
         externalLLMRequests.push(request.url());
       }
     } catch {}
