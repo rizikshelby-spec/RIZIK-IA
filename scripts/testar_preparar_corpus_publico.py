@@ -27,6 +27,7 @@ class TestPrepararCorpusPublico(unittest.TestCase):
         self.assertIn("Texto de domínio público.", text)
         self.assertNotIn("CABEÇALHO DE LICENÇA", text)
         self.assertNotIn("RODAPÉ DE LICENÇA", text)
+        self.assertTrue(url.startswith("https://gutenberg.pglaf.org/cache/epub/123/"))
         self.assertTrue(url.endswith("/pg123.txt"))
 
     def test_reject_missing_markers(self):
@@ -59,6 +60,11 @@ class TestPrepararCorpusPublico(unittest.TestCase):
                 self.assertFalse(source["commercial_use_allowed"])
                 self.assertFalse(source["legal_reviewed"])
                 self.assertEqual(source["review_status"], "pending_human_legal_and_item_review")
+
+    def test_candidate_corpus_is_separate_from_training_corpus(self):
+        from preparar_corpus_publico import CORPUS
+        self.assertEqual(CORPUS.name, "corpus_candidatos")
+        self.assertNotEqual(CORPUS, __import__("pathlib").Path(__file__).resolve().parents[1] / "corpus")
 
     def test_curated_sources_have_unique_ids_and_paths(self):
         from preparar_corpus_publico import SOURCES
