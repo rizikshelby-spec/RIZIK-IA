@@ -684,3 +684,15 @@ COMPLEMENTO — ENDURECIMENTO DO CORPUS
 - Hash do dataset/splits agora inclui origem, licença, idioma, URL, IDs e hash do texto.
 - Saída usa staging temporário e rename atômico; não sobrescreve diretório existente.
 - Testes incluem total de bytes, duplicação de ID, PII em metadados, hash de proveniência e proteção contra sobrescrita.
+
+
+BACH AI — TOKENIZAÇÃO DO CORPUS SEM VAZAMENTO
+ARQUIVOS ALTERADOS
+- \`scripts/tokenizar_corpus_bach.mjs\` (novo): lê as três partições curadas; treina BPE somente numa amostra de documentos de treino; aplica o tokenizer treinado a treino/validação/teste; gera tokenizer.json, JSONL de tokens e manifesto com hashes.
+- \`scripts/testar_tokenizacao_corpus.mjs\` (novo): verifica que só treino ajusta merges, validation/test apenas são codificados, round-trip UTF-8, determinismo, tamanho de vocabulário e gravação sem sobrescrita.
+- \`.github/workflows/validar-bach.yml\`: inclui o teste.
+- \`ARQUITETURA_IA_BACH.md\`: documenta o pipeline e o controle anti-vazamento.
+
+LIMITES
+- O tokenizer é treinado apenas na amostra de treino, com teto de 1 MB e padrão de 128 KB por segurança/desempenho.
+- Este passo prepara IDs de tokens; ainda não treina os pesos do Transformer.
