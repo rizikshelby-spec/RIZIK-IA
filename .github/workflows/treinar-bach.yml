@@ -2,7 +2,7 @@ name: Treinar Rede Neural BACH AI
 
 concurrency:
   group: bach-neural-training-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 on:
   push:
@@ -19,25 +19,59 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  treinar:
+  validar:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [24, 26]
     steps:
-      - name: Baixar repositorio
-        uses: actions/checkout@v4
+      - name: Baixar repositório
+        uses: actions/checkout@v7
 
       - name: Configurar Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: ${{ matrix.node-version }}
+          package-manager-cache: false
 
-      - name: Validar código e testes da rede antes do treinamento
+      - name: Validar suíte completa antes de treinar
         run: |
           node scripts/validar_bach.mjs
+          node --check treinar_neural.mjs
+          node --check promocao_neural.mjs
+          node scripts/testar_aprendizado.mjs
           node scripts/testar_rede_neural.mjs
+          node scripts/testar_devstudio.mjs
+          node scripts/testar_jogos.mjs
+          node scripts/testar_pdf.mjs
+          node scripts/testar_audio.mjs
+          node scripts/testar_previews.mjs
+          node scripts/testar_executor_sandbox.mjs
+          node scripts/testar_integridade_modulos.mjs
+          node scripts/testar_memoria.mjs
+          node scripts/testar_selecao_nlu.mjs
+          node scripts/testar_nlu_privacidade.mjs
           node scripts/testar_calibracao_neural.mjs
+          node scripts/testar_promocao_neural.mjs
+
+  treinar:
+    needs: validar
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v7
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+          package-manager-cache: false
 
       - name: Treinar Rede Neural BACH
         env:
@@ -45,9 +79,9 @@ jobs:
           CLOUD_KEY: ${{ secrets.BACH_CLOUD_KEY }}
         run: node treinar_neural.mjs
 
-      - name: Publicar novos pesos neurais
+      - name: Publicar conjunto de dados, relatório e checkpoint aprovado
         run: |
           git config user.name "BACH AI Bot"
           git config user.email "bach-bot@users.noreply.github.com"
           git add pesos_neurais.json dataset_neural.json dataset_holdout.json relatorio_treinamento.json
-          git diff --staged --quiet || (git commit -m "chore(neural): atualiza pesos neurais automaticamente" && git push)
+          git diff --staged --quiet || (git commit -m "chore(neural): atualiza checkpoint após portão de promoção" && git push)
