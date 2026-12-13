@@ -711,3 +711,24 @@ ARQUIVOS ALTERADOS
 VALIDAÇÃO
 - O teste unitário de formatação de PDF já existente continua cobrindo quebras de linha, PDF sem texto e limites de saída.
 - O ciclo de vida do PDF.js (worker, senha e destruição) ainda exige teste de integração em navegador com arquivos reais; não declarar essa parte validada apenas pelo teste unitário.
+
+
+BACH AI — LIBERAÇÃO AUTOMÁTICA DE PREVIEWS
+Data: 13/12/2026
+
+ARQUIVOS ALTERADOS
+1. index.html
+- Previews locais de imagem, áudio e vídeo são registrados depois de adicionados ao chat.
+- Um MutationObserver monitora a remoção dos elementos. Quando um preview deixa de pertencer ao chat, a BACH pausa a mídia, remove a origem, libera o elemento de mídia e revoga a URL blob.
+- O monitor verifica se o elemento continua no chat antes de liberar, evitando revogar URLs de previews que apenas foram movidos dentro da conversa.
+
+2. scripts/testar_previews.mjs
+- Novo teste estático verifica a presença do registro, observação de remoção e revogação de URLs.
+
+3. .github/workflows/validar-bach.yml
+- O novo teste é executado no CI.
+
+VALIDAÇÃO E LIMITES
+- O teste automatizado verifica a presença e a ordem do fluxo de limpeza no código; não simula um navegador real.
+- Ainda é necessário teste manual em navegador: remover conversa com imagem/áudio/vídeo, abrir histórico, limpar histórico e fechar o player durante reprodução.
+- A limpeza ocorre quando o elemento é removido do chat. Se um player externo mantiver uma referência à mesma URL durante remoção simultânea, esse cenário precisa ser validado no navegador.
