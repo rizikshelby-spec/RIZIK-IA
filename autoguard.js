@@ -141,8 +141,8 @@ function recordFailure({ module = "geral", type = "error", input = "", detail = 
   const list = readJSON(K_FAIL, []);
   list.push({
     at: Date.now(),
-    module: String(module).slice(0, 30),
-    type: String(type).slice(0, 30),
+    module: redigirSegredos(module).slice(0, 30),
+    type: redigirSegredos(type).slice(0, 30),
     input: redigirSegredos(input).slice(0, 120),
     detail: redigirSegredos(detail).slice(0, 180)
   });
