@@ -538,3 +538,5 @@ Correção de teste: a primeira execução do novo teste de integridade encontro
 A auditoria foi ampliada para percorrer todos os módulos JavaScript listados em MODULOS_SITE, comparar as URLs de cada dependência local e rejeitar versões divergentes ou imports sem a versão canônica v84. Também foram alinhados os imports remanescentes em fatos.js, fusao_estilo.js, clones_bach.js, motor_videos_bach.js, buscador_midia_github.js e as referências documentais em mente.js.
 
 Correção do teste abrangente: ajustado o escaping das expressões regulares para que o Node valide corretamente os imports de cada módulo. Aguardar CI da revisão mais recente.
+
+Correção de manutenção do teste: removido um bloco duplicado inserido durante a ampliação da varredura. O teste agora declara a lista e o mapa de identidades apenas uma vez; aguardar a execução atualizada do CI.
