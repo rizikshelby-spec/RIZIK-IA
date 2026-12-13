@@ -1494,3 +1494,23 @@ VALIDAÇÃO DO TTS — SEPARAÇÃO DOS LIMITES
 - Um caso separado testa texto acima de 16.000 caracteres e exige que o status indique truncamento.
 - O watchdog de 30 segundos por trecho e o timeout de 7 segundos do desbloqueio continuam ativos; o teste de fala simulada não prova suporte real de cada navegador.
 
+
+
+CORREÇÃO DE REGRESSÕES DETECTADAS NA VALIDAÇÃO MAIS RECENTE
+Data: 13/12/2026
+
+1. voz.js
+- Corrige regex de divisão de frases que estava com escape duplicado e podia separar palavras incorretamente.
+- Corrige regex de divisão por espaços em trechos muito longos.
+- O resultado de quebrarEmTrechos() agora alimenta explicitamente a fila e o indicador leituraTruncada.
+- parar() limpa o indicador de truncamento e timers pendentes; uma nova fala atualiza o estado com base no texto recebido.
+- Isso evita retorno false em fala válida e estado de truncamento persistente entre mensagens.
+
+2. scripts/testar_memoria.mjs
+- A fixture de perfil legado tinha profession="dev", mas o caso afirmava que profissão estava ausente.
+- Removida a profissão do fixture de forma intencional, tornando o teste coerente com o cenário "backup pode preencher campo ausente".
+- Os outros testes continuam garantindo que backup antigo não sobrescreve cidade, idade ou favoritos atuais.
+
+VALIDAÇÃO
+- As execuções anteriores falharam nesses casos específicos; foram correções dirigidas às causas, não remoção de testes.
+- A rodada do SHA atualizado deve confirmar o resultado. Não declarar CI aprovado enquanto o Actions não concluir Node 24 e Node 26 no head atual.
