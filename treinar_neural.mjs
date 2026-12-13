@@ -314,12 +314,13 @@ async function main() {
   const calibracaoValidacaoFinal=medirCalibracao(validation,obterLogits,INTENCOES,temperaturaCalibrada,10);
   const calibracaoTesteBruta=medirCalibracao(test,obterLogits,INTENCOES,1,10);
   const calibracaoTesteFinal=medirCalibracao(test,obterLogits,INTENCOES,temperaturaCalibrada,10);
+  const metricasTestePromocao=avaliar(test,forward,idxMap,temperaturaCalibrada);
   const baseline=carregarBaselinePesos();
   const metricasBaseline=baseline.pesos?avaliar(test,baseline.forward,idxMap,baseline.temperatura):null;
   const calibracaoBaseline=baseline.pesos
     ? medirCalibracao(test,texto=>baseline.forward(vetorizar(texto)).logits,INTENCOES,baseline.temperatura,10)
     : null;
-  const promocao=avaliarPromocaoNeural(metricasTeste,metricasBaseline,calibracaoTesteFinal,calibracaoBaseline);
+  const promocao=avaliarPromocaoNeural(metricasTestePromocao,metricasBaseline,calibracaoTesteFinal,calibracaoBaseline);
   const hashDataset=createHash("sha256").update(JSON.stringify(dataset)).digest("hex");
   const atualizadoEm=new Date().toISOString();
   const round=arr=>Array.from(arr,v=>Math.round(v*10000)/10000);
