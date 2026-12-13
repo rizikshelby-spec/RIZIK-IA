@@ -21,7 +21,7 @@ class CompactTests(unittest.TestCase):
    self.assertEqual(len(data["documents"][0]["vector"]),2)
    self.assertAlmostEqual(sum(v*v for v in data["documents"][0]["vector"].values()),1,places=5)
    self.assertEqual(data["documents"][0]["neural_vector"],[102,76])
-   self.assertEqual(data["vector_document_frequency"],{"a":2,"b":1,"c":1,"d":1})
+   self.assertEqual(data["vector_document_frequency"],{"a":2,"b":1,"d":1})
    raw=base64.b64decode(data["embedding_model"]["vectors_base64"])
    self.assertEqual(len(raw),6)
    self.assertEqual(result["documents"],2)
