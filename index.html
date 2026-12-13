@@ -208,6 +208,7 @@ textarea#entrada{flex:1;min-width:0;min-height:38px;padding:8px 8px;border:0;bor
 .chip{display:flex;gap:6px;align-items:center;background:rgba(255,255,255,.1);border-radius:10px;padding:4px 6px 4px 10px;max-width:100%;overflow-wrap:anywhere}
 .cit{border-left:3px solid var(--accent2);background:rgba(0,0,0,.28);border-radius:8px;padding:5px 9px;margin-bottom:8px;font-size:12px;color:#e9dfff;white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
+<link rel="stylesheet" href="./interface_viva.css?v=1">
 </head>
 <body>
 <canvas id="orb-bg" aria-hidden="true"></canvas>
@@ -1409,20 +1410,50 @@ function limparBoasVindas() {
 
 function renderBoasVindas() {
   if (history.length || chat.children.length) return;
-  const wrap = mk("div", "boas-vindas");
-  wrap.append(
-    mk("div", "bv-logo", "🧠"),
-    mk("h1", "bv-tit", "BACH AI"),
-    mk("p", "bv-sub", "Assistente própria e inteligente • Pesquisas completas com links, Vídeos de 100 sites com 8 Clones e Player HD, Auto-Reparo 24h e GitHub.")
-  );
+  const wrap = mk("section", "boas-vindas bach-home");
+  wrap.setAttribute("aria-label", "Página inicial da BACH AI");
+
+  const top = mk("div", "home-kicker");
+  top.append(mk("span", "home-live-dot"), mk("span", "", "NÚCLEO BACH • SISTEMA PRONTO"));
+  const orb = mk("div", "bach-orbit", "");
+  orb.setAttribute("aria-hidden", "true");
+  orb.append(mk("div", "orbit-ring orbit-ring-a"), mk("div", "orbit-ring orbit-ring-b"),
+    mk("div", "orbit-core", "B"), mk("span", "orbit-node orbit-node-a"), mk("span", "orbit-node orbit-node-b"),
+    mk("span", "orbit-node orbit-node-c"));
+  const intro = mk("div", "home-intro");
+  intro.append(mk("div", "home-overline", "INTELIGÊNCIA EM MOVIMENTO"),
+    mk("h1", "bv-tit", "Pense além do óbvio."),
+    mk("p", "bv-sub", "Uma conversa. Muitas possibilidades. Diga o que você quer descobrir, criar ou resolver."));
+  const actions = mk("div", "home-actions");
+  const quick = [
+    ["⌕", "Investigar", "Pesquise um assunto a fundo, compare fontes e encontre evidências."],
+    ["✳", "Criar algo", "Crie ideias, textos, planos e projetos do zero."],
+    ["⌘", "Programar", "Construa, explique ou corrija código com a BACH."]
+  ];
+  for (const [icon, title, prompt] of quick) {
+    const b = mk("button", "home-action");
+    b.type = "button";
+    b.append(mk("span", "home-action-icon", icon), mk("span", "home-action-copy",
+      ""), mk("span", "home-action-arrow", "↗"));
+    b.querySelector(".home-action-copy").append(mk("b", "", title), mk("small", "", prompt));
+    b.onclick = () => { entrada.value = title === "Investigar" ? "Pesquise profundamente: " : title === "Criar algo" ? "Me ajude a criar: " : "Me ajude a programar: "; ajustar(); entrada.focus(); };
+    actions.append(b);
+  }
+
+  const suggestions = mk("div", "home-suggestions");
+  suggestions.append(mk("div", "home-section-label", "IDEIAS PARA COMEÇAR"));
   const grid = mk("div", "bv-grid");
-  for (const s of (FusaoEstilo.SUGESTOES_INICIAIS || [])) {
+  for (const item of (FusaoEstilo.SUGESTOES_INICIAIS || []).slice(0, 4)) {
     const card = mk("button", "bv-card");
-    card.append(mk("b", "", s.icon + " " + s.titulo), mk("span", "", s.prompt));
-    card.onclick = () => { entrada.value = s.prompt; ajustar(); enviar(); };
+    card.type = "button";
+    card.append(mk("span", "suggestion-icon", item.icon || "✦"),
+      mk("span", "suggestion-copy", ""));
+    card.querySelector(".suggestion-copy").append(mk("b", "", item.titulo), mk("span", "", item.prompt));
+    card.onclick = () => { entrada.value = item.prompt; ajustar(); enviar(); };
     grid.append(card);
   }
-  wrap.append(grid);
+  suggestions.append(grid);
+  wrap.append(top, orb, intro, actions, suggestions);
   chat.appendChild(wrap);
 }
 
