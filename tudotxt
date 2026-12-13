@@ -980,3 +980,33 @@ PRINCÍPIO DE CONFIANÇA
 - Uma porcentagem softmax bruta não é apresentada como probabilidade confiável.
 - A BACH só usa calibração quando ela é vinculada aos mesmos pesos e versão de features.
 - Se houver incerteza, pouca amostra, classes sem cobertura ou ambiguidade entre duas intenções, o roteador neural se abstém.
+
+
+BACH AI — ATUALIZAÇÃO DA INFRAESTRUTURA DE TESTES E PRIVACIDADE DA TELEMETRIA
+Data: 13/12/2026
+
+ARQUIVOS ALTERADOS
+1. .github/workflows/validar-bach.yml
+- Atualizadas actions/checkout e actions/setup-node para v7, versões que utilizam runtime Node 24.
+- Removida dependência de Node 20 (EOL desde 24/03/2026) como runtime de teste.
+- CI agora executa a suíte em matriz Node 24 (Maintenance LTS) e Node 26 (Active LTS).
+- Desativado cache automático de package manager porque o repositório não usa instalação de dependências npm no workflow.
+- Mantidas permissões mínimas contents: read e execução de todos os testes existentes.
+
+2. nlu_neural.js
+- O envio opcional de telemetria/aprendizado para o endpoint próprio da BACH agora bloqueia todo evento que contenha e-mail, CPF, telefone brasileiro, sequência semelhante a cartão, credencial, token ou chave de API.
+- A verificação também é aplicada ao campo motivo, não somente à entrada principal.
+- O envio retorna false quando bloqueado, sem endpoint, ou limitado pelo throttle; true apenas quando inicia o envio.
+- Essa alteração não adiciona nenhuma IA externa. A nuvem é o endpoint opcional já configurável da própria BACH, e o filtro impede encaminhar esses dados sensíveis.
+
+3. scripts/testar_nlu_privacidade.mjs (novo)
+- Testa ausência total de requisições para e-mail, CPF, telefone, cartão, senha, token e PII contida no motivo.
+- Testa que um evento não sensível ainda pode ser enviado quando a nuvem própria está configurada.
+- Testa que o limitador de frequência (throttle) permanece funcionando.
+
+VALIDAÇÃO E LIMITES
+- Referência oficial do Node.js Release WG: Node 20 encerrou suporte em 24/03/2026; Node 24 está em Maintenance LTS e Node 26 está em Active LTS em 13/12/2026.
+- Ações oficiais recomendam checkout@v7/setup-node@v7 e runtime Node 24 ou superior; checkout/setup-node v7 usam runtime Node 24.
+- O CI precisa validar ambos os ambientes 24 e 26 no commit exato antes de considerar a migração concluída.
+- O filtro de privacidade é baseado em padrões e não reconhece todos os tipos de PII, nomes, endereços ou identificadores de todos os países. É uma barreira preventiva, não garantia completa de anonimização.
+- A nuvem continua opcional e não executa inferência por outro modelo; ainda depende do endpoint Cloudflare D1 que o administrador configurou. A telemetria não deve ser tratada como necessária para o motor local da BACH.
