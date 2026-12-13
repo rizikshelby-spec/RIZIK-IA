@@ -534,3 +534,5 @@ OBSERVAÇÃO TÉCNICA
 
 
 Correção de teste: a primeira execução do novo teste de integridade encontrou um erro de sintaxe na regex do próprio teste (não nos módulos da aplicação). A expressão foi corrigida para validar imports estáticos e dinâmicos. Aguardar nova execução do CI antes de declarar aprovação.
+
+A auditoria foi ampliada para percorrer todos os módulos JavaScript listados em MODULOS_SITE, comparar as URLs de cada dependência local e rejeitar versões divergentes ou imports sem a versão canônica v84. Também foram alinhados os imports remanescentes em fatos.js, fusao_estilo.js, clones_bach.js, motor_videos_bach.js, buscador_midia_github.js e as referências documentais em mente.js.
