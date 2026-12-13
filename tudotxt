@@ -1654,3 +1654,43 @@ CORREÇÃO DE PRIVACIDADE DO DST APÓS TESTE DE REGRESSÃO
 - A política foi fortalecida: se qualquer campo textual de um frame da pilha contiver dado sensível, o frame inteiro é descartado. Isso evita reconstituir contexto parcial de uma conversa que continha informação privada.
 - Campos do estado corrente continuam sendo saneados individualmente, para permitir que assunto seguro sobreviva quando apenas a cidade ou pergunta aberta estiver contaminada.
 - O CI precisa validar o novo comportamento no commit e68ad9619595670744a050e1fb86ba400552c17b; o resultado ainda não deve ser presumido.
+
+
+BACH AI — CONTRATO SÍNCRONO E FALHAS DE PROMISE NO ROTEADOR
+Data: 13/12/2026
+
+PROBLEMA IDENTIFICADO
+- O SkillRouter.handle() é síncrono e a interface chama seu retorno imediatamente.
+- Um handler assíncrono poderia devolver Promise em vez de texto/objeto estruturado. A interface poderia tentar formatar o objeto como texto (ex.: "[object Promise]"), descartar a resposta ou deixar uma rejeição sem tratamento.
+- AutoGuard.guard() captura exceções síncronas, mas por si só não observa uma Promise rejeitada.
+
+ARQUIVOS ALTERADOS
+1. handler_sincrono.mjs (novo)
+- Executa handler e argumentos apenas dentro do contrato síncrono.
+- Preserva strings, null e objetos estruturados síncronos.
+- Captura exceção síncrona, objeto inválido e getter "then" que lança erro.
+- Detecta Promise/thenable, retorna null para não vazar Promise ao chat e anexa observador de rejeição assíncrona.
+- Notifica callbacks de falha sem permitir que o próprio logger quebre o roteador.
+
+2. registry.js
+- O loop de departamentos passa pelo contrato síncrono antes de montar a resposta.
+- Retornos assíncronos inesperados são recusados e registrados pela Failure Memory; rejeições posteriores também são observadas.
+- A interface e os chamadores continuam recebendo o contrato síncrono atual. Não houve conversão do router inteiro para async.
+
+3. scripts/testar_handler_sincrono.mjs (novo)
+- Testa retorno string e objeto, exceção síncrona, handler inválido, Promise resolvida, Promise rejeitada e getter then quebrado.
+- Confirma que Promise nunca vira texto/objeto de resposta do chat e que rejeições são observadas sem unhandled rejection.
+
+4. editor_adm.js e base.js
+- Incluem handler_sincrono.mjs no inventário de módulos editáveis e no backup completo.
+- Contagem atualizada para 67 módulos.
+
+5. scripts/testar_integridade_modulos.mjs
+- Exige handler_sincrono.mjs nos dois inventários e verifica igualdade e contagem.
+
+6. .github/workflows/validar-bach.yml e .github/workflows/treinar-bach.yml
+- Incluem o teste no CI antes da validação final ou treino.
+
+LIMITES
+- A proteção impede a Promise inesperada de sair pelo contrato síncrono, mas não executa automaticamente handlers assíncronos. Um recurso que precise genuinamente de I/O deve ser roteado por um fluxo explicitamente assíncrono, com timeout, cancelamento e estado da interface.
+- A próxima auditoria deve enumerar cada handler e documentar se é sync/async. Não presumir que um retorno não-Promise significa operação concluída externamente.
