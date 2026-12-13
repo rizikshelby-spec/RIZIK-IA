@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Cria índice híbrido BM25 + vetores esparsos locais, preservando proveniência."""
 from __future__ import annotations
-import argparse, hashlib, json, re, unicodedata
+import argparse, hashlib, json, math, re, unicodedata
 from collections import Counter
 from pathlib import Path
 from validar_corpus import read_manifest
@@ -30,10 +30,14 @@ def build(data_dir, manifest_path, output, size=900, overlap=140, embeddings_pat
         if model.get("algorithm") != "bach-skipgram-negative-sampling-v1" or model.get("trained_from_scratch") is not True:
             raise ValueError("Modelo neural não reconhecido ou sem prova de treino próprio.")
         vocab, matrix, dim = model.get("vocabulary"), model.get("vectors"), int(model.get("dimension") or 0)
-        if not isinstance(vocab, list) or not isinstance(matrix, list) or len(vocab) != len(matrix) or dim < 1:
+        if not isinstance(vocab, list) or not isinstance(matrix, list) or len(vocab) != len(matrix) or dim < 1 or dim > 512:
             raise ValueError("Matriz/vocabulário de embeddings inválidos.")
-        if any(not isinstance(row, list) or len(row) != dim for row in matrix):
-            raise ValueError("Dimensão inconsistente nos embeddings.")
+        if len(vocab) < 3 or any(not isinstance(word, str) or not word for word in vocab) or len(set(vocab)) != len(vocab):
+            raise ValueError("Vocabulário vazio, inválido ou com tokens duplicados.")
+        if vocab[:2] != ["<pad>", "<unk>"]:
+            raise ValueError("Os tokens reservados <pad> e <unk> devem ocupar os índices 0 e 1.")
+        if any(not isinstance(row, list) or len(row) != dim or any(not isinstance(value, (int, float)) or not math.isfinite(value) for value in row) for row in matrix):
+            raise ValueError("Dimensão inconsistente ou valor não finito nos embeddings.")
         embedding_model = {"algorithm": model["algorithm"], "dimension": dim, "vocabulary": vocab, "vectors": matrix}
     root=Path(data_dir).resolve();manifest,sources=read_manifest(manifest_path);docs=manifest.get("documents")
     if not isinstance(docs,list) or not docs: raise ValueError("Manifesto sem documentos.")
