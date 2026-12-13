@@ -438,7 +438,7 @@ function comando(texto) {
   m = t.match(/^\/(?:apagar|excluir)\s+(.+)$/i);
   if (m) {
     const q = m[1].trim(), a = achar(q);
-    if (!a) return "Não achei “" + q + "”. Veja os nomes com `/arquivos`.";
+    if (!a) return "Não achei “" + q + "”. Peça “mostre meus arquivos” para conferir os nomes.";
     idsApagadosLocal.add(a.id);
     cacheMemoria = obterTodos().filter(x => x.id !== a.id);
     saveLS(cacheMemoria); idbDelete(a.id);
