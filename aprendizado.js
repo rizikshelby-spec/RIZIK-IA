@@ -19,7 +19,11 @@ function normalizar(s) { return String(s||"").normalize("NFKC").toLowerCase().no
 function limparTexto(v) { return typeof v==="string" ? v.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g," ").trim().slice(0,MAX_TEXT) : ""; }
 function ler() {
   try { const a=JSON.parse(globalThis.localStorage?.getItem(KEY)||"[]"); if(!Array.isArray(a)) return [];
-    return a.filter(x=>x&&typeof x==="object"&&!Array.isArray(x)&&typeof x.input==="string"&&typeof x.label==="string"&&LABELS.has(x.label)&&limparTexto(x.input).length>=3&&!ehDadoSensivel(x.input)).slice(-MAX_ITEMS);
+    const limpos = a.filter(x=>x&&typeof x==="object"&&!Array.isArray(x)&&typeof x.input==="string"&&typeof x.label==="string"&&LABELS.has(x.label)&&limparTexto(x.input).length>=3&&!ehDadoSensivel(x.input)).slice(-MAX_ITEMS);
+    if (limpos.length !== a.length) {
+      try { globalThis.localStorage?.setItem(KEY, JSON.stringify(limpos)); } catch {}
+    }
+    return limpos;
   } catch { return []; }
 }
 function salvar(a) { try { if(!globalThis.localStorage?.setItem) return false; globalThis.localStorage.setItem(KEY,JSON.stringify(a.slice(-MAX_ITEMS))); return true; } catch { return false; } }
