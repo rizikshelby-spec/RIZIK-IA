@@ -1,0 +1,42 @@
+name: Testar fine-tuning próprio da BACH
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "treinar_conversas.py"
+      - "tokenizador_bpe.py"
+      - "motor_generativo.py"
+      - "validar_corpus.py"
+      - "scripts/testar_treino_conversas.py"
+      - ".github/workflows/testar-treino-conversas.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "treinar_conversas.py"
+      - "tokenizador_bpe.py"
+      - "motor_generativo.py"
+      - "validar_corpus.py"
+      - "scripts/testar_treino_conversas.py"
+      - ".github/workflows/testar-treino-conversas.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Instalar PyTorch CPU
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple "torch>=2.2,<3.0"
+      - name: Compilar e testar fine-tuning
+        run: |
+          python -m py_compile treinar_conversas.py tokenizador_bpe.py motor_generativo.py
+          python -m unittest scripts.testar_treino_conversas -v
