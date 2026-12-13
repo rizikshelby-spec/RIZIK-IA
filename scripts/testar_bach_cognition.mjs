@@ -8,6 +8,9 @@ const prompt=BACHCognition.buildPrompt("O que é fotossíntese?",[
 assert.ok(prompt.endsWith("Usuário:\nO que é fotossíntese?\nBACH:\n"),"o prompt precisa terminar com os marcadores usados no fine-tuning");
 assert.match(prompt,/Plantas usam luz/);
 assert.match(prompt,/não invente fatos/i);
+assert.match(prompt,/divida tarefas complexas em etapas/i);
+assert.match(prompt,/confira cálculos, unidades e premissas/i);
+assert.match(prompt,/sem expor raciocínio interno privado/i);
 assert.match(prompt,/Histórico recente/);
 assert.match(prompt,/Episódio: decidimos manter o motor próprio/);
 assert.match(prompt,/Legenda local: um cachorro no parque/);
