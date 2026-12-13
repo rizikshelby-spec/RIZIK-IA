@@ -114,7 +114,7 @@ def main():
             "sha256": digest,
         }
         manifest["sources"].append(source)
-        manifest["documents"].append({"path": item["path"], "source_id": item["id"]})
+        manifest["documents"].append({"path": item["path"], "source_id": item["id"], "sha256": digest})
         report.append({
             "title": item["title"], "path": item["path"], "subject": item.get("subject", "literatura"),
             "characters": len(body), "bytes": len(body.encode("utf-8")),
