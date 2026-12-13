@@ -7,7 +7,7 @@ class BenchmarkBachTests(unittest.TestCase):
     def test_prompt_uses_the_same_markers_as_conversation_training(self):
         self.assertEqual(
             avaliar_bach.format_prompt("  O que é cache?  "),
-            "Usuário:\\nO que é cache?\\nBACH:\\n"
+            "Usuário:\nO que é cache?\nBACH:\n"
         )
 
     def test_cases_have_unique_ids_and_required_fields(self):
