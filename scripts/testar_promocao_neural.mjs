@@ -81,6 +81,20 @@ const primeiroModelo = avaliarPromocaoNeural(baseline, null);
 assert.equal(primeiroModelo.accepted, true);
 assert.equal(primeiroModelo.status, "accepted-without-baseline");
 
+const primeiroCheckpointReal = avaliarPromocaoNeural(baseline, null, null, null, "missing");
+assert.equal(primeiroCheckpointReal.accepted, true);
+assert.equal(primeiroCheckpointReal.status, "accepted-first-checkpoint");
+
+for (const estadoInvalido of ["invalid-json", "incompatible", "invalid-architecture", "invalid-weights"]) {
+  const bloqueado = avaliarPromocaoNeural(baseline, null, null, null, estadoInvalido);
+  assert.equal(bloqueado.accepted, false, "Baseline " + estadoInvalido + " não pode ser tratado como primeira execução.");
+  assert.equal(bloqueado.status, "rejected-invalid-baseline");
+}
+
+const baselineSemMetricas = avaliarPromocaoNeural(baseline, null, null, null, "valid");
+assert.equal(baselineSemMetricas.accepted, false, "Pesos existentes sem métricas comparáveis devem bloquear a promoção.");
+assert.equal(baselineSemMetricas.status, "rejected-invalid-baseline-metrics");
+
 const invalida = avaliarPromocaoNeural({ ...baseline, loss: Number.NaN }, baseline);
 assert.equal(invalida.accepted, false);
 assert.equal(invalida.status, "rejected-invalid-candidate");
@@ -89,6 +103,10 @@ const trainer = fs.readFileSync(new URL("../treinar_neural.mjs", import.meta.url
 assert.ok(trainer.includes("import { avaliarPromocaoNeural } from " + JSON.stringify("./promocao_neural.mjs")));
 assert.ok(trainer.includes("const promocao=avaliarPromocaoNeural("));
 assert.ok(trainer.includes("if(promocao.accepted)"));
+assert.ok(trainer.includes('if (!fs.existsSync(WEIGHTS_PATH)) return {status:"missing"'));
+assert.ok(trainer.includes('status:"invalid-json"'));
+assert.ok(trainer.includes('status:"incompatible"'));
+assert.ok(trainer.includes("baseline.status"));
 assert.ok(trainer.includes("Promoção rejeitada: os pesos anteriores foram preservados."));
 assert.ok(
   trainer.indexOf("if(promocao.accepted)") < trainer.indexOf('gravarAtomico(WEIGHTS_PATH,JSON.stringify(pesos))'),
