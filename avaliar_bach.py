@@ -45,7 +45,7 @@ def main():
     outdir=ROOT/"avaliacao"/"resultados"; outdir.mkdir(parents=True,exist_ok=True)
     report={"benchmark":"BACH-HUMAN-PT-v1","timestamp_utc":stamp,"cases_total":len(cases),
             "checkpoint":str(checkpoint),"tokenizer":str(tokenizer_path),"seed":args.seed,
-            "max_new_tokens":args.max_new_tokens,"prompt_template":"Usuário:\\n{prompt}\\nBACH:\\n","results":[]}
+            "max_new_tokens":args.max_new_tokens,"eos_token_id":tok.eos_token_id,"prompt_template":"Usuário:\\n{prompt}\\nBACH:\\n","results":[]}
     if not checkpoint.is_file() or not tokenizer_path.is_file():
         report.update({"status":"skipped_no_checkpoint","reason":"Checkpoint treinado e tokenizer correspondente não encontrados. Nenhuma nota de qualidade foi calculada."})
         report["quality_gate"]={"passed":False,"reason":"skipped_no_checkpoint","manual_review_required":True}
@@ -73,7 +73,7 @@ def main():
         x=torch.tensor([ids],dtype=torch.long,device=device)
         start=time.perf_counter()
         with torch.inference_mode():
-            generated=model.generate(x,max_new_tokens=args.max_new_tokens,temperature=args.temperature,top_k=args.top_k)
+            generated=model.generate(x,max_new_tokens=args.max_new_tokens,temperature=args.temperature,top_k=args.top_k,eos_token_id=tok.eos_token_id)
         elapsed=(time.perf_counter()-start)*1000
         new_ids=generated[0,len(ids):].tolist()
         report["results"].append({"id":case["id"],"category":case["category"],"prompt":prompt,
