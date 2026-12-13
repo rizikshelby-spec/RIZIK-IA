@@ -22,6 +22,7 @@ function redigirSegredos(texto) {
   s = s.replace(/\b(senha|password|passcode|token|secret|api[_ -]?key|authorization)\s*(?::|=|é\s+|e\s+)\s*\S{4,}/gi, "$1: [OCULTO]");
   s = s.replace(/\b(?:\d[ -]?){13,19}\b/g, "[NUMERO_RESTRITO]");
   s = s.replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[EMAIL]");
+  s = s.replace(/(\b(?:telefone|celular|phone)\s*(?::|=)?\s*)(?:\+?55\s*)?(?:\(?\d{2}\)?[ .-]?)9?\d{4}[ .-]?\d{4}\b/gi, "$1[TELEFONE]");
   s = s.replace(/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/g, "[CPF]");
   s = s.replace(/(?<![A-Za-z0-9_])(?:\+?55\s*)?(?:\(?\d{2}\)?[ .-]?)9?\d{4}[ .-]?\d{4}(?![A-Za-z0-9_])/g, "[TELEFONE]");
   return s.replace(/[\u0000-\u001F\u007F]/g, " ").slice(0, 500);
