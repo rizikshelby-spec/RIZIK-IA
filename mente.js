@@ -1,5 +1,5 @@
 /* BACH AI 7.9 — MENTE 5.1
- * - Sincronizado com saber.js?v=78 e conhecimento.js?v=78.
+ * - Usa saber.js?v=82 e conhecimento.js?v=78; imports versionados no carregamento.
  * - Protege palavras válidas em corrigir() (evita "escala" virar "escola" por troca de 1 vogal).
  * - Impede sequestro de ctx.tema quando "esse/essa" acompanha substantivo novo ("Esse escala 5 por 2").
  * - Bloqueia perguntas sobre a própria BACH em pergunta() ("Oq vc pode fazer?", "Quais pesquisas vc faz?").
