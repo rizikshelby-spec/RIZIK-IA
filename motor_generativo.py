@@ -97,7 +97,21 @@ def load_docs(folder):
     if len(docs)<3: raise SystemExit("Inclua ao menos 3 arquivos .txt com 500 caracteres ou mais em corpus/ (treino/validação/teste por documento).")
     return docs
 
+def split_documents(docs):
+    if len(docs)<3:
+        raise ValueError("São necessários pelo menos 3 documentos para treino, validação e teste separados.")
+    docs=list(docs)
+    n_val=max(1,round(len(docs)*0.15))
+    n_test=max(1,round(len(docs)*0.15))
+    n_train=len(docs)-n_val-n_test
+    if n_train<1:
+        raise ValueError("Corpus insuficiente para separar treino, validação e teste.")
+    return docs[:n_train],docs[n_train:n_train+n_val],docs[n_train+n_val:]
+
+
 def batches(data,batch,context,device):
+    if len(data)<=context+1:
+        raise ValueError("Sequência de dados menor que o contexto do modelo.")
     ix=torch.randint(0,len(data)-context-1,(batch,))
     x=torch.stack([data[i:i+context] for i in ix]).to(device)
     y=torch.stack([data[i+1:i+context+1] for i in ix]).to(device)
@@ -113,15 +127,18 @@ def main():
     args=ap.parse_args()
     random.seed(args.seed);torch.manual_seed(args.seed)
     docs=load_docs(args.data_dir);random.shuffle(docs)
-    cut=max(1,int(len(docs)*0.9));train_docs=docs[:cut];val_docs=docs[cut:]
-    if not val_docs: raise SystemExit("Precisa de pelo menos um documento reservado para validação.")
-    train_text="\n\n".join(t for _,t in train_docs);val_text="\n\n".join(t for _,t in val_docs)
-    # O vocabulário é construído sobre todos os documentos; o conteúdo de validação
-    # continua isolado. Isso evita transformar caracteres legítimos em <unk>.
+    try: train_docs,val_docs,test_docs=split_documents(docs)
+    except ValueError as e: raise SystemExit(str(e))
+    train_text="\n\n".join(t for _,t in train_docs)
+    val_text="\n\n".join(t for _,t in val_docs)
+    test_text="\n\n".join(t for _,t in test_docs)
+    # O vocabulário usa somente caracteres, sem expor sequências de validação/teste ao treino.
     tok=CharTokenizer(list("\n\n".join(t for _,t in docs)))
     train=torch.tensor(tok.encode(train_text),dtype=torch.long)
     val=torch.tensor(tok.encode(val_text),dtype=torch.long)
-    if len(train)<args.context*4 or len(val)<args.context*2: raise SystemExit("Corpus insuficiente para o contexto escolhido; adicione textos autorizados.")
+    test=torch.tensor(tok.encode(test_text),dtype=torch.long)
+    if len(train)<args.context*4 or len(val)<args.context*2 or len(test)<args.context*2:
+        raise SystemExit("Corpus insuficiente: treino precisa de 4x contexto e validação/teste de 2x contexto.")
     device="cuda" if torch.cuda.is_available() else "cpu"
     model=BACHGPT(tok.vocab_size,args.context,args.width,args.layers,args.heads).to(device)
     opt=torch.optim.AdamW(model.parameters(),lr=args.lr,weight_decay=0.1)
@@ -143,8 +160,11 @@ def main():
                 best=vl
                 torch.save({"state_dict":model.cpu().state_dict(),"config":{"vocab_size":tok.vocab_size,"context":args.context,"width":args.width,"layers":args.layers,"heads":args.heads},"validation_loss":best},out/"bach_core.pt")
                 model.to(device)
+    best_ckpt=torch.load(out/"bach_core.pt",map_location=device)
+    model.load_state_dict(best_ckpt["state_dict"],strict=True)
+    test_loss=evaluate(test)
     tok.save(out/"tokenizer.json")
-    meta={"architecture":"BACHGPT-char-decoder-v1","trained_from_scratch":True,"parameters":sum(p.numel() for p in model.parameters()),"documents":len(docs),"train_documents":len(train_docs),"validation_documents":len(val_docs),"train_chars":len(train_text),"validation_chars":len(val_text),"vocab_size":tok.vocab_size,"context":args.context,"width":args.width,"layers":args.layers,"heads":args.heads,"best_validation_loss":best,"device":device,"corpus_sha256":hashlib.sha256((train_text+"\n"+val_text).encode()).hexdigest()}
+    meta={"architecture":"BACHGPT-char-decoder-v1","trained_from_scratch":True,"parameters":sum(p.numel() for p in model.parameters()),"documents":len(docs),"train_documents":len(train_docs),"validation_documents":len(val_docs),"test_documents":len(test_docs),"train_chars":len(train_text),"validation_chars":len(val_text),"test_chars":len(test_text),"vocab_size":tok.vocab_size,"context":args.context,"width":args.width,"layers":args.layers,"heads":args.heads,"best_validation_loss":best,"test_loss":test_loss,"device":device,"corpus_sha256":hashlib.sha256((train_text+"\n"+val_text+"\n"+test_text).encode()).hexdigest()}
     (out/"manifest.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps(meta,ensure_ascii=False,indent=2))
 if __name__=="__main__": main()
