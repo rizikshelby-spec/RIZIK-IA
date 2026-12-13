@@ -680,3 +680,20 @@ VALIDAÇÃO PENDENTE
 AJUSTE DE TESTE — ASSERTS DE VERSÃO
 - Revisei as expressões regulares do teste de integridade para garantir que procurem literalmente a versão 7.13 (sem exigir barra invertida no texto real).
 - O teste agora valida explicitamente 61 módulos, fallbacks 7.13, inventários e imports v84.
+
+
+BACH AI — RESILIÊNCIA DA FILA DE ANEXOS E CANCELAMENTO
+Data: 13/12/2026
+
+ARQUIVO ALTERADO
+1. index.html
+- Limita a fila a 10 anexos e 200 MB por envio para evitar consumo excessivo de memória e travamento da aba.
+- Ignora arquivos duplicados na mesma fila usando nome, tamanho e última modificação.
+- Informa quantos anexos foram aceitos/rejeitados e os limites aplicados.
+- Corrigido o fluxo de cancelamento: a leitura não redefine a flag de cancelamento a cada arquivo; após a leitura assíncrona, a operação verifica se foi cancelada antes de exibir/salvar; preview temporário é revogado quando cancelado.
+- A conversão de imagem para base64 também verifica cancelamento antes de continuar.
+- O indicador de pensamento é finalizado no finally, inclusive em erro ou cancelamento.
+
+VALIDAÇÃO PENDENTE
+- Aguardar CI e testar seleção múltipla, duplicados, limite de 10, limite total de 200 MB, cancelamento durante PDF/imagem/vídeo e envio de vários arquivos no Safari/iOS.
+- Os limites reduzem risco, mas não substituem validação de tamanho e tipo no servidor quando houver backend.
