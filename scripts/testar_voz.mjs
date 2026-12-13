@@ -1,0 +1,113 @@
+import assert from "node:assert/strict";
+
+const storage = new Map();
+globalThis.localStorage = {
+  getItem: key => storage.get(key) ?? null,
+  setItem: (key, value) => storage.set(key, String(value)),
+  removeItem: key => storage.delete(key)
+};
+
+class FakeUtterance {
+  constructor(text) {
+    this.text = text;
+    this.rate = 1;
+    this.volume = 1;
+    this.lang = "";
+    this.voice = null;
+    this.onend = null;
+    this.onerror = null;
+  }
+}
+globalThis.SpeechSynthesisUtterance = FakeUtterance;
+
+const vozPT = { name: "Luciana", lang: "pt-BR" };
+const synthesizer = {
+  utterances: [],
+  paused: false,
+  speaking: false,
+  pending: false,
+  cancelled: 0,
+  listeners: new Map(),
+  getVoices() { return [vozPT]; },
+  addEventListener(name, callback) { this.listeners.set(name, callback); },
+  resume() { this.paused = false; },
+  speak(utterance) {
+    this.utterances.push(utterance);
+    this.speaking = true;
+  },
+  cancel() {
+    this.cancelled++;
+    this.speaking = false;
+    this.pending = false;
+  }
+};
+globalThis.speechSynthesis = synthesizer;
+globalThis.window = { speechSynthesis: synthesizer };
+
+const { Voz } = await import("../voz.js?test=tts-fila-resistente");
+assert.equal(Voz.getStats().voiceAvailable, true);
+
+// Desbloqueio não deve ser declarado concluído antes do evento real do browser.
+const antesUnlock = synthesizer.utterances.length;
+Voz.desbloquear();
+assert.equal(synthesizer.utterances.length, antesUnlock + 1);
+assert.equal(Voz.getStats().unlocked, false);
+assert.equal(Voz.getStats().unlocking, true);
+Voz.desbloquear();
+assert.equal(synthesizer.utterances.length, antesUnlock + 1, "Chamadas repetidas não podem empilhar vários desbloqueios.");
+synthesizer.utterances.at(-1).onend();
+assert.equal(Voz.getStats().unlocked, true);
+assert.equal(Voz.getStats().unlocking, false);
+Voz.desbloquear();
+assert.equal(synthesizer.utterances.length, antesUnlock + 1, "Desbloqueio concluído deve ser idempotente.");
+
+// Respostas longas são lidas até o limite explícito, sem corte prematuro de 30 frases.
+const botao = { textContent: "🔊 Ouvir", isConnected: true };
+const frases = Array.from({ length: 101 }, (_, i) => "Frase " + i + " " + "palavra ".repeat(18) + ".");
+assert.equal(Voz.ler(frases.join(" "), botao), true);
+assert.equal(botao.textContent, "⏹ Parar");
+assert.equal(Voz.getStats().falando, true);
+const primeiro = synthesizer.utterances.at(-1);
+const totalAntesPrimeiroFim = synthesizer.utterances.length;
+primeiro.onend();
+assert.equal(synthesizer.utterances.length, totalAntesPrimeiroFim + 1);
+primeiro.onerror?.({ error: "duplicate-event" });
+assert.equal(synthesizer.utterances.length, totalAntesPrimeiroFim + 1, "onend/onerror duplicados não podem pular duas frases.");
+
+while (Voz.getStats().falando) {
+  const atual = synthesizer.utterances.at(-1);
+  atual?.onend?.();
+}
+assert.equal(synthesizer.utterances.length - (antesUnlock + 1), 100, "Fila deve respeitar o teto de 100 trechos.");
+assert.equal(Voz.getStats().queued, 0);
+assert.equal(botao.textContent, "🔊 Ouvir");
+
+// Erro de um trecho precisa liberar o próximo em vez de deixar falando=true para sempre.
+assert.equal(Voz.ler("Primeira frase. Segunda frase. Terceira frase. " + "palavra ".repeat(60)), true);
+const primeiroComErro = synthesizer.utterances.at(-1);
+const antesErro = synthesizer.utterances.length;
+primeiroComErro.onerror?.({ error: "synthesis-failed" });
+assert.equal(synthesizer.utterances.length, antesErro + 1);
+assert.equal(Voz.getStats().falando, true);
+
+// Cancelamento invalida callbacks atrasados da sessão anterior.
+const antigo = synthesizer.utterances.at(-1);
+Voz.parar();
+const aposParar = synthesizer.utterances.length;
+assert.equal(Voz.getStats().falando, false);
+assert.equal(Voz.getStats().queued, 0);
+assert.equal(botao.textContent, "🔊 Ouvir");
+antigo.onend?.();
+antigo.onerror?.({ error: "late-event" });
+assert.equal(synthesizer.utterances.length, aposParar, "Callback tardio não pode reiniciar fila cancelada.");
+
+// Erro síncrono ao chamar speak() não pode deixar a UI presa em estado de fala.
+const speakOriginal = synthesizer.speak;
+synthesizer.speak = () => { throw new Error("speech engine unavailable"); };
+assert.equal(Voz.ler("Uma frase curta."), true);
+assert.equal(Voz.getStats().falando, false);
+assert.equal(botao.textContent, "🔊 Ouvir");
+synthesizer.speak = speakOriginal;
+
+Voz.parar();
+console.log("OK: desbloqueio real, fila longa, eventos duplicados, falha de síntese, cancelamento e callbacks tardios do TTS.");
