@@ -209,3 +209,10 @@ A base foi ampliada para 282 exemplos de treino e holdout independente de 72 exe
 - Novo teste automatizado cobre solicitação, cancelamento, confirmação sem pedido, confirmação válida e escopo exato da exclusão.
 
 - A rotina de exclusão verifica se a gravação do estado vazio foi concluída. Se localStorage estiver indisponível/quota excedida, restaura o estado ativo anterior e informa que a exclusão não foi confirmada.
+
+
+## Interação em linguagem natural — etapa 1
+Foi adicionado `interpretador_natural.js`, uma camada determinística e conservadora para reduzir a necessidade de comandos visíveis iniciados por barra em tarefas comuns. Ela reconhece pedidos inequívocos de ajuda, status/limpeza/confirmar/cancelar memória, nova conversa, copiar chat, histórico, informações da BACH, ajuste de profundidade e auditoria.
+O `index.html` preserva a mensagem original na interface e usa a intenção adaptada apenas no roteamento interno. A limpeza de memória continua protegida por confirmação; código, mensagens longas, entradas multilinha, comandos já existentes e pedidos ambíguos não são reescritos.
+O teste `scripts/testar_interpretador_natural.mjs` foi incluído no workflow e o validador exige o novo módulo.
+Limite importante: esta etapa é um adaptador determinístico, não um LLM generativo. A BACH ainda precisa de um motor próprio de linguagem natural mais robusto, com avaliação e execução de ferramentas tipadas.
