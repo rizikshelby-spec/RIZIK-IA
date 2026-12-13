@@ -24,7 +24,7 @@ let indexPromise=null;
 const embeddingCache=new WeakMap();
 const vocabularyCache=new WeakMap();
 async function load(options={}){
- const url=new URL(options.indexUrl||"./rag/index.json.gz?v=1",document.baseURI);
+ const url=new URL(options.indexUrl||"./rag/index.json.gz?v=2",document.baseURI);
  if(!indexPromise||options.reload)indexPromise=fetch(url,{cache:options.reload||url.pathname.endsWith(".gz")?"no-store":"default"}).then(r=>{if(!r.ok)throw new Error("Índice de conhecimento BACH não encontrado.");if(url.pathname.endsWith(".gz")){if(r.body?.pipeThrough&&typeof DecompressionStream==="function")return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).json();if(!r.body&&typeof r.json==="function")return r.json();throw new Error("Este navegador não oferece descompressão gzip para o índice local.");}return r.json();}).then(data=>{
   const validV1=data.schema_version===1&&data.algorithm==="bm25-local-v1";
   const validV2=data.schema_version===2&&data.algorithm==="bm25-hash-vector-v1"&&data.vectorizer==="word-char-ngram-fnv1a-tfidf-v1";
@@ -46,9 +46,16 @@ async function load(options={}){
    new Set(model.vocabulary).size===model.vocabulary.length&&
    model.vocabulary.every(word=>typeof word==="string"&&word.length>0)&&typeof model.vectors_base64==="string";
   const validV4=data.schema_version===4&&data.algorithm==="bm25-neural-compact-v1"&&
-   data.vectorizer==="word-char-ngram-fnv1a-tfidf-v1"&&compact&&Array.isArray(data.documents)&&
-   data.documents.every(doc=>Array.isArray(doc.neural_vector)&&
-    (doc.neural_vector.length===0||(doc.neural_vector.length===dim&&doc.neural_vector.every(value=>Number.isInteger(value)&&value>=-127&&value<=127))));
+   data.vectorizer==="word-char-ngram-fnv1a-tfidf-v1"&&compact&&Array.isArray(data.documents)&&data.documents.length>0&&
+   data.documents.every(doc=>typeof doc.text==="string"&&Array.isArray(doc.terms)&&doc.terms.every(term=>typeof term==="string")&&
+    Number.isFinite(Number(doc.length))&&doc.length>=0&&doc.vector&&typeof doc.vector==="object"&&!Array.isArray(doc.vector)&&
+    Object.entries(doc.vector).every(([key,value])=>typeof key==="string"&&Number.isFinite(value))&&
+    Array.isArray(doc.neural_vector)&&
+    (doc.neural_vector.length===0||(doc.neural_vector.length===dim&&doc.neural_vector.every(value=>Number.isInteger(value)&&value>=-127&&value<=127))))&&
+   data.vector_document_frequency&&typeof data.vector_document_frequency==="object"&&!Array.isArray(data.vector_document_frequency)&&
+   Object.values(data.vector_document_frequency).every(value=>Number.isInteger(value)&&value>=0)&&
+   data.document_frequency&&typeof data.document_frequency==="object"&&!Array.isArray(data.document_frequency)&&
+   Object.values(data.document_frequency).every(value=>Number.isInteger(value)&&value>=0);
   if((!validV1&&!validV2&&!validV3&&!validV4)||!Array.isArray(data.documents))throw new Error("Formato do índice RAG incompatível ou embeddings com dimensões inválidas.");
   if(validV4){try{decodeCompactEmbeddings(model);}catch{throw new Error("Matriz compacta de embeddings inválida.");}}
   return data;
