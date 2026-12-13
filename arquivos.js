@@ -490,10 +490,48 @@ function esperar(el, ev, ms) {
   });
 }
 
+
+async function lerPDF(file, passo = () => {}) {
+  const MAX_PDF_BYTES = 30 * 1024 * 1024;
+  const MAX_PDF_PAGES = 80;
+  if (file.size > MAX_PDF_BYTES) throw new Error("PDF grande demais (limite de 30 MB).");
+  passo("📕 Carregando leitor de PDF...");
+  let pdfjs;
+  try {
+    pdfjs = await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");
+  } catch {
+    throw new Error("Não consegui carregar o leitor de PDF. Verifique a conexão e tente novamente.");
+  }
+  if (!pdfjs?.getDocument) throw new Error("O leitor de PDF não ficou disponível neste navegador.");
+  pdfjs.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
+  passo("📖 Extraindo texto do PDF...");
+  const bytes = await file.arrayBuffer();
+  const pdf = await pdfjs.getDocument({ data: bytes }).promise;
+  const limite = Math.min(pdf.numPages || 0, MAX_PDF_PAGES);
+  const paginas = [];
+  let total = 0;
+  for (let n = 1; n <= limite && total < MAX_ARQUIVO_CHARS; n++) {
+    passo("📄 Lendo página " + n + " de " + limite + "...");
+    const page = await pdf.getPage(n);
+    const content = await page.getTextContent();
+    const texto = (content.items || []).map(x => typeof x.str === "string" ? x.str : "").filter(Boolean).join(" ");
+    if (texto.trim()) {
+      const bloco = "Página " + n + "\\n" + texto.trim();
+      paginas.push(bloco.slice(0, Math.max(0, MAX_ARQUIVO_CHARS - total)));
+      total += bloco.length;
+    }
+  }
+  if (!total) throw new Error("Este PDF não contém texto selecionável. PDFs digitalizados precisam de OCR, que ainda não está disponível neste fluxo.");
+  const aviso = pdf.numPages > limite ? "\\n\\n[Leitura limitada às primeiras " + limite + " páginas de " + pdf.numPages + ".]" : "";
+  return { tipo: "texto", texto: ("Documento PDF: " + file.name + "\\n\\n" + paginas.join("\\n\\n")).slice(0, MAX_ARQUIVO_CHARS) + aviso, pasta: "Documentos" };
+}
+
 async function lerMidia(file, passo = () => {}) {
   const kb = Math.max(1, Math.round(file.size / 1024));
   const ext = (file.name.split(".").pop() || "").toLowerCase();
   const TEXTOS = ["txt", "md", "js", "html", "css", "json", "csv", "py", "xml", "log", "ts", "java", "c", "cpp", "sql", "yml", "yaml", "svg"];
+
+  if (file.type === "application/pdf" || ext === "pdf") return lerPDF(file, passo);
 
   if (file.type === "image/svg+xml" || ext === "svg") {
     if (file.size > MAX_TEXTO_BYTES) throw new Error("Arquivo SVG grande demais (limite de 5 MB).");
