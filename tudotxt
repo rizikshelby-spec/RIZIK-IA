@@ -511,3 +511,15 @@ BACH AI — TESTES DO MOTOR DE RACIOCÍNIO
 - Casos testados: comparação sem vencedor inventado, restrições baixo custo/iniciante/celular, diagnóstico de falha técnica, classificação de planejamento, preservação de código no refinador.
 - \`.github/workflows/validar-bach.yml\`: inclui o teste no CI.
 - \`ARQUITETURA_IA_BACH.md\` e \`tudotxt\`: registram cobertura e limites.
+
+
+BACH AI — VALIDAÇÃO DEFENSIVA DO ROTEADOR NLU
+ARQUIVOS ALTERADOS
+- \`nlu_neural.js\`: nova função \`avaliarPredicao\`; o decisor só usa previsões com intenção conhecida e confiança numérica finita entre 0 e 1, acima do limiar 0,78.
+- \`scripts/testar_roteamento.mjs\` (novo): testa previsão válida, confiança abaixo do limiar, intenção desconhecida, NaN, Infinity, intervalos inválidos, tipos incorretos e limiar fora da faixa.
+- \`.github/workflows/validar-bach.yml\`: inclui o teste de roteamento.
+- \`ARQUITETURA_IA_BACH.md\` e \`tudotxt\`: registram alteração e limite.
+
+LIMITES
+- O limiar 0,78 foi mantido; não foi ajustado sem benchmark.
+- A melhoria protege a integridade do roteamento, mas não altera pesos nem prova melhoria de capacidade linguística.
