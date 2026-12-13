@@ -75,6 +75,10 @@ const salvoSessao = JSON.parse(session.getItem("gh_adm_token_v1"));
 assert.equal(salvoSessao.repo, "owner/repo");
 assert.equal(salvoSessao.branch, "main");
 assert.equal(salvoSessao.fixo, undefined);
+assert.ok(Number.isFinite(salvoSessao.expiresAt));
+assert.ok(salvoSessao.expiresAt > Date.now());
+assert.ok(salvoSessao.expiresAt <= Date.now() + 2 * 60 * 60 * 1000 + 1000,
+  "Token temporário deve expirar em no máximo duas horas.");
 
 // O antigo sufixo "fixo" não deve criar uma credencial persistente.
 const fixo = EditorADM.comandoConfig(
@@ -85,6 +89,14 @@ assert.equal(fixo.handled, true);
 assert.equal(fixo.secret, true);
 assert.equal(legacyLocal.getItem("gh_adm_token_v1"), null);
 assert.equal(EditorADM.hasGH(), true, "Token válido da sessão atual não deve ser destruído por uma linha malformada.");
+
+// Expiração deve revogar o token mesmo com a aba ainda aberta.
+session.setItem("gh_adm_token_v1", JSON.stringify({
+  ...salvoSessao,
+  expiresAt: Date.now() - 1
+}));
+assert.equal(EditorADM.hasGH(), false, "Token expirado não pode continuar autorizando publicação.");
+assert.equal(session.getItem("gh_adm_token_v1"), null, "Token expirado deve ser apagado do sessionStorage.");
 
 // Logout/revogação remove a credencial temporária.
 const sair = EditorADM.comandoConfig("/ghsair", true);
