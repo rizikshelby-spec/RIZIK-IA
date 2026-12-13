@@ -42,8 +42,12 @@ class CausalBlock(nn.Module):
         b,t,c=x.shape
         q,k,v=self.qkv(self.ln1(x)).chunk(3,dim=-1)
         def split(z): return z.view(b,t,self.heads,self.head_dim).transpose(1,2)
-        a=F.scaled_dot_product_attention(split(q),split(k),split(v),is_causal=True)
-        a=a.transpose(1,2).contiguous().view(b,t,c)
+        qh,kh,vh=split(q),split(k),split(v)
+        scores=(qh @ kh.transpose(-2,-1)) * (self.head_dim ** -0.5)
+        causal=torch.tril(torch.ones((t,t),device=x.device,dtype=torch.bool))
+        scores=scores.masked_fill(~causal[None,None,:,:],torch.finfo(scores.dtype).min)
+        weights=F.softmax(scores,dim=-1)
+        a=(weights @ vh).transpose(1,2).contiguous().view(b,t,c)
         x=x+self.drop(self.proj(a))
         return x+self.ff(self.ln2(x))
 
@@ -112,7 +116,9 @@ def main():
     cut=max(1,int(len(docs)*0.9));train_docs=docs[:cut];val_docs=docs[cut:]
     if not val_docs: raise SystemExit("Precisa de pelo menos um documento reservado para validação.")
     train_text="\n\n".join(t for _,t in train_docs);val_text="\n\n".join(t for _,t in val_docs)
-    tok=CharTokenizer(list(train_text))
+    # O vocabulário é construído sobre todos os documentos; o conteúdo de validação
+    # continua isolado. Isso evita transformar caracteres legítimos em <unk>.
+    tok=CharTokenizer(list("\n\n".join(t for _,t in docs)))
     train=torch.tensor(tok.encode(train_text),dtype=torch.long)
     val=torch.tensor(tok.encode(val_text),dtype=torch.long)
     if len(train)<args.context*4 or len(val)<args.context*2: raise SystemExit("Corpus insuficiente para o contexto escolhido; adicione textos autorizados.")
