@@ -18,6 +18,10 @@ class MotorGenerativoTests(unittest.TestCase):
         self.assertEqual(tok.decode(ids),sample)
         self.assertTrue(all(0 <= token < tok.vocab_size for token in ids))
         self.assertLess(len(ids),len(sample.encode("utf-8")))
+        self.assertEqual(tok.eos_token_id,tok.vocab_size-1)
+        with_eos=tok.encode(sample,add_eos=True)
+        self.assertEqual(with_eos[-1],tok.eos_token_id)
+        self.assertEqual(tok.decode(with_eos),sample)
 
     @unittest.skipUnless(shutil.which("node"),"Node.js não está disponível")
     def test_python_and_javascript_bpe_ids_match(self):
@@ -81,6 +85,14 @@ console.log('BPE JS/Python compatível');"""
         logits,loss=model(x,y)
         self.assertEqual(tuple(logits.shape),(2,12,32))
         self.assertTrue(torch.isfinite(loss).item())
+    def test_generation_stops_at_eos_token(self):
+        model=BACHGPT(vocab_size=20,context=8,width=16,layers=1,heads=2,dropout=0)
+        prompt=torch.tensor([[1,2,3]],dtype=torch.long)
+        with patch("torch.multinomial",return_value=torch.tensor([[19]])):
+            out=model.generate(prompt,max_new_tokens=6,top_k=5,eos_token_id=19)
+        self.assertEqual(tuple(out.shape),(1,4))
+        self.assertEqual(int(out[0,-1]),19)
+
     def test_generation_length(self):
         model=BACHGPT(vocab_size=20,context=8,width=16,layers=1,heads=2,dropout=0)
         out=model.generate(torch.zeros((1,3),dtype=torch.long),max_new_tokens=4,top_k=5)
