@@ -66,6 +66,20 @@ assert.equal(saidaVazia.status, "partial-failure");
 assert.equal(saidaVazia.diagnostico.etapas[0].status, "no-handler");
 assert.equal(saidaVazia.diagnostico.etapas[0].tentativas[0].status, "empty-output");
 
+const saidaAusente = executarCadeiaAuditavel(
+  ["passo um", "passo dois"],
+  [["ausente", () => null, "retorno ausente"]]
+);
+assert.equal(saidaAusente.diagnostico.etapas[0].tentativas[0].status, "no-match",
+  "Null é ausência de resposta e deve permitir tentar o próximo handler.");
+
+const objetoMalformado = executarCadeiaAuditavel(
+  ["passo um", "passo dois"],
+  [["objeto", () => ({ inesperado: true }), "estrutura inválida"]]
+);
+assert.equal(objetoMalformado.diagnostico.etapas[0].tentativas[0].status, "invalid-output",
+  "Objetos sem texto nem ação reconhecida são inválidos, não vazios.");
+
 const desabilitado = executarCadeiaAuditavel(
   ["passo um", "passo dois"],
   [["off", () => { chamadas++; return "não deveria rodar"; }, "desligado"]],
