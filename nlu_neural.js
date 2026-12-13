@@ -54,7 +54,8 @@ function ehEntradaSensivel(texto) {
     /\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/.test(s) ||
     /(?:\+?55\s*)?(?:\(?\d{2}\)?[ .-]?)9?\d{4}[ .-]?\d{4}\b/.test(s) ||
     /\b(?:\d[ -]?){13,19}\b/.test(s) ||
-    /\b(?:senha|password|passcode|api[_ -]?key|chave privada|secret|token)\s*(?::|=|é\s+|e\s+)[^\s]{4,}/i.test(s) ||
+    /\b(?:senha|password|passcode|api[_ -]?key|chave privada|secret|token)\s*(?::|=)\s*\S{4,}/i.test(s) ||
+    /\b(?:senha|password|passcode|api[_ -]?key|chave privada|secret|token)\s+(?:é|e)\s+\S{4,}/i.test(s) ||
     /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{12,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z\-_]{20,}\b/i.test(s);
 }
 
@@ -76,7 +77,9 @@ function setCloudUrl(url) {
 function enviarParaNuvem({ tipo = "evento", entrada = "", intencao = "", motivo = "" }) {
   const base = getCloudUrl();
   // Nunca envia eventos que contenham PII ou credenciais em qualquer campo.
-  if (!base || ehEntradaSensivel(entrada) || ehEntradaSensivel(motivo)) return false;
+  const tipoSeguro = String(tipo).slice(0, 40);
+  const intencaoSegura = String(intencao).slice(0, 40);
+  if (!base || [entrada, motivo, tipoSeguro, intencaoSegura].some(ehEntradaSensivel)) return false;
   const agora = Date.now();
   if (agora - ultimoEnvioNuvem < 2000) return false;
   ultimoEnvioNuvem = agora;
@@ -86,9 +89,9 @@ function enviarParaNuvem({ tipo = "evento", entrada = "", intencao = "", motivo 
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        tipo: String(tipo).slice(0, 40),
+        tipo: tipoSeguro,
         entrada: redigirSegredos(entrada).slice(0, 300),
-        intencao: String(intencao).slice(0, 40),
+        intencao: intencaoSegura,
         motivo: redigirSegredos(motivo).slice(0, 140),
         at: agora
       })
