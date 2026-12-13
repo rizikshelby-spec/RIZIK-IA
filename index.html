@@ -460,8 +460,8 @@ const [
   loadMod("evolucao_adm.js", "./evolucao_adm.js?v=79", true),
   loadMod("buscador_midia_github.js", "./buscador_midia_github.js?v=79", true),
   loadMod("agente_cognitivo.js", "./agente_cognitivo.js?v=1", false),
-  loadMod("bach_cognition.js", "./bach_cognition.js?v=2", false),
-  loadMod("memoria_contextual.js", "./memoria_contextual.js?v=1", false)
+  loadMod("bach_cognition.js", "./bach_cognition.js?v=3", false),
+  loadMod("memoria_contextual.js", "./memoria_contextual.js?v=2", false)
 ]);
 
 const RizikBrain = mBrain.RizikBrain || { think: () => ({ handled: false }), learn: () => {}, remember: () => {}, recall: () => null, logTopic: () => {}, getRecentTopics: () => [], getProfile: () => ({}), getStats: () => ({ examples: 0, synonyms: 0, facts: 0, notes: 0 }), searchMemory: () => [], updateTone: () => ({ mood: "neutro", score: 0 }), getMood: () => ({ mood: "neutro", score: 0, humorAllowed: false }), getSessionState: () => ({}), updateSessionState: () => ({}), resetSessionState: () => {} };
