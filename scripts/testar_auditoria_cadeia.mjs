@@ -91,4 +91,14 @@ const entradaSensivel = executarCadeiaAuditavel(
 );
 assert.doesNotMatch(JSON.stringify(entradaSensivel.diagnostico), /ghp_12345678901234567890/);
 
-console.log("OK: sucesso real, falha por etapa, recuperação, exceções, fluxo especializado, saída inválida, handlers desativados, limites e redação de dados.");
+
+const fs = await import("node:fs");
+const registrySource = fs.readFileSync(new URL("../registry.js", import.meta.url), "utf8");
+assert.ok(registrySource.includes("executarCadeiaAuditavel(partes, lista"), "O roteador deve usar o executor auditável real.");
+assert.ok(registrySource.includes("getLastChainTrace"), "O roteador deve expor o último diagnóstico transitório.");
+assert.ok(registrySource.includes("diagnosticoCadeia: resultado.diagnostico"), "O resultado da cadeia deve incluir diagnóstico por etapa.");
+assert.ok(registrySource.includes("AutoGuard.guard(id, fn)"), "Exceções continuam passando pelo Watchdog e Failure Memory.");
+assert.doesNotMatch(registrySource, /return \`\[object Object\]/,
+  "O roteador não pode converter saídas estruturadas em [object Object].");
+
+console.log("OK: sucesso real, falha por etapa, recuperação, exceções, fluxo especializado, saída inválida, handlers desativados, limites, redação e integração no roteador.");
