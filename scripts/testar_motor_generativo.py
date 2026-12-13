@@ -88,7 +88,7 @@ console.log('BPE JS/Python compatível');"""
             graph=onnx.load(str(out));onnx.checker.check_model(graph)
             self.assertTrue(out.exists())
             meta=json.loads((root/"manifest.json").read_text(encoding="utf-8"))
-            self.assertEqual(meta["runtime_format"],"onnx-static-context-v1")
+            self.assertEqual(meta["runtime_format"],"onnx-dynamic-context-v1")
             import onnxruntime as ort
             session=ort.InferenceSession(str(out),providers=["CPUExecutionProvider"])
             sample=torch.randint(0,cfg["vocab_size"],(1,cfg["context"]),dtype=torch.long)
@@ -97,12 +97,11 @@ console.log('BPE JS/Python compatível');"""
             actual=session.run(["logits"],{"input_ids":sample.numpy()})[0]
             self.assertEqual(tuple(actual.shape),tuple(expected.shape))
             self.assertTrue(torch.allclose(torch.from_numpy(actual),expected,atol=1e-4,rtol=1e-4))
-            # Padding à direita não pode alterar os logits dos tokens válidos.
+            # O ONNX dinâmico aceita apenas o comprimento real, sem calcular padding.
             short=sample[:,:3]
-            padded=torch.zeros((1,cfg["context"]),dtype=torch.long)
-            padded[:,:3]=short
             with torch.no_grad():
                 short_expected,_=model(short)
-            padded_actual=session.run(["logits"],{"input_ids":padded.numpy()})[0]
-            self.assertTrue(torch.allclose(torch.from_numpy(padded_actual[:,2,:]),short_expected[:,2,:],atol=1e-4,rtol=1e-4))
+            short_actual=session.run(["logits"],{"input_ids":short.numpy()})[0]
+            self.assertEqual(tuple(short_actual.shape),(1,3,cfg["vocab_size"]))
+            self.assertTrue(torch.allclose(torch.from_numpy(short_actual),short_expected,atol=1e-4,rtol=1e-4))
 if __name__=="__main__": unittest.main()
