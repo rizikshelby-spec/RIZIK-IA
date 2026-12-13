@@ -56,7 +56,79 @@ function saveState(st) {
       historico: (st.historico || []).slice(-50),
       totalEvolucoes: Number(st.totalEvolucoes || 0)
     }));
-  } catch {}
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function caminhoPropostaValido(path) {
+  if (typeof path !== "string" || !path.trim() || path.length > 240) return false;
+  if (path.startsWith("/") || path.includes("\\") || /[\\x00-\\x1f\\x7f]/.test(path)) return false;
+  const partes = path.split("/");
+  return partes.every(parte => parte && parte !== "." && parte !== "..");
+}
+
+export async function publicarArquivosDaProposta(proposta, deps = {}) {
+  const arquivosOriginais = Array.isArray(proposta?.arquivosPropostos) ? proposta.arquivosPropostos : [];
+  const porCaminho = new Map();
+  const falhos = [];
+  const publicados = new Set(
+    Array.isArray(proposta?.publicados) ? proposta.publicados.filter(x => typeof x === "string") : []
+  );
+
+  for (const arq of arquivosOriginais) {
+    const path = arq?.path;
+    if (!caminhoPropostaValido(path) || typeof arq.codigo !== "string" || arq.codigo.length > MAX_ARQUIVO_BYTES) {
+      falhos.push({ path: typeof path === "string" ? path : "(caminho inválido)", erro: "proposta-invalida" });
+      continue;
+    }
+    if (porCaminho.has(path)) {
+      if (porCaminho.get(path).codigo !== arq.codigo) {
+        falhos.push({ path, erro: "duas-versoes-diferentes-no-mesmo-caminho" });
+      }
+      continue;
+    }
+    porCaminho.set(path, arq);
+  }
+
+  let conectado = false;
+  try { conectado = Boolean(deps.hasGHFn?.() && typeof deps.publicarFn === "function"); }
+  catch { conectado = false; }
+
+  if (!conectado) {
+    for (const path of porCaminho.keys()) {
+      if (!publicados.has(path)) falhos.push({ path, erro: "sem-ghconfig" });
+    }
+    if (proposta && typeof proposta === "object") proposta.publicados = [...publicados];
+    return {
+      completo: falhos.length === 0 && [...porCaminho.keys()].every(path => publicados.has(path)),
+      semConfig: true,
+      publicados: [...publicados],
+      falhos
+    };
+  }
+
+  for (const [path, arq] of porCaminho) {
+    if (publicados.has(path)) continue;
+    try {
+      try { deps.passo?.("🚀 Publicando `" + path + "` no GitHub..."); } catch {}
+      const res = await deps.publicarFn(
+        path,
+        arq.codigo,
+        "Auto-evolução ADM: " + path + " (" + String(arq.motivo || "").slice(0, 100) + ")",
+        true
+      );
+      if (res?.ok === true) publicados.add(path);
+      else falhos.push({ path, erro: String(res?.motivo || "publicacao-recusada").slice(0, 180) });
+    } catch (erro) {
+      falhos.push({ path, erro: String(erro?.message || erro || "falha-desconhecida").slice(0, 180) });
+    }
+  }
+
+  if (proposta && typeof proposta === "object") proposta.publicados = [...publicados];
+  const completo = [...porCaminho.keys()].every(path => publicados.has(path)) && falhos.length === 0;
+  return { completo, semConfig: false, publicados: [...publicados], falhos };
 }
 
 function coletarTodosErrosDoSistema() {
@@ -389,13 +461,56 @@ async function gerarProposta(deps = {}) {
 
 async function aplicarProposta(deps = {}) {
   const p = propostaPendente;
-  propostaPendente = null;
   if (!p) return { texto: "ℹ️ Não há nenhuma proposta pendente. Use `/evoluir` primeiro." };
 
+  const propostos = Array.isArray(p.arquivosPropostos) ? p.arquivosPropostos : [];
+  const publicacao = await publicarArquivosDaProposta(p, deps);
+  if (!publicacao.completo && !publicacao.semConfig) {
+    // Não perde a proposta nem marca os erros como tratados quando a publicação falha.
+    propostaPendente = p;
+    const nomes = publicacao.falhos.map(item => "`" + item.path + "` (" + item.erro + ")");
+    const primeiroPendente = propostos.find(item => !publicacao.publicados.includes(item.path)) || propostos[0];
+    return {
+      texto: "⚠️ **Publicação parcial ou falhou.**\n• Arquivos publicados: " +
+        publicacao.publicados.length + " de " + propostos.length +
+        "\n• Pendências: " + (nomes.join(", ") || "verifique o GitHub") +
+        "\n\nA proposta foi preservada. Revise a conexão e use `/evoluir aprovar` para tentar apenas os arquivos que faltam. Os erros ainda não foram marcados como processados.",
+      arquivo: primeiroPendente?.path,
+      codigo: primeiroPendente?.codigo
+    };
+  }
+
+  if (publicacao.semConfig && propostos.length) {
+    const primeiroCard = propostos.find(item => !publicacao.publicados.includes(item.path)) || propostos[0];
+    // Mantém a proposta disponível para publicação posterior após configurar o GitHub.
+    propostaPendente = p;
+    return {
+      texto: "📦 **Arquivos preparados, mas ainda não publicados.** Configure o GitHub com `/ghconfig` e depois use `/evoluir aprovar` para publicar. Nenhum erro foi marcado como processado nesta etapa.",
+      arquivo: primeiroCard?.path,
+      codigo: primeiroCard?.codigo
+    };
+  }
+
   let ensinosSalvos = 0;
+  let falhasEnsino = 0;
   for (const e of (p.novosEnsinos || [])) {
-    if (RizikBrain.learn?.(e.q, e.a)) ensinosSalvos++;
-    AutoReparo.aprenderSemRemover?.(e.q, e.a, "evolucao-adm");
+    try {
+      if (RizikBrain.learn?.(e.q, e.a)) {
+        ensinosSalvos++;
+        try { AutoReparo.aprenderSemRemover?.(e.q, e.a, "evolucao-adm"); } catch {}
+      } else {
+        falhasEnsino++;
+      }
+    } catch {
+      falhasEnsino++;
+    }
+  }
+  if (falhasEnsino) {
+    propostaPendente = p;
+    return {
+      texto: "⚠️ A publicação dos arquivos foi concluída, mas " + falhasEnsino +
+        " ensinamento(s) não puderam ser salvos na memória local. Libere espaço e use `/evoluir aprovar` para tentar finalizar; os arquivos já publicados não serão enviados novamente."
+    };
   }
 
   const st = loadState();
@@ -406,53 +521,32 @@ async function aplicarProposta(deps = {}) {
   st.historico.push({
     at: Date.now(),
     saberes: p.novosSaberes?.length || 0,
-    arquivos: p.arquivosPropostos?.length || 0,
+    arquivos: propostos.length,
     ensinos: ensinosSalvos,
-    errosLidos: p.idsAnalisados?.length || 0
+    errosLidos: p.idsAnalisados?.length || 0,
+    arquivosPublicados: publicacao.publicados.length
   });
-  saveState(st);
-
-  const propostos = p.arquivosPropostos || [];
-  if (!propostos.length) {
+  if (!saveState(st)) {
+    propostaPendente = p;
     return {
-      texto: "✅ **Análise concluída!**\n• Ensinamentos locais salvos: " + ensinosSalvos + "\n• Erros marcados como analisados: " + (p.idsAnalisados?.length || 0)
+      texto: "⚠️ Os arquivos e aprendizados já foram aplicados, mas não consegui salvar o registro de evolução no armazenamento local. Libere espaço e use `/evoluir aprovar` para concluir o registro; arquivos publicados não serão enviados novamente."
     };
   }
 
-  const publicados = [];
-  const falhos = [];
-
-  if (deps.hasGHFn?.() && deps.publicarFn) {
-    for (const arq of propostos) {
-      deps.passo?.("🚀 Publicando `" + arq.path + "` no GitHub...");
-      const res = await deps.publicarFn(arq.path, arq.codigo, "Auto-evolução ADM: " + arq.path + " (" + arq.motivo + ")", true);
-      if (res?.ok) publicados.push(arq.path);
-      else falhos.push({ ...arq, erro: res?.motivo || "erro" });
-    }
-  } else {
-    for (const arq of propostos) falhos.push({ ...arq, erro: "sem-ghconfig" });
-  }
-
-  const primeiroCard = falhos[0] || propostos[0];
-  let texto = "";
-  if (publicados.length) {
-    texto += "✅ **Auto-evolução publicada no GitHub!**\n• Arquivos atualizados: " + publicados.map(x => "`" + x + "`").join(", ") +
-      "\n• Ensinamentos locais salvos: " + ensinosSalvos +
-      "\n• Erros processados: " + (p.idsAnalisados?.length || 0) +
-      "\n\n♻️ Se precisar reverter o último arquivo: `/desfazer_edicao`.";
-  }
-  if (falhos.length) {
-    const semGH = falhos.every(f => f.erro === "sem-ghconfig");
-    texto += (texto ? "\n\n" : "") +
-      (semGH
-        ? "✅ **Auto-evolução gerada!** (" + ensinosSalvos + " aprendizado(s) salvo(s)).\nComo o `/ghconfig` não está conectado, copie ou baixe `" + primeiroCard.path + "` no cartão abaixo:"
-        : "⚠️ Falhou ao enviar para o GitHub: " + falhos.map(f => "`" + f.path + "` (" + f.erro + ")").join(", ") + ".\nDeixei o arquivo pronto abaixo para baixar:");
+  propostaPendente = null;
+  if (!propostos.length) {
+    return {
+      texto: "✅ **Análise concluída!**\n• Ensinamentos locais salvos: " + ensinosSalvos +
+        "\n• Erros marcados como analisados: " + (p.idsAnalisados?.length || 0)
+    };
   }
 
   return {
-    texto,
-    arquivo: primeiroCard?.path,
-    codigo: primeiroCard?.codigo
+    texto: "✅ **Auto-evolução concluída.**\n• Arquivos publicados: " +
+      publicacao.publicados.map(path => "`" + path + "`").join(", ") +
+      "\n• Ensinamentos locais salvos: " + ensinosSalvos +
+      "\n• Erros analisados: " + (p.idsAnalisados?.length || 0) +
+      "\n\n♻️ Se precisar reverter uma alteração, use `/desfazer_edicao`."
   };
 }
 
