@@ -29,5 +29,9 @@
   "kv_cache_layers": 4,
   "kv_cache_heads": 4,
   "kv_cache_head_dim": 32,
-  "export_verified": true
+  "export_verified": false,
+  "export_verification": {
+    "status": "not_verified",
+    "reason": "O artefato público atual foi exportado antes da verificação numérica automática; será substituído após nova exportação aprovada."
+  }
 }
