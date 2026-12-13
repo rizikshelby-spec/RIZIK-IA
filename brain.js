@@ -38,7 +38,7 @@ const BASE = {
     interactions: 0
   },
   topics: [],
-  version: 16
+  version: 17
 };
 
 function limparObjPlano(src, maxValLen = 500, maxItens = 200, bloquearChavesSensíveis = false) {
@@ -286,7 +286,7 @@ function load() {
         ...BASE,
         ...s,
         name: "BACH AI",
-        version: 16,
+        version: 17,
         facts,
         factMeta: limparMetaFatos(s.factMeta, facts),
         factHistory: limparHistoricoFatos(s.factHistory, facts),
@@ -996,8 +996,39 @@ function getStats() {
     synonyms: Object.keys(data.synonyms || {}).length,
     facts: Object.keys(data.facts || {}).length,
     notes: data.notes.length,
-    deletionMarkers: Object.keys(data.deletedMemory || {}).length
+    deletionMarkers: Object.keys(data.deletedMemory || {}).length,
+    conflicts: Object.values(data.factMeta || {}).filter(meta => meta?.conflict).length +
+      data.examples.filter(item => item.conflict).length
   };
+}
+
+function getMemoryDiagnostics(agora = Date.now()) {
+  const porTipo = { fact: 0, note: 0, example: 0, profile: 0 };
+  for (const chave of Object.keys(data.deletedMemory || {})) {
+    const tipo = chave.split(":")[0];
+    if (Object.hasOwn(porTipo, tipo)) porTipo[tipo]++;
+  }
+  const fatos = Object.values(data.factMeta || {});
+  const datas = [
+    ...fatos.map(meta => Number(meta?.updatedAt) || 0),
+    ...data.examples.map(item => Number(item.updatedAt) || 0),
+    ...data.notes.map(item => Number(item.at) || 0)
+  ].filter(at => at > 0);
+  return Object.freeze({
+    schemaVersion: 17,
+    counts: Object.freeze({
+      facts: Object.keys(data.facts || {}).length,
+      examples: data.examples.length,
+      notes: data.notes.length,
+      synonyms: Object.keys(data.synonyms || {}).length,
+      conflicts: Object.values(data.factMeta || {}).filter(meta => meta?.conflict).length +
+        data.examples.filter(item => item.conflict).length,
+      deletionMarkers: Object.keys(data.deletedMemory || {}).length
+    }),
+    deletionsByType: Object.freeze({ ...porTipo }),
+    oldestActiveTimestamp: datas.length ? Math.min(...datas) : null,
+    checkedAt: Number.isFinite(agora) ? agora : Date.now()
+  });
 }
 
 function searchMemory(query) {
@@ -1007,12 +1038,21 @@ function searchMemory(query) {
   const resultados = [];
 
   for (const ex of data.examples) {
+    if (ex.conflict) continue;
     const s = similarity(q, applySyn(ex.question));
-    if (s >= 0.45) resultados.push({ camada: "aprendizado", score: s, texto: ex.question + " → " + ex.answer });
+    if (s >= 0.45) resultados.push({
+      camada: "aprendizado", score: s, texto: ex.question + " → " + ex.answer,
+      source: ex.source || "legacy", updatedAt: Number(ex.updatedAt) || 0,
+      stale: false, conflict: false
+    });
   }
   for (const n of data.notes) {
     const s = similarity(q, applySyn(n.text));
-    if (s >= 0.4) resultados.push({ camada: "nota", score: s, texto: n.text });
+    if (s >= 0.4) resultados.push({
+      camada: "nota", score: s, texto: n.text,
+      source: "user_explicit", updatedAt: Number(n.at) || 0,
+      stale: false, conflict: false
+    });
   }
   return resultados.sort((a, b) => b.score - a.score).slice(0, 4);
 }
@@ -1736,6 +1776,7 @@ export const RizikBrain = {
   getRecentTopics,
   getProfile,
   getStats,
+  getMemoryDiagnostics,
   searchMemory,
   recallWithMetadata,
   listarConflitosMemoria,
