@@ -48,11 +48,12 @@ def split_conversations(rows,seed=20261213):
 
 def encode_conversation(row,tokenizer,context):
     prefix_ids=tokenizer.encode("Usuário:\n"+row["user"]+"\nBACH:\n")
-    response_ids=tokenizer.encode(row["assistant"]+"\n") + ([tokenizer.eos_token_id] if tokenizer.eos_token_id is not None else [])
+    eos_token_id=getattr(tokenizer,"eos_token_id",None)
+    response_ids=tokenizer.encode(row["assistant"]+"\n")
     if context<2: raise ValueError("Contexto precisa ter ao menos dois tokens.")
     # Prioriza manter a resposta completa; reduz o início da pergunta se faltar espaço.
-    if tokenizer.eos_token_id is not None:
-        response_ids=response_ids[:context-2] + [tokenizer.eos_token_id] if len(response_ids)>context-1 else response_ids + [tokenizer.eos_token_id]
+    if eos_token_id is not None:
+        response_ids=response_ids[:context-2] + [eos_token_id] if len(response_ids)>context-1 else response_ids + [eos_token_id]
     elif len(response_ids)>context-1:
         response_ids=response_ids[:context-1]
     prefix_budget=context-len(response_ids)
