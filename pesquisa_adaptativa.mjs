@@ -44,8 +44,8 @@ export function criarConsultaComplementar(query, intent, year = new Date().getFu
   if (!original) return "";
   if (intent?.exata) return original;
   if (intent?.atualidade) return /\b20\d{2}\b/.test(original) ? original : original + " " + year;
-  if (intent?.tutorial) return original + " guia passo a passo";
-  if (intent?.comparacao) return original + " diferenças comparação";
+  if (intent?.tutorial) return /\\b(guia|passo a passo|tutorial)\\b/i.test(original) ? original : original + " guia passo a passo";
+  if (intent?.comparacao) return /\\b(diferencas|comparacao|versus|vs)\\b/i.test(original) ? original : original + " diferenças comparação";
   if (intent?.tipo === "ampla") return original + " fontes especializadas";
   return original;
 }
