@@ -20,7 +20,8 @@ async function getOrt() {
   return ortPromise;
 }
 function baseUrl(value) {
-  return new URL(value || "./artifacts/bach-core/", document.baseURI);
+  const root=typeof document!=="undefined"?document.baseURI:self.location.href;
+  return new URL(value || "./artifacts/bach-core/", root);
 }
 async function loadManifest(base) {
   if (!manifestPromise) manifestPromise = fetch(new URL("manifest.json",base),{cache:"no-cache"}).then(r=>{
