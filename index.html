@@ -253,60 +253,45 @@ textarea#entrada{flex:1;min-width:0;min-height:38px;padding:8px 8px;border:0;bor
   </div>
 </footer>
 
-<div id="menu">
-  <button data-acao="anexar">📎 Anexar foto, vídeo ou arquivo</button>
-  <button data-acao="arquivos">📁 Meus arquivos</button>
-  <div class="msep"></div>
-  <button data-acao="estilo">✨ Estilo: BACH Equilibrado</button>
-  <button data-acao="profundo">🧠 Pensar bastante: desligado</button>
-  <button data-acao="voz">🔊 Ler respostas sozinha: desligado</button>
-  <div class="msep"></div>
-  <button data-acao="jogo">🎮 Jogar um joguinho</button>
-  <button data-acao="explorar">🔎 BACH Explorar</button>
-  <button data-acao="copiarChat">📋 Copiar conversa inteira</button>
-  <button data-acao="auditar">🩺 Auditar erros do chat</button>
-  <button data-acao="autoreparo">🛡️ Auto-Reparo 24h</button>
-  <button data-acao="evoluirAdm" id="menuEvoluirAdm" hidden>🧬 Auto-Evolução ADM</button>
-  <button data-acao="errosAdm" id="menuErrosAdm" hidden>🚨 Erros do Público (0)</button>
-  <div class="msep"></div>
-  <button data-acao="sobre">ℹ️ Sobre a BACH AI</button>
+<div id="menu" aria-label="Painel de ações rápidas">
+  <div class="quick-head"><span class="quick-orbit">✳</span><div><b>CONTROLES DA BACH</b><small>Atalhos para esta conversa</small></div><span class="quick-live">AO VIVO</span></div>
+  <div class="quick-grid">
+    <button data-acao="anexar"><i>＋</i><span><b>Adicionar mídia</b><small>Foto, vídeo ou arquivo</small></span></button>
+    <button data-acao="arquivos"><i>▤</i><span><b>Biblioteca</b><small>Seus arquivos</small></span></button>
+  </div>
+  <div class="quick-divider"><span>COMPORTAMENTO</span></div>
+  <button class="quick-row" data-acao="estilo"><i>◈</i><span><b>Personalidade</b><small>Estilo BACH Equilibrado</small></span><em>›</em></button>
+  <button class="quick-row" data-acao="profundo"><i>⟡</i><span><b>Raciocínio ampliado</b><small>Pensar bastante: desligado</small></span><em>›</em></button>
+  <button class="quick-row" data-acao="voz"><i>♫</i><span><b>Leitura por voz</b><small>Ler respostas sozinha: desligado</small></span><em>›</em></button>
+  <div class="quick-foot">O restante do seu espaço fica no <strong>Hub BACH</strong>.</div>
 </div>
 
 <div id="drawerBack">
-  <aside id="drawer" aria-label="Menu do aplicativo">
-    <div class="dhead">
-      <div>
-        <b>BACH AI 🧠</b>
-        <div class="dsub" id="drawerUser">Criada por Rizik • Gratuita</div>
-      </div>
-      <button class="dclose" id="fecharDrawer">✕</button>
+  <aside id="drawer" aria-label="Central de navegação BACH">
+    <div class="hub-top"><div class="hub-mark">B<span>✳</span></div><div class="hub-brand"><b>BACH <strong>HUB</strong></b><small id="drawerUser">Criador Rizik conectado</small></div><button class="dclose" id="fecharDrawer" aria-label="Fechar central">×</button></div>
+    <div class="hub-intro"><span>SEU ESPAÇO DE TRABALHO</span><h2>O que vamos fazer?</h2><p>Escolha um caminho. A conversa continua exatamente de onde parou.</p></div>
+    <div class="hub-primary">
+      <button class="hub-create" data-d="nova"><span>＋</span><b>Começar uma nova conversa</b><small>Abra uma ideia do zero</small></button>
+      <button class="hub-explore" data-d="explorar"><span>⌕</span><b>Explorar conhecimento</b><small>Pesquisar, descobrir e investigar</small></button>
     </div>
-
-    <button class="dbtn admErr" data-d="errosAdm" id="drawerErrosAdm" hidden>🚨 Erros do Público (0)</button>
-    <button class="dbtn" data-d="evoluirAdm" id="drawerEvoluirAdm" hidden>🧬 Auto-Evolução ADM</button>
-
-    <div class="dsec">Conversas e Arquivos</div>
-    <button class="dbtn" data-d="nova">➕ Nova conversa</button>
-    <button class="dbtn" data-d="historico">🕘 Histórico de conversas</button>
-    <button class="dbtn" data-d="arquivos">📁 Meus arquivos</button>
-    <button class="dbtn" data-d="anexar">📎 Anexar mídia / documento</button>
-
-    <div class="dsec">Ferramentas e Diversão</div>
-    <button class="dbtn" data-d="copiarChat">📋 Copiar conversa inteira</button>
-    <button class="dbtn" data-d="auditar">🩺 Auditar erros do chat</button>
-    <button class="dbtn" data-d="autoreparo">🛡️ Auto-Reparo 24h</button>
-    <button class="dbtn" data-d="jogo">🎮 Jogos no chat</button>
-    <button class="dbtn" data-d="explorar">🔎 BACH Explorar</button>
-
-    <div class="dsec">🎨 Temas e Cores (ou peça no chat!)</div>
-    <div class="dtemas" id="listaTemas"></div>
-
-    <button class="dbtn" data-d="sobre">ℹ️ Sobre o App &amp; Atualizações</button>
-    <div class="dinfo">
-      <b>Criador:</b> Rizik<br>
-      <b>Versão:</b> 7.13<br>
-      100% Própria • 57 módulos: 8 Clones da Bach (100 Sites de Vídeos Fiéis), Leitor Real de Vídeos, Auto-Evolução ADM, Auto-Reparo 24h, Motor Cognitivo, Player HD, GitHub e Pesquisa com Links.
+    <div class="hub-section"><div class="hub-label">SEU CONTEÚDO <span>01</span></div>
+      <button class="hub-link" data-d="historico"><i>◷</i><span><b>Conversas</b><small>Retome uma conversa anterior</small></span><em>›</em></button>
+      <button class="hub-link" data-d="arquivos"><i>▧</i><span><b>Biblioteca pessoal</b><small>Arquivos e documentos guardados</small></span><em>›</em></button>
+      <button class="hub-link" data-d="anexar"><i>↥</i><span><b>Importar conteúdo</b><small>Adicionar foto, vídeo ou documento</small></span><em>›</em></button>
     </div>
+    <div class="hub-section"><div class="hub-label">LABORATÓRIO BACH <span>02</span></div>
+      <button class="hub-link" data-d="jogo"><i>⌘</i><span><b>Jogos e experiências</b><small>Interaja e experimente</small></span><em>›</em></button>
+      <button class="hub-link" data-d="auditar"><i>⌁</i><span><b>Diagnóstico da conversa</b><small>Verificar possíveis falhas</small></span><em>›</em></button>
+      <button class="hub-link" data-d="autoreparo"><i>⛨</i><span><b>Centro de manutenção</b><small>Relatório do auto-reparo</small></span><em>›</em></button>
+      <button class="hub-link" data-d="copiarChat"><i>▣</i><span><b>Exportar conversa</b><small>Copiar todo o conteúdo</small></span><em>›</em></button>
+    </div>
+    <div class="hub-section hub-admin"><div class="hub-label">ÁREA DO CRIADOR <span>03</span></div>
+      <button class="hub-link admin-link" data-d="errosAdm" id="drawerErrosAdm" hidden><i>!</i><span><b>Relatos da comunidade</b><small id="drawerErrosTexto">Erros reportados</small></span><em>›</em></button>
+      <button class="hub-link admin-link" data-d="evoluirAdm" id="drawerEvoluirAdm" hidden><i>✳</i><span><b>Laboratório de evolução</b><small>Ferramentas do criador</small></span><em>›</em></button>
+    </div>
+    <div class="hub-appearance"><div><b>Atmosfera visual</b><small>Escolha a aparência da BACH</small></div><div class="dtemas" id="listaTemas"></div></div>
+    <button class="hub-about" data-d="sobre">Sobre a BACH <span>↗</span></button>
+    <div class="hub-signature"><span>✳</span> BACH AI <small>UM UNIVERSO DE POSSIBILIDADES</small></div>
   </aside>
 </div>
 
