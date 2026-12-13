@@ -62,11 +62,17 @@ LIMITES E SEGURANÇA
 - Nenhum código enviado é publicado no GitHub automaticamente por estas novas funções.
 - Alterações automáticas devem continuar passando por validação, backup e confirmação explícita antes de publicação.
 
-TESTES PENDENTES
+TESTES REALIZADOS NESTA ATUALIZAÇÃO
+- Sintaxe JavaScript verificada: programacao_termux.js, arquivos.js, editor_adm.js, base.js, registry.js e script principal de index.html — todos passaram no parser.
+- Teste funcional isolado: /codigo calculadora gerou código JavaScript compilável.
+- Teste funcional isolado: /criar-ia gerou preview e o script embutido passou na checagem de sintaxe.
+- Teste funcional isolado: /revisar-codigo analisou uma função de exemplo e preservou o código original.
+- Teste OCR isolado: trecho de código com várias linhas foi preservado; confiança baixa continuou sendo rejeitada.
+
+TESTES MANUAIS AINDA PENDENTES
 - Testar no iPhone/Safari e em desktop: botão de colar, colagem manual, upload JS/HTML/JSON e cartões copiar/baixar.
-- Testar OCR em capturas de código com tema claro/escuro.
-- Testar /revisar-codigo, /estudar-codigo, /codigo e /criar-ia.
+- Testar OCR em capturas reais de código com tema claro/escuro.
 - Testar /executar e /preview com exemplos confiáveis e verificar player/pesquisa de vídeos.
-- Executar auditoria completa da BACH após a atualização e corrigir qualquer regressão detectada.
+- Executar auditoria completa da BACH no navegador após a atualização e corrigir qualquer regressão detectada.
 
 Este arquivo registra as mudanças desta atualização; não substitui o pacote completo gerado pelo comando /tudotxt.
