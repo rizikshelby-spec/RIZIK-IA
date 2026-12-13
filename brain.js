@@ -9,9 +9,16 @@
 const KEY = "rizik_brain_v1";
 const KEY_SESSION = "bach_session_state_v1";
 const PROIBIDAS = new Set(["__proto__", "constructor", "prototype"]);
+const LIMITES_MEMORIA = Object.freeze({
+  factos: 200, chave: 80, valor: 400, exemplos: 2000,
+  pergunta: 400, resposta: 2500, sinonimos: 500,
+  notas: 500, nota: 300, topicos: 300, topico: 80,
+  listaPerfil: 50, itemPerfil: 80, backupChars: 500000
+});
 const BASE = {
   name: "BACH AI",
   facts: {},
+  factMeta: {},
   examples: [],
   synonyms: {},
   notes: [],
@@ -31,14 +38,84 @@ const BASE = {
   version: 15
 };
 
-function limparObjPlano(src, maxValLen = 500) {
+function limparObjPlano(src, maxValLen = 500, maxItens = 200) {
   const out = {};
   if (!src || typeof src !== "object" || Array.isArray(src)) return out;
-  for (const k of Object.keys(src)) {
-    if (PROIBIDAS.has(k)) continue;
+  for (const k of Object.keys(src).slice(0, maxItens)) {
+    if (!k || k.length > LIMITES_MEMORIA.chave || PROIBIDAS.has(k) || ehDadoSensivel(k)) continue;
     const v = src[k];
-    if (typeof v === "string") out[k] = v.slice(0, maxValLen);
-    else if (typeof v === "number" || typeof v === "boolean") out[k] = v;
+    if (typeof v === "string" && !ehDadoSensivel(v)) out[k] = v.slice(0, maxValLen);
+    else if (typeof v === "number" && Number.isFinite(v)) out[k] = v;
+    else if (typeof v === "boolean") out[k] = v;
+  }
+  return out;
+}
+
+function textoMemoriaSeguro(valor, maxLen) {
+  if (typeof valor !== "string") return "";
+  const texto = valor.trim().replace(/[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F]/g, "").slice(0, maxLen);
+  return texto && !ehDadoSensivel(texto) ? texto : "";
+}
+
+function limparListaTexto(lista, maxItens, maxLen) {
+  if (!Array.isArray(lista)) return [];
+  const saida = [];
+  for (const item of lista.slice(-maxItens)) {
+    const texto = textoMemoriaSeguro(item, maxLen);
+    if (texto && !saida.some(x => normalize(x) === normalize(texto))) saida.push(texto);
+  }
+  return saida.slice(-maxItens);
+}
+
+function limparExemplos(lista) {
+  if (!Array.isArray(lista)) return [];
+  const saida = [];
+  for (const item of lista.slice(-LIMITES_MEMORIA.exemplos)) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const question = textoMemoriaSeguro(item.question, LIMITES_MEMORIA.pergunta);
+    const answer = textoMemoriaSeguro(item.answer, LIMITES_MEMORIA.resposta);
+    if (!question || !answer) continue;
+    const existente = saida.findIndex(x => normalize(x.question) === normalize(question));
+    const limpo = {
+      question, answer,
+      updatedAt: Number.isFinite(item.updatedAt) && item.updatedAt > 0 ? item.updatedAt : 0,
+      uses: Number.isFinite(item.uses) && item.uses >= 0 ? Math.floor(item.uses) : 0
+    };
+    if (existente >= 0) saida[existente] = limpo;
+    else saida.push(limpo);
+  }
+  return saida.slice(-LIMITES_MEMORIA.exemplos);
+}
+
+function limparNotas(lista) {
+  if (!Array.isArray(lista)) return [];
+  return lista.slice(-LIMITES_MEMORIA.notas).flatMap(item => {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return [];
+    const text = textoMemoriaSeguro(item.text, LIMITES_MEMORIA.nota);
+    return text ? [{ text, at: Number.isFinite(item.at) && item.at > 0 ? item.at : 0 }] : [];
+  });
+}
+
+function limparTopicos(lista) {
+  if (!Array.isArray(lista)) return [];
+  return lista.slice(-LIMITES_MEMORIA.topicos).flatMap(item => {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return [];
+    const topic = textoMemoriaSeguro(item.topic, LIMITES_MEMORIA.topico);
+    return topic ? [{ topic, at: Number.isFinite(item.at) && item.at > 0 ? item.at : 0 }] : [];
+  });
+}
+
+function limparMetaFatos(meta, facts) {
+  const out = {};
+  if (!meta || typeof meta !== "object" || Array.isArray(meta)) return out;
+  for (const key of Object.keys(facts || {})) {
+    const item = meta[key];
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    out[key] = {
+      source: ["user_explicit", "imported_backup", "legacy"].includes(item.source) ? item.source : "legacy",
+      updatedAt: Number.isFinite(item.updatedAt) && item.updatedAt > 0 ? item.updatedAt : 0,
+      revised: Boolean(item.revised)
+    };
   }
   return out;
 }
@@ -47,28 +124,33 @@ function load() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
     if (s && typeof s === "object" && !Array.isArray(s)) {
+      const perfil = s.profile && typeof s.profile === "object" && !Array.isArray(s.profile) ? s.profile : {};
+      const facts = limparObjPlano(s.facts, LIMITES_MEMORIA.valor, LIMITES_MEMORIA.factos);
+      const humor = Number.isFinite(perfil.humorScore) ? Math.max(-4, Math.min(4, perfil.humorScore)) : 0;
       return {
         ...BASE,
         ...s,
         name: "BACH AI",
-        version: 15,
-        facts: limparObjPlano(s.facts, 400),
-        examples: Array.isArray(s.examples) ? s.examples : [],
-        synonyms: limparObjPlano(s.synonyms, 80),
-        notes: Array.isArray(s.notes) ? s.notes : [],
+        version: 16,
+        facts,
+        factMeta: limparMetaFatos(s.factMeta, facts),
+        examples: limparExemplos(s.examples),
+        synonyms: limparObjPlano(s.synonyms, 80, LIMITES_MEMORIA.sinonimos),
+        notes: limparNotas(s.notes),
         profile: {
           ...BASE.profile,
-          ...(s.profile && typeof s.profile === "object" ? s.profile : {}),
-          likes: Array.isArray(s.profile?.likes) ? s.profile.likes : [],
-          dislikes: Array.isArray(s.profile?.dislikes) ? s.profile.dislikes : [],
-          projects: Array.isArray(s.profile?.projects) ? s.profile.projects : [],
-          profession: typeof s.profile?.profession === "string" ? s.profile.profession.slice(0, 80) : null,
-          workShift: typeof s.profile?.workShift === "string" ? s.profile.workShift.slice(0, 80) : null,
-          favorites: limparObjPlano(s.profile?.favorites, 80),
-          humorScore: Number.isFinite(s.profile?.humorScore) ? s.profile.humorScore : 0,
-          interactions: Number.isFinite(s.profile?.interactions) ? s.profile.interactions : 0
+          likes: limparListaTexto(perfil.likes, LIMITES_MEMORIA.listaPerfil, LIMITES_MEMORIA.itemPerfil),
+          dislikes: limparListaTexto(perfil.dislikes, LIMITES_MEMORIA.listaPerfil, LIMITES_MEMORIA.itemPerfil),
+          projects: limparListaTexto(perfil.projects, 25, 120),
+          city: textoMemoriaSeguro(perfil.city, 45) || null,
+          age: Number.isInteger(perfil.age) && perfil.age >= 1 && perfil.age <= 120 ? perfil.age : null,
+          profession: textoMemoriaSeguro(perfil.profession, 80) || null,
+          workShift: textoMemoriaSeguro(perfil.workShift, 80) || null,
+          favorites: limparObjPlano(perfil.favorites, 80, 20),
+          humorScore: humor,
+          interactions: Number.isFinite(perfil.interactions) ? Math.max(0, Math.floor(perfil.interactions)) : 0
         },
-        topics: Array.isArray(s.topics) ? s.topics : []
+        topics: limparTopicos(s.topics)
       };
     }
   } catch (e) {
@@ -106,9 +188,15 @@ function loadSession() {
         ...defaultSession(),
         ...s,
         neutralStreak: Number.isFinite(s.neutralStreak) ? s.neutralStreak : 0,
-        lastEvents: Array.isArray(s.lastEvents) ? s.lastEvents.slice(-16) : [],
-        lastItems: Array.isArray(s.lastItems) ? s.lastItems.slice(0, 10) : [],
-        threadLog: Array.isArray(s.threadLog) ? s.threadLog.slice(-40) : []
+        lastEvents: limparListaTexto(s.lastEvents, 16, 140),
+        lastItems: limparListaTexto(s.lastItems, 10, 80),
+        threadLog: Array.isArray(s.threadLog) ? s.threadLog.slice(-40).flatMap(item => {
+          if (!item || typeof item !== "object" || Array.isArray(item)) return [];
+          const q = textoMemoriaSeguro(item.q, 120);
+          const topic = textoMemoriaSeguro(item.topic, 80);
+          const intent = textoMemoriaSeguro(item.intent, 40);
+          return q || topic ? [{ q, topic, intent, at: Number.isFinite(item.at) ? item.at : 0 }] : [];
+        }) : []
       };
     }
   } catch {}
@@ -152,20 +240,20 @@ function updateSessionState(patch = {}) {
       ? { ...(sessionState.situation || {}), ...patch.situation, at: Date.now() }
       : null;
   }
-  if (typeof patch.lastBotQuestion === "string") sessionState.lastBotQuestion = patch.lastBotQuestion.slice(0, 220);
+  if (typeof patch.lastBotQuestion === "string" && !ehDadoSensivel(patch.lastBotQuestion)) sessionState.lastBotQuestion = patch.lastBotQuestion.slice(0, 220);
   if (typeof patch.lastBotIntent === "string") sessionState.lastBotIntent = patch.lastBotIntent.slice(0, 40);
-  if (typeof patch.lastTopic === "string") sessionState.lastTopic = patch.lastTopic.slice(0, 120);
+  if (typeof patch.lastTopic === "string" && !ehDadoSensivel(patch.lastTopic)) sessionState.lastTopic = patch.lastTopic.slice(0, 120);
   if (Array.isArray(patch.lastItems)) {
     sessionState.lastItems = patch.lastItems.filter(x => typeof x === "string").slice(0, 10);
   }
-  if (typeof patch.addEvent === "string" && patch.addEvent.trim()) {
+  if (typeof patch.addEvent === "string" && patch.addEvent.trim() && !ehDadoSensivel(patch.addEvent)) {
     sessionState.lastEvents = [...(sessionState.lastEvents || []), patch.addEvent.trim().slice(0, 140)].slice(-16);
   }
   if (patch.addThread && typeof patch.addThread === "object") {
     const item = {
-      q: String(patch.addThread.q || "").slice(0, 120),
-      intent: String(patch.addThread.intent || "").slice(0, 40),
-      topic: String(patch.addThread.topic || "").slice(0, 80),
+      q: textoMemoriaSeguro(String(patch.addThread.q || ""), 120),
+      intent: textoMemoriaSeguro(String(patch.addThread.intent || ""), 40),
+      topic: textoMemoriaSeguro(String(patch.addThread.topic || ""), 80),
       at: Date.now()
     };
     if (item.q || item.topic) {
@@ -307,10 +395,21 @@ function ehSegredo(texto) {
   return reCmd.test(s) || reTok.test(s) || /@rizik2442/i.test(s);
 }
 
+function ehDadoSensivel(texto) {
+  const s = String(texto || "").trim();
+  if (!s) return false;
+  return ehSegredo(s) ||
+    /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i.test(s) ||
+    /\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/.test(s) ||
+    /(?:\+?55\s*)?(?:\(?\d{2}\)?[ .-]?)9?\d{4}[ .-]?\d{4}\b/.test(s) ||
+    /\b(?:\d[ -]?){13,19}\b/.test(s) ||
+    /\b(?:senha|password|passcode|api[_ -]?key|chave privada|secret)\s*(?::|=|é\s+|e\s+)[^\s]{4,}/i.test(s);
+}
+
 function learn(q, a) {
-  q = String(q || "").trim().slice(0, 400);
-  a = String(a || "").trim().slice(0, 2500);
-  if (!q || !a || ehSegredo(q) || ehSegredo(a)) return false;
+  q = String(q || "").trim().slice(0, LIMITES_MEMORIA.pergunta);
+  a = String(a || "").trim().slice(0, LIMITES_MEMORIA.resposta);
+  if (!q || !a || ehDadoSensivel(q) || ehDadoSensivel(a)) return false;
   const key = applySyn(q);
   const i = data.examples.findIndex(x => applySyn(x.question) === key);
   const item = {
@@ -320,7 +419,10 @@ function learn(q, a) {
     uses: i >= 0 ? data.examples[i].uses || 0 : 0
   };
   if (i >= 0) data.examples[i] = item;
-  else data.examples.push(item);
+  else {
+    if (data.examples.length >= LIMITES_MEMORIA.exemplos) data.examples.shift();
+    data.examples.push(item);
+  }
   save();
   return true;
 }
@@ -328,7 +430,11 @@ function learn(q, a) {
 function learnSynonym(from, to) {
   const a = normalize(from).replace(/\s+/g, "");
   const b = normalize(to);
-  if (!a || !b || b.includes(" ") || PROIBIDAS.has(a) || PROIBIDAS.has(b)) return false;
+  if (!a || !b || b.includes(" ") || a.length > 40 || b.length > 40 || PROIBIDAS.has(a) || PROIBIDAS.has(b) || ehDadoSensivel(from) || ehDadoSensivel(to)) return false;
+  if (!Object.hasOwn(data.synonyms, a) && Object.keys(data.synonyms).length >= LIMITES_MEMORIA.sinonimos) {
+    const maisAntigo = Object.keys(data.synonyms)[0];
+    if (maisAntigo) delete data.synonyms[maisAntigo];
+  }
   data.synonyms[a] = b;
   save();
   return true;
@@ -341,11 +447,31 @@ function forget(q) {
   return n - data.examples.length;
 }
 
-function remember(k, v) {
-  const key = String(k || "");
-  if (!key || PROIBIDAS.has(key)) return;
-  data.facts[key] = v;
+function remember(k, v, source = "user_explicit") {
+  const key = String(k || "").trim();
+  if (!key || key.length > LIMITES_MEMORIA.chave || PROIBIDAS.has(key) || ehDadoSensivel(key)) return false;
+  let valor = v;
+  if (typeof valor === "string") {
+    valor = valor.trim().slice(0, LIMITES_MEMORIA.valor);
+    if (!valor || ehDadoSensivel(valor)) return false;
+  } else if (typeof valor !== "number" && typeof valor !== "boolean") return false;
+  else if (typeof valor === "number" && !Number.isFinite(valor)) return false;
+
+  const existe = Object.hasOwn(data.facts, key);
+  const revisado = existe && JSON.stringify(data.facts[key]) !== JSON.stringify(valor);
+  if (!existe && Object.keys(data.facts).length >= LIMITES_MEMORIA.factos) {
+    const chaveAntiga = Object.keys(data.facts)[0];
+    delete data.facts[chaveAntiga];
+    delete data.factMeta[chaveAntiga];
+  }
+  data.facts[key] = valor;
+  data.factMeta[key] = {
+    source: ["user_explicit", "imported_backup", "legacy"].includes(source) ? source : "user_explicit",
+    updatedAt: Date.now(),
+    revised: Boolean(revisado)
+  };
   save();
+  return true;
 }
 
 function recall(k) {
@@ -354,13 +480,26 @@ function recall(k) {
   return data.facts[key] ?? null;
 }
 
+function recallWithMetadata(k) {
+  const key = String(k || "");
+  if (!key || PROIBIDAS.has(key) || !Object.hasOwn(data.facts, key)) return null;
+  const meta = data.factMeta?.[key] || {};
+  return {
+    value: data.facts[key],
+    source: meta.source || "legacy",
+    updatedAt: Number(meta.updatedAt) || 0,
+    revised: Boolean(meta.revised)
+  };
+}
+
 function logTopic(topic) {
-  const clean = String(topic || "").trim().slice(0, 80);
-  if (!clean || clean.length < 2) return;
+  const clean = textoMemoriaSeguro(String(topic || ""), LIMITES_MEMORIA.topico);
+  if (!clean || clean.length < 2) return false;
   data.topics = data.topics.filter(x => normalize(x.topic) !== normalize(clean));
   data.topics.push({ topic: clean, at: Date.now() });
-  data.topics = data.topics.slice(-300);
+  data.topics = data.topics.slice(-LIMITES_MEMORIA.topicos);
   save();
+  return true;
 }
 
 function getRecentTopics(limit = 10) {
@@ -368,7 +507,14 @@ function getRecentTopics(limit = 10) {
 }
 
 function getProfile() {
-  return { ...data.profile, userName: recall("userName") };
+  return {
+    ...data.profile,
+    likes: [...data.profile.likes],
+    dislikes: [...data.profile.dislikes],
+    projects: [...data.profile.projects],
+    favorites: { ...data.profile.favorites },
+    userName: recall("userName")
+  };
 }
 
 function getStats() {
@@ -522,7 +668,7 @@ function getMood() {
 }
 
 function setPendingError(question, botResponse = "") {
-  if (!question || ehSegredo(question)) return;
+  if (!question || ehDadoSensivel(question) || ehDadoSensivel(botResponse)) return;
   pendingError = {
     question: String(question).trim(),
     botResponse: String(botResponse || "").slice(0, 200),
@@ -546,7 +692,7 @@ function clearPendingError() {
 function pushUnique(arr, val, max = 50) {
   const v = val.trim().replace(/[.!]+$/, "");
   if (!v || v.length < 2) return false;
-  if (!arr.some(x => normalize(x) === normalize(v))) {
+  if (!v || ehDadoSensivel(v)) return false;\n  if (!arr.some(x => normalize(x) === normalize(v))) {
     arr.push(v);
     if (arr.length > max) arr.shift();
     save();
@@ -561,7 +707,7 @@ const BLOQUEIO_PROFISSAO_RE = /\b(seu dono|seu criador|de boa|tranquilo|tranquil
 
 function captureUserMemory(original) {
   const raw = String(original || "").trim();
-  if (!raw || raw.includes("?") || raw.length > 140) return null;
+  if (!raw || raw.includes("?") || raw.length > 140 || ehDadoSensivel(raw)) return null;
 
   let m = raw.match(/^(?:eu\s+)?(?:gosto muito de|gosto de|adoro|curto|amo)\s+(.+)$/i);
   if (m && !/^(te|voce|vc|ele|ela|que|quando|como|se|saber|ver|perguntar|disso|isso)\b/i.test(m[1])) {
@@ -759,11 +905,12 @@ function importarMemoriaSegura(d) {
   if (!d || typeof d !== "object" || Array.isArray(d)) return false;
 
   if (Array.isArray(d.examples)) {
-    for (const e of d.examples.slice(0, 2000)) {
-      if (e && typeof e.question === "string" && typeof e.answer === "string") learn(e.question, e.answer);
+    for (const e of d.examples.slice(-LIMITES_MEMORIA.exemplos)) {
+      if (e && typeof e === "object" && typeof e.question === "string" && typeof e.answer === "string") learn(e.question, e.answer);
     }
   }
-  Object.assign(data.facts, limparObjPlano(d.facts, 400));
+  const fatosImportados = limparObjPlano(d.facts, LIMITES_MEMORIA.valor, LIMITES_MEMORIA.factos);
+  for (const [chave, valor] of Object.entries(fatosImportados)) remember(chave, valor, "imported_backup");
 
   if (d.synonyms && typeof d.synonyms === "object" && !Array.isArray(d.synonyms)) {
     for (const k of Object.keys(d.synonyms)) {
@@ -772,23 +919,28 @@ function importarMemoriaSegura(d) {
   }
 
   if (Array.isArray(d.notes)) {
-    for (const n of d.notes.slice(0, 500)) {
-      if (n && typeof n.text === "string" && !ehSegredo(n.text)) {
-        data.notes.push({ text: n.text.slice(0, 300), at: Number(n.at) || Date.now() });
+    for (const n of d.notes.slice(-LIMITES_MEMORIA.notas)) {
+      const note = n && typeof n === "object" ? textoMemoriaSeguro(n.text, LIMITES_MEMORIA.nota) : "";
+      if (note) {
+        const at = Number.isFinite(n.at) && n.at > 0 ? n.at : Date.now();
+        if (!data.notes.some(x => normalize(x.text) === normalize(note))) data.notes.push({ text: note, at });
       }
     }
-    data.notes = data.notes.slice(-500);
+    data.notes = data.notes.slice(-LIMITES_MEMORIA.notas);
   }
 
   if (d.profile && typeof d.profile === "object" && !Array.isArray(d.profile)) {
-    if (Array.isArray(d.profile.likes)) d.profile.likes.filter(x => typeof x === "string").forEach(x => pushUnique(data.profile.likes, x));
-    if (Array.isArray(d.profile.dislikes)) d.profile.dislikes.filter(x => typeof x === "string").forEach(x => pushUnique(data.profile.dislikes, x));
-    if (Array.isArray(d.profile.projects)) d.profile.projects.filter(x => typeof x === "string").forEach(x => pushUnique(data.profile.projects, x, 25));
-    if (typeof d.profile.city === "string") data.profile.city = d.profile.city.slice(0, 45);
-    if (typeof d.profile.profession === "string") data.profile.profession = d.profile.profession.slice(0, 80);
-    if (typeof d.profile.workShift === "string") data.profile.workShift = d.profile.workShift.slice(0, 80);
-    if (Number.isFinite(d.profile.age)) data.profile.age = d.profile.age;
-    Object.assign(data.profile.favorites, limparObjPlano(d.profile.favorites, 80));
+    if (Array.isArray(d.profile.likes)) d.profile.likes.slice(-LIMITES_MEMORIA.listaPerfil).forEach(x => pushUnique(data.profile.likes, x, LIMITES_MEMORIA.listaPerfil));
+    if (Array.isArray(d.profile.dislikes)) d.profile.dislikes.slice(-LIMITES_MEMORIA.listaPerfil).forEach(x => pushUnique(data.profile.dislikes, x, LIMITES_MEMORIA.listaPerfil));
+    if (Array.isArray(d.profile.projects)) d.profile.projects.slice(-25).forEach(x => pushUnique(data.profile.projects, x, 25));
+    const city = textoMemoriaSeguro(d.profile.city, 45);
+    const profession = textoMemoriaSeguro(d.profile.profession, 80);
+    const workShift = textoMemoriaSeguro(d.profile.workShift, 80);
+    if (city) data.profile.city = city;
+    if (profession) data.profile.profession = profession;
+    if (workShift) data.profile.workShift = workShift;
+    if (Number.isInteger(d.profile.age) && d.profile.age >= 1 && d.profile.age <= 120) data.profile.age = d.profile.age;
+    Object.assign(data.profile.favorites, limparObjPlano(d.profile.favorites, 80, 20));
   }
 
   save();
@@ -853,7 +1005,7 @@ function think(message) {
 
   m = original.match(/^lembre\s*:\s*(.+)$/i);
   if (m) {
-    if (ehSegredo(m[1])) return R("Por segurança, não guardo senhas ou comandos administrativos nas notas. 🔒", "note");
+    if (ehDadoSensivel(m[1])) return R("Por segurança, não guardo senhas, tokens, contatos ou documentos pessoais nas notas. 🔒", "note");
     data.notes.push({ text: m[1].trim().slice(0, 300), at: Date.now() });
     data.notes = data.notes.slice(-500);
     save();
@@ -873,6 +1025,7 @@ function think(message) {
   }
   m = original.match(/^importar mem[oó]ria\s*:\s*(\{[\s\S]+\})$/i);
   if (m) {
+    if (m[1].length > LIMITES_MEMORIA.backupChars) return R("Backup grande demais. O limite para importar é de 500 mil caracteres.", "import");
     try {
       const d = JSON.parse(m[1]);
       if (!importarMemoriaSegura(d)) return R("Esse backup não está válido.", "import");
@@ -988,6 +1141,7 @@ export const RizikBrain = {
   getProfile,
   getStats,
   searchMemory,
+  recallWithMetadata,
   normalize,
   updateTone,
   getMood,
