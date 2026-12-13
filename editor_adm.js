@@ -543,7 +543,7 @@ function comandoConfig(raw, isAdm) {
     return {
       handled: true,
       secret: true,
-      texto: "✅ GitHub conectado para esta sessão (`" + repo + "` • branch `" + branch + "`). O token não foi salvo permanentemente.\nUse um Fine-grained Personal Access Token limitado a este repositório, com Contents: Read and write, sem permissões de administração ou Actions. Para maior proteção contra XSS, use um backend/GitHub App com credencial mantida no servidor; sessionStorage ainda é acessível ao JavaScript da própria página.\nPara remover: `/ghsair`."
+      texto: "✅ GitHub conectado para esta sessão (`" + repo + "` • branch `" + branch + "`). O token não foi salvo permanentemente e expira em até 2 horas.\nUse um Fine-grained Personal Access Token limitado a este repositório, com Contents: Read and write, sem permissões de administração ou Actions. Para maior proteção contra XSS, use um backend/GitHub App com credencial mantida no servidor; sessionStorage ainda é acessível ao JavaScript da própria página.\nPara remover: `/ghsair`."
     };
   }
   return null;
