@@ -61,6 +61,16 @@ try {
   await botMessage.waitFor({ state: "visible", timeout: 45000 });
   const answer = (await botMessage.innerText()).trim();
   if (!answer) failures.push("A BACH criou uma resposta vazia.");
+  if (/vários assuntos/i.test(answer)) failures.push("Uma saudação simples foi classificada incorretamente como lista de assuntos.");
+
+  const listPrompt = "carros, motos e aviões";
+  await page.locator("#entrada").fill(listPrompt);
+  await page.locator("#enviar").click();
+  await page.locator("#chat .msg.user").filter({ hasText: listPrompt }).waitFor({ state: "visible", timeout: 15000 });
+  const listReply = page.locator("#chat .msg.bot:not(.pensando)").last();
+  await listReply.waitFor({ state: "visible", timeout: 45000 });
+  const listAnswer = (await listReply.innerText()).trim();
+  if (!/vários assuntos/i.test(listAnswer)) failures.push("A lista explícita de temas não foi reconhecida corretamente.");
 
   await page.locator("#mic").click();
   const micStatus = (await page.locator("#statusTexto").innerText()).trim();
@@ -93,6 +103,8 @@ try {
     initialStatus: status,
     sentMessage: prompt,
     bachReply: answer,
+    explicitListPrompt: listPrompt,
+    explicitListReply: listAnswer,
     micStatus,
     audioRecording: "testada com microfone virtual do Chromium",
     imageAttachment: "testado com PNG de 1x1",
