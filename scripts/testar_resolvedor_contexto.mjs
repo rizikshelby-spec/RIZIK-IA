@@ -70,10 +70,20 @@ GerenciadorDialogo.atualizarComRespostaBot(
   "conversa",
   "programação"
 );
+assert.deepEqual(
+  GerenciadorDialogo.getEstado().opcoesOferecidas,
+  ["celular", "computador"],
+  "O DST normaliza preposições iniciais das opções compostas."
+);
 assert.equal(
   ResolvedorContexto.resolver("no celular")?.reescrever,
-  "No celular",
-  "Uma palavra distintiva de opção composta deve continuar reconhecível."
+  "celular",
+  "A palavra distintiva deve selecionar a opção normalizada, sem reintroduzir preposição removida."
+);
+assert.equal(
+  ResolvedorContexto.resolver("no computador")?.reescrever,
+  "computador",
+  "A segunda opção composta também deve ser reconhecida pela palavra distintiva."
 );
 assert.equal(
   ResolvedorContexto.resolver("não quero celular")?.reescrever,
