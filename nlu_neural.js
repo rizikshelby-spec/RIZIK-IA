@@ -196,6 +196,29 @@ function parecePedidoInformacional(raw, tn) {
     /\b(historia de|significa|origem de|distancia|formula de|quantos episodios|membros d[oa])\b/.test(tn);
 }
 
+function avaliarPredicao(predicao, limiar = 0.78) {
+  const minimo = Number.isFinite(limiar) && limiar >= 0 && limiar <= 1 ? limiar : 0.78;
+  if (!predicao || typeof predicao !== "object" || Array.isArray(predicao)) {
+    return { aceita: false, motivo: "predicao_invalida", confidence: null, intent: null, limiar: minimo };
+  }
+
+  const intent = typeof predicao.intent === "string" ? predicao.intent : "";
+  if (!INTENCOES.includes(intent)) {
+    return { aceita: false, motivo: "intencao_desconhecida", confidence: null, intent, limiar: minimo };
+  }
+
+  const confidence = predicao.confidence;
+  if (typeof confidence !== "number" || !Number.isFinite(confidence) || confidence < 0 || confidence > 1) {
+    return { aceita: false, motivo: "confianca_invalida", confidence: null, intent, limiar: minimo };
+  }
+
+  if (confidence < minimo) {
+    return { aceita: false, motivo: "abaixo_do_limiar", confidence, intent, limiar: minimo };
+  }
+
+  return { aceita: true, motivo: "aceita", confidence, intent, limiar: minimo };
+}
+
 function decidir(texto, ctx = {}) {
   const raw = String(texto || "").trim();
   if (!raw || raw.startsWith("/") || ehRuidoOuTeclaSolta(raw) || ctx.alvo) return null;
@@ -203,8 +226,6 @@ function decidir(texto, ctx = {}) {
   const tn = normBasico(raw);
   const palavras = tn.replace(/[^a-z0-9\s]/g, " ").trim().split(/\s+/).filter(Boolean);
   const pred = RedeNeural.predict(raw);
-  const conf = pred.confidence;
-  const intent = pred.intent;
   const serio = ctx.mood === "frustrado" || ctx.mood === "serio" || ctx.mood === "triste";
 
   const localPro = SaberesPro?.handle?.(raw);
@@ -213,7 +234,10 @@ function decidir(texto, ctx = {}) {
   const localFato = Fatos?.responder?.(raw);
   if (localFato) return { intent: "pesquisa", confidence: 0.95, texto: localFato };
 
-  if (conf < 0.78) return null;
+  const gate = avaliarPredicao(pred, 0.78);
+  if (!gate.aceita) return null;
+  const conf = gate.confidence;
+  const intent = gate.intent;
 
   switch (intent) {
     case "saudacao":
@@ -328,6 +352,7 @@ function comando(raw, isAdm) {
 
 export const NLUNeural = {
   decidir,
+  avaliarPredicao,
   marcarFalha,
   registrarSucessoAposFalha,
   enviarParaNuvem,
