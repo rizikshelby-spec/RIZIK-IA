@@ -14,6 +14,7 @@ import { Science } from "./science.js?v=84";
 import { Education } from "./education.js?v=84";
 import { Automation } from "./automation.js?v=84";
 import { executarCadeiaAuditavel } from "./auditoria_cadeia.mjs?v=84";
+import { executarHandlerSincrono } from "./handler_sincrono.mjs?v=84";
 
 let utilHandle = null;
 let convTextoHandle = null;
@@ -346,7 +347,22 @@ function handle(text, context = {}) {
   for (const [id, fn, origin] of listaOrdenada) {
     if (!enabled(id)) continue;
 
-    const answer = AutoGuard.guard(id, () => fn(raw, context));
+    const answer = executarHandlerSincrono(
+      () => AutoGuard.guard(id, () => fn(raw, context)),
+      [],
+      {
+        onError: evento => AutoGuard.recordFailure({
+          module: id,
+          type: "handler-contract",
+          detail: evento.error?.message || evento.phase
+        }),
+        onAsyncError: evento => AutoGuard.recordFailure({
+          module: id,
+          type: "handler-async-rejection",
+          detail: evento.error?.message || evento.phase
+        })
+      }
+    );
     if (answer) {
       if (typeof answer === "object" && answer.texto) {
         return { origem: origin, ...answer };
