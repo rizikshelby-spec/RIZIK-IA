@@ -404,6 +404,7 @@ const MENU = "🎮 Escolha um jogo:\n• forca\n• jogo da velha\n• adivinhe 
 const perg = i => (i + 1) + ") " + QUIZ[i][0] + "\n" + QUIZ[i][1].map((o, k) => "abc"[k] + ") " + o).join("\n");
 
 function iniciar(p) {
+  if (has(p, /\b(cobra|cobrinha|snake)\b/)) { ctx.esperando = null; persist(); return criar("criar jogo da cobrinha"); }
   if (has(p, /\bforca\b/)) { ctx.esperando = null; ctx.jogo = { t: "forca", p: pick(PAL), ok: [], er: [] }; persist(); return "🪢 FORCA! Mande uma letra (ou chute a palavra inteira).\n\n" + forca(ctx.jogo); }
   if (has(p, /\bvelha\b/)) { ctx.esperando = null; ctx.jogo = { t: "velha", b: Array(9).fill("") }; persist(); return "⭕❌ JOGO DA VELHA! Você é ❌. Mande o número da casa:\n\n" + tab(ctx.jogo.b); }
   if (has(p, /\badivinh/)) { ctx.esperando = null; ctx.jogo = { t: "num", n: 1 + Math.floor(Math.random() * 100), c: 0 }; persist(); return "🔢 Pensei num número de 1 a 100. Qual é?"; }
