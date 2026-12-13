@@ -20,6 +20,9 @@ jobs:
         with:
           node-version: "20"
 
+      - name: Validar código antes do treinamento
+        run: node scripts/validar_bach.mjs
+
       - name: Treinar Rede Neural BACH
         env:
           CLOUD_URL: ${{ secrets.BACH_CLOUD_URL }}
