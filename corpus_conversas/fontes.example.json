@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "sources": [
+    {
+      "id": "AUTORIA-001",
+      "title": "Título da fonte",
+      "author": "Autor ou equipe",
+      "url": "https://exemplo.org",
+      "license": "Original-Author",
+      "access_date": "2026-12-13",
+      "training_permission": true,
+      "commercial_use_allowed": true,
+      "legal_reviewed": true,
+      "review_note": "Revisão dos termos de uso documentada.",
+      "permission_reference": "Registro interno da autorização."
+    }
+  ]
+}
