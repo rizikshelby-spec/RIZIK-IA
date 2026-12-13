@@ -76,3 +76,43 @@ TESTES MANUAIS AINDA PENDENTES
 - Executar auditoria completa da BACH no navegador após a atualização e corrigir qualquer regressão detectada.
 
 Este arquivo registra as mudanças desta atualização; não substitui o pacote completo gerado pelo comando /tudotxt.
+
+BACH AI 7.10 — VALIDAÇÃO CONTÍNUA E SINCRONIZAÇÃO
+Data: 13/12/2026
+
+MÓDULOS/ARQUIVOS ALTERADOS NESTA ETAPA
+1. scripts/validar_bach.mjs (novo)
+- Valida sintaxe de arquivos JavaScript/MJS usando Node.js em modo ESM.
+- Valida todos os arquivos JSON.
+- Verifica se imports locais apontam para arquivos existentes.
+- Verifica presença dos módulos centrais da BACH.
+- Analisa scripts inline em HTML sem confundir strings internas com tags HTML.
+
+2. .github/workflows/validar-bach.yml (novo)
+- Executa validação em cada push na main, pull request para main e manualmente.
+- Usa permissões somente de leitura.
+
+3. .github/workflows/treinar-bach.yml
+- Executa o validador antes de iniciar o treinamento automático da rede neural.
+- Se a validação falhar, o treinamento e a publicação de pesos não prosseguem.
+
+4. registry.js
+- Alinha os imports/cache dos módulos do orquestrador para ?v=80.
+- Atualiza identificação do orquestrador para 7.10.
+
+5. llm.js
+- Sincroniza nome e identificação do motor nativo para BACH AI 7.10.
+- Mantém o motor próprio; não adiciona dependência de IA externa.
+
+TESTES CI REALIZADOS
+- GitHub Actions executou a validação com sucesso.
+- 58 arquivos JavaScript/MJS verificados.
+- 2 arquivos JSON verificados.
+- 4 scripts inline HTML verificados.
+- 58 imports locais verificados.
+- Resultado: OK — sintaxe, JSON, arquivos essenciais e imports locais verificados.
+
+OBSERVAÇÕES
+- A primeira execução identificou um falso positivo do extrator de scripts HTML: uma string que continha "<script" foi confundida com uma tag real. O extrator foi corrigido para reconhecer tags iniciadas em linha própria e a execução seguinte passou.
+- A validação é estática; não substitui testes funcionais em navegador/iPhone.
+- O treinamento agendado não foi executado nesta etapa; apenas foi protegido para validar antes de treinar.
