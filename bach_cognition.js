@@ -37,6 +37,30 @@ function buildPrompt(question, hits, history=[], memory="") {
   "Usuário:\n"+String(question||"").trim()+"\nBACH:\n"
  ].filter(Boolean).join("\n\n");
 }
+let approvedModelPromise = null;
+
+async function loadApprovedModel(llm, options) {
+ if (!approvedModelPromise) {
+  approvedModelPromise = (async () => {
+   const base = options.modelBaseUrl || "./artifacts/bach-chat/";
+   const statusUrl = new URL("status.json", new URL(base, window.location.href));
+   const response = await fetch(statusUrl, { cache: "no-cache" });
+   if (!response.ok) throw new Error("Estado do modelo conversacional indisponível.");
+   const status = await response.json();
+   if (status.published !== true || typeof status.model_onnx_sha256 !== "string" || !status.model_onnx_sha256) return null;
+   const manifest = await llm.loadModel({ baseUrl: base });
+   if (!isInstructionTunedManifest(manifest) || manifest.onnx_sha256 !== status.model_onnx_sha256) {
+    throw new Error("Estado publicado não corresponde a um modelo aprovado e verificado.");
+   }
+   return manifest;
+  })().catch(error => {
+   console.warn("BACHGPT conversacional ainda não está disponível:", error);
+   return null;
+  });
+ }
+ return approvedModelPromise;
+}
+
 function sourceFooter(hits){
  if(!hits.length)return "";
  const unique=[];
@@ -49,16 +73,10 @@ async function respond(question, options={}) {
  const llm=options.llm;
  if(!llm||typeof llm.hasModel!=="function"||typeof llm.generate!=="function"||typeof llm.loadModel!=="function")return null;
 
- // O modelo só pode ser carregado a partir do diretório de candidatos aprovados.
- // O checkpoint-base e checkpoints sem qualidade/revisão não entram no chat.
- let manifest;
- try {
-  manifest=await llm.loadModel({baseUrl:options.modelBaseUrl||"./artifacts/bach-chat/"});
- } catch(error) {
-  console.warn("BACHGPT conversacional aprovado ainda não está publicado; mantendo o fluxo de contingência:",error);
-  return null;
- }
- if(!llm.hasModel()||!isInstructionTunedManifest(manifest))return null;
+ // Verifica o estado publicado antes de buscar manifesto/pesos.
+ // Quando não existe modelo aprovado, a contingência funciona sem requisições 404.
+ const manifest = await loadApprovedModel(llm, options);
+ if(!manifest || !llm.hasModel())return null;
 
  let hits=[];
  try{hits=await BACHKnowledge.search(question,{indexUrl:options.indexUrl||"./rag/index.json.gz?v=2",limit:5});}
