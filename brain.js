@@ -83,11 +83,17 @@ function limparExemplos(lista) {
     const limpo = {
       question, answer,
       updatedAt: Number.isFinite(item.updatedAt) && item.updatedAt > 0 ? item.updatedAt : 0,
-      uses: Number.isFinite(item.uses) && item.uses >= 0 ? Math.floor(item.uses) : 0
+      uses: Number.isFinite(item.uses) && item.uses >= 0 ? Math.floor(item.uses) : 0,
+      source: ["user_explicit", "imported_backup", "legacy"].includes(item.source) ? item.source : "legacy",
+      conflict: Boolean(item.conflict)
     };
     const existente = candidatos.findIndex(x => normalize(x.question) === normalize(question));
-    if (existente >= 0) candidatos[existente] = limpo;
-    else candidatos.push(limpo);
+    if (existente >= 0) {
+      const atual = candidatos[existente];
+      const backupAntigo = limpo.source === "imported_backup" &&
+        (atual.source === "user_explicit" || !limpo.updatedAt || limpo.updatedAt <= atual.updatedAt);
+      if (!backupAntigo && limpo.updatedAt >= atual.updatedAt) candidatos[existente] = limpo;
+    } else candidatos.push(limpo);
   }
   const saida = [];
   let caracteres = 0;
@@ -679,16 +685,23 @@ function learn(q, a, source = "user_explicit", importUpdatedAt = 0) {
   const marcaAnterior = data.deletedMemory[marcaKey];
   const importTs = Number.isFinite(importUpdatedAt) && importUpdatedAt > 0 ? importUpdatedAt : 0;
   if (source === "imported_backup" && marcaAnterior && importTs <= marcaAnterior.deletedAt) return true;
-  if (source === "user_explicit") delete data.deletedMemory[marcaKey];
 
   const anteriores = data.examples;
   const novaLista = [...data.examples];
   let indice = novaLista.findIndex(x => applySyn(x.question) === key);
+  const exemploAnterior = indice >= 0 ? novaLista[indice] : null;
+  if (source === "imported_backup" && exemploAnterior &&
+      (exemploAnterior.source === "user_explicit" || !importTs || importTs <= (Number(exemploAnterior.updatedAt) || 0))) {
+    return true;
+  }
+  if (source === "user_explicit") delete data.deletedMemory[marcaKey];
   const item = {
     question: q,
     answer: a,
     updatedAt: source === "imported_backup" && importTs ? importTs : Date.now(),
-    uses: indice >= 0 ? novaLista[indice].uses || 0 : 0
+    uses: indice >= 0 ? novaLista[indice].uses || 0 : 0,
+    source: source === "imported_backup" ? "imported_backup" : "user_explicit",
+    conflict: false
   };
   if (indice >= 0) novaLista[indice] = item;
   else { novaLista.push(item); indice = novaLista.length - 1; }
@@ -938,7 +951,8 @@ function getStats() {
     examples: data.examples.length,
     synonyms: Object.keys(data.synonyms || {}).length,
     facts: Object.keys(data.facts || {}).length,
-    notes: data.notes.length
+    notes: data.notes.length,
+    deletionMarkers: Object.keys(data.deletedMemory || {}).length
   };
 }
 
@@ -1291,7 +1305,9 @@ const HELP =
   "Posso te ajudar de várias formas:\n\n" +
   "💬 **Conversar e ensinar**\n" +
   "• `ensine: pergunta => resposta` • `corrija: pergunta => nova resposta`\n" +
-  "• `esqueça: pergunta` • `sinônimo: gíria = palavra`\n" +
+  "• `esqueça: pergunta` remove uma resposta aprendida; `esqueça fato: chave`, `esqueça nota: texto` e `esqueça perfil: cidade` removem outras memórias.\n" +
+  "• Exclusões ficam registradas para não serem restauradas por backups antigos.\n" +
+  "• `sinônimo: gíria = palavra`\n" +
   "• `meu nome é ...` / `eu gosto de ...` / `moro em ...`\n\n" +
   "🔎 **Pesquisar, arquivos e traduzir**\n" +
   "• `pesquise sobre ...` / `/rag pergunta` nos seus arquivos salvos\n" +
