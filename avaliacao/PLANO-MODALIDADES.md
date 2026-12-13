@@ -91,3 +91,11 @@ Plano de validação:
 - whisper.cpp WASM é uma alternativa local documentada, mas não foi usada nesta primeira integração: https://github.com/ggml-org/whisper.cpp/blob/master/examples/whisper.wasm/README.md
 
 **Não declarar aprovação de modalidade até haver amostras reais autorizadas, avaliação humana e medição de desempenho no iPhone Safari.**
+
+
+### Atualização de detecção visual — 13/12/2026
+- Adicionado YOLOS-Tiny em ONNX/WASM para produzir rótulos de objetos e caixas delimitadoras, em conjunto com a legenda ViT-GPT2 e OCR.
+- Modelo YOLOS-Tiny fixado na revisão `e2f9c7673f0fa61849efe2b56a0d7774779ebb9d`, quantização q4; o arquivo ONNX q4 tem cerca de 7,8 MB. Licença Apache-2.0.
+- A evidência estruturada é convertida em texto para o contexto do BACHGPT; a detecção é limitada às classes do conjunto COCO e pode omitir ou classificar incorretamente objetos.
+- Novo avaliador independente `avaliacao/visao/avaliar_deteccao.py` mede mAP@0.50, precisão e recall; legendagem e detecção são gates separados.
+- Ainda não há conjunto de imagens anotadas suficiente nem validação de desempenho real no iPhone; não declarar acurácia nem VQA.
