@@ -54,4 +54,16 @@ const atualizadas = JSON.parse(dados.get("bach_failures_v1"));
 assert.equal(atualizadas.length, 2,
   "Texto educativo sobre senhas não deve ser classificado como credencial real.");
 
-console.log("OK: Failure Memory descarta entradas com PII e redige e-mail, CPF, telefone, cartões, senhas e tokens em detalhes.");
+AutoGuard.recordFailure({
+  module: "worker pessoa@example.com",
+  type: "ghp_12345678901234567890",
+  input: "pedido genérico",
+  detail: "erro de runtime"
+});
+const semPIICampos = JSON.stringify(JSON.parse(dados.get("bach_failures_v1")).at(-1));
+assert.equal(semPIICampos.includes("pessoa@example.com"), false, "Campo module precisa ser redigido.");
+assert.equal(semPIICampos.includes("ghp_12345678901234567890"), false, "Campo type precisa ser redigido.");
+assert.match(semPIICampos, /\[EMAIL\]/);
+assert.match(semPIICampos, /\[TOKEN_GH\]/);
+
+console.log("OK: Failure Memory descarta entradas com PII e redige e-mail, CPF, telefone, cartões, senhas, tokens e metadados de módulo/tipo.");
