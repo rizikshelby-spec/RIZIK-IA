@@ -52,5 +52,25 @@ jobs:
         run: |
           git config user.name "BACH AI Bot"
           git config user.email "bach-bot@users.noreply.github.com"
+          set -euo pipefail
           git add pesos_neurais.json dataset_neural.json dataset_holdout.json relatorio_treinamento.json
-          git diff --staged --quiet || (git commit -m "chore(neural): atualiza pesos neurais automaticamente" && git push)
+          if git diff --staged --quiet; then
+            echo "Nenhum peso ou relatório mudou."
+            exit 0
+          fi
+          git commit -m "chore(neural): atualiza pesos neurais automaticamente"
+          for tentativa in 1 2 3; do
+            git fetch origin main
+            if git rebase origin/main; then
+              if git push origin HEAD:main; then
+                echo "Pesos neurais publicados."
+                exit 0
+              fi
+            else
+              git rebase --abort || true
+            fi
+            echo "Push concorrente; nova tentativa $tentativa/3."
+            sleep $((tentativa * 2))
+          done
+          echo "::error::Não foi possível publicar os pesos após três tentativas."
+          exit 1
