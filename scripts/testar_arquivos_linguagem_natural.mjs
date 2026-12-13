@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { Arquivos } from "../arquivos.js";
 import { EditorADM } from "../editor_adm.js";
 
@@ -24,5 +25,14 @@ assert.equal(["/app", "/calc", "/arquivos", "/ajuda", "/raciocinio", "/neural"].
 const ajudaAdm = EditorADM.ajudaComandos(true);
 assert.match(ajudaAdm, /Área do criador/);
 assert.equal(["/evoluir", "/admsenha", "/adm", "/editar", "/tudotxt"].some(cmd => ajudaAdm.toLowerCase().includes(cmd)), false);
+
+const modulosConversacionais = await Promise.all(
+  ["brain.js", "conversa.js", "mente.js", "raciocinio_ia.js"].map(path => readFile(new URL("../" + path, import.meta.url), "utf8"))
+);
+for (const fonte of modulosConversacionais) {
+  for (const exemploAntigo of ["`/app", "`/calc", "`/rag", "`/ajuda", "`/executar", "`/revisar", "`/preview", "`/humor", "`/simulado"]) {
+    assert.equal(fonte.includes(exemploAntigo), false, "não deve sugerir comandos com barra: " + exemploAntigo);
+  }
+}
 
 console.log("OK: arquivos e guia de ajuda funcionam por linguagem natural, sem exigir comandos com barra.");
