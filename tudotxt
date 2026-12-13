@@ -126,3 +126,27 @@ OBSERVAÇÕES
 - A primeira execução identificou um falso positivo do extrator de scripts HTML: uma string que continha "<script" foi confundida com uma tag real. O extrator foi corrigido para reconhecer tags iniciadas em linha própria e a execução seguinte passou.
 - A validação é estática; não substitui testes funcionais em navegador/iPhone.
 - O treinamento agendado não foi executado nesta etapa; apenas foi protegido para validar antes de treinar.
+
+CORREÇÃO DA PÁGINA QUE EXIBIA O PACOTE DE CÓDIGOS
+Data: 13/12/2026
+
+ARQUIVOS ALTERADOS
+1. index.html
+- Identificado conteúdo indevido: após o fechamento real do documento HTML havia um pacote textual com 9 arquivos concatenados, começando por "--- START OF FILE editor_adm.js ---".
+- Removido todo o conteúdo posterior ao marcador "--- END OF FILE index.html ---", mantendo o HTML principal intacto e fechado em </html>.
+- Sincronizado o selo visual de versão de v7.9 para v7.10.
+- Sincronizados os textos de fallback do motor próprio para BACH AI 7.10.
+
+2. tudotxt
+- Registrada esta correção.
+
+VALIDAÇÃO DA CORREÇÃO
+- O index.html passou de 235.145 para aproximadamente 176.305 caracteres.
+- Confirmado que não existe mais o marcador "--- START OF FILE editor_adm.js ---" no HTML publicado.
+- Confirmado que o arquivo termina em </html>.
+- Confirmado que o selo visual mostra v7.10.
+- GitHub Actions da validação foi iniciado para o commit da correção; consultar resultado antes de considerar a validação finalizada.
+
+ORIENTAÇÃO PARA TESTE
+- Atualizar a página no Safari/iPhone com recarregamento completo ou fechar e abrir a aba para descartar cache.
+- A página deve mostrar a interface BACH AI, sem despejar o pacote .txt no final.
