@@ -767,9 +767,11 @@ async function readPage(link, qs, ehTutorial = false) {
 
 /* ---------- Ler links colados (+ Repositórios GitHub via API sincronizado) ---------- */
 
-const urlsEm = t => [...new Set(String(t || "").match(/https?:\/\/[^\s"'`)<>]+/g) || [])]
-  .map(u => urlPublicaSegura(u.replace(/[.,;:!?]+$/, "")))
-  .filter(Boolean);
+const urlsEm = t => [...new Set(
+  (String(t || "").match(/https?:\/\/[^\s"\x27`)<>]+/g) || [])
+    .map(u => urlPublicaSegura(u.replace(/[.,;:!?]+$/, "")))
+    .filter(Boolean)
+)];
 
 function rawGithub(u) {
   const m = u.match(/^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/([^/]+)\/(.+?)(?:[?#].*)?$/);
