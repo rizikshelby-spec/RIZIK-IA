@@ -150,3 +150,8 @@ A base foi ampliada para 282 exemplos de treino e holdout independente de 72 exe
 ### Limites da verificação
 - Esta auditoria foi estática via conteúdo do repositório e resultados de CI; não equivale a teste manual do app publicado no iPhone/Safari.
 - A correção de cache reduz o risco de instâncias duplicadas, mas não comprova por si só todas as funcionalidades de chat, vídeo, voz, pesquisa ou memória.
+
+
+### Correção após primeira execução do CI
+- O CI apontou referências remanescentes `?v=78` em `mente.js`, importando `saber.js` e `conhecimento.js` com identidade ESM diferente da interface.
+- Ambos os imports foram alinhados a `?v=84`; o validador global permanece responsável por impedir divergências futuras.
