@@ -1416,3 +1416,81 @@ BUG REAL ENCONTRADO — CONTRATO ENTRE SEPARADOR DE TEXTO E FILA TTS
 - voz.js agora lê o objeto de resultado, valida que trechos é array e inicializa a fila a partir dele.
 - scripts/testar_voz.mjs confirma que 101 frases iniciam leitura, mantêm 99 pendentes depois do primeiro trecho, respeitam teto 100, falam o aviso de truncamento e rejeitam texto vazio sem deixar estado preso.
 - A falha de CI não foi ignorada nem escondida; a correção foi adicionada ao código e o teste cobre o contrato atualizado.
+
+
+BACH AI — DIAGNÓSTICO POR ETAPA PARA CADEIAS DE FERRAMENTAS
+Data: 13/12/2026
+
+PESQUISA TÉCNICA CONSULTADA
+- AgentRx, Microsoft Research (12/03/2026), propõe localizar o primeiro passo crítico que torna uma trajetória de agente irrecuperável, atribuir causa com evidência e evitar diagnóstico somente pelo resultado final. Fonte: https://www.microsoft.com/en-us/research/blog/systematic-debugging-for-ai-agents-introducing-the-agentrx-framework/
+- ParaRecover (EMNLP 2026) cria benchmark de recuperação de falhas em agentes com erros de especificação, execução, saída e coordenação; reforça a avaliação no nível do processo, não só da resposta final. Fonte: https://aclanthology.org/2026.emnlp-main.975/
+- Agent-Trident (Findings of EMNLP 2026) divide uso de ferramentas em julgamento, planejamento e execução, mostrando que a qualidade precisa ser verificada em cada etapa. Fonte: https://aclanthology.org/2026.findings-emnlp.1862/
+- Os estudos foram usados como orientação de diagnóstico. Nenhum código, peso, endpoint ou inferência de outro agente foi incorporado à BACH.
+
+ARQUIVOS/MÓDULOS ALTERADOS
+1. auditoria_cadeia.mjs (novo)
+- Implementa executarCadeiaAuditavel() com limites de 2 a 4 etapas por padrão, limite de handlers consultados, verificação de saída textual e duração por etapa.
+- Cada etapa registra número, entrada redigida, tentativas, handler, origem, duração e status: success, no-handler, exception, invalid-output ou requires-specialized-flow.
+- Uma exceção não é tratada como resposta. O roteador tenta outros handlers; se nenhum recuperar a etapa, a cadeia para e identifica o primeiro ponto de falha.
+- Retornos estruturados que exigem um fluxo especializado (pesquisa, criação, navegação, execução etc.) não são convertidos em [object Object] nem marcados falsamente como sucesso.
+- O resultado parcial inclui etapas que realmente terminaram e explica que a tarefa completa não foi concluída.
+- A trilha é transitória e não grava texto de entrada/saída no armazenamento. E-mails, CPF, telefones, cartões, tokens e chaves são redigidos no diagnóstico.
+
+2. registry.js
+- O executor /cadeia e o modo de raciocínio agora usam executarCadeiaAuditavel().
+- AutoGuard.guard continua envolvendo cada handler; falhas são mantidas na Failure Memory pelo mecanismo próprio.
+- O retorno expõe diagnosticoCadeia e getLastChainTrace() entrega uma cópia do último diagnóstico transitório.
+- Falhas parciais não desaparecem como null nem são apresentadas como execução concluída.
+
+3. scripts/testar_auditoria_cadeia.mjs (novo)
+- Testa cadeia completa, falha no segundo passo, recuperação por handler alternativo, exceção, retorno vazio, handler desativado, fluxo especializado, máximo de etapas e redação de PII.
+- Confere a integração do executor auditável no roteador e que o estado de diagnóstico é exposto sem conversão de objeto para string genérica.
+
+4. editor_adm.js e base.js
+- Incluem auditoria_cadeia.mjs no editor e no backup integral; inventários atualizados para 66 módulos.
+
+5. scripts/testar_integridade_modulos.mjs
+- Atualiza a lista obrigatória e a contagem para 66 módulos e continua comparando o inventário do editor com o backup.
+
+6. .github/workflows/validar-bach.yml e .github/workflows/treinar-bach.yml
+- Executam o teste de auditoria de cadeia em cada validação normal e antes de qualquer experimento de treinamento.
+
+LIMITES E PRÓXIMOS RISCOS
+- A cadeia atual continua síncrona e cobre 2–4 etapas; não implementa ainda fila de tarefas longas, retry com idempotência, checkpoint/resume ou execução paralela.
+- Uma resposta textual válida de um handler é tratada como resultado da etapa, não como prova factual independente. Para ferramentas com efeitos externos, a BACH ainda precisa validar o estado final após a ação.
+- Ações especializadas que não podem ser executadas diretamente dentro da cadeia são identificadas como tal e exigem fluxo especializado; não são executadas implicitamente.
+- A telemetria por etapa não registra entradas/saídas completas para preservar privacidade. O diagnóstico exposto ao usuário é curto e redigido.
+- Próxima fase: classificar erros em validação, autorização, invocação, execução, timeout e verificação de resultado; só depois adicionar retry para operações explicitamente idempotentes.
+
+BACH AI — PRIVACIDADE DA FAILURE MEMORY DO AUTOGUARD
+Data: 13/12/2026
+
+PROBLEMA PREVENTIVO
+- O AutoGuard já mascarava tokens e segredos conhecidos, mas a auditoria encontrou ausência de máscaras para e-mails, CPF, telefone e números semelhantes a cartões nos detalhes de exceções.
+- Exceções de módulos podem incluir dados da entrada do usuário. A memória local de falhas não deve preservar PII em texto puro.
+
+ARQUIVOS ALTERADOS
+1. autoguard.js
+- A redação de logs agora mascara e-mail, CPF, telefone brasileiro, números semelhantes a cartão, tokens, chaves, Bearer e valores após campos de credencial.
+- Entradas classificadas como sensíveis são descartadas antes de serem registradas na Failure Memory.
+- Texto de detalhe é limitado e limpa caracteres de controle.
+
+2. scripts/testar_autoguard_privacidade.mjs (novo)
+- Simula localStorage e garante que entrada contendo e-mail seja descartada.
+- Verifica que exceções com e-mail, CPF, telefone, cartão, senha e token são redigidas antes do armazenamento.
+- Inclui texto educativo sobre senhas para reduzir falsos positivos desnecessários.
+
+3. .github/workflows/validar-bach.yml e .github/workflows/treinar-bach.yml
+- Executam o teste de privacidade do AutoGuard na suíte de validação e antes de experimentos de treino.
+
+VALIDAÇÃO E LIMITES
+- O filtro é baseado em padrões e pode falhar para identificadores incomuns, endereços, dados de outros países e formatos não previstos. Não é anonimização certificada.
+- Nenhum log de falha deve guardar mensagem bruta de usuário ou credenciais; detalhes automáticos devem passar pela redação antes de persistir.
+- O teste cobre padrões sintéticos, não substitui auditoria de privacidade no navegador e inspeção das integrações reais.
+
+VALIDAÇÃO DO TTS — SEPARAÇÃO DOS LIMITES
+- O limite de 100 trechos e o limite de 16.000 caracteres são regras diferentes.
+- O teste de 101 frases foi ajustado para manter o total abaixo de 16.000 caracteres, isolando o teste do teto de trechos.
+- Um caso separado testa texto acima de 16.000 caracteres e exige que o status indique truncamento.
+- O watchdog de 30 segundos por trecho e o timeout de 7 segundos do desbloqueio continuam ativos; o teste de fala simulada não prova suporte real de cada navegador.
+
