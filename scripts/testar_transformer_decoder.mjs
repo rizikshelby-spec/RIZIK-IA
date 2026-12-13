@@ -56,10 +56,11 @@ assert.deepEqual(amostraA, amostraB, "decodificação greedy deve ser determiní
 assert.equal(amostraA.length, 6);
 assert.ok(amostraA.every(id => Number.isInteger(id) && id >= 0 && id < config.vocabSize));
 
+const logitsAntesDeSalvar = calcularLogitsDecoder(checkpoint, tokens);
 const salvo = serializarCheckpointDecoder(checkpoint);
 const restaurado = carregarCheckpointDecoder(salvo);
 assert.equal(restaurado.trained, false);
-assert.deepEqual(Array.from(calcularLogitsDecoder(restaurado, tokens)), Array.from(logits));
+assert.deepEqual(Array.from(calcularLogitsDecoder(restaurado, tokens)), Array.from(logitsAntesDeSalvar));
 
 assert.throws(() => criarCheckpointDecoder({ ...config, dModel: 10, nHeads: 3 }), /divisível/);
 assert.throws(() => calcularLogitsDecoder(checkpoint, [999]), /fora do vocabulário/);
