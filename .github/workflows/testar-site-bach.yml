@@ -27,7 +27,7 @@ jobs:
           set -euo pipefail
           url="https://rizikshelby-spec.github.io/RIZIK-IA/"
           for tentativa in $(seq 1 36); do
-            if curl --fail --silent --show-error "$url" -o /tmp/bach-site.html 2>/dev/null && grep -Fq 'name="bach-audit-build" content="2026-12-13-audit-04"' /tmp/bach-site.html; then
+            if curl --fail --silent --show-error "$url" -o /tmp/bach-site.html 2>/dev/null && grep -Fq 'name="bach-audit-build" content="2026-12-13-audit-05"' /tmp/bach-site.html; then
               echo "Versão auditada publicada."
               exit 0
             fi
