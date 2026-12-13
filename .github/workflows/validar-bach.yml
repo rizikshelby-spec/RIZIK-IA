@@ -46,3 +46,4 @@ jobs:
           node scripts/testar_calibracao_neural.mjs
           node scripts/testar_promocao_neural.mjs
           node scripts/testar_avaliacao_rag.mjs
+          node scripts/testar_workflow_treino.mjs
