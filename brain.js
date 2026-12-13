@@ -183,11 +183,15 @@ function resetSessionState() {
 }
 
 function clearPersistentMemory() {
+  const previous = data;
   data = JSON.parse(JSON.stringify(BASE));
+  if (!save()) {
+    data = previous;
+    return false;
+  }
   pending = null;
   pendingError = null;
   pendingMemoryClearAt = 0;
-  save();
   resetSessionState();
   return true;
 }
@@ -220,8 +224,10 @@ function getMemoryStatus() {
 function save() {
   try {
     localStorage.setItem(KEY, JSON.stringify(data));
+    return true;
   } catch (e) {
     console.warn("Erro ao salvar:", e);
+    return false;
   }
 }
 
@@ -858,7 +864,13 @@ function think(message) {
       pendingMemoryClearAt = 0;
       return R("Não há uma confirmação válida pendente. Para começar, use /memoria limpar.", "memoryClearExpired");
     }
-    clearPersistentMemory();
+    if (!clearPersistentMemory()) {
+      pendingMemoryClearAt = 0;
+      return R(
+        "Não consegui confirmar a exclusão no armazenamento local deste navegador. Mantive os dados na memória ativa; confira as permissões ou o espaço disponível e tente novamente.",
+        "memoryClearFailed"
+      );
+    }
     return R(
       "🧹 Memória persistente da BACH apagada neste navegador.\n\nRemovi perfil, fatos, respostas ensinadas, sinônimos, notas, tópicos e estado curto de diálogo. O histórico de conversas e os arquivos/documentos salvos foram preservados.",
       "memoryCleared"
