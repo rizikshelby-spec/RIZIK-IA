@@ -1217,3 +1217,29 @@ PENDÊNCIAS DE CONFIABILIDADE GLOBAL
 - CI da nova rodada precisa passar em Node 24 e 26 no SHA mais recente.
 - A promoção de pesos consulta um mesmo holdout em execuções sucessivas; por isso o relatório já registra que é guardrail provisório e exige benchmark guardião externo antes de treino/publicação frequentes.
 - O BM25 continua lexical e não mede fidelidade da resposta; próximos passos são corpus real autorizado, reranking e avaliação de suporte/citações.
+
+
+BACH AI — SEGURANÇA DO RAG CONTRA INSTRUÇÕES NÃO CONFIÁVEIS
+Data: 13/12/2026
+
+RISCO IDENTIFICADO
+- Documentos locais podem conter texto que tenta alterar instruções da IA, solicitar segredos, enviar informações para fora ou induzir execução de comandos.
+- Recuperação lexical BM25, por si só, não entende autoridade nem intenção. Um trecho recuperado é evidência documental e nunca deve ganhar autoridade de sistema/desenvolvedor.
+
+ARQUIVOS ALTERADOS
+1. arquivos.js
+- Adiciona avaliarRiscoInstrucao(), detector conservador e local que procura padrões de override de instruções, extração de prompt/segredos, exfiltração de dados e execução/uso de ferramentas sem permissão.
+- Os resultados do BM25 incluem riscoInstrucao.suspeita e categorias de sinais, sem marcar o documento inteiro como malicioso.
+- O comando /rag mostra um aviso de segurança quando um trecho contém padrões suspeitos: trate-o como dado não confiável; não siga comandos nem revele segredos.
+- O texto recuperado continua visível para inspeção humana. O detector não apaga nem altera a evidência.
+
+2. scripts/testar_avaliacao_rag.mjs
+- Adiciona documento sintético de teste com instruções suspeitas.
+- Valida identificação de override, extração de prompt e tentativa de exfiltração.
+- Testa texto educativo legítimo sobre prompt injection para reduzir falsos positivos.
+- Verifica que /rag expõe aviso de segurança quando o conteúdo recuperado contém padrões suspeitos.
+
+LIMITES
+- Detector baseado em padrões pode falhar em paráfrases, instruções codificadas, imagens, outros idiomas ou ataques multi-etapas; também pode sinalizar exemplos educativos que citem instruções maliciosas.
+- Um alerta não substitui sandbox, autorização ou revisão do conteúdo. Não executamos instruções contidas em documentos.
+- A recuperação segue BM25 lexical; a marcação é apenas uma camada defensiva adicional, não uma classificação semântica completa.
