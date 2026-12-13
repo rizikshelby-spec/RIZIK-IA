@@ -531,3 +531,6 @@ CORREÇÕES APLICADAS
 OBSERVAÇÃO TÉCNICA
 - A versão de query ?v=84 foi uniformizada nos módulos da cadeia auditada. Ainda é necessário varrer todo o repositório para detectar imports divergentes fora desse conjunto e conferir o resultado do CI antes de considerar a correção concluída.
 - A mudança não substitui testes em navegador real nem confirma ausência de duplicação em módulos não auditados.
+
+
+Correção de teste: a primeira execução do novo teste de integridade encontrou um erro de sintaxe na regex do próprio teste (não nos módulos da aplicação). A expressão foi corrigida para validar imports estáticos e dinâmicos. Aguardar nova execução do CI antes de declarar aprovação.
