@@ -10,7 +10,8 @@ from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-CORPUS = ROOT / "corpus"
+CORPUS = ROOT / "corpus_candidatos"
+GUTENBERG_MIRROR = "https://gutenberg.pglaf.org"
 SOURCES = [
     {
         "id": "PG-55752", "title": "Dom Casmurro", "author": "Machado de Assis",
@@ -106,7 +107,7 @@ SOURCES = [
 
 def download_text(source: dict) -> tuple[str, str]:
     ebook_id = source["ebook_id"]
-    url = f"https://www.gutenberg.org/cache/epub/{ebook_id}/pg{ebook_id}.txt"
+    url = f"{GUTENBERG_MIRROR}/cache/epub/{ebook_id}/pg{ebook_id}.txt"
     request = urllib.request.Request(url, headers={"User-Agent": "BACH-Corpus-Builder/1.0 (public-domain text preparation)"})
     with urllib.request.urlopen(request, timeout=45) as response:
         raw = response.read()
