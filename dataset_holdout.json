@@ -146,6 +146,150 @@
     [
       "agradeco por explicar com paciencia",
       "conversa_geral"
+    ],
+    [
+      "oi bach que bom falar com voce novamente",
+      "saudacao"
+    ],
+    [
+      "boa tarde como anda o projeto",
+      "saudacao"
+    ],
+    [
+      "ola estou chegando agora",
+      "saudacao"
+    ],
+    [
+      "quais tarefas voce consegue resolver no navegador",
+      "habilidades"
+    ],
+    [
+      "voce pode montar um aplicativo do zero",
+      "habilidades"
+    ],
+    [
+      "quero conhecer melhor suas ferramentas",
+      "habilidades"
+    ],
+    [
+      "procure documentos oficiais sobre preservacao ambiental",
+      "pesquisa"
+    ],
+    [
+      "pesquise a historia da computacao no brasil",
+      "pesquisa"
+    ],
+    [
+      "quais fontes explicam a origem dos oceanos",
+      "pesquisa"
+    ],
+    [
+      "monte um app para catalogar filmes e series",
+      "criar_app"
+    ],
+    [
+      "faca um jogo de labirinto com fases",
+      "criar_app"
+    ],
+    [
+      "construa um painel de tarefas para uma equipe",
+      "criar_app"
+    ],
+    [
+      "como verificar permissoes de arquivos no linux",
+      "termux_dev"
+    ],
+    [
+      "explique como organizar dependencias em node",
+      "termux_dev"
+    ],
+    [
+      "me ajude a depurar um erro de python",
+      "termux_dev"
+    ],
+    [
+      "voce deixou de responder um ponto importante",
+      "reclamacao"
+    ],
+    [
+      "essa orientacao nao tem relacao com minha pergunta",
+      "reclamacao"
+    ],
+    [
+      "a explicacao ficou incompleta e confusa",
+      "reclamacao"
+    ],
+    [
+      "invente um enigma de raciocinio para mim",
+      "humor_jogo"
+    ],
+    [
+      "vamos jogar perguntas sobre geografia",
+      "humor_jogo"
+    ],
+    [
+      "me proponha um desafio de memoria",
+      "humor_jogo"
+    ],
+    [
+      "calcule a diferenca percentual entre 80 e 100",
+      "utilidades"
+    ],
+    [
+      "transforme 3,5 horas em minutos",
+      "utilidades"
+    ],
+    [
+      "converta 25 graus celsius para fahrenheit",
+      "utilidades"
+    ],
+    [
+      "traduza esta legenda para ingles",
+      "traducao_texto"
+    ],
+    [
+      "reescreva este aviso de maneira profissional",
+      "traducao_texto"
+    ],
+    [
+      "corrija a colocacao dos pronomes nesta frase",
+      "traducao_texto"
+    ],
+    [
+      "sugira livros de historia para iniciantes",
+      "recomendacao"
+    ],
+    [
+      "me indique um filme policial bem avaliado",
+      "recomendacao"
+    ],
+    [
+      "quais podcasts de tecnologia voce recomenda",
+      "recomendacao"
+    ],
+    [
+      "lembra quais etapas ja concluimos no aplicativo",
+      "memoria_eu"
+    ],
+    [
+      "o que eu pedi para voce priorizar ontem",
+      "memoria_eu"
+    ],
+    [
+      "recorde o nome do projeto que estamos criando",
+      "memoria_eu"
+    ],
+    [
+      "perfeito pode seguir para a etapa seguinte",
+      "conversa_geral"
+    ],
+    [
+      "valeu pela ajuda vamos continuar",
+      "conversa_geral"
+    ],
+    [
+      "entendi sua explicacao agora",
+      "conversa_geral"
     ]
   ],
   "test": [
@@ -292,7 +436,153 @@
     [
       "obrigado por me acompanhar no projeto",
       "conversa_geral"
+    ],
+    [
+      "oi bach tudo tranquilo por ai",
+      "saudacao"
+    ],
+    [
+      "fala comigo bach como vai",
+      "saudacao"
+    ],
+    [
+      "ola boa tarde estou de volta",
+      "saudacao"
+    ],
+    [
+      "voce consegue revisar um projeto inteiro",
+      "habilidades"
+    ],
+    [
+      "quais assuntos voce consegue explicar com exemplos",
+      "habilidades"
+    ],
+    [
+      "me conte que recursos estao disponiveis",
+      "habilidades"
+    ],
+    [
+      "encontre pesquisas sobre reciclagem de baterias",
+      "pesquisa"
+    ],
+    [
+      "busque informacoes de universidades sobre astronomia",
+      "pesquisa"
+    ],
+    [
+      "investigue os efeitos da seca na agricultura",
+      "pesquisa"
+    ],
+    [
+      "crie um app simples para controle de clientes",
+      "criar_app"
+    ],
+    [
+      "desenvolva um jogo de corrida com placar",
+      "criar_app"
+    ],
+    [
+      "monte um site para apresentar meus servicos",
+      "criar_app"
+    ],
+    [
+      "como resolver conflito de versoes no npm",
+      "termux_dev"
+    ],
+    [
+      "me mostre como executar um arquivo python no termux",
+      "termux_dev"
+    ],
+    [
+      "como configurar uma chave ssh no git",
+      "termux_dev"
+    ],
+    [
+      "a resposta que voce deu esta errada",
+      "reclamacao"
+    ],
+    [
+      "voce ignorou parte do que eu expliquei",
+      "reclamacao"
+    ],
+    [
+      "essa solucao nao funciona no meu caso",
+      "reclamacao"
+    ],
+    [
+      "vamos fazer um quiz de ciencia",
+      "humor_jogo"
+    ],
+    [
+      "crie uma charada sobre animais",
+      "humor_jogo"
+    ],
+    [
+      "vamos brincar de adivinhar a palavra",
+      "humor_jogo"
+    ],
+    [
+      "quanto e 18 por cento de 640",
+      "utilidades"
+    ],
+    [
+      "converta 2,4 quilometros em metros",
+      "utilidades"
+    ],
+    [
+      "calcule a media de 12, 15 e 18",
+      "utilidades"
+    ],
+    [
+      "traduza este trecho para japones",
+      "traducao_texto"
+    ],
+    [
+      "simplifique o vocabulário deste paragrafo",
+      "traducao_texto"
+    ],
+    [
+      "corrija a escrita e a pontuacao desta mensagem",
+      "traducao_texto"
+    ],
+    [
+      "me recomende series de ficcao cientifica",
+      "recomendacao"
+    ],
+    [
+      "quais livros de misterio sao interessantes",
+      "recomendacao"
+    ],
+    [
+      "indique jogos leves para celular",
+      "recomendacao"
+    ],
+    [
+      "qual foi a decisao que tomamos sobre o treinamento",
+      "memoria_eu"
+    ],
+    [
+      "lembra o que combinamos para melhorar a BACH",
+      "memoria_eu"
+    ],
+    [
+      "quais preferencias minhas voce guardou",
+      "memoria_eu"
+    ],
+    [
+      "isso mesmo pode continuar",
+      "conversa_geral"
+    ],
+    [
+      "agora compreendi vamos em frente",
+      "conversa_geral"
+    ],
+    [
+      "certo obrigado por explicar",
+      "conversa_geral"
     ]
   ],
-  "createdAt": "2026-12-13T06:20:12.954Z"
+  "createdAt": "2026-12-13T06:20:12.954Z",
+  "expandedAt": "2026-12-13T06:29:41.392Z",
+  "notes": "Holdout expandido para seis amostras inéditas por intenção; não incluídas na base de treino."
 }
