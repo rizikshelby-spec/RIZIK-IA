@@ -31,7 +31,7 @@ const prontoModulos = Promise.allSettled([
   import("./saude_bemestar.js?v=78").then(m => { if (m?.SaudeBemEstar?.handle) saudeHandle = m.SaudeBemEstar.handle; }),
   import("./estudos.js?v=78").then(m => { if (m?.Estudos?.handle) estudosHandle = m.Estudos.handle; }),
   import("./dev_ferramentas.js?v=78").then(m => { if (m?.DevFerramentas?.handle) devHandle = m.DevFerramentas.handle; }),
-  import("./programacao_termux.js?v=78").then(m => { if (m?.ProgramacaoTermux?.handle) progTermuxHandle = m.ProgramacaoTermux.handle; }),
+  import("./programacao_termux.js?v=79").then(m => { if (m?.ProgramacaoTermux?.handle) progTermuxHandle = m.ProgramacaoTermux.handle; }),
   import("./saberes_pro.js?v=78").then(m => { if (m?.SaberesPro?.handle) saberesProHandle = m.SaberesPro.handle; }),
   import("./praticas.js?v=78").then(m => { if (m?.Praticas?.handle) praticasHandle = m.Praticas.handle; }),
   import("./auto_reparo.js?v=78").then(m => { if (m?.AutoReparo?.comando) autoReparoCmd = m.AutoReparo.comando; }),
