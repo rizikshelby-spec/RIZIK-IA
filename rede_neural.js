@@ -362,9 +362,10 @@ function getStats() {
   };
 }
 
-init();
+export const ready = init();
 
 export const RedeNeural = {
+  ready,
   init,
   predict,
   reinforce,
