@@ -24,6 +24,7 @@ let saberesProHandle = null;
 let praticasHandle = null;
 let autoReparoCmd = null;
 let raciocinioCmd = null;
+let aprendizadoHandle = null;
 
 const prontoModulos = Promise.allSettled([
   import("./utilidades.js?v=80").then(m => { if (m?.Utilidades?.handle) utilHandle = m.Utilidades.handle; }),
@@ -35,7 +36,8 @@ const prontoModulos = Promise.allSettled([
   import("./saberes_pro.js?v=80").then(m => { if (m?.SaberesPro?.handle) saberesProHandle = m.SaberesPro.handle; }),
   import("./praticas.js?v=80").then(m => { if (m?.Praticas?.handle) praticasHandle = m.Praticas.handle; }),
   import("./auto_reparo.js?v=80").then(m => { if (m?.AutoReparo?.comando) autoReparoCmd = m.AutoReparo.comando; }),
-  import("./raciocinio_ia.js?v=80").then(m => { if (m?.RaciocinioIA?.comando) raciocinioCmd = m.RaciocinioIA.comando; })
+  import("./raciocinio_ia.js?v=80").then(m => { if (m?.RaciocinioIA?.comando) raciocinioCmd = m.RaciocinioIA.comando; }),
+  import("./aprendizado.js?v=81").then(m => { if (m?.Aprendizado?.handle) aprendizadoHandle = m.Aprendizado.handle; })
 ]);
 
 await prontoModulos;
@@ -288,6 +290,11 @@ function handle(text, context = {}) {
 
   const low = rawOriginal.toLowerCase();
   const mode = context.mode || "auto";
+
+  if (aprendizadoHandle) {
+    const aprendizado = aprendizadoHandle(rawOriginal, context);
+    if (aprendizado) return { texto: aprendizado, origem: "📚 aprendizado curado" };
+  }
 
   if (autoReparoCmd) {
     const cmdAR = autoReparoCmd(rawOriginal, Boolean(context.modoCriador));
