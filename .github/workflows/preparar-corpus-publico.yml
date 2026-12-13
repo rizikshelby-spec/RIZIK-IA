@@ -39,11 +39,11 @@ jobs:
       - name: Auditar corpus sem exibir trechos
         run: python auditar_corpus.py --kind text --data corpus --manifest corpus/fontes.json --out corpus/relatorio_auditoria.json
 
-      - name: Construir índice RAG híbrido local
-        run: python construir_indice_rag.py --data corpus --manifest corpus/fontes.json --out rag/index.json
-
       - name: Treinar embeddings neurais próprios em corpus autorizado
         run: python treinar_embeddings.py --data corpus --manifest corpus/fontes.json --out artifacts/bach-embeddings/embeddings.json --dim 64 --epochs 3 --max-pairs 200000
+
+      - name: Construir índice RAG com BM25, vetores lexicais e embeddings neurais
+        run: python construir_indice_rag.py --data corpus --manifest corpus/fontes.json --out rag/index.json --embeddings artifacts/bach-embeddings/embeddings.json
 
       - name: Publicar corpus, índice, embeddings e relatórios para revisão
         uses: actions/upload-artifact@v4
