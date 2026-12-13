@@ -1,32 +1,26 @@
 import json, tempfile, unittest
 from pathlib import Path
 from construir_indice_rag import build, tokenize, chunks
-
+from vetorizador_local import features, fnv1a, build_vector_data
 class TestIndiceRAG(unittest.TestCase):
  def setUp(self):
-  self.tmp=tempfile.TemporaryDirectory();self.root=Path(self.tmp.name)
-  self.data=self.root/"corpus";self.data.mkdir()
-  text=("A fotossíntese é o processo pelo qual plantas convertem luz em energia química. "
-        "A clorofila absorve energia luminosa e participa das reações da fotossíntese. ")*15
-  (self.data/"biologia.txt").write_text(text,encoding="utf-8")
-  self.manifest=self.root/"fontes.json"
-  self.manifest.write_text(json.dumps({"schema_version":1,"sources":[{
-   "id":"SRC-1","title":"Texto de biologia","author":"Autoria própria",
-   "license":"Original-Author","review_note":"Material próprio autorizado para teste.",
-   "permission_reference":"declaração de teste","training_permission":True,
-   "commercial_use_allowed":True,"legal_reviewed":True}],
-   "documents":[{"path":"biologia.txt","source_id":"SRC-1"}]}),encoding="utf-8")
+  self.tmp=tempfile.TemporaryDirectory();self.root=Path(self.tmp.name);self.data=self.root/"corpus";self.data.mkdir()
+  text=("A fotossíntese é o processo pelo qual plantas convertem luz em energia química. A clorofila absorve energia luminosa e participa das reações da fotossíntese. ")*15
+  (self.data/"biologia.txt").write_text(text,encoding="utf-8");self.manifest=self.root/"fontes.json"
+  self.manifest.write_text(json.dumps({"schema_version":1,"sources":[{"id":"SRC-1","title":"Texto de biologia","author":"Autoria própria","license":"Original-Author","review_note":"Material próprio autorizado para teste.","permission_reference":"declaração de teste","training_permission":True,"commercial_use_allowed":True,"legal_reviewed":True}],"documents":[{"path":"biologia.txt","source_id":"SRC-1"}]}),encoding="utf-8")
  def tearDown(self):self.tmp.cleanup()
  def test_tokenize_portugues(self):self.assertIn("fotossíntese",tokenize("FOTOSSÍNTESE"))
- def test_chunks_overlap(self):
-  parts=chunks("palavra "*500,size=200,overlap=30)
-  self.assertGreater(len(parts),1)
- def test_build_index_preserves_source(self):
-  out=self.root/"index.json";build(self.data,self.manifest,out,size=300,overlap=40)
-  index=json.loads(out.read_text(encoding="utf-8"))
-  self.assertGreater(index["document_count"],0)
-  self.assertEqual(index["documents"][0]["source_id"],"SRC-1")
-  self.assertTrue(index["documents"][0]["text"])
+ def test_chunks_overlap(self):self.assertGreater(len(chunks("palavra "*500,size=200,overlap=30)),1)
+ def test_hash_is_stable(self):self.assertEqual(fnv1a("café"),fnv1a("café"));self.assertNotEqual(fnv1a("cafe"),fnv1a("café"))
+ def test_character_features_help_spelling_variants(self):self.assertTrue(set(features("fotossíntese"))&set(features("fotossintese")))
+ def test_vector_is_normalized(self):
+  vectors,df=build_vector_data(["planta verde","planta verde","motor próprio"])
+  self.assertAlmostEqual(sum(v*v for v in vectors[0].values()),1,places=5);self.assertTrue(df)
+ def test_build_index_has_hybrid_vectors(self):
+  out=self.root/"index.json";build(self.data,self.manifest,out,size=300,overlap=40);index=json.loads(out.read_text(encoding="utf-8"))
+  self.assertEqual(index["schema_version"],2);self.assertEqual(index["algorithm"],"bm25-hash-vector-v1")
+  self.assertGreater(index["document_count"],0);self.assertEqual(index["documents"][0]["source_id"],"SRC-1")
+  self.assertTrue(index["documents"][0]["vector"]);self.assertTrue(index["vector_document_frequency"])
  def test_invalid_manifest_rejected(self):
   bad=self.root/"bad.json";bad.write_text('{"schema_version":1,"sources":[],"documents":[]}',encoding="utf-8")
   with self.assertRaises(ValueError):build(self.data,bad,self.root/"bad-index.json")
