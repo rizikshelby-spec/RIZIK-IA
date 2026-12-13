@@ -57,3 +57,4 @@ jobs:
           node scripts/testar_resolvedor_contexto.mjs
           node scripts/testar_workflow_treino.mjs
           node scripts/testar_publicacao_evolucao.mjs
+          node scripts/testar_admin_sessao.mjs
