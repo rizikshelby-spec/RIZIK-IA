@@ -241,3 +241,11 @@ LIMITES TÉCNICOS IMPORTANTES
 - Pré-treinamento de trilhões de tokens, Transformer grande, SFT e RLHF/DPO não foram implementados nesta etapa.
 - O aprendizado local não altera pesos automaticamente; exportação e curadoria devem preceder qualquer treinamento.
 - GitHub Pages e Actions não constituem infraestrutura para servir um LLM grande em escala.
+
+COMPLEMENTO DA PESQUISA — DADOS, COMPUTE E PÓS-TREINAMENTO
+- Incluídas no ARQUITETURA_IA_BACH.md as distinções entre escala de dados, custo computacional, arquitetura pública, engenharia de treinamento, SFT, DPO/RLHF, Constitutional AI, red teaming, contexto, ferramentas, RAG e observabilidade.
+- Estimativas de 10–15 trilhões de tokens são tratadas como referência ilustrativa de alguns modelos de fronteira, não como número universal ou meta imediata.
+- Adicionadas regras de proveniência/licença, deduplicação, PII, qualidade, dados sintéticos e métricas de avaliação.
+- Referências consultadas: paper Transformer 2017 (Google Research/NeurIPS), Common Crawl, Hugging Face TRL e NIST AI RMF GenAI Profile.
+- Auditoria de CI: o validador estático passou, mas o teste do aprendizado falhou por um caso de teste inválido: usava "Oi" (2 caracteres), enquanto a curadoria corretamente exige mínimo de 3. Ajustado o exemplo de teste para "Oi BACH"; módulo de produção não precisou ser alterado por esse erro.
+- Nova execução de CI será consultada antes de declarar aprovação.
