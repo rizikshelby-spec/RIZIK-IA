@@ -216,3 +216,10 @@ Foi adicionado `interpretador_natural.js`, uma camada determinística e conserva
 O `index.html` preserva a mensagem original na interface e usa a intenção adaptada apenas no roteamento interno. A limpeza de memória continua protegida por confirmação; código, mensagens longas, entradas multilinha, comandos já existentes e pedidos ambíguos não são reescritos.
 O teste `scripts/testar_interpretador_natural.mjs` foi incluído no workflow e o validador exige o novo módulo.
 Limite importante: esta etapa é um adaptador determinístico, não um LLM generativo. A BACH ainda precisa de um motor próprio de linguagem natural mais robusto, com avaliação e execução de ferramentas tipadas.
+
+
+### Ampliação do escopo e integridade da limpeza de memória
+- Após confirmar a exclusão central, a interface também limpa o contexto persistente do módulo \`mente.js\` e reinicia o estado do \`gerenciador_dialogo.js\`.
+- O reset da Mente remove texto/contexto temporário, mídia referenciada, tema, tópicos, vocabulário aprendido localmente e pasta ativa; não remove o índice de arquivos \`bach_arquivos_v1\` nem documentos do IndexedDB.
+- O reset DST exige sucesso ao gravar no sessionStorage. Se qualquer reset auxiliar falhar, a interface informa limpeza parcial; não afirma que tudo foi apagado.
+- Testes cobrem falha de gravação em localStorage e sessionStorage, restauração do estado anterior e preservação do índice de arquivos.
