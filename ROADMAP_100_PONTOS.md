@@ -75,7 +75,7 @@ A BACH atual é um aplicativo próprio com módulos, regras, memória local, pes
 | 36 | Red teaming contínuo | PARCIAL | Criar corpus adversarial versionado e rodar em cada release. |
 | 37 | Mitigação de vieses | PARCIAL | Criar avaliação por idioma/domínio e revisão humana; não presumir neutralidade. |
 | 38 | Recusa calibrada | PARCIAL | Testar recusas corretas, excessivas e ausentes por categoria de risco. |
-| 39 | Calibração de confiança | PARCIAL | Medir confiança/abstenção e comparar com taxa real de erro. |
+| 39 | Calibração de confiança | PARCIAL | Temperature scaling ajustado apenas na validação; ECE/Brier/NLL medidos em teste separado. A calibração só é aceita para o timestamp/featureSpec/splitVersion dos pesos atuais; falta novo treino/publicação dos pesos e acompanhamento de drift temporal. |
 | 40 | Consistência de tom em conversas longas | PARCIAL | Criar testes multi-turn e de conflito entre contexto antigo/novo. |
 
 ### Raciocínio (41–50)
@@ -83,7 +83,7 @@ A BACH atual é um aplicativo próprio com módulos, regras, memória local, pes
 | # | Critério | Estado inicial | Próxima ação verificável |
 |---:|---|---|---|
 | 41 | Chain-of-thought | PARCIAL | Exibir explicações resumidas e verificáveis, sem depender de rascunho privado não auditável. |
-| 42 | Auto-verificação | PARCIAL | Criar verificadores determinísticos para matemática, JSON, código e citações. |
+| 42 | Auto-verificação | PARCIAL | O roteador neural agora pode se abster por confiança baixa, margem top-1/top-2 insuficiente ou valor inválido. Isso só verifica a decisão de intenção; ainda faltam verificadores determinísticos para matemática, JSON, código e citações. |
 | 43 | Planejamento em múltiplas etapas | PARCIAL | Medir conclusão de tarefas multi-etapas, falhas e recuperação. |
 | 44 | Raciocínio matemático robusto | PARCIAL | Benchmark independente de matemática com cálculo exato e casos-limite. |
 | 45 | Raciocínio causal | NÃO IMPLEMENTADO | Criar tarefas causais específicas; não confundir correlação com causalidade. |
@@ -104,7 +104,7 @@ A BACH atual é um aplicativo próprio com módulos, regras, memória local, pes
 | 55 | Esquecimento controlado | PARCIAL | Implementar expiração, limpeza por categoria e testes de remoção completa. |
 | 56 | Resumo automático de conversas antigas | PARCIAL | Auditar compressão e fidelidade dos resumos. |
 | 57 | Personalização sem vazamento entre usuários | AUDITAR | Testar isolamento de armazenamento e dados em dispositivos/sessões diferentes. |
-| 58 | Resolução de conflitos entre memórias | NÃO IMPLEMENTADO | Criar regras de data, confiança, fonte e confirmação do usuário. |
+| 58 | Resolução de conflitos entre memórias | PARCIAL | Fatos user_explicit são protegidos contra sobrescrita silenciosa por backup conflitante; origem, timestamp, histórico curto e flag de conflito ficam disponíveis. Falta resolução por entidade/tempo/evidência e UI de revisão pelo usuário. |
 | 59 | Controle do usuário sobre memória | PARCIAL | Expor revisão, exportação e exclusão verificável de dados locais. |
 | 60 | Privacidade por padrão | PARCIAL | Minimizar coleta, documentar retenção e revisar chamadas externas/telemetria. |
 
