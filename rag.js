@@ -33,7 +33,7 @@ async function load(options={}){
 function searchIndex(data,query,options={}){
  const terms=tokens(query);if(!terms.length)return [];
  const docs=data.documents,df=data.document_frequency||{},N=docs.length,k1=Number(data.k1)||1.5,b=Number(data.b)||0.75,avg=Number(data.average_length)||1;
- const unique=[...new Set(terms)],qVector=data.schema_version===2?queryVector(query,data):null,results=[];
+ const unique=[...new Set(terms)],qVector=data.schema_version>=2?queryVector(query,data):null,nVector=data.schema_version===3?neuralQueryVector(query,data.embedding_model):null,results=[];
  for(const doc of docs){
   const freq=new Map();for(const t of doc.terms||[])freq.set(t,(freq.get(t)||0)+1);
   let bm25=0;
@@ -42,13 +42,13 @@ function searchIndex(data,query,options={}){
   if(bm25>0||cosine>0)results.push({bm25,cosine,doc});
  }
  const maxBM25=Math.max(0,...results.map(x=>x.bm25));
- const score=x=>data.schema_version===2?0.58*x.cosine+0.42*(maxBM25?x.bm25/maxBM25:0):x.bm25;
+ const score=x=>data.schema_version===3?0.50*x.neural+0.25*x.cosine+0.25*(maxBM25?x.bm25/maxBM25:0):data.schema_version===2?0.58*x.cosine+0.42*(maxBM25?x.bm25/maxBM25:0):x.bm25;
  results.sort((a,b)=>score(b)-score(a));
  return results.slice(0,Math.max(1,Math.min(10,Number(options.limit)||5))).map(x=>({
-  score:Number(score(x).toFixed(5)),lexicalScore:Number(x.bm25.toFixed(5)),vectorScore:Number(x.cosine.toFixed(5)),
+  score:Number(score(x).toFixed(5)),lexicalScore:Number(x.bm25.toFixed(5)),vectorScore:Number(x.cosine.toFixed(5)),neuralScore:Number(x.neural.toFixed(5)),
   text:x.doc.text,source:{id:x.doc.source_id,title:x.doc.source_title,author:x.doc.source_author,license:x.doc.source_license,path:x.doc.path,chunk:x.doc.chunk}
  }));
 }
 async function search(query,options={}){const data=await load(options);return searchIndex(data,query,options);}
 function clearCache(){indexPromise=null;}
-export const BACHKnowledge={load,search,searchIndex,clearCache,vectorFeatures,queryVector};
+export const BACHKnowledge={load,search,searchIndex,clearCache,vectorFeatures,queryVector,neuralQueryVector};
