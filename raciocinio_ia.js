@@ -211,16 +211,16 @@ function aplicarNotasRestricao(restricoes) {
 
 function compararDinamico(a, b, restricoes) {
   const blocoRest = aplicarNotasRestricao(restricoes);
-  return "⚖️ **Comparação Estruturada: " + a + " vs " + b + "**\n\n" +
-    "**1. Critério de Escolha Rápida:**\n" +
-    "• **Escolha `" + a + "` se** você prioriza o fluxo mais direto para o seu cenário atual, menor atrito para começar ou melhor encaixe na sua rotina.\n" +
-    "• **Escolha `" + b + "` se** você precisa de mais flexibilidade no médio prazo, recursos extras ou menor dependência de limitações iniciais.\n\n" +
-    "**2. Três perguntas para bater o martelo sem erro:**\n" +
-    "• **Custo total (tempo + dinheiro):** qual dos dois dá menos dor de cabeça nos primeiros 30 dias?\n" +
-    "• **Reversibilidade:** se você escolher um hoje, quão fácil é trocar para o outro depois?\n" +
-    "• **Uso real:** você vai usar isso toda semana ou só em casos raros?" +
+  return "⚖️ **Comparação inicial: " + a + " vs " + b + "**\n\n" +
+    "Ainda não vou declarar um vencedor: só os nomes das opções não bastam para uma comparação factual. Recursos, preços e limitações podem mudar conforme a versão, região e data.\n\n" +
+    "**Critérios que precisam ser verificados:**\n" +
+    "• **Objetivo:** qual problema você quer resolver?\n" +
+    "• **Custo total:** preço, taxas, manutenção e tempo para aprender.\n" +
+    "• **Compatibilidade:** funciona no seu aparelho, sistema e rotina?\n" +
+    "• **Limitações e riscos:** o que cada opção não faz ou pode comprometer?\n" +
+    "• **Evidências atuais:** preços e especificações devem ser confirmados em fontes recentes, não presumidos." +
     blocoRest +
-    "\n\nMe diga o seu objetivo principal entre **" + a + "** e **" + b + "** que eu aponto qual faz mais sentido para você!";
+    "\n\nMe diga para que você pretende usar **" + a + "** e **" + b + "**. Se houver dados atuais envolvidos, a BACH deve encaminhar a pergunta à pesquisa antes de recomendar.";
 }
 
 function decidirDinamico(tema, restricoes, ctx = {}) {
@@ -228,29 +228,31 @@ function decidirDinamico(tema, restricoes, ctx = {}) {
   const perf = RizikBrain.getProfile?.() || {};
   const ctxPessoal = perf.profession ? " considerando sua rotina como **" + perf.profession + "**" : "";
 
-  return "🧭 **Análise de Decisão — " + tema + "**\n\n" +
-    "Para saber se realmente vale a pena" + ctxPessoal + ", o jeito mais claro é olhar por três filtros práticos:\n\n" +
-    "**✅ Quando COSTUMA valer a pena:**\n" +
-    "• Resolve um problema frequente seu (várias vezes na semana) ou economiza tempo/dinheiro real.\n" +
-    "• Cabe no seu orçamento e energia atuais sem comprometer itens essenciais.\n\n" +
-    "**⚠️ Quando vale SEGURAR ou repensar:**\n" +
-    "• Quando a decisão nasce só de impulso, pressa ou comparação com os outros.\n" +
-    "• Quando existe um jeito simples e barato de testar em pequena escala antes de assumir custo alto." +
+  return "🧭 **Análise preliminar de decisão — " + tema + "**\n\n" +
+    "Não tenho dados suficientes para dizer simplesmente sim ou não" + ctxPessoal + ". Uma recomendação responsável depende do seu objetivo, das alternativas e dos custos/risco reais.\n\n" +
+    "**Verificações necessárias:**\n" +
+    "• **Benefício concreto:** que problema resolve e com que frequência?\n" +
+    "• **Custo total:** cabe no orçamento sem afetar despesas essenciais?\n" +
+    "• **Alternativas:** existe opção mais barata, segura ou reversível?\n" +
+    "• **Risco:** qual é a pior consequência plausível e como reduzir esse risco?\n" +
+    "• **Atualidade:** preços, regras, disponibilidade e especificações precisam ser pesquisados quando forem relevantes." +
     blocoRest +
-    "\n\nSe quiser me contar o que está pesando a favor e o que está te deixando com pé atrás sobre **" + tema + "**, analisamos os prós e contras exatos!";
+    "\n\nConte o que você pretende alcançar e quais opções está considerando. A BACH deve confirmar fatos atuais antes de transformar esta análise inicial em recomendação.";
 }
 function resolverProblemaDinamico(tema, raw, restricoes) {
   const blocoRest = aplicarNotasRestricao(restricoes);
   const assunto = tema || "esse problema";
 
-  return "🔧 **Diagnóstico Passo a Passo — " + assunto + "**\n\n" +
+  return "🔧 **Triagem inicial — " + assunto + "**\n\n" +
+    "Isto é uma triagem, não um diagnóstico confirmado. A causa só pode ser apontada depois de observar os sintomas e testar hipóteses com segurança.\n\n" +
     "**1. Isole a causa em 3 testes rápidos (do mais simples ao mais complexo):**\n" +
     "• **Mudança recente:** começou logo depois de alguma atualização, queda, instalação ou troca de configuração?\n" +
     "• **Teste mínimo:** acontece só em uma função/app específico ou em tudo?\n" +
     "• **Reinício limpo:** fechar tudo completamente (ou desligar e aguardar 30 segundos) resolve temporariamente?\n\n" +
     "**2. O que evitar agora para não piorar:**\n" +
     "• Não altere várias coisas ao mesmo tempo sem anotar o que mudou — senão você não descobre o que resolveu ou quebrou.\n" +
-    "• Evite soluções radicais (resetar tudo ou apagar dados) antes de confirmar se não é apenas cache, conexão ou permissão." +
+    "• Evite soluções radicais (resetar tudo ou apagar dados) antes de confirmar se não é apenas cache, conexão ou permissão.\n" +
+    "• Se houver risco físico, cheiro de queimado, bateria estufada, choque, fumaça ou perda de dados, pare os testes e procure assistência adequada." +
     blocoRest +
     "\n\nMe conte exatamente **qual erro aparece na tela** ou **em que momento ele falha** que eu afunilo para a solução exata!";
 }
@@ -467,3 +469,4 @@ export const RaciocinioIA = {
   comando,
   totalGuias: GUIAS_COGNITIVOS.length
 };
+
