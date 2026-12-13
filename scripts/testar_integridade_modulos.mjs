@@ -29,18 +29,6 @@ for (const file of modulos) {
     assert.match(spec, /\?v=84$/, file + " deve importar " + path + " com v84");
   }
 }
-const modulos = [...editor.matchAll(/^\s*"([^"]+\.(?:m?js))",?$/gm)].map(m => m[1]);
-const identidades = new Map();
-for (const file of modulos) {
-  const source = read(file);
-  for (const match of source.matchAll(/(?:from\s*|import\s*\()\s*["'](\.\/[^"']+)["']/g)) {
-    const spec = match[1];
-    const path = spec.split("?")[0];
-    if (!identidades.has(path)) identidades.set(path, new Set());
-    identidades.get(path).add(spec);
-    assert.match(spec, /\?v=84$/, file + " deve importar " + path + " com v84");
-  }
-}
 
 assert.equal((index.match(/split\(\/\\\\r\?\\\\n\/\)/g) || []).length, 0, "Não pode haver regex de quebra de linha com barras duplicadas");
 assert.match(index, /texto\.split\(\/\\r\?\\n\/\)/);
