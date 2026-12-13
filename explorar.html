@@ -77,7 +77,7 @@ function videoEmbed(v){
  const u=safe(v.url);if(!u)return null;
  let m=u.match(/(?:youtube\.com\/(?:watch\?(?:[^&]+&)?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i);
  if(m)return ["https://www.youtube-nocookie.com/embed/"+m[1],"landscape"];
- m=u.match(/dailymotion\.com\/video\/([A-Za-z0-9]+)/i);if(m)return ["https://www.dailymotion.com/embed/video/"+m[1],"landscape"];
+ // Dailymotion frequentemente bloqueia iframe em navegadores externos; abrir na origem é mais confiável.
  m=u.match(/vimeo\.com\/(?:video\/)?(\d+)/i);if(m)return ["https://player.vimeo.com/video/"+m[1],"landscape"];
  m=u.match(/tiktok\.com\/@[^/]+\/video\/(\d+)/i);if(m)return ["https://www.tiktok.com/player/v1/"+m[1]+"?description=1",""];
  return null;
@@ -85,7 +85,8 @@ function videoEmbed(v){
 function videoCard(v){
  const u=safe(v.url);if(!u)return "";
  const e=videoEmbed(v),title=esc(v.tituloRaw||v.titulo||"Vídeo sem título"),source=esc(v.fonte||"Web");
- const player=e?'<div class="player '+e[1]+'"><iframe src="'+esc(e[0])+'" loading="lazy" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen title="Player externo"></iframe></div>':'<div class="player landscape"><div class="no-player">Este serviço não oferece player incorporado compatível aqui. Abra o vídeo diretamente na plataforma.</div></div>';
+ const preview=v.thumb?'<img src="'+esc(v.thumb)+'" loading="lazy" referrerpolicy="no-referrer" alt="Miniatura do vídeo" style="width:100%;max-height:420px;object-fit:contain;background:#08090d">':'<div class="player landscape"><div class="no-player">Prévia indisponível. Abra o vídeo na plataforma de origem.</div></div>';
+ const player=e?'<div class="player '+e[1]+'"><iframe src="'+esc(e[0])+'" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen title="Player do YouTube"></iframe></div>':preview;
  return '<article class="card">'+player+'<div class="body"><span class="badge">RESULTADO • '+source+'</span><div class="title">'+title+'</div><div class="meta">Encontrado em pesquisa pública. A reprodução depende da plataforma, região, login e disponibilidade.</div><div class="actions"><a class="go" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">Abrir na origem ↗</a><button data-copy="'+esc(u)+'">Copiar link</button></div></div></article>';
 }
 async function videos(q){
@@ -127,10 +128,10 @@ async function run(q){
    let a=await videos(term);out=a.map(videoCard).join("");$("count").textContent=a.length+" resultados";
    if(state.kind==="tiktok")out+=external("Abrir busca completa no TikTok","https://www.tiktok.com/search?q="+encodeURIComponent(q));
    if(state.kind==="programming")out+=external("Pesquisar projetos e código no GitHub","https://github.com/search?q="+encodeURIComponent(q)+"&type=repositories");
-   out+=external("Ver mais resultados no YouTube","https://www.youtube.com/results?search_query="+encodeURIComponent(q));
+   out+=external("Pesquisar diretamente no YouTube","https://www.youtube.com/results?search_query="+encodeURIComponent(q));
   }
   $("results").innerHTML=out||'<div class="empty">Não encontrei resultados agora. Tente outras palavras.</div>';
-  status("Pesquisa concluída. Confira a fonte e abra o resultado na plataforma quando necessário.");
+  const n=$("results").querySelectorAll(".card").length; status(n ? "Busca finalizada: "+n+" resultado(s) candidato(s). Confira título e origem; a BACH não garante reprodução dentro da página." : "Nenhum resultado utilizável foi encontrado. Tente termos mais específicos ou abra a busca direta no YouTube.");
  }catch(e){status("Falha na pesquisa: "+(e.message||"erro de conexão"));$("results").innerHTML=external("Abrir busca na web","https://www.google.com/search?q="+encodeURIComponent(q))}
  finally{state.busy=false}
 }
