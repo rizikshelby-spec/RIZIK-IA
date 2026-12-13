@@ -1952,3 +1952,61 @@ PENDÊNCIAS QUE NÃO DEVEM SER MARCADAS COMO CONCLUÍDAS
 - Medir precisão, cobertura, macro-F1, calibração, falsos positivos de privacidade e abstenções com conjuntos independentes de português brasileiro.
 - Implementar tarefas longas retomáveis com autoridade limitada, consentimento persistente e log de eventos, se/quando forem integradas ao fluxo principal.
 - Fazer treino real com o portão novo apenas depois da aprovação e integração controlada; a CI testa a lógica do portão, não executa treinamento real nem prova ganho de qualidade.
+
+
+BACH AI — MEMÓRIA COM ESQUECIMENTO PERSISTENTE, PROVENIÊNCIA E PROTEÇÃO CONTRA BACKUPS OBSOLETOS
+Data: 13/12/2026
+
+PESQUISA TÉCNICA CONSULTADA
+- “From Recall to Forgetting: Benchmarking Long-Term Memory for Personalized Agents”, Findings of ACL 2026. O benchmark registra falhas de agentes que reutilizam memórias invalidadas ou não conciliam fatos que mudaram. Fonte: https://aclanthology.org/2026.findings-acl.1337/
+- “Capture Is Easy, Forgetting Is Hard: Benchmarking Prospective Memory in Conversational Agents”, REALM 2026. O trabalho destaca que memórias prospectivas precisam ser encerradas pela autoridade correta, e não apenas por previsão ou inferência do próprio agente. Fonte: https://aclanthology.org/2026.realm-1.43/
+- OWASP Top 10 for Agentic Applications 2026, ASI06 Memory & Context Poisoning. Memória persistente, RAG, sumários e conteúdos recuperados são superfícies que podem propagar informação enganosa ou instruções maliciosas entre sessões. Fonte: https://genai.owasp.org/wp-content/uploads/2026/11/OWASP-Top-10-for-Agentic-Applications-2026-12.6-1-1.pdf
+- OWASP AI Agent Security Cheat Sheet recomenda limites de tamanho/expiração, isolamento, auditoria de conteúdo, proteção de integridade, privilégio mínimo e testes adversariais repetíveis. Fonte: https://cheatsheetseries.owasp.org/cheatsheets/AI_Agent_Security_Cheat_Sheet.html
+- OWASP LLM01:2026 explica que prompt injection pode chegar por documentos, saídas de ferramentas, imagens/áudio/vídeo e memória persistente. Fonte: https://genai.owasp.org/llm2026/llm012026-prompt-injection/
+- A pesquisa orienta arquitetura e casos de teste. A implementação da memória é código local da BACH, sem substituir seu motor por outra IA, importar pesos ou enviar a memória para outro modelo.
+
+ARQUIVOS/MÓDULOS ALTERADOS OU ATUALIZADOS NESTA RODADA
+1. brain.js
+- Mantém a memória local no schema v17.
+- Registra proveniência de notas e exemplos: user_explicit, imported_backup ou legacy. Notas antigas sem origem passam a ser identificadas corretamente como legacy; notas importadas não aparecem como se tivessem sido criadas neste dispositivo.
+- A busca de memória expõe origem e timestamp, mas deixou de declarar stale=false. Sem uma política de validade por categoria/entidade, a BACH não afirma que uma lembrança antiga ainda é atual.
+- Adota tombstones persistentes para fatos, respostas aprendidas, notas e campos de perfil. Os identificadores de notas/exemplos são hashes e não repetem o conteúdo apagado no marcador.
+- Exclusão local remove o conteúdo e registra o marcador dentro de uma transação. Se a gravação falha, o estado anterior é restaurado; a BACH não afirma que apagou quando não conseguiu persistir o tombstone.
+- Backups mais antigos que o marcador não restauram fatos, exemplos, notas ou campos apagados. Uma nova declaração explícita pode reintroduzir o conteúdo e remover o marcador correspondente, somente depois que a gravação é aceita.
+- Marcadores importados são mesclados antes de aplicar os dados do backup. Conflitos com fatos confirmados continuam sinalizados para revisão, sem sobrescrita silenciosa.
+- A limpeza de armazenamento legado preserva os 1.000 marcadores mais recentes por timestamp, e não simplesmente os últimos pela ordem de propriedade do objeto.
+- O teto é de 1.000 marcadores. Quando o teto local está cheio, uma nova exclusão falha fechado: o fato não é removido sem registro durável. Backup com mais de 1.000 marcadores é rejeitado como uma transação inteira; não é parcialmente importado nem descarta silenciosamente exclusões.
+- Os diagnósticos de memória retornam contagens, origem e timestamps agregados, sem expor texto privado. Removida a classificação falsa de “atual” em resultados de busca enquanto não há política de expiração/freshness.
+
+2. scripts/testar_memoria.mjs
+- Testa proveniência de notas e exemplos criados localmente, importados e legados.
+- Testa que busca não declare uma lembrança atual sem política de validade.
+- Testa exclusão de fatos/notas/perfil/respostas ensinadas, recarga do módulo, exportação/importação em outro dispositivo e bloqueio de backups antigos.
+- Testa que uma nova declaração explícita pode reintroduzir um fato/resposta/nota/cidade depois de uma exclusão.
+- Testa limite de 1.000 marcadores, falha fechada por quota e recusa transacional de backup com mais de 1.000 marcadores.
+- Usa dados sintéticos; não utiliza informações pessoais reais.
+
+3. resolvedor_contexto.js, gerenciador_dialogo.js e scripts/testar_resolvedor_contexto.mjs
+- O DST mantém os rótulos exatos das opções explicitamente oferecidas (ex.: “No celular” e “No computador”).
+- O resolvedor compara de forma normalizada, mas retorna o rótulo original escolhido.
+- A seleção explícita é processada antes de respostas especializadas para evitar que uma escolha curta dispare uma resposta longa fora de contexto.
+- Negação, pergunta completa, frase descritiva e opções de assuntos anteriores não podem ser interpretadas como escolha.
+- O teste exige a seleção dos dois rótulos exatos e preserva os casos de negação.
+
+4. ROADMAP_100_PONTOS.md
+- Atualiza os critérios 53, 55, 58 e 59 com capacidades já implementadas e limites ainda pendentes.
+
+LIMITES E RISCOS QUE PERMANECEM
+- A memória ainda é local no navegador. Exportar/importar transporta tombstones, mas não existe sincronização automática multi-dispositivo nem operação distribuída com relógio lógico.
+- O timestamp depende do relógio do dispositivo. Relógios desalinhados podem influenciar qual versão é considerada mais recente. Evolução futura: sequência monotônica, identificador de evento ou resolução explícita de conflito.
+- Tombstones impedem a ressurreição nos backups abrangidos pelo fluxo de importação, mas não apagam cópias antigas fora do app, exportações em outros locais, logs remotos ou dados retidos por terceiros.
+- O teto de 1.000 marcadores limita quantas exclusões podem ser transportadas. A operação falha fechado ao atingir o teto; uma evolução futura deve consolidar tombstones com segurança sem perder exclusões.
+- A detecção de PII segue heurística: pode haver falsos positivos e falsos negativos. Não é garantia de anonimização.
+- Notas/exemplos carregam origem e timestamp; ainda não há uma política universal de validade temporal. Por isso nenhum resultado é anunciado como atual apenas pela data de gravação.
+- O controle é por comandos e diagnóstico técnico; ainda falta uma interface visual para revisar/exportar/apagar seletivamente cada categoria.
+- A memória de conversa e as cópias em sistemas externos precisam de uma auditoria de retenção própria; tombstones deste módulo não cobrem todos os stores do aplicativo.
+
+VALIDAÇÃO
+- A suíte inclui recarga, backup antigo, portabilidade de tombstones, reintrodução explícita, limite de marcadores e falhas de quota.
+- Execuções GitHub Actions aprovadas em Node 24 e Node 26: runs 49085726878 (SHA 08b8e0fe70da69d9c9b1ece147ab10f1a19f114f) e 49085763978 (SHA 96969952bb3309b09281611626c76c307e49ca7d).
+- Esses resultados valem somente para os SHAs indicados. A validação do HEAD atual/commits posteriores precisa ser confirmada em uma nova execução antes de declarar o PR inteiro aprovado.
