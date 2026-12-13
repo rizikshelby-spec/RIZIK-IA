@@ -616,3 +616,8 @@ ARQUIVOS ALTERADOS
 VALIDAÇÃO PENDENTE
 - Aguardar CI; teste unitário não valida o carregamento do CDN/worker PDF.js no Safari/iOS.
 - Reproduzir manualmente vídeos de diferentes origens; não prometer player universal.
+
+
+CORREÇÃO ADICIONAL — TESTE DE PDF
+- A primeira execução do novo teste detectou que a função extraída ainda preservava barras invertidas duplicadas; corrigi o escape no código-fonte para produzir quebras de linha reais.
+- O CI foi reacionado para validar o caso com teste automatizado. Não considerar aprovado até a execução terminar com sucesso.
