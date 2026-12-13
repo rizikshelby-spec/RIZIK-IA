@@ -248,7 +248,7 @@ textarea#entrada{flex:1;min-width:0;min-height:38px;padding:8px 8px;border:0;bor
   <div class="fwrap">
     <button id="mais" aria-label="Mais opções">+</button>
     <button id="colarCodigo" type="button" aria-label="Colar código da área de transferência" title="Ler código copiado">📋</button>
-    <textarea id="entrada" rows="1" enterkeyhint="enter" placeholder="Pergunte qualquer coisa ou /ajuda..." autocomplete="off"></textarea>
+    <textarea id="entrada" rows="1" enterkeyhint="enter" placeholder="Pergunte qualquer coisa..." autocomplete="off"></textarea>
     <button id="mic" aria-label="Falar">🎤</button>
     <button id="enviar" aria-label="Enviar">↑</button>
   </div>
@@ -512,7 +512,7 @@ const BuscadorMidiaGithub = mMidia?.BuscadorMidiaGithub || { handle: async () =>
 const FusaoEstilo = mFusao.FusaoEstilo || {
   SUGESTOES_INICIAIS: [
     { icon: "✈️", titulo: "Plano de viagem", prompt: "Faz um plano completo para viajar para Campos do Jordão" },
-    { icon: "💻", titulo: "Criar um app", prompt: "/app pomodoro" },
+    { icon: "💻", titulo: "Criar um app", prompt: "Crie um app de pomodoro" },
     { icon: "🔧", titulo: "Resolver problema", prompt: "Pneu da moto furou, o que fazer?" },
     { icon: "🧠", titulo: "Analisar escolha", prompt: "Prós e contras de estudar programação pelo celular" }
   ],
@@ -2393,7 +2393,7 @@ async function rotear(texto) {
     }
   }
 
-  if (/^\/ajuda\b/i.test(cmd)) { ultimoTema = null; Mente.limparTema?.(); falar(EditorADM.ajudaComandos(modoCriador), "bot", "⌨️ comandos"); return; }
+  
   if (/^\/estado_dialogo\b/i.test(cmd)) { falar(GerenciadorDialogo.descreverEstado(), "bot", "🧭 estado DST", true); return; }
 
   GerenciadorDialogo.atualizarComEntradaUsuario?.(texto);
@@ -2794,8 +2794,8 @@ async function rotear(texto) {
 
   if (/^\/[a-z0-9_-]+/i.test(texto.trim())) {
     const tok = texto.trim().split(/\s+/)[0].toLowerCase();
-    if (/^\/(juda|ajud|ajda|ajdua|ajuda+)$/.test(tok)) { falar("💡 Você digitou `" + tok + "` — abri o `/ajuda` pra você:\n\n" + EditorADM.ajudaComandos(modoCriador), "bot", "⌨️ comandos"); return; }
-    const msgCmd = "⌨️ Não reconheci o comando `" + tok + "`. Digite `/ajuda` para ver todos os comandos.";
+    
+    const msgCmd = "Não reconheci essa instrução. Pode escrever o que deseja fazer em linguagem natural.";
     registrarErroPublico("comando-invalido", texto, msgCmd, "comando / desconhecido");
     falar(msgCmd, "bot", "⌨️ comandos"); return;
   }
@@ -2803,7 +2803,7 @@ async function rotear(texto) {
   if (Mente.pergunta(texto) || parecePerguntaGeral(texto, tn)) {
     if (Fatos.sobreVoce(texto)) {
       ultimoTema = null; Mente.limparTema?.();
-      falar("Sou a BACH AI 🧠! Pode me perguntar de outro jeito ou digitar `/ajuda` para ver tudo que sei fazer.", "bot", "🧠 sobre mim");
+      falar("Sou a BACH AI 🧠! Pode me perguntar diretamente o que deseja saber ou fazer.", "bot", "🧠 sobre mim");
       return;
     }
     const tm = Mente.tema(texto) || tn;
