@@ -124,13 +124,26 @@ function normalizarModelo(entrada) {
     return { id, esquerda, direita, frequencia };
   });
 
-  const modelo = {
+  const vocabSize = Number(bruto.vocabSize);
+  if (!Number.isInteger(vocabSize) || vocabSize !== FIRST_MERGE_ID + merges.length) {
+    throw new Error("Tamanho do vocabulário não corresponde à lista de merges.");
+  }
+  let esperado = FIRST_MERGE_ID;
+  for (const merge of merges) {
+    if (merge.id !== esperado ||
+        merge.esquerda < 0 || merge.direita < 0 ||
+        merge.esquerda >= esperado || merge.direita >= esperado ||
+        (merge.esquerda >= BPE_SPECIAL.PAD && merge.esquerda <= BPE_SPECIAL.EOS) ||
+        (merge.direita >= BPE_SPECIAL.PAD && merge.direita <= BPE_SPECIAL.EOS)) {
+      throw new Error("Merge BPE inválido ou fora de ordem.");
+    }
+    esperado++;
+  }
+  return {
     version: BPE_VERSION,
-    vocabSize: Number(bruto.vocabSize),
+    vocabSize,
     merges
   };
-  construirTabelaBytes(modelo);
-  return modelo;
 }
 
 export function treinarBPE(corpus, opcoes = {}) {
@@ -153,8 +166,6 @@ export function treinarBPE(corpus, opcoes = {}) {
   if (!totalBytes) throw new Error("O corpus está vazio.");
 
   const merges = [];
-  const tabelaBytes = new Array(BYTE_VOCAB);
-  for (let i = 0; i < BYTE_VOCAB; i++) tabelaBytes[i] = Uint8Array.of(i);
 
   while (FIRST_MERGE_ID + merges.length < cfg.maxVocab) {
     const pares = contarPares(sequencias);
@@ -177,8 +188,6 @@ export function treinarBPE(corpus, opcoes = {}) {
       direita: melhor.direita,
       frequencia: melhor.frequencia
     });
-    tabelaBytes[id] = concatenarBytes(tabelaBytes[melhor.esquerda], tabelaBytes[melhor.direita]);
-
     for (let i = 0; i < sequencias.length; i++) {
       sequencias[i] = substituirPar(
         sequencias[i],
