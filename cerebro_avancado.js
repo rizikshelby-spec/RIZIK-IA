@@ -1,6 +1,9 @@
+
 /* BACH AI 7.9 — CÉREBRO AVANÇADO TURBINADO (Diálogo Contínuo, Raciocínio Cognitivo, Código, Mídias & GitHub)
  * - Integrado ao módulo #51 (raciocinio_ia.js) para análises profundas estilo ChatGPT + Claude.
  * - Multiplica receitas, fusos, comparações, escrita criativa e conhecimento prático sem remover nada da base.
+ * - Senhas usam crypto.getRandomValues sem fallback inseguro.
+ * - Dados externos e memória do exemplo passam por validação e limites.
  */
 
 import { AutoGuard } from "./autoguard.js?v=78";
@@ -88,15 +91,22 @@ function ehEntradaSensivel(texto) {
 function senhaRapida(n = 14) {
   const tam = Math.min(64, Math.max(8, Number(n) || 14));
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*_-+=";
-  let out = "";
-  for (let i = 0; i < tam; i++) {
-    let idx = Math.floor(Math.random() * chars.length);
-    if (typeof crypto !== "undefined" && crypto.getRandomValues) {
-      const a = new Uint32Array(1); crypto.getRandomValues(a); idx = a[0] % chars.length;
-    }
-    out += chars[idx];
+  // Não usa Math.random como fonte de entropia para senhas.
+  if (typeof crypto === "undefined" || typeof crypto.getRandomValues !== "function") {
+    return "⚠️ Este navegador não oferece geração criptograficamente segura. Atualize o navegador ou use um gerenciador de senhas confiável.";
   }
-  return "🔐 **Senha forte gerada (" + tam + " caracteres):**\n\n`" + out + "`\n\nℹ️ Gerada localmente no seu aparelho (não salvo senhas).";
+  let out = "";
+  const limite = Math.floor(0x100000000 / chars.length) * chars.length;
+  while (out.length < tam) {
+    const lote = new Uint32Array(Math.max(16, tam - out.length));
+    crypto.getRandomValues(lote);
+    for (const valor of lote) {
+      if (valor >= limite) continue;
+      out += chars[valor % chars.length];
+      if (out.length >= tam) break;
+    }
+  }
+  return "🔐 **Senha forte gerada (" + tam + " caracteres):**\n\n`" + out + "`\n\nℹ️ Gerada localmente no seu aparelho. Não é armazenada pela BACH.";
 }
 
 async function fetchJson(url, ms = 9000) {
@@ -404,17 +414,35 @@ button{padding:10px 16px;border:0;border-radius:20px;background:#8b7cf6;color:#f
 <script>
 const K = "minha_ia_mem_v1";
 let aprendidas = [];
-try { aprendidas = JSON.parse(localStorage.getItem(K) || "[]"); } catch {}
-const norm = s => s.toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").trim();
+try {
+  const salvo = JSON.parse(localStorage.getItem(K) || "[]");
+  if (Array.isArray(salvo)) aprendidas = salvo.filter(x =>
+    x && typeof x.q === "string" && x.q.trim() &&
+    typeof x.a === "string" && x.a.trim()
+  ).slice(-200);
+} catch {
+  // Não apaga o conteúdo inválido automaticamente.
+  console.warn("Memória local inválida; conteúdo preservado.");
+}
+const norm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").trim();
 function responder(txt) {
   const m = txt.match(/^ensine:\\s*(.+?)\\s*=>\\s*(.+)$/i);
   if (m) {
-    aprendidas.push({ q: norm(m[1]), a: m[2].trim() });
-    try { localStorage.setItem(K, JSON.stringify(aprendidas)); } catch {}
+    const pergunta = norm(m[1]);
+    const resposta = m[2].trim().slice(0, 2000);
+    if (!pergunta || !resposta) return "Não consegui salvar: pergunta e resposta precisam ter conteúdo.";
+    const anterior = aprendidas.filter(x => x.q !== pergunta);
+    const nova = [...anterior, { q: pergunta.slice(0, 180), a: resposta }].slice(-200);
+    try {
+      localStorage.setItem(K, JSON.stringify(nova));
+      aprendidas = nova;
+    } catch {
+      return "Não consegui salvar na memória local (talvez falte espaço ou permissão). Não apaguei seus registros.";
+    }
     return "Aprendi! Pode perguntar '" + m[1].trim() + "' agora.";
   }
   const n = norm(txt);
-  const achou = aprendidas.find(x => n.includes(x.q));
+  const achou = aprendidas.find(x => x.q && (n === x.q || n.includes(x.q)));
   if (achou) return achou.a;
   if (/^(oi|ola|bom dia|boa tarde|boa noite)/.test(n)) return "Olá! Já estou funcionando. Me ensine algo com: ensine: pergunta => resposta";
   if (/horas?/.test(n)) return "Agora são " + new Date().toLocaleTimeString("pt-BR");
@@ -796,9 +824,13 @@ function extrairUltimoCodigoDoHistorico(history) {
 }
 
 async function buscarSeriesTVMaze(termo) {
-  const arr = await fetchJson("https://api.tvmaze.com/search/shows?q=" + encodeURIComponent(termo), 8000);
+  const consulta = String(termo || "").trim().slice(0, 100);
+  if (consulta.length < 2) return null;
+  const arr = await fetchJson("https://api.tvmaze.com/search/shows?q=" + encodeURIComponent(consulta), 8000);
   if (!Array.isArray(arr) || !arr.length) return null;
-  return { texto: "📺 **Séries encontradas para “" + termo + "”:**\n\n" + arr.slice(0, 6).map((x, i) => (i + 1) + ". " + x.show.name + (x.show.premiered ? " (" + x.show.premiered.slice(0, 4) + ")" : "")).join("\n"), origem: "📺 catálogo de séries" };
+  const validos = arr.filter(x => x && x.show && typeof x.show.name === "string" && x.show.name.trim());
+  if (!validos.length) return null;
+  return { texto: "📺 **Séries encontradas para “" + consulta + "”:**\n\n" + validos.slice(0, 6).map((x, i) => (i + 1) + ". " + x.show.name.trim().slice(0, 120) + (typeof x.show.premiered === "string" && /^\d{4}/.test(x.show.premiered) ? " (" + x.show.premiered.slice(0, 4) + ")" : "")).join("\n"), origem: "📺 catálogo de séries" };
 }
 
 const TODOS_TEMAS = ["bach", "esmeralda", "terracota", "roxo", "vermelho", "azul", "verde", "rosa", "dourado", "neon"];
