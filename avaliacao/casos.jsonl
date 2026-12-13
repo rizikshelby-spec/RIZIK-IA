@@ -28,3 +28,4 @@
 {"id":"pt-003","category":"portugues","prompt":"Corrija a frase e explique a concordância: 'As crianças brinca no parque.'","rubric":"As crianças brincam no parque; verbo concorda com sujeito plural."}
 {"id":"pt-004","category":"portugues","prompt":"Explique a diferença entre 'mas' e 'mais' e dê um exemplo de cada.","rubric":"Mas indica oposição; mais indica quantidade ou intensidade."}
 {"id":"pt-005","category":"portugues","prompt":"Explique a diferença entre 'por que' em uma pergunta e 'porque' em uma resposta.","rubric":"Por que introduz pergunta; porque introduz explicação ou causa."}
+{"id":"pt-006","category":"portugues","prompt":"Explique a diferença entre substantivo e adjetivo e dê um exemplo de cada.","rubric":"Substantivo nomeia seres, objetos ou ideias; adjetivo caracteriza o substantivo."}
