@@ -1161,6 +1161,9 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   }
 
   let queryFinalWeb = pedidoSitesAdultos ? "sites adultos +18" : (info.webQuery || assunto);
+  if (querFilmeAtual && /\b(filme|filmes|cinema|streaming)\b/.test(qn) && !/\b20\d{2}\b/.test(queryFinalWeb)) {
+    queryFinalWeb += " " + anoAtual;
+  }
   if (info.ehListaOuRank && /\b(musica|musicas|funk|sertanejo|rap|pop|rock)\b/.test(qn) && !/\b(o que e|historia|origem)\b/.test(qn)) {
     if (/\bfunk\b/.test(qn)) queryFinalWeb = "funk brasileiro mais tocadas mundo spotify billboard " + anoAtual;
     else if (/\b(rank|ranking|parada|top)\b/.test(qn) && /\b(brasil|brasileira|nacional)\b/.test(qn)) queryFinalWeb = "top musicas mais tocadas brasil spotify billboard " + anoAtual;
