@@ -24,7 +24,7 @@ const saidaComparacao = RaciocinioIA.processar(
 );
 assert.ok(saidaComparacao?.texto);
 assert.match(saidaComparacao.texto, /não vou declarar um vencedor/i);
-assert.match(saidaComparacao.texto, /baixo custo/i);
+assert.match(saidaComparacao.texto, /custo zero|econômico/i);
 
 const diagnostico = RaciocinioIA.analisarIntencaoProfunda(
   "meu celular está lento e travando"
@@ -38,7 +38,7 @@ const plano = RaciocinioIA.analisarIntencaoProfunda(
 assert.equal(plano?.tipo, "planejamento");
 assert.ok(plano.restricoes.includes("iniciante"));
 
-assert.match(saidaComparacao.texto, /dados suficientes/i);
+assert.match(saidaComparacao.texto, /só os nomes das opções não bastam/i);
 
 const fence = String.fromCharCode(96).repeat(3);
 const bruto = "Com certeza! Aqui vai uma resposta!!\n\n" + fence + "js\nconst exemplo = 1;\n" + fence + "\n\nTexto final.";
