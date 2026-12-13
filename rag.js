@@ -79,19 +79,46 @@ function neuralQueryVector(query,model){
  const norm=Math.sqrt(out.reduce((sum,v)=>sum+v*v,0));
  return norm?out.map(v=>v/norm):null;
 }
+const retrievalCache=new WeakMap();
+function getSearchCache(data){
+ let cached=retrievalCache.get(data);if(cached)return cached;
+ const postings=new Map();
+ const docs=data.documents.map((doc,index)=>{
+  const freq=new Map();for(const term of doc.terms||[])freq.set(term,(freq.get(term)||0)+1);
+  for(const [term,tf] of freq){let list=postings.get(term);if(!list){list=[];postings.set(term,list);}list.push({index,tf});}
+  return {doc,vector:doc.vector||{},neural:doc.neural_vector||[]};
+ });
+ cached={docs,postings};retrievalCache.set(data,cached);return cached;
+}
 function searchIndex(data,query,options={}){
  const terms=tokens(query);if(!terms.length)return [];
- const docs=data.documents,df=data.document_frequency||{},N=docs.length,k1=Number(data.k1)||1.5,b=Number(data.b)||0.75,avg=Number(data.average_length)||1;
- const unique=[...new Set(terms)],qVector=data.schema_version>=2?queryVector(query,data):null,nVector=(data.schema_version===3||data.schema_version===4)?neuralQueryVector(query,data.embedding_model):null,results=[];
- for(const doc of docs){
-  const freq=new Map();for(const t of doc.terms||[])freq.set(t,(freq.get(t)||0)+1);
-  let bm25=0;
-  for(const term of unique){const f=freq.get(term)||0;if(!f)continue;const n=Number(df[term])||0,idf=Math.log(1+(N-n+0.5)/(n+0.5));bm25+=idf*(f*(k1+1))/(f+k1*(1-b+b*(Number(doc.length)||1)/avg));}
-  let cosine=0;if(qVector&&doc.vector)for(const [key,value] of qVector)cosine+=value*(Number(doc.vector[key])||0);
-  let neural=0;if(nVector&&Array.isArray(doc.neural_vector)){const scale=data.schema_version===4?127:1;for(let i=0;i<Math.min(nVector.length,doc.neural_vector.length);i++)neural+=nVector[i]*((Number(doc.neural_vector[i])||0)/scale);}
-  if(bm25>0||cosine>0||neural>0)results.push({bm25,cosine,neural,doc});
+ const unique=[...new Set(terms)],{docs,postings}=getSearchCache(data);
+ const df=data.document_frequency||{},N=docs.length,k1=Number(data.k1)||1.5,b=Number(data.b)||0.75,avg=Number(data.average_length)||1;
+ const bm25Scores=new Map();
+ for(const term of unique){
+  const list=postings.get(term);if(!list)continue;
+  const n=Number(df[term])||0,idf=Math.log(1+(N-n+0.5)/(n+0.5));
+  for(const item of list){
+   const length=Number(docs[item.index].doc.length)||1;
+   const score=idf*(item.tf*(k1+1))/(item.tf+k1*(1-b+b*length/avg));
+   bm25Scores.set(item.index,(bm25Scores.get(item.index)||0)+score);
+  }
  }
- const maxBM25=Math.max(0,...results.map(x=>x.bm25));
+ const qVector=data.schema_version>=2?queryVector(query,data):null;
+ const nVector=(data.schema_version===3||data.schema_version===4)?neuralQueryVector(query,data.embedding_model):null;
+ const results=[];let maxBM25=0;
+ for(const value of bm25Scores.values())if(value>maxBM25)maxBM25=value;
+ for(let index=0;index<docs.length;index++){
+  const entry=docs[index];let cosine=0;
+  if(qVector)for(const [key,value] of qVector)cosine+=value*(Number(entry.vector[key])||0);
+  let neural=0;
+  if(nVector&&Array.isArray(entry.neural)){
+   const scale=data.schema_version===4?127:1;
+   for(let i=0;i<Math.min(nVector.length,entry.neural.length);i++)neural+=nVector[i]*((Number(entry.neural[i])||0)/scale);
+  }
+  const bm25=bm25Scores.get(index)||0;
+  if(bm25>0||cosine>0||neural>0)results.push({bm25,cosine,neural,doc:entry.doc});
+ }
  const score=x=>(data.schema_version===3||data.schema_version===4)?0.50*x.neural+0.25*x.cosine+0.25*(maxBM25?x.bm25/maxBM25:0):data.schema_version===2?0.58*x.cosine+0.42*(maxBM25?x.bm25/maxBM25:0):x.bm25;
  results.sort((a,b)=>score(b)-score(a));
  return results.slice(0,Math.max(1,Math.min(10,Number(options.limit)||5))).map(x=>({
