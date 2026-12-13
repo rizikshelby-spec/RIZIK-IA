@@ -26,8 +26,19 @@ async function load(options={}){
  if(!indexPromise||options.reload)indexPromise=fetch(url,{cache:options.reload?"no-store":"default"}).then(r=>{if(!r.ok)throw new Error("Índice de conhecimento BACH não encontrado.");return r.json();}).then(data=>{
   const validV1=data.schema_version===1&&data.algorithm==="bm25-local-v1";
   const validV2=data.schema_version===2&&data.algorithm==="bm25-hash-vector-v1"&&data.vectorizer==="word-char-ngram-fnv1a-tfidf-v1";
-  const validV3=data.schema_version===3&&data.algorithm==="bm25-neural-hash-hybrid-v1"&&data.vectorizer==="word-char-ngram-fnv1a-tfidf-v1"&&data.embedding_model?.algorithm==="bach-skipgram-negative-sampling-v1"&&Array.isArray(data.embedding_model.vocabulary)&&Array.isArray(data.embedding_model.vectors);
-  if((!validV1&&!validV2&&!validV3)||!Array.isArray(data.documents))throw new Error("Formato do índice RAG incompatível.");return data;
+  const model=data.embedding_model;
+  const dim=Number(model?.dimension);
+  const validEmbedding=!!model&&model.algorithm==="bach-skipgram-negative-sampling-v1"&&
+   Number.isInteger(dim)&&dim>0&&dim<=512&&Array.isArray(model.vocabulary)&&
+   Array.isArray(model.vectors)&&model.vocabulary.length===model.vectors.length&&
+   model.vocabulary.length>=3&&new Set(model.vocabulary).size===model.vocabulary.length&&
+   model.vocabulary.every(word=>typeof word==="string"&&word.length>0)&&
+   model.vectors.every(row=>Array.isArray(row)&&row.length===dim&&row.every(value=>Number.isFinite(value)));
+  const validV3=data.schema_version===3&&data.algorithm==="bm25-neural-hash-hybrid-v1"&&
+   data.vectorizer==="word-char-ngram-fnv1a-tfidf-v1"&&validEmbedding&&Array.isArray(data.documents)&&
+   data.documents.every(doc=>Array.isArray(doc.neural_vector)&&
+    (doc.neural_vector.length===0||(doc.neural_vector.length===dim&&doc.neural_vector.every(value=>Number.isFinite(value)))));
+  if((!validV1&&!validV2&&!validV3)||!Array.isArray(data.documents))throw new Error("Formato do índice RAG incompatível ou embeddings com dimensões inválidas.");return data;
  }).catch(err=>{indexPromise=null;throw err;});
  return indexPromise;
 }
