@@ -1,0 +1,102 @@
+import assert from "node:assert/strict";
+import {
+  avaliarRAG
+} from "../avaliacao_rag.mjs";
+
+const casos = [
+  { query: "bateria moto multimetro", relevantes: ["moto-bateria.txt"] },
+  { query: "calibracao confianca rede neural", relevantes: ["calibracao-mlp.md"] },
+  { query: "receita bolo chocolate", relevantes: ["bolo-chocolate.txt"] }
+];
+const retrieverFixo = (query, k) => {
+  const mapa = {
+    "bateria moto multimetro": [
+      { arquivo: "moto-bateria.txt" },
+      { arquivo: "bolo-chocolate.txt" }
+    ],
+    "calibracao confianca rede neural": [
+      { arquivo: "calibracao-mlp.md" },
+      { arquivo: "moto-bateria.txt" }
+    ],
+    "receita bolo chocolate": [
+      { arquivo: "bolo-chocolate.txt" }
+    ]
+  };
+  return mapa[query].slice(0, k);
+};
+const metricas = avaliarRAG(casos, retrieverFixo, { k: 2 });
+assert.equal(metricas.metricScope, "retrieval_only");
+assert.equal(metricas.total, 3);
+assert.equal(metricas.coverage, 1);
+assert.equal(metricas.precisionAtK, 0.5);
+assert.equal(metricas.recallAtK, 1);
+assert.equal(metricas.mrr, 1);
+assert.equal(metricas.ndcgAtK, 1);
+assert.equal(metricas.retrievalErrors, 0);
+
+const ordemErrada = avaliarRAG([
+  { query: "q", relevantes: ["alvo"] }
+], () => [{ arquivo: "ruido" }, { arquivo: "alvo" }], { k: 2 });
+assert.equal(ordemErrada.recallAtK, 1);
+assert.equal(ordemErrada.mrr, 0.5);
+assert.ok(ordemErrada.ndcgAtK < 1);
+
+const falha = avaliarRAG([
+  { query: "falha", relevantes: ["documento"] }
+], () => { throw new Error("storage unavailable"); });
+assert.equal(falha.retrievalErrors, 1);
+assert.equal(falha.coverage, 0);
+assert.equal(falha.recallAtK, 0);
+assert.match(falha.perCase[0].error, /storage unavailable/);
+
+assert.throws(() => avaliarRAG([], () => []), /ao menos um caso/);
+assert.throws(() => avaliarRAG(casos, () => [], { k: 0 }), /k deve ficar/);
+assert.throws(() => avaliarRAG([{ query: "q", relevantes: [] }], () => []), /ao menos um documento/);
+assert.throws(() => avaliarRAG([{ query: "", relevantes: ["x"] }], () => []), /Consulta inválida/);
+
+function criarStorage(seed) {
+  const map = new Map(Object.entries(seed));
+  return {
+    getItem: key => map.has(key) ? map.get(key) : null,
+    setItem: (key, value) => map.set(key, String(value)),
+    removeItem: key => map.delete(key),
+    clear: () => map.clear(),
+    key: index => [...map.keys()][index] ?? null,
+    get length() { return map.size; }
+  };
+}
+
+const arquivos = [
+  {
+    id: "1", nome: "moto-bateria.txt", pasta: "Mecânica", tipo: "texto",
+    texto: "Para testar a bateria da moto, use um multímetro e confira a tensão nos polos. Uma bateria fraca pode causar dificuldade de partida.",
+    resumo: "", tamanho: 135, em: 1
+  },
+  {
+    id: "2", nome: "calibracao-mlp.md", pasta: "IA", tipo: "texto",
+    texto: "A calibracao de confianca da rede neural MLP usa temperature scaling em dados de validacao separados. ECE e Brier medem aspectos diferentes da confiabilidade.",
+    resumo: "", tamanho: 150, em: 2
+  },
+  {
+    id: "3", nome: "bolo-chocolate.txt", pasta: "Culinária", tipo: "texto",
+    texto: "Receita de bolo de chocolate: misture farinha, ovos, leite, açúcar e cacau. Asse até ficar firme.",
+    resumo: "", tamanho: 95, em: 3
+  }
+];
+globalThis.localStorage = criarStorage({ bach_arquivos_v1: JSON.stringify(arquivos) });
+const { Arquivos } = await import("../arquivos.js?test=rag-ranking");
+const casosReais = [
+  { query: "bateria moto multimetro", relevantes: ["moto-bateria.txt"] },
+  { query: "calibracao confianca rede neural", relevantes: ["calibracao-mlp.md"] },
+  { query: "receita bolo chocolate", relevantes: ["bolo-chocolate.txt"] }
+];
+const resultadoReal = avaliarRAG(casosReais, (query, k) => Arquivos.buscarRAG(query, k), { k: 3 });
+assert.equal(resultadoReal.retrievalErrors, 0);
+assert.equal(resultadoReal.coverage, 1, "Cada consulta de teste deve recuperar ao menos um documento relevante.");
+assert.equal(resultadoReal.recallAtK, 1, "BM25 deve recuperar o documento de referência em cada cenário controlado.");
+assert.equal(resultadoReal.mrr, 1, "Documento relevante deve aparecer em primeiro nos cenários limpos.");
+
+const source = await (await import("node:fs")).readFileSync(new URL("../arquivos.js", import.meta.url), "utf8");
+assert.ok(source.includes("function buscarRAG"));
+assert.ok(source.includes("const k1 = 1.4, b = 0.75"));
+console.log("OK: Recall@k, Precision@k, MRR, nDCG, cobertura, falhas e testes BM25 com documentos sintéticos.");
