@@ -2,10 +2,10 @@
  * Alinhado com rede_neural.js?v=78, brain.js?v=78, fatos.js?v=78 e saberes_pro.js?v=78.
  */
 
-import { RedeNeural, INTENCOES } from "./rede_neural.js?v=78";
-import { RizikBrain } from "./brain.js?v=78";
-import { Fatos } from "./fatos.js?v=78";
-import { SaberesPro } from "./saberes_pro.js?v=78";
+import { RedeNeural, INTENCOES } from "./rede_neural.js?v=84";
+import { RizikBrain } from "./brain.js?v=84";
+import { Fatos } from "./fatos.js?v=84";
+import { SaberesPro } from "./saberes_pro.js?v=84";
 
 const K_CLOUD = "bach_cloud_url_v1";
 const DEFAULT_CLOUD_URL = "";
