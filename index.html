@@ -481,7 +481,7 @@ const RizikBrain = mBrain.RizikBrain || { think: () => ({ handled: false }), lea
 const Saber = mSaber.Saber || { urlsEm: () => [], isCode: () => false, lerTexto: t => t, buscarConhecimento: () => null, summarize: () => [], pesquisaProfunda: async () => { throw new Error("saber.js indisponível"); }, lerLink: async () => { throw new Error("saber.js indisponível"); } };
 const Prog = mProg.Prog || { humor: () => null, responder: () => null, desconhecido: () => "Não entendi isso." };
 const Arquivos = mArq.Arquivos || { comando: () => null, salvar: a => ({ nome: a.nome || "arquivo", pasta: a.pasta || "Textos" }), lerMidia: async () => { throw new Error("arquivos.js indisponível"); }, buscarRAG: () => [], obterTextoCompleto: () => null, total: () => 0 };
-const Mente = mMente.Mente || { jogando: () => false, responder: () => null, setTexto: () => {}, setMidia: () => {}, pasta: p => p, pergunta: () => false, tema: () => "", lembrarTema: () => {}, limparTema: () => {}, stats: () => ({}) };
+const Mente = mMente.Mente || { jogando: () => false, responder: () => null, setTexto: () => {}, setMidia: () => {}, pasta: p => p, pergunta: () => false, tema: () => "", lembrarTema: () => {}, limparTema: () => {}, limparContextoPersistente: () => false, stats: () => ({}) };
 const Fatos = mFatos.Fatos || { responder: () => null, sobreMim: () => null, sobreVoce: () => false, enumerar: () => null, resumir: () => null, total: 0 };
 const Conversa = mConv.Conversa || { responder: () => null };
 const Dic = mDic.Dic || { detectar: () => null, consultar: async () => null };
@@ -499,7 +499,7 @@ const ExecutorSandbox = mExec.ExecutorSandbox || { detectarPedido: () => false, 
 const RedeNeural = mNeural.RedeNeural || { comando: () => null, predict: () => ({ intent: "conversa_geral", confidence: 0 }), reinforce: () => false, getStats: () => ({ dim: 384, hidden: 64, classes: 12, epochs: 0, acc: 0, source: "offline", learnedCount: 0 }) };
 const NLUNeural = mNLU.NLUNeural || { decidir: () => null, marcarFalha: () => {}, registrarSucessoAposFalha: () => false, enviarParaNuvem: () => {}, comando: () => null };
 const SabedoriaUniversal = mUniv.SabedoriaUniversal || { handle: () => null, corrigirTextoComum: t => t };
-const GerenciadorDialogo = mDST.GerenciadorDialogo || { getEstado: () => ({}), resetar: () => {}, atualizarComEntradaUsuario: () => {}, atualizarComRespostaBot: () => {}, descreverEstado: () => "gerenciador_dialogo.js indisponível" };
+const GerenciadorDialogo = mDST.GerenciadorDialogo || { getEstado: () => ({}), resetar: () => false, atualizarComEntradaUsuario: () => {}, atualizarComRespostaBot: () => {}, descreverEstado: () => "gerenciador_dialogo.js indisponível" };
 const ResolvedorContexto = mRes.ResolvedorContexto || { resolver: () => null };
 const ConstrutorRespostas = mConst.ConstrutorRespostas || { construirEsclarecimento: () => null };
 const AutoReparo = mReparo.AutoReparo || {
@@ -2922,8 +2922,8 @@ async function enviar() {
       falar(texto, "user", "", false, cit);
       const memoria = RizikBrain.think(textoInterno);
       if (memoria?.intent === "memoryCleared") {
-        const menteOk = Mente.limparContextoPersistente?.() !== false;
-        const dialogoOk = GerenciadorDialogo.resetar?.() !== false;
+        const menteOk = Mente.limparContextoPersistente?.() === true;
+        const dialogoOk = GerenciadorDialogo.resetar?.() === true;
         if (!menteOk || !dialogoOk) {
           falar(
             "A memória central foi apagada, mas o navegador não conseguiu salvar a limpeza de todo o contexto auxiliar. Histórico de conversas e arquivos foram preservados. Verifique o armazenamento do navegador e tente limpar o contexto novamente.",
