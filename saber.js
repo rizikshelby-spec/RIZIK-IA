@@ -1009,7 +1009,7 @@ function contarFontesIndependentes(fontes = []) {
     const url = urlPublicaSegura(f?.url);
     if (!url) continue;
     try {
-      const dominio = new URL(url).hostname.toLowerCase().replace(/^www\./, "");
+      const dominio = dominioRegistravel(url);
       // Só conta páginas que realmente contribuíram com conteúdo, não links vazios.
       if (Array.isArray(f.frases) && f.frases.some(x => String(x || "").trim().length >= 35)) {
         dominios.add(dominio);
