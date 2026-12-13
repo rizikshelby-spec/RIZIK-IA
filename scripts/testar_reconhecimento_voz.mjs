@@ -17,7 +17,10 @@ class ReconhecimentoFalso {
     this.startCalls++;
     if (ReconhecimentoFalso.falharNoStart) throw new Error("microfone bloqueado");
   }
-  stop() { this.stopCalls++; }
+  stop() {
+    this.stopCalls++;
+    if (this.endSyncOnStop) this.onend?.();
+  }
   abort() { this.abortCalls++; }
   emitirResultado(...transcricoes) {
     this.onresult?.({
@@ -98,6 +101,14 @@ assert.equal(controlador.toggle().ok, true);
 assert.equal(controlador.getState().state, "stopping");
 terceira.onend?.();
 assert.equal(controlador.getState().active, false);
+
+// Alguns engines disparam onend de forma síncrona durante stop(); a trava deve evitar timer órfão.
+assert.equal(controlador.start().ok, true);
+const sincrona = ReconhecimentoFalso.instancias.at(-1);
+sincrona.endSyncOnStop = true;
+assert.equal(controlador.stop(), true);
+assert.equal(controlador.getState().active, false);
+assert.equal(controlador.getState().state, "idle");
 
 // Callback de interface com erro não pode corromper o controlador.
 const callbackQuebrado = criarControladorReconhecimentoVoz({
