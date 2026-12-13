@@ -11,6 +11,15 @@ on:
       - "sabedoria_universal.js"
       - "programacao.js"
       - ".github/workflows/testar-site-bach.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "bach_cognition.js"
+      - "bach_percepcao.js"
+      - "bach_percepcao_worker.js"
+      - "scripts/testar_site_bach.mjs"
+      - ".github/workflows/testar-site-bach.yml"
   workflow_dispatch:
 
 permissions:
@@ -52,4 +61,33 @@ jobs:
       - name: Instalar Chromium
         run: npx playwright install --with-deps chromium
       - name: Enviar mensagem de teste ao site publicado
+        run: node scripts/testar_site_bach.mjs
+
+  browser-pr-preview:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Baixar a branch da PR
+        uses: actions/checkout@v4
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Instalar Playwright
+        run: npm install --no-save playwright
+      - name: Instalar Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Servir a versão exata da PR
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/bach-preview.log 2>&1 &
+          for tentativa in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/ >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/bach-preview.log
+          exit 1
+      - name: Testar interface, áudio e visão com inferência ONNX real
+        env:
+          BACH_TEST_URL: http://127.0.0.1:4173/
         run: node scripts/testar_site_bach.mjs
