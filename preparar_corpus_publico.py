@@ -145,22 +145,24 @@ def main():
             "subject": item.get("subject", "literatura"),
             "original_publication": item.get("original_publication"),
             "url": url,
-            "license": "Public-Domain-Verified",
+            "license": "Public-Domain-Candidate",
             "access_date": date.today().isoformat(),
-            "training_permission": True,
-            "commercial_use_allowed": True,
-            "legal_reviewed": True,
+            "training_permission": False,
+            "commercial_use_allowed": False,
+            "legal_reviewed": False,
+            "review_status": "pending_human_legal_and_item_review",
             "verification_note": (
                 f"Obra original em português; autor faleceu em {item['author_death_year']}. "
                 "Triagem preliminar pelo art. 41 da Lei brasileira 9.610/1998: "
-                "prazo patrimonial de 70 anos a partir de 1º de janeiro do ano seguinte "
-                "ao falecimento. Conferir edição e eventuais elementos adicionais antes "
-                "de exploração comercial; isto não é parecer jurídico."
+                "prazo patrimonial geral de 70 anos a partir de 1º de janeiro do ano seguinte "
+                "ao falecimento. Coautoria, edição, tradução, notas, ilustrações, elementos "
+                "editoriais e direitos de terceiros ainda exigem revisão humana."
             ),
             "review_note": (
                 "Texto obtido do arquivo UTF-8 do Project Gutenberg; cabeçalho e rodapé "
                 "do eBook foram removidos, mantendo o texto da obra. A declaração do "
-                "Gutenberg de domínio público nos EUA não substitui a análise da lei brasileira."
+                "Gutenberg de domínio público nos EUA não substitui a análise da lei brasileira. "
+                "Fonte bloqueada para treinamento e uso comercial até aprovação humana documentada."
             ),
             "ebook_id": item["ebook_id"],
             "sha256": digest,
