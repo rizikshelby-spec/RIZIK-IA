@@ -863,3 +863,46 @@ PESQUISA COMPLEMENTAR — 13/12/2026
 PRINCÍPIO DA ETAPA
 - Toda melhoria de memória deve preservar proveniência, rastrear conflito, respeitar limites e poder ser revertida em falha de persistência.
 - Nenhuma alteração é considerada aprovada só por parecer melhor: exigir teste de regressão e CI para o commit exato.
+
+
+BACH AI — CLASSIFICAÇÃO SELETIVA E APRENDIZADO CONTROLADO
+Data: 13/12/2026
+
+REFERÊNCIA DE PESQUISA
+- O trabalho ErrorBook-RSI (arXiv:2612.16674, publicado em 10/12/2026) relata que melhorias aparentes em autoalteração podem vir acompanhadas de regressões colaterais. A recomendação prática adotada aqui é separar ganhos candidatos de alterações já incorporadas e exigir uma etapa explícita de validação/aceitação.
+- Os resultados recentes de memória estruturada (LatticeMind e PGMem, EMNLP 2026) reforçam a utilidade de conflitos explícitos, evidência/proveniência e atualização controlada.
+- A BACH não importou pesos, APIs ou inferência de nenhum desses projetos. Foram implementados mecanismos determinísticos em seus módulos próprios.
+
+ARQUIVOS ALTERADOS
+1. rede_neural.js
+- predict() agora informa margem entre as duas maiores classes e entropia da distribuição, além das probabilidades brutas/calibradas.
+- O treinamento de lotes usa embaralhamento determinístico por época com mulberry32, permitindo repetir a mesma sequência de treino a partir do mesmo estado.
+- A inicialização não aplica automaticamente amostras aprendidas/pendentes aos pesos. A fila local continua preservada; o comando explícito /neural treinar é a etapa que inclui as amostras pendentes no treinamento.
+- Nova função registrarAmostra() valida rótulo, tamanho e conteúdo sensível, persiste a amostra na fila e restaura a fila em caso de falha de armazenamento.
+- reinforce(), usado pelo comando explícito /neural ensinar, mantém snapshot de pesos, fila, calibração e timestamp e restaura o estado em falha de persistência.
+- A tela /neural status agora distingue amostras rotuladas na fila de exemplos efetivamente incorporados aos pesos.
+
+2. nlu_neural.js
+- Adiciona avaliarConfiancaPredicao(), com limiar de confiança e margem mínima.
+- Para pesos calibrados, o roteador exige confiança efetiva >=0,78 e margem >=0,12.
+- Sem calibração válida ligada aos pesos atuais, exige confiança bruta >=0,85 e margem >=0,18.
+- Predições fracas, inválidas ou ambíguas retornam ao fluxo geral em vez de disparar automaticamente uma intenção possivelmente errada.
+- A reformulação que resolve uma falha passa a registrar uma amostra rotulada pendente por registrarAmostra(); não ajusta pesos imediatamente. Treino explícito continua disponível.
+
+3. scripts/testar_selecao_nlu.mjs (novo)
+- Testa confiança alta/baixa, margem suficiente/insuficiente, ausência de calibração e entradas inválidas.
+- Testa que uma reformulação bem-sucedida é colocada na fila sem alterar épocas, pesos ou previsões.
+- Testa persistência da fila e bloqueio de exemplos com dados sensíveis ou rótulos inexistentes.
+
+4. .github/workflows/validar-bach.yml
+- Inclui o teste de seleção neural no CI, além do teste de calibração neural já existente.
+
+VALIDAÇÃO E LIMITES
+- A margem é uma heurística de ambiguidade, não uma garantia de probabilidade correta. A calibração por temperatura continua necessária para interpretar scores como probabilidades aproximadas.
+- Limiar conservador pode produzir mais abstenções e encaminhamentos ao motor geral. Isso é intencional quando há dúvida, mas precisa ser avaliado com o holdout por classe.
+- /neural ensinar continua sendo uma ação explícita de treinamento online e invalida a calibração. Não deve ser usado com exemplos duvidosos.
+- /neural treinar incorpora amostras pendentes; a avaliação de treino exibida não substitui métrica de validação ou teste independente.
+- A nova etapa só pode ser considerada aprovada quando o CI do commit exato terminar e as métricas de cobertura/precisão do holdout forem revisadas.
+
+CORREÇÃO DE TESTE
+- Um teste inicial supunha que adicionar dois sinônimos sempre aumentaria o total em dois. Como o catálogo do fixture já estava no limite de 500, o comportamento correto foi substituir entradas antigas e manter o teto. O teste foi corrigido para validar deduplicação e limite, não crescimento impossível acima da capacidade.
