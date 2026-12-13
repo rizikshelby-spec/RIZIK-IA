@@ -83,8 +83,8 @@ try {
   let neuralModel = null;
   // Não consulta a URL de um manifesto sabidamente ausente. A inexistência do
   // diretório é o estado esperado enquanto o modelo ainda não passa no gate.
-  const localManifest = new URL("../artifacts/bach-chat/manifest.json", import.meta.url);
-  if (!existsSync(localManifest)) {
+  const approvedModelManifestExists = existsSync("artifacts/bach-chat/manifest.json");
+  if (!approvedModelManifestExists) {
     neuralModel = { available: false, blocked: true, reason: "Nenhum modelo conversacional aprovado foi publicado." };
   } else {
     try {
