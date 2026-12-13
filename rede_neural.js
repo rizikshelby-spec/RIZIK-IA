@@ -6,9 +6,9 @@
 
 const K_NEURAL_OLD = "bach_neural_local_v2";
 const K_NEURAL = "bach_neural_local_v3";
-import { DIM, HIDDEN, INTENCOES, FEATURE_SPEC, norm, vetorizar, mulberry32 } from "./neural_core.mjs?v=83";
-export { INTENCOES } from "./neural_core.mjs?v=83";
-import { BASE_TREINO } from "./dataset_intencoes.mjs?v=83";
+import { DIM, HIDDEN, INTENCOES, FEATURE_SPEC, norm, vetorizar, mulberry32 } from "./neural_core.mjs?v=84";
+export { INTENCOES } from "./neural_core.mjs?v=84";
+import { BASE_TREINO } from "./dataset_intencoes.mjs?v=84";
 
 function ehEntradaSensivel(texto) {
   const s=String(texto||"").trim();
