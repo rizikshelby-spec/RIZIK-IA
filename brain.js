@@ -990,6 +990,13 @@ function getProfile() {
   };
 }
 
+function contarConflitosMemoria() {
+  // Fonte única para a UI, estatísticas e auditoria. A lista também garante
+  // que só entram conflitos associados a fatos ainda existentes.
+  return listarConflitosMemoria().length +
+    data.examples.filter(item => item.conflict === true).length;
+}
+
 function getStats() {
   return {
     examples: data.examples.length,
@@ -997,8 +1004,7 @@ function getStats() {
     facts: Object.keys(data.facts || {}).length,
     notes: data.notes.length,
     deletionMarkers: Object.keys(data.deletedMemory || {}).length,
-    conflicts: Object.values(data.factMeta || {}).filter(meta => meta?.conflict).length +
-      data.examples.filter(item => item.conflict).length
+    conflicts: contarConflitosMemoria()
   };
 }
 
@@ -1021,8 +1027,7 @@ function getMemoryDiagnostics(agora = Date.now()) {
       examples: data.examples.length,
       notes: data.notes.length,
       synonyms: Object.keys(data.synonyms || {}).length,
-      conflicts: Object.values(data.factMeta || {}).filter(meta => meta?.conflict).length +
-        data.examples.filter(item => item.conflict).length,
+      conflicts: contarConflitosMemoria(),
       deletionMarkers: Object.keys(data.deletedMemory || {}).length
     }),
     deletionsByType: Object.freeze({ ...porTipo }),
