@@ -33,7 +33,8 @@ def main():
         wrapper,(dummy,),str(out),
         input_names=["input_ids"],output_names=["logits"],
         opset_version=17,dynamo=False,
-        do_constant_folding=True
+        do_constant_folding=True,
+        dynamic_axes={"input_ids":{1:"sequence_length"},"logits":{1:"sequence_length"}}
     )
     tok_data=json.loads(Path(args.tokenizer).read_text(encoding="utf-8"))
     tok=ByteBPETokenizer.load(args.tokenizer) if tok_data.get("type")=="byte-bpe-v1" else CharTokenizer.load(args.tokenizer)
@@ -42,7 +43,7 @@ def main():
     meta_path=out.parent/"manifest.json"
     meta=json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {}
     meta.update({
-        "runtime_format":"onnx-static-context-v1",
+        "runtime_format":"onnx-dynamic-context-v1",
         "onnx_file":out.name,
         "onnx_input":"input_ids",
         "onnx_output":"logits",
