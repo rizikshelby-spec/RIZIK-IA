@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
 """Treino conversacional supervisionado do modelo próprio BACH, sem outro modelo."""
 from __future__ import annotations
-import argparse, hashlib, json, math, random
+import argparse, hashlib, json, math, random, unicodedata
 from pathlib import Path
 import torch
 from torch.nn import functional as F
 from motor_generativo import BACHGPT, CharTokenizer
 
+def _normalize_key(value):
+    return " ".join(unicodedata.normalize("NFKC",str(value)).casefold().split())
+
 def load_conversations(path):
     rows=[]
+    seen=set()
     for number,line in enumerate(Path(path).read_text(encoding="utf-8").splitlines(),1):
         if not line.strip(): continue
         try: obj=json.loads(line)
@@ -18,15 +22,27 @@ def load_conversations(path):
         assistant=str(obj.get("assistant","")).strip()
         if not user or not assistant: raise ValueError(f"Linha {number}: informe user e assistant.")
         if len(user)>4000 or len(assistant)>4000: raise ValueError(f"Linha {number}: mensagem excede 4000 caracteres.")
+        key=(_normalize_key(user),_normalize_key(assistant))
+        if key in seen: continue
+        seen.add(key)
         rows.append({"user":user,"assistant":assistant})
     if len(rows)<10: raise ValueError("Adicione pelo menos 10 conversas válidas em formato JSONL.")
     return rows
 
 def split_conversations(rows,seed=20261213):
-    rows=list(rows); random.Random(seed).shuffle(rows)
-    n_test=max(1,round(len(rows)*0.1)); n_val=max(1,round(len(rows)*0.1))
-    if len(rows)-n_test-n_val<1: raise ValueError("Conversas insuficientes para treino/validação/teste.")
-    return rows[:len(rows)-n_test-n_val],rows[len(rows)-n_test-n_val:len(rows)-n_test],rows[len(rows)-n_test:]
+    # Todas as respostas para a mesma pergunta ficam no mesmo conjunto.
+    groups={}
+    for row in rows:
+        groups.setdefault(_normalize_key(row["user"]),[]).append(row)
+    keys=list(groups); random.Random(seed).shuffle(keys)
+    n_test=max(1,round(len(keys)*0.1)); n_val=max(1,round(len(keys)*0.1))
+    n_train=len(keys)-n_test-n_val
+    if n_train<1: raise ValueError("São necessárias pelo menos três perguntas distintas para treino/validação/teste.")
+    train_keys=keys[:n_train]
+    val_keys=keys[n_train:n_train+n_val]
+    test_keys=keys[n_train+n_val:]
+    flatten=lambda selected:[row for key in selected for row in groups[key]]
+    return flatten(train_keys),flatten(val_keys),flatten(test_keys)
 
 def encode_conversation(row,tokenizer,context):
     prefix_ids=tokenizer.encode("Usuário:\n"+row["user"]+"\nBACH:\n")
