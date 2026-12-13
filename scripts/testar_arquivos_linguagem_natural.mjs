@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { Arquivos } from "../arquivos.js";
+import { EditorADM } from "../editor_adm.js";
 
 const lista = Arquivos.comando("mostre meus arquivos");
 assert.match(lista, /Você ainda não tem arquivos|MEUS ARQUIVOS/);
@@ -16,4 +17,12 @@ assert.match(apaga, /Não encontrei o arquivo/);
 const pesquisaPalavra = Arquivos.comando("procure nos meus arquivos por roblox");
 assert.match(pesquisaPalavra, /Não encontrei|Encontrei em/);
 
-console.log("OK: listar, abrir, pesquisar e remover arquivos por linguagem natural.");
+const ajuda = EditorADM.ajudaComandos(false);
+assert.match(ajuda, /Não precisa decorar comandos/);
+assert.doesNotMatch(ajuda, /\\/(?:app|calc|arquivos|ajuda|raciocinio|neural)\\b/i);
+
+const ajudaAdm = EditorADM.ajudaComandos(true);
+assert.match(ajudaAdm, /Área do criador/);
+assert.doesNotMatch(ajudaAdm, /\\/(?:evoluir|admsenha|adm|editar|tudotxt)\\b/i);
+
+console.log("OK: arquivos e guia de ajuda funcionam por linguagem natural, sem exigir comandos com barra.");
