@@ -20,6 +20,8 @@ const BASE = {
   facts: {},
   factMeta: {},
   factHistory: {},
+  deletedMemory: {},
+  profileMeta: {},
   examples: [],
   synonyms: {},
   notes: [],
@@ -157,6 +159,98 @@ function limparHistoricoFatos(history, facts) {
   return out;
 }
 
+function limparExclusoes(src) {
+  const out = {};
+  if (!src || typeof src !== "object" || Array.isArray(src)) return out;
+  const chavesPerfil = new Set(["city", "age", "profession", "workShift", "likes", "dislikes", "projects", "favorites"]);
+  for (const key of Object.keys(src).slice(-1000)) {
+    const item = src[key];
+    if (!item || typeof item !== "object" || Array.isArray(item) ||
+        !Number.isFinite(item.deletedAt) || item.deletedAt <= 0) continue;
+    const tipo = key.split(":")[0];
+    const alvo = key.slice(tipo.length + 1);
+    if (tipo === "fact" && alvo.length <= LIMITES_MEMORIA.chave &&
+        !PROIBIDAS.has(alvo) && !ehChaveSensivel(alvo)) {
+      out[key] = { deletedAt: item.deletedAt, source: ["user_explicit", "imported_backup"].includes(item.source) ? item.source : "user_explicit" };
+    } else if (tipo === "note" && /^[a-f0-9]{8}$/.test(alvo)) {
+      out[key] = { deletedAt: item.deletedAt, source: ["user_explicit", "imported_backup"].includes(item.source) ? item.source : "user_explicit" };
+    } else if (tipo === "profile" && chavesPerfil.has(alvo)) {
+      out[key] = { deletedAt: item.deletedAt, source: ["user_explicit", "imported_backup"].includes(item.source) ? item.source : "user_explicit" };
+    }
+  }
+  return out;
+}
+
+function limparMetaPerfil(src) {
+  const out = {};
+  if (!src || typeof src !== "object" || Array.isArray(src)) return out;
+  const permitidas = /^(city|age|profession|workShift|likes|dislikes|projects|favorites:[a-z0-9_-]{1,40})$/;
+  for (const key of Object.keys(src).slice(0, 100)) {
+    const item = src[key];
+    if (!permitidas.test(key) || !item || typeof item !== "object" || Array.isArray(item)) continue;
+    if (Number.isFinite(item.updatedAt) && item.updatedAt > 0) out[key] = { updatedAt: item.updatedAt };
+  }
+  return out;
+}
+
+function hashNota(texto) {
+  const s = String(texto || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  let hash = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    hash ^= s.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(16).padStart(8, "0");
+}
+
+function exclusaoMaisNova(chave, timestamp = 0) {
+  const marca = data.deletedMemory?.[chave];
+  return Boolean(marca && marca.deletedAt >= (Number.isFinite(timestamp) ? timestamp : 0));
+}
+
+function marcarExclusao(chave, source = "user_explicit") {
+  if (!Object.hasOwn(data.deletedMemory, chave) && Object.keys(data.deletedMemory).length >= 1000) return false;
+  data.deletedMemory[chave] = {
+    deletedAt: Date.now(),
+    source: source === "imported_backup" ? "imported_backup" : "user_explicit"
+  };
+  return true;
+}
+
+function aplicarExclusoesImportadas() {
+  for (const [chave, marca] of Object.entries(data.deletedMemory || {})) {
+    if (chave.startsWith("fact:")) {
+      const fato = chave.slice(5);
+      const atualizado = Number(data.factMeta?.[fato]?.updatedAt) || 0;
+      if (atualizado <= marca.deletedAt) {
+        delete data.facts[fato];
+        delete data.factMeta[fato];
+        delete data.factHistory[fato];
+      }
+      continue;
+    }
+    if (chave.startsWith("note:")) {
+      const hash = chave.slice(5);
+      data.notes = data.notes.filter(n => hashNota(n.text) !== hash || (Number(n.at) || 0) > marca.deletedAt);
+      continue;
+    }
+    if (chave.startsWith("profile:")) {
+      const campo = chave.slice(8);
+      const atualizado = Number(data.profileMeta?.[campo]?.updatedAt) || 0;
+      if (atualizado > marca.deletedAt) continue;
+      if (campo === "favorites") data.profile.favorites = {};
+      else if (campo === "likes" || campo === "dislikes" || campo === "projects") data.profile[campo] = [];
+      else if (["city", "age", "profession", "workShift"].includes(campo)) data.profile[campo] = null;
+      delete data.profileMeta[campo];
+    }
+  }
+}
+
+function permitirImportacao(chave, timestamp = 0) {
+  const marca = data.deletedMemory?.[chave];
+  return !marca || (Number.isFinite(timestamp) && timestamp > marca.deletedAt);
+}
+
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
@@ -172,6 +266,8 @@ function load() {
         facts,
         factMeta: limparMetaFatos(s.factMeta, facts),
         factHistory: limparHistoricoFatos(s.factHistory, facts),
+        deletedMemory: limparExclusoes(s.deletedMemory),
+        profileMeta: limparMetaPerfil(s.profileMeta),
         examples: limparExemplos(s.examples),
         synonyms: limparObjPlano(s.synonyms, 80, LIMITES_MEMORIA.sinonimos),
         notes: limparNotas(s.notes),
@@ -198,6 +294,7 @@ function load() {
 }
 
 let data = load();
+aplicarExclusoesImportadas();
 let pending = null;
 let pendingError = null;
 
@@ -362,10 +459,30 @@ function save() {
 function persistirCampo(objeto, chave, valor) {
   const existia = Object.hasOwn(objeto, chave);
   const anterior = objeto[chave];
+  let marcadorKey = null, metaKey = null;
+  if (objeto === data.profile) {
+    marcadorKey = "profile:" + chave;
+    metaKey = chave;
+  } else if (objeto === data.profile.favorites) {
+    marcadorKey = "profile:favorites";
+    metaKey = "favorites:" + chave;
+  }
+  const marcadorAnterior = marcadorKey ? data.deletedMemory[marcadorKey] : undefined;
+  const metaAnterior = metaKey ? data.profileMeta[metaKey] : undefined;
   objeto[chave] = valor;
+  if (marcadorKey) delete data.deletedMemory[marcadorKey];
+  if (metaKey) data.profileMeta[metaKey] = { updatedAt: Date.now() };
   if (save()) return true;
   if (existia) objeto[chave] = anterior;
   else delete objeto[chave];
+  if (marcadorKey) {
+    if (marcadorAnterior) data.deletedMemory[marcadorKey] = marcadorAnterior;
+    else delete data.deletedMemory[marcadorKey];
+  }
+  if (metaKey) {
+    if (metaAnterior) data.profileMeta[metaKey] = metaAnterior;
+    else delete data.profileMeta[metaKey];
+  }
   return false;
 }
 
@@ -583,6 +700,59 @@ function learnSynonym(from, to) {
   }
   return true;
 }
+function forgetFact(chave) {
+  if (typeof chave !== "string") return false;
+  const key = chave.trim();
+  if (!key || key.length > LIMITES_MEMORIA.chave || PROIBIDAS.has(key) || ehChaveSensivel(key)) return false;
+  return transacaoMemoria(() => {
+    if (!Object.hasOwn(data.facts, key) && !Object.hasOwn(data.deletedMemory, "fact:" + key)) return false;
+    if (!marcarExclusao("fact:" + key)) return false;
+    delete data.facts[key];
+    delete data.factMeta[key];
+    delete data.factHistory[key];
+    return true;
+  });
+}
+
+function forgetNote(texto) {
+  if (typeof texto !== "string") return false;
+  const alvo = normalize(texto);
+  if (!alvo || ehDadoSensivel(texto)) return false;
+  return transacaoMemoria(() => {
+    const encontrados = data.notes.filter(n => normalize(n.text) === alvo);
+    if (!encontrados.length && !Object.hasOwn(data.deletedMemory, "note:" + hashNota(texto))) return false;
+    if (!marcarExclusao("note:" + hashNota(texto))) return false;
+    data.notes = data.notes.filter(n => normalize(n.text) !== alvo);
+    return true;
+  });
+}
+
+function forgetProfileField(campoInformado) {
+  if (typeof campoInformado !== "string") return false;
+  const campo = normalize(campoInformado).trim();
+  if (campo === "nome") return forgetFact("userName");
+  const aliases = {
+    cidade: "city", "localizacao": "city",
+    idade: "age",
+    profissao: "profession", trabalho: "profession",
+    turno: "workShift", horario: "workShift",
+    gostos: "likes", preferencias: "likes", "o que gosto": "likes",
+    "nao gosto": "dislikes", desgostos: "dislikes",
+    projetos: "projects",
+    favoritos: "favorites"
+  };
+  const chave = aliases[campo];
+  if (!chave) return false;
+  return transacaoMemoria(() => {
+    if (!marcarExclusao("profile:" + chave)) return false;
+    if (chave === "likes" || chave === "dislikes" || chave === "projects") data.profile[chave] = [];
+    else if (chave === "favorites") data.profile.favorites = {};
+    else data.profile[chave] = null;
+    delete data.profileMeta[chave];
+    return true;
+  });
+}
+
 function forget(q) {
   const key = applySyn(q);
   const anteriores = data.examples;
@@ -592,7 +762,7 @@ function forget(q) {
   return removidos;
 }
 
-function remember(k, v, source = "user_explicit") {
+function remember(k, v, source = "user_explicit", importUpdatedAt = 0) {
   if (typeof k !== "string") return false;
   const key = k.trim();
   if (!key || key.length > LIMITES_MEMORIA.chave || PROIBIDAS.has(key) || ehChaveSensivel(key)) return false;
@@ -603,11 +773,16 @@ function remember(k, v, source = "user_explicit") {
   } else if (typeof valor !== "number" && typeof valor !== "boolean") return false;
   else if (typeof valor === "number" && !Number.isFinite(valor)) return false;
 
+  const marcaKey = "fact:" + key;
+  const marcaAnterior = data.deletedMemory[marcaKey];
+  const importTs = Number.isFinite(importUpdatedAt) && importUpdatedAt > 0 ? importUpdatedAt : 0;
+  if (source === "imported_backup" && marcaAnterior && importTs <= marcaAnterior.deletedAt) return true;
   const tinha = Object.hasOwn(data.facts, key);
   const valorAnterior = data.facts[key], metaAnterior = data.factMeta[key];
   const historicoAnterior = data.factHistory[key] ? [...data.factHistory[key]] : undefined;
   const removido = [];
   const revisado = tinha && JSON.stringify(valorAnterior) !== JSON.stringify(valor);
+  if (source === "user_explicit") delete data.deletedMemory[marcaKey];
   if (tinha && source === "imported_backup" && metaAnterior?.source === "user_explicit") {
     if (!revisado) return true;
     const historico = data.factHistory[key] || [];
@@ -616,6 +791,8 @@ function remember(k, v, source = "user_explicit") {
     data.factHistory[key] = historico.slice(-3);
     data.factMeta[key] = { ...metaAnterior, conflict: true };
     if (!save()) {
+      if (marcaAnterior) data.deletedMemory[marcaKey] = marcaAnterior;
+      else delete data.deletedMemory[marcaKey];
       if (historicoAnterior) data.factHistory[key] = historicoAnterior;
       else delete data.factHistory[key];
       if (metaAnterior) data.factMeta[key] = metaAnterior;
@@ -643,11 +820,13 @@ function remember(k, v, source = "user_explicit") {
   data.facts[key] = valor;
   data.factMeta[key] = {
     source: ["user_explicit", "imported_backup", "legacy"].includes(source) ? source : "user_explicit",
-    updatedAt: Date.now(),
+    updatedAt: source === "imported_backup" && importTs ? importTs : Date.now(),
     revised: Boolean(revisado),
     conflict: false
   };
   if (!save()) {
+    if (marcaAnterior) data.deletedMemory[marcaKey] = marcaAnterior;
+    else if (source === "user_explicit") delete data.deletedMemory[marcaKey];
     if (tinha) {
       data.facts[key] = valorAnterior;
       if (metaAnterior) data.factMeta[key] = metaAnterior; else delete data.factMeta[key];
@@ -892,15 +1071,42 @@ function clearPendingError() {
 
 /* ---------- Captura contínua de memória ---------- */
 
-function pushUnique(arr, val, max = 50) {
+function pushUnique(arr, val, max = 50, source = "user_explicit") {
+  if (typeof val !== "string") return false;
   const v = val.trim().replace(/[.!]+$/, "");
-  if (!v || v.length < 2) return false;
-  if (!v || ehDadoSensivel(v)) return false;
+  if (!v || v.length < 2 || ehDadoSensivel(v)) return false;
   if (!arr.some(x => normalize(x) === normalize(v))) {
     const anteriores = [...arr];
+    let campo = arr === data.profile.likes ? "likes" :
+      arr === data.profile.dislikes ? "dislikes" :
+      arr === data.profile.projects ? "projects" : null;
+    const marcadorKey = campo ? "profile:" + campo : null;
+    const marcadorAnterior = marcadorKey ? data.deletedMemory[marcadorKey] : undefined;
+    const metaAnterior = campo ? data.profileMeta[campo] : undefined;
     arr.push(v);
     if (arr.length > max) arr.shift();
-    if (!save()) { arr.splice(0, arr.length, ...anteriores); return false; }
+    if (campo && source === "user_explicit") {
+      delete data.deletedMemory[marcadorKey];
+      data.profileMeta[campo] = { updatedAt: Date.now() };
+    } else if (campo && source === "imported_backup") {
+      const importAt = Number(data.profileMeta[campo]?.updatedAt) || 0;
+      if (!permitirImportacao(marcadorKey, importAt)) {
+        arr.splice(0, arr.length, ...anteriores);
+        return false;
+      }
+    }
+    if (!save()) {
+      arr.splice(0, arr.length, ...anteriores);
+      if (marcadorKey) {
+        if (marcadorAnterior) data.deletedMemory[marcadorKey] = marcadorAnterior;
+        else delete data.deletedMemory[marcadorKey];
+      }
+      if (campo) {
+        if (metaAnterior) data.profileMeta[campo] = metaAnterior;
+        else delete data.profileMeta[campo];
+      }
+      return false;
+    }
     return true;
   }
   return false;
@@ -1113,8 +1319,18 @@ function importarMemoriaSegura(d) {
         if (e && typeof e === "object" && typeof e.question === "string" && typeof e.answer === "string") learn(e.question, e.answer);
       }
     }
+    const exclusoesBackup = limparExclusoes(d.deletedMemory);
+    for (const [chave, marca] of Object.entries(exclusoesBackup)) {
+      const atual = data.deletedMemory[chave];
+      if (!atual || marca.deletedAt > atual.deletedAt) data.deletedMemory[chave] = marca;
+    }
+    aplicarExclusoesImportadas();
+
     const fatosImportados = limparObjPlano(d.facts, LIMITES_MEMORIA.valor, LIMITES_MEMORIA.factos, true);
-    for (const [chave, valor] of Object.entries(fatosImportados)) remember(chave, valor, "imported_backup");
+    for (const [chave, valor] of Object.entries(fatosImportados)) {
+      const updatedAt = Number(d.factMeta?.[chave]?.updatedAt) || 0;
+      remember(chave, valor, "imported_backup", updatedAt);
+    }
 
     if (d.factHistory && typeof d.factHistory === "object") {
       const historico = limparHistoricoFatos(d.factHistory, fatosImportados);
@@ -1134,6 +1350,8 @@ function importarMemoriaSegura(d) {
         const note = n && typeof n === "object" ? textoMemoriaSeguro(n.text, LIMITES_MEMORIA.nota) : "";
         if (note) {
           const at = Number.isFinite(n.at) && n.at > 0 ? n.at : Date.now();
+          const marker = data.deletedMemory["note:" + hashNota(note)];
+          if (marker && at <= marker.deletedAt) continue;
           if (!data.notes.some(x => normalize(x.text) === normalize(note))) data.notes.push({ text: note, at });
         }
       }
@@ -1141,23 +1359,42 @@ function importarMemoriaSegura(d) {
     }
 
     if (d.profile && typeof d.profile === "object" && !Array.isArray(d.profile)) {
-      if (Array.isArray(d.profile.likes)) d.profile.likes.slice(-LIMITES_MEMORIA.listaPerfil).forEach(x => pushUnique(data.profile.likes, x, LIMITES_MEMORIA.listaPerfil));
-      if (Array.isArray(d.profile.dislikes)) d.profile.dislikes.slice(-LIMITES_MEMORIA.listaPerfil).forEach(x => pushUnique(data.profile.dislikes, x, LIMITES_MEMORIA.listaPerfil));
-      if (Array.isArray(d.profile.projects)) d.profile.projects.slice(-25).forEach(x => pushUnique(data.profile.projects, x, 25));
+      const metaBackup = limparMetaPerfil(d.profileMeta);
+      const ts = campo => Number(metaBackup[campo]?.updatedAt) || 0;
+      if (!exclusaoMaisNova("profile:likes", ts("likes")) && Array.isArray(d.profile.likes)) {
+        d.profile.likes.slice(-LIMITES_MEMORIA.listaPerfil).forEach(x => pushUnique(data.profile.likes, x, LIMITES_MEMORIA.listaPerfil, "imported_backup"));
+      }
+      if (!exclusaoMaisNova("profile:dislikes", ts("dislikes")) && Array.isArray(d.profile.dislikes)) {
+        d.profile.dislikes.slice(-LIMITES_MEMORIA.listaPerfil).forEach(x => pushUnique(data.profile.dislikes, x, LIMITES_MEMORIA.listaPerfil, "imported_backup"));
+      }
+      if (!exclusaoMaisNova("profile:projects", ts("projects")) && Array.isArray(d.profile.projects)) {
+        d.profile.projects.slice(-25).forEach(x => pushUnique(data.profile.projects, x, 25, "imported_backup"));
+      }
       const city = textoMemoriaSeguro(d.profile.city, 45);
       const profession = textoMemoriaSeguro(d.profile.profession, 80);
       const workShift = textoMemoriaSeguro(d.profile.workShift, 80);
-      // Importação de backup pode preencher lacunas, mas não sobrescreve perfil já presente
-      // neste aparelho: o arquivo importado pode estar desatualizado ou vir de outra sessão.
-      if (city && !data.profile.city) data.profile.city = city;
-      if (profession && !data.profile.profession) data.profile.profession = profession;
-      if (workShift && !data.profile.workShift) data.profile.workShift = workShift;
-      if (!data.profile.age && Number.isInteger(d.profile.age) && d.profile.age >= 1 && d.profile.age <= 120) {
+      const campos = [["city", city], ["profession", profession], ["workShift", workShift]];
+      // Backup só preenche lacunas e respeita exclusões explícitas mais recentes neste aparelho.
+      for (const [campo, valor] of campos) {
+        if (valor && !data.profile[campo] && permitirImportacao("profile:" + campo, ts(campo))) {
+          data.profile[campo] = valor;
+          data.profileMeta[campo] = { updatedAt: ts(campo) || Date.now() };
+        }
+      }
+      if (!data.profile.age && Number.isInteger(d.profile.age) && d.profile.age >= 1 && d.profile.age <= 120 &&
+          permitirImportacao("profile:age", ts("age"))) {
         data.profile.age = d.profile.age;
+        data.profileMeta.age = { updatedAt: ts("age") || Date.now() };
       }
       const favoritosImportados = limparObjPlano(d.profile.favorites, 80, 20, true);
-      for (const [categoria, favorito] of Object.entries(favoritosImportados)) {
-        if (!Object.hasOwn(data.profile.favorites, categoria)) data.profile.favorites[categoria] = favorito;
+      if (!exclusaoMaisNova("profile:favorites", ts("favorites"))) {
+        for (const [categoria, favorito] of Object.entries(favoritosImportados)) {
+          const metaFav = Number(metaBackup["favorites:" + categoria]?.updatedAt) || ts("favorites");
+          if (!Object.hasOwn(data.profile.favorites, categoria) && permitirImportacao("profile:favorites", metaFav)) {
+            data.profile.favorites[categoria] = favorito;
+            data.profileMeta["favorites:" + categoria] = { updatedAt: metaFav || Date.now() };
+          }
+        }
       }
     }
     return true;
@@ -1186,6 +1423,15 @@ function think(message) {
     if (!learn(m[1], m[2])) return R("Não foi possível salvar esse conteúdo na memória.", "learning");
     clearPendingError();
     return R("Aprendi! Guardei essa resposta na memória e já vou usar daqui pra frente.", "learning");
+  }
+
+  m = original.match(/^(?:esque[cç]a|apague|exclua)\s+(fato|nota|perfil)\s*:\s*(.+)$/i);
+  if (m) {
+    const tipo = normalize(m[1]);
+    const sucesso = tipo === "fato" ? forgetFact(m[2]) :
+      tipo === "nota" ? forgetNote(m[2]) : forgetProfileField(m[2]);
+    if (!sucesso) return R("Não encontrei essa informação ou não consegui registrar a exclusão no armazenamento.", "forget");
+    return R("Pronto. Apaguei essa informação da memória e registrei a exclusão para que backups antigos não a restaurem.", "forget");
   }
 
   m = original.match(/^(?:esque[cç]a|apague)\s*:\s*(.+)$/i);
@@ -1231,8 +1477,17 @@ function think(message) {
   if (m) {
     if (ehDadoSensivel(m[1])) return R("Por segurança, não guardo senhas, tokens, contatos ou documentos pessoais nas notas. 🔒", "note");
     const anteriores = data.notes;
-    data.notes = [...data.notes, { text: m[1].trim().slice(0, 300), at: Date.now() }].slice(-LIMITES_MEMORIA.notas);
-    if (!save()) { data.notes = anteriores; return R("Não consegui salvar a nota: o armazenamento local pode estar cheio.", "note"); }
+    const nota = m[1].trim().slice(0, 300);
+    const marcaKey = "note:" + hashNota(nota);
+    const marcaAnterior = data.deletedMemory[marcaKey];
+    delete data.deletedMemory[marcaKey];
+    data.notes = [...data.notes, { text: nota, at: Date.now() }].slice(-LIMITES_MEMORIA.notas);
+    if (!save()) {
+      data.notes = anteriores;
+      if (marcaAnterior) data.deletedMemory[marcaKey] = marcaAnterior;
+      else delete data.deletedMemory[marcaKey];
+      return R("Não consegui salvar a nota: o armazenamento local pode estar cheio.", "note");
+    }
     return R("Anotado.", "note");
   }
   if (/^(o que voce lembra|oque voce lembra|minhas notas)$/.test(t)) {
@@ -1358,6 +1613,9 @@ export const RizikBrain = {
   learn,
   learnSynonym,
   forget,
+  forgetFact,
+  forgetNote,
+  forgetProfileField,
   remember,
   recall,
   logTopic,
