@@ -47,6 +47,7 @@ jobs:
           node scripts/testar_audio.mjs
           node scripts/testar_voz.mjs
           node scripts/testar_reconhecimento_voz.mjs
+          node scripts/testar_microfone_privacidade.mjs
           node scripts/testar_previews.mjs
           node scripts/testar_executor_sandbox.mjs
           node scripts/testar_integridade_modulos.mjs
