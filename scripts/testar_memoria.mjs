@@ -201,6 +201,27 @@ assert.ok(Object.keys(snapshotComTombstones.deletedMemory).some(k => k.startsWit
 assert.ok(snapshotComTombstones.deletedMemory["profile:city"]);
 assert.ok(Object.keys(snapshotComTombstones.deletedMemory).some(k => k.startsWith("example:")));
 
+// Simula outro dispositivo recebendo um backup que contém tombstones e também
+// dados antigos conflitantes. A ordem da importação não pode ressuscitar o conteúdo.
+const backupComTombstones = JSON.parse(JSON.stringify(snapshotComTombstones));
+backupComTombstones.facts.preferencia = "backup antigo";
+backupComTombstones.factMeta.preferencia = { source: "user_explicit", updatedAt: 10 };
+backupComTombstones.examples.push({
+  question: "pergunta segura", answer: "resposta antiga", updatedAt: 10, source: "user_explicit"
+});
+backupComTombstones.notes.push({ text: "guia para configurar um e-mail profissional", at: 10 });
+backupComTombstones.profile.city = "Maringá";
+backupComTombstones.profileMeta.city = { updatedAt: 10 };
+globalThis.localStorage = criarStorage();
+globalThis.sessionStorage = criarStorage();
+const { RizikBrain: BrainOutroDispositivo } = await import("../brain.js?test=tombstones-portabilidade");
+assert.match(BrainOutroDispositivo.think("importar memória: " + JSON.stringify(backupComTombstones)).text, /importada com sucesso/i);
+assert.equal(BrainOutroDispositivo.recall("preferencia"), null, "Tombstone importado deve bloquear fato obsoleto.");
+assert.equal(BrainOutroDispositivo.getProfile().city, null, "Tombstone importado deve bloquear campo de perfil obsoleto.");
+const estadoOutroDispositivo = JSON.parse(localStorage.getItem("rizik_brain_v1"));
+assert.ok(!estadoOutroDispositivo.examples.some(x => x.question === "pergunta segura"));
+assert.ok(!estadoOutroDispositivo.notes.some(x => x.text === "guia para configurar um e-mail profissional"));
+
 // Recarregar o módulo simula fechar e abrir a BACH no mesmo dispositivo.
 const { RizikBrain: BrainRecarregada } = await import("../brain.js?test=tombstones-reload");
 assert.equal(BrainRecarregada.recall("preferencia"), null);
