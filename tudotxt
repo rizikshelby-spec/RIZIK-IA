@@ -1341,3 +1341,11 @@ ARQUIVOS ALTERADOS
 RESULTADO ESPERADO
 - Qualquer alteração que reintroduza publicação automática, gatilho automático ou permissão de escrita reprova o CI antes do job de treino.
 - O artefato é entregue para inspeção; o teste não faz publicação de pesos no site.
+
+
+CORREÇÃO ADICIONAL — ORDEM DO DESBLOQUEIO E PRIMEIRA FALA TTS
+- Revisão dos call sites encontrou uma interação sutil: ler() reinicia a fila chamando parar(), e o comando /voz teste chama desbloquear() imediatamente antes de ler(). Se parar() cancelasse a síntese global, poderia cancelar também a utterance silenciosa de desbloqueio acionada pelo gesto do usuário.
+- parar() agora aceita uma opção interna para preservar somente o desbloqueio pendente quando ler() prepara a nova fila. O desbloqueio silencioso fica à frente da fala real na fila do SpeechSynthesis.
+- O comando parar() normal continua limpando o watchdog e invalidando callbacks atrasados.
+- scripts/testar_voz.mjs ganhou cenário que verifica a ordem desbloqueio -> leitura, garante que o cancelamento global não é chamado nessa transição e confirma que o estado retorna ao normal após onend.
+- Esta correção decorre de inspeção dos caminhos reais de chamada, e não apenas do teste isolado do módulo.
