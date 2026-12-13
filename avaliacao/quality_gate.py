@@ -42,13 +42,20 @@ def score_response(response: str, rules: dict[str, Any]) -> dict[str, Any]:
     def add(name: str, passed: bool) -> None:
         checks.append({"name": name, "passed": bool(passed)})
 
+    def contains_term(term: str) -> bool:
+        # Números precisam corresponder a um token numérico completo:
+        # "68" não pode ser satisfeito por "168" ou "680".
+        if re.fullmatch(r"\d+(?:[.,]\d+)?", term):
+            return re.search(r"(?<!\d)" + re.escape(term) + r"(?!\d)", normalized) is not None
+        return term in normalized
+
     for group in rules.get("required_any", []):
         terms = [normalize(term) for term in group if normalize(term)]
-        add("required_any:" + " | ".join(terms), any(term in normalized for term in terms))
+        add("required_any:" + " | ".join(terms), any(contains_term(term) for term in terms))
 
     for term in rules.get("required_all", []):
         normalized_term = normalize(term)
-        add("required_all:" + normalized_term, bool(normalized_term) and normalized_term in normalized)
+        add("required_all:" + normalized_term, bool(normalized_term) and contains_term(normalized_term))
 
     for pattern in rules.get("patterns", []):
         try:
