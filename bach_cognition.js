@@ -19,9 +19,12 @@ function isMediaQuestion(question, mediaType="") {
 
 function isInstructionTunedManifest(manifest) {
  return !!manifest &&
+  manifest.architecture === "BACHGPT-byte-bpe-chat-v2" &&
+  manifest.tokenizer_type === "byte-bpe-v2" &&
   manifest.initialized_from_pretrained === true &&
   manifest.training_objective === "assistant-only next-token loss with explicit EOS target" &&
-  Number.isInteger(manifest.eos_token_id) &&
+  Number.isInteger(manifest.eos_token_id) && Number.isInteger(manifest.vocab_size) &&
+  manifest.eos_token_id >= 0 && manifest.eos_token_id < manifest.vocab_size &&
   manifest.export_verified === true &&
   manifest.export_verification?.status === "passed" &&
   manifest.quality_gate?.passed === true &&
