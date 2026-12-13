@@ -231,3 +231,12 @@ Limite importante: esta etapa é um adaptador determinístico, não um LLM gener
 - \`/rag\` e o modo Documentos mostram a fonte local e os metadados de recuperação, identificando o conteúdo como evidência recuperada, não como resposta final ou verificação independente.
 - A busca continua lexical/BM25; não há embeddings ou busca vetorial nesta etapa.
 - Novo teste verifica ordenação de fonte relevante, proveniência, correspondência exata e abstenção quando não há evidência.
+
+
+## Primeiro componente do futuro modelo generativo próprio — tokenizer BPE
+- Adicionado \`tokenizador_bpe.mjs\`, tokenizer byte-level BPE determinístico, sem bibliotecas ou modelos externos.
+- Começa com 256 IDs de byte e reserva PAD/BOS/EOS; merges são aprendidos apenas a partir do corpus fornecido explicitamente.
+- Suporta português com acentos, emojis, texto desconhecido e código por ser byte-level; encode/decode deve preservar exatamente o texto original.
+- Inclui limites de corpus/entrada/vocabulário, validação da ordem dos merges e serialização JSON segura.
+- Não gera texto, não possui pesos neurais e não é apresentado como LLM. É infraestrutura para um futuro decoder-only Transformer.
+- Novo teste cobre determinismo, round-trip, compressão de padrões repetidos, UTF-8, código, emojis, serialização e dados malformados.
