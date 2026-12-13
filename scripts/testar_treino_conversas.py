@@ -31,6 +31,19 @@ class ConversationalTrainingTests(unittest.TestCase):
         x,y,mask=encode_conversation(row,tok,64)
         self.assertEqual(len(x),64)
         self.assertGreater(sum(mask),0)
+    def test_response_is_prioritized_over_long_prompt(self):
+        row={"user":"pergunta longa "*80,"assistant":"Resposta completa deve permanecer."}
+        tok=CharTokenizer(list(row["user"]+row["assistant"]+"Usuário:BACH"))
+        x,y,mask=encode_conversation(row,tok,64)
+        self.assertEqual(len(x),64)
+        self.assertEqual(sum(mask),len(row["assistant"])+1)
+        self.assertEqual(sum(mask),len(row["assistant"])+1)
+    def test_response_truncates_only_when_it_exceeds_context(self):
+        row={"user":"pergunta curta","assistant":"R"*100}
+        tok=CharTokenizer(list(row["user"]+row["assistant"]+"Usuário:BACH"))
+        x,y,mask=encode_conversation(row,tok,32)
+        self.assertEqual(len(x),32)
+        self.assertEqual(sum(mask),31)
     def test_jsonl_validation(self):
         with tempfile.TemporaryDirectory() as td:
             p=Path(td)/"data.jsonl"
