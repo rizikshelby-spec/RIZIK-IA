@@ -418,3 +418,45 @@ MÓDULOS/ARQUIVOS ALTERADOS
 LIMITES
 - O teste é estático e não substitui teste dinâmico no navegador.
 - `unsafe-inline`, `unsafe-eval` e o CDN do Tesseract sem SRI continuam como alertas conhecidos, não como correções concluídas.
+
+
+
+LISTA CONSOLIDADA — TODOS OS ARQUIVOS MODIFICADOS NA PR #4
+
+Código e carregamento/cache ESM:
+- `index.html`
+- `registry.js`
+- `mente.js`
+- `auto_reparo.js`
+- `autocorretor.js`
+- `cerebro_avancado.js`
+- `fatos.js`
+- `raciocinio_ia.js`
+- `fusao_estilo.js`
+- `conversa.js`
+- `resolvedor_contexto.js`
+- `construtor_respostas.js`
+- `evolucao_adm.js`
+- `buscador_midia_github.js`
+- `motor_videos_bach.js`
+- `clones_bach.js`
+- `rede_neural.js`
+- `dataset_intencoes.mjs`
+- `explorar.html`
+- `bach_explorar.html`
+
+Validação, testes e documentação:
+- `scripts/validar_bach.mjs`
+- `scripts/testar_seguranca_estatica.mjs` (novo)
+- `.github/workflows/validar-bach.yml`
+- `ARQUITETURA_IA_BACH.md`
+- `tudotxt`
+
+RESULTADO DO CI FINAL
+- Commit testado: `e87f92ccda5390221ef678a9c46ce1e77e37e34f`.
+- Execução: GitHub Actions `49089192568` — sucesso.
+- Cache ESM: somente `v84`.
+- Validação: 64 arquivos JS/MJS, 4 JSON, 3 scripts inline HTML e 67 imports locais.
+- Testes de aprendizado, rede neural e segurança estática passaram.
+- Alertas de segurança registrados: CSP principal ainda permite `unsafe-inline` e `unsafe-eval`; Tesseract CDN ainda não tem SRI explícito.
+- O CI não equivale a testes de interface no Safari/iPhone; esses testes manuais continuam pendentes.
