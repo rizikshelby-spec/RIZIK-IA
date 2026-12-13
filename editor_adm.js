@@ -1,5 +1,5 @@
 /* BACH AI 7.13 — EDITOR ADM BLINDADO, VALIDAÇÃO PRÉ-COMMIT, ROLLBACK & PACOTE .TXT
- * - Atualizado para 67 módulos (inclui leitor_video_web.js, clones_bach.js, buscador_100_sites.js e motor_videos_bach.js).
+ * - Atualizado para 68 módulos (inclui leitor_video_web.js, clones_bach.js, buscador_100_sites.js e motor_videos_bach.js).
  * - Corrige /ghconfig com 1 argumento para orientar em vez de dar comando desconhecido.
  * - Valida sintaxe estrutural JS/JSON/HTML, bloqueia segredos antes do GitHub e exporta tudo em .txt.
  */
@@ -32,6 +32,7 @@ export const MODULOS_SITE = [
   "promocao_neural.mjs",
   "auditoria_cadeia.mjs",
   "handler_sincrono.mjs",
+  "reconhecimento_voz.mjs",
   "dataset_intencoes.mjs",
   "aprendizado.js",
   "devstudio.js",
