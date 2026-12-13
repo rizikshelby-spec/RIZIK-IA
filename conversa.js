@@ -1108,7 +1108,7 @@ function responder(texto, ctx = {}) {
   }
 
   if (/^(?:no\s+)?o\s+que\s+voce\s+sabe(?:\s+fazer)?$/.test(t) || /^(?:me\s+)?(?:fala|diz|conta)\s+o\s+que\s+voce\s+(?:entende|sabe)$/.test(t) || /^o\s+que\s+voce\s+entende$/.test(t)) {
-    return "Posso conversar mantendo contexto, trazer sabedorias, provérbios e parábolas, buscar links no YouTube, pesquisar scripts no GitHub, buscar músicas/fotos livres, criar apps web (`/app`), executar JS (`/executar`), revisar textos/códigos (`/revisar`), traduzir e pesquisar na web. Digite `/ajuda` para ver tudo.";
+    return "Posso conversar mantendo contexto, trazer sabedorias, provérbios e parábolas, buscar links no YouTube, pesquisar scripts no GitHub, buscar músicas/fotos livres, criar aplicativos web, executar exemplos de JavaScript, revisar textos e códigos, traduzir e pesquisar na web. Pergunte “como posso usar suas ferramentas?” para ver exemplos.";
   }
   if (/^(?:aqui|por aqui)\s+(?:ta|esta)\s+(?:tudo\s+)?(?:bem|otimo|otima|certo|bom|tranquilo|de boa)$/.test(t)) {
     return "Ótimo saber. Em que posso ajudar hoje?";
