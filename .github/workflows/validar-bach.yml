@@ -39,3 +39,4 @@ jobs:
           node scripts/testar_rag_local.mjs
           node scripts/testar_tokenizador.mjs
           node scripts/testar_transformer_decoder.mjs
+          node scripts/testar_corpus_bach.mjs
