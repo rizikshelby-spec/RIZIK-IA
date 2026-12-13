@@ -540,3 +540,30 @@ A auditoria foi ampliada para percorrer todos os módulos JavaScript listados em
 Correção do teste abrangente: ajustado o escaping das expressões regulares para que o Node valide corretamente os imports de cada módulo. Aguardar CI da revisão mais recente.
 
 Correção de manutenção do teste: removido um bloco duplicado inserido durante a ampliação da varredura. O teste agora declara a lista e o mapa de identidades apenas uma vez; aguardar a execução atualizada do CI.
+
+
+BACH AI — CORREÇÃO DE IMPORTS E TESTE DOS JOGOS
+Data: 13/12/2026
+
+ARQUIVOS ALTERADOS
+1. bach_explorar.html
+- Corrigido import de buscador_100_sites.js de v80 para v84, evitando carregar uma identidade de módulo diferente da cadeia principal.
+
+2. scripts/testar_integridade_modulos.mjs
+- A auditoria agora inclui páginas HTML da lista MODULOS_SITE, além de módulos JS/MJS.
+- Compara MODULOS_SITE e ARQUIVOS do backup para exigir igualdade dos 61 caminhos.
+- Mantém validação de imports versionados e regex de contagem de linhas.
+
+3. scripts/testar_jogos.mjs (novo)
+- Testa menu, seleção, rodada e encerramento dos jogos Forca, Quiz e Jogo da Velha no módulo Mente.
+
+4. .github/workflows/validar-bach.yml
+- Inclui teste funcional de jogos no CI.
+
+5. tudotxt
+- Registra a correção e a cobertura nova.
+
+VALIDAÇÃO PENDENTE
+- O CI foi acionado após os commits; aguardar resultado final e corrigir qualquer falha.
+- Testes automatizados do módulo não substituem teste manual no Safari/iPhone.
+- O catálogo de jogos da Steam em bach_explorar.html ainda depende de chamada externa do navegador e pode falhar por CORS/rede; não declarar essa busca como confiável até implementar e testar um backend/proxy autorizado ou manter navegação direta à loja como fallback.
