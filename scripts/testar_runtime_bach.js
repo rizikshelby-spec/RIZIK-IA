@@ -18,6 +18,11 @@ await check("bloqueia ONNX sem verificação numérica",async()=>{
   try{BACHRuntime.validateManifest({...base,export_verified:false});}catch(error){blocked=/verificação numérica/.test(String(error));}
   if(!blocked)throw new Error("modelo sem verificação foi aceito");
 });
+await check("bloqueia manifesto BPE v2 com EOS fora do vocabulário",async()=>{
+  const valid={runtime_format:"onnx-kv-cache-v1",onnx_file:"bach_core.onnx",context:256,vocab_size:257,tokenizer_type:"byte-bpe-v2",eos_token_id:257,kv_cache_layers:4,kv_cache_heads:4,kv_cache_head_dim:32,export_verified:true,export_verification:{status:"passed",method:"onnxruntime-vs-pytorch"}};
+  let blocked=false;try{BACHRuntime.validateManifest(valid);}catch(error){blocked=/token EOS fora do vocabulário/.test(String(error));}
+  if(!blocked)throw new Error("manifesto com EOS fora do vocabulário foi aceito");
+});
 await check("aceita somente manifesto com verificação aprovada",async()=>{
   const valid={runtime_format:"onnx-kv-cache-v1",onnx_file:"bach_core.onnx",context:256,vocab_size:1024,kv_cache_layers:4,kv_cache_heads:4,kv_cache_head_dim:32,export_verified:true,export_verification:{status:"passed",method:"onnxruntime-vs-pytorch"}};
   BACHRuntime.validateManifest(valid);
