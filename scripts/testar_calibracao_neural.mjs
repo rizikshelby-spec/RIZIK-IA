@@ -159,4 +159,40 @@ const inválida = avaliarConfiancaPredicao({
 assert.equal(inválida.accepted, false);
 assert.equal(inválida.reason, "invalid");
 
-console.log("OK: softmax estável, temperature scaling, NLL/ECE/Brier, classes ausentes, holdout, vínculo aos pesos e invalidação após aprendizado online.");
+// Durante um fetch lento/sem rede, a primeira interação não pode classificar com pesos aleatórios.
+globalThis.localStorage = criarStorage();
+let liberarFetch;
+globalThis.fetch = () => new Promise(resolve => { liberarFetch = resolve; });
+const neuralPendente = await import("../rede_neural.js?test=inicializacao-pendente");
+const previsaoAntesDeCarregar = neuralPendente.RedeNeural.predict("oi tudo bem");
+assert.equal(previsaoAntesDeCarregar.loading, true);
+assert.equal(previsaoAntesDeCarregar.confidence, 0);
+assert.equal(previsaoAntesDeCarregar.top3.length, 0);
+assert.equal(neuralPendente.RedeNeural.getStats().ready, false);
+liberarFetch({ ok: false, status: 503 });
+assert.equal(await neuralPendente.ready, true);
+assert.equal(neuralPendente.RedeNeural.getStats().ready, true);
+assert.equal(neuralPendente.RedeNeural.predict("oi tudo bem").loading, undefined);
+
+const inicializacaoFalha = {
+  ...payload(null),
+  epochs: 0,
+  W1: [],
+  b1: [],
+  W2: [],
+  b2: []
+};
+globalThis.localStorage = {
+  getItem: () => JSON.stringify(inicializacaoFalha),
+  setItem: () => { throw new Error("QuotaExceededError"); },
+  removeItem: () => {},
+  clear: () => {},
+  key: () => null,
+  get length() { return 0; }
+};
+globalThis.fetch = async () => ({ ok: false, status: 503 });
+const neuralFalha = await import("../rede_neural.js?test=storage-indisponivel");
+assert.equal(await neuralFalha.ready, true, "A rede treinada em memória deve inicializar mesmo sem persistência local.");
+assert.equal(neuralFalha.RedeNeural.getStats().ready, true);
+
+console.log("OK: softmax estável, temperature scaling, NLL/ECE/Brier, classes ausentes, holdout, vínculo aos pesos, invalidação online e estado de inicialização.");
