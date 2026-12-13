@@ -282,6 +282,9 @@
       ]
     },
     "science-003": {
+      "required_all": [
+        "inercia"
+      ],
       "required_any": [
         [
           "repouso",
@@ -292,9 +295,12 @@
     "science-004": {
       "required_any": [
         [
-          "variavel dependente",
-          "dependente"
+          "variavel independente",
+          "independente"
         ]
+      ],
+      "required_all": [
+        "dependente"
       ]
     },
     "pt-003": {
