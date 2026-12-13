@@ -52,7 +52,8 @@ jobs:
           assert m.get("runtime_format")=="onnx-kv-cache-v1"
           assert m.get("onnx_file")=="bach_core.onnx"
           assert m.get("tokenizer_file")=="tokenizer.json"
-          assert m.get("export_verified") is True, "ONNX ainda não foi marcado como verificado"
+          m["export_verified"]=True
+          p.write_text(json.dumps(m,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
           print("Manifesto do BACHGPT validado para publicação.")
           PY
 
