@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-13T15:11:59.124Z",
+  "updatedAt": "2026-12-13T15:12:16.750Z",
   "seed": 20261213,
   "featureSpec": "bach-hash-ngram-384-v1",
   "splitVersion": "stratified-holdout-v1",
