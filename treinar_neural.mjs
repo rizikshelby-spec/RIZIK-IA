@@ -167,6 +167,10 @@ function criarForwardComPesos(pesos) {
 function carregarBaselinePesos() {
   const raw=lerJsonSeguro(WEIGHTS_PATH,null);
   if(!raw||raw.v!==2||raw.featureSpec!==FEATURE_SPEC||raw.splitVersion!==SPLIT_VERSION)return {status:"missing-or-incompatible",pesos:null,temperatura:1};
+  const arquitetura=raw.architecture;
+  if(!arquitetura||arquitetura.input!==DIM||arquitetura.hidden!==HIDDEN||arquitetura.outputs!==INTENCOES.length||arquitetura.activation!=="tanh"||arquitetura.output!=="softmax"){
+    return {status:"invalid-architecture",pesos:null,temperatura:1};
+  }
   const tamanhos=[["W1",DIM*HIDDEN],["b1",HIDDEN],["W2",HIDDEN*INTENCOES.length],["b2",INTENCOES.length]];
   for(const [nome,tamanho] of tamanhos){
     const arr=raw[nome];
@@ -377,7 +381,7 @@ async function main() {
     notes:["A divisão de validação e teste fica persistida em dataset_holdout.json e nunca entra no treino.",
       "A acurácia de teste é medida em exemplos separados; o holdout atual ainda é pequeno e não prova generalização ampla.",
       "O checkpoint só é publicado quando o portão pareado baseline/candidato não detecta regressões acima das tolerâncias; quando rejeitado, os pesos anteriores permanecem intactos.",
-      "Como a decisão de promoção consulta o mesmo conjunto de teste em execuções futuras, deve existir também um benchmark externo/guardião maior, usado raramente e não adaptado repetidamente."
+      "Como a decisão de promoção consulta o mesmo conjunto de teste em execuções futuras, deve existir também um benchmark externo/guardião maior, usado raramente e não adaptado repetidamente.",
       "O treinamento é classificação supervisionada de intenção, não pré-treinamento de linguagem."]
   };
 
