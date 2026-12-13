@@ -22,7 +22,7 @@ class ConversationalTrainingTests(unittest.TestCase):
         self.assertEqual(len(x),128); self.assertEqual(len(y),128); self.assertEqual(len(mask),128)
         self.assertGreater(sum(mask),0)
         self.assertLess(sum(mask),len(mask))
-        prefix_len=len("Usuário:\\n"+self.rows[0]["user"]+"\\nBACH:\\n")
+        prefix_len=len("Usuário:\n"+self.rows[0]["user"]+"\nBACH:\n")
         self.assertEqual(sum(mask[:prefix_len-1]),0,"a pergunta do usuário não pode receber loss")
         self.assertEqual(sum(mask),len(self.rows[0]["assistant"])+1)
     def test_long_prompt_keeps_response_trainable(self):
