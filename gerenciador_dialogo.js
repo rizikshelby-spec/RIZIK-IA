@@ -210,8 +210,9 @@ function extrairOpcoesDeUmaFrase(frase) {
   const limpa = original.replace(/\*\*/g, "").trim();
   if (!limpa || !(/\?/).test(limpa) || ehPerguntaMetaOuGenerica(limpa)) return [];
 
+  // Opções explicitamente destacadas preservam o rótulo original (incluindo preposições como "No celular").
   const negritos = [...original.matchAll(/\*\*([^*\n]{2,30})\*\*/g)]
-    .map(m => limparOpcao(m[1]))
+    .map(m => String(m[1] || "").replace(/[?!.]+$/, "").trim())
     .filter(opcaoValida);
   if (negritos.length >= 2 && /\bou\b/i.test(limpa)) {
     return [...new Set(negritos)].slice(0, 4);
