@@ -257,6 +257,37 @@ textarea#entrada{padding:10px 9px;font-size:16px;min-height:40px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
+
+/* Navegação de modos: faixa compacta e rolável, sem ocupar a tela toda */
+#modos{
+  display:flex;align-items:center;gap:7px;overflow-x:auto;overflow-y:hidden;
+  padding:9px max(13px,calc((100vw - 940px)/2));background:rgba(9,15,29,.48);
+  border-bottom:1px solid rgba(148,163,184,.10);scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;overscroll-behavior-x:contain
+}
+#modos::-webkit-scrollbar{display:none}
+#modos .modo{
+  flex:0 0 auto;white-space:nowrap;padding:8px 12px;border-radius:999px;
+  background:rgba(148,163,184,.07);border:1px solid rgba(148,163,184,.13);
+  color:#bdc9df;font-size:12.5px;font-weight:600;min-height:36px
+}
+#modos .modo.on{
+  color:#f7f9ff;background:linear-gradient(110deg,rgba(129,149,255,.23),rgba(53,207,174,.13));
+  border-color:rgba(139,156,255,.48);box-shadow:inset 0 0 0 1px rgba(139,156,255,.08)
+}
+button:focus-visible,textarea:focus-visible,a:focus-visible{
+  outline:2px solid var(--accent2);outline-offset:3px
+}
+button,.dbtn,.modo{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#chat{overscroll-behavior:contain;scrollbar-gutter:stable}
+@media(max-width:520px){
+  #modos{padding:8px 11px;gap:6px}
+  #modos .modo{font-size:12px;padding:7px 11px;min-height:35px}
+  header{padding-top:max(10px,env(safe-area-inset-top))}
+  .fwrap{gap:5px}
+  #mais,#mic,#colarCodigo,#enviar{min-width:39px;width:39px;height:39px}
+}
+
 </style>
 </head>
 <body>
@@ -356,7 +387,7 @@ textarea#entrada{padding:10px 9px;font-size:16px;min-height:40px}
     <div class="dinfo">
       <b>Criador:</b> Rizik<br>
       <b>Versão:</b> 7.13<br>
-      100% Própria • 57 módulos: 8 Clones da Bach (100 Sites de Vídeos Fiéis), Leitor Real de Vídeos, Auto-Evolução ADM, Auto-Reparo 24h, Motor Cognitivo, Player HD, GitHub e Pesquisa com Links.
+      Assistente própria • Conversa, pesquisa com fontes, leitura de páginas, arquivos, histórico, programação, análise e ferramentas. Alguns recursos dependem do navegador e dos serviços externos.
     </div>
   </aside>
 </div>
