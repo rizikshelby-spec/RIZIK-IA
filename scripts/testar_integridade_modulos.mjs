@@ -9,7 +9,7 @@ const llm = read("llm.js");
 const registry = read("registry.js");
 const arquivos = read("arquivos.js");
 
-const required = ["neural_core.mjs", "dataset_intencoes.mjs", "aprendizado.js", "devstudio.js", "previews.js", "calibracao_neural.mjs", "avaliacao_rag.mjs"];
+const required = ["neural_core.mjs", "dataset_intencoes.mjs", "aprendizado.js", "devstudio.js", "previews.js", "calibracao_neural.mjs", "avaliacao_rag.mjs", "promocao_neural.mjs"];
 for (const file of required) {
   assert.ok(editor.includes('"' + file + '"'), "MODULOS_SITE precisa incluir " + file);
   assert.ok(base.includes('["' + file + '"'), "ARQUIVOS precisa incluir " + file);
@@ -22,15 +22,15 @@ assert.doesNotMatch(index, /BACH AI 7\.10|BACH-AI-7\.10|57 módulos/);
 assert.match(llm, /BACH AI 7\.13/);
 assert.match(registry, /BACH AI 7\.13/);
 assert.match(arquivos, /BACH AI 7\.13/);
-assert.match(editor, /Atualizado para 64 módulos/);
-assert.match(base, /todos os 64 módulos/);
+assert.match(editor, /Atualizado para 65 módulos/);
+assert.match(base, /todos os 65 módulos/);
 assert.match(index, /id="verBadge"[^>]*>v7\.13/);
 
 for (const match of index.matchAll(/loadMod\("[^"]+", "\.\/[^"]+\?v=(\d+)"/g)) {
   assert.equal(match[1], "84", "Todos os módulos da entrada devem usar v84");
 }
 const modulos = [...editor.matchAll(/^\s*"([^"]+\.(?:m?js|html?))",?$/gm)].map(m => m[1]);
-assert.equal(modulos.length, 64, "A lista do editor deve refletir 64 módulos");
+assert.equal(modulos.length, 65, "A lista do editor deve refletir 65 módulos");
 const arquivosBackup = [...base.matchAll(/^\s*\["([^"]+\.(?:m?js|html?))",/gm)].map(m => m[1]);
 assert.deepEqual([...modulos].sort(), [...arquivosBackup].sort(), "MODULOS_SITE e ARQUIVOS do backup devem conter exatamente os mesmos módulos");
 
@@ -42,4 +42,4 @@ for (const file of modulos) {
 }
 assert.ok((index.match(/split\(\/\\r\?\\n\/\)/g) || []).length >= 2, "Contagem de linhas deve usar quebras de linha reais");
 assert.equal((index.match(/split\(\/\\\\r\?\\\\n\/\)/g) || []).length, 0, "Não pode haver regex com barras duplicadas");
-console.log("OK: versão 7.13, 64 módulos, imports v84, inventários, MJS e contagem de linhas.");
+console.log("OK: versão 7.13, 65 módulos, imports v84, inventários, MJS e contagem de linhas.");
