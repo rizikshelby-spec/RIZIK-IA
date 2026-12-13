@@ -32,14 +32,15 @@ base.push(registro(26, { text: "Token privado sk-12345678901234567890 não pode 
 base.push(registro(27, { id: "pessoa@example.com" }));
 base.push(registro(28, { source: "Contato teste@example.com" }));
 base.push(registro(29, { sourceDocumentId: "documento com espaço" }));
+base.push(registro(30, { id: "record-0", text: "Conteúdo diferente que tenta reutilizar o identificador de outro registro curado." }));
 
 const preparado = prepararCorpus(base, { seed: "teste-bach-2026" });
 assert.equal(preparado.manifesto.format, "bach-corpus-curado-v1");
 assert.equal(preparado.manifesto.inputRecords, base.length);
 assert.equal(preparado.manifesto.duplicatesRemoved, 1);
 assert.equal(preparado.manifesto.acceptedRecords, 20);
-assert.equal(preparado.manifesto.rejectedRecords, 9);
-assert.equal(preparado.manifesto.totalUtf8Bytes, base.slice(0, 21).reduce((n, item) => n + Buffer.byteLength(item.text, "utf8"), 0));
+assert.equal(preparado.manifesto.rejectedRecords, 10);
+assert.equal(preparado.manifesto.totalUtf8Bytes, base.reduce((n, item) => n + Buffer.byteLength(item.text, "utf8"), 0));
 assert.ok(preparado.rejeitados.every(item => !Object.hasOwn(item, "id") && /^[a-f0-9]{64}$/.test(item.idHash)));
 assert.ok(preparado.rejeitados.every(item => !Object.hasOwn(item, "duplicateOf")));
 assert.ok(preparado.splits.train.length > 0);
