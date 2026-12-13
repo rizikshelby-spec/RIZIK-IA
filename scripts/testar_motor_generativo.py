@@ -8,11 +8,13 @@ import subprocess, shutil
 
 class MotorGenerativoTests(unittest.TestCase):
     def test_tokenizer_roundtrip(self):
-        text="BACH é uma IA própria.\n"
+        text="BACH é uma IA própria.
+"
         tok=CharTokenizer(list(text))
         self.assertEqual(tok.decode(tok.encode(text)),text)
     def test_byte_bpe_roundtrip_portuguese_and_emoji(self):
-        sample="BACH é uma IA própria. Ação, coração, informação! 😎🚀\n"
+        sample="BACH é uma IA própria. Ação, coração, informação! 😎🚀
+"
         tok=ByteBPETokenizer.train([sample*20],vocab_size=420,min_frequency=2)
         ids=tok.encode(sample)
         self.assertEqual(tok.decode(ids),sample)
@@ -39,7 +41,8 @@ if(tok.decode(actual)!==sample) throw new Error('Round-trip JS falhou');
 console.log('BPE JS/Python compatível');"""
             result=subprocess.run(["node","--input-type=module","-e",script,str(path),sample,expected],
                 cwd=Path(__file__).resolve().parents[1],capture_output=True,text=True)
-            self.assertEqual(result.returncode,0,result.stdout+"\n"+result.stderr)
+            self.assertEqual(result.returncode,0,result.stdout+"
+"+result.stderr)
 
     def test_document_split_has_three_disjoint_sets(self):
         docs=[(str(i),"documento "+str(i)) for i in range(7)]
@@ -115,7 +118,8 @@ console.log('BPE JS/Python compatível');"""
                 logits,cache=model.forward_cached(ids[:,p:p+1],cache); pieces.append(logits)
         self.assertTrue(torch.allclose(full,torch.cat(pieces,dim=1),atol=1e-5,rtol=1e-5))
         self.assertEqual(cache[0][0].shape[2],9)
-\n
+
+
     def test_onnx_kv_cache_incremental(self):
         import onnx, onnxruntime as ort
         from exportar_motor_onnx import main as export_main
@@ -146,4 +150,5 @@ console.log('BPE JS/Python compatível');"""
             second=sess.run(names,feed2)
             self.assertTrue(torch.allclose(torch.from_numpy(second[0]),expected2,atol=1e-4,rtol=1e-4))
             self.assertEqual(second[1].shape[2],6)
-\nif __name__=="__main__": unittest.main()
+
+if __name__=="__main__": unittest.main()
