@@ -171,6 +171,30 @@ function limparTema(apagarArquivo = false) {
   persist();
 }
 
+function limparContextoPersistente() {
+  const anterior = { ...ctx };
+  Object.assign(ctx, {
+    texto: null,
+    nome: "",
+    pasta: null,
+    jogo: null,
+    ultimo: null,
+    ultimoMidia: null,
+    assuntos: [],
+    esperando: null,
+    vocab: {},
+    tema: null,
+    lex: []
+  });
+  LEXS = null;
+  if (!persist()) {
+    Object.assign(ctx, anterior);
+    LEXS = null;
+    return false;
+  }
+  return true;
+}
+
 const normSimples = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
 function mapearVocab(w) {
@@ -240,9 +264,14 @@ function persist() {
   };
   try {
     localStorage.setItem(KC, JSON.stringify({ ...base, texto: ctx.texto ? ctx.texto.slice(0, 200000) : null }));
+    return true;
   } catch {
-    try { localStorage.setItem(KC, JSON.stringify({ ...base, texto: ctx.texto ? ctx.texto.slice(0, 40000) : null })); } catch {}
+    try {
+      localStorage.setItem(KC, JSON.stringify({ ...base, texto: ctx.texto ? ctx.texto.slice(0, 40000) : null }));
+      return true;
+    } catch {}
   }
+  return false;
 }
 
 const setTexto = (nome, texto) => {
@@ -737,4 +766,4 @@ const pergunta = t => {
 
 const stats = () => ({ girias: Object.keys(VOCAB).length, lexBase: BASE_LEX.length, kbProg: KB.length, erros: ERROS.length, jogos: 4, modelosApps: Object.keys(TEMPLATES).length, pasta: ctx.pasta, tema: ctx.tema });
 const jogando = () => !!ctx.jogo;
-export const Mente = { jogando, responder, setTexto, setMidia, pasta, pergunta, tema, lembrarTema, limparTema, stats };
+export const Mente = { jogando, responder, setTexto, setMidia, pasta, pergunta, tema, lembrarTema, limparTema, limparContextoPersistente, stats };
