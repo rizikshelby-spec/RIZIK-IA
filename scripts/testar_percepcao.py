@@ -1,6 +1,7 @@
 import unittest
 from avaliacao.audio.avaliar_asr import avaliar as avaliar_asr
 from avaliacao.visao.avaliar_visao import avaliar as avaliar_visao
+from avaliacao.visao.avaliar_deteccao import avaliar as avaliar_deteccao
 
 HASH="a"*64
 REV="5332fcc35e32a33b86612b9a57a89be7906102b1"
@@ -44,4 +45,24 @@ class PercepcaoTests(unittest.TestCase):
         with self.assertRaises(ValueError):avaliar_visao([row])
     def test_vision_rejects_hallucination_heavy_caption(self):
         self.assertFalse(avaliar_visao([vision_row(factuality=0,coverage=1,hallucination=2)])["passed"])
+
+    def test_detection_perfect_boxes_have_map50_one(self):
+        row={"id":"d1","image_sha256":HASH,"source_license":"CC0",
+            "ground_truth":[{"label":"cat","box":{"xmin":0,"ymin":0,"xmax":10,"ymax":10}}],
+            "predictions":[{"label":"cat","score":0.99,"box":{"xmin":0,"ymin":0,"xmax":10,"ymax":10}}]}
+        result=avaliar_deteccao([row])
+        self.assertEqual(result["map50"],1.0)
+        self.assertTrue(result["passed"])
+    def test_detection_false_positive_reduces_map(self):
+        row={"id":"d1","image_sha256":HASH,"source_license":"CC0",
+            "ground_truth":[{"label":"cat","box":{"xmin":0,"ymin":0,"xmax":10,"ymax":10}}],
+            "predictions":[
+                {"label":"cat","score":0.99,"box":{"xmin":20,"ymin":20,"xmax":30,"ymax":30}},
+                {"label":"cat","score":0.80,"box":{"xmin":0,"ymin":0,"xmax":10,"ymax":10}}]}
+        result=avaliar_deteccao([row])
+        self.assertLess(result["map50"],1.0)
+    def test_detection_rejects_missing_annotations(self):
+        row={"id":"d1","image_sha256":HASH,"source_license":"CC0","ground_truth":[],"predictions":[]}
+        with self.assertRaises(ValueError):avaliar_deteccao([row])
+
 if __name__=="__main__":unittest.main()
