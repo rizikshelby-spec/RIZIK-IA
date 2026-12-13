@@ -449,3 +449,20 @@ CORREÇÃO DO RESOLVEDOR DE IMPORTS DO DEVSTUDIO
 - O teste funcional encontrou um defeito real: o validador de caminhos rejeitava o segmento "." mesmo quando o import "./arquivo.js" era relativo e seguro.
 - O resolvedor agora remove somente o prefixo "./" antes de validar e verificar o caminho no inventário.
 - Caminhos absolutos e traversal ".." continuam rejeitados.
+
+
+BACH AI — DEVSTUDIO 0.2: ANÁLISE DE MÚLTIPLOS ARQUIVOS
+Data: 13/12/2026
+
+MÓDULOS/ARQUIVOS ALTERADOS
+1. index.html
+- A tela já aceitava seleção múltipla, mas o contexto do DevStudio recebia apenas o último arquivo processado. Corrigida a integração para manter um conjunto de arquivos textuais do projeto.
+- Cada novo arquivo com o mesmo nome substitui a versão anterior no conjunto da sessão.
+- Limites de retenção na interface: até 200 arquivos e 2.000.000 caracteres no total; arquivos individuais acima de 200.000 caracteres não entram no conjunto do DevStudio.
+- O conjunto é enviado ao SkillRouter como arquivosProjeto e limpo ao iniciar nova conversa.
+
+VALIDAÇÃO E LIMITES
+- O DevStudio continua aplicando seus próprios limites e validação de caminhos antes da análise.
+- A seleção múltipla permite analisar arquivos textuais enviados em conjunto; não foi implementado upload de diretório nem extração ZIP nesta etapa.
+- Não executa, instala ou altera o projeto. A análise permanece estática e heurística.
+- Teste manual no Safari/iPhone ainda necessário para confirmar o fluxo completo de anexos múltiplos.
