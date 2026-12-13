@@ -261,9 +261,13 @@ function quebrarEmTrechos(texto, tam = 520, overlap = 100) {
 }
 
 function buscarRAG(pergunta, limite = 3) {
-  const qTokens = tokensRag(pergunta);
+  const consulta = String(pergunta || "").trim();
+  const qTokens = tokensRag(consulta);
   if (!qTokens.length) return [];
+
   const qSet = new Set(qTokens);
+  const fraseConsulta = norm(consulta).replace(/[^a-z0-9]+/g, " ").replace(/\s+/g, " ").trim();
+  const maxResultados = Math.max(1, Math.min(10, Math.trunc(Number(limite) || 3)));
   const lista = obterTodos();
   const docs = [];
 
@@ -272,12 +276,26 @@ function buscarRAG(pergunta, limite = 3) {
     if (!fonte.trim()) continue;
     const trechos = quebrarEmTrechos(fonte);
     const nomeToks = new Set(tokensRag(arq.nome));
+
     trechos.forEach((trecho, idx) => {
       const toks = tokensRag(trecho);
       if (!toks.length) return;
       const tf = Object.create(null);
       for (const w of toks) tf[w] = (tf[w] || 0) + 1;
-      docs.push({ arquivo: arq.nome, pasta: arq.pasta, trecho, idx, toks, len: toks.length, tf, nomeToks });
+      docs.push({
+        documentoId: String(arq.id || ""),
+        arquivo: limparRotulo(arq.nome, "arquivo", 60),
+        pasta: limparRotulo(arq.pasta, "Textos", 60),
+        tipo: limparRotulo(arq.tipo, "texto", 20),
+        documentoEm: Number.isFinite(arq.em) ? arq.em : null,
+        trecho,
+        indiceTrecho: idx,
+        totalTrechos: trechos.length,
+        toks,
+        len: toks.length,
+        tf,
+        nomeToks
+      });
     });
   }
   if (!docs.length) return [];
@@ -295,20 +313,69 @@ function buscarRAG(pergunta, limite = 3) {
   const ranqueado = [];
   for (const d of docs) {
     let score = 0, acertos = 0;
+    const termosEncontrados = [];
     for (const w of qSet) {
       const f = (d.tf[w] || 0) + (d.nomeToks.has(w) ? 1.5 : 0);
       if (!f) continue;
       acertos++;
+      termosEncontrados.push(w);
       const idf = Math.log(1 + (N - df[w] + 0.5) / (df[w] + 0.5));
       score += idf * ((f * (k1 + 1)) / (f + k1 * (1 - b + b * (d.len / avgLen))));
     }
-    if (score > 0 && (qSet.size === 1 || acertos >= Math.min(2, qSet.size))) {
-      ranqueado.push({ arquivo: d.arquivo, pasta: d.pasta, trecho: d.trecho, score: Number(score.toFixed(2)), acertos });
-    }
-  }
-  return ranqueado.sort((a, b2) => b2.score - a.score).slice(0, limite);
-}
 
+    if (!(qSet.size === 1 || acertos >= Math.min(2, qSet.size))) continue;
+    if (score <= 0) continue;
+
+    const trechoNorm = norm(d.trecho).replace(/[^a-z0-9]+/g, " ").replace(/\s+/g, " ").trim();
+    const nomeNorm = norm(d.arquivo).replace(/[^a-z0-9]+/g, " ").replace(/\s+/g, " ").trim();
+    const correspondenciaExata = fraseConsulta.length >= 8 &&
+      (trechoNorm.includes(fraseConsulta) || nomeNorm.includes(fraseConsulta));
+    const bonusFrase = correspondenciaExata ? 1.5 : 0;
+    const cobertura = Number((acertos / qSet.size).toFixed(2));
+
+    ranqueado.push({
+      id: d.documentoId,
+      origem: "arquivo_local",
+      arquivo: d.arquivo,
+      pasta: d.pasta,
+      tipo: d.tipo,
+      documentoEm: d.documentoEm,
+      indiceTrecho: d.indiceTrecho,
+      totalTrechos: d.totalTrechos,
+      trecho: d.trecho,
+      score: Number((score + bonusFrase).toFixed(2)),
+      scoreBm25: Number(score.toFixed(2)),
+      acertos,
+      cobertura,
+      correspondenciaExata,
+      termosEncontrados
+    });
+  }
+
+  ranqueado.sort((a, b2) =>
+    b2.score - a.score ||
+    b2.cobertura - a.cobertura ||
+    a.indiceTrecho - b2.indiceTrecho
+  );
+
+  // Chunks sobrepostos do mesmo documento não devem ocupar todos os primeiros resultados.
+  const selecionados = [];
+  for (const item of ranqueado) {
+    const tokensItem = new Set(tokensRag(item.trecho));
+    const duplicado = selecionados.some(anterior => {
+      if (anterior.id !== item.id) return false;
+      const tokensAnterior = new Set(tokensRag(anterior.trecho));
+      const intersecao = [...tokensItem].filter(w => tokensAnterior.has(w)).length;
+      const uniao = new Set([...tokensItem, ...tokensAnterior]).size || 1;
+      return intersecao / uniao >= 0.82;
+    });
+    if (duplicado) continue;
+    selecionados.push(item);
+    if (selecionados.length >= maxResultados) break;
+  }
+
+  return selecionados;
+}
 function detectarLang(a) {
   const n = String(a.nome || "").toLowerCase();
   if (/\.html?$/.test(n) || /^\s*<!doctype\s+html|<html\b/i.test(a.texto || "")) return "html";
