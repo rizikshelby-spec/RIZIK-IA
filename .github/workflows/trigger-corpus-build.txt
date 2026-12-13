@@ -1,1 +1,1 @@
-BACH RAG v4 neural compact rebuild — 2026-12-13
+BACH RAG v4 + BACHGPT base pretraining — rebuild 2026-12-13T15:25Z
