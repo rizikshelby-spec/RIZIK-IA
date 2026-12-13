@@ -1974,7 +1974,16 @@ async function processarArquivo(f, silenciosoSeTexto = false) {
 
     const a = Arquivos.salvar({ nome: f.name, pasta, texto, resumo: resposta.slice(0, 300), tipo: r.tipo });
     if (!silenciosoSeTexto) falar(resposta + "\n\n📁 Guardei em: " + a.pasta + "/" + a.nome + "\nVeja tudo com /arquivos ou pergunte com `/rag pergunta`");
-    else if (pensando) { pensando.fim(); pensando = null; }
+    if (r.tipo === "texto" && Saber.isCode(texto)) {
+      chat.appendChild(cartao("💻 Código recebido • " + fmtLinhas(texto.split(/\\r?\\n/).length), texto, a.nome, false, 1800, "codigo"));
+      chat.scrollTop = chat.scrollHeight;
+    }
+    if ((r.tipo === "imagem" || r.tipo === "video") && ultimoArquivo?.texto && Saber.isCode(ultimoArquivo.texto)) {
+      chat.appendChild(cartao("🧾 Código extraído por OCR • confira possíveis erros de leitura", ultimoArquivo.texto, "codigo-extraido-ocr.txt", false, 1800, "codigo"));
+      falar("⚠️ O código foi extraído de imagem/vídeo por OCR. Confira os caracteres, principalmente aspas, chaves, pontos e sinais; o reconhecimento pode errar.", "bot", "🧾 OCR de código", true);
+      chat.scrollTop = chat.scrollHeight;
+    }
+    if (silenciosoSeTexto && pensando) { pensando.fim(); pensando = null; }
   } catch (e) {
     console.error(e);
     registrarErroPublico("arquivo-erro", f.name, e.message || "erro ao abrir", "leitura de mídia");
@@ -2406,7 +2415,7 @@ async function rotear(texto) {
   const ehTextoLongo = !texto.trim().startsWith("/") && (
     ehLogColado ||
     texto.length > 600 ||
-    (Saber.isCode(texto) && texto.length > 140) ||
+    Saber.isCode(texto) ||
     (texto.split("\n").length >= 5 && texto.length > 220)
   );
   if (ehTextoLongo) {
@@ -2438,7 +2447,8 @@ async function rotear(texto) {
     const revExtra = cod ? "\n\n" + Revisor.revisarCodigoFiel(textoBase) : "";
     falar(leitura + revExtra + "\n\n📁 Guardei em: " + a.pasta + "/" + a.nome + "\nVeja tudo com /arquivos\n💡 Agora pergunte: “isso é bom?”, “explica”, “cadeia de códigos”, “resume”, “/rag pergunta”, “/revisar-codigo”, “/estudar-codigo” ou “/executar”.");
     if (cod) {
-      chat.appendChild(cartao("💻 Código recebido • " + fmtLinhas(textoBase.split(/\\r?\\n/).length), textoBase, a.nome + (EXT[a.nome.split(".").pop()] ? "." + EXT[a.nome.split(".").pop()] : ".txt"), false, 1800, "codigo"));
+      const extAtual = String(a.nome).split(".").pop().toLowerCase();
+      chat.appendChild(cartao("💻 Código recebido • " + fmtLinhas(textoBase.split(/\\r?\\n/).length), textoBase, /^(js|html|css|py|json|sql|ts|java|c|cpp|xml|yml|yaml|md|txt)$/.test(extAtual) ? a.nome : a.nome + ".txt", false, 1800, "codigo"));
       chat.scrollTop = chat.scrollHeight;
     }
     return;
