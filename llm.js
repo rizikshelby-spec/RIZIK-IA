@@ -43,15 +43,6 @@ function request(kind,payload={}){
   w.postMessage({id,kind,prompt:payload.prompt,options});
  });
 }
-function command(raw){
- const t=String(raw||"").trim();
- if(!/^\/(ia|chave|modelo)(?:\s+|$)/i.test(t))return null;
- const arg=t.replace(/^\/(ia|chave|modelo)\s*/i,"").trim().toLowerCase();
- if(/^\/chave\b/i.test(t))return{handled:true,secret:true,text:"🧠 A BACH usa o motor próprio; não precisa de chave de outra IA."};
- if(/^(rapido|rápido|normal|profundo)$/.test(arg)){const depth=arg.replace("á","a");savePrefs({reasoningDepth:depth});return{handled:true,secret:false,text:"⚙️ Profundidade ajustada para **"+depth+"**."};}
- const c=loadPrefs();
- return{handled:true,secret:false,text:"🧠 **Motor generativo BACH**\n• Arquitetura: Transformer decoder-only treinado do zero.\n• Execução: ONNX Runtime Web em Web Worker (WASM/CPU no Safari).\n• Modelo: "+(modelReady?"carregado":"aguardando checkpoint treinado/exportado")+".\n• Profundidade: "+c.reasoningDepth+".\n\nSem pesos válidos, não invento que a geração está ativa."};
-}
 async function generate(prompt,options={}){
  const cfg=loadPrefs();
  const payload={prompt:String(prompt||""),options:{
@@ -69,4 +60,4 @@ async function loadModel(options={}){
  if(task)return task;
  const result=await BACHRuntime.load(options);modelReady=true;return result.manifest;
 }
-export const LLM={getConfig,hasModel,label,command,generate,loadModel,savePrefs};
+export const LLM={getConfig,hasModel,label,generate,loadModel,savePrefs};
