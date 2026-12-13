@@ -28,7 +28,7 @@ Uma IA forte é um sistema completo. O modelo neural é o núcleo; dados, treina
 - Há um Transformer decoder-only pequeno, com BPE byte-level e treinamento em PyTorch.
 - O treinador conversacional separa conjuntos por pergunta, usa validação/teste e calcula perda apenas nos tokens de resposta.
 - O runtime ONNX Web foi preparado para WASM/CPU; Safari no iPhone não oferece WebGPU no quadro de suporte consultado.
-- KV Cache foi implementado no caminho PyTorch/ONNX e no runtime incremental; a validação específica falhou numa execução por um escape literal de barra-n no arquivo de teste. O escape foi corrigido e uma nova execução de validação foi iniciada. Não marcar como aprovado até o CI concluir.
+- KV Cache foi implementado no caminho PyTorch/ONNX e no runtime incremental; o CI de 13/12/2026 concluiu com sucesso os testes de equivalência e exportação ONNX no workflow `Validar BACH Generative Core`.
 - index.html ainda não chama LLM.generate() no fluxo principal de resposta. Portanto, o modelo próprio ainda não está confirmado como motor da conversa principal.
 - corpus_conversas/conversas.jsonl ainda não existe no repositório; o workflow de treino conversacional exige esse arquivo. Não há base para afirmar que o modelo conversacional foi treinado.
 - Os módulos JavaScript de pesquisa, memória e ferramentas são camadas do sistema, não substitutos do treinamento do modelo.
@@ -36,14 +36,14 @@ Uma IA forte é um sistema completo. O modelo neural é o núcleo; dados, treina
 ## Ordem de execução e portas de qualidade
 
 ### Fase A — Integridade do núcleo
-- [ ] CI passa em sintaxe JS, testes do tokenizer, arquitetura, máscara causal, loss e ONNX.
-- [ ] KV Cache: equivalência full-forward versus prefill + decode no PyTorch.
-- [ ] KV Cache: equivalência PyTorch versus ONNX Runtime em prefill e decode.
+- [x] CI passa em sintaxe JS, testes do tokenizer, arquitetura, máscara causal, loss e ONNX.
+- [x] KV Cache: equivalência full-forward versus prefill + decode no PyTorch.
+- [x] KV Cache: equivalência PyTorch versus ONNX Runtime em prefill e decode.
 - [ ] Medir tokens/s, tempo até primeiro token, RAM e aquecimento no iPhone real.
 - [ ] Só então marcar KV Cache como pronto.
 
 ### Fase B — Dados e inteligência linguística
-- [ ] Criar corpus próprio autorizado e documentar fonte/licença.
+- [ ] Criar corpus próprio autorizado e documentar fonte/licença. (Bloqueio atual: ainda não há documentos reais nem conversas JSONL no repositório.)
 - [ ] Deduplicar e filtrar dados; remover informações pessoais, segredos e conteúdo sem direitos.
 - [ ] Criar holdout que nunca entra no treino.
 - [ ] Pré-treinar o modelo base com corpus de texto amplo e diverso.
