@@ -26,19 +26,19 @@ function captureEpisodes(brain,options={}){
 function terms(s){return [...new Set(norm(s).split(/[^a-z0-9]+/).filter(x=>x.length>2&&!["para","com","que","uma","por","dos","das","the","and"].includes(x)))];}
 function retrieveEpisodes(question,options={}){
  const storage=getStorage(options),query=terms(question);if(!storage||!query.length)return [];
- const ranked=[];for(const ep of read(storage)){const words=new Set(terms(ep.summary)),hits=query.filter(t=>words.has(t)).length;if(!hits)continue;ranked.push({score:hits/query.length+Math.min(hits,3)*0.08,episode:ep});}
+ const ranked=[];for(const ep of read(storage)){if(!safe(ep.summary,220))continue;const words=new Set(terms(ep.summary)),hits=query.filter(t=>words.has(t)).length;if(!hits)continue;ranked.push({score:hits/query.length+Math.min(hits,3)*0.08,episode:ep});}
  return ranked.sort((a,b)=>b.score-a.score).slice(0,3).map(x=>x.episode);
 }
 function buildContext(question,brain,options={}){
  const blocks=[];
  try{const profile=typeof brain?.getProfile==="function"?brain.getProfile():{},allowed=[];
-  if(profile.userName)allowed.push("Nome: "+clean(profile.userName,50));
-  if(Array.isArray(profile.likes)&&profile.likes.length)allowed.push("Preferências: "+profile.likes.slice(0,8).map(x=>clean(x,60)).filter(Boolean).join(", "));
-  if(Array.isArray(profile.dislikes)&&profile.dislikes.length)allowed.push("Evitar: "+profile.dislikes.slice(0,6).map(x=>clean(x,60)).filter(Boolean).join(", "));
-  if(Array.isArray(profile.projects)&&profile.projects.length)allowed.push("Projetos: "+profile.projects.slice(0,8).map(x=>clean(x,80)).filter(Boolean).join("; "));
+  if(profile.userName){const v=safe(profile.userName,50);if(v)allowed.push("Nome: "+v);}
+  if(Array.isArray(profile.likes)&&profile.likes.length){const v=profile.likes.slice(0,8).map(x=>safe(x,60)).filter(Boolean);if(v.length)allowed.push("Preferências: "+v.join(", "));}
+  if(Array.isArray(profile.dislikes)&&profile.dislikes.length){const v=profile.dislikes.slice(0,6).map(x=>safe(x,60)).filter(Boolean);if(v.length)allowed.push("Evitar: "+v.join(", "));}
+  if(Array.isArray(profile.projects)&&profile.projects.length){const v=profile.projects.slice(0,8).map(x=>safe(x,80)).filter(Boolean);if(v.length)allowed.push("Projetos: "+v.join("; "));}
   if(allowed.length)blocks.push("Perfil lembrado localmente:\n"+allowed.join("\n"));
  }catch{}
- try{if(typeof brain?.searchMemory==="function"){const matches=brain.searchMemory(String(question||"")).filter(x=>Number(x.score)>=0.52&&!SECRET.test(String(x.texto||""))).slice(0,3);if(matches.length)blocks.push("Lembranças relevantes:\n"+matches.map((x,i)=>(i+1)+". "+clean(x.texto,360)).join("\n"));}}catch{}
+ try{if(typeof brain?.searchMemory==="function"){const matches=brain.searchMemory(String(question||"")).filter(x=>Number(x.score)>=0.52&&safe(x.texto,360)).slice(0,3);if(matches.length)blocks.push("Lembranças relevantes:\n"+matches.map((x,i)=>(i+1)+". "+safe(x.texto,360)).join("\n"));}}catch{}
  try{captureEpisodes(brain,options);const episodes=retrieveEpisodes(question,options);if(episodes.length)blocks.push("Episódios anteriores relevantes (memória local):\n"+episodes.map((x,i)=>(i+1)+". "+clean(x.summary,220)).join("\n"));}catch{}
  try{if(typeof brain?.getSessionState==="function"){const session=brain.getSessionState(),thread=Array.isArray(session?.threadLog)?session.threadLog.slice(-3):[],lines=thread.map(x=>clean([x.topic,x.q].filter(Boolean).join(" — "),150)).filter(Boolean);if(lines.length)blocks.push("Continuidade recente da conversa:\n"+lines.join("\n"));}}catch{}
  return blocks.join("\n\n").slice(0,2200);
