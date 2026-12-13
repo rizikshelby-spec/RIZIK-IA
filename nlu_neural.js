@@ -8,6 +8,7 @@ import { Fatos } from "./fatos.js?v=84";
 import { SaberesPro } from "./saberes_pro.js?v=84";
 
 const K_CLOUD = "bach_cloud_url_v1";
+const K_CLOUD_CONSENT = "bach_cloud_consent_v1";
 const DEFAULT_CLOUD_URL = "";
 
 let ultimaFalha = null;
@@ -48,7 +49,15 @@ function redigirSegredos(texto) {
 
 function ehEntradaSensivel(texto) {
   const s = String(texto || "").trim();
-  return /^\/(?:adm|admsenha|ghconfig|chave)\b/i.test(s) || /@rizik2442/i.test(s);
+  if (!s) return false;
+  return /^\/(?:adm|admsenha|ghconfig|chave)\b/i.test(s) ||
+    /@rizik2442/i.test(s) ||
+    /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(s) ||
+    /\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/.test(s) ||
+    /(?:\+?55\s*)?\(?\d{2}\)?\s*(?:9\d{4}|\d{4})[- ]?\d{4}\b/.test(s) ||
+    /\b(?:senha|password|passcode|token|api[_ -]?key|secret|authorization)\s*[:=]\s*\S+/i.test(s) ||
+    /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{12,}\b/i.test(s) ||
+    /\bgithub_pat_[A-Za-z0-9_]{20,}\b/i.test(s);
 }
 
 function getCloudUrl() {
@@ -66,9 +75,21 @@ function setCloudUrl(url) {
   } catch {}
 }
 
+function getCloudConsent() {
+  try { return localStorage.getItem(K_CLOUD_CONSENT) === "1"; }
+  catch { return false; }
+}
+
+function setCloudConsent(ativo) {
+  try {
+    if (ativo) localStorage.setItem(K_CLOUD_CONSENT, "1");
+    else localStorage.removeItem(K_CLOUD_CONSENT);
+  } catch {}
+}
+
 function enviarParaNuvem({ tipo = "evento", entrada = "", intencao = "", motivo = "" }) {
   const base = getCloudUrl();
-  if (!base || ehEntradaSensivel(entrada)) return;
+  if (!base || !getCloudConsent() || ehEntradaSensivel(entrada)) return;
   const agora = Date.now();
   if (agora - ultimoEnvioNuvem < 2000) return;
   ultimoEnvioNuvem = agora;
@@ -255,24 +276,42 @@ function comando(raw, isAdm) {
   if (!m) return null;
 
   const arg = (m[1] || "").trim();
+
   if (!arg || /^status$/i.test(arg)) {
     const u = getCloudUrl();
-    return "☁️ **NUVEM DE APRENDIZADO BACH AI (Cloudflare D1):**\n" +
-      (u ? "• Status: 🟢 Conectada (`" + u + "`)\n" : "• Status: ⚪ Ainda não configurada neste aparelho.\n") +
-      "\nPara ativar (no modo ADM): `/nuvem https://bach-nuvem.seunome.workers.dev`";
+    const consent = getCloudConsent();
+    return "APRENDIZADO REMOTO OPCIONAL DA BACH AI:\n" +
+      (u ? "• Endpoint HTTPS: configurado (" + u + ")\n" : "• Endpoint: não configurado neste aparelho.\n") +
+      "• Envio de exemplos: " + (consent ? "AUTORIZADO neste aparelho." : "PAUSADO; nenhum texto é enviado.") +
+      "\n\nAo autorizar, a BACH envia somente mensagens curtas que falharam no roteamento e reformulações que ajudaram a classificá-las. E-mail, CPF, telefone e credenciais detectáveis são descartados. O consentimento pode ser revogado a qualquer momento." +
+      "\n\nComandos: /nuvem consentir, /nuvem revogar e, no modo ADM, /nuvem https://seu-worker.workers.dev.";
   }
 
-  if (!isAdm) return "🔒 Apenas o administrador pode configurar a URL da nuvem.";
-  if (/^(off|desligar)$/i.test(arg)) { setCloudUrl(""); return "🔌 Conexão com a nuvem desligada neste aparelho."; }
+  if (/^(?:revogar|cancelar-consentimento|off|desligar)$/i.test(arg)) {
+    setCloudConsent(false);
+    if (/^(?:off|desligar)$/i.test(arg)) {
+      setCloudUrl("");
+      return "Nuvem desligada neste aparelho; endpoint removido e consentimento revogado.";
+    }
+    return "Consentimento revogado neste aparelho. Nenhuma mensagem futura será enviada; a URL configurada foi mantida.";
+  }
+
+  if (/^(?:consentir|autorizar|on|ativar)$/i.test(arg)) {
+    if (!getCloudUrl()) return "Configure primeiro um endpoint HTTPS no modo ADM. Nenhum dado será enviado até você autorizar.";
+    setCloudConsent(true);
+    return "Consentimento ativado somente neste aparelho. A BACH poderá enviar ao endpoint configurado mensagens curtas de falhas de roteamento e exemplos corrigidos, junto da intenção/motivo e horário. E-mails, CPFs, telefones e credenciais detectáveis são descartados. Use /nuvem revogar para interromper os envios.";
+  }
+
+  if (!isAdm) return "Apenas o administrador pode configurar a URL do endpoint. Consultar status e autorizar/revogar envio continuam disponíveis para o usuário deste aparelho.";
   if (/seu-worker\.workers\.dev/i.test(arg)) {
-    return "⚠️ `https://seu-worker.workers.dev` é apenas a URL de exemplo! Crie seu Worker gratuito no Cloudflare Workers e envie a sua URL real (ex.: `/nuvem https://bach-nuvem.seunome.workers.dev`).";
+    return "A URL de exemplo não é válida para conectar. Crie seu Worker e envie a URL real.";
   }
 
   const segura = urlNuvemSegura(arg);
-  if (!segura) return "Envie uma URL **HTTPS** válida e pública (ex.: `/nuvem https://bach-nuvem.seunome.workers.dev`).";
-
+  if (!segura) return "Envie uma URL HTTPS válida e pública.";
+  if (segura !== getCloudUrl()) setCloudConsent(false);
   setCloudUrl(segura);
-  return "✅ Nuvem conectada (`" + getCloudUrl() + "`)! Para funcionar no celular de todos os visitantes, cole essa mesma URL em `DEFAULT_CLOUD_URL` dentro de `nlu_neural.js`.";
+  return "Endpoint BACH configurado (" + getCloudUrl() + "). Nenhuma mensagem será enviada automaticamente. Cada aparelho precisa autorizar separadamente com /nuvem consentir.";
 }
 
 export const NLUNeural = {
@@ -281,5 +320,6 @@ export const NLUNeural = {
   registrarSucessoAposFalha,
   enviarParaNuvem,
   comando,
-  getCloudUrl
+  getCloudUrl,
+  getCloudConsent
 };
