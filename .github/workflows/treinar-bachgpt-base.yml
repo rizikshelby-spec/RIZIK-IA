@@ -1,0 +1,133 @@
+name: Treinar BACHGPT próprio do zero
+
+on:
+  workflow_run:
+    workflows: ["Preparar corpus público da BACH"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      corpus_run_id:
+        description: "ID da execução aprovada do corpus público"
+        required: true
+        default: "49126235052"
+        type: string
+      steps:
+        description: "Passos de pré-treinamento (baseline inicial)"
+        required: true
+        default: "600"
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: bachgpt-base-training
+  cancel-in-progress: false
+
+jobs:
+  treinar:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v4
+
+      - name: Baixar corpus aprovado
+        uses: actions/download-artifact@v4
+        with:
+          name: bach-corpus-publico-inicial
+          path: corpus-artifact
+          run-id: ${{ github.event.workflow_run.id || inputs.corpus_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Preparar arquivos do corpus
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p corpus
+          find corpus-artifact -type f -name '*.txt' -exec cp {} corpus/ \;
+          manifest="$(find corpus-artifact -type f -name fontes.json -print -quit)"
+          test -n "$manifest"
+          cp "$manifest" corpus/fontes.json
+          test "$(find corpus -maxdepth 1 -type f -name '*.txt' | wc -l)" -ge 3
+          echo "Documentos de texto: $(find corpus -maxdepth 1 -type f -name '*.txt' | wc -l)"
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-motor.txt
+
+      - name: Instalar PyTorch, ONNX e runtime de validação
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r requirements-motor.txt
+
+      - name: Validar corpus e arquitetura
+        run: |
+          python -m py_compile motor_generativo.py tokenizador_bpe.py exportar_motor_onnx.py validar_corpus.py
+          python validar_corpus.py --kind text --data corpus --manifest corpus/fontes.json
+          python -m unittest scripts.testar_motor_generativo -v
+
+      - name: Pré-treinar BACHGPT do zero
+        env:
+          TRAIN_STEPS: ${{ github.event_name == 'workflow_dispatch' && inputs.steps || '600' }}
+        run: |
+          case "$TRAIN_STEPS" in *[!0-9]*|'') echo "steps inválido"; exit 1;; esac
+          test "$TRAIN_STEPS" -ge 100
+          test "$TRAIN_STEPS" -le 3000
+          python motor_generativo.py --data-dir corpus --out-dir artifacts/bach-core \
+            --steps "$TRAIN_STEPS" --batch 8 --context 128 --vocab-size 512 \
+            --width 96 --layers 3 --heads 4 --lr 3e-4
+
+      - name: Exportar BACHGPT para ONNX com KV cache
+        run: |
+          python exportar_motor_onnx.py --checkpoint artifacts/bach-core/bach_core.pt \
+            --tokenizer artifacts/bach-core/tokenizer.json --out artifacts/bach-core/bach_core.onnx
+
+      - name: Verificar checkpoint, ONNX e equivalência numérica
+        run: |
+          python - <<'PY'
+          import json, math
+          from pathlib import Path
+          import numpy as np
+          import onnx, onnxruntime as ort, torch
+          from motor_generativo import BACHGPT
+          root=Path("artifacts/bach-core")
+          meta=json.loads((root/"manifest.json").read_text(encoding="utf-8"))
+          assert meta.get("trained_from_scratch") is True
+          assert meta.get("runtime_format")=="onnx-kv-cache-v1"
+          assert math.isfinite(meta["best_validation_loss"]) and math.isfinite(meta["test_loss"])
+          graph=onnx.load(str(root/"bach_core.onnx"));onnx.checker.check_model(graph)
+          ckpt=torch.load(root/"bach_core.pt",map_location="cpu",weights_only=False)
+          cfg=ckpt["config"]
+          model=BACHGPT(cfg["vocab_size"],cfg["context"],cfg["width"],cfg["layers"],cfg["heads"],dropout=0)
+          model.load_state_dict(ckpt["state_dict"],strict=True);model.eval()
+          session=ort.InferenceSession(str(root/"bach_core.onnx"),providers=["CPUExecutionProvider"])
+          sample=torch.tensor([[1,2,3,4,5]],dtype=torch.long)
+          with torch.no_grad(): expected,_=model(sample)
+          feed={"input_ids":sample.numpy()}
+          for i in range(cfg["layers"]):
+              shape=(1,cfg["heads"],0,cfg["width"]//cfg["heads"])
+              feed[f"past_key_{i}"]=np.zeros(shape,dtype=np.float32)
+              feed[f"past_value_{i}"]=np.zeros(shape,dtype=np.float32)
+          actual=session.run(["logits"],feed)[0]
+          error=float(np.max(np.abs(actual-expected.numpy())))
+          assert np.allclose(actual,expected.numpy(),atol=1e-4,rtol=1e-4),f"ONNX divergente: {error}"
+          print(json.dumps({"parameters":meta["parameters"],"train_documents":meta["train_documents"],
+            "validation_documents":meta["validation_documents"],"test_documents":meta["test_documents"],
+            "validation_loss":meta["best_validation_loss"],"test_loss":meta["test_loss"],
+            "onnx_bytes":(root/"bach_core.onnx").stat().st_size,"max_abs_error":error},ensure_ascii=False))
+          PY
+
+      - name: Guardar modelo BACHGPT para revisão
+        uses: actions/upload-artifact@v4
+        with:
+          name: bachgpt-base-model
+          path: artifacts/bach-core/
+          if-no-files-found: error
+          retention-days: 30
