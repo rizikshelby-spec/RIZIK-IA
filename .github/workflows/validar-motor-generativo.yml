@@ -18,6 +18,8 @@ on:
       - "treinar_embeddings.py"
       - "scripts/testar_embeddings.py"
       - "scripts/testar_rag_vetorial.mjs"
+      - "scripts/avaliar_rag.mjs"
+      - "corpus/avaliacao-rag.json"
       - "rag.js"
       - "bach_cognition.js"
       - "memoria_contextual.js"
@@ -88,6 +90,8 @@ jobs:
         run: |
           node --input-type=module --check < rag.js
           node --experimental-default-type=module scripts/testar_rag_vetorial.mjs
+      - name: Medir recuperação das fontes do índice publicado
+        run: node scripts/avaliar_rag.mjs rag/index.json.gz corpus/avaliacao-rag.json
       - name: Testar orquestrador RAG + Transformer próprio
         run: |
           node --input-type=module --check < bach_cognition.js
