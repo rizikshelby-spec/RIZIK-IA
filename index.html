@@ -640,7 +640,7 @@ function atualizarEstiloUI() {
   const eb = $("estiloBadge");
   if (eb) eb.textContent = e === "estruturado" ? "📋 Estruturado" : e === "direto" ? "💬 Direto" : "✨ Equilibrado";
   const bm = menu.querySelector('[data-acao="estilo"]');
-  if (bm) bm.textContent = "✨ Estilo: " + FusaoEstilo.labelEstilo(e);
+  if (bm) { const st = bm.querySelector("small"); if (st) st.textContent = "Estilo BACH: " + FusaoEstilo.labelEstilo(e); else bm.textContent = "✨ Estilo: " + FusaoEstilo.labelEstilo(e); }
 }
 
 function atualizarBadge() {
@@ -653,7 +653,7 @@ function atualizarBadge() {
   const qtdErr = ErrosADM.contar();
   const btnD = $("drawerErrosAdm"), btnM = $("menuErrosAdm");
   const btnEvD = $("drawerEvoluirAdm"), btnEvM = $("menuEvoluirAdm");
-  if (btnD) { btnD.hidden = !modoCriador; btnD.textContent = "🚨 Erros do Público (" + qtdErr + ")"; }
+  if (btnD) { btnD.hidden = !modoCriador; const label = btnD.querySelector("b"); const sub = btnD.querySelector("small"); if (label) label.textContent = "Relatos da comunidade (" + qtdErr + ")"; if (sub) sub.textContent = qtdErr ? "Há itens aguardando análise" : "Nenhum relato pendente"; }
   if (btnM) { btnM.hidden = !modoCriador; btnM.textContent = "🚨 Erros do Público (" + qtdErr + ")"; }
   if (btnEvD) btnEvD.hidden = !modoCriador;
   if (btnEvM) btnEvM.hidden = !modoCriador;
@@ -2993,7 +2993,7 @@ $("modos").onclick = e => {
   const b = e.target.closest("button[data-modo]"); if (!b) return;
   document.querySelectorAll("#modos .modo").forEach(x => x.classList.remove("on"));
   b.classList.add("on"); modoAtual = b.dataset.modo;
-  if (modoAtual === "voz") { lerAuto = true; Voz.desbloquear?.(); const bv = menu.querySelector('[data-acao="voz"]'); if (bv) bv.textContent = "🔊 Ler respostas sozinha: ligado"; }
+  if (modoAtual === "voz") { lerAuto = true; Voz.desbloquear?.(); const bv = menu.querySelector('[data-acao="voz"]'); if (bv) { const st = bv.querySelector("small"); if (st) st.textContent = "Ler respostas sozinha: ligado"; else bv.textContent = "🔊 Ler respostas sozinha: ligado"; } }
 };
 
 const drawerBack = $("drawerBack"), menu = $("menu"), seletor = $("seletor");
