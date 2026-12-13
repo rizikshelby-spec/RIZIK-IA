@@ -1,4 +1,4 @@
-import json,tempfile,unittest
+import hashlib,json,tempfile,unittest
 from pathlib import Path
 from auditar_corpus import audit_text,audit_conversations
 
@@ -9,7 +9,7 @@ class AuditTests(unittest.TestCase):
    root=Path(td)
    for name in ("a.txt","b.txt","c.txt"):
     (root/name).write_text(("Parágrafo repetido.\n"+name+" "+"X"*550),encoding="utf-8")
-   m={"schema_version":1,"sources":[source()],"documents":[{"path":n,"source_id":"S1"} for n in ("a.txt","b.txt","c.txt")]}
+   m={"schema_version":1,"sources":[source()],"documents":[{"path":n,"source_id":"S1","sha256":hashlib.sha256((root/n).read_bytes()).hexdigest()} for n in ("a.txt","b.txt","c.txt")]}
    p=root/"fontes.json";p.write_text(json.dumps(m),encoding="utf-8")
    report=audit_text(root,p)
    self.assertEqual(report["documents"],3)
