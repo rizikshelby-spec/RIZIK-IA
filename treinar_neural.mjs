@@ -165,8 +165,19 @@ function criarForwardComPesos(pesos) {
 }
 
 function carregarBaselinePesos() {
-  const raw=lerJsonSeguro(WEIGHTS_PATH,null);
-  if(!raw||raw.v!==2||raw.featureSpec!==FEATURE_SPEC||raw.splitVersion!==SPLIT_VERSION)return {status:"missing-or-incompatible",pesos:null,temperatura:1};
+  if (!fs.existsSync(WEIGHTS_PATH)) return {status:"missing",pesos:null,temperatura:1};
+  let raw;
+  try {
+    raw = JSON.parse(fs.readFileSync(WEIGHTS_PATH, "utf8"));
+  } catch {
+    return {status:"invalid-json",pesos:null,temperatura:1};
+  }
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return {status:"invalid-json",pesos:null,temperatura:1};
+  }
+  if (raw.v !== 2 || raw.featureSpec !== FEATURE_SPEC || raw.splitVersion !== SPLIT_VERSION) {
+    return {status:"incompatible",pesos:null,temperatura:1};
+  }
   const arquitetura=raw.architecture;
   if(!arquitetura||arquitetura.input!==DIM||arquitetura.hidden!==HIDDEN||arquitetura.outputs!==INTENCOES.length||arquitetura.activation!=="tanh"||arquitetura.output!=="softmax"){
     return {status:"invalid-architecture",pesos:null,temperatura:1};
@@ -324,7 +335,13 @@ async function main() {
   const calibracaoBaseline=baseline.pesos
     ? medirCalibracao(test,texto=>baseline.forward(vetorizar(texto)).logits,INTENCOES,baseline.temperatura,10)
     : null;
-  const promocao=avaliarPromocaoNeural(metricasTestePromocao,metricasBaseline,calibracaoTesteFinal,calibracaoBaseline);
+  const promocao=avaliarPromocaoNeural(
+    metricasTestePromocao,
+    metricasBaseline,
+    calibracaoTesteFinal,
+    calibracaoBaseline,
+    baseline.status
+  );
   const hashDataset=createHash("sha256").update(JSON.stringify(dataset)).digest("hex");
   const atualizadoEm=new Date().toISOString();
   const round=arr=>Array.from(arr,v=>Math.round(v*10000)/10000);
