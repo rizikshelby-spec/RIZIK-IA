@@ -1,0 +1,21 @@
+import assert from "node:assert/strict";
+import { Saber } from "../saber.js";
+
+const texto = [
+  "Fonte principal: https://example.com/artigo.",
+  "Duplicada: https://example.com/artigo",
+  "Não acessar: http://localhost:8080/admin",
+  "Não acessar: http://127.0.0.1/segredo",
+  "Não acessar: http://192.168.1.10/painel",
+  "Não acessar: javascript:alert(1)"
+].join("\n");
+
+const urls = Saber.urlsEm(texto);
+assert.equal(urls.length, 1, "deve deduplicar URLs e bloquear hosts locais/privados");
+assert.equal(new URL(urls[0]).hostname, "example.com");
+assert.equal(new URL(urls[0]).protocol, "https:");
+assert.equal(Saber.urlsEm("sem links aqui").length, 0);
+assert.equal(Saber.isCode("const soma = (a, b) => { return a + b; };"), true);
+assert.equal(Saber.isCode("Este é um texto comum sobre pesquisa e conhecimento."), false);
+
+console.log("OK: extração e deduplicação de links, bloqueio de destinos locais e detecção básica de código.");
