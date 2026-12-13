@@ -9,6 +9,10 @@ const vectors=data.documents.map(d=>BACHKnowledge.queryVector(d.text,{...data,ve
 data.documents.forEach((d,i)=>d.vector=Object.fromEntries(vectors[i]));
 const result=BACHKnowledge.searchIndex(data,"fotossintese plantas",{limit:2});
 assert.equal(result[0].source.id,"BIO");assert.ok(result[0].vectorScore>0);assert.ok(result[0].lexicalScore>=0);
+const repeated=BACHKnowledge.searchIndex(data,"fotossintese plantas",{limit:2});
+assert.deepEqual(repeated.map(x=>x.source.id),result.map(x=>x.source.id),"índice pré-computado deve preservar a ordem dos resultados");
+assert.equal(BACHKnowledge.searchIndex(data,"motor proprio",{limit:1})[0].source.id,"AI","postings BM25 devem recuperar o documento correto");
+
 assert.deepEqual(BACHKnowledge.searchIndex(data,"de e a"),[],"stopwords sozinhas não devem recuperar documentos");
 assert.equal(BACHKnowledge.vectorFeatures("").size,0);
 const legacy={schema_version:1,algorithm:"bm25-local-v1",document_count:1,average_length:2,document_frequency:{teste:1},documents:[{text:"teste legado",terms:["teste","legado"],length:2,source_id:"OLD",source_title:"Legado",source_author:"Teste",source_license:"CC0",path:"old.txt",chunk:0}]};
