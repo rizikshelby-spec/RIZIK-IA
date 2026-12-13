@@ -12,6 +12,10 @@ let sessaoId = 0;
 let vozEscolhida = null;
 let desbloqueado = false;
 let desbloqueioPendente = false;
+let timerDesbloqueio = null;
+let timerTrecho = null;
+const TIMEOUT_DESBLOQUEIO_MS = 7000;
+const TIMEOUT_TRECHO_MS = 30000;
 
 function limparParaFala(texto) {
   return String(texto || "")
@@ -60,14 +64,20 @@ function desbloquear() {
     const finalizar = sucesso => {
       if (finalizado) return;
       finalizado = true;
+      if (timerDesbloqueio !== null) clearTimeout(timerDesbloqueio);
+      timerDesbloqueio = null;
       desbloqueioPendente = false;
       desbloqueado = Boolean(sucesso);
     };
+    u.onstart = () => finalizar(true);
     u.onend = () => finalizar(true);
     u.onerror = () => finalizar(false);
+    timerDesbloqueio = setTimeout(() => finalizar(false), TIMEOUT_DESBLOQUEIO_MS);
     speechSynthesis.resume?.();
     speechSynthesis.speak(u);
   } catch {
+    if (timerDesbloqueio !== null) clearTimeout(timerDesbloqueio);
+    timerDesbloqueio = null;
     desbloqueioPendente = false;
     desbloqueado = false;
   }
@@ -133,6 +143,8 @@ function parar() {
   sessaoId++;
   falando = false;
   fila = [];
+  if (timerTrecho !== null) clearTimeout(timerTrecho);
+  timerTrecho = null;
   restaurarBotao();
   if (typeof window !== "undefined" && "speechSynthesis" in window) {
     try { speechSynthesis.cancel(); } catch {}
@@ -169,21 +181,27 @@ function falarProximo(id) {
   }
 
   let finalizado = false;
-  const finalizarTrecho = () => {
+  const finalizarTrecho = (cancelar = false) => {
     if (finalizado || id !== sessaoId) return;
     finalizado = true;
+    if (timerTrecho !== null) clearTimeout(timerTrecho);
+    timerTrecho = null;
+    if (cancelar) {
+      try { speechSynthesis.cancel(); } catch {}
+    }
     falarProximo(id);
   };
   // Alguns navegadores podem emitir mais de um evento de término.
   // O guard evita pular frases e avançar duas vezes a fila.
-  u.onend = finalizarTrecho;
-  u.onerror = finalizarTrecho;
+  u.onend = () => finalizarTrecho(false);
+  u.onerror = () => finalizarTrecho(false);
 
   try {
+    timerTrecho = setTimeout(() => finalizarTrecho(true), TIMEOUT_TRECHO_MS);
     speechSynthesis.resume?.();
     speechSynthesis.speak(u);
   } catch {
-    finalizarTrecho();
+    finalizarTrecho(true);
   }
 }
 
