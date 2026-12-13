@@ -96,7 +96,8 @@ class BACHGPT(nn.Module):
         pos=torch.arange(past_len,past_len+t,device=idx.device)
         x=self.token(idx)+self.position(pos)[None,:,:]
         presents=[]
-        for block,(pk,pv) in zip(self.blocks,past_key_values):
+        for block,past in zip(self.blocks,past_key_values):
+            pk,pv=(None,None) if past is None else past
             x,key,value=block.forward_cached(x,pk,pv); presents.append((key,value))
         return self.head(self.norm(x)),presents
     @torch.no_grad()
