@@ -2,7 +2,7 @@ import json, tempfile, unittest, sys
 from pathlib import Path
 from unittest.mock import patch
 import avaliar_bach
-from avaliacao.quality_gate import load_criteria, score_response
+from avaliacao.quality_gate import load_criteria, score_response, evaluate_report
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -40,6 +40,18 @@ class BenchmarkBachTests(unittest.TestCase):
         self.assertGreaterEqual(counts.get("matematica",0),5)
         self.assertGreaterEqual(counts.get("ciencias",0)+counts.get("metodo_cientifico",0),4)
         self.assertGreaterEqual(counts.get("portugues",0),5)
+
+
+    def test_report_exposes_independent_category_rates(self):
+        report={"results":[
+            {"id":"m1","category":"matematica","response":"42"},
+            {"id":"p1","category":"portugues","response":"texto"}
+        ]}
+        criteria={"criteria":{"m1":{"required_all":["42"]},"p1":{"required_all":["gramatica"]}},
+            "minimum_cases":2,"minimum_check_rate":0.5,"minimum_case_pass_rate":0.5}
+        result=evaluate_report(report,criteria)
+        self.assertEqual(result["category_summary"]["matematica"]["cases_passed"],1)
+        self.assertEqual(result["category_summary"]["portugues"]["cases_passed"],0)
 
     def test_known_correct_math_answer_passes(self):
         result=score_response("O desconto é R$ 12. O preço final fica R$ 68.", {"required_all":["68","12"]})
