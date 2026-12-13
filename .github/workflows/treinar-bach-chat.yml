@@ -13,11 +13,17 @@ on:
         default: "256"
         type: string
       vocab_size:
-        description: "Tamanho máximo do vocabulário BPE (inclui os 256 bytes base)"
-        required: true
+        description: "Precisa corresponder ao vocabulário do modelo base"
+        required: false
         default: "1024"
         type: string
+      base_run_id:
+        description: "Execução que contém o artefato bachgpt-base-model"
+        required: true
+        default: "49134735815"
+        type: string
 permissions:
+  actions: read
   contents: read
 jobs:
   treinar:
@@ -25,6 +31,13 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - name: Baixar checkpoint e tokenizador do pré-treino BACHGPT
+        uses: actions/download-artifact@v4
+        with:
+          name: bachgpt-base-model
+          path: base-model
+          run-id: ${{ inputs.base_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -43,7 +56,7 @@ jobs:
           python -m unittest scripts.testar_motor_generativo -v
       - name: Treinar modelo conversacional próprio
         run: |
-          python treinar_conversas.py --data corpus_conversas/conversas.jsonl --out-dir artifacts/bach-chat --epochs "${{ inputs.epochs }}" --context "${{ inputs.context }}" --vocab-size "${{ inputs.vocab_size }}"
+          python treinar_conversas.py --data corpus_conversas/conversas.jsonl --base-dir base-model --out-dir artifacts/bach-chat --epochs "${{ inputs.epochs }}" --context "${{ inputs.context }}" --vocab-size "${{ inputs.vocab_size }}"
       - name: Exportar para ONNX
         run: |
           python exportar_motor_onnx.py --checkpoint artifacts/bach-chat/bach_core.pt --tokenizer artifacts/bach-chat/tokenizer.json --out artifacts/bach-chat/bach_core.onnx
