@@ -67,6 +67,7 @@ const frases = Array.from({ length: 101 }, (_, i) => "Frase " + i + " " + "palav
 assert.equal(Voz.ler(frases.join(" "), botao), true);
 assert.equal(botao.textContent, "⏹ Parar");
 assert.equal(Voz.getStats().falando, true);
+assert.equal(Voz.getStats().truncated, true, "Fila acima de 100 trechos deve informar truncamento.");
 const primeiro = synthesizer.utterances.at(-1);
 const totalAntesPrimeiroFim = synthesizer.utterances.length;
 primeiro.onend();
@@ -79,7 +80,9 @@ while (Voz.getStats().falando) {
   atual?.onend?.();
 }
 assert.equal(synthesizer.utterances.length - (antesUnlock + 1), 100, "Fila deve respeitar o teto de 100 trechos.");
+assert.match(synthesizer.utterances.at(-1).text, /leitura foi limitada/i, "A fala deve anunciar quando parte do texto foi omitida.");
 assert.equal(Voz.getStats().queued, 0);
+assert.equal(Voz.getStats().truncated, true);
 assert.equal(botao.textContent, "🔊 Ouvir");
 
 // Erro de um trecho precisa liberar o próximo em vez de deixar falando=true para sempre.
@@ -106,6 +109,7 @@ const speakOriginal = synthesizer.speak;
 synthesizer.speak = () => { throw new Error("speech engine unavailable"); };
 assert.equal(Voz.ler("Uma frase curta."), true);
 assert.equal(Voz.getStats().falando, false);
+assert.equal(Voz.getStats().truncated, false, "Parar deve limpar o indicador de truncamento.");
 assert.equal(botao.textContent, "🔊 Ouvir");
 synthesizer.speak = speakOriginal;
 
