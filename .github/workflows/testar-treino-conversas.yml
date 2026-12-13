@@ -9,6 +9,7 @@ on:
       - "motor_generativo.py"
       - "validar_corpus.py"
       - "scripts/testar_treino_conversas.py"
+      - "scripts/testar_tokenizador_eos.mjs"
       - ".github/workflows/testar-treino-conversas.yml"
   pull_request:
     branches: [main]
@@ -39,4 +40,5 @@ jobs:
       - name: Compilar e testar fine-tuning
         run: |
           python -m py_compile treinar_conversas.py tokenizador_bpe.py motor_generativo.py
+          node --experimental-default-type=module scripts/testar_tokenizador_eos.mjs
           python -m unittest scripts.testar_treino_conversas -v
