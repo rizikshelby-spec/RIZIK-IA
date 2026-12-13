@@ -19,7 +19,7 @@ async function getOrt() {
     ort.env.wasm.numThreads = self.crossOriginIsolated ? 0 : 1;
     ort.env.wasm.proxy = false;
     return ort;
-  });
+  }).catch(error=>{ortPromise=null;throw error;});
   return ortPromise;
 }
 function baseUrl(value) {
@@ -30,7 +30,7 @@ async function loadManifest(base) {
   if (!manifestPromise) manifestPromise = fetch(new URL("manifest.json",base),{cache:"no-cache"}).then(r=>{
     if(!r.ok) throw new Error("Manifesto do modelo não encontrado. O BACH ainda não foi treinado/exportado.");
     return r.json();
-  });
+  }).catch(error=>{manifestPromise=null;throw error;});
   return manifestPromise;
 }
 async function loadTokenizer(base, manifest) {
@@ -44,7 +44,7 @@ async function loadTokenizer(base, manifest) {
     return {type:"char-v1",vocabSize:obj.itos.length,encode:s=>Array.from(String(s),ch=>map.has(ch)?map.get(ch):0),
       decode:ids=>Array.from(ids,id=>id>0&&id<obj.itos.length?obj.itos[id]:"").join(""),
       decodeToken:id=>id>0&&id<obj.itos.length?obj.itos[id]:"",flush:()=>""};
-  });
+  }).catch(error=>{tokenizerPromise=null;throw error;});
   return tokenizerPromise;
 }
 async function load(options={}) {
@@ -57,7 +57,7 @@ async function load(options={}) {
       executionProviders:["wasm"],
       graphOptimizationLevel:"all"
     });
-  })();
+  })().catch(error=>{sessionPromise=null;throw error;});
   const [session,tokenizer]=await Promise.all([sessionPromise,loadTokenizer(base,manifest)]);
   return {session,tokenizer,manifest,ort:await getOrt()};
 }
