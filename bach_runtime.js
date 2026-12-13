@@ -1,4 +1,4 @@
-import { createByteBPETokenizer } from "./tokenizador_bpe.js?v=1";
+import { createByteBPETokenizer } from "./tokenizador_bpe.js?v=2";
 /* BACH AI — runtime local do Transformer próprio.
  * Inferência ONNX no navegador; não consulta serviços de IA.
  * iOS/Safari usa WASM CPU porque ONNX Runtime Web não lista WebGPU para Safari iOS.
@@ -41,7 +41,7 @@ async function loadTokenizer(base, manifest) {
     if(!r.ok) throw new Error("Tokenizer do BACH não encontrado.");
     return r.json();
   }).then(obj=>{
-    if(obj.type==="byte-bpe-v1") return createByteBPETokenizer(obj);
+    if(obj.type==="byte-bpe-v1"||obj.type==="byte-bpe-v2") return createByteBPETokenizer(obj);
     if(!Array.isArray(obj.itos)||!obj.itos.length) throw new Error("Tokenizer legado inválido.");
     const map=new Map(obj.itos.map((ch,i)=>[ch,i]));
     return {type:"char-v1",vocabSize:obj.itos.length,encode:s=>Array.from(String(s),ch=>map.has(ch)?map.get(ch):0),
@@ -75,6 +75,8 @@ async function load(options={}) {
   })().catch(error=>{sessionPromises.delete(modelUrl);throw error;}));
   const [session,tokenizer]=await Promise.all([sessionPromises.get(modelUrl),loadTokenizer(base,manifest)]);
   if(Number(tokenizer.vocabSize)!==Number(manifest.vocab_size))throw new Error("Vocabulário do tokenizer não corresponde ao manifesto do modelo.");
+  if(tokenizer.eosTokenId!==null&&Number(manifest.eos_token_id)!==Number(tokenizer.eosTokenId))throw new Error("Token EOS não corresponde ao manifesto do modelo.");
+  if(tokenizer.eosTokenId===null&&manifest.eos_token_id!=null)throw new Error("Manifesto declara EOS, mas o tokenizer não possui esse token.");
   return {session,tokenizer,manifest,ort:await getOrt()};
 }
 function sample(logits,temperature=0.8,topK=40){
@@ -157,6 +159,7 @@ async function generate(prompt,options={}){
     }
     ids.push(next);generated.push(next);
     if(firstTokenMs===null)firstTokenMs=performance.now()-startedAt;
+    if(tokenizer.eosTokenId!==null&&next===tokenizer.eosTokenId)break;
     if(options.onToken)options.onToken(tokenizer.decodeToken(next,decoder));
     if(options.signal?.aborted)break;
   }
