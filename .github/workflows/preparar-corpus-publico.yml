@@ -37,7 +37,7 @@ jobs:
           python - <<'PY'
           import json
           from pathlib import Path
-          m=json.loads(Path("corpus/fontes.json").read_text(encoding="utf-8"))
+          m=json.loads(Path("corpus_candidatos/fontes.json").read_text(encoding="utf-8"))
           assert m["sources"], "Nenhuma fonte foi preparada"
           for s in m["sources"]:
               assert s["license"] == "Public-Domain-Candidate"
@@ -53,8 +53,8 @@ jobs:
         with:
           name: bach-corpus-candidatos-revisao
           path: |
-            corpus/*.txt
-            corpus/fontes.json
-            corpus/download-report.json
+            corpus_candidatos/*.txt
+            corpus_candidatos/fontes.json
+            corpus_candidatos/download-report.json
           if-no-files-found: error
           retention-days: 30
