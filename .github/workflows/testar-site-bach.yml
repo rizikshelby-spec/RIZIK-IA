@@ -8,6 +8,7 @@ on:
       - "mente.js"
       - "autocorretor.js"
       - "evolucao_adm.js"
+      - "raciocinio_ia.js"
       - "bach_cognition.js"
       - "bach_percepcao.js"
       - "bach_percepcao_worker.js"
@@ -20,6 +21,10 @@ on:
     branches: [main, fix/integracao-contexto-midia-v2]
     paths:
       - "index.html"
+      - "mente.js"
+      - "autocorretor.js"
+      - "evolucao_adm.js"
+      - "raciocinio_ia.js"
       - "bach_cognition.js"
       - "bach_percepcao.js"
       - "bach_percepcao_worker.js"
