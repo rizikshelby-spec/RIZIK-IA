@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+const store=new Map();
+globalThis.localStorage={getItem:k=>store.has(k)?store.get(k):null,setItem:(k,v)=>store.set(k,String(v))};
+const {Aprendizado}=await import("../aprendizado.js");
+const cleaned=Aprendizado.curar([["Oi","saudacao"],["oi","saudacao"],["","saudacao"],["teste","nao_existe"]]);
+assert.equal(cleaned.items.length,1); assert.equal(cleaned.rejected,3);
+assert.match(Aprendizado.handle("/ensinar como voce esta => saudacao"),/guardado/);
+assert.match(Aprendizado.handle("/ensinar COMO VOCE ESTA => saudacao"),/já existe/);
+assert.equal(Aprendizado.status().total,1);
+assert.match(Aprendizado.handle("/exportar-aprendizado"),/como voce esta/);
+assert.match(Aprendizado.handle("/ensinar tentativa => admin"),/Intenção não permitida/);
+assert.match(Aprendizado.handle("/aprendizado"),/não alteram os pesos/);
+console.log("OK: curadoria, deduplicação, rótulos, persistência e exportação.");
