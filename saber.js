@@ -659,26 +659,26 @@ function extrairLinksMarkdownBusca(txt) {
 
 async function buscarBing(q) {
   try {
-    const txt = await get("https://r.jina.ai/https://www.bing.com/search?q=" + encodeURIComponent(q) + "&setlang=pt-br&cc=BR", 10500);
+    const txt = await get("https://r.jina.ai/https://www.bing.com/search?q=" + encodeURIComponent(q) + "&setlang=pt-br&cc=BR", 7000);
     return extrairLinksMarkdownBusca(txt);
   } catch { return []; }
 }
 
 async function buscarYahooBR(q) {
   try {
-    const txt = await get("https://r.jina.ai/https://br.search.yahoo.com/search?p=" + encodeURIComponent(q), 10500);
+    const txt = await get("https://r.jina.ai/https://br.search.yahoo.com/search?p=" + encodeURIComponent(q), 7000);
     return extrairLinksMarkdownBusca(txt);
   } catch { return []; }
 }
 
 async function buscarDDG(q) {
   try {
-    const txt = await get("https://r.jina.ai/https://html.duckduckgo.com/html/?kl=br-pt&q=" + encodeURIComponent(q), 9500);
+    const txt = await get("https://r.jina.ai/https://html.duckduckgo.com/html/?kl=br-pt&q=" + encodeURIComponent(q), 7000);
     const l1 = extrairLinksMarkdownBusca(txt);
     if (l1.length) return l1;
   } catch {}
   try {
-    const txt2 = await get("https://r.jina.ai/https://lite.duckduckgo.com/lite/?kl=br-pt&q=" + encodeURIComponent(q), 9500);
+    const txt2 = await get("https://r.jina.ai/https://lite.duckduckgo.com/lite/?kl=br-pt&q=" + encodeURIComponent(q), 7000);
     return extrairLinksMarkdownBusca(txt2);
   } catch { return []; }
 }
@@ -707,24 +707,33 @@ async function buscarWikidataJSON(q) {
 
 async function web(q, progresso = () => {}) {
   const ehNoticias = /\b(not[íi]cias|manchetes)\b/i.test(q);
-  progresso("🌐 Buscando em múltiplos sites (Yahoo BR, Bing, DuckDuckGo" + (ehNoticias ? ", BBC Brasil" : "") + ")...");
+  progresso("🌐 Pesquisando em paralelo (Yahoo BR, Bing, DuckDuckGo" + (ehNoticias ? ", BBC Brasil" : "") + ")...");
 
   const promessas = [buscarYahooBR(q), buscarBing(q), buscarDDG(q)];
   if (ehNoticias) promessas.push(buscarBBCNoticias());
-
-  const resultados = await Promise.allSettled(promessas);
-  const links = [];
-  const seen = new Set();
-  for (const res of resultados) {
-    if (res.status !== "fulfilled") continue;
-    for (const item of (res.value || [])) {
-      if (!seen.has(item.url)) { seen.add(item.url); links.push(item); }
+  const links = [], seen = new Set();
+  let liberar;
+  const resultadoSuficiente = new Promise(resolve => { liberar = resolve; });
+  const tarefas = promessas.map(p => Promise.resolve(p).then(items => {
+    for (const item of (items || [])) {
+      if (!item?.url || seen.has(item.url)) continue;
+      seen.add(item.url); links.push(item);
     }
-  }
+    if (links.length >= 8) liberar();
+  }).catch(() => {}));
+  let timer;
+  await Promise.race([
+    Promise.allSettled(tarefas),
+    resultadoSuficiente,
+    new Promise(resolve => { timer = setTimeout(resolve, 6500); })
+  ]);
+  clearTimeout(timer);
 
   const sitesUnicos = [...new Set(links.map(l => host(l.url)))].slice(0, 6);
   if (sitesUnicos.length) {
-    progresso("🔗 " + links.length + " links em " + sitesUnicos.length + "+ sites (" + sitesUnicos.slice(0, 4).join(", ") + ")");
+    progresso("🔗 " + links.length + " links coletados em " + sitesUnicos.length + "+ sites");
+  } else {
+    progresso("⏱️ Busca inicial sem resultados; vou continuar com fontes alternativas.");
   }
   return links.slice(0, 20);
 }
@@ -1233,7 +1242,7 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
     : (queryFinalWeb.length >= assunto.length ? queryFinalWeb : assunto);
 
   try { links = await web(consultaWeb, progresso); } catch (e) { console.warn("web", e); }
-  if (links.length < 5) {
+  if (links.length < 3) {
     try {
       const extra = opts.aprofundar
         ? (queryFinalWeb || assunto) + " passo a passo completo dicas"
