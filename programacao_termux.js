@@ -341,10 +341,122 @@ function ultimoBotDoCtx(ctx) {
   return "";
 }
 
+
+function linguagemCodigo(nome, codigo) {
+  const ext = String(nome || "").toLowerCase().split(".").pop();
+  const mapa = {js:"javascript",mjs:"javascript",cjs:"javascript",jsx:"jsx",ts:"typescript",tsx:"tsx",py:"python",html:"html",htm:"html",css:"css",json:"json",sql:"sql",sh:"bash",bash:"bash",java:"java",c:"c",cpp:"cpp",go:"go",rs:"rust",php:"php",rb:"ruby",kt:"kotlin",swift:"swift",dart:"dart",cs:"csharp"};
+  if (mapa[ext]) return mapa[ext];
+  const s = String(codigo || "");
+  if (/^\\s*<!doctype html|^\\s*<html\\b/i.test(s)) return "html";
+  if (/\\bdef\\s+\\w+\\s*\\(|\\bprint\\s*\\(/.test(s)) return "python";
+  if (/\\b(const|let|var|function|import|export)\\b|=>/.test(s)) return "javascript";
+  if (/^\\s*\\{[\\s\\S]*\\}\\s*$/.test(s)) return "json";
+  return "codigo";
+}
+
+function codigoEmBloco(codigo, lang) {
+  const marca = String.fromCharCode(96);
+  const trechos = String(codigo || "").match(new RegExp(marca + "+", "g")) || [];
+  const maior = trechos.reduce((n, x) => Math.max(n, x.length), 2);
+  const cerca = marca.repeat(maior + 1);
+  return cerca + (lang || "txt") + "\\n" + String(codigo || "") + "\\n" + cerca;
+}
+
+function codigoAtual(contexto) {
+  const a = contexto?.ultimoArquivo;
+  return a && typeof a.texto === "string" && a.texto.trim()
+    ? {nome:String(a.nome || "codigo-recebido.txt"), texto:a.texto}
+    : null;
+}
+
+function revisarOuEstudarCodigo(contexto, estudar) {
+  const a = codigoAtual(contexto);
+  if (!a) return "📎 Ainda não tenho código acessível nesta conversa. Cole o código, toque em </> para ler a área de transferência ou anexe um arquivo/imagem. Depois use /revisar-codigo ou /estudar-codigo.";
+  if (a.texto.length > 200000) return "⚠️ Código acima de 200.000 caracteres. Envie em partes menores para uma análise confiável.";
+  const lang = linguagemCodigo(a.nome, a.texto), linhas = a.texto.split(/\\r?\\n/), alertas = [], segredos = [];
+  const segredo = /(?:gh[pousr]_[A-Za-z0-9_]{12,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{18,}|AIza[0-9A-Za-z_-]{25,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----)/;
+  linhas.forEach((l,i) => {
+    if (segredo.test(l)) segredos.push(i+1);
+    if (/\\.innerHTML\\s*=\\s*[^;]*(?:\\+|\\$\\{)/.test(l)) alertas.push("Linha "+(i+1)+": possível HTML dinâmico; prefira textContent ou sanitização.");
+    if (/\\beval\\s*\\(|\\bnew\\s+Function\\s*\\(/.test(l)) alertas.push("Linha "+(i+1)+": execução dinâmica de texto; não use com entrada não confiável.");
+    if (/\\bdocument\\.write\\s*\\(/.test(l)) alertas.push("Linha "+(i+1)+": document.write pode sobrescrever o documento.");
+    if (/\\b(?:os\\.system\\s*\\(|child_process\\.exec\\s*\\(|shell\\s*=\\s*True)/.test(l)) alertas.push("Linha "+(i+1)+": chamada de sistema; restrinja e valide as entradas.");
+  });
+  let sintaxe = "checagem automática indisponível para " + lang;
+  if (lang === "json") {
+    try { JSON.parse(a.texto); sintaxe = "JSON válido"; }
+    catch(e) { sintaxe = "JSON inválido: " + String(e.message || e).slice(0,160); }
+  } else if (lang === "javascript") {
+    if (/\\b(?:import|export)\\b|^\\s*await\\b/m.test(a.texto)) sintaxe = "módulo moderno; análise estrutural, sem compilar imports/exports";
+    else {
+      try { new Function(a.texto); sintaxe = "JavaScript compilável; código não executado"; }
+      catch(e) { sintaxe = "possível erro de sintaxe: " + String(e.message || e).slice(0,160); }
+    }
+  }
+  const funcs = [...a.texto.matchAll(/\\bfunction\\s+([\\w$]+)/g)].map(x=>x[1]).slice(0,15);
+  const resumo = [
+    "🔎 **Revisão estática BACH AI**",
+    "• Arquivo: "+a.nome+" • Linguagem provável: "+lang,
+    "• "+linhas.length+" linhas • "+a.texto.length+" caracteres",
+    "• Sintaxe: "+sintaxe,
+    "• Funções: "+(funcs.join(", ") || "não identificadas"),
+    segredos.length ? "🔐 Possível segredo nas linhas "+segredos.join(", ")+". Conteúdo ocultado; remova e revogue a chave se publicada." : "🔐 Nenhum padrão comum de chave detectado (não é garantia).",
+    alertas.length ? "⚠️ **Pontos para revisar:**\\n"+alertas.slice(0,10).join("\\n") : "✅ Nenhum dos padrões de risco prioritários foi identificado.",
+    "ℹ️ Não executei nem alterei o arquivo. A revisão estática não comprova que o programa funciona."
+  ].join("\\n");
+  if (!estudar) return resumo+"\\n\\n**Código original, sem reescrever:**\\n"+codigoEmBloco(a.texto,lang);
+  const termos = [["if/else","decisões"],["for","repetições"],["=>","funções arrow"],["async","operações assíncronas"],["fetch(","requisições HTTP"],["localStorage","persistência local"],["addEventListener","eventos"],["import ","dependências"]];
+  const achados = termos.filter(x=>a.texto.includes(x[0])).map(x=>"• "+x[0]+": "+x[1]+".");
+  return "📚 **Estudo guiado do código**\\n\\n"+resumo+"\\n\\n**Conceitos encontrados:**\\n"+(achados.join("\\n")||"• Nenhum padrão básico encontrado.")+"\\n\\nEscolha uma função, acompanhe entradas e retornos e teste valores vazios e extremos.\\n\\n**Código original para copiar:**\\n"+codigoEmBloco(a.texto,lang);
+}
+
+function gerarCodigo(pedido) {
+  const t = norm(pedido); let nome="estrutura-inicial.js", desc="modelo inicial", codigo="";
+  if (/fibonacci/.test(t)) {
+    nome="fibonacci.js"; desc="sequência de Fibonacci";
+    codigo="function fibonacci(n) {\\n  if (!Number.isInteger(n) || n < 0 || n > 1000) throw new RangeError(\\"Use um inteiro entre 0 e 1000.\\");\\n  let a=0,b=1; const saida=[];\\n  for(let i=0;i<n;i++){ saida.push(a); [a,b]=[b,a+b]; }\\n  return saida;\\n}\\nconsole.log(fibonacci(10));";
+  } else if (/calculadora/.test(t)) {
+    nome="calculadora.js"; desc="operações básicas sem eval";
+    codigo="function calcular(a,b,op){\\n  if(!Number.isFinite(a)||!Number.isFinite(b)) throw new TypeError(\\"Informe números válidos.\\");\\n  if(op===\\"+\\") return a+b; if(op===\\"-\\") return a-b;\\n  if(op===\\"*\\") return a*b; if(op===\\"/\\"){if(b===0) throw new RangeError(\\"Divisão por zero.\\");return a/b;}\\n  throw new Error(\\"Operação desconhecida.\\");\\n}\\nconsole.log(calcular(12,4,\\"/\\"));";
+  } else if (/api|fetch|json/.test(t)) {
+    nome="buscar-api.js"; desc="consulta JSON com validação HTTP";
+    codigo="async function buscarJSON(url){\\n  const r=await fetch(url,{headers:{Accept:\\"application/json\\"}});\\n  if(!r.ok) throw new Error(\\"HTTP \\"+r.status);\\n  return r.json();\\n}\\nbuscarJSON(\\"https://jsonplaceholder.typicode.com/todos/1\\").then(console.log).catch(console.error);";
+  } else if (/chatbot|bot|assistente/.test(t)) {
+    nome="chatbot-regras.js"; desc="chatbot básico por regras locais";
+    codigo="const regras=[\\n {termos:[\\"oi\\",\\"olá\\",\\"bom dia\\"],resposta:\\"Olá! Como posso ajudar?\\"},\\n {termos:[\\"ajuda\\",\\"socorro\\"],resposta:\\"Explique o que aconteceu.\\"},\\n {termos:[\\"tchau\\"],resposta:\\"Até mais!\\"}\\n];\\nfunction responder(frase){const s=String(frase||\\"\\").toLowerCase();const r=regras.find(x=>x.termos.some(t=>s.includes(t)));return r?r.resposta:\\"Ainda não sei responder.\\";}\\nconsole.log(responder(\\"oi\\"));";
+  } else {
+    const assunto=String(pedido||"meu projeto").replace(/[<>]/g,"").slice(0,80);
+    codigo="/** Estrutura inicial para: "+assunto+" */\\nexport function executar(entrada){\\n  if(entrada==null) throw new TypeError(\\"A entrada é obrigatória.\\");\\n  // TODO: implemente as regras e testes específicos.\\n  return {ok:true,entrada};\\n}\\n";
+  }
+  return "💻 **Código gerado pela BACH AI**\\n• Arquivo: "+nome+"\\n• Objetivo: "+desc+"\\n\\n"+codigoEmBloco(codigo,"javascript")+"\\n\\nCopie/baixe o cartão. Revise antes de executar; para testar JS, use /executar.";
+}
+
+function criarIAInicial(tema) {
+  const nome=String(tema||"Assistente de estudo").slice(0,60);
+  const titulo=escHtml(nome), tituloJS=JSON.stringify(nome).replace(/</g,"\\\\u003c");
+  const html="<!doctype html>\\n<html lang=\\"pt-BR\\"><head><meta charset=\\"utf-8\\"><meta name=\\"viewport\\" content=\\"width=device-width,initial-scale=1\\"><title>"+titulo+"</title><style>body{font:16px system-ui;background:#11131b;color:#f5f5f7;padding:24px;max-width:720px;margin:auto}.card{background:#202331;border:1px solid #45495d;border-radius:18px;padding:20px}textarea,button{font:inherit;border-radius:10px;padding:12px}textarea{box-sizing:border-box;width:100%;background:#131620;color:white;border:1px solid #45495d}button{margin-top:10px;background:#8270ef;color:white;border:0}.saida{white-space:pre-wrap;background:#131620;padding:12px;border-radius:10px}</style></head><body><main class=\\"card\\"><h1>🧠 "+titulo+"</h1><p>Protótipo didático local: classifica frases por palavras e exemplos. Não é um LLM.</p><textarea id=\\"pergunta\\" rows=\\"3\\" placeholder=\\"Digite uma mensagem\\"></textarea><button id=\\"analisar\\" type=\\"button\\">Analisar</button><div id=\\"saida\\" class=\\"saida\\">Aguardando mensagem.</div></main><script>\\"use strict\\";const nomeIA="+tituloJS+";const exemplos=[{t:\\"oi olá bom dia\\",c:\\"saudação\\"},{t:\\"ajuda socorro como faço\\",c:\\"ajuda\\"},{t:\\"obrigado valeu\\",c:\\"agradecimento\\"},{t:\\"erro bug não funciona\\",c:\\"problema\\"}];function tokens(s){return String(s||\\"\\").toLowerCase().normalize(\\"NFD\\").replace(/[\\\\u0300-\\\\u036f]/g,\\"\\").match(/[a-z0-9]+/g)||[];}function classificar(s){const entrada=tokens(s),p=Object.create(null);for(const e of exemplos){const w=tokens(e.t);let n=0;for(const x of entrada)if(w.includes(x))n++;if(n)p[e.c]=(p[e.c]||0)+n;}const r=Object.entries(p).sort((a,b)=>b[1]-a[1]);if(!r.length)return {classe:\\"não reconhecida\\",confianca:0};const total=r.reduce((s,x)=>s+x[1],0);return {classe:r[0][0],confianca:Math.round(r[0][1]/total*100)};}document.getElementById(\\"analisar\\").addEventListener(\\"click\\",()=>{const r=classificar(document.getElementById(\\"pergunta\\").value);document.getElementById(\\"saida\\").textContent=nomeIA+\\"\\\\nCategoria: \\"+r.classe+\\"\\\\nPontuação relativa: \\"+r.confianca+\\"%\\";});</script></body></html>";
+  return {texto:"🤖 **Protótipo de IA criado: "+nome+"**\\n\\nCriei um classificador local simples por palavras/exemplos. É uma base didática, não um modelo de linguagem geral.\\n\\n"+codigoEmBloco(html,"html")+"\\n\\nO preview funcional aparece abaixo. Para uma IA maior, precisamos definir dados, arquitetura, treino e testes.",previewHtml:html,previewTitle:"🤖 Protótipo de IA — "+nome};
+}
+
+function tratarFerramentasCodigo(raw, contexto) {
+  const s=String(raw||"").trim(); let m=s.match(/^\\/(revisar-codigo|estudar-codigo)$/i);
+  if(m)return revisarOuEstudarCodigo(contexto,/estudar/i.test(m[1]));
+  m=s.match(/^\\/codigo(?:\\s+([\\s\\S]+))?$/i);
+  if(m)return m[1]?gerarCodigo(m[1]):"💻 Use /codigo fibonacci, /codigo calculadora, /codigo chatbot ou /codigo buscar api. Para algo personalizado, diga a entrada, o comportamento e o resultado esperado.";
+  m=s.match(/^\\/criar-ia(?:\\s+([\\s\\S]+))?$/i);
+  if(m)return criarIAInicial(m[1]||"Assistente de estudo");
+  if(/^(?:crie|cria|criar|monte|monta|gere|gera|desenvolva|faz|faca)\\b[\\s\\S]{0,120}\\b(?:ia|intelig[eê]ncia artificial|chatbot)\\b/i.test(s))return criarIAInicial(s.slice(0,60));
+  if(/^(?:revisa|revisar|analisa|analisar|verifica|verificar)\\b[\\s\\S]{0,80}\\b(?:codigo|código|script|arquivo)\\b/i.test(s))return revisarOuEstudarCodigo(contexto,false);
+  return null;
+}
+
 function handle(text, context = {}) {
   const raw = String(text || "").trim();
   const t = norm(raw);
   if (!t) return null;
+
+  const ferramentaCodigo = tratarFerramentasCodigo(raw, context);
+  if (ferramentaCodigo) return ferramentaCodigo;
 
   for (const [re, resp] of GUIAS_TERMUX) {
     if (re.test(t)) return resp;
