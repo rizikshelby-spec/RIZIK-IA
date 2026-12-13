@@ -2103,3 +2103,30 @@ Data: 13/12/2026
 - O caso de memória cheia deve rejeitar a nova nota de backup sem expulsar nenhuma nota local; o caso com nota importada antiga permite substituí-la por uma importação mais recente.
 - A correção evita enfraquecer o comportamento seguro do código para acomodar fixture contraditório.
 - Exige CI novo no HEAD correspondente.
+
+
+BACH AI — REIDRATAÇÃO DE METADADOS NA APRESENTAÇÃO DO RAG
+Data: 13/12/2026
+
+PROBLEMA ENCONTRADO PELO CI
+- A busca BM25 retornava o trecho correto, mas a apresentação /rag podia receber um objeto sem ID de arquivo, pasta ou timestamp local.
+- Isso produzia uma referência incompleta (por exemplo, “fonte” sem identificador) mesmo quando o arquivo original ainda estava salvo localmente.
+- Uma citação sem origem rastreável não deve ser apresentada como se estivesse completa.
+
+ARQUIVOS ALTERADOS
+1. arquivos.js
+- formatarResultadosRAG() agora procura o arquivo local pelo nome canônico já retornado no resultado.
+- Quando o hit chega sem arquivoId, pasta ou timestamp, recupera somente esses metadados do registro local correspondente.
+- Não tenta inferir ID pela passagem de texto e não inventa origem para arquivo não encontrado.
+- O trecho e seus offsets continuam sendo fornecidos pela busca; a reidratação serve apenas para ID, pasta, nome canônico e data de armazenamento local.
+
+2. scripts/testar_avaliacao_rag.mjs
+- Adiciona cenário com metadados deliberadamente ausentes no hit e exige recuperar a fonte pelo nome do arquivo.
+- Mantém a verificação do comando /rag, intervalo de caracteres, data de armazenamento e relevância lexical.
+
+VALIDAÇÃO E LIMITES
+- O fallback só funciona quando encontra um arquivo local com nome normalizado igual ao do resultado.
+- Se não houver correspondência segura, a saída continua sem ID de origem; não se deve fabricar uma referência.
+- A data continua sendo a data do armazenamento local, não data de autoria, publicação ou validade.
+- O CI do novo commit precisa passar nos dois ambientes Node 24/26.
+
