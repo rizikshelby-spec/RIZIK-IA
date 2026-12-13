@@ -6,7 +6,8 @@
 
 const K_NEURAL_OLD = "bach_neural_local_v2";
 const K_NEURAL = "bach_neural_local_v3";
-import { DIM, HIDDEN, INTENCOES, FEATURE_SPEC, norm, vetorizar, mulberry32 } from "./neural_core.mjs?v=84";
+import { DIM, HIDDEN, INTENCOES, FEATURE_SPEC, SPLIT_VERSION, norm, vetorizar, mulberry32 } from "./neural_core.mjs?v=84";
+import { softmaxTemperatura } from "./calibracao_neural.mjs?v=84";
 export { INTENCOES } from "./neural_core.mjs?v=84";
 import { BASE_TREINO } from "./dataset_intencoes.mjs?v=84";
 
@@ -33,7 +34,7 @@ function criarRede() {
   for (let i = 0; i < W1.length; i++) W1[i] = (rnd() * 2 - 1) * escala1;
   for (let i = 0; i < W2.length; i++) W2[i] = (rnd() * 2 - 1) * escala2;
 
-  return { W1, b1, W2, b2, epochs: 0, acc: 0, trainAcc: null, validationAcc: null, testAcc: null, testMacroF1: null, trainMacroF1: null, validationMacroF1: null, testSamples: 0, source: "bach-neural-4.0", extraSamples: [] };
+  return { W1, b1, W2, b2, epochs: 0, acc: 0, trainAcc: null, validationAcc: null, testAcc: null, testMacroF1: null, trainMacroF1: null, validationMacroF1: null, testSamples: 0, source: "bach-neural-4.0", extraSamples: [], updatedAt: null, calibration: null };
 }
 
 let net = criarRede();
@@ -67,7 +68,7 @@ function forward(x) {
   }
   for (let k = 0; k < outLen; k++) probs[k] /= sumExp || 1;
 
-  return { h, probs };
+  return { h, logits, probs };
 }
 
 function trainSample(texto, targetIdx, lr = 0.08) {
@@ -129,8 +130,10 @@ function treinarLote(amostras = BASE_TREINO, epocas = 30, lr = 0.08) {
   net.trainMacroF1 = null;
   net.validationMacroF1 = null;
   net.testSamples = 0;
+  net.calibration = null;
+  net.updatedAt = new Date().toISOString();
   salvarLocal();
-  return { loss: Number(lastLoss.toFixed(4)), acc: net.acc, total: tudo.length };
+  return { loss: Number(lastLoss.toFixed(4)), acc: net.acc, total: tudo.length, calibrationInvalidated: true };
 }
 
 function salvarLocal() {
@@ -142,6 +145,8 @@ function salvarLocal() {
       acc: net.acc,
       trainAcc: net.trainAcc, validationAcc: net.validationAcc, testAcc: net.testAcc, testMacroF1: net.testMacroF1, trainMacroF1: net.trainMacroF1, validationMacroF1: net.validationMacroF1, testSamples: net.testSamples,
       featureSpec: FEATURE_SPEC,
+      updatedAt: net.updatedAt,
+      calibration: net.calibration,
       source: net.source,
       extraSamples: (net.extraSamples || []).slice(-120),
       W1: round(net.W1),
@@ -192,6 +197,27 @@ function carregarPayload(obj, sourceLabel) {
   net.validationMacroF1 = Number.isFinite(obj.validationMacroF1) ? obj.validationMacroF1 : null;
   net.testSamples = Number.isFinite(obj.testSamples) ? Math.max(0, Math.round(obj.testSamples)) : 0;
   net.source = String(sourceLabel || obj.source || "pesos-carregados").replace(/[<>"'`]/g, "").slice(0, 40);
+  net.updatedAt = typeof obj.updatedAt === "string" && Number.isFinite(Date.parse(obj.updatedAt)) ? obj.updatedAt : null;
+  const cal = obj.calibration;
+  const temperatura = Number(cal?.temperature);
+  const calibracaoValida = Boolean(
+    cal && cal.fitted === true && cal.version === 1 &&
+    cal.method === "temperature_scaling" &&
+    cal.featureSpec === FEATURE_SPEC &&
+    cal.splitVersion === SPLIT_VERSION &&
+    typeof net.updatedAt === "string" &&
+    cal.weightsUpdatedAt === net.updatedAt &&
+    Number.isFinite(temperatura) && temperatura >= 0.05 && temperatura <= 20 &&
+    Number.isInteger(cal.samples) && cal.samples >= 24
+  );
+  net.calibration = calibracaoValida ? {
+    version: 1, method: "temperature_scaling", fitted: true,
+    temperature: temperatura, samples: cal.samples,
+    nllBefore: Number.isFinite(cal.nllBefore) ? cal.nllBefore : null,
+    nllAfter: Number.isFinite(cal.nllAfter) ? cal.nllAfter : null,
+    featureSpec: FEATURE_SPEC, splitVersion: SPLIT_VERSION,
+    weightsUpdatedAt: net.updatedAt
+  } : null;
   net.extraSamples = filtrarAmostras(obj.extraSamples);
   return true;
 }
@@ -232,9 +258,30 @@ async function init() {
 
 function predict(texto) {
   const x = vetorizar(texto);
-  const { probs } = forward(x);
-  const ranking = INTENCOES.map((intent, i) => ({ intent, prob: probs[i] })).sort((a, b) => b.prob - a.prob);
-  return { intent: ranking[0].intent, confidence: ranking[0].prob, top3: ranking.slice(0, 3) };
+  const { logits, probs } = forward(x);
+  const temperaturaValida = net.calibration?.fitted === true &&
+    net.calibration.weightsUpdatedAt === net.updatedAt &&
+    Number.isFinite(net.calibration.temperature) &&
+    net.calibration.temperature >= 0.05 && net.calibration.temperature <= 20;
+  const calibrada = temperaturaValida
+    ? softmaxTemperatura(logits, net.calibration.temperature)
+    : probs;
+  const ranking = INTENCOES.map((intent, i) => ({
+    intent,
+    prob: calibrada[i],
+    rawProb: probs[i]
+  })).sort((a, b) => b.prob - a.prob);
+  const primeiro = ranking[0];
+  return {
+    intent: primeiro.intent,
+    confidence: primeiro.rawProb,
+    rawConfidence: primeiro.rawProb,
+    calibratedConfidence: temperaturaValida ? primeiro.prob : null,
+    effectiveConfidence: primeiro.prob,
+    calibrated: temperaturaValida,
+    temperature: temperaturaValida ? net.calibration.temperature : null,
+    top3: ranking.slice(0, 3)
+  };
 }
 
 function reinforce(texto, intencao) {
@@ -245,6 +292,8 @@ function reinforce(texto, intencao) {
   net.extraSamples.push([txt.slice(0, 140), intencao]);
   net.extraSamples = net.extraSamples.slice(-120);
   for (let i = 0; i < 10; i++) trainSample(txt, idx, 0.07);
+  net.calibration = null;
+  net.updatedAt = new Date().toISOString();
   salvarLocal();
   return true;
 }
@@ -258,13 +307,15 @@ function comando(raw) {
     return "🧠 **REDE NEURAL PRÓPRIA DA BACH AI**\n\n" +
       "• Arquitetura: **MLP " + DIM + " → " + HIDDEN + " (tanh) → " + INTENCOES.length + " (softmax)**\n" +
       "• Origem dos pesos: `" + net.source + "`\n" +
+      "• Confiança calibrada: **" + (net.calibration?.fitted && net.calibration.weightsUpdatedAt === net.updatedAt ? "sim (T=" + net.calibration.temperature.toFixed(2) + ")" : "não — modo conservador") + "**\n" +
       "• Épocas treinadas: **" + net.epochs + "**\n" +
       "• Acurácia de treino: **" + (Number.isFinite(net.trainAcc) ? (net.trainAcc * 100).toFixed(1) + "%" : "não disponível") + "**\n" +
       "• Acurácia de validação: **" + (Number.isFinite(net.validationAcc) ? (net.validationAcc * 100).toFixed(1) + "%" : "não disponível") + "**\n" +
       "• Acurácia de teste independente: **" + (Number.isFinite(net.testAcc) ? (net.testAcc * 100).toFixed(1) + "%" : "não disponível") + "**\n" +
       "• Macro-F1 de teste: **" + (Number.isFinite(net.testMacroF1) ? net.testMacroF1.toFixed(3) : "não disponível") + "**\n" +
       "• Exemplos de teste: **" + (net.testSamples || 0) + "**\n" +
-      "• Exemplos aprendidos na sessão: **" + (net.extraSamples?.length || 0) + "**\n\n" +
+      "• Exemplos aprendidos na sessão: **" + (net.extraSamples?.length || 0) + "**\n" +
+      "• Observação: qualquer ajuste online invalida a calibração até novo treino/validação.\n\n" +
       "Comandos:\n• `/neural testar sua frase aqui`\n• `/neural treinar`\n• `/neural ensinar Roii tudo bem? => saudacao`";
   }
 
@@ -272,7 +323,8 @@ function comando(raw) {
   if (m) {
     const p = predict(m[1]);
     return "🧪 **Previsão Neural para “" + m[1] + "”:**\n\n" +
-      p.top3.map((x, i) => (i + 1) + ". `" + x.intent + "` — **" + (x.prob * 100).toFixed(1) + "%**").join("\n");
+      p.top3.map((x, i) => (i + 1) + ". `" + x.intent + "` — **" + (x.prob * 100).toFixed(1) + "%**" + (p.calibrated ? " (calibrada)" : " (bruta)")).join("\n") +
+      "\n\nConfiança calibrada: **" + (p.calibrated ? "sim" : "não") + "**";
   }
 
   if (/^treinar$/i.test(arg)) {
@@ -304,7 +356,9 @@ function getStats() {
     trainAcc: net.trainAcc, validationAcc: net.validationAcc, testAcc: net.testAcc, testSamples: net.testSamples,
     featureSpec: FEATURE_SPEC,
     source: net.source,
-    learnedCount: net.extraSamples?.length || 0
+    learnedCount: net.extraSamples?.length || 0,
+    calibrated: Boolean(net.calibration?.fitted && net.calibration.weightsUpdatedAt === net.updatedAt),
+    calibrationTemperature: net.calibration?.temperature ?? null
   };
 }
 
