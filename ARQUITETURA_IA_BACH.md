@@ -282,3 +282,12 @@ Limite importante: esta etapa é um adaptador determinístico, não um LLM gener
 - Estado do otimizador pode ser serializado/restaurado para checkpoints reproduzíveis.
 - Este módulo não calcula gradientes nem treina o Transformer sozinho. A retropropagação e a ligação ao decoder continuam pendentes.
 - Novo teste cobre atualizações numéricas, clipping, decaimento, atomicidade e restauração do estado.
+
+
+## Pesquisa web — fusão de motores e ranking com consenso (13/12/2026)
+- Novo módulo `fusao_pesquisa.mjs` normaliza URLs, remove fragmentos e parâmetros de rastreamento conhecidos, deduplica resultados equivalentes e combina listas dos motores com Reciprocal Rank Fusion (RRF).
+- A fusão preserva provedores e posições originais para auditoria e aplica um limite de concentração por hostname, preenchendo resultados restantes sem perder cobertura.
+- `saber.js` usa a fusão antes da filtragem temática e adiciona um bônus de consenso limitado ao ranking lexical; consenso não substitui correspondência com a pergunta nem valida a veracidade.
+- `scripts/testar_fusao_pesquisa.mjs` cobre canonicalização, bloqueio de URLs inválidas, deduplicação, consenso entre motores e diversidade de hosts; o teste está no CI.
+- Recomendações genéricas de filmes deixaram de usar uma lista fixa com confiança alta sem pesquisa ao vivo; agora seguem o caminho de recuperação de fontes.
+- Limites: os motores atuais continuam sendo Yahoo BR, Bing e DuckDuckGo, com BBC Brasil para notícias. Não são 100 buscadores independentes. RRF melhora a combinação de rankings, mas não comprova exatidão nem independência editorial das fontes.
