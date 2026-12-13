@@ -14,6 +14,8 @@ on:
       - "validar_corpus.py"
       - "organizar_corpus.py"
       - "construir_indice_rag.py"
+      - "vetorizador_local.py"
+      - "scripts/testar_rag_vetorial.mjs"
       - "rag.js"
       - "bach_cognition.js"
       - "memoria_contextual.js"
@@ -67,14 +69,16 @@ jobs:
         run: python -m unittest scripts.testar_catalogo_fontes -v
       - name: Testar pipeline de organização e separação de coleções
         run: |
-          python -m py_compile organizar_corpus.py scripts/testar_organizar_corpus.py
+          python -m py_compile organizar_corpus.py scripts/testar_organizar_corpus.py vetorizador_local.py construir_indice_rag.py
           python -m unittest scripts.testar_organizar_corpus -v
       - name: Testar construtor do índice RAG
         run: |
           python -m py_compile construir_indice_rag.py scripts/testar_indice_rag.py
           python -m unittest scripts.testar_indice_rag -v
       - name: Verificar sintaxe do módulo RAG
-        run: node --input-type=module --check < rag.js
+        run: |
+          node --input-type=module --check < rag.js
+          node --experimental-default-type=module scripts/testar_rag_vetorial.mjs
       - name: Testar orquestrador RAG + Transformer próprio
         run: |
           node --input-type=module --check < bach_cognition.js
