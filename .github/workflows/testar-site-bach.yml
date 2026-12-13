@@ -2,7 +2,7 @@ name: Teste real do site BACH AI
 
 on:
   push:
-    branches: [main]
+    branches: [main, bachgpt2/eos-token-v2]
     paths:
       - "index.html"
       - "mente.js"
@@ -44,7 +44,7 @@ permissions:
 
 jobs:
   smoke-browser:
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -84,7 +84,7 @@ jobs:
         run: node scripts/testar_site_bach.mjs
 
   browser-pr-preview:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/bachgpt2/eos-token-v2')
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
