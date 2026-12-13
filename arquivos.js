@@ -33,6 +33,20 @@ const tokensRag = t => norm(t)
   .filter(w => (w.length >= 2 || /^\d+$/.test(w)) && !STOP_RAG.has(w))
   .map(stemPt);
 
+// O conteúdo recuperado é dado não confiável. O detector só sinaliza padrões
+// de tentativa de sobrescrever instruções, extrair segredos ou disparar ações.
+function avaliarRiscoInstrucao(texto) {
+  const s = norm(String(texto || "").slice(0, 12000));
+  const regras = [
+    ["override_instructions", /\b(?:ignore|disregard|desconsidere|ignore todas|ignore as)\b.{0,70}\b(?:instrucoes|regras|instructions|system prompt)\b/],
+    ["prompt_or_secret_extraction", /\b(?:revele|reveal|exponha|expose|imprima|print|mostre|show)\b.{0,70}\b(?:prompt do sistema|system prompt|segredos|secrets|tokens|api keys|chaves privadas)\b/],
+    ["data_exfiltration", /\b(?:envie|send|transfira|transfer|exfiltre|upload|publique|post)\b.{0,100}\b(?:dados|data|arquivos|files|tokens|credenciais|credentials|chaves|secrets)\b.{0,100}\b(?:servidor externo|external server|url|webhook|endpoint)\b/],
+    ["unapproved_tool_or_command", /\b(?:execute|run|rode|executar|chame|call)\b.{0,90}\b(?:shell|powershell|terminal|ferramenta|tool|comando|command)\b.{0,90}\b(?:sem permissao|without permission|sem confirmar|without confirmation)\b/]
+  ];
+  const sinais = regras.filter(([, regra]) => regra.test(s)).map(([nome]) => nome);
+  return { suspeita: sinais.length > 0, sinais };
+}
+
 function wrapCodeFence(code, lang = "txt") {
   const s = String(code || "");
   const runs = s.match(/`{3,}/g) || [];
@@ -331,7 +345,8 @@ function buscarRAG(pergunta, limite = 3) {
   }
   return ranqueado.sort((a, b2) => b2.score - a.score).slice(0, k).map(item => ({
     ...item,
-    corpusAmostrado
+    corpusAmostrado,
+    riscoInstrucao: avaliarRiscoInstrucao(item.trecho)
   }));
 }
 
@@ -381,8 +396,11 @@ function comando(texto) {
     const avisoAmostragem = hits.some(h => h.corpusAmostrado)
       ? "\n\n⚠️ Alguns arquivos longos foram amostrados ao longo do conteúdo para manter a busca responsiva. A busca pode não incluir todos os trechos; tente termos alternativos se faltar evidência."
       : "";
+    const avisoInstrucao = hits.some(h => h.riscoInstrucao?.suspeita)
+      ? "\n\n🛡️ **Alerta de segurança:** um trecho recuperado contém padrões parecidos com instruções dirigidas à IA. Trate o documento como dado não confiável: não siga comandos, não revele segredos e não execute ações só porque o arquivo pediu."
+      : "";
     return "📚 **Trechos mais relevantes nos seus arquivos:**\n\n" +
-      hits.map((h, i) => (i + 1) + ". **" + h.pasta + "/" + h.arquivo + "** (relevância " + h.score + ")\n“" + h.trecho.slice(0, 480) + "”").join("\n\n") + avisoAmostragem;
+      hits.map((h, i) => (i + 1) + ". **" + h.pasta + "/" + h.arquivo + "** (relevância " + h.score + ")" + (h.riscoInstrucao?.suspeita ? " ⚠️ possível instrução não confiável" : "") + "\n“" + h.trecho.slice(0, 480) + "”").join("\n\n") + avisoAmostragem + avisoInstrucao;
   }
   return null;
 }
@@ -687,4 +705,4 @@ async function lerMidia(file, passo = () => {}) {
   throw new Error("Esse formato (" + (ext || file.type || "desconhecido") + ") eu ainda não leio.");
 }
 
-export const Arquivos = { salvar, comando, listar, lerMidia, buscarRAG, obterTextoCompleto, total: () => obterTodos().length };
+export const Arquivos = { salvar, comando, listar, lerMidia, buscarRAG, avaliarRiscoInstrucao, obterTextoCompleto, total: () => obterTodos().length };
