@@ -1,0 +1,59 @@
+name: Avaliar BACHGPT após treinamento
+
+on:
+  workflow_run:
+    workflows: ["Treinar BACHGPT próprio do zero"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: bachgpt-benchmark
+  cancel-in-progress: false
+
+jobs:
+  benchmark:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v4
+
+      - name: Baixar modelo treinado
+        uses: actions/download-artifact@v4
+        with:
+          name: bachgpt-base-model
+          path: artifacts/bach-core
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-motor.txt
+
+      - name: Instalar runtime de avaliação
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r requirements-motor.txt
+
+      - name: Executar benchmark humano em português
+        run: |
+          python -m py_compile avaliar_bach.py motor_generativo.py tokenizador_bpe.py
+          python avaliar_bach.py --checkpoint artifacts/bach-core/bach_core.pt \
+            --tokenizer artifacts/bach-core/tokenizer.json --max-new-tokens 96 \
+            --temperature 0.7 --top-k 40 --seed 20261213
+
+      - name: Guardar relatório para revisão humana
+        uses: actions/upload-artifact@v4
+        with:
+          name: bachgpt-benchmark-humano
+          path: avaliacao/resultados/
+          if-no-files-found: error
+          retention-days: 30
