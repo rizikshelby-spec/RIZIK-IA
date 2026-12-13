@@ -67,31 +67,41 @@ try {
   const status = (await page.locator("#statusTexto").innerText().catch(() => "")).trim();
   if (/^⚠️ Erro em:/u.test(status)) failures.push("Módulos da interface não carregaram: " + status);
 
-  // Prova a integração real: carrega o ONNX publicado e gera tokens com o modelo próprio.
+  // Só considera o checkpoint conversacional que passou no gate e foi aprovado por uma pessoa.
+  // A ausência do diretório aprovado é um estado válido: o chat continua nos módulos locais.
   let neuralModel = null;
   try {
     neuralModel = await page.evaluate(async () => {
+      const manifestResponse = await fetch("./artifacts/bach-chat/manifest.json", { cache: "no-store" });
+      if (!manifestResponse.ok) {
+        return { available: false, blocked: true, reason: "Nenhum modelo conversacional aprovado foi publicado." };
+      }
+      const manifest = await manifestResponse.json();
+      if (manifest.quality_gate?.passed !== true || manifest.human_review?.approved !== true) {
+        throw new Error("O site contém um modelo sem gate ou revisão humana aprovados.");
+      }
       const moduleUrl = new URL("./llm.js?v=88", location.href).href;
       const { LLM } = await import(moduleUrl);
-      const manifest = await LLM.loadModel({ baseUrl: "./artifacts/bach-core/" });
+      const loadedManifest = await LLM.loadModel({ baseUrl: "./artifacts/bach-chat/" });
       const sample = await LLM.generate("Responda apenas com a palavra OK.", {
         maxNewTokens: 24, temperature: 0.05, topK: 1
       });
       return {
+        available: true,
         loaded: LLM.hasModel(),
-        architecture: manifest.architecture,
-        parameters: manifest.parameters,
-        runtimeFormat: manifest.runtime_format,
+        architecture: loadedManifest.architecture,
+        parameters: loadedManifest.parameters,
+        runtimeFormat: loadedManifest.runtime_format,
+        qualityGate: loadedManifest.quality_gate?.passed === true,
+        humanApproved: loadedManifest.human_review?.approved === true,
         sample: String(sample || "").slice(0, 120)
       };
     });
-    if (!neuralModel.loaded || !neuralModel.sample) failures.push("O modelo BACHGPT não carregou ou não gerou tokens.");
-  } catch (error) {
-    if (/Modelo bloqueado: a exportação ONNX ainda não possui verificação numérica PyTorch\/ONNX aprovada/.test(error.message)) {
-      neuralModel = { loaded: false, blocked: true, reason: "Artefato público antigo sem prova de equivalência PyTorch/ONNX; bloqueio de segurança esperado." };
-    } else {
-      failures.push("Falha inesperada ao carregar/gerar com o ONNX próprio: " + error.message);
+    if (neuralModel.available && (!neuralModel.loaded || !neuralModel.sample || !neuralModel.qualityGate || !neuralModel.humanApproved)) {
+      failures.push("O modelo conversacional publicado não passou pela validação de carregamento e aprovação.");
     }
+  } catch (error) {
+    failures.push("Falha ao verificar o modelo conversacional aprovado: " + error.message);
   }
 
   const prompt = "Olá, BACH! Este é um teste automático da conversa. Responda com uma frase curta.";

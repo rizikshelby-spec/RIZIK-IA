@@ -27,6 +27,7 @@ class TestPrepararCorpusPublico(unittest.TestCase):
         self.assertIn("Texto de domínio público.", text)
         self.assertNotIn("CABEÇALHO DE LICENÇA", text)
         self.assertNotIn("RODAPÉ DE LICENÇA", text)
+        self.assertTrue(url.startswith("https://gutenberg.pglaf.org/cache/epub/123/"))
         self.assertTrue(url.endswith("/pg123.txt"))
 
     def test_reject_missing_markers(self):
@@ -34,6 +35,36 @@ class TestPrepararCorpusPublico(unittest.TestCase):
         with patch("preparar_corpus_publico.urllib.request.urlopen", return_value=FakeResponse(raw)):
             with self.assertRaisesRegex(ValueError, "Marcadores de início/fim"):
                 download_text({"ebook_id": 123, "title": "Teste"})
+
+
+    def test_generated_manifest_never_self_approves_training_or_commercial_use(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        import preparar_corpus_publico as builder
+
+        with tempfile.TemporaryDirectory() as td:
+            sources = [
+                {"id": f"S{i}", "title": f"Obra {i}", "author": "Autor", "author_death_year": 1900,
+                 "original_publication": 1890, "subject": "literatura", "ebook_id": 100+i, "path": f"obra{i}.txt"}
+                for i in range(3)
+            ]
+            with patch.object(builder, "CORPUS", Path(td)), \
+                 patch.object(builder, "SOURCES", sources), \
+                 patch.object(builder, "download_text", side_effect=[("Texto " * 1000, f"https://example.org/{i}") for i in range(3)]):
+                builder.main()
+            manifest = json.loads((Path(td) / "fontes.json").read_text(encoding="utf-8"))
+            for source in manifest["sources"]:
+                self.assertEqual(source["license"], "Public-Domain-Candidate")
+                self.assertFalse(source["training_permission"])
+                self.assertFalse(source["commercial_use_allowed"])
+                self.assertFalse(source["legal_reviewed"])
+                self.assertEqual(source["review_status"], "pending_human_legal_and_item_review")
+
+    def test_candidate_corpus_is_separate_from_training_corpus(self):
+        from preparar_corpus_publico import CORPUS
+        self.assertEqual(CORPUS.name, "corpus_candidatos")
+        self.assertNotEqual(CORPUS, __import__("pathlib").Path(__file__).resolve().parents[1] / "corpus")
 
     def test_curated_sources_have_unique_ids_and_paths(self):
         from preparar_corpus_publico import SOURCES

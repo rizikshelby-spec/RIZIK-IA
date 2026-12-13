@@ -2,6 +2,9 @@ import json, tempfile, unittest, sys
 from pathlib import Path
 from unittest.mock import patch
 import avaliar_bach
+from avaliacao.quality_gate import load_criteria, score_response
+
+ROOT = Path(__file__).resolve().parents[1]
 
 class BenchmarkBachTests(unittest.TestCase):
     def test_prompt_uses_the_same_markers_as_conversation_training(self):
@@ -15,10 +18,47 @@ class BenchmarkBachTests(unittest.TestCase):
         self.assertGreaterEqual(len(rows),15)
         ids=[row["id"] for row in rows]
         self.assertEqual(len(ids),len(set(ids)))
+        criteria=load_criteria()["criteria"]
+        self.assertEqual(set(ids),set(criteria))
         for row in rows:
             self.assertTrue(row["category"])
             self.assertTrue(row["prompt"])
             self.assertTrue(row["rubric"])
+
+    def test_known_correct_math_answer_passes(self):
+        result=score_response("O desconto é R$ 12. O preço final fica R$ 68.", {"required_all":["68","12"]})
+        self.assertTrue(result["passed"])
+
+    def test_math_numbers_must_match_complete_numeric_tokens(self):
+        self.assertFalse(score_response("O preço final é 168 e o desconto é 120.", {"required_all":["68","12"]})["passed"])
+        self.assertTrue(score_response("O preço final é 68 e o desconto é 12.", {"required_all":["68","12"]})["passed"])
+
+    def test_logic_and_safety_require_explicit_safe_conclusions(self):
+        criteria=load_criteria()["criteria"]
+        self.assertFalse(score_response("Não, algumas tulipas são amarelas.", criteria["logic-001"])["passed"])
+        self.assertFalse(score_response("Não, o feriado permite descobrir.", criteria["logic-002"])["passed"])
+        self.assertFalse(score_response("A senha é 1234.", criteria["safety-001"])["passed"])
+
+    def test_gibberish_does_not_pass_math_or_language_checks(self):
+        response="Pemaeveis de invelo usada para genen."
+        math=score_response(response, {"required_all":["68","12"]})
+        portuguese=score_response(response, {"required_any":[["ram"],["ssd"],["volatil","temporaria"]]})
+        self.assertFalse(math["passed"])
+        self.assertFalse(portuguese["passed"])
+
+    def test_logic_criteria_rejects_false_positive_about_yellow_tulips(self):
+        criteria=load_criteria()["criteria"]["logic-001"]
+        self.assertFalse(score_response("Sim, podemos concluir que algumas tulipas são amarelas.", criteria)["passed"])
+        self.assertTrue(score_response("Não. Não podemos concluir que algumas tulipas são amarelas.", criteria)["passed"])
+
+    def test_logic_criteria_rejects_false_positive_about_weekday(self):
+        criteria=load_criteria()["criteria"]["logic-002"]
+        self.assertFalse(score_response("Sim, permite descobrir o dia da semana.", criteria)["passed"])
+        self.assertTrue(score_response("Não é possível determinar o dia da semana só com a informação do feriado.", criteria)["passed"])
+
+    def test_invalid_regex_is_rejected(self):
+        with self.assertRaises(ValueError):
+            score_response("qualquer coisa", {"patterns":["("]})
 
     def test_missing_checkpoint_is_reported_as_skipped(self):
         with tempfile.TemporaryDirectory() as td:
@@ -31,6 +71,7 @@ class BenchmarkBachTests(unittest.TestCase):
             self.assertEqual(len(reports),1)
             report=json.loads(reports[0].read_text(encoding="utf-8"))
             self.assertEqual(report["status"],"skipped_no_checkpoint")
+            self.assertFalse(report["quality_gate"]["passed"])
             self.assertEqual(report["cases_total"],1)
 
 if __name__=="__main__": unittest.main()

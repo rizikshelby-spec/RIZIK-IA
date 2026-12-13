@@ -11,7 +11,7 @@ python validar_corpus.py --kind text --data corpus --manifest corpus/fontes.json
 python treinar_embeddings.py --data corpus --manifest corpus/fontes.json --out artifacts/bach-embeddings/embeddings.json
 ```
 
-O workflow manual **Preparar corpus público da BACH** também executa o treinamento e publica o resultado como artefato temporário para revisão. Ele não publica os vetores no site nem os ativa no RAG.
+O workflow **Preparar corpus público da BACH para revisão** apenas baixa obras candidatas e produz um pacote de revisão com permissões bloqueadas. Ele não executa `validar_corpus.py`, não inicia `treinar_embeddings.py` e não publica vetores. O treinamento só pode ocorrer depois de revisão humana e atualização documentada das permissões de cada item.
 
 ## Método e limites
 

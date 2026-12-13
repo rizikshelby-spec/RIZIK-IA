@@ -5,7 +5,8 @@ on:
     branches: [main]
     paths:
       - "index.html"
-      - "artifacts/bach-core/**"
+      - "bach_cognition.js"
+      - "artifacts/bach-chat/**"
       - "scripts/testar_site_bach.mjs"
       - "sabedoria_universal.js"
       - "programacao.js"
@@ -28,8 +29,10 @@ jobs:
           set -euo pipefail
           url="https://rizikshelby-spec.github.io/RIZIK-IA/"
           for tentativa in $(seq 1 36); do
-            if curl --fail --silent --show-error "$url" -o /tmp/bach-site.html 2>/dev/null && grep -Fq 'name="bach-audit-build" content="2026-12-13-audit-08-context-budget"' /tmp/bach-site.html; then
-              echo "Versão auditada publicada."
+            if curl --fail --silent --show-error "$url" -o /tmp/bach-site.html 2>/dev/null \
+              && grep -Fq 'name="bach-audit-build" content="2026-12-13-audit-08-context-budget"' /tmp/bach-site.html \
+              && grep -Fq 'bach_cognition.js?v=11' /tmp/bach-site.html; then
+              echo "Versão auditada e orquestrador novo publicados."
               exit 0
             fi
             echo "Aguardando publicação ($tentativa/36)..."

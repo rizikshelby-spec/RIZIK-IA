@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "approved": false,
+  "approved_model_sha256": "",
+  "reviewer": "",
+  "reviewed_at_utc": "",
+  "notes": "Nao publicar antes de revisar manualmente as respostas do benchmark e confirmar que o hash ONNX corresponde exatamente ao modelo avaliado."
+}

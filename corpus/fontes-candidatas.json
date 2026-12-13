@@ -79,6 +79,46 @@
         "restrições específicas do órgão produtor"
       ],
       "note": "A condição de dado público ou acesso gratuito, isoladamente, não é prova suficiente de licença para reutilização irrestrita."
+    },
+    {
+      "id": "CAPES-OPUS-CCBY4",
+      "name": "OPUS CAPES v1 — resumos de teses e dissertações PT/EN",
+      "url": "https://opus.nlpl.eu/datasets/CAPES",
+      "subject_areas": [
+        "portugues",
+        "educacao",
+        "pesquisa_cientifica",
+        "multilinguismo"
+      ],
+      "status": "candidate_requires_item_level_review",
+      "acceptance_rule": "A página do dataset declara CC-BY 4.0. Antes de importar, preservar a versão e o pacote exato, confirmar que o arquivo baixado corresponde ao registro CAPES v1, registrar atribuição/citação OPUS e CAPES, hash e proveniência; separar PT e EN e deduplicar.",
+      "exclusions": [
+        "arquivos sem proveniência verificável",
+        "conteúdo pessoal/sensível",
+        "material de terceiros cuja licença não esteja coberta pela declaração do dataset"
+      ],
+      "note": "OPUS declara licença CC-BY 4.0 e informa 1.157.610 pares de sentenças no par EN-PT; o catálogo mantém a fonte bloqueada até validar o artefato e seus metadados."
+    },
+    {
+      "id": "CAROLINA-CC0-CCBY-ITEM",
+      "name": "Corpus Carolina v1.2 Ada — somente documentos individuais CC0 ou CC BY",
+      "url": "https://corpuscarolina.ime.usp.br/pt-br/docs",
+      "subject_areas": [
+        "portugues_brasileiro",
+        "linguistica",
+        "literatura",
+        "ciencias_sociais",
+        "conhecimento_geral"
+      ],
+      "status": "candidate_requires_item_level_review",
+      "acceptance_rule": "Filtrar os metadados documento a documento e aceitar somente registros cuja licença individual seja CC0 ou CC BY 4.0 e cuja origem/titular esteja identificada. Guardar metadados e hash; não inferir licença do corpus inteiro pela licença do cabeçalho.",
+      "exclusions": [
+        "CC BY-NC, CC BY-NC-SA, CC BY-ND, CC BY-NC-ND",
+        "licença ausente ou ambígua",
+        "documentos com direitos de terceiros não liberados",
+        "dados pessoais/sensíveis"
+      ],
+      "note": "O projeto informa que as licenças são múltiplas e constam nos metadados de cada documento; a licença do cabeçalho do corpus é CC BY-NC-SA 4.0 e não deve ser tratada como autorização geral para treinamento comercial."
     }
   ],
   "training_gate": {

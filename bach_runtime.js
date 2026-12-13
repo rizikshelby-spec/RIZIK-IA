@@ -6,9 +6,10 @@ import { createByteBPETokenizer } from "./tokenizador_bpe.js?v=1";
 const ORT_VERSION = "1.23.2";
 const ORT_CDN = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VERSION}/dist/`;
 let ortPromise = null;
-let sessionPromise = null;
-let tokenizerPromise = null;
-let manifestPromise = null;
+// Caches isolados por URL: carregar o checkpoint-base nunca pode contaminar o candidato aprovado.
+const sessionPromises = new Map();
+const tokenizerPromises = new Map();
+const manifestPromises = new Map();
 
 async function getOrt() {
   if (!ortPromise) ortPromise = import(`https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VERSION}/dist/ort.min.mjs`).then(mod => {
@@ -27,14 +28,16 @@ function baseUrl(value) {
   return new URL(value || "./artifacts/bach-core/", root);
 }
 async function loadManifest(base) {
-  if (!manifestPromise) manifestPromise = fetch(new URL("manifest.json",base),{cache:"no-cache"}).then(r=>{
-    if(!r.ok) throw new Error("Manifesto do modelo não encontrado. O BACH ainda não foi treinado/exportado.");
+  const url=new URL("manifest.json",base).href;
+  if(!manifestPromises.has(url)) manifestPromises.set(url,fetch(url,{cache:"no-cache"}).then(r=>{
+    if(!r.ok) throw new Error("Manifesto do BACH não encontrado. O modelo ainda não foi publicado.");
     return r.json();
-  }).catch(error=>{manifestPromise=null;throw error;});
-  return manifestPromise;
+  }).catch(error=>{manifestPromises.delete(url);throw error;}));
+  return manifestPromises.get(url);
 }
 async function loadTokenizer(base, manifest) {
-  if (!tokenizerPromise) tokenizerPromise = fetch(new URL(manifest.tokenizer_file || "tokenizer.json",base)).then(r=>{
+  const url=new URL(manifest.tokenizer_file || "tokenizer.json",base).href;
+  if(!tokenizerPromises.has(url)) tokenizerPromises.set(url,fetch(url,{cache:"no-cache"}).then(r=>{
     if(!r.ok) throw new Error("Tokenizer do BACH não encontrado.");
     return r.json();
   }).then(obj=>{
@@ -44,8 +47,8 @@ async function loadTokenizer(base, manifest) {
     return {type:"char-v1",vocabSize:obj.itos.length,encode:s=>Array.from(String(s),ch=>map.has(ch)?map.get(ch):0),
       decode:ids=>Array.from(ids,id=>id>0&&id<obj.itos.length?obj.itos[id]:"").join(""),
       decodeToken:id=>id>0&&id<obj.itos.length?obj.itos[id]:"",flush:()=>""};
-  }).catch(error=>{tokenizerPromise=null;throw error;});
-  return tokenizerPromise;
+  }).catch(error=>{tokenizerPromises.delete(url);throw error;}));
+  return tokenizerPromises.get(url);
 }
 function validateManifest(manifest){
   if(!manifest||typeof manifest!=="object"||Array.isArray(manifest))throw new Error("Manifesto do BACH inválido.");
@@ -62,14 +65,15 @@ async function load(options={}) {
   const base=baseUrl(options.baseUrl);
   const manifest=await loadManifest(base);
   validateManifest(manifest);
-  if(!sessionPromise) sessionPromise=(async()=>{
+  const modelUrl=new URL(manifest.onnx_file,base).href;
+  if(!sessionPromises.has(modelUrl)) sessionPromises.set(modelUrl,(async()=>{
     const ort=await getOrt();
-    return ort.InferenceSession.create(new URL(manifest.onnx_file,base).href,{
+    return ort.InferenceSession.create(modelUrl,{
       executionProviders:["wasm"],
       graphOptimizationLevel:"all"
     });
-  })().catch(error=>{sessionPromise=null;throw error;});
-  const [session,tokenizer]=await Promise.all([sessionPromise,loadTokenizer(base,manifest)]);
+  })().catch(error=>{sessionPromises.delete(modelUrl);throw error;}));
+  const [session,tokenizer]=await Promise.all([sessionPromises.get(modelUrl),loadTokenizer(base,manifest)]);
   if(Number(tokenizer.vocabSize)!==Number(manifest.vocab_size))throw new Error("Vocabulário do tokenizer não corresponde ao manifesto do modelo.");
   return {session,tokenizer,manifest,ort:await getOrt()};
 }
@@ -165,5 +169,5 @@ async function generate(prompt,options={}){
   options.onMetrics?.(lastMetrics);
   return tokenizer.decode(generated);
 }
-function status(){return {engine:"BACHGPT/ONNX",runtime:"ONNX Runtime Web",backend:"WASM CPU",loaded:!!sessionPromise,...lastMetrics};}
+function status(){return {engine:"BACHGPT/ONNX",runtime:"ONNX Runtime Web",backend:"WASM CPU",loaded:sessionPromises.size>0,...lastMetrics};}
 export const BACHRuntime={load,generate,status,validateManifest};

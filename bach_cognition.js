@@ -1,13 +1,16 @@
 /* BACH AI — orquestrador local: RAG + Transformer próprio.
- * Não usa APIs de terceiros. Só ativa geração depois do ajuste conversacional
- * supervisionado; o checkpoint-base literário não é um modelo de chat.
+ * Não usa APIs de terceiros. Só ativa geração após SFT, gate automático e revisão humana.
  */
 import { BACHKnowledge } from "./rag.js?v=7";
 
 function isInstructionTunedManifest(manifest) {
  return !!manifest &&
   manifest.initialized_from_pretrained === true &&
-  manifest.training_objective === "assistant-only next-token loss";
+  manifest.training_objective === "assistant-only next-token loss" &&
+  manifest.export_verified === true &&
+  manifest.export_verification?.status === "passed" &&
+  manifest.quality_gate?.passed === true &&
+  manifest.human_review?.approved === true;
 }
 
 function buildPrompt(question, hits, history=[], memory="") {
@@ -46,14 +49,13 @@ async function respond(question, options={}) {
  const llm=options.llm;
  if(!llm||typeof llm.hasModel!=="function"||typeof llm.generate!=="function"||typeof llm.loadModel!=="function")return null;
 
- // loadModel retorna o manifesto mesmo quando o runtime já está em cache.
- // O checkpoint-base atual foi pré-treinado em poucos textos literários e
- // produz texto incoerente em prompts de instrução; não deve responder ao usuário.
+ // O modelo só pode ser carregado a partir do diretório de candidatos aprovados.
+ // O checkpoint-base e checkpoints sem qualidade/revisão não entram no chat.
  let manifest;
  try {
-  manifest=await llm.loadModel({baseUrl:options.modelBaseUrl||"./artifacts/bach-core/"});
+  manifest=await llm.loadModel({baseUrl:options.modelBaseUrl||"./artifacts/bach-chat/"});
  } catch(error) {
-  console.warn("BACHGPT ainda não está disponível; mantendo o fluxo de contingência:",error);
+  console.warn("BACHGPT conversacional aprovado ainda não está publicado; mantendo o fluxo de contingência:",error);
   return null;
  }
  if(!llm.hasModel()||!isInstructionTunedManifest(manifest))return null;
