@@ -5,6 +5,11 @@ import argparse, hashlib, json, re
 from pathlib import Path
 
 ALLOWED_LICENSES={"CC0-1.0","CC-BY-4.0","CC-BY-SA-4.0","Public-Domain-Verified","Original-Author","Custom-Authorized"}
+CC_LICENSE_URLS={
+    "CC0-1.0":"https://creativecommons.org/publicdomain/zero/1.0/",
+    "CC-BY-4.0":"https://creativecommons.org/licenses/by/4.0/",
+    "CC-BY-SA-4.0":"https://creativecommons.org/licenses/by-sa/4.0/",
+}
 
 def read_manifest(path):
     path=Path(path)
@@ -21,6 +26,9 @@ def read_manifest(path):
         if src["license"] not in ALLOWED_LICENSES: raise ValueError(f"Fonte {sid}: licença não permitida: {src['license']}.")
         for flag in ("training_permission","commercial_use_allowed","legal_reviewed"):
             if src.get(flag) is not True: raise ValueError(f"Fonte {sid}: {flag} precisa ser true.")
+        if src["license"] in CC_LICENSE_URLS:
+            if str(src.get("license_url","")).strip().rstrip("/") != CC_LICENSE_URLS[src["license"]].rstrip("/"):
+                raise ValueError(f"Fonte {sid}: license_url ausente ou incompatível com {src['license']}.")
         if src["license"]=="Public-Domain-Verified" and len(str(src.get("verification_note","")).strip())<20:
             raise ValueError(f"Fonte {sid}: domínio público exige verification_note detalhada.")
         if src["license"] in {"Original-Author","Custom-Authorized"} and not str(src.get("permission_reference","")).strip():
