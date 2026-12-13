@@ -1850,11 +1850,12 @@ Data: 13/12/2026
 - Validação pendente: CI Node 24 e 26 no commit atualizado; a execução anterior falhou nesse ponto e não será considerada aprovada.
 
 
-AJUSTE DO TESTE DE SELEÇÃO DE OPÇÕES COM RÓTULOS NORMALIZADOS
+AJUSTE DO CONTRATO DE SELEÇÃO DE OPÇÕES COM RÓTULOS ORIGINAIS
 Data: 13/12/2026
 
-- O extrator do DST remove artigos/preposições iniciais de opções compostas (ex.: "No celular" é armazenado como "celular", "No computador" como "computador").
-- O teste do resolvedor esperava a frase original em vez do rótulo normalizado. Corrigido para validar explicitamente os valores que o DST oferece ao roteador.
-- Adicionados casos para as duas opções ("no celular" -> "celular" e "no computador" -> "computador").
-- O teste continua exigindo que negativas, perguntas completas, descrições e opções de assunto anterior não sejam tratadas como seleção.
-- A lógica que prioriza opções explícitas sobre respostas especializadas foi incluída em resolvedor_contexto.js e já está documentada na seção anterior.
+- O DST preserva o rótulo exatamente como foi oferecido na fala da BACH. Ex.: "No celular" e "No computador" continuam sendo os rótulos armazenados.
+- O resolvedor compara as opções por forma normalizada, mas devolve o rótulo original selecionado. Isso mantém correspondência exata com a pergunta exibida e evita que o texto da escolha seja reescrito para uma forma que a BACH não ofereceu.
+- O teste scripts/testar_resolvedor_contexto.mjs verifica que as opções originais são preservadas e que respostas curtas selecionam exatamente o rótulo correspondente.
+- Negativas, perguntas completas, descrições e opções de assunto anterior não podem ser interpretadas como seleção.
+- A prioridade do seletor genérico sobre respostas especializadas permanece, evitando que "no celular" dispare prematuramente uma explicação longa.
+
