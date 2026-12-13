@@ -29,6 +29,7 @@ jobs:
           node scripts/testar_rede_neural.mjs
           node scripts/testar_seguranca_estatica.mjs
           node scripts/testar_validacao_urls_pesquisa.mjs
+          node scripts/testar_fusao_pesquisa.mjs
           node scripts/testar_nuvem_privacidade.mjs
           node scripts/testar_dialogo.mjs
           node scripts/testar_planning.mjs
