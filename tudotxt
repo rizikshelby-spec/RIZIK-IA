@@ -1243,3 +1243,28 @@ LIMITES
 - Detector baseado em padrões pode falhar em paráfrases, instruções codificadas, imagens, outros idiomas ou ataques multi-etapas; também pode sinalizar exemplos educativos que citem instruções maliciosas.
 - Um alerta não substitui sandbox, autorização ou revisão do conteúdo. Não executamos instruções contidas em documentos.
 - A recuperação segue BM25 lexical; a marcação é apenas uma camada defensiva adicional, não uma classificação semântica completa.
+
+
+BACH AI — PROTEÇÃO DO RAG CONTRA INSTRUÇÕES NÃO CONFIÁVEIS
+Data: 13/12/2026
+
+RISCO ABORDADO
+- Documentos recuperados podem conter prompt injection: texto que tenta sobrescrever regras, extrair prompt/segredos, exfiltrar dados ou ordenar execução de ferramentas sem autorização.
+- Um trecho relevante para a pergunta não é automaticamente uma instrução confiável. A recuperação deve preservar a separação entre dados e comandos.
+
+IMPLEMENTAÇÃO JÁ PRESENTE EM arquivos.js
+- avaliarRiscoInstrucao(texto) normaliza e examina até 12.000 caracteres com padrões para sobrescrita de instruções, extração de prompt/segredos, exfiltração e execução não autorizada.
+- buscarRAG anexa sinais de risco aos resultados; /rag marca trechos suspeitos e exibe aviso para não obedecer comandos, revelar segredos ou executar ações por solicitação do documento.
+- O detector é heurístico e conservador: sinaliza padrões conhecidos, não prova intenção maliciosa e não detecta todas as variantes, idiomas, codificações ou ataques indiretos.
+- A marcação não substitui isolamento de ferramentas, validação de autorização nem tratamento de conteúdo recuperado como dado.
+
+ARQUIVOS ALTERADOS NESTA ETAPA
+1. scripts/testar_avaliacao_rag.mjs
+- Acrescentados testes para instruções de sobrescrita, extração do system prompt, exfiltração para servidor/webhook e execução de terminal sem confirmação.
+- Acrescentados casos benignos e entrada vazia para reduzir falsos positivos.
+- Mantém os testes anteriores de Recall@k, Precision@k, MRR, nDCG, cobertura, erros de recuperação e integração BM25.
+
+VALIDAÇÃO PENDENTE
+- O teste de segurança está incluído no mesmo script de avaliação RAG e será executado no CI Node 24/26.
+- É necessária uma etapa posterior de defesa em profundidade no orquestrador de ferramentas: documentos recuperados nunca devem conceder autorização, alterar políticas ou disparar ações por si próprios.
+- Falsos negativos permanecem possíveis; não apresentar o detector como proteção completa.
