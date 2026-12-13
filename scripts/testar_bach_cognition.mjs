@@ -4,7 +4,7 @@ import { BACHCognition } from "../bach_cognition.js";
 const memory="Episódio: decidimos manter o motor próprio da BACH.";
 const prompt=BACHCognition.buildPrompt("O que é fotossíntese?",[
  {text:"Plantas usam luz para produzir energia química.",source:{title:"Biologia",author:"Autoria",license:"CC-BY-4.0",path:"bio.txt",id:"S1",chunk:0}}
-],[{type:"user",text:"Olá"}],memory);
+],[{type:"user",text:"Olá"}],memory,"Legenda local: um cachorro no parque; objeto detectado: cachorro.");
 assert.ok(prompt.endsWith("Usuário:\nO que é fotossíntese?\nBACH:\n"),"o prompt precisa terminar com os marcadores usados no fine-tuning");
 assert.match(prompt,/Plantas usam luz/);
 assert.match(prompt,/não invente fatos/i);
