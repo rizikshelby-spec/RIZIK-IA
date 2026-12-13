@@ -114,6 +114,25 @@ assert.equal(resultadoReal.coverage, 1, "Cada consulta de teste deve recuperar a
 assert.equal(resultadoReal.recallAtK, 1, "BM25 deve recuperar o documento de referência em cada cenário controlado.");
 assert.equal(resultadoReal.mrr, 1, "Documento relevante deve aparecer em primeiro nos cenários limpos.");
 
+const filler = "conteudo tecnico geral para indexacao sem relevancia especial. ".repeat(7000);
+const documentoLongo = {
+  id: "4",
+  nome: "manual-longo.txt",
+  pasta: "Teste",
+  tipo: "texto",
+  texto: filler + "\nRegistro final: solenoide zirconita geodesico.",
+  resumo: "",
+  tamanho: filler.length + 50,
+  em: 4
+};
+globalThis.localStorage.setItem("bach_arquivos_v1", JSON.stringify([...arquivos, documentoLongo]));
+const { Arquivos: ArquivosLongos } = await import("../arquivos.js?test=rag-long-document");
+const buscaFim = ArquivosLongos.buscarRAG("solenoide zirconita geodesico", 3);
+assert.ok(buscaFim.some(hit => hit.arquivo === "manual-longo.txt"), "RAG deve recuperar termos que aparecem no final de um arquivo longo.");
+assert.ok(buscaFim.some(hit => hit.corpusAmostrado), "O resultado deve informar que houve amostragem do corpus.");
+assert.ok(buscaFim.find(hit => hit.arquivo === "manual-longo.txt").trecho.includes("solenoide zirconita"));
+assert.equal(ArquivosLongos.buscarRAG("x".repeat(2001), 3).length, 0, "Consulta excessivamente longa deve ser recusada para proteger CPU/memória.");
+
 const source = await (await import("node:fs")).readFileSync(new URL("../arquivos.js", import.meta.url), "utf8");
 assert.ok(source.includes("function buscarRAG"));
 assert.ok(source.includes("const k1 = 1.4, b = 0.75"));
