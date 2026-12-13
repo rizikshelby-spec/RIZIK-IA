@@ -63,12 +63,37 @@ async function load(options={}) {
 }
 function sample(logits,temperature=0.8,topK=40){
   const t=Math.max(0.05,Number(temperature)||0.8);
-  const values=Array.from(logits, v=>v/t);
-  const ranked=values.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]).slice(0,Math.max(1,Math.min(Number(topK)||40,values.length)));
-  const max=ranked[0][0],weights=ranked.map(([v])=>Math.exp(v-max)),sum=weights.reduce((a,b)=>a+b,0);
+  const limit=Math.max(1,Math.min(Number(topK)||40,logits.length));
+  // Min-heap: mantém somente os K melhores logits, evitando ordenar todo o vocabulário
+  // a cada token. Memória O(K) e custo O(V log K), em vez de O(V log V).
+  const heap=[];
+  const worse=(a,b)=>a.score<b.score||(a.score===b.score&&a.id>b.id);
+  const siftUp=index=>{
+    let i=index;
+    while(i>0){const p=(i-1)>>1;if(!worse(heap[i],heap[p]))break;
+      [heap[i],heap[p]]=[heap[p],heap[i]];i=p;}
+  };
+  const siftDown=index=>{
+    let i=index;
+    for(;;){let w=i,left=i*2+1,right=left+1;
+      if(left<heap.length&&worse(heap[left],heap[w]))w=left;
+      if(right<heap.length&&worse(heap[right],heap[w]))w=right;
+      if(w===i)break;[heap[i],heap[w]]=[heap[w],heap[i]];i=w;}
+  };
+  for(let id=0;id<logits.length;id++){
+    const score=Number(logits[id])/t;
+    if(!Number.isFinite(score))continue;
+    const item={score,id};
+    if(heap.length<limit){heap.push(item);siftUp(heap.length-1);}
+    else if(worse(heap[0],item)){heap[0]=item;siftDown(0);}
+  }
+  if(!heap.length)return 0;
+  heap.sort((a,b)=>b.score-a.score||a.id-b.id);
+  const max=heap[0].score,weights=heap.map(x=>Math.exp(x.score-max));
+  const sum=weights.reduce((a,b)=>a+b,0);
   let pick=Math.random()*sum;
-  for(let i=0;i<ranked.length;i++){pick-=weights[i];if(pick<=0)return ranked[i][1];}
-  return ranked[0][1];
+  for(let i=0;i<heap.length;i++){pick-=weights[i];if(pick<=0)return heap[i].id;}
+  return heap[0].id;
 }
 let lastMetrics={};
 async function generate(prompt,options={}){
