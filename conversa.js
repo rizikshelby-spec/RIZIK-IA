@@ -230,7 +230,7 @@ const PERGUNTAS_REFLEXAO = [
 ];
 
 const FRASES_ALEATORIAS = [
-  "Posso criar apps web completos e abrir o preview aqui mesmo — tente `/app pomodoro`.",
+  "Posso criar aplicativos web completos e mostrar uma prévia — peça “crie um app Pomodoro”.",
   "Regra prática de foco: se uma tarefa leva menos de dois minutos, resolver na hora evita acúmulo mental.",
   "A luz do Sol leva cerca de 8 minutos e 20 segundos para chegar até a Terra.",
   "Você pode ensinar respostas ou atalhos novos usando `ensine: pergunta => resposta`.",
@@ -238,7 +238,7 @@ const FRASES_ALEATORIAS = [
   "Antes de tomar uma decisão importante com raiva ou cansaço, espere dormir uma noite — a clareza muda completamente.",
   "Explicar um assunto em voz alta como se estivesse ensinando alguém é uma das formas mais rápidas de descobrir o que você realmente entendeu.",
   "Em finanças pessoais, pagar a fatura total do cartão e ter uma reserva básica de emergência vale mais que qualquer atalho arriscado.",
-  "Você pode testar qualquer código JavaScript isolado direto aqui no chat com `/executar`.",
+  "Você pode colar um código JavaScript e pedir para eu executar um teste isolado.",
   "Quando um problema parece travado, escrever exatamente o que está dando errado em uma frase costuma revelar metade da solução.",
   "Ler um livro ou artigo difícil por 15 páginas por dia soma mais de 5.000 páginas em um ano.",
   "Não confunda movimento com progresso: estar ocupado o dia todo sem prioridade clara só gera cansaço.",
@@ -284,7 +284,7 @@ const ANIMES_LISTA =
 
 const SABER = [
   [/\b(programacao|programar|codigo|codar|javascript|python|html|css|sql|js|termux|bash)\b/,
-   "Sim — trabalho com JavaScript, Python, HTML, CSS, SQL, Lua e Termux/Linux. Também crio apps (`/app`), executo JS em sandbox (`/executar`) e audito código (`/revisar`)."],
+   "Sim — trabalho com JavaScript, Python, HTML, CSS, SQL, Lua e Termux/Linux. Também crio aplicativos, executo JavaScript em ambiente isolado e faço auditoria de código."],
   [/\b(matematica|conta|contas|calculo|calcular|algebra|geometria)\b/,
    "Sim — resolvo cálculos diretos (`2+2*5`, `15% de 200`) e explico porcentagem, equações, juros e geometria."],
   [/\b(ciencia|ciencias|fisica|quimica|biologia|astronomia)\b/,
@@ -292,7 +292,7 @@ const SABER = [
   [/\b(historia|geografia|historia do brasil)\b/,
    "Sim — cubro história geral e do Brasil, geografia, capitais e geopolítica básica."],
   [/\b(portugues|gramatica|redacao|ortografia|silabas)\b/,
-   "Sim — reviso ortografia (`/revisar`), separo sílabas (`/silabas`) e ajudo a estruturar redações."],
+   "Sim — reviso ortografia e separo sílabas e ajudo a estruturar redações."],
   [/\b(jogar|jogo|jogos|brincar)\b/,
    "Sim — tenho forca, jogo da velha, adivinhe o número, quiz, charadas e `/simulado`."],
   [/\b(piada|piadas|humor)\b/, "Tenho um modo de piadas interativas com `/humor` ou `piada`."],
@@ -751,7 +751,7 @@ function responderPerguntaPendente(t, raw, ctx, sess) {
       return "Que massa! E como foi a experiência pelo celular? Você usou **Termux** ou **Acode**, ou travou em alguma parte específica?";
     }
     if (/\b(ainda nao|nao tentei|nunca|nao|escolhendo|comecar)\b/.test(t)) {
-      return "Para começar leve no celular:\n• **HTML + CSS + JavaScript** (dá para testar direto aqui usando `/executar` ou `/preview`).\n• **Python no Termux** para lógica e automações.\n\nQual dos dois te chama mais atenção?";
+      return "Para começar leve no celular:\n• **HTML + CSS + JavaScript** (você pode colar e pedir para testar o código ou abrir uma prévia).\n• **Python no Termux** para lógica e automações.\n\nQual dos dois te chama mais atenção?";
     }
     if (/\b(termux|python|html|css|js|javascript)\b/.test(t)) {
       return "Excelente escolha! Se quiser, posso te passar um roteiro passo a passo de **" + raw.trim() + "** no celular ou gerar um mini projeto prático agora.";
@@ -912,7 +912,7 @@ function entenderFalaLivre(t, raw, ctx, serio) {
     const foco = ctx.session?.lastTopic || ctx.ultimoTema;
     return foco
       ? "Se preferir, posso te dar a opção mais direta e segura dentro de **" + foco + "** — quer?"
-      : "Sem problema! Se quiser, podemos ver uma `sabedoria`, um `provérbio`, uma `curiosidade`, criar um app rápido (`/app`) ou conversar sobre algum tema do seu dia.";
+      : "Sem problema! Se quiser, podemos ver uma `sabedoria`, um `provérbio`, uma `curiosidade`, criar um aplicativo rápido ou conversar sobre algum tema do seu dia.";
   }
   if (/^(?:com\s+certeza|exatamente|pode\s+crer|pois\s+e|verdade|isso\s+mesmo|faz\s+sentido|concordo|bem\s+isso|exato|isso\s+ai|tamo\s+junto|tmj|verdade ne)$/.test(t)) {
     const foco = ctx.session?.lastTopic || ctx.ultimoTema;
@@ -1018,7 +1018,7 @@ function responder(texto, ctx = {}) {
     if (lastIntent === "recomendacao" && sess.lastItems?.length) {
       return "Você pode pedir mais detalhes de algum título (ex.: `me fala sobre " + sess.lastItems[0] + "`), pedir outro gênero ou mandar qualquer dúvida prática.";
     }
-    return "Você pode mandar o que quiser:\n• **Sabedoria & Papo:** `me dá uma sabedoria`, `provérbio`, `parábola`, `curiosidade`, `me dá um conselho`\n• **YouTube, GitHub & Músicas:** `busca no youtube ...`, `procura no github ...`, `baixar musica lo-fi`\n• **Conversa ou problema do dia:** mecânica (`pneu da moto furou`, `mostra a localização`), saúde ou dúvidas\n• **Culinária & Viagens:** `como fazer miojo`, `receitas de comidas`, `plano de viagem para ...`\n• **Apps & Código:** `/app pomodoro` ou `/revisar seu texto`.";
+    return "Você pode mandar o que quiser:\n• **Sabedoria & Papo:** `me dá uma sabedoria`, `provérbio`, `parábola`, `curiosidade`, `me dá um conselho`\n• **YouTube, GitHub & Músicas:** `busca no youtube ...`, `procura no github ...`, `baixar musica lo-fi`\n• **Conversa ou problema do dia:** mecânica (`pneu da moto furou`, `mostra a localização`), saúde ou dúvidas\n• **Culinária & Viagens:** `como fazer miojo`, `receitas de comidas`, `plano de viagem para ...`\n• **Apps & Código:** “crie um app Pomodoro” ou “revise meu texto”.";
   }
 
   if (/\b(?:dialogo bom|conversa boa|conversar direito|nao quero testar|parece robo|muito vaga|mensagens? vagas?|sem consciencia|nao sabe ter dialogos?)\b/.test(t)) {
@@ -1192,7 +1192,7 @@ function responder(texto, ctx = {}) {
     return "Lembre de beber água e se refrescar.";
   }
   if (/(to|estou|tou) (entediado|entediada|sem fazer nada|sem nada pra fazer)|\btedio\b|me entretem|me distrai|\bme diverte\b/.test(t)) {
-    return "Podemos quebrar o tédio com uma `sabedoria`, uma `parábola`, uma `curiosidade`, uma `charada`, um jogo (`forca`, `quiz`, `velha`), ou criar algo rápido com `/app jogo da cobrinha`. O que prefere?";
+    return "Podemos quebrar o tédio com uma `sabedoria`, uma `parábola`, uma `curiosidade`, uma `charada`, um jogo (`forca`, `quiz`, `velha`), ou criar um jogo simples, como uma cobrinha. O que prefere?";
   }
 
   if (/^(?:muito\s+)?(?:obrigad[oa]|valeu|brigado|brigada|agradecid[oa]|thanks|thank you|gracias|merci|grazie|danke)(?:\s+(?:demais|mesmo|pela\s+ajuda|por\s+tudo|pela\s+dica|bach|viu|mano|cara|amigo|amiga))?$/.test(t)) {
