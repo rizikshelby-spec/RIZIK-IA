@@ -32,6 +32,25 @@ SOURCES = [
         "author_death_year": 1877, "original_publication": 1865,
         "ebook_id": 67740, "path": "iracema.txt",
     },
+,
+    {
+        "id": "PG-28055", "title": "Memórias sobre a influência dos descobrimentos portugueses no conhecimento das plantas",
+        "author": "Francisco Manuel de Melo Ficalho", "author_death_year": 1903,
+        "original_publication": 1878, "subject": "botânica e história da ciência",
+        "ebook_id": 28055, "path": "memorias-botanica-ficalho.txt",
+    },
+    {
+        "id": "PG-31190", "title": "Tratado das Cores",
+        "author": "Diogo de Carvalho e Sampaio", "author_death_year": 1807,
+        "original_publication": 1787, "subject": "física, luz e teoria das cores",
+        "ebook_id": 31190, "path": "tratado-das-cores.txt",
+    },
+    {
+        "id": "PG-27715", "title": "Eucalyptos e Acacias: Vinte annos de experiencias",
+        "author": "Jaime de Magalhães Lima", "author_death_year": 1936,
+        "subject": "agricultura, silvicultura e botânica",
+        "ebook_id": 27715, "path": "eucalyptos-e-acacias.txt",
+    },
 ]
 
 def download_text(source: dict) -> tuple[str, str]:
@@ -72,6 +91,7 @@ def main():
             "title": item["title"],
             "author": item["author"],
             "author_death_year": item["author_death_year"],
+            "subject": item.get("subject", "literatura"),
             "original_publication": item["original_publication"],
             "url": url,
             "license": "Public-Domain-Verified",
@@ -97,7 +117,7 @@ def main():
         manifest["sources"].append(source)
         manifest["documents"].append({"path": item["path"], "source_id": item["id"]})
         report.append({
-            "title": item["title"], "path": item["path"],
+            "title": item["title"], "path": item["path"], "subject": item.get("subject", "literatura"),
             "characters": len(body), "bytes": len(body.encode("utf-8")),
             "sha256": digest, "source": url,
         })
