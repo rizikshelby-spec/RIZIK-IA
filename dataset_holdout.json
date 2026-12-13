@@ -50,6 +50,102 @@
     [
       "para de errar",
       "reclamacao"
+    ],
+    [
+      "e ai como voce ta",
+      "saudacao"
+    ],
+    [
+      "oi de novo bach tudo em ordem",
+      "saudacao"
+    ],
+    [
+      "me diga quais recursos estao ativos",
+      "habilidades"
+    ],
+    [
+      "quais tipos de tarefa voce resolve",
+      "habilidades"
+    ],
+    [
+      "encontre dados sobre a historia do telescopio espacial",
+      "pesquisa"
+    ],
+    [
+      "quais fontes explicam a energia eolica",
+      "pesquisa"
+    ],
+    [
+      "monte um gerenciador de financas pessoais",
+      "criar_app"
+    ],
+    [
+      "desenvolva uma plataforma para estudar idiomas",
+      "criar_app"
+    ],
+    [
+      "como instalar nodejs no termux passo a passo",
+      "termux_dev"
+    ],
+    [
+      "explique como debugar um script python",
+      "termux_dev"
+    ],
+    [
+      "sua resposta nao atendeu ao pedido",
+      "reclamacao"
+    ],
+    [
+      "essa explicacao esta equivocada",
+      "reclamacao"
+    ],
+    [
+      "vamos jogar um desafio de perguntas",
+      "humor_jogo"
+    ],
+    [
+      "me conte uma piada curta agora",
+      "humor_jogo"
+    ],
+    [
+      "converta 3 litros em mililitros",
+      "utilidades"
+    ],
+    [
+      "qual e o resultado de 144 dividido por 12",
+      "utilidades"
+    ],
+    [
+      "traduza meu texto para italiano",
+      "traducao_texto"
+    ],
+    [
+      "revise a concordancia deste trecho",
+      "traducao_texto"
+    ],
+    [
+      "sugira documentarios sobre vida selvagem",
+      "recomendacao"
+    ],
+    [
+      "qual anime de aventura vale assistir",
+      "recomendacao"
+    ],
+    [
+      "o que voce lembra do meu projeto atual",
+      "memoria_eu"
+    ],
+    [
+      "qual preferencia minha ficou salva",
+      "memoria_eu"
+    ],
+    [
+      "sim vamos por esse caminho",
+      "conversa_geral"
+    ],
+    [
+      "agradeco por explicar com paciencia",
+      "conversa_geral"
     ]
   ],
   "test": [
@@ -100,7 +196,105 @@
     [
       "jogar jogo da velha",
       "humor_jogo"
+    ],
+    [
+      "opa boa noite bach tudo certo",
+      "saudacao"
+    ],
+    [
+      "ola voltei para conversar",
+      "saudacao"
+    ],
+    [
+      "pode listar as coisas que voce sabe fazer",
+      "habilidades"
+    ],
+    [
+      "voce consegue ler documentos e imagens",
+      "habilidades"
+    ],
+    [
+      "busque material confiavel sobre buracos negros supermassivos",
+      "pesquisa"
+    ],
+    [
+      "pesquise a trajetoria de santos dumont",
+      "pesquisa"
+    ],
+    [
+      "crie um aplicativo para controlar estoque de uma loja",
+      "criar_app"
+    ],
+    [
+      "faca um jogo de plataforma com pontuacao e fases",
+      "criar_app"
+    ],
+    [
+      "me ensina a criar ambiente virtual com venv",
+      "termux_dev"
+    ],
+    [
+      "ajude a encontrar a falha neste comando bash",
+      "termux_dev"
+    ],
+    [
+      "voce nao respondeu ao que eu perguntei",
+      "reclamacao"
+    ],
+    [
+      "tem um erro importante na sua resposta",
+      "reclamacao"
+    ],
+    [
+      "vamos jogar pedra papel ou tesoura",
+      "humor_jogo"
+    ],
+    [
+      "lance uma charada para eu resolver",
+      "humor_jogo"
+    ],
+    [
+      "quanto representa 12 por cento de 450",
+      "utilidades"
+    ],
+    [
+      "transforme 2,5 horas em minutos",
+      "utilidades"
+    ],
+    [
+      "passe esta mensagem para alemao",
+      "traducao_texto"
+    ],
+    [
+      "corrija a pontuacao e os acentos",
+      "traducao_texto"
+    ],
+    [
+      "indique um romance policial interessante",
+      "recomendacao"
+    ],
+    [
+      "quais jogos cooperativos voce sugere",
+      "recomendacao"
+    ],
+    [
+      "qual foi a ultima coisa que pedi para voce lembrar",
+      "memoria_eu"
+    ],
+    [
+      "lembra das melhorias que planejamos para bach",
+      "memoria_eu"
+    ],
+    [
+      "certo entao pode continuar",
+      "conversa_geral"
+    ],
+    [
+      "obrigado por me acompanhar no projeto",
+      "conversa_geral"
     ]
   ],
-  "createdAt": "2026-12-13T06:20:12.954Z"
+  "createdAt": "2026-12-13T06:20:12.954Z",
+  "expandedAt": "2026-12-13T06:22:49.455Z",
+  "notes": "Holdout expandido com frases inéditas que não aparecem no dataset de treino nem na base curada."
 }
