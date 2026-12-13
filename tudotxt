@@ -191,3 +191,53 @@ LIMITES
 - O status só informa etapas realmente emitidas pelo motor; não inventa atividade ou progresso percentual.
 - Os links das fontes continuam aparecendo junto à resposta quando são fornecidos pelo motor de pesquisa.
 - Esta atualização melhora apresentação e observabilidade, não transforma o motor local em um LLM geral.
+
+BACH AI — CAMADA DE APRENDIZADO CURADO E ARQUITETURA DAS 12 CAMADAS
+Data: 13/12/2026
+
+OBJETIVO
+Incorporar de forma tecnicamente honesta o roteiro de dados, arquitetura, pré-treinamento, SFT, preferências/RLHF, segurança, raciocínio, memória, ferramentas, RAG, infraestrutura e avaliação contínua.
+
+ARQUIVOS NOVOS
+1. aprendizado.js
+- Guarda exemplos de intenção localmente no navegador.
+- Valida rótulos permitidos, limita tamanho, remove caracteres de controle e deduplica perguntas normalizadas.
+- Comandos: /aprendizado, /ensinar pergunta => intenção, /exportar-aprendizado.
+- Os exemplos ficam no navegador, são revisáveis e exportáveis.
+- Não altera pesos, não treina automaticamente e não envia dados à nuvem.
+
+2. ARQUITETURA_IA_BACH.md
+- Documenta as 12 camadas solicitadas, estado real, limitações, fases de implementação, segurança e referências técnicas.
+- Registra que o modelo atual é uma MLP de classificação 256 -> 48 -> 12, não um Transformer/LLM generativo.
+
+3. scripts/testar_aprendizado.mjs
+- Testa curadoria, deduplicação, rótulos permitidos, persistência e exportação.
+
+ARQUIVOS EXISTENTES ALTERADOS
+4. registry.js
+- Carrega aprendizado.js como módulo próprio e encaminha os comandos de aprendizado antes dos demais handlers.
+
+5. .github/workflows/validar-bach.yml
+- Executa também scripts/testar_aprendizado.mjs após a validação estática.
+
+6. tudotxt
+- Registra esta etapa.
+
+PESQUISA TÉCNICA CONSULTADA
+- Hugging Face Transformers: fine-tuning e tokenização.
+- Hugging Face TRL: SFT, DPO e reward modeling.
+- Sentence Transformers: busca semântica e recuperação.
+- Hugging Face Cookbook: avaliação de RAG.
+- OWASP GenAI 2026: prompt injection e excessive agency.
+- NIST: perfil de risco para IA generativa.
+
+TESTES E STATUS
+- GitHub Actions foi disparado para os novos arquivos e integração.
+- No momento do registro, os jobs ainda estavam na fila/em execução; não declarar aprovação até consultar a conclusão.
+- Testes reais no Safari/iPhone permanecem pendentes.
+
+LIMITES TÉCNICOS IMPORTANTES
+- O treinador atual é uma MLP de classificação de intenção com 256 entradas, 48 neurônios ocultos e 12 classes; não faz previsão autoregressiva de tokens.
+- Pré-treinamento de trilhões de tokens, Transformer grande, SFT e RLHF/DPO não foram implementados nesta etapa.
+- O aprendizado local não altera pesos automaticamente; exportação e curadoria devem preceder qualquer treinamento.
+- GitHub Pages e Actions não constituem infraestrutura para servir um LLM grande em escala.
