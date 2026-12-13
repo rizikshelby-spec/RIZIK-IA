@@ -578,6 +578,15 @@ const TEMAS = {
 let history = [], pensando = null, modoProfundo = false, lerAuto = false, modoAtual = "auto";
 let ultimoTema = null, ultimaOrigem = "", aguardaCidade = false, citacao = null, alvo = null, pendentes = [];
 let ocupado = false, cancelado = false, ctrl = null, ultimoArquivo = null, ultimaImagem = null, ultimaMidiaInfo = null;
+let arquivosProjeto = [];
+function registrarArquivoProjeto(nome, texto) {
+  if (typeof texto !== "string" || texto.length > 200000) return;
+  const path = String(nome || "").replace(/\\/g, "/").split("/").pop();
+  if (!path) return;
+  arquivosProjeto = arquivosProjeto.filter(x => x.path !== path);
+  arquivosProjeto.push({ path, content: texto });
+  while (arquivosProjeto.length > 200 || arquivosProjeto.reduce((n, x) => n + x.content.length, 0) > 2000000) arquivosProjeto.shift();
+}
 let temaAtual = "bach", modoCriador = false, atualizouAgora = false;
 let admFalhas = 0, admBloqueadoAte = 0;
 let animTimer = null, animFinalizar = null;
@@ -1971,7 +1980,7 @@ async function processarArquivo(f, silenciosoSeTexto = false) {
       resposta = Saber.lerTexto(r.texto);
       pasta = Mente.pasta(Saber.isCode(r.texto) ? "Códigos" : "Textos");
       texto = r.texto; Mente.setTexto(f.name, r.texto);
-      ultimoArquivo = { nome: f.name, texto: r.texto }; ultimaImagem = null; ultimaMidiaInfo = null;
+      ultimoArquivo = { nome: f.name, texto: r.texto }; registrarArquivoProjeto(f.webkitRelativePath || f.name, r.texto); ultimaImagem = null; ultimaMidiaInfo = null;
     } else if (r.tipo === "imagem") {
       ultimaMidiaInfo = { nome: f.name, tipo: r.tipo, resumo: r.resumo };
       ultimaImagem = await imagemParaBase64(f);
@@ -2010,7 +2019,7 @@ async function processarArquivo(f, silenciosoSeTexto = false) {
 function novaConversa() {
   Voz.parar(); finalizarAnimacaoPendente();
   Historico.nova(); history = []; try { localStorage.removeItem(HISTORY_KEY); } catch {}
-  ultimoArquivo = null; ultimaImagem = null; ultimaMidiaInfo = null; ultimoTema = null;
+  ultimoArquivo = null; ultimaImagem = null; ultimaMidiaInfo = null; arquivosProjeto = []; ultimoTema = null;
   Mente.limparTema?.(true); RizikBrain.resetSessionState?.(); GerenciadorDialogo.resetar?.();
   chat.innerHTML = ""; hist.classList.remove("aberto");
   renderBoasVindas();
@@ -2530,6 +2539,7 @@ async function rotear(texto) {
       hasAI: false, history, mode: modoAtual, mood: tomInfo.mood, modoCriador,
       cidade: RizikBrain.getProfile()?.city, alvo, ultimoBot: ultimoBotTexto(),
       ultimoArquivo: ultimoArquivo?.nome ? { nome: ultimoArquivo.nome, texto: Arquivos.obterTextoCompleto?.(ultimoArquivo.nome) || ultimoArquivo.texto } : ultimoArquivo,
+      arquivosProjeto: arquivosProjeto.slice(),
       session: tomInfo.session || RizikBrain.getSessionState?.()
     });
     if (dept) {
