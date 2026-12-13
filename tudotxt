@@ -1847,7 +1847,7 @@ Data: 13/12/2026
 - getStats() e getMemoryDiagnostics() agora usam a mesma função canônica para contar conflitos de fatos ainda existentes e exemplos marcados como conflitantes.
 - Isso impede divergência entre o número mostrado no status e a lista de conflitos que a BACH apresenta ao usuário.
 - O teste de memória já verifica que o conflito importado permanece visível, que a auditoria não deve expor conteúdo pessoal e que a reconfirmação remove o conflito.
-- Validação pendente: CI Node 24 e 26 no commit atualizado; a execução anterior falhou nesse ponto e não será considerada aprovada.
+- Validação confirmada em 13/12/2026: GitHub Actions run 49085763978, SHA 96969952bb3309b09281611626c76c307e49ca7d, passou integralmente nos jobs Node 24 e Node 26. A confirmação vale para esse SHA; novos commits exigem nova execução.
 
 
 AJUSTE DO CONTRATO DE SELEÇÃO DE OPÇÕES COM RÓTULOS ORIGINAIS
