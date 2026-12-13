@@ -79,6 +79,16 @@ globalThis.document=savedDocument;
 globalThis.fetch=savedFetch;
 BACHKnowledge.clearCache();
 console.log("BACHKnowledge: RAG v4 int8 compacto, decodificação e integridade aprovados.");
+
+if(typeof CompressionStream==="function"&&typeof DecompressionStream==="function"){
+ const compressed= new Blob([JSON.stringify(compactIndex)]).stream().pipeThrough(new CompressionStream("gzip"));
+ globalThis.fetch=async()=>new Response(compressed,{status:200});
+ BACHKnowledge.clearCache();
+ const gzLoaded=await BACHKnowledge.load({reload:true,indexUrl:"https://bach.test/rag/index.json.gz?v=1"});
+ assert.equal(gzLoaded.schema_version,4,"índice gzip deve ser descompactado no navegador");
+ console.log("BACHKnowledge: carregamento gzip validado.");
+}
+
 const compressedBytes=new Blob([JSON.stringify(compactIndex)]).stream().pipeThrough(new CompressionStream("gzip"));
 globalThis.fetch=async()=>new Response(compressedBytes);
 BACHKnowledge.clearCache();
