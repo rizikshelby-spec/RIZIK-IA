@@ -394,8 +394,8 @@ async function publicarGitHub(path, conteudo, mensagem = "Atualização via BACH
 
   const cleanPath = sanitizarCaminhoRepo(path);
   if (!cleanPath) return { ok: false, motivo: "caminho-invalido" };
-  if (String(conteudo || "").length > MAX_ARQUIVO_CHARS) {
-    return { ok: false, motivo: "arquivo-muito-grande" };
+  if (typeof conteudo !== "string" || conteudo.length > MAX_ARQUIVO_CHARS) {
+    return { ok: false, motivo: "arquivo-muito-grande-ou-invalido" };
   }
 
   const encodedPath = cleanPath.split("/").map(encodeURIComponent).join("/");
@@ -407,45 +407,90 @@ async function publicarGitHub(path, conteudo, mensagem = "Atualização via BACH
   };
 
   let sha = null;
+  let arquivoExistente = false;
+  let conteudoAnterior = null;
+  let respostaConsulta;
   try {
-    const g = await fetch(url + "?ref=" + encodeURIComponent(cfg.branch), { headers });
-    if (g.ok) {
-      const info = await g.json();
-      sha = info.sha || null;
-      if (salvarBackup && info.content) {
-        try {
-          const antigo = fromBase64Utf8(info.content);
-          sessionStorage.setItem(K_GH_BACKUP, JSON.stringify({
-            repo: cfg.repo,
-            branch: cfg.branch,
-            path: cleanPath,
-            content: antigo,
-            at: Date.now()
-          }));
-        } catch {}
+    respostaConsulta = await fetch(url + "?ref=" + encodeURIComponent(cfg.branch), { headers });
+  } catch (erro) {
+    return { ok: false, motivo: "falha-ao-verificar-versao-remota: " + String(erro?.message || erro).slice(0, 140) };
+  }
+
+  if (respostaConsulta.status === 404) {
+    arquivoExistente = false;
+  } else if (respostaConsulta.ok) {
+    arquivoExistente = true;
+    let info;
+    try { info = await respostaConsulta.json(); }
+    catch { return { ok: false, motivo: "resposta-invalida-ao-consultar-arquivo" }; }
+    if (!info || typeof info.sha !== "string" || !info.sha) {
+      return { ok: false, motivo: "consulta-remota-sem-SHA; nenhuma escrita foi realizada" };
+    }
+    sha = info.sha;
+
+    if (typeof info.content === "string") {
+      try { conteudoAnterior = fromBase64Utf8(info.content); }
+      catch { return { ok: false, motivo: "conteudo-remoto-nao-pode-ser-decodificado" }; }
+
+      // Uma tentativa anterior pode ter chegado ao GitHub mesmo se a resposta
+      // se perdeu. Se o conteúdo já é idêntico, confirmar idempotência sem novo PUT.
+      if (conteudoAnterior === conteudo) {
+        return {
+          ok: true,
+          alreadyCurrent: true,
+          repo: cfg.repo,
+          branch: cfg.branch,
+          path: cleanPath
+        };
       }
     }
-  } catch {}
+
+    if (salvarBackup && conteudoAnterior !== null) {
+      try {
+        sessionStorage.setItem(K_GH_BACKUP, JSON.stringify({
+          repo: cfg.repo,
+          branch: cfg.branch,
+          path: cleanPath,
+          content: conteudoAnterior,
+          at: Date.now()
+        }));
+      } catch {}
+    }
+  } else {
+    // Não tenta PUT se não foi possível saber se o arquivo existe/qual SHA usar.
+    return { ok: false, motivo: "consulta-remota-falhou-http-" + respostaConsulta.status };
+  }
 
   const body = {
     message: String(mensagem || "Atualização via BACH AI ADM").slice(0, 120),
     content: toBase64Utf8(conteudo),
     branch: cfg.branch
   };
-  if (sha) body.sha = sha;
+  if (arquivoExistente) body.sha = sha;
 
-  const r = await fetch(url, {
-    method: "PUT",
-    headers,
-    body: JSON.stringify(body)
-  });
+  let r;
+  try {
+    r = await fetch(url, {
+      method: "PUT",
+      headers,
+      body: JSON.stringify(body)
+    });
+  } catch (erro) {
+    return { ok: false, motivo: "falha-ao-enviar-arquivo: " + String(erro?.message || erro).slice(0, 140) };
+  }
+
   const res = await r.json().catch(() => null);
   if (!r.ok) {
     return { ok: false, motivo: res?.message || ("HTTP " + r.status) };
   }
-  return { ok: true, repo: cfg.repo, branch: cfg.branch, path: cleanPath };
+  return {
+    ok: true,
+    alreadyCurrent: false,
+    repo: cfg.repo,
+    branch: cfg.branch,
+    path: cleanPath
+  };
 }
-
 function comandoConfig(raw, isAdm) {
   const t = String(raw || "").trim();
 
