@@ -84,28 +84,50 @@ async function baixarExtrasNuvem() {
 
 function avaliar(amostras,forward,idxMap) {
   let corretas=0,loss=0;
-  const porClasse=Object.fromEntries(INTENCOES.map(x=>[x,{total:0,corretas:0}]));
+  const porClasse=Object.fromEntries(INTENCOES.map(x=>[x,{total:0,tp:0,fp:0,fn:0}]));
+  const matriz=Object.fromEntries(INTENCOES.map(x=>[x,Object.fromEntries(INTENCOES.map(y=>[y,0]))]));
   for(const [texto,label] of amostras){
     const alvo=idxMap[label];
     const {probs}=forward(vetorizar(texto));
     let melhor=0;
     for(let k=1;k<probs.length;k++)if(probs[k]>probs[melhor])melhor=k;
-    const certo=melhor===alvo;
+    const previsto=INTENCOES[melhor];
+    const certo=previsto===label;
     if(certo)corretas++;
     loss-=Math.log(Math.max(probs[alvo],1e-9));
     porClasse[label].total++;
-    if(certo)porClasse[label].corretas++;
+    if(certo)porClasse[label].tp++;
+    else {porClasse[label].fn++;porClasse[previsto].fp++;}
+    matriz[label][previsto]++;
   }
   const classes={};
+  let macroF1=0,weightedF1=0,totalSupport=0,classCount=0;
   for(const [label,v] of Object.entries(porClasse)){
-    if(v.total)classes[label]={total:v.total,corretas:v.corretas,accuracy:Number((v.corretas/v.total).toFixed(4))};
+    if(!v.total)continue;
+    const precision=v.tp/(v.tp+v.fp||1);
+    const recall=v.tp/(v.tp+v.fn||1);
+    const f1=precision+recall?2*precision*recall/(precision+recall):0;
+    classes[label]={
+      support:v.total,tp:v.tp,fp:v.fp,fn:v.fn,
+      precision:Number(precision.toFixed(4)),
+      recall:Number(recall.toFixed(4)),
+      f1:Number(f1.toFixed(4)),
+      accuracy:Number((v.tp/v.total).toFixed(4))
+    };
+    macroF1+=f1;
+    weightedF1+=f1*v.total;
+    totalSupport+=v.total;
+    classCount++;
   }
   return {
     total:amostras.length,
     correct:corretas,
     accuracy:amostras.length?Number((corretas/amostras.length).toFixed(4)):0,
+    macroF1:classCount?Number((macroF1/classCount).toFixed(4)):0,
+    weightedF1:totalSupport?Number((weightedF1/totalSupport).toFixed(4)):0,
     loss:amostras.length?Number((loss/amostras.length).toFixed(6)):null,
-    perClass:classes
+    perClass:classes,
+    confusionMatrix:matriz
   };
 }
 
@@ -241,6 +263,7 @@ async function main() {
     updatedAt:atualizadoEm,epochs:epocas,bestEpoch:melhor.epoch,
     acc:Math.round(metricasTeste.accuracy*100),
     trainAcc:metricasTreino.accuracy,validationAcc:metricasValidacao.accuracy,testAcc:metricasTeste.accuracy,
+    trainMacroF1:metricasTreino.macroF1,validationMacroF1:metricasValidacao.macroF1,testMacroF1:metricasTeste.macroF1,
     trainSamples:metricasTreino.total,validationSamples:metricasValidacao.total,testSamples:metricasTeste.total,
     totalSamples:dataset.length+validation.length+test.length,
     source:"bach-mlp-shared-core",
@@ -252,8 +275,10 @@ async function main() {
     earlyStopping:{patience:EARLY_STOP_PATIENCE,bestValidationLoss:melhor.loss},
     samples:{train:metricasTreino.total,validation:metricasValidacao.total,test:metricasTeste.total,total:pesos.totalSamples},
     accuracy:{train:metricasTreino.accuracy,validation:metricasValidacao.accuracy,test:metricasTeste.accuracy},
+    macroF1:{train:metricasTreino.macroF1,validation:metricasValidacao.macroF1,test:metricasTeste.macroF1},
+    weightedF1:{train:metricasTreino.weightedF1,validation:metricasValidacao.weightedF1,test:metricasTeste.weightedF1},
     loss:{train:metricasTreino.loss,validation:metricasValidacao.loss,test:metricasTeste.loss},
-    perClassTest:metricasTeste.perClass,dataFingerprint:hashDataset,
+    perClassTest:metricasTeste.perClass,confusionMatrixTest:metricasTeste.confusionMatrix,dataFingerprint:hashDataset,
     notes:["A divisão de validação e teste fica persistida em dataset_holdout.json e nunca entra no treino.",
       "A acurácia de teste é medida em exemplos separados; o holdout atual ainda é pequeno e não prova generalização ampla.",
       "O treinamento é classificação supervisionada de intenção, não pré-treinamento de linguagem."]
@@ -267,6 +292,7 @@ async function main() {
   console.log("Arquitetura:",DIM+" -> "+HIDDEN+" -> "+INTENCOES.length,"| feature:",FEATURE_SPEC);
   console.log("Amostras treino/validação/teste:",relatorio.samples.train,relatorio.samples.validation,relatorio.samples.test);
   console.log("Acurácia treino/validação/teste:",Math.round(metricasTreino.accuracy*100)+"%",Math.round(metricasValidacao.accuracy*100)+"%",Math.round(metricasTeste.accuracy*100)+"%");
+  console.log("Macro-F1 treino/validação/teste:",metricasTreino.macroF1,metricasValidacao.macroF1,metricasTeste.macroF1);
   console.log("Melhor época:",melhor.epoch,"| hash:",hashDataset);
 }
 
