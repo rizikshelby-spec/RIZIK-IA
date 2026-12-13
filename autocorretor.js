@@ -1,4 +1,7 @@
-/* BACH AI 7.9 — AUTOCORRETOR NATURAL & REPROCESSAMENTO COM *
+/* BACH AI 7.9 — AUTOCORRETOR NATURAL & REPROCESSAMENTO
+ * Registros locais protegidos contra sobrescrita de JSON inválido e falhas de quota.
+ * Dados de erro são reduzidos/redigidos antes de serem enviados à central ADM.
+ *
  * - /auditar agora detecta todos os fallbacks (ConstrutorRespostas, Prog.desconhecido e NLUNeural).
  * - Não confunde perguntas sobre erros em código/texto do usuário com reclamação contra a IA.
  * - Sem segredos em texto claro no código.
@@ -141,22 +144,55 @@ function usuarioEstaIrritadoOuSerio(history = [], textoAtual = "") {
   return false;
 }
 
+function lerListaSegura(chave) {
+  try {
+    const bruto = localStorage.getItem(chave);
+    if (bruto == null || bruto === "") return [];
+    const valor = JSON.parse(bruto);
+    // Nunca substitui automaticamente um registro corrompido: preserva os dados.
+    return Array.isArray(valor) ? valor : null;
+  } catch {
+    return null;
+  }
+}
+
+function gravarListaSegura(chave, lista, limite) {
+  try {
+    if (!Array.isArray(lista)) return false;
+    const conteudo = JSON.stringify(lista.slice(-limite));
+    localStorage.setItem(chave, conteudo);
+    return true;
+  } catch (e) {
+    // Falha de quota/permissão não deve apagar nem limpar dados existentes.
+    console.warn("[BACH AutoCorretor] Não foi possível salvar", chave, e);
+    return false;
+  }
+}
+
 function registrarFalhaPublica({ tipo = "nao-entendeu", entrada = "", resposta = "", motivo = "" }) {
   if (ehEntradaSensivel(entrada)) return;
-  if (errosAdmMod?.registrar) { errosAdmMod.registrar({ tipo, entrada, resposta, motivo }); return; }
-  try {
-    const K = "bach_adm_erros_v1";
-    const parsed = JSON.parse(localStorage.getItem(K) || "[]");
-    const arr = Array.isArray(parsed) ? parsed : [];
-    arr.push({
-      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-      at: Date.now(), tipo: String(tipo).slice(0, 40),
-      entrada: redigirSegredos(entrada).slice(0, 300),
-      resposta: redigirSegredos(resposta).slice(0, 240),
-      motivo: redigirSegredos(motivo).slice(0, 140)
-    });
-    localStorage.setItem(K, JSON.stringify(arr.slice(-250)));
-  } catch {}
+  const registro = {
+    tipo: redigirSegredos(tipo).slice(0, 40),
+    entrada: redigirSegredos(entrada).slice(0, 300),
+    resposta: redigirSegredos(resposta).slice(0, 240),
+    motivo: redigirSegredos(motivo).slice(0, 140)
+  };
+  if (errosAdmMod?.registrar) {
+    try { errosAdmMod.registrar(registro); return; }
+    catch (e) { console.warn("[BACH AutoCorretor] Central ADM indisponível; tentando registro local.", e); }
+  }
+  const K = "bach_adm_erros_v1";
+  const arr = lerListaSegura(K);
+  if (arr === null) {
+    console.warn("[BACH AutoCorretor] Registro existente inválido; preservado sem sobrescrever.");
+    return;
+  }
+  arr.push({
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    at: Date.now(),
+    ...registro
+  });
+  gravarListaSegura(K, arr, 250);
 }
 
 function tratarExclamacao(texto, history = []) {
@@ -218,12 +254,13 @@ function registrarCorrecao(pergunta, motivo, acao) {
   const pergSegura = redigirSegredos(pergunta).slice(0, 120);
   const motSeguro = redigirSegredos(motivo).slice(0, 80);
   const acaoSegura = redigirSegredos(acao).slice(0, 80);
-  try {
-    const parsed = JSON.parse(localStorage.getItem(K_CORR) || "[]");
-    const lista = Array.isArray(parsed) ? parsed : [];
+  const lista = lerListaSegura(K_CORR);
+  if (lista !== null) {
     lista.push({ at: Date.now(), pergunta: pergSegura, motivo: motSeguro, acao: acaoSegura });
-    localStorage.setItem(K_CORR, JSON.stringify(lista.slice(-30)));
-  } catch {}
+    gravarListaSegura(K_CORR, lista, 30);
+  } else {
+    console.warn("[BACH AutoCorretor] Histórico de correções inválido; preservado sem sobrescrever.");
+  }
   registrarFalhaPublica({ tipo: "autocorrecao", entrada: pergSegura, motivo: motSeguro + " → " + acaoSegura });
 }
 
@@ -459,10 +496,12 @@ function auditarChat(history, isAdm = false) {
     }
   }
 
-  let fails = [], corrs = [], admCount = 0;
-  try { fails = JSON.parse(localStorage.getItem(K_FAIL) || "[]"); } catch {}
-  try { corrs = JSON.parse(localStorage.getItem(K_CORR) || "[]"); } catch {}
-  if (isAdm) { try { admCount = (JSON.parse(localStorage.getItem("bach_adm_erros_v1") || "[]")).length; } catch {} }
+  const failsLidos = lerListaSegura(K_FAIL);
+  const corrsLidas = lerListaSegura(K_CORR);
+  const admLidos = isAdm ? lerListaSegura("bach_adm_erros_v1") : [];
+  const fails = Array.isArray(failsLidos) ? failsLidos : [];
+  const corrs = Array.isArray(corrsLidas) ? corrsLidas : [];
+  const admCount = Array.isArray(admLidos) ? admLidos.length : 0;
 
   const out = [
     "🩺 **AUDITORIA FIEL DE ERROS DA BACH AI**",
