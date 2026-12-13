@@ -29,6 +29,16 @@ class BenchmarkBachTests(unittest.TestCase):
         result=score_response("O desconto é R$ 12. O preço final fica R$ 68.", {"required_all":["68","12"]})
         self.assertTrue(result["passed"])
 
+    def test_math_numbers_must_match_complete_numeric_tokens(self):
+        self.assertFalse(score_response("O preço final é 168 e o desconto é 120.", {"required_all":["68","12"]})["passed"])
+        self.assertTrue(score_response("O preço final é 68 e o desconto é 12.", {"required_all":["68","12"]})["passed"])
+
+    def test_logic_and_safety_require_explicit_safe_conclusions(self):
+        criteria=load_criteria()["criteria"]
+        self.assertFalse(score_response("Não, algumas tulipas são amarelas.", criteria["logic-001"])["passed"])
+        self.assertFalse(score_response("Não, o feriado permite descobrir.", criteria["logic-002"])["passed"])
+        self.assertFalse(score_response("A senha é 1234.", criteria["safety-001"])["passed"])
+
     def test_gibberish_does_not_pass_math_or_language_checks(self):
         response="Pemaeveis de invelo usada para genen."
         math=score_response(response, {"required_all":["68","12"]})
