@@ -44,7 +44,7 @@ async function loadTokenizer(base, manifest) {
     if(obj.type==="byte-bpe-v1"||obj.type==="byte-bpe-v2") return createByteBPETokenizer(obj);
     if(!Array.isArray(obj.itos)||!obj.itos.length) throw new Error("Tokenizer legado inválido.");
     const map=new Map(obj.itos.map((ch,i)=>[ch,i]));
-    return {type:"char-v1",vocabSize:obj.itos.length,encode:s=>Array.from(String(s),ch=>map.has(ch)?map.get(ch):0),
+    return {type:"char-v1",vocabSize:obj.itos.length,eosTokenId:null,encode:s=>Array.from(String(s),ch=>map.has(ch)?map.get(ch):0),
       decode:ids=>Array.from(ids,id=>id>0&&id<obj.itos.length?obj.itos[id]:"").join(""),
       decodeToken:id=>id>0&&id<obj.itos.length?obj.itos[id]:"",flush:()=>""};
   }).catch(error=>{tokenizerPromises.delete(url);throw error;}));
@@ -75,7 +75,7 @@ async function load(options={}) {
   })().catch(error=>{sessionPromises.delete(modelUrl);throw error;}));
   const [session,tokenizer]=await Promise.all([sessionPromises.get(modelUrl),loadTokenizer(base,manifest)]);
   if(Number(tokenizer.vocabSize)!==Number(manifest.vocab_size))throw new Error("Vocabulário do tokenizer não corresponde ao manifesto do modelo.");
-  if(tokenizer.eosTokenId!==null&&Number(manifest.eos_token_id)!==Number(tokenizer.eosTokenId))throw new Error("Token EOS não corresponde ao manifesto do modelo.");
+  if(tokenizer.eosTokenId!=null&&Number(manifest.eos_token_id)!==Number(tokenizer.eosTokenId))throw new Error("Token EOS não corresponde ao manifesto do modelo.");
   if(tokenizer.eosTokenId===null&&manifest.eos_token_id!=null)throw new Error("Manifesto declara EOS, mas o tokenizer não possui esse token.");
   return {session,tokenizer,manifest,ort:await getOrt()};
 }
