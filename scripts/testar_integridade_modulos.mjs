@@ -9,7 +9,7 @@ const llm = read("llm.js");
 const registry = read("registry.js");
 const arquivos = read("arquivos.js");
 
-const required = ["neural_core.mjs", "dataset_intencoes.mjs", "aprendizado.js", "devstudio.js", "previews.js"];
+const required = ["neural_core.mjs", "dataset_intencoes.mjs", "aprendizado.js", "devstudio.js", "previews.js", "calibracao_neural.mjs"];
 for (const file of required) {
   assert.ok(editor.includes('"' + file + '"'), "MODULOS_SITE precisa incluir " + file);
   assert.ok(base.includes('["' + file + '"'), "ARQUIVOS precisa incluir " + file);
@@ -22,15 +22,15 @@ assert.doesNotMatch(index, /BACH AI 7\.10|BACH-AI-7\.10|57 módulos/);
 assert.match(llm, /BACH AI 7\.13/);
 assert.match(registry, /BACH AI 7\.13/);
 assert.match(arquivos, /BACH AI 7\.13/);
-assert.match(editor, /Atualizado para 62 módulos/);
-assert.match(base, /todos os 62 módulos/);
+assert.match(editor, /Atualizado para 63 módulos/);
+assert.match(base, /todos os 63 módulos/);
 assert.match(index, /id="verBadge"[^>]*>v7\.13/);
 
 for (const match of index.matchAll(/loadMod\("[^"]+", "\.\/[^"]+\?v=(\d+)"/g)) {
   assert.equal(match[1], "84", "Todos os módulos da entrada devem usar v84");
 }
 const modulos = [...editor.matchAll(/^\s*"([^"]+\.(?:m?js|html?))",?$/gm)].map(m => m[1]);
-assert.equal(modulos.length, 62, "A lista do editor deve refletir 62 módulos");
+assert.equal(modulos.length, 63, "A lista do editor deve refletir 63 módulos");
 const arquivosBackup = [...base.matchAll(/^\s*\["([^"]+\.(?:m?js|html?))",/gm)].map(m => m[1]);
 assert.deepEqual([...modulos].sort(), [...arquivosBackup].sort(), "MODULOS_SITE e ARQUIVOS do backup devem conter exatamente os mesmos módulos");
 
