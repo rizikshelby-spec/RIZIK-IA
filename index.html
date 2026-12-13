@@ -465,7 +465,7 @@ const [
   loadMod("resolvedor_contexto.js", "./resolvedor_contexto.js?v=79"),
   loadMod("construtor_respostas.js", "./construtor_respostas.js?v=79"),
   loadMod("auto_reparo.js", "./auto_reparo.js?v=79"),
-  loadMod("raciocinio_ia.js", "./raciocinio_ia.js?v=79"),
+  loadMod("raciocinio_ia.js", "./raciocinio_ia.js?v=80"),
   loadMod("evolucao_adm.js", "./evolucao_adm.js?v=80", true),
   loadMod("buscador_midia_github.js", "./buscador_midia_github.js?v=79", true),
   loadMod("agente_cognitivo.js", "./agente_cognitivo.js?v=1", false),
@@ -2774,6 +2774,13 @@ async function rotear(texto) {
   }
   if (/^\s*(?:quais\s+(?:sao\s+)?(?:as\s+)?)?(?:ultimas\s+)?noticias(?:\s+(?:do|de)\s+(?:brasil|mundo|hoje))?\s*\??$/i.test(tn)) {
     return noticias(/brasil/i.test(texto) ? "ultimas noticias do brasil hoje" : "ultimas noticias do mundo hoje");
+  }
+
+  const respostaDeterministica = RaciocinioIA.resolverRaciocinioDeterministico?.(texto);
+  if (respostaDeterministica) {
+    NLUNeural.registrarSucessoAposFalha(texto, "conversa_geral");
+    falar(respostaDeterministica, "bot", "🧠 raciocínio verificado");
+    return;
   }
 
   if (!ehPedidoLink) {
