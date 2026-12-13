@@ -45,3 +45,4 @@ jobs:
         run: |
           python -m unittest scripts.testar_validar_corpus -v
           python validar_corpus.py --kind conversation --data corpus_conversas/conversas.jsonl --manifest corpus_conversas/fontes.json
+          python scripts/testar_candidatos_revisao.py
