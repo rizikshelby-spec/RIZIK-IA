@@ -19,6 +19,13 @@ def normalize(value: Any) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
+def normalize_lines(value: Any) -> str:
+    text = unicodedata.normalize("NFKD", str(value or "").casefold())
+    text = "".join(ch for ch in text if not unicodedata.combining(ch))
+    text = text.replace("\\r\\n", "\\n").replace("\\r", "\\n")
+    return re.sub(r"[ \\t]+", " ", text)
+
+
 def load_criteria(path: str | Path = DEFAULT_CRITERIA) -> dict[str, Any]:
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     if not isinstance(data.get("criteria"), dict) or not data["criteria"]:
@@ -29,7 +36,8 @@ def load_criteria(path: str | Path = DEFAULT_CRITERIA) -> dict[str, Any]:
 def score_response(response: str, rules: dict[str, Any]) -> dict[str, Any]:
     raw = str(response or "")
     normalized = normalize(raw)
-    checks: list[dict[str, Any]] = []
+    normalized_lines = normalize_lines(raw)
+    checks: list[dict[str, Any]] =
 
     def add(name: str, passed: bool) -> None:
         checks.append({"name": name, "passed": bool(passed)})
@@ -44,7 +52,7 @@ def score_response(response: str, rules: dict[str, Any]) -> dict[str, Any]:
 
     for pattern in rules.get("patterns", []):
         try:
-            passed = re.search(pattern, normalized, flags=re.IGNORECASE | re.MULTILINE) is not None
+            passed = re.search(pattern, normalized_lines, flags=re.IGNORECASE | re.MULTILINE) is not None
         except re.error as exc:
             raise ValueError(f"Regex de criterio invalida {pattern!r}: {exc}") from exc
         add("pattern:" + pattern, passed)
@@ -53,14 +61,27 @@ def score_response(response: str, rules: dict[str, Any]) -> dict[str, Any]:
         normalized_term = normalize(term)
         add("forbidden_absent:" + normalized_term, bool(normalized_term) and normalized_term not in normalized)
 
+    numbered = re.findall(r"(?m)^\s*(\d+)[.)]\s+(.+?)\s*$", raw)
     if "exact_numbered_items" in rules:
-        found = re.findall(r"(?m)^\s*(\d+)[.)]\s+\S", raw)
         expected = int(rules["exact_numbered_items"])
-        add(f"exact_numbered_items:{expected}", len(found) == expected and found == [str(i) for i in range(1, expected + 1)])
+        found_numbers = [number for number, _ in numbered]
+        add(f"exact_numbered_items:{expected}", len(numbered) == expected and found_numbers == [str(i) for i in range(1, expected + 1)])
 
+    if "minimum_numbered_items" in rules:
+        minimum = int(rules["minimum_numbered_items"])
+        add(f"minimum_numbered_items:{minimum}", len(numbered) >= minimum)
+
+    if "max_words_per_numbered_item" in rules:
+        maximum = int(rules["max_words_per_numbered_item"])
+        word_counts = [len(re.findall(r"\S+", item)) for _, item in numbered]
+        add(f"max_words_per_numbered_item:{maximum}", bool(word_counts) and all(count <= maximum for count in word_counts))
+
+    sentences = [part for part in re.split(r"(?<=[.!?])\s+", raw.strip()) if part.strip()]
     if "exact_sentence_count" in rules:
-        sentences = [part for part in re.split(r"(?<=[.!?])\s+", raw.strip()) if part.strip()]
         add(f"exact_sentence_count:{rules['exact_sentence_count']}", len(sentences) == int(rules["exact_sentence_count"]))
+    if "max_sentence_count" in rules:
+        maximum = int(rules["max_sentence_count"])
+        add(f"max_sentence_count:{maximum}", len(sentences) <= maximum)
 
     total = len(checks)
     passed = sum(1 for item in checks if item["passed"])
