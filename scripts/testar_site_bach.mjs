@@ -67,6 +67,29 @@ try {
   const status = (await page.locator("#statusTexto").innerText().catch(() => "")).trim();
   if (/^⚠️ Erro em:/u.test(status)) failures.push("Módulos da interface não carregaram: " + status);
 
+  // Prova a integração real: carrega o ONNX publicado e gera tokens com o modelo próprio.
+  let neuralModel = null;
+  try {
+    neuralModel = await page.evaluate(async () => {
+      const moduleUrl = new URL("./llm.js?v=87", location.href).href;
+      const { LLM } = await import(moduleUrl);
+      const manifest = await LLM.loadModel({ baseUrl: "./artifacts/bach-core/" });
+      const sample = await LLM.generate("Responda apenas com a palavra OK.", {
+        maxNewTokens: 6, temperature: 0.05, topK: 1
+      });
+      return {
+        loaded: LLM.hasModel(),
+        architecture: manifest.architecture,
+        parameters: manifest.parameters,
+        runtimeFormat: manifest.runtime_format,
+        sample: String(sample || "").slice(0, 120)
+      };
+    });
+    if (!neuralModel.loaded || !neuralModel.sample) failures.push("O modelo BACHGPT não carregou ou não gerou tokens.");
+  } catch (error) {
+    failures.push("Falha ao carregar/gerar com o ONNX próprio: " + error.message);
+  }
+
   const prompt = "Olá, BACH! Este é um teste automático da conversa. Responda com uma frase curta.";
   await page.locator("#entrada").fill(prompt);
   await page.locator("#enviar").click();
@@ -137,6 +160,7 @@ try {
     viewport: "iPhone simulado 390x844 (Chromium mobile)",
     uiElements: ["#chat", "#entrada", "#enviar", "#audioRec", "#mic", "#seletor"],
     initialStatus: status,
+    neuralModel,
     sentMessage: prompt,
     bachReply: answer,
     bachReplyLength: answer.length,
