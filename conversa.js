@@ -304,9 +304,9 @@ const SABER = [
   [/\b(desenhar|desenho|imagem|imagens|foto|fotos)\b/,
    "Analiso dimensões, iluminação, cores predominantes e leio textos em imagens/prints via OCR (e busco fotos livres com `baixar foto de ...`)."],
   [/\b(saude|primeiros socorros|imc|agua|calorias|bem estar)\b/,
-   "Sim — oriento primeiros socorros básicos, sintomas comuns (educativo) e calculo IMC (`/imc`), água diária (`/agua`) e calorias (`/calorias`)."],
+   "Sim — oriento primeiros socorros básicos, sintomas comuns (educativo) e calculo IMC, estimativa de água diária e calorias quando você pedir."],
   [/\b(financas|dinheiro|juros|investimento|orcamento|economia)\b/,
-   "Sim — calculo juros simples/compostos (`/juros`), explico CDI, Tesouro Direto, reserva de emergência e regra 50-30-20."],
+   "Sim — calculo juros simples e compostos quando você pedir, explico CDI, Tesouro Direto, reserva de emergência e regra 50-30-20."],
   [/\b(viagem|viagens|roteiro|mapa|localizacao|gps)\b/,
    "Sim — monto planos completos de viagem (inclusive adaptados para moto, carro ou econômico) e localizo lugares no Google Maps e Waze."],
   [/\b(receita|receitas|comida|cozinhar|culinaria)\b/,
@@ -701,7 +701,7 @@ function responderContextoSituacional(t, raw, ctx, sess) {
   }
 
   if (/^(?:nao consigo dormir|sem sono|insonia|madrugada)/.test(t)) {
-    return "Insônia desgasta bastante — o corpo quer descansar e a cabeça não desliga. Se quiser conversar para distrair ou testar `/respiracao`, estou por aqui.";
+    return "Insônia desgasta bastante — o corpo quer descansar e a cabeça não desliga. Se quiser conversar para distrair ou fazer um exercício guiado de respiração, estou por aqui.";
   }
   if (/\b(deu certo|consegui|passei|fui aprovad[oa]|fui contratad[oa]|venci|arrumei emprego|to feliz por)\b/.test(t) && t.split(" ").length <= 12) {
     RizikBrain.updateSessionState?.({ emotion: "animado" });
@@ -788,7 +788,7 @@ function responderPerguntaPendente(t, raw, ctx, sess) {
       RizikBrain.updateSessionState?.({ lastBotQuestion: "" });
       if (t === "mais ou menos") return "Algo específico deixou o dia meio atravessado ou é só cansaço?";
       if (t === "trabalhando") return "Bom trabalho por aí. Se precisar de alguma ajuda prática no meio do expediente, só chamar.";
-      if (t === "estudando") return "Ótimo foco! Se quiser revisar conteúdo ou testar um `/flashcard`, estou aqui.";
+      if (t === "estudando") return "Ótimo foco! Se quiser revisar conteúdo ou criar um flashcard, estou aqui.";
     }
   }
 
@@ -954,7 +954,7 @@ function entenderFalaLivre(t, raw, ctx, serio) {
 
   if (/\b(prova|provas|vestibular|enem|faculdade|escola|colegio|materia|semestre|reprovei|passei de ano)\b/.test(t)) {
     if (/\b(passei|tirei nota boa|fui bem|gabaritei)\b/.test(t)) return "Excelente resultado! Nada melhor do que ver o estudo dando retorno.";
-    if (/\b(dificil|reprovei|fui mal|nervos[oa]|medo|nao entendi nada|atrasad[oa])\b/.test(t)) return "Pressão de prova costuma travar até o que já sabemos. Qual matéria está dando mais nó agora? Posso resumir conceitos ou gerar `/flashcard`.";
+    if (/\b(dificil|reprovei|fui mal|nervos[oa]|medo|nao entendi nada|atrasad[oa])\b/.test(t)) return "Pressão de prova costuma travar até o que já sabemos. Qual matéria está dando mais nó agora? Posso resumir conceitos ou criar flashcards.";
     return "Como estão os estudos por aí? Se quiser revisar algum tópico ou fazer um simulado, é só pedir.";
   }
 
@@ -1128,7 +1128,7 @@ function responder(texto, ctx = {}) {
   if (/^(?:pqp|crlh|vsf|kct|porra|merda|meu\s+(?:ovo|obo))$/.test(t)) return "Algo falhou por aqui ou aconteceu algum perrengue por aí?";
   if (/^(?:vamos|quero|pode\s+)?sumir(?:\s+daqui)?$/.test(t)) return "Fico por aqui caso você precise mais tarde.";
   if (/\b(humor ruim|piada ruim|piada bosta|piada sem graca)\b/.test(t)) return "Justo — essa piada foi fraca mesmo. Se quiser tentar outra, peça mais uma piada.";
-  if (/^(melhore|melhora|melhora isso|pode melhorar|evolua|evolui)$/.test(t)) return "Combinado. Sempre que eu errar, você pode apontar com `/auditar` ou corrigir direto com `ensine: pergunta => resposta`.";
+  if (/^(melhore|melhora|melhora isso|pode melhorar|evolua|evolui)$/.test(t)) return "Combinado. Sempre que eu errar, você pode pedir uma auditoria ou me corrigir diretamente com `ensine: pergunta => resposta`.";
   if (/^(?:quer|vamos|bora)\s+conversar\s+sobre\s+o\s+que$/.test(t) || /^(?:sobre\s+o\s+que\s+(?:voce\s+)?quer\s+conversar)$/.test(t)) {
     return "Podemos falar sobre tecnologia e IA, trabalho/projetos, sabedorias práticas da vida, recomendações de filmes e animes, músicas, ou alguma curiosidade aleatória. O que te interessa mais agora?";
   }
