@@ -1,4 +1,4 @@
-name: Preparar corpus público da BACH
+name: Preparar corpus público da BACH para revisão
 
 on:
   workflow_dispatch:
@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 jobs:
-  preparar:
+  preparar-para-revisao:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -23,51 +23,38 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Verificar sintaxe do preparador
-        run: python -m py_compile preparar_corpus_publico.py validar_corpus.py auditar_corpus.py construir_indice_rag.py vetorizador_local.py treinar_embeddings.py
+      - name: Verificar sintaxe
+        run: python -m py_compile preparar_corpus_publico.py
 
-      - name: Testar limpeza e rejeição de arquivos inválidos
+      - name: Testar limpeza, fontes e bloqueio de aprovação automática
         run: python -m unittest scripts.testar_preparar_corpus_publico -v
 
-      - name: Instalar PyTorch CPU para embeddings próprios
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple 'torch>=2.2,<3.0'
-
-      - name: Baixar somente obras públicas selecionadas
+      - name: Baixar obras candidatas sem autorizar treinamento
         run: python preparar_corpus_publico.py
 
-      - name: Validar origem, integridade e cobertura
-        run: python validar_corpus.py --kind text --data corpus --manifest corpus/fontes.json
+      - name: Confirmar que todas as fontes permanecem bloqueadas
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          m=json.loads(Path("corpus/fontes.json").read_text(encoding="utf-8"))
+          assert m["sources"], "Nenhuma fonte foi preparada"
+          for s in m["sources"]:
+              assert s["license"] == "Public-Domain-Candidate"
+              assert s["training_permission"] is False
+              assert s["commercial_use_allowed"] is False
+              assert s["legal_reviewed"] is False
+              assert s["review_status"] == "pending_human_legal_and_item_review"
+          print(f"{len(m['sources'])} fontes candidatas bloqueadas corretamente para revisão humana.")
+          PY
 
-      - name: Auditar corpus sem exibir trechos
-        run: python auditar_corpus.py --kind text --data corpus --manifest corpus/fontes.json --out corpus/relatorio_auditoria.json
-
-      - name: Treinar embeddings neurais próprios em corpus autorizado
-        run: python treinar_embeddings.py --data corpus --manifest corpus/fontes.json --out artifacts/bach-embeddings/embeddings.json --dim 64 --epochs 3 --max-pairs 200000
-
-      - name: Construir índice RAG com BM25, vetores lexicais e embeddings neurais
-        run: python construir_indice_rag.py --data corpus --manifest corpus/fontes.json --out rag/index.json --embeddings artifacts/bach-embeddings/embeddings.json
-
-      - name: Configurar Node para avaliação da recuperação
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-
-      - name: Avaliar recuperação por fonte esperada
-        run: node scripts/avaliar_rag.mjs rag/index.json corpus/avaliacao-rag.json
-
-      - name: Publicar corpus, índice, embeddings e relatórios para revisão
+      - name: Publicar pacote de revisão (não é corpus aprovado)
         uses: actions/upload-artifact@v4
         with:
-          name: bach-corpus-publico-inicial
+          name: bach-corpus-candidatos-revisao
           path: |
             corpus/*.txt
             corpus/fontes.json
             corpus/download-report.json
-            corpus/relatorio_auditoria.json
-            rag/index.json
-            rag/avaliacao-retrieval.json
-            artifacts/bach-embeddings/embeddings.json
           if-no-files-found: error
           retention-days: 30
