@@ -146,7 +146,7 @@ export function prepararCorpus(registros, opcoes = {}) {
     const item = validacao.registro;
     if (idsVistos.has(item.id)) {
       rejeitados.push({ indice, idHash: hash(item.id), motivos: ["id_duplicado"] });
-      continue;
+      return;
     }
     idsVistos.add(item.id);
 
