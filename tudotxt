@@ -328,3 +328,31 @@ PRÓXIMAS ETAPAS
 3. Medir matriz de confusão e desempenho por classe a cada versão.
 4. Validar o carregamento dos pesos no Safari/iPhone.
 5. Continuar auditoria dos módulos de programação, leitura de arquivos/código, geração de apps, pesquisa e vídeos sem substituir o núcleo próprio BACH AI.
+
+
+BACH AI 7.13 — EXPANSÃO DO DATASET E SEGUNDO TREINO
+Data: 13/12/2026
+
+MELHORIAS ADICIONAIS
+- Dataset de treino ampliado e balanceado nas 12 intenções, com 282 exemplos de treino.
+- Holdout independente ampliado para 6 exemplos por classe em validação e 6 por classe em teste: 72 validação + 72 teste.
+- O teste e a validação permanecem fora do dataset de treino.
+- O treinador passou a registrar métricas por classe também na validação.
+- Cache da rede neural sincronizado para v83; orquestrador para v80; aprendizado curado para v82.
+- Workflow de treinamento agora usa concorrência por branch, cancela execuções antigas e ignora mudanças apenas documentais/artefatos gerados.
+
+RESULTADOS DO SEGUNDO TREINO — CONFIRMADOS
+- Commit de código avaliado: e03945c8.
+- GitHub Actions: validação concluída com sucesso; treinamento e publicação concluídos com sucesso.
+- Commit dos artefatos de treinamento: 3172faf2.
+- Amostras: 282 treino, 72 validação, 72 teste (426 no total).
+- Acurácia: 100% treino, 83,33% validação, 83,33% teste independente.
+- Macro-F1: 0,8321 na validação e 0,8335 no teste.
+- Teste por classe (6 exemplos cada): saudacao 83,3%; habilidades 100%; pesquisa 83,3%; criar_app 100%; termux_dev 100%; reclamacao 100%; humor_jogo 100%; utilidades 83,3%; traducao_texto 66,7%; recomendacao 50%; memoria_eu 66,7%; conversa_geral 66,7%.
+- As classes recomendacao, traducao_texto, memoria_eu e conversa_geral continuam exigindo exemplos adicionais e mais diversos.
+- Acurácia de treino 100% não deve ser confundida com generalização; priorizar teste independente e macro-F1.
+
+VALIDAÇÃO FINAL DESTA ETAPA
+- CI estático e testes automatizados passaram no commit e03945c8.
+- O workflow de treinamento passou e publicou pesos/datasets/relatório no commit 3172faf2.
+- A implantação do GitHub Pages deve ser conferida separadamente; CI e treinamento aprovados não substituem teste manual da interface no Safari/iPhone.
