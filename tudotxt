@@ -1268,3 +1268,32 @@ VALIDAÇÃO PENDENTE
 - O teste de segurança está incluído no mesmo script de avaliação RAG e será executado no CI Node 24/26.
 - É necessária uma etapa posterior de defesa em profundidade no orquestrador de ferramentas: documentos recuperados nunca devem conceder autorização, alterar políticas ou disparar ações por si próprios.
 - Falsos negativos permanecem possíveis; não apresentar o detector como proteção completa.
+
+
+BACH AI — HARDENING DA FILA DE VOZ E CANCELAMENTO DE DESBLOQUEIO
+Data: 13/12/2026
+
+ARQUIVOS ALTERADOS
+1. voz.js
+- Adiciona identificação de geração para cada tentativa de desbloqueio do SpeechSynthesis.
+- Ao cancelar a fala, limpa o watchdog de desbloqueio, redefine o estado pendente e invalida callbacks atrasados.
+- Eventos onstart/onend/onerror de uma tentativa antiga não podem desbloquear uma sessão nova após cancelamento.
+- Mantém timeout de 7 segundos para desbloqueio e timeout de 30 segundos por trecho para evitar fila permanentemente presa.
+- A finalização de trecho continua protegida contra onend/onerror duplicados e contra callbacks de sessão anterior.
+
+2. scripts/testar_voz.mjs
+- Mantém testes de seleção de voz, desbloqueio idempotente, respostas longas até 100 trechos, callbacks duplicados, erro síncrono, falha assíncrona e cancelamento.
+- Adiciona cenário de cancelamento durante desbloqueio pendente.
+- Simula onstart/onend/onerror atrasados após o cancelamento e verifica que a sessão não é desbloqueada indevidamente.
+- Confirma que novo desbloqueio pode ocorrer depois do cancelamento.
+
+VALIDAÇÃO
+- A implementação anterior de TTS já havia passado no CI em Node 24/26; esta correção exige nova execução específica para o HEAD atualizado.
+- O teste usa SpeechSynthesis simulado; não substitui verificação em Safari/iOS, Chrome Android ou permissões/gestos reais do navegador.
+- Watchdogs previnem estados presos; eles não garantem que todos os motores TTS vão emitir eventos corretos ou falar cada trecho antes do timeout.
+
+PESQUISA E ADAPTAÇÃO — LANÇAMENTOS CONFIRMADOS EM 13/12/2026
+- As fontes públicas consultadas nesta data não registram lançamento de modelo confirmado em 12 ou 13/12 no tracker BenchLM; o registro mais recente ali é Clef 2, em 11/12. A Thinking Machines Lab confirma separadamente Inkling 2 Mini Base em 11/12.
+- Inkling 2 Mini Base é um checkpoint multimodal de base, sem pós-treinamento de assistente, voltado a pesquisa e fine-tuning. O modelo card relata 26,4B parâmetros totais e recomenda infraestrutura de memória/VRAM relevante; não é um componente plug-and-play para o navegador.
+- Não foram baixados pesos, adicionadas APIs ou importado qualquer motor de outra IA para a BACH. As referências foram usadas para selecionar práticas de memória, controle de regressão e avaliação. O núcleo e os algoritmos editados permanecem código próprio do projeto.
+- Referências: https://thinkingmachines.ai/news/inkling-2-mini-base/ ; https://thinkingmachines.ai/model-card/inkling-2-mini-base/ ; https://arxiv.org/abs/2612.16674 ; https://aclanthology.org/2026.emnlp-main.1564/ ; https://aclanthology.org/2026.emnlp-main.1891/ ; https://github.com/nodejs/Release
