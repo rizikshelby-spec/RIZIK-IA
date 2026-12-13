@@ -32,6 +32,7 @@ jobs:
           node scripts/testar_fusao_pesquisa.mjs
           node scripts/testar_cache_requisicoes.mjs
           node scripts/testar_pesquisa_adaptativa.mjs
+          node scripts/testar_arquivos_linguagem_natural.mjs
           node scripts/testar_nuvem_privacidade.mjs
           node scripts/testar_dialogo.mjs
           node scripts/testar_planning.mjs
