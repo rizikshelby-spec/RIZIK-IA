@@ -42,4 +42,14 @@ class Tests(unittest.TestCase):
    self.assertEqual(validate_conversation_corpus(d,m)["conversations"],10)
    rows[0].pop("source_id");d.write_text("\n".join(json.dumps(x) for x in rows),encoding="utf-8")
    with self.assertRaisesRegex(ValueError,"source_id"): validate_conversation_corpus(d,m)
+ def test_ai_generated_original_is_training_only_and_not_commercial(self):
+  with tempfile.TemporaryDirectory() as td:
+   root=Path(td);s=src()
+   s.update({"license":"AI-Generated-Original","training_permission":True,"commercial_use_allowed":False,"legal_reviewed":False,"permission_reference":"Criado nesta sessão a pedido do proprietário."})
+   p=root/"fontes.json";p.write_text(json.dumps({"schema_version":1,"sources":[s]}),encoding="utf-8")
+   from validar_corpus import read_manifest
+   self.assertIn("S1",read_manifest(p)[1])
+   s["commercial_use_allowed"]=True
+   p.write_text(json.dumps({"schema_version":1,"sources":[s]}),encoding="utf-8")
+   with self.assertRaisesRegex(ValueError,"bloqueado para uso comercial"): read_manifest(p)
 if __name__=="__main__": unittest.main()
