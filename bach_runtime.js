@@ -1,0 +1,91 @@
+/* BACH AI — runtime local do Transformer próprio.
+ * Inferência ONNX no navegador; não consulta serviços de IA.
+ * iOS/Safari usa WASM CPU porque ONNX Runtime Web não lista WebGPU para Safari iOS.
+ */
+const ORT_VERSION = "1.23.2";
+const ORT_CDN = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VERSION}/dist/`;
+let ortPromise = null;
+let sessionPromise = null;
+let tokenizerPromise = null;
+let manifestPromise = null;
+
+async function getOrt() {
+  if (!ortPromise) ortPromise = import(`https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VERSION}/dist/ort.min.mjs`).then(mod => {
+    const ort = mod.default || mod;
+    ort.env.wasm.wasmPaths = ORT_CDN;
+    ort.env.wasm.numThreads = 1;
+    ort.env.wasm.proxy = false;
+    return ort;
+  });
+  return ortPromise;
+}
+function baseUrl(value) {
+  return new URL(value || "./artifacts/bach-core/", document.baseURI);
+}
+async function loadManifest(base) {
+  if (!manifestPromise) manifestPromise = fetch(new URL("manifest.json",base),{cache:"no-cache"}).then(r=>{
+    if(!r.ok) throw new Error("Manifesto do modelo não encontrado. O BACH ainda não foi treinado/exportado.");
+    return r.json();
+  });
+  return manifestPromise;
+}
+async function loadTokenizer(base, manifest) {
+  if (!tokenizerPromise) tokenizerPromise = fetch(new URL(manifest.tokenizer_file || "tokenizer.json",base)).then(r=>{
+    if(!r.ok) throw new Error("Tokenizer do BACH não encontrado.");
+    return r.json();
+  }).then(obj=>{
+    if(!Array.isArray(obj.itos)||!obj.itos.length) throw new Error("Tokenizer inválido.");
+    const map=new Map(obj.itos.map((ch,i)=>[ch,i]));
+    return {itos:obj.itos,encode:s=>Array.from(String(s),ch=>map.has(ch)?map.get(ch):0),decode:ids=>Array.from(ids,id=>id>0&&id<obj.itos.length?obj.itos[id]:"").join("")};
+  });
+  return tokenizerPromise;
+}
+async function load(options={}) {
+  const base=baseUrl(options.baseUrl);
+  const manifest=await loadManifest(base);
+  if(manifest.runtime_format!=="onnx-static-context-v1"||!manifest.onnx_file) throw new Error("Checkpoint ainda não foi exportado para ONNX.");
+  if(!sessionPromise) sessionPromise=(async()=>{
+    const ort=await getOrt();
+    return ort.InferenceSession.create(new URL(manifest.onnx_file,base).href,{
+      executionProviders:["wasm"],
+      graphOptimizationLevel:"all"
+    });
+  })();
+  const [session,tokenizer]=await Promise.all([sessionPromise,loadTokenizer(base,manifest)]);
+  return {session,tokenizer,manifest,ort:await getOrt()};
+}
+function sample(logits,temperature=0.8,topK=40){
+  const t=Math.max(0.05,Number(temperature)||0.8);
+  const values=Array.from(logits, v=>v/t);
+  const ranked=values.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]).slice(0,Math.max(1,Math.min(Number(topK)||40,values.length)));
+  const max=ranked[0][0],weights=ranked.map(([v])=>Math.exp(v-max)),sum=weights.reduce((a,b)=>a+b,0);
+  let pick=Math.random()*sum;
+  for(let i=0;i<ranked.length;i++){pick-=weights[i];if(pick<=0)return ranked[i][1];}
+  return ranked[0][1];
+}
+async function generate(prompt,options={}){
+  const {session,tokenizer,manifest,ort}=await load(options);
+  const context=Number(manifest.context)||256;
+  const maxNew=Math.max(1,Math.min(512,Number(options.maxNewTokens)||160));
+  let ids=tokenizer.encode(prompt).slice(-context);
+  if(!ids.length) ids=[0];
+  let generated=[];
+  for(let step=0;step<maxNew;step++){
+    const input=new BigInt64Array(context);
+    const offset=context-ids.length;
+    for(let i=0;i<ids.length;i++) input[offset+i]=BigInt(ids[i]);
+    const tensor=new ort.Tensor("int64",input,[1,context]);
+    const result=await session.run({input_ids:tensor});
+    const logits=result.logits.data;
+    const vocab=Number(manifest.vocab_size)||tokenizer.itos.length;
+    const last=logits.slice((context-1)*vocab,context*vocab);
+    const next=sample(last,options.temperature,options.topK);
+    ids.push(next);generated.push(next);
+    if(ids.length>context)ids=ids.slice(-context);
+    if(options.onToken) options.onToken(tokenizer.decode([next]));
+    if(options.signal?.aborted) break;
+  }
+  return tokenizer.decode(generated);
+}
+function status(){return {engine:"BACHGPT/ONNX",runtime:"ONNX Runtime Web",backend:"WASM CPU",loaded:!!sessionPromise};}
+export const BACHRuntime={load,generate,status};
