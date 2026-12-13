@@ -211,9 +211,8 @@ A base foi ampliada para 282 exemplos de treino e holdout independente de 72 exe
 - A rotina de exclusão verifica se a gravação do estado vazio foi concluída. Se localStorage estiver indisponível/quota excedida, restaura o estado ativo anterior e informa que a exclusão não foi confirmada.
 
 
-## Estado honesto do motor de linguagem — 13/12/2026
-- Atualizada a identificação do núcleo para a versão 7.13, alinhada ao \`APP_VER\` do app.
-- O status agora diferencia o núcleo simbólico/conversacional e a MLP classificadora 384 → 64 → 12 de um LLM generativo.
-- \`LLM.hasModel()\` continua retornando falso; \`LLM.generate()\` informa explicitamente que um LLM autoregressivo próprio ainda não está implementado.
-- A interface não declara a MLP como modelo de linguagem nem promete geração token a token. Não há provedor externo de IA como motor de conversa.
-- Adicionado teste automatizado para impedir que o status volte a confundir classificação de intenções com geração de linguagem.
+## Interação em linguagem natural — etapa 1
+Foi adicionado `interpretador_natural.js`, uma camada determinística e conservadora para reduzir a necessidade de comandos visíveis iniciados por barra em tarefas comuns. Ela reconhece pedidos inequívocos de ajuda, status/limpeza/confirmar/cancelar memória, nova conversa, copiar chat, histórico, informações da BACH, ajuste de profundidade e auditoria.
+O `index.html` preserva a mensagem original na interface e usa a intenção adaptada apenas no roteamento interno. A limpeza de memória continua protegida por confirmação; código, mensagens longas, entradas multilinha, comandos já existentes e pedidos ambíguos não são reescritos.
+O teste `scripts/testar_interpretador_natural.mjs` foi incluído no workflow e o validador exige o novo módulo.
+Limite importante: esta etapa é um adaptador determinístico, não um LLM generativo. A BACH ainda precisa de um motor próprio de linguagem natural mais robusto, com avaliação e execução de ferramentas tipadas.
