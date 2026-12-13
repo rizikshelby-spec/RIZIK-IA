@@ -407,3 +407,14 @@ COMPLEMENTO — CORREÇÃO IDENTIFICADA PELO CI
 - O primeiro CI da branch detectou `mente.js` ainda importando `saber.js` e `conhecimento.js` com `?v=78`.
 - Os dois imports foram atualizados para `?v=84`, alinhando as instâncias usadas pela mente e pela interface.
 - A regra de validação de versões diferentes foi mantida para que novas divergências façam o CI falhar.
+
+
+BACH AI — TESTES ESTÁTICOS DE SEGURANÇA
+MÓDULOS/ARQUIVOS ALTERADOS
+- `scripts/testar_seguranca_estatica.mjs` (novo): verifica renderização por nós DOM/textContent, validação de URLs, links externos com noopener/noreferrer e ausência de inserção HTML dinâmica no renderer.
+- `executor_sandbox.js` (somente auditado, sem alteração): o teste exige iframe sandbox sem allow-same-origin, top-navigation ou popups, CSP interna restritiva e validação de origem + ID aleatório das mensagens.
+- `.github/workflows/validar-bach.yml`: passa a executar o teste de segurança estática no CI.
+- `ARQUITETURA_IA_BACH.md`: registra cobertura e riscos ainda pendentes.
+LIMITES
+- O teste é estático e não substitui teste dinâmico no navegador.
+- `unsafe-inline`, `unsafe-eval` e o CDN do Tesseract sem SRI continuam como alertas conhecidos, não como correções concluídas.
