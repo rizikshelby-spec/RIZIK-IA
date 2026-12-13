@@ -54,6 +54,8 @@ jobs:
         run: python -m unittest scripts.testar_validar_corpus -v
       - name: Testar auditoria de qualidade dos dados
         run: python -m unittest scripts.testar_auditar_corpus -v
+      - name: Testar catálogo de fontes e bloqueio de licenças
+        run: python -m unittest scripts.testar_catalogo_fontes -v
       - name: Testar tokenizer, arquitetura, loss, geração e exportação ONNX
         run: python -m unittest scripts/testar_motor_generativo.py -v
       - name: Validar executor e casos do benchmark
