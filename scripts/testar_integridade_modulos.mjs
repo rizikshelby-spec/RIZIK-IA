@@ -30,7 +30,7 @@ for (const match of index.matchAll(/loadMod\("[^"]+", "\.\/[^"]+\?v=(\d+)"/g)) {
   assert.equal(match[1], "84", "Todos os módulos da entrada devem usar v84");
 }
 const modulos = [...editor.matchAll(/^\s*"([^"]+\.(?:m?js|html?))",?$/gm)].map(m => m[1]);
-assert.equal(modulos.length, 63, "A lista do editor deve refletir 64 módulos");
+assert.equal(modulos.length, 64, "A lista do editor deve refletir 64 módulos");
 const arquivosBackup = [...base.matchAll(/^\s*\["([^"]+\.(?:m?js|html?))",/gm)].map(m => m[1]);
 assert.deepEqual([...modulos].sort(), [...arquivosBackup].sort(), "MODULOS_SITE e ARQUIVOS do backup devem conter exatamente os mesmos módulos");
 
