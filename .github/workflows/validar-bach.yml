@@ -34,3 +34,4 @@ jobs:
           node scripts/testar_previews.mjs
           node scripts/testar_executor_sandbox.mjs
           node scripts/testar_integridade_modulos.mjs
+          node scripts/testar_memoria.mjs
