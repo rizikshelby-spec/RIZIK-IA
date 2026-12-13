@@ -6,7 +6,7 @@
  * - Amplia vocabulário, léxico e capacidade sem remover nada do que já existe.
  */
 
-import { Saber } from "./saber.js?v=78";
+import { Saber } from "./saber.js?v=82";
 import { KB, ERROS } from "./conhecimento.js?v=78";
 
 const KF = "bach_arquivos_v1";
