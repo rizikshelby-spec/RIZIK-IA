@@ -2264,3 +2264,66 @@ LIMITES
 - O GitHub Contents API pode não retornar conteúdo em algumas condições de tamanho/encoding. Nesse cenário, a BACH precisa preservar o SHA e não afirmar igualdade sem comparar o conteúdo.
 - A operação de vários arquivos continua não atômica; o helper retomável registra os arquivos concluídos enquanto a proposta permanece ativa na sessão.
 - A proposta ainda não é persistida como journal após fechar/recarregar a página; esse é o próximo ponto de durabilidade a implementar.
+
+BACH AI — AUTORIZAÇÃO ADM, TOKEN DO GITHUB E AÇÕES DE ALTO IMPACTO
+Data: 13/12/2026
+
+PESQUISA TÉCNICA CONSULTADA
+- OWASP AI Agent Security Cheat Sheet recomenda privilégio mínimo por ferramenta, perfis read-only/write por recurso, autorização explícita para operações sensíveis e middleware de autorização fora do contexto do agente. Também recomenda que a aprovação esteja vinculada à ferramenta, destino e parâmetros exatos, tenha expiração e proteção contra replay. Fonte: https://cheatsheetseries.owasp.org/cheatsheets/AI_Agent_Security_Cheat_Sheet.html
+- OWASP Top 10 for Agentic Applications 2026 (ASI03 — Identity & Privilege Abuse) descreve riscos de elevação de privilégio por delegação, herança de papéis, credenciais em cache e contexto entre sistemas. Fonte: https://genai.owasp.org/wp-content/uploads/2026/11/OWASP-Top-10-for-Agentic-Applications-2026-12.6-1-1.pdf
+- OWASP Session Management Cheat Sheet alerta que localStorage e sessionStorage são legíveis por qualquer JavaScript da mesma origem; uma falha XSS pode expor tokens em ambos. Recomenda cookies HttpOnly/Secure/SameSite ou padrão BFF/server-side para credenciais de sessão. Fonte: https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html
+- OWASP HTML5 Security Cheat Sheet também recomenda evitar guardar dados sensíveis em Web Storage e não assumir localStorage/sessionStorage como fronteira de autorização. Fonte: https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html
+- A pesquisa orienta as barreiras e os testes da BACH; não adiciona serviços de outra IA, nem transfere a execução para outro modelo.
+
+PROBLEMAS IDENTIFICADOS
+- A interface restaurava o modo ADM a partir de uma flag simples em localStorage. Como o próprio usuário ou qualquer script da mesma origem pode alterar essa chave, ela não é prova de autenticação.
+- A conexão GitHub permitia manter o token em localStorage com o sufixo "fixo", aumentando a janela de exposição.
+- No roteador, duas verificações bloqueavam somente quando modoCriador era explicitamente false. Contexto ausente podia passar pela condição; autorização precisa negar por padrão.
+- O teste de formatação RAG tinha regex superescapada e procurava caracteres literais "\\n" em vez de quebras reais de linha.
+
+ARQUIVOS ALTERADOS
+1. index.html
+- O modo ADM inicia sempre falso e não é restaurado de localStorage.
+- A flag legada bach_creator_v1 é removida no carregamento.
+- O login altera modoCriador somente em memória, na sessão atual. Recarregar/fechar exige autenticar novamente.
+- A mensagem de login agora explica que o modo ADM é temporário e que a autoridade real de publicação depende do token/permissões do GitHub.
+- O logout redefine o estado em memória.
+
+2. editor_adm.js
+- getGH() lê o token somente do sessionStorage e remove cópias antigas de localStorage.
+- setGH() grava somente no sessionStorage, verifica leitura de volta e falha fechado quando armazenamento não funciona.
+- clearGH() tenta remover cópias temporárias e legadas.
+- O sufixo "fixo" foi removido; não existe mais a opção de persistir o token em localStorage.
+- /ghconfig informa a limitação de sessionStorage e recomenda Fine-grained PAT limitado ao repositório com somente Contents: Read and write, sem acesso de administração/Actions.
+- A interface informa que sessionStorage ainda pode ser lido por JavaScript same-origin/XSS e sugere backend/GitHub App para manter credenciais no servidor.
+
+3. registry.js
+- As verificações de /modulo e /rollback agora exigem context.modoCriador === true.
+- undefined, null, false ou ausência de contexto não autorizam ações administrativas.
+
+4. scripts/testar_admin_sessao.mjs (novo)
+- Confere que localStorage não restaura privilégios nem armazena o modo ADM.
+- Confere limpeza da flag legada.
+- Testa o token legado em localStorage, autorização negada, conexão válida somente em sessionStorage, rejeição do antigo modo fixo, logout/revogação e falha do sessionStorage.
+- Verifica estaticamente que o roteador nega por padrão quando o contexto ADM está ausente.
+
+5. .github/workflows/validar-bach.yml
+- Adiciona o teste de autorização e token temporário à matriz Node 24/26.
+
+6. arquivos.js e scripts/testar_avaliacao_rag.mjs
+- O formatador de fontes RAG não deixa mais um rótulo vazio quando o resultado não traz ID persistente; usa ordinal da resposta explicitamente rotulado como ID local não disponível.
+- O teste de formatação valida quebras de linha reais, em vez dos caracteres barra-n literais.
+
+LIMITES DE SEGURANÇA — NÃO CONFUNDIR COM AUTENTICAÇÃO FORTE
+- O modo ADM é uma barreira de interface no cliente; código e hash da interface podem ser inspecionados ou alterados por alguém que controla o navegador. Não é autenticação server-side.
+- sessionStorage reduz a persistência, mas não é cofre: XSS ou JavaScript malicioso da mesma origem ainda pode ler o token durante a sessão.
+- A permissão de escrita continua sendo determinada pelo GitHub e pelo escopo do token. Revogar o token no GitHub é necessário se ele tiver sido exposto; sair do ADM não revoga o token no servidor.
+- Recomenda-se Fine-grained PAT com acesso a um único repositório e somente Contents: Read and write; nunca conceder administração, Actions ou acesso amplo sem necessidade.
+- Proteção robusta futura: backend/BFF ou GitHub App, credenciais server-side de curta duração, autorização por actor/recurso/ação e aprovação de alto impacto vinculada aos parâmetros exatos. A BACH ainda não implementa esse backend.
+- A UI não deve alegar que o token está "seguro" só por usar sessionStorage; usa a expressão "temporário nesta aba" e expõe a limitação.
+- A regex RAG corrigida é teste, não uma mudança na política de saída nem remoção dos avisos de segurança.
+
+VALIDAÇÃO
+- A nova suíte scripts/testar_admin_sessao.mjs foi adicionada ao CI.
+- Os logs das execuções anteriores mostraram os testes de memória e calibração concluídos, mas falha em scripts/testar_avaliacao_rag.mjs por regex de newline superescapada. O teste foi corrigido; a aprovação do HEAD mais recente ainda precisa ser confirmada em nova execução Node 24/26.
+- Não foi feita integração do PR #3 à main.
