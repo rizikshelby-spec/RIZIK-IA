@@ -150,3 +150,44 @@ VALIDAÇÃO DA CORREÇÃO
 ORIENTAÇÃO PARA TESTE
 - Atualizar a página no Safari/iPhone com recarregamento completo ou fechar e abrir a aba para descartar cache.
 - A página deve mostrar a interface BACH AI, sem despejar o pacote .txt no final.
+
+BACH AI 7.11 — CONVERSA LIMPA E PESQUISA AO VIVO
+Data: 13/12/2026
+
+OBJETIVO
+Eliminar os registros técnicos despejados no meio da conversa e mostrar a atividade real da BACH de forma discreta, contínua e legível, mantendo o acesso às fontes consultadas.
+
+ARQUIVOS/MÓDULOS ALTERADOS
+1. index.html
+- Removido o balão de chat "Pensando..." que acumulava até cinco linhas de logs técnicos.
+- A atividade agora aparece no cabeçalho, na linha de status já existente.
+- O texto de atividade muda conforme a etapa real informada pelos módulos: entendimento, motores de busca, leitura de páginas, análise e síntese.
+- Adicionado contador de tempo em segundos, separado do texto de status.
+- O contador é visual e não dispara anúncios de leitor de tela a cada segundo.
+- Adicionada região role=status com aria-live=polite para anunciar mudanças relevantes sem interromper a conversa.
+- Ao concluir ou cancelar, o contador é limpo e o status volta ao normal.
+- Versão visual atualizada para 7.11.
+- Cache do módulo saber.js atualizado para v81.
+
+2. saber.js
+- Adicionada etapa visível de verificação de relevância e remoção de duplicados antes da leitura das páginas.
+- Adicionada etapa de síntese que informa quantas fontes foram cruzadas antes de montar a resposta.
+- Mantidos os motores de pesquisa e links diretos das fontes.
+
+PESQUISA TÉCNICA
+- Consultada documentação MDN sobre regiões ARIA live e role=status.
+- Escolhido aria-live=polite para atualizações importantes e não intrusivas; contador de segundos usa aria-live=off para não interromper leitores de tela.
+- Referência: https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/status_role
+- Referência: https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Guides/Live_regions
+
+TESTES REALIZADOS
+- Script principal do index.html passou na checagem de sintaxe JavaScript.
+- saber.js passou na checagem de sintaxe JavaScript.
+- Confirmado que pensar() não acrescenta mais um balão de logs ao chat.
+- Confirmado status role, versão 7.11 e cache v81 no HTML.
+- Teste manual no Safari/iPhone ainda necessário para conferir o layout e o contador em uso real.
+
+LIMITES
+- O status só informa etapas realmente emitidas pelo motor; não inventa atividade ou progresso percentual.
+- Os links das fontes continuam aparecendo junto à resposta quando são fornecidos pelo motor de pesquisa.
+- Esta atualização melhora apresentação e observabilidade, não transforma o motor local em um LLM geral.
