@@ -6,6 +6,7 @@ const pageErrors = [];
 const failedLocalRequests = [];
 const externalLLMRequests = [];
 const consoleErrors = [];
+const httpFailures = [];
 
 async function aguardarTextoEstavel(locator, timeout = 20000) {
   const inicio = Date.now();
@@ -36,6 +37,15 @@ try {
   page.on("pageerror", error => pageErrors.push(error.message));
   page.on("console", message => {
     if (message.type() === "error") consoleErrors.push(message.text());
+  });
+  page.on("response", response => {
+    if (response.status() >= 400) {
+      const item = { url: response.url(), status: response.status() };
+      httpFailures.push(item);
+      if (response.url().startsWith(SITE)) {
+        failedLocalRequests.push({ ...item, error: "HTTP " + response.status() });
+      }
+    }
   });
   page.on("requestfailed", request => {
     const url = request.url();
@@ -191,6 +201,7 @@ try {
     localRequestFailures: failedLocalRequests,
     externalLLMRequests,
     consoleErrors: consoleErrors.slice(0, 20),
+    httpFailures: httpFailures.slice(0, 30),
     result: failures.length ? "FAIL" : "PASS",
     failures
   }, null, 2));
