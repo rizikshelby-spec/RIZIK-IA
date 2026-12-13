@@ -6,6 +6,9 @@ import { pathToFileURL } from "node:url";
 const FORMATO = "bach-corpus-curado-v1";
 const MAX_REGISTROS = 100000;
 const MAX_TEXTO = 200000;
+const MAX_TOTAL_BYTES = 128 * 1024 * 1024;
+const MAX_JSONL_BYTES = 160 * 1024 * 1024;
+const ID_SEGURO = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$/;
 
 function hash(valor) {
   return createHash("sha256").update(String(valor), "utf8").digest("hex");
@@ -56,15 +59,16 @@ function validarRegistro(registro, indice) {
   const language = String(registro.language || "").trim();
   const sourceUrl = registro.sourceUrl ? urlSegura(registro.sourceUrl) : "";
 
-  if (!id || id.length > 200) erros.push("id_ausente_ou_invalido");
-  if (!sourceDocumentId || sourceDocumentId.length > 200) erros.push("sourceDocumentId_ausente_ou_invalido");
+  if (!ID_SEGURO.test(id) || detectarDadoSensivel(id)) erros.push("id_ausente_ou_invalido");
+  if (!ID_SEGURO.test(sourceDocumentId) || detectarDadoSensivel(sourceDocumentId)) erros.push("sourceDocumentId_ausente_ou_invalido");
   if (texto.length < 20 || texto.length > MAX_TEXTO) erros.push("texto_vazio_ou_acima_do_limite");
-  if (!source || source.length > 300) erros.push("origem_ausente_ou_invalida");
-  if (!license || license.length > 100) erros.push("licenca_ausente_ou_invalida");
+  if (!source || source.length > 300 || detectarDadoSensivel(source)) erros.push("origem_ausente_ou_invalida");
+  if (!license || license.length > 100 || detectarDadoSensivel(license)) erros.push("licenca_ausente_ou_invalida");
   if (registro.licenseApproved !== true) erros.push("licenca_nao_aprovada_por_curadoria");
   if (registro.piiReviewed !== true) erros.push("revisao_de_dados_pessoais_nao_confirmada");
   if (language && !/^[a-z]{2,3}(?:-[A-Z]{2})?$/.test(language)) erros.push("idioma_invalido");
   if (registro.sourceUrl && sourceUrl === null) erros.push("url_de_origem_insegura");
+  if (sourceUrl && detectarDadoSensivel(sourceUrl)) erros.push("metadado_url_com_dado_sensivel");
   const sensivel = detectarDadoSensivel(texto);
   if (sensivel) erros.push(sensivel);
 
@@ -112,6 +116,16 @@ export function prepararCorpus(registros, opcoes = {}) {
   if (registros.length > MAX_REGISTROS) throw new RangeError("Corpus acima de 100 mil registros.");
 
   const seed = String(opcoes.seed || "BACH-CORPUS-v1").slice(0, 120);
+  let totalBytes = 0;
+  for (const registro of registros) {
+    if (typeof registro?.text === "string") {
+      totalBytes += Buffer.byteLength(registro.text, "utf8");
+      if (totalBytes > MAX_TOTAL_BYTES) {
+        throw new RangeError("Corpus ultrapassa o limite agregado de 128 MB.");
+      }
+    }
+  }
+
   const validos = [];
   const rejeitados = [];
   const hashesVistos = new Map();
@@ -120,7 +134,11 @@ export function prepararCorpus(registros, opcoes = {}) {
   registros.forEach((registro, indice) => {
     const validacao = validarRegistro(registro, indice);
     if (!validacao.valido) {
-      rejeitados.push({ indice, id: String(registro?.id || ""), motivos: validacao.erros });
+      rejeitados.push({
+        indice,
+        idHash: hash(String(registro?.id || "")),
+        motivos: validacao.erros
+      });
       return;
     }
 
@@ -128,7 +146,12 @@ export function prepararCorpus(registros, opcoes = {}) {
     const duplicado = hashesVistos.get(item.textHash);
     if (duplicado) {
       duplicatasRemovidas++;
-      rejeitados.push({ indice, id: item.id, motivos: ["duplicata_exata"], duplicateOf: duplicado });
+      rejeitados.push({
+        indice,
+        idHash: hash(item.id),
+        motivos: ["duplicata_exata"],
+        duplicateOfHash: hash(duplicado)
+      });
       return;
     }
     hashesVistos.set(item.textHash, item.id);
@@ -160,8 +183,17 @@ export function prepararCorpus(registros, opcoes = {}) {
     throw new Error("Vazamento detectado: um documento apareceu em mais de uma partição.");
   }
 
+  const fingerprint = item => [
+    item.id,
+    item.sourceDocumentId,
+    item.textHash,
+    item.source,
+    item.license,
+    item.language,
+    item.sourceUrl || ""
+  ].join("\u001f");
   const hashSplit = split => hash(
-    splits[split].map(x => x.textHash + ":" + x.sourceDocumentId).sort().join("\n")
+    splits[split].map(fingerprint).sort().join("\n")
   );
   const manifesto = {
     format: FORMATO,
@@ -179,7 +211,8 @@ export function prepararCorpus(registros, opcoes = {}) {
     languages: [...new Set(validos.map(x => x.language))].sort(),
     licenses: [...new Set(validos.map(x => x.license))].sort(),
     sourceCount: [...new Set(validos.map(x => x.source))].length,
-    datasetSha256: hash(validos.map(x => x.textHash + ":" + x.sourceDocumentId).sort().join("\n")),
+    totalUtf8Bytes: totalBytes,
+    datasetSha256: hash(validos.map(fingerprint).sort().join("\n")),
     policy: {
       remoteFetch: false,
       requiresLicenseApproval: true,
@@ -201,18 +234,41 @@ export function salvarCorpusPreparado(resultado, pastaSaida) {
   if (!pastaSaida || destino === path.parse(destino).root) {
     throw new Error("Informe uma pasta de saída específica.");
   }
-  fs.mkdirSync(destino, { recursive: true });
-
-  for (const nome of ["train", "validation", "test"]) {
-    const conteudo = resultado.splits[nome].map(x => JSON.stringify(x)).join("\n");
-    fs.writeFileSync(path.join(destino, nome + ".jsonl"), conteudo ? conteudo + "\n" : "", "utf8");
+  if (fs.existsSync(destino)) {
+    throw new Error("A pasta de saída já existe. Escolha um novo destino; nenhum arquivo foi sobrescrito.");
   }
-  fs.writeFileSync(path.join(destino, "manifest.json"), JSON.stringify(resultado.manifesto, null, 2) + "\n", "utf8");
-  fs.writeFileSync(path.join(destino, "rejeitados.json"), JSON.stringify(resultado.rejeitados, null, 2) + "\n", "utf8");
-  return destino;
+
+  const pai = path.dirname(destino);
+  fs.mkdirSync(pai, { recursive: true });
+  const staging = fs.mkdtempSync(path.join(pai, ".bach-corpus-staging-"));
+  try {
+    for (const nome of ["train", "validation", "test"]) {
+      const conteudo = resultado.splits[nome].map(x => JSON.stringify(x)).join("\n");
+      fs.writeFileSync(path.join(staging, nome + ".jsonl"), conteudo ? conteudo + "\n" : "", {
+        encoding: "utf8",
+        flag: "wx"
+      });
+    }
+    fs.writeFileSync(path.join(staging, "manifest.json"), JSON.stringify(resultado.manifesto, null, 2) + "\n", {
+      encoding: "utf8",
+      flag: "wx"
+    });
+    fs.writeFileSync(path.join(staging, "rejeitados.json"), JSON.stringify(resultado.rejeitados, null, 2) + "\n", {
+      encoding: "utf8",
+      flag: "wx"
+    });
+    fs.renameSync(staging, destino);
+    return destino;
+  } catch (erro) {
+    fs.rmSync(staging, { recursive: true, force: true });
+    throw erro;
+  }
 }
 
 function lerJsonl(arquivo) {
+  const stats = fs.statSync(arquivo);
+  if (!stats.isFile()) throw new Error("A entrada deve ser um arquivo JSONL.");
+  if (stats.size > MAX_JSONL_BYTES) throw new RangeError("Arquivo JSONL maior que 160 MB.");
   const conteudo = fs.readFileSync(arquivo, "utf8");
   return conteudo.split(/\r?\n/).filter(Boolean).map((linha, i) => {
     try { return JSON.parse(linha); }
