@@ -1,5 +1,5 @@
 import { chromium } from "playwright";
-import { existsSync } from "node:fs";
+import { readFileSync } from "node:fs";
 
 const SITE = "https://rizikshelby-spec.github.io/RIZIK-IA/";
 const failures = [];
@@ -83,7 +83,11 @@ try {
   let neuralModel = null;
   // Não consulta a URL de um manifesto sabidamente ausente. A inexistência do
   // diretório é o estado esperado enquanto o modelo ainda não passa no gate.
-  const approvedModelManifestExists = existsSync("artifacts/bach-chat/manifest.json");
+  const approvalForSiteTest = JSON.parse(readFileSync("avaliacao/aprovacao.json", "utf8"));
+  const approvedModelManifestExists =
+    approvalForSiteTest.approved === true &&
+    typeof approvalForSiteTest.approved_model_sha256 === "string" &&
+    /^[a-f0-9]{64}$/i.test(approvalForSiteTest.approved_model_sha256);
   if (!approvedModelManifestExists) {
     neuralModel = { available: false, blocked: true, reason: "Nenhum modelo conversacional aprovado foi publicado." };
   } else {
