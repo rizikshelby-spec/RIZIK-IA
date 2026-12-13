@@ -1,13 +1,13 @@
 /* BACH AI 7.9 — MENTE 5.1
- * - Sincronizado com saber.js?v=78 e conhecimento.js?v=78.
+ * - Sincronizado com saber.js?v=84 e conhecimento.js?v=84.
  * - Protege palavras válidas em corrigir() (evita "escala" virar "escola" por troca de 1 vogal).
  * - Impede sequestro de ctx.tema quando "esse/essa" acompanha substantivo novo ("Esse escala 5 por 2").
  * - Bloqueia perguntas sobre a própria BACH em pergunta() ("Oq vc pode fazer?", "Quais pesquisas vc faz?").
  * - Amplia vocabulário, léxico e capacidade sem remover nada do que já existe.
  */
 
-import { Saber } from "./saber.js?v=78";
-import { KB, ERROS } from "./conhecimento.js?v=78";
+import { Saber } from "./saber.js?v=84";
+import { KB, ERROS } from "./conhecimento.js?v=84";
 
 const KF = "bach_arquivos_v1";
 const PROIBIDAS = new Set(["__proto__", "constructor", "prototype"]);
