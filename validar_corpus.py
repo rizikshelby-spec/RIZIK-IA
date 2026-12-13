@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Valida procedência e permissão dos dados antes do treinamento BACH."""
 from __future__ import annotations
-import argparse, json
+import argparse, hashlib, json, re
 from pathlib import Path
 
 ALLOWED_LICENSES={"CC0-1.0","CC-BY-4.0","CC-BY-SA-4.0","Public-Domain-Verified","Original-Author","Custom-Authorized"}
@@ -40,7 +40,17 @@ def validate_text_corpus(data_dir,manifest_path):
         if rel in listed: raise ValueError(f"Documento duplicado: {rel}")
         if sid not in sources: raise ValueError(f"source_id inexistente em {rel}: {sid}")
         if not p.is_file(): raise ValueError(f"Documento não encontrado: {rel}")
-        if len(p.read_text(encoding="utf-8").strip())<500: raise ValueError(f"Documento menor que 500 caracteres: {rel}")
+        raw=p.read_bytes()
+        if len(raw)<500: raise ValueError(f"Documento menor que 500 bytes: {rel}")
+        expected=str(doc.get("sha256","")).strip().lower()
+        if not re.fullmatch(r"[0-9a-f]{64}",expected):
+            raise ValueError(f"Documento {rel}: SHA-256 ausente ou inválido no manifesto.")
+        actual=hashlib.sha256(raw).hexdigest()
+        if actual!=expected:
+            raise ValueError(f"Documento {rel}: SHA-256 não corresponde ao conteúdo; arquivo alterado ou corrompido.")
+        try: text=raw.decode("utf-8")
+        except UnicodeDecodeError as exc: raise ValueError(f"Documento {rel}: arquivo não é UTF-8 válido.") from exc
+        if len(text.strip())<500: raise ValueError(f"Documento menor que 500 caracteres: {rel}")
         listed[rel]=sid
     actual={str(p.relative_to(root)) for p in root.rglob("*.txt")}
     if actual-set(listed): raise ValueError("Arquivos sem origem declarada: "+", ".join(sorted(actual-set(listed))))
