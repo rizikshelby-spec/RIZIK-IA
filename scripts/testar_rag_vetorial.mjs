@@ -79,3 +79,10 @@ globalThis.document=savedDocument;
 globalThis.fetch=savedFetch;
 BACHKnowledge.clearCache();
 console.log("BACHKnowledge: RAG v4 int8 compacto, decodificação e integridade aprovados.");
+const compressedBytes=new Blob([JSON.stringify(compactIndex)]).stream().pipeThrough(new CompressionStream("gzip"));
+globalThis.fetch=async()=>new Response(compressedBytes);
+BACHKnowledge.clearCache();
+const gzipLoaded=await BACHKnowledge.load({reload:true});
+assert.equal(gzipLoaded.schema_version,4,"índice gzip deve ser descompactado e validado");
+assert.equal(new URL("./rag/index.json.gz?v=1",document.baseURI).pathname,"/rag/index.json.gz");
+
