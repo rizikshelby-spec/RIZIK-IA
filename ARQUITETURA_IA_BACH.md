@@ -180,3 +180,8 @@ A base foi ampliada para 282 exemplos de treino e holdout independente de 72 exe
 - Antes do POST, são avaliados os campos de entrada, intenção e motivo. São bloqueados padrões detectáveis de e-mail, CPF, telefone, senha, token e credenciais de administração.
 - O consentimento é uma preferência local do navegador, não uma garantia absoluta de anonimização nem prova de conformidade legal. Padrões de detecção podem falhar; o serviço remoto também deve minimizar retenção e acesso aos dados recebidos.
 - treinar_neural.mjs continua aceitando dados remotos apenas pelo segredo CLOUD_KEY configurado no ambiente do GitHub Actions e por URL HTTPS. Essa rota de treinamento é distinta dos eventos enviados pelo navegador.
+
+
+## Avaliação do raciocínio estruturado — 13/12/2026
+- Novo teste cobre comparação com abstenção quando faltam dados, restrições de baixo custo/iniciante, diagnóstico técnico, planejamento e preservação de blocos de código.
+- A avaliação é de comportamento de regras/raciocínio local; não mede capacidade generativa de LLM nem substitui benchmark amplo com anotação humana.
