@@ -161,3 +161,12 @@ A base foi ampliada para 282 exemplos de treino e holdout independente de 72 exe
 - Adicionado `scripts/testar_seguranca_estatica.mjs` para proteger o caminho de renderização de mensagens, validação de links, atributos de sandbox e validação da origem/ID das mensagens do iframe.
 - O teste também reporta como alertas conhecidos a CSP principal com `unsafe-inline`/`unsafe-eval` e o carregamento de Tesseract por CDN sem SRI explícito. Esses pontos não são declarados corrigidos: exigem migração separada e testes reais do executor e da interface.
 - O CI executa o teste junto à validação sintática, teste de curadoria e teste da rede neural.
+
+
+## Evolução do planejador e testes de continuidade — 13/12/2026
+- \`planning.js\` deixou de usar uma resposta-base idêntica para qualquer objetivo; agora classifica pedidos de diagnóstico, IA, software, estudo, pesquisa ou plano geral.
+- Cada categoria fornece etapas diferentes, critério de conclusão e primeira ação verificável.
+- Restrições explícitas (celular, baixo custo, iniciante, urgência, offline e segurança/privacidade) são detectadas e refletidas no plano.
+- O planejador não inventa prazos, preços nem resultados; o modo simples continua disponível.
+- Adicionados testes automatizados de diálogo: resolução de opções por nome, prevenção de loop após fallback e retorno à pilha de assuntos.
+- Adicionados testes automatizados do planejador por domínio e de restrições, executados pelo CI.
