@@ -23,17 +23,25 @@ No Brasil, a regra geral de direitos patrimoniais é vida do autor mais 70 anos,
 
 ## Primeiro conjunto de fontes públicas
 
-O workflow manual `Preparar corpus público da BACH` baixa quatro textos originais em português do Project Gutenberg, limpa somente o cabeçalho/rodapé padrão do eBook e gera:
-- os quatro arquivos `.txt`;
+O workflow manual `Preparar corpus público da BACH` baixa sete textos originais em português do Project Gutenberg, limpa somente o cabeçalho/rodapé padrão do eBook e gera:
+- sete arquivos `.txt` com categorias temáticas;
 - `fontes.json` com autoria, fonte, data, identificador e hash SHA-256;
 - `download-report.json` e `relatorio_auditoria.json`.
 
 Obras selecionadas:
-- `Dom Casmurro` — Machado de Assis (falecido em 1908), eBook 55752;
-- `Quincas Borba` — Machado de Assis (falecido em 1908), eBook 55682;
-- `O Cortiço` — Aluísio Azevedo (falecido em 1913), eBook 69187;
-- `Iracema` — José de Alencar (falecido em 1877), eBook 67740.
+- `Dom Casmurro` — Machado de Assis (falecido em 1908), literatura, eBook 55752;
+- `Quincas Borba` — Machado de Assis (falecido em 1908), literatura, eBook 55682;
+- `O Cortiço` — Aluísio Azevedo (falecido em 1913), literatura, eBook 69187;
+- `Iracema` — José de Alencar (falecido em 1877), literatura, eBook 67740;
+- `Memórias sobre a influência dos descobrimentos portugueses no conhecimento das plantas` — Francisco Manuel de Melo Ficalho (falecido em 1903), botânica/história da ciência, eBook 28055;
+- `Tratado das Cores` — Diogo de Carvalho e Sampaio (falecido em 1807), física/óptica, eBook 31190;
+- `Eucalyptos e Acacias` — Jaime de Magalhães Lima (falecido em 1936), agricultura/silvicultura, eBook 27715.
 
 O Project Gutenberg identifica os arquivos como domínio público nos Estados Unidos e alerta que usuários em outros países devem verificar a legislação local. A triagem brasileira considera a regra geral do art. 41 da Lei 9.610/1998 (70 anos a partir de 1º de janeiro do ano seguinte ao falecimento). Esta triagem não é parecer jurídico; confira a edição, eventuais elementos editoriais e o uso pretendido antes de exploração comercial.
 
 Para preparar sem treinar: GitHub → Actions → `Preparar corpus público da BACH` → Run workflow. O resultado fica como artefato para revisão. **Este workflow não inicia treinamento e não publica os textos no site.** Quatro obras são apenas um ponto de partida para avaliar pipeline, não um corpus suficiente para criar uma IA geral.
+
+
+## Diversificação temática
+
+A segunda versão do preparador inclui três obras técnicas históricas em português sobre botânica, física das cores e silvicultura. Elas ampliam a variedade temática, mas usam ortografia e terminologia antigas e não substituem fontes científicas modernas. O Project Gutenberg informa domínio público nos EUA; a triagem de prazo no Brasil considera as datas de falecimento e a regra geral do art. 41, mas não é parecer jurídico. A edição digital, créditos e eventuais elementos editoriais devem ser conferidos antes de qualquer uso comercial.
