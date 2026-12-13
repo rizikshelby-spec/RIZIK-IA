@@ -13,6 +13,9 @@ on:
       - "requirements-motor.txt"
       - "validar_corpus.py"
       - "organizar_corpus.py"
+      - "construir_indice_rag.py"
+      - "rag.js"
+      - "scripts/testar_indice_rag.py"
       - "scripts/testar_organizar_corpus.py"
       - "auditar_corpus.py"
       - "scripts/testar_auditar_corpus.py"
@@ -62,6 +65,12 @@ jobs:
         run: |
           python -m py_compile organizar_corpus.py scripts/testar_organizar_corpus.py
           python -m unittest scripts.testar_organizar_corpus -v
+      - name: Testar construtor do índice RAG
+        run: |
+          python -m py_compile construir_indice_rag.py scripts/testar_indice_rag.py
+          python -m unittest scripts.testar_indice_rag -v
+      - name: Verificar sintaxe do módulo RAG
+        run: node --input-type=module --check < rag.js
       - name: Testar tokenizer, arquitetura, loss, geração e exportação ONNX
         run: python -m unittest scripts/testar_motor_generativo.py -v
       - name: Validar executor e casos do benchmark
