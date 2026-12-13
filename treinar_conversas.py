@@ -7,6 +7,7 @@ import torch
 from torch.nn import functional as F
 from motor_generativo import BACHGPT
 from tokenizador_bpe import ByteBPETokenizer
+from validar_corpus import validate_conversation_corpus
 
 def _normalize_key(value):
     return " ".join(unicodedata.normalize("NFKC",str(value)).casefold().split())
@@ -85,6 +86,7 @@ def main():
     args=ap.parse_args()
     if args.epochs<1 or args.batch<1 or args.context<16: raise SystemExit("epochs/batch devem ser positivos e context >= 16.")
     random.seed(args.seed); torch.manual_seed(args.seed)
+    validate_conversation_corpus(args.data,Path(args.data).parent/"fontes.json")
     rows=load_conversations(args.data); train_rows,val_rows,test_rows=split_conversations(rows,args.seed)
     # BPE é aprendido apenas com diálogos de treino; validação/teste ficam isolados.
     train_texts=["Usuário:\n"+r["user"]+"\nBACH:\n"+r["assistant"]+"\n" for r in train_rows]
