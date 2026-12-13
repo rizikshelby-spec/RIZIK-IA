@@ -1,7 +1,8 @@
-/* BACH AI 7.9 — MÓDULO #50: AUTO_REPARO.JS (Monitor 24h + Aprendizado & Self-Healing Autônomo)
- * - Corrige blindarResposta() para não apagar respostas quando o usuário repete a mesma pergunta
- *   ou quando a saída contém links, vídeos, código ou conteúdo estruturado.
- * - Mantém sentinela contínua 24h: verifica JSONs, memória, DST, histórico, storage, UI e runtime.
+/* BACH AI 7.9 — AUTO_REPARO.JS (monitoramento e recuperação conservadora)
+ * - Faz cópia de segurança antes de reinicializar dados locais corrompidos.
+ * - Não apaga automaticamente dados para liberar espaço de armazenamento.
+ * - Mantém monitoramento de JSON, memória, histórico, sessão, UI e runtime.
+ * - O monitor roda enquanto a página está aberta; não fica ativo com o navegador fechado.
  */
 
 import { RizikBrain } from "./brain.js?v=78";
@@ -139,6 +140,21 @@ function lerJsonSeguro(storage, key, fallback) {
 function gravarJsonSeguro(storage, key, val) {
   try {
     storage.setItem(key, JSON.stringify(val));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+
+function preservarDadoAntesDoReparo(storage, key, raw, prefixo = "bach_reparo_quarentena_v1") {
+  try {
+    const qKey = prefixo + "_" + key;
+    const atual = storage.getItem(qKey);
+    const lista = atual ? JSON.parse(atual) : [];
+    const itens = Array.isArray(lista) ? lista : [];
+    itens.push({ at: Date.now(), key, raw: String(raw ?? "").slice(0, 200000) });
+    storage.setItem(qKey, JSON.stringify(itens.slice(-3)));
     return true;
   } catch {
     return false;
@@ -414,8 +430,15 @@ function repararChavesCorrompidas() {
           }
         }
         if (!recuperado) {
-          if (tipo === "array") localStorage.setItem(key, "[]");
-          else localStorage.removeItem(key);
+          // Não descarta o conteúdo corrompido sem antes preservá-lo.
+          const backupOk = preservarDadoAntesDoReparo(localStorage, key, raw);
+          if (backupOk) {
+            if (tipo === "array") localStorage.setItem(key, "[]");
+            else localStorage.setItem(key, "{}");
+          } else {
+            registrarLog("storage-preservado", key, "reparo adiado", "não foi possível criar cópia de segurança");
+            continue;
+          }
         }
         reparos++;
         registrarLog(
@@ -440,9 +463,14 @@ function repararChavesCorrompidas() {
         ok = false;
       }
       if (!ok) {
-        sessionStorage.removeItem(key);
-        reparos++;
-        registrarLog("sessao-24h", key, "limpo automaticamente", "estado de sessão inválido");
+        const backupOk = preservarDadoAntesDoReparo(sessionStorage, key, raw, "bach_reparo_sessao_quarentena_v1");
+        if (backupOk) {
+          sessionStorage.setItem(key, "{}");
+          reparos++;
+          registrarLog("sessao-24h", key, "estado reinicializado após backup", "estado de sessão inválido");
+        } else {
+          registrarLog("sessao-preservada", key, "reparo adiado", "não foi possível criar cópia de segurança");
+        }
       }
     } catch {}
   }
@@ -456,14 +484,16 @@ function repararHistoricoChat() {
     if (!raw) return 0;
     const arr = JSON.parse(raw);
     if (!Array.isArray(arr)) {
+      if (!preservarDadoAntesDoReparo(localStorage, "bach_chat_history_v1", raw)) return 0;
       localStorage.setItem("bach_chat_history_v1", "[]");
-      registrarLog("historico-24h", "bach_chat_history_v1", "reconstruído", "histórico inválido");
+      registrarLog("historico-24h", "bach_chat_history_v1", "reinicializado após backup", "histórico inválido");
       return 1;
     }
     const limpo = arr.filter(m => m && typeof m === "object" && typeof m.text === "string" && m.text.length > 0);
     if (limpo.length !== arr.length) {
+      if (!preservarDadoAntesDoReparo(localStorage, "bach_chat_history_v1", raw)) return 0;
       localStorage.setItem("bach_chat_history_v1", JSON.stringify(limpo.slice(-120)));
-      registrarLog("historico-24h", "bach_chat_history_v1", "removida(s) " + (arr.length - limpo.length) + " entrada(s)", "mensagens nulas");
+      registrarLog("historico-24h", "bach_chat_history_v1", "entradas inválidas isoladas após backup", "mensagens nulas");
       return 1;
     }
   } catch {}
@@ -513,11 +543,8 @@ function verificarEspacoESnapshot() {
   try {
     const st = AutoGuard.storageStats?.();
     if (st && st.pct >= 80) {
-      const heal = AutoGuard.healStorage?.();
-      if (heal?.healed) {
-        reparos++;
-        registrarLog("espaco-24h", st.pct + "%", heal.afterPct + "%", "limpeza automática de storage");
-      }
+      // Não apaga dados automaticamente por pressão de espaço: apenas registra alerta.
+      registrarLog("espaco-24h", st.pct + "%", "limpeza manual recomendada", "storage próximo do limite; dados preservados");
     }
     const agora = Date.now();
     if (agora - ultimoSnapshotEm > 10 * 60 * 1000) {
