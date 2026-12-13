@@ -42,4 +42,4 @@ for (const file of modulos) {
 }
 assert.ok((index.match(/split\(\/\\r\?\\n\/\)/g) || []).length >= 2, "Contagem de linhas deve usar quebras de linha reais");
 assert.equal((index.match(/split\(\/\\\\r\?\\\\n\/\)/g) || []).length, 0, "Não pode haver regex com barras duplicadas");
-console.log("OK: versão 7.13, 62 módulos, imports v84, inventários, MJS e contagem de linhas.");
+console.log("OK: versão 7.13, 63 módulos, imports v84, inventários, MJS e contagem de linhas.");
