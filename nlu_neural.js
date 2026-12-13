@@ -143,7 +143,9 @@ function registrarSucessoAposFalha(textoAtual, intencaoCerta) {
   if (ehRuidoOuTeclaSolta(falhaTxt)) return false;
   if (falhaTxt.toLowerCase() === String(textoAtual || "").trim().toLowerCase()) return false;
 
-  RedeNeural.reinforce(falhaTxt, intencaoCerta);
+  // Uma reformulação sugere uma amostra, mas não prova que ela está corretamente rotulada.
+  // Armazenamos para treinamento explícito; não alteramos pesos neurais nesta etapa.
+  if (!RedeNeural.registrarAmostra(falhaTxt, intencaoCerta)) return false;
   enviarParaNuvem({
     tipo: "aprendido",
     entrada: falhaTxt,
@@ -167,6 +169,29 @@ function parecePedidoInformacional(raw, tn) {
     /\b(historia de|significa|origem de|distancia|formula de|quantos episodios|membros d[oa])\b/.test(tn);
 }
 
+export function avaliarConfiancaPredicao(pred) {
+  const calibrated = pred?.calibrated === true;
+  const confidence = Number.isFinite(pred?.effectiveConfidence)
+    ? pred.effectiveConfidence
+    : pred?.confidence;
+  const top1 = Number.isFinite(pred?.top3?.[0]?.prob) ? pred.top3[0].prob : confidence;
+  const top2 = Number.isFinite(pred?.top3?.[1]?.prob) ? pred.top3[1].prob : NaN;
+  const margin = Number.isFinite(pred?.margin) ? pred.margin : top1 - top2;
+  const minConfidence = calibrated ? 0.78 : 0.85;
+  const minMargin = calibrated ? 0.12 : 0.18;
+
+  if (!Number.isFinite(confidence) || confidence < 0 || confidence > 1 || !Number.isFinite(margin) || margin < 0) {
+    return { accepted: false, reason: "invalid", confidence: null, margin: null, minConfidence, minMargin };
+  }
+  if (confidence < minConfidence) {
+    return { accepted: false, reason: "low-confidence", confidence, margin, minConfidence, minMargin };
+  }
+  if (margin < minMargin) {
+    return { accepted: false, reason: "ambiguous", confidence, margin, minConfidence, minMargin };
+  }
+  return { accepted: true, reason: "accepted", confidence, margin, minConfidence, minMargin };
+}
+
 function decidir(texto, ctx = {}) {
   const raw = String(texto || "").trim();
   if (!raw || raw.startsWith("/") || ehRuidoOuTeclaSolta(raw) || ctx.alvo) return null;
@@ -174,8 +199,8 @@ function decidir(texto, ctx = {}) {
   const tn = normBasico(raw);
   const palavras = tn.replace(/[^a-z0-9\s]/g, " ").trim().split(/\s+/).filter(Boolean);
   const pred = RedeNeural.predict(raw);
-  const conf = Number.isFinite(pred.effectiveConfidence) ? pred.effectiveConfidence : pred.confidence;
-  const limiarConfianca = pred.calibrated ? 0.78 : 0.85;
+  const gate = avaliarConfiancaPredicao(pred);
+  const conf = gate.confidence ?? pred.confidence;
   const intent = pred.intent;
   const serio = ctx.mood === "frustrado" || ctx.mood === "serio" || ctx.mood === "triste";
 
@@ -185,9 +210,9 @@ function decidir(texto, ctx = {}) {
   const localFato = Fatos?.responder?.(raw);
   if (localFato) return { intent: "pesquisa", confidence: 0.95, texto: localFato };
 
-  // Sem calibração vinculada aos pesos atuais, a BACH adota limiar mais conservador.
-  // A porcentagem bruta do softmax não é tratada como probabilidade calibrada.
-  if (!Number.isFinite(conf) || conf < limiarConfianca) return null;
+  // Classificação seletiva: além da confiança, a classe vencedora precisa se separar da segunda.
+  // Sem calibração vinculada aos pesos atuais, os limiares são ainda mais conservadores.
+  if (!gate.accepted) return null;
 
   switch (intent) {
     case "saudacao":
@@ -284,5 +309,6 @@ export const NLUNeural = {
   registrarSucessoAposFalha,
   enviarParaNuvem,
   comando,
-  getCloudUrl
+  getCloudUrl,
+  avaliarConfiancaPredicao
 };
