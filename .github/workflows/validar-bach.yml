@@ -34,6 +34,7 @@ jobs:
           node scripts/testar_pesquisa.mjs
           node scripts/testar_sabedoria_universal.mjs
           node scripts/testar_bach_cognition.mjs
+          node scripts/testar_memoria_contextual.mjs
 
       - name: Configurar Python
         uses: actions/setup-python@v5
