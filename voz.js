@@ -11,6 +11,7 @@ let fila = [];
 let sessaoId = 0;
 let vozEscolhida = null;
 let desbloqueado = false;
+let desbloqueioPendente = false;
 
 function limparParaFala(texto) {
   return String(texto || "")
@@ -46,17 +47,30 @@ if (typeof window !== "undefined" && "speechSynthesis" in window) {
 }
 
 function desbloquear() {
-  if (desbloqueado || typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  if (desbloqueado || desbloqueioPendente || typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  if (typeof SpeechSynthesisUtterance !== "function") return;
   try {
     escolherVoz();
     const u = new SpeechSynthesisUtterance(" ");
     u.volume = 0;
     u.rate = 1;
     u.lang = "pt-BR";
+    desbloqueioPendente = true;
+    let finalizado = false;
+    const finalizar = sucesso => {
+      if (finalizado) return;
+      finalizado = true;
+      desbloqueioPendente = false;
+      desbloqueado = Boolean(sucesso);
+    };
+    u.onend = () => finalizar(true);
+    u.onerror = () => finalizar(false);
     speechSynthesis.resume?.();
     speechSynthesis.speak(u);
-    desbloqueado = true;
-  } catch {}
+  } catch {
+    desbloqueioPendente = false;
+    desbloqueado = false;
+  }
 }
 
 function getRate() {
@@ -104,14 +118,15 @@ function quebrarEmTrechos(texto) {
     }
   }
   if (buf) out.push(buf);
-  return out.slice(0, 30);
+  return out.slice(0, 100);
 }
 
 function restaurarBotao() {
-  if (btnAtual) {
-    btnAtual.textContent = "🔊 Ouvir";
-    btnAtual = null;
-  }
+  if (!btnAtual) return;
+  try {
+    if (!("isConnected" in btnAtual) || btnAtual.isConnected) btnAtual.textContent = "🔊 Ouvir";
+  } catch {}
+  btnAtual = null;
 }
 
 function parar() {
@@ -125,47 +140,55 @@ function parar() {
 }
 
 function falarProximo(id) {
-  if (id !== sessaoId || !fila.length) {
-    if (id === sessaoId) {
-      falando = false;
-      restaurarBotao();
-    }
+  if (id !== sessaoId) return;
+  if (!fila.length) {
+    falando = false;
+    restaurarBotao();
+    return;
+  }
+  if (typeof SpeechSynthesisUtterance !== "function") {
+    fila = [];
+    falando = false;
+    restaurarBotao();
     return;
   }
 
   const trecho = fila.shift();
-  const u = new SpeechSynthesisUtterance(trecho);
-  const voz = vozEscolhida || escolherVoz();
-  if (voz) u.voice = voz;
-  u.lang = voz?.lang || "pt-BR";
-  u.rate = getRate();
-  u.pitch = 1.0;
-  u.volume = 1.0;
+  let u;
+  try {
+    u = new SpeechSynthesisUtterance(trecho);
+    const voz = vozEscolhida || escolherVoz();
+    if (voz) u.voice = voz;
+    u.lang = voz?.lang || "pt-BR";
+    u.rate = getRate();
+    u.pitch = 1.0;
+    u.volume = 1.0;
+  } catch {
+    falarProximo(id);
+    return;
+  }
 
-  u.onend = () => {
-    if (id !== sessaoId) return;
+  let finalizado = false;
+  const finalizarTrecho = () => {
+    if (finalizado || id !== sessaoId) return;
+    finalizado = true;
     falarProximo(id);
   };
-  u.onerror = () => {
-    if (id !== sessaoId) return;
-    if (fila.length) falarProximo(id);
-    else {
-      falando = false;
-      restaurarBotao();
-    }
-  };
+  // Alguns navegadores podem emitir mais de um evento de término.
+  // O guard evita pular frases e avançar duas vezes a fila.
+  u.onend = finalizarTrecho;
+  u.onerror = finalizarTrecho;
 
   try {
     speechSynthesis.resume?.();
     speechSynthesis.speak(u);
   } catch {
-    falando = false;
-    restaurarBotao();
+    finalizarTrecho();
   }
 }
 
 function ler(texto, btn = null) {
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) return false;
+  if (typeof window === "undefined" || !("speechSynthesis" in window) || typeof SpeechSynthesisUtterance !== "function") return false;
 
   if (falando && btn && btn === btnAtual) {
     parar();
@@ -208,4 +231,14 @@ function comando(raw) {
   return null;
 }
 
-export const Voz = { ler, parar, desbloquear, comando, getRate };
+function getStats() {
+  return Object.freeze({
+    falando,
+    queued: fila.length,
+    unlocked: desbloqueado,
+    unlocking: desbloqueioPendente,
+    voiceAvailable: Boolean(vozEscolhida || escolherVoz())
+  });
+}
+
+export const Voz = { ler, parar, desbloquear, comando, getRate, getStats };
