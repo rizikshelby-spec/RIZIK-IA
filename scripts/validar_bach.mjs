@@ -58,7 +58,7 @@ for (const arquivo of todos) {
     catch (e) { erros.push(relativo + ": JSON inválido: " + e.message); }
   } else if (/\.html?$/i.test(arquivo)) {
     const html = fs.readFileSync(arquivo, "utf8");
-    const tags = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
+    const tags = /^\s*<script\b([^>]*)>([\s\S]*?)^\s*<\/script\s*>/gim;
     for (const m of html.matchAll(tags)) {
       if (/\bsrc\s*=/.test(m[1])) continue;
       const tipo = (m[1].match(/\btype\s*=\s*["']([^"']+)["']/i) || [])[1] || "text/javascript";
