@@ -757,3 +757,50 @@ VALIDAÇÃO E LIMITES
 - O executor continua executando código em iframe no mesmo processo/aba do navegador. Timeout por timer não consegue interromper com garantia um loop síncrono que bloqueie a thread principal.
 - Não executar código desconhecido ou não confiável. Um runner realmente isolado requer backend/container com limites de CPU, memória, tempo, filesystem e rede.
 - A mudança de descrição não transforma o executor em ambiente seguro; apenas alinha a interface à implementação real.
+
+
+BACH AI — MEMÓRIA ESTRUTURADA, LIMITES E PROTEÇÃO DE DADOS
+Data: 13/12/2026
+
+PESQUISA TÉCNICA QUE ORIENTOU A ETAPA
+- MOSAIC (arXiv, maio de 2026) destaca estrutura, proveniência, recuperação eficiente e checagem de conflitos para reduzir acúmulo de contradições.
+- ProgMem (Findings of ACL/IJCNLP-AACL 2026) estuda memória baseada em eventos estruturados, atualização temporal e verificação de respostas contra evidências da conversa.
+- AutoMEM (ACL 2026) mostra que combinar acesso ao texto bruto com busca indexada e permitir recuperação por caminhos diferentes pode generalizar melhor entre tipos de tarefa.
+- Pesquisa publicada pela Springer em 17/06/2026 discute agendamento estruturado de memória em vez de anexar toda recuperação de forma plana.
+- A síntese DAIR.AI da semana de 30/11 a 06/12/2026 registra falhas de ciclos de autoevolução sem feedback verificado e aceitação pareada: ganhos aparentes podem ser ruído e alterações podem causar regressões.
+- As pesquisas servem como orientação arquitetural; não foram adicionados pesos, serviços ou chamadas para outras IAs. A implementação desta etapa é determinística e pertence ao motor da BACH.
+
+ARQUIVOS/MÓDULOS ALTERADOS
+1. brain.js
+- Adiciona limites explícitos para fatos (200), exemplos aprendidos (2.000), sinônimos (500), notas (500), tópicos (300), campos do perfil e tamanho dos valores.
+- Sanitiza dados legados do localStorage antes de disponibilizá-los ao motor, incluindo itens malformados, tipos inesperados, listas excessivas, datas/contadores inválidos e estados de sessão desconhecidos.
+- Rejeita e-mails, telefones brasileiros, CPFs, padrões de cartões, senhas, tokens e chaves de API em memória persistente, fatos, notas, tópicos, exemplos e campos da sessão.
+- Rejeita objetos arbitrários em remember(); aceita apenas texto limitado, números finitos e booleanos.
+- Registra proveniência simplificada para fatos (user_explicit/imported_backup/legacy), instante da última atualização e indicador de revisão quando um valor é substituído.
+- Expõe recallWithMetadata() sem alterar o formato retornado por recall().
+- Limita novas aprendizagens e descarta o item mais antigo quando o teto de exemplos é atingido.
+- Limita sinônimos, remove duplicatas em listas e valida idade em faixa plausível.
+- Limita importação de backup a 500.000 caracteres e filtra dados inválidos/sensíveis no processo de importação.
+- Busca na memória retorna lista vazia para consultas identificadas como dados sensíveis.
+
+2. scripts/testar_memoria.mjs (novo)
+- Simula localStorage/sessionStorage com conteúdo legado malformado e em excesso.
+- Testa saneamento de perfil, sessão, fatos, exemplos, notas, tópicos, sinônimos e favoritos.
+- Testa bloqueio de PII/credenciais, metadados de proveniência, revisão de fatos, importação de backup e limite máximo de tamanho.
+- Não usa dados pessoais reais; todos os casos são sintéticos.
+
+3. .github/workflows/validar-bach.yml
+- Executa o teste de memória em cada validação da branch principal/PR.
+
+LIMITES E CUIDADOS
+- A detecção de PII usa padrões determinísticos e pode ter falsos positivos ou deixar passar formatos incomuns. Ela não substitui classificação de privacidade abrangente.
+- A proveniência atual registra tipo de origem e timestamp; ainda não existe trilha completa de evidência ou grafo de entidades.
+- O armazenamento permanece local no navegador, não sincronizado entre dispositivos.
+- A importação segue sendo merge, não uma operação transacional com rollback automático em caso de falha de quota.
+- O teste automatizado precisa passar no CI. Mesmo com CI aprovado, falta validar manualmente migração de dados reais e UX no Safari/iPhone.
+- Não há treinamento de um novo LLM, Transformer, MoE ou pesos de fronteira nesta etapa; o ganho está em integridade e controle da memória existente.
+
+VALIDAÇÃO PENDENTE
+- Conferir o CI do novo commit e corrigir toda falha revelada.
+- Medir falsos positivos/falsos negativos da detecção de dados sensíveis com conjunto sintético independente.
+- Testar backup grande, storage cheio/corrompido e migração no navegador real.
