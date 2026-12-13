@@ -572,7 +572,31 @@ const limparMd = t => String(t || "")
   .replace(/^[\s)\]:–-]+/, "")
   .trim();
 
-const host = u => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return u; } };
+const host = u => { try { return new URL(u).hostname.toLowerCase().replace(/^www\./, ""); } catch { return String(u || ""); } };
+
+// Agrupa subdomínios e domínios de países para não contar páginas do mesmo
+// editor como fontes independentes (ex.: noticias.exemplo.com.br e www.exemplo.com.br).
+const SUFIXOS_COMPOSTOS = new Set(["com.br","org.br","gov.br","edu.br","net.br","co.uk","org.uk","ac.uk","com.au","net.au","org.au","co.nz","com.mx","com.ar","com.tr","co.jp","co.in"]);
+function dominioRegistravel(url) {
+  try {
+    const partes = new URL(url).hostname.toLowerCase().replace(/^www\./, "").split(".").filter(Boolean);
+    if (partes.length <= 2) return partes.join(".");
+    const dois = partes.slice(-2).join(".");
+    return SUFIXOS_COMPOSTOS.has(dois) ? partes.slice(-3).join(".") : dois;
+  } catch { return ""; }
+}
+
+function selecionarFontesDiversas(fontes = [], limite = 5) {
+  const escolhidas = [], vistos = new Set();
+  for (const fonte of fontes) {
+    const dominio = dominioRegistravel(fonte?.url);
+    if (!dominio || vistos.has(dominio)) continue;
+    vistos.add(dominio);
+    escolhidas.push(fonte);
+    if (escolhidas.length >= limite) break;
+  }
+  return escolhidas;
+}
 
 function decodeBase64Utf8Seguro(b64Raw) {
   let b64 = String(b64Raw || "").replace(/-/g, "+").replace(/_/g, "/").replace(/\s+/g, "");
@@ -1208,7 +1232,7 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
 
   const maxPaginas = 5;
   if (webFontes.length) {
-    const alvos = webFontes.slice(0, maxPaginas);
+    const alvos = selecionarFontesDiversas(webFontes, maxPaginas);
     progresso("📖 Lendo " + alvos.length + " página(s): " + alvos.map(f => f.dominio).join(", "));
     await Promise.allSettled(alvos.map(async f => {
       const fr = await readPage(f, qs, info.ehTutorial);
@@ -1278,4 +1302,4 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   };
 }
 
-export const Saber = { lerTexto, summarize, pesquisaProfunda, buscarConhecimento, isCode, compor, lerLink, urlsEm, web };
+export const Saber = { lerTexto, summarize, pesquisaProfunda, buscarConhecimento, isCode, compor, lerLink, urlsEm, web, dominioRegistravel, selecionarFontesDiversas };
