@@ -676,7 +676,7 @@ function ativo(isAdm) {
 
 async function comando(raw, isAdm, deps = {}) {
   const s = String(raw || "").trim();
-  const acaoEvolucao = s.replace(/^\\/evoluir\\s*/i, "").trim().toLowerCase();
+  const acaoEvolucao = s.toLowerCase().startsWith("/evoluir") ? s.slice("/evoluir".length).trim().toLowerCase() : "";
 
   if (limpezaPendente && isAdm) {
     if (acaoEvolucao === "confirmar-limpeza") return confirmarLimpezaErros();
@@ -687,7 +687,7 @@ async function comando(raw, isAdm, deps = {}) {
     if (acaoEvolucao === "limpar") {
       return { texto: "A limpeza ainda está pendente. Use `/evoluir confirmar-limpeza` ou `/evoluir cancelar-limpeza`." };
     }
-    if (/^\\/evoluir\\b/i.test(s) && !["status", "erros", "todos"].includes(acaoEvolucao)) {
+    if (s.toLowerCase().startsWith("/evoluir") && !["status", "erros", "todos"].includes(acaoEvolucao)) {
       return { texto: "Conclua ou cancele a solicitação de limpeza antes de iniciar outra ação de evolução." };
     }
   }
@@ -720,7 +720,7 @@ async function comando(raw, isAdm, deps = {}) {
   if (!/^\/evoluir\b/i.test(s)) return null;
   if (!isAdm) return { texto: "🔒 O comando `/evoluir` é exclusivo do modo administrador." };
 
-  const arg = s.replace(/^\/evoluir\s*/i, "").trim().toLowerCase();
+  const arg = acaoEvolucao;
   if (arg === "status") {
     const st = loadState();
     const { adm, fails, corrs } = coletarTodosErrosDoSistema();
