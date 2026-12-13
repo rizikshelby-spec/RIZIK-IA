@@ -458,7 +458,8 @@ const [
   loadMod("auto_reparo.js", "./auto_reparo.js?v=79"),
   loadMod("raciocinio_ia.js", "./raciocinio_ia.js?v=79"),
   loadMod("evolucao_adm.js", "./evolucao_adm.js?v=79", true),
-  loadMod("buscador_midia_github.js", "./buscador_midia_github.js?v=79", true)
+  loadMod("buscador_midia_github.js", "./buscador_midia_github.js?v=79", true),
+  loadMod("agente_cognitivo.js", "./agente_cognitivo.js?v=1", false)
 ]);
 
 const RizikBrain = mBrain.RizikBrain || { think: () => ({ handled: false }), learn: () => {}, remember: () => {}, recall: () => null, logTopic: () => {}, getRecentTopics: () => [], getProfile: () => ({}), getStats: () => ({ examples: 0, synonyms: 0, facts: 0, notes: 0 }), searchMemory: () => [], updateTone: () => ({ mood: "neutro", score: 0 }), getMood: () => ({ mood: "neutro", score: 0, humorAllowed: false }), getSessionState: () => ({}), updateSessionState: () => ({}), resetSessionState: () => {} };
@@ -1852,7 +1853,7 @@ function definirModoAdulto(ativo) {
 }
 
 async function pesquisaProfunda(q, fundo = true, salvarArquivo = false, optsExtra = {}) {
-  const planoCognitivo = AgenteCognitivo.plan(q, { history: historicoAtual || [] });
+  const planoCognitivo = AgenteCognitivo.plan(q, {});
   q = planoCognitivo.query || q;
   const temas = dividirTemas(q);
   if (temas.length > 1) { for (const t of temas) { if (cancelado) return; await pesquisaProfunda(t, fundo, salvarArquivo, optsExtra); } return; }
