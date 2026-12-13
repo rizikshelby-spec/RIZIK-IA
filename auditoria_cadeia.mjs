@@ -23,8 +23,11 @@ function lerSaida(answer) {
     const texto = answer.trim();
     return texto ? { ok: true, texto } : { ok: false, reason: "empty-output" };
   }
-  if (!answer || typeof answer !== "object" || Array.isArray(answer)) {
+  if (answer === null || answer === undefined) {
     return { ok: false, reason: "empty-output" };
+  }
+  if (typeof answer !== "object" || Array.isArray(answer)) {
+    return { ok: false, reason: "invalid-output" };
   }
   if (typeof answer.texto === "string") {
     const texto = answer.texto.trim();
