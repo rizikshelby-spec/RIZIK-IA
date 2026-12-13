@@ -1147,11 +1147,18 @@ function importarMemoriaSegura(d) {
       const city = textoMemoriaSeguro(d.profile.city, 45);
       const profession = textoMemoriaSeguro(d.profile.profession, 80);
       const workShift = textoMemoriaSeguro(d.profile.workShift, 80);
-      if (city) data.profile.city = city;
-      if (profession) data.profile.profession = profession;
-      if (workShift) data.profile.workShift = workShift;
-      if (Number.isInteger(d.profile.age) && d.profile.age >= 1 && d.profile.age <= 120) data.profile.age = d.profile.age;
-      Object.assign(data.profile.favorites, limparObjPlano(d.profile.favorites, 80, 20, true));
+      // Importação de backup pode preencher lacunas, mas não sobrescreve perfil já presente
+      // neste aparelho: o arquivo importado pode estar desatualizado ou vir de outra sessão.
+      if (city && !data.profile.city) data.profile.city = city;
+      if (profession && !data.profile.profession) data.profile.profession = profession;
+      if (workShift && !data.profile.workShift) data.profile.workShift = workShift;
+      if (!data.profile.age && Number.isInteger(d.profile.age) && d.profile.age >= 1 && d.profile.age <= 120) {
+        data.profile.age = d.profile.age;
+      }
+      const favoritosImportados = limparObjPlano(d.profile.favorites, 80, 20, true);
+      for (const [categoria, favorito] of Object.entries(favoritosImportados)) {
+        if (!Object.hasOwn(data.profile.favorites, categoria)) data.profile.favorites[categoria] = favorito;
+      }
     }
     return true;
   });
