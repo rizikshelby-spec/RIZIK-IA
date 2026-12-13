@@ -21,6 +21,7 @@ function queryVector(value,data){
  const norm=Math.sqrt([...raw.values()].reduce((s,v)=>s+v*v,0));if(norm)for(const [k,v] of raw)raw.set(k,v/norm);return raw;
 }
 let indexPromise=null;
+const embeddingCache=new WeakMap();
 async function load(options={}){
  const url=new URL(options.indexUrl||"./rag/index.json",document.baseURI);
  if(!indexPromise||options.reload)indexPromise=fetch(url,{cache:options.reload?"no-store":"default"}).then(r=>{if(!r.ok)throw new Error("Índice de conhecimento BACH não encontrado.");return r.json();}).then(data=>{
@@ -38,21 +39,42 @@ async function load(options={}){
    data.vectorizer==="word-char-ngram-fnv1a-tfidf-v1"&&validEmbedding&&Array.isArray(data.documents)&&
    data.documents.every(doc=>Array.isArray(doc.neural_vector)&&
     (doc.neural_vector.length===0||(doc.neural_vector.length===dim&&doc.neural_vector.every(value=>Number.isFinite(value)))));
-  if((!validV1&&!validV2&&!validV3)||!Array.isArray(data.documents))throw new Error("Formato do índice RAG incompatível ou embeddings com dimensões inválidas.");return data;
+  const compact=!!model&&model.algorithm==="bach-skipgram-negative-sampling-v1"&&model.encoding==="int8-base64"&&
+   Number(model.scale)===127&&Number.isInteger(dim)&&dim>0&&dim<=512&&
+   Array.isArray(model.vocabulary)&&model.vocabulary.length>=3&&
+   new Set(model.vocabulary).size===model.vocabulary.length&&
+   model.vocabulary.every(word=>typeof word==="string"&&word.length>0)&&typeof model.vectors_base64==="string";
+  const validV4=data.schema_version===4&&data.algorithm==="bm25-neural-compact-v1"&&
+   data.vectorizer==="word-char-ngram-fnv1a-tfidf-v1"&&compact&&Array.isArray(data.documents)&&
+   data.documents.every(doc=>Array.isArray(doc.neural_vector)&&
+    (doc.neural_vector.length===0||(doc.neural_vector.length===dim&&doc.neural_vector.every(value=>Number.isInteger(value)&&value>=-127&&value<=127))));
+  if((!validV1&&!validV2&&!validV3&&!validV4)||!Array.isArray(data.documents))throw new Error("Formato do índice RAG incompatível ou embeddings com dimensões inválidas.");
+  if(validV4){try{decodeCompactEmbeddings(model);}catch{throw new Error("Matriz compacta de embeddings inválida.");}}
+  return data;
  }).catch(err=>{indexPromise=null;throw err;});
  return indexPromise;
 }
+function decodeCompactEmbeddings(model){
+ let cached=embeddingCache.get(model);if(cached)return cached;
+ const binary=atob(model.vectors_base64),bytes=new Uint8Array(binary.length);
+ for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+ const values=new Int8Array(bytes.buffer),expected=model.vocabulary.length*Number(model.dimension);
+ if(values.length!==expected)throw new Error("Tamanho da matriz compacta incompatível.");
+ cached={values,dimension:Number(model.dimension),scale:Number(model.scale)||127};
+ embeddingCache.set(model,cached);return cached;
+}
 function neuralQueryVector(query,model){
- if(!model||!Array.isArray(model.vocabulary)||!Array.isArray(model.vectors))return null;
+ if(!model||!Array.isArray(model.vocabulary))return null;
  const stoi=new Map(model.vocabulary.map((word,i)=>[word,i]));
  const ids=tokens(query).map(t=>stoi.get(t)).filter(i=>i!==undefined&&i>=2);
  if(!ids.length)return null;
  const dim=Number(model.dimension),out=new Array(dim).fill(0);
- for(const id of ids){
-  const row=model.vectors[id];
-  if(!Array.isArray(row)||row.length!==dim)continue;
-  for(let j=0;j<dim;j++)out[j]+=Number(row[j])||0;
- }
+ if(Array.isArray(model.vectors)){
+  for(const id of ids){const row=model.vectors[id];if(!Array.isArray(row)||row.length!==dim)continue;for(let j=0;j<dim;j++)out[j]+=Number(row[j])||0;}
+ }else if(model.encoding==="int8-base64"){
+  const packed=decodeCompactEmbeddings(model);
+  for(const id of ids)for(let j=0;j<dim;j++)out[j]+=packed.values[id*dim+j]/packed.scale;
+ }else return null;
  for(let j=0;j<dim;j++)out[j]/=ids.length;
  const norm=Math.sqrt(out.reduce((sum,v)=>sum+v*v,0));
  return norm?out.map(v=>v/norm):null;
@@ -66,11 +88,11 @@ function searchIndex(data,query,options={}){
   let bm25=0;
   for(const term of unique){const f=freq.get(term)||0;if(!f)continue;const n=Number(df[term])||0,idf=Math.log(1+(N-n+0.5)/(n+0.5));bm25+=idf*(f*(k1+1))/(f+k1*(1-b+b*(Number(doc.length)||1)/avg));}
   let cosine=0;if(qVector&&doc.vector)for(const [key,value] of qVector)cosine+=value*(Number(doc.vector[key])||0);
-  let neural=0;if(nVector&&Array.isArray(doc.neural_vector))for(let i=0;i<Math.min(nVector.length,doc.neural_vector.length);i++)neural+=nVector[i]*(Number(doc.neural_vector[i])||0);
+  let neural=0;if(nVector&&Array.isArray(doc.neural_vector)){const scale=data.schema_version===4?127:1;for(let i=0;i<Math.min(nVector.length,doc.neural_vector.length);i++)neural+=nVector[i]*((Number(doc.neural_vector[i])||0)/scale);}
   if(bm25>0||cosine>0||neural>0)results.push({bm25,cosine,neural,doc});
  }
  const maxBM25=Math.max(0,...results.map(x=>x.bm25));
- const score=x=>data.schema_version===3?0.50*x.neural+0.25*x.cosine+0.25*(maxBM25?x.bm25/maxBM25:0):data.schema_version===2?0.58*x.cosine+0.42*(maxBM25?x.bm25/maxBM25:0):x.bm25;
+ const score=x=>(data.schema_version===3||data.schema_version===4)?0.50*x.neural+0.25*x.cosine+0.25*(maxBM25?x.bm25/maxBM25:0):data.schema_version===2?0.58*x.cosine+0.42*(maxBM25?x.bm25/maxBM25:0):x.bm25;
  results.sort((a,b)=>score(b)-score(a));
  return results.slice(0,Math.max(1,Math.min(10,Number(options.limit)||5))).map(x=>({
   score:Number(score(x).toFixed(5)),lexicalScore:Number(x.bm25.toFixed(5)),vectorScore:Number(x.cosine.toFixed(5)),neuralScore:Number(x.neural.toFixed(5)),
