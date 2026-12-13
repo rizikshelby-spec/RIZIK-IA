@@ -2058,3 +2058,37 @@ VALIDAÇÃO E LIMITES
 - O CI do commit que contém esta mudança precisa passar em Node 24 e 26.
 - A regra usa timestamp do backup quando disponível. Backups antigos sem timestamp continuam tratados de forma conservadora: não substituem notas locais e podem não atualizar notas importadas.
 - O limite de 500 continua sendo FIFO para novas notas explicitamente registradas pelo próprio usuário; a prioridade descrita aqui protege notas locais especificamente durante importação de backup.
+
+
+BACH AI — FORMATAÇÃO ÚNICA E ALERTAS CONSISTENTES EM TODO O RAG
+Data: 13/12/2026
+
+RISCO IDENTIFICADO
+- O comando /rag passava pelo formatador que mostrava provenance, offsets, data de armazenamento, aviso de amostragem e alerta heurístico de prompt injection.
+- A recuperação automática de arquivos no fluxo principal do chat usava um segundo formatador simplificado: omitia a origem/posição, o alerta de instrução não confiável e a ressalva sobre validade temporal.
+- Portanto, a mesma evidência podia parecer mais confiável no caminho automático do que quando o usuário digitava /rag explicitamente.
+
+ARQUIVOS ALTERADOS
+1. arquivos.js
+- Criada e exportada formatarResultadosRAG(hits, opcoes).
+- Um único formatador é agora responsável por origem/ID do arquivo, faixa de caracteres, data de armazenamento local, rótulo "relevância lexical", trecho limitado, aviso de amostragem e aviso de conteúdo parecido com instrução dirigida à IA.
+- A saída sempre explica que a data é apenas de armazenamento local e não comprova autoria, publicação, atualização ou validade no tempo; score lexical também não comprova veracidade.
+- Sanitiza rótulos de pasta/arquivo/ID, remove caracteres de controle e marcadores que poderiam injetar HTML/Markdown na referência.
+- Corrigida uma regressão introduzida na primeira versão do formatador: escapes duplicados foram convertidos para escapes JavaScript reais, para regex de limpeza e quebras de linha.
+- /rag utiliza o formatador compartilhado.
+
+2. index.html
+- Recuperação automática do RAG agora chama Arquivos.formatarResultadosRAG(ragHits).
+- Se o módulo não oferecer o formatador (fallback degradado), a saída mantém o alerta de que documentos são dados não confiáveis e que data de armazenamento não comprova atualidade.
+
+3. scripts/testar_avaliacao_rag.mjs
+- Verifica saída com quebras de linha reais, referência, faixa, data de armazenamento, score lexical, amostragem e alerta de prompt injection.
+- Verifica que nome de arquivo com tags HTML é sanitizado na referência.
+- Verifica estaticamente que o caminho automático do index.html usa o formatador compartilhado e preserva aviso de segurança no fallback.
+- Mantém testes de ranking BM25, precisão/recall, MRR/nDCG, documentos longos, offsets, classes de relevância e erros do recuperador.
+
+VALIDAÇÃO E LIMITES
+- A etapa precisa passar novamente no CI Node 24 e 26 para o HEAD que inclui todos os arquivos acima.
+- O detector de prompt injection é heurístico; não é um sandbox, nem uma autorização de execução.
+- A data de armazenamento local não é data da fonte. A BACH ainda precisa de política de validade temporal, versão da fonte e comparação de evidências conflitantes para afirmar atualidade.
+- A relevância lexical BM25 não mede se a resposta final está apoiada corretamente no trecho. Essa avaliação de fidelidade/citação continua como etapa futura.
