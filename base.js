@@ -1,5 +1,5 @@
 /* BACH AI 7.13 — base de dados, backup completo e exportador .txt alinhado (ADM Blindado).
- * Exporta memórias, conversas, arquivos e o código de todos os 63 módulos.
+ * Exporta memórias, conversas, arquivos e o código de todos os 64 módulos.
  * Segurança: chaves secretas, hashes ADM e configurações sensíveis nunca são exportadas
  * nem podem ser sobrescritas na importação; proteção contra Prototype Pollution.
  */
@@ -20,6 +20,7 @@ export const ARQUIVOS = [
   ["rede_neural.js", "Rede Neural MLP própria (384->64->12) com backpropagation e pesos da nuvem"],
   ["neural_core.mjs", "Núcleo compartilhado de vetorização, normalização e classes da rede neural"],
   ["calibracao_neural.mjs", "Temperature scaling e métricas ECE/Brier para confiança da MLP própria"],
+  ["avaliacao_rag.mjs", "Avaliação offline RAG: Recall@k, Precision@k, MRR e nDCG"],
   ["dataset_intencoes.mjs", "Dataset curado de intenções para treino e inferência da rede neural"],
   ["aprendizado.js", "Aprendizado e atualização de exemplos da BACH"],
   ["nlu_neural.js", "Roteamento neural, autoaprendizado por reformulação e sincronização com Cloudflare D1"],
