@@ -977,6 +977,30 @@ function escolher(c, qs, pedeLista, n = 12, ehAtual = false, ehComparacao = fals
   return { sel, total: c.length };
 }
 
+function contarFontesIndependentes(fontes = []) {
+  const dominios = new Set();
+  for (const f of fontes) {
+    const url = urlPublicaSegura(f?.url);
+    if (!url) continue;
+    try {
+      const dominio = new URL(url).hostname.toLowerCase().replace(/^www\./, "");
+      // Só conta páginas que realmente contribuíram com conteúdo, não links vazios.
+      if (Array.isArray(f.frases) && f.frases.some(x => String(x || "").trim().length >= 35)) {
+        dominios.add(dominio);
+      }
+    } catch {}
+  }
+  return dominios.size;
+}
+
+function ajustarConfiancaPorFontes(confiancaOriginal, fontes = []) {
+  const quantidade = contarFontesIndependentes(fontes);
+  // A confiança não pode ser alta só porque uma única página parece relevante.
+  if (quantidade >= 3 && confiancaOriginal === "alta") return "alta";
+  if (quantidade >= 2 && confiancaOriginal !== "baixa") return "média";
+  return "baixa";
+}
+
 function compor(q, fontes, n = 12, permiteAdulto = false, ehAtual = false, anoAtual = "", excluirFrases = [], completo = true, ehComparacao = false, ehPessoa = false, opcoesExtra = {}) {
   const qk = kwAssunto(q);
   const qs = new Set((qk.length ? qk : kw(q)).map(radical).filter(Boolean));
@@ -1234,8 +1258,8 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
       ).join("\n\n");
     return {
       texto: textoLinks,
-      conf: "média",
-      fontes: topLinks.map(f => ({ titulo: f.dominio, url: f.url }))
+      conf: new Set(topLinks.map(f => f.dominio).filter(Boolean)).size >= 2 ? "média" : "baixa",
+      fontes: topLinks.map(f => ({ titulo: f.tituloLink || f.dominio, url: f.url }))
     };
   }
 
@@ -1244,8 +1268,8 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
       return {
         texto: "Esses já são os principais detalhes em português disponíveis nas fontes sobre **" + assunto + "**.\n\n" +
           webFontes.slice(0, 4).map((f, i) => (i + 1) + ". [" + f.tituloLink + "](" + f.url + ")").join("\n"),
-        conf: "média",
-        fontes: webFontes.slice(0, 4).map(f => ({ titulo: f.dominio || f.nome, url: f.url }))
+        conf: new Set(webFontes.slice(0, 4).map(f => f.dominio).filter(Boolean)).size >= 2 ? "média" : "baixa",
+        fontes: webFontes.slice(0, 4).map(f => ({ titulo: f.tituloLink || f.dominio || f.nome, url: f.url }))
       };
     }
     throw new Error("irrelevante");
@@ -1254,10 +1278,11 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   const guardou = r.conf !== "baixa" && !info.ehAtualidade && !info.ehOpiniao && !opts.aprofundar;
   if (guardou) saveKB({ q: assunto, resumo: r.texto, at: Date.now() });
 
+  const confiancaVerificada = ajustarConfiancaPorFontes(r.conf, fontes);
   return {
     texto: r.texto,
-    conf: r.conf,
-    fontes: (r.fontesLinkadas || []).map(f => ({ titulo: f.dominio, url: f.url }))
+    conf: confiancaVerificada,
+    fontes: (r.fontesLinkadas || []).map(f => ({ titulo: f.titulo || f.dominio, url: f.url }))
   };
 }
 
