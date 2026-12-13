@@ -17,5 +17,5 @@ assert.match(bloco, /Não fale senhas, tokens ou dados sensíveis/i);
 assert.match(bloco, /toque novamente no botão/i);
 assert.doesNotMatch(bloco, /localStorage\.setItem|sessionStorage\.setItem/,
   "O consentimento de voz permanece apenas em memória nesta sessão.");
-assert.ok(bloco.includes("reconhecimento_voz.mjs?v=84"));
+assert.ok(index.includes('loadMod("reconhecimento_voz.mjs", "./reconhecimento_voz.mjs?v=84")'));
 console.log("OK: aviso de processamento remoto, segundo toque explícito e consentimento não persistente do microfone.");
