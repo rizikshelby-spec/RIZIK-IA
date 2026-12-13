@@ -2,14 +2,14 @@
 Versão do plano: 1.0 — 13/12/2026
 
 ## Princípio
-A BACH continua sendo o produto e a identidade principal. Não declarar que a MLP atual é um LLM/Transformer. O motor presente no repositório é uma MLP de classificação de intenções (256 entradas, 48 unidades ocultas, 12 classes), complementada por regras, módulos, memória e pesquisa.
+A BACH continua sendo o produto e a identidade principal. Não declarar que a MLP atual é um LLM/Transformer. O motor presente no repositório é uma MLP de classificação de intenções (384 entradas, 64 unidades ocultas, 12 classes), com vetor de características compartilhado entre navegador e treinador, complementada por regras, módulos, memória e pesquisa.
 
 ## As 12 camadas e o estado real
 
 | Camada | Objetivo | Implementação/limite atual |
 |---|---|---|
 | 1. Dados e curadoria | Dados diversos, limpos, deduplicados, licenciados e avaliados | Dataset pequeno de intenções. Novo módulo permite exemplos locais revisáveis; ainda não há corpus de pré-treino em escala. |
-| 2. Arquitetura | Tokenização, embeddings, Transformer/atenção, parâmetros | MLP hash de palavras/bigramas/trigramas; não é Transformer nem tokenizer subword. Transformer é fase separada, com benchmark e hardware. |
+| 2. Arquitetura | Tokenização, embeddings, Transformer/atenção, parâmetros | MLP hash de palavras/bigramas/trigramas com encoder compartilhado em neural_core.mjs; não é Transformer nem tokenizer subword. Transformer é fase separada, com benchmark e hardware. |
 | 3. Pré-treinamento | Prever próximo token em grandes corpora | Não implementado. Requer corpus autorizado, tokenizer, modelo autoregressivo, GPUs e avaliação. |
 | 4. SFT | Aprender formato de conversa com pares instrução/resposta | Não implementado no modelo. Começar com demonstrações curadas e divisão treino/validação/teste. |
 | 5. Preferências/RLHF | Comparar respostas e otimizar preferências | Não implementado. Primeiro coletar preferências explícitas; feedback binário não é RLHF. |
@@ -88,3 +88,28 @@ Aumentar exemplos, parâmetros de uma MLP ou arquivos JS não equivale a pré-tr
 - Common Crawl data formats and access: https://www.commoncrawl.org/get-started
 - Hugging Face TRL: https://huggingface.co/docs/trl/main/index
 - NIST Generative AI Profile: https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-generative-artificial-intelligence
+
+
+## Auditoria profunda — treinamento e compatibilidade da rede (13/12/2026)
+### Falha crítica encontrada e corrigida
+O treinador antigo gerava pesos de dimensão 256 → 48 → 12, mas rede_neural.js carregava somente vetores 384 → 64 → 12. Portanto, os pesos gerados na nuvem não eram compatíveis com a inferência do navegador e eram rejeitados pelo carregador. Também havia duas implementações diferentes de normalização/vetorização, o que poderia fazer o mesmo texto virar vetores diferentes entre treino e uso.
+
+### Correções
+- Criado neural_core.mjs com as dimensões 384 → 64 → 12, normalização, hashing, trigramas, bigramas e tokenização por palavras compartilhados pelo navegador e pelo Node.
+- rede_neural.js importa o núcleo comum e valida o identificador featureSpec do payload.
+- treinar_neural.mjs usa o mesmo núcleo e produz pesos com dimensões compatíveis.
+- Treino, validação e teste são separados por classe; o conjunto de validação seleciona o melhor checkpoint e o teste só mede a versão final.
+- O holdout de validação/teste é persistido em dataset_holdout.json e fica fora do dataset_neural.json usado para treinar em execuções futuras.
+- Early stopping com paciência configurada evita continuar treinando indefinidamente sem melhora de validação.
+- relatorio_treinamento.json registra arquitetura, amostras, losses, acurácias, métricas por classe, hash do dataset e época escolhida.
+- A métrica acc no payload é a acurácia do teste independente (compatibilidade com o carregador atual); trainAcc e validationAcc ficam em campos separados.
+- O treinamento local no navegador identifica a própria métrica como treino local e invalida métricas antigas de holdout após alterar pesos.
+
+### Limites das métricas
+O dataset atual tem poucas amostras por intenção e o holdout inicial é pequeno. A métrica de teste é mais honesta que medir nos próprios dados de treino, mas ainda tem alta incerteza e não representa avaliação ampla de linguagem. A expansão do dataset precisa incluir mais exemplos independentes por classe e avaliação fora da distribuição.
+
+### Automatização
+- O workflow de treinamento executa em alterações de código/treino e continua agendado/manual.
+- Commits gerados apenas com pesos/datasets/relatório não disparam outro treino, evitando ciclo de commits.
+- O CI testa o núcleo comum, as divisões sem vazamento e o aprendizado curado.
+
