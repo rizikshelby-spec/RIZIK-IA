@@ -59,6 +59,13 @@ assert.equal(insuficiente.reason, "insufficient_validation_samples");
 const classeAusente = calibrarTemperatura(validacao.filter(x => x[1] === "saudacao"), obterLogits, classes);
 assert.equal(classeAusente.fitted, false);
 assert.equal(classeAusente.reason, "missing_validation_classes");
+const coberturaDesigual = [
+  ...validacao.filter(x => x[1] === "saudacao"),
+  ...validacao.filter(x => x[1] === "pesquisa").slice(0, 1)
+];
+const amostraInsuficientePorClasse = calibrarTemperatura(coberturaDesigual, obterLogits, classes);
+assert.equal(amostraInsuficientePorClasse.fitted, false);
+assert.equal(amostraInsuficientePorClasse.reason, "insufficient_per_class_validation_samples");
 assert.throws(() => calibrarTemperatura(validacao, obterLogits, ["duplicada", "duplicada"]), /únicos/);
 assert.equal(medirCalibracao([], obterLogits, classes).samples, 0);
 
