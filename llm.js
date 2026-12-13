@@ -1,7 +1,7 @@
 /* BACH AI — Gerenciador do motor generativo próprio.
  * Geração em Web Worker para preservar a interface; sem chamadas a outros modelos.
  */
-import { BACHRuntime } from "./bach_runtime.js?v=3";
+import { BACHRuntime } from "./bach_runtime.js?v=4";
 const K_ENGINE="bach_engine_prefs_v1";
 const DEFAULT_CFG={provider:"bach-nativa",key:"",url:"",model:"BACHGPT-ONNX",reasoningDepth:"normal"};
 let modelReady=false,worker=null,sequence=0;
@@ -20,10 +20,11 @@ function label(){const c=loadPrefs();return "BACHGPT próprio ("+(modelReady?"ca
 function getWorker(){
  if(typeof Worker==="undefined")return null;
  if(worker)return worker;
- worker=new Worker(new URL("./bach_worker.js?v=3",import.meta.url),{type:"module"});
+ worker=new Worker(new URL("./bach_worker.js?v=4",import.meta.url),{type:"module"});
  worker.onmessage=event=>{
   const msg=event.data||{},job=pending.get(msg.id);if(!job)return;
   if(msg.kind==="token"){job.onToken?.(msg.token);return;}
+  if(msg.kind==="metrics"){job.onMetrics?.(msg.metrics);return;}
   pending.delete(msg.id);
   if(msg.kind==="error"){job.reject(new Error(msg.error||"Falha no motor BACH."));return;}
   modelReady=true;job.resolve(msg.kind==="done"?msg.text:msg.manifest);
@@ -38,8 +39,8 @@ function request(kind,payload={}){
  const w=getWorker();if(!w)return null;
  const id=++sequence;
  return new Promise((resolve,reject)=>{
-  pending.set(id,{resolve,reject,onToken:payload.onToken});
-  const options={...(payload.options||{})};delete options.onToken;delete options.signal;
+  pending.set(id,{resolve,reject,onToken:payload.onToken,onMetrics:payload.onMetrics});
+  const options={...(payload.options||{})};delete options.onToken;delete options.onMetrics;delete options.signal;
   w.postMessage({id,kind,prompt:payload.prompt,options});
  });
 }
@@ -49,10 +50,10 @@ async function generate(prompt,options={}){
   maxNewTokens:options.maxNewTokens||options.max_tokens||96,
   temperature:options.temperature??(cfg.reasoningDepth==="rapido"?0.65:0.8),
   topK:options.topK||40,baseUrl:options.baseUrl
- },onToken:options.onToken};
+ },onToken:options.onToken,onMetrics:options.onMetrics};
  const task=request("generate",payload);
  if(task)return task;
- const result=await BACHRuntime.generate(payload.prompt,{...payload.options,onToken:payload.onToken});
+ const result=await BACHRuntime.generate(payload.prompt,{...payload.options,onToken:payload.onToken,onMetrics:payload.onMetrics});
  modelReady=true;return result;
 }
 async function loadModel(options={}){
@@ -60,4 +61,5 @@ async function loadModel(options={}){
  if(task)return task;
  const result=await BACHRuntime.load(options);modelReady=true;return result.manifest;
 }
-export const LLM={getConfig,hasModel,label,generate,loadModel,savePrefs};
+function performanceStatus(){return BACHRuntime.status();}
+export const LLM={getConfig,hasModel,label,generate,loadModel,savePrefs,performanceStatus};
