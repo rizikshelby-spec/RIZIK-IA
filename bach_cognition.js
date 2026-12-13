@@ -13,7 +13,7 @@ function buildPrompt(question, hits, history=[], memory="") {
   "["+(i+1)+"] "+h.text+"\nFonte: "+(h.source.title||"Sem título")+
   "; autor: "+(h.source.author||"não informado")+
   "; licença: "+(h.source.license||"não informada")+
-  "; arquivo: "+(h.source.path||"não informado")
+  "; arquivo: "+(h.source.path||"não informado")+"; URL: "+(h.source.url||"não informada")+"; licença: "+(h.source.licenseUrl||"URL de licença não registrada")
  ).join("\n\n"):"Nenhum trecho da biblioteca local foi recuperado.";
  return [
   "Você é BACH, um modelo de linguagem local. Responda em português claro.",
@@ -32,7 +32,7 @@ function sourceFooter(hits){
  if(!hits.length)return "";
  const unique=[];
  for(const h of hits){const s=h.source||{},key=[s.id,s.path,s.chunk].join("|");if(unique.some(x=>x.key===key))continue;
-  unique.push({key,label:(s.title||"Fonte sem título")+" — "+(s.author||"autor não informado")+" ("+(s.path||"arquivo não informado")+")"});
+  unique.push({key,label:(s.title||"Fonte sem título")+" — "+(s.author||"autor não informado")+" ("+(s.path||"arquivo não informado")+")"+(s.url?" — "+s.url:"")+(s.licenseUrl?" — licença: "+s.licenseUrl:"")});
  }
  return "\n\n**Fontes consultadas na biblioteca local:**\n"+unique.map((x,i)=>"["+(i+1)+"] "+x.label).join("\n");
 }
