@@ -155,3 +155,9 @@ A base foi ampliada para 282 exemplos de treino e holdout independente de 72 exe
 ### Correção após primeira execução do CI
 - O CI apontou referências remanescentes `?v=78` em `mente.js`, importando `saber.js` e `conhecimento.js` com identidade ESM diferente da interface.
 - Ambos os imports foram alinhados a `?v=84`; o validador global permanece responsável por impedir divergências futuras.
+
+
+## Testes estáticos de segurança — 13/12/2026
+- Adicionado `scripts/testar_seguranca_estatica.mjs` para proteger o caminho de renderização de mensagens, validação de links, atributos de sandbox e validação da origem/ID das mensagens do iframe.
+- O teste também reporta como alertas conhecidos a CSP principal com `unsafe-inline`/`unsafe-eval` e o carregamento de Tesseract por CDN sem SRI explícito. Esses pontos não são declarados corrigidos: exigem migração separada e testes reais do executor e da interface.
+- O CI executa o teste junto à validação sintática, teste de curadoria e teste da rede neural.
