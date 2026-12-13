@@ -19,6 +19,8 @@ export function criarControladorReconhecimentoVoz(opcoes = {}) {
   let estado = "idle";
   let ultimoErro = null;
   let ultimoTexto = "";
+  let timerEncerramento = null;
+  const TIMEOUT_ENCERRAMENTO_MS = 2500;
 
   function publicar(extra = {}) {
     notificar(onState, {
@@ -36,6 +38,8 @@ export function criarControladorReconhecimentoVoz(opcoes = {}) {
 
   function finalizar(id, instancia, motivo = "ended") {
     if (!ehSessao(id, instancia)) return false;
+    if (timerEncerramento !== null) clearTimeout(timerEncerramento);
+    timerEncerramento = null;
     atual = null;
     estado = "idle";
     publicar({ reason: motivo });
@@ -112,6 +116,9 @@ export function criarControladorReconhecimentoVoz(opcoes = {}) {
         };
         estado = "error";
         publicar({ reason: "recognition-error" });
+        // Libera a sessão mesmo se o navegador não emitir onend após onerror.
+        finalizar(id, instancia, "recognition-error");
+        try { instancia.abort?.(); } catch {}
       };
 
       instancia.onend = () => finalizar(id, instancia, "ended");
@@ -139,6 +146,8 @@ export function criarControladorReconhecimentoVoz(opcoes = {}) {
     try {
       if (typeof instancia.stop === "function") {
         instancia.stop();
+        if (timerEncerramento !== null) clearTimeout(timerEncerramento);
+        timerEncerramento = setTimeout(() => finalizar(id, instancia, "stop-timeout"), TIMEOUT_ENCERRAMENTO_MS);
         return true;
       }
       finalizar(id, instancia, "stop-unavailable");
@@ -159,6 +168,8 @@ export function criarControladorReconhecimentoVoz(opcoes = {}) {
     try {
       if (typeof instancia.abort === "function") {
         instancia.abort();
+        if (timerEncerramento !== null) clearTimeout(timerEncerramento);
+        timerEncerramento = setTimeout(() => finalizar(id, instancia, "abort-timeout"), TIMEOUT_ENCERRAMENTO_MS);
         return true;
       }
       return stop();
@@ -179,6 +190,8 @@ export function criarControladorReconhecimentoVoz(opcoes = {}) {
     const instancia = atual;
     const id = sessao;
     sessao++;
+    if (timerEncerramento !== null) clearTimeout(timerEncerramento);
+    timerEncerramento = null;
     atual = null;
     estado = "idle";
     if (instancia) {
