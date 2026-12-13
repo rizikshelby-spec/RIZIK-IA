@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { SabedoriaUniversal } from "../sabedoria_universal.js";
+import { Prog } from "../programacao.js";
 
 const greeting = "Olá, BACH! Este é um teste automático da conversa. Responda com uma frase curta.";
 assert.equal(SabedoriaUniversal.handle(greeting), null, "Uma saudação com pontuação não pode virar lista de assuntos.");
@@ -14,3 +15,9 @@ const conjunctionList = SabedoriaUniversal.handle("carros, motos e aviões");
 assert.ok(conjunctionList?.texto.includes("vários assuntos"), "Uma lista explícita com conjunção deve ser detectada.");
 
 console.log("SabedoriaUniversal: saudações simples e listas explícitas aprovadas.");
+
+const genericGreetingReply = Prog.desconhecido(greeting, {});
+assert.ok(!/Você tem razão/.test(genericGreetingReply), "Uma saudação não pode acionar pedido de desculpas por falha.");
+
+const explicitComplaint = Prog.desconhecido("BACH, você não entendeu o que eu perguntei", {});
+assert.ok(/Você tem razão/.test(explicitComplaint), "Uma reclamação explícita sobre compreensão deve acionar a recuperação.");
