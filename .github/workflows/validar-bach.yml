@@ -33,3 +33,4 @@ jobs:
           node scripts/testar_planning.mjs
           node scripts/testar_raciocinio.mjs
           node scripts/testar_roteamento.mjs
+          node scripts/testar_memoria.mjs
