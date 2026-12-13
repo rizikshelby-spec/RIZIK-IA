@@ -1,18 +1,18 @@
-/* BACH AI 7.9 — Orquestrador Central dos Departamentos, Modos & Watchdog AutoGuard
- * Todos os imports alinhados em ?v=78, incluindo #50 auto_reparo.js e #51 raciocinio_ia.js.
+/* BACH AI 7.10 — Orquestrador Central dos Departamentos, Modos & Watchdog AutoGuard
+ * Todos os imports alinhados em ?v=80, incluindo #50 auto_reparo.js e #51 raciocinio_ia.js.
  */
 
-import { AutoGuard } from "./autoguard.js?v=78";
-import { Intelligence } from "./intelligence.js?v=78";
-import { Personality } from "./personality.js?v=78";
-import { Creativity } from "./creativity.js?v=78";
-import { Planning } from "./planning.js?v=78";
-import { Security } from "./security.js?v=78";
-import { Units } from "./units.js?v=78";
-import { Finance } from "./finance.js?v=78";
-import { Science } from "./science.js?v=78";
-import { Education } from "./education.js?v=78";
-import { Automation } from "./automation.js?v=78";
+import { AutoGuard } from "./autoguard.js?v=80";
+import { Intelligence } from "./intelligence.js?v=80";
+import { Personality } from "./personality.js?v=80";
+import { Creativity } from "./creativity.js?v=80";
+import { Planning } from "./planning.js?v=80";
+import { Security } from "./security.js?v=80";
+import { Units } from "./units.js?v=80";
+import { Finance } from "./finance.js?v=80";
+import { Science } from "./science.js?v=80";
+import { Education } from "./education.js?v=80";
+import { Automation } from "./automation.js?v=80";
 
 let utilHandle = null;
 let convTextoHandle = null;
@@ -26,16 +26,16 @@ let autoReparoCmd = null;
 let raciocinioCmd = null;
 
 const prontoModulos = Promise.allSettled([
-  import("./utilidades.js?v=78").then(m => { if (m?.Utilidades?.handle) utilHandle = m.Utilidades.handle; }),
-  import("./conversor_texto.js?v=78").then(m => { if (m?.ConversorTexto?.handle) convTextoHandle = m.ConversorTexto.handle; }),
-  import("./saude_bemestar.js?v=78").then(m => { if (m?.SaudeBemEstar?.handle) saudeHandle = m.SaudeBemEstar.handle; }),
-  import("./estudos.js?v=78").then(m => { if (m?.Estudos?.handle) estudosHandle = m.Estudos.handle; }),
-  import("./dev_ferramentas.js?v=78").then(m => { if (m?.DevFerramentas?.handle) devHandle = m.DevFerramentas.handle; }),
-  import("./programacao_termux.js?v=79").then(m => { if (m?.ProgramacaoTermux?.handle) progTermuxHandle = m.ProgramacaoTermux.handle; }),
-  import("./saberes_pro.js?v=78").then(m => { if (m?.SaberesPro?.handle) saberesProHandle = m.SaberesPro.handle; }),
-  import("./praticas.js?v=78").then(m => { if (m?.Praticas?.handle) praticasHandle = m.Praticas.handle; }),
-  import("./auto_reparo.js?v=78").then(m => { if (m?.AutoReparo?.comando) autoReparoCmd = m.AutoReparo.comando; }),
-  import("./raciocinio_ia.js?v=78").then(m => { if (m?.RaciocinioIA?.comando) raciocinioCmd = m.RaciocinioIA.comando; })
+  import("./utilidades.js?v=80").then(m => { if (m?.Utilidades?.handle) utilHandle = m.Utilidades.handle; }),
+  import("./conversor_texto.js?v=80").then(m => { if (m?.ConversorTexto?.handle) convTextoHandle = m.ConversorTexto.handle; }),
+  import("./saude_bemestar.js?v=80").then(m => { if (m?.SaudeBemEstar?.handle) saudeHandle = m.SaudeBemEstar.handle; }),
+  import("./estudos.js?v=80").then(m => { if (m?.Estudos?.handle) estudosHandle = m.Estudos.handle; }),
+  import("./dev_ferramentas.js?v=80").then(m => { if (m?.DevFerramentas?.handle) devHandle = m.DevFerramentas.handle; }),
+  import("./programacao_termux.js?v=80").then(m => { if (m?.ProgramacaoTermux?.handle) progTermuxHandle = m.ProgramacaoTermux.handle; }),
+  import("./saberes_pro.js?v=80").then(m => { if (m?.SaberesPro?.handle) saberesProHandle = m.SaberesPro.handle; }),
+  import("./praticas.js?v=80").then(m => { if (m?.Praticas?.handle) praticasHandle = m.Praticas.handle; }),
+  import("./auto_reparo.js?v=80").then(m => { if (m?.AutoReparo?.comando) autoReparoCmd = m.AutoReparo.comando; }),
+  import("./raciocinio_ia.js?v=80").then(m => { if (m?.RaciocinioIA?.comando) raciocinioCmd = m.RaciocinioIA.comando; })
 ]);
 
 await prontoModulos;
