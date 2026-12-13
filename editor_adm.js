@@ -94,30 +94,31 @@ function validarCfgGH(o) {
   if (!RE_REPO.test(repo) || repo.includes("..")) return null;
   if (!RE_BRANCH.test(branch) || branch.includes("..")) return null;
   if (token.length < 10 || /\s/.test(token)) return null;
-  return { repo, token, branch, fixo: Boolean(o.fixo) };
+  return { repo, token, branch };
 }
 
 function getGH() {
+  // Tokens nunca são lidos de localStorage. Remove cópias persistentes de versões antigas.
+  try { localStorage.removeItem(K_GH); } catch {}
   try {
     const ss = JSON.parse(sessionStorage.getItem(K_GH) || "null");
-    const validSS = validarCfgGH(ss);
-    if (validSS) return validSS;
-  } catch {}
-  try {
-    const ls = JSON.parse(localStorage.getItem(K_GH) || "null");
-    return validarCfgGH(ls);
+    return validarCfgGH(ss);
   } catch {
     return null;
   }
 }
 
-function setGH(repo, token, branch = "main", fixo = false) {
-  const payload = JSON.stringify({ repo, token, branch, fixo: Boolean(fixo) });
-  try { sessionStorage.setItem(K_GH, payload); } catch {}
-  if (fixo) {
-    try { localStorage.setItem(K_GH, payload); } catch {}
-  } else {
-    try { localStorage.removeItem(K_GH); } catch {}
+function setGH(repo, token, branch = "main") {
+  const cfg = validarCfgGH({ repo, token, branch });
+  if (!cfg) return false;
+  const payload = JSON.stringify(cfg);
+  try {
+    sessionStorage.setItem(K_GH, payload);
+    localStorage.removeItem(K_GH);
+    return sessionStorage.getItem(K_GH) === payload;
+  } catch {
+    try { sessionStorage.removeItem(K_GH); } catch {}
+    return false;
   }
 }
 
@@ -458,33 +459,40 @@ function comandoConfig(raw, isAdm) {
     const partes = t.split(/\s+/);
     if (!isAdm) return { handled: true, secret: partes.length >= 3, texto: "🔒 Comando exclusivo de administrador." };
 
-    const m = t.match(/^\/ghconfig(?:\s+(\S+)\s+(\S+)(?:\s+(\S+))?(?:\s+(fixo))?)?$/i);
+    const m = t.match(/^\/ghconfig(?:\s+(\S+)\s+(\S+)(?:\s+(\S+))?)?$/i);
     if (!m || !m[1] || !m[2]) {
       const atual = getGH();
       return {
         handled: true,
+        secret: partes.length >= 3,
         texto: "⚙️ **Configurar publicação direta no GitHub (ADM):**\n" +
-          (atual ? "• Atual: `" + atual.repo + "` (branch `" + atual.branch + "`" + (atual.fixo ? ", salvo fixo" : ", só nesta sessão") + ")\n" : "• Ainda não configurado.\n") +
-          "\nEnvie **tudo na mesma linha** (usuário/repositório + token do GitHub juntos):\n" +
-          "`/ghconfig usuario/repositorio SEU_TOKEN_GITHUB`\n" +
-          "*(Opcional: passe a branch ou `fixo` no final: `/ghconfig usuario/repo TOKEN main fixo`.)*\n" +
-          "Para remover: `/ghsair`"
+          (atual ? "• Atual: `" + atual.repo + "` (branch `" + atual.branch + "`, token temporário nesta aba)\n" : "• Ainda não configurado.\n") +
+          "\nEnvie **repositório e token na mesma linha**:\n" +
+          "`/ghconfig usuario/repositorio SEU_TOKEN_GITHUB [branch]`\n" +
+          "O token fica somente no sessionStorage desta aba e é apagado ao fechar a sessão. A opção de salvar permanentemente foi removida.\n" +
+          "Para remover imediatamente: `/ghsair`"
       };
     }
 
-    const repo = m[1].trim(), token = m[2].trim(), branch = (m[3] || "main").trim(), fixo = Boolean(m[4]);
+    const repo = m[1].trim(), token = m[2].trim(), branch = (m[3] || "main").trim();
     if (!RE_REPO.test(repo) || repo.includes("..") || !RE_BRANCH.test(branch) || branch.includes("..") || token.length < 10) {
       return {
         handled: true,
         secret: true,
-        texto: "⚠️ Formato inválido! Mande o repositório com barra (`usuario/repositorio`) e o token real na mesma linha:\n`/ghconfig seu-usuario/seu-repo SEU_TOKEN_GITHUB`"
+        texto: "⚠️ Formato inválido! Use `/ghconfig usuario/repositorio TOKEN [branch]`. O token precisa ser válido e não pode conter espaços."
       };
     }
-    setGH(repo, token, branch, fixo);
+    if (!setGH(repo, token, branch)) {
+      return {
+        handled: true,
+        secret: true,
+        texto: "⚠️ Não consegui guardar o token somente nesta sessão. O armazenamento da aba pode estar indisponível; nenhuma credencial foi salva permanentemente."
+      };
+    }
     return {
       handled: true,
       secret: true,
-      texto: "✅ GitHub conectado (`" + repo + "` • branch `" + branch + "` • " + (fixo ? "salvo fixo" : "sessão segura") + ")!\nAgora quando usar `/editar` ou `/evoluir`, eu valido a sintaxe, publico direto no GitHub e salvo backup para `/desfazer_edicao`."
+      texto: "✅ GitHub conectado para esta sessão (`" + repo + "` • branch `" + branch + "`). O token não foi salvo permanentemente.\nUse um Fine-grained Personal Access Token limitado a este repositório, com Contents: Read and write, sem permissões de administração ou Actions. Para maior proteção contra XSS, use um backend/GitHub App com credencial mantida no servidor; sessionStorage ainda é acessível ao JavaScript da própria página.\nPara remover: `/ghsair`."
     };
   }
   return null;
