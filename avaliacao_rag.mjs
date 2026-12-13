@@ -15,8 +15,9 @@ function normalizarRelevantes(relevantes) {
     const id = chaveResultado(item);
     if (!id) continue;
     const grade = typeof item === "object" && item !== null && Number.isFinite(item.grade)
-      ? Math.max(0, item.grade)
+      ? item.grade
       : 1;
+    if (grade < 0 || grade > 4) throw new RangeError("A relevância graduada deve ficar entre 0 e 4.");
     if (grade > 0) mapa.set(id, Math.max(mapa.get(id) || 0, grade));
   }
   if (!mapa.size) throw new RangeError("Cada caso precisa ter ao menos um documento relevante.");
@@ -24,7 +25,8 @@ function normalizarRelevantes(relevantes) {
 }
 
 function dcg(grades) {
-  return grades.reduce((sum, grade, index) => sum + (grade / Math.log2(index + 2)), 0);
+  // Ganho exponencial padronizado para nDCG com relevância graduada (0 a 4).
+  return grades.reduce((sum, grade, index) => sum + ((Math.pow(2, grade) - 1) / Math.log2(index + 2)), 0);
 }
 
 export function avaliarRAG(casos, recuperar, opcoes = {}) {
