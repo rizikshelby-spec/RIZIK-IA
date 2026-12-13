@@ -36,7 +36,7 @@ assert.equal(BACHCognition.isInstructionTunedManifest({
  architecture:"BACHGPT-byte-bpe-chat-v2",
  initialized_from_pretrained:true,
  training_objective:"assistant-only next-token loss with explicit EOS target",
- eos_token_id:256,
+ tokenizer_type:"byte-bpe-v2",vocab_size:257,eos_token_id:256,
  export_verified:true,
  export_verification:{status:"passed"},
  quality_gate:{passed:true},
