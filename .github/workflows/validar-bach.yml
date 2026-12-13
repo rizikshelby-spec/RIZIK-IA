@@ -37,3 +37,4 @@ jobs:
           node scripts/testar_interpretador_natural.mjs
           node scripts/testar_motor_linguagem.mjs
           node scripts/testar_rag_local.mjs
+          node scripts/testar_tokenizador.mjs
