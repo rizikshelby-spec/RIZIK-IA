@@ -31,7 +31,7 @@ function buildPrompt(question, hits, history=[], memory="") {
   recent?"Histórico recente:\n"+recent:"",
   memory?"Memória contextual local (use somente se pertinente):\n"+String(memory).slice(0,1800):"",
   "Contexto recuperado:\n"+context,
-  "Pergunta atual: "+String(question||"")
+  "Usuário:\\n"+String(question||"").trim()+"\\nBACH:\\n"
  ].filter(Boolean).join("\n\n");
 }
 function sourceFooter(hits){
