@@ -9,6 +9,7 @@ import {
   norm, vetorizar, mulberry32, embaralhar, dividirDatasetEstratificado
 } from "./neural_core.mjs";
 import { BASE_TREINO } from "./dataset_intencoes.mjs";
+import { calibrarTemperatura, medirCalibracao } from "./calibracao_neural.mjs";
 
 const MAX_AMOSTRAS_EXTRAS = 5000;
 const MAX_TEXTO_AMOSTRA = 280;
@@ -82,13 +83,14 @@ async function baixarExtrasNuvem() {
   }catch(e){console.warn("Aviso nuvem:",e.message);return [];}
 }
 
-function avaliar(amostras,forward,idxMap) {
+function avaliar(amostras,forward,idxMap,temperatura=1) {
   let corretas=0,loss=0;
   const porClasse=Object.fromEntries(INTENCOES.map(x=>[x,{total:0,tp:0,fp:0,fn:0}]));
   const matriz=Object.fromEntries(INTENCOES.map(x=>[x,Object.fromEntries(INTENCOES.map(y=>[y,0]))]));
   for(const [texto,label] of amostras){
     const alvo=idxMap[label];
-    const {probs}=forward(vetorizar(texto));
+    const {logits,probs:probsBrutas}=forward(vetorizar(texto));
+    const probs=temperatura===1?probsBrutas:softmaxTemperatura(logits,temperatura);
     let melhor=0;
     for(let k=1;k<probs.length;k++)if(probs[k]>probs[melhor])melhor=k;
     const previsto=INTENCOES[melhor];
@@ -202,7 +204,7 @@ async function main() {
     const probs=new Float32Array(INTENCOES.length);let total=0;
     for(let k=0;k<probs.length;k++){probs[k]=Math.exp(logits[k]-max);total+=probs[k];}
     for(let k=0;k<probs.length;k++)probs[k]/=total||1;
-    return {h,probs};
+    return {h,logits,probs};
   }
 
   function treinarAmostra(texto,target,lr){
@@ -250,12 +252,26 @@ async function main() {
   if(!melhor.W1)throw new Error("Não foi possível selecionar um checkpoint válido pela validação.");
 
   W1.set(melhor.W1);b1.set(melhor.b1);W2.set(melhor.W2);b2.set(melhor.b2);
+  const obterLogits=texto=>forward(vetorizar(texto)).logits;
+  // A temperatura é ajustada exclusivamente na validação; o conjunto de teste fica intocado.
+  const ajusteCalibracao=calibrarTemperatura(validation,obterLogits,INTENCOES,{minAmostras:24});
+  const temperaturaCalibrada=ajusteCalibracao.fitted?ajusteCalibracao.temperature:1;
   const metricasTreino=avaliar(dataset,forward,idxMap);
   const metricasValidacao=avaliar(validation,forward,idxMap);
   const metricasTeste=avaliar(test,forward,idxMap);
+  const calibracaoValidacaoBruta=medirCalibracao(validation,obterLogits,INTENCOES,1,10);
+  const calibracaoValidacaoFinal=medirCalibracao(validation,obterLogits,INTENCOES,temperaturaCalibrada,10);
+  const calibracaoTesteBruta=medirCalibracao(test,obterLogits,INTENCOES,1,10);
+  const calibracaoTesteFinal=medirCalibracao(test,obterLogits,INTENCOES,temperaturaCalibrada,10);
   const hashDataset=createHash("sha256").update(JSON.stringify(dataset)).digest("hex");
   const atualizadoEm=new Date().toISOString();
   const round=arr=>Array.from(arr,v=>Math.round(v*10000)/10000);
+  const calibracao={
+    ...ajusteCalibracao,
+    featureSpec:FEATURE_SPEC,
+    splitVersion:SPLIT_VERSION,
+    weightsUpdatedAt:atualizadoEm
+  };
 
   const pesos={
     v:2,featureSpec:FEATURE_SPEC,splitVersion:SPLIT_VERSION,
@@ -267,6 +283,7 @@ async function main() {
     trainSamples:metricasTreino.total,validationSamples:metricasValidacao.total,testSamples:metricasTeste.total,
     totalSamples:dataset.length+validation.length+test.length,
     source:"bach-mlp-shared-core",
+    calibration:calibracao,
     W1:round(W1),b1:round(b1),W2:round(W2),b2:round(b2)
   };
   const relatorio={
@@ -278,6 +295,17 @@ async function main() {
     macroF1:{train:metricasTreino.macroF1,validation:metricasValidacao.macroF1,test:metricasTeste.macroF1},
     weightedF1:{train:metricasTreino.weightedF1,validation:metricasValidacao.weightedF1,test:metricasTeste.weightedF1},
     loss:{train:metricasTreino.loss,validation:metricasValidacao.loss,test:metricasTeste.loss},
+    calibration:{
+      method:calibracao.method,
+      fitted:calibracao.fitted,
+      temperature:calibracao.temperature,
+      validationFit:{samples:calibracao.samples,nllBefore:calibracao.nllBefore,nllAfter:calibracao.nllAfter},
+      validationRaw:calibracaoValidacaoBruta,
+      validationAfterScaling:calibracaoValidacaoFinal,
+      testRaw:calibracaoTesteBruta,
+      testAfterScaling:calibracaoTesteFinal,
+      note:"A temperatura foi ajustada somente no conjunto de validação. As métricas de teste são relatório independente e não foram usadas no ajuste."
+    },
     perClassTrain:metricasTreino.perClass,perClassValidation:metricasValidacao.perClass,perClassTest:metricasTeste.perClass,
     confusionMatrixValidation:metricasValidacao.confusionMatrix,confusionMatrixTest:metricasTeste.confusionMatrix,dataFingerprint:hashDataset,
     notes:["A divisão de validação e teste fica persistida em dataset_holdout.json e nunca entra no treino.",
@@ -294,6 +322,8 @@ async function main() {
   console.log("Amostras treino/validação/teste:",relatorio.samples.train,relatorio.samples.validation,relatorio.samples.test);
   console.log("Acurácia treino/validação/teste:",Math.round(metricasTreino.accuracy*100)+"%",Math.round(metricasValidacao.accuracy*100)+"%",Math.round(metricasTeste.accuracy*100)+"%");
   console.log("Macro-F1 treino/validação/teste:",metricasTreino.macroF1,metricasValidacao.macroF1,metricasTeste.macroF1);
+  console.log("Calibração de confiança:",calibracao.fitted?"T="+calibracao.temperature+" | validação NLL "+calibracao.nllBefore+" -> "+calibracao.nllAfter:"indisponível: "+calibracao.reason);
+  console.log("Teste de calibração ECE bruto/calibrado:",calibracaoTesteBruta.ece,calibracaoTesteFinal.ece);
   console.log("Melhor época:",melhor.epoch,"| hash:",hashDataset);
 }
 
