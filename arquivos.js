@@ -493,13 +493,13 @@ function esperar(el, ev, ms) {
 
 export function formatarTextoPDF(nome, paginas, totalPaginas, limitePaginas, maxChars = MAX_ARQUIVO_CHARS) {
   const blocos = (Array.isArray(paginas) ? paginas : [])
-    .map((texto, i) => String(texto || "").trim() ? "Página " + (i + 1) + "\\n" + String(texto).trim() : "")
+    .map((texto, i) => String(texto || "").trim() ? "Página " + (i + 1) + "\n" + String(texto).trim() : "")
     .filter(Boolean);
   if (!blocos.length) return "";
   const aviso = totalPaginas > limitePaginas
-    ? "\\n\\n[Leitura limitada às primeiras " + limitePaginas + " páginas de " + totalPaginas + ".]"
+    ? "\n\n[Leitura limitada às primeiras " + limitePaginas + " páginas de " + totalPaginas + ".]"
     : "";
-  return ("Documento PDF: " + String(nome || "documento.pdf") + "\\n\\n" + blocos.join("\\n\\n")).slice(0, maxChars) + aviso;
+  return ("Documento PDF: " + String(nome || "documento.pdf") + "\n\n" + blocos.join("\n\n")).slice(0, maxChars) + aviso;
 }
 
 async function lerPDF(file, passo = () => {}) {
