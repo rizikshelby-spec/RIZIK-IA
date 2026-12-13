@@ -2,7 +2,9 @@ name: Avaliar BACHGPT após treinamento
 
 on:
   workflow_run:
-    workflows: ["Treinar BACHGPT próprio do zero"]
+    workflows:
+      - "Treinar BACHGPT próprio do zero"
+      - "Treinar conversação própria da BACH"
     types: [completed]
     branches: [main]
 
@@ -26,8 +28,8 @@ jobs:
       - name: Baixar modelo treinado
         uses: actions/download-artifact@v4
         with:
-          name: bachgpt-base-model
-          path: artifacts/bach-core
+          name: ${{ github.event.workflow_run.name == 'Treinar conversação própria da BACH' && 'bach-chat-model' || 'bachgpt-base-model' }}
+          path: artifacts/model
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
@@ -46,8 +48,8 @@ jobs:
       - name: Executar benchmark humano em português
         run: |
           python -m py_compile avaliar_bach.py motor_generativo.py tokenizador_bpe.py
-          python avaliar_bach.py --checkpoint artifacts/bach-core/bach_core.pt \
-            --tokenizer artifacts/bach-core/tokenizer.json --max-new-tokens 96 \
+          python avaliar_bach.py --checkpoint artifacts/model/bach_core.pt \
+            --tokenizer artifacts/model/tokenizer.json --max-new-tokens 96 \
             --temperature 0.7 --top-k 40 --seed 20261213
 
       - name: Guardar relatório para revisão humana
