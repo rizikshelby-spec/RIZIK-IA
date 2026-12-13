@@ -1,5 +1,5 @@
 /* BACH AI 7.9 — EDITOR ADM BLINDADO, VALIDAÇÃO PRÉ-COMMIT, ROLLBACK & PACOTE .TXT
- * - Atualizado para 56 módulos (inclui leitor_video_web.js, clones_bach.js, buscador_100_sites.js e motor_videos_bach.js).
+ * - Atualizado para 57 módulos (inclui leitor_video_web.js, clones_bach.js, buscador_100_sites.js e motor_videos_bach.js).
  * - Corrige /ghconfig com 1 argumento para orientar em vez de dar comando desconhecido.
  * - Valida sintaxe estrutural JS/JSON/HTML, bloqueia segredos antes do GitHub e exporta tudo em .txt.
  */
@@ -69,7 +69,8 @@ export const MODULOS_SITE = [
   "leitor_video_web.js",
   "clones_bach.js",
   "buscador_100_sites.js",
-  "motor_videos_bach.js"
+  "motor_videos_bach.js",
+  "bach_explorar.html"
 ];
 
 let sessao = null;
@@ -311,6 +312,19 @@ async function gerarPacoteTxt(passo = () => {}) {
         "--- END OF FILE " + arqTxt + " ---"
       );
     }
+  }
+
+  let registroAtualizacoes = null;
+  try {
+    const r = await fetch("./atualizacoes_bach.txt?v=" + Date.now());
+    if (r.ok) registroAtualizacoes = await r.text();
+  } catch {}
+  if (registroAtualizacoes !== null) {
+    blocos.push(
+      "--- START OF FILE atualizacoes_bach.txt ---\n\n" +
+      registroAtualizacoes.trimEnd() + "\n\n" +
+      "--- END OF FILE atualizacoes_bach.txt ---"
+    );
   }
 
   const header =
