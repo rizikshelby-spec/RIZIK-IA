@@ -170,3 +170,13 @@ A base foi ampliada para 282 exemplos de treino e holdout independente de 72 exe
 - O planejador não inventa prazos, preços nem resultados; o modo simples continua disponível.
 - Adicionados testes automatizados de diálogo: resolução de opções por nome, prevenção de loop após fallback e retorno à pilha de assuntos.
 - Adicionados testes automatizados do planejador por domínio e de restrições, executados pelo CI.
+
+
+## Privacidade do aprendizado remoto — consentimento explícito (13/12/2026)
+- A configuração de um endpoint HTTPS em nlu_neural.js não autoriza mais o envio de eventos por si só.
+- O envio remoto exige consentimento explícito armazenado localmente no aparelho (bach_cloud_consent_v1), ativado por /nuvem consentir e revogado por /nuvem revogar.
+- /nuvem status informa se o endpoint está configurado e se o envio está autorizado. /nuvem off remove endpoint e consentimento.
+- Alterar o endpoint revoga o consentimento anterior; cada aparelho precisa consentir separadamente.
+- Antes do POST, são avaliados os campos de entrada, intenção e motivo. São bloqueados padrões detectáveis de e-mail, CPF, telefone, senha, token e credenciais de administração.
+- O consentimento é uma preferência local do navegador, não uma garantia absoluta de anonimização nem prova de conformidade legal. Padrões de detecção podem falhar; o serviço remoto também deve minimizar retenção e acesso aos dados recebidos.
+- treinar_neural.mjs continua aceitando dados remotos apenas pelo segredo CLOUD_KEY configurado no ambiente do GitHub Actions e por URL HTTPS. Essa rota de treinamento é distinta dos eventos enviados pelo navegador.
