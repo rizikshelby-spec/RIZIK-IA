@@ -14,3 +14,16 @@ assert.equal(BACHKnowledge.vectorFeatures("").size,0);
 const legacy={schema_version:1,algorithm:"bm25-local-v1",document_count:1,average_length:2,document_frequency:{teste:1},documents:[{text:"teste legado",terms:["teste","legado"],length:2,source_id:"OLD",source_title:"Legado",source_author:"Teste",source_license:"CC0",path:"old.txt",chunk:0}]};
 assert.equal(BACHKnowledge.searchIndex(legacy,"teste")[0].source.id,"OLD");
 console.log("BACHKnowledge: busca híbrida vetorial, variações ortográficas e compatibilidade v1 aprovadas.");
+
+const neuralModel={algorithm:"bach-skipgram-negative-sampling-v1",dimension:2,vocabulary:["<pad>","<unk>","fotossíntese","plantas","motor"],vectors:[[0,0],[0,0],[1,0],[.9,.1],[0,1]]};
+const neuralIndex={schema_version:3,algorithm:"bm25-neural-hash-hybrid-v1",vectorizer:"word-char-ngram-fnv1a-tfidf-v1",document_count:2,average_length:2,k1:1.5,b:.75,
+ embedding_model:neuralModel,document_frequency:{plantas:1,motor:1},vector_document_frequency:{},
+ documents:[
+  {text:"A fotossíntese nas plantas.",terms:["fotossíntese","plantas"],length:2,vector:{},neural_vector:[.99,.1],source_id:"BIO",source_title:"Biologia",source_author:"Teste",source_license:"CC0",path:"bio.txt",chunk:0},
+  {text:"O motor elétrico.",terms:["motor","elétrico"],length:2,vector:{},neural_vector:[0,1],source_id:"MOT",source_title:"Motor",source_author:"Teste",source_license:"CC0",path:"motor.txt",chunk:0}
+ ]};
+const neuralResult=BACHKnowledge.searchIndex(neuralIndex,"plantas",{limit:2});
+assert.equal(neuralResult[0].source.id,"BIO");
+assert.ok(neuralResult[0].neuralScore>0);
+assert.equal(BACHKnowledge.neuralQueryVector("palavra-desconhecida",neuralModel),null);
+console.log("BACHKnowledge: embeddings neurais treinados integrados ao índice v3 aprovados.");
