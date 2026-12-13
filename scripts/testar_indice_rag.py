@@ -21,6 +21,19 @@ class TestIndiceRAG(unittest.TestCase):
   self.assertEqual(index["schema_version"],2);self.assertEqual(index["algorithm"],"bm25-hash-vector-v1")
   self.assertGreater(index["document_count"],0);self.assertEqual(index["documents"][0]["source_id"],"SRC-1")
   self.assertTrue(index["documents"][0]["vector"]);self.assertTrue(index["vector_document_frequency"])
+ def test_build_index_with_trained_neural_embeddings(self):
+  model={"algorithm":"bach-skipgram-negative-sampling-v1","trained_from_scratch":True,"dimension":3,
+         "vocabulary":["<pad>","<unk>","fotossíntese","plantas"],"vectors":[[0,0,0],[0,0,0],[1,0,0],[0,1,0]]}
+  mp=self.root/"embeddings.json";mp.write_text(json.dumps(model),encoding="utf-8")
+  out=self.root/"index-neural.json";build(self.data,self.manifest,out,size=300,overlap=40,embeddings_path=mp)
+  index=json.loads(out.read_text(encoding="utf-8"))
+  self.assertEqual(index["schema_version"],3)
+  self.assertEqual(index["algorithm"],"bm25-neural-hash-hybrid-v1")
+  self.assertEqual(index["embedding_model"]["dimension"],3)
+  self.assertTrue(any(row["neural_vector"] for row in index["documents"]))
+ def test_rejects_untrained_or_unrecognized_embedding_model(self):
+  mp=self.root/"bad-embeddings.json";mp.write_text(json.dumps({"algorithm":"unknown","trained_from_scratch":False}),encoding="utf-8")
+  with self.assertRaises(ValueError):build(self.data,self.manifest,self.root/"bad.json",embeddings_path=mp)
  def test_invalid_manifest_rejected(self):
   bad=self.root/"bad.json";bad.write_text('{"schema_version":1,"sources":[],"documents":[]}',encoding="utf-8")
   with self.assertRaises(ValueError):build(self.data,bad,self.root/"bad-index.json")
