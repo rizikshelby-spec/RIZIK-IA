@@ -51,15 +51,18 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           WORKFLOW_RUN_ID: ${{ github.event.workflow_run.id }}
           BASE_RUN_ID: ${{ inputs.base_run_id }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           if [ "$EVENT_NAME" = "workflow_run" ]; then
             RUN_ID="$WORKFLOW_RUN_ID"
-          else
+          elif [ -n "$BASE_RUN_ID" ]; then
             RUN_ID="$BASE_RUN_ID"
+          else
+            RUN_ID="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/treinar-bachgpt-base.yml/runs?branch=main&status=success&per_page=50" --jq '.workflow_runs | map(select(.conclusion == "success")) | sort_by(.created_at) | last | .id')"
           fi
           if [ -z "$RUN_ID" ] || [ "$RUN_ID" = "null" ]; then
-            echo "::error::Informe o ID de uma execução que publicou bachgpt-base-model."
+            echo "::error::Nenhuma execução bem-sucedida do pré-treinamento foi encontrada; informe base_run_id ou conclua o pré-treinamento primeiro."
             exit 1
           fi
           echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
