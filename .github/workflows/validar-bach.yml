@@ -13,16 +13,21 @@ permissions:
 jobs:
   validar:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [24, 26]
     steps:
       - name: Baixar repositório
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Configurar Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: ${{ matrix.node-version }}
+          package-manager-cache: false
 
-      - name: Validar JavaScript, JSON e imports locais
+      - name: Validar JavaScript, JSON e imports locais (Node ${{ matrix.node-version }})
         run: |
           node scripts/validar_bach.mjs
           node scripts/testar_aprendizado.mjs
