@@ -19,10 +19,10 @@ assert.match(pesquisaPalavra, /Não encontrei|Encontrei em/);
 
 const ajuda = EditorADM.ajudaComandos(false);
 assert.match(ajuda, /Não precisa decorar comandos/);
-assert.doesNotMatch(ajuda, /\/(?:app|calc|arquivos|ajuda|raciocinio|neural)\b/i);
+assert.equal(["/app", "/calc", "/arquivos", "/ajuda", "/raciocinio", "/neural"].some(cmd => ajuda.toLowerCase().includes(cmd)), false);
 
 const ajudaAdm = EditorADM.ajudaComandos(true);
 assert.match(ajudaAdm, /Área do criador/);
-assert.doesNotMatch(ajudaAdm, /\/(?:evoluir|admsenha|adm|editar|tudotxt)\b/i);
+assert.equal(["/evoluir", "/admsenha", "/adm", "/editar", "/tudotxt"].some(cmd => ajudaAdm.toLowerCase().includes(cmd)), false);
 
 console.log("OK: arquivos e guia de ajuda funcionam por linguagem natural, sem exigir comandos com barra.");
