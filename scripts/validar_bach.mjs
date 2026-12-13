@@ -8,13 +8,15 @@ const IGNORAR = new Set([".git", "node_modules", ".next", "dist", "build"]);
 const erros = [];
 const avisos = [];
 let arquivosJS = 0, arquivosJSON = 0, scriptsHTML = 0, importsLocais = 0;
-const versoesCacheModulo = new Set();
+const arquivosPorVersaoCache = new Map();
 
-function registrarVersoesCache(codigo) {
+function registrarVersoesCache(codigo, arquivo) {
   const regex = /(["'])((?:\.{1,2}\/)[^"'\r\n]*?\.(?:js|mjs)\?v=(\d+))\1/g;
-  for (const match of codigo.matchAll(regex)) versoesCacheModulo.add(match[3]);
+  for (const match of codigo.matchAll(regex)) {
+    if (!arquivosPorVersaoCache.has(match[3])) arquivosPorVersaoCache.set(match[3], new Set());
+    arquivosPorVersaoCache.get(match[3]).add(arquivo);
+  }
 }
-
 
 function listar(dir) {
   const saida = [];
@@ -57,7 +59,7 @@ for (const arquivo of todos) {
   if (/\.(?:js|mjs|cjs)$/.test(arquivo)) {
     arquivosJS++;
     const codigo = fs.readFileSync(arquivo, "utf8");
-    registrarVersoesCache(codigo);
+    registrarVersoesCache(codigo, relativo);
     checarSintaxe(codigo, relativo);
     checarImports(codigo, arquivo);
   } else if (/\.json$/i.test(arquivo)) {
@@ -66,7 +68,7 @@ for (const arquivo of todos) {
     catch (e) { erros.push(relativo + ": JSON inválido: " + e.message); }
   } else if (/\.html?$/i.test(arquivo)) {
     const html = fs.readFileSync(arquivo, "utf8");
-    registrarVersoesCache(html);
+    registrarVersoesCache(html, relativo);
     const tags = /^\s*<script\b([^>]*)>([\s\S]*?)^\s*<\/script\s*>/gim;
     for (const m of html.matchAll(tags)) {
       if (/\bsrc\s*=/.test(m[1])) continue;
@@ -80,10 +82,14 @@ for (const arquivo of todos) {
   }
 }
 
-if (versoesCacheModulo.size > 1) {
-  erros.push("Versões de cache ESM divergentes: " + [...versoesCacheModulo].sort().join(", ") + ". Use uma única versão para módulos locais.");
-} else if (versoesCacheModulo.size === 1) {
-  console.log("Cache ESM local padronizado: v" + [...versoesCacheModulo][0]);
+if (arquivosPorVersaoCache.size > 1) {
+  const detalhe = [...arquivosPorVersaoCache.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([versao, arquivos]) => "v" + versao + ": " + [...arquivos].sort().join(", "))
+    .join("; ");
+  erros.push("Versões de cache ESM divergentes: " + detalhe + ". Use uma única versão para módulos locais.");
+} else if (arquivosPorVersaoCache.size === 1) {
+  console.log("Cache ESM local padronizado: v" + [...arquivosPorVersaoCache.keys()][0]);
 } else {
   avisos.push("Nenhuma versão explícita ?v= encontrada em imports locais; verifique a estratégia de cache.");
 }
