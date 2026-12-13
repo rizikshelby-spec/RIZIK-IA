@@ -499,9 +499,9 @@ const TEMPLATES = {
 };
 function criar(p) {
   const k = has(p, /velha/) ? "velha" : has(p, /calculadora/) ? "calculadora" : has(p, /tarefa|todo|lista/) ? "tarefas" : has(p, /adivinh|numero/) ? "adivinhacao" : has(p, /site|pagina|tela|landing/) ? "pagina" : null;
-  if (!k) return "Sei montar prontos: jogo da velha, calculadora, lista de tarefas, adivinhe o número, pomodoro, bloco de notas, controle de gastos e cobrinha (ou use `/app tema`)!";
+  if (!k) return "Sei montar prontos: jogo da velha, calculadora, lista de tarefas, adivinhe o número, pomodoro, bloco de notas, controle de gastos e cobrinha (basta descrever o aplicativo que deseja criar)!";
   const [nome, cod] = TEMPLATES[k];
-  return "Aqui está o arquivo " + nome + ". Cole num arquivo com esse nome e abra no navegador (ou teste aqui com `/preview`!):\n\n" + wrapCodeFence(cod, "html");
+  return "Aqui está o arquivo " + nome + ". Cole num arquivo com esse nome e abra no navegador (ou peça para abrir uma prévia):\n\n" + wrapCodeFence(cod, "html");
 }
 
 const PASSOS = [
@@ -560,7 +560,7 @@ function seguimento(p, w) {
 }
 function ajudaProg() {
   ctx.esperando = "prog"; persist();
-  return "Claro! Me diga o que você quer:\n• aprender um assunto (ex.: “o que é função?” ou “termux”)\n• executar um script JS (`/executar ...`)\n• criar um app completo (`/app pomodoro`)";
+  return "Claro! Me diga o que você quer:\n• aprender um assunto (ex.: “o que é função?” ou “termux”)\n• executar um script JavaScript\n• criar um aplicativo completo, como um Pomodoro";
 }
 
 function falouDeMotoRecentemente(opts) {
@@ -712,8 +712,8 @@ function responder(msg, opts = {}) {
   if (cap && !has(p, / (horas|hora) /)) {
     const x = cap[1].trim();
     if (has(p, / (programar|codigo|codar|jogar|resumir|pesquisar|escrever|criar|calcular|ler|traduzir|rir) /) && !has(p, / (quadro|desenho|musica|carro|cozinhar|dancar|cantar) /)) {
-      if (/\brir\b/.test(x)) return { texto: "Haha claro! Manda `piada` ou `/humor`.", origem: "😄 humor" };
-      return { texto: "Sim! Sei programar, Termux, buscar no YouTube/GitHub/músicas, criar apps (`/app`), rodar scripts (`/executar`), jogar, resumir, revisar e pesquisar.", origem: "🧠 minhas habilidades" };
+      if (/\brir\b/.test(x)) return { texto: "Haha claro! Peça uma piada ou diga que quer humor.", origem: "😄 humor" };
+      return { texto: "Sim! Sei programar, Termux, buscar no YouTube/GitHub/músicas, criar aplicativos e executar scripts, jogar, resumir, revisar e pesquisar.", origem: "🧠 minhas habilidades" };
     }
     const tmCap = tema(x) || x;
     if (tmCap.length >= 2 && pergunta(raw)) { lembrarTema(tmCap); return { pesquisa: tmCap, fundo: true }; }
