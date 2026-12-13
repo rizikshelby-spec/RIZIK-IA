@@ -203,14 +203,14 @@ function desconhecido(t = "", ctx = {}) {
     return "Tô ligada! Pode mandar a próxima pergunta ou tarefa que eu sigo daqui.";
   }
 
-  if (/\b(?:voce|bach)\b/.test(n) && /\b(o que|quem|qual|como|serve)\b/.test(n)) {
-    return "Sou a **BACH AI** 🧠 — sua assistente inteligente própria! Posso conversar, pesquisar na web, criar apps (`/app`), revisar códigos (`/revisar`) e me auto-auditar (`/evoluir`).";
-  }
-
   const mencionaAssistente = /\b(ela|ele|voce|vc|bach)\b/.test(n);
   const criticaDireta = /\b(errou|errando|errado|nao entendeu|nao entende|nao me entende|nao respondeu|nao responde|nao esta respondendo|perdeu o fio|fugiu do assunto|desviou do assunto)\b/.test(n);
   if (mencionaAssistente && criticaDireta) {
     return "Você tem razão — acabei perdendo o fio do diálogo ali. Manda direto o assunto ou pergunta que você quer conversar agora que eu sigo certinho!";
+  }
+
+  if (/\b(?:voce|bach)\b/.test(n) && /\b(o que|quem|qual|como|serve)\b/.test(n)) {
+    return "Sou a **BACH AI** 🧠 — sua assistente inteligente própria! Posso conversar, pesquisar na web, criar apps (`/app`), revisar códigos (`/revisar`) e me auto-auditar (`/evoluir`).";
   }
 
   const temSinalEmocionalAtual = /\b(triste|mal|chatead|cansad|exaust|ansios|sozinh|desanimad|dificil|pesado|demitid|mandad|emprego|raiva|odio|problema|desabaf|choro|medo)\b/.test(n);
