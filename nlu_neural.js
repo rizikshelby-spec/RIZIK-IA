@@ -27,8 +27,15 @@ function urlNuvemSegura(url) {
   if (!s) return "";
   try {
     const u = new URL(s);
-    if (u.protocol !== "https:") return "";
-    if (hostPrivadoOuLocal(u.hostname)) return "";
+    if (u.protocol !== "https:" || u.username || u.password) return "";
+    if (u.port && u.port !== "443") return "";
+
+    const host = u.hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
+    // A configuração deve apontar para um domínio DNS público, não para uma máquina local,
+    // rede privada, IP literal ou nome especial/reservado.
+    if (!host || host.includes(":") || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)) return "";
+    if (hostPrivadoOuLocal(host)) return "";
+    if (/(?:^|\.)(?:localhost|test|invalid|home\.arpa|onion)$/.test(host)) return "";
     return u.origin + u.pathname.replace(/\/+$/, "");
   } catch {
     return "";
@@ -324,5 +331,6 @@ export const NLUNeural = {
   enviarParaNuvem,
   comando,
   getCloudUrl,
+  validarUrlNuvem: urlNuvemSegura,
   avaliarConfiancaPredicao
 };
