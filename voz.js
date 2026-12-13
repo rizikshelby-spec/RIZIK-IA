@@ -80,7 +80,7 @@ function desbloquear() {
   } catch {
     if (timerDesbloqueio !== null) clearTimeout(timerDesbloqueio);
     timerDesbloqueio = null;
-    if (!desbloqueioPendente || desbloqueioId === 0) desbloqueado = false;
+    desbloqueado = false;
     desbloqueioPendente = false;
     desbloqueioId++;
   }
