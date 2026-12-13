@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -152,6 +153,18 @@ button.stop{background:#c0392b!important}
 #menu button:hover,#menu button:active{background:rgba(255,255,255,.09)}
 #menu .msep{height:1px;background:var(--border);margin:4px 6px}
 
+
+/* BACH Explorar integrado: painel lateral */
+#explorarPainel{position:fixed;inset:0;z-index:110;background:rgba(0,0,0,.72);backdrop-filter:blur(5px);display:flex;justify-content:flex-end;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .22s ease,visibility .22s ease}
+#explorarPainel.aberto{opacity:1;visibility:visible;pointer-events:auto}
+#explorarJanela{width:min(920px,94vw);height:100%;background:var(--bg);border-left:1px solid var(--border);box-shadow:-18px 0 55px rgba(0,0,0,.45);display:flex;flex-direction:column;transform:translateX(100%);transition:transform .28s ease}
+#explorarPainel.aberto #explorarJanela{transform:translateX(0)}
+#explorarTopo{height:54px;flex:none;display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--panel2);border-bottom:1px solid var(--border)}
+#explorarTopo strong{flex:1;font-size:14px;color:var(--text)}
+#explorarTopo button{padding:7px 12px;background:rgba(255,255,255,.1);border:1px solid var(--border);border-radius:10px}
+#explorarFrame{width:100%;height:calc(100% - 54px);border:0;background:#111;flex:1}
+@media(max-width:600px){#explorarJanela{width:100vw;border-left:0}#explorarTopo{padding-top:max(8px,env(safe-area-inset-top))}}
+
 #drawerBack{display:none;position:fixed;inset:0;background:rgba(0,0,0,.58);backdrop-filter:blur(4px);z-index:20}
 #drawerBack.aberto{display:flex}
 #drawer{width:min(316px,85vw);height:100%;background:var(--panel2);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:16px 14px;gap:8px;overflow:auto}
@@ -292,6 +305,7 @@ textarea#entrada{flex:1;min-width:0;min-height:38px;padding:8px 8px;border:0;bor
     <button class="dbtn" data-d="auditar">🩺 Auditar erros do chat</button>
     <button class="dbtn" data-d="autoreparo">🛡️ Auto-Reparo 24h</button>
     <button class="dbtn" data-d="jogo">🎮 Jogos no chat</button>
+    <button class="dbtn" data-d="explorar">✨ BACH Explorar — vídeos, jogos e pesquisas</button>
 
     <div class="dsec">🎨 Temas e Cores (ou peça no chat!)</div>
     <div class="dtemas" id="listaTemas"></div>
@@ -304,6 +318,17 @@ textarea#entrada{flex:1;min-width:0;min-height:38px;padding:8px 8px;border:0;bor
     </div>
   </aside>
 </div>
+
+<section id="explorarPainel" aria-hidden="true" aria-label="BACH Explorar">
+  <div id="explorarJanela">
+    <div id="explorarTopo">
+      <strong>✨ BACH Explorar</strong>
+      <button id="recarregarExplorar" type="button" title="Recarregar Explorar">↻ Atualizar</button>
+      <button id="fecharExplorar" type="button" aria-label="Voltar ao chat">✕ Fechar</button>
+    </div>
+    <iframe id="explorarFrame" title="BACH Explorar" src="about:blank" loading="lazy" allow="autoplay; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+  </div>
+</section>
 
 <input id="seletor" type="file" hidden multiple accept="image/*,video/*,.txt,.md,.js,.html,.css,.json,.csv,.py,.xml,.log,.ts,.java,.c,.cpp,.sql,.yml,.yaml">
 <div id="hist"></div>
@@ -2906,6 +2931,24 @@ $("modos").onclick = e => {
   if (modoAtual === "voz") { lerAuto = true; Voz.desbloquear?.(); const bv = menu.querySelector('[data-acao="voz"]'); if (bv) bv.textContent = "🔊 Ler respostas sozinha: ligado"; }
 };
 
+const explorarPainel = $("explorarPainel"), explorarFrame = $("explorarFrame");
+function abrirExplorar() {
+  if (!explorarPainel || !explorarFrame) return;
+  if (explorarFrame.getAttribute("src") === "about:blank") explorarFrame.src = "./explorar.html";
+  explorarPainel.classList.add("aberto");
+  explorarPainel.setAttribute("aria-hidden", "false");
+  document.body.style.overflow = "hidden";
+}
+function fecharExplorar() {
+  if (!explorarPainel) return;
+  explorarPainel.classList.remove("aberto");
+  explorarPainel.setAttribute("aria-hidden", "true");
+  document.body.style.overflow = "";
+}
+$("fecharExplorar").onclick = fecharExplorar;
+$("recarregarExplorar").onclick = () => { if (explorarFrame) explorarFrame.src = "./explorar.html?atualizar=" + Date.now(); };
+explorarPainel.onclick = e => { if (e.target === explorarPainel) fecharExplorar(); };
+
 const drawerBack = $("drawerBack"), menu = $("menu"), seletor = $("seletor");
 $("btnDrawer").onclick = () => { menu.classList.remove("aberto"); atualizarBadge(); drawerBack.classList.add("aberto"); };
 $("fecharDrawer").onclick = () => drawerBack.classList.remove("aberto");
@@ -2927,6 +2970,7 @@ $("drawer").onclick = e => {
   if (d === "arquivos") { entrada.value = "/arquivos"; enviar(); }
   if (d === "anexar") seletor.click();
   if (d === "jogo") { entrada.value = "vamos jogar"; enviar(); }
+  if (d === "explorar") abrirExplorar();
   if (d === "sobre") abrirSobre();
 };
 
@@ -2934,6 +2978,7 @@ $("mais").onclick = e => { e.stopPropagation(); atualizarBadge(); menu.classList
 document.addEventListener("click", e => { if (menu.classList.contains("aberto") && !menu.contains(e.target) && e.target !== $("mais")) menu.classList.remove("aberto"); });
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") {
+    fecharExplorar();
     menu.classList.remove("aberto");
     if (videoModal.classList.contains("aberto")) fecharVideoModal();
   }
