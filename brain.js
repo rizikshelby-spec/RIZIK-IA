@@ -124,6 +124,28 @@ function limparNotas(lista) {
   });
 }
 
+function adicionarNotaImportada(text, at) {
+  const nota = textoMemoriaSeguro(text, LIMITES_MEMORIA.nota);
+  if (!nota) return false;
+  const timestamp = Number.isFinite(at) && at > 0 ? at : Date.now();
+  const existente = data.notes.findIndex(item => normalize(item.text) === normalize(nota));
+  if (existente >= 0) {
+    const atual = data.notes[existente];
+    // Notas locais (explícitas ou legadas) têm prioridade sobre cópias do backup.
+    if (atual.source !== "imported_backup" || timestamp <= (Number(atual.at) || 0)) return false;
+    data.notes[existente] = { text: nota, at: timestamp, source: "imported_backup" };
+    return true;
+  }
+  if (data.notes.length >= LIMITES_MEMORIA.notas) {
+    // Substitui somente uma nota importada; nunca expulsa uma nota local para abrir espaço.
+    const removivel = data.notes.findIndex(item => item.source === "imported_backup");
+    if (removivel < 0) return false;
+    data.notes.splice(removivel, 1);
+  }
+  data.notes.push({ text: nota, at: timestamp, source: "imported_backup" });
+  return true;
+}
+
 function limparTopicos(lista) {
   if (!Array.isArray(lista)) return [];
   return lista.slice(-LIMITES_MEMORIA.topicos).flatMap(item => {
@@ -1517,15 +1539,14 @@ function importarMemoriaSegura(d) {
 
     if (Array.isArray(d.notes)) {
       for (const n of d.notes.slice(-LIMITES_MEMORIA.notas)) {
-        const note = n && typeof n === "object" ? textoMemoriaSeguro(n.text, LIMITES_MEMORIA.nota) : "";
-        if (note) {
-          const at = Number.isFinite(n.at) && n.at > 0 ? n.at : Date.now();
-          const marker = data.deletedMemory["note:" + hashNota(note)];
-          if (marker && at <= marker.deletedAt) continue;
-          if (!data.notes.some(x => normalize(x.text) === normalize(note))) data.notes.push({ text: note, at, source: "imported_backup" });
-        }
+        if (!n || typeof n !== "object" || Array.isArray(n)) continue;
+        const note = textoMemoriaSeguro(n.text, LIMITES_MEMORIA.nota);
+        if (!note) continue;
+        const at = Number.isFinite(n.at) && n.at > 0 ? n.at : Date.now();
+        const marker = data.deletedMemory["note:" + hashNota(note)];
+        if (marker && at <= marker.deletedAt) continue;
+        adicionarNotaImportada(note, at);
       }
-      data.notes = data.notes.slice(-LIMITES_MEMORIA.notas);
     }
 
     if (d.profile && typeof d.profile === "object" && !Array.isArray(d.profile)) {
