@@ -27,8 +27,31 @@ function captureEpisodes(brain,options={}){
 function terms(s){return [...new Set(norm(s).split(/[^a-z0-9]+/).filter(x=>x.length>2&&!["para","com","que","uma","por","dos","das","the","and"].includes(x)))];}
 function retrieveEpisodes(question,options={}){
  const storage=getStorage(options),query=terms(question);if(!storage||!query.length)return [];
- const ranked=[];for(const ep of read(storage)){if(!safe(ep.summary,220))continue;const words=new Set(terms(ep.summary)),hits=query.filter(t=>words.has(t)).length;if(!hits)continue;ranked.push({score:hits/query.length+Math.min(hits,3)*0.08,episode:ep});}
- return ranked.sort((a,b)=>b.score-a.score).slice(0,3).map(x=>x.episode);
+ const episodes=read(storage).filter(ep=>safe(ep.summary,220));
+ if(!episodes.length)return [];
+ // TF-IDF leve: termos raros discriminam melhor do que palavras comuns.
+ const documentFrequency=new Map();
+ for(const ep of episodes){
+  for(const term of new Set(terms(ep.summary)))documentFrequency.set(term,(documentFrequency.get(term)||0)+1);
+ }
+ const now=Number.isFinite(options.now)?options.now:Date.now();
+ const ranked=[];
+ for(let index=0;index<episodes.length;index++){
+  const episode=episodes[index],words=new Set(terms(episode.summary));
+  let weightedHits=0,totalWeight=0,matched=0;
+  for(const term of query){
+   const idf=Math.log(1+(episodes.length-(documentFrequency.get(term)||0)+0.5)/((documentFrequency.get(term)||0)+0.5));
+   totalWeight+=idf;
+   if(words.has(term)){weightedHits+=idf;matched++;}
+  }
+  if(!matched)continue;
+  const coverage=weightedHits/Math.max(totalWeight,0.0001);
+  const ageDays=Math.max(0,(now-(Number(episode.at)||now))/86400000);
+  const recency=0.85+0.15*Math.exp(-ageDays/180);
+  const score=coverage*recency+(matched/query.length)*0.15;
+  ranked.push({score,index,episode});
+ }
+ return ranked.sort((a,b)=>b.score-a.score||b.index-a.index).slice(0,3).map(x=>x.episode);
 }
 function buildContext(question,brain,options={}){
  const blocks=[];
