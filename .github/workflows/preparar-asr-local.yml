@@ -1,0 +1,109 @@
+name: Preparar Transcricao Local BACH
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/preparar-asr-local.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bach-asr-wasm-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Compilar Whisper WASM local
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Baixar BACH
+        uses: actions/checkout@v4
+
+      - name: Preparar Emscripten
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 3.1.64
+          actions-cache-folder: emsdk-cache
+
+      - name: Baixar codigo upstream fixado
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone https://github.com/ggml-org/whisper.cpp.git whisper-src
+          cd whisper-src
+          git checkout c331e9ca30b539cb5104150cabd654b6d6cd011c
+          test "$(git rev-parse HEAD)" = "c331e9ca30b539cb5104150cabd654b6d6cd011c"
+
+      - name: Compilar motor WebAssembly
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd whisper-src
+          emcmake cmake -S . -B build-em \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DWHISPER_WASM_SINGLE_FILE=ON \
+            -DWHISPER_BUILD_TESTS=OFF \
+            -DWHISPER_BUILD_EXAMPLES=ON \
+            -DWHISPER_BUILD_SERVER=OFF \
+            -DWHISPER_ALL_WARNINGS=OFF
+          cmake --build build-em --target libmain --parallel 2
+          test -s build-em/bin/libmain.js
+          test -s build-em/bin/whisper.wasm/index.html
+
+      - name: Baixar e verificar modelo multilingue compacto
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/voz-local
+          curl --fail --location --retry 3 \
+            "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny-q5_1.bin" \
+            --output dist/voz-local/ggml-tiny-q5_1.bin
+          echo "2827a03e495b1ed3048ef28a6a4620537db4ee51  dist/voz-local/ggml-tiny-q5_1.bin" | sha1sum --check
+          test "$(stat -c%s dist/voz-local/ggml-tiny-q5_1.bin)" -gt 25000000
+          test "$(stat -c%s dist/voz-local/ggml-tiny-q5_1.bin)" -lt 40000000
+
+      - name: Montar pacote local e remover downloads externos
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp whisper-src/build-em/bin/libmain.js dist/voz-local/main.js
+          cp whisper-src/build-em/bin/whisper.wasm/index.html dist/voz-local/index.html
+          cp whisper-src/examples/helpers.js dist/voz-local/helpers.js
+          cp whisper-src/examples/coi-serviceworker.js dist/voz-local/coi-serviceworker.js
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("dist/voz-local/index.html")
+          s = p.read_text(encoding="utf-8")
+          old = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny-q5_1.bin"
+          if old not in s:
+              raise SystemExit("URL original do modelo nao encontrada; build interrompido")
+          s = s.replace(old, "./ggml-tiny-q5_1.bin")
+          s = s.replace("<html lang=\"en-us\">", "<html lang=\"pt-BR\">")
+          s = s.replace("<title>whisper.cpp : WASM example</title>", "<title>BACH AI - Transcricao Local</title>")
+          s = s.replace("</head>", "<meta name=\"referrer\" content=\"no-referrer\"></head>")
+          s = s.replace("</body>", "<script>document.documentElement.lang='pt-BR';</script></body>")
+          p.write_text(s, encoding="utf-8")
+          PY
+          cat > dist/voz-local/LEIA-ME.txt <<'EOF'
+          BACH AI - MOTOR DE TRANSCRICAO LOCAL
+          Motor: whisper.cpp WebAssembly
+          Codigo upstream fixado: c331e9ca30b539cb5104150cabd654b6d6cd011c
+          Modelo: Whisper tiny multilingual Q5_1 (portugues incluido)
+          Modelo SHA1: 2827a03e495b1ed3048ef28a6a4620537db4ee51
+          Inferencia: navegador local; o audio nao precisa ser enviado a um servidor de IA.
+          Modelo de voz e componente auxiliar de transcricao, nao substitui o cerebro conversacional BACH.
+          O build usa SharedArrayBuffer/pthreads; o service worker COI e incluido para isolamento quando suportado.
+          Testar memoria, permissao do microfone e compatibilidade no Safari iOS antes de ativar na conversa principal.
+          EOF
+
+      - name: Publicar pacote como artefato para validacao
+        uses: actions/upload-artifact@v4
+        with:
+          name: bach-transcricao-local-wasm
+          path: dist/voz-local/
+          if-no-files-found: error
+          retention-days: 14
