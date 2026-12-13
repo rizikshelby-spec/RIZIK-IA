@@ -601,10 +601,23 @@ LIMITES E PRIVACIDADE
 - A limpeza só informa sucesso depois de gravar o estado vazio; se localStorage falhar, os dados ativos anteriores são restaurados e a operação retorna erro explícito. Esse cenário é coberto por teste.
 
 
-BACH AI — CLAREZA DO MOTOR DE LINGUAGEM
-ARQUIVOS ALTERADOS
-- \`llm.js\`: status factual do núcleo 7.13; exposição de \`getStatus()\`; descrição da MLP de intenções e da ausência atual de LLM generativo; erro explícito em \`generate()\`.
-- \`index.html\`: fallback do rótulo atualizado para 7.13, sem sugerir modelo generativo carregado.
-- \`scripts/testar_motor_linguagem.mjs\` (novo): protege o status e a distinção entre classificar intenções e gerar texto.
-- \`.github/workflows/validar-bach.yml\`: executa o novo teste.
-- \`ARQUITETURA_IA_BACH.md\`: documenta o limite atual e o próximo estágio de desenvolvimento.
+BACH AI — INTERAÇÃO EM LINGUAGEM NATURAL (ETAPA 1)
+OBJETIVO
+- Reduzir a dependência de comandos visíveis iniciados por / para tarefas comuns. A pessoa conversa normalmente; o adaptador converte apenas pedidos inequívocos em operações internas já existentes.
+- O texto original permanece na bolha do usuário e no histórico. A forma interna adaptada nunca substitui o que a pessoa escreveu.
+- Não se trata de LLM generativo nem de entendimento livre comparável a ChatGPT/Claude; é uma camada determinística inicial, limitada e testável.
+
+ARQUIVOS/MÓDULOS ALTERADOS
+- interpretador_natural.js (novo): adaptador conservador de linguagem natural para ações de ajuda, status/limpeza/confirmar/cancelar memória, nova conversa, copiar chat, histórico, sobre a BACH, profundidade de raciocínio e auditoria.
+- index.html: carrega o adaptador, mantém o texto original na UI e envia a intenção adaptada aos fluxos internos.
+- scripts/testar_interpretador_natural.mjs (novo): cobre frases esperadas, ambiguidades, código, mensagens longas e comandos já existentes.
+- scripts/validar_bach.mjs: exige a presença do novo módulo.
+- .github/workflows/validar-bach.yml: executa o teste do interpretador no CI.
+- ARQUITETURA_IA_BACH.md e tudotxt: documentação da etapa e limitações.
+
+SEGURANÇA E LIMITES
+- Pedidos de exclusão continuam exigindo confirmação explícita; a frase inicial apenas solicita a limpeza.
+- O interpretador não converte texto longo, código, mensagens com várias linhas nem comandos / já existentes.
+- Frases ambíguas devem permanecer como texto normal; ampliar aliases exige testes contra falsos positivos.
+- Os comandos internos antigos permanecem compatíveis durante a migração; objetivo é retirar a necessidade de digitá-los, não quebrar administração e manutenção.
+- Nenhum provedor ou outra IA foi adicionado ao núcleo da BACH.
