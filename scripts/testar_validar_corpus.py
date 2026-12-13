@@ -24,6 +24,15 @@ class Tests(unittest.TestCase):
    root=Path(td);s=src();s["license"]="CC-BY-NC-4.0";p=root/"fontes.json"
    p.write_text(json.dumps({"schema_version":1,"sources":[s],"documents":[]}),encoding="utf-8")
    with self.assertRaisesRegex(ValueError,"não permitida"): validate_text_corpus(root,p)
+ def test_cc_by_requires_exact_license_url(self):
+  with tempfile.TemporaryDirectory() as td:
+   root=Path(td);s=src();s["license"]="CC-BY-4.0"
+   p=root/"fontes.json";p.write_text(json.dumps({"schema_version":1,"sources":[s],"documents":[]}),encoding="utf-8")
+   from validar_corpus import read_manifest
+   with self.assertRaisesRegex(ValueError,"license_url"): read_manifest(p)
+   s["license_url"]="https://creativecommons.org/licenses/by/4.0/"
+   p.write_text(json.dumps({"schema_version":1,"sources":[s],"documents":[]}),encoding="utf-8")
+   self.assertIn("S1",read_manifest(p)[1])
  def test_conversation_source_id(self):
   with tempfile.TemporaryDirectory() as td:
    root=Path(td);d=root/"conversas.jsonl";m=root/"fontes.json"
