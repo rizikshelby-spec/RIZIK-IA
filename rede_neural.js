@@ -6,9 +6,10 @@
 
 const K_NEURAL_OLD = "bach_neural_local_v2";
 const K_NEURAL = "bach_neural_local_v3";
-import { DIM, HIDDEN, INTENCOES, FEATURE_SPEC, norm, vetorizar, mulberry32 } from "./neural_core.mjs?v=83";
-export { INTENCOES } from "./neural_core.mjs?v=83";
-import { BASE_TREINO } from "./dataset_intencoes.mjs?v=83";
+import { DIM, HIDDEN, INTENCOES, FEATURE_SPEC, SPLIT_VERSION, norm, vetorizar, mulberry32 } from "./neural_core.mjs?v=84";
+import { softmaxTemperatura } from "./calibracao_neural.mjs?v=84";
+export { INTENCOES } from "./neural_core.mjs?v=84";
+import { BASE_TREINO } from "./dataset_intencoes.mjs?v=84";
 
 function ehEntradaSensivel(texto) {
   const s=String(texto||"").trim();
@@ -33,11 +34,13 @@ function criarRede() {
   for (let i = 0; i < W1.length; i++) W1[i] = (rnd() * 2 - 1) * escala1;
   for (let i = 0; i < W2.length; i++) W2[i] = (rnd() * 2 - 1) * escala2;
 
-  return { W1, b1, W2, b2, epochs: 0, acc: 0, trainAcc: null, validationAcc: null, testAcc: null, testMacroF1: null, trainMacroF1: null, validationMacroF1: null, testSamples: 0, source: "bach-neural-4.0", extraSamples: [] };
+  return { W1, b1, W2, b2, epochs: 0, acc: 0, trainAcc: null, validationAcc: null, testAcc: null, testMacroF1: null, trainMacroF1: null, validationMacroF1: null, testSamples: 0, source: "bach-neural-4.0", extraSamples: [], updatedAt: null, calibration: null };
 }
 
 let net = criarRede();
 let pronto = false;
+let prontaInferencia = false;
+let erroInicializacao = null;
 
 function forward(x) {
   const h = new Float32Array(HIDDEN);
@@ -67,7 +70,7 @@ function forward(x) {
   }
   for (let k = 0; k < outLen; k++) probs[k] /= sumExp || 1;
 
-  return { h, probs };
+  return { h, logits, probs };
 }
 
 function trainSample(texto, targetIdx, lr = 0.08) {
@@ -103,14 +106,20 @@ function trainSample(texto, targetIdx, lr = 0.08) {
   return -Math.log(Math.max(probs[targetIdx], 1e-7));
 }
 
-function treinarLote(amostras = BASE_TREINO, epocas = 30, lr = 0.08) {
+function treinarLote(amostras = BASE_TREINO, epocas = 30, lr = 0.08, incluirAmostrasPendentes = true) {
   const idxMap = new Map(INTENCOES.map((name, i) => [name, i]));
-  const tudo = [...amostras, ...(net.extraSamples || [])].filter(x => Array.isArray(x) && idxMap.has(x[1]));
+  const extras = incluirAmostrasPendentes ? (net.extraSamples || []) : [];
+  const tudo = [...amostras, ...extras].filter(x => Array.isArray(x) && idxMap.has(x[1]));
   let lastLoss = 0;
 
   for (let ep = 0; ep < epocas; ep++) {
     const taxa = lr * (1 - ep / (epocas * 1.3));
-    const ordem = tudo.slice().sort(() => Math.random() - 0.5);
+    const ordem = tudo.slice();
+    const rnd = mulberry32(55026 + net.epochs * 997 + ep);
+    for (let i = ordem.length - 1; i > 0; i--) {
+      const j = Math.floor(rnd() * (i + 1));
+      [ordem[i], ordem[j]] = [ordem[j], ordem[i]];
+    }
     let loss = 0;
     for (const [txt, label] of ordem) loss += trainSample(txt, idxMap.get(label), taxa);
     lastLoss = loss / (ordem.length || 1);
@@ -129,8 +138,10 @@ function treinarLote(amostras = BASE_TREINO, epocas = 30, lr = 0.08) {
   net.trainMacroF1 = null;
   net.validationMacroF1 = null;
   net.testSamples = 0;
+  net.calibration = null;
+  net.updatedAt = new Date().toISOString();
   salvarLocal();
-  return { loss: Number(lastLoss.toFixed(4)), acc: net.acc, total: tudo.length };
+  return { loss: Number(lastLoss.toFixed(4)), acc: net.acc, total: tudo.length, calibrationInvalidated: true };
 }
 
 function salvarLocal() {
@@ -142,6 +153,8 @@ function salvarLocal() {
       acc: net.acc,
       trainAcc: net.trainAcc, validationAcc: net.validationAcc, testAcc: net.testAcc, testMacroF1: net.testMacroF1, trainMacroF1: net.trainMacroF1, validationMacroF1: net.validationMacroF1, testSamples: net.testSamples,
       featureSpec: FEATURE_SPEC,
+      updatedAt: net.updatedAt,
+      calibration: net.calibration,
       source: net.source,
       extraSamples: (net.extraSamples || []).slice(-120),
       W1: round(net.W1),
@@ -149,7 +162,11 @@ function salvarLocal() {
       W2: round(net.W2),
       b2: round(net.b2)
     }));
-  } catch (e) { console.warn("Neural save:", e); }
+    return true;
+  } catch (e) {
+    console.warn("Neural save:", e);
+    return false;
+  }
 }
 
 function vetorValido(arr, tamanho) {
@@ -174,7 +191,13 @@ function filtrarAmostras(lista) {
 
 function carregarPayload(obj, sourceLabel) {
   if (!obj || typeof obj !== "object" || Array.isArray(obj)) return false;
-  if (obj.featureSpec && obj.featureSpec !== FEATURE_SPEC) return false;
+  // Não misturar pesos de outra representação: mesmo tamanho de vetor não prova compatibilidade.
+  if (obj.featureSpec !== FEATURE_SPEC) return false;
+  if (obj.architecture && (
+    obj.architecture.input !== DIM ||
+    obj.architecture.hidden !== HIDDEN ||
+    obj.architecture.outputs !== INTENCOES.length
+  )) return false;
   if (!vetorValido(obj.W1, DIM * HIDDEN) || !vetorValido(obj.b1, HIDDEN) || !vetorValido(obj.W2, HIDDEN * INTENCOES.length) || !vetorValido(obj.b2, INTENCOES.length)) {
     return false;
   }
@@ -192,60 +215,167 @@ function carregarPayload(obj, sourceLabel) {
   net.validationMacroF1 = Number.isFinite(obj.validationMacroF1) ? obj.validationMacroF1 : null;
   net.testSamples = Number.isFinite(obj.testSamples) ? Math.max(0, Math.round(obj.testSamples)) : 0;
   net.source = String(sourceLabel || obj.source || "pesos-carregados").replace(/[<>"'`]/g, "").slice(0, 40);
+  net.updatedAt = typeof obj.updatedAt === "string" && Number.isFinite(Date.parse(obj.updatedAt)) ? obj.updatedAt : null;
+  const cal = obj.calibration;
+  const temperatura = Number(cal?.temperature);
+  const calibracaoValida = Boolean(
+    cal && cal.fitted === true && cal.version === 1 &&
+    cal.method === "temperature_scaling" &&
+    cal.featureSpec === FEATURE_SPEC &&
+    cal.splitVersion === SPLIT_VERSION &&
+    typeof net.updatedAt === "string" &&
+    cal.weightsUpdatedAt === net.updatedAt &&
+    Number.isFinite(temperatura) && temperatura >= 0.05 && temperatura <= 20 &&
+    Number.isInteger(cal.samples) && cal.samples >= 24
+  );
+  net.calibration = calibracaoValida ? {
+    version: 1, method: "temperature_scaling", fitted: true,
+    temperature: temperatura, samples: cal.samples,
+    nllBefore: Number.isFinite(cal.nllBefore) ? cal.nllBefore : null,
+    nllAfter: Number.isFinite(cal.nllAfter) ? cal.nllAfter : null,
+    featureSpec: FEATURE_SPEC, splitVersion: SPLIT_VERSION,
+    weightsUpdatedAt: net.updatedAt
+  } : null;
   net.extraSamples = filtrarAmostras(obj.extraSamples);
   return true;
 }
 
-async function init() {
-  if (pronto) return;
+let promessaInicializacao = null;
+
+function init() {
+  if (promessaInicializacao) return promessaInicializacao;
   pronto = true;
-
-  let carregouNuvem = false;
-  try {
-    const r = await fetch("./pesos_neurais.json?v=" + Date.now());
-    if (r.ok) {
-      const json = await r.json();
-      if (carregarPayload(json, "nuvem-github")) carregouNuvem = true;
-    }
-  } catch {}
-
-  try {
-    const local = JSON.parse(localStorage.getItem(K_NEURAL) || "null");
-    if (local) {
-      if (!carregouNuvem) {
-        carregarPayload(local, local.source || "local-salvo");
-      } else {
-        const extras = filtrarAmostras(local.extraSamples);
-        if (extras.length) {
-          net.extraSamples = extras;
-          treinarLote(extras, 6, 0.05);
-        }
+  promessaInicializacao = (async () => {
+    let carregouNuvem = false;
+    try {
+      const resposta = await fetch("./pesos_neurais.json?v=" + Date.now());
+      if (resposta.ok) {
+        const json = await resposta.json();
+        if (carregarPayload(json, "nuvem-github")) carregouNuvem = true;
       }
-    } else {
-      const antigo = JSON.parse(localStorage.getItem(K_NEURAL_OLD) || "null");
-      if (antigo?.extraSamples) net.extraSamples = filtrarAmostras(antigo.extraSamples);
-    }
-  } catch {}
+    } catch {}
 
-  if (net.epochs === 0) treinarLote(BASE_TREINO, 30, 0.08);
+    try {
+      const local = JSON.parse(localStorage.getItem(K_NEURAL) || "null");
+      if (local) {
+        if (!carregouNuvem) {
+          carregarPayload(local, local.source || "local-salvo");
+        } else {
+          // Amostras rotuladas ficam pendentes; não alteram os pesos sem ação explícita.
+          net.extraSamples = filtrarAmostras(local.extraSamples);
+        }
+      } else {
+        const antigo = JSON.parse(localStorage.getItem(K_NEURAL_OLD) || "null");
+        if (antigo?.extraSamples) net.extraSamples = filtrarAmostras(antigo.extraSamples);
+      }
+    } catch {}
+
+    try {
+      if (net.epochs === 0) treinarLote(BASE_TREINO, 30, 0.08, false);
+      if (!Number.isFinite(net.epochs) || net.epochs <= 0) {
+        throw new Error("A rede terminou a inicialização sem pesos treinados.");
+      }
+      prontaInferencia = true;
+      erroInicializacao = null;
+      return true;
+    } catch (erro) {
+      prontaInferencia = false;
+      erroInicializacao = String(erro?.message || erro).slice(0, 180);
+      console.warn("BACH Neural: inicialização indisponível; roteamento neural ficará em abstenção.", erro);
+      return false;
+    }
+  })();
+  return promessaInicializacao;
 }
 
 function predict(texto) {
+  if (!prontaInferencia) {
+    return {
+      intent: "conversa_geral",
+      confidence: 0,
+      rawConfidence: 0,
+      calibratedConfidence: null,
+      effectiveConfidence: 0,
+      calibrated: false,
+      temperature: null,
+      margin: 0,
+      entropy: null,
+      top3: [],
+      loading: !erroInicializacao,
+      error: erroInicializacao
+    };
+  }
   const x = vetorizar(texto);
-  const { probs } = forward(x);
-  const ranking = INTENCOES.map((intent, i) => ({ intent, prob: probs[i] })).sort((a, b) => b.prob - a.prob);
-  return { intent: ranking[0].intent, confidence: ranking[0].prob, top3: ranking.slice(0, 3) };
+  const { logits, probs } = forward(x);
+  const temperaturaValida = net.calibration?.fitted === true &&
+    net.calibration.weightsUpdatedAt === net.updatedAt &&
+    Number.isFinite(net.calibration.temperature) &&
+    net.calibration.temperature >= 0.05 && net.calibration.temperature <= 20;
+  const calibrada = temperaturaValida
+    ? softmaxTemperatura(logits, net.calibration.temperature)
+    : probs;
+  const ranking = INTENCOES.map((intent, i) => ({
+    intent,
+    prob: calibrada[i],
+    rawProb: probs[i]
+  })).sort((a, b) => b.prob - a.prob);
+  const primeiro = ranking[0];
+  return {
+    intent: primeiro.intent,
+    confidence: primeiro.rawProb,
+    rawConfidence: primeiro.rawProb,
+    calibratedConfidence: temperaturaValida ? primeiro.prob : null,
+    effectiveConfidence: primeiro.prob,
+    calibrated: temperaturaValida,
+    temperature: temperaturaValida ? net.calibration.temperature : null,
+    margin: ranking.length > 1 ? ranking[0].prob - ranking[1].prob : ranking[0]?.prob || 0,
+    entropy: calibrada.reduce((soma, p) => soma - (p > 0 ? p * Math.log(p) : 0), 0),
+    top3: ranking.slice(0, 3)
+  };
+}
+
+function atualizarFilaAmostras(txt, intencao) {
+  net.extraSamples = (net.extraSamples || []).filter(s => norm(s[0]) !== norm(txt));
+  net.extraSamples.push([txt.slice(0, 140), intencao]);
+  net.extraSamples = net.extraSamples.slice(-120);
+}
+
+function registrarAmostra(texto, intencao) {
+  const idx = INTENCOES.indexOf(intencao);
+  const txt = String(texto || "").trim();
+  if (idx < 0 || !txt || txt.length > 500 || ehEntradaSensivel(txt)) return false;
+  const anteriores = net.extraSamples;
+  atualizarFilaAmostras(txt, intencao);
+  if (!salvarLocal()) {
+    net.extraSamples = anteriores;
+    return false;
+  }
+  return true;
 }
 
 function reinforce(texto, intencao) {
   const idx = INTENCOES.indexOf(intencao);
   const txt = String(texto || "").trim();
-  if (idx < 0 || !txt || ehEntradaSensivel(txt)) return false;
-  net.extraSamples = (net.extraSamples || []).filter(s => norm(s[0]) !== norm(txt));
-  net.extraSamples.push([txt.slice(0, 140), intencao]);
-  net.extraSamples = net.extraSamples.slice(-120);
+  if (idx < 0 || !txt || txt.length > 500 || ehEntradaSensivel(txt)) return false;
+  const anterior = {
+    W1: net.W1.slice(), b1: net.b1.slice(),
+    W2: net.W2.slice(), b2: net.b2.slice(),
+    extraSamples: net.extraSamples.slice(),
+    calibration: net.calibration,
+    updatedAt: net.updatedAt
+  };
+  atualizarFilaAmostras(txt, intencao);
   for (let i = 0; i < 10; i++) trainSample(txt, idx, 0.07);
-  salvarLocal();
+  net.calibration = null;
+  net.updatedAt = new Date().toISOString();
+  if (!salvarLocal()) {
+    net.W1 = anterior.W1; net.b1 = anterior.b1;
+    net.W2 = anterior.W2; net.b2 = anterior.b2;
+    net.extraSamples = anterior.extraSamples;
+    net.calibration = anterior.calibration;
+    net.updatedAt = anterior.updatedAt;
+    return false;
+  }
   return true;
 }
 
@@ -258,13 +388,15 @@ function comando(raw) {
     return "🧠 **REDE NEURAL PRÓPRIA DA BACH AI**\n\n" +
       "• Arquitetura: **MLP " + DIM + " → " + HIDDEN + " (tanh) → " + INTENCOES.length + " (softmax)**\n" +
       "• Origem dos pesos: `" + net.source + "`\n" +
+      "• Confiança calibrada: **" + (net.calibration?.fitted && net.calibration.weightsUpdatedAt === net.updatedAt ? "sim (T=" + net.calibration.temperature.toFixed(2) + ")" : "não — modo conservador") + "**\n" +
       "• Épocas treinadas: **" + net.epochs + "**\n" +
       "• Acurácia de treino: **" + (Number.isFinite(net.trainAcc) ? (net.trainAcc * 100).toFixed(1) + "%" : "não disponível") + "**\n" +
       "• Acurácia de validação: **" + (Number.isFinite(net.validationAcc) ? (net.validationAcc * 100).toFixed(1) + "%" : "não disponível") + "**\n" +
       "• Acurácia de teste independente: **" + (Number.isFinite(net.testAcc) ? (net.testAcc * 100).toFixed(1) + "%" : "não disponível") + "**\n" +
       "• Macro-F1 de teste: **" + (Number.isFinite(net.testMacroF1) ? net.testMacroF1.toFixed(3) : "não disponível") + "**\n" +
       "• Exemplos de teste: **" + (net.testSamples || 0) + "**\n" +
-      "• Exemplos aprendidos na sessão: **" + (net.extraSamples?.length || 0) + "**\n\n" +
+      "• Amostras rotuladas na fila: **" + (net.extraSamples?.length || 0) + "**\n" +
+      "• Observação: qualquer ajuste online invalida a calibração até novo treino/validação.\n\n" +
       "Comandos:\n• `/neural testar sua frase aqui`\n• `/neural treinar`\n• `/neural ensinar Roii tudo bem? => saudacao`";
   }
 
@@ -272,7 +404,8 @@ function comando(raw) {
   if (m) {
     const p = predict(m[1]);
     return "🧪 **Previsão Neural para “" + m[1] + "”:**\n\n" +
-      p.top3.map((x, i) => (i + 1) + ". `" + x.intent + "` — **" + (x.prob * 100).toFixed(1) + "%**").join("\n");
+      p.top3.map((x, i) => (i + 1) + ". `" + x.intent + "` — **" + (x.prob * 100).toFixed(1) + "%**" + (p.calibrated ? " (calibrada)" : " (bruta)")).join("\n") +
+      "\n\nConfiança calibrada: **" + (p.calibrated ? "sim" : "não") + "**";
   }
 
   if (/^treinar$/i.test(arg)) {
@@ -304,16 +437,22 @@ function getStats() {
     trainAcc: net.trainAcc, validationAcc: net.validationAcc, testAcc: net.testAcc, testSamples: net.testSamples,
     featureSpec: FEATURE_SPEC,
     source: net.source,
-    learnedCount: net.extraSamples?.length || 0
+    learnedCount: net.extraSamples?.length || 0,
+    calibrated: Boolean(net.calibration?.fitted && net.calibration.weightsUpdatedAt === net.updatedAt),
+    calibrationTemperature: net.calibration?.temperature ?? null,
+    ready: prontaInferencia,
+    initializationError: erroInicializacao
   };
 }
 
-init();
+export const ready = init();
 
 export const RedeNeural = {
+  ready,
   init,
   predict,
   reinforce,
+  registrarAmostra,
   treinarLote,
   comando,
   getStats,

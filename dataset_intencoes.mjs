@@ -2,7 +2,7 @@
  * Intenções são classes de roteamento; estes exemplos não são corpus de pré-treinamento de linguagem.
  * Dados sensíveis e exemplos duplicados por normalização são descartados.
  */
-import { INTENCOES, norm } from "./neural_core.mjs?v=83";
+import { INTENCOES, norm } from "./neural_core.mjs?v=84";
 
 const BASE_BRUTA = [
   [
@@ -1016,7 +1016,207 @@ const BASE_BRUTA = [
 ["isso esclareceu minha duvida","conversa_geral"],
 ["sim ficou claro para mim","conversa_geral"],
 ["obrigado pela explicacao detalhada","conversa_geral"],
-["estou acompanhando pode continuar","conversa_geral"]
+["estou acompanhando pode continuar","conversa_geral"],
+  [
+    "recomende um livro introdutorio sobre astronomia",
+    "recomendacao"
+  ],
+  [
+    "sugira tres filmes leves para assistir em familia",
+    "recomendacao"
+  ],
+  [
+    "quais jogos cooperativos funcionam bem em celular",
+    "recomendacao"
+  ],
+  [
+    "indique podcasts para aprender programacao do zero",
+    "recomendacao"
+  ],
+  [
+    "quero series curtas de ficcao cientifica",
+    "recomendacao"
+  ],
+  [
+    "sugira canais de matematica com explicacoes visuais",
+    "recomendacao"
+  ],
+  [
+    "recomende ferramentas gratuitas para organizar tarefas",
+    "recomendacao"
+  ],
+  [
+    "qual livro combina com quem gosta de historia antiga",
+    "recomendacao"
+  ],
+  [
+    "me indique documentarios sobre oceanos",
+    "recomendacao"
+  ],
+  [
+    "sugira atividades para um dia chuvoso em casa",
+    "recomendacao"
+  ],
+  [
+    "quais aplicativos ajudam a praticar idiomas",
+    "recomendacao"
+  ],
+  [
+    "recomende jogos de estrategia para iniciantes",
+    "recomendacao"
+  ],
+  [
+    "indique musicas tranquilas para estudar sem letra",
+    "recomendacao"
+  ],
+  [
+    "quero filmes de misterio sem cenas muito violentas",
+    "recomendacao"
+  ],
+  [
+    "sugira cursos gratuitos de desenvolvimento web",
+    "recomendacao"
+  ],
+  [
+    "traduza esta mensagem do portugues para ingles mantendo o tom formal",
+    "traducao_texto"
+  ],
+  [
+    "passe este paragrafo do ingles para portugues natural",
+    "traducao_texto"
+  ],
+  [
+    "como fica esta frase em frances sem traducao literal",
+    "traducao_texto"
+  ],
+  [
+    "traduza o manual tecnico para espanhol preservando os termos",
+    "traducao_texto"
+  ],
+  [
+    "identifique o idioma deste trecho e traduza para portugues",
+    "traducao_texto"
+  ],
+  [
+    "mantenha os nomes proprios e traduza o restante para alemao",
+    "traducao_texto"
+  ],
+  [
+    "reescreva esta traducao para soar natural em portugues brasileiro",
+    "traducao_texto"
+  ],
+  [
+    "traduza a legenda para ingles mantendo as quebras de linha",
+    "traducao_texto"
+  ],
+  [
+    "explique a diferenca entre traducao literal e adaptada",
+    "traducao_texto"
+  ],
+  [
+    "corrija a pontuacao e a concordancia sem mudar o sentido",
+    "traducao_texto"
+  ],
+  [
+    "traduza esta frase informal para japones com contexto",
+    "traducao_texto"
+  ],
+  [
+    "converta este texto de espanhol para portugues mantendo o humor",
+    "traducao_texto"
+  ],
+  [
+    "revise a traducao e aponte termos ambiguos",
+    "traducao_texto"
+  ],
+  [
+    "guarde que prefiro respostas com exemplos curtos",
+    "memoria_eu"
+  ],
+  [
+    "lembre que nosso projeto principal se chama BACH AI",
+    "memoria_eu"
+  ],
+  [
+    "qual foi a ultima decisao que tomamos sobre o projeto",
+    "memoria_eu"
+  ],
+  [
+    "recupere os requisitos que defini para a proxima versao",
+    "memoria_eu"
+  ],
+  [
+    "o que pedi para voce nao alterar no repositorio",
+    "memoria_eu"
+  ],
+  [
+    "lembra qual branch estamos usando para desenvolver",
+    "memoria_eu"
+  ],
+  [
+    "registre que quero validar antes de publicar atualizacoes",
+    "memoria_eu"
+  ],
+  [
+    "quais preferencias de resposta eu ja informei",
+    "memoria_eu"
+  ],
+  [
+    "retome o plano que montamos na conversa anterior",
+    "memoria_eu"
+  ],
+  [
+    "qual foi o problema que encontramos nos testes",
+    "memoria_eu"
+  ],
+  [
+    "esqueci onde paramos no desenvolvimento pode resumir",
+    "memoria_eu"
+  ],
+  [
+    "lembre a ordem das etapas que combinamos",
+    "memoria_eu"
+  ],
+  [
+    "vamos continuar de onde paramos ontem",
+    "conversa_geral"
+  ],
+  [
+    "certo entendi a diferenca agora",
+    "conversa_geral"
+  ],
+  [
+    "pode explicar isso de outro jeito mais simples",
+    "conversa_geral"
+  ],
+  [
+    "nao precisa fazer mais nada por enquanto",
+    "conversa_geral"
+  ],
+  [
+    "vou testar aqui e depois te conto o resultado",
+    "conversa_geral"
+  ],
+  [
+    "essa ideia parece boa vamos seguir",
+    "conversa_geral"
+  ],
+  [
+    "tenho outra duvida sobre o mesmo assunto",
+    "conversa_geral"
+  ],
+  [
+    "obrigado agora ficou mais facil entender",
+    "conversa_geral"
+  ],
+  [
+    "vamos por partes para nao confundir",
+    "conversa_geral"
+  ],
+  [
+    "pode continuar estou acompanhando",
+    "conversa_geral"
+  ]
 ];
 
 function dadoSensivel(texto) {

@@ -1,5 +1,5 @@
-/* BACH AI 7.9 — EDITOR ADM BLINDADO, VALIDAÇÃO PRÉ-COMMIT, ROLLBACK & PACOTE .TXT
- * - Atualizado para 57 módulos (inclui leitor_video_web.js, clones_bach.js, buscador_100_sites.js e motor_videos_bach.js).
+/* BACH AI 7.13 — EDITOR ADM BLINDADO, VALIDAÇÃO PRÉ-COMMIT, ROLLBACK & PACOTE .TXT
+ * - Atualizado para 68 módulos (inclui leitor_video_web.js, clones_bach.js, buscador_100_sites.js e motor_videos_bach.js).
  * - Corrige /ghconfig com 1 argumento para orientar em vez de dar comando desconhecido.
  * - Valida sintaxe estrutural JS/JSON/HTML, bloqueia segredos antes do GitHub e exporta tudo em .txt.
  */
@@ -10,8 +10,9 @@ const BT = "\x60\x60\x60";
 const RE_BLOCO = new RegExp("^\\x60\\x60\\x60[\\w+-]*\\r?\\n([\\s\\S]*?)\\x60\\x60\\x60$");
 const RE_REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 const RE_BRANCH = /^[A-Za-z0-9._\/-]+$/;
-const EXT_PERMITIDAS = /\.(js|html|css|json|txt|md)$/i;
+const EXT_PERMITIDAS = /\.(m?js|html|css|json|txt|md)$/i;
 const MAX_ARQUIVO_CHARS = 500000;
+const GH_SESSION_TTL_MS = 2 * 60 * 60 * 1000;
 
 export const MODULOS_SITE = [
   "index.html",
@@ -26,6 +27,16 @@ export const MODULOS_SITE = [
   "construtor_respostas.js",
   "fusao_estilo.js",
   "rede_neural.js",
+  "neural_core.mjs",
+  "calibracao_neural.mjs",
+  "avaliacao_rag.mjs",
+  "promocao_neural.mjs",
+  "auditoria_cadeia.mjs",
+  "handler_sincrono.mjs",
+  "reconhecimento_voz.mjs",
+  "dataset_intencoes.mjs",
+  "aprendizado.js",
+  "devstudio.js",
   "nlu_neural.js",
   "autocorretor.js",
   "erros_adm.js",
@@ -43,6 +54,7 @@ export const MODULOS_SITE = [
   "programacao_termux.js",
   "executor_sandbox.js",
   "arquivos.js",
+  "previews.js",
   "historico.js",
   "base.js",
   "autoguard.js",
@@ -83,30 +95,36 @@ function validarCfgGH(o) {
   if (!RE_REPO.test(repo) || repo.includes("..")) return null;
   if (!RE_BRANCH.test(branch) || branch.includes("..")) return null;
   if (token.length < 10 || /\s/.test(token)) return null;
-  return { repo, token, branch, fixo: Boolean(o.fixo) };
+  return { repo, token, branch };
 }
 
 function getGH() {
+  // Tokens nunca são lidos de localStorage. Remove cópias persistentes de versões antigas.
+  try { localStorage.removeItem(K_GH); } catch {}
   try {
     const ss = JSON.parse(sessionStorage.getItem(K_GH) || "null");
-    const validSS = validarCfgGH(ss);
-    if (validSS) return validSS;
-  } catch {}
-  try {
-    const ls = JSON.parse(localStorage.getItem(K_GH) || "null");
-    return validarCfgGH(ls);
+    if (!ss || !Number.isFinite(ss.expiresAt) || ss.expiresAt <= Date.now()) {
+      sessionStorage.removeItem(K_GH);
+      return null;
+    }
+    return validarCfgGH(ss);
   } catch {
+    try { sessionStorage.removeItem(K_GH); } catch {}
     return null;
   }
 }
 
-function setGH(repo, token, branch = "main", fixo = false) {
-  const payload = JSON.stringify({ repo, token, branch, fixo: Boolean(fixo) });
-  try { sessionStorage.setItem(K_GH, payload); } catch {}
-  if (fixo) {
-    try { localStorage.setItem(K_GH, payload); } catch {}
-  } else {
-    try { localStorage.removeItem(K_GH); } catch {}
+function setGH(repo, token, branch = "main") {
+  const cfg = validarCfgGH({ repo, token, branch });
+  if (!cfg) return false;
+  const payload = JSON.stringify({ ...cfg, expiresAt: Date.now() + GH_SESSION_TTL_MS });
+  try {
+    sessionStorage.setItem(K_GH, payload);
+    localStorage.removeItem(K_GH);
+    return sessionStorage.getItem(K_GH) === payload;
+  } catch {
+    try { sessionStorage.removeItem(K_GH); } catch {}
+    return false;
   }
 }
 
@@ -263,7 +281,7 @@ function validarCodigoAntesDePublicar(arquivo, codigo) {
 }
 
 const ativo = isAdm => Boolean(isAdm && sessao);
-const paraTxt = nome => String(nome || "").replace(/\.(js|html)$/i, "") + ".txt";
+const paraTxt = nome => String(nome || "").replace(/\.(m?js|html)$/i, "") + ".txt";
 const pad = (v, n) => String(v).padEnd(n);
 
 async function gerarPacoteTxt(passo = () => {}) {
@@ -329,7 +347,7 @@ async function gerarPacoteTxt(passo = () => {}) {
 
   const header =
     "====================================================================================\n" +
-    "BACH AI 7.9 — TODOS OS MÓDULOS E CÓDIGOS ALINHADOS EM .TXT (MODO ADM)\n" +
+    "BACH AI 7.13 — TODOS OS MÓDULOS E CÓDIGOS ALINHADOS EM .TXT (MODO ADM)\n" +
     "Gerado em: " + new Date().toLocaleString("pt-BR") + "\n" +
     "Módulos lidos: " + lidos + " de " + MODULOS_SITE.length + "\n" +
     "====================================================================================\n\n" +
@@ -355,7 +373,7 @@ async function gerarPacoteTxt(passo = () => {}) {
 function menuLista() {
   const gh = getGH();
   return "🛠️ **EDITOR DE MÓDULOS (MODO ADM)**\n" +
-    (gh ? "🟢 GitHub conectado: `" + gh.repo + "` (branch `" + gh.branch + "`" + (gh.fixo ? " • salvo fixo" : " • sessão") + ")\n\n" : "🟡 GitHub ainda não conectado (use `/ghconfig usuario/repositorio SEU_TOKEN_GITHUB` para publicar automático; sem isso, gero o arquivo pronto para baixar).\n\n") +
+    (gh ? "🟢 GitHub conectado nesta sessão: `" + gh.repo + "` (branch `" + gh.branch + "`)\n\n" : "🟡 GitHub ainda não conectado nesta sessão (use `/ghconfig usuario/repositorio TOKEN [branch]` para conectar temporariamente; sem isso, gero o arquivo pronto para baixar).\n\n") +
     "Escolha o número do arquivo que quer trocar ou `0` para criar um novo:\n\n" +
     "**0.** ➕ Criar um novo módulo/arquivo\n" +
     MODULOS_SITE.map((m, i) => "**" + (i + 1) + ".** `" + m + "`").join("\n") +
@@ -382,8 +400,8 @@ async function publicarGitHub(path, conteudo, mensagem = "Atualização via BACH
 
   const cleanPath = sanitizarCaminhoRepo(path);
   if (!cleanPath) return { ok: false, motivo: "caminho-invalido" };
-  if (String(conteudo || "").length > MAX_ARQUIVO_CHARS) {
-    return { ok: false, motivo: "arquivo-muito-grande" };
+  if (typeof conteudo !== "string" || conteudo.length > MAX_ARQUIVO_CHARS) {
+    return { ok: false, motivo: "arquivo-muito-grande-ou-invalido" };
   }
 
   const encodedPath = cleanPath.split("/").map(encodeURIComponent).join("/");
@@ -395,45 +413,90 @@ async function publicarGitHub(path, conteudo, mensagem = "Atualização via BACH
   };
 
   let sha = null;
+  let arquivoExistente = false;
+  let conteudoAnterior = null;
+  let respostaConsulta;
   try {
-    const g = await fetch(url + "?ref=" + encodeURIComponent(cfg.branch), { headers });
-    if (g.ok) {
-      const info = await g.json();
-      sha = info.sha || null;
-      if (salvarBackup && info.content) {
-        try {
-          const antigo = fromBase64Utf8(info.content);
-          sessionStorage.setItem(K_GH_BACKUP, JSON.stringify({
-            repo: cfg.repo,
-            branch: cfg.branch,
-            path: cleanPath,
-            content: antigo,
-            at: Date.now()
-          }));
-        } catch {}
+    respostaConsulta = await fetch(url + "?ref=" + encodeURIComponent(cfg.branch), { headers });
+  } catch (erro) {
+    return { ok: false, motivo: "falha-ao-verificar-versao-remota: " + String(erro?.message || erro).slice(0, 140) };
+  }
+
+  if (respostaConsulta.status === 404) {
+    arquivoExistente = false;
+  } else if (respostaConsulta.ok) {
+    arquivoExistente = true;
+    let info;
+    try { info = await respostaConsulta.json(); }
+    catch { return { ok: false, motivo: "resposta-invalida-ao-consultar-arquivo" }; }
+    if (!info || typeof info.sha !== "string" || !info.sha) {
+      return { ok: false, motivo: "consulta-remota-sem-SHA; nenhuma escrita foi realizada" };
+    }
+    sha = info.sha;
+
+    if (typeof info.content === "string") {
+      try { conteudoAnterior = fromBase64Utf8(info.content); }
+      catch { return { ok: false, motivo: "conteudo-remoto-nao-pode-ser-decodificado" }; }
+
+      // Uma tentativa anterior pode ter chegado ao GitHub mesmo se a resposta
+      // se perdeu. Se o conteúdo já é idêntico, confirmar idempotência sem novo PUT.
+      if (conteudoAnterior === conteudo) {
+        return {
+          ok: true,
+          alreadyCurrent: true,
+          repo: cfg.repo,
+          branch: cfg.branch,
+          path: cleanPath
+        };
       }
     }
-  } catch {}
+
+    if (salvarBackup && conteudoAnterior !== null) {
+      try {
+        sessionStorage.setItem(K_GH_BACKUP, JSON.stringify({
+          repo: cfg.repo,
+          branch: cfg.branch,
+          path: cleanPath,
+          content: conteudoAnterior,
+          at: Date.now()
+        }));
+      } catch {}
+    }
+  } else {
+    // Não tenta PUT se não foi possível saber se o arquivo existe/qual SHA usar.
+    return { ok: false, motivo: "consulta-remota-falhou-http-" + respostaConsulta.status };
+  }
 
   const body = {
     message: String(mensagem || "Atualização via BACH AI ADM").slice(0, 120),
     content: toBase64Utf8(conteudo),
     branch: cfg.branch
   };
-  if (sha) body.sha = sha;
+  if (arquivoExistente) body.sha = sha;
 
-  const r = await fetch(url, {
-    method: "PUT",
-    headers,
-    body: JSON.stringify(body)
-  });
+  let r;
+  try {
+    r = await fetch(url, {
+      method: "PUT",
+      headers,
+      body: JSON.stringify(body)
+    });
+  } catch (erro) {
+    return { ok: false, motivo: "falha-ao-enviar-arquivo: " + String(erro?.message || erro).slice(0, 140) };
+  }
+
   const res = await r.json().catch(() => null);
   if (!r.ok) {
     return { ok: false, motivo: res?.message || ("HTTP " + r.status) };
   }
-  return { ok: true, repo: cfg.repo, branch: cfg.branch, path: cleanPath };
+  return {
+    ok: true,
+    alreadyCurrent: false,
+    repo: cfg.repo,
+    branch: cfg.branch,
+    path: cleanPath
+  };
 }
-
 function comandoConfig(raw, isAdm) {
   const t = String(raw || "").trim();
 
@@ -447,33 +510,40 @@ function comandoConfig(raw, isAdm) {
     const partes = t.split(/\s+/);
     if (!isAdm) return { handled: true, secret: partes.length >= 3, texto: "🔒 Comando exclusivo de administrador." };
 
-    const m = t.match(/^\/ghconfig(?:\s+(\S+)\s+(\S+)(?:\s+(\S+))?(?:\s+(fixo))?)?$/i);
+    const m = t.match(/^\/ghconfig(?:\s+(\S+)\s+(\S+)(?:\s+(\S+))?)?$/i);
     if (!m || !m[1] || !m[2]) {
       const atual = getGH();
       return {
         handled: true,
+        secret: partes.length >= 3,
         texto: "⚙️ **Configurar publicação direta no GitHub (ADM):**\n" +
-          (atual ? "• Atual: `" + atual.repo + "` (branch `" + atual.branch + "`" + (atual.fixo ? ", salvo fixo" : ", só nesta sessão") + ")\n" : "• Ainda não configurado.\n") +
-          "\nEnvie **tudo na mesma linha** (usuário/repositório + token do GitHub juntos):\n" +
-          "`/ghconfig usuario/repositorio SEU_TOKEN_GITHUB`\n" +
-          "*(Opcional: passe a branch ou `fixo` no final: `/ghconfig usuario/repo TOKEN main fixo`.)*\n" +
-          "Para remover: `/ghsair`"
+          (atual ? "• Atual: `" + atual.repo + "` (branch `" + atual.branch + "`, token temporário nesta aba)\n" : "• Ainda não configurado.\n") +
+          "\nEnvie **repositório e token na mesma linha**:\n" +
+          "`/ghconfig usuario/repositorio SEU_TOKEN_GITHUB [branch]`\n" +
+          "O token fica somente no sessionStorage desta aba e expira em até 2 horas ou ao fechar a sessão. A opção de salvar permanentemente foi removida.\n" +
+          "Para remover imediatamente: `/ghsair`"
       };
     }
 
-    const repo = m[1].trim(), token = m[2].trim(), branch = (m[3] || "main").trim(), fixo = Boolean(m[4]);
+    const repo = m[1].trim(), token = m[2].trim(), branch = (m[3] || "main").trim();
     if (!RE_REPO.test(repo) || repo.includes("..") || !RE_BRANCH.test(branch) || branch.includes("..") || token.length < 10) {
       return {
         handled: true,
         secret: true,
-        texto: "⚠️ Formato inválido! Mande o repositório com barra (`usuario/repositorio`) e o token real na mesma linha:\n`/ghconfig seu-usuario/seu-repo SEU_TOKEN_GITHUB`"
+        texto: "⚠️ Formato inválido! Use `/ghconfig usuario/repositorio TOKEN [branch]`. O token precisa ser válido e não pode conter espaços."
       };
     }
-    setGH(repo, token, branch, fixo);
+    if (!setGH(repo, token, branch)) {
+      return {
+        handled: true,
+        secret: true,
+        texto: "⚠️ Não consegui guardar o token somente nesta sessão. O armazenamento da aba pode estar indisponível; nenhuma credencial foi salva permanentemente."
+      };
+    }
     return {
       handled: true,
       secret: true,
-      texto: "✅ GitHub conectado (`" + repo + "` • branch `" + branch + "` • " + (fixo ? "salvo fixo" : "sessão segura") + ")!\nAgora quando usar `/editar` ou `/evoluir`, eu valido a sintaxe, publico direto no GitHub e salvo backup para `/desfazer_edicao`."
+      texto: "✅ GitHub conectado para esta sessão (`" + repo + "` • branch `" + branch + "`). O token não foi salvo permanentemente e expira em até 2 horas.\nUse um Fine-grained Personal Access Token limitado a este repositório, com Contents: Read and write, sem permissões de administração ou Actions. Para maior proteção contra XSS, use um backend/GitHub App com credencial mantida no servidor; sessionStorage ainda é acessível ao JavaScript da própria página.\nPara remover: `/ghsair`."
     };
   }
   return null;

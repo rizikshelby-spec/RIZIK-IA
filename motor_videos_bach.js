@@ -1,7 +1,7 @@
 /* BACH AI 7.9 — Motor Orquestrador de Vídeos Fiéis (100 Sites + 8 Clones) */
 
-import { coletar100SitesVideo } from "./buscador_100_sites.js?v=78";
-import { executarClonesBach } from "./clones_bach.js?v=78";
+import { coletar100SitesVideo } from "./buscador_100_sites.js?v=84";
+import { executarClonesBach } from "./clones_bach.js?v=84";
 
 function intercalarPorFonte(lista, max = 10) {
   const grupos = new Map();
@@ -84,7 +84,7 @@ export async function buscarVideos100Fieis(busca, opts = {}) {
       "🎬 **Vídeos verificados para “" + busca + "”** (" + finais.length + " fiéis escolhidos entre **" +
       res.totalLidos + " sites** lidos por **" + res.clonesUsados + " Clones da Bach**):\n\n" +
       links + aviso +
-      "\n\n✅ Todos testados: abrem no player abaixo! *(Descartados " + res.quebrados.length + " links que não abriam.)*",
+      "\n\nℹ️ Os links foram avaliados quanto à abertura e à relevância. A reprodução depende do formato do vídeo, do site de origem e das permissões do navegador; alguns serviços não permitem reprodução incorporada. *(Descartados " + res.quebrados.length + " links que não abriram durante a verificação.)*",
     origem: "🎬 100 sites + 8 clones (" + fontes.slice(0, 3).join(" • ") + ")",
     ultimoTema: "videos " + busca
   };

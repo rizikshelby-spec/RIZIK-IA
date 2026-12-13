@@ -7,10 +7,10 @@
  * - Sem segredos em texto claro no código.
  */
 
-import { RizikBrain } from "./brain.js?v=78";
+import { RizikBrain } from "./brain.js?v=84";
 
 let errosAdmMod = null;
-import("./erros_adm.js?v=78").then(m => { errosAdmMod = m?.ErrosADM || null; }).catch(() => {});
+import("./erros_adm.js?v=84").then(m => { errosAdmMod = m?.ErrosADM || null; }).catch(() => {});
 
 const K_CORR = "bach_autocorrecoes_v1";
 const K_FAIL = "bach_failures_v1";

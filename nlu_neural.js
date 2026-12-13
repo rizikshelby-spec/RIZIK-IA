@@ -2,10 +2,10 @@
  * Alinhado com rede_neural.js?v=78, brain.js?v=78, fatos.js?v=78 e saberes_pro.js?v=78.
  */
 
-import { RedeNeural, INTENCOES } from "./rede_neural.js?v=78";
-import { RizikBrain } from "./brain.js?v=78";
-import { Fatos } from "./fatos.js?v=78";
-import { SaberesPro } from "./saberes_pro.js?v=78";
+import { RedeNeural, INTENCOES } from "./rede_neural.js?v=84";
+import { RizikBrain } from "./brain.js?v=84";
+import { Fatos } from "./fatos.js?v=84";
+import { SaberesPro } from "./saberes_pro.js?v=84";
 
 const K_CLOUD = "bach_cloud_url_v1";
 const DEFAULT_CLOUD_URL = "";
@@ -27,8 +27,15 @@ function urlNuvemSegura(url) {
   if (!s) return "";
   try {
     const u = new URL(s);
-    if (u.protocol !== "https:") return "";
-    if (hostPrivadoOuLocal(u.hostname)) return "";
+    if (u.protocol !== "https:" || u.username || u.password) return "";
+    if (u.port && u.port !== "443") return "";
+
+    const host = u.hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
+    // A configuração deve apontar para um domínio DNS público, não para uma máquina local,
+    // rede privada, IP literal ou nome especial/reservado.
+    if (!host || host.includes(":") || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)) return "";
+    if (hostPrivadoOuLocal(host)) return "";
+    if (/(?:^|\.)(?:localhost|test|invalid|home\.arpa|onion)$/.test(host)) return "";
     return u.origin + u.pathname.replace(/\/+$/, "");
   } catch {
     return "";
@@ -48,7 +55,15 @@ function redigirSegredos(texto) {
 
 function ehEntradaSensivel(texto) {
   const s = String(texto || "").trim();
-  return /^\/(?:adm|admsenha|ghconfig|chave)\b/i.test(s) || /@rizik2442/i.test(s);
+  return /^\/(?:adm|admsenha|ghconfig|chave)\b/i.test(s) ||
+    /@rizik2442/i.test(s) ||
+    /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i.test(s) ||
+    /\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/.test(s) ||
+    /(?:\+?55\s*)?(?:\(?\d{2}\)?[ .-]?)9?\d{4}[ .-]?\d{4}\b/.test(s) ||
+    /\b(?:\d[ -]?){13,19}\b/.test(s) ||
+    /\b(?:senha|password|passcode|api[_ -]?key|chave privada|secret|token)\s*(?::|=)\s*\S{4,}/i.test(s) ||
+    /\b(?:senha|password|passcode|api[_ -]?key|chave privada|secret|token)\s+(?:é|e)\s+\S{4,}/i.test(s) ||
+    /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{12,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z\-_]{20,}\b/i.test(s);
 }
 
 function getCloudUrl() {
@@ -68,9 +83,12 @@ function setCloudUrl(url) {
 
 function enviarParaNuvem({ tipo = "evento", entrada = "", intencao = "", motivo = "" }) {
   const base = getCloudUrl();
-  if (!base || ehEntradaSensivel(entrada)) return;
+  // Nunca envia eventos que contenham PII ou credenciais em qualquer campo.
+  const tipoSeguro = String(tipo).slice(0, 40);
+  const intencaoSegura = String(intencao).slice(0, 40);
+  if (!base || [entrada, motivo, tipoSeguro, intencaoSegura].some(ehEntradaSensivel)) return false;
   const agora = Date.now();
-  if (agora - ultimoEnvioNuvem < 2000) return;
+  if (agora - ultimoEnvioNuvem < 2000) return false;
   ultimoEnvioNuvem = agora;
 
   try {
@@ -78,14 +96,17 @@ function enviarParaNuvem({ tipo = "evento", entrada = "", intencao = "", motivo 
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        tipo: String(tipo).slice(0, 40),
+        tipo: tipoSeguro,
         entrada: redigirSegredos(entrada).slice(0, 300),
-        intencao: String(intencao).slice(0, 40),
+        intencao: intencaoSegura,
         motivo: redigirSegredos(motivo).slice(0, 140),
         at: agora
       })
     }).catch(() => {});
-  } catch {}
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 const CURTAS_VALIDAS = new Set(
@@ -143,7 +164,9 @@ function registrarSucessoAposFalha(textoAtual, intencaoCerta) {
   if (ehRuidoOuTeclaSolta(falhaTxt)) return false;
   if (falhaTxt.toLowerCase() === String(textoAtual || "").trim().toLowerCase()) return false;
 
-  RedeNeural.reinforce(falhaTxt, intencaoCerta);
+  // Uma reformulação sugere uma amostra, mas não prova que ela está corretamente rotulada.
+  // Armazenamos para treinamento explícito; não alteramos pesos neurais nesta etapa.
+  if (!RedeNeural.registrarAmostra(falhaTxt, intencaoCerta)) return false;
   enviarParaNuvem({
     tipo: "aprendido",
     entrada: falhaTxt,
@@ -167,6 +190,29 @@ function parecePedidoInformacional(raw, tn) {
     /\b(historia de|significa|origem de|distancia|formula de|quantos episodios|membros d[oa])\b/.test(tn);
 }
 
+export function avaliarConfiancaPredicao(pred) {
+  const calibrated = pred?.calibrated === true;
+  const confidence = Number.isFinite(pred?.effectiveConfidence)
+    ? pred.effectiveConfidence
+    : pred?.confidence;
+  const top1 = Number.isFinite(pred?.top3?.[0]?.prob) ? pred.top3[0].prob : confidence;
+  const top2 = Number.isFinite(pred?.top3?.[1]?.prob) ? pred.top3[1].prob : NaN;
+  const margin = Number.isFinite(pred?.margin) ? pred.margin : top1 - top2;
+  const minConfidence = calibrated ? 0.78 : 0.85;
+  const minMargin = calibrated ? 0.12 : 0.18;
+
+  if (!Number.isFinite(confidence) || confidence < 0 || confidence > 1 || !Number.isFinite(margin) || margin < 0) {
+    return { accepted: false, reason: "invalid", confidence: null, margin: null, minConfidence, minMargin };
+  }
+  if (confidence < minConfidence) {
+    return { accepted: false, reason: "low-confidence", confidence, margin, minConfidence, minMargin };
+  }
+  if (margin < minMargin) {
+    return { accepted: false, reason: "ambiguous", confidence, margin, minConfidence, minMargin };
+  }
+  return { accepted: true, reason: "accepted", confidence, margin, minConfidence, minMargin };
+}
+
 function decidir(texto, ctx = {}) {
   const raw = String(texto || "").trim();
   if (!raw || raw.startsWith("/") || ehRuidoOuTeclaSolta(raw) || ctx.alvo) return null;
@@ -174,7 +220,8 @@ function decidir(texto, ctx = {}) {
   const tn = normBasico(raw);
   const palavras = tn.replace(/[^a-z0-9\s]/g, " ").trim().split(/\s+/).filter(Boolean);
   const pred = RedeNeural.predict(raw);
-  const conf = pred.confidence;
+  const gate = avaliarConfiancaPredicao(pred);
+  const conf = gate.confidence ?? pred.confidence;
   const intent = pred.intent;
   const serio = ctx.mood === "frustrado" || ctx.mood === "serio" || ctx.mood === "triste";
 
@@ -184,12 +231,14 @@ function decidir(texto, ctx = {}) {
   const localFato = Fatos?.responder?.(raw);
   if (localFato) return { intent: "pesquisa", confidence: 0.95, texto: localFato };
 
-  if (conf < 0.78) return null;
+  // Classificação seletiva: além da confiança, a classe vencedora precisa se separar da segunda.
+  // Sem calibração vinculada aos pesos atuais, os limiares são ainda mais conservadores.
+  if (!gate.accepted) return null;
 
   switch (intent) {
     case "saudacao":
       if (palavras.length > 5 || /\?/.test(raw)) return null;
-      return { intent, confidence: conf, texto: serio ? "Olá. Como você está agora?" : "Oi! Tudo certo por aí?" };
+      return { intent, confidence: conf, calibrated: Boolean(pred.calibrated), rawConfidence: pred.rawConfidence, texto: serio ? "Olá. Como você está agora?" : "Oi! Tudo certo por aí?" };
 
     case "habilidades":
       if (!/\b(sabe|faz|entende|serve|func|consegue|pode|capacidad|criou|criada|limite|neural|pesquisa|pesquisas)\b/.test(tn)) return null;
@@ -200,13 +249,13 @@ function decidir(texto, ctx = {}) {
       };
 
     case "pesquisa":
-      if (palavras.length >= 2 && parecePedidoInformacional(raw, tn)) return { intent, confidence: conf, pesquisar: raw };
+      if (palavras.length >= 2 && parecePedidoInformacional(raw, tn)) return { intent, confidence: conf, calibrated: Boolean(pred.calibrated), rawConfidence: pred.rawConfidence, pesquisar: raw };
       return null;
 
     case "criar_app":
       if (!/\b(app|aplicativo|painel|site|tela|jogo|calculadora|pomodoro|cobrinha)\b/.test(tn) ||
           !/\b(cria|crie|criar|monta|monte|gera|faz|faca|quero)\b/.test(tn)) return null;
-      return { intent, confidence: conf, criarApp: raw };
+      return { intent, confidence: conf, calibrated: Boolean(pred.calibrated), rawConfidence: pred.rawConfidence, criarApp: raw };
 
     case "termux_dev":
       if (!/\b(termux|terminal|bash|script|pkg|apt|chmod|python|javascript|js|git|css|html|codigo)\b/.test(tn)) return null;
@@ -281,5 +330,7 @@ export const NLUNeural = {
   registrarSucessoAposFalha,
   enviarParaNuvem,
   comando,
-  getCloudUrl
+  getCloudUrl,
+  validarUrlNuvem: urlNuvemSegura,
+  avaliarConfiancaPredicao
 };

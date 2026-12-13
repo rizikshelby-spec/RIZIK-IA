@@ -1,5 +1,5 @@
-/* BACH AI 7.9 — base de dados, backup completo e exportador .txt alinhado (ADM Blindado).
- * Exporta memórias, conversas, arquivos e o código de todos os 57 módulos.
+/* BACH AI 7.13 — base de dados, backup completo e exportador .txt alinhado (ADM Blindado).
+ * Exporta memórias, conversas, arquivos e o código de todos os 68 módulos.
  * Segurança: chaves secretas, hashes ADM e configurações sensíveis nunca são exportadas
  * nem podem ser sobrescritas na importação; proteção contra Prototype Pollution.
  */
@@ -18,6 +18,15 @@ export const ARQUIVOS = [
   ["construtor_respostas.js", "Construtor natural de respostas ancorado no contexto ativo (NLG)"],
   ["fusao_estilo.js", "Estilo unificado BACH AI: estrutura clara, tom natural, análise equilibrada e escrita fluida"],
   ["rede_neural.js", "Rede Neural MLP própria (384->64->12) com backpropagation e pesos da nuvem"],
+  ["neural_core.mjs", "Núcleo compartilhado de vetorização, normalização e classes da rede neural"],
+  ["calibracao_neural.mjs", "Temperature scaling e métricas ECE/Brier para confiança da MLP própria"],
+  ["avaliacao_rag.mjs", "Avaliação offline RAG: Recall@k, Precision@k, MRR e nDCG"],
+  ["promocao_neural.mjs", "Portão de promoção de checkpoints com comparação pareada e regressões por classe"],
+  ["auditoria_cadeia.mjs", "Execução rastreável de cadeias com diagnóstico por etapa e redação de dados"],
+  ["handler_sincrono.mjs", "Valida retorno síncrono, rejeita Promise inesperada e observa exceções dos handlers"],
+  ["reconhecimento_voz.mjs", "Controla ciclo de vida do SpeechRecognition, permissões, resultados e eventos atrasados"],
+  ["dataset_intencoes.mjs", "Dataset curado de intenções para treino e inferência da rede neural"],
+  ["aprendizado.js", "Aprendizado e atualização de exemplos da BACH"],
   ["nlu_neural.js", "Roteamento neural, autoaprendizado por reformulação e sincronização com Cloudflare D1"],
   ["autocorretor.js", "Autocorreção pelo histórico, auditoria /auditar e envio à Central ADM"],
   ["erros_adm.js", "Central de erros do público para o ADM com busca, seleção, exclusão e envio remoto"],
@@ -33,8 +42,10 @@ export const ARQUIVOS = [
   ["programacao.js", "Programação, detector de digitação solta e humor existente"],
   ["conhecimento.js", "Conhecimento de programação"],
   ["programacao_termux.js", "Termux, criador de apps, revisão estática, estudo de código, geração de exemplos e protótipo de IA local"],
-  ["executor_sandbox.js", "Executor seguro de JavaScript e preview ao vivo de apps HTML/CSS/JS"],
+  ["devstudio.js", "Inventário de projetos, limites de arquivos, análise estática, caminhos seguros, imports e alertas de risco"],
+  ["executor_sandbox.js", "Executor experimental em iframe; sem isolamento de sistema operacional e sem proteção contra loops síncronos infinitos"],
   ["arquivos.js", "Arquivos, IndexedDB, RAG BM25 e leitura de mídia/OCR"],
+  ["previews.js", "Gerenciador de referências de URLs blob para previews e player modal"],
   ["historico.js", "Histórico de conversas organizado por data"],
   ["base.js", "Exportação, importação de backup e pacote .txt"],
   ["autoguard.js", "Monitoramento, Watchdog, Failure Memory, Self-Healing e Rollback"],
@@ -231,7 +242,7 @@ async function gerarTudoTxt(progresso = () => {}) {
 
   const cabecalho =
     "====================================================================================\n" +
-    "BACH AI 7.9 — PACOTE COMPLETO DE MÓDULOS E CÓDIGOS EM .TXT (MODO ADM)\n" +
+    "BACH AI 7.13 — PACOTE COMPLETO DE MÓDULOS E CÓDIGOS EM .TXT (MODO ADM)\n" +
     "Gerado em: " + new Date().toLocaleString("pt-BR") + "\n" +
     "Arquivos lidos: " + lidos + " de " + ARQUIVOS.length + "\n" +
     "====================================================================================\n\n" +
@@ -320,7 +331,7 @@ async function montar(context = {}) {
 
   const backup = {
     bach: {
-      versao: "7.9",
+      versao: "7.13",
       geradoEm: new Date().toISOString()
     },
     tabelas: {

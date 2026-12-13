@@ -3,7 +3,7 @@
  * - Evita falsos positivos de clima ("tempo para casa") e loops com "sim" após fallback.
  */
 
-import { GerenciadorDialogo } from "./gerenciador_dialogo.js?v=78";
+import { GerenciadorDialogo } from "./gerenciador_dialogo.js?v=84";
 
 const norm = t => String(t || "").toLowerCase().normalize("NFD")
   .replace(/[\u0300-\u036f]/g, "")
@@ -18,20 +18,47 @@ const norm = t => String(t || "").toLowerCase().normalize("NFD")
   .trim();
 
 function encontrarOpcaoPorNome(t, opcoes) {
-  if (!t || t.split(" ").length > 4 || !Array.isArray(opcoes) || !opcoes.length) return null;
-  for (const op of opcoes) {
-    const on = norm(op);
-    if (!on) continue;
-    if (t === on) return op;
-    const palavrasOp = on.split(" ").filter(w => w.length >= 4);
-    if (palavrasOp.some(w => t === w || t.split(" ").includes(w))) {
-      return op;
-    }
+  if (!t || t.length > 100 || t.split(" ").length > 4 || !Array.isArray(opcoes) || !opcoes.length) return null;
+
+  const negativas = /\b(?:nao|nunca|sem|detesto|odeio|discordo|prefiro outra|nao quero|nao gosto|nao curto)\b/.test(t);
+  const pergunta = /^(?:como|por que|porque|qual|quais|o que|oq|quem|quando|onde|quanto|quanto custa)\b/.test(t);
+  if (negativas || pergunta) return null;
+
+  const comparar = valor => {
+    const alvo = norm(valor);
+    return opcoes.find(op => norm(op) === alvo) || null;
+  };
+
+  // A forma exata continua sendo a confirmação mais segura.
+  const exata = comparar(t);
+  if (exata) return exata;
+
+  // Permite formas explícitas de seleção, sem inferir escolha por mera menção.
+  const escolha = t.match(/^(?:opcao(?:\s+numero)?|a opcao|escolho|escolhi|quero|prefiro|vou de|fico com|pode ser|vai de|seleciono|escolhe)\s+(.+)$/);
+  if (escolha) {
+    const selecionada = comparar(escolha[1]);
+    if (selecionada) return selecionada;
+  }
+
+  // Um único termo curto pode identificar uma opção com nome composto,
+  // desde que pertença a somente uma opção e não seja frase de pergunta/negação.
+  const palavrasUsuario = t.split(" ").filter(w => !["a", "o", "as", "os", "no", "na", "nos", "nas", "de", "do", "da", "em", "pelo", "pela"].includes(w));
+  if (palavrasUsuario.length >= 1 && palavrasUsuario.length <= 2) {
+    const candidatas = opcoes.filter(op => {
+      const palavrasOpcao = norm(op).split(" ").filter(w => w.length >= 4);
+      return palavrasUsuario.every(w => w.length >= 3 && palavrasOpcao.includes(w));
+    });
+    if (candidatas.length === 1) return candidatas[0];
   }
   return null;
 }
 
 function resolverRespostaCurtaProgramacaoOuEstudo(t, est) {
+  // Se a resposta corresponde a uma opção apresentada na pergunta imediatamente anterior,
+  // o seletor genérico deve tratá-la primeiro. Evita que "no celular" vire um guia longo
+  // antes de a BACH registrar a escolha feita pelo usuário.
+  if (est.opcoesOferecidas?.length >= 2 && encontrarOpcaoPorNome(t, est.opcoesOferecidas)) return null;
+
   const perg = norm(est.perguntaAberta || "");
   const ass = norm(est.assunto || "");
   const emCtxProg = /\b(programar|programacao|linguagem|codigo|estudar|aprender|app|termux|acode)\b/.test(perg + " " + ass);
@@ -134,11 +161,8 @@ function resolver(raw, ctx = {}) {
     }
   }
 
-  // 2.5) Resposta curta de contexto para estudo/programação
-  const respProg = resolverRespostaCurtaProgramacaoOuEstudo(t, est);
-  if (respProg) return respProg;
-
-  // 3) Escolha por nome da opção ou por ordinal quando a IA ofereceu opções
+  // 2.5) Se a BACH acabou de oferecer opções explícitas, resolva a escolha primeiro.
+  // Assim, "no celular" seleciona o rótulo oferecido em vez de disparar uma resposta genérica.
   if (est.opcoesOferecidas?.length >= 2) {
     const optNome = encontrarOpcaoPorNome(t, est.opcoesOferecidas);
     if (optNome) {
@@ -156,6 +180,10 @@ function resolver(raw, ctx = {}) {
       return { reescrever: est.opcoesOferecidas[0] };
     }
   }
+
+  // 3) Sem opções explícitas pendentes, use respostas curtas especializadas.
+  const respProg = resolverRespostaCurtaProgramacaoOuEstudo(t, est);
+  if (respProg) return respProg;
 
   // 4) Seleção de item de lista numerada apenas para catálogos reais
   if (est.itensLista?.length >= 2 && /^(recomendacao|culinaria|github|youtube)$/.test(est.ultimaAcao)) {

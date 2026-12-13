@@ -11,6 +11,98 @@ const norm = t => String(t || "").toLowerCase().normalize("NFD")
   .replace(/\s+/g, " ")
   .trim();
 
+const ACOES_DST = new Set([
+  "conversa", "fallback", "youtube", "github", "local", "mecanica", "viagem",
+  "culinaria", "recomendacao", "clima", "preco", "codigo", "estudos", "saude",
+  "identidade", "utilidades", "raciocinio", "pesquisa"
+]);
+
+function ehDadoSensivelDST(valor) {
+  const s = String(valor || "").trim();
+  return /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i.test(s) ||
+    /\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/.test(s) ||
+    /(?:\+?55\s*)?(?:\(?\d{2}\)?[ .-]?)9?\d{4}[ .-]?\d{4}\b/.test(s) ||
+    /\b(?:\d[ -]?){13,19}\b/.test(s) ||
+    /\b(?:senha|password|passcode|token|secret|api[_ -]?key|chave privada)\s*(?::|=|é\s+|e\s+)\s*\S{4,}/i.test(s) ||
+    /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{12,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z_-]{20,}\b/i.test(s);
+}
+
+function textoSeguroDST(valor, limite) {
+  if (typeof valor !== "string") return "";
+  const texto = valor.replace(/[\u0000-\u001F\u007F]/g, " ").replace(/\s+/g, " ").trim();
+  return texto && !ehDadoSensivelDST(texto) ? texto.slice(0, limite) : "";
+}
+
+function listaSeguraDST(lista, quantidade, tamanho) {
+  if (!Array.isArray(lista)) return [];
+  const saida = [];
+  for (const item of lista.slice(0, quantidade * 3)) {
+    const texto = textoSeguroDST(item, tamanho);
+    if (texto && !saida.some(x => norm(x) === norm(texto))) saida.push(texto);
+    if (saida.length >= quantidade) break;
+  }
+  return saida;
+}
+
+function limparFrameDST(frame) {
+  if (!frame || typeof frame !== "object" || Array.isArray(frame)) return null;
+  const camposOriginais = [
+    frame.assunto, frame.entidade, frame.perguntaAberta,
+    ...(Array.isArray(frame.itensLista) ? frame.itensLista : []),
+    ...(Array.isArray(frame.opcoesOferecidas) ? frame.opcoesOferecidas : [])
+  ];
+  if (camposOriginais.some(valor => typeof valor === "string" && ehDadoSensivelDST(valor))) return null;
+  const limpo = {
+    assunto: textoSeguroDST(frame.assunto, 100),
+    entidade: textoSeguroDST(frame.entidade, 60),
+    itensLista: listaSeguraDST(frame.itensLista, 12, 65),
+    opcoesOferecidas: listaSeguraDST(frame.opcoesOferecidas, 6, 32),
+    perguntaAberta: textoSeguroDST(frame.perguntaAberta, 220),
+    ultimaAcao: ACOES_DST.has(frame.ultimaAcao) ? frame.ultimaAcao : "conversa",
+    turnosNoAssunto: Number.isFinite(frame.turnosNoAssunto)
+      ? Math.max(0, Math.min(10000, Math.floor(frame.turnosNoAssunto)))
+      : 0
+  };
+  return limpo.assunto || limpo.entidade || limpo.itensLista.length || limpo.opcoesOferecidas.length
+    ? limpo
+    : null;
+}
+
+function sanearEstadoDST(raw) {
+  const src = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  return {
+    assunto: textoSeguroDST(src.assunto, 100),
+    entidade: textoSeguroDST(src.entidade, 60),
+    veiculo: ["moto", "carro"].includes(src.veiculo) ? src.veiculo : "",
+    cidade: textoSeguroDST(src.cidade, 45),
+    itensLista: listaSeguraDST(src.itensLista, 12, 65),
+    opcoesOferecidas: listaSeguraDST(src.opcoesOferecidas, 6, 32),
+    perguntaAberta: textoSeguroDST(src.perguntaAberta, 220),
+    ultimaAcao: ACOES_DST.has(src.ultimaAcao) ? src.ultimaAcao : "conversa",
+    turnosNoAssunto: Number.isFinite(src.turnosNoAssunto)
+      ? Math.max(0, Math.min(10000, Math.floor(src.turnosNoAssunto)))
+      : 0,
+    pilha: Array.isArray(src.pilha)
+      ? src.pilha.slice(-12).map(limparFrameDST).filter(Boolean)
+      : [],
+    atualizadoEm: Number.isFinite(src.atualizadoEm) && src.atualizadoEm > 0
+      ? src.atualizadoEm
+      : Date.now()
+  };
+}
+
+function criarFrameDST(src = estado) {
+  return limparFrameDST({
+    assunto: src.assunto,
+    entidade: src.entidade,
+    itensLista: src.itensLista,
+    opcoesOferecidas: src.opcoesOferecidas,
+    perguntaAberta: src.perguntaAberta,
+    ultimaAcao: src.ultimaAcao,
+    turnosNoAssunto: src.turnosNoAssunto
+  });
+}
+
 const LUGAR_RE = /\b(borracharia|mecanica|mecanico|oficina(?:\s+mecanica)?|posto(?:\s+de\s+(?:combustivel|gasolina|saude))?|hospital|upa|pronto\s+socorro|farmacia|drogaria|supermercado|mercado|padaria|restaurante|auto\s+eletrica|dentista|clinica|cartorio|correios|papelaria|pet\s*shop|veterinario|barbearia|estacionamento)\b/;
 
 const NAO_CIDADE_RE = /\b(casa|rua|aula|trabalho|servico|curso|site|codigo|youtube|github|internet|web|celular|pc|computador|javascript|js|python|html|css|sql|php|java|programar|programacao|portugues|ingles|espanhol|geral|cima|baixo|paz|ordem|termux|acode)\b/i;
@@ -34,16 +126,7 @@ function estadoPadrao() {
 function load() {
   try {
     const raw = JSON.parse(sessionStorage.getItem(K_DST) || "null");
-    if (raw && typeof raw === "object" && !Array.isArray(raw)) {
-      return {
-        ...estadoPadrao(),
-        ...raw,
-        turnosNoAssunto: Number.isFinite(raw.turnosNoAssunto) ? raw.turnosNoAssunto : 0,
-        itensLista: Array.isArray(raw.itensLista) ? raw.itensLista.slice(0, 12) : [],
-        opcoesOferecidas: Array.isArray(raw.opcoesOferecidas) ? raw.opcoesOferecidas.slice(0, 6) : [],
-        pilha: Array.isArray(raw.pilha) ? raw.pilha.slice(-12) : []
-      };
-    }
+    if (raw && typeof raw === "object" && !Array.isArray(raw)) return sanearEstadoDST(raw);
   } catch {}
   return estadoPadrao();
 }
@@ -52,18 +135,23 @@ let estado = load();
 
 function save() {
   try {
-    estado.atualizadoEm = Date.now();
-    sessionStorage.setItem(K_DST, JSON.stringify(estado));
-  } catch {}
+    const seguro = sanearEstadoDST({ ...estado, atualizadoEm: Date.now() });
+    const serial = JSON.stringify(seguro);
+    if (serial.length > 40000) {
+      console.warn("DST não salvo: o contexto excedeu o limite local.");
+      return false;
+    }
+    estado = seguro;
+    sessionStorage.setItem(K_DST, serial);
+    return true;
+  } catch (erro) {
+    console.warn("DST não pôde ser persistido:", erro);
+    return false;
+  }
 }
 
 function getEstado() {
-  return {
-    ...estado,
-    itensLista: [...(estado.itensLista || [])],
-    opcoesOferecidas: [...(estado.opcoesOferecidas || [])],
-    pilha: [...(estado.pilha || [])]
-  };
+  return sanearEstadoDST(estado);
 }
 
 function resetar() {
@@ -73,7 +161,8 @@ function resetar() {
 
 function voltarAssuntoAnterior() {
   if (!estado.pilha?.length) return null;
-  const anterior = estado.pilha.pop();
+  const anterior = limparFrameDST(estado.pilha.pop());
+  if (!anterior) { save(); return null; }
   estado = {
     ...estado,
     assunto: anterior.assunto || "",
@@ -121,8 +210,9 @@ function extrairOpcoesDeUmaFrase(frase) {
   const limpa = original.replace(/\*\*/g, "").trim();
   if (!limpa || !(/\?/).test(limpa) || ehPerguntaMetaOuGenerica(limpa)) return [];
 
+  // Opções explicitamente destacadas preservam o rótulo original (incluindo preposições como "No celular").
   const negritos = [...original.matchAll(/\*\*([^*\n]{2,30})\*\*/g)]
-    .map(m => limparOpcao(m[1]))
+    .map(m => String(m[1] || "").replace(/[?!.]+$/, "").trim())
     .filter(opcaoValida);
   if (negritos.length >= 2 && /\bou\b/i.test(limpa)) {
     return [...new Set(negritos)].slice(0, 4);
@@ -187,22 +277,15 @@ function inferirAcao(origem = "", texto = "") {
 
 function atualizarComEntradaUsuario(raw) {
   const s = String(raw || "").trim();
-  if (!s || s.startsWith("/") || s.length > 500) return getEstado();
+  if (!s || s.startsWith("/") || s.length > 500 || ehDadoSensivelDST(s)) return getEstado();
   const n = norm(s).replace(/[?!.]+$/, "").trim();
 
   if (/^(?:sair|saor|saior|ssair|fechar|encerrar)$/.test(n) ||
       /^(?:(?:vamos|bora|quero|queria|pode|podemos)\s+)?(?:mudar|muda|mude|trocar|troca|troque)\s+(?:o\s+|de\s+)?assunto$/.test(n) ||
       /^(?:outro\s+assunto|esquece\s+esse\s+assunto|deixa\s+esse\s+assunto)$/.test(n)) {
     if (estado.assunto) {
-      estado.pilha.push({
-        assunto: estado.assunto,
-        entidade: estado.entidade,
-        itensLista: estado.itensLista,
-        opcoesOferecidas: estado.opcoesOferecidas,
-        perguntaAberta: estado.perguntaAberta,
-        ultimaAcao: estado.ultimaAcao,
-        turnosNoAssunto: estado.turnosNoAssunto
-      });
+      const frame = criarFrameDST();
+      if (frame) estado.pilha.push(frame);
       estado.pilha = estado.pilha.slice(-12);
     }
     estado.assunto = "";
@@ -221,7 +304,8 @@ function atualizarComEntradaUsuario(raw) {
 
   try {
     const cidLS = localStorage.getItem("bach_cidade");
-    if (cidLS && cidLS.trim().length >= 2) estado.cidade = cidLS.trim();
+    const cidadeSegura = textoSeguroDST(cidLS, 45);
+    if (cidadeSegura.length >= 2) estado.cidade = cidadeSegura;
   } catch {}
 
   const mCid = s.match(/\b(?:moro em|sou de|aqui em)\s+([A-Za-zÀ-ÿ\s]{3,35}(?:\s+[A-Z]{2})?)$/i);
@@ -261,21 +345,14 @@ function atualizarComRespostaBot(textoBot, origem = "", assuntoDetectado = "") {
     return getEstado();
   }
 
-  const novoAssunto = String(assuntoDetectado || "").trim();
+  const novoAssunto = textoSeguroDST(assuntoDetectado, 100);
   const ehAssuntoRuido = !novoAssunto || /\b(burr|erro|oq|voce|vc|tu|bem e o seu)\b/.test(norm(novoAssunto));
   const assuntoLimpo = ehAssuntoRuido ? "" : novoAssunto;
 
   const mudouAssunto = Boolean(assuntoLimpo && assuntoLimpo !== estado.assunto);
   if (mudouAssunto && estado.assunto) {
-    estado.pilha.push({
-      assunto: estado.assunto,
-      entidade: estado.entidade,
-      itensLista: estado.itensLista,
-      opcoesOferecidas: estado.opcoesOferecidas,
-      perguntaAberta: estado.perguntaAberta,
-      ultimaAcao: estado.ultimaAcao,
-      turnosNoAssunto: estado.turnosNoAssunto
-    });
+    const frame = criarFrameDST();
+    if (frame) estado.pilha.push(frame);
     estado.pilha = estado.pilha.slice(-12);
     estado.turnosNoAssunto = 1;
   } else if (assuntoLimpo || estado.assunto) {
@@ -298,11 +375,11 @@ function atualizarComRespostaBot(textoBot, origem = "", assuntoDetectado = "") {
   const semCod = txt.replace(/```[\s\S]*?```/g, "");
   const linhas = semCod.split(/\n+/).map(l => l.trim()).filter(Boolean);
   const ultPerg = [...linhas].reverse().find(l => /\?/.test(l)) || "";
-  estado.perguntaAberta = ultPerg.slice(0, 220);
-  estado.opcoesOferecidas = extrairOpcoesDaPergunta(semCod);
+  estado.perguntaAberta = textoSeguroDST(ultPerg, 220);
+  estado.opcoesOferecidas = listaSeguraDST(extrairOpcoesDaPergunta(semCod), 6, 32);
 
   if (/^(recomendacao|culinaria|github|youtube)$/.test(acao)) {
-    const itens = extrairItensLista(txt);
+    const itens = listaSeguraDST(extrairItensLista(txt), 12, 65);
     estado.itensLista = itens.length >= 2 ? itens : [];
   } else if (mudouAssunto || acao !== "conversa") {
     estado.itensLista = [];

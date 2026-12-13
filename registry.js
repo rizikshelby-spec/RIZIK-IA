@@ -1,24 +1,27 @@
-/* BACH AI 7.10 — Orquestrador Central dos Departamentos, Modos & Watchdog AutoGuard
- * Todos os imports alinhados em ?v=80, incluindo #50 auto_reparo.js e #51 raciocinio_ia.js.
+/* BACH AI 7.13 — Orquestrador Central dos Departamentos, Modos & Watchdog AutoGuard
+ * Imports locais versionados alinhados em ?v=84.
  */
 
-import { AutoGuard } from "./autoguard.js?v=80";
-import { Intelligence } from "./intelligence.js?v=80";
-import { Personality } from "./personality.js?v=80";
-import { Creativity } from "./creativity.js?v=80";
-import { Planning } from "./planning.js?v=80";
-import { Security } from "./security.js?v=80";
-import { Units } from "./units.js?v=80";
-import { Finance } from "./finance.js?v=80";
-import { Science } from "./science.js?v=80";
-import { Education } from "./education.js?v=80";
-import { Automation } from "./automation.js?v=80";
+import { AutoGuard } from "./autoguard.js?v=84";
+import { Intelligence } from "./intelligence.js?v=84";
+import { Personality } from "./personality.js?v=84";
+import { Creativity } from "./creativity.js?v=84";
+import { Planning } from "./planning.js?v=84";
+import { Security } from "./security.js?v=84";
+import { Units } from "./units.js?v=84";
+import { Finance } from "./finance.js?v=84";
+import { Science } from "./science.js?v=84";
+import { Education } from "./education.js?v=84";
+import { Automation } from "./automation.js?v=84";
+import { executarCadeiaAuditavel } from "./auditoria_cadeia.mjs?v=84";
+import { executarHandlerSincrono } from "./handler_sincrono.mjs?v=84";
 
 let utilHandle = null;
 let convTextoHandle = null;
 let saudeHandle = null;
 let estudosHandle = null;
 let devHandle = null;
+let devStudioHandle = null;
 let progTermuxHandle = null;
 let saberesProHandle = null;
 let praticasHandle = null;
@@ -27,17 +30,18 @@ let raciocinioCmd = null;
 let aprendizadoHandle = null;
 
 const prontoModulos = Promise.allSettled([
-  import("./utilidades.js?v=80").then(m => { if (m?.Utilidades?.handle) utilHandle = m.Utilidades.handle; }),
-  import("./conversor_texto.js?v=80").then(m => { if (m?.ConversorTexto?.handle) convTextoHandle = m.ConversorTexto.handle; }),
-  import("./saude_bemestar.js?v=80").then(m => { if (m?.SaudeBemEstar?.handle) saudeHandle = m.SaudeBemEstar.handle; }),
-  import("./estudos.js?v=80").then(m => { if (m?.Estudos?.handle) estudosHandle = m.Estudos.handle; }),
-  import("./dev_ferramentas.js?v=80").then(m => { if (m?.DevFerramentas?.handle) devHandle = m.DevFerramentas.handle; }),
-  import("./programacao_termux.js?v=80").then(m => { if (m?.ProgramacaoTermux?.handle) progTermuxHandle = m.ProgramacaoTermux.handle; }),
-  import("./saberes_pro.js?v=80").then(m => { if (m?.SaberesPro?.handle) saberesProHandle = m.SaberesPro.handle; }),
-  import("./praticas.js?v=80").then(m => { if (m?.Praticas?.handle) praticasHandle = m.Praticas.handle; }),
-  import("./auto_reparo.js?v=80").then(m => { if (m?.AutoReparo?.comando) autoReparoCmd = m.AutoReparo.comando; }),
-  import("./raciocinio_ia.js?v=80").then(m => { if (m?.RaciocinioIA?.comando) raciocinioCmd = m.RaciocinioIA.comando; }),
-  import("./aprendizado.js?v=82").then(m => { if (m?.Aprendizado?.handle) aprendizadoHandle = m.Aprendizado.handle; })
+  import("./utilidades.js?v=84").then(m => { if (m?.Utilidades?.handle) utilHandle = m.Utilidades.handle; }),
+  import("./conversor_texto.js?v=84").then(m => { if (m?.ConversorTexto?.handle) convTextoHandle = m.ConversorTexto.handle; }),
+  import("./saude_bemestar.js?v=84").then(m => { if (m?.SaudeBemEstar?.handle) saudeHandle = m.SaudeBemEstar.handle; }),
+  import("./estudos.js?v=84").then(m => { if (m?.Estudos?.handle) estudosHandle = m.Estudos.handle; }),
+  import("./dev_ferramentas.js?v=84").then(m => { if (m?.DevFerramentas?.handle) devHandle = m.DevFerramentas.handle; }),
+  import("./devstudio.js?v=84").then(m => { if (m?.DevStudio?.handle) devStudioHandle = m.DevStudio.handle; }),
+  import("./programacao_termux.js?v=84").then(m => { if (m?.ProgramacaoTermux?.handle) progTermuxHandle = m.ProgramacaoTermux.handle; }),
+  import("./saberes_pro.js?v=84").then(m => { if (m?.SaberesPro?.handle) saberesProHandle = m.SaberesPro.handle; }),
+  import("./praticas.js?v=84").then(m => { if (m?.Praticas?.handle) praticasHandle = m.Praticas.handle; }),
+  import("./auto_reparo.js?v=84").then(m => { if (m?.AutoReparo?.comando) autoReparoCmd = m.AutoReparo.comando; }),
+  import("./raciocinio_ia.js?v=84").then(m => { if (m?.RaciocinioIA?.comando) raciocinioCmd = m.RaciocinioIA.comando; }),
+  import("./aprendizado.js?v=84").then(m => { if (m?.Aprendizado?.handle) aprendizadoHandle = m.Aprendizado.handle; })
 ]);
 
 await prontoModulos;
@@ -77,7 +81,7 @@ const DEPARTMENTS = [
   { id: "dev-ferramentas", name: "29. Ferramentas Dev Web", status: "LOCAL", control: true, skills: "Conversor HEX/RGB/HSL, CSS vidro transparente, meta tags SEO e paletas." },
   { id: "programacao-termux", name: "30. Termux, scripts e criador de apps", status: "LOCAL", control: true, skills: "Guias de Termux/Linux/Bash e criador autônomo de apps HTML/CSS/JS completos." },
   { id: "saberes-pro", name: "31. Sabedoria geral avançada", status: "LOCAL", control: true, skills: "Segurança web, Docker, JWT, RAG, LGPD, economia, astronomia, termodinâmica e filosofia." },
-  { id: "executor-sandbox", name: "32. Executor seguro (Sandbox)", status: "ATIVO", control: false, skills: "Executa scripts JS e abre preview ao vivo de apps HTML/CSS/JS direto no chat." },
+  { id: "executor-sandbox", name: "32. Executor experimental em iframe", status: "LIMITADO", control: true, skills: "Executa JavaScript e abre previews HTML em iframe; não oferece isolamento de sistema operacional e código com loop infinito pode travar a aba. Não usar com código não confiável." },
   { id: "voz-tts", name: "33. Voz natural (TTS)", status: "ATIVO", control: false, skills: "Leitura em português dividida em trechos (compatível com iPhone, Android e PC)." },
   { id: "erros-adm", name: "34. Central de erros ADM", status: "ATIVO", control: false, skills: "Captura automática de falhas do público com busca, seleção, exclusão e cópia no ADM." },
   { id: "rede-neural", name: "35. Rede Neural Própria", status: "NEURAL", control: false, skills: "MLP com backpropagation, n-gramas e pesos treinados no próprio projeto." },
@@ -131,7 +135,7 @@ function enabled(id) {
 }
 
 function listModules() {
-  return "🧠 BACH AI 7.9 — DEPARTAMENTOS (" + DEPARTMENTS.length + ")\n\n" +
+  return "🧠 BACH AI 7.13 — DEPARTAMENTOS (" + DEPARTMENTS.length + ")\n\n" +
     DEPARTMENTS.map(d => {
       const flag = d.control ? (enabled(d.id) ? "🟢" : "⚪") : "🔹";
       return flag + " " + d.name + "\n   ID: " + d.id + " • " + d.status + "\n   " + d.skills;
@@ -148,7 +152,7 @@ function moduleCommand(text, context = {}) {
   const m = raw.match(/^\/modulo\s+([a-z0-9-]+)\s+(on|off|ligar|desligar)$/i);
   if (!m) return null;
 
-  if (context.modoCriador === false) {
+  if (context.modoCriador !== true) {
     return "🔒 O comando `/modulo` é exclusivo do modo administrador.";
   }
 
@@ -175,6 +179,7 @@ const HANDLERS = [
   ["saude-bemestar", (raw, ctx) => (saudeHandle ? saudeHandle(raw, ctx) : null), "🩺 saúde e bem-estar"],
   ["estudos", (raw, ctx) => (estudosHandle ? estudosHandle(raw, ctx) : null), "🎓 modo estudante"],
   ["dev-ferramentas", (raw, ctx) => (devHandle ? devHandle(raw, ctx) : null), "🛠️ ferramentas dev"],
+  ["devstudio", (raw, ctx) => (devStudioHandle ? devStudioHandle(raw, ctx) : null), "🧰 BACH DevStudio"],
   ["programacao-termux", (raw, ctx) => (progTermuxHandle ? progTermuxHandle(raw, ctx) : null), "💻 termux & criador de apps"],
   ["saberes-pro", (raw, ctx) => (saberesProHandle ? saberesProHandle(raw, ctx) : null), "📚 sabedoria avançada"],
   ["praticas", (raw, ctx) => (praticasHandle ? praticasHandle(raw, ctx) : null), "🧭 guia prático"],
@@ -190,7 +195,7 @@ const HANDLERS = [
 
 const PRIORIDADE_MODO = {
   matematica: ["inteligencia", "mundo", "financas", "ciencias"],
-  programacao: ["programacao-termux", "dev-ferramentas", "saberes-pro", "estrategia"],
+  programacao: ["devstudio", "programacao-termux", "dev-ferramentas", "saberes-pro", "estrategia"],
   aprendizado: ["estudos", "educacao", "saberes-pro"],
   criatividade: ["criatividade", "personalidade"],
   raciocinio: ["inteligencia", "ciencias", "financas", "estrategia", "saberes-pro", "praticas"]
@@ -246,6 +251,8 @@ function adaptarEntradaPorModo(raw, mode = "auto") {
   return s;
 }
 
+let ultimaCadeia = null;
+
 function executarPassosEmCadeia(raw, context = {}) {
   const mode = context.mode || "auto";
   const ehCmdCadeia = /^\/cadeia\b/i.test(raw);
@@ -256,29 +263,22 @@ function executarPassosEmCadeia(raw, context = {}) {
   if (ehCmdCadeia && partes.length < 2) {
     return { texto: AJUDA_FERRAMENTAS["/cadeia"], origem: "🧠 raciocínio em cadeia" };
   }
-  if (partes.length < 2 || partes.length > 4) return null;
+  if (partes.length < 2 && mode !== "raciocinio") return null;
+  if (partes.length < 2) return null;
 
-  const saidas = [];
   const lista = ordenarHandlers(mode);
-  for (let i = 0; i < partes.length; i++) {
-    const entrada = adaptarEntradaPorModo(partes[i], mode);
-    let achou = null;
-    for (const [id, fn, origin] of lista) {
-      if (!enabled(id)) continue;
-      const ans = AutoGuard.guard(id, () => fn(entrada, context));
-      if (ans) {
-        const txt = typeof ans === "object" && ans.texto ? ans.texto : String(ans);
-        achou = "**Passo " + (i + 1) + " (" + origin + "):**\n" + txt;
-        break;
-      }
-    }
-    if (!achou) return null;
-    saidas.push(achou);
-  }
+  const resultado = executarCadeiaAuditavel(partes, lista, {
+    maxSteps: 4,
+    context,
+    enabled,
+    guard: (id, fn) => AutoGuard.guard(id, fn)
+  });
+  ultimaCadeia = resultado.diagnostico;
 
   return {
-    texto: "🧠 **Execução em cadeia (Raciocínio BACH):**\n\n" + saidas.join("\n\n---\n\n"),
-    origem: "🧠 raciocínio em cadeia"
+    texto: resultado.texto,
+    origem: resultado.status === "success" ? "🧠 raciocínio em cadeia" : "🧭 diagnóstico da cadeia",
+    diagnosticoCadeia: resultado.diagnostico
   };
 }
 
@@ -319,7 +319,7 @@ function handle(text, context = {}) {
   }
 
   if (/^\/rollback$/i.test(rawOriginal)) {
-    if (context.modoCriador === false) {
+    if (context.modoCriador !== true) {
       return { texto: "🔒 O comando `/rollback` é exclusivo do modo administrador.", origem: "🔒 adm" };
     }
     const rb = AutoGuard.rollback();
@@ -347,7 +347,22 @@ function handle(text, context = {}) {
   for (const [id, fn, origin] of listaOrdenada) {
     if (!enabled(id)) continue;
 
-    const answer = AutoGuard.guard(id, () => fn(raw, context));
+    const answer = executarHandlerSincrono(
+      () => AutoGuard.guard(id, () => fn(raw, context)),
+      [],
+      {
+        onError: evento => AutoGuard.recordFailure({
+          module: id,
+          type: "handler-contract",
+          detail: evento.error?.message || evento.phase
+        }),
+        onAsyncError: evento => AutoGuard.recordFailure({
+          module: id,
+          type: "handler-async-rejection",
+          detail: evento.error?.message || evento.phase
+        })
+      }
+    );
     if (answer) {
       if (typeof answer === "object" && answer.texto) {
         return { origem: origin, ...answer };
@@ -387,6 +402,7 @@ export const SkillRouter = {
   modePrompt,
   list: listModules,
   departments: DEPARTMENTS,
+  getLastChainTrace: () => ultimaCadeia ? JSON.parse(JSON.stringify(ultimaCadeia)) : null,
   getStats: () => ({
     total: DEPARTMENTS.length,
     localHandlers: HANDLERS.length,

@@ -9,6 +9,8 @@ import {
   norm, vetorizar, mulberry32, embaralhar, dividirDatasetEstratificado
 } from "./neural_core.mjs";
 import { BASE_TREINO } from "./dataset_intencoes.mjs";
+import { softmaxTemperatura, calibrarTemperatura, medirCalibracao } from "./calibracao_neural.mjs";
+import { avaliarPromocaoNeural } from "./promocao_neural.mjs";
 
 const MAX_AMOSTRAS_EXTRAS = 5000;
 const MAX_TEXTO_AMOSTRA = 280;
@@ -82,13 +84,14 @@ async function baixarExtrasNuvem() {
   }catch(e){console.warn("Aviso nuvem:",e.message);return [];}
 }
 
-function avaliar(amostras,forward,idxMap) {
+function avaliar(amostras,forward,idxMap,temperatura=1) {
   let corretas=0,loss=0;
   const porClasse=Object.fromEntries(INTENCOES.map(x=>[x,{total:0,tp:0,fp:0,fn:0}]));
   const matriz=Object.fromEntries(INTENCOES.map(x=>[x,Object.fromEntries(INTENCOES.map(y=>[y,0]))]));
   for(const [texto,label] of amostras){
     const alvo=idxMap[label];
-    const {probs}=forward(vetorizar(texto));
+    const {logits,probs:probsBrutas}=forward(vetorizar(texto));
+    const probs=temperatura===1?probsBrutas:softmaxTemperatura(logits,temperatura);
     let melhor=0;
     for(let k=1;k<probs.length;k++)if(probs[k]>probs[melhor])melhor=k;
     const previsto=INTENCOES[melhor];
@@ -135,6 +138,71 @@ function gravarAtomico(arquivo,conteudo) {
   const temporario=arquivo+".tmp";
   fs.writeFileSync(temporario,conteudo);
   fs.renameSync(temporario,arquivo);
+}
+
+function criarForwardComPesos(pesos) {
+  const W1=Float32Array.from(pesos.W1),b1=Float32Array.from(pesos.b1);
+  const W2=Float32Array.from(pesos.W2),b2=Float32Array.from(pesos.b2);
+  return x=>{
+    const h=new Float32Array(HIDDEN);
+    for(let j=0;j<HIDDEN;j++){
+      let sum=b1[j];
+      for(let i=0;i<DIM;i++)if(x[i]!==0)sum+=x[i]*W1[i*HIDDEN+j];
+      h[j]=Math.tanh(sum);
+    }
+    const logits=new Float32Array(INTENCOES.length);
+    let max=-Infinity;
+    for(let k=0;k<INTENCOES.length;k++){
+      let sum=b2[k];
+      for(let j=0;j<HIDDEN;j++)sum+=h[j]*W2[j*INTENCOES.length+k];
+      logits[k]=sum;if(sum>max)max=sum;
+    }
+    const probs=new Float32Array(INTENCOES.length);let total=0;
+    for(let k=0;k<probs.length;k++){probs[k]=Math.exp(logits[k]-max);total+=probs[k];}
+    for(let k=0;k<probs.length;k++)probs[k]/=total||1;
+    return {h,logits,probs};
+  };
+}
+
+function carregarBaselinePesos() {
+  if (!fs.existsSync(WEIGHTS_PATH)) return {status:"missing",pesos:null,temperatura:1};
+  let raw;
+  try {
+    raw = JSON.parse(fs.readFileSync(WEIGHTS_PATH, "utf8"));
+  } catch {
+    return {status:"invalid-json",pesos:null,temperatura:1};
+  }
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return {status:"invalid-json",pesos:null,temperatura:1};
+  }
+  if (raw.v !== 2 || raw.featureSpec !== FEATURE_SPEC || raw.splitVersion !== SPLIT_VERSION) {
+    return {status:"incompatible",pesos:null,temperatura:1};
+  }
+  const arquitetura=raw.architecture;
+  if(!arquitetura||arquitetura.input!==DIM||arquitetura.hidden!==HIDDEN||arquitetura.outputs!==INTENCOES.length||arquitetura.activation!=="tanh"||arquitetura.output!=="softmax"){
+    return {status:"invalid-architecture",pesos:null,temperatura:1};
+  }
+  const tamanhos=[["W1",DIM*HIDDEN],["b1",HIDDEN],["W2",HIDDEN*INTENCOES.length],["b2",INTENCOES.length]];
+  for(const [nome,tamanho] of tamanhos){
+    const arr=raw[nome];
+    if(!Array.isArray(arr)||arr.length!==tamanho||!arr.every(v=>Number.isFinite(v)&&Math.abs(v)<=20)){
+      return {status:"invalid-weights",pesos:null,temperatura:1};
+    }
+  }
+  const calibration=raw.calibration;
+  const calibracaoValida=calibration?.fitted===true&&
+    calibration.weightsUpdatedAt===raw.updatedAt&&
+    calibration.featureSpec===FEATURE_SPEC&&
+    calibration.splitVersion===SPLIT_VERSION&&
+    Number.isFinite(calibration.temperature)&&
+    calibration.temperature>=0.05&&calibration.temperature<=20;
+  return {
+    status:"valid",
+    pesos:raw,
+    forward:criarForwardComPesos(raw),
+    temperatura:calibracaoValida?calibration.temperature:1,
+    calibrada:Boolean(calibracaoValida)
+  };
 }
 
 async function main() {
@@ -202,7 +270,7 @@ async function main() {
     const probs=new Float32Array(INTENCOES.length);let total=0;
     for(let k=0;k<probs.length;k++){probs[k]=Math.exp(logits[k]-max);total+=probs[k];}
     for(let k=0;k<probs.length;k++)probs[k]/=total||1;
-    return {h,probs};
+    return {h,logits,probs};
   }
 
   function treinarAmostra(texto,target,lr){
@@ -250,12 +318,39 @@ async function main() {
   if(!melhor.W1)throw new Error("Não foi possível selecionar um checkpoint válido pela validação.");
 
   W1.set(melhor.W1);b1.set(melhor.b1);W2.set(melhor.W2);b2.set(melhor.b2);
+  const obterLogits=texto=>forward(vetorizar(texto)).logits;
+  // A temperatura é ajustada exclusivamente na validação; o conjunto de teste fica intocado.
+  const ajusteCalibracao=calibrarTemperatura(validation,obterLogits,INTENCOES,{minAmostras:24});
+  const temperaturaCalibrada=ajusteCalibracao.fitted?ajusteCalibracao.temperature:1;
   const metricasTreino=avaliar(dataset,forward,idxMap);
   const metricasValidacao=avaliar(validation,forward,idxMap);
   const metricasTeste=avaliar(test,forward,idxMap);
+  const calibracaoValidacaoBruta=medirCalibracao(validation,obterLogits,INTENCOES,1,10);
+  const calibracaoValidacaoFinal=medirCalibracao(validation,obterLogits,INTENCOES,temperaturaCalibrada,10);
+  const calibracaoTesteBruta=medirCalibracao(test,obterLogits,INTENCOES,1,10);
+  const calibracaoTesteFinal=medirCalibracao(test,obterLogits,INTENCOES,temperaturaCalibrada,10);
+  const metricasTestePromocao=avaliar(test,forward,idxMap,temperaturaCalibrada);
+  const baseline=carregarBaselinePesos();
+  const metricasBaseline=baseline.pesos?avaliar(test,baseline.forward,idxMap,baseline.temperatura):null;
+  const calibracaoBaseline=baseline.pesos
+    ? medirCalibracao(test,texto=>baseline.forward(vetorizar(texto)).logits,INTENCOES,baseline.temperatura,10)
+    : null;
+  const promocao=avaliarPromocaoNeural(
+    metricasTestePromocao,
+    metricasBaseline,
+    calibracaoTesteFinal,
+    calibracaoBaseline,
+    baseline.status
+  );
   const hashDataset=createHash("sha256").update(JSON.stringify(dataset)).digest("hex");
   const atualizadoEm=new Date().toISOString();
   const round=arr=>Array.from(arr,v=>Math.round(v*10000)/10000);
+  const calibracao={
+    ...ajusteCalibracao,
+    featureSpec:FEATURE_SPEC,
+    splitVersion:SPLIT_VERSION,
+    weightsUpdatedAt:atualizadoEm
+  };
 
   const pesos={
     v:2,featureSpec:FEATURE_SPEC,splitVersion:SPLIT_VERSION,
@@ -267,6 +362,7 @@ async function main() {
     trainSamples:metricasTreino.total,validationSamples:metricasValidacao.total,testSamples:metricasTeste.total,
     totalSamples:dataset.length+validation.length+test.length,
     source:"bach-mlp-shared-core",
+    calibration:calibracao,
     W1:round(W1),b1:round(b1),W2:round(W2),b2:round(b2)
   };
   const relatorio={
@@ -278,22 +374,51 @@ async function main() {
     macroF1:{train:metricasTreino.macroF1,validation:metricasValidacao.macroF1,test:metricasTeste.macroF1},
     weightedF1:{train:metricasTreino.weightedF1,validation:metricasValidacao.weightedF1,test:metricasTeste.weightedF1},
     loss:{train:metricasTreino.loss,validation:metricasValidacao.loss,test:metricasTeste.loss},
+    promotion:{
+      ...promocao,
+      baselineStatus:baseline.status,
+      baselineUpdatedAt:baseline.pesos?.updatedAt||null,
+      baselineCalibrated:baseline.calibrada||false,
+      candidateWeightsUpdatedAt:atualizadoEm,
+      policy:"Comparação pareada no mesmo teste independente; tolerância máxima de uma amostra em accuracy, 0.025 em macro-F1, 10%/0.03 em loss e até uma amostra por classe."
+    },
+    calibration:{
+      method:calibracao.method,
+      fitted:calibracao.fitted,
+      temperature:calibracao.temperature,
+      validationFit:{samples:calibracao.samples,nllBefore:calibracao.nllBefore,nllAfter:calibracao.nllAfter},
+      validationRaw:calibracaoValidacaoBruta,
+      validationAfterScaling:calibracaoValidacaoFinal,
+      testRaw:calibracaoTesteBruta,
+      testAfterScaling:calibracaoTesteFinal,
+      note:"A temperatura foi ajustada somente no conjunto de validação. As métricas de teste são relatório independente e não foram usadas no ajuste."
+    },
     perClassTrain:metricasTreino.perClass,perClassValidation:metricasValidacao.perClass,perClassTest:metricasTeste.perClass,
     confusionMatrixValidation:metricasValidacao.confusionMatrix,confusionMatrixTest:metricasTeste.confusionMatrix,dataFingerprint:hashDataset,
     notes:["A divisão de validação e teste fica persistida em dataset_holdout.json e nunca entra no treino.",
       "A acurácia de teste é medida em exemplos separados; o holdout atual ainda é pequeno e não prova generalização ampla.",
+      "O checkpoint só é publicado quando o portão pareado baseline/candidato não detecta regressões acima das tolerâncias; quando rejeitado, os pesos anteriores permanecem intactos.",
+      "Como a decisão de promoção consulta o mesmo conjunto de teste em execuções futuras, deve existir também um benchmark externo/guardião maior, usado raramente e não adaptado repetidamente.",
       "O treinamento é classificação supervisionada de intenção, não pré-treinamento de linguagem."]
   };
 
-  gravarAtomico(WEIGHTS_PATH,JSON.stringify(pesos));
+  if(promocao.accepted){
+    gravarAtomico(WEIGHTS_PATH,JSON.stringify(pesos));
+  }else{
+    console.warn("Promoção rejeitada: os pesos anteriores foram preservados.");
+  }
   gravarAtomico("dataset_neural.json",JSON.stringify(dataset,null,2));
   gravarAtomico(HOLDOUT_PATH,JSON.stringify(holdout,null,2));
   gravarAtomico(REPORT_PATH,JSON.stringify(relatorio,null,2));
-  console.log("Treino BACH concluído.");
+  console.log(promocao.accepted?"Treino BACH concluído e checkpoint aprovado.":"Treino candidato concluído, mas checkpoint rejeitado; pesos anteriores preservados.");
+  console.log("Portão de promoção:",promocao.status,"| baseline:",baseline.status);
+  console.log("Ganhos:",promocao.gains.length,"| regressões:",promocao.regressions.length);
   console.log("Arquitetura:",DIM+" -> "+HIDDEN+" -> "+INTENCOES.length,"| feature:",FEATURE_SPEC);
   console.log("Amostras treino/validação/teste:",relatorio.samples.train,relatorio.samples.validation,relatorio.samples.test);
   console.log("Acurácia treino/validação/teste:",Math.round(metricasTreino.accuracy*100)+"%",Math.round(metricasValidacao.accuracy*100)+"%",Math.round(metricasTeste.accuracy*100)+"%");
   console.log("Macro-F1 treino/validação/teste:",metricasTreino.macroF1,metricasValidacao.macroF1,metricasTeste.macroF1);
+  console.log("Calibração de confiança:",calibracao.fitted?"T="+calibracao.temperature+" | validação NLL "+calibracao.nllBefore+" -> "+calibracao.nllAfter:"indisponível: "+calibracao.reason);
+  console.log("Teste de calibração ECE bruto/calibrado:",calibracaoTesteBruta.ece,calibracaoTesteFinal.ece);
   console.log("Melhor época:",melhor.epoch,"| hash:",hashDataset);
 }
 

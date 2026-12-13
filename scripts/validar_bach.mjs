@@ -71,7 +71,7 @@ for (const arquivo of todos) {
   }
 }
 
-for (const essencial of ["index.html", "registry.js", "brain.js", "mente.js", "llm.js", "programacao_termux.js"]) {
+for (const essencial of ["index.html", "registry.js", "brain.js", "mente.js", "llm.js", "programacao_termux.js", "devstudio.js"]) {
   if (!fs.existsSync(path.join(ROOT, essencial))) erros.push("Arquivo essencial ausente: " + essencial);
 }
 

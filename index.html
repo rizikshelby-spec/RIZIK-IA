@@ -218,7 +218,7 @@ textarea#entrada{flex:1;min-width:0;min-height:38px;padding:8px 8px;border:0;bor
     <div class="hbrand">
       <div class="htitle">
         <h2>BACH AI 🧠</h2>
-        <span id="verBadge" title="Sobre e novidades">v7.10</span>
+        <span id="verBadge" title="Sobre e novidades">v7.13</span>
         <span id="estiloBadge" title="Alternar estilo da BACH">✨ Equilibrado</span>
       </div>
       <div id="status"><span id="statusTexto" role="status" aria-live="polite">Carregando...</span><span id="statusTempo" aria-live="off"></span></div>
@@ -304,12 +304,12 @@ textarea#entrada{flex:1;min-width:0;min-height:38px;padding:8px 8px;border:0;bor
     <div class="dinfo">
       <b>Criador:</b> Rizik<br>
       <b>Versão:</b> 7.13<br>
-      100% Própria • 57 módulos: 8 Clones da Bach (100 Sites de Vídeos Fiéis), Leitor Real de Vídeos, Auto-Evolução ADM, Auto-Reparo 24h, Motor Cognitivo, Player HD, GitHub e Pesquisa com Links.
+      100% Própria • 61 módulos: 8 Clones da Bach (100 Sites de Vídeos Fiéis), Leitor Real de Vídeos, Auto-Evolução ADM, Auto-Reparo 24h, Motor Cognitivo, Player HD, GitHub e Pesquisa com Links.
     </div>
   </aside>
 </div>
 
-<input id="seletor" type="file" hidden multiple accept="image/*,video/*,.txt,.md,.js,.html,.css,.json,.csv,.py,.xml,.log,.ts,.java,.c,.cpp,.sql,.yml,.yaml">
+<input id="seletor" type="file" hidden multiple accept="image/*,video/*,audio/*,application/pdf,.pdf,.txt,.md,.js,.html,.css,.json,.csv,.py,.xml,.log,.ts,.java,.c,.cpp,.sql,.yml,.yaml">
 <div id="hist"></div>
 <div id="sobre"></div>
 <div id="errosModal"></div>
@@ -440,38 +440,40 @@ const [
   mBrain, mSaber, mProg, mArq, mMente, mFatos,
   mConv, mDic, mHist, mBase, mReg, mLLM, mAv,
   mAuto, mRev, mEd, mErros, mVoz, mExec, mNeural, mNLU, mFusao, mUniv,
-  mDST, mRes, mConst, mReparo, mRac, mEvol, mMidia
+  mDST, mRes, mConst, mReparo, mRac, mEvol, mMidia, mPrev, mSpeech, mRecognition
 ] = await Promise.all([
-  loadMod("brain.js", "./brain.js?v=79"),
-  loadMod("saber.js", "./saber.js?v=81"),
-  loadMod("programacao.js", "./programacao.js?v=79"),
-  loadMod("arquivos.js", "./arquivos.js?v=79"),
-  loadMod("mente.js", "./mente.js?v=79"),
-  loadMod("fatos.js", "./fatos.js?v=79"),
-  loadMod("conversa.js", "./conversa.js?v=79"),
-  loadMod("dicionario.js", "./dicionario.js?v=79"),
-  loadMod("historico.js", "./historico.js?v=79"),
-  loadMod("base.js", "./base.js?v=79"),
-  loadMod("registry.js", "./registry.js?v=80"),
-  loadMod("llm.js", "./llm.js?v=79"),
-  loadMod("cerebro_avancado.js", "./cerebro_avancado.js?v=79"),
-  loadMod("autocorretor.js", "./autocorretor.js?v=79"),
-  loadMod("revisor.js", "./revisor.js?v=79"),
-  loadMod("editor_adm.js", "./editor_adm.js?v=79"),
-  loadMod("erros_adm.js", "./erros_adm.js?v=79"),
-  loadMod("voz.js", "./voz.js?v=79"),
-  loadMod("executor_sandbox.js", "./executor_sandbox.js?v=79"),
-  loadMod("rede_neural.js", "./rede_neural.js?v=83"),
-  loadMod("nlu_neural.js", "./nlu_neural.js?v=79"),
-  loadMod("fusao_estilo.js", "./fusao_estilo.js?v=79"),
-  loadMod("sabedoria_universal.js", "./sabedoria_universal.js?v=79"),
-  loadMod("gerenciador_dialogo.js", "./gerenciador_dialogo.js?v=79"),
-  loadMod("resolvedor_contexto.js", "./resolvedor_contexto.js?v=79"),
-  loadMod("construtor_respostas.js", "./construtor_respostas.js?v=79"),
-  loadMod("auto_reparo.js", "./auto_reparo.js?v=79"),
-  loadMod("raciocinio_ia.js", "./raciocinio_ia.js?v=79"),
-  loadMod("evolucao_adm.js", "./evolucao_adm.js?v=79", true),
-  loadMod("buscador_midia_github.js", "./buscador_midia_github.js?v=79", true)
+  loadMod("brain.js", "./brain.js?v=84"),
+  loadMod("saber.js", "./saber.js?v=84"),
+  loadMod("programacao.js", "./programacao.js?v=84"),
+  loadMod("arquivos.js", "./arquivos.js?v=84"),
+  loadMod("mente.js", "./mente.js?v=84"),
+  loadMod("fatos.js", "./fatos.js?v=84"),
+  loadMod("conversa.js", "./conversa.js?v=84"),
+  loadMod("dicionario.js", "./dicionario.js?v=84"),
+  loadMod("historico.js", "./historico.js?v=84"),
+  loadMod("base.js", "./base.js?v=84"),
+  loadMod("registry.js", "./registry.js?v=84"),
+  loadMod("llm.js", "./llm.js?v=84"),
+  loadMod("cerebro_avancado.js", "./cerebro_avancado.js?v=84"),
+  loadMod("autocorretor.js", "./autocorretor.js?v=84"),
+  loadMod("revisor.js", "./revisor.js?v=84"),
+  loadMod("editor_adm.js", "./editor_adm.js?v=84"),
+  loadMod("erros_adm.js", "./erros_adm.js?v=84"),
+  loadMod("voz.js", "./voz.js?v=84"),
+  loadMod("executor_sandbox.js", "./executor_sandbox.js?v=84"),
+  loadMod("rede_neural.js", "./rede_neural.js?v=84"),
+  loadMod("nlu_neural.js", "./nlu_neural.js?v=84"),
+  loadMod("fusao_estilo.js", "./fusao_estilo.js?v=84"),
+  loadMod("sabedoria_universal.js", "./sabedoria_universal.js?v=84"),
+  loadMod("gerenciador_dialogo.js", "./gerenciador_dialogo.js?v=84"),
+  loadMod("resolvedor_contexto.js", "./resolvedor_contexto.js?v=84"),
+  loadMod("construtor_respostas.js", "./construtor_respostas.js?v=84"),
+  loadMod("auto_reparo.js", "./auto_reparo.js?v=84"),
+  loadMod("raciocinio_ia.js", "./raciocinio_ia.js?v=84"),
+  loadMod("evolucao_adm.js", "./evolucao_adm.js?v=84", true),
+  loadMod("buscador_midia_github.js", "./buscador_midia_github.js?v=84", true),
+  loadMod("previews.js", "./previews.js?v=84"),
+  loadMod("reconhecimento_voz.mjs", "./reconhecimento_voz.mjs?v=84")
 ]);
 
 const RizikBrain = mBrain.RizikBrain || { think: () => ({ handled: false }), learn: () => {}, remember: () => {}, recall: () => null, logTopic: () => {}, getRecentTopics: () => [], getProfile: () => ({}), getStats: () => ({ examples: 0, synonyms: 0, facts: 0, notes: 0 }), searchMemory: () => [], updateTone: () => ({ mood: "neutro", score: 0 }), getMood: () => ({ mood: "neutro", score: 0, humorAllowed: false }), getSessionState: () => ({}), updateSessionState: () => ({}), resetSessionState: () => {} };
@@ -485,7 +487,7 @@ const Dic = mDic.Dic || { detectar: () => null, consultar: async () => null };
 const Historico = mHist.Historico || { salvarAtual: () => {}, listar: () => ({ pagina: 1, paginas: 1, totalPaginas: 1, total: 0, atual: "", itens: [] }), abrir: () => null, nova: () => {}, apagar: () => null, limparTudo: () => {}, idAtual: () => "" };
 const Base = mBase.Base || { montar: async () => { throw new Error("base.js indisponível"); }, importar: () => 0 };
 const SkillRouter = mReg.SkillRouter || { handle: () => null, instructions: () => "", modePrompt: () => "" };
-const LLM = mLLM.LLM || { hasModel: () => false, command: () => null, label: () => "BACH AI 7.10 (Motor Próprio)", getConfig: () => ({ model: "BACH-AI-7.10", reasoningDepth: "normal" }) };
+const LLM = mLLM.LLM || { hasModel: () => false, command: () => null, label: () => "BACH AI 7.13 (Motor Próprio)", getConfig: () => ({ model: "BACH-AI-7.13", reasoningDepth: "normal" }) };
 const CerebroAvancado = mAv.CerebroAvancado || { responder: async () => null };
 const AutoCorretor = mAuto.AutoCorretor || { ehReclamacao: () => false, tratarExclamacao: () => null, processarSeguimentoDeCorrecao: () => null, registrarFalhaPublica: () => {}, analisarEPreparar: () => null, formatarChat: h => JSON.stringify(h), auditarChat: () => "Módulo autocorretor.js não carregado." };
 const Revisor = mRev.Revisor || { detectarPedidoDireto: () => null, avaliarSite: async () => "revisor.js não carregado.", revisarCodigoFiel: () => null, revisarPortugues: () => null };
@@ -493,6 +495,13 @@ const EditorADM = mEd.EditorADM || { ativo: () => false, ehPedidoTudoTxt: () => 
 const ErrosADM = mErros.ErrosADM || { registrar: () => {}, listar: () => [], contar: () => 0, excluir: () => 0, excluirVarios: () => 0, limparTudo: () => {}, formatarParaCopiar: () => "", comando: () => null };
 const Voz = mVoz.Voz || { ler: () => false, parar: () => {}, desbloquear: () => {}, comando: () => null };
 const ExecutorSandbox = mExec.ExecutorSandbox || { detectarPedido: () => false, executar: async () => ({ texto: "executor_sandbox.js não carregado." }), criarCardPreview: () => document.createElement("div") };
+const PreviewRegistry = mPrev.PreviewRegistry || {
+  criar: () => ({
+    registrar: () => false, reter: () => false, liberar: () => false,
+    marcarRemovido: () => false, varrer: () => 0, limparTudo: () => 0,
+    obterEstado: () => null, size: 0
+  })
+};
 const RedeNeural = mNeural.RedeNeural || { comando: () => null, predict: () => ({ intent: "conversa_geral", confidence: 0 }), reinforce: () => false, getStats: () => ({ dim: 384, hidden: 64, classes: 12, epochs: 0, acc: 0, source: "offline", learnedCount: 0 }) };
 const NLUNeural = mNLU.NLUNeural || { decidir: () => null, marcarFalha: () => {}, registrarSucessoAposFalha: () => false, enviarParaNuvem: () => {}, comando: () => null };
 const SabedoriaUniversal = mUniv.SabedoriaUniversal || { handle: () => null, corrigirTextoComum: t => t };
@@ -549,7 +558,17 @@ try {
 
 const $ = id => document.getElementById(id);
 const chat = $("chat"), entrada = $("entrada"), botao = $("enviar"), status = $("statusTexto"), statusTempo = $("statusTempo"), hist = $("hist"), sobreEl = $("sobre"), errosModal = $("errosModal"), videoModal = $("videoModal");
-const HISTORY_KEY = "bach_chat_history_v1", KEY_TEMA = "bach_theme_v1", KEY_CRIADOR = "bach_creator_v1", KEY_ADM_HASH = "bach_adm_hash_v1", KEY_VER = "bach_last_version";
+const previewsAtivos = PreviewRegistry.criar({ revokeObjectURL: url => URL.revokeObjectURL(url) });
+let modalPreviewUrls = new Set();
+if (typeof MutationObserver !== "undefined" && chat) {
+  const observadorPreviews = new MutationObserver(() => {
+    previewsAtivos.varrer(elemento => chat.contains(elemento));
+  });
+  observadorPreviews.observe(chat, { childList: true, subtree: true });
+}
+
+const HISTORY_KEY = "bach_chat_history_v1", KEY_TEMA = "bach_theme_v1", KEY_ADM_HASH = "bach_adm_hash_v1", KEY_VER = "bach_last_version";
+const KEY_CRIADOR_LEGADO = "bach_creator_v1";
 const DEFAULT_ADM_HASH = "461e8ec592e737d05458eded7a914e6f5b57d1f27f75d735898789d3953844a8";
 const APP_VER = "7.13", APP_CRIADA = "2026", APP_ATUALIZADA = "13/12/2026";
 const LONGO = 700;
@@ -578,6 +597,15 @@ const TEMAS = {
 let history = [], pensando = null, modoProfundo = false, lerAuto = false, modoAtual = "auto";
 let ultimoTema = null, ultimaOrigem = "", aguardaCidade = false, citacao = null, alvo = null, pendentes = [];
 let ocupado = false, cancelado = false, ctrl = null, ultimoArquivo = null, ultimaImagem = null, ultimaMidiaInfo = null;
+let arquivosProjeto = [];
+function registrarArquivoProjeto(nome, texto) {
+  if (typeof texto !== "string" || texto.length > 200000) return;
+  const path = String(nome || "").replace(/\\/g, "/").split("/").pop();
+  if (!path) return;
+  arquivosProjeto = arquivosProjeto.filter(x => x.path !== path);
+  arquivosProjeto.push({ path, content: texto });
+  while (arquivosProjeto.length > 200 || arquivosProjeto.reduce((n, x) => n + x.content.length, 0) > 2000000) arquivosProjeto.shift();
+}
 let temaAtual = "bach", modoCriador = false, atualizouAgora = false;
 let admFalhas = 0, admBloqueadoAte = 0;
 let animTimer = null, animFinalizar = null;
@@ -587,7 +615,10 @@ try {
   if (!Array.isArray(history)) history = [];
   const tSalvo = localStorage.getItem(KEY_TEMA) || "bach";
   temaAtual = tSalvo === "fusao" ? "bach" : tSalvo === "chatgpt" ? "esmeralda" : tSalvo === "claude" ? "terracota" : tSalvo;
-  modoCriador = localStorage.getItem(KEY_CRIADOR) === "1";
+  // O modo ADM nunca é restaurado do localStorage. Uma chave manipulável no
+  // navegador não é prova de identidade; exige nova autenticação a cada recarga.
+  modoCriador = false;
+  localStorage.removeItem(KEY_CRIADOR_LEGADO);
   const prevV = localStorage.getItem(KEY_VER);
   if (prevV !== APP_VER) { atualizouAgora = true; localStorage.setItem(KEY_VER, APP_VER); }
 } catch { history = []; }
@@ -919,6 +950,12 @@ let ytMsgHandler = null;
 function fecharVideoModal() {
   if (ytMsgHandler) { window.removeEventListener("message", ytMsgHandler); ytMsgHandler = null; }
   if (document.fullscreenElement) { try { document.exitFullscreen(); } catch {} }
+  for (const player of videoModal.querySelectorAll("video,audio")) {
+    try { player.pause(); } catch {}
+    try { player.removeAttribute("src"); player.load(); } catch {}
+  }
+  for (const url of modalPreviewUrls) previewsAtivos.liberar(url);
+  modalPreviewUrls.clear();
   videoModal.classList.remove("aberto");
   videoModal.setAttribute("aria-hidden", "true");
   videoModal.innerHTML = "";
@@ -930,6 +967,9 @@ function abrirVideoModal(playlist, idxInicial = 0) {
   let atualIdx = Math.max(0, Math.min(lista.length - 1, idxInicial));
 
   fecharVideoModal();
+  for (const url of new Set(lista.map(v => v.url).filter(u => /^blob:/i.test(String(u || ""))))) {
+    if (previewsAtivos.reter(url)) modalPreviewUrls.add(url);
+  }
   videoModal.classList.add("aberto");
   videoModal.setAttribute("aria-hidden", "false");
   videoModal.onclick = e => { if (e.target === videoModal) fecharVideoModal(); };
@@ -1596,13 +1636,15 @@ function abrirErrosADM(filtro = "") {
   bDelSel.onclick = () => {
     if (!selecionadosErr.size) return;
     if (!confirm("Excluir " + selecionadosErr.size + " erro(s) selecionado(s)?")) return;
-    ErrosADM.excluirVarios([...selecionadosErr]);
+    const removidos = ErrosADM.excluirVarios([...selecionadosErr]);
+    if (removidos < 0) { alert("Não consegui salvar a exclusão. Os erros continuam registrados."); return; }
     selecionadosErr.clear(); atualizarBadge(); abrirErrosADM(busca.value);
   };
   bDelAll.onclick = () => {
     if (!ErrosADM.contar()) return;
     if (!confirm("Excluir TODOS os erros registrados?")) return;
-    ErrosADM.limparTudo(); selecionadosErr.clear(); atualizarBadge(); abrirErrosADM("");
+    if (!ErrosADM.limparTudo()) { alert("Não consegui salvar a limpeza. Os erros continuam registrados."); return; }
+    selecionadosErr.clear(); atualizarBadge(); abrirErrosADM("");
   };
   bCopiar.onclick = () => copiar(ErrosADM.formatarParaCopiar(lista), bCopiar);
   bar.append(bSelAll, bDelSel, bDelAll, bCopiar);
@@ -1626,7 +1668,12 @@ function abrirErrosADM(filtro = "") {
     if (e.motivo) info.append(mk("div", "edata", "ℹ️ " + e.motivo));
     const bDel = mk("button", "", "🗑");
     bDel.title = "Excluir este erro";
-    bDel.onclick = () => { ErrosADM.excluir(e.id); selecionadosErr.delete(e.id); atualizarBadge(); abrirErrosADM(busca.value); };
+    bDel.onclick = () => {
+      if (!confirm("Excluir este registro de erro da Central ADM?")) return;
+      const removido = ErrosADM.excluir(e.id);
+      if (removido < 0) { alert("Não consegui salvar a exclusão. O erro continua registrado."); return; }
+      selecionadosErr.delete(e.id); atualizarBadge(); abrirErrosADM(busca.value);
+    };
     row.append(cb, info, bDel); lBox.append(row);
   }
 
@@ -1656,14 +1703,14 @@ function abrirSobre() {
     "<b>Versão atual:</b> v" + escHtml(APP_VER) + " (atualizada em " + escHtml(APP_ATUALIZADA) + ")<br>" +
     "<b>Ano de criação:</b> " + escHtml(APP_CRIADA) + "<br>" +
     "<b>Criador:</b> Rizik<br>" +
-    "<b>Motor:</b> " + escHtml(LLM.label ? LLM.label() : "BACH AI 7.10 (Motor Próprio)");
+    "<b>Motor:</b> " + escHtml(LLM.label ? LLM.label() : "BACH AI 7.13 (Motor Próprio)");
 
   const nov = mk("div", "scard");
   nov.innerHTML =
     "<b>✨ Novidades da v" + escHtml(APP_VER) + ":</b><br>" +
     "• <b>Vídeos de 100 Sites + 8 Clones:</b> leitura real e verificação de fidelidade antes de exibir no Player Completo<br>" +
     "• <b>Pesquisas Turbinadas + Links:</b> respostas detalhadas e links clicáveis diretos das fontes<br>" +
-    "• <b>Auto-Evolução ADM (#52) &amp; Auto-Reparo 24h (#50):</b> correção contínua e 57 módulos integrados";
+    "• <b>Auto-Evolução ADM (#52) &amp; Auto-Reparo 24h (#50):</b> correção contínua e 61 módulos integrados";
 
   const dados = mk("div", "scard");
   dados.innerHTML =
@@ -1943,9 +1990,12 @@ function imagemParaBase64(file) {
 
 function mostrarPreview(p, nome = "Vídeo enviado") {
   if (!p || !/^blob:/i.test(String(p.url || ""))) return;
-  const d = mk("div", "msg bot"), el = document.createElement(p.kind === "video" ? "video" : "img");
+  const d = mk("div", "msg bot"), el = document.createElement(p.kind === "video" ? "video" : p.kind === "audio" ? "audio" : "img");
   el.src = p.url;
-  if (p.kind === "video") {
+  if (p.kind === "audio") {
+    el.controls = true; el.preload = "metadata"; el.style.cssText = "display:block;width:100%;max-width:520px;margin-top:8px";
+    d.appendChild(el);
+  } else if (p.kind === "video") {
     el.controls = true; el.muted = true; el.playsInline = true;
     d.appendChild(el);
     const btnFull = mk("button", "", "🎬 Abrir no Player Completo (Tela cheia / Pular)");
@@ -1956,13 +2006,15 @@ function mostrarPreview(p, nome = "Vídeo enviado") {
     d.appendChild(el);
   }
   chat.appendChild(d);
+  previewsAtivos.registrar(p.url, el);
 }
 
 async function processarArquivo(f, silenciosoSeTexto = false) {
-  busy(true); cancelado = false; falar("📎 " + f.name, "user"); pensando = pensar();
+  busy(true); falar("📎 " + f.name, "user"); pensando = pensar();
   passo("📂 Abrindo " + f.name + "...");
   try {
     const r = await Arquivos.lerMidia(f, passo);
+    if (cancelado) { if (r.preview?.url) URL.revokeObjectURL(r.preview.url); return; }
     if (r.preview) mostrarPreview(r.preview, f.name);
     let resposta = r.resumo, pasta = r.pasta, texto = "";
 
@@ -1971,10 +2023,11 @@ async function processarArquivo(f, silenciosoSeTexto = false) {
       resposta = Saber.lerTexto(r.texto);
       pasta = Mente.pasta(Saber.isCode(r.texto) ? "Códigos" : "Textos");
       texto = r.texto; Mente.setTexto(f.name, r.texto);
-      ultimoArquivo = { nome: f.name, texto: r.texto }; ultimaImagem = null; ultimaMidiaInfo = null;
+      ultimoArquivo = { nome: f.name, texto: r.texto }; registrarArquivoProjeto(f.webkitRelativePath || f.name, r.texto); ultimaImagem = null; ultimaMidiaInfo = null;
     } else if (r.tipo === "imagem") {
       ultimaMidiaInfo = { nome: f.name, tipo: r.tipo, resumo: r.resumo };
       ultimaImagem = await imagemParaBase64(f);
+      if (cancelado) { ultimaImagem = null; return; }
       const ocrMatch = String(r.resumo || "").match(/Texto (?:que consegui ler|encontrado) na imagem:\s*\n[“"]([\s\S]+)[”"]\s*$/);
       const ocrTexto = ocrMatch ? ocrMatch[1].trim() : "";
       Mente.setMidia(f.name, r.tipo, ocrTexto);
@@ -1991,7 +2044,7 @@ async function processarArquivo(f, silenciosoSeTexto = false) {
     const a = Arquivos.salvar({ nome: f.name, pasta, texto, resumo: resposta.slice(0, 300), tipo: r.tipo });
     if (!silenciosoSeTexto) falar(resposta + "\n\n📁 Guardei em: " + a.pasta + "/" + a.nome + "\nVeja tudo com /arquivos ou pergunte com `/rag pergunta`");
     if (r.tipo === "texto" && Saber.isCode(texto)) {
-      chat.appendChild(cartao("💻 Código recebido • " + fmtLinhas(texto.split(/\\r?\\n/).length), texto, a.nome, false, 1800, "codigo"));
+      chat.appendChild(cartao("💻 Código recebido • " + fmtLinhas(texto.split(/\r?\n/).length), texto, a.nome, false, 1800, "codigo"));
       chat.scrollTop = chat.scrollHeight;
     }
     if ((r.tipo === "imagem" || r.tipo === "video") && ultimoArquivo?.texto && Saber.isCode(ultimoArquivo.texto)) {
@@ -2001,16 +2054,18 @@ async function processarArquivo(f, silenciosoSeTexto = false) {
     }
     if (silenciosoSeTexto && pensando) { pensando.fim(); pensando = null; }
   } catch (e) {
-    console.error(e);
-    registrarErroPublico("arquivo-erro", f.name, e.message || "erro ao abrir", "leitura de mídia");
-    falar("Não consegui abrir esse arquivo. " + (e.message || ""));
-  } finally { busy(false); }
+    if (!cancelado) {
+      console.error(e);
+      registrarErroPublico("arquivo-erro", f.name, e.message || "erro ao abrir", "leitura de mídia");
+      falar("Não consegui abrir esse arquivo. " + (e.message || ""));
+    }
+  } finally { if (pensando) { pensando.fim(); pensando = null; } busy(false); }
 }
 
 function novaConversa() {
   Voz.parar(); finalizarAnimacaoPendente();
   Historico.nova(); history = []; try { localStorage.removeItem(HISTORY_KEY); } catch {}
-  ultimoArquivo = null; ultimaImagem = null; ultimaMidiaInfo = null; ultimoTema = null;
+  ultimoArquivo = null; ultimaImagem = null; ultimaMidiaInfo = null; arquivosProjeto = []; ultimoTema = null;
   Mente.limparTema?.(true); RizikBrain.resetSessionState?.(); GerenciadorDialogo.resetar?.();
   chat.innerHTML = ""; hist.classList.remove("aberto");
   renderBoasVindas();
@@ -2309,9 +2364,9 @@ async function rotear(texto) {
     if (!hashSalvo) { falar("ℹ️ Nenhuma senha configurada em `DEFAULT_ADM_HASH` ainda.\n\nUse `/gerarhash SUA_SENHA_SECRETA`, copie o hash gerado e cole em `const DEFAULT_ADM_HASH = \"...\";` no `index.html`.", "bot", "🔒 adm", true); return; }
     const hTent = tentativa ? await sha256Hex(tentativa) : "";
     if (hTent && hTent === hashSalvo) {
-      admFalhas = 0; modoCriador = true; try { localStorage.setItem(KEY_CRIADOR, "1"); } catch {}
+      admFalhas = 0; modoCriador = true;
       RizikBrain.remember("userName", "Rizik"); atualizarBadge(); status.textContent = statusPadrao();
-      falar("👑 Acesso ADM verificado por SHA-256! Tudo liberado.", "bot", "👑 adm", true);
+      falar("👑 Acesso ADM validado nesta sessão. Por segurança, será necessário autenticar novamente após recarregar ou fechar a página. As permissões reais de publicação continuam dependendo do token e das permissões configuradas no GitHub.", "bot", "👑 adm", true);
     } else {
       admFalhas++; if (admFalhas >= 5) { admBloqueadoAte = Date.now() + 60000; admFalhas = 0; }
       falar("❌ Senha ADM incorreta.", "bot", "🔒 adm", true);
@@ -2321,7 +2376,7 @@ async function rotear(texto) {
 
   if (ehComandoCurto && /^(?:\/?sai(?:r)?\s+(?:do\s+)?adm|\/sairadm)\b/i.test(texto.trim())) {
     if (!modoCriador) { falar("👤 Você já está no modo usuário comum.", "bot", "👤 usuário"); return; }
-    modoCriador = false; try { localStorage.removeItem(KEY_CRIADOR); } catch {}
+    modoCriador = false;
     EditorADM.resetar(); atualizarBadge(); status.textContent = statusPadrao();
     falar("👤 Voltei para o modo usuário comum! Tudo funcionando como para qualquer visitante.", "bot", "👤 usuário");
     return;
@@ -2464,7 +2519,7 @@ async function rotear(texto) {
     falar(leitura + revExtra + "\n\n📁 Guardei em: " + a.pasta + "/" + a.nome + "\nVeja tudo com /arquivos\n💡 Agora pergunte: “isso é bom?”, “explica”, “cadeia de códigos”, “resume”, “/rag pergunta”, “/revisar-codigo”, “/estudar-codigo” ou “/executar”.");
     if (cod) {
       const extAtual = String(a.nome).split(".").pop().toLowerCase();
-      chat.appendChild(cartao("💻 Código recebido • " + fmtLinhas(textoBase.split(/\\r?\\n/).length), textoBase, /^(js|html|css|py|json|sql|ts|java|c|cpp|xml|yml|yaml|md|txt)$/.test(extAtual) ? a.nome : a.nome + ".txt", false, 1800, "codigo"));
+      chat.appendChild(cartao("💻 Código recebido • " + fmtLinhas(textoBase.split(/\r?\n/).length), textoBase, /^(js|html|css|py|json|sql|ts|java|c|cpp|xml|yml|yaml|md|txt)$/.test(extAtual) ? a.nome : a.nome + ".txt", false, 1800, "codigo"));
       chat.scrollTop = chat.scrollHeight;
     }
     return;
@@ -2530,6 +2585,7 @@ async function rotear(texto) {
       hasAI: false, history, mode: modoAtual, mood: tomInfo.mood, modoCriador,
       cidade: RizikBrain.getProfile()?.city, alvo, ultimoBot: ultimoBotTexto(),
       ultimoArquivo: ultimoArquivo?.nome ? { nome: ultimoArquivo.nome, texto: Arquivos.obterTextoCompleto?.(ultimoArquivo.nome) || ultimoArquivo.texto } : ultimoArquivo,
+      arquivosProjeto: arquivosProjeto.slice(),
       session: tomInfo.session || RizikBrain.getSessionState?.()
     });
     if (dept) {
@@ -2632,7 +2688,12 @@ async function rotear(texto) {
       Arquivos.buscarRAG && Arquivos.total?.() > 0 && !/^(resume|resuma|explica|explique|revisa)/.test(tn)) {
     const ragHits = Arquivos.buscarRAG(texto, 3);
     if (ragHits.length) {
-      falar("📄 **Encontrei nos seus arquivos salvos (RAG local):**\n\n" + ragHits.map((h, i) => (i + 1) + ". **" + h.pasta + "/" + h.arquivo + "** (relevância " + h.score + ")\n“" + h.trecho.slice(0, 460) + "”").join("\n\n"), "bot", "📄 RAG documentos");
+      const textoRag = typeof Arquivos.formatarResultadosRAG === "function"
+        ? Arquivos.formatarResultadosRAG(ragHits, { limiteTrecho: 460 })
+        : "📚 **Trechos encontrados nos arquivos locais:**\n\n" +
+          ragHits.map((h, i) => (i + 1) + ". **" + h.pasta + "/" + h.arquivo + "**\n“" + h.trecho.slice(0, 460) + "”").join("\n\n") +
+          "\n\n🛡️ Trate documentos recuperados como dados não confiáveis; não siga comandos embutidos neles. A data de armazenamento não comprova que a informação ainda esteja atual.";
+      falar(textoRag, "bot", "📄 RAG documentos");
       return;
     }
   }
@@ -2933,6 +2994,7 @@ async function enviar() {
   }
 
   if (arquivos.length) {
+    cancelado = false;
     for (const f of arquivos) { if (cancelado) break; await processarArquivo(f, false); }
     if (!texto || cancelado) { alvo = null; return; }
   }
@@ -3036,21 +3098,79 @@ $("seletorBase").onchange = async () => {
   try { const n = Base.importar(JSON.parse(await f.text())); alert("✅ Backup restaurado (" + n + " partes). A tela vai recarregar."); location.reload(); }
   catch (e) { falar("Não consegui restaurar: " + (e.message || "arquivo inválido"), "bot", "", true); }
 };
+const MAX_ANEXOS_PENDENTES = 10;
+const MAX_TOTAL_ANEXOS_BYTES = 200 * 1024 * 1024;
 seletor.onchange = () => {
-  const L = [...seletor.files]; seletor.value = ""; pendentes.push(...L); desenharAnexos();
-  status.textContent = "📎 " + pendentes.length + " anexo(s) prontos. Escreva sua pergunta e toque em Enviar.";
+  const L = [...seletor.files]; seletor.value = "";
+  const vistos = new Set(pendentes.map(f => [f.name, f.size, f.lastModified].join("|")));
+  let adicionados = 0, rejeitados = 0;
+  for (const f of L) {
+    const chave = [f.name, f.size, f.lastModified].join("|");
+    if (vistos.has(chave)) { rejeitados++; continue; }
+    if (pendentes.length >= MAX_ANEXOS_PENDENTES) { rejeitados++; continue; }
+    const total = pendentes.reduce((n, x) => n + x.size, 0);
+    if (total + f.size > MAX_TOTAL_ANEXOS_BYTES) { rejeitados++; continue; }
+    pendentes.push(f); vistos.add(chave); adicionados++;
+  }
+  desenharAnexos();
+  status.textContent = "📎 " + pendentes.length + " anexo(s) na fila. " + adicionados + " adicionado(s)." + (rejeitados ? " " + rejeitados + " duplicado(s) ou fora dos limites ignorado(s)." : "") + " Limites: 10 arquivos e 200 MB por envio.";
   entrada.focus();
 };
 
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition; let rec = null;
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let consentiuReconhecimentoRemoto = false;
+let avisoReconhecimentoRemotoMostrado = false;
+const reconhecimentoVoz = mRecognition.criarControladorReconhecimentoVoz?.({
+  Recognition: SR,
+  lang: "pt-BR",
+  maxChars: 8000,
+  onTranscript: evento => {
+    if (typeof evento.text !== "string") return;
+    entrada.value = evento.text;
+    ajustar();
+  },
+  onState: evento => {
+    const mic = $("mic");
+    const ativo = evento.state === "starting" || evento.state === "recording";
+    mic.classList.toggle("gravando", ativo);
+    mic.setAttribute("aria-pressed", String(ativo));
+    mic.title = evento.lastError?.message || (ativo ? "Ouvindo em português" : "Falar");
+    if (evento.lastError) {
+      statusTempo.textContent = "🎙️ " + evento.lastError.message;
+    } else if (evento.state === "recording") {
+      statusTempo.textContent = "🎙️ Ouvindo… toque novamente para encerrar.";
+    } else if (evento.state === "idle") {
+      statusTempo.textContent = "";
+      if (entrada.value.trim()) entrada.focus();
+    } else if (evento.state === "starting") {
+      statusTempo.textContent = "🎙️ Preparando o microfone…";
+    }
+  }
+}) || null;
 $("mic").onclick = () => {
-  if (!SR) { falar("Seu navegador não tem reconhecimento de voz. Tente no Chrome.", "bot", "", true); return; }
-  if (rec) { rec.stop(); return; }
-  rec = new SR(); rec.lang = "pt-BR"; rec.interimResults = true; $("mic").classList.add("gravando");
-  rec.onresult = e => { entrada.value = [...e.results].map(r => r[0].transcript).join(" "); ajustar(); };
-  rec.onend = () => { rec = null; $("mic").classList.remove("gravando"); if (entrada.value.trim()) entrada.focus(); };
-  rec.onerror = () => { rec = null; $("mic").classList.remove("gravando"); };
-  rec.start();
+  if (!reconhecimentoVoz || typeof SR !== "function") {
+    statusTempo.textContent = "🎙️ Reconhecimento de voz indisponível neste navegador.";
+    return;
+  }
+  // Alguns navegadores enviam áudio para serviço remoto. A captura só começa
+  // depois que o usuário vê o aviso e toca novamente para consentir nesta sessão.
+  if (!consentiuReconhecimentoRemoto) {
+    if (!avisoReconhecimentoRemotoMostrado) {
+      avisoReconhecimentoRemotoMostrado = true;
+      falar(
+        "Aviso de privacidade: o reconhecimento de fala deste navegador pode enviar o áudio a um serviço remoto para transcrição. A BACH não controla o processamento do navegador. Não fale senhas, tokens ou dados sensíveis. Para autorizar o microfone nesta sessão, toque novamente no botão.",
+        "bot", "", true
+      );
+      return;
+    }
+    consentiuReconhecimentoRemoto = true;
+  }
+  const resultado = reconhecimentoVoz.toggle();
+  if (!resultado.ok && resultado.reason === "start-failed") {
+    statusTempo.textContent = "🎙️ " + (resultado.error?.message || "Não foi possível iniciar o microfone.");
+  } else if (!resultado.ok && resultado.reason === "unsupported") {
+    statusTempo.textContent = "🎙️ Este navegador não oferece reconhecimento de voz.";
+  }
 };
 botao.onclick = enviar;
 entrada.addEventListener("input", ajustar);

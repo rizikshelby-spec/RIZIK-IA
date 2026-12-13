@@ -6,17 +6,20 @@
  * - Gera correções completas e validadas para saberes.js e base.js e pede permissão antes de publicar.
  */
 
-import { ErrosADM } from "./erros_adm.js?v=78";
-import { RizikBrain } from "./brain.js?v=78";
-import { AutoReparo } from "./auto_reparo.js?v=78";
-import { MODULOS_SITE } from "./editor_adm.js?v=78";
+import { ErrosADM } from "./erros_adm.js?v=84";
+import { RizikBrain } from "./brain.js?v=84";
+import { AutoReparo } from "./auto_reparo.js?v=84";
+import { MODULOS_SITE } from "./editor_adm.js?v=84";
 
 const K_EVOL = "bach_evolucao_adm_v1";
 const K_FAIL = "bach_failures_v1";
 const K_CORR = "bach_autocorrecoes_v1";
+const K_ERROS_ADM = "bach_adm_erros_v1";
+const TEMPO_CONFIRMACAO_LIMPEZA_MS = 60000;
 const MAX_ARQUIVO_BYTES = 480000;
 
 let propostaPendente = null;
+let limpezaPendente = null;
 
 function norm(t) {
   return String(t || "").toLowerCase().normalize("NFD")
@@ -56,7 +59,196 @@ function saveState(st) {
       historico: (st.historico || []).slice(-50),
       totalEvolucoes: Number(st.totalEvolucoes || 0)
     }));
-  } catch {}
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function criarSnapshotLimpeza() {
+  const chaves = [K_FAIL, K_CORR, K_ERROS_ADM, K_EVOL];
+  const valores = Object.create(null);
+  try {
+    for (const chave of chaves) valores[chave] = localStorage.getItem(chave);
+  } catch {
+    return null;
+  }
+  return { chaves, valores };
+}
+
+function contarItensSnapshot(valor) {
+  if (typeof valor !== "string") return 0;
+  try {
+    const parseado = JSON.parse(valor);
+    return Array.isArray(parseado) ? parseado.length : 0;
+  } catch { return 0; }
+}
+
+function restaurarSnapshotLimpeza(snapshot) {
+  const falhas = [];
+  for (const chave of snapshot.chaves) {
+    try {
+      const valor = snapshot.valores[chave];
+      if (valor === null) localStorage.removeItem(chave);
+      else localStorage.setItem(chave, valor);
+      if (localStorage.getItem(chave) !== valor) falhas.push(chave);
+    } catch { falhas.push(chave); }
+  }
+  return { ok: falhas.length === 0, falhas };
+}
+
+function solicitarLimpezaErros() {
+  const snapshot = criarSnapshotLimpeza();
+  if (!snapshot) {
+    return { texto: "⚠️ Não consegui ler o armazenamento local com segurança. Nenhum registro foi apagado." };
+  }
+  const quantidade = {
+    errosAdm: contarItensSnapshot(snapshot.valores[K_ERROS_ADM]),
+    autoGuard: contarItensSnapshot(snapshot.valores[K_FAIL]),
+    autoCorretor: contarItensSnapshot(snapshot.valores[K_CORR])
+  };
+  limpezaPendente = { solicitadoEm: Date.now(), snapshot, quantidade };
+  return {
+    texto: "⚠️ **Confirmação necessária para limpar a Central de Evolução.**\n\n" +
+      "• Central ADM: **" + quantidade.errosAdm + "** registros\n" +
+      "• AutoGuard: **" + quantidade.autoGuard + "** registros\n" +
+      "• AutoCorretor: **" + quantidade.autoCorretor + "** registros\n\n" +
+      "Isso remove os registros de erros/correções e zera a lista de IDs processados, mas preserva o histórico de evoluções.\n" +
+      "Para confirmar, envie exatamente `/evoluir confirmar-limpeza`. Para desistir, use `/evoluir cancelar-limpeza`. A confirmação expira em 60 segundos."
+  };
+}
+
+function confirmarLimpezaErros() {
+  const pendente = limpezaPendente;
+  if (!pendente) return { texto: "Não há limpeza pendente. Use `/evoluir limpar` para solicitar." };
+  if (Date.now() - pendente.solicitadoEm > TEMPO_CONFIRMACAO_LIMPEZA_MS) {
+    limpezaPendente = null;
+    return { texto: "A confirmação expirou. Nenhum registro foi apagado; solicite a limpeza novamente." };
+  }
+
+  // O estado não pode ter mudado desde a tela/solicitação que o administrador viu.
+  let atual;
+  try {
+    atual = criarSnapshotLimpeza();
+  } catch { atual = null; }
+  if (!atual || pendente.snapshot.chaves.some(chave => atual.valores[chave] !== pendente.snapshot.valores[chave])) {
+    limpezaPendente = null;
+    return { texto: "Os registros mudaram desde a solicitação. Por segurança, não apaguei nada. Solicite uma nova limpeza e confira as quantidades." };
+  }
+
+  try {
+    localStorage.removeItem(K_FAIL);
+    if (localStorage.getItem(K_FAIL) !== null) throw new Error("autoguard-nao-foi-removido");
+
+    localStorage.removeItem(K_CORR);
+    if (localStorage.getItem(K_CORR) !== null) throw new Error("autocorretor-nao-foi-removido");
+
+    if (!ErrosADM.limparTudo() || localStorage.getItem(K_ERROS_ADM) !== null) {
+      throw new Error("erros-adm-nao-foram-removidos");
+    }
+
+    const anterior = loadState();
+    const salvo = saveState({
+      processados: [],
+      historico: anterior.historico,
+      totalEvolucoes: anterior.totalEvolucoes
+    });
+    if (!salvo || loadState().processados.length !== 0) {
+      throw new Error("estado-de-evolucao-nao-foi-atualizado");
+    }
+
+    limpezaPendente = null;
+    return {
+      texto: "✅ Limpeza concluída e verificada. Erros ADM, AutoGuard e AutoCorretor foram removidos; os IDs processados foram zerados e o histórico de evoluções foi preservado."
+    };
+  } catch (erro) {
+    const restauracao = restaurarSnapshotLimpeza(pendente.snapshot);
+    limpezaPendente = null;
+    return {
+      texto: restauracao.ok
+        ? "⚠️ A limpeza falhou (" + String(erro?.message || erro).slice(0, 120) + "). Restaurei e conferi os registros anteriores; nenhum dado foi perdido."
+        : "🚨 A limpeza falhou e a restauração automática ficou incompleta (" + String(erro?.message || erro).slice(0, 100) + "). Não repita a operação. Registros que precisam de recuperação: " + restauracao.falhas.join(", ") + "."
+    };
+  }
+}
+
+function caminhoPropostaValido(path) {
+  if (typeof path !== "string" || !path.trim() || path.length > 240) return false;
+  if (path.startsWith("/") || path.includes("\\")) return false;
+  if (Array.from(path).some(ch => {
+    const code = ch.charCodeAt(0);
+    return code < 32 || code === 127;
+  })) return false;
+  const partes = path.split("/");
+  return partes.every(parte => parte && parte !== "." && parte !== "..");
+}
+
+export async function publicarArquivosDaProposta(proposta, deps = {}) {
+  const arquivosOriginais = Array.isArray(proposta?.arquivosPropostos) ? proposta.arquivosPropostos : [];
+  const porCaminho = new Map();
+  const falhos = [];
+  const publicados = new Set(
+    Array.isArray(proposta?.publicados) ? proposta.publicados.filter(x => typeof x === "string") : []
+  );
+
+  for (const arq of arquivosOriginais) {
+    const path = arq?.path;
+    if (!caminhoPropostaValido(path) || typeof arq.codigo !== "string" || arq.codigo.length > MAX_ARQUIVO_BYTES) {
+      falhos.push({ path: typeof path === "string" ? path : "(caminho inválido)", erro: "proposta-invalida" });
+      continue;
+    }
+    if (porCaminho.has(path)) {
+      if (porCaminho.get(path).codigo !== arq.codigo) {
+        falhos.push({ path, erro: "duas-versoes-diferentes-no-mesmo-caminho" });
+      }
+      continue;
+    }
+    porCaminho.set(path, arq);
+  }
+
+  // Valide a proposta inteira antes de executar qualquer publicação.
+  if (falhos.length) {
+    if (proposta && typeof proposta === "object") proposta.publicados = [...publicados];
+    return { completo: false, semConfig: false, publicados: [...publicados], falhos };
+  }
+
+  let conectado = false;
+  try { conectado = Boolean(deps.hasGHFn?.() && typeof deps.publicarFn === "function"); }
+  catch { conectado = false; }
+
+  if (!conectado) {
+    for (const path of porCaminho.keys()) {
+      if (!publicados.has(path)) falhos.push({ path, erro: "sem-ghconfig" });
+    }
+    if (proposta && typeof proposta === "object") proposta.publicados = [...publicados];
+    return {
+      completo: falhos.length === 0 && [...porCaminho.keys()].every(path => publicados.has(path)),
+      semConfig: true,
+      publicados: [...publicados],
+      falhos
+    };
+  }
+
+  for (const [path, arq] of porCaminho) {
+    if (publicados.has(path)) continue;
+    try {
+      try { deps.passo?.("🚀 Publicando `" + path + "` no GitHub..."); } catch {}
+      const res = await deps.publicarFn(
+        path,
+        arq.codigo,
+        "Auto-evolução ADM: " + path + " (" + String(arq.motivo || "").slice(0, 100) + ")",
+        true
+      );
+      if (res?.ok === true) publicados.add(path);
+      else falhos.push({ path, erro: String(res?.motivo || "publicacao-recusada").slice(0, 180) });
+    } catch (erro) {
+      falhos.push({ path, erro: String(erro?.message || erro || "falha-desconhecida").slice(0, 180) });
+    }
+  }
+
+  if (proposta && typeof proposta === "object") proposta.publicados = [...publicados];
+  const completo = [...porCaminho.keys()].every(path => publicados.has(path)) && falhos.length === 0;
+  return { completo, semConfig: false, publicados: [...publicados], falhos };
 }
 
 function coletarTodosErrosDoSistema() {
@@ -378,7 +570,7 @@ async function gerarProposta(deps = {}) {
     linhas.push(
       "\n🔐 **Posso aplicar essas melhorias" +
       (arquivosPropostos.length ? (deps.hasGHFn?.() ? " e publicar no GitHub" : " e gerar os arquivos prontos") : " e marcar esses erros como tratados") +
-      "?**\nResponda **`sim`** (ou `/evoluir aprovar`) para confirmar, ou **`não`** para cancelar."
+      "?**\nPara autorizar, envie \`/evoluir aprovar\`. Para cancelar, envie \`/evoluir recusar\`."
     );
   } else {
     propostaPendente = null;
@@ -389,13 +581,56 @@ async function gerarProposta(deps = {}) {
 
 async function aplicarProposta(deps = {}) {
   const p = propostaPendente;
-  propostaPendente = null;
   if (!p) return { texto: "ℹ️ Não há nenhuma proposta pendente. Use `/evoluir` primeiro." };
 
+  const propostos = Array.isArray(p.arquivosPropostos) ? p.arquivosPropostos : [];
+  const publicacao = await publicarArquivosDaProposta(p, deps);
+  if (!publicacao.completo && !publicacao.semConfig) {
+    // Não perde a proposta nem marca os erros como tratados quando a publicação falha.
+    propostaPendente = p;
+    const nomes = publicacao.falhos.map(item => "`" + item.path + "` (" + item.erro + ")");
+    const primeiroPendente = propostos.find(item => !publicacao.publicados.includes(item.path)) || propostos[0];
+    return {
+      texto: "⚠️ **Publicação parcial ou falhou.**\n• Arquivos publicados: " +
+        publicacao.publicados.length + " de " + propostos.length +
+        "\n• Pendências: " + (nomes.join(", ") || "verifique o GitHub") +
+        "\n\nA proposta foi preservada. Revise a conexão e use `/evoluir aprovar` para tentar apenas os arquivos que faltam. Os erros ainda não foram marcados como processados.",
+      arquivo: primeiroPendente?.path,
+      codigo: primeiroPendente?.codigo
+    };
+  }
+
+  if (publicacao.semConfig && propostos.length) {
+    const primeiroCard = propostos.find(item => !publicacao.publicados.includes(item.path)) || propostos[0];
+    // Mantém a proposta disponível para publicação posterior após configurar o GitHub.
+    propostaPendente = p;
+    return {
+      texto: "📦 **Arquivos preparados, mas ainda não publicados.** Configure o GitHub com `/ghconfig` e depois use `/evoluir aprovar` para publicar. Nenhum erro foi marcado como processado nesta etapa.",
+      arquivo: primeiroCard?.path,
+      codigo: primeiroCard?.codigo
+    };
+  }
+
   let ensinosSalvos = 0;
+  let falhasEnsino = 0;
   for (const e of (p.novosEnsinos || [])) {
-    if (RizikBrain.learn?.(e.q, e.a)) ensinosSalvos++;
-    AutoReparo.aprenderSemRemover?.(e.q, e.a, "evolucao-adm");
+    try {
+      if (RizikBrain.learn?.(e.q, e.a)) {
+        ensinosSalvos++;
+        try { AutoReparo.aprenderSemRemover?.(e.q, e.a, "evolucao-adm"); } catch {}
+      } else {
+        falhasEnsino++;
+      }
+    } catch {
+      falhasEnsino++;
+    }
+  }
+  if (falhasEnsino) {
+    propostaPendente = p;
+    return {
+      texto: "⚠️ A publicação dos arquivos foi concluída, mas " + falhasEnsino +
+        " ensinamento(s) não puderam ser salvos na memória local. Libere espaço e use `/evoluir aprovar` para tentar finalizar; os arquivos já publicados não serão enviados novamente."
+    };
   }
 
   const st = loadState();
@@ -406,53 +641,32 @@ async function aplicarProposta(deps = {}) {
   st.historico.push({
     at: Date.now(),
     saberes: p.novosSaberes?.length || 0,
-    arquivos: p.arquivosPropostos?.length || 0,
+    arquivos: propostos.length,
     ensinos: ensinosSalvos,
-    errosLidos: p.idsAnalisados?.length || 0
+    errosLidos: p.idsAnalisados?.length || 0,
+    arquivosPublicados: publicacao.publicados.length
   });
-  saveState(st);
-
-  const propostos = p.arquivosPropostos || [];
-  if (!propostos.length) {
+  if (!saveState(st)) {
+    propostaPendente = p;
     return {
-      texto: "✅ **Análise concluída!**\n• Ensinamentos locais salvos: " + ensinosSalvos + "\n• Erros marcados como analisados: " + (p.idsAnalisados?.length || 0)
+      texto: "⚠️ Os arquivos e aprendizados já foram aplicados, mas não consegui salvar o registro de evolução no armazenamento local. Libere espaço e use `/evoluir aprovar` para concluir o registro; arquivos publicados não serão enviados novamente."
     };
   }
 
-  const publicados = [];
-  const falhos = [];
-
-  if (deps.hasGHFn?.() && deps.publicarFn) {
-    for (const arq of propostos) {
-      deps.passo?.("🚀 Publicando `" + arq.path + "` no GitHub...");
-      const res = await deps.publicarFn(arq.path, arq.codigo, "Auto-evolução ADM: " + arq.path + " (" + arq.motivo + ")", true);
-      if (res?.ok) publicados.push(arq.path);
-      else falhos.push({ ...arq, erro: res?.motivo || "erro" });
-    }
-  } else {
-    for (const arq of propostos) falhos.push({ ...arq, erro: "sem-ghconfig" });
-  }
-
-  const primeiroCard = falhos[0] || propostos[0];
-  let texto = "";
-  if (publicados.length) {
-    texto += "✅ **Auto-evolução publicada no GitHub!**\n• Arquivos atualizados: " + publicados.map(x => "`" + x + "`").join(", ") +
-      "\n• Ensinamentos locais salvos: " + ensinosSalvos +
-      "\n• Erros processados: " + (p.idsAnalisados?.length || 0) +
-      "\n\n♻️ Se precisar reverter o último arquivo: `/desfazer_edicao`.";
-  }
-  if (falhos.length) {
-    const semGH = falhos.every(f => f.erro === "sem-ghconfig");
-    texto += (texto ? "\n\n" : "") +
-      (semGH
-        ? "✅ **Auto-evolução gerada!** (" + ensinosSalvos + " aprendizado(s) salvo(s)).\nComo o `/ghconfig` não está conectado, copie ou baixe `" + primeiroCard.path + "` no cartão abaixo:"
-        : "⚠️ Falhou ao enviar para o GitHub: " + falhos.map(f => "`" + f.path + "` (" + f.erro + ")").join(", ") + ".\nDeixei o arquivo pronto abaixo para baixar:");
+  propostaPendente = null;
+  if (!propostos.length) {
+    return {
+      texto: "✅ **Análise concluída!**\n• Ensinamentos locais salvos: " + ensinosSalvos +
+        "\n• Erros marcados como analisados: " + (p.idsAnalisados?.length || 0)
+    };
   }
 
   return {
-    texto,
-    arquivo: primeiroCard?.path,
-    codigo: primeiroCard?.codigo
+    texto: "✅ **Auto-evolução concluída.**\n• Arquivos publicados: " +
+      publicacao.publicados.map(path => "`" + path + "`").join(", ") +
+      "\n• Ensinamentos locais salvos: " + ensinosSalvos +
+      "\n• Erros analisados: " + (p.idsAnalisados?.length || 0) +
+      "\n\n♻️ Se precisar reverter uma alteração, use `/desfazer_edicao`."
   };
 }
 
@@ -462,25 +676,53 @@ function ativo(isAdm) {
 
 async function comando(raw, isAdm, deps = {}) {
   const s = String(raw || "").trim();
+  const acaoEvolucao = s.toLowerCase().startsWith("/evoluir") ? s.slice("/evoluir".length).trim().toLowerCase() : "";
 
-  if (propostaPendente && isAdm) {
-    if (/^(?:\/evoluir\s+)?(?:sim|s|aprovar|aprovo|pode|pode publicar|confirmar|confirmo)$/i.test(s)) {
-      return await aplicarProposta(deps);
+  if (limpezaPendente && isAdm) {
+    if (acaoEvolucao === "confirmar-limpeza") return confirmarLimpezaErros();
+    if (acaoEvolucao === "cancelar-limpeza") {
+      limpezaPendente = null;
+      return { texto: "✅ Limpeza cancelada. Todos os registros continuam preservados." };
     }
-    if (/^(?:\/evoluir\s+)?(?:nao|não|n|recusar|recuso|cancelar|cancela)$/i.test(s)) {
-      propostaPendente = null;
-      return { texto: "❌ Proposta de evolução cancelada. Nada foi alterado." };
+    if (acaoEvolucao === "limpar") {
+      return { texto: "A limpeza ainda está pendente. Use `/evoluir confirmar-limpeza` ou `/evoluir cancelar-limpeza`." };
     }
-    if (!/^\/evoluir\b/i.test(s)) {
-      propostaPendente = null;
-      return null;
+    if (s.toLowerCase().startsWith("/evoluir") && !["status", "erros", "todos"].includes(acaoEvolucao)) {
+      return { texto: "Conclua ou cancele a solicitação de limpeza antes de iniciar outra ação de evolução." };
     }
   }
 
+  if (propostaPendente && isAdm) {
+    if (/^\/evoluir\s+(?:aprovar|aprovo|confirmar|confirmo)$/i.test(s)) {
+      return await aplicarProposta(deps);
+    }
+    if (/^\/evoluir\s+(?:recusar|cancelar)$/i.test(s)) {
+      const jaPublicados = Array.isArray(propostaPendente.publicados) ? propostaPendente.publicados : [];
+      propostaPendente = null;
+      return {
+        texto: jaPublicados.length
+          ? "⚠️ Proposta cancelada. Os arquivos já publicados permanecem no GitHub: " + jaPublicados.map(x => "\`" + x + "\`").join(", ") + ". As pendências restantes foram canceladas."
+          : "❌ Proposta de evolução cancelada. Nenhum arquivo foi publicado."
+      };
+    }
+    if (/^\/evoluir\s+limpar$/i.test(s)) {
+      return { texto: "Há uma proposta pendente. Use \`/evoluir recusar\` antes de limpar os registros." };
+    }
+    if (/^\/evoluir\s*$/i.test(s)) {
+      return { texto: "Já existe uma proposta pendente. Use \`/evoluir aprovar\` ou \`/evoluir recusar\`." };
+    }
+    if (!/^\/evoluir\s+(?:status|erros|todos)$/i.test(s)) {
+      // Uma mensagem paralela não deve descartar uma autorização pendente.
+      if (!/^\/evoluir\b/i.test(s)) return null;
+      return { texto: "Conclua ou recuse a proposta pendente antes de criar outra." };
+    }
+  }
   if (!/^\/evoluir\b/i.test(s)) return null;
   if (!isAdm) return { texto: "🔒 O comando `/evoluir` é exclusivo do modo administrador." };
 
-  const arg = s.replace(/^\/evoluir\s*/i, "").trim().toLowerCase();
+  const arg = acaoEvolucao;
+  if (arg === "confirmar-limpeza") return { texto: "Não há solicitação de limpeza pendente. Use `/evoluir limpar` primeiro." };
+  if (arg === "cancelar-limpeza") return { texto: "Não há solicitação de limpeza pendente para cancelar." };
   if (arg === "status") {
     const st = loadState();
     const { adm, fails, corrs } = coletarTodosErrosDoSistema();
@@ -493,7 +735,7 @@ async function comando(raw, isAdm, deps = {}) {
         "• Novos erros aproveitáveis (público): **" + pendentes + "**\n" +
         "• Erros técnicos (AutoGuard): **" + fails.length + "** • Autocorreções: **" + corrs.length + "**\n" +
         "• GitHub automático (`/ghconfig`): " + (deps.hasGHFn?.() ? "🟢 Conectado" : "🟡 Não conectado") + "\n\n" +
-        "Comandos: `/evoluir` • `/evoluir erros` • `/evoluir limpar`"
+        "Comandos: `/evoluir` • `/evoluir erros` • `/evoluir limpar` (exige confirmação)"
     };
   }
 
@@ -501,13 +743,7 @@ async function comando(raw, isAdm, deps = {}) {
     return { texto: relatorioTodosErros() };
   }
 
-  if (arg === "limpar") {
-    try { localStorage.removeItem(K_FAIL); } catch {}
-    try { localStorage.removeItem(K_CORR); } catch {}
-    ErrosADM.limparTudo();
-    saveState({ processados: [], historico: loadState().historico, totalEvolucoes: loadState().totalEvolucoes });
-    return { texto: "🧹 Todos os registros de erros (ErrosADM, AutoGuard e AutoCorretor) foram limpos!" };
-  }
+  if (arg === "limpar") return solicitarLimpezaErros();
 
   if (arg === "aprovar") return await aplicarProposta(deps);
   if (arg === "recusar" || arg === "cancelar") {
@@ -520,5 +756,6 @@ async function comando(raw, isAdm, deps = {}) {
 
 export const EvolucaoADM = {
   ativo,
-  comando
+  comando,
+  publicarArquivosDaProposta
 };

@@ -11,6 +11,16 @@ let fila = [];
 let sessaoId = 0;
 let vozEscolhida = null;
 let desbloqueado = false;
+let desbloqueioPendente = false;
+let timerDesbloqueio = null;
+let timerTrecho = null;
+let desbloqueioId = 0;
+let leituraTruncada = false;
+let ultimoEstadoLeitura = "idle";
+const MAX_TRECHOS_VOZ = 100;
+const MAX_TEXTO_VOZ = 16000;
+const TIMEOUT_DESBLOQUEIO_MS = 7000;
+const TIMEOUT_TRECHO_MS = 30000;
 
 function limparParaFala(texto) {
   return String(texto || "")
@@ -25,8 +35,10 @@ function limparParaFala(texto) {
 
 function escolherVoz() {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return null;
-  const vozes = speechSynthesis.getVoices() || [];
-  if (!vozes.length) return null;
+  let vozes = [];
+  try { vozes = speechSynthesis.getVoices() || []; }
+  catch { return vozEscolhida; }
+  if (!vozes.length) return vozEscolhida;
 
   const ptBR = vozes.filter(v => /pt[-_]br/i.test(v.lang));
   const ptGeral = vozes.filter(v => /^pt/i.test(v.lang));
@@ -46,17 +58,44 @@ if (typeof window !== "undefined" && "speechSynthesis" in window) {
 }
 
 function desbloquear() {
-  if (desbloqueado || typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  if (desbloqueado || desbloqueioPendente || typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  if (typeof SpeechSynthesisUtterance !== "function") return;
   try {
     escolherVoz();
     const u = new SpeechSynthesisUtterance(" ");
     u.volume = 0;
     u.rate = 1;
     u.lang = "pt-BR";
+    desbloqueioPendente = true;
+    const id = ++desbloqueioId;
+    let finalizado = false;
+    const finalizar = (sucesso, cancelarPendente = false) => {
+      if (finalizado || id !== desbloqueioId) return;
+      finalizado = true;
+      if (timerDesbloqueio !== null) clearTimeout(timerDesbloqueio);
+      timerDesbloqueio = null;
+      desbloqueioPendente = false;
+      desbloqueado = Boolean(sucesso);
+      // Se o navegador não confirmar o desbloqueio, remove o utterance vazio
+      // pendente para não contaminar a próxima tentativa ou a fila real.
+      if (cancelarPendente) {
+        try { speechSynthesis.cancel(); } catch {}
+      }
+    };
+    u.onstart = () => finalizar(true);
+    u.onend = () => finalizar(true);
+    u.onerror = () => finalizar(false);
+    timerDesbloqueio = setTimeout(() => finalizar(false, true), TIMEOUT_DESBLOQUEIO_MS);
     speechSynthesis.resume?.();
     speechSynthesis.speak(u);
-    desbloqueado = true;
-  } catch {}
+  } catch {
+    if (timerDesbloqueio !== null) clearTimeout(timerDesbloqueio);
+    timerDesbloqueio = null;
+    try { speechSynthesis.cancel(); } catch {}
+    desbloqueado = false;
+    desbloqueioPendente = false;
+    desbloqueioId++;
+  }
 }
 
 function getRate() {
@@ -73,8 +112,14 @@ function setRate(v) {
 }
 
 function quebrarEmTrechos(texto) {
-  const limpo = limparParaFala(texto);
-  if (!limpo) return [];
+  let limpo = limparParaFala(texto);
+  if (!limpo) return { trechos: [], truncado: false };
+  const truncadoPorTamanho = limpo.length > MAX_TEXTO_VOZ;
+  if (truncadoPorTamanho) {
+    const corte = limpo.lastIndexOf(" ", MAX_TEXTO_VOZ);
+    limpo = limpo.slice(0, corte > MAX_TEXTO_VOZ * 0.75 ? corte : MAX_TEXTO_VOZ);
+  }
+
   const frases = limpo.match(/[^.!?;:\n]+[.!?;:\n]*/g) || [limpo];
   const out = [];
   let buf = "";
@@ -104,77 +149,135 @@ function quebrarEmTrechos(texto) {
     }
   }
   if (buf) out.push(buf);
-  return out.slice(0, 30);
+
+  const truncadoPorTrechos = out.length > MAX_TRECHOS_VOZ;
+  const truncado = truncadoPorTamanho || truncadoPorTrechos;
+  if (!truncado) return { trechos: out, truncado: false };
+
+  // Reserva o último trecho para avisar por áudio que parte do conteúdo ficou de fora.
+  const aviso = "A leitura foi limitada a " + MAX_TRECHOS_VOZ + " trechos ou " +
+    MAX_TEXTO_VOZ + " caracteres. O restante continua visível na conversa.";
+  return {
+    trechos: [...out.slice(0, MAX_TRECHOS_VOZ - 1), aviso],
+    truncado: true
+  };
 }
 
 function restaurarBotao() {
-  if (btnAtual) {
-    btnAtual.textContent = "🔊 Ouvir";
-    btnAtual = null;
-  }
+  if (!btnAtual) return;
+  try {
+    if (!("isConnected" in btnAtual) || btnAtual.isConnected) btnAtual.textContent = "🔊 Ouvir";
+  } catch {}
+  btnAtual = null;
 }
 
-function parar() {
+function parar(preservarDesbloqueio = false) {
   sessaoId++;
   falando = false;
   fila = [];
+  leituraTruncada = false;
+  if (timerTrecho !== null) clearTimeout(timerTrecho);
+  timerTrecho = null;
+  if (!preservarDesbloqueio) {
+    if (timerDesbloqueio !== null) clearTimeout(timerDesbloqueio);
+    timerDesbloqueio = null;
+    desbloqueioId++;
+    desbloqueioPendente = false;
+  }
   restaurarBotao();
-  if (typeof window !== "undefined" && "speechSynthesis" in window) {
+  if (!preservarDesbloqueio && typeof window !== "undefined" && "speechSynthesis" in window) {
     try { speechSynthesis.cancel(); } catch {}
   }
 }
 
 function falarProximo(id) {
-  if (id !== sessaoId || !fila.length) {
-    if (id === sessaoId) {
-      falando = false;
-      restaurarBotao();
-    }
+  if (id !== sessaoId) return;
+  if (!fila.length) {
+    falando = false;
+    restaurarBotao();
+    return;
+  }
+  if (typeof SpeechSynthesisUtterance !== "function") {
+    fila = [];
+    falando = false;
+    restaurarBotao();
     return;
   }
 
   const trecho = fila.shift();
-  const u = new SpeechSynthesisUtterance(trecho);
-  const voz = vozEscolhida || escolherVoz();
-  if (voz) u.voice = voz;
-  u.lang = voz?.lang || "pt-BR";
-  u.rate = getRate();
-  u.pitch = 1.0;
-  u.volume = 1.0;
+  let u;
+  try {
+    u = new SpeechSynthesisUtterance(trecho);
+    const voz = vozEscolhida || escolherVoz();
+    if (voz) u.voice = voz;
+    u.lang = voz?.lang || "pt-BR";
+    u.rate = getRate();
+    u.pitch = 1.0;
+    u.volume = 1.0;
+  } catch {
+    falarProximo(id);
+    return;
+  }
 
-  u.onend = () => {
-    if (id !== sessaoId) return;
+  let finalizado = false;
+  const finalizarTrecho = (cancelar = false) => {
+    if (finalizado || id !== sessaoId) return;
+    finalizado = true;
+    if (timerTrecho !== null) clearTimeout(timerTrecho);
+    timerTrecho = null;
+    if (cancelar) {
+      try { speechSynthesis.cancel(); } catch {}
+    }
     falarProximo(id);
   };
-  u.onerror = () => {
-    if (id !== sessaoId) return;
-    if (fila.length) falarProximo(id);
-    else {
-      falando = false;
-      restaurarBotao();
-    }
-  };
+  // Alguns navegadores podem emitir mais de um evento de término.
+  // O guard evita pular frases e avançar duas vezes a fila.
+  u.onend = () => finalizarTrecho(false);
+  u.onerror = () => finalizarTrecho(false);
 
   try {
+    timerTrecho = setTimeout(() => finalizarTrecho(true), TIMEOUT_TRECHO_MS);
     speechSynthesis.resume?.();
     speechSynthesis.speak(u);
   } catch {
-    falando = false;
-    restaurarBotao();
+    finalizarTrecho(true);
+  }
+}
+
+function suporteTTSDisponivel() {
+  try {
+    return typeof window !== "undefined" &&
+      Boolean(window && "speechSynthesis" in window) &&
+      typeof SpeechSynthesisUtterance === "function" &&
+      typeof speechSynthesis !== "undefined" &&
+      typeof speechSynthesis.speak === "function";
+  } catch {
+    return false;
   }
 }
 
 function ler(texto, btn = null) {
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) return false;
-
-  if (falando && btn && btn === btnAtual) {
-    parar();
+  if (!suporteTTSDisponivel()) {
+    ultimoEstadoLeitura = "unsupported";
     return false;
   }
 
-  const trechos = quebrarEmTrechos(texto);
-  parar();
-  if (!trechos.length) return false;
+  if (falando && btn && btn === btnAtual) {
+    parar();
+    ultimoEstadoLeitura = "cancelled-by-toggle";
+    return false;
+  }
+
+  const resultado = quebrarEmTrechos(texto);
+  const trechos = Array.isArray(resultado?.trechos) ? resultado.trechos : [];
+  // Se o clique já iniciou o desbloqueio silencioso, não cancele essa utterance:
+  // a leitura seguinte deve entrar na fila logo atrás dela.
+  parar(desbloqueioPendente);
+  leituraTruncada = Boolean(resultado?.truncado);
+  if (!trechos.length) {
+    ultimoEstadoLeitura = "empty";
+    return false;
+  }
 
   falando = true;
   btnAtual = btn || null;
@@ -182,6 +285,7 @@ function ler(texto, btn = null) {
 
   fila = trechos;
   const id = sessaoId;
+  ultimoEstadoLeitura = "started";
   falarProximo(id);
   return true;
 }
@@ -208,4 +312,17 @@ function comando(raw) {
   return null;
 }
 
-export const Voz = { ler, parar, desbloquear, comando, getRate };
+function getStats() {
+  return Object.freeze({
+    falando,
+    queued: fila.length,
+    unlocked: desbloqueado,
+    unlocking: desbloqueioPendente,
+    truncated: leituraTruncada,
+    lastReadState: ultimoEstadoLeitura,
+    supported: suporteTTSDisponivel(),
+    voiceAvailable: Boolean(vozEscolhida || escolherVoz())
+  });
+}
+
+export const Voz = { ler, parar, desbloquear, comando, getRate, getStats };

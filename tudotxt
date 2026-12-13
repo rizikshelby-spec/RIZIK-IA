@@ -1,7 +1,7 @@
-BACH AI 7.10 — REGISTRO DE ATUALIZAÇÕES
+BACH AI 7.13 — REGISTRO DE ATUALIZAÇÕES
 Data: 13/12/2026
 Repositório: rizikshelby-spec/RIZIK-IA
-Branch: main
+Branch: bach/evolucao-categorias-devstudio-2026-12
 
 OBJETIVO
 Melhorar a entrada, leitura, revisão, geração e estudo de código; aproximar ferramentas existentes de programação, criação de IA, mídia e autoevolução sem substituir o núcleo próprio da BACH AI.
@@ -356,3 +356,2043 @@ VALIDAÇÃO FINAL DESTA ETAPA
 - CI estático e testes automatizados passaram no commit e03945c8.
 - O workflow de treinamento passou e publicou pesos/datasets/relatório no commit 3172faf2.
 - A implantação do GitHub Pages deve ser conferida separadamente; CI e treinamento aprovados não substituem teste manual da interface no Safari/iPhone.
+
+
+BACH AI — EVOLUÇÃO CONTROLADA: CATEGORIAS PRIORITÁRIAS
+Data: 13/12/2026
+Branch: bach/evolucao-categorias-devstudio-2026-12
+Base preservada: main
+
+MÓDULOS/ARQUIVOS ALTERADOS NESTA ETAPA
+1. dataset_intencoes.mjs
+- Adicionados 50 exemplos curados: 15 para recomendação, 13 para tradução, 12 para memória e 10 para conversa geral.
+- Os exemplos cobrem diferentes formulações, objetivos e contextos; não são apresentados como conhecimento geral nem como pré-treinamento de linguagem.
+- Mantida a filtragem existente contra duplicatas normalizadas, rótulos inválidos e dados sensíveis.
+
+2. scripts/testar_rede_neural.mjs
+- Criado piso de cobertura de pelo menos 29 exemplos por categoria prioritária.
+- Mantidos os testes existentes de dimensões, normalização, deduplicação, privacidade e separação treino/validação/teste.
+
+3. tudotxt
+- Registrada esta etapa e os limites de validação.
+
+VALIDAÇÃO
+- A branch foi criada a partir de main; nenhum arquivo da main foi alterado.
+- A validação automatizada deve ser executada na branch por GitHub Actions antes de qualquer proposta de integração.
+- Os pesos neurais não foram substituídos nem publicados nesta etapa.
+- Os exemplos novos aumentam a cobertura do treino; não são evidência de melhora de acurácia até novo treinamento e avaliação no holdout.
+
+PRÓXIMA ETAPA
+- Criar benchmark de avaliação por categoria e matriz de confusão comparável.
+- Implementar o primeiro núcleo do BACH DevStudio: inventário de arquivos, análise estática, resolução segura de caminhos, limites de tamanho e relatório de achados.
+- Manter execução arbitrária fora do navegador até existir sandbox de sistema operacional isolado.
+
+
+BACH AI — DEVSTUDIO 0.1: PRIMEIRO NÚCLEO DE PROJETOS
+Data: 13/12/2026
+Branch: bach/evolucao-categorias-devstudio-2026-12
+
+MÓDULOS/ARQUIVOS ALTERADOS
+1. devstudio.js (novo)
+- Recebe lista de arquivos de projeto por contexto, com caminho e conteúdo textual.
+- Gera inventário de arquivos e identificação de linguagens por extensão.
+- Impõe limites de 200 arquivos, 200.000 caracteres por arquivo e 2.000.000 caracteres totais.
+- Rejeita caminhos absolutos, traversal (..) e entradas inválidas.
+- Verifica JSON, imports relativos não encontrados, scripts de instalação, segredos aparentes e padrões de execução dinâmica/comandos de sistema.
+- Oculta valores de possíveis segredos nos relatórios.
+- Não executa, instala, modifica ou publica arquivos.
+
+2. registry.js
+- Registra carregamento dinâmico do DevStudio.
+- Adiciona handler /devstudio e /analisar-projeto.
+- Prioriza DevStudio no modo programação.
+
+3. base.js
+- Inclui devstudio.js no inventário/backup de módulos.
+
+4. scripts/testar_devstudio.mjs (novo)
+- Testa inventário, limites, caminhos, JSON, imports, scripts de instalação, segredos e roteamento.
+
+5. tudotxt
+- Registra a implementação e as limitações desta etapa.
+
+LIMITES IMPORTANTES
+- A integração inicial aceita arquivos textuais já disponibilizados no contexto como context.arquivosProjeto ou context.ultimoArquivo.
+- Ainda não implementa extração de ZIP, upload múltiplo no frontend, compilação ou execução.
+- A análise é estática e heurística; pode gerar falsos positivos e não comprova ausência de vulnerabilidades.
+- Não há sandbox de execução nesta versão. Código desconhecido não é executado.
+
+PRÓXIMAS ETAPAS DO DEVSTUDIO
+- Integrar upload múltiplo e extração ZIP com proteção contra zip-slip, arquivos especiais, bombas ZIP e limites de expansão.
+- Resolver dependências/imports e detectar conflitos de versões.
+- Gerar patches revisáveis e diff antes de alterar arquivos.
+- Criar runner isolado fora do navegador, com rede desabilitada por padrão, CPU/memória/tempo limitados e filesystem descartável.
+- Criar testes automatizados e snapshots/backup antes de aplicar atualizações.
+
+
+CORREÇÃO DO PRIMEIRO CICLO CI DO DEVSTUDIO
+Data: 13/12/2026
+- A primeira execução identificou um falso positivo no validador de imports: o teste continha o caminho fictício "./missing.js" dentro de uma string de código, e o validador estático também examinou o próprio arquivo de teste.
+- O teste passou a montar o caminho fictício em tempo de execução, preservando o cenário sem parecer um import do próprio script de teste.
+- scripts/validar_bach.mjs agora exige a presença de devstudio.js.
+- .github/workflows/validar-bach.yml agora executa scripts/testar_devstudio.mjs após os testes existentes.
+- A falha foi tratada como melhoria do validador/teste; não foi ocultada nem ignorada.
+
+
+SEGUNDA CORREÇÃO DO TESTE DEVSTUDIO
+- O scanner estático também detectou o fragmento "./" construído dentro da string de teste, mesmo sem existir um import real no próprio teste.
+- O fixture agora monta o specifier via JSON.stringify("." + "/" + "missing.js"), evitando que o scanner interprete o fixture como dependência do script de teste.
+- O cenário funcional continua verificando um import ausente no arquivo simulado.
+
+
+CORREÇÃO DO RESOLVEDOR DE IMPORTS DO DEVSTUDIO
+- O teste funcional encontrou um defeito real: o validador de caminhos rejeitava o segmento "." mesmo quando o import "./arquivo.js" era relativo e seguro.
+- O resolvedor agora remove somente o prefixo "./" antes de validar e verificar o caminho no inventário.
+- Caminhos absolutos e traversal ".." continuam rejeitados.
+
+
+BACH AI — DEVSTUDIO 0.2: ANÁLISE DE MÚLTIPLOS ARQUIVOS
+Data: 13/12/2026
+
+MÓDULOS/ARQUIVOS ALTERADOS
+1. index.html
+- A tela já aceitava seleção múltipla, mas o contexto do DevStudio recebia apenas o último arquivo processado. Corrigida a integração para manter um conjunto de arquivos textuais do projeto.
+- Cada novo arquivo com o mesmo nome substitui a versão anterior no conjunto da sessão.
+- Limites de retenção na interface: até 200 arquivos e 2.000.000 caracteres no total; arquivos individuais acima de 200.000 caracteres não entram no conjunto do DevStudio.
+- O conjunto é enviado ao SkillRouter como arquivosProjeto e limpo ao iniciar nova conversa.
+
+VALIDAÇÃO E LIMITES
+- O DevStudio continua aplicando seus próprios limites e validação de caminhos antes da análise.
+- A seleção múltipla permite analisar arquivos textuais enviados em conjunto; não foi implementado upload de diretório nem extração ZIP nesta etapa.
+- Não executa, instala ou altera o projeto. A análise permanece estática e heurística.
+- Teste manual no Safari/iPhone ainda necessário para confirmar o fluxo completo de anexos múltiplos.
+
+
+BACH AI — AUDITORIA INICIAL DOS 100 CRITÉRIOS
+Data: 13/12/2026
+
+ARQUIVOS/MÓDULOS ALTERADOS
+1. ROADMAP_100_PONTOS.md (novo)
+- Mapeia os 100 critérios nos dez grupos temáticos originais, com estado inicial e próxima ação verificável para cada item.
+- Distingue implementação parcial, não implementada, infraestrutura futura e itens que exigem auditoria.
+- Registra a arquitetura real atual: MLP classificadora 384→64→12, módulos próprios, memória local e ferramentas; não declara Transformer/LLM generativo.
+- Define gates para considerar qualquer critério concluído e sequência de execução por prioridade.
+
+2. tudotxt
+- Registra a auditoria e a integração de múltiplos arquivos no DevStudio 0.2.
+
+OBSERVAÇÃO
+- Esta é uma auditoria inicial baseada nos arquivos e testes já inspecionados, não certificação independente de todos os 100 itens. Estados marcados AUDITAR exigem inspeção funcional específica antes de qualquer conclusão.
+
+
+BACH AI — CORREÇÃO DE TRANSPARÊNCIA E TESTE DO EXECUTOR
+Data: 13/12/2026
+
+MÓDULOS/ARQUIVOS ALTERADOS
+1. executor_sandbox.js
+- Removida a descrição exagerada de “Sandbox Blindado” e “Executor Seguro”.
+- A interface agora explica que o isolamento é por iframe/origem no navegador, não por sistema operacional.
+- Documentado que o timeout não interrompe com garantia loops síncronos infinitos, que podem travar a aba.
+- Mantidas as políticas internas do iframe: origem opaca (sem allow-same-origin) e connect-src 'none'.
+- O preview e a execução não são apresentados como ambiente seguro para código desconhecido.
+
+2. scripts/testar_executor_sandbox.mjs (novo)
+- Verifica mensagens de limitação, sandbox sem allow-same-origin e bloqueio de conexões no CSP do iframe.
+
+3. .github/workflows/validar-bach.yml
+- Inclui o novo teste no CI.
+
+4. tudotxt
+- Registra a correção e os limites do executor.
+
+LIMITES
+- O executor ainda não oferece isolamento de sistema operacional nem proteção contra negação de serviço por loop síncrono infinito. Não executar código não confiável. Um runner real exigirá backend/container isolado, sem rede por padrão e com limites de CPU, memória e tempo.
+
+
+BACH AI — CORREÇÃO DE IDENTIDADE DOS MÓDULOS E INVENTÁRIOS
+Data: 13/12/2026
+
+PROBLEMAS CONFIRMADOS NA AUDITORIA
+- Imports com query strings diferentes carregavam URLs de módulo distintas (ex.: brain.js v79 na entrada e v78 em módulos internos), permitindo instâncias e estados separados.
+- auto_reparo.js executa boot() no carregamento; URLs distintas podiam iniciar múltiplos monitores.
+- neural_core.mjs, dataset_intencoes.mjs e aprendizado.js existiam, mas faltavam nos inventários de backup/editor. devstudio.js também faltava em MODULOS_SITE.
+- Duas contagens de linhas no index.html usavam regex com barras duplicadas.
+- Identificações visuais e internas divergiam entre 7.9, 7.10 e 7.13.
+
+CORREÇÕES APLICADAS
+1. index.html: módulos carregados pela entrada agora usam ?v=84; selo inicial 7.13; duas regex de contagem corrigidas para /\\r?\\n/.
+2. registry.js, cerebro_avancado.js, conversa.js, autocorretor.js, nlu_neural.js, resolvedor_contexto.js, construtor_respostas.js, auto_reparo.js, raciocinio_ia.js, evolucao_adm.js, rede_neural.js e dataset_intencoes.mjs: imports internos alinhados para ?v=84.
+3. editor_adm.js: MODULOS_SITE agora inclui neural_core.mjs, dataset_intencoes.mjs, aprendizado.js e devstudio.js; extensão .mjs aceita e exportação TXT remove corretamente .mjs; versão visual alinhada para 7.13.
+4. base.js: ARQUIVOS agora inclui neural_core.mjs, dataset_intencoes.mjs e aprendizado.js; versão de backup alinhada para 7.13.
+5. llm.js e registry.js: rótulos de versão atualizados para 7.13.
+6. scripts/testar_integridade_modulos.mjs (novo): verifica versões de imports, inventários, suporte MJS, selo e regex de linhas.
+7. .github/workflows/validar-bach.yml: executa o novo teste de integridade.
+
+OBSERVAÇÃO TÉCNICA
+- A versão de query ?v=84 foi uniformizada nos módulos da cadeia auditada. Ainda é necessário varrer todo o repositório para detectar imports divergentes fora desse conjunto e conferir o resultado do CI antes de considerar a correção concluída.
+- A mudança não substitui testes em navegador real nem confirma ausência de duplicação em módulos não auditados.
+
+
+Correção de teste: a primeira execução do novo teste de integridade encontrou um erro de sintaxe na regex do próprio teste (não nos módulos da aplicação). A expressão foi corrigida para validar imports estáticos e dinâmicos. Aguardar nova execução do CI antes de declarar aprovação.
+
+A auditoria foi ampliada para percorrer todos os módulos JavaScript listados em MODULOS_SITE, comparar as URLs de cada dependência local e rejeitar versões divergentes ou imports sem a versão canônica v84. Também foram alinhados os imports remanescentes em fatos.js, fusao_estilo.js, clones_bach.js, motor_videos_bach.js, buscador_midia_github.js e as referências documentais em mente.js.
+
+Correção do teste abrangente: ajustado o escaping das expressões regulares para que o Node valide corretamente os imports de cada módulo. Aguardar CI da revisão mais recente.
+
+Correção de manutenção do teste: removido um bloco duplicado inserido durante a ampliação da varredura. O teste agora declara a lista e o mapa de identidades apenas uma vez; aguardar a execução atualizada do CI.
+
+
+BACH AI — CORREÇÃO DE IMPORTS E TESTE DOS JOGOS
+Data: 13/12/2026
+
+ARQUIVOS ALTERADOS
+1. bach_explorar.html
+- Corrigido import de buscador_100_sites.js de v80 para v84, evitando carregar uma identidade de módulo diferente da cadeia principal.
+
+2. scripts/testar_integridade_modulos.mjs
+- A auditoria agora inclui páginas HTML da lista MODULOS_SITE, além de módulos JS/MJS.
+- Compara MODULOS_SITE e ARQUIVOS do backup para exigir igualdade dos 61 caminhos.
+- Mantém validação de imports versionados e regex de contagem de linhas.
+
+3. scripts/testar_jogos.mjs (novo)
+- Testa menu, seleção, rodada e encerramento dos jogos Forca, Quiz e Jogo da Velha no módulo Mente.
+
+4. .github/workflows/validar-bach.yml
+- Inclui teste funcional de jogos no CI.
+
+5. tudotxt
+- Registra a correção e a cobertura nova.
+
+VALIDAÇÃO PENDENTE
+- O CI foi acionado após os commits; aguardar resultado final e corrigir qualquer falha.
+- Testes automatizados do módulo não substituem teste manual no Safari/iPhone.
+- O catálogo de jogos da Steam em bach_explorar.html ainda depende de chamada externa do navegador e pode falhar por CORS/rede; não declarar essa busca como confiável até implementar e testar um backend/proxy autorizado ou manter navegação direta à loja como fallback.
+
+
+BACH AI — PRIMEIRA AMPLIAÇÃO DE DOCUMENTOS
+Data: 13/12/2026
+
+ARQUIVOS ALTERADOS
+1. index.html
+- O seletor de anexos agora permite escolher PDF (.pdf / application/pdf).
+
+2. arquivos.js
+- Adicionada extração de texto de PDF usando PDF.js 4.10.38 carregado sob demanda.
+- Limites: 30 MB por arquivo, até 80 páginas e 500.000 caracteres extraídos.
+- O fluxo informa falha de conexão/leitor e avisa quando o PDF não tem texto selecionável; OCR de PDF digitalizado ainda não foi implementado.
+- Não executa conteúdo ativo do PDF; usa extração de texto.
+
+3. tudotxt
+- Registra suporte inicial a PDFs e suas limitações.
+
+VALIDAÇÃO PENDENTE
+- Testar PDFs com texto, PDF protegido, PDF digitalizado e PDFs longos no Safari/iPhone e desktop.
+- Testar disponibilidade do CDN PDF.js em GitHub Pages e verificar worker/CSP.
+- O suporte não inclui DOCX/XLSX/PPTX, áudio ou OCR de PDF digitalizado nesta etapa.
+
+
+BACH AI — CORREÇÃO DE PDF E EXPECTATIVAS DE VÍDEO
+Data: 13/12/2026
+
+ARQUIVOS ALTERADOS
+1. arquivos.js
+- Corrigido bug real: a formatação de PDF inseria os caracteres literais \\n em vez de quebras de linha reais.
+- Extraída a função pura formatarTextoPDF para separar a montagem do texto da dependência PDF.js.
+- Preservados os limites de 30 MB, 80 páginas e 500.000 caracteres de extração.
+
+2. motor_videos_bach.js
+- Removida a promessa incorreta de que todos os links necessariamente abrem no player incorporado.
+- A resposta agora explica que abertura e relevância são verificadas, mas reprodução depende do formato, do site e das permissões do navegador.
+
+3. scripts/testar_pdf.mjs (novo)
+- Testa quebras de linha reais, PDF sem texto selecionável, limite de caracteres e aviso de páginas não processadas.
+
+4. .github/workflows/validar-bach.yml
+- Incluído teste de PDF na validação contínua.
+
+5. tudotxt
+- Registra a falha encontrada, a correção e as limitações.
+
+VALIDAÇÃO PENDENTE
+- Aguardar CI; teste unitário não valida o carregamento do CDN/worker PDF.js no Safari/iOS.
+- Reproduzir manualmente vídeos de diferentes origens; não prometer player universal.
+
+
+CORREÇÃO ADICIONAL — TESTE DE PDF
+- A primeira execução do novo teste detectou que a função extraída ainda preservava barras invertidas duplicadas; corrigi o escape no código-fonte para produzir quebras de linha reais.
+- O CI foi reacionado para validar o caso com teste automatizado. Não considerar aprovado até a execução terminar com sucesso.
+
+
+BACH AI — SUPORTE INICIAL A ARQUIVOS DE ÁUDIO
+Data: 13/12/2026
+
+ARQUIVOS ALTERADOS
+1. arquivos.js
+- Aceita áudio por MIME audio/* e extensões MP3, M4A, AAC, WAV, OGG/OGA, OPUS, FLAC e WEBM.
+- Limite de 50 MB; lê metadados de duração e prepara URL local de reprodução.
+- Adiciona formatarResumoAudio; deixa explícito que transcrição automática não está disponível.
+
+2. index.html
+- Seletor de anexos aceita audio/*.
+- Preview local usa elemento <audio controls> para reprodução compatível com o navegador.
+
+3. scripts/testar_audio.mjs (novo)
+- Testa duração, tamanho, metadados desconhecidos e aviso de ausência de transcrição.
+
+4. .github/workflows/validar-bach.yml
+- Inclui teste de resumo de áudio.
+
+5. tudotxt
+- Registra suporte e limitações.
+
+VALIDAÇÃO PENDENTE
+- Testar MP3/M4A/WAV/OGG/OPUS no Safari/iPhone e Chrome/desktop; codecs podem variar por navegador.
+- O recurso toca áudio local e lê metadados; ainda não converte voz em texto.
+
+
+BACH AI — ALINHAMENTO FINAL DE VERSÃO E INVENTÁRIO
+Data: 13/12/2026
+
+ARQUIVOS ALTERADOS
+1. index.html
+- Fallbacks do motor nativo corrigidos de 7.10 para 7.13.
+- Exibição do total corrigida de 57 para 61 módulos.
+
+2. registry.js
+- Cabeçalho atualizado para 7.13 e comentário de imports alinhado em v84.
+
+3. arquivos.js
+- Cabeçalho do módulo alinhado à versão da aplicação 7.13.
+
+4. editor_adm.js e base.js
+- Comentários de inventário atualizados para 61 módulos.
+
+5. scripts/testar_integridade_modulos.mjs
+- Agora valida a versão visual e os fallbacks 7.13, os cabeçalhos do motor/registry/arquivos, a contagem de 61 módulos e igualdade entre editor e backup.
+
+6. tudotxt
+- Cabeçalho identifica 7.13 e a branch de desenvolvimento correta.
+
+VALIDAÇÃO PENDENTE
+- Aguardar CI e revisar logs se houver falha.
+
+
+AJUSTE DE TESTE — ASSERTS DE VERSÃO
+- Revisei as expressões regulares do teste de integridade para garantir que procurem literalmente a versão 7.13 (sem exigir barra invertida no texto real).
+- O teste agora valida explicitamente 61 módulos, fallbacks 7.13, inventários e imports v84.
+
+
+BACH AI — RESILIÊNCIA DA FILA DE ANEXOS E CANCELAMENTO
+Data: 13/12/2026
+
+ARQUIVO ALTERADO
+1. index.html
+- Limita a fila a 10 anexos e 200 MB por envio para evitar consumo excessivo de memória e travamento da aba.
+- Ignora arquivos duplicados na mesma fila usando nome, tamanho e última modificação.
+- Informa quantos anexos foram aceitos/rejeitados e os limites aplicados.
+- Corrigido o fluxo de cancelamento: a leitura não redefine a flag de cancelamento a cada arquivo; após a leitura assíncrona, a operação verifica se foi cancelada antes de exibir/salvar; preview temporário é revogado quando cancelado.
+- A conversão de imagem para base64 também verifica cancelamento antes de continuar.
+- O indicador de pensamento é finalizado no finally, inclusive em erro ou cancelamento.
+
+VALIDAÇÃO PENDENTE
+- Aguardar CI e testar seleção múltipla, duplicados, limite de 10, limite total de 200 MB, cancelamento durante PDF/imagem/vídeo e envio de vários arquivos no Safari/iOS.
+- Os limites reduzem risco, mas não substituem validação de tamanho e tipo no servidor quando houver backend.
+
+
+BACH AI — ROBUSTEZ DE LEITURA DE PDF
+Data: 13/12/2026
+
+ARQUIVOS ALTERADOS
+1. arquivos.js
+- A leitura de PDF agora libera recursos de cada página após extrair o texto e destrói a instância/tarefa do PDF.js ao terminar, inclusive em erro.
+- Erros de leitura são apresentados com contexto para casos de PDF inválido, protegido por senha ou incompatível; o aviso específico para PDF sem texto selecionável é preservado.
+- O limite de caracteres também é aplicado durante a coleta de texto, reduzindo retenção desnecessária de conteúdo em PDFs longos.
+
+VALIDAÇÃO
+- O teste unitário de formatação de PDF já existente continua cobrindo quebras de linha, PDF sem texto e limites de saída.
+- O ciclo de vida do PDF.js (worker, senha e destruição) ainda exige teste de integração em navegador com arquivos reais; não declarar essa parte validada apenas pelo teste unitário.
+
+
+BACH AI — LIBERAÇÃO AUTOMÁTICA DE PREVIEWS
+Data: 13/12/2026
+
+ARQUIVOS ALTERADOS
+1. index.html
+- Previews locais de imagem, áudio e vídeo são registrados depois de adicionados ao chat.
+- Um MutationObserver monitora a remoção dos elementos. Quando um preview deixa de pertencer ao chat, a BACH pausa a mídia, remove a origem, libera o elemento de mídia e revoga a URL blob.
+- O monitor verifica se o elemento continua no chat antes de liberar, evitando revogar URLs de previews que apenas foram movidos dentro da conversa.
+
+2. scripts/testar_previews.mjs
+- Novo teste estático verifica a presença do registro, observação de remoção e revogação de URLs.
+
+3. .github/workflows/validar-bach.yml
+- O novo teste é executado no CI.
+
+VALIDAÇÃO E LIMITES
+- O teste automatizado verifica a presença e a ordem do fluxo de limpeza no código; não simula um navegador real.
+- Ainda é necessário teste manual em navegador: remover conversa com imagem/áudio/vídeo, abrir histórico, limpar histórico e fechar o player durante reprodução.
+- A limpeza ocorre quando o elemento é removido do chat. Se um player externo mantiver uma referência à mesma URL durante remoção simultânea, esse cenário precisa ser validado no navegador.
+
+BACH AI — AUDITORIA DE LIMITES DE PDF E TRANSPARÊNCIA DO EXECUTOR
+Data: 13/12/2026
+
+ARQUIVOS ALTERADOS
+1. arquivos.js
+- Corrigido um limite incompleto na formatação de PDF: antes, o texto era cortado em maxChars e o aviso de páginas não processadas era acrescentado depois, podendo ultrapassar o limite.
+- Agora texto e aviso são contabilizados juntos; o limite é normalizado para inteiro não negativo e também cobre o caso de limite zero.
+
+2. scripts/testar_pdf.mjs
+- Reforçado o teste para exigir que o resultado completo, incluindo aviso, nunca ultrapasse maxChars.
+- Adicionados casos de limite muito pequeno e limite zero.
+
+3. registry.js
+- Removida a classificação enganosa de “Executor seguro (Sandbox)”.
+- O catálogo agora o descreve como executor experimental em iframe, com isolamento limitado e risco de travamento por loops síncronos.
+
+4. base.js
+- Corrigida a descrição do executor no inventário/backup para não prometer isolamento que não existe.
+
+VALIDAÇÃO E LIMITES
+- Os testes unitários de PDF foram ampliados; o CI precisa executar novamente no novo commit.
+- O executor continua executando código em iframe no mesmo processo/aba do navegador. Timeout por timer não consegue interromper com garantia um loop síncrono que bloqueie a thread principal.
+- Não executar código desconhecido ou não confiável. Um runner realmente isolado requer backend/container com limites de CPU, memória, tempo, filesystem e rede.
+- A mudança de descrição não transforma o executor em ambiente seguro; apenas alinha a interface à implementação real.
+
+
+BACH AI — MEMÓRIA ESTRUTURADA, LIMITES E PROTEÇÃO DE DADOS
+Data: 13/12/2026
+
+PESQUISA TÉCNICA QUE ORIENTOU A ETAPA
+- MOSAIC (arXiv, maio de 2026) destaca estrutura, proveniência, recuperação eficiente e checagem de conflitos para reduzir acúmulo de contradições.
+- ProgMem (Findings of ACL/IJCNLP-AACL 2026) estuda memória baseada em eventos estruturados, atualização temporal e verificação de respostas contra evidências da conversa.
+- AutoMEM (ACL 2026) mostra que combinar acesso ao texto bruto com busca indexada e permitir recuperação por caminhos diferentes pode generalizar melhor entre tipos de tarefa.
+- Pesquisa publicada pela Springer em 17/06/2026 discute agendamento estruturado de memória em vez de anexar toda recuperação de forma plana.
+- A síntese DAIR.AI da semana de 30/11 a 06/12/2026 registra falhas de ciclos de autoevolução sem feedback verificado e aceitação pareada: ganhos aparentes podem ser ruído e alterações podem causar regressões.
+- As pesquisas servem como orientação arquitetural; não foram adicionados pesos, serviços ou chamadas para outras IAs. A implementação desta etapa é determinística e pertence ao motor da BACH.
+
+ARQUIVOS/MÓDULOS ALTERADOS
+1. brain.js
+- Adiciona limites explícitos para fatos (200), exemplos aprendidos (2.000), sinônimos (500), notas (500), tópicos (300), campos do perfil e tamanho dos valores.
+- Sanitiza dados legados do localStorage antes de disponibilizá-los ao motor, incluindo itens malformados, tipos inesperados, listas excessivas, datas/contadores inválidos e estados de sessão desconhecidos.
+- Rejeita e-mails, telefones brasileiros, CPFs, padrões de cartões, senhas, tokens e chaves de API em memória persistente, fatos, notas, tópicos, exemplos e campos da sessão.
+- Rejeita objetos arbitrários em remember(); aceita apenas texto limitado, números finitos e booleanos.
+- Registra proveniência simplificada para fatos (user_explicit/imported_backup/legacy), instante da última atualização e indicador de revisão quando um valor é substituído.
+- Expõe recallWithMetadata() sem alterar o formato retornado por recall().
+- Limita novas aprendizagens e descarta o item mais antigo quando o teto de exemplos é atingido.
+- Limita sinônimos, remove duplicatas em listas e valida idade em faixa plausível.
+- Limita importação de backup a 500.000 caracteres e filtra dados inválidos/sensíveis no processo de importação.
+- Busca na memória retorna lista vazia para consultas identificadas como dados sensíveis.
+
+2. scripts/testar_memoria.mjs (novo)
+- Simula localStorage/sessionStorage com conteúdo legado malformado e em excesso.
+- Testa saneamento de perfil, sessão, fatos, exemplos, notas, tópicos, sinônimos e favoritos.
+- Testa bloqueio de PII/credenciais, metadados de proveniência, revisão de fatos, importação de backup e limite máximo de tamanho.
+- Não usa dados pessoais reais; todos os casos são sintéticos.
+
+3. .github/workflows/validar-bach.yml
+- Executa o teste de memória em cada validação da branch principal/PR.
+
+LIMITES E CUIDADOS
+- A detecção de PII usa padrões determinísticos e pode ter falsos positivos ou deixar passar formatos incomuns. Ela não substitui classificação de privacidade abrangente.
+- A proveniência atual registra tipo de origem e timestamp; ainda não existe trilha completa de evidência ou grafo de entidades.
+- O armazenamento permanece local no navegador, não sincronizado entre dispositivos.
+- A importação mantém semântica de merge, mas a aplicação é transacional: a memória anterior é restaurada quando o parse, validação ou gravação falham. Conflitos entre backup e fatos explicitamente confirmados pelo usuário ficam preservados e sinalizados.
+- O teste automatizado precisa passar no CI. Mesmo com CI aprovado, falta validar manualmente migração de dados reais e UX no Safari/iPhone.
+- Não há treinamento de um novo LLM, Transformer, MoE ou pesos de fronteira nesta etapa; o ganho está em integridade e controle da memória existente.
+
+VALIDAÇÃO PENDENTE
+- Conferir o CI do novo commit e corrigir toda falha revelada.
+- Medir falsos positivos/falsos negativos da detecção de dados sensíveis com conjunto sintético independente.
+- Testar backup grande, storage cheio/corrompido e migração no navegador real.
+
+
+BACH AI — HISTÓRICO DE FATOS E RESOLUÇÃO DE CONFLITOS
+Data: 13/12/2026
+
+ARQUIVOS ALTERADOS
+1. brain.js
+- Fatos que têm origem user_explicit não são sobrescritos silenciosamente por valores diferentes vindos de imported_backup.
+- O valor atual confirmado permanece ativo; o valor conflitante do backup é mantido no histórico temporal (até três entradas) com origem imported_backup e marca conflict.
+- recallWithMetadata() informa conflict e devolve cópia do histórico, sem alterar a interface básica de recall().
+- A higienização de metadados e histórico preserva apenas fontes permitidas, timestamps válidos e valores não sensíveis.
+- O comando "sinônimos:" deduplica aliases e rejeita lotes acima de 50 entradas; chama o caminho controlado learnSynonym(), respeitando limite, validação e falhas de gravação.
+
+2. scripts/testar_memoria.mjs
+- Testa que o backup não substitui fato explícito local, que o conflito fica rastreável e que o valor antigo é mantido no histórico.
+- Testa o limite de 50 aliases e garante que a rejeição do lote não grave parcialmente.
+- Mantém cenários de storage cheio, dados malformados, limites e privacidade sintética.
+
+BACH AI — CICLO DE VIDA SEGURO DE PREVIEWS DE MÍDIA
+Data: 13/12/2026
+
+ARQUIVOS ALTERADOS
+1. previews.js (novo)
+- Implementa gerenciador local de URLs blob com contagem de referências, marcação de remoção, varredura do chat, liberação final e prevenção de dupla revogação.
+- Mantém a URL viva enquanto um player modal ainda a utiliza; URLs HTTP(S) externas não entram neste registro.
+
+2. index.html
+- Carrega previews.js como módulo próprio da BACH.
+- O MutationObserver encaminha elementos removidos ao registro de previews.
+- O player modal retém/libera referências ao abrir/fechar; mídia do modal é pausada e descarregada ao fechar.
+- Ao remover um cartão do chat, o elemento preview antigo é pausado e descarregado imediatamente, mas a URL não é revogada enquanto o modal continuar usando a mesma mídia.
+
+3. scripts/testar_previews.mjs
+- Passa a executar testes de comportamento do registro com elementos simulados e callback de revogação injetável.
+- Testa uma e múltiplas referências, remoção do cartão, modal ainda ativo, liberação final, limpeza forçada e revogação exatamente uma vez.
+- Mantém verificações de integração com index.html.
+
+4. editor_adm.js e base.js
+- Incluem previews.js nos inventários do editor e backup completo; ambos agora devem refletir 62 módulos.
+
+5. scripts/testar_integridade_modulos.mjs
+- Exige previews.js nos dois inventários e valida a igualdade/contagem de 62 módulos.
+
+VALIDAÇÃO E LIMITES
+- CI anterior ao ciclo de conflito de backup e limpeza imediata de elementos preview passou no commit 8fa1c5508151eb57559e5b5a4d510b2e1a261775 (run 49082513038).
+- As alterações mais recentes precisam de execução própria do CI; não herdar o sucesso de commits anteriores.
+- Os testes de preview usam elementos simulados; ainda falta confirmar comportamento em Safari/iOS com vídeo local, remoção da conversa enquanto o modal toca e fechamento de modal durante troca de playlist.
+- O gerenciador evita revogação prematura e vazamento de blob URLs nos caminhos cobertos, mas não prova ausência de todo vazamento em navegadores reais.
+
+PESQUISA COMPLEMENTAR — 13/12/2026
+- LatticeMind (EMNLP 2026) explora memória estruturada que registra conflito no momento da escrita, em vez de depender apenas de seleção posterior por votação. Fonte: https://aclanthology.org/2026.emnlp-main.1564/
+- PGMem (EMNLP 2026) liga sinais de perfil a eventos e evidências que os justificam, para que preferências possam ser rastreadas/revisadas. Fonte: https://aclanthology.org/2026.emnlp-main.1891/
+- ErrorBook-RSI (arXiv:2612.16674, 10/12/2026) propõe separar ganhos e regressões e usar gates pareados/medidos antes de aceitar autoalterações. Fonte: https://arxiv.org/abs/2612.16674
+- Inkling 2 Mini Base, checkpoint aberto de 26,4B parâmetros com MoE em loop (anunciado em 11/12/2026; alguns trackers listam em 13/12), é pré-treinado sem pós-treino de chat/segurança e direcionado a pesquisa/ajuste. Não foi baixado nem integrado: é outro modelo e a BACH mantém motor e código próprios.
+- As datas dos trackers divergem porque alguns registram anúncio e outros a listagem/primeira disponibilidade; não tratar a data agregada como confirmação do dia exato de publicação.
+
+PRINCÍPIO DA ETAPA
+- Toda melhoria de memória deve preservar proveniência, rastrear conflito, respeitar limites e poder ser revertida em falha de persistência.
+- Nenhuma alteração é considerada aprovada só por parecer melhor: exigir teste de regressão e CI para o commit exato.
+
+
+BACH AI — CLASSIFICAÇÃO SELETIVA E APRENDIZADO CONTROLADO
+Data: 13/12/2026
+
+REFERÊNCIA DE PESQUISA
+- O trabalho ErrorBook-RSI (arXiv:2612.16674, publicado em 10/12/2026) relata que melhorias aparentes em autoalteração podem vir acompanhadas de regressões colaterais. A recomendação prática adotada aqui é separar ganhos candidatos de alterações já incorporadas e exigir uma etapa explícita de validação/aceitação.
+- Os resultados recentes de memória estruturada (LatticeMind e PGMem, EMNLP 2026) reforçam a utilidade de conflitos explícitos, evidência/proveniência e atualização controlada.
+- A BACH não importou pesos, APIs ou inferência de nenhum desses projetos. Foram implementados mecanismos determinísticos em seus módulos próprios.
+
+ARQUIVOS ALTERADOS
+1. rede_neural.js
+- predict() agora informa margem entre as duas maiores classes e entropia da distribuição, além das probabilidades brutas/calibradas.
+- O treinamento de lotes usa embaralhamento determinístico por época com mulberry32, permitindo repetir a mesma sequência de treino a partir do mesmo estado.
+- A inicialização não aplica automaticamente amostras aprendidas/pendentes aos pesos. A fila local continua preservada; o comando explícito /neural treinar é a etapa que inclui as amostras pendentes no treinamento.
+- Nova função registrarAmostra() valida rótulo, tamanho e conteúdo sensível, persiste a amostra na fila e restaura a fila em caso de falha de armazenamento.
+- reinforce(), usado pelo comando explícito /neural ensinar, mantém snapshot de pesos, fila, calibração e timestamp e restaura o estado em falha de persistência.
+- A tela /neural status agora distingue amostras rotuladas na fila de exemplos efetivamente incorporados aos pesos.
+
+2. nlu_neural.js
+- Adiciona avaliarConfiancaPredicao(), com limiar de confiança e margem mínima.
+- Para pesos calibrados, o roteador exige confiança efetiva >=0,78 e margem >=0,12.
+- Sem calibração válida ligada aos pesos atuais, exige confiança bruta >=0,85 e margem >=0,18.
+- Predições fracas, inválidas ou ambíguas retornam ao fluxo geral em vez de disparar automaticamente uma intenção possivelmente errada.
+- A reformulação que resolve uma falha passa a registrar uma amostra rotulada pendente por registrarAmostra(); não ajusta pesos imediatamente. Treino explícito continua disponível.
+
+3. scripts/testar_selecao_nlu.mjs (novo)
+- Testa confiança alta/baixa, margem suficiente/insuficiente, ausência de calibração e entradas inválidas.
+- Testa que uma reformulação bem-sucedida é colocada na fila sem alterar épocas, pesos ou previsões.
+- Testa persistência da fila e bloqueio de exemplos com dados sensíveis ou rótulos inexistentes.
+
+4. .github/workflows/validar-bach.yml
+- Inclui o teste de seleção neural no CI, além do teste de calibração neural já existente.
+
+VALIDAÇÃO E LIMITES
+- A margem é uma heurística de ambiguidade, não uma garantia de probabilidade correta. A calibração por temperatura continua necessária para interpretar scores como probabilidades aproximadas.
+- Limiar conservador pode produzir mais abstenções e encaminhamentos ao motor geral. Isso é intencional quando há dúvida, mas precisa ser avaliado com o holdout por classe.
+- /neural ensinar continua sendo uma ação explícita de treinamento online e invalida a calibração. Não deve ser usado com exemplos duvidosos.
+- /neural treinar incorpora amostras pendentes; a avaliação de treino exibida não substitui métrica de validação ou teste independente.
+- A nova etapa só pode ser considerada aprovada quando o CI do commit exato terminar e as métricas de cobertura/precisão do holdout forem revisadas.
+
+CORREÇÃO DE TESTE
+- Um teste inicial supunha que adicionar dois sinônimos sempre aumentaria o total em dois. Como o catálogo do fixture já estava no limite de 500, o comportamento correto foi substituir entradas antigas e manter o teto. O teste foi corrigido para validar deduplicação e limite, não crescimento impossível acima da capacidade.
+
+
+BACH AI — CALIBRAÇÃO DE CONFIANÇA E ROTEAMENTO SELETIVO DA MLP
+Data: 13/12/2026
+
+PESQUISA RECENTE QUE ORIENTOU A IMPLEMENTAÇÃO
+- Lamb et al., AISTATS 2026 / PMLR 300 (maio de 2026), “Improving Semantic Uncertainty Quantification in Language Model Question-Answering via Token-Level Temperature Scaling”: mostra que temperatura escalar pode ser uma solução simples e eficaz de calibração, mas precisa ser otimizada na distribuição de validação. Fonte: https://proceedings.mlr.press/v300/lamb26a.html
+- Piryani et al., Findings of EMNLP 2026 (outubro de 2026), “Does the Temporal Focus of Information Affect Confidence Calibration in LLMs?”: encontra variação de calibração entre fatias temporais e observa que temperature scaling global não elimina todas as diferenças. Fonte: https://aclanthology.org/2026.findings-emnlp.1854/
+- Wang et al., arXiv:2609.38797 (30/09/2026), “Evaluating Persistent Calibration under Evolving Model Knowledge”: mostra que calibradores ajustados em um checkpoint podem deixar de representar o comportamento depois que o modelo muda. Fonte: https://arxiv.org/abs/2609.38797
+- Zhang et al., ICML 2026 / PMLR 306, “Agentic Confidence Calibration”: alerta que confiança de uma classificação isolada não representa automaticamente a confiabilidade de uma trajetória completa com ferramentas e passos encadeados. Fonte: https://proceedings.mlr.press/v306/zhang26gy.html
+- A pesquisa foi aplicada ao escopo possível da MLP de intenções da BACH. Não foram importados pesos, modelos, APIs ou chamadas de outras IAs.
+
+ARQUIVOS/MÓDULOS ALTERADOS
+1. calibracao_neural.mjs (novo)
+- Implementa softmax estável com temperature scaling.
+- Ajusta temperatura por busca determinística na validação, usando NLL; não recebe nem consulta o conjunto de teste durante o ajuste.
+- Exige pelo menos 24 exemplos válidos, todas as classes representadas e pelo menos duas amostras por classe (configurável).
+- Calcula accuracy, NLL, ECE e Brier multiclasses. O Brier é explicitamente reportado como soma do erro quadrático das classes por amostra.
+- Rejeita logits inválidos, classes duplicadas, temperaturas fora de intervalo e cobertura insuficiente.
+
+2. rede_neural.js
+- O forward agora preserva logits para calibrar probabilidades sem refazer a MLP.
+- Carrega calibração somente se método/versão, featureSpec, splitVersion, timestamp dos pesos, temperatura e quantidade de amostras forem válidos e compatíveis.
+- predict() informa confiança bruta, confiança calibrada, confiança efetiva, entropia, margem top-1/top-2 e estado calibrated.
+- Treino online que realmente altera pesos invalida a calibração e atualiza timestamp; amostras provenientes de reformulações podem ficar em fila para treino explícito, sem alterar pesos automaticamente.
+- O status neural informa se os pesos carregados têm calibração válida.
+- Expõe a Promise ready para que testes e integração esperem o término real da inicialização sem corrida assíncrona.
+
+3. treinar_neural.mjs
+- Ajusta a temperatura somente com o conjunto validation já separado e preservado.
+- Mantém accuracy/Macro-F1 como métricas do classificador, e registra calibração bruta e após scaling em validation e test.
+- O test é usado apenas para relatório independente; não participa do ajuste da temperatura.
+- Grava no artefato de pesos a versão do calibrador, featureSpec, splitVersion e timestamp exato dos pesos aos quais a calibração pertence.
+
+4. nlu_neural.js
+- O roteador usa a confiança efetiva, não presume que softmax bruto está calibrado.
+- Adota limite mínimo de confiança mais conservador sem calibração (0,85) e limite menor quando existe calibração válida (0,78).
+- Adiciona margem top-1/top-2 mínima (0,18 sem calibração; 0,12 com calibração); casos ambíguos, inválidos ou abaixo dos limites são encaminhados aos demais módulos em vez de executar uma intenção neural.
+
+5. scripts/testar_calibracao_neural.mjs (novo)
+- Testa softmax com logits grandes, estabilidade numérica, temperatura inválida, determinismo, classes ausentes e cobertura mínima por classe.
+- Usa conjunto sintético deliberadamente overconfident para verificar redução de NLL, ECE e Brier sem alterar o argmax/acurácia.
+- Testa vínculo da calibração ao timestamp/featureSpec/splitVersion dos pesos e invalidação após aprendizagem online.
+- Testa o gate seletivo de confiança/margem do NLU.
+- Os exemplos são sintéticos; não substituem métricas do modelo treinado em dados reais.
+
+6. .github/workflows/validar-bach.yml
+- Executa scripts/testar_calibracao_neural.mjs no CI de validação.
+
+7. .github/workflows/treinar-bach.yml
+- Executa o teste de calibração antes do treinamento/publicação de novos pesos.
+
+8. editor_adm.js e base.js
+- Incluem calibracao_neural.mjs nos inventários do editor e do backup completo; ambos passam a listar 63 módulos.
+
+9. scripts/testar_integridade_modulos.mjs
+- Exige o novo módulo nos inventários, confere igualdade entre editor/backup e valida contagem de 63 módulos e imports v84.
+
+10. ROADMAP_100_PONTOS.md
+- Atualiza os pontos 39 (calibração de confiança), 42 (abstenção seletiva) e 58 (resolução parcial de conflitos).
+
+VALIDAÇÃO, ESTADO DOS PESOS E LIMITAÇÕES
+- Os testes determinísticos do módulo de calibração passaram no run 49082942406 (commit 6a82ea9); isso foi antes de parte da integração final e não certifica o HEAD atual.
+- O primeiro conjunto de pesos publicado (pesos_neurais.json, updatedAt 2026-12-13T06:30:33.680Z) ainda não contém o campo calibration. Portanto, até que o workflow de treino produza e publique pesos novos, o runtime corretamente fica em modo não calibrado e usa os limites conservadores. Não declarar que a produção já está calibrada.
+- O workflow de treinamento roda no push para main, agendamento ou workflow_dispatch; ele ainda não foi executado a partir desta branch. O PR não foi mesclado nem a main alterada.
+- Temperature scaling calibra a probabilidade da classe prevista, não valida a verdade factual da resposta nem o sucesso de uma sequência de ferramentas.
+- O holdout atual tem 72 exemplos de teste e 72 de validação para 12 classes (conjunto pequeno). Métricas ECE/Brier são sensíveis ao tamanho e aos bins; resultados devem ser reportados com contagem por classe e não tratados como garantia ampla.
+- Calibração global pode falhar sob mudança temporal/distribucional; qualquer retreinamento invalida calibração anterior e exige ajuste novo.
+- O novo teste precisa passar no CI do HEAD final. Ainda faltam medir calibration drift, ampliar holdout independente, testar Safari/iOS e confirmar execução real do workflow de treino após integração aprovada.
+
+PRINCÍPIO DE CONFIANÇA
+- Uma porcentagem softmax bruta não é apresentada como probabilidade confiável.
+- A BACH só usa calibração quando ela é vinculada aos mesmos pesos e versão de features.
+- Se houver incerteza, pouca amostra, classes sem cobertura ou ambiguidade entre duas intenções, o roteador neural se abstém.
+
+
+BACH AI — ATUALIZAÇÃO DA INFRAESTRUTURA DE TESTES E PRIVACIDADE DA TELEMETRIA
+Data: 13/12/2026
+
+ARQUIVOS ALTERADOS
+1. .github/workflows/validar-bach.yml
+- Atualizadas actions/checkout e actions/setup-node para v7, versões que utilizam runtime Node 24.
+- Removida dependência de Node 20 (EOL desde 24/03/2026) como runtime de teste.
+- CI agora executa a suíte em matriz Node 24 (Maintenance LTS) e Node 26 (Active LTS).
+- Desativado cache automático de package manager porque o repositório não usa instalação de dependências npm no workflow.
+- Mantidas permissões mínimas contents: read e execução de todos os testes existentes.
+
+2. nlu_neural.js
+- O envio opcional de telemetria/aprendizado para o endpoint próprio da BACH agora bloqueia todo evento que contenha e-mail, CPF, telefone brasileiro, sequência semelhante a cartão, credencial, token ou chave de API.
+- A verificação também é aplicada ao campo motivo, não somente à entrada principal.
+- O envio retorna false quando bloqueado, sem endpoint, ou limitado pelo throttle; true apenas quando inicia o envio.
+- Essa alteração não adiciona nenhuma IA externa. A nuvem é o endpoint opcional já configurável da própria BACH, e o filtro impede encaminhar esses dados sensíveis.
+
+3. scripts/testar_nlu_privacidade.mjs (novo)
+- Testa ausência total de requisições para e-mail, CPF, telefone, cartão, senha, token e PII contida no motivo.
+- Testa que um evento não sensível ainda pode ser enviado quando a nuvem própria está configurada.
+- Testa que o limitador de frequência (throttle) permanece funcionando.
+
+VALIDAÇÃO E LIMITES
+- Referência oficial do Node.js Release WG: Node 20 encerrou suporte em 24/03/2026; Node 24 está em Maintenance LTS e Node 26 está em Active LTS em 13/12/2026.
+- Ações oficiais recomendam checkout@v7/setup-node@v7 e runtime Node 24 ou superior; checkout/setup-node v7 usam runtime Node 24.
+- O CI precisa validar ambos os ambientes 24 e 26 no commit exato antes de considerar a migração concluída.
+- O filtro de privacidade é baseado em padrões e não reconhece todos os tipos de PII, nomes, endereços ou identificadores de todos os países. É uma barreira preventiva, não garantia completa de anonimização.
+- A nuvem continua opcional e não executa inferência por outro modelo; ainda depende do endpoint Cloudflare D1 que o administrador configurou. A telemetria não deve ser tratada como necessária para o motor local da BACH.
+
+
+BACH AI — CALIBRAÇÃO DE CONFIANÇA E ABSTENÇÃO NEURAL
+Data: 13/12/2026
+
+PESQUISA TÉCNICA CONSULTADA
+- Piryani, Mozafari e Jatowt, Findings of EMNLP 2026, estudam calibração temporal e observam que temperature scaling global não elimina toda a variação de confiança entre períodos. Fonte: https://aclanthology.org/2026.findings-emnlp.1854/
+- Nature Machine Intelligence (2026), “Causal evidence that language models use confidence to drive behaviour”, descreve temperature scaling com conjunto de calibração separado e separa calibração (ECE) de discriminação (AUROC). Fonte: https://www.nature.com/articles/s42256-026-01293-x
+- “Selective Classification Under Distribution Shifts” (2026) reforça que a opção de abstenção precisa ser avaliada também fora da distribuição de treino. Fonte: https://pmc.ncbi.nlm.nih.gov/articles/PMC12470254/
+- As referências orientam esta melhoria; o código da BACH foi implementado no próprio repositório, sem importar pesos, serviços ou inferência de outras IAs.
+
+ARQUIVOS ALTERADOS
+1. calibracao_neural.mjs (novo)
+- Implementa softmax com temperature scaling numericamente estável.
+- Ajusta a temperatura somente com amostras de validação, não com treino nem com teste independente.
+- Exige quantidade mínima total e cobertura mínima por classe; quando faltam amostras, informa o motivo e mantém temperatura 1.
+- Mede NLL, ECE e Brier multiclasses, além da acurácia. A transformação não muda o argmax; altera a interpretação da confiança.
+- Trata logits não finitos, classe duplicada, amostra malformada, temperatura fora da faixa e exceções do provedor de logits.
+
+2. treinar_neural.mjs
+- Integra o calibrador depois de selecionar o melhor checkpoint pela validação.
+- Registra métricas de calibração brutas e após temperature scaling em validação e no teste separado.
+- O conjunto de teste apenas mede; nunca escolhe temperatura ou ajusta os pesos.
+- Publica metadados de calibração ligados ao timestamp exato dos pesos e à versão da representação.
+
+3. rede_neural.js
+- A inferência mantém probabilidades brutas e usa as calibradas apenas quando a calibração pertence à mesma versão/timestamp dos pesos.
+- Uma alteração online dos pesos invalida a calibração.
+- O aprendizado implícito por reformulação apenas coloca exemplos numa fila pendente; pesos só mudam por treinamento explícito.
+- A inicialização agora compartilha uma única Promise. Até a rede carregar pesos compatíveis ou terminar o treinamento local, predict() retorna estado de carregamento/abstenção, não classe aleatória.
+- Falha de treinamento ou inicialização é registrada e impede o roteador neural de fingir que a rede está pronta.
+- O carregador rejeita pesos sem FEATURE_SPEC exato e rejeita dimensões declaradas incompatíveis.
+
+4. nlu_neural.js
+- O roteamento usa confiança efetiva e margem entre as duas classes mais prováveis.
+- Com calibração válida: confiança mínima 0,78 e margem mínima 0,12.
+- Sem calibração válida: limiares conservadores de 0,85 e 0,18.
+- Classes fracas, ambíguas, inválidas ou recebidas antes de a rede estar pronta são rejeitadas para o fluxo geral.
+- Valores são limiares operacionais iniciais, não promessas de taxa de erro. Precisam ser reavaliados com métricas por classe e dados fora de distribuição.
+
+5. scripts/testar_calibracao_neural.mjs e scripts/testar_selecao_nlu.mjs
+- Testam estabilidade do softmax, deterministicidade, NLL/ECE/Brier, classe ausente, cobertura por classe insuficiente, vínculo de calibração aos pesos, invalidação após treino online, margem/abstenção e inicialização lenta/sem storage.
+- Verificam que registrar amostra pendente não altera pesos nem previsão.
+
+6. .github/workflows/validar-bach.yml
+- Inclui testes de calibração e seleção neural no CI.
+
+VALIDAÇÃO E LIMITES
+- A calibração altera a confiança, não a classe vencedora, a capacidade linguística ou a acurácia do classificador.
+- Temperature scaling é global; pode continuar mal calibrado em classes, temas ou períodos diferentes.
+- O teste sintético valida implementação e casos-limite; não é evidência de calibração real da BACH.
+- O modelo atual segue sendo classificador MLP 384→64→12 de intenções, não um LLM generativo.
+- A calibração do artefato publicado depende de executar o treinador atualizado e publicar os novos pesos/relatório. Enquanto o artefato atual não trouxer calibração válida, a BACH permanece no modo conservador.
+- Testes de navegador/iPhone ainda são necessários para validar latência, carregamento da rede, fallback offline e transições de interface.
+
+BACH AI — AVALIAÇÃO QUANTITATIVA DO RAG LOCAL
+Data: 13/12/2026
+
+PESQUISA TÉCNICA CONSULTADA
+- Nandi et al., “Retrieval-augmented generation (RAG): a comprehensive survey of architectures, optimization strategies, and open challenges”, publicado em 05/12/2026, destaca avaliação conjunta, mas separada por estágio: recuperação, correção da resposta, fidelidade às fontes, eficiência e robustez. Também alerta que boa recuperação não garante resposta fiel e que uma resposta fiel pode estar ancorada em documento errado. Fonte: https://link.springer.com/article/10.1007/s44163-026-02859-9
+- Knollmeyer et al., revisão de avaliação RAG publicada em 16/06/2026, distingue relevância de contexto, fidelidade, correção da resposta e qualidade de citações. Fonte: https://link.springer.com/article/10.1007/s42979-026-05134-x
+- Elkiran e Rasheed, IEEE Access, 16/02/2026, avaliam recuperação e reranking por Recall, MRR, nDCG, cobertura, fidelidade, latência e custo. Fonte: https://doi.org/10.1109/ACCESS.2026.3664852
+
+ARQUIVOS ALTERADOS
+1. avaliacao_rag.mjs (novo)
+- Cria avaliador offline genérico de recuperação que calcula Precision@k, Recall@k, MRR, nDCG@k, cobertura e falhas do recuperador.
+- Deduplica documentos retornados, aceita relevância graduada, valida consultas e k e registra resultado por caso.
+- Declara explicitamente que mede apenas recuperação/ranking; não afirma medir fidelidade nem correção da resposta.
+
+2. scripts/testar_avaliacao_rag.mjs (novo)
+- Testa as métricas com rankings sintéticos de resultado conhecido.
+- Testa falha do recuperador, consulta inválida, k inválido, ausência de documentos relevantes e duplicatas.
+- Executa avaliação de integração sobre o BM25 real de Arquivos.buscarRAG() com três documentos sintéticos (mecânica, rede neural e culinária).
+
+3. editor_adm.js e base.js
+- Incluem avaliacao_rag.mjs nos inventários do editor e do backup completo; contagem esperada passa para 64 módulos.
+
+4. scripts/testar_integridade_modulos.mjs
+- Exige avaliacao_rag.mjs nos dois inventários e verifica igualdade/contagem total.
+
+5. .github/workflows/validar-bach.yml
+- Inclui o teste de avaliação RAG no CI.
+
+VALIDAÇÃO E LIMITES
+- O corpus da integração é sintético e pequeno; ele prova o comportamento básico do BM25 em cenários controlados, não qualidade em documentos reais variados.
+- O índice atual continua BM25 lexical. Não foi introduzido embedding denso, reranker neural ou busca híbrida nesta etapa.
+- Recall@k/MRR/nDCG não medem se a resposta final usa corretamente os trechos; uma fase futura deve avaliar fidelidade, suporte das afirmações, citação, resposta incorreta apesar do contexto correto e latência.
+- Próxima etapa: criar corpus de perguntas/respostas com documentos reais autorizados e rótulos humanos, medir os mesmos indicadores, depois comparar BM25 puro com expansão de consulta e reranking sem substituir baseline antes dos resultados.
+
+PESQUISA COMPLEMENTAR DE SEGURANÇA E FERRAMENTAS
+- Tian, Shi e Zhao, ToolBench-X (arXiv, 24/06/2026), injeta falhas de especificação, invocação, execução, saída e conflitos entre fontes; mostra que chamar ferramentas corretamente em ambiente limpo não garante recuperação de falhas. Fonte: https://arxiv.org/abs/2606.25819
+- Elmasry, “Authorization assurance for tool-using LLM agents”, publicado em 10/11/2026, diferencia sucesso do estado final de autorização correta: uma tarefa pode chegar ao resultado desejado sem a confirmação/autorização adequada. Fonte: https://link.springer.com/article/10.1007/s10207-026-01343-w
+- Han et al., “Learning to remember: advances in memory mechanisms for large language models”, publicado em 09/11/2026, organiza memória por ciclo de vida (criação, manutenção, recuperação, consolidação, esquecimento, governança e avaliação), distinguindo memória não paramétrica, paramétrica e de evolução do agente. Fonte: https://link.springer.com/article/10.1007/s44336-026-00044-1
+
+PRINCÍPIO DE EVOLUÇÃO
+- Nunca contar chamadas de ferramenta como sucesso sem validar o efeito e a autorização.
+- Nunca contar trechos recuperados como resposta correta sem medir suporte factual.
+- Nunca usar uma confiança antiga depois de alterar pesos.
+- Nunca aceitar autoaprendizado só porque o sistema concordou com uma reformulação; manter fila, revisão, treinamento explícito e comparação com holdout.
+
+
+BACH AI — PORTÃO DE PROMOÇÃO DE PESOS E PREVENÇÃO DE REGRESSÕES
+Data: 13/12/2026
+
+PROBLEMA CONFIRMADO NA AUDITORIA
+- O treinador escolhia checkpoint pelo menor loss de validação, calculava métricas no teste independente e publicava os novos pesos diretamente.
+- Não comparava o candidato com o checkpoint atualmente publicado. Uma nova execução poderia substituir pesos anteriores por um modelo pior no mesmo conjunto de teste.
+- A situação é especialmente relevante porque o holdout é pequeno (72 exemplos de teste, 12 intenções); uma diferença de uma amostra pode alterar a acurácia em cerca de 1,39 ponto percentual.
+
+ARQUIVOS ALTERADOS
+1. promocao_neural.mjs (novo)
+- Implementa avaliarPromocaoNeural(), função pura que compara baseline e candidato nas mesmas amostras.
+- Reprova métricas inválidas ou classes ausentes/incompatíveis.
+- Tolerâncias explícitas: até uma amostra no accuracy, 0,025 no macro-F1, 10% ou 0,03 no loss (o maior), até uma amostra por classe em F1, 0,05 em ECE e 0,04 em Brier.
+- Gera dois registros, ganhos e regressões, além de comparações por métrica e por classe.
+- Se não existe baseline compatível, permite o primeiro checkpoint apenas após validar a estrutura/medidas do candidato; registra esse estado como accepted-without-baseline.
+
+2. treinar_neural.mjs
+- Carrega baseline somente quando versão, featureSpec, splitVersion, arquitetura implícita, dimensões e finitude dos pesos forem compatíveis.
+- Confere a calibração anterior apenas quando timestamp, featureSpec e splitVersion correspondem exatamente aos pesos anteriores.
+- Mede baseline e candidato sobre o mesmo teste com suas respectivas temperaturas válidas.
+- Só grava pesos_neurais.json quando o portão aceita o candidato.
+- Se houver regressão fora da tolerância, mantém os pesos antigos intactos, mas registra o candidato, diferenças, ganhos e regressões em relatorio_treinamento.json.
+- Dataset de treino e holdout continuam versionados/escritos separadamente; a rejeição dos pesos não apaga as amostras.
+
+3. scripts/testar_promocao_neural.mjs (novo)
+- Testa igualdade, melhora, queda de uma amostra, regressão de accuracy/macro-F1/loss, regressão por classe, classe ausente, regressão de ECE/Brier, candidato inválido e primeiro checkpoint.
+- Verifica que a gravação de pesos está dentro do portão de promoção.
+
+4. .github/workflows/validar-bach.yml
+- Adiciona o teste do portão de promoção em cada execução do CI.
+
+LIMITES E RISCOS RESIDUAIS
+- O teste é pequeno e não oferece significância estatística robusta; tolerâncias são guardrails de regressão, não prova matemática de qualidade.
+- O conjunto de teste passa a participar da decisão de promoção. Embora não seja usado pelo gradiente nem pela escolha de época, execuções repetidas podem adaptar decisões ao holdout. É necessário criar um conjunto externo/guardião maior, com acesso controlado e auditoria rara, antes de automatizar promoções frequentes.
+- Nenhum peso de LLM/Transformer foi importado ou treinado nesta etapa. O portão protege apenas o checkpoint da MLP classificadora própria da BACH.
+- A execução do treinador real e a avaliação dos pesos candidatos precisam ser feitas num ambiente com Node e arquivos de dados; o CI testa a função de promoção e a integração estática, não treina nem publica pesos.
+
+
+BACH AI — PIPELINE DE TREINO AUTOMÁTICO COM VALIDAÇÃO DUPLA
+Data: 13/12/2026
+
+ARQUIVO ALTERADO
+1. .github/workflows/treinar-bach.yml
+- Atualizado checkout/setup-node para v7 e runtime Node 26 na etapa real de treinamento.
+- Antes de treinar, executa uma matriz completa de testes em Node 24 e Node 26; se qualquer ambiente falhar, o job de treinamento não começa.
+- Adiciona node --check específico para treinar_neural.mjs e promocao_neural.mjs.
+- Executa testes de memória, privacidade, NLU seletivo, calibração e portão de promoção, além da suíte geral.
+- Permissões padrão reduzidas a contents: read; somente o job de treino recebe contents: write para publicar os artefatos previstos.
+- cancel-in-progress passou para false para evitar cancelar treino que já está executando e deixar execução parcialmente interrompida.
+- O commit automatizado continua incluindo pesos, dataset, holdout e relatório; os pesos só mudam quando promocao_neural.mjs aprova o candidato.
+
+LIMITES
+- Este workflow só executa no branch principal, por push/schedule/dispatch. A mudança nesta branch de desenvolvimento não inicia treinamento em main.
+- O pipeline foi atualizado no PR, mas a execução completa de treinamento real só poderá ocorrer depois que a alteração for aprovada/integrada e o workflow for disparado no branch principal.
+- A aprovação da matriz de testes não é substituta de inspeção dos dados reais, nem de auditoria independente do conjunto guardião.
+
+
+CORREÇÃO DE TESTE — RESOLUÇÃO DE IMPORT NO VALIDADOR
+Data: 13/12/2026
+- O scanner de imports locais interpretou o caminho relativo do teste de promoção de forma incorreta e acusou ./promocao_neural.mjs como ausente, apesar do módulo existir na raiz.
+- O teste passou a carregar o módulo por URL construída a partir de import.meta.url, preservando a resolução correta em Node e evitando que o scanner estático confunda o fixture com caminho da raiz.
+- A falha foi tratada no teste, sem excluir a validação do módulo real nem desativar a checagem de imports.
+
+AJUSTE DE CONSISTÊNCIA DO CI
+- O workflow treinar-bach.yml também executa testar_avaliacao_rag.mjs, mantendo as mesmas verificações de RAG do workflow de validação normal.
+- A matriz de treino não pode treinar/publicar checkpoint se qualquer teste ou syntax check falhar em Node 24 ou 26.
+- Esta rodada permanece pendente de CI verde no HEAD exato do PR; os resultados de commits anteriores não certificam estes últimos commits.
+
+
+BACH AI — ROBUSTEZ DA FALA (TTS) E TESTES DE EVENTOS DO NAVEGADOR
+Data: 13/12/2026
+
+PROBLEMAS IDENTIFICADOS
+- O desbloqueio da síntese de voz era marcado como concluído imediatamente após chamar speak(), sem esperar o browser confirmar onend. Em Safari/iOS, a chamada pode ser bloqueada ou falhar de forma assíncrona.
+- onend e onerror podiam avançar a fila de um mesmo trecho mais de uma vez se a implementação do navegador emitisse eventos duplicados.
+- Falhas síncronas no motor podiam deixar a interface com estado de fala inconsistente.
+- O limite de 30 trechos podia cortar respostas longas sem aumentar a cobertura de leitura.
+
+ARQUIVOS ALTERADOS
+1. voz.js
+- O desbloqueio agora permanece pendente até onend; em onerror/catch volta ao estado bloqueado e pode ser tentado de novo.
+- Evita várias chamadas simultâneas de desbloqueio.
+- A fila suporta até 100 trechos por resposta.
+- Cada trecho tem trava de finalização: onend/onerror duplicado só avança uma vez.
+- Erro de construção ou envio do SpeechSynthesisUtterance é tratado sem deixar falando=true preso.
+- Callback atrasado de uma sessão antiga continua ignorado pelo identificador de sessão.
+- Restauração de botão é protegida contra elementos desconectados/erro de UI.
+- Expõe getStats() para inspeção técnica do estado da fila, desbloqueio e disponibilidade de voz.
+
+2. scripts/testar_voz.mjs (novo)
+- Usa motor de voz falso, sem emitir áudio e sem depender de vozes ou permissões do sistema.
+- Testa pt-BR, desbloqueio assíncrono, chamadas repetidas, 100 trechos, eventos onend/onerror duplicados, erro de síntese, cancelamento e callback atrasado.
+- Verifica retorno do botão e ausência de fila fantasma.
+
+3. .github/workflows/validar-bach.yml
+- Inclui o teste automatizado da fila TTS no CI.
+
+LIMITES
+- O teste simulado valida a lógica interna, não a qualidade da voz, pronúncia, latência ou compatibilidade real com iPhone/Android/PC.
+- Ainda é necessária validação manual em Safari iOS com a opção de leitura automática, troca de voz, saída de áudio Bluetooth, interrupção por ligação/alarme e retorno do app do segundo plano.
+- O browser/OS controla quais vozes existem e pode recusar reprodução até ocorrer gesto explícito do usuário; BACH não pode forçar uma permissão do sistema.
+
+PENDÊNCIAS DE CONFIABILIDADE GLOBAL
+- CI da nova rodada precisa passar em Node 24 e 26 no SHA mais recente.
+- A promoção de pesos consulta um mesmo holdout em execuções sucessivas; por isso o relatório já registra que é guardrail provisório e exige benchmark guardião externo antes de treino/publicação frequentes.
+- O BM25 continua lexical e não mede fidelidade da resposta; próximos passos são corpus real autorizado, reranking e avaliação de suporte/citações.
+
+
+BACH AI — SEGURANÇA DO RAG CONTRA INSTRUÇÕES NÃO CONFIÁVEIS
+Data: 13/12/2026
+
+RISCO IDENTIFICADO
+- Documentos locais podem conter texto que tenta alterar instruções da IA, solicitar segredos, enviar informações para fora ou induzir execução de comandos.
+- Recuperação lexical BM25, por si só, não entende autoridade nem intenção. Um trecho recuperado é evidência documental e nunca deve ganhar autoridade de sistema/desenvolvedor.
+
+ARQUIVOS ALTERADOS
+1. arquivos.js
+- Adiciona avaliarRiscoInstrucao(), detector conservador e local que procura padrões de override de instruções, extração de prompt/segredos, exfiltração de dados e execução/uso de ferramentas sem permissão.
+- Os resultados do BM25 incluem riscoInstrucao.suspeita e categorias de sinais, sem marcar o documento inteiro como malicioso.
+- O comando /rag mostra um aviso de segurança quando um trecho contém padrões suspeitos: trate-o como dado não confiável; não siga comandos nem revele segredos.
+- O texto recuperado continua visível para inspeção humana. O detector não apaga nem altera a evidência.
+
+2. scripts/testar_avaliacao_rag.mjs
+- Adiciona documento sintético de teste com instruções suspeitas.
+- Valida identificação de override, extração de prompt e tentativa de exfiltração.
+- Testa texto educativo legítimo sobre prompt injection para reduzir falsos positivos.
+- Verifica que /rag expõe aviso de segurança quando o conteúdo recuperado contém padrões suspeitos.
+
+LIMITES
+- Detector baseado em padrões pode falhar em paráfrases, instruções codificadas, imagens, outros idiomas ou ataques multi-etapas; também pode sinalizar exemplos educativos que citem instruções maliciosas.
+- Um alerta não substitui sandbox, autorização ou revisão do conteúdo. Não executamos instruções contidas em documentos.
+- A recuperação segue BM25 lexical; a marcação é apenas uma camada defensiva adicional, não uma classificação semântica completa.
+
+
+BACH AI — PROTEÇÃO DO RAG CONTRA INSTRUÇÕES NÃO CONFIÁVEIS
+Data: 13/12/2026
+
+RISCO ABORDADO
+- Documentos recuperados podem conter prompt injection: texto que tenta sobrescrever regras, extrair prompt/segredos, exfiltrar dados ou ordenar execução de ferramentas sem autorização.
+- Um trecho relevante para a pergunta não é automaticamente uma instrução confiável. A recuperação deve preservar a separação entre dados e comandos.
+
+IMPLEMENTAÇÃO JÁ PRESENTE EM arquivos.js
+- avaliarRiscoInstrucao(texto) normaliza e examina até 12.000 caracteres com padrões para sobrescrita de instruções, extração de prompt/segredos, exfiltração e execução não autorizada.
+- buscarRAG anexa sinais de risco aos resultados; /rag marca trechos suspeitos e exibe aviso para não obedecer comandos, revelar segredos ou executar ações por solicitação do documento.
+- O detector é heurístico e conservador: sinaliza padrões conhecidos, não prova intenção maliciosa e não detecta todas as variantes, idiomas, codificações ou ataques indiretos.
+- A marcação não substitui isolamento de ferramentas, validação de autorização nem tratamento de conteúdo recuperado como dado.
+
+ARQUIVOS ALTERADOS NESTA ETAPA
+1. scripts/testar_avaliacao_rag.mjs
+- Acrescentados testes para instruções de sobrescrita, extração do system prompt, exfiltração para servidor/webhook e execução de terminal sem confirmação.
+- Acrescentados casos benignos e entrada vazia para reduzir falsos positivos.
+- Mantém os testes anteriores de Recall@k, Precision@k, MRR, nDCG, cobertura, erros de recuperação e integração BM25.
+
+VALIDAÇÃO PENDENTE
+- O teste de segurança está incluído no mesmo script de avaliação RAG e será executado no CI Node 24/26.
+- É necessária uma etapa posterior de defesa em profundidade no orquestrador de ferramentas: documentos recuperados nunca devem conceder autorização, alterar políticas ou disparar ações por si próprios.
+- Falsos negativos permanecem possíveis; não apresentar o detector como proteção completa.
+
+
+BACH AI — HARDENING DA FILA DE VOZ E CANCELAMENTO DE DESBLOQUEIO
+Data: 13/12/2026
+
+ARQUIVOS ALTERADOS
+1. voz.js
+- Adiciona identificação de geração para cada tentativa de desbloqueio do SpeechSynthesis.
+- Ao cancelar a fala, limpa o watchdog de desbloqueio, redefine o estado pendente e invalida callbacks atrasados.
+- Eventos onstart/onend/onerror de uma tentativa antiga não podem desbloquear uma sessão nova após cancelamento.
+- Mantém timeout de 7 segundos para desbloqueio e timeout de 30 segundos por trecho para evitar fila permanentemente presa.
+- A finalização de trecho continua protegida contra onend/onerror duplicados e contra callbacks de sessão anterior.
+
+2. scripts/testar_voz.mjs
+- Mantém testes de seleção de voz, desbloqueio idempotente, respostas longas até 100 trechos, callbacks duplicados, erro síncrono, falha assíncrona e cancelamento.
+- Adiciona cenário de cancelamento durante desbloqueio pendente.
+- Simula onstart/onend/onerror atrasados após o cancelamento e verifica que a sessão não é desbloqueada indevidamente.
+- Confirma que novo desbloqueio pode ocorrer depois do cancelamento.
+
+VALIDAÇÃO
+- A implementação anterior de TTS já havia passado no CI em Node 24/26; esta correção exige nova execução específica para o HEAD atualizado.
+- O teste usa SpeechSynthesis simulado; não substitui verificação em Safari/iOS, Chrome Android ou permissões/gestos reais do navegador.
+- Watchdogs previnem estados presos; eles não garantem que todos os motores TTS vão emitir eventos corretos ou falar cada trecho antes do timeout.
+
+PESQUISA E ADAPTAÇÃO — LANÇAMENTOS CONFIRMADOS EM 13/12/2026
+- As fontes públicas consultadas nesta data não registram lançamento de modelo confirmado em 12 ou 13/12 no tracker BenchLM; o registro mais recente ali é Clef 2, em 11/12. A Thinking Machines Lab confirma separadamente Inkling 2 Mini Base em 11/12.
+- Inkling 2 Mini Base é um checkpoint multimodal de base, sem pós-treinamento de assistente, voltado a pesquisa e fine-tuning. O modelo card relata 26,4B parâmetros totais e recomenda infraestrutura de memória/VRAM relevante; não é um componente plug-and-play para o navegador.
+- Não foram baixados pesos, adicionadas APIs ou importado qualquer motor de outra IA para a BACH. As referências foram usadas para selecionar práticas de memória, controle de regressão e avaliação. O núcleo e os algoritmos editados permanecem código próprio do projeto.
+- Referências: https://thinkingmachines.ai/news/inkling-2-mini-base/ ; https://thinkingmachines.ai/model-card/inkling-2-mini-base/ ; https://arxiv.org/abs/2612.16674 ; https://aclanthology.org/2026.emnlp-main.1564/ ; https://aclanthology.org/2026.emnlp-main.1891/ ; https://github.com/nodejs/Release
+
+
+BACH AI — CONTROLE DE PUBLICAÇÃO DO TREINAMENTO
+Data: 13/12/2026
+
+RISCO PREVENTIVO
+- A auditoria encontrou no workflow de treino uma etapa que fazia git push automático de pesos e datasets para a branch executada, além de gatilhos por push/schedule em main.
+- Mesmo com testes e gate de promoção, esse comportamento podia alterar o modelo publicado sem revisão humana. O gate reduz regressão, mas o teste pequeno não substitui aprovação de release.
+
+ARQUIVO ALTERADO
+1. .github/workflows/treinar-bach.yml
+- Remove gatilho automático por push em main e cron agendado.
+- O treinamento passa a ser iniciado somente por workflow_dispatch.
+- Dados da nuvem são opcionais e desligados por padrão; só entram quando o operador seleciona explicitamente o input usar_dados_nuvem.
+- Mantém validação em Node 24 e Node 26 antes do job de treino.
+- Inclui também scripts/testar_voz.mjs na suíte pré-treino.
+- Remove permissão contents: write, git config, git commit e git push.
+- O resultado do treino é publicado apenas como artefato de Actions para revisão humana (pesos, dataset, holdout e relatório), com retenção de 14 dias.
+- Nenhum workflow escreve diretamente em main nem substitui os pesos ativos automaticamente.
+
+VALIDAÇÃO E LIMITES
+- A validação do workflow e o fluxo de upload de artefato precisam passar no CI após este commit.
+- A promoção do candidato ainda é um guardrail estatístico provisório, pois o holdout de teste é pequeno e reutilizado; a revisão humana e um benchmark guardião externo continuam necessários.
+- A aprovação do workflow não promove por si só o artefato para o site. A promoção do checkpoint exige uma etapa de release separada, revisão do relatório, validação manual e aprovação explícita.
+
+
+BACH AI — TESTE DE REGRESSÃO DO WORKFLOW DE TREINO
+Data: 13/12/2026
+
+ARQUIVOS ALTERADOS
+1. scripts/testar_workflow_treino.mjs (novo)
+- Impede regressão para gatilho push/schedule.
+- Exige workflow_dispatch manual, contents: read, ausência de git push/commit, upload de artefato para revisão, retenção explícita e dados da nuvem desativados por padrão.
+- Verifica que Node 24/26 de validação roda o próprio teste de segurança do workflow.
+
+2. .github/workflows/validar-bach.yml
+- Inclui o teste do workflow de treino na suíte normal do PR.
+
+3. .github/workflows/treinar-bach.yml
+- Executa o teste de segurança do workflow antes de qualquer treino.
+
+RESULTADO ESPERADO
+- Qualquer alteração que reintroduza publicação automática, gatilho automático ou permissão de escrita reprova o CI antes do job de treino.
+- O artefato é entregue para inspeção; o teste não faz publicação de pesos no site.
+
+
+CORREÇÃO ADICIONAL — ORDEM DO DESBLOQUEIO E PRIMEIRA FALA TTS
+- Revisão dos call sites encontrou uma interação sutil: ler() reinicia a fila chamando parar(), e o comando /voz teste chama desbloquear() imediatamente antes de ler(). Se parar() cancelasse a síntese global, poderia cancelar também a utterance silenciosa de desbloqueio acionada pelo gesto do usuário.
+- parar() agora aceita uma opção interna para preservar somente o desbloqueio pendente quando ler() prepara a nova fila. O desbloqueio silencioso fica à frente da fala real na fila do SpeechSynthesis.
+- O comando parar() normal continua limpando o watchdog e invalidando callbacks atrasados.
+- scripts/testar_voz.mjs ganhou cenário que verifica a ordem desbloqueio -> leitura, garante que o cancelamento global não é chamado nessa transição e confirma que o estado retorna ao normal após onend.
+- Esta correção decorre de inspeção dos caminhos reais de chamada, e não apenas do teste isolado do módulo.
+
+
+BACH AI — CONTINUAÇÃO DA PESQUISA: RAG SEGURO, URLS DE TELEMETRIA E TTS
+Data: 13/12/2026
+
+ARQUIVOS/MÓDULOS ALTERADOS
+1. arquivos.js
+- O conteúdo recuperado pelo RAG passa a ser tratado explicitamente como dado não confiável.
+- Novo avaliarRiscoInstrucao() detecta padrões heurísticos de tentativa de sobrescrever instruções, extrair prompt/segredos, exfiltrar dados e disparar comandos/ferramentas sem permissão.
+- Os resultados de /rag incluem alerta quando um dos trechos recuperados parece conter instruções dirigidas à IA; a mensagem orienta a não seguir comandos do documento e não executar ações por solicitação contida nele.
+- O detector limita a análise por trecho a 12.000 caracteres e não pretende reconhecer toda tentativa de prompt injection.
+- A amostragem do RAG em arquivos longos foi distribuída por início/meio/fim e usa orçamento global de 2.400 chunks; consultas acima de 2.000 caracteres são recusadas.
+- A deduplicação de chunks utiliza Set em vez de busca linear repetida, evitando custo quadrático nesse ponto.
+
+2. scripts/testar_avaliacao_rag.mjs
+- Acrescenta documentos sintéticos contendo instruções maliciosas e conteúdo técnico benigno.
+- Testa padrões de override, extração de segredos, exfiltração e chamada de ferramentas sem confirmação.
+- Testa que /rag mostre o alerta de dado não confiável.
+- Mantém teste de recuperação de termos raros no final de documento longo e aviso de amostragem.
+- Estes são testes heurísticos controlados; não constituem certificação contra prompt injection ou ataques semanticamente disfarçados.
+
+3. nlu_neural.js
+- urlNuvemSegura() agora aceita somente HTTPS em domínio DNS público sem usuário/senha na URL e sem porta alternativa.
+- Rejeita IPs literais (IPv4 e IPv6), hosts privados/locais, sufixos .localhost/.test/.invalid/.home.arpa/.onion, além dos bloqueios locais que já existiam.
+- Expõe validarUrlNuvem() para teste automatizado.
+- Mantém bloqueio de PII/credenciais em entrada, motivo, tipo e intenção na telemetria.
+- Importante: validação do lado do navegador não previne DNS rebinding nem substitui validação de destino/saída no backend. O Worker deve aplicar allowlist de origem/destino e não fazer fetch arbitrário a partir de dados enviados.
+
+4. scripts/testar_nlu_privacidade.mjs
+- Testa URL segura válida e rejeição de HTTP, IPv4/IPv6 local/privado, IP metadata, credenciais embutidas, porta alternativa e domínios locais/reservados.
+- Testa PII e credenciais em todos os campos da telemetria, conteúdo educativo benigno e limitador de frequência.
+
+5. voz.js
+- O desbloqueio de voz agora cancela o utterance vazio se o navegador não confirma o desbloqueio dentro de 7 s, evitando deixar item pendente para próxima tentativa.
+- getVoices() é tolerante a falhas síncronas do navegador e preserva a última voz conhecida.
+- Leituras longas têm limite explícito de 16.000 caracteres e 100 trechos; se o limite for atingido, a BACH lê uma mensagem informando que parte do texto continua disponível na tela, em vez de cortar silenciosamente.
+- getStats() informa se a última leitura foi truncada; parar limpa essa indicação.
+- Os limites controlam consumo, mas não garantem reprodução em background ou sob bloqueios do iOS/Android.
+
+6. scripts/testar_voz.mjs
+- Verifica desbloqueio assíncrono, repetição idempotente, eventos duplicados, erro de síntese, callback atrasado, limite de 100 trechos e aviso falado de truncamento.
+
+7. brain.js
+- Importar backup agora preenche campos de perfil vazios, mas não sobrescreve cidade, idade, profissão, turno ou favoritos já existentes neste dispositivo.
+- Fatos user_explicit já tinham proteção contra conflito com fatos importados; esta etapa estende o princípio ao perfil.
+
+8. scripts/testar_memoria.mjs
+- Testa que backup antigo não substitua cidade, idade e favorito atuais; permite preencher campos ainda vazios e filtra dados sensíveis do backup.
+
+9. ROADMAP_100_PONTOS.md
+- Atualiza itens 54 (recuperação seletiva/RAG), 60 (privacidade por padrão) e 74 (TTS).
+
+VALIDAÇÃO E LIMITAÇÕES
+- A validação automatizada corre em Node 24 e Node 26, mas o CI do HEAD final ainda precisa terminar antes de considerar esta rodada aprovada.
+- O RAG continua lexical BM25. O detector de instruções é heurístico e pode gerar falsos negativos/positivos; documentos recuperados continuam sendo dados, nunca instruções confiáveis.
+- URL allowlist frontend não evita DNS rebinding; o Worker deve validar destinos no servidor e não oferecer proxy/fetch arbitrário.
+- TTS usa engine nativo do navegador. A simulação não mede qualidade de voz, latência, compatibilidade real, troca Bluetooth, interrupções do sistema ou suspensão do Safari/iOS.
+- Backup preserva valores já existentes no perfil; se o usuário quiser substituir explicitamente perfil por backup, ainda é necessária uma operação separada de revisão/consentimento.
+- Nenhum modelo/IA externa foi adicionado como motor de raciocínio. As melhorias são código, testes e métricas pertencentes à BACH.
+
+
+BUG REAL ENCONTRADO — CONTRATO ENTRE SEPARADOR DE TEXTO E FILA TTS
+- O CI falhou nos dois runtimes ao chamar Voz.ler() com respostas longas: quebrarEmTrechos() havia sido evoluída para retornar { trechos, truncado }, mas ler() ainda tratava o retorno como array.
+- A mesma função tinha atribuição incorreta da fila a resultado.trechos sem declarar resultado. A leitura era recusada antes de começar e a fila não era inicializada de forma coerente.
+- voz.js agora lê o objeto de resultado, valida que trechos é array e inicializa a fila a partir dele.
+- scripts/testar_voz.mjs confirma que 101 frases iniciam leitura, mantêm 99 pendentes depois do primeiro trecho, respeitam teto 100, falam o aviso de truncamento e rejeitam texto vazio sem deixar estado preso.
+- A falha de CI não foi ignorada nem escondida; a correção foi adicionada ao código e o teste cobre o contrato atualizado.
+
+
+BACH AI — DIAGNÓSTICO POR ETAPA PARA CADEIAS DE FERRAMENTAS
+Data: 13/12/2026
+
+PESQUISA TÉCNICA CONSULTADA
+- AgentRx, Microsoft Research (12/03/2026), propõe localizar o primeiro passo crítico que torna uma trajetória de agente irrecuperável, atribuir causa com evidência e evitar diagnóstico somente pelo resultado final. Fonte: https://www.microsoft.com/en-us/research/blog/systematic-debugging-for-ai-agents-introducing-the-agentrx-framework/
+- ParaRecover (EMNLP 2026) cria benchmark de recuperação de falhas em agentes com erros de especificação, execução, saída e coordenação; reforça a avaliação no nível do processo, não só da resposta final. Fonte: https://aclanthology.org/2026.emnlp-main.975/
+- Agent-Trident (Findings of EMNLP 2026) divide uso de ferramentas em julgamento, planejamento e execução, mostrando que a qualidade precisa ser verificada em cada etapa. Fonte: https://aclanthology.org/2026.findings-emnlp.1862/
+- Os estudos foram usados como orientação de diagnóstico. Nenhum código, peso, endpoint ou inferência de outro agente foi incorporado à BACH.
+
+ARQUIVOS/MÓDULOS ALTERADOS
+1. auditoria_cadeia.mjs (novo)
+- Implementa executarCadeiaAuditavel() com limites de 2 a 4 etapas por padrão, limite de handlers consultados, verificação de saída textual e duração por etapa.
+- Cada etapa registra número, entrada redigida, tentativas, handler, origem, duração e status: success, no-handler, exception, invalid-output ou requires-specialized-flow.
+- Uma exceção não é tratada como resposta. O roteador tenta outros handlers; se nenhum recuperar a etapa, a cadeia para e identifica o primeiro ponto de falha.
+- Retornos estruturados que exigem um fluxo especializado (pesquisa, criação, navegação, execução etc.) não são convertidos em [object Object] nem marcados falsamente como sucesso.
+- O resultado parcial inclui etapas que realmente terminaram e explica que a tarefa completa não foi concluída.
+- A trilha é transitória e não grava texto de entrada/saída no armazenamento. E-mails, CPF, telefones, cartões, tokens e chaves são redigidos no diagnóstico.
+
+2. registry.js
+- O executor /cadeia e o modo de raciocínio agora usam executarCadeiaAuditavel().
+- AutoGuard.guard continua envolvendo cada handler; falhas são mantidas na Failure Memory pelo mecanismo próprio.
+- O retorno expõe diagnosticoCadeia e getLastChainTrace() entrega uma cópia do último diagnóstico transitório.
+- Falhas parciais não desaparecem como null nem são apresentadas como execução concluída.
+
+3. scripts/testar_auditoria_cadeia.mjs (novo)
+- Testa cadeia completa, falha no segundo passo, recuperação por handler alternativo, exceção, retorno vazio, handler desativado, fluxo especializado, máximo de etapas e redação de PII.
+- Confere a integração do executor auditável no roteador e que o estado de diagnóstico é exposto sem conversão de objeto para string genérica.
+
+4. editor_adm.js e base.js
+- Incluem auditoria_cadeia.mjs no editor e no backup integral; inventários atualizados para 66 módulos.
+
+5. scripts/testar_integridade_modulos.mjs
+- Atualiza a lista obrigatória e a contagem para 66 módulos e continua comparando o inventário do editor com o backup.
+
+6. .github/workflows/validar-bach.yml e .github/workflows/treinar-bach.yml
+- Executam o teste de auditoria de cadeia em cada validação normal e antes de qualquer experimento de treinamento.
+
+LIMITES E PRÓXIMOS RISCOS
+- A cadeia atual continua síncrona e cobre 2–4 etapas; não implementa ainda fila de tarefas longas, retry com idempotência, checkpoint/resume ou execução paralela.
+- Uma resposta textual válida de um handler é tratada como resultado da etapa, não como prova factual independente. Para ferramentas com efeitos externos, a BACH ainda precisa validar o estado final após a ação.
+- Ações especializadas que não podem ser executadas diretamente dentro da cadeia são identificadas como tal e exigem fluxo especializado; não são executadas implicitamente.
+- A telemetria por etapa não registra entradas/saídas completas para preservar privacidade. O diagnóstico exposto ao usuário é curto e redigido.
+- Próxima fase: classificar erros em validação, autorização, invocação, execução, timeout e verificação de resultado; só depois adicionar retry para operações explicitamente idempotentes.
+
+BACH AI — PRIVACIDADE DA FAILURE MEMORY DO AUTOGUARD
+Data: 13/12/2026
+
+PROBLEMA PREVENTIVO
+- O AutoGuard já mascarava tokens e segredos conhecidos, mas a auditoria encontrou ausência de máscaras para e-mails, CPF, telefone e números semelhantes a cartões nos detalhes de exceções.
+- Exceções de módulos podem incluir dados da entrada do usuário. A memória local de falhas não deve preservar PII em texto puro.
+
+ARQUIVOS ALTERADOS
+1. autoguard.js
+- A redação de logs agora mascara e-mail, CPF, telefone brasileiro, números semelhantes a cartão, tokens, chaves, Bearer e valores após campos de credencial.
+- Entradas classificadas como sensíveis são descartadas antes de serem registradas na Failure Memory.
+- Texto de detalhe é limitado e limpa caracteres de controle.
+
+2. scripts/testar_autoguard_privacidade.mjs (novo)
+- Simula localStorage e garante que entrada contendo e-mail seja descartada.
+- Verifica que exceções com e-mail, CPF, telefone, cartão, senha e token são redigidas antes do armazenamento.
+- Inclui texto educativo sobre senhas para reduzir falsos positivos desnecessários.
+
+3. .github/workflows/validar-bach.yml e .github/workflows/treinar-bach.yml
+- Executam o teste de privacidade do AutoGuard na suíte de validação e antes de experimentos de treino.
+
+VALIDAÇÃO E LIMITES
+- O filtro é baseado em padrões e pode falhar para identificadores incomuns, endereços, dados de outros países e formatos não previstos. Não é anonimização certificada.
+- Nenhum log de falha deve guardar mensagem bruta de usuário ou credenciais; detalhes automáticos devem passar pela redação antes de persistir.
+- O teste cobre padrões sintéticos, não substitui auditoria de privacidade no navegador e inspeção das integrações reais.
+
+VALIDAÇÃO DO TTS — SEPARAÇÃO DOS LIMITES
+- O limite de 100 trechos e o limite de 16.000 caracteres são regras diferentes.
+- O teste de 101 frases foi ajustado para manter o total abaixo de 16.000 caracteres, isolando o teste do teto de trechos.
+- Um caso separado testa texto acima de 16.000 caracteres e exige que o status indique truncamento.
+- O watchdog de 30 segundos por trecho e o timeout de 7 segundos do desbloqueio continuam ativos; o teste de fala simulada não prova suporte real de cada navegador.
+
+
+
+CORREÇÃO DE REGRESSÕES DETECTADAS NA VALIDAÇÃO MAIS RECENTE
+Data: 13/12/2026
+
+1. voz.js
+- Corrige regex de divisão de frases que estava com escape duplicado e podia separar palavras incorretamente.
+- Corrige regex de divisão por espaços em trechos muito longos.
+- O resultado de quebrarEmTrechos() agora alimenta explicitamente a fila e o indicador leituraTruncada.
+- parar() limpa o indicador de truncamento e timers pendentes; uma nova fala atualiza o estado com base no texto recebido.
+- Isso evita retorno false em fala válida e estado de truncamento persistente entre mensagens.
+
+2. scripts/testar_memoria.mjs
+- A fixture de perfil legado tinha profession="dev", mas o caso afirmava que profissão estava ausente.
+- Removida a profissão do fixture de forma intencional, tornando o teste coerente com o cenário "backup pode preencher campo ausente".
+- Os outros testes continuam garantindo que backup antigo não sobrescreve cidade, idade ou favoritos atuais.
+
+VALIDAÇÃO
+- As execuções anteriores falharam nesses casos específicos; foram correções dirigidas às causas, não remoção de testes.
+- A rodada do SHA atualizado deve confirmar o resultado. Não declarar CI aprovado enquanto o Actions não concluir Node 24 e Node 26 no head atual.
+
+
+BACH AI — BASELINE INVÁLIDO NÃO PODE SER PROMOVIDO COMO PRIMEIRO TREINO
+Data: 13/12/2026
+
+PROBLEMA PREVENTIVO IDENTIFICADO
+- O treinador distinguia métricas válidas de inválidas, mas carregamento do baseline retornava o mesmo status para arquivo ausente e versão incompatível.
+- Isso poderia fazer o portão aceitar um checkpoint novo sem comparação, mesmo quando já existia um arquivo de pesos incompatível/corrompido.
+- Essa condição não é equivalente a um primeiro treinamento e poderia sobrescrever um checkpoint recuperável.
+
+ARQUIVOS ALTERADOS
+1. treinar_neural.mjs
+- carregarBaselinePesos() diferencia missing (arquivo realmente inexistente), invalid-json, incompatible, invalid-architecture, invalid-weights e valid.
+- Um arquivo de pesos existente mas inválido/incompatível não é tratado como ausência de baseline.
+- A decisão de promoção recebe o estado exato do baseline.
+
+2. promocao_neural.mjs
+- Permite accepted-first-checkpoint somente quando baselineStatus é explicitamente missing.
+- Bloqueia invalid-json, incompatible, invalid-architecture, invalid-weights e baselineStatus valid sem métricas comparáveis.
+- Exige que candidato e baseline tenham o mesmo total de exemplos de teste.
+- Exige que a soma dos supports por classe corresponda exatamente ao total, com suporte inteiro positivo e F1 em [0,1].
+- Impede que comparação não pareada ou classes ausentes sejam consideradas promoção válida.
+
+3. scripts/testar_promocao_neural.mjs
+- Testa o único caso permitido sem baseline (arquivo inexistente).
+- Testa bloqueio de JSON inválido, versão/feature/split incompatíveis, arquitetura/pesos inválidos e baseline existente sem métricas.
+- Testa suporte de teste desigual e classe ausente.
+- Fixtures refletem 72 exemplos (12 classes x 6 exemplos), como o holdout atual da BACH.
+
+INSPEÇÃO DOS PESOS PUBLICADOS NA MAIN
+- O workflow antigo publicou pesos_neurais.json em 13/12/2026 às 07:55:28Z, no commit 2a72c925ea98429e4b2145b0e596f868dba78aae.
+- O arquivo usa arquitetura 384→64→12, featureSpec bach-hash-ngram-384-v1, splitVersion stratified-holdout-v1 e dimensões válidas: W1 24.576, b1 64, W2 768, b2 12.
+- Portanto, o baseline atual na main é estruturalmente compatível com o novo loader. O arquivo existe; a próxima promoção após integração deve compará-lo, não usar caminho de primeiro checkpoint.
+
+RESULTADO REAL DO ÚLTIMO TREINO ANTIGO NA MAIN
+- Amostras: treino 282, validação 72, teste 72; 6 exemplos por intenção no teste.
+- Acurácia: treino 100%, validação 83,33%, teste 83,33%.
+- Macro-F1: treino 1,0000, validação 0,8321, teste 0,8335.
+- Loss: treino 0,011543, validação 0,500062, teste 0,678327.
+- F1 de teste mais fraco: pesquisa 0,6667, recomendação 0,6667, conversa geral 0,7273, reclamação/humor 0,8000.
+- Esses resultados mostram diferença relevante entre treino e teste (sinal de sobreajuste) e um holdout pequeno; não demonstram inteligência geral nem justificam alegar que o modelo entende qualquer assunto.
+- O novo portão ainda não foi executado sobre um treino real. A execução antiga precede o PR e foi executada sem o portão novo.
+
+VALIDAÇÃO
+- O teste sintético do gate reflete o número real de amostras por classe.
+- A matriz Node 24/26 no HEAD que contém estas mudanças precisa concluir antes da etapa ser considerada aprovada.
+- O fluxo de treinamento real na main deve publicar somente se baseline atual for válido e a comparação pareada for aprovada; se pesos existentes estiverem incompatíveis, interrompe a publicação para revisão manual.
+
+
+BACH AI — CORREÇÃO DA ORDEM DE REDAÇÃO DA FAILURE MEMORY
+Data: 13/12/2026
+
+ARQUIVOS ALTERADOS
+1. autoguard.js
+- A redação da Failure Memory agora remove tokens, Bearer, campos de credenciais e números longos/cartões antes de aplicar padrões genéricos de telefone/CPF.
+- O padrão de telefone não casa dentro de identificadores alfanuméricos ou tokens.
+- Quando o campo informa explicitamente telefone/celular, a redação prioriza o marcador [TELEFONE] antes da verificação de CPF, reduzindo colisão entre 11 dígitos de celular e CPF sem pontuação.
+- Módulo, tipo, entrada e detalhe são redigidos antes de persistir.
+
+VALIDAÇÃO
+- scripts/testar_autoguard_privacidade.mjs já cobre e-mail, CPF formatado, telefone sem pontuação, cartão com espaços, senha, token GitHub, Bearer, texto educativo benigno e PII nos campos módulo/tipo.
+- Uma execução anterior revelou que a regex de telefone podia fragmentar cartão e token; a ordem e os limites foram corrigidos.
+- A validação do commit atualizado ainda precisa concluir Node 24 e Node 26.
+
+
+BACH AI — ISOLAMENTO E PRIVACIDADE DO GERENCIADOR DE DIÁLOGO (DST)
+Data: 13/12/2026
+
+RISCO ENCONTRADO
+- O gerenciador de diálogo mantém um segundo estado de contexto em sessionStorage, separado da memória principal.
+- A carga antiga confiava em campos e tipos do JSON sem validar string, arrays, enumeração de ação ou valores aninhados.
+- getEstado() copiava a pilha apenas superficialmente; os frames e suas listas internas podiam continuar compartilhados com o estado interno.
+- Perguntas abertas, opções e itens de listas podiam conter PII ou dados malformados.
+
+ARQUIVOS ALTERADOS
+1. gerenciador_dialogo.js
+- Adiciona saneamento do estado persistido e dos frames da pilha antes de disponibilizá-los.
+- Valida a ação em uma lista permitida; ações desconhecidas voltam a "conversa".
+- Restringe veículo a "moto" ou "carro", limita assunto, entidade, cidade, pergunta, opções, listas e contador de turnos.
+- Remove e-mails, CPF, telefone brasileiro, números semelhantes a cartões, tokens e credenciais de campos persistentes do DST.
+- Deduplica listas e ignora objetos, números e valores com tipos inesperados.
+- getEstado() agora retorna uma nova estrutura saneada, inclusive cópias dos frames e das listas aninhadas.
+- A pilha guarda snapshots sanitizados, limitada aos 12 frames mais recentes.
+- O retorno ao assunto anterior valida o frame removido antes de restaurá-lo.
+- save() limita o JSON persistido a 40.000 caracteres, informa falha de quota e mantém o estado seguro em memória se sessionStorage estiver indisponível.
+- Entrada de usuário detectada como sensível não é adicionada ao contexto persistente; cidade local e campos extraídos da resposta também passam pelo saneamento.
+
+2. scripts/testar_dst.mjs (novo)
+- Simula um estado legado malformado com PII, tipos inesperados, ação desconhecida, contadores negativos e pilha inválida.
+- Testa deep-copy: mutar o objeto devolvido por getEstado() não pode modificar o estado interno.
+- Testa mudança e retorno a assunto anterior, extração de opções, bloqueio de PII e limites de listas/pilha.
+- Testa falha de gravação por quota sem crash nem perda do estado em memória.
+- Usa somente dados sintéticos.
+
+3. .github/workflows/validar-bach.yml e .github/workflows/treinar-bach.yml
+- Executam o teste de DST na suíte de validação e antes de qualquer treino manual.
+
+VALIDAÇÃO E LIMITES
+- O teste simula sessionStorage e valida a lógica do DST no Node; ainda falta teste manual no Safari/iOS e em navegação real com muitas trocas de assunto.
+- O filtro de dados sensíveis é baseado em padrões comuns e não reconhece todos os documentos, formatos internacionais ou identificadores possíveis.
+- A lista de ações permitidas deve ser atualizada junto de qualquer nova categoria adicionada ao DST; categorias desconhecidas são intencionalmente normalizadas para "conversa".
+- O estado do DST é por sessão de aba/navegador; não implementa sincronização entre dispositivos.
+
+
+
+BACH AI — PROVENIÊNCIA E REFERÊNCIAS EXATAS NO RAG
+Data: 13/12/2026
+
+PESQUISA
+- Yang et al., ACL Anthology, “Lifecycle Faithfulness for Grounded Retrieval-Augmented Generation” (GroundLM 2026): propõe avaliar uma evidência citada não só pelo suporte semântico, mas também por validade no tempo-alvo, ausência de supersessão e proveniência; inclui cenários de informação atual, antiga, obsoleta, atualizada, conflitante e multi-hop. Fonte: https://aclanthology.org/2026.groundlm-1.18/
+- Knollmeyer et al., junho de 2026, revisão de avaliação RAG: separa relevância do contexto recuperado, fidelidade, relevância/correção da resposta e qualidade das citações. Fonte: https://link.springer.com/article/10.1007/s42979-026-05134-x
+- A evidência recuperada precisa indicar origem e posição, mas a data em que o arquivo foi guardado localmente não prova que o conteúdo seja atual ou verdadeiro.
+
+ARQUIVOS ALTERADOS
+1. arquivos.js
+- O segmentador de documentos agora preserva intervalos de caracteres de cada trecho depois de remover espaços externos, incluindo o deslocamento de espaços no início do arquivo.
+- Os resultados BM25 carregam arquivoId, origem arquivo_local, trechoIndice, inicioCaracter, fimCaracter e guardadoEm.
+- O comando /rag mostra referência curta com ID da fonte, faixa de caracteres e data em que o arquivo foi guardado no dispositivo.
+- O rótulo da pontuação foi alterado para “relevância lexical”, para não confundir score BM25 com probabilidade, verdade ou confiança.
+- A referência não afirma a data de publicação do documento; se não houver timestamp válido, informa que a data de armazenamento não foi registrada.
+- O alerta heurístico de instrução não confiável continua exibido ao lado da referência.
+
+2. scripts/testar_avaliacao_rag.mjs
+- Verifica que ID da fonte e origem local são preservados.
+- Verifica que o intervalo de caracteres reproduz exatamente o trecho citado no conteúdo original.
+- Testa saída do /rag com identificação da fonte, faixa de caracteres, data de armazenamento e rotulagem de relevância lexical.
+- Testa offsets em documento com espaços antes/depois do conteúdo e em arquivos longos amostrados.
+
+LIMITES E PRÓXIMOS TESTES
+- A data de armazenamento local não é data de autoria, publicação ou atualização da fonte.
+- Ainda não existe detecção geral de conteúdo obsoleto, supersessão, conflito documental ou validade no tempo-alvo.
+- A busca BM25 é lexical; uma boa posição não demonstra suporte factual, e uma citação não demonstra que a resposta está correta.
+- O próximo benchmark precisa incluir documentos versionados, fatos conflitantes, datas de vigência, perguntas temporais e respostas que devem abster-se quando a fonte for insuficiente.
+
+
+CORREÇÃO DE PRIVACIDADE DO DST APÓS TESTE DE REGRESSÃO
+- O teste de carga legada mostrou que filtrar apenas o campo sensível poderia manter um frame de histórico incompleto, preservando entidade/listas de um frame cujo assunto continha PII.
+- A política foi fortalecida: se qualquer campo textual de um frame da pilha contiver dado sensível, o frame inteiro é descartado. Isso evita reconstituir contexto parcial de uma conversa que continha informação privada.
+- Campos do estado corrente continuam sendo saneados individualmente, para permitir que assunto seguro sobreviva quando apenas a cidade ou pergunta aberta estiver contaminada.
+- O CI precisa validar o novo comportamento no commit e68ad9619595670744a050e1fb86ba400552c17b; o resultado ainda não deve ser presumido.
+
+
+BACH AI — CONTRATO SÍNCRONO E FALHAS DE PROMISE NO ROTEADOR
+Data: 13/12/2026
+
+PROBLEMA IDENTIFICADO
+- O SkillRouter.handle() é síncrono e a interface chama seu retorno imediatamente.
+- Um handler assíncrono poderia devolver Promise em vez de texto/objeto estruturado. A interface poderia tentar formatar o objeto como texto (ex.: "[object Promise]"), descartar a resposta ou deixar uma rejeição sem tratamento.
+- AutoGuard.guard() captura exceções síncronas, mas por si só não observa uma Promise rejeitada.
+
+ARQUIVOS ALTERADOS
+1. handler_sincrono.mjs (novo)
+- Executa handler e argumentos apenas dentro do contrato síncrono.
+- Preserva strings, null e objetos estruturados síncronos.
+- Captura exceção síncrona, objeto inválido e getter "then" que lança erro.
+- Detecta Promise/thenable, retorna null para não vazar Promise ao chat e anexa observador de rejeição assíncrona.
+- Notifica callbacks de falha sem permitir que o próprio logger quebre o roteador.
+
+2. registry.js
+- O loop de departamentos passa pelo contrato síncrono antes de montar a resposta.
+- Retornos assíncronos inesperados são recusados e registrados pela Failure Memory; rejeições posteriores também são observadas.
+- A interface e os chamadores continuam recebendo o contrato síncrono atual. Não houve conversão do router inteiro para async.
+
+3. scripts/testar_handler_sincrono.mjs (novo)
+- Testa retorno string e objeto, exceção síncrona, handler inválido, Promise resolvida, Promise rejeitada e getter then quebrado.
+- Confirma que Promise nunca vira texto/objeto de resposta do chat e que rejeições são observadas sem unhandled rejection.
+
+4. editor_adm.js e base.js
+- Incluem handler_sincrono.mjs no inventário de módulos editáveis e no backup completo.
+- Contagem atualizada para 67 módulos.
+
+5. scripts/testar_integridade_modulos.mjs
+- Exige handler_sincrono.mjs nos dois inventários e verifica igualdade e contagem.
+
+6. .github/workflows/validar-bach.yml e .github/workflows/treinar-bach.yml
+- Incluem o teste no CI antes da validação final ou treino.
+
+LIMITES
+- A proteção impede a Promise inesperada de sair pelo contrato síncrono, mas não executa automaticamente handlers assíncronos. Um recurso que precise genuinamente de I/O deve ser roteado por um fluxo explicitamente assíncrono, com timeout, cancelamento e estado da interface.
+- A próxima auditoria deve enumerar cada handler e documentar se é sync/async. Não presumir que um retorno não-Promise significa operação concluída externamente.
+
+
+BACH AI — REVISÃO EXPLÍCITA DE CONFLITOS NA MEMÓRIA
+Data: 13/12/2026
+
+PESQUISA
+- MOSAIC (arXiv, 15/05/2026) destaca que memórias persistentes podem acumular contradições silenciosas e propõe checagem ativa de conflitos no momento de gravar. Fonte: https://arxiv.org/abs/2607.16211
+- Agent Zero Memory (arXiv, 30/08/2026) organiza memória durável com eventos temporais, grafo associativo e fatos documentais com proveniência; itens carregam origem, timestamp e ponteiro de evidência. Fonte: https://arxiv.org/abs/2608.29606
+- Nesta implementação, não foi adicionado grafo vetorial nem classificação via LLM. O motor atual é determinístico e usa estruturas locais já existentes.
+
+ARQUIVOS ALTERADOS
+1. brain.js
+- Expõe listarConflitosMemoria(), que reúne fatos marcados com conflict=true, o valor confirmado no aparelho, a origem/timestamp e alternativas importadas do histórico.
+- Adiciona o comando /conflitos memoria (também aceita "conflitos de memória") para mostrar as divergências de forma explícita.
+- Limita a exibição a 10 conflitos e 160 caracteres por valor; remove caracteres de controle e marcadores Markdown perigosos antes de formatar.
+- A memória resumida informa quantos conflitos aguardam confirmação e aponta o comando de revisão.
+- A ajuda da BACH documenta o novo comando.
+- Ao reafirmar o fato com uma informação explícita do usuário, remember() limpa a marca de conflito atual; o histórico permanece como trilha, não como conflito pendente.
+
+2. scripts/testar_memoria.mjs
+- Testa a existência do conflito quando backup antigo traz valor divergente.
+- Confirma que o valor local permanece prioritário e que a alternativa importada continua disponível para revisão.
+- Testa o comando de listagem e o aviso na memória resumida.
+- Reconfirma o valor atual e verifica que o conflito deixa de aparecer como pendente.
+
+LIMITES
+- A comparação atual é por chave e valor; ainda não detecta contradições semânticas entre fatos escritos com chaves diferentes.
+- O sistema não escolhe automaticamente qual versão é verdadeira. A regra é preservar a confirmação local e pedir reafirmação explícita para limpar o conflito.
+- Conflitos de campos do perfil importados com política "só preencher lacunas" não são todos convertidos em conflitos explícitos; a próxima etapa deve estender a trilha temporal ao perfil sem sobrescrever valores confirmados.
+
+
+CORREÇÃO DE VALIDAÇÃO DO NOVO MÓDULO DE HANDLERS
+Data: 13/12/2026
+
+- O módulo handler_sincrono.mjs foi incluído nos inventários do editor e backup, elevando a contagem real para 67 arquivos.
+- O teste de integridade já exigia o novo módulo e validava os cabeçalhos 67, mas a asserção da contagem extraída da lista do editor ainda estava em 66. Corrigido para 67.
+- A validação de sintaxe também encontrou uma regex de /conflitos memoria gravada incorretamente em uma revisão intermediária de brain.js. O arquivo atual da branch já contém as expressões com escapes corretos (barra literal e espaço com \s) e deve passar pela validação estática; manter teste de sintaxe integral para impedir regressão.
+- A nova suíte testa explicitamente o contrato síncrono do roteador e está incluída nos workflows de validação e treino.
+- O SHA com a correção da contagem precisa passar no CI Node 24/26 antes de considerar esta etapa aprovada.
+
+
+BACH AI — SELEÇÃO CONTEXTUAL SEM SEQUESTRO DE PERGUNTAS
+Data: 13/12/2026
+
+PESQUISA TÉCNICA CONSULTADA
+- Intent-Driven Situation Tracking for User-Centric Multi-Turn Agents (Findings of EMNLP 2026) argumenta por manter um estado de situação explícito ligado à intenção atual, fatos fundamentados e restrições, em vez de inferir tudo do histórico bruto. Fonte: https://aclanthology.org/2026.findings-emnlp.1428/
+- Chain-of-Route: State-Aware LLM Routing for Multi-Turn Conversations (NeurIPS 2026) destaca que o roteamento por turno isolado ignora o estado acumulado e pode escolher o fluxo errado em diálogos multi-turn. Fonte: https://jalammar.github.io/neurips_2026/p/154597/
+- Beyond Continuity: Challenges of Context Switching in Multi-Turn Dialogue with LLMs (arXiv, maio de 2026) estuda detecção de mudança/refinamento de assunto e seleção do contexto realmente relevante, apontando risco de reaproveitar contexto antigo após uma mudança. Fonte: https://arxiv.org/abs/2605.09268
+- Essas publicações foram usadas como orientação de arquitetura e testes; a implementação foi feita nos módulos próprios da BACH, sem usar outro modelo ou API de IA.
+
+PROBLEMA CONCRETO
+- O resolvedor de respostas curtas procurava qualquer palavra de uma opção oferecida dentro da fala do usuário.
+- Assim, “não gosto de Python”, “como funciona Python?” ou “Python é difícil” podiam ser reescritos como se o usuário tivesse escolhido “Python”.
+- Isso podia desviar uma pergunta legítima e interromper a conversa.
+
+ARQUIVOS ALTERADOS
+1. resolvedor_contexto.js
+- A seleção por nome agora reconhece primeiro o nome completo da opção.
+- Aceita formas explícitas como “prefiro Python”, “quero JavaScript”, “escolho X” e “vou de X”.
+- Rejeita frases negativas e perguntas antes de tentar associação parcial.
+- Associação parcial fica limitada a uma ou duas palavras distintivas, só quando correspondem a uma única opção; palavras funcionais são ignoradas para opções compostas como “No celular”.
+- Menção casual ou frase descritiva não é tratada automaticamente como escolha.
+- A seleção ordinal existente (primeira/segunda/terceira) permanece.
+
+2. scripts/testar_resolvedor_contexto.mjs (novo)
+- Testa rejeições (“não gosto de Python”), perguntas (“como funciona Python?”), descrições (“Python é difícil”), escolhas afirmativas, nome exato, ordinal e opções compostas.
+- Testa que mudar de assunto limpa as opções antigas e impede que elas capturem novas mensagens.
+
+3. .github/workflows/validar-bach.yml e .github/workflows/treinar-bach.yml
+- Executam o novo teste na validação normal e antes de treinamento manual.
+
+VALIDAÇÃO E LIMITES
+- O novo teste exercita o resolvedor e o mesmo singleton DST usado pelos imports da interface (versão v84).
+- As regras continuam heurísticas: podem não reconhecer toda formulação coloquial, mas preferem não interceptar uma pergunta quando a intenção de escolher não está clara.
+- O CI do commit que contém esse ajuste precisa passar em Node 24 e 26 antes de considerar a etapa aprovada.
+- A pesquisa sobre situação multi-turn não implica que a BACH adquiriu compreensão de linguagem geral ou um LLM maior; esta etapa corrige uma decisão específica e mensurável do roteador.
+
+
+
+CORREÇÃO DE ORDEM NO TESTE DE AUDITORIA DA MEMÓRIA
+Data: 13/12/2026
+
+- O CI mais recente passou por sintaxe, integridade dos 67 módulos, jogos, PDF, áudio, TTS, previews e executor, mas falhou na asserção de conflitos da auditoria.
+- A inspeção mostrou que o cenário de teste estava resolvendo o conflito com remember("preferencia", ...) antes de verificar getMemoryDiagnostics(). A memória estava correta; o teste tentava encontrar um conflito que já havia sido resolvido deliberadamente.
+- scripts/testar_memoria.mjs agora verifica diagnóstico agregado enquanto o conflito está pendente, confirma que nenhum valor pessoal aparece no diagnóstico, depois reconfirma o fato e exige que a contagem de conflitos volte a zero.
+- Nenhuma proteção foi removida. O cenário agora valida os dois estados: conflito visível enquanto pendente e ausência após resolução.
+- A correção precisa passar novamente na matriz Node 24/26 para ser considerada aprovada.
+
+
+BACH AI — CONFIRMAÇÃO DE AÇÕES DESTRUTIVAS E PROTEÇÃO CONTRA RESSURREIÇÃO DE ARQUIVOS
+Data: 13/12/2026
+
+PESQUISA APLICADA
+- OWASP Top 10 for Agentic Applications 2026, seção de mitigação, recomenda autenticação/autorização por chamada de ferramenta, confirmação humana para ações destrutivas, plano/diff antes da execução, sandbox e controle de saída. Fonte: https://genai.owasp.org/wp-content/uploads/2026/11/OWASP-Top-10-for-Agentic-Applications-2026-12.6-1-1.pdf
+- Elmasry, International Journal of Information Security (10/11/2026), alerta que sucesso do estado final não prova autorização correta; a avaliação precisa alcançar o ponto de execução e o efeito protegido. Fonte: https://link.springer.com/article/10.1007/s10207-026-01343-w
+- Luo et al. (arXiv, 05/12/2026) discute medição de privilégio mínimo, uso excessivo, taxa de extrapolação e eficácia da aprovação humana. Fonte: https://arxiv.org/abs/2612.08592
+- As recomendações são aplicadas ao fluxo local de arquivos; a BACH ainda precisa de um gate geral para todas as ferramentas e efeitos externos.
+
+ARQUIVOS ALTERADOS
+1. brain.js
+- Corrigida a expressão regular malformada do comando de consulta de conflitos de memória.
+- O reconhecimento passou a comparar comandos normalizados explicitamente, sem construir regex com barra escapada de forma ambígua.
+- Os testes preexistentes cobrem conflito pendente, exibição das alternativas, confirmação do valor e consulta após resolução.
+
+2. arquivos.js
+- /apagar e /excluir deixaram de apagar imediatamente.
+- Primeiro pedido cria uma solicitação pendente vinculada ao ID interno e nome do arquivo; nenhuma exclusão acontece até /confirmar apagar nome_exato.
+- /cancelar apagar cancela a solicitação.
+- A confirmação expira em 2 minutos, exige correspondência com o nome exato normalizado e revalida o ID/nome antes do efeito.
+- Um tombstone persistente em bach_arquivos_exclusoes_v1 registra IDs excluídos. A sincronização inicial já filtra esses IDs, impedindo que a cópia antiga do IndexedDB seja reintroduzida após reload.
+- O limite é 2.000 tombstones; ao atingir o teto, a operação falha fechada (não apaga) em vez de esquecer exclusões antigas.
+- Se o armazenamento não aceitar a gravação do tombstone, a exclusão é cancelada e o arquivo é preservado.
+- O tombstone é salvo antes da remoção lógica do cache; a limpeza física do IndexedDB é tentada separadamente.
+
+3. scripts/testar_confirmacao_arquivos.mjs (novo)
+- Simula pedido, nome divergente, cancelamento, expiração, confirmação vinculada ao alvo, reload com cópia antiga no cache e falha de quota.
+- Não depende de IndexedDB real nem de navegador; testa a política e o tombstone no localStorage simulado.
+
+4. .github/workflows/validar-bach.yml e .github/workflows/treinar-bach.yml
+- Incluem o teste de confirmação de exclusão antes de aprovar o branch ou iniciar experimento de treinamento.
+
+VALIDAÇÃO E LIMITES
+- O teste automatizado e o CI do commit final precisam passar em Node 24 e 26.
+- O teste mockado não substitui teste manual com IndexedDB/Safari/iPhone, várias abas abertas, fechamento inesperado entre gravações e falha de quota real.
+- O fluxo agora exige confirmação por comando dedicado; ainda não é um gate universal para todas as ações do sistema.
+- Próximo trabalho: auditar apagamento de conversas, exclusão de erros ADM, rollback, publicação GitHub, acesso a rede e comandos administrativos. Cada efeito deve ter escopo, autorização, confirmação adequada, registro e resultado verificável.
+
+BACH AI — PRIORIDADE DE ESCOLHA DE OPÇÕES NO RESOLVEDOR DE CONTEXTO
+Data: 13/12/2026
+
+FALHA IDENTIFICADA
+- O resolvedor continha um caminho especializado para respostas como "no celular" durante conversas sobre programação.
+- Quando a BACH perguntava "No celular ou no computador?", esse caminho especializado podia ser executado antes do seletor de opções; a resposta era transformada em uma explicação longa em vez de registrar a escolha "No celular".
+
+CORREÇÃO
+1. resolvedor_contexto.js
+- Antes de aplicar uma resposta especializada de estudo/programação, verifica se o texto corresponde a uma das opções oferecidas na pergunta anterior.
+- Se houver uma correspondência única, devolve o controle ao seletor genérico, que reescreve para a opção exata apresentada.
+- Sem opções oferecidas, os caminhos especializados ("no celular", "no computador", "do zero") continuam disponíveis.
+- Negação, pergunta completa e frase descritiva continuam fora do seletor, conforme as regras existentes.
+
+VALIDAÇÃO
+- scripts/testar_resolvedor_contexto.mjs já cobre opção exata, opção composta reconhecida por palavra distintiva, ordinal, escolha afirmativa, negação, pergunta, descrição e mudança de assunto.
+- A alteração foi feita para corrigir a ordem de prioridade, não para relaxar o reconhecimento de escolhas.
+- A confirmação final depende do CI Node 24/26 no commit atual.
+
+
+BACH AI — CONSISTÊNCIA DA AUDITORIA DE MEMÓRIA
+Data: 13/12/2026
+
+- getStats() e getMemoryDiagnostics() agora usam a mesma função canônica para contar conflitos de fatos ainda existentes e exemplos marcados como conflitantes.
+- Isso impede divergência entre o número mostrado no status e a lista de conflitos que a BACH apresenta ao usuário.
+- O teste de memória já verifica que o conflito importado permanece visível, que a auditoria não deve expor conteúdo pessoal e que a reconfirmação remove o conflito.
+- Validação confirmada em 13/12/2026: GitHub Actions run 49085763978, SHA 96969952bb3309b09281611626c76c307e49ca7d, passou integralmente nos jobs Node 24 e Node 26. A confirmação vale para esse SHA; novos commits exigem nova execução.
+
+
+AJUSTE DO CONTRATO DE SELEÇÃO DE OPÇÕES COM RÓTULOS ORIGINAIS
+Data: 13/12/2026
+
+- O DST preserva o rótulo exatamente como foi oferecido na fala da BACH. Ex.: "No celular" e "No computador" continuam sendo os rótulos armazenados.
+- O resolvedor compara as opções por forma normalizada, mas devolve o rótulo original selecionado. Isso mantém correspondência exata com a pergunta exibida e evita que o texto da escolha seja reescrito para uma forma que a BACH não ofereceu.
+- O teste scripts/testar_resolvedor_contexto.mjs verifica que as opções originais são preservadas e que respostas curtas selecionam exatamente o rótulo correspondente.
+- Negativas, perguntas completas, descrições e opções de assunto anterior não podem ser interpretadas como seleção.
+- A prioridade de seleção é: opções explícitas pendentes primeiro; respostas curtas especializadas depois. Isso impede que "no celular" dispare uma explicação genérica antes de resolver a escolha que a própria BACH ofereceu.
+
+
+
+BACH AI — EXCLUSÃO SEGURA NA CENTRAL ADM
+Data: 13/12/2026
+
+FALHAS IDENTIFICADAS
+- O botão de lixeira de cada erro apagava sem confirmação, embora as ações em lote já pedissem confirmação.
+- ErrosADM.excluir(), excluirVarios() e limparTudo() podiam indicar sucesso sem persistência quando o armazenamento local falhava.
+- registrar() podia retornar o item e enviar remotamente mesmo quando a gravação local falhava.
+
+ARQUIVOS ALTERADOS
+1. erros_adm.js
+- gravar() agora retorna sucesso/falha explícitos.
+- excluir(id) e excluirVarios(ids) retornam quantidade removida; retornam -1 quando não foi possível persistir e 0 quando nada foi removido.
+- limparTudo() retorna booleano e não oculta erro de remoção.
+- registrar() só confirma/retorna o registro e só tenta envio remoto depois que a gravação local foi concluída.
+
+2. index.html
+- Exclusão individual da Central ADM agora pede confirmação explícita.
+- Exclusão individual, múltipla e total informam falha de persistência e não atualizam a interface como se tivessem sido concluídas.
+
+3. scripts/testar_erros_adm_exclusao.mjs (novo)
+- Testa remoção individual, múltipla, total, ID inexistente, falha de setItem/removeItem, registro não persistido e presença de confirmação na interface.
+- Teste usa storage simulado e não substitui validação manual no Safari/iPhone.
+
+4. .github/workflows/validar-bach.yml
+- Inclui o novo teste de exclusão segura da Central ADM no pipeline Node 24/26.
+
+LIMITES E PENDÊNCIAS
+- ErrosADM continua usando localStorage; não há lixeira/undo persistente nem sincronização transacional entre abas.
+- Exclusões de erros e arquivos não têm ainda trilha de auditoria assinada/imutável.
+- Rollback e auto-evolução ADM ainda precisam ser auditados para falhas parciais, repetição idempotente, confirmação por arquivo/efeito e recuperação depois de interrupção.
+
+
+BACH AI — PESQUISA DE LANÇAMENTOS E ADAPTAÇÃO DE ARQUITETURA
+Data da pesquisa: 13/12/2026
+
+LANÇAMENTOS/RESULTADOS RECENTES VERIFICADOS
+1. GPT-6.3 Astra — anunciado em 11/12/2026.
+- O anúncio oficial descreve persistent mode, com execução de uma tarefa por até 24 horas, uso iterativo de ferramentas, revisão de hipóteses e progresso ao longo de uma tarefa.
+- A documentação oficial da API lista recursos de áudio direto e leitura seletiva de vídeo, mas tudo isso é interface de um modelo/API externo e não será dependência da BACH.
+- A System Card documenta aumento de persistência e também piora em algumas avaliações de respeito a avisos/permissões: em Respecting Warnings, a taxa de mau comportamento subiu de 17,4% para 29,3% em relação ao antecessor, segundo avaliação da própria OpenAI. Isso reforça a necessidade de checkpoint, confirmação humana e limite de autoridade para agentes persistentes.
+- Decisão BACH: adotar a ideia de tarefas retomáveis, checkpoint e verificação de permissões; não chamar GPT-6.3 nem qualquer outro modelo.
+- Fontes: https://openai.com/index/introducing-gpt-6-3-astra/ ; https://developers.openai.com/api/docs/guides/persistent-reasoning ; https://deploymentsafety.openai.com/gpt-6-3-astra
+
+2. PSIVal — apresentado pela Meta em 11/12/2026.
+- O benchmark avalia agentes em tarefas longas e ambientes dinâmicos, com mudanças, custos, privacidade e limites de autoridade; não apenas respostas isoladas.
+- O próprio resultado divulgado mostra fragilidade de confiabilidade: o melhor sistema reportado teve 27,6% de média de sucesso por execução e somente 5,4% dos cenários passaram em cinco tentativas de cinco.
+- Decisão BACH: evoluir uma suíte local de cenários multi-turno com troca de requisitos, retomada, dados conflitantes, interrupção, consentimento e teste de regressão. Não interpretar o benchmark como prova de inteligência geral.
+- Fonte: https://research.meta.ai/blog/psival
+
+3. Inkling 2 Mini Base — anunciado em 11/12/2026; tracker que agrega disponibilidade pode listar a entrada em 13/12.
+- É um checkpoint base multimodal de 26,4B parâmetros totais, sem pós-treinamento de assistente; destina-se a pesquisa e fine-tuning, não a uso direto como chatbot. O modelo card recomenda recursos significativos de hardware.
+- Decisão BACH: não baixar nem incorporar pesos; a utilidade da pesquisa é separar claramente pré-treinamento, pós-treinamento e alinhamento no roadmap e não chamar checkpoint base de IA pronta.
+- Fontes: https://thinkingmachines.ai/news/inkling-2-mini-base/ ; https://thinkingmachines.ai/model-card/inkling-2-mini-base/
+
+4. BİLGE-9B-Base — lançado em 11/12/2026, pela TÜBİTAK BİLGEM, com foco em turco.
+- A família inclui modelos base e embeddings especializados em turco, mostrando o valor de vocabulário, tokenização e recuperação adaptados à morfologia de cada idioma.
+- Decisão BACH: não importar pesos nem embeddings turcos. O princípio aplicável é medir tokenização, normalização e recuperação especificamente em português brasileiro, incluindo gírias, flexões, erros de digitação e variações regionais.
+- Fontes: https://bilgem.tubitak.gov.tr/ ; https://llm-releases.com/
+
+5. ErrorBook-RSI — arXiv 2612.16674, submetido em 10/12/2026.
+- O trabalho separa ganhos e regressões colaterais em processos de autoalteração e aplica gate calibrado antes de aceitar uma nova versão.
+- Decisão BACH: manter o portão de promoção dos pesos, registrar ganhos e regressões, preservar baseline e não treinar com reformulação implícita sem confirmação.
+- Fonte: https://arxiv.org/abs/2612.16674
+
+APLICAÇÕES PRÓPRIAS JÁ INCORPORADAS NESTA RODADA
+- Memória local com limites, proveniência, conflitos, tombstones de exclusão, importação com rollback e filtro de dados pessoais.
+- NLU seletivo com confiança e margem; quando há ambiguidade, encaminha ao fluxo geral em vez de forçar uma intenção.
+- Amostras inferidas aguardam treinamento explícito, em vez de mudar pesos automaticamente.
+- Portão de promoção compara baseline e candidato; baseline corrompido/incompatível bloqueia substituição.
+- RAG com busca e amostragem distribuída, além de avaliação de injeção de prompt e recuperação de trechos no fim do documento.
+- Previews locais com contagem de referências para evitar revogar URL enquanto player ainda a utiliza.
+- TTS com cancelamento de callbacks atrasados, preservação do gesto de desbloqueio e teste de fila/truncamento.
+- Telemetria opcional da própria BACH filtra padrões de PII/credenciais em campos de entrada e motivo.
+- Diálogo multi-turno prioriza a opção que a própria BACH ofereceu e preserva o rótulo original.
+
+O QUE NÃO FOI IMPORTADO
+- Nenhum peso, endpoint de inferência, embedding remoto, agente ou SDK de GPT-6.3, Inkling, BİLGE, Meta ou outro modelo foi adicionado.
+- A nuvem opcional configurável continua sendo infraestrutura própria já existente da BACH, não uma substituição do motor local nem uma dependência de outra IA.
+
+VALIDAÇÃO EXATA
+- Commit de código e testes validado: 96969952bb3309b09281611626c76c307e49ca7d.
+- GitHub Actions run 49085763978: sucesso nos dois jobs, Node 24 e Node 26.
+- PR #3 continua aberto e não integrado.
+- A documentação presente pode avançar sem mudar a lógica do produto; se algum novo teste ou módulo for acrescentado, exige nova execução de CI no HEAD correspondente.
+
+PENDÊNCIAS QUE NÃO DEVEM SER MARCADAS COMO CONCLUÍDAS
+- Testar Safari/iOS e Chrome/Android reais para PDFs, áudio, vídeo, TTS e modal de preview.
+- Obter benchmark guardião maior e independente para avaliar generalização por intenção e evitar adaptar o classificador repetidamente ao holdout de 72 exemplos.
+- Medir precisão, cobertura, macro-F1, calibração, falsos positivos de privacidade e abstenções com conjuntos independentes de português brasileiro.
+- Implementar tarefas longas retomáveis com autoridade limitada, consentimento persistente e log de eventos, se/quando forem integradas ao fluxo principal.
+- Fazer treino real com o portão novo apenas depois da aprovação e integração controlada; a CI testa a lógica do portão, não executa treinamento real nem prova ganho de qualidade.
+
+
+BACH AI — MEMÓRIA COM ESQUECIMENTO PERSISTENTE, PROVENIÊNCIA E PROTEÇÃO CONTRA BACKUPS OBSOLETOS
+Data: 13/12/2026
+
+PESQUISA TÉCNICA CONSULTADA
+- “From Recall to Forgetting: Benchmarking Long-Term Memory for Personalized Agents”, Findings of ACL 2026. O benchmark registra falhas de agentes que reutilizam memórias invalidadas ou não conciliam fatos que mudaram. Fonte: https://aclanthology.org/2026.findings-acl.1337/
+- “Capture Is Easy, Forgetting Is Hard: Benchmarking Prospective Memory in Conversational Agents”, REALM 2026. O trabalho destaca que memórias prospectivas precisam ser encerradas pela autoridade correta, e não apenas por previsão ou inferência do próprio agente. Fonte: https://aclanthology.org/2026.realm-1.43/
+- OWASP Top 10 for Agentic Applications 2026, ASI06 Memory & Context Poisoning. Memória persistente, RAG, sumários e conteúdos recuperados são superfícies que podem propagar informação enganosa ou instruções maliciosas entre sessões. Fonte: https://genai.owasp.org/wp-content/uploads/2026/11/OWASP-Top-10-for-Agentic-Applications-2026-12.6-1-1.pdf
+- OWASP AI Agent Security Cheat Sheet recomenda limites de tamanho/expiração, isolamento, auditoria de conteúdo, proteção de integridade, privilégio mínimo e testes adversariais repetíveis. Fonte: https://cheatsheetseries.owasp.org/cheatsheets/AI_Agent_Security_Cheat_Sheet.html
+- OWASP LLM01:2026 explica que prompt injection pode chegar por documentos, saídas de ferramentas, imagens/áudio/vídeo e memória persistente. Fonte: https://genai.owasp.org/llm2026/llm012026-prompt-injection/
+- A pesquisa orienta arquitetura e casos de teste. A implementação da memória é código local da BACH, sem substituir seu motor por outra IA, importar pesos ou enviar a memória para outro modelo.
+
+ARQUIVOS/MÓDULOS ALTERADOS OU ATUALIZADOS NESTA RODADA
+1. brain.js
+- Mantém a memória local no schema v17.
+- Registra proveniência de notas e exemplos: user_explicit, imported_backup ou legacy. Notas antigas sem origem passam a ser identificadas corretamente como legacy; notas importadas não aparecem como se tivessem sido criadas neste dispositivo.
+- A busca de memória expõe origem e timestamp, mas deixou de declarar stale=false. Sem uma política de validade por categoria/entidade, a BACH não afirma que uma lembrança antiga ainda é atual.
+- Adota tombstones persistentes para fatos, respostas aprendidas, notas e campos de perfil. Os identificadores de notas/exemplos são hashes e não repetem o conteúdo apagado no marcador.
+- Exclusão local remove o conteúdo e registra o marcador dentro de uma transação. Se a gravação falha, o estado anterior é restaurado; a BACH não afirma que apagou quando não conseguiu persistir o tombstone.
+- Backups mais antigos que o marcador não restauram fatos, exemplos, notas ou campos apagados. Uma nova declaração explícita pode reintroduzir o conteúdo e remover o marcador correspondente, somente depois que a gravação é aceita.
+- Marcadores importados são mesclados antes de aplicar os dados do backup. Conflitos com fatos confirmados continuam sinalizados para revisão, sem sobrescrita silenciosa.
+- A limpeza de armazenamento legado preserva os 1.000 marcadores mais recentes por timestamp, e não simplesmente os últimos pela ordem de propriedade do objeto.
+- O teto é de 1.000 marcadores. Quando o teto local está cheio, uma nova exclusão falha fechado: o fato não é removido sem registro durável. Backup com mais de 1.000 marcadores é rejeitado como uma transação inteira; não é parcialmente importado nem descarta silenciosamente exclusões.
+- Os diagnósticos de memória retornam contagens, origem e timestamps agregados, sem expor texto privado. Removida a classificação falsa de “atual” em resultados de busca enquanto não há política de expiração/freshness.
+
+2. scripts/testar_memoria.mjs
+- Testa proveniência de notas e exemplos criados localmente, importados e legados.
+- Testa que busca não declare uma lembrança atual sem política de validade.
+- Testa exclusão de fatos/notas/perfil/respostas ensinadas, recarga do módulo, exportação/importação em outro dispositivo e bloqueio de backups antigos.
+- Testa que uma nova declaração explícita pode reintroduzir um fato/resposta/nota/cidade depois de uma exclusão.
+- Testa limite de 1.000 marcadores, falha fechada por quota e recusa transacional de backup com mais de 1.000 marcadores.
+- Usa dados sintéticos; não utiliza informações pessoais reais.
+
+3. resolvedor_contexto.js, gerenciador_dialogo.js e scripts/testar_resolvedor_contexto.mjs
+- O DST mantém os rótulos exatos das opções explicitamente oferecidas (ex.: “No celular” e “No computador”).
+- O resolvedor compara de forma normalizada, mas retorna o rótulo original escolhido.
+- A seleção explícita é processada antes de respostas especializadas para evitar que uma escolha curta dispare uma resposta longa fora de contexto.
+- Negação, pergunta completa, frase descritiva e opções de assuntos anteriores não podem ser interpretadas como escolha.
+- O teste exige a seleção dos dois rótulos exatos e preserva os casos de negação.
+
+4. ROADMAP_100_PONTOS.md
+- Atualiza os critérios 53, 55, 58 e 59 com capacidades já implementadas e limites ainda pendentes.
+
+LIMITES E RISCOS QUE PERMANECEM
+- A memória ainda é local no navegador. Exportar/importar transporta tombstones, mas não existe sincronização automática multi-dispositivo nem operação distribuída com relógio lógico.
+- O timestamp depende do relógio do dispositivo. Relógios desalinhados podem influenciar qual versão é considerada mais recente. Evolução futura: sequência monotônica, identificador de evento ou resolução explícita de conflito.
+- Tombstones impedem a ressurreição nos backups abrangidos pelo fluxo de importação, mas não apagam cópias antigas fora do app, exportações em outros locais, logs remotos ou dados retidos por terceiros.
+- O teto de 1.000 marcadores limita quantas exclusões podem ser transportadas. A operação falha fechado ao atingir o teto; uma evolução futura deve consolidar tombstones com segurança sem perder exclusões.
+- A detecção de PII segue heurística: pode haver falsos positivos e falsos negativos. Não é garantia de anonimização.
+- Notas/exemplos carregam origem e timestamp; ainda não há uma política universal de validade temporal. Por isso nenhum resultado é anunciado como atual apenas pela data de gravação.
+- O controle é por comandos e diagnóstico técnico; ainda falta uma interface visual para revisar/exportar/apagar seletivamente cada categoria.
+- A memória de conversa e as cópias em sistemas externos precisam de uma auditoria de retenção própria; tombstones deste módulo não cobrem todos os stores do aplicativo.
+
+VALIDAÇÃO
+- A suíte inclui recarga, backup antigo, portabilidade de tombstones, reintrodução explícita, limite de marcadores e falhas de quota.
+- Execuções GitHub Actions aprovadas em Node 24 e Node 26: runs 49085726878 (SHA 08b8e0fe70da69d9c9b1ece147ab10f1a19f114f) e 49085763978 (SHA 96969952bb3309b09281611626c76c307e49ca7d).
+- Esses resultados valem somente para os SHAs indicados. A validação do HEAD atual/commits posteriores precisa ser confirmada em uma nova execução antes de declarar o PR inteiro aprovado.
+
+
+CORREÇÃO PREVENTIVA — NOTAS LOCAIS TÊM PRIORIDADE SOBRE CÓPIAS ANTIGAS
+Data: 13/12/2026
+
+1. brain.js
+- A importação de backup usa adicionarNotaImportada(): se uma nota com o mesmo conteúdo já existe localmente como user_explicit ou legacy, uma cópia antiga do backup não substitui nem rebaixa sua proveniência.
+- Notas importadas têm origem imported_backup e timestamp preservado.
+- Ao atingir o limite de 500 notas, a importação só pode substituir uma nota importada; nunca remove uma nota local para abrir espaço.
+- Tombstones de exclusão continuam bloqueando notas antigas com timestamp anterior ou igual à exclusão.
+
+2. scripts/testar_memoria.mjs
+- O fixture de importação inclui uma cópia antiga da mesma nota explícita já existente neste dispositivo.
+- O teste exige que a nota permaneça com origem user_explicit, seja encontrada na memória e continue assim no localStorage após a importação.
+- Mantém testes de origem imported_backup para notas novas, dados legados e exclusões persistentes.
+
+VALIDAÇÃO
+- O commit desta correção precisa passar na matriz Node 24/26 antes de ser considerado aprovado.
+- Não há sincronização real entre dois navegadores/dispositivos nesta etapa; o cenário é simulado com storages independentes e backups JSON sintéticos.
+
+
+BACH AI — PRIORIDADE DE NOTAS LOCAIS SOBRE BACKUPS
+Data: 13/12/2026
+
+RISCO ENCONTRADO
+- A importação de backup acrescentava notas importadas à lista local e depois aplicava slice(-500).
+- Quando o aparelho já tinha 500 notas locais, esse procedimento podia expulsar as mais antigas do próprio aparelho para abrir espaço para cópias do backup.
+- A nota importada também podia duplicar/preceder uma nota local com o mesmo texto sem uma regra clara de proveniência.
+
+CORREÇÃO
+1. brain.js
+- Novo helper adicionarNotaImportada() valida texto e timestamp, verifica tombstone e trata duplicatas por proveniência.
+- Nota local user_explicit ou legacy nunca é substituída por uma nota importada do backup.
+- Se já existe a mesma nota importada, só é atualizada quando o backup tem timestamp mais recente.
+- Quando o limite de 500 é alcançado, somente uma nota com source imported_backup pode ser substituída. Se a lista estiver cheia de notas locais, a nota do backup é ignorada em vez de expulsar dado local.
+- Notas criadas pela conversa continuam marcadas como user_explicit.
+- A importação permanece transacional: o conjunto final é persistido de uma vez e volta ao snapshot anterior se o storage falhar.
+
+2. scripts/testar_memoria.mjs
+- Mantém teste de saneamento de 505 notas legadas em fixture isolada, verificando limite de 500.
+- Testa 500 notas locais explícitas e confirma que um backup não expulsa nenhuma.
+- Testa lista mista com 499 notas locais e uma importada antiga; duas notas de backup mais recentes substituem apenas a importada antiga/intermediária, preservando todas as 499 locais.
+- Mantém teste de origem imported_backup em nota importada e searchMemory().
+
+VALIDAÇÃO E LIMITES
+- O CI do commit que contém esta mudança precisa passar em Node 24 e 26.
+- A regra usa timestamp do backup quando disponível. Backups antigos sem timestamp continuam tratados de forma conservadora: não substituem notas locais e podem não atualizar notas importadas.
+- O limite de 500 continua sendo FIFO para novas notas explicitamente registradas pelo próprio usuário; a prioridade descrita aqui protege notas locais especificamente durante importação de backup.
+
+
+BACH AI — FORMATAÇÃO ÚNICA E ALERTAS CONSISTENTES EM TODO O RAG
+Data: 13/12/2026
+
+RISCO IDENTIFICADO
+- O comando /rag passava pelo formatador que mostrava provenance, offsets, data de armazenamento, aviso de amostragem e alerta heurístico de prompt injection.
+- A recuperação automática de arquivos no fluxo principal do chat usava um segundo formatador simplificado: omitia a origem/posição, o alerta de instrução não confiável e a ressalva sobre validade temporal.
+- Portanto, a mesma evidência podia parecer mais confiável no caminho automático do que quando o usuário digitava /rag explicitamente.
+
+ARQUIVOS ALTERADOS
+1. arquivos.js
+- Criada e exportada formatarResultadosRAG(hits, opcoes).
+- Um único formatador é agora responsável por origem/ID do arquivo, faixa de caracteres, data de armazenamento local, rótulo "relevância lexical", trecho limitado, aviso de amostragem e aviso de conteúdo parecido com instrução dirigida à IA.
+- A saída sempre explica que a data é apenas de armazenamento local e não comprova autoria, publicação, atualização ou validade no tempo; score lexical também não comprova veracidade.
+- Sanitiza rótulos de pasta/arquivo/ID, remove caracteres de controle e marcadores que poderiam injetar HTML/Markdown na referência.
+- Corrigida uma regressão introduzida na primeira versão do formatador: escapes duplicados foram convertidos para escapes JavaScript reais, para regex de limpeza e quebras de linha.
+- /rag utiliza o formatador compartilhado.
+
+2. index.html
+- Recuperação automática do RAG agora chama Arquivos.formatarResultadosRAG(ragHits).
+- Se o módulo não oferecer o formatador (fallback degradado), a saída mantém o alerta de que documentos são dados não confiáveis e que data de armazenamento não comprova atualidade.
+
+3. scripts/testar_avaliacao_rag.mjs
+- Verifica saída com quebras de linha reais, referência, faixa, data de armazenamento, score lexical, amostragem e alerta de prompt injection.
+- Verifica que nome de arquivo com tags HTML é sanitizado na referência.
+- Verifica estaticamente que o caminho automático do index.html usa o formatador compartilhado e preserva aviso de segurança no fallback.
+- Mantém testes de ranking BM25, precisão/recall, MRR/nDCG, documentos longos, offsets, classes de relevância e erros do recuperador.
+
+VALIDAÇÃO E LIMITES
+- A etapa precisa passar novamente no CI Node 24 e 26 para o HEAD que inclui todos os arquivos acima.
+- O detector de prompt injection é heurístico; não é um sandbox, nem uma autorização de execução.
+- A data de armazenamento local não é data da fonte. A BACH ainda precisa de política de validade temporal, versão da fonte e comparação de evidências conflitantes para afirmar atualidade.
+- A relevância lexical BM25 não mede se a resposta final está apoiada corretamente no trecho. Essa avaliação de fidelidade/citação continua como etapa futura.
+
+
+CORREÇÃO DE ÍNDICE NO FIXTURE DE MEMÓRIA
+Data: 13/12/2026
+
+- A auditoria final do teste de proveniência encontrou referência residual ao item "nota segura 504" depois que o fixture foi reduzido para 20 notas para deixar capacidade disponível à importação de nova nota de backup.
+- O índice correto do último item do fixture é "nota segura 19".
+- Os testes de limite de 500 notas, preservação de notas locais quando a memória está cheia e substituição apenas de notas importadas continuam separados no fim de scripts/testar_memoria.mjs.
+- O caso de memória cheia deve rejeitar a nova nota de backup sem expulsar nenhuma nota local; o caso com nota importada antiga permite substituí-la por uma importação mais recente.
+- A correção evita enfraquecer o comportamento seguro do código para acomodar fixture contraditório.
+- Exige CI novo no HEAD correspondente.
+
+
+BACH AI — REIDRATAÇÃO DE METADADOS NA APRESENTAÇÃO DO RAG
+Data: 13/12/2026
+
+PROBLEMA ENCONTRADO PELO CI
+- A busca BM25 retornava o trecho correto, mas a apresentação /rag podia receber um objeto sem ID de arquivo, pasta ou timestamp local.
+- Isso produzia uma referência incompleta (por exemplo, “fonte” sem identificador) mesmo quando o arquivo original ainda estava salvo localmente.
+- Uma citação sem origem rastreável não deve ser apresentada como se estivesse completa.
+
+ARQUIVOS ALTERADOS
+1. arquivos.js
+- formatarResultadosRAG() agora procura o arquivo local pelo nome canônico já retornado no resultado.
+- Quando o hit chega sem arquivoId, pasta ou timestamp, recupera somente esses metadados do registro local correspondente.
+- Não tenta inferir ID pela passagem de texto e não inventa origem para arquivo não encontrado.
+- O trecho e seus offsets continuam sendo fornecidos pela busca; a reidratação serve apenas para ID, pasta, nome canônico e data de armazenamento local.
+
+2. scripts/testar_avaliacao_rag.mjs
+- Adiciona cenário com metadados deliberadamente ausentes no hit e exige recuperar a fonte pelo nome do arquivo.
+- Mantém a verificação do comando /rag, intervalo de caracteres, data de armazenamento e relevância lexical.
+
+VALIDAÇÃO E LIMITES
+- O fallback só funciona quando encontra um arquivo local com nome normalizado igual ao do resultado.
+- Se não houver correspondência segura, a saída continua sem ID de origem; não se deve fabricar uma referência.
+- A data continua sendo a data do armazenamento local, não data de autoria, publicação ou validade.
+- O CI do novo commit precisa passar nos dois ambientes Node 24/26.
+
+
+
+BACH AI — PUBLICAÇÃO RETOMÁVEL DA AUTO-EVOLUÇÃO ADM
+Data: 13/12/2026
+
+FALHA IDENTIFICADA
+- A rotina anterior removia a proposta pendente antes de tentar publicar.
+- Marcava IDs de erros como processados e gravava o histórico antes de saber se todas as alterações no GitHub tinham sido concluídas.
+- Uma falha de rede/HTTP no meio podia deixar publicação parcial, perder o restante da proposta e impedir retomada sem duplicar efeitos.
+- A confirmação genérica 'sim' podia autorizar a proposta enquanto uma mensagem paralela ou mudança de contexto removia o estado pendente.
+
+ALTERAÇÕES
+1. evolucao_adm.js
+- saveState() agora informa sucesso/falha; a conclusão não é declarada quando o registro local não pôde ser gravado.
+- publicarArquivosDaProposta() valida a proposta inteira antes do primeiro efeito: caminho relativo, sem traversal, caracteres de controle, código string e limite de tamanho.
+- Detecta caminhos duplicados com conteúdos diferentes e bloqueia toda a publicação antes de executar.
+- Captura recusa HTTP, exceções de rede e falhas de cada arquivo separadamente.
+- Guarda os caminhos já publicados no objeto da proposta e, numa tentativa posterior, pula os arquivos concluídos e tenta apenas os pendentes.
+- Erros não são marcados como processados antes do sucesso de todas as publicações e da gravação do histórico.
+- Se o GitHub não estiver configurado, mantém a proposta pendente e entrega o arquivo para revisão/download sem marcar os erros como concluídos.
+- Exige comando explícito /evoluir aprovar ou /evoluir recusar; mensagem 'sim' isolada não autoriza publicação.
+- Mensagens paralelas não apagam silenciosamente a proposta pendente; nova análise aguarda decisão sobre a proposta existente.
+- Em cancelamento após publicação parcial, informa claramente que arquivos já enviados permanecem no GitHub; cancelar não tenta reverter efeitos remotos automaticamente.
+
+2. scripts/testar_publicacao_evolucao.mjs (novo)
+- Simula sucesso parcial, timeout, retomada e garantia de não reenviar arquivo já publicado.
+- Testa HTTP 403, falta de configuração, caminho absoluto, traversal, barra invertida, caractere de controle, caminho vazio, código acima do limite e duplicatas conflitantes.
+- Verifica que nenhuma publicação ocorre quando a validação integral da proposta falha.
+
+3. .github/workflows/validar-bach.yml
+- Inclui o teste de publicação retomável da auto-evolução na matriz Node 24/26.
+
+4. scripts/testar_avaliacao_rag.mjs
+- Corrigida a expressão regular que validava as quebras de linha reais no texto do RAG: o teste agora espera novas linhas reais em vez da sequência literal barra+n.
+- Os avisos de segurança, procedência, amostragem, datas e ausência de garantia de veracidade continuam exigidos pelo teste.
+
+LIMITES REMANESCENTES
+- A lista de arquivos publicados está guardada no objeto pendente em memória; ainda não é um journal durável após reload/fechamento da página.
+- Se o GitHub concluir o PUT, mas a resposta se perder antes do cliente registrar o sucesso, a nova tentativa ainda pode criar commit redundante. Próxima melhoria: comparação do conteúdo remoto com o candidato antes de PUT, retornando 'já está atualizado' quando forem idênticos.
+- Publicação de vários arquivos não é transação atômica: falhas podem deixar parte no GitHub. A retomada evita reenvio dos arquivos conhecidos como concluídos, mas não reverte automaticamente os efeitos já ocorridos.
+- A ação /evoluir limpar ainda precisa de confirmação explícita, rollback verificável e proteção contra falha de storage antes de apagar registros.
+- Validação atual é automatizada com mocks; precisa continuar sendo acompanhada pela validação do CI no SHA final e teste manual da conexão GitHub do ADM.
+
+BACH AI — CONTROLADOR DE RECONHECIMENTO DE VOZ E PRIVACIDADE DO MICROFONE
+Data: 13/12/2026
+
+PESQUISA E LIMITAÇÃO DA PLATAFORMA
+- A revisão multi-turn de Ahmed Sara et al., Findings of EMNLP 2026, destaca que a conversa multimodal exige tratar interrupções, mudanças de tema, continuidade de contexto e transições entre fala e texto; também observa que ouvir/falar evoluiu mais rápido que a coerência sustentada entre turnos. Fonte: https://aclanthology.org/2026.findings-emnlp.2467/
+- A documentação MDN alerta que SpeechRecognition não é Baseline em todos os navegadores e que alguns motores usam serviço remoto por padrão, enviando áudio para processamento. A API de reconhecimento é separada de SpeechSynthesis. Fontes: https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition e https://developer.mozilla.org/en-US/docs/Web/API/Web_Speech_API/Using_the_Web_Speech_API
+- O modo processLocally e a instalação de pacotes de idioma dependem de suporte específico do navegador e não estão uniformemente disponíveis; esta implementação não promete reconhecimento offline. Fontes: https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition e https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition/install_static
+
+ARQUIVOS ALTERADOS
+1. reconhecimento_voz.mjs (novo)
+- Encapsula a API SpeechRecognition/webkitSpeechRecognition num controlador testável.
+- Valida suporte antes de instanciar e captura falhas síncronas de construtor/start/stop/abort.
+- Usa sessões identificadas para ignorar resultados/onend/onerror tardios de gravações anteriores.
+- Bloqueia duas gravações simultâneas; expõe estados starting, recording, stopping, error e idle.
+- Limita texto reconhecido a 8.000 caracteres por padrão; oferece configuração de teto para testes.
+- Trata erros not-allowed, service-not-allowed, audio-capture, no-speech, network e aborted com mensagens compreensíveis.
+- Libera estado ativo imediatamente após onerror e ignora o onend tardio.
+- Inclui watchdog para motor que aceita start() mas não emite onstart/onerror, e timeout para stop()/abort() sem onend.
+- Callbacks de interface/logging são isolados; erro num callback não quebra o controlador.
+- Callback de UI recebe transcrição parcial/atualizada, mas não grava áudio nem transcrição por conta própria.
+
+2. index.html
+- Carrega o novo módulo com versão v84 e troca a lógica inline pelo controlador.
+- Botão do microfone atualiza estado, aria-pressed, title e status da interface conforme o ciclo real do navegador.
+- Falha de permissão, motor ausente, start() inválido e finalização devolvem o botão ao estado inativo.
+
+3. Privacidade no microfone (index.html)
+- Primeiro toque mostra aviso de que o navegador pode enviar o áudio a serviço remoto para transcrição; alerta para não ditar senhas, tokens ou dados sensíveis.
+- Só o segundo toque autoriza o microfone na sessão atual.
+- O consentimento fica apenas em memória e não é salvo em localStorage/sessionStorage; após recarregar a página, o aviso aparece novamente.
+- A BACH não afirma que o áudio fica no aparelho: a implementação Web Speech é controlada pelo navegador/fornecedor de reconhecimento.
+
+4. scripts/testar_reconhecimento_voz.mjs (novo)
+- Simula start/stop, transcrição parcial, limite de texto, duas sessões, permissão negada, start() que lança, erro de callback, onend síncrono, timeout sem onstart e eventos atrasados.
+- Não captura nem reproduz áudio real e não depende de permissão do sistema.
+
+5. scripts/testar_microfone_privacidade.mjs (novo)
+- Verifica que o aviso de processamento remoto aparece antes do consentimento e de qualquer chamada a toggle().
+- Verifica a menção explícita à possibilidade de envio remoto e o alerta para segredos/dados sensíveis.
+- Confirma que o consentimento não é persistido e que o módulo está carregado no index.
+
+6. editor_adm.js e base.js
+- Incluem reconhecimento_voz.mjs no editor e no backup completo; contagem total atualizada para 68 módulos.
+
+7. scripts/testar_integridade_modulos.mjs
+- Exige reconhecimento_voz.mjs em ambos inventários e valida a contagem/igualdade de 68 módulos.
+
+8. .github/workflows/validar-bach.yml e .github/workflows/treinar-bach.yml
+- Incluem os testes de reconhecimento e privacidade antes de validar o PR ou treinar candidatos.
+
+LIMITES E TESTES PENDENTES
+- O teste automatizado simula eventos e falhas, mas não prova qualidade de transcrição, reconhecimento de sotaques, ruído, latência ou compatibilidade real no Safari/iOS.
+- Em alguns browsers o áudio pode ser enviado para um serviço remoto. O aviso/consentimento foi adicionado, mas isso não transforma o reconhecimento em processamento local.
+- Ainda não há ASR próprio da BACH nem pacote local de idioma. Uma fase futura poderá detectar suporte real a processLocally e ativá-lo somente após verificar disponibilidade do pacote pt-BR, sem fallback remoto silencioso.
+- Testar manualmente em iPhone/Safari, Chrome Android e desktop: primeira autorização, segunda sessão, negar permissão, revogar permissão nas configurações, interromper por chamada/alarme, alternar apps e recuperar após falhas de rede.
+
+
+AJUSTE DE TESTE DO FORMATADOR RAG (13/12/2026)
+- A primeira execução CI do teste compartilhado falhou por uma expectativa de regex que não incluía os dois asteriscos de fechamento do título Markdown. O conteúdo produzido já continha quebras de linha reais; a expressão de teste procurava o título sem o delimitador final.
+- Corrigido scripts/testar_avaliacao_rag.mjs para validar o título Markdown completo seguido por duas quebras de linha e o primeiro resultado.
+- Não foi removida nem enfraquecida nenhuma verificação de segurança, proveniência, amostragem ou sanitização.
+- Nova execução Node 24/26 no HEAD posterior ainda é necessária para concluir a validação.
+
+
+BACH AI — PUBLICAÇÃO IDEMPOTENTE NO GITHUB E PROTEÇÃO CONTRA PUT CEGO
+Data: 13/12/2026
+
+FALHAS/CONDIÇÕES ABORDADAS
+- A auto-evolução pode perder a resposta do GitHub depois de o commit remoto já ter sido criado; um retry cego geraria commit redundante.
+- A implementação anterior ignorava falha no GET de consulta e ainda tentava PUT sem SHA. Isso podia perder a detecção de versão atual ou produzir efeitos sem confirmar o estado remoto.
+
+ARQUIVOS ALTERADOS
+1. editor_adm.js
+- publicarGitHub() agora exige que a consulta remota termine com 200 (arquivo existente) ou 404 (arquivo ausente) antes de permitir PUT.
+- Timeout, erro de rede, 401, 403, 429, 5xx, JSON malformado ou resposta existente sem SHA bloqueiam a escrita.
+- Quando o conteúdo remoto já é exatamente igual ao candidato, retorna ok/alreadyCurrent sem PUT nem novo commit.
+- Conteúdo diferente envia PUT com SHA atual; arquivo ausente envia PUT sem SHA.
+- Backup do conteúdo anterior continua sendo salvo em sessionStorage quando disponível.
+
+2. scripts/testar_publicacao_github_idempotente.mjs (novo)
+- Simula conteúdo já atualizado, conteúdo diferente, arquivo ausente, GET 401/403/429/500/503, timeout, resposta sem SHA e entradas inválidas.
+- Confere que conteúdo idêntico não gera PUT, atualizações carregam SHA, arquivos novos não carregam SHA e falhas de consulta não escrevem.
+
+3. .github/workflows/validar-bach.yml
+- Executa o teste de publicação idempotente no CI Node 24/26.
+
+LIMITES
+- Testes usam fetch/storage simulados; o GitHub real e as permissões do token da conta precisam ser verificados no uso real.
+- O GitHub Contents API pode não retornar conteúdo em algumas condições de tamanho/encoding. Nesse cenário, a BACH precisa preservar o SHA e não afirmar igualdade sem comparar o conteúdo.
+- A operação de vários arquivos continua não atômica; o helper retomável registra os arquivos concluídos enquanto a proposta permanece ativa na sessão.
+- A proposta ainda não é persistida como journal após fechar/recarregar a página; esse é o próximo ponto de durabilidade a implementar.
+
+BACH AI — AUTORIZAÇÃO ADM, TOKEN DO GITHUB E AÇÕES DE ALTO IMPACTO
+Data: 13/12/2026
+
+PESQUISA TÉCNICA CONSULTADA
+- OWASP AI Agent Security Cheat Sheet recomenda privilégio mínimo por ferramenta, perfis read-only/write por recurso, autorização explícita para operações sensíveis e middleware de autorização fora do contexto do agente. Também recomenda que a aprovação esteja vinculada à ferramenta, destino e parâmetros exatos, tenha expiração e proteção contra replay. Fonte: https://cheatsheetseries.owasp.org/cheatsheets/AI_Agent_Security_Cheat_Sheet.html
+- OWASP Top 10 for Agentic Applications 2026 (ASI03 — Identity & Privilege Abuse) descreve riscos de elevação de privilégio por delegação, herança de papéis, credenciais em cache e contexto entre sistemas. Fonte: https://genai.owasp.org/wp-content/uploads/2026/11/OWASP-Top-10-for-Agentic-Applications-2026-12.6-1-1.pdf
+- OWASP Session Management Cheat Sheet alerta que localStorage e sessionStorage são legíveis por qualquer JavaScript da mesma origem; uma falha XSS pode expor tokens em ambos. Recomenda cookies HttpOnly/Secure/SameSite ou padrão BFF/server-side para credenciais de sessão. Fonte: https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html
+- OWASP HTML5 Security Cheat Sheet também recomenda evitar guardar dados sensíveis em Web Storage e não assumir localStorage/sessionStorage como fronteira de autorização. Fonte: https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html
+- A pesquisa orienta as barreiras e os testes da BACH; não adiciona serviços de outra IA, nem transfere a execução para outro modelo.
+
+PROBLEMAS IDENTIFICADOS
+- A interface restaurava o modo ADM a partir de uma flag simples em localStorage. Como o próprio usuário ou qualquer script da mesma origem pode alterar essa chave, ela não é prova de autenticação.
+- A conexão GitHub permitia manter o token em localStorage com o sufixo "fixo", aumentando a janela de exposição.
+- No roteador, duas verificações bloqueavam somente quando modoCriador era explicitamente false. Contexto ausente podia passar pela condição; autorização precisa negar por padrão.
+- O teste de formatação RAG tinha regex superescapada e procurava caracteres literais "\\n" em vez de quebras reais de linha.
+
+ARQUIVOS ALTERADOS
+1. index.html
+- O modo ADM inicia sempre falso e não é restaurado de localStorage.
+- A flag legada bach_creator_v1 é removida no carregamento.
+- O login altera modoCriador somente em memória, na sessão atual. Recarregar/fechar exige autenticar novamente.
+- A mensagem de login agora explica que o modo ADM é temporário e que a autoridade real de publicação depende do token/permissões do GitHub.
+- O logout redefine o estado em memória.
+
+2. editor_adm.js
+- getGH() lê o token somente do sessionStorage e remove cópias antigas de localStorage.
+- setGH() grava somente no sessionStorage, verifica leitura de volta e falha fechado quando armazenamento não funciona.
+- clearGH() tenta remover cópias temporárias e legadas.
+- O sufixo "fixo" foi removido; não existe mais a opção de persistir o token em localStorage.
+- /ghconfig informa a limitação de sessionStorage e recomenda Fine-grained PAT limitado ao repositório com somente Contents: Read and write, sem acesso de administração/Actions.
+- A interface informa que sessionStorage ainda pode ser lido por JavaScript same-origin/XSS e sugere backend/GitHub App para manter credenciais no servidor.
+
+3. registry.js
+- As verificações de /modulo e /rollback agora exigem context.modoCriador === true.
+- undefined, null, false ou ausência de contexto não autorizam ações administrativas.
+
+4. scripts/testar_admin_sessao.mjs (novo)
+- Confere que localStorage não restaura privilégios nem armazena o modo ADM.
+- Confere limpeza da flag legada.
+- Testa o token legado em localStorage, autorização negada, conexão válida somente em sessionStorage, rejeição do antigo modo fixo, logout/revogação e falha do sessionStorage.
+- Verifica estaticamente que o roteador nega por padrão quando o contexto ADM está ausente.
+
+5. .github/workflows/validar-bach.yml
+- Adiciona o teste de autorização e token temporário à matriz Node 24/26.
+
+6. arquivos.js e scripts/testar_avaliacao_rag.mjs
+- O formatador de fontes RAG não deixa mais um rótulo vazio quando o resultado não traz ID persistente; usa ordinal da resposta explicitamente rotulado como ID local não disponível.
+- O teste de formatação valida quebras de linha reais, em vez dos caracteres barra-n literais.
+
+LIMITES DE SEGURANÇA — NÃO CONFUNDIR COM AUTENTICAÇÃO FORTE
+- O modo ADM é uma barreira de interface no cliente; código e hash da interface podem ser inspecionados ou alterados por alguém que controla o navegador. Não é autenticação server-side.
+- sessionStorage reduz a persistência, mas não é cofre: XSS ou JavaScript malicioso da mesma origem ainda pode ler o token durante a sessão.
+- A permissão de escrita continua sendo determinada pelo GitHub e pelo escopo do token. Revogar o token no GitHub é necessário se ele tiver sido exposto; sair do ADM não revoga o token no servidor.
+- Recomenda-se Fine-grained PAT com acesso a um único repositório e somente Contents: Read and write; nunca conceder administração, Actions ou acesso amplo sem necessidade.
+- Proteção robusta futura: backend/BFF ou GitHub App, credenciais server-side de curta duração, autorização por actor/recurso/ação e aprovação de alto impacto vinculada aos parâmetros exatos. A BACH ainda não implementa esse backend.
+- A UI não deve alegar que o token está "seguro" só por usar sessionStorage; usa a expressão "temporário nesta aba" e expõe a limitação.
+- A regex RAG corrigida é teste, não uma mudança na política de saída nem remoção dos avisos de segurança.
+
+VALIDAÇÃO
+- A nova suíte scripts/testar_admin_sessao.mjs foi adicionada ao CI.
+- Os logs das execuções anteriores mostraram os testes de memória e calibração concluídos, mas falha em scripts/testar_avaliacao_rag.mjs por regex de newline superescapada. O teste foi corrigido; a aprovação do HEAD mais recente ainda precisa ser confirmada em nova execução Node 24/26.
+- Não foi feita integração do PR #3 à main.
+
+
+BACH AI — LIMPEZA CONFIRMADA E ROLLBACK DA CENTRAL DE EVOLUÇÃO
+Data: 13/12/2026
+
+RISCO IDENTIFICADO
+- O comando /evoluir limpar removia erros de três módulos e zerava processados sem uma segunda confirmação.
+- As chamadas de remoção e saveState() tinham falhas ignoradas; a interface podia afirmar sucesso mesmo com registros restantes ou estado de evolução não atualizado.
+
+ARQUIVOS ALTERADOS
+1. evolucao_adm.js
+- /evoluir limpar agora cria somente um pedido pendente e mostra a contagem por Central ADM, AutoGuard e AutoCorretor.
+- Somente /evoluir confirmar-limpeza executa; /evoluir cancelar-limpeza cancela sem apagar.
+- A confirmação expira em 60 segundos.
+- Antes de executar, o módulo relê as quatro chaves e compara exatamente com o snapshot do pedido. Se qualquer dado mudou, a confirmação é invalidada e nenhum registro é apagado.
+- A execução remove as três coleções, confirma que estão ausentes e grava processados vazio, preservando o histórico e total de evoluções.
+- Em falha, tenta restaurar todos os valores originais e verifica a restauração; a resposta distingue rollback completo de recuperação incompleta.
+- Mensagens paralelas não são tratadas como confirmação. A confirmação depende exclusivamente do comando explícito.
+
+2. scripts/testar_limpeza_evolucao.mjs (novo)
+- Testa pedido sem efeito imediato, dados alterados entre pedido/confirm, cancelamento, expiração, confirmação válida, preservação de histórico e limpeza dos IDs processados.
+- Simula falha ao remover AutoCorretor e falha ao gravar estado final; ambos os casos precisam restaurar os quatro valores originais.
+- Testa falha de leitura de storage e confirma que o comando falha fechado.
+
+3. .github/workflows/validar-bach.yml
+- Executa os testes de limpeza confirmada e rollback em Node 24 e Node 26.
+
+LIMITES
+- O snapshot de rollback permanece em memória durante a solicitação; fechar/recarregar a página elimina a confirmação pendente, mas não executa a limpeza.
+- O rollback é best-effort perante falha catastrófica ou bloqueio persistente de armazenamento; quando a restauração não puder ser confirmada, a resposta lista as chaves que exigem recuperação manual.
+- A operação não remove histórico de evolução, backups de arquivos GitHub ou conversas; o escopo foi deliberadamente limitado aos registros ErrosADM, AutoGuard, AutoCorretor e IDs processados.
+
+BACH AI — EXPIRAÇÃO AUTOMÁTICA DE TOKEN GITHUB DA SESSÃO
+Data: 13/12/2026
+
+ARQUIVOS ALTERADOS
+1. editor_adm.js
+- A conexão GitHub estabelecida por /ghconfig continua usando somente sessionStorage; nenhum fallback para localStorage é permitido.
+- O token agora recebe expiresAt no momento de gravação e expira em no máximo 2 horas.
+- getGH() recusa metadados de expiração ausentes, inválidos ou vencidos; remove o token expirado de sessionStorage e retorna sem credencial.
+- /ghsair continua removendo o token temporário imediatamente.
+- A mensagem de instrução e a confirmação de conexão informam o prazo de expiração.
+- O limite de duas horas reduz a duração de exposição de um token deixado numa aba aberta, mas não impede JavaScript same-origin/XSS de ler o token enquanto ele está válido.
+
+2. scripts/testar_admin_sessao.mjs
+- Testa expiração futura com prazo máximo de duas horas.
+- Simula token vencido com a aba ainda aberta; hasGH() deve retornar false e o item precisa ser removido do sessionStorage.
+- Preserva testes de negação por padrão, flag ADM legada, ausência de persistência local, token não fixo, logout e falha do sessionStorage.
+
+3. ROADMAP_100_PONTOS.md
+- Atualiza o estado do ponto 66 e o resumo de credenciais para documentar expiração em até duas horas.
+
+VALIDAÇÃO
+- CI anterior aprovou Node 24 e 26 no SHA 7b6c87d70f4895a6e83613818e38fb97449cb5fa, antes da alteração de TTL.
+- A nova rodada de CI ainda precisa validar os commits desta melhoria.
+- sessionStorage continua sendo acessível por scripts da mesma origem. A solução forte é backend/GitHub App com credencial server-side e autorização no servidor; expiração no cliente é defesa adicional, não substituto.
+
+
+CORREÇÃO DO TESTE DE ROLLBACK DA LIMPEZA
+- O simulador de falha de removeItem/setItem usava uma expressão booleana que retornava false em vez de lançar a exceção pretendida; por isso o cenário não exercitava rollback.
+- scripts/testar_limpeza_evolucao.mjs foi corrigido para lançar uma exceção de uso único no ponto exato (remoção AutoCorretor e gravação do estado de evolução), permitindo que a restauração subsequente funcione.
+- A regra de produção não foi enfraquecida; o teste agora injeta uma falha real e verifica os quatro valores originais após a tentativa de restauração.
+- CI Node 24/26 do HEAD após esta correção ainda precisa concluir.
+
+
+COMPLEMENTO — TESTES DE AUTORIZAÇÃO DA LIMPEZA
+- scripts/testar_limpeza_evolucao.mjs também verifica que `/evoluir confirmar-limpeza` sem pedido pendente não inicia ação alguma e que `/evoluir limpar` sem modo ADM é negado.
+- O simulador de falha de storage lança exceções de uso único em vez de retornar valores falsos; assim os testes exercitam de fato rollback após falha na remoção e na gravação do estado de evolução.
+- O commit e178476f7679f2e67408ff36e3c9f48879fe7498 passou no CI Node 24/26. A ampliação de autorização exige nova validação no HEAD atual.

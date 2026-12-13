@@ -14,6 +14,9 @@ assert.equal(vetorizar("oi BACH").length,DIM);
 assert.ok(BASE_TREINO.length >= 200);
 assert.equal(Object.keys(CONTAGEM_POR_INTENCAO).length,INTENCOES.length);
 for(const label of INTENCOES)assert.ok(CONTAGEM_POR_INTENCAO[label] >= 10, "poucos exemplos para "+label);
+for(const label of ["recomendacao","traducao_texto","memoria_eu","conversa_geral"]) {
+  assert.ok(CONTAGEM_POR_INTENCAO[label] >= 29, "categoria prioritária ainda precisa de mais exemplos diversos: "+label);
+}
 const baseKeys=new Set();
 for(const [texto,label] of BASE_TREINO){const key=label+"|"+norm(texto);assert.equal(baseKeys.has(key),false,"base contém duplicata");baseKeys.add(key);}
 assert.equal(BASE_TREINO.some(([texto])=>/meu nome (?:e|é) rizik/i.test(texto)),false,"não incluir identificador pessoal na base");
