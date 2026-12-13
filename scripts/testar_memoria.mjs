@@ -177,6 +177,19 @@ assert.equal(RizikBrain.recallWithMetadata("preferencia").conflict, true, "Confl
 assert.ok(RizikBrain.recallWithMetadata("preferencia").history.some(item =>
   item.conflict && item.source === "imported_backup" && item.value === "backup antigo"
 ), "Valor conflitante importado deve ficar no histórico, sem substituir o atual.");
+const conflitosPendentes = RizikBrain.listarConflitosMemoria();
+assert.equal(conflitosPendentes.length, 1);
+assert.equal(conflitosPendentes[0].chave, "preferencia");
+assert.equal(conflitosPendentes[0].valorAtual, "respostas detalhadas");
+assert.ok(conflitosPendentes[0].alternativas.some(x => x.valor === "backup antigo" && x.origem === "imported_backup"));
+const respostaConflitos = RizikBrain.think("conflitos de memória").text;
+assert.match(respostaConflitos, /informações conflitantes/i);
+assert.match(respostaConflitos, /respostas detalhadas/);
+assert.match(respostaConflitos, /backup antigo/);
+assert.match(RizikBrain.think("o que você sabe de mim").text, /Conflitos de backup aguardando confirmação/);
+assert.equal(RizikBrain.remember("preferencia", "respostas detalhadas"), true, "Reconfirmação do usuário deve resolver o conflito.");
+assert.equal(RizikBrain.listarConflitosMemoria().length, 0);
+assert.match(RizikBrain.think("/conflitos memoria").text, /não há conflitos pendentes/i);
 assert.equal(RizikBrain.recall("email"), null);
 assert.equal(RizikBrain.recall("senha"), null);
 assert.equal(RizikBrain.getProfile().age, 27, "Backup antigo não deve substituir idade já informada nesta sessão.");
