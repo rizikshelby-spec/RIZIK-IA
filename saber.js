@@ -1237,7 +1237,7 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
         : info.ehTutorial ? assunto + " passo a passo"
         : assunto;
       const extra = criarConsultaComplementar(baseExtra, intentPesquisa, Number(anoAtual));
-      if (extra && extra !== consultaWeb) {
+      if (extra && extra !== consultaWeb && !intentPesquisa.exata) {
         const mais = await web(extra, progresso);
         const vistos = new Set(links.map(l => l.url));
         mais.forEach(l => { if (!vistos.has(l.url)) links.push(l); });
