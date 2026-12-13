@@ -415,19 +415,19 @@ textarea#entrada{flex:1;min-width:0;min-height:38px;padding:8px 8px;border:0;bor
 const falhas = [];
 const modStatus = [];
 async function loadMod(nome, path, opcional = false) {
+  let moduleUrl = path;
   try {
-    // Resolve o caminho como URL absoluta antes do import dinâmico.
-    // Isso evita falhas de resolução de caminhos relativos em alguns contextos WebKit/iOS.
-    const base = document.baseURI || window.location.href;
-    const moduleURL = new URL(path, base).href;
-    const m = await import(moduleURL);
-    modStatus.push({ nome, ok: true, url: moduleURL });
+    // Resolve cada módulo a partir do endereço real da página.
+    // Isso evita imports relativos inválidos em páginas GitHub Pages e subpastas.
+    moduleUrl = new URL(path, document.baseURI).href;
+    const m = await import(moduleUrl);
+    modStatus.push({ nome, ok: true, url: moduleUrl });
     return m;
   } catch (e) {
-    const detalhe = e && (e.stack || e.message) ? (e.stack || e.message) : String(e);
-    console.error("Erro no módulo " + nome + " [" + path + "]", e);
+    console.error("Erro ao carregar módulo " + nome + " em " + moduleUrl, e);
+    const detalhe = (e && e.message) ? e.message : "erro desconhecido";
     if (!opcional) falhas.push(nome + " (" + detalhe + ")");
-    modStatus.push({ nome, ok: false, path, erro: detalhe });
+    modStatus.push({ nome, ok: false, url: moduleUrl, erro: detalhe });
     return {};
   }
 }
