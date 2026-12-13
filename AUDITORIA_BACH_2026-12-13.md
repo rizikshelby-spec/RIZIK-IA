@@ -33,6 +33,15 @@ O gate automático é um filtro inicial e pode ter falsos positivos ou negativos
 - Não se deve aumentar o tamanho do Transformer nem continuar repetindo épocas sem antes melhorar os dados e medir generalização. A perda de treino caiu, mas a validação começou a piorar após seu melhor ponto, sinal compatível com sobreajuste.
 - Áudio, visão, programação, pesquisa e memória exigem testes próprios. Um módulo presente no código não significa, por si só, capacidade validada.
 
+
+## Auditoria adicional do corpus e da recuperação
+
+- O arquivo conversacional contém 232 linhas; a inspeção encontrou 232 perguntas e 232 respostas textualmente únicas, sem duplicatas exatas. Isso não elimina paráfrases repetidas nem confirma diversidade semântica.
+- Nenhuma das 232 linhas contém um campo de categoria/área. Portanto, ainda não é possível medir balanceamento por domínio nem fazer uma divisão estratificada confiável.
+- O manifesto identifica uma única origem: conteúdo original gerado por IA nesta sessão. Permite treino experimental, bloqueia uso comercial e marca revisão jurídica e de qualidade humana como pendente. Não tratar este conjunto como material comercialmente liberado.
+- O benchmark de recuperação RAG publicado teve 7 de 7 fontes esperadas no top 5, com MRR 1,0. O próprio relatório define que isso mede recuperação da fonte esperada, não correção da resposta gerada.
+- A conclusão é manter separados três critérios: procedência/licença do conteúdo, qualidade dos exemplos de treino e qualidade da resposta final. Passar em um deles não valida os outros.
+
 ## Próximas prioridades
 
 1. Curar exemplos conversacionais escritos/revisados por humanos, com origem e licença registradas, sem colocar os casos de benchmark no treino.
