@@ -15,6 +15,8 @@ on:
       - "organizar_corpus.py"
       - "construir_indice_rag.py"
       - "rag.js"
+      - "bach_cognition.js"
+      - "scripts/testar_bach_cognition.mjs"
       - "scripts/testar_indice_rag.py"
       - "scripts/testar_organizar_corpus.py"
       - "auditar_corpus.py"
@@ -71,6 +73,10 @@ jobs:
           python -m unittest scripts.testar_indice_rag -v
       - name: Verificar sintaxe do módulo RAG
         run: node --input-type=module --check < rag.js
+      - name: Testar orquestrador RAG + Transformer próprio
+        run: |
+          node --input-type=module --check < bach_cognition.js
+          node --experimental-default-type=module scripts/testar_bach_cognition.mjs
       - name: Testar tokenizer, arquitetura, loss, geração e exportação ONNX
         run: python -m unittest scripts/testar_motor_generativo.py -v
       - name: Validar executor e casos do benchmark
