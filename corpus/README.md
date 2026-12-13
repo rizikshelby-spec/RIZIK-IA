@@ -23,7 +23,7 @@ No Brasil, a regra geral de direitos patrimoniais é vida do autor mais 70 anos,
 
 ## Primeiro conjunto de fontes públicas
 
-O workflow manual `Preparar corpus público da BACH para revisão` baixa obras candidatas em português do Project Gutenberg, limpa somente o cabeçalho/rodapé padrão do eBook e gera um pacote de revisão. Nenhuma fonte é autoaprovada: o manifesto usa `Public-Domain-Candidate`, `training_permission=false`, `commercial_use_allowed=false` e `legal_reviewed=false` até revisão humana documentada. O workflow não valida para treinamento, não treina embeddings, não constrói índice e não inicia treinamento neural. Gera:
+O workflow manual `Preparar corpus público da BACH para revisão` baixa obras candidatas em português de um espelho oficial do Project Gutenberg, limpa somente o cabeçalho/rodapé padrão do eBook e gera um pacote de revisão isolado em `corpus_candidatos/`, sem substituir o corpus ativo. Nenhuma fonte é autoaprovada: o manifesto usa `Public-Domain-Candidate`, `training_permission=false`, `commercial_use_allowed=false` e `legal_reviewed=false` até revisão humana documentada. O workflow não valida para treinamento, não treina embeddings, não constrói índice e não inicia treinamento neural. Gera:
 - sete arquivos `.txt` com categorias temáticas;
 - `fontes.json` com autoria, fonte, data, identificador e hash SHA-256;
 - `download-report.json` e `relatorio_auditoria.json`.
@@ -39,7 +39,7 @@ Obras selecionadas:
 
 O Project Gutenberg identifica os arquivos como domínio público nos Estados Unidos e alerta que usuários em outros países devem verificar a legislação local. A triagem brasileira considera a regra geral do art. 41 da Lei 9.610/1998 (70 anos a partir de 1º de janeiro do ano seguinte ao falecimento). Esta triagem não é parecer jurídico; confira a edição, eventuais elementos editoriais e o uso pretendido antes de exploração comercial.
 
-Para preparar para revisão: GitHub → Actions → `Preparar corpus público da BACH para revisão` → Run workflow. O resultado fica como artefato temporário para revisão humana. **O pacote não está autorizado para treinamento e não é publicado no site.** Mesmo que o prazo autoral aparente tenha expirado, é necessário conferir a edição, coautoria, tradução, notas, ilustrações e direitos de terceiros. O conjunto continua sendo apenas um ponto de partida e não é volume suficiente para criar uma IA geral.
+Para preparar para revisão: GitHub → Actions → `Preparar corpus público da BACH para revisão` → Run workflow. O download automatizado usa o espelho oficial `gutenberg.pglaf.org`; os arquivos ficam em `corpus_candidatos/` e nunca são tratados como fontes aprovadas. O resultado fica como artefato temporário para revisão humana. **O pacote não está autorizado para treinamento e não é publicado no site.** Mesmo que o prazo autoral aparente tenha expirado, é necessário conferir a edição, coautoria, tradução, notas, ilustrações e direitos de terceiros. O conjunto continua sendo apenas um ponto de partida e não é volume suficiente para criar uma IA geral.
 
 
 ## Diversificação temática
