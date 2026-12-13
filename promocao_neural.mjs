@@ -11,10 +11,11 @@ function metricaValida(metricas) {
       !Number.isFinite(metricas.loss) || metricas.loss < 0 ||
       !metricas.perClass || typeof metricas.perClass !== "object" || Array.isArray(metricas.perClass)) return false;
   const classes = Object.values(metricas.perClass);
-  return classes.length >= 2 && classes.every(item =>
-    item && Number.isFinite(item.support) && item.support > 0 &&
+  if (classes.length < 2 || !classes.every(item =>
+    item && Number.isInteger(item.support) && item.support > 0 &&
     Number.isFinite(item.f1) && item.f1 >= 0 && item.f1 <= 1
-  );
+  )) return false;
+  return classes.reduce((sum, item) => sum + item.support, 0) === metricas.total;
 }
 
 function metricaCalibracaoValida(metricas) {
@@ -39,6 +40,18 @@ export function avaliarPromocaoNeural(candidato, baseline = null, calibracaoCand
   const gains = [];
   const regressions = [];
   const comparisons = [];
+
+  if (metricaValida(baseline) && baseline.total !== candidato.total) {
+    return {
+      accepted: false,
+      status: "rejected-unpaired-baseline",
+      reason: "different-test-support",
+      gains,
+      regressions: ["Baseline e candidato não foram avaliados no mesmo número de exemplos."],
+      comparisons,
+      tolerances: null
+    };
+  }
 
   if (baselineStatus !== "auto" && !["missing", "valid"].includes(baselineStatus)) {
     return {
