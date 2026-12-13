@@ -12,6 +12,7 @@ const PROIBIDAS = new Set(["__proto__", "constructor", "prototype"]);
 const MAX_TEXTO_BYTES = 5 * 1024 * 1024;
 const MAX_IMAGEM_BYTES = 25 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 120 * 1024 * 1024;
+const MAX_AUDIO_BYTES = 50 * 1024 * 1024;
 const MAX_ARQUIVO_CHARS = 500000;
 const MAX_ITENS_IDB = 200;
 
@@ -480,6 +481,11 @@ const fmt = s => !Number.isFinite(s) || s <= 0 ? "desconhecida"
   : s >= 60 ? Math.floor(s / 60) + "min " + Math.round(s % 60) + "s"
   : s.toFixed(1) + "s";
 
+export function formatarResumoAudio(nome, duracao, tamanhoKB) {
+  const tamanho = tamanhoKB >= 1024 ? (tamanhoKB / 1024).toFixed(1) + " MB" : Math.max(1, Math.round(tamanhoKB)) + " KB";
+  return "🎧 Áudio “" + String(nome || "arquivo de áudio") + "”, duração " + fmt(duracao) + ", " + tamanho + ". A reprodução é local; transcrição automática ainda não está disponível.";
+}
+
 const orient = (w, h) => !w || !h ? "indefinida" : w > h * 1.1 ? "paisagem (horizontal)" : h > w * 1.1 ? "retrato (vertical)" : "quadrada";
 
 function esperar(el, ev, ms) {
@@ -570,6 +576,24 @@ async function lerMidia(file, passo = () => {}) {
         (temTexto
           ? "\n\n📝 Texto encontrado na imagem:\n“" + textoLido.slice(0, 1500) + (textoLido.length > 1500 ? "…" : "") + "”"
           : "\n\nℹ️ Não detectei texto legível nessa imagem (apenas elementos visuais).")
+    };
+  }
+
+  const AUDIO_EXTS = ["mp3", "m4a", "aac", "wav", "ogg", "oga", "opus", "flac", "webm"];
+  if (file.type.startsWith("audio/") || AUDIO_EXTS.includes(ext)) {
+    if (file.size > MAX_AUDIO_BYTES) throw new Error("Áudio grande demais (limite de 50 MB).");
+    passo("🎧 Lendo informações do áudio...");
+    const url = URL.createObjectURL(file);
+    const audio = document.createElement("audio");
+    audio.preload = "metadata";
+    audio.src = url;
+    try { await esperar(audio, "loadedmetadata", 15000); }
+    catch (e) { URL.revokeObjectURL(url); throw e; }
+    return {
+      tipo: "audio",
+      pasta: "Áudios",
+      preview: { url, kind: "audio" },
+      resumo: formatarResumoAudio(file.name, audio.duration, kb)
     };
   }
 
