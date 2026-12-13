@@ -11,17 +11,19 @@ let booted = false;
 
 function redigirSegredos(texto) {
   let s = String(texto || "");
-  s = s.replace(/(\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b)/gi, "[EMAIL]");
-  s = s.replace(/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/g, "[CPF]");
-  s = s.replace(/(?:\+?55\s*)?(?:\(?\d{2}\)?[ .-]?)9?\d{4}[ .-]?\d{4}\b/g, "[TELEFONE]");
-  s = s.replace(/\b(?:\d[ -]?){13,19}\b/g, "[NUMERO_RESTRITO]");
+  // Primeiro remove credenciais e sequências longas; depois PII numérica.
+  // Isso evita que um token/cartão seja parcialmente reconhecido como telefone.
   s = s.replace(/(\/(?:adm|admsenha|ghconfig|chave)\b)[^\n]*/gi, "$1 [OCULTO]");
   s = s.replace(/@rizik2442/gi, "[ADM]");
-  s = s.replace(/\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{12,}\b/g, "[TOKEN_GH]");
-  s = s.replace(/\bgithub_pat_[A-Za-z0-9_]{20,}\b/g, "[TOKEN_GH]");
+  s = s.replace(/\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{12,}\b/gi, "[TOKEN_GH]");
+  s = s.replace(/\bgithub_pat_[A-Za-z0-9_]{20,}\b/gi, "[TOKEN_GH]");
   s = s.replace(/\b(?:sk-[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z\-_]{20,})\b/g, "[CHAVE_API]");
   s = s.replace(/\bBearer\s+[A-Za-z0-9._\-]{12,}/gi, "Bearer [OCULTO]");
   s = s.replace(/\b(senha|password|passcode|token|secret|api[_ -]?key|authorization)\s*(?::|=|é\s+|e\s+)\s*\S{4,}/gi, "$1: [OCULTO]");
+  s = s.replace(/\b(?:\d[ -]?){13,19}\b/g, "[NUMERO_RESTRITO]");
+  s = s.replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[EMAIL]");
+  s = s.replace(/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/g, "[CPF]");
+  s = s.replace(/(?<![A-Za-z0-9_])(?:\+?55\s*)?(?:\(?\d{2}\)?[ .-]?)9?\d{4}[ .-]?\d{4}(?![A-Za-z0-9_])/g, "[TELEFONE]");
   return s.replace(/[\u0000-\u001F\u007F]/g, " ").slice(0, 500);
 }
 
