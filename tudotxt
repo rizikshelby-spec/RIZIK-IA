@@ -589,3 +589,30 @@ VALIDAÇÃO PENDENTE
 - Testar PDFs com texto, PDF protegido, PDF digitalizado e PDFs longos no Safari/iPhone e desktop.
 - Testar disponibilidade do CDN PDF.js em GitHub Pages e verificar worker/CSP.
 - O suporte não inclui DOCX/XLSX/PPTX, áudio ou OCR de PDF digitalizado nesta etapa.
+
+
+BACH AI — CORREÇÃO DE PDF E EXPECTATIVAS DE VÍDEO
+Data: 13/12/2026
+
+ARQUIVOS ALTERADOS
+1. arquivos.js
+- Corrigido bug real: a formatação de PDF inseria os caracteres literais \\n em vez de quebras de linha reais.
+- Extraída a função pura formatarTextoPDF para separar a montagem do texto da dependência PDF.js.
+- Preservados os limites de 30 MB, 80 páginas e 500.000 caracteres de extração.
+
+2. motor_videos_bach.js
+- Removida a promessa incorreta de que todos os links necessariamente abrem no player incorporado.
+- A resposta agora explica que abertura e relevância são verificadas, mas reprodução depende do formato, do site e das permissões do navegador.
+
+3. scripts/testar_pdf.mjs (novo)
+- Testa quebras de linha reais, PDF sem texto selecionável, limite de caracteres e aviso de páginas não processadas.
+
+4. .github/workflows/validar-bach.yml
+- Incluído teste de PDF na validação contínua.
+
+5. tudotxt
+- Registra a falha encontrada, a correção e as limitações.
+
+VALIDAÇÃO PENDENTE
+- Aguardar CI; teste unitário não valida o carregamento do CDN/worker PDF.js no Safari/iOS.
+- Reproduzir manualmente vídeos de diferentes origens; não prometer player universal.
