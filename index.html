@@ -440,7 +440,7 @@ const [
   mBrain, mSaber, mProg, mArq, mMente, mFatos,
   mConv, mDic, mHist, mBase, mReg, mLLM, mAv,
   mAuto, mRev, mEd, mErros, mVoz, mExec, mNeural, mNLU, mFusao, mUniv,
-  mDST, mRes, mConst, mReparo, mRac, mEvol, mMidia, mPrev, mSpeech
+  mDST, mRes, mConst, mReparo, mRac, mEvol, mMidia, mPrev, mSpeech, mRecognition
 ] = await Promise.all([
   loadMod("brain.js", "./brain.js?v=84"),
   loadMod("saber.js", "./saber.js?v=84"),
@@ -3114,7 +3114,7 @@ seletor.onchange = () => {
 };
 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-const reconhecimentoVoz = mSpeech.criarControladorReconhecimentoVoz?.({
+const reconhecimentoVoz = mRecognition.criarControladorReconhecimentoVoz?.({
   Recognition: SR,
   lang: "pt-BR",
   maxChars: 8000,
