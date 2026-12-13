@@ -83,9 +83,15 @@ try {
   const manifesto = JSON.parse(fs.readFileSync(path.join(destino, "manifest.json"), "utf8"));
   assert.equal(manifesto.datasetSha256, preparado.manifesto.datasetSha256);
   const manifestOriginal = fs.readFileSync(path.join(destino, "manifest.json"), "utf8");
-  assert.throws(() => salvarCorpusPreparado(preparado2, destino), /já existe.*não foi sobrescrito/);
+  assert.throws(
+    () => salvarCorpusPreparado(preparado2, destino),
+    erro => erro instanceof Error && erro.message.includes("nenhum arquivo foi sobrescrito")
+  );
   assert.equal(fs.readFileSync(path.join(destino, "manifest.json"), "utf8"), manifestOriginal);
-  assert.throws(() => salvarCorpusPreparado(preparado, pasta), /já existe.*não foi sobrescrito/);
+  assert.throws(
+    () => salvarCorpusPreparado(preparado, pasta),
+    erro => erro instanceof Error && erro.message.includes("nenhum arquivo foi sobrescrito")
+  );
 
   const totalBytes = 700;
   const textoGrande = "x".repeat(200000);
