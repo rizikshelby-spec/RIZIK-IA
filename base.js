@@ -235,7 +235,7 @@ async function gerarTudoTxt(progresso = () => {}) {
 
   const cabecalho =
     "====================================================================================\n" +
-    "BACH AI 7.9 — PACOTE COMPLETO DE MÓDULOS E CÓDIGOS EM .TXT (MODO ADM)\n" +
+    "BACH AI 7.13 — PACOTE COMPLETO DE MÓDULOS E CÓDIGOS EM .TXT (MODO ADM)\n" +
     "Gerado em: " + new Date().toLocaleString("pt-BR") + "\n" +
     "Arquivos lidos: " + lidos + " de " + ARQUIVOS.length + "\n" +
     "====================================================================================\n\n" +
@@ -324,7 +324,7 @@ async function montar(context = {}) {
 
   const backup = {
     bach: {
-      versao: "7.9",
+      versao: "7.13",
       geradoEm: new Date().toISOString()
     },
     tabelas: {
