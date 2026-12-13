@@ -39,18 +39,30 @@ class CausalBlock(nn.Module):
         self.ln1=nn.LayerNorm(width); self.qkv=nn.Linear(width,3*width); self.proj=nn.Linear(width,width)
         self.ln2=nn.LayerNorm(width); self.ff=nn.Sequential(nn.Linear(width,4*width),nn.GELU(),nn.Linear(4*width,width),nn.Dropout(dropout))
         self.drop=nn.Dropout(dropout)
-    def forward(self,x):
+    def _attention(self,x,past_key=None,past_value=None):
         b,t,c=x.shape
         q,k,v=self.qkv(self.ln1(x)).chunk(3,dim=-1)
         def split(z): return z.view(b,t,self.heads,self.head_dim).transpose(1,2)
         qh,kh,vh=split(q),split(k),split(v)
+        past_len=0 if past_key is None else past_key.shape[2]
+        if past_key is not None:
+            kh=torch.cat((past_key,kh),dim=2); vh=torch.cat((past_value,vh),dim=2)
+        qp=torch.arange(t,device=x.device)+past_len
+        kp=torch.arange(kh.shape[2],device=x.device)
+        causal=kp[None,:] <= qp[:,None]
         scores=(qh @ kh.transpose(-2,-1)) * (self.head_dim ** -0.5)
-        causal=torch.tril(torch.ones((t,t),device=x.device,dtype=torch.bool))
         scores=scores.masked_fill(~causal[None,None,:,:],torch.finfo(scores.dtype).min)
         weights=F.softmax(scores,dim=-1)
         a=(weights @ vh).transpose(1,2).contiguous().view(b,t,c)
+        return a,kh,vh
+    def forward(self,x):
+        a,_,_=self._attention(x)
         x=x+self.drop(self.proj(a))
         return x+self.ff(self.ln2(x))
+    def forward_cached(self,x,past_key=None,past_value=None):
+        a,key,value=self._attention(x,past_key,past_value)
+        x=x+self.proj(a)
+        return x+self.ff(self.ln2(x)),key,value
 
 class BACHGPT(nn.Module):
     def __init__(self,vocab_size,context=256,width=128,layers=4,heads=4,dropout=0.1):
@@ -76,6 +88,17 @@ class BACHGPT(nn.Module):
         logits=self.head(self.norm(self.blocks(x)))
         loss=F.cross_entropy(logits.reshape(-1,logits.size(-1)),targets[:,-t:].reshape(-1)) if targets is not None else None
         return logits,loss
+    def forward_cached(self,idx,past_key_values=None):
+        _,t=idx.shape
+        past_key_values=past_key_values or [None]*len(self.blocks)
+        past_len=0 if past_key_values[0] is None else past_key_values[0][0].shape[2]
+        if past_len+t>self.context: raise ValueError("KV Cache excede o contexto máximo.")
+        pos=torch.arange(past_len,past_len+t,device=idx.device)
+        x=self.token(idx)+self.position(pos)[None,:,:]
+        presents=[]
+        for block,(pk,pv) in zip(self.blocks,past_key_values):
+            x,key,value=block.forward_cached(x,pk,pv); presents.append((key,value))
+        return self.head(self.norm(x)),presents
     @torch.no_grad()
     def generate(self,idx,max_new_tokens=300,temperature=0.8,top_k=40):
         self.eval()
