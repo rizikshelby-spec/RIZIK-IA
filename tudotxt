@@ -1109,3 +1109,41 @@ PRINCÍPIO DE EVOLUÇÃO
 - Nunca contar trechos recuperados como resposta correta sem medir suporte factual.
 - Nunca usar uma confiança antiga depois de alterar pesos.
 - Nunca aceitar autoaprendizado só porque o sistema concordou com uma reformulação; manter fila, revisão, treinamento explícito e comparação com holdout.
+
+
+BACH AI — PORTÃO DE PROMOÇÃO DE PESOS E PREVENÇÃO DE REGRESSÕES
+Data: 13/12/2026
+
+PROBLEMA CONFIRMADO NA AUDITORIA
+- O treinador escolhia checkpoint pelo menor loss de validação, calculava métricas no teste independente e publicava os novos pesos diretamente.
+- Não comparava o candidato com o checkpoint atualmente publicado. Uma nova execução poderia substituir pesos anteriores por um modelo pior no mesmo conjunto de teste.
+- A situação é especialmente relevante porque o holdout é pequeno (72 exemplos de teste, 12 intenções); uma diferença de uma amostra pode alterar a acurácia em cerca de 1,39 ponto percentual.
+
+ARQUIVOS ALTERADOS
+1. promocao_neural.mjs (novo)
+- Implementa avaliarPromocaoNeural(), função pura que compara baseline e candidato nas mesmas amostras.
+- Reprova métricas inválidas ou classes ausentes/incompatíveis.
+- Tolerâncias explícitas: até uma amostra no accuracy, 0,025 no macro-F1, 10% ou 0,03 no loss (o maior), até uma amostra por classe em F1, 0,05 em ECE e 0,04 em Brier.
+- Gera dois registros, ganhos e regressões, além de comparações por métrica e por classe.
+- Se não existe baseline compatível, permite o primeiro checkpoint apenas após validar a estrutura/medidas do candidato; registra esse estado como accepted-without-baseline.
+
+2. treinar_neural.mjs
+- Carrega baseline somente quando versão, featureSpec, splitVersion, arquitetura implícita, dimensões e finitude dos pesos forem compatíveis.
+- Confere a calibração anterior apenas quando timestamp, featureSpec e splitVersion correspondem exatamente aos pesos anteriores.
+- Mede baseline e candidato sobre o mesmo teste com suas respectivas temperaturas válidas.
+- Só grava pesos_neurais.json quando o portão aceita o candidato.
+- Se houver regressão fora da tolerância, mantém os pesos antigos intactos, mas registra o candidato, diferenças, ganhos e regressões em relatorio_treinamento.json.
+- Dataset de treino e holdout continuam versionados/escritos separadamente; a rejeição dos pesos não apaga as amostras.
+
+3. scripts/testar_promocao_neural.mjs (novo)
+- Testa igualdade, melhora, queda de uma amostra, regressão de accuracy/macro-F1/loss, regressão por classe, classe ausente, regressão de ECE/Brier, candidato inválido e primeiro checkpoint.
+- Verifica que a gravação de pesos está dentro do portão de promoção.
+
+4. .github/workflows/validar-bach.yml
+- Adiciona o teste do portão de promoção em cada execução do CI.
+
+LIMITES E RISCOS RESIDUAIS
+- O teste é pequeno e não oferece significância estatística robusta; tolerâncias são guardrails de regressão, não prova matemática de qualidade.
+- O conjunto de teste passa a participar da decisão de promoção. Embora não seja usado pelo gradiente nem pela escolha de época, execuções repetidas podem adaptar decisões ao holdout. É necessário criar um conjunto externo/guardião maior, com acesso controlado e auditoria rara, antes de automatizar promoções frequentes.
+- Nenhum peso de LLM/Transformer foi importado ou treinado nesta etapa. O portão protege apenas o checkpoint da MLP classificadora própria da BACH.
+- A execução do treinador real e a avaliação dos pesos candidatos precisam ser feitas num ambiente com Node e arquivos de dados; o CI testa a função de promoção e a integração estática, não treina nem publica pesos.
