@@ -45,7 +45,7 @@ def main():
     outdir=ROOT/"avaliacao"/"resultados"; outdir.mkdir(parents=True,exist_ok=True)
     report={"benchmark":"BACH-HUMAN-PT-v1","timestamp_utc":stamp,"cases_total":len(cases),
             "checkpoint":str(checkpoint),"tokenizer":str(tokenizer_path),"seed":args.seed,
-            "max_new_tokens":args.max_new_tokens,"eos_token_id":getattr(tok,"eos_token_id",None),"prompt_template":"Usuário:\\n{prompt}\\nBACH:\\n","results":[]}
+            "max_new_tokens":args.max_new_tokens,"prompt_template":"Usuário:\\n{prompt}\\nBACH:\\n","results":[]}
     if not checkpoint.is_file() or not tokenizer_path.is_file():
         report.update({"status":"skipped_no_checkpoint","reason":"Checkpoint treinado e tokenizer correspondente não encontrados. Nenhuma nota de qualidade foi calculada."})
         report["quality_gate"]={"passed":False,"reason":"skipped_no_checkpoint","manual_review_required":True}
@@ -60,7 +60,7 @@ def main():
     model=BACHGPT(cfg["vocab_size"],cfg["context"],cfg["width"],cfg["layers"],cfg["heads"],dropout=0).to(device)
     model.load_state_dict(ckpt["state_dict"],strict=True); model.eval()
     torch.manual_seed(args.seed)
-    report.update({"status":"completed","device":device,"config":cfg,
+    report.update({"status":"completed","device":device,"config":cfg,"eos_token_id":getattr(tok,"eos_token_id",None),
                    "parameters":sum(p.numel() for p in model.parameters()),
                    "validation_loss":ckpt.get("validation_loss"),"manual_review_required":True,
                    "model_checkpoint_sha256":file_sha256(checkpoint),
