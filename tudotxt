@@ -1733,3 +1733,41 @@ Data: 13/12/2026
 - A validação de sintaxe também encontrou uma regex de /conflitos memoria gravada incorretamente em uma revisão intermediária de brain.js. O arquivo atual da branch já contém as expressões com escapes corretos (barra literal e espaço com \s) e deve passar pela validação estática; manter teste de sintaxe integral para impedir regressão.
 - A nova suíte testa explicitamente o contrato síncrono do roteador e está incluída nos workflows de validação e treino.
 - O SHA com a correção da contagem precisa passar no CI Node 24/26 antes de considerar esta etapa aprovada.
+
+
+BACH AI — SELEÇÃO CONTEXTUAL SEM SEQUESTRO DE PERGUNTAS
+Data: 13/12/2026
+
+PESQUISA TÉCNICA CONSULTADA
+- Intent-Driven Situation Tracking for User-Centric Multi-Turn Agents (Findings of EMNLP 2026) argumenta por manter um estado de situação explícito ligado à intenção atual, fatos fundamentados e restrições, em vez de inferir tudo do histórico bruto. Fonte: https://aclanthology.org/2026.findings-emnlp.1428/
+- Chain-of-Route: State-Aware LLM Routing for Multi-Turn Conversations (NeurIPS 2026) destaca que o roteamento por turno isolado ignora o estado acumulado e pode escolher o fluxo errado em diálogos multi-turn. Fonte: https://jalammar.github.io/neurips_2026/p/154597/
+- Beyond Continuity: Challenges of Context Switching in Multi-Turn Dialogue with LLMs (arXiv, maio de 2026) estuda detecção de mudança/refinamento de assunto e seleção do contexto realmente relevante, apontando risco de reaproveitar contexto antigo após uma mudança. Fonte: https://arxiv.org/abs/2605.09268
+- Essas publicações foram usadas como orientação de arquitetura e testes; a implementação foi feita nos módulos próprios da BACH, sem usar outro modelo ou API de IA.
+
+PROBLEMA CONCRETO
+- O resolvedor de respostas curtas procurava qualquer palavra de uma opção oferecida dentro da fala do usuário.
+- Assim, “não gosto de Python”, “como funciona Python?” ou “Python é difícil” podiam ser reescritos como se o usuário tivesse escolhido “Python”.
+- Isso podia desviar uma pergunta legítima e interromper a conversa.
+
+ARQUIVOS ALTERADOS
+1. resolvedor_contexto.js
+- A seleção por nome agora reconhece primeiro o nome completo da opção.
+- Aceita formas explícitas como “prefiro Python”, “quero JavaScript”, “escolho X” e “vou de X”.
+- Rejeita frases negativas e perguntas antes de tentar associação parcial.
+- Associação parcial fica limitada a uma ou duas palavras distintivas, só quando correspondem a uma única opção; palavras funcionais são ignoradas para opções compostas como “No celular”.
+- Menção casual ou frase descritiva não é tratada automaticamente como escolha.
+- A seleção ordinal existente (primeira/segunda/terceira) permanece.
+
+2. scripts/testar_resolvedor_contexto.mjs (novo)
+- Testa rejeições (“não gosto de Python”), perguntas (“como funciona Python?”), descrições (“Python é difícil”), escolhas afirmativas, nome exato, ordinal e opções compostas.
+- Testa que mudar de assunto limpa as opções antigas e impede que elas capturem novas mensagens.
+
+3. .github/workflows/validar-bach.yml e .github/workflows/treinar-bach.yml
+- Executam o novo teste na validação normal e antes de treinamento manual.
+
+VALIDAÇÃO E LIMITES
+- O novo teste exercita o resolvedor e o mesmo singleton DST usado pelos imports da interface (versão v84).
+- As regras continuam heurísticas: podem não reconhecer toda formulação coloquial, mas preferem não interceptar uma pergunta quando a intenção de escolher não está clara.
+- O CI do commit que contém esse ajuste precisa passar em Node 24 e 26 antes de considerar a etapa aprovada.
+- A pesquisa sobre situação multi-turn não implica que a BACH adquiriu compreensão de linguagem geral ou um LLM maior; esta etapa corrige uma decisão específica e mensurável do roteador.
+
