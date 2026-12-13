@@ -2315,15 +2315,19 @@ async function rotear(texto) {
   let tn = sn(texto);
   const ehComandoCurto = texto.length <= 80 && !/\n/.test(texto) && !Saber.isCode(texto);
 
-  if (ehComandoCurto && /^\/adulto(?:\s+|$)/i.test(texto.trim())) {
-    const acao = texto.trim().replace(/^\/adulto\s*/i, "").trim().toLowerCase();
+  if (ehComandoCurto && (/^\/adulto(?:\s+|$)/i.test(texto.trim()) ||
+      /^(?:ativar|desativar|ligar|desligar)\s+(?:o\s+)?modo\s+\+18\b|^status\s+(?:do\s+)?modo\s+\+18\b/i.test(tn))) {
+    const originalAcao = texto.trim().replace(/^\/adulto\s*/i, "").trim().toLowerCase();
+    const acao = /^\//.test(texto.trim()) ? originalAcao
+      : /^(?:ativar|ligar)\b/.test(tn) ? "ativar"
+      : /^(?:desativar|desligar)\b/.test(tn) ? "desativar" : "status";
     if (/^(?:desativar|off|não|nao|sair)$/.test(acao)) {
       definirModoAdulto(false);
       falar("🔞 Modo +18 desativado neste navegador.", "bot", "🔞 modo +18");
       return;
     }
     if (/^(?:status|ver)$/.test(acao)) {
-      falar(modoAdultoAtivo() ? "🔞 Modo +18 está ativado neste navegador por autodeclaração." : "🔞 Modo +18 está desativado. Use `/adulto ativar` para confirmar que tem 18 anos ou mais.", "bot", "🔞 modo +18");
+      falar(modoAdultoAtivo() ? "🔞 Modo +18 está ativado neste navegador por autodeclaração." : "🔞 Modo +18 está desativado. Diga “ativar modo +18” para confirmar que tem 18 anos ou mais.", "bot", "🔞 modo +18");
       return;
     }
     if (/^(?:ativar|on)$/.test(acao)) {
@@ -2333,7 +2337,7 @@ async function rotear(texto) {
       else falar("Modo +18 não foi ativado.", "bot", "🔞 modo +18");
       return;
     }
-    falar("Use `/adulto ativar`, `/adulto desativar` ou `/adulto status`. A ativação exige autodeclaração de 18 anos ou mais.", "bot", "🔞 modo +18");
+    falar("Diga “ativar modo +18”, “desativar modo +18” ou “status do modo +18”. A ativação exige autodeclaração de 18 anos ou mais.", "bot", "🔞 modo +18");
     return;
   }
 
@@ -2431,7 +2435,7 @@ async function rotear(texto) {
     }
   }
 
-  if (/^\/ajuda\b/i.test(cmd)) { ultimoTema = null; Mente.limparTema?.(); falar(EditorADM.ajudaComandos(modoCriador), "bot", "⌨️ comandos"); return; }
+  if (/^\/ajuda\b/i.test(cmd) || /^(?:ajuda|me ajuda|como usar|como funciona a bach|o que voce pode fazer|o que a bach faz)$/i.test(tn)) { ultimoTema = null; Mente.limparTema?.(); falar(EditorADM.ajudaComandos(modoCriador), "bot", "💡 como usar"); return; }
   if (/^\/estado_dialogo\b/i.test(cmd)) { falar(GerenciadorDialogo.descreverEstado(), "bot", "🧭 estado DST", true); return; }
 
   GerenciadorDialogo.atualizarComEntradaUsuario?.(texto);
