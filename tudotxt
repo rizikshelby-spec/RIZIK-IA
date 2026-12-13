@@ -1839,3 +1839,12 @@ VALIDAÇÃO
 - scripts/testar_resolvedor_contexto.mjs já cobre opção exata, opção composta reconhecida por palavra distintiva, ordinal, escolha afirmativa, negação, pergunta, descrição e mudança de assunto.
 - A alteração foi feita para corrigir a ordem de prioridade, não para relaxar o reconhecimento de escolhas.
 - A confirmação final depende do CI Node 24/26 no commit atual.
+
+
+BACH AI — CONSISTÊNCIA DA AUDITORIA DE MEMÓRIA
+Data: 13/12/2026
+
+- getStats() e getMemoryDiagnostics() agora usam a mesma função canônica para contar conflitos de fatos ainda existentes e exemplos marcados como conflitantes.
+- Isso impede divergência entre o número mostrado no status e a lista de conflitos que a BACH apresenta ao usuário.
+- O teste de memória já verifica que o conflito importado permanece visível, que a auditoria não deve expor conteúdo pessoal e que a reconfirmação remove o conflito.
+- Validação pendente: CI Node 24 e 26 no commit atualizado; a execução anterior falhou nesse ponto e não será considerada aprovada.
