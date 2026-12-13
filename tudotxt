@@ -1723,3 +1723,13 @@ LIMITES
 - A comparação atual é por chave e valor; ainda não detecta contradições semânticas entre fatos escritos com chaves diferentes.
 - O sistema não escolhe automaticamente qual versão é verdadeira. A regra é preservar a confirmação local e pedir reafirmação explícita para limpar o conflito.
 - Conflitos de campos do perfil importados com política "só preencher lacunas" não são todos convertidos em conflitos explícitos; a próxima etapa deve estender a trilha temporal ao perfil sem sobrescrever valores confirmados.
+
+
+CORREÇÃO DE VALIDAÇÃO DO NOVO MÓDULO DE HANDLERS
+Data: 13/12/2026
+
+- O módulo handler_sincrono.mjs foi incluído nos inventários do editor e backup, elevando a contagem real para 67 arquivos.
+- O teste de integridade já exigia o novo módulo e validava os cabeçalhos 67, mas a asserção da contagem extraída da lista do editor ainda estava em 66. Corrigido para 67.
+- A validação de sintaxe também encontrou uma regex de /conflitos memoria gravada incorretamente em uma revisão intermediária de brain.js. O arquivo atual da branch já contém as expressões com escapes corretos (barra literal e espaço com \s) e deve passar pela validação estática; manter teste de sintaxe integral para impedir regressão.
+- A nova suíte testa explicitamente o contrato síncrono do roteador e está incluída nos workflows de validação e treino.
+- O SHA com a correção da contagem precisa passar no CI Node 24/26 antes de considerar esta etapa aprovada.
