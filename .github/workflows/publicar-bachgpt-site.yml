@@ -122,9 +122,21 @@ jobs:
           cp candidate/manifest.json artifacts/bach-chat/manifest.json
           cp candidate/tokenizer.json artifacts/bach-chat/tokenizer.json
           cp candidate/bach_core.onnx artifacts/bach-chat/bach_core.onnx
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          manifest=json.loads(Path("artifacts/bach-chat/manifest.json").read_text(encoding="utf-8"))
+          status={
+              "schema_version": 1,
+              "published": True,
+              "model_onnx_sha256": manifest["onnx_sha256"],
+              "published_at_utc": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat()
+          }
+          Path("artifacts/bach-chat/status.json").write_text(json.dumps(status, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add artifacts/bach-chat/manifest.json artifacts/bach-chat/tokenizer.json artifacts/bach-chat/bach_core.onnx
+          git add artifacts/bach-chat/manifest.json artifacts/bach-chat/tokenizer.json artifacts/bach-chat/bach_core.onnx artifacts/bach-chat/status.json
           if git diff --cached --quiet; then
             echo "Modelo aprovado já está atualizado."
           else
