@@ -353,7 +353,7 @@ function revisar(t) {
   if (a !== b) p.push("Chaves desbalanceadas: " + a + " “{” e " + b + " “}”.");
   const x = (t.match(/\(/g) || []).length, y = (t.match(/\)/g) || []).length;
   if (x !== y) p.push("Parênteses desbalanceados: " + x + " “(” e " + y + " “)”.");
-  return "🔍 Revisão rápida (" + t.split("\n").length + " linhas):\n" + (p.length ? p.map(s => "• " + s).join("\n") : "• Não achei problemas óbvios.") + "\n\n💡 Use `/revisar` para auditoria completa.";
+  return "🔍 Revisão rápida (" + t.split("\n").length + " linhas):\n" + (p.length ? p.map(s => "• " + s).join("\n") : "• Não achei problemas óbvios.") + "\n\n💡 Peça “faça uma revisão completa deste código” para uma auditoria mais detalhada.";
 }
 
 function cadeiaCodigoLocal(t) {
