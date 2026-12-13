@@ -65,7 +65,8 @@ function analisarProjeto(entrada) {
       const re=/\b(?:from\s*|import\s*\()(["'])(\.\.?\/[^"']+)\1/g;
       for(const m of conteudo.matchAll(re)) {
         const base=nome.split("/").slice(0,-1).join("/");
-        const destino=validarCaminho((base?base+"/":"")+m[2]);
+        const spec=m[2].replace(/^\.\//,"");
+        const destino=validarCaminho((base?base+"/":"")+spec);
         if(!destino){adicionar(achados,"alto","IMPORT_CAMINHO_INVALIDO",nome,null,"Import relativo aponta para caminho inseguro.");continue;}
         const candidatos=[destino,destino+".js",destino+".mjs",destino+".ts",destino+".json",destino+"/index.js"];
         if(!candidatos.some(x=>mapa.has(x))) adicionar(achados,"medio","IMPORT_NAO_ENCONTRADO",nome,null,"Não localizei o import relativo "+m[2]+" entre os arquivos enviados.");
