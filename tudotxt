@@ -664,3 +664,15 @@ LIMITES IMPORTANTES
 - O Transformer é somente a arquitetura de inferência de referência; não há pesos treinados nem treino/backprop nesta etapa.
 - \`gerarTokensDecoder\` bloqueia checkpoints não treinados por padrão; \`allowUntrained\` só serve para testes sintéticos e não deve ser ligado no chat.
 - Não integrar este protótipo na conversa nem apresentá-lo como inteligência pronta até haver pré-treinamento, avaliação independente, guardrails e testes de qualidade.
+
+
+BACH AI — PIPELINE LOCAL DE CURADORIA DE CORPUS
+ARQUIVOS ALTERADOS
+- \`scripts/preparar_corpus_bach.mjs\` (novo): valida registros com sourceDocumentId, origem, URL, licença aprovada, revisão PII e idioma; rejeita emails, telefones e segredos evidentes; remove duplicatas exatas; divide por documento em treino/validação/teste; gera hashes/manifesto; CLI local sem downloads.
+- \`scripts/testar_corpus_bach.mjs\` (novo): valida aceitação/rejeição, deduplicação, separação sem vazamento, determinismo e gravação de arquivos.
+- \`.github/workflows/validar-bach.yml\`: executa o teste do corpus.
+- \`ARQUITETURA_IA_BACH.md\`: registra a etapa de curadoria do futuro pré-treinamento.
+
+LIMITES
+- A curadoria não baixa dados nem aprova licenças por conta própria; exige \`licenseApproved: true\` e \`piiReviewed: true\` definidos após revisão humana.
+- O pipeline prepara dados; ainda não treina nem atualiza pesos do Transformer.
