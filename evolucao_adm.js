@@ -6,10 +6,10 @@
  * - Gera correções completas e validadas para saberes.js e base.js e pede permissão antes de publicar.
  */
 
-import { ErrosADM } from "./erros_adm.js?v=78";
-import { RizikBrain } from "./brain.js?v=78";
-import { AutoReparo } from "./auto_reparo.js?v=78";
-import { MODULOS_SITE } from "./editor_adm.js?v=78";
+import { ErrosADM } from "./erros_adm.js?v=84";
+import { RizikBrain } from "./brain.js?v=84";
+import { AutoReparo } from "./auto_reparo.js?v=84";
+import { MODULOS_SITE } from "./editor_adm.js?v=84";
 
 const K_EVOL = "bach_evolucao_adm_v1";
 const K_FAIL = "bach_failures_v1";
