@@ -1,13 +1,6 @@
 name: Publicar biblioteca neural compacta da BACH
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/publicar-indice-rag.yml"
-      - "scripts/compactar_indice_rag.py"
-      - "scripts/testar_compactar_indice_rag.py"
-      - "rag.js"
-      - "bach_cognition.js"
+  workflow_dispatch:
   workflow_run:
     workflows: ["Preparar corpus público da BACH"]
     types: [completed]
