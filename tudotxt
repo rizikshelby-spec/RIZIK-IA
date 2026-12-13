@@ -651,3 +651,16 @@ ARQUIVOS ALTERADOS
 LIMITES
 - O tokenizer sozinho não produz respostas nem treina um modelo de linguagem.
 - Próximas dependências para geração própria: modelo decoder-only com embeddings posicionais, atenção causal, MLP por bloco, normalização, loss de next-token, gradientes/otimizador, checkpoints, dataset curado e benchmark independente.
+
+
+BACH AI — PROTÓTIPO DE INFERÊNCIA TRANSFORMER DECODER-ONLY
+ARQUIVOS ALTERADOS
+- \`transformer_decoder.mjs\` (novo): núcleo CPU de referência com token/position embeddings, multi-head causal self-attention, LayerNorm, GELU, projeção LM head, logits e geração autoregressiva.
+- \`scripts/testar_transformer_decoder.mjs\` (novo): testa dimensões, logits, causalidade, dependência do contexto anterior, serialização, geração determinística e recusa de pesos não treinados.
+- \`.github/workflows/validar-bach.yml\`: executa o teste do decoder.
+- \`ARQUITETURA_IA_BACH.md\`: registra o estado do protótipo e as dependências ainda ausentes.
+
+LIMITES IMPORTANTES
+- O Transformer é somente a arquitetura de inferência de referência; não há pesos treinados nem treino/backprop nesta etapa.
+- \`gerarTokensDecoder\` bloqueia checkpoints não treinados por padrão; \`allowUntrained\` só serve para testes sintéticos e não deve ser ligado no chat.
+- Não integrar este protótipo na conversa nem apresentá-lo como inteligência pronta até haver pré-treinamento, avaliação independente, guardrails e testes de qualidade.
