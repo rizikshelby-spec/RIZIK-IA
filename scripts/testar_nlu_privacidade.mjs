@@ -61,8 +61,9 @@ assert.equal(NLUNeural.enviarParaNuvem({
   entrada: "explique como proteger senhas com autenticação multifator",
   motivo: "pergunta educativa sobre e-mail seguro"
 }), true, "Conteúdo educativo sem credenciais/PII não deve ser bloqueado.");
-assert.equal(enviados.length, 1);
-enviados.length = 0;
+assert.equal(enviados.length, 1, "O conteúdo educativo seguro deve gerar exatamente um evento.");
+assert.equal(enviados[0].payload.entrada, "explique como proteger senhas com autenticação multifator");
+assert.equal(enviados[0].payload.motivo, "pergunta educativa sobre e-mail seguro");
 
 assert.equal(
   NLUNeural.enviarParaNuvem({
@@ -71,18 +72,8 @@ assert.equal(
     intencao: "pesquisa",
     motivo: "texto sem dados pessoais"
   }),
-  true
-);
-assert.equal(enviados.length, 1, "Evento seguro deve ser enviado quando a nuvem foi configurada.");
-assert.equal(enviados[0].payload.entrada, "uma frase genérica para melhorar a classificação");
-assert.equal(
-  NLUNeural.enviarParaNuvem({
-    tipo: "falha",
-    entrada: "segundo evento seguro",
-    intencao: "pesquisa"
-  }),
   false,
-  "O limitador de frequência deve continuar ativo."
+  "O limitador de frequência deve bloquear eventos seguidos, mesmo quando ambos são seguros."
 );
-assert.equal(enviados.length, 1);
+assert.equal(enviados.length, 1, "O throttle deve evitar o segundo envio.");
 console.log("OK: eventos para nuvem bloqueiam e-mail, CPF, telefone, cartão, credenciais e PII no motivo; throttle preservado.");
