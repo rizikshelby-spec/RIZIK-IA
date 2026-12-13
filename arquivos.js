@@ -392,15 +392,15 @@ function comando(texto) {
   // Linguagem natural: os comandos antigos permanecem apenas como compatibilidade.
   if (/^(?:meus arquivos|mostrar meus arquivos|mostre meus arquivos|listar meus arquivos|quais arquivos eu tenho)$/i.test(t)) return listar();
 
-  let natural = t.match(/^(?:abra|abrir|mostre|mostrar|leia|ler|ver)\\s+(?:o\\s+)?arquivo\\s+(.+)$/i);
+  let natural = t.match(/^(?:abra|abrir|mostre|mostrar|leia|ler|ver)\s+(?:o\s+)?arquivo\s+(.+)$/i);
   if (natural) {
     const a = achar(natural[1]);
     if (!a) return "Não encontrei o arquivo “" + natural[1] + "”. Peça para listar seus arquivos e confira o nome.";
     const conteudo = a.texto || a.resumo || "";
-    return "📄 **" + a.nome + "** (" + a.pasta + " • " + conteudo.length + " caracteres completos)\\n\\n" + wrapCodeFence(conteudo, detectarLang(a));
+    return "📄 **" + a.nome + "** (" + a.pasta + " • " + conteudo.length + " caracteres completos)\n\n" + wrapCodeFence(conteudo, detectarLang(a));
   }
 
-  natural = t.match(/^(?:apague|exclua|delete|remova)\\s+(?:o\\s+)?arquivo\\s+(.+)$/i);
+  natural = t.match(/^(?:apague|exclua|delete|remova)\s+(?:o\s+)?arquivo\s+(.+)$/i);
   if (natural) {
     const a = achar(natural[1]);
     if (!a) return "Não encontrei o arquivo “" + natural[1] + "”.";
@@ -410,20 +410,20 @@ function comando(texto) {
     return "🗑️ Arquivo removido: " + a.nome;
   }
 
-  natural = t.match(/^(?:pesquise|procure|busque)\\s+(?:nos|em)\\s+(?:meus\\s+)?arquivos?\\s+(?:sobre|por|a respeito de)\\s+(.+)$/i);
+  natural = t.match(/^(?:pesquise|procure|busque)\s+(?:nos|em)\s+(?:meus\s+)?arquivos?\s+(?:sobre|por|a respeito de)\s+(.+)$/i);
   if (natural) {
     const hits = buscarRAG(natural[1], 3);
     if (!hits.length) return "Não encontrei trechos relacionados a “" + natural[1] + "” nos seus arquivos.";
-    return "📚 **Encontrei estes trechos nos seus arquivos:**\\n\\n" + hits.map((h, i) =>
-      (i + 1) + ". **" + h.pasta + "/" + h.arquivo + "** (relevância BM25: " + h.scoreBm25 + ")\\n“" + h.trecho.slice(0, 480) + "”"
-    ).join("\\n\\n") + "\\n\\nEsses trechos são evidências dos seus documentos, não uma verificação independente.";
+    return "📚 **Encontrei estes trechos nos seus arquivos:**\n\n" + hits.map((h, i) =>
+      (i + 1) + ". **" + h.pasta + "/" + h.arquivo + "** (relevância BM25: " + h.scoreBm25 + ")\n“" + h.trecho.slice(0, 480) + "”"
+    ).join("\n\n") + "\n\nEsses trechos são evidências dos seus documentos, não uma verificação independente.";
   }
 
-  natural = t.match(/^(?:procure|busque|encontre)\\s+(?:nos|em)\\s+(?:meus\\s+)?arquivos?\\s+(?:a\\s+palavra\\s+)?(.+)$/i);
+  natural = t.match(/^(?:procure|busque|encontre)\s+(?:nos|em)\s+(?:meus\s+)?arquivos?\s+(?:a\s+palavra\s+)?(.+)$/i);
   if (natural) {
     const q = norm(natural[1]);
     const encontrados = obterTodos().filter(x => norm(x.nome + " " + x.texto + " " + x.resumo).includes(q));
-    return encontrados.length ? "🔎 Encontrei em " + encontrados.length + " arquivo(s):\\n• " + encontrados.map(x => x.pasta + "/" + x.nome).join("\\n• ") : "Não encontrei “" + natural[1] + "” nos seus arquivos.";
+    return encontrados.length ? "🔎 Encontrei em " + encontrados.length + " arquivo(s):\n• " + encontrados.map(x => x.pasta + "/" + x.nome).join("\n• ") : "Não encontrei “" + natural[1] + "” nos seus arquivos.";
   }
   if (/^(\/arquivos|meus arquivos)$/i.test(t)) return listar();
   if (/^\/abrir\s*$/i.test(t)) return "Diga o nome do arquivo depois de /abrir. Ex.: /abrir main";
