@@ -18,6 +18,27 @@ globalThis.fetch = async (url, options) => {
 };
 
 const { NLUNeural } = await import("../nlu_neural.js?test=cloud-privacy");
+const validarUrlNuvem = NLUNeural.validarUrlNuvem;
+assert.equal(validarUrlNuvem("https://bach-nuvem.workers.dev"), "https://bach-nuvem.workers.dev");
+assert.equal(validarUrlNuvem("https://bach-cloud.example/worker"), "https://bach-cloud.example/worker",
+  "Domínio de teste HTTPS com DNS deve permanecer aceito.");
+for (const url of [
+  "http://bach-nuvem.workers.dev",
+  "https://127.0.0.1",
+  "https://10.0.0.4",
+  "https://192.168.1.20",
+  "https://169.254.169.254",
+  "https://[::1]",
+  "https://[fd00::1]",
+  "https://[fe80::1]",
+  "https://usuario:senha@bach-nuvem.workers.dev",
+  "https://bach-nuvem.workers.dev:8443",
+  "https://minha-maquina.localhost",
+  "https://servico.test",
+  "https://servico.invalid"
+]) {
+  assert.equal(validarUrlNuvem(url), "", "URL local/privada/insegura deve ser rejeitada: " + url);
+}
 const entradasSensíveis = [
   "meu email é pessoa@example.com",
   "CPF 123.456.789-09",
