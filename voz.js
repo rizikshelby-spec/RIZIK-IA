@@ -15,6 +15,9 @@ let desbloqueioPendente = false;
 let timerDesbloqueio = null;
 let timerTrecho = null;
 let desbloqueioId = 0;
+let leituraTruncada = false;
+const MAX_TRECHOS_VOZ = 100;
+const MAX_TEXTO_VOZ = 16000;
 const TIMEOUT_DESBLOQUEIO_MS = 7000;
 const TIMEOUT_TRECHO_MS = 30000;
 
@@ -31,8 +34,10 @@ function limparParaFala(texto) {
 
 function escolherVoz() {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return null;
-  const vozes = speechSynthesis.getVoices() || [];
-  if (!vozes.length) return null;
+  let vozes = [];
+  try { vozes = speechSynthesis.getVoices() || []; }
+  catch { return vozEscolhida; }
+  if (!vozes.length) return vozEscolhida;
 
   const ptBR = vozes.filter(v => /pt[-_]br/i.test(v.lang));
   const ptGeral = vozes.filter(v => /^pt/i.test(v.lang));
@@ -63,23 +68,29 @@ function desbloquear() {
     desbloqueioPendente = true;
     const id = ++desbloqueioId;
     let finalizado = false;
-    const finalizar = sucesso => {
+    const finalizar = (sucesso, cancelarPendente = false) => {
       if (finalizado || id !== desbloqueioId) return;
       finalizado = true;
       if (timerDesbloqueio !== null) clearTimeout(timerDesbloqueio);
       timerDesbloqueio = null;
       desbloqueioPendente = false;
       desbloqueado = Boolean(sucesso);
+      // Se o navegador não confirmar o desbloqueio, remove o utterance vazio
+      // pendente para não contaminar a próxima tentativa ou a fila real.
+      if (cancelarPendente) {
+        try { speechSynthesis.cancel(); } catch {}
+      }
     };
     u.onstart = () => finalizar(true);
     u.onend = () => finalizar(true);
     u.onerror = () => finalizar(false);
-    timerDesbloqueio = setTimeout(() => finalizar(false), TIMEOUT_DESBLOQUEIO_MS);
+    timerDesbloqueio = setTimeout(() => finalizar(false, true), TIMEOUT_DESBLOQUEIO_MS);
     speechSynthesis.resume?.();
     speechSynthesis.speak(u);
   } catch {
     if (timerDesbloqueio !== null) clearTimeout(timerDesbloqueio);
     timerDesbloqueio = null;
+    try { speechSynthesis.cancel(); } catch {}
     desbloqueado = false;
     desbloqueioPendente = false;
     desbloqueioId++;
@@ -100,9 +111,15 @@ function setRate(v) {
 }
 
 function quebrarEmTrechos(texto) {
-  const limpo = limparParaFala(texto);
-  if (!limpo) return [];
-  const frases = limpo.match(/[^.!?;:\n]+[.!?;:\n]*/g) || [limpo];
+  let limpo = limparParaFala(texto);
+  if (!limpo) return { trechos: [], truncado: false };
+  const truncadoPorTamanho = limpo.length > MAX_TEXTO_VOZ;
+  if (truncadoPorTamanho) {
+    const corte = limpo.lastIndexOf(" ", MAX_TEXTO_VOZ);
+    limpo = limpo.slice(0, corte > MAX_TEXTO_VOZ * 0.75 ? corte : MAX_TEXTO_VOZ);
+  }
+
+  const frases = limpo.match(/[^.!?;:\\n]+[.!?;:\\n]*/g) || [limpo];
   const out = [];
   let buf = "";
 
@@ -116,7 +133,7 @@ function quebrarEmTrechos(texto) {
       if (t.length <= 170) {
         buf = t;
       } else {
-        const palavras = t.split(/\s+/);
+        const palavras = t.split(/\\s+/);
         let sub = "";
         for (const p of palavras) {
           if ((sub + " " + p).length > 165) {
@@ -131,7 +148,18 @@ function quebrarEmTrechos(texto) {
     }
   }
   if (buf) out.push(buf);
-  return out.slice(0, 100);
+
+  const truncadoPorTrechos = out.length > MAX_TRECHOS_VOZ;
+  const truncado = truncadoPorTamanho || truncadoPorTrechos;
+  if (!truncado) return { trechos: out, truncado: false };
+
+  // Reserva o último trecho para avisar por áudio que parte do conteúdo ficou de fora.
+  const aviso = "A leitura foi limitada a " + MAX_TRECHOS_VOZ + " trechos ou " +
+    MAX_TEXTO_VOZ + " caracteres. O restante continua visível na conversa.";
+  return {
+    trechos: [...out.slice(0, MAX_TRECHOS_VOZ - 1), aviso],
+    truncado: true
+  };
 }
 
 function restaurarBotao() {
@@ -232,7 +260,7 @@ function ler(texto, btn = null) {
   btnAtual = btn || null;
   if (btnAtual) btnAtual.textContent = "⏹ Parar";
 
-  fila = trechos;
+  fila = resultado.trechos;
   const id = sessaoId;
   falarProximo(id);
   return true;
@@ -266,6 +294,7 @@ function getStats() {
     queued: fila.length,
     unlocked: desbloqueado,
     unlocking: desbloqueioPendente,
+    truncated: leituraTruncada,
     voiceAvailable: Boolean(vozEscolhida || escolherVoz())
   });
 }
