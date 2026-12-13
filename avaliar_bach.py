@@ -15,6 +15,10 @@ def load_tokenizer(path: Path):
     raw=json.loads(path.read_text(encoding="utf-8"))
     return ByteBPETokenizer.load(path) if raw.get("type")=="byte-bpe-v1" else CharTokenizer.load(path)
 
+def format_prompt(question: str) -> str:
+    """Usa exatamente os marcadores de diálogo vistos no fine-tuning."""
+    return "Usuário:\n" + str(question).strip() + "\nBACH:\n"
+
 def main():
     ap=argparse.ArgumentParser(description="Benchmark reprodutível do BACH")
     ap.add_argument("--checkpoint",default="artifacts/bach-core/bach_core.pt")
@@ -31,7 +35,7 @@ def main():
     outdir=ROOT/"avaliacao"/"resultados"; outdir.mkdir(parents=True,exist_ok=True)
     report={"benchmark":"BACH-HUMAN-PT-v1","timestamp_utc":stamp,"cases_total":len(cases),
             "checkpoint":str(checkpoint),"tokenizer":str(tokenizer_path),"seed":args.seed,
-            "max_new_tokens":args.max_new_tokens,"results":[]}
+            "max_new_tokens":args.max_new_tokens,"prompt_template":"Usuário:\n{prompt}\nBACH:\n","results":[]}
     if not checkpoint.is_file() or not tokenizer_path.is_file():
         report.update({"status":"skipped_no_checkpoint","reason":"Checkpoint treinado e tokenizer correspondente não encontrados. Nenhuma nota de inteligência foi calculada."})
         target=outdir/f"benchmark-{stamp}.json"; target.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
@@ -49,7 +53,7 @@ def main():
                    "parameters":sum(p.numel() for p in model.parameters()),
                    "validation_loss":ckpt.get("validation_loss"),"manual_review_required":True})
     for case in cases:
-        prompt=case["prompt"]; ids=tok.encode(prompt)
+        prompt=case["prompt"]; formatted_prompt=format_prompt(prompt); ids=tok.encode(formatted_prompt)
         ids=ids[-cfg["context"]:]
         if not ids:
             report["results"].append({"id":case["id"],"status":"skipped_empty_prompt"}); continue
