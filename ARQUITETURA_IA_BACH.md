@@ -207,3 +207,5 @@ A base foi ampliada para 282 exemplos de treino e holdout independente de 72 exe
 - Histórico de conversas, arquivos/documentos e exemplos curados de outros módulos não são apagados por essa operação; cada armazenamento permanece separado.
 - O status informa que esses dados ficam em localStorage/sessionStorage e não são criptografados em repouso. Não afirmar criptografia antes de implementar e validar uma solução compatível com recuperação/backup.
 - Novo teste automatizado cobre solicitação, cancelamento, confirmação sem pedido, confirmação válida e escopo exato da exclusão.
+
+- A rotina de exclusão verifica se a gravação do estado vazio foi concluída. Se localStorage estiver indisponível/quota excedida, restaura o estado ativo anterior e informa que a exclusão não foi confirmada.
