@@ -87,7 +87,11 @@ try {
     });
     if (!neuralModel.loaded || !neuralModel.sample) failures.push("O modelo BACHGPT não carregou ou não gerou tokens.");
   } catch (error) {
-    failures.push("Falha ao carregar/gerar com o ONNX próprio: " + error.message);
+    if (/Modelo bloqueado: a exportação ONNX ainda não possui verificação numérica PyTorch\/ONNX aprovada/.test(error.message)) {
+      neuralModel = { loaded: false, blocked: true, reason: "Artefato público antigo sem prova de equivalência PyTorch/ONNX; bloqueio de segurança esperado." };
+    } else {
+      failures.push("Falha inesperada ao carregar/gerar com o ONNX próprio: " + error.message);
+    }
   }
 
   const prompt = "Olá, BACH! Este é um teste automático da conversa. Responda com uma frase curta.";
