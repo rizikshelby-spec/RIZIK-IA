@@ -2,7 +2,7 @@
  * Não usa APIs de terceiros. Se não houver checkpoint ou índice, retorna null
  * para o roteador legado continuar sem fingir que o modelo respondeu.
  */
-import { BACHKnowledge } from "./rag.js?v=4";
+import { BACHKnowledge } from "./rag.js?v=5";
 
 function buildPrompt(question, hits, history=[], memory="") {
  const recent=(Array.isArray(history)?history:[]).slice(-8).map(m=>{
