@@ -194,7 +194,8 @@ function limparMetaPerfil(src) {
 }
 
 function hashNota(texto) {
-  const s = String(texto || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  const s = String(texto || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
   let hash = 2166136261;
   for (let i = 0; i < s.length; i++) {
     hash ^= s.charCodeAt(i);
@@ -237,7 +238,7 @@ function aplicarExclusoesImportadas() {
     if (chave.startsWith("example:")) {
       const hash = chave.slice(8);
       data.examples = data.examples.filter(item =>
-        hashNota(normalize(item.question)) !== hash || (Number(item.updatedAt) || 0) > marca.deletedAt
+        hashNota(applySyn(item.question)) !== hash || (Number(item.updatedAt) || 0) > marca.deletedAt
       );
       continue;
     }
