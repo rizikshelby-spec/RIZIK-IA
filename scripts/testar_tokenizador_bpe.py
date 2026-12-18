@@ -76,7 +76,7 @@ class ByteBPETokenizerTests(unittest.TestCase):
 
     def test_heap_encoder_preserves_legacy_ids(self):
         texts = ["ação coração informação banana abacaxi " * 30,
-                 "BACH é uma IA própria. Café, açúcar, português! 😎🚀\\n" * 25]
+                 "BACH é uma IA própria. Café, açúcar, português! 😎🚀\n" * 25]
         tokenizer = ByteBPETokenizer.train(texts, 520, 2)
         rng = random.Random(91)
         alphabet = "açãoçãéíóúâêôü ABCxyz0123😎🚀"
@@ -88,8 +88,8 @@ class ByteBPETokenizerTests(unittest.TestCase):
     def test_utf8_roundtrip_portuguese_emoji_combining_and_bom(self):
         samples = [
             "Ação, coração, informação, linguiça, avó, você, português brasileiro.",
-            "Cafe\\u0301, piñata, São João, R$ 1.234,56. 😎🚀☕👨‍👩‍👧‍👦",
-            "\\ufeffBACH — IA própria\\nQuebra de linha\\ttabulação",
+            "Cafe\u0301, piñata, São João, R$ 1.234,56. 😎🚀☕👨‍👩‍👧‍👦",
+            "\ufeffBACH — IA própria\nQuebra de linha\ttabulação",
         ]
         tokenizer = ByteBPETokenizer.train(samples * 10, vocab_size=700, min_frequency=2)
         for sample in samples:
@@ -121,8 +121,8 @@ class ByteBPETokenizerTests(unittest.TestCase):
         samples = [
             "BACH: ação, coração, informação — café ☕😎 中文",
             "São João, linguiça, avó, você, português brasileiro.",
-            "Cafe\\u0301, piñata, R$ 1.234,56; tab\\tlinha\\n",
-            "👨‍👩‍👧‍👦 🚀🌎 こんにちは", "\\ufeffação", "\\x00NUL", "", "aaa",
+            "Cafe\u0301, piñata, R$ 1.234,56; tab\tlinha\n",
+            "👨‍👩‍👧‍👦 🚀🌎 こんにちは", "\ufeffação", "\x00NUL", "", "aaa",
         ]
         tokenizer = ByteBPETokenizer.train([" ".join(samples) * 12], 700, 2)
         with tempfile.TemporaryDirectory() as directory:
@@ -150,7 +150,7 @@ console.log('Python/JavaScript: ' + cases.samples.length + ' casos aprovados');
                 ["node", "--input-type=module", "-e", script, str(path), cases],
                 cwd=ROOT, capture_output=True, text=True, check=False,
             )
-            self.assertEqual(result.returncode, 0, result.stdout + "\\n" + result.stderr)
+            self.assertEqual(result.returncode, 0, result.stdout + "\n" + result.stderr)
             self.assertIn("8 casos", result.stdout)
 
 
