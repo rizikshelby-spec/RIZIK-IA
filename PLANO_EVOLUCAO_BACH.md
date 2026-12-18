@@ -89,3 +89,16 @@ Uma IA forte é um sistema completo. O modelo neural é o núcleo; dados, treina
 ## Regra de engenharia
 
 Nenhuma otimização ou capacidade será declarada pronta só porque o código foi escrito. Exigir teste automatizado, teste funcional e medição no dispositivo-alvo. Nenhum ganho de velocidade será anunciado sem benchmark comparável; nenhuma inteligência será anunciada sem avaliação em conjunto independente.
+
+
+## Reavaliação obrigatória do checkpoint-base — 2026-12-17
+
+O artefato da execução `49145442121` foi baixado e avaliado diretamente, sem alterar seus pesos. Identidade do artefato: ZIP SHA-256 `02923eb6a26dd4de058323ec5a5286d644f399bf5391b54da28b60d90034e4f9`; checkpoint `bach_core.pt` SHA-256 `94806a3e933a6ce1d863eab3cd34948f49a8d7046f2e570256e5be4a0b807499`; ONNX SHA-256 `41dc73fb9f5f8bde76af0b75e0cb2edbc3d834cb0c81e8a86fc2c95fa5870bda`; tokenizer SHA-256 `d0c90059cc77bf4177bad0d711e2105d7fc23da3471f4921997fa189051262e`.
+
+Resultado no benchmark fixo de 31 tarefas: 6/83 critérios (7,23%), 0/31 tarefas aprovadas (0%). Limites exigidos: 75% dos critérios e 60% das tarefas. O checkpoint está reprovado para SFT e não pode ser ativado.
+
+Diagnóstico verificável do pré-treino: 15 documentos, 11 de treino, 2 de validação e 2 de teste; apenas 1.200 passos; 957.184 parâmetros; BPE 1.024; contexto 256; loss de validação 4,8834 e teste 4,9400. Os 15 textos do artefato são majoritariamente obras literárias históricas e textos científicos antigos, não um corpus amplo de português brasileiro contemporâneo nem dados conversacionais. A auditoria estrutural do corpus não encontrou documentos duplicados nem duplicação substantiva de parágrafos, portanto a reprovação não deve ser atribuída a contaminação por duplicatas. O problema demonstrado é insuficiência de capacidade e cobertura linguística para a tarefa conversacional; aumentar apenas as épocas de SFT não é uma correção aceitável.
+
+Correção de processo: o workflow de pré-treino agora executa o benchmark linguístico após a equivalência ONNX, guarda o relatório mesmo quando o gate falha e só publica `bachgpt-base-model` quando o gate automático passa. O workflow de SFT mantém sua própria avaliação prévia da base. O checkpoint existente foi preservado; nenhum fine-tuning GigaVerbo foi iniciado.
+
+Próxima condição de liberação: preparar um novo corpus de pré-treino com cobertura atual, diversa e autorizada de português brasileiro e tarefas gerais; treinar um candidato-base separado; avaliar com o mesmo benchmark mais revisão humana; somente após aprovação dos dois controles considerar o GigaVerbo-v3 SFT. Não usar o checkpoint reprovado como base aprovada nem como substituto.
