@@ -48,7 +48,7 @@ globalThis.document=savedDocument;
 globalThis.fetch=savedFetch;
 globalThis.window=savedWindow;
 
-const noModel=await BACHCognition.respond("teste",{llm:{hasModel:()=>false,loadModel:async()=>null,generate:async()=>""},indexUrl:"https://bach.test/missing.json"});
+globalThis.fetch=async()=>({ok:false,json:async()=>({})});\nBACHKnowledge.clearCache();\nconst noModel=await BACHCognition.respond("teste",{llm:{hasModel:()=>false,loadModel:async()=>null,generate:async()=>""},indexUrl:"https://bach.test/missing.json"});
 assert.equal(noModel,null);
 let generated=false;
 const baseModel=await BACHCognition.respond("Crie um código",{
