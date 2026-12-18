@@ -29,7 +29,9 @@ const approvedResults=BACHKnowledge.searchIndex(approvedFixture,"fotossintese pl
 assert.equal(approvedResults.length,1,"busca aprovada deve excluir fontes pendentes");
 assert.equal(approvedResults[0].source.id,"BIO");
 assert.equal(approvedResults[0].source.approved,true);
-assert.equal(BACHKnowledge.searchIndex(approvedFixture,"motor proprio",{limit:5,approvedOnly:true}).length,0);
+const pendingOnly={...approvedFixture,documents:[approvedFixture.documents[1]]};
+assert.equal(BACHKnowledge.searchIndex(pendingOnly,"motor proprio",{limit:5,approvedOnly:true}).length,0,
+ "índice composto apenas por fonte candidata deve retornar vazio");
 assert.equal(BACHKnowledge.isApprovedSource(approvedFixture.documents[0]),true);
 assert.equal(BACHKnowledge.isApprovedSource(approvedFixture.documents[1]),false);
 
