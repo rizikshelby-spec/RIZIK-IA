@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse, hashlib, json, re
 from pathlib import Path
 
-ALLOWED_LICENSES={"CC0-1.0","CC-BY-4.0","CC-BY-SA-4.0","Public-Domain-Verified","Original-Author","Custom-Authorized","AI-Generated-Original"}
+ALLOWED_LICENSES={"CC0-1.0","CC-BY-4.0","CC-BY-SA-4.0","Public-Domain-Verified","Original-Author","Custom-Authorized","AI-Generated-Original","Apache-2.0"}
 CC_LICENSE_URLS={
     "CC0-1.0":"https://creativecommons.org/publicdomain/zero/1.0/",
     "CC-BY-4.0":"https://creativecommons.org/licenses/by/4.0/",
@@ -33,6 +33,21 @@ def read_manifest(path):
                 raise ValueError(f"Fonte {sid}: não declare revisão jurídica não realizada.")
             if len(str(src.get("permission_reference","")).strip())<20:
                 raise ValueError(f"Fonte {sid}: informe a autorização/contexto de criação.")
+        elif src["license"]=="Apache-2.0":
+            # A licença declarada pelo publicador permite o piloto interno, mas
+            # não equivale a revisão da proveniência de cada prompt/elemento de terceiro.
+            if src.get("training_permission") is not True:
+                raise ValueError(f"Fonte {sid}: treinamento experimental precisa estar autorizado.")
+            if src.get("research_only") is not True:
+                raise ValueError(f"Fonte {sid}: Apache-2.0 precisa permanecer research_only até revisão própria.")
+            if src.get("commercial_use_allowed") is not False or src.get("legal_reviewed") is not False:
+                raise ValueError(f"Fonte {sid}: uso comercial/publicação permanecem bloqueados até revisão própria.")
+            if str(src.get("license_url","")).rstrip("/") != "https://www.apache.org/licenses/LICENSE-2.0":
+                raise ValueError(f"Fonte {sid}: license_url ausente ou incompatível com Apache-2.0.")
+            if not re.fullmatch(r"[0-9a-f]{40}",str(src.get("revision",""))):
+                raise ValueError(f"Fonte {sid}: revisão imutável de 40 caracteres ausente.")
+            if len(str(src.get("permission_reference","")).strip())<20:
+                raise ValueError(f"Fonte {sid}: informe a base de autorização experimental.")
         else:
             for flag in ("training_permission","commercial_use_allowed","legal_reviewed"):
                 if src.get(flag) is not True: raise ValueError(f"Fonte {sid}: {flag} precisa ser true.")
