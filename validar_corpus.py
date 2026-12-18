@@ -94,8 +94,11 @@ def validate_text_corpus(data_dir,manifest_path):
 def validate_conversation_corpus(data_path,manifest_path):
     path=Path(data_path); _,sources=read_manifest(manifest_path)
     if not sources: raise ValueError("Nenhuma fonte/autoria autorizada cadastrada.")
-    count=0
-    for number,line in enumerate(path.read_text(encoding="utf-8").splitlines(),1):
+    raw=path.read_bytes()
+    try: text=raw.decode("utf-8")
+    except UnicodeDecodeError as exc: raise ValueError("Corpus conversacional não é UTF-8 válido.") from exc
+    count=0; seen_samples=set()
+    for number,line in enumerate(text.splitlines(),1):
         if not line.strip(): continue
         try: row=json.loads(line)
         except json.JSONDecodeError as exc: raise ValueError(f"Linha {number}: JSON inválido: {exc}") from exc
@@ -103,8 +106,32 @@ def validate_conversation_corpus(data_path,manifest_path):
         if sid not in sources: raise ValueError(f"Linha {number}: source_id ausente ou não cadastrado.")
         if not str(row.get("user","")).strip() or not str(row.get("assistant","")).strip():
             raise ValueError(f"Linha {number}: user/assistant obrigatórios.")
+        if any(marker in str(row.get("assistant","")).lower() for marker in ("<think>","</think>")):
+            raise ValueError(f"Linha {number}: rastros <think> não são aceitos no SFT.")
+        source=sources[sid]
+        if source.get("license")=="Apache-2.0":
+            sample_id=str(row.get("sample_id","")).strip()
+            family_id=str(row.get("family_id","")).strip()
+            subset=str(row.get("subset","")).strip()
+            if not sample_id or sample_id in seen_samples:
+                raise ValueError(f"Linha {number}: sample_id ausente ou duplicado.")
+            if not re.fullmatch(r"[0-9a-f]{24}",family_id):
+                raise ValueError(f"Linha {number}: family_id ausente ou inválido.")
+            if subset not in source.get("subsets",[]) or not subset.endswith("-no-reasoning"):
+                raise ValueError(f"Linha {number}: subconjunto não autorizado para este piloto: {subset}.")
+            if row.get("quality_status")!="upstream_llm_filtered_not_human_reviewed":
+                raise ValueError(f"Linha {number}: estado de qualidade/procedência ausente ou inesperado.")
+            seen_samples.add(sample_id)
         count+=1
     if count<10: raise ValueError("São necessárias pelo menos 10 conversas válidas.")
+    for source in sources.values():
+        if source.get("license")=="Apache-2.0":
+            expected=str(source.get("dataset_sha256","")).lower()
+            if not re.fullmatch(r"[0-9a-f]{64}",expected):
+                raise ValueError("Fonte Apache-2.0: dataset_sha256 ausente ou inválido.")
+            actual=hashlib.sha256(raw).hexdigest()
+            if actual!=expected:
+                raise ValueError("Corpus GigaVerbo alterado: SHA-256 não corresponde ao manifesto.")
     return {"conversations":count,"sources":len(sources)}
 
 def main():
