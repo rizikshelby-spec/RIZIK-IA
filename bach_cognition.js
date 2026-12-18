@@ -1,7 +1,7 @@
 /* BACH AI — orquestrador local: RAG + Transformer próprio.
  * Não usa APIs de terceiros. Só ativa geração após SFT, gate automático e revisão humana.
  */
-import { BACHKnowledge } from "./rag.js?v=7";
+import { BACHKnowledge } from "./rag.js?v=8";
 
 function isInstructionTunedManifest(manifest) {
  return !!manifest &&
@@ -72,9 +72,11 @@ function sourceFooter(hits){
  }
  return "\n\n**Fontes consultadas na biblioteca local:**\n"+unique.map((x,i)=>"["+(i+1)+"] "+x.label).join("\n");
 }
-function buildKnowledgeAnswer(question,hits){
- if(!hits.length)return null;
- const selected=hits.slice(0,3).filter(hit=>typeof hit.text==="string"&&hit.text.trim());
+function buildKnowledgeAnswer(question,hits,options={}){
+ const minimumScore=Number.isFinite(Number(options.minKnowledgeScore))?Number(options.minKnowledgeScore):0.06;
+ const selected=(Array.isArray(hits)?hits:[]).filter(hit=>
+  hit?.source?.approved===true&&Number(hit.score)>=minimumScore&&typeof hit.text==="string"&&hit.text.trim()
+ ).slice(0,3);
  if(!selected.length)return null;
  const excerpts=selected.map((hit,i)=>{
   const source=hit.source||{};
@@ -91,12 +93,12 @@ async function respond(question, options={}) {
  const llm=options.llm;
  let hits=[];
  try{
-  hits=await BACHKnowledge.search(question,{indexUrl:options.indexUrl||"./rag/index.json.gz?v=2",limit:5});
+  hits=await BACHKnowledge.search(question,{indexUrl:options.indexUrl||"./rag/index.json.gz?v=2",limit:5,approvedOnly:true});
  }catch(error){
   if(options.requireKnowledgeIndex)return {text:"A biblioteca local ainda não está disponível: "+(error?.message||"índice ausente")+".",origin:"🧠 BACH • biblioteca"};
  }
  // A biblioteca pode responder perguntas cobertas mesmo sem um checkpoint conversacional aprovado.
- const grounded=buildKnowledgeAnswer(question,hits);
+ const grounded=buildKnowledgeAnswer(question,hits,options);
  if(grounded)return grounded;
  if(!llm||typeof llm.hasModel!=="function"||typeof llm.generate!=="function"||typeof llm.loadModel!=="function")return null;
 
