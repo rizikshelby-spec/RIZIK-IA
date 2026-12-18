@@ -22,8 +22,9 @@ DATASET_REVISION = "ef89c537554c59325974e2a73767fe5cb1460564"
 # e não exigem execução de ferramentas externas durante o treinamento.
 ALLOWED_CATEGORIES = {
     "code", "general", "harmful", "instruct", "instruction", "math",
-    "retrieval", "rewriting", "structured", "structured_output",
-    "summarization", "system", "system_prompt", "system_prompts", "translation",
+    "retrieval", "rewriting", "structured", "structured-output", "structured-output",
+    "structured_output", "summarization", "system", "system-prompt", "system-prompts",
+    "system_prompt", "system_prompts", "translation",
 }
 EXCLUDED_SUBSETS = {
     "agentic": "trajetórias longas com execução de código e observações de ferramentas; integração do executor BACH ainda não validada",
