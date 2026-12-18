@@ -71,6 +71,39 @@ try {
   await page.locator("#enviar").waitFor({ state: "visible" });
   await page.waitForFunction(() => typeof document.querySelector("#enviar")?.onclick === "function", { timeout: 45000 });
 
+  // Captura o layout depois de a interface estar montada, no viewport móvel.
+  const mobileLayout = await page.evaluate(() => {
+    const rect = selector => {
+      const element = document.querySelector(selector);
+      if (!element) return null;
+      const box = element.getBoundingClientRect();
+      return {
+        left: Math.round(box.left),
+        right: Math.round(box.right),
+        top: Math.round(box.top),
+        bottom: Math.round(box.bottom),
+        width: Math.round(box.width),
+        height: Math.round(box.height)
+      };
+    };
+    const footer = rect("footer");
+    const input = rect("#entrada");
+    const chat = rect("#chat");
+    return {
+      viewportWidth: document.documentElement.clientWidth,
+      documentWidth: document.documentElement.scrollWidth,
+      horizontalOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+      footer,
+      input,
+      chat,
+      footerVisible: !!footer && footer.height > 0 && footer.top < window.innerHeight && footer.bottom > 0,
+      inputVisible: !!input && input.width > 0 && input.height > 0 && input.top < window.innerHeight && input.bottom > 0
+    };
+  });
+  if (mobileLayout.horizontalOverflow) failures.push("A interface apresenta rolagem horizontal no viewport móvel.");
+  if (!mobileLayout.footerVisible) failures.push("O rodapé não está visível no viewport móvel.");
+  if (!mobileLayout.inputVisible) failures.push("O campo de mensagem não está visível no viewport móvel.");
+
   for (const selector of ["#chat", "#audioRec", "#mic", "#seletor"]) {
     if (await page.locator(selector).count() !== 1) failures.push("Elemento ausente ou duplicado: " + selector);
   }
