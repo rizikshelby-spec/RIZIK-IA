@@ -124,6 +124,52 @@ jobs:
             "onnx_bytes":(root/"bach_core.onnx").stat().st_size,"max_abs_error":error},ensure_ascii=False))
           PY
 
+      - name: Avaliar capacidade linguística da base antes de aprová-la
+        run: |
+          python avaliar_bach.py \
+            --checkpoint artifacts/bach-core/bach_core.pt \
+            --tokenizer artifacts/bach-core/tokenizer.json \
+            --max-new-tokens 96 \
+            --temperature 0.7 \
+            --top-k 40 \
+            --seed 20261217
+
+      - name: Preservar relatório do benchmark da base
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bachgpt-base-benchmark
+          path: avaliacao/resultados/benchmark-*.json
+          if-no-files-found: warn
+          retention-days: 90
+
+      - name: Bloquear aprovação da base quando a qualidade linguística reprovar
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          reports=sorted(
+              Path("avaliacao/resultados").glob("benchmark-*.json"),
+              key=lambda path: path.stat().st_mtime
+          )
+          if not reports:
+              raise SystemExit("Benchmark da base ausente. Checkpoint não pode ser aprovado.")
+          report=json.loads(reports[-1].read_text(encoding="utf-8"))
+          gate=report.get("quality_gate") or {}
+          print(json.dumps({
+              "status": report.get("status"),
+              "checkpoint_sha256": report.get("model_checkpoint_sha256"),
+              "onnx_sha256": report.get("model_onnx_sha256"),
+              "quality_gate": gate
+          },ensure_ascii=False,indent=2))
+          if report.get("status") != "completed" or gate.get("passed") is not True:
+              raise SystemExit(
+                  "Base BACH reprovada no benchmark linguístico. "
+                  "Artefato não será publicado como bachgpt-base-model; "
+                  "SFT com GigaVerbo permanece bloqueado."
+              )
+          PY
+
       - name: Guardar modelo BACHGPT para revisão
         uses: actions/upload-artifact@v4
         with:
