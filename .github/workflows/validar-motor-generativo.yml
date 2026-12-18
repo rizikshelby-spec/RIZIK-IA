@@ -119,7 +119,7 @@ jobs:
           python -m py_compile tokenizador_bpe.py scripts/testar_tokenizador_bpe.py
           python -m unittest scripts.testar_tokenizador_bpe -v
       - name: Testar tokenizer, arquitetura, loss, geração e exportação ONNX
-        run: python -m unittest scripts.testar_motor_generativo.py -v
+        run: python -m unittest scripts.testar_motor_generativo -v
       - name: Validar executor e casos do benchmark
         run: |
           python -m py_compile avaliar_bach.py scripts/testar_benchmark_bach.py
