@@ -51,7 +51,7 @@ class ByteBPETokenizer:
             previous.extend(range(start, start + size - 1))
             following.extend(range(start + 1, start + size))
             following.append(-1)
-            alive.extend(b"\\x01" * size)
+            alive.extend(b"\x01" * size)
             for offset in range(size - 1):
                 left = start + offset
                 pair = (raw[offset], raw[offset + 1])
@@ -167,7 +167,7 @@ class ByteBPETokenizer:
         previous = list(range(-1, size - 1))
         following = list(range(1, size + 1))
         following[-1] = -1
-        alive = bytearray(b"\\x01" * size)
+        alive = bytearray(b"\x01" * size)
         heap = []
 
         for left in range(size - 1):
