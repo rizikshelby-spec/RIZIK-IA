@@ -137,7 +137,11 @@ def load_docs(folder):
     files=sorted(Path(folder).rglob("*.txt"))
     docs=[]
     for p in files:
-        text=p.read_text(encoding="utf-8",errors="replace").strip()
+        raw=p.read_bytes()
+        try:
+            text=raw.decode("utf-8").strip()
+        except UnicodeDecodeError as exc:
+            raise ValueError(f"Documento não é UTF-8 válido: {p}") from exc
         if len(text)>=500: docs.append((str(p),text))
     if len(docs)<3: raise SystemExit("Inclua ao menos 3 arquivos .txt com 500 caracteres ou mais em corpus/ (treino/validação/teste por documento).")
     return docs
@@ -222,7 +226,10 @@ def main():
     device="cuda" if torch.cuda.is_available() else "cpu"
     model=BACHGPT(tok.vocab_size,args.context,args.width,args.layers,args.heads).to(device)
     opt=torch.optim.AdamW(model.parameters(),lr=args.lr,weight_decay=0.1)
-    best=float("inf");out=Path(args.out_dir);out.mkdir(parents=True,exist_ok=True)
+    best=float("inf");out=Path(args.out_dir)
+    if out.exists() and any(out.iterdir()):
+        raise SystemExit(f"Destino já contém artefatos; recusando sobrescrever: {out}")
+    out.mkdir(parents=True,exist_ok=True)
     patience=0;max_patience=8;min_delta=1e-4
     def evaluate(data):
         return evaluate_model(model,data,args.context,device,max_batches=64)
