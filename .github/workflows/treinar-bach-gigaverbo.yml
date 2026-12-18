@@ -69,6 +69,21 @@ jobs:
           run-id: ${{ steps.base.outputs.run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Conferir integridade do checkpoint-base
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path("base-model/manifest.json")
+          if not p.is_file():
+              raise SystemExit("Manifesto do checkpoint-base ausente.")
+          m=json.loads(p.read_text(encoding="utf-8"))
+          assert m.get("trained_from_scratch") is True, "Checkpoint-base não foi identificado como modelo próprio da BACH."
+          assert m.get("runtime_format") == "onnx-kv-cache-v1", "Checkpoint-base sem exportação ONNX/KV validada."
+          assert m.get("export_verified") is True, "Equivalência ONNX/PyTorch não foi comprovada."
+          print(json.dumps({k:m.get(k) for k in ("parameters","documents","context","vocab_size","best_validation_loss","test_loss","export_verified")},ensure_ascii=False,indent=2))
+          PY
+
       - name: Configurar Python
         uses: actions/setup-python@v5
         with:
@@ -104,6 +119,28 @@ jobs:
           test "$MAX_PER_SUBSET" -ge 100 && test "$MAX_PER_SUBSET" -le 1000
           test "$MIN_PER_SUBSET" -ge 100 && test "$MIN_PER_SUBSET" -le "$MAX_PER_SUBSET"
           test "$EPOCHS" -ge 1 && test "$EPOCHS" -le 8
+
+      - name: Avaliar o checkpoint-base antes de qualquer fine-tuning
+        run: |
+          python avaliar_bach.py \
+            --checkpoint base-model/bach_core.pt \
+            --tokenizer base-model/tokenizer.json \
+            --max-new-tokens 96 \
+            --temperature 0.7 \
+            --top-k 40 \
+            --seed 20261217
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          reports=sorted(Path("avaliacao/resultados").glob("benchmark-*.json"),key=lambda p:p.stat().st_mtime)
+          if not reports:
+              raise SystemExit("Benchmark-base não gerou relatório.")
+          report=json.loads(reports[-1].read_text(encoding="utf-8"))
+          gate=report.get("quality_gate") or {}
+          print(json.dumps({"status":report.get("status"),"quality_gate":gate},ensure_ascii=False,indent=2))
+          if report.get("status") != "completed" or gate.get("passed") is not True:
+              raise SystemExit("Checkpoint-base ainda não passa no benchmark independente. SFT bloqueado para evitar mascarar uma base incapaz de gerar português coerente.")
+          PY
 
       - name: Preparar amostra balanceada e imutável do GigaVerbo-v3 SFT
         env:
