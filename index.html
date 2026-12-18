@@ -209,6 +209,53 @@ textarea#entrada{flex:1;min-width:0;min-height:38px;padding:8px 8px;border:0;bor
 #citbar button,#anexos button{padding:3px 9px;font-size:12px;background:rgba(255,255,255,.12)}
 .chip{display:flex;gap:6px;align-items:center;background:rgba(255,255,255,.1);border-radius:10px;padding:4px 6px 4px 10px;max-width:100%;overflow-wrap:anywhere}
 .cit{border-left:3px solid var(--accent2);background:rgba(0,0,0,.28);border-radius:8px;padding:5px 9px;margin-bottom:8px;font-size:12px;color:#e9dfff;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* BACH UI polish — mobile, accessibility and readable surfaces */
+:root{color-scheme:dark;--focus-ring:rgba(167,153,255,.95)}
+html{scrollbar-gutter:stable}
+body{overscroll-behavior:none}
+button,input,textarea,select{font:inherit}
+button{touch-action:manipulation;transition:filter .16s ease,transform .16s ease,border-color .16s ease}
+button:active{transform:scale(.98)}
+button:disabled{opacity:.48;cursor:not-allowed;filter:saturate(.45)}
+:focus-visible{outline:2px solid var(--focus-ring);outline-offset:3px}
+input,textarea,select{color-scheme:dark}
+::selection{background:rgba(139,124,246,.38);color:#fff}
+#chat{scroll-padding-bottom:24px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.22) transparent}
+#chat::-webkit-scrollbar,.hlista::-webkit-scrollbar,#menu::-webkit-scrollbar{width:6px;height:6px}
+#chat::-webkit-scrollbar-thumb,.hlista::-webkit-scrollbar-thumb,#menu::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:99px}
+.msg{overflow-wrap:anywhere;word-break:normal}
+.msg pre,.cartao pre{max-width:100%;tab-size:2}
+.msg a{overflow-wrap:anywhere}
+.fwrap{padding:6px;gap:7px}
+.fwrap input[type=text]{min-height:42px;line-height:1.35;border-color:rgba(255,255,255,.10);outline-offset:2px}
+.fwrap input[type=text]:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(139,124,246,.13)}
+#enviar{min-width:42px;min-height:42px}
+#colarCodigo,#mais,#mic,#audioRec{min-width:40px;min-height:40px}
+.bv-card:focus-visible,.dbtn:focus-visible,.acoes button:focus-visible{outline-offset:2px}
+@media(max-width:600px){
+ header{padding:9px 11px}
+ .htop{gap:9px}
+ #chat{padding:12px 12px 24px}
+ .boas-vindas{margin:22px auto 12px;padding:14px 4px}
+ .bv-tit{font-size:21px}
+ .bv-grid{grid-template-columns:1fr;gap:8px}
+ .bv-card{padding:12px 13px}
+ .msg{max-width:94%;padding:11px 13px;font-size:15px}
+ body.clean-ui .msg.user{max-width:88%}
+ footer{padding-left:9px;padding-right:9px}
+ .fwrap{border-radius:23px}
+ #menu{left:10px;right:10px;bottom:calc(70px + env(safe-area-inset-bottom));min-width:0}
+ .hbox,.ebox{max-height:90dvh;padding:14px}
+ .vbox{max-height:96dvh}
+}
+@media(min-width:900px){
+ #chat,.htop,.fwrap{max-width:860px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+
 </style>
 <link rel="stylesheet" href="./interface_viva.css?v=1">
 <link rel="stylesheet" href="./interface_hub.css?v=1">
