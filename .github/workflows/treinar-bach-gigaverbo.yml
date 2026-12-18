@@ -1,0 +1,203 @@
+name: Treinar candidato BACH com GigaVerbo-v3 SFT
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_run_id:
+        description: "Execução bem-sucedida que contém bachgpt-base-model; vazio usa a mais recente"
+        required: false
+        default: ""
+        type: string
+      max_per_subset:
+        description: "Máximo de conversas por categoria (100–1000)"
+        required: true
+        default: "250"
+        type: string
+      min_per_subset:
+        description: "Mínimo obrigatório por categoria"
+        required: true
+        default: "100"
+        type: string
+      epochs:
+        description: "Épocas máximas do piloto (1–8)"
+        required: true
+        default: "4"
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: bach-gigaverbo-sft-candidate
+  cancel-in-progress: false
+
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Baixar código BACH
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Selecionar checkpoint-base BACHGPT
+        id: base
+        shell: bash
+        env:
+          INPUT_RUN_ID: ${{ inputs.base_run_id }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          RUN_ID="$INPUT_RUN_ID"
+          if [ -z "$RUN_ID" ]; then
+            RUN_ID="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/treinar-bachgpt-base.yml/runs?branch=main&status=success&per_page=50" --jq '.workflow_runs | map(select(.conclusion == "success")) | sort_by(.created_at) | last | .id')"
+          fi
+          if [ -z "$RUN_ID" ] || [ "$RUN_ID" = "null" ]; then
+            echo "::error::Nenhum checkpoint-base BACHGPT aprovado foi encontrado."
+            exit 1
+          fi
+          echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
+          echo "Checkpoint-base selecionado: $RUN_ID"
+
+      - name: Baixar checkpoint-base e tokenizador
+        uses: actions/download-artifact@v4
+        with:
+          name: bachgpt-base-model
+          path: base-model
+          run-id: ${{ steps.base.outputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            requirements-motor.txt
+            requirements-data.txt
+
+      - name: Instalar treinamento e ingestão de dados
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r requirements-motor.txt
+          python -m pip install -r requirements-data.txt
+
+      - name: Validar código e testes dos filtros
+        run: |
+          python -m py_compile preparar_gigaverbo_bach.py treinar_conversas.py validar_corpus.py
+          python -m unittest scripts.testar_preparar_gigaverbo -v
+          python -m unittest scripts.testar_validar_corpus -v
+          python -m unittest scripts.testar_treino_conversas -v
+
+      - name: Verificar limites do piloto
+        env:
+          MAX_PER_SUBSET: ${{ inputs.max_per_subset }}
+          MIN_PER_SUBSET: ${{ inputs.min_per_subset }}
+          EPOCHS: ${{ inputs.epochs }}
+        run: |
+          set -euo pipefail
+          for value in "$MAX_PER_SUBSET" "$MIN_PER_SUBSET" "$EPOCHS"; do
+            case "$value" in *[!0-9]*|'') echo "::error::Entrada numérica inválida."; exit 1;; esac
+          done
+          test "$MAX_PER_SUBSET" -ge 100 && test "$MAX_PER_SUBSET" -le 1000
+          test "$MIN_PER_SUBSET" -ge 100 && test "$MIN_PER_SUBSET" -le "$MAX_PER_SUBSET"
+          test "$EPOCHS" -ge 1 && test "$EPOCHS" -le 8
+
+      - name: Preparar amostra balanceada e imutável do GigaVerbo-v3 SFT
+        env:
+          MAX_PER_SUBSET: ${{ inputs.max_per_subset }}
+          MIN_PER_SUBSET: ${{ inputs.min_per_subset }}
+        run: |
+          python preparar_gigaverbo_bach.py \
+            --output gigaverbo-bach/conversas.jsonl \
+            --manifest gigaverbo-bach/fontes.json \
+            --report gigaverbo-bach/relatorio.json \
+            --max-per-subset "$MAX_PER_SUBSET" \
+            --min-per-subset "$MIN_PER_SUBSET" \
+            --seed 20261217
+
+      - name: Validar origem, licença, hash e diversidade
+        run: |
+          python validar_corpus.py --kind conversation \
+            --data gigaverbo-bach/conversas.jsonl \
+            --manifest gigaverbo-bach/fontes.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report=json.loads(Path("gigaverbo-bach/relatorio.json").read_text(encoding="utf-8"))
+          assert report["status"] == "prepared_for_experimental_sft"
+          assert len(report["accepted_conversations_per_subset"]) == 11
+          assert all(n >= 100 for n in report["accepted_conversations_per_subset"].values())
+          assert report["human_reviewed"] is False
+          assert report["commercial_use_allowed"] is False
+          print(json.dumps(report,ensure_ascii=False,indent=2))
+          PY
+
+      - name: Treinar candidato conversacional BACH
+        env:
+          EPOCHS: ${{ inputs.epochs }}
+        run: |
+          python treinar_conversas.py \
+            --data gigaverbo-bach/conversas.jsonl \
+            --manifest gigaverbo-bach/fontes.json \
+            --base-dir base-model \
+            --out-dir artifacts/bach-chat \
+            --epochs "$EPOCHS" \
+            --batch 8 \
+            --seed 20261217
+
+      - name: Exportar ONNX e verificar equivalência numérica com PyTorch
+        run: |
+          python exportar_motor_onnx.py \
+            --checkpoint artifacts/bach-chat/bach_core.pt \
+            --tokenizer artifacts/bach-chat/tokenizer.json \
+            --out artifacts/bach-chat/bach_core.onnx
+
+      - name: Executar benchmark independente da BACH
+        run: |
+          python avaliar_bach.py \
+            --checkpoint artifacts/bach-chat/bach_core.pt \
+            --tokenizer artifacts/bach-chat/tokenizer.json \
+            --max-new-tokens 96 \
+            --temperature 0.7 \
+            --top-k 40 \
+            --seed 20261217
+
+      - name: Montar candidato auditável sem publicar no chat
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p candidate
+          cp artifacts/bach-chat/manifest.json candidate/manifest.json
+          cp artifacts/bach-chat/tokenizer.json candidate/tokenizer.json
+          cp artifacts/bach-chat/bach_core.pt candidate/bach_core.pt
+          cp artifacts/bach-chat/bach_core.onnx candidate/bach_core.onnx
+          cp gigaverbo-bach/conversas.jsonl candidate/gigaverbo-conversas.jsonl
+          cp gigaverbo-bach/fontes.json candidate/fontes.json
+          cp gigaverbo-bach/relatorio.json candidate/preparacao.json
+          report="$(ls -t avaliacao/resultados/benchmark-*.json | head -n 1)"
+          test -s "$report"
+          cp "$report" candidate/benchmark.json
+
+      - name: Guardar artefatos de candidato para revisão
+        uses: actions/upload-artifact@v4
+        with:
+          name: bachgpt-candidate
+          path: candidate/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Bloquear promoção quando o benchmark reprovar
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report=json.loads(Path("candidate/benchmark.json").read_text(encoding="utf-8"))
+          gate=report.get("quality_gate") or {}
+          print(json.dumps(gate,ensure_ascii=False,indent=2))
+          if report.get("status") != "completed" or gate.get("passed") is not True:
+              raise SystemExit("Candidato GigaVerbo reprovado. Artefato preservado para diagnóstico; não pode ser publicado.")
+          print("Gate objetivo aprovado. A publicação ainda depende de revisão humana e hash correspondente.")
+          PY
