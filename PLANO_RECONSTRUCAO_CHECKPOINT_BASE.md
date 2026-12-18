@@ -66,7 +66,7 @@ Amostragem deve ser estratificada por domínio, período, gênero textual e font
 
 ## Correções obrigatórias no pipeline antes de aumentar escala
 
-1. **Concluído nesta branch:** substituído o BPE por contagens incrementais de pares com heap, codificação por heap de ranks e postings compactos (`array('I')`) para reduzir o custo de memória. O formato `byte-bpe-v1` foi preservado. Os testes comparam merges e IDs com a implementação anterior, verificam determinismo, round-trip UTF-8, bytes-base, compatibilidade do tokenizer-base já publicado e paridade Python/JavaScript. O benchmark local inicial foi 3,52× mais rápido em um corpus sintético de 62.417 bytes (vocabulário de 420 tokens); o ganho real depende do corpus e do hardware. A execução do GitHub Actions ainda precisa confirmar o ambiente CI.
+1. **Concluído nesta branch:** substituído o BPE por contagens incrementais de pares com heap, codificação por heap de ranks e postings compactos (`array('I')`) para reduzir o custo de memória. O formato `byte-bpe-v1` foi preservado. Os testes comparam merges e IDs com a implementação anterior, verificam determinismo, round-trip UTF-8, bytes-base, compatibilidade do tokenizer-base já publicado e paridade Python/JavaScript. O benchmark local foi 4,52× mais rápido no treinamento de um corpus sintético de 62.417 bytes (vocabulário de 420 tokens) e 8,26× mais rápido na codificação de uma amostra de 1.872 bytes; são medidas locais, não garantias para outros corpora/hardwares. Os testes BPE passaram no GitHub Actions; a validação integral ainda está em execução após corrigir um comando de teste preexistente.
 2. Fazer split estratificado e agrupado por origem/família antes de aprender tokenizer. O tokenizer só pode aprender merges do treino.
 3. Corrigir o loader para rejeitar UTF-8 inválido em vez de usar `errors="replace"`; manter contagem de bytes, documentos e hashes.
 4. Impedir sobrescrita de diretórios/checkpoints existentes. Cada execução cria novo caminho versionado e falha se o destino já existir.
@@ -104,7 +104,7 @@ Gate inicial: pelo menos 75% dos critérios automáticos, 60% das tarefas comple
 
 1. Manter o SFT bloqueado e corrigir a separação entre preparo de corpus e treino.
 2. Auditar os metadados e as licenças de Carolina/HPLT e fontes institucionais; gerar pacote candidato, não aprovado.
-3. Implementar e testar BPE eficiente, split agrupado/estratificado, loader estrito e proteção contra sobrescrita.
+3. BPE eficiente implementado e testado nesta branch; concluir split agrupado/estratificado, loader estrito e proteção contra sobrescrita antes de ampliar o corpus.
 4. Montar corpus contemporâneo aprovado e documentar cobertura/limpeza.
 5. Treinar candidatos-base separados em escala progressiva, sob orçamento medido.
 6. Repetir benchmark e revisão humana. Reprovar sem exceções se falhar.
