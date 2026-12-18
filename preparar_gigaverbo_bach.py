@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 DATASET_ID = "Polygl0t/gigaverbo-v3-sft"
-DATASET_REVISION = "ef89c537554c59325974e2a73767fe5cb1460564"
+DATASET_REVISION = None
 
 # Primeira mistura equilibrada. Estas categorias cabem melhor no contexto atual
 # e não exigem execução de ferramentas externas durante o treinamento.
@@ -168,6 +168,18 @@ def process_record(record: Any, subset: str) -> tuple[list[dict[str, Any]], str 
     return rows[:4], None
 
 
+def resolve_dataset_revision() -> str:
+    try:
+        from huggingface_hub import HfApi
+    except ImportError as exc:
+        raise RuntimeError("huggingface_hub ausente; instale requirements-data.txt.") from exc
+    info=HfApi().dataset_info(DATASET_ID,repo_type="dataset",revision="main")
+    revision=str(info.sha or "")
+    if not re.fullmatch(r"[0-9a-f]{40}",revision):
+        raise RuntimeError("O Hugging Face não retornou um commit SHA válido para o dataset.")
+    return revision
+
+
 def resolve_subsets(revision: str) -> list[str]:
     try:
         from datasets import get_dataset_config_names
@@ -218,9 +230,11 @@ def prepare(
     max_per_subset: int = 250,
     min_per_subset: int = 100,
     seed: int = 20261217,
-    revision: str = DATASET_REVISION,
+    revision: str | None = DATASET_REVISION,
     buffer_size: int = 10000,
 ) -> dict[str, Any]:
+    if revision is None:
+        revision=resolve_dataset_revision()
     if not re.fullmatch(r"[0-9a-f]{40}", revision):
         raise ValueError("A revisão do dataset precisa ser um commit SHA completo de 40 caracteres.")
     if max_per_subset < 1 or min_per_subset < 1 or min_per_subset > max_per_subset:
@@ -361,7 +375,7 @@ def main() -> None:
     parser.add_argument("--max-per-subset", type=int, default=250)
     parser.add_argument("--min-per-subset", type=int, default=100)
     parser.add_argument("--seed", type=int, default=20261217)
-    parser.add_argument("--revision", default=DATASET_REVISION)
+    parser.add_argument("--revision", default=None, help="Commit SHA; por padrão resolve main e fixa o SHA antes de ler as categorias.")
     parser.add_argument("--buffer-size", type=int, default=10000)
     args = parser.parse_args()
 
