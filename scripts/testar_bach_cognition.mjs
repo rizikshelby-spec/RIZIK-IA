@@ -6,7 +6,10 @@ const memory="Episódio: decidimos manter o motor próprio da BACH.";
 const prompt=BACHCognition.buildPrompt("O que é fotossíntese?",[
  {text:"Plantas usam luz para produzir energia química.",source:{title:"Biologia",author:"Autoria",license:"CC-BY-4.0",path:"bio.txt",id:"S1",chunk:0}}
 ],[{type:"user",text:"Olá"}],memory,"Legenda local: um cachorro no parque; objeto detectado: cachorro.");
-assert.ok(prompt.endsWith("Usuário:\nO que é fotossíntese?\nBACH:\n"));
+assert.ok(prompt.endsWith("Usuário:
+O que é fotossíntese?
+BACH:
+"));
 assert.match(prompt,/Plantas usam luz/);
 assert.match(prompt,/não invente fatos/i);
 assert.match(prompt,/Histórico recente/);
@@ -48,7 +51,9 @@ globalThis.document=savedDocument;
 globalThis.fetch=savedFetch;
 globalThis.window=savedWindow;
 
-globalThis.fetch=async()=>({ok:false,json:async()=>({})});\nBACHKnowledge.clearCache();\nconst noModel=await BACHCognition.respond("teste",{llm:{hasModel:()=>false,loadModel:async()=>null,generate:async()=>""},indexUrl:"https://bach.test/missing.json"});
+globalThis.fetch=async()=>({ok:false,json:async()=>({})});
+BACHKnowledge.clearCache();
+const noModel=await BACHCognition.respond("teste",{llm:{hasModel:()=>false,loadModel:async()=>null,generate:async()=>""},indexUrl:"https://bach.test/missing.json"});
 assert.equal(noModel,null);
 let generated=false;
 const baseModel=await BACHCognition.respond("Crie um código",{
