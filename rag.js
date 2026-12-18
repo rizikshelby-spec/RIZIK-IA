@@ -4,6 +4,18 @@
  */
 const STOP = new Set(["a","o","as","os","um","uma","de","do","da","dos","das","e","ou","em","no","na","nos","nas","por","para","com","que","como","qual","quais","é","ser","ao","à","se","sua","seu","mais","menos","sobre"]);
 function tokens(value){return String(value||"").normalize("NFKC").toLocaleLowerCase("pt-BR").match(/[\p{L}\p{N}_]+/gu)?.filter(t=>t.length>1&&!STOP.has(t))||[];}
+const APPROVED_RAG_LICENSES = new Set([
+ "CC0-1.0","CC-BY-4.0","CC-BY-SA-4.0",
+ "Public-Domain-Verified","Original-Author","Custom-Authorized"
+]);
+function isApprovedSource(doc){
+ if(!doc||!APPROVED_RAG_LICENSES.has(String(doc.source_license||"")))return false;
+ if(doc.source_training_permission!==true||doc.source_commercial_use_allowed!==true||doc.source_legal_reviewed!==true)return false;
+ if(String(doc.source_review_note||"").trim().length<20)return false;
+ if(doc.source_license==="Public-Domain-Verified"&&String(doc.source_verification_note||"").trim().length<20)return false;
+ if(["Original-Author","Custom-Authorized"].includes(doc.source_license)&&!String(doc.source_permission_reference||"").trim())return false;
+ return true;
+}
 function hashFeature(value){
  let h=2166136261;
  for(const byte of new TextEncoder().encode(value)){h^=byte;h=Math.imul(h,16777619)>>>0;}
@@ -106,6 +118,7 @@ function getSearchCache(data){
 function searchIndex(data,query,options={}){
  const terms=tokens(query);if(!terms.length)return [];
  const unique=[...new Set(terms)],{docs,postings}=getSearchCache(data);
+ const approvedOnly=options.approvedOnly===true;
  const df=data.document_frequency||{},N=docs.length,k1=Number(data.k1)||1.5,b=Number(data.b)||0.75,avg=Number(data.average_length)||1;
  const bm25Scores=new Map();
  for(const term of unique){
@@ -120,9 +133,9 @@ function searchIndex(data,query,options={}){
  const qVector=data.schema_version>=2?queryVector(query,data):null;
  const nVector=(data.schema_version===3||data.schema_version===4)?neuralQueryVector(query,data.embedding_model):null;
  const results=[];let maxBM25=0;
- for(const value of bm25Scores.values())if(value>maxBM25)maxBM25=value;
+ for(const [index,value] of bm25Scores){if((!approvedOnly||isApprovedSource(docs[index].doc))&&value>maxBM25)maxBM25=value;}
  for(let index=0;index<docs.length;index++){
-  const entry=docs[index];let cosine=0;
+  const entry=docs[index];if(approvedOnly&&!isApprovedSource(entry.doc))continue;let cosine=0;
   if(qVector)for(const [key,value] of qVector)cosine+=value*(Number(entry.vector[key])||0);
   let neural=0;
   if(nVector&&Array.isArray(entry.neural)){
@@ -136,9 +149,9 @@ function searchIndex(data,query,options={}){
  results.sort((a,b)=>score(b)-score(a));
  return results.slice(0,Math.max(1,Math.min(10,Number(options.limit)||5))).map(x=>({
   score:Number(score(x).toFixed(5)),lexicalScore:Number(x.bm25.toFixed(5)),vectorScore:Number(x.cosine.toFixed(5)),neuralScore:Number(x.neural.toFixed(5)),
-  text:x.doc.text,source:{id:x.doc.source_id,title:x.doc.source_title,author:x.doc.source_author,license:x.doc.source_license,url:x.doc.source_url||"",licenseUrl:x.doc.source_license_url||"",path:x.doc.path,chunk:x.doc.chunk}
+  text:x.doc.text,source:{id:x.doc.source_id,title:x.doc.source_title,author:x.doc.source_author,license:x.doc.source_license,url:x.doc.source_url||"",licenseUrl:x.doc.source_license_url||"",path:x.doc.path,chunk:x.doc.chunk,approved:isApprovedSource(x.doc),trainingPermission:x.doc.source_training_permission===true,commercialUseAllowed:x.doc.source_commercial_use_allowed===true,legalReviewed:x.doc.source_legal_reviewed===true,reviewNote:x.doc.source_review_note||""}
  }));
 }
 async function search(query,options={}){const data=await load(options);return searchIndex(data,query,options);}
 function clearCache(){indexPromise=null;}
-export const BACHKnowledge={load,search,searchIndex,clearCache,vectorFeatures,queryVector,neuralQueryVector};
+export const BACHKnowledge={load,search,searchIndex,clearCache,vectorFeatures,queryVector,neuralQueryVector,isApprovedSource};
