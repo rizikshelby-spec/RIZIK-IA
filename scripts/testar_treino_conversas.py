@@ -57,12 +57,33 @@ class ConversationalTrainingTests(unittest.TestCase):
         x,y,mask=encode_conversation(row,tok,64)
         self.assertEqual(len(x),64)
         self.assertEqual(sum(mask),len(row["assistant"])+1)
-    def test_response_truncates_only_when_it_exceeds_context(self):
+    def test_response_longer_than_context_is_rejected_not_silently_truncated(self):
         row={"user":"pergunta curta","assistant":"R"*100}
         tok=CharTokenizer(list(row["user"]+row["assistant"]+"Usuário:BACH"))
-        x,y,mask=encode_conversation(row,tok,32)
-        self.assertEqual(len(x),32)
-        self.assertEqual(sum(mask),31)
+        with self.assertRaisesRegex(ValueError,"excede o contexto"):
+            encode_conversation(row,tok,32)
+
+    def test_same_family_never_leaks_between_splits(self):
+        rows=[
+            {"user":"pergunta A","assistant":"resposta 1","family_id":"fam-a"},
+            {"user":"pergunta A segunda etapa","assistant":"resposta 2","family_id":"fam-a"},
+            {"user":"pergunta B","assistant":"resposta B","family_id":"fam-b"},
+            {"user":"pergunta C","assistant":"resposta C","family_id":"fam-c"},
+            {"user":"pergunta D","assistant":"resposta D","family_id":"fam-d"},
+            {"user":"pergunta E","assistant":"resposta E","family_id":"fam-e"},
+            {"user":"pergunta F","assistant":"resposta F","family_id":"fam-f"},
+            {"user":"pergunta G","assistant":"resposta G","family_id":"fam-g"},
+            {"user":"pergunta H","assistant":"resposta H","family_id":"fam-h"},
+            {"user":"pergunta I","assistant":"resposta I","family_id":"fam-i"},
+        ]
+        parts=split_conversations(rows,987)
+        owner={}
+        for index,part in enumerate(parts):
+            for row in part:
+                family=row["family_id"]
+                self.assertNotIn(family,owner)
+                owner[family]=index
+        self.assertEqual(owner["fam-a"],next(i for i,p in enumerate(parts) if any(r["family_id"]=="fam-a" for r in p)))
     def test_jsonl_validation(self):
         with tempfile.TemporaryDirectory() as td:
             p=Path(td)/"data.jsonl"
