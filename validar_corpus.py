@@ -91,6 +91,10 @@ def validate_text_corpus(data_dir,manifest_path):
     if len(actual)<3: raise ValueError("São necessários pelo menos 3 documentos .txt com fontes verificadas.")
     return {"documents":len(actual),"sources":len(sources)}
 
+def is_non_reasoning_subset(value):
+    subset=str(value or "").casefold().replace("_","-")
+    return subset.endswith(("-no-reasoning","-no-cot","-instruct"))
+
 def validate_conversation_corpus(data_path,manifest_path):
     path=Path(data_path); _,sources=read_manifest(manifest_path)
     if not sources: raise ValueError("Nenhuma fonte/autoria autorizada cadastrada.")
@@ -117,7 +121,7 @@ def validate_conversation_corpus(data_path,manifest_path):
                 raise ValueError(f"Linha {number}: sample_id ausente ou duplicado.")
             if not re.fullmatch(r"[0-9a-f]{24}",family_id):
                 raise ValueError(f"Linha {number}: family_id ausente ou inválido.")
-            if subset not in source.get("subsets",[]) or not subset.endswith("-no-reasoning"):
+            if subset not in source.get("subsets",[]) or not is_non_reasoning_subset(subset):
                 raise ValueError(f"Linha {number}: subconjunto não autorizado para este piloto: {subset}.")
             if row.get("quality_status")!="upstream_llm_filtered_not_human_reviewed":
                 raise ValueError(f"Linha {number}: estado de qualidade/procedência ausente ou inesperado.")
