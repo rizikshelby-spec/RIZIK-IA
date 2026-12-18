@@ -55,7 +55,7 @@ class ByteBPETokenizer:
             for offset in range(size - 1):
                 left = start + offset
                 pair = (raw[offset], raw[offset + 1])
-                positions.setdefault(pair, set()).add(left)
+                positions.setdefault(pair, array("I")).append(left)
                 counts[pair] = counts.get(pair, 0) + 1
 
         tokens = [bytes([i]) for i in range(256)]
@@ -67,18 +67,14 @@ class ByteBPETokenizer:
         heapq.heapify(heap)
 
         def remove_edge(left, right, delta):
+            # Postings compactos (array uint32) são lazy: a aresta sai da
+            # contagem ativa; sua posição é validada quando o par for escolhido.
             pair = (token_ids[left], token_ids[right])
-            locations = positions.get(pair)
-            if locations is None or left not in locations:
-                raise RuntimeError("Índice incremental de pares inconsistente.")
-            locations.remove(left)
-            if not locations:
-                del positions[pair]
             delta[pair] = delta.get(pair, 0) - 1
 
         def add_edge(left, right, delta):
             pair = (token_ids[left], token_ids[right])
-            positions.setdefault(pair, set()).add(left)
+            positions.setdefault(pair, array("I")).append(left)
             delta[pair] = delta.get(pair, 0) + 1
 
         while len(tokens) < vocab_size:
@@ -95,9 +91,19 @@ class ByteBPETokenizer:
             if frequency < min_frequency:
                 break
 
-            occurrences = sorted(positions.get(pair, ()))
-            if not occurrences:
-                raise RuntimeError("Par selecionado sem ocorrências.")
+            postings = positions.get(pair, ())
+            occurrences = sorted(
+                left for left in postings
+                if alive[left] and following[left] >= 0
+                and alive[following[left]]
+                and token_ids[left] == pair[0]
+                and token_ids[following[left]] == pair[1]
+            )
+            if len(occurrences) != frequency:
+                raise RuntimeError(
+                    f"Índice incremental divergente para {pair}: "
+                    f"contagem={frequency}, posições_ativas={len(occurrences)}."
+                )
             new_id = len(tokens)
             tokens.append(tokens[pair[0]] + tokens[pair[1]])
             merges.append(pair)
@@ -146,8 +152,6 @@ class ByteBPETokenizer:
                     heapq.heappush(heap, (-new_freq, changed_pair[0], changed_pair[1], version))
                 else:
                     counts.pop(changed_pair, None)
-                    if positions.get(changed_pair):
-                        raise RuntimeError("Contagem e posições de pares divergentes.")
                     positions.pop(changed_pair, None)
 
             # Reconstrói a heap quando entradas obsoletas começam a dominá-la.
