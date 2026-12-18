@@ -20,19 +20,11 @@ DATASET_REVISION = "ef89c537554c59325974e2a73767fe5cb1460564"
 
 # Primeira mistura equilibrada. Estas categorias cabem melhor no contexto atual
 # e não exigem execução de ferramentas externas durante o treinamento.
-SUBSETS = (
-    "code-no-reasoning",
-    "general-no-reasoning",
-    "harmful-no-reasoning",
-    "instruct-no-reasoning",
-    "math-no-reasoning",
-    "retrieval-no-reasoning",
-    "rewriting-no-reasoning",
-    "structured_output-no-reasoning",
-    "summarization-no-reasoning",
-    "system_prompts-no-reasoning",
-    "translation-no-reasoning",
-)
+ALLOWED_CATEGORIES = {
+    "code", "general", "harmful", "instruct", "instruction", "math",
+    "retrieval", "rewriting", "structured", "structured_output",
+    "summarization", "system", "system_prompt", "system_prompts", "translation",
+}
 EXCLUDED_SUBSETS = {
     "agentic": "trajetórias longas com execução de código e observações de ferramentas; integração do executor BACH ainda não validada",
     "long_retrieval": "tarefas longas incompatíveis com o contexto-base atual de 256 tokens",
@@ -87,6 +79,8 @@ def _message_list(record: dict[str, Any]) -> list[dict[str, str]] | None:
         messages.append({"role": role, "content": content})
     if messages[0]["role"] not in ("system", "user"):
         return None
+    if any(m["role"] == "system" for m in messages[1:]):
+        return None
     if not any(m["role"] == "user" for m in messages):
         return None
     if not any(m["role"] == "assistant" for m in messages):
@@ -124,7 +118,8 @@ def process_record(record: Any, subset: str) -> tuple[list[dict[str, Any]], str 
     task_type = str(record.get("task_type") or subset.split("-")[0]).strip()
     dataset_id = str(record.get("id") or "").strip()
     if not dataset_id:
-        return [], "id_ausente"
+        canonical=json.dumps(messages,ensure_ascii=False,sort_keys=True,separators=(",",":"))
+        dataset_id=sha256_text(canonical)[:32]
 
     first_user = next(m["content"] for m in messages if m["role"] == "user")
     family_id = sha256_text(normalize(first_user))[:24]
@@ -172,6 +167,32 @@ def process_record(record: Any, subset: str) -> tuple[list[dict[str, Any]], str 
     return rows[:4], None
 
 
+def resolve_subsets(revision: str) -> list[str]:
+    try:
+        from datasets import get_dataset_config_names
+    except ImportError as exc:
+        raise RuntimeError("Instale requirements-data.txt (datasets) para descobrir as categorias.") from exc
+    configs=get_dataset_config_names(DATASET_ID,revision=revision)
+    selected=[]
+    for config in configs:
+        normalized=config.casefold().replace("_","-")
+        tokens=set(normalized.split("-"))
+        explicit_no_reasoning=("no-reasoning" in normalized or "no-cot" in normalized or "instruct" in tokens)
+        reasoning_only=any(token in tokens for token in ("think","reasoning","cot","chain-of-thought"))
+        if reasoning_only and not explicit_no_reasoning:
+            continue
+        category=normalized.replace("-no-reasoning","").replace("-no-cot","")
+        category=category.replace("-instruct","")
+        if category in ALLOWED_CATEGORIES:
+            selected.append(config)
+    if not selected:
+        raise RuntimeError(
+            "Nenhuma configuração SFT sem raciocínio foi identificada. "
+            f"Configurações publicadas: {configs}. Nenhum dado foi gravado."
+        )
+    return sorted(selected)
+
+
 def _load_subset(subset: str, revision: str, seed: int, buffer_size: int) -> Iterable[dict[str, Any]]:
     try:
         from datasets import load_dataset
@@ -206,6 +227,7 @@ def prepare(
     if buffer_size < max_per_subset:
         raise ValueError("buffer_size deve ser igual ou maior que max_per_subset.")
 
+    subsets=resolve_subsets(revision)
     accepted: list[dict[str, Any]] = []
     seen_pairs: set[str] = set()
     accepted_conversations: Counter[str] = Counter()
@@ -213,7 +235,7 @@ def prepare(
     rejected: Counter[str] = Counter()
     scanned: Counter[str] = Counter()
 
-    for subset_index, subset in enumerate(SUBSETS):
+    for subset_index, subset in enumerate(subsets):
         stream = _load_subset(subset, revision, seed + subset_index, buffer_size)
         for record in stream:
             if accepted_conversations[subset] >= max_per_subset:
@@ -246,7 +268,7 @@ def prepare(
                 "Nenhum arquivo de saída foi substituído."
             )
 
-    if len(accepted) < len(SUBSETS) * min_per_subset:
+    if len(accepted) < len(subsets) * min_per_subset:
         raise RuntimeError("Volume final abaixo da diversidade mínima obrigatória.")
 
     # Escrita atômica: uma execução interrompida não deixa corpus parcial com nome final.
@@ -289,7 +311,7 @@ def prepare(
             "quality_filter": "LLM-as-a-judge; não equivale a revisão humana.",
             "assistant_response_origin": "synthetic Qwen-generated responses",
             "dataset_sha256": digest,
-            "subsets": list(SUBSETS),
+            "subsets": list(subsets),
             "excluded_subsets": EXCLUDED_SUBSETS,
         }],
     }
@@ -299,7 +321,7 @@ def prepare(
         "dataset": DATASET_ID,
         "revision": revision,
         "seed": seed,
-        "subsets": list(SUBSETS),
+        "subsets": list(subsets),
         "excluded_subsets": EXCLUDED_SUBSETS,
         "max_conversations_per_subset": max_per_subset,
         "min_conversations_per_subset": min_per_subset,
