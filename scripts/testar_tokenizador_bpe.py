@@ -116,6 +116,16 @@ class ByteBPETokenizerTests(unittest.TestCase):
             loaded = ByteBPETokenizer.load(path)
             self.assertEqual(loaded.encode(texts[0]), first.encode(texts[0]))
 
+    def test_existing_base_tokenizer_artifact_remains_compatible(self):
+        artifact = ROOT / "artifacts" / "bach-core" / "tokenizer.json"
+        if not artifact.is_file():
+            self.skipTest("Artefato-base histórico não está no checkout.")
+        tokenizer = ByteBPETokenizer.load(artifact)
+        sample = "Português brasileiro: ação, coração, informação, café e açúcar. 😎"
+        ids = tokenizer.encode(sample)
+        self.assertEqual(tokenizer.decode(ids), sample)
+        self.assertEqual(tokenizer.vocab_size, 1024)
+
     @unittest.skipUnless(shutil.which("node"), "Node.js não está disponível")
     def test_python_javascript_ids_and_utf8_are_identical(self):
         samples = [
