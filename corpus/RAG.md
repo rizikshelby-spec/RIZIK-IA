@@ -14,3 +14,8 @@ Isto é uma representação vetorial lexical e determinística, não embeddings 
 \`python construir_indice_rag.py --data corpus --manifest corpus/fontes.json --out rag/index.json\`
 
 Os resultados continuam exigindo conferência das fontes originais.
+
+
+## Gate de fontes na resposta
+
+A busca usada para responder ao usuário deve passar `approvedOnly: true`. Um trecho só é elegível quando a licença está na allowlist e o registro indexado preserva `training_permission=true`, `commercial_use_allowed=true`, `legal_reviewed=true` e uma nota de revisão documental. Itens candidatos, permissões ausentes, materiais de pesquisa restritos e conteúdo sem autorização não entram nas respostas do RAG. O construtor do índice copia esses metadados do manifesto validado; índices antigos sem tais campos continuam legíveis para avaliação de recuperação, mas não são tratados como fonte aprovada para respostas.
