@@ -13,6 +13,26 @@ const repeated=BACHKnowledge.searchIndex(data,"fotossintese plantas",{limit:2});
 assert.deepEqual(repeated.map(x=>x.source.id),result.map(x=>x.source.id),"índice pré-computado deve preservar a ordem dos resultados");
 assert.equal(BACHKnowledge.searchIndex(data,"motor proprio",{limit:1})[0].source.id,"AI","postings BM25 devem recuperar o documento correto");
 
+const approvedFixture=structuredClone(data);
+Object.assign(approvedFixture.documents[0],{
+ source_license:"Original-Author",source_training_permission:true,
+ source_commercial_use_allowed:true,source_legal_reviewed:true,
+ source_review_note:"Material próprio autorizado e revisado para este teste.",
+ source_permission_reference:"Autorização documentada para o fixture de teste."
+});
+Object.assign(approvedFixture.documents[1],{
+ source_license:"Public-Domain-Candidate",source_training_permission:false,
+ source_commercial_use_allowed:false,source_legal_reviewed:false,
+ source_review_note:"Aguardando revisão documental."
+});
+const approvedResults=BACHKnowledge.searchIndex(approvedFixture,"fotossintese plantas",{limit:5,approvedOnly:true});
+assert.equal(approvedResults.length,1,"busca aprovada deve excluir fontes pendentes");
+assert.equal(approvedResults[0].source.id,"BIO");
+assert.equal(approvedResults[0].source.approved,true);
+assert.equal(BACHKnowledge.searchIndex(approvedFixture,"motor proprio",{limit:5,approvedOnly:true}).length,0);
+assert.equal(BACHKnowledge.isApprovedSource(approvedFixture.documents[0]),true);
+assert.equal(BACHKnowledge.isApprovedSource(approvedFixture.documents[1]),false);
+
 assert.deepEqual(BACHKnowledge.searchIndex(data,"de e a"),[],"stopwords sozinhas não devem recuperar documentos");
 assert.equal(BACHKnowledge.vectorFeatures("").size,0);
 const legacy={schema_version:1,algorithm:"bm25-local-v1",document_count:1,average_length:2,document_frequency:{teste:1},documents:[{text:"teste legado",terms:["teste","legado"],length:2,source_id:"OLD",source_title:"Legado",source_author:"Teste",source_license:"CC0",path:"old.txt",chunk:0}]};
