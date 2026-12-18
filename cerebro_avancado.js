@@ -12,6 +12,7 @@ import { FusaoEstilo } from "./fusao_estilo.js?v=78";
 import { SabedoriaUniversal } from "./sabedoria_universal.js?v=78";
 import { BuscadorMidiaGithub } from "./buscador_midia_github.js?v=78";
 import { RaciocinioIA } from "./raciocinio_ia.js?v=78";
+import { Fatos } from "./fatos.js?v=79";
 
 const norm = t => String(t || "").slice(0, 1200).toLowerCase().normalize("NFD")
   .replace(/[\u0300-\u036f]/g, "")
@@ -1340,11 +1341,20 @@ async function responderContextoConversa(t, s, ctx) {
     };
   }
 
-  if (temaFollowLimpo && /^(?:explica|fala|resume)\s+(?:mais\s+)?(?:simples|facil|de forma simples|resumido)$/.test(t)) {
+  if (temaFollowLimpo && /^(?:explica|fala|resume)\\s+(?:mais\\s+)?(?:simples|facil|de forma simples|resumido)$/.test(t)) {
+    const temaSimples = String(temaFollowLimpo).trim().slice(0, 180);
+    const respostaLocal = Fatos.responder(temaSimples);
+    if (respostaLocal) {
+      return {
+        texto: respostaLocal,
+        origem: "📘 explicação baseada na base local",
+        ultimoTema: temaSimples
+      };
+    }
     return {
-      texto: "💡 Em uma frase simples sobre **" + temaFollowLimpo + "**: o foco principal é resolver o ponto que destrava sua rotina hoje gastando o mínimo de tempo e energia. Qual parte você quer que eu traduza sem termos técnicos?",
-      origem: "💬 explicação simples",
-      ultimoTema: temaFollowLimpo
+      pesquisarTema: "Explique de forma simples, com exemplo prático: " + temaSimples,
+      ultimoTema: temaSimples,
+      aprofundarOpts: { aprofundar: true, semResumir: true }
     };
   }
 
