@@ -35,3 +35,25 @@ Este é um primeiro lote experimental, não um pré-treinamento geral. O modelo 
 O arquivo `candidatos-revisao.jsonl` contém 30 exemplos originais adicionais, categorizados em ciências, português, lógica, matemática, programação, pesquisa e problemas multidisciplinares. Cada registro está marcado como `review_status: pending_human`.
 
 **Importante:** esse arquivo é uma fila de revisão, não faz parte de `conversas.jsonl` e não deve ser passado ao treinador. Os exemplos foram redigidos para ampliar a cobertura, mas ainda precisam de revisão humana factual, pedagógica, linguística e de segurança. Corrija ou descarte itens inadequados e registre revisor/notas antes de promover qualquer linha ao corpus ativo. A fonte de conteúdo original por IA mantém as restrições já descritas neste README e em `fontes.json`.
+
+
+## Piloto com GigaVerbo-v3 SFT
+
+A ingestão fica separada do corpus ativo e é executada por
+.github/workflows/treinar-bach-gigaverbo.yml (GitHub Actions → Run workflow).
+O preparador usa a revisão imutável
+ef89c537554c59325974e2a73767fe5cb1460564 do conjunto
+Polygl0t/gigaverbo-v3-sft.
+
+Política do primeiro piloto:
+- Usa apenas os 11 subconjuntos no-reasoning selecionados em preparar_gigaverbo_bach.py.
+- Exclui agentic, long_retrieval e tool_call até que execução de ferramentas e contexto longo tenham testes próprios.
+- Rejeita rastros <think>, papéis inesperados, turnos malformados e exemplos longos demais.
+- A categoria harmful só entra quando a resposta final passa por um filtro conservador de recusa.
+- Usa a mesma cota por subconjunto, deduplicação e family_id para impedir vazamento entre treino, validação e teste.
+- Registra revisão do dataset, SHA-256 do JSONL, categorias, exclusões e procedência.
+- Mantém o uso como piloto experimental interno; respostas são sintéticas e filtradas por avaliador automático, não revisadas por pessoas.
+- Não sobrescreve conversas.jsonl, o checkpoint-base nem artifacts/bach-chat/ publicado.
+- Gera um artefato bachgpt-candidate e executa benchmark. O chat da BACH só recebe um modelo após gate, revisão humana e hash exato aprovados no fluxo de publicação.
+
+O tamanho e o contexto do modelo-base continuam limitantes: este piloto mede se o SFT melhora o candidato, não promete capacidade geral nem permite pular avaliação.
