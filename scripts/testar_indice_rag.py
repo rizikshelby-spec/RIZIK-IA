@@ -26,6 +26,11 @@ class TestIndiceRAG(unittest.TestCase):
   self.assertEqual(index["schema_version"],2);self.assertEqual(index["algorithm"],"bm25-hash-vector-v1")
   self.assertGreater(index["document_count"],0);self.assertEqual(index["documents"][0]["source_id"],"SRC-1")
   self.assertTrue(index["documents"][0]["vector"]);self.assertTrue(index["vector_document_frequency"]);self.assertEqual(index["documents"][0]["source_url"],"https://example.org/biologia.txt")
+  self.assertTrue(index["documents"][0]["source_training_permission"])
+  self.assertTrue(index["documents"][0]["source_commercial_use_allowed"])
+  self.assertTrue(index["documents"][0]["source_legal_reviewed"])
+  self.assertIn("autorizado",index["documents"][0]["source_review_note"])
+  self.assertTrue(index["documents"][0]["source_permission_reference"])
  def test_build_index_with_trained_neural_embeddings(self):
   model={"algorithm":"bach-skipgram-negative-sampling-v1","trained_from_scratch":True,"dimension":3,
          "vocabulary":["<pad>","<unk>","fotossíntese","plantas"],"vectors":[[0,0,0],[0,0,0],[1,0,0],[0,1,0]]}
