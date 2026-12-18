@@ -1,7 +1,7 @@
 import { chromium } from "playwright";
 import { readFileSync } from "node:fs";
 
-const SITE = "https://rizikshelby-spec.github.io/RIZIK-IA/";
+const SITE = process.env.BACH_TEST_URL || "https://rizikshelby-spec.github.io/RIZIK-IA/";
 const failures = [];
 const pageErrors = [];
 const failedLocalRequests = [];
@@ -197,6 +197,7 @@ try {
     site: SITE,
     httpStatus: response?.status(),
     viewport: "iPhone simulado 390x844 (Chromium mobile)",
+    mobileLayout,
     uiElements: ["#chat", "#entrada", "#enviar", "#audioRec", "#mic", "#seletor"],
     initialStatus: status,
     neuralModel,
