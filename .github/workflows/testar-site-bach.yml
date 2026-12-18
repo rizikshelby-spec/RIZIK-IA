@@ -1,6 +1,18 @@
 name: Teste real do site BACH AI
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "interface_viva.css"
+      - "interface_hub.css"
+      - "bach_cognition.js"
+      - "artifacts/bach-chat/**"
+      - "scripts/testar_site_bach.mjs"
+      - "sabedoria_universal.js"
+      - "programacao.js"
+      - ".github/workflows/testar-site-bach.yml"
   push:
     branches: [main]
     paths:
@@ -24,6 +36,7 @@ jobs:
       - name: Baixar repositório
         uses: actions/checkout@v4
       - name: Esperar a versão auditada chegar ao GitHub Pages
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         shell: bash
         run: |
           set -euo pipefail
@@ -51,5 +64,18 @@ jobs:
         run: npm install --no-save playwright
       - name: Instalar Chromium
         run: npx playwright install --with-deps chromium
-      - name: Enviar mensagem de teste ao site publicado
+      - name: Iniciar servidor local da branch da PR
+        if: github.event_name == 'pull_request'
+        run: |
+          python3 -m http.server 4173 --directory . >/tmp/bach-preview.log 2>&1 &
+          echo $! >/tmp/bach-preview.pid
+          for tentativa in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/ >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/bach-preview.log
+          exit 1
+      - name: Enviar mensagem de teste à versão validada
+        env:
+          BACH_TEST_URL: ${{ github.event_name == 'pull_request' && 'http://127.0.0.1:4173/' || 'https://rizikshelby-spec.github.io/RIZIK-IA/' }}
         run: node scripts/testar_site_bach.mjs
