@@ -81,8 +81,10 @@ class ConversationalTrainingTests(unittest.TestCase):
         for index,part in enumerate(parts):
             for row in part:
                 family=row["family_id"]
-                self.assertNotIn(family,owner)
-                owner[family]=index
+                if family in owner:
+                    self.assertEqual(owner[family],index)
+                else:
+                    owner[family]=index
         self.assertEqual(owner["fam-a"],next(i for i,p in enumerate(parts) if any(r["family_id"]=="fam-a" for r in p)))
     def test_jsonl_validation(self):
         with tempfile.TemporaryDirectory() as td:
