@@ -72,24 +72,40 @@ function sourceFooter(hits){
  }
  return "\n\n**Fontes consultadas na biblioteca local:**\n"+unique.map((x,i)=>"["+(i+1)+"] "+x.label).join("\n");
 }
+function buildKnowledgeAnswer(question,hits){
+ if(!hits.length)return null;
+ const selected=hits.slice(0,3).filter(hit=>typeof hit.text==="string"&&hit.text.trim());
+ if(!selected.length)return null;
+ const excerpts=selected.map((hit,i)=>{
+  const source=hit.source||{};
+  return "**Trecho "+(i+1)+"**\n"+hit.text.trim().slice(0,1100)+" ["+(i+1)+"]";
+ });
+ return {
+  text:"Encontrei informações relacionadas na biblioteca própria da BACH. Esta resposta é uma síntese extrativa dos trechos recuperados, não uma resposta gerada pelo modelo:\n\n"+excerpts.join("\n\n")+sourceFooter(selected),
+  origin:"📚 BACH • conhecimento local (RAG)",
+  hits:selected.length,
+  grounded:true
+ };
+}
 async function respond(question, options={}) {
  const llm=options.llm;
+ let hits=[];
+ try{
+  hits=await BACHKnowledge.search(question,{indexUrl:options.indexUrl||"./rag/index.json.gz?v=2",limit:5});
+ }catch(error){
+  if(options.requireKnowledgeIndex)return {text:"A biblioteca local ainda não está disponível: "+(error?.message||"índice ausente")+".",origin:"🧠 BACH • biblioteca"};
+ }
+ // A biblioteca pode responder perguntas cobertas mesmo sem um checkpoint conversacional aprovado.
+ const grounded=buildKnowledgeAnswer(question,hits);
+ if(grounded)return grounded;
  if(!llm||typeof llm.hasModel!=="function"||typeof llm.generate!=="function"||typeof llm.loadModel!=="function")return null;
 
- // Verifica o estado publicado antes de buscar manifesto/pesos.
- // Quando não existe modelo aprovado, a contingência funciona sem requisições 404.
- const manifest = await loadApprovedModel(llm, options);
- if(!manifest || !llm.hasModel())return null;
-
- let hits=[];
- try{hits=await BACHKnowledge.search(question,{indexUrl:options.indexUrl||"./rag/index.json.gz?v=2",limit:5});}
- catch(error){
-  if(options.requireKnowledgeIndex) return {text:"A biblioteca local ainda não está disponível: "+(error?.message||"índice ausente")+".",origin:"🧠 BACH • biblioteca"};
- }
+ const manifest=await loadApprovedModel(llm,options);
+ if(!manifest||!llm.hasModel())return null;
  const prompt=buildPrompt(question,hits,options.history||[],options.memory||"",options.mediaContext||"");
- const text=await llm.generate(prompt,{maxNewTokens:options.maxNewTokens||64,temperature:0.65});
- const answer=String(text||"").trim();
+ const generated=await llm.generate(prompt,{maxNewTokens:options.maxNewTokens||64,temperature:0.65});
+ const answer=String(generated||"").trim();
  if(!answer)return null;
  return {text:answer+(hits.length?sourceFooter(hits):""),origin:hits.length?"🧠 BACH • modelo próprio + fontes locais":"🧠 BACH • modelo próprio",hits:hits.length};
 }
-export const BACHCognition={respond,buildPrompt,isInstructionTunedManifest};
+export const BACHCognition={respond,buildPrompt,buildKnowledgeAnswer,isInstructionTunedManifest};
