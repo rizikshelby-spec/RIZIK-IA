@@ -25,18 +25,23 @@ assert.equal(BACHCognition.isInstructionTunedManifest({
  export_verification:{status:"passed"},quality_gate:{passed:true},human_review:{approved:true}
 }),true);
 
-const hit={text:"A fotossíntese é o processo em que plantas usam energia luminosa para produzir compostos orgânicos.",source:{id:"BIO",title:"Biologia básica",author:"Equipe editorial",license:"CC-BY-4.0",path:"biologia.txt",url:"https://example.org/bio",licenseUrl:"https://creativecommons.org/licenses/by/4.0/"}};
-const extractive=BACHCognition.buildKnowledgeAnswer("O que é fotossíntese?",[hit]);
+const hit={text:"A fotossíntese é o processo em que plantas usam energia luminosa para produzir compostos orgânicos.",source:{id:"BIO",title:"Biologia básica",author:"Equipe editorial",license:"CC-BY-4.0",path:"biologia.txt",url:"https://example.org/bio",licenseUrl:"https://creativecommons.org/licenses/by/4.0/",approved:true,trainingPermission:true,commercialUseAllowed:true,legalReviewed:true,reviewNote:"Fonte revisada e liberada para teste."}};
+const extractive=BACHCognition.buildKnowledgeAnswer("O que é fotossíntese?",[{...hit,score:0.42}]);
 assert.ok(extractive.grounded);
 assert.match(extractive.text,/energia luminosa/);
 assert.match(extractive.text,/Fontes consultadas/);
 assert.equal(extractive.origin,"📚 BACH • conhecimento local (RAG)");
+assert.equal(BACHCognition.buildKnowledgeAnswer("pergunta",[{
+ ...hit,score:0.9,source:{...hit.source,approved:false}
+}]),null,"fonte sem aprovação não pode virar resposta");
+assert.equal(BACHCognition.buildKnowledgeAnswer("pergunta",[{...hit,score:0.01}]),null,
+ "resultado abaixo do limiar não deve ser apresentado como resposta");
 
 const savedDocument=globalThis.document,savedFetch=globalThis.fetch,savedWindow=globalThis.window;
 const fixture={
  schema_version:1,algorithm:"bm25-local-v1",document_count:1,average_length:4,k1:1.5,b:0.75,
  document_frequency:{fotossíntese:1,plantas:1},
- documents:[{text:hit.text,terms:["fotossíntese","plantas"],length:2,source_id:"BIO",source_title:"Biologia básica",source_author:"Equipe editorial",source_license:"CC-BY-4.0",source_url:"https://example.org/bio",source_license_url:"https://creativecommons.org/licenses/by/4.0/",path:"biologia.txt",chunk:0}]
+ documents:[{text:hit.text,terms:["fotossíntese","plantas"],length:2,source_id:"BIO",source_title:"Biologia básica",source_author:"Equipe editorial",source_license:"CC-BY-4.0",source_url:"https://example.org/bio",source_license_url:"https://creativecommons.org/licenses/by/4.0/",source_training_permission:true,source_commercial_use_allowed:true,source_legal_reviewed:true,source_review_note:"Fonte revisada e liberada para teste.",path:"biologia.txt",chunk:0}]
 };
 globalThis.document={baseURI:"https://bach.test/"};
 globalThis.window={location:{href:"https://bach.test/"}};
