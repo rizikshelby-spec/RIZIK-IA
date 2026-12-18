@@ -66,7 +66,7 @@ Amostragem deve ser estratificada por domínio, período, gênero textual e font
 
 ## Correções obrigatórias no pipeline antes de aumentar escala
 
-1. Substituir o BPE atual: a implementação recompõe contagens de pares em todo o corpus a cada merge e reescreve todas as sequências, custo que cresce muito mal em corpus grande. Implementar BPE incremental/eficiente, testar determinismo, round-trip UTF-8 e cobertura de 100% dos bytes.
+1. **Concluído nesta branch:** substituído o BPE por contagens incrementais de pares com heap e codificação por heap de ranks. O formato `byte-bpe-v1` foi preservado. Os testes comparam merges e IDs com a implementação anterior, verificam determinismo, round-trip UTF-8, bytes-base e paridade Python/JavaScript. O benchmark local inicial foi 3,52× mais rápido em um corpus sintético de 62.417 bytes (vocabulário de 420 tokens); o ganho real depende do corpus e do hardware. A execução do GitHub Actions ainda precisa confirmar o ambiente CI.
 2. Fazer split estratificado e agrupado por origem/família antes de aprender tokenizer. O tokenizer só pode aprender merges do treino.
 3. Corrigir o loader para rejeitar UTF-8 inválido em vez de usar `errors="replace"`; manter contagem de bytes, documentos e hashes.
 4. Impedir sobrescrita de diretórios/checkpoints existentes. Cada execução cria novo caminho versionado e falha se o destino já existir.
