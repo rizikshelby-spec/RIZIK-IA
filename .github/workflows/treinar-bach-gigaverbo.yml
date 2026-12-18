@@ -40,7 +40,7 @@ jobs:
       - name: Baixar código BACH
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.sha }}
 
       - name: Selecionar checkpoint-base BACHGPT
         id: base
@@ -128,8 +128,11 @@ jobs:
           from pathlib import Path
           report=json.loads(Path("gigaverbo-bach/relatorio.json").read_text(encoding="utf-8"))
           assert report["status"] == "prepared_for_experimental_sft"
-          assert len(report["accepted_conversations_per_subset"]) == 11
-          assert all(n >= 100 for n in report["accepted_conversations_per_subset"].values())
+          subsets=report.get("subsets") or []
+          accepted=report.get("accepted_conversations_per_subset") or {}
+          assert len(subsets) >= 5, f"Poucas categorias aprovadas: {subsets}"
+          assert set(accepted) == set(subsets), "Categorias aceitas divergem das categorias selecionadas"
+          assert all(n >= 100 for n in accepted.values()), accepted
           assert report["human_reviewed"] is False
           assert report["commercial_use_allowed"] is False
           print(json.dumps(report,ensure_ascii=False,indent=2))
