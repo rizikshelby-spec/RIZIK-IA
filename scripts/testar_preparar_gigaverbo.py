@@ -1,15 +1,15 @@
 import unittest
 
-from preparar_gigaverbo_bach import process_record, SUBSETS, DATASET_REVISION
+from preparar_gigaverbo_bach import process_record, ALLOWED_CATEGORIES, DATASET_REVISION
 
 
 class GigaVerboPreparationTests(unittest.TestCase):
     def test_revision_is_pinned_and_only_no_reasoning_subsets_are_selected(self):
         self.assertEqual(len(DATASET_REVISION), 40)
-        self.assertTrue(all(name.endswith("-no-reasoning") for name in SUBSETS))
-        self.assertNotIn("agentic-no-reasoning", SUBSETS)
-        self.assertNotIn("long_retrieval-no-reasoning", SUBSETS)
-        self.assertNotIn("tool_call-no-reasoning", SUBSETS)
+        self.assertTrue({"code","general","math","retrieval","translation"}.issubset(ALLOWED_CATEGORIES))
+        self.assertNotIn("agentic", ALLOWED_CATEGORIES)
+        self.assertNotIn("long_retrieval", ALLOWED_CATEGORIES)
+        self.assertNotIn("tool_call", ALLOWED_CATEGORIES)
 
     def test_simple_conversation_is_normalized(self):
         row = {
