@@ -21,12 +21,13 @@ DATASET_REVISION = None
 # Primeira mistura equilibrada. Estas categorias cabem melhor no contexto atual
 # e não exigem execução de ferramentas externas durante o treinamento.
 ALLOWED_CATEGORIES = {
-    "code", "general", "harmful", "instruct", "instruction", "math",
+    "code", "general", "instruct", "instruction", "math",
     "retrieval", "rewriting", "structured", "structured-output",
     "structured_output", "summarization", "system", "system-prompt", "system-prompts",
     "system_prompt", "system_prompts", "translation",
 }
 EXCLUDED_SUBSETS = {
+    "harmful": "categoria de conteúdo sensível; fica fora do primeiro piloto até existir filtro e avaliação de segurança específicos",
     "agentic": "trajetórias longas com execução de código e observações de ferramentas; integração do executor BACH ainda não validada",
     "long_retrieval": "tarefas longas incompatíveis com o contexto-base atual de 256 tokens",
     "tool_call": "formato de chamada de ferramenta ainda não está ligado a um executor tipado no chat",
