@@ -58,7 +58,7 @@ class Tests(unittest.TestCase):
    root=Path(td);d=root/"conversas.jsonl";m=root/"fontes.json"
    rows=[{"user":f"Q{i}","assistant":f"A{i}","source_id":"GV3",
           "sample_id":f"sample-{i}","family_id":f"{i:024x}",
-          "subset":"general-no-reasoning",
+          "subset":"general-instruct",
           "quality_status":"upstream_llm_filtered_not_human_reviewed"} for i in range(10)]
    raw="\n".join(json.dumps(x,ensure_ascii=False) for x in rows)+"\n"
    d.write_text(raw,encoding="utf-8")
@@ -69,7 +69,7 @@ class Tests(unittest.TestCase):
       "training_permission":True,"commercial_use_allowed":False,"legal_reviewed":False,
       "research_only":True,"review_note":"Piloto experimental; respostas sintéticas sem revisão humana.",
       "permission_reference":"Licença declarada no cartão oficial; piloto experimental interno.",
-      "subsets":["general-no-reasoning"],"dataset_sha256":hashlib.sha256(raw.encode()).hexdigest()}
+      "subsets":["general-instruct"],"dataset_sha256":hashlib.sha256(raw.encode()).hexdigest()}
    m.write_text(json.dumps({"schema_version":1,"sources":[source]}),encoding="utf-8")
    self.assertEqual(validate_conversation_corpus(d,m)["conversations"],10)
    source["commercial_use_allowed"]=True
