@@ -47,10 +47,6 @@ assert.ok(grounded?.grounded,"RAG deve responder mesmo sem modelo conversacional
 assert.match(grounded.text,/energia luminosa/);
 assert.equal(grounded.hits,1);
 BACHKnowledge.clearCache();
-globalThis.document=savedDocument;
-globalThis.fetch=savedFetch;
-globalThis.window=savedWindow;
-
 globalThis.fetch=async()=>({ok:false,json:async()=>({})});
 BACHKnowledge.clearCache();
 const noModel=await BACHCognition.respond("teste",{llm:{hasModel:()=>false,loadModel:async()=>null,generate:async()=>""},indexUrl:"https://bach.test/missing.json"});
@@ -65,3 +61,6 @@ assert.equal(generated,false,"o modelo-base não deve gerar resposta ao usuário
 console.log("BACHCognition: RAG extrativo sem modelo, citações e bloqueio do checkpoint-base aprovados.");
 
 BACHKnowledge.clearCache();
+globalThis.document=savedDocument;
+globalThis.fetch=savedFetch;
+globalThis.window=savedWindow;
