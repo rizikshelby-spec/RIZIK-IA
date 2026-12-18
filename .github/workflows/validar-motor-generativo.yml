@@ -45,6 +45,7 @@ on:
       - "scripts/testar_percepcao.py"
       - "llm.js"
       - "scripts/testar_motor_generativo.py"
+      - "scripts/testar_tokenizador_bpe.py"
       - "avaliar_bach.py"
       - "avaliacao/**"
       - "scripts/testar_benchmark_bach.py"
@@ -113,8 +114,12 @@ jobs:
         run: |
           node --input-type=module --check < memoria_contextual.js
           node --experimental-default-type=module scripts/testar_memoria_contextual.mjs
+      - name: Testar BPE incremental, UTF-8 e compatibilidade Python/JavaScript
+        run: |
+          python -m py_compile tokenizador_bpe.py scripts/testar_tokenizador_bpe.py
+          python -m unittest scripts.testar_tokenizador_bpe -v
       - name: Testar tokenizer, arquitetura, loss, geração e exportação ONNX
-        run: python -m unittest scripts/testar_motor_generativo.py -v
+        run: python -m unittest scripts.testar_motor_generativo.py -v
       - name: Validar executor e casos do benchmark
         run: |
           python -m py_compile avaliar_bach.py scripts/testar_benchmark_bach.py
