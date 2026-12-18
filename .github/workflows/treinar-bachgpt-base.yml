@@ -50,6 +50,11 @@ jobs:
           test "$(find corpus -maxdepth 1 -type f -name '*.txt' | wc -l)" -ge 3
           echo "Documentos de texto: $(find corpus -maxdepth 1 -type f -name '*.txt' | wc -l)"
 
+      - name: Configurar Node.js para validar paridade do tokenizer
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
       - name: Configurar Python
         uses: actions/setup-python@v5
         with:
@@ -66,7 +71,7 @@ jobs:
         run: |
           python -m py_compile motor_generativo.py tokenizador_bpe.py exportar_motor_onnx.py validar_corpus.py
           python validar_corpus.py --kind text --data corpus --manifest corpus/fontes.json
-          python -m unittest scripts.testar_motor_generativo -v
+          python -m unittest scripts.testar_tokenizador_bpe scripts.testar_motor_generativo -v
 
       - name: Pré-treinar BACHGPT do zero
         env:
