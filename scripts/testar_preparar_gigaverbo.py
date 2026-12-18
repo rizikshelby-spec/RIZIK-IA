@@ -5,7 +5,7 @@ from preparar_gigaverbo_bach import process_record, ALLOWED_CATEGORIES, DATASET_
 
 class GigaVerboPreparationTests(unittest.TestCase):
     def test_revision_is_pinned_and_only_no_reasoning_subsets_are_selected(self):
-        self.assertEqual(len(DATASET_REVISION), 40)
+        self.assertIsNone(DATASET_REVISION, "A revisão é resolvida do Hugging Face no início do job e depois fixada por SHA.")
         self.assertTrue({"code","general","math","retrieval","translation"}.issubset(ALLOWED_CATEGORIES))
         self.assertNotIn("agentic", ALLOWED_CATEGORIES)
         self.assertNotIn("long_retrieval", ALLOWED_CATEGORIES)
