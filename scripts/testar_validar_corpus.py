@@ -52,4 +52,51 @@ class Tests(unittest.TestCase):
    s["commercial_use_allowed"]=True
    p.write_text(json.dumps({"schema_version":1,"sources":[s]}),encoding="utf-8")
    with self.assertRaisesRegex(ValueError,"bloqueado para uso comercial"): read_manifest(p)
+
+ def test_apache_dataset_allows_internal_pilot_but_blocks_commercial(self):
+  with tempfile.TemporaryDirectory() as td:
+   root=Path(td);d=root/"conversas.jsonl";m=root/"fontes.json"
+   rows=[{"user":f"Q{i}","assistant":f"A{i}","source_id":"GV3",
+          "sample_id":f"sample-{i}","family_id":f"{i:024x}",
+          "subset":"general-no-reasoning",
+          "quality_status":"upstream_llm_filtered_not_human_reviewed"} for i in range(10)]
+   raw="\n".join(json.dumps(x,ensure_ascii=False) for x in rows)+"\n"
+   d.write_text(raw,encoding="utf-8")
+   source={"id":"GV3","title":"GigaVerbo-v3 SFT","author":"Polyglot",
+      "url":"https://huggingface.co/datasets/Polygl0t/gigaverbo-v3-sft",
+      "license":"Apache-2.0","license_url":"https://www.apache.org/licenses/LICENSE-2.0",
+      "revision":"ef89c537554c59325974e2a73767fe5cb1460564",
+      "training_permission":True,"commercial_use_allowed":False,"legal_reviewed":False,
+      "research_only":True,"review_note":"Piloto experimental; respostas sintéticas sem revisão humana.",
+      "permission_reference":"Licença declarada no cartão oficial; piloto experimental interno.",
+      "subsets":["general-no-reasoning"],"dataset_sha256":hashlib.sha256(raw.encode()).hexdigest()}
+   m.write_text(json.dumps({"schema_version":1,"sources":[source]}),encoding="utf-8")
+   self.assertEqual(validate_conversation_corpus(d,m)["conversations"],10)
+   source["commercial_use_allowed"]=True
+   m.write_text(json.dumps({"schema_version":1,"sources":[source]}),encoding="utf-8")
+   from validar_corpus import read_manifest
+   with self.assertRaisesRegex(ValueError,"uso comercial/publicação permanecem bloqueados"):
+    read_manifest(m)
+
+ def test_apache_dataset_hash_mismatch_is_rejected(self):
+  with tempfile.TemporaryDirectory() as td:
+   root=Path(td);d=root/"conversas.jsonl";m=root/"fontes.json"
+   rows=[{"user":f"Q{i}","assistant":f"A{i}","source_id":"GV3",
+          "sample_id":f"sample-{i}","family_id":f"{i:024x}",
+          "subset":"general-no-reasoning",
+          "quality_status":"upstream_llm_filtered_not_human_reviewed"} for i in range(10)]
+   raw="\n".join(json.dumps(x) for x in rows)+"\n"
+   d.write_text(raw,encoding="utf-8")
+   source={"id":"GV3","title":"GigaVerbo-v3 SFT","author":"Polyglot",
+      "url":"https://huggingface.co/datasets/Polygl0t/gigaverbo-v3-sft",
+      "license":"Apache-2.0","license_url":"https://www.apache.org/licenses/LICENSE-2.0",
+      "revision":"ef89c537554c59325974e2a73767fe5cb1460564",
+      "training_permission":True,"commercial_use_allowed":False,"legal_reviewed":False,
+      "research_only":True,"review_note":"Piloto experimental; respostas sintéticas sem revisão humana.",
+      "permission_reference":"Licença declarada no cartão oficial; piloto experimental interno.",
+      "subsets":["general-no-reasoning"],"dataset_sha256":"0"*64}
+   m.write_text(json.dumps({"schema_version":1,"sources":[source]}),encoding="utf-8")
+   with self.assertRaisesRegex(ValueError,"SHA-256 não corresponde"):
+    validate_conversation_corpus(d,m)
+
 if __name__=="__main__": unittest.main()
