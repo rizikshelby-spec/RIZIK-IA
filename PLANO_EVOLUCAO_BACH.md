@@ -1,6 +1,6 @@
 # Plano técnico de evolução da BACH AI
 
-Atualizado em 2026-12-13. Este documento define a ordem de construção e os critérios para considerar cada etapa pronta.
+Atualizado em 2026-12-17. Este documento define a ordem de construção e os critérios para considerar cada etapa pronta.
 
 ## Objetivo
 
@@ -29,8 +29,10 @@ Uma IA forte é um sistema completo. O modelo neural é o núcleo; dados, treina
 - O treinador conversacional separa conjuntos por pergunta, usa validação/teste e calcula perda apenas nos tokens de resposta.
 - O runtime ONNX Web foi preparado para WASM/CPU; Safari no iPhone não oferece WebGPU no quadro de suporte consultado.
 - KV Cache foi implementado no caminho PyTorch/ONNX e no runtime incremental; o CI de 13/12/2026 concluiu com sucesso os testes de equivalência e exportação ONNX no workflow `Validar BACH Generative Core`.
-- index.html ainda não chama LLM.generate() no fluxo principal de resposta. Portanto, o modelo próprio ainda não está confirmado como motor da conversa principal.
-- corpus_conversas/conversas.jsonl ainda não existe no repositório; o workflow de treino conversacional exige esse arquivo. Não há base para afirmar que o modelo conversacional foi treinado.
+- O fluxo principal tenta a geração própria em um estágio tardio, depois de diversos módulos de resposta determinística. Isso contribui para a experiência de bot e ainda precisa de uma reorganização cuidadosa, preservando comandos e ferramentas.
+- corpus_conversas/conversas.jsonl existe e contém 232 exemplos originais, com uma única origem e sem categorias explícitas. Esses dados são experimentais e precisam de revisão.
+- O candidato conversacional anterior foi reprovado na auditoria de 13/12/2026: 4/55 verificações objetivas e 0/20 casos completos. Não deve ser publicado.
+- Está em preparação uma integração isolada do GigaVerbo-v3 SFT para um piloto de SFT. O dataset é sintético e filtrado por LLM-as-a-judge; não equivale a respostas verificadas por humanos.
 - Os módulos JavaScript de pesquisa, memória e ferramentas são camadas do sistema, não substitutos do treinamento do modelo.
 
 ## Ordem de execução e portas de qualidade
@@ -43,9 +45,11 @@ Uma IA forte é um sistema completo. O modelo neural é o núcleo; dados, treina
 - [ ] Só então marcar KV Cache como pronto.
 
 ### Fase B — Dados e inteligência linguística
-- [ ] Criar corpus próprio autorizado e documentar fonte/licença. (Bloqueio atual: ainda não há documentos reais nem conversas JSONL no repositório.)
-- [ ] Deduplicar e filtrar dados; remover informações pessoais, segredos e conteúdo sem direitos.
-- [ ] Criar holdout que nunca entra no treino.
+- [x] Preparar ingestão isolada do GigaVerbo-v3 SFT com revisão imutável, streaming, seleção balanceada de 11 subconjuntos no-reasoning, deduplicação e proveniência.
+- [x] Manter a preparação em diretório próprio e não substituir o corpus conversacional ativo.
+- [x] Bloquear uso comercial/publicação do piloto até revisão de proveniência e direitos de cada fonte subjacente.
+- [ ] Executar o piloto, auditar o relatório de exclusões e verificar diversidade efetiva após tokenização/contexto.
+- [ ] Criar holdout adicional e independente, nunca usado no treino nem para ajuste de hiperparâmetros.
 - [ ] Pré-treinar o modelo base com corpus de texto amplo e diverso.
 - [ ] Fazer ajuste supervisionado com exemplos humanos de alta qualidade.
 - [ ] Comparar checkpoints em benchmarks fixos; não escolher apenas pelo menor loss de treino.
@@ -66,10 +70,12 @@ Uma IA forte é um sistema completo. O modelo neural é o núcleo; dados, treina
 
 ## Política de dados
 
-- Não usar respostas geradas por outros modelos como corpus.
-- Usar texto escrito/revisado por pessoas, domínio público ou licença que permita expressamente treinamento.
-- Guardar metadados de fonte, licença, data, idioma e processo de limpeza.
-- Manter dados de avaliação separados dos dados de treinamento.
+- Priorizar exemplos escritos/revisados por pessoas, conteúdo próprio e fontes com direitos claros.
+- Exceção experimental autorizada pelo proprietário: GigaVerbo-v3 SFT poderá ser usado somente como candidato interno de SFT, porque suas respostas são sintéticas geradas por Qwen e filtradas por outro modelo, não respostas humanas verificadas. Essa exceção não transforma os exemplos em verdade factual nem em corpus canônico.
+- Fixar a revisão do dataset, guardar hashes, categorias, ids, proveniência, licença e relatório de filtros.
+- Não treinar variantes com rastros de raciocínio oculto no primeiro piloto; excluir inicialmente trajetórias agentic, long retrieval e tool call, até que contexto e execução de ferramentas tenham avaliações próprias.
+- Bloquear publicação comercial do candidato até revisão da licença do dataset e das origens subjacentes dos prompts/conteúdos.
+- Manter validação/teste independentes, sem vazamento de famílias de prompts, e preservar o benchmark fixo fora do treinamento.
 - Não ingerir conversas privadas, dados pessoais, credenciais ou segredos sem base legal e autorização.
 
 ## Métricas mínimas
