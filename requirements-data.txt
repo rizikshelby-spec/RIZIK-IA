@@ -1,0 +1,3 @@
+# Dependências exclusivas da ingestão de datasets Hugging Face.
+# A versão 4.x suporta configuração de streaming e revisões imutáveis do Hub.
+datasets>=4.0,<5.0
