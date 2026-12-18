@@ -41,9 +41,10 @@ O arquivo `candidatos-revisao.jsonl` contém 30 exemplos originais adicionais, c
 
 A ingestão fica separada do corpus ativo e é executada por
 .github/workflows/treinar-bach-gigaverbo.yml (GitHub Actions → Run workflow).
-O preparador usa a revisão imutável
-ef89c537554c59325974e2a73767fe5cb1460564 do conjunto
-Polygl0t/gigaverbo-v3-sft.
+No início de cada execução, o preparador resolve o SHA real da branch main
+do conjunto Polygl0t/gigaverbo-v3-sft e fixa esse commit para descoberta de
+configurações e leitura de todos os subconjuntos. O SHA efetivamente usado é
+gravado no manifesto e no relatório; não há hash de revisão presumido.
 
 Política do primeiro piloto:
 - Usa apenas os 11 subconjuntos no-reasoning selecionados em preparar_gigaverbo_bach.py.
