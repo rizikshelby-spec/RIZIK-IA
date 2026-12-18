@@ -58,3 +58,5 @@ const baseModel=await BACHCognition.respond("Crie um código",{
 assert.equal(baseModel,null,"checkpoint-base deve ficar fora da conversa");
 assert.equal(generated,false,"o modelo-base não deve gerar resposta ao usuário");
 console.log("BACHCognition: RAG extrativo sem modelo, citações e bloqueio do checkpoint-base aprovados.");
+
+BACHKnowledge.clearCache();
