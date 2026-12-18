@@ -191,9 +191,15 @@ def resolve_subsets(revision: str) -> list[str]:
     for config in configs:
         normalized=config.casefold().replace("_","-")
         tokens=set(normalized.split("-"))
-        explicit_no_reasoning=("no-reasoning" in normalized or "no-cot" in normalized or "instruct" in tokens)
-        reasoning_only=any(token in tokens for token in ("think","reasoning","cot","chain-of-thought"))
+        explicit_no_reasoning=normalized.endswith("-no-reasoning") or normalized.endswith("-no-cot")
+        reasoning_only=any(token in tokens for token in ("think","reasoning","cot"))
         if reasoning_only and not explicit_no_reasoning:
+            continue
+        # O dataset v3 separa as variantes Instruct (resposta direta) e Think
+        # (rastro de raciocínio). Só ingerimos Instruct ou nomes explicitamente
+        # marcados como no-reasoning/no-cot; nomes ambíguos ficam de fora.
+        explicit_instruct=("instruct" in tokens) and not reasoning_only
+        if not (explicit_no_reasoning or explicit_instruct):
             continue
         category=normalized.replace("-no-reasoning","").replace("-no-cot","")
         category=category.replace("-instruct","")
