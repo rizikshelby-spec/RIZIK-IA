@@ -52,12 +52,21 @@ def build(data_dir, manifest_path, output, size=900, overlap=140, embeddings_pat
         rel=str(doc.get("path","")).strip();sid=str(doc.get("source_id","")).strip();p=(root/rel).resolve()
         if root not in p.parents or not p.is_file() or sid not in sources: raise ValueError(f"Documento/fonte inválido: {rel}")
         body=p.read_text(encoding="utf-8")
+        source=sources[sid]
         for index,part in enumerate(chunks(body,size,overlap)):
             terms=tokenize(part)
             if not terms: continue
             records.append({"id":f"{sid}:{Path(rel).stem}:{index}","text":part,"source_id":sid,
-                "source_title":sources[sid]["title"],"source_author":sources[sid]["author"],
-                "source_license":sources[sid]["license"],"source_url":sources[sid].get("url",""),"source_license_url":sources[sid].get("license_url",""),"path":rel,"chunk":index,"terms":terms,"length":len(terms)})
+                "source_title":source["title"],"source_author":source["author"],
+                "source_license":source["license"],"source_url":source.get("url",""),"source_license_url":source.get("license_url",""),
+                "source_training_permission":source.get("training_permission") is True,
+                "source_commercial_use_allowed":source.get("commercial_use_allowed") is True,
+                "source_legal_reviewed":source.get("legal_reviewed") is True,
+                "source_review_note":str(source.get("review_note","")),
+                "source_verification_note":str(source.get("verification_note","")),
+                "source_permission_reference":str(source.get("permission_reference","")),
+                "source_review_status":str(source.get("review_status","")),
+                "path":rel,"chunk":index,"terms":terms,"length":len(terms)})
     if not records: raise ValueError("Nenhum trecho indexável.")
     df=Counter()
     for row in records: df.update(set(row["terms"]))
