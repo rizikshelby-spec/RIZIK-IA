@@ -33,6 +33,8 @@ for(const text of [
  assert.equal(queue.propose(text,"conversa_geral",allowed).ok,false,"conteúdo privado deve ser barrado: "+text);
 }
 assert.equal(queue.propose("Frase qualquer","rótulo_inexistente",allowed).ok,false);
+const noStorage=createReviewQueue({storage:null});
+assert.equal(noStorage.propose("Uma frase de teste sem storage","conversa_geral",allowed).ok,false,"fila sem armazenamento não pode afirmar que salvou a sugestão");
 assert.equal(queue.clear(),true);
 assert.equal(queue.list().length,0);
 
