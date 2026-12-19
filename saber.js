@@ -1347,8 +1347,8 @@ function compor(q, fontes, n = 12, permiteAdulto = false, ehAtual = false, anoAt
       url:fonte.url||"",
       title:fonte.tituloLink||fonte.nome||fonte.dominio||"Fonte sem título",
       sourceId:fonte.id||fonte.source_id||"",
-      readStatus:fonte.readStatus||(Array.isArray(fonte.frases)&&fonte.frases.length?"read":"search_result"),
-      evidenceContributed:fonte.evidenceContributed===true||(!fonte.readStatus&&Array.isArray(fonte.frases)&&fonte.frases.length>0),
+      readStatus:fonte.readStatus||(Array.isArray(fonte.frases)&&fonte.frases.length&&fonte.method!=="search_engine"?"read":"search_result"),
+      evidenceContributed:fonte.evidenceContributed===true||(!fonte.readStatus&&Array.isArray(fonte.frases)&&fonte.frases.length>0&&fonte.method!=="search_engine"),
       publishedAt:fonte.readMeta?.publishedAt||null,
       updatedAt:fonte.readMeta?.updatedAt||null,
       passageIndex:x.pos
