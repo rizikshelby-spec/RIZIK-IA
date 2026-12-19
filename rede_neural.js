@@ -291,7 +291,7 @@ function comando(raw) {
       pendentes.slice(-10).reverse().map((item,index)=>
        (index+1)+". **"+item.id+"** — `"+item.intent+"` • "+item.signals+" sinal(is)\n   Frase: “"+item.text+"”"
       ).join("\n\n")+
-      "\n\nAprove: `/neural aprovar ID` • Rejeite: `/neural rejeitar ID`.\\nNada desta lista altera pesos antes da aprovação.";
+      "\n\nAprove: `/neural aprovar ID` • Rejeite: `/neural rejeitar ID`.\nNada desta lista altera pesos antes da aprovação.";
   }
   let reviewMatch=arg.match(/^aprovar\s+([a-f0-9]{8})$/i);
   if(reviewMatch){
