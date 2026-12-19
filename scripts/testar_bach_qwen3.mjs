@@ -233,6 +233,10 @@ assert.equal(BACHQwen3.shouldUseHistory("Por que o céu é azul?", [{type:"user"
   assert.ok(projectAnswer.includes("Qwen3 ficará como cérebro principal, mas continua experimental"));
   assert.ok(projectAnswer.includes("HARUNEXA ainda não foi aprovada como IA conversacional"));
   assert.ok(projectAnswer.includes("treinamento continua bloqueado até a auditoria"));
+  const shortFollowup=BACHQwen3.resolveHistoricalFollowup("E como ficou?",projectStatusHistory);
+  assert.ok(shortFollowup,"pergunta curta de continuidade deve recuperar o histórico relevante");
+  assert.ok(shortFollowup.includes("Qwen3 ficará como cérebro principal, mas continua experimental"));
+  assert.ok(shortFollowup.includes("HARUNEXA ainda não foi aprovada como IA conversacional"));
 
   const oneEvidence=[{
     id:"K1",text:"A ficha técnica informa bateria de 5.000 mAh.",url:"https://example.org/ficha"
