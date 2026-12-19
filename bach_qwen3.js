@@ -64,7 +64,7 @@ function formatKnowledge(hits,question=""){
   const passages=[];
   for(const hit of (Array.isArray(hits)?hits:[])){
     const text=compact(hit?.text,650);
-    if(!text||Number(hit?.score)<0.08)continue;
+    if(!text||!Number.isFinite(Number(hit?.score))||Number(hit.score)<=0)continue;
     let matchedTerms=[];
     if(terms.size){
       const words=new Set(text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").split(/\s+/));
