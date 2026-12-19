@@ -2869,6 +2869,23 @@ async function rotear(texto) {
     });
   }
 
+  // O Qwen3 recebe primeiro as mensagens de conversa; pesquisa automática já foi decidida acima.
+  try {
+    const respostaQwen = await BACHQwen3.respond(texto, {
+      history,
+      memory: BACHMemory.buildContext(texto, RizikBrain),
+      mediaContext: [ultimaMidiaInfo?.resumo || "", ultimoArquivo?.texto || ""].filter(Boolean).join("\n\n"),
+      maxNewTokens: 96
+    });
+    if (respostaQwen?.text) {
+      NLUNeural.registrarSucessoAposFalha(texto, "conversa_geral");
+      falar(respostaQwen.text, "bot", respostaQwen.origin || "🧠 BACH • Qwen3");
+      return;
+    }
+  } catch (erroQwen) {
+    console.warn("Qwen3 indisponível; tentando modelo próprio da BACH:", erroQwen);
+  }
+
   if (!ehPedidoLink) {
     const ultimoArquivoAudit = (ultimoArquivo?.texto && Saber.isCode(ultimoArquivo.texto))
       ? Revisor.revisarCodigoFiel(ultimoArquivo.texto) : "";
@@ -3030,23 +3047,6 @@ async function rotear(texto) {
       falar(esclarecimento, "bot", "🧭 diálogo contextual");
       return;
     }
-  }
-
-  // Qwen3 é o cérebro conversacional primário; o modelo próprio aprovado permanece como alternativa.
-  try {
-    const respostaQwen = await BACHQwen3.respond(texto, {
-      history,
-      memory: BACHMemory.buildContext(texto, RizikBrain),
-      mediaContext: [ultimaMidiaInfo?.resumo || "", ultimoArquivo?.texto || ""].filter(Boolean).join("\n\n"),
-      maxNewTokens: 96
-    });
-    if (respostaQwen?.text) {
-      NLUNeural.registrarSucessoAposFalha(texto, "conversa_geral");
-      falar(respostaQwen.text, "bot", respostaQwen.origin || "🧠 BACH • Qwen3");
-      return;
-    }
-  } catch (erroQwen) {
-    console.warn("Qwen3 indisponível; tentando modelo próprio da BACH:", erroQwen);
   }
 
   // Última etapa generativa: só responde se houver checkpoint próprio realmente carregado.
