@@ -124,6 +124,17 @@ jobs:
           python -m py_compile avaliacao/audio/avaliar_asr.py avaliacao/visao/avaliar_visao.py scripts/testar_percepcao.py
           python -m unittest scripts.testar_percepcao -v
 
+      - name: Comparar PyTorch e ONNX com checkpoint original
+        run: |
+          set +e
+          python scripts/comparar_pytorch_onnx_bach_core.py
+          status=$?
+          set -e
+          if [ "$status" -eq 2 ]; then
+            echo "::warning::Paridade bloqueada: checkpoint PyTorch original correspondente ao ONNX publicado não está disponível."
+          elif [ "$status" -ne 0 ]; then
+            exit "$status"
+          fi
       - name: Instalar navegadores Playwright para inferência real
         run: |
           npm install --no-save playwright
@@ -135,6 +146,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: bach-core-browser-inference
-          path: avaliacao/resultados/runtime-core-*.json
+          path: |
+            avaliacao/resultados/runtime-core-*.json
+            avaliacao/resultados/pytorch-onnx-parity.json
           if-no-files-found: warn
           retention-days: 30
