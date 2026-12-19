@@ -158,6 +158,8 @@ assert.equal(report.cases_total, 7);
 assert.equal(report.cases_answered, 5, "código truncado ou fora do contrato não pode ser contado como resposta completa");
 assert.equal(report.objective_pass_rate, 0.7143);
 assert.equal(report.model_only_cases, 1);
+assert.equal(report.model_only_cases_passed, 1);
+assert.equal(report.model_only_objective_pass_rate, 1);
 assert.equal(report.model_generated_cases, 5);
 assert.equal(report.local_tool_cases, 2);
 assert.equal(report.structured_reasoning_cases, 3);
