@@ -905,14 +905,37 @@ function cleanPage(t) {
     .replace(/[#*_\`>|]/g, " ");
 }
 
-function extrairDocumentoLeitor(raw, fallbackTitle="") {
+function normalizarDataPublicacao(raw){
+  const value=String(raw||"").trim().replace(/[;,]+$/,"");
+  if(!value)return null;
+  // Data brasileira só é convertida quando o rótulo explícito indica publicação/atualização.
+  const br=value.match(/^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
+  if(br){
+    const [,day,month,year,hour="0",minute="0",second="0"]=br;
+    const d=new Date(Date.UTC(Number(year),Number(month)-1,Number(day),Number(hour),Number(minute),Number(second)));
+    if(d.getUTCFullYear()!==Number(year)||d.getUTCMonth()!==Number(month)-1||d.getUTCDate()!==Number(day))return null;
+    return d.toISOString();
+  }
+  const timestamp=Date.parse(value);
+  if(!Number.isFinite(timestamp))return null;
+  const d=new Date(timestamp);
+  if(d.getUTCFullYear()<1990||d.getUTCFullYear()>new Date().getUTCFullYear()+1)return null;
+  return d.toISOString();
+}
+
+function extrairDocumentoLeitor(raw, fallbackTitle=""){
   let source=String(raw||"").replace(/\r\n?/g,"\n").trim();
   let title=String(fallbackTitle||"").trim();
+  let publishedAt=null,updatedAt=null;
   const lines=source.split("\n");
   let contentStart=-1;
-  for(let i=0;i<Math.min(12,lines.length);i++){
+  for(let i=0;i<Math.min(20,lines.length);i++){
     const titleMatch=lines[i].match(/^Title:\s*(.+)$/i);
     if(titleMatch)title=titleMatch[1].trim();
+    const published=lines[i].match(/^(?:Published(?: Time| Date)?|Publication Date|Date Published|Data de publica[cç][aã]o|Publicado em):\s*(.+)$/i);
+    if(published&&!publishedAt)publishedAt=normalizarDataPublicacao(published[1]);
+    const updated=lines[i].match(/^(?:Last Updated|Updated(?: Time| Date)?|Modified(?: Time| Date)?|Data de atualiza[cç][aã]o|Atualizado em):\s*(.+)$/i);
+    if(updated&&!updatedAt)updatedAt=normalizarDataPublicacao(updated[1]);
     if(/^Markdown Content:\s*$/i.test(lines[i])){contentStart=i+1;break;}
   }
   if(contentStart>=0)source=lines.slice(contentStart).join("\n").trim();
@@ -920,9 +943,8 @@ function extrairDocumentoLeitor(raw, fallbackTitle="") {
     .replace(/^Title:\s*[^\n]+\n?/im,"")
     .replace(/^Markdown Content:\s*\n?/im,"")
     .trim();
-  return {title,text:source};
+  return {title,text:source,publishedAt,updatedAt};
 }
-
 async function readPage(link, qs, ehTutorial = false) {
   const linkSeguro=urlPublicaSegura(link?.url);
   if(!linkSeguro)return {ok:false,status:"blocked",sentences:[],reason:"URL não permitida."};
@@ -951,6 +973,8 @@ async function readPage(link, qs, ehTutorial = false) {
       characters:txt.length,
       wordCount,
       truncated,
+      publishedAt:doc.publishedAt,
+      updatedAt:doc.updatedAt,
       sentences:selected,
       evidenceContributed:selected.length>0,
       reader:"Jina Reader",
@@ -1095,7 +1119,8 @@ async function lerLink(url) {
     meta:{
       title:doc.title||name,sourceUrl:entradaSegura,readerUrl,
       method:isRawGithub?"github_raw":"jina_reader",status:"read",
-      fetchedAt,characters:finalText.length,wordCount:finalText.split(/\s+/).length,
+      fetchedAt,publishedAt:doc.publishedAt,updatedAt:doc.updatedAt,
+      characters:finalText.length,wordCount:finalText.split(/\s+/).length,
       truncated,contentType:response.contentType
     }
   };
@@ -1345,6 +1370,8 @@ function compor(q, fontes, n = 12, permiteAdulto = false, ehAtual = false, anoAt
     characters:f.readMeta?.characters||0,
     wordCount:f.readMeta?.wordCount||0,
     truncated:f.readMeta?.truncated===true,
+    publishedAt:f.readMeta?.publishedAt||null,
+    updatedAt:f.readMeta?.updatedAt||null,
     fetchedAt:f.readMeta?.fetchedAt||null
   });
   for(const fi of usados){
@@ -1563,6 +1590,8 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
         characters: result.characters || 0,
         wordCount: result.wordCount || 0,
         truncated: result.truncated===true,
+        publishedAt:result.publishedAt||null,
+        updatedAt:result.updatedAt||null,
         reason: result.reason || "",
         reader: result.reader || "Jina Reader",
         contentType: result.contentType || "",
@@ -1671,7 +1700,8 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
       titulo:f.titulo||f.dominio,url:f.url,readStatus:f.readStatus||"search_result",
       evidenceContributed:f.evidenceContributed===true,method:f.method||"search_engine",
       snippet:f.snippet||"",characters:f.characters||0,wordCount:f.wordCount||0,
-      truncated:f.truncated===true,fetchedAt:f.fetchedAt||null
+      truncated:f.truncated===true,publishedAt:f.publishedAt||null,
+      updatedAt:f.updatedAt||null,fetchedAt:f.fetchedAt||null
     }))
   };
 }
