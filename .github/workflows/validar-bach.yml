@@ -42,7 +42,12 @@ jobs:
           node scripts/testar_percepcao_bridge.mjs
           node scripts/testar_resposta_contextual_simples.mjs
           node scripts/testar_memoria_contextual.mjs
+          node scripts/testar_aprendizado_controlado.mjs
+          node scripts/testar_nlu_aprendizado_controlado.mjs
+          node scripts/testar_intelligence.mjs
           node scripts/testar_bach_qwen3.mjs
+          node --input-type=module --check < aprendizado_controlado.js
+          node --input-type=module --check < intelligence.js
           node --input-type=module --check < bach_qwen3.js
           node --input-type=module --check < bach_percepcao.js
           node --input-type=module --check < bach_percepcao_worker.js
