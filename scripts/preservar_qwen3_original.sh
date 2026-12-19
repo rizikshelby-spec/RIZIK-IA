@@ -52,7 +52,8 @@ download_pinned() {
     exit 2
   fi
   mv "$partial" "$target"
-  local relative="${target#"$DEST"/}"\n  printf "%s  %s\n" "$actual" "$relative" >> "$SUMS"
+  local relative="${target#"$DEST"/}"
+  printf "%s  %s\n" "$actual" "$relative" >> "$SUMS"
   echo "OK $file sha256=$actual"
 }
 
@@ -112,6 +113,11 @@ manifest = {
   "checksums_file": "SHA256SUMS",
   "note": "Model binaries intentionally remain outside the Git repository."
 }
+files = {}
+for line in (root / "SHA256SUMS").read_text(encoding="utf-8").splitlines():
+    digest, relative = line.split("  ", 1)
+    files[relative] = {"sha256": digest, "size_bytes": (root / relative).stat().st_size}
+manifest["files"] = files
 (root / "snapshot-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 PY
 
