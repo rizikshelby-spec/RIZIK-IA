@@ -81,13 +81,17 @@ function formatKnowledge(hits){
   ).join("\n\n");
   return {context,sources};
 }
+function isFactualFollowup(question){
+  const q=compact(question,220).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  return /^(?:e\s+(?:o preco|o valor|a populacao|a area|os dados|a data|o consumo|a autonomia|a regiao|o tamanho|a distancia|a localizacao|a fonte|as fontes|as regras|os requisitos|o resultado|a capacidade|a versao)|quanto\b|quantos\b|quantas\b|qual\b|quais\b|onde\b|quando\b|isso\s+(?:e\s+)?(?:normal|verdade|seguro|perigoso)|isso\s+(?:funciona|serve|custa|vale)|por que\s+isso|porque\s+disso)\b/.test(q);
+}
 function buildKnowledgeQuery(question,history=[]){
   const current=compact(question,700);
-  if(!shouldUseHistory(current,history))return current;
+  if(!shouldUseHistory(current,history)||!isFactualFollowup(current))return current;
   const previous=[...(Array.isArray(history)?history:[])].reverse()
     .find(item=>item?.type==="user"&&compact(item.text,700).toLowerCase()!==current.toLowerCase());
   return previous?.text
-    ?compact("Qual informação sobre "+String(previous.text)+"? "+current,1000)
+    ?compact("Qual informação factual é solicitada sobre "+String(previous.text)+"? "+current,1000)
     :current;
 }
 async function retrieveKnowledge(question,options={}){
@@ -111,7 +115,7 @@ function shouldUseHistory(question,history=[]){
   if(!q||!Array.isArray(history)||!history.length)return false;
   if(/\b(?:iphone|ipad|samsung|galaxy|motorola|xiaomi|honda|yamaha|toyota|barretos|brasil|chile|parana|curitiba)\b|\b20\d{2}\b/i.test(q))return false;
   if(q.split(/\s+/).length>8)return false;
-  return /^(?:e\s+(?:o|a|os|as|isso|esse|essa|ele|ela|quanto|qual|como|onde)\b|mas\s+(?:e|o|a|isso|esse|essa)\b|isso\b|esse\b|essa\b|ele\b|ela\b|disso\b|nisso\b|quanto\s+(?:custa|vale|fica|mede)\b|qual\s+(?:deles|delas|o preco|a data|o valor)\b|como\s+(?:assim|funciona|fica)(?:\s+(?:isso|esse|essa|ele|ela))?\s*[?!.]*|por que\s*(?:isso|esse|essa|ele|ela)\b|porque\s*(?:isso|esse|essa|ele|ela)\b|^(?:por que|porque)[?!\s]*$)/.test(q);
+  return /^(?:e\s+(?:o|a|os|as|isso|esse|essa|ele|ela|quanto|qual|como|onde)\b|mas\s+(?:e|o|a|isso|esse|essa)\b|isso\b|esse\b|essa\b|ele\b|ela\b|disso\b|nisso\b|quanto\s+(?:custa|vale|fica|mede)\b|qual\s+(?:deles|delas|o preco|a data|o valor)\b|como\s+(?:assim|funciona|fica)(?:\s+(?:isso|esse|essa|ele|ela))?\s*[?!.]*$|por que\s*(?:isso|esse|essa|ele|ela)\b|porque\s*(?:isso|esse|essa|ele|ela)\b|^(?:por que|porque)[?!\s]*$)/.test(q);
 }
 function makeMessages(question, options = {}) {
   const memory = compact(options.memory, 600);
@@ -226,4 +230,4 @@ async function respond(question, options = {}) {
   }
   return null;
 }
-export const BACHQwen3 = { respond, waitUntilReady, makeMessages, shouldRetrieveKnowledge, shouldUseHistory, buildKnowledgeQuery, formatKnowledge };
+export const BACHQwen3 = { respond, waitUntilReady, makeMessages, shouldRetrieveKnowledge, shouldUseHistory, buildKnowledgeQuery, isFactualFollowup, formatKnowledge };
