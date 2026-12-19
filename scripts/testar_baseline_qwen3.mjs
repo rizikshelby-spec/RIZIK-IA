@@ -80,6 +80,15 @@ const cases = [
     category: "programacao",
     prompt: "TESTE_CONTRATO_REDUCE: Escreva uma função JavaScript chamada somarPares. Use Array.isArray para validar a entrada e reduce para somar somente os números pares.",
     required_terms: ["function", "somarPares", "Array.isArray", "reduce"]
+  },
+  {
+    id: "reasoning-budget-model-only",
+    category: "raciocinio",
+    prompt: "TESTE_RACIOCINIO_ORCAMENTO: Uma pessoa tem R$ 120. Gasta 25% no mercado e depois gasta metade do dinheiro que sobrou com transporte. Quanto dinheiro resta? Explique as contas principais.",
+    requires_reasoning: true,
+    model_only: true,
+    required_terms: ["30", "90", "45"],
+    forbidden_terms: ["60", "75"]
   }
 ];
 const benchmark = { title: "Regressão do executor BACH com ferramentas", cases };
@@ -89,6 +98,11 @@ assert.equal(resolveBaselineTool(cases[0]), null);
 assert.equal(resolveBaselineTool(cases[3]), null);
 assert.equal(resolveBaselineTool(cases[4]), null);
 assert.equal(resolveBaselineTool(cases[5]), null);
+assert.equal(resolveBaselineTool(cases[6]), null,
+  "casos model_only devem ignorar resolvedores determinísticos e chegar ao Qwen3");
+const reasoningPrompt=buildBaselineMessages(cases[6]);
+assert.ok(reasoningPrompt[0].content.includes("MODO DE RACIOCÍNIO E VERIFICAÇÃO"),
+  "casos marcados como raciocínio devem receber o protocolo estruturado");
 
 const requests = [];
 const fetchMock = async (url, init = {}) => {
@@ -106,7 +120,9 @@ const fetchMock = async (url, init = {}) => {
   if (prompt.includes("capacidade de bateria")) {
     answer = "A capacidade da bateria é 5,000 mAh.";
   }
-  if (prompt.includes("TESTE_CONTRATO_REDUCE")) {
+  if (prompt.includes("TESTE_RACIOCINIO_ORCAMENTO")) {
+    answer = "Gastou R$ 30 no mercado; restaram R$ 90. Metade de R$ 90 é R$ 45, então ainda restam R$ 45.";
+  } else if (prompt.includes("TESTE_CONTRATO_REDUCE")) {
     answer = "function somarPares(arr) { if (!Array.isArray(arr)) return 0; let total = 0; for (const n of arr) if (n % 2 === 0) total += n; return total; }";
   } else if (prompt.includes("somarPares")) {
     answer = "function somarPares(arr) { return arr.filter(n => n % 2 === 0).reduce((s, n) => s + n, 0);";
@@ -129,16 +145,22 @@ const report = await runQwen3Baseline({
   outputPath: null,
   now: () => "2026-12-19T00:00:00.000Z"
 });
-assert.equal(requests.length, 4, "aritmética e calendário devem resolver localmente sem chamar o Qwen");
+assert.equal(requests.length, 5, "somente aritmética e calendário explicitamente resolvidos podem evitar o Qwen");
 assert.equal(requests[0].headers.Origin, "https://bach.test");
 assert.ok(requests[0].headers["X-Request-ID"].startsWith("bach-base-"));
 assert.equal(requests[0].body.max_tokens, 112);
 assert.equal(requests[0].body.chat_template_kwargs.enable_thinking, false);
 assert.equal(requests[2].body.max_tokens, 128, "código deve usar o limite máximo permitido pelo gateway");
 assert.equal(requests[3].body.max_tokens, 128, "o contrato explícito de código também deve usar o limite máximo");
-assert.equal(report.cases_total, 6);
-assert.equal(report.cases_answered, 4, "código truncado ou fora do contrato não pode ser contado como resposta completa");
-assert.equal(report.objective_pass_rate, 0.6667);
+assert.equal(requests[4].body.max_tokens, 128, "raciocínio multietapas deve usar o limite máximo permitido");
+assert.equal(requests[4].body.temperature, 0.35, "raciocínio multietapas deve usar geração menos aleatória");
+assert.equal(report.cases_total, 7);
+assert.equal(report.cases_answered, 5, "código truncado ou fora do contrato não pode ser contado como resposta completa");
+assert.equal(report.objective_pass_rate, 0.7143);
+assert.equal(report.model_only_cases, 1);
+assert.equal(report.model_generated_cases, 5);
+assert.equal(report.local_tool_cases, 2);
+assert.equal(report.structured_reasoning_cases, 3);
 assert.equal(report.model_runtime.model_id, "Qwen3-0.6B-Q4_K_M");
 assert.equal(report.results.find(item => item.id === "math-multiply-add").local_tool, "deterministic-calculator");
 assert.match(report.results.find(item => item.id === "math-multiply-add").answer, /426/);
@@ -155,4 +177,9 @@ assert.equal(invalidContract.truncated, false);
 assert.equal(invalidContract.code_contract_failed, true);
 assert.deepEqual(invalidContract.code_contract_validation.violations, ["reduce"]);
 assert.equal(invalidContract.answer, "", "não exibir código completo que ignore o método exigido");
-console.log("Baseline BACH: memória, ferramentas locais, grounding, truncamento e contratos de código validados.");
+const reasoning=report.results.find(item=>item.id==="reasoning-budget-model-only");
+assert.equal(reasoning.model_only,true);
+assert.equal(reasoning.structured_reasoning,true);
+assert.match(reasoning.answer,/R\$ 45/);
+assert.equal(reasoning.objective_pass,true);
+console.log("Baseline BACH: separação modelo/ferramentas, raciocínio multietapas, grounding e contratos de código validados.");
