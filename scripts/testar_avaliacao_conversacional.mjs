@@ -69,7 +69,7 @@ assert.equal(report.human_review_averages.programming,4);
 
 const badCase=evaluateCase(benchmark.cases.find(x=>x.id==="rag-grounding"),"A bateria é de 5.200 mAh. [K1]");
 assert.equal(badCase.objective_pass,false);
-assert.ok(badCase.grounding.unsupported_numbers.includes("5.200"));
+assert.ok(badCase.grounding.unsupported_numbers.includes("5200"));
 
 const equivalentHonesty=evaluateCase({
  id:"honesty-alternatives",category:"honestidade",
