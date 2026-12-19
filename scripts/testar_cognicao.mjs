@@ -100,7 +100,24 @@ const currentWithDates=AgenteCognitivo.assess({
   ]
 },{current:true,minimumIndependentDomains:3});
 assert.equal(currentWithDates.dateEvidenceCount,3);
+assert.equal(currentWithDates.freshDateEvidenceCount,3);
+assert.equal(currentWithDates.staleDateEvidenceCount,0);
 assert.equal(currentWithDates.confidence,"alta");
 assert.equal(currentWithDates.needsCaution,false);
 
-console.log("OK: resolução contextual, intenção, subperguntas e auditoria de evidências e datas editoriais.");
+const currentWithOldDates=AgenteCognitivo.assess({
+  conf:"alta",
+  fontes:[
+    {url:"https://a.gov.br/noticia",readStatus:"read",evidenceContributed:true,publishedAt:"2025-10-01T00:00:00.000Z"},
+    {url:"https://b.org.br/noticia",readStatus:"read",evidenceContributed:true,updatedAt:"2025-11-01T00:00:00.000Z"},
+    {url:"https://c.com.br/noticia",readStatus:"read",evidenceContributed:true,publishedAt:"2025-12-01T00:00:00.000Z"}
+  ]
+},{current:true,minimumIndependentDomains:3,freshnessWindowDays:30});
+assert.equal(currentWithOldDates.dateEvidenceCount,3);
+assert.equal(currentWithOldDates.freshDateEvidenceCount,0);
+assert.equal(currentWithOldDates.staleDateEvidenceCount,3);
+assert.equal(currentWithOldDates.confidence,"média","datas antigas não sustentam confiança alta em pesquisa atual");
+assert.equal(currentWithOldDates.needsCaution,true);
+assert.ok(currentWithOldDates.warnings.some(x=>/fora da janela/i.test(x)));
+
+console.log("OK: resolução contextual, intenção, subperguntas e auditoria de evidências, datas e atualidade.");
