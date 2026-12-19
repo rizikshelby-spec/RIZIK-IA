@@ -35,7 +35,7 @@ const cases=[
 ];
 let report=null;
 const sha256=async buffer=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",buffer)),b=>b.toString(16).padStart(2,"0")).join("");
-function repetitionMetrics(text,tokenizer){
+function repetitionMetrics(text,tokenizer,maxNewTokens=48){
  const ids=tokenizer.encode(text),bigrams=[];
  for(let i=0;i<ids.length-1;i++)bigrams.push(ids[i]+":"+ids[i+1]);
  const repeated=bigrams.length-new Set(bigrams).size;
@@ -68,7 +68,7 @@ $("run").addEventListener("click",async()=>{
    const response=await BACHRuntime.generate(prompt,{baseUrl,maxNewTokens:48,temperature:0.05,topK:1,
     onMetrics:m=>{metrics=m;}});
    results.push({id:item.id,category:item.category,prompt:item.prompt,formattedPrompt:prompt,response,
-    metrics:metrics||BACHRuntime.status(),qualitySignals:repetitionMetrics(response,loaded.tokenizer),
+    metrics:metrics||BACHRuntime.status(),qualitySignals:repetitionMetrics(response,loaded.tokenizer,48),
     humanReview:{coherence:null,portugueseQuality:null,notes:"Revisão humana pendente."},
     wallTimeMs:Number((performance.now()-t0).toFixed(2))});
    $("status").textContent="Inferência real: "+results.length+"/"+cases.length;
