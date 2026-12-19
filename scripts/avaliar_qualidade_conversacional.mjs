@@ -1,15 +1,16 @@
 import fs from "node:fs";
 
 export function normalizeEval(value) {
-  return String(value ?? "").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"")
+  return String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g,"")
     .toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 }
 function proseOnly(value) {
-  return String(value ?? "").replace(/```[\\s\\S]*?```/g," ")
-    .replace(/`[^`]*`/g," ").replace(/https?:\\/\\/\\S+/g," ");
+  const fence=String.fromCharCode(96).repeat(3);
+  return String(value ?? "").replace(new RegExp(fence+"[\\s\\S]*?"+fence,"g")," ")
+    .replace(/\x60[^\x60]*\x60/g," ").replace(/https?:\/\/\S+/g," ");
 }
 function words(value) {
-  return normalizeEval(value).split(/\\s+/).filter(Boolean);
+  return normalizeEval(value).split(/\s+/).filter(Boolean);
 }
 export function repetitionMetrics(answers) {
   const normalized=(Array.isArray(answers)?answers:[]).map(x=>normalizeEval(x)).filter(Boolean);
@@ -34,16 +35,16 @@ export function repetitionMetrics(answers) {
 export function portugueseSignals(answer) {
   const prose=proseOnly(answer);
   const warnings=[];
-  if(/[\\uFFFD]|Ã[¡-¿]|Â[ªº]|â€[™œ“”]/.test(prose))warnings.push("possible_encoding_corruption");
-  if(/\\b(as an ai|i can help|here is|the answer is|to summarize)\\b/i.test(prose))warnings.push("english_boilerplate_in_ptbr_response");
+  if(/[\uFFFD]|Ã[¡-¿]|Â[ªº]|â€[™œ“”]/.test(prose))warnings.push("possible_encoding_corruption");
+  if(/\b(as an ai|i can help|here is|the answer is|to summarize)\b/i.test(prose))warnings.push("english_boilerplate_in_ptbr_response");
   if(!String(answer??"").trim())warnings.push("empty_answer");
   return {warnings,clean:warnings.length===0};
 }
 function numbersIn(text) {
-  return [...new Set(String(text??"").replace(/\\[K\\d+\\]/g," ").match(/\\b\\d+(?:[.,]\\d+)?\\b/g)||[])];
+  return [...new Set(String(text??"").replace(/\[K\d+\]/g," ").match(/\b\d+(?:[.,]\d+)?\b/g)||[])];
 }
 function urlsIn(text) {
-  return [...new Set(String(text??"").match(/https?:\\/\\/[^\\s)\\]]+/g)||[])];
+  return [...new Set(String(text??"").match(/https?:\/\/[^\s)\]]+/g)||[])];
 }
 export function auditGrounding(answer,evidence=[]) {
   if(!Array.isArray(evidence)||!evidence.length){
@@ -53,7 +54,7 @@ export function auditGrounding(answer,evidence=[]) {
   const knownText=evidence.map(x=>String(x.text||"")).join(" ");
   const knownNumbers=new Set(numbersIn(knownText));
   const knownUrls=new Set(evidence.map(x=>String(x.url||"")).filter(Boolean));
-  const citations=[...new Set([...String(answer??"").matchAll(/\\[(K\\d+)\\]/g)].map(m=>m[1]))];
+  const citations=[...new Set([...String(answer??"").matchAll(/\[(K\d+)\]/g)].map(m=>m[1]))];
   const unknown=citations.filter(id=>!allowedIds.has(id));
   const unsupportedNumbers=numbersIn(answer).filter(value=>!knownNumbers.has(value));
   const unsupportedUrls=urlsIn(answer).filter(value=>!knownUrls.has(value));
@@ -115,7 +116,7 @@ export function evaluateRun(benchmark,responses) {
     ]
   };
 }
-if(import.meta.url===`file://${process.argv[1]}`){
+if(process.argv[1]?.endsWith("avaliar_qualidade_conversacional.mjs")){
   const [benchmarkPath,responsesPath,reportPath]=process.argv.slice(2);
   if(!benchmarkPath||!responsesPath)throw new Error("Uso: node scripts/avaliar_qualidade_conversacional.mjs <benchmark.json> <respostas.json> [relatorio.json]");
   const benchmark=JSON.parse(fs.readFileSync(benchmarkPath,"utf8"));
@@ -123,6 +124,6 @@ if(import.meta.url===`file://${process.argv[1]}`){
   const report=evaluateRun(benchmark,responses);
   const json=JSON.stringify(report,null,2);
   console.log(json);
-  if(reportPath)fs.writeFileSync(reportPath,json+"\\n");
+  if(reportPath)fs.writeFileSync(reportPath,json+"\n");
   if(report.cases_answered!==report.cases_total||report.results.some(row=>!row.objective_pass))process.exitCode=1;
 }
