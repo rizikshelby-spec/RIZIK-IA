@@ -1762,6 +1762,7 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   return {
     texto: r.texto,
     conf: confiancaVerificada,
+    evidence:r.evidence||null,
     fontes: (r.fontesLinkadas || []).map(f => ({
       titulo:f.titulo||f.dominio,url:f.url,readStatus:f.readStatus||"search_result",
       evidenceContributed:f.evidenceContributed===true,method:f.method||"search_engine",
