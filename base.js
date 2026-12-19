@@ -18,6 +18,7 @@ export const ARQUIVOS = [
   ["construtor_respostas.js", "Construtor natural de respostas ancorado no contexto ativo (NLG)"],
   ["fusao_estilo.js", "Estilo unificado BACH AI: estrutura clara, tom natural, análise equilibrada e escrita fluida"],
   ["rede_neural.js", "Rede Neural MLP própria (384->64->12) com backpropagation e pesos da nuvem"],
+  ["aprendizado_controlado.js", "Fila local de sugestões de aprendizado, com privacidade e aprovação humana antes de atualizar pesos"],
   ["nlu_neural.js", "Roteamento neural, autoaprendizado por reformulação e sincronização com Cloudflare D1"],
   ["autocorretor.js", "Autocorreção pelo histórico, auditoria /auditar e envio à Central ADM"],
   ["erros_adm.js", "Central de erros do público para o ADM com busca, seleção, exclusão e envio remoto"],
@@ -67,7 +68,7 @@ export const ARQUIVOS = [
 export const COMANDOS = [
   "/ajuda", "/estado_dialogo", "/estilo equilibrado", "/autoreparo", "/reparo24h", "/reparar",
   "/raciocinio", "/pensar", "/evoluir", "/evoluir status", "/evoluir erros",
-  "/neural status", "/neural testar", "/neural treinar", "/nuvem status",
+  "/neural status", "/neural testar", "/neural revisar", "/neural aprovar ID", "/neural rejeitar ID", "/neural treinar", "/nuvem status",
   "/termux", "/app pomodoro", "/codigo fibonacci", "/revisar-codigo", "/estudar-codigo", "/criar-ia tema", "/executar codigo", "/preview html",
   "/youtube tema", "/github script",
   "/calc (2+3)*4", "/converter 10 km para m",
