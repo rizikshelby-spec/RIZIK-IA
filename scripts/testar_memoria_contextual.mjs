@@ -22,6 +22,11 @@ const independentHow=BACHMemory.buildContext("Como funciona a fotossíntese?",br
 assert.doesNotMatch(independentHow,/Projeto BACH|continuidade recente/i);
 const shortWhy=BACHMemory.buildContext("Por quê?",brain,{storage});
 assert.match(shortWhy,/Continuidade recente da conversa/i);
+const independentHowFull=BACHMemory.buildContext("Como funciona a fotossíntese?",brain,{storage});
+assert.doesNotMatch(independentHowFull,/Projeto BACH|continuidade recente/i,"pergunta completa de conhecimento não deve carregar o assunto anterior");
+const noStorage={getItem:()=>null,setItem:()=>{throw new Error("quota")},removeItem:()=>{}};
+const noStorageEpisodes=BACHMemory.captureEpisodes({getSessionState:()=>({threadLog:[{q:"Decidimos manter a base BACH local para a próxima versão.",topic:"BACH",at:1}]})},{storage:noStorage});
+assert.equal(noStorageEpisodes,0,"falha ao persistir não pode ser reportada como memória salva");
 const personal=BACHMemory.buildContext("O que você lembra sobre mim e meus projetos?",brain,{storage});
 assert.match(personal,/Rizik/,"pergunta pessoal pode recuperar nome");
 assert.match(personal,/Roblox/,"pergunta pessoal pode recuperar preferências");
