@@ -72,6 +72,26 @@ if [[ "$INCLUDE_GGUF" == "--include-deployed-gguf" ]]; then
 fi
 
 python3 - "$DEST" <<'PY'
+import hashlib, sys
+from pathlib import Path
+root = Path(sys.argv[1])
+checksums = root / "SHA256SUMS"
+for line in checksums.read_text(encoding="utf-8").splitlines():
+    expected, relative = line.split("  ", 1)
+    path = root / relative
+    if not path.is_file():
+        raise SystemExit("Arquivo ausente: " + relative)
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(8 * 1024 * 1024), b""):
+            digest.update(chunk)
+    actual = digest.hexdigest()
+    if actual != expected:
+        raise SystemExit("SHA-256 divergente: " + relative)
+print("SHA256SUMS: todos os arquivos foram verificados.")
+PY
+
+python3 - "$DEST" <<'PY'
 import json, sys
 from pathlib import Path
 root = Path(sys.argv[1])
