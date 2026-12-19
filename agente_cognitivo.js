@@ -96,6 +96,7 @@ function plan(question,context={}){
   /\b(passo a passo|em detalhes|analise completa|por que.*como|causas.*consequencias|prós e contras|pros e contras)\b/.test(qn);
  const factual=/\b(quem foi|quando|onde|qual|quais|quantos|quantas|quanto|como funciona|o que e|historia de|significa)\b/.test(qn);
  const retrieval=explicit||current||complex||factual?"web+memory":"memory-first";
+ const minimumIndependentDomains=current||primarySources||compare?3:(retrieval==="web+memory"?2:1);
  const requiredEvidence=[];
  if(current)requiredEvidence.push("fresh_publication_dates");
  if(primarySources)requiredEvidence.push("primary_or_official_sources");
@@ -118,6 +119,8 @@ function plan(question,context={}){
   primarySources,
   responseShape:responseShape(query),
   retrieval,
+  minimumIndependentDomains,
+  requiresCrossCheck:minimumIndependentDomains>=3,
   requiredEvidence,
   maxSubquestions:4,
   createdAt:Date.now()
@@ -132,19 +135,20 @@ function registeredDomain(url){
   return COMMON_TWO_LEVEL.has(suffix)&&parts.length>=3?parts.slice(-3).join("."):suffix;
  }catch{return"";}
 }
-function assess(result){
+function assess(result,planInfo={}){
  const sources=Array.isArray(result?.fontes)?result.fontes:[];
  const read=sources.filter(x=>x?.readStatus==="read"&&x?.evidenceContributed===true);
  const metadata=sources.filter(x=>x?.readStatus==="metadata"&&x?.evidenceContributed===true);
  const snippets=sources.filter(x=>!["read","metadata"].includes(x?.readStatus));
  const domains=new Set(read.map(x=>registeredDomain(x.url)).filter(Boolean));
  const original=result?.conf||"baixa";
+ const minimum=Math.max(1,Number(planInfo.minimumIndependentDomains)||2);
  let confidence="baixa";
- if(domains.size>=3&&original==="alta")confidence="alta";
- else if(domains.size>=2&&original!=="baixa")confidence="média";
+ if(read.length>0&&domains.size>=minimum&&original==="alta")confidence="alta";
+ else if(read.length>0&&domains.size>=2&&original!=="baixa")confidence="média";
  const warnings=[];
  if(!read.length)warnings.push("Nenhuma página foi lida e usada como evidência.");
- if(read.length&&domains.size<2)warnings.push("Há menos de duas fontes independentes lidas.");
+ if(read.length&&domains.size<minimum)warnings.push("A resposta ainda não alcançou o mínimo de "+minimum+" domínio(s) independente(s) exigido para esta consulta.");
  if(snippets.length)warnings.push("Há resultados de busca listados que não foram confirmados por leitura da página.");
  if(metadata.length)warnings.push("Parte das referências contém apenas dados estruturados de API, não leitura integral.");
  return{
@@ -154,7 +158,8 @@ function assess(result){
   metadataSourceCount:metadata.length,
   snippetOnlyCount:snippets.length,
   domainCount:domains.size,
-  needsCaution:confidence==="baixa"||domains.size<2,
+  minimumIndependentDomains:minimum,
+  needsCaution:confidence==="baixa"||domains.size<minimum,
   warnings
  };
 }
