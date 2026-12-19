@@ -84,6 +84,23 @@ assert.equal(BACHQwen3.shouldUseHistory("Por que o céu é azul?", [{type:"user"
   });
   assert.ok(plannedMessages[0].content.includes("Plano de raciocínio estruturado"));
   assert.ok(plannedMessages[0].content.includes("baixo_custo"));
+  assert.equal(BACHQwen3.outputBudget("Escreva uma função JavaScript para somar os números pares."),128,
+    "pedidos de programação devem usar o limite máximo de saída permitido pelo gateway");
+  assert.equal(BACHQwen3.outputBudget("Explique a fotossíntese em palavras simples."),112,
+    "respostas comuns devem manter o orçamento padrão");
+  assert.equal(BACHQwen3.outputBudget("Escreva código JavaScript.",{maxNewTokens:96}),96,
+    "orçamento explícito do chamador deve ser respeitado dentro do teto do gateway");
+  const behaviorPrompt=BACHQwen3.makeMessages("E a decisão?",{
+    history:[{type:"user",text:"Decidimos manter o Qwen3 experimental."},{type:"bot",text:"Essa decisão está registrada."}]
+  })[0].content;
+  assert.match(behaviorPrompt,/Nunca substitua lembranças específicas por frases genéricas/,
+    "o prompt deve privilegiar continuidade factual em follow-ups");
+  assert.match(behaviorPrompt,/use ponto para milhares e vírgula para decimais/,
+    "a formatação numérica deve seguir português brasileiro");
+  assert.match(behaviorPrompt,/cite o identificador correto/,
+    "as fontes recuperadas devem ser citadas corretamente");
+  assert.match(behaviorPrompt,/código completo e executável/,
+    "respostas de programação devem priorizar código completo");
 
 
   const fastFallback = await BACHQwen3.withTimeout(new Promise(resolve=>setTimeout(()=>resolve({sources:["late"]}),40)),5,{context:"",sources:[],timedOut:true});
