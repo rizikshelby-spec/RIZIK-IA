@@ -78,4 +78,29 @@ const samePublisher = AgenteCognitivo.assess({
 assert.equal(samePublisher.domainCount, 1, "subdomínios do mesmo editor não contam como fontes independentes");
 assert.equal(samePublisher.needsCaution, true);
 
-console.log("OK: resolução contextual, intenção, subperguntas e auditoria de fontes independentes.");
+const currentWithoutDates=AgenteCognitivo.assess({
+  conf:"alta",
+  fontes:[
+    {url:"https://a.gov.br/noticia",readStatus:"read",evidenceContributed:true},
+    {url:"https://b.org.br/noticia",readStatus:"read",evidenceContributed:true},
+    {url:"https://c.com.br/noticia",readStatus:"read",evidenceContributed:true}
+  ]
+},{current:true,minimumIndependentDomains:3});
+assert.equal(currentWithoutDates.dateEvidenceCount,0);
+assert.equal(currentWithoutDates.confidence,"média","consulta atual sem datas editoriais explícitas não recebe confiança alta");
+assert.equal(currentWithoutDates.needsCaution,true);
+assert.ok(currentWithoutDates.warnings.some(x=>/datas de publicação\/atualização/i.test(x)));
+
+const currentWithDates=AgenteCognitivo.assess({
+  conf:"alta",
+  fontes:[
+    {url:"https://a.gov.br/noticia",readStatus:"read",evidenceContributed:true,publishedAt:"2026-12-18T00:00:00.000Z"},
+    {url:"https://b.org.br/noticia",readStatus:"read",evidenceContributed:true,updatedAt:"2026-12-19T00:00:00.000Z"},
+    {url:"https://c.com.br/noticia",readStatus:"read",evidenceContributed:true,publishedAt:"2026-12-19T00:00:00.000Z"}
+  ]
+},{current:true,minimumIndependentDomains:3});
+assert.equal(currentWithDates.dateEvidenceCount,3);
+assert.equal(currentWithDates.confidence,"alta");
+assert.equal(currentWithDates.needsCaution,false);
+
+console.log("OK: resolução contextual, intenção, subperguntas e auditoria de evidências e datas editoriais.");
