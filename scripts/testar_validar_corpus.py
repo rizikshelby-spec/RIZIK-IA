@@ -1,55 +1,101 @@
 import hashlib,json,tempfile,unittest
 from pathlib import Path
-from validar_corpus import validate_text_corpus,validate_conversation_corpus
-def src(): return {"id":"S1","title":"Texto original","author":"Equipe","license":"Original-Author","training_permission":True,"commercial_use_allowed":True,"legal_reviewed":True,"review_note":"Autoria e permissão revisadas.","permission_reference":"Autorização interna."}
+from validar_corpus import audit_conversation_corpus, validate_text_corpus, validate_conversation_corpus
+
+def src():
+    return {
+        "id":"S1","title":"Texto original","author":"Equipe","license":"Original-Author",
+        "training_permission":True,"commercial_use_allowed":True,"legal_reviewed":True,
+        "review_note":"Autoria, licença e permissão revisadas por pessoa responsável.",
+        "permission_reference":"Autorização interna documentada."
+    }
+
+def family(i):
+    return {"origin":f"origin-{i}","authorship":f"author-{i}","task":f"task-{i}","structure":f"structure-{i}"}
+
 class Tests(unittest.TestCase):
- def test_text_manifest_and_coverage(self):
-  with tempfile.TemporaryDirectory() as td:
-   root=Path(td)
-   for n in "abc": (root/f"{n}.txt").write_text("X"*600,encoding="utf-8")
-   m={"schema_version":1,"sources":[src()],"documents":[{"path":f"{n}.txt","source_id":"S1","sha256":hashlib.sha256(("X"*600).encode()).hexdigest()} for n in "abc"]}
-   p=root/"fontes.json";p.write_text(json.dumps(m),encoding="utf-8")
-   self.assertEqual(validate_text_corpus(root,p)["documents"],3)
-   (root/"d.txt").write_text("Y"*600,encoding="utf-8")
-   with self.assertRaisesRegex(ValueError,"sem origem"): validate_text_corpus(root,p)
- def test_rejects_changed_document_hash(self):
-  with tempfile.TemporaryDirectory() as td:
-   root=Path(td);body="A"*600;(root/"a.txt").write_text(body,encoding="utf-8")
-   m={"schema_version":1,"sources":[src()],"documents":[{"path":"a.txt","source_id":"S1","sha256":hashlib.sha256(body.encode()).hexdigest()}]}
-   p=root/"fontes.json";p.write_text(json.dumps(m),encoding="utf-8")
-   (root/"a.txt").write_text("B"*600,encoding="utf-8")
-   with self.assertRaisesRegex(ValueError,"SHA-256 não corresponde"): validate_text_corpus(root,p)
- def test_rejects_noncommercial_license(self):
-  with tempfile.TemporaryDirectory() as td:
-   root=Path(td);s=src();s["license"]="CC-BY-NC-4.0";p=root/"fontes.json"
-   p.write_text(json.dumps({"schema_version":1,"sources":[s],"documents":[]}),encoding="utf-8")
-   with self.assertRaisesRegex(ValueError,"não permitida"): validate_text_corpus(root,p)
- def test_cc_by_requires_exact_license_url(self):
-  with tempfile.TemporaryDirectory() as td:
-   root=Path(td);s=src();s["license"]="CC-BY-4.0"
-   p=root/"fontes.json";p.write_text(json.dumps({"schema_version":1,"sources":[s],"documents":[]}),encoding="utf-8")
-   from validar_corpus import read_manifest
-   with self.assertRaisesRegex(ValueError,"license_url"): read_manifest(p)
-   s["license_url"]="https://creativecommons.org/licenses/by/4.0/"
-   p.write_text(json.dumps({"schema_version":1,"sources":[s],"documents":[]}),encoding="utf-8")
-   self.assertIn("S1",read_manifest(p)[1])
- def test_conversation_source_id(self):
-  with tempfile.TemporaryDirectory() as td:
-   root=Path(td);d=root/"conversas.jsonl";m=root/"fontes.json"
-   rows=[{"user":f"Q{i}","assistant":f"A{i}","source_id":"S1"} for i in range(10)]
-   d.write_text("\n".join(json.dumps(x) for x in rows),encoding="utf-8")
-   m.write_text(json.dumps({"schema_version":1,"sources":[src()]}),encoding="utf-8")
-   self.assertEqual(validate_conversation_corpus(d,m)["conversations"],10)
-   rows[0].pop("source_id");d.write_text("\n".join(json.dumps(x) for x in rows),encoding="utf-8")
-   with self.assertRaisesRegex(ValueError,"source_id"): validate_conversation_corpus(d,m)
- def test_ai_generated_original_is_training_only_and_not_commercial(self):
-  with tempfile.TemporaryDirectory() as td:
-   root=Path(td);s=src()
-   s.update({"license":"AI-Generated-Original","training_permission":True,"commercial_use_allowed":False,"legal_reviewed":False,"permission_reference":"Criado nesta sessão a pedido do proprietário."})
-   p=root/"fontes.json";p.write_text(json.dumps({"schema_version":1,"sources":[s]}),encoding="utf-8")
-   from validar_corpus import read_manifest
-   self.assertIn("S1",read_manifest(p)[1])
-   s["commercial_use_allowed"]=True
-   p.write_text(json.dumps({"schema_version":1,"sources":[s]}),encoding="utf-8")
-   with self.assertRaisesRegex(ValueError,"bloqueado para uso comercial"): read_manifest(p)
-if __name__=="__main__": unittest.main()
+    def test_text_manifest_and_coverage(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            for n in "abc":
+                (root/f"{n}.txt").write_text("X"*600,encoding="utf-8")
+            m={"schema_version":1,"sources":[src()],"documents":[
+                {"path":f"{n}.txt","source_id":"S1","sha256":hashlib.sha256(("X"*600).encode()).hexdigest()}
+                for n in "abc"
+            ]}
+            p=root/"fontes.json";p.write_text(json.dumps(m),encoding="utf-8")
+            self.assertEqual(validate_text_corpus(root,p)["documents"],3)
+            (root/"d.txt").write_text("Y"*600,encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"sem origem"):
+                validate_text_corpus(root,p)
+
+    def test_rejects_changed_document_hash(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);body="A"*600;(root/"a.txt").write_text(body,encoding="utf-8")
+            m={"schema_version":1,"sources":[src()],"documents":[
+                {"path":"a.txt","source_id":"S1","sha256":hashlib.sha256(body.encode()).hexdigest()}
+            ]}
+            p=root/"fontes.json";p.write_text(json.dumps(m),encoding="utf-8")
+            (root/"a.txt").write_text("B"*600,encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"SHA-256 não corresponde"):
+                validate_text_corpus(root,p)
+
+    def test_rejects_noncommercial_license(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);s=src();s["license"]="CC-BY-NC-4.0";p=root/"fontes.json"
+            p.write_text(json.dumps({"schema_version":1,"sources":[s],"documents":[]}),encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"não permitida"):
+                validate_text_corpus(root,p)
+
+    def test_cc_by_requires_exact_license_url(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);s=src();s["license"]="CC-BY-4.0"
+            p=root/"fontes.json";p.write_text(json.dumps({"schema_version":1,"sources":[s],"documents":[]}),encoding="utf-8")
+            from validar_corpus import read_manifest
+            with self.assertRaisesRegex(ValueError,"license_url"):
+                read_manifest(p)
+            s["license_url"]="https://creativecommons.org/licenses/by/4.0/"
+            p.write_text(json.dumps({"schema_version":1,"sources":[s],"documents":[]}),encoding="utf-8")
+            self.assertIn("S1",read_manifest(p)[1])
+
+    def test_conversation_source_id_and_family_metadata(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);d=root/"conversas.jsonl";m=root/"fontes.json"
+            rows=[{"user":f"Q{i}","assistant":f"A{i}","source_id":"S1","category":"geral","families":family(i)} for i in range(10)]
+            d.write_text("\n".join(json.dumps(x) for x in rows),encoding="utf-8")
+            m.write_text(json.dumps({"schema_version":1,"sources":[src()]}),encoding="utf-8")
+            self.assertEqual(validate_conversation_corpus(d,m)["conversations"],10)
+            rows[0].pop("source_id")
+            d.write_text("\n".join(json.dumps(x) for x in rows),encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"source_id"):
+                validate_conversation_corpus(d,m)
+
+    def test_missing_family_metadata_blocks_strict_training(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);d=root/"conversas.jsonl";m=root/"fontes.json"
+            rows=[{"user":f"Q{i}","assistant":f"A{i}","source_id":"S1","category":"geral"} for i in range(10)]
+            d.write_text("\n".join(json.dumps(x) for x in rows),encoding="utf-8")
+            m.write_text(json.dumps({"schema_version":1,"sources":[src()]}),encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"families"):
+                validate_conversation_corpus(d,m)
+
+    def test_ai_generated_original_is_blocked_and_never_authorized(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);s=src()
+            s.update({
+                "license":"AI-Generated-Original","training_permission":False,
+                "commercial_use_allowed":False,"legal_reviewed":False,
+                "permission_reference":"Criado nesta sessão a pedido do proprietário."
+            })
+            d=root/"conversas.jsonl";m=root/"fontes.json"
+            rows=[{"user":f"Q{i}","assistant":f"A{i}","source_id":"S1"} for i in range(10)]
+            d.write_text("\n".join(json.dumps(x) for x in rows),encoding="utf-8")
+            m.write_text(json.dumps({"schema_version":1,"sources":[s]}),encoding="utf-8")
+            audit=audit_conversation_corpus(d,m)
+            self.assertFalse(audit["training_authorized"])
+            self.assertTrue(any("gerado por IA" in item for item in audit["training_blockers"]))
+            with self.assertRaisesRegex(ValueError,"licença não permitida"):
+                validate_conversation_corpus(d,m)
+
+if __name__=="__main__":
+    unittest.main()
