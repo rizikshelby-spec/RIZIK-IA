@@ -16,10 +16,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: qwen3-live-baseline
-  cancel-in-progress: false
-
 jobs:
   baseline:
     runs-on: ubuntu-latest
