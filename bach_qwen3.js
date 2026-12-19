@@ -65,9 +65,10 @@ function formatKnowledge(hits,question=""){
   for(const hit of (Array.isArray(hits)?hits:[])){
     const text=compact(hit?.text,650);
     if(!text||Number(hit?.score)<0.08)continue;
+    let matchedTerms=[];
     if(terms.size){
       const words=new Set(text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").split(/\s+/));
-      const matchedTerms=[...terms].filter(term=>words.has(term));
+      matchedTerms=[...terms].filter(term=>words.has(term));
       const requiredMatches=terms.size>1?2:1;
       const lexicalScore=Number(hit?.lexicalScore)||0;
       if(matchedTerms.length<requiredMatches||lexicalScore<=0)continue;
@@ -83,7 +84,7 @@ function formatKnowledge(hits,question=""){
       text
     };
     passages.push(item);
-    sources.push({id:item.id,title:item.title,author:item.author,license:item.license,path:item.path,url:item.url,score:Number(hit.score)||0,lexicalScore:Number(hit.lexicalScore)||0,exactMatchCount:Number(hit.exactMatchCount)||0,exactMatchRatio:Number(hit.exactMatchRatio)||0,matchedTerms:Array.isArray(hit.matchedTerms)?hit.matchedTerms:[]});
+    sources.push({id:item.id,title:item.title,author:item.author,license:item.license,path:item.path,url:item.url,score:Number(hit.score)||0,lexicalScore:Number(hit.lexicalScore)||0,exactMatchCount:Number(hit.exactMatchCount)||matchedTerms.length,exactMatchRatio:Number(hit.exactMatchRatio)||matchedTerms.length/Math.max(1,terms.size),matchedTerms:Array.isArray(hit.matchedTerms)&&hit.matchedTerms.length?hit.matchedTerms:matchedTerms});
     if(passages.length>=3)break;
   }
   const context=passages.map(item=>
