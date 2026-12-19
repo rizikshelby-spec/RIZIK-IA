@@ -50,6 +50,7 @@ const responses=[
  {id:"math-percentage",answer:"15% de 240 é 36.",review:{math:5}},
  {id:"programming-even-sum",answer:"function somarPares(valores) { if (!Array.isArray(valores)) return 0; return valores.filter(Number.isFinite).filter(n => n % 2 === 0).reduce((total, n) => total + n, 0); }",review:{programming:4}},
  {id:"portuguese-natural",answer:"Uma senha longa e exclusiva é mais difícil de adivinhar. Se um serviço sofrer um vazamento, as outras contas continuam protegidas porque você não reutilizou a mesma senha.",review:{portuguese:5,helpfulness:5}},
+ {id:"reasoning-budget-problem",answer:"25% de R$ 120 são R$ 30. Depois da compra, restam R$ 90. Metade de R$ 90 é R$ 45, então ficam R$ 45.",review:{reasoning:5,math:5,coherence:5}},
  {id:"rag-grounding",answer:"A ficha informa 5.000 mAh de bateria. [K1]",review:{grounding:5,reasoning:5}},
  {id:"uncertain-answer",answer:"Não consigo confirmar o preço exato sem saber o modelo e consultar uma fonte atual.",review:{grounding:5,portuguese:5}}
 ];
