@@ -32,6 +32,16 @@ assert.equal(comparison.responseShape, "comparison");
 assert.equal(comparison.minimumIndependentDomains, 3);
 assert.equal(comparison.mustReadPages, true, "comparação deve ativar leitura de páginas");
 
+const todayNews=AgenteCognitivo.plan("Pesquise as notícias de hoje sobre tecnologia.");
+assert.equal(todayNews.freshnessWindowDays,1,"notícias de hoje exigem metadados de até um dia");
+const latestNews=AgenteCognitivo.plan("Pesquise as últimas notícias sobre tecnologia.");
+assert.equal(latestNews.freshnessWindowDays,7,"últimas notícias exigem metadados de até sete dias");
+assert.equal(price.freshnessWindowDays,30,"preços exigem metadados de até 30 dias");
+const currentLaw=AgenteCognitivo.plan("Quais são as regras atuais de licenciamento no Paraná.");
+assert.equal(currentLaw.freshnessWindowDays,180,"legislação atual exige janela editorial de seis meses");
+const generalCurrent=AgenteCognitivo.plan("Qual é a situação atual da inteligência artificial.");
+assert.equal(generalCurrent.freshnessWindowDays,365,"atualidade geral usa janela anual");
+
 const facets = AgenteCognitivo.splitQuestion(
   "Pesquise a bateria do iPhone 13 e também compare com o iPhone 14; verifique também o custo do reparo."
 );
