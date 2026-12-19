@@ -276,7 +276,11 @@ function comando(raw) {
       "• Acurácia de teste independente: **" + (Number.isFinite(net.testAcc) ? (net.testAcc * 100).toFixed(1) + "%" : "não disponível") + "**\n" +
       "• Macro-F1 de teste: **" + (Number.isFinite(net.testMacroF1) ? net.testMacroF1.toFixed(3) : "não disponível") + "**\n" +
       "• Exemplos de teste: **" + (net.testSamples || 0) + "**\n" +
-      "• Exemplos aprendidos na sessão: **" + (net.extraSamples?.length || 0) + "**\n\n" +
+      "• Exemplos aprendidos na sessão: **" + (net.extraSamples?.length || 0) + "**
+" +
+      "• Sugestões aguardando revisão: **" + revisarAprendizado().length + "**
+
+" +
       "Comandos:\n• `/neural testar sua frase aqui`\n• `/neural revisar` • `/neural aprovar ID` • `/neural rejeitar ID`\n• `/neural treinar` • `/neural ensinar frase => intencao`";
   }
 
@@ -286,20 +290,20 @@ function comando(raw) {
     return "🧠 **SUGESTÕES DE APRENDIZADO PENDENTES**\n\n"+
       pendentes.slice(-10).reverse().map((item,index)=>
        (index+1)+". **"+item.id+"** — `"+item.intent+"` • "+item.signals+" sinal(is)\n   Frase: “"+item.text+"”"
-      ).join("\\n\\n")+
-      "\\n\\nAprove: `/neural aprovar ID` • Rejeite: `/neural rejeitar ID`.\\nNada desta lista altera pesos antes da aprovação.";
+      ).join("\n\n")+
+      "\n\nAprove: `/neural aprovar ID` • Rejeite: `/neural rejeitar ID`.\\nNada desta lista altera pesos antes da aprovação.";
   }
-  let reviewMatch=arg.match(/^aprovar\\s+([a-f0-9]{8})$/i);
+  let reviewMatch=arg.match(/^aprovar\s+([a-f0-9]{8})$/i);
   if(reviewMatch){
     const result=aprovarAprendizado(reviewMatch[1]);
     return result.ok?"✅ Sugestão aprovada e aplicada ao classificador local: `"+reviewMatch[1]+"`.":"Não foi possível aprovar essa sugestão ("+(result.reason||"erro") + ").";
   }
-  reviewMatch=arg.match(/^rejeitar\\s+([a-f0-9]{8})$/i);
+  reviewMatch=arg.match(/^rejeitar\s+([a-f0-9]{8})$/i);
   if(reviewMatch){
     const result=rejeitarAprendizado(reviewMatch[1]);
     return result.ok?"Sugestão rejeitada e removida da fila.":"Não encontrei essa sugestão pendente.";
   }
-  let m = arg.match(/^testar\\s+([\\s\\S]+)$/i);
+  let m = arg.match(/^testar\s+([\s\S]+)$/i);
   if (m) {
     const p = predict(m[1]);
     return "🧪 **Previsão Neural para “" + m[1] + "”:**\n\n" +
