@@ -134,7 +134,7 @@ async function inferOne(fetchImpl, baseUrl, origin, test, messages, options, req
           id:test.id,answer:"",raw_answer:rawAnswer,truncated:true,
           code_contract_failed:false,code_contract_validation:null,
           causal_validation:null,structured_reasoning:structuredReasoning,
-          model_only:test.model_only===true,latency_ms:Date.now()-started,
+          code_request:codeRequest,model_only:test.model_only===true,latency_ms:Date.now()-started,
           finish_reason:finishReason,usage:body?.usage||null,request_id:activeRequestId
         };
       }
@@ -173,6 +173,7 @@ async function inferOne(fetchImpl, baseUrl, origin, test, messages, options, req
         code_contract_validation: codeContractValidation,
         causal_validation: causalValidation,
         structured_reasoning: structuredReasoning,
+        code_request: codeRequest,
         model_only: test.model_only === true,
         latency_ms: Date.now() - started,
         finish_reason: finishReason,
@@ -262,6 +263,7 @@ export async function runQwen3Baseline({
       code_contract_failed: response?.code_contract_failed || false,
       code_contract_validation: response?.code_contract_validation || null,
       causal_validation: response?.causal_validation || null,
+      code_request: response?.code_request || false,
       evidence_validation: response?.evidence_validation || null,
       latency_ms: response?.latency_ms ?? null,
       finish_reason: response?.finish_reason || null,
@@ -323,7 +325,7 @@ export async function runQwen3Baseline({
     structured_reasoning_cases: responses.filter(item=>item.structured_reasoning).length,
     truncated_answers: responses.filter(item=>item.truncated).length,
     causal_validation_failures: responses.filter(item=>item.causal_validation&&!item.causal_validation.valid).length,
-    truncated_code_cases: responses.filter(item=>item.truncated&&item.code_contract_validation!==null).length,
+    truncated_code_cases: responses.filter(item=>item.truncated&&item.code_request).length,
     code_contract_failures: responses.filter(item=>item.code_contract_failed).length,
     evidence_rejections: responses.filter(item=>item.evidence_validation&&!item.evidence_validation.valid).length,
     average_latency_ms: responses.filter(item=>!item.local_tool).length
