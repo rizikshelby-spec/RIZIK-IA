@@ -121,6 +121,14 @@ function resolveHistoricalFollowup(question,history=[]){
   }
   const asksProjectStatus=/\b(?:situacao|estado|status)\b/.test(q);
   const hasBach=/\bbach\b/i.test(q),hasHarunexa=/\bharunexa\b/i.test(q);
+  const genericFollowup=/^(?:e\s+)?(?:como\s+(?:ficou|esta)|e\s+agora|o\s+que\s+foi\s+decidido|qual\s+foi\s+a\s+decisao|e\s+o\s+proximo\s+passo)\??$/.test(q);
+  if(genericFollowup){
+    const recent=entries.slice(-8);
+    const facts=[...new Set(recent.map(item=>item.text).filter(text=>
+      /\b(?:bach|harunexa|qwen3|decid|preserv|bloquead|auditoria|treinamento|experimental|prazo|dias)\b/i.test(text)
+    ))].slice(-5);
+    if(facts.length)return "Pelo histórico recente: "+facts.join(" ");
+  }
   if(asksProjectStatus&&(hasBach||hasHarunexa)){
     const relevant=entries.filter(item=>
       (hasBach&&/\bbach\b/i.test(item.text))||
