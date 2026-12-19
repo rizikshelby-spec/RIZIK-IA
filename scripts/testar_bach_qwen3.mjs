@@ -74,6 +74,26 @@ try {
   assert.ok(payload.messages.some(m => m.role === "user" && m.content.includes("Meu projeto se chama BACH.")));
   assert.ok(payload.messages.some(m => m.role === "assistant" && m.content.includes("Lembro do projeto BACH.")));
   assert.equal(payload.messages.at(-1).content, "E como está?");
+  assert.equal(BACHQwen3.shouldUseStructuredReasoning("Tudo bem?"),false,
+    "cumprimentos não devem acionar o protocolo de raciocínio");
+  assert.equal(BACHQwen3.shouldUseStructuredReasoning("Explique por que uma senha exclusiva é mais segura."),true);
+  assert.equal(BACHQwen3.shouldUseStructuredReasoning("Compare duas opções e justifique a escolha."),true);
+  const reasoningMessages=BACHQwen3.makeMessages("Explique por que uma senha exclusiva é mais segura.");
+  assert.ok(reasoningMessages[0].content.includes("MODO DE RACIOCÍNIO E VERIFICAÇÃO"));
+  const reasoningResponse=await BACHQwen3.respond(
+    "Explique por que uma senha exclusiva é mais segura.",
+    {knowledgeSearch:false,maxNewTokens:96}
+  );
+  assert.equal(reasoningResponse?.model,"qwen3");
+  const reasoningRequest=calls.filter(x=>x.url.endsWith("/v1/chat/completions")).at(-1);
+  const reasoningPayload=JSON.parse(reasoningRequest.options.body);
+  assert.equal(reasoningPayload.max_tokens,128,
+    "tarefas de raciocínio devem usar todo o limite de saída atualmente aceito pelo gateway");
+  assert.equal(reasoningPayload.temperature,0.35,
+    "tarefas de raciocínio devem usar geração menos aleatória");
+  assert.ok(reasoningPayload.messages[0].content.includes("causas e consequências sem inverter a relação"));
+  assert.equal(reasoningPayload.chat_template_kwargs.enable_thinking,false,
+    "o adaptador não deve afirmar que o gateway atual aceita o modo nativo de pensamento");
   assert.equal(BACHQwen3.shouldUseHistory("E como está?", [{type:"user",text:"Meu projeto é BACH."}]), true);
   assert.equal(BACHQwen3.shouldUseHistory("Qual é a capital do Chile?", [{type:"user",text:"Meu projeto é BACH."}]), false);
 assert.equal(BACHQwen3.shouldUseHistory("Por que o céu é azul?", [{type:"user",text:"Estou falando do projeto BACH."}]), false);
