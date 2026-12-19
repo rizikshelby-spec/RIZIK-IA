@@ -7,7 +7,7 @@ globalThis.localStorage={
 };
 const [{NLUNeural},{RedeNeural}]=await Promise.all([
  import("../nlu_neural.js"),
- import("../rede_neural.js")
+ import("../rede_neural.js?v=83")
 ]);
 const before=RedeNeural.getStats().learnedCount;
 NLUNeural.marcarFalha("Conserte o roteamento cognitivo desta pergunta importante.");
