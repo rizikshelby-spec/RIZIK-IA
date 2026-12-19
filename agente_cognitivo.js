@@ -156,10 +156,6 @@ function assess(result,planInfo={}){
    const candidates=[source.updatedAt,source.publishedAt].map(value=>Date.parse(value||"")).filter(Number.isFinite);
    return candidates.length?Math.max(...candidates):null;
   });
-    if(Number.isFinite(timestamp))return timestamp;
-   }
-   return null;
-  });
   const dated=editorialDates.filter(timestamp=>timestamp!==null);
   const dateEvidenceCount=dated.length;
   const freshDateEvidenceCount=dated.filter(timestamp=>
