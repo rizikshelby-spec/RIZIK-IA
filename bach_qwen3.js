@@ -381,8 +381,8 @@ function makeMessages(question, options = {}) {
     "REVISÃO FINAL: corrija concordância e frases quebradas; evite contradições, repetição e respostas genéricas."
   ].filter(Boolean);
   if(memory){
-    system.push("MEMÓRIA LOCAL RELEVANTE (contexto fornecido pelo usuário; não é evidência externa):\\n"+memory+
-      "\\nUse somente quando pertinente à pergunta e não descarte decisões ou fatos registrados.");
+    system.push("MEMÓRIA LOCAL RELEVANTE (contexto fornecido pelo usuário; não é evidência externa):\n"+memory+
+      "\nUse somente quando pertinente à pergunta e não descarte decisões ou fatos registrados.");
   }
   if(media){
     system.push("CONTEXTO DE MÍDIA FORNECIDO PELO USUÁRIO (descrição ou OCR, pode conter erros):\\n"+media);
