@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import {Intelligence} from "../intelligence.js";
+assert.equal(Intelligence.calculate("2+2"),4);
+assert.equal(Intelligence.calculate("2+3*4"),14,"multiplicação deve preceder soma");
+assert.equal(Intelligence.calculate("(2+3)*4"),20,"parênteses devem alterar a precedência");
+assert.equal(Intelligence.calculate("10% de 250"),25);
+assert.equal(Intelligence.calculate("-5+12"),7);
+assert.equal(Intelligence.calculate("2^5"),32);
+assert.match(Intelligence.handle("Quanto é 3 x 4?"),/12/);
+assert.match(Intelligence.handle("Calcule 10% de 200"),/20/);
+assert.equal(Intelligence.handle("Explique por que o céu é azul."),null,"perguntas gerais não podem ser desviadas para calculadora");
+assert.equal(Intelligence.handle("Qual é a população de Barretos?"),null,"pergunta factual não é cálculo");
+assert.throws(()=>Intelligence.calculate("1/0"),/dividir por zero/);
+assert.throws(()=>Intelligence.calculate("process.exit()"),/Use números/);
+assert.throws(()=>Intelligence.calculate("2**3"),/Não consegui interpretar/);
+console.log("Intelligence: aritmética segura, precedência, porcentagem e roteamento aprovados.");
