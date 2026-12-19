@@ -94,6 +94,14 @@ function buildKnowledgeQuery(question,history=[]){
     ?compact("Qual informação factual é solicitada sobre "+String(previous.text)+"? "+current,1000)
     :current;
 }
+function withTimeout(promise,timeoutMs,fallback){
+  const ms=Math.max(1,Math.min(240000,Number(timeoutMs)||12000));
+  let timer=null;
+  return Promise.race([
+    Promise.resolve(promise),
+    new Promise(resolve=>{timer=setTimeout(()=>resolve(fallback),ms);})
+  ]).finally(()=>{if(timer!==null)clearTimeout(timer);});
+}
 async function retrieveKnowledge(question,options={}){
   if(Array.isArray(options.knowledgeHits))return formatKnowledge(options.knowledgeHits);
   if(options.knowledgeSearch===false)return {context:"",sources:[]};
@@ -174,8 +182,12 @@ async function respond(question, options = {}) {
   const prompt = compact(question, 700);
   if (!prompt) return null;
   const [ready,knowledge] = await Promise.all([
-    waitUntilReady(),
-    retrieveKnowledge(prompt,options)
+    waitUntilReady(Number(options.qwenReadyTimeoutMs)||45000),
+    withTimeout(
+      retrieveKnowledge(prompt,options),
+      options.knowledgeTimeoutMs??12000,
+      {context:"",sources:[],timedOut:true}
+    )
   ]);
   if(!ready)return null;
   const requestId = "bach-" + (globalThis.crypto?.randomUUID?.() || Date.now() + "-" + Math.random().toString(16).slice(2));
@@ -230,4 +242,4 @@ async function respond(question, options = {}) {
   }
   return null;
 }
-export const BACHQwen3 = { respond, waitUntilReady, makeMessages, shouldRetrieveKnowledge, shouldUseHistory, buildKnowledgeQuery, isFactualFollowup, formatKnowledge };
+export const BACHQwen3 = { respond, waitUntilReady, makeMessages, shouldRetrieveKnowledge, shouldUseHistory, buildKnowledgeQuery, isFactualFollowup, formatKnowledge, withTimeout };
