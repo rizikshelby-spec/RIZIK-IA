@@ -37,6 +37,13 @@ assert.equal(multi.retrieval, "web+memory");
 assert.equal(multi.responseShape, "comparison");
 assert.ok(multi.requiredEvidence.includes("primary_or_official_sources"));
 assert.ok(multi.requiredEvidence.includes("read_pages_not_only_search_snippets"));
+assert.equal(multi.minimumIndependentDomains, 3);
+assert.equal(multi.requiresCrossCheck, true);
+const vehicleLaw=AgenteCognitivo.plan("Pesquise as regras atuais de licenciamento e IPVA no Paraná.");
+assert.equal(vehicleLaw.current,true);
+assert.equal(vehicleLaw.primarySources,true,"licenciamento e IPVA exigem fontes oficiais");
+assert.equal(vehicleLaw.minimumIndependentDomains,3);
+assert.equal(vehicleLaw.mustReadPages,true);
 
 const comparison = AgenteCognitivo.plan("Compare Honda CG 160 e Yamaha Fazer 150.");
 assert.equal(comparison.compare, true);
