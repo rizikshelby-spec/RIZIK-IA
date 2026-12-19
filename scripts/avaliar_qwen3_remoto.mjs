@@ -267,6 +267,7 @@ export async function runQwen3Baseline({
       evidence_validation: response?.evidence_validation || null,
       latency_ms: response?.latency_ms ?? null,
       finish_reason: response?.finish_reason || null,
+      request_id: response?.request_id || null,
       structured_reasoning: response?.structured_reasoning || false,
       model_only: response?.model_only || false
     };
