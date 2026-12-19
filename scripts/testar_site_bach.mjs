@@ -229,7 +229,6 @@ try {
     audioRecording: audioDiagnostic,
     imageAttachment: "testado com PNG de 1x1",
     perceptionInference,
-    perceptionInference,
     pageErrors,
     localRequestFailures: failedLocalRequests,
     externalLLMRequests,
