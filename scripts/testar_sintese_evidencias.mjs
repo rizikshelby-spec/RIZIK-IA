@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { EvidenceSynthesis } from "../sintese_evidencias.js";
 
+const parsedUnits=EvidenceSynthesis.measurements("5.000 mAh; 2 mg; 8 km; 162,7 cm³.");
+assert.deepEqual(parsedUnits.map(x=>x.unit),["mAh","mg","km","cm³"],"a unidade mais longa precisa ser capturada por inteiro");
+assert.deepEqual(parsedUnits.map(x=>x.value),[5000,2,8,162.7]);
+
 const one={
  text:"A bateria do iPhone 13 tem capacidade nominal de 3.227 mAh.",
  title:"Ficha técnica A",
