@@ -380,6 +380,13 @@ function makeMessages(question, options = {}) {
     codeRequest ? "PEDIDO DE CÓDIGO: preserve a entrada original quando solicitado; inclua Array.isArray para entradas que podem não ser arrays; use os métodos pedidos." : "",
     "REVISÃO FINAL: corrija concordância e frases quebradas; evite contradições, repetição e respostas genéricas."
   ].filter(Boolean);
+  if(memory){
+    system.push("MEMÓRIA LOCAL RELEVANTE (contexto fornecido pelo usuário; não é evidência externa):\\n"+memory+
+      "\\nUse somente quando pertinente à pergunta e não descarte decisões ou fatos registrados.");
+  }
+  if(media){
+    system.push("CONTEXTO DE MÍDIA FORNECIDO PELO USUÁRIO (descrição ou OCR, pode conter erros):\\n"+media);
+  }
   if(historicalFacts){
     system.push(
       "FATOS RELEVANTES DO HISTÓRICO (registros da conversa, não evidência externa):\n"+historicalFacts+
