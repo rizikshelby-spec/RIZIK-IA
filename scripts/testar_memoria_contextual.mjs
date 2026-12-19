@@ -67,6 +67,8 @@ assert.equal(BACHMemory.listEpisodes({storage:historyOnlyStorage})[0].outcome,
  "a memória deve persistir o par de conversa entre sessões");
 assert.deepEqual(BACHMemory.retrieveEpisodes("receita de bolo de chocolate",{storage:historyOnlyStorage}),[],
  "uma busca sem correspondência não pode retornar episódio de projeto");
+assert.deepEqual(BACHMemory.retrieveEpisodes("Qwen3 fotografia",{storage:historyOnlyStorage}),[],
+ "uma única palavra coincidente não basta para recuperar uma lembrança em consultas compostas");
 
 
 const chatSource=readFileSync(new URL("../index.html",import.meta.url),"utf8");
