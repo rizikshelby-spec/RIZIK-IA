@@ -185,8 +185,9 @@ assert.equal(requests.length, 9, "a recuperação de 502 e as duas revisões de 
 assert.equal(gateway502ProbeCount,1);
 assert.equal(requests[0].headers.Origin, "https://bach.test");
 assert.ok(requests[0].headers["X-Request-ID"].startsWith("bach-base-"));
-assert.equal(requests[0].headers["X-Request-ID"],requests[1].headers["X-Request-ID"],
-  "um 502 transitório deve repetir o mesmo payload com o mesmo ID idempotente");
+assert.notEqual(requests[0].headers["X-Request-ID"],requests[1].headers["X-Request-ID"],
+  "um 502 transitório deve repetir o mesmo payload com um ID idempotente novo");
+assert.ok(requests[1].headers["X-Request-ID"].startsWith(requests[0].headers["X-Request-ID"]+"-retry-"));
 assert.equal(requests[1].body.max_tokens,112);
 assert.equal(requests[1].body.chat_template_kwargs.enable_thinking,false);
 for(const index of [3,4,5,6,7,8])assert.equal(requests[index].body.max_tokens,128,
