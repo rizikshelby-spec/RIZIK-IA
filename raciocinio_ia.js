@@ -437,6 +437,8 @@ function resolverCalculoDireto(raw){
  const original=String(raw||"").trim();
  if(!original||original.length>120||/https?:\/\/|[;{}[\]=]/.test(original))return null;
  let expression=original.replace(/^(?:(?:quanto\s+(?:[ée]|fica)|calcule|calcular|resolva|resultado\s+de|qual\s+(?:é|e)\s+o\s+resultado\s+de)\s*)/i,"").replace(/[?!.]+$/,"").trim();
+ expression=expression.replace(/[×✕]/g,"*").replace(/÷/g,"/")
+  .replace(/\bvezes\b/gi,"*").replace(/\bdividido\s+por\b/gi,"/");
  if(!expression||expression.length>100)return null;
  let result=null;
  const percent=expression.match(/^([-+]?\d+(?:[.,]\d+)?)\s*%\s*(?:de|do|da)\s*(.+)$/i);
@@ -457,6 +459,56 @@ function resolverCalculoDireto(raw){
   origem:"🧮 cálculo determinístico",
   ultimoTema:"cálculo "+expression+" = "+formatted,
   value:result
+ };
+}
+
+
+function resolverDiasUteisDireto(raw){
+ const original=String(raw||"").trim();
+ if(!original||original.length>320||/https?:\\/\\//i.test(original))return null;
+ const t=norm(original);
+ if(!/\\bdias?\\s+(?:de\\s+)?(?:trabalho|uteis)\\b/.test(t))return null;
+ const numeros={um:1,uma:1,dois:2,duas:2,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10};
+ const numeroPattern="(\\\\d{1,2}|um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez)";
+ const durationMatch=t.match(new RegExp("\\\\b(?:(?:leva|dura|sao|tem|prazo\\\\s+de)\\\\s+)?" + numeroPattern + "\\\\s+dias?\\\\s+(?:de\\\\s+)?(?:trabalho|uteis)\\\\b"));
+ if(!durationMatch)return null;
+ const duration=Number(durationMatch[1])||numeros[durationMatch[1]];
+ if(!Number.isInteger(duration)||duration<1||duration>31)return null;
+ const dayPattern="(domingo|segunda(?:-feira)?|terca(?:-feira)?|quarta(?:-feira)?|quinta(?:-feira)?|sexta(?:-feira)?|sabado)";
+ const startMatch=t.match(new RegExp("\\\\b(?:comeca|inicia)\\\\s+(?:na|no|em)\\\\s+"+dayPattern+"\\\\b"));
+ if(!startMatch)return null;
+ const canonical=value=>String(value||"").replace(/-feira$/,"");
+ const weekdays=["domingo","segunda","terca","quarta","quinta","sexta","sabado"];
+ const startDay=canonical(startMatch[1]);
+ const startIndex=weekdays.indexOf(startDay);
+ if(startIndex<0)return null;
+ const excluded=new Set();
+ const excludedPattern=new RegExp("\\\\b"+dayPattern+"\\\\s+nao\\\\s+(?:e|eh)\\\\s+(?:dia\\\\s+)?(?:util|de\\\\s+trabalho)\\\\b","g");
+ for(const match of t.matchAll(excludedPattern))excluded.add(canonical(match[1]));
+ if(/\\bdias?\\s+uteis\\b/.test(t)&&excluded.size===0){
+  excluded.add("sabado");excluded.add("domingo");
+ }
+ if(!excluded.size)return null;
+ const labels=["domingo","segunda-feira","terça-feira","quarta-feira","quinta-feira","sexta-feira","sábado"];
+ const counted=[];
+ let cursor=startIndex,steps=0;
+ while(counted.length<duration&&steps<50){
+  const day=weekdays[cursor];
+  if(!excluded.has(day))counted.push(labels[cursor]);
+  cursor=(cursor+1)%7;steps++;
+ }
+ if(counted.length!==duration)return null;
+ const ending= counted.at(-1);
+ const startLabel=labels[startIndex];
+ const listing=counted.map((day,index)=>"- "+day+": dia "+(index+1)).join("\\n");
+ return {
+  texto:"📅 **Contagem determinística de dias de trabalho**\\n\\n"+
+   listing+"\\n\\nA contagem começa em "+startLabel+" como dia 1; dias excluídos: "+
+   [...excluded].map(day=>labels[weekdays.indexOf(day)]).join(", ")+
+   ".\\n**Resultado: termina na "+ending+".**",
+  origem:"📅 calendário determinístico",
+  ultimoTema:"prazo de trabalho: "+duration+" dias a partir de "+startLabel+", termina "+ending,
+  value:ending
  };
 }
 
@@ -562,6 +614,7 @@ export const RaciocinioIA = {
   verificarERefinarFala,
   processar,
   resolverCalculoDireto,
+  resolverDiasUteisDireto,
   comando,
   totalGuias: GUIAS_COGNITIVOS.length
 };
