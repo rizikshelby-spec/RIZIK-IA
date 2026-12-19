@@ -30,10 +30,12 @@ jobs:
         run: |
           node scripts/validar_bach.mjs
           node scripts/testar_aprendizado.mjs
+          node scripts/testar_aprendizado_controlado.mjs
           node scripts/testar_rede_neural.mjs
           node scripts/testar_pesquisa.mjs
           node scripts/testar_sintese_evidencias.mjs
           node scripts/testar_cognicao.mjs
+          node scripts/testar_raciocinio_deterministico.mjs
           node scripts/testar_agente_cognitivo.mjs
           node scripts/testar_sabedoria_universal.mjs
           node scripts/testar_bach_cognition.mjs
