@@ -54,6 +54,7 @@ try {
     }
     throw new Error("URL inesperada: " + url);
   };
+  const defaultTestFetch = globalThis.fetch;
 
   const result = await BACHQwen3.respond("E como está?", {
     history: [
@@ -291,6 +292,7 @@ assert.equal(BACHQwen3.shouldUseHistory("Por que o céu é azul?", [{type:"user"
   assert.ok(scheduleRoute>=0&&calculationRoute>scheduleRoute&&primary>calculationRoute,
     "calendário e aritmética determinísticos devem resolver antes de chamar o Qwen3");
 
+  globalThis.fetch = defaultTestFetch;
   const withKnowledge = await BACHQwen3.respond("Explique a fotossíntese das plantas.", {
     knowledgeHits: [{score:0.92,lexicalScore:0.48,text:"A fotossíntese das plantas converte energia luminosa em energia química.",source:{title:"Biologia básica",author:"Equipe editorial",license:"CC BY",path:"biologia/fotossintese.md",url:"https://example.org/biologia"}}],
     maxNewTokens:96
