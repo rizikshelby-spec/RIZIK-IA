@@ -178,6 +178,15 @@ assert.equal(BACHQwen3.shouldUseHistory("Por que o céu é azul?", [{type:"user"
   assert.ok(knowledgePayload.messages.some(m => m.content.includes("TRECHOS RECUPERADOS DA BASE LOCAL BACH") && m.content.includes("fotossíntese")));
   assert.match(withKnowledge.text,/biologia\/fotossintese\.md/);
 
+  const strictEvidence = BACHQwen3.formatKnowledge([
+    {score:0.91,lexicalScore:0.42,text:"O Tratado das Cores explica a relação entre cores e luz.",source:{title:"Tratado das Cores",path:"tratado-das-cores.txt"}},
+    {score:0.94,lexicalScore:0.31,text:"Ubirajara narra a jornada de um guerreiro e sua tribo.",source:{title:"Ubirajara: Lenda Tupi",path:"ubirajara-alencar.txt"}},
+    {score:0.99,lexicalScore:0,text:"Um trecho semanticamente próximo, mas sem termo da consulta.",source:{title:"Trecho sem correspondência",path:"sem-correspondencia.txt"}}
+  ],"Explique a relação entre cores e luz.");
+  assert.equal(strictEvidence.sources.length,1,"somente trecho com correspondência lexical direta pode ser evidência");
+  assert.equal(strictEvidence.sources[0].title,"Tratado das Cores");
+  assert.ok(strictEvidence.sources[0].lexicalScore>0);
+
   const autoRag = await BACHQwen3.respond("Explique a fotossíntese das plantas.", {
     knowledgeIndexUrl: "https://bach.test/rag/index.json",
     maxNewTokens: 96
