@@ -119,9 +119,18 @@ try {
     "uma resposta que omite o efeito do vazamento nas outras contas deve ser corrigida");
   const reasoningMessages=BACHQwen3.makeMessages(reasoningQuestion);
   assert.ok(reasoningMessages[0].content.includes("RACIOCÍNIO:"));
+  assert.ok(reasoningMessages[0].content.includes("RESPOSTA DE RACIOCÍNIO"));
   assert.ok(reasoningMessages[0].content.includes("SENHAS:"));
-  assert.ok(reasoningMessages[0].content.length<=1700,
+  assert.ok(reasoningMessages[0].content.length<=1900,
     "o prompt de sistema deve ser compacto para preservar espaço de contexto no Qwen3 0.6B");
+  const concisePasswordHint=BACHQwen3.buildConciseReasoningRetryHint(reasoningQuestion,"causal");
+  assert.match(concisePasswordHint,/até 22 palavras/);
+  assert.match(concisePasswordHint,/outras contas/);
+  const conciseBudgetHint=BACHQwen3.buildConciseReasoningRetryHint(
+    "Uma pessoa tem R$ 120 e gasta 25% no mercado.", "truncated"
+  );
+  assert.match(conciseBudgetHint,/saldo final completo/);
+  assert.match(conciseBudgetHint,/até 22 palavras/);
   const reasoningResponse=await BACHQwen3.respond(
     reasoningQuestion,
     {knowledgeSearch:false,maxNewTokens:96}
