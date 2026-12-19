@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#18181b">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; child-src 'self' blob: data: https:; frame-src 'self' blob: data: https:; connect-src 'self' https: data: blob:; object-src 'none'; base-uri 'self';">
 <title>BACH AI</title>
-<meta name="bach-audit-build" content="2026-12-19-auto-research-routing-03">
+<meta name="bach-audit-build" content="2026-12-19-cognitive-memory-rag-01">
 <style>
 :root{
   --bg:#18181b;--panel:rgba(24,24,28,.90);--panel2:rgba(20,20,24,.98);
@@ -457,22 +457,22 @@ const [
   loadMod("erros_adm.js", "./erros_adm.js?v=79"),
   loadMod("voz.js", "./voz.js?v=79"),
   loadMod("executor_sandbox.js", "./executor_sandbox.js?v=79"),
-  loadMod("rede_neural.js", "./rede_neural.js?v=83"),
-  loadMod("nlu_neural.js", "./nlu_neural.js?v=80"),
+  loadMod("rede_neural.js", "./rede_neural.js?v=84"),
+  loadMod("nlu_neural.js", "./nlu_neural.js?v=81"),
   loadMod("fusao_estilo.js", "./fusao_estilo.js?v=79"),
   loadMod("sabedoria_universal.js", "./sabedoria_universal.js?v=80"),
   loadMod("gerenciador_dialogo.js", "./gerenciador_dialogo.js?v=79"),
   loadMod("resolvedor_contexto.js", "./resolvedor_contexto.js?v=79"),
   loadMod("construtor_respostas.js", "./construtor_respostas.js?v=79"),
   loadMod("auto_reparo.js", "./auto_reparo.js?v=79"),
-  loadMod("raciocinio_ia.js", "./raciocinio_ia.js?v=79"),
+  loadMod("raciocinio_ia.js", "./raciocinio_ia.js?v=80"),
   loadMod("evolucao_adm.js", "./evolucao_adm.js?v=79", true),
   loadMod("buscador_midia_github.js", "./buscador_midia_github.js?v=79", true),
   loadMod("agente_cognitivo.js", "./agente_cognitivo.js?v=4", false),
   loadMod("bach_cognition.js", "./bach_cognition.js?v=13", false),
-  loadMod("memoria_contextual.js", "./memoria_contextual.js?v=2", false),
+  loadMod("memoria_contextual.js", "./memoria_contextual.js?v=3", false),
   loadMod("bach_percepcao.js", "./bach_percepcao.js?v=2", true),
-  loadMod("bach_qwen3.js", "./bach_qwen3.js?v=1", true)
+  loadMod("bach_qwen3.js", "./bach_qwen3.js?v=2", true)
 ]);
 
 const RizikBrain = mBrain.RizikBrain || { think: () => ({ handled: false }), learn: () => {}, remember: () => {}, recall: () => null, logTopic: () => {}, getRecentTopics: () => [], getProfile: () => ({}), getStats: () => ({ examples: 0, synonyms: 0, facts: 0, notes: 0 }), searchMemory: () => [], updateTone: () => ({ mood: "neutro", score: 0 }), getMood: () => ({ mood: "neutro", score: 0, humorAllowed: false }), getSessionState: () => ({}), updateSessionState: () => ({}), resetSessionState: () => {} };
@@ -520,6 +520,7 @@ const AutoReparo = mReparo.AutoReparo || {
 };
 const RaciocinioIA = mRac.RaciocinioIA || {
   processar: () => null,
+  resolverCalculoDireto: () => null,
   verificarERefinarFala: t => t,
   comando: () => null
 };
@@ -2861,6 +2862,15 @@ async function rotear(texto) {
     return noticias(/brasil/i.test(texto) ? "ultimas noticias do brasil hoje" : "ultimas noticias do mundo hoje");
   }
 
+  // Cálculos aritméticos simples são resolvidos localmente com parser seguro, sem eval.
+  const calculoDireto = RaciocinioIA.resolverCalculoDireto?.(texto);
+  if (calculoDireto?.texto) {
+    NLUNeural.registrarSucessoAposFalha(texto, "conversa_geral");
+    if(calculoDireto.ultimoTema)RizikBrain.logTopic(calculoDireto.ultimoTema);
+    falar(calculoDireto.texto, "bot", calculoDireto.origem || "🧮 cálculo verificado");
+    return;
+  }
+
   const planoAutoPesquisa = AgenteCognitivo.plan(texto, { history: history.slice(0, -1) });
   if (planoAutoPesquisa.shouldResearch && !Saber.isCode(texto)) {
     NLUNeural.registrarSucessoAposFalha(texto, "pesquisa");
@@ -2880,18 +2890,6 @@ async function rotear(texto) {
     return;
   }
 
-  // Preserva o roteamento especial para listas explícitas de assuntos antes da conversa generativa.
-  const listaTemasDireta = SabedoriaUniversal.detectarListaTemas?.(texto);
-  if (listaTemasDireta?.texto) {
-    if (listaTemasDireta.ultimoTema === "") { ultimoTema = null; Mente.limparTema?.(); }
-    else if (listaTemasDireta.ultimoTema && !ehTemaRuido(listaTemasDireta.ultimoTema)) {
-      ultimoTema = listaTemasDireta.ultimoTema;
-      Mente.lembrarTema?.(listaTemasDireta.ultimoTema);
-    }
-    falar(listaTemasDireta.texto, "bot", listaTemasDireta.origem || "🧠 diálogo aberto");
-    return;
-  }
-
   // O Qwen3 recebe primeiro as mensagens de conversa; pesquisa automática já foi decidida acima.
   try {
     const respostaQwen = await BACHQwen3.respond(texto, {
@@ -2902,7 +2900,16 @@ async function rotear(texto) {
     });
     if (respostaQwen?.text) {
       NLUNeural.registrarSucessoAposFalha(texto, "conversa_geral");
-      falar(respostaQwen.text, "bot", respostaQwen.origin || "🧠 BACH • Qwen3");
+      const fontesBase = (Array.isArray(respostaQwen.sources) ? respostaQwen.sources : []).slice(0,3);
+      const rodapeBase = fontesBase.length
+        ? "\\n\\n**Base local consultada:**\\n" + fontesBase.map(f =>
+            "[" + String(f.id || "K") + "] " + String(f.title || "Fonte sem título") +
+            (f.author ? " — " + String(f.author) : "") +
+            (f.path ? " — " + String(f.path) : "") +
+            (f.url ? " — " + String(f.url) : "")
+          ).join("\\n")
+        : "";
+      falar(respostaQwen.text + rodapeBase, "bot", respostaQwen.origin || "🧠 BACH • Qwen3");
       return;
     }
   } catch (erroQwen) {
