@@ -181,7 +181,7 @@ try {
   try {
     qwenInference = await page.evaluate(async () => {
       const started = performance.now();
-      const { BACHQwen3 } = await import(new URL("./bach_qwen3.js?v=6", location.href).href);
+      const { BACHQwen3 } = await import(new URL("./bach_qwen3.js?v=7", location.href).href);
       const result = await BACHQwen3.respond(
         "Explique a relação entre cores, pigmentos e luz em português brasileiro, usando a base de conhecimento local quando houver evidência relevante.",
         {
@@ -199,7 +199,7 @@ try {
       mode: location.origin === "https://rizikshelby-spec.github.io" ? "live" : "preview_mock",
         origin: result?.origin || null,
         knowledgeUsed: result?.knowledgeUsed === true,
-        sources: (Array.isArray(result?.sources) ? result.sources : []).slice(0, 3).map(source => ({ id: source.id, title: source.title, path: source.path })),
+        sources: (Array.isArray(result?.sources) ? result.sources : []).slice(0, 3).map(source => ({ id: source.id, title: source.title, path: source.path, exactMatchCount: source.exactMatchCount, exactMatchRatio: source.exactMatchRatio, matchedTerms: source.matchedTerms })),
         answer: String(result?.text || "").slice(0, 500),
         durationMs: Math.round(performance.now() - started)
       };
@@ -209,6 +209,9 @@ try {
     }
     if (!qwenInference.knowledgeUsed || !qwenInference.sources?.length) {
       failures.push("O Qwen3 respondeu, mas a consulta de cores/pigmentos não recuperou trecho da fonte local esperada: " + JSON.stringify(qwenInference));
+    }
+    if (qwenInference.knowledgeUsed && !qwenInference.sources?.some(source => Number(source.exactMatchCount) >= 2 && Number(source.exactMatchRatio) >= 0.5)) {
+      failures.push("A busca RAG não comprovou ao menos duas correspondências lexicais com a consulta: " + JSON.stringify(qwenInference.sources));
     }
     if (qwenInference.knowledgeUsed && !qwenInference.sources?.some(source => /tratado das cores/i.test(source.title || ""))) {
       failures.push("A busca RAG retornou fonte sem correspondência ao caso catalogado de cores e pigmentos: " + JSON.stringify(qwenInference.sources));
