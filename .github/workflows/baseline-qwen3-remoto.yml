@@ -1,5 +1,7 @@
 name: Baseline real do Qwen3 remoto
 
+run-name: Baseline Qwen3 — validar PR ${{ github.event.pull_request.number || 'manual' }}
+
 on:
   workflow_dispatch:
   pull_request:
