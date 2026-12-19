@@ -82,6 +82,11 @@ const unsafeUrls = [
   "https://intranet/",
   "https://example.test/",
   "https://example.invalid/",
+  "https://printer.lan/",
+  "https://server.corp/",
+  "https://router.home/",
+  "https://vpn.intranet/",
+  "https://host.localdomain/",
   "https://user:password@example.com/"
 ];
 for (const url of unsafeUrls) {
@@ -119,6 +124,19 @@ try {
   assert.equal(page.status, "read");
   assert.equal(page.evidenceContributed, true);
   assert.ok(page.sentences.length > 0);
+
+  globalThis.fetch = async () => new Response(
+    "Title: Página sem relação\\nMarkdown Content:\\nEste texto descreve jardinagem, poda de árvores, irrigação e compostagem em pequenos jardins residenciais. O material explica cuidados com o solo e a frequência de rega durante as estações do ano.",
+    { status: 200, headers: { "content-type": "text/plain" } }
+  );
+  const unrelated = await Saber.readPage({ url: "https://example.com/jardim", titulo: "Jardim" }, new Set(["bateria", "autonomia"]), false);
+  assert.equal(unrelated.ok, true, "a página pode ser lida mesmo sem evidência útil");
+  assert.equal(unrelated.evidenceContributed, false, "conteúdo irrelevante não deve contar como evidência");
+
+  globalThis.fetch = async () => new Response("Forbidden", { status: 403, headers: { "content-type": "text/plain" } });
+  const forbidden = await Saber.readPage({ url: "https://example.com/privado", titulo: "Privado" }, new Set(["bateria"]), false);
+  assert.equal(forbidden.ok, false);
+  assert.equal(forbidden.status, "access_denied");
 
   const report = Saber.lerTexto(document.texto, document.meta);
   assert.match(report, /Pontos principais extraídos/);
