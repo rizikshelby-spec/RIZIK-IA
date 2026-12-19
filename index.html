@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#18181b">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; child-src 'self' blob: data: https:; frame-src 'self' blob: data: https:; connect-src 'self' https: data: blob:; object-src 'none'; base-uri 'self';">
 <title>BACH AI</title>
-<meta name="bach-audit-build" content="2026-12-13-audit-09-perception-yolos">
+<meta name="bach-audit-build" content="2026-12-19-auto-research-routing-01">
 <style>
 :root{
   --bg:#18181b;--panel:rgba(24,24,28,.90);--panel2:rgba(20,20,24,.98);
@@ -439,10 +439,10 @@ const [
   mDST, mRes, mConst, mReparo, mRac, mEvol, mMidia, mAgente, mCogn, mMem, mPerc, mQwen
 ] = await Promise.all([
   loadMod("brain.js", "./brain.js?v=78"),
-  loadMod("saber.js", "./saber.js?v=85"),
+  loadMod("saber.js", "./saber.js?v=86"),
   loadMod("programacao.js", "./programacao.js?v=83"),
   loadMod("arquivos.js", "./arquivos.js?v=79"),
-  loadMod("mente.js", "./mente.js?v=80"),
+  loadMod("mente.js", "./mente.js?v=81"),
   loadMod("fatos.js", "./fatos.js?v=79"),
   loadMod("conversa.js", "./conversa.js?v=79"),
   loadMod("dicionario.js", "./dicionario.js?v=79"),
@@ -458,7 +458,7 @@ const [
   loadMod("voz.js", "./voz.js?v=79"),
   loadMod("executor_sandbox.js", "./executor_sandbox.js?v=79"),
   loadMod("rede_neural.js", "./rede_neural.js?v=83"),
-  loadMod("nlu_neural.js", "./nlu_neural.js?v=79"),
+  loadMod("nlu_neural.js", "./nlu_neural.js?v=80"),
   loadMod("fusao_estilo.js", "./fusao_estilo.js?v=79"),
   loadMod("sabedoria_universal.js", "./sabedoria_universal.js?v=80"),
   loadMod("gerenciador_dialogo.js", "./gerenciador_dialogo.js?v=79"),
@@ -468,7 +468,7 @@ const [
   loadMod("raciocinio_ia.js", "./raciocinio_ia.js?v=79"),
   loadMod("evolucao_adm.js", "./evolucao_adm.js?v=79", true),
   loadMod("buscador_midia_github.js", "./buscador_midia_github.js?v=79", true),
-  loadMod("agente_cognitivo.js", "./agente_cognitivo.js?v=2", false),
+  loadMod("agente_cognitivo.js", "./agente_cognitivo.js?v=3", false),
   loadMod("bach_cognition.js", "./bach_cognition.js?v=13", false),
   loadMod("memoria_contextual.js", "./memoria_contextual.js?v=2", false),
   loadMod("bach_percepcao.js", "./bach_percepcao.js?v=2", true),
@@ -1882,9 +1882,10 @@ function definirModoAdulto(ativo) {
 }
 
 async function pesquisaProfunda(q, fundo = true, salvarArquivo = false, optsExtra = {}) {
-  const planoCognitivo = AgenteCognitivo.plan(q, { history });
+  const planoCognitivo = optsExtra.researchPlan || AgenteCognitivo.plan(q, { history: history.slice(0, -1) });
   q = planoCognitivo.query || q;
-  const temas = planoCognitivo.facets?.length > 1 ? planoCognitivo.facets : dividirTemas(q);
+  const consultasEstruturadas = Array.isArray(planoCognitivo.searchQueries) && planoCognitivo.searchQueries.length > 1;
+  const temas = consultasEstruturadas ? [] : (planoCognitivo.facets?.length > 1 ? planoCognitivo.facets : dividirTemas(q));
   if (temas.length > 1) { for (const t of temas) { if (cancelado) return; await pesquisaProfunda(t, fundo, salvarArquivo, optsExtra); } return; }
   q = temas[0] || q;
   const temaLimpo = Mente.tema(q) || q;
@@ -2858,6 +2859,16 @@ async function rotear(texto) {
     return noticias(/brasil/i.test(texto) ? "ultimas noticias do brasil hoje" : "ultimas noticias do mundo hoje");
   }
 
+  const planoAutoPesquisa = AgenteCognitivo.plan(texto, { history: history.slice(0, -1) });
+  if (planoAutoPesquisa.shouldResearch && !Saber.isCode(texto)) {
+    NLUNeural.registrarSucessoAposFalha(texto, "pesquisa");
+    return pesquisaProfunda(planoAutoPesquisa.query, true, false, {
+      pesquisaExplicita: planoAutoPesquisa.explicit,
+      querLinks: planoAutoPesquisa.explicit,
+      researchPlan: planoAutoPesquisa
+    });
+  }
+
   if (!ehPedidoLink) {
     const ultimoArquivoAudit = (ultimoArquivo?.texto && Saber.isCode(ultimoArquivo.texto))
       ? Revisor.revisarCodigoFiel(ultimoArquivo.texto) : "";
@@ -2970,21 +2981,10 @@ async function rotear(texto) {
     falar(msgCmd, "bot", "⌨️ comandos"); return;
   }
 
-  if (Mente.pergunta(texto) || parecePerguntaGeral(texto, tn)) {
-    if (Fatos.sobreVoce(texto)) {
-      ultimoTema = null; Mente.limparTema?.();
-      falar("Sou a BACH AI 🧠! Pode me perguntar diretamente o que deseja saber ou fazer.", "bot", "🧠 sobre mim");
-      return;
-    }
-    const tm = Mente.tema(texto) || tn;
-    if (tm && tm.length >= 2) {
-      const qEnriq = (/\b(alerta\s+(?:amarelo|laranja|vermelho|de\s+chuva|meteorologico|inmet|defesa\s+civil))\b/i.test(texto) && cidSalva && !tn.includes(sn(cidSalva)))
-        ? texto.replace(/[?!.]+$/, "") + " em " + cidSalva + " INMET" : texto;
-      return pesquisaProfunda(qEnriq, true, false, { pesquisaExplicita: true });
-    }
-    const respVaga = "Pode me explicar um pouquinho melhor o que você quer saber? 🤔";
-    NLUNeural.marcarFalha(texto); registrarErroPublico("vaga", texto, respVaga, "pergunta sem tema claro");
-    falar(respVaga); return;
+  if (Fatos.sobreVoce(texto)) {
+    ultimoTema = null; Mente.limparTema?.();
+    falar("Sou a BACH AI 🧠! Pode me perguntar diretamente o que deseja saber ou fazer.", "bot", "🧠 sobre mim");
+    return;
   }
 
   const memSem = RizikBrain.searchMemory ? RizikBrain.searchMemory(texto) : [];
@@ -2992,9 +2992,9 @@ async function rotear(texto) {
     falar("🧠 Lembrei de algo relacionado na minha memória:\n• " + memSem[0].texto, "bot", "🧠 memória semântica"); return;
   }
 
-  const dec = NLUNeural.decidir(texto, ctxConversa(tomInfo));
+  const dec = NLUNeural.decidir(texto, { ...ctxConversa(tomInfo), history: history.slice(0, -1) });
   if (dec) {
-    if (dec.pesquisar) return pesquisaProfunda(dec.pesquisar, true, false, { pesquisaExplicita: true });
+    if (dec.pesquisar) return pesquisaProfunda(dec.pesquisar, true, false, { pesquisaExplicita: Boolean(dec.researchPlan?.explicit), researchPlan: dec.researchPlan });
     if (dec.criarApp) {
       const appRes = SkillRouter.handle("/app " + dec.criarApp, { hasAI: false, history, mode: modoAtual, mood: tomInfo.mood, modoCriador });
       if (appRes) {
