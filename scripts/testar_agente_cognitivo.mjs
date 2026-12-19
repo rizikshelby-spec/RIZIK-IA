@@ -44,6 +44,37 @@ assert.equal(vehicleLaw.current,true);
 assert.equal(vehicleLaw.primarySources,true,"licenciamento e IPVA exigem fontes oficiais");
 assert.equal(vehicleLaw.minimumIndependentDomains,3);
 assert.equal(vehicleLaw.mustReadPages,true);
+assert.equal(vehicleLaw.freshnessWindowDays,180,"legislação e dados de veículos atuais usam janela editorial de até 180 dias");
+
+const currentPrices=AgenteCognitivo.plan("Pesquise preços atuais da Honda CG 160.");
+assert.equal(currentPrices.freshnessWindowDays,30,"preços voláteis exigem datas editoriais recentes");
+const recentDate=new Date(Date.now()-2*86400000).toISOString();
+const oldDate=new Date(Date.now()-60*86400000).toISOString();
+const datedSources=[
+  {url:"https://a.exemplo.com.br/preco",readStatus:"read",evidenceContributed:true,publishedAt:recentDate},
+  {url:"https://b.fabricante.org/preco",readStatus:"read",evidenceContributed:true,updatedAt:recentDate},
+  {url:"https://c.gov.br/preco",readStatus:"read",evidenceContributed:true,publishedAt:recentDate}
+];
+const freshAudit=AgenteCognitivo.assess({conf:"alta",fontes:datedSources},currentPrices);
+assert.equal(freshAudit.confidence,"alta");
+assert.equal(freshAudit.freshDateEvidenceCount,3);
+assert.equal(freshAudit.staleDateEvidenceCount,0);
+assert.equal(freshAudit.needsCaution,false);
+
+const staleSources=datedSources.map((source)=>({...source,publishedAt:oldDate,updatedAt:undefined}));
+const staleAudit=AgenteCognitivo.assess({conf:"alta",fontes:staleSources},currentPrices);
+assert.equal(staleAudit.confidence,"média","três fontes independentes antigas não autorizam confiança alta para preços atuais");
+assert.equal(staleAudit.freshDateEvidenceCount,0);
+assert.equal(staleAudit.staleDateEvidenceCount,3);
+assert.equal(staleAudit.needsCaution,true);
+assert.ok(staleAudit.warnings.some(item=>/fora da janela de 30 dias/.test(item)));
+
+const undatedAudit=AgenteCognitivo.assess({
+  conf:"alta",
+  fontes:datedSources.map(({publishedAt,updatedAt,...source})=>source)
+},currentPrices);
+assert.equal(undatedAudit.dateEvidenceCount,0);
+assert.equal(undatedAudit.needsCaution,true,"data de acesso não substitui data editorial");
 
 const comparison = AgenteCognitivo.plan("Compare Honda CG 160 e Yamaha Fazer 150.");
 assert.equal(comparison.compare, true);
