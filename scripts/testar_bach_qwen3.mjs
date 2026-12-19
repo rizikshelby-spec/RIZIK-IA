@@ -179,6 +179,19 @@ assert.equal(BACHQwen3.shouldUseHistory("Por que o céu é azul?", [{type:"user"
   assert.ok(priorTurns.every((m,i)=>i===0||m.role!==priorTurns[i-1].role),
     "o histórico deve preservar alternância entre usuário e assistente");
   assert.equal(coherentHistory.at(-1).content, "E como terminou?");
+  const manyTurns=[];
+  for(let i=1;i<=8;i++){
+    manyTurns.push({type:"user",text:"Turno antigo "+i+": decisão sobre módulo "+i+" do projeto BACH."});
+    manyTurns.push({type:"bot",text:"Resumo do turno "+i+": módulo "+i+" foi discutido."});
+  }
+  const longDialogue=BACHQwen3.makeMessages("E qual foi a última decisão?",{history:manyTurns});
+  const retained=longDialogue.slice(1,-1);
+  assert.equal(retained.length,6,"conversa longa deve manter no máximo três pares recentes");
+  assert.equal(retained[0].role,"user","conversa longa não pode iniciar com fala isolada do assistente");
+  assert.equal(retained.at(-1).role,"assistant","o par mais recente deve preservar a última resposta do assistente");
+  assert.ok(retained.some(m=>m.content.includes("Turno antigo 8")),"o contexto deve preservar o conteúdo mais recente");
+  assert.ok(!retained.some(m=>m.content.includes("Turno antigo 1")),"o contexto deve descartar turnos antigos quando atingir o limite");
+  assert.equal(longDialogue.at(-1).content,"E qual foi a última decisão?");
   assert.equal(completion.options.headers["X-Request-ID"].startsWith("bach-"), true);
 
   const route = readFileSync(new URL("../index.html", import.meta.url), "utf8");
