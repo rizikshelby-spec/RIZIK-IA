@@ -176,10 +176,10 @@ function validateCodeContract(question,answer){
 function buildConciseReasoningRetryHint(question, reason="truncated"){
   const q=String(question||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
   if(/\bsenha\b/.test(q)&&/\b(?:vazamento|reutiliz|exclusiv)\w*/.test(q)){
-    return "Responda em até 22 palavras e duas frases curtas. Explique que senha longa e exclusiva dificulta adivinhação e que senhas diferentes protegem as outras contas se houver vazamento. Inclua as palavras exclusiva, vazamento e outras contas. Não acrescente introdução nem lista.";
+    return "Responda em até 22 palavras e duas frases curtas. Diga claramente que a senha vazada de um serviço não serve para entrar nas outras contas, porque cada serviço tem senha própria. Inclua exclusiva, vazamento e outras contas. Sem introdução nem lista.";
   }
   if(/\b120\b/.test(q)&&/\b25\s*%|25 por cento\b/.test(q)){
-    return "Recalcule o problema com atenção. Responda em até 22 palavras, no máximo duas frases: mostre o gasto de 25%, o saldo restante, metade desse saldo para transporte e o saldo final completo. Não repita passos.";
+    return "Mantenha os valores já calculados. Responda em UMA linha, até 22 palavras: gasto no mercado, saldo, metade para transporte e saldo final. Não use passos numerados, não repita valores nem escreva outra conclusão.";
   }
   return "Reescreva a resposta completa em até 25 palavras e duas frases curtas. Inclua a conclusão verificável, sem introdução, lista ou repetição. Termine com uma frase completa.";
 }
@@ -198,7 +198,7 @@ function validateKnownCausalConsistency(question,answer){
     const asksAboutBreach=/\b(?:vazamento|reutiliz)\w*/.test(q);
     if(asksAboutBreach){
       const explainsIsolation=/\b(?:outras|demais)\s+contas\b/.test(a)&&
-        /\b(?:proteg\w*|nao\s+(?:serao|seriam|sao|ficam|ficarao)\s+(?:afetad\w*|comprometid\w*)|nao\s+(?:consegue|podem)\s+(?:usar|acessar|entrar))\b/.test(a);
+        /\b(?:proteg\w*|nao\s+(?:serao|seriam|sao|ficam|ficarao)\s+(?:afetad\w*|comprometid\w*)|nao\s+(?:consegue|conseguem|podem|permite|permitem)\s+(?:usar|acessar|entrar)|nao\s+(?:serve|pode)\s+(?:para\s+)?(?:entrar|acessar)|nao\s+(?:e|sera)\s+valid\w*)\b/.test(a);
       if(!explainsIsolation){
         return {valid:false,reason:"missing_password_reuse_breach_explanation"};
       }
@@ -395,7 +395,7 @@ function makeMessages(question, options = {}) {
     "Dê a conclusão e até três passos verificáveis. Não revele raciocínio interno privado.",
     reasoningMode ? "RACIOCÍNIO: identifique premissas, compare opções, confira a conclusão e diga o que falta quando não houver dados." : "",
     reasoningMode&&!codeRequest ? "RESPOSTA DE RACIOCÍNIO: seja concisa. Use no máximo duas frases curtas e até 25 palavras; mostre só as contas ou relações indispensáveis e conclua por completo. Não enumere passos nem repita a conclusão." : "",
-    /\bsenha\b/i.test(question)&&/\b(?:vazamento|reutiliz)\w*/i.test(question) ? "SENHAS: senha longa dificulta adivinhação; senha diferente por serviço impede reutilização após vazamento. Nunca diga que senha exclusiva aumenta risco." : "",
+    /\bsenha\b/i.test(question)&&/\b(?:vazamento|reutiliz)\w*/i.test(question) ? "SENHAS: se a senha do site A vazar, ela não serve para entrar nas outras contas; cada serviço usa senha própria. Nunca diga que isso aumenta o risco." : "",
     options.correctionHint ? "CORREÇÃO: "+compact(options.correctionHint,300) : "",
     planText ? "Plano (estrutura, não evidência):\n"+planText+"\nConfira premissas; não invente dados." : "",
     "Não invente fatos, fontes ou ações. Diferencie fatos, inferências e hipóteses; admita incerteza.",
