@@ -1,4 +1,5 @@
 import { strict as assert } from "node:assert";
+import {readFileSync} from "node:fs";
 import { BACHMemory } from "../memoria_contextual.js";
 const data=new Map(),storage={getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
 const thread=[
@@ -49,5 +50,12 @@ assert.match(persisted[0].summary,/Qwen3 experimental/);
 assert.doesNotMatch(JSON.stringify(persisted),/teste@example|11987654321|diagnóstico|medicamento/i);
 const recovered=BACHMemory.buildContext("Como ficou a decisão sobre Qwen3 e RAG?",null,{storage:historyOnlyStorage});
 assert.match(recovered,/Qwen3 experimental/,"o episódio deve ser recuperável em uma sessão posterior");
+
+
+const chatSource=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+assert.match(chatSource,/BACHMemory\.captureEpisodes\?\.\(RizikBrain, \{history\}\)/,
+ "o chat deve consolidar episódios imediatamente após cada resposta concluída");
+assert.match(chatSource,/BACHMemory\.buildContext\(texto, RizikBrain, \{history\}\)/,
+ "o cérebro conversacional deve receber memória persistente junto do histórico");
 
 console.log("BACHMemory: perfil, recuperação episódica, deduplicação e filtros aprovados.");
