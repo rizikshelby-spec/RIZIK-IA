@@ -181,9 +181,9 @@ try {
   try {
     qwenInference = await page.evaluate(async () => {
       const started = performance.now();
-      const { BACHQwen3 } = await import(new URL("./bach_qwen3.js?v=1", location.href).href);
+      const { BACHQwen3 } = await import(new URL("./bach_qwen3.js?v=4", location.href).href);
       const result = await BACHQwen3.respond(
-        "Em português brasileiro, explique em uma frase para que serve a BACH AI.",
+        "Explique a fotossíntese das plantas em português brasileiro, usando a base de conhecimento local quando houver evidência relevante.",
         {
           history: [
             { type: "user", text: "Este é o histórico local de teste da BACH." },
@@ -197,12 +197,17 @@ try {
         status: result?.text ? "inference_completed" : "no_response",
       mode: location.origin === "https://rizikshelby-spec.github.io" ? "live" : "preview_mock",
         origin: result?.origin || null,
+        knowledgeUsed: result?.knowledgeUsed === true,
+        sources: (Array.isArray(result?.sources) ? result.sources : []).slice(0, 3).map(source => ({ id: source.id, title: source.title, path: source.path })),
         answer: String(result?.text || "").slice(0, 500),
         durationMs: Math.round(performance.now() - started)
       };
     });
     if (qwenInference.status !== "inference_completed" || !qwenInference.answer || !String(qwenInference.origin).includes("Qwen3")) {
-      failures.push("A chamada real ao Qwen3 pela origem pública da BACH não retornou uma resposta identificada: " + JSON.stringify(qwenInference));
+      failures.push("A chamada ao Qwen3 pela origem do site não retornou uma resposta identificada: " + JSON.stringify(qwenInference));
+    }
+    if (!qwenInference.knowledgeUsed || !qwenInference.sources?.length) {
+      failures.push("O Qwen3 respondeu, mas a consulta pública de fotossíntese não recuperou nenhum trecho da base local RAG: " + JSON.stringify(qwenInference));
     }
   } catch (error) {
     qwenInference = { status: "FAIL", error: error.message };
