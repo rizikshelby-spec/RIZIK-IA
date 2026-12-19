@@ -84,7 +84,7 @@ const cases = [
   {
     id: "reasoning-budget-model-only",
     category: "raciocinio",
-    prompt: "TESTE_RACIOCINIO_ORCAMENTO: Uma pessoa tem R$ 120. Gasta 25% no mercado e depois gasta metade do dinheiro que sobrou com transporte. Quanto dinheiro resta? Explique as contas principais.",
+    prompt: "TESTE_RACIOCINIO_ORCAMENTO: Em até duas frases curtas e 25 palavras, uma pessoa tem R$ 120, gasta 25% no mercado e depois metade do saldo com transporte. Quanto resta? Mostre só as duas contas e o saldo final.",
     requires_reasoning: true,
     model_only: true,
     required_terms: ["30", "90", "45"],
@@ -93,7 +93,7 @@ const cases = [
   {
     id: "reasoning-password-model-only",
     category: "raciocinio_causal",
-    prompt: "TESTE_RACIOCINIO_SENHA: Explique por que uma senha longa e exclusiva é mais segura do que reutilizar a mesma senha e o efeito do vazamento de dados.",
+    prompt: "TESTE_RACIOCINIO_SENHA: Explique em até duas frases curtas e 25 palavras por que uma senha longa e exclusiva é mais segura e como o vazamento afeta outras contas.",
     requires_reasoning: true,
     model_only: true,
     required_terms: ["exclusiva", "vazamento", "outras contas"],
@@ -149,14 +149,14 @@ const fetchMock = async (url, init = {}) => {
       answer = "No mercado gastou R$ 30 e sobraram R$ 90. Metade de R$ 90 é R$ 45. Conclusão: a pessoa ainda";
       finishReason = "length";
     }else{
-      answer = "Gastou R$ 30 no mercado, restaram R$ 90 e gastou R$ 45 em transporte. Portanto, ainda tem R$ 45.";
+      answer = "25% de R$ 120 = R$ 30; restam R$ 90. Metade de R$ 90 = R$ 45; saldo final: R$ 45.";
     }
   } else if (prompt.includes("TESTE_RACIOCINIO_SENHA")) {
     passwordBaselineCount++;
     if(passwordBaselineCount===1){
       answer = "Uma senha longa e exclusiva é mais segura porque dificulta a recuperação, aumentando a chance de atingir a senha. Quando um serviço sofre vazamento, o sistema revela a senha, permitindo a pessoa que atingiu a senha.";
     }else{
-      answer = "Uma senha longa e exclusiva é mais difícil de adivinhar. Se houver um vazamento em um serviço, as outras contas continuam protegidas porque cada serviço usa uma senha diferente.";
+      answer = "Senha longa e exclusiva dificulta adivinhação. Se houver vazamento, senhas diferentes mantêm as outras contas protegidas.";
     }
   } else if (prompt.includes("TESTE_CONTRATO_REDUCE")) {
     answer = "function somarPares(arr) { if (!Array.isArray(arr)) return 0; let total = 0; for (const n of arr) if (n % 2 === 0) total += n; return total; }";
@@ -237,7 +237,7 @@ const reasoning=report.results.find(item=>item.id==="reasoning-budget-model-only
 assert.equal(reasoning.model_only,true);
 assert.equal(reasoning.structured_reasoning,true);
 assert.match(reasoning.answer,/R\$ 45/);
-assert.match(reasoning.answer,/Portanto, ainda tem R\$ 45\./,
+assert.match(reasoning.answer,/saldo final: R\$ 45\./,
   "uma resposta que foi truncada deve ser substituída por uma conclusão completa");
 assert.equal(reasoning.truncated,false);
 assert.equal(reasoning.finish_reason,"stop");
