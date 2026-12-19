@@ -219,10 +219,10 @@ try {
     "As orientações incluem cuidados sazonais, observação da luminosidade, proteção contra geadas e manutenção de vasos.",
     "Há recomendações sobre reaproveitamento de resíduos vegetais, controle de pragas e distribuição de plantas em espaços externos.",
     "O material termina com um calendário anual de tarefas para jardins residenciais, hortas comunitárias e áreas verdes."
-  ].join("\\n");
+  ].join("\n");
   globalThis.fetch = async () => new Response(unrelatedText, { status: 200, headers: { "content-type": "text/plain" } });
   const unrelatedPage = await Saber.readPage({ url: "https://example.com/jardinagem", titulo: "Jardinagem" }, new Set(["bateria", "autonomia"]), false);
-  assert.equal(unrelatedPage.ok, true);
+  assert.equal(unrelatedPage.ok, true, "a página deve abrir mesmo sem evidência relevante: "+JSON.stringify(unrelatedPage));
   assert.equal(unrelatedPage.status, "read");
   assert.equal(unrelatedPage.evidenceContributed, false, "página aberta sem trecho relevante não conta como evidência");
 
