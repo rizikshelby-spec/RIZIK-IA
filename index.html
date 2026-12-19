@@ -497,7 +497,12 @@ function obterSinteseEvidenciaSeguida(texto){
   if(!saved?.formatted||Date.now()-saved.at>20*60*1000)return null;
   try{
     const plan=AgenteCognitivo.plan(texto,{history});
-    if(plan?.referenceResolved!==true)return null;
+    if(plan?.referenceResolved!==true||!plan.referenceTopic||!saved.query)return null;
+    const normalize=value=>String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase();
+    const base=new Set(normalize(saved.query).match(/[a-z0-9]{3,}/g)||[]);
+    const reference=new Set(normalize(plan.referenceTopic).match(/[a-z0-9]{3,}/g)||[]);
+    let shared=0;for(const token of reference)if(base.has(token))shared++;
+    if(!reference.size||shared/Math.min(base.size||1,reference.size)<0.35)return null;
     return {
       topic:saved.topic,
       formatted:String(saved.formatted).slice(0,6500),
@@ -1897,6 +1902,7 @@ function definirModoAdulto(ativo) {
 
 async function pesquisaProfunda(q, fundo = true, salvarArquivo = false, optsExtra = {}) {
   ultimaSinteseEvidencias=null;
+  const queryOriginal=String(q||"").trim();
   const planoCognitivo = AgenteCognitivo.plan(q, { history });
   q = planoCognitivo.query || q;
   const temas = planoCognitivo.facets?.length > 1 ? planoCognitivo.facets : dividirTemas(q);
@@ -1939,6 +1945,7 @@ async function pesquisaProfunda(q, fundo = true, salvarArquivo = false, optsExtr
     if(r.sintese?.groups?.length){
       ultimaSinteseEvidencias={
         topic:temaLimpo,
+        query:queryOriginal,
         formatted:String(r.sintese.formatted||"").slice(0,6500),
         groups:r.sintese.groups,
         summary:{
