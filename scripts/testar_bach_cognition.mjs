@@ -1,6 +1,38 @@
 import { strict as assert } from "node:assert";
 import { BACHCognition } from "../bach_cognition.js";
 
+const evidence={
+ passages:[
+  {id:"E1",text:"O aparelho tem bateria de 5.000 mAh.",title:"Ficha A",domain:"fabricante-a.com",url:"https://fabricante-a.com/ficha"},
+  {id:"E2",text:"O aparelho tem bateria de 5.200 mAh.",title:"Ficha B",domain:"fabricante-b.org",url:"https://fabricante-b.org/ficha"}
+ ],
+ agreements:[],
+ contradictions:[{evidence:["E1","E2"],kind:"numeric_value_mismatch",valueA:"5.000 mAh",valueB:"5.200 mAh",reason:"valores divergentes"}],
+ singleSource:[]
+};
+const researchPrompt=BACHCognition.buildPrompt("Qual é a capacidade da bateria?",[],[], "", "", evidence);
+assert.match(researchPrompt,/\[E1\] TRECHO LITERAL/);
+assert.match(researchPrompt,/\[E2\] TRECHO LITERAL/);
+assert.match(researchPrompt,/Conflitos detectados entre fontes/);
+assert.match(researchPrompt,/não escolha um lado/i);
+assert.match(researchPrompt,/5.000 mAh/);
+assert.match(researchPrompt,/5.200 mAh/);
+
+const validDraft=BACHCognition.validateEvidenceCitations(
+ "As fontes divergem sobre a capacidade. [E1] A primeira informa 5.000 mAh. [E1] A segunda informa 5.200 mAh. [E2]",
+ evidence
+);
+assert.equal(validDraft.valid,true);
+assert.equal(validDraft.citationCount,2);
+assert.equal(BACHCognition.validateEvidenceCitations("A capacidade é de 5.000 mAh.",evidence).reason,"missing_citations");
+assert.equal(BACHCognition.validateEvidenceCitations("A capacidade é de 5.000 mAh. [E9]",evidence).reason,"unknown_citations");
+assert.equal(BACHCognition.validateEvidenceCitations(
+ "A capacidade é de 5.000 mAh. [E1] A segunda informa 5.200 mAh. [E2]",evidence
+).reason,"unacknowledged_contradictions");
+assert.equal(BACHCognition.validateEvidenceCitations(
+ "A capacidade é de 5.000 mAh. [E1] Outra informação importante sem citação que passa de cinquenta e cinco caracteres e deve ser rejeitada.",evidence
+).reason,"uncited_factual_segments");
+
 const memory="Episódio: decidimos manter o motor próprio da BACH.";
 const prompt=BACHCognition.buildPrompt("O que é fotossíntese?",[
  {text:"Plantas usam luz para produzir energia química.",source:{title:"Biologia",author:"Autoria",license:"CC-BY-4.0",path:"bio.txt",id:"S1",chunk:0}}
