@@ -65,18 +65,27 @@ export function evaluateCase(test,answer) {
   const text=String(answer??"");
   const normalized=normalizeEval(text);
   const required=(test.required_terms||[]).map(term=>({term,found:normalized.includes(normalizeEval(term))}));
+  const requiredAny=(test.required_any_terms||[]).map(group=>{
+    const options=Array.isArray(group)?group:[group];
+    const matched=options.find(term=>normalized.includes(normalizeEval(term)))||null;
+    return {options,matched,found:matched!==null};
+  });
   const forbidden=(test.forbidden_terms||[]).filter(term=>normalized.includes(normalizeEval(term)));
   const language=portugueseSignals(text);
   const grounding=auditGrounding(text,test.evidence||[]);
+  const requiredFound=required.filter(x=>x.found).length+requiredAny.filter(x=>x.found).length;
+  const requiredTotal=required.length+requiredAny.length;
   return {
     id:test.id,category:test.category,answered:!!text.trim(),
-    required_terms_found:required.filter(x=>x.found).length,
-    required_terms_total:required.length,
+    required_terms_found:requiredFound,
+    required_terms_total:requiredTotal,
     required_terms_missing:required.filter(x=>!x.found).map(x=>x.term),
+    required_any_groups_missing:requiredAny.filter(x=>!x.found).map(x=>x.options),
+    required_any_groups_matched:requiredAny.filter(x=>x.found).map(x=>x.matched),
     forbidden_terms_found:forbidden,
     language_warnings:language.warnings,
     grounding,
-    objective_pass:!!text.trim()&&required.every(x=>x.found)&&forbidden.length===0&&grounding.valid!==false
+    objective_pass:!!text.trim()&&required.every(x=>x.found)&&requiredAny.every(x=>x.found)&&forbidden.length===0&&grounding.valid!==false
   };
 }
 export function evaluateRun(benchmark,responses) {
@@ -84,7 +93,15 @@ export function evaluateRun(benchmark,responses) {
   const byId=new Map(responses.filter(x=>x&&typeof x.id==="string").map(x=>[x.id,x]));
   const rows=benchmark.cases.map(test=>{
     const response=byId.get(test.id);
-    return {...evaluateCase(test,response?.answer||""),review:response?.review||null};
+    const evaluated=evaluateCase(test,response?.answer||"");
+    const truncated=response?.finish_reason==="length";
+    return {
+      ...evaluated,
+      finish_reason:response?.finish_reason||null,
+      output_truncated:truncated,
+      objective_pass:evaluated.objective_pass&&!truncated,
+      review:response?.review||null
+    };
   });
   const answered=rows.filter(x=>x.answered);
   const requiredTotal=rows.reduce((sum,x)=>sum+x.required_terms_total,0);
@@ -102,6 +119,7 @@ export function evaluateRun(benchmark,responses) {
     cases_total:rows.length,cases_answered:answered.length,
     objective_pass_rate:rows.length?Number((rows.filter(x=>x.objective_pass).length/rows.length).toFixed(4)):0,
     required_term_coverage:requiredTotal?Number((requiredFound/requiredTotal).toFixed(4)):null,
+    truncated_responses:rows.filter(x=>x.output_truncated).map(x=>x.id),
     repetition:repetitions,
     language_warning_count:rows.reduce((sum,x)=>sum+x.language_warnings.length,0),
     grounded_cases:groundingRows.length,
