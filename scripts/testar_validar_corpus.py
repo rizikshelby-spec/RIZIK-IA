@@ -79,6 +79,30 @@ class Tests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"families"):
                 validate_conversation_corpus(d,m)
 
+    def test_synthetic_source_flag_cannot_be_relabelled_as_human_authored(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);s=src();s["synthetic"]=True
+            p=root/"fontes.json"
+            p.write_text(json.dumps({"schema_version":1,"sources":[s]}),encoding="utf-8")
+            from validar_corpus import read_manifest
+            with self.assertRaisesRegex(ValueError,"conteúdo gerado/sintético"):
+                read_manifest(p)
+
+    def test_model_generated_conversation_flag_blocks_training_and_audit(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);d=root/"conversas.jsonl";m=root/"fontes.json"
+            rows=[{"user":f"Q{i}","assistant":f"A{i}","source_id":"S1",
+                   "category":"geral" if i%2==0 else "programacao","families":family(i)}
+                  for i in range(10)]
+            rows[0]["generated_by_model"]=True
+            d.write_text("\n".join(json.dumps(x) for x in rows),encoding="utf-8")
+            m.write_text(json.dumps({"schema_version":1,"sources":[src()]}),encoding="utf-8")
+            audit=audit_conversation_corpus(d,m)
+            self.assertFalse(audit["training_authorized"])
+            self.assertTrue(any("generated_by_model" in item for item in audit["training_blockers"]))
+            with self.assertRaisesRegex(ValueError,"generated_by_model"):
+                validate_conversation_corpus(d,m)
+
     def test_ai_generated_original_is_blocked_and_never_authorized(self):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td);s=src()

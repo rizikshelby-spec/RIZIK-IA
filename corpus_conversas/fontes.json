@@ -12,7 +12,7 @@
       "commercial_use_allowed": false,
       "legal_reviewed": false,
       "review_note": "BLOQUEADO PARA TREINAMENTO: lote produzido por IA nesta sessão. Preservado apenas como registro histórico de desenvolvimento; não usar em pré-treinamento, SFT, embeddings, RAG ou avaliação independente. Exige substituição por material humano original ou licenciado e revisão documentada.",
-      "permission_reference": "Solicitação do proprietário do projeto para criar dados originais de treinamento da BACH nesta conversa."
+      "permission_reference": "Referência histórica da conversa em que este conteúdo foi gerado; não constitui licença, cessão de direitos nem autorização de treinamento."
     }
   ]
 }
