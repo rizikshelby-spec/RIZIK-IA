@@ -37,12 +37,20 @@ assert.ok(messages.some(item => item.content.includes("[K1]")),
 
 const benchmark = {
   title: "Teste isolado do executor",
-  cases: [{
-    id: "answer-check",
-    category: "portugues",
-    prompt: "Responda com a palavra resposta curta.",
-    required_terms: ["resposta", "curta"]
-  }]
+  cases: [
+    {
+      id: "answer-check",
+      category: "portugues",
+      prompt: "Responda com a palavra resposta curta.",
+      required_terms: ["resposta", "curta"]
+    },
+    {
+      id: "code-check",
+      category: "programacao",
+      prompt: "Escreva uma função JavaScript somarPares.",
+      required_terms: ["somarPares"]
+    }
+  ]
 };
 const requests = [];
 const fetchMock = async (url, init = {}) => {
@@ -54,9 +62,15 @@ const fetchMock = async (url, init = {}) => {
   }
   const body = JSON.parse(init.body);
   requests.push({ url, headers: init.headers, body });
+  const isCode = body.messages.at(-1).content.includes("somarPares");
   return new Response(JSON.stringify({
-    choices: [{ message: { content: "Resposta curta e direta." }, finish_reason: "stop" }],
-    usage: { prompt_tokens: 42, completion_tokens: 5, total_tokens: 47 }
+    choices: [{
+      message: { content: isCode
+        ? "function somarPares(valores) { if (!Array.isArray(valores)) return 0; return valores.filter(n => Number.isInteger(n) && n % 2 === 0).reduce((sum, n) => sum + n, 0); }"
+        : "Resposta curta e direta." },
+      finish_reason: "stop"
+    }],
+    usage: { prompt_tokens: 42, completion_tokens: 24, total_tokens: 66 }
   }), { status: 200, headers: { "Content-Type": "application/json" } });
 };
 const report = await runQwen3Baseline({
@@ -70,12 +84,15 @@ const report = await runQwen3Baseline({
   outputPath: null,
   now: () => "2026-12-19T00:00:00.000Z"
 });
-assert.equal(requests.length, 1);
+assert.equal(requests.length, 2);
 assert.equal(requests[0].headers.Origin, "https://bach.test");
 assert.ok(requests[0].headers["X-Request-ID"].startsWith("bach-base-"));
 assert.equal(requests[0].body.max_tokens, 112);
+assert.equal(requests[1].body.max_tokens, 128,
+  "o executor remoto deve usar 128 tokens em pedidos de código");
 assert.equal(requests[0].body.chat_template_kwargs.enable_thinking, false);
-assert.equal(report.cases_answered, 1);
+assert.equal(report.cases_answered, 2);
 assert.equal(report.objective_pass_rate, 1);
+assert.equal(report.truncated_responses.length, 0);
 assert.equal(report.model_runtime.model_id, "Qwen3-0.6B-Q4_K_M");
 console.log("Baseline Qwen3: histórico, evidências, origem, parâmetros e avaliação objetiva aprovados.");
