@@ -22,7 +22,7 @@ const projectBenchmark = JSON.parse(fs.readFileSync(
 ));
 const longCase = projectBenchmark.cases.find(item => item.id === "long-context-project");
 assert.ok(longCase, "benchmark deve incluir caso de continuidade longa");
-assert.ok(longCase.prompt.trim().split(/\\s+/).length <= 8,
+assert.ok(longCase.prompt.trim().split(/\s+/).length <= 8,
   "o caso de follow-up deve passar pelo roteador de continuidade do Qwen3");
 const longMessages = buildBaselineMessages(longCase);
 assert.ok(longMessages.some(item => item.content.includes("Qwen3 ficará como cérebro principal")),
