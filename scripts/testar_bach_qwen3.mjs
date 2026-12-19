@@ -271,6 +271,38 @@ assert.equal(BACHQwen3.shouldUseHistory("Por que o céu é azul?", [{type:"user"
   assert.ok(autoRagPayload.messages.some(m=>m.content.includes("TRECHOS RECUPERADOS DA BASE LOCAL BACH")&&m.content.includes("fotossíntese")),
     "o trecho realmente recuperado do índice deve ser encaminhado ao Qwen3");
 
+  const continuationCalls=[];
+  globalThis.fetch=async(url,options={})=>{
+    if(String(url).endsWith("/health")){
+      return new Response(JSON.stringify({ready:true,provider:"qwen3",generation_enabled:true}),
+        {status:200,headers:{"Content-Type":"application/json"}});
+    }
+    const payload=JSON.parse(options.body);
+    continuationCalls.push({headers:options.headers,payload});
+    if(continuationCalls.length===1){
+      return new Response(JSON.stringify({
+        choices:[{message:{content:"function somarPares(valores) {"},finish_reason:"length"}]
+      }),{status:200,headers:{"Content-Type":"application/json"}});
+    }
+    return new Response(JSON.stringify({
+      choices:[{message:{content:" if (!Array.isArray(valores)) return 0; return valores.filter(n => Number.isInteger(n) && n % 2 === 0).reduce((sum, n) => sum + n, 0); }"},finish_reason:"stop"}]
+    }),{status:200,headers:{"Content-Type":"application/json"}});
+  };
+  const completedCode=await BACHQwen3.respond(
+    "Escreva uma função JavaScript somarPares que some os números pares sem alterar o array.",
+    {knowledgeSearch:false}
+  );
+  assert.equal(continuationCalls.length,2,"código interrompido deve disparar uma continuação limitada");
+  assert.equal(continuationCalls[0].payload.max_tokens,128,"tarefas de programação devem usar o orçamento máximo do gateway");
+  assert.match(continuationCalls[1].headers["X-Request-ID"],/-cont1$/);
+  assert.ok(continuationCalls[1].payload.messages.some(m=>m.role==="assistant"&&m.content.includes("function somarPares")),
+    "a continuação deve receber o código parcial anterior como contexto");
+  assert.match(completedCode.text,/function somarPares/);
+  assert.match(completedCode.text,/reduce\(/);
+  assert.equal(completedCode.finishReason,"stop");
+  assert.equal(completedCode.continuations,1);
+  assert.equal(completedCode.incomplete,false);
+
   globalThis.fetch = async () => {
     throw new TypeError("Failed to fetch (simulated CORS/network rejection)");
   };
