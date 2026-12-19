@@ -512,5 +512,6 @@ function handle(raw, ctx = {}) {
 
 export const SabedoriaUniversal = {
   handle,
+  detectarListaTemas: raw => tratarMultiTemas(raw, norm(raw)),
   corrigirTextoComum
 };
