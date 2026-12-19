@@ -5,8 +5,11 @@ import argparse, hashlib, json, sys
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
- sys.path.insert(0,str(ROOT))
+if not (ROOT/"motor_generativo.py").is_file():
+ ROOT=Path.cwd()
+if not (ROOT/"motor_generativo.py").is_file():
+ raise FileNotFoundError(f"Raiz do repositório sem motor_generativo.py: cwd={Path.cwd()} script={Path(__file__).resolve()}")
+sys.path.insert(0,str(ROOT))
 
 import numpy as np
 import torch
