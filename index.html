@@ -436,7 +436,7 @@ const [
   mBrain, mSaber, mProg, mArq, mMente, mFatos,
   mConv, mDic, mHist, mBase, mReg, mLLM, mAv,
   mAuto, mRev, mEd, mErros, mVoz, mExec, mNeural, mNLU, mFusao, mUniv,
-  mDST, mRes, mConst, mReparo, mRac, mEvol, mMidia, mAgente, mCogn, mMem, mPerc, mQwen
+  mDST, mRes, mConst, mReparo, mRac, mEvol, mMidia, mAgente, mCogn, mMem, mPerc, mQwen, mInt
 ] = await Promise.all([
   loadMod("brain.js", "./brain.js?v=78"),
   loadMod("saber.js", "./saber.js?v=86"),
@@ -472,7 +472,8 @@ const [
   loadMod("bach_cognition.js", "./bach_cognition.js?v=13", false),
   loadMod("memoria_contextual.js", "./memoria_contextual.js?v=3", false),
   loadMod("bach_percepcao.js", "./bach_percepcao.js?v=2", true),
-  loadMod("bach_qwen3.js", "./bach_qwen3.js?v=2", true)
+  loadMod("bach_qwen3.js", "./bach_qwen3.js?v=3", true),
+  loadMod("intelligence.js", "./intelligence.js?v=4", true)
 ]);
 
 const RizikBrain = mBrain.RizikBrain || { think: () => ({ handled: false }), learn: () => {}, remember: () => {}, recall: () => null, logTopic: () => {}, getRecentTopics: () => [], getProfile: () => ({}), getStats: () => ({ examples: 0, synonyms: 0, facts: 0, notes: 0 }), searchMemory: () => [], updateTone: () => ({ mood: "neutro", score: 0 }), getMood: () => ({ mood: "neutro", score: 0, humorAllowed: false }), getSessionState: () => ({}), updateSessionState: () => ({}), resetSessionState: () => {} };
@@ -481,6 +482,7 @@ const Prog = mProg.Prog || { humor: () => null, responder: () => null, desconhec
 const Arquivos = mArq.Arquivos || { comando: () => null, salvar: a => ({ nome: a.nome || "arquivo", pasta: a.pasta || "Textos" }), lerMidia: async () => { throw new Error("arquivos.js indisponível"); }, buscarRAG: () => [], obterTextoCompleto: () => null, total: () => 0 };
 const BACHPercepcao = mPerc.BACHPercepcao || { transcrever: async()=>{throw new Error("Transcrição local indisponível neste navegador.");}, descreverImagem: async()=>{throw new Error("Visão local indisponível neste navegador.");} };
 const BACHQwen3 = mQwen.BACHQwen3 || { respond: async()=>null };
+const Intelligence = mInt.Intelligence || { handle: () => null, calculate: () => { throw new Error("Motor matemático indisponível."); } };
 const Mente = mMente.Mente || { jogando: () => false, responder: () => null, setTexto: () => {}, setMidia: () => {}, pasta: p => p, pergunta: () => false, tema: () => "", lembrarTema: () => {}, limparTema: () => {}, stats: () => ({}) };
 const Fatos = mFatos.Fatos || { responder: () => null, sobreMim: () => null, sobreVoce: () => false, enumerar: () => null, resumir: () => null, total: 0 };
 const Conversa = mConv.Conversa || { responder: () => null };
@@ -2887,6 +2889,14 @@ async function rotear(texto) {
     if (listaTemas.ultimoTema === "") { ultimoTema = null; Mente.limparTema?.(); }
     NLUNeural.registrarSucessoAposFalha(texto, "conversa_geral");
     falar(listaTemas.texto, "bot", listaTemas.origem || "🧠 diálogo aberto");
+    return;
+  }
+
+  // Cálculos aritméticos reconhecidos são resolvidos localmente por parser seguro, sem eval() ou rede.
+  const resultadoMatematico = Intelligence.handle(texto);
+  if (resultadoMatematico) {
+    NLUNeural.registrarSucessoAposFalha(texto, "conversa_geral");
+    falar(resultadoMatematico, "bot", "🧮 cálculo local verificado");
     return;
   }
 
