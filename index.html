@@ -436,7 +436,7 @@ const [
   mBrain, mSaber, mProg, mArq, mMente, mFatos,
   mConv, mDic, mHist, mBase, mReg, mLLM, mAv,
   mAuto, mRev, mEd, mErros, mVoz, mExec, mNeural, mNLU, mFusao, mUniv,
-  mDST, mRes, mConst, mReparo, mRac, mEvol, mMidia, mAgente, mCogn, mMem, mPerc
+  mDST, mRes, mConst, mReparo, mRac, mEvol, mMidia, mAgente, mCogn, mMem, mPerc, mQwen
 ] = await Promise.all([
   loadMod("brain.js", "./brain.js?v=78"),
   loadMod("saber.js", "./saber.js?v=85"),
@@ -471,7 +471,8 @@ const [
   loadMod("agente_cognitivo.js", "./agente_cognitivo.js?v=2", false),
   loadMod("bach_cognition.js", "./bach_cognition.js?v=13", false),
   loadMod("memoria_contextual.js", "./memoria_contextual.js?v=2", false),
-  loadMod("bach_percepcao.js", "./bach_percepcao.js?v=2", true)
+  loadMod("bach_percepcao.js", "./bach_percepcao.js?v=2", true),
+  loadMod("bach_qwen3.js", "./bach_qwen3.js?v=1", true)
 ]);
 
 const RizikBrain = mBrain.RizikBrain || { think: () => ({ handled: false }), learn: () => {}, remember: () => {}, recall: () => null, logTopic: () => {}, getRecentTopics: () => [], getProfile: () => ({}), getStats: () => ({ examples: 0, synonyms: 0, facts: 0, notes: 0 }), searchMemory: () => [], updateTone: () => ({ mood: "neutro", score: 0 }), getMood: () => ({ mood: "neutro", score: 0, humorAllowed: false }), getSessionState: () => ({}), updateSessionState: () => ({}), resetSessionState: () => {} };
@@ -479,6 +480,7 @@ const Saber = mSaber.Saber || { urlsEm: () => [], isCode: () => false, lerTexto:
 const Prog = mProg.Prog || { humor: () => null, responder: () => null, desconhecido: () => "Não entendi isso." };
 const Arquivos = mArq.Arquivos || { comando: () => null, salvar: a => ({ nome: a.nome || "arquivo", pasta: a.pasta || "Textos" }), lerMidia: async () => { throw new Error("arquivos.js indisponível"); }, buscarRAG: () => [], obterTextoCompleto: () => null, total: () => 0 };
 const BACHPercepcao = mPerc.BACHPercepcao || { transcrever: async()=>{throw new Error("Transcrição local indisponível neste navegador.");}, descreverImagem: async()=>{throw new Error("Visão local indisponível neste navegador.");} };
+const BACHQwen3 = mQwen.BACHQwen3 || { respond: async()=>null };
 const Mente = mMente.Mente || { jogando: () => false, responder: () => null, setTexto: () => {}, setMidia: () => {}, pasta: p => p, pergunta: () => false, tema: () => "", lembrarTema: () => {}, limparTema: () => {}, stats: () => ({}) };
 const Fatos = mFatos.Fatos || { responder: () => null, sobreMim: () => null, sobreVoce: () => false, enumerar: () => null, resumir: () => null, total: 0 };
 const Conversa = mConv.Conversa || { responder: () => null };
@@ -3028,6 +3030,23 @@ async function rotear(texto) {
       falar(esclarecimento, "bot", "🧭 diálogo contextual");
       return;
     }
+  }
+
+  // Qwen3 é o cérebro conversacional primário; o modelo próprio aprovado permanece como alternativa.
+  try {
+    const respostaQwen = await BACHQwen3.respond(texto, {
+      history,
+      memory: BACHMemory.buildContext(texto, RizikBrain),
+      mediaContext: [ultimaMidiaInfo?.resumo || "", ultimoArquivo?.texto || ""].filter(Boolean).join("\n\n"),
+      maxNewTokens: 96
+    });
+    if (respostaQwen?.text) {
+      NLUNeural.registrarSucessoAposFalha(texto, "conversa_geral");
+      falar(respostaQwen.text, "bot", respostaQwen.origin || "🧠 BACH • Qwen3");
+      return;
+    }
+  } catch (erroQwen) {
+    console.warn("Qwen3 indisponível; tentando modelo próprio da BACH:", erroQwen);
   }
 
   // Última etapa generativa: só responde se houver checkpoint próprio realmente carregado.
