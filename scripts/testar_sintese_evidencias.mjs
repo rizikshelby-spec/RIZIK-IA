@@ -42,6 +42,8 @@ const negative={
  url:"https://manual-b.example.org/device",
  readStatus:"read",evidenceContributed:true
 };
+assert.deepEqual(EvidenceSynthesis.booleanClaim(positive.text),{key:"suporte:carregamento sem fio",polarity:"positive"});
+assert.deepEqual(EvidenceSynthesis.booleanClaim(negative.text),{key:"suporte:carregamento sem fio",polarity:"negative"});
 const opposite=EvidenceSynthesis.synthesize([positive,negative]);
 assert.equal(opposite.contradictions.length,1);
 assert.equal(opposite.contradictions[0].kind,"opposite_assertions");
