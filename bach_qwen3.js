@@ -94,7 +94,10 @@ function historyFactsForQuestion(question,history=[]){
       }
     }
   }
-  if(!entities.length&&selected.size===0)normalized.slice(-4).forEach(item=>selected.add(item.index));
+  if(!entities.length&&selected.size===0){
+    if(!asksStatus)return "";
+    normalized.slice(-4).forEach(item=>selected.add(item.index));
+  }
   const facts=normalized.filter(item=>selected.has(item.index)).slice(-6)
     .map(item=>"- "+(item.type==="user"?"Usuário: ":"BACH: ")+item.text);
   return facts.length?facts.join("\n").slice(0,760):"";
