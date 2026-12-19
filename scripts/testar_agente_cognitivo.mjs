@@ -37,6 +37,18 @@ assert.equal(multi.retrieval, "web+memory");
 assert.equal(multi.responseShape, "comparison");
 assert.ok(multi.requiredEvidence.includes("primary_or_official_sources"));
 assert.ok(multi.requiredEvidence.includes("read_pages_not_only_search_snippets"));
+assert.equal(multi.minimumIndependentDomains, 3, "lei/IPVA e consulta atual exigem três domínios independentes");
+assert.equal(multi.requiresCrossCheck, true);
+const insufficientCurrent = AgenteCognitivo.assess({
+  conf: "alta",
+  fontes: [
+    { url: "https://manual.exemplo.com.br/guia", readStatus: "read", evidenceContributed: true },
+    { url: "https://docs.fabricante.org/manual", readStatus: "read", evidenceContributed: true }
+  ]
+}, multi);
+assert.equal(insufficientCurrent.confidence, "baixa", "duas fontes não bastam para uma consulta atual e legal");
+assert.equal(insufficientCurrent.minimumIndependentDomains, 3);
+assert.equal(insufficientCurrent.needsCaution, true);
 
 const comparison = AgenteCognitivo.plan("Compare Honda CG 160 e Yamaha Fazer 150.");
 assert.equal(comparison.compare, true);
