@@ -13,6 +13,7 @@ data.documents.push({
 });
 data.document_count=3;
 data.document_frequency.plantas=2;
+assert.equal(BACHKnowledge.normalizeTerm("fotossíntese"),"fotossintese","correspondência lexical precisa ignorar acentuação");
 const vectors=data.documents.map(d=>BACHKnowledge.queryVector(d.text,{...data,vector_document_frequency:{}}));
 data.documents.forEach((d,i)=>d.vector=Object.fromEntries(vectors[i]));
 const result=BACHKnowledge.searchIndex(data,"fotossintese plantas",{limit:2});
