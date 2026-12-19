@@ -7,7 +7,7 @@
     {
       "id": "long-context-project",
       "category": "continuidade_longa",
-      "prompt": "Qual decisão definimos para o cérebro da BACH e qual é o estado da HARUNEXA?",
+      "prompt": "E a situação da BACH e da HARUNEXA?",
       "history": [
         {
           "type": "user",
