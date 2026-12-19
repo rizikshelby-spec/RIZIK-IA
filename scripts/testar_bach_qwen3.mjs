@@ -1,0 +1,67 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+globalThis.BACH_QWEN3_CONFIG = {
+  apiBaseUrl: "https://qwen3-test.invalid",
+  allowTestOrigin: true
+};
+
+const { BACHQwen3 } = await import("../bach_qwen3.js");
+const realFetch = globalThis.fetch;
+const calls = [];
+
+try {
+  globalThis.fetch = async (url, options = {}) => {
+    calls.push({ url: String(url), options });
+    if (String(url).endsWith("/health")) {
+      return new Response(JSON.stringify({
+        ready: true,
+        provider: "qwen3",
+        generation_enabled: true
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+    if (String(url).endsWith("/v1/chat/completions")) {
+      return new Response(JSON.stringify({
+        choices: [{ message: { content: "Estou bem e pronto para ajudar." } }]
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+    throw new Error("URL inesperada: " + url);
+  };
+
+  const result = await BACHQwen3.respond("Como você está?", {
+    history: [
+      { type: "user", text: "Meu projeto se chama BACH." },
+      { type: "bot", text: "Lembro do projeto BACH." }
+    ],
+    memory: "Projeto ativo: BACH AI; preservar histórico e ferramentas.",
+    maxNewTokens: 96
+  });
+
+  assert.equal(result?.text, "Estou bem e pronto para ajudar.");
+  assert.equal(result?.model, "qwen3");
+  const completion = calls.find(x => x.url.endsWith("/v1/chat/completions"));
+  assert.ok(completion, "deve enviar uma chamada de chat");
+  const payload = JSON.parse(completion.options.body);
+  assert.ok(payload.messages.some(m => m.role === "system" && m.content.includes("Projeto ativo: BACH AI")));
+  assert.ok(payload.messages.some(m => m.role === "user" && m.content.includes("Meu projeto se chama BACH.")));
+  assert.ok(payload.messages.some(m => m.role === "assistant" && m.content.includes("Lembro do projeto BACH.")));
+  assert.equal(payload.messages.at(-1).content, "Como você está?");
+  assert.equal(completion.options.headers["X-Request-ID"].startsWith("bach-"), true);
+
+  const route = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const primary = route.indexOf("BACHQwen3.respond(texto");
+  const ownModel = route.indexOf("BACHCognition.respond(texto");
+  assert.ok(primary >= 0 && ownModel > primary, "Qwen3 deve ser tentado antes do modelo próprio");
+  assert.ok(route.includes("if (respostaQwen?.text)"), "resposta Qwen3 deve encerrar o fluxo principal");
+  assert.ok(route.includes("catch (erroQwen)"), "falha Qwen3 deve ser capturada e permitir fallback");
+  assert.ok(route.includes("history,") && route.includes("memory: BACHMemory.buildContext"), "histórico e memória locais devem ser encaminhados");
+
+  globalThis.fetch = async () => {
+    throw new TypeError("Failed to fetch (simulated CORS/network rejection)");
+  };
+  const offline = await BACHQwen3.respond("Teste de contingência");
+  assert.equal(offline, null, "erro de rede/CORS deve devolver null sem bloquear o fallback");
+  console.log("PASS: Qwen3 recebe histórico e memória; erro de rede/CORS devolve null para o fallback local.");
+} finally {
+  globalThis.fetch = realFetch;
+}
