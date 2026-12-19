@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "project": "BACH",
+  "candidate_name": "BACH-Qwen3-0.6B",
+  "status": "planning_only",
+  "training_started": false,
+  "weights_modified": false,
+  "upstream": {
+    "organization": "Qwen",
+    "repository": "https://github.com/QwenLM/Qwen3",
+    "model_id": "Qwen/Qwen3-0.6B",
+    "model_card": "https://huggingface.co/Qwen/Qwen3-0.6B",
+    "declared_license": "Apache-2.0",
+    "immutable_revision": null,
+    "weights_sha256": null,
+    "tokenizer_sha256": null
+  },
+  "deployed_runtime": {
+    "quantization": "Q4_K_M",
+    "device": "cpu",
+    "context_tokens": 1024,
+    "max_output_tokens": 128,
+    "hosting": "remote Render service",
+    "local_on_iphone": false
+  },
+  "gates": {
+    "data_rights_approved": false,
+    "deduplication_and_family_split_approved": false,
+    "category_diversity_approved": false,
+    "independent_benchmark_frozen": false,
+    "human_review_approved": false,
+    "reproducible_baseline_captured": false
+  },
+  "promotion_allowed": false,
+  "notes": [
+    "Null revision and hashes are intentionally unset until retrieved from the exact deployed artifact.",
+    "Do not start fine-tuning until every required data and evaluation gate is approved.",
+    "A Qwen-derived checkpoint must retain upstream attribution and license notices."
+  ]
+}
