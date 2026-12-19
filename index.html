@@ -1880,9 +1880,9 @@ function definirModoAdulto(ativo) {
 }
 
 async function pesquisaProfunda(q, fundo = true, salvarArquivo = false, optsExtra = {}) {
-  const planoCognitivo = AgenteCognitivo.plan(q, { history: (RizikBrain.getSessionState?.().threadLog || []).map(x => ({ type: "user", text: x.q })) });
+  const planoCognitivo = AgenteCognitivo.plan(q, { history });
   q = planoCognitivo.query || q;
-  const temas = dividirTemas(q);
+  const temas = planoCognitivo.facets?.length > 1 ? planoCognitivo.facets : dividirTemas(q);
   if (temas.length > 1) { for (const t of temas) { if (cancelado) return; await pesquisaProfunda(t, fundo, salvarArquivo, optsExtra); } return; }
   q = temas[0] || q;
   const temaLimpo = Mente.tema(q) || q;
@@ -1918,10 +1918,17 @@ async function pesquisaProfunda(q, fundo = true, salvarArquivo = false, optsExtr
       excluirFrases: optsExtra.excluirFrases || []
     });
     const auditoriaCognitiva = AgenteCognitivo.assess(r);
+    const nivelConfianca = { baixa: 0, "média": 1, alta: 2 };
+    if ((nivelConfianca[auditoriaCognitiva.confidence] ?? 0) < (nivelConfianca[r.conf] ?? 0)) {
+      r.conf = auditoriaCognitiva.confidence;
+    }
     AgenteCognitivo.trace(planoCognitivo, auditoriaCognitiva);
     const tx = r.texto.replace(/\n\n💬 Em poucas palavras:[^\n]*/, "").replace(/\n\n🔍 Como cheguei nisso:[^\n]*/, "").replace(/\nℹ️[^\n]*/, "").replace(/\n\n💾 Guardei[^\n]*/, "").replace(/\n\n🚫 Não guardei[^\n]*/, "");
     if (r.conf !== "baixa" && !ehTemaRuido(temaLimpo)) { ultimoTema = temaLimpo; Mente.lembrarTema(temaLimpo); RizikBrain.logTopic(temaLimpo); }
-    falar(tx + (auditoriaCognitiva.needsCaution ? "\n\n_Nota da BACH: encontrei poucas fontes independentes para confirmar todos os detalhes; trate esta resposta com cautela._" : ""), "bot", "🌐 pesquisa verificada");
+    const notasEvidencia = auditoriaCognitiva.needsCaution
+      ? "\n\n_Nota de confiabilidade: ainda não encontrei duas páginas independentes lidas que sustentem a resposta. Links identificados, mas não lidos, aparecem separados e não contam como confirmação._"
+      : "";
+    falar(tx + notasEvidencia, "bot", r.conf === "baixa" ? "🔎 pesquisa com cautela" : "🌐 pesquisa com fontes");
     if (salvarArquivo && r.conf === "alta" && temaLimpo.length >= 4) {
       Arquivos.salvar({ nome: "pesquisa-" + temaLimpo.slice(0, 32), pasta: Mente.pasta("Pesquisas"), texto: r.texto, tipo: "pesquisa" });
     }
