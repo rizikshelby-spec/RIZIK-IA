@@ -873,13 +873,14 @@ function filtrar(links, qs, permiteAdulto = false, anoAtual = "", ehPessoa = fal
     const ehWikiUrl = /wikipedia\.org|wikidata\.org/i.test(l.url);
     const ehDicUrl = /dicio\.com|dicionariodebase|conjugacao\.com|sinonimos\.com|antonimos\.com|michaelis|priberam/i.test(l.url);
     const bonusPT = /pt\.wikipedia|\.br\/|brasilescola|todamateria|significados|mundoeducacao|bbc\.|g1\.globo|ge\.globo|uol|techtudo|canaltech|tudocelular|adorocinema|omelete|tecmundo|play\.google|apps\.apple|tuasaude|drauziovarella|minhavida|msdmanuals|carrodegaragem|bonopneus|motonline|mobiauto|quatrorodas|panelinha|tudogostoso|receiteria|cybercook|autoesporte|motor1|webmotors|buscape|zoom|magazineluiza|mercadolivre|amazon\.com\.br|letras\.mus|vagalume|kworb|billboard|rollingstone|tenhomaisdiscos|cnnbrasil|folha|tse\.jus|agenciabrasil|poder360|metropoles|alura|rocketseat|dev\.to|developer\.mozilla|python\.org|github\.com/i.test(l.url) ? 4 : 0;
+    const bonusPrimaria = /(?:\.gov\.br|\.gov\/|planalto\.gov\.br|senado\.leg\.br|camara\.leg\.br|bcb\.gov\.br|receita\.fazenda\.gov\.br|detran\.[a-z]{2}\.gov\.br|who\.int|msdmanuals\.com|developer\.mozilla\.org|docs\.python\.org|developer\.apple\.com)/i.test(l.url) ? 5 : 0;
     const penWikiOpiniao = (!ehPessoa && ehNaoEnciclopedico && ehWikiUrl) ? -35 : 0;
     const penDicTutorial = (ehTutorial && ehDicUrl) ? -30 : 0;
     const penEn = (/en\.wikipedia/i.test(l.url) || pareceIngles(texto)) ? -9 : 0;
     const penEs = (/es\.wikipedia|\.es\/|\.mx\/|\.ar\/|\.co\/|\.cl\/|motodinamia|soymotero|mundomotero|formulamoto|todocircuito|autofacil|motorpasion/i.test(l.url) || pareceEspanhol(texto)) ? -14 : 0;
     const penBrainly = /brainly\.com\.br|passeidireto|respostas\.com/i.test(l.url) ? -7 : 0;
     const bonusAno = anoAtual && (texto.includes(anoAtual) || texto.includes(String(Number(anoAtual) - 1))) ? 3 : 0;
-    return { ...l, hits, v: hits * 2.5 + bonusPT + penWikiOpiniao + penDicTutorial + penEn + penEs + penBrainly + bonusAno };
+    return { ...l, hits, v: hits * 2.5 + bonusPT + bonusPrimaria + penWikiOpiniao + penDicTutorial + penEn + penEs + penBrainly + bonusAno };
   });
 
   const minHits = qs.size >= 3 ? 2 : 1;
@@ -1492,6 +1493,26 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
     : (queryFinalWeb.length >= assunto.length ? queryFinalWeb : assunto);
 
   try { links = await web(consultaWeb, progresso); } catch (e) { console.warn("web", e); }
+  if(opts.priorizarPrimarias){
+    let filtroOficial="";
+    if(/\b(lei|decreto|portaria|regulamento|licenciamento|ipva|detran|multa|imposto|tributo|cnh)\b/.test(qn)){
+      filtroOficial=" (site:gov.br OR site:planalto.gov.br OR site:senado.leg.br OR site:camara.leg.br)";
+    }else if(/\b(saude|medicamento|remedio|sintoma|tratamento|diagnostico|dose)\b/.test(qn)){
+      filtroOficial=" (site:gov.br OR site:who.int OR site:msdmanuals.com)";
+    }else if(/\b(selic|juros|taxa|cotacao|inflacao|imposto|tributo|investimento|beneficio)\b/.test(qn)){
+      filtroOficial=" (site:bcb.gov.br OR site:gov.br OR site:receita.fazenda.gov.br)";
+    }else if(/\b(javascript|typescript|python|api|html|css|node|programacao|codigo|documentacao)\b/.test(qn)){
+      filtroOficial=" (site:developer.mozilla.org OR site:docs.python.org OR site:nodejs.org)";
+    }
+    if(filtroOficial){
+      try{
+        progresso("🏛️ Procurando também documentação e fontes oficiais...");
+        const primarias=await web(consultaWeb+filtroOficial,progresso);
+        const vistos=new Set(links.map(x=>x.url));
+        primarias.forEach(item=>{if(!vistos.has(item.url)){links.unshift(item);vistos.add(item.url);}});
+      }catch(error){console.warn("busca oficial",error);}
+    }
+  }
   if (links.length < 3) {
     try {
       const extra = opts.aprofundar
