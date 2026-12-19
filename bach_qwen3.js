@@ -19,6 +19,9 @@ function allowedOrigin() {
 function compact(value, limit) {
   return String(value || "").replace(/\s+/g, " ").trim().slice(0, limit);
 }
+function plainLabel(value,limit){
+  return compact(value,limit).replace(/[\\[\\]{}_*<>\x60]/g," ").replace(/\s+/g," ").trim();
+}
 async function waitUntilReady(timeoutMs = 90000) {
   if (!allowedOrigin() && globalThis.BACH_QWEN3_CONFIG?.allowTestOrigin !== true) return false;
   if (readyPromise) return readyPromise;
@@ -58,10 +61,10 @@ function formatKnowledge(hits){
     const source=hit?.source||{},id="K"+(passages.length+1);
     const item={
       id,
-      title:compact(source.title||"Fonte local sem título",100),
-      author:compact(source.author||"",70),
-      license:compact(source.license||"",80),
-      path:compact(source.path||"",120),
+      title:plainLabel(source.title||"Fonte local sem título",100),
+      author:plainLabel(source.author||"",70),
+      license:plainLabel(source.license||"",80),
+      path:plainLabel(source.path||"",120),
       url:cleanSourceUrl(source.url),
       text
     };
@@ -199,7 +202,7 @@ async function respond(question, options = {}) {
       const answer = String(data?.choices?.[0]?.message?.content || "").trim();
       if (!answer || answer.length > 5000) return null;
       const sourceFooter=knowledge.sources.length
-        ?"\n\n**Base de conhecimento local consultada:**\n"+knowledge.sources.map(source=>
+        ?"\n\n**Trechos recuperados da base local (contexto):**\n"+knowledge.sources.map(source=>
           "["+source.id+"] "+source.title+
           (source.author?" — "+source.author:"")+
           (source.path?" — "+source.path:"")+
