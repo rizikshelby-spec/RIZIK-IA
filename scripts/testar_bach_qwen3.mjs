@@ -193,6 +193,7 @@ assert.equal(BACHQwen3.shouldUseHistory("Por que o céu é azul?", [{type:"user"
   assert.ok(retained.some(m=>m.content.includes("Turno antigo 8")),"o contexto deve preservar o conteúdo mais recente");
   assert.ok(!retained.some(m=>m.content.includes("Turno antigo 1")),"o contexto deve descartar turnos antigos quando atingir o limite");
   assert.equal(longDialogue.at(-1).content,"E qual foi a última decisão?");
+  // Regressão: contexto grande deve podar pares antigos sem exceder o limite.
   const oversizedHistory=[];
   for(let i=1;i<=8;i++){
     oversizedHistory.push({type:"user",text:"Turno "+i+" — "+("decisão de projeto ".repeat(28))});
