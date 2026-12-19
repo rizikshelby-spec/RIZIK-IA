@@ -52,12 +52,25 @@ function shouldRetrieveKnowledge(question){
 function cleanSourceUrl(value){
   try{const url=new URL(String(value||""));return /^https?:$/.test(url.protocol)?url.href.slice(0,500):"";}catch{return "";}
 }
-function formatKnowledge(hits){
+function relevanceTerms(question){
+  const ignored=new Set(["explique","explica","explicar","quero","saber","sobre","relacao","entre","acordo","usando","base","local","quando","houver","evidencia","relevante","brasileiro","portugues","palavras","simples","exemplo","cotidiano","qual","quais","como","porque","para","pela","pelas","pelo","pelos","uma","umas","uns","das","dos","nas","nos","que","com","sem","mais","menos","isto","isso","essa","esse","este","esta","aquele","aquela"]);
+  return new Set(compact(question,1000).toLowerCase().normalize("NFD")
+    .replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim()
+    .split(/\\s+/).filter(term=>term.length>=4&&!ignored.has(term)));
+}
+function formatKnowledge(hits,question=""){
+  const terms=relevanceTerms(question);
   const sources=[];
   const passages=[];
-  for(const hit of (Array.isArray(hits)?hits:[]).slice(0,3)){
+  for(const hit of (Array.isArray(hits)?hits:[])){
     const text=compact(hit?.text,650);
     if(!text||Number(hit?.score)<0.08)continue;
+    if(terms.size){
+      const words=new Set(text.toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g," ").split(/\\s+/));
+      const directMatch=[...terms].some(term=>words.has(term));
+      const lexicalScore=Number(hit?.lexicalScore)||0;
+      if(!directMatch||lexicalScore<=0)continue;
+    }
     const source=hit?.source||{},id="K"+(passages.length+1);
     const item={
       id,
@@ -69,16 +82,17 @@ function formatKnowledge(hits){
       text
     };
     passages.push(item);
-    sources.push({id:item.id,title:item.title,author:item.author,license:item.license,path:item.path,url:item.url,score:Number(hit.score)||0});
+    sources.push({id:item.id,title:item.title,author:item.author,license:item.license,path:item.path,url:item.url,score:Number(hit.score)||0,lexicalScore:Number(hit.lexicalScore)||0});
+    if(passages.length>=3)break;
   }
   const context=passages.map(item=>
     "["+item.id+"] "+item.text+
-    "\nFonte: "+item.title+
+    "\\nFonte: "+item.title+
     (item.author?"; autor: "+item.author:"")+
     (item.license?"; licença: "+item.license:"")+
     (item.path?"; arquivo: "+item.path:"")+
     (item.url?"; URL: "+item.url:"")
-  ).join("\n\n");
+  ).join("\\n\\n");
   return {context,sources};
 }
 function isFactualFollowup(question){
@@ -110,9 +124,9 @@ async function retrieveKnowledge(question,options={}){
   try{
     const hits=await BACHKnowledge.search(query,{
       indexUrl:options.knowledgeIndexUrl||"./rag/index.json.gz?v=2",
-      limit:3
+      limit:8
     });
-    return formatKnowledge(hits);
+    return formatKnowledge(hits,query);
   }catch(error){
     console.info("Biblioteca local indisponível nesta consulta; a conversa seguirá sem RAG:",error?.message||error);
     return {context:"",sources:[]};
