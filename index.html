@@ -2878,6 +2878,18 @@ async function rotear(texto) {
     return;
   }
 
+  // Preserva o roteamento especial para listas explícitas de assuntos antes da conversa generativa.
+  const listaTemasDireta = SabedoriaUniversal.detectarListaTemas?.(texto);
+  if (listaTemasDireta?.texto) {
+    if (listaTemasDireta.ultimoTema === "") { ultimoTema = null; Mente.limparTema?.(); }
+    else if (listaTemasDireta.ultimoTema && !ehTemaRuido(listaTemasDireta.ultimoTema)) {
+      ultimoTema = listaTemasDireta.ultimoTema;
+      Mente.lembrarTema?.(listaTemasDireta.ultimoTema);
+    }
+    falar(listaTemasDireta.texto, "bot", listaTemasDireta.origem || "🧠 diálogo aberto");
+    return;
+  }
+
   // O Qwen3 recebe primeiro as mensagens de conversa; pesquisa automática já foi decidida acima.
   try {
     const respostaQwen = await BACHQwen3.respond(texto, {
