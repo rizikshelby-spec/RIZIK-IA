@@ -75,6 +75,9 @@ const fontePassos=[{
   dominio:"manual.exemplo.com.br",
   url:"https://manual.exemplo.com.br/bateria",
   primario:true,
+  readStatus:"read",
+  evidenceContributed:true,
+  readMeta:{characters:2400,wordCount:380,publishedAt:"2026-12-18T00:00:00.000Z",updatedAt:"2026-12-19T00:00:00.000Z"},
   frases:[
     "Primeiro, desligue o aparelho e desconecte todos os cabos antes de abrir a tampa traseira.",
     "Depois, remova o conector da bateria com uma ferramenta adequada e sem puxar os fios.",
@@ -85,6 +88,8 @@ const respostaPassos=Saber.compor("como trocar a bateria do aparelho passo a pas
 assert.match(respostaPassos.corpo,/Etapas encontradas nas fontes/);
 assert.match(respostaPassos.corpo,/1\. Primeiro/);
 assert.match(respostaPassos.corpo,/2\. Depois/);
+assert.match(respostaPassos.texto,/publicada: 18\/12\/2026/);
+assert.match(respostaPassos.texto,/atualizada: 19\/12\/2026/);
 
 const fonteComparacao=[{
   nome:"Ficha técnica",
@@ -180,6 +185,18 @@ try {
   assert.equal(largeRead.ok,true);
   assert.equal(largeRead.truncated,true,"a leitura parcial precisa ser identificada");
   assert.ok(largeRead.characters<=55000);
+
+  const eventOnlyPage=[
+    "Title: Relatório do acontecimento",
+    "URL Source: https://example.com/evento",
+    "Markdown Content:",
+    "O evento foi realizado em 18/12/2026 e os resultados foram publicados posteriormente.",
+    "Este relatório descreve as atividades, os resultados e as conclusões finais para os leitores."
+  ].join("\\n");
+  globalThis.fetch=async()=>new Response(eventOnlyPage,{status:200,headers:{"content-type":"text/plain; charset=utf-8"}});
+  const eventOnly=await Saber.lerLink("https://example.com/evento");
+  assert.equal(eventOnly.meta.publishedAt,null,"data citada no corpo do fato não deve virar data de publicação");
+  assert.equal(eventOnly.meta.updatedAt,null,"data citada no corpo do fato não deve virar data de atualização");
 
   globalThis.fetch=async(input)=>{
     calls.push(String(input));
