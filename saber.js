@@ -143,8 +143,15 @@ function topWords(text, n = 8) {
 }
 
 function sentences(text) {
-  const t = String(text || "").slice(0, 120000).replace(/\s+/g, " ");
-  return (t.match(/[^.!?]+[.!?]+/g) || [t]).map(s => s.trim()).filter(s => s.length >= 35 && s.length <= 550);
+  // Ponto e vírgula entre dígitos são separadores numéricos no pt-BR
+  // (5.000; 2,5), não fim de frase. Protege-os durante a segmentação.
+  const t=String(text||"").slice(0,120000)
+    .replace(/(\d)\.(?=\d)/g,"$1\uE000")
+    .replace(/(\d),(?=\d)/g,"$1\uE001")
+    .replace(/\s+/g," ");
+  return (t.match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[t])
+    .map(s=>s.replace(/\uE000/g,".").replace(/\uE001/g,",").trim())
+    .filter(s=>s.length>=35&&s.length<=550);
 }
 
 function best(list, scoreFn, k) {
