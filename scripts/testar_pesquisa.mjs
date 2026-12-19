@@ -119,6 +119,11 @@ const unsafeUrls = [
   "http://[fe80::1]/",
   "http://[::ffff:192.168.1.2]/",
   "https://intranet/",
+  "https://printer.lan/",
+  "https://server.corp/",
+  "https://router.home/",
+  "https://vpn.intranet/",
+  "https://host.localdomain/",
   "https://example.test/",
   "https://example.invalid/",
   "https://user:password@example.com/"
@@ -185,12 +190,61 @@ try {
   assert.match(report, /Números, datas e valores encontrados/);
   assert.match(report, /5.000 mAh/);
 
-  globalThis.fetch = async () => new Response("binary", { status: 200, headers: { "content-type": "application/octet-stream" } });
+  // Página aberta com texto suficiente, porém sem qualquer evidência para a consulta.
+  const unrelatedText = [
+    "Title: Guia de jardinagem",
+    "Markdown Content:",
+    "Este guia aborda jardinagem doméstica, irrigação de canteiros, compostagem e poda de árvores em quintais pequenos.",
+    "O conteúdo apresenta técnicas de preparo do solo, escolha de espécies ornamentais, adubação orgânica e drenagem.",
+    "Também explica como organizar ferramentas manuais, remover ervas daninhas, conservar sementes e planejar o plantio.",
+    "As orientações incluem cuidados sazonais, observação da luminosidade, proteção contra geadas e manutenção de vasos.",
+    "Há recomendações sobre reaproveitamento de resíduos vegetais, controle de pragas e distribuição de plantas em espaços externos.",
+    "O material termina com um calendário anual de tarefas para jardins residenciais, hortas comunitárias e áreas verdes."
+  ].join("\\n");
+  globalThis.fetch = async () => new Response(unrelatedText, { status: 200, headers: { "content-type": "text/plain" } });
+  const unrelatedPage = await Saber.readPage({ url: "https://example.com/jardinagem", titulo: "Jardinagem" }, new Set(["bateria", "autonomia"]), false);
+  assert.equal(unrelatedPage.ok, true);
+  assert.equal(unrelatedPage.status, "read");
+  assert.equal(unrelatedPage.evidenceContributed, false, "página aberta sem trecho relevante não conta como evidência");
+
+  globalThis.fetch = async () => new Response("Forbidden", { status: 403, headers: { "content-type": "text/plain" } });
+  const forbiddenPage = await Saber.readPage({ url: "https://example.com/privado", titulo: "Privado" }, new Set(["bateria"]), false);
+  assert.equal(forbiddenPage.ok, false);
+  assert.equal(forbiddenPage.status, "access_denied");
+
+  globalThis.fetch = async () => new Response("%PDF-1.7", { status: 200, headers: { "content-type": "application/pdf" } });
   await assert.rejects(
-    Saber.lerLink("https://example.com/arquivo.bin"),
+    Saber.lerLink("https://example.com/relatorio.pdf"),
     /conteudo-binario/,
-    "arquivo binário não pode ser apresentado como texto"
+    "PDF bruto não pode ser tratado como texto; a leitura deve passar por extrator compatível"
   );
+
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url === "https://api.github.com/repos/octocat/demo") {
+      return new Response(JSON.stringify({ default_branch: "main", stargazers_count: 7, language: "JavaScript" }), {
+        status: 200, headers: { "content-type": "application/json" }
+      });
+    }
+    if (url === "https://api.github.com/repos/octocat/demo/contents/docs?ref=main") {
+      return new Response(JSON.stringify([{ name: "README.md", type: "file", size: 420 }]), {
+        status: 200, headers: { "content-type": "application/json" }
+      });
+    }
+    if (url === "https://api.github.com/repos/octocat/demo/contents/docs/README.md?ref=main") {
+      const readme = "# Projeto Demo\\n\\nEste README descreve o objetivo, a arquitetura, os módulos principais e como executar os testes automatizados do projeto.";
+      const encoded = Buffer.from(readme, "utf8").toString("base64");
+      return new Response(JSON.stringify({ name: "README.md", encoding: "base64", content: encoded }), {
+        status: 200, headers: { "content-type": "application/json" }
+      });
+    }
+    return new Response("not found", { status: 404, headers: { "content-type": "text/plain" } });
+  };
+  const githubSubfolder = await Saber.lerLink("https://github.com/octocat/demo/tree/main/docs");
+  assert.equal(githubSubfolder.meta.status, "read");
+  assert.deepEqual(githubSubfolder.meta.filesRead, ["README.md"]);
+  assert.match(githubSubfolder.texto, /README \\(conteúdo lido pela API\\)/);
+  assert.match(githubSubfolder.texto, /arquitetura/);
 
   globalThis.fetch = async () => new Response("", { status: 404, headers: { "content-type": "text/plain" } });
   await assert.rejects(Saber.lerLink("https://example.com/ausente"), /HTTP 404/);
