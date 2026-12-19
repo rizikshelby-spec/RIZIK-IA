@@ -439,7 +439,7 @@ const [
   mDST, mRes, mConst, mReparo, mRac, mEvol, mMidia, mAgente, mCogn, mMem, mPerc
 ] = await Promise.all([
   loadMod("brain.js", "./brain.js?v=78"),
-  loadMod("saber.js", "./saber.js?v=83"),
+  loadMod("saber.js", "./saber.js?v=84"),
   loadMod("programacao.js", "./programacao.js?v=83"),
   loadMod("arquivos.js", "./arquivos.js?v=79"),
   loadMod("mente.js", "./mente.js?v=80"),
@@ -468,7 +468,7 @@ const [
   loadMod("raciocinio_ia.js", "./raciocinio_ia.js?v=79"),
   loadMod("evolucao_adm.js", "./evolucao_adm.js?v=79", true),
   loadMod("buscador_midia_github.js", "./buscador_midia_github.js?v=79", true),
-  loadMod("agente_cognitivo.js", "./agente_cognitivo.js?v=1", false),
+  loadMod("agente_cognitivo.js", "./agente_cognitivo.js?v=2", false),
   loadMod("bach_cognition.js", "./bach_cognition.js?v=12", false),
   loadMod("memoria_contextual.js", "./memoria_contextual.js?v=2", false),
   loadMod("bach_percepcao.js", "./bach_percepcao.js?v=2", true)
@@ -1880,9 +1880,9 @@ function definirModoAdulto(ativo) {
 }
 
 async function pesquisaProfunda(q, fundo = true, salvarArquivo = false, optsExtra = {}) {
-  const planoCognitivo = AgenteCognitivo.plan(q, { history: (RizikBrain.getSessionState?.().threadLog || []).map(x => ({ type: "user", text: x.q })) });
+  const planoCognitivo = AgenteCognitivo.plan(q, { history });
   q = planoCognitivo.query || q;
-  const temas = dividirTemas(q);
+  const temas = planoCognitivo.facets?.length > 1 ? planoCognitivo.facets : dividirTemas(q);
   if (temas.length > 1) { for (const t of temas) { if (cancelado) return; await pesquisaProfunda(t, fundo, salvarArquivo, optsExtra); } return; }
   q = temas[0] || q;
   const temaLimpo = Mente.tema(q) || q;
@@ -1915,13 +1915,33 @@ async function pesquisaProfunda(q, fundo = true, salvarArquivo = false, optsExtr
       semResumir: Boolean(optsExtra.semResumir) || true,
       querLinks,
       fatoBase: fato || "",
+      researchPlan:planoCognitivo,
       excluirFrases: optsExtra.excluirFrases || []
     });
-    const auditoriaCognitiva = AgenteCognitivo.assess(r);
+    const auditoriaCognitiva=AgenteCognitivo.assess(r,planoCognitivo);
+    const nivelConfianca = { baixa: 0, "média": 1, alta: 2 };
+    if ((nivelConfianca[auditoriaCognitiva.confidence] ?? 0) < (nivelConfianca[r.conf] ?? 0)) {
+      r.conf = auditoriaCognitiva.confidence;
+    }
     AgenteCognitivo.trace(planoCognitivo, auditoriaCognitiva);
     const tx = r.texto.replace(/\n\n💬 Em poucas palavras:[^\n]*/, "").replace(/\n\n🔍 Como cheguei nisso:[^\n]*/, "").replace(/\nℹ️[^\n]*/, "").replace(/\n\n💾 Guardei[^\n]*/, "").replace(/\n\n🚫 Não guardei[^\n]*/, "");
     if (r.conf !== "baixa" && !ehTemaRuido(temaLimpo)) { ultimoTema = temaLimpo; Mente.lembrarTema(temaLimpo); RizikBrain.logTopic(temaLimpo); }
-    falar(tx + (auditoriaCognitiva.needsCaution ? "\n\n_Nota da BACH: encontrei poucas fontes independentes para confirmar todos os detalhes; trate esta resposta com cautela._" : ""), "bot", "🌐 pesquisa verificada");
+    const partesNota=[];
+    if(auditoriaCognitiva.needsCaution){
+      partesNota.push("Foram lidas "+auditoriaCognitiva.readSourceCount+" página(s) úteis em "+auditoriaCognitiva.domainCount+" domínio(s) independente(s); esta consulta exigia "+auditoriaCognitiva.minimumIndependentDomains+".");
+    }
+    if(planoCognitivo.current===true&&auditoriaCognitiva.dateEvidenceCount<auditoriaCognitiva.minimumDateEvidence){
+      partesNota.push("Datas de publicação/atualização explícitas: "+auditoriaCognitiva.dateEvidenceCount+"; mínimo esperado: "+auditoriaCognitiva.minimumDateEvidence+". A data em que a BACH acessou a página não substitui a data de publicação.");
+    }else if(planoCognitivo.current===true&&auditoriaCognitiva.freshDateEvidenceCount<auditoriaCognitiva.minimumDateEvidence){
+      partesNota.push("Foram encontradas "+auditoriaCognitiva.dateEvidenceCount+" data(s) editorial(is), mas apenas "+auditoriaCognitiva.freshDateEvidenceCount+" estão dentro da janela de "+auditoriaCognitiva.freshnessWindowDays+" dias. Datas antigas não comprovam atualidade.");
+    }
+    if(auditoriaCognitiva.snippetOnlyCount>0){
+      partesNota.push("Resultados de busca sem leitura foram listados separadamente e não contam como confirmação.");
+    }
+    const notasEvidencia=partesNota.length
+      ? "\n\n_Nota de evidência: "+partesNota.join(" ")+"_"
+      : "";
+    falar(tx + notasEvidencia, "bot", r.conf === "baixa" ? "🔎 pesquisa com cautela" : "🌐 pesquisa com fontes");
     if (salvarArquivo && r.conf === "alta" && temaLimpo.length >= 4) {
       Arquivos.salvar({ nome: "pesquisa-" + temaLimpo.slice(0, 32), pasta: Mente.pasta("Pesquisas"), texto: r.texto, tipo: "pesquisa" });
     }
@@ -2182,22 +2202,65 @@ async function exportarBase() {
   chat.scrollTop = chat.scrollHeight;
 }
 
-async function lerLinkMsg(url) {
-  const vids = extrairVideosDoTexto(url);
-  if (vids.length) {
-    falar("🎬 **Vídeo pronto para assistir aqui:**\n\n1. [" + (vids[0].icon || "▶️") + " " + vids[0].title + "](" + vids[0].url + ")", "bot", "🎬 vídeo");
+async function lerLinksMsg(urls,pergunta="") {
+  const todas=[...new Set((Array.isArray(urls)?urls:[]).filter(Boolean))];
+  const links=todas.slice(0,3);
+  if(!links.length)return;
+  const videos=links.length===1?extrairVideosDoTexto(links[0]):[];
+  const pedirLeitura=/\b(analisa|analise|analisar|leia|ler|abrir|abra|abre|olhe|olhar|veja|ver|examine|inspecione|explique|explica|resuma|resumir|extrai|extrair|dados|informac|conteudo|conteúdo|o que tem|compare|verifica|verifique|confira|confere|me diga|me mande)\b/i.test(pergunta);
+  if(videos.length&&!pedirLeitura){
+    falar("🎬 **Link de vídeo identificado:**\n\n1. ["+(videos[0].icon||"▶️")+" "+videos[0].title+"]("+videos[0].url+")\n\nNão afirmo que assisti ou transcrevi o vídeo; para analisar o conteúdo audiovisual é necessária uma transcrição ou legenda acessível.", "bot","🎬 vídeo");
     return;
   }
-  passo("🔗 Abrindo o link: " + url.slice(0, 60) + "...");
-  try {
-    const r = await Saber.lerLink(url), leitura = Saber.lerTexto(r.texto);
-    const a = Arquivos.salvar({ nome: r.nome, pasta: Mente.pasta(Saber.isCode(r.texto) ? "Códigos" : "Textos"), texto: r.texto, resumo: leitura.slice(0, 300), tipo: "link" });
-    ultimoArquivo = { nome: a.nome, texto: r.texto }; Mente.setTexto(a.nome, r.texto);
-    ultimaImagem = null; ultimaMidiaInfo = null;
-    ultimoTema = a.nome;
-    RizikBrain.logTopic(a.nome);
-    falar("🔗 Abri " + r.url + "\n\n" + leitura + "\n\n📁 Guardei em: " + a.pasta + "/" + a.nome + "\n💡 Pergunte: “isso é bom?”, “explica”, “quantos módulos tem?”, “cadeia de códigos”, “resume”, “/rag pergunta” ou “revisa”.", "bot", "🔗 link");
-  } catch (e) { console.error(e); falar("Não consegui abrir esse link. Se for privado, copie o texto e cole aqui. 📋"); }
+  passo("🔗 Abrindo e lendo "+links.length+" link(s); vou separar conteúdo extraído de páginas que não puderam ser lidas...");
+  const results=await Promise.allSettled(links.map(url=>Saber.lerLink(url)));
+  const sections=[];
+  let lastSaved=null;
+  for(let i=0;i<results.length;i++){
+    const result=results[i];
+    if(result.status!=="fulfilled"){
+      const reason=String(result.reason?.message||"falha de leitura");
+      sections.push("**Fonte "+(i+1)+" — não lida**\n"+links[i]+"\nMotivo: "+reason+". Não vou inventar o conteúdo dessa página.");
+      continue;
+    }
+    const r=result.value;
+    const meta=r.meta||{};
+    const leitura=Saber.lerTexto(r.texto,meta);
+    const pasta=Mente.pasta(Saber.isCode(r.texto)?"Códigos":"Textos");
+    const file=Arquivos.salvar({
+      nome:r.nome,pasta,texto:r.texto,
+      resumo:leitura.slice(0,900),tipo:"link"
+    });
+    lastSaved={nome:file.nome,texto:r.texto,meta,url:r.url,pasta:file.pasta};
+    Mente.setTexto(file.nome,r.texto);
+    const status=meta.status==="metadata_only"
+      ?"A API listou metadados e arquivos; o conteúdo dos arquivos ainda não foi lido."
+      :"Conteúdo textual extraído da página.";
+    const note=meta.note?"\n**Escopo da leitura:** "+meta.note:"";
+    const videoNote=/youtube\.com|youtu\.be/i.test(r.url)
+      ?"\n⚠️ Esta é a página/descrição pública do vídeo; não é uma transcrição nem uma análise das imagens ou do áudio.":"";
+    sections.push(
+      "**Fonte "+(i+1)+": "+(meta.title||r.nome)+"**\n"+
+      "["+r.url+"]("+r.url+")\n"+
+      "**Estado:** "+status+
+      (meta.characters?"\n**Conteúdo extraído:** "+meta.characters+" caracteres / "+(meta.wordCount||0)+" palavras.":"")+
+      (meta.truncated?"\n⚠️ O texto excedeu o limite de leitura e foi truncado.":"")+
+      note+videoNote+"\n\n"+leitura+
+      "\n\n📁 Cópia salva em: "+file.pasta+"/"+file.nome
+    );
+  }
+  if(lastSaved){
+    ultimoArquivo={nome:lastSaved.nome,texto:lastSaved.texto,meta:lastSaved.meta};
+    ultimaImagem=null;ultimaMidiaInfo=null;
+    ultimoTema=lastSaved.nome;
+    RizikBrain.logTopic(lastSaved.nome);
+  }
+  const prefix=todas.length>3?"Foram encontrados "+todas.length+" links; analisei os três primeiros nesta rodada.\n\n":"";
+  falar(prefix+sections.join("\n\n---\n\n"),"bot",links.length>1?"🔗 leitura de links":"🔗 leitura e análise de link");
+}
+
+async function lerLinkMsg(url) {
+  return lerLinksMsg([url],url);
 }
 
 function ultimoBotTexto() {
@@ -2638,16 +2701,20 @@ async function rotear(texto) {
     }
   }
 
-  const links = Saber.urlsEm(texto);
-  if (links.length && texto.length < 400 && !Saber.isCode(texto) && texto.replace(links[0], "").trim().split(/\s+/).filter(Boolean).length <= 12) {
-    const avaliaSite = /\b(bom|ruim|presta|avalia|analisa|nota|erros?)\b/i.test(tn);
-    const ehRepoGithub = /^https?:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+(?:\/tree\/[^?\s#]+)?\/?$/i.test(links[0]);
-    if (avaliaSite) {
-      passo("🌐 Avaliando o site " + links[0] + "...");
-      falar(await Revisor.avaliarSite(links[0]), "bot", "🌐 avaliador de sites");
-      return;
+  const links=Saber.urlsEm(texto);
+  if(links.length&&texto.length<3500&&!Saber.isCode(texto)){
+    const restante=links.reduce((value,url)=>value.replace(url," ")," "+texto+" ");
+    const palavrasRestantes=restante.trim().split(/\s+/).filter(Boolean).length;
+    const pediuAnaliseLink=/\b(analisa|analise|analisar|leia|ler|abrir|abra|olhe|olhar|veja|ver|examine|inspecione|resume|resuma|explica|explique|extrai|extrair|dados|informac|conteudo|conteúdo|o que tem|verifica|verifique|confira|confere|compare|interpreta|interprete|mostre|me diga|me mande)\b/i.test(restante);
+    const pedidoEspecialSite=/\b(?:avalie|avalia|avaliar)\s+(?:a\s+)?(?:seguranca|estrutura|layout|design|desempenho|seo|acessibilidade)\b/i.test(restante);
+    if(pediuAnaliseLink||palavrasRestantes<=12){
+      if(pedidoEspecialSite&&links.length===1){
+        passo("🌐 Avaliando a estrutura do site "+links[0]+"...");
+        falar(await Revisor.avaliarSite(links[0]),"bot","🌐 avaliador de sites");
+        return;
+      }
+      return lerLinksMsg(links,restante);
     }
-    if (!ehRepoGithub) return lerLinkMsg(links[0]);
   }
 
   const segCorr = AutoCorretor.processarSeguimentoDeCorrecao?.(texto, history.slice(0, -1));

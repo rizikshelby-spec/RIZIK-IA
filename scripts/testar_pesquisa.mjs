@@ -15,6 +15,29 @@ assert.equal(urls.length, 1, "deve deduplicar URLs e bloquear hosts locais/priva
 assert.equal(new URL(urls[0]).hostname, "example.com");
 assert.equal(new URL(urls[0]).protocol, "https:");
 assert.equal(Saber.urlsEm("sem links aqui").length, 0);
+
+const destinosBloqueados = [
+  "http://10.2.3.4/admin",
+  "http://100.64.0.1/metadata",
+  "http://127.0.0.1/segredo",
+  "http://169.254.169.254/latest/meta-data",
+  "http://172.31.0.1/painel",
+  "http://192.168.1.1/admin",
+  "http://224.0.0.1/multicast",
+  "http://[::1]/",
+  "http://[fd00::1]/",
+  "http://[fe80::1]/",
+  "http://[::ffff:192.168.1.5]/",
+  "http://impressora.local/",
+  "http://servico.internal/",
+  "http://usuario:senha@example.org/privado"
+];
+for (const destino of destinosBloqueados) {
+  assert.equal(Saber.urlPublicaSegura(destino), null, "destino privado/local deve ser bloqueado: " + destino);
+}
+assert.equal(Saber.urlPublicaSegura("https://example.com/artigo"), "https://example.com/artigo");
+assert.equal(Saber.urlPublicaSegura("javascript:alert(1)"), null);
+assert.equal(Saber.urlPublicaSegura("file:///etc/passwd"), null);
 assert.equal(Saber.dominioRegistravel("https://www.noticias.exemplo.com.br/materia"), "exemplo.com.br");
 assert.equal(Saber.dominioRegistravel("https://docs.exemplo.com/guia"), "exemplo.com");
 const candidatos = [
@@ -40,4 +63,212 @@ assert.equal(Saber.pontuarConhecimento("oi", corpus[0], corpus), 0,
 assert.equal(Saber.isCode("const soma = (a, b) => { return a + b; };"), true);
 assert.equal(Saber.isCode("Este é um texto comum sobre pesquisa e conhecimento."), false);
 
-console.log("OK: extração e deduplicação de links, bloqueio de destinos locais e detecção básica de código.");
+// O planejador cognitivo precisa realmente acionar leitura ampliada, não só marcar intenção.
+assert.equal(Saber.limitePaginasPesquisa({}),5);
+assert.equal(Saber.limitePaginasPesquisa({mustReadPages:false,minimumIndependentDomains:3}),5);
+assert.equal(Saber.limitePaginasPesquisa({mustReadPages:true,minimumIndependentDomains:2}),6);
+assert.equal(Saber.limitePaginasPesquisa({mustReadPages:true,minimumIndependentDomains:3}),7);
+
+const fontePassos=[{
+  nome:"Manual de manutenção",
+  tituloLink:"Manual de manutenção",
+  dominio:"manual.exemplo.com.br",
+  url:"https://manual.exemplo.com.br/bateria",
+  primario:true,
+  readStatus:"read",
+  evidenceContributed:true,
+  readMeta:{characters:2400,wordCount:380,publishedAt:"2026-12-18T00:00:00.000Z",updatedAt:"2026-12-19T00:00:00.000Z"},
+  frases:[
+    "Primeiro, desligue o aparelho e desconecte todos os cabos antes de abrir a tampa traseira.",
+    "Depois, remova o conector da bateria com uma ferramenta adequada e sem puxar os fios.",
+    "Por fim, instale a bateria compatível e confira o encaixe antes de fechar o aparelho."
+  ]
+}];
+const respostaPassos=Saber.compor("como trocar a bateria do aparelho passo a passo",fontePassos,8,false,false,"",[],true,false,false,{answerShape:"steps"});
+assert.match(respostaPassos.corpo,/Etapas encontradas nas fontes/);
+assert.match(respostaPassos.corpo,/1\. Primeiro/);
+assert.match(respostaPassos.corpo,/2\. Depois/);
+assert.match(respostaPassos.texto,/publicada: 18\/12\/2026/);
+assert.match(respostaPassos.texto,/atualizada: 19\/12\/2026/);
+
+const fonteComparacao=[{
+  nome:"Ficha técnica",
+  tituloLink:"Ficha técnica",
+  dominio:"fabricante.exemplo.com.br",
+  url:"https://fabricante.exemplo.com.br/fichas",
+  primario:true,
+  frases:[
+    "A Honda CG 160 usa motor de 162,7 cm³ e tem consumo informado conforme o ciclo de teste do fabricante.",
+    "A Yamaha Fazer 150 possui motor de 149 cm³ e os dados de consumo dependem da versão e das condições de medição."
+  ]
+}];
+const respostaComparacao=Saber.compor("comparar consumo Honda CG 160 e Yamaha Fazer 150",fonteComparacao,8,false,false,"",[],true,true,false,{answerShape:"comparison"});
+assert.match(respostaComparacao.corpo,/Pontos de comparação encontrados nas fontes/);
+assert.match(respostaComparacao.corpo,/não infiro preços, características ou vantagens/);
+
+// Uma página grande deve informar truncamento em vez de parecer uma leitura integral.
+const unsafeUrls = [
+  "http://localhost:8080/admin",
+  "https://localhost./",
+  "http://127.0.0.1/secret",
+  "http://127.1/secret",
+  "http://2130706433/secret",
+  "http://10.0.0.1/",
+  "http://172.16.0.1/",
+  "http://192.168.1.1/",
+  "http://192.0.2.10/",
+  "http://169.254.169.254/latest/meta-data/",
+  "http://[::1]/",
+  "http://[fc00::1]/",
+  "http://[fd12::1]/",
+  "http://[fe80::1]/",
+  "http://[::ffff:192.168.1.2]/",
+  "https://intranet/",
+  "https://printer.lan/",
+  "https://server.corp/",
+  "https://router.home/",
+  "https://vpn.intranet/",
+  "https://host.localdomain/",
+  "https://example.test/",
+  "https://example.invalid/",
+  "https://user:password@example.com/"
+];
+for (const url of unsafeUrls) {
+  assert.equal(Saber.urlPublicaSegura(url), null, "destino local/reservado ou URL com credenciais deve ser bloqueado: " + url);
+}
+assert.ok(Saber.urlPublicaSegura("https://example.com/artigo"), "domínio HTTPS público deve continuar permitido");
+
+const originalFetch = globalThis.fetch;
+try {
+  const pageText = [
+    "Title: Guia de bateria",
+    "URL Source: https://example.com/bateria",
+    "Published: 18 Dec 2026",
+    "Last Updated: 19/12/2026",
+    "Markdown Content:",
+    "# Capacidade e autonomia",
+    "A bateria tem capacidade nominal de 5.000 mAh e foi testada em 2025 em condições controladas.",
+    "O fabricante informa autonomia de até 12 horas, dependendo do brilho e da rede utilizada.",
+    "A página também explica os ciclos de carga, a temperatura e os cuidados de conservação.",
+    "O ensaio independente registrou 87% de capacidade restante após 500 ciclos de carga."
+  ].join("\n");
+  const calls = [];
+  globalThis.fetch = async (input) => {
+    calls.push(String(input));
+    return new Response(pageText, { status: 200, headers: { "content-type": "text/plain; charset=utf-8" } });
+  };
+  const document = await Saber.lerLink("https://example.com/bateria");
+  assert.equal(document.meta.status, "read");
+  assert.equal(document.meta.method, "jina_reader");
+  assert.equal(document.meta.title, "Guia de bateria");
+  assert.equal(document.meta.publishedAt,"2026-12-18T00:00:00.000Z","data explicitamente publicada deve ser extraída");
+  assert.equal(document.meta.updatedAt,"2026-12-19T00:00:00.000Z","data brasileira de atualização deve ser interpretada como DD/MM/AAAA");
+  assert.ok(document.meta.wordCount > 20);
+  assert.match(document.texto, /5.000 mAh/);
+  assert.ok(calls[0].startsWith("https://r.jina.ai/https://example.com/"));
+
+  const page = await Saber.readPage({ url: "https://example.com/bateria", titulo: "Guia de bateria" }, new Set(["bateria", "autonomia"]), false);
+  assert.equal(page.ok, true);
+  assert.equal(page.status, "read");
+  assert.equal(page.evidenceContributed, true);
+  assert.equal(page.publishedAt,"2026-12-18T00:00:00.000Z");
+  assert.equal(page.updatedAt,"2026-12-19T00:00:00.000Z");
+  assert.ok(page.sentences.length > 0);
+
+  const largePage=[
+    "Title: Manual extenso de bateria",
+    "Markdown Content:",
+    ...Array.from({length:1200},(_,i)=>"A bateria e a autonomia foram descritas no capítulo "+i+" com capacidade, ciclos de carga e condições de teste.")
+  ].join("\n");
+  globalThis.fetch=async()=>new Response(largePage,{status:200,headers:{"content-type":"text/plain; charset=utf-8"}});
+  const largeRead=await Saber.readPage({url:"https://example.com/manual-extenso",titulo:"Manual extenso"},new Set(["bateria","autonomia"]),false);
+  assert.equal(largeRead.ok,true);
+  assert.equal(largeRead.truncated,true,"a leitura parcial precisa ser identificada");
+  assert.ok(largeRead.characters<=55000);
+
+  const eventOnlyPage=[
+    "Title: Relatório do acontecimento",
+    "URL Source: https://example.com/evento",
+    "Markdown Content:",
+    "O evento foi realizado em 18/12/2026 e os resultados foram publicados posteriormente.",
+    "Este relatório descreve as atividades, os resultados e as conclusões finais para os leitores."
+  ].join("\n");
+  globalThis.fetch=async()=>new Response(eventOnlyPage,{status:200,headers:{"content-type":"text/plain; charset=utf-8"}});
+  const eventOnly=await Saber.lerLink("https://example.com/evento");
+  assert.equal(eventOnly.meta.publishedAt,null,"data citada no corpo do fato não deve virar data de publicação");
+  assert.equal(eventOnly.meta.updatedAt,null,"data citada no corpo do fato não deve virar data de atualização");
+
+  globalThis.fetch=async(input)=>{
+    calls.push(String(input));
+    return new Response(pageText,{status:200,headers:{"content-type":"text/plain; charset=utf-8"}});
+  };
+  const report = Saber.lerTexto(document.texto, document.meta);
+  assert.match(report, /Pontos principais extraídos/);
+  assert.match(report, /Números, datas e valores encontrados/);
+  assert.match(report, /5.000 mAh/);
+  assert.match(report, /Publicação declarada pela fonte/);
+  assert.match(report, /Atualização declarada pela fonte/);
+
+  // Página aberta com texto suficiente, porém sem qualquer evidência para a consulta.
+  const unrelatedText = [
+    "Title: Guia de jardinagem",
+    "Markdown Content:",
+    "Este guia aborda jardinagem doméstica, irrigação de canteiros, compostagem e poda de árvores em quintais pequenos.",
+    "O conteúdo apresenta técnicas de preparo do solo, escolha de espécies ornamentais, adubação orgânica e drenagem.",
+    "Também explica como organizar ferramentas manuais, remover ervas daninhas, conservar sementes e planejar o plantio.",
+    "As orientações incluem cuidados sazonais, observação da luminosidade, proteção contra geadas e manutenção de vasos.",
+    "Há recomendações sobre reaproveitamento de resíduos vegetais, controle de pragas e distribuição de plantas em espaços externos.",
+    "O material termina com um calendário anual de tarefas para jardins residenciais, hortas comunitárias e áreas verdes."
+  ].join("\n");
+  globalThis.fetch = async () => new Response(unrelatedText, { status: 200, headers: { "content-type": "text/plain" } });
+  const unrelatedPage = await Saber.readPage({ url: "https://example.com/jardinagem", titulo: "Jardinagem" }, new Set(["bateria", "autonomia"]), false);
+  assert.equal(unrelatedPage.ok, true, "a página deve abrir mesmo sem evidência relevante: "+JSON.stringify(unrelatedPage));
+  assert.equal(unrelatedPage.status, "read");
+  assert.equal(unrelatedPage.evidenceContributed, false, "página aberta sem trecho relevante não conta como evidência");
+
+  globalThis.fetch = async () => new Response("Forbidden", { status: 403, headers: { "content-type": "text/plain" } });
+  const forbiddenPage = await Saber.readPage({ url: "https://example.com/privado", titulo: "Privado" }, new Set(["bateria"]), false);
+  assert.equal(forbiddenPage.ok, false);
+  assert.equal(forbiddenPage.status, "access_denied");
+
+  globalThis.fetch = async () => new Response("%PDF-1.7", { status: 200, headers: { "content-type": "application/pdf" } });
+  await assert.rejects(
+    Saber.lerLink("https://example.com/relatorio.pdf"),
+    /conteudo-binario/,
+    "PDF bruto não pode ser tratado como texto; a leitura deve passar por extrator compatível"
+  );
+
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url === "https://api.github.com/repos/octocat/demo") {
+      return new Response(JSON.stringify({ default_branch: "main", stargazers_count: 7, language: "JavaScript" }), {
+        status: 200, headers: { "content-type": "application/json" }
+      });
+    }
+    if (url === "https://api.github.com/repos/octocat/demo/contents/docs?ref=main") {
+      return new Response(JSON.stringify([{ name: "README.md", type: "file", size: 420 }]), {
+        status: 200, headers: { "content-type": "application/json" }
+      });
+    }
+    if (url === "https://api.github.com/repos/octocat/demo/contents/docs/README.md?ref=main") {
+      const readme = "# Projeto Demo\n\nEste README descreve o objetivo, a arquitetura, os módulos principais e como executar os testes automatizados do projeto.";
+      const encoded = Buffer.from(readme, "utf8").toString("base64");
+      return new Response(JSON.stringify({ name: "README.md", encoding: "base64", content: encoded }), {
+        status: 200, headers: { "content-type": "application/json" }
+      });
+    }
+    return new Response("not found", { status: 404, headers: { "content-type": "text/plain" } });
+  };
+  const githubSubfolder = await Saber.lerLink("https://github.com/octocat/demo/tree/main/docs");
+  assert.equal(githubSubfolder.meta.status, "read");
+  assert.deepEqual(githubSubfolder.meta.filesRead, ["README.md"]);
+  assert.match(githubSubfolder.texto, /README \(conteúdo lido pela API\)/);
+  assert.match(githubSubfolder.texto, /arquitetura/);
+
+  globalThis.fetch = async () => new Response("", { status: 404, headers: { "content-type": "text/plain" } });
+  await assert.rejects(Saber.lerLink("https://example.com/ausente"), /HTTP 404/);
+} finally {
+  globalThis.fetch = originalFetch;
+}
+
+console.log("OK: URL segura, leitura real de página simulada, extração estruturada e bloqueio de binários.");
