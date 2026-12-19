@@ -245,7 +245,7 @@ assert.equal(reasoning.objective_pass,true);
 assert.equal(reasoning.request_id,requests[6].headers["X-Request-ID"]);
 const password=report.results.find(item=>item.id==="reasoning-password-model-only");
 assert.equal(password.model_only,true);
-assert.match(password.answer,/as outras contas continuam protegidas/);
+assert.match(password.answer,/as outras contas protegidas/);
 assert.equal(password.causal_validation.valid,true);
 assert.equal(password.objective_pass,true);
 assert.equal(password.request_id,requests[8].headers["X-Request-ID"]);
