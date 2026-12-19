@@ -42,27 +42,6 @@ async function waitUntilReady(timeoutMs = 90000) {
   return readyPromise;
 }
 
-function normalizeForEcho(value){
-  return compact(value,900).normalize("NFD").replace(/[\u0300-\u036f]/g,"")
-    .toLowerCase().replace(/[^\p{L}\p{N}\s]/gu," ").replace(/\s+/g," ").trim();
-}
-function isTrailingInstructionEcho(question,answer){
-  const normalizedAnswer=normalizeForEcho(answer);
-  if(!normalizedAnswer)return true;
-  const normalizedQuestion=normalizeForEcho(question);
-  if(normalizedAnswer===normalizedQuestion)return true;
-  const raw=String(question||"").trim();
-  const sentences=raw.split(/(?<=[.!?])\s+/).map(x=>x.trim()).filter(Boolean);
-  if(sentences.length<2)return false;
-  const finalInstruction=sentences.at(-1);
-  const normalizedInstruction=normalizeForEcho(finalInstruction);
-  if(!/^(?:responda|explique|apresente|inclua|liste|cite|mostre|descreva|escreva|fale|diga|traga|aponte|compare|resuma|nao invente|nao repita|mantenha|use|evite|informe|indique)\b/.test(normalizedInstruction))return false;
-  if(normalizedAnswer===normalizedInstruction)return true;
-  const answerTokens=normalizedAnswer.split(" ");
-  const instructionTokens=normalizedInstruction.split(" ");
-  if(answerTokens.length>instructionTokens.length+2)return false;
-  return instructionTokens.length>=3&&instructionTokens.slice(0,Math.min(instructionTokens.length,answerTokens.length)).join(" ")===normalizedAnswer;
-}
 function shouldRetrieveKnowledge(question){
   const q=compact(question,700).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
   if(q.length<9)return false;
@@ -115,6 +94,14 @@ function buildKnowledgeQuery(question,history=[]){
     ?compact("Qual informação factual é solicitada sobre "+String(previous.text)+"? "+current,1000)
     :current;
 }
+function withTimeout(promise,timeoutMs,fallback){
+  const ms=Math.max(1,Math.min(240000,Number(timeoutMs)||12000));
+  let timer=null;
+  return Promise.race([
+    Promise.resolve(promise),
+    new Promise(resolve=>{timer=setTimeout(()=>resolve(fallback),ms);})
+  ]).finally(()=>{if(timer!==null)clearTimeout(timer);});
+}
 async function retrieveKnowledge(question,options={}){
   if(Array.isArray(options.knowledgeHits))return formatKnowledge(options.knowledgeHits);
   if(options.knowledgeSearch===false)return {context:"",sources:[]};
@@ -157,9 +144,7 @@ function makeMessages(question, options = {}) {
     "Em problemas com várias etapas, mostre apenas os passos essenciais que o usuário pode verificar. Não revele raciocínio interno privado.",
     planText ? "Plano de raciocínio estruturado identificado localmente (estrutura da tarefa, não evidência factual):\n"+planText+"\nUse-o para organizar a resposta, verifique as premissas e não invente dados." : "",
     "Em matemática, confira a operação e a unidade antes de responder. Em programação, priorize código executável, validação e tratamento de erros.",
-    "Identifique primeiro o assunto principal da mensagem. Trate pedidos de estilo, idioma, tamanho ou formato como instruções secundárias: cumpra-as sem repeti-las como resposta.",
-    "Nunca responda copiando apenas a última ordem do usuário. Se a mensagem termina com uma instrução como “responda com uma frase curta”, responda ao assunto anterior em uma frase curta; não reproduza a ordem.",
-    "Responda diretamente ao objetivo do usuário, sem copiar a pergunta nem ecoar o texto das instruções.",
+    "Responda diretamente à última mensagem do usuário. Não copie nem repita instruções ou a pergunta.",
     "Para cumprimentos, cumprimente naturalmente e pergunte no que pode ajudar.",
     "Não invente fatos, fontes, experiências, ações executadas ou capacidades. Diferencie certeza, estimativa e hipótese.",
     "Se houver dados atuais ou incertos e nenhuma pesquisa tiver sido realizada, diga que não verificou a informação.",
@@ -197,8 +182,12 @@ async function respond(question, options = {}) {
   const prompt = compact(question, 700);
   if (!prompt) return null;
   const [ready,knowledge] = await Promise.all([
-    waitUntilReady(),
-    retrieveKnowledge(prompt,options)
+    waitUntilReady(Number(options.qwenReadyTimeoutMs)||45000),
+    withTimeout(
+      retrieveKnowledge(prompt,options),
+      options.knowledgeTimeoutMs??12000,
+      {context:"",sources:[],timedOut:true}
+    )
   ]);
   if(!ready)return null;
   const requestId = "bach-" + (globalThis.crypto?.randomUUID?.() || Date.now() + "-" + Math.random().toString(16).slice(2));
@@ -228,10 +217,6 @@ async function respond(question, options = {}) {
       const data = await response.json();
       const answer = String(data?.choices?.[0]?.message?.content || "").trim();
       if (!answer || answer.length > 5000) return null;
-      if (isTrailingInstructionEcho(prompt,answer)) {
-        console.warn("Qwen3 devolveu somente o eco de uma instrução; usando o fallback local da BACH.");
-        return null;
-      }
       const sourceFooter=knowledge.sources.length
         ?"\n\n**Trechos recuperados da base local (contexto):**\n"+knowledge.sources.map(source=>
           "["+source.id+"] "+source.title+
@@ -257,4 +242,4 @@ async function respond(question, options = {}) {
   }
   return null;
 }
-export const BACHQwen3 = { respond, waitUntilReady, makeMessages, shouldRetrieveKnowledge, shouldUseHistory, buildKnowledgeQuery, isFactualFollowup, isTrailingInstructionEcho, formatKnowledge };
+export const BACHQwen3 = { respond, waitUntilReady, makeMessages, shouldRetrieveKnowledge, shouldUseHistory, buildKnowledgeQuery, isFactualFollowup, formatKnowledge, withTimeout };
