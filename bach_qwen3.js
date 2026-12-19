@@ -329,10 +329,14 @@ async function retrieveKnowledge(question,options={}){
 function shouldUseHistory(question,history=[]){
   const q=compact(question,700).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
   if(!q||!Array.isArray(history)||!history.length)return false;
-  if(/\b(?:iphone|ipad|samsung|galaxy|motorola|xiaomi|honda|yamaha|toyota|barretos|brasil|chile|parana|curitiba)\b|\b20\d{2}\b/i.test(q))return false;
+  const explicitHistoryQuery=/^(?:o que (?:eu|voce|nos|a gente) (?:acabei de )?(?:disse|pedi|perguntei|respondeu|falou)|qual foi (?:minha|sua) (?:ultima )?(?:mensagem|pergunta|resposta)|resuma (?:a |nossa )?conversa|sobre o que (?:estavamos|estamos) conversando|do que (?:estavamos|estamos) falando|retome (?:o |nosso )?assunto)\b/.test(q);
+  if(!explicitHistoryQuery&&/\b(?:iphone|ipad|samsung|galaxy|motorola|xiaomi|honda|yamaha|toyota|barretos|brasil|chile|parana|curitiba)\b|\b20\d{2}\b/i.test(q))return false;
+  if(q.split(/\s+/).length>14)return false;
+  if(explicitHistoryQuery)return true;
   if(q.split(/\s+/).length>8)return false;
   return /^(?:e\s+(?:o|a|os|as|isso|esse|essa|ele|ela|quanto|qual|como|onde)\b|mas\s+(?:e|o|a|isso|esse|essa)\b|isso\b|esse\b|essa\b|ele\b|ela\b|disso\b|nisso\b|quanto\s+(?:custa|vale|fica|mede)\b|qual\s+(?:deles|delas|o preco|a data|o valor)\b|como\s+(?:assim|funciona|fica)(?:\s+(?:isso|esse|essa|ele|ela))?\s*[?!.]*$|por que\s*(?:isso|esse|essa|ele|ela)\b|porque\s*(?:isso|esse|essa|ele|ela)\b|^(?:por que|porque)[?!\s]*$)/.test(q);
 }
+
 function shouldUseStructuredReasoning(question, options = {}) {
   if(options.reasoningMode===false)return false;
   if(options.reasoningMode===true)return true;
