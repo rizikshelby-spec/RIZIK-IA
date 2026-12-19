@@ -106,14 +106,25 @@ async function inferOne(fetchImpl, baseUrl, origin, test, messages, options, req
         body: JSON.stringify(payload),
         signal: AbortSignal.timeout(180000)
       });
-      if ([429,502,503,504].includes(response.status) && transientRetryCount < 2 && attempt < 6) {
+      const transientGatewayStatus=[502,503,504].includes(response.status);
+      const maxTransientRetries=Number.isInteger(options.maxTransientRetries)?options.maxTransientRetries:3;
+      if ([429,502,503,504].includes(response.status) && transientRetryCount < maxTransientRetries && attempt < 6) {
         transientRetryCount++;
         responseRetryNumber++;
         activeRequestId=requestId+"-retry-"+responseRetryNumber;
         const delay=response.status===429
           ?retryDelay(response,options.rateLimitRetryMs)
-          :Math.min(1500*transientRetryCount,3000);
+          :Math.min(10000*(2**(transientRetryCount-1)),30000);
         await options.sleepImpl(delay);
+        if(transientGatewayStatus){
+          // O gateway pode responder 502 enquanto o servidor do modelo reinicia após OOM.
+          // Só repetimos a inferência depois que o endpoint de saúde confirmar o Qwen3 pronto.
+          await waitForModel(fetchImpl,baseUrl,{
+            readyTimeoutMs:options.recoveryTimeoutMs||120000,
+            healthPollMs:options.recoveryHealthPollMs||5000,
+            sleepImpl:options.sleepImpl
+          });
+        }
         continue;
       }
       const body = await response.json().catch(() => ({}));
@@ -210,6 +221,9 @@ export async function runQwen3Baseline({
   healthPollMs = 10000,
   interRequestDelayMs = Number(process.env.QWEN3_INTER_REQUEST_DELAY_MS) || 13000,
   rateLimitRetryMs = 15000,
+  maxTransientRetries = 3,
+  recoveryTimeoutMs = 120000,
+  recoveryHealthPollMs = 5000,
   outputPath = "artifacts/qwen3-baseline.json",
   now = () => new Date().toISOString()
 } = {}) {
@@ -223,9 +237,29 @@ export async function runQwen3Baseline({
   });
   const responses = [];
   const timestamp = Date.now().toString(36);
+  const writeCheckpoint=(status,error=null)=>{
+    if(!outputPath)return;
+    const checkpoint={
+      schema:"qwen3-remote-baseline-checkpoint-v1",
+      status,
+      benchmark:benchmark.title||"BACH benchmark conversacional PT-BR",
+      cases_total:benchmark.cases.length,
+      cases_completed:responses.length,
+      captured_at:now(),
+      endpoint:normalizedBase,
+      model_runtime:health,
+      responses,
+      error:error?String(error?.message||error):null,
+      note:"Resultados parciais preservados para diagnóstico. Não equivalem a aprovação de qualidade."
+    };
+    fs.mkdirSync(resolve(outputPath,".."),{recursive:true});
+    fs.writeFileSync(outputPath,JSON.stringify(checkpoint,null,2)+"\\n","utf8");
+  };
+  writeCheckpoint("running");
 
   for (let index = 0; index < benchmark.cases.length; index++) {
     const test = benchmark.cases[index];
+    try {
     const localTool=resolveBaselineTool(test);
     if(localTool){
       responses.push({
@@ -245,7 +279,8 @@ export async function runQwen3Baseline({
       const safeId = String(test.id).replace(/[^A-Za-z0-9._-]/g, "-").slice(0, 24);
       const requestId = "bach-base-" + timestamp + "-" + safeId;
       const result = await inferOne(fetchImpl, normalizedBase, origin, test, messages, {
-        sleepImpl, rateLimitRetryMs
+        sleepImpl, rateLimitRetryMs, maxTransientRetries,
+        recoveryTimeoutMs, recoveryHealthPollMs
       }, requestId);
       if(Array.isArray(test.evidence)&&test.evidence.length&&result.answer){
         const validation=BACHQwen3.validateEvidenceAnswer(result.answer,test.evidence);
@@ -254,6 +289,11 @@ export async function runQwen3Baseline({
         else result.answer="";
       }
       responses.push(result);
+    }
+    writeCheckpoint("running");
+    } catch(error) {
+      writeCheckpoint("partial",error);
+      throw error;
     }
     if (index < benchmark.cases.length - 1) await sleepImpl(interRequestDelayMs);
   }
