@@ -1,3 +1,5 @@
+import { EvidenceSynthesis } from "./sintese_evidencias.js?v=1";
+
 /* BACH AI 7.9 — SABER 8.1 (Correção do modo +18) (Pesquisa Profunda Turbinada + Links Diretos + Multi-Motores)
  * - Busca em paralelo em Yahoo BR, Bing, DuckDuckGo, Wikipédia PT/EN, Wikidata e BBC Brasil.
  * - Preserva listas, passos de tutoriais e parágrafos completos (sem cortar artigos na 8ª frase).
@@ -1338,31 +1340,52 @@ function compor(q, fontes, n = 12, permiteAdulto = false, ehAtual = false, anoAt
   const sel = [...escolhidas].sort((a, b) => (b.temAnoAtual - a.temAnoAtual) || (b.lead - a.lead) || (a.fi - b.fi) || (a.pos - b.pos));
   const usados = [...new Set(sel.map(x => x.fi))].sort((a, b) => a - b);
 
+  const sinteseEvidencias=EvidenceSynthesis.synthesize(sel.map(x=>{
+    const fonte=fontes[x.fi]||{};
+    return {
+      text:x.s,
+      url:fonte.url||"",
+      title:fonte.tituloLink||fonte.nome||fonte.dominio||"Fonte sem título",
+      sourceId:fonte.id||fonte.source_id||"",
+      readStatus:fonte.readStatus||(Array.isArray(fonte.frases)&&fonte.frases.length&&fonte.method!=="search_engine"?"read":"search_result"),
+      evidenceContributed:fonte.evidenceContributed===true||(!fonte.readStatus&&Array.isArray(fonte.frases)&&fonte.frases.length>0&&fonte.method!=="search_engine"),
+      publishedAt:fonte.readMeta?.publishedAt||null,
+      updatedAt:fonte.readMeta?.updatedAt||null,
+      passageIndex:x.pos
+    };
+  }));
+  const evidenceIdFor=x=>{
+    const fonte=fontes[x.fi]||{};
+    const url=fonte.url||"";
+    return sinteseEvidencias.passages.find(p=>p.url===url&&p.text===x.s)?.id||"";
+  };
+  const cite=x=>{const id=evidenceIdFor(x);return id?" ["+id+"]":"";};
+
   let corpo = "";
   const formato=String(opcoesExtra.answerShape||"direct_answer");
   if (opcoesExtra.fatoBase && !excluirFrases?.length) {
     corpo = opcoesExtra.fatoBase.trim();
-    if (sel.length) corpo += "\n\n**Complemento da pesquisa na web:**\n" + sel.slice(0, 8).map(x => "• " + x.s).join("\n");
+    if (sel.length) corpo += "\n\n**Complemento da pesquisa na web:**\n" + sel.slice(0, 8).map(x => "• " + x.s+cite(x)).join("\n");
   } else if (sel.length) {
     const [primeira, segunda, ...resto] = sel;
     if (excluirFrases?.length) {
-      corpo = "🔎 **Mais detalhes sobre o assunto:**\n\n" + sel.map(x => "• " + x.s).join("\n");
+      corpo = "🔎 **Mais detalhes sobre o assunto:**\n\n" + sel.map(x => "• " + x.s+cite(x)).join("\n");
     } else if(formato==="steps") {
       corpo="🧭 **Etapas encontradas nas fontes:**\n"+
-        sel.slice(0,10).map((x,i)=>(i+1)+". "+x.s).join("\n")+
+        sel.slice(0,10).map((x,i)=>(i+1)+". "+x.s+cite(x)).join("\n")+
         "\n\n_As etapas seguem a ordem do texto lido; não acrescentei instruções que não estavam nas fontes._";
     } else if(formato==="list"||pedeLista) {
       corpo="📋 **Itens encontrados nas fontes:**\n"+
-        sel.slice(0,14).map(x=>"• "+x.s).join("\n");
+        sel.slice(0,14).map(x=>"• "+x.s+cite(x)).join("\n");
     } else if(formato==="comparison"||ehComparacao) {
       corpo="📊 **Pontos de comparação encontrados nas fontes:**\n"+
-        sel.slice(0,12).map(x=>"• "+x.s).join("\n")+
+        sel.slice(0,12).map(x=>"• "+x.s+cite(x)).join("\n")+
         "\n\n_Esta lista reúne evidências localizadas; não infiro preços, características ou vantagens que não estejam descritos nas fontes._";
     } else {
       corpo = "📌 **" + (opcoesExtra.tituloResumo || "Resumo direto") + ":**\n" +
-        primeira.s + (segunda ? " " + segunda.s : "");
+        primeira.s+cite(primeira)+(segunda?" "+segunda.s+cite(segunda):"");
       if (resto.length) {
-        corpo += "\n\n**Detalhes e pontos principais:**\n" + resto.map(x => "• " + x.s).join("\n");
+        corpo += "\n\n**Detalhes e pontos principais:**\n" + resto.map(x => "• " + x.s+cite(x)).join("\n");
       }
     }
   }
@@ -1379,8 +1402,8 @@ function compor(q, fontes, n = 12, permiteAdulto = false, ehAtual = false, anoAt
     url:f.url,
     dominio:f.dominio||host(f.url),
     snippet:f.frases?.[0]||f.searchSnippet||"",
-    readStatus:f.readStatus||"search_result",
-    evidenceContributed:f.evidenceContributed===true,
+    readStatus:f.readStatus||(Array.isArray(f.frases)&&f.frases.length&&f.method!=="search_engine"?"read":"search_result"),
+    evidenceContributed:f.evidenceContributed===true||(!f.readStatus&&Array.isArray(f.frases)&&f.frases.length>0&&f.method!=="search_engine"),
     method:f.method||"search_engine",
     characters:f.readMeta?.characters||0,
     wordCount:f.readMeta?.wordCount||0,
@@ -1432,8 +1455,12 @@ function compor(q, fontes, n = 12, permiteAdulto = false, ehAtual = false, anoAt
     ).join("\n");
   }
 
-  const textoFinal=(corpo+blocoLinks).trim();
-  return {texto:textoFinal,corpo,conf,usados:usados.slice(0,6),fontesLinkadas};
+  const relatorioEvidencias=EvidenceSynthesis.formatEvidenceReport(sinteseEvidencias);
+  const textoFinal=(corpo+blocoLinks+(relatorioEvidencias?"\n\n"+relatorioEvidencias:"")).trim();
+  return {
+    texto:textoFinal,corpo,conf,usados:usados.slice(0,6),fontesLinkadas,
+    evidence:sinteseEvidencias
+  };
 }
 
 const PALAVRAS_GENERICAS_SOLTAS = /^(serve|fazer|falar|dizer|diga|diz|ver|ter|ir|vir|dar|saber|poder|poderia|podia|deveria|posso|mandar|mando|aprofunde|aprofundar|querer|achar|ficar|melhorar|comecar|mudar|trocar|continuar|audio|rir|travou|arrumar|esqueceu|lembra|perguntando|pergunto|respondi|respondeu|entendeu|entendi|certo|errado|errada|chega|chegando|amanha|ontem|fofoca|fofocas|gerar|resumiu|escrevi|assunto|bom|boa|bons|boas|ruim|ruins|algo|coisa|coisas|motivo|resolva|analisa|analiza|precos|preco|modelos|sair|guarda|memoria|cola|ganho|link|links|site|sites)$/;
@@ -1735,6 +1762,7 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   return {
     texto: r.texto,
     conf: confiancaVerificada,
+    evidence:r.evidence||null,
     fontes: (r.fontesLinkadas || []).map(f => ({
       titulo:f.titulo||f.dominio,url:f.url,readStatus:f.readStatus||"search_result",
       evidenceContributed:f.evidenceContributed===true,method:f.method||"search_engine",

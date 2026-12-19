@@ -88,6 +88,9 @@ const respostaPassos=Saber.compor("como trocar a bateria do aparelho passo a pas
 assert.match(respostaPassos.corpo,/Etapas encontradas nas fontes/);
 assert.match(respostaPassos.corpo,/1\. Primeiro/);
 assert.match(respostaPassos.corpo,/2\. Depois/);
+assert.match(respostaPassos.corpo,/\[E1\]/,"cada etapa precisa apontar para o trecho exato usado");
+assert.match(respostaPassos.texto,/Trechos exatos e origem de cada evidência/);
+assert.match(respostaPassos.texto,/\[E1\].*Primeiro, desligue o aparelho/);
 assert.match(respostaPassos.texto,/publicada: 18\/12\/2026/);
 assert.match(respostaPassos.texto,/atualizada: 19\/12\/2026/);
 

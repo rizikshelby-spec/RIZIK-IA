@@ -1,6 +1,38 @@
 import { strict as assert } from "node:assert";
 import { BACHCognition } from "../bach_cognition.js";
 
+const evidence={
+ passages:[
+  {id:"E1",text:"O aparelho tem bateria de 5.000 mAh.",title:"Ficha A",domain:"fabricante-a.com",url:"https://fabricante-a.com/ficha"},
+  {id:"E2",text:"O aparelho tem bateria de 5.200 mAh.",title:"Ficha B",domain:"fabricante-b.org",url:"https://fabricante-b.org/ficha"}
+ ],
+ agreements:[],
+ contradictions:[{evidence:["E1","E2"],kind:"numeric_value_mismatch",valueA:"5.000 mAh",valueB:"5.200 mAh",reason:"valores divergentes"}],
+ singleSource:[]
+};
+const researchPrompt=BACHCognition.buildPrompt("Qual é a capacidade da bateria?",[],[], "", "", evidence);
+assert.match(researchPrompt,/\[E1\] TRECHO LITERAL/);
+assert.match(researchPrompt,/\[E2\] TRECHO LITERAL/);
+assert.match(researchPrompt,/Conflitos detectados entre fontes/);
+assert.match(researchPrompt,/não escolha um lado/i);
+assert.match(researchPrompt,/5.000 mAh/);
+assert.match(researchPrompt,/5.200 mAh/);
+
+const validDraft=BACHCognition.validateEvidenceCitations(
+ "As fontes divergem sobre a capacidade. [E1] A primeira informa 5.000 mAh. [E1] A segunda informa 5.200 mAh. [E2]",
+ evidence
+);
+assert.equal(validDraft.valid,true);
+assert.equal(validDraft.citationCount,2);
+assert.equal(BACHCognition.validateEvidenceCitations("A capacidade é de 5.000 mAh.",evidence).reason,"missing_citations");
+assert.equal(BACHCognition.validateEvidenceCitations("A capacidade é de 5.000 mAh. [E9]",evidence).reason,"unknown_citations");
+assert.equal(BACHCognition.validateEvidenceCitations(
+ "A capacidade é de 5.000 mAh. [E1] A segunda informa 5.200 mAh. [E2]",evidence
+).reason,"unacknowledged_contradictions");
+assert.equal(BACHCognition.validateEvidenceCitations(
+ "A capacidade é de 5.000 mAh. [E1] Outra informação importante sem citação que passa de cinquenta e cinco caracteres e deve ser rejeitada.",evidence
+).reason,"uncited_factual_segments");
+
 const memory="Episódio: decidimos manter o motor próprio da BACH.";
 const prompt=BACHCognition.buildPrompt("O que é fotossíntese?",[
  {text:"Plantas usam luz para produzir energia química.",source:{title:"Biologia",author:"Autoria",license:"CC-BY-4.0",path:"bio.txt",id:"S1",chunk:0}}
@@ -53,4 +85,57 @@ const baseModel=await BACHCognition.respond("Crie um código",{
 });
 assert.equal(baseModel,null,"checkpoint-base deve ficar fora da conversa");
 assert.equal(generated,false,"o modelo-base não deve gerar resposta ao usuário");
-console.log("BACHCognition: prompt, memória, fontes e bloqueio do checkpoint-base aprovados.");
+
+// Integração controlada: quando status, manifesto, hash, gate e revisão humana
+// aprovam, o cérebro recebe o ledger web e só devolve síntese com citações válidas.
+const previousWindow=globalThis.window;
+const previousFetch=globalThis.fetch;
+globalThis.window={location:{href:"https://bach.test/index.html"}};
+globalThis.fetch=async input=>{
+ if(String(input).includes("status.json")){
+  return new Response(JSON.stringify({published:true,model_onnx_sha256:"abc123"}),{status:200,headers:{"content-type":"application/json"}});
+ }
+ return new Response("",{status:404});
+};
+const approvedManifest={
+ initialized_from_pretrained:true,
+ training_objective:"assistant-only next-token loss",
+ export_verified:true,
+ export_verification:{status:"passed"},
+ quality_gate:{passed:true},
+ human_review:{approved:true},
+ onnx_sha256:"abc123"
+};
+let bridgePrompt="";
+const bridge=await BACHCognition.respond("Compare os dados das fontes",{
+ llm:{
+  hasModel:()=>true,
+  loadModel:async()=>approvedManifest,
+  generate:async prompt=>{
+   bridgePrompt=prompt;
+   return "As fontes divergem sobre a capacidade. [E1] A primeira ficha informa 5.000 mAh. [E1] A segunda ficha informa 5.200 mAh. [E2]";
+  }
+ },
+ evidence,
+ researchMode:true,
+ requireKnowledgeIndex:false
+});
+assert.ok(bridge?.text,"com modelo aprovado, a ponte cognitiva deve retornar a síntese validada");
+assert.match(bridgePrompt,/TRECHO LITERAL/);
+assert.match(bridge.text,/Trechos exatos e origem de cada evidência/);
+assert.equal(bridge.evidenceAudit.valid,true);
+const rejectedDraft=await BACHCognition.respond("Compare os dados das fontes",{
+ llm:{
+  hasModel:()=>true,
+  loadModel:async()=>approvedManifest,
+  generate:async()=>"A capacidade é 5.000 mAh e a outra fonte está errada."
+ },
+ evidence,
+ researchMode:true,
+ requireKnowledgeIndex:false
+});
+assert.equal(rejectedDraft,null,"rascunho sem citações e sem reconhecer conflito deve cair no fallback determinístico");
+if(previousWindow===undefined)delete globalThis.window;else globalThis.window=previousWindow;
+if(previousFetch===undefined)delete globalThis.fetch;else globalThis.fetch=previousFetch;
+
+console.log("BACHCognition: RAG, ponte de evidências, citações e bloqueio do checkpoint-base aprovados.");
