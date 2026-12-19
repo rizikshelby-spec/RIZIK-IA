@@ -86,7 +86,6 @@ function plan(question,context={}){
  const facets=splitQuestion(query);
  const current=/\b(hoje|agora|atual|atuais|atualmente|ultima|ultimas|recente|recentes|202[5-9]|preco|precos|cotacao|noticia|noticias|lancamento|versao atual|disponibilidade|estoque|aberto agora)\b/.test(qn);
   const volatileCurrent=/\b(preco|precos|cotacao|noticia|noticias|taxa|juros|selic|estoque|disponibilidade|aberto agora|hoje)\b/.test(qn);
-  const freshnessWindowDays=!current?0:(volatileCurrent?30:365);
  const explicit=/\b(pesquis\w*|procur\w*|busc\w*|fontes|referencias|links|investig\w*|aprofund\w*|verific\w*|confirme)\b/.test(qn);
  const compare=/\b(compar\w*|diferenca|versus|\bvs\b|melhor que)\b/.test(qn);
  const health=/\b(saude|saude|medicamento|remedio|sintoma|tratamento|diagnostico|efeito colateral|dose)\b/.test(qn);
@@ -94,6 +93,7 @@ function plan(question,context={}){
  const finance=/\b(preco|precos|valor|valores|custo|custos|investimento|juros|taxa|cotacao|salario|beneficio)\b/.test(qn);
  const technical=/\b(especificacao|especificacoes|manual|garantia|compatibilidade|versao|requisito tecnico|documentacao oficial)\b/.test(qn);
  const primarySources=health||legal||finance||technical||/\b(oficial|fabricante|governo|ministerio|fonte primaria|documentacao)\b/.test(qn);
+  const freshnessWindowDays=!current?0:(volatileCurrent?30:((legal||technical)?180:365));
  const complex=facets.length>1||terms(query).length>=18||compare||
   /\b(passo a passo|em detalhes|analise completa|por que.*como|causas.*consequencias|prós e contras|pros e contras)\b/.test(qn);
  const factual=/\b(quem foi|quando|onde|qual|quais|quantos|quantas|quanto|como funciona|o que e|historia de|significa)\b/.test(qn);
@@ -153,9 +153,9 @@ function assess(result,planInfo={}){
   const now=Date.now();
   const dayMs=86400000;
   const editorialDates=read.map(source=>{
-   const candidates=[source.updatedAt,source.publishedAt];
-   for(const candidate of candidates){
-    const timestamp=Date.parse(candidate||"");
+   const candidates=[source.updatedAt,source.publishedAt].map(value=>Date.parse(value||"")).filter(Number.isFinite);
+   return candidates.length?Math.max(...candidates):null;
+  });
     if(Number.isFinite(timestamp))return timestamp;
    }
    return null;
