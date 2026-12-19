@@ -2694,7 +2694,7 @@ async function rotear(texto) {
   if(links.length&&texto.length<3500&&!Saber.isCode(texto)){
     const restante=links.reduce((value,url)=>value.replace(url," ")," "+texto+" ");
     const palavrasRestantes=restante.trim().split(/\s+/).filter(Boolean).length;
-    const pediuAnaliseLink=/\b(analisa|analise|leia|ler|abrir|abra|resume|resuma|explica|explique|extrai|extrair|dados|informac|conteudo|conteúdo|o que tem|verifica|confira|compare|interpreta|interprete|me diga|me mande)\b/i.test(restante);
+    const pediuAnaliseLink=/\b(analisa|analise|analisar|leia|ler|abrir|abra|olhe|olhar|veja|ver|examine|examine|inspecione|resume|resuma|explica|explique|extrai|extrair|dados|informac|conteudo|conteúdo|o que tem|verifica|verifique|confira|confere|compare|interpreta|interprete|mostre|me diga|me mande)\b/i.test(restante);
     const pedidoEspecialSite=/\b(?:avalie|avalia|avaliar)\s+(?:a\s+)?(?:seguranca|estrutura|layout|design|desempenho|seo|acessibilidade)\b/i.test(restante);
     if(pediuAnaliseLink||palavrasRestantes<=12){
       if(pedidoEspecialSite&&links.length===1){
