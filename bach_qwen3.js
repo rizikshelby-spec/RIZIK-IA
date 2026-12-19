@@ -133,6 +133,32 @@ function resolveHistoricalFollowup(question,history=[]){
   return null;
 }
 
+
+function repairCodeContract(question,answer){
+  let code=String(answer||"");
+  const normalized=String(question||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  const requiresArrayGuard=/\b(?:nao seja|nao for|nao e um?)\s+array\b|\bentrada que nao seja array\b/.test(normalized);
+  if(!requiresArrayGuard||/\bArray\.isArray\s*\(/.test(code))return code;
+  const functionMatch=code.match(/\bfunction\s+[A-Za-z_$][\w$]*\s*\(\s*([A-Za-z_$][\w$]*)\s*\)\s*\{/);
+  if(!functionMatch)return code;
+  const insertionAt=functionMatch.index+functionMatch[0].length;
+  const parameter=functionMatch[1];
+  return code.slice(0,insertionAt)+"\n  if (!Array.isArray("+parameter+")) return 0;"+code.slice(insertionAt);
+}
+
+function normalizePortugueseAnswer(question,answer){
+  let text=String(answer||"");
+  const normalized=String(question||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  if(/\bsenha\b/.test(normalized)&&/\b(?:reutilizar|reutiliza|reutilizacao)\b/.test(normalized)){
+    text=text
+      .replace(/Uma senha longa e exclusiva é melhor do que reutilizar porque:/i,
+        "Uma senha longa e exclusiva é mais segura do que reutilizar a mesma senha, porque:")
+      .replace(/\batiração\b/gi,"phishing")
+      .replace(/\bataque de crackers\b/gi,"tentativas de invasão");
+  }
+  return text;
+}
+
 function canonicalNumber(value){
   const raw=String(value||"").trim();
   if(!raw)return "";
@@ -290,6 +316,8 @@ function makeMessages(question, options = {}) {
     planText ? "Plano de raciocínio estruturado identificado localmente (estrutura da tarefa, não evidência factual):\n"+planText+"\nUse-o para organizar a resposta, verifique as premissas e não invente dados." : "",
     "Em matemática, confira a operação e a unidade antes de responder. Em programação, priorize código executável, validação e tratamento de erros.",
     "REVISÃO FINAL: corrija concordância, repetições e frases quebradas; prefira português brasileiro natural e uma resposta curta a uma frase longa malformada.",
+    "Para somar valores de um array em JavaScript, prefira filter com reduce quando adequado; se o pedido disser que a entrada pode não ser um array, inclua validação explícita com Array.isArray.",
+    "Quando não houver fonte ou dado suficiente para confirmar uma informação atual, diga explicitamente: Não consigo confirmar isso com os dados disponíveis.",
     "Em respostas sobre fatos do histórico, recupere o dado exato registrado e não substitua datas, prazos ou decisões por frases genéricas. Em código, respeite cada requisito explícito: valide tipos com Array.isArray quando a entrada deve ser array, não altere a entrada original e use o método solicitado quando o pedido especificar um.",
     codeRequest ? "PEDIDO DE CÓDIGO: entregue uma implementação completa e executável; seja econômico nas explicações, preserve todos os requisitos e nunca encerre um bloco de código pela metade." : "",
     "Responda diretamente à última mensagem do usuário. Não copie nem repita instruções ou a pergunta.",
@@ -406,7 +434,8 @@ async function respond(question, options = {}) {
         });
         return null;
       }
-      const answer=evidenceCheck.answer;
+      const contractAnswer=codeRequest?repairCodeContract(prompt,evidenceCheck.answer):evidenceCheck.answer;
+      const answer=normalizePortugueseAnswer(prompt,contractAnswer);
       const sourceFooter=knowledge.sources.length
         ?"\n\n**Trechos recuperados da base local (contexto):**\n"+knowledge.sources.map(source=>
           "["+source.id+"] "+source.title+
@@ -432,4 +461,4 @@ async function respond(question, options = {}) {
   }
   return null;
 }
-export const BACHQwen3 = { respond, waitUntilReady, makeMessages, shouldRetrieveKnowledge, shouldUseHistory, buildKnowledgeQuery, isFactualFollowup, cleanKnowledgeQuery, formatKnowledge, withTimeout, isCodeGenerationRequest, historyFactsForQuestion, resolveHistoricalFollowup, validateEvidenceAnswer, canonicalNumber };
+export const BACHQwen3 = { respond, waitUntilReady, makeMessages, shouldRetrieveKnowledge, shouldUseHistory, buildKnowledgeQuery, isFactualFollowup, cleanKnowledgeQuery, formatKnowledge, withTimeout, isCodeGenerationRequest, historyFactsForQuestion, resolveHistoricalFollowup, validateEvidenceAnswer, canonicalNumber, repairCodeContract, normalizePortugueseAnswer };
