@@ -9,7 +9,8 @@ const history = [
 
 const follow = AgenteCognitivo.plan("E o preço?", { history });
 assert.equal(follow.referenceResolved, true, "pergunta curta deve recuperar o assunto recente");
-assert.match(follow.query, /contexto recente/i);
+assert.match(follow.query, /honda|fazer/i, "consulta de continuação deve manter o tema anterior de forma objetiva");
+assert.doesNotMatch(follow.query, /contexto recente/i, "marcador interno de contexto não deve ir para a consulta");
 assert.match(follow.query, /honda|fazer/i);
 
 const newQuestion = AgenteCognitivo.plan("Qual é a capital do Chile?", { history });
