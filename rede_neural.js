@@ -9,6 +9,7 @@ const K_NEURAL = "bach_neural_local_v3";
 import { DIM, HIDDEN, INTENCOES, FEATURE_SPEC, norm, vetorizar, mulberry32 } from "./neural_core.mjs?v=83";
 export { INTENCOES } from "./neural_core.mjs?v=83";
 import { BASE_TREINO } from "./dataset_intencoes.mjs?v=83";
+import { createReviewQueue } from "./aprendizado_controlado.js?v=1";
 
 function ehEntradaSensivel(texto) {
   const s=String(texto||"").trim();
@@ -38,6 +39,7 @@ function criarRede() {
 
 let net = criarRede();
 let pronto = false;
+const filaAprendizado = createReviewQueue();
 
 function forward(x) {
   const h = new Float32Array(HIDDEN);
@@ -249,6 +251,16 @@ function reinforce(texto, intencao) {
   return true;
 }
 
+function sugerirAprendizado(texto,intencao){
+ return filaAprendizado.propose(texto,intencao,INTENCOES);
+}
+function revisarAprendizado(){return filaAprendizado.list();}
+function aprovarAprendizado(id){
+ const result=filaAprendizado.approve(id,(texto,intencao)=>reinforce(texto,intencao));
+ return result.ok?{ok:true,item:result.item}:result;
+}
+function rejeitarAprendizado(id){return filaAprendizado.reject(id);}
+
 function comando(raw) {
   const s = String(raw || "").trim();
   if (!/^\/neural\b/i.test(s)) return null;
@@ -268,7 +280,26 @@ function comando(raw) {
       "Comandos:\n• `/neural testar sua frase aqui`\n• `/neural treinar`\n• `/neural ensinar Roii tudo bem? => saudacao`";
   }
 
-  let m = arg.match(/^testar\s+([\s\S]+)$/i);
+  if(/^revisar$/i.test(arg)){
+    const pendentes=revisarAprendizado();
+    if(!pendentes.length)return "🧠 Não há sugestões pendentes. A BACH só aprende correções do classificador depois de aprovação explícita.";
+    return "🧠 **SUGESTÕES DE APRENDIZADO PENDENTES**\\n\\n"+
+      pendentes.slice(-10).reverse().map((item,index)=>
+       (index+1)+". **"+item.id+"** — `"+item.intent+"` • "+item.signals+" sinal(is)\\n   Frase: “"+item.text+"”"
+      ).join("\\n\\n")+
+      "\\n\\nAprove: `/neural aprovar ID` • Rejeite: `/neural rejeitar ID`.\\nNada desta lista altera pesos antes da aprovação.";
+  }
+  let reviewMatch=arg.match(/^aprovar\\s+([a-f0-9]{8})$/i);
+  if(reviewMatch){
+    const result=aprovarAprendizado(reviewMatch[1]);
+    return result.ok?"✅ Sugestão aprovada e aplicada ao classificador local: `"+reviewMatch[1]+"`.":"Não foi possível aprovar essa sugestão ("+(result.reason||"erro") + ").";
+  }
+  reviewMatch=arg.match(/^rejeitar\\s+([a-f0-9]{8})$/i);
+  if(reviewMatch){
+    const result=rejeitarAprendizado(reviewMatch[1]);
+    return result.ok?"Sugestão rejeitada e removida da fila.":"Não encontrei essa sugestão pendente.";
+  }
+  let m = arg.match(/^testar\\s+([\\s\\S]+)$/i);
   if (m) {
     const p = predict(m[1]);
     return "🧪 **Previsão Neural para “" + m[1] + "”:**\n\n" +
@@ -314,6 +345,10 @@ export const RedeNeural = {
   init,
   predict,
   reinforce,
+  sugerirAprendizado,
+  revisarAprendizado,
+  aprovarAprendizado,
+  rejeitarAprendizado,
   treinarLote,
   comando,
   getStats,
