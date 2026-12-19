@@ -437,6 +437,9 @@ function resolverCalculoDireto(raw){
  const original=String(raw||"").trim();
  if(!original||original.length>120||/https?:\/\/|[;{}[\]=]/.test(original))return null;
  let expression=original.replace(/^(?:(?:quanto\s+(?:[ée]|fica)|calcule|calcular|resolva|resultado\s+de|qual\s+(?:é|e)\s+o\s+resultado\s+de)\s*)/i,"").replace(/[?!.]+$/,"").trim();
+ const displayExpression=expression;
+ // Aceita os símbolos matemáticos usados naturalmente em português.
+ expression=expression.replace(/×/g,"*").replace(/÷/g,"/");
  if(!expression||expression.length>100)return null;
  let result=null;
  const percent=expression.match(/^([-+]?\d+(?:[.,]\d+)?)\s*%\s*(?:de|do|da)\s*(.+)$/i);
@@ -453,10 +456,83 @@ function resolverCalculoDireto(raw){
  if(result===null)return null;
  const formatted=new Intl.NumberFormat("pt-BR",{maximumFractionDigits:8}).format(Object.is(result,-0)?0:result);
  return {
-  texto:"🧮 **Cálculo verificado**\n\n"+expression+" = **"+formatted+"**",
+  texto:"🧮 **Cálculo verificado**\n\n"+displayExpression+" = **"+formatted+"**",
   origem:"🧮 cálculo determinístico",
   ultimoTema:"cálculo "+expression+" = "+formatted,
   value:result
+ };
+}
+
+
+const DIAS_TRABALHO = [
+ "segunda-feira","terça-feira","quarta-feira","quinta-feira",
+ "sexta-feira","sábado","domingo"
+];
+
+function resolverPrazoDiasTrabalho(raw){
+ const original=String(raw||"").trim();
+ if(!original||original.length>500)return null;
+ const question=norm(original);
+ const numberWords={um:1,uma:1,dois:2,duas:2,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10};
+ const durationMatch=question.match(/\b(?:leva|demora|dura|sao|totaliza)\s+(\d{1,2}|um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez)\s+dias?\s+(?:de\s+trabalho|uteis)\b/);
+ const duration=durationMatch?(Number(durationMatch[1])||numberWords[durationMatch[1]]||0):0;
+ if(duration<1||duration>31)return null;
+
+ const dayNames=[
+  {index:0,key:"segunda",regex:"segunda(?:-feira)?"},
+  {index:1,key:"terca",regex:"terca(?:-feira)?"},
+  {index:2,key:"quarta",regex:"quarta(?:-feira)?"},
+  {index:3,key:"quinta",regex:"quinta(?:-feira)?"},
+  {index:4,key:"sexta",regex:"sexta(?:-feira)?"},
+  {index:5,key:"sabado",regex:"sabado"},
+  {index:6,key:"domingo",regex:"domingo"}
+ ];
+ const weekdayAlternation=dayNames.map(item=>item.regex).join("|");
+ const startMatch=question.match(new RegExp("\\b(?:comeca|inicia|iniciou)\\s+(?:na|no|em)\\s+("+weekdayAlternation+")\\b"));
+ if(!startMatch)return null;
+ const startKey=startMatch[1].replace(/-feira$/,"");
+ const startDay=dayNames.find(item=>item.key===startKey);
+ if(!startDay)return null;
+
+ const inclusiveMatch=question.match(new RegExp("\\b("+weekdayAlternation+")\\s+(?:conta|contara|entra)\\s+como\\s+(?:o\\s+)?primeiro\\s+dia\\b"));
+ if(!inclusiveMatch||inclusiveMatch[1].replace(/-feira$/,"")!==startKey)return null;
+
+ const nonWorking=new Set();
+ for(const day of dayNames){
+  const base=day.regex;
+  const notWorking=
+   new RegExp("\\b"+base+"\\s+nao\\s+(?:e|eh)\\s+(?:um\\s+)?dia\\s+util\\b").test(question) ||
+   new RegExp("\\b"+base+"\\s+nao\\s+conta\\s+(?:como\\s+)?(?:dia\\s+de\\s+trabalho|dia\\s+util)\\b").test(question) ||
+   new RegExp("\\b"+base+"\\s+nao\\s+(?:e|eh)\\s+considerad\\w*\\s+dia\\s+util\\b").test(question);
+  if(notWorking)nonWorking.add(day.index);
+ }
+ if(/\b(?:fim de semana|fins de semana)\s+nao\s+(?:sao\s+)?dias?\s+uteis\b/.test(question)){
+  nonWorking.add(5);nonWorking.add(6);
+ }
+ if(!nonWorking.size||nonWorking.has(startDay.index))return null;
+
+ const countedDays=[];
+ let cursor=startDay.index;
+ let inspected=0;
+ while(countedDays.length<duration&&inspected<35){
+  if(!nonWorking.has(cursor))countedDays.push(cursor);
+  if(countedDays.length>=duration)break;
+  cursor=(cursor+1)%7;
+  inspected++;
+ }
+ if(countedDays.length!==duration)return null;
+ const labels=countedDays.map(index=>DIAS_TRABALHO[index]);
+ const ending=labels.at(-1);
+ const excluded=[...nonWorking].map(index=>DIAS_TRABALHO[index]);
+ const countLine=labels.map((day,index)=>day+" ("+(index+1)+")").join(", ");
+ return {
+  texto:"📅 **Prazo calculado**\\n\\nContando "+labels[0]+" como o dia 1 e excluindo "+excluded.join(" e ")+", a tarefa termina na **"+ending+"**.\\n\\nContagem: "+countLine+".",
+  origem:"📅 cálculo determinístico de dias de trabalho",
+  ultimoTema:"prazo de "+duration+" dias de trabalho: "+ending,
+  value:ending,
+  endDay:ending,
+  countedDays:labels,
+  excludedDays:excluded
  };
 }
 
@@ -562,6 +638,7 @@ export const RaciocinioIA = {
   verificarERefinarFala,
   processar,
   resolverCalculoDireto,
+  resolverPrazoDiasTrabalho,
   comando,
   totalGuias: GUIAS_COGNITIVOS.length
 };
