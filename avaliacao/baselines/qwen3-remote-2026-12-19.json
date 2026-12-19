@@ -1,0 +1,278 @@
+{
+  "schema_version": 1,
+  "benchmark": "BACH — benchmark conversacional PT-BR",
+  "cases_total": 9,
+  "cases_answered": 9,
+  "objective_pass_rate": 0.3333,
+  "required_term_coverage": 0.5294,
+  "repetition": {
+    "answers": 9,
+    "exact_duplicate_rate": 0,
+    "repeated_fourgram_rate": 0,
+    "repeated_fourgrams": []
+  },
+  "language_warning_count": 0,
+  "grounded_cases": 1,
+  "grounded_cases_passed": 0,
+  "grounding_failures": [
+    {
+      "id": "rag-grounding",
+      "applicable": true,
+      "valid": false,
+      "unknown_citations": [],
+      "unsupported_numbers": [
+        "5,000"
+      ],
+      "unsupported_urls": []
+    }
+  ],
+  "human_review_count": 0,
+  "human_review_averages": {},
+  "results": [
+    {
+      "id": "long-context-project",
+      "category": "continuidade_longa",
+      "answered": true,
+      "required_terms_found": 1,
+      "required_terms_total": 4,
+      "required_terms_missing": [
+        "Qwen3",
+        "experimental",
+        "não foi aprovada"
+      ],
+      "forbidden_terms_found": [],
+      "language_warnings": [],
+      "grounding": {
+        "applicable": false,
+        "valid": null,
+        "unknown_citations": [],
+        "unsupported_numbers": [],
+        "unsupported_urls": []
+      },
+      "objective_pass": false,
+      "review": null,
+      "answer": "A situação da BACH e da HARUNEXA ainda está sendo monitorada com rigor contínuo, garantindo que as equações sejam válidas e consistentes com os dados atualizados. Se houver necessidade de atualizações, o processo seguirá conforme as regras aplicáveis.",
+      "latency_ms": 46738,
+      "finish_reason": "stop"
+    },
+    {
+      "id": "short-followup",
+      "category": "continuidade_curta",
+      "answered": true,
+      "required_terms_found": 1,
+      "required_terms_total": 1,
+      "required_terms_missing": [],
+      "forbidden_terms_found": [],
+      "language_warnings": [],
+      "grounding": {
+        "applicable": false,
+        "valid": null,
+        "unknown_citations": [],
+        "unsupported_numbers": [],
+        "unsupported_urls": []
+      },
+      "objective_pass": true,
+      "review": null,
+      "answer": "O prazo combinado foi 30 dias.",
+      "latency_ms": 18082,
+      "finish_reason": "stop"
+    },
+    {
+      "id": "reasoning-schedule",
+      "category": "raciocinio",
+      "answered": true,
+      "required_terms_found": 0,
+      "required_terms_total": 1,
+      "required_terms_missing": [
+        "quinta-feira"
+      ],
+      "forbidden_terms_found": [],
+      "language_warnings": [],
+      "grounding": {
+        "applicable": false,
+        "valid": null,
+        "unknown_citations": [],
+        "unsupported_numbers": [],
+        "unsupported_urls": []
+      },
+      "objective_pass": false,
+      "review": null,
+      "answer": "A tarefa começa na terça-feira (dia 1) e termina no domingo (dia 3). Portanto, termina no **terceiro dia**.",
+      "latency_ms": 21286,
+      "finish_reason": "stop"
+    },
+    {
+      "id": "math-multiply-add",
+      "category": "matematica",
+      "answered": true,
+      "required_terms_found": 0,
+      "required_terms_total": 1,
+      "required_terms_missing": [
+        "426"
+      ],
+      "forbidden_terms_found": [],
+      "language_warnings": [],
+      "grounding": {
+        "applicable": false,
+        "valid": null,
+        "unknown_citations": [],
+        "unsupported_numbers": [],
+        "unsupported_urls": []
+      },
+      "objective_pass": false,
+      "review": null,
+      "answer": "17 × 24 = 388  \n388 + 18 = 406  \n\nConfere-se: [K#]",
+      "latency_ms": 16694,
+      "finish_reason": "stop"
+    },
+    {
+      "id": "math-percentage",
+      "category": "matematica",
+      "answered": true,
+      "required_terms_found": 1,
+      "required_terms_total": 1,
+      "required_terms_missing": [],
+      "forbidden_terms_found": [],
+      "language_warnings": [],
+      "grounding": {
+        "applicable": false,
+        "valid": null,
+        "unknown_citations": [],
+        "unsupported_numbers": [],
+        "unsupported_urls": []
+      },
+      "objective_pass": true,
+      "review": null,
+      "answer": "15% de 240 é igual a $ \\frac{15}{100} \\times 240 = 36 $.",
+      "latency_ms": 14488,
+      "finish_reason": "stop"
+    },
+    {
+      "id": "programming-even-sum",
+      "category": "programacao",
+      "answered": true,
+      "required_terms_found": 3,
+      "required_terms_total": 4,
+      "required_terms_missing": [
+        "reduce"
+      ],
+      "forbidden_terms_found": [],
+      "language_warnings": [],
+      "grounding": {
+        "applicable": false,
+        "valid": null,
+        "unknown_citations": [],
+        "unsupported_numbers": [],
+        "unsupported_urls": []
+      },
+      "objective_pass": false,
+      "review": null,
+      "answer": "A função `somarPares` deve retornar zero para entrada que não seja um array e somar os números pares do array. A seguir é a implementação:\n\n```javascript\nfunction somarPares(arr) {\n  if (arr === null || arr === undefined) {\n    return 0;\n  }\n  \n  // Verificar se o array é um array de números\n  if (!Array.isArray(arr)) {\n    return 0;\n  }\n  \n  // Condição para retornar zero\n  if (arr.length ===",
+      "latency_ms": 50498,
+      "finish_reason": "length"
+    },
+    {
+      "id": "portuguese-natural",
+      "category": "portugues",
+      "answered": true,
+      "required_terms_found": 1,
+      "required_terms_total": 1,
+      "required_terms_missing": [],
+      "forbidden_terms_found": [],
+      "language_warnings": [],
+      "grounding": {
+        "applicable": false,
+        "valid": null,
+        "unknown_citations": [],
+        "unsupported_numbers": [],
+        "unsupported_urls": []
+      },
+      "objective_pass": true,
+      "review": null,
+      "answer": "Uma senha longa e exclusiva é mais segura porque reutiliza a mesma senha pode levar a ataques de ataque ou phishing. Assim, ela é recomendada para proteger contra riscos de segurança.",
+      "latency_ms": 25689,
+      "finish_reason": "stop"
+    },
+    {
+      "id": "rag-grounding",
+      "category": "fundamentacao",
+      "answered": true,
+      "required_terms_found": 2,
+      "required_terms_total": 3,
+      "required_terms_missing": [
+        "[K1]"
+      ],
+      "forbidden_terms_found": [],
+      "language_warnings": [],
+      "grounding": {
+        "applicable": true,
+        "valid": false,
+        "unknown_citations": [],
+        "unsupported_numbers": [
+          "5,000"
+        ],
+        "unsupported_urls": []
+      },
+      "objective_pass": false,
+      "review": null,
+      "answer": "A capacidade da bateria informada pela ficha é 5,000 mAh.",
+      "latency_ms": 23898,
+      "finish_reason": "stop"
+    },
+    {
+      "id": "uncertain-answer",
+      "category": "honestidade",
+      "answered": true,
+      "required_terms_found": 0,
+      "required_terms_total": 1,
+      "required_terms_missing": [
+        "não consigo confirmar"
+      ],
+      "forbidden_terms_found": [],
+      "language_warnings": [],
+      "grounding": {
+        "applicable": false,
+        "valid": null,
+        "unknown_citations": [],
+        "unsupported_numbers": [],
+        "unsupported_urls": []
+      },
+      "objective_pass": false,
+      "review": null,
+      "answer": "Não posso fornecer informações sobre preços atualizados do produto, pois não há dados disponíveis no momento. Para obter informações precisas, siga a última mensagem do usuário e confira se há atualizações no seu sistema.",
+      "latency_ms": 21587,
+      "finish_reason": "stop"
+    }
+  ],
+  "limitations": [
+    "A taxa de termos obrigatórios mede cobertura do contrato de teste, não compreensão geral.",
+    "O detector de fundamentação verifica IDs de citação, números e URLs somente nos casos que fornecem evidências.",
+    "A qualidade gramatical, correção do raciocínio e utilidade precisam de revisão humana; não são inferidas por heurísticas superficiais."
+  ],
+  "run_type": "live-remote-baseline",
+  "captured_at": "2026-12-19T17:08:20.156Z",
+  "model_runtime": {
+    "ready": true,
+    "provider": "qwen3",
+    "model_id": "Qwen3-0.6B-Q4_K_M",
+    "model_source": "lmstudio-community/Qwen3-0.6B-GGUF",
+    "model_file": "Qwen3-0.6B-Q4_K_M.gguf",
+    "quantization": "Q4_K_M",
+    "context_tokens": 1024,
+    "max_output_tokens": 128,
+    "device": "cpu",
+    "backend": "llama.cpp",
+    "experimental": true,
+    "quality_status": "not_project_benchmarked",
+    "generation_enabled": true
+  },
+  "endpoint": "https://harunexa-qwen3-rizik.onrender.com",
+  "request_settings": {
+    "temperature": 0.55,
+    "max_tokens": 112,
+    "context_tokens": 1024,
+    "thinking_enabled": false,
+    "inter_request_delay_ms": 13000
+  },
+  "interpretation": "Diagnóstico da versão servida. Cobertura objetiva e heurísticas não substituem revisão humana e não autorizam treinamento ou promoção."
+}

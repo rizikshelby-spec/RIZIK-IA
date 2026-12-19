@@ -1,40 +1,143 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "project": "BACH",
   "candidate_name": "BACH-Qwen3-0.6B",
-  "status": "planning_only",
+  "status": "base_preservation_and_baseline",
   "training_started": false,
   "weights_modified": false,
+  "promotion_allowed": false,
   "upstream": {
     "organization": "Qwen",
-    "repository": "https://github.com/QwenLM/Qwen3",
     "model_id": "Qwen/Qwen3-0.6B",
     "model_card": "https://huggingface.co/Qwen/Qwen3-0.6B",
+    "repository": "https://github.com/QwenLM/Qwen3",
+    "revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+    "revision_url": "https://huggingface.co/Qwen/Qwen3-0.6B/tree/c1899de289a04d12100db370d81485cdf75e47ca",
     "declared_license": "Apache-2.0",
-    "immutable_revision": null,
-    "weights_sha256": null,
-    "tokenizer_sha256": null
+    "license_url": "https://huggingface.co/Qwen/Qwen3-0.6B/blob/c1899de289a04d12100db370d81485cdf75e47ca/LICENSE",
+    "files": {
+      "model.safetensors": {
+        "sha256": "f47f71177f32bcd101b7573ec9171e6a57f4f4d31148d38e382306f42996874b",
+        "size_bytes": 1503300328,
+        "role": "original upstream weights"
+      },
+      "tokenizer.json": {
+        "sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+        "size_bytes": 11422654,
+        "role": "original upstream tokenizer"
+      },
+      "tokenizer_config.json": {
+        "sha256": null,
+        "role": "pinned by upstream snapshot; compute local SHA-256 during preservation"
+      },
+      "config.json": {
+        "sha256": null,
+        "role": "pinned by upstream snapshot; compute local SHA-256 during preservation"
+      },
+      "generation_config.json": {
+        "sha256": null,
+        "role": "pinned by upstream snapshot; compute local SHA-256 during preservation"
+      },
+      "merges.txt": {
+        "sha256": null,
+        "role": "pinned by upstream snapshot; compute local SHA-256 during preservation"
+      },
+      "vocab.json": {
+        "sha256": null,
+        "role": "pinned by upstream snapshot; compute local SHA-256 during preservation"
+      },
+      "LICENSE": {
+        "sha256": null,
+        "role": "Apache-2.0 license text; compute local SHA-256 during preservation"
+      },
+      "README.md": {
+        "sha256": null,
+        "role": "upstream model card; compute local SHA-256 during preservation"
+      }
+    }
+  },
+  "deployed_quantization": {
+    "repository": "lmstudio-community/Qwen3-0.6B-GGUF",
+    "repository_url": "https://huggingface.co/lmstudio-community/Qwen3-0.6B-GGUF",
+    "revision": "3334d820ab76652cf6e242d7c6302b10f0951f23",
+    "revision_url": "https://huggingface.co/lmstudio-community/Qwen3-0.6B-GGUF/commit/3334d820ab76652cf6e242d7c6302b10f0951f23",
+    "file": "Qwen3-0.6B-Q4_K_M.gguf",
+    "quantization": "Q4_K_M",
+    "reported_size": "484 MB",
+    "sha256": "cd47557a67d7e8f2891d98b5e1dbf2988544569fdf4f1bdb30e92b71aa61b548",
+    "xet_hash": "ba1f1bd1759760f15bf8bb9cabca4ad632d4616e54fbdce0b8bad5d7fbdc0c48",
+    "declared_license": "Apache-2.0",
+    "note": "Community GGUF conversion derived from the Qwen base; this is the deployed quantized artifact, not the original safetensors checkpoint."
   },
   "deployed_runtime": {
-    "quantization": "Q4_K_M",
+    "provider": "llama.cpp",
+    "model_id": "Qwen3-0.6B-Q4_K_M",
     "device": "cpu",
+    "quantization": "Q4_K_M",
     "context_tokens": 1024,
     "max_output_tokens": 128,
-    "hosting": "remote Render service",
-    "local_on_iphone": false
+    "thinking_enabled": false,
+    "hosting": "Render remote service",
+    "local_on_iphone": false,
+    "service_name": "harunexa-qwen3-rizik",
+    "service_id": "srv-dci5tjhksfps73fn0730",
+    "service_url": "https://harunexa-qwen3-rizik.onrender.com",
+    "region": "ohio",
+    "plan": "free",
+    "deployment_id": "dep-dcj8k4ss728c73cpifp0",
+    "deployment_source_commit": "9c580eaf7e8cb5c9be81c2117e9ff29096ddf63c",
+    "source_repository": "https://github.com/rizikloop-creator/HARUNEXA",
+    "dockerfile_path": "qwen3_server/Dockerfile",
+    "dockerfile_git_blob_sha": "fdd7b15a93f81f6bb36c007a60dccc8685b2074c",
+    "gateway_git_blob_sha": "a3219cae92ccbbb6fbf4b2dd78eb4b70d8519034",
+    "container_base_image": "ghcr.io/ggml-org/llama.cpp:server",
+    "container_base_image_digest": null,
+    "model_download_url_uses_mutable_main": true,
+    "model_download_sha256_enforced": true,
+    "standalone_tokenizer_downloaded_by_runtime": false
   },
   "gates": {
     "data_rights_approved": false,
     "deduplication_and_family_split_approved": false,
     "category_diversity_approved": false,
-    "independent_benchmark_frozen": false,
+    "independent_benchmark_frozen": true,
     "human_review_approved": false,
-    "reproducible_baseline_captured": false
+    "reproducible_baseline_captured": true,
+    "upstream_snapshot_recorded": true,
+    "local_upstream_copy_verified": false,
+    "deployed_quantized_artifact_hash_recorded": true,
+    "container_image_digest_recorded": false
   },
-  "promotion_allowed": false,
+  "preservation": {
+    "download_script": "scripts/preservar_qwen3_original.sh",
+    "default_destination": "./qwen3-preserved",
+    "checksum_file": "SHA256SUMS",
+    "include_deployed_gguf_option": "--include-deployed-gguf",
+    "do_not_commit_large_model_files": true
+  },
   "notes": [
-    "Null revision and hashes are intentionally unset until retrieved from the exact deployed artifact.",
-    "Do not start fine-tuning until every required data and evaluation gate is approved.",
-    "A Qwen-derived checkpoint must retain upstream attribution and license notices."
-  ]
+    "The Qwen upstream snapshot revision and checksums identify the original base artifacts.",
+    "The live Render service uses a separate LM Studio Community Q4_K_M GGUF conversion; its exact file SHA-256 is pinned in the deployed Dockerfile.",
+    "The deployed Dockerfile references the GGUF via mutable main URL but enforces its SHA-256. Pin the URL to the full conversion commit on the next guarded deployment.",
+    "The container base image tag is not digest-pinned; exact llama.cpp runtime reproduction remains pending.",
+    "The runtime Dockerfile downloads only the GGUF and does not separately download the original tokenizer.json.",
+    "The original weights and tokenizer will be preserved by a reproducible download procedure; binaries are not committed to this Git repository.",
+    "No model weights, tokenizer, adapter or checkpoint were modified. No training or fine-tuning was started.",
+    "Do not begin LoRA/QLoRA or from-scratch training until all corpus rights, diversity, split, CI and human-review gates are approved."
+  ],
+  "baseline": {
+    "captured_at": "2026-12-19T17:08:20.156Z",
+    "source": "live-remote-baseline",
+    "workflow_run_id": 50514649049,
+    "report_path": "avaliacao/baselines/qwen3-remote-2026-12-19.json",
+    "cases_total": 9,
+    "cases_answered": 9,
+    "objective_pass_rate": 0.3333,
+    "required_term_coverage": 0.5294,
+    "average_latency_ms": 26551,
+    "grounded_cases": 1,
+    "grounded_cases_passed": 0,
+    "human_review_count": 0,
+    "note": "Resultado diagnóstico do Qwen3-0.6B-Q4_K_M remoto via adaptador BACH; não é aprovação do modelo."
+  }
 }
