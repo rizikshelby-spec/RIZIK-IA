@@ -13,6 +13,12 @@ assert.match(follow.query, /honda|fazer/i, "consulta de continuação deve mante
 assert.doesNotMatch(follow.query, /contexto recente/i, "marcador interno de contexto não deve ir para a consulta");
 assert.match(follow.query, /honda|fazer/i);
 
+const fullWhy = AgenteCognitivo.plan("Por que o céu é azul?", { history });
+assert.equal(fullWhy.referenceResolved,false,"pergunta completa iniciada por por que não é continuação");
+const fullHow = AgenteCognitivo.plan("Como funciona a fotossíntese?", { history });
+assert.equal(fullHow.referenceResolved,false,"pergunta completa com objeto novo não herda conversa anterior");
+assert.equal(AgenteCognitivo.resolveReference("Por quê?",history).resolved,true,"por quê isolado pode continuar a conversa");
+
 const newQuestion = AgenteCognitivo.plan("Qual é a capital do Chile?", { history });
 assert.equal(newQuestion.referenceResolved, false, "pergunta factual nova não pode herdar o tópico anterior");
 assert.doesNotMatch(newQuestion.query, /honda|fazer|contexto recente/i, "pergunta nova não pode herdar o tópico anterior");
