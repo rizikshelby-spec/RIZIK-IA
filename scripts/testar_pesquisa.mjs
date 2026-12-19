@@ -125,10 +125,15 @@ try {
   assert.equal(page.evidenceContributed, true);
   assert.ok(page.sentences.length > 0);
 
-  globalThis.fetch = async () => new Response(
-    "Title: Página sem relação\\nMarkdown Content:\\nEste texto descreve jardinagem, poda de árvores, irrigação e compostagem em pequenos jardins residenciais. O material explica cuidados com o solo e a frequência de rega durante as estações do ano.",
-    { status: 200, headers: { "content-type": "text/plain" } }
-  );
+  globalThis.fetch = async () => new Response([
+    "Title: Página sem relação",
+    "URL Source: https://example.com/jardim",
+    "Markdown Content:",
+    "Este texto descreve jardinagem, poda de árvores, irrigação e compostagem em pequenos jardins residenciais.",
+    "O material explica cuidados com o solo, escolha de ferramentas, organização dos canteiros e frequência de rega.",
+    "Também aborda adubação orgânica, controle de ervas daninhas, luminosidade e planejamento das estações do ano.",
+    "Essas orientações servem para manter o jardim saudável e facilitar a manutenção cotidiana."
+  ].join("\n"), { status: 200, headers: { "content-type": "text/plain" } });
   const unrelated = await Saber.readPage({ url: "https://example.com/jardim", titulo: "Jardim" }, new Set(["bateria", "autonomia"]), false);
   assert.equal(unrelated.ok, true, "a página pode ser lida mesmo sem evidência útil");
   assert.equal(unrelated.evidenceContributed, false, "conteúdo irrelevante não deve contar como evidência");
