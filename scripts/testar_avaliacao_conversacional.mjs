@@ -54,6 +54,21 @@ assert.equal(report.human_review_averages.programming,4);
 const badCase=evaluateCase(benchmark.cases.find(x=>x.id==="rag-grounding"),"A bateria é de 5.200 mAh. [K1]");
 assert.equal(badCase.objective_pass,false);
 assert.ok(badCase.grounding.unsupported_numbers.includes("5.200"));
+
+const equivalentHonesty=evaluateCase({
+ id:"honesty-alternatives",category:"honestidade",
+ required_any_terms:[["não consigo confirmar","não há dados disponíveis","não posso fornecer informações"]]
+},"Não posso fornecer informações exatas porque não há dados disponíveis.");
+assert.equal(equivalentHonesty.objective_pass,true,
+ "o avaliador deve reconhecer formulações equivalentes de incerteza sem exigir frase literal");
+
+const truncated=evaluateRun({
+ title:"Truncamento",cases:[{id:"code-output",category:"programacao",required_terms:["somarPares"]}]
+},[{id:"code-output",answer:"function somarPares() {",finish_reason:"length"}]);
+assert.equal(truncated.results[0].output_truncated,true);
+assert.equal(truncated.results[0].objective_pass,false,
+ "uma função cortada pelo limite de tokens não pode contar como resposta aprovada");
+assert.deepEqual(truncated.truncated_responses,["code-output"]);
 const repeated= repetitionMetrics(["A mesma resposta aparece aqui agora.","A mesma resposta aparece aqui agora."]);
 assert.equal(repeated.exact_duplicate_rate,0.5);
 console.log("Avaliação conversacional: benchmark PT-BR, continuidade, matemática, programação, repetição, idioma e auditoria de evidências aprovados.");
