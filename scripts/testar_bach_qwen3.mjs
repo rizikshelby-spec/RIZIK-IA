@@ -126,6 +126,19 @@ try {
   assert.equal(correctionPayload.temperature,0.25,
     "a correção semântica deve usar uma segunda tentativa mais focada");
   assert.equal(BACHQwen3.shouldUseHistory("E como está?", [{type:"user",text:"Meu projeto é BACH."}]), true);
+  const ownMessageHistory=[
+    {type:"user",text:"Como podemos melhorar a memória da BACH?"},
+    {type:"bot",text:"Sugeri preservar os pares de mensagens e resumir decisões antigas."}
+  ];
+  assert.equal(BACHQwen3.shouldUseHistory("O que você respondeu agora?",ownMessageHistory),true,
+    "perguntas sobre respostas anteriores da BACH devem recuperar o histórico");
+  assert.equal(BACHQwen3.shouldUseHistory("O que eu acabei de pedir?",ownMessageHistory),true,
+    "perguntas sobre pedidos anteriores do usuário devem recuperar o histórico");
+  assert.equal(BACHQwen3.resolveHistoricalFollowup("O que você respondeu agora?",ownMessageHistory),null,
+    "o texto das mensagens deve seguir para o modelo, sem uma resposta canned de memória");
+  const ownMessageContext=BACHQwen3.makeMessages("O que você respondeu agora?",{history:ownMessageHistory});
+  assert.ok(ownMessageContext.some(item=>item.role==="user"&&item.content.includes("Como podemos melhorar")));
+  assert.ok(ownMessageContext.some(item=>item.role==="assistant"&&item.content.includes("preservar os pares de mensagens")));
   assert.equal(BACHQwen3.shouldUseHistory("Qual é a capital do Chile?", [{type:"user",text:"Meu projeto é BACH."}]), false);
 assert.equal(BACHQwen3.shouldUseHistory("Por que o céu é azul?", [{type:"user",text:"Estou falando do projeto BACH."}]), false);
   assert.equal(BACHQwen3.shouldUseHistory("Como funciona a fotossíntese?", [{type:"user",text:"Estou falando do projeto BACH."}]), false);
