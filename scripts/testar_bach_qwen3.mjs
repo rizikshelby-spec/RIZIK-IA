@@ -57,7 +57,7 @@ try {
       if(/senha longa e exclusiva/i.test(prompt)&&/reutilizar a mesma senha/i.test(prompt)){
         passwordProbeCount++;
         content=passwordProbeCount===1
-          ?"Uma senha longa e exclusiva é mais segura porque ela dificulta a recuperação, aumentando a chance de atingir a senha. Quando um serviço sofre vazamento de dados, o sistema pode revelar a senha, permitindo a pessoa que atingiu a senha."
+          ?"A senha longa dificulta a adivinhação, pois ela torna difícil identificar a chave com base em outras informações. Quando um serviço sofre vazamento de dados, a reutilização da mesma senha pode acarretar falhas no acesso a contas ou sistemas, aumentando o risco de ativação de vulnerabilidades."
           :"Uma senha exclusiva é mais segura porque dificulta a adivinhação. Se uma senha vazar em um serviço, as outras contas continuam protegidas.";
       } else if(/TESTE_TRUNCAMENTO_RACIOCINIO/.test(prompt)){
         truncationProbeCount++;
@@ -109,10 +109,14 @@ try {
   assert.deepEqual(BACHQwen3.validateKnownCausalConsistency(reasoningQuestion,observedBadPasswordAnswer),
     {valid:false,reason:"causal_inversion_password_security"},
     "a resposta contraditória real do baseline deve ser rejeitada");
+  const observedVaguePasswordAnswer="A senha longa dificulta a adivinhação, pois ela torna difícil identificar a chave com base em outras informações. Quando um serviço sofre vazamento de dados, a reutilização da mesma senha pode acarretar falhas no acesso a contas ou sistemas, aumentando o risco de ativação de vulnerabilidades.";
+  assert.deepEqual(BACHQwen3.validateKnownCausalConsistency(reasoningQuestion,observedVaguePasswordAnswer),
+    {valid:false,reason:"missing_password_reuse_breach_explanation"},
+    "a resposta real do baseline que fala genericamente de vulnerabilidades deve ser rejeitada");
   assert.deepEqual(BACHQwen3.validateKnownCausalConsistency(reasoningQuestion,
-    "Uma senha longa é mais difícil de adivinhar. Se uma senha vazar em um serviço, as outras contas continuam protegidas porque cada serviço usa uma senha diferente."),
+    "A senha longa dificulta adivinhação. A senha vazada do site A não serve para entrar nas outras contas, porque cada conta usa senha diferente."),
     {valid:true,reason:null},
-    "uma explicação causalmente correta deve passar");
+    "a resposta deve explicar explicitamente por que o vazamento de um serviço não libera as outras contas");
   assert.deepEqual(BACHQwen3.validateKnownCausalConsistency(reasoningQuestion,
     "Uma senha longa é mais difícil de adivinhar quando é exclusiva."),
     {valid:false,reason:"missing_password_reuse_breach_explanation"},
@@ -151,6 +155,8 @@ try {
   assert.equal(reasoningPayload.chat_template_kwargs.enable_thinking,false,
     "o adaptador não deve afirmar que o gateway atual aceita o modo nativo de pensamento");
   assert.ok(correctionPayload.messages[0].content.includes("CORREÇÃO:"));
+  assert.ok(correctionPayload.messages[0].content.includes("senha vazada de um serviço não serve para entrar nas outras contas"),
+    "a tentativa corretiva deve exigir a relação de isolamento entre serviços");
   assert.equal(correctionPayload.temperature,0.25,
     "a correção semântica deve usar uma segunda tentativa mais focada");
   assert.notEqual(reasoningRequests[0].options.headers["X-Request-ID"],reasoningRequests[1].options.headers["X-Request-ID"],
