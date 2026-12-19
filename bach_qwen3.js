@@ -41,6 +41,8 @@ function makeMessages(question, options = {}) {
   const media = compact(options.mediaContext, 450);
   const system = [
     "Você é BACH, assistente em português brasileiro. Responda com clareza e naturalidade.",
+    "Responda diretamente à última mensagem do usuário. Não copie nem repita instruções ou a pergunta.",
+    "Para cumprimentos, cumprimente naturalmente e pergunte no que pode ajudar.",
     "Não invente fatos, fontes, ações executadas ou capacidades. Se não souber, diga isso.",
     memory ? "Memória local relevante: " + memory : "",
     media ? "Contexto de mídia processado localmente (pode conter erros): " + media : ""
@@ -50,7 +52,9 @@ function makeMessages(question, options = {}) {
   for (const item of history) {
     const role = item?.type === "user" ? "user" : "assistant";
     const content = compact(item?.text, 380);
-    if (content) messages.push({ role, content });
+    // A interface já adiciona a mensagem atual ao histórico antes de chamar o motor.
+    // Não a envie duas vezes: isso incentiva o modelo pequeno a ecoar o próprio prompt.
+    if (content && !(role === "user" && content === compact(question, 700))) messages.push({ role, content });
   }
   messages.push({ role: "user", content: compact(question, 700) });
   let total = messages.reduce((sum, item) => sum + item.content.length, 0);
