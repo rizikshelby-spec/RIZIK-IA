@@ -101,7 +101,7 @@ assert.equal(resolveBaselineTool(cases[5]), null);
 assert.equal(resolveBaselineTool(cases[6]), null,
   "casos model_only devem ignorar resolvedores determinísticos e chegar ao Qwen3");
 const reasoningPrompt=buildBaselineMessages(cases[6]);
-assert.ok(reasoningPrompt[0].content.includes("RACIOCÍNIO E VERIFICAÇÃO"),
+assert.ok(reasoningPrompt[0].content.includes("RACIOCÍNIO:"),
   "casos marcados como raciocínio devem receber o protocolo estruturado");
 
 const requests = [];
