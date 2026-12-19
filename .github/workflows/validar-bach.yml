@@ -34,6 +34,7 @@ jobs:
           node scripts/testar_pesquisa.mjs
           node scripts/testar_sabedoria_universal.mjs
           node scripts/testar_bach_cognition.mjs
+          node scripts/testar_resposta_contextual_simples.mjs
           node scripts/testar_memoria_contextual.mjs
           node --input-type=module --check < bach_percepcao.js
           node --input-type=module --check < bach_percepcao_worker.js
