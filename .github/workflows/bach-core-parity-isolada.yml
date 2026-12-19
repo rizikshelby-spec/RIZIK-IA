@@ -1,0 +1,107 @@
+name: BACH CORE — paridade PyTorch e ONNX isolada
+
+on:
+  push:
+    branches:
+      - test/bach-core-parity-targeted
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-motor.txt
+
+      - name: Instalar somente runtime da comparação
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r requirements-motor.txt
+
+      - name: Recuperar checkpoint original de 15 documentos
+        uses: actions/download-artifact@v4
+        with:
+          name: bachgpt-base-model
+          path: recovered-core
+          run-id: 49145442121
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Recuperar relatórios reais já produzidos em Chromium e WebKit
+        uses: actions/download-artifact@v4
+        with:
+          name: bach-core-browser-inference
+          path: browser-reports
+          run-id: 50526865565
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Confirmar identidade exata dos arquivos usados pelo navegador e PyTorch
+        run: |
+          python - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          recovered=Path("recovered-core")
+          published=Path("artifacts/bach-core")
+          expected={
+            "bach_core.onnx":"41dc73fb9f5f8bde76af0b75e0cb2edbc3d834cb0c81e8a86fc2c95fa5870bda",
+            "bach_core.pt":"94806a3e933a6ce1d863eab3cd34948f49a8d7046f2e570256e5be4a0b807499",
+            "tokenizer.json":"d0c90059cc77bbf4177bad0d711e2105d7fc23da3471f4921997fa189051262e",
+            "manifest.json":"b84fc252c154c1f1065df0a7274e67a23726f08840f02c7024edc04285866782"
+          }
+          def sha(p): return hashlib.sha256(p.read_bytes()).hexdigest()
+          for name,digest in expected.items():
+            actual=sha(recovered/name)
+            assert actual==digest,(name,actual,digest)
+            if name!="bach_core.pt":
+              assert sha(published/name)==actual,(f"checkout/recovered mismatch: {name}",sha(published/name),actual)
+          m=json.loads((recovered/"manifest.json").read_text(encoding="utf-8"))
+          assert (m["documents"],m["train_documents"],m["validation_documents"],m["test_documents"])==(15,11,2,2)
+          assert m["corpus_sha256"]=="12d2fcf9bb9b33bdf54fd2d575d12ee410140f68d867e976bda0af09017390b1"
+          for engine in ("chromium","webkit"):
+            report=json.loads(Path(f"browser-reports/runtime-core-{engine}.json").read_text(encoding="utf-8"))
+            assert report["status"]=="completed" and len(report["results"])==5
+            assert report["model"]["onnxSha256"]==expected["bach_core.onnx"]
+            assert report["model"]["manifestSha256"]==expected["manifest.json"]
+          print("Checkpoint PyTorch, ONNX, tokenizer, manifesto e relatórios do navegador correspondem aos mesmos artefatos.")
+          PY
+
+      - name: Comparar logits e geração greedy com Chromium
+        run: |
+          python scripts/comparar_pytorch_onnx_bach_core.py \
+            --checkpoint recovered-core/bach_core.pt \
+            --onnx recovered-core/bach_core.onnx \
+            --tokenizer recovered-core/tokenizer.json \
+            --manifest recovered-core/manifest.json \
+            --browser-report browser-reports/runtime-core-chromium.json \
+            --out parity-chromium.json
+
+      - name: Comparar logits e geração greedy com WebKit
+        run: |
+          python scripts/comparar_pytorch_onnx_bach_core.py \
+            --checkpoint recovered-core/bach_core.pt \
+            --onnx recovered-core/bach_core.onnx \
+            --tokenizer recovered-core/tokenizer.json \
+            --manifest recovered-core/manifest.json \
+            --browser-report browser-reports/runtime-core-webkit.json \
+            --out parity-webkit.json
+
+      - name: Guardar relatório isolado de paridade
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bach-core-pytorch-onnx-parity
+          path: |
+            parity-chromium.json
+            parity-webkit.json
+          if-no-files-found: warn
+          retention-days: 30
