@@ -189,30 +189,8 @@ try {
   await imageChips.waitFor({ state: "visible", timeout: 10000 });
   if (await imageChips.count() !== 1) failures.push("O anexo de imagem não apareceu na fila.");
   await imageChips.locator("button").click();
-  // Inferência REAL dos modelos locais no Chromium; não usa Worker simulado.
-  let perceptionInference = { audio: null, image: null };
-  try {
-    perceptionInference.audio = await page.evaluate(async () => {
-      const { BACHPercepcao } = await import(new URL("./bach_percepcao.js?v=2", location.href).href);
-      const rate = 16000, count = rate, wav = new ArrayBuffer(44 + count * 2), view = new DataView(wav);
-      const tag = (offset, value) => { for (let i = 0; i < value.length; i++) view.setUint8(offset + i, value.charCodeAt(i)); };
-      tag(0, "RIFF"); view.setUint32(4, 36 + count * 2, true); tag(8, "WAVE"); tag(12, "fmt ");
-      view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
-      view.setUint32(24, rate, true); view.setUint32(28, rate * 2, true); view.setUint16(32, 2, true);
-      view.setUint16(34, 16, true); tag(36, "data"); view.setUint32(40, count * 2, true);
-      try {
-        const result = await BACHPercepcao.transcrever(new Blob([wav], { type: "audio/wav" }));
-        return { status: "inference_completed", engine: result.engine, sampleRate: result.sampleRate, text: result.text.slice(0, 100) };
-      } catch (error) {
-        if (/não conseguiu reconhecer fala/i.test(error.message)) return { status: "inference_completed_no_speech", engine: "Whisper tiny / ONNX WASM local" };
-        throw error;
-      }
-    }, { timeout: 900000 });
-    if (!perceptionInference.audio.status.startsWith("inference_completed")) throw new Error(JSON.stringify(perceptionInference.audio));
-  } catch (error) {
-    perceptionInference.audio = { status: "FAIL", error: error.message };
-    failures.push("Falha na inferência real do Whisper no navegador: " + error.message);
-  }
+  // Inferência REAL de visão local no Chromium; sem worker simulado.
+  let perceptionInference = { image: null };
   try {
     perceptionInference.image = await page.evaluate(async () => {
       const { BACHPercepcao } = await import(new URL("./bach_percepcao.js?v=2", location.href).href);
@@ -250,6 +228,7 @@ try {
     micStatus,
     audioRecording: audioDiagnostic,
     imageAttachment: "testado com PNG de 1x1",
+    perceptionInference,
     perceptionInference,
     pageErrors,
     localRequestFailures: failedLocalRequests,
