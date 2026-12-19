@@ -66,7 +66,12 @@ try {
               message: {
                 content: (() => {
                   const request = route.request().postDataJSON();
-                  const context = (request?.messages || []).map(item => String(item.content || "")).join("\\n");
+                  const messages = request?.messages || [];
+                  const context = messages.map(item => String(item.content || "")).join("\\n");
+                  const prompt = String([...messages].reverse().find(item => item.role === "user")?.content || "");
+                  if (!/luz e cores/i.test(prompt)) {
+                    return "Olá! Estou aqui para ajudar. Pode me dizer o que precisa.";
+                  }
                   const citation = context.match(/\\[(K\\d+)\\]/)?.[1] || "K1";
                   return "A luz interage com os materiais e influencia as cores percebidas. [" + citation + "]";
                 })()
