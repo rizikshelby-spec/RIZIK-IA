@@ -42,7 +42,9 @@ jobs:
         env:
           BACH_QWEN3_BASE_URL: "https://harunexa-qwen3-rizik.onrender.com"
           BACH_QWEN3_ORIGIN: "https://rizikshelby-spec.github.io"
-          QWEN3_INTER_REQUEST_DELAY_MS: "13000"
+          # O gateway permite no máximo 5 requisições por cliente em 60 segundos.
+          # 16 segundos entre gerações evita o 429 por taxa no benchmark sequencial.
+          QWEN3_INTER_REQUEST_DELAY_MS: "16000"
         run: node scripts/avaliar_qwen3_remoto.mjs
 
       - name: Guardar respostas e métricas reais
