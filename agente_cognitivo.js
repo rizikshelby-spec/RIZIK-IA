@@ -44,7 +44,7 @@ function resolveReference(question,history=[]){
   const row=messages[i];
   if(!row||row.type!=="user")continue;
   const previous=String(row.text||row.content||"").trim();
-  if(previous.length<8||previous.length>500||previous===q||NOISE.test(norm(previous))||/^\\//.test(previous))continue;
+  if(previous.length<8||previous.length>500||previous===q||NOISE.test(norm(previous))||previous.startsWith("/"))continue;
   const topic=cleanTopic(previous);
   const topicTerms=terms(topic).slice(0,10);
   if(topicTerms.length<2)continue;
