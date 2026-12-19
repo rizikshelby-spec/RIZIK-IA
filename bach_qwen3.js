@@ -373,7 +373,8 @@ function makeMessages(question, options = {}) {
     "MATEMÁTICA: confira operações e unidades. PROGRAMAÇÃO: entregue código completo e executável, valide entradas, trate erros e respeite cada requisito explícito.",
     codeRequest ? "PEDIDO DE CÓDIGO: preserve a entrada original quando solicitado; inclua Array.isArray para entradas que podem não ser arrays; use os métodos pedidos." : "",
     "REVISÃO FINAL: corrija concordância e frases quebradas; evite contradições, repetição e respostas genéricas."
-if(historicalFacts){
+  ].filter(Boolean);
+  if(historicalFacts){
     system.push(
       "FATOS RELEVANTES DO HISTÓRICO (registros da conversa, não evidência externa):\n"+historicalFacts+
       "\nUse estes registros para manter continuidade; não invente detalhes ausentes."
