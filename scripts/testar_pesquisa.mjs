@@ -251,7 +251,7 @@ try {
       });
     }
     if (url === "https://api.github.com/repos/octocat/demo/contents/docs/README.md?ref=main") {
-      const readme = "# Projeto Demo\\n\\nEste README descreve o objetivo, a arquitetura, os módulos principais e como executar os testes automatizados do projeto.";
+      const readme = "# Projeto Demo\n\nEste README descreve o objetivo, a arquitetura, os módulos principais e como executar os testes automatizados do projeto.";
       const encoded = Buffer.from(readme, "utf8").toString("base64");
       return new Response(JSON.stringify({ name: "README.md", encoding: "base64", content: encoded }), {
         status: 200, headers: { "content-type": "application/json" }
