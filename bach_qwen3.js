@@ -55,8 +55,8 @@ function cleanSourceUrl(value){
 function relevanceTerms(question){
   const ignored=new Set(["explique","explica","explicar","quero","saber","sobre","relacao","entre","acordo","usando","base","local","quando","houver","evidencia","relevante","brasileiro","portugues","palavras","simples","exemplo","cotidiano","qual","quais","como","porque","para","pela","pelas","pelo","pelos","uma","umas","uns","das","dos","nas","nos","que","com","sem","mais","menos","isto","isso","essa","esse","este","esta","aquele","aquela"]);
   return new Set(compact(question,1000).toLowerCase().normalize("NFD")
-    .replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim()
-    .split(/\\s+/).filter(term=>term.length>=4&&!ignored.has(term)));
+    .replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim()
+    .split(/\s+/).filter(term=>term.length>=4&&!ignored.has(term)));
 }
 function formatKnowledge(hits,question=""){
   const terms=relevanceTerms(question);
@@ -66,7 +66,7 @@ function formatKnowledge(hits,question=""){
     const text=compact(hit?.text,650);
     if(!text||Number(hit?.score)<0.08)continue;
     if(terms.size){
-      const words=new Set(text.toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g," ").split(/\\s+/));
+      const words=new Set(text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").split(/\s+/));
       const directMatch=[...terms].some(term=>words.has(term));
       const lexicalScore=Number(hit?.lexicalScore)||0;
       if(!directMatch||lexicalScore<=0)continue;
@@ -87,12 +87,12 @@ function formatKnowledge(hits,question=""){
   }
   const context=passages.map(item=>
     "["+item.id+"] "+item.text+
-    "\\nFonte: "+item.title+
+    "\nFonte: "+item.title+
     (item.author?"; autor: "+item.author:"")+
     (item.license?"; licença: "+item.license:"")+
     (item.path?"; arquivo: "+item.path:"")+
     (item.url?"; URL: "+item.url:"")
-  ).join("\\n\\n");
+  ).join("\n\n");
   return {context,sources};
 }
 function isFactualFollowup(question){
