@@ -123,7 +123,8 @@
     "The runtime Dockerfile downloads only the GGUF and does not separately download the original tokenizer.json.",
     "The original weights and tokenizer will be preserved by a reproducible download procedure; binaries are not committed to this Git repository.",
     "No model weights, tokenizer, adapter or checkpoint were modified. No training or fine-tuning was started.",
-    "Do not begin LoRA/QLoRA or from-scratch training until all corpus rights, diversity, split, CI and human-review gates are approved."
+    "Do not begin LoRA/QLoRA or from-scratch training until all corpus rights, diversity, split, CI and human-review gates are approved.",
+    "Baseline v2 arquivado com ferramentas locais da BACH: 5/9 casos passaram objetivamente; melhoria sobre v1 não significa aprovação geral. Treinamento e promoção permanecem bloqueados."
   ],
   "baseline": {
     "captured_at": "2026-12-19T17:08:20.156Z",
@@ -139,5 +140,32 @@
     "grounded_cases_passed": 0,
     "human_review_count": 0,
     "note": "Resultado diagnóstico do Qwen3-0.6B-Q4_K_M remoto via adaptador BACH; não é aprovação do modelo."
+  },
+  "baseline_v2": {
+    "captured_at": "2026-12-19T17:40:37.608Z",
+    "source": "live-remote-baseline-with-bach-tools",
+    "workflow_run_id": 50518030975,
+    "artifact_id": 17321539527,
+    "report_path": "avaliacao/baselines/qwen3-remote-2026-12-19-v2.json",
+    "cases_total": 9,
+    "cases_answered": 9,
+    "objective_pass_rate": 0.5556,
+    "required_term_coverage": 0.5882,
+    "average_latency_ms": 37497,
+    "grounded_cases": 1,
+    "grounded_cases_passed": 1,
+    "local_tool_cases": 3,
+    "truncated_code_cases": 0,
+    "evidence_rejections": 0,
+    "human_review_count": 0,
+    "comparison_with_v1": {
+      "objective_pass_rate_v1": 0.3333,
+      "objective_pass_rate_v2": 0.5556,
+      "required_term_coverage_v1": 0.5294,
+      "required_term_coverage_v2": 0.5882,
+      "grounded_cases_passed_v1": 0,
+      "grounded_cases_passed_v2": 1
+    },
+    "note": "Três casos resolvidos por ferramentas locais; diagnóstico melhorou em relação ao v1. Quatro casos não cumpriram o contrato objetivo e requerem novas correções/revisão humana. Não autoriza treinamento ou promoção."
   }
 }
