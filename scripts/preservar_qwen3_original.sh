@@ -52,7 +52,7 @@ download_pinned() {
     exit 2
   fi
   mv "$partial" "$target"
-  printf "%s  %s\n" "$actual" "$target" >> "$SUMS"
+  local relative="${target#"$DEST"/}"\n  printf "%s  %s\n" "$actual" "$relative" >> "$SUMS"
   echo "OK $file sha256=$actual"
 }
 
