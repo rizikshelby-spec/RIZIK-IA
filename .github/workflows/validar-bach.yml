@@ -32,6 +32,7 @@ jobs:
           node scripts/testar_aprendizado.mjs
           node scripts/testar_rede_neural.mjs
           node scripts/testar_pesquisa.mjs
+          node scripts/testar_agente_cognitivo.mjs
           node scripts/testar_sabedoria_universal.mjs
           node scripts/testar_bach_cognition.mjs
           node scripts/testar_percepcao_bridge.mjs
