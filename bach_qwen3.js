@@ -173,6 +173,18 @@ function validateCodeContract(question,answer){
   return {valid:violations.length===0,violations};
 }
 
+function validateKnownCausalConsistency(question,answer){
+  const q=String(question||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  const a=String(answer||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  const passwordSafety=/\bsenha\b/.test(q)&&/\b(?:exclusiv|reutiliz)\w*/.test(q);
+  if(passwordSafety){
+    const causalInversion=/\b(?:aumenta|eleva|amplia|maior)\b.{0,55}\b(?:chance|risco|probabilidade)\b.{0,70}\b(?:ataque|ser atacad|invasao)\b/.test(a)||
+      /\bmais facil\b.{0,45}\b(?:adivinhar|quebrar|invadir|atacar)\b/.test(a);
+    if(causalInversion)return {valid:false,reason:"causal_inversion_password_security"};
+  }
+  return {valid:true,reason:null};
+}
+
 function normalizePortugueseAnswer(question,answer){
   let text=String(answer||"");
   const normalized=String(question||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
@@ -353,6 +365,7 @@ function makeMessages(question, options = {}) {
     "MÉTODO DE RESOLUÇÃO: identifique o objetivo, os dados e as restrições; use memória e evidências pertinentes; resolva na ordem; confira o resultado antes de responder.",
     "Em problemas com várias etapas, mostre somente os passos essenciais e verificáveis. Não revele raciocínio interno privado.",
     reasoningMode ? "MODO DE RACIOCÍNIO E VERIFICAÇÃO: não responda por associação de palavras nem com frases genéricas. Separe os dados do pedido, identifique premissas, conecte causas e consequências sem inverter a relação, resolva uma etapa por vez e confira se a conclusão realmente decorre dos dados. Entregue primeiro a conclusão e depois até três passos curtos que a justifiquem. Se faltar informação, diga exatamente o que falta." : "",
+    options.correctionHint ? "CORREÇÃO DE QUALIDADE OBRIGATÓRIA: "+compact(options.correctionHint,420) : "",
     planText ? "Plano de raciocínio estruturado identificado localmente (estrutura da tarefa, não evidência factual):\n"+planText+"\nUse-o para organizar a resposta, verifique as premissas e não invente dados." : "",
     "Em matemática, confira a operação e a unidade antes de responder. Em programação, priorize código executável, validação e tratamento de erros.",
     "REVISÃO FINAL: corrija concordância, repetições e frases quebradas; prefira português brasileiro natural e uma resposta curta a uma frase longa malformada.",
@@ -456,6 +469,7 @@ async function respond(question, options = {}) {
     // O gateway atual desativa o modo nativo <think>; o protocolo abaixo pede uma justificativa final verificável.
     chat_template_kwargs: { enable_thinking: false }
   };
+  let causalRetryUsed=false;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const response = await fetch(baseUrl() + "/v1/chat/completions", {
@@ -496,6 +510,23 @@ async function respond(question, options = {}) {
           return null;
         }
       }
+      const causalCheck=validateKnownCausalConsistency(prompt,contractAnswer);
+      if(!causalCheck.valid){
+        if(!causalRetryUsed){
+          causalRetryUsed=true;
+          payload.messages=makeMessages(prompt,{
+            ...options,
+            reasoningMode:true,
+            correctionHint:"A resposta anterior inverteu a relação causal. Uma senha longa e exclusiva não aumenta o risco: ela dificulta adivinhação; usar uma senha diferente por serviço limita o dano se uma senha vazar. Responda de novo explicando essa relação corretamente, sem inventar fatos.",
+            knowledgeContext:knowledge.context
+          });
+          payload.temperature=0.25;
+          payload.max_tokens=128;
+          continue;
+        }
+        console.warn("Resposta Qwen3 rejeitada: a segunda tentativa ainda inverteu a relação causal.",causalCheck.reason);
+        return null;
+      }
       const answer=normalizePortugueseAnswer(prompt,contractAnswer);
       const sourceFooter=knowledge.sources.length
         ?"\n\n**Trechos recuperados da base local (contexto):**\n"+knowledge.sources.map(source=>
@@ -522,4 +553,4 @@ async function respond(question, options = {}) {
   }
   return null;
 }
-export const BACHQwen3 = { respond, waitUntilReady, makeMessages, shouldRetrieveKnowledge, shouldUseHistory, buildKnowledgeQuery, isFactualFollowup, cleanKnowledgeQuery, formatKnowledge, withTimeout, isCodeGenerationRequest, shouldUseStructuredReasoning, historyFactsForQuestion, resolveHistoricalFollowup, validateEvidenceAnswer, canonicalNumber, repairCodeContract, validateCodeContract, normalizePortugueseAnswer };
+export const BACHQwen3 = { respond, waitUntilReady, makeMessages, shouldRetrieveKnowledge, shouldUseHistory, buildKnowledgeQuery, isFactualFollowup, cleanKnowledgeQuery, formatKnowledge, withTimeout, isCodeGenerationRequest, shouldUseStructuredReasoning, historyFactsForQuestion, resolveHistoricalFollowup, validateEvidenceAnswer, canonicalNumber, repairCodeContract, validateCodeContract, validateKnownCausalConsistency, normalizePortugueseAnswer };
