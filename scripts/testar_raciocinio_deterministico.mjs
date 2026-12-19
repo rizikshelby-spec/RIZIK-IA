@@ -14,7 +14,7 @@ assert.equal(divide?.value,2.5);
 const percentage=RaciocinioIA.resolverCalculoDireto("Quanto é 25% de 80?");
 assert.equal(percentage?.value,20);
 
-const multiplicationSymbol=RaciocinioIA.resolverCalculoDireto("Calcule 17 × 24 + 18.");
+const multiplicationSymbol=RaciocinioIA.resolverCalculoDireto("Calcule 17 × 24 + 18. Mostre uma conferência curta.");
 assert.equal(multiplicationSymbol?.value,426,"o símbolo × usado em perguntas naturais deve ser aceito");
 assert.match(multiplicationSymbol.texto,/17 × 24 \+ 18 = \*\*426\*\*/);
 
