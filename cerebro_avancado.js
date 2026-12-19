@@ -1460,6 +1460,28 @@ function resolverEscolhaOuDilema(t, raw) {
   return null;
 }
 
+/* ---------- Follow-ups fundamentados em síntese de evidências ---------- */
+
+function responderSobreSinteseEvidencia(raw,ctx={}){
+  const evidence=ctx.evidenceSynthesis;
+  if(!evidence||typeof evidence.formatted!=="string"||!evidence.formatted.trim())return null;
+  const t=norm(raw);
+  const asksAboutEvidence=/\b(fontes?|trechos?|cita[cç][oõ]es?|dados|valor|valores|n[uú]meros?|diferenc\w*|diverg\w*|contradi[cç][oõ]es?|corrobor\w*|confirma\w*|confirmou|qual das|qual deles|qual delas|de onde|por que|porque|certeza|verdade|correto|correta|certo|certa|inconsist\w*|discord\w*|mesmo dado|essa afirma[cç][aã]o|esse dado|esse valor)\b/.test(t);
+  if(!asksAboutEvidence)return null;
+  const conflictCount=Number(evidence.summary?.conflictCount)||0;
+  const corroboratedCount=Number(evidence.summary?.corroboratedCount)||0;
+  const caveat=conflictCount>0
+    ?"\n\n**O que posso concluir:** há "+conflictCount+" divergência(s) possível(is). As fontes mostram versões diferentes; sem um documento primário ou uma verificação adicional, não é correto escolher uma como verdadeira."
+    :corroboratedCount>0
+    ?"\n\n**O que posso concluir:** há trechos semelhantes em domínios independentes. Isso fortalece a consistência textual, mas não substitui a avaliação da qualidade e da data de cada fonte."
+    :"\n\n**O que posso concluir:** a evidência ainda não sustenta confirmação independente suficiente.";
+  return {
+    texto:"🧾 **Retomando a pesquisa sobre "+String(evidence.topic||"o assunto anterior").slice(0,140)+"**\n\n"+
+      evidence.formatted.slice(0,6500)+caveat,
+    origem:"🧾 síntese rastreável de evidências"
+  };
+}
+
 /* ---------- Função Principal ---------- */
 
 async function responder(raw, ctx = {}) {
@@ -1471,6 +1493,9 @@ async function responder(raw, ctx = {}) {
 
   const t = norm(s);
   if (!t) return null;
+
+  const retomadaEvidencia=responderSobreSinteseEvidencia(s,ctx);
+  if(retomadaEvidencia)return retomadaEvidencia;
 
   const temPerguntaPendente = Boolean(ctx.session?.lastBotQuestion);
 
