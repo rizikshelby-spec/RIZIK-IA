@@ -80,9 +80,17 @@ function dominioRegistravel(url){
 
 function parseNumber(raw){
   let value=String(raw||"").trim();
-  if(value.includes(".")&&value.includes(","))value=value.replace(/\./g,"").replace(",",".");
-  else if(value.includes(","))value=value.replace(",",".");
-  else if(/^\d{1,3}(?:\.\d{3})+$/.test(value))value=value.replace(/\./g,"");
+  const comma=value.lastIndexOf(",");
+  const dot=value.lastIndexOf(".");
+  if(comma>=0&&dot>=0){
+    value=comma>dot
+      ?value.replace(/\\./g,"").replace(",",".")
+      :value.replace(/,/g,"");
+  }else if(comma>=0){
+    value=/^-?\\d{1,3}(?:,\\d{3})+$/.test(value)?value.replace(/,/g,""):value.replace(",",".");
+  }else if(dot>=0&&/^-?\\d{1,3}(?:\\.\\d{3})+$/.test(value)){
+    value=value.replace(/\\./g,"");
+  }
   const parsed=Number(value);
   return Number.isFinite(parsed)?parsed:null;
 }
@@ -98,7 +106,9 @@ function extrairMetricas(text){
     const value=parseNumber(match[2]);
     if(value===null)continue;
     const before=normalizar(source.slice(Math.max(0,match.index-100),match.index));
-    const metric=METRICS.find(([,pattern])=>pattern.test(before))?.[0]||"unidade:"+unit;
+    const metricMatches=METRICS.map(([key,pattern])=>({key,index:before.search(pattern)}))
+      .filter(item=>item.index>=0).sort((a,b)=>b.index-a.index);
+    const metric=metricMatches[0]?.key||"unidade:"+unit;
     facts.push({metric,unit,value,raw:match[0].trim()});
   }
   return facts;
@@ -246,7 +256,9 @@ function analisar(entries,options={}){
     source?.readStatus==="search_result"||!source?.readStatus
   ).length;
   const unreadCount=all.filter(source=>
-    source?.readStatus&&source.readStatus!=="read"&&source.readStatus!=="metadata"
+    source?.readStatus&&source.readStatus!=="metadata"&&
+    source.readStatus!=="search_result"&&
+    (source.readStatus!=="read"||source.evidenceContributed!==true)
   ).length;
   const metadataOnlyCount=all.filter(source=>source?.readStatus==="metadata").length;
   return {
