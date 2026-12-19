@@ -73,7 +73,7 @@ function profileIsRelevant(question,profile){
  if(/\b(eu|meu|minha|meus|minhas|comigo|sobre mim|quem sou|o que voce lembra|minha rotina|me recomenda|me indique)\b/.test(q))return true;
  const projectWords=(Array.isArray(profile?.projects)?profile.projects:[]).map(norm);
  if(projectWords.some(item=>item&&q.includes(item)))return true;
- return /\b(projeto|bach|harunexa|meu projeto|nossa implementacao|decisao do projeto)\b/.test(q);
+ return /\b(bach|harunexa|meu projeto|nossa implementacao|decisao do projeto)\b/.test(q);
 }
 function buildContext(question,brain,options={}){
  const blocks=[];
