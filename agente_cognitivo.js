@@ -149,7 +149,7 @@ function assess(result,planInfo={}){
  const minimum=Math.max(1,Number(planInfo.minimumIndependentDomains)||2);
  const minimumForHighConfidence=Math.max(3,minimum);
   const requiresFreshDate=planInfo.current===true;
-  const freshnessWindowDays=Math.max(0,Number(planInfo.freshnessWindowDays)||365);
+  const freshnessWindowDays=requiresFreshDate?Math.max(1,Number(planInfo.freshnessWindowDays)||365):0;
   const now=Date.now();
   const dayMs=86400000;
   const editorialDates=read.map(source=>{
