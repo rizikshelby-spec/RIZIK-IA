@@ -58,6 +58,21 @@ try {
 
   assert.equal(BACHQwen3.shouldRetrieveKnowledge("Explique por que o céu é azul."),true);
   assert.equal(BACHQwen3.shouldRetrieveKnowledge("Como você está?"),false,"cumprimentos não devem consultar o RAG");
+
+  assert.equal(BACHQwen3.shouldRetrieveKnowledge("Quero saber como funciona a fotossíntese."),true);
+  assert.equal(BACHQwen3.shouldRetrieveKnowledge("Meu dia foi cansativo."),false,"desabafo casual não deve acionar RAG automaticamente");
+  const contextualKnowledgeQuery=BACHQwen3.buildKnowledgeQuery("E o preço?",[
+    {type:"user",text:"Estou comparando a Honda CG 160 com a Yamaha Fazer 150."},
+    {type:"bot",text:"A Honda e a Yamaha têm propostas diferentes."}
+  ]);
+  assert.match(contextualKnowledgeQuery,/Honda CG 160.*E o preço/);
+  assert.equal(BACHQwen3.shouldRetrieveKnowledge(contextualKnowledgeQuery),true,
+    "follow-up factual deve consultar o RAG com o assunto anterior");
+  const independentKnowledgeQuery=BACHQwen3.buildKnowledgeQuery("Qual é a capital do Chile?",[
+    {type:"user",text:"Estou comparando a Honda CG 160 com a Yamaha Fazer 150."}
+  ]);
+  assert.doesNotMatch(independentKnowledgeQuery,/Honda CG 160|Yamaha Fazer/);
+
   assert.equal(BACHQwen3.shouldUseHistory("E o preço?",[{type:"user",text:"Estou comparando a Honda CG 160 com a Yamaha Fazer 150."}]),true);
   assert.equal(BACHQwen3.shouldUseHistory("Qual é a capital do Chile?",[{type:"user",text:"Estou comparando a Honda CG 160 com a Yamaha Fazer 150."}]),false);
 
