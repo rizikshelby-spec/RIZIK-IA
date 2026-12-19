@@ -45,6 +45,8 @@ jobs:
           node scripts/testar_memoria_contextual.mjs
           node scripts/testar_nlu_aprendizado_controlado.mjs
           node scripts/testar_bach_qwen3.mjs
+          node --input-type=module --check < scripts/avaliar_qualidade_conversacional.mjs
+          node scripts/testar_avaliacao_conversacional.mjs
           node --input-type=module --check < aprendizado_controlado.js
           node --input-type=module --check < bach_qwen3.js
           node --input-type=module --check < bach_percepcao.js
