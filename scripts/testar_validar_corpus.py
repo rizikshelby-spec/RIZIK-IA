@@ -95,7 +95,7 @@ class Tests(unittest.TestCase):
                    "category":"geral" if i%2==0 else "programacao","families":family(i)}
                   for i in range(10)]
             rows[0]["generated_by_model"]=True
-            d.write_text("\\n".join(json.dumps(x) for x in rows),encoding="utf-8")
+            d.write_text("\n".join(json.dumps(x) for x in rows),encoding="utf-8")
             m.write_text(json.dumps({"schema_version":1,"sources":[src()]}),encoding="utf-8")
             audit=audit_conversation_corpus(d,m)
             self.assertFalse(audit["training_authorized"])
