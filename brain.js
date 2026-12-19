@@ -45,7 +45,9 @@ function limparObjPlano(src, maxValLen = 500) {
 
 function load() {
   try {
-    const s = JSON.parse(localStorage.getItem(KEY));
+    const storage = globalThis.localStorage;
+    if (!storage) return JSON.parse(JSON.stringify(BASE));
+    const s = JSON.parse(storage.getItem(KEY));
     if (s && typeof s === "object" && !Array.isArray(s)) {
       return {
         ...BASE,
@@ -100,7 +102,9 @@ function defaultSession() {
 
 function loadSession() {
   try {
-    const s = JSON.parse(sessionStorage.getItem(KEY_SESSION) || "null");
+    const storage = globalThis.sessionStorage;
+    if (!storage) return defaultSession();
+    const s = JSON.parse(storage.getItem(KEY_SESSION) || "null");
     if (s && typeof s === "object" && !Array.isArray(s)) {
       return {
         ...defaultSession(),
@@ -120,7 +124,9 @@ let sessionState = loadSession();
 function saveSession() {
   try {
     sessionState.updatedAt = Date.now();
-    sessionStorage.setItem(KEY_SESSION, JSON.stringify(sessionState));
+    const storage = globalThis.sessionStorage;
+    if (!storage) return;
+    storage.setItem(KEY_SESSION, JSON.stringify(sessionState));
   } catch {}
 }
 
@@ -183,7 +189,9 @@ function resetSessionState() {
 
 function save() {
   try {
-    localStorage.setItem(KEY, JSON.stringify(data));
+    const storage = globalThis.localStorage;
+    if (!storage) return;
+    storage.setItem(KEY, JSON.stringify(data));
   } catch (e) {
     console.warn("Erro ao salvar:", e);
   }
