@@ -253,7 +253,7 @@ export async function runQwen3Baseline({
       note:"Resultados parciais preservados para diagnóstico. Não equivalem a aprovação de qualidade."
     };
     fs.mkdirSync(resolve(outputPath,".."),{recursive:true});
-    fs.writeFileSync(outputPath,JSON.stringify(checkpoint,null,2)+"\\n","utf8");
+    fs.writeFileSync(outputPath,JSON.stringify(checkpoint,null,2)+"\n","utf8");
   };
   writeCheckpoint("running");
 
