@@ -144,9 +144,10 @@ function assess(result,planInfo={}){
  const domains=new Set(read.map(x=>registeredDomain(x.url)).filter(Boolean));
  const original=result?.conf||"baixa";
  const minimum=Math.max(1,Number(planInfo.minimumIndependentDomains)||2);
+ const minimumForHighConfidence=Math.max(3,minimum);
  let confidence="baixa";
- if(read.length>0&&domains.size>=minimum&&original==="alta")confidence="alta";
- else if(read.length>0&&domains.size>=2&&original!=="baixa")confidence="média";
+ if(read.length>0&&domains.size>=minimumForHighConfidence&&original==="alta")confidence="alta";
+ else if(read.length>0&&domains.size>=minimum&&original!=="baixa")confidence="média";
  const warnings=[];
  if(!read.length)warnings.push("Nenhuma página foi lida e usada como evidência.");
  if(read.length&&domains.size<minimum)warnings.push("A resposta ainda não alcançou o mínimo de "+minimum+" domínio(s) independente(s) exigido para esta consulta.");
