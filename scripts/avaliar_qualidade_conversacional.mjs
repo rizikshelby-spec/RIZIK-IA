@@ -94,6 +94,9 @@ export function evaluateCase(test,answer) {
     return {options,matched,found:matched!==null};
   });
   const forbidden=(test.forbidden_terms||[]).filter(term=>normalized.includes(normalizeEval(term)));
+  const forbiddenPatterns=(test.forbidden_patterns||[]).filter(pattern=>{
+    try{return new RegExp(pattern,"i").test(text);}catch{return false;}
+  });
   const language=portugueseSignals(text);
   const grounding=auditGrounding(text,test.evidence||[]);
   const requiredFound=required.filter(x=>x.found).length+requiredAny.filter(x=>x.found).length;
@@ -106,9 +109,10 @@ export function evaluateCase(test,answer) {
     required_any_groups_missing:requiredAny.filter(x=>!x.found).map(x=>x.options),
     required_any_groups_matched:requiredAny.filter(x=>x.found).map(x=>x.matched),
     forbidden_terms_found:forbidden,
+    forbidden_patterns_found:forbiddenPatterns,
     language_warnings:language.warnings,
     grounding,
-    objective_pass:!!text.trim()&&required.every(x=>x.found)&&requiredAny.every(x=>x.found)&&forbidden.length===0&&grounding.valid!==false
+    objective_pass:!!text.trim()&&required.every(x=>x.found)&&requiredAny.every(x=>x.found)&&forbidden.length===0&&forbiddenPatterns.length===0&&grounding.valid!==false
   };
 }
 export function evaluateRun(benchmark,responses) {
