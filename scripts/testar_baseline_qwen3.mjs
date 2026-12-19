@@ -149,7 +149,7 @@ const fetchMock = async (url, init = {}) => {
     if(passwordBaselineCount===1){
       answer = "Uma senha longa e exclusiva é mais segura porque dificulta a recuperação, aumentando a chance de atingir a senha. Quando um serviço sofre vazamento, o sistema revela a senha, permitindo a pessoa que atingiu a senha.";
     }else{
-      answer = "Uma senha longa e exclusiva é mais difícil de adivinhar. Se uma senha vazar em um serviço, as outras contas continuam protegidas porque cada serviço usa uma senha diferente.";
+      answer = "Uma senha longa e exclusiva é mais difícil de adivinhar. Se houver um vazamento em um serviço, as outras contas continuam protegidas porque cada serviço usa uma senha diferente.";
     }
   } else if (prompt.includes("TESTE_CONTRATO_REDUCE")) {
     answer = "function somarPares(arr) { if (!Array.isArray(arr)) return 0; let total = 0; for (const n of arr) if (n % 2 === 0) total += n; return total; }";
