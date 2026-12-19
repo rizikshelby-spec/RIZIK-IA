@@ -194,6 +194,63 @@ assert.equal(BACHQwen3.shouldUseHistory("Por que o céu é azul?", [{type:"user"
   assert.equal(longDialogue.at(-1).content,"E qual foi a última decisão?");
   assert.equal(completion.options.headers["X-Request-ID"].startsWith("bach-"), true);
 
+  const projectStatusHistory=[
+    {type:"user",text:"A BACH precisa funcionar sem depender de Gemini ou de APIs comerciais."},
+    {type:"bot",text:"Vou preservar essa restrição."},
+    {type:"user",text:"O Qwen3 ficará como cérebro principal, mas continua experimental."},
+    {type:"bot",text:"Certo, sem tratar o modelo como aprovado."},
+    {type:"user",text:"A HARUNEXA ainda não foi aprovada como IA conversacional."},
+    {type:"bot",text:"O treinamento continua bloqueado até a auditoria e a avaliação independente."},
+    {type:"user",text:"Precisamos medir coerência e continuidade."},
+    {type:"bot",text:"Isso será avaliado em um conjunto separado."}
+  ];
+  const statusMessages=BACHQwen3.makeMessages("E a situação da BACH e da HARUNEXA?",{
+    history:projectStatusHistory
+  });
+  const historyFacts=statusMessages.find(message=>
+    message.role==="system"&&message.content.includes("FATOS RELEVANTES DO HISTÓRICO")
+  );
+  assert.ok(historyFacts,"perguntas de status devem receber resumo factual do histórico");
+  assert.match(historyFacts.content,/Qwen3 ficará como cérebro principal, mas continua experimental/);
+  assert.match(historyFacts.content,/HARUNEXA ainda não foi aprovada como IA conversacional/);
+  assert.match(historyFacts.content,/treinamento continua bloqueado até a auditoria/);
+  assert.equal(BACHQwen3.isCodeGenerationRequest(
+    "Escreva uma função JavaScript chamada somarPares que receba um array."
+  ),true);
+  assert.equal(BACHQwen3.isCodeGenerationRequest("Explique o que é JavaScript."),false);
+
+  const oneEvidence=[{
+    id:"K1",text:"A ficha técnica informa bateria de 5.000 mAh.",url:"https://example.org/ficha"
+  }];
+  const equivalentNumber=BACHQwen3.validateEvidenceAnswer("A capacidade é 5,000 mAh.",oneEvidence);
+  assert.equal(equivalentNumber.valid,true,"5,000 e 5.000 devem ser normalizados como a mesma quantidade");
+  assert.ok(equivalentNumber.answer.includes("[K1]"));
+  assert.equal(BACHQwen3.validateEvidenceAnswer("A capacidade é 5.200 mAh. [K1]",oneEvidence).valid,false,
+    "valor numérico não presente na fonte deve ser rejeitado");
+  assert.equal(BACHQwen3.validateEvidenceAnswer("A ficha diz 5.000 mAh. [K9]",oneEvidence).valid,false,
+    "ID de citação desconhecido deve ser rejeitado");
+  assert.equal(BACHQwen3.validateEvidenceAnswer("Resposta sem citação.",[
+    ...oneEvidence,{id:"K2",text:"Outro trecho da ficha.",url:"https://example.org/outro"}
+  ]).valid,false,"com múltiplas fontes, não se deve escolher uma citação por palpite");
+
+  globalThis.fetch=async (url,options={})=>{
+    calls.push({url:String(url),options});
+    if(String(url).endsWith("/health"))return new Response(JSON.stringify({
+      ready:true,provider:"qwen3",generation_enabled:true
+    }),{status:200,headers:{"Content-Type":"application/json"}});
+    if(String(url).endsWith("/v1/chat/completions"))return new Response(JSON.stringify({
+      choices:[{message:{content:"function somarPares(arr) { return arr.filter(n => n % 2 === 0).reduce((s, n) => s + n, 0);"},finish_reason:"length"}]
+    }),{status:200,headers:{"Content-Type":"application/json"}});
+    throw new Error("URL inesperada: "+url);
+  };
+  const incompleteCode=await BACHQwen3.respond(
+    "Escreva uma função JavaScript chamada somarPares que receba um array, some somente os números pares e devolva zero para entrada que não seja array.",
+    {knowledgeSearch:false,maxNewTokens:96}
+  );
+  assert.equal(incompleteCode,null,"código interrompido deve acionar o fallback, não ser exibido pela metade");
+  const incompletePayload=JSON.parse(calls.filter(item=>item.url.endsWith("/v1/chat/completions")).at(-1).options.body);
+  assert.equal(incompletePayload.max_tokens,128,"pedidos de código devem usar o limite máximo permitido pelo gateway");
+
   const route = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const primary = route.lastIndexOf("BACHQwen3.respond(texto");
   const conversationFallback = route.indexOf("CerebroAvancado.responder(texto");
@@ -204,6 +261,10 @@ assert.equal(BACHQwen3.shouldUseHistory("Por que o céu é azul?", [{type:"user"
   assert.ok(route.includes("catch (erroQwen)"), "falha Qwen3 deve ser capturada e permitir fallback");
   assert.ok(route.includes("history,") && route.includes("memory: BACHMemory.buildContext"), "histórico e memória locais devem ser encaminhados");
   assert.match(route,/RaciocinioIA\.resolverCalculoDireto\?\.\(texto\)/,"o resolvedor contextual legado permanece como fallback");
+  const scheduleRoute=route.indexOf("RaciocinioIA.resolverPrazoDiasTrabalho?.(texto)");
+  const calculationRoute=route.indexOf("RaciocinioIA.resolverCalculoDireto?.(texto)");
+  assert.ok(scheduleRoute>=0&&calculationRoute>scheduleRoute&&primary>calculationRoute,
+    "calendário e aritmética determinísticos devem resolver antes de chamar o Qwen3");
 
   const withKnowledge = await BACHQwen3.respond("Explique a fotossíntese das plantas.", {
     knowledgeHits: [{score:0.92,lexicalScore:0.48,text:"A fotossíntese das plantas converte energia luminosa em energia química.",source:{title:"Biologia básica",author:"Equipe editorial",license:"CC BY",path:"biologia/fotossintese.md",url:"https://example.org/biologia"}}],
