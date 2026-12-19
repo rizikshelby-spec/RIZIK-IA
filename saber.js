@@ -1338,7 +1338,7 @@ function compor(q, fontes, n = 12, permiteAdulto = false, ehAtual = false, anoAt
   if (!escolhidas.length && !opcoesExtra.fatoBase) return null;
 
   const sel = [...escolhidas].sort((a, b) => (b.temAnoAtual - a.temAnoAtual) || (b.lead - a.lead) || (a.fi - b.fi) || (a.pos - b.pos));
-  const usados = [...new Set(sel.map(x => x.fi))].sort((a, b) => a - b.fi);
+  const usados = [...new Set(sel.map(x => x.fi))].sort((a, b) => a - b);
 
   const sinteseEvidencias=EvidenceSynthesis.synthesize(sel.map(x=>{
     const fonte=fontes[x.fi]||{};
@@ -1347,8 +1347,8 @@ function compor(q, fontes, n = 12, permiteAdulto = false, ehAtual = false, anoAt
       url:fonte.url||"",
       title:fonte.tituloLink||fonte.nome||fonte.dominio||"Fonte sem título",
       sourceId:fonte.id||fonte.source_id||"",
-      readStatus:fonte.readStatus||"read",
-      evidenceContributed:fonte.evidenceContributed!==false,
+      readStatus:fonte.readStatus||(Array.isArray(fonte.frases)&&fonte.frases.length?"read":"search_result"),
+      evidenceContributed:fonte.evidenceContributed===true||(!fonte.readStatus&&Array.isArray(fonte.frases)&&fonte.frases.length>0),
       publishedAt:fonte.readMeta?.publishedAt||null,
       updatedAt:fonte.readMeta?.updatedAt||null,
       passageIndex:x.pos
@@ -1369,7 +1369,7 @@ function compor(q, fontes, n = 12, permiteAdulto = false, ehAtual = false, anoAt
   } else if (sel.length) {
     const [primeira, segunda, ...resto] = sel;
     if (excluirFrases?.length) {
-      corpo = "🔎 **Mais detalhes sobre o assunto:**\n\n" + sel.map(x => "• " + x.s).join("\n");
+      corpo = "🔎 **Mais detalhes sobre o assunto:**\n\n" + sel.map(x => "• " + x.s+cite(x)).join("\n");
     } else if(formato==="steps") {
       corpo="🧭 **Etapas encontradas nas fontes:**\n"+
         sel.slice(0,10).map((x,i)=>(i+1)+". "+x.s+cite(x)).join("\n")+
