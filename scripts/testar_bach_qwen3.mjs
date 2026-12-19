@@ -74,6 +74,18 @@ try {
   assert.doesNotMatch(independentKnowledgeQuery,/Honda CG 160|Yamaha Fazer/);
 
   assert.equal(BACHQwen3.shouldUseHistory("E o preço?",[{type:"user",text:"Estou comparando a Honda CG 160 com a Yamaha Fazer 150."}]),true);
+
+  const contextualQuery=BACHQwen3.buildKnowledgeQuery("E o preço?",[
+    {type:"user",text:"Estou comparando a Honda CG 160 com a Yamaha Fazer 150."}
+  ]);
+  assert.match(contextualQuery,/Honda CG 160.*E o preço/);
+  assert.equal(BACHQwen3.shouldRetrieveKnowledge(contextualQuery),true,
+    "pergunta curta factual deve consultar RAG com contexto do assunto anterior");
+  const independentQuery=BACHQwen3.buildKnowledgeQuery("Qual é a capital do Chile?",[
+    {type:"user",text:"Estou comparando a Honda CG 160 com a Yamaha Fazer 150."}
+  ]);
+  assert.doesNotMatch(independentQuery,/Honda CG 160|Yamaha Fazer/);
+
   assert.equal(BACHQwen3.shouldUseHistory("Qual é a capital do Chile?",[{type:"user",text:"Estou comparando a Honda CG 160 com a Yamaha Fazer 150."}]),false);
 
   const sameTurn = BACHQwen3.makeMessages("Olá, responda com uma frase curta.", {
