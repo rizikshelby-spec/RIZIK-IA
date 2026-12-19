@@ -35,13 +35,25 @@ assert.equal(RaciocinioIA.resolverCalculoDireto("2 + process.exit()"),null,"entr
 assert.equal(RaciocinioIA.resolverCalculoDireto("Como você está?"),null,"conversa comum não pode ser capturada como conta");
 assert.equal(RaciocinioIA.resolverCalculoDireto("1 + 2; alert(1)"),null,"separadores e código devem ser rejeitados");
 
-  const diasUteisDireto = RaciocinioIA.resolverDiasUteisDireto?.(texto);
-  if (diasUteisDireto?.texto) {
-    NLUNeural.registrarSucessoAposFalha(texto, "conversa_geral");
-    if (diasUteisDireto.ultimoTema) RizikBrain.logTopic(diasUteisDireto.ultimoTema);
-    falar(diasUteisDireto.texto, "bot", diasUteisDireto.origem || "📅 calendário determinístico");
-    return;
-  }
+const calendar=RaciocinioIA.resolverDiasUteisDireto(
+ "Uma tarefa leva três dias de trabalho. Ela começa na terça-feira, a terça conta como o primeiro dia e domingo não é dia útil. Em que dia termina?"
+);
+assert.equal(calendar?.value,"quinta-feira",
+ "terça-feira deve ser contada como dia 1 e domingo deve ser ignorado");
+assert.match(calendar.texto,/terça-feira: dia 1/);
+assert.match(calendar.texto,/quarta-feira: dia 2/);
+assert.match(calendar.texto,/quinta-feira: dia 3/);
+assert.match(calendar.texto,/Resultado: termina na quinta-feira/);
 
-  const calculoDireto = RaciocinioIA.resolverCalculoDireto?.(texto);
+const excludedWeekend=RaciocinioIA.resolverDiasUteisDireto(
+ "Uma tarefa leva dois dias de trabalho, começa na sexta-feira e sábado e domingo não são dias úteis. Quando termina?"
+);
+assert.equal(excludedWeekend?.value,"segunda-feira",
+ "o resolvedor deve pular exatamente os dias explicitamente excluídos");
+
+assert.equal(RaciocinioIA.resolverDiasUteisDireto("Como você está?"),null,
+ "conversa comum não pode ser capturada pelo resolvedor de calendário");
+assert.equal(RaciocinioIA.resolverDiasUteisDireto("Uma viagem dura três dias."),null,
+ "durações sem regra de dias úteis e sem data inicial não devem ser capturadas");
+
 console.log("Raciocinio determinístico: aritmética, operadores em português e calendário de dias de trabalho aprovados.");
