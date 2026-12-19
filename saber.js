@@ -1191,26 +1191,24 @@ function escolher(c, qs, pedeLista, n = 12, ehAtual = false, ehComparacao = fals
 }
 
 function contarFontesIndependentes(fontes = []) {
-  const dominios = new Set();
-  for (const f of fontes) {
-    const url = urlPublicaSegura(f?.url);
-    if (!url) continue;
-    try {
-      const dominio = dominioRegistravel(url);
-      // Só conta páginas que realmente contribuíram com conteúdo, não links vazios.
-      if (Array.isArray(f.frases) && f.frases.some(x => String(x || "").trim().length >= 35)) {
-        dominios.add(dominio);
+  const dominios=new Set();
+  for(const fonte of fontes){
+    if(fonte?.readStatus!=="read"||fonte?.evidenceContributed!==true)continue;
+    const url=urlPublicaSegura(fonte?.url);
+    if(!url)continue;
+    try{
+      if(Array.isArray(fonte.frases)&&fonte.frases.some(x=>String(x||"").trim().length>=35)){
+        dominios.add(dominioRegistravel(url));
       }
-    } catch {}
+    }catch{}
   }
   return dominios.size;
 }
 
-function ajustarConfiancaPorFontes(confiancaOriginal, fontes = []) {
-  const quantidade = contarFontesIndependentes(fontes);
-  // A confiança não pode ser alta só porque uma única página parece relevante.
-  if (quantidade >= 3 && confiancaOriginal === "alta") return "alta";
-  if (quantidade >= 2 && confiancaOriginal !== "baixa") return "média";
+function ajustarConfiancaPorFontes(confiancaOriginal,fontes=[]) {
+  const quantidade=contarFontesIndependentes(fontes);
+  if(quantidade>=3&&confiancaOriginal==="alta")return "alta";
+  if(quantidade>=2&&confiancaOriginal!=="baixa")return "média";
   return "baixa";
 }
 
@@ -1247,31 +1245,58 @@ function compor(q, fontes, n = 12, permiteAdulto = false, ehAtual = false, anoAt
   const forte = sel.filter(x => x.cob >= 0.45).length;
   const conf = principal && (apoio >= 1 || forte >= 2) ? "alta" : principal || apoio >= 1 || (usados.length >= 2 && forte >= 1) ? "média" : "baixa";
 
-  const fontesLinkadas = [];
-  const urlsVistas = new Set();
-  for (const fi of usados) {
-    const f = fontes[fi];
-    if (f?.url && !urlsVistas.has(f.url)) {
+  const fontesLinkadas=[];
+  const urlsVistas=new Set();
+  const descreverFonte=f=>({
+    titulo:f.tituloLink||f.nome||f.dominio||host(f.url),
+    url:f.url,
+    dominio:f.dominio||host(f.url),
+    snippet:f.frases?.[0]||f.searchSnippet||"",
+    readStatus:f.readStatus||"search_result",
+    evidenceContributed:f.evidenceContributed===true,
+    method:f.method||"search_engine",
+    characters:f.readMeta?.characters||0,
+    wordCount:f.readMeta?.wordCount||0,
+    truncated:f.readMeta?.truncated===true,
+    fetchedAt:f.readMeta?.fetchedAt||null
+  });
+  for(const fi of usados){
+    const f=fontes[fi];
+    if(f?.url&&!urlsVistas.has(f.url)){
       urlsVistas.add(f.url);
-      fontesLinkadas.push({ titulo: f.tituloLink || f.nome, url: f.url, dominio: f.dominio || host(f.url), snippet: f.frases?.[0] || "" });
+      fontesLinkadas.push(descreverFonte(f));
     }
   }
-  for (const f of fontes) {
-    if (fontesLinkadas.length >= (opcoesExtra.querLinks ? 6 : 4)) break;
-    if (f?.url && !urlsVistas.has(f.url)) {
+  for(const f of fontes){
+    if(fontesLinkadas.length>=(opcoesExtra.querLinks?6:4))break;
+    if(f?.url&&!urlsVistas.has(f.url)){
       urlsVistas.add(f.url);
-      fontesLinkadas.push({ titulo: f.tituloLink || f.nome, url: f.url, dominio: f.dominio || host(f.url), snippet: f.frases?.[0] || "" });
+      fontesLinkadas.push(descreverFonte(f));
     }
   }
 
-  const blocoLinks = fontesLinkadas.length
-    ? "\n\n🔗 **Links e fontes para acessar:**\n" + fontesLinkadas.map((f, idx) =>
-        (idx + 1) + ". [" + f.titulo.replace(/[\[\]]/g, "") + " (" + f.dominio + ")](" + f.url + ")"
-      ).join("\n")
-    : "";
+  const lidas=fontesLinkadas.filter(f=>f.readStatus==="read"&&f.evidenceContributed);
+  const metadata=fontesLinkadas.filter(f=>f.readStatus==="metadata");
+  const previews=fontesLinkadas.filter(f=>!lidas.includes(f)&&!metadata.includes(f));
+  let blocoLinks="";
+  if(lidas.length){
+    blocoLinks+="\n\n📖 **Páginas lidas e usadas como evidência:**\n"+lidas.map((f,i)=>
+      (i+1)+". ["+f.titulo.replace(/[\[\]]/g,"")+" ("+f.dominio+")]("+f.url+")"
+    ).join("\n");
+  }
+  if(metadata.length){
+    blocoLinks+="\n\n🧾 **Dados estruturados consultados (API; não é leitura integral de página):**\n"+metadata.map((f,i)=>
+      (i+1)+". ["+f.titulo.replace(/[\[\]]/g,"")+" ("+f.dominio+")]("+f.url+")"
+    ).join("\n");
+  }
+  if(previews.length){
+    blocoLinks+="\n\n🔎 **Resultados de busca encontrados (página não confirmada como lida):**\n"+previews.map((f,i)=>
+      (i+1)+". ["+f.titulo.replace(/[\[\]]/g,"")+" ("+f.dominio+")]("+f.url+")"
+    ).join("\n");
+  }
 
-  const textoFinal = (corpo + blocoLinks).trim();
-  return { texto: textoFinal, corpo, conf, usados: usados.slice(0, 6), fontesLinkadas };
+  const textoFinal=(corpo+blocoLinks).trim();
+  return {texto:textoFinal,corpo,conf,usados:usados.slice(0,6),fontesLinkadas};
 }
 
 const PALAVRAS_GENERICAS_SOLTAS = /^(serve|fazer|falar|dizer|diga|diz|ver|ter|ir|vir|dar|saber|poder|poderia|podia|deveria|posso|mandar|mando|aprofunde|aprofundar|querer|achar|ficar|melhorar|comecar|mudar|trocar|continuar|audio|rir|travou|arrumar|esqueceu|lembra|perguntando|pergunto|respondi|respondeu|entendeu|entendi|certo|errado|errada|chega|chegando|amanha|ontem|fofoca|fofocas|gerar|resumiu|escrevi|assunto|bom|boa|bons|boas|ruim|ruins|algo|coisa|coisas|motivo|resolva|analisa|analiza|precos|preco|modelos|sair|guarda|memoria|cola|ganho|link|links|site|sites)$/;
