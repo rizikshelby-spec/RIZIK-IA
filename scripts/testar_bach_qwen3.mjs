@@ -103,7 +103,7 @@ try {
     "Uma senha longa é mais difícil de adivinhar. Se uma senha vazar em um serviço, as outras contas continuam protegidas porque cada serviço usa uma senha diferente."),
     {valid:true,reason:null},
     "uma explicação causalmente correta deve passar");
-  assert.equal(BACHQwen3.validateKnownCausalConsistency(reasoningQuestion,
+  assert.deepEqual(BACHQwen3.validateKnownCausalConsistency(reasoningQuestion,
     "Uma senha longa é mais difícil de adivinhar quando é exclusiva."),
     {valid:false,reason:"missing_password_reuse_breach_explanation"},
     "uma resposta que omite o efeito do vazamento nas outras contas deve ser corrigida");
