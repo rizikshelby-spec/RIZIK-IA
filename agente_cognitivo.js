@@ -33,7 +33,7 @@ function resolveReference(question,history=[]){
  const q=String(question||"").trim(),qn=norm(q);
  const explicitReference=/^(?:(?:e|mas|entao)\s+)?(?:isso|isto|disso|nisso|nesse|nessa|dessa|desse|dele|dela|daquilo|aquele|aquela|aquilo|ele|ela|sobre isso)\b/.test(qn)
    || /^(?:o que|qual|como|por que|porque)\s+(?:e\s+)?(?:isso|isto|esse|essa|aquele|aquela|ele|ela|disso|nisso)\b/.test(qn);
- const shortFollow=/^(?:e\s+(?:o|a|os|as|quanto|qual|como|onde)\b|mas\s+(?:e|o|a)\b|quanto\s+(?:custa|custam|vale|fica|tempo|mede)\b|qual\s+(?:deles|delas|dos|das|desses|dessas|o\s+preco|a\s+data|o\s+valor)\b|quais\s+(?:deles|delas|dos|das)\b|como\s+(?:assim|funciona|fica)\b)\s*[?!.]*$/.test(qn);
+  const shortFollow=/^(?:e\s+(?:o|a|os|as)\s+.+|e\s+(?:quanto|qual|como|onde)\b.*|mas\s+e\s+(?:o|a|os|as)\s+.+|quanto\s+(?:custa|custam|vale|fica|tempo|mede)\b|qual\s+(?:deles|delas|dos|das|desses|dessas|o\s+preco|a\s+data|o\s+valor)\b|quais\s+(?:deles|delas|dos|das)\b|como\s+assim(?:\s+(?:isso|esse|essa|ele|ela))?|por\s+que)\s*[?!.]*$/i.test(qn);
  if(hasNewNamedEntity(q))return{query:q,resolved:false,source:null,score:0};
  if(!explicitReference&&!shortFollow)return{query:q,resolved:false,source:null,score:0};
  const messages=Array.isArray(history)?history.slice(-30):[];
