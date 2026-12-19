@@ -1344,28 +1344,28 @@ function compor(q, fontes, n = 12, permiteAdulto = false, ehAtual = false, anoAt
   }
 
   const lidas=fontesLinkadas.filter(f=>f.readStatus==="read"&&f.evidenceContributed);
-  const abertasSemEvidencia=fontesLinkadas.filter(f=>f.readStatus==="read"&&!f.evidenceContributed);
+  const lidasSemEvidencia=fontesLinkadas.filter(f=>f.readStatus==="read"&&!f.evidenceContributed);
   const metadata=fontesLinkadas.filter(f=>f.readStatus==="metadata");
-  const previews=fontesLinkadas.filter(f=>!lidas.includes(f)&&!abertasSemEvidencia.includes(f)&&!metadata.includes(f));
+  const previews=fontesLinkadas.filter(f=>!["read","metadata"].includes(f.readStatus));
   let blocoLinks="";
   if(lidas.length){
     blocoLinks+="\n\n📖 **Páginas lidas e usadas como evidência:**\n"+lidas.map((f,i)=>
-      (i+1)+". ["+f.titulo.replace(/[\[\]]/g,"")+" ("+f.dominio+")]("+f.url+")"
+      (i+1)+". ["+f.titulo.replace(/[\[\]]/g,"")+" ("+f.dominio+")]( "+f.url+")"
     ).join("\n");
   }
-  if(abertasSemEvidencia.length){
-    blocoLinks+="\n\n📄 **Páginas abertas, mas sem trecho relevante confirmado para esta pergunta:**\n"+abertasSemEvidencia.map((f,i)=>
-      (i+1)+". ["+f.titulo.replace(/[\[\]]/g,"")+" ("+f.dominio+")]("+f.url+")"
+  if(lidasSemEvidencia.length){
+    blocoLinks+="\n\n📄 **Páginas abertas, mas sem trechos relevantes suficientes para confirmar esta resposta:**\n"+lidasSemEvidencia.map((f,i)=>
+      (i+1)+". ["+f.titulo.replace(/[\[\]]/g,"")+" ("+f.dominio+")]( "+f.url+")"
     ).join("\n");
   }
   if(metadata.length){
     blocoLinks+="\n\n🧾 **Dados estruturados consultados (API; não é leitura integral de página):**\n"+metadata.map((f,i)=>
-      (i+1)+". ["+f.titulo.replace(/[\[\]]/g,"")+" ("+f.dominio+")]("+f.url+")"
+      (i+1)+". ["+f.titulo.replace(/[\[\]]/g,"")+" ("+f.dominio+")]( "+f.url+")"
     ).join("\n");
   }
   if(previews.length){
-    blocoLinks+="\n\n🔎 **Resultados de busca encontrados (página não confirmada como lida):**\n"+previews.map((f,i)=>
-      (i+1)+". ["+f.titulo.replace(/[\[\]]/g,"")+" ("+f.dominio+")]("+f.url+")"
+    blocoLinks+="\n\n🔎 **Resultados de busca encontrados (páginas não confirmadas como lidas):**\n"+previews.map((f,i)=>
+      (i+1)+". ["+f.titulo.replace(/[\[\]]/g,"")+" ("+f.dominio+")]( "+f.url+")"
     ).join("\n");
   }
 
