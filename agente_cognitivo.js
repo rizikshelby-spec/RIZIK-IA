@@ -31,9 +31,9 @@ function cleanTopic(value){
 }
 function resolveReference(question,history=[]){
  const q=String(question||"").trim(),qn=norm(q);
- const explicitReference=/^(?:(?:e|mas|entao)\\s+)?(?:isso|isto|disso|nisso|nesse|nessa|dessa|desse|dele|dela|daquilo|aquele|aquela|aquilo|ele|ela|sobre isso)\\b/.test(qn)
-   || /^(?:o que|qual|como|por que|porque)\\s+(?:e\\s+)?(?:isso|isto|esse|essa|aquele|aquela|ele|ela|disso|nisso)\\b/.test(qn);
- const shortFollow=/^(?:e\\s+(?:o|a|os|as|quanto|qual|como|onde)\\b|mas\\s+(?:e|o|a)\\b|quanto\\s+(?:custa|custam|vale|fica|tempo|mede)\\b|qual\\s+(?:deles|delas|dos|das|desses|dessas|o\\s+preco|a\\s+data|o\\s+valor)\\b|quais\\s+(?:deles|delas|dos|das)\\b|como\\s+(?:assim|funciona|fica)\\b)\\s*[?!.]*$/.test(qn);
+ const explicitReference=/^(?:(?:e|mas|entao)\s+)?(?:isso|isto|disso|nisso|nesse|nessa|dessa|desse|dele|dela|daquilo|aquele|aquela|aquilo|ele|ela|sobre isso)\b/.test(qn)
+   || /^(?:o que|qual|como|por que|porque)\s+(?:e\s+)?(?:isso|isto|esse|essa|aquele|aquela|ele|ela|disso|nisso)\b/.test(qn);
+ const shortFollow=/^(?:e\s+(?:o|a|os|as|quanto|qual|como|onde)\b|mas\s+(?:e|o|a)\b|quanto\s+(?:custa|custam|vale|fica|tempo|mede)\b|qual\s+(?:deles|delas|dos|das|desses|dessas|o\s+preco|a\s+data|o\s+valor)\b|quais\s+(?:deles|delas|dos|das)\b|como\s+(?:assim|funciona|fica)\b)\s*[?!.]*$/.test(qn);
  if(hasNewNamedEntity(q))return{query:q,resolved:false,source:null,score:0};
  if(!explicitReference&&!shortFollow)return{query:q,resolved:false,source:null,score:0};
  const messages=Array.isArray(history)?history.slice(-30):[];
@@ -41,7 +41,7 @@ function resolveReference(question,history=[]){
   const row=messages[i];
   if(!row||row.type!=="user")continue;
   const previous=String(row.text||row.content||"").trim();
-  if(previous.length<8||previous.length>500||previous===q||NOISE.test(norm(previous))||/^\\//.test(previous))continue;
+  if(previous.length<8||previous.length>500||previous===q||NOISE.test(norm(previous))||/^\//.test(previous))continue;
   const topic=cleanTopic(previous);
   const topicTerms=terms(topic).slice(0,10);
   if(topicTerms.length<2)continue;
