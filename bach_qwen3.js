@@ -228,12 +228,14 @@ function makeMessages(question, options = {}) {
   return messages;
 }
 
+function isCodeRequest(question) {
+  const normalized=compact(question,700).normalize("NFD").replace(/\p{M}/gu,"").toLowerCase();
+  return /\b(?:codigo|programacao|javascript|typescript|python|function|script|funcao|implemente|implementar|corrija|corrigir|depure|debug|classe|componente)\b/.test(normalized);
+}
 function outputBudget(question, options = {}) {
   const requested=Number(options.maxNewTokens);
   if(Number.isFinite(requested)&&requested>0)return Math.min(128,Math.max(32,Math.floor(requested)));
-  const normalized=compact(question,700).normalize("NFD").replace(/\p{M}/gu,"").toLowerCase();
-  const codeRequest=/\b(?:codigo|programacao|javascript|typescript|python|function|script|funcao|implemente|implementar|corrija|corrigir|depure|debug|classe|componente)\b/.test(normalized);
-  return codeRequest?128:112;
+  return isCodeRequest(question)?128:112;
 }
 
 async function respond(question, options = {}) {
@@ -273,8 +275,39 @@ async function respond(question, options = {}) {
       }
       if (!response.ok) return null;
       const data = await response.json();
-      const answer = String(data?.choices?.[0]?.message?.content || "").trim();
+      let answer = String(data?.choices?.[0]?.message?.content || "").trim();
+      let finishReason = data?.choices?.[0]?.finish_reason || null;
+      let continuationCount = 0;
       if (!answer || answer.length > 5000) return null;
+
+      // A small 0.6B model may hit the gateway's 128-token ceiling mid-code.
+      // Continue only coding requests, in bounded chunks, with a fresh id per payload.
+      while(isCodeRequest(prompt)&&finishReason==="length"&&continuationCount<2&&answer.length<4500){
+        const continuationPayload={
+          ...payload,
+          messages:[
+            ...payload.messages,
+            {role:"assistant",content:answer},
+            {role:"user",content:"Continue exatamente a partir do ponto em que o código parou. Não repita trechos já enviados. Complete todas as funções, blocos e delimitadores. Responda somente com a continuação do código."}
+          ]
+        };
+        const continuationResponse=await fetch(baseUrl()+"/v1/chat/completions",{
+          method:"POST",
+          headers:{
+            "Content-Type":"application/json",
+            "X-Request-ID":requestId+"-cont"+(continuationCount+1)
+          },
+          body:JSON.stringify(continuationPayload)
+        });
+        if(!continuationResponse.ok)break;
+        const continuationData=await continuationResponse.json();
+        const continuation=String(continuationData?.choices?.[0]?.message?.content||"").trim();
+        if(!continuation)break;
+        answer=answer.replace(/\s+$/,"")+"\n"+continuation;
+        finishReason=continuationData?.choices?.[0]?.finish_reason||null;
+        continuationCount++;
+      }
+      if(answer.length>5000)return null;
       const sourceFooter=knowledge.sources.length
         ?"\n\n**Trechos recuperados da base local (contexto):**\n"+knowledge.sources.map(source=>
           "["+source.id+"] "+source.title+
@@ -291,7 +324,10 @@ async function respond(question, options = {}) {
           :"🧠 BACH • Qwen3 0.6B (experimental)",
         model:"qwen3",
         sources:knowledge.sources,
-        knowledgeUsed:knowledge.sources.length>0
+        knowledgeUsed:knowledge.sources.length>0,
+        finishReason,
+        continuations:continuationCount,
+        incomplete:finishReason==="length"
       };
     } catch (error) {
       console.warn("Qwen3 indisponível; BACH continuará pelo modelo próprio/fallback:", error);
@@ -300,4 +336,4 @@ async function respond(question, options = {}) {
   }
   return null;
 }
-export const BACHQwen3 = { respond, waitUntilReady, makeMessages, outputBudget, shouldRetrieveKnowledge, shouldUseHistory, buildKnowledgeQuery, isFactualFollowup, cleanKnowledgeQuery, formatKnowledge, withTimeout };
+export const BACHQwen3 = { respond, waitUntilReady, makeMessages, isCodeRequest, outputBudget, shouldRetrieveKnowledge, shouldUseHistory, buildKnowledgeQuery, isFactualFollowup, cleanKnowledgeQuery, formatKnowledge, withTimeout };
