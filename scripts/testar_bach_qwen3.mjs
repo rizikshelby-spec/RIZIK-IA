@@ -88,6 +88,8 @@ try {
     "cumprimentos não devem acionar o protocolo de raciocínio");
   assert.equal(BACHQwen3.shouldUseStructuredReasoning("Como você está?"),false,
     "conversa social simples não deve acionar raciocínio");
+  assert.equal(BACHQwen3.shouldUseStructuredReasoning("Qual é a capital do Chile?"),false,
+    "perguntas factuais diretas não precisam de raciocínio multietapas");
   assert.equal(BACHQwen3.shouldUseStructuredReasoning("Como funciona a fotossíntese?"),true,
     "perguntas explicativas devem acionar raciocínio estruturado");
   assert.equal(BACHQwen3.shouldUseStructuredReasoning("Explique por que uma senha exclusiva é mais segura."),true);
@@ -98,7 +100,9 @@ try {
     {valid:false,reason:"causal_inversion_password_security"},
     "a resposta contraditória real do baseline deve ser rejeitada");
   const reasoningMessages=BACHQwen3.makeMessages(reasoningQuestion);
-  assert.ok(reasoningMessages[0].content.includes("MODO DE RACIOCÍNIO E VERIFICAÇÃO"));
+  assert.ok(reasoningMessages[0].content.includes("RACIOCÍNIO E VERIFICAÇÃO"));
+  assert.ok(reasoningMessages[0].content.length<=1700,
+    "o prompt de sistema deve ser compacto para preservar espaço de contexto no Qwen3 0.6B");
   const reasoningResponse=await BACHQwen3.respond(
     reasoningQuestion,
     {knowledgeSearch:false,maxNewTokens:96}
