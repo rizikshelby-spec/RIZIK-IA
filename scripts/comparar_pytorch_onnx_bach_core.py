@@ -23,7 +23,7 @@ def digest(path:Path)->str:
   for chunk in iter(lambda:f.read(1024*1024),b""):h.update(chunk)
  return h.hexdigest()
 def prompt_ids(tok,prompt,context,max_new):
- ids=tok.encode("Usuário:\\n"+prompt+"\\nBACH:\\n")
+ ids=tok.encode("Usuário:\n"+prompt+"\nBACH:\n")
  budget=max(1,context-max_new)
  if len(ids)>budget:
   head=max(1,int(budget*0.35));tail=max(1,budget-head)
@@ -48,7 +48,7 @@ def main():
  if missing:
   report={"schema":"bach-core-pytorch-onnx-parity-v1","status":"blocked_missing_artifact",
    "missing":missing,"message":"Nenhum peso foi criado ou reconstruído. Recupere o checkpoint original correspondente ao ONNX."}
-  out.write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
+  out.write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
   print(json.dumps(report,ensure_ascii=False));return 2
  meta=json.loads(paths["manifest"].read_text(encoding="utf-8"))
  if meta.get("runtime_format")!="onnx-kv-cache-v1" or meta.get("export_verified") is not True:
@@ -113,10 +113,10 @@ def main():
   "weights":{"checkpoint_sha256":digest(paths["checkpoint"]),"onnx_sha256":digest(paths["onnx"]),
    "tokenizer_sha256":digest(paths["tokenizer"]),"manifest_sha256":digest(paths["manifest"]),
    "parameters":parameters,"config":cfg},
-  "generation":{"prompt_template":"Usuário:\\n{prompt}\\nBACH:\\n","max_new_tokens":max_new,
+  "generation":{"prompt_template":"Usuário:\n{prompt}\nBACH:\n","max_new_tokens":max_new,
    "temperature":0.05,"top_k":1,"selection":"argmax/topK=1","atol":a.atol,"rtol":a.rtol},
   "browser_exact_response_matches":browser_match,"results":results}
- out.write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
+ out.write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
  print(json.dumps({"status":report["status"],"cases":len(results),"max_logit_error":max(x["max_abs_logit_error"] for x in results),
   "browser_exact_response_matches":browser_match,"report":str(out)},ensure_ascii=False))
  return 0 if all_ok else 1
