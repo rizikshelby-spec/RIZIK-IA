@@ -2910,16 +2910,7 @@ async function rotear(texto) {
     });
     if (respostaQwen?.text) {
       NLUNeural.registrarSucessoAposFalha(texto, "conversa_geral");
-      const fontesBase = (Array.isArray(respostaQwen.sources) ? respostaQwen.sources : []).slice(0,3);
-      const rodapeBase = fontesBase.length
-        ? "\\n\\n**Base local consultada:**\\n" + fontesBase.map(f =>
-            "[" + String(f.id || "K") + "] " + String(f.title || "Fonte sem título") +
-            (f.author ? " — " + String(f.author) : "") +
-            (f.path ? " — " + String(f.path) : "") +
-            (f.url ? " — " + String(f.url) : "")
-          ).join("\\n")
-        : "";
-      falar(respostaQwen.text + rodapeBase, "bot", respostaQwen.origin || "🧠 BACH • Qwen3");
+      falar(respostaQwen.text, "bot", respostaQwen.origin || "🧠 BACH • Qwen3");
       return;
     }
   } catch (erroQwen) {
