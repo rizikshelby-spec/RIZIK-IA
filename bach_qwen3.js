@@ -103,6 +103,36 @@ function historyFactsForQuestion(question,history=[]){
   return facts.length?facts.join("\n").slice(0,760):"";
 }
 
+function resolveHistoricalFollowup(question,history=[]){
+  if(!shouldUseHistory(question,history)||!Array.isArray(history)||!history.length)return null;
+  const q=compact(question,500).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  const entries=history.slice(-20).map(item=>({
+    type:item?.type,
+    text:compact(item?.text,360)
+  })).filter(item=>item.text&&["user","bot","assistant"].includes(item.type));
+  if(/\b(?:prazo|quando|dias?)\b/.test(q)&&/\b(?:qual|quanto|era|combinad|prazo)\b/.test(q)){
+    for(let i=entries.length-1;i>=0;i--){
+      const match=entries[i].text.match(/\b(\d{1,3})\s+(dias?|semanas?|meses?)\b/i);
+      if(match&&(/\b(?:prazo|plano|terminar|concluir|dias?)\b/i.test(entries[i].text)||
+        entries.slice(Math.max(0,i-1),Math.min(entries.length,i+2)).some(item=>/\bprazo\b/i.test(item.text)))){
+        return "O prazo combinado foi de "+match[1]+" "+match[2]+".";
+      }
+    }
+  }
+  const asksProjectStatus=/\b(?:situacao|estado|status)\b/.test(q);
+  const hasBach=/\bbach\b/i.test(q),hasHarunexa=/\bharunexa\b/i.test(q);
+  if(asksProjectStatus&&(hasBach||hasHarunexa)){
+    const relevant=entries.filter(item=>
+      (hasBach&&/\bbach\b/i.test(item.text))||
+      (hasHarunexa&&/\bharunexa\b/i.test(item.text))||
+      /\b(?:qwen3|experimental|nao foi aprovada|nao foi aprovado|treinamento bloqueado|auditoria|avaliacao independente)\b/i.test(item.text)
+    );
+    const facts=[...new Set(relevant.map(item=>item.text))].slice(-6);
+    if(facts.length)return "Pelo histórico: "+facts.join(" ")+"";
+  }
+  return null;
+}
+
 function canonicalNumber(value){
   const raw=String(value||"").trim();
   if(!raw)return "";
@@ -260,6 +290,7 @@ function makeMessages(question, options = {}) {
     planText ? "Plano de raciocínio estruturado identificado localmente (estrutura da tarefa, não evidência factual):\n"+planText+"\nUse-o para organizar a resposta, verifique as premissas e não invente dados." : "",
     "Em matemática, confira a operação e a unidade antes de responder. Em programação, priorize código executável, validação e tratamento de erros.",
     "REVISÃO FINAL: corrija concordância, repetições e frases quebradas; prefira português brasileiro natural e uma resposta curta a uma frase longa malformada.",
+    "Em respostas sobre fatos do histórico, recupere o dado exato registrado e não substitua datas, prazos ou decisões por frases genéricas. Em código, respeite cada requisito explícito: valide tipos com Array.isArray quando a entrada deve ser array, não altere a entrada original e use o método solicitado quando o pedido especificar um.",
     codeRequest ? "PEDIDO DE CÓDIGO: entregue uma implementação completa e executável; seja econômico nas explicações, preserve todos os requisitos e nunca encerre um bloco de código pela metade." : "",
     "Responda diretamente à última mensagem do usuário. Não copie nem repita instruções ou a pergunta.",
     "Para cumprimentos, cumprimente naturalmente e pergunte no que pode ajudar.",
@@ -318,6 +349,8 @@ function makeMessages(question, options = {}) {
 async function respond(question, options = {}) {
   const prompt = compact(question, 700);
   if (!prompt) return null;
+  const historicalAnswer=resolveHistoricalFollowup(prompt,options.history||[]);
+  if(historicalAnswer)return {text:historicalAnswer,origin:"🧠 BACH • memória da conversa",model:"bach-memory",sources:[],knowledgeUsed:false};
   const [ready,knowledge] = await Promise.all([
     waitUntilReady(Number(options.qwenReadyTimeoutMs)||45000),
     withTimeout(
@@ -399,4 +432,4 @@ async function respond(question, options = {}) {
   }
   return null;
 }
-export const BACHQwen3 = { respond, waitUntilReady, makeMessages, shouldRetrieveKnowledge, shouldUseHistory, buildKnowledgeQuery, isFactualFollowup, cleanKnowledgeQuery, formatKnowledge, withTimeout, isCodeGenerationRequest, historyFactsForQuestion, validateEvidenceAnswer, canonicalNumber };
+export const BACHQwen3 = { respond, waitUntilReady, makeMessages, shouldRetrieveKnowledge, shouldUseHistory, buildKnowledgeQuery, isFactualFollowup, cleanKnowledgeQuery, formatKnowledge, withTimeout, isCodeGenerationRequest, historyFactsForQuestion, resolveHistoricalFollowup, validateEvidenceAnswer, canonicalNumber };
