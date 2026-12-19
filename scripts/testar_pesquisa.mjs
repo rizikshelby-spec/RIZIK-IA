@@ -69,6 +69,38 @@ assert.equal(Saber.limitePaginasPesquisa({mustReadPages:false,minimumIndependent
 assert.equal(Saber.limitePaginasPesquisa({mustReadPages:true,minimumIndependentDomains:2}),6);
 assert.equal(Saber.limitePaginasPesquisa({mustReadPages:true,minimumIndependentDomains:3}),7);
 
+const fontePassos=[{
+  nome:"Manual de manutenção",
+  tituloLink:"Manual de manutenção",
+  dominio:"manual.exemplo.com.br",
+  url:"https://manual.exemplo.com.br/bateria",
+  primario:true,
+  frases:[
+    "Primeiro, desligue o aparelho e desconecte todos os cabos antes de abrir a tampa traseira.",
+    "Depois, remova o conector da bateria com uma ferramenta adequada e sem puxar os fios.",
+    "Por fim, instale a bateria compatível e confira o encaixe antes de fechar o aparelho."
+  ]
+}];
+const respostaPassos=Saber.compor("como trocar a bateria do aparelho passo a passo",fontePassos,8,false,false,"",[],true,false,false,{answerShape:"steps"});
+assert.match(respostaPassos.corpo,/Etapas encontradas nas fontes/);
+assert.match(respostaPassos.corpo,/1\. Primeiro/);
+assert.match(respostaPassos.corpo,/2\. Depois/);
+
+const fonteComparacao=[{
+  nome:"Ficha técnica",
+  tituloLink:"Ficha técnica",
+  dominio:"fabricante.exemplo.com.br",
+  url:"https://fabricante.exemplo.com.br/fichas",
+  primario:true,
+  frases:[
+    "A Honda CG 160 usa motor de 162,7 cm³ e tem consumo informado conforme o ciclo de teste do fabricante.",
+    "A Yamaha Fazer 150 possui motor de 149 cm³ e os dados de consumo dependem da versão e das condições de medição."
+  ]
+}];
+const respostaComparacao=Saber.compor("comparar consumo Honda CG 160 e Yamaha Fazer 150",fonteComparacao,8,false,false,"",[],true,true,false,{answerShape:"comparison"});
+assert.match(respostaComparacao.corpo,/Pontos de comparação encontrados nas fontes/);
+assert.match(respostaComparacao.corpo,/não infiro preços, características ou vantagens/);
+
 // Uma página grande deve informar truncamento em vez de parecer uma leitura integral.
 const unsafeUrls = [
   "http://localhost:8080/admin",
