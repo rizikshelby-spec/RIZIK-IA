@@ -76,15 +76,23 @@ function splitQuestion(question){
  return parts.map(x=>x.replace(/^(?:e\s+)?(?:tamb[eé]m\s+)?/i,"").trim());
 }
 function removeResponseInstructions(value){
- const sentences=String(value||"").trim().split(/(?<=[.!?])\s+/);
- return sentences.filter(sentence=>{
+ let cleaned=String(value||"").trim();
+ const sentences=cleaned.split(/(?<=[.!?])\s+/);
+ cleaned=sentences.filter(sentence=>{
   const n=norm(sentence);
   if(/^(?:apresente|inclua|cite|liste|indique|traga)\s+(?:(?:os|as|a|o)\s+)?(?:links?|fontes?|referencias?|citacoes?|trechos|evidencias)\b/.test(n))return false;
   if(/^mostre\s+(?:(?:os|as|a|o)\s+)?(?:links?|fontes?|referencias?|citacoes?|trechos|evidencias)\b/.test(n))return false;
   if(/^se\s+nao\s+(?:conseguir|consegue|for|encontrar|acessar|houver|existir)\b/.test(n))return false;
   if(/^(?:nao invente|nao trate snippets|nao use snippets|nao crie evidencias)\b/.test(n))return false;
   return true;
- }).join(" ").replace(/\bse\s+nao\s+(?:conseguir|consegue|for\s+possivel|encontrar|acessar)[\s\S]*$/i,"").trim();
+ }).join(" ");
+ // Também remove instruções quando aparecem no fim da mesma frase do assunto.
+ cleaned=cleaned
+  .replace(/\s*(?:,|;|e)?\s*(?:apresente|inclua|cite|liste|indique|traga|mostre)\s+(?:(?:os|as|a|o)\s+)?(?:links?|fontes?|referencias?|citacoes?|trechos|evidencias|resultados?)\b[\s\S]*$/i,"")
+  .replace(/\s*(?:,|;|e)?\s*se\s+nao\s+(?:conseguir|consegue|for\s+possivel|encontrar|acessar|houver|existir)\b[\s\S]*$/i,"")
+  .replace(/\s*(?:,|;|e)?\s*(?:nao invente|nao trate snippets|nao use snippets|nao crie evidencias)\b[\s\S]*$/i,"")
+  .trim();
+ return cleaned;
 }
 function extractResearchTopic(question,referenceTopic=""){
  const raw=String(question||"").trim();
