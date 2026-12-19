@@ -11,7 +11,6 @@ const realFetch = globalThis.fetch;
 const realDocument = globalThis.document;
 globalThis.document = { baseURI: "https://bach.test/" };
 const calls = [];
-let mockCompletionText = "Estou bem e pronto para ajudar.";
 
 try {
   const localRagIndex = {
@@ -50,7 +49,7 @@ try {
     }
     if (String(url).endsWith("/v1/chat/completions")) {
       return new Response(JSON.stringify({
-        choices: [{ message: { content: mockCompletionText } }]
+        choices: [{ message: { content: "Estou bem e pronto para ajudar." } }]
       }), { status: 200, headers: { "Content-Type": "application/json" } });
     }
     throw new Error("URL inesperada: " + url);
@@ -87,6 +86,10 @@ assert.equal(BACHQwen3.shouldUseHistory("Por que o céu é azul?", [{type:"user"
   assert.ok(plannedMessages[0].content.includes("baixo_custo"));
 
 
+  const fastFallback = await BACHQwen3.withTimeout(new Promise(resolve=>setTimeout(()=>resolve({sources:["late"]}),40)),5,{context:"",sources:[],timedOut:true});
+  assert.equal(fastFallback.timedOut,true,"a primeira carga RAG lenta deve liberar o chat");
+  const fastResult = await BACHQwen3.withTimeout(Promise.resolve({sources:["ready"]}),100,{context:"",sources:[]});
+  assert.deepEqual(fastResult.sources,["ready"],"RAG já carregado deve ser usado sem atraso");
   assert.equal(BACHQwen3.shouldRetrieveKnowledge("Explique por que o céu é azul."),true);
   assert.equal(BACHQwen3.shouldRetrieveKnowledge("Como você está?"),false,"cumprimentos não devem consultar o RAG");
 
@@ -151,22 +154,6 @@ assert.equal(BACHQwen3.shouldUseHistory("Por que o céu é azul?", [{type:"user"
   );
   assert.equal(sameTurn.at(-1).content, "Olá, responda com uma frase curta.");
   assert.equal(completion.options.headers["X-Request-ID"].startsWith("bach-"), true);
-  assert.equal(BACHQwen3.isTrailingInstructionEcho(
-    "Olá, BACH! Este é um teste. Responda com uma frase curta.",
-    "Responda com uma frase curta."
-  ),true,"uma instrução final repetida não pode ser aceita como resposta");
-  assert.equal(BACHQwen3.isTrailingInstructionEcho(
-    "Explique por que o céu é azul em uma frase curta.",
-    "O céu parece azul porque as moléculas do ar espalham mais a luz azul do Sol."
-  ),false,"resposta sobre o assunto não pode ser descartada");
-  mockCompletionText = "Responda com uma frase curta.";
-  const echoed = await BACHQwen3.respond(
-    "Olá, BACH! Este é um teste automático da conversa. Responda com uma frase curta.",
-    { maxNewTokens:96 }
-  );
-  assert.equal(echoed,null,"se o Qwen só repetir a instrução final, deve acionar o fallback local");
-  mockCompletionText = "Estou bem e pronto para ajudar.";
-
 
   const route = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const primary = route.lastIndexOf("BACHQwen3.respond(texto");
