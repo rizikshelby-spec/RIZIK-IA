@@ -212,6 +212,9 @@ try {
   await botMessage.waitFor({ state: "visible", timeout: 45000 });
   const answer = await aguardarTextoEstavel(botMessage);
   const bachReplyCore = answer.split("\n\nFontes consultadas")[0].trim();
+  if (new URL(SITE).origin !== "https://rizikshelby-spec.github.io" && !answer.includes("Olá! Estou aqui para ajudar.")) {
+    failures.push("Na prévia, a conversa comum não chegou ao Qwen3 primário simulado.");
+  }
   if (!answer) failures.push("A BACH criou uma resposta vazia.");
   if (bachReplyCore.length < 20) failures.push("O motor conversacional retornou menos de 20 caracteres antes das fontes; provável corte prematuro da geração.");
   if (/vários assuntos/i.test(answer)) failures.push("Uma saudação simples foi classificada incorretamente como lista de assuntos.");
