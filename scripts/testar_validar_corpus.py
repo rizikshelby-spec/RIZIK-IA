@@ -103,6 +103,59 @@ class Tests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"generated_by_model"):
                 validate_conversation_corpus(d,m)
 
+    def test_synthetic_response_origin_description_blocks_source_manifest(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            source=src()
+            source["assistant_response_origin"]="synthetic Qwen-generated responses"
+            manifest=root/"fontes.json"
+            manifest.write_text(json.dumps({"schema_version":1,"sources":[source]}),encoding="utf-8")
+            from validar_corpus import read_manifest
+            with self.assertRaisesRegex(ValueError,"respostas sintéticas/geradas por modelo"):
+                read_manifest(manifest)
+
+    def test_portuguese_synthetic_response_origin_is_rejected(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            source=src()
+            source["assistant_response_origin"]="respostas sintéticas"
+            manifest=root/"fontes.json"
+            manifest.write_text(json.dumps({"schema_version":1,"sources":[source]}),encoding="utf-8")
+            from validar_corpus import read_manifest
+            with self.assertRaisesRegex(ValueError,"respostas sintéticas/geradas por modelo"):
+                read_manifest(manifest)
+
+    def test_synthetic_response_origin_description_blocks_audit_and_training(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);data=root/"conversas.jsonl";manifest=root/"fontes.json"
+            source=src()
+            source["assistant_response_origin"]="synthetic Qwen-generated responses"
+            rows=[{"user":f"Q{i}","assistant":f"A{i}","source_id":"S1",
+                   "category":"geral" if i%2==0 else "programacao","families":family(i)}
+                  for i in range(10)]
+            data.write_text("\n".join(json.dumps(row) for row in rows),encoding="utf-8")
+            manifest.write_text(json.dumps({"schema_version":1,"sources":[source]}),encoding="utf-8")
+            audit=audit_conversation_corpus(data,manifest)
+            self.assertFalse(audit["training_authorized"])
+            self.assertTrue(any("assistant_response_origin" in item for item in audit["training_blockers"]))
+            with self.assertRaisesRegex(ValueError,"respostas sintéticas/geradas por modelo"):
+                validate_conversation_corpus(data,manifest)
+
+    def test_record_descriptive_synthetic_origin_blocks_training_and_audit(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);data=root/"conversas.jsonl";manifest=root/"fontes.json"
+            rows=[{"user":f"Q{i}","assistant":f"A{i}","source_id":"S1",
+                   "category":"geral" if i%2==0 else "programacao","families":family(i)}
+                  for i in range(10)]
+            rows[0]["assistant_origin"]="respostas sintéticas geradas por modelo"
+            data.write_text("\n".join(json.dumps(row) for row in rows),encoding="utf-8")
+            manifest.write_text(json.dumps({"schema_version":1,"sources":[src()]}),encoding="utf-8")
+            audit=audit_conversation_corpus(data,manifest)
+            self.assertFalse(audit["training_authorized"])
+            self.assertTrue(any("assistant_origin" in item for item in audit["training_blockers"]))
+            with self.assertRaisesRegex(ValueError,"resposta sintética/gerada por modelo"):
+                validate_conversation_corpus(data,manifest)
+
     def test_ai_generated_original_is_blocked_and_never_authorized(self):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td);s=src()
