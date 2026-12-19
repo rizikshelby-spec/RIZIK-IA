@@ -1510,7 +1510,9 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   const querFilmeAtual = /\b(atual|atuais|atualizado|atualizados|de agora|recente|recentes|novo|novos|20\d{2}|lancamento|lancamentos|streaming)\b/.test(qn);
 
   const anoAtual = String(new Date().getFullYear());
-  const qs = new Set(qk.map(radical).filter(Boolean));
+  const planoPesquisa=opts.researchPlan&&typeof opts.researchPlan==="object"?opts.researchPlan:{};
+  const termosPlano=Array.isArray(planoPesquisa.searchTerms)?planoPesquisa.searchTerms:[];
+  const qs = new Set([...qk,...termosPlano].map(radical).filter(Boolean));
   const fontes = [];
   let desambigInfo = null;
   const completo = true;
@@ -1578,7 +1580,6 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
     else if (/\b(boas|bons|melhores)\b/.test(qn)) queryFinalWeb = "melhores musicas brasileiras mais ouvidas " + anoAtual;
   }
 
-  const planoPesquisa=opts.researchPlan&&typeof opts.researchPlan==="object"?opts.researchPlan:{};
   let links = [];
   const consultaWeb = info.ehAtualidade ? (queryFinalWeb.includes(anoAtual) ? queryFinalWeb : queryFinalWeb + " " + anoAtual)
     : (info.ehTutorial || info.ehSaudeOuEfeito) ? queryFinalWeb
@@ -1587,7 +1588,19 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
     : info.ehPessoa ? "quem foi " + assunto
     : (queryFinalWeb.length >= assunto.length ? queryFinalWeb : assunto);
 
-  try { links = await web(consultaWeb, progresso); } catch (e) { console.warn("web", e); }
+  const consultasPlanejadas=Array.isArray(planoPesquisa.searchQueries)
+    ?planoPesquisa.searchQueries.map(x=>String(x||"").trim()).filter(Boolean).slice(0,4):[];
+  const consultasWeb=[...new Set((consultasPlanejadas.length?consultasPlanejadas:[consultaWeb]).map(x=>x.replace(/\s+/g," ").trim()).filter(Boolean))];
+  try {
+    progresso(consultasWeb.length>1
+      ?"🎯 Separei o assunto em "+consultasWeb.length+" consultas específicas..."
+      :"🌐 Preparando uma consulta objetiva...");
+    const lotes=await Promise.all(consultasWeb.map(consulta=>web(consulta,progresso).catch(error=>{console.warn("web",consulta,error);return [];})));
+    const vistas=new Set();
+    for(const lote of lotes)for(const item of lote||[]){
+      if(item?.url&&!vistas.has(item.url)){vistas.add(item.url);links.push(item);}
+    }
+  } catch (e) { console.warn("web", e); }
   if(planoPesquisa.primarySources===true){
     let filtroOficial="";
     if(/\b(lei|decreto|portaria|regulamento|licenciamento|ipva|detran|multa|imposto|tributo|cnh|codigo de transito)\b/.test(qn)){
@@ -1596,6 +1609,8 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
       filtroOficial=" (site:gov.br OR site:who.int OR site:msdmanuals.com)";
     }else if(/\b(selic|juros|taxa|cotacao|inflacao|imposto|tributo|investimento|beneficio|salario)\b/.test(qn)){
       filtroOficial=" (site:bcb.gov.br OR site:gov.br OR site:receita.fazenda.gov.br)";
+    }else if(/\b(ibge|censo|populacao|habitantes|area territorial|municipio)\b/.test(qn)){
+      filtroOficial=" (site:ibge.gov.br)";
     }else if(/\b(javascript|typescript|python|api|html|css|node|programacao|codigo|documentacao)\b/.test(qn)){
       filtroOficial=" (site:developer.mozilla.org OR site:docs.python.org OR site:nodejs.org)";
     }
