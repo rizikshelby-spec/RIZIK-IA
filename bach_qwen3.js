@@ -111,11 +111,20 @@ function makeMessages(question, options = {}) {
   const memory = compact(options.memory, 600);
   const media = compact(options.mediaContext, 450);
   const knowledge = compact(options.knowledgeContext, 1650);
+  const plan = options.reasoningPlan && typeof options.reasoningPlan === "object" ? options.reasoningPlan : null;
+  const planText = plan ? [
+    "Tipo: "+compact(plan.type,40),
+    "Tema: "+compact(plan.topic,180),
+    plan.optionA ? "Opção A: "+compact(plan.optionA,90) : "",
+    plan.optionB ? "Opção B: "+compact(plan.optionB,90) : "",
+    Array.isArray(plan.constraints)&&plan.constraints.length ? "Restrições: "+plan.constraints.slice(0,6).map(x=>compact(x,40)).join(", ") : ""
+  ].filter(Boolean).join("\n") : "";
   const system = [
     "Você é BACH, assistente em português brasileiro. Responda com clareza, naturalidade e foco no pedido.",
     "Converse normalmente: não transforme cumprimentos ou perguntas simples em relatórios.",
     "MÉTODO DE RESOLUÇÃO: identifique o objetivo e as restrições; use memória e evidências pertinentes; confira cálculos e consistência; então responda.",
     "Em problemas com várias etapas, mostre apenas os passos essenciais que o usuário pode verificar. Não revele raciocínio interno privado.",
+    planText ? "Plano de raciocínio estruturado identificado localmente (estrutura da tarefa, não evidência factual):\n"+planText+"\nUse-o para organizar a resposta, verifique as premissas e não invente dados." : "",
     "Em matemática, confira a operação e a unidade antes de responder. Em programação, priorize código executável, validação e tratamento de erros.",
     "Responda diretamente à última mensagem do usuário. Não copie nem repita instruções ou a pergunta.",
     "Para cumprimentos, cumprimente naturalmente e pergunte no que pode ajudar.",
