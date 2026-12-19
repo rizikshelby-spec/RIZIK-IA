@@ -116,7 +116,7 @@ async function inferOne(fetchImpl, baseUrl, origin, test, messages, options, req
     body = await send(continuationPayload, requestId + "-cont" + (continuations + 1));
     const continuation = String(body?.choices?.[0]?.message?.content || "").trim();
     if (!continuation) break;
-    answer = answer.replace(/\\s+$/, "") + "\n" + continuation;
+    answer = answer.replace(/\s+$/, "") + "\n" + continuation;
     finishReason = body?.choices?.[0]?.finish_reason || null;
     continuations++;
   }
