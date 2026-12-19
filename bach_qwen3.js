@@ -326,9 +326,9 @@ function shouldUseStructuredReasoning(question, options = {}) {
   if(options.reasoningMode===true)return true;
   const plan=options.reasoningPlan;
   if(plan&&["comparacao","decisao","problema_tecnico","planejamento","melhoria","raciocinio"].includes(String(plan.type||"")))return true;
-  const q=compact(question,700).toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"");
+  const q=compact(question,700).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
   return isCodeGenerationRequest(q)||
-    /\\b(?:por que|porque|explique|explica|compare|comparar|analise|analisa|avalie|avalia|justifique|justifica|passo a passo|como resolver|como funciona|qual a diferenca|vale a pena|compensa|diagnostique|diagnosticar|resolva|resolva|calcule|calcular|se .{2,100} entao)\\b/.test(q);
+    /\b(?:por que|porque|explique|explica|compare|comparar|analise|analisa|avalie|avalia|justifique|justifica|passo a passo|como resolver|como funciona|qual a diferenca|vale a pena|compensa|diagnostique|diagnosticar|resolva|calcule|calcular|se .{2,100} entao)\b/.test(q);
 }
 
 function makeMessages(question, options = {}) {
