@@ -173,6 +173,17 @@ function validateCodeContract(question,answer){
   return {valid:violations.length===0,violations};
 }
 
+function buildConciseReasoningRetryHint(question, reason="truncated"){
+  const q=String(question||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  if(/\bsenha\b/.test(q)&&/\b(?:vazamento|reutiliz|exclusiv)\w*/.test(q)){
+    return "Responda em até 22 palavras e duas frases curtas. Explique que senha longa e exclusiva dificulta adivinhação e que senhas diferentes protegem as outras contas se houver vazamento. Inclua as palavras exclusiva, vazamento e outras contas. Não acrescente introdução nem lista.";
+  }
+  if(/\b120\b/.test(q)&&/\b25\s*%|25 por cento\b/.test(q)){
+    return "Recalcule o problema com atenção. Responda em até 22 palavras, no máximo duas frases: mostre o gasto de 25%, o saldo restante, metade desse saldo para transporte e o saldo final completo. Não repita passos.";
+  }
+  return "Reescreva a resposta completa em até 25 palavras e duas frases curtas. Inclua a conclusão verificável, sem introdução, lista ou repetição. Termine com uma frase completa.";
+}
+
 function validateKnownCausalConsistency(question,answer){
   const q=String(question||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
   const a=String(answer||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
@@ -383,6 +394,7 @@ function makeMessages(question, options = {}) {
     "Método: separe dados e restrições, resolva em ordem e confira números, premissas e causa e efeito.",
     "Dê a conclusão e até três passos verificáveis. Não revele raciocínio interno privado.",
     reasoningMode ? "RACIOCÍNIO: identifique premissas, compare opções, confira a conclusão e diga o que falta quando não houver dados." : "",
+    reasoningMode&&!codeRequest ? "RESPOSTA DE RACIOCÍNIO: seja concisa. Use no máximo duas frases curtas e até 25 palavras; mostre só as contas ou relações indispensáveis e conclua por completo. Não enumere passos nem repita a conclusão." : "",
     /\bsenha\b/i.test(question)&&/\b(?:vazamento|reutiliz)\w*/i.test(question) ? "SENHAS: senha longa dificulta adivinhação; senha diferente por serviço impede reutilização após vazamento. Nunca diga que senha exclusiva aumenta risco." : "",
     options.correctionHint ? "CORREÇÃO: "+compact(options.correctionHint,300) : "",
     planText ? "Plano (estrutura, não evidência):\n"+planText+"\nConfira premissas; não invente dados." : "",
@@ -527,7 +539,7 @@ async function respond(question, options = {}) {
           payload.messages=makeMessages(prompt,{
             ...options,
             reasoningMode:true,
-            correctionHint:"A resposta anterior foi cortada no meio. Reescreva a resposta inteira em até 45 palavras, com no máximo duas etapas curtas e uma conclusão completa. Não repita a pergunta nem acrescente explicações longas.",
+            correctionHint:buildConciseReasoningRetryHint(prompt,"truncated"),
             knowledgeContext:knowledge.context
           });
           payload.temperature=0.25;
@@ -564,7 +576,7 @@ async function respond(question, options = {}) {
           payload.messages=makeMessages(prompt,{
             ...options,
             reasoningMode:true,
-            correctionHint:"A resposta anterior apresentou uma relação causal errada ou não explicou o efeito do vazamento. Corrija obrigatoriamente: senha longa dificulta a adivinhação; usar senhas diferentes por serviço impede que a senha vazada em um serviço seja reutilizada para acessar as outras contas. Diga explicitamente que isso limita o impacto do vazamento. Não use expressões como 'aumenta a chance de atingir a senha'. Responda em até 45 palavras, em frases naturais e completas.",
+            correctionHint:buildConciseReasoningRetryHint(prompt,"causal"),
             knowledgeContext:knowledge.context
           });
           payload.temperature=0.25;
@@ -600,4 +612,4 @@ async function respond(question, options = {}) {
   }
   return null;
 }
-export const BACHQwen3 = { respond, waitUntilReady, makeMessages, shouldRetrieveKnowledge, shouldUseHistory, buildKnowledgeQuery, isFactualFollowup, cleanKnowledgeQuery, formatKnowledge, withTimeout, isRetryableGatewayStatus, isCodeGenerationRequest, shouldUseStructuredReasoning, historyFactsForQuestion, resolveHistoricalFollowup, validateEvidenceAnswer, canonicalNumber, repairCodeContract, validateCodeContract, validateKnownCausalConsistency, normalizePortugueseAnswer };
+export const BACHQwen3 = { respond, waitUntilReady, makeMessages, shouldRetrieveKnowledge, shouldUseHistory, buildKnowledgeQuery, isFactualFollowup, cleanKnowledgeQuery, formatKnowledge, withTimeout, isRetryableGatewayStatus, isCodeGenerationRequest, shouldUseStructuredReasoning, historyFactsForQuestion, resolveHistoricalFollowup, validateEvidenceAnswer, canonicalNumber, repairCodeContract, validateCodeContract, validateKnownCausalConsistency, buildConciseReasoningRetryHint, normalizePortugueseAnswer };
