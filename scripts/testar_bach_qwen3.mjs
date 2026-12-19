@@ -86,6 +86,10 @@ assert.equal(BACHQwen3.shouldUseHistory("Por que o céu é azul?", [{type:"user"
   assert.ok(plannedMessages[0].content.includes("baixo_custo"));
 
 
+  const fastFallback = await BACHQwen3.withTimeout(new Promise(resolve=>setTimeout(()=>resolve({sources:["late"]}),40)),5,{context:"",sources:[],timedOut:true});
+  assert.equal(fastFallback.timedOut,true,"a primeira carga RAG lenta deve liberar o chat");
+  const fastResult = await BACHQwen3.withTimeout(Promise.resolve({sources:["ready"]}),100,{context:"",sources:[]});
+  assert.deepEqual(fastResult.sources,["ready"],"RAG já carregado deve ser usado sem atraso");
   assert.equal(BACHQwen3.shouldRetrieveKnowledge("Explique por que o céu é azul."),true);
   assert.equal(BACHQwen3.shouldRetrieveKnowledge("Como você está?"),false,"cumprimentos não devem consultar o RAG");
 
