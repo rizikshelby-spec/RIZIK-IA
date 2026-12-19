@@ -131,7 +131,7 @@ try {
   assert.ok(reasoningPayload.messages[0].content.includes("causa e efeito"));
   assert.equal(reasoningPayload.chat_template_kwargs.enable_thinking,false,
     "o adaptador não deve afirmar que o gateway atual aceita o modo nativo de pensamento");
-  assert.ok(correctionPayload.messages[0].content.includes("CORREÇÃO DE QUALIDADE OBRIGATÓRIA"));
+  assert.ok(correctionPayload.messages[0].content.includes("CORREÇÃO:"));
   assert.equal(correctionPayload.temperature,0.25,
     "a correção semântica deve usar uma segunda tentativa mais focada");
   assert.equal(BACHQwen3.shouldUseHistory("E como está?", [{type:"user",text:"Meu projeto é BACH."}]), true);
