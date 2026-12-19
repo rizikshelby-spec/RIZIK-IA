@@ -17,6 +17,16 @@ const testCase = {
   }]
 };
 const messages = buildBaselineMessages(testCase);
+const projectBenchmark = JSON.parse(fs.readFileSync(
+  new URL("../avaliacao/conversas/benchmark-ptbr.json", import.meta.url), "utf8"
+));
+const longCase = projectBenchmark.cases.find(item => item.id === "long-context-project");
+assert.ok(longCase, "benchmark deve incluir caso de continuidade longa");
+assert.ok(longCase.prompt.trim().split(/\\s+/).length <= 8,
+  "o caso de follow-up deve passar pelo roteador de continuidade do Qwen3");
+const longMessages = buildBaselineMessages(longCase);
+assert.ok(longMessages.some(item => item.content.includes("Qwen3 ficará como cérebro principal")),
+  "o caso longo deve realmente enviar histórico ao modelo");
 assert.equal(messages.at(-1).role, "user");
 assert.equal(messages.at(-1).content, "E como ficou?");
 assert.ok(messages.some(item => item.content.includes("preservar o Qwen3 original")),
