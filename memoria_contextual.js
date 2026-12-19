@@ -70,7 +70,7 @@ function retrieveEpisodes(question,options={}){
    totalWeight+=idf;
    if(words.has(term)){weightedHits+=idf;matched++;}
   }
-  const minimumMatches=query.length>3?2:1;
+  const minimumMatches=query.length>1?2:1;
   const matchRatio=matched/Math.max(1,query.length);
   if(matched<minimumMatches||matchRatio<0.25)continue;
   const coverage=weightedHits/Math.max(totalWeight,0.0001);
