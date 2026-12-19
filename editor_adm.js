@@ -26,6 +26,7 @@ export const MODULOS_SITE = [
   "construtor_respostas.js",
   "fusao_estilo.js",
   "rede_neural.js",
+  "aprendizado_controlado.js",
   "nlu_neural.js",
   "autocorretor.js",
   "erros_adm.js",
