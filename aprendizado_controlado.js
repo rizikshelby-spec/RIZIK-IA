@@ -41,7 +41,7 @@ function createReviewQueue(options={}){
   const example=safeExample(text),label=String(intent||"").trim();
   if(!example||!label||!Array.isArray(allowedIntents)||!allowedIntents.includes(label))return {ok:false,reason:"invalid_or_sensitive"};
   const id=hash(norm(example)+"|"+label),items=read(),existing=items.find(item=>item.id===id);
-  const now=Number.isFinite(options.now?.())?options.now():Date.now();
+  const now=typeof options.now==="function"?Number(options.now())||Date.now():Date.now();
   if(existing){
    existing.signals=Math.min(99,(Number(existing.signals)||1)+1);
    existing.lastSeenAt=now;
