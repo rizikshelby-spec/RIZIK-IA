@@ -1351,22 +1351,22 @@ function compor(q, fontes, n = 12, permiteAdulto = false, ehAtual = false, anoAt
   let blocoLinks="";
   if(lidas.length){
     blocoLinks+="\n\n📖 **Páginas lidas e usadas como evidência:**\n"+lidas.map((f,i)=>
-      (i+1)+". ["+f.titulo.replace(/[\[\]]/g,"")+" ("+f.dominio+")]( "+f.url+")"
+      (i+1)+". ["+f.titulo.replace(/[\[\]]/g,"")+" ("+f.dominio+")]("+f.url+")"
     ).join("\n");
   }
   if(lidasSemEvidencia.length){
     blocoLinks+="\n\n📄 **Páginas abertas, mas sem trechos relevantes suficientes para confirmar esta resposta:**\n"+lidasSemEvidencia.map((f,i)=>
-      (i+1)+". ["+f.titulo.replace(/[\[\]]/g,"")+" ("+f.dominio+")]( "+f.url+")"
+      (i+1)+". ["+f.titulo.replace(/[\[\]]/g,"")+" ("+f.dominio+")]("+f.url+")"
     ).join("\n");
   }
   if(metadata.length){
     blocoLinks+="\n\n🧾 **Dados estruturados consultados (API; não é leitura integral de página):**\n"+metadata.map((f,i)=>
-      (i+1)+". ["+f.titulo.replace(/[\[\]]/g,"")+" ("+f.dominio+")]( "+f.url+")"
+      (i+1)+". ["+f.titulo.replace(/[\[\]]/g,"")+" ("+f.dominio+")]("+f.url+")"
     ).join("\n");
   }
   if(previews.length){
     blocoLinks+="\n\n🔎 **Resultados de busca encontrados (páginas não confirmadas como lidas):**\n"+previews.map((f,i)=>
-      (i+1)+". ["+f.titulo.replace(/[\[\]]/g,"")+" ("+f.dominio+")]( "+f.url+")"
+      (i+1)+". ["+f.titulo.replace(/[\[\]]/g,"")+" ("+f.dominio+")]("+f.url+")"
     ).join("\n");
   }
 
