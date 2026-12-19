@@ -163,7 +163,10 @@ def audit_conversation_corpus(data_path,manifest_path):
         errors=_family_metadata_errors(row,number)
         if errors:
             metadata_missing+=1
-            blockers.extend(errors)
+    if metadata_missing:
+        blockers.append(
+            f"{metadata_missing} conversas sem category/families completos; não há isolamento independente demonstrado."
+        )
     # Deduplica mensagens de bloqueio para relatório compacto.
     blockers=list(dict.fromkeys(blockers))
     return {
