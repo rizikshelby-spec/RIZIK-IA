@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
 import {createReviewQueue} from "../aprendizado_controlado.js";
 const map=new Map();
 const storage={getItem:k=>map.has(k)?map.get(k):null,setItem:(k,v)=>map.set(k,String(v)),removeItem:k=>map.delete(k)};
@@ -34,4 +35,10 @@ for(const text of [
 assert.equal(queue.propose("Frase qualquer","rótulo_inexistente",allowed).ok,false);
 assert.equal(queue.clear(),true);
 assert.equal(queue.list().length,0);
+
+const nluSource=readFileSync(new URL("../nlu_neural.js",import.meta.url),"utf8");
+assert.match(nluSource,/sugerirAprendizado/,"correções devem entrar na fila de revisão");
+assert.doesNotMatch(nluSource,/reinforce\(falhaTxt/,"a reformulação nunca deve atualizar pesos automaticamente");
+assert.match(nluSource,/Uma correção de conversa é apenas uma sugestão/);
+
 console.log("AprendizadoControlado: fila local, deduplicação, privacidade e aprovação explícita aprovadas.");
