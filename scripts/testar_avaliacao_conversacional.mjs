@@ -14,6 +14,15 @@ const grounded=auditGrounding("A ficha informa 5.000 mAh. [K1]",[
  {id:"K1",text:"A ficha técnica informa bateria de 5.000 mAh.",url:"https://example.org/ficha"}
 ]);
 assert.equal(grounded.valid,true);
+const localizedNumber=auditGrounding("A ficha informa 5,000 mAh. [K1]",[
+ {id:"K1",text:"A ficha técnica informa bateria de 5.000 mAh.",url:"https://example.org/ficha"}
+]);
+assert.equal(localizedNumber.valid,true,"5,000 e 5.000 devem representar o mesmo valor em pt-BR");
+const missingCitation=auditGrounding("A ficha informa 5.000 mAh.",[
+ {id:"K1",text:"A ficha técnica informa bateria de 5.000 mAh.",url:"https://example.org/ficha"}
+]);
+assert.equal(missingCitation.valid,false,"resposta baseada em evidência precisa citar [K1]");
+assert.equal(missingCitation.missing_citation,true);
 const unsupported=auditGrounding("A ficha informa 5.200 mAh. [K1] [K9]",[
  {id:"K1",text:"A ficha técnica informa bateria de 5.000 mAh.",url:"https://example.org/ficha"}
 ]);
