@@ -329,7 +329,7 @@ async function retrieveKnowledge(question,options={}){
 function shouldUseHistory(question,history=[]){
   const q=compact(question,700).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
   if(!q||!Array.isArray(history)||!history.length)return false;
-  const explicitHistoryQuery=/^(?:o que (?:eu|voce|nos|a gente) (?:acabei de )?(?:disse|pedi|perguntei|respondeu|falou)|qual foi (?:minha|sua) (?:ultima )?(?:mensagem|pergunta|resposta)|resuma (?:a |nossa )?conversa|sobre o que (?:estavamos|estamos) conversando|do que (?:estavamos|estamos) falando|retome (?:o |nosso )?assunto)\b/.test(q);
+  const explicitHistoryQuery=/^(?:o que (?:eu|voce|nos|a gente) (?:acabei de )?(?:disse|pediu|pedir|pedi|perguntou|perguntar|perguntei|respondeu|responder|falei|falou)|qual foi (?:minha|sua) (?:ultima )?(?:mensagem|pergunta|resposta)|resuma (?:a |nossa )?conversa|sobre o que (?:estavamos|estamos) conversando|do que (?:estavamos|estamos) falando|retome (?:o |nosso )?assunto)\b/.test(q);
   if(!explicitHistoryQuery&&/\b(?:iphone|ipad|samsung|galaxy|motorola|xiaomi|honda|yamaha|toyota|barretos|brasil|chile|parana|curitiba)\b|\b20\d{2}\b/i.test(q))return false;
   if(q.split(/\s+/).length>14)return false;
   if(explicitHistoryQuery)return true;
