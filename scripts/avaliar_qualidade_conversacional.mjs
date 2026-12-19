@@ -40,8 +40,31 @@ export function portugueseSignals(answer) {
   if(!String(answer??"").trim())warnings.push("empty_answer");
   return {warnings,clean:warnings.length===0};
 }
+function normalizeNumberToken(value) {
+  let raw=String(value??"").replace(/\s/g,"");
+  if(!raw)return "";
+  const dot=raw.lastIndexOf("."),comma=raw.lastIndexOf(",");
+  if(dot>=0&&comma>=0){
+    const decimal=dot>comma?".":",";
+    const grouping=decimal==="."?",":".";
+    raw=raw.split(grouping).join("");
+    if(decimal===",")raw=raw.replace(",",".");
+  }else if(dot>=0||comma>=0){
+    const separator=dot>=0?".":",";
+    const parts=raw.split(separator);
+    const suffix=parts.at(-1);
+    if(parts.length===2&&suffix.length===3&&parts[0].length<=3){
+      raw=parts.join("");
+    }else if(separator===","){
+      raw=raw.replace(",",".");
+    }
+  }
+  const number=Number(raw);
+  return Number.isFinite(number)?String(number):String(value);
+}
 function numbersIn(text) {
-  return [...new Set(String(text??"").replace(/\[K\d+\]/g," ").match(/\b\d+(?:[.,]\d+)?\b/g)||[])];
+  const matches=String(text??"").replace(/\[K\d+\]/g," ").match(/\b\d+(?:[.,]\d+)?\b/g)||[];
+  return [...new Set(matches.map(normalizeNumberToken))];
 }
 function urlsIn(text) {
   return [...new Set(String(text??"").match(/https?:\/\/[^\s)\]]+/g)||[])];
