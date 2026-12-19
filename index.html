@@ -2863,6 +2863,14 @@ async function rotear(texto) {
     return noticias(/brasil/i.test(texto) ? "ultimas noticias do brasil hoje" : "ultimas noticias do mundo hoje");
   }
 
+  const diasUteisDireto = RaciocinioIA.resolverDiasUteisDireto?.(texto);
+  if (diasUteisDireto?.texto) {
+    NLUNeural.registrarSucessoAposFalha(texto, "conversa_geral");
+    if (diasUteisDireto.ultimoTema) RizikBrain.logTopic(diasUteisDireto.ultimoTema);
+    falar(diasUteisDireto.texto, "bot", diasUteisDireto.origem || "📅 calendário determinístico");
+    return;
+  }
+
   const calculoDireto = RaciocinioIA.resolverCalculoDireto?.(texto);
   if (calculoDireto?.texto) {
     NLUNeural.registrarSucessoAposFalha(texto, "conversa_geral");
