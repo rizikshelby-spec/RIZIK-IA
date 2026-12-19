@@ -13,10 +13,38 @@ CC_LICENSE_URLS={
 }
 FAMILY_FIELDS=("origin","authorship","task","structure")
 AI_GENERATED_FLAGS=("ai_generated","synthetic","model_generated","generated_by_model")
+AI_GENERATED_METADATA_FIELDS=(
+    "assistant_response_origin",
+    "response_origin",
+    "generation_method",
+    "content_origin",
+    "assistant_origin",
+)
+AI_GENERATED_METADATA_RE=re.compile(
+    r"\\b(?:synthetic|synthesized|synthesised|sintetizad[oa]s?|"
+    r"ai[-_ ]?generated|model[-_ ]?generated|llm[-_ ]?generated|"
+    r"generated[-_ ]?(?:by|from)[-_ ]?(?:an?[-_ ]?)?(?:ai|model|llm|qwen)|"
+    r"(?:ai|model|llm|qwen)[-_ ]?(?:generated|produced|synthesized|synthesised))\\b"
+    r"|\\b(?:gerad[oa]s?|produzid[oa]s?|sintetizad[oa]s?)\\s+por\\s+"
+    r"(?:um\\s+)?(?:modelo|ia|llm|qwen)\\b",
+    re.IGNORECASE,
+)
 
 
 def _ai_generated_flags(record):
     return [field for field in AI_GENERATED_FLAGS if isinstance(record,dict) and record.get(field) is True]
+
+
+def _ai_generated_metadata_fields(record):
+    """Detecta declarações de origem sintética mesmo sem booleanos explícitos."""
+    if not isinstance(record,dict):
+        return []
+    blocked=[]
+    for field in AI_GENERATED_METADATA_FIELDS:
+        value=record.get(field)
+        if isinstance(value,str) and AI_GENERATED_METADATA_RE.search(value):
+            blocked.append(field)
+    return blocked
 
 
 def read_manifest(path):
@@ -36,6 +64,11 @@ def read_manifest(path):
         generated=_ai_generated_flags(src)
         if generated:
             raise ValueError(f"Fonte {sid}: sinalizadores de conteúdo gerado/sintético não são elegíveis: {', '.join(generated)}.")
+        generated_metadata=_ai_generated_metadata_fields(src)
+        if generated_metadata:
+            raise ValueError(
+                f"Fonte {sid}: metadados declaram respostas sintéticas/geradas por modelo: {', '.join(generated_metadata)}."
+            )
         for field in ("title","author","license","review_note"):
             if not str(src.get(field,"")).strip():
                 raise ValueError(f"Fonte {sid}: campo obrigatório ausente: {field}.")
@@ -111,6 +144,11 @@ def validate_text_corpus(data_dir,manifest_path):
         generated=_ai_generated_flags(doc)
         if generated:
             raise ValueError(f"Documento {rel}: sinalizadores de conteúdo gerado/sintético não são elegíveis: {', '.join(generated)}.")
+        generated_metadata=_ai_generated_metadata_fields(doc)
+        if generated_metadata:
+            raise ValueError(
+                f"Documento {rel}: metadados declaram conteúdo sintético/gerado por modelo: {', '.join(generated_metadata)}."
+            )
         if not p.is_file():
             raise ValueError(f"Documento não encontrado: {rel}")
         raw=p.read_bytes()
@@ -159,6 +197,11 @@ def audit_conversation_corpus(data_path,manifest_path):
         generated=_ai_generated_flags(src)
         if generated:
             blockers.append(f"Fonte {sid}: sinalizadores de conteúdo gerado/sintético não são elegíveis: {', '.join(generated)}.")
+        generated_metadata=_ai_generated_metadata_fields(src)
+        if generated_metadata:
+            blockers.append(
+                f"Fonte {sid}: metadados declaram respostas sintéticas/geradas por modelo: {', '.join(generated_metadata)}."
+            )
         if src.get("license")=="AI-Generated-Original":
             blockers.append(f"Fonte {sid}: conteúdo gerado por IA não pode ser usado em treinamento.")
         for flag in ("training_permission","commercial_use_allowed","legal_reviewed"):
@@ -177,6 +220,11 @@ def audit_conversation_corpus(data_path,manifest_path):
         generated=_ai_generated_flags(row)
         if generated:
             blockers.append(f"Linha {number}: sinalizadores de conteúdo gerado/sintético não são elegíveis: {', '.join(generated)}.")
+        generated_metadata=_ai_generated_metadata_fields(row)
+        if generated_metadata:
+            blockers.append(
+                f"Linha {number}: metadados declaram resposta sintética/gerada por modelo: {', '.join(generated_metadata)}."
+            )
         errors=_family_metadata_errors(row,number)
         if errors:
             metadata_missing+=1
@@ -205,6 +253,11 @@ def validate_conversation_corpus(data_path,manifest_path):
         generated=_ai_generated_flags(row)
         if generated:
             raise ValueError(f"Linha {number}: sinalizadores de conteúdo gerado/sintético não são elegíveis: {', '.join(generated)}.")
+        generated_metadata=_ai_generated_metadata_fields(row)
+        if generated_metadata:
+            raise ValueError(
+                f"Linha {number}: metadados declaram resposta sintética/gerada por modelo: {', '.join(generated_metadata)}."
+            )
         sid=str(row.get("source_id","")).strip()
         if sid not in sources:
             raise ValueError(f"Linha {number}: source_id ausente ou não cadastrado.")
