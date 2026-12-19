@@ -124,10 +124,17 @@ function resolveHistoricalFollowup(question,history=[]){
   const genericFollowup=/^(?:e\s+)?(?:como\s+(?:ficou|esta)|e\s+agora|o\s+que\s+foi\s+decidido|qual\s+foi\s+a\s+decisao|e\s+o\s+proximo\s+passo)\??$/.test(q);
   if(genericFollowup){
     const recent=entries.slice(-8);
-    const facts=[...new Set(recent.map(item=>item.text).filter(text=>
-      /\b(?:bach|harunexa|qwen3|decid|preserv|bloquead|auditoria|treinamento|experimental|prazo|dias)\b/i.test(text)
-    ))].slice(-5);
-    if(facts.length)return "Pelo histórico recente: "+facts.join(" ");
+    // Uma menção ao nome do projeto não é suficiente para responder a uma pergunta de status.
+    // Exigir ao menos um fato de estado/decisão evita substituir a resposta normal do modelo.
+    const hasStatusEvidence=recent.some(item=>
+      /\b(?:qwen3|experimental|decid|preserv|bloquead|auditoria|treinamento|nao foi aprovad|avaliacao independente|prazo|dias)\b/i.test(item.text)
+    );
+    if(hasStatusEvidence){
+      const facts=[...new Set(recent.map(item=>item.text).filter(text=>
+        /\b(?:bach|harunexa|qwen3|decid|preserv|bloquead|auditoria|treinamento|experimental|nao foi aprovad|avaliacao independente|prazo|dias)\b/i.test(text)
+      ))].slice(-5);
+      if(facts.length)return "Pelo histórico recente: "+facts.join(" ");
+    }
   }
   if(asksProjectStatus&&(hasBach||hasHarunexa)){
     const relevant=entries.filter(item=>
