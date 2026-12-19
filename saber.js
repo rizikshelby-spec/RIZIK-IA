@@ -77,8 +77,10 @@ function ipv6NaoPublico(host) {
 function hostPrivadoOuLocal(hostname) {
   const h=String(hostname||"").toLowerCase().replace(/^\[|\]$/g,"").replace(/\.$/,"");
   if(!h||h==="localhost"||h.endsWith(".localhost")||h.endsWith(".local")||
-     h.endsWith(".internal")||h.endsWith(".test")||h.endsWith(".invalid")||
-     h.endsWith(".example")||h.endsWith(".home.arpa"))return true;
+     h.endsWith(".internal")||h.endsWith(".intranet")||h.endsWith(".localdomain")||
+     h.endsWith(".lan")||h.endsWith(".home")||h.endsWith(".corp")||
+     h.endsWith(".test")||h.endsWith(".invalid")||h.endsWith(".example")||
+     h.endsWith(".home.arpa"))return true;
   if(ipv4NaoPublico(h)||ipv6NaoPublico(h))return true;
   // Hosts sem domínio público ou com sintaxe inválida não são destinos web confiáveis.
   if(!h.includes(".")&&!h.includes(":"))return true;
@@ -228,8 +230,8 @@ function lerTexto(text,meta={}) {
     .filter(line=>/^#{1,6}\s+/.test(line))
     .map(line=>line.replace(/^#{1,6}\s*/,"").trim())
     .filter(line=>line.length>=5&&line.length<=100))].slice(0,12);
-  const numerical=sentences(clean).filter(sentence=>
-    /\d/.test(sentence)&&/(?:%|R\$|US\$|€|\b20\d{2}\b|\b(?:km|kg|g|mg|mb|gb|tb|°c|°f|horas?|dias?|meses?|anos?|mil|milh(?:ão|ões))\b)/i.test(sentence)
+  const numerical=paragrafos(clean).filter(paragraph=>
+    /\d/.test(paragraph)&&/(?:%|R\$|US\$|€|\b20\d{2}\b|\b(?:mah|wh|kwh|w|kw|km|kg|g|mg|mb|gb|tb|°c|°f|horas?|dias?|meses?|anos?|mil|milh(?:ão|ões))\b)/i.test(paragraph)
   ).slice(0,6);
   const topics=topWords(clean,10);
   let out="📖 **Análise do conteúdo extraído**\n\n"+
@@ -351,7 +353,7 @@ async function getTextSeguro(url,ms=15000,maxBytes=600000){
     });
     if(!response.ok)throw new Error("HTTP "+response.status);
     const type=String(response.headers.get("content-type")||"").toLowerCase();
-    if(/^(?:image\/|audio\/|video\/)|application\/(?:zip|x-zip|octet-stream|x-executable|x-rar|x-7z)/.test(type)){
+    if(/^(?:image\/|audio\/|video\/)|application\/(?:pdf|zip|x-zip|octet-stream|x-executable|x-rar|x-7z|msword|vnd\.openxmlformats-officedocument)/.test(type)){
       throw new Error("conteudo-binario");
     }
     const declared=Number(response.headers.get("content-length")||0);
@@ -1033,7 +1035,8 @@ async function lerLink(url) {
       const readEntries=[readmeEntry,packageEntry].filter(Boolean).filter(x=>Number(x.size||0)<=350000);
       const readContents=await Promise.all(readEntries.map(async entry=>{
         try{
-          const api=await get("https://api.github.com/repos/"+ownerRepo+"/contents/"+encodeURIComponent(entry.name)+"?ref="+encodeURIComponent(branchReal),9000,true);
+          const filePath=(subPath?subPath+"/":"")+encodeURIComponent(entry.name);
+          const api=await get("https://api.github.com/repos/"+ownerRepo+"/contents/"+filePath+"?ref="+encodeURIComponent(branchReal),9000,true);
           const value=api?.encoding==="base64"?decodeBase64Utf8(api.content):"";
           return value?{name:entry.name,text:value}:null;
         }catch{return null;}
@@ -1601,30 +1604,57 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
 
   if (!r && webFontes.length) {
     const topLinks=webFontes.slice(0,6);
-    const textoLinks="🔎 **Resultados encontrados para “"+assunto+"”**\n\n"+
-      "Não consegui confirmar a leitura integral das páginas nesta tentativa; os itens abaixo são resultados e trechos dos buscadores, não fatos verificados no conteúdo completo.\n\n"+
-      topLinks.map((f,i)=>
-        (i+1)+". [**"+f.tituloLink.replace(/[\[\]]/g,"")+"** ("+f.dominio+")]("+f.url+")"+
-        (f.searchSnippet?"\n   Trecho do buscador: "+f.searchSnippet.slice(0,220):"")
-      ).join("\n\n");
+    const textoLinks="🔎 **Não foi possível confirmar os fatos de “"+assunto+"” nesta tentativa.**\n\n"+
+      "Abaixo separo o que aconteceu com cada referência. Não vou tratar snippets como se fossem conteúdo integral nem inventar uma resposta sem evidência suficiente.\n\n"+
+      topLinks.map((f,i)=>{
+        const estado=f.readStatus==="read"
+          ?"Página aberta; não encontrei trechos suficientemente relevantes para esta pergunta."
+          :f.readStatus==="insufficient_content"
+          ?"A página abriu, mas o leitor extraiu pouco conteúdo útil."
+          :f.readStatus==="timeout"
+          ?"O leitor excedeu o tempo limite; não confirmou o conteúdo."
+          :f.readStatus==="access_denied"
+          ?"A página recusou o acesso."
+          :f.readStatus==="not_found"
+          ?"A página não foi encontrada."
+          :f.readStatus==="too_large"
+          ?"A página excedeu o limite de leitura."
+          :f.readStatus==="binary_content"
+          ?"O destino retornou conteúdo binário, não texto."
+          :"Apenas resultado/trecho do buscador; a página não foi confirmada como lida.";
+        return (i+1)+". [**"+f.tituloLink.replace(/[\[\]]/g,"")+"** ("+f.dominio+")]("+f.url+")\n   "+estado+
+          (f.searchSnippet?"\n   Trecho do buscador (não confirmado no corpo da página): "+f.searchSnippet.slice(0,220):"");
+      }).join("\n\n");
     return {
       texto:textoLinks,
       conf:"baixa",
       fontes:topLinks.map(f=>({
-        titulo:f.tituloLink||f.dominio,url:f.url,readStatus:f.readStatus||"search_result",
-        evidenceContributed:false,method:"search_engine",snippet:f.searchSnippet||""
+        titulo:f.tituloLink||f.dominio,url:f.url,
+        readStatus:f.readStatus||"search_result",
+        evidenceContributed:f.evidenceContributed===true,
+        method:f.method||"search_engine",
+        snippet:f.searchSnippet||""
       }))
     };
   }
 
   if (!r) {
     if (opts.aprofundar && fontes.length) {
+      const paginasLidas=webFontes.filter(f=>f.readStatus==="read").length;
+      const paginasComEvidencia=webFontes.filter(f=>f.readStatus==="read"&&f.evidenceContributed).length;
       return {
-        texto: "Esses já são os principais detalhes em português disponíveis nas fontes sobre **" + assunto + "**.\n\n" +
-          webFontes.slice(0, 4).map((f, i) => (i + 1) + ". [" + f.tituloLink + "](" + f.url + ")").join("\n"),
-        conf: contarFontesIndependentes(fontes)>=2 ? "média" : "baixa",
-        fontes: webFontes.slice(0, 4).map(f => ({ titulo: f.tituloLink || f.dominio || f.nome, url: f.url,
-          readStatus:f.readStatus||"search_result",evidenceContributed:false,method:"search_engine",snippet:f.searchSnippet||"" }))
+        texto: "🔎 **Pesquisa aprofundada sem evidência suficiente sobre " + assunto + "**\n\n" +
+          "Foram abertas " + paginasLidas + " página(s), mas apenas " + paginasComEvidencia +
+          " contribuíram com trechos relevantes para a pergunta. Não posso afirmar que os resultados abaixo confirmam os fatos.\n\n" +
+          webFontes.slice(0, 6).map((f, i) => (i + 1) + ". [" + f.tituloLink + "](" + f.url + ")" +
+            (f.readStatus==="read" ? " — aberta, sem evidência relevante." : " — resultado não lido/confirmado.")).join("\n"),
+        conf: "baixa",
+        fontes: webFontes.slice(0, 6).map(f => ({
+          titulo:f.tituloLink||f.dominio||f.nome,url:f.url,
+          readStatus:f.readStatus||"search_result",
+          evidenceContributed:f.evidenceContributed===true,
+          method:f.method||"search_engine",snippet:f.searchSnippet||""
+        }))
       };
     }
     throw new Error("irrelevante");
