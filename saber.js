@@ -4,6 +4,8 @@
  * - Inclui links clicáveis [Título](URL) diretamente no corpo da resposta e no histórico.
  */
 
+import { SinteseEvidencias } from "./sintese_evidencias.js?v=1";
+
 const KB_KEY = "bach_conhecimento_v2";
 const K_GH_SEARCH = "bach_last_github_search_v1";
 
@@ -1260,7 +1262,7 @@ function candidatas(fontes, qs, permiteAdulto = false, anoAtual = "", excluirFra
       } else if (!hits && !lead) return;
       const temAnoAtual = Boolean(anoAtual && (s.includes(anoAtual) || s.includes(String(Number(anoAtual) - 1))));
       const ehPromo = /!$/.test(s) || /\b(?:nosso app|nosso site|agora mesmo|venha conhecer|se você está interessado)\b/i.test(s);
-      out.push({ s, k, fi, pos, hits, cob, wiki: !!f.wiki, lead, principal: !!f.primario, temAnoAtual, emIngles: pareceIngles(s), ehPromo, len: k.size });
+      out.push({ s, rawText:String(raw||"").trim(), k, fi, pos, hits, cob, wiki: !!f.wiki, lead, principal: !!f.primario, temAnoAtual, emIngles: pareceIngles(s), ehPromo, len: k.size });
     });
   });
   return out;
@@ -1432,8 +1434,41 @@ function compor(q, fontes, n = 12, permiteAdulto = false, ehAtual = false, anoAt
     ).join("\n");
   }
 
-  const textoFinal=(corpo+blocoLinks).trim();
-  return {texto:textoFinal,corpo,conf,usados:usados.slice(0,6),fontesLinkadas};
+  // Cruzamento de afirmações: somente trechos de páginas lidas e relevantes entram
+  // como evidência. Snippets, metadados de API e páginas sem trecho útil ficam excluídos.
+  const candidatosSintese=candidatas(fontes,qs,permiteAdulto,anoAtual,excluirFrases,720,ehPessoa);
+  const limitesPorFonte=new Map();
+  const entradasSintese=candidatosSintese.filter(item=>{
+    const fonte=fontes[item.fi];
+    if(fonte?.readStatus!=="read"||fonte?.evidenceContributed!==true||!fonte?.url)return false;
+    const count=limitesPorFonte.get(item.fi)||0;
+    if(count>=12)return false;
+    limitesPorFonte.set(item.fi,count+1);
+    return true;
+  }).slice(0,84).map(item=>{
+    const fonte=fontes[item.fi]||{};
+    const meta=fonte.readMeta||{};
+    return {
+      text:item.s,
+      excerpt:item.rawText||item.s,
+      source:{
+        title:fonte.tituloLink||fonte.nome||host(fonte.url),
+        url:fonte.url,
+        domain:fonte.dominio||host(fonte.url),
+        readStatus:fonte.readStatus,
+        evidenceContributed:fonte.evidenceContributed===true,
+        method:fonte.method||"unknown",
+        publishedAt:meta.publishedAt||null,
+        updatedAt:meta.updatedAt||null,
+        truncated:meta.truncated===true
+      }
+    };
+  });
+  const resumoSintese=SinteseEvidencias.analisar(entradasSintese,{allSources:fontes});
+  const blocoSintese=SinteseEvidencias.format(resumoSintese);
+  const sintese={...resumoSintese,formatted:blocoSintese};
+  const textoFinal=(corpo+blocoLinks+blocoSintese).trim();
+  return {texto:textoFinal,corpo,conf,usados:usados.slice(0,6),fontesLinkadas,sintese};
 }
 
 const PALAVRAS_GENERICAS_SOLTAS = /^(serve|fazer|falar|dizer|diga|diz|ver|ter|ir|vir|dar|saber|poder|poderia|podia|deveria|posso|mandar|mando|aprofunde|aprofundar|querer|achar|ficar|melhorar|comecar|mudar|trocar|continuar|audio|rir|travou|arrumar|esqueceu|lembra|perguntando|pergunto|respondi|respondeu|entendeu|entendi|certo|errado|errada|chega|chegando|amanha|ontem|fofoca|fofocas|gerar|resumiu|escrevi|assunto|bom|boa|bons|boas|ruim|ruins|algo|coisa|coisas|motivo|resolva|analisa|analiza|precos|preco|modelos|sair|guarda|memoria|cola|ganho|link|links|site|sites)$/;
@@ -1741,7 +1776,8 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
       snippet:f.snippet||"",characters:f.characters||0,wordCount:f.wordCount||0,
       truncated:f.truncated===true,publishedAt:f.publishedAt||null,
       updatedAt:f.updatedAt||null,fetchedAt:f.fetchedAt||null
-    }))
+    })),
+    sintese:r.sintese||null
   };
 }
 
