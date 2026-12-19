@@ -83,3 +83,35 @@ O teste do navegador não envia prompts para serviços de IA; a inferência usa 
 - Não integrar ao chat principal, não publicar como modelo conversacional aprovado e não treinar novamente com base somente nestes resultados.
 - Preservar os quatro arquivos originais e seus hashes; qualquer nova experiência deve usar cópias e nova identificação de artefato.
 
+## Proveniência exata do ONNX — confirmada em 19/12/2026
+
+A origem do ONNX alvo foi localizada no GitHub Actions, sem reconstruir pesos.
+
+### Cadeia de origem
+
+1. **Corpus de entrada:** execução `49145330127`, artefato `bach-corpus-publico-inicial` (ID `16689860608`), SHA-256 do ZIP `a0d3b01ab05a3b155787bee675f4000acb7c32c37be3c4da05b64d753f588591`. O log da execução de treinamento confirma que esse artefato foi baixado e que havia 15 arquivos de texto.
+2. **Reprodução do hash do corpus:** extraí os 15 textos, apliquei o mesmo seed `20261213`, embaralhamento e divisão por documento do treinador. A divisão reproduziu 11 documentos de treino, 2 de validação e 2 de teste, os mesmos bytes do manifesto (2.842.037 / 928.583 / 172.258) e o SHA-256 exato `12d2fcf9bb9b33bdf54fd2d575d12ee410140f68d867e976bda0af09017390b1`.
+3. **Treinamento/exportação:** execução `49145442121`, job `151179914638`, commit do código `05ed51f29ae9b30bce61d636f7b8cc3660e1d2c7`. O log confirma 1.200 passos, arquitetura 957.184 parâmetros e exportação ONNX com verificação numérica aprovada.
+4. **Artefato original:** `bachgpt-base-model`, ID `16688959272`, ZIP SHA-256 `02923eb6a26dd4de058323ec5a5286d644f399bf5391b54da28b60d90034e4f9`. O pacote contém `bach_core.pt`, `bach_core.onnx`, `tokenizer.json` e `manifest.json`.
+
+### Identidades SHA-256 confirmadas
+
+- Checkpoint PyTorch: `94806a3e933a6ce1d863eab3cd34948f49a8d7046f2e570256e5be4a0b807499`
+- ONNX: `41dc73fb9f5f8bde76af0b75e0cb2edbc3d834cb0c81e8a86fc2c95fa5870bda`
+- Tokenizer: `d0c90059cc77bbf4177bad0d711e2105d7fc23da3471f4921997fa189051262e`
+- Manifesto: `b84fc252c154c1f1065df0a7274e67a23726f08840f02c7024edc04285866782`
+
+O hash do ONNX é idêntico ao alvo publicado; o checkpoint, tokenizer e manifesto vieram do mesmo ZIP, cujo digest também foi confirmado. **A correspondência exata está resolvida.**
+
+### Paridade PyTorch ↔ ONNX e navegador
+
+Execução `50529269997`, job `155911832359`, relatório Actions `bach-core-browser-inference` (ID `17325714777`, ZIP SHA-256 `38e42fd7b20f7221fe202cc162ddc0bbfb1583260e62409dc9e98827d51cfd03`).
+
+- Chromium: 5/5 prompts com logits dentro da tolerância e respostas greedy exatamente iguais às do navegador.
+- WebKit: 5/5 prompts com logits dentro da tolerância e respostas greedy exatamente iguais às do navegador.
+- Maior erro absoluto de logit observado: aproximadamente `3.82e-6`, abaixo de `atol=1e-4` e `rtol=1e-4`.
+- Checkpoint, ONNX, tokenizer, prompt, contexto e parâmetros foram conferidos pelos hashes/configuração; geração: 48 tokens, temperatura 0,05, top-k 1.
+
+**Interpretação:** não há divergência relevante entre os pesos PyTorch e a exportação ONNX nem entre a geração ONNX e a geração observada nos dois navegadores. A saída ruim observada é reproduzida fielmente por ambos os runtimes; não é uma falha de exportação nem de correspondência de checkpoint.
+
+A origem do corpus foi rastreada até o artefato chamado `bach-corpus-publico-inicial`. Esta verificação de proveniência e hash não substitui uma auditoria jurídica individual das fontes/licenças.
