@@ -61,6 +61,8 @@ jobs:
           python -m unittest scripts.testar_validar_corpus -v
           python validar_corpus.py --kind conversation --data corpus_conversas/conversas.jsonl --manifest corpus_conversas/fontes.json --audit-only --expect-training-blocked
           python scripts/testar_candidatos_revisao.py
+          python -m py_compile validar_aprovacao_indice_rag.py scripts/testar_aprovacao_indice_rag.py
+          python -m unittest scripts.testar_aprovacao_indice_rag -v
           python -m unittest scripts.testar_percepcao -v
 
       - name: Testar gate de qualidade da MLP de intenções
