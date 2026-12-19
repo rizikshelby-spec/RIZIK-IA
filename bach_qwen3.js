@@ -29,7 +29,7 @@ async function waitUntilReady(timeoutMs = 90000) {
           const health = await response.json();
           if (health.ready === true && health.provider === "qwen3" && health.generation_enabled === true) return true;
         }
-      } catch (_) {}
+      } catch (_) { return false; }
       await new Promise(resolve => setTimeout(resolve, 7000));
     }
     return false;
