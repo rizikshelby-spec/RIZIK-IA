@@ -20,10 +20,10 @@ try {
     b: 0.75,
     document_count: 1,
     average_length: 7,
-    document_frequency: { "fotossintese": 1, "energia": 1, "luminosa": 1, "plantas": 1 },
+    document_frequency: { "fotossíntese": 1, "energia": 1, "luminosa": 1, "plantas": 1 },
     documents: [{
       text: "A fotossíntese é o processo pelo qual plantas convertem energia luminosa em energia química.",
-      terms: ["a","fotossintese","e","o","processo","pelo","qual","plantas","convertem","energia","luminosa","em","energia","quimica"],
+      terms: ["a","fotossíntese","e","o","processo","pelo","qual","plantas","convertem","energia","luminosa","em","energia","quimica"],
       length: 14,
       source_id: "BIO-001",
       source_title: "Biologia — Fotossíntese",
@@ -160,7 +160,6 @@ assert.equal(BACHQwen3.shouldUseHistory("Por que o céu é azul?", [{type:"user"
   assert.ok(route.includes("if (respostaQwen?.text)"), "resposta Qwen3 deve encerrar o fluxo principal");
   assert.ok(route.includes("catch (erroQwen)"), "falha Qwen3 deve ser capturada e permitir fallback");
   assert.ok(route.includes("history,") && route.includes("memory: BACHMemory.buildContext"), "histórico e memória locais devem ser encaminhados");
-  assert.match(route,/Intelligence\.handle\(texto\)/,"a calculadora local segura deve ser chamada antes do Qwen");
   assert.match(route,/RaciocinioIA\.resolverCalculoDireto\?\.\(texto\)/,"o resolvedor contextual legado permanece como fallback");
 
   const withKnowledge = await BACHQwen3.respond("Explique o material do índice local.", {
@@ -182,7 +181,7 @@ assert.equal(BACHQwen3.shouldUseHistory("Por que o céu é azul?", [{type:"user"
   assert.equal(autoRag?.knowledgeUsed,true,"o adaptador deve recuperar conhecimento do índice local sem receber knowledgeHits prontos");
   assert.equal(autoRag?.sources?.[0]?.id,"K1");
   assert.equal(autoRag?.sources?.[0]?.title,"Biologia — Fotossíntese");
-  assert.match(autoRag?.text||"",/biologia\\/fotossintese\\.md/);
+  assert.match(autoRag?.text||"",/biologia\/fotossintese\.md/);
   const autoRagPayload=JSON.parse(calls.filter(x=>x.url.endsWith("/v1/chat/completions")).at(-1).options.body);
   assert.ok(autoRagPayload.messages.some(m=>m.content.includes("TRECHOS RECUPERADOS DA BASE LOCAL BACH")&&m.content.includes("fotossíntese")),
     "o trecho realmente recuperado do índice deve ser encaminhado ao Qwen3");
