@@ -88,6 +88,7 @@ async function inferOne(fetchImpl, baseUrl, origin, test, messages, options, req
   let lastError = "Falha desconhecida";
   let causalRetryUsed=false;
   let truncationRetryUsed=false;
+  let transientRetryCount=0;
   let responseRetryNumber=0;
   let activeRequestId=requestId;
   let activeMessages=messages;
@@ -105,12 +106,15 @@ async function inferOne(fetchImpl, baseUrl, origin, test, messages, options, req
         body: JSON.stringify(payload),
         signal: AbortSignal.timeout(180000)
       });
-      if (response.status === 429) {
-        lastError = "rate_limited";
-        if (attempt < 6) {
-          await options.sleepImpl(retryDelay(response, options.rateLimitRetryMs));
-          continue;
-        }
+      if ([429,502,503,504].includes(response.status) && transientRetryCount < 2 && attempt < 6) {
+        transientRetryCount++;
+        responseRetryNumber++;
+        activeRequestId=requestId+"-retry-"+responseRetryNumber;
+        const delay=response.status===429
+          ?retryDelay(response,options.rateLimitRetryMs)
+          :Math.min(1500*transientRetryCount,3000);
+        await options.sleepImpl(delay);
+        continue;
       }
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
@@ -182,8 +186,12 @@ async function inferOne(fetchImpl, baseUrl, origin, test, messages, options, req
       };
     } catch (error) {
       lastError = String(error?.message || error);
-      if (attempt < 6 && /429|rate.limit|timeout|fetch failed|temporarily unavailable|HTTP 5\\d\\d|bad gateway|gateway/i.test(lastError)) {
-        await options.sleepImpl(options.rateLimitRetryMs);
+      if (attempt < 6 && transientRetryCount < 2 &&
+          /timeout|fetch failed|temporarily unavailable|ECONNRESET|ECONNREFUSED|socket hang up/i.test(lastError)) {
+        transientRetryCount++;
+        responseRetryNumber++;
+        activeRequestId=requestId+"-retry-"+responseRetryNumber;
+        await options.sleepImpl(Math.min(1500*transientRetryCount,3000));
         continue;
       }
       throw error;
