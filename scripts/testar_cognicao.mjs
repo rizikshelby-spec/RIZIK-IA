@@ -1,0 +1,71 @@
+import assert from "node:assert/strict";
+import { AgenteCognitivo } from "../agente_cognitivo.js";
+
+const history = [
+  { type: "user", text: "Meu iPhone 13 está descarregando a bateria muito rápido?" },
+  { type: "bot", text: "Pode ser desgaste da bateria, atividade em segundo plano ou sinal fraco." },
+  { type: "user", text: "sim" }
+];
+
+const follow = AgenteCognitivo.plan("Isso é normal?", { history });
+assert.equal(follow.referenceResolved, true, "referência curta deve recuperar o tópico real");
+assert.match(follow.query, /iphone 13|bateria/i, "o contexto resolvido deve manter iPhone/bateria");
+assert.equal(follow.retrieval, "web+memory", "pergunta factual deve permitir verificar a informação");
+
+const unrelated = AgenteCognitivo.plan("Qual é a capital do Chile?", { history });
+assert.equal(unrelated.referenceResolved, false, "pergunta completa e independente não deve herdar assunto anterior");
+
+const price = AgenteCognitivo.plan("Qual é o preço atual do iPhone 13?", { history: [] });
+assert.equal(price.current, true, "preço atual exige dados recentes");
+assert.equal(price.primarySources, true, "preços exigem prioridade a fontes primárias");
+assert.equal(price.minimumIndependentDomains, 3, "preços atuais devem exigir três domínios independentes");
+
+const medical = AgenteCognitivo.plan("Quais são os riscos e efeitos de um medicamento?", { history: [] });
+assert.equal(medical.primarySources, true, "tema médico deve priorizar fontes primárias");
+assert.equal(medical.minimumIndependentDomains, 3, "tema médico deve exigir checagem reforçada");
+
+const comparison = AgenteCognitivo.plan("Compare iPhone 13 e iPhone 14", { history: [] });
+assert.equal(comparison.compare, true);
+assert.equal(comparison.responseShape, "comparison");
+assert.equal(comparison.minimumIndependentDomains, 3);
+
+const facets = AgenteCognitivo.splitQuestion(
+  "Pesquise a bateria do iPhone 13 e também compare com o iPhone 14; verifique também o custo do reparo."
+);
+assert.ok(facets.length >= 2 && facets.length <= 4, "pergunta multifacetada deve virar subperguntas controladas");
+
+const evidence = {
+  conf: "alta",
+  fontes: [
+    { url: "https://docs.gov.br/saude/a", readStatus: "read", evidenceContributed: true },
+    { url: "https://www.msdmanuals.com/pt-br/a", readStatus: "read", evidenceContributed: true },
+    { url: "https://www.who.int/pt/a", readStatus: "read", evidenceContributed: true },
+    { url: "https://resultados.example.org/a", readStatus: "search_result", evidenceContributed: false }
+  ]
+};
+const audit = AgenteCognitivo.assess(evidence, { minimumIndependentDomains: 3 });
+assert.equal(audit.confidence, "alta", "três fontes lidas e independentes podem sustentar confiança alta");
+assert.equal(audit.readSourceCount, 3);
+assert.equal(audit.domainCount, 3);
+assert.equal(audit.snippetOnlyCount, 1);
+assert.equal(audit.needsCaution, false, "resultado de busca não lido não invalida três páginas efetivamente lidas");
+
+const insufficient = AgenteCognitivo.assess({
+  conf: "alta",
+  fontes: evidence.fontes.slice(0, 2)
+}, { minimumIndependentDomains: 3 });
+assert.equal(insufficient.confidence, "média", "duas fontes não devem manter confiança alta quando três são exigidas");
+assert.equal(insufficient.needsCaution, true);
+
+const snippetsOnly = AgenteCognitivo.assess({
+  conf: "alta",
+  fontes: [{ url: "https://example.org/a", readStatus: "search_result", evidenceContributed: false }]
+}, { minimumIndependentDomains: 2 });
+assert.equal(snippetsOnly.confidence, "baixa", "snippets sem leitura nunca podem sustentar confiança");
+assert.equal(snippetsOnly.readSourceCount, 0);
+assert.equal(snippetsOnly.needsCaution, true);
+
+assert.equal(AgenteCognitivo.registrableDomain("https://noticias.exemplo.com.br/materia"), "exemplo.com.br");
+assert.equal(AgenteCognitivo.registrableDomain("https://docs.msdmanuals.com/pt-br"), "msdmanuals.com");
+
+console.log("OK: resolução contextual, intenção, subperguntas e auditoria de fontes independentes.");
