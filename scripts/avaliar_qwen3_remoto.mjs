@@ -128,7 +128,7 @@ async function inferOne(fetchImpl, baseUrl, origin, test, messages, options, req
           responseRetryNumber++;
           activeRequestId=requestId+"-r"+responseRetryNumber;
           activeMessages=buildBaselineMessages(test,{
-            correctionHint:"A resposta anterior foi cortada no meio. Reescreva a resposta inteira em até 45 palavras, com no máximo duas etapas curtas e uma conclusão completa. Não repita a pergunta nem acrescente explicações longas."
+            correctionHint:BACHQwen3.buildConciseReasoningRetryHint(test.prompt,"truncated")
           });
           payload.temperature=0.25;
           payload.max_tokens=128;
@@ -159,7 +159,7 @@ async function inferOne(fetchImpl, baseUrl, origin, test, messages, options, req
         responseRetryNumber++;
         activeRequestId=requestId+"-r"+responseRetryNumber;
         activeMessages=buildBaselineMessages(test,{
-          correctionHint:"A resposta anterior apresentou uma relação causal errada ou não explicou o efeito do vazamento. Corrija obrigatoriamente: senha longa dificulta a adivinhação; usar senhas diferentes por serviço impede que uma senha vazada seja reutilizada para acessar outras contas. Diga explicitamente que isso limita o impacto do vazamento. Não use expressões como 'aumenta a chance de atingir a senha'. Responda em até 45 palavras, em frases naturais e completas."
+          correctionHint:BACHQwen3.buildConciseReasoningRetryHint(test.prompt,"causal")
         });
         payload.temperature=0.25;
         payload.max_tokens=128;
