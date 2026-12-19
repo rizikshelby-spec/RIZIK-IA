@@ -14,6 +14,27 @@ assert.equal(divide?.value,2.5);
 const percentage=RaciocinioIA.resolverCalculoDireto("Quanto é 25% de 80?");
 assert.equal(percentage?.value,20);
 
+const multiplicationSymbol=RaciocinioIA.resolverCalculoDireto("Calcule 17 × 24 + 18.");
+assert.equal(multiplicationSymbol?.value,426,"o símbolo × usado em perguntas naturais deve ser aceito");
+assert.match(multiplicationSymbol.texto,/17 × 24 \+ 18 = \*\*426\*\*/);
+
+const schedule=RaciocinioIA.resolverPrazoDiasTrabalho(
+ "Uma tarefa leva três dias de trabalho. Ela começa na terça-feira, a terça conta como o primeiro dia e domingo não é dia útil. Em que dia termina?"
+);
+assert.equal(schedule?.endDay,"quinta-feira");
+assert.deepEqual(schedule?.countedDays,["terça-feira","quarta-feira","quinta-feira"]);
+assert.deepEqual(schedule?.excludedDays,["domingo"]);
+assert.match(schedule?.texto||"",/quinta-feira/);
+
+const weekendSchedule=RaciocinioIA.resolverPrazoDiasTrabalho(
+ "O trabalho leva três dias úteis. Começa na sexta-feira, a sexta conta como primeiro dia e sábado e domingo não são dias úteis."
+);
+assert.equal(weekendSchedule?.endDay,"terça-feira");
+assert.deepEqual(weekendSchedule?.countedDays,["sexta-feira","segunda-feira","terça-feira"]);
+assert.equal(RaciocinioIA.resolverPrazoDiasTrabalho(
+ "Uma tarefa leva três dias de trabalho e começa na terça-feira, mas não informa se a terça conta como primeiro dia. Domingo não é dia útil."
+),null,"não deve assumir contagem inclusiva sem a regra explícita");
+
 const decimal=RaciocinioIA.resolverCalculoDireto("1,5 + 2,25");
 assert.equal(decimal?.value,3.75);
 
