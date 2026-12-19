@@ -4,7 +4,7 @@
  */
 
 const STOP=new Set((
- "a o as os um uma uns umas de do da dos das em no na nos nas por para com sem que e eh se ao aos mais menos como mas foi ser ou ja tambem seu sua seus suas isso isto este esta esse essa sao tem ha foram sobre entre ate muito muita muitos muitas nao sim me te lhe eu tu ele ela nos voces eles elas meu minha meus minhas qual quais onde quem quanto porque voce voces entao fazer faz pode podem poderia deveria devo posso pelo pela cada outro outra quero preciso gostaria aqui agora ai la informe claramente apresente mostre inclua cite liste indique traga responda encontrar acessar conseguir consegue dados dado"
+ "a o as os um uma uns umas de do da dos das em no na nos nas por para com sem que e eh se ao aos mais menos como mas foi ser ou ja tambem seu sua seus suas isso isto este esta esse essa sao tem ha foram sobre entre ate muito muita muitos muitas nao sim me te lhe eu tu ele ela nos voces eles elas meu minha meus minhas qual quais onde quem quanto porque voce voces entao fazer faz pode podem poderia deveria devo posso pelo pela cada outro outra quero preciso gostaria aqui agora ai la informe claramente apresente mostre inclua cite liste indique traga responda encontrar acessar conseguir consegue dados dado estou estamos comparando"
 ).split(" "));
 const SHORT_FOLLOWUP=/^(?:e\s+(?:o|a|os|as|quanto|qual|como|onde|isso|esse|essa)\b|mas\s+(?:e|o|a|isso|esse|essa)\b|quanto\s+(?:custa|custam|vale|fica|tempo|mede|foi|era)\b|qual\s+(?:deles|delas|dos|das|desses|dessas|o\s+preco|a\s+data|o\s+valor)\b|quais\s+(?:deles|delas|dos|das)\b|como\s+(?:assim|funciona|fica)\b|onde\s+(?:fica|compra|encontro)\b)/;
 const REFERENCE_START=/^(?:(?:e|mas|entao)\s+)?(?:isso|isto|disso|nisso|nesse|nessa|dessa|desse|dele|dela|daquilo|aquele|aquela|aquilo|ele|ela|la|ai|o mesmo|a mesma|no caso|nesse caso|sobre isso|quanto a isso)\b/;
@@ -127,7 +127,7 @@ function extractResearchTopic(question,referenceTopic=""){
  if(referenceTopic)topic=(referenceTopic+" "+topic).trim();
  let query=entity&&uniqueFields.length
   ? [entity,...uniqueFields,agency].filter(Boolean).join(" ").replace(/\s+/g," ").trim()
-  : topic;
+  : (referenceTopic?terms(topic).join(" "):topic);
  if(!query)query=raw;
  const searchQueries=[];
  if(entity&&uniqueFields.length){
