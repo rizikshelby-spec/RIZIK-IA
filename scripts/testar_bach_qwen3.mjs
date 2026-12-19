@@ -36,6 +36,7 @@ try {
     }]
   };
   let passwordProbeCount=0;
+  let truncationProbeCount=0;
   globalThis.fetch = async (url, options = {}) => {
     calls.push({ url: String(url), options });
     if (String(url).endsWith("/index.json")) {
@@ -52,14 +53,23 @@ try {
       const body=JSON.parse(options.body);
       const prompt=body.messages.at(-1).content;
       let content="Estou bem e pronto para ajudar.";
+      let finishReason="stop";
       if(/senha longa e exclusiva/i.test(prompt)&&/reutilizar a mesma senha/i.test(prompt)){
         passwordProbeCount++;
         content=passwordProbeCount===1
           ?"Uma senha longa e exclusiva é mais segura porque ela dificulta a recuperação, aumentando a chance de atingir a senha. Quando um serviço sofre vazamento de dados, o sistema pode revelar a senha, permitindo a pessoa que atingiu a senha."
           :"Uma senha exclusiva é mais segura porque dificulta a adivinhação. Se uma senha vazar em um serviço, as outras contas continuam protegidas.";
+      } else if(/TESTE_TRUNCAMENTO_RACIOCINIO/.test(prompt)){
+        truncationProbeCount++;
+        if(truncationProbeCount===1){
+          content="A primeira etapa foi calculada, mas a conclusão";
+          finishReason="length";
+        } else {
+          content="O resultado completo é R$ 45.";
+        }
       }
       return new Response(JSON.stringify({
-        choices: [{ message: { content }, finish_reason: "stop" }]
+        choices: [{ message: { content }, finish_reason: finishReason }]
       }), { status: 200, headers: { "Content-Type": "application/json" } });
     }
     throw new Error("URL inesperada: " + url);
@@ -134,6 +144,25 @@ try {
   assert.ok(correctionPayload.messages[0].content.includes("CORREÇÃO:"));
   assert.equal(correctionPayload.temperature,0.25,
     "a correção semântica deve usar uma segunda tentativa mais focada");
+  assert.notEqual(reasoningRequests[0].options.headers["X-Request-ID"],reasoningRequests[1].options.headers["X-Request-ID"],
+    "a revisão causal deve usar um novo ID para não colidir com o cache de idempotência do gateway");
+
+  const truncationResponse=await BACHQwen3.respond(
+    "Explique o resultado do TESTE_TRUNCAMENTO_RACIOCINIO em poucas palavras.",
+    {knowledgeSearch:false}
+  );
+  assert.equal(truncationResponse?.model,"qwen3");
+  assert.equal(truncationResponse?.text,"O resultado completo é R$ 45.");
+  assert.equal(truncationProbeCount,2,
+    "uma resposta de raciocínio truncada deve provocar uma única nova geração");
+  const truncationRequests=calls.filter(x=>x.url.endsWith("/v1/chat/completions")).slice(-2);
+  const truncationPayload=JSON.parse(truncationRequests[0].options.body);
+  const completedPayload=JSON.parse(truncationRequests[1].options.body);
+  assert.equal(truncationPayload.max_tokens,128);
+  assert.equal(completedPayload.max_tokens,128);
+  assert.notEqual(truncationRequests[0].options.headers["X-Request-ID"],truncationRequests[1].options.headers["X-Request-ID"],
+    "a nova geração após truncamento deve usar um ID de requisição diferente");
+  assert.ok(completedPayload.messages[0].content.includes("CORREÇÃO:"));
   assert.equal(BACHQwen3.shouldUseHistory("E como está?", [{type:"user",text:"Meu projeto é BACH."}]), true);
   const ownMessageHistory=[
     {type:"user",text:"Como podemos melhorar a memória da BACH?"},
