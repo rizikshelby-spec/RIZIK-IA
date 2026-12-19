@@ -13,8 +13,9 @@ on:
       - "avaliacao/conversas/benchmark-ptbr.json"
 
 concurrency:
-  group: qwen3-live-baseline
-  cancel-in-progress: false
+  # Uma nova revisão da mesma PR substitui seu baseline antigo; PRs diferentes não se cancelam.
+  group: qwen3-live-baseline-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
