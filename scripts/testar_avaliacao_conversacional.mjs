@@ -14,6 +14,11 @@ const grounded=auditGrounding("A ficha informa 5.000 mAh. [K1]",[
  {id:"K1",text:"A ficha técnica informa bateria de 5.000 mAh.",url:"https://example.org/ficha"}
 ]);
 assert.equal(grounded.valid,true);
+const equivalentLocaleNumber=auditGrounding("A ficha informa 5,000 mAh. [K1]",[
+ {id:"K1",text:"A ficha técnica informa bateria de 5.000 mAh.",url:"https://example.org/ficha"}
+]);
+assert.equal(equivalentLocaleNumber.valid,true,
+ "o auditor não deve tratar 5,000 e 5.000 como magnitudes diferentes");
 const unsupported=auditGrounding("A ficha informa 5.200 mAh. [K1] [K9]",[
  {id:"K1",text:"A ficha técnica informa bateria de 5.000 mAh.",url:"https://example.org/ficha"}
 ]);
