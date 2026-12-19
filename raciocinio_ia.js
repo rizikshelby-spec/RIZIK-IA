@@ -438,7 +438,8 @@ function resolverCalculoDireto(raw){
  if(!original||original.length>120||/https?:\/\/|[;{}[\]=]/.test(original))return null;
  let expression=original.replace(/^(?:(?:quanto\s+(?:[ée]|fica)|calcule|calcular|resolva|resultado\s+de|qual\s+(?:é|e)\s+o\s+resultado\s+de)\s*)/i,"").replace(/[?!.]+$/,"").trim();
  expression=expression.replace(/[×✕]/g,"*").replace(/÷/g,"/")
-  .replace(/\bvezes\b/gi,"*").replace(/\bdividido\s+por\b/gi,"/");
+  .replace(/\bvezes\b/gi,"*").replace(/\bmais\b/gi,"+").replace(/\bmenos\b/gi,"-")
+  .replace(/\bdividido\s+por\b/gi,"/").replace(/\bmultiplicado\s+por\b/gi,"*");
  if(!expression||expression.length>100)return null;
  let result=null;
  const percent=expression.match(/^([-+]?\d+(?:[.,]\d+)?)\s*%\s*(?:de|do|da)\s*(.+)$/i);
