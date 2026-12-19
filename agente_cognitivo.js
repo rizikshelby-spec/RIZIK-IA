@@ -157,16 +157,6 @@ function responseShape(query){
  return"direct_answer";
 }
 
-function responseShape(query){
- const q=norm(query);
- if(/\b(compar\w*|diferenca|versus|vs|qual e melhor)\b/.test(q))return"comparison";
- if(/\b(passo a passo|como instalar|como configurar|como fazer|tutorial)\b/.test(q))return"steps";
- if(/\b(top\s*\d+|liste|lista|quais sao|melhores|exemplos)\b/.test(q))return"list";
- if(/\b(linha do tempo|cronologia|quando aconteceu|historia)\b/.test(q))return"timeline";
- if(/\b(resuma|resumo|resumir|em poucas palavras)\b/.test(q))return"summary";
- return"direct_answer";
-}
-
 function plan(question,context={}){
  const raw=String(question||"").trim();
  const reference=resolveReference(raw,context.history);
