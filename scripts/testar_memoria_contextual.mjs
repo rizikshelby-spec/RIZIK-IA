@@ -7,11 +7,18 @@ const thread=[
  {topic:"Credencial",q:"Configuração sk-12345678901234567890",at:102},
  {topic:"Conversa casual",q:"Oi tudo bem",at:103}
 ];
-const brain={getProfile:()=>({userName:"Rizik",likes:["Roblox","programação"],dislikes:["respostas inventadas"],projects:["BACH AI"]}),searchMemory:()=>[{score:.9,texto:"O projeto BACH não deve usar provedores externos."},{score:.2,texto:"irrelevante"},{score:.99,texto:"sk-12345678901234567890"}],getSessionState:()=>({threadLog:thread})};
+const brain={getProfile:()=>({userName:"Rizik",likes:["Roblox","programação"],dislikes:["respostas inventadas"],projects:["BACH AI"]}),searchMemory:q=>/bach|projeto/i.test(q)?[{score:.9,texto:"O projeto BACH não deve usar provedores externos."},{score:.2,texto:"irrelevante"},{score:.99,texto:"sk-12345678901234567890"}]:[],getSessionState:()=>({threadLog:thread})};
 const ctx=BACHMemory.buildContext("Como está o projeto BACH?",brain,{storage});
-assert.match(ctx,/Rizik/);assert.match(ctx,/Roblox/);assert.match(ctx,/BACH AI/);
+assert.doesNotMatch(ctx,/Rizik|Roblox/,"o contexto de projeto não deve anexar perfil pessoal irrelevante");assert.match(ctx,/BACH AI/);
 assert.match(ctx,/não deve usar provedores externos/);assert.match(ctx,/Episódios anteriores relevantes/i);
 assert.doesNotMatch(ctx,/diagnóstico|medicamento|sk-123456/);
+
+const independent=BACHMemory.buildContext("Explique a fotossíntese em palavras simples.",brain,{storage});
+assert.doesNotMatch(independent,/Rizik|Roblox|BACH AI|Honda|projeto BACH/i,"pergunta completa e independente não deve herdar perfil nem conversa anterior");
+const personal=BACHMemory.buildContext("O que você lembra sobre mim e meus projetos?",brain,{storage});
+assert.match(personal,/Rizik/,"pergunta pessoal pode recuperar nome");
+assert.match(personal,/Roblox/,"pergunta pessoal pode recuperar preferências");
+
 assert.equal(BACHMemory.listEpisodes({storage}).length,1);
 assert.equal(BACHMemory.captureEpisodes(brain,{storage}),0,"não deve duplicar episódios");
 assert.equal(BACHMemory.retrieveEpisodes("memória episódica BACH",{storage}).length,1);
