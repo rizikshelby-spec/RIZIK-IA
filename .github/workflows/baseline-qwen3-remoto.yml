@@ -16,6 +16,8 @@ on:
 permissions:
   contents: read
 
+# O baseline remoto é diagnóstico de qualidade; sua conclusão não aprova automaticamente o modelo.
+
 jobs:
   baseline:
     runs-on: ubuntu-latest
