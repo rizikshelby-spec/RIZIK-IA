@@ -367,17 +367,28 @@ function makeMessages(question, options = {}) {
   while (historyMessages[0]?.role === "assistant") historyMessages.shift();
   if (historyMessages.length > 6) historyMessages.splice(0, historyMessages.length - 6);
   while (historyMessages[0]?.role === "assistant") historyMessages.shift();
+  const historyStart=messages.length;
   messages.push(...historyMessages);
   messages.push({ role: "user", content: compact(question, 700) });
   const total = () => messages.reduce((sum, item) => sum + item.content.length, 0);
-  const historyStart=messages.length;
+  // Remove pares antigos a partir do índice real de início do histórico.
+  // Assim, o contexto não fica com respostas órfãs nem ultrapassa o limite por um splice sem efeito.
   while(total()>MAX_CONTEXT_CHARS&&historyMessages.length){
+    const removed=historyMessages.shift();
     messages.splice(historyStart,1);
-    historyMessages.shift();
+    if(removed?.role==="user"&&historyMessages[0]?.role==="assistant"){
+      historyMessages.shift();
+      messages.splice(historyStart,1);
+    }
   }
   if(total()>MAX_CONTEXT_CHARS&&knowledge){
     const knowledgeIndex=messages.findIndex(item=>item.content.startsWith("TRECHOS RECUPERADOS DA BASE LOCAL BACH"));
-    if(knowledgeIndex>=0)messages[knowledgeIndex].content=messages[knowledgeIndex].content.slice(0,Math.max(320,1650-(total()-MAX_CONTEXT_CHARS)));
+    if(knowledgeIndex>=0){
+      const content=messages[knowledgeIndex].content;
+      const remainingLength=Math.max(0,content.length-(total()-MAX_CONTEXT_CHARS));
+      if(remainingLength>0)messages[knowledgeIndex].content=content.slice(0,remainingLength);
+      else messages.splice(knowledgeIndex,1);
+    }
   }
   return messages;
 }
