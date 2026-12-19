@@ -115,7 +115,7 @@ function cleanKnowledgeQuery(value){
 }
 function buildKnowledgeQuery(question,history=[]){
   const current=compact(question,700);
-  if(!shouldUseHistory(current,history)||!isFactualFollowup(current))return cleanKnowledgeQuery(current);
+  if(!shouldUseHistory(current,history)||!isFactualFollowup(current))return shouldRetrieveKnowledge(current)?cleanKnowledgeQuery(current):current;
   const previous=[...(Array.isArray(history)?history:[])].reverse()
     .find(item=>item?.type==="user"&&compact(item.text,700).toLowerCase()!==current.toLowerCase());
   const expanded=previous?.text
