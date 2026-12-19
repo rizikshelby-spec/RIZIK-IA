@@ -181,9 +181,10 @@ function plan(question,context={}){
  const entityLookup=hasNamedEntity&&/\b(quem|onde|quando|historia|origem|fundador|fundada|localizacao|localizado|municipio|cidade|empresa|marca|modelo|biografia)\b/.test(qn);
  const comparisonLookup=compare&&(hasNamedEntity||/\b(iphone|samsung|honda|yamaha|modelo|veiculo|preco|especificacao|lei|plano|servico)\b/.test(qn));
  const locationLookup=hasNamedEntity&&/\b(onde fica|localizacao|endereco|bairro|municipio|cidade|regiao|distancia)\b/.test(qn);
+ const followupFact=reference.resolved&&/\b(normal|verdade|verdadeiro|seguro|perigoso|serve|funciona|pode|custa|preco|vale|quanto|qual|quais|onde|quando|porque|por que|resultado|causa|efeito)\b/.test(qn);
  const facets=splitQuestion(raw);
  const immediateNeed=immediateCurrent||recentCurrent||volatileCurrent;
- const shouldResearch=explicit||current||primarySources||specificData||entityLookup||comparisonLookup||locationLookup;
+ const shouldResearch=explicit||current||primarySources||specificData||entityLookup||comparisonLookup||locationLookup||followupFact;
  const researchReason=explicit?"pedido_explicito":current?"informacao_temporal":primarySources?"fonte_primaria":specificData?"dado_especifico":entityLookup?"consulta_entidade":comparisonLookup?"comparacao_especifica":locationLookup?"consulta_local":null;
  const freshnessWindowDays=!current?0:(immediateCurrent?1:(recentCurrent?7:(volatileCurrent?30:((legal||technical)?180:365))));
  const complex=facets.length>1||parsed.fields.length>1||terms(query).length>=18||compare;
@@ -221,6 +222,7 @@ function plan(question,context={}){
   primarySources,
   specificData,
   hasNamedEntity,
+  followupFact,
   shouldResearch,
   researchReason,
   responseShape:responseShape(query),
