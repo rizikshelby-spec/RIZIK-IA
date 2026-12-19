@@ -3,13 +3,16 @@
 from __future__ import annotations
 import argparse, hashlib, json, sys
 from pathlib import Path
+
+ROOT=Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+ sys.path.insert(0,str(ROOT))
+
 import numpy as np
 import torch
 import onnxruntime as ort
 from motor_generativo import BACHGPT
 from tokenizador_bpe import ByteBPETokenizer
-
-ROOT=Path(__file__).resolve().parents[1]
 CASES=[
  ("pt-core-01","Explique em português brasileiro, em poucas frases, a diferença entre memória RAM e armazenamento SSD."),
  ("pt-core-02","Uma compra custa R$ 80 e recebe desconto de 15%. Qual é o preço final? Mostre a conta."),
