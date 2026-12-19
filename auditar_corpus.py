@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse, hashlib, json, unicodedata
 from collections import Counter
 from pathlib import Path
-from validar_corpus import validate_text_corpus, validate_conversation_corpus
+from validar_corpus import validate_text_corpus, audit_conversation_corpus
 
 def norm(text):
     return " ".join(unicodedata.normalize("NFKC",text).casefold().split())
@@ -39,17 +39,22 @@ def audit_text(data_dir,manifest_path):
             "status":"review_required" if duplicate_docs or duplicate_substantive or warnings else "clean"}
 
 def audit_conversations(data_path,manifest_path):
-    validate_conversation_corpus(data_path,manifest_path)
+    # Auditoria de qualidade não pode exigir aprovação: deve conseguir relatar
+    # duplicatas e lacunas em material que continua bloqueado para treinamento.
+    gate=audit_conversation_corpus(data_path,manifest_path)
     rows=[json.loads(line) for line in Path(data_path).read_text(encoding="utf-8").splitlines() if line.strip()]
     pairs=Counter((norm(r["user"]),norm(r["assistant"])) for r in rows)
     questions=Counter(norm(r["user"]) for r in rows)
     sources=Counter(r["source_id"] for r in rows)
+    duplicates=sum(n-1 for n in pairs.values() if n>1)
     return {"kind":"conversation","conversations":len(rows),"sources":dict(sources),
-            "unique_questions":len(questions),"duplicate_pairs":sum(n-1 for n in pairs.values() if n>1),
+            "unique_questions":len(questions),"duplicate_pairs":duplicates,
             "questions_with_multiple_answers":sum(1 for q,n in questions.items() if n>1),
             "average_user_characters":round(sum(len(r["user"]) for r in rows)/len(rows),2),
             "average_assistant_characters":round(sum(len(r["assistant"]) for r in rows)/len(rows),2),
-            "status":"review_required" if any(n>1 for n in pairs.values()) else "clean"}
+            "training_authorized":gate["training_authorized"],
+            "training_blockers":gate["training_blockers"],
+            "status":"review_required" if duplicates or not gate["training_authorized"] else "clean"}
 
 def main():
     ap=argparse.ArgumentParser()
