@@ -205,8 +205,8 @@ assert.equal(BACHQwen3.shouldUseHistory("Por que o céu é azul?", [{type:"user"
   assert.ok(route.includes("history,") && route.includes("memory: BACHMemory.buildContext"), "histórico e memória locais devem ser encaminhados");
   assert.match(route,/RaciocinioIA\.resolverCalculoDireto\?\.\(texto\)/,"o resolvedor contextual legado permanece como fallback");
 
-  const withKnowledge = await BACHQwen3.respond("Explique o material do índice local.", {
-    knowledgeHits: [{score:0.92,text:"A fotossíntese converte energia luminosa em energia química.",source:{title:"Biologia básica",author:"Equipe editorial",license:"CC BY",path:"biologia/fotossintese.md",url:"https://example.org/biologia"}}],
+  const withKnowledge = await BACHQwen3.respond("Explique a fotossíntese das plantas.", {
+    knowledgeHits: [{score:0.92,lexicalScore:0.48,text:"A fotossíntese das plantas converte energia luminosa em energia química.",source:{title:"Biologia básica",author:"Equipe editorial",license:"CC BY",path:"biologia/fotossintese.md",url:"https://example.org/biologia"}}],
     maxNewTokens:96
   });
   assert.equal(withKnowledge?.knowledgeUsed,true);
@@ -216,6 +216,12 @@ assert.equal(BACHQwen3.shouldUseHistory("Por que o céu é azul?", [{type:"user"
   const knowledgePayload = JSON.parse(knowledgeCall.options.body);
   assert.ok(knowledgePayload.messages.some(m => m.content.includes("TRECHOS RECUPERADOS DA BASE LOCAL BACH") && m.content.includes("fotossíntese")));
   assert.match(withKnowledge.text,/biologia\/fotossintese\.md/);
+  const directNoise = await BACHQwen3.respond("Explique a fotossíntese das plantas.", {
+    knowledgeHits: [{score:0.99,lexicalScore:0.50,text:"Ubirajara narra a jornada de um guerreiro e sua tribo.",source:{title:"Ubirajara",path:"ubirajara.txt"}}],
+    maxNewTokens:96
+  });
+  assert.equal(directNoise?.knowledgeUsed,false,
+    "trecho pré-fornecido sem correspondência com a pergunta também deve ser descartado");
 
   const strictEvidence = BACHQwen3.formatKnowledge([
     {score:0.91,lexicalScore:0.42,text:"O Tratado das Cores explica a relação entre cores e luz.",source:{title:"Tratado das Cores",path:"tratado-das-cores.txt"}},
