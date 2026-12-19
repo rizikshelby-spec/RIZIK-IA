@@ -209,7 +209,6 @@ function analyzeCode(text) {
 
 function lerTexto(text,meta={}) {
   const sample=String(text||"").slice(0,400000);
-  if(sample.startsWith("🐙 **Repositório GitHub:"))return sample;
   const info=meta&&typeof meta==="object"?meta:{};
   const sourceLine=info.sourceUrl?"\n**Origem:** "+info.sourceUrl:"";
   const methodLine=info.method?"\n**Método de leitura:** "+info.method:"";
@@ -1022,23 +1021,46 @@ async function lerLink(url) {
       const items=Array.isArray(tree)?tree:[];
       const files=items.filter(x=>x.type==="file");
       const listing=items.slice(0,50).map(x=>(x.type==="dir"?"📁 ":"📄 ")+x.name).join("\n");
+      const readmeEntry=files.find(x=>/^readme(?:\.(?:md|rst|txt))?$/i.test(x.name||""));
+      const packageEntry=files.find(x=>x.name==="package.json");
+      const readEntries=[readmeEntry,packageEntry].filter(Boolean).filter(x=>Number(x.size||0)<=350000);
+      const readContents=await Promise.all(readEntries.map(async entry=>{
+        try{
+          const api=await get("https://api.github.com/repos/"+ownerRepo+"/contents/"+encodeURIComponent(entry.name)+"?ref="+encodeURIComponent(branchReal),9000,true);
+          const value=api?.encoding==="base64"?decodeBase64Utf8(api.content):"";
+          return value?{name:entry.name,text:value}:null;
+        }catch{return null;}
+      }));
+      const readFiles=readContents.filter(Boolean);
+      const readmeContent=readFiles.find(x=>/^readme/i.test(x.name))?.text||"";
+      const packageContent=readFiles.find(x=>x.name==="package.json")?.text||"";
+      const readmeTruncated=readmeContent.length>30000;
+      const readmePart=readmeContent?readmeContent.slice(0,30000):"";
+      const packagePart=packageContent?packageContent.slice(0,10000):"";
       try{
         sessionStorage.setItem(K_GH_SEARCH,JSON.stringify({
           repos:[{full_name:ownerRepo,html_url:"https://github.com/"+ownerRepo,default_branch:branchReal}],
           topRepo:ownerRepo,topBranch:branchReal,topFiles:files
         }));
       }catch{}
-      const textRepo=
+      let textRepo=
         "🐙 **Repositório GitHub: "+ownerRepo+"**"+(info?.language?" ("+info.language+")":"")+"\n"+
         (info?.description?"📝 "+info.description+"\n":"")+
         "⭐ "+(info?.stargazers_count??0)+" estrelas • Branch: "+branchReal+" • Itens nesta pasta: **"+items.length+"**\n\n"+
-        "**Arquivos e pastas listados pela API:**\n"+(listing||"Nenhum item encontrado.")+
-        (files.length?"\n\n💡 Para ler o conteúdo de um arquivo, envie o link direto do arquivo GitHub.":"");
+        "**Arquivos e pastas listados pela API:**\n"+(listing||"Nenhum item encontrado.");
+      if(readmePart)textRepo+="\n\n**README (conteúdo lido pela API):**\n"+readmePart+(readmeTruncated?"\n\n[README truncado pelo limite de leitura.]":"");
+      if(packagePart)textRepo+="\n\n**Manifesto package.json (conteúdo lido pela API):**\n"+packagePart+(packageContent.length>10000?"\n[Manifesto truncado.]":"");
+      if(!readFiles.length)textRepo+="\n\n⚠️ Consegui listar os arquivos, mas não consegui ler README.md nem package.json.";
+      if(files.length)textRepo+="\n\n💡 A listagem não significa que todos os arquivos foram lidos; envie o link direto de outro arquivo para analisá-lo.";
+      const extractedLength=readFiles.reduce((sum,x)=>sum+x.text.length,0);
       return {
         texto:textRepo,nome:ownerRepo.replace("/","-"),url:entradaSegura,
         meta:{title:ownerRepo,sourceUrl:entradaSegura,method:"github_repository_api",
-          status:"metadata_only",fetchedAt,itemCount:items.length,filesListed:files.length,
-          note:"A API listou o repositório; os arquivos individuais ainda não foram lidos."}
+          status:readFiles.length?"read":"metadata_only",evidenceContributed:readFiles.length>0,
+          fetchedAt,characters:extractedLength,wordCount:readFiles.map(x=>x.text).join(" ").split(/\s+/).filter(Boolean).length,
+          truncated:readmeTruncated||packageContent.length>10000,itemCount:items.length,filesListed:files.length,
+          filesRead:readFiles.map(x=>x.name),
+          note:readFiles.length?"README e manifesto package.json foram lidos quando presentes; o restante da listagem não foi aberto.":"A API apenas listou o repositório; os conteúdos ainda não foram lidos."}
       };
     }
     throw new Error("repositorio-ou-pasta-nao-encontrado");
