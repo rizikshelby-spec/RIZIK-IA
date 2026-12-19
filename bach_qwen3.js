@@ -45,7 +45,7 @@ async function waitUntilReady(timeoutMs = 90000) {
 function shouldRetrieveKnowledge(question){
   const q=compact(question,700).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
   if(q.length<9)return false;
-  if(/^(oi|ola|opa|e ai|bom dia|boa tarde|boa noite|como vai|como voce esta|tudo bem|valeu|obrigado|obrigada|tchau)[!.?\s]*$/.test(q))return false;
+  if(/^(oi|ola|opa|e ai|bom dia|boa tarde|boa noite|como vai|como esta|como voce esta|tudo bem|valeu|obrigado|obrigada|tchau)[!.?\s]*$/.test(q))return false;
   return /^(?:o que|quem|qual|quais|quanto|quantos|quantas|como|por que|porque|quando|onde|me explica|explique|explica|fale sobre|fala sobre|me fala sobre|me explique|me diga|quero saber|quero entender|defina|define|significa|compare|compara|resuma|resume|calcule|calcula|qual a diferenca|como funciona|me ensine|ensine|me ajude a entender|me ajuda a entender)\b/.test(q)
     || /\b(?:historia de|origem de|formula de|significado de|funcionamento de|conceito de|documentacao|manual|erro de codigo|como corrigir|como configurar|como instalar)\b/.test(q);
 }
