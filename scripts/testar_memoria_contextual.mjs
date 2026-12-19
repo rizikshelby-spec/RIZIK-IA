@@ -17,6 +17,12 @@ assert.doesNotMatch(ctx,/diagnóstico|medicamento|sk-123456/);
 
 const independent=BACHMemory.buildContext("Explique a fotossíntese em palavras simples.",brain,{storage});
 assert.doesNotMatch(independent,/Rizik|Roblox|BACH AI|Honda|projeto BACH/i,"pergunta completa e independente não deve herdar perfil nem conversa anterior");
+const independentWhy=BACHMemory.buildContext("Por que o céu é azul?",brain,{storage});
+assert.doesNotMatch(independentWhy,/Projeto BACH|continuidade recente/i);
+const independentHow=BACHMemory.buildContext("Como funciona a fotossíntese?",brain,{storage});
+assert.doesNotMatch(independentHow,/Projeto BACH|continuidade recente/i);
+const shortWhy=BACHMemory.buildContext("Por quê?",brain,{storage});
+assert.match(shortWhy,/Continuidade recente da conversa/i);
 const personal=BACHMemory.buildContext("O que você lembra sobre mim e meus projetos?",brain,{storage});
 assert.match(personal,/Rizik/,"pergunta pessoal pode recuperar nome");
 assert.match(personal,/Roblox/,"pergunta pessoal pode recuperar preferências");
