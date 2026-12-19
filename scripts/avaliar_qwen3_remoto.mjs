@@ -101,12 +101,25 @@ async function inferOne(fetchImpl, baseUrl, origin, test, messages, options, req
       }
       const rawAnswer=String(body?.choices?.[0]?.message?.content||"").trim();
       const finishReason=body?.choices?.[0]?.finish_reason||null;
-      const truncatedCode=BACHQwen3.isCodeGenerationRequest(test.prompt)&&finishReason==="length";
+      const codeRequest=BACHQwen3.isCodeGenerationRequest(test.prompt);
+      const truncatedCode=codeRequest&&(
+        finishReason==="length"||
+        (rawAnswer.includes("```")&&(rawAnswer.split("```").length-1)%2!==0)
+      );
+      const repairedCode=codeRequest&&!truncatedCode
+        ?BACHQwen3.repairCodeContract(test.prompt,rawAnswer)
+        :rawAnswer;
+      const codeContractValidation=codeRequest&&!truncatedCode
+        ?BACHQwen3.validateCodeContract(test.prompt,repairedCode)
+        :null;
+      const failedCodeContract=!!codeContractValidation&&!codeContractValidation.valid;
       return {
         id: test.id,
-        answer: truncatedCode ? "" : rawAnswer,
+        answer: truncatedCode||failedCodeContract ? "" : repairedCode,
         raw_answer: rawAnswer,
         truncated: truncatedCode,
+        code_contract_failed: failedCodeContract,
+        code_contract_validation: codeContractValidation,
         latency_ms: Date.now() - started,
         finish_reason: finishReason,
         usage: body?.usage || null,
@@ -190,6 +203,8 @@ export async function runQwen3Baseline({
       raw_answer: response?.raw_answer || "",
       local_tool: response?.local_tool || null,
       truncated: response?.truncated || false,
+      code_contract_failed: response?.code_contract_failed || false,
+      code_contract_validation: response?.code_contract_validation || null,
       evidence_validation: response?.evidence_validation || null,
       latency_ms: response?.latency_ms ?? null,
       finish_reason: response?.finish_reason || null
