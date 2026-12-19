@@ -6,6 +6,7 @@ import { RedeNeural, INTENCOES } from "./rede_neural.js?v=78";
 import { RizikBrain } from "./brain.js?v=78";
 import { Fatos } from "./fatos.js?v=78";
 import { SaberesPro } from "./saberes_pro.js?v=78";
+import { AgenteCognitivo } from "./agente_cognitivo.js?v=4";
 
 const K_CLOUD = "bach_cloud_url_v1";
 const DEFAULT_CLOUD_URL = "";
@@ -199,9 +200,11 @@ function decidir(texto, ctx = {}) {
         texto: "Converso mantendo contexto, busco no YouTube, GitHub e músicas livres, crio apps (`/app`), executo JS (`/executar`), reviso textos/códigos (`/revisar`), traduzo idiomas, analiso fotos/vídeos e pesquiso na web. Digite `/ajuda` para ver tudo."
       };
 
-    case "pesquisa":
-      if (palavras.length >= 2 && parecePedidoInformacional(raw, tn)) return { intent, confidence: conf, pesquisar: raw };
-      return null;
+    case "pesquisa": {
+      const researchPlan = AgenteCognitivo.plan(raw, { history: Array.isArray(ctx.history) ? ctx.history : [] });
+      if (!researchPlan.shouldResearch) return null;
+      return { intent, confidence: conf, pesquisar: researchPlan.query, researchPlan };
+    }
 
     case "criar_app":
       if (!/\b(app|aplicativo|painel|site|tela|jogo|calculadora|pomodoro|cobrinha)\b/.test(tn) ||

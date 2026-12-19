@@ -9,12 +9,14 @@ const history = [
 
 const follow = AgenteCognitivo.plan("E o preço?", { history });
 assert.equal(follow.referenceResolved, true, "pergunta curta deve recuperar o assunto recente");
-assert.match(follow.query, /contexto recente/i);
+assert.match(follow.query, /honda|fazer/i, "consulta de continuação deve manter o tema anterior de forma objetiva");
+assert.doesNotMatch(follow.query, /contexto recente/i, "marcador interno de contexto não deve ir para a consulta");
 assert.match(follow.query, /honda|fazer/i);
 
 const newQuestion = AgenteCognitivo.plan("Qual é a capital do Chile?", { history });
 assert.equal(newQuestion.referenceResolved, false, "pergunta factual nova não pode herdar o tópico anterior");
-assert.equal(newQuestion.query, "Qual é a capital do Chile?");
+assert.doesNotMatch(newQuestion.query, /honda|fazer|contexto recente/i, "pergunta nova não pode herdar o tópico anterior");
+assert.equal(newQuestion.shouldResearch, true, "consulta factual sobre capital de um país deve acionar pesquisa automaticamente");
 
 const pronounFollow = AgenteCognitivo.resolveReference("Isso também serve para estrada?", history);
 assert.equal(pronounFollow.resolved, true);
@@ -117,5 +119,81 @@ const threePages = AgenteCognitivo.assess({
 });
 assert.equal(threePages.confidence, "alta");
 assert.equal(threePages.domainCount, 3);
+
+
+
+const independentContext = [
+  { type: "user", text: "Estou criando um projeto de IA chamado BACH AI." },
+  { type: "bot", text: "Entendi, BACH AI é seu projeto." }
+];
+const embeddedIsso = AgenteCognitivo.resolveReference(
+  "Pesquise os dados do município de Barretos e, se não conseguir acessar alguma informação, informe isso claramente.",
+  independentContext
+);
+assert.equal(embeddedIsso.resolved, false, "a palavra isso dentro de uma instrução não pode sequestrar uma pergunta independente");
+
+const saveIsso = AgenteCognitivo.resolveReference(
+  "Quero que você guarde isso como informação importante.",
+  independentContext
+);
+assert.equal(saveIsso.resolved, false, "isso no meio/fim de uma frase não deve ativar contexto");
+
+const standalonePrice = AgenteCognitivo.resolveReference(
+  "E o preço do iPhone 14?",
+  history
+);
+assert.equal(standalonePrice.resolved, false, "uma entidade nova explícita deve impedir herança de contexto anterior");
+
+const barretosPrompt = "Pesquise no site oficial do IBGE os dados do município de Barretos, São Paulo. Quero população do Censo 2022, área territorial e localização regional. Apresente os links oficiais e os dados encontrados. Se não conseguir acessar alguma informação, informe isso claramente.";
+const barretosPlan = AgenteCognitivo.plan(barretosPrompt, { history: independentContext });
+assert.equal(barretosPlan.referenceResolved, false, "consulta completa não deve herdar assunto antigo");
+assert.equal(barretosPlan.shouldResearch, true, "dados municipais e fonte oficial devem acionar pesquisa automaticamente");
+assert.match(barretosPlan.query, /Barretos/i);
+assert.match(barretosPlan.query, /popula[cç][aã]o/i);
+assert.doesNotMatch(barretosPlan.query, /apresente|informe isso claramente|se nao conseguir/i, "instruções de resposta não podem contaminar a consulta");
+assert.equal(barretosPlan.searchQueries.length, 4, "os três indicadores devem gerar consultas específicas mais uma consulta de cruzamento");
+assert.ok(barretosPlan.searchQueries.some(q => /popula[cç][aã]o.*Censo 2022.*site:ibge.gov.br/i.test(q)));
+assert.ok(barretosPlan.searchQueries.some(q => /[áa]rea territorial.*site:ibge.gov.br/i.test(q)));
+assert.ok(barretosPlan.searchQueries.some(q => /regi[aã]o geogr[aá]fica.*site:ibge.gov.br/i.test(q)));
+
+
+const inlineInstructions = AgenteCognitivo.extractResearchTopic(
+  "Quero a população de Barretos e apresente os links oficiais."
+);
+assert.doesNotMatch(inlineInstructions.query,/apresente|links oficiais/i,"instruções no fim da mesma frase não contaminam a consulta");
+
+const capitalPlan = AgenteCognitivo.plan("Qual é a capital do Chile?");
+assert.equal(capitalPlan.shouldResearch,true,"pergunta factual sobre dado de uma entidade deve pesquisar automaticamente");
+
+const skyPlan = AgenteCognitivo.plan("Explique por que o céu é azul usando palavras simples e um exemplo cotidiano.");
+assert.equal(skyPlan.shouldResearch, false, "explicação científica geral e estável deve ir para a conversa, sem pesquisa obrigatória");
+assert.equal(skyPlan.retrieval, "memory-first");
+
+const greetingPlan = AgenteCognitivo.plan("Como você está?");
+assert.equal(greetingPlan.shouldResearch, false, "conversa casual não deve acionar a internet");
+
+const currentPlan = AgenteCognitivo.plan("O que aconteceu hoje na política do Brasil?");
+assert.equal(currentPlan.shouldResearch, true, "assunto temporal deve acionar pesquisa sem comando explícito");
+
+const populationPlan = AgenteCognitivo.plan("Qual é a população de Barretos?");
+assert.equal(populationPlan.shouldResearch, true, "pergunta de dado estatístico municipal deve pesquisar automaticamente");
+
+const reasoningPlan = AgenteCognitivo.plan("Compare as frações 1/2 e 2/3 e explique o raciocínio.");
+assert.equal(reasoningPlan.shouldResearch, false, "comparação matemática não precisa de pesquisa externa");
+
+const followPrice = AgenteCognitivo.plan("E o preço?", { history });
+assert.equal(followPrice.referenceResolved, true);
+assert.equal(followPrice.shouldResearch, true);
+assert.match(followPrice.query, /honda|fazer/i);
+
+const factualFollowup = AgenteCognitivo.plan("Isso é normal?", { history: [
+  { type: "user", text: "Meu iPhone 13 está descarregando a bateria muito rápido?" },
+  { type: "bot", text: "Pode ser desgaste da bateria, atividade em segundo plano ou sinal fraco." }
+] });
+assert.equal(factualFollowup.referenceResolved, true);
+assert.equal(factualFollowup.followupFact, true, "pergunta factual ancorada em contexto recente deve ser reconhecida como continuação");
+assert.equal(factualFollowup.shouldResearch, true, "continuação factual deve verificar a informação");
+assert.equal(factualFollowup.retrieval, "web+memory");
+
 
 console.log("OK: resolução contextual, perguntas novas, decomposição, intenção de pesquisa e confiança baseada em páginas lidas.");

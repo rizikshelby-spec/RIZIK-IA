@@ -22,4 +22,9 @@ assert.match(genericGreetingReply, /Olá! Estou aqui/, "Uma saudação deve rece
 const explicitComplaint = Prog.desconhecido("BACH, você não entendeu o que eu perguntei", {});
 assert.ok(/Você tem razão/.test(explicitComplaint), "Uma reclamação explícita sobre compreensão deve acionar a recuperação.");
 
+
+const listaTemas = SabedoriaUniversal.detectarListaTemas("carros, motos e aviões");
+assert.ok(listaTemas?.texto);
+assert.match(listaTemas.texto, /vários assuntos juntos/i);
+
 console.log("SabedoriaUniversal: saudações simples e listas explícitas aprovadas.");

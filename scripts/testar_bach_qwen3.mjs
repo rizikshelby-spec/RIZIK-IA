@@ -63,8 +63,10 @@ try {
 
   const route = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const primary = route.lastIndexOf("BACHQwen3.respond(texto");
+  const conversationFallback = route.indexOf("CerebroAvancado.responder(texto");
   const ownModel = route.lastIndexOf("BACHCognition.respond(texto");
-  assert.ok(primary >= 0 && ownModel > primary, "Qwen3 deve ser tentado antes do modelo próprio");
+  assert.ok(primary >= 0 && conversationFallback > primary, "Qwen3 deve receber primeiro a conversa normal após a triagem de pesquisa");
+  assert.ok(ownModel > primary, "Qwen3 deve ser tentado antes do modelo próprio");
   assert.ok(route.includes("if (respostaQwen?.text)"), "resposta Qwen3 deve encerrar o fluxo principal");
   assert.ok(route.includes("catch (erroQwen)"), "falha Qwen3 deve ser capturada e permitir fallback");
   assert.ok(route.includes("history,") && route.includes("memory: BACHMemory.buildContext"), "histórico e memória locais devem ser encaminhados");

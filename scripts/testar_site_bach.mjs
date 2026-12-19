@@ -36,6 +36,40 @@ try {
   await context.grantPermissions(["microphone"], { origin: new URL(SITE).origin });
   const page = await context.newPage();
 
+  // A prévia local não possui a origem CORS autorizada do site publicado.
+  // Nela, simulamos o gateway para testar o adaptador e o roteamento; no GitHub Pages
+  // a chamada permanece real e valida CORS + inferência do serviço Qwen3.
+  const previewOrigin = new URL(SITE).origin;
+  if (previewOrigin !== "https://rizikshelby-spec.github.io") {
+    await page.addInitScript(() => {
+      globalThis.BACH_QWEN3_CONFIG = {
+        ...(globalThis.BACH_QWEN3_CONFIG || {}),
+        apiBaseUrl: "https://harunexa-qwen3-rizik.onrender.com",
+        allowTestOrigin: true
+      };
+    });
+    await page.route("https://harunexa-qwen3-rizik.onrender.com/**", async route => {
+      const url = route.request().url();
+      if (url.endsWith("/health")) {
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({ ready: true, provider: "qwen3", generation_enabled: true })
+        });
+      }
+      if (url.endsWith("/v1/chat/completions")) {
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            choices: [{ message: { content: "Olá! Estou aqui para ajudar. Pode me dizer o que precisa." } }]
+          })
+        });
+      }
+      return route.continue();
+    });
+  }
+
   page.on("pageerror", error => pageErrors.push(error.message));
   page.on("console", message => {
     if (message.type() === "error") consoleErrors.push(message.text());
@@ -131,8 +165,19 @@ try {
     }
   }
 
-  // Chamada direta do adaptador na origem pública da BACH: testa CORS e inferência real do Qwen3.
-  let qwenInference = { status: "not_run" };
+  // A prévia local usa gateway simulado; depois da publicação, esta mesma chamada
+  // sai da origem pública autorizada e valida CORS + inferência real do Qwen3.
+  const qwenTestMode = previewOrigin === "https://rizikshelby-spec.github.io" ? "live" : "preview_mock";
+  if (qwenTestMode === "preview_mock") {
+    await page.evaluate(() => {
+      globalThis.BACH_QWEN3_CONFIG = {
+        ...(globalThis.BACH_QWEN3_CONFIG || {}),
+        apiBaseUrl: "https://harunexa-qwen3-rizik.onrender.com",
+        allowTestOrigin: true
+      };
+    });
+  }
+  let qwenInference = { status: "not_run", mode: qwenTestMode };
   try {
     qwenInference = await page.evaluate(async () => {
       const started = performance.now();
@@ -150,6 +195,7 @@ try {
       );
       return {
         status: result?.text ? "inference_completed" : "no_response",
+      mode: location.origin === "https://rizikshelby-spec.github.io" ? "live" : "preview_mock",
         origin: result?.origin || null,
         answer: String(result?.text || "").slice(0, 500),
         durationMs: Math.round(performance.now() - started)
@@ -178,6 +224,9 @@ try {
   await botMessage.waitFor({ state: "visible", timeout: 45000 });
   const answer = await aguardarTextoEstavel(botMessage);
   const bachReplyCore = answer.split("\n\nFontes consultadas")[0].trim();
+  if (new URL(SITE).origin !== "https://rizikshelby-spec.github.io" && !answer.includes("Olá! Estou aqui para ajudar.")) {
+    failures.push("Na prévia, a conversa comum não chegou ao Qwen3 primário simulado.");
+  }
   if (!answer) failures.push("A BACH criou uma resposta vazia.");
   if (bachReplyCore.length < 20) failures.push("O motor conversacional retornou menos de 20 caracteres antes das fontes; provável corte prematuro da geração.");
   if (/vários assuntos/i.test(answer)) failures.push("Uma saudação simples foi classificada incorretamente como lista de assuntos.");
