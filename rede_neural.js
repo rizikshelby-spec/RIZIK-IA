@@ -276,11 +276,8 @@ function comando(raw) {
       "• Acurácia de teste independente: **" + (Number.isFinite(net.testAcc) ? (net.testAcc * 100).toFixed(1) + "%" : "não disponível") + "**\n" +
       "• Macro-F1 de teste: **" + (Number.isFinite(net.testMacroF1) ? net.testMacroF1.toFixed(3) : "não disponível") + "**\n" +
       "• Exemplos de teste: **" + (net.testSamples || 0) + "**\n" +
-      "• Exemplos aprendidos na sessão: **" + (net.extraSamples?.length || 0) + "**
-" +
-      "• Sugestões aguardando revisão: **" + revisarAprendizado().length + "**
-
-" +
+      "• Exemplos aprendidos na sessão: **" + (net.extraSamples?.length || 0) + "**\\n" +
+      "• Sugestões aguardando revisão: **" + revisarAprendizado().length + "**\\n\\n" +
       "Comandos:\n• `/neural testar sua frase aqui`\n• `/neural revisar` • `/neural aprovar ID` • `/neural rejeitar ID`\n• `/neural treinar` • `/neural ensinar frase => intencao`";
   }
 
