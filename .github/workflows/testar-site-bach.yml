@@ -90,7 +90,7 @@ jobs:
           done
           cat /tmp/bach-preview.log
           exit 1
-      - name: Testar interface, áudio e visão com inferência ONNX real
+      - name: Testar interface e visão com inferência ONNX local
         env:
           BACH_TEST_URL: http://127.0.0.1:4173/
         run: node scripts/testar_site_bach.mjs
