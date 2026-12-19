@@ -18,7 +18,7 @@ function evidenceContext(evidence) {
   ).join("\n\n");
 }
 
-export function buildBaselineMessages(test) {
+export function buildBaselineMessages(test, extraOptions = {}) {
   if (!test || typeof test.prompt !== "string" || !test.prompt.trim()) {
     throw new TypeError("Caso de benchmark sem prompt válido.");
   }
@@ -26,7 +26,8 @@ export function buildBaselineMessages(test) {
     history: Array.isArray(test.history) ? test.history : [],
     knowledgeContext: evidenceContext(test.evidence),
     reasoningMode: test.requires_reasoning === true ? true : undefined,
-    reasoningPlan: test.reasoning_plan || null
+    reasoningPlan: test.reasoning_plan || null,
+    correctionHint: extraOptions.correctionHint || null
   });
 }
 
