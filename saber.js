@@ -32,24 +32,69 @@ const INTENCAO_STOP = new Set((
 const norm = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const normPlano = t => norm(t).replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
 
+function ipv4NaoPublico(host) {
+  const m=String(host||"").match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if(!m)return false;
+  const [a,b,c,d]=m.slice(1).map(Number);
+  if([a,b,c,d].some(n=>n<0||n>255))return true;
+  return a===0 || a===10 || a===127 || a>=224 ||
+    (a===100&&b>=64&&b<=127) ||
+    (a===169&&b===254) ||
+    (a===172&&b>=16&&b<=31) ||
+    (a===192&&b===168) ||
+    (a===192&&b===0&&(c===0||c===2)) ||
+    (a===192&&b===88&&c===99) ||
+    (a===198&&(b===18||b===19||(b===51&&c===100))) ||
+    (a===203&&b===0&&c===113) ||
+    (a===255&&b===255&&c===255&&d===255);
+}
+
+function ipv6NaoPublico(host) {
+  const h=String(host||"").toLowerCase().replace(/^\[|\]$/g,"").split("%")[0];
+  if(!h.includes(":"))return false;
+  if(h==="::"||h==="::1"||h.startsWith("fc")||h.startsWith("fd")||
+     /^fe[89ab]/.test(h)||h.startsWith("ff")||h.startsWith("2001:db8:"))return true;
+  const mapped=h.match(/::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/);
+  if(mapped)return ipv4NaoPublico(mapped[1]);
+  try{
+    const halves=h.split("::");
+    if(halves.length>2)return true;
+    const left=halves[0]?halves[0].split(":"):[];
+    const right=halves.length===2&&halves[1]?halves[1].split(":"):[];
+    const missing=8-left.length-right.length;
+    if(missing<0||(halves.length===1&&missing!==0))return true;
+    const groups=[...left,...Array(missing).fill("0"),...right].map(x=>parseInt(x||"0",16));
+    if(groups.length!==8||groups.some(x=>!Number.isInteger(x)||x<0||x>65535))return true;
+    // IPv4-mapped IPv6 addresses inherit the IPv4 restrictions.
+    if(groups.slice(0,5).every(x=>x===0)&&groups[5]===0xffff){
+      const a=groups[6]>>8,b=groups[6]&255,c=groups[7]>>8,d=groups[7]&255;
+      return ipv4NaoPublico([a,b,c,d].join("."));
+    }
+    return false;
+  }catch{return true;}
+}
+
 function hostPrivadoOuLocal(hostname) {
-  const h = String(hostname || "").toLowerCase().replace(/^\[|\]$/g, "");
-  if (!h || h === "localhost" || h === "::1" || h.endsWith(".local") || h.endsWith(".internal")) return true;
-  if (/^(?:127\.|10\.|0\.|169\.254\.|192\.168\.)/.test(h)) return true;
-  const m172 = h.match(/^172\.(\d{1,3})\./);
-  if (m172 && Number(m172[1]) >= 16 && Number(m172[1]) <= 31) return true;
+  const h=String(hostname||"").toLowerCase().replace(/^\[|\]$/g,"").replace(/\.$/,"");
+  if(!h||h==="localhost"||h.endsWith(".localhost")||h.endsWith(".local")||
+     h.endsWith(".internal")||h.endsWith(".test")||h.endsWith(".invalid")||
+     h.endsWith(".example")||h.endsWith(".home.arpa"))return true;
+  if(ipv4NaoPublico(h)||ipv6NaoPublico(h))return true;
+  // Hosts sem domínio público ou com sintaxe inválida não são destinos web confiáveis.
+  if(!h.includes(".")&&!h.includes(":"))return true;
   return false;
 }
 
 function urlPublicaSegura(url) {
   try {
-    let raw = String(url || "").trim();
-    if (raw.startsWith("//")) raw = "https:" + raw;
-    const u = new URL(raw);
-    if (u.protocol !== "https:" && u.protocol !== "http:") return null;
-    if (hostPrivadoOuLocal(u.hostname)) return null;
+    let raw=String(url||"").trim();
+    if(raw.startsWith("//"))raw="https:"+raw;
+    const u=new URL(raw);
+    if(u.protocol!=="https:"&&u.protocol!=="http:")return null;
+    if(u.username||u.password||hostPrivadoOuLocal(u.hostname))return null;
+    if(!u.hostname||u.hostname.length>253)return null;
     return u.href;
-  } catch { return null; }
+  }catch{return null;}
 }
 
 function expandirGirias(t) {
@@ -258,13 +303,41 @@ function guiaJogoCelular(qn) {
 /* ---------- Pesquisa profunda multi-motores ---------- */
 
 async function get(url, ms = 14000, json = false) {
-  const c = new AbortController();
-  const t = setTimeout(() => c.abort(), ms);
-  try {
-    const r = await fetch(url, { signal: c.signal });
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    return json ? await r.json() : await r.text();
-  } finally { clearTimeout(t); }
+  const c=new AbortController();
+  const t=setTimeout(()=>c.abort(),ms);
+  try{
+    const r=await fetch(url,{signal:c.signal,credentials:"omit",referrerPolicy:"no-referrer"});
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    return json?await r.json():await r.text();
+  }finally{clearTimeout(t);}
+}
+
+// Leitor de páginas com limites de tamanho, MIME e tempo. Evita tratar binários
+// ou páginas vazias como se fossem conteúdo analisado.
+async function getTextSeguro(url,ms=15000,maxBytes=600000){
+  const c=new AbortController(),timer=setTimeout(()=>c.abort(),ms);
+  try{
+    const response=await fetch(url,{
+      signal:c.signal,
+      credentials:"omit",
+      referrerPolicy:"no-referrer",
+      headers:{Accept:"text/plain,text/markdown,text/html,application/json;q=0.9,*/*;q=0.1"}
+    });
+    if(!response.ok)throw new Error("HTTP "+response.status);
+    const type=String(response.headers.get("content-type")||"").toLowerCase();
+    if(/^(?:image\/|audio\/|video\/)|application\/(?:zip|x-zip|octet-stream|x-executable|x-rar|x-7z)/.test(type)){
+      throw new Error("conteudo-binario");
+    }
+    const declared=Number(response.headers.get("content-length")||0);
+    if(declared>maxBytes)throw new Error("pagina-excede-limite");
+    const text=await response.text();
+    const bytes=new TextEncoder().encode(text).length;
+    if(bytes>maxBytes)throw new Error("pagina-excede-limite");
+    if(!text.trim())throw new Error("pagina-vazia");
+    const replacement=(text.match(/\uFFFD/g)||[]).length;
+    if(replacement>Math.max(8,Math.floor(text.length*0.015)))throw new Error("texto-com-codificacao-invalida");
+    return {text,contentType:type||"desconhecido",bytes,status:response.status};
+  }finally{clearTimeout(timer);}
 }
 
 const radical = w => {
