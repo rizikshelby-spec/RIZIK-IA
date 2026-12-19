@@ -46,7 +46,7 @@ assert.match(calendar.texto,/quinta-feira: dia 3/);
 assert.match(calendar.texto,/Resultado: termina na quinta-feira/);
 
 const excludedWeekend=RaciocinioIA.resolverDiasUteisDireto(
- "Uma tarefa leva dois dias de trabalho, começa na sexta-feira e sábado e domingo não são dias úteis. Quando termina?"
+ "Uma tarefa leva dois dias de trabalho, começa na sexta-feira e sábado e domingo não são dias de trabalho. Quando termina?"
 );
 assert.equal(excludedWeekend?.value,"segunda-feira",
  "o resolvedor deve pular exatamente os dias explicitamente excluídos");
