@@ -1299,6 +1299,12 @@ function escolher(c, qs, pedeLista, n = 12, ehAtual = false, ehComparacao = fals
   return { sel, total: c.length };
 }
 
+function rotuloDataEditorial(value){
+  const date=new Date(value);
+  if(!value||!Number.isFinite(date.getTime()))return "";
+  return date.toLocaleDateString("pt-BR",{timeZone:"UTC"});
+}
+
 function contarFontesIndependentes(fontes = []) {
   const dominios=new Set();
   for(const fonte of fontes){
@@ -1405,7 +1411,9 @@ function compor(q, fontes, n = 12, permiteAdulto = false, ehAtual = false, anoAt
   let blocoLinks="";
   if(lidas.length){
     blocoLinks+="\n\n📖 **Páginas lidas e usadas como evidência:**\n"+lidas.map((f,i)=>
-      (i+1)+". ["+f.titulo.replace(/[\[\]]/g,"")+" ("+f.dominio+")]("+f.url+")"
+      (i+1)+". ["+f.titulo.replace(/[\[\]]/g,"")+" ("+f.dominio+")]("+f.url+")"+
+      (f.publishedAt?" — publicada: "+rotuloDataEditorial(f.publishedAt):"")+
+      (f.updatedAt?" — atualizada: "+rotuloDataEditorial(f.updatedAt):"")
     ).join("\n");
   }
   if(abertasSemEvidencia.length){
