@@ -8,6 +8,7 @@ const failedLocalRequests = [];
 const externalLLMRequests = [];
 const consoleErrors = [];
 const httpFailures = [];
+const qwenRequests = [];
 
 async function aguardarTextoEstavel(locator, timeout = 20000) {
   const inicio = Date.now();
@@ -55,6 +56,9 @@ try {
   page.on("request", request => {
     try {
       const host = new URL(request.url()).hostname.toLowerCase();
+      if (host === "harunexa-qwen3-rizik.onrender.com") {
+        qwenRequests.push({ url: request.url(), method: request.method() });
+      }
       const forbiddenHosts = ["openai.com", "anthropic.com", "generativelanguage.googleapis.com", "groq.com", "mistral.ai", "cohere.ai"];
       if (forbiddenHosts.some(domain => host === domain || host.endsWith("." + domain))) {
         externalLLMRequests.push(request.url());
@@ -125,6 +129,44 @@ try {
     } catch (error) {
       failures.push("Falha ao verificar o modelo conversacional aprovado: " + error.message);
     }
+  }
+
+  // Chamada direta do adaptador na origem pública da BACH: testa CORS e inferência real do Qwen3.
+  let qwenInference = { status: "not_run" };
+  try {
+    qwenInference = await page.evaluate(async () => {
+      const started = performance.now();
+      const { BACHQwen3 } = await import(new URL("./bach_qwen3.js?v=1", location.href).href);
+      const result = await BACHQwen3.respond(
+        "Em português brasileiro, explique em uma frase para que serve a BACH AI.",
+        {
+          history: [
+            { type: "user", text: "Este é o histórico local de teste da BACH." },
+            { type: "bot", text: "Entendido, vou preservar o contexto." }
+          ],
+          memory: "Memória local de teste: projeto ativo BACH AI; preservar histórico e ferramentas.",
+          maxNewTokens: 96
+        }
+      );
+      return {
+        status: result?.text ? "inference_completed" : "no_response",
+        origin: result?.origin || null,
+        answer: String(result?.text || "").slice(0, 500),
+        durationMs: Math.round(performance.now() - started)
+      };
+    });
+    if (qwenInference.status !== "inference_completed" || !qwenInference.answer || !String(qwenInference.origin).includes("Qwen3")) {
+      failures.push("A chamada real ao Qwen3 pela origem pública da BACH não retornou uma resposta identificada: " + JSON.stringify(qwenInference));
+    }
+  } catch (error) {
+    qwenInference = { status: "FAIL", error: error.message };
+    failures.push("Falha na chamada real Qwen3 pelo site BACH: " + error.message);
+  }
+  if (!qwenRequests.some(item => item.url.endsWith("/health"))) {
+    failures.push("O site BACH não consultou o endpoint /health do Qwen3.");
+  }
+  if (!qwenRequests.some(item => item.url.endsWith("/v1/chat/completions") && item.method === "POST")) {
+    failures.push("O site BACH não enviou uma requisição POST de inferência ao Qwen3.");
   }
 
   const prompt = "Olá, BACH! Este é um teste automático da conversa. Responda com uma frase curta.";
@@ -207,6 +249,34 @@ try {
     perceptionInference.image = { status: "FAIL", error: error.message };
     failures.push("Falha na inferência real de visão no navegador: " + error.message);
   }
+  // Confirma que histórico da conversa persiste em localStorage e sobrevive a um reload.
+  let historyPersistence = { status: "not_run" };
+  try {
+    const checkHistory = async () => page.evaluate(async ({ prompt, listPrompt }) => {
+      const { Historico } = await import(new URL("./historico.js?v=79", location.href).href);
+      const currentId = Historico.idAtual();
+      const session = Historico.tudo().find(item => item.id === currentId);
+      const messages = session?.msgs || [];
+      return {
+        sessionFound: !!session,
+        hasFirstUserMessage: messages.some(item => item.type === "user" && item.text.includes(prompt)),
+        hasListUserMessage: messages.some(item => item.type === "user" && item.text.includes(listPrompt)),
+        messageCount: messages.length
+      };
+    }, { prompt, listPrompt });
+    const beforeReload = await checkHistory();
+    await page.reload({ waitUntil: "domcontentloaded", timeout: 60000 });
+    await page.locator("#entrada").waitFor({ state: "visible", timeout: 30000 });
+    const afterReload = await checkHistory();
+    historyPersistence = { beforeReload, afterReload };
+    if (!afterReload.sessionFound || !afterReload.hasFirstUserMessage || !afterReload.hasListUserMessage) {
+      failures.push("O histórico local não persistiu após recarregar o site: " + JSON.stringify(historyPersistence));
+    }
+  } catch (error) {
+    historyPersistence = { status: "FAIL", error: error.message };
+    failures.push("Falha ao confirmar persistência do histórico local: " + error.message);
+  }
+
   if (pageErrors.length) failures.push("Erros fatais de JavaScript: " + pageErrors.join(" | "));
   if (failedLocalRequests.length) failures.push("Arquivos locais falharam ao carregar: " + JSON.stringify(failedLocalRequests));
   if (externalLLMRequests.length) failures.push("Foi detectada chamada para API de IA externa: " + externalLLMRequests.join(", "));
@@ -218,6 +288,8 @@ try {
     uiElements: ["#chat", "#entrada", "#enviar", "#audioRec", "#mic", "#seletor"],
     initialStatus: status,
     neuralModel,
+    qwenInference,
+    qwenRequests,
     sentMessage: prompt,
     bachReply: answer,
     bachReplyCore,
@@ -229,6 +301,7 @@ try {
     audioRecording: audioDiagnostic,
     imageAttachment: "testado com PNG de 1x1",
     perceptionInference,
+    historyPersistence,
     pageErrors,
     localRequestFailures: failedLocalRequests,
     externalLLMRequests,
