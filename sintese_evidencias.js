@@ -64,20 +64,20 @@ function overlap(a,b) {
  return {jaccard:shared/(A.size+B.size-shared),shared};
 }
 function booleanClaim(text) {
- const value=normalize(text);
+ const value=normalize(text).replace(/\s+/g," ").trim();
  const patterns=[
-  {verb:"compatibilidade",negative:/\bnao (?:e|esta|fica) compativel com (.+)$/},
-  {verb:"compatibilidade",positive:/\b(?:e|esta|fica) compativel com (.+)$/},
-  {verb:"suporte",negative:/\bnao (?:suporta|oferece|permite) (.+)$/},
-  {verb:"suporte",positive:/\b(?:suporta|oferece|permite) (.+)$/},
-  {verb:"existencia",negative:/\bnao (?:tem|possui|existe) (.+)$/},
-  {verb:"existencia",positive:/\b(?:tem|possui|existe) (.+)$/}
+  {verb:"compatibilidade",negative:/\bnao\s+(?:e|esta|fica)\s+compativel\s+com\s+(.+)$/i,positive:/\b(?:e|esta|fica)\s+compativel\s+com\s+(.+)$/i},
+  {verb:"suporte",negative:/\bnao\s+(?:suporta|oferece|permite)\s+(.+)$/i,positive:/\b(?:suporta|oferece|permite)\s+(.+)$/i},
+  {verb:"existencia",negative:/\bnao\s+(?:tem|possui|existe)\s+(.+)$/i,positive:/\b(?:tem|possui|existe)\s+(.+)$/i}
  ];
- for(const p of patterns){
-  const neg=value.match(p.negative);
-  if(neg)return {key:p.verb+":"+neg[1],polarity:"negative"};
-  const pos=value.match(p.positive);
-  if(pos)return {key:p.verb+":"+pos[1],polarity:"positive"};
+ for(const rule of patterns){
+  const neg=value.match(rule.negative);
+  if(neg)return {key:rule.verb+":"+neg[1],polarity:"negative"};
+  const pos=value.match(rule.positive);
+  if(pos){
+   const previous=value.slice(0,pos.index).trim().split(/\s+/).pop();
+   if(previous!=="nao")return {key:rule.verb+":"+pos[1],polarity:"positive"};
+  }
  }
  return null;
 }
@@ -186,4 +186,4 @@ function formatEvidenceReport(result) {
 function attachCitation(text,id) {
  return String(text||"")+" ["+id+"]";
 }
-export const EvidenceSynthesis={synthesize,formatEvidenceReport,attachCitation,registrableDomain,measurements};
+export const EvidenceSynthesis={synthesize,formatEvidenceReport,attachCitation,registrableDomain,measurements,booleanClaim};
