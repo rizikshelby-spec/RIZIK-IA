@@ -155,6 +155,43 @@ try {
     "arquivo binário não pode ser apresentado como texto"
   );
 
+  globalThis.fetch = async () => new Response("%PDF-1.7", { status: 200, headers: { "content-type": "application/pdf" } });
+  await assert.rejects(
+    Saber.lerLink("https://example.com/relatorio.pdf"),
+    /conteudo-binario/,
+    "PDF bruto não pode ser confundido com texto; a extração deve vir do leitor"
+  );
+
+  const apiCalls = [];
+  const readme = "# Projeto Demo\\n\\nEste README descreve o objetivo, a arquitetura e como executar os testes automatizados do projeto.";
+  const b64 = btoa(unescape(encodeURIComponent(readme)));
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    apiCalls.push(url);
+    if (url === "https://api.github.com/repos/octocat/demo") {
+      return new Response(JSON.stringify({ default_branch: "main", stargazers_count: 7, language: "JavaScript" }), {
+        status: 200, headers: { "content-type": "application/json" }
+      });
+    }
+    if (url === "https://api.github.com/repos/octocat/demo/contents/docs?ref=main") {
+      return new Response(JSON.stringify([{ name: "README.md", type: "file", size: readme.length }]), {
+        status: 200, headers: { "content-type": "application/json" }
+      });
+    }
+    if (url === "https://api.github.com/repos/octocat/demo/contents/docs/README.md?ref=main") {
+      return new Response(JSON.stringify({ name: "README.md", encoding: "base64", content: b64 }), {
+        status: 200, headers: { "content-type": "application/json" }
+      });
+    }
+    return new Response("not found", { status: 404, headers: { "content-type": "text/plain" } });
+  };
+  const github = await Saber.lerLink("https://github.com/octocat/demo/tree/main/docs");
+  assert.equal(github.meta.status, "read");
+  assert.deepEqual(github.meta.filesRead, ["README.md"]);
+  assert.ok(apiCalls.includes("https://api.github.com/repos/octocat/demo/contents/docs/README.md?ref=main"));
+  assert.match(github.texto, /README \(conteúdo lido pela API\)/);
+  assert.match(github.texto, /arquitetura/);
+
   globalThis.fetch = async () => new Response("", { status: 404, headers: { "content-type": "text/plain" } });
   await assert.rejects(Saber.lerLink("https://example.com/ausente"), /HTTP 404/);
 } finally {
