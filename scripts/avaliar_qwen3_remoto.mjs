@@ -2,6 +2,7 @@ import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
 import { BACHQwen3 } from "../bach_qwen3.js";
+import { RaciocinioIA } from "../raciocinio_ia.js";
 import { evaluateRun } from "./avaliar_qualidade_conversacional.mjs";
 
 const DEFAULT_BASE_URL = "https://harunexa-qwen3-rizik.onrender.com";
@@ -25,6 +26,15 @@ export function buildBaselineMessages(test) {
     history: Array.isArray(test.history) ? test.history : [],
     knowledgeContext: evidenceContext(test.evidence)
   });
+}
+
+
+export function resolveBaselineTool(test){
+  const schedule=RaciocinioIA.resolverPrazoDiasTrabalho(test?.prompt||"");
+  if(schedule?.texto)return {tool:"business-day-calendar",answer:schedule.texto};
+  const calculation=RaciocinioIA.resolverCalculoDireto(test?.prompt||"");
+  if(calculation?.texto)return {tool:"deterministic-calculator",answer:calculation.texto};
+  return null;
 }
 
 async function waitForModel(fetchImpl, baseUrl, options) {
@@ -58,7 +68,7 @@ async function inferOne(fetchImpl, baseUrl, origin, test, messages, options, req
     model: "Qwen3-0.6B",
     messages,
     temperature: 0.55,
-    max_tokens: 112,
+    max_tokens: BACHQwen3.isCodeGenerationRequest(test.prompt) ? 128 : 112,
     stream: false,
     chat_template_kwargs: { enable_thinking: false }
   };
@@ -87,11 +97,16 @@ async function inferOne(fetchImpl, baseUrl, origin, test, messages, options, req
       if (!response.ok) {
         throw new Error("HTTP " + response.status + ": " + String(body.error || body.message || "erro do gateway"));
       }
+      const rawAnswer=String(body?.choices?.[0]?.message?.content||"").trim();
+      const finishReason=body?.choices?.[0]?.finish_reason||null;
+      const truncatedCode=BACHQwen3.isCodeGenerationRequest(test.prompt)&&finishReason==="length";
       return {
         id: test.id,
-        answer: String(body?.choices?.[0]?.message?.content || "").trim(),
+        answer: truncatedCode ? "" : rawAnswer,
+        raw_answer: rawAnswer,
+        truncated: truncatedCode,
         latency_ms: Date.now() - started,
-        finish_reason: body?.choices?.[0]?.finish_reason || null,
+        finish_reason: finishReason,
         usage: body?.usage || null,
         request_id: requestId
       };
@@ -133,13 +148,33 @@ export async function runQwen3Baseline({
 
   for (let index = 0; index < benchmark.cases.length; index++) {
     const test = benchmark.cases[index];
-    const messages = buildBaselineMessages(test);
-    const safeId = String(test.id).replace(/[^A-Za-z0-9._-]/g, "-").slice(0, 24);
-    const requestId = "bach-base-" + timestamp + "-" + safeId;
-    const result = await inferOne(fetchImpl, normalizedBase, origin, test, messages, {
-      sleepImpl, rateLimitRetryMs
-    }, requestId);
-    responses.push(result);
+    const localTool=resolveBaselineTool(test);
+    if(localTool){
+      responses.push({
+        id:test.id,
+        answer:localTool.answer,
+        raw_answer:localTool.answer,
+        local_tool:localTool.tool,
+        truncated:false,
+        latency_ms:0,
+        finish_reason:"tool",
+        request_id:null
+      });
+    }else{
+      const messages = buildBaselineMessages(test);
+      const safeId = String(test.id).replace(/[^A-Za-z0-9._-]/g, "-").slice(0, 24);
+      const requestId = "bach-base-" + timestamp + "-" + safeId;
+      const result = await inferOne(fetchImpl, normalizedBase, origin, test, messages, {
+        sleepImpl, rateLimitRetryMs
+      }, requestId);
+      if(Array.isArray(test.evidence)&&test.evidence.length&&result.answer){
+        const validation=BACHQwen3.validateEvidenceAnswer(result.answer,test.evidence);
+        result.evidence_validation=validation;
+        if(validation.valid)result.answer=validation.answer;
+        else result.answer="";
+      }
+      responses.push(result);
+    }
     if (index < benchmark.cases.length - 1) await sleepImpl(interRequestDelayMs);
   }
 
@@ -150,6 +185,10 @@ export async function runQwen3Baseline({
     return {
       ...row,
       answer: response?.answer || "",
+      raw_answer: response?.raw_answer || "",
+      local_tool: response?.local_tool || null,
+      truncated: response?.truncated || false,
+      evidence_validation: response?.evidence_validation || null,
       latency_ms: response?.latency_ms ?? null,
       finish_reason: response?.finish_reason || null
     };
@@ -161,7 +200,7 @@ export async function runQwen3Baseline({
     model_runtime: health,
     endpoint: normalizedBase,
     request_settings: {
-      temperature: 0.55, max_tokens: 112,
+      temperature: 0.55, max_tokens: "112 padrão; 128 para código",
       context_tokens: health.context_tokens || 1024,
       thinking_enabled: false, inter_request_delay_ms: interRequestDelayMs
     },
@@ -183,8 +222,11 @@ export async function runQwen3Baseline({
     language_warning_count: report.language_warning_count,
     grounded_cases: report.grounded_cases,
     grounded_cases_passed: report.grounded_cases_passed,
-    average_latency_ms: responses.length
-      ? Math.round(responses.reduce((sum, item) => sum + item.latency_ms, 0) / responses.length)
+    local_tool_cases: responses.filter(item=>item.local_tool).length,
+    truncated_code_cases: responses.filter(item=>item.truncated).length,
+    evidence_rejections: responses.filter(item=>item.evidence_validation&&!item.evidence_validation.valid).length,
+    average_latency_ms: responses.filter(item=>!item.local_tool).length
+      ? Math.round(responses.filter(item=>!item.local_tool).reduce((sum, item) => sum + item.latency_ms, 0) / responses.filter(item=>!item.local_tool).length)
       : null,
     output: outputPath
   }, null, 2));
