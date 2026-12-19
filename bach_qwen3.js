@@ -380,7 +380,7 @@ function makeMessages(question, options = {}) {
     "Método: separe dados e restrições, resolva em ordem e confira números, premissas e causa e efeito.",
     "Dê a conclusão e até três passos verificáveis. Não revele raciocínio interno privado.",
     reasoningMode ? "RACIOCÍNIO: identifique premissas, compare opções, confira a conclusão e diga o que falta quando não houver dados." : "",
-    /\\bsenha\\b/i.test(question)&&/\\b(?:vazamento|reutiliz)\\w*/i.test(question) ? "SENHAS: senha longa dificulta adivinhação; senha diferente por serviço impede reutilização após vazamento. Nunca diga que senha exclusiva aumenta risco." : "",
+    /\bsenha\b/i.test(question)&&/\b(?:vazamento|reutiliz)\w*/i.test(question) ? "SENHAS: senha longa dificulta adivinhação; senha diferente por serviço impede reutilização após vazamento. Nunca diga que senha exclusiva aumenta risco." : "",
     options.correctionHint ? "CORREÇÃO: "+compact(options.correctionHint,300) : "",
     planText ? "Plano (estrutura, não evidência):\n"+planText+"\nConfira premissas; não invente dados." : "",
     "Não invente fatos, fontes ou ações. Diferencie fatos, inferências e hipóteses; admita incerteza.",
