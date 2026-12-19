@@ -277,15 +277,15 @@ function comando(raw) {
       "• Macro-F1 de teste: **" + (Number.isFinite(net.testMacroF1) ? net.testMacroF1.toFixed(3) : "não disponível") + "**\n" +
       "• Exemplos de teste: **" + (net.testSamples || 0) + "**\n" +
       "• Exemplos aprendidos na sessão: **" + (net.extraSamples?.length || 0) + "**\n\n" +
-      "Comandos:\n• `/neural testar sua frase aqui`\n• `/neural treinar`\n• `/neural ensinar Roii tudo bem? => saudacao`";
+      "Comandos:\n• `/neural testar sua frase aqui`\n• `/neural revisar` • `/neural aprovar ID` • `/neural rejeitar ID`\n• `/neural treinar` • `/neural ensinar frase => intencao`";
   }
 
   if(/^revisar$/i.test(arg)){
     const pendentes=revisarAprendizado();
     if(!pendentes.length)return "🧠 Não há sugestões pendentes. A BACH só aprende correções do classificador depois de aprovação explícita.";
-    return "🧠 **SUGESTÕES DE APRENDIZADO PENDENTES**\\n\\n"+
+    return "🧠 **SUGESTÕES DE APRENDIZADO PENDENTES**\n\n"+
       pendentes.slice(-10).reverse().map((item,index)=>
-       (index+1)+". **"+item.id+"** — `"+item.intent+"` • "+item.signals+" sinal(is)\\n   Frase: “"+item.text+"”"
+       (index+1)+". **"+item.id+"** — `"+item.intent+"` • "+item.signals+" sinal(is)\n   Frase: “"+item.text+"”"
       ).join("\\n\\n")+
       "\\n\\nAprove: `/neural aprovar ID` • Rejeite: `/neural rejeitar ID`.\\nNada desta lista altera pesos antes da aprovação.";
   }
