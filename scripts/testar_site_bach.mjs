@@ -62,7 +62,17 @@ try {
           status: 200,
           contentType: "application/json",
           body: JSON.stringify({
-            choices: [{ message: { content: "Olá! Estou aqui para ajudar. Pode me dizer o que precisa." } }]
+            choices: [{
+              message: {
+                content: (() => {
+                  const request = route.request().postDataJSON();
+                  const context = (request?.messages || []).map(item => String(item.content || "")).join("\\n");
+                  const citation = context.match(/\\[(K\\d+)\\]/)?.[1] || "K1";
+                  return "A luz interage com os materiais e influencia as cores percebidas. [" + citation + "]";
+                })()
+              },
+              finish_reason: "stop"
+            }]
           })
         });
       }
