@@ -69,9 +69,10 @@ function formatKnowledge(hits,question=""){
     if(terms.size){
       const words=new Set(text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").split(/\s+/));
       matchedTerms=[...terms].filter(term=>words.has(term));
-      const requiredMatches=terms.size>1?2:1;
+      const requiredMatches=terms.size>1?Math.max(2,Math.ceil(terms.size*0.5)):1;
       const lexicalScore=Number(hit?.lexicalScore)||0;
-      if(matchedTerms.length<requiredMatches||lexicalScore<=0)continue;
+      const lexicalCoverage=matchedTerms.length/Math.max(1,terms.size);
+      if(matchedTerms.length<requiredMatches||lexicalCoverage<0.5||lexicalScore<=0)continue;
     }
     const source=hit?.source||{},id="K"+(passages.length+1);
     const item={
