@@ -14,21 +14,27 @@ def make_report(train=0.92, validation=0.84, test=0.82, weak_class=None):
     fingerprint = hashlib.sha256(
         json.dumps(dataset, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     ).hexdigest()
-    per_class = {
-        label: {"support": 5, "f1": 0.70, "recall": 0.70, "precision": 0.70}
+    per_class_validation = {
+        label: {"support": 6, "f1": 0.70, "recall": 0.70, "precision": 0.70}
+        for label in CLASSES
+    }
+    per_class_test = {
+        label: {"support": 6, "f1": 0.70, "recall": 0.70, "precision": 0.70}
         for label in CLASSES
     }
     if weak_class:
-        per_class[weak_class]["f1"] = 0.45
+        per_class_test[weak_class]["f1"] = 0.45
     report = {
         "samples": {"train": 120, "validation": 72, "test": 72, "total": 264},
         "accuracy": {"train": 0.93, "validation": 0.84, "test": 0.82},
         "macroF1": {"train": train, "validation": validation, "test": test},
-        "perClassTest": per_class,
+        "perClassValidation": per_class_validation,
+        "perClassTest": per_class_test,
         "dataFingerprint": fingerprint,
     }
     weights = {
         "trainSamples": 120, "validationSamples": 72, "testSamples": 72, "totalSamples": 264,
+        "trainMacroF1": train, "validationMacroF1": validation, "testMacroF1": test,
     }
     return report, weights, dataset
 
