@@ -61,7 +61,7 @@ class Tests(unittest.TestCase):
     def test_conversation_source_id_and_family_metadata(self):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td);d=root/"conversas.jsonl";m=root/"fontes.json"
-            rows=[{"user":f"Q{i}","assistant":f"A{i}","source_id":"S1","category":"geral","families":family(i)} for i in range(10)]
+            rows=[{"user":f"Q{i}","assistant":f"A{i}","source_id":"S1","category":"geral" if i%2==0 else "programacao","families":family(i)} for i in range(10)]
             d.write_text("\n".join(json.dumps(x) for x in rows),encoding="utf-8")
             m.write_text(json.dumps({"schema_version":1,"sources":[src()]}),encoding="utf-8")
             self.assertEqual(validate_conversation_corpus(d,m)["conversations"],10)
