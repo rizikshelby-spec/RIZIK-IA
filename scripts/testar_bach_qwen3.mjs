@@ -203,6 +203,8 @@ assert.equal(BACHQwen3.shouldUseHistory("Por que o céu é azul?", [{type:"user"
   assert.ok(route.includes("if (respostaQwen?.text)"), "resposta Qwen3 deve encerrar o fluxo principal");
   assert.ok(route.includes("catch (erroQwen)"), "falha Qwen3 deve ser capturada e permitir fallback");
   assert.ok(route.includes("history,") && route.includes("memory: BACHMemory.buildContext"), "histórico e memória locais devem ser encaminhados");
+  assert.match(route,/RaciocinioIA\.resolverDiasUteisDireto\?\.\(texto\)/,
+    "calendário de dias de trabalho deve ser resolvido deterministicamente antes do Qwen3");
   assert.match(route,/RaciocinioIA\.resolverCalculoDireto\?\.\(texto\)/,"o resolvedor contextual legado permanece como fallback");
 
   const withKnowledge = await BACHQwen3.respond("Explique a fotossíntese das plantas.", {
