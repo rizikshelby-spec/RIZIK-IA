@@ -145,14 +145,21 @@ function assess(result,planInfo={}){
  const original=result?.conf||"baixa";
  const minimum=Math.max(1,Number(planInfo.minimumIndependentDomains)||2);
  const minimumForHighConfidence=Math.max(3,minimum);
+ const requiresFreshDate=planInfo.current===true;
+ const dateEvidenceCount=read.filter(x=>
+  Number.isFinite(Date.parse(x.publishedAt||""))||Number.isFinite(Date.parse(x.updatedAt||""))
+ ).length;
+ const minimumDateEvidence=requiresFreshDate?Math.min(2,minimum):0;
  let confidence="baixa";
- if(read.length>0&&domains.size>=minimumForHighConfidence&&original==="alta")confidence="alta";
+ if(read.length>0&&domains.size>=minimumForHighConfidence&&original==="alta"&&
+    (!requiresFreshDate||dateEvidenceCount>=minimumDateEvidence))confidence="alta";
  else if(read.length>0&&domains.size>=2&&original!=="baixa")confidence="média";
  const warnings=[];
  if(!read.length)warnings.push("Nenhuma página foi lida e usada como evidência.");
  if(read.length&&domains.size<minimum)warnings.push("A resposta ainda não alcançou o mínimo de "+minimum+" domínio(s) independente(s) exigido para esta consulta.");
  if(snippets.length)warnings.push("Há resultados de busca listados que não foram confirmados por leitura da página.");
  if(metadata.length)warnings.push("Parte das referências contém apenas dados estruturados de API, não leitura integral.");
+ if(requiresFreshDate&&dateEvidenceCount<minimumDateEvidence)warnings.push("A pesquisa exige datas de publicação/atualização, mas apenas "+dateEvidenceCount+" página(s) lida(s) informaram essa data nos metadados. A data de acesso não foi usada como substituta.");
  return{
   confidence,
   sourceCount:sources.length,
@@ -161,7 +168,9 @@ function assess(result,planInfo={}){
   snippetOnlyCount:snippets.length,
   domainCount:domains.size,
   minimumIndependentDomains:minimum,
-  needsCaution:confidence==="baixa"||domains.size<minimum,
+  dateEvidenceCount,
+  minimumDateEvidence,
+  needsCaution:confidence==="baixa"||domains.size<minimum||(requiresFreshDate&&dateEvidenceCount<minimumDateEvidence),
   warnings
  };
 }
