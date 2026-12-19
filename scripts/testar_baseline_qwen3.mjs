@@ -109,7 +109,12 @@ assert.equal(resolveBaselineTool(cases[4]), null);
 assert.equal(resolveBaselineTool(cases[5]), null);
 assert.equal(resolveBaselineTool(cases[6]), null,
   "casos model_only devem ignorar resolvedores determinísticos e chegar ao Qwen3");
+assert.equal(resolveBaselineTool(cases[7]), null,
+  "casos de raciocínio causal model_only também devem chegar ao Qwen3");
 const reasoningPrompt=buildBaselineMessages(cases[6]);
+const causalPrompt=buildBaselineMessages(cases[7]);
+assert.ok(causalPrompt[0].content.includes("SENHAS:"),
+  "casos de raciocínio causal devem receber as regras de segurança relevantes");
 assert.ok(reasoningPrompt[0].content.includes("RACIOCÍNIO:"),
   "casos marcados como raciocínio devem receber o protocolo estruturado");
 
@@ -169,24 +174,38 @@ const report = await runQwen3Baseline({
   outputPath: null,
   now: () => "2026-12-19T00:00:00.000Z"
 });
-assert.equal(requests.length, 5, "somente aritmética e calendário explicitamente resolvidos podem evitar o Qwen");
+assert.equal(requests.length, 8, "as revisões de truncamento e causalidade devem gerar novas chamadas ao Qwen");
 assert.equal(requests[0].headers.Origin, "https://bach.test");
 assert.ok(requests[0].headers["X-Request-ID"].startsWith("bach-base-"));
 assert.equal(requests[0].body.max_tokens, 112);
 assert.equal(requests[0].body.chat_template_kwargs.enable_thinking, false);
-assert.equal(requests[2].body.max_tokens, 128, "código deve usar o limite máximo permitido pelo gateway");
-assert.equal(requests[3].body.max_tokens, 128, "o contrato explícito de código também deve usar o limite máximo");
-assert.equal(requests[4].body.max_tokens, 128, "raciocínio multietapas deve usar o limite máximo permitido");
-assert.equal(requests[4].body.temperature, 0.35, "raciocínio multietapas deve usar geração menos aleatória");
-assert.equal(report.cases_total, 7);
-assert.equal(report.cases_answered, 5, "código truncado ou fora do contrato não pode ser contado como resposta completa");
-assert.equal(report.objective_pass_rate, 0.7143);
-assert.equal(report.model_only_cases, 1);
-assert.equal(report.model_only_cases_passed, 1);
+for(const index of [2,3,4,5,6,7])assert.equal(requests[index].body.max_tokens,128,
+  "código e raciocínio estruturado devem usar o limite máximo permitido pelo gateway");
+assert.equal(requests[4].body.temperature,0.35);
+assert.equal(requests[5].body.temperature,0.25,
+  "a tentativa de recuperação após truncamento deve usar geração focada");
+assert.equal(requests[6].body.temperature,0.35);
+assert.equal(requests[7].body.temperature,0.25,
+  "a tentativa de correção causal deve usar geração focada");
+assert.notEqual(requests[4].headers["X-Request-ID"],requests[5].headers["X-Request-ID"],
+  "repetir após truncamento deve usar um novo ID de idempotência");
+assert.notEqual(requests[6].headers["X-Request-ID"],requests[7].headers["X-Request-ID"],
+  "repetir após erro causal deve usar um novo ID de idempotência");
+assert.ok(requests[5].body.messages[0].content.includes("CORREÇÃO:"));
+assert.ok(requests[7].body.messages[0].content.includes("CORREÇÃO:"));
+assert.equal(report.cases_total, 8);
+assert.equal(report.cases_answered, 6,
+  "os dois códigos inválidos/truncados não podem ser contados como respostas completas");
+assert.equal(report.objective_pass_rate, 0.75);
+assert.equal(report.model_only_cases, 2);
+assert.equal(report.model_only_cases_passed, 2);
 assert.equal(report.model_only_objective_pass_rate, 1);
-assert.equal(report.model_generated_cases, 5);
+assert.equal(report.model_generated_cases, 6);
 assert.equal(report.local_tool_cases, 2);
-assert.equal(report.structured_reasoning_cases, 3);
+assert.equal(report.structured_reasoning_cases, 4);
+assert.equal(report.truncated_answers, 1,
+  "o truncamento intermediário deve ser recuperado; somente o código truncado permanece truncado");
+assert.equal(report.causal_validation_failures, 0);
 assert.equal(report.model_runtime.model_id, "Qwen3-0.6B-Q4_K_M");
 assert.equal(report.results.find(item => item.id === "math-multiply-add").local_tool, "deterministic-calculator");
 assert.match(report.results.find(item => item.id === "math-multiply-add").answer, /426/);
@@ -207,5 +226,16 @@ const reasoning=report.results.find(item=>item.id==="reasoning-budget-model-only
 assert.equal(reasoning.model_only,true);
 assert.equal(reasoning.structured_reasoning,true);
 assert.match(reasoning.answer,/R\$ 45/);
+assert.match(reasoning.answer,/Portanto, ainda tem R\$ 45\./,
+  "uma resposta que foi truncada deve ser substituída por uma conclusão completa");
+assert.equal(reasoning.truncated,false);
+assert.equal(reasoning.finish_reason,"stop");
 assert.equal(reasoning.objective_pass,true);
-console.log("Baseline BACH: separação modelo/ferramentas, raciocínio multietapas, grounding e contratos de código validados.");
+assert.equal(reasoning.request_id,requests[5].headers["X-Request-ID"]);
+const password=report.results.find(item=>item.id==="reasoning-password-model-only");
+assert.equal(password.model_only,true);
+assert.match(password.answer,/as outras contas continuam protegidas/);
+assert.equal(password.causal_validation.valid,true);
+assert.equal(password.objective_pass,true);
+assert.equal(password.request_id,requests[7].headers["X-Request-ID"]);
+console.log("Baseline BACH: raciocínio do Qwen, correção causal, recuperação de truncamento, grounding e contratos de código validados.");
