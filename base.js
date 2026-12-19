@@ -19,7 +19,7 @@ export const ARQUIVOS = [
   ["fusao_estilo.js", "Estilo unificado BACH AI: estrutura clara, tom natural, análise equilibrada e escrita fluida"],
   ["rede_neural.js", "Rede Neural MLP própria (384->64->12) com backpropagation e pesos da nuvem"],
   ["aprendizado_controlado.js", "Fila local de sugestões de aprendizado, com privacidade e aprovação humana antes de atualizar pesos"],
-  ["nlu_neural.js", "Roteamento neural, autoaprendizado por reformulação e sincronização com Cloudflare D1"],
+  ["nlu_neural.js", "Roteamento neural e sugestões locais de aprendizado aguardando aprovação humana"],
   ["autocorretor.js", "Autocorreção pelo histórico, auditoria /auditar e envio à Central ADM"],
   ["erros_adm.js", "Central de erros do público para o ADM com busca, seleção, exclusão e envio remoto"],
   ["voz.js", "Motor de voz natural (TTS) corrigido para iOS/Android/PC"],
