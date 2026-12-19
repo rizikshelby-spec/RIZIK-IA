@@ -34,7 +34,7 @@ assert.equal(multi.explicit, true);
 assert.equal(multi.primarySources, true);
 assert.equal(multi.facets.length, 2);
 assert.equal(multi.retrieval, "web+memory");
-assert.equal(multi.responseShape, "direct_answer");
+assert.equal(multi.responseShape, "comparison");
 assert.ok(multi.requiredEvidence.includes("primary_or_official_sources"));
 assert.ok(multi.requiredEvidence.includes("read_pages_not_only_search_snippets"));
 
