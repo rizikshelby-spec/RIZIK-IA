@@ -100,6 +100,14 @@ assert.equal(BACHQwen3.shouldUseHistory("Por que o céu é azul?", [{type:"user"
   assert.equal(BACHQwen3.buildKnowledgeQuery("E como está?",[{type:"user",text:"Estou falando do projeto BACH."}]),"E como está?",
     "continuação conversacional não deve virar consulta RAG");
   assert.equal(BACHQwen3.shouldRetrieveKnowledge("E como está?"),false,
+  const styleHeavyQuery = BACHQwen3.cleanKnowledgeQuery(
+    "Explique a relação entre cores, pigmentos e luz em português brasileiro, usando a base de conhecimento local quando houver evidência relevante."
+  );
+  assert.equal(styleHeavyQuery,"a relação entre cores, pigmentos e luz",
+    "instruções de estilo e de uso da ferramenta não podem contaminar a consulta RAG");
+  assert.equal(BACHQwen3.buildKnowledgeQuery(
+    "Explique a relação entre cores, pigmentos e luz em português brasileiro, usando a base de conhecimento local quando houver evidência relevante."
+  ),styleHeavyQuery);
     "continuação casual não deve iniciar busca de conhecimento");
   assert.equal(BACHQwen3.isFactualFollowup("E como está?"),false);
   assert.equal(BACHQwen3.isFactualFollowup("E o preço?"),true);
