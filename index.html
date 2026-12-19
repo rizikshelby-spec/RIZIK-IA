@@ -1916,6 +1916,7 @@ async function pesquisaProfunda(q, fundo = true, salvarArquivo = false, optsExtr
       querLinks,
       fatoBase: fato || "",
       researchPlan:planoCognitivo,
+      priorizarPrimarias:planoCognitivo.primarySources===true,
       excluirFrases: optsExtra.excluirFrases || []
     });
     const auditoriaCognitiva=AgenteCognitivo.assess(r,planoCognitivo);
