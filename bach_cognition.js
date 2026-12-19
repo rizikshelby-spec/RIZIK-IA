@@ -108,9 +108,11 @@ function validateEvidenceCitations(answer,evidence) {
  if(!ids.length)return {valid:false,reason:"missing_citations"};
  const unknown=ids.filter(id=>!allowed.has(id));
  if(unknown.length)return {valid:false,reason:"unknown_citations",unknown:[...new Set(unknown)]};
- const factualSegments=String(answer||"").split(/(?<=[.!?])\s+|\n+/)
+ // A referência [E#] pode vir após a pontuação; não separe o marcador
+ // da frase que ele ancora.
+ const factualSegments=String(answer||"").split(/(?<=[.!?])\s+(?!\[E\d+\])|\n+/)
   .map(x=>x.trim())
-  .filter(x=>x.length>=55&&!/^\s*(?:#{1,6}|[-*•]|\d+\.)/.test(x));
+  .filter(x=>x.length>=25&&!/^\s*(?:#{1,6}|[-*•]|\d+\.)/.test(x));
  const uncited=factualSegments.filter(x=>!/\[E\d+\]/.test(x));
  if(uncited.length)return {valid:false,reason:"uncited_factual_segments",count:uncited.length};
  const conflicts=Array.isArray(evidence?.contradictions)?evidence.contradictions:[];
