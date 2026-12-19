@@ -48,10 +48,13 @@ def split_conversations(rows,seed=20261213):
 
 def encode_conversation(row,tokenizer,context):
     prefix_ids=tokenizer.encode("Usuário:\n"+row["user"]+"\nBACH:\n")
+    eos_token_id=getattr(tokenizer,"eos_token_id",None)
     response_ids=tokenizer.encode(row["assistant"]+"\n")
     if context<2: raise ValueError("Contexto precisa ter ao menos dois tokens.")
     # Prioriza manter a resposta completa; reduz o início da pergunta se faltar espaço.
-    if len(response_ids)>context-1:
+    if eos_token_id is not None:
+        response_ids=response_ids[:context-2] + [eos_token_id] if len(response_ids)>context-1 else response_ids + [eos_token_id]
+    elif len(response_ids)>context-1:
         response_ids=response_ids[:context-1]
     prefix_budget=context-len(response_ids)
     prefix_ids=prefix_ids[-prefix_budget:] if prefix_budget else []
@@ -91,6 +94,8 @@ def load_base_model(base_dir,device,target_context=None):
     tokenizer=ByteBPETokenizer.load(tokenizer_path)
     if tokenizer.vocab_size!=int(cfg["vocab_size"]):
         raise ValueError("Tokenizador BPE não corresponde ao vocabulário do checkpoint base.")
+    if tokenizer.eos_token_id is None:
+        raise ValueError("O BACHGPT 2 exige byte-bpe-v2 com EOS. Refaça o pré-treinamento do núcleo antes do fine-tuning.")
     state=dict(checkpoint["state_dict"])
     if requested_context>original_context:
         old=state.get("position.weight")
@@ -169,9 +174,9 @@ def main():
       "initialized_from_pretrained":True,**base_hashes},out/"bach_core.pt")
     tokenizer.save(out/"tokenizer.json")
     digest=hashlib.sha256(Path(args.data).read_bytes()).hexdigest()
-    meta={"architecture":"BACHGPT-byte-bpe-chat-v1","base_architecture":"BACHGPT-byte-bpe-decoder-v1",
-      "tokenizer_type":"byte-bpe-v1","trained_from_scratch":False,"initialized_from_pretrained":True,
-      **base_hashes,"training_objective":"assistant-only next-token loss","documents":len(rows),
+    meta={"architecture":"BACHGPT-byte-bpe-chat-v2","base_architecture":"BACHGPT-byte-bpe-decoder-v2",
+      "tokenizer_type":tokenizer.format_type,"eos_token_id":tokenizer.eos_token_id,"trained_from_scratch":False,"initialized_from_pretrained":True,
+      **base_hashes,"training_objective":"assistant-only next-token loss with explicit EOS target","documents":len(rows),
       "train_conversations":len(train_rows),"validation_conversations":len(val_rows),
       "test_conversations":len(test_rows),"parameters":sum(p.numel() for p in model.parameters()),
       **cfg,"best_validation_loss":best,"test_loss":test_loss,"device":device,

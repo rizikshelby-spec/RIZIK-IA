@@ -21,12 +21,12 @@ on:
       context:
         description: "Janela de contexto em tokens BPE"
         required: true
-        default: "256"
+        default: "384"
         type: string
       vocab_size:
         description: "Precisa corresponder ao vocabulário do modelo base"
         required: false
-        default: "1024"
+        default: "1536"
         type: string
       base_run_id:
         description: "Execução que contém o artefato bachgpt-base-model"
@@ -94,7 +94,7 @@ jobs:
           python -m unittest scripts.testar_motor_generativo -v
       - name: Treinar modelo conversacional próprio
         run: |
-          python treinar_conversas.py --data corpus_conversas/conversas.jsonl --base-dir base-model --out-dir artifacts/bach-chat --epochs "${{ inputs.epochs || '30' }}" --context "${{ inputs.context || '256' }}" --vocab-size "${{ inputs.vocab_size || '1024' }}"
+          python treinar_conversas.py --data corpus_conversas/conversas.jsonl --base-dir base-model --out-dir artifacts/bach-chat --epochs "${{ inputs.epochs || '30' }}" --context "${{ inputs.context || '384' }}" --vocab-size "${{ inputs.vocab_size || '1536' }}"
       - name: Exportar para ONNX
         run: |
           python exportar_motor_onnx.py --checkpoint artifacts/bach-chat/bach_core.pt --tokenizer artifacts/bach-chat/tokenizer.json --out artifacts/bach-chat/bach_core.onnx

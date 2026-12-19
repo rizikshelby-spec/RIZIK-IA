@@ -8,6 +8,9 @@ const prompt=BACHCognition.buildPrompt("O que é fotossíntese?",[
 assert.ok(prompt.endsWith("Usuário:\nO que é fotossíntese?\nBACH:\n"),"o prompt precisa terminar com os marcadores usados no fine-tuning");
 assert.match(prompt,/Plantas usam luz/);
 assert.match(prompt,/não invente fatos/i);
+assert.match(prompt,/divida tarefas complexas em etapas/i);
+assert.match(prompt,/confira cálculos, unidades e premissas/i);
+assert.match(prompt,/sem expor raciocínio interno privado/i);
 assert.match(prompt,/Histórico recente/);
 assert.match(prompt,/Episódio: decidimos manter o motor próprio/);
 assert.match(prompt,/Legenda local: um cachorro no parque/);
@@ -27,14 +30,16 @@ assert.equal(BACHCognition.isInstructionTunedManifest({
  trained_from_scratch:true
 }),false,"checkpoint-base não pode ser tratado como chat ajustado");
 assert.equal(BACHCognition.isInstructionTunedManifest({
- architecture:"BACHGPT-byte-bpe-chat-v1",
+ architecture:"BACHGPT-byte-bpe-chat-v2",
  initialized_from_pretrained:true,
- training_objective:"assistant-only next-token loss"
+ training_objective:"assistant-only next-token loss with explicit EOS target",
+ tokenizer_type:"byte-bpe-v2",vocab_size:257,eos_token_id:256
 }),false,"fine-tuning sem gate e revisão humana não pode entrar no chat");
 assert.equal(BACHCognition.isInstructionTunedManifest({
- architecture:"BACHGPT-byte-bpe-chat-v1",
+ architecture:"BACHGPT-byte-bpe-chat-v2",
  initialized_from_pretrained:true,
- training_objective:"assistant-only next-token loss",
+ training_objective:"assistant-only next-token loss with explicit EOS target",
+ tokenizer_type:"byte-bpe-v2",vocab_size:257,eos_token_id:256,
  export_verified:true,
  export_verification:{status:"passed"},
  quality_gate:{passed:true},

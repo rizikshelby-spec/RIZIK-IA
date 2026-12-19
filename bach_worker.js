@@ -1,4 +1,4 @@
-import { BACHRuntime } from "./bach_runtime.js?v=11";
+import { BACHRuntime } from "./bach_runtime.js?v=12";
 
 self.onmessage=async event=>{
   const msg=event.data||{},id=msg.id;

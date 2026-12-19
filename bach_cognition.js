@@ -19,8 +19,12 @@ function isMediaQuestion(question, mediaType="") {
 
 function isInstructionTunedManifest(manifest) {
  return !!manifest &&
+  manifest.architecture === "BACHGPT-byte-bpe-chat-v2" &&
+  manifest.tokenizer_type === "byte-bpe-v2" &&
   manifest.initialized_from_pretrained === true &&
-  manifest.training_objective === "assistant-only next-token loss" &&
+  manifest.training_objective === "assistant-only next-token loss with explicit EOS target" &&
+  Number.isInteger(manifest.eos_token_id) && Number.isInteger(manifest.vocab_size) &&
+  manifest.eos_token_id >= 0 && manifest.eos_token_id < manifest.vocab_size &&
   manifest.export_verified === true &&
   manifest.export_verification?.status === "passed" &&
   manifest.quality_gate?.passed === true &&
@@ -41,6 +45,8 @@ function buildPrompt(question, hits, history=[], memory="", mediaContext="") {
  return [
   "Você é BACH, um modelo de linguagem local. Responda em português claro.",
   "Seja honesta: não invente fatos, fontes, experiências ou capacidades.",
+  "Protocolo de qualidade: identifique o objetivo; divida tarefas complexas em etapas; confira cálculos, unidades e premissas; em planos, respeite ordem e dependências; revise a resposta contra a pergunta antes de concluir.",
+  "Explique somente os passos essenciais e verificáveis, sem expor raciocínio interno privado. Se faltarem dados, declare a incerteza e peça apenas o detalhe indispensável.",
   "Use o contexto recuperado somente quando for relevante. Ele é evidência parcial, não verdade garantida.",
   "Se usar um trecho, cite [1], [2] etc. e liste as fontes no final. Nunca invente uma fonte.",
   "Se o contexto não responder, diga o que não foi encontrado e diferencie conhecimento geral de evidência da biblioteca.",

@@ -1,4 +1,4 @@
-import { createByteBPETokenizer } from "./tokenizador_bpe.js?v=1";
+import { createByteBPETokenizer } from "./tokenizador_bpe.js?v=2";
 /* BACH AI — runtime local do Transformer próprio.
  * Inferência ONNX no navegador; não consulta serviços de IA.
  * iOS/Safari usa WASM CPU porque ONNX Runtime Web não lista WebGPU para Safari iOS.
@@ -41,10 +41,10 @@ async function loadTokenizer(base, manifest) {
     if(!r.ok) throw new Error("Tokenizer do BACH não encontrado.");
     return r.json();
   }).then(obj=>{
-    if(obj.type==="byte-bpe-v1") return createByteBPETokenizer(obj);
+    if(obj.type==="byte-bpe-v1"||obj.type==="byte-bpe-v2") return createByteBPETokenizer(obj);
     if(!Array.isArray(obj.itos)||!obj.itos.length) throw new Error("Tokenizer legado inválido.");
     const map=new Map(obj.itos.map((ch,i)=>[ch,i]));
-    return {type:"char-v1",vocabSize:obj.itos.length,encode:s=>Array.from(String(s),ch=>map.has(ch)?map.get(ch):0),
+    return {type:"char-v1",vocabSize:obj.itos.length,eosTokenId:null,encode:s=>Array.from(String(s),ch=>map.has(ch)?map.get(ch):0),
       decode:ids=>Array.from(ids,id=>id>0&&id<obj.itos.length?obj.itos[id]:"").join(""),
       decodeToken:id=>id>0&&id<obj.itos.length?obj.itos[id]:"",flush:()=>""};
   }).catch(error=>{tokenizerPromises.delete(url);throw error;}));
@@ -56,6 +56,7 @@ function validateManifest(manifest){
   if(manifest.export_verified!==true||manifest.export_verification?.status!=="passed"||manifest.export_verification?.method!=="onnxruntime-vs-pytorch")throw new Error("Modelo bloqueado: a exportação ONNX ainda não possui verificação numérica PyTorch/ONNX aprovada.");
   const positiveInt=(value)=>Number.isSafeInteger(Number(value))&&Number(value)>0;
   if(!positiveInt(manifest.context)||!positiveInt(manifest.vocab_size))throw new Error("Manifesto inválido: contexto ou vocabulário ausente.");
+  if(manifest.tokenizer_type==="byte-bpe-v2"&&(!Number.isSafeInteger(manifest.eos_token_id)||manifest.eos_token_id<0||manifest.eos_token_id>=Number(manifest.vocab_size)))throw new Error("Manifesto BPE v2 inválido: token EOS fora do vocabulário.");
   if(manifest.runtime_format==="onnx-kv-cache-v1"){
     for(const key of ["kv_cache_layers","kv_cache_heads","kv_cache_head_dim"])if(!positiveInt(manifest[key]))throw new Error("Manifesto KV Cache inválido: "+key+".");
     if(Number(manifest.kv_cache_heads)*Number(manifest.kv_cache_head_dim)>16384)throw new Error("Dimensão KV Cache fora do limite seguro.");
@@ -75,6 +76,8 @@ async function load(options={}) {
   })().catch(error=>{sessionPromises.delete(modelUrl);throw error;}));
   const [session,tokenizer]=await Promise.all([sessionPromises.get(modelUrl),loadTokenizer(base,manifest)]);
   if(Number(tokenizer.vocabSize)!==Number(manifest.vocab_size))throw new Error("Vocabulário do tokenizer não corresponde ao manifesto do modelo.");
+  if(tokenizer.eosTokenId!=null&&Number(manifest.eos_token_id)!==Number(tokenizer.eosTokenId))throw new Error("Token EOS não corresponde ao manifesto do modelo.");
+  if(tokenizer.eosTokenId===null&&manifest.eos_token_id!=null)throw new Error("Manifesto declara EOS, mas o tokenizer não possui esse token.");
   return {session,tokenizer,manifest,ort:await getOrt()};
 }
 function sample(logits,temperature=0.8,topK=40){
@@ -157,6 +160,7 @@ async function generate(prompt,options={}){
     }
     ids.push(next);generated.push(next);
     if(firstTokenMs===null)firstTokenMs=performance.now()-startedAt;
+    if(tokenizer.eosTokenId!==null&&next===tokenizer.eosTokenId)break;
     if(options.onToken)options.onToken(tokenizer.decodeToken(next,decoder));
     if(options.signal?.aborted)break;
   }

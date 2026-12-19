@@ -1,13 +1,14 @@
 name: Validar BACH Generative Core
 on:
   pull_request:
-    branches: [main]
+    branches: [main, fix/integracao-contexto-midia-v2]
   push:
     branches: [main]
     paths:
       - "motor_generativo.py"
       - "tokenizador_bpe.py"
       - "tokenizador_bpe.js"
+      - "scripts/testar_tokenizador_eos.mjs"
       - "treinar_conversas.py"
       - "scripts/testar_treino_conversas.py"
       - "exportar_motor_onnx.py"
@@ -79,6 +80,7 @@ jobs:
           node --input-type=module --check < bach_percepcao_worker.js
           node --input-type=module --check < tokenizador_bpe.js
           node --experimental-default-type=module scripts/testar_runtime_bach.js
+          node --experimental-default-type=module scripts/testar_tokenizador_eos.mjs
       - name: Validar sintaxe dos validadores de corpus
         run: python -m py_compile validar_corpus.py motor_generativo.py treinar_conversas.py
       - name: Testar procedência e permissões dos corpora

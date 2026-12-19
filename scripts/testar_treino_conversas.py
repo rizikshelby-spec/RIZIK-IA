@@ -35,6 +35,14 @@ class ConversationalTrainingTests(unittest.TestCase):
             rows=self.rows+[self.rows[0]]
             p.write_text(chr(10).join(json.dumps(x,ensure_ascii=False) for x in rows),encoding="utf-8")
             self.assertEqual(len(load_conversations(p)),30)
+    def test_bpe_supervision_appends_eos_and_masks_it_as_assistant(self):
+        tok=ByteBPETokenizer.train(["pergunta resposta Usuário BACH"*20],vocab_size=300)
+        row={"user":"pergunta","assistant":"resposta"}
+        x,y,mask=encode_conversation(row,tok,64)
+        active_y=[target for target,keep in zip(y,mask) if keep]
+        self.assertEqual(active_y[-1],tok.eos_token_id)
+        self.assertEqual(sum(mask),len(tok.encode("resposta\n"))+1)
+
     def test_loss_mask_only_covers_assistant(self):
         text="".join(x["user"]+x["assistant"] for x in self.rows)
         tok=CharTokenizer(list(text))

@@ -14,7 +14,7 @@ CASES=ROOT/"avaliacao"/"casos.jsonl"
 
 def load_tokenizer(path: Path):
     raw=json.loads(path.read_text(encoding="utf-8"))
-    return ByteBPETokenizer.load(path) if raw.get("type")=="byte-bpe-v1" else CharTokenizer.load(path)
+    return ByteBPETokenizer.load(path) if raw.get("type") in ("byte-bpe-v1","byte-bpe-v2") else CharTokenizer.load(path)
 
 def file_sha256(path: Path):
     if not path.is_file():
@@ -60,7 +60,7 @@ def main():
     model=BACHGPT(cfg["vocab_size"],cfg["context"],cfg["width"],cfg["layers"],cfg["heads"],dropout=0).to(device)
     model.load_state_dict(ckpt["state_dict"],strict=True); model.eval()
     torch.manual_seed(args.seed)
-    report.update({"status":"completed","device":device,"config":cfg,
+    report.update({"status":"completed","device":device,"config":cfg,"eos_token_id":getattr(tok,"eos_token_id",None),
                    "parameters":sum(p.numel() for p in model.parameters()),
                    "validation_loss":ckpt.get("validation_loss"),"manual_review_required":True,
                    "model_checkpoint_sha256":file_sha256(checkpoint),
@@ -73,7 +73,7 @@ def main():
         x=torch.tensor([ids],dtype=torch.long,device=device)
         start=time.perf_counter()
         with torch.inference_mode():
-            generated=model.generate(x,max_new_tokens=args.max_new_tokens,temperature=args.temperature,top_k=args.top_k)
+            generated=model.generate(x,max_new_tokens=args.max_new_tokens,temperature=args.temperature,top_k=args.top_k,eos_token_id=getattr(tok,"eos_token_id",None))
         elapsed=(time.perf_counter()-start)*1000
         new_ids=generated[0,len(ids):].tolist()
         report["results"].append({"id":case["id"],"category":case["category"],"prompt":prompt,

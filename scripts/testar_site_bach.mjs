@@ -151,6 +151,54 @@ try {
   const listAnswer = await aguardarTextoEstavel(listReply);
   if (!/vários assuntos/i.test(listAnswer)) failures.push("A lista explícita de temas não foi reconhecida corretamente.");
 
+  // Testes de raciocínio com resposta verificável, não apenas prompt de "pensar".
+  const heightPrompt = "João é mais alto que Pedro. Pedro é mais alto que Lucas. Quem é o mais baixo? E quem fica no meio? Explique.";
+  const beforeHeight = await page.locator("#chat .msg.bot:not(.pensando)").count();
+  await page.locator("#entrada").fill(heightPrompt);
+  await page.locator("#enviar").click();
+  await page.waitForFunction(n => document.querySelectorAll("#chat .msg.bot:not(.pensando)").length > n, beforeHeight, { timeout: 45000 });
+  const heightAnswer = await aguardarTextoEstavel(page.locator("#chat .msg.bot:not(.pensando)").last());
+  if (!/Lucas/i.test(heightAnswer) || !/Pedro/i.test(heightAnswer) || !/João|Joao/i.test(heightAnswer) || !/mais baixo/i.test(heightAnswer) || !/meio/i.test(heightAnswer)) {
+    failures.push("O raciocínio transitivo de alturas falhou ou não explicou a ordem.");
+  }
+
+  const percentPrompt = "Um produto custa R$ 200. Recebe um desconto de 20% e depois um aumento de 20%. Ele volta a custar R$ 200? Calcule e explique.";
+  const beforePercent = await page.locator("#chat .msg.bot:not(.pensando)").count();
+  await page.locator("#entrada").fill(percentPrompt);
+  await page.locator("#enviar").click();
+  await page.waitForFunction(n => document.querySelectorAll("#chat .msg.bot:not(.pensando)").length > n, beforePercent, { timeout: 45000 });
+  const percentAnswer = await aguardarTextoEstavel(page.locator("#chat .msg.bot:not(.pensando)").last());
+  if (!/192[,\.]00/.test(percentAnswer) || !/não/i.test(percentAnswer) || !/desconto/i.test(percentAnswer) || !/aumento/i.test(percentAnswer)) {
+    failures.push("O cálculo sequencial de desconto e aumento não retornou R$ 192,00 com explicação.");
+  }
+
+  // Regressão reportada pelo usuário: escolher "jogo da cobra" depois do menu não pode perder a intenção.
+  const beforeGameMenu = await page.locator("#chat .msg.bot:not(.pensando)").count();
+  await page.locator("#entrada").fill("vamos jogar");
+  await page.locator("#enviar").click();
+  await page.waitForFunction(n => document.querySelectorAll("#chat .msg.bot:not(.pensando)").length > n, beforeGameMenu, { timeout: 45000 });
+  const gameMenu = await aguardarTextoEstavel(page.locator("#chat .msg.bot:not(.pensando)").last());
+  if (!/Escolha um jogo/i.test(gameMenu)) failures.push("A BACH não abriu o menu de jogos após 'vamos jogar'.");
+
+  const beforeSnake = await page.locator("#chat .msg.bot:not(.pensando)").count();
+  await page.locator("#entrada").fill("Jogo da cobra");
+  await page.locator("#enviar").click();
+  await page.waitForFunction(n => document.querySelectorAll("#chat .msg.bot:not(.pensando)").length > n, beforeSnake, { timeout: 45000 });
+  const snakeReply = await aguardarTextoEstavel(page.locator("#chat .msg.bot:not(.pensando)").last());
+  if (!/cobrinha\.html/i.test(snakeReply) || !/<canvas|canvas/i.test(snakeReply) || !/function passo/i.test(snakeReply)) {
+    failures.push("A BACH não gerou o jogo da cobrinha funcional ao receber 'Jogo da cobra'.");
+  }
+
+  // A auditoria não pode declarar o sistema inteiro saudável quando há registros na Central ADM.
+  const auditText = await page.evaluate(async () => {
+    localStorage.setItem("bach_adm_erros_v1", JSON.stringify([{ id: "smoke-audit", entrada: "teste", tipo: "nao-entendeu" }]));
+    const { AutoCorretor } = await import(new URL("./autocorretor.js?v=81", location.href).href);
+    return AutoCorretor.auditarChat([], true);
+  });
+  if (!/registro\(s\) histórico\(s\)/i.test(auditText) || /Tudo saudável|Nenhuma falha detectada nesta conversa/i.test(auditText)) {
+    failures.push("A auditoria continua escondendo registros da Central ADM ou emitindo conclusão saudável indevida.");
+  }
+
   await page.locator("#mic").click();
   const micStatus = (await page.locator("#statusTexto").innerText()).trim();
   if (!micStatus.includes("transcrever sem enviar áudio")) failures.push("O botão de ditado não explicou corretamente o fluxo de transcrição local e privacidade.");

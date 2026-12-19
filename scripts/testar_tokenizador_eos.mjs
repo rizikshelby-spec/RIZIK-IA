@@ -1,0 +1,21 @@
+import assert from "node:assert/strict";
+import {createByteBPETokenizer} from "../tokenizador_bpe.js";
+
+const sample="BACH é uma IA própria: ação, coração, informação 😎🚀\n";
+const bytes=new TextEncoder().encode(sample);
+const tokens=Array.from({length:256},(_,i)=>[i]);
+const merges=[];
+const v2={type:"byte-bpe-v2",tokens,merges,vocab_size:257,eos_token_id:256};
+const tok=createByteBPETokenizer(v2);
+const ids=tok.encode(sample);
+assert.deepEqual(tok.decode([...ids,tok.eosTokenId]),sample);
+assert.equal(tok.eosTokenId,256);
+assert.equal(tok.vocabSize,257);
+assert.equal(tok.decodeToken(tok.eosTokenId,new TextDecoder()),"");
+assert.deepEqual(bytes,Uint8Array.from(ids));
+const legacy={type:"byte-bpe-v1",tokens,merges,vocab_size:256};
+const old=createByteBPETokenizer(legacy);
+assert.equal(old.eosTokenId,null);
+assert.equal(old.decode(old.encode(sample)),sample);
+assert.throws(()=>createByteBPETokenizer({...v2,eos_token_id:255}),/EOS/);
+console.log("Tokenizer BPE v2: EOS, round-trip UTF-8 e compatibilidade v1 aprovados.");

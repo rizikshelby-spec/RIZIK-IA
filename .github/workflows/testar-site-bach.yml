@@ -2,25 +2,42 @@ name: Teste real do site BACH AI
 
 on:
   push:
-    branches: [main]
+    branches: [main, bachgpt2/eos-token-v2]
     paths:
       - "index.html"
+      - "mente.js"
+      - "autocorretor.js"
+      - "evolucao_adm.js"
+      - "raciocinio_ia.js"
       - "bach_cognition.js"
       - "bach_percepcao.js"
       - "bach_percepcao_worker.js"
-      - "artifacts/bach-chat/**"
+      - "bach_explorar.html"
+      - "bach_explorar_busca.js"
+      - "explorar.html"
       - "scripts/testar_site_bach.mjs"
+      - "scripts/testar_pesquisa.mjs"
+      - "scripts/testar_explorar_browser.mjs"
       - "sabedoria_universal.js"
       - "programacao.js"
       - ".github/workflows/testar-site-bach.yml"
   pull_request:
-    branches: [main]
+    branches: [main, fix/integracao_contexto_midia-v2]
     paths:
       - "index.html"
+      - "mente.js"
+      - "autocorretor.js"
+      - "evolucao_adm.js"
+      - "raciocinio_ia.js"
       - "bach_cognition.js"
       - "bach_percepcao.js"
       - "bach_percepcao_worker.js"
+      - "bach_explorar.html"
+      - "bach_explorar_busca.js"
+      - "explorar.html"
       - "scripts/testar_site_bach.mjs"
+      - "scripts/testar_pesquisa.mjs"
+      - "scripts/testar_explorar_browser.mjs"
       - ".github/workflows/testar-site-bach.yml"
   workflow_dispatch:
 
@@ -29,7 +46,7 @@ permissions:
 
 jobs:
   smoke-browser:
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -59,6 +76,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Testar relevância estrutural e fallback do Explorar
+        run: node scripts/testar_pesquisa.mjs
       - name: Instalar Playwright
         run: npm install --no-save playwright
       - name: Instalar Chromium
@@ -67,7 +86,7 @@ jobs:
         run: node scripts/testar_site_bach.mjs
 
   browser-pr-preview:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/bachgpt2/eos-token-v2')
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -77,6 +96,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Testar relevância estrutural e fallback do Explorar
+        run: node scripts/testar_pesquisa.mjs
       - name: Instalar Playwright
         run: npm install --no-save playwright
       - name: Instalar Chromium
@@ -90,6 +111,10 @@ jobs:
           done
           cat /tmp/bach-preview.log
           exit 1
+      - name: Testar busca realista, relevância e abertura de vídeo no navegador
+        env:
+          BACH_TEST_URL: http://127.0.0.1:4173/
+        run: node scripts/testar_explorar_browser.mjs
       - name: Testar interface, áudio e visão com inferência ONNX real
         env:
           BACH_TEST_URL: http://127.0.0.1:4173/

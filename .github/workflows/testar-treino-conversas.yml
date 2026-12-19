@@ -11,7 +11,7 @@ on:
       - "scripts/testar_treino_conversas.py"
       - ".github/workflows/testar-treino-conversas.yml"
   pull_request:
-    branches: [main]
+    branches: [main, fix/integracao-contexto-midia-v2]
     paths:
       - "treinar_conversas.py"
       - "tokenizador_bpe.py"
