@@ -349,7 +349,7 @@ async function getTextSeguro(url,ms=15000,maxBytes=600000){
     });
     if(!response.ok)throw new Error("HTTP "+response.status);
     const type=String(response.headers.get("content-type")||"").toLowerCase();
-    if(/^(?:image\/|audio\/|video\/)|application\/(?:zip|x-zip|octet-stream|x-executable|x-rar|x-7z)/.test(type)){
+    if(/^(?:image\/|audio\/|video\/)|application\/(?:pdf|zip|x-zip|octet-stream|x-executable|x-rar|x-7z|msword|vnd\.openxmlformats-officedocument)/.test(type)){
       throw new Error("conteudo-binario");
     }
     const declared=Number(response.headers.get("content-length")||0);
@@ -1032,7 +1032,8 @@ async function lerLink(url) {
       const readEntries=[readmeEntry,packageEntry].filter(Boolean).filter(x=>Number(x.size||0)<=350000);
       const readContents=await Promise.all(readEntries.map(async entry=>{
         try{
-          const api=await get("https://api.github.com/repos/"+ownerRepo+"/contents/"+encodeURIComponent(entry.name)+"?ref="+encodeURIComponent(branchReal),9000,true);
+          const filePath=(subPath?subPath+"/":"")+encodeURIComponent(entry.name);
+          const api=await get("https://api.github.com/repos/"+ownerRepo+"/contents/"+filePath+"?ref="+encodeURIComponent(branchReal),9000,true);
           const value=api?.encoding==="base64"?decodeBase64Utf8(api.content):"";
           return value?{name:entry.name,text:value}:null;
         }catch{return null;}
