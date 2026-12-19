@@ -219,7 +219,7 @@ export async function runQwen3Baseline({
   sleepImpl = pause,
   readyTimeoutMs = 8 * 60 * 1000,
   healthPollMs = 10000,
-  interRequestDelayMs = Number(process.env.QWEN3_INTER_REQUEST_DELAY_MS) || 13000,
+  interRequestDelayMs = Number(process.env.QWEN3_INTER_REQUEST_DELAY_MS) || 16000,
   rateLimitRetryMs = 15000,
   maxTransientRetries = 3,
   recoveryTimeoutMs = 120000,
