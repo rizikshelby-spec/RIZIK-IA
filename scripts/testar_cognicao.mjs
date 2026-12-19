@@ -17,17 +17,20 @@ assert.equal(unrelated.referenceResolved, false, "pergunta completa e independen
 
 const price = AgenteCognitivo.plan("Qual é o preço atual do iPhone 13?", { history: [] });
 assert.equal(price.current, true, "preço atual exige dados recentes");
+assert.equal(price.mustReadPages, true, "preço atual deve ativar leitura de páginas");
 assert.equal(price.primarySources, true, "preços exigem prioridade a fontes primárias");
 assert.equal(price.minimumIndependentDomains, 3, "preços atuais devem exigir três domínios independentes");
 
 const medical = AgenteCognitivo.plan("Quais são os riscos e efeitos de um medicamento?", { history: [] });
 assert.equal(medical.primarySources, true, "tema médico deve priorizar fontes primárias");
+assert.equal(medical.mustReadPages, true, "tema médico deve ativar leitura de páginas");
 assert.equal(medical.minimumIndependentDomains, 3, "tema médico deve exigir checagem reforçada");
 
 const comparison = AgenteCognitivo.plan("Compare iPhone 13 e iPhone 14", { history: [] });
 assert.equal(comparison.compare, true);
 assert.equal(comparison.responseShape, "comparison");
 assert.equal(comparison.minimumIndependentDomains, 3);
+assert.equal(comparison.mustReadPages, true, "comparação deve ativar leitura de páginas");
 
 const facets = AgenteCognitivo.splitQuestion(
   "Pesquise a bateria do iPhone 13 e também compare com o iPhone 14; verifique também o custo do reparo."
