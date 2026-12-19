@@ -1932,6 +1932,8 @@ async function pesquisaProfunda(q, fundo = true, salvarArquivo = false, optsExtr
     }
     if(planoCognitivo.current===true&&auditoriaCognitiva.dateEvidenceCount<auditoriaCognitiva.minimumDateEvidence){
       partesNota.push("Datas de publicação/atualização explícitas: "+auditoriaCognitiva.dateEvidenceCount+"; mínimo esperado: "+auditoriaCognitiva.minimumDateEvidence+". A data em que a BACH acessou a página não substitui a data de publicação.");
+    }else if(planoCognitivo.current===true&&auditoriaCognitiva.freshDateEvidenceCount<auditoriaCognitiva.minimumDateEvidence){
+      partesNota.push("Foram encontradas "+auditoriaCognitiva.dateEvidenceCount+" data(s) editorial(is), mas apenas "+auditoriaCognitiva.freshDateEvidenceCount+" estão dentro da janela de "+auditoriaCognitiva.freshnessWindowDays+" dias. Datas antigas não comprovam atualidade.");
     }
     if(auditoriaCognitiva.snippetOnlyCount>0){
       partesNota.push("Resultados de busca sem leitura foram listados separadamente e não contam como confirmação.");
