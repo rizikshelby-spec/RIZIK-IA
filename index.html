@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#18181b">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; child-src 'self' blob: data: https:; frame-src 'self' blob: data: https:; connect-src 'self' https: data: blob:; object-src 'none'; base-uri 'self';">
 <title>BACH AI</title>
-<meta name="bach-audit-build" content="2026-12-19-auto-research-routing-02">
+<meta name="bach-audit-build" content="2026-12-19-auto-research-routing-03">
 <style>
 :root{
   --bg:#18181b;--panel:rgba(24,24,28,.90);--panel2:rgba(20,20,24,.98);
@@ -2867,6 +2867,15 @@ async function rotear(texto) {
       querLinks: planoAutoPesquisa.explicit,
       researchPlan: planoAutoPesquisa
     });
+  }
+
+  // Mantém a interpretação local de listas explícitas antes da conversa generativa.
+  const listaTemas = SabedoriaUniversal.detectarListaTemas?.(texto);
+  if (listaTemas?.texto) {
+    if (listaTemas.ultimoTema === "") { ultimoTema = null; Mente.limparTema?.(); }
+    NLUNeural.registrarSucessoAposFalha(texto, "conversa_geral");
+    falar(listaTemas.texto, "bot", listaTemas.origem || "🧠 diálogo aberto");
+    return;
   }
 
   // O Qwen3 recebe primeiro as mensagens de conversa; pesquisa automática já foi decidida acima.
