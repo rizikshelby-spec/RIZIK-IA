@@ -218,8 +218,10 @@ function lerTexto(text,meta={}) {
   const clean=sample.trim();
   const words=clean?clean.split(/\s+/).length:0;
   const resumo=summarize(clean,8);
-  const headings=[...new Set(clean.split("\n").map(line=>line.trim().replace(/^#{1,6}\s*/,""))
-    .filter(line=>line.length>=5&&line.length<=100&&/^#{1,6}\s+/.test(clean.split("\n").find(x=>x.trim()===line)||"")))].slice(0,12);
+  const headings=[...new Set(clean.split("\n").map(line=>line.trim())
+    .filter(line=>/^#{1,6}\s+/.test(line))
+    .map(line=>line.replace(/^#{1,6}\s*/,"").trim())
+    .filter(line=>line.length>=5&&line.length<=100))].slice(0,12);
   const numerical=sentences(clean).filter(sentence=>
     /\d/.test(sentence)&&/(?:%|R\$|US\$|€|\b20\d{2}\b|\b(?:km|kg|g|mg|mb|gb|tb|°c|°f|horas?|dias?|meses?|anos?|mil|milh(?:ão|ões))\b)/i.test(sentence)
   ).slice(0,6);
@@ -1294,11 +1296,17 @@ function compor(q, fontes, n = 12, permiteAdulto = false, ehAtual = false, anoAt
   }
 
   const lidas=fontesLinkadas.filter(f=>f.readStatus==="read"&&f.evidenceContributed);
+  const abertasSemEvidencia=fontesLinkadas.filter(f=>f.readStatus==="read"&&!f.evidenceContributed);
   const metadata=fontesLinkadas.filter(f=>f.readStatus==="metadata");
-  const previews=fontesLinkadas.filter(f=>!lidas.includes(f)&&!metadata.includes(f));
+  const previews=fontesLinkadas.filter(f=>!lidas.includes(f)&&!abertasSemEvidencia.includes(f)&&!metadata.includes(f));
   let blocoLinks="";
   if(lidas.length){
     blocoLinks+="\n\n📖 **Páginas lidas e usadas como evidência:**\n"+lidas.map((f,i)=>
+      (i+1)+". ["+f.titulo.replace(/[\[\]]/g,"")+" ("+f.dominio+")]("+f.url+")"
+    ).join("\n");
+  }
+  if(abertasSemEvidencia.length){
+    blocoLinks+="\n\n📄 **Páginas abertas, mas sem trecho relevante confirmado para esta pergunta:**\n"+abertasSemEvidencia.map((f,i)=>
       (i+1)+". ["+f.titulo.replace(/[\[\]]/g,"")+" ("+f.dominio+")]("+f.url+")"
     ).join("\n");
   }
@@ -1564,4 +1572,4 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   };
 }
 
-export const Saber = { lerTexto, summarize, pesquisaProfunda, buscarConhecimento, isCode, compor, lerLink, urlsEm, web, dominioRegistravel, selecionarFontesDiversas, pontuarConhecimento };
+export const Saber = { lerTexto, summarize, pesquisaProfunda, buscarConhecimento, isCode, compor, lerLink, readPage, urlPublicaSegura, urlsEm, web, dominioRegistravel, selecionarFontesDiversas, pontuarConhecimento };
