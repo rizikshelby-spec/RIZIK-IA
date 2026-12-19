@@ -161,6 +161,18 @@ function repairCodeContract(question,answer){
   return code.slice(0,insertionAt)+"\n  if (!Array.isArray("+parameter+")) return 0;"+code.slice(insertionAt);
 }
 
+function validateCodeContract(question,answer){
+  const normalized=String(question||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  const code=String(answer||"");
+  const violations=[];
+  const requiresArrayGuard=/\barray\.isarray\b|\b(?:nao seja|nao for|nao e um?)\s+array\b|\bentrada que nao seja array\b/.test(normalized);
+  if(requiresArrayGuard&&!/\bArray\.isArray\s*\(/.test(code))violations.push("Array.isArray");
+  const explicitlyRequiresReduce=/\breduce\b/.test(normalized)&&
+    !/\b(?:nao|nunca)\s+(?:use|utilize)\s+(?:o\s+)?reduce\b/.test(normalized);
+  if(explicitlyRequiresReduce&&!/\.\s*reduce\s*\(/i.test(code))violations.push("reduce");
+  return {valid:violations.length===0,violations};
+}
+
 function normalizePortugueseAnswer(question,answer){
   let text=String(answer||"");
   const normalized=String(question||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
@@ -461,6 +473,13 @@ async function respond(question, options = {}) {
         return null;
       }
       const contractAnswer=codeRequest?repairCodeContract(prompt,evidenceCheck.answer):evidenceCheck.answer;
+      if(codeRequest){
+        const codeValidation=validateCodeContract(prompt,contractAnswer);
+        if(!codeValidation.valid){
+          console.warn("Código Qwen3 rejeitado: requisitos explícitos não atendidos.",codeValidation.violations);
+          return null;
+        }
+      }
       const answer=normalizePortugueseAnswer(prompt,contractAnswer);
       const sourceFooter=knowledge.sources.length
         ?"\n\n**Trechos recuperados da base local (contexto):**\n"+knowledge.sources.map(source=>
@@ -487,4 +506,4 @@ async function respond(question, options = {}) {
   }
   return null;
 }
-export const BACHQwen3 = { respond, waitUntilReady, makeMessages, shouldRetrieveKnowledge, shouldUseHistory, buildKnowledgeQuery, isFactualFollowup, cleanKnowledgeQuery, formatKnowledge, withTimeout, isCodeGenerationRequest, historyFactsForQuestion, resolveHistoricalFollowup, validateEvidenceAnswer, canonicalNumber, repairCodeContract, normalizePortugueseAnswer };
+export const BACHQwen3 = { respond, waitUntilReady, makeMessages, shouldRetrieveKnowledge, shouldUseHistory, buildKnowledgeQuery, isFactualFollowup, cleanKnowledgeQuery, formatKnowledge, withTimeout, isCodeGenerationRequest, historyFactsForQuestion, resolveHistoricalFollowup, validateEvidenceAnswer, canonicalNumber, repairCodeContract, validateCodeContract, normalizePortugueseAnswer };
