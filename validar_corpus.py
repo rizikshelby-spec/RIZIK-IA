@@ -21,12 +21,12 @@ AI_GENERATED_METADATA_FIELDS=(
     "assistant_origin",
 )
 AI_GENERATED_METADATA_RE=re.compile(
-    r"\\b(?:synthetic|synthesized|synthesised|sintetizad[oa]s?|"
+    r"\b(?:synthetic|synthesized|synthesised|sintetizad[oa]s?|"
     r"ai[-_ ]?generated|model[-_ ]?generated|llm[-_ ]?generated|"
     r"generated[-_ ]?(?:by|from)[-_ ]?(?:an?[-_ ]?)?(?:ai|model|llm|qwen)|"
-    r"(?:ai|model|llm|qwen)[-_ ]?(?:generated|produced|synthesized|synthesised))\\b"
-    r"|\\b(?:gerad[oa]s?|produzid[oa]s?|sintetizad[oa]s?)\\s+por\\s+"
-    r"(?:um\\s+)?(?:modelo|ia|llm|qwen)\\b",
+    r"(?:ai|model|llm|qwen)[-_ ]?(?:generated|produced|synthesized|synthesised))\b"
+    r"|\b(?:gerad[oa]s?|produzid[oa]s?|sintetizad[oa]s?)\s+por\s+"
+    r"(?:um\s+)?(?:modelo|ia|llm|qwen)\b",
     re.IGNORECASE,
 )
 
