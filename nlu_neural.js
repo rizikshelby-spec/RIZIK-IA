@@ -6,7 +6,7 @@ import { RedeNeural, INTENCOES } from "./rede_neural.js?v=78";
 import { RizikBrain } from "./brain.js?v=78";
 import { Fatos } from "./fatos.js?v=78";
 import { SaberesPro } from "./saberes_pro.js?v=78";
-import { AgenteCognitivo } from "./agente_cognitivo.js?v=3";
+import { AgenteCognitivo } from "./agente_cognitivo.js?v=4";
 
 const K_CLOUD = "bach_cloud_url_v1";
 const DEFAULT_CLOUD_URL = "";
