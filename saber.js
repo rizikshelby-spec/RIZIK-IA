@@ -1372,6 +1372,11 @@ function compor(q, fontes, n = 12, permiteAdulto = false, ehAtual = false, anoAt
 
 const PALAVRAS_GENERICAS_SOLTAS = /^(serve|fazer|falar|dizer|diga|diz|ver|ter|ir|vir|dar|saber|poder|poderia|podia|deveria|posso|mandar|mando|aprofunde|aprofundar|querer|achar|ficar|melhorar|comecar|mudar|trocar|continuar|audio|rir|travou|arrumar|esqueceu|lembra|perguntando|pergunto|respondi|respondeu|entendeu|entendi|certo|errado|errada|chega|chegando|amanha|ontem|fofoca|fofocas|gerar|resumiu|escrevi|assunto|bom|boa|bons|boas|ruim|ruins|algo|coisa|coisas|motivo|resolva|analisa|analiza|precos|preco|modelos|sair|guarda|memoria|cola|ganho|link|links|site|sites)$/;
 
+function limitePaginasPesquisa(plano={}) {
+  if(plano.mustReadPages!==true)return 5;
+  return Number(plano.minimumIndependentDomains)>=3?7:6;
+}
+
 async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}) {
   const qn = expandirGirias(q);
   if (ehFuturoGenerico(qn)) throw new Error("sem-dados-futuros");
@@ -1522,9 +1527,7 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   const planoPesquisa=opts.researchPlan&&typeof opts.researchPlan==="object"?opts.researchPlan:{};
   // Pesquisa atual, complexa ou sensível exige mais páginas independentes; nunca
   // aumenta o limite sem que o plano cognitivo justifique a checagem adicional.
-  const maxPaginas=planoPesquisa.mustReadPages
-    ? (Number(planoPesquisa.minimumIndependentDomains)>=3?7:6)
-    : 5;
+  const maxPaginas=limitePaginasPesquisa(planoPesquisa);
   if (webFontes.length) {
     const alvos = selecionarFontesDiversas(webFontes, maxPaginas);
     progresso("📖 Lendo " + alvos.length + " página(s): " + alvos.map(f => f.dominio).join(", "));
@@ -1623,4 +1626,4 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   };
 }
 
-export const Saber = { lerTexto, summarize, pesquisaProfunda, buscarConhecimento, isCode, compor, lerLink, readPage, urlPublicaSegura, urlsEm, web, dominioRegistravel, selecionarFontesDiversas, pontuarConhecimento };
+export const Saber = { lerTexto, summarize, pesquisaProfunda, buscarConhecimento, isCode, compor, lerLink, readPage, urlPublicaSegura, urlsEm, web, dominioRegistravel, selecionarFontesDiversas, pontuarConhecimento, limitePaginasPesquisa };
