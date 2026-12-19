@@ -501,12 +501,13 @@ function resolverPrazoDiasTrabalho(raw){
  for(const day of dayNames){
   const base=day.regex;
   const notWorking=
-   new RegExp("\\b"+base+"\\s+nao\\s+(?:e|eh)\\s+(?:um\\s+)?dia\\s+util\\b").test(question) ||
+   new RegExp("\\b"+base+"\\s+nao\\s+(?:e|eh|sao)\\s+(?:um\\s+)?dias?\\s+uteis?\\b").test(question) ||
    new RegExp("\\b"+base+"\\s+nao\\s+conta\\s+(?:como\\s+)?(?:dia\\s+de\\s+trabalho|dia\\s+util)\\b").test(question) ||
    new RegExp("\\b"+base+"\\s+nao\\s+(?:e|eh)\\s+considerad\\w*\\s+dia\\s+util\\b").test(question);
   if(notWorking)nonWorking.add(day.index);
  }
- if(/\b(?:fim de semana|fins de semana)\s+nao\s+(?:sao\s+)?dias?\s+uteis\b/.test(question)){
+ if(/\bsabado\s+e\s+domingo\s+nao\s+sao\s+dias\s+uteis\b/.test(question)||
+    /\b(?:fim de semana|fins de semana)\s+nao\s+(?:sao\s+)?dias?\s+uteis\b/.test(question)){
   nonWorking.add(5);nonWorking.add(6);
  }
  if(!nonWorking.size||nonWorking.has(startDay.index))return null;
