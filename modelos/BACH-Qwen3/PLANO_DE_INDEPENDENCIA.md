@@ -78,3 +78,15 @@ A BACH pode manter e distribuir uma variante derivada conforme Apache-2.0, com a
 - Nenhum novo treino foi iniciado.
 - Nenhum peso, tokenizer ou checkpoint existente foi sobrescrito.
 - Próximo passo permitido: capturar baseline reproduzível do modelo servido e completar o manifesto de proveniência antes de planejar qualquer adaptação.
+
+
+## Proveniência já conferida (19/12/2026)
+
+- Snapshot upstream oficial: `Qwen/Qwen3-0.6B` na revisão imutável `c1899de289a04d12100db370d81485cdf75e47ca`, licença declarada Apache-2.0.
+- Pesos originais `model.safetensors`: SHA-256 `f47f71177f32bcd101b7573ec9171e6a57f4f4d31148d38e382306f42996874b`.
+- Tokenizer original `tokenizer.json`: SHA-256 `aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4`.
+- GGUF implantado: `lmstudio-community/Qwen3-0.6B-GGUF`, revisão `3334d820ab76652cf6e242d7c6302b10f0951f23`, SHA-256 `cd47557a67d7e8f2891d98b5e1dbf2988544569fdf4f1bdb30e92b71aa61b548`.
+- Render continua servindo a conversão Q4_K_M por CPU; o original Safetensors e o tokenizer não são baixados separadamente pelo container de produção.
+- O script `scripts/preservar_qwen3_original.sh` baixa a revisão upstream fixa, verifica os hashes conhecidos e registra SHA-256 dos demais arquivos. Opcionalmente baixa também o GGUF implantado. Os binários ficam fora do Git.
+
+A linha de base real é executada separadamente contra o gateway. As métricas objetivas não substituem revisão humana e não autorizam ajuste de pesos.
