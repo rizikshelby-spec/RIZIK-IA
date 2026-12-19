@@ -35,6 +35,8 @@ jobs:
           node scripts/testar_sabedoria_universal.mjs
           node scripts/testar_bach_cognition.mjs
           node scripts/testar_memoria_contextual.mjs
+          node scripts/testar_rag_vetorial.mjs
+          node scripts/avaliar_rag.mjs rag/index.json.gz corpus/avaliacao-rag.json
           node --input-type=module --check < bach_percepcao.js
           node --input-type=module --check < bach_percepcao_worker.js
 
