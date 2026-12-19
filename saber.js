@@ -77,8 +77,10 @@ function ipv6NaoPublico(host) {
 function hostPrivadoOuLocal(hostname) {
   const h=String(hostname||"").toLowerCase().replace(/^\[|\]$/g,"").replace(/\.$/,"");
   if(!h||h==="localhost"||h.endsWith(".localhost")||h.endsWith(".local")||
-     h.endsWith(".internal")||h.endsWith(".test")||h.endsWith(".invalid")||
-     h.endsWith(".example")||h.endsWith(".home.arpa"))return true;
+     h.endsWith(".internal")||h.endsWith(".intranet")||h.endsWith(".localdomain")||
+     h.endsWith(".lan")||h.endsWith(".home")||h.endsWith(".corp")||
+     h.endsWith(".test")||h.endsWith(".invalid")||h.endsWith(".example")||
+     h.endsWith(".home.arpa"))return true;
   if(ipv4NaoPublico(h)||ipv6NaoPublico(h))return true;
   // Hosts sem domínio público ou com sintaxe inválida não são destinos web confiáveis.
   if(!h.includes(".")&&!h.includes(":"))return true;
@@ -1546,9 +1548,7 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   const planoPesquisa=opts.researchPlan&&typeof opts.researchPlan==="object"?opts.researchPlan:{};
   // Pesquisa atual, complexa ou sensível exige mais páginas independentes; nunca
   // aumenta o limite sem que o plano cognitivo justifique a checagem adicional.
-  const maxPaginas=planoPesquisa.mustReadPages
-    ? (Number(planoPesquisa.minimumIndependentDomains)>=3?7:6)
-    : 5;
+  const maxPaginas=Number(planoPesquisa.minimumIndependentDomains)>=3?7:5;
   if (webFontes.length) {
     const alvos = selecionarFontesDiversas(webFontes, maxPaginas);
     progresso("📖 Lendo " + alvos.length + " página(s): " + alvos.map(f => f.dominio).join(", "));
@@ -1602,30 +1602,57 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
 
   if (!r && webFontes.length) {
     const topLinks=webFontes.slice(0,6);
-    const textoLinks="🔎 **Resultados encontrados para “"+assunto+"”**\n\n"+
-      "Não consegui confirmar a leitura integral das páginas nesta tentativa; os itens abaixo são resultados e trechos dos buscadores, não fatos verificados no conteúdo completo.\n\n"+
-      topLinks.map((f,i)=>
-        (i+1)+". [**"+f.tituloLink.replace(/[\[\]]/g,"")+"** ("+f.dominio+")]("+f.url+")"+
-        (f.searchSnippet?"\n   Trecho do buscador: "+f.searchSnippet.slice(0,220):"")
-      ).join("\n\n");
+    const textoLinks="🔎 **Não foi possível confirmar os fatos de “"+assunto+"” nesta tentativa.**\n\n"+
+      "Abaixo separo o que aconteceu com cada referência. Não vou tratar snippets como se fossem conteúdo integral nem inventar uma resposta sem evidência suficiente.\n\n"+
+      topLinks.map((f,i)=>{
+        const estado=f.readStatus==="read"
+          ?"Página aberta; não encontrei trechos suficientemente relevantes para esta pergunta."
+          :f.readStatus==="insufficient_content"
+          ?"A página abriu, mas o leitor extraiu pouco conteúdo útil."
+          :f.readStatus==="timeout"
+          ?"O leitor excedeu o tempo limite; não confirmou o conteúdo."
+          :f.readStatus==="access_denied"
+          ?"A página recusou o acesso."
+          :f.readStatus==="not_found"
+          ?"A página não foi encontrada."
+          :f.readStatus==="too_large"
+          ?"A página excedeu o limite de leitura."
+          :f.readStatus==="binary_content"
+          ?"O destino retornou conteúdo binário, não texto."
+          :"Apenas resultado/trecho do buscador; a página não foi confirmada como lida.";
+        return (i+1)+". [**"+f.tituloLink.replace(/[\[\]]/g,"")+"** ("+f.dominio+")]("+f.url+")\n   "+estado+
+          (f.searchSnippet?"\n   Trecho do buscador (não confirmado no corpo da página): "+f.searchSnippet.slice(0,220):"");
+      }).join("\n\n");
     return {
       texto:textoLinks,
       conf:"baixa",
       fontes:topLinks.map(f=>({
-        titulo:f.tituloLink||f.dominio,url:f.url,readStatus:f.readStatus||"search_result",
-        evidenceContributed:false,method:"search_engine",snippet:f.searchSnippet||""
+        titulo:f.tituloLink||f.dominio,url:f.url,
+        readStatus:f.readStatus||"search_result",
+        evidenceContributed:f.evidenceContributed===true,
+        method:f.method||"search_engine",
+        snippet:f.searchSnippet||""
       }))
     };
   }
 
   if (!r) {
     if (opts.aprofundar && fontes.length) {
+      const paginasLidas=webFontes.filter(f=>f.readStatus==="read").length;
+      const paginasComEvidencia=webFontes.filter(f=>f.readStatus==="read"&&f.evidenceContributed).length;
       return {
-        texto: "Esses já são os principais detalhes em português disponíveis nas fontes sobre **" + assunto + "**.\n\n" +
-          webFontes.slice(0, 4).map((f, i) => (i + 1) + ". [" + f.tituloLink + "](" + f.url + ")").join("\n"),
-        conf: contarFontesIndependentes(fontes)>=2 ? "média" : "baixa",
-        fontes: webFontes.slice(0, 4).map(f => ({ titulo: f.tituloLink || f.dominio || f.nome, url: f.url,
-          readStatus:f.readStatus||"search_result",evidenceContributed:false,method:"search_engine",snippet:f.searchSnippet||"" }))
+        texto: "🔎 **Pesquisa aprofundada sem evidência suficiente sobre " + assunto + "**\n\n" +
+          "Foram abertas " + paginasLidas + " página(s), mas apenas " + paginasComEvidencia +
+          " contribuíram com trechos relevantes para a pergunta. Não posso afirmar que os resultados abaixo confirmam os fatos.\n\n" +
+          webFontes.slice(0, 6).map((f, i) => (i + 1) + ". [" + f.tituloLink + "](" + f.url + ")" +
+            (f.readStatus==="read" ? " — aberta, sem evidência relevante." : " — resultado não lido/confirmado.")).join("\n"),
+        conf: "baixa",
+        fontes: webFontes.slice(0, 6).map(f => ({
+          titulo:f.tituloLink||f.dominio||f.nome,url:f.url,
+          readStatus:f.readStatus||"search_result",
+          evidenceContributed:f.evidenceContributed===true,
+          method:f.method||"search_engine",snippet:f.searchSnippet||""
+        }))
       };
     }
     throw new Error("irrelevante");
