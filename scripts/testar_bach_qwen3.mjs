@@ -46,6 +46,19 @@ try {
   assert.ok(payload.messages.some(m => m.role === "user" && m.content.includes("Meu projeto se chama BACH.")));
   assert.ok(payload.messages.some(m => m.role === "assistant" && m.content.includes("Lembro do projeto BACH.")));
   assert.equal(payload.messages.at(-1).content, "Como você está?");
+
+  const sameTurn = BACHQwen3.makeMessages("Olá, responda com uma frase curta.", {
+    history: [
+      { type: "user", text: "Olá, responda com uma frase curta." },
+      { type: "bot", text: "Estou aqui." }
+    ]
+  });
+  assert.equal(
+    sameTurn.filter(m => m.role === "user" && m.content === "Olá, responda com uma frase curta.").length,
+    1,
+    "a mensagem atual, já presente no histórico da interface, não pode ser duplicada"
+  );
+  assert.equal(sameTurn.at(-1).content, "Olá, responda com uma frase curta.");
   assert.equal(completion.options.headers["X-Request-ID"].startsWith("bach-"), true);
 
   const route = readFileSync(new URL("../index.html", import.meta.url), "utf8");
