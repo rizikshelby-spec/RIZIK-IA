@@ -64,6 +64,15 @@ assert.equal(BACHQwen3.shouldUseHistory("Por que o céu é azul?", [{type:"user"
 
   assert.equal(BACHQwen3.shouldRetrieveKnowledge("Quero saber como funciona a fotossíntese."),true);
   assert.equal(BACHQwen3.shouldRetrieveKnowledge("Meu dia foi cansativo."),false,"desabafo casual não deve acionar RAG automaticamente");
+  assert.equal(BACHQwen3.shouldUseHistory("Como funciona a fotossíntese?", [{type:"user",text:"Estou falando do projeto BACH."}]),false,
+    "pergunta completa com objeto não pode herdar histórico");
+  assert.equal(BACHQwen3.buildKnowledgeQuery("E como está?",[{type:"user",text:"Estou falando do projeto BACH."}]),"E como está?",
+    "continuação conversacional não deve virar consulta RAG");
+  assert.equal(BACHQwen3.shouldRetrieveKnowledge("E como está?"),false,
+    "continuação casual não deve iniciar busca de conhecimento");
+  assert.equal(BACHQwen3.isFactualFollowup("E como está?"),false);
+  assert.equal(BACHQwen3.isFactualFollowup("E o preço?"),true);
+  assert.equal(BACHQwen3.isFactualFollowup("E a população?"),true);
   const contextualKnowledgeQuery=BACHQwen3.buildKnowledgeQuery("E o preço?",[
     {type:"user",text:"Estou comparando a Honda CG 160 com a Yamaha Fazer 150."},
     {type:"bot",text:"A Honda e a Yamaha têm propostas diferentes."}
