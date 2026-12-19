@@ -40,4 +40,79 @@ assert.equal(Saber.pontuarConhecimento("oi", corpus[0], corpus), 0,
 assert.equal(Saber.isCode("const soma = (a, b) => { return a + b; };"), true);
 assert.equal(Saber.isCode("Este é um texto comum sobre pesquisa e conhecimento."), false);
 
-console.log("OK: extração e deduplicação de links, bloqueio de destinos locais e detecção básica de código.");
+const unsafeUrls = [
+  "http://localhost:8080/admin",
+  "https://localhost./",
+  "http://127.0.0.1/secret",
+  "http://127.1/secret",
+  "http://2130706433/secret",
+  "http://10.0.0.1/",
+  "http://172.16.0.1/",
+  "http://192.168.1.1/",
+  "http://192.0.2.10/",
+  "http://169.254.169.254/latest/meta-data/",
+  "http://[::1]/",
+  "http://[fc00::1]/",
+  "http://[fd12::1]/",
+  "http://[fe80::1]/",
+  "http://[::ffff:192.168.1.2]/",
+  "https://intranet/",
+  "https://example.test/",
+  "https://example.invalid/",
+  "https://user:password@example.com/"
+];
+for (const url of unsafeUrls) {
+  assert.equal(Saber.urlPublicaSegura(url), null, "destino local/reservado ou URL com credenciais deve ser bloqueado: " + url);
+}
+assert.ok(Saber.urlPublicaSegura("https://example.com/artigo"), "domínio HTTPS público deve continuar permitido");
+
+const originalFetch = globalThis.fetch;
+try {
+  const pageText = [
+    "Title: Guia de bateria",
+    "URL Source: https://example.com/bateria",
+    "Markdown Content:",
+    "# Capacidade e autonomia",
+    "A bateria tem capacidade nominal de 5.000 mAh e foi testada em 2025 em condições controladas.",
+    "O fabricante informa autonomia de até 12 horas, dependendo do brilho e da rede utilizada.",
+    "A página também explica os ciclos de carga, a temperatura e os cuidados de conservação.",
+    "O ensaio independente registrou 87% de capacidade restante após 500 ciclos de carga."
+  ].join("\n");
+  const calls = [];
+  globalThis.fetch = async (input) => {
+    calls.push(String(input));
+    return new Response(pageText, { status: 200, headers: { "content-type": "text/plain; charset=utf-8" } });
+  };
+  const document = await Saber.lerLink("https://example.com/bateria");
+  assert.equal(document.meta.status, "read");
+  assert.equal(document.meta.method, "jina_reader");
+  assert.equal(document.meta.title, "Guia de bateria");
+  assert.ok(document.meta.wordCount > 20);
+  assert.match(document.texto, /5.000 mAh/);
+  assert.ok(calls[0].startsWith("https://r.jina.ai/https://example.com/"));
+
+  const page = await Saber.readPage({ url: "https://example.com/bateria", titulo: "Guia de bateria" }, new Set(["bateria", "autonomia"]), false);
+  assert.equal(page.ok, true);
+  assert.equal(page.status, "read");
+  assert.equal(page.evidenceContributed, true);
+  assert.ok(page.sentences.length > 0);
+
+  const report = Saber.lerTexto(document.texto, document.meta);
+  assert.match(report, /Pontos principais extraídos/);
+  assert.match(report, /Números, datas e valores encontrados/);
+  assert.match(report, /5.000 mAh/);
+
+  globalThis.fetch = async () => new Response("binary", { status: 200, headers: { "content-type": "application/octet-stream" } });
+  await assert.rejects(
+    Saber.lerLink("https://example.com/arquivo.bin"),
+    /conteudo-binario/,
+    "arquivo binário não pode ser apresentado como texto"
+  );
+
+  globalThis.fetch = async () => new Response("", { status: 404, headers: { "content-type": "text/plain" } });
+  await assert.rejects(Saber.lerLink("https://example.com/ausente"), /HTTP 404/);
+} finally {
+  globalThis.fetch = originalFetch;
+}
+
+console.log("OK: URL segura, leitura real de página simulada, extração estruturada e bloqueio de binários.");
