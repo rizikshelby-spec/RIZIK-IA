@@ -108,7 +108,7 @@ function shouldUseHistory(question,history=[]){
   if(!q||!Array.isArray(history)||!history.length)return false;
   if(/\b(?:iphone|ipad|samsung|galaxy|motorola|xiaomi|honda|yamaha|toyota|barretos|brasil|chile|parana|curitiba)\b|\b20\d{2}\b/i.test(q))return false;
   if(q.split(/\s+/).length>8)return false;
-  return /^(?:e\s+(?:o|a|os|as|isso|esse|essa|ele|ela|quanto|qual|como|onde)\b|mas\s+(?:e|o|a|isso|esse|essa)\b|isso\b|esse\b|essa\b|ele\b|ela\b|disso\b|nisso\b|quanto\s+(?:custa|vale|fica|mede)\b|qual\s+(?:deles|delas|o preco|a data|o valor)\b|como\s+(?:assim|funciona|fica)\b|por que\s*(?:isso|esse|essa|ele|ela)\b|porque\s*(?:isso|esse|essa|ele|ela)\b|^(?:por que|porque)[?!\s]*$)/.test(q);
+  return /^(?:e\s+(?:o|a|os|as|isso|esse|essa|ele|ela|quanto|qual|como|onde)\b|mas\s+(?:e|o|a|isso|esse|essa)\b|isso\b|esse\b|essa\b|ele\b|ela\b|disso\b|nisso\b|quanto\s+(?:custa|vale|fica|mede)\b|qual\s+(?:deles|delas|o preco|a data|o valor)\b|como\s+(?:assim|funciona|fica)(?:\s+(?:isso|esse|essa|ele|ela))?\s*[?!.]*|por que\s*(?:isso|esse|essa|ele|ela)\b|porque\s*(?:isso|esse|essa|ele|ela)\b|^(?:por que|porque)[?!\s]*$)/.test(q);
 }
 function makeMessages(question, options = {}) {
   const memory = compact(options.memory, 600);
