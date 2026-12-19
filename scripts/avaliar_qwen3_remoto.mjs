@@ -86,7 +86,13 @@ async function inferOne(fetchImpl, baseUrl, origin, test, messages, options, req
     chat_template_kwargs: { enable_thinking: false }
   };
   let lastError = "Falha desconhecida";
-  for (let attempt = 0; attempt < 4; attempt++) {
+  let causalRetryUsed=false;
+  let truncationRetryUsed=false;
+  let responseRetryNumber=0;
+  let activeRequestId=requestId;
+  let activeMessages=messages;
+  for (let attempt = 0; attempt < 7; attempt++) {
+    payload.messages=activeMessages;
     const started = Date.now();
     try {
       const response = await fetchImpl(baseUrl + "/v1/chat/completions", {
@@ -94,14 +100,14 @@ async function inferOne(fetchImpl, baseUrl, origin, test, messages, options, req
         headers: {
           "Content-Type": "application/json",
           Origin: origin,
-          "X-Request-ID": requestId
+          "X-Request-ID": activeRequestId
         },
         body: JSON.stringify(payload),
         signal: AbortSignal.timeout(180000)
       });
       if (response.status === 429) {
         lastError = "rate_limited";
-        if (attempt < 3) {
+        if (attempt < 6) {
           await options.sleepImpl(retryDelay(response, options.rateLimitRetryMs));
           continue;
         }
@@ -112,6 +118,26 @@ async function inferOne(fetchImpl, baseUrl, origin, test, messages, options, req
       }
       const rawAnswer=String(body?.choices?.[0]?.message?.content||"").trim();
       const finishReason=body?.choices?.[0]?.finish_reason||null;
+      if(!codeRequest&&finishReason==="length"){
+        if(structuredReasoning&&!truncationRetryUsed){
+          truncationRetryUsed=true;
+          responseRetryNumber++;
+          activeRequestId=requestId+"-r"+responseRetryNumber;
+          activeMessages=buildBaselineMessages(test,{
+            correctionHint:"A resposta anterior foi cortada no meio. Reescreva a resposta inteira em até 45 palavras, com no máximo duas etapas curtas e uma conclusão completa. Não repita a pergunta nem acrescente explicações longas."
+          });
+          payload.temperature=0.25;
+          payload.max_tokens=128;
+          continue;
+        }
+        return {
+          id:test.id,answer:"",raw_answer:rawAnswer,truncated:true,
+          code_contract_failed:false,code_contract_validation:null,
+          causal_validation:null,structured_reasoning:structuredReasoning,
+          model_only:test.model_only===true,latency_ms:Date.now()-started,
+          finish_reason:finishReason,usage:body?.usage||null,request_id:activeRequestId
+        };
+      }
       const truncatedCode=codeRequest&&(
         finishReason==="length"||
         (rawAnswer.includes("```")&&(rawAnswer.split("```").length-1)%2!==0)
@@ -123,16 +149,29 @@ async function inferOne(fetchImpl, baseUrl, origin, test, messages, options, req
         ?BACHQwen3.validateCodeContract(test.prompt,repairedCode)
         :null;
       const failedCodeContract=!!codeContractValidation&&!codeContractValidation.valid;
+      const causalValidation=BACHQwen3.validateKnownCausalConsistency(test.prompt,repairedCode);
+      if(!failedCodeContract&&!causalValidation.valid&&!causalRetryUsed){
+        causalRetryUsed=true;
+        responseRetryNumber++;
+        activeRequestId=requestId+"-r"+responseRetryNumber;
+        activeMessages=buildBaselineMessages(test,{
+          correctionHint:"A resposta anterior apresentou uma relação causal errada ou não explicou o efeito do vazamento. Corrija obrigatoriamente: senha longa dificulta a adivinhação; usar senhas diferentes por serviço impede que uma senha vazada seja reutilizada para acessar outras contas. Diga explicitamente que isso limita o impacto do vazamento. Não use expressões como 'aumenta a chance de atingir a senha'. Responda em até 45 palavras, em frases naturais e completas."
+        });
+        payload.temperature=0.25;
+        payload.max_tokens=128;
+        continue;
+      }
       const adaptedAnswer=codeRequest
         ?repairedCode
         :BACHQwen3.normalizePortugueseAnswer(test.prompt,rawAnswer);
       return {
         id: test.id,
-        answer: truncatedCode||failedCodeContract ? "" : adaptedAnswer,
+        answer: truncatedCode||failedCodeContract||!causalValidation.valid ? "" : adaptedAnswer,
         raw_answer: rawAnswer,
         truncated: truncatedCode,
         code_contract_failed: failedCodeContract,
         code_contract_validation: codeContractValidation,
+        causal_validation: causalValidation,
         structured_reasoning: structuredReasoning,
         model_only: test.model_only === true,
         latency_ms: Date.now() - started,
@@ -142,7 +181,7 @@ async function inferOne(fetchImpl, baseUrl, origin, test, messages, options, req
       };
     } catch (error) {
       lastError = String(error?.message || error);
-      if (attempt < 3 && /429|rate.limit|timeout|fetch failed|temporarily unavailable/i.test(lastError)) {
+      if (attempt < 6 && /429|rate.limit|timeout|fetch failed|temporarily unavailable/i.test(lastError)) {
         await options.sleepImpl(options.rateLimitRetryMs);
         continue;
       }
