@@ -86,7 +86,6 @@ try {
   });
   assert.equal(withKnowledge?.knowledgeUsed,true);
   assert.equal(withKnowledge?.sources?.[0]?.id,"K1");
-  assert.match(withKnowledge.text,/\\[K1\\]/);
   assert.match(withKnowledge.text,/\[K1\]/);
   const knowledgeCall = calls.filter(x => x.url.endsWith("/v1/chat/completions")).at(-1);
   const knowledgePayload = JSON.parse(knowledgeCall.options.body);
