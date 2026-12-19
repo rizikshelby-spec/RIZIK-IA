@@ -380,7 +380,8 @@ function makeMessages(question, options = {}) {
     "MÉTODO: separe dados e restrições; use somente contexto pertinente; resolva em ordem; confira números, premissas e relações de causa e efeito antes de concluir.",
     "Mostre uma conclusão direta e, quando ajudar, até três passos curtos e verificáveis. Nunca exponha raciocínio interno privado.",
     reasoningMode ? "RACIOCÍNIO E VERIFICAÇÃO: não associe palavras sem resolver o pedido. Identifique premissas, compare alternativas quando houver, não inverta causas e consequências e confira se a conclusão decorre dos dados. Se faltar informação, diga o que falta." : "",
-    /\bsenha\b/i.test(question)&&/\b(?:vazamento|reutiliz)\w*/i.test(question) ? "SEGURANÇA DE SENHAS: uma senha longa dificulta a adivinhação. Uma senha diferente em cada serviço impede que a senha vazada em um serviço seja reutilizada para entrar nas outras contas. Nunca diga que uma senha exclusiva aumenta a chance de adivinhação ou de ataque." : "",
+    reasoningMode ? "RESPOSTA CONCISA: use até 45 palavras quando possível; apresente apenas os passos decisivos e termine com uma conclusão completa. Não repita a conclusão." : "",
+    /\bsenha\b/i.test(question)&&/\b(?:vazamento|reutiliz)\w*/i.test(question) ? "SEGURANÇA DE SENHAS: senha longa dificulta a adivinhação. Senhas diferentes por serviço impedem que uma senha vazada seja reutilizada para entrar nas outras contas. Nunca afirme que uma senha exclusiva aumenta a chance de ataque." : "",
     options.correctionHint ? "CORREÇÃO DE QUALIDADE OBRIGATÓRIA: "+compact(options.correctionHint,420) : "",
     planText ? "Plano de tarefa identificado localmente (não é evidência factual):\n"+planText+"\nUse-o como estrutura, confira as premissas e não invente dados." : "",
     "HONESTIDADE: não invente fatos, fontes, datas, ações ou capacidades. Diferencie fato, inferência e hipótese; quando não puder confirmar, diga isso.",
@@ -488,12 +489,15 @@ async function respond(question, options = {}) {
     chat_template_kwargs: { enable_thinking: false }
   };
   let causalRetryUsed=false;
+  let truncationRetryUsed=false;
   let rateLimitRetried=false;
-  for (let attempt = 0; attempt < 3; attempt++) {
+  let responseRetryNumber=0;
+  let activeRequestId=requestId;
+  for (let attempt = 0; attempt < 4; attempt++) {
     try {
       const response = await fetch(baseUrl() + "/v1/chat/completions", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-Request-ID": requestId },
+        headers: { "Content-Type": "application/json", "X-Request-ID": activeRequestId },
         body: JSON.stringify(payload)
       });
       if (response.status === 429 && !rateLimitRetried) {
@@ -510,6 +514,24 @@ async function respond(question, options = {}) {
       if(codeRequest&&(completion?.finish_reason==="length"||
         (rawAnswer.includes(codeFence)&&(rawAnswer.split(codeFence).length-1)%2!==0))){
         console.warn("Qwen3 devolveu código incompleto; a BACH seguirá pelo fallback local.");
+        return null;
+      }
+      if(completion?.finish_reason==="length"){
+        if(!truncationRetryUsed&&!codeRequest){
+          truncationRetryUsed=true;
+          responseRetryNumber++;
+          activeRequestId=requestId+"-r"+responseRetryNumber;
+          payload.messages=makeMessages(prompt,{
+            ...options,
+            reasoningMode:true,
+            correctionHint:"A resposta anterior foi cortada no meio. Reescreva a resposta inteira em até 45 palavras, com no máximo duas etapas curtas e uma conclusão completa. Não repita a pergunta nem acrescente explicações longas.",
+            knowledgeContext:knowledge.context
+          });
+          payload.temperature=0.25;
+          payload.max_tokens=128;
+          continue;
+        }
+        console.warn("Qwen3 devolveu resposta truncada novamente; a BACH seguirá pelo fallback local.");
         return null;
       }
       const evidenceCheck=validateEvidenceAnswer(rawAnswer,knowledge.evidence||[]);
@@ -534,10 +556,12 @@ async function respond(question, options = {}) {
       if(!causalCheck.valid){
         if(!causalRetryUsed){
           causalRetryUsed=true;
+          responseRetryNumber++;
+          activeRequestId=requestId+"-r"+responseRetryNumber;
           payload.messages=makeMessages(prompt,{
             ...options,
             reasoningMode:true,
-            correctionHint:"A resposta anterior continha uma relação causal errada ou não explicou o efeito do vazamento. Corrija obrigatoriamente: senha longa dificulta adivinhação; usar senhas diferentes por serviço impede que a senha vazada em um serviço seja reutilizada para acessar as outras contas. Diga explicitamente que isso limita o impacto do vazamento. Não use expressões como 'aumenta a chance de atingir a senha'. Responda em português natural, em 2 ou 3 frases.",
+            correctionHint:"A resposta anterior apresentou uma relação causal errada ou não explicou o efeito do vazamento. Corrija obrigatoriamente: senha longa dificulta a adivinhação; usar senhas diferentes por serviço impede que a senha vazada em um serviço seja reutilizada para acessar as outras contas. Diga explicitamente que isso limita o impacto do vazamento. Não use expressões como 'aumenta a chance de atingir a senha'. Responda em até 45 palavras, em frases naturais e completas.",
             knowledgeContext:knowledge.context
           });
           payload.temperature=0.25;
