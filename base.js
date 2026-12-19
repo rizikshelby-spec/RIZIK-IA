@@ -1,5 +1,5 @@
 /* BACH AI 7.9 — base de dados, backup completo e exportador .txt alinhado (ADM Blindado).
- * Exporta memórias, conversas, arquivos e o código de todos os 57 módulos.
+ * Exporta memórias, conversas, arquivos e o código dos módulos listados em ARQUIVOS.
  * Segurança: chaves secretas, hashes ADM e configurações sensíveis nunca são exportadas
  * nem podem ser sobrescritas na importação; proteção contra Prototype Pollution.
  */
