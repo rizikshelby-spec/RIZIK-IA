@@ -108,7 +108,7 @@ try {
     {valid:false,reason:"missing_password_reuse_breach_explanation"},
     "uma resposta que omite o efeito do vazamento nas outras contas deve ser corrigida");
   const reasoningMessages=BACHQwen3.makeMessages(reasoningQuestion);
-  assert.ok(reasoningMessages[0].content.includes("RACIOCÍNIO E VERIFICAÇÃO"));
+  assert.ok(reasoningMessages[0].content.includes("RACIOCÍNIO:"));
   assert.ok(reasoningMessages[0].content.includes("SEGURANÇA DE SENHAS"));
   assert.ok(reasoningMessages[0].content.length<=1700,
     "o prompt de sistema deve ser compacto para preservar espaço de contexto no Qwen3 0.6B");
