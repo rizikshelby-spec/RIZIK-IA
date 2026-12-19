@@ -9,13 +9,13 @@ let readyPromise = null;
 
 function baseUrl() {
   const configured = globalThis.BACH_QWEN3_CONFIG?.apiBaseUrl;
-  return String(configured || DEFAULT_BASE).replace(/\\/+$/, "");
+  return String(configured || DEFAULT_BASE).replace(/\/+$/, "");
 }
 function allowedOrigin() {
   return typeof location !== "undefined" && location.origin === LIVE_ORIGIN;
 }
 function compact(value, limit) {
-  return String(value || "").replace(/\\s+/g, " ").trim().slice(0, limit);
+  return String(value || "").replace(/\s+/g, " ").trim().slice(0, limit);
 }
 async function waitUntilReady(timeoutMs = 90000) {
   if (!allowedOrigin() && globalThis.BACH_QWEN3_CONFIG?.allowTestOrigin !== true) return false;
@@ -44,7 +44,7 @@ function makeMessages(question, options = {}) {
     "Não invente fatos, fontes, ações executadas ou capacidades. Se não souber, diga isso.",
     memory ? "Memória local relevante: " + memory : "",
     media ? "Contexto de mídia processado localmente (pode conter erros): " + media : ""
-  ].filter(Boolean).join("\\n");
+  ].filter(Boolean).join("\n");
   const messages = [{ role: "system", content: system }];
   const history = Array.isArray(options.history) ? options.history.slice(-5) : [];
   for (const item of history) {
