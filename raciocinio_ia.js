@@ -495,7 +495,9 @@ function resolverPrazoDiasTrabalho(raw){
  if(!startDay)return null;
 
  const inclusiveMatch=question.match(new RegExp("\\b("+weekdayAlternation+")\\s+(?:conta|contara|entra)\\s+como\\s+(?:o\\s+)?primeiro\\s+dia\\b"));
- if(!inclusiveMatch||inclusiveMatch[1].replace(/-feira$/,"")!==startKey)return null;
+ const inclusiveIsUncertain=/\bnao\s+(?:informa|especifica|menciona|diz)\s+se\b[\s\S]{0,100}\b(?:conta|entra)\s+como\s+(?:o\s+)?primeiro\s+dia\b/.test(question);
+ const inclusiveIsDenied=/\b(?:segunda(?:-feira)?|terca(?:-feira)?|quarta(?:-feira)?|quinta(?:-feira)?|sexta(?:-feira)?|sabado|domingo)\s+nao\s+(?:conta|entra)\s+como\s+(?:o\s+)?primeiro\s+dia\b/.test(question);
+ if(!inclusiveMatch||inclusiveMatch[1].replace(/-feira$/,"")!==startKey||inclusiveIsUncertain||inclusiveIsDenied)return null;
 
  const nonWorking=new Set();
  for(const day of dayNames){
