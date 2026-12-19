@@ -308,4 +308,5 @@ try {
 } finally {
   fs.rmSync(partialDir,{recursive:true,force:true});
 }
-console.log("Baseline BACH: recuperação de gateway e preservação de respostas parciais validadas.");\nconsole.log("Baseline BACH: raciocínio do Qwen, correção causal, recuperação de truncamento, grounding e contratos de código validados.");
+console.log("Baseline BACH: recuperação de gateway e preservação de respostas parciais validadas.");
+console.log("Baseline BACH: raciocínio do Qwen, correção causal, recuperação de truncamento, grounding e contratos de código validados.");
