@@ -250,7 +250,7 @@ assert.equal(reasoning.request_id,requests[6].headers["X-Request-ID"]);
 const password=report.results.find(item=>item.id==="reasoning-password-model-only");
 assert.equal(password.model_only,true);
 assert.ok(
-  /as outras contas protegidas|nao serve para entrar nas outras contas/i.test(password.answer),
+  /as outras contas protegidas|não serve para entrar nas outras contas/i.test(password.answer),
   "a resposta deve explicar que a senha vazada não permite acesso às outras contas"
 );
 assert.equal(password.causal_validation.valid,true);
