@@ -199,6 +199,10 @@ assert.equal(BACHQwen3.shouldUseHistory("Por que o céu é azul?", [{type:"user"
   ],"Explique a relação entre cores, pigmentos e luz.");
   assert.equal(lightEvidence.sources.length,1,"o termo substantivo curto 'luz' deve contar para a relevância lexical");
   assert.deepEqual(lightEvidence.sources[0].matchedTerms,["cores","luz"]);
+  const lowScoreEvidence = BACHQwen3.formatKnowledge([
+    {score:0.035,lexicalScore:0.004,text:"As cores, os pigmentos e a luz são estudados na óptica.",source:{title:"Trecho pertinente com score baixo",path:"optica.txt"}}
+  ],"cores pigmentos luz");
+  assert.equal(lowScoreEvidence.sources.length,1,"correspondência lexical direta com score positivo não deve ser descartada por limiar arbitrário");
 
   const autoRag = await BACHQwen3.respond("Explique a fotossíntese das plantas.", {
     knowledgeIndexUrl: "https://bach.test/rag/index.json",
