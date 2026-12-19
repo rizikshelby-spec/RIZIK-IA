@@ -13,7 +13,10 @@ const clean=(v,n=220)=>String(v??"").replace(/[\u0000-\u001F\u007F]/g," ").repla
 const norm=s=>clean(s,500).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 const safe=(v,n=220)=>{const s=clean(v,n),normalized=norm(s);return s&&!SECRET.test(s)&&!SENSITIVE.test(normalized)&&!EMAIL.test(s)&&!CPF.test(s)&&!PHONE.test(s)?s:"";};
 function read(storage){try{const v=JSON.parse(storage?.getItem(KEY)||"[]");return Array.isArray(v)?v.filter(x=>x&&typeof x.id==="string"&&typeof x.summary==="string").slice(-MAX):[];}catch{return [];}}
-function write(storage,items){try{storage?.setItem(KEY,JSON.stringify(items.slice(-MAX)));}catch{}}
+function write(storage,items){
+ if(!storage||typeof storage.setItem!=="function")return false;
+ try{storage.setItem(KEY,JSON.stringify(items.slice(-MAX)));return true;}catch{return false;}
+}
 function getStorage(options){if(options.storage)return options.storage;try{return globalThis.localStorage;}catch{return null;}}
 function captureEpisodes(brain,options={}){
  const storage=getStorage(options);if(!storage)return 0;
@@ -31,7 +34,7 @@ function captureEpisodes(brain,options={}){
   const id=n.slice(0,220);if(known.has(id))continue;
   items.push({id,topic:safe(topic,90),summary:safe(summary,260),at:Number.isFinite(row.at)?row.at:Date.now(),kind:"episodic"});known.add(id);added++;
  }
- if(added)write(storage,items);return added;
+ if(added&&!write(storage,items))return 0;return added;
 }
 function terms(s){return [...new Set(norm(s).split(/[^a-z0-9]+/).filter(x=>x.length>2&&!["para","com","que","uma","por","dos","das","the","and"].includes(x)))];}
 function retrieveEpisodes(question,options={}){
@@ -66,7 +69,7 @@ function followupIntent(question){
  const q=norm(question);
  if(!q||q.split(" ").length>8)return false;
  if(/\b(?:iphone|ipad|samsung|galaxy|motorola|xiaomi|honda|yamaha|toyota|barretos|brasil|chile|parana|curitiba)\b|\b20\d{2}\b/i.test(q))return false;
- return /^(?:e\s+(?:o|a|os|as|isso|esse|essa|ele|ela|quanto|qual|como|onde)\b|mas\s+(?:e|o|a|isso|esse|essa)\b|isso\b|esse\b|essa\b|ele\b|ela\b|disso\b|nisso\b|quanto\s+(?:custa|vale|fica|mede)\b|qual\s+(?:deles|delas|o preco|a data|o valor)\b|como\s+(?:assim|funciona|fica)\b|por que\b|porque\b)/.test(q);
+ return /^(?:e\s+(?:o|a|os|as|isso|esse|essa|ele|ela|quanto|qual|como|onde)\b|mas\s+(?:e|o|a|isso|esse|essa)\b|isso\b|esse\b|essa\b|ele\b|ela\b|disso\b|nisso\b|quanto\s+(?:custa|vale|fica|mede)\b|qual\s+(?:deles|delas|o preco|a data|o valor)\b|como\s+(?:assim|funciona|fica)\b|por que\s*(?:isso|esse|essa|ele|ela)\b|porque\s*(?:isso|esse|essa|ele|ela)\b|^(?:por que|porque)[?!\s]*$)/.test(q);
 }
 function profileIsRelevant(question,profile){
  const q=norm(question);
@@ -94,6 +97,6 @@ function buildContext(question,brain,options={}){
  }
  return blocks.join("\n\n").slice(0,2200);
 }
-function clearEpisodes(options={}){const storage=getStorage(options);try{storage?.removeItem(KEY);return true;}catch{return false;}}
+function clearEpisodes(options={}){const storage=getStorage(options);if(!storage||typeof storage.removeItem!=="function")return false;try{storage.removeItem(KEY);return true;}catch{return false;}}
 function listEpisodes(options={}){return read(getStorage(options)).map(({id,topic,summary,at})=>({id,topic,summary,at}));}
 export const BACHMemory={buildContext,captureEpisodes,retrieveEpisodes,clearEpisodes,listEpisodes};
