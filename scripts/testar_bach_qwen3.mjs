@@ -28,7 +28,7 @@ try {
     throw new Error("URL inesperada: " + url);
   };
 
-  const result = await BACHQwen3.respond("Como você está?", {
+  const result = await BACHQwen3.respond("E como está?", {
     history: [
       { type: "user", text: "Meu projeto se chama BACH." },
       { type: "bot", text: "Lembro do projeto BACH." }
@@ -55,7 +55,10 @@ try {
     "trechos da base local devem chegar ao cérebro conversacional com fonte rastreável");
   assert.ok(payload.messages.some(m => m.role === "user" && m.content.includes("Meu projeto se chama BACH.")));
   assert.ok(payload.messages.some(m => m.role === "assistant" && m.content.includes("Lembro do projeto BACH.")));
-  assert.equal(payload.messages.at(-1).content, "Como você está?");
+  assert.equal(payload.messages.at(-1).content, "E como está?");
+  assert.equal(BACHQwen3.shouldUseHistory("E como está?", [{type:"user",text:"Meu projeto é BACH."}]), true);
+  assert.equal(BACHQwen3.shouldUseHistory("Qual é a capital do Chile?", [{type:"user",text:"Meu projeto é BACH."}]), false);
+  assert.equal(BACHQwen3.shouldUseHistory("E o preço do iPhone 14?", [{type:"user",text:"Estou comparando Honda e Yamaha."}]), false, "entidade nova não pode herdar conversa alheia");
 
   const sameTurn = BACHQwen3.makeMessages("Olá, responda com uma frase curta.", {
     history: [
@@ -80,6 +83,19 @@ try {
   assert.ok(route.includes("if (respostaQwen?.text)"), "resposta Qwen3 deve encerrar o fluxo principal");
   assert.ok(route.includes("catch (erroQwen)"), "falha Qwen3 deve ser capturada e permitir fallback");
   assert.ok(route.includes("history,") && route.includes("memory: BACHMemory.buildContext"), "histórico e memória locais devem ser encaminhados");
+  assert.match(route,/Intelligence\\.handle\\(texto\\)/,"a aritmética segura local deve ser tentada antes do Qwen");
+
+  const withKnowledge = await BACHQwen3.respond("Explique o material do índice local.", {
+    knowledgeHits: [{score:0.92,text:"A fotossíntese converte energia luminosa em energia química.",source:{title:"Biologia básica",author:"Equipe editorial",license:"CC BY",path:"biologia/fotossintese.md",url:"https://example.org/biologia"}}],
+    maxNewTokens:96
+  });
+  assert.equal(withKnowledge?.knowledgeUsed,true);
+  assert.equal(withKnowledge?.sources?.[0]?.id,"K1");
+  assert.match(withKnowledge.text,/\\[K1\\]/);
+  const knowledgeCall = calls.filter(x => x.url.endsWith("/v1/chat/completions")).at(-1);
+  const knowledgePayload = JSON.parse(knowledgeCall.options.body);
+  assert.ok(knowledgePayload.messages.some(m => m.content.includes("TRECHOS RECUPERADOS DA BASE LOCAL BACH") && m.content.includes("fotossíntese")));
+  assert.match(withKnowledge.text,/biologia\\/fotossintese\\.md/);
 
   globalThis.fetch = async () => {
     throw new TypeError("Failed to fetch (simulated CORS/network rejection)");
