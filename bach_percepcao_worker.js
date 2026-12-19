@@ -30,7 +30,7 @@ self.onmessage=async event=>{
   if(task==="transcrever"){
    const asr=await carregar(pipeline,MODELS.audio,"automatic-speech-recognition","q8");
    const raw=new Float32Array(msg.audio);
-   const result=await asr({raw,sampling_rate:16000},{language:"portuguese",task:"transcribe",chunk_length_s:30,stride_length_s:5});
+   const result=await asr(raw,{language:"portuguese",task:"transcribe",chunk_length_s:30,stride_length_s:5});
    await asr.dispose?.();
    self.postMessage({kind:"done",task,text:String(result?.text||"").trim()});
    return;
