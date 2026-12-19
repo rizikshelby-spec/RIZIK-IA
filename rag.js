@@ -2,7 +2,7 @@
  * Hashing FNV-1a de palavras e n-gramas de caracteres; sem API/modelo externo.
  * Vetores lexicais não são embeddings neurais e não compreendem sinônimos arbitrários.
  */
-const STOP = new Set(["a","o","as","os","um","uma","de","do","da","dos","das","e","ou","em","no","na","nos","nas","por","para","com","que","como","qual","quais","é","ser","ao","à","se","sua","seu","mais","menos","sobre"]);
+const STOP = new Set(["a","o","as","os","um","uma","de","do","da","dos","das","e","ou","em","no","na","nos","nas","por","para","com","que","como","qual","quais","é","ser","ao","à","se","sua","seu","mais","menos","sobre","entre","também","tambem","relação","relacao","brasileiro","português","portugues","local","base","conhecimento","evidência","evidencia","relevante","usando"]);
 function tokens(value){return String(value||"").normalize("NFKC").toLocaleLowerCase("pt-BR").match(/[\p{L}\p{N}_]+/gu)?.filter(t=>t.length>1&&!STOP.has(t))||[];}
 function normalizeTerm(value){
  return String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("pt-BR");
@@ -100,7 +100,7 @@ function getSearchCache(data){
  let cached=retrievalCache.get(data);if(cached)return cached;
  const postings=new Map();
  const docs=data.documents.map((doc,index)=>{
-  const freq=new Map();for(const term of doc.terms||[])freq.set(term,(freq.get(term)||0)+1);
+  const freq=new Map();for(const rawTerm of doc.terms||[]){const term=normalizeTerm(rawTerm);freq.set(term,(freq.get(term)||0)+1);}
   for(const [term,tf] of freq){let list=postings.get(term);if(!list){list=[];postings.set(term,list);}list.push({index,tf});}
   return {doc,vector:doc.vector||{},neural:doc.neural_vector||[]};
  });
@@ -109,7 +109,7 @@ function getSearchCache(data){
 function searchIndex(data,query,options={}){
  const terms=tokens(query);if(!terms.length)return [];
  const unique=[...new Set(terms.map(normalizeTerm).filter(Boolean))],{docs,postings}=getSearchCache(data);
- const df=data.document_frequency||{},N=docs.length,k1=Number(data.k1)||1.5,b=Number(data.b)||0.75,avg=Number(data.average_length)||1;
+ const df=Object.fromEntries(Object.entries(data.document_frequency||{}).map(([term,count])=>[normalizeTerm(term),Number(count)||0])),N=docs.length,k1=Number(data.k1)||1.5,b=Number(data.b)||0.75,avg=Number(data.average_length)||1;
  const bm25Scores=new Map();
  for(const term of unique){
   const list=postings.get(term);if(!list)continue;
