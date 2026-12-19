@@ -1,16 +1,15 @@
 name: Treinar BACHGPT próprio do zero
 
 on:
-  workflow_run:
-    workflows: ["Preparar corpus público da BACH"]
-    types: [completed]
-    branches: [main]
   workflow_dispatch:
     inputs:
       corpus_run_id:
-        description: "ID da execução aprovada do corpus público"
+        description: "ID da execução que contém o artefato bach-corpus-base-aprovado, já revisado por direitos"
         required: true
-        default: "49126235052"
+        type: string
+      approval_phrase:
+        description: "Digite exatamente AUTORIZO PRE-TREINO COM CORPUS APROVADO"
+        required: true
         type: string
       steps:
         description: "Passos de pré-treinamento (baseline inicial)"
@@ -28,19 +27,27 @@ concurrency:
 
 jobs:
   treinar:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
+      - name: Confirmar autorização humana explícita
+        env:
+          APPROVAL_PHRASE: ${{ inputs.approval_phrase }}
+        run: |
+          test "$APPROVAL_PHRASE" = "AUTORIZO PRE-TREINO COM CORPUS APROVADO" || {
+            echo "::error::Autorização ausente ou incorreta; nenhum pré-treinamento será iniciado."
+            exit 1
+          }
       - name: Baixar código
         uses: actions/checkout@v4
 
       - name: Baixar corpus aprovado
         uses: actions/download-artifact@v4
         with:
-          name: bach-corpus-publico-inicial
+          name: bach-corpus-base-aprovado
           path: corpus-artifact
-          run-id: ${{ github.event.workflow_run.id || inputs.corpus_run_id }}
+          run-id: ${{ inputs.corpus_run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Preparar arquivos do corpus
