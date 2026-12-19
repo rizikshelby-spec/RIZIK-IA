@@ -175,4 +175,14 @@ assert.equal(followPrice.referenceResolved, true);
 assert.equal(followPrice.shouldResearch, true);
 assert.match(followPrice.query, /honda|fazer/i);
 
+const factualFollowup = AgenteCognitivo.plan("Isso é normal?", { history: [
+  { type: "user", text: "Meu iPhone 13 está descarregando a bateria muito rápido?" },
+  { type: "bot", text: "Pode ser desgaste da bateria, atividade em segundo plano ou sinal fraco." }
+] });
+assert.equal(factualFollowup.referenceResolved, true);
+assert.equal(factualFollowup.followupFact, true, "pergunta factual ancorada em contexto recente deve ser reconhecida como continuação");
+assert.equal(factualFollowup.shouldResearch, true, "continuação factual deve verificar a informação");
+assert.equal(factualFollowup.retrieval, "web+memory");
+
+
 console.log("OK: resolução contextual, perguntas novas, decomposição, intenção de pesquisa e confiança baseada em páginas lidas.");
