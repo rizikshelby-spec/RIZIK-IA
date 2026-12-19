@@ -91,14 +91,16 @@ assert.equal(currentWithoutDates.confidence,"média","consulta atual sem datas e
 assert.equal(currentWithoutDates.needsCaution,true);
 assert.ok(currentWithoutDates.warnings.some(x=>/datas de publicação\/atualização/i.test(x)));
 
+const recentDay=new Date(Date.now()-86400000).toISOString();
+const recentNow=new Date().toISOString();
 const currentWithDates=AgenteCognitivo.assess({
   conf:"alta",
   fontes:[
-    {url:"https://a.gov.br/noticia",readStatus:"read",evidenceContributed:true,publishedAt:"2026-12-18T00:00:00.000Z"},
-    {url:"https://b.org.br/noticia",readStatus:"read",evidenceContributed:true,updatedAt:"2026-12-19T00:00:00.000Z"},
-    {url:"https://c.com.br/noticia",readStatus:"read",evidenceContributed:true,publishedAt:"2026-12-19T00:00:00.000Z"}
+    {url:"https://a.gov.br/noticia",readStatus:"read",evidenceContributed:true,publishedAt:recentDay},
+    {url:"https://b.org.br/noticia",readStatus:"read",evidenceContributed:true,updatedAt:recentNow},
+    {url:"https://c.com.br/noticia",readStatus:"read",evidenceContributed:true,publishedAt:recentDay}
   ]
-},{current:true,minimumIndependentDomains:3});
+},{current:true,minimumIndependentDomains:3,freshnessWindowDays:30});
 assert.equal(currentWithDates.dateEvidenceCount,3);
 assert.equal(currentWithDates.freshDateEvidenceCount,3);
 assert.equal(currentWithDates.staleDateEvidenceCount,0);
