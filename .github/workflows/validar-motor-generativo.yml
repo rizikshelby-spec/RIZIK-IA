@@ -44,6 +44,8 @@ on:
       - "avaliar_bach.py"
       - "avaliacao/**"
       - "scripts/testar_benchmark_bach.py"
+      - "scripts/testar_runtime_core.mjs"
+      - "scripts/comparar_pytorch_onnx_bach_core.py"
       - "requirements-motor.txt"
       - ".github/workflows/validar-motor-generativo.yml"
   workflow_dispatch:
@@ -121,3 +123,18 @@ jobs:
         run: |
           python -m py_compile avaliacao/audio/avaliar_asr.py avaliacao/visao/avaliar_visao.py scripts/testar_percepcao.py
           python -m unittest scripts.testar_percepcao -v
+
+      - name: Instalar navegadores Playwright para inferência real
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium webkit
+      - name: Executar inferência real do ONNX no WebKit e Chromium
+        run: node scripts/testar_runtime_core.mjs
+      - name: Guardar respostas reais e métricas do BACH CORE
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bach-core-browser-inference
+          path: avaliacao/resultados/runtime-core-*.json
+          if-no-files-found: warn
+          retention-days: 30
