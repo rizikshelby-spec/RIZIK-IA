@@ -118,4 +118,23 @@ const threePages = AgenteCognitivo.assess({
 assert.equal(threePages.confidence, "alta");
 assert.equal(threePages.domainCount, 3);
 
+const conflictingAudit=AgenteCognitivo.assess({
+  conf:"alta",
+  fontes:[
+    {url:"https://a.exemplo.com.br/x",readStatus:"read",evidenceContributed:true},
+    {url:"https://b.fabricante.org/y",readStatus:"read",evidenceContributed:true},
+    {url:"https://c.gov.br/z",readStatus:"read",evidenceContributed:true}
+  ],
+  sintese:{
+    conflictCount:1,
+    corroboratedCount:0,
+    singleSourceCount:0,
+    groups:[{status:"possible_conflict"}]
+  }
+});
+assert.equal(conflictingAudit.confidence,"média","divergência de evidências impede confiança alta");
+assert.equal(conflictingAudit.conflictCount,1);
+assert.equal(conflictingAudit.needsCaution,true);
+assert.ok(conflictingAudit.warnings.some(item=>/divergentes/.test(item)));
+
 console.log("OK: resolução contextual, perguntas novas, decomposição, intenção de pesquisa e confiança baseada em páginas lidas.");
