@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#18181b">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; child-src 'self' blob: data: https:; frame-src 'self' blob: data: https:; connect-src 'self' https: data: blob:; object-src 'none'; base-uri 'self';">
 <title>BACH AI</title>
-<meta name="bach-audit-build" content="2026-12-19-auto-research-routing-01">
+<meta name="bach-audit-build" content="2026-12-19-auto-research-routing-02">
 <style>
 :root{
   --bg:#18181b;--panel:rgba(24,24,28,.90);--panel2:rgba(20,20,24,.98);
@@ -468,7 +468,7 @@ const [
   loadMod("raciocinio_ia.js", "./raciocinio_ia.js?v=79"),
   loadMod("evolucao_adm.js", "./evolucao_adm.js?v=79", true),
   loadMod("buscador_midia_github.js", "./buscador_midia_github.js?v=79", true),
-  loadMod("agente_cognitivo.js", "./agente_cognitivo.js?v=3", false),
+  loadMod("agente_cognitivo.js", "./agente_cognitivo.js?v=4", false),
   loadMod("bach_cognition.js", "./bach_cognition.js?v=13", false),
   loadMod("memoria_contextual.js", "./memoria_contextual.js?v=2", false),
   loadMod("bach_percepcao.js", "./bach_percepcao.js?v=2", true),
@@ -2998,9 +2998,10 @@ async function rotear(texto) {
     falar(msgCmd, "bot", "⌨️ comandos"); return;
   }
 
-  if (Fatos.sobreVoce(texto)) {
+  const perguntaIdentidadeBACH = /\b(quem (?:e|eh) voce|qual (?:e|eh) seu nome|como voce se chama|quem (?:te criou|criou voce)|o que voce (?:faz|consegue fazer)|quais (?:sao )?suas (?:capacidades|funcoes)|voce e (?:uma )?ia)\b/i.test(tn);
+  if (perguntaIdentidadeBACH && Fatos.sobreVoce(texto)) {
     ultimoTema = null; Mente.limparTema?.();
-    falar("Sou a BACH AI 🧠! Pode me perguntar diretamente o que deseja saber ou fazer.", "bot", "🧠 sobre mim");
+    falar("Sou a BACH AI 🧠! Posso conversar, explicar assuntos, ajudar com programação e pesquisar quando a pergunta exigir informações específicas ou atualizadas.", "bot", "🧠 sobre mim");
     return;
   }
 
