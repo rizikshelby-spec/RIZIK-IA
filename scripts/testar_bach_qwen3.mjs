@@ -193,6 +193,26 @@ assert.equal(BACHQwen3.shouldUseHistory("Por que o céu é azul?", [{type:"user"
   assert.ok(retained.some(m=>m.content.includes("Turno antigo 8")),"o contexto deve preservar o conteúdo mais recente");
   assert.ok(!retained.some(m=>m.content.includes("Turno antigo 1")),"o contexto deve descartar turnos antigos quando atingir o limite");
   assert.equal(longDialogue.at(-1).content,"E qual foi a última decisão?");
+  const oversizedHistory=[];
+  for(let i=1;i<=8;i++){
+    oversizedHistory.push({type:"user",text:"Turno "+i+" — "+("decisão de projeto ".repeat(28))});
+    oversizedHistory.push({type:"bot",text:"Resposta "+i+" — "+("resumo do módulo ".repeat(28))});
+  }
+  const boundedMessages=BACHQwen3.makeMessages("E como está?",{
+    history:oversizedHistory,
+    memory:"Memória relevante: "+"m".repeat(200),
+    mediaContext:"Contexto visual: "+"v".repeat(100),
+    knowledgeContext:"Trecho relevante da base local. ".repeat(100)
+  });
+  assert.ok(
+    boundedMessages.reduce((sum,message)=>sum+message.content.length,0)<=2850,
+    "o prompt completo deve respeitar o limite de caracteres mesmo com histórico e RAG grandes"
+  );
+  const boundedTurns=boundedMessages.filter(message=>message.role==="user"||message.role==="assistant").slice(0,-1);
+  assert.ok(boundedTurns.length<=6,"a poda por limite deve manter no máximo seis mensagens anteriores");
+  assert.equal(boundedTurns[0]?.role,"user","a poda deve remover pares antigos sem deixar resposta órfã");
+  assert.ok(boundedTurns.every((message,index)=>index===0||message.role!==boundedTurns[index-1].role),
+    "a poda do limite deve preservar alternância entre os papéis");
   assert.equal(completion.options.headers["X-Request-ID"].startsWith("bach-"), true);
 
   const projectStatusHistory=[
