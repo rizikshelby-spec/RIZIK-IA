@@ -34,15 +34,25 @@ try {
       { type: "bot", text: "Lembro do projeto BACH." }
     ],
     memory: "Projeto ativo: BACH AI; preservar histórico e ferramentas.",
+    knowledgeHits: [{
+      score: 0.92,
+      text: "A BACH mantém uma base RAG local com fontes aprovadas e recuperação lexical/neural.",
+      source: { title: "Manual de arquitetura BACH", author: "Equipe BACH", license: "CC BY 4.0", path: "docs/arquitetura.md", url: "https://example.org/arquitetura" }
+    }],
     maxNewTokens: 96
   });
 
   assert.equal(result?.text, "Estou bem e pronto para ajudar.");
   assert.equal(result?.model, "qwen3");
+  assert.equal(result?.knowledgeUsed,true,"a base de conhecimento recuperada deve acompanhar a resposta");
+  assert.equal(result?.sources?.[0]?.id,"K1");
+  assert.equal(result?.sources?.[0]?.title,"Manual de arquitetura BACH");
   const completion = calls.find(x => x.url.endsWith("/v1/chat/completions"));
   assert.ok(completion, "deve enviar uma chamada de chat");
   const payload = JSON.parse(completion.options.body);
   assert.ok(payload.messages.some(m => m.role === "system" && m.content.includes("Projeto ativo: BACH AI")));
+  assert.ok(payload.messages.some(m => m.role === "system" && m.content.includes("[K1]") && m.content.includes("Manual de arquitetura BACH")),
+    "trechos da base local devem chegar ao cérebro conversacional com fonte rastreável");
   assert.ok(payload.messages.some(m => m.role === "user" && m.content.includes("Meu projeto se chama BACH.")));
   assert.ok(payload.messages.some(m => m.role === "assistant" && m.content.includes("Lembro do projeto BACH.")));
   assert.equal(payload.messages.at(-1).content, "Como você está?");
