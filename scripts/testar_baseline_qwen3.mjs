@@ -154,9 +154,9 @@ const fetchMock = async (url, init = {}) => {
   } else if (prompt.includes("TESTE_RACIOCINIO_SENHA")) {
     passwordBaselineCount++;
     if(passwordBaselineCount===1){
-      answer = "Uma senha longa e exclusiva é mais segura porque dificulta a recuperação, aumentando a chance de atingir a senha. Quando um serviço sofre vazamento, o sistema revela a senha, permitindo a pessoa que atingiu a senha.";
+      answer = "A senha longa dificulta a adivinhação, pois ela torna difícil identificar a chave com base em outras informações. Quando um serviço sofre vazamento de dados, a reutilização da mesma senha pode acarretar falhas no acesso a contas ou sistemas, aumentando o risco de ativação de vulnerabilidades.";
     }else{
-      answer = "Senha longa e exclusiva dificulta adivinhação. Se houver vazamento, senhas diferentes mantêm as outras contas protegidas.";
+      answer = "Uma senha longa e exclusiva dificulta a adivinhação. Se houver um vazamento no site A, a senha vazada não serve para entrar nas outras contas, porque cada serviço usa uma senha diferente.";
     }
   } else if (prompt.includes("TESTE_CONTRATO_REDUCE")) {
     answer = "function somarPares(arr) { if (!Array.isArray(arr)) return 0; let total = 0; for (const n of arr) if (n % 2 === 0) total += n; return total; }";
@@ -203,7 +203,11 @@ assert.notEqual(requests[5].headers["X-Request-ID"],requests[6].headers["X-Reque
 assert.notEqual(requests[7].headers["X-Request-ID"],requests[8].headers["X-Request-ID"],
   "repetir após erro causal deve usar um novo ID de idempotência");
 assert.ok(requests[6].body.messages[0].content.includes("CORREÇÃO:"));
+assert.ok(requests[6].body.messages[0].content.includes("Responda em UMA linha, até 22 palavras"),
+  "a recuperação do caso truncado deve pedir uma linha curta");
 assert.ok(requests[8].body.messages[0].content.includes("CORREÇÃO:"));
+assert.ok(requests[8].body.messages[0].content.includes("senha vazada de um serviço não serve para entrar nas outras contas"),
+  "a recuperação causal deve exigir a explicação de isolamento entre contas");
 assert.equal(report.cases_total, 8);
 assert.equal(report.cases_answered, 6,
   "os dois códigos inválidos/truncados não podem ser contados como respostas completas");
