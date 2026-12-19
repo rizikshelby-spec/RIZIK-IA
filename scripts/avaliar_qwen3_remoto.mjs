@@ -58,7 +58,7 @@ async function inferOne(fetchImpl, baseUrl, origin, test, messages, options, req
     model: "Qwen3-0.6B",
     messages,
     temperature: 0.55,
-    max_tokens: 112,
+    max_tokens: BACHQwen3.outputBudget(test.prompt),
     stream: false,
     chat_template_kwargs: { enable_thinking: false }
   };
@@ -92,6 +92,7 @@ async function inferOne(fetchImpl, baseUrl, origin, test, messages, options, req
         answer: String(body?.choices?.[0]?.message?.content || "").trim(),
         latency_ms: Date.now() - started,
         finish_reason: body?.choices?.[0]?.finish_reason || null,
+        max_tokens: payload.max_tokens,
         usage: body?.usage || null,
         request_id: requestId
       };
@@ -143,7 +144,11 @@ export async function runQwen3Baseline({
     if (index < benchmark.cases.length - 1) await sleepImpl(interRequestDelayMs);
   }
 
-  const scored = evaluateRun(benchmark, responses.map(item => ({ id: item.id, answer: item.answer })));
+  const scored = evaluateRun(benchmark, responses.map(item => ({
+    id: item.id,
+    answer: item.answer,
+    finish_reason: item.finish_reason
+  })));
   const byId = new Map(responses.map(item => [item.id, item]));
   scored.results = scored.results.map(row => {
     const response = byId.get(row.id);
@@ -151,7 +156,8 @@ export async function runQwen3Baseline({
       ...row,
       answer: response?.answer || "",
       latency_ms: response?.latency_ms ?? null,
-      finish_reason: response?.finish_reason || null
+      finish_reason: response?.finish_reason || null,
+      max_tokens: response?.max_tokens ?? null
     };
   });
   const report = {
@@ -161,7 +167,9 @@ export async function runQwen3Baseline({
     model_runtime: health,
     endpoint: normalizedBase,
     request_settings: {
-      temperature: 0.55, max_tokens: 112,
+      temperature: 0.55,
+      max_tokens_default: 112,
+      max_tokens_for_code: 128,
       context_tokens: health.context_tokens || 1024,
       thinking_enabled: false, inter_request_delay_ms: interRequestDelayMs
     },
