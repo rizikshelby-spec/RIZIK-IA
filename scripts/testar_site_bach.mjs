@@ -183,7 +183,7 @@ try {
       const started = performance.now();
       const { BACHQwen3 } = await import(new URL("./bach_qwen3.js?v=8", location.href).href);
       const result = await BACHQwen3.respond(
-        "Explique a relação entre cores, pigmentos e luz em português brasileiro, usando a base de conhecimento local quando houver evidência relevante.",
+        "Explique a relação entre luz e cores.",
         {
           history: [
             { type: "user", text: "Este é o histórico local de teste da BACH." },
