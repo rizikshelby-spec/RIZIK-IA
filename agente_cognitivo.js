@@ -88,7 +88,7 @@ function plan(question,context={}){
  const explicit=/\b(pesquis\w*|procur\w*|busc\w*|fontes|referencias|links|investig\w*|aprofund\w*|verific\w*|confirme)\b/.test(qn);
  const compare=/\b(compar\w*|diferenca|versus|\bvs\b|melhor que)\b/.test(qn);
  const health=/\b(saude|saude|medicamento|remedio|sintoma|tratamento|diagnostico|efeito colateral|dose)\b/.test(qn);
- const legal=/\b(lei|decreto|portaria|regulamento|direito|juridic|processo|multa|imposto|tributo|contrato)\b/.test(qn);
+ const legal=/\b(lei|decreto|portaria|regulamento|direito|juridic|processo|multa|imposto|tributo|contrato|licenciamento|ipva|detran|cnh)\b/.test(qn);
  const finance=/\b(preco|precos|valor|valores|custo|custos|investimento|juros|taxa|cotacao|salario|beneficio)\b/.test(qn);
  const technical=/\b(especificacao|especificacoes|manual|garantia|compatibilidade|versao|requisito tecnico|documentacao oficial)\b/.test(qn);
  const primarySources=health||legal||finance||technical||/\b(oficial|fabricante|governo|ministerio|fonte primaria|documentacao)\b/.test(qn);
@@ -144,8 +144,8 @@ function assess(result,planInfo={}){
  const original=result?.conf||"baixa";
  const minimum=Math.max(1,Number(planInfo.minimumIndependentDomains)||2);
  let confidence="baixa";
- if(read.length>0&&domains.size>=minimum&&original==="alta")confidence="alta";
- else if(read.length>0&&domains.size>=2&&original!=="baixa")confidence="média";
+ if(read.length>0&&domains.size>=minimum&&domains.size>=3&&original==="alta")confidence="alta";
+ else if(read.length>0&&domains.size>=minimum&&domains.size>=2&&original!=="baixa")confidence="média";
  const warnings=[];
  if(!read.length)warnings.push("Nenhuma página foi lida e usada como evidência.");
  if(read.length&&domains.size<minimum)warnings.push("A resposta ainda não alcançou o mínimo de "+minimum+" domínio(s) independente(s) exigido para esta consulta.");
