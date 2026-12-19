@@ -1,0 +1,47 @@
+name: Testar inferência real do BACH CORE
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "bach_runtime.js"
+      - "bach_worker.js"
+      - "tokenizador_bpe.js"
+      - "artifacts/bach-core/**"
+      - "avaliacao/runtime-core.html"
+      - "scripts/testar_runtime_core.mjs"
+      - ".github/workflows/testar-inferencia-real-bach-core.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inferencia-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Instalar Playwright
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium webkit
+
+      - name: Executar inferência real no WebKit e Chromium
+        run: node scripts/testar_runtime_core.mjs
+
+      - name: Guardar respostas reais e métricas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bach-core-browser-inference
+          path: avaliacao/resultados/runtime-core-*.json
+          if-no-files-found: warn
+          retention-days: 30
