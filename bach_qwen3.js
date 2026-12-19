@@ -327,8 +327,9 @@ function shouldUseStructuredReasoning(question, options = {}) {
   const plan=options.reasoningPlan;
   if(plan&&["comparacao","decisao","problema_tecnico","planejamento","melhoria","raciocinio"].includes(String(plan.type||"")))return true;
   const q=compact(question,700).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  if(/^(?:oi|ola|opa|bom dia|boa tarde|boa noite|tudo bem|como vai|como voce esta)[!.?\s]*$/.test(q))return false;
   return isCodeGenerationRequest(q)||
-    /\b(?:por que|porque|explique|explica|compare|comparar|analise|analisa|avalie|avalia|justifique|justifica|passo a passo|como resolver|como funciona|qual a diferenca|vale a pena|compensa|diagnostique|diagnosticar|resolva|calcule|calcular|se .{2,100} entao)\b/.test(q);
+    /\b(?:como|por que|porque|explique|explica|compare|comparar|analise|analisa|avalie|avalia|justifique|justifica|passo a passo|qual a diferenca|qual (?:e )?melhor|vale a pena|compensa|diagnostique|diagnosticar|resolva|calcule|calcular|o que acontece|o que devo|se .{2,100} entao)\b/.test(q);
 }
 
 function makeMessages(question, options = {}) {
