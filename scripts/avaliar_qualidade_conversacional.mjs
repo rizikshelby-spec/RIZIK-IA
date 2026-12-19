@@ -40,15 +40,23 @@ export function portugueseSignals(answer) {
   if(!String(answer??"").trim())warnings.push("empty_answer");
   return {warnings,clean:warnings.length===0};
 }
+function canonicalNumber(value) {
+  const raw=String(value??"").trim();
+  if(/^[+-]?\d{1,3}(?:[.,]\d{3})+$/.test(raw))return String(Number(raw.replace(/[.,]/g,"")));
+  const normalized=raw.replace(",",".");
+  const number=Number(normalized);
+  return Number.isFinite(number)?String(number):raw;
+}
 function numbersIn(text) {
-  return [...new Set(String(text??"").replace(/\[K\d+\]/g," ").match(/\b\d+(?:[.,]\d+)?\b/g)||[])];
+  const clean=String(text??"").replace(/https?:\/\/\S+/g," ").replace(/\[K\d+\]/g," ");
+  return [...new Set((clean.match(/[-+]?\d+(?:[.,]\d+)*/g)||[]).map(canonicalNumber))];
 }
 function urlsIn(text) {
   return [...new Set(String(text??"").match(/https?:\/\/[^\s)\]]+/g)||[])];
 }
 export function auditGrounding(answer,evidence=[]) {
   if(!Array.isArray(evidence)||!evidence.length){
-    return {applicable:false,valid:null,unknown_citations:[],unsupported_numbers:[],unsupported_urls:[]};
+    return {applicable:false,valid:null,unknown_citations:[],missing_citation:false,unsupported_numbers:[],unsupported_urls:[]};
   }
   const allowedIds=new Set(evidence.map(x=>String(x.id||"")).filter(Boolean));
   const knownText=evidence.map(x=>String(x.text||"")).join(" ");
@@ -56,10 +64,11 @@ export function auditGrounding(answer,evidence=[]) {
   const knownUrls=new Set(evidence.map(x=>String(x.url||"")).filter(Boolean));
   const citations=[...new Set([...String(answer??"").matchAll(/\[(K\d+)\]/g)].map(m=>m[1]))];
   const unknown=citations.filter(id=>!allowedIds.has(id));
+  const missingCitation=citations.length===0;
   const unsupportedNumbers=numbersIn(answer).filter(value=>!knownNumbers.has(value));
   const unsupportedUrls=urlsIn(answer).filter(value=>!knownUrls.has(value));
-  return {applicable:true,valid:unknown.length===0&&unsupportedNumbers.length===0&&unsupportedUrls.length===0,
-    unknown_citations:unknown,unsupported_numbers:unsupportedNumbers,unsupported_urls:unsupportedUrls};
+  return {applicable:true,valid:unknown.length===0&&!missingCitation&&unsupportedNumbers.length===0&&unsupportedUrls.length===0,
+    unknown_citations:unknown,missing_citation:missingCitation,unsupported_numbers:unsupportedNumbers,unsupported_urls:unsupportedUrls};
 }
 export function evaluateCase(test,answer) {
   const text=String(answer??"");
