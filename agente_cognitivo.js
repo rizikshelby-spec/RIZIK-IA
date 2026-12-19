@@ -93,7 +93,7 @@ function plan(question,context={}){
  const finance=/\b(preco|precos|valor|valores|custo|custos|investimento|juros|taxa|cotacao|salario|beneficio)\b/.test(qn);
  const technical=/\b(especificacao|especificacoes|manual|garantia|compatibilidade|versao|requisito tecnico|documentacao oficial)\b/.test(qn);
  const primarySources=health||legal||finance||technical||/\b(oficial|fabricante|governo|ministerio|fonte primaria|documentacao)\b/.test(qn);
-  const freshnessWindowDays=!current?0:(volatileCurrent?30:((legal||technical)?180:365));
+ const freshnessWindowDays=!current?0:(volatileCurrent?30:((legal||technical)?180:365));
  const complex=facets.length>1||terms(query).length>=18||compare||
   /\b(passo a passo|em detalhes|analise completa|por que.*como|causas.*consequencias|prós e contras|pros e contras)\b/.test(qn);
  const factual=/\b(quem foi|quando|onde|qual|quais|quantos|quantas|quanto|como funciona|o que e|historia de|significa)\b/.test(qn);
