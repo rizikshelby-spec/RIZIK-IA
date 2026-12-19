@@ -9,12 +9,10 @@ function isMediaQuestion(question, mediaType="") {
  const text=raw.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
  const reference=/\b(aqui|isso|essa|esse|dessa|desse|nele|nela|arquivo|audio|imagem|foto|gravacao|transcricao|video|print|conteudo|material|anexo)\b/.test(text);
  const visual=/\b(descrev|analise|analisa|leia|ler|identific|objeto|objetos|aparece|mostra|imagem|foto|print|cor|cores|quem aparece|o que tem)\b/.test(text);
- const audio=/\b(transcrev|resum|assunto|conteudo|fala|falou|disse|dito|falado|voz|som|ouve|ouvir|conversa|musica|o que foi dito|o que foi falado)\b/.test(text);
  const kind=String(mediaType||"").toLowerCase();
- if(kind==="audio")return reference||audio;
- if(kind==="imagem"||kind==="image")return reference||visual;
- if(kind==="video")return reference||visual;
- return reference||visual||audio;
+ if(kind==="audio")return false;
+ if(kind==="imagem"||kind==="image"||kind==="video")return reference||visual;
+ return reference||visual;
 }
 
 function isInstructionTunedManifest(manifest) {
