@@ -181,7 +181,7 @@ try {
   try {
     qwenInference = await page.evaluate(async () => {
       const started = performance.now();
-      const { BACHQwen3 } = await import(new URL("./bach_qwen3.js?v=4", location.href).href);
+      const { BACHQwen3 } = await import(new URL("./bach_qwen3.js?v=5", location.href).href);
       const result = await BACHQwen3.respond(
         "Em português brasileiro, explique em uma frase para que serve a BACH AI.",
         {
