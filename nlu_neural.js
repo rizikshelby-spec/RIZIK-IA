@@ -144,14 +144,9 @@ function registrarSucessoAposFalha(textoAtual, intencaoCerta) {
   if (ehRuidoOuTeclaSolta(falhaTxt)) return false;
   if (falhaTxt.toLowerCase() === String(textoAtual || "").trim().toLowerCase()) return false;
 
-  RedeNeural.reinforce(falhaTxt, intencaoCerta);
-  enviarParaNuvem({
-    tipo: "aprendido",
-    entrada: falhaTxt,
-    intencao: intencaoCerta,
-    motivo: "reformulado para: " + String(textoAtual).slice(0, 80)
-  });
-  return true;
+  // Uma correção de conversa é apenas uma sugestão. Pesos não mudam sem aprovação explícita.
+  const sugestao = RedeNeural.sugerirAprendizado?.(falhaTxt, intencaoCerta);
+  return Boolean(sugestao?.ok);
 }
 
 function normBasico(t) {
