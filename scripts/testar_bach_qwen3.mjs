@@ -292,6 +292,16 @@ assert.equal(BACHQwen3.shouldUseHistory("Por que o céu é azul?", [{type:"user"
   const incompletePayload=JSON.parse(calls.filter(item=>item.url.endsWith("/v1/chat/completions")).at(-1).options.body);
   assert.equal(incompletePayload.max_tokens,128,"pedidos de código devem usar o limite máximo permitido pelo gateway");
 
+  const explicitCodePrompt="Escreva uma função JavaScript chamada somarPares. Use Array.isArray para validar a entrada e reduce para somar os valores.";
+  const loopInsteadOfReduce="function somarPares(arr) { if (!Array.isArray(arr)) return 0; let total = 0; for (const n of arr) if (n % 2 === 0) total += n; return total; }";
+  assert.deepEqual(BACHQwen3.validateCodeContract(explicitCodePrompt,loopInsteadOfReduce),
+    {valid:false,violations:["reduce"]},
+    "uma implementação completa que ignore o método explicitamente pedido deve ser rejeitada");
+  const compliantCode="function somarPares(arr) { if (!Array.isArray(arr)) return 0; return arr.filter(n => n % 2 === 0).reduce((sum, n) => sum + n, 0); }";
+  assert.deepEqual(BACHQwen3.validateCodeContract(explicitCodePrompt,compliantCode),
+    {valid:true,violations:[]},
+    "uma implementação que cumpre os métodos pedidos deve passar");
+
   globalThis.fetch=async (url,options={})=>{
     calls.push({url:String(url),options});
     if(String(url).endsWith("/health"))return new Response(JSON.stringify({
@@ -312,6 +322,20 @@ assert.equal(BACHQwen3.shouldUseHistory("Por que o céu é azul?", [{type:"user"
   });
   assert.equal(unsupportedRag,null,
     "resposta com valor numérico incompatível deve ser rejeitada antes de chegar à interface");
+
+  globalThis.fetch=async (url,options={})=>{
+    calls.push({url:String(url),options});
+    if(String(url).endsWith("/health"))return new Response(JSON.stringify({
+      ready:true,provider:"qwen3",generation_enabled:true
+    }),{status:200,headers:{"Content-Type":"application/json"}});
+    if(String(url).endsWith("/v1/chat/completions"))return new Response(JSON.stringify({
+      choices:[{message:{content:loopInsteadOfReduce},finish_reason:"stop"}]
+    }),{status:200,headers:{"Content-Type":"application/json"}});
+    throw new Error("URL inesperada: "+url);
+  };
+  const nonCompliantCode=await BACHQwen3.respond(explicitCodePrompt,{knowledgeSearch:false});
+  assert.equal(nonCompliantCode,null,
+    "código completo que ignora um método explicitamente pedido deve seguir para o fallback local");
 
   const route = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const primary = route.lastIndexOf("BACHQwen3.respond(texto");
