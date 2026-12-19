@@ -437,6 +437,10 @@ function resolverCalculoDireto(raw){
  const original=String(raw||"").trim();
  if(!original||original.length>120||/https?:\/\/|[;{}[\]=]/.test(original))return null;
  let expression=original.replace(/^(?:(?:quanto\s+(?:[ée]|fica)|calcule|calcular|resolva|resultado\s+de|qual\s+(?:é|e)\s+o\s+resultado\s+de)\s*)/i,"").replace(/[?!.]+$/,"").trim();
+ // Se o pedido começa com um comando matemático, isola a expressão antes da próxima frase.
+ // A expressão continua sujeita ao parser estrito abaixo; texto arbitrário nunca é avaliado.
+ const sentenceBoundary=expression.search(/\.\s+(?=[A-ZÀ-Ú])/u);
+ if(sentenceBoundary>=0)expression=expression.slice(0,sentenceBoundary).trim();
  const displayExpression=expression;
  // Aceita os símbolos matemáticos usados naturalmente em português.
  expression=expression.replace(/×/g,"*").replace(/÷/g,"/");
