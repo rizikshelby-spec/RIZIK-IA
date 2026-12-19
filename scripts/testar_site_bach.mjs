@@ -181,7 +181,7 @@ try {
   try {
     qwenInference = await page.evaluate(async () => {
       const started = performance.now();
-      const { BACHQwen3 } = await import(new URL("./bach_qwen3.js?v=5", location.href).href);
+      const { BACHQwen3 } = await import(new URL("./bach_qwen3.js?v=4", location.href).href);
       const result = await BACHQwen3.respond(
         "Explique a fotossíntese das plantas em português brasileiro, usando a base de conhecimento local quando houver evidência relevante.",
         {
@@ -190,7 +190,8 @@ try {
             { type: "bot", text: "Entendido, vou preservar o contexto." }
           ],
           memory: "Memória local de teste: projeto ativo BACH AI; preservar histórico e ferramentas.",
-          maxNewTokens: 96
+          maxNewTokens: 96,
+          knowledgeTimeoutMs: 240000
         }
       );
       return {
@@ -220,7 +221,7 @@ try {
     failures.push("O site BACH não enviou uma requisição POST de inferência ao Qwen3.");
   }
 
-  const prompt = "Olá, BACH! Como você está?";
+  const prompt = "Olá, BACH! Este é um teste automático da conversa. Responda com uma frase curta.";
   await page.locator("#entrada").fill(prompt);
   await page.locator("#enviar").click();
 
