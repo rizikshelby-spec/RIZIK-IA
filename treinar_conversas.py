@@ -16,35 +16,108 @@ def load_conversations(path):
     rows=[]
     seen=set()
     for number,line in enumerate(Path(path).read_text(encoding="utf-8").splitlines(),1):
-        if not line.strip(): continue
-        try: obj=json.loads(line)
-        except json.JSONDecodeError as exc: raise ValueError(f"Linha {number}: JSON inválido: {exc}") from exc
-        if not isinstance(obj,dict): raise ValueError(f"Linha {number}: cada linha precisa ser um objeto JSON.")
+        if not line.strip():
+            continue
+        try:
+            obj=json.loads(line)
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"Linha {number}: JSON inválido: {exc}") from exc
+        if not isinstance(obj,dict):
+            raise ValueError(f"Linha {number}: cada linha precisa ser um objeto JSON.")
         user=str(obj.get("user","")).strip()
         assistant=str(obj.get("assistant","")).strip()
-        if not user or not assistant: raise ValueError(f"Linha {number}: informe user e assistant.")
-        if len(user)>4000 or len(assistant)>4000: raise ValueError(f"Linha {number}: mensagem excede 4000 caracteres.")
-        key=(_normalize_key(user),_normalize_key(assistant))
-        if key in seen: continue
+        source_id=str(obj.get("source_id","")).strip()
+        category=str(obj.get("category","")).strip()
+        families=obj.get("families")
+        if not user or not assistant:
+            raise ValueError(f"Linha {number}: informe user e assistant.")
+        if len(user)>4000 or len(assistant)>4000:
+            raise ValueError(f"Linha {number}: mensagem excede 4000 caracteres.")
+        if not source_id or not category:
+            raise ValueError(f"Linha {number}: source_id e category são obrigatórios.")
+        if not isinstance(families,dict) or any(not isinstance(families.get(field),str) or not families[field].strip()
+                                                 for field in ("origin","authorship","task","structure")):
+            raise ValueError(f"Linha {number}: informe families.origin/authorship/task/structure.")
+        family_key=tuple((field,_normalize_key(families[field])) for field in ("origin","authorship","task","structure"))
+        key=(_normalize_key(user),_normalize_key(assistant),source_id,category,family_key)
+        if key in seen:
+            continue
         seen.add(key)
-        rows.append({"user":user,"assistant":assistant})
-    if len(rows)<10: raise ValueError("Adicione pelo menos 10 conversas válidas em formato JSONL.")
+        rows.append({
+            "user":user,
+            "assistant":assistant,
+            "source_id":source_id,
+            "category":category,
+            "families":{field:str(families[field]).strip() for field in ("origin","authorship","task","structure")}
+        })
+    if len(rows)<10:
+        raise ValueError("Adicione pelo menos 10 conversas válidas em formato JSONL.")
     return rows
 
+
 def split_conversations(rows,seed=20261213):
-    # Todas as respostas para a mesma pergunta ficam no mesmo conjunto.
-    groups={}
-    for row in rows:
-        groups.setdefault(_normalize_key(row["user"]),[]).append(row)
-    keys=list(groups); random.Random(seed).shuffle(keys)
-    n_test=max(1,round(len(keys)*0.1)); n_val=max(1,round(len(keys)*0.1))
-    n_train=len(keys)-n_test-n_val
-    if n_train<1: raise ValueError("São necessárias pelo menos três perguntas distintas para treino/validação/teste.")
-    train_keys=keys[:n_train]
-    val_keys=keys[n_train:n_train+n_val]
-    test_keys=keys[n_train+n_val:]
-    flatten=lambda selected:[row for key in selected for row in groups[key]]
-    return flatten(train_keys),flatten(val_keys),flatten(test_keys)
+    """Separa componentes inteiros por pergunta e por todas as famílias de proveniência."""
+    if not isinstance(rows,list) or len(rows)<3:
+        raise ValueError("São necessárias pelo menos três conversas independentes.")
+    parent=list(range(len(rows)))
+    rank=[0]*len(rows)
+
+    def find(item):
+        while parent[item]!=item:
+            parent[item]=parent[parent[item]]
+            item=parent[item]
+        return item
+
+    def union(left,right):
+        a,b=find(left),find(right)
+        if a==b:
+            return
+        if rank[a]<rank[b]:
+            a,b=b,a
+        parent[b]=a
+        if rank[a]==rank[b]:
+            rank[a]+=1
+
+    owners={}
+    for index,row in enumerate(rows):
+        question=_normalize_key(row.get("user",""))
+        if not question:
+            raise ValueError(f"Registro {index}: pergunta vazia não pode ser separada.")
+        keys=[("question",question)]
+        families=row.get("families")
+        if not isinstance(families,dict):
+            raise ValueError(f"Registro {index}: metadados families ausentes.")
+        for field in ("origin","authorship","task","structure"):
+            value=families.get(field)
+            if not isinstance(value,str) or not value.strip():
+                raise ValueError(f"Registro {index}: família {field} ausente.")
+            keys.append(("family:"+field,_normalize_key(value)))
+        for key in keys:
+            if key in owners:
+                union(index,owners[key])
+            else:
+                owners[key]=index
+
+    components={}
+    for index,row in enumerate(rows):
+        components.setdefault(find(index),[]).append(row)
+    groups=list(components.values())
+    if len(groups)<3:
+        raise ValueError(
+            f"Isolamento independente bloqueado: apenas {len(groups)} famílias conectadas; "
+            "são necessárias pelo menos 3 para treino, validação e teste."
+        )
+    random.Random(seed).shuffle(groups)
+    n_test=max(1,round(len(groups)*0.1))
+    n_val=max(1,round(len(groups)*0.1))
+    n_train=len(groups)-n_test-n_val
+    if n_train<1:
+        raise ValueError("Famílias independentes insuficientes para três conjuntos.")
+    train_groups=groups[:n_train]
+    val_groups=groups[n_train:n_train+n_val]
+    test_groups=groups[n_train+n_val:]
+    flatten=lambda selected:[row for group in selected for row in group]
+    return flatten(train_groups),flatten(val_groups),flatten(test_groups)
 
 def encode_conversation(row,tokenizer,context):
     prefix_ids=tokenizer.encode("Usuário:\n"+row["user"]+"\nBACH:\n")
