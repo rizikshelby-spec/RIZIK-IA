@@ -169,9 +169,6 @@ def audit_conversation_corpus(data_path,manifest_path):
     rows=_load_conversation_rows(data_path)
     metadata_missing=0
     for number,row in rows:
-        generated=_ai_generated_flags(row)
-        if generated:
-            raise ValueError(f"Linha {number}: sinalizadores de conteúdo gerado/sintético não são elegíveis: {', '.join(generated)}.")
         sid=str(row.get("source_id","")).strip()
         if sid not in sources:
             raise ValueError(f"Linha {number}: source_id ausente ou não cadastrado.")
@@ -205,6 +202,9 @@ def validate_conversation_corpus(data_path,manifest_path):
         raise ValueError("Nenhuma fonte/autoria autorizada cadastrada.")
     rows=_load_conversation_rows(data_path)
     for number,row in rows:
+        generated=_ai_generated_flags(row)
+        if generated:
+            raise ValueError(f"Linha {number}: sinalizadores de conteúdo gerado/sintético não são elegíveis: {', '.join(generated)}.")
         sid=str(row.get("source_id","")).strip()
         if sid not in sources:
             raise ValueError(f"Linha {number}: source_id ausente ou não cadastrado.")
