@@ -128,7 +128,7 @@ try {
     "tarefas de raciocínio devem usar todo o limite de saída atualmente aceito pelo gateway");
   assert.equal(reasoningPayload.temperature,0.35,
     "tarefas de raciocínio devem usar geração menos aleatória");
-  assert.ok(reasoningPayload.messages[0].content.includes("não inverta causas e consequências"));
+  assert.ok(reasoningPayload.messages[0].content.includes("causa e efeito"));
   assert.equal(reasoningPayload.chat_template_kwargs.enable_thinking,false,
     "o adaptador não deve afirmar que o gateway atual aceita o modo nativo de pensamento");
   assert.ok(correctionPayload.messages[0].content.includes("CORREÇÃO DE QUALIDADE OBRIGATÓRIA"));
