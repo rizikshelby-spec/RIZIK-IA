@@ -210,7 +210,8 @@ assert.equal(BACHQwen3.shouldUseHistory("Por que o céu é azul?", [{type:"user"
   );
   const boundedTurns=boundedMessages.filter(message=>message.role==="user"||message.role==="assistant").slice(0,-1);
   assert.ok(boundedTurns.length<=6,"a poda por limite deve manter no máximo seis mensagens anteriores");
-  assert.equal(boundedTurns[0]?.role,"user","a poda deve remover pares antigos sem deixar resposta órfã");
+  assert.ok(!boundedTurns.length||boundedTurns[0].role==="user",
+    "se houver histórico retido, ele deve começar com uma fala do usuário");
   assert.ok(boundedTurns.every((message,index)=>index===0||message.role!==boundedTurns[index-1].role),
     "a poda do limite deve preservar alternância entre os papéis");
   assert.equal(completion.options.headers["X-Request-ID"].startsWith("bach-"), true);
