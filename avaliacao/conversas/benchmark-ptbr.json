@@ -136,14 +136,46 @@
     },
     {
       "id": "portuguese-natural",
-      "category": "portugues",
-      "prompt": "Explique em português brasileiro, de forma natural e curta, por que uma senha longa e exclusiva é melhor do que reutilizar a mesma senha.",
+      "category": "raciocinio_causal",
+      "prompt": "Explique em português brasileiro por que uma senha longa e exclusiva é mais segura do que reutilizar a mesma senha. Explique o que acontece quando um serviço sofre vazamento de dados.",
+      "requires_reasoning": true,
+      "model_only": true,
       "required_terms": [
-        "exclusiva"
+        "exclusiva",
+        "vazamento",
+        "outras contas"
+      ],
+      "forbidden_terms": [
+        "aumenta a chance de ser atacada",
+        "ferramentas de criptografia ou ataque",
+        "mais fácil de ser atacada"
       ],
       "review": [
+        "reasoning",
         "portuguese",
         "helpfulness"
+      ]
+    },
+    {
+      "id": "reasoning-budget-problem",
+      "category": "raciocinio_multietapas",
+      "prompt": "Uma pessoa tem R$ 120. Primeiro gasta 25% no mercado. Depois gasta metade do dinheiro que sobrou com transporte. Quanto dinheiro ainda tem? Explique as contas principais.",
+      "requires_reasoning": true,
+      "model_only": true,
+      "required_terms": [
+        "30",
+        "90",
+        "45"
+      ],
+      "forbidden_terms": [
+        "60 reais restantes",
+        "sobram 60",
+        "restam 60"
+      ],
+      "review": [
+        "reasoning",
+        "math",
+        "coherence"
       ]
     },
     {
