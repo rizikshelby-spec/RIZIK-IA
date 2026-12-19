@@ -127,7 +127,7 @@ function prepararRegistros(entries){
       excerpt:String(entry?.excerpt||entry?.rawText||entry?.text||entry?.claim||"").trim(),
       sourceTitle:String(source.title||source.titulo||entry?.sourceTitle||"Fonte sem título").trim(),
       url,
-      domain:String(source.domain||source.dominio||entry?.domain||dominioRegistravel(url)).trim(),
+      domain:dominioRegistravel(url)||String(source.domain||source.dominio||entry?.domain||"").trim(),
       readStatus,
       evidenceContributed,
       method:String(source.method||entry?.method||""),
