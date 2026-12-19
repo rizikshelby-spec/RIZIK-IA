@@ -101,14 +101,14 @@ function extractResearchTopic(question,referenceTopic=""){
  const hasIBGE=/\bibge\b/i.test(cleaned);
  const officialRequested=/\b(oficial|governo|ministerio|prefeitura|fonte primaria|site oficial)\b/i.test(cleaned);
  const municipality=cleaned.match(/\b(?:munic[ií]pio|cidade)\s+(?:de|do|da)\s+(.+?)(?=\s+(?:quero|preciso|gostaria|populacao|habitantes|censo|area territorial|localizacao|regiao|dados)\b|[.!?;]|$)/i);
- let entity=municipality?.[1]?.replace(/[,\s]+$/,"").trim()||"";
+ let entity=municipality?.[1]?.replace(/[,.!?;:\s]+$/,"").trim()||"";
  if(!entity){
   const cap=cleaned.match(/\b(?:de|do|da|em|no|na|sobre|para|foi|fica|é|eh)\s+([A-ZÁÀÂÃÉÊÍÓÔÕÚÇ][\p{L}\d'-]+(?:[,\s]+[A-ZÁÀÂÃÉÊÍÓÔÕÚÇ][\p{L}\d'-]+){0,3})/u);
-  if(cap)entity=cap[1].replace(/[,\s]+$/,"").trim();
+  if(cap)entity=cap[1].replace(/[,.!?;:\s]+$/,"").trim();
  }
  if(!entity){
   const metricEntity=cleaned.match(/\b(?:populacao|habitantes|area territorial|dados|historia|origem|localizacao)\s+(?:de|do|da|em|no|na)\s+([a-záàâãéêíóôõúç][\p{L}'-]+(?:,\s*[a-záàâãéêíóôõúç][\p{L}'-]+){0,2})/iu);
-  if(metricEntity)entity=metricEntity[1].replace(/[,\s]+$/,"").trim();
+  if(metricEntity)entity=metricEntity[1].replace(/[,.!?;:\s]+$/,"").trim();
  }
  const n=norm(cleaned);
  const fields=[];
