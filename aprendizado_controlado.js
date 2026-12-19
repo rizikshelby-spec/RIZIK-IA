@@ -23,7 +23,7 @@ function hash(value){
  return h.toString(16).padStart(8,"0");
 }
 function getStorage(options={}){
- if(options.storage)return options.storage;
+ if(Object.hasOwn(options,"storage"))return options.storage;
  try{return globalThis.localStorage;}catch{return null;}
 }
 function createReviewQueue(options={}){
