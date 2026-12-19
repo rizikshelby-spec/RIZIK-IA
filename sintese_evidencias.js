@@ -36,7 +36,7 @@ function parsePtNumber(raw) {
  const parsed=Number(value);
  return Number.isFinite(parsed)?parsed:null;
 }
-const MEASURE_RE=/(?:(R\$|US\$|\$)\s*)?(-?(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?|-?\d+(?:[.,]\d+)?)\s*(%|cm³|cm3|mm|km|m|kg|g|mg|ml|l|mAh|GB|TB|MB|kHz|MHz|GHz|Hz|kW|W|cv|hp|bar|psi|°C|C)?/giu;
+const MEASURE_RE=/(?:(R\$|US\$|\$)\s*)?(-?(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?|-?\d+(?:[.,]\d+)?)\s*(mAh|cm³|cm3|kHz|MHz|GHz|kW|kg|mg|ml|mm|km|GB|TB|MB|Hz|W|cv|hp|bar|psi|°C|%|g|m|l|C)?/giu;
 function measurements(text) {
  const found=[];
  for(const match of String(text||"").matchAll(MEASURE_RE)){
