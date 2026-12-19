@@ -1341,7 +1341,7 @@ async function responderContextoConversa(t, s, ctx) {
     };
   }
 
-  if (temaFollowLimpo && /^(?:explica|fala|resume)\\s+(?:mais\\s+)?(?:simples|facil|de forma simples|resumido)$/.test(t)) {
+  if (temaFollowLimpo && /^(?:explica|fala|resume)\s+(?:mais\s+)?(?:simples|facil|de forma simples|resumido)$/.test(t)) {
     const temaSimples = String(temaFollowLimpo).trim().slice(0, 180);
     const respostaLocal = Fatos.responder(temaSimples);
     if (respostaLocal) {
