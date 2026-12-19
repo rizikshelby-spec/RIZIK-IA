@@ -63,6 +63,11 @@ const ignored=EvidenceSynthesis.synthesize([
  {...one,url:"https://usuario:senha@example.net/privado"}
 ]);
 assert.equal(ignored.passages.length,0,"snippets, fontes sem evidência e URLs inválidas não podem entrar na síntese");
+const missingReadProof=EvidenceSynthesis.synthesize([
+ {text:one.text,title:"Sem estado de leitura",url:"https://unverified.example.net/a"},
+ {text:one.text,title:"Sem marca de evidência",url:"https://unverified.example.org/b",readStatus:"read"}
+]);
+assert.equal(missingReadProof.passages.length,0,"ausência de status/evidência explícita deve falhar fechada");
 
 const deduplicated=EvidenceSynthesis.synthesize([one,{...one}]);
 assert.equal(deduplicated.passages.length,1,"mesmo trecho do mesmo domínio não deve duplicar evidência");
