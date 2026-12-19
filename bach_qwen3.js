@@ -178,7 +178,7 @@ function validateKnownCausalConsistency(question,answer){
   const a=String(answer||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
   const passwordSafety=/\bsenha\b/.test(q)&&/\b(?:exclusiv|reutiliz)\w*/.test(q);
   if(passwordSafety){
-    const causalInversion=/\b(?:aumenta|eleva|amplia|maior)\b.{0,55}\b(?:chance|risco|probabilidade)\b.{0,70}\b(?:ataque|ser atacad|invasao)\b/.test(a)||
+    const causalInversion=/\b(?:aumenta|eleva|amplia|maior)\b.{0,55}\b(?:chance|risco|probabilidade)\b.{0,70}\b(?:ataque|atacar|hacke\w*|ser atacad\w*|invasao)\b/.test(a)||
       /\bmais facil\b.{0,45}\b(?:adivinhar|quebrar|invadir|atacar)\b/.test(a);
     if(causalInversion)return {valid:false,reason:"causal_inversion_password_security"};
   }
