@@ -183,7 +183,7 @@ try {
       const started = performance.now();
       const { BACHQwen3 } = await import(new URL("./bach_qwen3.js?v=6", location.href).href);
       const result = await BACHQwen3.respond(
-        "Explique a fotossíntese das plantas em português brasileiro, usando a base de conhecimento local quando houver evidência relevante.",
+        "Explique a relação entre cores, pigmentos e luz em português brasileiro, usando a base de conhecimento local quando houver evidência relevante.",
         {
           history: [
             { type: "user", text: "Este é o histórico local de teste da BACH." },
@@ -208,7 +208,13 @@ try {
       failures.push("A chamada ao Qwen3 pela origem do site não retornou uma resposta identificada: " + JSON.stringify(qwenInference));
     }
     if (!qwenInference.knowledgeUsed || !qwenInference.sources?.length) {
-      failures.push("O Qwen3 respondeu, mas a consulta pública de fotossíntese não recuperou nenhum trecho da base local RAG: " + JSON.stringify(qwenInference));
+      failures.push("O Qwen3 respondeu, mas a consulta de cores/pigmentos não recuperou trecho da fonte local esperada: " + JSON.stringify(qwenInference));
+    }
+    if (qwenInference.knowledgeUsed && !qwenInference.sources?.some(source => /tratado das cores/i.test(source.title || ""))) {
+      failures.push("A busca RAG retornou fonte sem correspondência ao caso catalogado de cores e pigmentos: " + JSON.stringify(qwenInference.sources));
+    }
+    if (qwenInference.sources?.some(source => /ubirajara/i.test(source.title || ""))) {
+      failures.push("A busca RAG anexou fonte literária fora do assunto de cores/pigmentos: " + JSON.stringify(qwenInference.sources));
     }
   } catch (error) {
     qwenInference = { status: "FAIL", error: error.message };
