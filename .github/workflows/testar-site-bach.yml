@@ -43,7 +43,7 @@ jobs:
           url="https://rizikshelby-spec.github.io/RIZIK-IA/"
           for tentativa in $(seq 1 90); do
             if curl --fail --silent --show-error --header "Cache-Control: no-cache" "$url?audit-check=$(date +%s%N)" -o /tmp/bach-site.html 2>/dev/null; then
-              if grep -Fq 'name="bach-audit-build" content="2026-12-19-cognitive-memory-rag-06"' /tmp/bach-site.html \
+              if grep -Fq 'name="bach-audit-build" content="2026-12-19-cognitive-memory-rag-07"' /tmp/bach-site.html \
                 && grep -Fq 'bach_cognition.js?v=13' /tmp/bach-site.html \
                 && grep -Fq 'Para transcrever sem enviar áudio' /tmp/bach-site.html \
                 && grep -Fq 'bach_percepcao.js?v=2' /tmp/bach-site.html; then
