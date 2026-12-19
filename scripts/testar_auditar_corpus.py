@@ -37,4 +37,6 @@ class AuditTests(unittest.TestCase):
    report=audit_conversations(data,manifest)
    self.assertEqual(report["duplicate_pairs"],1)
    self.assertEqual(report["conversations"],11)
+   self.assertFalse(report["training_authorized"])
+   self.assertIn("review_required",report["status"])
 if __name__=="__main__": unittest.main()
