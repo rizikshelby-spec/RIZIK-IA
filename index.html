@@ -2863,7 +2863,13 @@ async function rotear(texto) {
     return noticias(/brasil/i.test(texto) ? "ultimas noticias do brasil hoje" : "ultimas noticias do mundo hoje");
   }
 
-  // Cálculos reconhecidos usam o parser determinístico local, sem eval() nem chamada remota.
+  // Primeiro tenta o parser matemático determinístico e seguro; mantém o resolvedor contextual legado como fallback.
+  const calculoDeterministico = Intelligence.handle(texto);
+  if (calculoDeterministico) {
+    NLUNeural.registrarSucessoAposFalha(texto, "conversa_geral");
+    falar(calculoDeterministico, "bot", "🧮 cálculo local verificado");
+    return;
+  }
   const calculoDireto = RaciocinioIA.resolverCalculoDireto?.(texto);
   if (calculoDireto?.texto) {
     NLUNeural.registrarSucessoAposFalha(texto, "conversa_geral");
