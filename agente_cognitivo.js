@@ -147,7 +147,7 @@ function extractResearchTopic(question,referenceTopic=""){
  }else{
   searchQueries.push(topic||query);
  }
- const deduped=[...new Set(searchQueries.map(x=>x.replace(/\s+/g," ").trim()).filter(Boolean))].slice(0,4);
+  const deduped=[...new Set((referenceTopic?[query]:searchQueries).map(x=>x.replace(/\s+/g," ").trim()).filter(Boolean))].slice(0,4);
  return{
   raw,cleaned,entity,fields:uniqueFields,topic,query,
   searchQueries:deduped.length?deduped:[query],
@@ -171,7 +171,7 @@ function plan(question,context={}){
  const rawNorm=norm(raw);
  const contextualText=reference.resolved?(reference.topic+" "+raw):raw;
  const parsed=extractResearchTopic(raw,reference.resolved?reference.topic:"");
- const query=reference.resolved&&!parsed.entity&&!parsed.fields.length?(reference.query||contextualText):(parsed.query||contextualText);
+  const query=parsed.query||contextualText;
  const qn=norm(contextualText);
  const current=/\b(hoje|agora|atual|atuais|atualmente|ultima|ultimas|recente|recentes|202[5-9]|preco|precos|cotacao|noticia|noticias|lancamento|versao atual|disponibilidade|estoque|aberto agora|horario atual)\b/.test(rawNorm);
  const immediateCurrent=/\b(hoje|agora|aberto agora)\b/.test(rawNorm);
@@ -193,7 +193,7 @@ function plan(question,context={}){
  const facets=splitQuestion(raw);
  const immediateNeed=immediateCurrent||recentCurrent||volatileCurrent;
  const shouldResearch=explicit||current||primarySources||specificData||entityLookup||comparisonLookup||locationLookup||followupFact;
- const researchReason=explicit?"pedido_explicito":current?"informacao_temporal":primarySources?"fonte_primaria":specificData?"dado_especifico":entityLookup?"consulta_entidade":comparisonLookup?"comparacao_especifica":locationLookup?"consulta_local":null;
+ const researchReason=explicit?"pedido_explicito":current?"informacao_temporal":primarySources?"fonte_primaria":specificData?"dado_especifico":entityLookup?"consulta_entidade":comparisonLookup?"comparacao_especifica":locationLookup?"consulta_local":followupFact?"continuação_factual":null;
  const freshnessWindowDays=!current?0:(immediateCurrent?1:(recentCurrent?7:(volatileCurrent?30:((legal||technical)?180:365))));
  const complex=facets.length>1||parsed.fields.length>1||terms(query).length>=18||compare;
  const factual=/\b(quem foi|quando|onde|qual|quais|quantos|quantas|quanto|como funciona|o que e|historia de|significa)\b/.test(qn);
