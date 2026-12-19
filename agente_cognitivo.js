@@ -143,6 +143,11 @@ function registeredDomain(url){
 }
 function assess(result,planInfo={}){
  const sources=Array.isArray(result?.fontes)?result.fontes:[];
+ const synthesis=result?.sintese&&typeof result.sintese==="object"?result.sintese:{};
+ const synthesisGroups=Array.isArray(synthesis.groups)?synthesis.groups:[];
+ const conflictCount=Number(synthesis.conflictCount)||synthesisGroups.filter(x=>x?.status==="possible_conflict").length;
+ const corroboratedCount=Number(synthesis.corroboratedCount)||synthesisGroups.filter(x=>x?.status==="corroborated").length;
+ const singleSourceCount=Number(synthesis.singleSourceCount)||synthesisGroups.filter(x=>x?.status==="single_publisher").length;
  const read=sources.filter(x=>x?.readStatus==="read"&&x?.evidenceContributed===true);
  const metadata=sources.filter(x=>x?.readStatus==="metadata"&&x?.evidenceContributed===true);
  const snippets=sources.filter(x=>!["read","metadata"].includes(x?.readStatus));
@@ -169,11 +174,14 @@ function assess(result,planInfo={}){
   let confidence="baixa";
   if(read.length>0&&domains.size>=minimumForHighConfidence&&original==="alta"&&freshnessSatisfied)confidence="alta";
   else if(read.length>0&&domains.size>=2&&original!=="baixa")confidence="média";
+  if(conflictCount>0&&confidence==="alta")confidence="média";
   const warnings=[];
   if(!read.length)warnings.push("Nenhuma página foi lida e usada como evidência.");
   if(read.length&&domains.size<minimum)warnings.push("A resposta ainda não alcançou o mínimo de "+minimum+" domínio(s) independente(s) exigido para esta consulta.");
   if(snippets.length)warnings.push("Há resultados de busca listados que não foram confirmados por leitura da página.");
   if(metadata.length)warnings.push("Parte das referências contém apenas dados estruturados de API, não leitura integral.");
+  if(conflictCount>0)warnings.push("Foram detectados "+conflictCount+" grupo(s) de afirmações divergentes. As versões originais foram preservadas e nenhuma foi escolhida automaticamente.");
+  if(corroboratedCount>0)warnings.push(corroboratedCount+" grupo(s) apresentam semelhança textual forte entre domínios independentes; isso é corroboração textual, não prova definitiva de verdade.");
   if(requiresFreshDate&&dateEvidenceCount<minimumDateEvidence)warnings.push("A pesquisa exige datas de publicação/atualização, mas apenas "+dateEvidenceCount+" página(s) lida(s) informaram essa data nos metadados. A data de acesso não foi usada como substituta.");
   else if(requiresFreshDate&&!freshnessSatisfied)warnings.push("As datas editoriais encontradas estão fora da janela de "+freshnessWindowDays+" dias exigida para esta consulta atual. A data de acesso não substitui a publicação.");
  return{
@@ -189,7 +197,11 @@ function assess(result,planInfo={}){
    freshnessWindowDays,
   dateEvidenceCount,
   minimumDateEvidence,
-   needsCaution:confidence==="baixa"||domains.size<minimum||(requiresFreshDate&&!freshnessSatisfied),
+  corroboratedCount,
+  conflictCount,
+  singleSourceCount,
+  synthesisGroupCount:synthesisGroups.length,
+   needsCaution:confidence==="baixa"||domains.size<minimum||(requiresFreshDate&&!freshnessSatisfied)||conflictCount>0,
   warnings
  };
 }
@@ -202,7 +214,8 @@ function trace(planResult,audit){
    retrieval:planResult?.retrieval||"memory-first",
    complex:planResult?.complex===true,subquestions:planResult?.facets?.length||0,
    confidence:audit?.confidence||null,readSources:audit?.readSourceCount||0,
-   snippetOnly:audit?.snippetOnlyCount||0,domains:audit?.domainCount||0
+   snippetOnly:audit?.snippetOnlyCount||0,domains:audit?.domainCount||0,
+   corroborated:audit?.corroboratedCount||0,conflicts:audit?.conflictCount||0
   });
   sessionStorage.setItem(key,JSON.stringify(old.slice(-40)));
  }catch{}
