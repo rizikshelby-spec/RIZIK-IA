@@ -50,6 +50,11 @@ try {
   assert.equal(BACHQwen3.shouldUseHistory("Qual é a capital do Chile?", [{type:"user",text:"Meu projeto é BACH."}]), false);
   assert.equal(BACHQwen3.shouldUseHistory("E o preço do iPhone 14?", [{type:"user",text:"Estou comparando Honda e Yamaha."}]), false, "entidade nova não pode herdar conversa alheia");
 
+  assert.equal(BACHQwen3.shouldRetrieveKnowledge("Explique por que o céu é azul."),true);
+  assert.equal(BACHQwen3.shouldRetrieveKnowledge("Como você está?"),false,"cumprimentos não devem consultar o RAG");
+  assert.equal(BACHQwen3.shouldUseHistory("E o preço?",[{type:"user",text:"Estou comparando a Honda CG 160 com a Yamaha Fazer 150."}]),true);
+  assert.equal(BACHQwen3.shouldUseHistory("Qual é a capital do Chile?",[{type:"user",text:"Estou comparando a Honda CG 160 com a Yamaha Fazer 150."}]),false);
+
   const sameTurn = BACHQwen3.makeMessages("Olá, responda com uma frase curta.", {
     history: [
       { type: "user", text: "Olá, responda com uma frase curta." },
@@ -86,7 +91,6 @@ try {
   const knowledgeCall = calls.filter(x => x.url.endsWith("/v1/chat/completions")).at(-1);
   const knowledgePayload = JSON.parse(knowledgeCall.options.body);
   assert.ok(knowledgePayload.messages.some(m => m.content.includes("TRECHOS RECUPERADOS DA BASE LOCAL BACH") && m.content.includes("fotossíntese")));
-  assert.match(withKnowledge.text,/biologia\\/fotossintese\\.md/);
   assert.match(withKnowledge.text,/biologia\/fotossintese\.md/);
 
   globalThis.fetch = async () => {
