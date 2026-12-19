@@ -13,9 +13,11 @@ GGUF_REVISION="3334d820ab76652cf6e242d7c6302b10f0951f23"
 GGUF_FILE="Qwen3-0.6B-Q4_K_M.gguf"
 GGUF_SHA256="cd47557a67d7e8f2891d98b5e1dbf2988544569fdf4f1bdb30e92b71aa61b548"
 
-DEST="$1"
+DEST=""
+if [[ "$#" -ge 1 ]]; then DEST="$1"; fi
 if [[ -z "$DEST" ]]; then DEST="./qwen3-preserved"; fi
-INCLUDE_GGUF="$2"
+INCLUDE_GGUF=""
+if [[ "$#" -ge 2 ]]; then INCLUDE_GGUF="$2"; fi
 command -v curl >/dev/null 2>&1 || { echo "curl não encontrado." >&2; exit 1; }
 command -v python3 >/dev/null 2>&1 || { echo "python3 não encontrado." >&2; exit 1; }
 mkdir -p "$DEST"
