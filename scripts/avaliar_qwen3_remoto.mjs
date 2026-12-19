@@ -113,9 +113,12 @@ async function inferOne(fetchImpl, baseUrl, origin, test, messages, options, req
         ?BACHQwen3.validateCodeContract(test.prompt,repairedCode)
         :null;
       const failedCodeContract=!!codeContractValidation&&!codeContractValidation.valid;
+      const adaptedAnswer=codeRequest
+        ?repairedCode
+        :BACHQwen3.normalizePortugueseAnswer(test.prompt,rawAnswer);
       return {
         id: test.id,
-        answer: truncatedCode||failedCodeContract ? "" : repairedCode,
+        answer: truncatedCode||failedCodeContract ? "" : adaptedAnswer,
         raw_answer: rawAnswer,
         truncated: truncatedCode,
         code_contract_failed: failedCodeContract,
@@ -241,6 +244,7 @@ export async function runQwen3Baseline({
     grounded_cases_passed: report.grounded_cases_passed,
     local_tool_cases: responses.filter(item=>item.local_tool).length,
     truncated_code_cases: responses.filter(item=>item.truncated).length,
+    code_contract_failures: responses.filter(item=>item.code_contract_failed).length,
     evidence_rejections: responses.filter(item=>item.evidence_validation&&!item.evidence_validation.valid).length,
     average_latency_ms: responses.filter(item=>!item.local_tool).length
       ? Math.round(responses.filter(item=>!item.local_tool).reduce((sum, item) => sum + item.latency_ms, 0) / responses.filter(item=>!item.local_tool).length)
