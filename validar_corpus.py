@@ -12,6 +12,11 @@ CC_LICENSE_URLS={
     "CC-BY-SA-4.0":"https://creativecommons.org/licenses/by-sa/4.0/",
 }
 FAMILY_FIELDS=("origin","authorship","task","structure")
+AI_GENERATED_FLAGS=("ai_generated","synthetic","model_generated","generated_by_model")
+
+
+def _ai_generated_flags(record):
+    return [field for field in AI_GENERATED_FLAGS if isinstance(record,dict) and record.get(field) is True]
 
 
 def read_manifest(path):
@@ -28,6 +33,9 @@ def read_manifest(path):
         sid=str(src.get("id","")).strip()
         if not sid or sid in sources:
             raise ValueError("Cada fonte precisa de id único e não vazio.")
+        generated=_ai_generated_flags(src)
+        if generated:
+            raise ValueError(f"Fonte {sid}: sinalizadores de conteúdo gerado/sintético não são elegíveis: {', '.join(generated)}.")
         for field in ("title","author","license","review_note"):
             if not str(src.get(field,"")).strip():
                 raise ValueError(f"Fonte {sid}: campo obrigatório ausente: {field}.")
@@ -100,6 +108,9 @@ def validate_text_corpus(data_dir,manifest_path):
             raise ValueError(f"Documento duplicado: {rel}")
         if sid not in sources:
             raise ValueError(f"source_id inexistente em {rel}: {sid}")
+        generated=_ai_generated_flags(doc)
+        if generated:
+            raise ValueError(f"Documento {rel}: sinalizadores de conteúdo gerado/sintético não são elegíveis: {', '.join(generated)}.")
         if not p.is_file():
             raise ValueError(f"Documento não encontrado: {rel}")
         raw=p.read_bytes()
@@ -145,6 +156,9 @@ def audit_conversation_corpus(data_path,manifest_path):
         if not sid or sid in sources:
             raise ValueError("Cada fonte precisa de id único e não vazio.")
         sources[sid]=src
+        generated=_ai_generated_flags(src)
+        if generated:
+            blockers.append(f"Fonte {sid}: sinalizadores de conteúdo gerado/sintético não são elegíveis: {', '.join(generated)}.")
         if src.get("license")=="AI-Generated-Original":
             blockers.append(f"Fonte {sid}: conteúdo gerado por IA não pode ser usado em treinamento.")
         for flag in ("training_permission","commercial_use_allowed","legal_reviewed"):
@@ -155,11 +169,17 @@ def audit_conversation_corpus(data_path,manifest_path):
     rows=_load_conversation_rows(data_path)
     metadata_missing=0
     for number,row in rows:
+        generated=_ai_generated_flags(row)
+        if generated:
+            raise ValueError(f"Linha {number}: sinalizadores de conteúdo gerado/sintético não são elegíveis: {', '.join(generated)}.")
         sid=str(row.get("source_id","")).strip()
         if sid not in sources:
             raise ValueError(f"Linha {number}: source_id ausente ou não cadastrado.")
         if not str(row.get("user","")).strip() or not str(row.get("assistant","")).strip():
             raise ValueError(f"Linha {number}: user/assistant obrigatórios.")
+        generated=_ai_generated_flags(row)
+        if generated:
+            blockers.append(f"Linha {number}: sinalizadores de conteúdo gerado/sintético não são elegíveis: {', '.join(generated)}.")
         errors=_family_metadata_errors(row,number)
         if errors:
             metadata_missing+=1
