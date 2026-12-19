@@ -63,6 +63,13 @@ assert.equal(Saber.pontuarConhecimento("oi", corpus[0], corpus), 0,
 assert.equal(Saber.isCode("const soma = (a, b) => { return a + b; };"), true);
 assert.equal(Saber.isCode("Este é um texto comum sobre pesquisa e conhecimento."), false);
 
+// O planejador cognitivo precisa realmente acionar leitura ampliada, não só marcar intenção.
+assert.equal(Saber.limitePaginasPesquisa({}),5);
+assert.equal(Saber.limitePaginasPesquisa({mustReadPages:false,minimumIndependentDomains:3}),5);
+assert.equal(Saber.limitePaginasPesquisa({mustReadPages:true,minimumIndependentDomains:2}),6);
+assert.equal(Saber.limitePaginasPesquisa({mustReadPages:true,minimumIndependentDomains:3}),7);
+
+// Uma página grande deve informar truncamento em vez de parecer uma leitura integral.
 const unsafeUrls = [
   "http://localhost:8080/admin",
   "https://localhost./",
@@ -120,6 +127,21 @@ try {
   assert.equal(page.evidenceContributed, true);
   assert.ok(page.sentences.length > 0);
 
+  const largePage=[
+    "Title: Manual extenso de bateria",
+    "Markdown Content:",
+    ...Array.from({length:1200},(_,i)=>"A bateria e a autonomia foram descritas no capítulo "+i+" com capacidade, ciclos de carga e condições de teste.")
+  ].join("\\n");
+  globalThis.fetch=async()=>new Response(largePage,{status:200,headers:{"content-type":"text/plain; charset=utf-8"}});
+  const largeRead=await Saber.readPage({url:"https://example.com/manual-extenso",titulo:"Manual extenso"},new Set(["bateria","autonomia"]),false);
+  assert.equal(largeRead.ok,true);
+  assert.equal(largeRead.truncated,true,"a leitura parcial precisa ser identificada");
+  assert.ok(largeRead.characters<=55000);
+
+  globalThis.fetch=async(input)=>{
+    calls.push(String(input));
+    return new Response(pageText,{status:200,headers:{"content-type":"text/plain; charset=utf-8"}});
+  };
   const report = Saber.lerTexto(document.texto, document.meta);
   assert.match(report, /Pontos principais extraídos/);
   assert.match(report, /Números, datas e valores encontrados/);
