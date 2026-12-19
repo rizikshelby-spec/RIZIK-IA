@@ -1296,6 +1296,7 @@ function compor(q, fontes, n = 12, permiteAdulto = false, ehAtual = false, anoAt
   const usados = [...new Set(sel.map(x => x.fi))].sort((a, b) => a - b);
 
   let corpo = "";
+  const formato=String(opcoesExtra.answerShape||"direct_answer");
   if (opcoesExtra.fatoBase && !excluirFrases?.length) {
     corpo = opcoesExtra.fatoBase.trim();
     if (sel.length) corpo += "\n\n**Complemento da pesquisa na web:**\n" + sel.slice(0, 8).map(x => "• " + x.s).join("\n");
@@ -1303,6 +1304,17 @@ function compor(q, fontes, n = 12, permiteAdulto = false, ehAtual = false, anoAt
     const [primeira, segunda, ...resto] = sel;
     if (excluirFrases?.length) {
       corpo = "🔎 **Mais detalhes sobre o assunto:**\n\n" + sel.map(x => "• " + x.s).join("\n");
+    } else if(formato==="steps") {
+      corpo="🧭 **Etapas encontradas nas fontes:**\n"+
+        sel.slice(0,10).map((x,i)=>(i+1)+". "+x.s).join("\n")+
+        "\n\n_As etapas seguem a ordem do texto lido; não acrescentei instruções que não estavam nas fontes._";
+    } else if(formato==="list"||pedeLista) {
+      corpo="📋 **Itens encontrados nas fontes:**\n"+
+        sel.slice(0,14).map(x=>"• "+x.s).join("\n");
+    } else if(formato==="comparison"||ehComparacao) {
+      corpo="📊 **Pontos de comparação encontrados nas fontes:**\n"+
+        sel.slice(0,12).map(x=>"• "+x.s).join("\n")+
+        "\n\n_Esta lista reúne evidências localizadas; não infiro preços, características ou vantagens que não estejam descritos nas fontes._";
     } else {
       corpo = "📌 **" + (opcoesExtra.tituloResumo || "Resumo direto") + ":**\n" +
         primeira.s + (segunda ? " " + segunda.s : "");
@@ -1583,6 +1595,7 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   const nFrases = completo ? 14 : 10;
   let r = compor(assunto, fontes, nFrases, permiteAdulto, info.ehAtualidade, anoAtual, opts.excluirFrases || [], completo, ehComparacao, info.ehPessoa, {
     querLinks,
+    answerShape:opts.researchPlan?.responseShape||"direct_answer",
     fatoBase: opts.fatoBase || ""
   });
 
