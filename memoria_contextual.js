@@ -58,7 +58,7 @@ function retrieveEpisodes(question,options={}){
  // TF-IDF leve: termos raros discriminam melhor do que palavras comuns.
  const documentFrequency=new Map();
  for(const ep of episodes){
-  for(const term of new Set(terms(ep.summary)))documentFrequency.set(term,(documentFrequency.get(term)||0)+1);
+  for(const term of new Set(terms([ep.summary,ep.outcome||""].join(" "))))documentFrequency.set(term,(documentFrequency.get(term)||0)+1);
  }
  const now=Number.isFinite(options.now)?options.now:Date.now();
  const ranked=[];
@@ -115,5 +115,5 @@ function buildContext(question,brain,options={}){
  return blocks.join("\n\n").slice(0,2200);
 }
 function clearEpisodes(options={}){const storage=getStorage(options);if(!storage||typeof storage.removeItem!=="function")return false;try{storage.removeItem(KEY);return true;}catch{return false;}}
-function listEpisodes(options={}){return read(getStorage(options)).map(({id,topic,summary,at})=>({id,topic,summary,at}));}
+function listEpisodes(options={}){return read(getStorage(options)).map(({id,topic,summary,outcome,at})=>({id,topic,summary,...(outcome?{outcome}:{}),at}));}
 export const BACHMemory={buildContext,captureEpisodes,retrieveEpisodes,clearEpisodes,listEpisodes};
