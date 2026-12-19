@@ -119,6 +119,7 @@ function plan(question,context={}){
   primarySources,
   responseShape:responseShape(query),
   retrieval,
+  mustReadPages:retrieval==="web+memory",
   minimumIndependentDomains,
   requiresCrossCheck:minimumIndependentDomains>=3,
   requiredEvidence,
