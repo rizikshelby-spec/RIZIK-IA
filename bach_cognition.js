@@ -110,7 +110,7 @@ function validateEvidenceCitations(answer,evidence) {
  if(unknown.length)return {valid:false,reason:"unknown_citations",unknown:[...new Set(unknown)]};
  // A referência [E#] pode vir após a pontuação; não separe o marcador
  // da frase que ele ancora.
- const factualSegments=String(answer||"").split(/(?<=[.!?])\s+(?!\[E\d+\])|\n+/)
+ const factualSegments=String(answer||"").split(/(?<=[.!?])\s+(?!\[E\d+\])|(?<=\])\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ0-9])|\n+/)
   .map(x=>x.trim())
   .filter(x=>x.length>=25&&!/^\s*(?:#{1,6}|[-*•]|\d+\.)/.test(x));
  const uncited=factualSegments.filter(x=>!/\[E\d+\]/.test(x));
