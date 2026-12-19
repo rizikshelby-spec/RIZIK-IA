@@ -321,6 +321,16 @@ function shouldUseHistory(question,history=[]){
   if(q.split(/\s+/).length>8)return false;
   return /^(?:e\s+(?:o|a|os|as|isso|esse|essa|ele|ela|quanto|qual|como|onde)\b|mas\s+(?:e|o|a|isso|esse|essa)\b|isso\b|esse\b|essa\b|ele\b|ela\b|disso\b|nisso\b|quanto\s+(?:custa|vale|fica|mede)\b|qual\s+(?:deles|delas|o preco|a data|o valor)\b|como\s+(?:assim|funciona|fica)(?:\s+(?:isso|esse|essa|ele|ela))?\s*[?!.]*$|por que\s*(?:isso|esse|essa|ele|ela)\b|porque\s*(?:isso|esse|essa|ele|ela)\b|^(?:por que|porque)[?!\s]*$)/.test(q);
 }
+function shouldUseStructuredReasoning(question, options = {}) {
+  if(options.reasoningMode===false)return false;
+  if(options.reasoningMode===true)return true;
+  const plan=options.reasoningPlan;
+  if(plan&&["comparacao","decisao","problema_tecnico","planejamento","melhoria","raciocinio"].includes(String(plan.type||"")))return true;
+  const q=compact(question,700).toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"");
+  return isCodeGenerationRequest(q)||
+    /\\b(?:por que|porque|explique|explica|compare|comparar|analise|analisa|avalie|avalia|justifique|justifica|passo a passo|como resolver|como funciona|qual a diferenca|vale a pena|compensa|diagnostique|diagnosticar|resolva|resolva|calcule|calcular|se .{2,100} entao)\\b/.test(q);
+}
+
 function makeMessages(question, options = {}) {
   const memory = compact(options.memory, 600);
   const media = compact(options.mediaContext, 450);
@@ -334,12 +344,14 @@ function makeMessages(question, options = {}) {
     Array.isArray(plan.constraints)&&plan.constraints.length ? "Restrições: "+plan.constraints.slice(0,6).map(x=>compact(x,40)).join(", ") : ""
   ].filter(Boolean).join("\n") : "";
   const codeRequest=isCodeGenerationRequest(question);
+  const reasoningMode=shouldUseStructuredReasoning(question,options);
   const historicalFacts=historyFactsForQuestion(question,options.history||[]);
   const system = [
     "Você é BACH, assistente em português brasileiro. Responda com clareza, naturalidade e foco no pedido.",
     "Converse normalmente: não transforme cumprimentos ou perguntas simples em relatórios.",
-    "MÉTODO DE RESOLUÇÃO: identifique o objetivo e as restrições; use memória e evidências pertinentes; confira cálculos e consistência; então responda.",
-    "Em problemas com várias etapas, mostre apenas os passos essenciais que o usuário pode verificar. Não revele raciocínio interno privado.",
+    "MÉTODO DE RESOLUÇÃO: identifique o objetivo, os dados e as restrições; use memória e evidências pertinentes; resolva na ordem; confira o resultado antes de responder.",
+    "Em problemas com várias etapas, mostre somente os passos essenciais e verificáveis. Não revele raciocínio interno privado.",
+    reasoningMode ? "MODO DE RACIOCÍNIO E VERIFICAÇÃO: não responda por associação de palavras nem com frases genéricas. Separe os dados do pedido, identifique premissas, conecte causas e consequências sem inverter a relação, resolva uma etapa por vez e confira se a conclusão realmente decorre dos dados. Entregue primeiro a conclusão e depois até três passos curtos que a justifiquem. Se faltar informação, diga exatamente o que falta." : "",
     planText ? "Plano de raciocínio estruturado identificado localmente (estrutura da tarefa, não evidência factual):\n"+planText+"\nUse-o para organizar a resposta, verifique as premissas e não invente dados." : "",
     "Em matemática, confira a operação e a unidade antes de responder. Em programação, priorize código executável, validação e tratamento de erros.",
     "REVISÃO FINAL: corrija concordância, repetições e frases quebradas; prefira português brasileiro natural e uma resposta curta a uma frase longa malformada.",
@@ -428,16 +440,19 @@ async function respond(question, options = {}) {
   if(!ready)return null;
   const requestId = "bach-" + (globalThis.crypto?.randomUUID?.() || Date.now() + "-" + Math.random().toString(16).slice(2));
   const codeRequest=isCodeGenerationRequest(prompt);
+  const reasoningMode=shouldUseStructuredReasoning(prompt,options);
   const requestedTokens=Number(options.maxNewTokens)||112;
   const payload = {
     model: "Qwen3-0.6B",
     messages: makeMessages(prompt, {
       ...options,
+      reasoningMode,
       knowledgeContext:knowledge.context
     }),
-    temperature: 0.55,
-    max_tokens: Math.min(128, Math.max(32, codeRequest?128:requestedTokens)),
+    temperature: reasoningMode ? 0.35 : 0.55,
+    max_tokens: Math.min(128, Math.max(32, codeRequest||reasoningMode?128:requestedTokens)),
     stream: false,
+    // O gateway atual desativa o modo nativo <think>; o protocolo abaixo pede uma justificativa final verificável.
     chat_template_kwargs: { enable_thinking: false }
   };
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -506,4 +521,4 @@ async function respond(question, options = {}) {
   }
   return null;
 }
-export const BACHQwen3 = { respond, waitUntilReady, makeMessages, shouldRetrieveKnowledge, shouldUseHistory, buildKnowledgeQuery, isFactualFollowup, cleanKnowledgeQuery, formatKnowledge, withTimeout, isCodeGenerationRequest, historyFactsForQuestion, resolveHistoricalFollowup, validateEvidenceAnswer, canonicalNumber, repairCodeContract, validateCodeContract, normalizePortugueseAnswer };
+export const BACHQwen3 = { respond, waitUntilReady, makeMessages, shouldRetrieveKnowledge, shouldUseHistory, buildKnowledgeQuery, isFactualFollowup, cleanKnowledgeQuery, formatKnowledge, withTimeout, isCodeGenerationRequest, shouldUseStructuredReasoning, historyFactsForQuestion, resolveHistoricalFollowup, validateEvidenceAnswer, canonicalNumber, repairCodeContract, validateCodeContract, normalizePortugueseAnswer };
