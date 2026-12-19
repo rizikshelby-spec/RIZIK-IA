@@ -463,14 +463,16 @@ async function respond(question, options = {}) {
     chat_template_kwargs: { enable_thinking: false }
   };
   let causalRetryUsed=false;
-  for (let attempt = 0; attempt < 2; attempt++) {
+  let rateLimitRetried=false;
+  for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const response = await fetch(baseUrl() + "/v1/chat/completions", {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-Request-ID": requestId },
         body: JSON.stringify(payload)
       });
-      if (response.status === 429 && attempt === 0) {
+      if (response.status === 429 && !rateLimitRetried) {
+        rateLimitRetried=true;
         await new Promise(resolve => setTimeout(resolve, 2500));
         continue;
       }
