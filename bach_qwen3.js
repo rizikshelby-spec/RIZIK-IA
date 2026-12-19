@@ -20,7 +20,7 @@ function compact(value, limit) {
   return String(value || "").replace(/\s+/g, " ").trim().slice(0, limit);
 }
 function plainLabel(value,limit){
-  return compact(value,limit).replace(/[\\[\\]{}_*<>\x60]/g," ").replace(/\s+/g," ").trim();
+  return compact(value,limit).replace(/[\u005B\u005D\u007B\u007D_*<>\u0060]/g," ").replace(/\s+/g," ").trim();
 }
 async function waitUntilReady(timeoutMs = 90000) {
   if (!allowedOrigin() && globalThis.BACH_QWEN3_CONFIG?.allowTestOrigin !== true) return false;
