@@ -192,7 +192,7 @@ try {
     "Markdown Content:",
     "O evento foi realizado em 18/12/2026 e os resultados foram publicados posteriormente.",
     "Este relatório descreve as atividades, os resultados e as conclusões finais para os leitores."
-  ].join("\\n");
+  ].join("\n");
   globalThis.fetch=async()=>new Response(eventOnlyPage,{status:200,headers:{"content-type":"text/plain; charset=utf-8"}});
   const eventOnly=await Saber.lerLink("https://example.com/evento");
   assert.equal(eventOnly.meta.publishedAt,null,"data citada no corpo do fato não deve virar data de publicação");
