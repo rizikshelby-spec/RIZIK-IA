@@ -114,7 +114,8 @@ assert.equal(BACHQwen3.shouldUseHistory("Por que o céu é azul?", [{type:"user"
   assert.ok(route.includes("if (respostaQwen?.text)"), "resposta Qwen3 deve encerrar o fluxo principal");
   assert.ok(route.includes("catch (erroQwen)"), "falha Qwen3 deve ser capturada e permitir fallback");
   assert.ok(route.includes("history,") && route.includes("memory: BACHMemory.buildContext"), "histórico e memória locais devem ser encaminhados");
-  assert.match(route,/RaciocinioIA\.resolverCalculoDireto\?\.\(texto\)/,"o cálculo determinístico local deve ser tentado antes do Qwen");
+  assert.match(route,/Intelligence\.handle\(texto\)/,"a calculadora local segura deve ser chamada antes do Qwen");
+  assert.match(route,/RaciocinioIA\.resolverCalculoDireto\?\.\(texto\)/,"o resolvedor contextual legado permanece como fallback");
 
   const withKnowledge = await BACHQwen3.respond("Explique o material do índice local.", {
     knowledgeHits: [{score:0.92,text:"A fotossíntese converte energia luminosa em energia química.",source:{title:"Biologia básica",author:"Equipe editorial",license:"CC BY",path:"biologia/fotossintese.md",url:"https://example.org/biologia"}}],
