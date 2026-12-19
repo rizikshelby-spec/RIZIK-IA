@@ -177,7 +177,7 @@ async function inferOne(fetchImpl, baseUrl, origin, test, messages, options, req
         latency_ms: Date.now() - started,
         finish_reason: finishReason,
         usage: body?.usage || null,
-        request_id: requestId
+        request_id: activeRequestId
       };
     } catch (error) {
       lastError = String(error?.message || error);
@@ -261,6 +261,7 @@ export async function runQwen3Baseline({
       truncated: response?.truncated || false,
       code_contract_failed: response?.code_contract_failed || false,
       code_contract_validation: response?.code_contract_validation || null,
+      causal_validation: response?.causal_validation || null,
       evidence_validation: response?.evidence_validation || null,
       latency_ms: response?.latency_ms ?? null,
       finish_reason: response?.finish_reason || null,
@@ -282,6 +283,8 @@ export async function runQwen3Baseline({
     model_generated_cases: modelGeneratedCases,
     local_tool_cases: responses.filter(item=>item.local_tool).length,
     structured_reasoning_cases: responses.filter(item=>item.structured_reasoning).length,
+    truncated_answers: responses.filter(item=>item.truncated).length,
+    causal_validation_failures: responses.filter(item=>item.causal_validation&&!item.causal_validation.valid).length,
     run_type: "live-remote-baseline",
     captured_at: now(),
     model_runtime: health,
@@ -318,7 +321,9 @@ export async function runQwen3Baseline({
     model_only_cases_passed: report.model_only_cases_passed,
     model_only_objective_pass_rate: report.model_only_objective_pass_rate,
     structured_reasoning_cases: responses.filter(item=>item.structured_reasoning).length,
-    truncated_code_cases: responses.filter(item=>item.truncated).length,
+    truncated_answers: responses.filter(item=>item.truncated).length,
+    causal_validation_failures: responses.filter(item=>item.causal_validation&&!item.causal_validation.valid).length,
+    truncated_code_cases: responses.filter(item=>item.truncated&&item.code_contract_validation!==null).length,
     code_contract_failures: responses.filter(item=>item.code_contract_failed).length,
     evidence_rejections: responses.filter(item=>item.evidence_validation&&!item.evidence_validation.valid).length,
     average_latency_ms: responses.filter(item=>!item.local_tool).length
