@@ -32,24 +32,69 @@ const INTENCAO_STOP = new Set((
 const norm = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const normPlano = t => norm(t).replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
 
+function ipv4NaoPublico(host) {
+  const m=String(host||"").match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if(!m)return false;
+  const [a,b,c,d]=m.slice(1).map(Number);
+  if([a,b,c,d].some(n=>n<0||n>255))return true;
+  return a===0 || a===10 || a===127 || a>=224 ||
+    (a===100&&b>=64&&b<=127) ||
+    (a===169&&b===254) ||
+    (a===172&&b>=16&&b<=31) ||
+    (a===192&&b===168) ||
+    (a===192&&b===0&&(c===0||c===2)) ||
+    (a===192&&b===88&&c===99) ||
+    (a===198&&(b===18||b===19||(b===51&&c===100))) ||
+    (a===203&&b===0&&c===113) ||
+    (a===255&&b===255&&c===255&&d===255);
+}
+
+function ipv6NaoPublico(host) {
+  const h=String(host||"").toLowerCase().replace(/^\[|\]$/g,"").split("%")[0];
+  if(!h.includes(":"))return false;
+  if(h==="::"||h==="::1"||h.startsWith("fc")||h.startsWith("fd")||
+     /^fe[89ab]/.test(h)||h.startsWith("ff")||h.startsWith("2001:db8:"))return true;
+  const mapped=h.match(/::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/);
+  if(mapped)return ipv4NaoPublico(mapped[1]);
+  try{
+    const halves=h.split("::");
+    if(halves.length>2)return true;
+    const left=halves[0]?halves[0].split(":"):[];
+    const right=halves.length===2&&halves[1]?halves[1].split(":"):[];
+    const missing=8-left.length-right.length;
+    if(missing<0||(halves.length===1&&missing!==0))return true;
+    const groups=[...left,...Array(missing).fill("0"),...right].map(x=>parseInt(x||"0",16));
+    if(groups.length!==8||groups.some(x=>!Number.isInteger(x)||x<0||x>65535))return true;
+    // IPv4-mapped IPv6 addresses inherit the IPv4 restrictions.
+    if(groups.slice(0,5).every(x=>x===0)&&groups[5]===0xffff){
+      const a=groups[6]>>8,b=groups[6]&255,c=groups[7]>>8,d=groups[7]&255;
+      return ipv4NaoPublico([a,b,c,d].join("."));
+    }
+    return false;
+  }catch{return true;}
+}
+
 function hostPrivadoOuLocal(hostname) {
-  const h = String(hostname || "").toLowerCase().replace(/^\[|\]$/g, "");
-  if (!h || h === "localhost" || h === "::1" || h.endsWith(".local") || h.endsWith(".internal")) return true;
-  if (/^(?:127\.|10\.|0\.|169\.254\.|192\.168\.)/.test(h)) return true;
-  const m172 = h.match(/^172\.(\d{1,3})\./);
-  if (m172 && Number(m172[1]) >= 16 && Number(m172[1]) <= 31) return true;
+  const h=String(hostname||"").toLowerCase().replace(/^\[|\]$/g,"").replace(/\.$/,"");
+  if(!h||h==="localhost"||h.endsWith(".localhost")||h.endsWith(".local")||
+     h.endsWith(".internal")||h.endsWith(".test")||h.endsWith(".invalid")||
+     h.endsWith(".example")||h.endsWith(".home.arpa"))return true;
+  if(ipv4NaoPublico(h)||ipv6NaoPublico(h))return true;
+  // Hosts sem domínio público ou com sintaxe inválida não são destinos web confiáveis.
+  if(!h.includes(".")&&!h.includes(":"))return true;
   return false;
 }
 
 function urlPublicaSegura(url) {
   try {
-    let raw = String(url || "").trim();
-    if (raw.startsWith("//")) raw = "https:" + raw;
-    const u = new URL(raw);
-    if (u.protocol !== "https:" && u.protocol !== "http:") return null;
-    if (hostPrivadoOuLocal(u.hostname)) return null;
+    let raw=String(url||"").trim();
+    if(raw.startsWith("//"))raw="https:"+raw;
+    const u=new URL(raw);
+    if(u.protocol!=="https:"&&u.protocol!=="http:")return null;
+    if(u.username||u.password||hostPrivadoOuLocal(u.hostname))return null;
+    if(!u.hostname||u.hostname.length>253)return null;
     return u.href;
-  } catch { return null; }
+  }catch{return null;}
 }
 
 function expandirGirias(t) {
@@ -162,16 +207,35 @@ function analyzeCode(text) {
   return out + "\n\n💡 Agora você pode pedir: “explica”, “revisa o código”, “cadeia de códigos” ou “copiar código”.";
 }
 
-function lerTexto(text) {
-  const sample = String(text || "").slice(0, 400000);
-  if (sample.startsWith("🐙 **Repositório GitHub:")) return sample;
-  if (isCode(sample)) return analyzeCode(sample);
-  const resumo = summarize(sample, 6);
-  const palavras = sample.trim().split(/\s+/).length;
-  let out = "📖 Li o texto: **" + palavras + " palavras**.";
-  if (resumo.length) out += "\n\n**Pontos principais:**\n• " + resumo.join("\n• ");
-  const k = topWords(sample);
-  if (k.length) out += "\n\n**Assuntos principais:** " + k.join(", ") + ".";
+function lerTexto(text,meta={}) {
+  const sample=String(text||"").slice(0,400000);
+  const info=meta&&typeof meta==="object"?meta:{};
+  const sourceLine=info.sourceUrl?"\n**Origem:** "+info.sourceUrl:"";
+  const methodLine=info.method?"\n**Método de leitura:** "+info.method:"";
+  const truncatedLine=info.truncated?"\n⚠️ O conteúdo foi limitado pelo leitor; esta análise cobre apenas o trecho extraído.":"";
+  if(isCode(sample))return analyzeCode(sample)+sourceLine+methodLine+truncatedLine;
+  const clean=sample.trim();
+  const words=clean?clean.split(/\s+/).length:0;
+  const resumo=summarize(clean,8);
+  const headings=[...new Set(clean.split("\n").map(line=>line.trim())
+    .filter(line=>/^#{1,6}\s+/.test(line))
+    .map(line=>line.replace(/^#{1,6}\s*/,"").trim())
+    .filter(line=>line.length>=5&&line.length<=100))].slice(0,12);
+  const numerical=sentences(clean).filter(sentence=>
+    /\d/.test(sentence)&&/(?:%|R\$|US\$|€|\b20\d{2}\b|\b(?:km|kg|g|mg|mb|gb|tb|°c|°f|horas?|dias?|meses?|anos?|mil|milh(?:ão|ões))\b)/i.test(sentence)
+  ).slice(0,6);
+  const topics=topWords(clean,10);
+  let out="📖 **Análise do conteúdo extraído**\n\n"+
+    "• **Tamanho:** "+words.toLocaleString("pt-BR")+" palavras / "+clean.length.toLocaleString("pt-BR")+" caracteres."+
+    (info.title?"\n• **Título identificado:** "+info.title: "")+
+    (info.method?"\n• **Leitor:** "+info.method:"")+
+    (info.fetchedAt?"\n• **Leitura realizada em:** "+new Date(info.fetchedAt).toLocaleString("pt-BR"):"")+
+    sourceLine+truncatedLine;
+  if(headings.length)out+="\n\n**Seções identificadas:**\n• "+headings.join("\n• ");
+  if(resumo.length)out+="\n\n**Pontos principais extraídos:**\n• "+resumo.join("\n• ");
+  if(numerical.length)out+="\n\n**Números, datas e valores encontrados no texto:**\n"+numerical.map((s,i)=>(i+1)+". “"+s+"”").join("\n");
+  if(topics.length)out+="\n\n**Assuntos recorrentes:** "+topics.join(", ")+".";
+  out+="\n\n_Nota: este resumo organiza o texto encontrado. Datas, números e afirmações foram extraídos da fonte; a leitura por si só não comprova que sejam verdadeiros ou atuais._";
   return out;
 }
 
@@ -258,13 +322,62 @@ function guiaJogoCelular(qn) {
 /* ---------- Pesquisa profunda multi-motores ---------- */
 
 async function get(url, ms = 14000, json = false) {
-  const c = new AbortController();
-  const t = setTimeout(() => c.abort(), ms);
-  try {
-    const r = await fetch(url, { signal: c.signal });
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    return json ? await r.json() : await r.text();
-  } finally { clearTimeout(t); }
+  const c=new AbortController();
+  const t=setTimeout(()=>c.abort(),ms);
+  try{
+    const r=await fetch(url,{signal:c.signal,credentials:"omit",referrerPolicy:"no-referrer"});
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    return json?await r.json():await r.text();
+  }finally{clearTimeout(t);}
+}
+
+// Leitor de páginas com limites de tamanho, MIME e tempo. Evita tratar binários
+// ou páginas vazias como se fossem conteúdo analisado.
+async function getTextSeguro(url,ms=15000,maxBytes=600000){
+  const c=new AbortController(),timer=setTimeout(()=>c.abort(),ms);
+  try{
+    const response=await fetch(url,{
+      signal:c.signal,
+      credentials:"omit",
+      referrerPolicy:"no-referrer",
+      headers:{Accept:"text/plain,text/markdown,text/html,application/json;q=0.9,*/*;q=0.1"}
+    });
+    if(!response.ok)throw new Error("HTTP "+response.status);
+    const type=String(response.headers.get("content-type")||"").toLowerCase();
+    if(/^(?:image\/|audio\/|video\/)|application\/(?:zip|x-zip|octet-stream|x-executable|x-rar|x-7z)/.test(type)){
+      throw new Error("conteudo-binario");
+    }
+    const declared=Number(response.headers.get("content-length")||0);
+    if(declared>maxBytes)throw new Error("pagina-excede-limite");
+    let text="",bytes=0;
+    if(response.body?.getReader){
+      const reader=response.body.getReader(),chunks=[];
+      while(true){
+        const part=await reader.read();
+        if(part.done)break;
+        const chunk=part.value||new Uint8Array(0);
+        bytes+=chunk.byteLength;
+        if(bytes>maxBytes){
+          try{await reader.cancel();}catch{}
+          throw new Error("pagina-excede-limite");
+        }
+        chunks.push(chunk);
+      }
+      const merged=new Uint8Array(bytes);
+      let offset=0;
+      for(const chunk of chunks){merged.set(chunk,offset);offset+=chunk.byteLength;}
+      try{text=new TextDecoder("utf-8",{fatal:true}).decode(merged);}
+      catch{throw new Error("texto-com-codificacao-invalida");}
+    }else{
+      text=await response.text();
+      bytes=new TextEncoder().encode(text).length;
+      if(bytes>maxBytes)throw new Error("pagina-excede-limite");
+    }
+    if(!text.trim())throw new Error("pagina-vazia");
+    const replacement=(text.match(/\uFFFD/g)||[]).length;
+    if(replacement>Math.max(8,Math.floor(text.length*0.015)))throw new Error("texto-com-codificacao-invalida");
+    return {text,contentType:type||"desconhecido",bytes,status:response.status};
+  }finally{clearTimeout(timer);}
 }
 
 const radical = w => {
@@ -780,22 +893,70 @@ function cleanPage(t) {
     .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/https?:\/\/\S+/g, " ")
-    .replace(/[#*_`>|]/g, " ")
-    .slice(0, 55000);
+    .replace(/[#*_\`>|]/g, " ");
+}
+
+function extrairDocumentoLeitor(raw, fallbackTitle="") {
+  let source=String(raw||"").replace(/\r\n?/g,"\n").trim();
+  let title=String(fallbackTitle||"").trim();
+  const lines=source.split("\n");
+  let contentStart=-1;
+  for(let i=0;i<Math.min(12,lines.length);i++){
+    const titleMatch=lines[i].match(/^Title:\s*(.+)$/i);
+    if(titleMatch)title=titleMatch[1].trim();
+    if(/^Markdown Content:\s*$/i.test(lines[i])){contentStart=i+1;break;}
+  }
+  if(contentStart>=0)source=lines.slice(contentStart).join("\n").trim();
+  source=source.replace(/^URL Source:\s*https?:\/\/[^\n]+\n?/im,"")
+    .replace(/^Title:\s*[^\n]+\n?/im,"")
+    .replace(/^Markdown Content:\s*\n?/im,"")
+    .trim();
+  return {title,text:source};
 }
 
 async function readPage(link, qs, ehTutorial = false) {
-  const linkSeguro = urlPublicaSegura(link?.url);
-  if (!linkSeguro) return [];
-  const txt = cleanPage(await get("https://r.jina.ai/" + linkSeguro, 11500));
-  return best(paragrafos(txt), s => {
-    if (pareceIngles(s) || pareceEspanhol(s)) return 0;
-    const n = new Set(kr(s));
-    const hits = [...qs].filter(w => n.has(w)).length;
-    if (!hits) return 0;
-    const bonusPasso = ehTutorial && /\b(passo|primeiro|depois|clique|abra|instale|use|acesse|adicione|configure|digite|misture)\b/i.test(s) ? 2.5 : 0;
-    return hits * 3 + bonusPasso + (s.length > 55 && s.length < 560 ? 1.8 : 0);
-  }, 20);
+  const linkSeguro=urlPublicaSegura(link?.url);
+  if(!linkSeguro)return {ok:false,status:"blocked",sentences:[],reason:"URL não permitida."};
+  try{
+    const response=await getTextSeguro("https://r.jina.ai/"+linkSeguro,11500,600000);
+    const doc=extrairDocumentoLeitor(response.text,link?.titulo||link?.nome||host(linkSeguro));
+    const cleaned=cleanPage(doc.text);
+    const truncated=cleaned.length>55000;
+    const txt=cleaned.slice(0,55000).trim();
+    const wordCount=txt?txt.split(/\s+/).length:0;
+    if(txt.length<240||wordCount<35){
+      return {ok:false,status:"insufficient_content",title:doc.title,characters:txt.length,wordCount,truncated,sentences:[],reason:"A página abriu, mas retornou pouco texto útil."};
+    }
+    const selected=best(paragrafos(txt),s=>{
+      if(pareceIngles(s)||pareceEspanhol(s))return 0;
+      const n=new Set(kr(s));
+      const hits=[...qs].filter(w=>n.has(w)).length;
+      if(!hits)return 0;
+      const bonusPasso=ehTutorial&&/\b(passo|primeiro|depois|clique|abra|instale|use|acesse|adicione|configure|digite|misture)\b/i.test(s)?2.5:0;
+      return hits*3+bonusPasso+(s.length>55&&s.length<560?1.8:0);
+    },20);
+    return {
+      ok:true,
+      status:"read",
+      title:doc.title||link?.titulo||host(linkSeguro),
+      characters:txt.length,
+      wordCount,
+      truncated,
+      sentences:selected,
+      evidenceContributed:selected.length>0,
+      reader:"Jina Reader",
+      contentType:response.contentType,
+      fetchedAt:new Date().toISOString()
+    };
+  }catch(error){
+    const message=String(error?.message||"Falha de leitura");
+    const status=message.includes("pagina-excede-limite")?"too_large":
+      message.includes("conteudo-binario")?"binary_content":
+      message.includes("HTTP 401")||message.includes("HTTP 403")?"access_denied":
+      message.includes("HTTP 404")?"not_found":
+      message.includes("Abort")?"timeout":"read_failed";
+    return {ok:false,status,sentences:[],reason:message.slice(0,180)};
+  }
 }
 
 /* ---------- Ler links colados (+ Repositórios GitHub via API sincronizado) ---------- */
@@ -821,59 +982,113 @@ function decodeBase64Utf8(b64) {
 }
 
 async function lerLink(url) {
-  const entradaSegura = urlPublicaSegura(url);
-  if (!entradaSegura) throw new Error("link-bloqueado");
-
-  const mRepo = entradaSegura.match(/^https?:\/\/github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)(?:\/tree\/([^/?#\s]+)(?:\/([^?#\s]+))?)?\/?$/i);
-  if (mRepo) {
-    const ownerRepo = mRepo[1] + "/" + mRepo[2].replace(/\.git$/i, "");
-    const branch = mRepo[3] || "";
-    const subPath = mRepo[4] ? mRepo[4].split("/").filter(Boolean).map(encodeURIComponent).join("/") : "";
-    try {
-      const [info, tree] = await Promise.all([
-        get("https://api.github.com/repos/" + ownerRepo, 9000, true).catch(() => null),
-        get("https://api.github.com/repos/" + ownerRepo + "/contents/" + subPath + (branch ? "?ref=" + encodeURIComponent(branch) : ""), 9000, true).catch(() => null)
-      ]);
-      if (!Array.isArray(tree) && tree?.type === "file") {
-        const conteudo = tree.content ? decodeBase64Utf8(tree.content) : (tree.download_url ? await get(tree.download_url, 12000) : "");
-        if (conteudo) return { texto: conteudo.slice(0, 350000), nome: tree.name || mRepo[2], url: entradaSegura };
+  const entradaSegura=urlPublicaSegura(url);
+  if(!entradaSegura)throw new Error("link-bloqueado");
+  const fetchedAt=new Date().toISOString();
+  const mRepo=entradaSegura.match(/^https?:\/\/github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)(?:\/tree\/([^/?#\s]+)(?:\/([^?#\s]+))?)?\/?$/i);
+  if(mRepo){
+    const ownerRepo=mRepo[1]+"/"+mRepo[2].replace(/\.git$/i,"");
+    const branchName=mRepo[3]||"";
+    const subPath=mRepo[4]?mRepo[4].split("/").filter(Boolean).map(encodeURIComponent).join("/"):"";
+    const [info,tree]=await Promise.all([
+      get("https://api.github.com/repos/"+ownerRepo,9000,true).catch(()=>null),
+      get("https://api.github.com/repos/"+ownerRepo+"/contents/"+subPath+(branchName?"?ref="+encodeURIComponent(branchName):""),9000,true).catch(()=>null)
+    ]);
+    if(!Array.isArray(tree)&&tree?.type==="file"){
+      const name=String(tree.name||"");
+      if(!/\.(?:md|mdx|txt|rst|html?|css|js|mjs|cjs|ts|tsx|jsx|json|jsonl|ya?ml|toml|py|sh|bash|sql|csv|xml|ipynb|java|kt|go|rs|php|rb|swift|c|h|cpp|hpp)$/i.test(name)){
+        throw new Error("tipo-de-arquivo-nao-textual");
       }
-      if (info || Array.isArray(tree)) {
-        const branchReal = branch || info?.default_branch || "main";
-        const arqs = Array.isArray(tree) ? tree : [];
-        const apenasArqs = arqs.filter(x => x.type === "file");
-        const lista = arqs.slice(0, 50).map(x => (x.type === "dir" ? "📁 " : "📄 ") + x.name).join("\n");
-
-        try {
-          sessionStorage.setItem(K_GH_SEARCH, JSON.stringify({
-            repos: [{ full_name: ownerRepo, html_url: "https://github.com/" + ownerRepo, default_branch: branchReal }],
-            topRepo: ownerRepo,
-            topBranch: branchReal,
-            topFiles: apenasArqs
-          }));
-        } catch {}
-
-        const textoRepo =
-          "🐙 **Repositório GitHub: `" + ownerRepo + "`**" + (info?.language ? " (" + info.language + ")" : "") + "\n" +
-          (info?.description ? "📝 " + info.description + "\n" : "") +
-          "⭐ " + (info?.stargazers_count ?? 0) + " estrelas • Branch: `" + branchReal + "` • Itens na pasta: **" + arqs.length + "**\n\n" +
-          "**Arquivos encontrados:**\n" + (lista || "Nenhum arquivo na raiz.") +
-          (apenasArqs.length ? "\n\n💡 Diga **`abrir " + apenasArqs[0].name + "`** (ou o nome de qualquer arquivo acima) para eu ler o código aqui!" : "");
-        return { texto: textoRepo, nome: ownerRepo.replace("/", "-"), url: entradaSegura };
+      if(Number(tree.size||0)>350000)throw new Error("arquivo-excede-limite");
+      let text="";
+      if(tree.encoding==="base64"&&tree.content)text=decodeBase64Utf8(tree.content);
+      else if(tree.download_url){
+        const downloaded=await getTextSeguro(tree.download_url,12000,350000);
+        text=downloaded.text;
       }
-    } catch {}
+      if(text.length<20)throw new Error("arquivo-vazio-ou-nao-textual");
+      return {
+        texto:text.slice(0,350000),
+        nome:name,
+        url:entradaSegura,
+        meta:{title:name,sourceUrl:entradaSegura,method:"github_contents_api",status:"read",
+          fetchedAt,characters:text.length,wordCount:text.split(/\s+/).length,
+          truncated:text.length>350000,contentType:"text/plain"}
+      };
+    }
+    if(info||Array.isArray(tree)){
+      const branchReal=branchName||info?.default_branch||"main";
+      const items=Array.isArray(tree)?tree:[];
+      const files=items.filter(x=>x.type==="file");
+      const listing=items.slice(0,50).map(x=>(x.type==="dir"?"📁 ":"📄 ")+x.name).join("\n");
+      const readmeEntry=files.find(x=>/^readme(?:\.(?:md|rst|txt))?$/i.test(x.name||""));
+      const packageEntry=files.find(x=>x.name==="package.json");
+      const readEntries=[readmeEntry,packageEntry].filter(Boolean).filter(x=>Number(x.size||0)<=350000);
+      const readContents=await Promise.all(readEntries.map(async entry=>{
+        try{
+          const api=await get("https://api.github.com/repos/"+ownerRepo+"/contents/"+encodeURIComponent(entry.name)+"?ref="+encodeURIComponent(branchReal),9000,true);
+          const value=api?.encoding==="base64"?decodeBase64Utf8(api.content):"";
+          return value?{name:entry.name,text:value}:null;
+        }catch{return null;}
+      }));
+      const readFiles=readContents.filter(Boolean);
+      const readmeContent=readFiles.find(x=>/^readme/i.test(x.name))?.text||"";
+      const packageContent=readFiles.find(x=>x.name==="package.json")?.text||"";
+      const readmeTruncated=readmeContent.length>30000;
+      const readmePart=readmeContent?readmeContent.slice(0,30000):"";
+      const packagePart=packageContent?packageContent.slice(0,10000):"";
+      try{
+        sessionStorage.setItem(K_GH_SEARCH,JSON.stringify({
+          repos:[{full_name:ownerRepo,html_url:"https://github.com/"+ownerRepo,default_branch:branchReal}],
+          topRepo:ownerRepo,topBranch:branchReal,topFiles:files
+        }));
+      }catch{}
+      let textRepo=
+        "🐙 **Repositório GitHub: "+ownerRepo+"**"+(info?.language?" ("+info.language+")":"")+"\n"+
+        (info?.description?"📝 "+info.description+"\n":"")+
+        "⭐ "+(info?.stargazers_count??0)+" estrelas • Branch: "+branchReal+" • Itens nesta pasta: **"+items.length+"**\n\n"+
+        "**Arquivos e pastas listados pela API:**\n"+(listing||"Nenhum item encontrado.");
+      if(readmePart)textRepo+="\n\n**README (conteúdo lido pela API):**\n"+readmePart+(readmeTruncated?"\n\n[README truncado pelo limite de leitura.]":"");
+      if(packagePart)textRepo+="\n\n**Manifesto package.json (conteúdo lido pela API):**\n"+packagePart+(packageContent.length>10000?"\n[Manifesto truncado.]":"");
+      if(!readFiles.length)textRepo+="\n\n⚠️ Consegui listar os arquivos, mas não consegui ler README.md nem package.json.";
+      if(files.length)textRepo+="\n\n💡 A listagem não significa que todos os arquivos foram lidos; envie o link direto de outro arquivo para analisá-lo.";
+      const extractedLength=readFiles.reduce((sum,x)=>sum+x.text.length,0);
+      return {
+        texto:textRepo,nome:ownerRepo.replace("/","-"),url:entradaSegura,
+        meta:{title:ownerRepo,sourceUrl:entradaSegura,method:"github_repository_api",
+          status:readFiles.length?"read":"metadata_only",evidenceContributed:readFiles.length>0,
+          fetchedAt,characters:extractedLength,wordCount:readFiles.map(x=>x.text).join(" ").split(/\s+/).filter(Boolean).length,
+          truncated:readmeTruncated||packageContent.length>10000,itemCount:items.length,filesListed:files.length,
+          filesRead:readFiles.map(x=>x.name),
+          note:readFiles.length?"README e manifesto package.json foram lidos quando presentes; o restante da listagem não foi aberto.":"A API apenas listou o repositório; os conteúdos ainda não foram lidos."}
+      };
+    }
+    throw new Error("repositorio-ou-pasta-nao-encontrado");
   }
 
-  const u = urlPublicaSegura(rawGithub(entradaSegura));
-  if (!u) throw new Error("link-bloqueado");
-
-  let nome = host(u);
-  try { nome = decodeURIComponent(new URL(u).pathname.split("/").filter(Boolean).pop() || nome); } catch {}
-  const raw = /^https:\/\/raw\.githubusercontent\.com\//i.test(u);
-  let texto = raw ? await get(u, 15000) : String(await get("https://r.jina.ai/" + u, 15000)).replace(/!\[[^\]]*\]\([^)]*\)/g, " ");
-    texto = texto.trim();
-  if (texto.length < 20) throw new Error("vazio");
-  return { texto: texto.slice(0, 350000), nome, url: u };
+  const safeUrl=urlPublicaSegura(rawGithub(entradaSegura));
+  if(!safeUrl)throw new Error("link-bloqueado");
+  let name=host(safeUrl);
+  try{name=decodeURIComponent(new URL(safeUrl).pathname.split("/").filter(Boolean).pop()||name);}catch{}
+  const isRawGithub=/^https:\/\/raw\.githubusercontent\.com\//i.test(safeUrl);
+  const readerUrl=isRawGithub?safeUrl:"https://r.jina.ai/"+safeUrl;
+  const response=await getTextSeguro(readerUrl,16000,600000);
+  const doc=extrairDocumentoLeitor(response.text,name);
+  const text=doc.text.trim();
+  if(text.length<40)throw new Error("conteudo-extraido-insuficiente");
+  const truncated=text.length>350000;
+  const finalText=text.slice(0,350000);
+  return {
+    texto:finalText,
+    nome:doc.title||name,
+    url:entradaSegura,
+    meta:{
+      title:doc.title||name,sourceUrl:entradaSegura,readerUrl,
+      method:isRawGithub?"github_raw":"jina_reader",status:"read",
+      fetchedAt,characters:finalText.length,wordCount:finalText.split(/\s+/).length,
+      truncated,contentType:response.contentType
+    }
+  };
 }
 
 /* ---------- Base de conhecimento ---------- */
@@ -1041,26 +1256,24 @@ function escolher(c, qs, pedeLista, n = 12, ehAtual = false, ehComparacao = fals
 }
 
 function contarFontesIndependentes(fontes = []) {
-  const dominios = new Set();
-  for (const f of fontes) {
-    const url = urlPublicaSegura(f?.url);
-    if (!url) continue;
-    try {
-      const dominio = dominioRegistravel(url);
-      // Só conta páginas que realmente contribuíram com conteúdo, não links vazios.
-      if (Array.isArray(f.frases) && f.frases.some(x => String(x || "").trim().length >= 35)) {
-        dominios.add(dominio);
+  const dominios=new Set();
+  for(const fonte of fontes){
+    if(fonte?.readStatus!=="read"||fonte?.evidenceContributed!==true)continue;
+    const url=urlPublicaSegura(fonte?.url);
+    if(!url)continue;
+    try{
+      if(Array.isArray(fonte.frases)&&fonte.frases.some(x=>String(x||"").trim().length>=35)){
+        dominios.add(dominioRegistravel(url));
       }
-    } catch {}
+    }catch{}
   }
   return dominios.size;
 }
 
-function ajustarConfiancaPorFontes(confiancaOriginal, fontes = []) {
-  const quantidade = contarFontesIndependentes(fontes);
-  // A confiança não pode ser alta só porque uma única página parece relevante.
-  if (quantidade >= 3 && confiancaOriginal === "alta") return "alta";
-  if (quantidade >= 2 && confiancaOriginal !== "baixa") return "média";
+function ajustarConfiancaPorFontes(confiancaOriginal,fontes=[]) {
+  const quantidade=contarFontesIndependentes(fontes);
+  if(quantidade>=3&&confiancaOriginal==="alta")return "alta";
+  if(quantidade>=2&&confiancaOriginal!=="baixa")return "média";
   return "baixa";
 }
 
@@ -1097,31 +1310,64 @@ function compor(q, fontes, n = 12, permiteAdulto = false, ehAtual = false, anoAt
   const forte = sel.filter(x => x.cob >= 0.45).length;
   const conf = principal && (apoio >= 1 || forte >= 2) ? "alta" : principal || apoio >= 1 || (usados.length >= 2 && forte >= 1) ? "média" : "baixa";
 
-  const fontesLinkadas = [];
-  const urlsVistas = new Set();
-  for (const fi of usados) {
-    const f = fontes[fi];
-    if (f?.url && !urlsVistas.has(f.url)) {
+  const fontesLinkadas=[];
+  const urlsVistas=new Set();
+  const descreverFonte=f=>({
+    titulo:f.tituloLink||f.nome||f.dominio||host(f.url),
+    url:f.url,
+    dominio:f.dominio||host(f.url),
+    snippet:f.frases?.[0]||f.searchSnippet||"",
+    readStatus:f.readStatus||"search_result",
+    evidenceContributed:f.evidenceContributed===true,
+    method:f.method||"search_engine",
+    characters:f.readMeta?.characters||0,
+    wordCount:f.readMeta?.wordCount||0,
+    truncated:f.readMeta?.truncated===true,
+    fetchedAt:f.readMeta?.fetchedAt||null
+  });
+  for(const fi of usados){
+    const f=fontes[fi];
+    if(f?.url&&!urlsVistas.has(f.url)){
       urlsVistas.add(f.url);
-      fontesLinkadas.push({ titulo: f.tituloLink || f.nome, url: f.url, dominio: f.dominio || host(f.url), snippet: f.frases?.[0] || "" });
+      fontesLinkadas.push(descreverFonte(f));
     }
   }
-  for (const f of fontes) {
-    if (fontesLinkadas.length >= (opcoesExtra.querLinks ? 6 : 4)) break;
-    if (f?.url && !urlsVistas.has(f.url)) {
+  for(const f of fontes){
+    if(fontesLinkadas.length>=(opcoesExtra.querLinks?6:4))break;
+    if(f?.url&&!urlsVistas.has(f.url)){
       urlsVistas.add(f.url);
-      fontesLinkadas.push({ titulo: f.tituloLink || f.nome, url: f.url, dominio: f.dominio || host(f.url), snippet: f.frases?.[0] || "" });
+      fontesLinkadas.push(descreverFonte(f));
     }
   }
 
-  const blocoLinks = fontesLinkadas.length
-    ? "\n\n🔗 **Links e fontes para acessar:**\n" + fontesLinkadas.map((f, idx) =>
-        (idx + 1) + ". [" + f.titulo.replace(/[\[\]]/g, "") + " (" + f.dominio + ")](" + f.url + ")"
-      ).join("\n")
-    : "";
+  const lidas=fontesLinkadas.filter(f=>f.readStatus==="read"&&f.evidenceContributed);
+  const abertasSemEvidencia=fontesLinkadas.filter(f=>f.readStatus==="read"&&!f.evidenceContributed);
+  const metadata=fontesLinkadas.filter(f=>f.readStatus==="metadata");
+  const previews=fontesLinkadas.filter(f=>!lidas.includes(f)&&!abertasSemEvidencia.includes(f)&&!metadata.includes(f));
+  let blocoLinks="";
+  if(lidas.length){
+    blocoLinks+="\n\n📖 **Páginas lidas e usadas como evidência:**\n"+lidas.map((f,i)=>
+      (i+1)+". ["+f.titulo.replace(/[\[\]]/g,"")+" ("+f.dominio+")]("+f.url+")"
+    ).join("\n");
+  }
+  if(abertasSemEvidencia.length){
+    blocoLinks+="\n\n📄 **Páginas abertas, mas sem trecho relevante confirmado para esta pergunta:**\n"+abertasSemEvidencia.map((f,i)=>
+      (i+1)+". ["+f.titulo.replace(/[\[\]]/g,"")+" ("+f.dominio+")]("+f.url+")"
+    ).join("\n");
+  }
+  if(metadata.length){
+    blocoLinks+="\n\n🧾 **Dados estruturados consultados (API; não é leitura integral de página):**\n"+metadata.map((f,i)=>
+      (i+1)+". ["+f.titulo.replace(/[\[\]]/g,"")+" ("+f.dominio+")]("+f.url+")"
+    ).join("\n");
+  }
+  if(previews.length){
+    blocoLinks+="\n\n🔎 **Resultados de busca encontrados (página não confirmada como lida):**\n"+previews.map((f,i)=>
+      (i+1)+". ["+f.titulo.replace(/[\[\]]/g,"")+" ("+f.dominio+")]("+f.url+")"
+    ).join("\n");
+  }
 
-  const textoFinal = (corpo + blocoLinks).trim();
-  return { texto: textoFinal, corpo, conf, usados: usados.slice(0, 6), fontesLinkadas };
+  const textoFinal=(corpo+blocoLinks).trim();
+  return {texto:textoFinal,corpo,conf,usados:usados.slice(0,6),fontesLinkadas};
 }
 
 const PALAVRAS_GENERICAS_SOLTAS = /^(serve|fazer|falar|dizer|diga|diz|ver|ter|ir|vir|dar|saber|poder|poderia|podia|deveria|posso|mandar|mando|aprofunde|aprofundar|querer|achar|ficar|melhorar|comecar|mudar|trocar|continuar|audio|rir|travou|arrumar|esqueceu|lembra|perguntando|pergunto|respondi|respondeu|entendeu|entendi|certo|errado|errada|chega|chegando|amanha|ontem|fofoca|fofocas|gerar|resumiu|escrevi|assunto|bom|boa|bons|boas|ruim|ruins|algo|coisa|coisas|motivo|resolva|analisa|analiza|precos|preco|modelos|sair|guarda|memoria|cola|ganho|link|links|site|sites)$/;
@@ -1187,8 +1433,8 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
       ]);
       const artA = wA.status === "fulfilled" ? wA.value.artigos?.[0] : null;
       const artB = wB.status === "fulfilled" ? wB.value.artigos?.[0] : null;
-      if (artA) fontes.push({ nome: "Wikipédia: " + artA.titulo, tituloLink: artA.titulo, dominio: "pt.wikipedia.org", url: artA.url, frases: paragrafos(artA.texto).slice(0, 180), wiki: true, primario: artA.cobTitulo >= 0.5, tituloStems: new Set(kr(artA.titulo)) });
-      if (artB) fontes.push({ nome: "Wikipédia: " + artB.titulo, tituloLink: artB.titulo, dominio: "pt.wikipedia.org", url: artB.url, frases: paragrafos(artB.texto).slice(0, 180), wiki: true, primario: artB.cobTitulo >= 0.5, tituloStems: new Set(kr(artB.titulo)) });
+      if (artA) fontes.push({ nome: "Wikipédia: " + artA.titulo, tituloLink: artA.titulo, dominio: "pt.wikipedia.org", url: artA.url, frases: paragrafos(artA.texto).slice(0, 180), wiki: true, readStatus: "read", evidenceContributed: true, method: "mediawiki_api", readMeta: { characters: artA.texto.length, wordCount: artA.texto.split(/\s+/).length }, primario: artA.cobTitulo >= 0.5, tituloStems: new Set(kr(artA.titulo)) });
+      if (artB) fontes.push({ nome: "Wikipédia: " + artB.titulo, tituloLink: artB.titulo, dominio: "pt.wikipedia.org", url: artB.url, frases: paragrafos(artB.texto).slice(0, 180), wiki: true, readStatus: "read", evidenceContributed: true, method: "mediawiki_api", readMeta: { characters: artB.texto.length, wordCount: artB.texto.split(/\s+/).length }, primario: artB.cobTitulo >= 0.5, tituloStems: new Set(kr(artB.titulo)) });
     } catch {}
   }
 
@@ -1204,12 +1450,13 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
         desambigInfo = resWiki.value.desambigInfo;
         resWiki.value.artigos.forEach((p, i) => fontes.push({
           nome: "Wikipédia: " + p.titulo, tituloLink: p.titulo, dominio: "pt.wikipedia.org", url: p.url, frases: paragrafos(p.texto).slice(0, 450), wiki: true,
+          readStatus: "read", evidenceContributed: true, method: "mediawiki_api", readMeta: { characters: p.texto.length, wordCount: p.texto.split(/\s+/).length },
           primario: i === 0 && (p.cobTitulo ?? 0) >= 0.5 && p.cob >= (qk.length >= 2 ? 0.70 : 0.5), tituloStems: new Set(kr(p.titulo))
         }));
       }
       if (resWD.status === "fulfilled" && !fontes.length && resWD.value.length) {
         resWD.value.forEach(wd => fontes.push({
-          nome: "Wikidata: " + wd.titulo, tituloLink: wd.titulo, dominio: "wikidata.org", url: wd.url, frases: [wd.snippet], wiki: true
+          nome: "Wikidata: " + wd.titulo, tituloLink: wd.titulo, dominio: "wikidata.org", url: wd.url, frases: [wd.snippet], wiki: true, readStatus: "metadata", evidenceContributed: true, method: "wikidata_entity_api"
         }));
       }
     } catch (e) { console.warn("wiki", e); }
@@ -1263,17 +1510,40 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
     tituloLink: l.titulo || host(l.url),
     dominio: host(l.url),
     url: l.url,
-    frases: l.snippet ? [l.snippet] : []
+    // Snippet serve para classificar o resultado, não como evidência de uma página lida.
+    searchSnippet: l.snippet || "",
+    frases: [],
+    readStatus: "search_result",
+    evidenceContributed: false,
+    method: "search_engine"
   }));
   fontes.push(...webFontes);
 
-  const maxPaginas = 5;
+  const planoPesquisa=opts.researchPlan&&typeof opts.researchPlan==="object"?opts.researchPlan:{};
+  // Pesquisa atual, complexa ou sensível exige mais páginas independentes; nunca
+  // aumenta o limite sem que o plano cognitivo justifique a checagem adicional.
+  const maxPaginas=planoPesquisa.mustReadPages
+    ? (Number(planoPesquisa.minimumIndependentDomains)>=3?7:6)
+    : 5;
   if (webFontes.length) {
     const alvos = selecionarFontesDiversas(webFontes, maxPaginas);
     progresso("📖 Lendo " + alvos.length + " página(s): " + alvos.map(f => f.dominio).join(", "));
     await Promise.allSettled(alvos.map(async f => {
-      const fr = await readPage(f, qs, info.ehTutorial);
-      f.frases.push(...fr);
+      const result = await readPage(f, qs, info.ehTutorial);
+      f.readStatus = result.ok ? "read" : (result.status || "read_failed");
+      f.evidenceContributed = result.evidenceContributed === true;
+      f.method = result.ok ? "jina_reader" : "search_engine";
+      f.readMeta = {
+        title: result.title || f.tituloLink,
+        characters: result.characters || 0,
+        wordCount: result.wordCount || 0,
+        truncated: result.truncated===true,
+        reason: result.reason || "",
+        reader: result.reader || "Jina Reader",
+        contentType: result.contentType || "",
+        fetchedAt: result.fetchedAt || new Date().toISOString()
+      };
+      if (result.ok && Array.isArray(result.sentences)) f.frases.push(...result.sentences);
     }));
   }
 
@@ -1289,6 +1559,10 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
         url: enArt.url,
         frases: enArt.frases,
         wiki: true,
+        readStatus: "read",
+        evidenceContributed: true,
+        method: "mediawiki_api_translated",
+        readMeta: { characters: enArt.frases.join(" ").length, wordCount: enArt.frases.join(" ").split(/\s+/).length },
         primario: true,
         tituloStems: new Set(kr(assunto))
       });
@@ -1303,16 +1577,20 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   });
 
   if (!r && webFontes.length) {
-    const topLinks = webFontes.slice(0, 6);
-    const textoLinks = "🔗 **Links encontrados para “" + assunto + "”:**\n\n" +
-      topLinks.map((f, i) =>
-        (i + 1) + ". [**" + f.tituloLink.replace(/[\[\]]/g, "") + "** (" + f.dominio + ")](" + f.url + ")" +
-        (f.frases?.[0] ? "\n   " + f.frases[0].slice(0, 220) : "")
+    const topLinks=webFontes.slice(0,6);
+    const textoLinks="🔎 **Resultados encontrados para “"+assunto+"”**\n\n"+
+      "Não consegui confirmar a leitura integral das páginas nesta tentativa; os itens abaixo são resultados e trechos dos buscadores, não fatos verificados no conteúdo completo.\n\n"+
+      topLinks.map((f,i)=>
+        (i+1)+". [**"+f.tituloLink.replace(/[\[\]]/g,"")+"** ("+f.dominio+")]("+f.url+")"+
+        (f.searchSnippet?"\n   Trecho do buscador: "+f.searchSnippet.slice(0,220):"")
       ).join("\n\n");
     return {
-      texto: textoLinks,
-      conf: new Set(topLinks.map(f => f.dominio).filter(Boolean)).size >= 2 ? "média" : "baixa",
-      fontes: topLinks.map(f => ({ titulo: f.tituloLink || f.dominio, url: f.url }))
+      texto:textoLinks,
+      conf:"baixa",
+      fontes:topLinks.map(f=>({
+        titulo:f.tituloLink||f.dominio,url:f.url,readStatus:f.readStatus||"search_result",
+        evidenceContributed:false,method:"search_engine",snippet:f.searchSnippet||""
+      }))
     };
   }
 
@@ -1321,8 +1599,9 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
       return {
         texto: "Esses já são os principais detalhes em português disponíveis nas fontes sobre **" + assunto + "**.\n\n" +
           webFontes.slice(0, 4).map((f, i) => (i + 1) + ". [" + f.tituloLink + "](" + f.url + ")").join("\n"),
-        conf: new Set(webFontes.slice(0, 4).map(f => f.dominio).filter(Boolean)).size >= 2 ? "média" : "baixa",
-        fontes: webFontes.slice(0, 4).map(f => ({ titulo: f.tituloLink || f.dominio || f.nome, url: f.url }))
+        conf: contarFontesIndependentes(fontes)>=2 ? "média" : "baixa",
+        fontes: webFontes.slice(0, 4).map(f => ({ titulo: f.tituloLink || f.dominio || f.nome, url: f.url,
+          readStatus:f.readStatus||"search_result",evidenceContributed:false,method:"search_engine",snippet:f.searchSnippet||"" }))
       };
     }
     throw new Error("irrelevante");
@@ -1335,8 +1614,13 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   return {
     texto: r.texto,
     conf: confiancaVerificada,
-    fontes: (r.fontesLinkadas || []).map(f => ({ titulo: f.titulo || f.dominio, url: f.url }))
+    fontes: (r.fontesLinkadas || []).map(f => ({
+      titulo:f.titulo||f.dominio,url:f.url,readStatus:f.readStatus||"search_result",
+      evidenceContributed:f.evidenceContributed===true,method:f.method||"search_engine",
+      snippet:f.snippet||"",characters:f.characters||0,wordCount:f.wordCount||0,
+      truncated:f.truncated===true,fetchedAt:f.fetchedAt||null
+    }))
   };
 }
 
-export const Saber = { lerTexto, summarize, pesquisaProfunda, buscarConhecimento, isCode, compor, lerLink, urlsEm, web, dominioRegistravel, selecionarFontesDiversas, pontuarConhecimento };
+export const Saber = { lerTexto, summarize, pesquisaProfunda, buscarConhecimento, isCode, compor, lerLink, readPage, urlPublicaSegura, urlsEm, web, dominioRegistravel, selecionarFontesDiversas, pontuarConhecimento };
