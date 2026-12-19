@@ -312,6 +312,9 @@ function buildKnowledgeQuery(question,history=[]){
     :current;
   return cleanKnowledgeQuery(expanded);
 }
+function isRetryableGatewayStatus(status){
+  return [429,502,503,504].includes(Number(status));
+}
 function withTimeout(promise,timeoutMs,fallback){
   const ms=Math.max(1,Math.min(240000,Number(timeoutMs)||12000));
   let timer=null;
@@ -487,19 +490,22 @@ async function respond(question, options = {}) {
   };
   let causalRetryUsed=false;
   let truncationRetryUsed=false;
-  let rateLimitRetried=false;
+  let transientRetryCount=0;
   let responseRetryNumber=0;
   let activeRequestId=requestId;
-  for (let attempt = 0; attempt < 4; attempt++) {
+  for (let attempt = 0; attempt < 6; attempt++) {
     try {
       const response = await fetch(baseUrl() + "/v1/chat/completions", {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-Request-ID": activeRequestId },
         body: JSON.stringify(payload)
       });
-      if (response.status === 429 && !rateLimitRetried) {
-        rateLimitRetried=true;
-        await new Promise(resolve => setTimeout(resolve, 2500));
+      if(isRetryableGatewayStatus(response.status)&&transientRetryCount<2){
+        transientRetryCount++;
+        responseRetryNumber++;
+        activeRequestId=requestId+"-r"+responseRetryNumber;
+        const delay=response.status===429?2500:Math.min(1500*transientRetryCount,3000);
+        await new Promise(resolve => setTimeout(resolve,delay));
         continue;
       }
       if (!response.ok) return null;
@@ -594,4 +600,4 @@ async function respond(question, options = {}) {
   }
   return null;
 }
-export const BACHQwen3 = { respond, waitUntilReady, makeMessages, shouldRetrieveKnowledge, shouldUseHistory, buildKnowledgeQuery, isFactualFollowup, cleanKnowledgeQuery, formatKnowledge, withTimeout, isCodeGenerationRequest, shouldUseStructuredReasoning, historyFactsForQuestion, resolveHistoricalFollowup, validateEvidenceAnswer, canonicalNumber, repairCodeContract, validateCodeContract, validateKnownCausalConsistency, normalizePortugueseAnswer };
+export const BACHQwen3 = { respond, waitUntilReady, makeMessages, shouldRetrieveKnowledge, shouldUseHistory, buildKnowledgeQuery, isFactualFollowup, cleanKnowledgeQuery, formatKnowledge, withTimeout, isRetryableGatewayStatus, isCodeGenerationRequest, shouldUseStructuredReasoning, historyFactsForQuestion, resolveHistoricalFollowup, validateEvidenceAnswer, canonicalNumber, repairCodeContract, validateCodeContract, validateKnownCausalConsistency, normalizePortugueseAnswer };
