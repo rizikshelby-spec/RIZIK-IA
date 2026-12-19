@@ -4,7 +4,10 @@
  */
 const KEY="bach_episodic_memory_v1",MAX=120;
 const SECRET=/\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{12,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z\-_]{20,}\b/i;
-const SENSITIVE=/\b(saude|doenca|medicamento|remedio|diagnostico|sintoma|gravidez|sexual|senha|password|cartao|cpf|rg|endereco|religiao|partido|eleicao|orientacao sexual|authorization|api[_ -]?key|secret|token)\b/i;\nconst EMAIL=/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/i;\nconst CPF=/\\b\\d{3}\\.?\\d{3}\\.?\\d{3}-?\\d{2}\\b/;\nconst PHONE=/\\b(?:\\+?55\\s*)?(?:\\(?\\d{2}\\)?\\s*)?9?\\d{4}[- ]?\\d{4}\\b/;
+const SENSITIVE=/\b(saude|doenca|medicamento|remedio|diagnostico|sintoma|gravidez|sexual|senha|password|cartao|cpf|rg|endereco|religiao|partido|eleicao|orientacao sexual|authorization|api[_ -]?key|secret|token)\b/i;
+const EMAIL=/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
+const CPF=/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/;
+const PHONE=/\b(?:\+?55\s*)?(?:\(?\d{2}\)?\s*)?9?\d{4}[- ]?\d{4}\b/;
 const IMPORTANT=/\b(projeto|decidimos|decisao|decisoes|plano|planejamento|objetivo|meta|proxima etapa|proximo passo|continuar|construir|implementar|corrigir|bug|erro|configuracao|preferencia|nao quero|quero manter|vamos usar|ficou definido|prioridade|roadmap|versao)\b/i;
 const clean=(v,n=220)=>String(v??"").replace(/[\u0000-\u001F\u007F]/g," ").replace(/\s+/g," ").trim().slice(0,n);
 const norm=s=>clean(s,500).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
@@ -59,18 +62,36 @@ function retrieveEpisodes(question,options={}){
  }
  return ranked.sort((a,b)=>b.score-a.score||b.index-a.index).slice(0,3).map(x=>x.episode);
 }
+function followupIntent(question){
+ const q=norm(question);
+ if(!q||q.split(" ").length>8)return false;
+ if(/\b(?:iphone|ipad|samsung|galaxy|motorola|xiaomi|honda|yamaha|toyota|barretos|brasil|chile|parana|curitiba)\b|\b20\d{2}\b/i.test(q))return false;
+ return /^(?:e\s+(?:o|a|os|as|isso|esse|essa|ele|ela|quanto|qual|como|onde)\b|mas\s+(?:e|o|a|isso|esse|essa)\b|isso\b|esse\b|essa\b|ele\b|ela\b|disso\b|nisso\b|quanto\s+(?:custa|vale|fica|mede)\b|qual\s+(?:deles|delas|o preco|a data|o valor)\b|como\s+(?:assim|funciona|fica)\b|por que\b|porque\b)/.test(q);
+}
+function profileIsRelevant(question,profile){
+ const q=norm(question);
+ if(/\b(eu|meu|minha|meus|minhas|comigo|sobre mim|quem sou|o que voce lembra|minha rotina|me recomenda|me indique)\b/.test(q))return true;
+ const projectWords=(Array.isArray(profile?.projects)?profile.projects:[]).map(norm);
+ if(projectWords.some(item=>item&&q.includes(item)))return true;
+ return /\b(projeto|bach|harunexa|meu projeto|nossa implementacao|decisao do projeto)\b/.test(q);
+}
 function buildContext(question,brain,options={}){
  const blocks=[];
- try{const profile=typeof brain?.getProfile==="function"?brain.getProfile():{},allowed=[];
-  if(profile.userName){const v=safe(profile.userName,50);if(v)allowed.push("Nome: "+v);}
-  if(Array.isArray(profile.likes)&&profile.likes.length){const v=profile.likes.slice(0,8).map(x=>safe(x,60)).filter(Boolean);if(v.length)allowed.push("Preferências: "+v.join(", "));}
-  if(Array.isArray(profile.dislikes)&&profile.dislikes.length){const v=profile.dislikes.slice(0,6).map(x=>safe(x,60)).filter(Boolean);if(v.length)allowed.push("Evitar: "+v.join(", "));}
+ let profile={};
+ try{profile=typeof brain?.getProfile==="function"?brain.getProfile()||{}:{};}catch{}
+ if(profileIsRelevant(question,profile)){
+  const allowed=[];
+  if(/\b(eu|meu|minha|meus|minhas|comigo|sobre mim|quem sou|o que voce lembra|minha rotina)\b/.test(norm(question))&&profile.userName){const v=safe(profile.userName,50);if(v)allowed.push("Nome: "+v);}
+  if(Array.isArray(profile.likes)&&profile.likes.length&&/\b(gosto|prefiro|recomenda|indique|hobby|interesse|meu|minha)\b/.test(norm(question))){const v=profile.likes.slice(0,8).map(x=>safe(x,60)).filter(Boolean);if(v.length)allowed.push("Preferências: "+v.join(", "));}
+  if(Array.isArray(profile.dislikes)&&profile.dislikes.length&&/\b(evite|nao gosto|nao quero|prefiro|recomenda|indique)\b/.test(norm(question))){const v=profile.dislikes.slice(0,6).map(x=>safe(x,60)).filter(Boolean);if(v.length)allowed.push("Evitar: "+v.join(", "));}
   if(Array.isArray(profile.projects)&&profile.projects.length){const v=profile.projects.slice(0,8).map(x=>safe(x,80)).filter(Boolean);if(v.length)allowed.push("Projetos: "+v.join("; "));}
-  if(allowed.length)blocks.push("Perfil lembrado localmente:\n"+allowed.join("\n"));
- }catch{}
- try{if(typeof brain?.searchMemory==="function"){const matches=brain.searchMemory(String(question||"")).filter(x=>Number(x.score)>=0.52&&safe(x.texto,360)).slice(0,3);if(matches.length)blocks.push("Lembranças relevantes:\n"+matches.map((x,i)=>(i+1)+". "+safe(x.texto,360)).join("\n"));}}catch{}
- try{captureEpisodes(brain,options);const episodes=retrieveEpisodes(question,options);if(episodes.length)blocks.push("Episódios anteriores relevantes (memória local):\n"+episodes.map((x,i)=>(i+1)+". "+safe(x.summary,220)).join("\n"));}catch{}
- try{if(typeof brain?.getSessionState==="function"){const session=brain.getSessionState(),thread=Array.isArray(session?.threadLog)?session.threadLog.slice(-3):[],lines=thread.map(x=>safe([x.topic,x.q].filter(Boolean).join(" — "),150)).filter(Boolean);if(lines.length)blocks.push("Continuidade recente da conversa:\n"+lines.join("\n"));}}catch{}
+  if(allowed.length)blocks.push("Perfil lembrado localmente (consulta relacionada):\n"+allowed.join("\n"));
+ }
+ try{if(typeof brain?.searchMemory==="function"){const matches=brain.searchMemory(String(question||"")).filter(x=>Number(x.score)>=0.6&&safe(x.texto,360)).slice(0,3);if(matches.length)blocks.push("Lembranças relevantes:\n"+matches.map((x,i)=>(i+1)+". "+safe(x.texto,360)).join("\n"));}}catch{}
+ try{captureEpisodes(brain,options);const episodes=retrieveEpisodes(question,options);if(episodes.length)blocks.push("Episódios anteriores relevantes (memória local):\n"+episodes.map((x,i)=>(i+1)+". "+safe(x.summary,220)).filter(Boolean).join("\n"));}catch{}
+ if(followupIntent(question)){
+  try{if(typeof brain?.getSessionState==="function"){const session=brain.getSessionState(),thread=Array.isArray(session?.threadLog)?session.threadLog.slice(-3):[],lines=thread.map(x=>safe([x.topic,x.q].filter(Boolean).join(" — "),150)).filter(Boolean);if(lines.length)blocks.push("Continuidade recente da conversa:\n"+lines.join("\n"));}}catch{}
+ }
  return blocks.join("\n\n").slice(0,2200);
 }
 function clearEpisodes(options={}){const storage=getStorage(options);try{storage?.removeItem(KEY);return true;}catch{return false;}}
