@@ -62,50 +62,76 @@ async function inferOne(fetchImpl, baseUrl, origin, test, messages, options, req
     stream: false,
     chat_template_kwargs: { enable_thinking: false }
   };
+  const started = Date.now();
   let lastError = "Falha desconhecida";
-  for (let attempt = 0; attempt < 4; attempt++) {
-    const started = Date.now();
-    try {
-      const response = await fetchImpl(baseUrl + "/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Origin: origin,
-          "X-Request-ID": requestId
-        },
-        body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(180000)
-      });
-      if (response.status === 429) {
-        lastError = "rate_limited";
-        if (attempt < 3) {
+
+  async function send(currentPayload, currentRequestId) {
+    for (let attempt = 0; attempt < 4; attempt++) {
+      try {
+        const response = await fetchImpl(baseUrl + "/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Origin: origin,
+            "X-Request-ID": currentRequestId
+          },
+          body: JSON.stringify(currentPayload),
+          signal: AbortSignal.timeout(180000)
+        });
+        if (response.status === 429 && attempt < 3) {
           await options.sleepImpl(retryDelay(response, options.rateLimitRetryMs));
           continue;
         }
+        const payloadBody = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error("HTTP " + response.status + ": " + String(payloadBody.error || payloadBody.message || "erro do gateway"));
+        }
+        return payloadBody;
+      } catch (error) {
+        lastError = String(error?.message || error);
+        if (attempt < 3 && /429|rate.limit|timeout|fetch failed|temporarily unavailable/i.test(lastError)) {
+          await options.sleepImpl(options.rateLimitRetryMs);
+          continue;
+        }
+        throw error;
       }
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error("HTTP " + response.status + ": " + String(body.error || body.message || "erro do gateway"));
-      }
-      return {
-        id: test.id,
-        answer: String(body?.choices?.[0]?.message?.content || "").trim(),
-        latency_ms: Date.now() - started,
-        finish_reason: body?.choices?.[0]?.finish_reason || null,
-        max_tokens: payload.max_tokens,
-        usage: body?.usage || null,
-        request_id: requestId
-      };
-    } catch (error) {
-      lastError = String(error?.message || error);
-      if (attempt < 3 && /429|rate.limit|timeout|fetch failed|temporarily unavailable/i.test(lastError)) {
-        await options.sleepImpl(options.rateLimitRetryMs);
-        continue;
-      }
-      throw error;
     }
+    throw new Error("Não foi possível executar o caso " + test.id + ": " + lastError);
   }
-  throw new Error("Não foi possível executar o caso " + test.id + ": " + lastError);
+
+  let body = await send(payload, requestId);
+  let answer = String(body?.choices?.[0]?.message?.content || "").trim();
+  let finishReason = body?.choices?.[0]?.finish_reason || null;
+  let continuations = 0;
+
+  while (BACHQwen3.isCodeRequest(test.prompt) && finishReason === "length" && continuations < 2 && answer.length < 4500) {
+    const continuationPayload = {
+      ...payload,
+      messages: [
+        ...payload.messages,
+        { role: "assistant", content: answer },
+        { role: "user", content: "Continue exatamente a partir do ponto em que o código parou. Não repita trechos já enviados. Complete todas as funções, blocos e delimitadores. Responda somente com a continuação do código." }
+      ]
+    };
+    body = await send(continuationPayload, requestId + "-cont" + (continuations + 1));
+    const continuation = String(body?.choices?.[0]?.message?.content || "").trim();
+    if (!continuation) break;
+    answer = answer.replace(/\\s+$/, "") + "\n" + continuation;
+    finishReason = body?.choices?.[0]?.finish_reason || null;
+    continuations++;
+  }
+
+  return {
+    id: test.id,
+    answer,
+    latency_ms: Date.now() - started,
+    finish_reason: finishReason,
+    max_tokens: payload.max_tokens,
+    continuations,
+    output_truncated: finishReason === "length",
+    usage: body?.usage || null,
+    request_id: requestId
+  };
 }
 
 export async function runQwen3Baseline({
@@ -157,7 +183,9 @@ export async function runQwen3Baseline({
       answer: response?.answer || "",
       latency_ms: response?.latency_ms ?? null,
       finish_reason: response?.finish_reason || null,
-      max_tokens: response?.max_tokens ?? null
+      max_tokens: response?.max_tokens ?? null,
+      continuations: response?.continuations ?? 0,
+      output_truncated: response?.output_truncated ?? row.output_truncated ?? false
     };
   });
   const report = {
@@ -188,6 +216,7 @@ export async function runQwen3Baseline({
     required_term_coverage: report.required_term_coverage,
     exact_duplicate_rate: report.repetition.exact_duplicate_rate,
     repeated_fourgram_rate: report.repetition.repeated_fourgram_rate,
+    truncated_responses: report.truncated_responses,
     language_warning_count: report.language_warning_count,
     grounded_cases: report.grounded_cases,
     grounded_cases_passed: report.grounded_cases_passed,
