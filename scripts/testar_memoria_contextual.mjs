@@ -25,4 +25,22 @@ assert.equal(ranked[0].id,"specific","a recuperação deve priorizar correspond�
 assert.equal(ranked.length,2,"não deve retornar episódios sem correspondência");
 assert.equal(BACHMemory.clearEpisodes({storage}),true);assert.equal(BACHMemory.listEpisodes({storage}).length,0);
 assert.equal(BACHMemory.buildContext("teste",null,{storage}),"");
+
+const historyOnlyStore=new Map();
+const historyOnlyStorage={getItem:k=>historyOnlyStore.get(k)||null,setItem:(k,v)=>historyOnlyStore.set(k,String(v)),removeItem:k=>historyOnlyStore.delete(k)};
+const historyOnly=[
+ {type:"user",text:"Decidimos manter o Qwen3 experimental e conectar a base RAG própria da BACH."},
+ {type:"bot",text:"Combinado. A base local será consultada junto do Qwen."},
+ {type:"user",text:"Meu e-mail é teste@example.com e meu telefone é 11987654321."},
+ {type:"user",text:"Quero guardar meu diagnóstico médico e medicamento."}
+];
+assert.equal(BACHMemory.captureEpisodes({getSessionState:()=>({threadLog:[]})},{storage:historyOnlyStorage,history:historyOnly}),1,
+ "decisões importantes devem ser persistidas mesmo sem uma pergunta seguinte");
+const persisted=BACHMemory.listEpisodes({storage:historyOnlyStorage});
+assert.equal(persisted.length,1);
+assert.match(persisted[0].summary,/Qwen3 experimental/);
+assert.doesNotMatch(JSON.stringify(persisted),/teste@example|11987654321|diagnóstico|medicamento/i);
+const recovered=BACHMemory.buildContext("Como ficou a decisão sobre Qwen3 e RAG?",null,{storage:historyOnlyStorage});
+assert.match(recovered,/Qwen3 experimental/,"o episódio deve ser recuperável em uma sessão posterior");
+
 console.log("BACHMemory: perfil, recuperação episódica, deduplicação e filtros aprovados.");
