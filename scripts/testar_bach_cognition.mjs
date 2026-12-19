@@ -13,6 +13,15 @@ assert.match(prompt,/Episódio: decidimos manter o motor próprio/);
 assert.match(prompt,/Legenda local: um cachorro no parque/);
 assert.match(prompt,/pode conter erros/);
 
+
+assert.equal(BACHCognition.isMediaQuestion("O que foi dito nesse áudio?", "audio"),false,"o roteador não deve ativar transcrição Whisper");
+assert.equal(BACHCognition.isMediaQuestion("Qual é o assunto principal?", "audio"),false,"o roteador não deve encaminhar áudio sem transcrição aprovada");
+assert.equal(BACHCognition.isMediaQuestion("Qual é a capital da França?", "audio"),false,"uma pergunta independente não deve ser confundida com o áudio");
+assert.equal(BACHCognition.isMediaQuestion("Descreva essa imagem", "imagem"),true,"perguntas referenciais devem recuperar a evidência visual");
+assert.equal(BACHCognition.isMediaQuestion("Quais objetos aparecem na foto?", "imagem"),true,"perguntas sobre objetos devem recuperar a detecção visual");
+assert.equal(BACHCognition.isMediaQuestion("Qual é a capital da França?", "imagem"),false,"perguntas independentes não devem ser desviadas para a imagem");
+assert.equal(BACHCognition.isMediaQuestion("x".repeat(501), "audio"),false,"perguntas excessivamente longas não devem entrar no roteador de mídia");
+
 assert.equal(BACHCognition.isInstructionTunedManifest({
  architecture:"BACHGPT-byte-bpe-decoder-v1",
  trained_from_scratch:true

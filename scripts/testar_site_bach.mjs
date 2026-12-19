@@ -1,7 +1,7 @@
 import { chromium } from "playwright";
 import { readFileSync } from "node:fs";
 
-const SITE = "https://rizikshelby-spec.github.io/RIZIK-IA/";
+const SITE = process.env.BACH_TEST_URL || "https://rizikshelby-spec.github.io/RIZIK-IA/";
 const failures = [];
 const pageErrors = [];
 const failedLocalRequests = [];
@@ -189,6 +189,24 @@ try {
   await imageChips.waitFor({ state: "visible", timeout: 10000 });
   if (await imageChips.count() !== 1) failures.push("O anexo de imagem não apareceu na fila.");
   await imageChips.locator("button").click();
+  // Inferência REAL de visão local no Chromium; sem worker simulado.
+  let perceptionInference = { image: null };
+  try {
+    perceptionInference.image = await page.evaluate(async () => {
+      const { BACHPercepcao } = await import(new URL("./bach_percepcao.js?v=2", location.href).href);
+      const canvas = document.createElement("canvas"); canvas.width = 384; canvas.height = 384;
+      const ctx = canvas.getContext("2d"); ctx.fillStyle = "#f5f5f5"; ctx.fillRect(0, 0, 384, 384);
+      ctx.fillStyle = "#2457a6"; ctx.fillRect(70, 70, 244, 244); ctx.fillStyle = "#f2c14e";
+      ctx.beginPath(); ctx.arc(192, 192, 72, 0, Math.PI * 2); ctx.fill();
+      const image = await new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Falha ao criar PNG de teste.")), "image/png"));
+      const result = await BACHPercepcao.descreverImagem(image);
+      if (!result.text || !result.engine.includes("ONNX WASM local")) throw new Error("A visão não retornou evidência local válida.");
+      return { status: "inference_completed", engine: result.engine, caption: result.text.slice(0, 220), detections: result.objects.length };
+    }, { timeout: 1200000 });
+  } catch (error) {
+    perceptionInference.image = { status: "FAIL", error: error.message };
+    failures.push("Falha na inferência real de visão no navegador: " + error.message);
+  }
   if (pageErrors.length) failures.push("Erros fatais de JavaScript: " + pageErrors.join(" | "));
   if (failedLocalRequests.length) failures.push("Arquivos locais falharam ao carregar: " + JSON.stringify(failedLocalRequests));
   if (externalLLMRequests.length) failures.push("Foi detectada chamada para API de IA externa: " + externalLLMRequests.join(", "));
@@ -210,6 +228,7 @@ try {
     micStatus,
     audioRecording: audioDiagnostic,
     imageAttachment: "testado com PNG de 1x1",
+    perceptionInference,
     pageErrors,
     localRequestFailures: failedLocalRequests,
     externalLLMRequests,

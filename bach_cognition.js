@@ -3,6 +3,18 @@
  */
 import { BACHKnowledge } from "./rag.js?v=7";
 
+function isMediaQuestion(question, mediaType="") {
+ const raw=String(question||"").trim();
+ if(!raw||raw.length>500)return false;
+ const text=raw.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+ const reference=/\b(aqui|isso|essa|esse|dessa|desse|nele|nela|arquivo|audio|imagem|foto|gravacao|transcricao|video|print|conteudo|material|anexo)\b/.test(text);
+ const visual=/\b(descrev|analise|analisa|leia|ler|identific|objeto|objetos|aparece|mostra|imagem|foto|print|cor|cores|quem aparece|o que tem)\b/.test(text);
+ const kind=String(mediaType||"").toLowerCase();
+ if(kind==="audio")return false;
+ if(kind==="imagem"||kind==="image"||kind==="video")return reference||visual;
+ return reference||visual;
+}
+
 function isInstructionTunedManifest(manifest) {
  return !!manifest &&
   manifest.initialized_from_pretrained === true &&
@@ -92,4 +104,4 @@ async function respond(question, options={}) {
  if(!answer)return null;
  return {text:answer+(hits.length?sourceFooter(hits):""),origin:hits.length?"🧠 BACH • modelo próprio + fontes locais":"🧠 BACH • modelo próprio",hits:hits.length};
 }
-export const BACHCognition={respond,buildPrompt,isInstructionTunedManifest};
+export const BACHCognition={respond,buildPrompt,isInstructionTunedManifest,isMediaQuestion};
