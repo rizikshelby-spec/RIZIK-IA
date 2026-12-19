@@ -85,6 +85,8 @@ function plan(question,context={}){
  const qn=norm(query);
  const facets=splitQuestion(query);
  const current=/\b(hoje|agora|atual|atuais|atualmente|ultima|ultimas|recente|recentes|202[5-9]|preco|precos|cotacao|noticia|noticias|lancamento|versao atual|disponibilidade|estoque|aberto agora)\b/.test(qn);
+  const volatileCurrent=/\b(preco|precos|cotacao|noticia|noticias|taxa|juros|selic|estoque|disponibilidade|aberto agora|hoje)\b/.test(qn);
+  const freshnessWindowDays=!current?0:(volatileCurrent?30:365);
  const explicit=/\b(pesquis\w*|procur\w*|busc\w*|fontes|referencias|links|investig\w*|aprofund\w*|verific\w*|confirme)\b/.test(qn);
  const compare=/\b(compar\w*|diferenca|versus|\bvs\b|melhor que)\b/.test(qn);
  const health=/\b(saude|saude|medicamento|remedio|sintoma|tratamento|diagnostico|efeito colateral|dose)\b/.test(qn);
@@ -98,7 +100,7 @@ function plan(question,context={}){
  const retrieval=explicit||current||complex||factual?"web+memory":"memory-first";
  const minimumIndependentDomains=current||primarySources||compare?3:(retrieval==="web+memory"?2:1);
  const requiredEvidence=[];
- if(current)requiredEvidence.push("fresh_publication_dates");
+  if(current)requiredEvidence.push("publication_date_within_"+freshnessWindowDays+"_days");
  if(primarySources)requiredEvidence.push("primary_or_official_sources");
  if(compare)requiredEvidence.push("evidence_for_each_side");
  if(complex)requiredEvidence.push("coverage_of_each_subquestion");
@@ -112,6 +114,7 @@ function plan(question,context={}){
   referenceTopic:reference.topic||null,
   facets,
   current,
+   freshnessWindowDays,
   explicit,
   factual,
   compare,
@@ -145,21 +148,36 @@ function assess(result,planInfo={}){
  const original=result?.conf||"baixa";
  const minimum=Math.max(1,Number(planInfo.minimumIndependentDomains)||2);
  const minimumForHighConfidence=Math.max(3,minimum);
- const requiresFreshDate=planInfo.current===true;
- const dateEvidenceCount=read.filter(x=>
-  Number.isFinite(Date.parse(x.publishedAt||""))||Number.isFinite(Date.parse(x.updatedAt||""))
- ).length;
- const minimumDateEvidence=requiresFreshDate?Math.min(2,minimum):0;
- let confidence="baixa";
- if(read.length>0&&domains.size>=minimumForHighConfidence&&original==="alta"&&
-    (!requiresFreshDate||dateEvidenceCount>=minimumDateEvidence))confidence="alta";
- else if(read.length>0&&domains.size>=2&&original!=="baixa")confidence="média";
- const warnings=[];
- if(!read.length)warnings.push("Nenhuma página foi lida e usada como evidência.");
- if(read.length&&domains.size<minimum)warnings.push("A resposta ainda não alcançou o mínimo de "+minimum+" domínio(s) independente(s) exigido para esta consulta.");
- if(snippets.length)warnings.push("Há resultados de busca listados que não foram confirmados por leitura da página.");
- if(metadata.length)warnings.push("Parte das referências contém apenas dados estruturados de API, não leitura integral.");
- if(requiresFreshDate&&dateEvidenceCount<minimumDateEvidence)warnings.push("A pesquisa exige datas de publicação/atualização, mas apenas "+dateEvidenceCount+" página(s) lida(s) informaram essa data nos metadados. A data de acesso não foi usada como substituta.");
+  const requiresFreshDate=planInfo.current===true;
+  const freshnessWindowDays=Math.max(0,Number(planInfo.freshnessWindowDays)||365);
+  const now=Date.now();
+  const dayMs=86400000;
+  const editorialDates=read.map(source=>{
+   const candidates=[source.updatedAt,source.publishedAt];
+   for(const candidate of candidates){
+    const timestamp=Date.parse(candidate||"");
+    if(Number.isFinite(timestamp))return timestamp;
+   }
+   return null;
+  });
+  const dated=editorialDates.filter(timestamp=>timestamp!==null);
+  const dateEvidenceCount=dated.length;
+  const freshDateEvidenceCount=dated.filter(timestamp=>
+   timestamp<=now+dayMs&&now-timestamp<=freshnessWindowDays*dayMs
+  ).length;
+  const staleDateEvidenceCount=requiresFreshDate?Math.max(0,dateEvidenceCount-freshDateEvidenceCount):0;
+  const minimumDateEvidence=requiresFreshDate?Math.min(2,minimum):0;
+  const freshnessSatisfied=!requiresFreshDate||freshDateEvidenceCount>=minimumDateEvidence;
+  let confidence="baixa";
+  if(read.length>0&&domains.size>=minimumForHighConfidence&&original==="alta"&&freshnessSatisfied)confidence="alta";
+  else if(read.length>0&&domains.size>=2&&original!=="baixa")confidence="média";
+  const warnings=[];
+  if(!read.length)warnings.push("Nenhuma página foi lida e usada como evidência.");
+  if(read.length&&domains.size<minimum)warnings.push("A resposta ainda não alcançou o mínimo de "+minimum+" domínio(s) independente(s) exigido para esta consulta.");
+  if(snippets.length)warnings.push("Há resultados de busca listados que não foram confirmados por leitura da página.");
+  if(metadata.length)warnings.push("Parte das referências contém apenas dados estruturados de API, não leitura integral.");
+  if(requiresFreshDate&&dateEvidenceCount<minimumDateEvidence)warnings.push("A pesquisa exige datas de publicação/atualização, mas apenas "+dateEvidenceCount+" página(s) lida(s) informaram essa data nos metadados. A data de acesso não foi usada como substituta.");
+  else if(requiresFreshDate&&!freshnessSatisfied)warnings.push("As datas editoriais encontradas estão fora da janela de "+freshnessWindowDays+" dias exigida para esta consulta atual. A data de acesso não substitui a publicação.");
  return{
   confidence,
   sourceCount:sources.length,
@@ -168,9 +186,12 @@ function assess(result,planInfo={}){
   snippetOnlyCount:snippets.length,
   domainCount:domains.size,
   minimumIndependentDomains:minimum,
+   freshDateEvidenceCount,
+   staleDateEvidenceCount,
+   freshnessWindowDays,
   dateEvidenceCount,
   minimumDateEvidence,
-  needsCaution:confidence==="baixa"||domains.size<minimum||(requiresFreshDate&&dateEvidenceCount<minimumDateEvidence),
+   needsCaution:confidence==="baixa"||domains.size<minimum||(requiresFreshDate&&!freshnessSatisfied),
   warnings
  };
 }
