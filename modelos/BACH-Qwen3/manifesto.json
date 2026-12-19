@@ -102,7 +102,7 @@
     "category_diversity_approved": false,
     "independent_benchmark_frozen": true,
     "human_review_approved": false,
-    "reproducible_baseline_captured": false,
+    "reproducible_baseline_captured": true,
     "upstream_snapshot_recorded": true,
     "local_upstream_copy_verified": false,
     "deployed_quantized_artifact_hash_recorded": true,
@@ -124,5 +124,20 @@
     "The original weights and tokenizer will be preserved by a reproducible download procedure; binaries are not committed to this Git repository.",
     "No model weights, tokenizer, adapter or checkpoint were modified. No training or fine-tuning was started.",
     "Do not begin LoRA/QLoRA or from-scratch training until all corpus rights, diversity, split, CI and human-review gates are approved."
-  ]
+  ],
+  "baseline": {
+    "captured_at": "2026-12-19T17:08:20.156Z",
+    "source": "live-remote-baseline",
+    "workflow_run_id": 50514649049,
+    "report_path": "avaliacao/baselines/qwen3-remote-2026-12-19.json",
+    "cases_total": 9,
+    "cases_answered": 9,
+    "objective_pass_rate": 0.3333,
+    "required_term_coverage": 0.5294,
+    "average_latency_ms": 26551,
+    "grounded_cases": 1,
+    "grounded_cases_passed": 0,
+    "human_review_count": 0,
+    "note": "Resultado diagnóstico do Qwen3-0.6B-Q4_K_M remoto via adaptador BACH; não é aprovação do modelo."
+  }
 }
