@@ -15,6 +15,29 @@ assert.equal(urls.length, 1, "deve deduplicar URLs e bloquear hosts locais/priva
 assert.equal(new URL(urls[0]).hostname, "example.com");
 assert.equal(new URL(urls[0]).protocol, "https:");
 assert.equal(Saber.urlsEm("sem links aqui").length, 0);
+
+const destinosBloqueados = [
+  "http://10.2.3.4/admin",
+  "http://100.64.0.1/metadata",
+  "http://127.0.0.1/segredo",
+  "http://169.254.169.254/latest/meta-data",
+  "http://172.31.0.1/painel",
+  "http://192.168.1.1/admin",
+  "http://224.0.0.1/multicast",
+  "http://[::1]/",
+  "http://[fd00::1]/",
+  "http://[fe80::1]/",
+  "http://[::ffff:192.168.1.5]/",
+  "http://impressora.local/",
+  "http://servico.internal/",
+  "http://usuario:senha@example.org/privado"
+];
+for (const destino of destinosBloqueados) {
+  assert.equal(Saber.urlPublicaSegura(destino), null, "destino privado/local deve ser bloqueado: " + destino);
+}
+assert.equal(Saber.urlPublicaSegura("https://example.com/artigo"), "https://example.com/artigo");
+assert.equal(Saber.urlPublicaSegura("javascript:alert(1)"), null);
+assert.equal(Saber.urlPublicaSegura("file:///etc/passwd"), null);
 assert.equal(Saber.dominioRegistravel("https://www.noticias.exemplo.com.br/materia"), "exemplo.com.br");
 assert.equal(Saber.dominioRegistravel("https://docs.exemplo.com/guia"), "exemplo.com");
 const candidatos = [
