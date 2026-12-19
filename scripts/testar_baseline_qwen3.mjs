@@ -1,4 +1,5 @@
 import { strict as assert } from "node:assert";
+import fs from "node:fs";
 import { buildBaselineMessages, runQwen3Baseline } from "./avaliar_qwen3_remoto.mjs";
 
 const testCase = {
