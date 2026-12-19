@@ -133,6 +133,8 @@ try {
   const pageText = [
     "Title: Guia de bateria",
     "URL Source: https://example.com/bateria",
+    "Published: 18 Dec 2026",
+    "Last Updated: 19/12/2026",
     "Markdown Content:",
     "# Capacidade e autonomia",
     "A bateria tem capacidade nominal de 5.000 mAh e foi testada em 2025 em condições controladas.",
@@ -149,6 +151,8 @@ try {
   assert.equal(document.meta.status, "read");
   assert.equal(document.meta.method, "jina_reader");
   assert.equal(document.meta.title, "Guia de bateria");
+  assert.equal(document.meta.publishedAt,"2026-12-18T00:00:00.000Z","data explicitamente publicada deve ser extraída");
+  assert.equal(document.meta.updatedAt,"2026-12-19T00:00:00.000Z","data brasileira de atualização deve ser interpretada como DD/MM/AAAA");
   assert.ok(document.meta.wordCount > 20);
   assert.match(document.texto, /5.000 mAh/);
   assert.ok(calls[0].startsWith("https://r.jina.ai/https://example.com/"));
@@ -157,6 +161,8 @@ try {
   assert.equal(page.ok, true);
   assert.equal(page.status, "read");
   assert.equal(page.evidenceContributed, true);
+  assert.equal(page.publishedAt,"2026-12-18T00:00:00.000Z");
+  assert.equal(page.updatedAt,"2026-12-19T00:00:00.000Z");
   assert.ok(page.sentences.length > 0);
 
   const largePage=[
