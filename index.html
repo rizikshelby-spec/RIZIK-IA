@@ -1926,8 +1926,18 @@ async function pesquisaProfunda(q, fundo = true, salvarArquivo = false, optsExtr
     AgenteCognitivo.trace(planoCognitivo, auditoriaCognitiva);
     const tx = r.texto.replace(/\n\n💬 Em poucas palavras:[^\n]*/, "").replace(/\n\n🔍 Como cheguei nisso:[^\n]*/, "").replace(/\nℹ️[^\n]*/, "").replace(/\n\n💾 Guardei[^\n]*/, "").replace(/\n\n🚫 Não guardei[^\n]*/, "");
     if (r.conf !== "baixa" && !ehTemaRuido(temaLimpo)) { ultimoTema = temaLimpo; Mente.lembrarTema(temaLimpo); RizikBrain.logTopic(temaLimpo); }
-    const notasEvidencia=auditoriaCognitiva.needsCaution
-      ? "\n\n_Nota de evidência: foram lidas "+auditoriaCognitiva.readSourceCount+" página(s) úteis em "+auditoriaCognitiva.domainCount+" domínio(s) independente(s); esta consulta exigia "+auditoriaCognitiva.minimumIndependentDomains+". Resultados de busca sem leitura não contam como confirmação._"
+    const partesNota=[];
+    if(auditoriaCognitiva.needsCaution){
+      partesNota.push("Foram lidas "+auditoriaCognitiva.readSourceCount+" página(s) úteis em "+auditoriaCognitiva.domainCount+" domínio(s) independente(s); esta consulta exigia "+auditoriaCognitiva.minimumIndependentDomains+".");
+    }
+    if(planoCognitivo.current===true&&auditoriaCognitiva.dateEvidenceCount<auditoriaCognitiva.minimumDateEvidence){
+      partesNota.push("Datas de publicação/atualização explícitas: "+auditoriaCognitiva.dateEvidenceCount+"; mínimo esperado: "+auditoriaCognitiva.minimumDateEvidence+". A data em que a BACH acessou a página não substitui a data de publicação.");
+    }
+    if(auditoriaCognitiva.snippetOnlyCount>0){
+      partesNota.push("Resultados de busca sem leitura foram listados separadamente e não contam como confirmação.");
+    }
+    const notasEvidencia=partesNota.length
+      ? "\n\n_Nota de evidência: "+partesNota.join(" ")+"_"
       : "";
     falar(tx + notasEvidencia, "bot", r.conf === "baixa" ? "🔎 pesquisa com cautela" : "🌐 pesquisa com fontes");
     if (salvarArquivo && r.conf === "alta" && temaLimpo.length >= 4) {
