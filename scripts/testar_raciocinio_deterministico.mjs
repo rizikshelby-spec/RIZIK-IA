@@ -18,6 +18,16 @@ const multiplicationSymbol=RaciocinioIA.resolverCalculoDireto("Calcule 17 × 24 
 assert.equal(multiplicationSymbol?.value,426,"o símbolo × usado em perguntas naturais deve ser aceito");
 assert.match(multiplicationSymbol.texto,/17 × 24 \+ 18 = \*\*426\*\*/);
 
+const wordMath=RaciocinioIA.resolverCalculoDireto("Calcule 17 vezes 24 mais 18");
+assert.equal(wordMath?.value,426,
+ "o resolvedor deve aceitar operadores escritos por extenso em português");
+const dividedBy=RaciocinioIA.resolverCalculoDireto("Quanto é 20 dividido por 4?");
+assert.equal(dividedBy?.value,5,
+ "o resolvedor deve aceitar divisão escrita por extenso");
+const multiplySymbolAlternative=RaciocinioIA.resolverCalculoDireto("Calcule 6 ✕ 7");
+assert.equal(multiplySymbolAlternative?.value,42,
+ "o resolvedor deve aceitar o símbolo alternativo de multiplicação");
+
 const schedule=RaciocinioIA.resolverPrazoDiasTrabalho(
  "Uma tarefa leva três dias de trabalho. Ela começa na terça-feira, a terça conta como o primeiro dia e domingo não é dia útil. Em que dia termina?"
 );
