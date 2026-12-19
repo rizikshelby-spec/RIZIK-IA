@@ -65,7 +65,14 @@ assert.equal(snippetsOnly.confidence, "baixa", "snippets sem leitura nunca podem
 assert.equal(snippetsOnly.readSourceCount, 0);
 assert.equal(snippetsOnly.needsCaution, true);
 
-assert.equal(AgenteCognitivo.registrableDomain("https://noticias.exemplo.com.br/materia"), "exemplo.com.br");
-assert.equal(AgenteCognitivo.registrableDomain("https://docs.msdmanuals.com/pt-br"), "msdmanuals.com");
+const samePublisher = AgenteCognitivo.assess({
+  conf: "alta",
+  fontes: [
+    { url: "https://www.exemplo.com.br/a", readStatus: "read", evidenceContributed: true },
+    { url: "https://noticias.exemplo.com.br/b", readStatus: "read", evidenceContributed: true }
+  ]
+}, { minimumIndependentDomains: 2 });
+assert.equal(samePublisher.domainCount, 1, "subdomínios do mesmo editor não contam como fontes independentes");
+assert.equal(samePublisher.needsCaution, true);
 
 console.log("OK: resolução contextual, intenção, subperguntas e auditoria de fontes independentes.");
