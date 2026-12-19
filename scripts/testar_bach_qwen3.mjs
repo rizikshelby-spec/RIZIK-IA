@@ -161,6 +161,24 @@ assert.equal(BACHQwen3.shouldUseHistory("Por que o céu é azul?", [{type:"user"
     "a mensagem atual, já presente no histórico da interface, não pode ser duplicada"
   );
   assert.equal(sameTurn.at(-1).content, "Olá, responda com uma frase curta.");
+
+  const coherentHistory = BACHQwen3.makeMessages("E como terminou?", {
+    history: [
+      {type:"user",text:"Estou montando a BACH."},
+      {type:"bot",text:"Vamos organizar o projeto."},
+      {type:"user",text:"Primeiro, melhorar a memória."},
+      {type:"bot",text:"A memória já tem recuperação episódica."},
+      {type:"user",text:"Depois, avaliar o cérebro."},
+      {type:"bot",text:"Vamos medir coerência e continuidade."},
+      {type:"user",text:"E como terminou?"}
+    ]
+  });
+  const priorTurns = coherentHistory.slice(1, -1);
+  assert.ok(priorTurns.length <= 6, "o histórico deve respeitar o limite de contexto");
+  assert.equal(priorTurns[0]?.role, "user", "o histórico não pode começar com resposta órfã do assistente");
+  assert.ok(priorTurns.every((m,i)=>i===0||m.role!==priorTurns[i-1].role),
+    "o histórico deve preservar alternância entre usuário e assistente");
+  assert.equal(coherentHistory.at(-1).content, "E como terminou?");
   assert.equal(completion.options.headers["X-Request-ID"].startsWith("bach-"), true);
 
   const route = readFileSync(new URL("../index.html", import.meta.url), "utf8");
