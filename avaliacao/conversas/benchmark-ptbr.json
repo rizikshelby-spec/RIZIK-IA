@@ -137,7 +137,7 @@
     {
       "id": "portuguese-natural",
       "category": "raciocinio_causal",
-      "prompt": "Explique em português brasileiro por que uma senha longa e exclusiva é mais segura do que reutilizar a mesma senha. Explique o que acontece quando um serviço sofre vazamento de dados.",
+      "prompt": "Explique em português brasileiro, em até duas frases curtas e 25 palavras, por que uma senha longa e exclusiva é mais segura e como o vazamento de uma senha afeta outras contas.",
       "requires_reasoning": true,
       "model_only": true,
       "required_terms": [
@@ -161,7 +161,7 @@
     {
       "id": "reasoning-budget-problem",
       "category": "raciocinio_multietapas",
-      "prompt": "Uma pessoa tem R$ 120. Primeiro gasta 25% no mercado. Depois gasta metade do dinheiro que sobrou com transporte. Quanto dinheiro ainda tem? Explique as contas principais.",
+      "prompt": "Em até duas frases curtas e 25 palavras: uma pessoa tem R$ 120, gasta 25% no mercado e depois metade do saldo com transporte. Quanto resta? Mostre só as duas contas e o saldo final.",
       "requires_reasoning": true,
       "model_only": true,
       "required_terms": [
