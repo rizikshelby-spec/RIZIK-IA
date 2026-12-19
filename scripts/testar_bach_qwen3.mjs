@@ -48,6 +48,9 @@ try {
   assert.equal(payload.messages.at(-1).content, "E como está?");
   assert.equal(BACHQwen3.shouldUseHistory("E como está?", [{type:"user",text:"Meu projeto é BACH."}]), true);
   assert.equal(BACHQwen3.shouldUseHistory("Qual é a capital do Chile?", [{type:"user",text:"Meu projeto é BACH."}]), false);
+assert.equal(BACHQwen3.shouldUseHistory("Por que o céu é azul?", [{type:"user",text:"Estou falando do projeto BACH."}]), false);
+  assert.equal(BACHQwen3.shouldUseHistory("Como funciona a fotossíntese?", [{type:"user",text:"Estou falando do projeto BACH."}]), false);
+  assert.equal(BACHQwen3.shouldUseHistory("Por quê?", [{type:"user",text:"Estou falando do projeto BACH."}]), true);
   assert.equal(BACHQwen3.shouldUseHistory("E o preço do iPhone 14?", [{type:"user",text:"Estou comparando Honda e Yamaha."}]), false, "entidade nova não pode herdar conversa alheia");
   const plannedMessages = BACHQwen3.makeMessages("Como organizar o projeto?", {
     reasoningPlan: {type:"planejamento",topic:"organizar projeto",constraints:["baixo_custo","urgente"]}
