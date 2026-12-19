@@ -9,6 +9,7 @@ const K_NEURAL = "bach_neural_local_v3";
 import { DIM, HIDDEN, INTENCOES, FEATURE_SPEC, norm, vetorizar, mulberry32 } from "./neural_core.mjs?v=83";
 export { INTENCOES } from "./neural_core.mjs?v=83";
 import { BASE_TREINO } from "./dataset_intencoes.mjs?v=83";
+import { createReviewQueue } from "./aprendizado_controlado.js?v=1";
 
 function ehEntradaSensivel(texto) {
   const s=String(texto||"").trim();
@@ -38,6 +39,7 @@ function criarRede() {
 
 let net = criarRede();
 let pronto = false;
+const filaAprendizado = createReviewQueue();
 
 function forward(x) {
   const h = new Float32Array(HIDDEN);
@@ -135,8 +137,10 @@ function treinarLote(amostras = BASE_TREINO, epocas = 30, lr = 0.08) {
 
 function salvarLocal() {
   try {
+    const storage=globalThis.localStorage;
+    if(!storage||typeof storage.setItem!=="function")return false;
     const round = arr => Array.from(arr, v => Math.round(v * 10000) / 10000);
-    localStorage.setItem(K_NEURAL, JSON.stringify({
+    storage.setItem(K_NEURAL, JSON.stringify({
       v: 3,
       epochs: net.epochs,
       acc: net.acc,
@@ -149,9 +153,9 @@ function salvarLocal() {
       W2: round(net.W2),
       b2: round(net.b2)
     }));
-  } catch (e) { console.warn("Neural save:", e); }
+    return true;
+  } catch (e) { console.warn("Neural save:", e); return false; }
 }
-
 function vetorValido(arr, tamanho) {
   if (!Array.isArray(arr) || arr.length !== tamanho) return false;
   for (let i = 0; i < arr.length; i++) {
@@ -170,6 +174,12 @@ function filtrarAmostras(lista) {
     }
   }
   return out;
+}
+
+function moverAmostrasLegadasParaRevisao(samples) {
+  for (const [texto,intencao] of filtrarAmostras(samples)) {
+    filaAprendizado.propose(texto,intencao,INTENCOES);
+  }
 }
 
 function carregarPayload(obj, sourceLabel) {
@@ -192,7 +202,9 @@ function carregarPayload(obj, sourceLabel) {
   net.validationMacroF1 = Number.isFinite(obj.validationMacroF1) ? obj.validationMacroF1 : null;
   net.testSamples = Number.isFinite(obj.testSamples) ? Math.max(0, Math.round(obj.testSamples)) : 0;
   net.source = String(sourceLabel || obj.source || "pesos-carregados").replace(/[<>"'`]/g, "").slice(0, 40);
-  net.extraSamples = filtrarAmostras(obj.extraSamples);
+  const amostrasLegadas = filtrarAmostras(obj.extraSamples);
+  moverAmostrasLegadasParaRevisao(amostrasLegadas);
+  net.extraSamples = [];
   return true;
 }
 
@@ -216,14 +228,17 @@ async function init() {
         carregarPayload(local, local.source || "local-salvo");
       } else {
         const extras = filtrarAmostras(local.extraSamples);
-        if (extras.length) {
-          net.extraSamples = extras;
-          treinarLote(extras, 6, 0.05);
-        }
+        moverAmostrasLegadasParaRevisao(extras);
+        net.extraSamples = [];
+        salvarLocal();
       }
     } else {
       const antigo = JSON.parse(localStorage.getItem(K_NEURAL_OLD) || "null");
-      if (antigo?.extraSamples) net.extraSamples = filtrarAmostras(antigo.extraSamples);
+      if (antigo?.extraSamples) {
+        moverAmostrasLegadasParaRevisao(antigo.extraSamples);
+        net.extraSamples = [];
+        salvarLocal();
+      }
     }
   } catch {}
 
@@ -241,13 +256,30 @@ function reinforce(texto, intencao) {
   const idx = INTENCOES.indexOf(intencao);
   const txt = String(texto || "").trim();
   if (idx < 0 || !txt || ehEntradaSensivel(txt)) return false;
+  const previous={
+    W1:net.W1.slice(),b1:net.b1.slice(),W2:net.W2.slice(),b2:net.b2.slice(),
+    extraSamples:(net.extraSamples||[]).map(item=>[...item])
+  };
   net.extraSamples = (net.extraSamples || []).filter(s => norm(s[0]) !== norm(txt));
   net.extraSamples.push([txt.slice(0, 140), intencao]);
   net.extraSamples = net.extraSamples.slice(-120);
   for (let i = 0; i < 10; i++) trainSample(txt, idx, 0.07);
-  salvarLocal();
+  if(!salvarLocal()){
+    net.W1=previous.W1;net.b1=previous.b1;net.W2=previous.W2;net.b2=previous.b2;
+    net.extraSamples=previous.extraSamples;
+    return false;
+  }
   return true;
 }
+function sugerirAprendizado(texto,intencao){
+ return filaAprendizado.propose(texto,intencao,INTENCOES);
+}
+function revisarAprendizado(){return filaAprendizado.list();}
+function aprovarAprendizado(id){
+ const result=filaAprendizado.approve(id,(texto,intencao)=>reinforce(texto,intencao));
+ return result.ok?{ok:true,item:result.item}:result;
+}
+function rejeitarAprendizado(id){return filaAprendizado.reject(id);}
 
 function comando(raw) {
   const s = String(raw || "").trim();
@@ -264,10 +296,30 @@ function comando(raw) {
       "• Acurácia de teste independente: **" + (Number.isFinite(net.testAcc) ? (net.testAcc * 100).toFixed(1) + "%" : "não disponível") + "**\n" +
       "• Macro-F1 de teste: **" + (Number.isFinite(net.testMacroF1) ? net.testMacroF1.toFixed(3) : "não disponível") + "**\n" +
       "• Exemplos de teste: **" + (net.testSamples || 0) + "**\n" +
-      "• Exemplos aprendidos na sessão: **" + (net.extraSamples?.length || 0) + "**\n\n" +
-      "Comandos:\n• `/neural testar sua frase aqui`\n• `/neural treinar`\n• `/neural ensinar Roii tudo bem? => saudacao`";
+      "• Exemplos aprendidos na sessão: **" + (net.extraSamples?.length || 0) + "**\n" +
+      "• Sugestões aguardando revisão: **" + revisarAprendizado().length + "**\n\n" +
+      "Comandos:\n• `/neural testar sua frase aqui`\n• `/neural revisar` • `/neural aprovar ID` • `/neural rejeitar ID`\n• `/neural treinar` • `/neural ensinar frase => intencao`";
   }
 
+  if(/^revisar$/i.test(arg)){
+    const pendentes=revisarAprendizado();
+    if(!pendentes.length)return "🧠 Não há sugestões pendentes. A BACH só aprende correções do classificador depois de aprovação explícita.";
+    return "🧠 **SUGESTÕES DE APRENDIZADO PENDENTES**\n\n"+
+      pendentes.slice(-10).reverse().map((item,index)=>
+       (index+1)+". **"+item.id+"** — `"+item.intent+"` • "+item.signals+" sinal(is)\n   Frase: “"+item.text+"”"
+      ).join("\n\n")+
+      "\n\nAprove: `/neural aprovar ID` • Rejeite: `/neural rejeitar ID`.\nNada desta lista altera pesos antes da aprovação.";
+  }
+  let reviewMatch=arg.match(/^aprovar\s+([a-f0-9]{8})$/i);
+  if(reviewMatch){
+    const result=aprovarAprendizado(reviewMatch[1]);
+    return result.ok?"✅ Sugestão aprovada e aplicada ao classificador local: `"+reviewMatch[1]+"`.":"Não foi possível aprovar essa sugestão ("+(result.reason||"erro") + ").";
+  }
+  reviewMatch=arg.match(/^rejeitar\s+([a-f0-9]{8})$/i);
+  if(reviewMatch){
+    const result=rejeitarAprendizado(reviewMatch[1]);
+    return result.ok?"Sugestão rejeitada e removida da fila.":"Não encontrei essa sugestão pendente.";
+  }
   let m = arg.match(/^testar\s+([\s\S]+)$/i);
   if (m) {
     const p = predict(m[1]);
@@ -314,6 +366,10 @@ export const RedeNeural = {
   init,
   predict,
   reinforce,
+  sugerirAprendizado,
+  revisarAprendizado,
+  aprovarAprendizado,
+  rejeitarAprendizado,
   treinarLote,
   comando,
   getStats,

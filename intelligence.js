@@ -49,7 +49,7 @@ function parseExpression(expression) {
     }
 
     if (token === undefined || !/^\d+(?:\.\d+)?$/.test(token)) {
-      throw new Error("Esperava um número ou parêntese.");
+      throw new Error("Não consegui interpretar a expressão: esperava um número ou parêntese.");
     }
 
     return Number(token);

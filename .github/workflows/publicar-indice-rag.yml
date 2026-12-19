@@ -1,18 +1,29 @@
 name: Publicar biblioteca neural compacta da BACH
+
 on:
-  workflow_run:
-    workflows: ["Preparar corpus público da BACH"]
-    types: [completed]
-    branches: [main]
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: "ID da execução que produziu o artefato público já aprovado"
+        required: true
+        type: string
+      artifact_name:
+        description: "Nome exato do artefato aprovado (deve conter rag/index.json e rag/approval.json)"
+        required: true
+        default: "bach-rag-publico-aprovado"
+        type: string
+
 permissions:
   actions: read
   contents: write
+
 concurrency:
   group: bach-rag-publish
   cancel-in-progress: false
+
 jobs:
   publicar:
-    if: github.event.workflow_run.conclusion == 'success'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -21,19 +32,38 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
-      - name: Baixar artefato do treinamento
+
+      - name: Validar ID da execução de origem
+        env:
+          SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+        run: |
+          if ! [[ "$SOURCE_RUN_ID" =~ ^[0-9]+$ ]]; then
+            echo "source_run_id precisa ser um ID numérico do GitHub Actions." >&2
+            exit 1
+          fi
+
+      - name: Baixar somente o artefato aprovado informado
         uses: actions/download-artifact@v4
         with:
-          name: bach-corpus-publico-inicial
+          name: ${{ inputs.artifact_name }}
           github-token: ${{ github.token }}
           repository: ${{ github.repository }}
-          run-id: ${{ github.event.workflow_run.id }}
+          run-id: ${{ inputs.source_run_id }}
           path: artifacts/download
+
+      - name: Exigir aprovação humana, permissão pública e integridade
+        run: |
+          python -m py_compile validar_aprovacao_indice_rag.py
+          python validar_aprovacao_indice_rag.py --artifact-root artifacts/download
+          python -m unittest scripts.testar_aprovacao_indice_rag -v
+
       - name: Testar compactador
         run: python -m unittest scripts.testar_compactar_indice_rag -v
+
       - name: Gerar índice neural compacto
         run: python scripts/compactar_indice_rag.py --input artifacts/download/rag/index.json --output rag/index.json.gz --max-features 160
-      - name: Publicar índice no GitHub Pages
+
+      - name: Publicar índice validado no GitHub Pages
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -41,7 +71,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "Índice sem alterações; publicação ignorada."
           else
-            git commit -m "chore(rag): publica índice neural compacto"
+            git commit -m "chore(rag): publica índice aprovado e validado"
             for attempt in 1 2 3 4; do
               git fetch origin main
               git rebase origin/main

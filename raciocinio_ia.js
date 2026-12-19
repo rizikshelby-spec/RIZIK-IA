@@ -365,6 +365,101 @@ function verificarERefinarFala(texto, opts = {}) {
   return refinado.trim() || bruto;
 }
 
+
+function parseArithmetic(expression){
+ const source=String(expression||"").trim().replace(/,/g,".");
+ if(!source||source.length>100||!/^[0-9+\-*/^().%\s]+$/.test(source))return null;
+ const tokens=source.match(/\d+(?:\.\d+)?|[()+\-*/^%]/g)||[];
+ if(tokens.join("")!==source.replace(/\s+/g,""))return null;
+ let pos=0;
+ const peek=()=>tokens[pos];
+ const take=()=>tokens[pos++];
+ const finite=value=>Number.isFinite(value)&&Math.abs(value)<=1e15?value:null;
+ function primary(){
+  const token=peek();
+  if(token==="("){
+   take();
+   const value=additive();
+   if(value===null||take()!==")")return null;
+   return value;
+  }
+  if(typeof token==="string"&&/^\d+(?:\.\d+)?$/.test(token)){
+   take();
+   return finite(Number(token));
+  }
+  return null;
+ }
+ function unary(){
+  if(peek()==="+"){take();return unary();}
+  if(peek()==="-"){take();const value=unary();return value===null?null:finite(-value);}
+  return primary();
+ }
+ function power(){
+  let left=unary();
+  if(left===null)return null;
+  while(peek()==="%"){
+   take();left=finite(left/100);
+   if(left===null)return null;
+  }
+  if(peek()==="^"){
+   take();const right=power();
+   if(right===null||Math.abs(right)>12)return null;
+   left=finite(left**right);
+  }
+  return left;
+ }
+ function multiplicative(){
+  let left=power();
+  if(left===null)return null;
+  while(peek()==="*"||peek()==="/"){
+   const operator=take(),right=power();
+   if(right===null||(operator==="/"&&right===0))return null;
+   left=finite(operator==="*"?left*right:left/right);
+   if(left===null)return null;
+  }
+  return left;
+ }
+ function additive(){
+  let left=multiplicative();
+  if(left===null)return null;
+  while(peek()==="+"||peek()==="-"){
+   const operator=take(),right=multiplicative();
+   if(right===null)return null;
+   left=finite(operator==="+"?left+right:left-right);
+   if(left===null)return null;
+  }
+  return left;
+ }
+ const result=additive();
+ return result!==null&&pos===tokens.length?result:null;
+}
+function resolverCalculoDireto(raw){
+ const original=String(raw||"").trim();
+ if(!original||original.length>120||/https?:\/\/|[;{}[\]=]/.test(original))return null;
+ let expression=original.replace(/^(?:(?:quanto\s+(?:[ée]|fica)|calcule|calcular|resolva|resultado\s+de|qual\s+(?:é|e)\s+o\s+resultado\s+de)\s*)/i,"").replace(/[?!.]+$/,"").trim();
+ if(!expression||expression.length>100)return null;
+ let result=null;
+ const percent=expression.match(/^([-+]?\d+(?:[.,]\d+)?)\s*%\s*(?:de|do|da)\s*(.+)$/i);
+ if(percent){
+  const base=parseArithmetic(percent[2]);
+  const rate=Number(percent[1].replace(",","."))/100;
+  if(base===null||!Number.isFinite(rate))return null;
+  result=base*rate;
+  if(!Number.isFinite(result)||Math.abs(result)>1e15)return null;
+ }else{
+  if(!/[+\-*/^()%]/.test(expression))return null;
+  result=parseArithmetic(expression);
+ }
+ if(result===null)return null;
+ const formatted=new Intl.NumberFormat("pt-BR",{maximumFractionDigits:8}).format(Object.is(result,-0)?0:result);
+ return {
+  texto:"🧮 **Cálculo verificado**\n\n"+expression+" = **"+formatted+"**",
+  origem:"🧮 cálculo determinístico",
+  ultimoTema:"cálculo "+expression+" = "+formatted,
+  value:result
+ };
+}
+
 const TEMAS_ESPECIALIZADOS = /\b(youtube|github|baixar|abaixar|receita|strogonoff|miojo|lamen|arroz|feijao|clima|previsao|chover|pneu|carburador|borracharia|moto|carro|viagem|filme|filmes|anime|animes|serie|series|musica|musicas|forca|velha|quiz|adivinhe|triste|demitid|mandado embora|sereia|bts|planeta|distancia|luz|vidro|areia|fratura|luxacao)\b/;
 
 function processar(raw, ctx = {}) {
@@ -466,6 +561,7 @@ export const RaciocinioIA = {
   analisarIntencaoProfunda,
   verificarERefinarFala,
   processar,
+  resolverCalculoDireto,
   comando,
   totalGuias: GUIAS_COGNITIVOS.length
 };

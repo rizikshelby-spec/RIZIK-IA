@@ -1,4 +1,5 @@
 import { strict as assert } from "node:assert";
+import { readFileSync } from "node:fs";
 import { BACHMemory } from "../memoria_contextual.js";
 const data=new Map(),storage={getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
 const thread=[
@@ -7,11 +8,29 @@ const thread=[
  {topic:"Credencial",q:"Configuração sk-12345678901234567890",at:102},
  {topic:"Conversa casual",q:"Oi tudo bem",at:103}
 ];
-const brain={getProfile:()=>({userName:"Rizik",likes:["Roblox","programação"],dislikes:["respostas inventadas"],projects:["BACH AI"]}),searchMemory:()=>[{score:.9,texto:"O projeto BACH não deve usar provedores externos."},{score:.2,texto:"irrelevante"},{score:.99,texto:"sk-12345678901234567890"}],getSessionState:()=>({threadLog:thread})};
+const brain={getProfile:()=>({userName:"Rizik",likes:["Roblox","programação"],dislikes:["respostas inventadas"],projects:["BACH AI"]}),searchMemory:q=>/bach|projeto/i.test(q)?[{score:.9,texto:"O projeto BACH não deve usar provedores externos."},{score:.2,texto:"irrelevante"},{score:.99,texto:"sk-12345678901234567890"}]:[],getSessionState:()=>({threadLog:thread})};
 const ctx=BACHMemory.buildContext("Como está o projeto BACH?",brain,{storage});
-assert.match(ctx,/Rizik/);assert.match(ctx,/Roblox/);assert.match(ctx,/BACH AI/);
+assert.doesNotMatch(ctx,/Rizik|Roblox/,"o contexto de projeto não deve anexar perfil pessoal irrelevante");assert.match(ctx,/BACH AI/);
 assert.match(ctx,/não deve usar provedores externos/);assert.match(ctx,/Episódios anteriores relevantes/i);
 assert.doesNotMatch(ctx,/diagnóstico|medicamento|sk-123456/);
+
+const independent=BACHMemory.buildContext("Explique a fotossíntese em palavras simples.",brain,{storage});
+assert.doesNotMatch(independent,/Rizik|Roblox|BACH AI|Honda|projeto BACH/i,"pergunta completa e independente não deve herdar perfil nem conversa anterior");
+const independentWhy=BACHMemory.buildContext("Por que o céu é azul?",brain,{storage});
+assert.doesNotMatch(independentWhy,/Projeto BACH|continuidade recente/i);
+const independentHow=BACHMemory.buildContext("Como funciona a fotossíntese?",brain,{storage});
+assert.doesNotMatch(independentHow,/Projeto BACH|continuidade recente/i);
+const shortWhy=BACHMemory.buildContext("Por quê?",brain,{storage});
+assert.match(shortWhy,/Continuidade recente da conversa/i);
+const independentHowFull=BACHMemory.buildContext("Como funciona a fotossíntese?",brain,{storage});
+assert.doesNotMatch(independentHowFull,/Projeto BACH|continuidade recente/i,"pergunta completa de conhecimento não deve carregar o assunto anterior");
+const noStorage={getItem:()=>null,setItem:()=>{throw new Error("quota")},removeItem:()=>{}};
+const noStorageEpisodes=BACHMemory.captureEpisodes({getSessionState:()=>({threadLog:[{q:"Decidimos manter a base BACH local para a próxima versão.",topic:"BACH",at:1}]})},{storage:noStorage});
+assert.equal(noStorageEpisodes,0,"falha ao persistir não pode ser reportada como memória salva");
+const personal=BACHMemory.buildContext("O que você lembra sobre mim e meus projetos?",brain,{storage});
+assert.match(personal,/Rizik/,"pergunta pessoal pode recuperar nome");
+assert.match(personal,/Roblox/,"pergunta pessoal pode recuperar preferências");
+
 assert.equal(BACHMemory.listEpisodes({storage}).length,1);
 assert.equal(BACHMemory.captureEpisodes(brain,{storage}),0,"não deve duplicar episódios");
 assert.equal(BACHMemory.retrieveEpisodes("memória episódica BACH",{storage}).length,1);
@@ -25,4 +44,28 @@ assert.equal(ranked[0].id,"specific","a recuperação deve priorizar correspond�
 assert.equal(ranked.length,2,"não deve retornar episódios sem correspondência");
 assert.equal(BACHMemory.clearEpisodes({storage}),true);assert.equal(BACHMemory.listEpisodes({storage}).length,0);
 assert.equal(BACHMemory.buildContext("teste",null,{storage}),"");
-console.log("BACHMemory: perfil, recuperação episódica, deduplicação e filtros aprovados.");
+
+const historyOnlyStore=new Map();
+const historyOnlyStorage={getItem:k=>historyOnlyStore.get(k)||null,setItem:(k,v)=>historyOnlyStore.set(k,String(v)),removeItem:k=>historyOnlyStore.delete(k)};
+const historyOnly=[
+ {type:"user",text:"Decidimos manter o Qwen3 experimental e conectar a base RAG própria da BACH."},
+ {type:"bot",text:"Combinado. A base local será consultada junto do Qwen."},
+ {type:"user",text:"Meu e-mail é teste@example.com e meu telefone é 11987654321."},
+ {type:"user",text:"Quero guardar meu diagnóstico médico e medicamento."}
+];
+assert.equal(BACHMemory.captureEpisodes({getSessionState:()=>({threadLog:[]})},{storage:historyOnlyStorage,history:historyOnly}),1,
+ "decisões importantes devem ser persistidas mesmo sem uma pergunta seguinte");
+const persisted=BACHMemory.listEpisodes({storage:historyOnlyStorage});
+assert.equal(persisted.length,1);
+assert.match(persisted[0].summary,/Qwen3 experimental/);
+assert.doesNotMatch(JSON.stringify(persisted),/teste@example|11987654321|diagnóstico|medicamento/i);
+const recovered=BACHMemory.buildContext("Como ficou a decisão sobre Qwen3 e RAG?",null,{storage:historyOnlyStorage});
+assert.match(recovered,/Qwen3 experimental/,"o episódio deve ser recuperável em uma sessão posterior");
+
+
+const chatSource=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+assert.match(chatSource,/BACHMemory\.captureEpisodes\?\.\(RizikBrain, \{history\}\)/,
+ "o chat deve consolidar episódios imediatamente após cada resposta concluída");
+assert.match(chatSource,/BACHMemory\.buildContext\(texto, RizikBrain, \{history\}\)/,
+ "o cérebro conversacional deve receber memória persistente junto do histórico");
+

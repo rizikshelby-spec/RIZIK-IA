@@ -2,11 +2,11 @@
  * Alinhado com rede_neural.js?v=78, brain.js?v=78, fatos.js?v=78 e saberes_pro.js?v=78.
  */
 
-import { RedeNeural, INTENCOES } from "./rede_neural.js?v=78";
+import { RedeNeural, INTENCOES } from "./rede_neural.js?v=84";
 import { RizikBrain } from "./brain.js?v=78";
 import { Fatos } from "./fatos.js?v=78";
 import { SaberesPro } from "./saberes_pro.js?v=78";
-import { AgenteCognitivo } from "./agente_cognitivo.js?v=4";
+import { AgenteCognitivo } from "./agente_cognitivo.js?v=5";
 
 const K_CLOUD = "bach_cloud_url_v1";
 const DEFAULT_CLOUD_URL = "";
@@ -144,14 +144,9 @@ function registrarSucessoAposFalha(textoAtual, intencaoCerta) {
   if (ehRuidoOuTeclaSolta(falhaTxt)) return false;
   if (falhaTxt.toLowerCase() === String(textoAtual || "").trim().toLowerCase()) return false;
 
-  RedeNeural.reinforce(falhaTxt, intencaoCerta);
-  enviarParaNuvem({
-    tipo: "aprendido",
-    entrada: falhaTxt,
-    intencao: intencaoCerta,
-    motivo: "reformulado para: " + String(textoAtual).slice(0, 80)
-  });
-  return true;
+  // Uma correção de conversa é apenas uma sugestão. Pesos não mudam sem aprovação explícita.
+  const sugestao = RedeNeural.sugerirAprendizado?.(falhaTxt, intencaoCerta);
+  return Boolean(sugestao?.ok);
 }
 
 function normBasico(t) {

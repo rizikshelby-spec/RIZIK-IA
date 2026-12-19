@@ -30,17 +30,22 @@ jobs:
         run: |
           node scripts/validar_bach.mjs
           node scripts/testar_aprendizado.mjs
+          node scripts/testar_aprendizado_controlado.mjs
+          node scripts/testar_programacao_criatividade.mjs
           node scripts/testar_rede_neural.mjs
           node scripts/testar_pesquisa.mjs
           node scripts/testar_sintese_evidencias.mjs
           node scripts/testar_cognicao.mjs
+          node scripts/testar_raciocinio_deterministico.mjs
           node scripts/testar_agente_cognitivo.mjs
           node scripts/testar_sabedoria_universal.mjs
           node scripts/testar_bach_cognition.mjs
           node scripts/testar_percepcao_bridge.mjs
           node scripts/testar_resposta_contextual_simples.mjs
           node scripts/testar_memoria_contextual.mjs
+          node scripts/testar_nlu_aprendizado_controlado.mjs
           node scripts/testar_bach_qwen3.mjs
+          node --input-type=module --check < aprendizado_controlado.js
           node --input-type=module --check < bach_qwen3.js
           node --input-type=module --check < bach_percepcao.js
           node --input-type=module --check < bach_percepcao_worker.js
@@ -55,6 +60,8 @@ jobs:
           python -m unittest scripts.testar_validar_corpus -v
           python validar_corpus.py --kind conversation --data corpus_conversas/conversas.jsonl --manifest corpus_conversas/fontes.json --audit-only --expect-training-blocked
           python scripts/testar_candidatos_revisao.py
+          python -m py_compile validar_aprovacao_indice_rag.py scripts/testar_aprovacao_indice_rag.py
+          python -m unittest scripts.testar_aprovacao_indice_rag -v
           python -m unittest scripts.testar_percepcao -v
 
       - name: Testar gate de qualidade da MLP de intenções
