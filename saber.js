@@ -143,10 +143,13 @@ function topWords(text, n = 8) {
 }
 
 function sentences(text) {
-  const t = String(text || "").slice(0, 120000).replace(/\s+/g, " ");
-  return (t.match(/[^.!?]+[.!?]+/g) || [t]).map(s => s.trim()).filter(s => s.length >= 35 && s.length <= 550);
+  // Ponto dentro de milhares/decimais não encerra uma frase (ex.: 5.000 ou 3.14).
+  const raw=String(text||"").slice(0,120000).replace(/\s+/g," ");
+  const protectedDots=raw.replace(/(\d)\.(?=\d)/g,"$1\uE000");
+  return (protectedDots.match(/[^.!?]+[.!?]+/g)||[protectedDots])
+    .map(s=>s.replace(/\uE000/g,".").trim())
+    .filter(s=>s.length>=35&&s.length<=550);
 }
-
 function best(list, scoreFn, k) {
   return list
     .map((s, i) => ({ s, i, v: scoreFn(s) }))
