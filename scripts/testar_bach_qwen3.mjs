@@ -214,6 +214,10 @@ assert.equal(BACHQwen3.shouldUseHistory("Por que o céu é azul?", [{type:"user"
   assert.match(historyFacts.content,/Qwen3 ficará como cérebro principal, mas continua experimental/);
   assert.match(historyFacts.content,/HARUNEXA ainda não foi aprovada como IA conversacional/);
   assert.match(historyFacts.content,/treinamento continua bloqueado até a auditoria/);
+  assert.equal(statusMessages.filter(message=>message.role==="system").length,1,
+    "fatos de continuidade devem ser incorporados ao system existente, não criar mensagens system duplicadas");
+  assert.equal(BACHQwen3.historyFactsForQuestion("E como terminou?",projectStatusHistory),"",
+    "uma continuação comum deve usar o histórico normal sem duplicar fatos no prompt");
   assert.equal(BACHQwen3.isCodeGenerationRequest(
     "Escreva uma função JavaScript chamada somarPares que receba um array."
   ),true);
@@ -250,6 +254,27 @@ assert.equal(BACHQwen3.shouldUseHistory("Por que o céu é azul?", [{type:"user"
   assert.equal(incompleteCode,null,"código interrompido deve acionar o fallback, não ser exibido pela metade");
   const incompletePayload=JSON.parse(calls.filter(item=>item.url.endsWith("/v1/chat/completions")).at(-1).options.body);
   assert.equal(incompletePayload.max_tokens,128,"pedidos de código devem usar o limite máximo permitido pelo gateway");
+
+  globalThis.fetch=async (url,options={})=>{
+    calls.push({url:String(url),options});
+    if(String(url).endsWith("/health"))return new Response(JSON.stringify({
+      ready:true,provider:"qwen3",generation_enabled:true
+    }),{status:200,headers:{"Content-Type":"application/json"}});
+    if(String(url).endsWith("/v1/chat/completions"))return new Response(JSON.stringify({
+      choices:[{message:{content:"A bateria tem 5.200 mAh. [K1]"},finish_reason:"stop"}]
+    }),{status:200,headers:{"Content-Type":"application/json"}});
+    throw new Error("URL inesperada: "+url);
+  };
+  const unsupportedRag=await BACHQwen3.respond("Qual é a capacidade da bateria informada pela ficha?",{
+    knowledgeHits:[{
+      score:0.95,lexicalScore:0.8,
+      text:"A ficha técnica informa bateria de 5.000 mAh.",
+      source:{title:"Ficha técnica",url:"https://example.org/ficha"}
+    }],
+    maxNewTokens:96
+  });
+  assert.equal(unsupportedRag,null,
+    "resposta com valor numérico incompatível deve ser rejeitada antes de chegar à interface");
 
   const route = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const primary = route.lastIndexOf("BACHQwen3.respond(texto");
