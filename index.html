@@ -522,6 +522,7 @@ const AutoReparo = mReparo.AutoReparo || {
 };
 const RaciocinioIA = mRac.RaciocinioIA || {
   processar: () => null,
+  analisarIntencaoProfunda: () => null,
   resolverCalculoDireto: () => null,
   verificarERefinarFala: t => t,
   comando: () => null
@@ -2864,12 +2865,11 @@ async function rotear(texto) {
     return noticias(/brasil/i.test(texto) ? "ultimas noticias do brasil hoje" : "ultimas noticias do mundo hoje");
   }
 
-  // Cálculos aritméticos simples são resolvidos localmente com parser seguro, sem eval.
-  const calculoDireto = RaciocinioIA.resolverCalculoDireto?.(texto);
-  if (calculoDireto?.texto) {
+  // Cálculos reconhecidos usam parser local determinístico, sem eval() nem chamada remota.
+  const calculoDireto = Intelligence.handle(texto);
+  if (calculoDireto) {
     NLUNeural.registrarSucessoAposFalha(texto, "conversa_geral");
-    if(calculoDireto.ultimoTema)RizikBrain.logTopic(calculoDireto.ultimoTema);
-    falar(calculoDireto.texto, "bot", calculoDireto.origem || "🧮 cálculo verificado");
+    falar(calculoDireto, "bot", "🧮 cálculo local verificado");
     return;
   }
 
@@ -2892,20 +2892,22 @@ async function rotear(texto) {
     return;
   }
 
-  // Cálculos aritméticos reconhecidos são resolvidos localmente por parser seguro, sem eval() ou rede.
-  const resultadoMatematico = Intelligence.handle(texto);
-  if (resultadoMatematico) {
-    NLUNeural.registrarSucessoAposFalha(texto, "conversa_geral");
-    falar(resultadoMatematico, "bot", "🧮 cálculo local verificado");
-    return;
-  }
-
   // O Qwen3 recebe primeiro as mensagens de conversa; pesquisa automática já foi decidida acima.
   try {
+    const analiseLocal = RaciocinioIA.analisarIntencaoProfunda?.(texto);
+    const tiposPlanejaveis = new Set(["comparacao","decisao","problema_tecnico","planejamento","melhoria"]);
+    const reasoningPlan = analiseLocal && tiposPlanejaveis.has(analiseLocal.tipo) ? {
+      type: String(analiseLocal.tipo).slice(0,40),
+      topic: String(analiseLocal.tema || [analiseLocal.a,analiseLocal.b].filter(Boolean).join(" vs ")).slice(0,180),
+      optionA: String(analiseLocal.a || "").slice(0,90),
+      optionB: String(analiseLocal.b || "").slice(0,90),
+      constraints: Array.isArray(analiseLocal.restricoes) ? analiseLocal.restricoes.slice(0,6).map(x=>String(x).slice(0,40)) : []
+    } : null;
     const respostaQwen = await BACHQwen3.respond(texto, {
       history,
       memory: BACHMemory.buildContext(texto, RizikBrain, {history}),
       mediaContext: [ultimaMidiaInfo?.resumo || "", ultimoArquivo?.texto || ""].filter(Boolean).join("\n\n"),
+      reasoningPlan,
       maxNewTokens: 96
     });
     if (respostaQwen?.text) {
