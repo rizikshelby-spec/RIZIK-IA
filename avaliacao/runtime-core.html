@@ -78,7 +78,7 @@ $("run").addEventListener("click",async()=>{
    model:{manifest:loaded.manifest,manifestSha256:await sha256(manifestBytes),onnxSha256:await sha256(modelBytes),
     tokenizerFile:loaded.manifest.tokenizer_file||"tokenizer.json"},
    generation:{temperature:0.05,topK:1,maxNewTokens:48,decoding:"greedy-equivalent-top-k-1",
-    promptTemplate:"Usuário:\\n{prompt}\\nBACH:\\n"},
+    promptTemplate:"Usuário:\n{prompt}\nBACH:\n"},
    browser,results,approval:{approved:false,reason:"Inferência isolada não equivale à aprovação conversacional; revisão humana e paridade PyTorch pendentes."}};
   window.__BACH_CORE_REPORT__=report;
   $("status").textContent="Concluído. Respostas reais registradas; revisão humana e comparação PyTorch ainda pendentes.";
