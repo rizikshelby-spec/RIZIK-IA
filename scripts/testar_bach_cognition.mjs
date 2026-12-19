@@ -85,4 +85,57 @@ const baseModel=await BACHCognition.respond("Crie um código",{
 });
 assert.equal(baseModel,null,"checkpoint-base deve ficar fora da conversa");
 assert.equal(generated,false,"o modelo-base não deve gerar resposta ao usuário");
-console.log("BACHCognition: prompt, memória, fontes e bloqueio do checkpoint-base aprovados.");
+
+// Integração controlada: quando status, manifesto, hash, gate e revisão humana
+// aprovam, o cérebro recebe o ledger web e só devolve síntese com citações válidas.
+const previousWindow=globalThis.window;
+const previousFetch=globalThis.fetch;
+globalThis.window={location:{href:"https://bach.test/index.html"}};
+globalThis.fetch=async input=>{
+ if(String(input).includes("status.json")){
+  return new Response(JSON.stringify({published:true,model_onnx_sha256:"abc123"}),{status:200,headers:{"content-type":"application/json"}});
+ }
+ return new Response("",{status:404});
+};
+const approvedManifest={
+ initialized_from_pretrained:true,
+ training_objective:"assistant-only next-token loss",
+ export_verified:true,
+ export_verification:{status:"passed"},
+ quality_gate:{passed:true},
+ human_review:{approved:true},
+ onnx_sha256:"abc123"
+};
+let bridgePrompt="";
+const bridge=await BACHCognition.respond("Compare os dados das fontes",{
+ llm:{
+  hasModel:()=>true,
+  loadModel:async()=>approvedManifest,
+  generate:async prompt=>{
+   bridgePrompt=prompt;
+   return "As fontes divergem sobre a capacidade. [E1] A primeira ficha informa 5.000 mAh. [E1] A segunda ficha informa 5.200 mAh. [E2]";
+  }
+ },
+ evidence,
+ researchMode:true,
+ requireKnowledgeIndex:false
+});
+assert.ok(bridge?.text,"com modelo aprovado, a ponte cognitiva deve retornar a síntese validada");
+assert.match(bridgePrompt,/TRECHO LITERAL/);
+assert.match(bridge.text,/Trechos exatos e origem de cada evidência/);
+assert.equal(bridge.evidenceAudit.valid,true);
+const rejectedDraft=await BACHCognition.respond("Compare os dados das fontes",{
+ llm:{
+  hasModel:()=>true,
+  loadModel:async()=>approvedManifest,
+  generate:async()=>"A capacidade é 5.000 mAh e a outra fonte está errada."
+ },
+ evidence,
+ researchMode:true,
+ requireKnowledgeIndex:false
+});
+assert.equal(rejectedDraft,null,"rascunho sem citações e sem reconhecer conflito deve cair no fallback determinístico");
+if(previousWindow===undefined)delete globalThis.window;else globalThis.window=previousWindow;
+if(previousFetch===undefined)delete globalThis.fetch;else globalThis.fetch=previousFetch;
+
+console.log("BACHCognition: RAG, ponte de evidências, citações e bloqueio do checkpoint-base aprovados.");
