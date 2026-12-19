@@ -485,7 +485,7 @@ function resolverDiasUteisDireto(raw){
  if(startIndex<0)return null;
  const excluded=new Set();
  const dayList="(?:domingo|segunda(?:-feira)?|terca(?:-feira)?|quarta(?:-feira)?|quinta(?:-feira)?|sexta(?:-feira)?|sabado)";
- const excludedPattern=new RegExp("((?:"+dayList+")(?:\\s+e\\s+"+dayList+")*)\\s+nao\\s+(?:e|eh|sao)\\s+(?:dias?\\s+)?(?:uteis?|de\\s+trabalho)\\b","g");
+ const excludedPattern=new RegExp("((?:"+dayList+")(?:\\s+e\\s+"+dayList+")*)\\s+nao\\s+(?:e|eh|sao)\\s+(?:dias?\\s+)?(?:util|uteis|de\\s+trabalho)\\b","g");
  for(const match of t.matchAll(excludedPattern)){
   const names=match[1].match(new RegExp(dayList,"g"))||[];
   for(const name of names)excluded.add(canonical(name));
