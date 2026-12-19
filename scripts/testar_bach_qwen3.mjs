@@ -185,7 +185,7 @@ assert.equal(BACHQwen3.shouldUseHistory("Por que o céu é azul?", [{type:"user"
   const plannedMessages = BACHQwen3.makeMessages("Como organizar o projeto?", {
     reasoningPlan: {type:"planejamento",topic:"organizar projeto",constraints:["baixo_custo","urgente"]}
   });
-  assert.ok(plannedMessages[0].content.includes("Plano de tarefa identificado localmente"));
+  assert.ok(plannedMessages[0].content.includes("Plano (estrutura, não evidência)"));
   assert.ok(plannedMessages[0].content.includes("baixo_custo"));
 
 
