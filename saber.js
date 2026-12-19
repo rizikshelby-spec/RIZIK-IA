@@ -873,8 +873,7 @@ function cleanPage(t) {
     .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/https?:\/\/\S+/g, " ")
-    .replace(/[#*_`>|]/g, " ")
-    .slice(0, 55000);
+    .replace(/[#*_\`>|]/g, " ");
 }
 
 function extrairDocumentoLeitor(raw, fallbackTitle="") {
@@ -901,10 +900,12 @@ async function readPage(link, qs, ehTutorial = false) {
   try{
     const response=await getTextSeguro("https://r.jina.ai/"+linkSeguro,11500,600000);
     const doc=extrairDocumentoLeitor(response.text,link?.titulo||link?.nome||host(linkSeguro));
-    const txt=cleanPage(doc.text).trim();
+    const cleaned=cleanPage(doc.text);
+    const truncated=cleaned.length>55000;
+    const txt=cleaned.slice(0,55000).trim();
     const wordCount=txt?txt.split(/\s+/).length:0;
     if(txt.length<240||wordCount<35){
-      return {ok:false,status:"insufficient_content",title:doc.title,characters:txt.length,wordCount,sentences:[],reason:"A página abriu, mas retornou pouco texto útil."};
+      return {ok:false,status:"insufficient_content",title:doc.title,characters:txt.length,wordCount,truncated,sentences:[],reason:"A página abriu, mas retornou pouco texto útil."};
     }
     const selected=best(paragrafos(txt),s=>{
       if(pareceIngles(s)||pareceEspanhol(s))return 0;
@@ -920,6 +921,7 @@ async function readPage(link, qs, ehTutorial = false) {
       title:doc.title||link?.titulo||host(linkSeguro),
       characters:txt.length,
       wordCount,
+      truncated,
       sentences:selected,
       evidenceContributed:selected.length>0,
       reader:"Jina Reader",
@@ -1474,7 +1476,12 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   }));
   fontes.push(...webFontes);
 
-  const maxPaginas = 5;
+  const planoPesquisa=opts.researchPlan&&typeof opts.researchPlan==="object"?opts.researchPlan:{};
+  // Pesquisa atual, complexa ou sensível exige mais páginas independentes; nunca
+  // aumenta o limite sem que o plano cognitivo justifique a checagem adicional.
+  const maxPaginas=planoPesquisa.mustReadPages
+    ? (Number(planoPesquisa.minimumIndependentDomains)>=3?7:6)
+    : 5;
   if (webFontes.length) {
     const alvos = selecionarFontesDiversas(webFontes, maxPaginas);
     progresso("📖 Lendo " + alvos.length + " página(s): " + alvos.map(f => f.dominio).join(", "));
@@ -1487,6 +1494,7 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
         title: result.title || f.tituloLink,
         characters: result.characters || 0,
         wordCount: result.wordCount || 0,
+        truncated: result.truncated===true,
         reason: result.reason || "",
         reader: result.reader || "Jina Reader",
         contentType: result.contentType || "",
