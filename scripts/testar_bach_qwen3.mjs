@@ -101,6 +101,14 @@ assert.equal(BACHQwen3.shouldUseHistory("Por que o céu é azul?", [{type:"user"
     "continuação conversacional não deve virar consulta RAG");
   assert.equal(BACHQwen3.shouldRetrieveKnowledge("E como está?"),false,
     "continuação casual não deve iniciar busca de conhecimento");
+  const styleHeavyQuery = BACHQwen3.cleanKnowledgeQuery(
+    "Explique a relação entre cores, pigmentos e luz em português brasileiro, usando a base de conhecimento local quando houver evidência relevante."
+  );
+  assert.equal(styleHeavyQuery,"a relação entre cores, pigmentos e luz",
+    "instruções de estilo e uso da ferramenta não podem contaminar a consulta RAG");
+  assert.equal(BACHQwen3.buildKnowledgeQuery(
+    "Explique a relação entre cores, pigmentos e luz em português brasileiro, usando a base de conhecimento local quando houver evidência relevante."
+  ),styleHeavyQuery);
   assert.equal(BACHQwen3.isFactualFollowup("E como está?"),false);
   assert.equal(BACHQwen3.isFactualFollowup("E o preço?"),true);
   assert.equal(BACHQwen3.isFactualFollowup("E a população?"),true);
@@ -177,6 +185,20 @@ assert.equal(BACHQwen3.shouldUseHistory("Por que o céu é azul?", [{type:"user"
   const knowledgePayload = JSON.parse(knowledgeCall.options.body);
   assert.ok(knowledgePayload.messages.some(m => m.content.includes("TRECHOS RECUPERADOS DA BASE LOCAL BACH") && m.content.includes("fotossíntese")));
   assert.match(withKnowledge.text,/biologia\/fotossintese\.md/);
+
+  const strictEvidence = BACHQwen3.formatKnowledge([
+    {score:0.91,lexicalScore:0.42,text:"O Tratado das Cores explica a relação entre cores e luz.",source:{title:"Tratado das Cores",path:"tratado-das-cores.txt"}},
+    {score:0.94,lexicalScore:0.31,text:"Ubirajara narra a jornada de um guerreiro e sua tribo.",source:{title:"Ubirajara: Lenda Tupi",path:"ubirajara-alencar.txt"}},
+    {score:0.99,lexicalScore:0,text:"Um trecho semanticamente próximo, mas sem termo da consulta.",source:{title:"Trecho sem correspondência",path:"sem-correspondencia.txt"}}
+  ],"Explique a relação entre cores e luz.");
+  assert.equal(strictEvidence.sources.length,1,"somente trecho com correspondência lexical direta pode ser evidência");
+  assert.equal(strictEvidence.sources[0].title,"Tratado das Cores");
+  assert.ok(strictEvidence.sources[0].lexicalScore>0);
+  const lightEvidence = BACHQwen3.formatKnowledge([
+    {score:0.91,lexicalScore:0.42,text:"O Tratado das Cores explica como a luz modifica as cores observadas.",source:{title:"Tratado das Cores",path:"tratado-das-cores.txt"}}
+  ],"Explique a relação entre cores, pigmentos e luz.");
+  assert.equal(lightEvidence.sources.length,1,"o termo substantivo curto 'luz' deve contar para a relevância lexical");
+  assert.deepEqual(lightEvidence.sources[0].matchedTerms,["cores","luz"]);
 
   const autoRag = await BACHQwen3.respond("Explique a fotossíntese das plantas.", {
     knowledgeIndexUrl: "https://bach.test/rag/index.json",

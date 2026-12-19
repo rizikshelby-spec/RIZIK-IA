@@ -2,8 +2,11 @@
  * Hashing FNV-1a de palavras e n-gramas de caracteres; sem API/modelo externo.
  * Vetores lexicais não são embeddings neurais e não compreendem sinônimos arbitrários.
  */
-const STOP = new Set(["a","o","as","os","um","uma","de","do","da","dos","das","e","ou","em","no","na","nos","nas","por","para","com","que","como","qual","quais","é","ser","ao","à","se","sua","seu","mais","menos","sobre"]);
+const STOP = new Set(["a","o","as","os","um","uma","de","do","da","dos","das","e","ou","em","no","na","nos","nas","por","para","com","que","como","qual","quais","é","ser","ao","à","se","sua","seu","mais","menos","sobre","entre","também","tambem","relação","relacao","brasileiro","português","portugues","local","base","conhecimento","evidência","evidencia","relevante","usando"]);
 function tokens(value){return String(value||"").normalize("NFKC").toLocaleLowerCase("pt-BR").match(/[\p{L}\p{N}_]+/gu)?.filter(t=>t.length>1&&!STOP.has(t))||[];}
+function normalizeTerm(value){
+ return String(value||"").normalize("NFD").replace(/\p{M}/gu,"").toLocaleLowerCase("pt-BR");
+}
 function hashFeature(value){
  let h=2166136261;
  for(const byte of new TextEncoder().encode(value)){h^=byte;h=Math.imul(h,16777619)>>>0;}
@@ -97,7 +100,7 @@ function getSearchCache(data){
  let cached=retrievalCache.get(data);if(cached)return cached;
  const postings=new Map();
  const docs=data.documents.map((doc,index)=>{
-  const freq=new Map();for(const term of doc.terms||[])freq.set(term,(freq.get(term)||0)+1);
+  const freq=new Map();for(const rawTerm of doc.terms||[]){const term=normalizeTerm(rawTerm);freq.set(term,(freq.get(term)||0)+1);}
   for(const [term,tf] of freq){let list=postings.get(term);if(!list){list=[];postings.set(term,list);}list.push({index,tf});}
   return {doc,vector:doc.vector||{},neural:doc.neural_vector||[]};
  });
@@ -105,8 +108,8 @@ function getSearchCache(data){
 }
 function searchIndex(data,query,options={}){
  const terms=tokens(query);if(!terms.length)return [];
- const unique=[...new Set(terms)],{docs,postings}=getSearchCache(data);
- const df=data.document_frequency||{},N=docs.length,k1=Number(data.k1)||1.5,b=Number(data.b)||0.75,avg=Number(data.average_length)||1;
+ const unique=[...new Set(terms.map(normalizeTerm).filter(Boolean))],{docs,postings}=getSearchCache(data);
+ const df=Object.fromEntries(Object.entries(data.document_frequency||{}).map(([term,count])=>[normalizeTerm(term),Number(count)||0])),N=docs.length,k1=Number(data.k1)||1.5,b=Number(data.b)||0.75,avg=Number(data.average_length)||1;
  const bm25Scores=new Map();
  for(const term of unique){
   const list=postings.get(term);if(!list)continue;
@@ -122,7 +125,15 @@ function searchIndex(data,query,options={}){
  const results=[];let maxBM25=0;
  for(const value of bm25Scores.values())if(value>maxBM25)maxBM25=value;
  for(let index=0;index<docs.length;index++){
-  const entry=docs[index];let cosine=0;
+  const entry=docs[index];
+  const documentTerms=new Set((entry.doc.terms||tokens(entry.doc.text)).map(normalizeTerm));
+  const matchedTerms=unique.filter(term=>documentTerms.has(term));
+  const requiredMatches=unique.length>1?2:1;
+  // Não anexar fontes só por uma semelhança vetorial fraca: o trecho precisa
+  // mencionar termos distintivos do próprio assunto pesquisado.
+  if(matchedTerms.length<requiredMatches)continue;
+  const exactMatchRatio=matchedTerms.length/Math.max(1,unique.length);
+  let cosine=0;
   if(qVector)for(const [key,value] of qVector)cosine+=value*(Number(entry.vector[key])||0);
   let neural=0;
   if(nVector&&Array.isArray(entry.neural)){
@@ -130,15 +141,16 @@ function searchIndex(data,query,options={}){
    for(let i=0;i<Math.min(nVector.length,entry.neural.length);i++)neural+=nVector[i]*((Number(entry.neural[i])||0)/scale);
   }
   const bm25=bm25Scores.get(index)||0;
-  if(bm25>0||cosine>0||neural>0)results.push({bm25,cosine,neural,doc:entry.doc});
+  if(bm25>0||cosine>0||neural>0)results.push({bm25,cosine,neural,doc:entry.doc,matchedTerms,exactMatchRatio});
  }
  const score=x=>(data.schema_version===3||data.schema_version===4)?0.50*x.neural+0.25*x.cosine+0.25*(maxBM25?x.bm25/maxBM25:0):data.schema_version===2?0.58*x.cosine+0.42*(maxBM25?x.bm25/maxBM25:0):x.bm25;
  results.sort((a,b)=>score(b)-score(a));
  return results.slice(0,Math.max(1,Math.min(10,Number(options.limit)||5))).map(x=>({
   score:Number(score(x).toFixed(5)),lexicalScore:Number(x.bm25.toFixed(5)),vectorScore:Number(x.cosine.toFixed(5)),neuralScore:Number(x.neural.toFixed(5)),
+  exactMatchCount:x.matchedTerms.length,exactMatchRatio:Number(x.exactMatchRatio.toFixed(4)),matchedTerms:x.matchedTerms,
   text:x.doc.text,source:{id:x.doc.source_id,title:x.doc.source_title,author:x.doc.source_author,license:x.doc.source_license,url:x.doc.source_url||"",licenseUrl:x.doc.source_license_url||"",path:x.doc.path,chunk:x.doc.chunk}
  }));
 }
 async function search(query,options={}){const data=await load(options);return searchIndex(data,query,options);}
 function clearCache(){indexPromise=null;}
-export const BACHKnowledge={load,search,searchIndex,clearCache,vectorFeatures,queryVector,neuralQueryVector};
+export const BACHKnowledge={load,search,searchIndex,clearCache,vectorFeatures,queryVector,neuralQueryVector,normalizeTerm};

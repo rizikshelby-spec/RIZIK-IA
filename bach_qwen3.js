@@ -2,7 +2,7 @@
  * O gateway é hospedado pelo projeto HARUNEXA; nenhuma API comercial é usada.
  * Se estiver indisponível, o fluxo continua para BACHGPT aprovado e fallback local.
  */
-import { BACHKnowledge } from "./rag.js?v=7";
+import { BACHKnowledge } from "./rag.js?v=8";
 
 const DEFAULT_BASE = "https://harunexa-qwen3-rizik.onrender.com";
 const LIVE_ORIGIN = "https://rizikshelby-spec.github.io";
@@ -52,12 +52,27 @@ function shouldRetrieveKnowledge(question){
 function cleanSourceUrl(value){
   try{const url=new URL(String(value||""));return /^https?:$/.test(url.protocol)?url.href.slice(0,500):"";}catch{return "";}
 }
-function formatKnowledge(hits){
+function relevanceTerms(question){
+  const ignored=new Set(["a","o","as","os","um","uma","uns","umas","de","do","da","dos","das","e","ou","em","no","na","nos","nas","por","para","com","sem","que","ser","ter","ao","aos","à","às","sua","seu","mais","menos","isto","isso","essa","esse","este","esta","aquele","aquela","explique","explica","explicar","quero","saber","sobre","relacao","entre","acordo","usando","base","local","quando","houver","evidencia","relevante","brasileiro","portugues","palavras","simples","exemplo","cotidiano","qual","quais","como","porque","pela","pelas","pelo","pelos"]);
+  return new Set(compact(question,1000).toLowerCase().normalize("NFD")
+    .replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim()
+    .split(/\s+/).filter(term=>term.length>=3&&!ignored.has(term)));
+}
+function formatKnowledge(hits,question=""){
+  const terms=relevanceTerms(question);
   const sources=[];
   const passages=[];
-  for(const hit of (Array.isArray(hits)?hits:[]).slice(0,3)){
+  for(const hit of (Array.isArray(hits)?hits:[])){
     const text=compact(hit?.text,650);
     if(!text||Number(hit?.score)<0.08)continue;
+    let matchedTerms=[];
+    if(terms.size){
+      const words=new Set(text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").split(/\s+/));
+      matchedTerms=[...terms].filter(term=>words.has(term));
+      const requiredMatches=terms.size>1?2:1;
+      const lexicalScore=Number(hit?.lexicalScore)||0;
+      if(matchedTerms.length<requiredMatches||lexicalScore<=0)continue;
+    }
     const source=hit?.source||{},id="K"+(passages.length+1);
     const item={
       id,
@@ -69,7 +84,8 @@ function formatKnowledge(hits){
       text
     };
     passages.push(item);
-    sources.push({id:item.id,title:item.title,author:item.author,license:item.license,path:item.path,url:item.url,score:Number(hit.score)||0});
+    sources.push({id:item.id,title:item.title,author:item.author,license:item.license,path:item.path,url:item.url,score:Number(hit.score)||0,lexicalScore:Number(hit.lexicalScore)||0,exactMatchCount:Number(hit.exactMatchCount)||matchedTerms.length,exactMatchRatio:Number(hit.exactMatchRatio)||matchedTerms.length/Math.max(1,terms.size),matchedTerms:Array.isArray(hit.matchedTerms)&&hit.matchedTerms.length?hit.matchedTerms:matchedTerms});
+    if(passages.length>=3)break;
   }
   const context=passages.map(item=>
     "["+item.id+"] "+item.text+
@@ -85,14 +101,27 @@ function isFactualFollowup(question){
   const q=compact(question,220).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
   return /^(?:e\s+(?:o preco|o valor|a populacao|a area|os dados|a data|o consumo|a autonomia|a regiao|o tamanho|a distancia|a localizacao|a fonte|as fontes|as regras|os requisitos|o resultado|a capacidade|a versao)|quanto\b|quantos\b|quantas\b|qual\b|quais\b|onde\b|quando\b|isso\s+(?:e\s+)?(?:normal|verdade|seguro|perigoso)|isso\s+(?:funciona|serve|custa|vale)|por que\s+isso|porque\s+disso)\b/.test(q);
 }
+function cleanKnowledgeQuery(value){
+  const raw=compact(value,1000);
+  const query=raw
+    .replace(/^(?:por favor\s+)?(?:me explique|explique(?:-me)?|me explica|explica|fale sobre|fala sobre|me fala sobre|me diga|diga|quero saber|quero entender|pesquise(?: na internet)?|pesquisar|procure|busque|sobre)\s+/i,"")
+    .replace(/\s*(?:[,;]\s*)?(?:em português(?: brasileiro)?|em pt[- ]?br|com palavras simples|em linguagem simples|de forma simples|em uma frase(?: curta)?|em poucas palavras|com um exemplo cotidiano)\b[\s\S]*$/i,"")
+    .replace(/\s*(?:[,;]\s*)?(?:usando|utilizando|com base na|com apoio da|consultando)\s+(?:a\s+)?(?:base de conhecimento(?: local)?|biblioteca(?: local)?|RAG|internet|web)\b[\s\S]*$/i,"")
+    .replace(/\s*(?:[,;]\s*)?(?:apresente|inclua|cite|liste|mostre|traga|indique)\s+(?:(?:os|as|a|o)\s+)?(?:links?|fontes?|referências?|citações?)\b[\s\S]*$/i,"")
+    .replace(/\s*(?:[,;]\s*)?se\s+não\s+(?:conseguir|consegue|for\s+possível|encontrar|acessar|houver)\b[\s\S]*$/i,"")
+    .replace(/^[\s,;:.-]+|[\s,;:?.!]+$/g,"")
+    .trim();
+  return query||raw;
+}
 function buildKnowledgeQuery(question,history=[]){
   const current=compact(question,700);
-  if(!shouldUseHistory(current,history)||!isFactualFollowup(current))return current;
+  if(!shouldUseHistory(current,history)||!isFactualFollowup(current))return shouldRetrieveKnowledge(current)?cleanKnowledgeQuery(current):current;
   const previous=[...(Array.isArray(history)?history:[])].reverse()
     .find(item=>item?.type==="user"&&compact(item.text,700).toLowerCase()!==current.toLowerCase());
-  return previous?.text
+  const expanded=previous?.text
     ?compact("Qual informação factual é solicitada sobre "+String(previous.text)+"? "+current,1000)
     :current;
+  return cleanKnowledgeQuery(expanded);
 }
 function withTimeout(promise,timeoutMs,fallback){
   const ms=Math.max(1,Math.min(240000,Number(timeoutMs)||12000));
@@ -105,14 +134,15 @@ function withTimeout(promise,timeoutMs,fallback){
 async function retrieveKnowledge(question,options={}){
   if(Array.isArray(options.knowledgeHits))return formatKnowledge(options.knowledgeHits);
   if(options.knowledgeSearch===false)return {context:"",sources:[]};
-  const query=buildKnowledgeQuery(question,options.history||[]);
-  if(!shouldRetrieveKnowledge(query))return {context:"",sources:[]};
+  const rawQuestion=compact(question,700);
+  const query=buildKnowledgeQuery(rawQuestion,options.history||[]);
+  if(!shouldRetrieveKnowledge(rawQuestion)&&!shouldRetrieveKnowledge(query))return {context:"",sources:[]};
   try{
     const hits=await BACHKnowledge.search(query,{
       indexUrl:options.knowledgeIndexUrl||"./rag/index.json.gz?v=2",
-      limit:3
+      limit:8
     });
-    return formatKnowledge(hits);
+    return formatKnowledge(hits,query);
   }catch(error){
     console.info("Biblioteca local indisponível nesta consulta; a conversa seguirá sem RAG:",error?.message||error);
     return {context:"",sources:[]};
@@ -242,4 +272,4 @@ async function respond(question, options = {}) {
   }
   return null;
 }
-export const BACHQwen3 = { respond, waitUntilReady, makeMessages, shouldRetrieveKnowledge, shouldUseHistory, buildKnowledgeQuery, isFactualFollowup, formatKnowledge, withTimeout };
+export const BACHQwen3 = { respond, waitUntilReady, makeMessages, shouldRetrieveKnowledge, shouldUseHistory, buildKnowledgeQuery, isFactualFollowup, cleanKnowledgeQuery, formatKnowledge, withTimeout };
