@@ -119,6 +119,7 @@ assert.ok(reasoningPrompt[0].content.includes("RACIOCÍNIO:"),
   "casos marcados como raciocínio devem receber o protocolo estruturado");
 
 const requests = [];
+let gateway502ProbeCount=0;
 let budgetProbeCount=0;
 let passwordBaselineCount=0;
 const fetchMock = async (url, init = {}) => {
@@ -131,6 +132,12 @@ const fetchMock = async (url, init = {}) => {
   const body = JSON.parse(init.body);
   const prompt = body.messages.at(-1).content;
   requests.push({ url, headers: init.headers, body, prompt });
+  if(prompt.includes("resposta curta")&&gateway502ProbeCount===0){
+    gateway502ProbeCount++;
+    return new Response(JSON.stringify({error:"bad_gateway"}),{
+      status:502,headers:{"Content-Type":"application/json"}
+    });
+  }
   let answer = "Resposta curta e direta.";
   let finishReason = "stop";
   if (prompt.includes("capacidade de bateria")) {
@@ -174,25 +181,28 @@ const report = await runQwen3Baseline({
   outputPath: null,
   now: () => "2026-12-19T00:00:00.000Z"
 });
-assert.equal(requests.length, 8, "as revisões de truncamento e causalidade devem gerar novas chamadas ao Qwen");
+assert.equal(requests.length, 9, "a recuperação de 502 e as duas revisões de raciocínio devem gerar chamadas adicionais");
+assert.equal(gateway502ProbeCount,1);
 assert.equal(requests[0].headers.Origin, "https://bach.test");
 assert.ok(requests[0].headers["X-Request-ID"].startsWith("bach-base-"));
-assert.equal(requests[0].body.max_tokens, 112);
-assert.equal(requests[0].body.chat_template_kwargs.enable_thinking, false);
-for(const index of [2,3,4,5,6,7])assert.equal(requests[index].body.max_tokens,128,
+assert.equal(requests[0].headers["X-Request-ID"],requests[1].headers["X-Request-ID"],
+  "um 502 transitório deve repetir o mesmo payload com o mesmo ID idempotente");
+assert.equal(requests[1].body.max_tokens,112);
+assert.equal(requests[1].body.chat_template_kwargs.enable_thinking,false);
+for(const index of [3,4,5,6,7,8])assert.equal(requests[index].body.max_tokens,128,
   "código e raciocínio estruturado devem usar o limite máximo permitido pelo gateway");
-assert.equal(requests[4].body.temperature,0.35);
-assert.equal(requests[5].body.temperature,0.25,
+assert.equal(requests[5].body.temperature,0.35);
+assert.equal(requests[6].body.temperature,0.25,
   "a tentativa de recuperação após truncamento deve usar geração focada");
-assert.equal(requests[6].body.temperature,0.35);
-assert.equal(requests[7].body.temperature,0.25,
+assert.equal(requests[7].body.temperature,0.35);
+assert.equal(requests[8].body.temperature,0.25,
   "a tentativa de correção causal deve usar geração focada");
-assert.notEqual(requests[4].headers["X-Request-ID"],requests[5].headers["X-Request-ID"],
+assert.notEqual(requests[5].headers["X-Request-ID"],requests[6].headers["X-Request-ID"],
   "repetir após truncamento deve usar um novo ID de idempotência");
-assert.notEqual(requests[6].headers["X-Request-ID"],requests[7].headers["X-Request-ID"],
+assert.notEqual(requests[7].headers["X-Request-ID"],requests[8].headers["X-Request-ID"],
   "repetir após erro causal deve usar um novo ID de idempotência");
-assert.ok(requests[5].body.messages[0].content.includes("CORREÇÃO:"));
-assert.ok(requests[7].body.messages[0].content.includes("CORREÇÃO:"));
+assert.ok(requests[6].body.messages[0].content.includes("CORREÇÃO:"));
+assert.ok(requests[8].body.messages[0].content.includes("CORREÇÃO:"));
 assert.equal(report.cases_total, 8);
 assert.equal(report.cases_answered, 6,
   "os dois códigos inválidos/truncados não podem ser contados como respostas completas");
@@ -231,11 +241,11 @@ assert.match(reasoning.answer,/Portanto, ainda tem R\$ 45\./,
 assert.equal(reasoning.truncated,false);
 assert.equal(reasoning.finish_reason,"stop");
 assert.equal(reasoning.objective_pass,true);
-assert.equal(reasoning.request_id,requests[5].headers["X-Request-ID"]);
+assert.equal(reasoning.request_id,requests[6].headers["X-Request-ID"]);
 const password=report.results.find(item=>item.id==="reasoning-password-model-only");
 assert.equal(password.model_only,true);
 assert.match(password.answer,/as outras contas continuam protegidas/);
 assert.equal(password.causal_validation.valid,true);
 assert.equal(password.objective_pass,true);
-assert.equal(password.request_id,requests[7].headers["X-Request-ID"]);
+assert.equal(password.request_id,requests[8].headers["X-Request-ID"]);
 console.log("Baseline BACH: raciocínio do Qwen, correção causal, recuperação de truncamento, grounding e contratos de código validados.");
