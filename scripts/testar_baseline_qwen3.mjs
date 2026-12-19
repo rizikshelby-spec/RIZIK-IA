@@ -74,6 +74,12 @@ const cases = [
     category: "programacao",
     prompt: "Escreva uma função JavaScript chamada somarPares que receba um array, some somente os números pares e devolva zero para entrada que não seja array. Não altere o array original.",
     required_terms: ["function", "somarPares", "Array.isArray", "reduce"]
+  },
+  {
+    id: "programming-required-methods",
+    category: "programacao",
+    prompt: "TESTE_CONTRATO_REDUCE: Escreva uma função JavaScript chamada somarPares. Use Array.isArray para validar a entrada e reduce para somar somente os números pares.",
+    required_terms: ["function", "somarPares", "Array.isArray", "reduce"]
   }
 ];
 const benchmark = { title: "Regressão do executor BACH com ferramentas", cases };
@@ -82,6 +88,7 @@ assert.equal(resolveBaselineTool(cases[2]).tool, "business-day-calendar");
 assert.equal(resolveBaselineTool(cases[0]), null);
 assert.equal(resolveBaselineTool(cases[3]), null);
 assert.equal(resolveBaselineTool(cases[4]), null);
+assert.equal(resolveBaselineTool(cases[5]), null);
 
 const requests = [];
 const fetchMock = async (url, init = {}) => {
@@ -99,7 +106,9 @@ const fetchMock = async (url, init = {}) => {
   if (prompt.includes("capacidade de bateria")) {
     answer = "A capacidade da bateria é 5,000 mAh.";
   }
-  if (prompt.includes("somarPares")) {
+  if (prompt.includes("TESTE_CONTRATO_REDUCE")) {
+    answer = "function somarPares(arr) { if (!Array.isArray(arr)) return 0; let total = 0; for (const n of arr) if (n % 2 === 0) total += n; return total; }";
+  } else if (prompt.includes("somarPares")) {
     answer = "function somarPares(arr) { return arr.filter(n => n % 2 === 0).reduce((s, n) => s + n, 0);";
     finishReason = "length";
   }
@@ -120,15 +129,16 @@ const report = await runQwen3Baseline({
   outputPath: null,
   now: () => "2026-12-19T00:00:00.000Z"
 });
-assert.equal(requests.length, 3, "aritmética e calendário devem resolver localmente sem chamar o Qwen");
+assert.equal(requests.length, 4, "aritmética e calendário devem resolver localmente sem chamar o Qwen");
 assert.equal(requests[0].headers.Origin, "https://bach.test");
 assert.ok(requests[0].headers["X-Request-ID"].startsWith("bach-base-"));
 assert.equal(requests[0].body.max_tokens, 112);
 assert.equal(requests[0].body.chat_template_kwargs.enable_thinking, false);
 assert.equal(requests[2].body.max_tokens, 128, "código deve usar o limite máximo permitido pelo gateway");
-assert.equal(report.cases_total, 5);
-assert.equal(report.cases_answered, 4, "código truncado não pode ser contabilizado como resposta completa");
-assert.equal(report.objective_pass_rate, 0.8);
+assert.equal(requests[3].body.max_tokens, 128, "o contrato explícito de código também deve usar o limite máximo");
+assert.equal(report.cases_total, 6);
+assert.equal(report.cases_answered, 4, "código truncado ou fora do contrato não pode ser contado como resposta completa");
+assert.equal(report.objective_pass_rate, 0.6667);
 assert.equal(report.model_runtime.model_id, "Qwen3-0.6B-Q4_K_M");
 assert.equal(report.results.find(item => item.id === "math-multiply-add").local_tool, "deterministic-calculator");
 assert.match(report.results.find(item => item.id === "math-multiply-add").answer, /426/);
@@ -140,4 +150,9 @@ assert.equal(grounded.evidence_validation.valid, true);
 const code = report.results.find(item => item.id === "programming-even-sum");
 assert.equal(code.truncated, true);
 assert.equal(code.answer, "", "não exibir uma implementação interrompida");
-console.log("Baseline BACH: histórico, ferramentas locais, evidências numéricas, citações e saída de código validados.");
+const invalidContract = report.results.find(item => item.id === "programming-required-methods");
+assert.equal(invalidContract.truncated, false);
+assert.equal(invalidContract.code_contract_failed, true);
+assert.deepEqual(invalidContract.code_contract_validation.violations, ["reduce"]);
+assert.equal(invalidContract.answer, "", "não exibir código completo que ignore o método exigido");
+console.log("Baseline BACH: memória, ferramentas locais, grounding, truncamento e contratos de código validados.");
