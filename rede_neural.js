@@ -137,8 +137,10 @@ function treinarLote(amostras = BASE_TREINO, epocas = 30, lr = 0.08) {
 
 function salvarLocal() {
   try {
+    const storage=globalThis.localStorage;
+    if(!storage||typeof storage.setItem!=="function")return false;
     const round = arr => Array.from(arr, v => Math.round(v * 10000) / 10000);
-    localStorage.setItem(K_NEURAL, JSON.stringify({
+    storage.setItem(K_NEURAL, JSON.stringify({
       v: 3,
       epochs: net.epochs,
       acc: net.acc,
@@ -151,9 +153,9 @@ function salvarLocal() {
       W2: round(net.W2),
       b2: round(net.b2)
     }));
-  } catch (e) { console.warn("Neural save:", e); }
+    return true;
+  } catch (e) { console.warn("Neural save:", e); return false; }
 }
-
 function vetorValido(arr, tamanho) {
   if (!Array.isArray(arr) || arr.length !== tamanho) return false;
   for (let i = 0; i < arr.length; i++) {
@@ -243,14 +245,21 @@ function reinforce(texto, intencao) {
   const idx = INTENCOES.indexOf(intencao);
   const txt = String(texto || "").trim();
   if (idx < 0 || !txt || ehEntradaSensivel(txt)) return false;
+  const previous={
+    W1:net.W1.slice(),b1:net.b1.slice(),W2:net.W2.slice(),b2:net.b2.slice(),
+    extraSamples:(net.extraSamples||[]).map(item=>[...item])
+  };
   net.extraSamples = (net.extraSamples || []).filter(s => norm(s[0]) !== norm(txt));
   net.extraSamples.push([txt.slice(0, 140), intencao]);
   net.extraSamples = net.extraSamples.slice(-120);
   for (let i = 0; i < 10; i++) trainSample(txt, idx, 0.07);
-  salvarLocal();
+  if(!salvarLocal()){
+    net.W1=previous.W1;net.b1=previous.b1;net.W2=previous.W2;net.b2=previous.b2;
+    net.extraSamples=previous.extraSamples;
+    return false;
+  }
   return true;
 }
-
 function sugerirAprendizado(texto,intencao){
  return filaAprendizado.propose(texto,intencao,INTENCOES);
 }
