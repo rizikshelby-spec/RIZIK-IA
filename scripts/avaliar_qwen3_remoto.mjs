@@ -25,7 +25,7 @@ export function buildBaselineMessages(test) {
   return BACHQwen3.makeMessages(test.prompt, {
     history: Array.isArray(test.history) ? test.history : [],
     knowledgeContext: evidenceContext(test.evidence),
-    reasoningMode: test.requires_reasoning === true,
+    reasoningMode: test.requires_reasoning === true ? true : undefined,
     reasoningPlan: test.reasoning_plan || null
   });
 }
@@ -71,7 +71,7 @@ function retryDelay(response, fallbackMs) {
 
 async function inferOne(fetchImpl, baseUrl, origin, test, messages, options, requestId) {
   const structuredReasoning=BACHQwen3.shouldUseStructuredReasoning(test.prompt,{
-    reasoningMode:test.requires_reasoning===true,
+    reasoningMode:test.requires_reasoning===true?true:undefined,
     reasoningPlan:test.reasoning_plan||null
   });
   const codeRequest=BACHQwen3.isCodeGenerationRequest(test.prompt);
