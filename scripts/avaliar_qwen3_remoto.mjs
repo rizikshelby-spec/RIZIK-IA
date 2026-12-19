@@ -230,9 +230,15 @@ export async function runQwen3Baseline({
   });
   const modelOnlyCases=benchmark.cases.filter(item=>item.model_only===true).length;
   const modelGeneratedCases=responses.filter(item=>!item.local_tool).length;
+  const modelOnlyResults=scored.results.filter(item=>item.model_only);
+  const modelOnlyPassed=modelOnlyResults.filter(item=>item.objective_pass).length;
   const report = {
     ...scored,
     model_only_cases: modelOnlyCases,
+    model_only_cases_passed: modelOnlyPassed,
+    model_only_objective_pass_rate: modelOnlyResults.length
+      ?Number((modelOnlyPassed/modelOnlyResults.length).toFixed(4))
+      :null,
     model_generated_cases: modelGeneratedCases,
     local_tool_cases: responses.filter(item=>item.local_tool).length,
     structured_reasoning_cases: responses.filter(item=>item.structured_reasoning).length,
@@ -269,6 +275,8 @@ export async function runQwen3Baseline({
     local_tool_cases: responses.filter(item=>item.local_tool).length,
     model_generated_cases: responses.filter(item=>!item.local_tool).length,
     model_only_cases: benchmark.cases.filter(item=>item.model_only===true).length,
+    model_only_cases_passed: report.model_only_cases_passed,
+    model_only_objective_pass_rate: report.model_only_objective_pass_rate,
     structured_reasoning_cases: responses.filter(item=>item.structured_reasoning).length,
     truncated_code_cases: responses.filter(item=>item.truncated).length,
     code_contract_failures: responses.filter(item=>item.code_contract_failed).length,
