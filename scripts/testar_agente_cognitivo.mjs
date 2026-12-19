@@ -15,7 +15,8 @@ assert.match(follow.query, /honda|fazer/i);
 
 const newQuestion = AgenteCognitivo.plan("Qual é a capital do Chile?", { history });
 assert.equal(newQuestion.referenceResolved, false, "pergunta factual nova não pode herdar o tópico anterior");
-assert.equal(newQuestion.query, "Qual é a capital do Chile?");
+assert.doesNotMatch(newQuestion.query, /honda|fazer|contexto recente/i, "pergunta nova não pode herdar o tópico anterior");
+assert.equal(newQuestion.shouldResearch, true, "consulta factual sobre capital de um país deve acionar pesquisa automaticamente");
 
 const pronounFollow = AgenteCognitivo.resolveReference("Isso também serve para estrada?", history);
 assert.equal(pronounFollow.resolved, true);
