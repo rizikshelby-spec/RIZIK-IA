@@ -32,3 +32,14 @@ A pontuação automática é diagnóstica. A qualidade de raciocínio, matemáti
 - A imagem base ghcr.io/ggml-org/llama.cpp:server usa uma tag, não um digest. O digest exato da imagem atualmente implantada não foi exposto pelos metadados disponíveis.
 - O serviço está em Render remoto e depende de internet; o modelo não está rodando localmente no iPhone.
 - Nenhum peso foi modificado e nenhum fine-tuning foi iniciado.
+
+
+## Baseline v2 do comportamento BACH (19/12/2026)
+
+- Relatório: `avaliacao/baselines/qwen3-remote-2026-12-19-v2.json`.
+- A avaliação integrada BACH + Qwen3 respondeu 9/9 casos e passou em 5/9 (55,56%), ante 3/9 (33,33%) no v1.
+- Cobertura dos termos exigidos: 58,82% (v1: 52,94%).
+- Uma fonte RAG foi validada corretamente, com citação `[K1]`; 3 casos foram resolvidos por ferramentas locais (calendário e calculadora); nenhum código foi marcado como truncado.
+- Pendências visíveis: recuperar fatos do histórico longo e prazo combinado, cumprir integralmente o contrato da função de código, e melhorar a naturalidade da resposta em português.
+- Média das respostas geradas pelo Qwen: 37,5 segundos; as ferramentas locais não consumiram inferência do modelo.
+- Sem revisão humana nesta rodada. A taxa automática é diagnóstica e não promove o modelo.
