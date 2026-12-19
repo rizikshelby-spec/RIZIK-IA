@@ -32,6 +32,7 @@ jobs:
           node scripts/testar_aprendizado.mjs
           node scripts/testar_rede_neural.mjs
           node scripts/testar_pesquisa.mjs
+          node scripts/testar_sintese_evidencias.mjs
           node scripts/testar_cognicao.mjs
           node scripts/testar_agente_cognitivo.mjs
           node scripts/testar_sabedoria_universal.mjs
@@ -39,6 +40,11 @@ jobs:
           node scripts/testar_percepcao_bridge.mjs
           node scripts/testar_resposta_contextual_simples.mjs
           node scripts/testar_memoria_contextual.mjs
+          node --input-type=module --check < sintese_evidencias.js
+          node --input-type=module --check < saber.js
+          node --input-type=module --check < agente_cognitivo.js
+          node --input-type=module --check < cerebro_avancado.js
+          node --input-type=module --check < bach_cognition.js
           node --input-type=module --check < bach_percepcao.js
           node --input-type=module --check < bach_percepcao_worker.js
 
