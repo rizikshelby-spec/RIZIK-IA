@@ -114,6 +114,17 @@ class Tests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"respostas sintéticas/geradas por modelo"):
                 read_manifest(manifest)
 
+    def test_portuguese_synthetic_response_origin_is_rejected(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            source=src()
+            source["assistant_response_origin"]="respostas sintéticas"
+            manifest=root/"fontes.json"
+            manifest.write_text(json.dumps({"schema_version":1,"sources":[source]}),encoding="utf-8")
+            from validar_corpus import read_manifest
+            with self.assertRaisesRegex(ValueError,"respostas sintéticas/geradas por modelo"):
+                read_manifest(manifest)
+
     def test_synthetic_response_origin_description_blocks_audit_and_training(self):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td);data=root/"conversas.jsonl";manifest=root/"fontes.json"
