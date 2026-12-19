@@ -4,23 +4,29 @@
  */
 const KEY="bach_episodic_memory_v1",MAX=120;
 const SECRET=/\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{12,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z\-_]{20,}\b/i;
-const SENSITIVE=/\b(saude|doenca|medicamento|remedio|diagnostico|sintoma|gravidez|sexual|senha|password|cartao|cpf|rg|endereco|religiao|partido|eleicao|orientacao sexual)\b/i;
+const SENSITIVE=/\b(saude|doenca|medicamento|remedio|diagnostico|sintoma|gravidez|sexual|senha|password|cartao|cpf|rg|endereco|religiao|partido|eleicao|orientacao sexual|authorization|api[_ -]?key|secret|token)\b/i;\nconst EMAIL=/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/i;\nconst CPF=/\\b\\d{3}\\.?\\d{3}\\.?\\d{3}-?\\d{2}\\b/;\nconst PHONE=/\\b(?:\\+?55\\s*)?(?:\\(?\\d{2}\\)?\\s*)?9?\\d{4}[- ]?\\d{4}\\b/;
 const IMPORTANT=/\b(projeto|decidimos|decisao|decisoes|plano|planejamento|objetivo|meta|proxima etapa|proximo passo|continuar|construir|implementar|corrigir|bug|erro|configuracao|preferencia|nao quero|quero manter|vamos usar|ficou definido|prioridade|roadmap|versao)\b/i;
 const clean=(v,n=220)=>String(v??"").replace(/[\u0000-\u001F\u007F]/g," ").replace(/\s+/g," ").trim().slice(0,n);
 const norm=s=>clean(s,500).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
-const safe=(v,n=220)=>{const s=clean(v,n);return s&&!SECRET.test(s)&&!SENSITIVE.test(norm(s))?s:"";};
+const safe=(v,n=220)=>{const s=clean(v,n),normalized=norm(s);return s&&!SECRET.test(s)&&!SENSITIVE.test(normalized)&&!EMAIL.test(s)&&!CPF.test(s)&&!PHONE.test(s)?s:"";};
 function read(storage){try{const v=JSON.parse(storage?.getItem(KEY)||"[]");return Array.isArray(v)?v.filter(x=>x&&typeof x.id==="string"&&typeof x.summary==="string").slice(-MAX):[];}catch{return [];}}
 function write(storage,items){try{storage?.setItem(KEY,JSON.stringify(items.slice(-MAX)));}catch{}}
 function getStorage(options){if(options.storage)return options.storage;try{return globalThis.localStorage;}catch{return null;}}
 function captureEpisodes(brain,options={}){
- const storage=getStorage(options);if(!storage||!brain||typeof brain.getSessionState!=="function")return 0;
- let thread=[];try{thread=brain.getSessionState()?.threadLog||[];}catch{return 0;}
+ const storage=getStorage(options);if(!storage)return 0;
+ let thread=[];
+ try{if(typeof brain?.getSessionState==="function")thread=brain.getSessionState()?.threadLog||[];}catch{}
+ const historical=Array.isArray(options.history)?options.history
+  .filter(message=>message&&message.type==="user")
+  .slice(-40)
+  .map(message=>({q:message.text,topic:"",at:Date.now()})):[];
+ const rows=[...thread.slice(-40),...historical];
  const items=read(storage),known=new Set(items.map(x=>x.id));let added=0;
- for(const row of thread.slice(-40)){
+ for(const row of rows){
   const topic=clean(row?.topic,90),question=clean(row?.q,180),summary=[topic,question].filter(Boolean).join(" — "),n=norm(summary);
-  if(summary.length<18||!IMPORTANT.test(n)||SECRET.test(summary)||SENSITIVE.test(n))continue;
+  if(summary.length<18||!IMPORTANT.test(n)||!safe(summary,260))continue;
   const id=n.slice(0,220);if(known.has(id))continue;
-  items.push({id,topic,summary,at:Number.isFinite(row.at)?row.at:Date.now(),kind:"episodic"});known.add(id);added++;
+  items.push({id,topic:safe(topic,90),summary:safe(summary,260),at:Number.isFinite(row.at)?row.at:Date.now(),kind:"episodic"});known.add(id);added++;
  }
  if(added)write(storage,items);return added;
 }
