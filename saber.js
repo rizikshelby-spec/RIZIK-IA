@@ -221,8 +221,16 @@ function lerTexto(text,meta={}) {
   const info=meta&&typeof meta==="object"?meta:{};
   const sourceLine=info.sourceUrl?"\n**Origem:** "+info.sourceUrl:"";
   const methodLine=info.method?"\n**Método de leitura:** "+info.method:"";
+  const displayDate=value=>{
+    const date=new Date(value);
+    return value&&Number.isFinite(date.getTime())
+      ?date.toLocaleString("pt-BR",{dateStyle:"medium",timeStyle:"short",timeZone:"UTC"})+" (UTC)"
+      :"";
+  };
+  const publicationLine=displayDate(info.publishedAt)?"\n**Publicação declarada pela fonte:** "+displayDate(info.publishedAt):"";
+  const updateLine=displayDate(info.updatedAt)?"\n**Atualização declarada pela fonte:** "+displayDate(info.updatedAt):"";
   const truncatedLine=info.truncated?"\n⚠️ O conteúdo foi limitado pelo leitor; esta análise cobre apenas o trecho extraído.":"";
-  if(isCode(sample))return analyzeCode(sample)+sourceLine+methodLine+truncatedLine;
+  if(isCode(sample))return analyzeCode(sample)+sourceLine+methodLine+publicationLine+updateLine+truncatedLine;
   const clean=sample.trim();
   const words=clean?clean.split(/\s+/).length:0;
   const resumo=summarize(clean,8);
@@ -239,7 +247,7 @@ function lerTexto(text,meta={}) {
     (info.title?"\n• **Título identificado:** "+info.title: "")+
     (info.method?"\n• **Leitor:** "+info.method:"")+
     (info.fetchedAt?"\n• **Leitura realizada em:** "+new Date(info.fetchedAt).toLocaleString("pt-BR"):"")+
-    sourceLine+truncatedLine;
+    publicationLine+updateLine+sourceLine+truncatedLine;
   if(headings.length)out+="\n\n**Seções identificadas:**\n• "+headings.join("\n• ");
   if(resumo.length)out+="\n\n**Pontos principais extraídos:**\n• "+resumo.join("\n• ");
   if(numerical.length)out+="\n\n**Números, datas e valores encontrados no texto:**\n"+numerical.map((s,i)=>(i+1)+". “"+s+"”").join("\n");
