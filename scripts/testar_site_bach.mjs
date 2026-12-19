@@ -36,6 +36,40 @@ try {
   await context.grantPermissions(["microphone"], { origin: new URL(SITE).origin });
   const page = await context.newPage();
 
+  // A prévia local não possui a origem CORS autorizada do site publicado.
+  // Nela, simulamos o gateway para testar o adaptador e o roteamento; no GitHub Pages
+  // a chamada permanece real e valida CORS + inferência do serviço Qwen3.
+  const previewOrigin = new URL(SITE).origin;
+  if (previewOrigin !== "https://rizikshelby-spec.github.io") {
+    await page.addInitScript(() => {
+      globalThis.BACH_QWEN3_CONFIG = {
+        ...(globalThis.BACH_QWEN3_CONFIG || {}),
+        apiBaseUrl: "https://harunexa-qwen3-rizik.onrender.com",
+        allowTestOrigin: true
+      };
+    });
+    await page.route("https://harunexa-qwen3-rizik.onrender.com/**", async route => {
+      const url = route.request().url();
+      if (url.endsWith("/health")) {
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({ ready: true, provider: "qwen3", generation_enabled: true })
+        });
+      }
+      if (url.endsWith("/v1/chat/completions")) {
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            choices: [{ message: { content: "Olá! Estou aqui para ajudar. Pode me dizer o que precisa." } }]
+          })
+        });
+      }
+      return route.continue();
+    });
+  }
+
   page.on("pageerror", error => pageErrors.push(error.message));
   page.on("console", message => {
     if (message.type() === "error") consoleErrors.push(message.text());
