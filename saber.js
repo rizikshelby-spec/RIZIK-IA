@@ -207,16 +207,34 @@ function analyzeCode(text) {
   return out + "\n\n💡 Agora você pode pedir: “explica”, “revisa o código”, “cadeia de códigos” ou “copiar código”.";
 }
 
-function lerTexto(text) {
-  const sample = String(text || "").slice(0, 400000);
-  if (sample.startsWith("🐙 **Repositório GitHub:")) return sample;
-  if (isCode(sample)) return analyzeCode(sample);
-  const resumo = summarize(sample, 6);
-  const palavras = sample.trim().split(/\s+/).length;
-  let out = "📖 Li o texto: **" + palavras + " palavras**.";
-  if (resumo.length) out += "\n\n**Pontos principais:**\n• " + resumo.join("\n• ");
-  const k = topWords(sample);
-  if (k.length) out += "\n\n**Assuntos principais:** " + k.join(", ") + ".";
+function lerTexto(text,meta={}) {
+  const sample=String(text||"").slice(0,400000);
+  if(sample.startsWith("🐙 **Repositório GitHub:"))return sample;
+  const info=meta&&typeof meta==="object"?meta:{};
+  const sourceLine=info.sourceUrl?"\n**Origem:** "+info.sourceUrl:"";
+  const methodLine=info.method?"\n**Método de leitura:** "+info.method:"";
+  const truncatedLine=info.truncated?"\n⚠️ O conteúdo foi limitado pelo leitor; esta análise cobre apenas o trecho extraído.":"";
+  if(isCode(sample))return analyzeCode(sample)+sourceLine+methodLine+truncatedLine;
+  const clean=sample.trim();
+  const words=clean?clean.split(/\s+/).length:0;
+  const resumo=summarize(clean,8);
+  const headings=[...new Set(clean.split("\n").map(line=>line.trim().replace(/^#{1,6}\s*/,""))
+    .filter(line=>line.length>=5&&line.length<=100&&/^#{1,6}\s+/.test(clean.split("\n").find(x=>x.trim()===line)||"")))].slice(0,12);
+  const numerical=sentences(clean).filter(sentence=>
+    /\d/.test(sentence)&&/(?:%|R\$|US\$|€|\b20\d{2}\b|\b(?:km|kg|g|mg|mb|gb|tb|°c|°f|horas?|dias?|meses?|anos?|mil|milh(?:ão|ões))\b)/i.test(sentence)
+  ).slice(0,6);
+  const topics=topWords(clean,10);
+  let out="📖 **Análise do conteúdo extraído**\n\n"+
+    "• **Tamanho:** "+words.toLocaleString("pt-BR")+" palavras / "+clean.length.toLocaleString("pt-BR")+" caracteres."+
+    (info.title?"\n• **Título identificado:** "+info.title: "")+
+    (info.method?"\n• **Leitor:** "+info.method:"")+
+    (info.fetchedAt?"\n• **Leitura realizada em:** "+new Date(info.fetchedAt).toLocaleString("pt-BR"):"")+
+    sourceLine+truncatedLine;
+  if(headings.length)out+="\n\n**Seções identificadas:**\n• "+headings.join("\n• ");
+  if(resumo.length)out+="\n\n**Pontos principais extraídos:**\n• "+resumo.join("\n• ");
+  if(numerical.length)out+="\n\n**Números, datas e valores encontrados no texto:**\n"+numerical.map((s,i)=>(i+1)+". “"+s+"”").join("\n");
+  if(topics.length)out+="\n\n**Assuntos recorrentes:** "+topics.join(", ")+".";
+  out+="\n\n_Nota: este resumo organiza o texto encontrado. Datas, números e afirmações foram extraídos da fonte; a leitura por si só não comprova que sejam verdadeiros ou atuais._";
   return out;
 }
 
