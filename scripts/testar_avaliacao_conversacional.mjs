@@ -35,7 +35,7 @@ const unsupported=auditGrounding("A ficha informa 5.200 mAh. [K1] [K9]",[
 ]);
 assert.equal(unsupported.valid,false);
 assert.deepEqual(unsupported.unknown_citations,["K9"]);
-assert.deepEqual(unsupported.unsupported_numbers,["5.200"]);
+assert.deepEqual(unsupported.unsupported_numbers,["5200"]);
 assert.deepEqual(auditGrounding("Resposta sem fontes.",[]).applicable,false);
 
 assert.equal(portugueseSignals("A resposta está correta.").clean,true);
