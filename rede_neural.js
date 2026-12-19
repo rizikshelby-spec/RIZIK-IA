@@ -176,6 +176,12 @@ function filtrarAmostras(lista) {
   return out;
 }
 
+function moverAmostrasLegadasParaRevisao(samples) {
+  for (const [texto,intencao] of filtrarAmostras(samples)) {
+    filaAprendizado.propose(texto,intencao,INTENCOES);
+  }
+}
+
 function carregarPayload(obj, sourceLabel) {
   if (!obj || typeof obj !== "object" || Array.isArray(obj)) return false;
   if (obj.featureSpec && obj.featureSpec !== FEATURE_SPEC) return false;
@@ -196,7 +202,9 @@ function carregarPayload(obj, sourceLabel) {
   net.validationMacroF1 = Number.isFinite(obj.validationMacroF1) ? obj.validationMacroF1 : null;
   net.testSamples = Number.isFinite(obj.testSamples) ? Math.max(0, Math.round(obj.testSamples)) : 0;
   net.source = String(sourceLabel || obj.source || "pesos-carregados").replace(/[<>"'`]/g, "").slice(0, 40);
-  net.extraSamples = filtrarAmostras(obj.extraSamples);
+  const amostrasLegadas = filtrarAmostras(obj.extraSamples);
+  moverAmostrasLegadasParaRevisao(amostrasLegadas);
+  net.extraSamples = [];
   return true;
 }
 
@@ -220,14 +228,17 @@ async function init() {
         carregarPayload(local, local.source || "local-salvo");
       } else {
         const extras = filtrarAmostras(local.extraSamples);
-        if (extras.length) {
-          net.extraSamples = extras;
-          treinarLote(extras, 6, 0.05);
-        }
+        moverAmostrasLegadasParaRevisao(extras);
+        net.extraSamples = [];
+        salvarLocal();
       }
     } else {
       const antigo = JSON.parse(localStorage.getItem(K_NEURAL_OLD) || "null");
-      if (antigo?.extraSamples) net.extraSamples = filtrarAmostras(antigo.extraSamples);
+      if (antigo?.extraSamples) {
+        moverAmostrasLegadasParaRevisao(antigo.extraSamples);
+        net.extraSamples = [];
+        salvarLocal();
+      }
     }
   } catch {}
 
@@ -285,8 +296,8 @@ function comando(raw) {
       "• Acurácia de teste independente: **" + (Number.isFinite(net.testAcc) ? (net.testAcc * 100).toFixed(1) + "%" : "não disponível") + "**\n" +
       "• Macro-F1 de teste: **" + (Number.isFinite(net.testMacroF1) ? net.testMacroF1.toFixed(3) : "não disponível") + "**\n" +
       "• Exemplos de teste: **" + (net.testSamples || 0) + "**\n" +
-      "• Exemplos aprendidos na sessão: **" + (net.extraSamples?.length || 0) + "**\\n" +
-      "• Sugestões aguardando revisão: **" + revisarAprendizado().length + "**\\n\\n" +
+      "• Exemplos aprendidos na sessão: **" + (net.extraSamples?.length || 0) + "**\n" +
+      "• Sugestões aguardando revisão: **" + revisarAprendizado().length + "**\n\n" +
       "Comandos:\n• `/neural testar sua frase aqui`\n• `/neural revisar` • `/neural aprovar ID` • `/neural rejeitar ID`\n• `/neural treinar` • `/neural ensinar frase => intencao`";
   }
 
