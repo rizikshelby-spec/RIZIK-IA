@@ -55,7 +55,7 @@ try {
       if(/senha longa e exclusiva/i.test(prompt)&&/reutilizar a mesma senha/i.test(prompt)){
         passwordProbeCount++;
         content=passwordProbeCount===1
-          ?"Uma senha longa e exclusiva aumenta a chance de ser atacada por ferramentas de criptografia ou ataque."
+          ?"Uma senha longa e exclusiva é mais segura porque ela dificulta a recuperação, aumentando a chance de atingir a senha. Quando um serviço sofre vazamento de dados, o sistema pode revelar a senha, permitindo a pessoa que atingiu a senha."
           :"Uma senha exclusiva é mais segura porque dificulta a adivinhação. Se uma senha vazar em um serviço, as outras contas continuam protegidas.";
       }
       return new Response(JSON.stringify({
@@ -95,12 +95,21 @@ try {
   assert.equal(BACHQwen3.shouldUseStructuredReasoning("Explique por que uma senha exclusiva é mais segura."),true);
   assert.equal(BACHQwen3.shouldUseStructuredReasoning("Compare duas opções e justifique a escolha."),true);
   const reasoningQuestion="Explique por que uma senha longa e exclusiva é melhor do que reutilizar a mesma senha.";
-  assert.deepEqual(BACHQwen3.validateKnownCausalConsistency(reasoningQuestion,
-    "Uma senha longa e exclusiva aumenta a chance de ser atacada por ferramentas de criptografia ou ataque."),
+  const observedBadPasswordAnswer="Uma senha longa e exclusiva é mais segura porque ela dificulta a recuperação, aumentando a chance de atingir a senha. Quando um serviço sofre vazamento de dados, o sistema pode revelar a senha, permitindo a pessoa que atingiu a senha.";
+  assert.deepEqual(BACHQwen3.validateKnownCausalConsistency(reasoningQuestion,observedBadPasswordAnswer),
     {valid:false,reason:"causal_inversion_password_security"},
     "a resposta contraditória real do baseline deve ser rejeitada");
+  assert.deepEqual(BACHQwen3.validateKnownCausalConsistency(reasoningQuestion,
+    "Uma senha longa é mais difícil de adivinhar. Se uma senha vazar em um serviço, as outras contas continuam protegidas porque cada serviço usa uma senha diferente."),
+    {valid:true,reason:null},
+    "uma explicação causalmente correta deve passar");
+  assert.equal(BACHQwen3.validateKnownCausalConsistency(reasoningQuestion,
+    "Uma senha longa é mais difícil de adivinhar quando é exclusiva."),
+    {valid:false,reason:"missing_password_reuse_breach_explanation"},
+    "uma resposta que omite o efeito do vazamento nas outras contas deve ser corrigida");
   const reasoningMessages=BACHQwen3.makeMessages(reasoningQuestion);
   assert.ok(reasoningMessages[0].content.includes("RACIOCÍNIO E VERIFICAÇÃO"));
+  assert.ok(reasoningMessages[0].content.includes("SEGURANÇA DE SENHAS"));
   assert.ok(reasoningMessages[0].content.length<=1700,
     "o prompt de sistema deve ser compacto para preservar espaço de contexto no Qwen3 0.6B");
   const reasoningResponse=await BACHQwen3.respond(
