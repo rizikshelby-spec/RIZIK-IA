@@ -223,6 +223,16 @@ assert.equal(BACHQwen3.shouldUseHistory("Por que o céu é azul?", [{type:"user"
     "Escreva uma função JavaScript chamada somarPares que receba um array."
   ),true);
   assert.equal(BACHQwen3.isCodeGenerationRequest("Explique o que é JavaScript."),false);
+  assert.equal(BACHQwen3.resolveHistoricalFollowup("E qual era o prazo combinado?",[
+    {type:"user",text:"O plano de migração prevê 30 dias para terminar."},
+    {type:"bot",text:"Esse é o prazo total do plano."},
+    {type:"user",text:"Quero manter o prazo no resumo."},
+    {type:"bot",text:"Anotado para o resumo desta conversa."}
+  ]),"O prazo combinado foi de 30 dias.");
+  const projectAnswer=BACHQwen3.resolveHistoricalFollowup("E a situação da BACH e da HARUNEXA?",projectStatusHistory);
+  assert.ok(projectAnswer.includes("Qwen3 ficará como cérebro principal, mas continua experimental"));
+  assert.ok(projectAnswer.includes("HARUNEXA ainda não foi aprovada como IA conversacional"));
+  assert.ok(projectAnswer.includes("treinamento continua bloqueado até a auditoria"));
 
   const oneEvidence=[{
     id:"K1",text:"A ficha técnica informa bateria de 5.000 mAh.",url:"https://example.org/ficha"
