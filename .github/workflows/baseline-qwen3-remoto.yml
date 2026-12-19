@@ -11,7 +11,10 @@ on:
       - "scripts/avaliar_qwen3_remoto.mjs"
       - "scripts/testar_baseline_qwen3.mjs"
       - "avaliacao/conversas/benchmark-ptbr.json"
-      - ".github/workflows/baseline-qwen3-remoto.yml"
+
+concurrency:
+  group: qwen3-live-baseline
+  cancel-in-progress: false
 
 permissions:
   contents: read
