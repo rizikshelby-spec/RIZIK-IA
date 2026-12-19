@@ -487,7 +487,7 @@ const Historico = mHist.Historico || { salvarAtual: () => {}, listar: () => ({ p
 const Base = mBase.Base || { montar: async () => { throw new Error("base.js indisponível"); }, importar: () => 0 };
 const SkillRouter = mReg.SkillRouter || { handle: () => null, instructions: () => "", modePrompt: () => "" };
 const LLM = mLLM.LLM || { hasModel: () => false, command: () => null, label: () => "BACH AI 7.10 (Motor Próprio)", getConfig: () => ({ model: "BACH-AI-7.10", reasoningDepth: "normal" }) };
-const BACHCognition = mCogn.BACHCognition || { respond: async () => null };
+const BACHCognition = mCogn.BACHCognition || { respond: async () => null, isMediaQuestion: () => false };
 const BACHMemory = mMem.BACHMemory || { buildContext: () => "" };
 const CerebroAvancado = mAv.CerebroAvancado || { responder: async () => null };
 const AgenteCognitivo = mAgente.AgenteCognitivo || { plan: q => ({ query: q }), assess: r => ({ confidence: r?.conf || "baixa", needsCaution: true }), trace: () => {}, stats: () => ({ runs: 0 }) };
