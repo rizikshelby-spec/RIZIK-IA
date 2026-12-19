@@ -5,10 +5,23 @@ const data={schema_version:2,algorithm:"bm25-hash-vector-v1",vectorizer:"word-ch
  {text:"A fotossíntese acontece nas plantas e envolve clorofila.",terms:["fotossíntese","acontece","plantas","envolve","clorofila"],length:5,source_id:"BIO",source_title:"Biologia",source_author:"Teste",source_license:"CC0",path:"bio.txt",chunk:0},
  {text:"O motor próprio usa camadas neurais.",terms:["motor","proprio","usa","camadas","neurais"],length:5,source_id:"AI",source_title:"IA",source_author:"Teste",source_license:"CC0",path:"ai.txt",chunk:0}
  ]};
+data.documents.push({
+ text:"Plantas aparecem em paisagens naturais e em narrativas literárias.",
+ terms:["plantas","aparecem","paisagens","naturais","narrativas","literárias"],
+ length:6,source_id:"GENERIC-PLANTS",source_title:"Texto geral sobre paisagens",source_author:"Teste",
+ source_license:"CC0",path:"generic-plants.txt",chunk:0
+});
+data.document_count=3;
+data.document_frequency.plantas=2;
+assert.equal(BACHKnowledge.normalizeTerm("fotossíntese"),"fotossintese","correspondência lexical precisa ignorar acentuação");
 const vectors=data.documents.map(d=>BACHKnowledge.queryVector(d.text,{...data,vector_document_frequency:{}}));
 data.documents.forEach((d,i)=>d.vector=Object.fromEntries(vectors[i]));
 const result=BACHKnowledge.searchIndex(data,"fotossintese plantas",{limit:2});
 assert.equal(result[0].source.id,"BIO");assert.ok(result[0].vectorScore>0);assert.ok(result[0].lexicalScore>=0);
+assert.deepEqual(result.map(hit=>hit.source.id),["BIO"],
+ "um documento que só compartilha a palavra genérica 'plantas' não pode ser anexado a uma consulta sobre fotossíntese");
+assert.equal(result[0].exactMatchCount,2);
+assert.equal(result[0].exactMatchRatio,1);
 const repeated=BACHKnowledge.searchIndex(data,"fotossintese plantas",{limit:2});
 assert.deepEqual(repeated.map(x=>x.source.id),result.map(x=>x.source.id),"índice pré-computado deve preservar a ordem dos resultados");
 assert.equal(BACHKnowledge.searchIndex(data,"motor proprio",{limit:1})[0].source.id,"AI","postings BM25 devem recuperar o documento correto");
