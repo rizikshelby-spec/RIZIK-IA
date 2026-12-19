@@ -181,7 +181,7 @@ try {
   try {
     qwenInference = await page.evaluate(async () => {
       const started = performance.now();
-      const { BACHQwen3 } = await import(new URL("./bach_qwen3.js?v=6", location.href).href);
+      const { BACHQwen3 } = await import(new URL("./bach_qwen3.js?v=7", location.href).href);
       const result = await BACHQwen3.respond(
         "Explique a relação entre as cores e a luz, usando a base de conhecimento local quando houver evidência relevante.",
         {
