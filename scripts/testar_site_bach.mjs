@@ -190,7 +190,8 @@ try {
             { type: "bot", text: "Entendido, vou preservar o contexto." }
           ],
           memory: "Memória local de teste: projeto ativo BACH AI; preservar histórico e ferramentas.",
-          maxNewTokens: 96
+          maxNewTokens: 96,
+          knowledgeTimeoutMs: 240000
         }
       );
       return {
