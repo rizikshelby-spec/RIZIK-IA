@@ -108,7 +108,7 @@ function buildContext(question,brain,options={}){
   if(allowed.length)blocks.push("Perfil lembrado localmente (consulta relacionada):\n"+allowed.join("\n"));
  }
  try{if(typeof brain?.searchMemory==="function"){const matches=brain.searchMemory(String(question||"")).filter(x=>Number(x.score)>=0.6&&safe(x.texto,360)).slice(0,3);if(matches.length)blocks.push("Lembranças relevantes:\n"+matches.map((x,i)=>(i+1)+". "+safe(x.texto,360)).join("\n"));}}catch{}
- try{captureEpisodes(brain,options);const episodes=retrieveEpisodes(question,options);if(episodes.length)blocks.push("Episódios anteriores relevantes (memória local):\n"+episodes.map((x,i)=>(i+1)+". "+[safe(x.summary,220),safe(x.outcome,180)].filter(Boolean).join(" | ")).filter(Boolean).join("\n"));}catch{}
+ try{captureEpisodes(brain,options);const episodes=retrieveEpisodes(question,options);if(episodes.length)blocks.push("Episódios anteriores relevantes (memória local):\n"+episodes.map((x,i)=>(i+1)+". "+[safe(x.summary,220),x.outcome?"Resultado registrado: "+safe(x.outcome,180):""].filter(Boolean).join(" | ")).filter(Boolean).join("\n"));}catch{}
  if(followupIntent(question)){
   try{if(typeof brain?.getSessionState==="function"){const session=brain.getSessionState(),thread=Array.isArray(session?.threadLog)?session.threadLog.slice(-3):[],lines=thread.map(x=>safe([x.topic,x.q].filter(Boolean).join(" — "),150)).filter(Boolean);if(lines.length)blocks.push("Continuidade recente da conversa:\n"+lines.join("\n"));}}catch{}
  }
