@@ -350,9 +350,30 @@ async function getTextSeguro(url,ms=15000,maxBytes=600000){
     }
     const declared=Number(response.headers.get("content-length")||0);
     if(declared>maxBytes)throw new Error("pagina-excede-limite");
-    const text=await response.text();
-    const bytes=new TextEncoder().encode(text).length;
-    if(bytes>maxBytes)throw new Error("pagina-excede-limite");
+    let text="",bytes=0;
+    if(response.body?.getReader){
+      const reader=response.body.getReader(),chunks=[];
+      while(true){
+        const part=await reader.read();
+        if(part.done)break;
+        const chunk=part.value||new Uint8Array(0);
+        bytes+=chunk.byteLength;
+        if(bytes>maxBytes){
+          try{await reader.cancel();}catch{}
+          throw new Error("pagina-excede-limite");
+        }
+        chunks.push(chunk);
+      }
+      const merged=new Uint8Array(bytes);
+      let offset=0;
+      for(const chunk of chunks){merged.set(chunk,offset);offset+=chunk.byteLength;}
+      try{text=new TextDecoder("utf-8",{fatal:true}).decode(merged);}
+      catch{throw new Error("texto-com-codificacao-invalida");}
+    }else{
+      text=await response.text();
+      bytes=new TextEncoder().encode(text).length;
+      if(bytes>maxBytes)throw new Error("pagina-excede-limite");
+    }
     if(!text.trim())throw new Error("pagina-vazia");
     const replacement=(text.match(/\uFFFD/g)||[]).length;
     if(replacement>Math.max(8,Math.floor(text.length*0.015)))throw new Error("texto-com-codificacao-invalida");
