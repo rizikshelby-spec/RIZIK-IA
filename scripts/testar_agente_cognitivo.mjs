@@ -155,6 +155,15 @@ assert.ok(barretosPlan.searchQueries.some(q => /popula[cç][aã]o.*Censo 2022.*s
 assert.ok(barretosPlan.searchQueries.some(q => /[áa]rea territorial.*site:ibge.gov.br/i.test(q)));
 assert.ok(barretosPlan.searchQueries.some(q => /regi[aã]o geogr[aá]fica.*site:ibge.gov.br/i.test(q)));
 
+
+const inlineInstructions = AgenteCognitivo.extractResearchTopic(
+  "Quero a população de Barretos e apresente os links oficiais."
+);
+assert.doesNotMatch(inlineInstructions.query,/apresente|links oficiais/i,"instruções no fim da mesma frase não contaminam a consulta");
+
+const capitalPlan = AgenteCognitivo.plan("Qual é a capital do Chile?");
+assert.equal(capitalPlan.shouldResearch,true,"pergunta factual sobre dado de uma entidade deve pesquisar automaticamente");
+
 const skyPlan = AgenteCognitivo.plan("Explique por que o céu é azul usando palavras simples e um exemplo cotidiano.");
 assert.equal(skyPlan.shouldResearch, false, "explicação científica geral e estável deve ir para a conversa, sem pesquisa obrigatória");
 assert.equal(skyPlan.retrieval, "memory-first");
