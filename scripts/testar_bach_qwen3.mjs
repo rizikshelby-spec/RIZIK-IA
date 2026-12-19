@@ -8,11 +8,38 @@ globalThis.BACH_QWEN3_CONFIG = {
 
 const { BACHQwen3 } = await import("../bach_qwen3.js");
 const realFetch = globalThis.fetch;
+const realDocument = globalThis.document;
+globalThis.document = { baseURI: "https://bach.test/" };
 const calls = [];
 
 try {
+  const localRagIndex = {
+    schema_version: 1,
+    algorithm: "bm25-local-v1",
+    k1: 1.5,
+    b: 0.75,
+    document_count: 1,
+    average_length: 7,
+    document_frequency: { "fotossintese": 1, "energia": 1, "luminosa": 1, "plantas": 1 },
+    documents: [{
+      text: "A fotossíntese é o processo pelo qual plantas convertem energia luminosa em energia química.",
+      terms: ["a","fotossintese","e","o","processo","pelo","qual","plantas","convertem","energia","luminosa","em","energia","quimica"],
+      length: 14,
+      source_id: "BIO-001",
+      source_title: "Biologia — Fotossíntese",
+      source_author: "Equipe editorial",
+      source_license: "CC BY 4.0",
+      source_url: "https://example.org/biologia/fotossintese",
+      source_license_url: "https://creativecommons.org/licenses/by/4.0/",
+      path: "biologia/fotossintese.md",
+      chunk: 0
+    }]
+  };
   globalThis.fetch = async (url, options = {}) => {
     calls.push({ url: String(url), options });
+    if (String(url).endsWith("/index.json")) {
+      return new Response(JSON.stringify(localRagIndex), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
     if (String(url).endsWith("/health")) {
       return new Response(JSON.stringify({
         ready: true,
@@ -148,6 +175,18 @@ assert.equal(BACHQwen3.shouldUseHistory("Por que o céu é azul?", [{type:"user"
   assert.ok(knowledgePayload.messages.some(m => m.content.includes("TRECHOS RECUPERADOS DA BASE LOCAL BACH") && m.content.includes("fotossíntese")));
   assert.match(withKnowledge.text,/biologia\/fotossintese\.md/);
 
+  const autoRag = await BACHQwen3.respond("Explique a fotossíntese das plantas.", {
+    knowledgeIndexUrl: "https://bach.test/rag/index.json",
+    maxNewTokens: 96
+  });
+  assert.equal(autoRag?.knowledgeUsed,true,"o adaptador deve recuperar conhecimento do índice local sem receber knowledgeHits prontos");
+  assert.equal(autoRag?.sources?.[0]?.id,"K1");
+  assert.equal(autoRag?.sources?.[0]?.title,"Biologia — Fotossíntese");
+  assert.match(autoRag?.text||"",/biologia\\/fotossintese\\.md/);
+  const autoRagPayload=JSON.parse(calls.filter(x=>x.url.endsWith("/v1/chat/completions")).at(-1).options.body);
+  assert.ok(autoRagPayload.messages.some(m=>m.content.includes("TRECHOS RECUPERADOS DA BASE LOCAL BACH")&&m.content.includes("fotossíntese")),
+    "o trecho realmente recuperado do índice deve ser encaminhado ao Qwen3");
+
   globalThis.fetch = async () => {
     throw new TypeError("Failed to fetch (simulated CORS/network rejection)");
   };
@@ -156,4 +195,5 @@ assert.equal(BACHQwen3.shouldUseHistory("Por que o céu é azul?", [{type:"user"
   console.log("PASS: Qwen3 recebe histórico e memória; erro de rede/CORS devolve null para o fallback local.");
 } finally {
   globalThis.fetch = realFetch;
+  if (realDocument === undefined) delete globalThis.document; else globalThis.document = realDocument;
 }
