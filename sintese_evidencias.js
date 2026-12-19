@@ -59,7 +59,7 @@ function coreTokens(text, found=measurements(text)) {
 }
 function overlap(a,b) {
  const A=new Set(a),B=new Set(b);
- if(!A.size||!B.size)return 0;
+ if(!A.size||!B.size)return {jaccard:0,shared:0};
  let shared=0;for(const token of A)if(B.has(token))shared++;
  return {jaccard:shared/(A.size+B.size-shared),shared};
 }
@@ -86,8 +86,8 @@ function normalizePassages(input=[]) {
  for(const item of Array.isArray(input)?input:[]){
   const text=String(item?.text??item?.passage??"").trim();
   const url=String(item?.url??item?.sourceUrl??"").trim();
-  const status=item?.readStatus||"read";
-  if(!text||status!=="read"||item?.evidenceContributed===false||!url)continue;
+  const status=item?.readStatus||"unknown";
+  if(!text||status!=="read"||item?.evidenceContributed!==true||!url)continue;
   let safeUrl;
   try{const u=new URL(url);if(!["https:","http:"].includes(u.protocol)||u.username||u.password)continue;safeUrl=u.href;}catch{continue;}
   const domain=registrableDomain(safeUrl);
@@ -109,7 +109,6 @@ function normalizePassages(input=[]) {
 function synthesize(input=[]) {
  const passages=normalizePassages(input);
  const agreements=[],contradictions=[];
- const supported=new Set();
  for(let i=0;i<passages.length;i++){
   for(let j=i+1;j<passages.length;j++){
    const a=passages[i],b=passages[j];
@@ -132,12 +131,12 @@ function synthesize(input=[]) {
    }
    if(conflict){
     contradictions.push({evidence:[a.id,b.id],sources:[a,b].map(x=>({id:x.id,title:x.title,url:x.url,domain:x.domain,exactPassage:x.text})),...conflict});
-    supported.add(a.id);supported.add(b.id);continue;
+    continue;
    }
    const ta=tokens(a.text),tb=tokens(b.text),similarity=overlap(ta,tb);
    if(similarity.shared>=5&&similarity.jaccard>=0.68){
     agreements.push({evidence:[a.id,b.id],domains:[a.domain,b.domain],similarity:Number(similarity.jaccard.toFixed(3)),reason:"Trechos de domínios independentes apresentam forte sobreposição textual; isso não prova equivalência semântica completa."});
-    supported.add(a.id);supported.add(b.id);
+
    }
   }
  }
