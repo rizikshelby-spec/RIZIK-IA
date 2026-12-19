@@ -2191,10 +2191,11 @@ async function exportarBase() {
 }
 
 async function lerLinksMsg(urls,pergunta="") {
-  const links=[...new Set((Array.isArray(urls)?urls:[]).filter(Boolean))].slice(0,3);
+  const todas=[...new Set((Array.isArray(urls)?urls:[]).filter(Boolean))];
+  const links=todas.slice(0,3);
   if(!links.length)return;
   const videos=links.length===1?extrairVideosDoTexto(links[0]):[];
-  const pedirLeitura=/\b(analisa|analise|leia|ler|abrir|abra|explica|explique|resuma|resumir|extrai|extrair|dados|informac|conteudo|conteúdo|o que tem|compare|verifica|confira)\b/i.test(pergunta);
+  const pedirLeitura=/\b(analisa|analise|analisar|leia|ler|abrir|abra|abre|olhe|olhar|veja|ver|examine|inspecione|explique|explica|resuma|resumir|extrai|extrair|dados|informac|conteudo|conteúdo|o que tem|compare|verifica|verifique|confira|confere|me diga|me mande)\b/i.test(pergunta);
   if(videos.length&&!pedirLeitura){
     falar("🎬 **Link de vídeo identificado:**\n\n1. ["+(videos[0].icon||"▶️")+" "+videos[0].title+"]("+videos[0].url+")\n\nNão afirmo que assisti ou transcrevi o vídeo; para analisar o conteúdo audiovisual é necessária uma transcrição ou legenda acessível.", "bot","🎬 vídeo");
     return;
@@ -2223,6 +2224,7 @@ async function lerLinksMsg(urls,pergunta="") {
     const status=meta.status==="metadata_only"
       ?"A API listou metadados e arquivos; o conteúdo dos arquivos ainda não foi lido."
       :"Conteúdo textual extraído da página.";
+    const note=meta.note?"\n**Escopo da leitura:** "+meta.note:"";
     const videoNote=/youtube\.com|youtu\.be/i.test(r.url)
       ?"\n⚠️ Esta é a página/descrição pública do vídeo; não é uma transcrição nem uma análise das imagens ou do áudio.":"";
     sections.push(
@@ -2231,7 +2233,7 @@ async function lerLinksMsg(urls,pergunta="") {
       "**Estado:** "+status+
       (meta.characters?"\n**Conteúdo extraído:** "+meta.characters+" caracteres / "+(meta.wordCount||0)+" palavras.":"")+
       (meta.truncated?"\n⚠️ O texto excedeu o limite de leitura e foi truncado.":"")+
-      videoNote+"\n\n"+leitura+
+      note+videoNote+"\n\n"+leitura+
       "\n\n📁 Cópia salva em: "+file.pasta+"/"+file.nome
     );
   }
@@ -2241,7 +2243,7 @@ async function lerLinksMsg(urls,pergunta="") {
     ultimoTema=lastSaved.nome;
     RizikBrain.logTopic(lastSaved.nome);
   }
-  const prefix=links.length>3?"Foram encontrados "+links.length+" links; analisei os três primeiros nesta rodada.\n\n":"";
+  const prefix=todas.length>3?"Foram encontrados "+todas.length+" links; analisei os três primeiros nesta rodada.\n\n":"";
   falar(prefix+sections.join("\n\n---\n\n"),"bot",links.length>1?"🔗 leitura de links":"🔗 leitura e análise de link");
 }
 
