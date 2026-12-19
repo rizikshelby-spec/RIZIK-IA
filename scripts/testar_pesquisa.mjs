@@ -131,7 +131,7 @@ try {
     "Title: Manual extenso de bateria",
     "Markdown Content:",
     ...Array.from({length:1200},(_,i)=>"A bateria e a autonomia foram descritas no capítulo "+i+" com capacidade, ciclos de carga e condições de teste.")
-  ].join("\\n");
+  ].join("\n");
   globalThis.fetch=async()=>new Response(largePage,{status:200,headers:{"content-type":"text/plain; charset=utf-8"}});
   const largeRead=await Saber.readPage({url:"https://example.com/manual-extenso",titulo:"Manual extenso"},new Set(["bateria","autonomia"]),false);
   assert.equal(largeRead.ok,true);
