@@ -100,6 +100,26 @@ function sourceFooter(hits){
  }
  return "\n\n**Fontes consultadas na biblioteca local:**\n"+unique.map((x,i)=>"["+(i+1)+"] "+x.label).join("\n");
 }
+function validateEvidenceCitations(answer,evidence) {
+ const passages=Array.isArray(evidence?.passages)?evidence.passages:[];
+ const allowed=new Set(passages.map(p=>String(p.id)));
+ if(!passages.length)return {valid:false,reason:"no_evidence"};
+ const ids=[...String(answer||"").matchAll(/\[(E\d+)\]/g)].map(x=>x[1]);
+ if(!ids.length)return {valid:false,reason:"missing_citations"};
+ const unknown=ids.filter(id=>!allowed.has(id));
+ if(unknown.length)return {valid:false,reason:"unknown_citations",unknown:[...new Set(unknown)]};
+ const factualSegments=String(answer||"").split(/(?<=[.!?])\s+|\n+/)
+  .map(x=>x.trim())
+  .filter(x=>x.length>=55&&!/^\s*(?:#{1,6}|[-*•]|\d+\.)/.test(x));
+ const uncited=factualSegments.filter(x=>!/\[E\d+\]/.test(x));
+ if(uncited.length)return {valid:false,reason:"uncited_factual_segments",count:uncited.length};
+ const conflicts=Array.isArray(evidence?.contradictions)?evidence.contradictions:[];
+ if(conflicts.length&&!/contradi|conflit|diverg|discord|valores diferentes|fontes divergem/i.test(answer)){
+  return {valid:false,reason:"unacknowledged_contradictions"};
+ }
+ return {valid:true,reason:"all_citations_resolve",citationCount:new Set(ids).size};
+}
+
 async function respond(question, options={}) {
  const llm=options.llm;
  if(!llm||typeof llm.hasModel!=="function"||typeof llm.generate!=="function"||typeof llm.loadModel!=="function")return null;
@@ -114,10 +134,20 @@ async function respond(question, options={}) {
  catch(error){
   if(options.requireKnowledgeIndex) return {text:"A biblioteca local ainda não está disponível: "+(error?.message||"índice ausente")+".",origin:"🧠 BACH • biblioteca"};
  }
- const prompt=buildPrompt(question,hits,options.history||[],options.memory||"",options.mediaContext||"");
- const text=await llm.generate(prompt,{maxNewTokens:options.maxNewTokens||64,temperature:0.65});
- const answer=String(text||"").trim();
+ const prompt=buildPrompt(question,hits,options.history||[],options.memory||"",options.mediaContext||"",options.evidence||null);
+ const generated=await llm.generate(prompt,{maxNewTokens:options.maxNewTokens||64,temperature:0.65});
+ const answer=String(generated||"").trim();
  if(!answer)return null;
+ if(options.researchMode===true){
+  const audit=validateEvidenceCitations(answer,options.evidence);
+  if(!audit.valid)return null;
+  const report=EvidenceSynthesis.formatEvidenceReport(options.evidence);
+  return {
+   text:answer+(hits.length?sourceFooter(hits):"")+(report?"\n\n"+report:""),
+   origin:"🧠 BACH • modelo próprio + síntese auditada",
+   hits:hits.length,evidenceAudit:audit
+  };
+ }
  return {text:answer+(hits.length?sourceFooter(hits):""),origin:hits.length?"🧠 BACH • modelo próprio + fontes locais":"🧠 BACH • modelo próprio",hits:hits.length};
 }
-export const BACHCognition={respond,buildPrompt,isInstructionTunedManifest,isMediaQuestion};
+export const BACHCognition={respond,buildPrompt,isInstructionTunedManifest,isMediaQuestion,validateEvidenceCitations};
