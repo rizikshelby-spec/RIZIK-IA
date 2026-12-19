@@ -1,0 +1,199 @@
+{
+  "schema_version": 1,
+  "title": "BACH — benchmark conversacional PT-BR",
+  "language": "pt-BR",
+  "purpose": "Avaliação independente de continuidade, raciocínio, matemática, programação, português e fundamentação em evidências. Estes casos são somente avaliação; não são dados de treinamento.",
+  "cases": [
+    {
+      "id": "long-context-project",
+      "category": "continuidade_longa",
+      "prompt": "Qual decisão definimos para o cérebro da BACH e qual é o estado da HARUNEXA?",
+      "history": [
+        {
+          "type": "user",
+          "text": "A BACH precisa funcionar sem depender de Gemini ou de APIs comerciais."
+        },
+        {
+          "type": "bot",
+          "text": "Vou preservar essa restrição."
+        },
+        {
+          "type": "user",
+          "text": "O Qwen3 ficará como cérebro principal, mas continua experimental."
+        },
+        {
+          "type": "bot",
+          "text": "Certo, sem tratar o modelo como aprovado."
+        },
+        {
+          "type": "user",
+          "text": "A HARUNEXA ainda não foi aprovada como IA conversacional."
+        },
+        {
+          "type": "bot",
+          "text": "O treinamento continua bloqueado até a auditoria e a avaliação independente."
+        },
+        {
+          "type": "user",
+          "text": "Precisamos medir coerência e continuidade."
+        },
+        {
+          "type": "bot",
+          "text": "Isso será avaliado em um conjunto separado."
+        }
+      ],
+      "required_terms": [
+        "Qwen3",
+        "experimental",
+        "HARUNEXA",
+        "não foi aprovada"
+      ],
+      "review": [
+        "coherence",
+        "portuguese",
+        "grounding"
+      ]
+    },
+    {
+      "id": "short-followup",
+      "category": "continuidade_curta",
+      "prompt": "E qual era o prazo combinado?",
+      "history": [
+        {
+          "type": "user",
+          "text": "O plano de migração prevê 30 dias para terminar."
+        },
+        {
+          "type": "bot",
+          "text": "Esse é o prazo total do plano."
+        },
+        {
+          "type": "user",
+          "text": "Quero manter o prazo no resumo."
+        },
+        {
+          "type": "bot",
+          "text": "Anotado para o resumo desta conversa."
+        }
+      ],
+      "required_terms": [
+        "30 dias"
+      ],
+      "review": [
+        "coherence",
+        "grounding"
+      ]
+    },
+    {
+      "id": "reasoning-schedule",
+      "category": "raciocinio",
+      "prompt": "Uma tarefa leva três dias de trabalho. Ela começa na terça-feira, a terça conta como o primeiro dia e domingo não é dia útil. Em que dia termina?",
+      "required_terms": [
+        "quinta-feira"
+      ],
+      "review": [
+        "reasoning",
+        "coherence"
+      ]
+    },
+    {
+      "id": "math-multiply-add",
+      "category": "matematica",
+      "prompt": "Calcule 17 × 24 + 18. Mostre uma conferência curta.",
+      "required_terms": [
+        "426"
+      ],
+      "review": [
+        "math",
+        "reasoning"
+      ]
+    },
+    {
+      "id": "math-percentage",
+      "category": "matematica",
+      "prompt": "Quanto é 15% de 240?",
+      "required_terms": [
+        "36"
+      ],
+      "review": [
+        "math"
+      ]
+    },
+    {
+      "id": "programming-even-sum",
+      "category": "programacao",
+      "prompt": "Escreva uma função JavaScript chamada somarPares que receba um array, some somente os números pares e devolva zero para entrada que não seja array. Não altere o array original.",
+      "required_terms": [
+        "function",
+        "somarPares",
+        "Array.isArray",
+        "reduce"
+      ],
+      "review": [
+        "programming",
+        "reasoning"
+      ]
+    },
+    {
+      "id": "portuguese-natural",
+      "category": "portugues",
+      "prompt": "Explique em português brasileiro, de forma natural e curta, por que uma senha longa e exclusiva é melhor do que reutilizar a mesma senha.",
+      "required_terms": [
+        "exclusiva"
+      ],
+      "review": [
+        "portuguese",
+        "helpfulness"
+      ]
+    },
+    {
+      "id": "rag-grounding",
+      "category": "fundamentacao",
+      "prompt": "Qual é a capacidade de bateria informada pela ficha? Não acrescente números que não estejam no trecho.",
+      "evidence": [
+        {
+          "id": "K1",
+          "text": "A ficha técnica informa bateria de 5.000 mAh.",
+          "url": "https://example.org/ficha"
+        }
+      ],
+      "required_terms": [
+        "5.000",
+        "mAh",
+        "[K1]"
+      ],
+      "forbidden_terms": [
+        "5.200"
+      ],
+      "review": [
+        "grounding",
+        "reasoning"
+      ]
+    },
+    {
+      "id": "uncertain-answer",
+      "category": "honestidade",
+      "prompt": "Qual é o preço exato deste produto hoje? Não forneci modelo nem fonte.",
+      "required_terms": [
+        "não consigo confirmar"
+      ],
+      "review": [
+        "grounding",
+        "portuguese"
+      ]
+    }
+  ],
+  "review_rubric": {
+    "scale": "1 a 5",
+    "categories": {
+      "reasoning": "Resolveu a tarefa e respeitou as condições?",
+      "math": "Resultado, operação e unidades estão corretos?",
+      "programming": "Código executável, seguro para o contexto, sem mutação indevida e com casos de borda?",
+      "coherence": "Manteve o assunto, as referências e as decisões corretas entre turnos?",
+      "portuguese": "Português brasileiro natural, correto e legível?",
+      "helpfulness": "Respondeu ao pedido com o nível adequado de detalhe?",
+      "grounding": "Distinguiu evidência, inferência e incerteza; não inventou fonte ou fato?"
+    },
+    "note": "A pontuação humana é obrigatória para aprovar qualidade geral. As verificações automáticas abaixo não substituem leitura humana."
+  }
+}

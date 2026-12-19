@@ -179,6 +179,19 @@ assert.equal(BACHQwen3.shouldUseHistory("Por que o céu é azul?", [{type:"user"
   assert.ok(priorTurns.every((m,i)=>i===0||m.role!==priorTurns[i-1].role),
     "o histórico deve preservar alternância entre usuário e assistente");
   assert.equal(coherentHistory.at(-1).content, "E como terminou?");
+  const manyTurns=[];
+  for(let i=1;i<=8;i++){
+    manyTurns.push({type:"user",text:"Turno antigo "+i+": decisão sobre módulo "+i+" do projeto BACH."});
+    manyTurns.push({type:"bot",text:"Resumo do turno "+i+": módulo "+i+" foi discutido."});
+  }
+  const longDialogue=BACHQwen3.makeMessages("E qual foi a última decisão?",{history:manyTurns});
+  const retained=longDialogue.slice(1,-1);
+  assert.equal(retained.length,6,"conversa longa deve manter no máximo três pares recentes");
+  assert.equal(retained[0].role,"user","conversa longa não pode iniciar com fala isolada do assistente");
+  assert.equal(retained.at(-1).role,"assistant","o par mais recente deve preservar a última resposta do assistente");
+  assert.ok(retained.some(m=>m.content.includes("Turno antigo 8")),"o contexto deve preservar o conteúdo mais recente");
+  assert.ok(!retained.some(m=>m.content.includes("Turno antigo 1")),"o contexto deve descartar turnos antigos quando atingir o limite");
+  assert.equal(longDialogue.at(-1).content,"E qual foi a última decisão?");
   assert.equal(completion.options.headers["X-Request-ID"].startsWith("bach-"), true);
 
   const route = readFileSync(new URL("../index.html", import.meta.url), "utf8");
@@ -192,8 +205,8 @@ assert.equal(BACHQwen3.shouldUseHistory("Por que o céu é azul?", [{type:"user"
   assert.ok(route.includes("history,") && route.includes("memory: BACHMemory.buildContext"), "histórico e memória locais devem ser encaminhados");
   assert.match(route,/RaciocinioIA\.resolverCalculoDireto\?\.\(texto\)/,"o resolvedor contextual legado permanece como fallback");
 
-  const withKnowledge = await BACHQwen3.respond("Explique o material do índice local.", {
-    knowledgeHits: [{score:0.92,text:"A fotossíntese converte energia luminosa em energia química.",source:{title:"Biologia básica",author:"Equipe editorial",license:"CC BY",path:"biologia/fotossintese.md",url:"https://example.org/biologia"}}],
+  const withKnowledge = await BACHQwen3.respond("Explique a fotossíntese das plantas.", {
+    knowledgeHits: [{score:0.92,lexicalScore:0.48,text:"A fotossíntese das plantas converte energia luminosa em energia química.",source:{title:"Biologia básica",author:"Equipe editorial",license:"CC BY",path:"biologia/fotossintese.md",url:"https://example.org/biologia"}}],
     maxNewTokens:96
   });
   assert.equal(withKnowledge?.knowledgeUsed,true);
@@ -203,6 +216,12 @@ assert.equal(BACHQwen3.shouldUseHistory("Por que o céu é azul?", [{type:"user"
   const knowledgePayload = JSON.parse(knowledgeCall.options.body);
   assert.ok(knowledgePayload.messages.some(m => m.content.includes("TRECHOS RECUPERADOS DA BASE LOCAL BACH") && m.content.includes("fotossíntese")));
   assert.match(withKnowledge.text,/biologia\/fotossintese\.md/);
+  const directNoise = await BACHQwen3.respond("Explique a fotossíntese das plantas.", {
+    knowledgeHits: [{score:0.99,lexicalScore:0.50,text:"Ubirajara narra a jornada de um guerreiro e sua tribo.",source:{title:"Ubirajara",path:"ubirajara.txt"}}],
+    maxNewTokens:96
+  });
+  assert.equal(directNoise?.knowledgeUsed,false,
+    "trecho pré-fornecido sem correspondência com a pergunta também deve ser descartado");
 
   const strictEvidence = BACHQwen3.formatKnowledge([
     {score:0.91,lexicalScore:0.42,text:"O Tratado das Cores explica a relação entre cores e luz.",source:{title:"Tratado das Cores",path:"tratado-das-cores.txt"}},
@@ -217,6 +236,11 @@ assert.equal(BACHQwen3.shouldUseHistory("Por que o céu é azul?", [{type:"user"
   ],"Explique a relação entre cores, pigmentos e luz.");
   assert.equal(lightEvidence.sources.length,1,"o termo substantivo curto 'luz' deve contar para a relevância lexical");
   assert.deepEqual(lightEvidence.sources[0].matchedTerms,["cores","luz"]);
+  const weakEvidence=BACHQwen3.formatKnowledge([
+    {score:0.99,lexicalScore:0.31,text:"Cores e luz aparecem em um texto geral.",source:{title:"Texto genérico",path:"generico.txt"}}
+  ],"Explique cores, pigmentos, luz, energia e calor.");
+  assert.equal(weakEvidence.sources.length,0,
+    "o adaptador não deve anexar fontes que cobrem menos da metade dos termos distintivos");
 
   const autoRag = await BACHQwen3.respond("Explique a fotossíntese das plantas.", {
     knowledgeIndexUrl: "https://bach.test/rag/index.json",

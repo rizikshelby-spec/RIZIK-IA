@@ -41,7 +41,7 @@ data.set("bach_episodic_memory_v1",JSON.stringify([
 ]));
 const ranked=BACHMemory.retrieveEpisodes("continuar treinamento Transformer BACH contexto validação",{storage,now:1900000000000});
 assert.equal(ranked[0].id,"specific","a recuperação deve priorizar correspondência semântica lexical mais específica");
-assert.equal(ranked.length,2,"não deve retornar episódios sem correspondência");
+assert.equal(ranked.length,1,"episódio genérico com apenas uma palavra coincidente deve ser excluído");
 assert.equal(BACHMemory.clearEpisodes({storage}),true);assert.equal(BACHMemory.listEpisodes({storage}).length,0);
 assert.equal(BACHMemory.buildContext("teste",null,{storage}),"");
 
@@ -61,6 +61,14 @@ assert.match(persisted[0].summary,/Qwen3 experimental/);
 assert.doesNotMatch(JSON.stringify(persisted),/teste@example|11987654321|diagnóstico|medicamento/i);
 const recovered=BACHMemory.buildContext("Como ficou a decisão sobre Qwen3 e RAG?",null,{storage:historyOnlyStorage});
 assert.match(recovered,/Qwen3 experimental/,"o episódio deve ser recuperável em uma sessão posterior");
+assert.match(recovered,/Resultado registrado: Combinado/,"a memória deve recuperar o resultado seguro associado à decisão");
+assert.equal(BACHMemory.listEpisodes({storage:historyOnlyStorage})[0].outcome,
+ "Combinado. A base local será consultada junto do Qwen.",
+ "a memória deve persistir o par de conversa entre sessões");
+assert.deepEqual(BACHMemory.retrieveEpisodes("receita de bolo de chocolate",{storage:historyOnlyStorage}),[],
+ "uma busca sem correspondência não pode retornar episódio de projeto");
+assert.deepEqual(BACHMemory.retrieveEpisodes("Qwen3 fotografia",{storage:historyOnlyStorage}),[],
+ "uma única palavra coincidente não basta para recuperar uma lembrança em consultas compostas");
 
 
 const chatSource=readFileSync(new URL("../index.html",import.meta.url),"utf8");

@@ -26,6 +26,18 @@ const repeated=BACHKnowledge.searchIndex(data,"fotossintese plantas",{limit:2});
 assert.deepEqual(repeated.map(x=>x.source.id),result.map(x=>x.source.id),"índice pré-computado deve preservar a ordem dos resultados");
 assert.equal(BACHKnowledge.searchIndex(data,"motor proprio",{limit:1})[0].source.id,"AI","postings BM25 devem recuperar o documento correto");
 
+const multiTermIndex={
+ schema_version:1,algorithm:"bm25-local-v1",document_count:2,average_length:3,k1:1.5,b:.75,
+ document_frequency:{cores:2,pigmentos:1,luz:2,energia:1,calor:1},
+ documents:[
+  {text:"Cores pigmentos e luz explicam a energia visual.",terms:["cores","pigmentos","luz","energia"],length:4,source_id:"CORES-OK",source_title:"Cores e luz",path:"cores.txt",chunk:0},
+  {text:"Cores e luz em um exemplo genérico.",terms:["cores","luz"],length:2,source_id:"CORES-PARCIAL",source_title:"Texto genérico",path:"generico.txt",chunk:0}
+ ]
+};
+const multiTerm=BACHKnowledge.searchIndex(multiTermIndex,"cores pigmentos luz energia calor",{limit:5});
+assert.deepEqual(multiTerm.map(hit=>hit.source.id),["CORES-OK"],
+ "consultas com cinco termos devem exigir ao menos metade dos termos distintivos no próprio trecho");
+
 assert.deepEqual(BACHKnowledge.searchIndex(data,"de e a"),[],"stopwords sozinhas não devem recuperar documentos");
 assert.equal(BACHKnowledge.vectorFeatures("").size,0);
 const legacy={schema_version:1,algorithm:"bm25-local-v1",document_count:1,average_length:2,document_frequency:{teste:1},documents:[{text:"teste legado",terms:["teste","legado"],length:2,source_id:"OLD",source_title:"Legado",source_author:"Teste",source_license:"CC0",path:"old.txt",chunk:0}]};

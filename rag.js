@@ -128,11 +128,12 @@ function searchIndex(data,query,options={}){
   const entry=docs[index];
   const documentTerms=new Set((entry.doc.terms||tokens(entry.doc.text)).map(normalizeTerm));
   const matchedTerms=unique.filter(term=>documentTerms.has(term));
-  const requiredMatches=unique.length>1?2:1;
-  // Não anexar fontes só por uma semelhança vetorial fraca: o trecho precisa
-  // mencionar termos distintivos do próprio assunto pesquisado.
+  const requiredMatches=unique.length>1?Math.max(2,Math.ceil(unique.length*0.5)):1;
+  // Não anexar fontes só por semelhança vetorial: exigir cobertura lexical
+  // proporcional ao tamanho da consulta e correspondência no próprio trecho.
   if(matchedTerms.length<requiredMatches)continue;
   const exactMatchRatio=matchedTerms.length/Math.max(1,unique.length);
+  if(exactMatchRatio<0.5)continue;
   let cosine=0;
   if(qVector)for(const [key,value] of qVector)cosine+=value*(Number(entry.vector[key])||0);
   let neural=0;
