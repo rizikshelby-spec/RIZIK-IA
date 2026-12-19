@@ -2,7 +2,7 @@
  * O gateway é hospedado pelo projeto HARUNEXA; nenhuma API comercial é usada.
  * Se estiver indisponível, o fluxo continua para BACHGPT aprovado e fallback local.
  */
-import { BACHKnowledge } from "./rag.js?v=7";
+import { BACHKnowledge } from "./rag.js?v=8";
 
 const DEFAULT_BASE = "https://harunexa-qwen3-rizik.onrender.com";
 const LIVE_ORIGIN = "https://rizikshelby-spec.github.io";
@@ -69,7 +69,7 @@ function formatKnowledge(hits){
       text
     };
     passages.push(item);
-    sources.push({id:item.id,title:item.title,author:item.author,license:item.license,path:item.path,url:item.url,score:Number(hit.score)||0});
+    sources.push({id:item.id,title:item.title,author:item.author,license:item.license,path:item.path,url:item.url,score:Number(hit.score)||0,exactMatchCount:Number(hit.exactMatchCount)||0,exactMatchRatio:Number(hit.exactMatchRatio)||0,matchedTerms:Array.isArray(hit.matchedTerms)?hit.matchedTerms:[]});
   }
   const context=passages.map(item=>
     "["+item.id+"] "+item.text+
