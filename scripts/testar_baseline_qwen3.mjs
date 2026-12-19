@@ -89,6 +89,15 @@ const cases = [
     model_only: true,
     required_terms: ["30", "90", "45"],
     forbidden_terms: ["60", "75"]
+  },
+  {
+    id: "reasoning-password-model-only",
+    category: "raciocinio_causal",
+    prompt: "TESTE_RACIOCINIO_SENHA: Explique por que uma senha longa e exclusiva é mais segura do que reutilizar a mesma senha e o efeito do vazamento de dados.",
+    requires_reasoning: true,
+    model_only: true,
+    required_terms: ["exclusiva", "vazamento", "outras contas"],
+    forbidden_terms: ["aumenta a chance de atingir a senha", "permitindo a pessoa que atingiu a senha"]
   }
 ];
 const benchmark = { title: "Regressão do executor BACH com ferramentas", cases };
@@ -105,6 +114,8 @@ assert.ok(reasoningPrompt[0].content.includes("RACIOCÍNIO:"),
   "casos marcados como raciocínio devem receber o protocolo estruturado");
 
 const requests = [];
+let budgetProbeCount=0;
+let passwordBaselineCount=0;
 const fetchMock = async (url, init = {}) => {
   if (String(url).endsWith("/health")) {
     return new Response(JSON.stringify({
@@ -121,7 +132,20 @@ const fetchMock = async (url, init = {}) => {
     answer = "A capacidade da bateria é 5,000 mAh.";
   }
   if (prompt.includes("TESTE_RACIOCINIO_ORCAMENTO")) {
-    answer = "Gastou R$ 30 no mercado; restaram R$ 90. Metade de R$ 90 é R$ 45, então ainda restam R$ 45.";
+    budgetProbeCount++;
+    if(budgetProbeCount===1){
+      answer = "No mercado gastou R$ 30 e sobraram R$ 90. Metade de R$ 90 é R$ 45. Conclusão: a pessoa ainda";
+      finishReason = "length";
+    }else{
+      answer = "Gastou R$ 30 no mercado, restaram R$ 90 e gastou R$ 45 em transporte. Portanto, ainda tem R$ 45.";
+    }
+  } else if (prompt.includes("TESTE_RACIOCINIO_SENHA")) {
+    passwordBaselineCount++;
+    if(passwordBaselineCount===1){
+      answer = "Uma senha longa e exclusiva é mais segura porque dificulta a recuperação, aumentando a chance de atingir a senha. Quando um serviço sofre vazamento, o sistema revela a senha, permitindo a pessoa que atingiu a senha.";
+    }else{
+      answer = "Uma senha longa é mais difícil de adivinhar. Se uma senha vazar em um serviço, as outras contas continuam protegidas porque cada serviço usa uma senha diferente.";
+    }
   } else if (prompt.includes("TESTE_CONTRATO_REDUCE")) {
     answer = "function somarPares(arr) { if (!Array.isArray(arr)) return 0; let total = 0; for (const n of arr) if (n % 2 === 0) total += n; return total; }";
   } else if (prompt.includes("somarPares")) {
