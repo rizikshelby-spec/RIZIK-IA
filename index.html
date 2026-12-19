@@ -491,6 +491,21 @@ const BACHCognition = mCogn.BACHCognition || { respond: async () => null, isMedi
 const BACHMemory = mMem.BACHMemory || { buildContext: () => "" };
 const CerebroAvancado = mAv.CerebroAvancado || { responder: async () => null };
 const AgenteCognitivo = mAgente.AgenteCognitivo || { plan: q => ({ query: q }), assess: r => ({ confidence: r?.conf || "baixa", needsCaution: true }), trace: () => {}, stats: () => ({ runs: 0 }) };
+
+function obterSinteseEvidenciaSeguida(texto){
+  const saved=ultimaSinteseEvidencias;
+  if(!saved?.formatted||Date.now()-saved.at>20*60*1000)return null;
+  try{
+    const plan=AgenteCognitivo.plan(texto,{history});
+    if(plan?.referenceResolved!==true)return null;
+    return {
+      topic:saved.topic,
+      formatted:String(saved.formatted).slice(0,6500),
+      groups:saved.groups,
+      summary:saved.summary
+    };
+  }catch{return null;}
+}
 const AutoCorretor = mAuto.AutoCorretor || { ehReclamacao: () => false, tratarExclamacao: () => null, processarSeguimentoDeCorrecao: () => null, registrarFalhaPublica: () => {}, analisarEPreparar: () => null, formatarChat: h => JSON.stringify(h), auditarChat: () => "Módulo autocorretor.js não carregado." };
 const Revisor = mRev.Revisor || { detectarPedidoDireto: () => null, avaliarSite: async () => "revisor.js não carregado.", revisarCodigoFiel: () => null, revisarPortugues: () => null };
 const EditorADM = mEd.EditorADM || { ativo: () => false, ehPedidoTudoTxt: () => false, resetar: () => {}, comandoConfig: () => null, processar: async () => null, ajudaComandos: () => "Use /ajuda para ver os comandos." };
@@ -557,6 +572,7 @@ const HISTORY_KEY = "bach_chat_history_v1", KEY_TEMA = "bach_theme_v1", KEY_CRIA
 const DEFAULT_ADM_HASH = "461e8ec592e737d05458eded7a914e6f5b57d1f27f75d735898789d3953844a8";
 const APP_VER = "7.13", APP_CRIADA = "2026", APP_ATUALIZADA = "13/12/2026";
 const LONGO = 700;
+let ultimaSinteseEvidencias = null;
 const BT = String.fromCharCode(96).repeat(3);
 const RE_BLOCO_RM = new RegExp(BT + "[\\s\\S]*?" + BT, "g");
 function wrapFence(code, lang = "txt") {
@@ -1880,6 +1896,7 @@ function definirModoAdulto(ativo) {
 }
 
 async function pesquisaProfunda(q, fundo = true, salvarArquivo = false, optsExtra = {}) {
+  ultimaSinteseEvidencias=null;
   const planoCognitivo = AgenteCognitivo.plan(q, { history });
   q = planoCognitivo.query || q;
   const temas = planoCognitivo.facets?.length > 1 ? planoCognitivo.facets : dividirTemas(q);
@@ -1919,6 +1936,20 @@ async function pesquisaProfunda(q, fundo = true, salvarArquivo = false, optsExtr
       excluirFrases: optsExtra.excluirFrases || []
     });
     const auditoriaCognitiva=AgenteCognitivo.assess(r,planoCognitivo);
+    if(r.sintese?.groups?.length){
+      ultimaSinteseEvidencias={
+        topic:temaLimpo,
+        formatted:String(r.sintese.formatted||"").slice(0,6500),
+        groups:r.sintese.groups,
+        summary:{
+          evidenceCount:r.sintese.evidenceCount,
+          corroboratedCount:r.sintese.corroboratedCount,
+          conflictCount:r.sintese.conflictCount,
+          singleSourceCount:r.sintese.singleSourceCount
+        },
+        at:Date.now()
+      };
+    }
     const nivelConfianca = { baixa: 0, "média": 1, alta: 2 };
     if ((nivelConfianca[auditoriaCognitiva.confidence] ?? 0) < (nivelConfianca[r.conf] ?? 0)) {
       r.conf = auditoriaCognitiva.confidence;
@@ -1937,6 +1968,9 @@ async function pesquisaProfunda(q, fundo = true, salvarArquivo = false, optsExtr
     }
     if(auditoriaCognitiva.snippetOnlyCount>0){
       partesNota.push("Resultados de busca sem leitura foram listados separadamente e não contam como confirmação.");
+    }
+    if(auditoriaCognitiva.conflictCount>0){
+      partesNota.push("Há "+auditoriaCognitiva.conflictCount+" divergência(s) possível(is) entre documentos. Mantive os trechos e valores originais sem escolher automaticamente uma versão.");
     }
     const notasEvidencia=partesNota.length
       ? "\n\n_Nota de evidência: "+partesNota.join(" ")+"_"
@@ -2848,6 +2882,7 @@ async function rotear(texto) {
       ? Revisor.revisarCodigoFiel(ultimoArquivo.texto) : "";
     const av = await CerebroAvancado.responder(texto, {
       ultimoArquivo, ultimoArquivoAudit, ultimoTema, ultimaMidiaInfo, ultimoBot: ultimoBotTexto(),
+      evidenceSynthesis:obterSinteseEvidenciaSeguida(texto),
       alvo, session: tomInfo.session || RizikBrain.getSessionState?.(),
       modoCriador, nome: RizikBrain.recall("userName"), cidade: RizikBrain.getProfile()?.city,
       history, mood: tomInfo.mood, humorScore: tomInfo.score, estilo: FusaoEstilo.getEstilo()
@@ -3020,7 +3055,7 @@ async function rotear(texto) {
   // Última etapa generativa: só responde se houver checkpoint próprio realmente carregado.
   try {
     const respostaPropria = await BACHCognition.respond(texto, {
-      llm: LLM, history, memory: BACHMemory.buildContext(texto, RizikBrain), mediaContext: [ultimaMidiaInfo?.resumo || "", ultimoArquivo?.texto || ""].filter(Boolean).join("\n\n"), maxNewTokens: 64, requireKnowledgeIndex: false
+      llm: LLM, history, memory: BACHMemory.buildContext(texto, RizikBrain), mediaContext: [ultimaMidiaInfo?.resumo || "", ultimoArquivo?.texto || ""].filter(Boolean).join("\n\n"), evidenceContext:obterSinteseEvidenciaSeguida(texto)?.formatted||"", maxNewTokens: 64, requireKnowledgeIndex: false
     });
     if (respostaPropria?.text) {
       NLUNeural.registrarSucessoAposFalha(texto, "conversa_geral");
