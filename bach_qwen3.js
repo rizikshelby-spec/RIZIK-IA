@@ -178,9 +178,20 @@ function validateKnownCausalConsistency(question,answer){
   const a=String(answer||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
   const passwordSafety=/\bsenha\b/.test(q)&&/\b(?:exclusiv|reutiliz)\w*/.test(q);
   if(passwordSafety){
-    const causalInversion=/\b(?:aumenta|eleva|amplia|maior)\b.{0,55}\b(?:chance|risco|probabilidade)\b.{0,70}\b(?:ataque|atacar|hacke\w*|ser atacad\w*|invasao)\b/.test(a)||
-      /\bmais facil\b.{0,45}\b(?:adivinhar|quebrar|invadir|atacar)\b/.test(a);
-    if(causalInversion)return {valid:false,reason:"causal_inversion_password_security"};
+    const chanceOfGuessing=/\b(?:aumentando|aumenta|eleva|amplia|maior)\b.{0,75}\b(?:chance|risco|probabilidade)\b.{0,75}\b(?:atingir|adivinhar|acertar|descobrir|quebrar|invadir)\b.{0,45}\bsenha\b/.test(a);
+    const malformedAttack=/\b(?:permitindo|fazendo com que)\b.{0,55}\b(?:a\s+)?(?:pessoa|atacante)\b.{0,50}\b(?:atingiu|atingir|acertou|acertar)\b.{0,30}\bsenha\b/.test(a);
+    const easierToGuess=/\bmais facil\b.{0,45}\b(?:adivinhar|quebrar|invadir|atacar)\b/.test(a);
+    if(chanceOfGuessing||malformedAttack||easierToGuess){
+      return {valid:false,reason:"causal_inversion_password_security"};
+    }
+    const asksAboutBreach=/\b(?:vazamento|reutiliz)\w*/.test(q);
+    if(asksAboutBreach){
+      const explainsIsolation=/\b(?:outras|demais)\s+contas\b/.test(a)&&
+        /\b(?:proteg\w*|nao\s+(?:serao|seriam|sao|ficam|ficarao)\s+(?:afetad\w*|comprometid\w*)|nao\s+(?:consegue|podem)\s+(?:usar|acessar|entrar))\b/.test(a);
+      if(!explainsIsolation){
+        return {valid:false,reason:"missing_password_reuse_breach_explanation"};
+      }
+    }
   }
   return {valid:true,reason:null};
 }
@@ -369,6 +380,7 @@ function makeMessages(question, options = {}) {
     "MÉTODO: separe dados e restrições; use somente contexto pertinente; resolva em ordem; confira números, premissas e relações de causa e efeito antes de concluir.",
     "Mostre uma conclusão direta e, quando ajudar, até três passos curtos e verificáveis. Nunca exponha raciocínio interno privado.",
     reasoningMode ? "RACIOCÍNIO E VERIFICAÇÃO: não associe palavras sem resolver o pedido. Identifique premissas, compare alternativas quando houver, não inverta causas e consequências e confira se a conclusão decorre dos dados. Se faltar informação, diga o que falta." : "",
+    /\\bsenha\\b/i.test(question)&&/\\b(?:vazamento|reutiliz)\\w*/i.test(question) ? "SEGURANÇA DE SENHAS: uma senha longa dificulta a adivinhação. Uma senha diferente em cada serviço impede que a senha vazada em um serviço seja reutilizada para entrar nas outras contas. Nunca diga que uma senha exclusiva aumenta a chance de adivinhação ou de ataque." : "",
     options.correctionHint ? "CORREÇÃO DE QUALIDADE OBRIGATÓRIA: "+compact(options.correctionHint,420) : "",
     planText ? "Plano de tarefa identificado localmente (não é evidência factual):\n"+planText+"\nUse-o como estrutura, confira as premissas e não invente dados." : "",
     "HONESTIDADE: não invente fatos, fontes, datas, ações ou capacidades. Diferencie fato, inferência e hipótese; quando não puder confirmar, diga isso.",
@@ -525,7 +537,7 @@ async function respond(question, options = {}) {
           payload.messages=makeMessages(prompt,{
             ...options,
             reasoningMode:true,
-            correctionHint:"A resposta anterior inverteu a relação causal. Uma senha longa e exclusiva não aumenta o risco: ela dificulta adivinhação; usar uma senha diferente por serviço limita o dano se uma senha vazar. Responda de novo explicando essa relação corretamente, sem inventar fatos.",
+            correctionHint:"A resposta anterior continha uma relação causal errada ou não explicou o efeito do vazamento. Corrija obrigatoriamente: senha longa dificulta adivinhação; usar senhas diferentes por serviço impede que a senha vazada em um serviço seja reutilizada para acessar as outras contas. Diga explicitamente que isso limita o impacto do vazamento. Não use expressões como 'aumenta a chance de atingir a senha'. Responda em português natural, em 2 ou 3 frases.",
             knowledgeContext:knowledge.context
           });
           payload.temperature=0.25;
