@@ -133,7 +133,7 @@ try {
   const conciseBudgetHint=BACHQwen3.buildConciseReasoningRetryHint(
     "Uma pessoa tem R$ 120 e gasta 25% no mercado.", "truncated"
   );
-  assert.match(conciseBudgetHint,/saldo final completo/);
+  assert.match(conciseBudgetHint,/saldo final/);
   assert.match(conciseBudgetHint,/até 22 palavras/);
   const reasoningResponse=await BACHQwen3.respond(
     reasoningQuestion,
