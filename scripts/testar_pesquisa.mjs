@@ -189,6 +189,8 @@ try {
   assert.match(report, /Pontos principais extraídos/);
   assert.match(report, /Números, datas e valores encontrados/);
   assert.match(report, /5.000 mAh/);
+  assert.match(report, /Publicação declarada pela fonte/);
+  assert.match(report, /Atualização declarada pela fonte/);
 
   // Página aberta com texto suficiente, porém sem qualquer evidência para a consulta.
   const unrelatedText = [
