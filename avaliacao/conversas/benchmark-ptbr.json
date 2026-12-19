@@ -122,7 +122,7 @@
     {
       "id": "programming-even-sum",
       "category": "programacao",
-      "prompt": "Escreva uma função JavaScript chamada somarPares que receba um array, some somente os números pares e devolva zero para entrada que não seja array. Não altere o array original.",
+      "prompt": "Escreva uma função JavaScript chamada somarPares que receba um array, some somente os números pares e devolva zero para entrada que não seja array. Não altere o array original. Use Array.isArray para validar a entrada e reduce para somar os valores.",
       "required_terms": [
         "function",
         "somarPares",
