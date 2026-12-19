@@ -1362,8 +1362,8 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
       ]);
       const artA = wA.status === "fulfilled" ? wA.value.artigos?.[0] : null;
       const artB = wB.status === "fulfilled" ? wB.value.artigos?.[0] : null;
-      if (artA) fontes.push({ nome: "Wikipédia: " + artA.titulo, tituloLink: artA.titulo, dominio: "pt.wikipedia.org", url: artA.url, frases: paragrafos(artA.texto).slice(0, 180), wiki: true, primario: artA.cobTitulo >= 0.5, tituloStems: new Set(kr(artA.titulo)) });
-      if (artB) fontes.push({ nome: "Wikipédia: " + artB.titulo, tituloLink: artB.titulo, dominio: "pt.wikipedia.org", url: artB.url, frases: paragrafos(artB.texto).slice(0, 180), wiki: true, primario: artB.cobTitulo >= 0.5, tituloStems: new Set(kr(artB.titulo)) });
+      if (artA) fontes.push({ nome: "Wikipédia: " + artA.titulo, tituloLink: artA.titulo, dominio: "pt.wikipedia.org", url: artA.url, frases: paragrafos(artA.texto).slice(0, 180), wiki: true, readStatus: "read", evidenceContributed: true, method: "mediawiki_api", readMeta: { characters: artA.texto.length, wordCount: artA.texto.split(/\s+/).length }, primario: artA.cobTitulo >= 0.5, tituloStems: new Set(kr(artA.titulo)) });
+      if (artB) fontes.push({ nome: "Wikipédia: " + artB.titulo, tituloLink: artB.titulo, dominio: "pt.wikipedia.org", url: artB.url, frases: paragrafos(artB.texto).slice(0, 180), wiki: true, readStatus: "read", evidenceContributed: true, method: "mediawiki_api", readMeta: { characters: artB.texto.length, wordCount: artB.texto.split(/\s+/).length }, primario: artB.cobTitulo >= 0.5, tituloStems: new Set(kr(artB.titulo)) });
     } catch {}
   }
 
@@ -1379,12 +1379,13 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
         desambigInfo = resWiki.value.desambigInfo;
         resWiki.value.artigos.forEach((p, i) => fontes.push({
           nome: "Wikipédia: " + p.titulo, tituloLink: p.titulo, dominio: "pt.wikipedia.org", url: p.url, frases: paragrafos(p.texto).slice(0, 450), wiki: true,
+          readStatus: "read", evidenceContributed: true, method: "mediawiki_api", readMeta: { characters: p.texto.length, wordCount: p.texto.split(/\s+/).length },
           primario: i === 0 && (p.cobTitulo ?? 0) >= 0.5 && p.cob >= (qk.length >= 2 ? 0.70 : 0.5), tituloStems: new Set(kr(p.titulo))
         }));
       }
       if (resWD.status === "fulfilled" && !fontes.length && resWD.value.length) {
         resWD.value.forEach(wd => fontes.push({
-          nome: "Wikidata: " + wd.titulo, tituloLink: wd.titulo, dominio: "wikidata.org", url: wd.url, frases: [wd.snippet], wiki: true
+          nome: "Wikidata: " + wd.titulo, tituloLink: wd.titulo, dominio: "wikidata.org", url: wd.url, frases: [wd.snippet], wiki: true, readStatus: "metadata", evidenceContributed: true, method: "wikidata_entity_api"
         }));
       }
     } catch (e) { console.warn("wiki", e); }
@@ -1438,7 +1439,12 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
     tituloLink: l.titulo || host(l.url),
     dominio: host(l.url),
     url: l.url,
-    frases: l.snippet ? [l.snippet] : []
+    // Snippet serve para classificar o resultado, não como evidência de uma página lida.
+    searchSnippet: l.snippet || "",
+    frases: [],
+    readStatus: "search_result",
+    evidenceContributed: false,
+    method: "search_engine"
   }));
   fontes.push(...webFontes);
 
@@ -1447,8 +1453,20 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
     const alvos = selecionarFontesDiversas(webFontes, maxPaginas);
     progresso("📖 Lendo " + alvos.length + " página(s): " + alvos.map(f => f.dominio).join(", "));
     await Promise.allSettled(alvos.map(async f => {
-      const fr = await readPage(f, qs, info.ehTutorial);
-      f.frases.push(...fr);
+      const result = await readPage(f, qs, info.ehTutorial);
+      f.readStatus = result.ok ? "read" : (result.status || "read_failed");
+      f.evidenceContributed = result.evidenceContributed === true;
+      f.method = result.ok ? "jina_reader" : "search_engine";
+      f.readMeta = {
+        title: result.title || f.tituloLink,
+        characters: result.characters || 0,
+        wordCount: result.wordCount || 0,
+        reason: result.reason || "",
+        reader: result.reader || "Jina Reader",
+        contentType: result.contentType || "",
+        fetchedAt: result.fetchedAt || new Date().toISOString()
+      };
+      if (result.ok && Array.isArray(result.sentences)) f.frases.push(...result.sentences);
     }));
   }
 
@@ -1464,6 +1482,10 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
         url: enArt.url,
         frases: enArt.frases,
         wiki: true,
+        readStatus: "read",
+        evidenceContributed: true,
+        method: "mediawiki_api_translated",
+        readMeta: { characters: enArt.frases.join(" ").length, wordCount: enArt.frases.join(" ").split(/\s+/).length },
         primario: true,
         tituloStems: new Set(kr(assunto))
       });
@@ -1478,16 +1500,20 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   });
 
   if (!r && webFontes.length) {
-    const topLinks = webFontes.slice(0, 6);
-    const textoLinks = "🔗 **Links encontrados para “" + assunto + "”:**\n\n" +
-      topLinks.map((f, i) =>
-        (i + 1) + ". [**" + f.tituloLink.replace(/[\[\]]/g, "") + "** (" + f.dominio + ")](" + f.url + ")" +
-        (f.frases?.[0] ? "\n   " + f.frases[0].slice(0, 220) : "")
+    const topLinks=webFontes.slice(0,6);
+    const textoLinks="🔎 **Resultados encontrados para “"+assunto+"”**\n\n"+
+      "Não consegui confirmar a leitura integral das páginas nesta tentativa; os itens abaixo são resultados e trechos dos buscadores, não fatos verificados no conteúdo completo.\n\n"+
+      topLinks.map((f,i)=>
+        (i+1)+". [**"+f.tituloLink.replace(/[\[\]]/g,"")+"** ("+f.dominio+")]("+f.url+")"+
+        (f.searchSnippet?"\n   Trecho do buscador: "+f.searchSnippet.slice(0,220):"")
       ).join("\n\n");
     return {
-      texto: textoLinks,
-      conf: new Set(topLinks.map(f => f.dominio).filter(Boolean)).size >= 2 ? "média" : "baixa",
-      fontes: topLinks.map(f => ({ titulo: f.tituloLink || f.dominio, url: f.url }))
+      texto:textoLinks,
+      conf:"baixa",
+      fontes:topLinks.map(f=>({
+        titulo:f.tituloLink||f.dominio,url:f.url,readStatus:f.readStatus||"search_result",
+        evidenceContributed:false,method:"search_engine",snippet:f.searchSnippet||""
+      }))
     };
   }
 
@@ -1496,8 +1522,9 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
       return {
         texto: "Esses já são os principais detalhes em português disponíveis nas fontes sobre **" + assunto + "**.\n\n" +
           webFontes.slice(0, 4).map((f, i) => (i + 1) + ". [" + f.tituloLink + "](" + f.url + ")").join("\n"),
-        conf: new Set(webFontes.slice(0, 4).map(f => f.dominio).filter(Boolean)).size >= 2 ? "média" : "baixa",
-        fontes: webFontes.slice(0, 4).map(f => ({ titulo: f.tituloLink || f.dominio || f.nome, url: f.url }))
+        conf: contarFontesIndependentes(fontes)>=2 ? "média" : "baixa",
+        fontes: webFontes.slice(0, 4).map(f => ({ titulo: f.tituloLink || f.dominio || f.nome, url: f.url,
+          readStatus:f.readStatus||"search_result",evidenceContributed:false,method:"search_engine",snippet:f.searchSnippet||"" }))
       };
     }
     throw new Error("irrelevante");
@@ -1510,7 +1537,12 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   return {
     texto: r.texto,
     conf: confiancaVerificada,
-    fontes: (r.fontesLinkadas || []).map(f => ({ titulo: f.titulo || f.dominio, url: f.url }))
+    fontes: (r.fontesLinkadas || []).map(f => ({
+      titulo:f.titulo||f.dominio,url:f.url,readStatus:f.readStatus||"search_result",
+      evidenceContributed:f.evidenceContributed===true,method:f.method||"search_engine",
+      snippet:f.snippet||"",characters:f.characters||0,wordCount:f.wordCount||0,
+      truncated:f.truncated===true,fetchedAt:f.fetchedAt||null
+    }))
   };
 }
 
