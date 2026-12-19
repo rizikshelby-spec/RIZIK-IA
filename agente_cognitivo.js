@@ -1,137 +1,181 @@
 /* BACH AI — AGENTE COGNITIVO 2.0
- * Planeja pesquisa, resolve referências com histórico real e mede qualidade
- * somente com evidência que foi lida ou veio de uma API estruturada.
- * Não gera fatos e não finge ser um modelo de linguagem treinado.
+ * Planejamento de pesquisa, resolução de referências e avaliação de evidências.
+ * Este módulo organiza o trabalho dos motores existentes; não finge ser um LLM.
  */
 const STOP=new Set((
- "a o as os um uma uns umas de do da dos das em no na nos nas por para com sem que e eh se ao aos mais menos como mas foi ser ou ja tambem seu sua seus suas isso isto este esta esse essa sao tem ha foram sobre entre ate muito muita muitos muitas nao sim me te lhe eu tu ele ela nos voces eles elas meu minha meus minhas qual quais onde quem quanto porque voce entao fazer faz pode podem poderia deveria devo posso pelo pela cada outro outra outros outras quero preciso gostaria bom boa ruim legal beleza certo claro obrigado obrigada valeu ok okay blz"
+ "a o as os um uma uns umas de do da dos das em no na nos nas por para com sem que e eh se ao aos mais menos como mas foi ser ou ja tambem seu sua seus suas isso isto este esta esse essa sao tem ha foram sobre entre ate muito muita muitos muitas nao sim me te lhe eu tu ele ela nos voces eles elas meu minha meus minhas qual quais onde quem quanto porque voce voces entao fazer faz pode podem poderia deveria devo deve posso pelo pela cada outro outra quero preciso gostaria aqui agora ai la"
 ).split(" "));
-const SHORT_TECH=new Set(["pc","ia","ai","ios","gpu","cpu","ram","ssd","apk","pdf","url","api","sql","js","py","gta","gtx","rtx","4g","5g"]);
+const REFERENCE_MARKERS=/\b(esse|essa|isso|disso|dele|dela|daquilo|aquele|aquela|aquilo|ele|ela|la|ai|o mesmo|a mesma|no caso|nesse caso|e sobre|e quanto|esse assunto|esse tema|essa parte|aquele assunto)\b/;
+const SHORT_FOLLOWUP=/^(?:e|mas|entao|então|quanto|qual|quais|como|onde|isso|esse|essa|e o|e a|e os|e as|mas e|mas o|mas a)\b/;
+const NOISE=/^(?:oi|ola|olá|bom dia|boa tarde|boa noite|ok|certo|beleza|blz|sim|nao|não|valeu|obrigado|obrigada|entendi|saquei|tchau|kkk+|rsrs+)$/i;
 const norm=v=>String(v||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9\s]/g," ").replace(/\s+/g," ").trim();
-const terms=v=>norm(v).split(" ").filter(w=>(w.length>2||SHORT_TECH.has(w))&&!STOP.has(w));
+const terms=v=>norm(v).split(" ").filter(w=>w.length>2&&!STOP.has(w));
 const overlap=(a,b)=>{
  const A=new Set(terms(a)),B=new Set(terms(b));
  if(!A.size||!B.size)return 0;
- let n=0;for(const w of A)if(B.has(w))n++;
- return n/Math.max(1,Math.min(A.size,B.size));
+ let count=0;for(const w of A)if(B.has(w))count++;
+ return count/Math.max(1,Math.min(A.size,B.size));
 };
-const REF_RE=/\b(esse|essa|isso|disso|dele|dela|aquilo|ele|ela|eles|elas|nele|nela|neles|nelas|la|ai|aqui|o mesmo|a mesma|e sobre|e quanto|e nele|no caso|desse|dessa|disto|daquilo)\b/i;
-const GENERIC_RE=/^(oi|ola|bom dia|boa tarde|boa noite|sim|nao|ok|okay|certo|beleza|blz|claro|pode|manda|vai|continua|obrigado|obrigada|valeu|entendi|saquei|kkk+|rsrs+|isso|esse|essa|e agora|fala mais|continua)$/i;
-function meaningfulUserText(message,current){
- const value=String(message?.text||"").trim();
- if(!value||value.length<7||value.length>900||value===current||/^\//.test(value)||GENERIC_RE.test(norm(value)))return false;
- return terms(value).length>=1;
+function cleanTopic(value){
+ return String(value||"")
+  .replace(/^(?:me\s+)?(?:pesquis\w*|procura\w*|busca\w*|analisa\w*|explica\w*|fala\w*|conta\w*|diz\w*|mostra\w*)\s+(?:a\s+fundo\s+)?(?:sobre\s+|de\s+|do\s+|da\s+|em\s+)?/i,"")
+  .replace(/[?!.]+$/,"").trim();
 }
 function resolveReference(question,history=[]){
- const q=String(question||"").trim();
- if(!REF_RE.test(norm(q)))return{query:q,resolved:false,source:null,topic:null};
- const h=Array.isArray(history)?history.slice(-28):[];
- // Remove a própria pergunta atual quando o chamador já a colocou no histórico.
- const prior=h.filter((m,i)=>!(m?.type==="user"&&norm(m.text)===norm(q)&&i===h.length-1));
- let subject=null;
- for(let i=prior.length-1;i>=0;i--){
-  const m=prior[i];
-  if(m?.type!=="user"||!meaningfulUserText(m,q))continue;
-  subject=String(m.text).trim();
-  break;
+ const q=String(question||"").trim(),qn=norm(q);
+ const qTerms=terms(qn);
+ const marker=REFERENCE_MARKERS.test(qn);
+ const shortFollow=qTerms.length<=5&&SHORT_FOLLOWUP.test(qn);
+ if(!marker&&!shortFollow)return{query:q,resolved:false,source:null,score:0};
+ const messages=Array.isArray(history)?history.slice(-30):[];
+ const candidates=[];
+ for(let i=messages.length-1;i>=0;i--){
+  const row=messages[i];
+  if(!row||row.type!=="user")continue;
+  const previous=String(row.text||row.content||"").trim();
+  if(previous.length<8||previous.length>500||previous===q||NOISE.test(norm(previous))||/^\//.test(previous))continue;
+  const topic=cleanTopic(previous);
+  const tokens=terms(topic);
+  if(tokens.length<2)continue;
+  const similarity=overlap(q,topic);
+  // Uma referência explícita pode herdar o tema mais recente; uma continuação
+  // curta sem pronome exige pelo menos contexto sequencial muito próximo.
+  const distance=messages.length-1-i;
+  const score=(similarity*0.72)+(1/(distance+1))*0.28;
+  if(marker||similarity>=0.2|| (shortFollow&&distance<=3))candidates.push({topic,source:previous,score,distance});
  }
- if(!subject){
-  for(let i=prior.length-1;i>=0;i--){
-   const m=prior[i];
-   if(!m||m.type==="user"||!m.text)continue;
-   const candidate=String(m.text).replace(/https?:\/\/\S+/g," ").slice(0,700).trim();
-   if(terms(candidate).length>=3){subject=candidate;break;}
-  }
- }
- const topic=terms(subject||"").slice(0,10).join(" ");
- if(!topic)return{query:q,resolved:false,source:null,topic:null};
- const alreadyConnected=overlap(q,topic)>=0.45;
- const resolvedQuery=alreadyConnected?q:q+" (contexto do diálogo: "+topic+")";
- return{query:resolvedQuery,resolved:true,source:String(subject||"").slice(0,180),topic};
+ candidates.sort((a,b)=>b.score-a.score||a.distance-b.distance);
+ const best=candidates[0];
+ if(!best)return{query:q,resolved:false,source:null,score:0};
+ const topicTerms=terms(best.topic).slice(0,10).join(" ");
+ if(!topicTerms)return{query:q,resolved:false,source:null,score:0};
+ return{
+  query:q+" (contexto recente: "+topicTerms+")",
+  resolved:true,
+  source:best.source.slice(0,180),
+  topic:topicTerms,
+  score:Number(best.score.toFixed(3))
+ };
 }
 function splitQuestion(question){
- const raw=String(question||"").trim();
- if(!raw)return[];
- const pieces=raw.split(/\s+(?:e tambem|alem disso|bem como|e ainda|tambem quero|tambem preciso|por outro lado)\s+|\s*[;\n]+/i)
-  .map(x=>x.trim()).filter(x=>x.length>=16);
- if(pieces.length<2||pieces.length>4)return[];
- return pieces;
+ const source=String(question||"").trim();
+ if(source.length<65)return[];
+ const separators=/\s+(?:e\s+tamb[eé]m|al[eé]m\s+disso|bem\s+como|e\s+ainda|tamb[eé]m\s+quero|tamb[eé]m\s+preciso|juntamente\s+com)\s+|\s*;\s*|\n+/i;
+ let parts=source.split(separators).map(x=>x.trim()).filter(x=>x.length>=18);
+ if(parts.length<2){
+  const explicitTasks=/\s+e\s+(?=(?:tamb[eé]m\s+)?(?:pesquis\w*|procura\w*|busca\w*|compara\w*|analisa\w*|explica\w*|investiga\w*|descubra|liste|resuma|verifique|consulte)\b)/i;
+  parts=source.split(explicitTasks).map(x=>x.trim()).filter(x=>x.length>=18);
+ }
+ if(parts.length<2||parts.length>4)return[];
+ return parts.map(x=>x.replace(/^(?:e\s+)?(?:tamb[eé]m\s+)?/i,"").trim());
 }
-const has=(text,re)=>re.test(text);
-function classifyIntent(q){
- if(has(q,/\b(compar|diferenca entre|versus|\bvs\b|qual e melhor)\b/))return"comparison";
- if(has(q,/\b(como fazer|passo a passo|tutorial|como instalar|como configurar|como consertar)\b/))return"how_to";
- if(has(q,/\b(top|ranking|liste|lista|quais sao|melhores|recomende|indique)\b/))return"list";
- if(has(q,/\b(quem foi|quem e|biografia|historia de)\b/))return"person_or_entity";
- if(has(q,/\b(o que e|oq e|significa|defina|conceito de)\b/))return"definition";
- if(has(q,/\b(devo|vale a pena|compensa|qual escolher|o que fazer)\b/))return"decision";
- if(has(q,/\b(analisa|analise|investigue|pesquise|pesquisa|fontes|referencias|evidencias)\b/))return"research";
- return"general";
+function responseShape(query){
+ const q=norm(query);
+ if(/\b(compar\w*|diferenca|versus|vs|qual e melhor)\b/.test(q))return"comparison";
+ if(/\b(passo a passo|como instalar|como configurar|como fazer|tutorial)\b/.test(q))return"steps";
+ if(/\b(top\s*\d+|liste|lista|quais sao|melhores|exemplos)\b/.test(q))return"list";
+ if(/\b(linha do tempo|cronologia|quando aconteceu|historia)\b/.test(q))return"timeline";
+ if(/\b(resuma|resumo|resumir|em poucas palavras)\b/.test(q))return"summary";
+ return"direct_answer";
 }
 function plan(question,context={}){
  const raw=String(question||"").trim();
- const ref=resolveReference(raw,context.history);
- const query=ref.query,qn=norm(query),facets=splitQuestion(query);
- const current=/\b(hoje|agora|atual|atualmente|ultima|ultimas|recente|recentes|202[5-9]|203\d|preco|precos|cotacao|noticia|noticias|lancamento|versao atual|este ano)\b/.test(qn);
- const explicit=/\b(pesquis|procura|busca|fontes|referencias|links|investiga|aprofunda|evidencias)\w*/.test(qn);
- const compare=classifyIntent(qn)==="comparison";
- const complex=facets.length>1||terms(query).length>=16||compare||/\b(passo a passo|em detalhes|analise completa|por que.*como|causas.*consequencias)\b/.test(qn);
- const sensitive=/\b(saude|medico|medicamento|sintoma|diagnostico|lei|legal|juridic|contrato|imposto|eleicao|presidente|investimento|financeiro|dinheiro|risco|seguranca)\b/.test(qn);
- const intent=classifyIntent(qn);
- const minimumIndependentDomains=current||sensitive||compare?3:(explicit||complex?2:1);
+ const reference=resolveReference(raw,context.history);
+ const query=reference.query||raw;
+ const qn=norm(query);
+ const facets=splitQuestion(query);
+ const current=/\b(hoje|agora|atual|atualmente|ultima|ultimas|recente|recentes|202[5-9]|preco|precos|cotacao|noticia|noticias|lancamento|versao atual|disponibilidade|estoque|aberto agora)\b/.test(qn);
+ const explicit=/\b(pesquis\w*|procur\w*|busc\w*|fontes|referencias|links|investig\w*|aprofund\w*|verific\w*|confirme)\b/.test(qn);
+ const compare=/\b(compar\w*|diferenca|versus|\bvs\b|melhor que)\b/.test(qn);
+ const health=/\b(saude|saude|medicamento|remedio|sintoma|tratamento|diagnostico|efeito colateral|dose)\b/.test(qn);
+ const legal=/\b(lei|decreto|portaria|regulamento|direito|juridic|processo|multa|imposto|tributo|contrato)\b/.test(qn);
+ const finance=/\b(preco|precos|valor|valores|custo|custos|investimento|juros|taxa|cotacao|salario|beneficio)\b/.test(qn);
+ const technical=/\b(especificacao|especificacoes|manual|garantia|compatibilidade|versao|requisito tecnico|documentacao oficial)\b/.test(qn);
+ const primarySources=health||legal||finance||technical||/\b(oficial|fabricante|governo|ministerio|fonte primaria|documentacao)\b/.test(qn);
+ const complex=facets.length>1||terms(query).length>=18||compare||
+  /\b(passo a passo|em detalhes|analise completa|por que.*como|causas.*consequencias|prós e contras|pros e contras)\b/.test(qn);
+ const factual=/\b(quem foi|quando|onde|qual|quais|quantos|quantas|quanto|como funciona|o que e|historia de|significa)\b/.test(qn);
+ const retrieval=explicit||current||complex||factual?"web+memory":"memory-first";
+ const requiredEvidence=[];
+ if(current)requiredEvidence.push("fresh_publication_dates");
+ if(primarySources)requiredEvidence.push("primary_or_official_sources");
+ if(compare)requiredEvidence.push("evidence_for_each_side");
+ if(complex)requiredEvidence.push("coverage_of_each_subquestion");
+ if(retrieval==="web+memory")requiredEvidence.push("read_pages_not_only_search_snippets");
+ if(retrieval==="web+memory")requiredEvidence.push("independent_sources");
  return{
-  version:2,query,referenceResolved:ref.resolved,referenceSource:ref.source,
-  referenceTopic:ref.topic,facets,current,explicit,compare,complex,sensitive,intent,
-  minimumIndependentDomains,
-  requiresCrossCheck:minimumIndependentDomains>=3,
-  mustReadPages:explicit||current||complex||sensitive,
-  retrieval:explicit||current||complex||sensitive?"web+memory":"memory-first",
-  answerShape:intent==="comparison"?"comparison_table":intent==="how_to"?"ordered_steps":intent==="list"?"grounded_list":intent==="definition"?"explanation":"evidence_summary",
+  version:2,
+  query,
+  referenceResolved:reference.resolved,
+  referenceSource:reference.source||null,
+  referenceTopic:reference.topic||null,
+  facets,
+  current,
+  explicit,
+  factual,
+  compare,
+  complex,
+  primarySources,
+  responseShape:responseShape(query),
+  retrieval,
+  requiredEvidence,
+  maxSubquestions:4,
   createdAt:Date.now()
  };
 }
-const SUFFIXES=new Set(["com.br","org.br","gov.br","edu.br","net.br","co.uk","org.uk","ac.uk","com.au","net.au","org.au","co.nz","com.mx","com.ar","com.tr","co.jp","co.in"]);
-function registrableDomain(url){
+const COMMON_TWO_LEVEL=new Set(["com.br","org.br","gov.br","edu.br","net.br","co.uk","org.uk","ac.uk","com.au","net.au","org.au","co.nz","com.mx","com.ar","co.jp","com.sg"]);
+function registeredDomain(url){
  try{
-  const parts=new URL(url).hostname.toLowerCase().replace(/^www\./,"").split(".").filter(Boolean);
-  if(parts.length<=2)return parts.join(".");
-  const tail=parts.slice(-2).join(".");
-  return SUFFIXES.has(tail)?parts.slice(-3).join("."):tail;
+  const host=new URL(url).hostname.toLowerCase().replace(/^www\./,"");
+  const parts=host.split(".");
+  const suffix=parts.slice(-2).join(".");
+  return COMMON_TWO_LEVEL.has(suffix)&&parts.length>=3?parts.slice(-3).join("."):suffix;
  }catch{return"";}
 }
-function assess(result,planInfo={}){
+function assess(result){
  const sources=Array.isArray(result?.fontes)?result.fontes:[];
- const read=sources.filter(f=>f?.readStatus==="read"&&f?.evidenceContributed===true);
- const metadata=sources.filter(f=>f?.readStatus==="metadata"&&f?.evidenceContributed===true);
- const domains=new Set(read.map(f=>registrableDomain(f.url)).filter(Boolean));
- const minimum=Math.max(1,Number(planInfo.minimumIndependentDomains)||1);
- const confidence=result?.conf||"baixa";
- const enough=domains.size>=minimum;
- const confidenceDowngraded=confidence==="alta"&&!enough;
+ const read=sources.filter(x=>x?.readStatus==="read"&&x?.evidenceContributed===true);
+ const metadata=sources.filter(x=>x?.readStatus==="metadata"&&x?.evidenceContributed===true);
+ const snippets=sources.filter(x=>!["read","metadata"].includes(x?.readStatus));
+ const domains=new Set(read.map(x=>registeredDomain(x.url)).filter(Boolean));
+ const original=result?.conf||"baixa";
+ let confidence="baixa";
+ if(domains.size>=3&&original==="alta")confidence="alta";
+ else if(domains.size>=2&&original!=="baixa")confidence="média";
+ const warnings=[];
+ if(!read.length)warnings.push("Nenhuma página foi lida e usada como evidência.");
+ if(read.length&&domains.size<2)warnings.push("Há menos de duas fontes independentes lidas.");
+ if(snippets.length)warnings.push("Há resultados de busca listados que não foram confirmados por leitura da página.");
+ if(metadata.length)warnings.push("Parte das referências contém apenas dados estruturados de API, não leitura integral.");
  return{
-  confidence:confidenceDowngraded?(domains.size>=2?"media":"baixa"):confidence,
-  sourceCount:read.length,metadataCount:metadata.length,candidateCount:sources.length,
-  domainCount:domains.size,minimumIndependentDomains:minimum,
-  needsCaution:!enough||confidence==="baixa"||read.length===0,
-  unreadCount:sources.filter(f=>!["read","metadata"].includes(f?.readStatus)).length
+  confidence,
+  sourceCount:sources.length,
+  readSourceCount:read.length,
+  metadataSourceCount:metadata.length,
+  snippetOnlyCount:snippets.length,
+  domainCount:domains.size,
+  needsCaution:confidence==="baixa"||domains.size<2,
+  warnings
  };
 }
-function trace(p,a){
+function trace(planResult,audit){
  try{
-  const key="bach_cognitive_traces_v2";
+  const key="bach_cognitive_traces_v1";
   const old=JSON.parse(sessionStorage.getItem(key)||"[]");
   old.push({
-   at:Date.now(),query:String(p?.query||"").slice(0,180),intent:p?.intent||"general",
-   retrieval:p?.retrieval||"memory-first",complex:!!p?.complex,
-   referenceResolved:!!p?.referenceResolved,confidence:a?.confidence||null,
-   readSources:a?.sourceCount||0,independentDomains:a?.domainCount||0,
-   requiredDomains:a?.minimumIndependentDomains||1,needsCaution:!!a?.needsCaution
+   at:Date.now(),query:String(planResult?.query||"").slice(0,180),
+   retrieval:planResult?.retrieval||"memory-first",
+   complex:planResult?.complex===true,subquestions:planResult?.facets?.length||0,
+   confidence:audit?.confidence||null,readSources:audit?.readSourceCount||0,
+   snippetOnly:audit?.snippetOnlyCount||0,domains:audit?.domainCount||0
   });
-  sessionStorage.setItem(key,JSON.stringify(old.slice(-60)));
+  sessionStorage.setItem(key,JSON.stringify(old.slice(-40)));
  }catch{}
 }
 function stats(){
- try{const entries=JSON.parse(sessionStorage.getItem("bach_cognitive_traces_v2")||"[]");return{runs:entries.length,last:entries.at(-1)||null};}
- catch{return{runs:0,last:null};}
+ try{
+  const rows=JSON.parse(sessionStorage.getItem("bach_cognitive_traces_v1")||"[]");
+  return{runs:rows.length,last:rows.at(-1)||null};
+ }catch{return{runs:0,last:null};}
 }
-export const AgenteCognitivo={plan,resolveReference,splitQuestion,assess,trace,stats,classifyIntent,registrableDomain};
+export const AgenteCognitivo={plan,resolveReference,splitQuestion,assess,trace,stats};
