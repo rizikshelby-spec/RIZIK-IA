@@ -73,6 +73,16 @@ assert.equal(BACHQwen3.shouldUseHistory("Por que o céu é azul?", [{type:"user"
   assert.equal(BACHQwen3.isFactualFollowup("E como está?"),false);
   assert.equal(BACHQwen3.isFactualFollowup("E o preço?"),true);
   assert.equal(BACHQwen3.isFactualFollowup("E a população?"),true);
+  const conversationalKnowledge = BACHQwen3.buildKnowledgeQuery("E como está?", [
+    {type:"user",text:"Estou desenvolvendo o projeto BACH AI."}
+  ]);
+  assert.equal(conversationalKnowledge,"E como está?");
+  const factualKnowledge = BACHQwen3.buildKnowledgeQuery("E o preço?", [
+    {type:"user",text:"Estou comparando uma Honda CG 160 com uma Yamaha Fazer 150."}
+  ]);
+  assert.match(factualKnowledge,/Honda CG 160/);
+  assert.equal(BACHQwen3.shouldRetrieveKnowledge(factualKnowledge),true);
+
   const contextualKnowledgeQuery=BACHQwen3.buildKnowledgeQuery("E o preço?",[
     {type:"user",text:"Estou comparando a Honda CG 160 com a Yamaha Fazer 150."},
     {type:"bot",text:"A Honda e a Yamaha têm propostas diferentes."}
