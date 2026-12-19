@@ -45,9 +45,14 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Validar permissões e integridade do corpus conversacional
+      - name: Validar permissões, integridade e bloqueio de treinamento do corpus conversacional
         run: |
           python -m unittest scripts.testar_validar_corpus -v
           python validar_corpus.py --kind conversation --data corpus_conversas/conversas.jsonl --manifest corpus_conversas/fontes.json --audit-only --expect-training-blocked
           python scripts/testar_candidatos_revisao.py
           python -m unittest scripts.testar_percepcao -v
+
+      - name: Testar gate de qualidade da MLP de intenções
+        run: |
+          python -m py_compile avaliar_treinamento_neural.py scripts/testar_gate_treinamento_neural.py
+          python -m unittest scripts.testar_gate_treinamento_neural -v

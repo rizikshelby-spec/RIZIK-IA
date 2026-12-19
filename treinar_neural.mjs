@@ -65,6 +65,11 @@ function validarHoldout(obj) {
 }
 
 async function baixarExtrasNuvem() {
+  // Dados remotos só entram mediante opt-in manual explícito no workflow.
+  if(process.env.ALLOW_CLOUD_TRAINING_DATA!=="true"){
+    console.log("Dados externos desativados: usando somente fontes locais revisáveis.");
+    return [];
+  }
   const url=process.env.CLOUD_URL||"",key=process.env.CLOUD_KEY||"";
   if(!url)return [];
   try {

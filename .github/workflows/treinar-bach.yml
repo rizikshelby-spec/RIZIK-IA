@@ -5,27 +5,36 @@ concurrency:
   queue: max
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "treinar_neural.mjs"
-      - "dataset_intencoes.mjs"
-      - "neural_core.mjs"
-      - "rede_neural.js"
-      - "dataset_neural.json"
-  schedule:
-    - cron: "0 6 * * *"
   workflow_dispatch:
-
+    inputs:
+      approval_phrase:
+        description: "Digite exatamente AUTORIZO TREINO MLP DE INTENCOES DA BACH"
+        required: true
+        type: string
+      include_cloud_training_data:
+        description: "Incluir exemplos remotos da sua própria API BACH (opcional; padrão desativado)"
+        required: true
+        default: false
+        type: boolean
 permissions:
   contents: write
 
 jobs:
   treinar:
     runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch'
     steps:
       - name: Baixar repositorio
         uses: actions/checkout@v4
+
+      - name: Confirmar autorização manual
+        env:
+          APPROVAL_PHRASE: ${{ inputs.approval_phrase }}
+        run: |
+          test "$APPROVAL_PHRASE" = "AUTORIZO TREINO MLP DE INTENCOES DA BACH" || {
+            echo "::error::Autorização ausente ou incorreta; pesos não serão treinados nem publicados."
+            exit 1
+          }
 
       - name: Configurar Node.js
         uses: actions/setup-node@v4
@@ -44,9 +53,28 @@ jobs:
 
       - name: Treinar Rede Neural BACH
         env:
-          CLOUD_URL: ${{ secrets.BACH_CLOUD_URL }}
-          CLOUD_KEY: ${{ secrets.BACH_CLOUD_KEY }}
+          ALLOW_CLOUD_TRAINING_DATA: ${{ inputs.include_cloud_training_data && 'true' || 'false' }}
+          CLOUD_URL: ${{ inputs.include_cloud_training_data && secrets.BACH_CLOUD_URL || '' }}
+          CLOUD_KEY: ${{ inputs.include_cloud_training_data && secrets.BACH_CLOUD_KEY || '' }}
         run: node treinar_neural.mjs
+
+      - name: Preservar candidato para revisão antes do gate
+        uses: actions/upload-artifact@v4
+        with:
+          name: bach-mlp-candidate
+          path: |
+            pesos_neurais.json
+            dataset_neural.json
+            dataset_holdout.json
+            relatorio_treinamento.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Validar generalização, equilíbrio e integridade do dataset
+        run: |
+          python -m py_compile avaliar_treinamento_neural.py scripts/testar_gate_treinamento_neural.py
+          python -m unittest scripts.testar_gate_treinamento_neural -v
+          python avaliar_treinamento_neural.py --report relatorio_treinamento.json --weights pesos_neurais.json --dataset dataset_neural.json
 
       - name: Publicar novos pesos neurais
         run: |
@@ -58,7 +86,7 @@ jobs:
             echo "Nenhum peso ou relatório mudou."
             exit 0
           fi
-          git commit -m "chore(neural): atualiza pesos neurais automaticamente"
+          git commit -m "chore(neural): atualiza pesos aprovados pelo quality gate"
           for tentativa in 1 2 3; do
             git fetch origin main
             if git rebase origin/main; then
