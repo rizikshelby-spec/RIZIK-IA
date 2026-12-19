@@ -509,7 +509,8 @@ function resolverPrazoDiasTrabalho(raw){
   const notWorking=
    new RegExp("\\b"+base+"\\s+nao\\s+(?:e|eh|sao)\\s+(?:um\\s+)?dias?\\s+(?:util|uteis)\\b").test(question) ||
    new RegExp("\\b"+base+"\\s+nao\\s+conta\\s+(?:como\\s+)?(?:dia\\s+de\\s+trabalho|dia\\s+util)\\b").test(question) ||
-   new RegExp("\\b"+base+"\\s+nao\\s+(?:e|eh)\\s+considerad\\w*\\s+dia\\s+util\\b").test(question);
+   new RegExp("\\b"+base+"\\s+nao\\s+(?:e|eh)\\s+considerad\\w*\\s+dia\\s+util\\b").test(question) ||
+   new RegExp("\\b"+base+"\\s+nao\\s+(?:e|eh)\\s+dia\\s+util\\b").test(question);
   if(notWorking)nonWorking.add(day.index);
  }
  if(/\bsabado\s+e\s+domingo\s+nao\s+sao\s+dias\s+uteis\b/.test(question)||
