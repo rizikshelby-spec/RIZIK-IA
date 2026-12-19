@@ -82,7 +82,7 @@ function buildContext(question,brain,options={}){
  if(profileIsRelevant(question,profile)){
   const allowed=[];
   if(/\b(eu|meu|minha|meus|minhas|comigo|sobre mim|quem sou|o que voce lembra|minha rotina)\b/.test(norm(question))&&profile.userName){const v=safe(profile.userName,50);if(v)allowed.push("Nome: "+v);}
-  if(Array.isArray(profile.likes)&&profile.likes.length&&/\b(gosto|prefiro|recomenda|indique|hobby|interesse|meu|minha)\b/.test(norm(question))){const v=profile.likes.slice(0,8).map(x=>safe(x,60)).filter(Boolean);if(v.length)allowed.push("Preferências: "+v.join(", "));}
+  if(Array.isArray(profile.likes)&&profile.likes.length&&/\b(gosto|prefiro|recomenda|indique|hobby|interesse|meu|minha|meus|minhas)\b/.test(norm(question))){const v=profile.likes.slice(0,8).map(x=>safe(x,60)).filter(Boolean);if(v.length)allowed.push("Preferências: "+v.join(", "));}
   if(Array.isArray(profile.dislikes)&&profile.dislikes.length&&/\b(evite|nao gosto|nao quero|prefiro|recomenda|indique)\b/.test(norm(question))){const v=profile.dislikes.slice(0,6).map(x=>safe(x,60)).filter(Boolean);if(v.length)allowed.push("Evitar: "+v.join(", "));}
   if(Array.isArray(profile.projects)&&profile.projects.length){const v=profile.projects.slice(0,8).map(x=>safe(x,80)).filter(Boolean);if(v.length)allowed.push("Projetos: "+v.join("; "));}
   if(allowed.length)blocks.push("Perfil lembrado localmente (consulta relacionada):\n"+allowed.join("\n"));
