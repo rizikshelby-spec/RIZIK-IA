@@ -1924,7 +1924,20 @@ async function pesquisaProfunda(q, fundo = true, salvarArquivo = false, optsExtr
       r.conf = auditoriaCognitiva.confidence;
     }
     AgenteCognitivo.trace(planoCognitivo, auditoriaCognitiva);
-    const tx = r.texto.replace(/\n\n💬 Em poucas palavras:[^\n]*/, "").replace(/\n\n🔍 Como cheguei nisso:[^\n]*/, "").replace(/\nℹ️[^\n]*/, "").replace(/\n\n💾 Guardei[^\n]*/, "").replace(/\n\n🚫 Não guardei[^\n]*/, "");
+    // O Transformer próprio só refina a síntese quando status.json + manifesto,
+    // verificação ONNX, quality gate e revisão humana aprovam o modelo.
+    // Sem aprovação, a resposta determinística com trechos [E#] continua ativa.
+    let respostaCognitivaPesquisa=null;
+    if(r.evidence?.passages?.length){
+      try{
+        respostaCognitivaPesquisa=await BACHCognition.respond(q,{
+          llm:LLM,history,memory:BACHMemory.buildContext(q,RizikBrain),
+          evidence:r.evidence,researchMode:true,requireKnowledgeIndex:false,maxNewTokens:384
+        });
+      }catch(erroPesquisa){console.warn("Refino cognitivo da pesquisa não aprovado/disponível; mantendo síntese auditada:",erroPesquisa);}
+    }
+    const textoResposta=respostaCognitivaPesquisa?.text||r.texto;
+    const tx = textoResposta.replace(/\n\n💬 Em poucas palavras:[^\n]*/, "").replace(/\n\n🔍 Como cheguei nisso:[^\n]*/, "").replace(/\nℹ️[^\n]*/, "").replace(/\n\n💾 Guardei[^\n]*/, "").replace(/\n\n🚫 Não guardei[^\n]*/, "");
     if (r.conf !== "baixa" && !ehTemaRuido(temaLimpo)) { ultimoTema = temaLimpo; Mente.lembrarTema(temaLimpo); RizikBrain.logTopic(temaLimpo); }
     const partesNota=[];
     if(auditoriaCognitiva.needsCaution){
