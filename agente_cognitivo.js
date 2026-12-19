@@ -31,37 +31,29 @@ function cleanTopic(value){
 }
 function resolveReference(question,history=[]){
  const q=String(question||"").trim(),qn=norm(q);
- const qTerms=terms(qn);
- const marker=REFERENCE_START.test(qn)||QUESTION_REFERENCE_START.test(qn);
- const shortFollow=!hasNewNamedEntity(q)&&qTerms.length<=5&&SHORT_FOLLOWUP.test(qn);
- if(!marker&&!shortFollow)return{query:q,resolved:false,source:null,score:0};
+ const explicitReference=/^(?:(?:e|mas|entao)\\s+)?(?:isso|isto|disso|nisso|nesse|nessa|dessa|desse|dele|dela|daquilo|aquele|aquela|aquilo|ele|ela|sobre isso)\\b/.test(qn)
+   || /^(?:o que|qual|como|por que|porque)\\s+(?:e\\s+)?(?:isso|isto|esse|essa|aquele|aquela|ele|ela|disso|nisso)\\b/.test(qn);
+ const shortFollow=/^(?:e\\s+(?:o|a|os|as|quanto|qual|como|onde)\\b|mas\\s+(?:e|o|a)\\b|quanto\\s+(?:custa|custam|vale|fica|tempo|mede)\\b|qual\\s+(?:deles|delas|dos|das|desses|dessas|o\\s+preco|a\\s+data|o\\s+valor)\\b|quais\\s+(?:deles|delas|dos|das)\\b|como\\s+(?:assim|funciona|fica)\\b)\\s*[?!.]*$/.test(qn);
+ if(hasNewNamedEntity(q))return{query:q,resolved:false,source:null,score:0};
+ if(!explicitReference&&!shortFollow)return{query:q,resolved:false,source:null,score:0};
  const messages=Array.isArray(history)?history.slice(-30):[];
- const candidates=[];
  for(let i=messages.length-1;i>=0;i--){
   const row=messages[i];
   if(!row||row.type!=="user")continue;
   const previous=String(row.text||row.content||"").trim();
-  if(previous.length<8||previous.length>500||previous===q||NOISE.test(norm(previous))||/^\//.test(previous))continue;
+  if(previous.length<8||previous.length>500||previous===q||NOISE.test(norm(previous))||/^\\//.test(previous))continue;
   const topic=cleanTopic(previous);
-  const tokens=terms(topic);
-  if(tokens.length<2)continue;
-  const similarity=overlap(q,topic);
-  const distance=messages.length-1-i;
-  const score=(similarity*0.72)+(1/(distance+1))*0.28;
-  if(marker||similarity>=0.2||(shortFollow&&distance<=3))candidates.push({topic,source:previous,score,distance});
+  const topicTerms=terms(topic).slice(0,10);
+  if(topicTerms.length<2)continue;
+  return{
+   query:q+" (contexto recente: "+topicTerms.join(" ")+")",
+   resolved:true,
+   source:previous.slice(0,180),
+   topic:topicTerms.join(" "),
+   score:1
+  };
  }
- candidates.sort((a,b)=>b.score-a.score||a.distance-b.distance);
- const best=candidates[0];
- if(!best)return{query:q,resolved:false,source:null,score:0};
- const topicTerms=terms(best.topic).slice(0,10).join(" ");
- if(!topicTerms)return{query:q,resolved:false,source:null,score:0};
- return{
-  query:q+" (contexto recente: "+topicTerms+")",
-  resolved:true,
-  source:best.source.slice(0,180),
-  topic:topicTerms,
-  score:Number(best.score.toFixed(3))
- };
+ return{query:q,resolved:false,source:null,score:0};
 }
 function splitQuestion(question){
  const source=String(question||"").trim();
