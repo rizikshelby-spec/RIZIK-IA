@@ -2,11 +2,13 @@
  * Planejamento de pesquisa, resolução de referências e avaliação de evidências.
  * Este módulo organiza o trabalho dos motores existentes; não finge ser um LLM.
  */
+
 const STOP=new Set((
- "a o as os um uma uns umas de do da dos das em no na nos nas por para com sem que e eh se ao aos mais menos como mas foi ser ou ja tambem seu sua seus suas isso isto este esta esse essa sao tem ha foram sobre entre ate muito muita muitos muitas nao sim me te lhe eu tu ele ela nos voces eles elas meu minha meus minhas qual quais onde quem quanto porque voce voces entao fazer faz pode podem poderia deveria devo deve posso pelo pela cada outro outra quero preciso gostaria aqui agora ai la"
+ "a o as os um uma uns umas de do da dos das em no na nos nas por para com sem que e eh se ao aos mais menos como mas foi ser ou ja tambem seu sua seus suas isso isto este esta esse essa sao tem ha foram sobre entre ate muito muita muitos muitas nao sim me te lhe eu tu ele ela nos voces eles elas meu minha meus minhas qual quais onde quem quanto porque voce voces entao fazer faz pode podem poderia deveria devo posso pelo pela cada outro outra quero preciso gostaria aqui agora ai la informe claramente apresente mostre inclua cite liste indique traga responda encontrar acessar conseguir consegue dados dado"
 ).split(" "));
-const REFERENCE_MARKERS=/\b(esse|essa|isso|disso|dele|dela|daquilo|aquele|aquela|aquilo|ele|ela|la|ai|o mesmo|a mesma|no caso|nesse caso|e sobre|e quanto|esse assunto|esse tema|essa parte|aquele assunto)\b/;
 const SHORT_FOLLOWUP=/^(?:e\s+(?:o|a|os|as|quanto|qual|como|onde|isso|esse|essa)\b|mas\s+(?:e|o|a|isso|esse|essa)\b|quanto\s+(?:custa|custam|vale|fica|tempo|mede|foi|era)\b|qual\s+(?:deles|delas|dos|das|desses|dessas|o\s+preco|a\s+data|o\s+valor)\b|quais\s+(?:deles|delas|dos|das)\b|como\s+(?:assim|funciona|fica)\b|onde\s+(?:fica|compra|encontro)\b)/;
+const REFERENCE_START=/^(?:(?:e|mas|entao)\s+)?(?:isso|isto|disso|nisso|nesse|nessa|dessa|desse|dele|dela|daquilo|aquele|aquela|aquilo|ele|ela|la|ai|o mesmo|a mesma|no caso|nesse caso|sobre isso|quanto a isso)\b/;
+const QUESTION_REFERENCE_START=/^(?:o que|qual|como|por que|porque)\s+(?:e\s+)?(?:isso|isto|esse|essa|aquele|aquela|ele|ela|disso|nisso)\b/;
 const NOISE=/^(?:oi|ola|olá|bom dia|boa tarde|boa noite|ok|certo|beleza|blz|sim|nao|não|valeu|obrigado|obrigada|entendi|saquei|tchau|kkk+|rsrs+)$/i;
 const norm=v=>String(v||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9\s]/g," ").replace(/\s+/g," ").trim();
 const terms=v=>norm(v).split(" ").filter(w=>w.length>2&&!STOP.has(w));
@@ -16,16 +18,22 @@ const overlap=(a,b)=>{
  let count=0;for(const w of A)if(B.has(w))count++;
  return count/Math.max(1,Math.min(A.size,B.size));
 };
+function hasNewNamedEntity(raw){
+ const text=String(raw||"");
+ if(/\b(?:iphone|ipad|samsung|galaxy|motorola|xiaomi|honda|yamaha|toyota|volkswagen|chevrolet|barretos|sao paulo|nova esperanca)\b|\b(?:20\d{2}|\d{2,})\b/i.test(text))return true;
+ return /\b(?:de|do|da|em|no|na|sobre|para)\s+[A-ZÁÀÂÃÉÊÍÓÔÕÚÇ][\p{L}\d'-]+/u.test(text);
+}
 function cleanTopic(value){
  return String(value||"")
-  .replace(/^(?:me\s+)?(?:pesquis\w*|procura\w*|busca\w*|analisa\w*|explica\w*|fala\w*|conta\w*|diz\w*|mostra\w*)\s+(?:a\s+fundo\s+)?(?:sobre\s+|de\s+|do\s+|da\s+|em\s+)?/i,"")
+  .replace(/\s*\(contexto recente:[^)]+\)\s*$/i,"")
+  .replace(/^(?:me\s+)?(?:pesquis\w*|procura\w*|busca\w*|analisa\w*|explica\w*|fala\w*|conta\w*|diz\w*|mostra\w*|verifica\w*|consulta\w*)\s+(?:a\s+fundo\s+)?(?:sobre\s+|de\s+|do\s+|da\s+|em\s+)?/i,"")
   .replace(/[?!.]+$/,"").trim();
 }
 function resolveReference(question,history=[]){
  const q=String(question||"").trim(),qn=norm(q);
  const qTerms=terms(qn);
- const marker=REFERENCE_MARKERS.test(qn);
- const shortFollow=qTerms.length<=5&&SHORT_FOLLOWUP.test(qn);
+ const marker=REFERENCE_START.test(qn)||QUESTION_REFERENCE_START.test(qn);
+ const shortFollow=!hasNewNamedEntity(q)&&qTerms.length<=5&&SHORT_FOLLOWUP.test(qn);
  if(!marker&&!shortFollow)return{query:q,resolved:false,source:null,score:0};
  const messages=Array.isArray(history)?history.slice(-30):[];
  const candidates=[];
@@ -38,11 +46,9 @@ function resolveReference(question,history=[]){
   const tokens=terms(topic);
   if(tokens.length<2)continue;
   const similarity=overlap(q,topic);
-  // Uma referência explícita pode herdar o tema mais recente; uma continuação
-  // curta sem pronome exige pelo menos contexto sequencial muito próximo.
   const distance=messages.length-1-i;
   const score=(similarity*0.72)+(1/(distance+1))*0.28;
-  if(marker||similarity>=0.2|| (shortFollow&&distance<=3))candidates.push({topic,source:previous,score,distance});
+  if(marker||similarity>=0.2||(shortFollow&&distance<=3))candidates.push({topic,source:previous,score,distance});
  }
  candidates.sort((a,b)=>b.score-a.score||a.distance-b.distance);
  const best=candidates[0];
@@ -69,6 +75,78 @@ function splitQuestion(question){
  if(parts.length<2||parts.length>4)return[];
  return parts.map(x=>x.replace(/^(?:e\s+)?(?:tamb[eé]m\s+)?/i,"").trim());
 }
+function removeResponseInstructions(value){
+ const sentences=String(value||"").trim().split(/(?<=[.!?])\s+/);
+ return sentences.filter(sentence=>{
+  const n=norm(sentence);
+  if(/^(?:apresente|inclua|cite|liste|indique|traga)\s+(?:(?:os|as|a|o)\s+)?(?:links?|fontes?|referencias?|citacoes?|trechos|evidencias)\b/.test(n))return false;
+  if(/^mostre\s+(?:(?:os|as|a|o)\s+)?(?:links?|fontes?|referencias?|citacoes?|trechos|evidencias)\b/.test(n))return false;
+  if(/^se\s+nao\s+(?:conseguir|consegue|for|encontrar|acessar|houver|existir)\b/.test(n))return false;
+  if(/^(?:nao invente|nao trate snippets|nao use snippets|nao crie evidencias)\b/.test(n))return false;
+  return true;
+ }).join(" ").replace(/\bse\s+nao\s+(?:conseguir|consegue|for\s+possivel|encontrar|acessar)[\s\S]*$/i,"").trim();
+}
+function extractResearchTopic(question,referenceTopic=""){
+ const raw=String(question||"").trim();
+ let cleaned=removeResponseInstructions(raw);
+ const sourceNorm=norm(cleaned);
+ const hasIBGE=/\bibge\b/i.test(cleaned);
+ const officialRequested=/\b(oficial|governo|ministerio|prefeitura|fonte primaria|site oficial)\b/i.test(cleaned);
+ const municipality=cleaned.match(/\b(?:municipio|cidade)\s+(?:de|do|da)\s+(.+?)(?=\s+(?:quero|preciso|gostaria|populacao|habitantes|censo|area territorial|localizacao|regiao|dados)\b|[.!?;]|$)/i);
+ let entity=municipality?.[1]?.replace(/[,\s]+$/,"").trim()||"";
+ if(!entity){
+  const cap=cleaned.match(/\b(?:de|do|da|em|no|na|sobre|para|foi|fica|é|eh)\s+([A-ZÁÀÂÃÉÊÍÓÔÕÚÇ][\p{L}\d'-]+(?:[,\s]+[A-ZÁÀÂÃÉÊÍÓÔÕÚÇ][\p{L}\d'-]+){0,3})/u);
+  if(cap)entity=cap[1].replace(/[,\s]+$/,"").trim();
+ }
+ if(!entity){
+  const metricEntity=cleaned.match(/\b(?:populacao|habitantes|area territorial|dados|historia|origem|localizacao)\s+(?:de|do|da|em|no|na)\s+([a-záàâãéêíóôõúç][\p{L}'-]+(?:,\s*[a-záàâãéêíóôõúç][\p{L}'-]+){0,2})/iu);
+  if(metricEntity)entity=metricEntity[1].replace(/[,\s]+$/,"").trim();
+ }
+ const n=norm(cleaned);
+ const fields=[];
+ const censusYear=(cleaned.match(/\bcenso\s+(19\d{2}|20\d{2})\b/i)||[])[1]||"";
+ if(/\b(populacao|habitantes|censo|demografia|demografico|demografica)\b/.test(n)){
+  fields.push("população"+(censusYear?" Censo "+censusYear:/\bcenso\b/.test(n)?" Censo":""));
+ }
+ if(/\b(area territorial|superficie territorial|extensao territorial|km2|quilometros quadrados)\b/.test(n)){
+  fields.push("área territorial km²");
+ }
+ if(/\b(localizacao regional|regiao geografica|mesorregiao|microrregiao|regiao imediata|regiao intermediaria)\b/.test(n)){
+  fields.push("região geográfica imediata e intermediária");
+ }
+ const uniqueFields=[...new Set(fields)];
+ const agency=hasIBGE?"IBGE":officialRequested?"fonte oficial":"";
+ let topic=cleanTopic(cleaned);
+ topic=topic
+  .replace(/^(?:no|na)\s+(?:site\s+)?(?:oficial\s+)?do\s+ibge\s*/i,"IBGE ")
+  .replace(/^(?:os?\s+)?dados\s+(?:do|da|sobre)\s+/i,"")
+  .replace(/^(?:no|na)\s+(?:site\s+)?(?:oficial\s+)?(?:do|da)\s+/i,"")
+  .replace(/^(?:os?\s+)?dados\s+(?:do|da)\s+/i,"")
+  .replace(/^(?:do|da)\s+munic[ií]pio\s+(?:de|do|da)\s+/i,"")
+  .trim();
+ if(referenceTopic)topic=(referenceTopic+" "+topic).trim();
+ let query=entity&&uniqueFields.length
+  ? [entity,...uniqueFields,agency].filter(Boolean).join(" ").replace(/\s+/g," ").trim()
+  : topic;
+ if(!query)query=raw;
+ const searchQueries=[];
+ if(entity&&uniqueFields.length){
+  for(const field of uniqueFields){
+   const base=[entity,field,agency].filter(Boolean).join(" ");
+   searchQueries.push(base+(hasIBGE?" site:ibge.gov.br":""));
+  }
+  if(searchQueries.length<4)searchQueries.push([entity,uniqueFields.join(" "),agency].filter(Boolean).join(" "));
+ }else{
+  searchQueries.push(topic||query);
+ }
+ const deduped=[...new Set(searchQueries.map(x=>x.replace(/\s+/g," ").trim()).filter(Boolean))].slice(0,4);
+ return{
+  raw,cleaned,entity,fields:uniqueFields,topic,query,
+  searchQueries:deduped.length?deduped:[query],
+  searchTerms:terms(query),
+  hasIBGE,officialRequested
+ };
+}
 function responseShape(query){
  const q=norm(query);
  if(/\b(compar\w*|diferenca|versus|vs|qual e melhor)\b/.test(q))return"comparison";
@@ -78,50 +156,83 @@ function responseShape(query){
  if(/\b(resuma|resumo|resumir|em poucas palavras)\b/.test(q))return"summary";
  return"direct_answer";
 }
+
+function responseShape(query){
+ const q=norm(query);
+ if(/\b(compar\w*|diferenca|versus|vs|qual e melhor)\b/.test(q))return"comparison";
+ if(/\b(passo a passo|como instalar|como configurar|como fazer|tutorial)\b/.test(q))return"steps";
+ if(/\b(top\s*\d+|liste|lista|quais sao|melhores|exemplos)\b/.test(q))return"list";
+ if(/\b(linha do tempo|cronologia|quando aconteceu|historia)\b/.test(q))return"timeline";
+ if(/\b(resuma|resumo|resumir|em poucas palavras)\b/.test(q))return"summary";
+ return"direct_answer";
+}
+
 function plan(question,context={}){
  const raw=String(question||"").trim();
  const reference=resolveReference(raw,context.history);
- const query=reference.query||raw;
- const qn=norm(query);
- const facets=splitQuestion(query);
- const current=/\b(hoje|agora|atual|atuais|atualmente|ultima|ultimas|recente|recentes|202[5-9]|preco|precos|cotacao|noticia|noticias|lancamento|versao atual|disponibilidade|estoque|aberto agora)\b/.test(qn);
-  const immediateCurrent=/\b(hoje|agora|aberto agora)\b/.test(qn);
-  const recentCurrent=/\b(ultima|ultimas|recente|recentes|lancamento|lancamentos|noticia|noticias)\b/.test(qn);
-  const volatileCurrent=/\b(preco|precos|cotacao|taxa|juros|selic|estoque|disponibilidade)\b/.test(qn);
- const explicit=/\b(pesquis\w*|procur\w*|busc\w*|fontes|referencias|links|investig\w*|aprofund\w*|verific\w*|confirme)\b/.test(qn);
- const compare=/\b(compar\w*|diferenca|versus|\bvs\b|melhor que)\b/.test(qn);
- const health=/\b(saude|saude|medicamento|remedio|sintoma|tratamento|diagnostico|efeito colateral|dose)\b/.test(qn);
+ const rawNorm=norm(raw);
+ const contextualText=reference.resolved?(reference.topic+" "+raw):raw;
+ const parsed=extractResearchTopic(raw,reference.resolved?reference.topic:"");
+ const query=parsed.query||contextualText;
+ const qn=norm(contextualText);
+ const current=/\b(hoje|agora|atual|atuais|atualmente|ultima|ultimas|recente|recentes|20\d{2}|preco|precos|cotacao|noticia|noticias|lancamento|versao atual|disponibilidade|estoque|aberto agora|horario atual)\b/.test(rawNorm);
+ const immediateCurrent=/\b(hoje|agora|aberto agora)\b/.test(rawNorm);
+ const recentCurrent=/\b(ultima|ultimas|recente|recentes|noticia|noticias|lancamento|lancamentos)\b/.test(rawNorm);
+ const volatileCurrent=/\b(preco|precos|cotacao|taxa|juros|selic|estoque|disponibilidade|salario|beneficio)\b/.test(rawNorm);
+ const explicit=/\b(pesquis\w*|procur\w*|busc\w*|fontes|referencias|links|investig\w*|aprof und\w*|verific\w*|confirme|consulte|encontre)\b/.test(rawNorm);
+ const compare=/\b(compar\w*|diferenca|versus|\bvs\b|melhor que)\b/.test(rawNorm);
+ const health=/\b(saude|medicamento|remedio|sintoma|tratamento|diagnostico|efeito colateral|dose)\b/.test(qn);
  const legal=/\b(lei|decreto|portaria|regulamento|direito|juridic|processo|multa|imposto|tributo|contrato|licenciamento|ipva|detran|cnh|codigo de transito)\b/.test(qn);
  const finance=/\b(preco|precos|valor|valores|custo|custos|investimento|juros|taxa|cotacao|salario|beneficio)\b/.test(qn);
  const technical=/\b(especificacao|especificacoes|manual|garantia|compatibilidade|versao|requisito tecnico|documentacao oficial)\b/.test(qn);
- const primarySources=health||legal||finance||technical||/\b(oficial|fabricante|governo|ministerio|fonte primaria|documentacao)\b/.test(qn);
+ const primarySources=health||legal||finance||technical||parsed.officialRequested||/\b(oficial|fabricante|governo|ministerio|fonte primaria|documentacao)\b/.test(qn);
+ const specificData=parsed.fields.length>0||/\b(ibge|censo|populacao|habitantes|area territorial|densidade demografica|pib municipal|estatisticas municipais|dados demograficos)\b/.test(qn);
+ const hasNamedEntity=Boolean(parsed.entity)||/\b(?:sobre|de|do|da|em|no|na|para|foi|fica)\s+[A-ZÁÀÂÃÉÊÍÓÚÂÊÔÃÕÇ][\p{L}'-]+/u.test(raw);
+ const entityLookup=hasNamedEntity&&/\b(quem|onde|quando|historia|origem|fundador|fundada|localizacao|localizado|municipio|cidade|empresa|marca|modelo|biografia)\b/.test(qn);
+ const comparisonLookup=compare&&(hasNamedEntity||/\b(iphone|samsung|honda|yamaha|modelo|veiculo|preco|especificacao|lei|plano|servico)\b/.test(qn));
+ const locationLookup=hasNamedEntity&&/\b(onde fica|localizacao|endereco|bairro|municipio|cidade|regiao|distancia)\b/.test(qn);
+ const facets=splitQuestion(raw);
+ const immediateNeed=immediateCurrent||recentCurrent||volatileCurrent;
+ const shouldResearch=explicit||current||primarySources||specificData||entityLookup||comparisonLookup||locationLookup;
+ const researchReason=explicit?"pedido_explicito":current?"informacao_temporal":primarySources?"fonte_primaria":specificData?"dado_especifico":entityLookup?"consulta_entidade":comparisonLookup?"comparacao_especifica":locationLookup?"consulta_local":null;
  const freshnessWindowDays=!current?0:(immediateCurrent?1:(recentCurrent?7:(volatileCurrent?30:((legal||technical)?180:365))));
- const complex=facets.length>1||terms(query).length>=18||compare||
-  /\b(passo a passo|em detalhes|analise completa|por que.*como|causas.*consequencias|prós e contras|pros e contras)\b/.test(qn);
+ const complex=facets.length>1||parsed.fields.length>1||terms(query).length>=18||compare;
  const factual=/\b(quem foi|quando|onde|qual|quais|quantos|quantas|quanto|como funciona|o que e|historia de|significa)\b/.test(qn);
- const retrieval=explicit||current||complex||factual?"web+memory":"memory-first";
- const minimumIndependentDomains=current||primarySources||compare?3:(retrieval==="web+memory"?2:1);
+ const retrieval=shouldResearch?"web+memory":"memory-first";
+ const requestedCrossCheck=/\b(3\s+fontes|tres\s+fontes|fontes?\s+independentes|cruze|cruzamento|confirma[cç][aã]o\s+independente)\b/.test(rawNorm);
+ const minimumIndependentDomains=requestedCrossCheck?3:
+  (current||primarySources||specificData||comparisonLookup?3:(explicit?2:(shouldResearch?2:1)));
  const requiredEvidence=[];
-  if(current)requiredEvidence.push("publication_date_within_"+freshnessWindowDays+"_days");
+ if(current)requiredEvidence.push("publication_date_within_"+freshnessWindowDays+"_days");
  if(primarySources)requiredEvidence.push("primary_or_official_sources");
  if(compare)requiredEvidence.push("evidence_for_each_side");
  if(complex)requiredEvidence.push("coverage_of_each_subquestion");
  if(retrieval==="web+memory")requiredEvidence.push("read_pages_not_only_search_snippets");
  if(retrieval==="web+memory")requiredEvidence.push("independent_sources");
  return{
-  version:2,
+  version:3,
   query,
+  topic:parsed.topic,
+  entity:parsed.entity,
+  fields:parsed.fields,
+  searchQueries:parsed.searchQueries,
+  searchTerms:parsed.searchTerms,
   referenceResolved:reference.resolved,
   referenceSource:reference.source||null,
   referenceTopic:reference.topic||null,
   facets,
   current,
-   freshnessWindowDays,
+  freshnessWindowDays,
+  immediateNeed,
   explicit,
   factual,
   compare,
   complex,
   primarySources,
+  specificData,
+  hasNamedEntity,
+  shouldResearch,
+  researchReason,
   responseShape:responseShape(query),
   retrieval,
   mustReadPages:retrieval==="web+memory",
@@ -132,6 +243,7 @@ function plan(question,context={}){
   createdAt:Date.now()
  };
 }
+
 const COMMON_TWO_LEVEL=new Set(["com.br","org.br","gov.br","edu.br","net.br","co.uk","org.uk","ac.uk","com.au","net.au","org.au","co.nz","com.mx","com.ar","co.jp","com.sg"]);
 function registeredDomain(url){
  try{
@@ -213,4 +325,4 @@ function stats(){
   return{runs:rows.length,last:rows.at(-1)||null};
  }catch{return{runs:0,last:null};}
 }
-export const AgenteCognitivo={plan,resolveReference,splitQuestion,assess,trace,stats};
+export const AgenteCognitivo={plan,resolveReference,splitQuestion,extractResearchTopic,assess,trace,stats};
