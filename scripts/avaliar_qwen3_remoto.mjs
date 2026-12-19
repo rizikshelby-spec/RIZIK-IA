@@ -182,7 +182,7 @@ async function inferOne(fetchImpl, baseUrl, origin, test, messages, options, req
       };
     } catch (error) {
       lastError = String(error?.message || error);
-      if (attempt < 6 && /429|rate.limit|timeout|fetch failed|temporarily unavailable/i.test(lastError)) {
+      if (attempt < 6 && /429|rate.limit|timeout|fetch failed|temporarily unavailable|HTTP 5\\d\\d|bad gateway|gateway/i.test(lastError)) {
         await options.sleepImpl(options.rateLimitRetryMs);
         continue;
       }
