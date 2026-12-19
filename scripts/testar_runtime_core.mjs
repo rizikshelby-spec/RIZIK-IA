@@ -30,7 +30,7 @@ try {
       await page.waitForFunction(() => {
         const s = window.__BACH_CORE_REPORT__?.status;
         return s === "completed" || s === "failed";
-      }, { timeout: 240000 });
+      }, undefined, { timeout: 240000 });
       const report = await page.evaluate(() => window.__BACH_CORE_REPORT__);
       report.browserTest = { engine: name, pageErrors };
       await writeFile(`${outDir}/runtime-core-${name}.json`, JSON.stringify(report, null, 2) + "\n");
