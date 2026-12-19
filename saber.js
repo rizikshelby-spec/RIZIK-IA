@@ -224,8 +224,8 @@ function lerTexto(text,meta={}) {
     .filter(line=>/^#{1,6}\s+/.test(line))
     .map(line=>line.replace(/^#{1,6}\s*/,"").trim())
     .filter(line=>line.length>=5&&line.length<=100))].slice(0,12);
-  const numerical=sentences(clean).filter(sentence=>
-    /\d/.test(sentence)&&/(?:%|R\$|US\$|€|\b20\d{2}\b|\b(?:km|kg|g|mg|mb|gb|tb|°c|°f|horas?|dias?|meses?|anos?|mil|milh(?:ão|ões))\b)/i.test(sentence)
+  const numerical=paragrafos(clean).filter(paragraph=>
+    /\d/.test(paragraph)&&/(?:%|R\$|US\$|€|\b20\d{2}\b|\b(?:mah|wh|kwh|w|kw|km|kg|g|mg|mb|gb|tb|°c|°f|horas?|dias?|meses?|anos?|mil|milh(?:ão|ões))\b)/i.test(paragraph)
   ).slice(0,6);
   const topics=topWords(clean,10);
   let out="📖 **Análise do conteúdo extraído**\n\n"+
