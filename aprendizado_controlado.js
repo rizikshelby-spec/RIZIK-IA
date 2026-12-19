@@ -35,7 +35,8 @@ function createReviewQueue(options={}){
   }catch{return [];}
  }
  function write(items){
-  try{storage?.setItem(KEY,JSON.stringify(items.slice(-MAX)));return true;}catch{return false;}
+  if(!storage||typeof storage.setItem!=="function")return false;
+  try{storage.setItem(KEY,JSON.stringify(items.slice(-MAX)));return true;}catch{return false;}
  }
  function propose(text,intent,allowedIntents){
   const example=safeExample(text),label=String(intent||"").trim();
@@ -60,16 +61,19 @@ function createReviewQueue(options={}){
  }
  function approve(id,apply){
   if(typeof apply!=="function")return {ok:false,reason:"apply_callback_required"};
-  const item=read().find(entry=>entry.id===String(id||""));
+  const items=read(),item=items.find(entry=>entry.id===String(id||""));
   if(!item)return {ok:false,reason:"not_found"};
+  const next=items.filter(entry=>entry.id!==item.id);
+  if(!write(next))return {ok:false,reason:"storage_unavailable"};
   let applied=false;
-  try{applied=apply(item.text,item.intent)===true;}catch{return {ok:false,reason:"apply_failed"};}
-  if(!applied)return {ok:false,reason:"apply_rejected"};
-  const result=remove(item.id);
-  return {ok:result.ok,item:{...item}};
+  try{applied=apply(item.text,item.intent)===true;}catch{
+   write(items);return {ok:false,reason:"apply_failed"};
+  }
+  if(!applied){write(items);return {ok:false,reason:"apply_rejected"};}
+  return {ok:true,item:{...item}};
  }
  function reject(id){return remove(id);}
- function clear(){try{storage?.removeItem(KEY);return true;}catch{return false;}}
+ function clear(){if(!storage||typeof storage.removeItem!=="function")return false;try{storage.removeItem(KEY);return true;}catch{return false;}}
  return {propose,list,approve,reject,clear};
 }
 export {createReviewQueue,safeExample};
