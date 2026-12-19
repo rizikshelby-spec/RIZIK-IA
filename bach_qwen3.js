@@ -56,7 +56,7 @@ function relevanceTerms(question){
   const ignored=new Set(["a","o","as","os","um","uma","uns","umas","de","do","da","dos","das","e","ou","em","no","na","nos","nas","por","para","com","sem","que","ser","ter","ao","aos","à","às","sua","seu","mais","menos","isto","isso","essa","esse","este","esta","aquele","aquela","explique","explica","explicar","quero","saber","sobre","relacao","entre","acordo","usando","base","local","quando","houver","evidencia","relevante","brasileiro","portugues","palavras","simples","exemplo","cotidiano","qual","quais","como","porque","pela","pelas","pelo","pelos"]);
   return new Set(compact(question,1000).toLowerCase().normalize("NFD")
     .replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim()
-    .split(/\s+/).filter(term=>term.length>=4&&!ignored.has(term)));
+    .split(/\s+/).filter(term=>term.length>=3&&!ignored.has(term)));
 }
 function formatKnowledge(hits,question=""){
   const terms=relevanceTerms(question);
