@@ -24,12 +24,16 @@ export function buildBaselineMessages(test) {
   }
   return BACHQwen3.makeMessages(test.prompt, {
     history: Array.isArray(test.history) ? test.history : [],
-    knowledgeContext: evidenceContext(test.evidence)
+    knowledgeContext: evidenceContext(test.evidence),
+    reasoningMode: test.requires_reasoning === true,
+    reasoningPlan: test.reasoning_plan || null
   });
 }
 
 
 export function resolveBaselineTool(test){
+  // Casos model_only medem o Qwen3 real; ferramentas locais não podem fazê-los passar.
+  if(test?.model_only===true)return null;
   const historical=BACHQwen3.resolveHistoricalFollowup(test?.prompt||"",test?.history||[]);
   if(historical)return {tool:"conversation-memory",answer:historical};
   const schedule=RaciocinioIA.resolverPrazoDiasTrabalho(test?.prompt||"");
@@ -66,12 +70,18 @@ function retryDelay(response, fallbackMs) {
 }
 
 async function inferOne(fetchImpl, baseUrl, origin, test, messages, options, requestId) {
+  const structuredReasoning=BACHQwen3.shouldUseStructuredReasoning(test.prompt,{
+    reasoningMode:test.requires_reasoning===true,
+    reasoningPlan:test.reasoning_plan||null
+  });
+  const codeRequest=BACHQwen3.isCodeGenerationRequest(test.prompt);
   const payload = {
     model: "Qwen3-0.6B",
     messages,
-    temperature: 0.55,
-    max_tokens: BACHQwen3.isCodeGenerationRequest(test.prompt) ? 128 : 112,
+    temperature: structuredReasoning ? 0.35 : 0.55,
+    max_tokens: codeRequest||structuredReasoning ? 128 : 112,
     stream: false,
+    // O gateway implantado ainda fixa enable_thinking=false; este é o protocolo estruturado em linguagem natural.
     chat_template_kwargs: { enable_thinking: false }
   };
   let lastError = "Falha desconhecida";
@@ -101,7 +111,6 @@ async function inferOne(fetchImpl, baseUrl, origin, test, messages, options, req
       }
       const rawAnswer=String(body?.choices?.[0]?.message?.content||"").trim();
       const finishReason=body?.choices?.[0]?.finish_reason||null;
-      const codeRequest=BACHQwen3.isCodeGenerationRequest(test.prompt);
       const truncatedCode=codeRequest&&(
         finishReason==="length"||
         (rawAnswer.includes("```")&&(rawAnswer.split("```").length-1)%2!==0)
@@ -123,6 +132,8 @@ async function inferOne(fetchImpl, baseUrl, origin, test, messages, options, req
         truncated: truncatedCode,
         code_contract_failed: failedCodeContract,
         code_contract_validation: codeContractValidation,
+        structured_reasoning: structuredReasoning,
+        model_only: test.model_only === true,
         latency_ms: Date.now() - started,
         finish_reason: finishReason,
         usage: body?.usage || null,
@@ -176,6 +187,8 @@ export async function runQwen3Baseline({
         truncated:false,
         latency_ms:0,
         finish_reason:"tool",
+        structured_reasoning:false,
+        model_only:false,
         request_id:null
       });
     }else{
@@ -210,21 +223,32 @@ export async function runQwen3Baseline({
       code_contract_validation: response?.code_contract_validation || null,
       evidence_validation: response?.evidence_validation || null,
       latency_ms: response?.latency_ms ?? null,
-      finish_reason: response?.finish_reason || null
+      finish_reason: response?.finish_reason || null,
+      structured_reasoning: response?.structured_reasoning || false,
+      model_only: response?.model_only || false
     };
   });
+  const modelOnlyCases=benchmark.cases.filter(item=>item.model_only===true).length;
+  const modelGeneratedCases=responses.filter(item=>!item.local_tool).length;
   const report = {
     ...scored,
+    model_only_cases: modelOnlyCases,
+    model_generated_cases: modelGeneratedCases,
+    local_tool_cases: responses.filter(item=>item.local_tool).length,
+    structured_reasoning_cases: responses.filter(item=>item.structured_reasoning).length,
     run_type: "live-remote-baseline",
     captured_at: now(),
     model_runtime: health,
     endpoint: normalizedBase,
     request_settings: {
-      temperature: 0.55, max_tokens: "112 padrão; 128 para código",
+      temperature: "0.35 para raciocínio estruturado; 0.55 para conversas simples",
+      max_tokens: "112 padrão; 128 para raciocínio estruturado ou código",
       context_tokens: health.context_tokens || 1024,
-      thinking_enabled: false, inter_request_delay_ms: interRequestDelayMs
+      native_thinking_enabled: false,
+      structured_reasoning_enabled: true,
+      inter_request_delay_ms: interRequestDelayMs
     },
-    interpretation: "Diagnóstico da versão servida. Cobertura objetiva e heurísticas não substituem revisão humana e não autorizam treinamento ou promoção."
+    interpretation: "Diagnóstico do Qwen3 implantado. Casos model_only nunca usam resolvedores locais. Raciocínio estruturado é solicitado por prompt; o modo nativo <think> permanece desativado no gateway. Cobertura automática não substitui revisão humana nem autoriza treinamento ou promoção."
   };
 
   if (outputPath) {
@@ -243,6 +267,9 @@ export async function runQwen3Baseline({
     grounded_cases: report.grounded_cases,
     grounded_cases_passed: report.grounded_cases_passed,
     local_tool_cases: responses.filter(item=>item.local_tool).length,
+    model_generated_cases: responses.filter(item=>!item.local_tool).length,
+    model_only_cases: benchmark.cases.filter(item=>item.model_only===true).length,
+    structured_reasoning_cases: responses.filter(item=>item.structured_reasoning).length,
     truncated_code_cases: responses.filter(item=>item.truncated).length,
     code_contract_failures: responses.filter(item=>item.code_contract_failed).length,
     evidence_rejections: responses.filter(item=>item.evidence_validation&&!item.evidence_validation.valid).length,
