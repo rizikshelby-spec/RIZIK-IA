@@ -165,8 +165,19 @@ try {
     }
   }
 
-  // Chamada direta do adaptador na origem pública da BACH: testa CORS e inferência real do Qwen3.
-  let qwenInference = { status: "not_run" };
+  // A prévia local usa gateway simulado; depois da publicação, esta mesma chamada
+  // sai da origem pública autorizada e valida CORS + inferência real do Qwen3.
+  const qwenTestMode = previewOrigin === "https://rizikshelby-spec.github.io" ? "live" : "preview_mock";
+  if (qwenTestMode === "preview_mock") {
+    await page.evaluate(() => {
+      globalThis.BACH_QWEN3_CONFIG = {
+        ...(globalThis.BACH_QWEN3_CONFIG || {}),
+        apiBaseUrl: "https://harunexa-qwen3-rizik.onrender.com",
+        allowTestOrigin: true
+      };
+    });
+  }
+  let qwenInference = { status: "not_run", mode: qwenTestMode };
   try {
     qwenInference = await page.evaluate(async () => {
       const started = performance.now();
@@ -184,6 +195,7 @@ try {
       );
       return {
         status: result?.text ? "inference_completed" : "no_response",
+      mode: location.origin === "https://rizikshelby-spec.github.io" ? "live" : "preview_mock",
         origin: result?.origin || null,
         answer: String(result?.text || "").slice(0, 500),
         durationMs: Math.round(performance.now() - started)
