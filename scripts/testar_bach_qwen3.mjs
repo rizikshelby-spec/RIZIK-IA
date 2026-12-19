@@ -35,6 +35,7 @@ try {
       chunk: 0
     }]
   };
+  let passwordProbeCount=0;
   globalThis.fetch = async (url, options = {}) => {
     calls.push({ url: String(url), options });
     if (String(url).endsWith("/index.json")) {
@@ -48,8 +49,17 @@ try {
       }), { status: 200, headers: { "Content-Type": "application/json" } });
     }
     if (String(url).endsWith("/v1/chat/completions")) {
+      const body=JSON.parse(options.body);
+      const prompt=body.messages.at(-1).content;
+      let content="Estou bem e pronto para ajudar.";
+      if(/senha longa e exclusiva/i.test(prompt)&&/reutilizar a mesma senha/i.test(prompt)){
+        passwordProbeCount++;
+        content=passwordProbeCount===1
+          ?"Uma senha longa e exclusiva aumenta a chance de ser atacada por ferramentas de criptografia ou ataque."
+          :"Uma senha exclusiva é mais segura porque dificulta a adivinhação. Se uma senha vazar em um serviço, as outras contas continuam protegidas.";
+      }
       return new Response(JSON.stringify({
-        choices: [{ message: { content: "Estou bem e pronto para ajudar." } }]
+        choices: [{ message: { content }, finish_reason: "stop" }]
       }), { status: 200, headers: { "Content-Type": "application/json" } });
     }
     throw new Error("URL inesperada: " + url);
@@ -76,17 +86,31 @@ try {
   assert.equal(payload.messages.at(-1).content, "E como está?");
   assert.equal(BACHQwen3.shouldUseStructuredReasoning("Tudo bem?"),false,
     "cumprimentos não devem acionar o protocolo de raciocínio");
+  assert.equal(BACHQwen3.shouldUseStructuredReasoning("Como você está?"),false,
+    "conversa social simples não deve acionar raciocínio");
+  assert.equal(BACHQwen3.shouldUseStructuredReasoning("Como funciona a fotossíntese?"),true,
+    "perguntas explicativas devem acionar raciocínio estruturado");
   assert.equal(BACHQwen3.shouldUseStructuredReasoning("Explique por que uma senha exclusiva é mais segura."),true);
   assert.equal(BACHQwen3.shouldUseStructuredReasoning("Compare duas opções e justifique a escolha."),true);
-  const reasoningMessages=BACHQwen3.makeMessages("Explique por que uma senha exclusiva é mais segura.");
+  const reasoningQuestion="Explique por que uma senha longa e exclusiva é melhor do que reutilizar a mesma senha.";
+  assert.deepEqual(BACHQwen3.validateKnownCausalConsistency(reasoningQuestion,
+    "Uma senha longa e exclusiva aumenta a chance de ser atacada por ferramentas de criptografia ou ataque."),
+    {valid:false,reason:"causal_inversion_password_security"},
+    "a resposta contraditória real do baseline deve ser rejeitada");
+  const reasoningMessages=BACHQwen3.makeMessages(reasoningQuestion);
   assert.ok(reasoningMessages[0].content.includes("MODO DE RACIOCÍNIO E VERIFICAÇÃO"));
   const reasoningResponse=await BACHQwen3.respond(
-    "Explique por que uma senha exclusiva é mais segura.",
+    reasoningQuestion,
     {knowledgeSearch:false,maxNewTokens:96}
   );
   assert.equal(reasoningResponse?.model,"qwen3");
-  const reasoningRequest=calls.filter(x=>x.url.endsWith("/v1/chat/completions")).at(-1);
-  const reasoningPayload=JSON.parse(reasoningRequest.options.body);
+  assert.match(reasoningResponse?.text||"",/as outras contas continuam protegidas/);
+  assert.doesNotMatch(reasoningResponse?.text||"",/aumenta a chance de ser atacada/i);
+  assert.equal(passwordProbeCount,2,
+    "uma inversão causal deve provocar uma única tentativa de correção com o mesmo Qwen3");
+  const reasoningRequests=calls.filter(x=>x.url.endsWith("/v1/chat/completions")).slice(-2);
+  const reasoningPayload=JSON.parse(reasoningRequests[0].options.body);
+  const correctionPayload=JSON.parse(reasoningRequests[1].options.body);
   assert.equal(reasoningPayload.max_tokens,128,
     "tarefas de raciocínio devem usar todo o limite de saída atualmente aceito pelo gateway");
   assert.equal(reasoningPayload.temperature,0.35,
@@ -94,6 +118,9 @@ try {
   assert.ok(reasoningPayload.messages[0].content.includes("causas e consequências sem inverter a relação"));
   assert.equal(reasoningPayload.chat_template_kwargs.enable_thinking,false,
     "o adaptador não deve afirmar que o gateway atual aceita o modo nativo de pensamento");
+  assert.ok(correctionPayload.messages[0].content.includes("CORREÇÃO DE QUALIDADE OBRIGATÓRIA"));
+  assert.equal(correctionPayload.temperature,0.25,
+    "a correção semântica deve usar uma segunda tentativa mais focada");
   assert.equal(BACHQwen3.shouldUseHistory("E como está?", [{type:"user",text:"Meu projeto é BACH."}]), true);
   assert.equal(BACHQwen3.shouldUseHistory("Qual é a capital do Chile?", [{type:"user",text:"Meu projeto é BACH."}]), false);
 assert.equal(BACHQwen3.shouldUseHistory("Por que o céu é azul?", [{type:"user",text:"Estou falando do projeto BACH."}]), false);
