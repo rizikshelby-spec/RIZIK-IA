@@ -78,6 +78,20 @@ class NeuralPublicationGateTests(unittest.TestCase):
         self.assertFalse(result["passed"])
         self.assertTrue(any("divergem" in item for item in result["errors"]))
 
+    def test_blocks_weights_report_metric_mismatch(self):
+        report, weights, dataset = make_report()
+        weights["testMacroF1"] = 0.95
+        result = evaluate(report, weights, dataset)
+        self.assertFalse(result["passed"])
+        self.assertTrue(any("macro-F1 de test" in item for item in result["errors"]))
+
+    def test_blocks_low_validation_class_f1(self):
+        report, weights, dataset = make_report()
+        report["perClassValidation"]["conversa_geral"]["f1"] = 0.40
+        result = evaluate(report, weights, dataset)
+        self.assertFalse(result["passed"])
+        self.assertTrue(any("F1 de validação" in item for item in result["errors"]))
+
     def test_blocks_missing_class(self):
         report, weights, dataset = make_report()
         report["perClassTest"].pop("conversa_geral")
