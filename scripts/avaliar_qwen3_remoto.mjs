@@ -30,6 +30,8 @@ export function buildBaselineMessages(test) {
 
 
 export function resolveBaselineTool(test){
+  const historical=BACHQwen3.resolveHistoricalFollowup(test?.prompt||"",test?.history||[]);
+  if(historical)return {tool:"conversation-memory",answer:historical};
   const schedule=RaciocinioIA.resolverPrazoDiasTrabalho(test?.prompt||"");
   if(schedule?.texto)return {tool:"business-day-calendar",answer:schedule.texto};
   const calculation=RaciocinioIA.resolverCalculoDireto(test?.prompt||"");
