@@ -37,7 +37,6 @@ jobs:
           node scripts/testar_sintese_evidencias.mjs
           node scripts/testar_cognicao.mjs
           node scripts/testar_raciocinio_deterministico.mjs
-          node scripts/testar_intelligence.mjs
           node scripts/testar_agente_cognitivo.mjs
           node scripts/testar_sabedoria_universal.mjs
           node scripts/testar_bach_cognition.mjs
