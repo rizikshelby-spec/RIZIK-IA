@@ -1,7 +1,7 @@
 import { chromium } from "playwright";
 import { readFileSync } from "node:fs";
 
-const SITE = "https://rizikshelby-spec.github.io/RIZIK-IA/";
+const SITE = process.env.BACH_TEST_URL || "https://rizikshelby-spec.github.io/RIZIK-IA/";
 const failures = [];
 const pageErrors = [];
 const failedLocalRequests = [];
@@ -189,6 +189,46 @@ try {
   await imageChips.waitFor({ state: "visible", timeout: 10000 });
   if (await imageChips.count() !== 1) failures.push("O anexo de imagem não apareceu na fila.");
   await imageChips.locator("button").click();
+  // Inferência REAL dos modelos locais no Chromium; não usa Worker simulado.
+  let perceptionInference = { audio: null, image: null };
+  try {
+    perceptionInference.audio = await page.evaluate(async () => {
+      const { BACHPercepcao } = await import(new URL("./bach_percepcao.js?v=2", location.href).href);
+      const rate = 16000, count = rate, wav = new ArrayBuffer(44 + count * 2), view = new DataView(wav);
+      const tag = (offset, value) => { for (let i = 0; i < value.length; i++) view.setUint8(offset + i, value.charCodeAt(i)); };
+      tag(0, "RIFF"); view.setUint32(4, 36 + count * 2, true); tag(8, "WAVE"); tag(12, "fmt ");
+      view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+      view.setUint32(24, rate, true); view.setUint32(28, rate * 2, true); view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true); tag(36, "data"); view.setUint32(40, count * 2, true);
+      try {
+        const result = await BACHPercepcao.transcrever(new Blob([wav], { type: "audio/wav" }));
+        return { status: "inference_completed", engine: result.engine, sampleRate: result.sampleRate, text: result.text.slice(0, 100) };
+      } catch (error) {
+        if (/não conseguiu reconhecer fala/i.test(error.message)) return { status: "inference_completed_no_speech", engine: "Whisper tiny / ONNX WASM local" };
+        throw error;
+      }
+    }, { timeout: 900000 });
+    if (!perceptionInference.audio.status.startsWith("inference_completed")) throw new Error(JSON.stringify(perceptionInference.audio));
+  } catch (error) {
+    perceptionInference.audio = { status: "FAIL", error: error.message };
+    failures.push("Falha na inferência real do Whisper no navegador: " + error.message);
+  }
+  try {
+    perceptionInference.image = await page.evaluate(async () => {
+      const { BACHPercepcao } = await import(new URL("./bach_percepcao.js?v=2", location.href).href);
+      const canvas = document.createElement("canvas"); canvas.width = 384; canvas.height = 384;
+      const ctx = canvas.getContext("2d"); ctx.fillStyle = "#f5f5f5"; ctx.fillRect(0, 0, 384, 384);
+      ctx.fillStyle = "#2457a6"; ctx.fillRect(70, 70, 244, 244); ctx.fillStyle = "#f2c14e";
+      ctx.beginPath(); ctx.arc(192, 192, 72, 0, Math.PI * 2); ctx.fill();
+      const image = await new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Falha ao criar PNG de teste.")), "image/png"));
+      const result = await BACHPercepcao.descreverImagem(image);
+      if (!result.text || !result.engine.includes("ONNX WASM local")) throw new Error("A visão não retornou evidência local válida.");
+      return { status: "inference_completed", engine: result.engine, caption: result.text.slice(0, 220), detections: result.objects.length };
+    }, { timeout: 1200000 });
+  } catch (error) {
+    perceptionInference.image = { status: "FAIL", error: error.message };
+    failures.push("Falha na inferência real de visão no navegador: " + error.message);
+  }
   if (pageErrors.length) failures.push("Erros fatais de JavaScript: " + pageErrors.join(" | "));
   if (failedLocalRequests.length) failures.push("Arquivos locais falharam ao carregar: " + JSON.stringify(failedLocalRequests));
   if (externalLLMRequests.length) failures.push("Foi detectada chamada para API de IA externa: " + externalLLMRequests.join(", "));
@@ -210,6 +250,7 @@ try {
     micStatus,
     audioRecording: audioDiagnostic,
     imageAttachment: "testado com PNG de 1x1",
+    perceptionInference,
     pageErrors,
     localRequestFailures: failedLocalRequests,
     externalLLMRequests,
