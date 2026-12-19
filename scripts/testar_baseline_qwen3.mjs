@@ -1,5 +1,7 @@
 import { strict as assert } from "node:assert";
 import fs from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { buildBaselineMessages, resolveBaselineTool, runQwen3Baseline } from "./avaliar_qwen3_remoto.mjs";
 
 const testCase = {
@@ -256,4 +258,54 @@ assert.ok(
 assert.equal(password.causal_validation.valid,true);
 assert.equal(password.objective_pass,true);
 assert.equal(password.request_id,requests[8].headers["X-Request-ID"]);
-console.log("Baseline BACH: raciocínio do Qwen, correção causal, recuperação de truncamento, grounding e contratos de código validados.");
+const partialDir=fs.mkdtempSync(join(tmpdir(),"bach-qwen3-partial-"));
+const partialPath=join(partialDir,"baseline.json");
+let persistent502Attempts=0;
+let recoveryHealthChecks=0;
+try {
+  const partialBenchmark={title:"Teste de preservação parcial",cases:[
+    {id:"saved-response",category:"portugues",prompt:"Diga uma resposta curta.",required_terms:["resposta"]},
+    {id:"gateway-failure",category:"portugues",prompt:"FORCE_GATEWAY_502: gere uma resposta.",required_terms:["resposta"]}
+  ]};
+  const partialFetch=async(url,init={})=>{
+    if(String(url).endsWith("/health")){
+      recoveryHealthChecks++;
+      return new Response(JSON.stringify({
+        ready:true,provider:"qwen3",model_id:"Qwen3-0.6B-Q4_K_M",context_tokens:1024
+      }),{status:200,headers:{"Content-Type":"application/json"}});
+    }
+    const prompt=JSON.parse(init.body).messages.at(-1).content;
+    if(prompt.includes("FORCE_GATEWAY_502")){
+      persistent502Attempts++;
+      return new Response(JSON.stringify({error:"gateway_oom_restart"}),{
+        status:502,headers:{"Content-Type":"application/json"}
+      });
+    }
+    return new Response(JSON.stringify({
+      choices:[{message:{content:"Resposta preservada."},finish_reason:"stop"}],
+      usage:{prompt_tokens:10,completion_tokens:3,total_tokens:13}
+    }),{status:200,headers:{"Content-Type":"application/json"}});
+  };
+  await assert.rejects(()=>runQwen3Baseline({
+    benchmark:partialBenchmark,fetchImpl:partialFetch,
+    baseUrl:"https://example.test",origin:"https://bach.test",
+    sleepImpl:async()=>{},readyTimeoutMs:1000,interRequestDelayMs:0,
+    recoveryTimeoutMs:1000,recoveryHealthPollMs:1,maxTransientRetries:3,
+    outputPath:partialPath
+  }),/HTTP 502/);
+  const partial=JSON.parse(fs.readFileSync(partialPath,"utf8"));
+  assert.equal(partial.schema,"qwen3-remote-baseline-checkpoint-v1");
+  assert.equal(partial.status,"partial");
+  assert.equal(partial.cases_total,2);
+  assert.equal(partial.cases_completed,1,
+    "a resposta anterior precisa ser preservada quando o caso seguinte falha");
+  assert.equal(partial.responses[0].answer,"Resposta preservada.");
+  assert.match(partial.error,/HTTP 502/);
+  assert.equal(persistent502Attempts,4,
+    "o runner deve fazer três tentativas limitadas antes de registrar a falha");
+  assert.equal(recoveryHealthChecks,4,
+    "cada resposta 502 deve confirmar a prontidão antes de repetir");
+} finally {
+  fs.rmSync(partialDir,{recursive:true,force:true});
+}
+console.log("Baseline BACH: recuperação de gateway e preservação de respostas parciais validadas.");\nconsole.log("Baseline BACH: raciocínio do Qwen, correção causal, recuperação de truncamento, grounding e contratos de código validados.");
