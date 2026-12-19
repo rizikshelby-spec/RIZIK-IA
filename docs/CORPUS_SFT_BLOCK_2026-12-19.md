@@ -17,9 +17,9 @@ O histórico do GitHub Actions confirma que o workflow antigo executou o ajuste 
 - Divisão registrada: 186 conversas de treino, 23 de validação e 23 de teste.
 - O treinamento terminou na época 29; melhor loss de validação: `4.146848136549333`; loss de teste: `4.01602856624047`.
 - ONNX exportado: 4.398.795 bytes.
-- Artefato: `bach-chat-model`, ID `16687579101`, 7.608.842 bytes.
+- Artefato: `bach-chat-model`, ID `16687579101`, 7.608.842 bytes; SHA-256 do ZIP: `9aa54f4dc6dfb22916b34d3439b2043889e1a07a1d43b213eb0a3155f0955bf0`.
 
-O artefato continua preservado no Actions para diagnóstico histórico. A expiração indicada pelo GitHub é 12/01/2027. Não apagar, publicar, ativar nem reaproveitar esse checkpoint como base de um novo treino. O sucesso técnico do workflow não corrige a origem dos dados nem comprova qualidade conversacional.
+O artefato continua preservado no Actions para diagnóstico histórico e foi baixado e verificado em uma cópia ZIP de 7.608.842 bytes; o hash acima corresponde ao digest do upload original. A expiração indicada pelo GitHub é 12/01/2027. Não apagar, publicar, ativar nem reaproveitar esse checkpoint como base de um novo treino. O sucesso técnico do workflow não corrige a origem dos dados nem comprova qualidade conversacional.
 
 O manifesto `artifacts/bach-chat/status.json` continua com `published=false`; nenhum checkpoint conversacional está aprovado para o chat principal.
 
