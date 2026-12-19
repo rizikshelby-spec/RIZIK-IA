@@ -84,12 +84,12 @@ function parseNumber(raw){
   const dot=value.lastIndexOf(".");
   if(comma>=0&&dot>=0){
     value=comma>dot
-      ?value.replace(/\\./g,"").replace(",",".")
+      ?value.replace(/\./g,"").replace(",",".")
       :value.replace(/,/g,"");
   }else if(comma>=0){
-    value=/^-?\\d{1,3}(?:,\\d{3})+$/.test(value)?value.replace(/,/g,""):value.replace(",",".");
-  }else if(dot>=0&&/^-?\\d{1,3}(?:\\.\\d{3})+$/.test(value)){
-    value=value.replace(/\\./g,"");
+    value=/^-?\d{1,3}(?:,\d{3})+$/.test(value)?value.replace(/,/g,""):value.replace(",",".");
+  }else if(dot>=0&&/^-?\d{1,3}(?:\.\d{3})+$/.test(value)){
+    value=value.replace(/\./g,"");
   }
   const parsed=Number(value);
   return Number.isFinite(parsed)?parsed:null;
