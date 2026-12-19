@@ -28,7 +28,7 @@ const unsupported=auditGrounding("A ficha informa 5.200 mAh. [K1] [K9]",[
 ]);
 assert.equal(unsupported.valid,false);
 assert.deepEqual(unsupported.unknown_citations,["K9"]);
-assert.deepEqual(unsupported.unsupported_numbers,["5.200"]);
+assert.deepEqual(unsupported.unsupported_numbers,["5200"]);
 assert.deepEqual(auditGrounding("Resposta sem fontes.",[]).applicable,false);
 
 assert.equal(portugueseSignals("A resposta está correta.").clean,true);
@@ -62,7 +62,7 @@ assert.equal(report.human_review_averages.programming,4);
 
 const badCase=evaluateCase(benchmark.cases.find(x=>x.id==="rag-grounding"),"A bateria é de 5.200 mAh. [K1]");
 assert.equal(badCase.objective_pass,false);
-assert.ok(badCase.grounding.unsupported_numbers.includes("5.200"));
+assert.ok(badCase.grounding.unsupported_numbers.includes("5200"));
 const repeated= repetitionMetrics(["A mesma resposta aparece aqui agora.","A mesma resposta aparece aqui agora."]);
 assert.equal(repeated.exact_duplicate_rate,0.5);
 console.log("Avaliação conversacional: benchmark PT-BR, continuidade, matemática, programação, repetição, idioma e auditoria de evidências aprovados.");
