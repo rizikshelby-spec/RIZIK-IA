@@ -442,8 +442,10 @@ function resolverCalculoDireto(raw){
  const sentenceBoundary=expression.search(/\.\s+(?=[A-ZÀ-Ú])/u);
  if(sentenceBoundary>=0)expression=expression.slice(0,sentenceBoundary).trim();
  const displayExpression=expression;
- // Aceita os símbolos matemáticos usados naturalmente em português.
- expression=expression.replace(/×/g,"*").replace(/÷/g,"/");
+ // Aceita símbolos e operadores escritos por extenso, mantendo o parser aritmético estrito.
+ expression=expression.replace(/[×✕]/g,"*").replace(/÷/g,"/")
+  .replace(/\bvezes\b/gi,"*").replace(/\bmais\b/gi,"+").replace(/\bmenos\b/gi,"-")
+  .replace(/\bdividido\s+por\b/gi,"/").replace(/\bmultiplicado\s+por\b/gi,"*");
  if(!expression||expression.length>100)return null;
  let result=null;
  const percent=expression.match(/^([-+]?\d+(?:[.,]\d+)?)\s*%\s*(?:de|do|da)\s*(.+)$/i);
