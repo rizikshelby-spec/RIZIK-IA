@@ -43,7 +43,7 @@ function shouldRetrieveKnowledge(question){
   const q=compact(question,700).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
   if(q.length<9)return false;
   if(/^(oi|ola|opa|e ai|bom dia|boa tarde|boa noite|como vai|como voce esta|tudo bem|valeu|obrigado|obrigada|tchau)[!.?\s]*$/.test(q))return false;
-  return /^(?:o que|quem|qual|quais|quanto|quantos|quantas|como|por que|porque|quando|onde|me explica|explique|explica|fale sobre|me fala sobre|defina|define|significa|compare|compara|resuma|resume|calcule|calcula|qual a diferenca|como funciona|me ensine|ensine|quero entender|me ajude a entender|me ajuda a entender)\b/.test(q)
+  return /^(?:o que|quem|qual|quais|quanto|quantos|quantas|como|por que|porque|quando|onde|me explica|explique|explica|fale sobre|me fala sobre|defina|define|significa|compare|compara|resuma|resume|calcule|calcula|qual a diferenca|como funciona|me ensine|ensine|quero entender|quero saber|me ajude a entender|me ajuda a entender|me explique|fala sobre)\b/.test(q)
     || /\b(?:historia de|origem de|formula de|significado de|funcionamento de|conceito de|documentacao|manual|erro de codigo|como corrigir|como configurar|como instalar)\b/.test(q);
 }
 function cleanSourceUrl(value){
@@ -78,16 +78,19 @@ function formatKnowledge(hits){
   ).join("\n\n");
   return {context,sources};
 }
-async function retrieveKnowledge(question,options={}){
+async function buildKnowledgeQuery(question,history=[]){
+  const current=compact(question,700);
+  if(!shouldUseHistory(current,history))return current;
+  const previous=[...(Array.isArray(history)?history:[])].reverse()
+    .find(item=>item?.type==="user"&&compact(item.text,700).toLowerCase()!==current.toLowerCase());
+  return previous?.text
+    ?compact("Qual informação sobre "+String(previous.text)+"? "+current,1000)
+    :current;
+}
+function retrieveKnowledge(question,options={}){
   if(Array.isArray(options.knowledgeHits))return formatKnowledge(options.knowledgeHits);
   if(options.knowledgeSearch===false)return {context:"",sources:[]};
-  const contextual=shouldUseHistory(question,options.history||[]);
-  let query=compact(question,700);
-  if(contextual){
-    const previous=[...(Array.isArray(options.history)?options.history:[])].reverse()
-      .find(item=>item?.type==="user"&&compact(item.text,700).toLowerCase()!==query.toLowerCase());
-    if(previous?.text)query=compact(String(previous.text)+" "+query,1000);
-  }
+  const query=buildKnowledgeQuery(question,options.history||[]);
   if(!shouldRetrieveKnowledge(query))return {context:"",sources:[]};
   try{
     const hits=await BACHKnowledge.search(query,{
@@ -220,4 +223,4 @@ async function respond(question, options = {}) {
   }
   return null;
 }
-export const BACHQwen3 = { respond, waitUntilReady, makeMessages, shouldRetrieveKnowledge, shouldUseHistory, formatKnowledge };
+export const BACHQwen3 = { respond, waitUntilReady, makeMessages, shouldRetrieveKnowledge, shouldUseHistory, buildKnowledgeQuery, formatKnowledge };
