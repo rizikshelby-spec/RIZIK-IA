@@ -262,7 +262,7 @@ try {
   const githubSubfolder = await Saber.lerLink("https://github.com/octocat/demo/tree/main/docs");
   assert.equal(githubSubfolder.meta.status, "read");
   assert.deepEqual(githubSubfolder.meta.filesRead, ["README.md"]);
-  assert.match(githubSubfolder.texto, /README \\(conteúdo lido pela API\\)/);
+  assert.match(githubSubfolder.texto, /README \(conteúdo lido pela API\)/);
   assert.match(githubSubfolder.texto, /arquitetura/);
 
   globalThis.fetch = async () => new Response("", { status: 404, headers: { "content-type": "text/plain" } });
