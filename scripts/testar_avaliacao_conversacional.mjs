@@ -19,6 +19,17 @@ const equivalentLocaleNumber=auditGrounding("A ficha informa 5,000 mAh. [K1]",[
 ]);
 assert.equal(equivalentLocaleNumber.valid,true,
  "o auditor não deve tratar 5,000 e 5.000 como magnitudes diferentes");
+const wrongPortugueseFormatting=evaluateCase({
+ id:"rag-ptbr-format",category:"fundamentacao",
+ evidence:[{id:"K1",text:"A ficha técnica informa bateria de 5.000 mAh."}],
+ required_terms:["5.000","mAh","[K1]"],
+ forbidden_patterns:["\\\\b5,000\\\\b"]
+},"A ficha informa bateria de 5,000 mAh. [K1]");
+assert.equal(wrongPortugueseFormatting.grounding.valid,true,
+ "o valor numérico equivalente continua sendo identificado corretamente");
+assert.equal(wrongPortugueseFormatting.objective_pass,false,
+ "a notação de milhares deve respeitar o português brasileiro");
+assert.deepEqual(wrongPortugueseFormatting.forbidden_patterns_found,["\\\\b5,000\\\\b"]);
 const unsupported=auditGrounding("A ficha informa 5.200 mAh. [K1] [K9]",[
  {id:"K1",text:"A ficha técnica informa bateria de 5.000 mAh.",url:"https://example.org/ficha"}
 ]);
