@@ -67,10 +67,16 @@ function rewrite(sentence,context={}){
  }
  match=s.match(/^tinha-me lembrado a definição que (.+?) dera (?:delles|deles),\s*[«"“](.+?)[»"”](?:\s|$)/i);
  if(match)return "O narrador recupera a descrição feita por "+match[1].trim()+" sobre eles: “"+match[2].trim().replace(/[.!?]+$/,"")+"”.";
+ // Reformula um padrão de discurso narrativo sem fixar personagens ou obra.
+ match=s.match(/^(.{3,110}?) constr[oó]i uma narrativa amb[ií]gua, fazendo com que (.+)$/i);
+ if(match)return "O texto mantém a situação em aberto: "+match[2].trim().replace(/[.]$/,"")+".";
+ match=s.match(/^(.{3,110}?) deixa na literatura (?:brasileira|mundial) (?:uma marca|um legado) (.+)$/i);
+ if(match)return "A obra associa "+match[1].trim()+" a "+match[2].trim().replace(/[.]$/,"")+".";
+
  match=s.match(/^(.{3,120}?)\s+deixou-se\s+fitar\s+e\s+examinar$/i);
  if(match){
   const subject=match[1].trim();
-  const feminine=/^(?:a|as|uma|umas)\b/i.test(subject)||/\b(?:capitu|capit[uú]|mulher|menina|garota|moça|autora|pesquisadora)\b/i.test(subject);
+  const feminine=/^(?:a|as|uma|umas)\b/i.test(subject)||/\b(?:capitu|mulher|menina|garota|moca|autora|pesquisadora)\b/.test(normalize(subject));
   return "O trecho mostra que "+subject+" aceitou ser "+(feminine?"observada e examinada":"observado e examinado")+".";
  }
  match=s.match(/^(.{3,110}?)\s+ouviu-me atentamente,\s+e\s+acabou\s+(.+)$/i);
@@ -205,7 +211,7 @@ function pickStatements(question,{hits=[],passages=[]}={}){
    rewritten:rewritten||((webMode?"A fonte registra: ":"A biblioteca local registra: ")+"“"+cleanText(item.statement)+"”."),
    attributed
   });
-  if(selected.length>=3)break;
+  if(selected.length>=5)break;
  }
  return{selected,webMode};
 }
