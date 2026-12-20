@@ -310,9 +310,17 @@ async function main(){
    assert.equal(state.veiculo,"moto");
    GerenciadorDialogo.resetar();
   }],
-  ["auto-reparo","Saneamento de resposta",()=>{
+  ["auto-reparo","Pré-processamento, reparo de resposta e consultas alternativas",()=>{
    const result=AutoReparo.validarESaneamentoSaida("","entrada de teste",[]);
-   assert.ok(String(result).trim().length>10);
+   assert.ok(String(result).trim().length>10,"resposta vazia deve ser saneada com texto seguro");
+   assert.equal(AutoReparo.preProcessar("  olaaaa   mundo  "),"olaa mundo",
+    "pré-processamento deve compactar repetições e normalizar espaços");
+   const alternatives=AutoReparo.gerarConsultasAlternativas("  fotossintese   plantas  ");
+   assert.ok(Array.isArray(alternatives)&&alternatives.length>0,
+    "auto-reparo deve produzir consultas alternativas úteis para uma busca com falha");
+   const simulated=AutoReparo.comando("/autoreparo testar fotossintese plantas",false);
+   assert.match(String(simulated),/Simulação de Auto-Reparo/i,
+    "o comando de simulação deve expor a alternativa sem executar ações externas");
   }],
   ["raciocinio-ia","Cálculo determinístico e seguro",()=>{
    const result=RaciocinioIA.resolverCalculoDireto("Quanto é 17 vezes 24 mais 18?");
