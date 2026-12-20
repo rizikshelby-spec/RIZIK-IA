@@ -1712,11 +1712,14 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   // O fallback internacional é iniciado junto da leitura das páginas; não
   // aguarda a rodada web terminar para só então começar outra requisição.
   const precisaFallbackIngles=fontes.every(f=>f.frases.length<2)&&!ehNaoEnciclopedico;
-  const englishFallbackStartedAt=precisaFallbackIngles?Date.now():0;
   const englishFallbackPromise=precisaFallbackIngles
-    ?Promise.resolve().then(()=>wikiENFallback(assunto)).catch(error=>{
-      console.warn("wiki_en_fallback",error);
-      return null;
+    ?Promise.resolve().then(async()=>{
+      const startedAt=Date.now();
+      try{return{result:await wikiENFallback(assunto),elapsedMs:Date.now()-startedAt};}
+      catch(error){
+        console.warn("wiki_en_fallback",error);
+        return{result:null,elapsedMs:Date.now()-startedAt};
+      }
     })
     :null;
   // Pesquisa atual, complexa ou sensível exige mais páginas independentes; nunca
@@ -1753,8 +1756,11 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   }
 
   progresso("🧠 Cruzando informações de " + fontes.length + " fonte(s) e preparando uma resposta clara...");
+  let englishFallbackMs=0;
   if(englishFallbackPromise){
-    const enArt=await englishFallbackPromise;
+    const fallbackResult=await englishFallbackPromise;
+    const enArt=fallbackResult?.result||null;
+    englishFallbackMs=Number(fallbackResult?.elapsedMs)||0;
     if(enArt&&enArt.frases.length){
       fontes.push({
         nome:"Wikipédia EN: "+enArt.titulo,
@@ -1772,7 +1778,6 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
       });
     }
   }
-  const englishFallbackMs=englishFallbackStartedAt?Date.now()-englishFallbackStartedAt:0;
 
   progresso("🧩 Montando resposta completa e links de referência...");
   const nFrases = completo ? 14 : 10;
@@ -1809,7 +1814,8 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
       texto:textoLinks,
       conf:"baixa",
       performance:{
-        searchMs:searchElapsedMs,readMs:readElapsedMs,totalMs:Date.now()-pesquisaStartedAt,
+        searchMs:searchElapsedMs,readMs:readElapsedMs,englishFallbackMs,
+        totalMs:Date.now()-pesquisaStartedAt,
         queryCount:consultasWeb.length,searchResultCount,pagesSelected,pagesRead,pagesWithEvidence
       },
       fontes:topLinks.map(f=>({
