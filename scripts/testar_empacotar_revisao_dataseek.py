@@ -67,7 +67,7 @@ class DataseekMetadataBundleTests(unittest.TestCase):
             self.assertEqual(report["documents"], 1)
             self.assertFalse(report["raw_text_included"])
             self.assertFalse(report["training_permission"])
-            self.assertFalse(list(output.rglob("*.txt")))
+            self.assertEqual([p.name for p in output.rglob("*.txt")], ["LEIA-ME.txt"])
             self.assertFalse(list(output.rglob("*.parquet")))
             self.assertFalse(list(output.rglob("*.pdf")))
             safe_manifest = json.loads((output / "fontes.json").read_text(encoding="utf-8"))
