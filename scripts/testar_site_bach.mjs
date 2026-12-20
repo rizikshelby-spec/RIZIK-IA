@@ -87,6 +87,64 @@ try{
    !sourceUi.hosts.includes("developer.mozilla.org")||!sourceUi.hosts.includes("github.com"))
   failures.push("As fontes não foram agrupadas em cartões compactos, expansíveis e clicáveis.");
 
+ // Integração real RAG sem modelo: recuperar um caso do corpus publicado.
+ const localKnowledge = await page.evaluate(async()=>{
+  const [{BACHCognition},{BACHKnowledge},{LLM},statusResponse]=await Promise.all([
+   import(new URL("./bach_cognition.js?v=29",location.href).href),
+   import(new URL("./rag.js?v=11",location.href).href),
+   import(new URL("./llm.js?v=88",location.href).href),
+   fetch("./artifacts/bach-chat/status.json",{cache:"no-store"})
+  ]);
+  if(!statusResponse.ok)throw new Error("Não foi possível verificar o estado do modelo conversacional.");
+  const modelStatus=await statusResponse.json();
+  // Usa a mesma instância de RAG que BACHCognition importou; a busca bruta
+  // aquece o índice uma vez e registra as passagens reais antes da composição.
+  const rawHits=await BACHKnowledge.search("Bentinho e Capitu",{limit:5});
+  const rawEvidence=(rawHits||[]).map(hit=>({
+   id:hit.source?.id||"",
+   title:hit.source?.title||"",
+   path:hit.source?.path||"",
+   score:hit.score,
+   exactMatchCount:hit.exactMatchCount,
+   neuralScore:hit.neuralScore,
+   retrievalMode:hit.retrievalMode||"",
+   text:String(hit.text||"").slice(0,720)
+  }));
+  const coldStart=performance.now();
+  const result=await BACHCognition.retrieve("Bentinho e Capitu",{limit:4});
+  const coldRetrievalMs=Math.round(performance.now()-coldStart);
+  const warmStart=performance.now();
+  const warmResult=await BACHCognition.retrieve("Bentinho e Capitu",{limit:4});
+  const warmRetrievalMs=Math.round(performance.now()-warmStart);
+   rawEvidence,
+   coldRetrievalMs,warmRetrievalMs,warmHits:warmResult?.hits||0,
+   published:modelStatus.published===true,
+   retrievalOnly:result?.retrievalOnly===true,
+   hits:result?.hits||0,
+   origin:result?.origin||"",
+   answer:result?.text||"",
+   sources:result?.sources||[],
+   hasExpectedSource:(result?.sources||[]).some(source=>source.id==="PG-55752"&&/Dom Casmurro/i.test(source.title)),
+   hasTraceablePassage:(result?.sources||[]).every(source=>
+    source.id==="PG-55752"&&source.path&&
+    (source.retrievalMode==="semantic"||source.exactMatchCount>0)),
+   modelLoaded:LLM.hasModel()
+ if(!localKnowledge.retrievalOnly||localKnowledge.hits<1||
+  !localKnowledge.hasExpectedSource||!localKnowledge.hasTraceablePassage)
+  failures.push("RAG local não recuperou a fonte correta e rastreável sem geração: "+JSON.stringify(localKnowledge));
+ if(localKnowledge.published===false&&localKnowledge.modelLoaded!==false)
+  failures.push("O runtime marcou modelo carregado apesar de o chat estar bloqueado.");
+ // Teste de decisão episódica em armazenamento do browser: grava, recarrega e recupera.
+ const memoryBefore=await page.evaluate(async()=>{
+  const {BACHMemory}=await import(new URL("./memoria_contextual.js?v=1",location.href).href);
+  const question="Decidimos preservar a main e validar a recuperação semântica no PR 63.";
+  const saved=BACHMemory.captureEpisodes({
+   getSessionState:()=>({threadLog:[{topic:"BACH Smoke",q:question,at:Date.now()}]})
+  });
+  const hits=BACHMemory.retrieveEpisodes(question);
+  return{saved,hits:hits.length,summary:hits[0]?.summary||"",status:hits[0]?.status||""};
+ if(memoryBefore.saved<1||memoryBefore.hits<1||!/preservar a main/i.test(memoryBefore.summary))
+  failures.push("Memória episódica não recuperou a decisão no primeiro carregamento: "+JSON.stringify(memoryBefore));
  const approval=JSON.parse(readFileSync("avaliacao/aprovacao.json","utf8"));
  const approved=approval.approved===true&&/^[a-f0-9]{64}$/i.test(String(approval.approved_model_sha256||""));
  let ownModel={available:approved,blocked:!approved};
@@ -124,7 +182,7 @@ try{
   window.__bachActivityObserver.observe(chat,{childList:true,subtree:true});
  });
 
- const prompt="Olá, BACH! Este é um teste automático da conversa. Responda com uma frase curta.";
+ const prompt="Olá, BACH!";
  await page.locator("#entrada").fill(prompt);await page.locator("#enviar").click();
  await page.locator("#chat .msg.user").filter({hasText:prompt}).waitFor({state:"visible",timeout:15000});
  const answerLocator=page.locator("#chat .msg.bot:not(.pensando)").last();
@@ -152,10 +210,93 @@ try{
  if(activityAudit.remaining!==0)failures.push("A bolha temporária não desapareceu após a resposta final.");
 
  if(!answer)failures.push("A BACH criou uma resposta vazia.");
- if(answer.split("\n\nFontes consultadas")[0].trim().length<15)failures.push("Resposta curta ou interrompida.");
+ if(!/^(?:oi|ol[aá])\b/i.test(answer))failures.push("Uma saudação simples não recebeu uma resposta conversacional natural: "+answer);
+ if(/Não encontrei evidência suficiente|não vou inventar uma resposta/i.test(answer))
+  failures.push("Uma saudação foi incorretamente enviada ao fallback de conhecimento: "+answer);
+
+ // A mesma resposta curta de teste precisa funcionar no navegador, não só em teste unitário.
+ const greetingWithTask="Olá! Este é um teste automático da conversa. Responda com uma frase curta.";
+ await page.locator("#entrada").fill(greetingWithTask);await page.locator("#enviar").click();
+ const taskAnswerLocator=page.locator("#chat .msg.bot:not(.pensando)").last();
+ await taskAnswerLocator.waitFor({state:"visible",timeout:45000});
+ const taskAnswer=await stableText(taskAnswerLocator);
+ if(!/estou aqui e funcionando/i.test(taskAnswer))
+  failures.push("Saudação com pedido curto de teste recebeu resposta inadequada: "+taskAnswer);
+
+ // Pergunta de conhecimento local: deve produzir uma composição autoral sem iniciar pesquisa web.
+ const factualPrompt="Bentinho e Capitu?";
+ const factualStart=Date.now();
+ const previousBotCount=await page.locator("#chat .msg.bot:not(.pensando)").count();
+ await page.locator("#entrada").fill(factualPrompt);await page.locator("#enviar").click();
+ await page.locator("#chat .msg.user").filter({hasText:factualPrompt}).waitFor({state:"visible",timeout:15000});
+ await page.waitForFunction(previous=>document.querySelectorAll("#chat .msg.bot:not(.pensando)").length>previous,
+  previousBotCount,{timeout:45000});
+ const factualLocator=page.locator("#chat .msg.bot:not(.pensando)").last();
+ const factualAnswer=await stableText(factualLocator);
+ const factualResponseMs=Date.now()-factualStart;
+ if(!/Bentinho|Capitu|Dom Casmurro/i.test(factualAnswer))
+  failures.push("A BACH não formou uma resposta própria para a consulta local: "+factualAnswer);
+ if(!/O narrador relata|O narrador descreve|observada e examinada|informou ao narrador/i.test(factualAnswer))
+  failures.push("A BACH não formou uma síntese contextualizada com palavras próprias: "+factualAnswer);
+ if(/\[E\d+\]/.test(factualAnswer))
+  failures.push("Uma pergunta local foi encaminhada indevidamente à pesquisa web: "+factualAnswer);
+ if(/Tinha-me lembrado a definição|deixou-se fitar e examinar|--Medroso!/.test(factualAnswer))
+  failures.push("A BACH reproduziu passagens literais como se fossem autoria própria: "+factualAnswer);
+ if(/Não encontrei evidência suficiente|não vou inventar uma resposta/i.test(factualAnswer))
+  failures.push("A recuperação local correta foi desviada para abstenção: "+factualAnswer);
+ if(factualResponseMs>10000)
+  failures.push("A resposta local excedeu 10 s no navegador de CI: "+factualResponseMs+" ms");
+
+ // Execução JavaScript real ocorre no iframe isolado do navegador, nunca no Node do CI.
+ const sandboxResult=await page.evaluate(async()=>{
+  const {ExecutorSandbox}=await import(new URL("./executor_sandbox.js?v=79",location.href).href);
+  return await ExecutorSandbox.executarJS("console.log('bach-sandbox-test'); console.log(2+2);");
+ });
+ if(!sandboxResult?.ok||
+  !sandboxResult.logs?.some(line=>String(line).includes("bach-sandbox-test"))||
+  !sandboxResult.logs?.some(line=>String(line).trim()==="4"))
+  failures.push("Sandbox não executou/isolou corretamente a saída do JavaScript de teste: "+JSON.stringify(sandboxResult));
+
+ // Auto-Reparo é validado no mesmo contexto de navegador em que o armazenamento existe.
+ const autoRepair=await page.evaluate(async()=>{
+  const {AutoReparo}=await import(new URL("./auto_reparo.js?v=79",location.href).href);
+  const repaired=AutoReparo.validarESaneamentoSaida("","smoke de saída vazia",[]);
+  return{repaired,stats:AutoReparo.getStats()};
+ });
+ if(typeof autoRepair.repaired!=="string"||!autoRepair.repaired.trim())
+  failures.push("Auto-Reparo não protegeu uma saída vazia no navegador.");
+
+ // TTS: valida a emissão local de uma fala pt-BR sem reproduzir áudio no CI.
+ const voiceSmoke=await page.evaluate(async()=>{
+  const oldSpeech=Object.getOwnPropertyDescriptor(window,"speechSynthesis");
+  const oldUtterance=Object.getOwnPropertyDescriptor(window,"SpeechSynthesisUtterance");
+  const spoken=[];
+  const fakeSpeech={
+   getVoices:()=>[{name:"BACH pt-BR",lang:"pt-BR"}],
+   addEventListener(){},resume(){},cancel(){},
+   speak(utterance){spoken.push({text:utterance.text,lang:utterance.lang,rate:utterance.rate,voice:utterance.voice?.name||""});}
+  };
+  try{
+   Object.defineProperty(window,"speechSynthesis",{configurable:true,value:fakeSpeech});
+   Object.defineProperty(window,"SpeechSynthesisUtterance",{configurable:true,writable:true,value:class{
+    constructor(text){this.text=text;}
+   }});
+   const {Voz}=await import(new URL("./voz.js?v=bach-tts-smoke-1",location.href).href);
+   const started=Voz.ler("Olá! A BACH está falando em português brasileiro.");
+   Voz.parar();
+   return{started,spoken};
+  }finally{
+   if(oldSpeech)Object.defineProperty(window,"speechSynthesis",oldSpeech);else delete window.speechSynthesis;
+   if(oldUtterance)Object.defineProperty(window,"SpeechSynthesisUtterance",oldUtterance);else delete window.SpeechSynthesisUtterance;
+  }
+ });
+ if(!voiceSmoke.started||!voiceSmoke.spoken.length||
+  !voiceSmoke.spoken.some(item=>/portugu[eê]s brasileiro/i.test(item.text))||
+  !voiceSmoke.spoken.every(item=>/^pt-BR$/i.test(item.lang)))
+  failures.push("TTS local não emitiu texto com voz pt-BR: "+JSON.stringify(voiceSmoke));
 
  const naturalTools=await page.evaluate(async()=>{
-  const {SkillRouter}=await import(new URL("./registry.js?v=83",location.href).href);
+  const {SkillRouter}=await import(new URL("./registry.js?v=84",location.href).href);
   const run=text=>{
    const result=SkillRouter.handle(text,{mode:"auto",modoCriador:false});
    if(result&&typeof result.then==="function")throw new Error("O roteador retornou uma operação assíncrona inesperada.");
@@ -237,6 +378,14 @@ try{
  });
  await page.reload({waitUntil:"domcontentloaded",timeout:60000});
  await page.locator("#entrada").waitFor({state:"visible",timeout:30000});
+ const memoryAfter=await page.evaluate(async()=>{
+  const {BACHMemory}=await import(new URL("./memoria_contextual.js?v=1",location.href).href);
+  const question="Decidimos preservar a main e validar a recuperação semântica no PR 63.";
+  const hits=BACHMemory.retrieveEpisodes(question);
+  return{hits:hits.length,summary:hits[0]?.summary||"",status:hits[0]?.status||""};
+ });
+ if(memoryAfter.hits<1||!memoryAfter.summary.includes("recuperação semântica"))
+  failures.push("Memória episódica perdeu a decisão depois de recarregar o site: "+JSON.stringify(memoryAfter));
  const stateAfter=await page.evaluate(async()=>{
   const {Historico}=await import(new URL("./historico.js?v=79",location.href).href);
   const session=Historico.tudo().find(item=>item.id===Historico.idAtual());
@@ -249,7 +398,7 @@ try{
  if(externalAIRequests.length)failures.push("Foi detectada chamada a um provedor/modelo de IA externo: "+externalAIRequests.join(", "));
  console.log(JSON.stringify({
   site:SITE,httpStatus:response?.status(),viewport:"iPhone simulado 390x844",
-  ownModel,answer,recordingLabel,audioUpload,audioQuestionRouting,sourceUi,perception,history:{before:stateBefore,after:stateAfter},
+  ownModel,localKnowledge, conversation:{prompt:factualPrompt, answer:factualAnswer, responseMs:factualResponseMs}, memory:{before:memoryBefore, after:memoryAfter}, answer, micStatus, perception, history:{before:stateBefore, after:stateAfter}, recordingLabel, audioUpload, audioQuestionRouting, sourceUi,
   pageErrors,failedLocalRequests,externalAIRequests,result:failures.length?"FAIL":"PASS",failures
  },null,2));
  if(failures.length)process.exitCode=1;

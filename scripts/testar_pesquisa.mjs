@@ -72,11 +72,60 @@ assert.equal(Saber.pontuarConhecimento("oi", corpus[0], corpus), 0,
 assert.equal(Saber.isCode("const soma = (a, b) => { return a + b; };"), true);
 assert.equal(Saber.isCode("Este é um texto comum sobre pesquisa e conhecimento."), false);
 
-// O planejador cognitivo precisa realmente acionar leitura ampliada, não só marcar intenção.
-assert.equal(Saber.limitePaginasPesquisa({}),5);
-assert.equal(Saber.limitePaginasPesquisa({mustReadPages:false,minimumIndependentDomains:3}),5);
+// Perguntas simples leem duas páginas; tarefas complexas recebem três.
+ // Atualidade, saúde, comparação, pesquisa aprofundada e pedidos que exigem
+ // cruzamento mantêm a leitura reforçada e o mínimo de domínios independentes.
+assert.equal(Saber.limitePaginasPesquisa({}),2);
+assert.equal(Saber.limitePaginasPesquisa({complex:true}),3);
+assert.equal(Saber.limitePaginasPesquisa({mustReadPages:false,minimumIndependentDomains:3}),7);
 assert.equal(Saber.limitePaginasPesquisa({mustReadPages:true,minimumIndependentDomains:2}),6);
 assert.equal(Saber.limitePaginasPesquisa({mustReadPages:true,minimumIndependentDomains:3}),7);
+assert.equal(Saber.limitePaginasPesquisa({}, {aprofundar:true}),6);
+assert.equal(Saber.limitePaginasPesquisa({}, {querLinks:true}),6);
+
+// Consultas complementares são construídas antes da rede e executadas em um lote,
+// evitando uma segunda rodada sequencial para fontes oficiais e fallback.
+assert.deepEqual(
+ Saber.montarConsultasPesquisa({
+  primaryQuery:"bateria iPhone 13 autonomia",
+  fallbackQuery:"bateria iPhone 13 autonomia atual"
+ }),
+ ["bateria iPhone 13 autonomia","bateria iPhone 13 autonomia atual"]
+);
+assert.deepEqual(
+ Saber.montarConsultasPesquisa({
+  primaryQuery:"regra de licenciamento Paraná",
+  primaryFilter:" (site:gov.br OR site:planalto.gov.br)",
+  fallbackQuery:"licenciamento Paraná passo a passo"
+ }),
+ [
+  "regra de licenciamento Paraná",
+  "regra de licenciamento Paraná (site:gov.br OR site:planalto.gov.br)",
+  "licenciamento Paraná passo a passo"
+ ]
+);
+assert.deepEqual(
+ Saber.montarConsultasPesquisa({
+  planned:["bateria iphone 13","autonomia iphone 13","saúde da bateria iphone 13","ciclo de carga iphone 13"],
+  primaryQuery:"bateria iphone 13",
+  primaryFilter:" (site:apple.com)",
+  fallbackQuery:"bateria iphone 13 atual"
+ }),
+ ["bateria iphone 13","autonomia iphone 13","saúde da bateria iphone 13","bateria iphone 13 (site:apple.com)"],
+ "quando há várias subperguntas, a fonte primária substitui a consulta excedente e o lote não passa de quatro"
+);
+assert.deepEqual(
+ Saber.montarConsultasPesquisa({
+  planned:["Pesquisa A"," Pesquisa A ","Pesquisa B","Pesquisa C","Pesquisa D"],
+  primaryQuery:"Pesquisa raiz",
+  fallbackQuery:"Pesquisa extra"
+ }),
+ ["Pesquisa A","Pesquisa B","Pesquisa C","Pesquisa D"],
+ "consultas devem ser normalizadas, deduplicadas e limitadas a quatro"
+);
+assert.match(Saber.filtroBuscaPrimaria("lei de trânsito no Paraná"),/site:gov\.br/);
+assert.match(Saber.filtroBuscaPrimaria("preço e taxa de juros"),/site:bcb\.gov\.br/);
+assert.equal(Saber.filtroBuscaPrimaria("pergunta geral sem categoria oficial"),"");
 
 const fontePassos=[{
   nome:"Manual de manutenção",
@@ -117,6 +166,24 @@ const fonteComparacao=[{
 const respostaComparacao=Saber.compor("comparar consumo Honda CG 160 e Yamaha Fazer 150",fonteComparacao,8,false,false,"",[],true,true,false,{answerShape:"comparison"});
 assert.match(respostaComparacao.corpo,/Pontos de comparação encontrados nas fontes/);
 assert.match(respostaComparacao.corpo,/não infiro preços, características ou vantagens/);
+
+// A pesquisa web precisa passar pela mesma camada de autoria contextual.
+// A citação/auditoria continua vinculada ao texto original, não à paráfrase.
+const fonteLiteraria=[{
+ nome:"Capitu — análise literária",tituloLink:"Capitu — análise literária",
+ dominio:"literatura.exemplo.org",url:"https://literatura.exemplo.org/capitu",
+ primario:true,readStatus:"read",evidenceContributed:true,
+ frases:[
+  'Capitu, conhecida por seus "olhos de ressaca" e Bentinho com sua insegurança em relação à ninfa (como a chama no primeiro beijo do casal), nos faz lembrar dos nossos próprios medos e receios.',
+  "Essa obra é um marco do realismo no Brasil e levanta a polêmica da traição de Capitu com o melhor amigo de Bentinho: Escobar.",
+  "Por fim, Capitu e Bentinho se separam, mas ele nunca deixou de acreditar que sua amada o traiu com seu melhor amigo."
+ ]
+}];
+const respostaLiteraria=Saber.compor("Bentinho e Capitu?",fonteLiteraria,8,false,false,"",[],true,false,true,{});
+assert.match(respostaLiteraria.corpo,/associa Capitu aos “olhos de ressaca”/);
+assert.match(respostaLiteraria.corpo,/coloca em debate a suspeita/);
+assert.doesNotMatch(respostaLiteraria.corpo,/Capitu, conhecida por seus|Essa obra é um marco do realismo/);
+assert.match(respostaLiteraria.corpo,/\[E1\]/,"a paráfrase precisa preservar a referência à evidência original");
 
 // Uma página grande deve informar truncamento em vez de parecer uma leitura integral.
 const unsafeUrls = [

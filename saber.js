@@ -1,4 +1,5 @@
 import { EvidenceSynthesis } from "./sintese_evidencias.js?v=1";
+import { BACHResponseComposer } from "./bach_autoria_respostas.js?v=3";
 
 /* BACH AI 7.9 — SABER 8.1 (Correção do modo +18) (Pesquisa Profunda Turbinada + Links Diretos + Multi-Motores)
  * - Busca em paralelo em Yahoo BR, Bing, DuckDuckGo, Wikipédia PT/EN, Wikidata e BBC Brasil.
@@ -1043,7 +1044,7 @@ async function readPage(link, qs, ehTutorial = false) {
   const linkSeguro=urlPublicaSegura(link?.url);
   if(!linkSeguro)return {ok:false,status:"blocked",sentences:[],reason:"URL não permitida."};
   try{
-    const response=await getTextSeguro("https://r.jina.ai/"+linkSeguro,11500,600000);
+    const response=await getTextSeguro("https://r.jina.ai/"+linkSeguro,9000,600000);
     const previewImage=extractPreviewImage(response.text,linkSeguro);
     const doc=extrairDocumentoLeitor(response.text,link?.titulo||link?.nome||host(linkSeguro));
     const cleaned=cleanPage(doc.text);
@@ -1423,6 +1424,12 @@ function compor(q, fontes, n = 12, permiteAdulto = false, ehAtual = false, anoAt
   if (!escolhidas.length && !opcoesExtra.fatoBase) return null;
 
   const sel = [...escolhidas].sort((a, b) => (b.temAnoAtual - a.temAnoAtual) || (b.lead - a.lead) || (a.fi - b.fi) || (a.pos - b.pos));
+  // A camada de autoria reformula apenas padrões com transformação semântica
+  // segura. O texto original continua intacto para auditoria e citação.
+  for(const item of sel){
+    item.authorText=BACHResponseComposer.rewrite(item.s,{question:q})||"";
+  }
+  const textoDaResposta=item=>item.authorText||item.s;
   const usados = [...new Set(sel.map(x => x.fi))].sort((a, b) => a - b);
 
   const sinteseEvidencias=EvidenceSynthesis.synthesize(sel.map(x=>{
@@ -1450,27 +1457,27 @@ function compor(q, fontes, n = 12, permiteAdulto = false, ehAtual = false, anoAt
   const formato=String(opcoesExtra.answerShape||"direct_answer");
   if (opcoesExtra.fatoBase && !excluirFrases?.length) {
     corpo = opcoesExtra.fatoBase.trim();
-    if (sel.length) corpo += "\n\n**Complemento da pesquisa na web:**\n" + sel.slice(0, 8).map(x => "• " + x.s+cite(x)).join("\n");
+    if (sel.length) corpo += "\n\n**Complemento da pesquisa na web:**\n" + sel.slice(0, 8).map(x => "• " + textoDaResposta(x)+cite(x)).join("\n");
   } else if (sel.length) {
     const [primeira, segunda, ...resto] = sel;
     if (excluirFrases?.length) {
-      corpo = "🔎 **Mais detalhes sobre o assunto:**\n\n" + sel.map(x => "• " + x.s+cite(x)).join("\n");
+      corpo = "🔎 **Mais detalhes sobre o assunto:**\n\n" + sel.map(x => "• " + textoDaResposta(x)+cite(x)).join("\n");
     } else if(formato==="steps") {
       corpo="🧭 **Etapas encontradas nas fontes:**\n"+
-        sel.slice(0,10).map((x,i)=>(i+1)+". "+x.s+cite(x)).join("\n")+
+        sel.slice(0,10).map((x,i)=>(i+1)+". "+textoDaResposta(x)+cite(x)).join("\n")+
         "\n\n_As etapas seguem a ordem do texto lido; não acrescentei instruções que não estavam nas fontes._";
     } else if(formato==="list"||pedeLista) {
       corpo="📋 **Itens encontrados nas fontes:**\n"+
-        sel.slice(0,14).map(x=>"• "+x.s+cite(x)).join("\n");
+        sel.slice(0,14).map(x=>"• "+textoDaResposta(x)+cite(x)).join("\n");
     } else if(formato==="comparison"||ehComparacao) {
       corpo="📊 **Pontos de comparação encontrados nas fontes:**\n"+
-        sel.slice(0,12).map(x=>"• "+x.s+cite(x)).join("\n")+
+        sel.slice(0,12).map(x=>"• "+textoDaResposta(x)+cite(x)).join("\n")+
         "\n\n_Esta lista reúne evidências localizadas; não infiro preços, características ou vantagens que não estejam descritos nas fontes._";
     } else {
       corpo = "📌 **" + (opcoesExtra.tituloResumo || "Resumo direto") + ":**\n" +
-        primeira.s+cite(primeira)+(segunda?" "+segunda.s+cite(segunda):"");
+        textoDaResposta(primeira)+cite(primeira)+(segunda?" "+textoDaResposta(segunda)+cite(segunda):"");
       if (resto.length) {
-        corpo += "\n\n**Detalhes e pontos principais:**\n" + resto.map(x => "• " + x.s+cite(x)).join("\n");
+        corpo += "\n\n**Detalhes e pontos principais:**\n" + resto.map(x => "• " + textoDaResposta(x)+cite(x)).join("\n");
       }
     }
   }
@@ -1551,12 +1558,57 @@ function compor(q, fontes, n = 12, permiteAdulto = false, ehAtual = false, anoAt
 
 const PALAVRAS_GENERICAS_SOLTAS = /^(serve|fazer|falar|dizer|diga|diz|ver|ter|ir|vir|dar|saber|poder|poderia|podia|deveria|posso|mandar|mando|aprofunde|aprofundar|querer|achar|ficar|melhorar|comecar|mudar|trocar|continuar|audio|rir|travou|arrumar|esqueceu|lembra|perguntando|pergunto|respondi|respondeu|entendeu|entendi|certo|errado|errada|chega|chegando|amanha|ontem|fofoca|fofocas|gerar|resumiu|escrevi|assunto|bom|boa|bons|boas|ruim|ruins|algo|coisa|coisas|motivo|resolva|analisa|analiza|precos|preco|modelos|sair|guarda|memoria|cola|ganho|link|links|site|sites)$/;
 
-function limitePaginasPesquisa(plano={}) {
-  if(plano.mustReadPages!==true)return 5;
-  return Number(plano.minimumIndependentDomains)>=3?7:6;
+function filtroBuscaPrimaria(qn){
+ if(/\b(lei|decreto|portaria|regulamento|licenciamento|ipva|detran|multa|imposto|tributo|cnh|codigo de transito)\b/.test(qn))
+  return " (site:gov.br OR site:planalto.gov.br OR site:senado.leg.br OR site:camara.leg.br)";
+ if(/\b(saude|medicamento|remedio|sintoma|tratamento|diagnostico|efeito colateral|dose)\b/.test(qn))
+  return " (site:gov.br OR site:who.int OR site:msdmanuals.com)";
+ if(/\b(selic|juros|taxa|cotacao|inflacao|imposto|tributo|investimento|beneficio|salario)\b/.test(qn))
+  return " (site:bcb.gov.br OR site:gov.br OR site:receita.fazenda.gov.br)";
+ if(/\b(ibge|censo|populacao|habitantes|area territorial|municipio)\b/.test(qn))
+  return " (site:ibge.gov.br)";
+ if(/\b(javascript|typescript|python|api|html|css|node|programacao|codigo|documentacao)\b/.test(qn))
+  return " (site:developer.mozilla.org OR site:docs.python.org OR site:nodejs.org)";
+ return "";
+}
+
+function montarConsultasPesquisa({planned=[],primaryQuery="",primaryFilter="",fallbackQuery=""}={}){
+ const output=[],seen=new Set();
+ const add=value=>{
+  const query=String(value||"").replace(/\s+/g," ").trim();
+  const key=query.toLocaleLowerCase("pt-BR");
+  if(!query||seen.has(key)||output.length>=4)return;
+  seen.add(key);output.push(query);
+ };
+ const primaryIsRequested=Boolean(String(primaryFilter||"").trim());
+ // Normalize and deduplicate the plan before applying the cap. Otherwise a
+ // duplicate among the first four entries can hide a valid fifth query.
+ const uniquePlanned=[],plannedSeen=new Set();
+ for(const value of (Array.isArray(planned)?planned:[])){
+  const query=String(value||"").replace(/\s+/g," ").trim();
+  const key=query.toLocaleLowerCase("pt-BR");
+  if(!query||plannedSeen.has(key))continue;
+  plannedSeen.add(key);
+  uniquePlanned.push(query);
+ }
+ const base=uniquePlanned.length
+  ?uniquePlanned.slice(0,primaryIsRequested?3:4)
+  :[primaryQuery];
+ for(const query of base)add(query);
+ if(primaryIsRequested)add(String(primaryQuery||"")+String(primaryFilter));
+ if(base.length<=1)add(fallbackQuery);
+ return output;
+}
+
+function limitePaginasPesquisa(plano={}, opcoes={}) {
+  const dominiosExigidos=Number(plano.minimumIndependentDomains)||0;
+  const leituraReforcada=plano.mustReadPages===true||opcoes.aprofundar===true||opcoes.querLinks===true||dominiosExigidos>=2;
+  if(!leituraReforcada)return plano.complex===true?3:2;
+  return dominiosExigidos>=3?7:6;
 }
 
 async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}) {
+  const pesquisaStartedAt=Date.now();
   const qn = expandirGirias(q);
   if (ehFuturoGenerico(qn)) throw new Error("sem-dados-futuros");
   if (META_REFERENCIA.test(qn)) throw new Error("meta-referencia");
@@ -1624,36 +1676,16 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
     } catch {}
   }
 
-  if (!fontes.length && !ehNaoEnciclopedico) {
-    progresso("📚 Consultando Wikipédia PT e Wikidata...");
-    try {
-      const termoWiki = /\beleic/i.test(qn) && /\b2026\b/.test(qn) ? "eleições gerais no brasil em 2026" : assunto;
-      const [resWiki, resWD] = await Promise.allSettled([
-        wiki(termoWiki, kwAssunto(termoWiki).length ? kwAssunto(termoWiki) : qk, permiteAdulto, info.ehPessoa),
-        buscarWikidataJSON(entidade)
-      ]);
-      if (resWiki.status === "fulfilled") {
-        desambigInfo = resWiki.value.desambigInfo;
-        resWiki.value.artigos.forEach((p, i) => fontes.push({
-          nome: "Wikipédia: " + p.titulo, tituloLink: p.titulo, dominio: "pt.wikipedia.org", url: p.url, frases: paragrafos(p.texto).slice(0, 450), wiki: true,
-          readStatus: "read", evidenceContributed: true, method: "mediawiki_api", readMeta: { characters: p.texto.length, wordCount: p.texto.split(/\s+/).length },
-          primario: i === 0 && (p.cobTitulo ?? 0) >= 0.5 && p.cob >= (qk.length >= 2 ? 0.70 : 0.5), tituloStems: new Set(kr(p.titulo))
-        }));
-      }
-      if (resWD.status === "fulfilled" && !fontes.length && resWD.value.length) {
-        resWD.value.forEach(wd => fontes.push({
-          nome: "Wikidata: " + wd.titulo, tituloLink: wd.titulo, dominio: "wikidata.org", url: wd.url, frases: [wd.snippet], wiki: true, readStatus: "metadata", evidenceContributed: true, method: "wikidata_entity_api"
-        }));
-      }
-    } catch (e) { console.warn("wiki", e); }
-  }
-
-  if (desambigInfo && !fontes.length && !opts.aprofundar && !ehNaoEnciclopedico && !querLinks) {
-    return {
-      texto: desambigInfo.texto + "\n\n🔗 [Ver desambiguação na Wikipédia](" + desambigInfo.url + ")",
-      conf: "média",
-      fontes: [{ titulo: "Wikipédia", url: desambigInfo.url }]
-    };
+  // Dispara Wikipédia e Wikidata sem aguardá-los: a pesquisa web será lançada
+  // no mesmo lote, em vez de pagar duas rodadas sequenciais de rede.
+  let encyclopediaPromise=null;
+  if(!fontes.length&&!ehNaoEnciclopedico){
+    progresso("📚 Consultando Wikipédia PT e Wikidata em paralelo com a busca web...");
+    const termoWiki=/\\beleic/i.test(qn)&&/\\b2026\\b/.test(qn)?"eleições gerais no brasil em 2026":assunto;
+    encyclopediaPromise=Promise.allSettled([
+      wiki(termoWiki,kwAssunto(termoWiki).length?kwAssunto(termoWiki):qk,permiteAdulto,info.ehPessoa),
+      buscarWikidataJSON(entidade)
+    ]);
   }
 
   let queryFinalWeb = pedidoSitesAdultos ? "sites adultos +18" : (info.webQuery || assunto);
@@ -1673,58 +1705,89 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
     : info.ehOpiniao ? queryFinalWeb
     : info.ehPessoa ? "quem foi " + assunto
     : (queryFinalWeb.length >= assunto.length ? queryFinalWeb : assunto);
-
   const consultasPlanejadas=Array.isArray(planoPesquisa.searchQueries)
     ?planoPesquisa.searchQueries.map(x=>String(x||"").trim()).filter(Boolean).slice(0,4):[];
-  const consultasWeb=[...new Set((consultasPlanejadas.length?consultasPlanejadas:[consultaWeb]).map(x=>x.replace(/\s+/g," ").trim()).filter(Boolean))];
-  try {
+  const filtroOficial=planoPesquisa.primarySources===true?filtroBuscaPrimaria(qn):"";
+  const extraPesquisa=opts.aprofundar
+    ? (queryFinalWeb||assunto)+" passo a passo completo dicas"
+    : info.ehAtualidade?assunto+" "+anoAtual
+    : info.ehSaudeOuEfeito?assunto+" o que e"
+    : info.ehTutorial?assunto+" passo a passo"
+    : assunto;
+  const consultasWeb=montarConsultasPesquisa({
+    planned:consultasPlanejadas,
+    primaryQuery:consultaWeb,
+    primaryFilter:filtroOficial,
+    fallbackQuery:extraPesquisa
+  });
+  const searchStartedAt=Date.now();
+  let searchResultCount=0;
+  let searchElapsedMs=0;
+  try{
     progresso(consultasWeb.length>1
-      ?"🎯 Separei o assunto em "+consultasWeb.length+" consultas específicas..."
+      ?"🔎 Buscando em paralelo em "+consultasWeb.length+" frentes e consultando fontes primárias quando necessário..."
       :"🌐 Preparando uma consulta objetiva...");
-    const lotes=await Promise.all(consultasWeb.map(consulta=>web(consulta,progresso).catch(error=>{console.warn("web",consulta,error);return [];})));
+    const searchJobs=Promise.all(consultasWeb.map(consulta=>
+      web(consulta,progresso).catch(error=>{
+        console.warn("web",consulta,error);
+        return [];
+      })
+    ));
+    const [lotes,resultadoEnciclopedia]=await Promise.all([
+      searchJobs,
+      encyclopediaPromise||Promise.resolve(null)
+    ]);
+    searchElapsedMs=Date.now()-searchStartedAt;
     const vistas=new Set();
     for(const lote of lotes)for(const item of lote||[]){
       if(item?.url&&!vistas.has(item.url)){vistas.add(item.url);links.push(item);}
     }
-  } catch (e) { console.warn("web", e); }
-  if(planoPesquisa.primarySources===true){
-    let filtroOficial="";
-    if(/\b(lei|decreto|portaria|regulamento|licenciamento|ipva|detran|multa|imposto|tributo|cnh|codigo de transito)\b/.test(qn)){
-      filtroOficial=" (site:gov.br OR site:planalto.gov.br OR site:senado.leg.br OR site:camara.leg.br)";
-    }else if(/\b(saude|medicamento|remedio|sintoma|tratamento|diagnostico|efeito colateral|dose)\b/.test(qn)){
-      filtroOficial=" (site:gov.br OR site:who.int OR site:msdmanuals.com)";
-    }else if(/\b(selic|juros|taxa|cotacao|inflacao|imposto|tributo|investimento|beneficio|salario)\b/.test(qn)){
-      filtroOficial=" (site:bcb.gov.br OR site:gov.br OR site:receita.fazenda.gov.br)";
-    }else if(/\b(ibge|censo|populacao|habitantes|area territorial|municipio)\b/.test(qn)){
-      filtroOficial=" (site:ibge.gov.br)";
-    }else if(/\b(javascript|typescript|python|api|html|css|node|programacao|codigo|documentacao)\b/.test(qn)){
-      filtroOficial=" (site:developer.mozilla.org OR site:docs.python.org OR site:nodejs.org)";
+    searchResultCount=links.length;
+    if(filtroOficial)progresso("🏛️ Resultados oficiais entraram na mesma rodada paralela de pesquisa.");
+    if(resultadoEnciclopedia){
+      const [resWiki,resWD]=resultadoEnciclopedia;
+      if(resWiki?.status==="fulfilled"){
+        desambigInfo=resWiki.value.desambigInfo;
+        resWiki.value.artigos.forEach((p,index)=>fontes.push({
+          nome:"Wikipédia: "+p.titulo,
+          tituloLink:p.titulo,
+          dominio:"pt.wikipedia.org",
+          url:p.url,
+          frases:paragrafos(p.texto).slice(0,450),
+          wiki:true,
+          readStatus:"read",
+          evidenceContributed:true,
+          method:"mediawiki_api",
+          readMeta:{characters:p.texto.length,wordCount:p.texto.split(/\s+/).length},
+          primario:index===0&&(p.cobTitulo??0)>=0.5&&p.cob>=(qk.length>=2?0.70:0.5),
+          tituloStems:new Set(kr(p.titulo))
+        }));
+      }
+      if(resWD?.status==="fulfilled"&&!fontes.length&&resWD.value.length){
+        resWD.value.forEach(item=>fontes.push({
+          nome:"Wikidata: "+item.titulo,
+          tituloLink:item.titulo,
+          dominio:"wikidata.org",
+          url:item.url,
+          frases:[item.snippet],
+          wiki:true,
+          readStatus:"metadata",
+          evidenceContributed:true,
+          method:"wikidata_entity_api"
+        }));
+      }
+      if(desambigInfo&&!fontes.length&&!opts.aprofundar&&!ehNaoEnciclopedico&&!querLinks){
+        return {
+          texto:desambigInfo.texto+"\n\n🔗 [Ver desambiguação na Wikipédia]("+desambigInfo.url+")",
+          conf:"média",
+          fontes:[{titulo:"Wikipédia",url:desambigInfo.url}]
+        };
+      }
     }
-    if(filtroOficial){
-      try{
-        progresso("🏛️ Buscando também documentação e fontes oficiais...");
-        const primarias=await web(consultaWeb+filtroOficial,progresso);
-        const vistas=new Set(links.map(item=>item.url));
-        for(const item of primarias){
-          if(item?.url&&!vistas.has(item.url)){links.unshift(item);vistas.add(item.url);}
-        }
-      }catch(error){console.warn("busca oficial",error);}
-    }
+  }catch(error){
+    searchElapsedMs=Date.now()-searchStartedAt;
+    console.warn("web_batch",error);
   }
-  if (links.length < 3) {
-    try {
-      const extra = opts.aprofundar
-        ? (queryFinalWeb || assunto) + " passo a passo completo dicas"
-        : info.ehAtualidade ? assunto + " " + anoAtual
-        : info.ehSaudeOuEfeito ? assunto + " o que e"
-        : info.ehTutorial ? assunto + " passo a passo"
-        : assunto;
-      const mais = await web(extra, progresso);
-      const vistos = new Set(links.map(l => l.url));
-      mais.forEach(l => { if (!vistos.has(l.url)) links.push(l); });
-    } catch (e) { console.warn("web2", e); }
-  }
-
   progresso("🧪 Conferindo relevância, removendo duplicados e priorizando fontes úteis...");
   links = filtrar(links, qs, permiteAdulto, info.ehAtualidade ? anoAtual : "", info.ehPessoa, ehNaoEnciclopedico, info.ehTutorial);
   const webFontes = links.map(l => ({
@@ -1741,12 +1804,28 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   }));
   fontes.push(...webFontes);
 
+  // O fallback internacional é iniciado junto da leitura das páginas; não
+  // aguarda a rodada web terminar para só então começar outra requisição.
+  const precisaFallbackIngles=fontes.every(f=>f.frases.length<2)&&!ehNaoEnciclopedico;
+  const englishFallbackPromise=precisaFallbackIngles
+    ?Promise.resolve().then(async()=>{
+      const startedAt=Date.now();
+      try{return{result:await wikiENFallback(assunto),elapsedMs:Date.now()-startedAt};}
+      catch(error){
+        console.warn("wiki_en_fallback",error);
+        return{result:null,elapsedMs:Date.now()-startedAt};
+      }
+    })
+    :null;
   // Pesquisa atual, complexa ou sensível exige mais páginas independentes; nunca
   // aumenta o limite sem que o plano cognitivo justifique a checagem adicional.
-  const maxPaginas=limitePaginasPesquisa(planoPesquisa);
+  const maxPaginas=limitePaginasPesquisa(planoPesquisa,opts);
+  let pagesSelected=0,pagesRead=0,pagesWithEvidence=0,readElapsedMs=0;
   if (webFontes.length) {
     const alvos = selecionarFontesDiversas(webFontes, maxPaginas);
-    progresso("📖 Lendo " + alvos.length + " página(s): " + alvos.map(f => f.dominio).join(", "));
+    pagesSelected=alvos.length;
+    progresso("📖 Lendo em paralelo " + alvos.length + " página(s): " + alvos.map(f => f.dominio).join(", "));
+    const readStartedAt=Date.now();
     await Promise.allSettled(alvos.map(async f => {
       const result = await readPage(f, qs, info.ehTutorial);
       f.readStatus = result.ok ? "read" : (result.status || "read_failed");
@@ -1767,26 +1846,36 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
       };
       if (result.ok && Array.isArray(result.sentences)) f.frases.push(...result.sentences);
     }));
+    readElapsedMs=Date.now()-readStartedAt;
+    pagesRead=alvos.filter(item=>item.readStatus==="read").length;
+    pagesWithEvidence=alvos.filter(item=>item.readStatus==="read"&&item.evidenceContributed===true).length;
   }
 
   progresso("🧠 Cruzando informações de " + fontes.length + " fonte(s) e preparando uma resposta clara...");
-  if (fontes.every(f => f.frases.length < 2) && !ehNaoEnciclopedico) {
-    progresso("🌍 Consultando base internacional e traduzindo...");
-    const enArt = await wikiENFallback(assunto);
-    if (enArt && enArt.frases.length) {
+  let englishFallbackMs=0;
+  const alreadyHasReadEvidence=fontes.some(f=>
+    f.readStatus==="read"&&f.evidenceContributed===true&&Array.isArray(f.frases)&&f.frases.length>0
+  );
+  // O fallback em inglês continua disponível quando nenhuma página útil foi
+  // lida, mas não atrasa uma resposta que já possui evidência real em português.
+  if(englishFallbackPromise&&!alreadyHasReadEvidence){
+    const fallbackResult=await englishFallbackPromise;
+    const enArt=fallbackResult?.result||null;
+    englishFallbackMs=Number(fallbackResult?.elapsedMs)||0;
+    if(enArt&&enArt.frases.length){
       fontes.push({
-        nome: "Wikipédia EN: " + enArt.titulo,
-        tituloLink: enArt.titulo + " (traduzido)",
-        dominio: "en.wikipedia.org",
-        url: enArt.url,
-        frases: enArt.frases,
-        wiki: true,
-        readStatus: "read",
-        evidenceContributed: true,
-        method: "mediawiki_api_translated",
-        readMeta: { characters: enArt.frases.join(" ").length, wordCount: enArt.frases.join(" ").split(/\s+/).length },
-        primario: true,
-        tituloStems: new Set(kr(assunto))
+        nome:"Wikipédia EN: "+enArt.titulo,
+        tituloLink:enArt.titulo+" (traduzido)",
+        dominio:"en.wikipedia.org",
+        url:enArt.url,
+        frases:enArt.frases,
+        wiki:true,
+        readStatus:"read",
+        evidenceContributed:true,
+        method:"mediawiki_api_translated",
+        readMeta:{characters:enArt.frases.join(" ").length,wordCount:enArt.frases.join(" ").split(/\s+/).length},
+        primario:true,
+        tituloStems:new Set(kr(assunto))
       });
     }
   }
@@ -1825,6 +1914,11 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
     return {
       texto:textoLinks,
       conf:"baixa",
+      performance:{
+        searchMs:searchElapsedMs,readMs:readElapsedMs,englishFallbackMs,
+        totalMs:Date.now()-pesquisaStartedAt,
+        queryCount:consultasWeb.length,searchResultCount,pagesSelected,pagesRead,pagesWithEvidence
+      },
       fontes:topLinks.map(f=>({
         titulo:f.tituloLink||f.dominio,url:f.url,
         readStatus:f.readStatus||"search_result",
@@ -1865,6 +1959,17 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
     texto: r.texto,
     conf: confiancaVerificada,
     evidence:r.evidence||null,
+    performance:{
+      searchMs:searchElapsedMs,
+      readMs:readElapsedMs,
+      englishFallbackMs,
+      totalMs:Date.now()-pesquisaStartedAt,
+      queryCount:consultasWeb.length,
+      searchResultCount,
+      pagesSelected,
+      pagesRead,
+      pagesWithEvidence
+    },
     fontes: (r.fontesLinkadas || []).map(f => ({
       titulo:f.titulo||f.dominio,url:f.url,readStatus:f.readStatus||"search_result",
       evidenceContributed:f.evidenceContributed===true,method:f.method||"search_engine",
@@ -1876,4 +1981,4 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   };
 }
 
-export const Saber = { lerTexto, summarize, pesquisaProfunda, buscarConhecimento, isCode, compor, lerLink, readPage, extractPreviewImage, urlPublicaSegura, urlsEm, web, clearWebCache, dominioRegistravel, selecionarFontesDiversas, pontuarConhecimento, limitePaginasPesquisa };
+export const Saber = { lerTexto, summarize, pesquisaProfunda, buscarConhecimento, isCode, compor, lerLink, readPage, extractPreviewImage, urlPublicaSegura, urlsEm, web, clearWebCache, dominioRegistravel, selecionarFontesDiversas, pontuarConhecimento, limitePaginasPesquisa, montarConsultasPesquisa, filtroBuscaPrimaria };

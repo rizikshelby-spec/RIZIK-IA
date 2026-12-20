@@ -45,6 +45,43 @@ assert.match(prompt,/Episódio: decidimos manter o motor próprio/);
 assert.match(prompt,/Legenda local: um cachorro no parque/);
 assert.match(prompt,/pode conter erros/);
 
+const operationalPlan={
+ shouldResearch:true,
+ responseMode:"answer",
+ execution:{
+  route:"research",mode:"answer",
+  stages:["interpret_request","read_source_pages","audit_evidence","compose_and_verify"],
+  capabilities:["local_rag","web_search","source_reader","evidence_audit"],
+  requiresVerification:true,
+  confirmBeforeIrreversibleAction:false,
+  externalAIAllowed:false
+ }
+};
+const plannedPrompt=BACHCognition.buildPrompt("Pesquise a informação atual.",[],[],"","",null,null,operationalPlan);
+assert.match(plannedPrompt,/Plano operacional resumido da BACH/);
+assert.match(plannedPrompt,/Rota selecionada: research/);
+assert.match(plannedPrompt,/Etapas: interpret_request -> read_source_pages -> audit_evidence -> compose_and_verify/);
+assert.match(plannedPrompt,/IA externa permitida: não/);
+assert.match(plannedPrompt,/Não declare que uma ferramenta foi executada/);
+assert.match(plannedPrompt,/Formato de resposta: direct_answer/);
+assert.match(plannedPrompt,/Verificação do resultado: obrigatória/);
+assert.match(plannedPrompt,/Confirmar antes de ação irreversível: não/);
+
+const codePlanPrompt=BACHCognition.buildPrompt("Crie uma interface de cadastro.",[],[],"","",null,null,{
+ responseShape:"steps",
+ execution:{route:"code",mode:"execute",stages:["inspect_project_context","implement_minimal_change","run_relevant_tests"],capabilities:["project_context","local_code_tools","tests"],requiresVerification:true,confirmBeforeIrreversibleAction:false}
+});
+assert.match(codePlanPrompt,/HTML semântico/);
+assert.match(codePlanPrompt,/navegação por teclado/);
+assert.match(codePlanPrompt,/layout responsivo/);
+assert.match(codePlanPrompt,/Preserve o framework e a estrutura já existentes/);
+
+const irreversiblePrompt=BACHCognition.buildPrompt("Apague um arquivo.",[],[],"","",null,null,{
+ responseShape:"direct_answer",
+ execution:{route:"tools",mode:"execute",stages:["confirm_before_irreversible_action"],capabilities:["local_tool_registry"],requiresVerification:true,confirmBeforeIrreversibleAction:true}
+});
+assert.match(irreversiblePrompt,/Não exclua, sobrescreva, publique nem mova recursos sem autorização explícita/);
+
 
 assert.equal(BACHCognition.isMediaQuestion("O que foi dito nesse áudio?", "audio"),true,"perguntas sobre áudio devem chegar ao aviso seguro de transcrição indisponível");
 assert.equal(BACHCognition.isMediaQuestion("Qual é o assunto desse áudio?", "audio"),true,"perguntas referenciais sobre o áudio devem ser reconhecidas");
@@ -84,17 +121,91 @@ assert.equal(BACHCognition.isInstructionTunedManifest({
 }),true,"somente modelo exportado, aprovado no gate e revisado pode entrar no chat");
 
 const noModel=await BACHCognition.respond("teste",{llm:{hasModel:()=>false,loadModel:async()=>null}});
-assert.equal(noModel,null);
-let generated=false;
+assert.equal(noModel,null,"a geração deve continuar bloqueada sem modelo conversacional aprovado");
+
+// Recuperação e memória continuam úteis sem carregar o modelo do chat.
+const searchKnowledge=async()=>[
+ {score:.99,exactMatchRatio:1,sourceMatchCoverage:1,retrievalMode:"lexical",text:"A recuperação local é definida como a consulta de documentos aprovados no projeto BACH.",source:{id:"GOOD",title:"Documento aprovado",author:"Equipe",path:"docs/projeto.md"}},
+ {score:.99,exactMatchRatio:.2,sourceMatchCoverage:.2,retrievalMode:"lexical",text:"Trecho genérico que não responde à pergunta.",source:{id:"NOISE",title:"Texto genérico",path:"generic.md"}},
+ {score:.99,exactMatchRatio:0,sourceMatchCoverage:0,retrievalMode:"semantic",neuralScore:.82,text:"A composição local usa evidências relevantes para organizar a resposta.",source:{id:"SEM",title:"Fonte semântica",path:"semantic.md"}}
+];
+const localFallback=await BACHCognition.retrieve("Como funciona o projeto BACH?",{limit:3,searchKnowledge});
+assert.ok(localFallback?.retrievalOnly,"a recuperação local deve funcionar sem o Transformer conversacional");
+assert.match(localFallback.text,/Documento aprovado/);
+assert.match(localFallback.text,/Fonte semântica/);
+assert.doesNotMatch(localFallback.text,/Texto genérico|NOISE/,"resultados de baixa cobertura não podem contaminar o fallback");
+
+// Em nomes próprios que aparecem em chunks adjacentes da mesma obra, um trecho
+// pode cobrir metade da consulta; a cobertura agregada por fonte mantém a exigência
+// de que a fonte completa cubra os dois termos distintivos.
+const characterPassage=await BACHCognition.retrieve("Bentinho e Capitu?",{
+ searchKnowledge:async()=>[
+  {score:.91,exactMatchRatio:.5,sourceMatchCoverage:1,retrievalMode:"lexical",
+   exactMatchCount:1,matchedTerms:["capitu"],text:"O narrador constrói uma narrativa ambígua: o leitor ora duvide, ora acredite na inocência de Capitu.",
+   source:{id:"PG-55752",title:"Dom Casmurro",path:"literatura/dom-casmurro.txt"}}
+ ]
+});
+assert.ok(characterPassage?.text,"passagem com metade da consulta e cobertura de fonte integral deve ser aproveitada");
+assert.match(characterPassage.text,/Capitu/);
+const weakCharacterPassage=await BACHCognition.retrieve("Bentinho e Capitu?",{
+ searchKnowledge:async()=>[{
+  score:.91,exactMatchRatio:.5,sourceMatchCoverage:.5,retrievalMode:"lexical",
+  exactMatchCount:1,matchedTerms:["capitu"],text:"Capitu aparece como personagem de Dom Casmurro.",
+  source:{id:"PG-55752",title:"Dom Casmurro",path:"literatura/dom-casmurro.txt"}
+ }]
+});
+assert.equal(weakCharacterPassage,null,
+ "um chunk parcial sem cobertura integral da fonte não pode entrar no fallback");
+const borderlineCharacterPassage=await BACHCognition.retrieve("Bentinho e Capitu?",{
+ searchKnowledge:async()=>[{
+  score:.91,exactMatchRatio:.75,sourceMatchCoverage:.70,retrievalMode:"lexical",
+  exactMatchCount:1,matchedTerms:["capitu"],text:"Capitu aparece como personagem de Dom Casmurro.",
+  source:{id:"PG-55752",title:"Dom Casmurro",path:"literatura/dom-casmurro.txt"}
+ }]
+});
+assert.equal(borderlineCharacterPassage,null,
+ "cobertura de fonte abaixo de 0,75 não deve passar pelo fallback lexical");
+
+let memoryBuildCalls=0;
+const memoryFallback=await BACHCognition.retrieve("Onde paramos no projeto BACH?",{
+ searchKnowledge:async()=>[],
+ getMemoryContext:()=>{
+  memoryBuildCalls++;
+  return "Episódios anteriores relevantes (memória local):\n1. [decision · BACH AI] Decidimos preservar a main e validar o RAG antes de integrar.";
+ }
+});
+assert.equal(memoryBuildCalls,1,"pergunta de continuidade deve consultar a memória uma vez");
+assert.ok(memoryFallback?.memoryUsed,"memória episódica pertinente deve funcionar sem geração neural");
+assert.match(memoryFallback.text,/preservar a main/);
+
+// Pergunta factual coberta por RAG forte não deve pagar o custo de construir memória.
+let unnecessaryMemoryCalls=0;
+const factualFallback=await BACHCognition.retrieve("O que é fotossíntese?",{
+ searchKnowledge:async()=>[{
+  score:.95,exactMatchRatio:1,sourceMatchCoverage:1,retrievalMode:"lexical",
+  text:"A fotossíntese converte energia luminosa em energia química nas plantas.",
+  source:{id:"BIO-LOCAL",title:"Biologia",path:"docs/biologia.md"}
+ }],
+ getMemoryContext:()=>{unnecessaryMemoryCalls++;return "Episódios anteriores relevantes: decisão antiga.";}
+});
+assert.ok(factualFallback?.text,"pergunta factual com evidência forte deve receber resposta");
+assert.equal(factualFallback.memoryUsed,false,"memória não deve ser anexada à resposta factual sem intenção de continuidade");
+assert.equal(unnecessaryMemoryCalls,0,"memória não deve ser construída quando RAG já resolveu pergunta factual");
+assert.equal(await BACHCognition.retrieve("Explique um assunto sem relação com a BACH.",{
+ searchKnowledge:async()=>[]
+}),null,"sem evidência forte nem memória pertinente o sistema deve se abster");
+let generated=false,memoryRequested=false;
 const baseModel=await BACHCognition.respond("Crie um código",{
  llm:{
   hasModel:()=>true,
   loadModel:async()=>({architecture:"BACHGPT-byte-bpe-decoder-v1",trained_from_scratch:true}),
   generate:async()=>{generated=true;return "texto incoerente";}
- }
+ },
+ getMemoryContext:()=>{memoryRequested=true;return "memória que não deve ser carregada"; }
 });
 assert.equal(baseModel,null,"checkpoint-base deve ficar fora da conversa");
 assert.equal(generated,false,"o modelo-base não deve gerar resposta ao usuário");
+assert.equal(memoryRequested,false,"memória contextual não deve ser construída quando o gate do modelo reprova");
 
 // Integração controlada: quando status, manifesto, hash, gate e revisão humana
 // aprovam, o cérebro recebe o ledger web e só devolve síntese com citações válidas.

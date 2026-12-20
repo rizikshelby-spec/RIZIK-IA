@@ -173,10 +173,81 @@ assert.equal(capitalPlan.shouldResearch,true,"pergunta factual sobre dado de uma
 
 const skyPlan = AgenteCognitivo.plan("Explique por que o céu é azul usando palavras simples e um exemplo cotidiano.");
 assert.equal(skyPlan.shouldResearch, false, "explicação científica geral e estável deve ir para a conversa, sem pesquisa obrigatória");
+
 assert.equal(skyPlan.retrieval, "memory-first");
+
+const personPlan = AgenteCognitivo.plan("Quem foi Machado de Assis?");
+assert.equal(personPlan.shouldResearch, true, "pergunta sobre pessoa identificável deve buscar fontes para evitar resposta desatualizada ou inventada");
+
+const aboutPersonPlan = AgenteCognitivo.plan("Me conte sobre Machado de Assis.");
+assert.equal(aboutPersonPlan.shouldResearch, true, "pedido para falar sobre entidade nomeada deve consultar fontes");
+
+const weatherPlan = AgenteCognitivo.plan("Qual a previsão do tempo em Nova Esperança?");
+assert.equal(weatherPlan.shouldResearch, true, "previsão meteorológica deve consultar dados atuais mesmo sem a palavra hoje");
+assert.equal(weatherPlan.researchReason, "previsao_meteorologica");
+assert.equal(weatherPlan.freshnessWindowDays, 1);
+
+const liveScorePlan = AgenteCognitivo.plan("Qual o placar do jogo do Corinthians agora?");
+assert.equal(liveScorePlan.shouldResearch, true, "placar ao vivo deve consultar a web");
+assert.equal(liveScorePlan.researchReason, "evento_esportivo_atual");
+
+const softCurrentRequest = AgenteCognitivo.plan("Queria saber quem é o presidente atual do Brasil.");
+assert.equal(softCurrentRequest.intent, "soft_request");
+assert.equal(softCurrentRequest.shouldResearch, true, "pedido formulado com delicadeza não pode bloquear pesquisa factual atual");
+assert.equal(AgenteCognitivo.shouldSkipAutomaticRetrieval(softCurrentRequest), false,
+  "o roteador deve permitir pesquisa quando o pedido suave exige informação atual");
+
+const softStableRequest = AgenteCognitivo.plan("Gostaria de saber como funciona a fotossíntese.");
+assert.equal(softStableRequest.intent, "soft_request");
+assert.equal(softStableRequest.shouldResearch, false, "pedido suave sobre conhecimento estável continua sem pesquisa desnecessária");
+
+const stableSciencePlan = AgenteCognitivo.plan("Explique o que é fotossíntese em palavras simples.");
+assert.equal(stableSciencePlan.shouldResearch, false, "explicação científica estável não deve pesquisar sem necessidade");
+
 
 const greetingPlan = AgenteCognitivo.plan("Como você está?");
 assert.equal(greetingPlan.shouldResearch, false, "conversa casual não deve acionar a internet");
+
+const socialIntent = AgenteCognitivo.plan("Oi, tudo bem?");
+assert.equal(socialIntent.intent, "social");
+assert.equal(socialIntent.responseMode, "converse");
+assert.equal(socialIntent.shouldResearch, false);
+
+const feedbackIntent = AgenteCognitivo.plan("A opção de abrir áudio ficou do lado da BACH e isso me incomoda.");
+assert.equal(feedbackIntent.intent, "feedback");
+assert.equal(feedbackIntent.responseMode, "acknowledge_and_adjust");
+assert.equal(feedbackIntent.shouldResearch, false, "feedback não deve disparar RAG nem pesquisa");
+assert.equal(AgenteCognitivo.shouldSkipAutomaticRetrieval(feedbackIntent), true);
+
+const explicitResearchAfterFeedback = AgenteCognitivo.plan("Isso me incomoda; pesquise as regras atuais de gravação de áudio no navegador.");
+assert.equal(explicitResearchAfterFeedback.intent, "feedback");
+assert.equal(explicitResearchAfterFeedback.explicit, true);
+assert.equal(AgenteCognitivo.shouldSkipAutomaticRetrieval(explicitResearchAfterFeedback), false,
+  "pedido explícito de pesquisa deve prevalecer mesmo quando também contém feedback");
+
+const implicitHelpIntent = AgenteCognitivo.plan("A BACH não está entendendo os áudios que eu envio.");
+assert.equal(implicitHelpIntent.intent, "implicit_help");
+assert.equal(implicitHelpIntent.responseMode, "diagnose_and_help");
+assert.equal(implicitHelpIntent.shouldResearch, false, "pedido implícito de ajuda deve seguir o fluxo conversacional");
+
+const implicitMedicalHelp = AgenteCognitivo.plan("Não consigo entender se esse remédio é seguro.");
+assert.equal(implicitMedicalHelp.intent, "implicit_help");
+assert.equal(implicitMedicalHelp.shouldResearch, true, "dúvida médica implícita deve consultar fontes confiáveis");
+assert.equal(AgenteCognitivo.shouldSkipAutomaticRetrieval(implicitMedicalHelp), false,
+  "a rota de ajuda implícita não pode bloquear pesquisa médica necessária");
+
+const implicitLegalHelp = AgenteCognitivo.plan("Não estou conseguindo entender meus direitos neste processo.");
+assert.equal(implicitLegalHelp.intent, "implicit_help");
+assert.equal(implicitLegalHelp.shouldResearch, true, "dúvida jurídica implícita deve consultar fontes atualizadas");
+
+const explicitActionIntent = AgenteCognitivo.plan("Remove o botão duplicado do meu chat.");
+assert.equal(explicitActionIntent.intent, "explicit_action");
+assert.equal(explicitActionIntent.responseMode, "execute");
+assert.equal(explicitActionIntent.shouldResearch, false, "ação explícita não deve ser confundida com pesquisa");
+assert.equal(AgenteCognitivo.shouldSkipAutomaticRetrieval(socialIntent), true);
+assert.equal(AgenteCognitivo.shouldSkipAutomaticRetrieval(implicitHelpIntent), true);
+assert.equal(AgenteCognitivo.shouldSkipAutomaticRetrieval(explicitActionIntent), true);
+
 
 const currentPlan = AgenteCognitivo.plan("O que aconteceu hoje na política do Brasil?");
 assert.equal(currentPlan.shouldResearch, true, "assunto temporal deve acionar pesquisa sem comando explícito");
@@ -201,5 +272,36 @@ assert.equal(factualFollowup.followupFact, true, "pergunta factual ancorada em c
 assert.equal(factualFollowup.shouldResearch, true, "continuação factual deve verificar a informação");
 assert.equal(factualFollowup.retrieval, "web+memory");
 
+
+const routeResearch = AgenteCognitivo.plan("Qual é a capital do Chile?");
+assert.equal(routeResearch.execution.route,"research","fatos que exigem confirmação devem ir para a rota de pesquisa");
+assert.equal(routeResearch.route,"research");
+assert.equal(routeResearch.execution.requiresEvidence,true);
+assert.ok(routeResearch.execution.stages.includes("read_source_pages"));
+assert.equal(routeResearch.execution.externalAIAllowed,false);
+
+const routeConversation = AgenteCognitivo.plan("Explique por que o céu é azul em palavras simples.");
+assert.equal(routeConversation.execution.route,"conversation","conhecimento estável deve seguir a conversa com memória e cérebro próprio");
+assert.ok(routeConversation.execution.stages.includes("use_own_model_only_if_approved"));
+
+const routeCode = AgenteCognitivo.plan("Escreva um código JavaScript que some dois números.");
+assert.equal(routeCode.execution.route,"code","pedido de programação deve selecionar a rota de código");
+assert.ok(routeCode.execution.stages.includes("run_relevant_tests"));
+
+const routeFiles = AgenteCognitivo.plan("Leia o conteúdo do arquivo relatorio.pdf.");
+assert.equal(routeFiles.execution.route,"files","pedido sobre arquivo deve selecionar as ferramentas locais de arquivos");
+
+const routeMedia = AgenteCognitivo.plan("Descreva esta imagem anexada.");
+assert.equal(routeMedia.execution.route,"media","pedido sobre mídia deve verificar evidência multimodal local");
+
+const routeDeterministic = AgenteCognitivo.plan("Calcule 18% de 250.");
+assert.equal(routeDeterministic.execution.route,"deterministic","cálculos devem preferir o resolvedor determinístico");
+
+const routeDiagnostic = AgenteCognitivo.plan("A BACH não está entendendo os áudios que eu envio.");
+assert.equal(routeDiagnostic.execution.route,"diagnostic","relato de falha deve priorizar diagnóstico, não pesquisa ou resposta genérica");
+
+const routeTools = AgenteCognitivo.plan("Remove o botão duplicado do meu chat.");
+assert.equal(routeTools.execution.route,"tools","ações explícitas devem selecionar ferramentas locais");
+assert.equal(routeTools.execution.confirmBeforeIrreversibleAction,true);
 
 console.log("OK: resolução contextual, perguntas novas, decomposição, intenção de pesquisa e confiança baseada em páginas lidas.");

@@ -1,0 +1,33 @@
+import { strict as assert } from "node:assert";
+import { readFileSync } from "node:fs";
+
+const source = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+
+assert.match(source, /async function rotear\(texto, profundidadeRoteamento = 0\)/,
+  "o roteador deve receber a profundidade de reprocessamento");
+assert.match(source, /if \(profundidadeRoteamento > 2\)/,
+  "o roteador deve impor um limite para impedir recursão ilimitada");
+assert.match(source, /return rotear\(segCorr\.query, profundidadeRoteamento \+ 1\)/,
+  "o reprocessamento deve incrementar a profundidade");
+assert.doesNotMatch(source, /return rotear\(segCorr\.query\);/,
+  "nenhum reprocessamento pode reiniciar a profundidade em zero");
+
+assert.match(source,/const planoCognitivoInicial = AgenteCognitivo\.plan\(texto/);
+assert.ok(source.indexOf("const planoCognitivoInicial = AgenteCognitivo.plan(texto")<
+  source.indexOf("const respostaCognitiva = await BACHCognition.respond"),
+  "o planejamento deve acontecer antes da primeira geração");
+assert.match(source,/!planoCognitivoInicial\.shouldResearch/,
+  "a geração livre não deve responder antes da rota de pesquisa");
+assert.match(source,/const planoAutoPesquisa = planoCognitivoInicial/,
+  "o restante do roteador deve reutilizar o mesmo plano em vez de planejar novamente");
+assert.match(source,/cognitivePlan: planoCognitivoInicial/,
+  "o cérebro próprio deve receber o plano operacional");
+
+const skillRouter = readFileSync(new URL("../registry.js", import.meta.url), "utf8");
+assert.match(skillRouter,/const PRIORIDADE_ROTA =/);
+assert.match(skillRouter,/code: \["programacao-termux", "dev-ferramentas"/);
+assert.match(skillRouter,/deterministic: \["inteligencia", "financas", "ciencias"/);
+assert.match(skillRouter,/ordenarHandlers\(mode, context\.cognitivePlan\?\.execution\?\.route\)/,
+  "o seletor de ferramentas deve aplicar a rota cognitiva à prioridade dos módulos");
+
+console.log("Proteção de roteamento: limite recursivo e incremento validados.");

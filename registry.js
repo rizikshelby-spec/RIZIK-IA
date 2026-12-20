@@ -23,6 +23,7 @@ let praticasHandle = null;
 let autoReparoCmd = null;
 let raciocinioCmd = null;
 let aprendizadoHandle = null;
+let redesSociaisHandle = null;
 
 const prontoModulos = Promise.allSettled([
   import("./utilidades.js?v=80").then(m => { if (m?.Utilidades?.handle) utilHandle = m.Utilidades.handle; }),
@@ -35,7 +36,8 @@ const prontoModulos = Promise.allSettled([
   import("./praticas.js?v=80").then(m => { if (m?.Praticas?.handle) praticasHandle = m.Praticas.handle; }),
   import("./auto_reparo.js?v=80").then(m => { if (m?.AutoReparo?.comando) autoReparoCmd = m.AutoReparo.comando; }),
   import("./raciocinio_ia.js?v=80").then(m => { if (m?.RaciocinioIA?.comando) raciocinioCmd = m.RaciocinioIA.comando; }),
-  import("./aprendizado.js?v=82").then(m => { if (m?.Aprendizado?.handle) aprendizadoHandle = m.Aprendizado.handle; })
+  import("./aprendizado.js?v=82").then(m => { if (m?.Aprendizado?.handle) aprendizadoHandle = m.Aprendizado.handle; }),
+  import("./redes_sociais.js?v=1").then(m => { if (m?.RedesSociais?.handle) redesSociaisHandle = m.RedesSociais.handle; })
 ]);
 
 await prontoModulos;
@@ -165,6 +167,7 @@ function moduleCommand(text, context = {}) {
 
 const HANDLERS = [
   ["personalidade", Personality.handle, "😄 piada interativa"],
+  ["redes", (raw, ctx) => (redesSociaisHandle ? redesSociaisHandle(raw, ctx) : null), "📱 conteúdo para redes sociais"],
   ["mundo", Units.handle, "📏 conversão de unidades"],
   ["utilidades", (raw, ctx) => (utilHandle ? utilHandle(raw, ctx) : null), "🧰 utilidades"],
   ["conversor-texto", (raw, ctx) => (convTextoHandle ? convTextoHandle(raw, ctx) : null), "🔤 conversor de texto"],
@@ -192,8 +195,15 @@ const PRIORIDADE_MODO = {
   raciocinio: ["inteligencia", "ciencias", "financas", "estrategia", "saberes-pro", "praticas"]
 };
 
-function ordenarHandlers(mode = "auto") {
-  const pref = PRIORIDADE_MODO[mode];
+const PRIORIDADE_ROTA = {
+  code: ["programacao-termux", "dev-ferramentas", "saberes-pro", "estrategia"],
+  deterministic: ["inteligencia", "financas", "ciencias", "mundo"],
+  diagnostic: ["saberes-pro", "praticas", "estrategia", "inteligencia"],
+  tools: ["automacao", "programacao-termux", "dev-ferramentas", "estrategia", "saberes-pro"]
+};
+
+function ordenarHandlers(mode = "auto", route = "") {
+  const pref = PRIORIDADE_ROTA[route] || PRIORIDADE_MODO[mode];
   if (!pref) return HANDLERS;
   const mapa = new Map(HANDLERS.map(h => [h[0], h]));
   const primeiro = pref.map(id => mapa.get(id)).filter(Boolean);
@@ -255,7 +265,7 @@ function executarPassosEmCadeia(raw, context = {}) {
   if (partes.length < 2 || partes.length > 4) return null;
 
   const saidas = [];
-  const lista = ordenarHandlers(mode);
+  const lista = ordenarHandlers(mode, context.cognitivePlan?.execution?.route);
   for (let i = 0; i < partes.length; i++) {
     const entrada = adaptarEntradaPorModo(partes[i], mode);
     let achou = null;
@@ -338,7 +348,7 @@ function handle(text, context = {}) {
   }
 
   const raw = adaptarEntradaPorModo(rawOriginal, mode);
-  const listaOrdenada = ordenarHandlers(mode);
+  const listaOrdenada = ordenarHandlers(mode, context.cognitivePlan?.execution?.route);
 
   for (const [id, fn, origin] of listaOrdenada) {
     if (!enabled(id)) continue;
