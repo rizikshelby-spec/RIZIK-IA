@@ -23,6 +23,17 @@ assert.match(source,/const planoAutoPesquisa = planoCognitivoInicial/,
 assert.match(source,/cognitivePlan: planoCognitivoInicial/,
   "o cérebro próprio deve receber o plano operacional");
 
+const loaderMatch=source.match(/const \\[([\\s\\S]*?)\\] = await Promise\\.all\\(\\[([\\s\\S]*?)\\n\\]\\);/);
+assert.ok(loaderMatch,"a lista de módulos deve ter uma estrutura de carregamento verificável");
+const loaderBindings=loaderMatch[1].split(",").map(x=>x.trim()).filter(Boolean);
+const loaderModules=[...loaderMatch[2].matchAll(/loadMod\\("([^"]+)"/g)].map(x=>x[1]);
+assert.equal(loaderBindings.length,loaderModules.length,
+  "cada import deve corresponder exatamente à variável do destructuring");
+assert.equal(new Set(loaderModules).size,loaderModules.length,
+  "um módulo não pode aparecer duplicado e deslocar os demais imports");
+assert.ok(loaderModules.includes("agente_cognitivo.js"));
+assert.ok(loaderModules.includes("bach_cognition.js"));
+
 const skillRouter = readFileSync(new URL("../registry.js", import.meta.url), "utf8");
 assert.match(skillRouter,/const PRIORIDADE_ROTA =/);
 assert.match(skillRouter,/code: \["programacao-termux", "dev-ferramentas"/);
