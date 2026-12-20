@@ -112,7 +112,7 @@
         "conhecimento_geral"
       ],
       "status": "candidate_requires_item_level_review",
-      "acceptance_rule": "Filtrar os metadados documento a documento e aceitar somente registros cuja licença individual seja CC0, CC BY 3.0/4.0 ou CC BY-SA 3.0/4.0 e cuja origem/titular esteja identificada. Guardar metadados e hash; não inferir licença do corpus inteiro pela licença do cabeçalho. CC BY-SA exige preservação das obrigações ShareAlike. Declarações de domínio público entram apenas como Public-Domain-Candidate e não passam no gate sem verificação humana.",
+      "acceptance_rule": "Explorar as sete taxonomias (dat, jud, leg, pub, soc, uni, wik), filtrar metadados documento a documento e aceitar somente registros cuja licença individual seja CC0, CC BY 3.0/4.0 ou CC BY-SA 3.0/4.0 e cuja origem/titular esteja identificada. Guardar metadados e hash; não inferir licença do corpus inteiro pela licença do cabeçalho. CC BY-SA exige preservação das obrigações ShareAlike. Declarações de domínio público entram apenas como Public-Domain-Candidate e não passam no gate sem verificação humana.",
       "exclusions": [
         "CC BY-NC, CC BY-NC-SA, CC BY-ND, CC BY-NC-ND",
         "licença ausente ou ambígua",
