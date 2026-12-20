@@ -116,6 +116,7 @@ try{
   const warmStart=performance.now();
   const warmResult=await BACHCognition.retrieve("Bentinho e Capitu",{limit:4});
   const warmRetrievalMs=Math.round(performance.now()-warmStart);
+  return{
    rawEvidence,
    coldRetrievalMs,warmRetrievalMs,warmHits:warmResult?.hits||0,
    published:modelStatus.published===true,
@@ -129,6 +130,8 @@ try{
     source.id==="PG-55752"&&source.path&&
     (source.retrievalMode==="semantic"||source.exactMatchCount>0)),
    modelLoaded:LLM.hasModel()
+  };
+ });
  if(!localKnowledge.retrievalOnly||localKnowledge.hits<1||
   !localKnowledge.hasExpectedSource||!localKnowledge.hasTraceablePassage)
   failures.push("RAG local não recuperou a fonte correta e rastreável sem geração: "+JSON.stringify(localKnowledge));
@@ -143,6 +146,7 @@ try{
   });
   const hits=BACHMemory.retrieveEpisodes(question);
   return{saved,hits:hits.length,summary:hits[0]?.summary||"",status:hits[0]?.status||""};
+ });
  if(memoryBefore.saved<1||memoryBefore.hits<1||!/preservar a main/i.test(memoryBefore.summary))
   failures.push("Memória episódica não recuperou a decisão no primeiro carregamento: "+JSON.stringify(memoryBefore));
  const approval=JSON.parse(readFileSync("avaliacao/aprovacao.json","utf8"));
