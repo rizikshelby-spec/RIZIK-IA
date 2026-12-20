@@ -14,13 +14,26 @@ on:
       - ".github/workflows/importar-carolina-ptbr.yml"
   workflow_dispatch:
     inputs:
+      taxonomy:
+        description: "Taxonomia Carolina"
+        required: true
+        default: "pub"
+        type: choice
+        options:
+          - dat
+          - jud
+          - leg
+          - pub
+          - soc
+          - uni
+          - wik
       max_documents:
-        description: "Máximo de documentos aprovados pelos filtros; 0 processa todos"
+        description: "Máximo de documentos aceitos; 0 processa todos"
         required: true
         default: "50000"
         type: string
       max_files:
-        description: "Máximo de shards XML para smoke test; 0 usa todos"
+        description: "Máximo de shards XML; 0 processa todos"
         required: true
         default: "0"
         type: string
@@ -54,21 +67,29 @@ jobs:
           python -m unittest scripts.testar_importador_carolina_ptbr -v
           python -m unittest scripts.testar_validar_corpus.Tests.test_cc_by_sa_30_requires_exact_license_url -v
 
-      - name: Importar textos PT-BR com licença de origem explicitamente permitida
+      - name: Importar uma taxonomia para quarentena
         env:
-          MAX_DOCUMENTS: ${{ github.event_name == 'workflow_dispatch' && inputs.max_documents || (github.event_name == 'pull_request' && '1000' || '50000') }}
-          MAX_FILES: ${{ github.event_name == 'workflow_dispatch' && inputs.max_files || (github.event_name == 'pull_request' && '10' || '0') }}
+          TAXONOMY: ${{ github.event_name == 'workflow_dispatch' && inputs.taxonomy || 'pub' }}
+          MAX_DOCUMENTS: ${{ github.event_name == 'workflow_dispatch' && inputs.max_documents || '1000' }}
+          MAX_FILES: ${{ github.event_name == 'workflow_dispatch' && inputs.max_files || (github.event_name == 'pull_request' && '1' || '0') }}
+          OUTPUT_DIR: corpus_candidatos/carolina_${{ github.event_name == 'workflow_dispatch' && inputs.taxonomy || 'pub' }}
         run: |
           python scripts/importar_carolina_ptbr.py \
+            --output-dir "$OUTPUT_DIR" \
+            --taxonomy "$TAXONOMY" \
             --max-documents "$MAX_DOCUMENTS" \
             --max-files "$MAX_FILES"
 
       - name: Mostrar relatório agregado
+        env:
+          OUTPUT_DIR: corpus_candidatos/carolina_${{ github.event_name == 'workflow_dispatch' && inputs.taxonomy || 'pub' }}
         run: |
           python - <<'PY'
           import json
+          import os
           from pathlib import Path
-          report = json.loads(Path("corpus_candidatos/carolina_ptbr/relatorio_importacao.json").read_text(encoding="utf-8"))
+          report_path = Path(os.environ["OUTPUT_DIR"]) / "relatorio_importacao.json"
+          report = json.loads(report_path.read_text(encoding="utf-8"))
           print(json.dumps({
               "dataset": report["dataset"],
               "dataset_version": report["dataset_version"],
@@ -76,6 +97,7 @@ jobs:
               "resolved_commit": report["resolved_commit"],
               "checksum_file": report["checksum_file"],
               "checksum_file_sha256": report["checksum_file_sha256"],
+              "taxonomy_code": report["taxonomy_code"],
               "taxonomy": report["taxonomy"],
               "files_processed": report["files_processed"],
               "rows_processed": report["rows_processed"],
@@ -92,7 +114,7 @@ jobs:
       - name: Guardar candidato em quarentena para revisão humana
         uses: actions/upload-artifact@v4
         with:
-          name: bach-carolina-ptbr-candidate
-          path: corpus_candidatos/carolina_ptbr/
+          name: bach-carolina-${{ github.event_name == 'workflow_dispatch' && inputs.taxonomy || 'pub' }}-candidate
+          path: corpus_candidatos/carolina_${{ github.event_name == 'workflow_dispatch' && inputs.taxonomy || 'pub' }}/
           if-no-files-found: error
           retention-days: 14
