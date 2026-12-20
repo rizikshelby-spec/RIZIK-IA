@@ -130,8 +130,8 @@ def _row_metadata(dataset_key: str, row: dict[str, Any]) -> tuple[str, dict[str,
             raise ValueError("missing_dou_record_id")
         if publication not in {"DO1", "DO1E"}:
             raise ValueError("not_official_gazette_section")
-        if not pdf_url.startswith("https://"):
-            raise ValueError("missing_official_pdf_url")
+        if pdf_url and not pdf_url.startswith("https://"):
+            raise ValueError("invalid_official_pdf_url")
         metadata = {
             "id_materia": record_id,
             "article_id": article_id,
@@ -194,10 +194,22 @@ def normalize_row(
             else "pretraining-ptbr-diario-oficial"
         ),
         "families": {
-            "origin": f"{dataset_key}:{document_id}",
-            "authorship": f"{dataset_key}:source-collection:{config['source_id']}",
+            "origin": (
+                f"books:file:{metadata['filename']}"
+                if dataset_key == "books"
+                else f"dou:materia:{metadata['id_materia']}"
+            ),
+            "authorship": (
+                f"books:file:{metadata['filename']}"
+                if dataset_key == "books"
+                else f"dou:materia:{metadata['id_materia']}"
+            ),
             "task": f"{dataset_key}:monolingual-pretraining",
-            "structure": f"{dataset_key}:document:{document_id}",
+            "structure": (
+                f"books:file:{metadata['filename']}"
+                if dataset_key == "books"
+                else f"dou:materia:{metadata['id_materia']}"
+            ),
         },
     }, None
 
