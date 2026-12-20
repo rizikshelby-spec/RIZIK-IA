@@ -227,6 +227,20 @@ const privateLibrary={schema_version:1,algorithm:"bm25-local-v1",document_count:
   source_id:"BACH-LOCAL-001",source_title:"Nota própria da BACH",source_author:"Rizik",source_license:"",
   path:"biblioteca/conteudo/nota.md",chunk:0,project:"BACH AI",status:"active",tags:["projeto"],library_scope:"private-local"}]};
 globalThis.document={baseURI:"https://bach.test/"};
+const defaultFetches=[];
+globalThis.fetch=async(url,options={})=>{
+ defaultFetches.push({url:String(url),cache:options.cache});
+ return{ok:true,body:null,json:async()=>compactIndex};
+};
+BACHKnowledge.clearCache();
+const defaultResults=await BACHKnowledge.search("plantas",{
+ limit:2,indexUrl:"https://bach.test/rag/index.json.gz?v=cache-policy"
+});
+assert.ok(defaultResults.length>0,"busca pública deve recuperar resultados sem biblioteca privada");
+assert.equal(defaultFetches.length,1,"busca padrão deve realizar só uma requisição ao índice público");
+assert.match(defaultFetches[0].url,/index\.json\.gz/);
+assert.equal(defaultFetches[0].cache,"default",
+ "índice gzip versionado deve poder usar o cache HTTP do navegador");
 globalThis.fetch=async url=>({ok:true,json:async()=>String(url).includes("biblioteca-propria")?privateLibrary:compactIndex});
 BACHKnowledge.clearCache();
 const mergedResults=await BACHKnowledge.search("BACH projeto",{limit:5,indexUrl:"https://bach.test/rag/public.json",privateIndexUrl:"https://bach.test/rag/biblioteca-propria.json"});
