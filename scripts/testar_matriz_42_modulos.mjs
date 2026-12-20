@@ -254,12 +254,35 @@ async function main(){
    const result=FusaoEstilo.modelarTexto("A BACH organizou os resultados. O próximo passo está claro.",{estilo:"direto",mood:"neutro"});
    assert.match(result,/BACH organizou/);
   }],
-  ["buscador-midia-github","Intenção de vídeo e mídia",async()=>{
+  ["buscador-midia-github","Intenção de vídeo e busca GitHub simulada",async()=>{
    assert.equal(typeof BuscadorMidiaGithub.buscarSerieTVmaze,"function");
    assert.equal(typeof BuscadorMidiaGithub.tratarPedidoMidiaBaixar,"function");
    const clarification=await BuscadorMidiaGithub.tratarPedidoYouTube("vídeos no YouTube","videos no youtube");
    assert.match(clarification?.texto||"",/tema dos vídeos/i,
     "pedido de vídeo sem assunto deve pedir esclarecimento, sem iniciar busca vazia");
+   const oldFetch=globalThis.fetch,requested=[];
+   globalThis.fetch=async(url)=>{
+    const target=String(url);requested.push(target);
+    if(target.includes("/search/repositories?"))return{ok:true,json:async()=>({items:[{
+     full_name:"bach-fixtures/skill-demo",html_url:"https://github.com/bach-fixtures/skill-demo",
+     default_branch:"main",stargazers_count:42,language:"JavaScript",description:"Repositório simulado para teste funcional."
+    }]})};
+    if(target.includes("/repos/bach-fixtures/skill-demo/contents"))return{ok:true,json:async()=>[
+     {type:"file",name:"README.md",path:"README.md",size:2048},
+     {type:"dir",name:"src",path:"src"}
+    ]};
+    return{ok:false,status:404,json:async()=>null};
+   };
+   try{
+    const result=await BuscadorMidiaGithub.tratarPedidoGitHub(
+     "buscar projeto BACH no GitHub","buscar projeto bach"
+    );
+    assert.match(result?.texto||"",/bach-fixtures\/skill-demo/,
+     "busca GitHub deve interpretar e apresentar o repositório retornado");
+    assert.match(result?.texto||"",/README\.md/,
+     "busca GitHub deve listar arquivos do repositório superior");
+    assert.equal(requested.length,2,"fluxo deve consultar a busca e os arquivos do primeiro repositório");
+   }finally{globalThis.fetch=oldFetch;}
   }],
   ["gerenciador-dialogo","Estado de diálogo e veículo",()=>{
    GerenciadorDialogo.resetar();
