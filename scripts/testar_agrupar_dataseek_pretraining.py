@@ -106,7 +106,10 @@ class GroupDataseekPretrainingTests(unittest.TestCase):
                 raw = file_path.read_bytes()
                 self.assertEqual(hashlib.sha256(raw).hexdigest(), document["sha256"])
                 self.assertEqual(document["chunk_count"], 2)
-                self.assertEqual(len(document["families"]["origin"]), len(document["families"]["structure"]))
+                self.assertTrue(document["families"]["origin"])
+                self.assertTrue(document["families"]["authorship"])
+                self.assertTrue(document["families"]["task"])
+                self.assertTrue(document["families"]["structure"])
 
             with self.assertRaisesRegex(ValueError, "training_permission"):
                 validate_text_corpus(out, out / "fontes.json")
