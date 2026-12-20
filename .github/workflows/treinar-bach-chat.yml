@@ -18,12 +18,12 @@ on:
       context:
         description: "Janela de contexto em tokens BPE"
         required: true
-        default: "256"
+        default: "220"
         type: string
       vocab_size:
         description: "Precisa corresponder ao vocabulário do modelo base"
         required: false
-        default: "1024"
+        default: "2048"
         type: string
 permissions:
   actions: read
