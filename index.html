@@ -467,7 +467,7 @@ const [
   loadMod("evolucao_adm.js", "./evolucao_adm.js?v=79", true),
   loadMod("buscador_midia_github.js", "./buscador_midia_github.js?v=80", true),
   loadMod("agente_cognitivo.js", "./agente_cognitivo.js?v=5", false),
-  loadMod("bach_cognition.js", "./bach_cognition.js?v=21", false),
+  loadMod("bach_cognition.js", "./bach_cognition.js?v=22", false),
   loadMod("memoria_contextual.js", "./memoria_contextual.js?v=6", false),
   loadMod("bach_percepcao.js", "./bach_percepcao.js?v=3", true),
 ]);
@@ -3046,7 +3046,7 @@ async function rotear(texto) {
   try {
     const evidenciaLocal = await BACHCognition.retrieve(texto, {
       indexUrl: "./rag/index.json.gz?v=3",
-      memory: BACHMemory.buildContext(texto, RizikBrain, {history}),
+      getMemoryContext: () => BACHMemory.buildContext(texto, RizikBrain, {history}),
       limit: 3
     });
     if (evidenciaLocal?.text) {
