@@ -117,6 +117,26 @@ class OASSTImportTests(unittest.TestCase):
         self.assertEqual(parsed["pii"], 0.75)
         self.assertEqual(parsed["quality"], 0.90)
 
+    def test_native_jsonl_moderation_labels_block_pii(self):
+        row = message(
+            "m1",
+            None,
+            "prompter",
+            "Texto com dado pessoal.",
+            labels={"pii": {"value": 0.75, "count": 3}},
+        )
+        self.assertEqual(rejection_reason(row), "moderation_label_risk")
+
+    def test_native_jsonl_fails_task_label_blocks_low_quality(self):
+        row = message(
+            "m2",
+            None,
+            "assistant",
+            "Resposta insuficiente.",
+            labels={"fails_task": {"value": 0.80, "count": 3}},
+        )
+        self.assertEqual(rejection_reason(row), "moderation_label_risk")
+
     def test_zero_count_label_is_not_treated_as_reviewed_signal(self):
         self.assertEqual(
             _label_values({"pii": {"value": 1.0, "count": 0}}),
