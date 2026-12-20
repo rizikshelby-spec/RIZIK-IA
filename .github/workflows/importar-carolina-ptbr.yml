@@ -67,54 +67,62 @@ jobs:
           python -m unittest scripts.testar_importador_carolina_ptbr -v
           python -m unittest scripts.testar_validar_corpus.Tests.test_cc_by_sa_30_requires_exact_license_url -v
 
-      - name: Importar uma taxonomia para quarentena
+      - name: Importar taxonomias selecionadas para quarentena
         env:
           TAXONOMY: ${{ github.event_name == 'workflow_dispatch' && inputs.taxonomy || 'pub' }}
           MAX_DOCUMENTS: ${{ github.event_name == 'workflow_dispatch' && inputs.max_documents || '1000' }}
           MAX_FILES: ${{ github.event_name == 'workflow_dispatch' && inputs.max_files || (github.event_name == 'pull_request' && '1' || '0') }}
-          OUTPUT_DIR: corpus_candidatos/carolina_${{ github.event_name == 'workflow_dispatch' && inputs.taxonomy || 'pub' }}
         run: |
-          python scripts/importar_carolina_ptbr.py \
-            --output-dir "$OUTPUT_DIR" \
-            --taxonomy "$TAXONOMY" \
-            --max-documents "$MAX_DOCUMENTS" \
-            --max-files "$MAX_FILES"
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            for TAXONOMY in pub wik; do
+              OUTPUT_DIR="corpus_candidatos/carolina_${TAXONOMY}"
+              python scripts/importar_carolina_ptbr.py \
+                --output-dir "$OUTPUT_DIR" \
+                --taxonomy "$TAXONOMY" \
+                --max-documents "$MAX_DOCUMENTS" \
+                --max-files "$MAX_FILES"
+            done
+          else
+            OUTPUT_DIR="corpus_candidatos/carolina_${TAXONOMY}"
+            python scripts/importar_carolina_ptbr.py \
+              --output-dir "$OUTPUT_DIR" \
+              --taxonomy "$TAXONOMY" \
+              --max-documents "$MAX_DOCUMENTS" \
+              --max-files "$MAX_FILES"
+          fi
 
-      - name: Mostrar relatório agregado
-        env:
-          OUTPUT_DIR: corpus_candidatos/carolina_${{ github.event_name == 'workflow_dispatch' && inputs.taxonomy || 'pub' }}
+      - name: Mostrar relatórios de cada taxonomia
         run: |
           python - <<'PY'
           import json
-          import os
           from pathlib import Path
-          report_path = Path(os.environ["OUTPUT_DIR"]) / "relatorio_importacao.json"
-          report = json.loads(report_path.read_text(encoding="utf-8"))
-          print(json.dumps({
-              "dataset": report["dataset"],
-              "dataset_version": report["dataset_version"],
-              "dataset_revision_ref": report["dataset_revision_ref"],
-              "resolved_commit": report["resolved_commit"],
-              "checksum_file": report["checksum_file"],
-              "checksum_file_sha256": report["checksum_file_sha256"],
-              "taxonomy_code": report["taxonomy_code"],
-              "taxonomy": report["taxonomy"],
-              "files_processed": report["files_processed"],
-              "rows_processed": report["rows_processed"],
-              "documents_accepted": report["documents_accepted"],
-              "documents_rejected_by_reason": report["documents_rejected_by_reason"],
-              "license_metadata_diagnostics_sample": report["license_metadata_diagnostics_sample"],
-              "accepted_documents_by_license": report["accepted_documents_by_license"],
-              "training_permission": report["training_permission"],
-              "training_started": report["training_started"],
-              "stopped_by_limit": report["stopped_by_limit"]
-          }, ensure_ascii=False, indent=2))
+          reports = []
+          for report_path in sorted(Path("corpus_candidatos").glob("carolina_*/relatorio_importacao.json")):
+              report = json.loads(report_path.read_text(encoding="utf-8"))
+              reports.append({
+                  "dataset": report["dataset"],
+                  "dataset_version": report["dataset_version"],
+                  "resolved_commit": report["resolved_commit"],
+                  "checksum_file": report["checksum_file"],
+                  "checksum_file_sha256": report["checksum_file_sha256"],
+                  "taxonomy_code": report["taxonomy_code"],
+                  "taxonomy": report["taxonomy"],
+                  "files_processed": report["files_processed"],
+                  "rows_processed": report["rows_processed"],
+                  "documents_accepted": report["documents_accepted"],
+                  "documents_rejected_by_reason": report["documents_rejected_by_reason"],
+                  "accepted_documents_by_license": report["accepted_documents_by_license"],
+                  "document_metadata_review_sample": report["document_metadata_review_sample"],
+                  "training_permission": report["training_permission"],
+                  "training_started": report["training_started"]
+              })
+          print(json.dumps(reports, ensure_ascii=False, indent=2))
           PY
 
-      - name: Guardar candidato em quarentena para revisão humana
+      - name: Guardar candidatos em quarentena para revisão humana
         uses: actions/upload-artifact@v4
         with:
-          name: bach-carolina-${{ github.event_name == 'workflow_dispatch' && inputs.taxonomy || 'pub' }}-candidate
-          path: corpus_candidatos/carolina_${{ github.event_name == 'workflow_dispatch' && inputs.taxonomy || 'pub' }}/
+          name: bach-carolina-review-candidates
+          path: corpus_candidatos/carolina_*/
           if-no-files-found: error
           retention-days: 14
