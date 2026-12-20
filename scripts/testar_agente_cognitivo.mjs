@@ -263,4 +263,35 @@ assert.equal(factualFollowup.shouldResearch, true, "continuação factual deve v
 assert.equal(factualFollowup.retrieval, "web+memory");
 
 
+const routeResearch = AgenteCognitivo.plan("Qual é a capital do Chile?");
+assert.equal(routeResearch.execution.route,"research","fatos que exigem confirmação devem ir para a rota de pesquisa");
+assert.equal(routeResearch.route,"research");
+assert.equal(routeResearch.execution.requiresEvidence,true);
+assert.ok(routeResearch.execution.stages.includes("read_source_pages"));
+assert.equal(routeResearch.execution.externalAIAllowed,false);
+
+const routeConversation = AgenteCognitivo.plan("Explique por que o céu é azul em palavras simples.");
+assert.equal(routeConversation.execution.route,"conversation","conhecimento estável deve seguir a conversa com memória e cérebro próprio");
+assert.ok(routeConversation.execution.stages.includes("use_own_model_only_if_approved"));
+
+const routeCode = AgenteCognitivo.plan("Escreva um código JavaScript que some dois números.");
+assert.equal(routeCode.execution.route,"code","pedido de programação deve selecionar a rota de código");
+assert.ok(routeCode.execution.stages.includes("run_relevant_tests"));
+
+const routeFiles = AgenteCognitivo.plan("Leia o conteúdo do arquivo relatorio.pdf.");
+assert.equal(routeFiles.execution.route,"files","pedido sobre arquivo deve selecionar as ferramentas locais de arquivos");
+
+const routeMedia = AgenteCognitivo.plan("Descreva esta imagem anexada.");
+assert.equal(routeMedia.execution.route,"media","pedido sobre mídia deve verificar evidência multimodal local");
+
+const routeDeterministic = AgenteCognitivo.plan("Calcule 18% de 250.");
+assert.equal(routeDeterministic.execution.route,"deterministic","cálculos devem preferir o resolvedor determinístico");
+
+const routeDiagnostic = AgenteCognitivo.plan("A BACH não está entendendo os áudios que eu envio.");
+assert.equal(routeDiagnostic.execution.route,"diagnostic","relato de falha deve priorizar diagnóstico, não pesquisa ou resposta genérica");
+
+const routeTools = AgenteCognitivo.plan("Remove o botão duplicado do meu chat.");
+assert.equal(routeTools.execution.route,"tools","ações explícitas devem selecionar ferramentas locais");
+assert.equal(routeTools.execution.confirmBeforeIrreversibleAction,true);
+
 console.log("OK: resolução contextual, perguntas novas, decomposição, intenção de pesquisa e confiança baseada em páginas lidas.");
