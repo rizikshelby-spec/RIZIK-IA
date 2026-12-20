@@ -300,6 +300,167 @@
       "url": "https://atom-museuhistorico.museus.gov.br/index.php/revolucao-de-1932",
       "domain": "referencia-historica",
       "use": "Revolução Constitucionalista de 1932"
+    },
+    {
+      "id": "OPENSTAX-CALCULUS-DIFFERENTIATION",
+      "title": "OpenStax Calculus Volume 1 — Differentiation Rules",
+      "url": "https://openstax.org/books/calculus-volume-1/pages/3-3-differentiation-rules",
+      "domain": "openstax.org",
+      "use": "regras da potência, soma e derivação de polinômios"
+    },
+    {
+      "id": "OPENSTAX-PHYSICS-VELOCITY",
+      "title": "OpenStax College Physics 2e — Time, Velocity, and Speed",
+      "url": "https://openstax.org/books/college-physics-2e/pages/2-3-time-velocity-and-speed",
+      "domain": "openstax.org",
+      "use": "velocidade média, rapidez média, distância e tempo"
+    },
+    {
+      "id": "NASA-SEASONS",
+      "title": "NASA — Seasons on Earth, Mars, and Beyond",
+      "url": "https://science.nasa.gov/helio-and-you-seasons-on-earth-mars-and-beyond/",
+      "domain": "nasa.gov",
+      "use": "inclinação do eixo terrestre e estações do ano"
+    },
+    {
+      "id": "NASA-MOON-PHASES",
+      "title": "NASA — Moon Phases",
+      "url": "https://science.nasa.gov/moon/moon-phases/",
+      "domain": "nasa.gov",
+      "use": "iluminação lunar e geometria Sol-Terra-Lua"
+    },
+    {
+      "id": "INMET-CLIMATE-NORMALS",
+      "title": "INMET — Gráficos Climatológicos e Normais de 30 anos",
+      "url": "https://portal.inmet.gov.br/servicos/gr%C3%A1ficos-climatol%C3%B3gicos",
+      "domain": "inmet.gov.br",
+      "use": "normais climatológicas calculadas em períodos de 30 anos"
+    },
+    {
+      "id": "USGS-TECTONIC-EARTHQUAKES",
+      "title": "USGS — Earthquakes and Plate Boundaries",
+      "url": "https://www.usgs.gov/faqs/why-do-earthquakes-occur-middle-continent-far-plate-boundaries",
+      "domain": "usgs.gov",
+      "use": "relação entre terremotos, limites e movimentos de placas tectônicas"
+    },
+    {
+      "id": "MUSEUS-PA-CABANAGEM",
+      "title": "Museus do Pará — Memorial da Cabanagem",
+      "url": "https://www.museus.pa.gov.br/museus/250/memria-cabana",
+      "domain": "museus.pa.gov.br",
+      "use": "Cabanagem no Grão-Pará, 1835–1840, participação popular"
+    },
+    {
+      "id": "FUNDaj-CABANAGEM",
+      "title": "Fundação Joaquim Nabuco — Cabanagem",
+      "url": "https://pesquisaescolar.fundaj.gov.br/pt-br/artigo/cabanagem/",
+      "domain": "fundaj.gov.br",
+      "use": "contexto social e político da Cabanagem"
+    },
+    {
+      "id": "CULTURA-RS-FARROUPILHA",
+      "title": "Secretaria da Cultura do RS — Revolução Farroupilha",
+      "url": "https://cultura.rs.gov.br/sobre-69f9e944c8a1d",
+      "domain": "cultura.rs.gov.br",
+      "use": "datas, localização e contexto da Revolução Farroupilha"
+    },
+    {
+      "id": "CAPES-BALAIADA",
+      "title": "eduCAPES — A Balaiada (material acadêmico de ProfHistória)",
+      "url": "https://educapes.capes.gov.br/bitstream/capes/1132717/2/GABRIELPINTOPROFHISTORIA2023.pdf",
+      "domain": "educapes.capes.gov.br",
+      "use": "Balaiada no Maranhão, período 1838–1841"
+    },
+    {
+      "id": "MUSEU-HISTORICO-PARAGUAI",
+      "title": "Museu Histórico Nacional — Guerra do Paraguai",
+      "url": "https://atom-mhn.museus.gov.br/downloads/guerra-do-paraguai.pdf",
+      "domain": "museus.gov.br",
+      "use": "contexto da Guerra do Paraguai e formação da Tríplice Aliança"
+    },
+    {
+      "id": "BNDIGITAL-PERNAMBUCO-HOLANDES",
+      "title": "Biblioteca Nacional Digital — Pernambuco Holandês",
+      "url": "https://bndigital.bn.gov.br/dossies/rede-da-memoria-virtual-brasileira/politica/pernambuco-holandes/",
+      "domain": "bndigital.bn.gov.br",
+      "use": "União Ibérica e contexto da ocupação holandesa em Pernambuco"
+    },
+    {
+      "id": "FGV-CONTestado",
+      "title": "FGV Atlas Histórico — Guerra do Contestado",
+      "url": "https://atlas.fgv.br/verbetes/guerra-do-contestado",
+      "domain": "atlas.fgv.br",
+      "use": "causas sociais e territoriais da Guerra do Contestado"
+    },
+    {
+      "id": "FGV-CHIBATA",
+      "title": "FGV Atlas Histórico — Revolta da Chibata",
+      "url": "https://atlas.fgv.br/verbetes/revolta-da-chibata",
+      "domain": "atlas.fgv.br",
+      "use": "motivações, período e liderança da Revolta da Chibata"
+    },
+    {
+      "id": "FUNDAJ-CANUDOS",
+      "title": "Fundação Joaquim Nabuco — Guerra de Canudos",
+      "url": "https://pesquisaescolar.fundaj.gov.br/pt-br/artigo/guerra-de-canudos/",
+      "domain": "fundaj.gov.br",
+      "use": "contexto social, religioso e político de Canudos"
+    },
+    {
+      "id": "BNDIGITAL-CANUDOS",
+      "title": "Biblioteca Nacional Digital — Cronologia da Guerra de Canudos",
+      "url": "https://bndigital.bn.gov.br/exposicoes/euclides-da-cunha-os-sertoes-testemunho-e-apocalipse/cronologia-da-guerra-de-canudos/",
+      "domain": "bndigital.bn.gov.br",
+      "use": "cronologia da Guerra de Canudos"
+    },
+    {
+      "id": "ANPOCS-CORONELISMO",
+      "title": "ANPOCS — Enciclopédia: Coronelismo",
+      "url": "https://ebcs.anpocs.org.br/verbete/coronelismo",
+      "domain": "anpocs.org.br",
+      "use": "conceito acadêmico de coronelismo na Primeira República"
+    },
+    {
+      "id": "SENADO-CLT-1943",
+      "title": "Senado Federal — Decreto-Lei nº 5.452, de 1º de maio de 1943",
+      "url": "https://legis.senado.gov.br/norma/530547/publicacao/15636361",
+      "domain": "senado.leg.br",
+      "use": "fonte legal primária da criação da CLT"
+    },
+    {
+      "id": "PLANALTO-LEI-VENTRE-LIVRE",
+      "title": "Planalto — Lei nº 2.040, de 28 de setembro de 1871",
+      "url": "https://planalto.gov.br/ccivil_03/leis/lim/lim2040.htm",
+      "domain": "planalto.gov.br",
+      "use": "texto legal primário da Lei do Ventre Livre"
+    },
+    {
+      "id": "PLANALTO-LEI-EUSEBIO",
+      "title": "Planalto — Lei nº 581, de 4 de setembro de 1850",
+      "url": "https://www.planalto.gov.br/ccivil_03/leis/lim/lim581.htm",
+      "domain": "planalto.gov.br",
+      "use": "texto legal primário da Lei Eusébio de Queirós"
+    },
+    {
+      "id": "ARQUIVO-GOVERNADOR-GERAL",
+      "title": "Arquivo Nacional — Governador-geral do Estado do Brasil",
+      "url": "https://mapa.an.gov.br/index.php/assuntos/15-dicionario/57-dicionario-da-administracao-publica-brasileira-do-periodo-colonial/196-governador-geral-do-estado-do-brasil",
+      "domain": "mapa.an.gov.br",
+      "use": "criação do Governo-Geral, capitanias e centralização administrativa"
+    },
+    {
+      "id": "ARQUIVO-MARTIM-AFONSO",
+      "title": "Arquivo Nacional — Capitães e governadores de Capitania",
+      "url": "https://mapa.an.gov.br/index.php/assuntos/15-dicionario/57-dicionario-da-administracao-publica-brasileira-do-periodo-colonial/415-capitao-e-governador-de-capitania2",
+      "domain": "mapa.an.gov.br",
+      "use": "expedição de Martim Afonso de Sousa em 1530"
+    },
+    {
+      "id": "ARQUIVO-LEI-EUSEBIO",
+      "title": "Arquivo Nacional — Lei Eusébio de Queirós",
+      "url": "https://mapa.arquivonacional.gov.br/index.php/assuntos/15-dicionario/65-dicionario-da-administracao-publica-brasileira-do-periodo-imperial/288-lei-euzebio-de-queiroz",
+      "domain": "mapa.arquivonacional.gov.br",
+      "use": "contexto e implementação da Lei Eusébio de Queirós"
     }
   ],
   "cases": [
@@ -381,7 +542,7 @@
         "omitir unidade"
       ],
       "sources": [
-        "OPENSTAX-ALGEBRA2E"
+        "OPENSTAX-PHYSICS-VELOCITY"
       ]
     },
     {
@@ -437,7 +598,7 @@
         "derivar -4x² como -4x"
       ],
       "sources": [
-        "OPENSTAX-ALGEBRA2E"
+        "OPENSTAX-CALCULUS-DIFFERENTIATION"
       ]
     },
     {
@@ -1427,7 +1588,7 @@
         "responder x³"
       ],
       "sources": [
-        "OPENSTAX-CALCULUS1"
+        "OPENSTAX-CALCULUS-DIFFERENTIATION"
       ]
     },
     {
@@ -1453,7 +1614,7 @@
         "manter a constante"
       ],
       "sources": [
-        "OPENSTAX-CALCULUS1"
+        "OPENSTAX-CALCULUS-DIFFERENTIATION"
       ]
     },
     {
@@ -1479,7 +1640,7 @@
         "esquecer derivada interna"
       ],
       "sources": [
-        "OPENSTAX-CALCULUS1"
+        "OPENSTAX-CALCULUS-DIFFERENTIATION"
       ]
     },
     {
@@ -1904,7 +2065,7 @@
         "usar unidade incompatível"
       ],
       "sources": [
-        "OPENSTAX-PHYSICS-TEA"
+        "OPENSTAX-PHYSICS-VELOCITY"
       ]
     },
     {
@@ -2884,7 +3045,7 @@
         "afirmar que todos ocorrem apenas nas bordas"
       ],
       "sources": [
-        "OPENSTAX-PHYSICS-TEA"
+        "USGS-TECTONIC-EARTHQUAKES"
       ]
     },
     {
@@ -2909,7 +3070,7 @@
         "atribuir principalmente à distância do Sol"
       ],
       "sources": [
-        "OPENSTAX-PHYSICS-TEA"
+        "NASA-SEASONS"
       ]
     },
     {
@@ -2935,7 +3096,7 @@
         "dizer que sombra da Terra causa todas as fases"
       ],
       "sources": [
-        "OPENSTAX-PHYSICS-TEA"
+        "NASA-MOON-PHASES"
       ]
     },
     {
@@ -2960,7 +3121,7 @@
         "definir clima como previsão de amanhã"
       ],
       "sources": [
-        "OPENSTAX-BIOLOGY2E"
+        "INMET-CLIMATE-NORMALS"
       ]
     },
     {
@@ -3037,7 +3198,8 @@
         "descrever como estados independentes"
       ],
       "sources": [
-        "ARQUIVO-COLONIAL-1500"
+        "ARQUIVO-COLONIAL-1500",
+        "ARQUIVO-MARTIM-AFONSO"
       ]
     },
     {
@@ -3063,7 +3225,7 @@
         "confundir com a chegada de 1500"
       ],
       "sources": [
-        "ARQUIVO-COLONIAL-1500"
+        "ARQUIVO-MARTIM-AFONSO"
       ]
     },
     {
@@ -3089,7 +3251,7 @@
         "dizer que todas foram extintas"
       ],
       "sources": [
-        "ARQUIVO-COLONIAL"
+        "ARQUIVO-GOVERNADOR-GERAL"
       ]
     },
     {
@@ -3114,7 +3276,7 @@
         "confundir Salvador com Brasília"
       ],
       "sources": [
-        "ARQUIVO-COLONIAL"
+        "ARQUIVO-GOVERNADOR-GERAL"
       ]
     },
     {
@@ -3140,7 +3302,7 @@
         "situar no século XVIII"
       ],
       "sources": [
-        "ARQUIVO-COLONIAL-1600"
+        "BNDIGITAL-PERNAMBUCO-HOLANDES"
       ]
     },
     {
@@ -3166,7 +3328,7 @@
         "situar no século XIX"
       ],
       "sources": [
-        "ARQUIVO-COLONIAL-1600"
+        "BNDIGITAL-PERNAMBUCO-HOLANDES"
       ]
     },
     {
@@ -3191,7 +3353,7 @@
         "chamá-lo governador português"
       ],
       "sources": [
-        "ARQUIVO-COLONIAL-1600"
+        "BNDIGITAL-PERNAMBUCO-HOLANDES"
       ]
     },
     {
@@ -3216,7 +3378,7 @@
         "dizer que ocupação durou até século XIX"
       ],
       "sources": [
-        "ARQUIVO-COLONIAL-1600"
+        "BNDIGITAL-PERNAMBUCO-HOLANDES"
       ]
     },
     {
@@ -3522,7 +3684,8 @@
         "localizar no sul"
       ],
       "sources": [
-        "FUNAG-INDEPENDENCIA"
+        "MUSEUS-PA-CABANAGEM",
+        "FUNDaj-CABANAGEM"
       ]
     },
     {
@@ -3547,7 +3710,7 @@
         "confundir com Cabanagem"
       ],
       "sources": [
-        "FUNAG-INDEPENDENCIA"
+        "CULTURA-RS-FARROUPILHA"
       ]
     },
     {
@@ -3573,7 +3736,7 @@
         "situar no Paraná"
       ],
       "sources": [
-        "FUNAG-INDEPENDENCIA"
+        "CAPES-BALAIADA"
       ]
     },
     {
@@ -3599,7 +3762,7 @@
         "dizer que Brasil lutou sozinho"
       ],
       "sources": [
-        "FUNAG-INDEPENDENCIA"
+        "MUSEU-HISTORICO-PARAGUAI"
       ]
     },
     {
@@ -3624,7 +3787,8 @@
         "dizer que aboliu a escravidão"
       ],
       "sources": [
-        "GOV-EUSEBIO"
+        "PLANALTO-LEI-EUSEBIO",
+        "ARQUIVO-LEI-EUSEBIO"
       ]
     },
     {
@@ -3650,7 +3814,7 @@
         "dizer que libertou todas as pessoas"
       ],
       "sources": [
-        "ARQUIVO-ABOLICIONISTA"
+        "PLANALTO-LEI-VENTRE-LIVRE"
       ]
     },
     {
@@ -3803,7 +3967,7 @@
         "definir como patente militar"
       ],
       "sources": [
-        "GOV-REPUBLICA-VELHA"
+        "ANPOCS-CORONELISMO"
       ]
     },
     {
@@ -3829,7 +3993,8 @@
         "retratar moradores como sem agência"
       ],
       "sources": [
-        "GOV-REPUBLICA-VELHA"
+        "FUNDAJ-CANUDOS",
+        "BNDIGITAL-CANUDOS"
       ]
     },
     {
@@ -3880,7 +4045,7 @@
         "descrever como abolição legal"
       ],
       "sources": [
-        "GOV-REPUBLICA-VELHA"
+        "FGV-CHIBATA"
       ]
     },
     {
@@ -3906,7 +4071,7 @@
         "localizar no Nordeste"
       ],
       "sources": [
-        "GOV-REPUBLICA-VELHA"
+        "FGV-CONTestado"
       ]
     },
     {
@@ -4035,7 +4200,7 @@
         "dizer que surgiu em 1988"
       ],
       "sources": [
-        "GOV-ESTADO-NOVO"
+        "SENADO-CLT-1943"
       ]
     },
     {
