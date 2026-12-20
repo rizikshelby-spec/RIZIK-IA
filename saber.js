@@ -1,5 +1,5 @@
 import { EvidenceSynthesis } from "./sintese_evidencias.js?v=1";
-import { BACHResponseComposer } from "./bach_autoria_respostas.js?v=2";
+import { BACHResponseComposer } from "./bach_autoria_respostas.js?v=3";
 
 /* BACH AI 7.9 — SABER 8.1 (Correção do modo +18) (Pesquisa Profunda Turbinada + Links Diretos + Multi-Motores)
  * - Busca em paralelo em Yahoo BR, Bing, DuckDuckGo, Wikipédia PT/EN, Wikidata e BBC Brasil.
