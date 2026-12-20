@@ -2600,12 +2600,13 @@ async function rotear(texto) {
   }
 
   const ehLogColado = /^===\s*(?:CONVERSA|CENTRAL)/i.test(texto.trim()) || /👤 Você:[\s\S]*🧠 BACH:/i.test(texto);
-  const entradaLonga = BACHCognition.classifyLongInput?.(texto, {
-    isCode: Saber.isCode(texto),
-    isPastedConversation: ehLogColado
-  }) || {route:"archive"};
   const temFormatoLongo = texto.length > 600 ||
     (texto.split("\n").length >= 5 && texto.length > 220);
+  const entradaLonga = BACHCognition.classifyLongInput?.(texto, {
+    isCode: Saber.isCode(texto),
+    isPastedConversation: ehLogColado,
+    forceLong: temFormatoLongo
+  }) || {route:"archive"};
   const ehTextoLongo = !texto.trim().startsWith("/") && (
     ehLogColado ||
     Saber.isCode(texto) ||
