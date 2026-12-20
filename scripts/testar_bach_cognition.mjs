@@ -96,6 +96,20 @@ assert.ok(localFallback?.retrievalOnly,"a recuperação local deve funcionar sem
 assert.match(localFallback.text,/Documento aprovado/);
 assert.match(localFallback.text,/Fonte semântica/);
 assert.doesNotMatch(localFallback.text,/Texto genérico|NOISE/,"resultados de baixa cobertura não podem contaminar o fallback");
+
+// Em nomes próprios que aparecem em chunks adjacentes da mesma obra, um trecho
+// pode cobrir metade da consulta; a cobertura agregada por fonte mantém a exigência
+// de que a fonte completa cubra os dois termos distintivos.
+const characterPassage=await BACHCognition.retrieve("Bentinho e Capitu?",{
+ searchKnowledge:async()=>[
+  {score:.91,exactMatchRatio:.5,sourceMatchCoverage:1,retrievalMode:"lexical",
+   exactMatchCount:1,matchedTerms:["capitu"],text:"Capitu é apresentada como personagem central de Dom Casmurro.",
+   source:{id:"PG-55752",title:"Dom Casmurro",path:"literatura/dom-casmurro.txt"}}
+ ]
+});
+assert.ok(characterPassage?.text,"passagem com metade da consulta e cobertura de fonte integral deve ser aproveitada");
+assert.match(characterPassage.text,/Capitu/);
+
 let memoryBuildCalls=0;
 const memoryFallback=await BACHCognition.retrieve("Onde paramos no projeto BACH?",{
  searchKnowledge:async()=>[],
