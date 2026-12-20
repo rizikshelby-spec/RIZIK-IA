@@ -37,7 +37,6 @@ on:
       - "corpus_conversas/**"
       - "bach_worker.js"
       - "bach_percepcao.js"
-      - "bach_percepcao_worker.js"
       - "scripts/testar_percepcao.py"
       - "llm.js"
       - "scripts/testar_motor_generativo.py"
@@ -76,7 +75,6 @@ jobs:
           node --input-type=module --check < bach_runtime.js
           node --input-type=module --check < bach_worker.js
           node --input-type=module --check < bach_percepcao.js
-          node --input-type=module --check < bach_percepcao_worker.js
           node --input-type=module --check < tokenizador_bpe.js
           node --experimental-default-type=module scripts/testar_runtime_bach.js
       - name: Validar sintaxe dos validadores de corpus
