@@ -57,7 +57,7 @@ jobs:
 
       - name: Importar livros públicos e DOU para quarentena
         env:
-          MAX_ROWS: ${{ github.event_name == 'workflow_dispatch' && inputs.max_rows_per_dataset || (github.event_name == 'pull_request' && '100' || '5000') }}
+          MAX_ROWS: ${{ github.event_name == 'workflow_dispatch' && inputs.max_rows_per_dataset || (github.event_name == 'pull_request' && '100' || '0') }}
           DATASETS: ${{ github.event_name == 'workflow_dispatch' && inputs.datasets || 'books dou' }}
         run: |
           python scripts/importar_dataseek_ptbr.py \

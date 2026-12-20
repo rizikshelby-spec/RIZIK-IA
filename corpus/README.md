@@ -88,7 +88,7 @@ O workflow **Importar fontes CC0 de pré-treinamento PT-BR (Dataseek)** resolve 
 
 Essas são fontes de texto monolíngue para pré-treinamento/continuação de pré-treinamento. Não são diálogos nem exemplos de instrução-resposta; não resolvem sozinhas a etapa de SFT conversacional.
 
-Para testar no GitHub Actions, use **Importar fontes CC0 de pré-treinamento PT-BR (Dataseek)**. A execução de PR processa 100 linhas por fonte; a execução manual aceita 0 em max_rows_per_dataset para importar todas as linhas. O artefato bach-dataseek-ptbr-candidate fica disponível por 14 dias.
+Para testar no GitHub Actions, use **Importar fontes CC0 de pré-treinamento PT-BR (Dataseek)**. A execução de PR processa 100 linhas por fonte. Depois que o workflow for integrado à main, a coleta automática processa todas as linhas dos dois conjuntos (max_rows_per_dataset=0); a execução manual também aceita 0 para importar tudo ou um limite menor para amostras. O artefato bach-dataseek-ptbr-candidate fica disponível por 14 dias.
 
 
 ## Avaliação independente da recuperação
