@@ -9,6 +9,57 @@ from motor_generativo import BACHGPT
 from tokenizador_bpe import ByteBPETokenizer
 from validar_corpus import validate_conversation_corpus, conversation_messages
 
+def build_training_provenance(data_path):
+    """Vincula o checkpoint ao corpus e ao manifesto de permissões exatos."""
+    data_path=Path(data_path)
+    source_manifest_path=data_path.parent/"fontes.json"
+    if not data_path.is_file() or not source_manifest_path.is_file():
+        raise ValueError("Corpus conversacional ou manifesto de fontes ausente.")
+    raw_manifest=source_manifest_path.read_bytes()
+    raw_data=data_path.read_bytes()
+    try:
+        manifest=json.loads(raw_manifest.decode("utf-8"))
+        rows=[json.loads(line) for line in raw_data.decode("utf-8").splitlines() if line.strip()]
+    except (UnicodeDecodeError,json.JSONDecodeError) as exc:
+        raise ValueError(f"Corpus/manifesto inválido para registrar proveniência: {exc}") from exc
+    sources=manifest.get("sources") if isinstance(manifest,dict) else None
+    if not isinstance(sources,list):
+        raise ValueError("Manifesto de fontes precisa conter uma lista sources.")
+    by_id={}
+    for source in sources:
+        if not isinstance(source,dict) or not str(source.get("id","")).strip():
+            raise ValueError("Manifesto contém fonte sem id válido.")
+        source_id=str(source["id"]).strip()
+        if source_id in by_id:
+            raise ValueError(f"Manifesto contém id de fonte duplicado: {source_id}.")
+        by_id[source_id]=source
+    used=set()
+    for number,row in enumerate(rows,1):
+        if not isinstance(row,dict):
+            raise ValueError(f"Linha {number}: registro do corpus precisa ser um objeto.")
+        source_id=str(row.get("source_id","")).strip()
+        if not source_id or source_id not in by_id:
+            raise ValueError(f"Linha {number}: source_id ausente ou não cadastrado.")
+        used.add(source_id)
+    if not used:
+        raise ValueError("Corpus não contém source_id para vincular à proveniência.")
+    revoked=[source_id for source_id in sorted(used) if by_id[source_id].get("training_permission") is not True]
+    if revoked:
+        raise ValueError("Treinamento bloqueado: permissões revogadas ou ausentes para: "+", ".join(revoked))
+    return {
+        "dataset_sha256":hashlib.sha256(raw_data).hexdigest(),
+        "source_manifest_sha256":hashlib.sha256(raw_manifest).hexdigest(),
+        "training_source_ids":sorted(used),
+        "training_sources":[
+            {
+                "id":source_id,
+                "license":str(by_id[source_id].get("license","")),
+                "training_permission":True
+            }
+            for source_id in sorted(used)
+        ]
+    }
+
 def _normalize_key(value):
     return " ".join(unicodedata.normalize("NFKC",str(value)).casefold().split())
 
@@ -229,6 +280,7 @@ def main():
         raise SystemExit("lr deve ser positiva; warmup-ratio deve ficar em [0,1) e min-lr-ratio em [0,1].")
     random.seed(args.seed); torch.manual_seed(args.seed)
     validate_conversation_corpus(args.data,Path(args.data).parent/"fontes.json")
+    training_provenance=build_training_provenance(args.data)
     rows=load_conversations(args.data); train_rows,val_rows,test_rows=split_conversations(rows,args.seed)
     device="cuda" if torch.cuda.is_available() else "cpu"
     model,tokenizer,cfg,base_hashes=load_base_model(args.base_dir,device,args.context)
@@ -297,7 +349,7 @@ def main():
       "validation_improvement":(baseline_validation_loss-best)/max(abs(baseline_validation_loss),1e-12),
       "device":device,"optimizer_steps":optimizer_steps,"gradient_accumulation":args.grad_accumulation,
       "scheduler":"linear-warmup-cosine","warmup_ratio":args.warmup_ratio,"min_lr_ratio":args.min_lr_ratio,
-      "dataset_sha256":digest,"history":history,
+      **training_provenance,"history":history,
       "warning":"Fine-tuning herda o pré-treino BACHGPT. Modelo pequeno; qualidade depende de dados humanos diversos e deve ser avaliada antes da ativação."}
     (out/"manifest.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps({k:meta[k] for k in ("train_conversations","validation_conversations","test_conversations","best_validation_loss","test_loss","parameters","initialized_from_pretrained")},ensure_ascii=False,indent=2))

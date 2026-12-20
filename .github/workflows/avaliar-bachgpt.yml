@@ -8,7 +8,6 @@ on:
       - "avaliacao/quality_gate.py"
       - "avaliacao/criterios.json"
       - "scripts/testar_benchmark_bach.py"
-      - "bach_cognition.js"
       - ".github/workflows/avaliar-bachgpt.yml"
   workflow_run:
     workflows: ["Treinar conversação própria da BACH"]
@@ -83,7 +82,7 @@ jobs:
       - name: Testar critérios e avaliador
         run: |
           python -m py_compile avaliar_bach.py avaliacao/quality_gate.py motor_generativo.py tokenizador_bpe.py
-          python -m unittest scripts.testar_benchmark_bach -v
+          python -m unittest scripts.testar_benchmark_bach scripts.testar_gate_publicacao_bachgpt -v
 
       - name: Executar benchmark e gate determinístico
         run: |
