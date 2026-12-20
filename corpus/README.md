@@ -64,6 +64,17 @@ O catálogo é uma lista de candidatas, não uma declaração jurídica de que t
 - Dados abertos do Governo Federal: https://www.gov.br/acessoainformacao/pt-br/lai-para-sic/transparencia-ativa/copy_of_guia-de-transparencia-ativa/textos-complementares/formato-aberto
 
 
+## Expansão do pré-treinamento: Corpus Carolina (candidato em quarentena)
+
+O Corpus Carolina, da USP/C4AI, reúne mais de 2 milhões de documentos e 823 milhões de tokens em português brasileiro contemporâneo. Ele foi construído com metadados TEI de autoria, origem, tipologia e licença. O corpus tem licenças heterogêneas: o cabeçalho geral é CC BY-NC-SA 4.0, enquanto cada texto original possui sua própria licença dentro de biblFull. Por isso, não se pode aplicar a licença de um documento ao corpus inteiro nem usar o cabeçalho geral como permissão para treinamento comercial.
+
+O workflow **Importar Corpus Carolina PT-BR por licença de documento** baixa os shards da taxonomia datasets_and_other_corpora/pt-BR, fixa a revisão v1.2 e o commit resolvido, calcula hashes dos arquivos e lê os documentos TEI em streaming. Só inclui textos cuja licença de origem seja reconhecida como CC0, CC BY 3.0/4.0 ou CC BY-SA 3.0/4.0. Rejeita NC, ND, licença ausente, ambígua ou desconhecida, textos curtos, duplicados e registros de baixa qualidade.
+
+O resultado fica em corpus_candidatos/carolina_ptbr/ e como artefato bach-carolina-ptbr-candidate por 14 dias. Cada documento mantém seu ID, autor, título, URL original, licença do conteúdo, shard de origem e SHA-256. O manifesto mantém training_permission=false, commercial_use_allowed=false e legal_reviewed=false: são candidatos de revisão, não uma autorização legal. A equipe precisa conferir a atribuição, obrigações ShareAlike, direitos sobre elementos de terceiros e adequação ao treinamento antes de promover qualquer item para corpus/.
+
+Para iniciar a coleta completa, use GitHub → Actions → Importar Corpus Carolina PT-BR por licença de documento. O padrão limita a 50.000 documentos; informe 0 em max_documents para processar todos os documentos elegíveis. A coleta não altera o corpus ativo e não inicia pré-treinamento.
+
+
 ## Avaliação independente da recuperação
 
 `avaliacao-rag.json` guarda consultas e a fonte esperada. Acrescente apenas consultas escritas a partir de tarefas reais e revisadas por uma pessoa; não use respostas geradas por outro modelo como avaliação independente. Separe consultas de avaliação dos dados de treino e registre o tópico e o tipo de consulta quando disponível. O relatório mede recuperação e ranking da fonte, não correção factual, qualidade da resposta ou validade das citações. Casos cuja fonte esperada ainda não esteja no índice aprovado aparecem como indisponíveis e não entram nas métricas de recuperação. O gate exige que pelo menos 80% das fontes esperadas estejam indexadas, Hit@10 seja 100% entre os casos disponíveis e MRR seja ao menos 0,90; assim, fontes ausentes ficam explícitas sem serem tratadas como acertos.
