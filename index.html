@@ -434,7 +434,7 @@ const [
   mDST, mRes, mReparo, mRac, mEvol, mMidia, mAgente, mCogn, mMem, mPerc, mSources
 ] = await Promise.all([
   loadMod("brain.js", "./brain.js?v=79"),
-  loadMod("saber.js", "./saber.js?v=89"),
+  loadMod("saber.js", "./saber.js?v=90"),
   loadMod("programacao.js", "./programacao.js?v=83"),
   loadMod("arquivos.js", "./arquivos.js?v=80"),
   loadMod("mente.js", "./mente.js?v=82"),
@@ -462,11 +462,11 @@ const [
   loadMod("raciocinio_ia.js", "./raciocinio_ia.js?v=80"),
   loadMod("evolucao_adm.js", "./evolucao_adm.js?v=79", true),
   loadMod("buscador_midia_github.js", "./buscador_midia_github.js?v=80", true),
-  loadMod("agente_cognitivo.js", "./agente_cognitivo.js?v=6", false),
+  loadMod("agente_cognitivo.js", "./agente_cognitivo.js?v=7", false),
   loadMod("bach_cognition.js", "./bach_cognition.js?v=31", false),
   loadMod("memoria_contextual.js", "./memoria_contextual.js?v=6", false),
   loadMod("bach_percepcao.js", "./bach_percepcao.js?v=3", true),
-  loadMod("fontes_ui.js", "./fontes_ui.js?v=2", false),
+  loadMod("fontes_ui.js", "./fontes_ui.js?v=3", false),
 ]);
 
 const RizikBrain = mBrain.RizikBrain || { think: () => ({ handled: false }), learn: () => {}, remember: () => {}, recall: () => null, logTopic: () => {}, getRecentTopics: () => [], getProfile: () => ({}), getStats: () => ({ examples: 0, synonyms: 0, facts: 0, notes: 0 }), searchMemory: () => [], updateTone: () => ({ mood: "neutro", score: 0 }), getMood: () => ({ mood: "neutro", score: 0, humorAllowed: false }), getSessionState: () => ({}), updateSessionState: () => ({}), resetSessionState: () => {} };
@@ -1923,9 +1923,21 @@ function definirModoAdulto(ativo) {
 async function pesquisaProfunda(q, fundo = true, salvarArquivo = false, optsExtra = {}) {
   const planoCognitivo = optsExtra.researchPlan || AgenteCognitivo.plan(q, { history: history.slice(0, -1) });
   q = planoCognitivo.query || q;
+  const profundidadeDivisao = Number.isInteger(optsExtra._themeSplitDepth) ? optsExtra._themeSplitDepth : 0;
   const consultasEstruturadas = Array.isArray(planoCognitivo.searchQueries) && planoCognitivo.searchQueries.length > 1;
-  const temas = consultasEstruturadas ? [] : (planoCognitivo.facets?.length > 1 ? planoCognitivo.facets : dividirTemas(q));
-  if (temas.length > 1) { for (const t of temas) { if (cancelado) return; await pesquisaProfunda(t, fundo, salvarArquivo, optsExtra); } return; }
+  const temas = profundidadeDivisao === 0 && !consultasEstruturadas
+    ? (planoCognitivo.facets?.length > 1 ? planoCognitivo.facets : dividirTemas(q))
+    : [];
+  if (temas.length > 1) {
+    for (const tema of temas) {
+      if (cancelado) return;
+      const planoFilho = { ...planoCognitivo, query: tema, facets: [], searchQueries: [tema], searchTerms: [], fields: [], complex: false };
+      await pesquisaProfunda(tema, fundo, salvarArquivo, {
+        ...optsExtra, _themeSplitDepth: profundidadeDivisao + 1, researchPlan: planoFilho
+      });
+    }
+    return;
+  }
   q = temas[0] || q;
   const temaLimpo = Mente.tema(q) || q;
   const engDepth = LLM.getConfig?.().reasoningDepth === "profundo";
@@ -2490,6 +2502,10 @@ async function rotear(texto, profundidadeRoteamento = 0) {
   // Um único plano operacional orienta as rotas abaixo antes de qualquer geração.
   // O plano não cria outro modelo: escolhe entre os módulos próprios já existentes.
   const planoCognitivoInicial = AgenteCognitivo.plan(texto, { history: history.slice(0, -1) });
+  if (planoCognitivoInicial.needsResearchTopic === true) {
+    falar("Claro! Qual é a ideia ou o assunto que você quer pesquisar? Vou procurar fontes confiáveis e explicar o que cada uma sustenta.", "bot", "🔎 pesquisa");
+    return;
+  }
 
   if (ehComandoCurto && /^\/adulto(?:\s+|$)/i.test(texto.trim())) {
     const acao = texto.trim().replace(/^\/adulto\s*/i, "").trim().toLowerCase();
