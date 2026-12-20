@@ -184,6 +184,46 @@ function shouldSkipAutomaticRetrieval(planResult){
  return conversational && planResult?.explicit!==true && planResult?.shouldResearch!==true;
 }
 
+function buildExecutionPlan({intentInfo,shouldResearch,asksCode,asksFiles,asksMedia,asksDeterministic}){
+ let route="conversation";
+ if(shouldResearch)route="research";
+ else if(intentInfo.intent==="feedback"||intentInfo.intent==="implicit_help")route="diagnostic";
+ else if(asksFiles)route="files";
+ else if(asksMedia)route="media";
+ else if(asksCode)route="code";
+ else if(asksDeterministic)route="deterministic";
+ else if(intentInfo.intent==="explicit_action")route="tools";
+
+ const stages={
+  research:["interpret_request","resolve_context","retrieve_local_knowledge","search_web_when_needed","read_source_pages","audit_evidence","compose_and_verify"],
+  diagnostic:["interpret_request","inspect_context","select_local_diagnostic","validate_result","respond"],
+  files:["interpret_request","identify_file_operation","use_local_file_tools","confirm_result","respond"],
+  media:["interpret_request","inspect_available_local_media_evidence","respect_capability_limits","respond"],
+  code:["interpret_request","inspect_project_context","select_file_and_language","implement_minimal_change","run_relevant_tests","report_verified_result"],
+  deterministic:["interpret_request","use_deterministic_solver","check_result","respond"],
+  tools:["interpret_request","resolve_context","select_local_tool","execute_and_check_result","respond"],
+  conversation:["interpret_request","retrieve_relevant_memory","use_own_model_only_if_approved","validate_response","respond"]
+ };
+ const capabilities={
+  research:["local_memory","local_rag","web_search","source_reader","evidence_audit","own_model_if_approved"],
+  diagnostic:["conversation_context","local_diagnostics","fallback"],
+  files:["local_file_tools","memory","result_confirmation"],
+  media:["local_media_evidence","capability_check"],
+  code:["project_context","local_code_tools","tests","result_verification"],
+  deterministic:["deterministic_solver","result_check"],
+  tools:["local_tool_registry","result_confirmation"],
+  conversation:["local_memory","own_model_if_approved","deterministic_fallback"]
+ };
+ return{
+  version:1,route,mode:intentInfo.responseMode,
+  stages:stages[route],capabilities:capabilities[route],
+  requiresEvidence:shouldResearch===true,
+  requiresVerification:["research","diagnostic","files","media","code","deterministic","tools"].includes(route),
+  confirmBeforeIrreversibleAction:["files","code","tools"].includes(route),
+  externalAIAllowed:false
+ };
+}
+
 function plan(question,context={}){
  const raw=String(question||"").trim();
  const intentInfo=classifyIntent(raw);
@@ -225,6 +265,11 @@ function plan(question,context={}){
  const minimumIndependentDomains=requestedCrossCheck?3:
   (current||primarySources||specificData||comparisonLookup?3:(explicit?2:(shouldResearch?2:1)));
  const requiredEvidence=[];
+ const asksCode=/\\b(codigo|programacao|programar|script|depurar|debug|compilar|javascript|typescript|python|html|css|sql|terminal|node\\.js)\\b/.test(rawNorm);
+ const asksFiles=/\\b(arquivo|arquivos|documento|documentos|pdf|planilha|anexo|pasta|salvar|abrir arquivo|ler arquivo)\\b/.test(rawNorm);
+ const asksMedia=/\\b(audio|video|imagem|foto|midia|transcrever|transcricao|gravacao)\\b/.test(rawNorm);
+ const asksDeterministic=/\\b(calcul\\w*|porcentagem|juros compostos|raiz quadrada|equacao|dias uteis|converter unidades?)\\b/.test(rawNorm);
+ const execution=buildExecutionPlan({intentInfo,shouldResearch,asksCode,asksFiles,asksMedia,asksDeterministic});
  if(current)requiredEvidence.push("publication_date_within_"+freshnessWindowDays+"_days");
  if(primarySources)requiredEvidence.push("primary_or_official_sources");
  if(compare)requiredEvidence.push("evidence_for_each_side");
@@ -261,6 +306,8 @@ function plan(question,context={}){
   researchReason,
   responseShape:responseShape(query),
   retrieval,
+  route:execution.route,
+  execution,
   mustReadPages:retrieval==="web+memory",
   minimumIndependentDomains,
   requiresCrossCheck:minimumIndependentDomains>=3,
