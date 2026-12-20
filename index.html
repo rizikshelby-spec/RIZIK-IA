@@ -1937,7 +1937,8 @@ async function pesquisaProfunda(q, fundo = true, salvarArquivo = false, optsExtr
         });
       }catch(erroPesquisa){console.warn("Refino cognitivo da pesquisa não aprovado/disponível; mantendo síntese auditada:",erroPesquisa);}
     }
-    const textoResposta=respostaCognitivaPesquisa?.text||r.texto;
+    const respostaAutoralPesquisa=respostaCognitivaPesquisa?.text?null:BACHCognition.composeEvidence(q,r.evidence);
+    const textoResposta=respostaCognitivaPesquisa?.text||respostaAutoralPesquisa?.text||r.texto;
     const tx = textoResposta.replace(/\n\n💬 Em poucas palavras:[^\n]*/, "").replace(/\n\n🔍 Como cheguei nisso:[^\n]*/, "").replace(/\nℹ️[^\n]*/, "").replace(/\n\n💾 Guardei[^\n]*/, "").replace(/\n\n🚫 Não guardei[^\n]*/, "");
     if (r.conf !== "baixa" && !ehTemaRuido(temaLimpo)) { ultimoTema = temaLimpo; Mente.lembrarTema(temaLimpo); RizikBrain.logTopic(temaLimpo); }
     const partesNota=[];
