@@ -62,6 +62,10 @@ class DataseekReviewQueueTests(unittest.TestCase):
             self.assertEqual([r["review_id"] for r in rows1], [r["review_id"] for r in rows2])
             self.assertTrue(all(r["review"]["approved_for_training"] is False for r in rows1))
             self.assertTrue(all(r["review"]["rights_status"] == "" for r in rows1))
+            self.assertTrue(all(r["sample_text_included"] is False for r in rows1))
+            self.assertTrue(all("sample_text" not in r for r in rows1))
+            self.assertTrue(all(len(r["sample_text_sha256"]) == 64 for r in rows1))
+            self.assertFalse(report1["raw_text_included"])
             self.assertFalse(report1["training_permission"])
             self.assertFalse(report1["training_started"])
 
