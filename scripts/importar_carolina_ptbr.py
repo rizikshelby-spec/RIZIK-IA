@@ -279,8 +279,11 @@ def import_carolina(
         file_sha = _sha256(local_path)
         sibling = siblings[relative_path]
         expected_sha = ""
-        if getattr(sibling, "lfs", None) and getattr(sibling.lfs, "sha256", None):
-            expected_sha = str(sibling.lfs.sha256).lower()
+        lfs_metadata = getattr(sibling, "lfs", None)
+        if isinstance(lfs_metadata, dict):
+            expected_sha = str(lfs_metadata.get("sha256", "")).lower()
+        elif lfs_metadata is not None:
+            expected_sha = str(getattr(lfs_metadata, "sha256", "")).lower()
         if expected_sha and file_sha != expected_sha:
             raise ValueError(
                 f"SHA-256 divergente no shard {relative_path}: "
