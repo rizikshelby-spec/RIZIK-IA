@@ -101,7 +101,7 @@ const memoryFallback=await BACHCognition.retrieve("Onde paramos no projeto BACH?
  searchKnowledge:async()=>[],
  getMemoryContext:()=>{
   memoryBuildCalls++;
-  return "Episódios anteriores relevantes (memória local):\\n1. [decision · BACH AI] Decidimos preservar a main e validar o RAG antes de integrar.";
+  return "Episódios anteriores relevantes (memória local):\n1. [decision · BACH AI] Decidimos preservar a main e validar o RAG antes de integrar.";
  }
 });
 assert.equal(memoryBuildCalls,1,"pergunta de continuidade deve consultar a memória uma vez");
