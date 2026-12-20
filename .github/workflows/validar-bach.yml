@@ -30,7 +30,7 @@ jobs:
         run: |
           node scripts/validar_bach.mjs
           node scripts/auditar_modulos.mjs
-          node scripts/testar_matriz_42_modulos.mjs
+          node --import ./scripts/testar_storage_preload.mjs scripts/testar_matriz_42_modulos.mjs
           node --input-type=module --check < planning.js
           node scripts/testar_aprendizado.mjs
           node scripts/testar_aprendizado_controlado.mjs
