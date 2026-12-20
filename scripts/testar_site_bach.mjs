@@ -438,6 +438,10 @@ try{
   {kind:"música",prompt:"Música Bohemian Rhapsody é boa?",title:/Bohemian Rhapsody/i,cover:"600x600bb.jpg"},
   {kind:"jogo",prompt:"Jogo Minecraft vale a pena?",title:/Minecraft/i,cover:"minecraft.jpg"}
  ];
+ await page.route(/^https:\/\/covers\.openlibrary\.org\//,route=>route.fulfill({
+  status:200,contentType:"image/png",
+  body:Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXioAAAAASUVORK5CYII=","base64")
+ }));
  await page.route(/^https:\/\/covers\.example\.com\//,route=>route.fulfill({
   status:200,contentType:"image/png",
   body:Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXioAAAAASUVORK5CYII=","base64")
