@@ -146,7 +146,7 @@ function searchIndex(data,query,options={}){
  const semanticQueryCoverage=neuralKnownTerms/Math.max(1,neuralQueryTerms.length);
  const coverageThresholdRaw=Number(options.minNeuralQueryCoverage??data.retrieval_config?.min_neural_query_coverage);
  const semanticCoverageThreshold=Number.isFinite(coverageThresholdRaw)&&coverageThresholdRaw>0&&coverageThresholdRaw<=1
-  ?coverageThresholdRaw:0.60;
+  ?coverageThresholdRaw:0.75;
  // Consultas longas não podem operar sobre uma fração pequena de termos conhecidos.
  const semanticRouteAvailable=!!nVector&&neuralKnownTerms>=requiredNeuralTerms&&semanticQueryCoverage>=semanticCoverageThreshold;
  const semanticThresholdRaw=Number(options.minNeuralScore??data.retrieval_config?.min_neural_score);
