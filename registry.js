@@ -1,12 +1,10 @@
-/* BACH AI 7.10 — Orquestrador Central dos Departamentos, Modos & Watchdog AutoGuard
- * Todos os imports alinhados em ?v=80, incluindo #50 auto_reparo.js e #51 raciocinio_ia.js.
- */
+/* BACH AI — Orquestrador local; planejador próprio atualizado em ?v=81. */
 
 import { AutoGuard } from "./autoguard.js?v=80";
 import { Intelligence } from "./intelligence.js?v=80";
 import { Personality } from "./personality.js?v=80";
 import { Creativity } from "./creativity.js?v=80";
-import { Planning } from "./planning.js?v=80";
+import { Planning } from "./planning.js?v=81";
 import { Security } from "./security.js?v=80";
 import { Units } from "./units.js?v=80";
 import { Finance } from "./finance.js?v=80";
