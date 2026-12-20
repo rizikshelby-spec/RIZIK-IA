@@ -206,10 +206,15 @@ function compose(question,options={}){
   }
  }
  const text=lines.join("\n\n");
+ const independentSources=webMode
+  ?new Set(selected.filter(item=>item.webMode).map(item=>cleanText(item.source?.domain||"").toLowerCase()).filter(Boolean)).size
+  :new Set(selected.map(item=>String(item.source?.id||item.source?.path||"").trim()).filter(Boolean)).size;
+ const unresolvedConflict=webMode&&Array.isArray(options.contradictions)&&options.contradictions.length>0;
+ const confidence=independentSources>1&&!unresolvedConflict?"média":"baixa";
  return{
   text,
   origin:webMode?"🧠 BACH • composição autoral com evidências":"🧠 BACH • autoria composicional local",
-  confidence:webMode?(passages.length>1?"média":"baixa"):(selected.length>1?"média":"baixa"),
+  confidence,
   evidenceCount:selected.length,
   memoryUsed:memory.length>0,
   retrievalOnly:true,
