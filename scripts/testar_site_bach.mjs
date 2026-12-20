@@ -177,8 +177,13 @@ try{
    response:document.querySelector("#chat .msg.bot:last-of-type")?.innerText||""
   };
  });
+ const audioQuestionRouting=await page.evaluate(async()=>{
+  const {BACHCognition}=await import(new URL("./bach_cognition.js?v=20",location.href).href);
+  return BACHCognition.isMediaQuestion("O que tem no áudio?","audio");
+ });
  if(audioUpload.audioInUser!==1||audioUpload.audioInBot!==0)failures.push("O reprodutor de áudio não ficou dentro da mensagem do usuário.");
  if(audioUpload.errorText)failures.push("O processamento do áudio ainda apresenta a variável leitura inexistente.");
+ if(!audioQuestionRouting)failures.push("Perguntas sobre o conteúdo do áudio não são encaminhadas ao tratamento de transcrição indisponível.");
 
  const png=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXioAAAAASUVORK5CYII=","base64");
  let perception={status:"not_run"};
@@ -215,7 +220,7 @@ try{
  if(externalAIRequests.length)failures.push("Foi detectada chamada a um provedor/modelo de IA externo: "+externalAIRequests.join(", "));
  console.log(JSON.stringify({
   site:SITE,httpStatus:response?.status(),viewport:"iPhone simulado 390x844",
-  ownModel,answer,recordingLabel,audioUpload,perception,history:{before:stateBefore,after:stateAfter},
+  ownModel,answer,recordingLabel,audioUpload,audioQuestionRouting,perception,history:{before:stateBefore,after:stateAfter},
   pageErrors,failedLocalRequests,externalAIRequests,result:failures.length?"FAIL":"PASS",failures
  },null,2));
  if(failures.length)process.exitCode=1;
