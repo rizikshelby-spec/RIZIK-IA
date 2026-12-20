@@ -101,12 +101,31 @@ assert.equal(generated,false,"o modelo-base não deve gerar resposta ao usuário
 const previousWindow=globalThis.window;
 const previousFetch=globalThis.fetch;
 globalThis.window={location:{href:"https://bach.test/index.html"}};
+let missingStatusCalls=0;
+globalThis.fetch=async input=>{
+ if(String(input).includes("status.json")){
+  missingStatusCalls++;
+  return new Response("",{status:404});
+ }
+ return new Response("",{status:404});
+};
+BACHCognition.clearPublishedStatusCache();
+assert.equal(await BACHCognition.prepare(),false,"status 404 deve manter o modelo conversacional indisponível");
+assert.equal(await BACHCognition.prepare(),false,"status negativo em cache continua bloqueando o modelo");
+assert.equal(missingStatusCalls,1,"status 404 não deve ser consultado novamente a cada mensagem");
+let modelLoadAttempts=0;
+const unavailableModel=await BACHCognition.respond("teste",{
+ llm:{hasModel:()=>true,loadModel:async()=>{modelLoadAttempts++;return{};},generate:async()=>"não deve gerar"}
+});
+assert.equal(unavailableModel,null,"sem status publicado, o fallback local deve continuar ativo");
+assert.equal(modelLoadAttempts,0,"a ausência do status não deve disparar carregamento do modelo");
 globalThis.fetch=async input=>{
  if(String(input).includes("status.json")){
   return new Response(JSON.stringify({published:true,model_onnx_sha256:"abc123"}),{status:200,headers:{"content-type":"application/json"}});
  }
  return new Response("",{status:404});
 };
+BACHCognition.clearPublishedStatusCache();
 const approvedManifest={
  architecture:"BACHGPT-byte-bpe-chat-v1",
  base_architecture:"BACHGPT-byte-bpe-decoder-v1",

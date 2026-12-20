@@ -268,6 +268,32 @@ try {
   assert.match(githubSubfolder.texto, /README \(conteúdo lido pela API\)/);
   assert.match(githubSubfolder.texto, /arquitetura/);
 
+
+  // Cache curto para pesquisas atemporais: evita repetir os mesmos três motores.
+  Saber.clearWebCache();
+  let searchFetchCalls=0;
+  const searchMarkdown=Array.from({length:8},(_,i)=>
+    "[Fonte de teste "+(i+1)+"](https://site"+(i+1)+".example.com/artigo)\nTrecho relevante para a consulta de teste."
+  ).join("\n\n");
+  globalThis.fetch=async()=>{
+    searchFetchCalls++;
+    return new Response(searchMarkdown,{status:200,headers:{"content-type":"text/plain; charset=utf-8"}});
+  };
+  const firstSearch=await Saber.web("como funciona memoria ram");
+  const callsAfterFirstSearch=searchFetchCalls;
+  assert.ok(firstSearch.length>=8,"a busca simulada deve produzir resultados suficientes para o teste");
+  assert.ok(callsAfterFirstSearch>=3,"a primeira busca deve consultar vários motores");
+  const cachedSearch=await Saber.web("  COMO funciona   memoria ram  ");
+  assert.deepEqual(cachedSearch,firstSearch,"consultas equivalentes devem reutilizar os mesmos resultados");
+  assert.equal(searchFetchCalls,callsAfterFirstSearch,"uma pesquisa atemporal repetida não deve chamar motores novamente");
+
+  const dynamicSearch1=await Saber.web("noticias hoje");
+  const callsAfterDynamic1=searchFetchCalls;
+  const dynamicSearch2=await Saber.web("noticias hoje");
+  assert.ok(dynamicSearch1.length>0&&dynamicSearch2.length>0,"a consulta atual simulada deve continuar retornando resultados");
+  assert.ok(searchFetchCalls>callsAfterDynamic1,"notícias atuais devem ignorar o cache e consultar a internet novamente");
+  Saber.clearWebCache();
+
   globalThis.fetch = async () => new Response("", { status: 404, headers: { "content-type": "text/plain" } });
   await assert.rejects(Saber.lerLink("https://example.com/ausente"), /HTTP 404/);
 } finally {

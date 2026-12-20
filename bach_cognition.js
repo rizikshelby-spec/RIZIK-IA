@@ -170,23 +170,38 @@ function buildPrompt(question, hits, history=[], memory="", mediaContext="", evi
 }
 let approvedModelPromise = null;
 let publishedStatusPromise = null;
+let publishedStatusExpiresAt = 0;
+
+function clearPublishedStatusCache() {
+ publishedStatusPromise = null;
+ publishedStatusExpiresAt = 0;
+}
 
 async function loadPublishedStatus(options={}) {
  if(typeof window==="undefined"||typeof fetch!=="function")return null;
- if(!publishedStatusPromise){
-  const base=options.modelBaseUrl||"./artifacts/bach-chat/";
-  const statusUrl=new URL("status.json",new URL(base,window.location.href));
-  publishedStatusPromise=fetch(statusUrl,{cache:"no-cache"}).then(response=>{
-   if(!response.ok)throw new Error("Estado do modelo conversacional indisponível.");
-   return response.json();
-  }).then(status=>status&&status.published===true&&
-   typeof status.model_onnx_sha256==="string"&&status.model_onnx_sha256?status:null
-  ).catch(error=>{
-   publishedStatusPromise=null;
-   console.warn("Status do BACHGPT não pôde ser consultado:",error);
-   return null;
-  });
+ if(publishedStatusPromise){
+  if(publishedStatusExpiresAt===0||Date.now()<publishedStatusExpiresAt)return publishedStatusPromise;
+  publishedStatusPromise=null;
+  publishedStatusExpiresAt=0;
  }
+ const base=options.modelBaseUrl||"./artifacts/bach-chat/";
+ const statusUrl=new URL("status.json",new URL(base,window.location.href));
+ publishedStatusPromise=fetch(statusUrl,{cache:"no-cache"}).then(response=>{
+  // Um 404 significa apenas que nenhum modelo conversacional foi publicado.
+  // Guarda esse resultado por 30 s em vez de repetir a mesma requisição a cada mensagem.
+  if(response.status===404){publishedStatusExpiresAt=Date.now()+30_000;return null;}
+  if(!response.ok)throw new Error("Estado do modelo conversacional indisponível.");
+  return response.json();
+ }).then(status=>{
+  const valid=!!status&&status.published===true&&
+   typeof status.model_onnx_sha256==="string"&&status.model_onnx_sha256.length>0;
+  if(publishedStatusExpiresAt===0)publishedStatusExpiresAt=Date.now()+(valid?60_000:30_000);
+  return valid?status:null;
+ }).catch(error=>{
+  publishedStatusExpiresAt=Date.now()+10_000;
+  console.warn("Status do BACHGPT não pôde ser consultado:",error);
+  return null;
+ });
  return publishedStatusPromise;
 }
 
@@ -198,19 +213,24 @@ async function prepare(options={}) {
 async function loadApprovedModel(llm, options) {
  if(typeof window==="undefined"||typeof fetch!=="function")return null;
  if(!approvedModelPromise){
-  approvedModelPromise=(async()=>{
-   const base=options.modelBaseUrl||"./artifacts/bach-chat/";
-   const status=await loadPublishedStatus(options);
-   if(!status)return null;
-   const manifest=await llm.loadModel({baseUrl:base});
-   if(!isInstructionTunedManifest(manifest)||manifest.onnx_sha256!==status.model_onnx_sha256){
-    throw new Error("Estado publicado não corresponde a um modelo aprovado e verificado.");
-   }
-   return manifest;
-  })().catch(error=>{
-   console.warn("BACHGPT conversacional ainda não está disponível:",error);
-   return null;
-  });
+  const status=await loadPublishedStatus(options);
+  // Não memoriza a ausência do modelo: quando um candidato for aprovado e
+  // publicado, a sessão poderá carregá-lo depois que o status negativo expirar.
+  if(!status)return null;
+  if(!approvedModelPromise){
+   approvedModelPromise=(async()=>{
+    const base=options.modelBaseUrl||"./artifacts/bach-chat/";
+    const manifest=await llm.loadModel({baseUrl:base});
+    if(!isInstructionTunedManifest(manifest)||manifest.onnx_sha256!==status.model_onnx_sha256){
+     throw new Error("Estado publicado não corresponde a um modelo aprovado e verificado.");
+    }
+    return manifest;
+   })().catch(error=>{
+    approvedModelPromise=null;
+    console.warn("BACHGPT conversacional ainda não está disponível:",error);
+    return null;
+   });
+  }
  }
  return approvedModelPromise;
 }
@@ -293,4 +313,4 @@ async function respond(question, options={}) {
  }
  return {text:answer+(hits.length?sourceFooter(hits):""),origin:hits.length?"🧠 BACH • modelo próprio + fontes locais":"🧠 BACH • modelo próprio",hits:hits.length};
 }
-export const BACHCognition={respond,prepare,buildPrompt,isInstructionTunedManifest,isMediaQuestion,validateEvidenceCitations,classifyLongInput};
+export const BACHCognition={respond,prepare,clearPublishedStatusCache,buildPrompt,isInstructionTunedManifest,isMediaQuestion,validateEvidenceCitations,classifyLongInput};
