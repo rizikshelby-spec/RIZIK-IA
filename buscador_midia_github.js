@@ -932,6 +932,7 @@ function extrairTituloConsultaMidia(raw) {
     .replace(/^(?:me\s+)?(?:pesquise|pesquisar|pesquisa|procure|procurar|busque|buscar|quero\s+saber|me\s+fale|fale|explique|informa[cç][oõ]es?\s+sobre)\s+/i, "")
     .replace(/^(?:sobre\s+)?(?:o\s+)?(?:filme|filmes|serie|série|seriado)\s+/i, "")
     .replace(/\b(?:elenco|atores|atrizes|diretor|direção|sinopse|hist[oó]ria|final explicado|trailer|onde assistir|quando lançou|ano de lançamento)\b/gi, " ")
+    .replace(/\s+(?:(?:e|eh|é)\s+)?(?:bom|boa|ruim|legal|interessante|chato|chata|recomendado|recomendada|vale\s+a\s+pena|vale\s+assistir|presta|recomenda)\s*[?!.]*$/i, " ")
     .replace(/[?!.]+$/g, "").replace(/\s+/g, " ").trim().slice(0, 120);
 }
 
@@ -979,7 +980,7 @@ async function buscarSerieTVmaze(titulo) {
 function ehPedidoPesquisaFilme(raw) {
   const s = String(raw || "").trim();
   return /\b(?:filme|filmes|s[eé]rie|s[eé]ries|seriado)\b/i.test(s) &&
-    /\b(?:sobre|qual|quem|elenco|ator|atriz|diretor|sinopse|hist[oó]ria|lan[cç]ou|lan[cç]amento|ano|final|explicado|trailer|onde assistir|pesquise|pesquisa|buscar|busque|procure|informa[cç][oõ]es|me fale|me conta|me explique)\b/i.test(s) &&
+    /\b(?:sobre|qual|quem|elenco|ator|atriz|diretor|sinopse|hist[oó]ria|lan[cç]ou|lan[cç]amento|ano|final|explicado|trailer|onde assistir|pesquise|pesquisa|buscar|busque|procure|informa[cç][oõ]es|me fale|me conta|me explique|bom|boa|ruim|legal|interessante|chato|chata|recomendado|recomendada|vale a pena|vale assistir|presta|recomenda)\b/i.test(s) &&
     !/\b(?:baixar|download|torrent|arquivo)\b/i.test(s);
 }
 
