@@ -14,7 +14,6 @@ export const ARQUIVOS = [
   ["buscador_midia_github.js", "YouTube (3 métodos), buscador/leitor GitHub e músicas/fotos livres (Openverse/Archive/Wikimedia)"],
   ["gerenciador_dialogo.js", "Gerenciador de Diálogo (DST + slots de conversa e pilha de assuntos)"],
   ["resolvedor_contexto.js", "Resolvedor de co-referência e respostas curtas antes do roteamento"],
-  ["construtor_respostas.js", "Construtor natural de respostas ancorado no contexto ativo (NLG)"],
   ["fusao_estilo.js", "Estilo unificado BACH AI: estrutura clara, tom natural, análise equilibrada e escrita fluida"],
   ["rede_neural.js", "Rede Neural MLP própria (384->64->12) com backpropagation e pesos da nuvem"],
   ["aprendizado_controlado.js", "Fila local de sugestões de aprendizado, com privacidade e aprovação humana antes de atualizar pesos"],
