@@ -1975,6 +1975,8 @@ async function pesquisaProfunda(q, fundo = true, salvarArquivo = false, optsExtr
     const resultadosNaoLidos=fontesPesquisa.filter(f=>f.readStatus&&f.readStatus!=="read");
     const relatorioProfundo=pesquisaProfundaExplicita
       ? "**PESQUISA PROFUNDA — RELATÓRIO**\n\n"+
+        "**Assunto investigado:** "+temaLimpo+"\n\n"+
+        "**Etapas:** planejamento das buscas, leitura das páginas, filtro de relevância e comparação das fontes.\n\n"+
         "**O que foi feito**\n"+
         "- Páginas abertas e lidas: "+paginasLidas.length+"\n"+
         "- Domínios com leitura: "+dominiosLidos.size+"\n"+
