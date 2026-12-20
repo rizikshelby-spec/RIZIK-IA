@@ -116,8 +116,10 @@ def generate_review_queue(
         "training_started": False,
         "warning": (
             "Amostragem não substitui revisão integral de direitos e inspeção de PII. "
-            "Nenhum item é aprovado automaticamente."
+            "Nenhum item é aprovado automaticamente. Trechos de texto não são incluídos "
+            "no artefato público; a inspeção do conteúdo deve ser reproduzida localmente."
         ),
+        "raw_text_included": False,
     }
     report_path = output.with_suffix(".report.json")
     report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
