@@ -75,13 +75,13 @@ const literatureMultiChunk=BACHResponseComposer.compose("Bentinho e Capitu?",{
  ]
 });
 assert.ok(literatureMultiChunk?.text);
-assert.match(literatureMultiChunk.text,/Nos trechos de \\*\\*Dom Casmurro\\*\\*, \\*\\*Bentinho e Capitu\\*\\*/);
+assert.ok(literatureMultiChunk.text.includes("Nos trechos de **Dom Casmurro**, **Bentinho e Capitu**"));
 assert.match(literatureMultiChunk.text,/pede para observar os olhos/i);
 assert.match(literatureMultiChunk.text,/observada e examinada/i);
 assert.match(literatureMultiChunk.text,/informou ao narrador/i);
 assert.doesNotMatch(literatureMultiChunk.text,/cosida às saias|ao lado de minha mãe|Nosso Senhor me acudiu/i,
  "perguntas curtas sobre um par devem priorizar um trecho coeso, sem misturar capítulos");
-assert.ok((literatureMultiChunk.text.match(/\\[1\\]/g)||[]).length<=4,
+assert.ok((literatureMultiChunk.text.split("[1]").length-1)<=4,
  "a resposta de um par deve limitar a quantidade de trechos selecionados");
 
 assert.match(answer.text,/Fontes usadas como evidência/);
