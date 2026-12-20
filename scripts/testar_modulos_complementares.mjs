@@ -37,7 +37,9 @@ const [
  {GerenciadorDialogo},
  {AutoReparo},
  {Conversa},
- {BuscadorMidiaGithub}
+ {BuscadorMidiaGithub},
+ {RedesSociais},
+ {SkillRouter}
 ]=await Promise.all([
  import("../personality.js"),
  import("../saude_bemestar.js"),
@@ -63,7 +65,9 @@ const [
  import("../gerenciador_dialogo.js"),
  import("../auto_reparo.js"),
  import("../conversa.js"),
- import("../buscador_midia_github.js")
+ import("../buscador_midia_github.js"),
+ import("../redes_sociais.js"),
+ import("../registry.js")
 ]);
 
 assert.ok(Personality.nextJoke().length>0,"personalidade deve fornecer conteúdo de piada");
@@ -141,6 +145,24 @@ assert.match(String(Conversa.responder("resposta")),/A resposta é|A resposta e/
 assert.match(String(Conversa.responder("Qual a sua opinião sobre redes sociais?")),/redes sociais|Sobre/i,
  "debate deve estruturar opinião em linguagem natural");
 
+// O departamento Redes sociais tem funções locais e um handler no roteador principal.
+const socialBio=RedesSociais.handle("crie uma bio para Instagram sobre jogos Roblox");
+assert.match(socialBio?.texto||"",/BIO PARA REDES SOCIAIS/);
+assert.match(RedesSociais.handle("crie uma legenda sobre programação")?.texto||"",/LEGENDAS/);
+assert.match(RedesSociais.handle("gere hashtags para fotografia")?.texto||"",/#fotografia/);
+const routedSocial=SkillRouter.handle("crie uma bio para Instagram sobre jogos Roblox",{mode:"auto",modoCriador:false});
+assert.match(routedSocial?.texto||"",/BIO PARA REDES SOCIAIS/,
+ "roteador principal deve alcançar o handler de Redes sociais");
+
+// Gates administrativos, execução real do sandbox e configuração de voz.
+const deniedEvolution=await EvolucaoADM.comando("/evoluir status",false);
+assert.match(deniedEvolution?.texto||"",/exclusivo do modo administrador/i);
+const executed=await ExecutorSandbox.executarJS("console.log('bach-sandbox-test'); 2+2");
+assert.equal(executed.ok,true,"sandbox deve executar um snippet local seguro");
+assert.ok(executed.logs.some(line=>String(line).includes("bach-sandbox-test")));
+assert.match(Voz.comando("/voz normal"),/natural/i);
+assert.equal(Voz.getRate(),1.03);
+
 assert.equal(await BuscadorMidiaGithub.handle(""),null,
  "buscador de mídia deve rejeitar entrada vazia sem iniciar busca");
 assert.equal(await BuscadorMidiaGithub.tratarPedidoGitHub("texto sem comando","texto sem comando"),null,
@@ -152,9 +174,9 @@ console.log(JSON.stringify({
   "Personality","SaudeBemEstar","Estudos","DevFerramentas","ProgramacaoTermux",
   "ExecutorSandbox","Voz","ErrosADM","EvolucaoADM","Security","EditorADM",
   "ConversorTexto","Arquivos","AutoCorretor","Revisor","FusaoEstilo",
-  "Praticas","Historico","SaberesPro","Automation","Utilidades","GerenciadorDialogo","AutoReparo","Conversa","BuscadorMidiaGithub"
+  "Praticas","Historico","SaberesPro","Automation","Utilidades","GerenciadorDialogo","AutoReparo","Conversa","BuscadorMidiaGithub","RedesSociais","SkillRouter"
  ],
- checks:30,
+ checks:39,
  storage:"isolado em memória de teste",
  network:"nenhuma chamada externa"
 },null,2));
