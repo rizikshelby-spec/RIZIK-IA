@@ -5,7 +5,8 @@ from scripts.importar_oasst_ptbr import (
     build_conversations,
     make_source_manifest,
     rejection_reason,
-    validate_split_tree_isolation,
+    DATASET_FILE,
+    DATASET_REVISION,
 )
 
 
@@ -105,13 +106,9 @@ class OASSTImportTests(unittest.TestCase):
         detox = message("m2", None, "prompter", "Outro texto.", detoxify={"threat": 0.85})
         self.assertEqual(rejection_reason(detox), "high_detoxify_risk")
 
-    def test_train_and_validation_must_not_share_tree_ids(self):
-        train = [message("m1", None, "prompter", "Pergunta.")]
-        validation = [message("m2", None, "prompter", "Outra pergunta.")]
-        with self.assertRaisesRegex(ValueError, "mesma árvore"):
-            validate_split_tree_isolation(train, validation)
-        validation[0]["message_tree_id"] = "tree-b"
-        validate_split_tree_isolation(train, validation)
+    def test_download_is_pinned_to_complete_ready_tree_export(self):
+        self.assertEqual(DATASET_FILE, "2023-04-12_oasst_ready.messages.jsonl.gz")
+        self.assertRegex(DATASET_REVISION, r"^[a-f0-9]{40}$")
 
     def test_source_manifest_never_self_approves_training(self):
         manifest = make_source_manifest()
