@@ -5,13 +5,13 @@ function safeWebUrl(value){
 function cleanTitle(value){return String(value||"").replace(/[*]/g,"").replace(/\s+/g," ").trim().slice(0,180);}
 function extractSources(text="",extra=[]){
  const found=[],seen=new Set();
- const add=(title,url,description="",status="")=>{
+ const add=(title,url,description="",status="",imageUrl="")=>{
   const href=safeWebUrl(url);if(!href)return;
   let parsed;try{parsed=new URL(href);}catch{return;}
   const domain=parsed.hostname.replace(/^www\./i,"").toLowerCase();
   const key=domain+parsed.pathname+parsed.search;if(seen.has(key))return;seen.add(key);
   found.push({title:cleanTitle(title)||domain,domain,url:href,
-   description:String(description||"").replace(/\s+/g," ").trim().slice(0,220),status:String(status||"")});
+   description:String(description||"").replace(/\s+/g," ").trim().slice(0,220),status:String(status||""),imageUrl:safeWebUrl(imageUrl)||""});
  };
  const raw=String(text||"");
  const markdown=/\[([^\]\n]{2,180})\]\((https?:\/\/[^)\s]+)\)/g;
@@ -24,7 +24,7 @@ function extractSources(text="",extra=[]){
  }
  for(const item of Array.isArray(extra)?extra:[]){
   add(item?.titulo||item?.title||item?.nome||item?.domain||"",item?.url||"",
-   item?.snippet||item?.searchSnippet||item?.description||"",item?.readStatus||item?.status||"");
+   item?.snippet||item?.searchSnippet||item?.description||"",item?.readStatus||item?.status||"",item?.imageUrl||item?.previewImage||"");
  }
  return found.slice(0,8);
 }
@@ -51,13 +51,20 @@ function attach(root,text="",extra=[]){
  const list=document.createElement("div");list.className="bach-sources-list";list.hidden=true;
  for(const source of sources){
   const link=document.createElement("a");link.className="bach-source-card";link.href=source.url;link.target="_blank";link.rel="noopener noreferrer";
-  link.title="Abrir "+source.title+" em nova aba";link.append(createLogo(document,source));
+  link.title="Abrir "+source.title+" em nova aba";
+  if(source.imageUrl){
+   const cover=document.createElement("span");cover.className="bach-source-cover";
+   const image=document.createElement("img");image.src=source.imageUrl;image.alt="Prévia de "+source.title;
+   image.loading="lazy";image.decoding="async";image.referrerPolicy="no-referrer";
+   image.onerror=()=>cover.remove();cover.append(image);link.append(cover);
+  }
+  const body=document.createElement("span");body.className="bach-source-body";body.append(createLogo(document,source));
   const copy=document.createElement("span");copy.className="bach-source-copy";
   const title=document.createElement("span");title.className="bach-source-title";title.textContent=source.title;
   const domain=document.createElement("span");domain.className="bach-source-domain";domain.textContent=source.domain;copy.append(title,domain);
   if(source.description){const description=document.createElement("span");description.className="bach-source-description";description.textContent=source.description;copy.append(description);}
   if(source.status){const status=document.createElement("span");status.className="bach-source-domain";status.textContent=source.status==="read"?"Página lida":"Referência listada";copy.append(status);}
-  const open=document.createElement("span");open.className="bach-source-open";open.textContent="↗";link.append(copy,open);list.append(link);
+  const open=document.createElement("span");open.className="bach-source-open";open.textContent="↗";body.append(copy,open);link.append(body);list.append(link);
  }
  toggle.addEventListener("click",()=>{const expanded=toggle.getAttribute("aria-expanded")!=="true";toggle.setAttribute("aria-expanded",String(expanded));list.hidden=!expanded;section.classList.toggle("aberto",expanded);});
  section.append(toggle,list);root.append(section);return true;
