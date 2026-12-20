@@ -7,9 +7,9 @@ import { Creativity } from "./creativity.js?v=80";
 import { Planning } from "./planning.js?v=81";
 import { Security } from "./security.js?v=80";
 import { Units } from "./units.js?v=80";
-import { Finance } from "./finance.js?v=80";
-import { Science } from "./science.js?v=80";
-import { Education } from "./education.js?v=80";
+import { Finance } from "./finance.js?v=81";
+import { Science } from "./science.js?v=81";
+import { Education } from "./education.js?v=81";
 import { Automation } from "./automation.js?v=80";
 
 let utilHandle = null;
@@ -92,8 +92,6 @@ const AJUDA_FERRAMENTAS = {
   "/calc": "🔢 Use `/calc (2+3)*4` ou pergunte direto: `quanto é 15% de 200?`",
   "/calcular": "🔢 Use `/calcular 25 * 4 + 10`",
   "/converter": "📏 Use `/converter 10 km para m` ou `quanto é 5 quilos em gramas?`",
-  "/juros": "💰 Use `/juros simples 1000 2 12` ou `/juros compostos 1000 2 12` (capital, taxa %, períodos)",
-  "/fisica": "⚙️ Use:\n• `/fisica velocidade 100 2` (distância e tempo)\n• `/fisica forca 10 2` (massa e aceleração)\n• `/fisica densidade 100 20` (massa e volume)\n• `/fisica energia-cinetica 10 5` (massa e velocidade)",
   "/golpe": "🔒 Cole a mensagem ou link suspeito depois de `/golpe` para análise.",
   "/senha": "🔐 Use `/senha 16` ou peça `gera uma senha forte`.",
   "/dado": "🎲 Use `/dado 20`, `d20` ou `joga um dado`.",

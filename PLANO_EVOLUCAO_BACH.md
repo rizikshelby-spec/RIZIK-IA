@@ -1,6 +1,6 @@
 # Plano técnico de evolução da BACH AI
 
-Atualizado em 2026-12-13. Este documento define a ordem de construção e os critérios para considerar cada etapa pronta.
+Atualizado em 2026-12-14. Este documento define a ordem de construção e os critérios para considerar cada etapa pronta. O estado verificado está consolidado em [docs/ESTADO_ATUAL_BACH.md](docs/ESTADO_ATUAL_BACH.md).
 
 ## Objetivo
 
@@ -25,12 +25,12 @@ Uma IA forte é um sistema completo. O modelo neural é o núcleo; dados, treina
 
 ## Estado verificado do repositório
 
-- Há um Transformer decoder-only pequeno, com BPE byte-level e treinamento em PyTorch.
+- O Transformer decoder-only próprio foi treinado do zero; o manifesto do checkpoint registra 957.184 parâmetros, 15 documentos (11/2/2) e exportação ONNX verificada.
 - O treinador conversacional separa conjuntos por pergunta, usa validação/teste e calcula perda apenas nos tokens de resposta.
 - O runtime ONNX Web foi preparado para WASM/CPU; Safari no iPhone não oferece WebGPU no quadro de suporte consultado.
 - KV Cache foi implementado no caminho PyTorch/ONNX e no runtime incremental; o CI de 13/12/2026 concluiu com sucesso os testes de equivalência e exportação ONNX no workflow `Validar BACH Generative Core`.
-- index.html ainda não chama LLM.generate() no fluxo principal de resposta. Portanto, o modelo próprio ainda não está confirmado como motor da conversa principal.
-- corpus_conversas/conversas.jsonl ainda não existe no repositório; o workflow de treino conversacional exige esse arquivo. Não há base para afirmar que o modelo conversacional foi treinado.
+- O fluxo principal chama BACHCognition.respond, que invoca LLM.generate apenas após verificar o status publicado, o manifesto SFT, a exportação e a aprovação humana. Hoje o status do chat está explicitamente como não publicado.
+- corpus_conversas/conversas.jsonl existe, mas sua origem é IA e o manifesto marca training_permission=false; ele está bloqueado para treino, RAG, embeddings e avaliação independente. Não há checkpoint conversacional aprovado.
 - Os módulos JavaScript de pesquisa, memória e ferramentas são camadas do sistema, não substitutos do treinamento do modelo.
 
 ## Ordem de execução e portas de qualidade
@@ -43,10 +43,10 @@ Uma IA forte é um sistema completo. O modelo neural é o núcleo; dados, treina
 - [ ] Só então marcar KV Cache como pronto.
 
 ### Fase B — Dados e inteligência linguística
-- [ ] Criar corpus próprio autorizado e documentar fonte/licença. (Bloqueio atual: ainda não há documentos reais nem conversas JSONL no repositório.)
+- [ ] Substituir o lote sintético bloqueado por conversas humanas autorizadas e documentar origem, permissão e revisão. O checkpoint-base atual já existe, mas seu corpus é pequeno.
 - [ ] Deduplicar e filtrar dados; remover informações pessoais, segredos e conteúdo sem direitos.
 - [ ] Criar holdout que nunca entra no treino.
-- [ ] Pré-treinar o modelo base com corpus de texto amplo e diverso.
+- [x] Implementar e treinar um checkpoint-base próprio pequeno. [ ] Ampliar o pré-treino somente com corpus humano autorizado, diverso e auditado.
 - [ ] Fazer ajuste supervisionado com exemplos humanos de alta qualidade.
 - [ ] Comparar checkpoints em benchmarks fixos; não escolher apenas pelo menor loss de treino.
 
@@ -58,7 +58,7 @@ Uma IA forte é um sistema completo. O modelo neural é o núcleo; dados, treina
 - [ ] Avaliar prompt injection e conteúdo não confiável retornado pela web.
 
 ### Fase D — Integração e qualidade do produto
-- [ ] Integrar LLM.generate() ao pipeline principal apenas quando houver modelo treinado, manifesto/tokenizer compatíveis e testes aprovados.
+- [x] Conectar o fluxo principal a BACHCognition.respond e manter LLM.generate sob gate de modelo conversacional aprovado. [ ] Ativar geração somente após SFT e revisão humana.
 - [ ] Manter fallback honesto quando o modelo não estiver disponível; não fingir que um módulo JavaScript é o modelo.
 - [ ] Criar painel de status: modelo carregado, fonte de resposta (modelo/pesquisa/ferramenta), latência, erro e versão.
 - [ ] Remover comandos de barra da interface e testar fluxos reais de conversa.

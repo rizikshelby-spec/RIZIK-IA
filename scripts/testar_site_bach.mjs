@@ -70,6 +70,26 @@ try{
  if(!answer)failures.push("A BACH criou uma resposta vazia.");
  if(answer.split("\n\nFontes consultadas")[0].trim().length<15)failures.push("Resposta curta ou interrompida.");
 
+ const naturalTools=await page.evaluate(async()=>{
+  const {SkillRouter}=await import(new URL("./registry.js?v=83",location.href).href);
+  const run=text=>{
+   const result=SkillRouter.handle(text,{mode:"auto",modoCriador:false});
+   if(result&&typeof result.then==="function")throw new Error("O roteador retornou uma operação assíncrona inesperada.");
+   return result?.texto||"";
+  };
+  return{
+   finance:run("Quanto rendem juros compostos de R$ 1.000 a 2% ao mês durante 12 meses?"),
+   physics:run("Calcule a velocidade de 100 km em 2 horas."),
+   quiz:run("Me faça um quiz de matemática"),
+   stop:run("Quero parar o quiz.")
+  };
+ });
+ if(!naturalTools.finance.includes("1.268,24"))failures.push("Roteador de linguagem natural não calculou juros: "+naturalTools.finance);
+ if(!naturalTools.physics.includes("50"))failures.push("Roteador de linguagem natural não calculou velocidade: "+naturalTools.physics);
+ if(!/Responda com A, B, C ou D/.test(naturalTools.quiz))failures.push("Roteador não iniciou o quiz por linguagem natural.");
+ if(!naturalTools.stop.includes("encerrado"))failures.push("Roteador não encerrou o quiz por linguagem natural.");
+
+
  await page.locator("#mic").click();
  const micStatus=(await page.locator("#statusTexto").innerText()).trim();
  if(!micStatus.includes("transcrição própria aprovada"))failures.push("O botão de áudio não explicou que a transcrição autoral ainda não está disponível.");

@@ -1,7 +1,7 @@
 /* BACH AI — orquestrador local: RAG + Transformer próprio.
  * Não usa APIs de terceiros. Só ativa geração após SFT, gate automático e revisão humana.
  */
-import { BACHKnowledge } from "./rag.js?v=8";
+import { BACHKnowledge } from "./rag.js?v=9";
 import { EvidenceSynthesis } from "./sintese_evidencias.js?v=1";
 
 function isMediaQuestion(question, mediaType="") {
@@ -50,6 +50,7 @@ function buildPrompt(question, hits, history=[], memory="", mediaContext="", evi
   "; publicado: "+(h.source.publishedAt||"não informado")+
   "; atualizado: "+(h.source.updatedAt||"não informado")+
   "; acessado: "+(h.source.accessDate||"não informado")+
+  "; escopo: "+(h.source.libraryScope||"aprovada pública")+
   "; URL: "+(h.source.url||"não informada")+"; licença: "+(h.source.licenseUrl||"URL de licença não registrada")
  ).join("\n\n"):"Nenhum trecho da biblioteca local foi recuperado.";
  const evidencePassages=Array.isArray(evidence?.passages)?evidence.passages:[];

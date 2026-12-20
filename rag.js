@@ -116,24 +116,19 @@ function searchIndex(data,query,options={}){
   const n=Number(df[term])||0,idf=Math.log(1+(N-n+0.5)/(n+0.5));
   for(const item of list){
    const length=Number(docs[item.index].doc.length)||1;
-   const score=idf*(item.tf*(k1+1))/(item.tf+k1*(1-b+b*length/avg));
-   bm25Scores.set(item.index,(bm25Scores.get(item.index)||0)+score);
+   const value=idf*(item.tf*(k1+1))/(item.tf+k1*(1-b+b*length/avg));
+   bm25Scores.set(item.index,(bm25Scores.get(item.index)||0)+value);
   }
  }
  const qVector=data.schema_version>=2?queryVector(query,data):null;
  const nVector=(data.schema_version===3||data.schema_version===4)?neuralQueryVector(query,data.embedding_model):null;
- const results=[];let maxBM25=0;
+ const candidates=[];let maxBM25=0;
  for(const value of bm25Scores.values())if(value>maxBM25)maxBM25=value;
  for(let index=0;index<docs.length;index++){
   const entry=docs[index];
   const documentTerms=new Set((entry.doc.terms||tokens(entry.doc.text)).map(normalizeTerm));
   const matchedTerms=unique.filter(term=>documentTerms.has(term));
-  const requiredMatches=unique.length>1?Math.max(2,Math.ceil(unique.length*0.5)):1;
-  // Não anexar fontes só por semelhança vetorial: exigir cobertura lexical
-  // proporcional ao tamanho da consulta e correspondência no próprio trecho.
-  if(matchedTerms.length<requiredMatches)continue;
-  const exactMatchRatio=matchedTerms.length/Math.max(1,unique.length);
-  if(exactMatchRatio<0.5)continue;
+  if(!matchedTerms.length)continue;
   let cosine=0;
   if(qVector)for(const [key,value] of qVector)cosine+=value*(Number(entry.vector[key])||0);
   let neural=0;
@@ -142,22 +137,81 @@ function searchIndex(data,query,options={}){
    for(let i=0;i<Math.min(nVector.length,entry.neural.length);i++)neural+=nVector[i]*((Number(entry.neural[i])||0)/scale);
   }
   const bm25=bm25Scores.get(index)||0;
-  if(bm25>0||cosine>0||neural>0)results.push({bm25,cosine,neural,doc:entry.doc,matchedTerms,exactMatchRatio});
+  if(bm25>0||cosine>0||neural>0)candidates.push({index,bm25,cosine,neural,doc:entry.doc,matchedTerms});
  }
- const score=x=>(data.schema_version===3||data.schema_version===4)?0.50*x.neural+0.25*x.cosine+0.25*(maxBM25?x.bm25/maxBM25:0):data.schema_version===2?0.58*x.cosine+0.42*(maxBM25?x.bm25/maxBM25:0):x.bm25;
- results.sort((a,b)=>score(b)-score(a));
- return results.slice(0,Math.max(1,Math.min(10,Number(options.limit)||5))).map(x=>({
-  score:Number(score(x).toFixed(5)),lexicalScore:Number(x.bm25.toFixed(5)),vectorScore:Number(x.cosine.toFixed(5)),neuralScore:Number(x.neural.toFixed(5)),
-  exactMatchCount:x.matchedTerms.length,exactMatchRatio:Number(x.exactMatchRatio.toFixed(4)),matchedTerms:x.matchedTerms,
+ const sourceTerms=new Map();
+ for(const candidate of candidates){
+  const key=candidate.doc.source_id||candidate.doc.path||("document-"+candidate.index);
+  let termsForSource=sourceTerms.get(key);
+  if(!termsForSource){termsForSource=new Set();sourceTerms.set(key,termsForSource);}
+  for(const term of candidate.matchedTerms)termsForSource.add(term);
+ }
+ const requiredSourceMatches=unique.length>1?Math.max(2,Math.ceil(unique.length*0.5)):1;
+ const eligible=candidates.filter(candidate=>{
+  const key=candidate.doc.source_id||candidate.doc.path||("document-"+candidate.index);
+  const matched=sourceTerms.get(key)||new Set();
+  candidate.sourceMatchCoverage=matched.size/Math.max(1,unique.length);
+  return matched.size>=requiredSourceMatches;
+ });
+ const baseScore=x=>(data.schema_version===3||data.schema_version===4)?0.50*x.neural+0.25*x.cosine+0.25*(maxBM25?x.bm25/maxBM25:0):data.schema_version===2?0.58*x.cosine+0.42*(maxBM25?x.bm25/maxBM25:0):x.bm25;
+ let maxBase=0;for(const item of eligible){const value=baseScore(item);if(value>maxBase)maxBase=value;}
+ const rankScore=x=>{
+  const lexicalOrHybrid=maxBase?baseScore(x)/maxBase:0;
+  return 0.82*lexicalOrHybrid+0.18*x.sourceMatchCoverage;
+ };
+ eligible.sort((a,b)=>rankScore(b)-rankScore(a));
+ return eligible.slice(0,Math.max(1,Math.min(10,Number(options.limit)||5))).map(x=>({
+  score:Number(rankScore(x).toFixed(5)),lexicalScore:Number(x.bm25.toFixed(5)),vectorScore:Number(x.cosine.toFixed(5)),neuralScore:Number(x.neural.toFixed(5)),
+  exactMatchCount:x.matchedTerms.length,exactMatchRatio:Number((x.matchedTerms.length/Math.max(1,unique.length)).toFixed(4)),
+  sourceMatchCoverage:Number(x.sourceMatchCoverage.toFixed(4)),matchedTerms:x.matchedTerms,
   text:x.doc.text,source:{
    id:x.doc.source_id,title:x.doc.source_title,author:x.doc.source_author,license:x.doc.source_license,
    url:x.doc.source_url||"",licenseUrl:x.doc.source_license_url||"",path:x.doc.path,chunk:x.doc.chunk,
    section:x.doc.section||"",project:x.doc.project||"",status:x.doc.status||"",
    tags:Array.isArray(x.doc.tags)?x.doc.tags:[],publishedAt:x.doc.published_at||"",
-   updatedAt:x.doc.updated_at||"",accessDate:x.doc.access_date||""
+   updatedAt:x.doc.updated_at||"",accessDate:x.doc.access_date||"",
+   libraryScope:x.doc.library_scope||"approved-public"
   }
  }));
 }
-async function search(query,options={}){const data=await load(options);return searchIndex(data,query,options);}
-function clearCache(){indexPromise=null;}
-export const BACHKnowledge={load,search,searchIndex,clearCache,vectorFeatures,queryVector,neuralQueryVector,normalizeTerm};
+let privateLibraryPromise=null;
+async function loadPrivateLibrary(options={}){
+ const baseUrl=options.privateIndexUrl||"./rag/biblioteca-propria.json?v=1";
+ const url=new URL(baseUrl,document.baseURI);
+ if(!privateLibraryPromise||options.reload)privateLibraryPromise=fetch(url,{cache:options.reload?"no-store":"default"}).then(async response=>{
+  if(!response.ok){
+   if(response.status===404&&!options.privateIndexUrl)return null;
+   throw new Error("Biblioteca local BACH não encontrada: "+response.status);
+  }
+  const data=await response.json();
+  const valid=data?.schema_version===1&&data.algorithm==="bm25-local-v1"&&Array.isArray(data.documents)&&
+   data.documents.every(doc=>doc&&typeof doc.text==="string"&&Array.isArray(doc.terms)&&Number.isFinite(Number(doc.length)));
+  if(!valid)throw new Error("Formato da biblioteca local BACH incompatível.");
+  return data;
+ }).catch(error=>{privateLibraryPromise=null;if(!options.privateIndexUrl)return null;throw error;});
+ return privateLibraryPromise;
+}
+function mergeSearchResults(primary=[],personal=[],options={}){
+ const limit=Math.max(1,Math.min(10,Number(options.limit)||5));
+ const all=[...(Array.isArray(primary)?primary:[]),...(Array.isArray(personal)?personal:[])],ranked=new Map();
+ for(const hit of all){
+  const scope=hit?.source?.libraryScope||"approved-public";
+  const score=Math.max(0,Number(hit.score)||0),exact=Number(hit.exactMatchRatio)||0,coverage=Number(hit.sourceMatchCoverage)||exact;
+  const rankScore=score*0.94+exact*0.03+coverage*0.03+(scope==="private-local"?0.01:0);
+  const key=[hit?.source?.id||"",hit?.source?.path||"",hit?.source?.chunk??""].join(":");
+  const previous=ranked.get(key);
+  if(!previous||rankScore>previous.rankScore)ranked.set(key,{hit,rankScore});
+ }
+ return [...ranked.values()].sort((a,b)=>b.rankScore-a.rankScore).slice(0,limit).map(({hit,rankScore})=>({
+  ...hit,score:Number(rankScore.toFixed(5)),combinedRankScore:Number(rankScore.toFixed(5))
+ }));
+}
+async function search(query,options={}){
+ const [mainResult,privateResult]=await Promise.allSettled([load(options),loadPrivateLibrary(options)]);
+ if(mainResult.status==="rejected"&&privateResult.status==="rejected")throw mainResult.reason;
+ const main=mainResult.status==="fulfilled"&&mainResult.value?searchIndex(mainResult.value,query,{...options,limit:10}):[];
+ const personal=privateResult.status==="fulfilled"&&privateResult.value?searchIndex(privateResult.value,query,{...options,limit:10}):[];
+ return mergeSearchResults(main,personal,options);
+}
+function clearCache(){indexPromise=null;privateLibraryPromise=null;}
+export const BACHKnowledge={load,loadPrivateLibrary,search,searchIndex,mergeSearchResults,clearCache,vectorFeatures,queryVector,neuralQueryVector,normalizeTerm};

@@ -62,3 +62,8 @@ O catálogo é uma lista de candidatas, não uma declaração jurídica de que t
 - SciELO: https://www.scielo.org/pt-br/sobre-o-scielo/declaracao-de-acesso-aberto/
 - eduCAPES: https://educapes.capes.gov.br/redirect?action=faq
 - Dados abertos do Governo Federal: https://www.gov.br/acessoainformacao/pt-br/lai-para-sic/transparencia-ativa/copy_of_guia-de-transparencia-ativa/textos-complementares/formato-aberto
+
+
+## Avaliação independente da recuperação
+
+`avaliacao-rag.json` guarda consultas e a fonte esperada. Acrescente apenas consultas escritas a partir de tarefas reais e revisadas por uma pessoa; não use respostas geradas por outro modelo como avaliação independente. Separe consultas de avaliação dos dados de treino e registre o tópico e o tipo de consulta quando disponível. O relatório mede recuperação e ranking da fonte, não correção factual, qualidade da resposta ou validade das citações.

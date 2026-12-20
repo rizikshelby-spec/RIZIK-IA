@@ -35,6 +35,10 @@ jobs:
           node scripts/testar_programacao_criatividade.mjs
           node scripts/testar_rede_neural.mjs
           node scripts/testar_pesquisa.mjs
+          node scripts/testar_rag_vetorial.mjs
+          node scripts/testar_biblioteca_local.mjs
+          node scripts/testar_ferramentas_naturais.mjs
+          node scripts/avaliar_rag.mjs rag/index.json.gz corpus/avaliacao-rag.json
           node scripts/testar_sintese_evidencias.mjs
           node scripts/testar_cognicao.mjs
           node scripts/testar_raciocinio_deterministico.mjs

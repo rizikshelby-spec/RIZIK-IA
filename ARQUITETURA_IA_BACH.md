@@ -1,27 +1,27 @@
 # Arquitetura de evolução da BACH AI
 Versão do plano: 1.1 — 14/12/2026
 
-> Política atual: nenhum peso de modelo de terceiros nem API de inferência. A geração própria só entra no chat após gate e revisão humana; imagem e áudio hoje fornecem medições básicas, sem compreensão semântica. O executor ONNX Web carregado da CDN é uma biblioteca de software, não um modelo; portanto, a aplicação ainda depende dessa biblioteca para inferência.
+> Estado canônico conferido em 14/12/2026: consulte [ESTADO_ATUAL_BACH.md](docs/ESTADO_ATUAL_BACH.md). A BACH tem um Transformer decoder-only próprio com checkpoint-base treinado do zero e ONNX validado. O modelo conversacional continua bloqueado porque ainda não há SFT aprovado por revisão humana. Não há inferência por API nem pesos de modelos externos.
 
 ## Princípio
-A BACH continua sendo o produto e a identidade principal. Não declarar que a MLP atual é um LLM/Transformer. O motor presente no repositório é uma MLP de classificação de intenções (384 entradas, 64 unidades ocultas, 12 classes), com vetor de características compartilhado entre navegador e treinador, complementada por regras, módulos, memória e pesquisa.
+A BACH continua sendo o produto e a identidade principal. O núcleo generativo próprio é um Transformer decoder-only com tokenizer Byte-Level BPE. O checkpoint-base existe, mas não é um modelo conversacional aprovado; geração no chat permanece condicionada ao gate de SFT e à revisão humana. Classificadores e regras locais são ferramentas auxiliares, não o LLM.
 
 ## As 12 camadas e o estado real
 
 | Camada | Objetivo | Implementação/limite atual |
 |---|---|---|
-| 1. Dados e curadoria | Dados diversos, limpos, deduplicados, autorizados e avaliados; origem e condições de uso registradas | Dataset pequeno de intenções. Novo módulo permite exemplos locais revisáveis; ainda não há corpus de pré-treino em escala. |
-| 2. Arquitetura | Tokenização, embeddings, Transformer/atenção, parâmetros | MLP hash de palavras/bigramas/trigramas com encoder compartilhado em neural_core.mjs; não é Transformer nem tokenizer subword. Transformer é fase separada, com benchmark e hardware. |
-| 3. Pré-treinamento | Prever próximo token em grandes corpora | Não implementado. Requer corpus autorizado, tokenizer, modelo autoregressivo, GPUs e avaliação. |
-| 4. SFT | Aprender formato de conversa com pares instrução/resposta | Não implementado no modelo. Começar com demonstrações curadas e divisão treino/validação/teste. |
+| 1. Dados e curadoria | Dados diversos, limpos, deduplicados, autorizados e avaliados; origem e condições de uso registradas | O checkpoint-base registra 15 documentos (11 treino, 2 validação, 2 teste); esse volume é pequeno. O corpus conversacional existente foi gerado por IA e permanece bloqueado para uso. |
+| 2. Arquitetura | Tokenização, embeddings, Transformer/atenção, parâmetros | Transformer decoder-only próprio, Byte-Level BPE, 957.184 parâmetros; checkpoint ONNX e equivalência de exportação verificados. |
+| 3. Pré-treinamento | Prever próximo token em grandes corpora | Pipeline implementado e checkpoint-base treinado do zero; ampliar a cobertura depende de um corpus maior, humano e autorizado. |
+| 4. SFT | Aprender formato de conversa com pares instrução/resposta | Treinador multi-turno implementado; nenhum checkpoint conversacional aprovado. O corpus atual é sintético, sem permissão, e está bloqueado. |
 | 5. Preferências/RLHF | Comparar respostas e otimizar preferências | Não implementado. Primeiro coletar preferências explícitas; feedback binário não é RLHF. |
 | 6. Segurança | Proteger dados, prompt injection, saída e red-team | Camadas existentes são parciais; ampliar com testes adversariais e permissões mínimas. |
 | 7. Raciocínio | Decompor tarefas e checar resultados | Módulos heurísticos locais; exibir resumo de atividade, não cadeia privada de raciocínio. |
 | 8. Memória/contexto | Contexto de sessão e memória persistente controlada | sessionStorage/localStorage; limites, expiração, exportação e privacidade precisam de testes. |
 | 9. Ferramentas | Pesquisa, arquivos e execução isolada | Módulos locais; APIs de inferência de terceiros são proibidas. Exigir validação, confirmação e logs sem segredos. |
-| 10. RAG | Recuperar trechos, responder com fontes e abster-se quando fraco | Pesquisa multi-motores existe; evoluir para chunks, metadados, relevância e citações rastreáveis. |
+| 10. RAG | Recuperar trechos, responder com fontes e abster-se quando fraco | Índice híbrido local com BM25, vetores lexicais e Skip-Gram próprio; a avaliação atual contém 7 consultas e mede recuperação da fonte, não veracidade da resposta. |
 | 11. Produção | Hosting, cache, latência e escala | GitHub Pages + Actions; não serve um LLM grande nem milhões de sessões. |
-| 12. Avaliação contínua | Regressão, recuperação, qualidade, segurança e código | Validador estático existe; acrescentar unidade e benchmarks. Acurácia de treino não mede generalização. |
+| 12. Avaliação contínua | Regressão, recuperação, qualidade, segurança e código | CI cobre módulos, ferramentas naturais e recuperação; continuam necessárias avaliações factuais, de citações, abstenção e desempenho em aparelho real. |
 
 ## Plano de execução
 ### Fase A — Confiabilidade
@@ -42,7 +42,7 @@ A BACH continua sendo o produto e a identidade principal. Não declarar que a ML
 - Registrar comparações A/B; DPO/RLHF só com modelo e infraestrutura compatíveis.
 
 ### Fase D — Modelo generativo próprio
-- Definir tokenizer subword, Transformer decoder-only, embeddings posicionais, atenção causal e geração autoregressiva.
+- O Transformer decoder-only, Byte-Level BPE, atenção causal e geração autoregressiva já estão implementados; a próxima etapa é melhorar os dados e validar o SFT próprio.
 - Começar pequeno, medir perplexidade, custo, latência, qualidade e memória antes de escalar.
 - Não prometer trilhões de tokens ou escala industrial sem infraestrutura.
 
