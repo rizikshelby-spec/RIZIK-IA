@@ -152,6 +152,12 @@ function validateEvidenceCitations(answer,evidence) {
  * Não sintetiza fatos: mostra somente trechos que passaram por critérios
  * de correspondência/cobertura ou pelo limiar neural do próprio índice.
  */
+function shouldLoadMemory(question,availableEvidence=0){
+ if(!availableEvidence)return true;
+ const query=String(question||"").normalize("NFD").replace(/\\p{M}/gu,"").toLowerCase();
+ return /\\b(memoria|lembr|record|recorda|esquec|onde paramos|continuar|retomar|proximo passo|decidimos|combinamos|nosso|nossa|meu|minha|sobre mim|quem sou|projeto|bach)\\b/.test(query);
+}
+
 async function retrieve(question,options={}) {
  const query=String(question||"").trim();
  if(!query)return null;
@@ -181,7 +187,12 @@ async function retrieve(question,options={}) {
   if(score<minimumScore)return false;
   return semantic?neural>=minimumNeuralScore:exact>=minimumExactRatio&&coverage>=minimumSourceCoverage;
  }).slice(0,Math.max(1,Math.min(3,Number(options.limit)||2)));
- const memory=String(options.memory||"").trim().slice(0,1600);
+ let memory="";
+ if(shouldLoadMemory(query,verifiedHits.length)){
+  try{
+   memory=String(options.memory||(typeof options.getMemoryContext==="function"?options.getMemoryContext():"")||"").trim().slice(0,1600);
+  }catch(error){console.warn("BACHMemory context",error);}
+ }
  const hasRelevantMemory=/Perfil lembrado localmente|Conhecimento estável relevante|Episódios anteriores relevantes|Continuidade recente da conversa/i.test(memory);
  if(!verifiedHits.length&&!hasRelevantMemory)return null;
  const composed=BACHResponseComposer.compose(query,{
@@ -236,9 +247,9 @@ async function respond(question, options={}) {
  }
  // Só constrói o contexto episódico depois de o modelo passar pelo gate.
  // Sem modelo aprovado, a rota segue para recuperação local sem pagar este custo.
- const memory=typeof options.getMemoryContext==="function"
-  ?String(options.getMemoryContext()||"")
-  :String(options.memory||"");
+ const memory=shouldLoadMemory(question,hits)
+  ?String(typeof options.getMemoryContext==="function"?options.getMemoryContext()||"":options.memory||"")
+  :"";
  const prompt=buildPrompt(question,hits,options.history||[],memory,options.mediaContext||"",options.evidence||null,options.toolContext||null);
  const generated=await llm.generate(prompt,{maxNewTokens:options.maxNewTokens||128,temperature:options.temperature??0.65});
  const answer=String(generated||"").trim();
