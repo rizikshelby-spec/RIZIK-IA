@@ -143,7 +143,7 @@ assert.match(String(Conversa.responder("Qual a sua opinião sobre redes sociais?
 
 assert.equal(await BuscadorMidiaGithub.handle(""),null,
  "buscador de mídia deve rejeitar entrada vazia sem iniciar busca");
-assert.equal(BuscadorMidiaGithub.tratarPedidoGitHub("texto sem comando","texto sem comando"),null,
+assert.equal(await BuscadorMidiaGithub.tratarPedidoGitHub("texto sem comando","texto sem comando"),null,
  "busca GitHub deve ignorar texto sem intenção explícita");
 
 console.log(JSON.stringify({
