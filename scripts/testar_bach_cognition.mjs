@@ -52,6 +52,10 @@ assert.equal(BACHCognition.isMediaQuestion("Qual é a capital da França?", "aud
 assert.equal(BACHCognition.isMediaQuestion("Descreva essa imagem", "imagem"),true,"perguntas referenciais devem recuperar a evidência visual");
 assert.equal(BACHCognition.isMediaQuestion("Quais objetos aparecem na foto?", "imagem"),true,"perguntas sobre objetos devem recuperar a detecção visual");
 assert.equal(BACHCognition.isMediaQuestion("Qual é a capital da França?", "imagem"),false,"perguntas independentes não devem ser desviadas para a imagem");
+assert.equal(BACHCognition.isMediaQuestion("Imagine que você encontrou um objeto desconhecido e formule três hipóteses.", "arquivo"),false,"um arquivo de texto anterior não pode capturar uma pergunta abstrata sobre objetos");
+assert.equal(BACHCognition.isMediaQuestion("Como identificaria o objeto problemático usando observações e testes?", "arquivo"),false,"palavras visuais isoladas não devem desviar perguntas para a leitura de um arquivo de texto");
+assert.equal(BACHCognition.isMediaQuestion("Explique o conteúdo deste arquivo.", "arquivo"),false,"arquivos de texto não são evidência visual e devem seguir o fluxo de documentos");
+assert.equal(BACHCognition.isMediaQuestion("O que tem aqui?", "imagem"),true,"referências demonstrativas continuam válidas quando existe imagem atual");
 assert.equal(BACHCognition.isMediaQuestion("x".repeat(501), "audio"),false,"perguntas excessivamente longas não devem entrar no roteador de mídia");
 
 assert.equal(BACHCognition.isInstructionTunedManifest({

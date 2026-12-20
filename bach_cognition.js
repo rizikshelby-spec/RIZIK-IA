@@ -11,9 +11,11 @@ function isMediaQuestion(question, mediaType="") {
  const reference=/\b(aqui|isso|essa|esse|dessa|desse|nele|nela|arquivo|audio|imagem|foto|gravacao|transcricao|video|print|conteudo|material|anexo)\b/.test(text);
  const visual=/\b(descrev|analise|analisa|leia|ler|identific|objeto|objetos|aparece|mostra|imagem|foto|print|cor|cores|quem aparece|o que tem)\b/.test(text);
  const kind=String(mediaType||"").toLowerCase();
- if(kind==="audio")return false;
+ // Somente imagens e vídeos possuem evidência visual. Um arquivo de texto
+ // recente não pode transformar palavras abstratas como "objeto" ou "mostra"
+ // em pedido de análise de mídia, nem desviar uma pergunta independente.
  if(kind==="imagem"||kind==="image"||kind==="video")return reference||visual;
- return reference||visual;
+ return false;
 }
 
 function isInstructionTunedManifest(manifest) {
