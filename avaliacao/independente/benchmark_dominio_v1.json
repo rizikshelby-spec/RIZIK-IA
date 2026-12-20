@@ -1386,7 +1386,7 @@
       "domain": "matematica",
       "skill": "tangente_45",
       "difficulty": "intermediario",
-      "prompt": "Calcule tan(45°).",
+      "prompt": "Calcule o valor exato de tan(45°) e explique a razão trigonométrica.",
       "expected": {
         "answer": "1",
         "steps": [
@@ -1411,7 +1411,7 @@
       "domain": "matematica",
       "skill": "derivada_potencia",
       "difficulty": "intermediario",
-      "prompt": "Derive f(x)=x⁴.",
+      "prompt": "Determine a derivada da função potência f(x)=x⁴.",
       "expected": {
         "answer": "f'(x)=4x³",
         "steps": [
@@ -1713,7 +1713,7 @@
       "domain": "matematica",
       "skill": "inequacao",
       "difficulty": "intermediario",
-      "prompt": "Resolva 3x-2>7.",
+      "prompt": "Resolva a inequação linear 3x-2>7 e apresente a solução.",
       "expected": {
         "answer": "x>3",
         "steps": [
@@ -1738,7 +1738,7 @@
       "domain": "matematica",
       "skill": "equacao_modulo",
       "difficulty": "intermediario",
-      "prompt": "Resolva |x-4|=3.",
+      "prompt": "Resolva a equação de módulo |x-4|=3 nos números reais.",
       "expected": {
         "answer": "x=1 ou x=7",
         "steps": [
