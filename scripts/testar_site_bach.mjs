@@ -220,9 +220,14 @@ try{
 
  // A mesma resposta curta de teste precisa funcionar no navegador, não só em teste unitário.
  const greetingWithTask="Olá! Este é um teste automático da conversa. Responda com uma frase curta.";
+ // Garante o modo automático e espera uma resposta nova antes de iniciar o próximo turno.
+ await page.evaluate(()=>document.querySelector('#modos [data-modo="auto"]')?.click());
+ const taskBotCount=await page.locator("#chat .msg.bot:not(.pensando)").count();
  await page.locator("#entrada").fill(greetingWithTask);await page.locator("#enviar").click();
+ await page.locator("#chat .msg.user").filter({hasText:greetingWithTask}).waitFor({state:"visible",timeout:15000});
+ await page.waitForFunction(previous=>document.querySelectorAll("#chat .msg.bot:not(.pensando)").length>previous,
+  taskBotCount,{timeout:45000});
  const taskAnswerLocator=page.locator("#chat .msg.bot:not(.pensando)").last();
- await taskAnswerLocator.waitFor({state:"visible",timeout:45000});
  const taskAnswer=await stableText(taskAnswerLocator);
  if(!/estou aqui e funcionando/i.test(taskAnswer))
   failures.push("Saudação com pedido curto de teste recebeu resposta inadequada: "+taskAnswer);

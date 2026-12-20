@@ -23,7 +23,7 @@ assert.match(source,/const planoAutoPesquisa = planoCognitivoInicial/,
 assert.match(source,/cognitivePlan: planoCognitivoInicial/,
   "o cérebro próprio deve receber o plano operacional");
 
-const loaderMatch=source.match(/const \[\s*(mBrain[\s\S]*?)\]\s*=\s*await Promise\.all\(\[\s*([\s\S]*?)\n\]\);/);
+const loaderMatch=source.match(/const \[([\s\S]*?)\] = await Promise\.all\(\[([\s\S]*?)\n\]\);/);
 assert.ok(loaderMatch,"a lista de módulos deve ter uma estrutura de carregamento verificável");
 const loaderBindings=loaderMatch[1].split(",").map(x=>x.trim()).filter(Boolean);
 const loaderModules=[...loaderMatch[2].matchAll(/loadMod\("([^"]+)"/g)].map(x=>x[1]);
