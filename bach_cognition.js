@@ -46,20 +46,21 @@ function classifyLongInput(value, options={}) {
  if(raw.length<=600)return {route:"short",archive:false,reason:"within-chat-limit"};
 
  const firstLine=normalized.split(/\r?\n/,1)[0].trim();
- const hasBody=raw.slice(raw.indexOf("\n")>=0?raw.indexOf("\n")+1:raw.length).trim().length>120;
+ const firstBreak=raw.indexOf("\n");
+ const hasBody=firstBreak>=0&&raw.slice(firstBreak+1).trim().length>120;
  const summaryCommand=/^(?:me\s+)?(?:resum\w*|explic\w*|revis\w*)(?:\s+(?:esse|este|o|essa|esta))?(?:\s+(?:texto|codigo|arquivo|conteudo))?\s*:?$/i;
  if(hasBody&&summaryCommand.test(firstLine))
   return {route:"summary",archive:true,reason:"explicit-summary-command"};
 
- const actions="(?:explique|explica|explicar|analise|analisa|analisar|resuma|resume|resumir|revise|revisa|revisar|corrija|corrige|corrigir|responda|responde|responder|compare|comparar|avalie|avalia|avaliar|investigue|investiga|investigar|pesquise|pesquisa|pesquisar|busque|buscar|procure|procurar|identifique|identificar|liste|listar|crie|criar|escreva|escrever|gere|gerar|calcule|calcular|resolva|resolver|mostre|mostrar|interprete|interpretar|descreva|descrever|organize|organizar|demonstre|demonstrar|justifique|justificar|sintetize|sintetizar|defina|definir|apresente|apresentar|ensine|ensinar|determine|determinar|avalie|avaliar)";
+ const action=/(?:explique|explica|explicar|analise|analisa|analisar|resuma|resume|resumir|revise|revisa|revisar|corrija|corrige|corrigir|responda|responde|responder|compare|comparar|avalie|avalia|avaliar|investigue|investiga|investigar|pesquise|pesquisa|pesquisar|busque|buscar|procure|procurar|identifique|identificar|liste|listar|crie|criar|escreva|escrever|gere|gerar|calcule|calcular|resolva|resolver|mostre|mostrar|interprete|interpretar|descreva|descrever|organize|organizar|demonstre|demonstrar|justifique|justificar|sintetize|sintetizar|defina|definir|apresente|apresentar|ensine|ensinar|determine|determinar)\b/;
  const opening=normalized.slice(0,420);
  const closing=normalized.slice(-420);
- const directRequest=new RegExp("^(?:por favor[,:!]?\\\\s*)?(?:(?:agora|entao)\\\\s+)?(?:(?:voce|vc)\\\\s+)?(?:(?:me)\\\\s+)?"+actions+"\\\\b");
- const requestFrame=new RegExp("\\\\b(?:quero que|preciso que|gostaria que|poderia|pode|consegue|me ajude a|ajude-me a|quero saber|preciso saber)\\\\s+(?:(?:voce|vc)\\\\s+)?(?:(?:me)\\\\s+)?"+actions+"\\\\b");
- const closingRequest=new RegExp("(?:^|[.!?\\\\n]\\\\s*)(?:(?:agora|entao|por favor)\\\\s+)*(?:(?:voce|vc)\\\\s+)?(?:(?:me)\\\\s+)?"+actions+"\\\\b[\\\\s\\\\S]{0,220}$");
- const questionAtEnd=/(?:^|[.!?\n]\s*)(?:o que|qual|quais|quem|quando|onde|como|por que|por quê|oq|qual sua opiniao|o que voce acha)\b[^?]{0,260}\?\s*$/i;
+ const directRequest=/^(?:por favor[,:! ]*)?(?:(?:agora|entao)\s+)?(?:(?:voce|vc)\s+)?(?:(?:me)\s+)?(?:explique|explica|explicar|analise|analisa|analisar|resuma|resume|resumir|revise|revisa|revisar|corrija|corrige|corrigir|responda|responde|responder|compare|comparar|avalie|avalia|avaliar|investigue|investiga|investigar|pesquise|pesquisa|pesquisar|busque|buscar|procure|procurar|identifique|identificar|liste|listar|crie|criar|escreva|escrever|gere|gerar|calcule|calcular|resolva|resolver|mostre|mostrar|interprete|interpretar|descreva|descrever|organize|organizar|demonstre|demonstrar|justifique|justificar|sintetize|sintetizar|defina|definir|apresente|apresentar|ensine|ensinar|determine|determinar)\b/;
+ const requestFrame=/\b(?:quero que|preciso que|gostaria que|poderia|pode|consegue|me ajude a|ajude-me a|quero saber|preciso saber)\s+(?:(?:voce|vc)\s+)?(?:(?:me)\s+)?(?:explique|explica|explicar|analise|analisa|analisar|resuma|resume|resumir|revise|revisa|revisar|corrija|corrige|corrigir|responda|responde|responder|compare|comparar|avalie|avalia|avaliar|investigue|investiga|investigar|pesquise|pesquisa|pesquisar|busque|buscar|procure|procurar|identifique|identificar|liste|listar|crie|criar|escreva|escrever|gere|gerar|calcule|calcular|resolva|resolver|mostre|mostrar|interprete|interpretar|descreva|descrever|organize|organizar|demonstre|demonstrar|justifique|justificar|sintetize|sintetizar|defina|definir|apresente|apresentar|ensine|ensinar|determine|determinar)\b/;
+ const closingRequest=/\b(?:explique|explica|explicar|analise|analisa|analisar|resuma|resume|resumir|revise|revisa|revisar|corrija|corrige|corrigir|responda|responde|responder|compare|comparar|avalie|avalia|avaliar|investigue|investiga|investigar|pesquise|pesquisa|pesquisar|busque|buscar|procure|procurar|identifique|identificar|liste|listar|crie|criar|escreva|escrever|gere|gerar|calcule|calcular|resolva|resolver|mostre|mostrar|interprete|interpretar|descreva|descrever|organize|organizar|demonstre|demonstrar|justifique|justificar|sintetize|sintetizar|defina|definir|apresente|apresentar|ensine|ensinar|determine|determinar)\b[\s\S]{0,220}$/;
+ const questionAtEnd=/(?:^|[.!?\n]\s*)(?:o que|qual|quais|quem|quando|onde|como|por que|oq|qual sua opiniao|o que voce acha)\b[^?]{0,260}\?\s*$/i;
  const hasExplicitRequest=directRequest.test(opening)||requestFrame.test(opening)||
-  closingRequest.test(closing)||questionAtEnd.test(closing);
+  closingRequest.test(closing)||questionAtEnd.test(closing)||action.test(opening)&&/\b(?:por favor|quero que|preciso que|pode|poderia|consegue|me diga|me fale)\b/.test(opening);
 
  if(hasExplicitRequest)
   return {route:"request",archive:false,reason:"explicit-user-request"};
