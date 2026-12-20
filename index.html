@@ -3046,7 +3046,7 @@ async function rotear(texto) {
   try {
     const evidenciaLocal = await BACHCognition.retrieve(texto, {
       indexUrl: "./rag/index.json.gz?v=3",
-      getMemoryContext: () => BACHMemory.buildContext(texto, RizikBrain, {history}),
+      memory: BACHMemory.buildContext(texto, RizikBrain, {history}),
       limit: 3
     });
     if (evidenciaLocal?.text) {
