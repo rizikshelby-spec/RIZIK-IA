@@ -229,7 +229,7 @@ function memoryEntries(memory,question,prevalidated=false){
   .filter(line=>line.length>=24&&line.length<=420)
   .filter(line=>!containsCredential(line)&&!looksLikeInstruction(line))
   .filter(line=>!/^\*{0,2}(?:perfil lembrado|conhecimento estável|episódios anteriores|continuidade recente)/i.test(line))
-  .filter(line=>/\[(?:decision|fact|preference|goal|episode|note)|decidimos|ficou registrado|prefer[eê]ncia|projeto|próximo passo|preservar|manter/i.test(line))
+  .filter(line=>/\[(?:decision|fact|preference|goal|episode|note)|decidimos|ficou registrado|prefer[eê]ncia|projeto|próximo passo|preservar|manter|prazo|data combinada|dia\s+\d{1,2}\b/i.test(line))
   // Contexto marcado como relevante pelo BACHMemory já passou por busca semântica
   // e limiar de score. Para texto fornecido diretamente, exigimos sobreposição lexical.
   .filter(line=>prevalidated||terms(line).some(term=>wanted.has(term)))
