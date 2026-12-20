@@ -1430,7 +1430,12 @@ function renderBoasVindas() {
   const head = mk("div", "prompt-bubble-head");
   head.append(mk("b", "", "Ideias para começar"), mk("span", "", "Toque em uma pergunta"));
   const grid = mk("div", "home-prompt-list");
-  for (const item of (FusaoEstilo.SUGESTOES_INICIAIS || []).slice(0, 6)) {
+  const sugestoesPesquisa = [
+    {icon:"🔎",titulo:"Pesquisar a fundo",prompt:"Pesquise profundamente: como funciona a inteligência artificial e quais são seus limites?"},
+    {icon:"📚",titulo:"Aprender algo novo",prompt:"Explique de forma simples como funciona a energia solar e onde ela é mais usada."}
+  ];
+  const sugestoesInicio = [...(FusaoEstilo.SUGESTOES_INICIAIS || []), ...sugestoesPesquisa].slice(0, 6);
+  for (const item of sugestoesInicio) {
     const card = mk("button", "prompt-chip");
     card.type = "button";
     card.append(mk("span", "prompt-chip-icon", item.icon || "✦"),
@@ -1711,6 +1716,7 @@ function rotularAtividade(t) {
   const raw=String(t||"Trabalhando...").replace(/\s+/g," ").trim();
   let match;
   if(/analisando sua mensagem|entendendo sua mensagem/i.test(raw))return "Entendendo seu pedido";
+  if(/pesquisando a fundo|pesquisa profunda/i.test(raw))return "Pesquisa profunda: reunindo e verificando fontes";
   if(/comparando na wikip[eé]dia|consultando wikip[eé]dia|wikidata/i.test(raw))return "Consultando referências";
   if(/separei o assunto em (\d+) consultas/i.test(raw)){match=raw.match(/(\d+) consultas/i);return "Planejando "+match[1]+" buscas para cobrir o assunto";}
   if(/preparando uma consulta/i.test(raw))return "Preparando as buscas";
@@ -2940,6 +2946,7 @@ async function rotear(texto) {
     NLUNeural.registrarSucessoAposFalha(texto, "pesquisa");
     return pesquisaProfunda(planoAutoPesquisa.query, true, false, {
       pesquisaExplicita: planoAutoPesquisa.explicit,
+      deepResearch: extrairProfundo(texto) !== null,
       querLinks: planoAutoPesquisa.explicit,
       researchPlan: planoAutoPesquisa
     });
