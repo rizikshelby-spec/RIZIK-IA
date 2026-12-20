@@ -122,13 +122,25 @@ async function main(){
    const game=Mente.responder("vamos jogar velha",{});
    assert.ok(game?.texto&&/velha|posição|posicao|\d/.test(game.texto));
   }],
-  ["entretenimento","Consulta de séries com fonte simulada",async()=>{
+  ["entretenimento","Consulta de séries, sanitização e limite de resultados",async()=>{
    const oldFetch=globalThis.fetch;
-   globalThis.fetch=async()=>({ok:true,json:async()=>[{show:{name:"BACH Test Series",premiered:"2020-01-01",summary:"<p>Resumo de teste.</p>",url:"https://www.tvmaze.com/shows/1/test"}}]});
+   const entries=Array.from({length:7},(_,i)=>({show:{
+    name:"BACH Test Series "+i,premiered:"2020-01-01",
+    summary:i===0?"<p>Resumo <strong>seguro</strong> de teste.</p>":"<p>Resumo de teste "+i+".</p>",
+    url:i===0?"javascript:alert(1)":"https://www.tvmaze.com/shows/"+i+"/test"
+   }}));
    try{
+    globalThis.fetch=async()=>({ok:true,json:async()=>entries});
     const shows=await BuscadorMidiaGithub.buscarSerieTVmaze("BACH Test");
-    assert.equal(shows[0]?.titulo,"BACH Test Series");
-    assert.match(shows[0]?.resumo||"",/Resumo de teste/);
+    assert.equal(shows.length,5,"TVmaze deve limitar a cinco resultados");
+    assert.equal(shows[0]?.titulo,"BACH Test Series 0");
+    assert.match(shows[0]?.resumo||"",/Resumo seguro de teste/);
+    assert.doesNotMatch(shows[0]?.resumo||"",/<[^>]*>/,"HTML da sinopse deve ser removido");
+    assert.equal(shows[0]?.url,null,"URL não HTTP(S) deve ser rejeitada");
+    assert.equal(shows[1]?.url,"https://www.tvmaze.com/shows/1/test");
+    globalThis.fetch=async()=>({ok:false,status:503,json:async()=>[]});
+    assert.deepEqual(await BuscadorMidiaGithub.buscarSerieTVmaze("indisponível"),[],
+     "falha de fonte deve resultar em lista vazia sem inventar resultados");
    }finally{globalThis.fetch=oldFetch;}
   }],
   ["musica","Fallback legal de música",async()=>{
