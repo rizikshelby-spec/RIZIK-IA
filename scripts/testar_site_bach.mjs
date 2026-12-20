@@ -294,7 +294,7 @@ try{
  const movieSources=await movieAnswerLocator.locator(".bach-sources .bach-source-card").count();
  if(!/Prometheus/i.test(movieAnswer)||!/Sinopse e contexto/i.test(movieAnswer)||!/Vale a pena/i.test(movieAnswer))
   failures.push("A resposta de filme não trouxe ficha, sinopse e resposta cuidadosa à pergunta de opinião: "+movieAnswer);
- if(/A fonte registra:|Um começo,meio e fim horríveis|\\[E\\d+\\]/i.test(movieAnswer))
+ if(/A fonte registra:|Um começo,meio e fim horríveis|\[E\d+\]/i.test(movieAnswer))
   failures.push("A pergunta sobre filme caiu na síntese genérica de avaliações isoladas: "+movieAnswer);
  if(!movieImage?.loaded||!movieImage.src.includes("upload.wikimedia.org"))
   failures.push("O pôster não foi renderizado como imagem na mensagem do filme: "+JSON.stringify(movieImage));
