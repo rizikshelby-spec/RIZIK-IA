@@ -1,7 +1,7 @@
 /* BACH AI — orquestrador local: RAG + Transformer próprio.
  * Não usa APIs de terceiros. Só ativa geração após SFT, gate automático e revisão humana.
  */
-import { BACHKnowledge } from "./rag.js?v=10";
+import { BACHKnowledge } from "./rag.js?v=11";
 import { EvidenceSynthesis } from "./sintese_evidencias.js?v=1";
 
 function isMediaQuestion(question, mediaType="") {
@@ -169,25 +169,46 @@ function buildPrompt(question, hits, history=[], memory="", mediaContext="", evi
  ].filter(Boolean).join("\n\n");
 }
 let approvedModelPromise = null;
+let publishedStatusPromise = null;
+
+async function loadPublishedStatus(options={}) {
+ if(typeof window==="undefined"||typeof fetch!=="function")return null;
+ if(!publishedStatusPromise){
+  const base=options.modelBaseUrl||"./artifacts/bach-chat/";
+  const statusUrl=new URL("status.json",new URL(base,window.location.href));
+  publishedStatusPromise=fetch(statusUrl,{cache:"no-cache"}).then(response=>{
+   if(!response.ok)throw new Error("Estado do modelo conversacional indisponível.");
+   return response.json();
+  }).then(status=>status&&status.published===true&&
+   typeof status.model_onnx_sha256==="string"&&status.model_onnx_sha256?status:null
+  ).catch(error=>{
+   publishedStatusPromise=null;
+   console.warn("Status do BACHGPT não pôde ser consultado:",error);
+   return null;
+  });
+ }
+ return publishedStatusPromise;
+}
+
+// Consulta somente o pequeno status.json; não baixa pesos, tokenizer ou sessão ONNX.
+async function prepare(options={}) {
+ return Boolean(await loadPublishedStatus(options));
+}
 
 async function loadApprovedModel(llm, options) {
- // Em Node/CI não existe janela do navegador: não tente resolver URLs de Pages.
- if (typeof window === "undefined" || typeof fetch !== "function") return null;
- if (!approvedModelPromise) {
-  approvedModelPromise = (async () => {
-   const base = options.modelBaseUrl || "./artifacts/bach-chat/";
-   const statusUrl = new URL("status.json", new URL(base, window.location.href));
-   const response = await fetch(statusUrl, { cache: "no-cache" });
-   if (!response.ok) throw new Error("Estado do modelo conversacional indisponível.");
-   const status = await response.json();
-   if (status.published !== true || typeof status.model_onnx_sha256 !== "string" || !status.model_onnx_sha256) return null;
-   const manifest = await llm.loadModel({ baseUrl: base });
-   if (!isInstructionTunedManifest(manifest) || manifest.onnx_sha256 !== status.model_onnx_sha256) {
+ if(typeof window==="undefined"||typeof fetch!=="function")return null;
+ if(!approvedModelPromise){
+  approvedModelPromise=(async()=>{
+   const base=options.modelBaseUrl||"./artifacts/bach-chat/";
+   const status=await loadPublishedStatus(options);
+   if(!status)return null;
+   const manifest=await llm.loadModel({baseUrl:base});
+   if(!isInstructionTunedManifest(manifest)||manifest.onnx_sha256!==status.model_onnx_sha256){
     throw new Error("Estado publicado não corresponde a um modelo aprovado e verificado.");
    }
    return manifest;
-  })().catch(error => {
-   console.warn("BACHGPT conversacional ainda não está disponível:", error);
+  })().catch(error=>{
+   console.warn("BACHGPT conversacional ainda não está disponível:",error);
    return null;
   });
  }
@@ -272,4 +293,4 @@ async function respond(question, options={}) {
  }
  return {text:answer+(hits.length?sourceFooter(hits):""),origin:hits.length?"🧠 BACH • modelo próprio + fontes locais":"🧠 BACH • modelo próprio",hits:hits.length};
 }
-export const BACHCognition={respond,buildPrompt,isInstructionTunedManifest,isMediaQuestion,validateEvidenceCitations,classifyLongInput};
+export const BACHCognition={respond,prepare,buildPrompt,isInstructionTunedManifest,isMediaQuestion,validateEvidenceCitations,classifyLongInput};
