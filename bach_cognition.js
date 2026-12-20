@@ -97,7 +97,7 @@ function buildPrompt(question, hits, history=[], memory="", mediaContext="", evi
   "Capacidades previstas: "+(Array.isArray(operation.capabilities)?operation.capabilities.join(", "):"memória local e cérebro próprio"),
   "Formato de resposta: "+String(cognitivePlan.responseShape||"direct_answer"),
   "Pesquisa obrigatória: "+(cognitivePlan.shouldResearch===true?"sim":"não"),
-  "Verificação do resultado: "+(operation.requiresVerification===true?"obrigatória":"conforme a tarefa"),
+  "Verificação do resultado: "+(operation.requiresVerification===true||operation.route==="research"?"obrigatória":"conforme a tarefa"),
   "Confirmar antes de ação irreversível: "+(operation.confirmBeforeIrreversibleAction===true?"sim":"não"),
   operation.route==="code"?"Ao criar ou editar interfaces, use HTML semântico, navegação por teclado, rótulos acessíveis e layout responsivo. Preserve o framework e a estrutura já existentes no projeto; não imponha Next.js ou bibliotecas sem necessidade.":"",
   operation.confirmBeforeIrreversibleAction===true?"Não exclua, sobrescreva, publique nem mova recursos sem autorização explícita e sem explicar o alvo da ação.":"",
