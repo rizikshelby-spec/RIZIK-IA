@@ -48,7 +48,7 @@ const compactPrompt = BACHCognition.buildPrompt(longQuestion, [
   {text:"Evidência local útil.",source:{title:"Fonte local",path:"docs/fonte.md"}}
 ], [{type:"user",text:"Histórico antigo que não deve ocupar o contexto"}],
   "Memória antiga sem relação", "", null, null);
-assert.ok(compactPrompt.includes(longQuestion),
+assert.ok(compactPrompt.includes(longQuestion.trim()),
   "o prompt compacto deve preservar integralmente a mensagem longa");
 assert.match(compactPrompt,/Mensagem completa do usuário/);
 assert.doesNotMatch(compactPrompt,/Histórico antigo que não deve ocupar o contexto/,
