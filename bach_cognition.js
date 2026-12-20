@@ -170,7 +170,7 @@ async function retrieve(question,options={}) {
  const minimumScore=Number.isFinite(Number(options.minScore))?Number(options.minScore):0.45;
  const minimumExactRatio=Number.isFinite(Number(options.minExactMatchRatio))?Number(options.minExactMatchRatio):0.55;
  const minimumSourceCoverage=Number.isFinite(Number(options.minSourceMatchCoverage))?Number(options.minSourceMatchCoverage):0.5;
- const minimumNeuralScore=Number.isFinite(Number(options.minNeuralScore))?Number(options.minNeuralScore):0.68;
+ const minimumNeuralScore=Math.max(0.80,Number.isFinite(Number(options.minNeuralScore))?Number(options.minNeuralScore):0.80);
  const verifiedHits=(Array.isArray(hits)?hits:[]).filter(hit=>{
   const score=Number(hit?.score)||0;
   const exact=Number(hit?.exactMatchRatio)||0;
