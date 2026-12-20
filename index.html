@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#18181b">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; child-src 'self' blob: data: https:; frame-src 'self' blob: data: https:; connect-src 'self' https: data: blob:; object-src 'none'; base-uri 'self';">
 <title>BACH AI</title>
-<meta name="bach-audit-build" content="2026-12-14-bach-llm-first-02">
+<meta name="bach-audit-build" content="2026-12-14-bach-llm-first-03">
 <style>
 :root{
   --bg:#18181b;--panel:rgba(24,24,28,.90);--panel2:rgba(20,20,24,.98);
@@ -433,7 +433,7 @@ async function loadMod(nome, path, opcional = false) {
 
 const [
   mBrain, mSaber, mProg, mArq, mMente, mFatos,
-  mConv, mDic, mHist, mBase, mReg, mLLM, mAv,
+  mConv, mDic, mHist, mBase, mReg, mLLM,
   mAuto, mRev, mEd, mErros, mVoz, mExec, mNeural, mNLU, mFusao, mUniv,
   mDST, mRes, mConst, mReparo, mRac, mEvol, mMidia, mAgente, mCogn, mMem, mPerc
 ] = await Promise.all([
@@ -446,13 +446,13 @@ const [
   loadMod("conversa.js", "./conversa.js?v=79"),
   loadMod("dicionario.js", "./dicionario.js?v=79"),
   loadMod("historico.js", "./historico.js?v=79"),
-  loadMod("base.js", "./base.js?v=80"),
+  loadMod("base.js", "./base.js?v=81"),
   loadMod("registry.js", "./registry.js?v=82"),
   loadMod("llm.js", "./llm.js?v=88"),
-  loadMod("cerebro_avancado.js", "./cerebro_avancado.js?v=79"),
+
   loadMod("autocorretor.js", "./autocorretor.js?v=80"),
   loadMod("revisor.js", "./revisor.js?v=79"),
-  loadMod("editor_adm.js", "./editor_adm.js?v=80"),
+  loadMod("editor_adm.js", "./editor_adm.js?v=81"),
   loadMod("erros_adm.js", "./erros_adm.js?v=79"),
   loadMod("voz.js", "./voz.js?v=79"),
   loadMod("executor_sandbox.js", "./executor_sandbox.js?v=79"),
@@ -488,7 +488,6 @@ const SkillRouter = mReg.SkillRouter || { handle: () => null, instructions: () =
 const LLM = mLLM.LLM || { hasModel: () => false, command: () => null, label: () => "BACH AI 7.10 (Motor Próprio)", getConfig: () => ({ model: "BACH-AI-7.10", reasoningDepth: "normal" }) };
 const BACHCognition = mCogn.BACHCognition || { respond: async () => null, isMediaQuestion: () => false };
 const BACHMemory = mMem.BACHMemory || { buildContext: () => "" };
-const CerebroAvancado = mAv.CerebroAvancado || { responder: async () => null };
 const AgenteCognitivo = mAgente.AgenteCognitivo || { plan: q => ({ query: q }), assess: r => ({ confidence: r?.conf || "baixa", needsCaution: true }), trace: () => {}, stats: () => ({ runs: 0 }) };
 const AutoCorretor = mAuto.AutoCorretor || { ehReclamacao: () => false, tratarExclamacao: () => null, processarSeguimentoDeCorrecao: () => null, registrarFalhaPublica: () => {}, analisarEPreparar: () => null, formatarChat: h => JSON.stringify(h), auditarChat: () => "Módulo autocorretor.js não carregado." };
 const Revisor = mRev.Revisor || { detectarPedidoDireto: () => null, avaliarSite: async () => "revisor.js não carregado.", revisarCodigoFiel: () => null, revisarPortugues: () => null };
@@ -2902,58 +2901,7 @@ async function rotear(texto) {
     });
   }
 
-  // Mantém a interpretação local de listas explícitas antes da conversa generativa.
-  const listaTemas = SabedoriaUniversal.detectarListaTemas?.(texto);
-  if (listaTemas?.texto) {
-    if (listaTemas.ultimoTema === "") { ultimoTema = null; Mente.limparTema?.(); }
-    NLUNeural.registrarSucessoAposFalha(texto, "conversa_geral");
-    falar(listaTemas.texto, "bot", listaTemas.origem || "🧠 diálogo aberto");
-    return;
-  }
-
-  // A geração final usa somente o checkpoint próprio aprovado da BACH.
-  if (!ehPedidoLink) {
-    const ultimoArquivoAudit = (ultimoArquivo?.texto && Saber.isCode(ultimoArquivo.texto))
-      ? Revisor.revisarCodigoFiel(ultimoArquivo.texto) : "";
-    const av = await CerebroAvancado.responder(texto, {
-      ultimoArquivo, ultimoArquivoAudit, ultimoTema, ultimaMidiaInfo, ultimoBot: ultimoBotTexto(),
-      alvo, session: tomInfo.session || RizikBrain.getSessionState?.(),
-      modoCriador, nome: RizikBrain.recall("userName"), cidade: RizikBrain.getProfile()?.city,
-      history, mood: tomInfo.mood, humorScore: tomInfo.score, estilo: FusaoEstilo.getEstilo()
-    });
-    if (av) {
-      if (av.tema) { const nomeT = aplicarTema(av.tema); falar("🎨 Pronto! Mudei o visual para **" + nomeT + "**. Se sair do site e voltar, ele continua assim. ✨", "bot", "🎨 temas"); return; }
-      if (av.usarMenteTexto && ultimoArquivo?.texto) {
-        const mtTex = Mente.responder(texto, { alvo, history }) || { texto: Saber.lerTexto(ultimoArquivo.texto), origem: "📖 leitura do arquivo" };
-        falar(mtTex.texto, "bot", mtTex.origem || "📖 leitura do arquivo"); return;
-      }
-      if (av.ultimoTema === "") { ultimoTema = null; Mente.limparTema?.(); }
-      else if (av.ultimoTema && !ehTemaRuido(av.ultimoTema)) { ultimoTema = av.ultimoTema; Mente.lembrarTema?.(av.ultimoTema); }
-      else if (av.texto) {
-        const temaExt = extrairTemaParaSeguir(av.texto);
-        if (temaExt && !ehTemaRuido(temaExt)) { ultimoTema = temaExt; Mente.lembrarTema?.(temaExt); }
-      }
-      if (av.pesquisarTema) { NLUNeural.registrarSucessoAposFalha(texto, "pesquisa"); return pesquisaProfunda(av.pesquisarTema, true, true, { ...(av.aprofundarOpts || {}), pesquisaExplicita: true }); }
-      if (av.texto) {
-        if (av.origem !== "🔄 auto-revisão" && av.origem !== "🔄 autocorreção") NLUNeural.registrarSucessoAposFalha(texto, "conversa_geral");
-        if (av.previewHtml) { ultimoTema = null; Mente.limparTema?.(); }
-        falar(av.texto, "bot", av.origem || "🧠 BACH AI");
-        if (av.previewHtml) { chat.appendChild(ExecutorSandbox.criarCardPreview(av.previewHtml, av.previewTitle)); chat.scrollTop = chat.scrollHeight; }
-        return;
-      }
-    }
-
-    const univ = SabedoriaUniversal.handle(texto, {
-      ultimoTema, alvo, ultimoBot: ultimoBotTexto(),
-      session: tomInfo.session || RizikBrain.getSessionState?.(), history
-    });
-    if (univ) {
-      if (univ.ultimoTema === "") { ultimoTema = null; Mente.limparTema?.(); }
-      else if (univ.ultimoTema && !ehTemaRuido(univ.ultimoTema)) { ultimoTema = univ.ultimoTema; Mente.lembrarTema?.(univ.ultimoTema); }
-      if (univ.pesquisarTema) { NLUNeural.registrarSucessoAposFalha(texto, "pesquisa"); return pesquisaProfunda(univ.pesquisarTema, true, true, { ...(univ.aprofundarOpts || {}), pesquisaExplicita: true }); }
-      if (univ.texto) { NLUNeural.registrarSucessoAposFalha(texto, "conversa_geral"); falar(univ.texto, "bot", univ.origem || "🧠 sabedoria"); return; }
-    }
-  }
+  // Respostas livres dependem do modelo próprio aprovado.
 
   if (await seguir(texto)) return;
 
@@ -3093,7 +3041,7 @@ async function rotear(texto) {
     }
   }
 
-  const desc = Prog.desconhecido(texto, ctxConversa(tomInfo));
+  const desc = "O modelo conversacional próprio da BACH ainda não foi aprovado para respostas livres. As ferramentas locais continuam disponíveis para tarefas que elas reconhecem; não vou inventar uma resposta.";
   if (!Prog.ehTeclaOuNumeroSolto?.(texto)) {
     RizikBrain.setPendingError?.(texto, desc); NLUNeural.marcarFalha(texto);
     registrarErroPublico("nao-entendeu", texto, desc, "nenhum módulo reconheceu");
