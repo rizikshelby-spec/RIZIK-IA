@@ -23,6 +23,12 @@ function hasNewNamedEntity(raw){
  if(/\b(?:iphone|ipad|samsung|galaxy|motorola|xiaomi|honda|yamaha|toyota|volkswagen|chevrolet|barretos|sao paulo|nova esperanca)\b|\b(?:20\d{2}|\d{2,})\b/i.test(text))return true;
  return /\b(?:de|do|da|em|no|na|sobre|para)\s+[A-ZÁÀÂÃÉÊÍÓÔÕÚÇ][\p{L}\d'-]+/u.test(text);
 }
+function extractMediaOpinionSubject(value){
+ return String(value||"").trim()
+  .replace(/^(?:o\s+)?(?:filme|filmes|serie|seriado|anime|animes)\s+/i,"")
+  .replace(/\s+(?:(?:e|eh|é)\s+)?(?:bom|boa|legal|ruim|interessante|recomendado|recomendada|vale\s+a\s+pena|vale\s+assistir|presta|recomenda)\s*[?!.]*$/i,"")
+  .replace(/[?!.]+$/g,"").trim();
+}
 function cleanTopic(value){
  return String(value||"")
   .replace(/\s*\(contexto recente:[^)]+\)\s*$/i,"")
@@ -266,6 +272,8 @@ function plan(question,context={}){
  const comparisonLookup=compare&&(hasNamedEntity||/\b(iphone|samsung|honda|yamaha|modelo|veiculo|preco|especificacao|lei|plano|servico)\b/.test(qn));
  const mediaOpinion=/\b(filme|filmes|serie|series|seriado|anime|animes)\b/.test(opinionNorm)
   &&/\b(e bom|e boa|vale a pena|vale assistir|recomenda|recomendacao|critica|nota)\b/.test(opinionNorm);
+ const mediaOpinionSubject=mediaOpinion?extractMediaOpinionSubject(raw):"";
+ const mediaOpinionQuery=mediaOpinionSubject?mediaOpinionSubject+" filme críticas avaliações":raw;
  const locationLookup=hasNamedEntity&&/\b(onde fica|localizacao|endereco|bairro|municipio|cidade|regiao|distancia)\b/.test(qn);
  const followupFact=reference.resolved&&/\b(normal|verdade|verdadeiro|seguro|perigoso|serve|funciona|pode|custa|preco|vale|quanto|qual|quais|onde|quando|porque|por que|resultado|causa|efeito)\b/.test(qn);
  const facets=researchStarter?[]:splitQuestion(raw);
@@ -300,12 +308,12 @@ function plan(question,context={}){
   implicitIntent:intentInfo.implicit,
   needsResearchTopic:researchStarter,
   mediaOpinion,
-  query:mediaOpinion?raw:query,
-  topic:parsed.topic,
-  entity:parsed.entity,
+  query:mediaOpinion?mediaOpinionQuery:query,
+  topic:mediaOpinion?mediaOpinionSubject:parsed.topic,
+  entity:mediaOpinion?mediaOpinionSubject:parsed.entity,
   fields:parsed.fields,
-  searchQueries:parsed.searchQueries,
-  searchTerms:parsed.searchTerms,
+  searchQueries:mediaOpinion?[mediaOpinionQuery]:parsed.searchQueries,
+  searchTerms:mediaOpinion?terms(mediaOpinionSubject):parsed.searchTerms,
   referenceResolved:reference.resolved,
   referenceSource:reference.source||null,
   referenceTopic:reference.topic||null,
