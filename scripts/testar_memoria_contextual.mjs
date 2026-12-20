@@ -1,7 +1,17 @@
 import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { BACHMemory } from "../memoria_contextual.js";
+import { RizikBrain } from "../brain.js";
 const data=new Map(),storage={getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
+const learnedQuestion="Como revisar erros no RIZIK-IA?";
+assert.equal(RizikBrain.learn(learnedQuestion,"Revise a mudança localmente e preserve o histórico existente."),true);
+const learnedHits=RizikBrain.searchMemory("revisar erros do RIZIK-IA");
+assert.ok(learnedHits.some(x=>x.texto.includes(learnedQuestion)),"a recuperação local deve aceitar variação de formulação");
+const note=RizikBrain.addNote("Decidimos organizar memória episódica local no projeto BACH para recuperar decisões e corrigir erros.",["memória","projeto","decisão"]);
+assert.equal(note.ok,true);
+const noteHits=RizikBrain.searchMemory("buscar decisões de memória episódica do projeto BACH");
+assert.ok(noteHits.some(x=>x.metadata?.kind==="decisao"&&x.metadata?.project.includes("BACH AI")),
+ "conhecimento estável deve receber metadados e entrar na busca BM25");
 const thread=[
  {topic:"Projeto BACH AI",q:"Decidimos implementar memória episódica no projeto BACH",at:100},
  {topic:"Saúde",q:"Quero falar sobre meu diagnóstico e medicamento",at:101},
@@ -32,8 +42,25 @@ assert.match(personal,/Rizik/,"pergunta pessoal pode recuperar nome");
 assert.match(personal,/Roblox/,"pergunta pessoal pode recuperar preferências");
 
 assert.equal(BACHMemory.listEpisodes({storage}).length,1);
+const firstEpisode=BACHMemory.listEpisodes({storage})[0];
+assert.equal(firstEpisode.kind,"decision","episódios devem receber categoria");
+assert.equal(firstEpisode.status,"open","episódio sem resultado fica aberto");
+assert.equal(firstEpisode.layer,"episodic","episódios devem identificar a camada de memória");
+assert.ok(firstEpisode.tags.includes("decision"),"episódios devem guardar tags locais");
 assert.equal(BACHMemory.captureEpisodes(brain,{storage}),0,"não deve duplicar episódios");
 assert.equal(BACHMemory.retrieveEpisodes("memória episódica BACH",{storage}).length,1);
+
+const enrichmentStore=new Map();
+const enrichmentStorage={getItem:k=>enrichmentStore.get(k)||null,setItem:(k,v)=>enrichmentStore.set(k,v),removeItem:k=>enrichmentStore.delete(k)};
+const pendingQuestion="Vamos implementar recuperação BM25 na memória BACH para melhorar buscas.";
+assert.equal(BACHMemory.captureEpisodes({getSessionState:()=>({threadLog:[{topic:"BACH",q:pendingQuestion,at:100}]})},{storage:enrichmentStorage}),1);
+const solvedHistory=[{type:"user",text:pendingQuestion,at:100},{type:"assistant",text:"Implementação concluída: a recuperação BM25 foi validada."}];
+assert.equal(BACHMemory.captureEpisodes({getSessionState:()=>({threadLog:[]})},{storage:enrichmentStorage,history:solvedHistory}),1,
+ "uma lembrança existente deve receber o resultado quando a conversa for consolidada");
+assert.equal(BACHMemory.listEpisodes({storage:enrichmentStorage})[0].status,"resolved");
+assert.match(BACHMemory.listEpisodes({storage:enrichmentStorage})[0].outcome,/validada/);
+assert.equal(BACHMemory.captureEpisodes({getSessionState:()=>({threadLog:[]})},{storage:enrichmentStorage,history:solvedHistory}),0,
+ "reconsolidar o mesmo resultado não deve duplicar nem regravar o episódio");
 data.set("bach_episodic_memory_v1",JSON.stringify([
  {id:"generic",topic:"Projeto",summary:"Projeto BACH e melhorias gerais",at:1900000000000},
  {id:"specific",topic:"Treinamento",summary:"Continuar treinamento do Transformer BACH com contexto maior e validação",at:1890000000000},
