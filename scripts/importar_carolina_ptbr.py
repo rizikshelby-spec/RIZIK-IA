@@ -106,7 +106,16 @@ def extract_document(element: ET.Element) -> dict[str, Any]:
     if bibl is None:
         return {"eligible": False, "reason": "missing_biblFull"}
 
-    metadata_text = " ".join("".join(node.itertext()) for node in bibl.iter())
+    # Varre o cabeçalho TEI inteiro do documento, incluindo biblFull e
+    # notas locais; não usa o cabeçalho geral do corpus como origem do texto.
+    header_nodes = [
+        node for node in element.iter()
+        if local_name(node.tag) == "teiheader"
+    ]
+    metadata_text = " ".join(
+        " ".join("".join(node.itertext()) for node in header.iter())
+        for header in header_nodes
+    )
     if SYNTHETIC_METADATA_RE.search(metadata_text):
         return {"eligible": False, "reason": "synthetic_origin_metadata"}
 
