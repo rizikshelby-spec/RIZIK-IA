@@ -145,6 +145,71 @@ function validateEvidenceCitations(answer,evidence) {
  return {valid:true,reason:"all_citations_resolve",citationCount:new Set(ids).size};
 }
 
+
+/**
+ * Recuperação local independente do Transformer conversacional.
+ * Não sintetiza fatos: mostra somente trechos que passaram por critérios
+ * de correspondência/cobertura ou pelo limiar neural do próprio índice.
+ */
+async function retrieve(question,options={}) {
+ const query=String(question||"").trim();
+ if(!query)return null;
+ let hits=[];
+ try{
+  hits=await BACHKnowledge.search(query,{
+   indexUrl:options.indexUrl||"./rag/index.json.gz?v=3",
+   privateIndexUrl:options.privateIndexUrl,
+   limit:Math.max(1,Math.min(5,Number(options.limit)||3))
+  });
+ }catch(error){
+  if(options.requireKnowledgeIndex)return {
+   text:"A biblioteca local não pôde ser consultada: "+String(error?.message||"índice indisponível"),
+   origin:"📚 BACH • biblioteca local"
+  };
+ }
+ const minimumScore=Number.isFinite(Number(options.minScore))?Number(options.minScore):0.45;
+ const minimumExactRatio=Number.isFinite(Number(options.minExactMatchRatio))?Number(options.minExactMatchRatio):0.55;
+ const minimumSourceCoverage=Number.isFinite(Number(options.minSourceMatchCoverage))?Number(options.minSourceMatchCoverage):0.5;
+ const minimumNeuralScore=Number.isFinite(Number(options.minNeuralScore))?Number(options.minNeuralScore):0.68;
+ const verifiedHits=(Array.isArray(hits)?hits:[]).filter(hit=>{
+  const score=Number(hit?.score)||0;
+  const exact=Number(hit?.exactMatchRatio)||0;
+  const coverage=Number(hit?.sourceMatchCoverage)||0;
+  const neural=Number(hit?.neuralScore)||0;
+  const semantic=hit?.retrievalMode==="semantic"||(exact===0&&neural>=minimumNeuralScore);
+  if(score<minimumScore)return false;
+  return semantic?neural>=minimumNeuralScore:exact>=minimumExactRatio&&coverage>=minimumSourceCoverage;
+ }).slice(0,Math.max(1,Math.min(3,Number(options.limit)||2)));
+ const memory=String(options.memory||"").trim().slice(0,1600);
+ const hasRelevantMemory=/Perfil lembrado localmente|Conhecimento estável relevante|Episódios anteriores relevantes|Continuidade recente da conversa/i.test(memory);
+ if(!verifiedHits.length&&!hasRelevantMemory)return null;
+ const blocks=[];
+ blocks.push("Encontrei registros locais relacionados à sua mensagem. Como a geração conversacional ainda depende de aprovação, não vou fingir que produzi uma síntese neural: abaixo estão as evidências e lembranças originais.");
+ if(verifiedHits.length){
+  blocks.push("**Trechos da biblioteca local:**");
+  for(let i=0;i<verifiedHits.length;i++){
+   const hit=verifiedHits[i],source=hit.source||{};
+   const title=String(source.title||"Fonte sem título").slice(0,140);
+   const author=String(source.author||"autoria não informada").slice(0,100);
+   const path=String(source.path||"arquivo não informado").slice(0,180);
+   const excerpt=String(hit.text||"").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g," ").trim().slice(0,700);
+   const quoted=excerpt.split(/\r?\n/).map(line=>"> "+line).join("\n");
+   blocks.push("**["+String(i+1)+"] "+title+" — "+author+"**\nArquivo: "+path+"\n"+quoted);
+  }
+  blocks.push("Os trechos acima são evidências recuperadas, não uma conclusão automática. Confira a fonte antes de tomar decisões.");
+ }
+ if(hasRelevantMemory){
+  blocks.push("**Memória local pertinente (registro anterior, não verificação externa):**\n"+memory);
+ }
+ return {
+  text:blocks.join("\n\n"),
+  origin:"📚 BACH • recuperação local determinística",
+  hits:verifiedHits.length,
+  memoryUsed:hasRelevantMemory,
+  retrievalOnly:true
+ };
+}
+
 async function respond(question, options={}) {
  const llm=options.llm;
  if(!llm||typeof llm.hasModel!=="function"||typeof llm.generate!=="function"||typeof llm.loadModel!=="function")return null;
@@ -175,4 +240,4 @@ async function respond(question, options={}) {
  }
  return {text:answer+(hits.length?sourceFooter(hits):""),origin:hits.length?"🧠 BACH • modelo próprio + fontes locais":"🧠 BACH • modelo próprio",hits:hits.length};
 }
-export const BACHCognition={respond,buildPrompt,isInstructionTunedManifest,isMediaQuestion,validateEvidenceCitations};
+export const BACHCognition={respond,retrieve,buildPrompt,isInstructionTunedManifest,isMediaQuestion,validateEvidenceCitations};
