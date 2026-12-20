@@ -29,7 +29,9 @@ const answer=BACHResponseComposer.compose("O que é fotossíntese nas plantas e 
 assert.ok(answer?.text,"o compositor deve formar uma resposta própria a partir das evidências");
 assert.match(answer.text,/Em termos (?:diretos|simples)/);
 assert.match(answer.text,/significa o processo/);
-assert.match(answer.text,/recorre a dióxido de carbono e água/);
+assert.match(answer.text,/o processo faz uso de dióxido de carbono e água/);
+assert.doesNotMatch(answer.text,/O funcionamento recorre a/,
+ "a paráfrase não pode remover o sujeito que pratica a ação");
 assert.match(answer.text,/\[E1\]/);
 assert.match(answer.text,/\[E2\]/);
 assert.match(answer.text,/Fontes usadas como evidência/);
@@ -40,6 +42,10 @@ assert.ok(!answer.text.includes(passages[0].text),
  "a resposta não deve apenas copiar o parágrafo original inteiro");
 assert.equal(answer.composition,"local-deterministic-v1");
 assert.equal(answer.retrievalOnly,true);
+const actionRewrite=BACHResponseComposer.rewrite("O motor utiliza energia elétrica para movimentar o veículo.");
+assert.match(actionRewrite,/o motor faz uso de energia elétrica para movimentar o veículo/);
+assert.match(BACHResponseComposer.rewrite("A fotossíntese ocorre quando a planta recebe luz."),/a fotossíntese acontece quando a planta recebe luz/);
+assert.match(BACHResponseComposer.rewrite("A bateria tem como objetivo armazenar energia."),/objetivo da bateria é armazenar energia/);
 assert.equal(answer.confidence,"média",
  "duas fontes independentes realmente usadas sustentam confiança média");
 
@@ -53,6 +59,8 @@ const steps=BACHResponseComposer.compose("Como fazer a manutenção passo a pass
 assert.match(steps.text,/ordem abaixo segue os trechos encontrados/);
 assert.match(steps.text,/1\./);
 assert.match(steps.text,/2\./);
+assert.ok(steps.text.indexOf("desligue o aparelho")<steps.text.indexOf("confira a conexão"),
+ "respostas em etapas devem respeitar a ordem em que a evidência foi apresentada");
 
 // Divergências são expostas, nunca resolvidas por média ou escolha arbitrária.
 const conflict=BACHResponseComposer.compose("Qual é a capacidade da bateria?",{
