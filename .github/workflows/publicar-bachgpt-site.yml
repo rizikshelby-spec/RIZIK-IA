@@ -63,56 +63,49 @@ jobs:
           run-id: ${{ steps.candidate.outputs.run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Testar gate de proveniência e publicação
+        run: python -m unittest scripts.testar_gate_publicacao_bachgpt -v
+
       - name: Validar gate, hash e aprovação humana
         id: approval
         shell: bash
         run: |
           python - <<'PY'
-          import hashlib, json, os
+          import json, os
           from pathlib import Path
-          def no(message):
-              print("::notice::Publicação bloqueada: " + message)
-              with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-                  out.write("approved=false\n")
+          from avaliacao.publication_gate import evaluate_publication_candidate
+
           approval=json.loads(Path("avaliacao/aprovacao.json").read_text(encoding="utf-8"))
           report=json.loads(Path("candidate/benchmark.json").read_text(encoding="utf-8"))
           manifest=json.loads(Path("candidate/manifest.json").read_text(encoding="utf-8"))
-          model=Path("candidate/bach_core.onnx")
-          tokenizer=Path("candidate/tokenizer.json")
-          if not model.is_file() or not tokenizer.is_file():
-              raise SystemExit("Artefatos ONNX/tokenizer ausentes.")
-          if report.get("status") != "completed":
-              no("benchmark incompleto ou sem modelo executado."); raise SystemExit(0)
-          gate=report.get("quality_gate", {})
-          if gate.get("passed") is not True:
-              no("o gate de qualidade objetiva não atingiu os limiares. O candidato continua fora do site."); raise SystemExit(0)
-          digest=hashlib.sha256(model.read_bytes()).hexdigest()
-          if report.get("model_onnx_sha256") != digest:
-              raise SystemExit("O hash ONNX do benchmark não corresponde ao modelo candidato.")
-          if approval.get("approved") is not True:
-              no("a revisão humana ainda não aprovou o modelo."); raise SystemExit(0)
-          if approval.get("approved_model_sha256") != digest:
-              no("o hash aprovado não corresponde exatamente ao ONNX avaliado."); raise SystemExit(0)
-          if not all(str(approval.get(k, "")).strip() for k in ("reviewer", "reviewed_at_utc", "notes")):
-              no("faltam revisor, data ou notas da revisão humana."); raise SystemExit(0)
-          if manifest.get("initialized_from_pretrained") is not True or manifest.get("training_objective") != "assistant-only next-token loss":
-              raise SystemExit("O artefato não é um checkpoint de ajuste conversacional BACH válido.")
-          if manifest.get("export_verified") is not True or manifest.get("export_verification", {}).get("status") != "passed":
-              raise SystemExit("A equivalência ONNX/PyTorch não foi aprovada.")
-          manifest["quality_gate"] = gate
-          manifest["human_review"] = {
-              "approved": True,
-              "reviewer": approval["reviewer"],
-              "reviewed_at_utc": approval["reviewed_at_utc"],
-              "notes": approval["notes"],
-              "approved_model_sha256": digest
+          result=evaluate_publication_candidate(
+              approval,report,manifest,
+              "candidate/bach_core.onnx","candidate/tokenizer.json",
+              "corpus_conversas/conversas.jsonl","corpus_conversas/fontes.json"
+          )
+          print(json.dumps(result,ensure_ascii=False,indent=2))
+          if not result["passed"]:
+              print("::notice::Publicação bloqueada por gate de qualidade, autorização, proveniência ou hash.")
+              with open(os.environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as out:
+                  out.write("approved=false\n")
+              raise SystemExit(0)
+
+          manifest["quality_gate"]=report.get("quality_gate")
+          manifest["human_review"]={
+              "approved":True,
+              "reviewer":approval["reviewer"],
+              "reviewed_at_utc":approval["reviewed_at_utc"],
+              "notes":approval["notes"],
+              "approved_model_sha256":result["model_sha256"]
           }
-          manifest["onnx_sha256"] = digest
-          Path("candidate/manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+          manifest["onnx_sha256"]=result["model_sha256"]
+          Path("candidate/manifest.json").write_text(
+              json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",
+              encoding="utf-8"
+          )
+          with open(os.environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as out:
               out.write("approved=true\n")
-          print("Gate automático, exportação e revisão humana confirmados. Modelo liberado para publicação.")
-          PY
+          print("Gate automático, hash ONNX, hash do corpus, manifesto de permissões e revisão humana confirmados.")
 
       - name: Publicar somente o candidato aprovado no GitHub Pages
         if: steps.approval.outputs.approved == 'true'

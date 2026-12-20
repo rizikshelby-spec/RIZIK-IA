@@ -3,7 +3,7 @@ from pathlib import Path
 import torch
 from motor_generativo import CharTokenizer, BACHGPT
 from tokenizador_bpe import ByteBPETokenizer
-from treinar_conversas import split_conversations, encode_conversation, load_conversations, load_base_model
+from treinar_conversas import split_conversations, encode_conversation, load_conversations, load_base_model, build_training_provenance
 
 def families(i):
     return {
@@ -159,6 +159,64 @@ class ConversationalTrainingTests(unittest.TestCase):
                 load_base_model(root,"cpu",16)
             with self.assertRaises(ValueError):
                 load_base_model(root,"cpu",4096)
+
+    def test_training_provenance_binds_exact_dataset_and_source_manifest(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            data=root/"conversas.jsonl"
+            sources=root/"fontes.json"
+            rows=[
+                {"source_id":"S1","user":"Pergunta 1","assistant":"Resposta 1"},
+                {"source_id":"S1","user":"Pergunta 2","assistant":"Resposta 2"}
+            ]
+            raw_data="\n".join(json.dumps(row,ensure_ascii=False) for row in rows)+"\n"
+            raw_sources=json.dumps({
+                "schema_version":1,
+                "sources":[{
+                    "id":"S1","title":"Conteúdo humano original","author":"Equipe",
+                    "license":"Original-Author","training_permission":True,
+                    "commercial_use_allowed":False,"legal_reviewed":False,
+                    "review_note":"Conteúdo autorizado para experimento.",
+                    "permission_reference":"Autorização documentada da equipe."
+                }]
+            },ensure_ascii=False,indent=2)+"\n"
+            data.write_text(raw_data,encoding="utf-8")
+            sources.write_text(raw_sources,encoding="utf-8")
+            result=build_training_provenance(data)
+            import hashlib
+            self.assertEqual(result["dataset_sha256"],hashlib.sha256(data.read_bytes()).hexdigest())
+            self.assertEqual(result["source_manifest_sha256"],hashlib.sha256(sources.read_bytes()).hexdigest())
+            self.assertEqual(result["training_source_ids"],["S1"])
+            self.assertEqual(result["training_sources"][0]["training_permission"],True)
+
+    def test_training_provenance_blocks_revoked_or_missing_permission(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            data=root/"conversas.jsonl"
+            sources=root/"fontes.json"
+            data.write_text(json.dumps({"source_id":"S1","user":"Pergunta","assistant":"Resposta"})+"\n",encoding="utf-8")
+            sources.write_text(json.dumps({
+                "schema_version":1,
+                "sources":[{
+                    "id":"S1","title":"Fonte bloqueada","author":"Equipe",
+                    "license":"AI-Generated-Original","training_permission":False,
+                    "commercial_use_allowed":False,"legal_reviewed":False,
+                    "review_note":"Permissão de treinamento revogada.",
+                    "permission_reference":"Registro de revisão do corpus."
+                }]
+            }),encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"permissões revogadas"):
+                build_training_provenance(data)
+
+    def test_training_provenance_rejects_unknown_source_ids(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            data=root/"conversas.jsonl"
+            sources=root/"fontes.json"
+            data.write_text(json.dumps({"source_id":"UNKNOWN","user":"Pergunta","assistant":"Resposta"})+"\n",encoding="utf-8")
+            sources.write_text(json.dumps({"schema_version":1,"sources":[]}),encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"não cadastrado"):
+                build_training_provenance(data)
 
     def test_base_model_rejects_missing_artifacts(self):
         with tempfile.TemporaryDirectory() as td:
