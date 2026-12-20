@@ -45,7 +45,7 @@ try{
  // Integração real RAG sem modelo: recuperar um caso do corpus publicado.
  const localKnowledge = await page.evaluate(async()=>{
   const [{BACHCognition},{BACHKnowledge},{LLM},statusResponse]=await Promise.all([
-   import(new URL("./bach_cognition.js?v=26",location.href).href),
+   import(new URL("./bach_cognition.js?v=27",location.href).href),
    import(new URL("./rag.js?v=11",location.href).href),
    import(new URL("./llm.js?v=88",location.href).href),
    fetch("./artifacts/bach-chat/status.json",{cache:"no-store"})
@@ -158,7 +158,7 @@ try{
  const factualResponseMs=Date.now()-factualStart;
  if(!/Bentinho|Capitu|Dom Casmurro/i.test(factualAnswer))
   failures.push("A BACH não formou uma resposta própria para a consulta local: "+factualAnswer);
- if(!/descrição feita por José|observada e examinada|informou ao narrador/i.test(factualAnswer))
+ if(!/O narrador relata|O narrador descreve|observada e examinada|informou ao narrador/i.test(factualAnswer))
   failures.push("A BACH não formou uma síntese contextualizada com palavras próprias: "+factualAnswer);
  if(/\[E\d+\]/.test(factualAnswer))
   failures.push("Uma pergunta local foi encaminhada indevidamente à pesquisa web: "+factualAnswer);
