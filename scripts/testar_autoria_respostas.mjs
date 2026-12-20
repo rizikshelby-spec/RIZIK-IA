@@ -40,7 +40,7 @@ assert.match(answer.text,/\[E2\]/);
 const literature=BACHResponseComposer.compose("Bentinho e Capitu?",{
  hits:[{
   score:1,neuralScore:0.94324,retrievalMode:"hybrid",exactMatchCount:2,
-  text:"Eu já nem sei se José Dias poderá influir tanto; acho que fará tudo, se sentir que você realmente não quer ser padre. Deixe ver os olhos, Capitú. Tinha-me lembrado a definição que José dera delles, «olhos de cigana obliqua e dissimulada.» Eu não sabia o que era obliqua, mas dissimulada sabia, e queria ver se se podiam chamar assim. Capitú deixou-se fitar e examinar. Capitú tornou ao que era, disse-me que estava brincando, não precisava affligir-me. --Medroso! --Eu? Mas...",
+  text:"Você teime com elle, Bentinho. Eu já nem sei se José Dias poderá influir tanto; acho que fará tudo, se sentir que você realmente não quer ser padre. Deixe ver os olhos, Capitú. Tinha-me lembrado a definição que José dera delles, «olhos de cigana obliqua e dissimulada.» Eu não sabia o que era obliqua, mas dissimulada sabia, e queria ver se se podiam chamar assim. Capitú deixou-se fitar e examinar. Capitú tornou ao que era, disse-me que estava brincando, não precisava affligir-me. --Medroso! --Eu? Mas...",
   source:{id:"PG-55752",title:"Dom Casmurro",path:"dom-casmurro.txt"}
  }]
 });
