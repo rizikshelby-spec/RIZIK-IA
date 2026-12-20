@@ -107,6 +107,7 @@ const conflict=BACHResponseComposer.compose("Qual é a capacidade da bateria?",{
   reason:"As fontes informam valores diferentes para a mesma propriedade."
  }]
 });
+assert.ok(conflict?.text,"divergências devem ser apresentadas mesmo quando os valores não têm paráfrase aprovada");
 assert.match(conflict.text,/divergência entre as fontes/);
 assert.match(conflict.text,/5\.000 mAh/);
 assert.match(conflict.text,/5\.200 mAh/);
