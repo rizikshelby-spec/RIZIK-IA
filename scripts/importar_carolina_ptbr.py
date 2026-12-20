@@ -2,7 +2,7 @@
 """Prepara um candidato de pré-treinamento Carolina PT-BR, filtrando licença por documento.
 
 Nunca altera corpus ativo, nunca inicia treinamento e não aprova fontes. O cabeçalho
-geral do Carolina é CC BY-NC-SA; por isso somente a licença do texto original,
+geral do Carolina na versão 2.0.1 é CC BY 4.0; por isso somente a licença do texto original,
 registrada dentro de biblFull, pode ser considerada para triagem.
 """
 from __future__ import annotations
@@ -420,6 +420,7 @@ def import_carolina(
                 "source_dataset_revision": resolved_commit,
                 "source_dataset_file": relative_path,
                 "source_dataset_file_sha256": file_sha,
+                "source_dataset_content_sha256": expected_xml_sha,
                 "source_document_id": document_id,
                 "source_document_license_label": item["license_label"],
                 "training_permission": False,
