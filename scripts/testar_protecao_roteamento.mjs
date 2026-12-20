@@ -31,7 +31,7 @@ assert.equal(loaderBindings.length,loaderModules.length,
   "cada import deve corresponder exatamente à variável do destructuring");
 assert.equal(new Set(loaderModules).size,loaderModules.length,
   "um módulo não pode aparecer duplicado e deslocar os demais imports");
-for(const [binding,module] of [["mAgente","agente_cognitivo.js"],["mCogn","bach_cognition.js"],["mMem","memoria_contextual.js"],["mPerc","bach_percepcao.js"],["mSources","fontes_ui.js"]]){
+for(const [binding,module] of [["mMente","mente.js"],["mAgente","agente_cognitivo.js"],["mCogn","bach_cognition.js"],["mMem","memoria_contextual.js"],["mPerc","bach_percepcao.js"],["mSources","fontes_ui.js"]]){
  assert.equal(loaderBindings.indexOf(binding),loaderModules.indexOf(module),
   binding+" deve receber exatamente "+module);
 }
