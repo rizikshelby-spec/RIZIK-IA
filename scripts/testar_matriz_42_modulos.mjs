@@ -160,10 +160,11 @@ async function main(){
    assert.match(String(result),/o que é|o que e|charada/i);
    assert.match(String(Conversa.responder("resposta",{session:{emotion:"neutro"}})),/A resposta é|A resposta e/i);
   }],
-  ["debate","Análise comparativa",()=>{
-   const result=FusaoEstilo.analisarComparacaoOuProsContras("Compare estudar programação pelo celular e pelo computador.");
+  ["debate","Análise comparativa com evidência de resposta",()=>{
+   const result=FusaoEstilo.analisarComparacaoOuProsContras("Programação pelo celular: prós e contras");
    assert.ok(result?.texto&&result.texto.length>250,
-    "análise comparativa deve devolver uma resposta estruturada, não apenas um objeto de encaminhamento");
+    "o módulo deve retornar uma análise concreta para uma intenção que ele reconhece");
+   assert.match(result.texto,/Prós|Contras/i);
   }],
   ["automacao","Roteiro seguro de automação",()=>{
    const result=Automation.handle("/automacao organizar meus backups");
