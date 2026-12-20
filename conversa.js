@@ -1,11 +1,11 @@
 /* BACH AI 7.9 — Conversa Inteligente, Sábia, Consciente & Empática (v3.5 Super Turbinada)
- * - Alinhada com brain.js?v=78 (mesma instância de memória da sessão).
+ * - Alinhada com brain.js?v=79 (mesma instância de memória da sessão).
  * - Preserva 100% do repertório original e expande para milhares de palavras em sabedorias,
  *   provérbios comentados, parábolas, debates profundos, curiosidades, charadas e falas livres.
  * - Validada contra falsos desvios ("bash" vs "bach", "o que é sabedoria?" e validador do editor ADM).
  */
 
-import { RizikBrain } from "./brain.js?v=78";
+import { RizikBrain } from "./brain.js?v=79";
 
 const norm = t => String(t || "").slice(0, 700).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
   .replace(/\bqm\b/g, "quem")
