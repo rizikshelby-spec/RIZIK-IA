@@ -20,6 +20,50 @@ class MotorGenerativoTests(unittest.TestCase):
         self.assertLess(len(ids),len(sample.encode("utf-8")))
 
     @unittest.skipUnless(shutil.which("node"),"Node.js não está disponível")
+    def test_byte_bpe_vectorized_training_matches_reference(self):
+        from collections import Counter
+
+        texts = [
+            "aaabaaaabaaa ação coração inteligência ",
+            "BACH próprio português brasileiro áéíóú çãõ ",
+            "aaaaabbbbbbaaa abcabcabcabc"
+        ]
+        sequences = [list(text.encode("utf-8")) for text in texts if text]
+        expected_tokens = [bytes([i]) for i in range(256)]
+        expected_merges = []
+        target = 340
+        while len(expected_tokens) < target:
+            counts = Counter()
+            for sequence in sequences:
+                counts.update(zip(sequence, sequence[1:]))
+            if not counts:
+                break
+            pair, frequency = min(counts.items(), key=lambda item: (-item[1], item[0]))
+            if frequency < 2:
+                break
+            new_id = len(expected_tokens)
+            expected_tokens.append(expected_tokens[pair[0]] + expected_tokens[pair[1]])
+            expected_merges.append(pair)
+            updated = []
+            for sequence in sequences:
+                out = []
+                index = 0
+                while index < len(sequence):
+                    if index + 1 < len(sequence) and (sequence[index], sequence[index + 1]) == pair:
+                        out.append(new_id)
+                        index += 2
+                    else:
+                        out.append(sequence[index])
+                        index += 1
+                updated.append(out)
+            sequences = updated
+
+        tokenizer = ByteBPETokenizer.train(texts, vocab_size=target, min_frequency=2)
+        self.assertEqual(tokenizer.tokens, expected_tokens)
+        self.assertEqual(tokenizer.merges, expected_merges)
+        sample = "BACH: ação, coração, inteligência e programação. 😎🚀"
+        self.assertEqual(tokenizer.decode(tokenizer.encode(sample)), sample)
+
     def test_python_and_javascript_bpe_ids_match(self):
         sample="BACH: ação, coração, informação — café ☕😎 中文"
         tok=ByteBPETokenizer.train([sample*12,"respostas próprias "+sample],vocab_size=480)
