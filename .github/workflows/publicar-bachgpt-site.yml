@@ -87,7 +87,7 @@ jobs:
           if not result["passed"]:
               print("::notice::Publicação bloqueada por gate de qualidade, autorização, proveniência ou hash.")
               with open(os.environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as out:
-                  out.write("approved=false\\n")
+                  out.write("approved=false\n")
               raise SystemExit(0)
 
           manifest["quality_gate"]=report.get("quality_gate")
@@ -100,11 +100,11 @@ jobs:
           }
           manifest["onnx_sha256"]=result["model_sha256"]
           Path("candidate/manifest.json").write_text(
-              json.dumps(manifest,ensure_ascii=False,indent=2)+"\\n",
+              json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",
               encoding="utf-8"
           )
           with open(os.environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as out:
-              out.write("approved=true\\n")
+              out.write("approved=true\n")
           print("Gate automático, hash ONNX, hash do corpus, manifesto de permissões e revisão humana confirmados.")
 
       - name: Publicar somente o candidato aprovado no GitHub Pages
