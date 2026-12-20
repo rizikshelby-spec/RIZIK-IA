@@ -8,7 +8,8 @@ let knowledgeCalls = 0;
 const result = await BACHCognition.retrieve(question, {
   searchKnowledge: async (query) => {
     knowledgeCalls++;
-    assert.equal(query, question);
+    assert.equal(query, question.replace(/[?!.]+$/, "").trim(),
+      "a recuperação deve normalizar a pontuação final antes de consultar o índice");
     return [{
       score: 0.92,
       exactMatchRatio: 1,
