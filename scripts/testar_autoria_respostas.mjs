@@ -66,6 +66,7 @@ assert.match(
  /o projeto BACH opera com recuperação local de evidências autorizadas/
 );
 assert.match(BACHResponseComposer.rewrite("A fotossíntese ocorre quando a planta recebe luz."),/a fotossíntese acontece quando a planta recebe luz/);
+assert.match(BACHResponseComposer.rewrite("Capitu é apresentada como personagem central de Dom Casmurro."),/A fonte caracteriza Capitu como personagem central de Dom Casmurro/);
 assert.match(BACHResponseComposer.rewrite("A bateria tem como objetivo armazenar energia."),/objetivo da bateria é armazenar energia/);
 assert.equal(answer.confidence,"média",
  "duas fontes independentes realmente usadas sustentam confiança média");
