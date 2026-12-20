@@ -105,7 +105,7 @@ try{
  await answerLocator.waitFor({state:"visible",timeout:45000});
  const answer=await stableText(answerLocator);
  if(!answer)failures.push("A BACH criou uma resposta vazia.");
- if(!/^(?:oi|ol[aá])\\b/i.test(answer))failures.push("Uma saudação simples não recebeu uma resposta conversacional natural: "+answer);
+ if(!/^(?:oi|ol[aá])\b/i.test(answer))failures.push("Uma saudação simples não recebeu uma resposta conversacional natural: "+answer);
  if(/Não encontrei evidência suficiente|não vou inventar uma resposta/i.test(answer))
   failures.push("Uma saudação foi incorretamente enviada ao fallback de conhecimento: "+answer);
 
