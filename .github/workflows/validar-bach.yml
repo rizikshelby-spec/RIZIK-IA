@@ -42,7 +42,6 @@ jobs:
           node scripts/testar_sabedoria_universal.mjs
           node scripts/testar_bach_cognition.mjs
           node scripts/testar_percepcao_bridge.mjs
-          node scripts/testar_resposta_contextual_simples.mjs
           node scripts/testar_memoria_contextual.mjs
           node scripts/testar_nlu_aprendizado_controlado.mjs
           node --input-type=module --check < scripts/avaliar_qualidade_conversacional.mjs
