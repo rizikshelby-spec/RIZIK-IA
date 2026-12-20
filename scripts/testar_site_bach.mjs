@@ -402,7 +402,7 @@ try{
  if(externalAIRequests.length)failures.push("Foi detectada chamada a um provedor/modelo de IA externo: "+externalAIRequests.join(", "));
  console.log(JSON.stringify({
   site:SITE,httpStatus:response?.status(),viewport:"iPhone simulado 390x844",
-  ownModel,localKnowledge, conversation:{prompt:factualPrompt, answer:factualAnswer, responseMs:factualResponseMs}, memory:{before:memoryBefore, after:memoryAfter}, answer, micStatus, perception, history:{before:stateBefore, after:stateAfter}, recordingLabel, audioUpload, audioQuestionRouting, sourceUi,
+  ownModel,localKnowledge, conversation:{prompt:factualPrompt, answer:factualAnswer, responseMs:factualResponseMs}, memory:{before:memoryBefore, after:memoryAfter}, answer, perception, history:{before:stateBefore, after:stateAfter}, recordingLabel, audioUpload, audioQuestionRouting, sourceUi,
   pageErrors,failedLocalRequests,externalAIRequests,result:failures.length?"FAIL":"PASS",failures
  },null,2));
  if(failures.length)process.exitCode=1;
