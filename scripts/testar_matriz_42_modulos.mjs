@@ -295,7 +295,7 @@ async function main(){
    };
    try{
     const result=await BuscadorMidiaGithub.tratarPedidoGitHub(
-     "buscar projeto BACH no GitHub","buscar projeto bach"
+     "buscar projeto BACH no GitHub","buscar projeto bach no github"
     );
     assert.match(result?.texto||"",/bach-fixtures\/skill-demo/,
      "busca GitHub deve interpretar e apresentar o repositório retornado");
