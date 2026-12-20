@@ -1,6 +1,24 @@
 import assert from "node:assert/strict";
 import { AgenteCognitivo } from "../agente_cognitivo.js";
 
+
+const implicitAudio=AgenteCognitivo.plan("Quando estou gravando áudio, a BACH não entende o que eu falo.");
+assert.equal(implicitAudio.intent,"implicit_help","relato de falha deve ser entendido como pedido implícito de ajuda");
+assert.equal(implicitAudio.responseMode,"diagnose_and_help");
+assert.equal(implicitAudio.implicitIntent,true);
+const feedback=AgenteCognitivo.plan("A opção de abrir áudio ficou do lado da BACH e isso me incomoda.");
+assert.equal(feedback.intent,"feedback","incômodo deve ser tratado como feedback, não como pergunta factual");
+assert.equal(feedback.responseMode,"acknowledge_and_adjust");
+const action=AgenteCognitivo.plan("Remove o botão duplicado do meu chat.");
+assert.equal(action.intent,"explicit_action");
+assert.equal(action.responseMode,"execute");
+const factualQuestion=AgenteCognitivo.plan("Qual é a diferença entre memória RAM e armazenamento?");
+assert.equal(factualQuestion.intent,"information_request");
+assert.equal(factualQuestion.responseMode,"answer");
+const greeting=AgenteCognitivo.plan("Oi, tudo bem?");
+assert.equal(greeting.intent,"social");
+assert.equal(greeting.responseMode,"converse");
+
 const history = [
   { type: "user", text: "Meu iPhone 13 está descarregando a bateria muito rápido?" },
   { type: "bot", text: "Pode ser desgaste da bateria, atividade em segundo plano ou sinal fraco." },
