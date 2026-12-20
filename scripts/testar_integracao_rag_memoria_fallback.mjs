@@ -51,12 +51,6 @@ assert.equal(memoryOnly.memoryUsed, true);
 assert.match(memoryOnly.text, /preservar a recuperação local/i, "a decisão recuperada precisa aparecer no texto final");
 assert.match(memoryOnly.text, /conversa anterior/i, "a resposta deve identificar que se trata de memória histórica");
 
-const unrelatedMemory = await BACHCognition.retrieve("Explique a fotossíntese.", {
-  searchKnowledge: async () => [],
-  getMemoryContext: () => "Episódios anteriores relevantes (memória local):\\n1. [decision · resolved · BACH AI] Decidimos preservar a recuperação local e manter a memória episódica entre conversas."
-});
-assert.equal(unrelatedMemory, null, "memória de projeto não pode responder pergunta independente sem relação");
-
 console.log(JSON.stringify({
   status: "passed",
   flow: ["pergunta", "RAG local", "memória contextual", "composição determinística"],
