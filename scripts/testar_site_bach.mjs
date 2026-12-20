@@ -268,15 +268,15 @@ try{
  if(!movieRouting.recognized||!movieRouting.recognizedWithoutAccent||movieRouting.title!=="Prometheus")
   failures.push("A pergunta de opinião sobre filme não foi reconhecida ou o título não foi limpo: "+JSON.stringify(movieRouting));
  const posterUrl="https://upload.wikimedia.org/wikipedia/en/8/8f/Prometheus_%282012_film%29_poster.jpg";
- await page.route(/^https:\/\/pt\\.wikipedia\\.org\\/w\\/api\\.php/,async route=>{
+ await page.route(/^https:\/\/pt\.wikipedia\.org\/w\/api\.php/,async route=>{
   const url=new URL(route.request().url());
   const body=url.searchParams.get("list")==="search"
    ?{query:{search:[{title:"Prometheus (filme)",snippet:"Prometheus é um filme de ficção científica de 2012 dirigido por Ridley Scott."}]}}
    :{query:{pages:{"192686":{title:"Prometheus (filme)",extract:"Prometheus é um filme de ficção científica lançado em 2012 e dirigido por Ridley Scott. Uma equipe de exploradores viaja ao espaço em busca das origens da humanidade e encontra uma ameaça perigosa.",thumbnail:{source:posterUrl}}}}};
   await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(body)});
  });
- await page.route(/^https:\/\/api\\.tvmaze\\.com\\//,route=>route.fulfill({status:200,contentType:"application/json",body:"[]"}));
- await page.route(/^https:\/\/upload\\.wikimedia\\.org\\//,route=>route.fulfill({
+ await page.route(/^https:\/\/api\.tvmaze\.com\//,route=>route.fulfill({status:200,contentType:"application/json",body:"[]"}));
+ await page.route(/^https:\/\/upload\.wikimedia\.org\//,route=>route.fulfill({
   status:200,contentType:"image/png",body:Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXioAAAAASUVORK5CYII=","base64")
  }));
  const moviePrompt="Filme Prometheus é bom?";
