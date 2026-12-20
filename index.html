@@ -3041,7 +3041,7 @@ async function rotear(texto) {
     }
   }
 
-  const desc = "O modelo conversacional próprio da BACH ainda não foi aprovado para respostas livres. As ferramentas locais continuam disponíveis para tarefas que elas reconhecem; não vou inventar uma resposta.";
+  const desc = "Não consegui responder com confiança usando o cérebro local nesta mensagem. Não vou inventar uma resposta; as ferramentas locais continuam disponíveis para tarefas que elas reconhecem.";
   if (!Prog.ehTeclaOuNumeroSolto?.(texto)) {
     RizikBrain.setPendingError?.(texto, desc); NLUNeural.marcarFalha(texto);
     registrarErroPublico("nao-entendeu", texto, desc, "nenhum módulo reconheceu");
