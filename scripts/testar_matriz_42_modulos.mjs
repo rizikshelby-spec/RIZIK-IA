@@ -1,0 +1,275 @@
+import assert from "node:assert/strict";
+import {RaciocinioIA} from "../raciocinio_ia.js";
+import {Intelligence} from "../intelligence.js";
+import {Personality} from "../personality.js";
+import {RizikBrain} from "../brain.js";
+import {BACHMemory} from "../memoria_contextual.js";
+import {Saber} from "../saber.js";
+import {AgenteCognitivo} from "../agente_cognitivo.js";
+import {Science} from "../science.js";
+import {Creativity} from "../creativity.js";
+import {Prog} from "../programacao.js";
+import {ProgramacaoTermux} from "../programacao_termux.js";
+import {DevFerramentas} from "../dev_ferramentas.js";
+import {Units} from "../units.js";
+import {Conversa} from "../conversa.js";
+import {Mente} from "../mente.js";
+import {Planning} from "../planning.js";
+import {Security} from "../security.js";
+import {AutoGuard} from "../autoguard.js";
+import {EvolucaoADM} from "../evolucao_adm.js";
+import {BuscadorMidiaGithub} from "../buscador_midia_github.js";
+import {SabedoriaUniversal} from "../sabedoria_universal.js";
+import {SaudeBemEstar} from "../saude_bemestar.js";
+import {Finance} from "../finance.js";
+import {SaberesPro} from "../saberes_pro.js";
+import {Education} from "../education.js";
+import {Arquivos} from "../arquivos.js";
+import {FusaoEstilo} from "../fusao_estilo.js";
+import {Automation} from "../automation.js";
+import {Utilidades} from "../utilidades.js";
+import {ConversorTexto} from "../conversor_texto.js";
+import {Estudos} from "../estudos.js";
+import {ExecutorSandbox} from "../executor_sandbox.js";
+import {Voz} from "../voz.js";
+import {ErrosADM} from "../erros_adm.js";
+import {RedeNeural} from "../rede_neural.js";
+import {NLUNeural} from "../nlu_neural.js";
+import {Praticas} from "../praticas.js";
+import {RedesSociais} from "../redes_sociais.js";
+import {GerenciadorDialogo} from "../gerenciador_dialogo.js";
+import {AutoReparo} from "../auto_reparo.js";
+import {ResolvedorContexto} from "../resolvedor_contexto.js";
+import {BACHCognition} from "../bach_cognition.js";
+import {SkillRouter} from "../registry.js";
+
+const localData=new Map(),sessionData=new Map();
+const oldLocal=Object.getOwnPropertyDescriptor(globalThis,"localStorage");
+const oldSession=Object.getOwnPropertyDescriptor(globalThis,"sessionStorage");
+globalThis.localStorage={
+ getItem:key=>localData.has(key)?localData.get(key):null,
+ setItem:(key,value)=>localData.set(key,String(value)),
+ removeItem:key=>localData.delete(key)
+};
+globalThis.sessionStorage={
+ getItem:key=>sessionData.has(key)?sessionData.get(key):null,
+ setItem:(key,value)=>sessionData.set(key,String(value)),
+ removeItem:key=>sessionData.delete(key)
+};
+const results=[];
+function record(id,name,fn){
+ return Promise.resolve().then(fn).then(value=>{
+  assert.notEqual(value,null,id+": resultado não pode ser nulo");
+  assert.notEqual(value,undefined,id+": resultado não pode ser indefinido");
+  results.push({id,name,status:"passed"});
+ }).catch(error=>{
+  error.message="["+id+" — "+name+"] "+error.message;
+  throw error;
+ });
+}
+async function main(){
+ const cases=[
+  ["inteligencia","Cálculo local",()=>assert.equal(Intelligence.calculate("2+2"),4)],
+  ["personalidade","Piada interativa",()=>assert.ok(String(Personality.nextJoke()||"").trim().length>8)],
+  ["memoria","Memória episódica",()=>{
+   const store=new Map(),storage={getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k)};
+   const question="Decidimos manter a BACH local e validar cada módulo.";
+   assert.equal(BACHMemory.captureEpisodes({getSessionState:()=>({threadLog:[{topic:"BACH",q:question,at:1000}]})},{storage}),1);
+   assert.ok(BACHMemory.retrieveEpisodes("decisão BACH validar módulos",{storage}).length>0);
+   const learned=RizikBrain.learn("Como revisar o projeto BACH?","Executar os testes antes do merge.");
+   assert.equal(learned,true);
+  }],
+  ["pesquisa","Planejamento de pesquisa e URLs",()=>{
+   const plan=AgenteCognitivo.plan("Qual é a capital do Chile?");
+   assert.equal(plan.shouldResearch,true);
+   assert.ok(plan.query.includes("Chile"));
+   assert.ok(Saber.urlsEm("Consulte https://example.org/documento").length>=1);
+  }],
+  ["ciencias","Física determinística",()=>assert.match(Science.handle("Calcule a velocidade de 100 km em 2 horas."),/50/)],
+  ["criatividade","Geração de ideias",()=>assert.match(Creativity.handle("/ideia aplicativo de estudos"),/IDEIAS PARA/)],
+  ["tecnologia","Programação e ferramentas Dev",()=>{
+   assert.match(Prog.responder("Como fazer um loop em JavaScript?"),/JavaScript:/);
+   assert.match(DevFerramentas.handle("/cor #8266ff"),/#[0-9A-F]{6}/i);
+  }],
+  ["mundo","Conversão de unidades",()=>assert.match(Units.handle("converter 10 km para m"),/10.*=.*10\.000/)],
+  ["comunicacao","Saudação e conversa natural",()=>{
+   const answer=Conversa.responder("Olá, BACH! Este é um teste automático da conversa. Responda com uma frase curta.",{hora:11});
+   assert.match(answer,/estou aqui e funcionando/i);
+   assert.match(Conversa.responder("Olá, BACH!",{hora:11}),/^(Bom dia|Oi)/);
+  }],
+  ["estrategia","Plano com etapas",()=>{
+   const plan=Planning.createPlan("Criar um aplicativo de estudos");
+   assert.ok(Array.isArray(plan.steps)&&plan.steps.length>=3);
+   assert.ok(Planning.nextStep(plan));
+  }],
+  ["seguranca","Triagem de link suspeito e guard",()=>{
+   const response=Security.handle("Sua conta foi bloqueada. Entre em http://bit.ly/conta e informe sua senha.");
+   assert.match(response,/risco|HTTPS|encurtado/i);
+   assert.equal(AutoGuard.guard("matrix-test",()=> "ok"),"ok");
+  }],
+  ["evolucao","Bloqueio de evolução sem administrador",async()=>{
+   const response=await EvolucaoADM.comando("/evoluir status",false);
+   assert.match(response.texto,/exclusivo do modo administrador/i);
+  }],
+  ["games","Jogo no chat",()=>{
+   const game=Mente.responder("vamos jogar velha",{});
+   assert.ok(game?.texto&&/velha|posição|posicao|\d/.test(game.texto));
+  }],
+  ["entretenimento","Consulta de séries com fonte simulada",async()=>{
+   const oldFetch=globalThis.fetch;
+   globalThis.fetch=async()=>({ok:true,json:async()=>[{show:{name:"BACH Test Series",premiered:"2020-01-01",summary:"<p>Resumo de teste.</p>",url:"https://www.tvmaze.com/shows/1/test"}}]});
+   try{
+    const shows=await BuscadorMidiaGithub.buscarSerieTVmaze("BACH Test");
+    assert.equal(shows[0]?.titulo,"BACH Test Series");
+    assert.match(shows[0]?.resumo||"",/Resumo de teste/);
+   }finally{globalThis.fetch=oldFetch;}
+  }],
+  ["musica","Fallback legal de música",async()=>{
+   const oldFetch=globalThis.fetch;
+   globalThis.fetch=async()=>({ok:false,status:503,json:async()=>[],text:async()=>""});
+   try{
+    const response=await BuscadorMidiaGithub.tratarPedidoMidiaBaixar("baixar musica lo-fi","baixar musica lo-fi",{});
+    assert.ok(response?.texto&&/livres|YouTube|Spotify|Deezer/i.test(response.texto));
+   }finally{globalThis.fetch=oldFetch;}
+  }],
+  ["redes","Bio, legenda e hashtags",()=>{
+   const bio=RedesSociais.handle("crie uma bio para Instagram sobre jogos Roblox");
+   assert.match(bio.texto,/BIO PARA REDES SOCIAIS/);
+   assert.match(RedesSociais.handle("crie uma legenda sobre programação").texto,/LEGENDAS/);
+   assert.match(RedesSociais.handle("gere hashtags para fotografia").texto,/#fotografia/);
+   const routed=SkillRouter.handle("crie uma bio para Instagram sobre jogos Roblox",{mode:"auto",modoCriador:false});
+   assert.match(routed.texto,/BIO PARA REDES SOCIAIS/);
+  }],
+  ["saude","Educação em saúde",()=>assert.match(SaudeBemEstar.handle("/imc 70 1.75"),/IMC/)],
+  ["financas","Juros compostos",()=>assert.match(Finance.handle("Quanto rendem juros compostos de R$ 1.000 a 2% ao mês durante 12 meses?"),/1\.268,24/)],
+  ["direito","Conhecimento geral de LGPD",()=>{
+   const result=SaberesPro.handle("Explique LGPD");
+   assert.ok(result&&/dados|privacidade|protec/i.test(result));
+  }],
+  ["educacao","Quiz de aprendizagem",()=>{
+   const quiz=Education.handle("Me faça um quiz de matemática");
+   assert.match(quiz,/Responda com A, B, C ou D/);
+  }],
+  ["documentos","Salvar e recuperar texto",()=>{
+   const name="matrix-bach-42-doc";
+   const item=Arquivos.salvar({nome:name,pasta:"Testes",texto:"Documento de teste BACH: recuperação documental local."});
+   assert.equal(item.nome,name);
+   assert.match(Arquivos.obterTextoCompleto(name),/recuperação documental local/);
+   assert.match(Arquivos.comando("/buscar recuperação documental"),/matrix-bach-42-doc/);
+  }],
+  ["jogos-mentais","Desafio mental via conversa",()=>{
+   const result=Mente.responder("me faça uma charada",{});
+   assert.ok(result?.texto&&/charada|o que é|o que e/i.test(result.texto));
+  }],
+  ["debate","Análise comparativa",()=>{
+   const result=FusaoEstilo.analisarComparacaoOuProsContras("Compare estudar programação pelo celular e pelo computador.");
+   assert.ok(result&&String(result).length>80);
+  }],
+  ["automacao","Roteiro seguro de automação",()=>{
+   const result=Automation.handle("/automacao organizar meus backups");
+   assert.match(result,/autorização explícita|simulação/i);
+  }],
+  ["utilidades","Gerador utilitário",()=>{
+   const result=Utilidades.handle("gere uma senha forte de 16 caracteres");
+   assert.ok(result&&result.length>20);
+  }],
+  ["conversor-texto","Normalização e slug",()=>{
+   assert.equal(ConversorTexto.semAcento("Coração e Ação"),"Coracao e Acao");
+   assert.equal(ConversorTexto.paraSlug("Meu Novo Artigo 2026"),"meu-novo-artigo-2026");
+  }],
+  ["saude-bemestar","Estimativa educativa de hidratação",()=>{
+   const result=SaudeBemEstar.handle("/agua 70");
+   assert.match(result,/2,45 litros/);
+   assert.match(result,/não substitui avaliação/i);
+  }],
+  ["estudos","Flashcard com estado de sessão",()=>{
+   const question=Estudos.handle("/flashcard js");
+   assert.match(question,/FLASHCARD/);
+   assert.match(Estudos.handle("/virar"),/Verso do Flashcard/);
+  }],
+  ["dev-ferramentas","Ferramentas de cor e CSS",()=>{
+   assert.match(DevFerramentas.handle("/vidro #8266ff"),/backdrop-filter|rgba/i);
+   assert.match(DevFerramentas.handle("/paleta oceano"),/Paleta/);
+  }],
+  ["programacao-termux","Guia local Termux e apps",()=>{
+   const answer=ProgramacaoTermux.handle("Como posso criar um app?");
+   assert.ok(answer&&/HTML|JavaScript|aplicativo/i.test(answer));
+  }],
+  ["saberes-pro","Enciclopédia curada",()=>{
+   const answer=SaberesPro.handle("Explique LGPD");
+   assert.ok(answer&&answer.length>50);
+  }],
+  ["executor-sandbox","Detecção e execução isolada JS",async()=>{
+   assert.equal(ExecutorSandbox.detectarPedido("/executar console.log('BACH')"),true);
+   const output=await ExecutorSandbox.executarJS("console.log('matrix-ok'); 2+2");
+   assert.equal(output.ok,true);
+   assert.ok(output.logs.some(line=>line.includes("matrix-ok")));
+  }],
+  ["voz-tts","Configuração de fala",()=>{
+   assert.match(Voz.comando("/voz normal"),/natural/i);
+   assert.equal(Voz.getRate(),1.03);
+  }],
+  ["erros-adm","Registro e busca de falha",()=>{
+   const before=ErrosADM.contar();
+   const saved=ErrosADM.registrar({tipo:"matrix-test",entrada:"Falha controlada módulo 34",resposta:"Teste",motivo:"Validação"});
+   assert.ok(saved?.id);
+   assert.equal(ErrosADM.contar(),before+1);
+   assert.ok(ErrosADM.listar("módulo 34").length>0);
+   ErrosADM.excluir(saved.id);
+  }],
+  ["rede-neural","Predição neural local",()=>{
+   const pred=RedeNeural.predict("Olá, tudo bem?");
+   assert.ok(RedeNeural.INTENCOES.includes(pred.intent));
+   assert.ok(Number.isFinite(pred.confidence));
+  }],
+  ["nlu-nuvem","Abstenção segura para comandos",()=>{
+   assert.equal(NLUNeural.decidir("/senha 16"),null);
+  }],
+  ["praticas","Guia prático culinário",()=>{
+   const answer=Praticas.handle("Como fazer miojo?");
+   assert.ok(answer?.texto&&/miojo|macarrão|macarrao/i.test(answer.texto));
+  }],
+  ["fusao-estilo","Modelagem de estilo",()=>{
+   const result=FusaoEstilo.modelarTexto("A BACH organizou os resultados. O próximo passo está claro.",{estilo:"direto",mood:"neutro"});
+   assert.match(result,/BACH organizou/);
+  }],
+  ["buscador-midia-github","Leitura de séries e mídia",()=>{
+   assert.equal(typeof BuscadorMidiaGithub.buscarSerieTVmaze,"function");
+   assert.equal(typeof BuscadorMidiaGithub.tratarPedidoMidiaBaixar,"function");
+  }],
+  ["gerenciador-dialogo","Estado de diálogo e veículo",()=>{
+   GerenciadorDialogo.resetar();
+   const state=GerenciadorDialogo.atualizarComEntradaUsuario("Minha moto é uma CG 160");
+   assert.equal(state.veiculo,"moto");
+   GerenciadorDialogo.resetar();
+  }],
+  ["auto-reparo","Saneamento de resposta",()=>{
+   const result=AutoReparo.validarESaneamentoSaida("","entrada de teste",[]);
+   assert.ok(String(result).trim().length>10);
+  }],
+  ["raciocinio-ia","Cálculo determinístico e seguro",()=>{
+   const result=RaciocinioIA.resolverCalculoDireto("Quanto é 17 vezes 24 mais 18?");
+   assert.equal(result.value,426);
+   assert.equal(RaciocinioIA.resolverCalculoDireto("2 + process.exit()"),null);
+  }]
+ ];
+ assert.equal(cases.length,42,"a matriz deve conter exatamente os 42 departamentos do catálogo");
+ for(const [id,name,fn] of cases)await record(id,name,fn);
+
+ // Orquestração cognitiva e memória são verificadas sem abrir o gate do modelo.
+ assert.equal(await BACHCognition.respond("teste",{llm:{hasModel:()=>false,loadModel:async()=>null}}),null);
+ assert.equal(await BACHCognition.retrieve("Pergunta sem assunto local",{searchKnowledge:async()=>[]}),null);
+
+ const total=results.length;
+ assert.equal(total,42);
+ console.log(JSON.stringify({status:"passed",departments:total,results},null,2));
+}
+try{
+ await main();
+}finally{
+ GerenciadorDialogo.resetar();
+ ErrosADM.limparTudo();
+ const archive=Arquivos.comando("/apagar matrix-bach-42-doc");
+ if(oldLocal)Object.defineProperty(globalThis,"localStorage",oldLocal);else delete globalThis.localStorage;
+ if(oldSession)Object.defineProperty(globalThis,"sessionStorage",oldSession);else delete globalThis.sessionStorage;
+}
