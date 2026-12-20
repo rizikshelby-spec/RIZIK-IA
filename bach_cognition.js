@@ -186,10 +186,12 @@ async function retrieve(question,options={}) {
   const semantic=hit?.retrievalMode==="semantic"||(exact===0&&neural>=minimumNeuralScore);
   if(score<minimumScore)return false;
   if(semantic)return neural>=minimumNeuralScore;
+  // A pontuação do chunk não substitui a cobertura agregada da obra.
+  // Evita aceitar um único trecho parcial só porque atingiu metade dos termos.
   const fullSourceCoverage=coverage>=Math.max(0.95,minimumSourceCoverage);
   const partialChunkMatchesSource=fullSourceCoverage&&
    Number(hit.exactMatchCount)>0&&exact>0;
-  return (exact>=minimumExactRatio&&coverage>=minimumSourceCoverage)||partialChunkMatchesSource;
+  return fullSourceCoverage&&(exact>=minimumExactRatio||partialChunkMatchesSource);
  }).slice(0,Math.max(1,Math.min(3,Number(options.limit)||2)));
  let memory="";
  if(shouldLoadMemory(query,verifiedHits.length)){
