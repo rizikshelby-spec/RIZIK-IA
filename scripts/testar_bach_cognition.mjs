@@ -150,6 +150,24 @@ const rejectedDraft=await BACHCognition.respond("Compare os dados das fontes",{
  requireKnowledgeIndex:false
 });
 assert.equal(rejectedDraft,null,"rascunho sem citações e sem reconhecer conflito deve cair no fallback determinístico");
+
+const truncatedDraft = await BACHCognition.respond("Analise o conteúdo completo sem omitir etapas.",{
+ llm:{
+  hasModel:()=>true,
+  loadModel:async()=>approvedManifest,
+  generate:async(prompt,options)=>{
+   options.onMetrics?.({promptTruncated:true,omittedPromptTokens:37});
+   return "Resposta provisória baseada em entrada incompleta.";
+  }
+ },
+ requireKnowledgeIndex:false
+});
+assert.equal(truncatedDraft.promptTruncated,true,
+ "o orquestrador deve identificar o aviso de truncamento vindo do runtime");
+assert.equal(truncatedDraft.omittedPromptTokens,37);
+assert.match(truncatedDraft.text,/não vou usar essa geração cortada/i,
+ "uma resposta baseada em mensagem cortada nunca deve ser apresentada como resposta final");
+
 if(previousWindow===undefined)delete globalThis.window;else globalThis.window=previousWindow;
 if(previousFetch===undefined)delete globalThis.fetch;else globalThis.fetch=previousFetch;
 
