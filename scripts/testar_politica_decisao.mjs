@@ -58,6 +58,6 @@ assert.match(mathPrompt,/confira operação, unidades e arredondamento/i);
 const longRequest="Analise este cenário, compare as opções e proponha uma solução verificável.\n"+("Contexto adicional relevante. ").repeat(30);
 const longPrompt=BACHCognition.buildPrompt(longRequest,[],[]);
 assert.match(longPrompt,/intenção=analysis; estratégia=cover_all_tasks_in_order/);
-assert.ok(longPrompt.includes(longRequest),"a rota de entrada longa deve preservar a mensagem integral");
+assert.ok(longPrompt.includes(longRequest.trim()),"a rota de entrada longa deve preservar todo o conteúdo, desconsiderando apenas espaços externos");
 
 console.log("Política de decisão: estratégia proporcional, pesquisa com evidência, programação, cálculo, análise e continuidade aprovados.");
