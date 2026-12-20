@@ -38,7 +38,6 @@ import {NLUNeural} from "../nlu_neural.js";
 import {Praticas} from "../praticas.js";
 import {RedesSociais} from "../redes_sociais.js";
 import {GerenciadorDialogo} from "../gerenciador_dialogo.js";
-import {AutoReparo} from "../auto_reparo.js";
 import {ResolvedorContexto} from "../resolvedor_contexto.js";
 import {BACHCognition} from "../bach_cognition.js";
 import {SkillRouter} from "../registry.js";
@@ -56,6 +55,8 @@ globalThis.sessionStorage={
  setItem:(key,value)=>sessionData.set(key,String(value)),
  removeItem:key=>sessionData.delete(key)
 };
+// AutoReparo inicia um boot/varredura no import; instale os storages isolados antes.
+const {AutoReparo}=await import("../auto_reparo.js");
 const results=[];
 function record(id,name,fn){
  return Promise.resolve().then(fn).then(()=>{
