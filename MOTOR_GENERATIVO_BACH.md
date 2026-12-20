@@ -50,11 +50,12 @@ Ainda não há checkpoint treinado nem corpus real no repositório. O próximo p
 ## Treinamento conversacional supervisionado
 
 Foi acrescentado um segundo caminho de treinamento, separado do pré-treinamento textual:
-- `treinar_conversas.py` lê conversas JSONL com os campos `user` e `assistant`.
-- Cada diálogo completo é separado em treino, validação e teste antes da otimização.
-- A função de perda considera apenas os tokens da resposta da BACH; a pergunta é contexto, não alvo de cópia.
+- `treinar_conversas.py` lê pares legados `user`/`assistant` ou listas `messages` com vários turnos alternados.
+- A separação por conversa, pergunta e famílias de proveniência mantém treino, validação e teste isolados.
+- A perda cobre as respostas da BACH; falas do usuário servem apenas como contexto.
+- O SFT mede a perda-base e a perda ajustada na validação, acumula gradientes e usa aquecimento/decaimento da taxa de aprendizado.
 - O teste fica fora do ajuste de pesos e seu resultado é gravado no manifesto.
-- `corpus_conversas/README.md` documenta o formato e as regras de origem/licença.
+- O corpus inicial de IA está bloqueado para treino; consulte `corpus_conversas/README.md` antes de preparar dados autorizados.
 
 O workflow manual `Treinar conversação própria da BACH` valida o corpus, executa os testes, treina o modelo, exporta ONNX e guarda o modelo como artefato do GitHub Actions. Ele não é executado automaticamente sem dados de conversa.
 
