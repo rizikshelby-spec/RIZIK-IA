@@ -87,6 +87,18 @@ function vocabularyIndex(model){
  index=new Map(model.vocabulary.map((word,i)=>[normalizeTerm(word),i]));
  vocabularyCache.set(model,index);return index;
 }
+function semanticQueryStats(query,model){
+ const queryTerms=[...new Set(tokens(query).map(normalizeTerm).filter(Boolean))];
+ if(!model||!Array.isArray(model.vocabulary)||!queryTerms.length)
+  return {queryTerms,knownTerms:0,coverage:0};
+ const vocabulary=vocabularyIndex(model);
+ const knownTerms=queryTerms.filter(term=>vocabulary.has(term));
+ return {
+  queryTerms,
+  knownTerms:knownTerms.length,
+  coverage:knownTerms.length/Math.max(1,queryTerms.length)
+ };
+}
 function neuralQueryVector(query,model){
  if(!model||!Array.isArray(model.vocabulary))return null;
  const stoi=vocabularyIndex(model);
@@ -139,19 +151,19 @@ function searchIndex(data,query,options={}){
  // A rota semântica precisa poder recuperar trechos sem termos literais em comum.
  // Como Skip-Gram é estático e baseado em coocorrência, só aceitamos esse caminho
  // quando há cobertura mínima do vocabulário da consulta e similaridade alta.
- const neuralVocabulary=nVector?vocabularyIndex(data.embedding_model):null;
- const neuralQueryTerms=unique;
- const neuralKnownTerms=neuralVocabulary?neuralQueryTerms.filter(term=>neuralVocabulary.has(term)).length:0;
- const requiredNeuralTerms=Math.min(2,unique.length);
- const semanticQueryCoverage=neuralKnownTerms/Math.max(1,neuralQueryTerms.length);
+ const semanticStats=nVector?semanticQueryStats(query,data.embedding_model):{queryTerms:unique,knownTerms:0,coverage:0};
+ const semanticQueryTerms=semanticStats.queryTerms;
+ const neuralKnownTerms=semanticStats.knownTerms;
+ const semanticQueryCoverage=semanticStats.coverage;
+ const requiredNeuralTerms=Math.min(2,semanticQueryTerms.length);
  const coverageThresholdRaw=Number(options.minNeuralQueryCoverage??data.retrieval_config?.min_neural_query_coverage);
- const semanticCoverageThreshold=Number.isFinite(coverageThresholdRaw)&&coverageThresholdRaw>0&&coverageThresholdRaw<=1
-  ?coverageThresholdRaw:0.75;
- // Consultas longas não podem operar sobre uma fração pequena de termos conhecidos.
+ const configuredCoverage=Number.isFinite(coverageThresholdRaw)&&coverageThresholdRaw>0&&coverageThresholdRaw<=1?coverageThresholdRaw:0.80;
+ // Configuração pode tornar a rota mais rigorosa, nunca afrouxar o piso de segurança.
+ const semanticCoverageThreshold=Math.max(0.80,configuredCoverage);
  const semanticRouteAvailable=!!nVector&&neuralKnownTerms>=requiredNeuralTerms&&semanticQueryCoverage>=semanticCoverageThreshold;
  const semanticThresholdRaw=Number(options.minNeuralScore??data.retrieval_config?.min_neural_score);
- const semanticThreshold=Number.isFinite(semanticThresholdRaw)&&semanticThresholdRaw>0&&semanticThresholdRaw<=1
-  ?semanticThresholdRaw:0.80;
+ const configuredScore=Number.isFinite(semanticThresholdRaw)&&semanticThresholdRaw>0&&semanticThresholdRaw<=1?semanticThresholdRaw:0.80;
+ const semanticThreshold=Math.max(0.80,configuredScore);
  for(let index=0;index<docs.length;index++){
   const entry=docs[index];
   const documentTerms=new Set((entry.doc.terms||tokens(entry.doc.text)).map(normalizeTerm));
@@ -196,6 +208,7 @@ function searchIndex(data,query,options={}){
  eligible.sort((a,b)=>rankScore(b)-rankScore(a));
  return eligible.slice(0,Math.max(1,Math.min(10,Number(options.limit)||5))).map(x=>({
   score:Number(rankScore(x).toFixed(5)),lexicalScore:Number(x.bm25.toFixed(5)),vectorScore:Number(x.cosine.toFixed(5)),neuralScore:Number(x.neural.toFixed(5)),
+  semanticQueryTermCount:semanticQueryTerms.length,semanticKnownTerms,semanticQueryCoverage:Number(semanticQueryCoverage.toFixed(4)),
   exactMatchCount:x.matchedTerms.length,exactMatchRatio:Number((x.matchedTerms.length/Math.max(1,unique.length)).toFixed(4)),
   sourceMatchCoverage:Number(x.sourceMatchCoverage.toFixed(4)),matchedTerms:x.matchedTerms,
   retrievalMode:x.semanticOnly?"semantic":(x.neural>0?"hybrid":"lexical"),
@@ -249,4 +262,4 @@ async function search(query,options={}){
  return mergeSearchResults(main,personal,options);
 }
 function clearCache(){indexPromise=null;privateLibraryPromise=null;}
-export const BACHKnowledge={load,loadPrivateLibrary,search,searchIndex,mergeSearchResults,clearCache,vectorFeatures,queryVector,neuralQueryVector,normalizeTerm,orthographicVariants};
+export const BACHKnowledge={load,loadPrivateLibrary,search,searchIndex,mergeSearchResults,clearCache,vectorFeatures,queryVector,neuralQueryVector,semanticQueryStats,normalizeTerm,orthographicVariants};
