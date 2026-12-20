@@ -1466,15 +1466,15 @@ function compor(q, fontes, n = 12, permiteAdulto = false, ehAtual = false, anoAt
 const PALAVRAS_GENERICAS_SOLTAS = /^(serve|fazer|falar|dizer|diga|diz|ver|ter|ir|vir|dar|saber|poder|poderia|podia|deveria|posso|mandar|mando|aprofunde|aprofundar|querer|achar|ficar|melhorar|comecar|mudar|trocar|continuar|audio|rir|travou|arrumar|esqueceu|lembra|perguntando|pergunto|respondi|respondeu|entendeu|entendi|certo|errado|errada|chega|chegando|amanha|ontem|fofoca|fofocas|gerar|resumiu|escrevi|assunto|bom|boa|bons|boas|ruim|ruins|algo|coisa|coisas|motivo|resolva|analisa|analiza|precos|preco|modelos|sair|guarda|memoria|cola|ganho|link|links|site|sites)$/;
 
 function filtroBuscaPrimaria(qn){
- if(/\\b(lei|decreto|portaria|regulamento|licenciamento|ipva|detran|multa|imposto|tributo|cnh|codigo de transito)\\b/.test(qn))
+ if(/\b(lei|decreto|portaria|regulamento|licenciamento|ipva|detran|multa|imposto|tributo|cnh|codigo de transito)\b/.test(qn))
   return " (site:gov.br OR site:planalto.gov.br OR site:senado.leg.br OR site:camara.leg.br)";
- if(/\\b(saude|medicamento|remedio|sintoma|tratamento|diagnostico|efeito colateral|dose)\\b/.test(qn))
+ if(/\b(saude|medicamento|remedio|sintoma|tratamento|diagnostico|efeito colateral|dose)\b/.test(qn))
   return " (site:gov.br OR site:who.int OR site:msdmanuals.com)";
- if(/\\b(selic|juros|taxa|cotacao|inflacao|imposto|tributo|investimento|beneficio|salario)\\b/.test(qn))
+ if(/\b(selic|juros|taxa|cotacao|inflacao|imposto|tributo|investimento|beneficio|salario)\b/.test(qn))
   return " (site:bcb.gov.br OR site:gov.br OR site:receita.fazenda.gov.br)";
- if(/\\b(ibge|censo|populacao|habitantes|area territorial|municipio)\\b/.test(qn))
+ if(/\b(ibge|censo|populacao|habitantes|area territorial|municipio)\b/.test(qn))
   return " (site:ibge.gov.br)";
- if(/\\b(javascript|typescript|python|api|html|css|node|programacao|codigo|documentacao)\\b/.test(qn))
+ if(/\b(javascript|typescript|python|api|html|css|node|programacao|codigo|documentacao)\b/.test(qn))
   return " (site:developer.mozilla.org OR site:docs.python.org OR site:nodejs.org)";
  return "";
 }
@@ -1482,7 +1482,7 @@ function filtroBuscaPrimaria(qn){
 function montarConsultasPesquisa({planned=[],primaryQuery="",primaryFilter="",fallbackQuery=""}={}){
  const output=[],seen=new Set();
  const add=value=>{
-  const query=String(value||"").replace(/\\s+/g," ").trim();
+  const query=String(value||"").replace(/\s+/g," ").trim();
   const key=query.toLocaleLowerCase("pt-BR");
   if(!query||seen.has(key)||output.length>=4)return;
   seen.add(key);output.push(query);
@@ -1661,7 +1661,7 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
           readStatus:"read",
           evidenceContributed:true,
           method:"mediawiki_api",
-          readMeta:{characters:p.texto.length,wordCount:p.texto.split(/\\s+/).length},
+          readMeta:{characters:p.texto.length,wordCount:p.texto.split(/\s+/).length},
           primario:index===0&&(p.cobTitulo??0)>=0.5&&p.cob>=(qk.length>=2?0.70:0.5),
           tituloStems:new Set(kr(p.titulo))
         }));
