@@ -135,11 +135,21 @@ function searchIndex(data,query,options={}){
  const nVector=(data.schema_version===3||data.schema_version===4)?neuralQueryVector(query,data.embedding_model):null;
  const candidates=[];let maxBM25=0;
  for(const value of bm25Scores.values())if(value>maxBM25)maxBM25=value;
+ // A rota semântica precisa poder recuperar trechos sem termos literais em comum.
+ // Como Skip-Gram é estático e baseado em coocorrência, só aceitamos esse caminho
+ // quando há cobertura mínima do vocabulário da consulta e similaridade alta.
+ const neuralVocabulary=nVector?vocabularyIndex(data.embedding_model):null;
+ const neuralQueryTerms=[...new Set(terms)];
+ const neuralKnownTerms=neuralVocabulary?neuralQueryTerms.filter(term=>neuralVocabulary.has(term)).length:0;
+ const requiredNeuralTerms=Math.min(2,unique.length);
+ const semanticRouteAvailable=!!nVector&&neuralKnownTerms>=requiredNeuralTerms;
+ const semanticThresholdRaw=Number(options.minNeuralScore??data.retrieval_config?.min_neural_score);
+ const semanticThreshold=Number.isFinite(semanticThresholdRaw)&&semanticThresholdRaw>0&&semanticThresholdRaw<=1
+  ?semanticThresholdRaw:(unique.length===1?0.76:0.68);
  for(let index=0;index<docs.length;index++){
   const entry=docs[index];
   const documentTerms=new Set((entry.doc.terms||tokens(entry.doc.text)).map(normalizeTerm));
   const matchedTerms=unique.filter(term=>termVariants.get(term).some(variant=>documentTerms.has(variant)));
-  if(!matchedTerms.length)continue;
   let cosine=0;
   if(qVector)for(const [key,value] of qVector)cosine+=value*(Number(entry.vector[key])||0);
   let neural=0;
@@ -148,7 +158,10 @@ function searchIndex(data,query,options={}){
    for(let i=0;i<Math.min(nVector.length,entry.neural.length);i++)neural+=nVector[i]*((Number(entry.neural[i])||0)/scale);
   }
   const bm25=bm25Scores.get(index)||0;
-  if(bm25>0||cosine>0||neural>0)candidates.push({index,bm25,cosine,neural,doc:entry.doc,matchedTerms});
+  const semanticOnly=matchedTerms.length===0;
+  const semanticEligible=semanticOnly&&semanticRouteAvailable&&neural>=semanticThreshold;
+  if(semanticOnly&&!semanticEligible)continue;
+  if(bm25>0||cosine>0||neural>0)candidates.push({index,bm25,cosine,neural,doc:entry.doc,matchedTerms,semanticOnly});
  }
  const sourceTerms=new Map();
  for(const candidate of candidates){
@@ -162,7 +175,11 @@ function searchIndex(data,query,options={}){
   const key=candidate.doc.source_id||candidate.doc.path||("document-"+candidate.index);
   const matched=sourceTerms.get(key)||new Set();
   candidate.sourceMatchCoverage=matched.size/Math.max(1,unique.length);
-  return matched.size>=requiredSourceMatches;
+  // Um resultado puramente semântico precisa passar pelo limiar absoluto acima;
+  // não pode ser eliminado pela exigência lexical aplicada às demais evidências.
+  return candidate.semanticOnly
+   ?semanticRouteAvailable&&candidate.neural>=semanticThreshold
+   :matched.size>=requiredSourceMatches;
  });
  const baseScore=x=>(data.schema_version===3||data.schema_version===4)?0.50*x.neural+0.25*x.cosine+0.25*(maxBM25?x.bm25/maxBM25:0):data.schema_version===2?0.58*x.cosine+0.42*(maxBM25?x.bm25/maxBM25:0):x.bm25;
  let maxBase=0;for(const item of eligible){const value=baseScore(item);if(value>maxBase)maxBase=value;}
@@ -175,6 +192,7 @@ function searchIndex(data,query,options={}){
   score:Number(rankScore(x).toFixed(5)),lexicalScore:Number(x.bm25.toFixed(5)),vectorScore:Number(x.cosine.toFixed(5)),neuralScore:Number(x.neural.toFixed(5)),
   exactMatchCount:x.matchedTerms.length,exactMatchRatio:Number((x.matchedTerms.length/Math.max(1,unique.length)).toFixed(4)),
   sourceMatchCoverage:Number(x.sourceMatchCoverage.toFixed(4)),matchedTerms:x.matchedTerms,
+  retrievalMode:x.semanticOnly?"semantic":(x.neural>0?"hybrid":"lexical"),
   text:x.doc.text,source:{
    id:x.doc.source_id,title:x.doc.source_title,author:x.doc.source_author,license:x.doc.source_license,
    url:x.doc.source_url||"",licenseUrl:x.doc.source_license_url||"",path:x.doc.path,chunk:x.doc.chunk,

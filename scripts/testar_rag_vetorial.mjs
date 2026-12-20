@@ -55,6 +55,35 @@ const neuralResult=BACHKnowledge.searchIndex(neuralIndex,"plantas",{limit:2});
 assert.equal(neuralResult[0].source.id,"BIO");
 assert.ok(neuralResult[0].neuralScore>0);
 assert.equal(BACHKnowledge.neuralQueryVector("palavra-desconhecida",neuralModel),null);
+// Regressão da rota semântica: "clorofila" não aparece no trecho recuperado,
+// mas seu embedding é próximo do conceito descrito. O texto genérico ortogonal
+// não pode entrar apenas por existir no mesmo índice.
+const semanticModel={
+ algorithm:"bach-skipgram-negative-sampling-v1",dimension:2,
+ vocabulary:["<pad>","<unk>","fotossíntese","plantas","motor","clorofila"],
+ vectors:[[0,0],[0,0],[1,0],[.9,.1],[0,1],[.98,.05]]
+};
+const semanticIndex={
+ schema_version:3,algorithm:"bm25-neural-hash-hybrid-v1",
+ vectorizer:"word-char-ngram-fnv1a-tfidf-v1",document_count:3,average_length:5,k1:1.5,b:.75,
+ embedding_model:semanticModel,document_frequency:{processo:1,biologico:1,conversao:1,pigmentos:1,paisagens:1},
+ vector_document_frequency:{},
+ documents:[
+  {text:"Processo biológico de conversão energética por pigmentos vegetais.",terms:["processo","biologico","conversao","energetica","pigmentos","vegetais"],length:6,vector:{},neural_vector:[126,6],source_id:"BIO-SEM",source_title:"Biologia",path:"bio-sem.txt",chunk:0},
+  {text:"Plantas aparecem em jardins, paisagens e ambientes urbanos.",terms:["plantas","jardins","paisagens","ambientes","urbanos"],length:5,vector:{},neural_vector:[8,24],source_id:"GENERIC",source_title:"Texto genérico",path:"generic.txt",chunk:0},
+  {text:"O motor elétrico transforma energia em movimento.",terms:["motor","eletrico","transforma","energia","movimento"],length:5,vector:{},neural_vector:[0,127],source_id:"MOTOR",source_title:"Motor",path:"motor.txt",chunk:0}
+ ]
+};
+const semanticOnly=BACHKnowledge.searchIndex(semanticIndex,"clorofila",{limit:5});
+assert.equal(semanticOnly[0]?.source.id,"BIO-SEM","a recuperação semântica deve encontrar um trecho sem correspondência lexical literal");
+assert.equal(semanticOnly[0]?.retrievalMode,"semantic","a origem semântica precisa ser identificável");
+assert.equal(semanticOnly[0]?.exactMatchCount,0,"o resultado semântico não pode fingir correspondência lexical");
+assert.ok(!semanticOnly.some(hit=>hit.source.id==="GENERIC"),"texto genérico com similaridade abaixo do limiar não pode contaminar a resposta");
+assert.deepEqual(BACHKnowledge.searchIndex(semanticIndex,"clorofila termo-desconhecido",{limit:5}),[],
+ "cobertura insuficiente do vocabulário neural deve impedir recuperação semântica especulativa");
+const strictSemantic=BACHKnowledge.searchIndex(semanticIndex,"clorofila",{limit:5,minNeuralScore:0.999});
+assert.deepEqual(strictSemantic,[],"o limiar semântico configurável precisa ser respeitado");
+console.log("BACHKnowledge: rota semântica sem sobreposição lexical, cobertura do vocabulário e rejeição de ruído aprovadas."); 
 console.log("BACHKnowledge: embeddings neurais treinados integrados ao índice v3 aprovados.");
 
 const savedDocument=globalThis.document;
