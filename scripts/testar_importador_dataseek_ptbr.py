@@ -7,6 +7,7 @@ from scripts.importar_dataseek_ptbr import (
     normalize_row,
     _alpha_ratio,
     _pii_reason,
+    normalize_official_dou_url,
 )
 
 
@@ -115,6 +116,29 @@ class DataSeekImporterTests(unittest.TestCase):
         dou_a, _ = normalize_row("dou", {**dou_base, "article_id": "1"})
         dou_b, _ = normalize_row("dou", {**dou_base, "article_id": "2"})
         self.assertEqual(dou_a["families"]["origin"], dou_b["families"]["origin"])
+
+    def test_dou_accepts_http_and_bare_official_in_gov_br_urls(self):
+        for raw in (
+            "http://www.in.gov.br/web/dou/-/documento",
+            "https://pesquisa.in.gov.br/imprensa/jsp/visualiza/index.jsp",
+            "www.in.gov.br/web/dou/-/documento",
+            "",
+        ):
+            with self.subTest(raw=raw):
+                normalized, valid = normalize_official_dou_url(raw)
+                self.assertTrue(valid)
+                if raw.startswith("www."):
+                    self.assertTrue(normalized.startswith("https://"))
+
+    def test_dou_rejects_non_official_pdf_url_hosts(self):
+        for raw in (
+            "https://example.com/document.pdf",
+            "ftp://in.gov.br/document.pdf",
+            "javascript:alert(1)",
+        ):
+            with self.subTest(raw=raw):
+                _, valid = normalize_official_dou_url(raw)
+                self.assertFalse(valid)
 
     def test_dou_rejects_non_gazette_section(self):
         row = {
