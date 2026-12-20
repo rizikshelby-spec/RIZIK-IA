@@ -18,7 +18,7 @@ const passages=[
   url:"https://ciencias.exemplo.edu/plantas"
  }
 ];
-const answer=BACHResponseComposer.compose("O que é fotossíntese?",{passages});
+const answer=BACHResponseComposer.compose("O que é fotossíntese e como ela usa dióxido de carbono?",{passages});
 assert.ok(answer?.text,"o compositor deve formar uma resposta própria a partir das evidências");
 assert.match(answer.text,/Em termos simples/);
 assert.match(answer.text,/significa o processo/);
