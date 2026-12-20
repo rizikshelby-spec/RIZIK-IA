@@ -1,5 +1,7 @@
 # Arquitetura de evolução da BACH AI
-Versão do plano: 1.0 — 13/12/2026
+Versão do plano: 1.1 — 14/12/2026
+
+> Política atual: nenhum modelo pré-treinado de terceiros ou API de inferência. O modelo generativo próprio só entra no chat após gate e revisão humana; imagem e áudio hoje fornecem medições básicas, sem compreensão semântica.
 
 ## Princípio
 A BACH continua sendo o produto e a identidade principal. Não declarar que a MLP atual é um LLM/Transformer. O motor presente no repositório é uma MLP de classificação de intenções (384 entradas, 64 unidades ocultas, 12 classes), com vetor de características compartilhado entre navegador e treinador, complementada por regras, módulos, memória e pesquisa.
