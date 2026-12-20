@@ -1488,8 +1488,18 @@ function montarConsultasPesquisa({planned=[],primaryQuery="",primaryFilter="",fa
   seen.add(key);output.push(query);
  };
  const primaryIsRequested=Boolean(String(primaryFilter||"").trim());
- const base=Array.isArray(planned)&&planned.length
-  ?planned.slice(0,primaryIsRequested?3:4)
+ // Normalize and deduplicate the plan before applying the cap. Otherwise a
+ // duplicate among the first four entries can hide a valid fifth query.
+ const uniquePlanned=[],plannedSeen=new Set();
+ for(const value of (Array.isArray(planned)?planned:[])){
+  const query=String(value||"").replace(/\s+/g," ").trim();
+  const key=query.toLocaleLowerCase("pt-BR");
+  if(!query||plannedSeen.has(key))continue;
+  plannedSeen.add(key);
+  uniquePlanned.push(query);
+ }
+ const base=uniquePlanned.length
+  ?uniquePlanned.slice(0,primaryIsRequested?3:4)
   :[primaryQuery];
  for(const query of base)add(query);
  if(primaryIsRequested)add(String(primaryQuery||"")+String(primaryFilter));
