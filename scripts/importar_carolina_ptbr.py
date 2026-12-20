@@ -21,6 +21,16 @@ from typing import Any
 REPO_ID = "carolina-c4ai/corpus-carolina"
 DATASET_REVISION = "main"
 DATASET_VERSION = "2.0.1 (Bea)"
+TAXONOMY_FOLDERS = {
+    "dat": "datasets_and_other_corpora",
+    "jud": "judicial_branch",
+    "leg": "legislative_branch",
+    "pub": "public_domain_works",
+    "soc": "social_media",
+    "uni": "university_domains",
+    "wik": "wikis",
+}
+# Caminho padrão mantido para compatibilidade da importação histórica de dat.
 DATASET_PATH = "corpus/datasets_and_other_corpora/"
 CHECKSUM_FILE = DATASET_PATH + "checksum.sha256"
 ACCESS_DATE = "2026-12-20"
@@ -315,6 +325,7 @@ def import_carolina(
     output_dir: str | Path,
     max_documents: int = 50_000,
     max_files: int = 0,
+    taxonomy: str = "dat",
 ) -> dict[str, Any]:
     try:
         from huggingface_hub import HfApi, hf_hub_download
@@ -322,6 +333,13 @@ def import_carolina(
         raise RuntimeError(
             "Dependência ausente. Instale requirements-carolina.txt."
         ) from exc
+
+    if taxonomy not in TAXONOMY_FOLDERS:
+        raise ValueError(
+            f"Taxonomia inválida: {taxonomy}. Escolha uma de {', '.join(TAXONOMY_FOLDERS)}."
+        )
+    taxonomy_path = "corpus/" + TAXONOMY_FOLDERS[taxonomy] + "/"
+    checksum_file = taxonomy_path + "checksum.sha256"
 
     target = Path(output_dir)
     if target.exists() and any(target.iterdir()):
@@ -342,7 +360,7 @@ def import_carolina(
     }
     checksum_path = Path(hf_hub_download(
         repo_id=REPO_ID,
-        filename=CHECKSUM_FILE,
+        filename=checksum_file,
         repo_type="dataset",
         revision=resolved_commit,
     ))
@@ -352,7 +370,7 @@ def import_carolina(
     expected_xml_hashes = {}
     missing_files = []
     for expected_xml_sha, relative_xml in checksum_entries:
-        gzip_name = DATASET_PATH + relative_xml + ".gz"
+        gzip_name = taxonomy_path + relative_xml + ".gz"
         if gzip_name not in siblings:
             missing_files.append(gzip_name)
             continue
@@ -366,7 +384,7 @@ def import_carolina(
     files = sorted(files)
     if not files:
         raise ValueError(
-            f"Nenhum shard XML encontrado em {DATASET_PATH} na revisão {resolved_commit}."
+            f"Nenhum shard XML encontrado em {taxonomy_path} na revisão {resolved_commit}."
         )
     if max_files > 0:
         files = files[:max_files]
@@ -448,7 +466,10 @@ def import_carolina(
             seen_text_hashes.add(content_sha)
 
             document_id = str(item["document_id"])
-            source_id = "CAROLINA-" + re.sub(r"[^A-Za-z0-9_-]", "_", document_id)
+            source_id = (
+                "CAROLINA-" + taxonomy.upper() + "-"
+                + re.sub(r"[^A-Za-z0-9_-]", "_", document_id)
+            )
             if source_id in sources:
                 source_id += "-" + content_sha[:10]
 
@@ -478,6 +499,7 @@ def import_carolina(
                 ),
                 "source_dataset_revision_ref": DATASET_REVISION,
                 "source_dataset_revision": resolved_commit,
+                "source_dataset_taxonomy": taxonomy,
                 "source_dataset_file": relative_path,
                 "source_dataset_file_sha256": file_sha,
                 "source_dataset_content_sha256": expected_xml_sha,
@@ -519,10 +541,10 @@ def import_carolina(
                 "content_license": license_code,
                 "category": "texto-pre-treino-ptbr",
                 "families": {
-                    "origin": f"carolina:{document_id}",
-                    "authorship": f"carolina-author:{hashlib.sha256(item['author'].encode('utf-8')).hexdigest()[:16]}",
-                    "task": "monolingual-text-pretraining",
-                    "structure": f"carolina-doc:{document_id}",
+                    "origin": f"carolina:{taxonomy}:{document_id}",
+                    "authorship": f"carolina:{taxonomy}:author:{hashlib.sha256(item['author'].encode('utf-8')).hexdigest()[:16]}",
+                    "task": f"carolina:{taxonomy}:monolingual-text-pretraining",
+                    "structure": f"carolina:{taxonomy}:doc:{document_id}",
                 },
             })
             accepted_rows += 1
@@ -551,7 +573,8 @@ def import_carolina(
         "corpus_version": DATASET_VERSION,
         "dataset_revision_ref": DATASET_REVISION,
         "resolved_commit": resolved_commit,
-        "taxonomy": DATASET_PATH,
+        "taxonomy_code": taxonomy,
+        "taxonomy": taxonomy_path,
         "header_license": "CC-BY-4.0",
         "header_license_note": (
             "Na versão 2.0.1, o cabeçalho Carolina é CC BY 4.0. Os textos originais "
@@ -577,7 +600,7 @@ def import_carolina(
         "dataset_revision_ref": DATASET_REVISION,
         "resolved_commit": resolved_commit,
         "taxonomy": DATASET_PATH,
-        "checksum_file": CHECKSUM_FILE,
+        "checksum_file": checksum_file,
         "checksum_file_sha256": checksum_file_sha256,
         "files_considered": len(files),
         "files_processed": len(file_reports),
@@ -622,11 +645,18 @@ def main() -> None:
         default=0,
         help="Máximo de shards para smoke test; 0 usa todos.",
     )
+    parser.add_argument(
+        "--taxonomy",
+        choices=tuple(TAXONOMY_FOLDERS),
+        default="dat",
+        help="Taxonomia Carolina: dat, jud, leg, pub, soc, uni ou wik.",
+    )
     args = parser.parse_args()
     report = import_carolina(
         args.output_dir,
         max_documents=args.max_documents,
         max_files=args.max_files,
+        taxonomy=args.taxonomy,
     )
     print(json.dumps(report, ensure_ascii=False, indent=2))
 
