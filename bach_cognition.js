@@ -206,7 +206,19 @@ async function retrieve(question,options={}) {
   origin:"📚 BACH • recuperação local determinística",
   hits:verifiedHits.length,
   memoryUsed:hasRelevantMemory,
-  retrievalOnly:true
+  retrievalOnly:true,
+  sources:verifiedHits.map(hit=>{
+   const source=hit.source||{};
+   return {
+    id:String(source.id||""),
+    title:String(source.title||""),
+    path:String(source.path||""),
+    retrievalMode:String(hit.retrievalMode||""),
+    exactMatchCount:Number(hit.exactMatchCount)||0,
+    sourceMatchCoverage:Number(hit.sourceMatchCoverage)||0,
+    neuralScore:Number(hit.neuralScore)||0
+   };
+  })
  };
 }
 
