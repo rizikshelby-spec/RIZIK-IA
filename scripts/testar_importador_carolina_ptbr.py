@@ -7,6 +7,7 @@ from scripts.importar_carolina_ptbr import (
     extract_document,
     iter_tei_documents,
     normalize_license,
+    parse_taxonomy_checksum,
 )
 
 NS = "http://www.tei-c.org/ns/1.0"
@@ -157,6 +158,46 @@ class CarolinaLicenseTests(unittest.TestCase):
                 result = extract_document(ET.fromstring(xml))
                 self.assertFalse(result["eligible"])
                 self.assertEqual(result["reason"], "possible_personal_data")
+
+    def test_parses_official_taxonomy_checksum_manifest(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "checksum.sha256"
+            path.write_text(
+                "a" * 64 + "  shard-0001.xml\n"
+                + "b" * 64 + " *subdir/shard-0002.xml\n",
+                encoding="utf-8",
+            )
+            entries = parse_taxonomy_checksum(path)
+        self.assertEqual(
+            entries,
+            [
+                ("a" * 64, "shard-0001.xml"),
+                ("b" * 64, "subdir/shard-0002.xml"),
+            ],
+        )
+
+    def test_checksum_manifest_rejects_traversal_and_invalid_hashes(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "checksum.sha256"
+            path.write_text("a" * 64 + "  ../outside.xml\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "caminho inseguro"):
+                parse_taxonomy_checksum(path)
+            path.write_text("not-a-hash  shard.xml\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "SHA-256 inválido"):
+                parse_taxonomy_checksum(path)
+
+    def test_current_carolina_release_and_taxonomy_path_are_selected(self):
+        from scripts.importar_carolina_ptbr import (
+            DATASET_PATH,
+            DATASET_REVISION,
+            DATASET_VERSION,
+        )
+        self.assertEqual(DATASET_REVISION, "main")
+        self.assertEqual(DATASET_VERSION, "2.0.1 (Bea)")
+        self.assertEqual(
+            DATASET_PATH,
+            "corpus/datasets_and_other_corpora/",
+        )
 
     def test_streaming_iterator_reads_multiple_tei_documents(self):
         xml = (
