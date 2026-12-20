@@ -107,7 +107,7 @@ class Tests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td)
             source=src()
-            source["assistant_response_origin"]="synthetic Qwen-generated responses"
+            source["assistant_response_origin"]="synthetic modelo externo-generated responses"
             manifest=root/"fontes.json"
             manifest.write_text(json.dumps({"schema_version":1,"sources":[source]}),encoding="utf-8")
             from validar_corpus import read_manifest
@@ -129,7 +129,7 @@ class Tests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td);data=root/"conversas.jsonl";manifest=root/"fontes.json"
             source=src()
-            source["assistant_response_origin"]="synthetic Qwen-generated responses"
+            source["assistant_response_origin"]="synthetic modelo externo-generated responses"
             rows=[{"user":f"Q{i}","assistant":f"A{i}","source_id":"S1",
                    "category":"geral" if i%2==0 else "programacao","families":family(i)}
                   for i in range(10)]
