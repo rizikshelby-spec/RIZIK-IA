@@ -1,7 +1,7 @@
 /* BACH AI — Gerenciador do motor generativo próprio.
  * Geração em Web Worker para preservar a interface; sem chamadas a outros modelos.
  */
-import { BACHRuntime } from "./bach_runtime.js?v=10";
+import { BACHRuntime } from "./bach_runtime.js?v=12";
 const K_ENGINE="bach_engine_prefs_v1";
 const DEFAULT_CFG={provider:"bach-nativa",key:"",url:"",model:"BACHGPT-ONNX",reasoningDepth:"normal"};
 let modelReady=false,worker=null,sequence=0;
@@ -20,7 +20,7 @@ function label(){const c=loadPrefs();return "BACHGPT próprio ("+(modelReady?"ca
 function getWorker(){
  if(typeof Worker==="undefined")return null;
  if(worker)return worker;
- worker=new Worker(new URL("./bach_worker.js?v=7",import.meta.url),{type:"module"});
+ worker=new Worker(new URL("./bach_worker.js?v=8",import.meta.url),{type:"module"});
  worker.onmessage=event=>{
   const msg=event.data||{},job=pending.get(msg.id);if(!job)return;
   if(msg.kind==="token"){job.onToken?.(msg.token);return;}
