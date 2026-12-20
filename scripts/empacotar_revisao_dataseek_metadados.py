@@ -89,10 +89,30 @@ def package_metadata_only(
             handle.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
 
     report_sources = {}
-    for report_name in ("relatorio_importacao.json",):
-        path = root / report_name
-        if path.is_file():
-            report_sources[report_name] = json.loads(path.read_text(encoding="utf-8"))
+    import_report_path = root / "relatorio_importacao.json"
+    if import_report_path.is_file():
+        raw_import_report = json.loads(import_report_path.read_text(encoding="utf-8"))
+        safe_datasets = {}
+        for dataset_key, dataset_report in raw_import_report.get("datasets", {}).items():
+            safe_datasets[dataset_key] = {
+                key: dataset_report.get(key)
+                for key in (
+                    "repo_id", "resolved_commit", "source_files", "rows_read",
+                    "documents_accepted", "documents_rejected_by_reason",
+                    "candidate_file", "training_permission", "training_started",
+                )
+                if key in dataset_report
+            }
+        report_sources["relatorio_importacao.json"] = {
+            "schema_version": raw_import_report.get("schema_version"),
+            "status": raw_import_report.get("status"),
+            "datasets": safe_datasets,
+            "rows_read_total": raw_import_report.get("rows_read_total"),
+            "documents_accepted_total": raw_import_report.get("documents_accepted_total"),
+            "documents_rejected_by_reason_total": raw_import_report.get("documents_rejected_by_reason_total"),
+            "training_permission": raw_import_report.get("training_permission"),
+            "training_started": raw_import_report.get("training_started"),
+        }
     grouped_report_path = pretraining_root / "relatorio_agrupamento.json"
     if grouped_report_path.is_file():
         report_sources["relatorio_agrupamento.json"] = json.loads(
