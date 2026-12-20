@@ -67,3 +67,43 @@ O catálogo é uma lista de candidatas, não uma declaração jurídica de que t
 ## Avaliação independente da recuperação
 
 `avaliacao-rag.json` guarda consultas e a fonte esperada. Acrescente apenas consultas escritas a partir de tarefas reais e revisadas por uma pessoa; não use respostas geradas por outro modelo como avaliação independente. Separe consultas de avaliação dos dados de treino e registre o tópico e o tipo de consulta quando disponível. O relatório mede recuperação e ranking da fonte, não correção factual, qualidade da resposta ou validade das citações. Casos cuja fonte esperada ainda não esteja no índice aprovado aparecem como indisponíveis e não entram nas métricas de recuperação. O gate exige que pelo menos 80% das fontes esperadas estejam indexadas, Hit@10 seja 100% entre os casos disponíveis e MRR seja ao menos 0,90; assim, fontes ausentes ficam explícitas sem serem tratadas como acertos.
+
+
+## Expansão de fontes — catálogo auditável
+
+O catálogo `fontes-candidatas.json` foi ampliado com fontes para texto, RAG, legislação, educação e código. A inclusão no catálogo **não é aprovação de uso** e não dispara download nem treinamento.
+
+Novas candidatas:
+- **Mozilla Common Voice PT-BR:** usar apenas texto CC0 da versão identificada; excluir áudio, IDs e dados demográficos. As frases são curtas e servem como complemento linguístico, não como corpus geral.
+- **Biblioteca Nacional Digital:** selecionar obra por obra, verificando domínio público brasileiro, edição, tradução, notas, imagens e direitos de terceiros.
+- **LexML:** priorizar RAG jurídico com fonte, versão e vigência; pré-treino depende de revisão de licença por coleção.
+- **Jabuticaba:** dataset card declara CC BY-SA 4.0 e o acesso é restrito; manter bloqueado até obter acesso legítimo, revisar proveniência e obrigações da licença.
+- **GitHub Code:** somente repositórios e arquivos com licença permissiva identificada (MIT/BSD/Apache-2.0), com commit, caminho, SPDX e hash.
+- **GAIA-EDU:** candidato pequeno para RAG educacional, sujeito à revisão de autoria, fontes, data e conteúdo.
+
+Fontes deliberadamente bloqueadas:
+- Aroeira: CC BY-NC 4.0, incompatível com a política comercial atual.
+- CORAA: CC BY-NC-ND 4.0 e foco em áudio; não integrar.
+- SemFence PT-BR Sentences completo: mistura Common Voice CC0 e frases atribuídas a modelo externo; não importar o pacote inteiro.
+- VeraCruz PT-BR: depende de licenças herdadas de mC4/OSCAR e contém alerta de dados pessoais/sensíveis; não importar sem proveniência por documento.
+
+### Separação obrigatória das trilhas
+
+- **Pré-treino:** texto longo, licenciado e deduplicado, com splits por documento/família.
+- **RAG:** fontes factuais citáveis, com versão, data, vigência e URL; atualizar sem retreinar o cérebro.
+- **SFT:** somente diálogos originais de autoria humana e autorizados; não usar conversas sintéticas de modelos externos.
+- **Avaliação:** tarefas e gabaritos independentes, congelados e nunca misturados ao treino.
+- **Código:** licença por arquivo, commit e SPDX; remover segredos e dados pessoais.
+
+A política atual exige uso comercial permitido. Licenças NC são bloqueadas. Licenças SA não são automaticamente aprovadas: exigem análise de compatibilidade e obrigações. Acesso gratuito, dado público ou licença do cabeçalho de um corpus não substituem a licença do item específico.
+
+### Referências oficiais para revisão
+
+- Common Voice: https://common-voice.github.io/common-voice-docs/en/datasets/
+- BNDigital: https://bndigital.bn.gov.br/orientacoes-de-uso-de-arquivos-digitais/
+- LexML: https://projeto.lexml.gov.br/transparencia/dados-abertos
+- Jabuticaba: https://huggingface.co/datasets/soberania/jabuticaba
+- GitHub: https://github.com/
+- GAIA-EDU: https://huggingface.co/datasets/CEIA-GAIA-EDU/gaia-edu-corpus-rag
+
+Nenhum dos itens novos foi baixado, aprovado para treinamento ou incorporado ao corpus ativo nesta alteração.
