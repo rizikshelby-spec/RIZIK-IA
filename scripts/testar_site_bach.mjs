@@ -109,6 +109,32 @@ try{
  if(/Não encontrei evidência suficiente|não vou inventar uma resposta/i.test(answer))
   failures.push("Uma saudação foi incorretamente enviada ao fallback de conhecimento: "+answer);
 
+ // A mesma resposta curta de teste precisa funcionar no navegador, não só em teste unitário.
+ const greetingWithTask="Olá! Este é um teste automático da conversa. Responda com uma frase curta.";
+ await page.locator("#entrada").fill(greetingWithTask);await page.locator("#enviar").click();
+ const taskAnswerLocator=page.locator("#chat .msg.bot:not(.pensando)").last();
+ await taskAnswerLocator.waitFor({state:"visible",timeout:45000});
+ const taskAnswer=await stableText(taskAnswerLocator);
+ if(!/estou aqui e funcionando/i.test(taskAnswer))
+  failures.push("Saudação com pedido curto de teste recebeu resposta inadequada: "+taskAnswer);
+
+ // Execução JavaScript real ocorre no iframe isolado do navegador, nunca no Node do CI.
+ const sandboxResult=await page.evaluate(async()=>{
+  const {ExecutorSandbox}=await import(new URL("./executor_sandbox.js?v=79",location.href).href);
+  return await ExecutorSandbox.executarJS("console.log('bach-sandbox-test'); 2+2");
+ });
+ if(!sandboxResult?.ok||!sandboxResult.logs?.some(line=>String(line).includes("bach-sandbox-test"))||sandboxResult.retorno!=="4")
+  failures.push("Sandbox não executou/isolou corretamente o JavaScript de teste: "+JSON.stringify(sandboxResult));
+
+ // Auto-Reparo é validado no mesmo contexto de navegador em que o armazenamento existe.
+ const autoRepair=await page.evaluate(async()=>{
+  const {AutoReparo}=await import(new URL("./auto_reparo.js?v=79",location.href).href);
+  const repaired=AutoReparo.validarESaneamentoSaida("","smoke de saída vazia",[]);
+  return{repaired,stats:AutoReparo.getStats()};
+ });
+ if(typeof autoRepair.repaired!=="string"||!autoRepair.repaired.trim())
+  failures.push("Auto-Reparo não protegeu uma saída vazia no navegador.");
+
  const naturalTools=await page.evaluate(async()=>{
   const {SkillRouter}=await import(new URL("./registry.js?v=83",location.href).href);
   const run=text=>{
