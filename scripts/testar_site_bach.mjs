@@ -36,7 +36,7 @@ try{
  await page.locator("#entrada").waitFor({state:"visible",timeout:30000});
  await page.locator("#enviar").waitFor({state:"visible"});
  await page.waitForFunction(()=>typeof document.querySelector("#enviar")?.onclick==="function",{timeout:45000});
- for(const selector of ["#chat","#audioRec","#mic","#seletor"])
+ for(const selector of ["#chat","#audioRec","#seletor"])
   if(await page.locator(selector).count()!==1)failures.push("Elemento ausente ou duplicado: "+selector);
  await page.waitForTimeout(1500);
  const status=(await page.locator("#statusTexto").innerText().catch(()=> "")).trim();
@@ -147,9 +147,38 @@ try{
  if(!naturalTools.stop.includes("encerrado"))failures.push("Roteador não encerrou o quiz por linguagem natural.");
 
 
- await page.locator("#mic").click();
- const micStatus=(await page.locator("#statusTexto").innerText()).trim();
- if(!micStatus.includes("transcrição própria aprovada"))failures.push("O botão de áudio não explicou que a transcrição autoral ainda não está disponível.");
+ const removedControls=await page.evaluate(()=>({
+  clipboard:!!document.querySelector("#colarCodigo"),
+  extraMic:!!document.querySelector("#mic")
+ }));
+ if(removedControls.clipboard||removedControls.extraMic)failures.push("Os controles redundantes de área de transferência/microfone continuam no rodapé.");
+
+ await page.locator("#audioRec").click();
+ await page.waitForFunction(()=>/00:01|00:02/.test(document.querySelector("#audioRec")?.textContent||""),{timeout:10000});
+ const recordingLabel=(await page.locator("#audioRec").innerText()).trim();
+ if(!/00:0[1-9]/.test(recordingLabel))failures.push("O cronômetro da gravação não avançou em segundos.");
+ await page.locator("#audioRec").click();
+ await page.locator("#anexos .chip").waitFor({state:"visible",timeout:10000});
+
+ const audioUpload=await page.evaluate(async()=>{
+  const sampleRate=8000,duration=.3,samples=Math.floor(sampleRate*duration);
+  const buffer=new ArrayBuffer(44+samples*2),view=new DataView(buffer);
+  const write=(offset,value)=>{for(let i=0;i<value.length;i++)view.setUint8(offset+i,value.charCodeAt(i));};
+  write(0,"RIFF");view.setUint32(4,36+samples*2,true);write(8,"WAVE");write(12,"fmt ");
+  view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,1,true);
+  view.setUint32(24,sampleRate,true);view.setUint32(28,sampleRate*2,true);
+  view.setUint16(32,2,true);view.setUint16(34,16,true);write(36,"data");view.setUint32(40,samples*2,true);
+  const file=new File([buffer],"teste-audio-bach.wav",{type:"audio/wav"});
+  await window.processarArquivo(file,false);
+  return{
+   audioInUser:document.querySelectorAll("#chat .msg.user audio").length,
+   audioInBot:document.querySelectorAll("#chat .msg.bot audio").length,
+   errorText:document.querySelector("#chat")?.innerText.includes("Can't find variable: leitura")||false,
+   response:document.querySelector("#chat .msg.bot:last-of-type")?.innerText||""
+  };
+ });
+ if(audioUpload.audioInUser!==1||audioUpload.audioInBot!==0)failures.push("O reprodutor de áudio não ficou dentro da mensagem do usuário.");
+ if(audioUpload.errorText)failures.push("O processamento do áudio ainda apresenta a variável leitura inexistente.");
 
  const png=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXioAAAAASUVORK5CYII=","base64");
  let perception={status:"not_run"};
@@ -186,7 +215,7 @@ try{
  if(externalAIRequests.length)failures.push("Foi detectada chamada a um provedor/modelo de IA externo: "+externalAIRequests.join(", "));
  console.log(JSON.stringify({
   site:SITE,httpStatus:response?.status(),viewport:"iPhone simulado 390x844",
-  ownModel,answer,micStatus,perception,history:{before:stateBefore,after:stateAfter},
+  ownModel,answer,recordingLabel,audioUpload,perception,history:{before:stateBefore,after:stateAfter},
   pageErrors,failedLocalRequests,externalAIRequests,result:failures.length?"FAIL":"PASS",failures
  },null,2));
  if(failures.length)process.exitCode=1;
