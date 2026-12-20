@@ -273,6 +273,12 @@ assert.equal(factualFollowup.shouldResearch, true, "continuação factual deve v
 assert.equal(factualFollowup.retrieval, "web+memory");
 
 
+const localCorpusQuestion=AgenteCognitivo.plan("Bentinho e Capitu?");
+assert.equal(localCorpusQuestion.shouldResearch,false,
+  "pergunta sobre personagens de obra literária deve tentar o conhecimento local antes de iniciar pesquisa web");
+assert.equal(localCorpusQuestion.execution.route,"conversation",
+  "a pergunta coberta por biblioteca local não deve ser forçada à rota de pesquisa");
+
 const routeResearch = AgenteCognitivo.plan("Qual é a capital do Chile?");
 assert.equal(routeResearch.execution.route,"research","fatos que exigem confirmação devem ir para a rota de pesquisa");
 assert.equal(routeResearch.route,"research");
