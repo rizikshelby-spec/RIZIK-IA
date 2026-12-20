@@ -78,7 +78,10 @@ function pickStatements(question,{hits=[],passages=[]}={}){
   const key=normalize(item.statement);
   if(seen.has(key))continue;
   if(!item.webMode&&item.matches===0&&item.retrievalMode!=="semantic"&&item.score<0.4)continue;
-  if(item.webMode&&item.statement.length<45)continue;
+if(item.webMode){
+    const minimumMatches=wanted.length>=3?Math.max(1,Math.ceil(wanted.length*0.25)):1;
+    if(item.matches<minimumMatches||item.statement.length<45)continue;
+   }
   seen.add(key);selected.push(item);
   if(selected.length>=3)break;
  }
