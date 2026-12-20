@@ -18,6 +18,7 @@ import unicodedata
 from collections import Counter
 from pathlib import Path
 from typing import Any, Iterable
+from urllib.parse import urlsplit
 
 ACCESS_DATE = "2026-12-20"
 LICENSE = "CC0-1.0"
@@ -104,6 +105,25 @@ def _pii_reason(text: str) -> str | None:
     return None
 
 
+def normalize_official_dou_url(value: Any) -> tuple[str, bool]:
+    """Normaliza somente links http(s) de in.gov.br; não aceita host de terceiros."""
+    raw = str(value or "").strip()
+    if not raw:
+        return "", True
+    candidate = raw
+    if candidate.startswith("//"):
+        candidate = "https:" + candidate
+    elif candidate.casefold().startswith(("in.gov.br/", "www.in.gov.br/", "pesquisa.in.gov.br/")):
+        candidate = "https://" + candidate
+    parsed = urlsplit(candidate)
+    host = (parsed.hostname or "").casefold()
+    valid = (
+        parsed.scheme.casefold() in {"http", "https"}
+        and (host == "in.gov.br" or host.endswith(".in.gov.br"))
+    )
+    return (candidate if valid else raw), valid
+
+
 def _row_metadata(dataset_key: str, row: dict[str, Any]) -> tuple[str, dict[str, Any]]:
     if dataset_key == "books":
         filename = str(row.get("filename", "")).strip()
@@ -125,12 +145,12 @@ def _row_metadata(dataset_key: str, row: dict[str, Any]) -> tuple[str, dict[str,
         record_id = str(row.get("id_materia", "")).strip()
         article_id = str(row.get("article_id", "")).strip()
         publication = str(row.get("pub_name", "")).strip()
-        pdf_url = str(row.get("pdf_url", "")).strip()
+        pdf_url, valid_pdf_url = normalize_official_dou_url(row.get("pdf_url"))
         if not record_id or not article_id:
             raise ValueError("missing_dou_record_id")
         if publication not in {"DO1", "DO1E"}:
             raise ValueError("not_official_gazette_section")
-        if pdf_url and not pdf_url.startswith("https://"):
+        if not valid_pdf_url:
             raise ValueError("invalid_official_pdf_url")
         metadata = {
             "id_materia": record_id,
