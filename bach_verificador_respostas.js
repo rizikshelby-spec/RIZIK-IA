@@ -21,7 +21,7 @@ function tokens(text) {
  return normalize(text).split(" ").filter(token=>token.length>1&&!STOP.has(token)&&!/^\d+$/.test(token));
 }
 function numericFacts(text) {
- const expression=/(R\$|US\$|\$)?\s*(-?\d+(?:[.,]\d+)?)\s*(mAh|cm³|cm3|km|mm|kg|mg|ml|gb|tb|mb|hz|khz|mhz|ghz|kw|w|cv|hp|bar|psi|°c|%|g|m|l)?/giu;
+ const expression=/(R\$|US\$|\$)?\s*(-?(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?|-?\d+(?:[.,]\d+)?)\s*(mAh|cm³|cm3|km|mm|kg|mg|ml|gb|tb|mb|hz|khz|mhz|ghz|kw|w|cv|hp|bar|psi|°c|%|g|m|l)?/giu;
  const facts=[];
  for(const match of String(text||"").matchAll(expression)){
   const currency=match[1]||"",raw=match[2],unit=(match[3]||"").toLowerCase();
