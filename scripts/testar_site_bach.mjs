@@ -44,8 +44,9 @@ try{
 
  // Integração real RAG sem modelo: recuperar um caso do corpus publicado.
  const localKnowledge = await page.evaluate(async()=>{
-  const [{BACHCognition},{LLM},statusResponse]=await Promise.all([
-   import(new URL("./bach_cognition.js?v=25",location.href).href),
+  const [{BACHCognition},{BACHKnowledge},{LLM},statusResponse]=await Promise.all([
+   import(new URL("./bach_cognition.js?v=26",location.href).href),
+   import(new URL("./rag.js?v=semantic-diagnostic-1",location.href).href),
    import(new URL("./llm.js?v=88",location.href).href),
    fetch("./artifacts/bach-chat/status.json",{cache:"no-store"})
   ]);
@@ -65,7 +66,13 @@ try{
   const warmStart=performance.now();
   const warmResult=await BACHCognition.retrieve("Bentinho e Capitu",{limit:2});
   const warmRetrievalMs=Math.round(performance.now()-warmStart);
+  const rawHits=await BACHKnowledge.search("Bentinho e Capitu",{limit:5});
   return{
+   rawHits:rawHits.map(hit=>({
+    score:hit.score,exactMatchRatio:hit.exactMatchRatio,sourceMatchCoverage:hit.sourceMatchCoverage,
+    exactMatchCount:hit.exactMatchCount,neuralScore:hit.neuralScore,retrievalMode:hit.retrievalMode,
+    source:hit.source,text:String(hit.text||"").slice(0,360)
+   })),
    coldRetrievalMs,warmRetrievalMs,warmHits:warmResult?.hits||0,
    published:modelStatus.published===true,
    retrievalOnly:result?.retrievalOnly===true,
