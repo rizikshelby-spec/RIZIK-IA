@@ -52,7 +52,8 @@ jobs:
           expected_cognition="$(grep -o 'bach_cognition[.]js?v=[0-9]*' index.html | head -n1)"
           expected_perception="$(grep -o 'bach_percepcao[.]js?v=[0-9]*' index.html | head -n1)"
           expected_sources="$(grep -o 'fontes_ui[.]js?v=[0-9]*' index.html | head -n1)"
-          if [ -z "$expected_build" ] || [ -z "$expected_cognition" ] || [ -z "$expected_perception" ] || [ -z "$expected_sources" ]; then
+          expected_catalogs="$(grep -o 'pesquisador_catalogos[.]js?v=[0-9]*' index.html | head -n1)"
+          if [ -z "$expected_build" ] || [ -z "$expected_cognition" ] || [ -z "$expected_perception" ] || [ -z "$expected_sources" ] || [ -z "$expected_catalogs" ]; then
             echo "::error::Não foi possível ler a versão esperada de index.html."
             exit 1
           fi
@@ -63,7 +64,8 @@ jobs:
                 && grep -Fq "$expected_cognition" /tmp/bach-site.html \
                 && grep -Fq 'Ainda não consigo transcrever a fala nem identificar o que foi dito' /tmp/bach-site.html \
                 && grep -Fq "$expected_perception" /tmp/bach-site.html \
-                && grep -Fq "$expected_sources" /tmp/bach-site.html; then
+                && grep -Fq "$expected_sources" /tmp/bach-site.html \
+                && grep -Fq "$expected_catalogs" /tmp/bach-site.html; then
                 echo "Versão auditada e módulos locais publicados: $expected_cognition."
                 exit 0
               fi
