@@ -65,7 +65,12 @@ assert.equal(BACHCognition.isInstructionTunedManifest({
 }),false,"fine-tuning sem gate e revisão humana não pode entrar no chat");
 assert.equal(BACHCognition.isInstructionTunedManifest({
  architecture:"BACHGPT-byte-bpe-chat-v1",
+ base_architecture:"BACHGPT-byte-bpe-decoder-v1",
  initialized_from_pretrained:true,
+ trained_from_scratch:false,
+ base_checkpoint_sha256:"a".repeat(64),
+ base_tokenizer_sha256:"b".repeat(64),
+ dataset_sha256:"c".repeat(64),
  training_objective:"assistant-only next-token loss",
  export_verified:true,
  export_verification:{status:"passed"},
@@ -98,7 +103,13 @@ globalThis.fetch=async input=>{
  return new Response("",{status:404});
 };
 const approvedManifest={
+ architecture:"BACHGPT-byte-bpe-chat-v1",
+ base_architecture:"BACHGPT-byte-bpe-decoder-v1",
  initialized_from_pretrained:true,
+ trained_from_scratch:false,
+ base_checkpoint_sha256:"a".repeat(64),
+ base_tokenizer_sha256:"b".repeat(64),
+ dataset_sha256:"c".repeat(64),
  training_objective:"assistant-only next-token loss",
  export_verified:true,
  export_verification:{status:"passed"},
