@@ -61,6 +61,24 @@ assert.match(plannedPrompt,/Rota selecionada: research/);
 assert.match(plannedPrompt,/Etapas: interpret_request -> read_source_pages -> audit_evidence -> compose_and_verify/);
 assert.match(plannedPrompt,/IA externa permitida: não/);
 assert.match(plannedPrompt,/Não declare que uma ferramenta foi executada/);
+assert.match(plannedPrompt,/Formato de resposta: direct_answer/);
+assert.match(plannedPrompt,/Verificação do resultado: obrigatória/);
+assert.match(plannedPrompt,/Confirmar antes de ação irreversível: não/);
+
+const codePlanPrompt=BACHCognition.buildPrompt("Crie uma interface de cadastro.",[],[],"","",null,null,{
+ responseShape:"steps",
+ execution:{route:"code",mode:"execute",stages:["inspect_project_context","implement_minimal_change","run_relevant_tests"],capabilities:["project_context","local_code_tools","tests"],requiresVerification:true,confirmBeforeIrreversibleAction:false}
+});
+assert.match(codePlanPrompt,/HTML semântico/);
+assert.match(codePlanPrompt,/navegação por teclado/);
+assert.match(codePlanPrompt,/layout responsivo/);
+assert.match(codePlanPrompt,/Preserve o framework e a estrutura já existentes/);
+
+const irreversiblePrompt=BACHCognition.buildPrompt("Apague um arquivo.",[],[],"","",null,null,{
+ responseShape:"direct_answer",
+ execution:{route:"tools",mode:"execute",stages:["confirm_before_irreversible_action"],capabilities:["local_tool_registry"],requiresVerification:true,confirmBeforeIrreversibleAction:true}
+});
+assert.match(irreversiblePrompt,/Não exclua, sobrescreva, publique nem mova recursos sem autorização explícita/);
 
 
 assert.equal(BACHCognition.isMediaQuestion("O que foi dito nesse áudio?", "audio"),false,"o roteador não deve ativar transcrição Whisper");
