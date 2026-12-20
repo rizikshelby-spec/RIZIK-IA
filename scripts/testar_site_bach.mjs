@@ -137,6 +137,35 @@ try{
  if(typeof autoRepair.repaired!=="string"||!autoRepair.repaired.trim())
   failures.push("Auto-Reparo não protegeu uma saída vazia no navegador.");
 
+ // TTS: valida a emissão local de uma fala pt-BR sem reproduzir áudio no CI.
+ const voiceSmoke=await page.evaluate(async()=>{
+  const oldSpeech=Object.getOwnPropertyDescriptor(window,"speechSynthesis");
+  const oldUtterance=Object.getOwnPropertyDescriptor(window,"SpeechSynthesisUtterance");
+  const spoken=[];
+  const fakeSpeech={
+   getVoices:()=>[{name:"BACH pt-BR",lang:"pt-BR"}],
+   addEventListener(){},resume(){},cancel(){},
+   speak(utterance){spoken.push({text:utterance.text,lang:utterance.lang,rate:utterance.rate,voice:utterance.voice?.name||""});}
+  };
+  try{
+   Object.defineProperty(window,"speechSynthesis",{configurable:true,value:fakeSpeech});
+   Object.defineProperty(window,"SpeechSynthesisUtterance",{configurable:true,writable:true,value:class{
+    constructor(text){this.text=text;}
+   }});
+   const {Voz}=await import(new URL("./voz.js?v=bach-tts-smoke-1",location.href).href);
+   const started=Voz.ler("Olá! A BACH está falando em português brasileiro.");
+   Voz.parar();
+   return{started,spoken};
+  }finally{
+   if(oldSpeech)Object.defineProperty(window,"speechSynthesis",oldSpeech);else delete window.speechSynthesis;
+   if(oldUtterance)Object.defineProperty(window,"SpeechSynthesisUtterance",oldUtterance);else delete window.SpeechSynthesisUtterance;
+  }
+ });
+ if(!voiceSmoke.started||!voiceSmoke.spoken.length||
+  !voiceSmoke.spoken.some(item=>/portugu[eê]s brasileiro/i.test(item.text))||
+  !voiceSmoke.spoken.every(item=>/^pt-BR$/i.test(item.lang)))
+  failures.push("TTS local não emitiu texto com voz pt-BR: "+JSON.stringify(voiceSmoke));
+
  const naturalTools=await page.evaluate(async()=>{
   const {SkillRouter}=await import(new URL("./registry.js?v=83",location.href).href);
   const run=text=>{
