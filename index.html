@@ -2918,7 +2918,8 @@ async function rotear(texto, profundidadeRoteamento = 0) {
   // Perguntas factuais e perguntas gerais consultam primeiro a biblioteca local.
   // Pedidos explícitos de pesquisa, atualidade e fontes continuam podendo seguir
   // para a web quando o índice local não tiver evidência suficiente.
-  const deveTentarRAGLocal = !planoAutoPesquisa.explicit && !Saber.isCode(texto) &&
+  const intentConversacional = ["social","feedback","implicit_help","explicit_action","soft_request"].includes(planoAutoPesquisa.intent);
+  const deveTentarRAGLocal = !intentConversacional && !planoAutoPesquisa.explicit && !Saber.isCode(texto) &&
     !texto.trim().startsWith("/") &&
     (planoAutoPesquisa.shouldResearch || Mente.pergunta(texto) || parecePerguntaGeral(texto, tn));
   if (deveTentarRAGLocal) {
@@ -2937,7 +2938,7 @@ async function rotear(texto, profundidadeRoteamento = 0) {
       console.warn("RAG local falhou; seguindo para o próximo caminho:", erroRAGPrioritario);
     }
   }
-  if (planoAutoPesquisa.shouldResearch && !Saber.isCode(texto)) {
+  if (!intentConversacional && planoAutoPesquisa.shouldResearch && !Saber.isCode(texto)) {
     NLUNeural.registrarSucessoAposFalha(texto, "pesquisa");
     return pesquisaProfunda(planoAutoPesquisa.query, true, false, {
       pesquisaExplicita: planoAutoPesquisa.explicit,
