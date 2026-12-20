@@ -1,6 +1,7 @@
 import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { BACHCognition } from "../bach_cognition.js";
+import { BACHRuntime } from "../bach_runtime.js";
 const classifyLongInput = BACHCognition.classifyLongInput;
 
 const neutral = "Este trecho registra informações gerais, descreve o contexto e apresenta detalhes observados durante a leitura. ";
@@ -39,6 +40,41 @@ const multiline = [
 assert.ok(multiline.length > 220 && multiline.length <= 600);
 assert.equal(classifyLongInput(multiline, {forceLong:true}).route, "request",
   "pedido distribuído em várias linhas deve continuar no fluxo de conversa");
+
+const longQuestion = makeLong(
+  "Preciso que você analise esta situação em partes, compare as causas, preserve as restrições e apresente uma conclusão organizada. "
+);
+const compactPrompt = BACHCognition.buildPrompt(longQuestion, [
+  {text:"Evidência local útil.",source:{title:"Fonte local",path:"docs/fonte.md"}}
+], [{type:"user",text:"Histórico antigo que não deve ocupar o contexto"}],
+  "Memória antiga sem relação", "", null, null);
+assert.ok(compactPrompt.includes(longQuestion),
+  "o prompt compacto deve preservar integralmente a mensagem longa");
+assert.match(compactPrompt,/Mensagem completa do usuário/);
+assert.doesNotMatch(compactPrompt,/Histórico antigo que não deve ocupar o contexto/,
+  "histórico não relacionado não deve expulsar partes do pedido longo");
+
+const shortBudget = BACHRuntime.planContextBudget(80,256,128,true);
+assert.equal(shortBudget.maxNewTokens,128);
+assert.equal(shortBudget.promptBudget,128);
+assert.equal(shortBudget.promptTruncated,false);
+
+const balancedBudget = BACHRuntime.planContextBudget(180,256,128,true);
+assert.equal(balancedBudget.maxNewTokens,76,
+  "o orçamento de saída deve diminuir para preservar toda a entrada");
+assert.equal(balancedBudget.promptBudget,180);
+assert.equal(balancedBudget.promptTruncated,false);
+
+const overflowBudget = BACHRuntime.planContextBudget(300,256,128,true);
+assert.equal(overflowBudget.maxNewTokens,32,
+  "o runtime deve preservar um mínimo de resposta sem fingir que a entrada cabe");
+assert.equal(overflowBudget.promptBudget,224);
+assert.equal(overflowBudget.promptTruncated,true);
+assert.equal(overflowBudget.omittedPromptTokens,76);
+
+const nonKvBudget = BACHRuntime.planContextBudget(300,256,128,false);
+assert.equal(nonKvBudget.promptBudget,256);
+assert.equal(nonKvBudget.promptTruncated,true);
 
 const article = neutral.repeat(14) + "No final, o autor explica como os acontecimentos foram registrados.";
 assert.equal(classifyLongInput(article).route, "archive",
