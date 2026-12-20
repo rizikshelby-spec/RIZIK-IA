@@ -2420,6 +2420,17 @@ async function rotear(texto) {
   let proprioTentado = false;
   const ehComandoCurto = texto.length <= 80 && !/\n/.test(texto) && !Saber.isCode(texto);
 
+  // Saudações são conversa, não consultas ao RAG. Resolva antes dos
+  // roteadores de pesquisa, memória e fallback para não tratar "Olá, BACH!"
+  // como uma pergunta sem evidências.
+  if (/^(?:oi+|ola|oie+|e ai|eae|opa|bom dia|boa tarde|boa noite)(?:\s+(?:bach|chat))?$/.test(tn)) {
+    const respostaSaudacao = Conversa.responder(texto, {session: RizikBrain.getSessionState?.()})
+      || "Oi! Estou aqui 😊 Como posso te ajudar?";
+    NLUNeural.registrarSucessoAposFalha?.(texto, "conversa_geral");
+    falar(respostaSaudacao, "bot", "💬 conversa");
+    return;
+  }
+
   if (ehComandoCurto && /^\/adulto(?:\s+|$)/i.test(texto.trim())) {
     const acao = texto.trim().replace(/^\/adulto\s*/i, "").trim().toLowerCase();
     if (/^(?:desativar|off|não|nao|sair)$/.test(acao)) {
