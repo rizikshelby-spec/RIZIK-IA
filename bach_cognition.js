@@ -3,7 +3,7 @@
  */
 import { BACHKnowledge } from "./rag.js?v=10";
 import { EvidenceSynthesis } from "./sintese_evidencias.js?v=1";
-import { BACHResponseComposer } from "./bach_autoria_respostas.js?v=1";
+import { BACHResponseComposer } from "./bach_autoria_respostas.js?v=2";
 
 function isMediaQuestion(question, mediaType="") {
  const raw=String(question||"").trim();
