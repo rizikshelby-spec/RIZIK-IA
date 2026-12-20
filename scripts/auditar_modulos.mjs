@@ -164,9 +164,12 @@ console.log(JSON.stringify({
  mappedEntrypointFiles:new Set(Object.values(entrypoints).flat()).size,
  runtimeReachableFiles:reachable.size,
  departmentsWithoutDirectHandler:catalog.length-directHandlers.length,
- departmentsWithTestMapping:testsReport.filter(item=>item.coverage==="mapped").length,
+ departmentsWithAnyTestMapping:testsReport.filter(item=>item.tests.length>0).length,
+ departmentsWithBehavioralTests:behavioralDepartments.length,
+ departmentsWithPartialSmokeOnly:partialDepartments.length,
  departmentsWithoutTestMapping:unmappedDepartments.length,
  unmappedDepartments,
+ partialDepartments,
  catalog:moduleReport,
  functionalTestMap:testsReport
 },null,2));
