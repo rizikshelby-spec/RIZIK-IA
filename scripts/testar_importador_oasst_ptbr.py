@@ -73,10 +73,10 @@ class OASSTImportTests(unittest.TestCase):
             [item["role"] for item in by_leaf["oasst1:a1b"]["messages"]],
             ["user", "assistant"],
         )
-        self.assertEqual(by_leaf["a2"]["source_id"], SOURCE_ID)
+        self.assertEqual(by_leaf["oasst1:a2"]["source_id"], SOURCE_ID)
         self.assertEqual(
             by_leaf["a2"]["families"]["origin"],
-            by_leaf["a1b"]["families"]["origin"],
+            by_leaf["oasst1:a1b"]["families"]["origin"],
             "ramos da mesma árvore precisam permanecer no mesmo grupo de split",
         )
         self.assertNotIn("user_id", by_leaf["a2"])
