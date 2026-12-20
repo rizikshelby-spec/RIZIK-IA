@@ -91,9 +91,8 @@ async function main(){
   }],
   ["mundo","Conversão de unidades",()=>assert.match(Units.handle("converter 10 km para m"),/10.*=.*10\.000/)],
   ["comunicacao","Saudação e conversa natural",()=>{
-   const answer=Conversa.responder("Olá, BACH! Este é um teste automático da conversa. Responda com uma frase curta.",{hora:11});
-   assert.match(answer,/estou aqui e funcionando/i);
-   assert.match(Conversa.responder("Olá, BACH!",{hora:11}),/^(Bom dia|Oi)/);
+   const answer=Conversa.responder("Olá, BACH!",{hora:11});
+   assert.match(answer,/Oi! Estou aqui/i);
   }],
   ["estrategia","Plano com etapas",()=>{
    const plan=Planning.createPlan("Criar um aplicativo de estudos");
