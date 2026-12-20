@@ -10,7 +10,7 @@
 - O roteador possui 19 handlers diretos. Os demais departamentos representam capacidades compostas, rotas do orquestrador ou módulos auxiliares; não são 42 modelos conversacionais independentes.
 - `scripts/validar_bach.mjs` verifica sintaxe dos arquivos JavaScript, JSON, scripts inline e imports locais.
 - O novo `scripts/auditar_modulos.mjs` mapeia os 42 departamentos, confere os pontos de entrada e percorre os imports alcançáveis a partir de `index.html`. A auditoria foi integrada ao workflow geral.
-- A matriz `scripts/testar_matriz_42_modulos.mjs` declara exatamente um caso por ID do catálogo. O auditor compara os 42 IDs com `registry.js`, rejeitando ausências e duplicações. Na execução mais recente concluída, 42/42 departamentos tinham caso individual, 37 tinham testes comportamentais associados e 5 permaneciam com cobertura parcial. O resultado não afirma que todos os fluxos, fornecedores externos ou combinações de módulos foram exaustivamente validados.
+- A matriz `scripts/testar_matriz_42_modulos.mjs` declara exatamente um caso por ID do catálogo. O auditor compara os 42 IDs com `registry.js`, rejeitando ausências e duplicações. Na matriz ampliada, 42/42 departamentos têm um caso individual e um comportamento representativo exercitado. Os casos de entretenimento, música e GitHub usam provedores simulados para validar parsing, sanitização, filtros e fallback; Auto-Reparo cobre pré-processamento, consultas alternativas e saneamento de saída. Isso não afirma que todos os fluxos, fornecedores externos ou combinações de módulos foram exaustivamente validados.
 - Na última auditoria geral concluída, foram alcançados 67 arquivos a partir de `index.html`, com 45 arquivos de entrada mapeados e 19 handlers diretos.
 
 ## Achados
