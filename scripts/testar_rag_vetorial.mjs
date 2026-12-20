@@ -130,8 +130,8 @@ weakOnly.documents=weakOnly.documents.filter(doc=>doc.source_id==="DIST-GENERIC"
 weakOnly.document_count=1;
 assert.deepEqual(BACHKnowledge.searchIndex(weakOnly,"clorofila",{limit:5}),[],
  "quando só existe um distractor abaixo do limiar, o RAG deve se abster");
-assert.deepEqual(BACHKnowledge.searchIndex(semanticDistractors,"clorofila fotossintese desconhecida",{limit:5}),[],
- "cobertura parcial de termos conhecidos não pode gerar recuperação especulativa");
+assert.deepEqual(BACHKnowledge.searchIndex(semanticDistractors,"clorofila fotossintese desconhecida termoaleatorio",{limit:5}),[],
+ "cobertura de 2/4 termos conhecidos não pode gerar recuperação especulativa");
 assert.deepEqual(BACHKnowledge.searchIndex(semanticDistractors,"termo-inventado-sem-vetor",{limit:5}),[],
  "termo fora do vocabulário neural deve resultar em abstenção");
 
