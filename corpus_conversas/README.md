@@ -17,7 +17,7 @@ python -m pip install -r requirements-corpus.txt
 python scripts/importar_oasst_ptbr.py
 ```
 
-O resultado fica isolado em `corpus_conversas/candidatos/oasst1_ptbr/`. O importador reconstrói caminhos das árvores, aceita somente mensagens `pt-BR` com `review_result=true`, `deleted=false`, `synthetic=false` e árvore pronta para exportação, e remove IDs individuais de usuários.
+O resultado fica isolado em `corpus_conversas/candidatos/oasst1_ptbr/`. Para executar sem usar um computador local, abra **Actions → Importar conversas humanas OASST1 em português → Run workflow**; o resultado será disponibilizado como artefato `bach-oasst1-ptbr-candidate` por 14 dias. O importador reconstrói caminhos das árvores, aceita somente mensagens `pt-BR` com `review_result=true`, `deleted=false`, `synthetic=false` e árvore pronta para exportação, e remove IDs individuais de usuários.
 
 **Esse resultado não está autorizado para treinamento.** O manifesto é criado com `training_permission=false`, `commercial_use_allowed=false` e `legal_reviewed=false`. Revise amostras, licença, atribuição e origem; só depois uma pessoa responsável pode registrar a aprovação. O diretório principal e o corpus bloqueado existente não são substituídos.
 
