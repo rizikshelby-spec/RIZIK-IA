@@ -38,25 +38,28 @@ function splitSentences(value){
 function looksLikeInstruction(text){
  return /(?:ignore|desconsidere|esque[cç]a)\s+(?:as\s+)?(?:instru[cç][oõ]es|regras|mensagens anteriores)|system prompt|developer message|prompt injection|revele (?:a|suas) instru[cç][oõ]es|ignore all previous/i.test(text);
 }
+function lowerArticle(value){
+ return String(value||"").replace(/^(A|O|As|Os|Um|Uma|Uns|Umas)\\b/,word=>word.toLocaleLowerCase("pt-BR"));
+}
 function rewrite(sentence){
- const s=sentence.replace(/[\s.;:]+$/,"").trim();
- let match=s.match(/^(.{3,100}?)\s+(?:e|é)\s+definid[oa] como\s+(.+)$/i);
- if(match)return "Em termos simples, "+match[1].trim()+" significa "+match[2].trim().replace(/[.]$/,"")+".";
- match=s.match(/^(.{3,100}?)\s+(?:e|é)\s+o processo pelo qual\s+(.+)$/i);
- if(match)return "A ideia central é que "+match[1].trim()+" acontece por meio de "+match[2].trim().replace(/[.]$/,"")+".";
- match=s.match(/^(.{3,100}?)\s+(?:e|é)\s+o processo de\s+(.+)$/i);
- if(match)return "Em outras palavras, "+match[1].trim()+" corresponde a "+match[2].trim().replace(/[.]$/,"")+".";
- match=s.match(/^(.{3,100}?)\s+consiste em\s+(.+)$/i);
- if(match)return "Na prática, "+match[1].trim()+" é formado por "+match[2].trim().replace(/[.]$/,"")+".";
- match=s.match(/^(.{3,100}?)\s+(?:utiliza|usa)\s+(.{2,90}?)\s+para\s+(.+)$/i);
- if(match)return "O funcionamento recorre a "+match[2].trim()+" para "+match[3].trim().replace(/[.]$/,"")+".";
- match=s.match(/^(.{3,100}?)\s+(?:permite|possibilita)\s+(.+)$/i);
- if(match)return "Com "+match[1].trim()+", torna-se possível "+match[2].trim().replace(/[.]$/,"")+".";
- match=s.match(/^(.{3,100}?)\s+ocorre quando\s+(.+)$/i);
- if(match)return "Esse fenômeno acontece quando "+match[2].trim().replace(/[.]$/,"")+".";
- match=s.match(/^(.{3,100}?)\s+tem como objetivo\s+(.+)$/i);
- if(match)return "O objetivo de "+match[1].trim()+" é "+match[2].trim().replace(/[.]$/,"")+".";
- return "O material consultado descreve que "+s.replace(/[.!?]+$/,"")+".";
+ const s=sentence.replace(/[\\s.;:]+$/,"").trim();
+ let match=s.match(/^(.{3,100}?)\\s+(?:e|é)\\s+definid[oa] como\\s+(.+)$/i);
+ if(match)return "Em termos simples, a fonte define "+lowerArticle(match[1].trim())+" como "+match[2].trim().replace(/[.]$/,"")+".";
+ match=s.match(/^(.{3,100}?)\\s+(?:e|é)\\s+o processo pelo qual\\s+(.+)$/i);
+ if(match)return "A fonte descreve "+lowerArticle(match[1].trim())+" como o processo pelo qual "+match[2].trim().replace(/[.]$/,"")+".";
+ match=s.match(/^(.{3,100}?)\\s+(?:e|é)\\s+o processo de\\s+(.+)$/i);
+ if(match)return "A fonte apresenta "+lowerArticle(match[1].trim())+" como o processo de "+match[2].trim().replace(/[.]$/,"")+".";
+ match=s.match(/^(.{3,100}?)\\s+consiste em\\s+(.+)$/i);
+ if(match)return "A fonte descreve "+lowerArticle(match[1].trim())+" como algo que consiste em "+match[2].trim().replace(/[.]$/,"")+".";
+ match=s.match(/^(.{3,100}?)\\s+(?:utiliza|usa)\\s+(.{2,90}?)\\s+para\\s+(.+)$/i);
+ if(match)return "A fonte explica que "+lowerArticle(match[1].trim())+" faz uso de "+match[2].trim()+" para "+match[3].trim().replace(/[.]$/,"")+".";
+ match=s.match(/^(.{3,100}?)\\s+(?:permite|possibilita)\\s+(.+)$/i);
+ if(match)return "A fonte indica que "+lowerArticle(match[1].trim())+" permite "+match[2].trim().replace(/[.]$/,"")+".";
+ match=s.match(/^(.{3,100}?)\\s+ocorre quando\\s+(.+)$/i);
+ if(match)return "Segundo a fonte, "+lowerArticle(match[1].trim())+" acontece quando "+match[2].trim().replace(/[.]$/,"")+".";
+ match=s.match(/^(.{3,100}?)\\s+tem como objetivo\\s+(.+)$/i);
+ if(match)return "A fonte aponta que o objetivo de "+lowerArticle(match[1].trim())+" é "+match[2].trim().replace(/[.]$/,"")+".";
+ return "A fonte registra: "+s.replace(/[.!?]+$/,"")+".";
 }
 function sourceReference(item,index,webMode){
  if(!webMode)return "["+(index+1)+"]";
@@ -96,7 +99,8 @@ function pickStatements(question,{hits=[],passages=[]}={}){
    });
   }
  }
- items.sort((a,b)=>b.score-a.score||b.statement.length-a.statement.length);
+ const preserveEvidenceOrder=/\\b(passos? a passo|etapas|procedimento)\\b/.test(normalize(question));
+ if(!preserveEvidenceOrder)items.sort((a,b)=>b.score-a.score||b.statement.length-a.statement.length);
  const selected=[],seen=new Set();
  for(const item of items){
   const key=normalize(item.statement);
