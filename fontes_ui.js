@@ -30,10 +30,13 @@ function extractSources(text="",extra=[]){
 }
 function createLogo(doc,source){
  const node=doc.createElement("span");node.className="bach-source-dot";
- node.textContent=(source.domain||"?").slice(0,1).toUpperCase();
+ const fallback=doc.createElement("span");fallback.className="bach-source-fallback";
+ fallback.textContent=(source.domain||"?").slice(0,1).toUpperCase();
  const image=doc.createElement("img");image.alt="";image.loading="lazy";image.decoding="async";image.referrerPolicy="no-referrer";
- image.src=new URL("/favicon.ico",source.url).href;image.onerror=()=>image.remove();image.onload=()=>{node.textContent="";};
- node.append(image);return node;
+ image.src=new URL("/favicon.ico",source.url).href;
+ image.onerror=()=>image.remove();
+ image.onload=()=>{fallback.hidden=true;};
+ node.append(fallback,image);return node;
 }
 function attach(root,text="",extra=[]){
  if(!root||typeof root.append!=="function")return false;
