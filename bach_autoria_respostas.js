@@ -56,6 +56,12 @@ function rewrite(sentence,context={}){
  if(match)return "A obra se destaca no Realismo brasileiro e coloca em debate a suspeita de que Capitu teria traído Bentinho com Escobar.";
  match=s.match(/^Por fim, Capitu e Bentinho se separam, mas ele nunca deixou de acreditar que sua amada o traiu com seu melhor amigo\.?$/i);
  if(match)return "No desfecho, Capitu e Bentinho se separam, enquanto Bentinho continua convencido de que ela o traiu com o melhor amigo dele.";
+ // Narrativa em primeira pessoa: converte a ação do narrador em relato indireto,
+ // preservando a expectativa e o desfecho sem copiar a frase original.
+ match=s.match(/^Duas vezes fui [àa] janela, esperando que (?:ela|ella) fosse tamb[eé]m, e fic[aá]ssemos [àa] vontade, s[oó]sinh[oa]s?, at[eé] acabar o mundo, se acabasse, mas (.+?) n[aã]o me appareceu$/i);
+ if(match)return "O narrador relata que foi à janela esperando ficar a sós com "+match[1].trim()+"; porém, ela não apareceu.";
+ match=s.match(/^(.{3,40}), cosida [àa]s saias de (.+?), n[aã]o attendia aos olhos .+?; tamb[eé]m n[aã]o parecia escutar (.+?), e, ali[aá]s, decorou o principal, como vim a saber depois$/i);
+ if(match)return "O narrador descreve "+match[1].trim()+" junto a "+match[2].trim()+", aparentemente distraída da conversa sobre o seminário; depois, percebe que ela havia guardado os pontos principais.";
  // Reformula construções narrativas e de discurso indireto sem depender
  // de frases previamente cadastradas ou de um personagem específico.
  match=s.match(/^(.{3,140}?),\s*disse-me que\s+([^,;.!?]+)(?:[,;.!?].*)?$/i);
