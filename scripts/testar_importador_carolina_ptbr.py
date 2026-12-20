@@ -9,6 +9,7 @@ from scripts.importar_carolina_ptbr import (
     normalize_license,
     parse_taxonomy_checksum,
     inspect_license_metadata,
+    TAXONOMY_FOLDERS,
 )
 
 NS = "http://www.tei-c.org/ns/1.0"
@@ -246,6 +247,20 @@ class CarolinaLicenseTests(unittest.TestCase):
             path.write_text("not-a-hash  shard.xml\n", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "SHA-256 inválido"):
                 parse_taxonomy_checksum(path)
+
+    def test_all_seven_carolina_taxonomies_have_exact_source_folders(self):
+        self.assertEqual(
+            TAXONOMY_FOLDERS,
+            {
+                "dat": "datasets_and_other_corpora",
+                "jud": "judicial_branch",
+                "leg": "legislative_branch",
+                "pub": "public_domain_works",
+                "soc": "social_media",
+                "uni": "university_domains",
+                "wik": "wikis",
+            },
+        )
 
     def test_current_carolina_release_and_taxonomy_path_are_selected(self):
         from scripts.importar_carolina_ptbr import (
