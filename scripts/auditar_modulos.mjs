@@ -63,7 +63,7 @@ assert.deepEqual(Object.keys(entrypoints).sort(),[...catalogIds].sort(),
 // contamos apenas a existência do arquivo: comparamos os IDs explicitamente.
 const matrixTestFile="scripts/testar_matriz_42_modulos.mjs";
 const matrixTestSource=read(matrixTestFile);
-const matrixIds=[...matrixTestSource.matchAll(/^\\s*\\["([^"]+)",/gm)].map(match=>match[1]);
+const matrixIds=[...matrixTestSource.matchAll(/^\s*\["([^"]+)",/gm)].map(match=>match[1]);
 assert.equal(matrixIds.length,42,"a matriz funcional deve declarar exatamente 42 casos");
 assert.equal(new Set(matrixIds).size,42,"a matriz funcional não pode repetir departamentos");
 assert.deepEqual([...matrixIds].sort(),[...catalogIds].sort(),
