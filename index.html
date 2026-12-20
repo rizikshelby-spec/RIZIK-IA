@@ -2902,10 +2902,13 @@ async function rotear(texto) {
   }
 
   const planoAutoPesquisa = AgenteCognitivo.plan(texto, { history: history.slice(0, -1) });
-  // Perguntas comuns com intenção factual consultam primeiro o índice local.
-  // Pesquisa web continua disponível como fallback; pedidos explícitos de pesquisa
-  // preservam a prioridade da rede e não são interceptados pelo RAG.
-  if (planoAutoPesquisa.shouldResearch && !planoAutoPesquisa.explicit && !Saber.isCode(texto)) {
+  // Perguntas factuais e perguntas gerais consultam primeiro a biblioteca local.
+  // Pedidos explícitos de pesquisa, atualidade e fontes continuam podendo seguir
+  // para a web quando o índice local não tiver evidência suficiente.
+  const deveTentarRAGLocal = !planoAutoPesquisa.explicit && !Saber.isCode(texto) &&
+    !texto.trim().startsWith("/") &&
+    (planoAutoPesquisa.shouldResearch || Mente.pergunta(texto) || parecePerguntaGeral(texto, tn));
+  if (deveTentarRAGLocal) {
     try {
       const evidenciaLocal = await BACHCognition.retrieve(texto, {
         indexUrl: "./rag/index.json.gz?v=3",
@@ -2918,7 +2921,7 @@ async function rotear(texto) {
         return;
       }
     } catch (erroRAGPrioritario) {
-      console.warn("RAG local falhou; seguindo para pesquisa externa:", erroRAGPrioritario);
+      console.warn("RAG local falhou; seguindo para o próximo caminho:", erroRAGPrioritario);
     }
   }
   if (planoAutoPesquisa.shouldResearch && !Saber.isCode(texto)) {
