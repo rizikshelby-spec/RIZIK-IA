@@ -30,4 +30,10 @@ assert.match(skillRouter,/deterministic: \["inteligencia", "financas", "ciencias
 assert.match(skillRouter,/ordenarHandlers\(mode, context\.cognitivePlan\?\.execution\?\.route\)/,
   "o seletor de ferramentas deve aplicar a rota cognitiva à prioridade dos módulos");
 
+const legacyMind = readFileSync(new URL("../mente.js", import.meta.url), "utf8");
+assert.match(source,/Mente\.responder\(texto, \{ alvo, history, cognitivePlan: planoCognitivoInicial \}\)/,
+  "o roteador deve enviar o plano ao módulo de diálogo");
+assert.match(legacyMind,/opts\?\.cognitivePlan&&opts\.cognitivePlan\.shouldResearch!==true/,
+  "a heurística antiga de perguntas não pode ignorar a decisão de não pesquisar");
+
 console.log("Proteção de roteamento: limite recursivo e incremento validados.");
