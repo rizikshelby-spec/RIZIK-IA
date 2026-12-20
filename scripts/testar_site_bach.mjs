@@ -51,14 +51,29 @@ try{
    homeActions:document.querySelectorAll("#chat .home-action").length,
    promptBubbles:document.querySelectorAll("#chat .home-prompt-bubble").length,
    promptItems:document.querySelectorAll("#chat .prompt-chip").length,
+   homeIntro:document.querySelectorAll("#chat .bach-home, #chat .boas-vindas").length,
    activityRing:ring,
    deepResearchReport:document.documentElement.innerHTML.includes("PESQUISA PROFUNDA — RELATÓRIO")
   };
  });
- if(homeUi.homeActions!==0)failures.push("A página inicial ainda exibe os cartões de opções que deveriam sair.");
- if(homeUi.promptBubbles!==1||homeUi.promptItems<1)failures.push("A bolha única de sugestões não foi renderizada corretamente.");
+ if(homeUi.homeActions!==0||homeUi.promptBubbles!==0||homeUi.promptItems!==0||homeUi.homeIntro!==0)
+  failures.push("A tela inicial automática ainda aparece; o chat deve abrir limpo até a nova tela ser aprovada.");
  if(homeUi.activityRing!=="bachActivitySpin")failures.push("O anel colorido da bolha de atividade não está animado.");
  if(!homeUi.deepResearchReport)failures.push("O relatório explicativo da pesquisa profunda não está presente.");
+
+ const sourceUi=await page.evaluate(async()=>{
+  const {BACHSources}=await import(new URL("./fontes_ui.js?v=1",location.href).href);
+  const probe=document.createElement("div");probe.className="msg bot";
+  const ok=BACHSources.attach(probe,"Fontes: [Mozilla MDN](https://developer.mozilla.org/pt-BR/) e [GitHub](https://github.com/).");
+  const toggle=probe.querySelector(".bach-sources-toggle");
+  const cards=[...probe.querySelectorAll("a.bach-source-card")];
+  toggle?.click();
+  return{ok,cards:cards.length,expanded:probe.querySelector(".bach-sources-list")?.hidden===false,
+   hosts:cards.map(card=>new URL(card.href).hostname)};
+ });
+ if(!sourceUi.ok||sourceUi.cards!==2||!sourceUi.expanded||
+   !sourceUi.hosts.includes("developer.mozilla.org")||!sourceUi.hosts.includes("github.com"))
+  failures.push("As fontes não foram agrupadas em cartões compactos, expansíveis e clicáveis.");
 
  const approval=JSON.parse(readFileSync("avaliacao/aprovacao.json","utf8"));
  const approved=approval.approved===true&&/^[a-f0-9]{64}$/i.test(String(approval.approved_model_sha256||""));
@@ -222,7 +237,7 @@ try{
  if(externalAIRequests.length)failures.push("Foi detectada chamada a um provedor/modelo de IA externo: "+externalAIRequests.join(", "));
  console.log(JSON.stringify({
   site:SITE,httpStatus:response?.status(),viewport:"iPhone simulado 390x844",
-  ownModel,answer,recordingLabel,audioUpload,audioQuestionRouting,perception,history:{before:stateBefore,after:stateAfter},
+  ownModel,answer,recordingLabel,audioUpload,audioQuestionRouting,sourceUi,perception,history:{before:stateBefore,after:stateAfter},
   pageErrors,failedLocalRequests,externalAIRequests,result:failures.length?"FAIL":"PASS",failures
  },null,2));
  if(failures.length)process.exitCode=1;
