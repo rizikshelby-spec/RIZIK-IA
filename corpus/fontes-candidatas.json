@@ -120,6 +120,48 @@
         "dados pessoais/sensíveis"
       ],
       "note": "O projeto informa que as licenças são múltiplas e constam nos metadados de cada documento; na versão 2.0.1, a licença do cabeçalho do corpus é CC BY 4.0, mas não deve ser tratada como autorização geral para treinamento dos textos originais, que têm licenças individuais variadas. O importador preserva a licença individual de biblFull e deixa todas as permissões bloqueadas para revisão humana."
+    },
+    {
+      "id": "DATASEEK-PTBR-BOOKS-PUBLICOS",
+      "name": "Dataseek — PT-BR Public-Domain Books",
+      "url": "https://huggingface.co/datasets/dataseek/ptbr-books-publicos",
+      "upstream_url": "http://www.dominiopublico.gov.br/",
+      "subject_areas": [
+        "portugues_brasileiro",
+        "literatura",
+        "historia",
+        "conhecimento_geral"
+      ],
+      "status": "candidate_requires_human_review",
+      "declared_license": "CC0-1.0",
+      "acceptance_rule": "Usar somente a revisão fixada e preservar filename, book_type, id e hash do texto; confirmar em amostragem a proveniência no acervo Domínio Público e que os tipos de livro filtrados não contêm itens protegidos. Remover padrões óbvios de identificadores pessoais e manter todo conteúdo em quarentena.",
+      "exclusions": [
+        "livros cujo tipo/proveniência não possa ser confirmado",
+        "conteúdo com e-mail, CPF, CNPJ ou telefone identificável",
+        "material de terceiros cuja licença não esteja coberta pela declaração do conjunto"
+      ],
+      "note": "O cartão informa 28.245 livros e 355,9 milhões de caracteres, CC0 1.0, origem no acervo Domínio Público/MEC e filtro prévio de tipos protegidos. Também informa que o texto não passou por NER/remoção completa de dados pessoais; revisão humana continua obrigatória."
+    },
+    {
+      "id": "DATASEEK-PTBR-DOU",
+      "name": "Dataseek — Diário Oficial da União 2025–2026 (DO1 + DO1E)",
+      "url": "https://huggingface.co/datasets/dataseek/ptbr-dou",
+      "upstream_url": "https://inlabs.in.gov.br/",
+      "subject_areas": [
+        "portugues_brasileiro",
+        "administracao_publica",
+        "legislacao",
+        "governo"
+      ],
+      "status": "candidate_requires_human_review",
+      "declared_license": "CC0-1.0",
+      "acceptance_rule": "Usar somente documentos DO1 e DO1E com id_materia, article_id, pdf_url oficial, data e metadados preservados; deduplicar por texto e ID de matéria; filtrar identificadores pessoais óbvios e manter em quarentena para revisar conteúdo e PII.",
+      "exclusions": [
+        "documentos sem identificação oficial ou URL de origem",
+        "documentos com e-mail, CPF, CNPJ ou telefone identificável",
+        "conteúdo administrativo que exponha dados pessoais sem necessidade"
+      ],
+      "note": "O cartão informa 20.124 artigos, 75,6 milhões de caracteres, origem no portal INLABS/Imprensa Nacional e CC0 1.0 para atos oficiais federais. Também informa que o texto não passou por NER/remoção completa de PII."
     }
   ],
   "training_gate": {
