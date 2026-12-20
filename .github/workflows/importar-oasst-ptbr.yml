@@ -1,4 +1,4 @@
-name: Importar conversas humanas OASST1 em português
+name: Importar conversas humanas OpenAssistant PT-BR (OASST1 + OASST2)
 on:
   push:
     branches: [main]
@@ -20,7 +20,7 @@ permissions:
 jobs:
   importar:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - name: Baixar repositório
         uses: actions/checkout@v4
@@ -37,7 +37,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements-corpus.txt
 
-      - name: Importar OASST1 PT-BR para quarentena
+      - name: Importar OASST1 e OASST2 PT-BR para quarentena
         run: |
           if [ "${{ inputs.overwrite }}" = "true" ]; then
             python scripts/importar_oasst_ptbr.py --overwrite
@@ -45,17 +45,16 @@ jobs:
             python scripts/importar_oasst_ptbr.py
           fi
 
-      - name: Mostrar resumo sem expor dados de usuários
+      - name: Mostrar resumo agregado sem expor dados de usuários
         run: |
           python - <<'PY'
           import json
           from pathlib import Path
-          report = json.loads(Path("corpus_conversas/candidatos/oasst1_ptbr/relatorio_importacao.json").read_text(encoding="utf-8"))
+          report = json.loads(Path("corpus_conversas/candidatos/openassistant_ptbr/relatorio_importacao.json").read_text(encoding="utf-8"))
           print(json.dumps({
               "status": report["status"],
-              "dataset": report["dataset_id"],
-              "revision": report["dataset_revision"],
-              "messages_read": report["rows_read"],
+              "datasets": report["datasets"],
+              "rows_read_total": report["rows_read_total"],
               "eligible_conversation_paths": report["eligible_conversation_paths"],
               "eligible_messages": report["eligible_messages"],
               "rejected_messages_by_reason": report["rejected_messages_by_reason"],
@@ -68,7 +67,7 @@ jobs:
       - name: Guardar candidato para revisão humana
         uses: actions/upload-artifact@v4
         with:
-          name: bach-oasst1-ptbr-candidate
-          path: corpus_conversas/candidatos/oasst1_ptbr/
+          name: bach-openassistant-ptbr-candidate
+          path: corpus_conversas/candidatos/openassistant_ptbr/
           if-no-files-found: error
           retention-days: 14
