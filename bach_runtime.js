@@ -112,6 +112,25 @@ function sample(logits,temperature=0.8,topK=40){
   return heap[0].id;
 }
 let lastMetrics={};
+function planContextBudget(promptTokenCount,contextSize,requestedNewTokens,useKvCache=true){
+ const context=Math.max(1,Math.floor(Number(contextSize)||256));
+ const requested=Math.max(1,Math.min(512,Math.floor(Number(requestedNewTokens)||160)));
+ const promptTokens=Math.max(0,Math.floor(Number(promptTokenCount)||0));
+ if(!useKvCache){
+  const promptBudget=context;
+  return {maxNewTokens:requested,promptBudget,promptTruncated:promptTokens>promptBudget,
+   omittedPromptTokens:Math.max(0,promptTokens-promptBudget)};
+ }
+ // Para contextos KV, reduz o teto de saída conforme a entrada cresce.
+ // Reserva pelo menos 1/8 do contexto (até 32 tokens) para uma resposta.
+ const minimumReply=Math.min(requested,Math.max(1,Math.min(32,Math.floor(context/8))));
+ const availableReply=context-Math.min(promptTokens,context-minimumReply);
+ const maxNewTokens=Math.min(requested,Math.max(minimumReply,availableReply));
+ const promptBudget=Math.max(1,context-maxNewTokens);
+ return {maxNewTokens,promptBudget,promptTruncated:promptTokens>promptBudget,
+  omittedPromptTokens:Math.max(0,promptTokens-promptBudget)};
+}
+
 async function generate(prompt,options={}){
   const {session,tokenizer,manifest,ort}=await load(options);
   const context=Number(manifest.context)||256;
@@ -121,8 +140,9 @@ async function generate(prompt,options={}){
   const kv=manifest.runtime_format==="onnx-kv-cache-v1";
   // Reserva espaço para a resposta ANTES de cortar o prompt. Antes, um prompt
   // maior que o contexto ocupava 256/256 posições e deixava só 1 token de saída.
-  const maxNew=kv?Math.min(requested,Math.max(1,context-8)):requested;
-  const promptBudget=kv?Math.max(1,context-maxNew):context;
+  const contextPlan=planContextBudget(promptTokenCount,context,requested,kv);
+  const maxNew=contextPlan.maxNewTokens;
+  const promptBudget=contextPlan.promptBudget;
   let ids;
   if(promptIds.length>promptBudget){
     const headCount=Math.max(1,Math.floor(promptBudget*0.35));
@@ -132,6 +152,8 @@ async function generate(prompt,options={}){
     ids=promptIds.slice(-promptBudget);
   }
   if(!ids.length)ids=[0];
+  const promptTokensUsed=ids.length;
+  const promptTruncated=promptTokenCount>promptTokensUsed;
   const layers=Number(manifest.kv_cache_layers)||0;
   let cache=[],generated=[];
   const decoder=new TextDecoder();
@@ -164,10 +186,11 @@ async function generate(prompt,options={}){
   const elapsedMs=performance.now()-startedAt;
   lastMetrics={generatedTokens:generated.length,elapsedMs,inferenceMs:totalInferenceMs,firstTokenMs,
     tokensPerSecond:generated.length/(elapsedMs/1000||1),averageInferenceMs:generated.length?totalInferenceMs/generated.length:0,
-    contextUsed:ids.length,promptTokenCount,promptTruncated:promptTokenCount>ids.length,runtimeFormat:manifest.runtime_format,
-    kvCache:kv,wasmThreads:self.crossOriginIsolated?"auto":"1"};
+    contextUsed:ids.length,promptTokenCount,promptTokensUsed,promptTruncated,
+    omittedPromptTokens:Math.max(0,promptTokenCount-promptTokensUsed),requestedNewTokens:requested,maxNewTokens:maxNew,
+    runtimeFormat:manifest.runtime_format,kvCache:kv,wasmThreads:self.crossOriginIsolated?"auto":"1"};
   options.onMetrics?.(lastMetrics);
   return tokenizer.decode(generated);
 }
 function status(){return {engine:"BACHGPT/ONNX",runtime:"ONNX Runtime Web",backend:"WASM CPU",loaded:sessionPromises.size>0,...lastMetrics};}
-export const BACHRuntime={load,generate,status,validateManifest};
+export const BACHRuntime={load,generate,status,validateManifest,planContextBudget};
