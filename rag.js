@@ -27,7 +27,7 @@ let indexPromise=null;
 const embeddingCache=new WeakMap();
 const vocabularyCache=new WeakMap();
 async function load(options={}){
- const url=new URL(options.indexUrl||"./rag/index.json.gz?v=2",document.baseURI);
+ const url=new URL(options.indexUrl||"./rag/index.json.gz?v=3",document.baseURI);
  if(!indexPromise||options.reload)indexPromise=fetch(url,{cache:options.reload||url.pathname.endsWith(".gz")?"no-store":"default"}).then(r=>{if(!r.ok)throw new Error("Índice de conhecimento BACH não encontrado.");if(url.pathname.endsWith(".gz")){if(r.body?.pipeThrough&&typeof DecompressionStream==="function")return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).json();if(!r.body&&typeof r.json==="function")return r.json();throw new Error("Este navegador não oferece descompressão gzip para o índice local.");}return r.json();}).then(data=>{
   const validV1=data.schema_version===1&&data.algorithm==="bm25-local-v1";
   const validV2=data.schema_version===2&&data.algorithm==="bm25-hash-vector-v1"&&data.vectorizer==="word-char-ngram-fnv1a-tfidf-v1";
@@ -149,7 +149,13 @@ function searchIndex(data,query,options={}){
  return results.slice(0,Math.max(1,Math.min(10,Number(options.limit)||5))).map(x=>({
   score:Number(score(x).toFixed(5)),lexicalScore:Number(x.bm25.toFixed(5)),vectorScore:Number(x.cosine.toFixed(5)),neuralScore:Number(x.neural.toFixed(5)),
   exactMatchCount:x.matchedTerms.length,exactMatchRatio:Number(x.exactMatchRatio.toFixed(4)),matchedTerms:x.matchedTerms,
-  text:x.doc.text,source:{id:x.doc.source_id,title:x.doc.source_title,author:x.doc.source_author,license:x.doc.source_license,url:x.doc.source_url||"",licenseUrl:x.doc.source_license_url||"",path:x.doc.path,chunk:x.doc.chunk}
+  text:x.doc.text,source:{
+   id:x.doc.source_id,title:x.doc.source_title,author:x.doc.source_author,license:x.doc.source_license,
+   url:x.doc.source_url||"",licenseUrl:x.doc.source_license_url||"",path:x.doc.path,chunk:x.doc.chunk,
+   section:x.doc.section||"",project:x.doc.project||"",status:x.doc.status||"",
+   tags:Array.isArray(x.doc.tags)?x.doc.tags:[],publishedAt:x.doc.published_at||"",
+   updatedAt:x.doc.updated_at||"",accessDate:x.doc.access_date||""
+  }
  }));
 }
 async function search(query,options={}){const data=await load(options);return searchIndex(data,query,options);}
