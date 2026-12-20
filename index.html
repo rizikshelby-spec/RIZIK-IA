@@ -57,6 +57,7 @@ h2{margin:0;background:linear-gradient(90deg,#fff,var(--accent),var(--accent2));
 .md-ol{padding-left:4px;margin:4px 0}
 .md-hr{border:0;height:1px;background:var(--border);margin:14px 0}
 .md-link{color:var(--accent2);text-decoration:underline;text-underline-offset:3px;font-weight:600;word-break:break-word}
+.bach-inline-cover{display:block;width:min(190px,48%);max-height:285px;object-fit:cover;border-radius:12px;border:1px solid var(--border);margin:10px 0 14px;box-shadow:0 8px 22px rgba(0,0,0,.3)}
 .md-code{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.07);padding:1.5px 6px;border-radius:6px;font-size:.87em;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
 .cursor-live::after{content:"▍";display:inline-block;margin-left:2px;color:var(--accent2);animation:pisca .8s infinite}
 @keyframes pisca{0%,49%{opacity:1}50%,100%{opacity:0}}
@@ -461,12 +462,12 @@ const [
   loadMod("auto_reparo.js", "./auto_reparo.js?v=79"),
   loadMod("raciocinio_ia.js", "./raciocinio_ia.js?v=80"),
   loadMod("evolucao_adm.js", "./evolucao_adm.js?v=79", true),
-  loadMod("buscador_midia_github.js", "./buscador_midia_github.js?v=80", true),
+  loadMod("buscador_midia_github.js", "./buscador_midia_github.js?v=81", true),
   loadMod("agente_cognitivo.js", "./agente_cognitivo.js?v=8", false),
   loadMod("bach_cognition.js", "./bach_cognition.js?v=31", false),
   loadMod("memoria_contextual.js", "./memoria_contextual.js?v=6", false),
   loadMod("bach_percepcao.js", "./bach_percepcao.js?v=3", true),
-  loadMod("fontes_ui.js", "./fontes_ui.js?v=3", false),
+  loadMod("fontes_ui.js", "./fontes_ui.js?v=4", false),
 ]);
 
 const RizikBrain = mBrain.RizikBrain || { think: () => ({ handled: false }), learn: () => {}, remember: () => {}, recall: () => null, logTopic: () => {}, getRecentTopics: () => [], getProfile: () => ({}), getStats: () => ({ examples: 0, synonyms: 0, facts: 0, notes: 0 }), searchMemory: () => [], updateTone: () => ({ mood: "neutro", score: 0 }), getMood: () => ({ mood: "neutro", score: 0, humorAllowed: false }), getSessionState: () => ({}), updateSessionState: () => ({}), resetSessionState: () => {} };
@@ -1301,29 +1302,27 @@ function extrairSegmentosMensagem(txtBruto) {
 }
 
 function anexarInline(pai, s) {
-  const re = /(\[[^\]\n]+\]\(https?:\/\/[^)\s]+\)|https?:\/\/[^\s<>"')\]]+|\*\*[^*\n]+\*\*|`[^`\n]+`|\*[^*\n]+\*)/g;
+  const re = /(!\[[^\]\n]*\]\(https?:\/\/[^)\s]+\)|\[[^\]\n]+\]\(https?:\/\/[^)\s]+\)|https?:\/\/[^\s<>"')\]]+|\*\*[^*\n]+\*\*|`[^`\n]+`|\*[^*\n]+\*)/g;
   let ult = 0, m;
   while ((m = re.exec(s)) !== null) {
     if (m.index > ult) pai.appendChild(document.createTextNode(s.slice(ult, m.index)));
     const tok = m[0];
-    if (tok.startsWith("[")) {
-      const ml = tok.match(/^\[([^\]\n]+)\]\((https?:\/\/[^)\s]+)\)$/);
-      const href = ml ? urlSegura(ml[2]) : null;
-      if (ml && href) {
-        const a = mk("a", "md-link", ml[1]);
-        a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer";
-        pai.appendChild(a);
+    if (tok.startsWith("![")) {
+      const mi = tok.match(/^!\[([^\]\n]*)\]\((https?:\/\/[^)\s]+)\)$/);
+      const src = mi ? urlSegura(mi[2]) : null;
+      if (mi && src) {
+        const img = document.createElement("img");
+        img.className = "bach-inline-cover"; img.src = src; img.alt = mi[1] || "Capa do filme";
+        img.loading = "lazy"; img.referrerPolicy = "no-referrer"; img.onerror = () => img.remove();
+        pai.appendChild(img);
       } else pai.appendChild(document.createTextNode(tok));
+    } else if (tok.startsWith("[")) {
+      const ml = tok.match(/^\[([^\]\n]+)\]\((https?:\/\/[^)\s]+)\)$/);
+      pai.appendChild(document.createTextNode(ml ? ml[1] : tok));
     } else if (/^https?:\/\//i.test(tok)) {
       const limpoUrl = tok.replace(/[.,;:!?]+$/, "");
       const restoPont = tok.slice(limpoUrl.length);
-      const href = urlSegura(limpoUrl);
-      if (href) {
-        const a = mk("a", "md-link", limpoUrl);
-        a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer";
-        pai.appendChild(a);
-        if (restoPont) pai.appendChild(document.createTextNode(restoPont));
-      } else pai.appendChild(document.createTextNode(tok));
+      if (restoPont) pai.appendChild(document.createTextNode(restoPont));
     } else if (tok.startsWith("**")) {
       pai.appendChild(mk("strong", "", tok.slice(2, -2)));
     } else if (tok.startsWith("`")) {
