@@ -98,14 +98,16 @@ try{
   }catch(error){failures.push("Falha ao carregar o modelo próprio aprovado: "+error.message);}
  }
 
- const prompt="Olá, BACH! Este é um teste automático da conversa. Responda com uma frase curta.";
+ const prompt="Olá, BACH!";
  await page.locator("#entrada").fill(prompt);await page.locator("#enviar").click();
  await page.locator("#chat .msg.user").filter({hasText:prompt}).waitFor({state:"visible",timeout:15000});
  const answerLocator=page.locator("#chat .msg.bot:not(.pensando)").last();
  await answerLocator.waitFor({state:"visible",timeout:45000});
  const answer=await stableText(answerLocator);
  if(!answer)failures.push("A BACH criou uma resposta vazia.");
- if(answer.split("\n\nFontes consultadas")[0].trim().length<15)failures.push("Resposta curta ou interrompida.");
+ if(!/^(?:oi|ol[aá])\\b/i.test(answer))failures.push("Uma saudação simples não recebeu uma resposta conversacional natural: "+answer);
+ if(/Não encontrei evidência suficiente|não vou inventar uma resposta/i.test(answer))
+  failures.push("Uma saudação foi incorretamente enviada ao fallback de conhecimento: "+answer);
 
  const naturalTools=await page.evaluate(async()=>{
   const {SkillRouter}=await import(new URL("./registry.js?v=83",location.href).href);
