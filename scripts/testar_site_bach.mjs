@@ -98,7 +98,7 @@ try{
   }catch(error){failures.push("Falha ao carregar o modelo próprio aprovado: "+error.message);}
  }
 
- const prompt="Olá, BACH! Este é um teste automático da conversa. Responda com uma frase curta.";
+ const prompt="Olá, BACH!";
  await page.locator("#entrada").fill(prompt);await page.locator("#enviar").click();
  await page.locator("#chat .msg.user").filter({hasText:prompt}).waitFor({state:"visible",timeout:15000});
  const answerLocator=page.locator("#chat .msg.bot:not(.pensando)").last();
