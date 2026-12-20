@@ -744,6 +744,8 @@ export const RaciocinioIA = {
   processar,
   resolverCalculoDireto,
   resolverDiasUteisDireto,
+  resolverFisicaNarrativa,
+  resolverPlanejamentoNarrativo,
   comando,
   totalGuias: GUIAS_COGNITIVOS.length
 };
