@@ -45,7 +45,7 @@ function rewrite(sentence){
  if(match)return "Esse fenômeno acontece quando "+match[2].trim().replace(/[.]$/,"")+".";
  match=s.match(/^(.{3,100}?)\s+tem como objetivo\s+(.+)$/i);
  if(match)return "O objetivo de "+match[1].trim()+" é "+match[2].trim().replace(/[.]$/,"")+".";
- return "O material consultado informa que "+s+(/[.!?]$/.test(s)?".":"") ;
+ return "O material consultado descreve que "+s.replace(/[.!?]+$/,"")+".";
 }
 function sourceReference(item,index,webMode){
  return webMode?"["+String(item.id||("E"+(index+1)))+"]":"["+(index+1)+"]";
