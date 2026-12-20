@@ -57,8 +57,8 @@ function rewrite(sentence,context={}){
   if(returned)return "Depois de retomar o comportamento habitual, "+returned[1].trim()+" informou ao narrador que "+clause+".";
   return prefix+" informou ao narrador que "+clause+".";
  }
- match=s.match(/^tinha-me lembrado a definição que (.+?) dera (?:delles|deles),\s*[«"“](.+?)[»"”]$/i);
- if(match)return "O narrador recupera a descrição feita por "+match[1].trim()+" sobre eles: “"+match[2].trim()+"”.";
+ match=s.match(/^tinha-me lembrado a definição que (.+?) dera (?:delles|deles),\s*[«"“](.+?)[»"”](?:\s|$)/i);
+ if(match)return "O narrador recupera a descrição feita por "+match[1].trim()+" sobre eles: “"+match[2].trim().replace(/[.!?]+$/,"")+"”.";
  match=s.match(/^(.{3,120}?)\s+deixou-se\s+fitar\s+e\s+examinar$/i);
  if(match){
   const subject=match[1].trim();
