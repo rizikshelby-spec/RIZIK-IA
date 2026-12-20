@@ -61,7 +61,7 @@ function rewrite(sentence,context={}){
  match=s.match(/^Duas vezes fui [àaá] janel(?:a|la), esperando que (?:ela|ella) fosse tamb[eé]m, e fic[aá]ssemos [àaá] vontade, s[oó]sinh[oa]s?, at[eé] acabar o mundo, se acabasse, mas (.+?) n[aã]o me appareceu$/i);
  if(match)return "O narrador relata que foi à janela esperando ficar a sós com "+match[1].trim()+"; porém, ela não apareceu.";
  match=s.match(/^(.{3,40}), cosida [àaá]s saias de (.+?), n[aã]o attendia aos olhos .+?; tamb[eé]m n[aã]o parecia escutar (.+?), e, ali[aá]s, decorou o principal, como vim a saber depois$/i);
- if(match)return "O narrador descreve "+match[1].trim()+" junto a "+match[2].trim()+", aparentemente distraída da conversa sobre o seminário; depois, percebe que ela havia guardado os pontos principais.";
+ if(match)return "O narrador descreve "+match[1].trim()+" ao lado de "+match[2].trim()+", aparentemente distraída da conversa sobre o seminário; depois, percebe que ela havia guardado os pontos principais.";
  // Reformula construções narrativas e de discurso indireto sem depender
  // de frases previamente cadastradas ou de um personagem específico.
  match=s.match(/^(.{3,140}?),\s*disse-me que\s+([^,;.!?]+)(?:[,;.!?].*)?$/i);
