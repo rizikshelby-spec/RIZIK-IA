@@ -15,11 +15,21 @@ const cleanText=value=>String(value||"")
  .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g," ")
  .replace(/\s+/g," ").trim();
 function topicOf(question){
- const topic=String(question||"").trim()
-  .replace(/^(?:me\s+)?(?:explique|explica|pesquise|pesquisa|resuma|resume|compare|analise|analisa|fale|fala|mostre|mostra|diga|diz)\s+/i,"")
-  .replace(/^(?:o que e|o que significa|como funciona|por que|porque|qual e|quais sao|quem foi|quem e|como|onde fica|quando)\s+/i,"")
-  .replace(/[?!.]+$/,"").trim().slice(0,100);
- return cleanText(topic)||"o assunto";
+ const raw=String(question||"").trim();
+ if(!raw)return "o assunto";
+ const normalized=normalize(raw);
+ const prefixes=[
+  "o que significa ","o que e ","como funciona ","por que ","porque ",
+  "qual e ","quais sao ","quem foi ","quem e ","onde fica ","quando ","como ",
+  "defina ","definicao "
+ ];
+ const prefix=prefixes.find(value=>normalized.startsWith(value));
+ let topic=prefix?raw.slice(prefix.length):raw;
+ topic=topic
+  .replace(/\\s+e\\s+como\\s+.+$/i,"")
+  .replace(/\\s+e\\s+por\\s+que\\s+.+$/i,"")
+  .replace(/[?!.]+$/,"").trim();
+ return cleanText(topic.slice(0,100))||"o assunto";
 }
 function splitSentences(value){
  return cleanText(value).split(/(?<=[.!?])\s+|\n+/).map(text=>text.trim())
