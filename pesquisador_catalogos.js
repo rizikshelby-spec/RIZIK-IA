@@ -333,15 +333,20 @@ async function pesquisarJogo(raw) {
 function comporRespostaMidia(raw, result) {
   const sourceText = String(result?.texto || "").trim();
   if (!sourceText) return "";
-  const title = String(sourceText.match(/\*\*([^*\n]{2,100})\*\*/)?.[1] || "").trim();
-  if (!title) return "";
+
+  const firstLine = sourceText.split(/\r?\n/).map(line => line.trim()).find(Boolean) || "";
+  const title = firstLine
+    .replace(/^\*\*|\*\*$/g, "")
+    .replace(/^(?:📚|📺|🎵|🎮|🍥|🎬)\s*/u, "")
+    .trim();
+  if (!title || title.length > 100 || title.includes(":")) return "";
 
   const source = String(result?.fontes?.[0]?.titulo || result?.origem || "catálogo consultado")
     .replace(/^📚|^📺|^🎵|^🎮|^🍥|^🎬/u, "").trim();
-  const summaryMatch = sourceText.match(/\*\*(?:Sinopse(?: e contexto)?|Sobre o jogo):\*\*\s*([\s\S]*?)(?=\n\n|$)/i);
+  const summaryMatch = sourceText.match(/(?:\*\*)?(?:Sinopse(?: e contexto)?|Sobre o jogo)(?:\*\*)?:\s*([\s\S]*?)(?=\n\n|$)/i);
   const summary = limparDescricaoMidia(summaryMatch?.[1] || "", 900);
   const facts = [];
-  const factPattern = /^\*\*([^*\n]+):\*\*\s*(.+)$/gm;
+  const factPattern = /^(?:\*\*)?([^*\n:]+?)(?:\*\*)?:\s*(.+)$/gm;
   let match;
   while ((match = factPattern.exec(sourceText))) {
     const label = limparDescricaoMidia(match[1], 70);
