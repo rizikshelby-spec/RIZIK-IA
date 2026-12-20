@@ -169,9 +169,12 @@ class CarolinaLicenseTests(unittest.TestCase):
             path = Path(td) / "fixture.xml.gz"
             with gzip.open(path, "wb") as handle:
                 handle.write(xml.encode("utf-8"))
-            documents = list(iter_tei_documents(path))
-        self.assertEqual(len(documents), 2)
-        self.assertTrue(all(extract_document(doc)["eligible"] for doc in documents))
+            results = [
+                extract_document(document)
+                for document in iter_tei_documents(path)
+            ]
+        self.assertEqual(len(results), 2)
+        self.assertTrue(all(item["eligible"] for item in results))
 
 
 if __name__ == "__main__":
