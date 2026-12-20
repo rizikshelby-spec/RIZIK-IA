@@ -195,11 +195,6 @@ assert.equal(explicitResearchAfterFeedback.explicit, true);
 assert.equal(AgenteCognitivo.shouldSkipAutomaticRetrieval(explicitResearchAfterFeedback), false,
   "pedido explícito de pesquisa deve prevalecer mesmo quando também contém feedback");
 
-assert.equal(AgenteCognitivo.shouldSkipAutomaticRetrieval(socialIntent), true);
-assert.equal(AgenteCognitivo.shouldSkipAutomaticRetrieval(implicitHelpIntent), true);
-assert.equal(AgenteCognitivo.shouldSkipAutomaticRetrieval(explicitActionIntent), true);
-
-
 const implicitHelpIntent = AgenteCognitivo.plan("A BACH não está entendendo os áudios que eu envio.");
 assert.equal(implicitHelpIntent.intent, "implicit_help");
 assert.equal(implicitHelpIntent.responseMode, "diagnose_and_help");
@@ -209,6 +204,9 @@ const explicitActionIntent = AgenteCognitivo.plan("Remove o botão duplicado do 
 assert.equal(explicitActionIntent.intent, "explicit_action");
 assert.equal(explicitActionIntent.responseMode, "execute");
 assert.equal(explicitActionIntent.shouldResearch, false, "ação explícita não deve ser confundida com pesquisa");
+assert.equal(AgenteCognitivo.shouldSkipAutomaticRetrieval(socialIntent), true);
+assert.equal(AgenteCognitivo.shouldSkipAutomaticRetrieval(implicitHelpIntent), true);
+assert.equal(AgenteCognitivo.shouldSkipAutomaticRetrieval(explicitActionIntent), true);
 
 
 const currentPlan = AgenteCognitivo.plan("O que aconteceu hoje na política do Brasil?");
