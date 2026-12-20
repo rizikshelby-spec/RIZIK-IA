@@ -78,6 +78,16 @@ def package_metadata_only(
             "corpus_type": "metadata_only_review_bundle",
             "sources": safe_sources,
             "documents": safe_documents,
+            "human_review_attestation": {
+                "status": "user_reports_reviewed",
+                "item_level_decisions_recorded": False,
+                "training_permission_granted": False,
+                "note": (
+                    "O usuário informou que revisou os materiais, mas não registrou "
+                    "decisões por item. A revisão declarada não equivale a autorização "
+                    "de treinamento nem a aprovação automática de direitos/PII."
+                ),
+            },
             "training_permission": False,
             "training_started": False,
             "raw_text_included": False,
