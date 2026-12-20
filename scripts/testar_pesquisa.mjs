@@ -1,6 +1,29 @@
 import assert from "node:assert/strict";
 import { Saber } from "../saber.js";
 
+import { BACHSources } from "../fontes_ui.js";
+
+assert.equal(Saber.normalizarConsultaOpiniao("Pesquisa prometheus e bim?"),"Pesquisa prometheus e bom?",
+ "erro comum de digitação/fala no fim da pergunta deve preservar o sentido de opinião");
+assert.equal(Saber.wikiFallbackRelevante("Prometheus (film)","prometheus"),true,
+ "o fallback deve aceitar resultado cujo título contenha a entidade pesquisada");
+assert.equal(Saber.wikiFallbackRelevante("The Hunger Games (film)","prometheus"),false,
+ "o fallback em inglês não pode substituir a entidade por um resultado sem correspondência no título");
+
+assert.equal(BACHSources.summarizeSourceCount([
+ {domain:"en.wikipedia.org",status:"read",evidenceContributed:true},
+ {domain:"pt.wikipedia.org",status:"read",evidenceContributed:true},
+ {domain:"reviews.example.com",status:"search_result",evidenceContributed:false}
+ ]),"1 fonte independente com evidência",
+ "subdomínios do mesmo domínio não contam como fontes independentes");
+assert.equal(BACHSources.summarizeSourceCount([
+ {domain:"review.example.org",status:"read",evidenceContributed:true},
+ {domain:"critic.example.net",status:"read",evidenceContributed:true}
+ ]),"2 fontes independentes com evidência");
+assert.equal(BACHSources.summarizeSourceCount([
+ {domain:"example.com",status:"search_result",evidenceContributed:false}
+ ]),"1 resultado listado");
+
 const texto = [
   "Fonte principal: https://example.com/artigo.",
   "Duplicada: https://example.com/artigo",
