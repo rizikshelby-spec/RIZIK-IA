@@ -2052,10 +2052,8 @@ async function processarArquivo(f, silenciosoSeTexto = false) {
     } else if (r.tipo === "imagem") {
       ultimaMidiaInfo = { nome: f.name, tipo: r.tipo, resumo: r.resumo };
       ultimaImagem = null;
-      const ocrMatch = String(r.resumo || "").match(/Texto (?:que consegui ler|encontrado) na imagem:\s*\n[“"]([\s\S]+)[”"]\s*$/);
-      const ocrTexto = ocrMatch ? ocrMatch[1].trim() : "";
-      Mente.setMidia(f.name, r.tipo, ocrTexto);
-      ultimoArquivo = ocrTexto ? { nome: f.name, texto: ocrTexto } : null;
+      Mente.setMidia(f.name, r.tipo, "");
+      ultimoArquivo = null;
     } else if (r.tipo === "audio") {
       ultimaMidiaInfo = { nome: f.name, tipo: r.tipo, resumo: r.resumo };
       ultimaImagem = null;
@@ -2064,10 +2062,8 @@ async function processarArquivo(f, silenciosoSeTexto = false) {
     } else {
       ultimaMidiaInfo = { nome: f.name, tipo: r.tipo, resumo: r.resumo };
       ultimaImagem = null;
-      const vidOcr = String(r.resumo || "").match(/Texto visível no (?:quadro do )?vídeo:\s*\n[“"]([\s\S]+)[”"]\s*$/);
-      const vidTexto = vidOcr ? vidOcr[1].trim() : "";
-      Mente.setMidia(f.name, r.tipo, vidTexto);
-      ultimoArquivo = vidTexto ? { nome: f.name, texto: vidTexto } : null;
+      Mente.setMidia(f.name, r.tipo, "");
+      ultimoArquivo = null;
     }
 
     const a = Arquivos.salvar({ nome: f.name, pasta, texto, resumo: resposta.slice(0, 300), tipo: r.tipo });
@@ -2120,11 +2116,6 @@ async function processarArquivo(f, silenciosoSeTexto = false) {
 
     if (r.tipo === "texto" && Saber.isCode(texto)) {
       chat.appendChild(cartao("💻 Código recebido • " + fmtLinhas(texto.split(/\\r?\\n/).length), texto, a.nome, false, 1800, "codigo"));
-      chat.scrollTop = chat.scrollHeight;
-    }
-    if ((r.tipo === "imagem" || r.tipo === "video") && ultimoArquivo?.texto && Saber.isCode(ultimoArquivo.texto)) {
-      chat.appendChild(cartao("🧾 Código extraído por OCR • confira possíveis erros de leitura", ultimoArquivo.texto, "codigo-extraido-ocr.txt", false, 1800, "codigo"));
-      falar("⚠️ O código foi extraído de imagem/vídeo por OCR. Confira os caracteres, principalmente aspas, chaves, pontos e sinais; o reconhecimento pode errar.", "bot", "🧾 OCR de código", true);
       chat.scrollTop = chat.scrollHeight;
     }
     if (silenciosoSeTexto && pensando) { pensando.fim(); pensando = null; }
@@ -2790,7 +2781,7 @@ async function rotear(texto) {
 
   const ehCurtaNaoCodigo = !Saber.isCode(texto) && texto.length <= 500;
   if (ehCurtaNaoCodigo && ultimaMidiaInfo?.tipo === "video" && /\b(audio|som|voz|fala|falou|disse|falei|cantou)\b/.test(tn)) {
-    falar("🎬 Eu ainda não transcrevo a fala ou áudio dentro de vídeos — por enquanto analiso duração, resolução, cores predominantes e textos escritos na tela do vídeo.", "bot", "🎬 análise de vídeo"); return;
+    falar("🎬 Ainda não transcrevo áudio nem leio texto de vídeos. Por enquanto, a BACH mede propriedades básicas, como duração, resolução e cores predominantes.", "bot", "🎬 análise de vídeo"); return;
   }
   const tipoMidiaAtual = ultimaMidiaInfo?.tipo || (ultimoArquivo ? "arquivo" : "");
   const perguntaMidiaLocal = ehCurtaNaoCodigo && BACHCognition.isMediaQuestion(texto, tipoMidiaAtual);
@@ -3348,7 +3339,7 @@ window.addEventListener("pagehide", () => {
 // Gravação local do navegador; reconhecimento de fala próprio ainda não foi aprovado.
 let rec = null, micAtivo = false;
 const micBtn = $("mic");
-micBtn.setAttribute("aria-label", "Anexar um áudio para transcrição local");
+micBtn.setAttribute("aria-label", "Analisar áudio localmente");
 micBtn.setAttribute("aria-pressed", "false");
 micBtn.onclick = () => {
   status.textContent = "🎙️ A gravação fica no aparelho. A BACH pode medir o sinal do áudio, mas ainda não tem transcrição própria aprovada; nenhum áudio é enviado a outro serviço.";
