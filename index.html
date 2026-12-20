@@ -2808,8 +2808,12 @@ async function rotear(texto, profundidadeRoteamento = 0) {
           maxNewTokens: 220,
           requireKnowledgeIndex: false
         });
-        if (typeof gerada?.text === "string" && gerada.text.trim().length >= 45) {
-          respostaBachMidia = gerada.text.trim();
+        const tituloFichaMidia = String((resMidia.texto || "").match(/\*\*([^*]{2,100})\*\*/)?.[1] || "").trim();
+        const textoGeradoMidia = typeof gerada?.text === "string" ? gerada.text.trim() : "";
+        const tituloPreservadoMidia = !tituloFichaMidia ||
+          textoGeradoMidia.toLocaleLowerCase("pt-BR").includes(tituloFichaMidia.toLocaleLowerCase("pt-BR"));
+        if (textoGeradoMidia.length >= 45 && tituloPreservadoMidia) {
+          respostaBachMidia = textoGeradoMidia;
         }
       } catch (erroMidia) {
         console.warn("Síntese da BACH indisponível; preservando a ficha do catálogo:", erroMidia);
