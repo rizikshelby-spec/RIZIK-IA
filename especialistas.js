@@ -146,7 +146,7 @@ const SPECIALISTS = [
   {
     id: "saude",
     name: "Saúde e medicina",
-    keywords: ["saude", "medicina", "medicamento", "remedio", "sintoma", "diagnostico", "tratamento", "dosagem", "dose", "doenca", "anatomia", "fisiologia", "nutricao", "saude publica"],
+    keywords: ["saude", "medicina", "medicamento", "remedio", "sintoma", "sintomas", "diagnostico", "tratamento", "dosagem", "dose", "doenca", "doencas", "anatomia", "fisiologia", "nutricao", "saude publica"],
     guidance: [
       "Priorize segurança, linguagem clara e fontes clínicas ou oficiais atualizadas.",
       "Não diagnostique nem prescreva; informe sinais de alerta e limites da resposta.",
