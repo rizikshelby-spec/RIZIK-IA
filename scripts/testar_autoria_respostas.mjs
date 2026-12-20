@@ -216,12 +216,13 @@ assert.equal(publicAnswer.retrievalOnly,true);
 assert.equal(publicAnswer.evidenceAudit.valid,true,"a composição pública deve passar pelo verificador integrado");
 assert.equal(publicAnswer.evidenceAudit.semanticEntailment,"not_evaluated");
 
-const blockedPublicAnswer=BACHCognition.composeEvidence("Qual é a capacidade da bateria?",{
+const supportedPublicAnswer=BACHCognition.composeEvidence("Qual é a capacidade da bateria?",{
  passages:[{id:"E1",title:"Ficha técnica",domain:"phone.example",url:"https://phone.example/spec",text:"A bateria possui capacidade de 3.000 mAh."}],
  contradictions:[],
  agreements:[]
 });
-assert.equal(blockedPublicAnswer,null,"resposta autoral não deve surgir quando a consulta não seleciona evidência suficiente");
+assert.ok(supportedPublicAnswer?.text,"uma afirmação derivada de evidência selecionada deve continuar disponível");
+assert.equal(supportedPublicAnswer.evidenceAudit.valid,true);
 
 const supportedConflict=BACHCognition.composeEvidence("Qual é a capacidade da bateria?",{
  passages:[
