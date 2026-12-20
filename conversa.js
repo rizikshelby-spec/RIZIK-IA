@@ -1062,7 +1062,12 @@ function responder(texto, ctx = {}) {
   if (/^(?:pergunta|pergunte)\s+se\s+(?:eu\s+)?dormi\s+bem$/.test(t)) return "Você dormiu bem hoje?";
   if (/^(?:sim\s+)?dormi\s+(?:bem|muito bem|otimo|direito|sim)$/.test(t)) return "Ótimo — uma boa noite de sono muda o rendimento do dia. Tem algo planejado para hoje?";
   if (/^(?:dormi\s+mal|nao\s+dormi\s+(?:bem|direito)|dormi\s+pouco)$/.test(t)) return "Dormir mal deixa tudo mais pesado no dia seguinte. Se der, evite sobrecarregar a agenda hoje.";
-  if (/^(?:olha|ei|psiu|oie+|ola o que|ola oq.*)$/.test(t)) return "Estou aqui — pode falar.";
+  // Saudações isoladas são conversa válida e não devem cair no fallback de conhecimento.
+  // O padrão exige a mensagem inteira para não capturar uma solicitação que comece com "olá".
+  if (/^(?:oi+|ola|oie+|e ai|eae|opa|bom dia|boa tarde|boa noite)(?:\\s+(?:bach|chat))?$/.test(t)) {
+    return "Oi! Estou aqui 😊 Como posso te ajudar?";
+  }
+  if (/^(?:olha|ei|psiu|ola o que|ola oq.*)$/.test(t)) return "Estou aqui — pode falar.";
 
   if (/\b(cachorro|cao|gato|pet|animal)\b/.test(t) && /\b(morrendo|passando mal|convulsao|sangrando|envenenado|desmaiou)\b/.test(t)) {
     return "🚨 **Procure um veterinário de emergência 24h imediatamente.**\n\n• Mantenha o animal calmo e aquecido.\n• **Não dê medicamentos humanos** (podem ser fatais).";
