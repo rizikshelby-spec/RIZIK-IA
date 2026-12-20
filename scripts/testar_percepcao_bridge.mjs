@@ -1,30 +1,38 @@
 import { strict as assert } from "node:assert";
 import { BACHPercepcao } from "../bach_percepcao.js";
 
-const workers=[];
-class FakeWorker {
- constructor(url,options){this.url=String(url);this.options=options;this.terminated=false;workers.push(this);}
- postMessage(message,transfer=[]){
-  this.message=message;this.transfer=transfer;
-  queueMicrotask(()=>this.onmessage?.({data:{
-   kind:"done",task:message.task,
-   text:"Legenda local: uma bicicleta na rua. Objetos detectados: bicicleta.",
-   objects:[{label:"bicycle",score:0.91,box:{xmin:2,ymin:3,xmax:90,ymax:80}}]
-  }}));
- }
- terminate(){this.terminated=true;}
-}
-globalThis.Worker=FakeWorker;
+let closed=false;
+globalThis.createImageBitmap=async()=>({width:2,height:1,close(){closed=true;}});
+globalThis.OffscreenCanvas=class{
+ constructor(width,height){this.width=width;this.height=height;}
+ getContext(){return{
+  drawImage(){},
+  getImageData(){return{data:new Uint8ClampedArray([255,0,0,255,0,0,255,255])};}
+ };}
+};
+const image=new Blob(["pixels"],{type:"image/png"});
+const visual=await BACHPercepcao.analisarImagem(image);
+assert.match(visual.summary,/2 × 1 px/);
+assert.deepEqual(visual.averageRgb,{r:128,g:0,b:128});
+assert.equal(visual.objects.length,0);
+assert.match(visual.scope,/não identifica objetos/);
+assert.equal(visual.engine,"BACH • análise determinística de pixels");
+assert.equal(closed,true,"bitmap deve ser liberado após a análise");
 
-const picture=new Blob(["png fake"],{type:"image/png"});
-const visual=await BACHPercepcao.descreverImagem(picture);
-assert.match(visual.text,/bicicleta/);
-assert.equal(visual.objects[0].label,"bicycle");
-assert.equal(visual.engine,"ViT-GPT2 + YOLOS-Tiny / ONNX WASM local");
-assert.match(visual.scope,/não é VQA/);
-assert.equal(workers[0].message.task,"descrever-imagem");
-assert.equal(workers[0].message.image,picture);
-assert.equal(workers[0].terminated,true,"o worker deve ser encerrado após concluir a análise visual");
-
-await assert.rejects(()=>BACHPercepcao.descreverImagem(new Blob(["x"],{type:"text/plain"})),/imagem válida/);
-console.log("BACHPercepcao: ponte de imagem, normalização de evidências e encerramento de worker aprovados (worker simulado).");
+const samples=Float32Array.from([0,0.5,0,-0.5,0,0.25,0,-0.25]);
+const audioBuffer={duration:1,sampleRate:8,numberOfChannels:1,length:samples.length,getChannelData:()=>samples};
+globalThis.AudioContext=class{
+ async decodeAudioData(){return audioBuffer;}
+ async close(){}
+};
+const audio=new Blob(["audio"],{type:"audio/wav"});
+const acoustic=await BACHPercepcao.analisarAudio(audio);
+assert.equal(acoustic.duration,1);
+assert.equal(acoustic.channels,1);
+assert.match(acoustic.scope,/não reconhece fala/);
+assert.match(acoustic.summary,/RMS/);
+await assert.rejects(()=>BACHPercepcao.transcrever(audio),/ainda não foi treinado e aprovado/);
+await assert.rejects(()=>BACHPercepcao.analisarImagem(new Blob(["x"],{type:"text/plain"})),/imagem válida/);
+await assert.rejects(()=>BACHPercepcao.analisarAudio(new Blob(["x"],{type:"text/plain"})),/áudio válido/);
+delete globalThis.createImageBitmap;delete globalThis.OffscreenCanvas;delete globalThis.AudioContext;
+console.log("BACHPercepcao: medições determinísticas locais e bloqueio transparente de ASR não treinado.");
