@@ -175,7 +175,7 @@ async function retrieve(question,options={}) {
   };
  }
  const minimumScore=Number.isFinite(Number(options.minScore))?Number(options.minScore):0.45;
- const minimumExactRatio=Number.isFinite(Number(options.minExactMatchRatio))?Number(options.minExactMatchRatio):0.55;
+ const minimumExactRatio=Number.isFinite(Number(options.minExactMatchRatio))?Number(options.minExactMatchRatio):0.50;
  const minimumSourceCoverage=Number.isFinite(Number(options.minSourceMatchCoverage))?Number(options.minSourceMatchCoverage):0.5;
  const minimumNeuralScore=Math.max(0.80,Number.isFinite(Number(options.minNeuralScore))?Number(options.minNeuralScore):0.80);
  const verifiedHits=(Array.isArray(hits)?hits:[]).filter(hit=>{
