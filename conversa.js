@@ -1064,7 +1064,7 @@ function responder(texto, ctx = {}) {
   if (/^(?:dormi\s+mal|nao\s+dormi\s+(?:bem|direito)|dormi\s+pouco)$/.test(t)) return "Dormir mal deixa tudo mais pesado no dia seguinte. Se der, evite sobrecarregar a agenda hoje.";
   // Saudações isoladas são conversa válida e não devem cair no fallback de conhecimento.
   // O padrão exige a mensagem inteira para não capturar uma solicitação que comece com "olá".
-  if (/^(?:oi+|ola|oie+|e ai|eae|opa|bom dia|boa tarde|boa noite)(?:\\s+(?:bach|chat))?$/.test(t)) {
+  if (/^(?:oi+|ola|oie+|e ai|eae|opa|bom dia|boa tarde|boa noite)(?:\s+(?:bach|chat))?$/.test(t)) {
     return "Oi! Estou aqui 😊 Como posso te ajudar?";
   }
   if (/^(?:olha|ei|psiu|ola o que|ola oq.*)$/.test(t)) return "Estou aqui — pode falar.";
