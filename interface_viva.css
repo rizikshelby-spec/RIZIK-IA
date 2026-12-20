@@ -42,3 +42,64 @@ button:focus-visible,a:focus-visible,textarea:focus-visible{outline:2px solid #7
 @media(min-width:760px){header{padding-left:28px;padding-right:28px}#chat{padding-top:30px}.bach-orbit{width:190px;height:190px;margin-top:23px}.home-actions{gap:13px}.home-action{min-height:120px;padding:16px}}
 @media(max-width:560px){header{padding-left:13px;padding-right:13px}.hbrand{align-items:flex-start;flex-direction:column;gap:1px}h2{font-size:16px}#verBadge,#estiloBadge{font-size:9px;padding:2px 6px}#status{margin-top:0}#chat{padding:16px 15px 22px}.boas-vindas.bach-home{padding:12px 0 20px}.bach-orbit{width:148px;height:148px;margin:16px auto 9px}.orbit-core{width:66px;height:66px;border-radius:22px;font-size:30px}.home-actions{gap:7px;margin-bottom:22px}.home-action{min-height:105px;flex-direction:column;gap:7px;padding:11px 9px}.home-action-copy b{font-size:11px}.home-action-copy small{font-size:9px}.home-action-arrow{right:8px;top:7px}.bach-home .bv-grid{gap:7px}.bach-home .bv-card{padding:10px 9px;min-height:70px;gap:8px}.suggestion-icon{width:29px;height:29px}.bach-home .bv-card b{font-size:10.5px}.bach-home .bv-card .suggestion-copy span{font-size:9px}footer{padding-left:10px;padding-right:10px}.fwrap{border-radius:19px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+
+/* Início limpo: uma única bolha com sugestões de conversa. */
+.home-prompt-bubble{
+  width:min(100%,680px);margin:4px auto 12px;padding:15px;
+  border:1px solid rgba(112,225,210,.19);border-radius:22px;
+  background:linear-gradient(145deg,rgba(20,39,49,.88),rgba(14,23,36,.94));
+  box-shadow:0 12px 32px rgba(0,0,0,.20),inset 0 1px rgba(255,255,255,.035);
+  text-align:left;
+}
+.prompt-bubble-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 1px 11px}
+.prompt-bubble-head b{font-size:12px;color:#e8faf7;font-weight:700}
+.prompt-bubble-head span{font-size:10px;color:#87aaa9}
+.home-prompt-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.prompt-chip{
+  min-width:0;min-height:48px;display:flex;align-items:center;gap:9px;
+  padding:9px 11px;border-radius:13px;text-align:left;
+  border:1px solid rgba(143,190,202,.12);
+  background:rgba(255,255,255,.035);color:#e7f4f5;
+  transition:background .16s ease,border-color .16s ease,transform .16s ease;
+}
+.prompt-chip:active{background:rgba(112,225,210,.10);border-color:rgba(112,225,210,.42);transform:scale(.99)}
+.prompt-chip-icon{width:25px;height:25px;flex:none;display:grid;place-items:center;border-radius:8px;background:rgba(167,139,250,.12);color:#c5b7ff;font-size:14px}
+.prompt-chip-copy{font-size:11px;line-height:1.35;font-weight:600;color:#dcebed;overflow-wrap:anywhere}
+@media(max-width:560px){
+ .home-prompt-bubble{padding:12px;border-radius:18px}
+ .home-prompt-list{grid-template-columns:1fr;gap:6px}
+ .prompt-chip{min-height:44px;padding:8px 10px}
+}
+
+/* Uma única atividade temporária, sem criar mensagens falsas no histórico. */
+.bach-activity{
+  position:relative;isolation:isolate;display:flex;align-items:center;gap:11px;
+  width:fit-content;max-width:min(92%,620px);margin:12px auto 14px 0;
+  padding:10px 14px;border-radius:19px;color:#e7f8f6;
+  background:transparent;box-shadow:0 8px 26px rgba(0,0,0,.24);
+  animation:bachActivityIn .22s ease-out;
+}
+.bach-activity::before{
+  content:"";position:absolute;z-index:-2;inset:-1.5px;border-radius:20px;
+  background:conic-gradient(from 0deg,#70e1d2 0deg,#a78bfa 105deg,#d977a5 205deg,#70e1d2 360deg);
+  animation:bachActivitySpin 2.4s linear infinite;
+}
+.bach-activity::after{
+  content:"";position:absolute;z-index:-1;inset:1px;border-radius:18px;
+  background:linear-gradient(145deg,rgba(14,27,39,.99),rgba(10,17,28,.99));
+}
+.activity-spinner{
+  width:23px;height:23px;flex:none;border-radius:50%;
+  border:2px solid rgba(112,225,210,.18);
+  border-top-color:#70e1d2;border-right-color:#a78bfa;
+  box-shadow:0 0 13px rgba(112,225,210,.18);
+  animation:bachActivitySpin .9s linear infinite;
+}
+.activity-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
+.activity-copy b{font-size:11px;letter-spacing:.01em;color:#d9fff7}
+.activity-detail{font-size:11px;line-height:1.4;color:#a6bdc6;overflow-wrap:anywhere}
+.activity-clock{flex:none;align-self:center;font-size:10px;font-variant-numeric:tabular-nums;color:#a99bff}
+@keyframes bachActivitySpin{to{transform:rotate(360deg)}}
+@keyframes bachActivityIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.bach-activity::before,.activity-spinner{animation:none}}

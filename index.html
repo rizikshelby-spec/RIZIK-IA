@@ -210,7 +210,7 @@ textarea#entrada{flex:1;min-width:0;min-height:38px;padding:8px 8px;border:0;bor
 .chip{display:flex;gap:6px;align-items:center;background:rgba(255,255,255,.1);border-radius:10px;padding:4px 6px 4px 10px;max-width:100%;overflow-wrap:anywhere}
 .cit{border-left:3px solid var(--accent2);background:rgba(0,0,0,.28);border-radius:8px;padding:5px 9px;margin-bottom:8px;font-size:12px;color:#e9dfff;white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
-<link rel="stylesheet" href="./interface_viva.css?v=1">
+<link rel="stylesheet" href="./interface_viva.css?v=2">
 <link rel="stylesheet" href="./interface_hub.css?v=1">
 </head>
 <body>
@@ -1412,49 +1412,40 @@ function limparBoasVindas() {
 function renderBoasVindas() {
   if (history.length || chat.children.length) return;
   const wrap = mk("section", "boas-vindas bach-home");
-  wrap.setAttribute("aria-label", "Página inicial da BACH AI");
+  wrap.setAttribute("aria-label", "Início da conversa BACH AI");
 
   const top = mk("div", "home-kicker");
-  top.append(mk("span", "home-live-dot"), mk("span", "", "NÚCLEO BACH • SISTEMA PRONTO"));
+  top.append(mk("span", "home-live-dot"), mk("span", "", "BACH AI • PRONTA PARA CONVERSAR"));
   const orb = mk("div", "bach-orbit", "");
   orb.setAttribute("aria-hidden", "true");
   orb.append(mk("div", "orbit-ring orbit-ring-a"), mk("div", "orbit-ring orbit-ring-b"),
     mk("div", "orbit-core", "B"), mk("span", "orbit-node orbit-node-a"), mk("span", "orbit-node orbit-node-b"),
     mk("span", "orbit-node orbit-node-c"));
   const intro = mk("div", "home-intro");
-  intro.append(mk("div", "home-overline", "INTELIGÊNCIA EM MOVIMENTO"),
-    mk("h1", "bv-tit", "Pense além do óbvio."),
-    mk("p", "bv-sub", "Uma conversa. Muitas possibilidades. Diga o que você quer descobrir, criar ou resolver."));
-  const actions = mk("div", "home-actions");
-  const quick = [
-    ["⌕", "Investigar", "Pesquise um assunto a fundo, compare fontes e encontre evidências."],
-    ["✳", "Criar algo", "Crie ideias, textos, planos e projetos do zero."],
-    ["⌘", "Programar", "Construa, explique ou corrija código com a BACH."]
+  intro.append(mk("div", "home-overline", "UMA CONVERSA, SEM COMPLICAÇÃO"),
+    mk("h1", "bv-tit", "O que vamos conversar?"),
+    mk("p", "bv-sub", "Pergunte, pesquise, crie ou resolva. Escreva do seu jeito."));
+  const suggestions = mk("section", "home-prompt-bubble");
+  suggestions.setAttribute("aria-label", "Sugestões de perguntas");
+  const head = mk("div", "prompt-bubble-head");
+  head.append(mk("b", "", "Ideias para começar"), mk("span", "", "Toque em uma pergunta"));
+  const grid = mk("div", "home-prompt-list");
+  const sugestoesPesquisa = [
+    {icon:"🔎",titulo:"Pesquisar a fundo",prompt:"Pesquise profundamente: como funciona a inteligência artificial e quais são seus limites?"},
+    {icon:"📚",titulo:"Aprender algo novo",prompt:"Explique de forma simples como funciona a energia solar e onde ela é mais usada."}
   ];
-  for (const [icon, title, prompt] of quick) {
-    const b = mk("button", "home-action");
-    b.type = "button";
-    b.append(mk("span", "home-action-icon", icon), mk("span", "home-action-copy",
-      ""), mk("span", "home-action-arrow", "↗"));
-    b.querySelector(".home-action-copy").append(mk("b", "", title), mk("small", "", prompt));
-    b.onclick = () => { entrada.value = title === "Investigar" ? "Pesquise profundamente: " : title === "Criar algo" ? "Me ajude a criar: " : "Me ajude a programar: "; ajustar(); entrada.focus(); };
-    actions.append(b);
-  }
-
-  const suggestions = mk("div", "home-suggestions");
-  suggestions.append(mk("div", "home-section-label", "IDEIAS PARA COMEÇAR"));
-  const grid = mk("div", "bv-grid");
-  for (const item of (FusaoEstilo.SUGESTOES_INICIAIS || []).slice(0, 4)) {
-    const card = mk("button", "bv-card");
+  const sugestoesInicio = [...(FusaoEstilo.SUGESTOES_INICIAIS || []), ...sugestoesPesquisa].slice(0, 6);
+  for (const item of sugestoesInicio) {
+    const card = mk("button", "prompt-chip");
     card.type = "button";
-    card.append(mk("span", "suggestion-icon", item.icon || "✦"),
-      mk("span", "suggestion-copy", ""));
-    card.querySelector(".suggestion-copy").append(mk("b", "", item.titulo), mk("span", "", item.prompt));
-    card.onclick = () => { entrada.value = item.prompt; ajustar(); enviar(); };
+    card.append(mk("span", "prompt-chip-icon", item.icon || "✦"),
+      mk("span", "prompt-chip-copy", item.titulo || item.prompt));
+    card.setAttribute("aria-label", item.prompt || item.titulo || "Sugestão de conversa");
+    card.onclick = () => { entrada.value = item.prompt || item.titulo || ""; ajustar(); enviar(); };
     grid.append(card);
   }
-  suggestions.append(grid);
-  wrap.append(top, orb, intro, actions, suggestions);
+  suggestions.append(head, grid);
+  wrap.append(top, orb, intro, suggestions);
   chat.appendChild(wrap);
 }
 
@@ -1721,25 +1712,61 @@ function abrirSobre() {
   box.append(top, info, nov, dados);
   sobreEl.append(box);
 }
+function rotularAtividade(t) {
+  const raw=String(t||"Trabalhando...").replace(/\s+/g," ").trim();
+  let match;
+  if(/analisando sua mensagem|entendendo sua mensagem/i.test(raw))return "Entendendo seu pedido";
+  if(/pesquisando a fundo|pesquisa profunda/i.test(raw))return "Pesquisa profunda: reunindo e verificando fontes";
+  if(/comparando na wikip[eé]dia|consultando wikip[eé]dia|wikidata/i.test(raw))return "Consultando referências";
+  if(/separei o assunto em (\d+) consultas/i.test(raw)){match=raw.match(/(\d+) consultas/i);return "Planejando "+match[1]+" buscas para cobrir o assunto";}
+  if(/preparando uma consulta/i.test(raw))return "Preparando as buscas";
+  if(/pesquisando em paralelo/i.test(raw))return "Buscando informações em várias fontes";
+  if(/links coletados/i.test(raw)){match=raw.match(/(\d+) links?/i);return match?"Encontrei "+match[1]+" links; organizando os resultados":"Organizando os resultados encontrados";}
+  if(/documentação e fontes oficiais/i.test(raw))return "Conferindo fontes oficiais";
+  if(/conferindo relevância|removendo duplicados|priorizando fontes/i.test(raw))return "Filtrando resultados repetidos e verificando relevância";
+  if(/lendo (\d+) página/i.test(raw)){match=raw.match(/lendo (\d+) página(?:\(s\))?:?\s*(.*)/i);return match?"Lendo "+match[1]+" páginas"+(match[2]?": "+match[2]:""):"Lendo páginas selecionadas";}
+  if(/cruzando informações de (\d+) fonte/i.test(raw)){match=raw.match(/(\d+) fonte/i);return "Comparando informações de "+match[1]+" fontes";}
+  if(/base internacional e traduzindo/i.test(raw))return "Conferindo referências internacionais";
+  if(/montando resposta|preparando uma resposta/i.test(raw))return "Organizando a resposta e as referências";
+  if(/abrindo e lendo/i.test(raw))return "Abrindo e lendo as páginas";
+  return raw.replace(/^[^\p{L}\p{N}]+/u,"").slice(0,150)||"Trabalhando...";
+}
 function pensar() {
   const t0 = performance.now();
-  let atividade = "🧠 Entendendo sua mensagem...";
-  status.textContent = atividade;
-  status.title = atividade;
-  if (statusTempo) statusTempo.textContent = "0s";
-  const timer = setInterval(() => {
-    if (statusTempo) statusTempo.textContent = Math.floor((performance.now() - t0) / 1000) + "s";
-  }, 1000);
+  const bolha=mk("div","bach-activity");
+  bolha.setAttribute("role","status");
+  bolha.setAttribute("aria-live","polite");
+  const spinner=mk("span","activity-spinner");
+  spinner.setAttribute("aria-hidden","true");
+  const copy=mk("span","activity-copy");
+  const title=mk("b","","BACH está trabalhando");
+  const detail=mk("span","activity-detail","Entendendo seu pedido");
+  copy.append(title,detail);
+  const clock=mk("span","activity-clock","0s");
+  bolha.append(spinner,copy,clock);
+  chat.appendChild(bolha);
+  requestAnimationFrame(()=>{if(bolha.isConnected)chat.scrollTo({top:chat.scrollHeight,behavior:"smooth"});});
+  let atividade="Entendendo seu pedido";
+  status.textContent="BACH • Em andamento";
+  status.title=atividade;
+  if(statusTempo)statusTempo.textContent="0s";
+  const timer=setInterval(()=>{
+    const elapsed=Math.floor((performance.now()-t0)/1000)+"s";
+    clock.textContent=elapsed;
+    if(statusTempo)statusTempo.textContent=elapsed;
+  },1000);
   return {
     passo(t) {
-      atividade = String(t || "Trabalhando...").replace(/\s+/g, " ").trim().slice(0, 500);
-      status.textContent = atividade;
-      status.title = atividade;
+      atividade=rotularAtividade(t);
+      detail.textContent=atividade;
+      status.textContent="BACH • Em andamento";
+      status.title=atividade;
     },
     fim() {
       clearInterval(timer);
-      if (statusTempo) statusTempo.textContent = "";
-      return (performance.now() - t0) / 1000;
+      bolha.remove();
+      if(statusTempo)statusTempo.textContent="";
+      return (performance.now()-t0)/1000;
     }
   };
 }
@@ -1890,6 +1917,7 @@ async function pesquisaProfunda(q, fundo = true, salvarArquivo = false, optsExtr
   const engDepth = LLM.getConfig?.().reasoningDepth === "profundo";
   const querLinks = /\b(links?|sites?|urls?|fontes?|refer[eê]ncias?)\b/i.test(q) || Boolean(optsExtra.querLinks);
   const pesquisaExplicita = Boolean(optsExtra.pesquisaExplicita);
+  const pesquisaProfundaExplicita = optsExtra.deepResearch === true || optsExtra.aprofundar === true;
   const usarFundo = modoProfundo || modoCriador || modoAtual === "raciocinio" || engDepth || fundo || Boolean(optsExtra.aprofundar) || querLinks;
 
   if (!optsExtra.aprofundar && !querLinks && /\b(piadas?|humor|engra[cç]ad[oa]s?)\b/i.test(q)) {
@@ -1939,6 +1967,26 @@ async function pesquisaProfunda(q, fundo = true, salvarArquivo = false, optsExtr
     }
     const textoResposta=respostaCognitivaPesquisa?.text||r.texto;
     const tx = textoResposta.replace(/\n\n💬 Em poucas palavras:[^\n]*/, "").replace(/\n\n🔍 Como cheguei nisso:[^\n]*/, "").replace(/\nℹ️[^\n]*/, "").replace(/\n\n💾 Guardei[^\n]*/, "").replace(/\n\n🚫 Não guardei[^\n]*/, "");
+    const txLimpo=tx;
+    const fontesPesquisa=Array.isArray(r.fontes)?r.fontes:[];
+    const paginasLidas=fontesPesquisa.filter(f=>f.readStatus==="read");
+    const dominiosLidos=new Set(paginasLidas.map(f=>String(f.dominio||"").toLowerCase()).filter(Boolean));
+    const fontesComEvidencia=fontesPesquisa.filter(f=>f.evidenceContributed===true);
+    const resultadosNaoLidos=fontesPesquisa.filter(f=>f.readStatus&&f.readStatus!=="read");
+    const relatorioProfundo=pesquisaProfundaExplicita
+      ? "**PESQUISA PROFUNDA — RELATÓRIO**\n\n"+
+        "**Assunto investigado:** "+temaLimpo+"\n\n"+
+        "**Etapas:** planejamento das buscas, leitura das páginas, filtro de relevância e comparação das fontes.\n\n"+
+        "**O que foi feito**\n"+
+        "- Páginas abertas e lidas: "+paginasLidas.length+"\n"+
+        "- Domínios com leitura: "+dominiosLidos.size+"\n"+
+        "- Fontes que contribuíram com evidências: "+fontesComEvidencia.length+"\n"+
+        "- Resultados não confirmados por leitura: "+resultadosNaoLidos.length+"\n"+
+        "- Confiança final: "+String(r.conf||"não determinada")+"\n\n"+
+        (resultadosNaoLidos.length?"_Resultados não lidos foram mantidos separados e não contam como confirmação._\n\n":"")+
+        "**Síntese e resposta**\n\n"
+      : "";
+
     if (r.conf !== "baixa" && !ehTemaRuido(temaLimpo)) { ultimoTema = temaLimpo; Mente.lembrarTema(temaLimpo); RizikBrain.logTopic(temaLimpo); }
     const partesNota=[];
     if(auditoriaCognitiva.needsCaution){
@@ -1955,7 +2003,7 @@ async function pesquisaProfunda(q, fundo = true, salvarArquivo = false, optsExtr
     const notasEvidencia=partesNota.length
       ? "\n\n_Nota de evidência: "+partesNota.join(" ")+"_"
       : "";
-    falar(tx + notasEvidencia, "bot", r.conf === "baixa" ? "🔎 pesquisa com cautela" : "🌐 pesquisa com fontes");
+    falar(relatorioProfundo + txLimpo + notasEvidencia, "bot", pesquisaProfundaExplicita ? "🔬 pesquisa profunda" : r.conf === "baixa" ? "🔎 pesquisa com cautela" : "🌐 pesquisa com fontes");
     if (salvarArquivo && r.conf === "alta" && temaLimpo.length >= 4) {
       Arquivos.salvar({ nome: "pesquisa-" + temaLimpo.slice(0, 32), pasta: Mente.pasta("Pesquisas"), texto: r.texto, tipo: "pesquisa" });
     }
@@ -2900,6 +2948,7 @@ async function rotear(texto) {
     NLUNeural.registrarSucessoAposFalha(texto, "pesquisa");
     return pesquisaProfunda(planoAutoPesquisa.query, true, false, {
       pesquisaExplicita: planoAutoPesquisa.explicit,
+      deepResearch: extrairProfundo(texto) !== null,
       querLinks: planoAutoPesquisa.explicit,
       researchPlan: planoAutoPesquisa
     });
@@ -2909,7 +2958,7 @@ async function rotear(texto) {
 
   if (await seguir(texto)) return;
 
-  const prof = extrairProfundo(texto); if (prof !== null) { NLUNeural.registrarSucessoAposFalha(texto, "pesquisa"); return pesquisaProfunda(prof, true, true, { semResumir: true, pesquisaExplicita: true, querLinks }); }
+  const prof = extrairProfundo(texto); if (prof !== null) { NLUNeural.registrarSucessoAposFalha(texto, "pesquisa"); return pesquisaProfunda(prof, true, true, { semResumir: true, pesquisaExplicita: true, deepResearch: true, querLinks }); }
   const cons = extrairPesquisa(texto); if (cons !== null) { NLUNeural.registrarSucessoAposFalha(texto, "pesquisa"); return pesquisaProfunda(cons, true, true, { pesquisaExplicita: true, querLinks: true }); }
   if (ehPedidoLink) {
     const temaL = tn.replace(/\b(me|manda|mandar|mande|envia|enviar|envie|passa|passar|passe|quero|quais|sao|os|uns|alguns|links?|sites?|urls?|sobre|de|do|da|para|pra)\b/g, " ").replace(/\s+/g, " ").trim();
