@@ -191,6 +191,16 @@ const liveScorePlan = AgenteCognitivo.plan("Qual o placar do jogo do Corinthians
 assert.equal(liveScorePlan.shouldResearch, true, "placar ao vivo deve consultar a web");
 assert.equal(liveScorePlan.researchReason, "evento_esportivo_atual");
 
+const softCurrentRequest = AgenteCognitivo.plan("Queria saber quem é o presidente atual do Brasil.");
+assert.equal(softCurrentRequest.intent, "soft_request");
+assert.equal(softCurrentRequest.shouldResearch, true, "pedido formulado com delicadeza não pode bloquear pesquisa factual atual");
+assert.equal(AgenteCognitivo.shouldSkipAutomaticRetrieval(softCurrentRequest), false,
+  "o roteador deve permitir pesquisa quando o pedido suave exige informação atual");
+
+const softStableRequest = AgenteCognitivo.plan("Gostaria de saber como funciona a fotossíntese.");
+assert.equal(softStableRequest.intent, "soft_request");
+assert.equal(softStableRequest.shouldResearch, false, "pedido suave sobre conhecimento estável continua sem pesquisa desnecessária");
+
 const stableSciencePlan = AgenteCognitivo.plan("Explique o que é fotossíntese em palavras simples.");
 assert.equal(stableSciencePlan.shouldResearch, false, "explicação científica estável não deve pesquisar sem necessidade");
 
