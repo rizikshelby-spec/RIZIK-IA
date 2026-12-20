@@ -21,6 +21,10 @@
 4. **Memória:** os testes cobrem deduplicação, enriquecimento com resultado, filtragem de dados sensíveis, recuperação seletiva e continuidade após reconstruir o acesso ao armazenamento.
 5. **Checkpoint e publicação:** `artifacts/bach-chat/status.json` permanece com `published: false`. O checkpoint-base ONNX e seus pesos não são alterados nem promovidos ao chat.
 
+## Resultado quantitativo da recuperação
+
+Na avaliação de recuperação por fonte executada no CI, o índice publicado cobriu 7/7 fontes esperadas, sem fonte esperada ausente: Hit@1 = 1,00, Hit@5 = 1,00, Hit@10 = 1,00 e MRR = 1,00. O gate passou. A amostra contém apenas sete consultas e mede recuperação da fonte esperada, não correção factual, qualidade de síntese, cobertura ampla de intenções ou necessidade de abstenção. As regressões sintéticas adicionais verificam cobertura semântica, termos fora do vocabulário e rejeição de distratores.
+
 ## Limites que permanecem
 
 A auditoria estrutural confirma que cada departamento catalogado possui pelo menos um ponto de entrada alcançável. O smoke test complementar verifica rotas locais de personalidade, saúde/bem-estar, estudos, ferramentas Dev, Termux/criação de apps, sandbox (detecção de intenção, sem execução), voz (configuração), central de erros ADM, evolução ADM, segurança, editor ADM sem credencial, conversão de texto, arquivos, autocorreção, revisão de português, fusão de estilo, práticas, histórico, sabedoria avançada, automação (roteiro local), utilidades, Gerenciador de Diálogo, Auto-Reparo, Conversa (charada/debate) e guardas de entrada do Buscador de Mídia. O teste de mídia não simula coleta de sites nem comprova disponibilidade de YouTube/GitHub/serviços externos; saúde é cálculo educativo; o smoke test não é revisão humana de qualidade.
