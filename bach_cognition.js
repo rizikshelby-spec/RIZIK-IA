@@ -3,6 +3,7 @@
  */
 import { BACHKnowledge } from "./rag.js?v=10";
 import { EvidenceSynthesis } from "./sintese_evidencias.js?v=1";
+import { BACHResponseComposer } from "./bach_autoria_respostas.js?v=1";
 
 function isMediaQuestion(question, mediaType="") {
  const raw=String(question||"").trim();
@@ -183,30 +184,15 @@ async function retrieve(question,options={}) {
  const memory=String(options.memory||"").trim().slice(0,1600);
  const hasRelevantMemory=/Perfil lembrado localmente|Conhecimento estável relevante|Episódios anteriores relevantes|Continuidade recente da conversa/i.test(memory);
  if(!verifiedHits.length&&!hasRelevantMemory)return null;
- const blocks=[];
- blocks.push("Encontrei registros locais relacionados à sua mensagem. Como a geração conversacional ainda depende de aprovação, não vou fingir que produzi uma síntese neural: abaixo estão as evidências e lembranças originais.");
- if(verifiedHits.length){
-  blocks.push("**Trechos da biblioteca local:**");
-  for(let i=0;i<verifiedHits.length;i++){
-   const hit=verifiedHits[i],source=hit.source||{};
-   const title=String(source.title||"Fonte sem título").slice(0,140);
-   const author=String(source.author||"autoria não informada").slice(0,100);
-   const path=String(source.path||"arquivo não informado").slice(0,180);
-   const excerpt=String(hit.text||"").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g," ").trim().slice(0,700);
-   const quoted=excerpt.split(/\r?\n/).map(line=>"> "+line).join("\n");
-   blocks.push("**["+String(i+1)+"] "+title+" — "+author+"**\nArquivo: "+path+"\n"+quoted);
-  }
-  blocks.push("Os trechos acima são evidências recuperadas, não uma conclusão automática. Confira a fonte antes de tomar decisões.");
- }
- if(hasRelevantMemory){
-  blocks.push("**Memória local pertinente (registro anterior, não verificação externa):**\n"+memory);
- }
+ const composed=BACHResponseComposer.compose(query,{
+  hits:verifiedHits,
+  memory:hasRelevantMemory?memory:""
+ });
+ if(!composed)return null;
  return {
-  text:blocks.join("\n\n"),
-  origin:"📚 BACH • recuperação local determinística",
+  ...composed,
   hits:verifiedHits.length,
-  memoryUsed:hasRelevantMemory,
-  retrievalOnly:true,
+  memoryUsed:composed.memoryUsed===true,
   sources:verifiedHits.map(hit=>{
    const source=hit.source||{};
    return {
@@ -220,6 +206,17 @@ async function retrieve(question,options={}) {
    };
   })
  };
+}
+
+function composeEvidence(question,evidence,options={}) {
+ const passages=Array.isArray(evidence?.passages)?evidence.passages:[];
+ if(!passages.length)return null;
+ return BACHResponseComposer.compose(question,{
+  passages,
+  contradictions:evidence?.contradictions||[],
+  agreements:evidence?.agreements||[],
+  ...options
+ });
 }
 
 async function respond(question, options={}) {
@@ -252,4 +249,4 @@ async function respond(question, options={}) {
  }
  return {text:answer+(hits.length?sourceFooter(hits):""),origin:hits.length?"🧠 BACH • modelo próprio + fontes locais":"🧠 BACH • modelo próprio",hits:hits.length};
 }
-export const BACHCognition={respond,retrieve,buildPrompt,isInstructionTunedManifest,isMediaQuestion,validateEvidenceCitations};
+export const BACHCognition={respond,retrieve,composeEvidence,buildPrompt,isInstructionTunedManifest,isMediaQuestion,validateEvidenceCitations};
