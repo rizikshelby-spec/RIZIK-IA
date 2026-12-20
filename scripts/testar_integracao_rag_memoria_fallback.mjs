@@ -66,7 +66,7 @@ const followup = await BACHCognition.retrieve("E o prazo?", {
   }],
   getMemoryContext: () => {
     followupMemoryCalls++;
-    return "Episódios anteriores relevantes (memória local):\\n1. [decision · resolved · BACH AI] Decidimos revisar os dados primeiro e formatar o material depois; o prazo combinado foi dia 18.";
+    return "Episódios anteriores relevantes (memória local):\n1. [decision · resolved · BACH AI] Decidimos revisar os dados primeiro e formatar o material depois; o prazo combinado foi dia 18.";
   }
 });
 assert.equal(followupMemoryCalls, 1, "perguntas curtas de continuidade devem carregar memória mesmo com hit RAG");
