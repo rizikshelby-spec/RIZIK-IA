@@ -89,6 +89,28 @@ function hostPrivadoOuLocal(hostname) {
   return false;
 }
 
+function extractPreviewImage(markdown, pageUrl = "") {
+  const raw=String(markdown||"").slice(0,600000);
+  const candidates=[];
+  const add=value=>{
+    const safe=urlPublicaSegura(String(value||"").replace(/&amp;/g,"&").trim());
+    if(!safe)return;
+    let parsed;try{parsed=new URL(safe);}catch{return;}
+    const path=(parsed.pathname||"").toLowerCase();
+    if(/(?:logo|favicon|avatar|icon|sprite|pixel|tracking|badge|emoji|1x1)/i.test(path))return;
+    if(!/\.(?:jpe?g|png|webp|avif)(?:$|\?)/i.test(safe))return;
+    if(!candidates.includes(safe))candidates.push(safe);
+  };
+  for(const match of raw.matchAll(/<meta\b[^>]*(?:property|name)\s*=\s*["'](?:og:image|twitter:image)["'][^>]*content\s*=\s*["']([^"']+)["'][^>]*>/gi))add(match[1]);
+  for(const match of raw.matchAll(/<meta\b[^>]*content\s*=\s*["']([^"']+)["'][^>]*(?:property|name)\s*=\s*["'](?:og:image|twitter:image)["'][^>]*>/gi))add(match[1]);
+  for(const match of raw.matchAll(/!\[([^\]]{0,180})\]\(\s*(https?:\/\/[^\s)]+)(?:\s+["'][^"']*["'])?\s*\)/g)){
+    const alt=String(match[1]||"");
+    if(/(?:logo|avatar|icon|ícone|icone|favicon)/i.test(alt))continue;
+    add(match[2]);
+  }
+  return candidates[0]||"";
+}
+
 function urlPublicaSegura(url) {
   try {
     let raw=String(url||"").trim();
@@ -1022,6 +1044,7 @@ async function readPage(link, qs, ehTutorial = false) {
   if(!linkSeguro)return {ok:false,status:"blocked",sentences:[],reason:"URL não permitida."};
   try{
     const response=await getTextSeguro("https://r.jina.ai/"+linkSeguro,11500,600000);
+    const previewImage=extractPreviewImage(response.text,linkSeguro);
     const doc=extrairDocumentoLeitor(response.text,link?.titulo||link?.nome||host(linkSeguro));
     const cleaned=cleanPage(doc.text);
     const truncated=cleaned.length>55000;
@@ -1042,6 +1065,7 @@ async function readPage(link, qs, ehTutorial = false) {
       ok:true,
       status:"read",
       title:doc.title||link?.titulo||host(linkSeguro),
+      previewImage,
       characters:txt.length,
       wordCount,
       truncated,
@@ -1471,7 +1495,8 @@ function compor(q, fontes, n = 12, permiteAdulto = false, ehAtual = false, anoAt
     truncated:f.readMeta?.truncated===true,
     publishedAt:f.readMeta?.publishedAt||null,
     updatedAt:f.readMeta?.updatedAt||null,
-    fetchedAt:f.readMeta?.fetchedAt||null
+    fetchedAt:f.readMeta?.fetchedAt||null,
+    imageUrl:f.readMeta?.previewImage||""
   });
   for(const fi of usados){
     const f=fontes[fi];
@@ -1734,6 +1759,7 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
         truncated: result.truncated===true,
         publishedAt:result.publishedAt||null,
         updatedAt:result.updatedAt||null,
+        previewImage:result.previewImage||"",
         reason: result.reason || "",
         reader: result.reader || "Jina Reader",
         contentType: result.contentType || "",
@@ -1844,9 +1870,10 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
       evidenceContributed:f.evidenceContributed===true,method:f.method||"search_engine",
       snippet:f.snippet||"",characters:f.characters||0,wordCount:f.wordCount||0,
       truncated:f.truncated===true,publishedAt:f.publishedAt||null,
-      updatedAt:f.updatedAt||null,fetchedAt:f.fetchedAt||null
+      updatedAt:f.updatedAt||null,fetchedAt:f.fetchedAt||null,
+      imageUrl:f.imageUrl||""
     }))
   };
 }
 
-export const Saber = { lerTexto, summarize, pesquisaProfunda, buscarConhecimento, isCode, compor, lerLink, readPage, urlPublicaSegura, urlsEm, web, clearWebCache, dominioRegistravel, selecionarFontesDiversas, pontuarConhecimento, limitePaginasPesquisa };
+export const Saber = { lerTexto, summarize, pesquisaProfunda, buscarConhecimento, isCode, compor, lerLink, readPage, extractPreviewImage, urlPublicaSegura, urlsEm, web, clearWebCache, dominioRegistravel, selecionarFontesDiversas, pontuarConhecimento, limitePaginasPesquisa };

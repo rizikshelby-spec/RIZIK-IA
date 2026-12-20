@@ -10,6 +10,15 @@ const texto = [
   "Não acessar: javascript:alert(1)"
 ].join("\n");
 
+const extractedPreview=Saber.extractPreviewImage([
+  '![Logo da página](https://cdn.example.com/logo.png)',
+  '![Capa do artigo](https://cdn.example.com/media/capa-artigo.webp)',
+  '![Capa local](http://127.0.0.1/private/cover.jpg)'
+].join("\\n"),"https://example.com/artigo");
+assert.equal(extractedPreview,"https://cdn.example.com/media/capa-artigo.webp",
+ "deve preferir imagem de artigo e ignorar logo e URL privada");
+assert.equal(Saber.extractPreviewImage('![imagem](http://localhost/cover.jpg)',"https://example.com"),"",
+ "não deve aceitar imagem hospedada em endereço local");
 const urls = Saber.urlsEm(texto);
 assert.equal(urls.length, 1, "deve deduplicar URLs e bloquear hosts locais/privados");
 assert.equal(new URL(urls[0]).hostname, "example.com");
