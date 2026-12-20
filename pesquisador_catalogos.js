@@ -330,6 +330,45 @@ async function pesquisarJogo(raw) {
   };
 }
 
+function comporRespostaMidia(raw, result) {
+  const sourceText = String(result?.texto || "").trim();
+  if (!sourceText) return "";
+  const title = String(sourceText.match(/\*\*([^*\n]{2,100})\*\*/)?.[1] || "").trim();
+  if (!title) return "";
+
+  const source = String(result?.fontes?.[0]?.titulo || result?.origem || "catálogo consultado")
+    .replace(/^📚|^📺|^🎵|^🎮|^🍥|^🎬/u, "").trim();
+  const summaryMatch = sourceText.match(/\*\*(?:Sinopse(?: e contexto)?|Sobre o jogo):\*\*\s*([\s\S]*?)(?=\n\n|$)/i);
+  const summary = limparDescricaoMidia(summaryMatch?.[1] || "", 900);
+  const facts = [];
+  const factPattern = /^\*\*([^*\n]+):\*\*\s*(.+)$/gm;
+  let match;
+  while ((match = factPattern.exec(sourceText))) {
+    const label = limparDescricaoMidia(match[1], 70);
+    const value = limparDescricaoMidia(match[2], 220);
+    if (!label || !value || /^(sinopse|sinopse e contexto|sobre o jogo)$/i.test(label)) continue;
+    if (!facts.some(item => item.label.toLowerCase() === label.toLowerCase())) facts.push({ label, value });
+  }
+
+  const lines = ["Pesquisei **" + title + "**. A ficha consultada em " + source + " identifica esta obra."];
+  if (summary) lines.push("A descrição catalogada: " + summary);
+  if (facts.length) {
+    const useful = facts.slice(0, 5).map(item => item.label + ": " + item.value);
+    lines.push("Os dados disponíveis também informam " + useful.join("; ") + ".");
+  }
+  const asksOpinion = /\b(bom|boa|bons|boas|ruim|ruins|vale a pena|vale assistir|vale ler|vale jogar|recomenda|recomendado|recomendada|presta|interessante)\b/i.test(String(raw || ""));
+  if (asksOpinion) {
+    const rating = facts.find(item => /nota|m[eé]dia|avalia[cç][aã]o/i.test(item.label));
+    if (rating) {
+      lines.push("Sobre se vale a pena: " + rating.label + " " + rating.value + ". Esse número pertence ao catálogo citado; é um indicador limitado e não garante que você vá gostar.");
+    } else {
+      lines.push("Sobre se é bom: a fonte consultada não trouxe uma avaliação verificável nesta ficha. A descrição ajuda a entender a proposta, mas não permite afirmar que a crítica ou o público aprovam.");
+    }
+  }
+  lines.push("Usei os dados disponíveis no catálogo; informações ausentes não foram presumidas.");
+  return lines.join("\n\n");
+}
+
 async function pesquisarMidia(raw) {
   const type = classificarTipoPesquisaMidia(raw);
   if (type === "anime" || type === "manga") return pesquisarAnimeOuManga(raw, type);
@@ -345,6 +384,7 @@ export const BACHCatalogos = {
   ehPedidoPesquisaMidia,
   extrairTituloMidia,
   pesquisarMidia,
+  comporRespostaMidia,
   pesquisarAnimeOuManga,
   pesquisarSerie,
   pesquisarLivro,

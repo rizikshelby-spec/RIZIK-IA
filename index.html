@@ -469,7 +469,7 @@ const [
   loadMod("memoria_contextual.js", "./memoria_contextual.js?v=6", false),
   loadMod("bach_percepcao.js", "./bach_percepcao.js?v=3", true),
   loadMod("fontes_ui.js", "./fontes_ui.js?v=4", false),
-  loadMod("pesquisador_catalogos.js", "./pesquisador_catalogos.js?v=1", true),
+  loadMod("pesquisador_catalogos.js", "./pesquisador_catalogos.js?v=2", true),
 ]);
 
 const RizikBrain = mBrain.RizikBrain || { think: () => ({ handled: false }), learn: () => {}, remember: () => {}, recall: () => null, logTopic: () => {}, getRecentTopics: () => [], getProfile: () => ({}), getStats: () => ({ examples: 0, synonyms: 0, facts: 0, notes: 0 }), searchMemory: () => [], updateTone: () => ({ mood: "neutro", score: 0 }), getMood: () => ({ mood: "neutro", score: 0, humorAllowed: false }), getSessionState: () => ({}), updateSessionState: () => ({}), resetSessionState: () => {} };
@@ -2820,7 +2820,8 @@ async function rotear(texto, profundidadeRoteamento = 0) {
       }
 
       const imagemMidia = (resMidia.fontes || []).find(f => /^https?:\/\//i.test(String(f.imageUrl || "")))?.imageUrl || "";
-      let textoFinalMidia = respostaBachMidia || resMidia.texto || "";
+      const respostaCatalogoMidia = BACHCatalogos.comporRespostaMidia?.(texto, resMidia) || "";
+      let textoFinalMidia = respostaBachMidia || respostaCatalogoMidia || resMidia.texto || "";
       if (imagemMidia && !/!\[[^\]]*\]\(https?:\/\//.test(textoFinalMidia)) {
         const tituloImagem = (resMidia.fontes || []).find(f => f.imageUrl === imagemMidia)?.titulo || "Capa da obra";
         textoFinalMidia = "![" + tituloImagem + "](" + imagemMidia + ")\n\n" + textoFinalMidia;

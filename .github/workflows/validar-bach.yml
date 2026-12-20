@@ -53,6 +53,7 @@ jobs:
           node scripts/testar_entrada_longa.mjs
           node scripts/testar_protecao_roteamento.mjs
           node scripts/testar_autoria_respostas.mjs
+          node scripts/testar_resposta_autoral_midia.mjs
           node scripts/testar_percepcao_bridge.mjs
           node scripts/testar_memoria_contextual.mjs
           node scripts/testar_integracao_rag_memoria_fallback.mjs
