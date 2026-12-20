@@ -69,6 +69,8 @@ assert.match(
 assert.match(BACHResponseComposer.rewrite("A fotossíntese ocorre quando a planta recebe luz."),/a fotossíntese acontece quando a planta recebe luz/);
 assert.match(BACHResponseComposer.rewrite("Capitu é apresentada como personagem central de Dom Casmurro."),/A fonte caracteriza Capitu como personagem central de Dom Casmurro/);
 assert.match(BACHResponseComposer.rewrite("A bateria tem como objetivo armazenar energia."),/objetivo da bateria é armazenar energia/);
+assert.match(BACHResponseComposer.rewrite("Na manutenção do aparelho, primeiro desligue o aparelho antes de abrir a tampa e iniciar o serviço."),/primeira etapa é desligar o aparelho antes de abrir a tampa/);
+assert.match(BACHResponseComposer.rewrite("Na manutenção, depois confira a conexão e encaixe a peça conforme a especificação."),/etapa seguinte é conferir a conexão e encaixar a peça/);
 assert.equal(answer.confidence,"média",
  "duas fontes independentes realmente usadas sustentam confiança média");
 const oneSourceAnswer=BACHResponseComposer.compose("O que é fotossíntese nas plantas?",{
@@ -90,8 +92,9 @@ const steps=BACHResponseComposer.compose("Como fazer a manutenção passo a pass
 assert.match(steps.text,/ordem abaixo segue os trechos encontrados/);
 assert.match(steps.text,/1\./);
 assert.match(steps.text,/2\./);
-assert.ok(steps.text.indexOf("desligando o aparelho")<steps.text.indexOf("conferência de a conexão"),
- "respostas em etapas devem respeitar a ordem em que a evidência foi apresentada");
+assert.ok(steps.text.indexOf("desligar o aparelho")<steps.text.indexOf("conferir a conexão")&&
+ steps.text.includes("encaixar a peça"),
+ "respostas em etapas devem manter verbos e objetos naturais, respeitando a ordem da evidência");
 
 // Divergências são expostas, nunca resolvidas por média ou escolha arbitrária.
 const conflict=BACHResponseComposer.compose("Qual é a capacidade da bateria?",{
