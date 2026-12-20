@@ -157,9 +157,14 @@ assert.match(routedSocial?.texto||"",/BIO PARA REDES SOCIAIS/,
 // Gates administrativos, execução real do sandbox e configuração de voz.
 const deniedEvolution=await EvolucaoADM.comando("/evoluir status",false);
 assert.match(deniedEvolution?.texto||"",/exclusivo do modo administrador/i);
-const executed=await ExecutorSandbox.executarJS("console.log('bach-sandbox-test'); 2+2");
-assert.equal(executed.ok,true,"sandbox deve executar um snippet local seguro");
-assert.ok(executed.logs.some(line=>String(line).includes("bach-sandbox-test")));
+assert.equal(ExecutorSandbox.detectarPedido("/executar console.log(2+2)"),true,
+ "sandbox deve identificar pedido de execução no ambiente Node; execução real é coberta no navegador");
+const fakeToken="ghp_"+"A".repeat(24);
+assert.match(String(EditorADM.validarCodigoAntesDePublicar("config.js",`const token = "${fakeToken}";`)),/chave ou token secreto/i,
+ "editor ADM deve bloquear publicação de segredo sintético");
+assert.match(String(EditorADM.validarCodigoAntesDePublicar("config.json","{invalido")),/JSON inválido/i,
+ "editor ADM deve rejeitar JSON inválido antes de publicar");
+
 assert.match(Voz.comando("/voz normal"),/natural/i);
 assert.equal(Voz.getRate(),1.03);
 
