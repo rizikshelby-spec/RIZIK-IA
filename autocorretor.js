@@ -7,7 +7,7 @@
  * - Sem segredos em texto claro no código.
  */
 
-import { RizikBrain } from "./brain.js?v=78";
+import { RizikBrain } from "./brain.js?v=79";
 
 let errosAdmMod = null;
 import("./erros_adm.js?v=78").then(m => { errosAdmMod = m?.ErrosADM || null; }).catch(() => {});
