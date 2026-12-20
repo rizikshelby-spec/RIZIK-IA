@@ -41,7 +41,8 @@ assert.equal(noEvidence.status,"not_verifiable");
 assert.equal(noEvidence.abstain,true);
 
 const irrelevantCitation=BACHResponseVerifier.audit("A capital do país é Brasília. [E2]",{evidence});
-assert.equal(irrelevantCitation.status,"partially_supported");
+assert.equal(irrelevantCitation.status,"not_verifiable","citação sem correspondência não comprova suporte");
+assert.equal(irrelevantCitation.abstain,true,"sem correspondência suficiente, a resposta deve ser suspensa");
 assert.ok(irrelevantCitation.warnings.some(item=>item.kind==="weak_lexical_overlap"));
 
 const extracted=BACHResponseVerifier.numericFacts("A bateria tem 3.227 mAh, custa R$ 1.299,90 e pesa 180 g.");
