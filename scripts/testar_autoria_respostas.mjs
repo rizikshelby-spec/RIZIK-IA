@@ -33,7 +33,7 @@ assert.match(answer.text,/recorre a dióxido de carbono e água/);
 assert.match(answer.text,/\[E1\]/);
 assert.match(answer.text,/\[E2\]/);
 assert.match(answer.text,/Fontes usadas como evidência/);
-assert.doesNotMatch(answer.text,/jardim\\.exemplo\\.net|Guia de jardinagem irrelevante/,
+assert.doesNotMatch(answer.text,/jardim\.exemplo\.net|Guia de jardinagem irrelevante/,
  "fontes sem trechos selecionados não podem aparecer como base da resposta");
 assert.doesNotMatch(answer.text,/TRECHO LITERAL|Markdown Content|system prompt/i);
 assert.ok(!answer.text.includes(passages[0].text),
