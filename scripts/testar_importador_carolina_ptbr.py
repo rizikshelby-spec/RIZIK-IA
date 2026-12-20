@@ -1,0 +1,153 @@
+import gzip
+import tempfile
+import unittest
+from pathlib import Path
+
+from scripts.importar_carolina_ptbr import (
+    extract_document,
+    iter_tei_documents,
+    normalize_license,
+)
+
+NS = "http://www.tei-c.org/ns/1.0"
+
+def tei_document(source_license_url="https://creativecommons.org/licenses/by-sa/3.0/",
+                 source_license_label="CC BY-SA 3.0",
+                 include_bibl=True,
+                 extra_source_license=None):
+    body = ("Texto em português brasileiro para pré-treinamento. " * 16).strip()
+    bibl = ""
+    if include_bibl:
+        licences = (
+            f'<licence target="{source_license_url}">{source_license_label}</licence>'
+        )
+        if extra_source_license:
+            licences += (
+                f'<licence target="{extra_source_license}">Licença adicional</licence>'
+            )
+        bibl = f"""
+        <sourceDesc>
+          <biblFull>
+            <fileDesc>
+              <titleStmt>
+                <title><name>Documento original</name>
+                  <media url="https://exemplo.org/documento-original"/>
+                </title>
+                <author>Autora Exemplo</author>
+              </titleStmt>
+              <publicationStmt><availability status="free">{licences}</availability></publicationStmt>
+            </fileDesc>
+          </biblFull>
+        </sourceDesc>
+        """
+    return f"""
+    <TEI xmlns="{NS}">
+      <teiHeader>
+        <fileDesc><titleStmt><title>DOC-CAROLINA-001</title></titleStmt></fileDesc>
+        {bibl}
+      </teiHeader>
+      <text><body><p>{body}</p></body></text>
+    </TEI>
+    """
+
+
+class CarolinaLicenseTests(unittest.TestCase):
+    def test_accepts_cc_by_sa_3_from_source_metadata(self):
+        result = normalize_license(
+            "https://creativecommons.org/licenses/by-sa/3.0/",
+            "Atribuição-CompartilhaIgual 3.0",
+        )
+        self.assertEqual(result[0], "CC-BY-SA-3.0")
+        self.assertEqual(result[2], "recognized_open_license")
+
+    def test_accepts_cc_by_4_from_source_metadata(self):
+        code, url, status = normalize_license(
+            "https://creativecommons.org/licenses/by/4.0/",
+            "Creative Commons Attribution 4.0",
+        )
+        self.assertEqual(code, "CC-BY-4.0")
+        self.assertEqual(url, "https://creativecommons.org/licenses/by/4.0/")
+        self.assertEqual(status, "recognized_open_license")
+
+    def test_rejects_noncommercial_and_no_derivatives(self):
+        for license_url in (
+            "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+            "https://creativecommons.org/licenses/by-nd/4.0/",
+        ):
+            with self.subTest(license_url=license_url):
+                code, url, status = normalize_license(license_url, "Creative Commons")
+                self.assertIsNone(code)
+                self.assertIsNone(url)
+                self.assertEqual(status, "noncommercial_or_no_derivatives")
+
+    def test_public_domain_is_candidate_not_automatic_approval(self):
+        code, url, status = normalize_license("", "Public Domain")
+        self.assertEqual(code, "Public-Domain-Candidate")
+        self.assertIsNone(url)
+        self.assertEqual(status, "public_domain_claim_requires_human_verification")
+
+    def test_uses_original_document_license_not_carolina_header_license(self):
+        xml = f"""
+        <teiCorpus xmlns="{NS}">
+          <teiHeader><fileDesc><sourceDesc>
+            <p>Carolina headers licensed under CC BY-NC-SA 4.0</p>
+          </sourceDesc></fileDesc></teiHeader>
+          {tei_document()}
+        </teiCorpus>
+        """
+        import xml.etree.ElementTree as ET
+        root = ET.fromstring(xml)
+        document = next(node for node in root if node.tag.endswith("TEI"))
+        result = extract_document(document)
+        self.assertTrue(result["eligible"], result)
+        self.assertEqual(result["license"], "CC-BY-SA-3.0")
+        self.assertEqual(result["document_id"], "DOC-CAROLINA-001")
+        self.assertEqual(result["author"], "Autora Exemplo")
+        self.assertEqual(result["source_url"], "https://exemplo.org/documento-original")
+        self.assertGreaterEqual(len(result["text"]), 500)
+
+    def test_rejects_document_without_source_biblfull_license(self):
+        import xml.etree.ElementTree as ET
+        xml = f"""
+        <TEI xmlns="{NS}">
+          <teiHeader>
+            <fileDesc>
+              <publicationStmt><availability>
+                <licence target="https://creativecommons.org/licenses/by-nc-sa/4.0/">
+                  CC BY-NC-SA 4.0
+                </licence>
+              </availability></publicationStmt>
+            </fileDesc>
+          </teiHeader>
+          <text><body>{"Texto " * 150}</body></text>
+        </TEI>
+        """
+        result = extract_document(ET.fromstring(xml))
+        self.assertFalse(result["eligible"])
+        self.assertEqual(result["reason"], "missing_biblFull")
+
+    def test_rejects_ambiguous_multiple_source_licenses(self):
+        import xml.etree.ElementTree as ET
+        xml = tei_document(extra_source_license="https://creativecommons.org/licenses/by/4.0/")
+        result = extract_document(ET.fromstring(xml))
+        self.assertFalse(result["eligible"])
+        self.assertEqual(result["reason"], "ambiguous_multiple_source_licenses")
+
+    def test_streaming_iterator_reads_multiple_tei_documents(self):
+        xml = (
+            f'<teiCorpus xmlns="{NS}">'
+            + tei_document()
+            + tei_document()
+            + "</teiCorpus>"
+        )
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "fixture.xml.gz"
+            with gzip.open(path, "wb") as handle:
+                handle.write(xml.encode("utf-8"))
+            documents = list(iter_tei_documents(path))
+        self.assertEqual(len(documents), 2)
+        self.assertTrue(all(extract_document(doc)["eligible"] for doc in documents))
+
+
+if __name__ == "__main__":
+    unittest.main()
