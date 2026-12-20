@@ -145,7 +145,7 @@ assert.match(local.text,/resposta direta/);
 assert.match(local.text,/\[1\]/);
 assert.match(local.text,/Arquitetura BACH/);
 assert.equal(local.origin,"🧠 BACH • autoria composicional local");
-assert.match(local.text,/o checkpoint-base permanece separado do modelo conversacional aprovado/);
+assert.match(local.text,/No funcionamento do projeto BACH, o checkpoint-base permanece separado do modelo conversacional aprovado/);
 assert.equal(local.confidence,"baixa","uma única fonte local não pode receber confiança média");
 
 // Evidência relevante sem paráfrase segura deve ser preservada como citação
