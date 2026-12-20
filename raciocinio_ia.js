@@ -531,7 +531,7 @@ function resolverOrcamentoNarrativo(raw){
  const source=String(raw||"").trim();
  if(!source||source.length>1400||!/\b(?:renda|salario|ganha|recebe)\b/i.test(source))return null;
  const money="(\\d{1,3}(?:\\.\\d{3})+(?:,\\d{1,2})?|\\d+(?:,\\d{1,2})?)";
- const incomeMatch=source.match(new RegExp("(?:renda|salario|ganha|recebe)(?:\\\\s+mensal)?(?:\\\\s+de)?\\\\s*(?:R\\\\$\\\\s*)?"+money,"i"));
+ const incomeMatch=source.match(new RegExp("(?:renda|salario|ganha|recebe)(?:\\s+mensal)?(?:\\s+de)?\\s*(?:R\\$\\s*)?"+money,"i"));
  if(!incomeMatch)return null;
  const income=parseMoneyPtBr(incomeMatch[1]);
  if(income===null||income<=0)return null;
@@ -547,14 +547,14 @@ function resolverOrcamentoNarrativo(raw){
   const at=source.search(pattern);
   if(at<0)continue;
   const tail=source.slice(at,Math.min(source.length,at+100));
-  const match=tail.match(new RegExp("^[\\\\s\\\\S]{0,35}?(?:R\\\\$\\\\s*)?"+money,"i"));
+  const match=tail.match(new RegExp("^[\\s\\S]{0,35}?(?:R\\$\\s*)?"+money,"i"));
   if(match){
    const amount=parseMoneyPtBr(match[1]);
    if(amount!==null)expenses.push({label,amount});
   }
  }
  if(expenses.length<2)return null;
- const unexpectedMatch=source.match(new RegExp("(?:despesa\\\\s+inesperada|imprevist[oa])(?:\\\\s+de)?\\\\s*(?:R\\\\$\\\\s*)?"+money,"i"));
+ const unexpectedMatch=source.match(new RegExp("(?:despesa\\s+inesperada|imprevist[oa])(?:\\s+de)?\\s*(?:R\\$\\s*)?"+money,"i"));
  const unexpected=unexpectedMatch?parseMoneyPtBr(unexpectedMatch[1]):0;
  const savingsMatch=source.match(/(?:poupar|guardar|economizar|meta\s+de\s+poupanca)\D{0,20}(\d{1,2}(?:[.,]\d+)?)\s*%/i);
  const savingsRate=savingsMatch?Number(savingsMatch[1].replace(",",".")):null;
