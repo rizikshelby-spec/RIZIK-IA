@@ -954,9 +954,9 @@ async function buscarResumoWikipedia(titulo, idioma = "pt") {
       if (nome === alvo) score += 35;
       if (nome.startsWith(alvo + " filme") || nome.startsWith(alvo + " film")) score += 75;
       if (nome.includes(alvo)) score += 30;
-      if (/\\b(filme|film|cinema)\\b/.test(nome)) score += 55;
-      if (/\\b(ridley scott|longa metragem|ficcao cientifica|ficcao-cientifica)\\b/.test(trecho)) score += 55;
-      if (/\\b(mitologia|mitologico|deus grego|personagem mitologico|banda|album)\\b/.test(nome + " " + trecho)) score -= 90;
+      if (/\b(filme|film|cinema)\b/.test(nome)) score += 55;
+      if (/\b(ridley scott|longa metragem|ficcao cientifica|ficcao-cientifica)\b/.test(trecho)) score += 55;
+      if (/\b(mitologia|mitologico|deus grego|personagem mitologico|banda|album)\b/.test(nome + " " + trecho)) score -= 90;
       return { item, score };
     })
     .sort((a, b) => b.score - a.score)[0]?.item;
@@ -1014,15 +1014,15 @@ async function pesquisarFilmeOuSerie(raw) {
     wiki = { ...wiki, imagem: wikiEn.imagem, imagemIdioma: "en", imagemFonteUrl: wikiEn.url };
   }
 
-  const ehSerie = /\\b(s[eé]rie|seriado)\\b/i.test(String(raw || ""));
+  const ehSerie = /\b(s[eé]rie|seriado)\b/i.test(String(raw || ""));
   const series = ehSerie ? await buscarSerieTVmaze(titulo) : [];
-  const pedeOpiniao = /\\b(bom|boa|ruim|legal|interessante|chato|chata|recomendado|recomendada|vale a pena|vale assistir|presta|recomenda)\\b/i.test(String(raw || ""));
+  const pedeOpiniao = /\b(bom|boa|ruim|legal|interessante|chato|chata|recomendado|recomendada|vale a pena|vale assistir|presta|recomenda)\b/i.test(String(raw || ""));
   const partes = [];
   const fontesConsultadas = [];
 
   if (wiki) {
-    const capa = wiki.imagem ? "![Pôster de " + wiki.titulo + "](" + wiki.imagem + ")\\n\\n" : "";
-    partes.push(capa + "🎬 **" + wiki.titulo + "**\\n\\n**Sinopse e contexto:** " + wiki.resumo);
+    const capa = wiki.imagem ? "![Pôster de " + wiki.titulo + "](" + wiki.imagem + ")\n\n" : "";
+    partes.push(capa + "🎬 **" + wiki.titulo + "**\n\n**Sinopse e contexto:** " + wiki.resumo);
     if (pedeOpiniao) {
       partes.push("**Vale a pena?** A sinopse confirma a proposta e o tema do filme, mas não é uma avaliação de qualidade. Nesta consulta não encontrei notas ou críticas editoriais verificadas em quantidade suficiente para afirmar que a crítica ou o público concordam. Minha recomendação responsável é condicional: pode interessar a quem gosta da proposta de ficção científica e mistério descrita acima; a sinopse sozinha não permite prometer que você vai gostar.");
     }
@@ -1050,10 +1050,10 @@ async function pesquisarFilmeOuSerie(raw) {
   }
 
   if (series.length) {
-    partes.push("📺 **Resultados de séries no TVmaze:**\\n" + series.map((x, i) =>
+    partes.push("📺 **Resultados de séries no TVmaze:**\n" + series.map((x, i) =>
       (i + 1) + ". **" + x.titulo + "**" + (x.ano ? " (" + x.ano + ")" : "") +
-      (x.resumo ? "\\n   " + x.resumo : "")
-    ).join("\\n"));
+      (x.resumo ? "\n   " + x.resumo : "")
+    ).join("\n"));
   }
 
   const q = encodeURIComponent(titulo);
@@ -1063,7 +1063,7 @@ async function pesquisarFilmeOuSerie(raw) {
   );
 
   return {
-    texto: partes.join("\\n\\n"),
+    texto: partes.join("\n\n"),
     fontes: fontesConsultadas,
     origem: "🎬 ficha de filme e síntese baseada na sinopse consultada",
     ultimoTema: "filme ou série " + titulo
