@@ -75,8 +75,8 @@ assert.equal(BACHMemory.buildContext("teste",null,{storage}),"");
 const historyOnlyStore=new Map();
 const historyOnlyStorage={getItem:k=>historyOnlyStore.get(k)||null,setItem:(k,v)=>historyOnlyStore.set(k,String(v)),removeItem:k=>historyOnlyStore.delete(k)};
 const historyOnly=[
- {type:"user",text:"Decidimos manter o Qwen3 experimental e conectar a base RAG própria da BACH."},
- {type:"bot",text:"Combinado. A base local será consultada junto do Qwen."},
+ {type:"user",text:"Decidimos manter o modelo externo experimental e conectar a base RAG própria da BACH."},
+ {type:"bot",text:"Combinado. A base local será consultada junto do modelo externo."},
  {type:"user",text:"Meu e-mail é teste@example.com e meu telefone é 11987654321."},
  {type:"user",text:"Quero guardar meu diagnóstico médico e medicamento."}
 ];
@@ -84,17 +84,17 @@ assert.equal(BACHMemory.captureEpisodes({getSessionState:()=>({threadLog:[]})},{
  "decisões importantes devem ser persistidas mesmo sem uma pergunta seguinte");
 const persisted=BACHMemory.listEpisodes({storage:historyOnlyStorage});
 assert.equal(persisted.length,1);
-assert.match(persisted[0].summary,/Qwen3 experimental/);
+assert.match(persisted[0].summary,/modelo externo experimental/);
 assert.doesNotMatch(JSON.stringify(persisted),/teste@example|11987654321|diagnóstico|medicamento/i);
-const recovered=BACHMemory.buildContext("Como ficou a decisão sobre Qwen3 e RAG?",null,{storage:historyOnlyStorage});
-assert.match(recovered,/Qwen3 experimental/,"o episódio deve ser recuperável em uma sessão posterior");
+const recovered=BACHMemory.buildContext("Como ficou a decisão sobre modelo externo e RAG?",null,{storage:historyOnlyStorage});
+assert.match(recovered,/modelo externo experimental/,"o episódio deve ser recuperável em uma sessão posterior");
 assert.match(recovered,/Resultado registrado: Combinado/,"a memória deve recuperar o resultado seguro associado à decisão");
 assert.equal(BACHMemory.listEpisodes({storage:historyOnlyStorage})[0].outcome,
- "Combinado. A base local será consultada junto do Qwen.",
+ "Combinado. A base local será consultada junto do modelo externo.",
  "a memória deve persistir o par de conversa entre sessões");
 assert.deepEqual(BACHMemory.retrieveEpisodes("receita de bolo de chocolate",{storage:historyOnlyStorage}),[],
  "uma busca sem correspondência não pode retornar episódio de projeto");
-assert.deepEqual(BACHMemory.retrieveEpisodes("Qwen3 fotografia",{storage:historyOnlyStorage}),[],
+assert.deepEqual(BACHMemory.retrieveEpisodes("modelo externo fotografia",{storage:historyOnlyStorage}),[],
  "uma única palavra coincidente não basta para recuperar uma lembrança em consultas compostas");
 
 
