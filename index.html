@@ -467,7 +467,7 @@ const [
   loadMod("evolucao_adm.js", "./evolucao_adm.js?v=79", true),
   loadMod("buscador_midia_github.js", "./buscador_midia_github.js?v=80", true),
   loadMod("agente_cognitivo.js", "./agente_cognitivo.js?v=5", false),
-  loadMod("bach_cognition.js", "./bach_cognition.js?v=25", false),
+  loadMod("bach_cognition.js", "./bach_cognition.js?v=26", false),
   loadMod("memoria_contextual.js", "./memoria_contextual.js?v=6", false),
   loadMod("bach_percepcao.js", "./bach_percepcao.js?v=3", true),
 ]);
@@ -2902,6 +2902,25 @@ async function rotear(texto) {
   }
 
   const planoAutoPesquisa = AgenteCognitivo.plan(texto, { history: history.slice(0, -1) });
+  // Perguntas comuns com intenção factual consultam primeiro o índice local.
+  // Pesquisa web continua disponível como fallback; pedidos explícitos de pesquisa
+  // preservam a prioridade da rede e não são interceptados pelo RAG.
+  if (planoAutoPesquisa.shouldResearch && !planoAutoPesquisa.explicit && !Saber.isCode(texto)) {
+    try {
+      const evidenciaLocal = await BACHCognition.retrieve(texto, {
+        indexUrl: "./rag/index.json.gz?v=3",
+        getMemoryContext: () => BACHMemory.buildContext(texto, RizikBrain, {history}),
+        limit: 3
+      });
+      if (evidenciaLocal?.text) {
+        NLUNeural.registrarSucessoAposFalha(texto, "recuperacao_local");
+        falar(evidenciaLocal.text, "bot", evidenciaLocal.origin || "📚 recuperação local");
+        return;
+      }
+    } catch (erroRAGPrioritario) {
+      console.warn("RAG local falhou; seguindo para pesquisa externa:", erroRAGPrioritario);
+    }
+  }
   if (planoAutoPesquisa.shouldResearch && !Saber.isCode(texto)) {
     NLUNeural.registrarSucessoAposFalha(texto, "pesquisa");
     return pesquisaProfunda(planoAutoPesquisa.query, true, false, {
