@@ -101,7 +101,7 @@
     },
     {
       "id": "CAROLINA-COMMERCIAL-LICENSE-ITEM",
-      "name": "Corpus Carolina v1.2 Ada — documentos com licença comercial explícita por item",
+      "name": "Corpus Carolina v2.0.1 Bea — documentos com licença comercial explícita por item",
       "url": "https://corpuscarolina.ime.usp.br/pt-br/docs",
       "subject_areas": [
         "portugues_brasileiro",
@@ -118,7 +118,7 @@
         "documentos com direitos de terceiros não liberados",
         "dados pessoais/sensíveis"
       ],
-      "note": "O projeto informa que as licenças são múltiplas e constam nos metadados de cada documento; a licença do cabeçalho do corpus é CC BY-NC-SA 4.0 e não deve ser tratada como autorização geral para treinamento comercial. O importador preserva a licença individual de biblFull e deixa todas as permissões bloqueadas para revisão humana."
+      "note": "O projeto informa que as licenças são múltiplas e constam nos metadados de cada documento; na versão 2.0.1, a licença do cabeçalho do corpus é CC BY 4.0, mas não deve ser tratada como autorização geral para treinamento dos textos originais, que têm licenças individuais variadas. O importador preserva a licença individual de biblFull e deixa todas as permissões bloqueadas para revisão humana."
     }
   ],
   "training_gate": {
