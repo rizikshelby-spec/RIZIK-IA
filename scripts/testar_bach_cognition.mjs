@@ -1,5 +1,6 @@
 import { strict as assert } from "node:assert";
 import { BACHCognition } from "../bach_cognition.js";
+import { BACHKnowledge } from "../rag.js";
 
 const evidence={
  passages:[
@@ -83,7 +84,31 @@ assert.equal(BACHCognition.isInstructionTunedManifest({
 }),true,"somente modelo exportado, aprovado no gate e revisado pode entrar no chat");
 
 const noModel=await BACHCognition.respond("teste",{llm:{hasModel:()=>false,loadModel:async()=>null}});
-assert.equal(noModel,null);
+assert.equal(noModel,null,"a geração deve continuar bloqueada sem modelo aprovado");
+// A recuperação e a memória locais precisam continuar úteis sem chamar o gerador.
+const originalKnowledgeSearch=BACHKnowledge.search;
+try{
+ BACHKnowledge.search=async()=>[
+  {score:.99,exactMatchRatio:1,sourceMatchCoverage:1,retrievalMode:"lexical",text:"Trecho confirmado sobre o funcionamento do projeto.",source:{id:"GOOD",title:"Documento aprovado",author:"Equipe",path:"docs/projeto.md"}},
+  {score:.99,exactMatchRatio:.2,sourceMatchCoverage:.2,retrievalMode:"lexical",text:"Trecho genérico que não responde à pergunta.",source:{id:"NOISE",title:"Texto genérico",path:"generic.md"}},
+  {score:.99,exactMatchRatio:0,sourceMatchCoverage:0,retrievalMode:"semantic",neuralScore:.72,text:"Trecho conceitualmente próximo recuperado pelo embedding.",source:{id:"SEM",title:"Fonte semântica",path:"semantic.md"}}
+ ];
+ const localFallback=await BACHCognition.retrieve("Como funciona o projeto BACH?",{limit:3});
+ assert.ok(localFallback?.retrievalOnly,"a recuperação local deve funcionar sem o Transformer conversacional");
+ assert.match(localFallback.text,/Documento aprovado/);
+ assert.match(localFallback.text,/Fonte semântica/);
+ assert.doesNotMatch(localFallback.text,/Texto genérico|NOISE/,"resultados de baixa cobertura não podem contaminar o fallback");
+ BACHKnowledge.search=async()=>[];
+ const memoryFallback=await BACHCognition.retrieve("Onde paramos no projeto?",{
+  memory:"Episódios anteriores relevantes (memória local):\n1. [decision · BACH AI] Decidimos preservar a main e validar o RAG antes de integrar."
+ });
+ assert.ok(memoryFallback?.memoryUsed,"memória episódica pertinente deve funcionar sem geração neural");
+ assert.match(memoryFallback.text,/preservar a main/);
+ assert.equal(await BACHCognition.retrieve("Explique um assunto sem relação com a BACH."),null,
+  "sem evidência forte nem memória pertinente o sistema deve se abster");
+}finally{
+ BACHKnowledge.search=originalKnowledgeSearch;
+}
 let generated=false;
 const baseModel=await BACHCognition.respond("Crie um código",{
  llm:{
