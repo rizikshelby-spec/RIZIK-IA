@@ -1,6 +1,7 @@
 import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
-import { classifyLongInput } from "../bach_cognition.js";
+import { BACHCognition } from "../bach_cognition.js";
+const { classifyLongInput } = BACHCognition;
 
 const neutral = "Este trecho registra informações gerais, descreve o contexto e apresenta detalhes observados durante a leitura. ";
 const makeLong = value => value.length > 600 ? value : value + neutral.repeat(12);
