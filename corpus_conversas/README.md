@@ -1,37 +1,41 @@
-# Treinamento conversacional próprio do BACH
+# Biblioteca de conversas e SFT da BACH
 
-Este corpus ajusta o Transformer BACH pré-treinado do zero. O fine-tuning carrega os pesos do checkpoint-base e reutiliza exatamente o mesmo tokenizador BPE. Não usa ChatGPT, Gemini, Claude nem outro modelo como cérebro.
+A BACH tem um Transformer decoder-only próprio, treinado do zero. O SFT ajusta esse checkpoint com conversas revisadas e continua sem usar outro modelo nem API de inferência.
 
-## Lote inicial
+## Estado do corpus atual
 
-`conversas.jsonl` contém exemplos originais produzidos para este projeto nesta sessão. O lote cobre português, conceitos de IA e software, matemática, lógica, programação, depuração, segurança, pesquisa, avaliação, memória e honestidade.
+O lote presente em `conversas.jsonl` foi gerado por IA. O manifesto em `fontes.json` marca `training_permission: false`, não comercial e sem revisão jurídica. O validador bloqueia esse lote para pré-treino, SFT, embeddings, RAG e avaliação independente.
 
-A fonte está registrada em `fontes.json`. Como o material foi gerado por IA, o manifesto permite treinamento experimental, mas bloqueia uso comercial e registra que a revisão jurídica ainda não foi realizada. Não altere essas permissões sem revisão apropriada. O conteúdo também precisa de revisão humana de qualidade antes de ser tratado como corpus de referência.
+Não remova esse bloqueio para fazer o treino passar. Substitua o lote por material humano próprio ou por fontes com autorização verificável, registre a origem e faça revisão factual, linguística e de segurança. Só então a equipe pode atualizar o manifesto.
 
 ## Formato
 
-Cada linha JSONL contém pergunta, resposta e `source_id` cadastrado em `fontes.json`:
+Cada linha JSONL precisa de `source_id`, `category` e `families` com `origin`, `authorship`, `task` e `structure`. Os campos de proveniência permitem separar treino, validação e teste sem misturar perguntas ou famílias de conteúdo.
+
+O formato antigo de um turno continua aceito:
 
 ```json
-{"user":"Como funciona a energia solar?","assistant":"A energia solar transforma luz em eletricidade...","source_id":"BACH-ORIGINAL-001"}
+{"user":"Como funciona a energia solar?","assistant":"A energia solar transforma luz em eletricidade...","source_id":"FONTE-001","category":"ciência","families":{"origin":"artigo-1","authorship":"autora-1","task":"explicação","structure":"pergunta-resposta"}}
 ```
 
-## Validar e treinar
+Para preservar contexto, use conversas com vários turnos:
+
+```json
+{"messages":[{"role":"user","content":"O que é energia solar?"},{"role":"assistant","content":"É energia obtida da luz do Sol."},{"role":"user","content":"E como vira eletricidade?"},{"role":"assistant","content":"Painéis fotovoltaicos convertem parte da luz em corrente elétrica."}],"source_id":"FONTE-001","category":"ciência","families":{"origin":"artigo-1","authorship":"autora-1","task":"explicação em etapas","structure":"diálogo de quatro turnos"}}
+```
+
+As mensagens devem alternar entre `user` e `assistant`, começar com `user`, terminar com `assistant`, e conter apenas texto. O treinamento aplica a perda a todas as respostas da BACH e usa as falas anteriores como contexto. A separação entre treino, validação e teste continua sendo feita por conversa e por famílias de proveniência.
+
+## Treinamento
+
+Depois de substituir o corpus e aprovar as fontes:
 
 ```bash
 python validar_corpus.py --kind conversation --data corpus_conversas/conversas.jsonl --manifest corpus_conversas/fontes.json
-python -m unittest scripts.testar_validar_corpus -v
-python -m unittest scripts.testar_treino_conversas -v
-python treinar_conversas.py --data corpus_conversas/conversas.jsonl --base-dir artifacts/bach-core --out-dir artifacts/bach-chat --epochs 30
+python treinar_conversas.py --data corpus_conversas/conversas.jsonl --base-dir artifacts/bach-core --out-dir artifacts/bach-chat --epochs 30 --grad-accumulation 2
 python exportar_motor_onnx.py --checkpoint artifacts/bach-chat/bach_core.pt --tokenizer artifacts/bach-chat/tokenizer.json --out artifacts/bach-chat/bach_core.onnx
 ```
 
-O treinador reutiliza o checkpoint e tokenizador base, calcula loss apenas nos tokens da resposta e separa perguntas inteiras entre treino, validação e teste. O teste não participa do ajuste.
+O SFT registra a perda de validação antes e depois do ajuste, usa aquecimento e decaimento da taxa de aprendizado, acumula gradientes para reduzir a memória necessária e seleciona o melhor checkpoint pela validação. A perda e o benchmark não substituem revisão humana; nenhum checkpoint é ativado automaticamente.
 
-Este é um primeiro lote experimental, não um pré-treinamento geral. O modelo continua pequeno e o lote é insuficiente para alegar inteligência geral. Não ative o checkpoint sem benchmark independente e revisão humana.
-
-## Banco de candidatos para expansão (não treinável ainda)
-
-O arquivo `candidatos-revisao.jsonl` contém 30 exemplos originais adicionais, categorizados em ciências, português, lógica, matemática, programação, pesquisa e problemas multidisciplinares. Cada registro está marcado como `review_status: pending_human`.
-
-**Importante:** esse arquivo é uma fila de revisão, não faz parte de `conversas.jsonl` e não deve ser passado ao treinador. Os exemplos foram redigidos para ampliar a cobertura, mas ainda precisam de revisão humana factual, pedagógica, linguística e de segurança. Corrija ou descarte itens inadequados e registre revisor/notas antes de promover qualquer linha ao corpus ativo. A fonte de conteúdo original por IA mantém as restrições já descritas neste README e em `fontes.json`.
+Um modelo pequeno aprende padrões limitados. O corpus precisa cobrir português, conversa de vários turnos, conhecimento, raciocínio, código e segurança, com um conjunto de teste que não participe do ajuste.
