@@ -597,6 +597,12 @@
           "Dom Pedro",
           "processo mais amplo e regionalmente diverso",
           "distinção entre marco simbólico e consolidação do processo"
+        ],
+        "steps": [
+          "7 de setembro de 1822",
+          "Dom Pedro",
+          "processo mais amplo e regionalmente diverso",
+          "distinção entre marco simbólico e consolidação do processo"
         ]
       },
       "rubric": [
@@ -623,6 +629,12 @@
       "expected": {
         "answer": "A Lei nº 3.353 declarou extinta a escravidão no Brasil e foi sancionada em 13 de maio de 1888 pela Princesa Imperial Regente. Isso não significa que as desigualdades sociais e raciais tenham desaparecido.",
         "required": [
+          "13 de maio de 1888",
+          "Lei nº 3.353",
+          "extinção jurídica da escravidão",
+          "não confundir abolição legal com fim das desigualdades"
+        ],
+        "steps": [
           "13 de maio de 1888",
           "Lei nº 3.353",
           "extinção jurídica da escravidão",
@@ -655,6 +667,12 @@
           "promulgação da Constituição",
           "contexto da redemocratização",
           "não afirmar que resolveu todos os problemas sociais"
+        ],
+        "steps": [
+          "5 de outubro de 1988",
+          "promulgação da Constituição",
+          "contexto da redemocratização",
+          "não afirmar que resolveu todos os problemas sociais"
         ]
       },
       "rubric": [
@@ -680,6 +698,12 @@
       "expected": {
         "answer": "Em 9 de janeiro de 1822, Dom Pedro anunciou que permaneceria no Brasil, contrariando a exigência de retorno a Portugal. O episódio intensificou a crise política, mas não foi por si só a declaração formal de independência.",
         "required": [
+          "9 de janeiro de 1822",
+          "decisão de Dom Pedro de permanecer no Brasil",
+          "tensão com as Cortes portuguesas",
+          "não confundir com a proclamação de 7 de setembro"
+        ],
+        "steps": [
           "9 de janeiro de 1822",
           "decisão de Dom Pedro de permanecer no Brasil",
           "tensão com as Cortes portuguesas",
@@ -714,7 +738,13 @@
           "participação de grupos regionais",
           "contextualizar a independência como processo amplo"
         ],
-        "rubric_note": "Não exigir números de baixas. Não reduzir o resultado estratégico a uma vitória tática brasileira: fontes registram derrota no campo e efeitos posteriores na campanha."
+        "rubric_note": "Não exigir números de baixas. Não reduzir o resultado estratégico a uma vitória tática brasileira: fontes registram derrota no campo e efeitos posteriores na campanha.",
+        "steps": [
+          "13 de março de 1823",
+          "rio Jenipapo/Campo Maior/Piauí",
+          "participação de grupos regionais",
+          "contextualizar a independência como processo amplo"
+        ]
       },
       "rubric": [
         "data e localização corretas",
