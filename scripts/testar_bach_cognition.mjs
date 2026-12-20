@@ -113,6 +113,12 @@ BACHCognition.clearPublishedStatusCache();
 assert.equal(await BACHCognition.prepare(),false,"status 404 deve manter o modelo conversacional indisponível");
 assert.equal(await BACHCognition.prepare(),false,"status negativo em cache continua bloqueando o modelo");
 assert.equal(missingStatusCalls,1,"status 404 não deve ser consultado novamente a cada mensagem");
+let modelLoadAttempts=0;
+const unavailableModel=await BACHCognition.respond("teste",{
+ llm:{hasModel:()=>true,loadModel:async()=>{modelLoadAttempts++;return{};},generate:async()=>"não deve gerar"}
+});
+assert.equal(unavailableModel,null,"sem status publicado, o fallback local deve continuar ativo");
+assert.equal(modelLoadAttempts,0,"a ausência do status não deve disparar carregamento do modelo");
 globalThis.fetch=async input=>{
  if(String(input).includes("status.json")){
   return new Response(JSON.stringify({published:true,model_onnx_sha256:"abc123"}),{status:200,headers:{"content-type":"application/json"}});
