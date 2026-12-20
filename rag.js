@@ -35,7 +35,7 @@ const embeddingCache=new WeakMap();
 const vocabularyCache=new WeakMap();
 async function load(options={}){
  const url=new URL(options.indexUrl||"./rag/index.json.gz?v=3",document.baseURI);
- if(!indexPromise||options.reload)indexPromise=fetch(url,{cache:options.reload||url.pathname.endsWith(".gz")?"no-store":"default"}).then(r=>{if(!r.ok)throw new Error("Índice de conhecimento BACH não encontrado.");if(url.pathname.endsWith(".gz")){if(r.body?.pipeThrough&&typeof DecompressionStream==="function")return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).json();if(!r.body&&typeof r.json==="function")return r.json();throw new Error("Este navegador não oferece descompressão gzip para o índice local.");}return r.json();}).then(data=>{
+ if(!indexPromise||options.reload)indexPromise=fetch(url,{cache:options.reload?"no-store":"default"}).then(r=>{if(!r.ok)throw new Error("Índice de conhecimento BACH não encontrado.");if(url.pathname.endsWith(".gz")){if(r.body?.pipeThrough&&typeof DecompressionStream==="function")return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).json();if(!r.body&&typeof r.json==="function")return r.json();throw new Error("Este navegador não oferece descompressão gzip para o índice local.");}return r.json();}).then(data=>{
   const validV1=data.schema_version===1&&data.algorithm==="bm25-local-v1";
   const validV2=data.schema_version===2&&data.algorithm==="bm25-hash-vector-v1"&&data.vectorizer==="word-char-ngram-fnv1a-tfidf-v1";
   const model=data.embedding_model;
@@ -255,7 +255,14 @@ function mergeSearchResults(primary=[],personal=[],options={}){
  }));
 }
 async function search(query,options={}){
- const [mainResult,privateResult]=await Promise.allSettled([load(options),loadPrivateLibrary(options)]);
+ // A biblioteca privada é opt-in. O índice não existe em instalações que
+ // usam apenas a biblioteca aprovada; não faça uma requisição 404 em cada
+ // primeira busca do usuário.
+ const hasPrivateIndex=typeof options.privateIndexUrl==="string"&&options.privateIndexUrl.trim().length>0;
+ const [mainResult,privateResult]=await Promise.allSettled([
+  load(options),
+  hasPrivateIndex?loadPrivateLibrary(options):Promise.resolve(null)
+ ]);
  if(mainResult.status==="rejected"&&privateResult.status==="rejected")throw mainResult.reason;
  const main=mainResult.status==="fulfilled"&&mainResult.value?searchIndex(mainResult.value,query,{...options,limit:10}):[];
  const personal=privateResult.status==="fulfilled"&&privateResult.value?searchIndex(privateResult.value,query,{...options,limit:10}):[];
