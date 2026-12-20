@@ -251,7 +251,12 @@ async function main(){
    assert.equal(RaciocinioIA.resolverCalculoDireto("2 + process.exit()"),null);
   }]
  ];
- assert.equal(cases.length,42,"a matriz deve conter exatamente os 42 departamentos do catálogo");
+ const expectedIds=SkillRouter.departments.map(item=>item.id).sort();
+ const actualIds=cases.map(([id])=>id).sort();
+ assert.equal(actualIds.length,42,"a matriz deve conter exatamente 42 casos");
+ assert.equal(new Set(actualIds).size,actualIds.length,"a matriz não pode repetir um departamento");
+ assert.deepEqual(actualIds,expectedIds,
+  "cada ID do catálogo registry.js deve aparecer exatamente uma vez na matriz funcional");
  for(const [id,name,fn] of cases)await record(id,name,fn);
 
  // Orquestração cognitiva e memória são verificadas sem abrir o gate do modelo.
