@@ -35,6 +35,28 @@ assert.equal(result.memoryUsed, true, "a resposta deve sinalizar uso de memória
 assert.match(result.text, /recuperação local|memória episódica/i);
 assert.match(result.text, /fontes locais|origem/i);
 
+
+let fallbackMemoryCalls = 0;
+const memoryOnly = await BACHCognition.retrieve("Qual decisão ficou registrada no projeto BACH?", {
+  searchKnowledge: async () => [],
+  getMemoryContext: () => {
+    fallbackMemoryCalls++;
+    return "Episódios anteriores relevantes (memória local):\\n1. [decision · resolved · BACH AI] Decidimos preservar a recuperação local e manter a memória episódica entre conversas.";
+  }
+});
+assert.equal(fallbackMemoryCalls, 1, "o fallback deve consultar memória mesmo sem hits RAG");
+assert.ok(memoryOnly?.text, "memória relevante deve sustentar uma resposta de continuidade sem RAG");
+assert.equal(memoryOnly.hits, 0, "não deve inventar evidência RAG");
+assert.equal(memoryOnly.memoryUsed, true);
+assert.match(memoryOnly.text, /preservar a recuperação local/i, "a decisão recuperada precisa aparecer no texto final");
+assert.match(memoryOnly.text, /conversa anterior/i, "a resposta deve identificar que se trata de memória histórica");
+
+const unrelatedMemory = await BACHCognition.retrieve("Explique a fotossíntese.", {
+  searchKnowledge: async () => [],
+  getMemoryContext: () => "Episódios anteriores relevantes (memória local):\\n1. [decision · resolved · BACH AI] Decidimos preservar a recuperação local e manter a memória episódica entre conversas."
+});
+assert.equal(unrelatedMemory, null, "memória de projeto não pode responder pergunta independente sem relação");
+
 console.log(JSON.stringify({
   status: "passed",
   flow: ["pergunta", "RAG local", "memória contextual", "composição determinística"],
