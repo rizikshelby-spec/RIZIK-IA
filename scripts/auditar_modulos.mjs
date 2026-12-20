@@ -27,7 +27,7 @@ const entrypoints={
  games:["conversa.js","praticas.js"],
  entretenimento:["buscador_midia_github.js","motor_videos_bach.js","clones_bach.js","leitor_video_web.js","buscador_100_sites.js"],
  musica:["buscador_midia_github.js"],
- redes:["conversor_texto.js","sabedoria_universal.js"],
+ redes:["redes_sociais.js"],
  saude:["saude_bemestar.js","praticas.js"],
  financas:["finance.js"],
  direito:["sabedoria_universal.js","agente_cognitivo.js","saber.js"],
