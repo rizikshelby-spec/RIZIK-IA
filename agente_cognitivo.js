@@ -265,10 +265,10 @@ function plan(question,context={}){
  const minimumIndependentDomains=requestedCrossCheck?3:
   (current||primarySources||specificData||comparisonLookup?3:(explicit?2:(shouldResearch?2:1)));
  const requiredEvidence=[];
- const asksCode=/\\b(codigo|programacao|programar|script|depurar|debug|compilar|javascript|typescript|python|html|css|sql|terminal|node\\.js)\\b/.test(rawNorm);
- const asksFiles=/\\b(arquivo|arquivos|documento|documentos|pdf|planilha|anexo|pasta|salvar|abrir arquivo|ler arquivo)\\b/.test(rawNorm);
- const asksMedia=/\\b(audio|video|imagem|foto|midia|transcrever|transcricao|gravacao)\\b/.test(rawNorm);
- const asksDeterministic=/\\b(calcul\\w*|porcentagem|juros compostos|raiz quadrada|equacao|dias uteis|converter unidades?)\\b/.test(rawNorm);
+ const asksCode=/\b(codigo|programacao|programar|script|depurar|debug|compilar|javascript|typescript|python|html|css|sql|terminal|node\.js)\b/.test(rawNorm);
+ const asksFiles=/\b(arquivo|arquivos|documento|documentos|pdf|planilha|anexo|pasta|salvar|abrir arquivo|ler arquivo)\b/.test(rawNorm);
+ const asksMedia=/\b(audio|video|imagem|foto|midia|transcrever|transcricao|gravacao)\b/.test(rawNorm);
+ const asksDeterministic=/\b(calcul\\w*|porcentagem|juros compostos|raiz quadrada|equacao|dias uteis|converter unidades?)\b/.test(rawNorm);
  const execution=buildExecutionPlan({intentInfo,shouldResearch,asksCode,asksFiles,asksMedia,asksDeterministic});
  if(current)requiredEvidence.push("publication_date_within_"+freshnessWindowDays+"_days");
  if(primarySources)requiredEvidence.push("primary_or_official_sources");
