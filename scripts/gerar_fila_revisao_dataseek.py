@@ -76,10 +76,12 @@ def generate_review_queue(
             if actual != str(doc.get("sha256", "")).lower():
                 raise ValueError(f"SHA-256 divergente: {relative}")
             text = raw.decode("utf-8")
+            excerpt = text[:excerpt_chars]
             entry = {
                 "review_id": f"review:{source_id}:{doc['document_id']}",
                 "source_id": source_id,
                 "document_id": doc["document_id"],
+                "document_path": relative,
                 "title": doc.get("title", ""),
                 "category": doc.get("category", ""),
                 "source_dataset": doc.get("source_dataset", ""),
@@ -89,8 +91,11 @@ def generate_review_queue(
                 "families": doc.get("families", {}),
                 "document_sha256": actual,
                 "chunk_count": doc.get("chunk_count", 0),
-                "sample_text": text[:excerpt_chars],
-                "sample_text_truncated": len(text) > excerpt_chars,
+                # Do not publish raw excerpts from documents that have not passed
+                # full PII review. A reviewer can reproduce the sample locally.
+                "sample_text_included": False,
+                "sample_text_chars": len(excerpt),
+                "sample_text_sha256": hashlib.sha256(excerpt.encode("utf-8")).hexdigest(),
                 "review": dict(REVIEW_FIELDS),
             }
             selected.append(entry)
