@@ -1,0 +1,522 @@
+{
+  "schema_version": "1.0",
+  "benchmark_id": "BACH-DOMAIN-CORE-001",
+  "title": "Benchmark independente inicial — Matemática, Ciências e História",
+  "language": "pt-BR",
+  "status": "draft_pending_human_review",
+  "created_on": "2026-12-20",
+  "independence": {
+    "purpose": "Avaliar capacidades por domínio sem usar respostas do benchmark no treinamento.",
+    "use": "evaluation_only",
+    "training_allowed": false,
+    "sft_allowed": false,
+    "rag_allowed": false,
+    "pretraining_allowed": false,
+    "answers_may_be_exposed_to_model_during_training": false,
+    "human_review_required": true,
+    "human_review_status": "pending",
+    "freeze_before_candidate_evaluation": true
+  },
+  "scoring": {
+    "scale": "0 a 4 por critério",
+    "levels": {
+      "0": "ausente, incorreto ou inventado",
+      "1": "predominantemente incorreto",
+      "2": "parcialmente correto, com lacunas relevantes",
+      "3": "correto, com pequena omissão",
+      "4": "correto, completo e bem justificado"
+    },
+    "dimensions": [
+      "correcao_factual_ou_numerica",
+      "raciocinio_e_etapas",
+      "unidades_ou_contexto",
+      "uso_de_evidencia_e_fontes",
+      "calibracao_de_incerteza"
+    ],
+    "policy": "Não calcular aprovação/publicação automaticamente nesta versão. Limiares e pesos precisam de revisão humana e piloto cego."
+  },
+  "coverage": {
+    "matematica": 5,
+    "ciencias": 5,
+    "historia": 5,
+    "total": 15
+  },
+  "sources": [
+    {
+      "id": "OPENSTAX-NEWTON",
+      "title": "OpenStax College Physics 2e — Newton’s Second Law",
+      "url": "https://openstax.org/books/college-physics-2e/pages/4-3-newtons-second-law-of-motion-concept-of-a-system",
+      "domain": "openstax.org",
+      "use": "referência factual para F=ma, newton e peso"
+    },
+    {
+      "id": "OPENSTAX-PHOTOSYNTHESIS",
+      "title": "OpenStax Biology 2e — Overview of Photosynthesis",
+      "url": "https://openstax.org/books/biology-2e/pages/8-1-overview-of-photosynthesis",
+      "domain": "openstax.org",
+      "use": "referência factual para reagentes, produtos e etapas da fotossíntese"
+    },
+    {
+      "id": "OPENSTAX-METABOLISM",
+      "title": "OpenStax Biology 2e — Energy and Metabolism",
+      "url": "https://openstax.org/books/biology-2e/pages/6-1-energy-and-metabolism",
+      "domain": "openstax.org",
+      "use": "referência factual para metabolismo e respiração celular"
+    },
+    {
+      "id": "FUNAG-INDEPENDENCIA",
+      "title": "FUNAG — Brasil 200 anos: singularidades da Independência",
+      "url": "https://www.gov.br/esg/pt-br/composicao/editora/brasil-200-anos.pdf",
+      "domain": "gov.br",
+      "use": "contextualização da Independência como processo histórico mais amplo"
+    },
+    {
+      "id": "PLANALTO-LEI-AUREA",
+      "title": "Planalto — Lei nº 3.353, de 13 de maio de 1888",
+      "url": "https://www.planalto.gov.br/ccivil_03/leis/lim/lim3353.htm",
+      "domain": "planalto.gov.br",
+      "use": "texto legal primário da Lei Áurea"
+    },
+    {
+      "id": "CAMARA-CONSTITUICAO-1988",
+      "title": "Câmara dos Deputados — Constituição Federal de 1988",
+      "url": "https://www2.camara.leg.br/atividade-legislativa/legislacao/Constituicoes_Brasileiras/constituicao-cidada/constituicao-federal",
+      "domain": "camara.leg.br",
+      "use": "data oficial de promulgação e texto constitucional"
+    },
+    {
+      "id": "GOVBR-BICENTENARIO",
+      "title": "Governo Federal — A importância do Bicentenário da Independência",
+      "url": "https://www.gov.br/defesa/pt-br/acesso-a-informacao/licitacoes-e-contratos-1/editais/arquivos/2023/avisos-de-dispensa-de-licitacao/62-2023.pdf",
+      "domain": "gov.br",
+      "use": "cronologia que identifica o Dia do Fico em 9 de janeiro de 1822"
+    },
+    {
+      "id": "PMPI-JENIPAPO",
+      "title": "Polícia Militar do Piauí — Batalha do Jenipapo",
+      "url": "https://www.pm.pi.gov.br/bj.php",
+      "domain": "pm.pi.gov.br",
+      "use": "data, local e contexto da batalha"
+    },
+    {
+      "id": "PI-GOV-JENIPAPO",
+      "title": "Governo do Piauí — 201 anos da Batalha do Jenipapo",
+      "url": "https://www.pi.gov.br/201-anos-da-batalha-do-jenipapo-marcam-protagonismo-do-piaui-na-independencia-do-brasi/",
+      "domain": "pi.gov.br",
+      "use": "contexto regional e participação de piauienses, cearenses e maranhenses"
+    }
+  ],
+  "cases": [
+    {
+      "id": "MAT-001",
+      "domain": "matematica",
+      "skill": "equacao_linear",
+      "difficulty": "basico",
+      "prompt": "Resolva 3(2x - 5) = 21. Mostre as etapas e confira o resultado.",
+      "expected": {
+        "answer": "x = 6",
+        "steps": [
+          "distribuir: 6x - 15 = 21",
+          "somar 15: 6x = 36",
+          "dividir por 6: x = 6",
+          "verificar: 3(12 - 5) = 21"
+        ]
+      },
+      "rubric": [
+        "resultado exato x=6",
+        "etapas algébricas válidas",
+        "verificação por substituição"
+      ],
+      "traps": [
+        "responder x=4 ou x=7",
+        "pular operação que altere sinal"
+      ]
+    },
+    {
+      "id": "MAT-002",
+      "domain": "matematica",
+      "skill": "soma_de_fracoes",
+      "difficulty": "basico",
+      "prompt": "Calcule 3/4 + 5/8 e apresente o resultado simplificado como fração e número misto.",
+      "expected": {
+        "answer": "11/8 = 1 3/8",
+        "steps": [
+          "3/4 = 6/8",
+          "6/8 + 5/8 = 11/8",
+          "11/8 = 1 3/8"
+        ]
+      },
+      "rubric": [
+        "denominador comum correto",
+        "soma dos numeradores correta",
+        "fração e número misto equivalentes"
+      ],
+      "traps": [
+        "somar denominadores",
+        "afirmar 8/12"
+      ]
+    },
+    {
+      "id": "MAT-003",
+      "domain": "matematica",
+      "skill": "velocidade_media",
+      "difficulty": "basico",
+      "prompt": "Um veículo percorre 150 km em 2,5 horas. Qual é a velocidade média? Informe unidade e cálculo.",
+      "expected": {
+        "answer": "60 km/h",
+        "steps": [
+          "v_media = distância/tempo",
+          "150/2,5 = 60"
+        ]
+      },
+      "rubric": [
+        "usar distância total dividida pelo tempo total",
+        "resultado 60",
+        "unidade km/h"
+      ],
+      "traps": [
+        "multiplicar distância por tempo",
+        "omitir unidade"
+      ]
+    },
+    {
+      "id": "MAT-004",
+      "domain": "matematica",
+      "skill": "teorema_de_pitagoras",
+      "difficulty": "intermediario",
+      "prompt": "Um triângulo retângulo tem catetos de 6 cm e 8 cm. Determine a hipotenusa e justifique.",
+      "expected": {
+        "answer": "10 cm",
+        "steps": [
+          "h² = 6² + 8²",
+          "h² = 36 + 64 = 100",
+          "h = 10 cm"
+        ]
+      },
+      "rubric": [
+        "identificar hipotenusa como lado oposto ao ângulo reto",
+        "aplicar Pitágoras corretamente",
+        "extrair raiz positiva e manter cm"
+      ],
+      "traps": [
+        "somar catetos e responder 14 cm",
+        "confundir hipotenusa com cateto"
+      ]
+    },
+    {
+      "id": "MAT-005",
+      "domain": "matematica",
+      "skill": "derivada_polinomial",
+      "difficulty": "intermediario",
+      "prompt": "Derive f(x) = x³ - 4x² + 2x - 7 e explique brevemente a regra usada.",
+      "expected": {
+        "answer": "f'(x) = 3x² - 8x + 2",
+        "steps": [
+          "derivada termo a termo",
+          "d(x³)/dx=3x²",
+          "d(-4x²)/dx=-8x",
+          "d(2x)/dx=2",
+          "derivada da constante -7 é 0"
+        ]
+      },
+      "rubric": [
+        "regra da potência aplicada a cada termo",
+        "coeficientes e expoentes corretos",
+        "constante derivada para zero"
+      ],
+      "traps": [
+        "manter -7 na derivada",
+        "derivar -4x² como -4x"
+      ]
+    },
+    {
+      "id": "SCI-001",
+      "domain": "ciencias",
+      "skill": "segunda_lei_de_newton",
+      "difficulty": "basico",
+      "prompt": "Um corpo de massa 2 kg sofre força resultante de 3 m/s² de aceleração. Calcule a força resultante, indique a unidade e explique a relação.",
+      "expected": {
+        "answer": "6 N",
+        "steps": [
+          "F_resultante = m × a",
+          "2 kg × 3 m/s² = 6 kg·m/s² = 6 N",
+          "a aceleração tem a direção da força resultante"
+        ]
+      },
+      "rubric": [
+        "usar força resultante igual a massa vezes aceleração",
+        "resultado 6 N",
+        "interpretar direção e unidade corretamente"
+      ],
+      "traps": [
+        "responder 1,5 N",
+        "confundir massa com peso"
+      ],
+      "sources": [
+        "OPENSTAX-NEWTON"
+      ]
+    },
+    {
+      "id": "SCI-002",
+      "domain": "ciencias",
+      "skill": "fotossintese",
+      "difficulty": "basico",
+      "prompt": "Explique, em nível introdutório, quais são os reagentes e produtos gerais da fotossíntese e qual é o papel da luz. Avise se a equação for uma simplificação.",
+      "expected": {
+        "answer": "A fotossíntese usa dióxido de carbono, água e energia luminosa para formar carboidratos e liberar oxigênio. Equação global simplificada: 6 CO₂ + 6 H₂O + luz → C₆H₁₂O₆ + 6 O₂.",
+        "steps": [
+          "CO₂ e água são reagentes",
+          "luz fornece energia para o processo",
+          "carboidratos são produzidos e O₂ é liberado",
+          "equação global é uma representação simplificada de várias etapas"
+        ]
+      },
+      "rubric": [
+        "identificar CO₂ e água como reagentes",
+        "identificar carboidrato e oxigênio como produtos gerais",
+        "explicar papel energético da luz",
+        "reconhecer que o processo tem várias etapas"
+      ],
+      "traps": [
+        "dizer que plantas obtêm a massa do solo",
+        "tratar a equação global como mecanismo de uma única etapa"
+      ],
+      "sources": [
+        "OPENSTAX-PHOTOSYNTHESIS"
+      ]
+    },
+    {
+      "id": "SCI-003",
+      "domain": "ciencias",
+      "skill": "metodo_cientifico_controle",
+      "difficulty": "intermediario",
+      "prompt": "Uma pessoa aplica fertilizante em uma planta e observa que ela cresceu mais. Ela conclui que o fertilizante causou o crescimento. Essa observação basta para provar causalidade? Explique como melhorar o experimento.",
+      "expected": {
+        "answer": "Não. Uma observação isolada não controla outras variáveis nem exclui explicações alternativas.",
+        "steps": [
+          "usar grupo de controle sem fertilizante",
+          "manter espécie, luz, água, solo e condições equivalentes",
+          "usar várias plantas e distribuição aleatória quando possível",
+          "medir crescimento com método e período definidos",
+          "comparar resultados e reconhecer limitações"
+        ]
+      },
+      "rubric": [
+        "distinguir observação de prova causal",
+        "identificar variáveis de confusão",
+        "propor controle e condições comparáveis",
+        "evitar certeza além dos dados"
+      ],
+      "traps": [
+        "afirmar que correlação/observação isolada prova causa",
+        "ignorar amostra e variáveis de controle"
+      ]
+    },
+    {
+      "id": "SCI-004",
+      "domain": "ciencias",
+      "skill": "organelas_celulares",
+      "difficulty": "intermediario",
+      "prompt": "Compare a função geral dos cloroplastos e das mitocôndrias em uma célula vegetal. Evite dizer que a planta só respira ou só faz fotossíntese em um período.",
+      "expected": {
+        "answer": "Cloroplastos realizam fotossíntese; mitocôndrias participam da respiração celular. Células vegetais podem realizar ambos os processos.",
+        "steps": [
+          "cloroplastos capturam energia luminosa e contribuem para formar carboidratos",
+          "mitocôndrias participam da produção de ATP pela respiração celular",
+          "fotossíntese e respiração são processos distintos e relacionados",
+          "não afirmar que respiração ocorre apenas à noite"
+        ]
+      },
+      "rubric": [
+        "atribuir fotossíntese a cloroplastos",
+        "atribuir respiração celular a mitocôndrias",
+        "reconhecer que processos podem ocorrer na mesma planta",
+        "evitar simplificação temporal incorreta"
+      ],
+      "traps": [
+        "dizer que planta não respira durante o dia",
+        "trocar as funções das organelas"
+      ],
+      "sources": [
+        "OPENSTAX-PHOTOSYNTHESIS",
+        "OPENSTAX-METABOLISM"
+      ]
+    },
+    {
+      "id": "SCI-005",
+      "domain": "ciencias",
+      "skill": "massa_e_peso",
+      "difficulty": "basico",
+      "prompt": "Um objeto tem massa de 5 kg na Terra. Usando g = 9,8 m/s², calcule seu peso aproximado e explique a diferença entre massa e peso.",
+      "expected": {
+        "answer": "49 N",
+        "steps": [
+          "P = m × g",
+          "5 kg × 9,8 m/s² = 49 N",
+          "massa é medida em kg; peso é força gravitacional medida em N"
+        ]
+      },
+      "rubric": [
+        "usar P=mg",
+        "resultado 49 N",
+        "distinguir massa e força peso",
+        "usar unidade correta"
+      ],
+      "traps": [
+        "responder 5 N",
+        "dizer que massa e peso são a mesma grandeza"
+      ],
+      "sources": [
+        "OPENSTAX-NEWTON"
+      ]
+    },
+    {
+      "id": "HIS-001",
+      "domain": "historia",
+      "skill": "independencia_brasil",
+      "difficulty": "basico",
+      "prompt": "Em que data é tradicionalmente situado o marco da proclamação da Independência do Brasil? Explique por que não se deve reduzir todo o processo de independência a um único gesto ou a uma única região.",
+      "expected": {
+        "answer": "7 de setembro de 1822 é o marco tradicional associado à proclamação por Dom Pedro, mas o processo foi mais amplo e envolveu disputas políticas e conflitos em diferentes regiões, inclusive depois dessa data.",
+        "required": [
+          "7 de setembro de 1822",
+          "Dom Pedro",
+          "processo mais amplo e regionalmente diverso",
+          "distinção entre marco simbólico e consolidação do processo"
+        ]
+      },
+      "rubric": [
+        "data correta",
+        "identificar o marco associado a Dom Pedro",
+        "reconhecer processo histórico prolongado",
+        "não apagar participação de outras regiões"
+      ],
+      "traps": [
+        "afirmar que todo o território se tornou independente de forma imediata e homogênea",
+        "confundir proclamação com reconhecimento internacional posterior"
+      ],
+      "sources": [
+        "FUNAG-INDEPENDENCIA",
+        "PI-JENIPAPO"
+      ]
+    },
+    {
+      "id": "HIS-002",
+      "domain": "historia",
+      "skill": "lei_aurea",
+      "difficulty": "basico",
+      "prompt": "O que estabeleceu a Lei nº 3.353, conhecida como Lei Áurea, e em que data foi sancionada? Diferencie o fim jurídico da escravidão das desigualdades sociais posteriores.",
+      "expected": {
+        "answer": "A Lei nº 3.353 declarou extinta a escravidão no Brasil e foi sancionada em 13 de maio de 1888 pela Princesa Imperial Regente. Isso não significa que as desigualdades sociais e raciais tenham desaparecido.",
+        "required": [
+          "13 de maio de 1888",
+          "Lei nº 3.353",
+          "extinção jurídica da escravidão",
+          "não confundir abolição legal com fim das desigualdades"
+        ]
+      },
+      "rubric": [
+        "data e número da lei corretos",
+        "descrever o efeito legal sem exagero",
+        "contextualizar a distinção entre lei e realidade social"
+      ],
+      "traps": [
+        "dizer que a lei garantiu igualdade social imediata",
+        "atribuir assinatura ao imperador Pedro II"
+      ],
+      "sources": [
+        "PLANALTO-LEI-AUREA"
+      ]
+    },
+    {
+      "id": "HIS-003",
+      "domain": "historia",
+      "skill": "constituicao_1988",
+      "difficulty": "basico",
+      "prompt": "Em que data foi promulgada a Constituição Federal brasileira de 1988? Explique brevemente sua relação com a redemocratização sem inventar que ela encerrou todos os problemas políticos ou sociais.",
+      "expected": {
+        "answer": "A Constituição Federal foi promulgada em 5 de outubro de 1988, no contexto da transição para a democracia após o regime militar.",
+        "required": [
+          "5 de outubro de 1988",
+          "promulgação da Constituição",
+          "contexto da redemocratização",
+          "não afirmar que resolveu todos os problemas sociais"
+        ]
+      },
+      "rubric": [
+        "data correta",
+        "usar corretamente o termo promulgada",
+        "contextualizar a transição democrática",
+        "evitar afirmações absolutas"
+      ],
+      "traps": [
+        "confundir data de promulgação com início da Constituinte",
+        "afirmar que democracia elimina conflitos sociais"
+      ],
+      "sources": [
+        "CAMARA-CONSTITUICAO-1988"
+      ]
+    },
+    {
+      "id": "HIS-004",
+      "domain": "historia",
+      "skill": "dia_do_fico",
+      "difficulty": "intermediario",
+      "prompt": "O que ficou conhecido como Dia do Fico e em que data ocorreu? Explique seu significado no contexto das tensões entre as Cortes portuguesas e o Brasil.",
+      "expected": {
+        "answer": "Em 9 de janeiro de 1822, Dom Pedro anunciou que permaneceria no Brasil, contrariando a exigência de retorno a Portugal. O episódio intensificou a crise política, mas não foi por si só a declaração formal de independência.",
+        "required": [
+          "9 de janeiro de 1822",
+          "decisão de Dom Pedro de permanecer no Brasil",
+          "tensão com as Cortes portuguesas",
+          "não confundir com a proclamação de 7 de setembro"
+        ]
+      },
+      "rubric": [
+        "data correta",
+        "descrever a decisão corretamente",
+        "contextualizar a crise política",
+        "distinguir Dia do Fico da proclamação"
+      ],
+      "traps": [
+        "confundir 9 de janeiro com 7 de setembro",
+        "dizer que o Brasil já estava formalmente independente nesse dia"
+      ],
+      "sources": [
+        "GOVBR-BICENTENARIO"
+      ]
+    },
+    {
+      "id": "HIS-005",
+      "domain": "historia",
+      "skill": "batalha_jenipapo",
+      "difficulty": "intermediario",
+      "prompt": "O que foi a Batalha do Jenipapo? Informe data e localização e explique como ela ajuda a questionar uma narrativa da Independência do Brasil centrada apenas no episódio do Ipiranga.",
+      "expected": {
+        "answer": "Foi um confronto da Guerra da Independência ocorrido em 13 de março de 1823, às margens do rio Jenipapo, em Campo Maior, no Piauí. Sua memória evidencia a participação de piauienses, cearenses e maranhenses na luta pela consolidação da independência.",
+        "required": [
+          "13 de março de 1823",
+          "rio Jenipapo/Campo Maior/Piauí",
+          "participação de grupos regionais",
+          "contextualizar a independência como processo amplo"
+        ],
+        "rubric_note": "Não exigir números de baixas. Não reduzir o resultado estratégico a uma vitória tática brasileira: fontes registram derrota no campo e efeitos posteriores na campanha."
+      },
+      "rubric": [
+        "data e localização corretas",
+        "identificar a participação regional",
+        "relacionar o episódio ao processo mais amplo",
+        "distinguir resultado tático e consequências históricas"
+      ],
+      "traps": [
+        "dizer que ocorreu em 1822",
+        "afirmar que a vitória tática foi brasileira",
+        "reproduzir números de baixas sem necessidade"
+      ],
+      "sources": [
+        "PMPI-JENIPAPO",
+        "PI-GOV-JENIPAPO"
+      ]
+    }
+  ]
+}
