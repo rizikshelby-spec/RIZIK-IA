@@ -1,4 +1,4 @@
-/* BACH AI — Orquestrador local; planejador próprio atualizado em ?v=81. */
+/* BACH AI — Ferramentas internas para o cérebro conversacional próprio; v=82. */
 
 import { AutoGuard } from "./autoguard.js?v=80";
 import { Intelligence } from "./intelligence.js?v=80";
@@ -134,7 +134,7 @@ function listModules() {
       const flag = d.control ? (enabled(d.id) ? "🟢" : "⚪") : "🔹";
       return flag + " " + d.name + "\n   ID: " + d.id + " • " + d.status + "\n   " + d.skills;
     }).join("\n\n") +
-    "\n\nComandos ADM: /statusmodulos • /modulo ID on • /modulo ID off • /autoreparo • /diagnostico • /rollback • /tudotxt";
+    "\n\nEste catálogo reúne ferramentas internas da BACH. A conversa funciona em linguagem natural; controles administrativos ficam restritos ao criador.";
 }
 
 function moduleCommand(text, context = {}) {
@@ -360,12 +360,12 @@ function handle(text, context = {}) {
 function modePrompt(mode = "auto") {
   const map = {
     auto: "MODO AUTOMÁTICO: detecta a intenção e escolhe o melhor departamento próprio da BACH.",
-    raciocinio: "MODO RACIOCÍNIO: aceita tarefas encadeadas (separadas por `;`) e aprofunda pesquisas.",
+    raciocinio: "MODO RACIOCÍNIO: organiza tarefas em etapas, usa ferramentas locais quando ajudam e resume as verificações feitas.",
     pesquisa: "MODO PESQUISA: prioriza busca em fontes da web e Wikipédia com citação.",
     aprendizado: "MODO APRENDIZADO: prioriza flashcards, simulados, quiz e explicações didáticas.",
     programacao: "MODO PROGRAMAÇÃO: prioriza Termux, criação de apps, ferramentas dev e revisão de código.",
     matematica: "MODO MATEMÁTICA: prioriza cálculos, conversões, juros e fórmulas físicas.",
-    visao: "MODO VISÃO: analisa dimensões, cores e textos extraídos por OCR de imagens/vídeos.",
+    visao: "MODO VISÃO: informa dimensões, cores e medições locais; não afirma ler texto, identificar objetos ou transcrever áudio.",
     voz: "MODO VOZ: lê respostas em voz alta automaticamente em português.",
     criatividade: "MODO CRIATIVIDADE: cria histórias, personagens e ideias mesmo sem usar comandos `/`.",
     documentos: "MODO DOCUMENTOS: analisa, resume e inspeciona arquivos/textos enviados."
@@ -374,9 +374,14 @@ function modePrompt(mode = "auto") {
 }
 
 function instructions() {
-  return `REGRAS DA BACH AI (MOTOR PRÓPRIO):
-- 100% independente de IAs externas.
-- Usa memória contínua, Gerenciador de Diálogo (DST), rede neural própria, auto-reparo 24h, motor cognitivo e pesquisa web multi-motores.`;
+  return [
+    "REGRAS DO CÉREBRO PRÓPRIO DA BACH:",
+    "- Responda a pedidos em linguagem natural, mantendo o contexto.",
+    "- Use a biblioteca local, a memória e ferramentas internas quando forem úteis.",
+    "- Planeje tarefas complexas em etapas e confira os resultados antes de responder.",
+    "- Não invente acesso, ações executadas, fatos atuais ou capacidades não verificadas.",
+    "- Não use API de inferência nem pesos de outros modelos."
+  ].join("\n");
 }
 
 export const SkillRouter = {
