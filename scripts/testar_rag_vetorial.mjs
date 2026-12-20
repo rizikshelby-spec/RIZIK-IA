@@ -96,6 +96,27 @@ assert.deepEqual(BACHKnowledge.neuralQueryVector("fotossintese",semanticModel),B
 console.log("BACHKnowledge: rota semântica sem sobreposição lexical, cobertura do vocabulário e rejeição de ruído aprovadas."); 
 console.log("BACHKnowledge: embeddings neurais treinados integrados ao índice v3 aprovados.");
 
+// Distratores semanticamente próximos, mas abaixo do limiar, não podem competir com a evidência correta.
+const semanticDistractors=structuredClone(semanticIndex);
+semanticDistractors.documents=[
+ {text:"Descrição botânica geral de jardins e paisagens.",terms:["descricao","botanica","geral","jardins","paisagens"],length:5,vector:{},neural_vector:[0.60,0.60],source_id:"DIST-GENERIC",source_title:"Texto genérico botânico",path:"generic-botany.txt",chunk:0},
+ {text:"Processo biológico de conversão energética por pigmentos vegetais.",terms:["processo","biologico","conversao","energetica","pigmentos","vegetais"],length:6,vector:{},neural_vector:[0.998,0.047],source_id:"BIO-SEM",source_title:"Biologia",path:"bio-sem.txt",chunk:0},
+ {text:"O motor elétrico transforma energia em movimento.",terms:["motor","eletrico","transforma","energia","movimento"],length:5,vector:{},neural_vector:[0,1],source_id:"MOTOR",source_title:"Motor",path:"motor.txt",chunk:0}
+];
+semanticDistractors.document_count=3;
+const distractorResults=BACHKnowledge.searchIndex(semanticDistractors,"clorofila",{limit:5});
+assert.equal(distractorResults[0]?.source.id,"BIO-SEM","a fonte correta deve superar um distractor botânico genérico");
+assert.ok(!distractorResults.some(hit=>hit.source.id==="DIST-GENERIC"),"distractor abaixo do limiar deve ser excluído");
+const weakOnly=structuredClone(semanticDistractors);
+weakOnly.documents=weakOnly.documents.filter(doc=>doc.source_id==="DIST-GENERIC");
+weakOnly.document_count=1;
+assert.deepEqual(BACHKnowledge.searchIndex(weakOnly,"clorofila",{limit:5}),[],
+ "quando só existe um distractor abaixo do limiar, o RAG deve se abster");
+assert.deepEqual(BACHKnowledge.searchIndex(semanticDistractors,"clorofila fotossintese desconhecida",{limit:5}),[],
+ "cobertura parcial de termos conhecidos não pode gerar recuperação especulativa");
+assert.deepEqual(BACHKnowledge.searchIndex(semanticDistractors,"termo-inventado-sem-vetor",{limit:5}),[],
+ "termo fora do vocabulário neural deve resultar em abstenção");
+
 const savedDocument=globalThis.document;
 const savedFetch=globalThis.fetch;
 globalThis.document={baseURI:"https://bach.test/"};
