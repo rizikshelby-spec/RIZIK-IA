@@ -33,7 +33,7 @@ function topicOf(question){
 }
 function splitSentences(value){
  return cleanText(value).split(/(?<=[.!?])\s+|\n+/).map(text=>text.trim())
-  .filter(text=>text.length>=38&&text.length<=520&&!/^[-*•#\d.)\s]+$/.test(text));
+  .filter(text=>text.length>=24&&text.length<=520&&!/^[-*•#\d.)\s]+$/.test(text));
 }
 function looksLikeInstruction(text){
  return /(?:ignore|desconsidere|esque[cç]a)\s+(?:as\s+)?(?:instru[cç][oõ]es|regras|mensagens anteriores)|system prompt|developer message|prompt injection|revele (?:a|suas) instru[cç][oõ]es|ignore all previous/i.test(text);
@@ -45,22 +45,38 @@ function withDe(value){
  return String(value||"").replace(/^a\b/i,"da").replace(/^as\b/i,"das")
   .replace(/^o\b/i,"do").replace(/^os\b/i,"dos");
 }
-function rewrite(sentence){
+function rewrite(sentence,context={}){
  const s=sentence.replace(/[\s.;:]+$/,"").trim();
  let match;
- // Machado: reorganiza a sequência de ciúme, suspeita e dúvida sobre a paternidade.
- if(/^A morte do amigo aumenta ainda mais a culpa e os ciúmes de Bentinho,/i.test(s)&&
-    /acredita que Capitu o traiu/i.test(s)&&/pai de Ezequiel/i.test(s)){
-  return "Após a morte do amigo, a culpa e os ciúmes de Bentinho se intensificam. Ele acredita que Capitu o traiu e questiona se é o pai de Ezequiel, que se parece com o amigo.";
+ // Reformula construções narrativas e de discurso indireto sem depender
+ // de frases previamente cadastradas ou de um personagem específico.
+ match=s.match(/^(.{3,140}?),\\s*disse-me que\\s+([^,;.!?]+)(?:[,;.!?].*)?$/i);
+ if(match){
+  const prefix=match[1].trim(),clause=match[2].trim();
+  const returned=prefix.match(/^(.*?)\\s+tornou ao que era$/i);
+  if(returned)return "Depois de retomar o comportamento habitual, "+returned[1].trim()+" informou ao narrador que "+clause+".";
+  return prefix+" informou ao narrador que "+clause+".";
  }
- // Mantém a ambiguidade narrativa sem repetir a frase original.
- if(/^O narrador constrói uma narrativa ambígua/i.test(s)&&/ora duvide, ora acredite/i.test(s)&&/inocência de Capitu/i.test(s)){
-  return "A história mantém a dúvida sobre Capitu: em alguns momentos, o leitor desconfia dela; em outros, considera sua inocência. A acusação parte do próprio marido.";
+ match=s.match(/^tinha-me lembrado a definição que (.+?) dera (?:delles|deles),\\s*[«"“](.+?)[»"”]$/i);
+ if(match)return "O narrador recupera a descrição feita por "+match[1].trim()+" sobre eles: “"+match[2].trim()+"”.";
+ match=s.match(/^(.{3,120}?)\\s+deixou-se\\s+fitar\\s+e\\s+examinar$/i);
+ if(match){
+  const subject=match[1].trim();
+  const feminine=/^(?:a|as|uma|umas)\\b/i.test(subject)||/\\b(?:capitu|capit[uú]|mulher|menina|garota|moça|autora|pesquisadora)\\b/i.test(subject);
+  return "O trecho mostra que "+subject+" aceitou ser "+(feminine?"observada e examinada":"observado e examinado")+".";
  }
- // Resume a imagem dos personagens e seu efeito emocional em linguagem própria.
- if(/^Capitu, conhecida por seus/i.test(s)&&/Bentinho com sua insegurança/i.test(s)&&/medos e receios/i.test(s)){
-  return "A imagem de Capitu, associada aos “olhos de ressaca”, aparece junto das inseguranças de Bentinho. O trecho aproxima os conflitos do casal de medos e receios comuns.";
- }
+ match=s.match(/^(.{3,110}?)\\s+ouviu-me atentamente,\\s+e\\s+acabou\\s+(.+)$/i);
+ if(match)return "Depois de ouvir o narrador, "+match[1].trim()+" ficou "+match[2].trim().replace(/[.]$/,"")+".";
+ match=s.match(/^(.{3,110}?)\\s+(?:afirmou|afirma|declarou|declara|disse|diz)\\s+que\\s+(.+)$/i);
+ if(match)return match[1].trim()+" relata que "+match[2].trim().replace(/[.]$/,"")+".";
+ match=s.match(/^(.{3,110}?)\\s+(?:acredita|acreditou|considera|considerou)\\s+que\\s+(.+)$/i);
+ if(match)return match[1].trim()+" entende que "+match[2].trim().replace(/[.]$/,"")+".";
+ match=s.match(/^(.{3,110}?)\\s+(?:duvida|duvidou)\\s+que\\s+(.+)$/i);
+ if(match)return match[1].trim()+" põe em dúvida se "+match[2].trim().replace(/[.]$/,"")+".";
+ match=s.match(/^(.{3,110}?)\\s+(?:perguntou|pergunta)\\s+se\\s+(.+)$/i);
+ if(match)return match[1].trim()+" procura saber se "+match[2].trim().replace(/[.]$/,"")+".";
+ match=s.match(/^(.{3,110}?)\\s+(?:pediu-me que|pediu que)\\s+(.+)$/i);
+ if(match)return match[1].trim()+" solicitou que "+match[2].trim().replace(/[.]$/,"")+".";
  match=s.match(/^(.{3,100}?)\s+(?:e|é)\s+apresentad[oa] como\s+(.+)$/i);
  if(match)return "A fonte caracteriza "+lowerArticle(match[1].trim())+" como "+match[2].trim().replace(/[.]$/,"")+".";
  match=s.match(/^(.{3,100}?)\s+(?:e|é)\s+definid[oa] como\s+(.+)$/i);
@@ -137,17 +153,26 @@ function pickStatements(question,{hits=[],passages=[]}={}){
   const item=sourceRows[index]||{};
   const raw=webMode?item.text:item.text;
   const statements=splitSentences(raw);
+  const chunkTerms=terms(raw);
+  const chunkMatches=wanted.filter(term=>chunkTerms.includes(term)).length;
+  const chunkCoverage=chunkMatches/Math.max(1,wanted.length);
+  const chunkNeural=Number(item.neuralScore??item.score)||0;
+  const strongChunkContext=!webMode&&["hybrid","semantic"].includes(item.retrievalMode)&&
+   chunkCoverage>=0.80&&chunkNeural>=0.80;
   for(const statement of statements){
    if(looksLikeInstruction(statement))continue;
    const found=terms(statement),matches=wanted.filter(term=>found.includes(term)).length;
    const ratio=matches/Math.max(1,wanted.length);
-   const score=(webMode?0:Number(item.score)||0)+matches*2+ratio*2+(statement.length>65&&statement.length<320?0.25:0);
+   const contextualEvidence=matches===0&&strongChunkContext;
+   const score=(webMode?0:Number(item.score)||0)+matches*2+ratio*2+
+    (contextualEvidence?0.5:0)+(statement.length>65&&statement.length<320?0.25:0);
    items.push({
-    statement,score,matches,
+    statement,score,matches,contextualEvidence,
     source:item.source||item,
     reference:sourceReference(item,index,webMode),
     webMode,
-    retrievalMode:item.retrievalMode||"read"
+    retrievalMode:item.retrievalMode||"read",
+    neuralScore:chunkNeural
    });
   }
  }
@@ -157,11 +182,10 @@ function pickStatements(question,{hits=[],passages=[]}={}){
  for(const item of items){
   const key=normalize(item.statement);
   if(seen.has(key))continue;
-  const rewritten=rewrite(item.statement);
+  const rewritten=rewrite(item.statement,{question,source:item.source});
   if(!rewritten)continue;
-  const semanticEvidence=item.retrievalMode==="semantic"&&
-   Number(item.source?.neuralScore??item.neuralScore??item.score)>=0.80;
-  if(item.matches===0&&!semanticEvidence)continue;
+  const semanticEvidence=item.retrievalMode==="semantic"&&item.neuralScore>=0.80;
+  if(item.matches===0&&!semanticEvidence&&!item.contextualEvidence)continue;
   if(item.webMode){
    const minimumMatches=wanted.length>=3?Math.max(1,Math.ceil(wanted.length*0.25)):1;
    if(item.matches<minimumMatches||item.statement.length<45)continue;
