@@ -89,7 +89,7 @@ assert.equal(noModel,null,"a geração deve continuar bloqueada sem modelo conve
 const searchKnowledge=async()=>[
  {score:.99,exactMatchRatio:1,sourceMatchCoverage:1,retrievalMode:"lexical",text:"Trecho confirmado sobre o funcionamento do projeto.",source:{id:"GOOD",title:"Documento aprovado",author:"Equipe",path:"docs/projeto.md"}},
  {score:.99,exactMatchRatio:.2,sourceMatchCoverage:.2,retrievalMode:"lexical",text:"Trecho genérico que não responde à pergunta.",source:{id:"NOISE",title:"Texto genérico",path:"generic.md"}},
- {score:.99,exactMatchRatio:0,sourceMatchCoverage:0,retrievalMode:"semantic",neuralScore:.72,text:"Trecho conceitualmente próximo recuperado pelo embedding.",source:{id:"SEM",title:"Fonte semântica",path:"semantic.md"}}
+ {score:.99,exactMatchRatio:0,sourceMatchCoverage:0,retrievalMode:"semantic",neuralScore:.82,text:"Trecho conceitualmente próximo recuperado pelo embedding.",source:{id:"SEM",title:"Fonte semântica",path:"semantic.md"}}
 ];
 const localFallback=await BACHCognition.retrieve("Como funciona o projeto BACH?",{limit:3,searchKnowledge});
 assert.ok(localFallback?.retrievalOnly,"a recuperação local deve funcionar sem o Transformer conversacional");
