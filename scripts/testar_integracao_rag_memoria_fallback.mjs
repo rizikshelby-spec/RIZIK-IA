@@ -41,7 +41,7 @@ const memoryOnly = await BACHCognition.retrieve("Qual decisão ficou registrada 
   searchKnowledge: async () => [],
   getMemoryContext: () => {
     fallbackMemoryCalls++;
-    return "Episódios anteriores relevantes (memória local):\\n1. [decision · resolved · BACH AI] Decidimos preservar a recuperação local e manter a memória episódica entre conversas.";
+    return "Episódios anteriores relevantes (memória local):\n1. [decision · resolved · BACH AI] Decidimos preservar a recuperação local e manter a memória episódica entre conversas.";
   }
 });
 assert.equal(fallbackMemoryCalls, 1, "o fallback deve consultar memória mesmo sem hits RAG");
