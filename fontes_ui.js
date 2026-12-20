@@ -3,15 +3,39 @@ function safeWebUrl(value){
  catch{return null;}
 }
 function cleanTitle(value){return String(value||"").replace(/[*]/g,"").replace(/\s+/g," ").trim().slice(0,180);}
+const compoundDomains=new Set(["com.br","org.br","gov.br","edu.br","net.br","co.uk","org.uk","ac.uk","com.au","net.au","org.au","co.nz","com.mx","com.ar","co.jp","co.in"]);
+function independentDomain(host){
+ const parts=String(host||"").toLowerCase().replace(/^www\./,"").split(".").filter(Boolean);
+ if(parts.length<=2)return parts.join(".");
+ const suffix=parts.slice(-2).join(".");
+ return compoundDomains.has(suffix)?parts.slice(-3).join("."):suffix;
+}
+function summarizeSourceCount(sources=[]){
+ const list=Array.isArray(sources)?sources:[];
+ const evidence=list.filter(source=>source.status==="read"&&source.evidenceContributed===true);
+ const domains=new Set(evidence.map(source=>independentDomain(source.domain)).filter(Boolean));
+ if(domains.size===1)return "1 fonte independente com evidência";
+ if(domains.size>1)return domains.size+" fontes independentes com evidência";
+ const read=list.filter(source=>source.status==="read").length;
+ if(read===1)return "1 página lida • sem evidência confirmada";
+ if(read>1)return read+" páginas lidas • sem evidência confirmada";
+ return list.length===1?"1 resultado listado":list.length+" resultados listados";
+}
 function extractSources(text="",extra=[]){
  const found=[],seen=new Set();
- const add=(title,url,description="",status="",imageUrl="")=>{
+ const add=(title,url,description="",status="",imageUrl="",evidenceContributed=false)=>{
   const href=safeWebUrl(url);if(!href)return;
   let parsed;try{parsed=new URL(href);}catch{return;}
   const domain=parsed.hostname.replace(/^www\./i,"").toLowerCase();
-  const key=domain+parsed.pathname+parsed.search;if(seen.has(key))return;seen.add(key);
-  found.push({title:cleanTitle(title)||domain,domain,url:href,
-   description:String(description||"").replace(/\s+/g," ").trim().slice(0,220),status:String(status||""),imageUrl:safeWebUrl(imageUrl)||""});
+  const key=domain+parsed.pathname+parsed.search;
+  if(seen.has(key)){
+   const existing=found.find(source=>source.key===key);
+   if(existing&&status==="read"){existing.status="read";existing.evidenceContributed=evidenceContributed===true;existing.imageUrl=existing.imageUrl||safeWebUrl(imageUrl)||"";}
+   return;
+  }
+  seen.add(key);
+  found.push({key,title:cleanTitle(title)||domain,domain,url:href,
+   description:String(description||"").replace(/\s+/g," ").trim().slice(0,220),status:String(status||""),evidenceContributed:evidenceContributed===true,imageUrl:safeWebUrl(imageUrl)||""});
  };
  const raw=String(text||"");
  const markdown=/\[([^\]\n]{2,180})\]\((https?:\/\/[^)\s]+)\)/g;
@@ -24,7 +48,7 @@ function extractSources(text="",extra=[]){
  }
  for(const item of Array.isArray(extra)?extra:[]){
   add(item?.titulo||item?.title||item?.nome||item?.domain||"",item?.url||"",
-   item?.snippet||item?.searchSnippet||item?.description||"",item?.readStatus||item?.status||"",item?.imageUrl||item?.previewImage||"");
+   item?.snippet||item?.searchSnippet||item?.description||"",item?.readStatus||item?.status||"",item?.imageUrl||item?.previewImage||"",item?.evidenceContributed===true);
  }
  return found.slice(0,8);
 }
@@ -46,7 +70,7 @@ function attach(root,text="",extra=[]){
  const toggle=document.createElement("button");toggle.type="button";toggle.className="bach-sources-toggle";toggle.setAttribute("aria-expanded","false");
  const stack=document.createElement("span");stack.className="bach-sources-stack";
  sources.slice(0,4).forEach(source=>stack.append(createLogo(document,source)));
- const count=document.createElement("span");count.className="bach-sources-count";count.textContent=sources.length===1?"1 fonte consultada":sources.length+" fontes consultadas";
+ const count=document.createElement("span");count.className="bach-sources-count";count.textContent=summarizeSourceCount(sources);
  const chevron=document.createElement("span");chevron.className="bach-sources-chevron";chevron.textContent="⌄";toggle.append(stack,count,chevron);
  const list=document.createElement("div");list.className="bach-sources-list";list.hidden=true;
  for(const source of sources){
@@ -63,10 +87,10 @@ function attach(root,text="",extra=[]){
   const title=document.createElement("span");title.className="bach-source-title";title.textContent=source.title;
   const domain=document.createElement("span");domain.className="bach-source-domain";domain.textContent=source.domain;copy.append(title,domain);
   if(source.description){const description=document.createElement("span");description.className="bach-source-description";description.textContent=source.description;copy.append(description);}
-  if(source.status){const status=document.createElement("span");status.className="bach-source-domain";status.textContent=source.status==="read"?"Página lida":"Referência listada";copy.append(status);}
+  if(source.status){const status=document.createElement("span");status.className="bach-source-domain";status.textContent=source.status==="read"?(source.evidenceContributed?"Página lida • trecho relevante confirmado":"Página lida • sem trecho relevante confirmado"):"Referência listada";copy.append(status);}
   const open=document.createElement("span");open.className="bach-source-open";open.textContent="↗";body.append(copy,open);link.append(body);list.append(link);
  }
  toggle.addEventListener("click",()=>{const expanded=toggle.getAttribute("aria-expanded")!=="true";toggle.setAttribute("aria-expanded",String(expanded));list.hidden=!expanded;section.classList.toggle("aberto",expanded);});
  section.append(toggle,list);root.append(section);return true;
 }
-export const BACHSources={extract:extractSources,attach};
+export const BACHSources={extract:extractSources,attach,summarizeSourceCount};

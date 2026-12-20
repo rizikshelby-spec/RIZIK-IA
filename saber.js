@@ -514,9 +514,14 @@ async function buscarAnimesJikan(qn, assunto, progresso, opts = {}) {
   };
 }
 
+function normalizarConsultaOpiniao(q) {
+  return String(q || "").replace(/\be\s+bim(?=\s*[?!.]*$)/i, "e bom");
+}
+
 function limparConsulta(q) {
-  const n = expandirGirias(q)
+  const n = expandirGirias(normalizarConsultaOpiniao(q))
     .replace(/^(?:me\s+)?(?:explica|explique|explicar|pesquisa|pesquise|procure|procura|busca|busque|fale|fala|manda|mandar|mande|envia|enviar|passa|passe)\s+(?:uma\s+pesquisa\s+)?(?:(?:os|uns)\s+)?(?:links?|sites?|urls?)?\s*(?:na\s+(?:net|internet|web)|no\s+google)?\s*(?:sobre\s+|de\s+|do\s+|da\s+|para\s+|se\s+)?/i, "")
+    .replace(/^(?:sobre\s+)?(?:o\s+)?(?:filme|filmes|s[eé]rie|seriado)\s+/i, "")
     .replace(/^(?:quem\s+(?:foi|e|eh|era|sao)|o\s+que\s+(?:e|eh|sao|foi|significa)|de\s+qual|qual\s+(?:e|a|o)\s+|e\s+possivel\s+)\s*/i, "")
     .replace(/[?!.]+$/g, "")
     .trim();
@@ -686,13 +691,23 @@ async function wiki(q, qk, permiteAdulto = false, ehPessoa = false) {
   return { artigos: filtrados, desambigInfo };
 }
 
+function wikiFallbackRelevante(titulo, consulta) {
+  const queryTokens = [...new Set(kr(consulta))];
+  const titleTokens = new Set(kr(titulo));
+  if (!queryTokens.length || !titleTokens.size) return false;
+  const matched = queryTokens.filter(token => titleTokens.has(token)).length;
+  const minimum = queryTokens.length <= 2 ? 1 : Math.ceil(queryTokens.length * 0.5);
+  return matched >= minimum;
+}
+
 async function wikiENFallback(q) {
   try {
     const base = "https://en.wikipedia.org/w/api.php?";
     const d = await get(base + new URLSearchParams({
-      action: "query", list: "search", srsearch: q, srlimit: "3", format: "json", origin: "*"
+      action: "query", list: "search", srsearch: q, srlimit: "5", format: "json", origin: "*"
     }), 9000, true);
-    const hit = d?.query?.search?.[0];
+    const candidates = Array.isArray(d?.query?.search) ? d.query.search : [];
+    const hit = candidates.find(item => wikiFallbackRelevante(item?.title || "", q));
     if (!hit?.title) return null;
     const p = await get(base + new URLSearchParams({
       action: "query", prop: "extracts", exintro: "1", explaintext: "1", redirects: "1",
@@ -1985,4 +2000,4 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   };
 }
 
-export const Saber = { lerTexto, summarize, pesquisaProfunda, buscarConhecimento, isCode, compor, lerLink, readPage, extractPreviewImage, urlPublicaSegura, urlsEm, web, clearWebCache, dominioRegistravel, selecionarFontesDiversas, pontuarConhecimento, limitePaginasPesquisa, montarConsultasPesquisa, filtroBuscaPrimaria };
+export const Saber = { lerTexto, summarize, pesquisaProfunda, buscarConhecimento, isCode, compor, lerLink, readPage, extractPreviewImage, urlPublicaSegura, urlsEm, web, clearWebCache, dominioRegistravel, selecionarFontesDiversas, pontuarConhecimento, limitePaginasPesquisa, montarConsultasPesquisa, filtroBuscaPrimaria, normalizarConsultaOpiniao, wikiFallbackRelevante };

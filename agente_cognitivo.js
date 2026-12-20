@@ -64,7 +64,7 @@ function splitQuestion(question){
  const separators=/\s+(?:e\s+tamb[eé]m|al[eé]m\s+disso|bem\s+como|e\s+ainda|tamb[eé]m\s+quero|tamb[eé]m\s+preciso|juntamente\s+com)\s+|\s*;\s*|\n+/i;
  let parts=source.split(separators).map(x=>x.trim()).filter(x=>x.length>=18);
  if(parts.length<2){
-  const explicitTasks=/\s+e\s+(?=(?:tamb[eé]m\s+)?(?:pesquis\w*|procura\w*|busca\w*|compara\w*|analisa\w*|explica\w*|investiga\w*|descubra|liste|resuma|verifique|consulte)\b)/i;
+  const explicitTasks=/\s+e\s+(?=(?:tamb[eé]m\s+)?(?:pesquis\w*|procura\w*|busca\w*|investiga\w*|consulte|verifique)\b)/i;
   parts=source.split(explicitTasks).map(x=>x.trim()).filter(x=>x.length>=18);
  }
  if(parts.length<2||parts.length>4)return[];
@@ -224,11 +224,25 @@ function buildExecutionPlan({intentInfo,shouldResearch,asksCode,asksFiles,asksMe
  };
 }
 
+function prepareChildResearchPlan(planResult={},topic=""){
+ const query=String(topic||planResult?.query||"").trim();
+ return{
+  ...planResult,
+  query,
+  facets:[],
+  searchQueries:query?[query]:[],
+  searchTerms:[],
+  fields:[],
+  complex:false
+ };
+}
 function plan(question,context={}){
  const raw=String(question||"").trim();
  const intentInfo=classifyIntent(raw);
  const reference=resolveReference(raw,context.history);
  const rawNorm=norm(raw);
+ const opinionNorm=rawNorm.replace(/\be bim$/,"e bom");
+ const researchStarter=rawNorm==="quero pesquisar uma ideia ajude me a encontrar informacoes confiaveis e explicar o que encontrar";
  const contextualText=reference.resolved?(reference.topic+" "+raw):raw;
  const parsed=extractResearchTopic(raw,reference.resolved?reference.topic:"");
   const query=!reference.resolved&&parsed.cleaned===raw&&!parsed.fields.length?raw:(parsed.query||contextualText);
@@ -239,7 +253,7 @@ function plan(question,context={}){
  const immediateCurrent=/\b(hoje|agora|aberto agora)\b/.test(rawNorm)||weatherLookup||liveSportsLookup;
  const recentCurrent=/\b(ultima|ultimas|recente|recentes|noticia|noticias|lancamento|lancamentos)\b/.test(rawNorm);
  const volatileCurrent=/\b(preco|precos|cotacao|taxa|juros|selic|estoque|disponibilidade|salario|beneficio)\b/.test(rawNorm);
- const explicit=/\b(pesquis\w*|procur\w*|busc\w*|fontes|referencias|links|investig\w*|aprofund\w*|verific\w*|confirme|consulte|encontre)\b/.test(rawNorm);
+ const explicit=!researchStarter&&/\b(pesquis\w*|procur\w*|busc\w*|fontes|referencias|links|investig\w*|aprofund\w*|verific\w*|confirme|consulte|encontre)\b/.test(rawNorm);
  const compare=/\b(compar\w*|diferenca|versus|\bvs\b|melhor que)\b/.test(rawNorm);
  const health=/\b(saude|medicamento|remedio|sintoma|tratamento|diagnostico|efeito colateral|dose)\b/.test(qn);
  const legal=/\b(lei|decreto|portaria|regulamento|direito|juridic|processo|multa|imposto|tributo|contrato|licenciamento|ipva|detran|cnh|codigo de transito)\b/.test(qn);
@@ -250,14 +264,16 @@ function plan(question,context={}){
  const hasNamedEntity=Boolean(parsed.entity)||/\b(?:sobre|de|do|da|em|no|na|para|foi|fica)\s+[A-ZÁÀÂÃÉÊÍÓÚÂÊÔÃÕÇ][\p{L}'-]+/u.test(raw);
  const entityLookup=hasNamedEntity&&/\b(quem|onde|quando|historia|origem|fundador|fundada|localizacao|localizado|municipio|cidade|empresa|marca|modelo|biografia|capital|idioma|moeda|area|populacao|habitantes|presidente|governador|prefeito|distancia|altura|criador|inventor|sobre|fale|conta|conte|resumo|resuma|carreira|obra|obras)\b/.test(qn);
  const comparisonLookup=compare&&(hasNamedEntity||/\b(iphone|samsung|honda|yamaha|modelo|veiculo|preco|especificacao|lei|plano|servico)\b/.test(qn));
+ const mediaOpinion=/\b(filme|filmes|serie|series|seriado|anime|animes)\b/.test(opinionNorm)
+  &&/\b(e bom|e boa|vale a pena|vale assistir|recomenda|recomendacao|critica|nota)\b/.test(opinionNorm);
  const locationLookup=hasNamedEntity&&/\b(onde fica|localizacao|endereco|bairro|municipio|cidade|regiao|distancia)\b/.test(qn);
  const followupFact=reference.resolved&&/\b(normal|verdade|verdadeiro|seguro|perigoso|serve|funciona|pode|custa|preco|vale|quanto|qual|quais|onde|quando|porque|por que|resultado|causa|efeito)\b/.test(qn);
- const facets=splitQuestion(raw);
+ const facets=researchStarter?[]:splitQuestion(raw);
  const immediateNeed=immediateCurrent||recentCurrent||volatileCurrent;
  const sensitiveAdvice=health||legal;
  const conversationalIntent=["social","feedback","implicit_help","explicit_action"].includes(intentInfo.intent)&&!(intentInfo.intent==="implicit_help"&&sensitiveAdvice);
- const shouldResearch=explicit||(!conversationalIntent&&(current||primarySources||specificData||entityLookup||comparisonLookup||locationLookup||followupFact));
- const researchReason=explicit?"pedido_explicito":weatherLookup?"previsao_meteorologica":liveSportsLookup?"evento_esportivo_atual":current?"informacao_temporal":primarySources?"fonte_primaria":specificData?"dado_especifico":entityLookup?"consulta_entidade":comparisonLookup?"comparacao_especifica":locationLookup?"consulta_local":followupFact?"continuação_factual":null;
+ const shouldResearch=!researchStarter&&(explicit||mediaOpinion||(!conversationalIntent&&(current||primarySources||specificData||entityLookup||comparisonLookup||locationLookup||followupFact)));
+ const researchReason=researchStarter?null:explicit?"pedido_explicito":mediaOpinion?"opiniao_midia":weatherLookup?"previsao_meteorologica":liveSportsLookup?"evento_esportivo_atual":current?"informacao_temporal":primarySources?"fonte_primaria":specificData?"dado_especifico":entityLookup?"consulta_entidade":comparisonLookup?"comparacao_especifica":locationLookup?"consulta_local":followupFact?"continuação_factual":null;
  const freshnessWindowDays=!current?0:(immediateCurrent?1:(recentCurrent?7:(volatileCurrent?30:((legal||technical)?180:365))));
  const complex=facets.length>1||parsed.fields.length>1||terms(query).length>=18||compare;
  const factual=/\b(quem foi|quando|onde|qual|quais|quantos|quantas|quanto|como funciona|o que e|historia de|significa)\b/.test(qn);
@@ -282,7 +298,9 @@ function plan(question,context={}){
   intent:intentInfo.intent,
   responseMode:intentInfo.responseMode,
   implicitIntent:intentInfo.implicit,
-  query,
+  needsResearchTopic:researchStarter,
+  mediaOpinion,
+  query:mediaOpinion?raw:query,
   topic:parsed.topic,
   entity:parsed.entity,
   fields:parsed.fields,
@@ -399,4 +417,4 @@ function stats(){
   return{runs:rows.length,last:rows.at(-1)||null};
  }catch{return{runs:0,last:null};}
 }
-export const AgenteCognitivo={plan,classifyIntent,shouldSkipAutomaticRetrieval,resolveReference,splitQuestion,extractResearchTopic,assess,trace,stats};
+export const AgenteCognitivo={plan,prepareChildResearchPlan,classifyIntent,shouldSkipAutomaticRetrieval,resolveReference,splitQuestion,extractResearchTopic,assess,trace,stats};
