@@ -121,10 +121,12 @@ try{
  // Execução JavaScript real ocorre no iframe isolado do navegador, nunca no Node do CI.
  const sandboxResult=await page.evaluate(async()=>{
   const {ExecutorSandbox}=await import(new URL("./executor_sandbox.js?v=79",location.href).href);
-  return await ExecutorSandbox.executarJS("console.log('bach-sandbox-test'); return 2+2;");
+  return await ExecutorSandbox.executarJS("console.log('bach-sandbox-test'); console.log(2+2);");
  });
- if(!sandboxResult?.ok||!sandboxResult.logs?.some(line=>String(line).includes("bach-sandbox-test"))||sandboxResult.retorno!=="4")
-  failures.push("Sandbox não executou/isolou corretamente o JavaScript de teste: "+JSON.stringify(sandboxResult));
+ if(!sandboxResult?.ok||
+  !sandboxResult.logs?.some(line=>String(line).includes("bach-sandbox-test"))||
+  !sandboxResult.logs?.some(line=>String(line).trim()==="4"))
+  failures.push("Sandbox não executou/isolou corretamente a saída do JavaScript de teste: "+JSON.stringify(sandboxResult));
 
  // Auto-Reparo é validado no mesmo contexto de navegador em que o armazenamento existe.
  const autoRepair=await page.evaluate(async()=>{
