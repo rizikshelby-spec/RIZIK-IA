@@ -233,9 +233,12 @@ async function main(){
    const result=FusaoEstilo.modelarTexto("A BACH organizou os resultados. O próximo passo está claro.",{estilo:"direto",mood:"neutro"});
    assert.match(result,/BACH organizou/);
   }],
-  ["buscador-midia-github","Leitura de séries e mídia",()=>{
+  ["buscador-midia-github","Intenção de vídeo e mídia",async()=>{
    assert.equal(typeof BuscadorMidiaGithub.buscarSerieTVmaze,"function");
    assert.equal(typeof BuscadorMidiaGithub.tratarPedidoMidiaBaixar,"function");
+   const clarification=await BuscadorMidiaGithub.tratarPedidoYouTube("vídeos no YouTube","videos no youtube");
+   assert.match(clarification?.texto||"",/tema dos vídeos/i,
+    "pedido de vídeo sem assunto deve pedir esclarecimento, sem iniciar busca vazia");
   }],
   ["gerenciador-dialogo","Estado de diálogo e veículo",()=>{
    GerenciadorDialogo.resetar();
