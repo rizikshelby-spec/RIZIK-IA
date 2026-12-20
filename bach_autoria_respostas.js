@@ -77,6 +77,8 @@ function rewrite(sentence){
  if(match)return "Segundo a fonte, "+lowerArticle(match[1].trim())+" acontece quando "+match[2].trim().replace(/[.]$/,"")+".";
  match=s.match(/^(.{3,100}?)\s+tem como objetivo\s+(.+)$/i);
  if(match)return "A fonte aponta que o objetivo "+withDe(lowerArticle(match[1].trim()))+" é "+match[2].trim().replace(/[.]$/,"")+".";
+ match=s.match(/^(.{3,100}?)\s+funciona com\s+(.+)$/i);
+ if(match)return "Na prática, "+lowerArticle(match[1].trim())+" opera com "+match[2].trim().replace(/[.]$/,"")+".";
  // Não devolve frases literais como se fossem autoria da BACH.
  return null;
 }
