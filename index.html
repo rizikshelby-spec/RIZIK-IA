@@ -3276,7 +3276,6 @@ audioRecBtn.onclick = async () => {
     status.textContent = "🎙️ Este navegador não oferece gravação de áudio compatível. Atualize o Safari ou anexe um áudio existente.";
     return;
   }
-  if (micAtivo && rec) { try { rec.stop(); } catch {} }
   audioRecBtn.disabled = true;
   try {
     status.textContent = "🎙️ Solicitando permissão para usar o microfone...";
