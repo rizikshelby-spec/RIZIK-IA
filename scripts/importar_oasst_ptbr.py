@@ -306,7 +306,7 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
             for message_id in row["source_record_ids"]
         }),
         "rejected_messages_by_reason": dict(sorted(rejected.items())),
-        "source_record_ids_retained": False,
+        "source_record_ids_retained": True,
         "individual_user_ids_retained": False,
         "training_permission": False,
         "training_started": False,
