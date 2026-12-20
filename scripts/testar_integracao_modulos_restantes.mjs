@@ -19,6 +19,7 @@ const [
  {Automation},
  {Planning},
  {BuscadorMidiaGithub},
+ {buscarVideos100Fieis},
  {GerenciadorDialogo},
  {ResolvedorContexto},
  {AutoReparo},
@@ -31,6 +32,7 @@ const [
  import("../automation.js"),
  import("../planning.js"),
  import("../buscador_midia_github.js"),
+ import("../motor_videos_bach.js"),
  import("../gerenciador_dialogo.js"),
  import("../resolvedor_contexto.js"),
  import("../auto_reparo.js"),
@@ -95,7 +97,63 @@ const mediaPrompt=await BuscadorMidiaGithub.tratarPedidoYouTube("vídeos no YouT
 assert.match(mediaPrompt?.texto||"",/Me diga o tema dos vídeos/i);
 assert.equal(mediaPrompt?.origem,"🎬 vídeos multi-sites");
 
-// Saberes avançados/direitos digitais: conteúdo curado de LGPD deve responder à busca.
+
+ // Vídeos multi-sites: APIs e leitor são exercitados com respostas simuladas,
+ // sem depender de provedores externos nem aceitar páginas de busca como vídeo.
+ const oldFetch=globalThis.fetch;
+ const jsonResponse=(value,status=200)=>new Response(JSON.stringify(value),{
+  status,headers:{"content-type":"application/json"}
+ });
+ const textResponse=(value,status=200)=>new Response(value,{
+  status,headers:{"content-type":"text/plain; charset=utf-8"}
+ });
+ try{
+  globalThis.fetch=async input=>{
+   const url=String(input);
+   if(url.includes("api.dailymotion.com/videos?"))
+    return jsonResponse({list:url.includes("page=2")?[]:[{
+     id:"roblox123",title:"Roblox tutorial completo",description:"Guia de Roblox tutorial.",
+     allow_embed:true,thumbnail_360_url:"https://img.example/roblox.jpg"
+    }]});
+   if(url.includes("api.dailymotion.com/video/roblox123"))
+    return jsonResponse({id:"roblox123",title:"Roblox tutorial completo",description:"Tutorial Roblox.",allow_embed:true});
+   if(url.includes("sepiasearch.org/api/v1/search"))
+    return jsonResponse({data:[{url:"https://videos.example/roblox-tutorial",name:"Roblox tutorial completo",description:"Tutorial de Roblox."}]});
+   if(url.includes("archive.org/advancedsearch.php"))
+    return jsonResponse({response:{docs:[{identifier:"roblox-tutorial",title:"Roblox tutorial completo",description:"Tutorial Roblox."}]}});
+   if(url.includes("inv.nadeko.net/api/v1/search")||url.includes("invidious.nerdvpn.de/api/v1/search"))
+    return jsonResponse([{videoId:"abcdefghijk",title:"Roblox tutorial completo",description:"Tutorial Roblox."}]);
+   if(url.includes("pipedapi.kavin.rocks/search"))
+    return jsonResponse({items:[{url:"https://www.youtube.com/watch?v=lmnopqrstuv",title:"Roblox tutorial completo",shortDescription:"Tutorial Roblox."}]});
+   if(url.includes("youtube.com/oembed"))
+    return jsonResponse({title:"Roblox tutorial completo",author_name:"BACH Test",thumbnail_url:"https://img.example/roblox.jpg"});
+   if(url.includes("vimeo.com/api/oembed.json"))
+    return jsonResponse({title:"Roblox tutorial completo",description:"Tutorial Roblox."});
+   if(url.startsWith("https://r.jina.ai/"))
+    return textResponse("Title: resultados de vídeo simulados\n"+"Conteúdo de teste ".repeat(20)+"\n[Roblox tutorial completo](https://vimeo.com/123456)");
+   if(url.includes("api.codetabs.com/v1/proxy"))
+    return textResponse("Conteúdo de teste ".repeat(20));
+   return jsonResponse({},503);
+  };
+  const videoResult=await buscarVideos100Fieis("Roblox tutorial",{limite:20,clones:4});
+  assert.equal(videoResult.ok,true,"o pipeline deve retornar vídeos verificados quando as fontes simuladas estão disponíveis");
+  assert.ok(videoResult.videos.length>=3,"o pipeline deve combinar fontes de vídeo distintas");
+  assert.ok(videoResult.videos.every(video=>video.fidelidade?.fiel===true&&video.abre===true),
+   "nenhum resultado deve entrar sem abrir e atingir o limiar de fidelidade");
+  assert.ok(videoResult.videos.every(video=>/^https:\/\//.test(video.url)),
+   "o pipeline não deve devolver URL sem HTTP(S)");
+  assert.match(videoResult.texto,/Vídeos verificados/);
+
+  globalThis.fetch=async()=>jsonResponse({},503);
+  const unavailableVideos=await buscarVideos100Fieis("Roblox tutorial",{limite:20,clones:4});
+  assert.equal(unavailableVideos.ok,false,"indisponibilidade dos provedores deve ser comunicada sem simular sucesso");
+  assert.deepEqual(unavailableVideos.videos,[]);
+  assert.equal(unavailableVideos.texto,"","falha de coleta não pode inventar resultados nem links");
+ }finally{
+  globalThis.fetch=oldFetch;
+ }
+
+ // Saberes avançados/direitos digitais: conteúdo curado de LGPD deve responder à busca.
 const lgpd=SaberesPro.handle("O que é LGPD?");
 assert.match(String(lgpd),/LGPD.*Lei 13\.709\/2018/i);
 
