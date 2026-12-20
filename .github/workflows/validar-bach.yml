@@ -42,6 +42,7 @@ jobs:
           node scripts/testar_ferramentas_naturais.mjs
           node scripts/avaliar_rag.mjs rag/index.json.gz corpus/avaliacao-rag.json
           node scripts/testar_sintese_evidencias.mjs
+          node scripts/testar_layout_conversa.mjs
           node scripts/testar_cognicao.mjs
           node scripts/testar_raciocinio_deterministico.mjs
           node scripts/testar_agente_cognitivo.mjs
