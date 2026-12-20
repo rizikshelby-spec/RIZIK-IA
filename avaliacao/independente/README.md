@@ -32,3 +32,8 @@ Referências são fontes para conferência, não licenças de treinamento. OpenS
 
 ## Limitações
 150 casos constituem uma bateria inicial ampliada, não cobertura exaustiva. Há subáreas com amostra reduzida. O benchmark não mede sozinho qualidade conversacional, memória, programação, pesquisa web ou multimodalidade. Revisão humana continua pendente e esta versão não está congelada.
+
+## Revisão documental
+
+A revisão técnica parcial de consistência e alinhamento das fontes está registrada em [REVISAO_DOCUMENTAL_V1.md](./REVISAO_DOCUMENTAL_V1.md). Ela não substitui a revisão humana independente, que permanece pendente. O benchmark continua bloqueado para treinamento, SFT, RAG e pré-treinamento.
+
