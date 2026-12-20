@@ -860,6 +860,9 @@ function comando(raw, isAdm = false) {
 }
 
 function boot() {
+  // O monitor 24h é um recurso da página. Importar este módulo em Node/SSR
+  // não deve iniciar timers nem tentar acessar localStorage inexistente.
+  if (typeof window === "undefined" || typeof document === "undefined") return;
   if (iniciado) return;
   iniciado = true;
 
