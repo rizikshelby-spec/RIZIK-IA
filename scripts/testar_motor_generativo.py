@@ -19,7 +19,6 @@ class MotorGenerativoTests(unittest.TestCase):
         self.assertTrue(all(0 <= token < tok.vocab_size for token in ids))
         self.assertLess(len(ids),len(sample.encode("utf-8")))
 
-    @unittest.skipUnless(shutil.which("node"),"Node.js não está disponível")
     def test_byte_bpe_vectorized_training_matches_reference(self):
         from collections import Counter
 
@@ -64,6 +63,7 @@ class MotorGenerativoTests(unittest.TestCase):
         sample = "BACH: ação, coração, inteligência e programação. 😎🚀"
         self.assertEqual(tokenizer.decode(tokenizer.encode(sample)), sample)
 
+    @unittest.skipUnless(shutil.which("node"),"Node.js não está disponível")
     def test_python_and_javascript_bpe_ids_match(self):
         sample="BACH: ação, coração, informação — café ☕😎 中文"
         tok=ByteBPETokenizer.train([sample*12,"respostas próprias "+sample],vocab_size=480)
