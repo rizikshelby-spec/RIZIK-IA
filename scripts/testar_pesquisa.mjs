@@ -158,6 +158,24 @@ const respostaComparacao=Saber.compor("comparar consumo Honda CG 160 e Yamaha Fa
 assert.match(respostaComparacao.corpo,/Pontos de comparação encontrados nas fontes/);
 assert.match(respostaComparacao.corpo,/não infiro preços, características ou vantagens/);
 
+// A pesquisa web precisa passar pela mesma camada de autoria contextual.
+// A citação/auditoria continua vinculada ao texto original, não à paráfrase.
+const fonteLiteraria=[{
+ nome:"Capitu — análise literária",tituloLink:"Capitu — análise literária",
+ dominio:"literatura.exemplo.org",url:"https://literatura.exemplo.org/capitu",
+ primario:true,readStatus:"read",evidenceContributed:true,
+ frases:[
+  'Capitu, conhecida por seus "olhos de ressaca" e Bentinho com sua insegurança em relação à ninfa (como a chama no primeiro beijo do casal), nos faz lembrar dos nossos próprios medos e receios.',
+  "Essa obra é um marco do realismo no Brasil e levanta a polêmica da traição de Capitu com o melhor amigo de Bentinho: Escobar.",
+  "Por fim, Capitu e Bentinho se separam, mas ele nunca deixou de acreditar que sua amada o traiu com seu melhor amigo."
+ ]
+}];
+const respostaLiteraria=Saber.compor("Bentinho e Capitu?",fonteLiteraria,8,false,false,"",[],true,false,true,{});
+assert.match(respostaLiteraria.corpo,/associa Capitu aos “olhos de ressaca”/);
+assert.match(respostaLiteraria.corpo,/coloca em debate a suspeita/);
+assert.doesNotMatch(respostaLiteraria.corpo,/Capitu, conhecida por seus|Essa obra é um marco do realismo/);
+assert.match(respostaLiteraria.corpo,/\[E1\]/,"a paráfrase precisa preservar a referência à evidência original");
+
 // Uma página grande deve informar truncamento em vez de parecer uma leitura integral.
 const unsafeUrls = [
   "http://localhost:8080/admin",
