@@ -41,6 +41,15 @@ const [
 // Comunicação: saudação e pergunta aberta devem permanecer na conversa local.
 const greeting=Conversa.responder("Olá, BACH!",{session:{emotion:"neutro"}});
 assert.match(String(greeting),/Oi! Estou aqui/i,"saudação isolada precisa de resposta conversacional");
+const greetingWithTask=Conversa.responder(
+ "Olá! Este é um teste automático da conversa. Responda com uma frase curta.",
+ {session:{emotion:"neutro"}}
+);
+assert.match(String(greetingWithTask),/estou aqui e funcionando/i,
+ "saudação seguida de pedido curto de teste deve receber resposta conversacional");
+const plainQuestion=Conversa.responder("Como você está?",{session:{emotion:"neutro"}});
+assert.ok(plainQuestion&&plainQuestion.length>12,
+ "pergunta social curta não deve cair no fallback vazio");
 const discussion=Conversa.responder("Qual é a sua opinião sobre redes sociais?",{session:{emotion:"neutro"}});
 assert.match(String(discussion),/benefício prático|custo escondido/i,
  "perguntas abertas de debate devem receber estrutura argumentativa");
