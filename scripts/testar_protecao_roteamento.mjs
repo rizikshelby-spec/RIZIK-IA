@@ -23,16 +23,18 @@ assert.match(source,/const planoAutoPesquisa = planoCognitivoInicial/,
 assert.match(source,/cognitivePlan: planoCognitivoInicial/,
   "o cérebro próprio deve receber o plano operacional");
 
-const loaderMatch=source.match(/const \\[([\\s\\S]*?)\\] = await Promise\\.all\\(\\[([\\s\\S]*?)\\n\\]\\);/);
+const loaderMatch=source.match(/const \[\s*(mBrain[\s\S]*?)\]\s*=\s*await Promise\.all\(\[\s*([\s\S]*?)\n\]\);/);
 assert.ok(loaderMatch,"a lista de módulos deve ter uma estrutura de carregamento verificável");
 const loaderBindings=loaderMatch[1].split(",").map(x=>x.trim()).filter(Boolean);
-const loaderModules=[...loaderMatch[2].matchAll(/loadMod\\("([^"]+)"/g)].map(x=>x[1]);
+const loaderModules=[...loaderMatch[2].matchAll(/loadMod\("([^"]+)"/g)].map(x=>x[1]);
 assert.equal(loaderBindings.length,loaderModules.length,
   "cada import deve corresponder exatamente à variável do destructuring");
 assert.equal(new Set(loaderModules).size,loaderModules.length,
   "um módulo não pode aparecer duplicado e deslocar os demais imports");
-assert.ok(loaderModules.includes("agente_cognitivo.js"));
-assert.ok(loaderModules.includes("bach_cognition.js"));
+for(const [binding,module] of [["mAgente","agente_cognitivo.js"],["mCogn","bach_cognition.js"],["mMem","memoria_contextual.js"],["mPerc","bach_percepcao.js"],["mSources","fontes_ui.js"]]){
+ assert.equal(loaderBindings.indexOf(binding),loaderModules.indexOf(module),
+  binding+" deve receber exatamente "+module);
+}
 
 const skillRouter = readFileSync(new URL("../registry.js", import.meta.url), "utf8");
 assert.match(skillRouter,/const PRIORIDADE_ROTA =/);
