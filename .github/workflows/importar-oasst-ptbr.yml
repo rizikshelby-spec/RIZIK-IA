@@ -1,5 +1,11 @@
 name: Importar conversas humanas OASST1 em português
 on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/importar_oasst_ptbr.py"
+      - "requirements-corpus.txt"
+      - ".github/workflows/importar-oasst-ptbr.yml"
   workflow_dispatch:
     inputs:
       overwrite:
