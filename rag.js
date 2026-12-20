@@ -83,13 +83,14 @@ function decodeCompactEmbeddings(model){
 }
 function vocabularyIndex(model){
  let index=vocabularyCache.get(model);if(index)return index;
- index=new Map(model.vocabulary.map((word,i)=>[word,i]));
+ // A consulta e o vocabulário do índice precisam compartilhar a normalização.
+ index=new Map(model.vocabulary.map((word,i)=>[normalizeTerm(word),i]));
  vocabularyCache.set(model,index);return index;
 }
 function neuralQueryVector(query,model){
  if(!model||!Array.isArray(model.vocabulary))return null;
  const stoi=vocabularyIndex(model);
- const ids=tokens(query).map(t=>stoi.get(t)).filter(i=>i!==undefined&&i>=2);
+ const ids=tokens(query).map(t=>stoi.get(normalizeTerm(t))).filter(i=>i!==undefined&&i>=2);
  if(!ids.length)return null;
  const dim=Number(model.dimension),out=new Array(dim).fill(0);
  if(Array.isArray(model.vectors)){
@@ -139,13 +140,18 @@ function searchIndex(data,query,options={}){
  // Como Skip-Gram é estático e baseado em coocorrência, só aceitamos esse caminho
  // quando há cobertura mínima do vocabulário da consulta e similaridade alta.
  const neuralVocabulary=nVector?vocabularyIndex(data.embedding_model):null;
- const neuralQueryTerms=[...new Set(terms)];
+ const neuralQueryTerms=unique;
  const neuralKnownTerms=neuralVocabulary?neuralQueryTerms.filter(term=>neuralVocabulary.has(term)).length:0;
  const requiredNeuralTerms=Math.min(2,unique.length);
- const semanticRouteAvailable=!!nVector&&neuralKnownTerms>=requiredNeuralTerms;
+ const semanticQueryCoverage=neuralKnownTerms/Math.max(1,neuralQueryTerms.length);
+ const coverageThresholdRaw=Number(options.minNeuralQueryCoverage??data.retrieval_config?.min_neural_query_coverage);
+ const semanticCoverageThreshold=Number.isFinite(coverageThresholdRaw)&&coverageThresholdRaw>0&&coverageThresholdRaw<=1
+  ?coverageThresholdRaw:0.60;
+ // Consultas longas não podem operar sobre uma fração pequena de termos conhecidos.
+ const semanticRouteAvailable=!!nVector&&neuralKnownTerms>=requiredNeuralTerms&&semanticQueryCoverage>=semanticCoverageThreshold;
  const semanticThresholdRaw=Number(options.minNeuralScore??data.retrieval_config?.min_neural_score);
  const semanticThreshold=Number.isFinite(semanticThresholdRaw)&&semanticThresholdRaw>0&&semanticThresholdRaw<=1
-  ?semanticThresholdRaw:(unique.length===1?0.76:0.68);
+  ?semanticThresholdRaw:0.80;
  for(let index=0;index<docs.length;index++){
   const entry=docs[index];
   const documentTerms=new Set((entry.doc.terms||tokens(entry.doc.text)).map(normalizeTerm));
