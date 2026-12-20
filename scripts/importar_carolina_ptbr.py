@@ -15,12 +15,14 @@ import re
 import unicodedata
 import xml.etree.ElementTree as ET
 from collections import Counter
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 REPO_ID = "carolina-c4ai/corpus-carolina"
-DATASET_REVISION = "v1.2"
-DATASET_PATH = "corpus/datasets_and_other_corpora/pt-BR/"
+DATASET_REVISION = "main"
+DATASET_VERSION = "2.0.1 (Bea)"
+DATASET_PATH = "corpus/datasets_and_other_corpora/"
+CHECKSUM_FILE = DATASET_PATH + "checksum.sha256"
 ACCESS_DATE = "2026-12-20"
 MIN_TEXT_CHARS = 500
 MAX_TEXT_CHARS = 250_000
@@ -236,6 +238,36 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def parse_taxonomy_checksum(path: str | Path) -> list[tuple[str, str]]:
+    """Lê checksum.sha256 do Carolina e retorna (sha256, caminho XML relativo)."""
+    entries = []
+    seen = set()
+    with Path(path).open("r", encoding="utf-8") as handle:
+        for number, line in enumerate(handle, 1):
+            line = line.strip()
+            if not line:
+                continue
+            parts = line.split()
+            if len(parts) != 2:
+                raise ValueError(f"checksum.sha256 linha {number}: formato inválido.")
+            expected, relative = parts
+            relative = relative.lstrip("*")
+            if not re.fullmatch(r"[0-9a-fA-F]{64}", expected):
+                raise ValueError(f"checksum.sha256 linha {number}: SHA-256 inválido.")
+            normalized = PurePosixPath(relative)
+            if normalized.is_absolute() or ".." in normalized.parts:
+                raise ValueError(f"checksum.sha256 linha {number}: caminho inseguro.")
+            if not relative.endswith(".xml"):
+                raise ValueError(f"checksum.sha256 linha {number}: esperado arquivo .xml.")
+            if relative in seen:
+                raise ValueError(f"checksum.sha256 linha {number}: documento duplicado.")
+            seen.add(relative)
+            entries.append((expected.lower(), relative))
+    if not entries:
+        raise ValueError("checksum.sha256 não contém arquivos XML.")
+    return entries
+
+
 def import_carolina(
     output_dir: str | Path,
     max_documents: int = 50_000,
@@ -265,13 +297,33 @@ def import_carolina(
         item.rfilename: item
         for item in (info.siblings or [])
     }
-    files = sorted(
-        name for name in siblings
-        if name.startswith(DATASET_PATH) and name.endswith(".xml.gz")
-    )
+    checksum_path = Path(hf_hub_download(
+        repo_id=REPO_ID,
+        filename=CHECKSUM_FILE,
+        repo_type="dataset",
+        revision=resolved_commit,
+    ))
+    checksum_file_sha256 = _sha256(checksum_path)
+    checksum_entries = parse_taxonomy_checksum(checksum_path)
+    files = []
+    expected_xml_hashes = {}
+    missing_files = []
+    for expected_xml_sha, relative_xml in checksum_entries:
+        gzip_name = DATASET_PATH + relative_xml + ".gz"
+        if gzip_name not in siblings:
+            missing_files.append(gzip_name)
+            continue
+        files.append(gzip_name)
+        expected_xml_hashes[gzip_name] = expected_xml_sha
+    if missing_files:
+        raise ValueError(
+            "Shards indicados por checksum.sha256 ausentes no commit resolvido: "
+            + ", ".join(missing_files[:10])
+        )
+    files = sorted(files)
     if not files:
         raise ValueError(
-            f"Nenhum shard XML encontrado em {DATASET_PATH} na revisão {DATASET_REVISION}."
+            f"Nenhum shard XML encontrado em {DATASET_PATH} na revisão {resolved_commit}."
         )
     if max_files > 0:
         files = files[:max_files]
@@ -309,8 +361,20 @@ def import_carolina(
             expected_sha = str(getattr(lfs_metadata, "sha256", "")).lower()
         if expected_sha and file_sha != expected_sha:
             raise ValueError(
-                f"SHA-256 divergente no shard {relative_path}: "
+                f"SHA-256 divergente no pacote comprimido {relative_path}: "
                 f"esperado={expected_sha}, recebido={file_sha}"
+            )
+
+        xml_digest = hashlib.sha256()
+        with gzip.open(local_path, "rb") as xml_stream:
+            for chunk in iter(lambda: xml_stream.read(1024 * 1024), b""):
+                xml_digest.update(chunk)
+        actual_xml_sha = xml_digest.hexdigest()
+        expected_xml_sha = expected_xml_hashes[relative_path]
+        if actual_xml_sha != expected_xml_sha:
+            raise ValueError(
+                f"SHA-256 divergente no XML descompactado {relative_path}: "
+                f"esperado={expected_xml_sha}, recebido={actual_xml_sha}"
             )
 
         rows_in_file = 0
@@ -407,7 +471,9 @@ def import_carolina(
 
         file_reports.append({
             "file": relative_path,
-            "sha256": file_sha,
+            "compressed_sha256": file_sha,
+            "xml_sha256_expected": expected_xml_sha,
+            "xml_sha256_verified": True,
             "rows_read": rows_in_file,
             "documents_accepted": accepted_in_file,
             "source_lfs_sha256_verified": bool(expected_sha),
@@ -419,15 +485,16 @@ def import_carolina(
         "schema_version": 1,
         "status": "quarantined_pending_human_review",
         "corpus_name": "Carolina — Corpus Geral do Português Brasileiro Contemporâneo",
-        "corpus_version": DATASET_REVISION,
+        "corpus_version": DATASET_VERSION,
+        "dataset_revision_ref": DATASET_REVISION,
         "resolved_commit": resolved_commit,
         "taxonomy": DATASET_PATH,
-        "header_license": "CC-BY-NC-SA-4.0",
+        "header_license": "CC-BY-4.0",
         "header_license_note": (
-            "O cabeçalho do corpus é NC-SA. Os textos só entram neste candidato "
-            "quando a licença do conteúdo original, dentro de biblFull, é "
-            "explicitamente reconhecida como comercialmente reutilizável. "
-            "O cabeçalho Carolina não é usado como licença do conteúdo."
+            "Na versão 2.0.1, o cabeçalho Carolina é CC BY 4.0. Os textos originais "
+            "continuam sob licenças heterogêneas declaradas em biblFull. O cabeçalho "
+            "não substitui a licença do conteúdo e não é usado como permissão geral "
+            "para treinar cada documento."
         ),
         "sources": list(sources.values()),
         "documents": documents,
