@@ -183,14 +183,20 @@ function pickStatements(question,{hits=[],passages=[]}={}){
   const key=normalize(item.statement);
   if(seen.has(key))continue;
   const rewritten=rewrite(item.statement,{question,source:item.source});
-  if(!rewritten)continue;
+  // Se não houver uma paráfrase segura, não descarte a evidência relevante:
+  // preserve-a como citação atribuída, sem fingir que foi reescrita pela BACH.
+  const attributed=!rewritten;
   const semanticEvidence=item.retrievalMode==="semantic"&&item.neuralScore>=0.80;
   if(item.matches===0&&!semanticEvidence&&!item.contextualEvidence)continue;
   if(item.webMode){
    const minimumMatches=wanted.length>=3?Math.max(1,Math.ceil(wanted.length*0.25)):1;
    if(item.matches<minimumMatches||item.statement.length<45)continue;
   }
-  seen.add(key);selected.push({...item,rewritten});
+  seen.add(key);selected.push({
+   ...item,
+   rewritten:rewritten||((webMode?"A fonte registra: ":"A biblioteca local registra: ")+"“"+cleanText(item.statement)+"”."),
+   attributed
+  });
   if(selected.length>=3)break;
  }
  return{selected,webMode};
@@ -246,6 +252,9 @@ function compose(question,options={}){
    const item=selected[i];
    const prefix=selected.length>1?(steps?(i+1)+". ":"• "):"";
    lines.push(prefix+item.rewritten+" "+item.reference);
+  }
+  if(selected.some(item=>item.attributed)){
+   lines.push("Quando não encontrei uma paráfrase segura, mantive o trecho como citação atribuída em vez de alterar seu sentido.");
   }
   if(webMode){
    const usedPassages=selected.filter(item=>item.webMode).map(item=>item.source||{});
