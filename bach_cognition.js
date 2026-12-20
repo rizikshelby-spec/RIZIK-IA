@@ -113,38 +113,6 @@ function buildCompactLongPrompt(question,hits,history,memory,mediaContext,eviden
  ].filter(Boolean).join("\n\n");
 }
 
-function classifyLongInput(value, options={}) {
- const raw=String(value||"").trim();
- if(!raw)return {route:"empty",archive:false,reason:"empty"};
- if(options.isPastedConversation===true)return {route:"chat-log",archive:true,reason:"pasted-conversation"};
- if(options.isCode===true)return {route:"code",archive:true,reason:"code-content"};
-
- const normalized=raw.normalize("NFD").replace(/\p{M}/gu,"").toLowerCase();
- if(raw.length<=600&&options.forceLong!==true)return {route:"short",archive:false,reason:"within-chat-limit"};
-
- const firstLine=normalized.split(/\r?\n/,1)[0].trim();
- const firstBreak=raw.indexOf("\n");
- const hasBody=firstBreak>=0&&raw.slice(firstBreak+1).trim().length>120;
- const summaryCommand=/^(?:me\s+)?(?:resum\w*|explic\w*|revis\w*)(?:\s+(?:esse|este|o|essa|esta))?(?:\s+(?:texto|codigo|arquivo|conteudo))?\s*:?$/i;
- if(hasBody&&summaryCommand.test(firstLine))
-  return {route:"summary",archive:true,reason:"explicit-summary-command"};
-
- const actions="explique|explica|explicar|analise|analisa|analisar|resuma|resume|resumir|revise|revisa|revisar|corrija|corrige|corrigir|responda|responde|responder|compare|comparar|avalie|avalia|avaliar|investigue|investiga|investigar|pesquise|pesquisa|pesquisar|busque|buscar|procure|procurar|identifique|identificar|liste|listar|crie|criar|escreva|escrever|gere|gerar|calcule|calcular|resolva|resolver|mostre|mostrar|interprete|interpretar|descreva|descrever|organize|organizar|demonstre|demonstrar|justifique|justificar|sintetize|sintetizar|defina|definir|apresente|apresentar|ensine|ensinar|determine|determinar|examine|examinar|proponha|propor|separe|separar|diga|fale|mostre|leia|ler|verifique|verificar|confira|conferir|entenda|entender";
- const opening=normalized.slice(0,420);
- const closing=normalized.slice(-420);
- const directRequest=new RegExp("^(?:por favor[,:! ]*)?(?:(?:agora|entao|vamos|bora)\\s+)?(?:(?:voce|vc)\\s+)?(?:(?:me)\\s+)?(?:"+actions+")\\b");
- const requestFrame=new RegExp("\\b(?:quero que|preciso que|gostaria que|poderia|pode|consegue|me ajude a|ajude-me a|quero saber|preciso saber)\\s+(?:(?:voce|vc)\\s+)?(?:(?:me)\\s+)?(?:"+actions+")\\b");
- const closingRequest=new RegExp("(?:^|[.!?\\n]\\s*)(?:(?:agora|entao)\\b[^.!?\\n]{0,100}?[,:]?\\s*)?(?:por favor\\s+)?(?:me\\s+)?(?:"+actions+")\\b[\\s\\S]{0,220}$");
- const questionAtEnd=/(?:^|[.!?\n]\s*)(?:o que|qual|quais|quem|quando|onde|como|por que|oq|qual sua opiniao|qual e sua opiniao|o que voce acha|o que acha)\b[^?]{0,420}\?\s*$/i;
- const beginsWithQuestion=/^(?:o que|qual|quais|quem|quando|onde|como|por que|oq|o que voce acha|o que acha)\b/i.test(opening)&&/\?/.test(raw);
- const hasExplicitRequest=directRequest.test(opening)||requestFrame.test(opening)||
-  closingRequest.test(closing)||questionAtEnd.test(closing)||beginsWithQuestion;
-
- if(hasExplicitRequest)
-  return {route:"request",archive:false,reason:"explicit-user-request"};
- return {route:"archive",archive:true,reason:"long-content-without-request"};
-}
-
 function buildPrompt(question, hits, history=[], memory="", mediaContext="", evidence=null, toolContext=null, cognitivePlan=null) {
  const rawQuestion=String(question||"").trim();
  const isLongRequest=rawQuestion.length>600||(rawQuestion.split(/\r?\n/).length>=5&&rawQuestion.length>220);
