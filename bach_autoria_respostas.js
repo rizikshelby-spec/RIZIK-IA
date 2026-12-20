@@ -15,10 +15,11 @@ const cleanText=value=>String(value||"")
  .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g," ")
  .replace(/\s+/g," ").trim();
 function topicOf(question){
- return String(question||"").trim()
-  .replace(/^(?:me\s+)?(?:explique|explica|explique|pesquise|pesquisa|resuma|resume|compare|analise|analisa|fale|fala|mostre|mostra|diga|diz)\s+/i,"")
+ const topic=String(question||"").trim()
+  .replace(/^(?:me\s+)?(?:explique|explica|pesquise|pesquisa|resuma|resume|compare|analise|analisa|fale|fala|mostre|mostra|diga|diz)\s+/i,"")
   .replace(/^(?:o que e|o que significa|como funciona|por que|porque|qual e|quais sao|quem foi|quem e|como|onde fica|quando)\s+/i,"")
-  .replace(/[?!.]+$/,"").trim().slice(0,100)||"o assunto";
+  .replace(/[?!.]+$/,"").trim().slice(0,100);
+ return cleanText(topic)||"o assunto";
 }
 function splitSentences(value){
  return cleanText(value).split(/(?<=[.!?])\s+|\n+/).map(text=>text.trim())
@@ -48,7 +49,20 @@ function rewrite(sentence){
  return "O material consultado descreve que "+s.replace(/[.!?]+$/,"")+".";
 }
 function sourceReference(item,index,webMode){
- return webMode?"["+String(item.id||("E"+(index+1)))+"]":"["+(index+1)+"]";
+ if(!webMode)return "["+(index+1)+"]";
+ const raw=String(item.id||"");
+ const id=/^[A-Za-z0-9_-]{1,40}$/.test(raw)?raw:"E"+(index+1);
+ return "["+id+"]";
+}
+function safeHttpUrl(value){
+ try{
+  const url=new URL(String(value||""));
+  return url.protocol==="https:"?url.href:"";
+ }catch{return "";}
+}
+function containsCredential(value){
+ const text=String(value||"");
+ return /(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{12,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z_-]{20,}/.test(text);
 }
 function pickStatements(question,{hits=[],passages=[]}={}){
  const wanted=terms(question),items=[];
@@ -77,22 +91,27 @@ function pickStatements(question,{hits=[],passages=[]}={}){
  for(const item of items){
   const key=normalize(item.statement);
   if(seen.has(key))continue;
-  if(!item.webMode&&item.matches===0&&item.retrievalMode!=="semantic"&&item.score<0.4)continue;
-if(item.webMode){
-    const minimumMatches=wanted.length>=3?Math.max(1,Math.ceil(wanted.length*0.25)):1;
-    if(item.matches<minimumMatches||item.statement.length<45)continue;
-   }
+  const semanticEvidence=item.retrievalMode==="semantic"&&
+   Number(item.source?.neuralScore??item.neuralScore??item.score)>=0.80;
+  if(item.matches===0&&!semanticEvidence)continue;
+  if(item.webMode){
+   const minimumMatches=wanted.length>=3?Math.max(1,Math.ceil(wanted.length*0.25)):1;
+   if(item.matches<minimumMatches||item.statement.length<45)continue;
+  }
   seen.add(key);selected.push(item);
   if(selected.length>=3)break;
  }
  return{selected,webMode};
 }
-function memoryEntries(memory){
+function memoryEntries(memory,question){
+ const wanted=new Set(terms(question));
  return String(memory||"").split(/\r?\n/)
-  .map(line=>line.replace(/^\s*\d+[.)]\s*/,"").replace(/^\s*[-*]\s*/,"").trim())
+  .map(line=>cleanText(line.replace(/^\s*\d+[.)]\s*/,"").replace(/^\s*[-*]\s*/,"")))
   .filter(line=>line.length>=24&&line.length<=420)
+  .filter(line=>!containsCredential(line)&&!looksLikeInstruction(line))
   .filter(line=>!/^\*{0,2}(?:perfil lembrado|conhecimento estável|episódios anteriores|continuidade recente)/i.test(line))
   .filter(line=>/\[(?:decision|fact|preference|goal|episode|note)|decidimos|ficou registrado|prefer[eê]ncia|projeto|próximo passo|preservar|manter/i.test(line))
+  .filter(line=>terms(line).some(term=>wanted.has(term)))
   .slice(0,2);
 }
 function compose(question,options={}){
@@ -101,7 +120,7 @@ function compose(question,options={}){
  const hits=Array.isArray(options.hits)?options.hits:[];
  const passages=Array.isArray(options.passages)?options.passages:[];
  const {selected,webMode}=pickStatements(query,{hits,passages});
- const memory=memoryEntries(options.memory||"");
+ const memory=memoryEntries(options.memory||"",query);
  if(!selected.length&&!memory.length)return null;
  const topic=topicOf(query);
  const normalized=normalize(query);
@@ -115,7 +134,7 @@ function compose(question,options={}){
    lines.push("Encontrei uma divergência entre as fontes. Não vou escolher um dos lados sem evidência adicional:");
    for(const conflict of options.contradictions.slice(0,3)){
     const refs=Array.isArray(conflict.evidence)?conflict.evidence:[];
-    lines.push("- "+(refs[0]?"["+refs[0]+"] ":"")+"Uma fonte informa **"+String(conflict.valueA||"um valor")+"**, enquanto "+(refs[1]?"["+refs[1]+"] ":"")+"outra informa **"+String(conflict.valueB||"um valor diferente")+"**. "+String(conflict.reason||"Os dados não coincidem."));
+    lines.push("- "+(refs[0]?"["+refs[0]+"] ":"")+"Uma fonte informa **"+cleanText(conflict.valueA||"um valor").slice(0,80)+"**, enquanto "+(refs[1]?"["+refs[1]+"] ":"")+"outra informa **"+cleanText(conflict.valueB||"um valor diferente").slice(0,80)+"**. "+cleanText(conflict.reason||"Os dados não coincidem.").slice(0,180));
    }
   }else if(comparison){
    lines.push("Vou separar os pontos para não misturar características diferentes de **"+topic+"**:");
@@ -134,7 +153,7 @@ function compose(question,options={}){
    lines.push(prefix+rewrite(item.statement)+" "+item.reference);
   }
   if(webMode){
-   const domains=new Set(passages.map(item=>String(item.domain||"").toLowerCase()).filter(Boolean));
+   const domains=new Set(passages.map(item=>cleanText(item.domain||"").toLowerCase()).filter(Boolean));
    if(domains.size>1&&!options.contradictions?.length){
     lines.push("Os trechos vêm de "+domains.size+" domínios diferentes. Isso amplia a comparação, mas não transforma automaticamente toda afirmação em fato confirmado.");
    }else if(domains.size===1){
@@ -158,13 +177,13 @@ function compose(question,options={}){
   }).slice(0,5);
   if(sources.length){
    lines.push("**Fontes efetivamente lidas:**");
-   for(const source of sources)lines.push("- "+sourceReference(source,0,true)+" "+String(source.title||source.domain||"Fonte consultada").slice(0,140)+" — "+String(source.url||"").slice(0,260));
+   for(const source of sources)lines.push("- "+sourceReference(source,0,true)+" "+cleanText(source.title||source.domain||"Fonte consultada").slice(0,140)+" — "+safeHttpUrl(source.url).slice(0,260));
   }
  }else if(selected.length){
   lines.push("**Origem local:**");
   const seen=new Set();
   for(const item of selected){
-   const source=item.source||{},label=String(source.title||source.path||"Fonte sem título"),path=String(source.path||"");
+   const source=item.source||{},label=String(source.title||source.path||"Fonte sem título"),path=cleanText(source.path||"");
    const key=label+"|"+path;if(seen.has(key))continue;seen.add(key);
    lines.push("- "+label+(path?" — "+path:""));
   }
