@@ -11,6 +11,16 @@ on:
         description: "Digite exatamente AUTORIZO PRE-TREINO COM CORPUS APROVADO"
         required: true
         type: string
+      context:
+        description: "Janela de contexto em tokens BPE"
+        required: true
+        default: "220"
+        type: string
+      vocab_size:
+        description: "Tamanho-alvo do vocabulário BPE"
+        required: true
+        default: "2048"
+        type: string
       steps:
         description: "Passos de pré-treinamento (baseline inicial)"
         required: true
@@ -83,13 +93,39 @@ jobs:
       - name: Pré-treinar BACHGPT do zero
         env:
           TRAIN_STEPS: ${{ github.event_name == 'workflow_dispatch' && inputs.steps || '1200' }}
+          CONTEXT: ${{ inputs.context || '220' }}
+          VOCAB_SIZE: ${{ inputs.vocab_size || '2048' }}
         run: |
           case "$TRAIN_STEPS" in *[!0-9]*|'') echo "steps inválido"; exit 1;; esac
+          case "$CONTEXT" in *[!0-9]*|'') echo "context inválido"; exit 1;; esac
+          case "$VOCAB_SIZE" in *[!0-9]*|'') echo "vocab_size inválido"; exit 1;; esac
           test "$TRAIN_STEPS" -ge 100
           test "$TRAIN_STEPS" -le 3000
+          test "$CONTEXT" -ge 64
+          test "$CONTEXT" -le 1024
+          test "$VOCAB_SIZE" -ge 256
+          test "$VOCAB_SIZE" -le 4096
           python motor_generativo.py --data-dir corpus --out-dir artifacts/bach-core \
-            --steps "$TRAIN_STEPS" --batch 8 --context 256 --vocab-size 1024 \
+            --steps "$TRAIN_STEPS" --batch 8 --context "$CONTEXT" --vocab-size "$VOCAB_SIZE" \
             --width 128 --layers 4 --heads 4 --lr 3e-4
+
+      - name: Confirmar vocabulário e contexto do experimento
+        env:
+          CONTEXT: ${{ inputs.context || '220' }}
+          VOCAB_SIZE: ${{ inputs.vocab_size || '2048' }}
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          meta = json.loads(Path("artifacts/bach-core/manifest.json").read_text(encoding="utf-8"))
+          expected_context = int(os.environ["CONTEXT"])
+          expected_vocab = int(os.environ["VOCAB_SIZE"])
+          if meta.get("context") != expected_context:
+              raise SystemExit(f"Contexto produzido ({meta.get('context')}) difere do solicitado ({expected_context}).")
+          if meta.get("vocab_size") != expected_vocab:
+              raise SystemExit(f"Vocabulário produzido ({meta.get('vocab_size')}) difere do solicitado ({expected_vocab}); candidato não será exportado.")
+          print(json.dumps({"context": meta["context"], "vocab_size": meta["vocab_size"], "parameters": meta["parameters"]}))
+          PY
 
       - name: Exportar BACHGPT para ONNX com KV cache
         run: |

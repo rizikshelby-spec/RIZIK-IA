@@ -2,7 +2,7 @@
 """Tokenizador BPE próprio em nível de bytes, compatível com JavaScript."""
 from __future__ import annotations
 import json
-from collections import Counter
+import numpy as np
 from pathlib import Path
 
 class ByteBPETokenizer:
@@ -25,36 +25,67 @@ class ByteBPETokenizer:
         return len(self.tokens)
 
     @classmethod
-    def train(cls, texts, vocab_size=1024, min_frequency=2):
+    def train(cls, texts, vocab_size=2048, min_frequency=2):
         if vocab_size < 256:
             raise ValueError("vocab_size precisa ser pelo menos 256.")
-        sequences = [list(str(text).encode("utf-8")) for text in texts if str(text)]
+        sequences = [
+            np.frombuffer(str(text).encode("utf-8"), dtype=np.uint8).astype(np.int32)
+            for text in texts if str(text)
+        ]
         tokens = [bytes([i]) for i in range(256)]
         merges = []
         target = int(vocab_size)
+
         while len(tokens) < target:
-            counts = Counter()
+            current_size = len(tokens)
+            pair_counts = np.zeros(current_size * current_size, dtype=np.int64)
             for seq in sequences:
-                counts.update(zip(seq, seq[1:]))
-            if not counts:
+                if len(seq) > 1:
+                    pair_ids = seq[:-1] * current_size + seq[1:]
+                    pair_counts += np.bincount(pair_ids, minlength=pair_counts.size)
+
+            if pair_counts.size == 0:
                 break
-            pair, frequency = min(counts.items(), key=lambda item: (-item[1], item[0]))
+            frequency = int(pair_counts.max())
             if frequency < min_frequency:
                 break
+
+            # argmax escolhe o menor código em caso de empate; o código
+            # a * current_size + b preserva a ordem lexicográfica (a, b).
+            pair_code = int(pair_counts.argmax())
+            pair = (pair_code // current_size, pair_code % current_size)
+            a, b = pair
             new_id = len(tokens)
-            merged = tokens[pair[0]] + tokens[pair[1]]
-            tokens.append(merged)
+            tokens.append(tokens[a] + tokens[b])
             merges.append(pair)
+
             updated = []
             for seq in sequences:
-                out=[]; i=0
-                while i < len(seq):
-                    if i+1 < len(seq) and (seq[i],seq[i+1]) == pair:
-                        out.append(new_id); i += 2
-                    else:
-                        out.append(seq[i]); i += 1
-                updated.append(out)
+                if len(seq) < 2:
+                    updated.append(seq)
+                    continue
+                positions = np.flatnonzero((seq[:-1] == a) & (seq[1:] == b))
+                if not len(positions):
+                    updated.append(seq)
+                    continue
+
+                # Somente pares (a, a) podem se sobrepor. Reproduz a regra
+                # anterior: selecionar ocorrências da esquerda para a direita.
+                if a == b and len(positions) > 1:
+                    run_starts = np.r_[0, np.flatnonzero(np.diff(positions) > 1) + 1]
+                    run_ends = np.r_[run_starts[1:], len(positions)]
+                    positions = np.concatenate([
+                        positions[start:end:2]
+                        for start, end in zip(run_starts, run_ends)
+                    ])
+
+                remove = np.zeros(len(seq), dtype=bool)
+                remove[positions + 1] = True
+                merged = seq[~remove].copy()
+                merged[positions - np.arange(len(positions))] = new_id
+                updated.append(merged)
             sequences = updated
+
         return cls(tokens, merges)
 
     def encode(self, text):
