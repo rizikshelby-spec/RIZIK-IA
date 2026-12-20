@@ -87,7 +87,7 @@ assert.equal(noModel,null,"a geração deve continuar bloqueada sem modelo conve
 
 // Recuperação e memória continuam úteis sem carregar o modelo do chat.
 const searchKnowledge=async()=>[
- {score:.99,exactMatchRatio:1,sourceMatchCoverage:1,retrievalMode:"lexical",text:"O projeto BACH funciona com recuperação local de evidências autorizadas.",source:{id:"GOOD",title:"Documento aprovado",author:"Equipe",path:"docs/projeto.md"}},
+ {score:.99,exactMatchRatio:1,sourceMatchCoverage:1,retrievalMode:"lexical",text:"A recuperação local é definida como a consulta de documentos aprovados no projeto BACH.",source:{id:"GOOD",title:"Documento aprovado",author:"Equipe",path:"docs/projeto.md"}},
  {score:.99,exactMatchRatio:.2,sourceMatchCoverage:.2,retrievalMode:"lexical",text:"Trecho genérico que não responde à pergunta.",source:{id:"NOISE",title:"Texto genérico",path:"generic.md"}},
  {score:.99,exactMatchRatio:0,sourceMatchCoverage:0,retrievalMode:"semantic",neuralScore:.82,text:"A composição local usa evidências relevantes para organizar a resposta.",source:{id:"SEM",title:"Fonte semântica",path:"semantic.md"}}
 ];
