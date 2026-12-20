@@ -229,6 +229,19 @@ def build_grouped_corpus(input_dir: str | Path, output_dir: str | Path) -> dict[
             "source_dataset": source_by_id[source_id].get("source_dataset"),
             "source_revision": source_by_id[source_id].get("source_dataset_revision"),
             "upstream_source": original,
+            "source_metadata": [
+                {
+                    key: value
+                    for key, value in item["metadata"].items()
+                    if key in {
+                        "row_id", "filename", "book_type", "upstream_archive",
+                        "id_materia", "article_id", "pub_name", "pub_date",
+                        "art_type", "art_category", "art_class", "edition_number",
+                        "page_number", "pdf_url", "identifica", "titulo", "ementa",
+                    }
+                }
+                for item in unique_texts
+            ],
             "book_type": book_type if dataset_key == "books" else None,
             "publication": publication if dataset_key == "dou" else None,
             "publication_date": pub_date if dataset_key == "dou" else None,
