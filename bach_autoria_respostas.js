@@ -61,6 +61,8 @@ function rewrite(sentence){
  if(/^Capitu, conhecida por seus/i.test(s)&&/Bentinho com sua insegurança/i.test(s)&&/medos e receios/i.test(s)){
   return "A imagem de Capitu, associada aos “olhos de ressaca”, aparece junto das inseguranças de Bentinho. O trecho aproxima os conflitos do casal de medos e receios comuns.";
  }
+ match=s.match(/^(.{3,100}?)\s+(?:e|é)\s+apresentad[oa] como\s+(.+)$/i);
+ if(match)return "A fonte caracteriza "+lowerArticle(match[1].trim())+" como "+match[2].trim().replace(/[.]$/,"")+".";
  match=s.match(/^(.{3,100}?)\s+(?:e|é)\s+definid[oa] como\s+(.+)$/i);
  if(match)return "Em termos simples, a fonte define "+lowerArticle(match[1].trim())+" como "+match[2].trim().replace(/[.]$/,"")+".";
  match=s.match(/^(.{3,100}?)\s+(?:e|é)\s+o processo pelo qual\s+(.+)$/i);
