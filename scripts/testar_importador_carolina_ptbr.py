@@ -23,6 +23,7 @@ def tei_document(source_license_url="https://creativecommons.org/licenses/by-sa/
     if include_bibl:
         licences = (
             f'<licence target="{source_license_url}">{source_license_label}</licence>'
+            if source_license_url or source_license_label else ""
         )
         if extra_source_license:
             licences += (
@@ -171,9 +172,10 @@ class CarolinaLicenseTests(unittest.TestCase):
 
     def test_public_domain_taxonomy_without_item_license_stays_candidate_only(self):
         import xml.etree.ElementTree as ET
-        xml = tei_document(include_bibl=True).replace(
-            '<licence target="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</licence>',
-            "",
+        xml = tei_document(
+            source_license_url="",
+            source_license_label="",
+            include_bibl=True,
         )
         result = extract_document(ET.fromstring(xml), taxonomy="pub")
         self.assertTrue(result["eligible"], result)
@@ -186,9 +188,10 @@ class CarolinaLicenseTests(unittest.TestCase):
 
     def test_non_public_domain_taxonomies_still_reject_missing_item_license(self):
         import xml.etree.ElementTree as ET
-        xml = tei_document(include_bibl=True).replace(
-            '<licence target="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</licence>',
-            "",
+        xml = tei_document(
+            source_license_url="",
+            source_license_label="",
+            include_bibl=True,
         )
         result = extract_document(ET.fromstring(xml), taxonomy="wik")
         self.assertFalse(result["eligible"])
