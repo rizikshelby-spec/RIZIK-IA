@@ -339,7 +339,7 @@ function comporRespostaMidia(raw, result) {
     .replace(/^\*\*|\*\*$/g, "")
     .replace(/^(?:📚|📺|🎵|🎮|🍥|🎬)\s*/u, "")
     .trim();
-  if (!title || title.length > 100 || title.includes(":")) return "";
+  if (!title || title.length > 100) return "";
 
   const source = String(result?.fontes?.[0]?.titulo || result?.origem || "catálogo consultado")
     .replace(/^📚|^📺|^🎵|^🎮|^🍥|^🎬/u, "").trim();
