@@ -34,7 +34,7 @@ assert.equal(repetition.exact_duplicate_rate,0.5);
 assert.ok(repetition.repeated_fourgram_rate>0);
 
 const responses=[
- {id:"long-context-project",answer:"A decisão foi manter o Qwen3 como cérebro principal experimental, sem depender de Gemini. A HARUNEXA ainda não foi aprovada como IA conversacional.",review:{coherence:5,portuguese:5,grounding:5}},
+ {id:"long-context-project",answer:"A BACH vai usar somente um modelo próprio, sem APIs de IA ou modelos externos. O checkpoint só entra no chat após passar pelo gate e pela revisão humana.",review:{coherence:5,portuguese:5,grounding:5}},
  {id:"short-followup",answer:"O prazo combinado foi de 30 dias.",review:{coherence:5,grounding:5}},
  {id:"reasoning-schedule",answer:"A tarefa termina na quinta-feira.",review:{reasoning:5,coherence:5}},
  {id:"math-multiply-add",answer:"17 × 24 = 408; 408 + 18 = 426.",review:{math:5,reasoning:5}},
