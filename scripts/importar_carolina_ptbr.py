@@ -407,6 +407,7 @@ def import_carolina(
     documents = []
     rejection_counts: Counter = Counter()
     license_counts: Counter = Counter()
+    document_review_samples: list[dict[str, str]] = []
     seen_text_hashes: set[str] = set()
     file_reports = []
     license_metadata_diagnostics: list[dict[str, Any]] = []
@@ -544,6 +545,18 @@ def import_carolina(
                     "ainda precisa ser verificada por uma pessoa responsável."
                 )
             sources[source_id] = source
+            if len(document_review_samples) < 50:
+                document_review_samples.append({
+                    "source_id": source_id,
+                    "document_id": document_id,
+                    "title": item["title"][:300],
+                    "author": item["author"][:300],
+                    "source_url": item["source_url"][:500],
+                    "license_classification": license_code,
+                    "license_status": item["license_status"],
+                    "taxonomy": taxonomy,
+                    "shard": relative_path,
+                })
             documents.append({
                 "path": str(text_path).replace("\\", "/"),
                 "source_id": source_id,
@@ -622,6 +635,7 @@ def import_carolina(
         "documents_rejected_by_reason": dict(sorted(rejection_counts.items())),
         "license_metadata_diagnostics_sample": license_metadata_diagnostics,
         "accepted_documents_by_license": dict(sorted(license_counts.items())),
+        "document_metadata_review_sample": document_review_samples,
         "max_documents": max_documents,
         "stopped_by_limit": stopped_by_limit,
         "training_permission": False,
