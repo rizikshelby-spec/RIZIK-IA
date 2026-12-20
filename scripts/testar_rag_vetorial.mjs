@@ -138,6 +138,14 @@ assert.equal(coverageDiagnostic.knownTerms,2,"somente os dois termos presentes n
 assert.equal(coverageDiagnostic.coverage,0.5,"a cobertura real desta consulta deve ser 2/4");
 assert.deepEqual(BACHKnowledge.searchIndex(semanticDistractors,"clorofila fotossintese desconhecida termoaleatorio",{limit:5}),[],
  "cobertura de 2/4 termos conhecidos não pode gerar recuperação especulativa");
+const relaxedIndex={...semanticDistractors,retrieval_config:{min_neural_query_coverage:0.50,min_neural_score:0.10}};
+assert.deepEqual(BACHKnowledge.searchIndex(relaxedIndex,"clorofila fotossintese desconhecida termoaleatorio",{limit:5}),[],
+ "configuração antiga permissiva não pode reduzir os pisos de cobertura e similaridade");
+assert.deepEqual(BACHKnowledge.searchIndex(semanticDistractors,"clorofila fotossintese desconhecida termoaleatorio",{limit:5,minNeuralQueryCoverage:0.50,minNeuralScore:0.10}),[],
+ "opções por chamada também não podem afrouxar os pisos de segurança");
+const lowScoreOverride=BACHKnowledge.searchIndex(semanticDistractors,"clorofila",{limit:5,minNeuralScore:0.10});
+assert.ok(!lowScoreOverride.some(hit=>hit.source.id==="DIST-GENERIC"),
+ "similaridade moderada não deve entrar mesmo quando a opção solicita um limiar baixo");
 assert.deepEqual(BACHKnowledge.searchIndex(semanticDistractors,"termo-inventado-sem-vetor",{limit:5}),[],
  "termo fora do vocabulário neural deve resultar em abstenção");
 
