@@ -1,0 +1,2 @@
+# Dependência usada apenas para baixar e ler datasets públicos versionados.
+datasets>=3.0,<4.0
