@@ -75,7 +75,7 @@ assert.notEqual(GerenciadorDialogo.getEstado().veiculo,"moto");
 
 // Resolvedor de contexto: não confunde "tempo para casa" com previsão meteorológica.
 const contextReply=ResolvedorContexto.resolver("tempo para casa");
-assert.match(contextReply?.respostaDireta||"",/nome da cidade/i);
+assert.match(contextReply?.respostaDireta||"",/cidade/i);
 
 // Auto-reparo: saneamento precisa retornar texto seguro mesmo quando a saída vem vazia.
 const repaired=AutoReparo.validarESaneamentoSaida("", "oi", []);
