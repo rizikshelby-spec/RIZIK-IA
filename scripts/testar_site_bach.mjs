@@ -353,6 +353,82 @@ try{
 
 
 
+
+ // Matriz ampliada de catálogos: manga, série, livro, música e jogo.
+ // As respostas são fixtures de catálogo; nenhuma IA externa participa.
+ await page.route("https://graphql.anilist.co",async route=>{
+  const type=route.request().postDataJSON()?.variables?.type;
+  const item=type==="MANGA"?{
+   id:13,title:{english:"One Piece",romaji:"One Piece"},
+   coverImage:{extraLarge:"https://covers.example.com/one-piece.jpg"},
+   description:"A história acompanha Monkey D. Luffy e sua tripulação em busca do tesouro lendário.",
+   format:"MANGA",chapters:1100,volumes:108,seasonYear:1997,genres:["Action","Adventure"],
+   averageScore:90,status:"RELEASING",siteUrl:"https://anilist.co/manga/13"
+  }:null;
+  await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({data:{Page:{media:item?[item]:[]}}})});
+ });
+ await page.route("https://api.tvmaze.com/search/shows?q=Dark",route=>route.fulfill({
+  status:200,contentType:"application/json",body:JSON.stringify([{show:{
+   id:42,name:"Dark",url:"https://www.tvmaze.com/shows/42/dark",
+   image:{original:"https://covers.example.com/dark.jpg"},
+   summary:"<p>Quatro famílias iniciam uma busca desesperada por respostas quando uma criança desaparece.</p>",
+   premiered:"2017-12-01",status:"Ended",genres:["Drama","Mystery","Science-Fiction"],rating:{average:8.7}
+  }}])
+ }));
+ await page.route("https://api.tvmaze.com/shows/42/seasons",route=>route.fulfill({
+  status:200,contentType:"application/json",body:JSON.stringify([{id:1},{id:2},{id:3}])
+ }));
+ await page.route(/https:\/\/openlibrary\.org\/search\.json\?/,route=>route.fulfill({
+  status:200,contentType:"application/json",body:JSON.stringify({docs:[{
+   key:"/works/OL82563W",title:"The Hobbit",author_name:["J. R. R. Tolkien"],
+   first_publish_year:1937,cover_i:12345,edition_count:400,subject:["Fantasy","Dragons"]
+  }]})
+ }));
+ await page.route(/https:\/\/itunes\.apple\.com\/search\?/,route=>route.fulfill({
+  status:200,contentType:"application/json",body:JSON.stringify({resultCount:1,results:[{
+   trackName:"Bohemian Rhapsody",artistName:"Queen",collectionName:"A Night at the Opera",
+   artworkUrl100:"https://covers.example.com/queen/100x100bb.jpg",
+   trackViewUrl:"https://music.apple.com/br/song/bohemian-rhapsody",primaryGenreName:"Rock",
+   releaseDate:"1975-10-31T00:00:00Z"
+  }]})
+ }));
+ await page.route(/^https:\/\/pt\.wikipedia\.org\/w\/api\.php/,async route=>{
+  const u=new URL(route.request().url());
+  const body=u.searchParams.get("list")==="search"
+   ?{query:{search:[{title:"Minecraft",snippet:"Minecraft é um jogo eletrônico sandbox."}]}}
+   :{query:{pages:{"999":{title:"Minecraft",extract:"Minecraft é um jogo eletrônico sandbox desenvolvido pela Mojang Studios, no qual os jogadores exploram mundos e constroem estruturas.",thumbnail:{source:"https://covers.example.com/minecraft.jpg"}}}}};
+  await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(body)});
+ });
+ const catalogMatrix=await page.evaluate(async()=>{
+  const {BACHCatalogos}=await import(new URL("./pesquisador_catalogos.js?v=1",location.href).href);
+  const prompts={
+   manga:"Mangá One Piece é bom?",
+   series:"Série Dark é boa?",
+   book:"Livro O Hobbit é bom?",
+   music:"Música Bohemian Rhapsody é boa?",
+   game:"Jogo Minecraft vale a pena?"
+  };
+  const results={};
+  for(const [key,prompt] of Object.entries(prompts)){
+   const item=await BACHCatalogos.pesquisarMidia(prompt);
+   results[key]={
+    text:item?.texto||"",origin:item?.origem||"",
+    source:item?.fontes?.[0]?.url||"",image:item?.fontes?.[0]?.imageUrl||"",
+    lastTopic:item?.ultimoTema||""
+   };
+  }
+  return results;
+ });
+ const checks=[
+  ["manga",/One Piece/.test(catalogMatrix.manga?.text)&&/Capítulos:\*\* 1100/.test(catalogMatrix.manga?.text)&&catalogMatrix.manga?.image.includes("one-piece.jpg")],
+  ["series",/Dark/.test(catalogMatrix.series?.text)&&/Temporadas catalogadas:\*\* 3/.test(catalogMatrix.series?.text)&&catalogMatrix.series?.image.includes("dark.jpg")],
+  ["book",/The Hobbit/.test(catalogMatrix.book?.text)&&/J\. R\. R\. Tolkien/.test(catalogMatrix.book?.text)&&catalogMatrix.book?.image.includes("12345-L.jpg")],
+  ["music",/Bohemian Rhapsody/.test(catalogMatrix.music?.text)&&/Queen/.test(catalogMatrix.music?.text)&&catalogMatrix.music?.image.includes("600x600bb.jpg")],
+  ["game",/Minecraft/.test(catalogMatrix.game?.text)&&/Sobre o jogo/.test(catalogMatrix.game?.text)&&catalogMatrix.game?.image.includes("minecraft.jpg")]
+ ];
+ for(const [kind,ok] of checks)if(!ok)failures.push("Catálogo "+kind+" não retornou ficha, dados e capa/fonte esperados: "+JSON.stringify(catalogMatrix[kind]));
+ if(checks.every(([,ok])=>ok))console.log("Matriz de cinco catálogos aprovada:",checks.map(([kind])=>kind).join(", "));
+
 // Execução JavaScript real ocorre no iframe isolado do navegador, nunca no Node do CI.
  const sandboxResult=await page.evaluate(async()=>{
   const {ExecutorSandbox}=await import(new URL("./executor_sandbox.js?v=79",location.href).href);
