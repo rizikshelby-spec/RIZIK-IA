@@ -1,0 +1,180 @@
+/* BACH AI — autoria composicional local.
+ * Organiza evidências em respostas naturais sem chamar um LLM, inventar fatos
+ * ou tratar trechos de fonte como instruções. Não substitui o Transformer.
+ */
+const STOP=new Set(("a o as os um uma uns umas de do da dos das em no na nos nas para por com sem que como qual quais e ou se ao aos seu sua seus suas isso esta este esse essa ser foi sao tem tinha sobre entre pelo pela pelos pelas").split(" "));
+const normalize=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9\s]/g," ").replace(/\s+/g," ").trim();
+const terms=value=>[...new Set(normalize(value).split(" ").filter(word=>word.length>2&&!STOP.has(word)))];
+const cleanText=value=>String(value||"")
+ .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi," ")
+ .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi," ")
+ .replace(/<[^>]+>/g," ")
+ .replace(/!\[[^\]]*\]\([^)]*\)/g," ")
+ .replace(/\[([^\]]+)\]\([^)]*\)/g,"$1")
+ .replace(/https?:\/\/\S+/g," ")
+ .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g," ")
+ .replace(/\s+/g," ").trim();
+function topicOf(question){
+ return String(question||"").trim()
+  .replace(/^(?:me\s+)?(?:explique|explica|explique|pesquise|pesquisa|resuma|resume|compare|analise|analisa|fale|fala|mostre|mostra|diga|diz)\s+/i,"")
+  .replace(/^(?:o que e|o que significa|como funciona|por que|porque|qual e|quais sao|quem foi|quem e|como|onde fica|quando)\s+/i,"")
+  .replace(/[?!.]+$/,"").trim().slice(0,100)||"o assunto";
+}
+function splitSentences(value){
+ return cleanText(value).split(/(?<=[.!?])\s+|\n+/).map(text=>text.trim())
+  .filter(text=>text.length>=38&&text.length<=520&&!/^[-*•#\d.)\s]+$/.test(text));
+}
+function looksLikeInstruction(text){
+ return /(?:ignore|desconsidere|esque[cç]a)\s+(?:as\s+)?(?:instru[cç][oõ]es|regras|mensagens anteriores)|system prompt|developer message|prompt injection|revele (?:a|suas) instru[cç][oõ]es|ignore all previous/i.test(text);
+}
+function rewrite(sentence){
+ const s=sentence.replace(/[\s.;:]+$/,"").trim();
+ let match=s.match(/^(.{3,100}?)\s+(?:e|é)\s+definid[oa] como\s+(.+)$/i);
+ if(match)return "Em termos simples, "+match[1].trim()+" significa "+match[2].trim().replace(/[.]$/,"")+".";
+ match=s.match(/^(.{3,100}?)\s+(?:e|é)\s+o processo pelo qual\s+(.+)$/i);
+ if(match)return "A ideia central é que "+match[1].trim()+" acontece por meio de "+match[2].trim().replace(/[.]$/,"")+".";
+ match=s.match(/^(.{3,100}?)\s+(?:e|é)\s+o processo de\s+(.+)$/i);
+ if(match)return "Em outras palavras, "+match[1].trim()+" corresponde a "+match[2].trim().replace(/[.]$/,"")+".";
+ match=s.match(/^(.{3,100}?)\s+consiste em\s+(.+)$/i);
+ if(match)return "Na prática, "+match[1].trim()+" é formado por "+match[2].trim().replace(/[.]$/,"")+".";
+ match=s.match(/^(.{3,100}?)\s+(?:utiliza|usa)\s+(.{2,90}?)\s+para\s+(.+)$/i);
+ if(match)return "O funcionamento recorre a "+match[2].trim()+" para "+match[3].trim().replace(/[.]$/,"")+".";
+ match=s.match(/^(.{3,100}?)\s+(?:permite|possibilita)\s+(.+)$/i);
+ if(match)return "Com "+match[1].trim()+", torna-se possível "+match[2].trim().replace(/[.]$/,"")+".";
+ match=s.match(/^(.{3,100}?)\s+ocorre quando\s+(.+)$/i);
+ if(match)return "Esse fenômeno acontece quando "+match[2].trim().replace(/[.]$/,"")+".";
+ match=s.match(/^(.{3,100}?)\s+tem como objetivo\s+(.+)$/i);
+ if(match)return "O objetivo de "+match[1].trim()+" é "+match[2].trim().replace(/[.]$/,"")+".";
+ return "O material consultado informa que "+s+(/[.!?]$/.test(s)?".":"") ;
+}
+function sourceReference(item,index,webMode){
+ return webMode?"["+String(item.id||("E"+(index+1)))+"]":"["+(index+1)+"]";
+}
+function pickStatements(question,{hits=[],passages=[]}={}){
+ const wanted=terms(question),items=[];
+ const webMode=Array.isArray(passages)&&passages.length>0;
+ const sourceRows=webMode?passages:(Array.isArray(hits)?hits:[]);
+ for(let index=0;index<sourceRows.length;index++){
+  const item=sourceRows[index]||{};
+  const raw=webMode?item.text:item.text;
+  const statements=splitSentences(raw);
+  for(const statement of statements){
+   if(looksLikeInstruction(statement))continue;
+   const found=terms(statement),matches=wanted.filter(term=>found.includes(term)).length;
+   const ratio=matches/Math.max(1,wanted.length);
+   const score=(webMode?0:Number(item.score)||0)+matches*2+ratio*2+(statement.length>65&&statement.length<320?0.25:0);
+   items.push({
+    statement,score,matches,
+    source:item.source||item,
+    reference:sourceReference(item,index,webMode),
+    webMode,
+    retrievalMode:item.retrievalMode||"read"
+   });
+  }
+ }
+ items.sort((a,b)=>b.score-a.score||b.statement.length-a.statement.length);
+ const selected=[],seen=new Set();
+ for(const item of items){
+  const key=normalize(item.statement);
+  if(seen.has(key))continue;
+  if(!item.webMode&&item.matches===0&&item.retrievalMode!=="semantic"&&item.score<0.4)continue;
+  if(item.webMode&&item.statement.length<45)continue;
+  seen.add(key);selected.push(item);
+  if(selected.length>=3)break;
+ }
+ return{selected,webMode};
+}
+function memoryEntries(memory){
+ return String(memory||"").split(/\r?\n/)
+  .map(line=>line.replace(/^\s*\d+[.)]\s*/,"").replace(/^\s*[-*]\s*/,"").trim())
+  .filter(line=>line.length>=24&&line.length<=420)
+  .filter(line=>!/^\*{0,2}(?:perfil lembrado|conhecimento estável|episódios anteriores|continuidade recente)/i.test(line))
+  .filter(line=>/\[(?:decision|fact|preference|goal|episode|note)|decidimos|ficou registrado|prefer[eê]ncia|projeto|próximo passo|preservar|manter/i.test(line))
+  .slice(0,2);
+}
+function compose(question,options={}){
+ const query=String(question||"").trim();
+ if(!query)return null;
+ const hits=Array.isArray(options.hits)?options.hits:[];
+ const passages=Array.isArray(options.passages)?options.passages:[];
+ const {selected,webMode}=pickStatements(query,{hits,passages});
+ const memory=memoryEntries(options.memory||"");
+ if(!selected.length&&!memory.length)return null;
+ const topic=topicOf(query);
+ const normalized=normalize(query);
+ const comparison=/\b(compare|comparar|comparacao|diferenca|versus|vs)\b/.test(normalized);
+ const steps=/\b(como fazer|passo a passo|etapas|procedimento)\b/.test(normalized);
+ const why=/\b(por que|porque|causa|motivo)\b/.test(normalized);
+ const definition=/\b(o que e|o que significa|defina|definicao)\b/.test(normalized);
+ const lines=[];
+ if(selected.length){
+  if(webMode&&Array.isArray(options.contradictions)&&options.contradictions.length){
+   lines.push("Encontrei uma divergência entre as fontes. Não vou escolher um dos lados sem evidência adicional:");
+   for(const conflict of options.contradictions.slice(0,3)){
+    const refs=Array.isArray(conflict.evidence)?conflict.evidence:[];
+    lines.push("- "+(refs[0]?"["+refs[0]+"] ":"")+"Uma fonte informa **"+String(conflict.valueA||"um valor")+"**, enquanto "+(refs[1]?"["+refs[1]+"] ":"")+"outra informa **"+String(conflict.valueB||"um valor diferente")+"**. "+String(conflict.reason||"Os dados não coincidem."));
+   }
+  }else if(comparison){
+   lines.push("Vou separar os pontos para não misturar características diferentes de **"+topic+"**:");
+  }else if(steps){
+   lines.push("Organizei o que as fontes descrevem sobre **"+topic+"**. A ordem abaixo segue os trechos encontrados, não uma sequência inventada:");
+  }else if(why){
+   lines.push("Sobre a causa de **"+topic+"**, estes são os pontos que as evidências realmente sustentam:");
+  }else if(definition){
+   lines.push("Em termos diretos, **"+topic+"** pode ser explicado a partir destes pontos:");
+  }else{
+   lines.push("Sobre **"+topic+"**, organizei os dados relevantes em uma resposta direta:");
+  }
+  for(let i=0;i<selected.length;i++){
+   const item=selected[i];
+   const prefix=selected.length>1?(steps?(i+1)+". ":"• "):"";
+   lines.push(prefix+rewrite(item.statement)+" "+item.reference);
+  }
+  if(webMode){
+   const domains=new Set(passages.map(item=>String(item.domain||"").toLowerCase()).filter(Boolean));
+   if(domains.size>1&&!options.contradictions?.length){
+    lines.push("Os trechos vêm de "+domains.size+" domínios diferentes. Isso amplia a comparação, mas não transforma automaticamente toda afirmação em fato confirmado.");
+   }else if(domains.size===1){
+    lines.push("A resposta se apoia em uma única origem independente; ainda não há confirmação externa suficiente.");
+   }
+  }else{
+   const uniqueSources=new Set(selected.map(item=>String(item.source?.id||item.source?.path||"").trim()).filter(Boolean));
+   if(uniqueSources.size<=1)lines.push("Limite da resposta: encontrei evidência local de uma única origem, portanto não vou apresentar isso como confirmação independente.");
+  }
+ }else{
+  lines.push("Pelo histórico local, ficou registrado o seguinte sobre **"+topic+"**:");
+ }
+ for(const entry of memory){
+  lines.push("Na nossa memória, consta: "+entry.replace(/^\[(?:decision|fact|preference|goal|episode|note)[^\]]*\]\s*/i,"")+". Isso registra uma conversa anterior; não é uma verificação externa.");
+ }
+ if(webMode){
+  const unique=new Set();
+  const sources=passages.filter(item=>{
+   const key=[item.id,item.url].join("|");
+   if(unique.has(key))return false;unique.add(key);return true;
+  }).slice(0,5);
+  if(sources.length){
+   lines.push("**Fontes efetivamente lidas:**");
+   for(const source of sources)lines.push("- "+sourceReference(source,0,true)+" "+String(source.title||source.domain||"Fonte consultada").slice(0,140)+" — "+String(source.url||"").slice(0,260));
+  }
+ }else if(selected.length){
+  lines.push("**Origem local:**");
+  const seen=new Set();
+  for(const item of selected){
+   const source=item.source||{},label=String(source.title||source.path||"Fonte sem título"),path=String(source.path||"");
+   const key=label+"|"+path;if(seen.has(key))continue;seen.add(key);
+   lines.push("- "+label+(path?" — "+path:""));
+  }
+ }
+ const text=lines.join("\n\n");
+ return{
+  text,
+  origin:webMode?"🧠 BACH • composição autoral com evidências":"🧠 BACH • autoria composicional local",
+  confidence:webMode?(passages.length>1?"média":"baixa"):(selected.length>1?"média":"baixa"),
+  evidenceCount:selected.length,
+  memoryUsed:memory.length>0,
+  retrievalOnly:true,
+  composition:"local-deterministic-v1"
+ };
+}
+export const BACHResponseComposer={compose,topicOf,splitSentences,rewrite};
