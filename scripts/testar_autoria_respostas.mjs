@@ -48,6 +48,14 @@ assert.match(BACHResponseComposer.rewrite("A fotossíntese ocorre quando a plant
 assert.match(BACHResponseComposer.rewrite("A bateria tem como objetivo armazenar energia."),/objetivo da bateria é armazenar energia/);
 assert.equal(answer.confidence,"média",
  "duas fontes independentes realmente usadas sustentam confiança média");
+const oneSourceAnswer=BACHResponseComposer.compose("O que é fotossíntese nas plantas?",{
+ passages:[
+  passages[0],
+  {...passages[2],id:"E4",title:"Outro documento irrelevante",domain:"outro-jardim.example.com"}
+ ]
+});
+assert.equal(oneSourceAnswer.confidence,"baixa",
+ "fontes recebidas mas não usadas não podem elevar artificialmente a confiança");
 
 // Consultas de passos recebem estrutura explícita; a ordem não é inventada.
 const steps=BACHResponseComposer.compose("Como fazer a manutenção passo a passo?",{
