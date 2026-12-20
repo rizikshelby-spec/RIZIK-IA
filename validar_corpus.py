@@ -80,6 +80,15 @@ def read_manifest(path):
         for flag in ("training_permission","commercial_use_allowed","legal_reviewed"):
             if src.get(flag) is not True:
                 raise ValueError(f"Fonte {sid}: {flag} precisa ser true e estar documentado.")
+        if src.get("license") in {"CC-BY-SA-3.0","CC-BY-SA-4.0"}:
+            if src.get("sharealike_obligations_reviewed") is not True:
+                raise ValueError(
+                    f"Fonte {sid}: obrigações ShareAlike precisam de revisão explícita."
+                )
+            if len(str(src.get("sharealike_review_note","")).strip()) < 30:
+                raise ValueError(
+                    f"Fonte {sid}: documente como as obrigações ShareAlike serão respeitadas."
+                )
         if src["license"] in LICENSE_URLS:
             if str(src.get("license_url","")).strip().rstrip("/") != LICENSE_URLS[src["license"]].rstrip("/"):
                 raise ValueError(f"Fonte {sid}: license_url ausente ou incompatível com {src['license']}.")
