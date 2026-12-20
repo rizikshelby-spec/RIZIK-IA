@@ -1,6 +1,6 @@
 /* BACH AI 7.9 — ARQUIVOS 3.3 (IndexedDB + RAG BM25 + Filtro Anti-Lixo no OCR)
  * - Corrige condição de corrida entre sincronizarCacheInicial() e operações recentes de salvar/apagar.
- * - Filtra ruído do Tesseract em fotos comuns (motos, paisagens, pessoas) para não gerar texto aleatório.
+ * - Mantém a leitura semântica de imagem desligada até existir um modelo autoral aprovado.
  * - Preserva textos/códigos completos no IndexedDB e entrega cópia sem cortes.
  */
 
@@ -464,17 +464,7 @@ function limparTextoOCR(bruto, confidence = 100) {
   return texto;
 }
 
-async function rodarOCR(fonte, w, h) {
-  if (!window.Tesseract || typeof window.Tesseract.recognize !== "function") return "";
-  try {
-    const prep = prepararParaOCR(fonte, w, h);
-    const r = await Promise.race([
-      window.Tesseract.recognize(prep.dataUrl, "por", { logger: () => {} }),
-      new Promise((_, rej) => setTimeout(() => rej(new Error("tempo esgotado")), 35000))
-    ]);
-    return limparTextoOCR(r?.data?.text || "", r?.data?.confidence);
-  } catch (e) { console.warn("OCR falhou:", e); return ""; }
-}
+async function rodarOCR(){ return ""; }
 
 const fmt = s => !Number.isFinite(s) || s <= 0 ? "desconhecida"
   : s >= 3600 ? Math.floor(s / 3600) + "h " + Math.floor(s % 3600 / 60) + "min"
@@ -514,7 +504,7 @@ async function lerMidia(file, passo = () => {}) {
     passo("🎨 Analisando cores e iluminação...");
     const infoCor = analisarCores(img, w, h);
 
-    passo("🔎 Procurando texto legível na imagem...");
+    passo("🔎 OCR autoral ainda não aprovado; mantendo a análise em pixels e cores...");
     const textoLido = await rodarOCR(img, w, h);
     const temTexto = textoLido.length > 5;
 
@@ -523,8 +513,8 @@ async function lerMidia(file, passo = () => {}) {
       resumo: "🖼️ Imagem " + w + "×" + h + " (" + orient(w, h) + "), " + kb + " KB.\n" + infoCor +
         (temTexto
           ? "\n\n📝 Texto encontrado na imagem:\n“" + textoLido.slice(0, 1500) + (textoLido.length > 1500 ? "…" : "") + "”"
-          : "\n\nℹ️ Não detectei texto legível nessa imagem.") +
-        "\n\n👁️ Esta etapa detecta texto (OCR), dimensões, cores e iluminação. Para obter uma legenda visual geral, toque em “Ativar visão local” (download inicial aproximado de 246 MB). A legenda pode errar e não equivale a perguntas e respostas visuais completas."
+          : "\n\nℹ️ A BACH ainda não possui OCR próprio aprovado; nenhum texto foi reconhecido.") +
+        "\n\n👁️ Esta etapa mede dimensões, cores e iluminação. Ainda não identifica objetos nem lê texto; a imagem permanece no aparelho."
     };
   }
 
