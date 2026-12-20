@@ -1,4 +1,5 @@
 import { EvidenceSynthesis } from "./sintese_evidencias.js?v=1";
+import { BACHResponseComposer } from "./bach_autoria_respostas.js?v=2";
 
 /* BACH AI 7.9 — SABER 8.1 (Correção do modo +18) (Pesquisa Profunda Turbinada + Links Diretos + Multi-Motores)
  * - Busca em paralelo em Yahoo BR, Bing, DuckDuckGo, Wikipédia PT/EN, Wikidata e BBC Brasil.
@@ -1338,6 +1339,12 @@ function compor(q, fontes, n = 12, permiteAdulto = false, ehAtual = false, anoAt
   if (!escolhidas.length && !opcoesExtra.fatoBase) return null;
 
   const sel = [...escolhidas].sort((a, b) => (b.temAnoAtual - a.temAnoAtual) || (b.lead - a.lead) || (a.fi - b.fi) || (a.pos - b.pos));
+  // A camada de autoria reformula apenas padrões com transformação semântica
+  // segura. O texto original continua intacto para auditoria e citação.
+  for(const item of sel){
+    item.authorText=BACHResponseComposer.rewrite(item.s,{question:q})||"";
+  }
+  const textoDaResposta=item=>item.authorText||item.s;
   const usados = [...new Set(sel.map(x => x.fi))].sort((a, b) => a - b);
 
   const sinteseEvidencias=EvidenceSynthesis.synthesize(sel.map(x=>{
@@ -1365,27 +1372,27 @@ function compor(q, fontes, n = 12, permiteAdulto = false, ehAtual = false, anoAt
   const formato=String(opcoesExtra.answerShape||"direct_answer");
   if (opcoesExtra.fatoBase && !excluirFrases?.length) {
     corpo = opcoesExtra.fatoBase.trim();
-    if (sel.length) corpo += "\n\n**Complemento da pesquisa na web:**\n" + sel.slice(0, 8).map(x => "• " + x.s+cite(x)).join("\n");
+    if (sel.length) corpo += "\n\n**Complemento da pesquisa na web:**\n" + sel.slice(0, 8).map(x => "• " + textoDaResposta(x)+cite(x)).join("\n");
   } else if (sel.length) {
     const [primeira, segunda, ...resto] = sel;
     if (excluirFrases?.length) {
-      corpo = "🔎 **Mais detalhes sobre o assunto:**\n\n" + sel.map(x => "• " + x.s+cite(x)).join("\n");
+      corpo = "🔎 **Mais detalhes sobre o assunto:**\n\n" + sel.map(x => "• " + textoDaResposta(x)+cite(x)).join("\n");
     } else if(formato==="steps") {
       corpo="🧭 **Etapas encontradas nas fontes:**\n"+
-        sel.slice(0,10).map((x,i)=>(i+1)+". "+x.s+cite(x)).join("\n")+
+        sel.slice(0,10).map((x,i)=>(i+1)+". "+textoDaResposta(x)+cite(x)).join("\n")+
         "\n\n_As etapas seguem a ordem do texto lido; não acrescentei instruções que não estavam nas fontes._";
     } else if(formato==="list"||pedeLista) {
       corpo="📋 **Itens encontrados nas fontes:**\n"+
-        sel.slice(0,14).map(x=>"• "+x.s+cite(x)).join("\n");
+        sel.slice(0,14).map(x=>"• "+textoDaResposta(x)+cite(x)).join("\n");
     } else if(formato==="comparison"||ehComparacao) {
       corpo="📊 **Pontos de comparação encontrados nas fontes:**\n"+
-        sel.slice(0,12).map(x=>"• "+x.s+cite(x)).join("\n")+
+        sel.slice(0,12).map(x=>"• "+textoDaResposta(x)+cite(x)).join("\n")+
         "\n\n_Esta lista reúne evidências localizadas; não infiro preços, características ou vantagens que não estejam descritos nas fontes._";
     } else {
       corpo = "📌 **" + (opcoesExtra.tituloResumo || "Resumo direto") + ":**\n" +
-        primeira.s+cite(primeira)+(segunda?" "+segunda.s+cite(segunda):"");
+        textoDaResposta(primeira)+cite(primeira)+(segunda?" "+textoDaResposta(segunda)+cite(segunda):"");
       if (resto.length) {
-        corpo += "\n\n**Detalhes e pontos principais:**\n" + resto.map(x => "• " + x.s+cite(x)).join("\n");
+        corpo += "\n\n**Detalhes e pontos principais:**\n" + resto.map(x => "• " + textoDaResposta(x)+cite(x)).join("\n");
       }
     }
   }
