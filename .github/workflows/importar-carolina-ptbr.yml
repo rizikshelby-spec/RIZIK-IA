@@ -6,6 +6,12 @@ on:
       - "scripts/importar_carolina_ptbr.py"
       - "requirements-corpus.txt"
       - ".github/workflows/importar-carolina-ptbr.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/importar_carolina_ptbr.py"
+      - "scripts/testar_importador_carolina_ptbr.py"
+      - ".github/workflows/importar-carolina-ptbr.yml"
   workflow_dispatch:
     inputs:
       max_documents:
@@ -50,8 +56,8 @@ jobs:
 
       - name: Importar textos PT-BR com licença de origem explicitamente permitida
         env:
-          MAX_DOCUMENTS: ${{ github.event_name == 'workflow_dispatch' && inputs.max_documents || '50000' }}
-          MAX_FILES: ${{ github.event_name == 'workflow_dispatch' && inputs.max_files || '0' }}
+          MAX_DOCUMENTS: ${{ github.event_name == 'workflow_dispatch' && inputs.max_documents || (github.event_name == 'pull_request' && '1000' || '50000') }}
+          MAX_FILES: ${{ github.event_name == 'workflow_dispatch' && inputs.max_files || (github.event_name == 'pull_request' && '1' || '0') }}
         run: |
           python scripts/importar_carolina_ptbr.py \
             --max-documents "$MAX_DOCUMENTS" \
