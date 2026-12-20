@@ -94,39 +94,73 @@ def _first_text(element: ET.Element, path: str) -> str:
     return " ".join("".join(node.itertext()).split())
 
 
-def _find_source_bibl(element: ET.Element) -> ET.Element | None:
-    for node in element.iter():
-        if local_name(node.tag) == "biblfull":
-            return node
-    return None
+def _source_bibl_elements(element: ET.Element) -> list[ET.Element]:
+    """Retorna todos os biblFull do cabeçalho, sem presumir que o primeiro é completo."""
+    return [
+        node for node in element.iter()
+        if local_name(node.tag) == "biblfull"
+    ]
+
+
+def inspect_license_metadata(element: ET.Element) -> dict[str, Any]:
+    """Diagnóstico sanitizado: só conta e lista rótulos/URLs de licença, nunca o corpo."""
+    bibliographies = _source_bibl_elements(element)
+    inside_nodes = [
+        node for bibl in bibliographies for node in bibl.iter()
+        if local_name(node.tag) == "licence"
+    ]
+    inside_ids = {
+        id(descendant)
+        for bibl in bibliographies
+        for descendant in bibl.iter()
+    }
+    outside_nodes = [
+        node for node in element.iter()
+        if local_name(node.tag) == "licence" and id(node) not in inside_ids
+    ]
+
+    def safe_license(node: ET.Element) -> dict[str, str]:
+        return {
+            "target": str(node.attrib.get("target", "")).strip()[:300],
+            "label": " ".join("".join(node.itertext()).split())[:160],
+        }
+
+    return {
+        "bibl_full_count": len(bibliographies),
+        "bibl_full_with_license_count": sum(
+            1 for bibl in bibliographies
+            if any(local_name(node.tag) == "licence" for node in bibl.iter())
+        ),
+        "license_nodes_in_bibl_full": [safe_license(node) for node in inside_nodes[:10]],
+        "license_nodes_outside_bibl_full": [safe_license(node) for node in outside_nodes[:10]],
+    }
 
 
 def extract_document(element: ET.Element) -> dict[str, Any]:
     """Extrai somente licença/autoria/origem do texto-fonte, não do cabeçalho Carolina."""
-    ns = "{http://www.tei-c.org/ns/1.0}"
-    bibl = _find_source_bibl(element)
-    if bibl is None:
-        return {"eligible": False, "reason": "missing_biblFull"}
+    bibliographies = _source_bibl_elements(element)
+    diagnostic = inspect_license_metadata(element)
+    if not bibliographies:
+        return {"eligible": False, "reason": "missing_biblFull", "license_diagnostic": diagnostic}
 
-    # Varre o cabeçalho TEI inteiro do documento, incluindo biblFull e
-    # notas locais; não usa o cabeçalho geral do corpus como origem do texto.
+    # Varre o cabeçalho TEI inteiro do documento, incluindo biblFull e notas locais.
+    # A licença geral Carolina, fora de biblFull, nunca é tratada como licença da obra.
     header_nodes = [
         node for node in element.iter()
         if local_name(node.tag) == "teiheader"
     ]
     metadata_text = " ".join(
-        " ".join("".join(node.itertext()) for node in header.iter())
-        for header in header_nodes
+        "".join(header.itertext()) for header in header_nodes
     )
     if SYNTHETIC_METADATA_RE.search(metadata_text):
-        return {"eligible": False, "reason": "synthetic_origin_metadata"}
+        return {"eligible": False, "reason": "synthetic_origin_metadata", "license_diagnostic": diagnostic}
 
     licence_nodes = [
-        node for node in bibl.iter()
+        node for bibl in bibliographies for node in bibl.iter()
         if local_name(node.tag) == "licence"
     ]
     if not licence_nodes:
-        return {"eligible": False, "reason": "missing_source_license"}
+        return {"eligible": False, "reason": "missing_source_license", "license_diagnostic": diagnostic}
 
     license_pairs = []
     for node in licence_nodes:
@@ -135,9 +169,18 @@ def extract_document(element: ET.Element) -> dict[str, Any]:
         license_pairs.append((target, label))
     distinct_pairs = list(dict.fromkeys(license_pairs))
     if len(distinct_pairs) != 1:
-        return {"eligible": False, "reason": "ambiguous_multiple_source_licenses"}
+        return {"eligible": False, "reason": "ambiguous_multiple_source_licenses", "license_diagnostic": diagnostic}
 
     license_url, license_label = distinct_pairs[0]
+    bibl = next(
+        b for b in bibliographies
+        if any(
+            str(node.attrib.get("target", "")).strip() == license_url
+            and " ".join("".join(node.itertext()).split()) == license_label
+            for node in b.iter()
+            if local_name(node.tag) == "licence"
+        )
+    )
     license_code, normalized_url, license_status = normalize_license(
         license_url, license_label
     )
@@ -336,6 +379,7 @@ def import_carolina(
     license_counts: Counter = Counter()
     seen_text_hashes: set[str] = set()
     file_reports = []
+    license_metadata_diagnostics: list[dict[str, Any]] = []
     processed_rows = 0
     accepted_rows = 0
     stopped_by_limit = False
@@ -385,6 +429,15 @@ def import_carolina(
             item = extract_document(element)
             if not item["eligible"]:
                 rejection_counts[item["reason"]] += 1
+                if (
+                    item["reason"] in {"missing_source_license", "ambiguous_multiple_source_licenses"}
+                    and len(license_metadata_diagnostics) < 50
+                ):
+                    license_metadata_diagnostics.append({
+                        "shard": relative_path,
+                        "reason": item["reason"],
+                        **item.get("license_diagnostic", {}),
+                    })
                 continue
 
             text = item.pop("text")
@@ -531,6 +584,7 @@ def import_carolina(
         "rows_processed": processed_rows,
         "documents_accepted": accepted_rows,
         "documents_rejected_by_reason": dict(sorted(rejection_counts.items())),
+        "license_metadata_diagnostics_sample": license_metadata_diagnostics,
         "accepted_documents_by_license": dict(sorted(license_counts.items())),
         "max_documents": max_documents,
         "stopped_by_limit": stopped_by_limit,
