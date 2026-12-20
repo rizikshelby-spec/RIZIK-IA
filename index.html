@@ -462,7 +462,7 @@ const [
   loadMod("raciocinio_ia.js", "./raciocinio_ia.js?v=80"),
   loadMod("evolucao_adm.js", "./evolucao_adm.js?v=79", true),
   loadMod("buscador_midia_github.js", "./buscador_midia_github.js?v=80", true),
-  loadMod("agente_cognitivo.js", "./agente_cognitivo.js?v=7", false),
+  loadMod("agente_cognitivo.js", "./agente_cognitivo.js?v=8", false),
   loadMod("bach_cognition.js", "./bach_cognition.js?v=31", false),
   loadMod("memoria_contextual.js", "./memoria_contextual.js?v=6", false),
   loadMod("bach_percepcao.js", "./bach_percepcao.js?v=3", true),
@@ -1931,7 +1931,7 @@ async function pesquisaProfunda(q, fundo = true, salvarArquivo = false, optsExtr
   if (temas.length > 1) {
     for (const tema of temas) {
       if (cancelado) return;
-      const planoFilho = { ...planoCognitivo, query: tema, facets: [], searchQueries: [tema], searchTerms: [], fields: [], complex: false };
+      const planoFilho = AgenteCognitivo.prepareChildResearchPlan(planoCognitivo, tema);
       await pesquisaProfunda(tema, fundo, salvarArquivo, {
         ...optsExtra, _themeSplitDepth: profundidadeDivisao + 1, researchPlan: planoFilho
       });
