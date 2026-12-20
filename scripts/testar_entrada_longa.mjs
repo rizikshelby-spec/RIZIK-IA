@@ -1,0 +1,49 @@
+import { strict as assert } from "node:assert";
+import { classifyLongInput } from "../bach_cognition.js";
+
+const neutral = "Este trecho registra informações gerais, descreve o contexto e apresenta detalhes observados durante a leitura. ";
+const makeLong = value => value.length > 600 ? value : value + neutral.repeat(12);
+const cases = [
+  {
+    name: "pergunta longa com várias partes",
+    text: makeLong("Estou tentando entender o comportamento da BACH. Preciso que você examine o fluxo, identifique onde a intenção se perde, explique por que a mensagem pode ser arquivada e proponha uma correção sem alterar os pesos. ")
+  },
+  {
+    name: "pedido de pesquisa e comparação",
+    text: makeLong("Pesquise na internet abordagens para compreensão de instruções longas, compare as estratégias, separe evidências de hipóteses e apresente os limites de cada uma. ")
+  },
+  {
+    name: "pedido colocado depois do contexto",
+    text: makeLong(neutral.repeat(7) + "Agora, com base nesse material, explique as causas do problema e organize uma sequência de correções verificáveis.")
+  },
+  {
+    name: "pergunta no final de uma mensagem longa",
+    text: makeLong(neutral.repeat(7) + "O que faz a intenção desaparecer durante o roteamento e como podemos impedir isso?")
+  }
+];
+for (const item of cases) {
+  const result = classifyLongInput(item.text);
+  assert.equal(result.route, "request", item.name + " deve continuar no fluxo de pedido, não no arquivo");
+  assert.equal(result.archive, false, item.name + " não deve ser arquivado automaticamente");
+}
+
+const article = neutral.repeat(14);
+assert.equal(classifyLongInput(article).route, "archive",
+  "texto longo sem solicitação deve continuar sendo tratado como conteúdo para leitura");
+
+const summary = "Resuma esse texto\n" + neutral.repeat(8);
+assert.equal(classifyLongInput(summary).route, "summary",
+  "pedido explícito de resumo deve preservar a rota antiga de resumo");
+
+assert.equal(classifyLongInput("=== CONVERSA ===\n" + neutral.repeat(12), {
+  isPastedConversation: true
+}).route, "chat-log", "registro de conversa colado deve continuar sendo arquivado");
+
+assert.equal(classifyLongInput("const total = 1 + 2;\n".repeat(80), {
+  isCode: true
+}).route, "code", "código deve continuar na rota de conteúdo/código");
+
+assert.equal(classifyLongInput("Me explica isso?").route, "short",
+  "mensagens curtas não devem ser desviadas pelo classificador de texto longo");
+
+console.log("Entrada longa: intenção explícita preservada; textos, logs e código continuam separados.");
