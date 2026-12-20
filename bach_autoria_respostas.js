@@ -52,9 +52,9 @@ function rewrite(sentence,context={}){
  // Mantêm a distinção entre suspeita de Bentinho e fato comprovado.
  match=s.match(/^Capitu, conhecida por seus ["“]olhos de ressaca["”] e Bentinho com sua insegurança em relação à ninfa.*?$/i);
  if(match)return "A descrição associa Capitu aos “olhos de ressaca” e apresenta Bentinho como inseguro em relação a ela.";
- match=s.match(/^Essa obra é um marco do realismo no Brasil e levanta a polêmica da traição de Capitu com o melhor amigo de Bentinho: Escobar\\.?$/i);
+ match=s.match(/^Essa obra é um marco do realismo no Brasil e levanta a polêmica da traição de Capitu com o melhor amigo de Bentinho: Escobar\.?$/i);
  if(match)return "A obra se destaca no Realismo brasileiro e coloca em debate a suspeita de que Capitu teria traído Bentinho com Escobar.";
- match=s.match(/^Por fim, Capitu e Bentinho se separam, mas ele nunca deixou de acreditar que sua amada o traiu com seu melhor amigo\\.?$/i);
+ match=s.match(/^Por fim, Capitu e Bentinho se separam, mas ele nunca deixou de acreditar que sua amada o traiu com seu melhor amigo\.?$/i);
  if(match)return "No desfecho, Capitu e Bentinho se separam, enquanto Bentinho continua convencido de que ela o traiu com o melhor amigo dele.";
  // Reformula construções narrativas e de discurso indireto sem depender
  // de frases previamente cadastradas ou de um personagem específico.
