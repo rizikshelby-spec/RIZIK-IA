@@ -45,6 +45,7 @@ jobs:
           node scripts/testar_raciocinio_deterministico.mjs
           node scripts/testar_agente_cognitivo.mjs
           node scripts/testar_sabedoria_universal.mjs
+          node scripts/testar_modulos_complementares.mjs
           node scripts/testar_bach_cognition.mjs
           node scripts/testar_percepcao_bridge.mjs
           node scripts/testar_memoria_contextual.mjs
