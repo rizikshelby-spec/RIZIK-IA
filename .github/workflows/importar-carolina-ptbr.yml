@@ -1,0 +1,87 @@
+name: Importar Corpus Carolina PT-BR por licença de documento
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/importar_carolina_ptbr.py"
+      - "requirements-corpus.txt"
+      - ".github/workflows/importar-carolina-ptbr.yml"
+  workflow_dispatch:
+    inputs:
+      max_documents:
+        description: "Máximo de documentos aprovados pelos filtros; 0 processa todos"
+        required: true
+        default: "50000"
+        type: string
+      max_files:
+        description: "Máximo de shards XML para smoke test; 0 usa todos"
+        required: true
+        default: "0"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  importar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-corpus.txt
+
+      - name: Instalar cliente do Hugging Face
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-corpus.txt
+
+      - name: Validar sintaxe e testes do filtro de licença
+        run: |
+          python -m py_compile scripts/importar_carolina_ptbr.py
+          python -m unittest scripts.testar_importador_carolina_ptbr -v
+          python -m unittest scripts.testar_validar_corpus.Tests.test_cc_by_sa_30_requires_exact_license_url -v
+
+      - name: Importar textos PT-BR com licença de origem explicitamente permitida
+        env:
+          MAX_DOCUMENTS: ${{ github.event_name == 'workflow_dispatch' && inputs.max_documents || '50000' }}
+          MAX_FILES: ${{ github.event_name == 'workflow_dispatch' && inputs.max_files || '0' }}
+        run: |
+          python scripts/importar_carolina_ptbr.py \
+            --max-documents "$MAX_DOCUMENTS" \
+            --max-files "$MAX_FILES"
+
+      - name: Mostrar relatório agregado
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("corpus_candidatos/carolina_ptbr/relatorio_importacao.json").read_text(encoding="utf-8"))
+          print(json.dumps({
+              "dataset": report["dataset"],
+              "resolved_commit": report["resolved_commit"],
+              "taxonomy": report["taxonomy"],
+              "files_processed": report["files_processed"],
+              "rows_processed": report["rows_processed"],
+              "documents_accepted": report["documents_accepted"],
+              "documents_rejected_by_reason": report["documents_rejected_by_reason"],
+              "accepted_documents_by_license": report["accepted_documents_by_license"],
+              "training_permission": report["training_permission"],
+              "training_started": report["training_started"],
+              "stopped_by_limit": report["stopped_by_limit"]
+          }, ensure_ascii=False, indent=2))
+          PY
+
+      - name: Guardar candidato em quarentena para revisão humana
+        uses: actions/upload-artifact@v4
+        with:
+          name: bach-carolina-ptbr-candidate
+          path: corpus_candidatos/carolina_ptbr/
+          if-no-files-found: error
+          retention-days: 14
