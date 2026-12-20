@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import gzip
+import hashlib
 import json
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -17,6 +18,7 @@ from typing import Any
 DATASET_ID = "OpenAssistant/oasst1"
 DATASET_REVISION = "fdf72ae0827c1cda404aff25b6603abec9e3399b"
 DATASET_FILE = "2023-04-12_oasst_ready.messages.jsonl.gz"
+DATASET_SHA256 = "286a6e9a5a413b3272ae9c0b5a20d327983dea1c24342ae28cb244a6da65185c"
 SOURCE_ID = "OPENASSISTANT-OASST1-PTBR"
 LANGUAGE = "pt-BR"
 LICENSE = "Apache-2.0"
@@ -33,7 +35,8 @@ RISK_LABELS = {
 def _label_values(labels: Any) -> dict[str, float]:
     """Aceita a estrutura Arrow de labels do OASST1 e a forma em lista."""
     result: dict[str, float] = {}
-    if isinstance(labels, dict):
+    if isinstance(labels, dict) and isinstance(labels.get("name"), list):
+        # Forma Arrow/Pandas: vetores paralelos name/value/count.
         names = labels.get("name", []) or []
         values = labels.get("value", []) or []
         counts = labels.get("count", []) or []
@@ -46,6 +49,16 @@ def _label_values(labels: Any) -> dict[str, float]:
                     result[str(name).casefold()] = float(values[index])
                 except (TypeError, ValueError):
                     continue
+    elif isinstance(labels, dict):
+        # Forma JSONL nativa: {"spam":{"value":0.0,"count":3}, ...}.
+        for name, entry in labels.items():
+            if not isinstance(entry, dict):
+                continue
+            try:
+                if int(entry.get("count", 0) or 0) > 0:
+                    result[str(name).casefold()] = float(entry.get("value", 0))
+            except (TypeError, ValueError):
+                continue
     elif isinstance(labels, list):
         for item in labels:
             if not isinstance(item, dict):
@@ -117,6 +130,17 @@ def load_oasst_ready_messages() -> list[dict[str, Any]]:
         repo_type="dataset",
         revision=DATASET_REVISION,
     )
+    digest = hashlib.sha256()
+    with open(local_path, "rb") as binary:
+        for chunk in iter(lambda: binary.read(1024 * 1024), b""):
+            digest.update(chunk)
+    actual_sha256 = digest.hexdigest()
+    if actual_sha256 != DATASET_SHA256:
+        raise ValueError(
+            "SHA-256 da exportação OASST1 divergente: "
+            f"esperado={DATASET_SHA256}, recebido={actual_sha256}"
+        )
+
     rows = []
     with gzip.open(local_path, "rt", encoding="utf-8") as handle:
         for number, line in enumerate(handle, 1):
@@ -297,6 +321,7 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
         "license_reported_by_dataset": LICENSE,
         "rows_read": len(rows),
         "dataset_file": DATASET_FILE,
+        "dataset_file_sha256": DATASET_SHA256,
         "eligible_conversation_paths": len(conversations),
         "eligible_messages": len({
             message_id
