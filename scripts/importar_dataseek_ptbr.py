@@ -272,6 +272,30 @@ def import_dataseek(
             files_metadata=True,
         )
         resolved_commit = str(info.sha)
+        source_files = []
+        for sibling in info.siblings or []:
+            filename = str(getattr(sibling, "rfilename", ""))
+            if not filename.endswith(".parquet"):
+                continue
+            lfs = getattr(sibling, "lfs", None)
+            if isinstance(lfs, dict):
+                source_sha = str(lfs.get("sha256", "")).lower()
+                source_size = lfs.get("size")
+            elif lfs is not None:
+                source_sha = str(getattr(lfs, "sha256", "")).lower()
+                source_size = getattr(lfs, "size", None)
+            else:
+                source_sha = ""
+                source_size = None
+            source_files.append({
+                "filename": filename,
+                "sha256": source_sha,
+                "size": source_size,
+            })
+        if not source_files:
+            raise ValueError(
+                f"Nenhum arquivo Parquet foi encontrado no commit fixado de {config['repo_id']}."
+            )
         dataset = load_dataset(
             config["repo_id"],
             split="train",
@@ -327,6 +351,7 @@ def import_dataseek(
         dataset_reports[dataset_key] = {
             "repo_id": config["repo_id"],
             "resolved_commit": resolved_commit,
+            "source_files": source_files,
             "rows_read": rows_read,
             "documents_accepted": accepted,
             "documents_rejected_by_reason": dict(sorted(rejected.items())),
