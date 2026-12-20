@@ -46,40 +46,40 @@ try{
  const localKnowledge = await page.evaluate(async()=>{
   const [{BACHCognition},{BACHKnowledge},{LLM},statusResponse]=await Promise.all([
    import(new URL("./bach_cognition.js?v=26",location.href).href),
-   import(new URL("./rag.js?v=semantic-diagnostic-1",location.href).href),
+   import(new URL("./rag.js?v=11",location.href).href),
    import(new URL("./llm.js?v=88",location.href).href),
    fetch("./artifacts/bach-chat/status.json",{cache:"no-store"})
   ]);
   if(!statusResponse.ok)throw new Error("Não foi possível verificar o estado do modelo conversacional.");
   const modelStatus=await statusResponse.json();
-  const {BACHKnowledge}=await import(new URL("./rag.js?v=3",location.href).href);
-  const rawHits=await BACHKnowledge.search("Bentinho e Capitu",{limit:4});
+  // Usa a mesma instância de RAG que BACHCognition importou; a busca bruta
+  // aquece o índice uma vez e registra as passagens reais antes da composição.
+  const rawHits=await BACHKnowledge.search("Bentinho e Capitu",{limit:5});
   const rawEvidence=(rawHits||[]).map(hit=>({
    id:hit.source?.id||"",
    title:hit.source?.title||"",
    path:hit.source?.path||"",
+   score:hit.score,
+   exactMatchCount:hit.exactMatchCount,
+   neuralScore:hit.neuralScore,
+   retrievalMode:hit.retrievalMode||"",
    text:String(hit.text||"").slice(0,720)
   }));
   const coldStart=performance.now();
-  const result=await BACHCognition.retrieve("Bentinho e Capitu",{limit:2});
+  const result=await BACHCognition.retrieve("Bentinho e Capitu",{limit:4});
   const coldRetrievalMs=Math.round(performance.now()-coldStart);
   const warmStart=performance.now();
-  const warmResult=await BACHCognition.retrieve("Bentinho e Capitu",{limit:2});
+  const warmResult=await BACHCognition.retrieve("Bentinho e Capitu",{limit:4});
   const warmRetrievalMs=Math.round(performance.now()-warmStart);
-  const rawHits=await BACHKnowledge.search("Bentinho e Capitu",{limit:5});
   return{
-   rawHits:rawHits.map(hit=>({
-    score:hit.score,exactMatchRatio:hit.exactMatchRatio,sourceMatchCoverage:hit.sourceMatchCoverage,
-    exactMatchCount:hit.exactMatchCount,neuralScore:hit.neuralScore,retrievalMode:hit.retrievalMode,
-    source:hit.source,text:String(hit.text||"").slice(0,360)
-   })),
+   rawEvidence,
    coldRetrievalMs,warmRetrievalMs,warmHits:warmResult?.hits||0,
    published:modelStatus.published===true,
    retrievalOnly:result?.retrievalOnly===true,
    hits:result?.hits||0,
    origin:result?.origin||"",
+   answer:result?.text||"",
    sources:result?.sources||[],
-   rawEvidence,
    hasExpectedSource:(result?.sources||[]).some(source=>source.id==="PG-55752"&&/Dom Casmurro/i.test(source.title)),
    hasTraceablePassage:(result?.sources||[]).every(source=>
     source.id==="PG-55752"&&source.path&&
