@@ -5,10 +5,12 @@ import argparse, hashlib, json, re
 from pathlib import Path
 
 # Conteúdo gerado por qualquer modelo de IA não é fonte elegível para treino.
-ALLOWED_LICENSES={"CC0-1.0","CC-BY-4.0","CC-BY-SA-4.0","Apache-2.0","Public-Domain-Verified","Original-Author","Custom-Authorized"}
+ALLOWED_LICENSES={"CC0-1.0","CC-BY-3.0","CC-BY-4.0","CC-BY-SA-3.0","CC-BY-SA-4.0","Apache-2.0","Public-Domain-Verified","Original-Author","Custom-Authorized"}
 LICENSE_URLS={
     "CC0-1.0":"https://creativecommons.org/publicdomain/zero/1.0/",
+    "CC-BY-3.0":"https://creativecommons.org/licenses/by/3.0/",
     "CC-BY-4.0":"https://creativecommons.org/licenses/by/4.0/",
+    "CC-BY-SA-3.0":"https://creativecommons.org/licenses/by-sa/3.0/",
     "CC-BY-SA-4.0":"https://creativecommons.org/licenses/by-sa/4.0/",
     "Apache-2.0":"https://www.apache.org/licenses/LICENSE-2.0",
 }
