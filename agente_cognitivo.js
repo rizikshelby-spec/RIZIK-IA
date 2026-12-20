@@ -224,11 +224,24 @@ function buildExecutionPlan({intentInfo,shouldResearch,asksCode,asksFiles,asksMe
  };
 }
 
+function prepareChildResearchPlan(planResult={},topic=""){
+ const query=String(topic||planResult?.query||"").trim();
+ return{
+  ...planResult,
+  query,
+  facets:[],
+  searchQueries:query?[query]:[],
+  searchTerms:[],
+  fields:[],
+  complex:false
+ };
+}
 function plan(question,context={}){
  const raw=String(question||"").trim();
  const intentInfo=classifyIntent(raw);
  const reference=resolveReference(raw,context.history);
  const rawNorm=norm(raw);
+ const opinionNorm=rawNorm.replace(/\be bim$/,"e bom");
  const researchStarter=rawNorm==="quero pesquisar uma ideia ajude me a encontrar informacoes confiaveis e explicar o que encontrar";
  const contextualText=reference.resolved?(reference.topic+" "+raw):raw;
  const parsed=extractResearchTopic(raw,reference.resolved?reference.topic:"");
@@ -251,8 +264,8 @@ function plan(question,context={}){
  const hasNamedEntity=Boolean(parsed.entity)||/\b(?:sobre|de|do|da|em|no|na|para|foi|fica)\s+[A-ZÁÀÂÃÉÊÍÓÚÂÊÔÃÕÇ][\p{L}'-]+/u.test(raw);
  const entityLookup=hasNamedEntity&&/\b(quem|onde|quando|historia|origem|fundador|fundada|localizacao|localizado|municipio|cidade|empresa|marca|modelo|biografia|capital|idioma|moeda|area|populacao|habitantes|presidente|governador|prefeito|distancia|altura|criador|inventor|sobre|fale|conta|conte|resumo|resuma|carreira|obra|obras)\b/.test(qn);
  const comparisonLookup=compare&&(hasNamedEntity||/\b(iphone|samsung|honda|yamaha|modelo|veiculo|preco|especificacao|lei|plano|servico)\b/.test(qn));
- const mediaOpinion=/\b(filme|filmes|serie|series|seriado|anime|animes)\b/.test(rawNorm)
-  &&/\b(e bom|e boa|vale a pena|vale assistir|recomenda|recomendacao|critica|nota)\b/.test(rawNorm);
+ const mediaOpinion=/\b(filme|filmes|serie|series|seriado|anime|animes)\b/.test(opinionNorm)
+  &&/\b(e bom|e boa|vale a pena|vale assistir|recomenda|recomendacao|critica|nota)\b/.test(opinionNorm);
  const locationLookup=hasNamedEntity&&/\b(onde fica|localizacao|endereco|bairro|municipio|cidade|regiao|distancia)\b/.test(qn);
  const followupFact=reference.resolved&&/\b(normal|verdade|verdadeiro|seguro|perigoso|serve|funciona|pode|custa|preco|vale|quanto|qual|quais|onde|quando|porque|por que|resultado|causa|efeito)\b/.test(qn);
  const facets=researchStarter?[]:splitQuestion(raw);
@@ -404,4 +417,4 @@ function stats(){
   return{runs:rows.length,last:rows.at(-1)||null};
  }catch{return{runs:0,last:null};}
 }
-export const AgenteCognitivo={plan,classifyIntent,shouldSkipAutomaticRetrieval,resolveReference,splitQuestion,extractResearchTopic,assess,trace,stats};
+export const AgenteCognitivo={plan,prepareChildResearchPlan,classifyIntent,shouldSkipAutomaticRetrieval,resolveReference,splitQuestion,extractResearchTopic,assess,trace,stats};
