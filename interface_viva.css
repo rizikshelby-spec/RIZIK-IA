@@ -119,7 +119,9 @@ button:focus-visible,a:focus-visible,textarea:focus-visible{outline:2px solid #7
 .bach-sources-toggle:active{background:rgba(112,225,210,.12)}
 .bach-sources-stack{display:flex;align-items:center;padding-left:5px}
 .bach-source-dot{position:relative;display:grid;place-items:center;overflow:hidden;width:29px;height:29px;margin-left:-6px;border-radius:50%;border:2px solid #101a25;background:linear-gradient(145deg,#294451,#51466e);color:#effffc;font-size:10px;font-weight:800;text-transform:uppercase;box-shadow:0 2px 7px rgba(0,0,0,.28)}
-.bach-source-dot img{width:100%;height:100%;max-width:none;max-height:none;object-fit:cover;border-radius:50%;display:block}
+.bach-source-dot img{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:cover;border-radius:50%;display:block;z-index:0}
+.bach-source-fallback{position:absolute;inset:0;display:grid;place-items:center;z-index:1}
+.bach-source-fallback[hidden]{display:none}
 .bach-sources-count{white-space:nowrap}
 .bach-sources-chevron{font-size:12px;color:#8ed9ce;transition:transform .18s ease}
 .bach-sources.aberto .bach-sources-chevron{transform:rotate(180deg)}
