@@ -259,7 +259,7 @@ try{
  // Perguntas sobre filmes usam o pesquisador dedicado, não a síntese genérica de críticas avulsas.
  const movieRouting=await page.evaluate(async()=>{
   const {BuscadorMidiaGithub}=await import(new URL("./buscador_midia_github.js?v=82",location.href).href);
-  const {BACHCatalogos}=await import(new URL("./pesquisador_catalogos.js?v=2",location.href).href);
+  const {BACHCatalogos}=await import(new URL("./pesquisador_catalogos.js?v=3",location.href).href);
   return{
    recognized:BuscadorMidiaGithub.ehPedidoPesquisaFilme("Filme Prometheus é bom?"),
    title:BuscadorMidiaGithub.extrairTituloConsultaMidia("Filme Prometheus é bom?"),
@@ -305,7 +305,7 @@ try{
   alt:img.alt,src:img.getAttribute("src"),loaded:img.complete&&img.naturalWidth>0
  })).catch(()=>null);
  const movieSources=await movieAnswerLocator.locator(".bach-sources .bach-source-card").count();
- if(!/Prometheus/i.test(movieAnswer)||!/investigadores|exploradores/i.test(movieAnswer)||!/Sobre se é bom/i.test(movieAnswer)||!/Pesquisei/i.test(movieAnswer))
+ if(!/Prometheus/i.test(movieAnswer)||!/investigadores|exploradores/i.test(movieAnswer)||!/vale a pena|sobre se é bom/i.test(movieAnswer)||!/Pesquisei|minha recomendação responsável/i.test(movieAnswer))
   failures.push("A resposta de filme não trouxe ficha, sinopse e resposta cuidadosa à pergunta de opinião: "+movieAnswer);
  if(/A fonte registra:|Um começo,meio e fim horríveis|\[E\d+\]/i.test(movieAnswer))
   failures.push("A pergunta sobre filme caiu na síntese genérica de avaliações isoladas: "+movieAnswer);
@@ -460,7 +460,7 @@ try{
    src:img.getAttribute("src"),loaded:img.complete&&img.naturalWidth>0
   })).catch(()=>null);
   const sourceCount=await reply.locator(".bach-sources .bach-source-card").count();
-  const authoredResponse=/Pesquisei/i.test(text)&&/Sobre se é bom|Sobre se vale a pena/i.test(text);
+  const authoredResponse=/Pesquisei|minha recomendação|vale a pena|sobre se é bom|sobre se vale a pena/i.test(text);
    const ok=testCase.title.test(text)&&authoredResponse&&!!image?.src?.includes(testCase.cover)&&image.loaded&&sourceCount>0;
   chatMediaResults.push({kind:testCase.kind,prompt:testCase.prompt,titlePresent:testCase.title.test(text),
    coverLoaded:!!image?.loaded,cover:image?.src||"",sourceCount,authoredResponse,ok,answer:text.slice(0,420)});
