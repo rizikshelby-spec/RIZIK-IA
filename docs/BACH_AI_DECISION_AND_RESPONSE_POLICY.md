@@ -1,6 +1,6 @@
 # Política de decisão e qualidade de respostas — BACH AI
 
-Status: proposta de engenharia para integração gradual. Este documento não declara que os comportamentos já estão ativos no runtime.
+Status: implementação experimental nesta branch, integrada ao orquestrador `bach_cognition.js`. Ainda não está em `main` nem publicada no site; a ativação pública depende da revisão, dos checks e da integração.
 
 ## Objetivo
 
@@ -82,19 +82,17 @@ O arquivo `unverified-test-1(knowledge-base).txt` contém pares de pergunta/resp
 
 Não promover conteúdo desatualizado ou não verificado para respostas de alta confiança.
 
-## Critérios de validação antes de ativar no runtime
+## Integração e validação
 
-1. Testes de classificação de intenção em português brasileiro, incluindo abreviações, erros de digitação e pedidos de continuação.
-2. Testes para garantir que pedidos simples não gerem etapas desnecessárias.
-3. Testes de pesquisa para impedir afirmações atuais sem fonte e citações inventadas.
-4. Testes de programação que verifiquem diff mínimo, preservação de arquivos e execução de testes.
-5. Testes de ambiguidade, fallback e continuidade de contexto.
-6. Avaliação independente de qualidade, naturalidade, precisão, coerência e latência.
-7. Comparação antes/depois sem alterar pesos nem declarar melhora sem métricas.
+A política foi conectada ao `buildPrompt()` usado pelo `respond()` em `bach_cognition.js`, tanto para mensagens curtas quanto longas, sem alterar os marcadores de geração. O seletor `classifyRequestStrategy()` diferencia conversa direta, pesquisa, programação, cálculo, mídia, criação, ação e análise; `buildDecisionPolicyBlock()` injeta apenas as orientações pertinentes à estratégia escolhida.
+
+O teste `scripts/testar_politica_decisao.mjs` cobre classificação, proporcionalidade da resposta, exigência de evidências, proteção contra alegações falsas de execução e preservação da entrada longa. O workflow `validar-bach.yml` executa esse teste junto à suíte existente.
+
+Antes de integrar em `main` e publicar, ainda é necessário: (1) passar os checks da PR; (2) revisar a interação com os PRs de RAG e roteamento; (3) fazer avaliação independente de qualidade, naturalidade, precisão, coerência e latência; e (4) comparar antes/depois sem alterar pesos nem declarar melhora sem métricas.
 
 ## Relação com a arquitetura existente
 
-A BACH já possui módulos de memória/contexto e recuperação híbrida. Esta política deve ser integrada ao fluxo existente de intenção → recuperação/pesquisa → geração → validação, sem criar um segundo cérebro, duplicar memória ou substituir os componentes atuais. A integração deve ser incremental e manter fallback quando qualquer etapa falhar.
+A BACH já possui módulos de memória/contexto, recuperação híbrida e síntese auditável. A política está integrada ao prompt do orquestrador existente, dentro do fluxo intenção → recuperação/pesquisa → geração → validação; não cria um segundo cérebro, não duplica memória/RAG, não muda pesos e mantém os gates e fallbacks atuais.
 
 ## Referências internas
 
