@@ -79,34 +79,55 @@ class ConversationalTrainingTests(unittest.TestCase):
     def test_loss_mask_only_covers_assistant(self):
         text="".join(x["user"]+x["assistant"] for x in self.rows)
         tok=CharTokenizer(list(text))
-        x,y,mask=encode_conversation(self.rows[0],tok,128)
-        self.assertEqual(len(x),128); self.assertEqual(len(y),128); self.assertEqual(len(mask),128)
-        self.assertGreater(sum(mask),0)
-        self.assertLess(sum(mask),len(mask))
+        windows=encode_conversation(self.rows[0],tok,128)
+        self.assertTrue(windows)
+        self.assertTrue(all(len(x)==128 and len(y)==128 and len(mask)==128 for x,y,mask in windows))
+        self.assertGreater(sum(sum(mask) for _,_,mask in windows),0)
+        self.assertEqual(sum(sum(mask) for _,_,mask in windows),len(self.rows[0]["assistant"])+1)
+        x,y,mask=windows[0]
         prefix_len=len("Usuário:\n"+self.rows[0]["user"]+"\nBACH:\n")
         self.assertEqual(sum(mask[:prefix_len-1]),0,"a pergunta do usuário não pode receber loss")
-        self.assertEqual(sum(mask),len(self.rows[0]["assistant"])+1)
+
+    def test_every_assistant_turn_in_multiturn_dialogue_is_supervised(self):
+        row={
+            "messages":[
+                {"role":"user","content":"Como está o projeto?"},
+                {"role":"assistant","content":"Estamos corrigindo o treinamento."},
+                {"role":"user","content":"E o que estava errado?"},
+                {"role":"assistant","content":"O treinamento só aprendia da última resposta."}
+            ]
+        }
+        alphabet="".join(item["content"] for item in row["messages"])+"Usuário:BACH:\n"
+        tok=CharTokenizer(list(alphabet))
+        windows=encode_conversation(row,tok,32)
+        expected=len("Estamos corrigindo o treinamento.\n")+len("O treinamento só aprendia da última resposta.\n")
+        self.assertEqual(sum(sum(mask) for _,_,mask in windows),expected,
+                         "todas as respostas assistant devem receber loss, não apenas a última")
+        self.assertTrue(all(len(x)==32 and len(y)==32 and len(mask)==32 for x,y,mask in windows))
 
     def test_long_prompt_keeps_response_trainable(self):
         row={"user":"u"*500,"assistant":"resposta final"}
         tok=CharTokenizer(list(row["user"]+row["assistant"]+"Usuário:BACH"))
-        x,y,mask=encode_conversation(row,tok,64)
-        self.assertEqual(len(x),64)
-        self.assertGreater(sum(mask),0)
+        windows=encode_conversation(row,tok,64)
+        self.assertTrue(windows)
+        self.assertTrue(all(len(x)==64 and len(y)==64 and len(mask)==64 for x,y,mask in windows))
+        self.assertGreater(sum(sum(mask) for _,_,mask in windows),0)
 
     def test_response_is_prioritized_over_long_prompt(self):
         row={"user":"pergunta longa "*80,"assistant":"Resposta completa deve permanecer."}
         tok=CharTokenizer(list(row["user"]+row["assistant"]+"Usuário:BACH"))
-        x,y,mask=encode_conversation(row,tok,64)
-        self.assertEqual(len(x),64)
-        self.assertEqual(sum(mask),len(row["assistant"])+1)
+        windows=encode_conversation(row,tok,64)
+        self.assertTrue(windows)
+        self.assertTrue(all(len(x)==64 and len(y)==64 and len(mask)==64 for x,y,mask in windows))
+        self.assertEqual(sum(sum(mask) for _,_,mask in windows),len(row["assistant"])+1)
 
     def test_response_truncates_only_when_it_exceeds_context(self):
         row={"user":"pergunta curta","assistant":"R"*100}
         tok=CharTokenizer(list(row["user"]+row["assistant"]+"Usuário:BACH"))
-        x,y,mask=encode_conversation(row,tok,32)
-        self.assertEqual(len(x),32)
-        self.assertEqual(sum(mask),31)
+        windows=encode_conversation(row,tok,32)
+        self.assertTrue(windows)
+        self.assertTrue(all(len(x)==32 and len(y)==32 and len(mask)==32 for x,y,mask in windows))
+        self.assertEqual(sum(sum(mask) for _,_,mask in windows),len(row["assistant"])+1)
 
     def test_jsonl_validation(self):
         with tempfile.TemporaryDirectory() as td:
