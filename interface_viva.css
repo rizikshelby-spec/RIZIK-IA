@@ -162,3 +162,10 @@ button:focus-visible,a:focus-visible,textarea:focus-visible{outline:2px solid #7
 @media(min-width:650px){.bach-home-v2{margin-top:clamp(28px,10vh,90px)}.bach-home-v2-actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.bach-home-v2-action{min-height:112px;align-items:flex-start;flex-direction:column;gap:8px;padding:12px}.bach-home-v2-action-icon{width:31px;height:31px}.bach-home-v2-action-copy b{font-size:11px}.bach-home-v2-action-copy small{font-size:9px}.bach-home-v2-action-arrow{display:none}}
 @media(max-width:560px){.bach-home-v2{margin:clamp(12px,5vh,38px) auto 16px;padding-bottom:10px}.bach-home-v2-brand{margin-bottom:22px}.bach-home-v2-title{font-size:29px}.bach-home-v2-actions{margin-top:20px}}
 @media(prefers-reduced-motion:reduce){.bach-home-v2{animation:none}}
+
+
+/* Prévia visual do site dentro dos cartões de fonte expandidos. */
+.bach-source-card{display:flex;flex-direction:column;align-items:stretch;gap:0}
+.bach-source-cover{display:block;width:100%;aspect-ratio:16/9;max-height:180px;overflow:hidden;border-radius:10px 10px 0 0;background:rgba(255,255,255,.035)}
+.bach-source-cover img{display:block;width:100%;height:100%;max-width:none;max-height:none;object-fit:cover;border-radius:0}
+.bach-source-body{display:flex;align-items:center;gap:11px;min-width:0;width:100%;padding:9px 11px}
