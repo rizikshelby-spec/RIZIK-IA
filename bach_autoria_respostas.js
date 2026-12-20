@@ -113,12 +113,13 @@ function rewrite(sentence,context={}){
  if(match)return "A fonte aponta que o objetivo "+withDe(lowerArticle(match[1].trim()))+" é "+match[2].trim().replace(/[.]$/,"")+".";
  match=s.match(/^(.{3,100}?)\s+funciona com\s+(.+)$/i);
  if(match)return "Na prática, "+lowerArticle(match[1].trim())+" opera com "+match[2].trim().replace(/[.]$/,"")+".";
- match=s.match(/^(.{3,100}?)\s+mantém\s+(.{2,110}?)\s+separad[oa]s?\s+(?:do|da|de)\s+(.+)$/i);
+ match=s.match(/^(.{3,100}?)\s+mantém\s+(.{2,110}?)\s+separad[oa]s?\s+(do|da|de)\s+(.+)$/i);
  if(match){
-  const subject=lowerArticle(match[1].trim());
+  const subject=withDe(lowerArticle(match[1].trim()));
   const object=match[2].trim();
-  const complement=match[3].trim().replace(/[.]$/,"");
-  return "No funcionamento de "+subject+", "+object+" permanece separado de "+complement+".";
+  const preposition=match[3].toLowerCase();
+  const complement=match[4].trim().replace(/[.]$/,"");
+  return "No funcionamento "+subject+", "+object+" permanece separado "+preposition+" "+complement+".";
  }
  // Instruções sequenciais: mantém a ordem sem transformar uma ação em substantivo artificial.
  const infinitive={
