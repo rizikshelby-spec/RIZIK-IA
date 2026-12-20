@@ -25,8 +25,8 @@ function hasNewNamedEntity(raw){
 }
 function extractMediaOpinionSubject(value){
  return String(value||"").trim()
-  .replace(/^(?:o\\s+)?(?:filme|filmes|serie|seriado|anime|animes)\\s+/i,"")
-  .replace(/\\s+(?:(?:e|eh|é)\\s+)?(?:bom|boa|legal|ruim|interessante|recomendado|recomendada|vale\\s+a\\s+pena|vale\\s+assistir|presta|recomenda)\\s*[?!.]*$/i,"")
+  .replace(/^(?:o\s+)?(?:filme|filmes|serie|seriado|anime|animes)\s+/i,"")
+  .replace(/\s+(?:(?:e|eh|é)\s+)?(?:bom|boa|legal|ruim|interessante|recomendado|recomendada|vale\s+a\s+pena|vale\s+assistir|presta|recomenda)\s*[?!.]*$/i,"")
   .replace(/[?!.]+$/g,"").trim();
 }
 function cleanTopic(value){
