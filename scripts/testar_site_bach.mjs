@@ -45,7 +45,7 @@ try{
  // Integração real RAG sem modelo: recuperar um caso do corpus publicado.
  const localKnowledge = await page.evaluate(async()=>{
   const [{BACHCognition},{LLM},statusResponse]=await Promise.all([
-   import(new URL("./bach_cognition.js?v=21",location.href).href),
+   import(new URL("./bach_cognition.js?v=25",location.href).href),
    import(new URL("./llm.js?v=88",location.href).href),
    fetch("./artifacts/bach-chat/status.json",{cache:"no-store"})
   ]);
