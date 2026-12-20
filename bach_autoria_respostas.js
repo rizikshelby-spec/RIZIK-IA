@@ -184,7 +184,8 @@ function compose(question,options={}){
  const passages=Array.isArray(options.passages)?options.passages:[];
  const {selected,webMode}=pickStatements(query,{hits,passages});
  const memory=memoryEntries(options.memory||"",query,options.memoryIsRelevant===true);
- if(!selected.length&&!memory.length)return null;
+ const hasContradictions=Array.isArray(options.contradictions)&&options.contradictions.length>0;
+ if(!selected.length&&!memory.length&&!hasContradictions)return null;
  const topic=topicOf(query);
  const normalized=normalize(query);
  const comparison=/\b(compare|comparar|comparacao|diferenca|versus|vs)\b/.test(normalized);
@@ -226,6 +227,12 @@ function compose(question,options={}){
   }else{
    const uniqueSources=new Set(selected.map(item=>String(item.source?.id||item.source?.path||"").trim()).filter(Boolean));
    if(uniqueSources.size<=1)lines.push("Limite da resposta: encontrei evidência local de uma única origem, portanto não vou apresentar isso como confirmação independente.");
+  }
+ }else if(hasContradictions){
+  lines.push("Encontrei uma divergência entre as fontes. Não vou escolher um dos lados nem calcular uma média sem evidência adicional:");
+  for(const conflict of options.contradictions.slice(0,3)){
+   const refs=Array.isArray(conflict.evidence)?conflict.evidence:[];
+   lines.push("- "+(refs[0]?"["+refs[0]+"] ":"")+"Uma fonte informa **"+cleanText(conflict.valueA||"um valor").slice(0,80)+"**, enquanto "+(refs[1]?"["+refs[1]+"] ":"")+"outra informa **"+cleanText(conflict.valueB||"um valor diferente").slice(0,80)+"**. "+cleanText(conflict.reason||"Os dados não coincidem.").slice(0,180));
   }
  }else{
   lines.push("Pelo histórico local, ficou registrado o seguinte sobre **"+topic+"**:");
