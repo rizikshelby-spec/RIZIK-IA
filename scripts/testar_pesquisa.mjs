@@ -63,11 +63,16 @@ assert.equal(Saber.pontuarConhecimento("oi", corpus[0], corpus), 0,
 assert.equal(Saber.isCode("const soma = (a, b) => { return a + b; };"), true);
 assert.equal(Saber.isCode("Este é um texto comum sobre pesquisa e conhecimento."), false);
 
-// O planejador cognitivo precisa realmente acionar leitura ampliada, não só marcar intenção.
-assert.equal(Saber.limitePaginasPesquisa({}),5);
-assert.equal(Saber.limitePaginasPesquisa({mustReadPages:false,minimumIndependentDomains:3}),5);
+// Perguntas simples leem duas páginas; tarefas complexas recebem três.
+ // Atualidade, saúde, comparação, pesquisa aprofundada e pedidos que exigem
+ // cruzamento mantêm a leitura reforçada e o mínimo de domínios independentes.
+assert.equal(Saber.limitePaginasPesquisa({}),2);
+assert.equal(Saber.limitePaginasPesquisa({complex:true}),3);
+assert.equal(Saber.limitePaginasPesquisa({mustReadPages:false,minimumIndependentDomains:3}),7);
 assert.equal(Saber.limitePaginasPesquisa({mustReadPages:true,minimumIndependentDomains:2}),6);
 assert.equal(Saber.limitePaginasPesquisa({mustReadPages:true,minimumIndependentDomains:3}),7);
+assert.equal(Saber.limitePaginasPesquisa({}, {aprofundar:true}),6);
+assert.equal(Saber.limitePaginasPesquisa({}, {querLinks:true}),6);
 
 // Consultas complementares são construídas antes da rede e executadas em um lote,
 // evitando uma segunda rodada sequencial para fontes oficiais e fallback.
