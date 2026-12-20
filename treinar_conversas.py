@@ -7,7 +7,7 @@ import torch
 from torch.nn import functional as F
 from motor_generativo import BACHGPT
 from tokenizador_bpe import ByteBPETokenizer
-from validar_corpus import validate_conversation_corpus
+from validar_corpus import validate_conversation_corpus, conversation_messages
 
 def _normalize_key(value):
     return " ".join(unicodedata.normalize("NFKC",str(value)).casefold().split())
@@ -24,28 +24,27 @@ def load_conversations(path):
             raise ValueError(f"Linha {number}: JSON inválido: {exc}") from exc
         if not isinstance(obj,dict):
             raise ValueError(f"Linha {number}: cada linha precisa ser um objeto JSON.")
-        user=str(obj.get("user","")).strip()
-        assistant=str(obj.get("assistant","")).strip()
+        messages=conversation_messages(obj,number)
+        user="\n".join(item["content"] for item in messages if item["role"]=="user")
+        assistant="\n".join(item["content"] for item in messages if item["role"]=="assistant")
         source_id=str(obj.get("source_id","")).strip()
         category=str(obj.get("category","")).strip()
         families=obj.get("families")
-        if not user or not assistant:
-            raise ValueError(f"Linha {number}: informe user e assistant.")
-        if len(user)>4000 or len(assistant)>4000:
-            raise ValueError(f"Linha {number}: mensagem excede 4000 caracteres.")
         if not source_id or not category:
             raise ValueError(f"Linha {number}: source_id e category são obrigatórios.")
         if not isinstance(families,dict) or any(not isinstance(families.get(field),str) or not families[field].strip()
                                                  for field in ("origin","authorship","task","structure")):
             raise ValueError(f"Linha {number}: informe families.origin/authorship/task/structure.")
         family_key=tuple((field,_normalize_key(families[field])) for field in ("origin","authorship","task","structure"))
-        key=(_normalize_key(user),_normalize_key(assistant),source_id,category,family_key)
+        transcript_key=tuple((item["role"],_normalize_key(item["content"])) for item in messages)
+        key=(transcript_key,source_id,category,family_key)
         if key in seen:
             continue
         seen.add(key)
         rows.append({
             "user":user,
             "assistant":assistant,
+            "messages":messages,
             "source_id":source_id,
             "category":category,
             "families":{field:str(families[field]).strip() for field in ("origin","authorship","task","structure")}
@@ -53,7 +52,6 @@ def load_conversations(path):
     if len(rows)<10:
         raise ValueError("Adicione pelo menos 10 conversas válidas em formato JSONL.")
     return rows
-
 
 def split_conversations(rows,seed=20261213):
     """Separa componentes inteiros por pergunta e por todas as famílias de proveniência."""
@@ -120,22 +118,45 @@ def split_conversations(rows,seed=20261213):
     return flatten(train_groups),flatten(val_groups),flatten(test_groups)
 
 def encode_conversation(row,tokenizer,context):
-    prefix_ids=tokenizer.encode("Usuário:\n"+row["user"]+"\nBACH:\n")
-    response_ids=tokenizer.encode(row["assistant"]+"\n")
-    if context<2: raise ValueError("Contexto precisa ter ao menos dois tokens.")
-    # Prioriza manter a resposta completa; reduz o início da pergunta se faltar espaço.
+    if context<2:
+        raise ValueError("Contexto precisa ter ao menos dois tokens.")
+    messages=row.get("messages")
+    if not messages:
+        messages=[{"role":"user","content":row["user"]},{"role":"assistant","content":row["assistant"]}]
+    ids=[]; trainable=[]; final_answer_start=None
+    for item in messages:
+        role=item["role"]
+        marker="Usuário:\n" if role=="user" else "BACH:\n"
+        marker_ids=tokenizer.encode(marker)
+        content_ids=tokenizer.encode(item["content"]+"\n")
+        ids.extend(marker_ids); trainable.extend([0]*len(marker_ids))
+        if role=="assistant":
+            final_answer_start=len(ids)
+            ids.extend(content_ids); trainable.extend([1]*len(content_ids))
+        else:
+            ids.extend(content_ids); trainable.extend([0]*len(content_ids))
+    if final_answer_start is None:
+        raise ValueError("A conversa não contém resposta assistant.")
+    # Preserva a resposta final e usa as mensagens anteriores como contexto.
+    response_ids=ids[final_answer_start:]
+    response_mask=trainable[final_answer_start:]
     if len(response_ids)>context-1:
         response_ids=response_ids[:context-1]
+        response_mask=response_mask[:context-1]
     prefix_budget=context-len(response_ids)
-    prefix_ids=prefix_ids[-prefix_budget:] if prefix_budget else []
+    if prefix_budget<1:
+        raise ValueError("Contexto insuficiente para preservar o marcador da resposta.")
+    prefix_ids=ids[:final_answer_start][-prefix_budget:]
+    prefix_mask=trainable[:final_answer_start][-prefix_budget:]
     if not prefix_ids:
-        raise ValueError("Contexto insuficiente para preservar o marcador de resposta.")
+        raise ValueError("Contexto insuficiente para preservar o marcador da resposta.")
     ids=prefix_ids+response_ids
-    x=ids[:-1]; y=ids[1:]
-    m=[0]*max(0,len(prefix_ids)-1)+[1]*len(response_ids)
-    if not any(m): raise ValueError("Resposta ficou fora da janela de contexto.")
+    token_mask=prefix_mask+response_mask
+    x=ids[:-1]; y=ids[1:]; mask=token_mask[1:]
+    if not any(mask):
+        raise ValueError("Resposta ficou fora da janela de contexto.")
     pad=context-len(x)
-    return (x+[0]*pad,y+[0]*pad,m+[0]*pad)
+    return (x+[0]*pad,y+[0]*pad,mask+[0]*pad)
 
 def batch_examples(examples,indices,device):
     xs=torch.tensor([examples[i][0] for i in indices],dtype=torch.long,device=device)
@@ -197,8 +218,15 @@ def main():
     ap.add_argument("--epochs",type=int,default=30); ap.add_argument("--batch",type=int,default=16)
     ap.add_argument("--context",type=int,default=None); ap.add_argument("--vocab-size",type=int,default=None)
     ap.add_argument("--lr",type=float,default=2e-4); ap.add_argument("--seed",type=int,default=20261213)
+    ap.add_argument("--grad-accumulation",type=int,default=1)
+    ap.add_argument("--warmup-ratio",type=float,default=0.05)
+    ap.add_argument("--min-lr-ratio",type=float,default=0.1)
+    ap.add_argument("--patience",type=int,default=8)
     args=ap.parse_args()
-    if args.epochs<1 or args.batch<1: raise SystemExit("epochs e batch devem ser positivos.")
+    if args.epochs<1 or args.batch<1 or args.grad_accumulation<1 or args.patience<1:
+        raise SystemExit("epochs, batch, grad-accumulation e patience devem ser positivos.")
+    if not math.isfinite(args.lr) or args.lr<=0 or not 0<=args.warmup_ratio<1 or not 0<=args.min_lr_ratio<=1:
+        raise SystemExit("lr deve ser positiva; warmup-ratio deve ficar em [0,1) e min-lr-ratio em [0,1].")
     random.seed(args.seed); torch.manual_seed(args.seed)
     validate_conversation_corpus(args.data,Path(args.data).parent/"fontes.json")
     rows=load_conversations(args.data); train_rows,val_rows,test_rows=split_conversations(rows,args.seed)
@@ -210,7 +238,16 @@ def main():
     train=[encode_conversation(r,tokenizer,context) for r in train_rows]
     val=[encode_conversation(r,tokenizer,context) for r in val_rows]
     test=[encode_conversation(r,tokenizer,context) for r in test_rows]
-    opt=torch.optim.AdamW(model.parameters(),lr=args.lr,weight_decay=0.1)
+    micro_batches=math.ceil(len(train)/args.batch)
+    total_steps=max(1,math.ceil(micro_batches/args.grad_accumulation)*args.epochs)
+    warmup_steps=int(total_steps*args.warmup_ratio)
+    opt=torch.optim.AdamW(model.parameters(),lr=args.lr,weight_decay=0.01)
+    def lr_scale(step):
+        if warmup_steps and step<warmup_steps:
+            return (step+1)/warmup_steps
+        progress=min(1.0,max(0.0,(step-warmup_steps)/max(1,total_steps-warmup_steps)))
+        return args.min_lr_ratio+(1-args.min_lr_ratio)*0.5*(1+math.cos(math.pi*progress))
+    scheduler=torch.optim.lr_scheduler.LambdaLR(opt,lr_scale)
     best=float("inf"); best_state=None; patience=0; history=[]
     def evaluate(data):
         model.eval(); values=[]
@@ -221,20 +258,29 @@ def main():
         model.train()
         denom=sum(n for _,n in values)
         return sum(loss*n for loss,n in values)/max(1,denom)
+    baseline_validation_loss=evaluate(val)
+    optimizer_steps=0
     for epoch in range(1,args.epochs+1):
         model.train(); order=list(range(len(train))); random.shuffle(order); losses=[]
-        for offset in range(0,len(order),args.batch):
-            idx=order[offset:offset+args.batch]; x,y,m=batch_examples(train,idx,device)
-            loss=masked_loss(model,x,y,m); opt.zero_grad(set_to_none=True); loss.backward()
-            torch.nn.utils.clip_grad_norm_(model.parameters(),1.0); opt.step(); losses.append(loss.item())
+        group_size=args.batch*args.grad_accumulation
+        for group_start in range(0,len(order),group_size):
+            group=[order[offset:offset+args.batch] for offset in range(group_start,min(len(order),group_start+group_size),args.batch)]
+            opt.zero_grad(set_to_none=True)
+            for idx in group:
+                x,y,m=batch_examples(train,idx,device)
+                loss=masked_loss(model,x,y,m)
+                (loss/len(group)).backward()
+                losses.append(loss.item())
+            torch.nn.utils.clip_grad_norm_(model.parameters(),1.0)
+            opt.step(); scheduler.step(); optimizer_steps+=1
         vl=evaluate(val); tl=sum(losses)/max(1,len(losses))
-        history.append({"epoch":epoch,"train_loss":tl,"validation_loss":vl})
-        print(f"epoch={epoch} train_loss={tl:.4f} val_loss={vl:.4f}")
+        history.append({"epoch":epoch,"train_loss":tl,"validation_loss":vl,"learning_rate":scheduler.get_last_lr()[0]})
+        print(f"epoch={epoch} train_loss={tl:.4f} val_loss={vl:.4f} lr={scheduler.get_last_lr()[0]:.6g}")
         if math.isfinite(vl) and vl<best-1e-5:
             best=vl; best_state={k:v.detach().cpu().clone() for k,v in model.state_dict().items()}; patience=0
         else:
             patience+=1
-            if patience>=8: break
+            if patience>=args.patience: break
     if best_state is None: raise SystemExit("Nenhum checkpoint válido foi produzido.")
     model.load_state_dict(best_state); test_loss=evaluate(test)
     out=Path(args.out_dir); out.mkdir(parents=True,exist_ok=True)
@@ -247,7 +293,10 @@ def main():
       **base_hashes,"training_objective":"assistant-only next-token loss","documents":len(rows),
       "train_conversations":len(train_rows),"validation_conversations":len(val_rows),
       "test_conversations":len(test_rows),"parameters":sum(p.numel() for p in model.parameters()),
-      **cfg,"best_validation_loss":best,"test_loss":test_loss,"device":device,
+      **cfg,"base_validation_loss":baseline_validation_loss,"best_validation_loss":best,"test_loss":test_loss,
+      "validation_improvement":(baseline_validation_loss-best)/max(abs(baseline_validation_loss),1e-12),
+      "device":device,"optimizer_steps":optimizer_steps,"gradient_accumulation":args.grad_accumulation,
+      "scheduler":"linear-warmup-cosine","warmup_ratio":args.warmup_ratio,"min_lr_ratio":args.min_lr_ratio,
       "dataset_sha256":digest,"history":history,
       "warning":"Fine-tuning herda o pré-treino BACHGPT. Modelo pequeno; qualidade depende de dados humanos diversos e deve ser avaliada antes da ativação."}
     (out/"manifest.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")

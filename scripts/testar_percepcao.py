@@ -4,13 +4,13 @@ from avaliacao.visao.avaliar_visao import avaliar as avaliar_visao
 from avaliacao.visao.avaliar_deteccao import avaliar as avaliar_deteccao
 
 HASH="a"*64
-REV="5332fcc35e32a33b86612b9a57a89be7906102b1"
+REV="b"*40
 def audio_row(ident="a1",reference="Olá, tudo bem?",hypothesis="Olá tudo bem",condition="limpo"):
     return {"id":ident,"reference":reference,"hypothesis":hypothesis,"audio_sha256":HASH,
-        "model_id":"Xenova/whisper-tiny","model_revision":REV,"source_license":"consentimento do participante",
+        "model_id":"BACH-ASR-PTBR","model_revision":REV,"source_origin":"gravação própria autorizada",
         "reference_reviewers":["revisor-01","revisor-02"],"condition":condition}
 def vision_row(ident="v1",factuality=2,coverage=2,hallucination=0):
-    return {"id":ident,"image_sha256":HASH,"source_license":"CC0",
+    return {"id":ident,"image_sha256":HASH,"source_origin":"imagem criada pela equipe BACH",
         "caption":"um cão no parque","human_reviews":[
             {"reviewer":"revisor-01","reviewed_at_utc":"2026-12-13T00:00:00Z","factuality":factuality,"coverage":coverage,"hallucination":hallucination},
             {"reviewer":"revisor-02","reviewed_at_utc":"2026-12-13T00:01:00Z","factuality":factuality,"coverage":coverage,"hallucination":hallucination}
@@ -47,14 +47,14 @@ class PercepcaoTests(unittest.TestCase):
         self.assertFalse(avaliar_visao([vision_row(factuality=0,coverage=1,hallucination=2)])["passed"])
 
     def test_detection_perfect_boxes_have_map50_one(self):
-        row={"id":"d1","image_sha256":HASH,"source_license":"CC0",
+        row={"id":"d1","image_sha256":HASH,"source_license":"CC0","source_origin":"caixas sintéticas criadas no teste, autorizadas apenas para avaliação do código",
             "ground_truth":[{"label":"cat","box":{"xmin":0,"ymin":0,"xmax":10,"ymax":10}}],
             "predictions":[{"label":"cat","score":0.99,"box":{"xmin":0,"ymin":0,"xmax":10,"ymax":10}}]}
         result=avaliar_deteccao([row])
         self.assertEqual(result["map50"],1.0)
         self.assertTrue(result["passed"])
     def test_detection_false_positive_reduces_map(self):
-        row={"id":"d1","image_sha256":HASH,"source_license":"CC0",
+        row={"id":"d1","image_sha256":HASH,"source_license":"CC0","source_origin":"caixas sintéticas criadas no teste, autorizadas apenas para avaliação do código",
             "ground_truth":[{"label":"cat","box":{"xmin":0,"ymin":0,"xmax":10,"ymax":10}}],
             "predictions":[
                 {"label":"cat","score":0.99,"box":{"xmin":20,"ymin":20,"xmax":30,"ymax":30}},
@@ -62,7 +62,7 @@ class PercepcaoTests(unittest.TestCase):
         result=avaliar_deteccao([row])
         self.assertLess(result["map50"],1.0)
     def test_detection_rejects_missing_annotations(self):
-        row={"id":"d1","image_sha256":HASH,"source_license":"CC0","ground_truth":[],"predictions":[]}
+        row={"id":"d1","image_sha256":HASH,"source_license":"CC0","source_origin":"caixas sintéticas criadas no teste, autorizadas apenas para avaliação do código","ground_truth":[],"predictions":[]}
         with self.assertRaises(ValueError):avaliar_deteccao([row])
 
 if __name__=="__main__":unittest.main()

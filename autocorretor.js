@@ -2,7 +2,7 @@
  * Registros locais protegidos contra sobrescrita de JSON inválido e falhas de quota.
  * Dados de erro são reduzidos/redigidos antes de serem enviados à central ADM.
  *
- * - /auditar agora detecta todos os fallbacks (ConstrutorRespostas, Prog.desconhecido e NLUNeural).
+ * - /auditar reconhece fallbacks antigos de diálogo, Prog.desconhecido e NLUNeural.
  * - Não confunde perguntas sobre erros em código/texto do usuário com reclamação contra a IA.
  * - Sem segredos em texto claro no código.
  */

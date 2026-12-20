@@ -1,0 +1,5 @@
+# Conteúdo privado da biblioteca própria local da BACH
+biblioteca/fontes.json
+biblioteca/conteudo/*
+!biblioteca/conteudo/.gitkeep
+rag/biblioteca-propria.json

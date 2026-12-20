@@ -1,6 +1,6 @@
-/* BACH AI 7.9 — ARQUIVOS 3.3 (IndexedDB + RAG BM25 + Filtro Anti-Lixo no OCR)
- * - Corrige condição de corrida entre sincronizarCacheInicial() e operações recentes de salvar/apagar.
- * - Filtra ruído do Tesseract em fotos comuns (motos, paisagens, pessoas) para não gerar texto aleatório.
+/* BACH AI 7.9 — ARQUIVOS 3.4 (IndexedDB + busca local BM25 + medições básicas de mídia)
+ * - Evita condição de corrida entre sincronização inicial e operações recentes.
+ * - Mede metadados e cores localmente; não afirma reconhecer fala, objetos ou texto.
  * - Preserva textos/códigos completos no IndexedDB e entrega cópia sem cortes.
  */
 
@@ -359,7 +359,7 @@ function comando(texto) {
   return null;
 }
 
-/* ---------- Análise visual e filtro anti-ruído no OCR ---------- */
+/* ---------- Medições locais de cor e iluminação ---------- */
 
 function nomeCor(r, g, b) {
   const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, l = (mx + mn) / 510;
@@ -385,95 +385,6 @@ function analisarCores(fonte, w, h) {
   const top = Object.entries(cont).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]);
   const b = lum / (n || 1);
   return "Tons predominantes: " + top.join(", ") + ". Iluminação " + (b > 170 ? "clara" : b < 95 ? "escura" : "equilibrada") + ".";
-}
-
-function prepararParaOCR(fonte, w, h) {
-  const c = document.createElement("canvas");
-  const maxDim = Math.max(w, h);
-  let escala = 1;
-  if (maxDim < 1000) escala = Math.min(2, 1200 / Math.max(1, maxDim));
-  else if (maxDim > 1700) escala = 1700 / maxDim;
-  c.width = Math.max(1, Math.round(w * escala));
-  c.height = Math.max(1, Math.round(h * escala));
-  const ctx = c.getContext("2d", { willReadFrequently: true });
-  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(fonte, 0, 0, c.width, c.height);
-
-  const imgData = ctx.getImageData(0, 0, c.width, c.height), d = imgData.data;
-  let somaLum = 0;
-  for (let i = 0; i < d.length; i += 4) somaLum += d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
-  const ehEscura = (somaLum / Math.max(1, d.length / 4)) < 125;
-
-  for (let i = 0; i < d.length; i += 4) {
-    let g = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
-    if (ehEscura) g = 255 - g;
-    g = Math.max(0, Math.min(255, (g - 128) * 1.45 + 128));
-    d[i] = d[i + 1] = d[i + 2] = g;
-  }
-  ctx.putImageData(imgData, 0, 0);
-  return { dataUrl: c.toDataURL("image/png"), modoEscuro: ehEscura };
-}
-
-function ehPalavraRealOCR(tok) {
-  const limpo = tok.replace(/[^a-zA-ZÀ-ÿ]/g, "");
-  if (limpo.length < 3) return false;
-  if (!/[aeiouáàâãéêíóôõúü]/i.test(limpo)) return false;
-  if (/^[A-ZÀ-Ÿ]{3,}$/.test(limpo) && limpo.length <= 4 && !/^(SIM|NAO|NÃO|BOM|BOA|DIA|SOL|LUA|PAZ|MAR|COR|VER|TER|SER|DAR|ANO|MES|DIA|SEM|COM|POR|QUE|OLA|OLÁ|PIX|CPF|CEP|DNA|API|USB|LED|DVD|GPS|PDF|JPG|PNG|HTML|CSS|JSON|HTTP)$/.test(limpo)) {
-    return false;
-  }
-  return true;
-}
-
-function limparTextoOCR(bruto, confidence = 100) {
-  const original = String(bruto || "").replace(/\r/g, "");
-  const linhasOriginais = original.split("\n");
-  const sinaisCodigo = [
-    /\b(?:const|let|var|function|class|return|import|export|async|await|def|print)\b/.test(original),
-    /=>|===|!==|\+\+|--|[{};]/.test(original),
-    /<\/?[a-z][^>]*>/i.test(original),
-    /\b(?:console\.log|document\.|addEventListener|def\s+\w+|SELECT\s+.+\s+FROM)\b/i.test(original)
-  ].filter(Boolean).length;
-  const pareceCodigo = sinaisCodigo >= 2 && linhasOriginais.length >= 2;
-  if (pareceCodigo) {
-    if (Number.isFinite(confidence) && confidence < 38) return "";
-    // Em código, pontuação, indentação e quebras de linha fazem parte da sintaxe.
-    // Não aplicar o filtro anti-ruído de texto comum, que apagaria chaves e operadores.
-    const preservado = linhasOriginais.map(l => l.replace(/[ \t]+$/g, "")).join("\n").trim();
-    return preservado.length >= 8 ? preservado.slice(0, MAX_ARQUIVO_CHARS) : "";
-  }
-  if (Number.isFinite(confidence) && confidence < 52) return "";
-  const linhas = original
-    .split("\n")
-    .map(l => l.replace(/[ \t]+/g, " ").trim())
-    .filter(l => {
-      if (l.length < 3) return false;
-      const alnum = (l.match(/[A-Za-zÀ-ÿ0-9]/g) || []).length;
-      const lixoSimb = (l.match(/[&><=\/|*#@~^;:«»]/g) || []).length;
-      if (alnum < 3 || alnum / l.length < 0.55 || lixoSimb / l.length > 0.16) return false;
-      const toks = l.split(/\s+/).filter(Boolean);
-      const curtos = toks.filter(t => t.replace(/[^a-zA-ZÀ-ÿ0-9]/g, "").length <= 2).length;
-      if (toks.length >= 3 && curtos / toks.length > 0.6) return false;
-      const reais = toks.filter(ehPalavraRealOCR).length;
-      return reais >= 1 || /\b\d{3,}\b/.test(l);
-    });
-
-  const texto = linhas.join("\n").trim();
-  if (texto.length < 6) return "";
-  const palavrasReais = texto.split(/\s+/).filter(ehPalavraRealOCR).length;
-  if (palavrasReais < 2 && !/\b[A-Z]{2,4}[-\s]?\d{3,4}\b/.test(texto)) return "";
-  return texto;
-}
-
-async function rodarOCR(fonte, w, h) {
-  if (!window.Tesseract || typeof window.Tesseract.recognize !== "function") return "";
-  try {
-    const prep = prepararParaOCR(fonte, w, h);
-    const r = await Promise.race([
-      window.Tesseract.recognize(prep.dataUrl, "por", { logger: () => {} }),
-      new Promise((_, rej) => setTimeout(() => rej(new Error("tempo esgotado")), 35000))
-    ]);
-    return limparTextoOCR(r?.data?.text || "", r?.data?.confidence);
-  } catch (e) { console.warn("OCR falhou:", e); return ""; }
 }
 
 const fmt = s => !Number.isFinite(s) || s <= 0 ? "desconhecida"
@@ -514,17 +425,10 @@ async function lerMidia(file, passo = () => {}) {
     passo("🎨 Analisando cores e iluminação...");
     const infoCor = analisarCores(img, w, h);
 
-    passo("🔎 Procurando texto legível na imagem...");
-    const textoLido = await rodarOCR(img, w, h);
-    const temTexto = textoLido.length > 5;
-
     return {
       tipo: "imagem", pasta: "Imagens", preview: { url, kind: "img" },
       resumo: "🖼️ Imagem " + w + "×" + h + " (" + orient(w, h) + "), " + kb + " KB.\n" + infoCor +
-        (temTexto
-          ? "\n\n📝 Texto encontrado na imagem:\n“" + textoLido.slice(0, 1500) + (textoLido.length > 1500 ? "…" : "") + "”"
-          : "\n\nℹ️ Não detectei texto legível nessa imagem.") +
-        "\n\n👁️ Esta etapa detecta texto (OCR), dimensões, cores e iluminação. Para obter uma legenda visual geral, toque em “Ativar visão local” (download inicial aproximado de 246 MB). A legenda pode errar e não equivale a perguntas e respostas visuais completas."
+        "\n\n👁️ A BACH mede dimensões, cores e iluminação; ainda não reconhece objetos nem lê texto. A imagem fica no aparelho."
     };
   }
 
@@ -542,7 +446,7 @@ async function lerMidia(file, passo = () => {}) {
       tipo: "audio", pasta: "Áudios", preview: { url, kind: "audio" },
       resumo: "🎧 Áudio recebido: " + (file.type || "formato reconhecido pelo navegador") +
         ", " + (kb > 1024 ? (kb / 1024).toFixed(1) + " MB" : kb + " KB") +
-        ", duração " + duracao + ".\n\nO áudio pode ser reproduzido enquanto a página estiver aberta. Toque em “Transcrever localmente” para executar Whisper tiny no aparelho (download inicial aproximado de 41 MB). O arquivo binário não é mantido após recarregar a página."
+        ", duração " + duracao + ".\n\nO áudio pode ser reproduzido e medido localmente. A BACH ainda não tem transcrição própria aprovada; não há envio para serviços de IA."
     };
   }
 
@@ -556,7 +460,7 @@ async function lerMidia(file, passo = () => {}) {
     catch { try { await esperar(v, "loadedmetadata", 5000); } catch (e) { URL.revokeObjectURL(url); throw e; } }
 
     const w = v.videoWidth || 0, h = v.videoHeight || 0;
-    let cores = "", textoFrame = "";
+    let cores = "";
     if (w > 0 && h > 0) {
       try {
         passo("🎞️ Analisando quadros do vídeo...");
@@ -565,7 +469,6 @@ async function lerMidia(file, passo = () => {}) {
           await Promise.race([new Promise(ok => v.addEventListener("seeked", ok, { once: true })), new Promise(ok => setTimeout(ok, 3500))]);
         }
         cores = "\n" + analisarCores(v, w, h);
-        textoFrame = await rodarOCR(v, w, h);
       } catch (e) { console.warn("Frame de vídeo:", e); }
     }
 
@@ -573,7 +476,7 @@ async function lerMidia(file, passo = () => {}) {
       tipo: "video", pasta: "Vídeos", preview: { url, kind: "video" },
       resumo: "🎬 Vídeo " + (w && h ? w + "×" + h + " (" + orient(w, h) + "), " : "") +
         "duração " + fmt(v.duration) + ", " + (kb > 1024 ? (kb / 1024).toFixed(1) + " MB" : kb + " KB") + "." +
-        cores + (textoFrame.length > 5 ? "\n\n📝 Texto visível no vídeo:\n“" + textoFrame.slice(0, 800) + "”" : "")
+        cores + "\n\n🎬 A BACH não transcreve áudio, não lê texto e não reconhece objetos no vídeo."
     };
   }
 

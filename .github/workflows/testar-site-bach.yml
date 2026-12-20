@@ -6,11 +6,12 @@ on:
     paths:
       - "index.html"
       - "bach_cognition.js"
-      - "bach_qwen3.js"
       - "bach_percepcao.js"
-      - "bach_percepcao_worker.js"
       - "artifacts/bach-chat/**"
       - "scripts/testar_site_bach.mjs"
+      - "planning.js"
+      - "registry.js"
+      - "arquivos.js"
       - "sabedoria_universal.js"
       - "programacao.js"
       - ".github/workflows/testar-site-bach.yml"
@@ -20,8 +21,10 @@ on:
       - "index.html"
       - "bach_cognition.js"
       - "bach_percepcao.js"
-      - "bach_percepcao_worker.js"
       - "scripts/testar_site_bach.mjs"
+      - "planning.js"
+      - "registry.js"
+      - "arquivos.js"
       - ".github/workflows/testar-site-bach.yml"
   workflow_dispatch:
 
@@ -43,10 +46,10 @@ jobs:
           url="https://rizikshelby-spec.github.io/RIZIK-IA/"
           for tentativa in $(seq 1 90); do
             if curl --fail --silent --show-error --header "Cache-Control: no-cache" "$url?audit-check=$(date +%s%N)" -o /tmp/bach-site.html 2>/dev/null; then
-              if grep -Fq 'name="bach-audit-build" content="2026-12-19-cognitive-memory-rag-07"' /tmp/bach-site.html \
-                && grep -Fq 'bach_cognition.js?v=13' /tmp/bach-site.html \
-                && grep -Fq 'Para transcrever sem enviar áudio' /tmp/bach-site.html \
-                && grep -Fq 'bach_percepcao.js?v=2' /tmp/bach-site.html; then
+              if grep -Fq 'name="bach-audit-build" content="2026-12-14-bach-llm-first-04"' /tmp/bach-site.html \
+                && grep -Fq 'bach_cognition.js?v=15' /tmp/bach-site.html \
+                && grep -Fq 'nenhum áudio é enviado a outro serviço' /tmp/bach-site.html \
+                && grep -Fq 'bach_percepcao.js?v=3' /tmp/bach-site.html; then
                 echo "Versão auditada e módulos locais publicados."
                 exit 0
               fi
@@ -91,7 +94,7 @@ jobs:
           done
           cat /tmp/bach-preview.log
           exit 1
-      - name: Testar interface e visão com inferência ONNX local
+      - name: Testar interface e medições locais sem IA externa
         env:
           BACH_TEST_URL: http://127.0.0.1:4173/
         run: node scripts/testar_site_bach.mjs

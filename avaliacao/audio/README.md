@@ -1,18 +1,11 @@
-# Benchmark independente de áudio — BACH
+# Áudio próprio da BACH
 
-## Estado e privacidade
-A BACH executa Whisper tiny multilíngue em ONNX/WASM dentro de Web Worker. O áudio é decodificado no aparelho, convertido para PCM mono 16 kHz e processado localmente; não é enviado a uma API. O runtime e os pesos são baixados na primeira utilização e ficam sujeitos ao cache do navegador. Portanto, o primeiro uso exige internet; uso offline depende de o cache permanecer disponível.
+A BACH não baixa Whisper ou qualquer outro modelo de fala e não chama uma API. No momento, o código próprio mede localmente duração, canais, frequência de amostragem, RMS, pico e proporção aproximada de silêncio. Essas medições não reconhecem palavras, idioma, locutor ou significado.
 
-Modelo: `Xenova/whisper-tiny`, revisão imutável `5332fcc35e32a33b86612b9a57a89be7906102b1`, licença Apache-2.0. Runtime Transformers.js `3.7.2`. O arquivo de áudio permanece local.
+## Treinar e avaliar ASR
 
-## Conjunto de teste
-Não há áudios de referência suficientes neste repositório para declarar uma acurácia real. Não inventamos resultados. Cada amostra deve usar gravação autorizada, sem dados pessoais desnecessários, e referência revisada por duas pessoas independentes.
+A transcrição só poderá ser ativada depois que a equipe treinar um modelo BACH do zero com gravações próprias ou explicitamente autorizadas. Manter os áudios e as referências em conjuntos separados de treino, validação e teste. Não usar respostas de outras IAs como rótulos.
 
-Formato JSONL:
-```json
-{"id":"ptbr-001","reference":"transcrição de referência","hypothesis":"saída real da BACH","audio_sha256":"<64 hex>","model_id":"Xenova/whisper-tiny","model_revision":"5332fcc35e32a33b86612b9a57a89be7906102b1","source_license":"consentimento documentado","reference_reviewers":["revisor-01","revisor-02"],"condition":"fala_limpa"}
-```
-A hipótese deve vir da execução local da BACH, nunca ser copiada da referência. Registre condições como fala limpa, ruído, sotaque/região, fala rápida, nomes próprios e música. O avaliador rejeita amostras sem hash, licença, revisão dupla ou revisão de modelo idêntica.
+O avaliador calcula WER e CER e exige a identidade/revisão do modelo próprio, hash do áudio, origem/autorização e duas revisões humanas independentes da referência. Registre ruído, sotaque, fala rápida, nomes próprios e música como estratos separados.
 
-## Métricas e aprovação
-Execute `python avaliacao/audio/avaliar_asr.py resultados.jsonl`. O avaliador calcula WER e CER por micro média, por amostra e por estrato acústico. Não misture resultados de revisões/modelos diferentes. A aprovação de release exige amostra mínima definida, resultados por estrato, revisão humana e teste real em iPhone Safari. Testes unitários de métricas não equivalem a teste de reconhecimento acústico.
+A interface atual não apresenta métricas de acurácia de fala porque ainda não existe um modelo autoral aprovado nem um conjunto PT-BR de referência suficiente.

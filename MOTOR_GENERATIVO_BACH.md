@@ -33,7 +33,7 @@ python exportar_motor_onnx.py --checkpoint artifacts/bach-core/bach_core.pt --to
 
 O runtime `bach_runtime.js` carrega `manifest.json`, `tokenizer.json` e `bach_core.onnx`. No Safari/iOS, usa ONNX Runtime Web com WASM/CPU; o runtime não depende de um servidor de inferência. A biblioteca ONNX Runtime Web é infraestrutura de execução, não um modelo de IA. O checkpoint e os pesos continuam sendo da BACH.
 
-A integração automática com a conversa fica bloqueada até existir um checkpoint treinado, exportado e aprovado nos testes. O repositório ainda não contém pesos treinados.
+O checkpoint-base treinado e exportado já está no repositório. A conversa permanece bloqueada até existir um checkpoint SFT aprovado nos testes de qualidade e pela revisão humana.
 
 ## Testes
 ```bash
@@ -44,17 +44,18 @@ python -m unittest scripts/testar_motor_generativo.py
 ## Estado atual e próxima etapa
 O runtime de inferência no navegador já existe em `bach_runtime.js`, com ONNX Runtime Web em WASM/CPU, execução em Web Worker, streaming incremental e suporte ao formato KV Cache. O CI do núcleo generativo passou em 13/12/2026, incluindo testes de tokenizer, arquitetura, máscara causal, geração, exportação ONNX e caminho incremental.
 
-Ainda não há checkpoint treinado nem corpus real no repositório. O próximo passo não é inventar respostas nem ligar o motor vazio: é reunir textos próprios/autorizados, preencher `corpus/fontes.json` e `corpus_conversas/fontes.json`, auditar os dados e só então executar os treinamentos. O benchmark no iPhone real continua pendente.
+O checkpoint-base atual tem 957.184 parâmetros, foi treinado do zero em 15 documentos e tem exportação ONNX verificada; esse modelo pequeno ainda não é um assistente conversacional confiável. O lote presente em `corpus_conversas/conversas.jsonl` foi gerado por IA e está bloqueado para treinamento. Substitua-o por conversas humanas autorizadas, revise-as e só então execute o SFT. O benchmark no iPhone real continua pendente.
 
 
 ## Treinamento conversacional supervisionado
 
 Foi acrescentado um segundo caminho de treinamento, separado do pré-treinamento textual:
-- `treinar_conversas.py` lê conversas JSONL com os campos `user` e `assistant`.
-- Cada diálogo completo é separado em treino, validação e teste antes da otimização.
-- A função de perda considera apenas os tokens da resposta da BACH; a pergunta é contexto, não alvo de cópia.
+- `treinar_conversas.py` lê pares legados `user`/`assistant` ou listas `messages` com vários turnos alternados.
+- A separação por conversa, pergunta e famílias de proveniência mantém treino, validação e teste isolados.
+- A perda cobre as respostas da BACH; falas do usuário servem apenas como contexto.
+- O SFT mede a perda-base e a perda ajustada na validação, acumula gradientes e usa aquecimento/decaimento da taxa de aprendizado.
 - O teste fica fora do ajuste de pesos e seu resultado é gravado no manifesto.
-- `corpus_conversas/README.md` documenta o formato e as regras de origem/licença.
+- O corpus inicial de IA está bloqueado para treino; consulte `corpus_conversas/README.md` antes de preparar dados autorizados.
 
 O workflow manual `Treinar conversação própria da BACH` valida o corpus, executa os testes, treina o modelo, exporta ONNX e guarda o modelo como artefato do GitHub Actions. Ele não é executado automaticamente sem dados de conversa.
 

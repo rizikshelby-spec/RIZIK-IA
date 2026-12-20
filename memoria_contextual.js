@@ -149,7 +149,7 @@ function retrieveEpisodes(question,options={}){
    const denominator=frequency+k1*(1-b+b*item.length/Math.max(averageLength,1));
    bm25+=idf*(frequency*(k1+1))/denominator;
   }
-  const minimumMatches=query.length>1?2:1;
+  const minimumMatches=query.length>1?Math.max(2,Math.ceil(query.length*0.75)):1;
   const matchRatio=matched/Math.max(1,query.length);
   if(matched<minimumMatches||matchRatio<0.25)continue;
   const coverage=weightedHits/Math.max(totalWeight,0.0001);

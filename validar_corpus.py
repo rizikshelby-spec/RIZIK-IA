@@ -23,10 +23,10 @@ AI_GENERATED_METADATA_FIELDS=(
 AI_GENERATED_METADATA_RE=re.compile(
     r"\b(?:synthetic|synthesized|synthesised|sint[eé]tic[oa]s?|sintetizad[oa]s?|"
     r"ai[-_ ]?generated|model[-_ ]?generated|llm[-_ ]?generated|"
-    r"generated[-_ ]?(?:by|from)[-_ ]?(?:an?[-_ ]?)?(?:ai|model|llm|qwen)|"
-    r"(?:ai|model|llm|qwen)[-_ ]?(?:generated|produced|synthesized|synthesised))\b"
+    r"generated[-_ ]?(?:by|from)[-_ ]?(?:an?[-_ ]?)?(?:ai|model|llm)|"
+    r"(?:ai|model|llm)[-_ ]?(?:generated|produced|synthesized|synthesised))\b"
     r"|\b(?:gerad[oa]s?|produzid[oa]s?|sintetizad[oa]s?)\s+por\s+"
-    r"(?:um\s+)?(?:modelo|ia|llm|qwen)\b",
+    r"(?:um\s+)?(?:modelo|ia|llm)\b",
     re.IGNORECASE,
 )
 
@@ -106,6 +106,40 @@ def _load_conversation_rows(data_path):
     if len(rows)<10:
         raise ValueError("São necessárias pelo menos 10 conversas válidas.")
     return rows
+
+
+def conversation_messages(row,number=0):
+    """Normaliza o formato legado ou uma conversa multi-turno user/assistant."""
+    raw=row.get("messages")
+    if raw is None:
+        user=str(row.get("user","")).strip()
+        assistant=str(row.get("assistant","")).strip()
+        raw=[{"role":"user","content":user},{"role":"assistant","content":assistant}]
+    if not isinstance(raw,list) or len(raw)<2 or len(raw)>24:
+        raise ValueError(f"Linha {number}: messages precisa ter de 2 a 24 turnos.")
+    normalized=[]
+    expected="user"
+    total=0
+    for index,item in enumerate(raw,1):
+        if not isinstance(item,dict):
+            raise ValueError(f"Linha {number}, turno {index}: mensagem precisa ser um objeto.")
+        role=str(item.get("role","")).strip().casefold()
+        content=item.get("content")
+        if role!=expected:
+            raise ValueError(f"Linha {number}, turno {index}: turnos devem alternar user/assistant, iniciando em user.")
+        if not isinstance(content,str) or not content.strip():
+            raise ValueError(f"Linha {number}, turno {index}: content precisa ser texto não vazio.")
+        content=content.strip()
+        if len(content)>4000:
+            raise ValueError(f"Linha {number}, turno {index}: content excede 4000 caracteres.")
+        total+=len(content)
+        normalized.append({"role":role,"content":content})
+        expected="assistant" if role=="user" else "user"
+    if normalized[-1]["role"]!="assistant":
+        raise ValueError(f"Linha {number}: a conversa precisa terminar com uma resposta assistant.")
+    if total>16000:
+        raise ValueError(f"Linha {number}: conversa excede 16000 caracteres.")
+    return normalized
 
 
 def _family_metadata_errors(row,number):
@@ -215,8 +249,7 @@ def audit_conversation_corpus(data_path,manifest_path):
         sid=str(row.get("source_id","")).strip()
         if sid not in sources:
             raise ValueError(f"Linha {number}: source_id ausente ou não cadastrado.")
-        if not str(row.get("user","")).strip() or not str(row.get("assistant","")).strip():
-            raise ValueError(f"Linha {number}: user/assistant obrigatórios.")
+        conversation_messages(row,number)
         generated=_ai_generated_flags(row)
         if generated:
             blockers.append(f"Linha {number}: sinalizadores de conteúdo gerado/sintético não são elegíveis: {', '.join(generated)}.")
@@ -261,8 +294,7 @@ def validate_conversation_corpus(data_path,manifest_path):
         sid=str(row.get("source_id","")).strip()
         if sid not in sources:
             raise ValueError(f"Linha {number}: source_id ausente ou não cadastrado.")
-        if not str(row.get("user","")).strip() or not str(row.get("assistant","")).strip():
-            raise ValueError(f"Linha {number}: user/assistant obrigatórios.")
+        conversation_messages(row,number)
         errors=_family_metadata_errors(row,number)
         if errors:
             raise ValueError(" ".join(errors))

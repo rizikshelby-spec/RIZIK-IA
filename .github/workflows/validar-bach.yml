@@ -29,11 +29,16 @@ jobs:
       - name: Validar JavaScript, JSON e imports locais
         run: |
           node scripts/validar_bach.mjs
+          node --input-type=module --check < planning.js
           node scripts/testar_aprendizado.mjs
           node scripts/testar_aprendizado_controlado.mjs
           node scripts/testar_programacao_criatividade.mjs
           node scripts/testar_rede_neural.mjs
           node scripts/testar_pesquisa.mjs
+          node scripts/testar_rag_vetorial.mjs
+          node scripts/testar_biblioteca_local.mjs
+          node scripts/testar_ferramentas_naturais.mjs
+          node scripts/avaliar_rag.mjs rag/index.json.gz corpus/avaliacao-rag.json
           node scripts/testar_sintese_evidencias.mjs
           node scripts/testar_cognicao.mjs
           node scripts/testar_raciocinio_deterministico.mjs
@@ -41,19 +46,12 @@ jobs:
           node scripts/testar_sabedoria_universal.mjs
           node scripts/testar_bach_cognition.mjs
           node scripts/testar_percepcao_bridge.mjs
-          node scripts/testar_resposta_contextual_simples.mjs
           node scripts/testar_memoria_contextual.mjs
           node scripts/testar_nlu_aprendizado_controlado.mjs
-          node scripts/testar_bach_qwen3.mjs
           node --input-type=module --check < scripts/avaliar_qualidade_conversacional.mjs
           node scripts/testar_avaliacao_conversacional.mjs
-          node --input-type=module --check < scripts/avaliar_qwen3_remoto.mjs
-          node scripts/testar_baseline_qwen3.mjs
-          bash -n scripts/preservar_qwen3_original.sh
           node --input-type=module --check < aprendizado_controlado.js
-          node --input-type=module --check < bach_qwen3.js
           node --input-type=module --check < bach_percepcao.js
-          node --input-type=module --check < bach_percepcao_worker.js
 
       - name: Configurar Python
         uses: actions/setup-python@v5

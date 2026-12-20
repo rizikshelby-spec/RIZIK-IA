@@ -14,7 +14,7 @@ def avaliar(rows):
         seen.add(ident)
         image_hash=str(row.get("image_sha256","")).lower()
         if not SHA256.fullmatch(image_hash):raise ValueError(f"SHA-256 da imagem inválido em {ident}.")
-        if not str(row.get("source_license","")).strip():raise ValueError(f"Licença/permissão da imagem ausente em {ident}.")
+        if not str(row.get("source_origin","")).strip():raise ValueError(f"Origem/autorização da imagem ausente em {ident}.")
         if not row.get("caption"):raise ValueError(f"Legenda ausente em {ident}.")
         reviews=row.get("human_reviews")
         if not isinstance(reviews,list) or len(reviews)<2:raise ValueError(f"São necessárias duas revisões humanas independentes em {ident}.")
