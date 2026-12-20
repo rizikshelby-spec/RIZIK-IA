@@ -61,6 +61,10 @@ assert.equal(answer.composition,"local-deterministic-v1");
 assert.equal(answer.retrievalOnly,true);
 const actionRewrite=BACHResponseComposer.rewrite("O motor utiliza energia elétrica para movimentar o veículo.");
 assert.match(actionRewrite,/o motor faz uso de energia elétrica para movimentar o veículo/);
+assert.match(
+ BACHResponseComposer.rewrite("O projeto BACH funciona com recuperação local de evidências autorizadas."),
+ /o projeto BACH opera com recuperação local de evidências autorizadas/
+);
 assert.match(BACHResponseComposer.rewrite("A fotossíntese ocorre quando a planta recebe luz."),/a fotossíntese acontece quando a planta recebe luz/);
 assert.match(BACHResponseComposer.rewrite("A bateria tem como objetivo armazenar energia."),/objetivo da bateria é armazenar energia/);
 assert.equal(answer.confidence,"média",
