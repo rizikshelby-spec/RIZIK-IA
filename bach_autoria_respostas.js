@@ -26,8 +26,8 @@ function topicOf(question){
  const prefix=prefixes.find(value=>normalized.startsWith(value));
  let topic=prefix?raw.slice(prefix.length):raw;
  topic=topic
-  .replace(/\\s+e\\s+como\\s+.+$/i,"")
-  .replace(/\\s+e\\s+por\\s+que\\s+.+$/i,"")
+  .replace(/\s+e\s+como\s+.+$/i,"")
+  .replace(/\s+e\s+por\s+que\s+.+$/i,"")
   .replace(/[?!.]+$/,"").trim();
  return cleanText(topic.slice(0,100))||"o assunto";
 }
