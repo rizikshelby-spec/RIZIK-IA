@@ -259,7 +259,7 @@ try{
  // Perguntas sobre filmes usam o pesquisador dedicado, não a síntese genérica de críticas avulsas.
  const movieRouting=await page.evaluate(async()=>{
   const {BuscadorMidiaGithub}=await import(new URL("./buscador_midia_github.js?v=82",location.href).href);
-  const {BACHCatalogos}=await import(new URL("./pesquisador_catalogos.js?v=2",location.href).href);
+  const {BACHCatalogos}=await import(new URL("./pesquisador_catalogos.js?v=3",location.href).href);
   return{
    recognized:BuscadorMidiaGithub.ehPedidoPesquisaFilme("Filme Prometheus é bom?"),
    title:BuscadorMidiaGithub.extrairTituloConsultaMidia("Filme Prometheus é bom?"),
@@ -400,7 +400,7 @@ try{
   await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(body)});
  });
  const catalogMatrix=await page.evaluate(async()=>{
-  const {BACHCatalogos}=await import(new URL("./pesquisador_catalogos.js?v=2",location.href).href);
+  const {BACHCatalogos}=await import(new URL("./pesquisador_catalogos.js?v=3",location.href).href);
   const prompts={
    manga:"Mangá One Piece é bom?",
    series:"Série Dark é boa?",
