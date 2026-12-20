@@ -73,6 +73,16 @@ class DataseekMetadataBundleTests(unittest.TestCase):
             safe_manifest = json.loads((output / "fontes.json").read_text(encoding="utf-8"))
             self.assertNotIn("source_metadata", safe_manifest["documents"][0])
             self.assertFalse(safe_manifest["training_permission"])
+            self.assertEqual(
+                safe_manifest["human_review_attestation"]["status"],
+                "user_reports_reviewed",
+            )
+            self.assertFalse(
+                safe_manifest["human_review_attestation"]["item_level_decisions_recorded"]
+            )
+            self.assertFalse(
+                safe_manifest["human_review_attestation"]["training_permission_granted"]
+            )
             self.assertIn("conteúdo integral", (output / "LEIA-ME.txt").read_text(encoding="utf-8").casefold())
 
     def test_bundle_rejects_queue_that_contains_raw_text(self):
