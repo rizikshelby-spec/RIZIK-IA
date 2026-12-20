@@ -31,7 +31,13 @@ const [
  {FusaoEstilo},
  {Praticas},
  {Historico},
- {SaberesPro}
+ {SaberesPro},
+ {Automation},
+ {Utilidades},
+ {GerenciadorDialogo},
+ {AutoReparo},
+ {Conversa},
+ {BuscadorMidiaGithub}
 ]=await Promise.all([
  import("../personality.js"),
  import("../saude_bemestar.js"),
@@ -51,7 +57,13 @@ const [
  import("../fusao_estilo.js"),
  import("../praticas.js"),
  import("../historico.js"),
- import("../saberes_pro.js")
+ import("../saberes_pro.js"),
+ import("../automation.js"),
+ import("../utilidades.js"),
+ import("../gerenciador_dialogo.js"),
+ import("../auto_reparo.js"),
+ import("../conversa.js"),
+ import("../buscador_midia_github.js")
 ]);
 
 assert.ok(Personality.nextJoke().length>0,"personalidade deve fornecer conteúdo de piada");
@@ -103,15 +115,46 @@ assert.ok(SaberesPro.total>0,"saberes avançados deve carregar enciclopédia loc
 assert.match(String(Security.handle("/golpe sua conta foi bloqueada, clique aqui e informe sua senha")),/risco|sinais/i,
  "segurança deve identificar sinais de golpe");
 
+// Departamentos compostos e rotas sem teste unitário próprio no inventário inicial.
+assert.match(String(Automation.handle("/automacao backup local")),/ROTEIRO DE AUTOMAÇÃO|backup local/i,
+ "automação deve produzir plano sem executar ações externas");
+assert.match(String(Utilidades.handle("/contar BACH AI")),/caracteres|palavras/i,
+ "utilidades deve contar texto localmente");
+
+GerenciadorDialogo.resetar();
+const dialogState=GerenciadorDialogo.atualizarComEntradaUsuario("Vamos falar sobre o projeto BACH AI.");
+assert.ok(dialogState&&typeof dialogState==="object"&&GerenciadorDialogo.descreverEstado().includes("ESTADO ATUAL"),
+ "gerenciador de diálogo deve atualizar e expor o estado do tópico");
+GerenciadorDialogo.resetar();
+
+assert.ok(String(AutoReparo.preProcessar("  texto   de teste  ")).length>0,
+ "auto-reparo deve processar entrada não sensível");
+assert.ok(String(AutoReparo.blindarResposta("")).length>0,
+ "auto-reparo deve substituir saída vazia por fallback seguro");
+
+assert.ok(Conversa.total>0,"conversa deve carregar repertório de jogos e diálogo");
+const riddle=Conversa.responder("Me manda uma charada.");
+assert.match(String(riddle),/charada|o que é|o que e/i,
+ "jogos mentais/conversa deve iniciar uma charada");
+assert.match(String(Conversa.responder("resposta")),/A resposta é|A resposta e/i,
+ "jogos mentais/conversa deve resolver o turno de charada");
+assert.match(String(Conversa.responder("Qual a sua opinião sobre redes sociais?")),/redes sociais|Sobre/i,
+ "debate deve estruturar opinião em linguagem natural");
+
+assert.equal(await BuscadorMidiaGithub.handle(""),null,
+ "buscador de mídia deve rejeitar entrada vazia sem iniciar busca");
+assert.equal(BuscadorMidiaGithub.tratarPedidoGitHub("texto sem comando","texto sem comando"),null,
+ "busca GitHub deve ignorar texto sem intenção explícita");
+
 console.log(JSON.stringify({
  status:"passed",
  modules:[
   "Personality","SaudeBemEstar","Estudos","DevFerramentas","ProgramacaoTermux",
   "ExecutorSandbox","Voz","ErrosADM","EvolucaoADM","Security","EditorADM",
   "ConversorTexto","Arquivos","AutoCorretor","Revisor","FusaoEstilo",
-  "Praticas","Historico","SaberesPro"
+  "Praticas","Historico","SaberesPro","Automation","Utilidades","GerenciadorDialogo","AutoReparo","Conversa","BuscadorMidiaGithub"
  ],
- checks:20,
+ checks:30,
  storage:"isolado em memória de teste",
  network:"nenhuma chamada externa"
 },null,2));
