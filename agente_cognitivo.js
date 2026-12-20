@@ -181,6 +181,7 @@ function classifyIntent(question){
 
 function plan(question,context={}){
  const raw=String(question||"").trim();
+ const intentInfo=classifyIntent(raw);
  const reference=resolveReference(raw,context.history);
  const rawNorm=norm(raw);
  const contextualText=reference.resolved?(reference.topic+" "+raw):raw;
