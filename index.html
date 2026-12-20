@@ -3030,7 +3030,24 @@ async function rotear(texto) {
     }
   }
 
-  const desc = "Não consegui responder com confiança usando o cérebro local nesta mensagem. Não vou inventar uma resposta; as ferramentas locais continuam disponíveis para tarefas que elas reconhecem.";
+  // Último recurso sem geração: recuperar somente evidências locais fortes e
+  // decisões realmente pertinentes da memória episódica. Não chama outro modelo.
+  try {
+    const evidenciaLocal = await BACHCognition.retrieve(texto, {
+      indexUrl: "./rag/index.json.gz?v=3",
+      memory: BACHMemory.buildContext(texto, RizikBrain, {history}),
+      limit: 3
+    });
+    if (evidenciaLocal?.text) {
+      NLUNeural.registrarSucessoAposFalha(texto, "recuperacao_local");
+      falar(evidenciaLocal.text, "bot", evidenciaLocal.origin || "📚 recuperação local");
+      return;
+    }
+  } catch (erroRecuperacao) {
+    console.warn("Recuperação local indisponível; mantendo abstenção segura:", erroRecuperacao);
+  }
+
+  const desc = "Não encontrei evidência suficiente na memória, na biblioteca local nem nas ferramentas determinísticas para responder com segurança. Não vou inventar uma resposta. A BACH continua podendo resolver cálculos, executar ferramentas locais, pesquisar e analisar arquivos quando houver dados suficientes.";
   if (!Prog.ehTeclaOuNumeroSolto?.(texto)) {
     RizikBrain.setPendingError?.(texto, desc); NLUNeural.marcarFalha(texto);
     registrarErroPublico("nao-entendeu", texto, desc, "nenhum módulo reconheceu");
