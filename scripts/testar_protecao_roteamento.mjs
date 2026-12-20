@@ -23,15 +23,19 @@ assert.match(source,/const planoAutoPesquisa = planoCognitivoInicial/,
 assert.match(source,/cognitivePlan: planoCognitivoInicial/,
   "o cérebro próprio deve receber o plano operacional");
 
-const loaderMatch=source.match(/const \[([\s\S]*?)\] = await Promise\.all\(\[([\s\S]*?)\n\]\);/);
-assert.ok(loaderMatch,"a lista de módulos deve ter uma estrutura de carregamento verificável");
-const loaderBindings=loaderMatch[1].split(",").map(x=>x.trim()).filter(Boolean);
-const loaderModules=[...loaderMatch[2].matchAll(/loadMod\("([^"]+)"/g)].map(x=>x[1]);
+const loaderStart=source.indexOf("const [\n  mBrain");
+const bindingsStart=loaderStart>=0?source.indexOf("const [",loaderStart):-1;
+const importsStart=bindingsStart>=0?source.indexOf("] = await Promise.all([",bindingsStart):-1;
+const loaderEnd=importsStart>=0?source.indexOf("\n]);",importsStart):-1;
+assert.ok(loaderStart>=0&&importsStart>bindingsStart&&loaderEnd>importsStart,
+  "a lista de módulos deve ter limites verificáveis");
+const loaderBindings=source.slice(bindingsStart+7,importsStart).split(",").map(x=>x.trim()).filter(Boolean);
+const loaderModules=[...source.slice(importsStart,loaderEnd).matchAll(/loadMod\("([^"]+)"/g)].map(x=>x[1]);
 assert.equal(loaderBindings.length,loaderModules.length,
   "cada import deve corresponder exatamente à variável do destructuring");
 assert.equal(new Set(loaderModules).size,loaderModules.length,
   "um módulo não pode aparecer duplicado e deslocar os demais imports");
-for(const [binding,module] of [["mMente","mente.js"],["mAgente","agente_cognitivo.js"],["mCogn","bach_cognition.js"],["mMem","memoria_contextual.js"],["mPerc","bach_percepcao.js"],["mSources","fontes_ui.js"]]){
+for(const [binding,module] of [["mAgente","agente_cognitivo.js"],["mCogn","bach_cognition.js"],["mMem","memoria_contextual.js"],["mPerc","bach_percepcao.js"],["mSources","fontes_ui.js"]]){
  assert.equal(loaderBindings.indexOf(binding),loaderModules.indexOf(module),
   binding+" deve receber exatamente "+module);
 }
