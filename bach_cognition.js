@@ -17,8 +17,15 @@ function isMediaQuestion(question, mediaType="") {
 }
 
 function isInstructionTunedManifest(manifest) {
+ const digest=value=>typeof value==="string"&&/^[a-f0-9]{64}$/i.test(value);
  return !!manifest &&
+  manifest.architecture === "BACHGPT-byte-bpe-chat-v1" &&
+  manifest.base_architecture === "BACHGPT-byte-bpe-decoder-v1" &&
   manifest.initialized_from_pretrained === true &&
+  manifest.trained_from_scratch === false &&
+  digest(manifest.base_checkpoint_sha256) &&
+  digest(manifest.base_tokenizer_sha256) &&
+  digest(manifest.dataset_sha256) &&
   manifest.training_objective === "assistant-only next-token loss" &&
   manifest.export_verified === true &&
   manifest.export_verification?.status === "passed" &&
