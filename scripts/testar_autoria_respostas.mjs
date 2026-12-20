@@ -35,22 +35,25 @@ assert.doesNotMatch(answer.text,/O funcionamento recorre a/,
 assert.match(answer.text,/\[E1\]/);
 assert.match(answer.text,/\[E2\]/);
 
-// Respostas literárias do RAG precisam ser reformuladas, não apenas reimpressas.
+// Um trecho real de Dom Casmurro precisa ser contextualizado e reformulado,
+// mesmo quando a frase relevante não repete os nomes da pergunta.
 const literature=BACHResponseComposer.compose("Bentinho e Capitu?",{
- passages:[
-  {id:"L1",title:"Dom Casmurro",domain:"pt.wikipedia.org",url:"https://pt.wikipedia.org/wiki/Capitu",text:"A morte do amigo aumenta ainda mais a culpa e os ciúmes de Bentinho, que acredita que Capitu o traiu com seu melhor amigo, duvida ser realmente o pai de Ezequiel, que tem muita semelhança com o amigo."},
-  {id:"L2",title:"Capitu",domain:"pt.wikipedia.org",url:"https://pt.wikipedia.org/wiki/Capitu",text:"O narrador constrói uma narrativa ambígua, fazendo com que o leitor ora duvide, ora acredite na inocência de Capitu, acusada de adultério pelo marido, ex-seminarista e advogado."},
-  {id:"L3",title:"Capitu",domain:"pt.wikipedia.org",url:"https://pt.wikipedia.org/wiki/Capitu",text:"Capitu, conhecida por seus olhos de ressaca e Bentinho com sua insegurança em relação à ninfa, nos faz lembrar dos nossos próprios medos e receios."}
- ]
+ hits:[{
+  score:1,neuralScore:0.94324,retrievalMode:"hybrid",exactMatchCount:2,
+  text:"Eu já nem sei se José Dias poderá influir tanto; acho que fará tudo, se sentir que você realmente não quer ser padre. Deixe ver os olhos, Capitú. Tinha-me lembrado a definição que José dera delles, «olhos de cigana obliqua e dissimulada.» Eu não sabia o que era obliqua, mas dissimulada sabia, e queria ver se se podiam chamar assim. Capitú deixou-se fitar e examinar. Capitú tornou ao que era, disse-me que estava brincando, não precisava affligir-me. --Medroso! --Eu? Mas...",
+  source:{id:"PG-55752",title:"Dom Casmurro",path:"dom-casmurro.txt"}
+ }]
 });
-assert.ok(literature?.text);
-assert.match(literature.text,/Após a morte do amigo/);
-assert.match(literature.text,/A história mantém a dúvida sobre Capitu/);
-assert.doesNotMatch(literature.text,/A morte do amigo aumenta ainda mais/);
-assert.doesNotMatch(literature.text,/O narrador constrói uma narrativa ambígua/);
-assert.doesNotMatch(literature.text,/Capitu, conhecida por seus olhos de ressaca/);
-assert.equal(BACHResponseComposer.rewrite("Trecho sem estrutura de paráfrase conhecida."),null,
- "a BACH não pode copiar texto literal e chamar isso de autoria própria");
+assert.ok(literature?.text,"a recuperação local precisa compor uma resposta a partir do trecho original");
+assert.match(literature.text,/Bentinho e Capitu/);
+assert.match(literature.text,/descrição feita por José/i);
+assert.match(literature.text,/aceitou ser observada e examinada/i);
+assert.match(literature.text,/retomar o comportamento habitual/i);
+assert.match(literature.text,/\[1\]/);
+assert.doesNotMatch(literature.text,/Tinha-me lembrado|deixou-se fitar|--Medroso/,
+ "a resposta deve transformar a estrutura do trecho, não repetir as frases da obra");
+assert.equal(literature.confidence,"baixa",
+ "uma única obra local não pode ser apresentada como confirmação independente");
 assert.match(answer.text,/Fontes usadas como evidência/);
 assert.doesNotMatch(answer.text,/jardim\.exemplo\.net|Guia de jardinagem irrelevante/,
  "fontes sem trechos selecionados não podem aparecer como base da resposta");
@@ -68,6 +71,20 @@ assert.match(
 );
 assert.match(BACHResponseComposer.rewrite("A fotossíntese ocorre quando a planta recebe luz."),/a fotossíntese acontece quando a planta recebe luz/);
 assert.match(BACHResponseComposer.rewrite("Capitu é apresentada como personagem central de Dom Casmurro."),/A fonte caracteriza Capitu como personagem central de Dom Casmurro/);
+assert.match(BACHResponseComposer.rewrite("A pesquisadora afirmou que o experimento foi repetido três vezes."),
+ /A pesquisadora relata que o experimento foi repetido três vezes/);
+assert.match(BACHResponseComposer.rewrite("O personagem acredita que a mensagem está incompleta."),
+ /O personagem entende que a mensagem está incompleta/);
+assert.match(BACHResponseComposer.rewrite("A testemunha perguntou se o documento estava correto."),
+ /A testemunha procura saber se o documento estava correto/);
+assert.match(BACHResponseComposer.rewrite("A autora pediu-me que revisasse os resultados."),
+ /A autora solicitou que revisasse os resultados/);
+assert.match(BACHResponseComposer.rewrite("Capitú deixou-se fitar e examinar."),
+ /Capitú aceitou ser observada e examinada/);
+assert.match(BACHResponseComposer.rewrite("Capitú tornou ao que era, disse-me que estava brincando, não precisava affligir-me."),
+ /Depois de retomar o comportamento habitual, Capitú informou ao narrador que estava brincando/);
+assert.match(BACHResponseComposer.rewrite("Tinha-me lembrado a definição que José dera delles, «olhos de cigana obliqua e dissimulada.»"),
+ /O narrador recupera a descrição feita por José sobre eles/);
 assert.match(BACHResponseComposer.rewrite("A bateria tem como objetivo armazenar energia."),/objetivo da bateria é armazenar energia/);
 assert.match(BACHResponseComposer.rewrite("Na manutenção do aparelho, primeiro desligue o aparelho antes de abrir a tampa e iniciar o serviço."),/primeira etapa é desligar o aparelho antes de abrir a tampa/);
 assert.match(BACHResponseComposer.rewrite("Na manutenção, depois confira a conexão e encaixe a peça conforme a especificação."),/etapa seguinte é conferir a conexão e encaixar a peça/);
