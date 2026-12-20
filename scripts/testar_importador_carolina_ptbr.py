@@ -8,6 +8,7 @@ from scripts.importar_carolina_ptbr import (
     iter_tei_documents,
     normalize_license,
     parse_taxonomy_checksum,
+    inspect_license_metadata,
 )
 
 NS = "http://www.tei-c.org/ns/1.0"
@@ -106,6 +107,66 @@ class CarolinaLicenseTests(unittest.TestCase):
         self.assertEqual(result["author"], "Autora Exemplo")
         self.assertEqual(result["source_url"], "https://exemplo.org/documento-original")
         self.assertGreaterEqual(len(result["text"]), 500)
+
+    def test_uses_a_later_biblfull_when_first_one_has_no_license(self):
+        import xml.etree.ElementTree as ET
+        first = """
+        <sourceDesc><biblFull><fileDesc>
+          <titleStmt><title>Metadata without source licence</title></titleStmt>
+        </fileDesc></biblFull></sourceDesc>
+        """
+        second = """
+        <sourceDesc><biblFull><fileDesc>
+          <titleStmt>
+            <title><name>Original work</name><media url="https://example.org/original"/></title>
+            <author>Original Author</author>
+          </titleStmt>
+          <publicationStmt><availability>
+            <licence target="https://creativecommons.org/licenses/by/4.0/">
+              CC BY 4.0
+            </licence>
+          </availability></publicationStmt>
+        </fileDesc></biblFull></sourceDesc>
+        """
+        body = "Texto em português brasileiro para pré-treinamento. " * 16
+        xml = f"""
+        <TEI xmlns="{NS}">
+          <teiHeader><fileDesc><titleStmt><title>DOC-MULTI-BIBL</title></titleStmt></fileDesc>
+            {first}{second}
+          </teiHeader>
+          <text><body><p>{body}</p></body></text>
+        </TEI>
+        """
+        result = extract_document(ET.fromstring(xml))
+        self.assertTrue(result["eligible"], result)
+        self.assertEqual(result["license"], "CC-BY-4.0")
+        self.assertEqual(result["author"], "Original Author")
+        self.assertEqual(result["title"], "Original work")
+
+    def test_header_license_outside_biblfull_never_authorizes_source_text(self):
+        import xml.etree.ElementTree as ET
+        xml = f"""
+        <TEI xmlns="{NS}">
+          <teiHeader>
+            <fileDesc><titleStmt><title>DOC-HEADER-LICENSE-ONLY</title></titleStmt>
+              <publicationStmt><availability>
+                <licence target="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</licence>
+              </availability></publicationStmt>
+            </fileDesc>
+            <sourceDesc><biblFull><fileDesc>
+              <titleStmt><title>Original work</title></titleStmt>
+            </fileDesc></biblFull></sourceDesc>
+          </teiHeader>
+          <text><body><p>{"Texto " * 160}</p></body></text>
+        </TEI>
+        """
+        result = extract_document(ET.fromstring(xml))
+        self.assertFalse(result["eligible"])
+        self.assertEqual(result["reason"], "missing_source_license")
+        diagnostic = inspect_license_metadata(ET.fromstring(xml))
+        self.assertEqual(diagnostic["bibl_full_count"], 1)
+        self.assertEqual(diagnostic["bibl_full_with_license_count"], 0)
+        self.assertEqual(len(diagnostic["license_nodes_outside_bibl_full"]), 1)
 
     def test_rejects_document_without_source_biblfull_license(self):
         import xml.etree.ElementTree as ET
