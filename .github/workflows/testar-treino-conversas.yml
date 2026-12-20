@@ -9,6 +9,9 @@ on:
       - "motor_generativo.py"
       - "validar_corpus.py"
       - "scripts/testar_treino_conversas.py"
+      - "scripts/importar_oasst_ptbr.py"
+      - "scripts/testar_importador_oasst_ptbr.py"
+      - "requirements-corpus.txt"
       - "requirements-motor.txt"
       - ".github/workflows/testar-treino-conversas.yml"
   pull_request:
@@ -40,5 +43,5 @@ jobs:
           python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple "torch>=2.2,<3.0" "numpy>=1.26,<3.0"
       - name: Compilar e testar fine-tuning
         run: |
-          python -m py_compile treinar_conversas.py tokenizador_bpe.py motor_generativo.py
-          python -m unittest scripts.testar_treino_conversas -v
+          python -m py_compile treinar_conversas.py tokenizador_bpe.py motor_generativo.py scripts/importar_oasst_ptbr.py
+          python -m unittest scripts.testar_treino_conversas scripts.testar_importador_oasst_ptbr scripts.testar_validar_corpus -v
