@@ -431,7 +431,7 @@ const [
   mBrain, mSaber, mProg, mArq, mMente, mFatos,
   mConv, mDic, mHist, mBase, mReg, mLLM,
   mAuto, mRev, mEd, mErros, mVoz, mExec, mNeural, mNLU, mFusao, mUniv,
-  mDST, mRes, mReparo, mRac, mEvol, mMidia, mAgente, mCogn, mMem, mPerc
+  mDST, mRes, mReparo, mRac, mEvol, mMidia, mAgente, mCogn, mMem, mPerc, mSources
 ] = await Promise.all([
   loadMod("brain.js", "./brain.js?v=79"),
   loadMod("saber.js", "./saber.js?v=86"),
@@ -466,6 +466,7 @@ const [
   loadMod("bach_cognition.js", "./bach_cognition.js?v=20", false),
   loadMod("memoria_contextual.js", "./memoria_contextual.js?v=6", false),
   loadMod("bach_percepcao.js", "./bach_percepcao.js?v=3", true),
+  loadMod("fontes_ui.js", "./fontes_ui.js?v=1", false),
 ]);
 
 const RizikBrain = mBrain.RizikBrain || { think: () => ({ handled: false }), learn: () => {}, remember: () => {}, recall: () => null, logTopic: () => {}, getRecentTopics: () => [], getProfile: () => ({}), getStats: () => ({ examples: 0, synonyms: 0, facts: 0, notes: 0 }), searchMemory: () => [], updateTone: () => ({ mood: "neutro", score: 0 }), getMood: () => ({ mood: "neutro", score: 0, humorAllowed: false }), getSessionState: () => ({}), updateSessionState: () => ({}), resetSessionState: () => {} };
@@ -481,7 +482,10 @@ const Historico = mHist.Historico || { salvarAtual: () => {}, listar: () => ({ p
 const Base = mBase.Base || { montar: async () => { throw new Error("base.js indisponível"); }, importar: () => 0 };
 const SkillRouter = mReg.SkillRouter || { handle: () => null, instructions: () => "", modePrompt: () => "" };
 const LLM = mLLM.LLM || { hasModel: () => false, command: () => null, label: () => "BACH AI 7.10 (Motor Próprio)", getConfig: () => ({ model: "BACH-AI-7.10", reasoningDepth: "normal" }) };
-const BACHCognition = mCogn.BACHCognition || { respond: async () => null, isMediaQuestion: () => false };
+const BACHCognition = mCogn.BACHCognition || { respond: async () => null, prepare: async () => false, isMediaQuestion: () => false };
+const BACHSources = mSources.BACHSources || { attach: () => false };
+// Consulta status.json em segundo plano; a primeira resposta não precisa aguardar essa verificação.
+try { Promise.resolve(BACHCognition.prepare?.({ llm: LLM })).catch(() => {}); } catch {}
 const BACHMemory = mMem.BACHMemory || { buildContext: () => "" };
 const AgenteCognitivo = mAgente.AgenteCognitivo || { plan: q => ({ query: q }), assess: r => ({ confidence: r?.conf || "baixa", needsCaution: true }), trace: () => {}, stats: () => ({ runs: 0 }) };
 const AutoCorretor = mAuto.AutoCorretor || { ehReclamacao: () => false, tratarExclamacao: () => null, processarSeguimentoDeCorrecao: () => null, registrarFalhaPublica: () => {}, analisarEPreparar: () => null, formatarChat: h => JSON.stringify(h), auditarChat: () => "Módulo autocorretor.js não carregado." };
@@ -1381,10 +1385,11 @@ function preencherConteudoMsg(w, texto, tipo) {
   }
 }
 
-function montar(texto, tipo, cit = "") {
+function montar(texto, tipo, cit = "", fontes = []) {
   const w = mk("div", "msg " + tipo);
   if (cit) w.appendChild(mk("div", "cit", "↩ " + cit));
   preencherConteudoMsg(w, texto, tipo);
+  if (tipo === "bot") BACHSources.attach(w, texto, fontes);
   return w;
 }
 
@@ -1406,43 +1411,9 @@ function limparBoasVindas() {
 }
 
 function renderBoasVindas() {
-  if (history.length || chat.children.length) return;
-  const wrap = mk("section", "boas-vindas bach-home");
-  wrap.setAttribute("aria-label", "Início da conversa BACH AI");
-
-  const top = mk("div", "home-kicker");
-  top.append(mk("span", "home-live-dot"), mk("span", "", "BACH AI • PRONTA PARA CONVERSAR"));
-  const orb = mk("div", "bach-orbit", "");
-  orb.setAttribute("aria-hidden", "true");
-  orb.append(mk("div", "orbit-ring orbit-ring-a"), mk("div", "orbit-ring orbit-ring-b"),
-    mk("div", "orbit-core", "B"), mk("span", "orbit-node orbit-node-a"), mk("span", "orbit-node orbit-node-b"),
-    mk("span", "orbit-node orbit-node-c"));
-  const intro = mk("div", "home-intro");
-  intro.append(mk("div", "home-overline", "UMA CONVERSA, SEM COMPLICAÇÃO"),
-    mk("h1", "bv-tit", "O que vamos conversar?"),
-    mk("p", "bv-sub", "Pergunte, pesquise, crie ou resolva. Escreva do seu jeito."));
-  const suggestions = mk("section", "home-prompt-bubble");
-  suggestions.setAttribute("aria-label", "Sugestões de perguntas");
-  const head = mk("div", "prompt-bubble-head");
-  head.append(mk("b", "", "Ideias para começar"), mk("span", "", "Toque em uma pergunta"));
-  const grid = mk("div", "home-prompt-list");
-  const sugestoesPesquisa = [
-    {icon:"🔎",titulo:"Pesquisar a fundo",prompt:"Pesquise profundamente: como funciona a inteligência artificial e quais são seus limites?"},
-    {icon:"📚",titulo:"Aprender algo novo",prompt:"Explique de forma simples como funciona a energia solar e onde ela é mais usada."}
-  ];
-  const sugestoesInicio = [...(FusaoEstilo.SUGESTOES_INICIAIS || []), ...sugestoesPesquisa].slice(0, 6);
-  for (const item of sugestoesInicio) {
-    const card = mk("button", "prompt-chip");
-    card.type = "button";
-    card.append(mk("span", "prompt-chip-icon", item.icon || "✦"),
-      mk("span", "prompt-chip-copy", item.titulo || item.prompt));
-    card.setAttribute("aria-label", item.prompt || item.titulo || "Sugestão de conversa");
-    card.onclick = () => { entrada.value = item.prompt || item.titulo || ""; ajustar(); enviar(); };
-    grid.append(card);
-  }
-  suggestions.append(head, grid);
-  wrap.append(top, orb, intro, suggestions);
-  chat.appendChild(wrap);
+  // Início temporariamente limpo: sem cartões nem mensagens automáticas.
+  // A nova tela inicial será desenhada após a revisão da experiência do chat.
+  return;
 }
 
 const ehTemaRuido = s => {
@@ -1464,7 +1435,7 @@ function posicionarMensagem(chatEl, mensagem, tipo) {
   });
 }
 
-function falar(texto, tipo = "bot", origem = "", forcar = false, cit = "") {
+function falar(texto, tipo = "bot", origem = "", forcar = false, cit = "", fontes = []) {
   if (tipo === "bot" && cancelado && !forcar) return;
   limparBoasVindas();
   finalizarAnimacaoPendente();
@@ -1503,6 +1474,7 @@ function falar(texto, tipo = "bot", origem = "", forcar = false, cit = "") {
       w.innerHTML = "";
       if (cit) w.appendChild(mk("div", "cit", "↩ " + cit));
       preencherConteudoMsg(w, textoFinal, "bot");
+      BACHSources.attach(w, textoFinal, fontes);
     };
     animFinalizar = concluir;
     animTimer = setInterval(() => {
@@ -1512,13 +1484,14 @@ function falar(texto, tipo = "bot", origem = "", forcar = false, cit = "") {
     }, cfgAnim.intervalMs);
   } else {
     preencherConteudoMsg(w, textoFinal, tipo);
+    if (tipo === "bot") BACHSources.attach(w, textoFinal, fontes);
     chat.appendChild(w);
     chat.appendChild(acoes(textoFinal, tipo === "user"));
     if (seg !== null) chat.appendChild(mk("div", "meta", (seg < 0.3 ? "⚡ Respondi na hora" : "⏱ Pensei por " + seg.toFixed(1) + " s") + (origem ? " • " + origem : "")));
     posicionarMensagem(chat, w, tipo);
   }
 
-  history.push({ text: textoFinal, type: tipo, ...(cit ? { cit } : {}) }); salvarHist();
+  history.push({ text: textoFinal, type: tipo, ...(cit ? { cit } : {}), ...(tipo === "bot" && Array.isArray(fontes) && fontes.length ? { sources: fontes } : {}) }); salvarHist();
   if (tipo === "bot") {
     ultimaOrigem = origem;
     if (!/^⏹|^⚠️/.test(textoFinal)) {
@@ -1565,7 +1538,7 @@ function restaurar() {
   for (const h of history) {
     if (!h || typeof h.text !== "string") continue;
     const u = h.type === "user";
-    chat.appendChild(montar(h.text || "", u ? "user" : "bot", h.cit || ""));
+    chat.appendChild(montar(h.text || "", u ? "user" : "bot", h.cit || "", Array.isArray(h.sources) ? h.sources : []));
     chat.appendChild(acoes(h.text || "", u));
   }
   chat.scrollTop = chat.scrollHeight;
@@ -1883,7 +1856,6 @@ async function noticias(q) {
       (i + 1) + ". [**" + x.titulo + "**](" + x.url + ")" + (x.snippet ? "\n   " + x.snippet.slice(0, 220) : "")
     ).join("\n\n");
     falar("📰 **Manchetes de " + new Date().toLocaleDateString("pt-BR") + ":**\n\n" + listaLinks, "bot", "🌐 notícias");
-    itens.slice(0, 6).forEach(x => { try { criarResultado(new URL(x.url).hostname.replace(/^www\./, ""), "", x.url); } catch {} });
   } catch (e) { console.error(e); falar("Não consegui buscar as notícias agora. Tente de novo em instantes."); }
 }
 
@@ -1999,11 +1971,10 @@ async function pesquisaProfunda(q, fundo = true, salvarArquivo = false, optsExtr
     const notasEvidencia=partesNota.length
       ? "\n\n_Nota de evidência: "+partesNota.join(" ")+"_"
       : "";
-    falar(relatorioProfundo + txLimpo + notasEvidencia, "bot", pesquisaProfundaExplicita ? "🔬 pesquisa profunda" : r.conf === "baixa" ? "🔎 pesquisa com cautela" : "🌐 pesquisa com fontes");
+    falar(relatorioProfundo + txLimpo + notasEvidencia, "bot", pesquisaProfundaExplicita ? "🔬 pesquisa profunda" : r.conf === "baixa" ? "🔎 pesquisa com cautela" : "🌐 pesquisa com fontes", false, "", fontesPesquisa);
     if (salvarArquivo && r.conf === "alta" && temaLimpo.length >= 4) {
       Arquivos.salvar({ nome: "pesquisa-" + temaLimpo.slice(0, 32), pasta: Mente.pasta("Pesquisas"), texto: r.texto, tipo: "pesquisa" });
     }
-    r.fontes.forEach(f => criarResultado(f.titulo, "", f.url));
   } catch (e) {
     console.error(e);
     if (fato) {
@@ -2034,8 +2005,7 @@ async function pesquisaProfunda(q, fundo = true, salvarArquivo = false, optsExtr
       ctx: { ultimoTema, history, session: RizikBrain.getSessionState?.() }
     });
     if (rec?.texto) {
-      falar(rec.texto, "bot", rec.origem || "🔄 auto-reparo");
-      (rec.fontes || []).forEach(f => criarResultado(f.titulo, "", f.url));
+      falar(rec.texto, "bot", rec.origem || "🔄 auto-reparo", false, "", rec.fontes || []);
       return;
     }
 
