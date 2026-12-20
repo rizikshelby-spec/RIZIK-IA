@@ -162,7 +162,8 @@ async function main(){
   }],
   ["debate","Análise comparativa",()=>{
    const result=FusaoEstilo.analisarComparacaoOuProsContras("Compare estudar programação pelo celular e pelo computador.");
-   assert.ok(result&&String(result).length>80);
+   assert.ok(result?.texto&&result.texto.length>250,
+    "análise comparativa deve devolver uma resposta estruturada, não apenas um objeto de encaminhamento");
   }],
   ["automacao","Roteiro seguro de automação",()=>{
    const result=Automation.handle("/automacao organizar meus backups");
