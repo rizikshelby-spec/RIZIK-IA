@@ -1,2 +1,2 @@
-# Dependência usada apenas para baixar e ler datasets públicos versionados.
-datasets>=3.0,<4.0
+# Dependência usada apenas para baixar e ler a exportação pública versionada do OASST1.
+huggingface-hub>=0.24,<2.0
