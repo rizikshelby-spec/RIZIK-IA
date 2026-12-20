@@ -837,7 +837,29 @@ async function buscarWikidataJSON(q) {
   } catch { return []; }
 }
 
-async function web(q, progresso = () => {}) {
+
+const WEB_CACHE_TTL_MS = 90 * 1000;
+const WEB_CACHE_MAX_ENTRIES = 40;
+const webSearchCache = new Map();
+const webSearchPending = new Map();
+
+function webQueryIsTimeSensitive(query) {
+  const normalized = normPlano(query);
+  return /\\b(?:hoje|agora|ontem|amanha|noticias|manchetes|cotacao|cotacoes|preco|precos|valor atual|quanto custa|clima|previsao|tempo em|chove|chuva|temperatura|dolar|euro|cambio|juros|taxa selic|acoes|bolsa|placar|resultado ao vivo|ao vivo|ultimas|ultimo|ultima|atual|atualmente|recente|mais recente|eleicao|votacao|estoque|disponibilidade|horario de funcionamento|calendario de jogos|jogo de hoje|campeonato|futebol|nba|formula 1)\\b/.test(normalized)
+    || /\\b20\\d{2}\\b/.test(normalized);
+}
+
+function copyWebResults(items) {
+  return (Array.isArray(items) ? items : []).map(item => ({...item}));
+}
+
+function clearWebCache() {
+  webSearchCache.clear();
+  webSearchPending.clear();
+}
+
+async function executeWebSearch(q, progresso = () => {}) {
+}) {
   const ehNoticias = /\b(not[íi]cias|manchetes)\b/i.test(q);
   progresso("🌐 Pesquisando em paralelo (Yahoo BR, Bing, DuckDuckGo" + (ehNoticias ? ", BBC Brasil" : "") + ")...");
 
@@ -869,6 +891,46 @@ async function web(q, progresso = () => {}) {
   }
   return links.slice(0, 20);
 }
+
+async function web(q, progresso = () => {}) {
+  const query = String(q || "").trim();
+  const key = normPlano(query);
+  const cacheable = key.length >= 5 && !webQueryIsTimeSensitive(query);
+
+  if (cacheable) {
+    const cached = webSearchCache.get(key);
+    if (cached && cached.expiresAt > Date.now()) {
+      progresso("⚡ Reutilizando resultados recentes da pesquisa.");
+      return copyWebResults(cached.items);
+    }
+    if (cached) webSearchCache.delete(key);
+
+    const pending = webSearchPending.get(key);
+    if (pending) {
+      progresso("⚡ A pesquisa equivalente já está em andamento; aproveitando os mesmos resultados.");
+      return copyWebResults(await pending);
+    }
+  }
+
+  const task = executeWebSearch(query, progresso);
+  if (!cacheable) return task;
+
+  webSearchPending.set(key, task);
+  try {
+    const results = await task;
+    if (results.length) {
+      webSearchCache.set(key, {items:copyWebResults(results), expiresAt:Date.now()+WEB_CACHE_TTL_MS});
+      while (webSearchCache.size > WEB_CACHE_MAX_ENTRIES) {
+        const oldest = webSearchCache.keys().next().value;
+        webSearchCache.delete(oldest);
+      }
+    }
+    return copyWebResults(results);
+  } finally {
+    if (webSearchPending.get(key) === task) webSearchPending.delete(key);
+  }
+}
+
 
 const pareceIngles = t =>
   !/[ãõçáéíóúâêôà]/i.test(t) &&
@@ -1788,4 +1850,4 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   };
 }
 
-export const Saber = { lerTexto, summarize, pesquisaProfunda, buscarConhecimento, isCode, compor, lerLink, readPage, urlPublicaSegura, urlsEm, web, dominioRegistravel, selecionarFontesDiversas, pontuarConhecimento, limitePaginasPesquisa };
+export const Saber = { lerTexto, summarize, pesquisaProfunda, buscarConhecimento, isCode, compor, lerLink, readPage, urlPublicaSegura, urlsEm, web, clearWebCache, dominioRegistravel, selecionarFontesDiversas, pontuarConhecimento, limitePaginasPesquisa };
