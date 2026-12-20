@@ -118,6 +118,15 @@ const weakCharacterPassage=await BACHCognition.retrieve("Bentinho e Capitu?",{
 });
 assert.equal(weakCharacterPassage,null,
  "um chunk parcial sem cobertura integral da fonte não pode entrar no fallback");
+const borderlineCharacterPassage=await BACHCognition.retrieve("Bentinho e Capitu?",{
+ searchKnowledge:async()=>[{
+  score:.91,exactMatchRatio:.75,sourceMatchCoverage:.70,retrievalMode:"lexical",
+  exactMatchCount:1,matchedTerms:["capitu"],text:"Capitu aparece como personagem de Dom Casmurro.",
+  source:{id:"PG-55752",title:"Dom Casmurro",path:"literatura/dom-casmurro.txt"}
+ }]
+});
+assert.equal(borderlineCharacterPassage,null,
+ "cobertura de fonte abaixo de 0,75 não deve passar pelo fallback lexical");
 
 let memoryBuildCalls=0;
 const memoryFallback=await BACHCognition.retrieve("Onde paramos no projeto BACH?",{
