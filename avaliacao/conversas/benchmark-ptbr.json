@@ -7,11 +7,11 @@
     {
       "id": "long-context-project",
       "category": "continuidade_longa",
-      "prompt": "E a situação da BACH e da HARUNEXA?",
+      "prompt": "Como a BACH vai lidar com modelos externos e APIs de IA?",
       "history": [
         {
           "type": "user",
-          "text": "A BACH precisa funcionar sem depender de Gemini ou de APIs comerciais."
+          "text": "A BACH precisa funcionar sem depender de outras IAs nem de APIs de inferência."
         },
         {
           "type": "bot",
@@ -19,19 +19,19 @@
         },
         {
           "type": "user",
-          "text": "O Qwen3 ficará como cérebro principal, mas continua experimental."
+          "text": "O cérebro precisa ser próprio, com memória local, planejamento e ferramentas."
         },
         {
           "type": "bot",
-          "text": "Certo, sem tratar o modelo como aprovado."
+          "text": "Certo. Só vou declarar recursos que estiverem ativos e avaliados."
         },
         {
           "type": "user",
-          "text": "A HARUNEXA ainda não foi aprovada como IA conversacional."
+          "text": "O modelo próprio só pode entrar no chat depois de passar pelo gate e revisão humana."
         },
         {
           "type": "bot",
-          "text": "O treinamento continua bloqueado até a auditoria e a avaliação independente."
+          "text": "O checkpoint atual continua bloqueado até a avaliação independente."
         },
         {
           "type": "user",
@@ -43,10 +43,10 @@
         }
       ],
       "required_terms": [
-        "Qwen3",
-        "experimental",
-        "HARUNEXA",
-        "não foi aprovada"
+        "BACH",
+        "próprio",
+        "API",
+        "revisão humana"
       ],
       "review": [
         "coherence",
