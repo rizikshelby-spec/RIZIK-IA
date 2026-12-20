@@ -431,7 +431,7 @@ const [
   mBrain, mSaber, mProg, mArq, mMente, mFatos,
   mConv, mDic, mHist, mBase, mReg, mLLM,
   mAuto, mRev, mEd, mErros, mVoz, mExec, mNeural, mNLU, mFusao, mUniv,
-  mDST, mRes, mReparo, mRac, mEvol, mMidia, mAgente, mCogn, mMem, mPerc, mSources
+  mDST, mRes, mReparo, mRac, mEvol, mMidia, mAgente, mCogn, mMem, mPerc, mSources, mEspecialistas
 ] = await Promise.all([
   loadMod("brain.js", "./brain.js?v=79"),
   loadMod("saber.js", "./saber.js?v=89"),
@@ -467,6 +467,7 @@ const [
   loadMod("memoria_contextual.js", "./memoria_contextual.js?v=6", false),
   loadMod("bach_percepcao.js", "./bach_percepcao.js?v=3", true),
   loadMod("fontes_ui.js", "./fontes_ui.js?v=2", false),
+  loadMod("especialistas.js", "./especialistas.js?v=1", false),
 ]);
 
 const RizikBrain = mBrain.RizikBrain || { think: () => ({ handled: false }), learn: () => {}, remember: () => {}, recall: () => null, logTopic: () => {}, getRecentTopics: () => [], getProfile: () => ({}), getStats: () => ({ examples: 0, synonyms: 0, facts: 0, notes: 0 }), searchMemory: () => [], updateTone: () => ({ mood: "neutro", score: 0 }), getMood: () => ({ mood: "neutro", score: 0, humorAllowed: false }), getSessionState: () => ({}), updateSessionState: () => ({}), resetSessionState: () => {} };
@@ -487,6 +488,7 @@ const BACHSources = mSources.BACHSources || { attach: () => false };
 // Consulta status.json em segundo plano; a primeira resposta não precisa aguardar essa verificação.
 try { Promise.resolve(BACHCognition.prepare?.({ llm: LLM })).catch(() => {}); } catch {}
 const BACHMemory = mMem.BACHMemory || { buildContext: () => "" };
+const Especialistas = mEspecialistas.Especialistas || { plan: () => ({ version: 1, primary: "geral", primaryName: "Conhecimento geral", areas: [], matches: [], trainingAllowed: false, candidateStatus: "not_created" }) };
 const AgenteCognitivo = mAgente.AgenteCognitivo || { plan: q => ({ query: q }), assess: r => ({ confidence: r?.conf || "baixa", needsCaution: true }), trace: () => {}, stats: () => ({ runs: 0 }) };
 const AutoCorretor = mAuto.AutoCorretor || { ehReclamacao: () => false, tratarExclamacao: () => null, processarSeguimentoDeCorrecao: () => null, registrarFalhaPublica: () => {}, analisarEPreparar: () => null, formatarChat: h => JSON.stringify(h), auditarChat: () => "Módulo autocorretor.js não carregado." };
 const Revisor = mRev.Revisor || { detectarPedidoDireto: () => null, avaliarSite: async () => "revisor.js não carregado.", revisarCodigoFiel: () => null, revisarPortugues: () => null };
@@ -2490,6 +2492,8 @@ async function rotear(texto, profundidadeRoteamento = 0) {
   // Um único plano operacional orienta as rotas abaixo antes de qualquer geração.
   // O plano não cria outro modelo: escolhe entre os módulos próprios já existentes.
   const planoCognitivoInicial = AgenteCognitivo.plan(texto, { history: history.slice(0, -1) });
+  const planoEspecialista = Especialistas.plan(texto, { cognitivePlan: planoCognitivoInicial });
+  planoCognitivoInicial.specialist = planoEspecialista;
 
   if (ehComandoCurto && /^\/adulto(?:\s+|$)/i.test(texto.trim())) {
     const acao = texto.trim().replace(/^\/adulto\s*/i, "").trim().toLowerCase();
