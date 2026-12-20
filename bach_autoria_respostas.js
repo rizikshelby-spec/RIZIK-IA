@@ -83,6 +83,21 @@ function rewrite(sentence){
  if(match)return "A fonte aponta que o objetivo "+withDe(lowerArticle(match[1].trim()))+" é "+match[2].trim().replace(/[.]$/,"")+".";
  match=s.match(/^(.{3,100}?)\s+funciona com\s+(.+)$/i);
  if(match)return "Na prática, "+lowerArticle(match[1].trim())+" opera com "+match[2].trim().replace(/[.]$/,"")+".";
+ // Instruções sequenciais: preserva a ordem e reorganiza a construção.
+ match=s.match(/^(?:na manutenção(?: do aparelho)?[,]?\s*)?primeiro\s+(desligue|desconecte|retire|remova|feche|abra|verifique|confira)\s+(.+?)\s+antes de\s+(.+)$/i);
+ if(match){
+  const action=match[1].toLowerCase(),object=match[2].replace(/[.]$/,"").trim(),later=match[3].replace(/[.]$/,"").trim();
+  if(action==="desligue"||action==="desconecte"||action==="retire"||action==="remova"){
+   return "Comece "+(action==="desligue"?"desligando":action==="desconecte"?"desconectando":action==="retire"?"retirando":"removendo")+" "+object.replace(/^(?:o|a|os|as)\s+/i,"")+"; só depois "+later.replace(/^abrir\b/i,"abra").replace(/^iniciar\b/i,"inicie")+".";
+  }
+  return "A primeira etapa é "+action+" "+object+"; em seguida, "+later+".";
+ }
+ match=s.match(/^(?:na manutenção[,]?\s*)?depois\s+(confira|verifique|encaixe|fixe|instale|aperte|conecte)\s+(.+)$/i);
+ if(match){
+  const verb=match[1].toLowerCase(),rest=match[2].replace(/[.]$/,"").trim();
+  const action=verb==="confira"?"a conferência de":verb==="verifique"?"a verificação de":verb==="encaixe"?"o encaixe de":verb==="fixe"?"a fixação de":verb==="instale"?"a instalação de":verb==="aperte"?"o aperto de":"a conexão de";
+  return "Na etapa seguinte, faça "+action+" "+rest+".";
+ }
  // Não devolve frases literais como se fossem autoria da BACH.
  return null;
 }
