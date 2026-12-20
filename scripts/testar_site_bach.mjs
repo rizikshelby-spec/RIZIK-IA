@@ -42,6 +42,43 @@ try{
  const status=(await page.locator("#statusTexto").innerText().catch(()=> "")).trim();
  if(/^⚠️ Erro em:/u.test(status))failures.push("Módulos não carregaram: "+status);
 
+ // Integração real RAG sem modelo: recuperar um caso do corpus publicado.
+ const localKnowledge = await page.evaluate(async()=>{
+  const [{BACHCognition},{LLM},statusResponse]=await Promise.all([
+   import(new URL("./bach_cognition.js?v=10",location.href).href),
+   import(new URL("./llm.js?v=88",location.href).href),
+   fetch("./artifacts/bach-chat/status.json",{cache:"no-store"})
+  ]);
+  if(!statusResponse.ok)throw new Error("Não foi possível verificar o estado do modelo conversacional.");
+  const modelStatus=await statusResponse.json();
+  const result=await BACHCognition.retrieve("Bentinho e Capitu",{limit:2});
+  return{
+   published:modelStatus.published===true,
+   retrievalOnly:result?.retrievalOnly===true,
+   hits:result?.hits||0,
+   origin:result?.origin||"",
+   hasExcerpt:/Bentinho|Capitu/i.test(result?.text||""),
+   modelLoaded:LLM.hasModel()
+  };
+ });
+ if(!localKnowledge.retrievalOnly||localKnowledge.hits<1||!localKnowledge.hasExcerpt)
+  failures.push("RAG local não recuperou evidência literária sem geração: "+JSON.stringify(localKnowledge));
+ if(localKnowledge.published===false&&localKnowledge.modelLoaded!==false)
+  failures.push("O runtime marcou modelo carregado apesar de o chat estar bloqueado.");
+
+ // Teste de decisão episódica em armazenamento do browser: grava, recarrega e recupera.
+ const memoryBefore=await page.evaluate(async()=>{
+  const {BACHMemory}=await import(new URL("./memoria_contextual.js?v=1",location.href).href);
+  const question="Decidimos preservar a main e validar a recuperação semântica no PR 63.";
+  const saved=BACHMemory.captureEpisodes({
+   getSessionState:()=>({threadLog:[{topic:"BACH Smoke",q:question,at:Date.now()}]})
+  });
+  const hits=BACHMemory.retrieveEpisodes(question);
+  return{saved,hits:hits.length,summary:hits[0]?.summary||"",status:hits[0]?.status||""};
+ });
+ if(memoryBefore.saved<1||memoryBefore.hits<1||!/preservar a main/i.test(memoryBefore.summary))
+  failures.push("Memória episódica não recuperou a decisão no primeiro carregamento: "+JSON.stringify(memoryBefore));
+
  const approval=JSON.parse(readFileSync("avaliacao/aprovacao.json","utf8"));
  const approved=approval.approved===true&&/^[a-f0-9]{64}$/i.test(String(approval.approved_model_sha256||""));
  let ownModel={available:approved,blocked:!approved};
@@ -117,6 +154,14 @@ try{
  });
  await page.reload({waitUntil:"domcontentloaded",timeout:60000});
  await page.locator("#entrada").waitFor({state:"visible",timeout:30000});
+ const memoryAfter=await page.evaluate(async()=>{
+  const {BACHMemory}=await import(new URL("./memoria_contextual.js?v=1",location.href).href);
+  const question="Decidimos preservar a main e validar a recuperação semântica no PR 63.";
+  const hits=BACHMemory.retrieveEpisodes(question);
+  return{hits:hits.length,summary:hits[0]?.summary||"",status:hits[0]?.status||""};
+ });
+ if(memoryAfter.hits<1||!memoryAfter.summary.includes("recuperação semântica"))
+  failures.push("Memória episódica perdeu a decisão depois de recarregar o site: "+JSON.stringify(memoryAfter));
  const stateAfter=await page.evaluate(async()=>{
   const {Historico}=await import(new URL("./historico.js?v=79",location.href).href);
   const session=Historico.tudo().find(item=>item.id===Historico.idAtual());
@@ -129,7 +174,7 @@ try{
  if(externalAIRequests.length)failures.push("Foi detectada chamada a um provedor/modelo de IA externo: "+externalAIRequests.join(", "));
  console.log(JSON.stringify({
   site:SITE,httpStatus:response?.status(),viewport:"iPhone simulado 390x844",
-  ownModel,answer,micStatus,perception,history:{before:stateBefore,after:stateAfter},
+  ownModel,localKnowledge,memory:{before:memoryBefore,after:memoryAfter},answer,micStatus,perception,history:{before:stateBefore,after:stateAfter},
   pageErrors,failedLocalRequests,externalAIRequests,result:failures.length?"FAIL":"PASS",failures
  },null,2));
  if(failures.length)process.exitCode=1;
