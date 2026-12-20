@@ -105,9 +105,18 @@ async function main(){
    assert.match(response,/risco|HTTPS|encurtado/i);
    assert.equal(AutoGuard.guard("matrix-test",()=> "ok"),"ok");
   }],
-  ["evolucao","Bloqueio de evolução sem administrador",async()=>{
-   const response=await EvolucaoADM.comando("/evoluir status",false);
-   assert.match(response.texto,/exclusivo do modo administrador/i);
+  ["evolucao","Autorização e leitura segura de status ADM",async()=>{
+   const denied=await EvolucaoADM.comando("/evoluir aprovar",false);
+   assert.match(denied.texto,/exclusivo do modo administrador/i,
+    "não administrador não pode aprovar uma proposta");
+   assert.equal(EvolucaoADM.ativo(false),false,
+    "o módulo não deve indicar evolução ativa fora do modo ADM");
+   const status=await EvolucaoADM.comando("/evoluir status",true,{hasGHFn:()=>false});
+   assert.match(status.texto,/STATUS DA AUTO-EVOLUÇÃO ADM/i);
+   assert.match(status.texto,/Não conectado/i,
+    "status deve declarar ausência de conexão GitHub sem simular publicação");
+   assert.equal(await EvolucaoADM.comando("mensagem comum",false),null,
+    "o módulo não deve capturar conversa comum");
   }],
   ["games","Jogo no chat",()=>{
    const game=Mente.responder("vamos jogar velha",{});
