@@ -57,7 +57,7 @@ jobs:
       - name: Importar textos PT-BR com licença de origem explicitamente permitida
         env:
           MAX_DOCUMENTS: ${{ github.event_name == 'workflow_dispatch' && inputs.max_documents || (github.event_name == 'pull_request' && '1000' || '50000') }}
-          MAX_FILES: ${{ github.event_name == 'workflow_dispatch' && inputs.max_files || (github.event_name == 'pull_request' && '1' || '0') }}
+          MAX_FILES: ${{ github.event_name == 'workflow_dispatch' && inputs.max_files || (github.event_name == 'pull_request' && '10' || '0') }}
         run: |
           python scripts/importar_carolina_ptbr.py \
             --max-documents "$MAX_DOCUMENTS" \
@@ -81,6 +81,7 @@ jobs:
               "rows_processed": report["rows_processed"],
               "documents_accepted": report["documents_accepted"],
               "documents_rejected_by_reason": report["documents_rejected_by_reason"],
+              "license_metadata_diagnostics_sample": report["license_metadata_diagnostics_sample"],
               "accepted_documents_by_license": report["accepted_documents_by_license"],
               "training_permission": report["training_permission"],
               "training_started": report["training_started"],
