@@ -186,7 +186,8 @@ async function retrieve(question,options={}) {
  if(!verifiedHits.length&&!hasRelevantMemory)return null;
  const composed=BACHResponseComposer.compose(query,{
   hits:verifiedHits,
-  memory:hasRelevantMemory?memory:""
+  memory:hasRelevantMemory?memory:"",
+  memoryIsRelevant:hasRelevantMemory
  });
  if(!composed)return null;
  return {
