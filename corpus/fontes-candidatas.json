@@ -100,9 +100,10 @@
       "note": "OPUS declara licença CC-BY 4.0 e informa 1.157.610 pares de sentenças no par EN-PT; o catálogo mantém a fonte bloqueada até validar o artefato e seus metadados."
     },
     {
-      "id": "CAROLINA-CC0-CCBY-ITEM",
-      "name": "Corpus Carolina v1.2 Ada — somente documentos individuais CC0 ou CC BY",
-      "url": "https://corpuscarolina.ime.usp.br/pt-br/docs",
+      "id": "CAROLINA-COMMERCIAL-LICENSE-ITEM",
+      "name": "Corpus Carolina v2.0.1 Bea — documentos com licença comercial explícita por item",
+      "url": "https://huggingface.co/datasets/carolina-c4ai/corpus-carolina",
+      "official_terms_url": "https://sites.usp.br/corpuscarolina/corpus/",
       "subject_areas": [
         "portugues_brasileiro",
         "linguistica",
@@ -111,14 +112,14 @@
         "conhecimento_geral"
       ],
       "status": "candidate_requires_item_level_review",
-      "acceptance_rule": "Filtrar os metadados documento a documento e aceitar somente registros cuja licença individual seja CC0 ou CC BY 4.0 e cuja origem/titular esteja identificada. Guardar metadados e hash; não inferir licença do corpus inteiro pela licença do cabeçalho.",
+      "acceptance_rule": "Explorar as sete taxonomias (dat, jud, leg, pub, soc, uni, wik), filtrar metadados documento a documento e aceitar somente registros cuja licença individual seja CC0, CC BY 3.0/4.0 ou CC BY-SA 3.0/4.0 e cuja origem/titular esteja identificada. Guardar metadados e hash; não inferir licença do corpus inteiro pela licença do cabeçalho. CC BY-SA exige preservação das obrigações ShareAlike. A taxonomia public_domain_works sem nó de licença individual pode gerar apenas Public-Domain-Candidate, nunca Public-Domain-Verified; exige verificação humana de obra, edição, tradução e terceiros.",
       "exclusions": [
         "CC BY-NC, CC BY-NC-SA, CC BY-ND, CC BY-NC-ND",
         "licença ausente ou ambígua",
         "documentos com direitos de terceiros não liberados",
         "dados pessoais/sensíveis"
       ],
-      "note": "O projeto informa que as licenças são múltiplas e constam nos metadados de cada documento; a licença do cabeçalho do corpus é CC BY-NC-SA 4.0 e não deve ser tratada como autorização geral para treinamento comercial."
+      "note": "O projeto informa que as licenças são múltiplas e constam nos metadados de cada documento; na versão 2.0.1, a licença do cabeçalho do corpus é CC BY 4.0, mas não deve ser tratada como autorização geral para treinamento dos textos originais, que têm licenças individuais variadas. O importador preserva a licença individual de biblFull e deixa todas as permissões bloqueadas para revisão humana."
     }
   ],
   "training_gate": {

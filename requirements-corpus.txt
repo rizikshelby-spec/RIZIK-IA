@@ -1,2 +1,2 @@
-# Dependência usada apenas para baixar e ler a exportação pública versionada do OASST1.
+# Cliente usado para baixar fontes públicas versionadas (OASST1/OASST2 e Corpus Carolina).
 huggingface-hub>=0.24,<2.0

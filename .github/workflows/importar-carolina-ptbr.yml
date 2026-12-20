@@ -1,0 +1,128 @@
+name: Importar Corpus Carolina PT-BR por licença de documento
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/importar_carolina_ptbr.py"
+      - "requirements-corpus.txt"
+      - ".github/workflows/importar-carolina-ptbr.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/importar_carolina_ptbr.py"
+      - "scripts/testar_importador_carolina_ptbr.py"
+      - ".github/workflows/importar-carolina-ptbr.yml"
+  workflow_dispatch:
+    inputs:
+      taxonomy:
+        description: "Taxonomia Carolina"
+        required: true
+        default: "pub"
+        type: choice
+        options:
+          - dat
+          - jud
+          - leg
+          - pub
+          - soc
+          - uni
+          - wik
+      max_documents:
+        description: "Máximo de documentos aceitos; 0 processa todos"
+        required: true
+        default: "50000"
+        type: string
+      max_files:
+        description: "Máximo de shards XML; 0 processa todos"
+        required: true
+        default: "0"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  importar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-corpus.txt
+
+      - name: Instalar cliente do Hugging Face
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-corpus.txt
+
+      - name: Validar sintaxe e testes do filtro de licença
+        run: |
+          python -m py_compile scripts/importar_carolina_ptbr.py
+          python -m unittest scripts.testar_importador_carolina_ptbr -v
+          python -m unittest scripts.testar_validar_corpus.Tests.test_cc_by_sa_30_requires_exact_license_url -v
+
+      - name: Importar taxonomias selecionadas para quarentena
+        env:
+          TAXONOMY: ${{ github.event_name == 'workflow_dispatch' && inputs.taxonomy || 'pub' }}
+          MAX_DOCUMENTS: ${{ github.event_name == 'workflow_dispatch' && inputs.max_documents || '1000' }}
+          MAX_FILES: ${{ github.event_name == 'workflow_dispatch' && inputs.max_files || (github.event_name == 'pull_request' && '1' || '0') }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            for TAXONOMY in pub wik; do
+              OUTPUT_DIR="corpus_candidatos/carolina_${TAXONOMY}"
+              python scripts/importar_carolina_ptbr.py \
+                --output-dir "$OUTPUT_DIR" \
+                --taxonomy "$TAXONOMY" \
+                --max-documents "$MAX_DOCUMENTS" \
+                --max-files "$MAX_FILES"
+            done
+          else
+            OUTPUT_DIR="corpus_candidatos/carolina_${TAXONOMY}"
+            python scripts/importar_carolina_ptbr.py \
+              --output-dir "$OUTPUT_DIR" \
+              --taxonomy "$TAXONOMY" \
+              --max-documents "$MAX_DOCUMENTS" \
+              --max-files "$MAX_FILES"
+          fi
+
+      - name: Mostrar relatórios de cada taxonomia
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          reports = []
+          for report_path in sorted(Path("corpus_candidatos").glob("carolina_*/relatorio_importacao.json")):
+              report = json.loads(report_path.read_text(encoding="utf-8"))
+              reports.append({
+                  "dataset": report["dataset"],
+                  "dataset_version": report["dataset_version"],
+                  "resolved_commit": report["resolved_commit"],
+                  "checksum_file": report["checksum_file"],
+                  "checksum_file_sha256": report["checksum_file_sha256"],
+                  "taxonomy_code": report["taxonomy_code"],
+                  "taxonomy": report["taxonomy"],
+                  "files_processed": report["files_processed"],
+                  "rows_processed": report["rows_processed"],
+                  "documents_accepted": report["documents_accepted"],
+                  "documents_rejected_by_reason": report["documents_rejected_by_reason"],
+                  "accepted_documents_by_license": report["accepted_documents_by_license"],
+                  "document_metadata_review_sample": report["document_metadata_review_sample"],
+                  "training_permission": report["training_permission"],
+                  "training_started": report["training_started"]
+              })
+          print(json.dumps(reports, ensure_ascii=False, indent=2))
+          PY
+
+      - name: Guardar candidatos em quarentena para revisão humana
+        uses: actions/upload-artifact@v4
+        with:
+          name: bach-carolina-review-candidates
+          path: corpus_candidatos/carolina_*/
+          if-no-files-found: error
+          retention-days: 14
