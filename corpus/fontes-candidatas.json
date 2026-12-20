@@ -102,7 +102,8 @@
     {
       "id": "CAROLINA-COMMERCIAL-LICENSE-ITEM",
       "name": "Corpus Carolina v2.0.1 Bea — documentos com licença comercial explícita por item",
-      "url": "https://corpuscarolina.ime.usp.br/pt-br/docs",
+      "url": "https://huggingface.co/datasets/carolina-c4ai/corpus-carolina",
+      "official_terms_url": "https://sites.usp.br/corpuscarolina/corpus/",
       "subject_areas": [
         "portugues_brasileiro",
         "linguistica",
