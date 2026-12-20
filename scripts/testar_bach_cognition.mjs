@@ -103,7 +103,7 @@ assert.doesNotMatch(localFallback.text,/Texto genérico|NOISE/,"resultados de ba
 const characterPassage=await BACHCognition.retrieve("Bentinho e Capitu?",{
  searchKnowledge:async()=>[
   {score:.91,exactMatchRatio:.5,sourceMatchCoverage:1,retrievalMode:"lexical",
-   exactMatchCount:1,matchedTerms:["capitu"],text:"Capitu é apresentada como personagem central de Dom Casmurro.",
+   exactMatchCount:1,matchedTerms:["capitu"],text:"O narrador constrói uma narrativa ambígua: o leitor ora duvide, ora acredite na inocência de Capitu.",
    source:{id:"PG-55752",title:"Dom Casmurro",path:"literatura/dom-casmurro.txt"}}
  ]
 });
