@@ -59,6 +59,16 @@ const catalogIds=new Set(catalog.map(item=>item.id));
 assert.deepEqual(Object.keys(entrypoints).sort(),[...catalogIds].sort(),
  "cada departamento deve possuir ao menos um ponto de entrada auditável e nenhum mapeamento extra");
 
+// A matriz funcional possui um caso próprio para cada ID do catálogo. Não
+// contamos apenas a existência do arquivo: comparamos os IDs explicitamente.
+const matrixTestFile="scripts/testar_matriz_42_modulos.mjs";
+const matrixTestSource=read(matrixTestFile);
+const matrixIds=[...matrixTestSource.matchAll(/^\\s*\\["([^"]+)",/gm)].map(match=>match[1]);
+assert.equal(matrixIds.length,42,"a matriz funcional deve declarar exatamente 42 casos");
+assert.equal(new Set(matrixIds).size,42,"a matriz funcional não pode repetir departamentos");
+assert.deepEqual([...matrixIds].sort(),[...catalogIds].sort(),
+ "os 42 casos de teste devem corresponder exatamente aos 42 departamentos do catálogo");
+
 const importPattern=/\bfrom\s*["']([^"']+)["']|\bimport\s*\(\s*["']([^"']+)["']\s*\)|\bimport\s*["']([^"']+)["']/g;
 const queue=["index.html"],reachable=new Set();
 while(queue.length){
@@ -152,7 +162,7 @@ const testsReport=catalog.map(item=>{
  assert.ok(coverage,item.id+": departamento sem matriz de teste.");
  const missing=coverage.tests.filter(file=>!fs.existsSync(path.join(ROOT,file)));
  assert.deepEqual(missing,[],item.id+": arquivo de teste funcional referenciado não existe.");
- return {id:item.id,name:item.name,status:item.status,tests:coverage.tests,coverage:coverage.level};
+ return {id:item.id,name:item.name,status:item.status,tests:[matrixTestFile,...coverage.tests],coverage:coverage.level,matrixCase:true};
 });
 const unmappedDepartments=testsReport.filter(item=>!item.tests.length).map(item=>item.id);
 const partialDepartments=testsReport.filter(item=>item.coverage==="partial").map(item=>item.id);
@@ -165,6 +175,7 @@ console.log(JSON.stringify({
  runtimeReachableFiles:reachable.size,
  departmentsWithoutDirectHandler:catalog.length-directHandlers.length,
  departmentsWithAnyTestMapping:testsReport.filter(item=>item.tests.length>0).length,
+ departmentsWithDedicatedMatrixCases:matrixIds.length,
  departmentsWithBehavioralTests:behavioralDepartments.length,
  departmentsWithPartialSmokeOnly:partialDepartments.length,
  departmentsWithoutTestMapping:unmappedDepartments.length,
