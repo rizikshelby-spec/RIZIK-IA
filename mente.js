@@ -691,6 +691,9 @@ function responder(msg, opts = {}) {
   }
 
   if (pergunta(raw) && !has(p, / (voce|horas|hora|dia|data|ano|mes|bach|meu nome|seu nome|assunto|digo|disse|falei|mandei|mandar|mando|poderia|podia|deveria|entende|entendeu|entendi|pergunto|perguntando|esqueceu|esqueci|lembra|lembro|certo|errado|erros|respondeu|zoeira|falhas|verifica|fofocas|chega|diga|diz|escrevi|resumiu|flertando|dialogo|dialogos|legal|gostei|resolva|analisa|analiza|localizacao|nele|nela|guarda|memoria|cola|ganho) /)) {
+    // Quando o agente cognitivo já decidiu que pesquisa externa não é necessária,
+    // a heurística legada não pode sobrepor essa decisão.
+    if(opts?.cognitivePlan&&opts.cognitivePlan.shouldResearch!==true)return null;
     const tm = tema(raw);
     if (tm.length >= 2) {
       let queryPesquisa = raw;
