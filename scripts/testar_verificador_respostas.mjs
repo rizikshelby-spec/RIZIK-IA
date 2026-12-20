@@ -21,6 +21,18 @@ assert.equal(wrongNumber.status,"unsupported");
 assert.equal(wrongNumber.unsupportedSegments.length,1);
 assert.equal(wrongNumber.abstain,true);
 
+const bulletedWrongNumber=BACHResponseVerifier.audit("• A bateria tem 4.500 mAh. [E1]",{evidence});
+assert.equal(bulletedWrongNumber.status,"unsupported","afirmações com marcador devem ser auditadas");
+assert.equal(bulletedWrongNumber.unsupportedSegments.length,1);
+assert.equal(bulletedWrongNumber.abstain,true);
+
+const numberedWrongNumber=BACHResponseVerifier.audit("1. A bateria tem 4.500 mAh. [E1]",{evidence});
+assert.equal(numberedWrongNumber.status,"unsupported","itens numerados também devem ser auditados");
+assert.equal(numberedWrongNumber.unsupportedSegments.length,1);
+
+const uncitedBullet=BACHResponseVerifier.audit("• A tela tem taxa de atualização de 144 Hz.",{evidence});
+assert.equal(uncitedBullet.uncitedSegments.length,1,"afirmações em lista sem citação devem ser sinalizadas");
+
 const unknown=BACHResponseVerifier.audit("O telefone possui bateria de 3.227 mAh. [E9]",{evidence});
 assert.equal(unknown.status,"unsupported");
 assert.deepEqual(unknown.unknownCitationIds,["E9"]);
