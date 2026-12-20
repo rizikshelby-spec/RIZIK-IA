@@ -160,29 +160,31 @@ try{
  await page.locator("#audioRec").click();
  await page.locator("#anexos .chip").waitFor({state:"visible",timeout:10000});
 
- const audioUpload=await page.evaluate(async()=>{
-  const sampleRate=8000,duration=.3,samples=Math.floor(sampleRate*duration);
-  const buffer=new ArrayBuffer(44+samples*2),view=new DataView(buffer);
-  const write=(offset,value)=>{for(let i=0;i<value.length;i++)view.setUint8(offset+i,value.charCodeAt(i));};
-  write(0,"RIFF");view.setUint32(4,36+samples*2,true);write(8,"WAVE");write(12,"fmt ");
-  view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,1,true);
-  view.setUint32(24,sampleRate,true);view.setUint32(28,sampleRate*2,true);
-  view.setUint16(32,2,true);view.setUint16(34,16,true);write(36,"data");view.setUint32(40,samples*2,true);
-  const file=new File([buffer],"teste-audio-bach.wav",{type:"audio/wav"});
-  await window.processarArquivo(file,false);
-  return{
-   audioInUser:document.querySelectorAll("#chat .msg.user audio").length,
-   audioInBot:document.querySelectorAll("#chat .msg.bot audio").length,
-   errorText:document.querySelector("#chat")?.innerText.includes("Can't find variable: leitura")||false,
-   response:document.querySelector("#chat .msg.bot:last-of-type")?.innerText||""
-  };
- });
+ await page.locator("#anexos .chip button").first().click();
+ const sampleRate=8000,duration=.3,samples=Math.floor(sampleRate*duration);
+ const wav=Buffer.alloc(44+samples*2);
+ wav.write("RIFF",0);wav.writeUInt32LE(36+samples*2,4);wav.write("WAVE",8);wav.write("fmt ",12);
+ wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);
+ wav.writeUInt32LE(sampleRate,24);wav.writeUInt32LE(sampleRate*2,28);
+ wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write("data",36);wav.writeUInt32LE(samples*2,40);
+ await page.locator("#seletor").setInputFiles({name:"teste-audio-bach.wav",mimeType:"audio/wav",buffer:wav});
+ await page.locator("#anexos .chip").waitFor({state:"visible",timeout:10000});
+ await page.locator("#enviar").click();
+ await page.locator("#chat .msg.user audio").waitFor({state:"visible",timeout:15000});
+ await page.getByText(/Ainda não consigo transcrever a fala/i).waitFor({state:"visible",timeout:15000});
+ const audioUpload=await page.evaluate(()=>({
+  audioInUser:document.querySelectorAll("#chat .msg.user audio").length,
+  audioInBot:document.querySelectorAll("#chat .msg.bot audio").length,
+  errorText:document.querySelector("#chat")?.innerText.includes("Can't find variable: leitura")||false,
+  honestNotice:document.querySelector("#chat")?.innerText.includes("Ainda não consigo transcrever a fala")||false
+ }));
  const audioQuestionRouting=await page.evaluate(async()=>{
   const {BACHCognition}=await import(new URL("./bach_cognition.js?v=20",location.href).href);
   return BACHCognition.isMediaQuestion("O que tem no áudio?","audio");
  });
  if(audioUpload.audioInUser!==1||audioUpload.audioInBot!==0)failures.push("O reprodutor de áudio não ficou dentro da mensagem do usuário.");
  if(audioUpload.errorText)failures.push("O processamento do áudio ainda apresenta a variável leitura inexistente.");
+ if(!audioUpload.honestNotice)failures.push("O aviso de transcrição indisponível não apareceu após anexar áudio.");
  if(!audioQuestionRouting)failures.push("Perguntas sobre o conteúdo do áudio não são encaminhadas ao tratamento de transcrição indisponível.");
 
  const png=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXioAAAAASUVORK5CYII=","base64");
