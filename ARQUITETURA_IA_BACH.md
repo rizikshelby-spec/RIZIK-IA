@@ -1,7 +1,7 @@
 # Arquitetura de evolução da BACH AI
 Versão do plano: 1.1 — 14/12/2026
 
-> Política atual: nenhum modelo pré-treinado de terceiros ou API de inferência. O modelo generativo próprio só entra no chat após gate e revisão humana; imagem e áudio hoje fornecem medições básicas, sem compreensão semântica.
+> Política atual: nenhum peso de modelo de terceiros nem API de inferência. A geração própria só entra no chat após gate e revisão humana; imagem e áudio hoje fornecem medições básicas, sem compreensão semântica. O executor ONNX Web carregado da CDN é uma biblioteca de software, não um modelo; portanto, a aplicação ainda depende dessa biblioteca para inferência.
 
 ## Princípio
 A BACH continua sendo o produto e a identidade principal. Não declarar que a MLP atual é um LLM/Transformer. O motor presente no repositório é uma MLP de classificação de intenções (384 entradas, 64 unidades ocultas, 12 classes), com vetor de características compartilhado entre navegador e treinador, complementada por regras, módulos, memória e pesquisa.
@@ -10,7 +10,7 @@ A BACH continua sendo o produto e a identidade principal. Não declarar que a ML
 
 | Camada | Objetivo | Implementação/limite atual |
 |---|---|---|
-| 1. Dados e curadoria | Dados diversos, limpos, deduplicados, licenciados e avaliados | Dataset pequeno de intenções. Novo módulo permite exemplos locais revisáveis; ainda não há corpus de pré-treino em escala. |
+| 1. Dados e curadoria | Dados diversos, limpos, deduplicados, autorizados e avaliados; origem e condições de uso registradas | Dataset pequeno de intenções. Novo módulo permite exemplos locais revisáveis; ainda não há corpus de pré-treino em escala. |
 | 2. Arquitetura | Tokenização, embeddings, Transformer/atenção, parâmetros | MLP hash de palavras/bigramas/trigramas com encoder compartilhado em neural_core.mjs; não é Transformer nem tokenizer subword. Transformer é fase separada, com benchmark e hardware. |
 | 3. Pré-treinamento | Prever próximo token em grandes corpora | Não implementado. Requer corpus autorizado, tokenizer, modelo autoregressivo, GPUs e avaliação. |
 | 4. SFT | Aprender formato de conversa com pares instrução/resposta | Não implementado no modelo. Começar com demonstrações curadas e divisão treino/validação/teste. |
@@ -18,7 +18,7 @@ A BACH continua sendo o produto e a identidade principal. Não declarar que a ML
 | 6. Segurança | Proteger dados, prompt injection, saída e red-team | Camadas existentes são parciais; ampliar com testes adversariais e permissões mínimas. |
 | 7. Raciocínio | Decompor tarefas e checar resultados | Módulos heurísticos locais; exibir resumo de atividade, não cadeia privada de raciocínio. |
 | 8. Memória/contexto | Contexto de sessão e memória persistente controlada | sessionStorage/localStorage; limites, expiração, exportação e privacidade precisam de testes. |
-| 9. Ferramentas | Pesquisa, arquivos, execução isolada, APIs | Vários módulos locais; exigir validação, sandbox, confirmação e logs sem segredos. |
+| 9. Ferramentas | Pesquisa, arquivos e execução isolada | Módulos locais; APIs de inferência de terceiros são proibidas. Exigir validação, confirmação e logs sem segredos. |
 | 10. RAG | Recuperar trechos, responder com fontes e abster-se quando fraco | Pesquisa multi-motores existe; evoluir para chunks, metadados, relevância e citações rastreáveis. |
 | 11. Produção | Hosting, cache, latência e escala | GitHub Pages + Actions; não serve um LLM grande nem milhões de sessões. |
 | 12. Avaliação contínua | Regressão, recuperação, qualidade, segurança e código | Validador estático existe; acrescentar unidade e benchmarks. Acurácia de treino não mede generalização. |
@@ -55,10 +55,7 @@ A BACH continua sendo o produto e a identidade principal. Não declarar que a ML
 - Status visual deve refletir eventos reais.
 
 ## Referências
-- Transformers fine-tuning: https://huggingface.co/docs/transformers/main/training
-- TRL (SFT, DPO, reward modeling): https://huggingface.co/docs/trl/index
-- Sentence Transformers semantic search: https://www.sbert.net/examples/sentence_transformer/applications/semantic-search/README.html
-- RAG evaluation: https://huggingface.co/learn/cookbook/rag_evaluation
+- Transformer original (NeurIPS 2017): https://research.google/pubs/attention-is-all-you-need/
 - OWASP prompt injection: https://genai.owasp.org/llm2026/llm012026-prompt-injection/
 - OWASP excessive agency: https://genai.owasp.org/llm2026/llm032026-excessive-agency/
 - NIST Generative AI Profile: https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-generative-artificial-intelligence
@@ -69,7 +66,7 @@ Aumentar exemplos, parâmetros de uma MLP ou arquivos JS não equivale a pré-tr
 
 ## Complemento: escala de dados, compute e pós-treinamento
 - Estimativas de 10–15 trilhões de tokens aparecem em discussões sobre modelos de fronteira, mas não são uma especificação universal nem uma informação verificável para todos os modelos. Registrar como faixa ilustrativa, nunca como meta obrigatória da BACH.
-- Fontes de corpus possíveis: Common Crawl, livros licenciados ou domínio público, código com licença compatível, papers e fóruns conforme termos e direitos aplicáveis.
+- Priorizar texto escrito pela equipe, dados próprios consentidos e materiais de domínio público; registrar origem, autorização, termos de uso e pedido de remoção para cada fonte.
 - Cada ingestão deve registrar origem, licença/termos, data, idioma, domínio, hash, versão, consentimento quando aplicável e política de remoção.
 - Pipeline de curadoria: parsing, detecção de idioma, remoção de boilerplate, deduplicação exata e aproximada, filtros de qualidade, PII, malware e conteúdo ilegal/abusivo, balanceamento por domínio/idioma e amostragem auditável.
 - Dados sintéticos só podem ser incluídos com proveniência, identificação de geração, avaliação de qualidade e testes contra amplificação de erros.
