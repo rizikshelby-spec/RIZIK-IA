@@ -2820,7 +2820,8 @@ async function rotear(texto, profundidadeRoteamento = 0) {
       }
 
       const imagemMidia = (resMidia.fontes || []).find(f => /^https?:\/\//i.test(String(f.imageUrl || "")))?.imageUrl || "";
-      const respostaCatalogoMidia = BACHCatalogos.comporRespostaMidia?.(texto, resMidia) || "";\n      let textoFinalMidia = respostaBachMidia || respostaCatalogoMidia || resMidia.texto || "";
+      const respostaCatalogoMidia = BACHCatalogos.comporRespostaMidia?.(texto, resMidia) || "";
+      let textoFinalMidia = respostaBachMidia || respostaCatalogoMidia || resMidia.texto || "";
       if (imagemMidia && !/!\[[^\]]*\]\(https?:\/\//.test(textoFinalMidia)) {
         const tituloImagem = (resMidia.fontes || []).find(f => f.imageUrl === imagemMidia)?.titulo || "Capa da obra";
         textoFinalMidia = "![" + tituloImagem + "](" + imagemMidia + ")\n\n" + textoFinalMidia;
