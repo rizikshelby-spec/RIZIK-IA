@@ -113,7 +113,7 @@ function rewrite(sentence,context={}){
  if(match)return "A fonte aponta que o objetivo "+withDe(lowerArticle(match[1].trim()))+" é "+match[2].trim().replace(/[.]$/,"")+".";
  match=s.match(/^(.{3,100}?)\s+funciona com\s+(.+)$/i);
  if(match)return "Na prática, "+lowerArticle(match[1].trim())+" opera com "+match[2].trim().replace(/[.]$/,"")+".";
- match=s.match(/^(.{3,100}?)\s+mantém\s+(.{2,110}?)\s+separad[oa]s?\s+(do|da|de)\s+(.+)$/i);
+ match=s.match(/^(.{3,100}?)\\s+mantém\\s+(.{2,110}?)\\s+separad[oa]s?\\s+(do|da|de)\\s+(.+)$/i);
  if(match){
   const subject=withDe(lowerArticle(match[1].trim()));
   const object=match[2].trim();
