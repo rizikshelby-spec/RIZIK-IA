@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import { BACHCognition } from "../bach_cognition.js";
-import { BACHKnowledge } from "../rag.js";
+import { BACHKnowledge } from "../rag.js?v=10";
 
 const evidence={
  passages:[
