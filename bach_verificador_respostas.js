@@ -44,9 +44,13 @@ function overlapRatio(a,b) {
  return count/A.size;
 }
 function isFactualSegment(segment) {
- const value=normalize(segment);
+ // Marcadores de lista fazem parte da afirmação e não podem ser descartados.
+ const content=String(segment||"")
+  .replace(/^\s*(?:[-*•]\s+|\d+[.)]\s+)/,"")
+  .trim();
+ const value=normalize(content);
  if(value.length<22)return false;
- if(/^\s*(?:#{1,6}|[-*•]|\d+\.)/.test(segment))return false;
+ if(/^#{1,6}\s/.test(content))return false;
  return !/^(?:fontes usadas|origem local|observacao|nota)\s*:/i.test(value);
 }
 function audit(answer, options={}) {
@@ -100,4 +104,4 @@ function audit(answer, options={}) {
  }
  return {version:1,status,validCitationIds,unknownCitationIds:unknown,uncitedSegments,unsupportedSegments,conflicts,warnings,checked,abstain,semanticEntailment:"not_evaluated"};
 }
-export const BACHResponseVerifier={audit,splitSegments,citationIds,numericFacts,overlapRatio};
+export const BACHResponseVerifier={audit,splitSegments,citationIds,numericFacts,overlapRatio,isFactualSegment};
