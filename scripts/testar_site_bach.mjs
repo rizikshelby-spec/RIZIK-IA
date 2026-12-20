@@ -51,7 +51,7 @@ try{
   ]);
   if(!statusResponse.ok)throw new Error("Não foi possível verificar o estado do modelo conversacional.");
   const modelStatus=await statusResponse.json();
-  const result=await BACHCognition.retrieve("Capitu",{limit:2});
+  const result=await BACHCognition.retrieve("Bentinho e Capitu",{limit:2});
   return{
    published:modelStatus.published===true,
    retrievalOnly:result?.retrievalOnly===true,
