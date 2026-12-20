@@ -339,7 +339,6 @@ def main():
     torch.save({"state_dict":model.cpu().state_dict(),"config":cfg,"validation_loss":best,
       "initialized_from_pretrained":True,**base_hashes},out/"bach_core.pt")
     tokenizer.save(out/"tokenizer.json")
-    digest=hashlib.sha256(Path(args.data).read_bytes()).hexdigest()
     meta={"architecture":"BACHGPT-byte-bpe-chat-v1","base_architecture":"BACHGPT-byte-bpe-decoder-v1",
       "tokenizer_type":"byte-bpe-v1","trained_from_scratch":False,"initialized_from_pretrained":True,
       **base_hashes,"training_objective":"assistant-only next-token loss","documents":len(rows),
