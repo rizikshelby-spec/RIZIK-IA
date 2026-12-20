@@ -9,6 +9,7 @@ on:
       - "motor_generativo.py"
       - "validar_corpus.py"
       - "scripts/testar_treino_conversas.py"
+      - "requirements-motor.txt"
       - ".github/workflows/testar-treino-conversas.yml"
   pull_request:
     branches: [main]
@@ -35,7 +36,7 @@ jobs:
       - name: Instalar PyTorch CPU
         run: |
           python -m pip install --upgrade pip
-          python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple "torch>=2.2,<3.0"
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple "torch>=2.2,<3.0" "numpy>=1.26,<3.0"
       - name: Compilar e testar fine-tuning
         run: |
           python -m py_compile treinar_conversas.py tokenizador_bpe.py motor_generativo.py
