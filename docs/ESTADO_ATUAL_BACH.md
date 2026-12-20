@@ -21,7 +21,7 @@ Atualizado em 14/12/2026. Este arquivo é a referência curta para o estado do c
 - A busca pública usa um índice local híbrido, sem API de inferência. Juros, fórmulas físicas e quiz podem ser acionados em linguagem natural por ferramentas determinísticas locais.
 - A recuperação agora soma cobertura entre trechos da mesma fonte e conserva cada trecho separado para citação.
 - A biblioteca pessoal descrita em `biblioteca/README.md` é opcional, local e somente para recuperação. Os arquivos e o índice ficam ignorados pelo Git por padrão; não entram no treinamento.
-- A avaliação tem 7 consultas de recuperação sobre as fontes atuais. Ela mede se a fonte esperada aparece e a posição no ranking; não prova que a resposta gerada está correta.
+- A avaliação tem 7 consultas de recuperação. O relatório distingue fontes ausentes do índice de falhas de busca; o gate exige pelo menos 80% de cobertura das fontes esperadas e avalia o ranking entre as disponíveis. Isso não prova que a resposta gerada está correta.
 
 ## Limites medidos
 
