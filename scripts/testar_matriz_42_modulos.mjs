@@ -331,7 +331,7 @@ async function main(){
    assert.match(AutoReparo.buscarAprendizado("smoke reparo")||"",/reparo preservada/,
     "aprendizado local precisa ser recuperável");
    assert.equal(AutoReparo.aprenderSemRemover(
-    "senha privada","token de acesso sensível e credencial secreta","teste"
+    "senha privada","ghp_123456789012345678901234567890","teste"
    ),false,"conteúdo sensível deve ser recusado no aprendizado");
    const fenced=AutoReparo.blindarResposta("```js\nconsole.log(1)",[]);
    assert.match(fenced,/```$/,"bloco Markdown aberto precisa ser fechado");
