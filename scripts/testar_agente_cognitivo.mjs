@@ -315,7 +315,24 @@ assert.equal(guidedResearch.needsResearchTopic,true,"o texto inicial genérico d
 assert.equal(guidedResearch.shouldResearch,false,"não se deve iniciar pesquisa sem uma ideia definida");
 assert.equal(guidedResearch.facets.length,0,"a instrução para explicar os achados não é uma segunda subpesquisa");
 
+
 const filmOpinion = AgenteCognitivo.plan("Filme prometheus e bom?");
 assert.equal(filmOpinion.shouldResearch,true,"opiniões sobre filmes identificados devem consultar fontes externas");
 assert.equal(filmOpinion.researchReason,"opiniao_midia","perguntas sobre qualidade de filmes devem usar a rota de pesquisa");
+
+const filmOpinionTypo = AgenteCognitivo.plan("Filme prometheus e bim?");
+assert.equal(filmOpinionTypo.shouldResearch,true,"variação comum de digitação em 'é bom?' também deve acionar pesquisa");
+assert.equal(filmOpinionTypo.researchReason,"opiniao_midia");
+
+const childPlan = AgenteCognitivo.prepareChildResearchPlan({
+ query:"tema principal",facets:["subtema A","subtema B"],
+ searchQueries:["consulta A","consulta B"],searchTerms:["termo antigo"],
+ fields:["campo antigo"],complex:true
+},"subtema A");
+assert.equal(childPlan.query,"subtema A");
+assert.deepEqual(childPlan.facets,[],"subtarefa não pode herdar a decomposição original");
+assert.deepEqual(childPlan.searchQueries,["subtema A"],"subtarefa deve carregar somente sua própria consulta");
+assert.deepEqual(childPlan.searchTerms,[],"subtarefa não pode herdar os termos da consulta principal");
+assert.equal(childPlan.complex,false,"subtarefa não deve reabrir a decomposição como pergunta complexa");
+
 console.log("OK: resolução contextual, perguntas novas, decomposição, intenção de pesquisa e confiança baseada em páginas lidas.");
