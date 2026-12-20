@@ -259,14 +259,27 @@ try{
  // Perguntas sobre filmes usam o pesquisador dedicado, não a síntese genérica de críticas avulsas.
  const movieRouting=await page.evaluate(async()=>{
   const {BuscadorMidiaGithub}=await import(new URL("./buscador_midia_github.js?v=82",location.href).href);
+  const {BACHCatalogos}=await import(new URL("./pesquisador_catalogos.js?v=1",location.href).href);
   return{
    recognized:BuscadorMidiaGithub.ehPedidoPesquisaFilme("Filme Prometheus é bom?"),
    title:BuscadorMidiaGithub.extrairTituloConsultaMidia("Filme Prometheus é bom?"),
-   recognizedWithoutAccent:BuscadorMidiaGithub.ehPedidoPesquisaFilme("Filme prometheus e bom?")
+   recognizedWithoutAccent:BuscadorMidiaGithub.ehPedidoPesquisaFilme("Filme prometheus e bom?"),
+   animeType:BACHCatalogos.classificarTipoPesquisaMidia("Anime Frieren é bom?"),
+   animeTitle:BACHCatalogos.extrairTituloMidia("Anime Frieren é bom?"),
+   animeRecognized:BACHCatalogos.ehPedidoPesquisaMidia("Anime Frieren é bom?"),
+   mangaType:BACHCatalogos.classificarTipoPesquisaMidia("Mangá One Piece é bom?"),
+   seriesType:BACHCatalogos.classificarTipoPesquisaMidia("Série Dark é boa?"),
+   bookType:BACHCatalogos.classificarTipoPesquisaMidia("Livro Dom Casmurro é bom?"),
+   gameType:BACHCatalogos.classificarTipoPesquisaMidia("Jogo Minecraft vale a pena?"),
+   musicType:BACHCatalogos.classificarTipoPesquisaMidia("Música Bohemian Rhapsody é boa?")
   };
  });
  if(!movieRouting.recognized||!movieRouting.recognizedWithoutAccent||movieRouting.title!=="Prometheus")
   failures.push("A pergunta de opinião sobre filme não foi reconhecida ou o título não foi limpo: "+JSON.stringify(movieRouting));
+  if(!movieRouting.animeRecognized||movieRouting.animeType!=="anime"||movieRouting.animeTitle!=="Frieren"||
+   movieRouting.mangaType!=="manga"||movieRouting.seriesType!=="serie"||movieRouting.bookType!=="livro"||
+   movieRouting.gameType!=="jogo"||movieRouting.musicType!=="musica")
+   failures.push("A classificação de anime, mangá, série, livro, jogo ou música falhou: "+JSON.stringify(movieRouting));
  const posterUrl="https://upload.wikimedia.org/wikipedia/en/8/8f/Prometheus_%282012_film%29_poster.jpg";
  await page.route(/^https:\/\/pt\.wikipedia\.org\/w\/api\.php/,async route=>{
   const url=new URL(route.request().url());
@@ -299,6 +312,46 @@ try{
  if(!movieImage?.loaded||!movieImage.src.includes("upload.wikimedia.org"))
   failures.push("O pôster não foi renderizado como imagem na mensagem do filme: "+JSON.stringify(movieImage));
  if(movieSources<1)failures.push("A resposta de filme não anexou o cartão da fonte efetivamente consultada.");
+  // Testa o catálogo AniList simulado; os dados vêm do catálogo e não de outra IA.
+  const animePosterUrl="https://cdn.example.com/frieren-poster.jpg";
+  await page.route("https://graphql.anilist.co",async route=>{
+   const request=route.request().postDataJSON();
+   const mediaType=request?.variables?.type;
+   await route.fulfill({
+    status:200,contentType:"application/json",
+    body:JSON.stringify({data:{Page:{media:mediaType==="ANIME"?[{
+     id:154587,title:{english:"Frieren: Beyond Journey's End",romaji:"Sousou no Frieren",native:"葬送のフリーレン"},
+     coverImage:{extraLarge:animePosterUrl,large:animePosterUrl},
+     description:"Após a derrota do Rei Demônio, Frieren inicia uma jornada para compreender melhor os humanos e as memórias de seus antigos companheiros.",
+     format:"TV",episodes:28,seasonYear:2023,genres:["Adventure","Drama","Fantasy"],
+     averageScore:91,popularity:250000,status:"FINISHED",siteUrl:"https://anilist.co/anime/154587",
+     studios:{nodes:[{name:"Madhouse"}]}
+    }]:[]}}})
+   });
+  });
+  await page.route(animePosterUrl,route=>route.fulfill({
+   status:200,contentType:"image/png",
+   body:Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXioAAAAASUVORK5CYII=","base64")
+  }));
+  const animePrompt="Anime Frieren é bom?";
+  const priorAnimeBots=await page.locator("#chat .msg.bot:not(.pensando)").count();
+  await page.locator("#entrada").fill(animePrompt);await page.locator("#enviar").click();
+  await page.locator("#chat .msg.user").filter({hasText:animePrompt}).waitFor({state:"visible",timeout:15000});
+  await page.waitForFunction(previous=>document.querySelectorAll("#chat .msg.bot:not(.pensando)").length>previous,
+   priorAnimeBots,{timeout:45000});
+  const animeAnswerLocator=page.locator("#chat .msg.bot:not(.pensando)").last();
+  const animeAnswer=await stableText(animeAnswerLocator);
+  await animeAnswerLocator.locator("img.bach-inline-cover").waitFor({state:"visible",timeout:15000}).catch(()=>{});
+  const animeImage=await animeAnswerLocator.locator("img.bach-inline-cover").evaluate(img=>({
+   alt:img.alt,src:img.getAttribute("src"),loaded:img.complete&&img.naturalWidth>0
+  })).catch(()=>null);
+  const animeSources=await animeAnswerLocator.locator(".bach-sources .bach-source-card").count();
+  if(!/Frieren/i.test(animeAnswer))failures.push("A BACH não preservou o título recuperado no catálogo de anime: "+animeAnswer);
+  if(!animeImage?.loaded||!animeImage.src.includes("frieren-poster"))
+   failures.push("A capa do anime não foi renderizada no chat: "+JSON.stringify(animeImage));
+  if(animeSources<1)failures.push("A resposta de anime não anexou a fonte do catálogo consultado.");
+
+
 
 // Execução JavaScript real ocorre no iframe isolado do navegador, nunca no Node do CI.
  const sandboxResult=await page.evaluate(async()=>{

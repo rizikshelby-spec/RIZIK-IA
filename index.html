@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#18181b">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; child-src 'self' blob: data: https:; frame-src 'self' blob: data: https:; connect-src 'self' https: data: blob:; object-src 'none'; base-uri 'self';">
 <title>BACH AI</title>
-<meta name="bach-audit-build" content="2026-12-20-movie-research-routing-02">
+<meta name="bach-audit-build" content="2026-12-20-pesquisa-midia-bach-core-01">
 <style>
 :root{
   --bg:#18181b;--panel:rgba(24,24,28,.90);--panel2:rgba(20,20,24,.98);
@@ -433,7 +433,7 @@ const [
   mBrain, mSaber, mProg, mArq, mMente, mFatos,
   mConv, mDic, mHist, mBase, mReg, mLLM,
   mAuto, mRev, mEd, mErros, mVoz, mExec, mNeural, mNLU, mFusao, mUniv,
-  mDST, mRes, mReparo, mRac, mEvol, mMidia, mAgente, mCogn, mMem, mPerc, mSources
+  mDST, mRes, mReparo, mRac, mEvol, mMidia, mAgente, mCogn, mMem, mPerc, mSources, mCatalogos
 ] = await Promise.all([
   loadMod("brain.js", "./brain.js?v=79"),
   loadMod("saber.js", "./saber.js?v=90"),
@@ -469,6 +469,7 @@ const [
   loadMod("memoria_contextual.js", "./memoria_contextual.js?v=6", false),
   loadMod("bach_percepcao.js", "./bach_percepcao.js?v=3", true),
   loadMod("fontes_ui.js", "./fontes_ui.js?v=4", false),
+  loadMod("pesquisador_catalogos.js", "./pesquisador_catalogos.js?v=1", true),
 ]);
 
 const RizikBrain = mBrain.RizikBrain || { think: () => ({ handled: false }), learn: () => {}, remember: () => {}, recall: () => null, logTopic: () => {}, getRecentTopics: () => [], getProfile: () => ({}), getStats: () => ({ examples: 0, synonyms: 0, facts: 0, notes: 0 }), searchMemory: () => [], updateTone: () => ({ mood: "neutro", score: 0 }), getMood: () => ({ mood: "neutro", score: 0, humorAllowed: false }), getSessionState: () => ({}), updateSessionState: () => ({}), resetSessionState: () => {} };
@@ -486,6 +487,11 @@ const SkillRouter = mReg.SkillRouter || { handle: () => null, instructions: () =
 const LLM = mLLM.LLM || { hasModel: () => false, command: () => null, label: () => "BACH AI 7.10 (Motor Próprio)", getConfig: () => ({ model: "BACH-AI-7.10", reasoningDepth: "normal" }) };
 const BACHCognition = mCogn.BACHCognition || { respond: async () => null, prepare: async () => false, isMediaQuestion: () => false };
 const BACHSources = mSources.BACHSources || { attach: () => false };
+const BACHCatalogos = mCatalogos.BACHCatalogos || {
+  classificarTipoPesquisaMidia: () => "",
+  ehPedidoPesquisaMidia: () => false,
+  pesquisarMidia: async () => null
+};
 // Consulta status.json em segundo plano; a primeira resposta não precisa aguardar essa verificação.
 try { Promise.resolve(BACHCognition.prepare?.({ llm: LLM })).catch(() => {}); } catch {}
 const BACHMemory = mMem.BACHMemory || { buildContext: () => "" };
@@ -2766,17 +2772,60 @@ async function rotear(texto, profundidadeRoteamento = 0) {
   }
 
   const ehPedidoPesquisaFilme = BuscadorMidiaGithub?.ehPedidoPesquisaFilme?.(texto) === true;
-  const ehPedidoVideoMidia = ehPedidoPesquisaFilme || /\b(youtube|videos?|dailymotion|vimeo|github)\b/.test(tn) ||
+  const ehPedidoPesquisaCatalogo = BACHCatalogos?.ehPedidoPesquisaMidia?.(texto) === true;
+  const ehPedidoVideoMidia = ehPedidoPesquisaFilme || ehPedidoPesquisaCatalogo || /\b(youtube|videos?|dailymotion|vimeo|github)\b/.test(tn) ||
     (/\b(baixa[r]?|abaixa[r]?|download|manda[r]?|envia[r]?)\b/.test(tn) && /\b(fotos?|imagens?|m[uú]sicas?|msc|[áa]udios?|filmes?|v[íi]deos?)\b/i.test(texto));
   if (ehPedidoVideoMidia && BuscadorMidiaGithub?.handle) {
-    passo(ehPedidoPesquisaFilme ? "🎬 Consultando a ficha do filme e procurando o pôster..." : "👯 Ativando os recursos de pesquisa de mídia...");
-    const resMidia = await BuscadorMidiaGithub.handle(texto, {
-      passo,
-      deveCancelar: () => cancelado
-    });
+    passo(ehPedidoPesquisaFilme
+      ? "🎬 Consultando ficha e fontes do filme..."
+      : ehPedidoPesquisaCatalogo ? "🔎 Consultando catálogos de dados para esta mídia..."
+      : "👯 Ativando os recursos de pesquisa de mídia...");
+    const resMidia = ehPedidoPesquisaCatalogo
+      ? await BACHCatalogos.pesquisarMidia(texto)
+      : await BuscadorMidiaGithub.handle(texto, { passo, deveCancelar: () => cancelado });
     if (resMidia) {
       if (resMidia.ultimoTema) { ultimoTema = resMidia.ultimoTema; Mente.lembrarTema?.(resMidia.ultimoTema); }
-      falar(resMidia.texto, "bot", resMidia.origem || "🎬 mídia", false, "", resMidia.fontes || []);
+
+      // A BACH própria transforma os fatos recuperados em uma resposta natural.
+      // Os catálogos fornecem somente dados; nenhum modelo externo é chamado.
+      let respostaBachMidia = "";
+      try {
+        const gerada = await BACHCognition.respond(texto, {
+          llm: LLM,
+          history,
+          cognitivePlan: planoCognitivoInicial,
+          getMemoryContext: () => BACHMemory.buildContext(texto, RizikBrain, { history }),
+          toolContext: {
+            kind: "media_catalog",
+            origin: resMidia.origem || "catálogo de mídia",
+            result: resMidia.texto || "",
+            sources: (resMidia.fontes || []).map(f => ({
+              title: f.titulo || "",
+              url: f.url || "",
+              evidenceContributed: f.evidenceContributed === true
+            }))
+          },
+          maxNewTokens: 220,
+          requireKnowledgeIndex: false
+        });
+        const tituloFichaMidia = String((resMidia.texto || "").match(/\*\*([^*]{2,100})\*\*/)?.[1] || "").trim();
+        const textoGeradoMidia = typeof gerada?.text === "string" ? gerada.text.trim() : "";
+        const tituloPreservadoMidia = !tituloFichaMidia ||
+          textoGeradoMidia.toLocaleLowerCase("pt-BR").includes(tituloFichaMidia.toLocaleLowerCase("pt-BR"));
+        if (textoGeradoMidia.length >= 45 && tituloPreservadoMidia) {
+          respostaBachMidia = textoGeradoMidia;
+        }
+      } catch (erroMidia) {
+        console.warn("Síntese da BACH indisponível; preservando a ficha do catálogo:", erroMidia);
+      }
+
+      const imagemMidia = (resMidia.fontes || []).find(f => /^https?:\/\//i.test(String(f.imageUrl || "")))?.imageUrl || "";
+      let textoFinalMidia = respostaBachMidia || resMidia.texto || "";
+      if (imagemMidia && !/!\[[^\]]*\]\(https?:\/\//.test(textoFinalMidia)) {
+        const tituloImagem = (resMidia.fontes || []).find(f => f.imageUrl === imagemMidia)?.titulo || "Capa da obra";
+        textoFinalMidia = "![" + tituloImagem + "](" + imagemMidia + ")\n\n" + textoFinalMidia;
+      }
+      falar(textoFinalMidia, "bot", resMidia.origem || "🎬 mídia", false, "", resMidia.fontes || []);
       return;
     }
   }

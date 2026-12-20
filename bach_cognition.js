@@ -202,6 +202,7 @@ function buildPrompt(question, hits, history=[], memory="", mediaContext="", evi
   "Use o contexto recuperado somente quando for relevante. Ele é evidência parcial, pode conter erros e não é verdade garantida.",
   "Para tarefas complexas, planeje etapas internamente, confira o resultado e apresente uma explicação curta e verificável; não exponha raciocínio privado.",
   "Converse em linguagem natural. Não peça ao usuário para decorar comandos. Só diga que uma ação foi feita quando a ferramenta local confirmar o resultado.",
+  toolContext?.kind==="media_catalog"?"Ao responder sobre filme, série, anime, mangá, livro, jogo ou música, escreva em português brasileiro uma explicação própria baseada nos dados do catálogo recebido. Preserve o título, diferencie sinopse de avaliação, identifique de qual catálogo vem cada nota, não invente opiniões de público, elenco, temporadas, disponibilidade ou fatos ausentes. Se os dados não trouxerem avaliação, diga isso com clareza. Não repita o JSON nem apenas copie os campos; organize-os numa resposta natural.":"" ,
   "Se a pergunta depender de informação atual e não houver evidência recente, diga que não verificou em vez de adivinhar.",
   "Se usar a biblioteca local, cite [1], [2] etc. Se usar evidência web, cite o identificador literal [E1], [E2] fornecido; nunca invente identificadores ou fontes.",
   "Cada afirmação factual derivada de evidência web precisa terminar com o [E#] correspondente. Se não conseguir vincular a afirmação a um trecho, não a apresente como fato.",
