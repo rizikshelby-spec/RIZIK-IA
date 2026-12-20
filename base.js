@@ -9,7 +9,6 @@ export const ARQUIVOS = [
   ["bach_explorar.html", "Área de exploração BACH: vídeos, jogos, TikTok, conhecimento, tecnologia e programação"],
   ["brain.js", "Cérebro, memória de longo prazo, estado situacional da conversa, humor e aprendizado"],
   ["mente.js", "Contexto, jogos, inspeção de módulos, criação de apps e pastas"],
-  ["cerebro_avancado.js", "NLU, citação inteligente, respostas sem marcação, comparação de sites e escrita"],
   ["praticas.js", "Mecânica moto/carro, saúde & emergências, onde fica + mapas, planos de viagem e comidas diferentes"],
   ["sabedoria_universal.js", "Sabedoria universal, preços médios, segurança elétrica, biologia e tutoriais cotidianos"],
   ["buscador_midia_github.js", "YouTube (3 métodos), buscador/leitor GitHub e músicas/fotos livres (Openverse/Archive/Wikimedia)"],
