@@ -178,6 +178,27 @@ assert.equal(skyPlan.retrieval, "memory-first");
 const greetingPlan = AgenteCognitivo.plan("Como você está?");
 assert.equal(greetingPlan.shouldResearch, false, "conversa casual não deve acionar a internet");
 
+const socialIntent = AgenteCognitivo.plan("Oi, tudo bem?");
+assert.equal(socialIntent.intent, "social");
+assert.equal(socialIntent.responseMode, "converse");
+assert.equal(socialIntent.shouldResearch, false);
+
+const feedbackIntent = AgenteCognitivo.plan("A opção de abrir áudio ficou do lado da BACH e isso me incomoda.");
+assert.equal(feedbackIntent.intent, "feedback");
+assert.equal(feedbackIntent.responseMode, "acknowledge_and_adjust");
+assert.equal(feedbackIntent.shouldResearch, false, "feedback não deve disparar RAG nem pesquisa");
+
+const implicitHelpIntent = AgenteCognitivo.plan("A BACH não está entendendo os áudios que eu envio.");
+assert.equal(implicitHelpIntent.intent, "implicit_help");
+assert.equal(implicitHelpIntent.responseMode, "diagnose_and_help");
+assert.equal(implicitHelpIntent.shouldResearch, false, "pedido implícito de ajuda deve seguir o fluxo conversacional");
+
+const explicitActionIntent = AgenteCognitivo.plan("Remove o botão duplicado do meu chat.");
+assert.equal(explicitActionIntent.intent, "explicit_action");
+assert.equal(explicitActionIntent.responseMode, "execute");
+assert.equal(explicitActionIntent.shouldResearch, false, "ação explícita não deve ser confundida com pesquisa");
+
+
 const currentPlan = AgenteCognitivo.plan("O que aconteceu hoje na política do Brasil?");
 assert.equal(currentPlan.shouldResearch, true, "assunto temporal deve acionar pesquisa sem comando explícito");
 
