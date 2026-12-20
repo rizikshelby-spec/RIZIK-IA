@@ -10,19 +10,80 @@ TOKEN_RE = re.compile(r"[\wÀ-ÿ]+", re.UNICODE)
 def tokenize(text):
     return TOKEN_RE.findall(unicodedata.normalize("NFKC", text).casefold())
 def chunks(text, size=900, overlap=140):
-    text=re.sub(r"\s+"," ",text).strip()
-    if size<100 or overlap<0 or overlap>=size: raise ValueError("Parâmetros de chunk inválidos.")
-    result=[]; start=0
-    while start<len(text):
-        end=min(len(text),start+size)
-        if end<len(text):
-            cut=text.rfind(". ",start+size//2,end)
-            if cut>start: end=cut+1
-        part=text[start:end].strip()
-        if len(part)>=80: result.append(part)
-        if end>=len(text): break
-        start=max(start+1,end-overlap)
-    return result
+    if size < 100 or overlap < 0 or overlap >= size:
+        raise ValueError("Parâmetros de chunk inválidos.")
+
+    normalized = str(text or "").replace("\r\n", "\n").replace("\r", "\n")
+    paragraphs = []
+    heading = ""
+    buffer = []
+
+    def flush():
+        body = " ".join(line.strip() for line in buffer if line.strip()).strip()
+        if body:
+            paragraphs.append((heading, body))
+        buffer.clear()
+
+    for line in normalized.splitlines():
+        stripped = line.strip()
+        if re.match(r"^#{1,6}\\s+.+?\\s*#*\\s*$", stripped):
+            flush()
+            heading = stripped
+        elif not stripped:
+            flush()
+        else:
+            buffer.append(stripped)
+    flush()
+
+    if not paragraphs:
+        plain = re.sub(r"\\s+", " ", normalized).strip()
+        if plain:
+            paragraphs.append(("", plain))
+
+    result = []
+    current = ""
+
+    for section, body in paragraphs:
+        prefix = (section[:max(0, size // 3)].rstrip() + "\\n") if section else ""
+        body_size = max(1, size - len(prefix))
+        pieces = []
+        start = 0
+        while start < len(body):
+            end = min(len(body), start + body_size)
+            if end < len(body):
+                floor = start + body_size // 2
+                cut = max(
+                    body.rfind(". ", floor, end),
+                    body.rfind("? ", floor, end),
+                    body.rfind("! ", floor, end),
+                    body.rfind("; ", floor, end),
+                    body.rfind(" ", floor, end),
+                )
+                if cut > start:
+                    end = cut + 1
+            piece = body[start:end].strip()
+            if piece:
+                pieces.append(prefix + piece)
+            if end >= len(body):
+                break
+            start = max(start + 1, end - overlap)
+
+        for piece in pieces:
+            if not current:
+                current = piece
+                continue
+            if len(current) + 2 + len(piece) <= size:
+                current += "\\n\\n" + piece
+                continue
+
+            result.append(current)
+            carry = current[-overlap:].strip() if overlap else ""
+            candidate = (carry + "\\n\\n" + piece).strip() if carry else piece
+            current = candidate if len(candidate) <= size else piece
+
+    if current:
+        result.append(current)
+    return [part for part in result if part.strip()]
 def build(data_dir, manifest_path, output, size=900, overlap=140, embeddings_path=None):
     embedding_model = None
     neural_matrix = None
