@@ -71,7 +71,7 @@ const semanticIndex={
  documents:[
   {text:"Processo biológico de conversão energética por pigmentos vegetais.",terms:["processo","biologico","conversao","energetica","pigmentos","vegetais"],length:6,vector:{},neural_vector:[0.998,0.047],source_id:"BIO-SEM",source_title:"Biologia",path:"bio-sem.txt",chunk:0},
   {text:"Plantas aparecem em jardins, paisagens e ambientes urbanos.",terms:["plantas","jardins","paisagens","ambientes","urbanos"],length:5,vector:{},neural_vector:[0.08,0.20],source_id:"GENERIC",source_title:"Texto genérico",path:"generic.txt",chunk:0},
-  {text:"O motor elétrico transforma energia em movimento.",terms:["motor","eletrico","transforma","energia","movimento"],length:5,vector:{},neural_vector:[0,127],source_id:"MOTOR",source_title:"Motor",path:"motor.txt",chunk:0}
+  {text:"O motor elétrico transforma energia em movimento.",terms:["motor","eletrico","transforma","energia","movimento"],length:5,vector:{},neural_vector:[0,1],source_id:"MOTOR",source_title:"Motor",path:"motor.txt",chunk:0}
  ]
 };
 const semanticOnly=BACHKnowledge.searchIndex(semanticIndex,"clorofila",{limit:5});
