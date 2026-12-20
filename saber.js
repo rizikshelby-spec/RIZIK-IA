@@ -1583,14 +1583,6 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
     ]);
   }
 
-  if (desambigInfo && !fontes.length && !opts.aprofundar && !ehNaoEnciclopedico && !querLinks) {
-    return {
-      texto: desambigInfo.texto + "\n\n🔗 [Ver desambiguação na Wikipédia](" + desambigInfo.url + ")",
-      conf: "média",
-      fontes: [{ titulo: "Wikipédia", url: desambigInfo.url }]
-    };
-  }
-
   let queryFinalWeb = pedidoSitesAdultos ? "sites adultos +18" : (info.webQuery || assunto);
   if (querFilmeAtual && /\b(filme|filmes|cinema|streaming)\b/.test(qn) && !/\b20\d{2}\b/.test(queryFinalWeb)) {
     queryFinalWeb += " " + anoAtual;
@@ -1679,13 +1671,18 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
           method:"wikidata_entity_api"
         }));
       }
+      if(desambigInfo&&!fontes.length&&!opts.aprofundar&&!ehNaoEnciclopedico&&!querLinks){
+        return {
+          texto:desambigInfo.texto+"\n\n🔗 [Ver desambiguação na Wikipédia]("+desambigInfo.url+")",
+          conf:"média",
+          fontes:[{titulo:"Wikipédia",url:desambigInfo.url}]
+        };
+      }
     }
   }catch(error){
     searchElapsedMs=Date.now()-searchStartedAt;
     console.warn("web_batch",error);
   }
-  const linksBeforeFiltering=links.length;
-
   progresso("🧪 Conferindo relevância, removendo duplicados e priorizando fontes úteis...");
   links = filtrar(links, qs, permiteAdulto, info.ehAtualidade ? anoAtual : "", info.ehPessoa, ehNaoEnciclopedico, info.ehTutorial);
   const webFontes = links.map(l => ({
@@ -1705,7 +1702,7 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   // Pesquisa atual, complexa ou sensível exige mais páginas independentes; nunca
   // aumenta o limite sem que o plano cognitivo justifique a checagem adicional.
   const maxPaginas=limitePaginasPesquisa(planoPesquisa);
-  let pagesSelected=0,pagesRead=0,readElapsedMs=0;
+  let pagesSelected=0,pagesRead=0,pagesWithEvidence=0,readElapsedMs=0;
   if (webFontes.length) {
     const alvos = selecionarFontesDiversas(webFontes, maxPaginas);
     pagesSelected=alvos.length;
@@ -1731,7 +1728,8 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
       if (result.ok && Array.isArray(result.sentences)) f.frases.push(...result.sentences);
     }));
     readElapsedMs=Date.now()-readStartedAt;
-    pagesRead=alvos.filter(item=>item.readStatus==="read"&&item.evidenceContributed===true).length;
+    pagesRead=alvos.filter(item=>item.readStatus==="read").length;
+    pagesWithEvidence=alvos.filter(item=>item.readStatus==="read"&&item.evidenceContributed===true).length;
   }
 
   progresso("🧠 Cruzando informações de " + fontes.length + " fonte(s) e preparando uma resposta clara...");
@@ -1790,6 +1788,10 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
     return {
       texto:textoLinks,
       conf:"baixa",
+      performance:{
+        searchMs:searchElapsedMs,readMs:readElapsedMs,totalMs:Date.now()-pesquisaStartedAt,
+        queryCount:consultasWeb.length,searchResultCount,pagesSelected,pagesRead,pagesWithEvidence
+      },
       fontes:topLinks.map(f=>({
         titulo:f.tituloLink||f.dominio,url:f.url,
         readStatus:f.readStatus||"search_result",
@@ -1837,7 +1839,8 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
       queryCount:consultasWeb.length,
       searchResultCount,
       pagesSelected,
-      pagesRead
+      pagesRead,
+      pagesWithEvidence
     },
     fontes: (r.fontesLinkadas || []).map(f => ({
       titulo:f.titulo||f.dominio,url:f.url,readStatus:f.readStatus||"search_result",
