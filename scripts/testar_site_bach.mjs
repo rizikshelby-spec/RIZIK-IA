@@ -45,14 +45,20 @@ try{
  // Integração real RAG sem modelo: recuperar um caso do corpus publicado.
  const localKnowledge = await page.evaluate(async()=>{
   const [{BACHCognition},{LLM},statusResponse]=await Promise.all([
-   import(new URL("./bach_cognition.js?v=10",location.href).href),
+   import(new URL("./bach_cognition.js?v=21",location.href).href),
    import(new URL("./llm.js?v=88",location.href).href),
    fetch("./artifacts/bach-chat/status.json",{cache:"no-store"})
   ]);
   if(!statusResponse.ok)throw new Error("Não foi possível verificar o estado do modelo conversacional.");
   const modelStatus=await statusResponse.json();
+  const coldStart=performance.now();
   const result=await BACHCognition.retrieve("Bentinho e Capitu",{limit:2});
+  const coldRetrievalMs=Math.round(performance.now()-coldStart);
+  const warmStart=performance.now();
+  const warmResult=await BACHCognition.retrieve("Bentinho e Capitu",{limit:2});
+  const warmRetrievalMs=Math.round(performance.now()-warmStart);
   return{
+   coldRetrievalMs,warmRetrievalMs,warmHits:warmResult?.hits||0,
    published:modelStatus.published===true,
    retrievalOnly:result?.retrievalOnly===true,
    hits:result?.hits||0,
@@ -122,6 +128,22 @@ try{
  const taskAnswer=await stableText(taskAnswerLocator);
  if(!/estou aqui e funcionando/i.test(taskAnswer))
   failures.push("Saudação com pedido curto de teste recebeu resposta inadequada: "+taskAnswer);
+
+ // Pergunta de conhecimento local: deve produzir uma composição autoral sem iniciar pesquisa web.
+ const factualPrompt="Bentinho e Capitu?";
+ const factualStart=Date.now();
+ await page.locator("#entrada").fill(factualPrompt);await page.locator("#enviar").click();
+ await page.locator("#chat .msg.user").filter({hasText:factualPrompt}).waitFor({state:"visible",timeout:15000});
+ const factualLocator=page.locator("#chat .msg.bot:not(.pensando)").last();
+ await factualLocator.waitFor({state:"visible",timeout:45000});
+ const factualAnswer=await stableText(factualLocator);
+ const factualResponseMs=Date.now()-factualStart;
+ if(!/Bentinho|Capitu|Dom Casmurro/i.test(factualAnswer))
+  failures.push("A BACH não formou uma resposta própria para a consulta local: "+factualAnswer);
+ if(/Não encontrei evidência suficiente|não vou inventar uma resposta/i.test(factualAnswer))
+  failures.push("A recuperação local correta foi desviada para abstenção: "+factualAnswer);
+ if(factualResponseMs>30000)
+  failures.push("A resposta local excedeu 30 s no navegador de CI: "+factualResponseMs+" ms");
 
  // Execução JavaScript real ocorre no iframe isolado do navegador, nunca no Node do CI.
  const sandboxResult=await page.evaluate(async()=>{
@@ -238,7 +260,7 @@ try{
  if(externalAIRequests.length)failures.push("Foi detectada chamada a um provedor/modelo de IA externo: "+externalAIRequests.join(", "));
  console.log(JSON.stringify({
   site:SITE,httpStatus:response?.status(),viewport:"iPhone simulado 390x844",
-  ownModel,localKnowledge,memory:{before:memoryBefore,after:memoryAfter},answer,micStatus,perception,history:{before:stateBefore,after:stateAfter},
+  ownModel,localKnowledge,conversation:{prompt:factualPrompt,answer:factualAnswer,responseMs:factualResponseMs},memory:{before:memoryBefore,after:memoryAfter},answer,micStatus,perception,history:{before:stateBefore,after:stateAfter},
   pageErrors,failedLocalRequests,externalAIRequests,result:failures.length?"FAIL":"PASS",failures
  },null,2));
  if(failures.length)process.exitCode=1;
