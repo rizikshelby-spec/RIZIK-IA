@@ -998,6 +998,11 @@ function responder(texto, ctx = {}) {
   const serio = estaSerioOuBravo({ ...ctx, session: sess }, raw);
   const leve = !serio && (ctx.mood === "descontraido" || (ctx.humorScore ?? 0) >= 0.8);
 
+  // Saudações simples são conversa válida e nunca devem cair no fallback de conhecimento.
+  if (/^(?:oi+|ola|oie+|e ai|eae|opa|salve|hey|hello|hi|bom dia|boa tarde|boa noite)(?:\s+(?:bach ai|bach|chat|mano|cara|amigo|amiga))?$/.test(t)) {
+    return "Oi" + n + "! Estou aqui 😊 Como posso te ajudar?";
+  }
+
   // Uma saudação seguida de uma frase curta de teste continua sendo conversa social.
   // Sem esta rota, o fluxo cai no fallback de conhecimento embora reconheça "Olá".
   const saudacaoDeTeste = t.match(/^(?:oi|ola|e ai|opa|salve|hey|hello|hi)(?:\s+(?:bach ai|bach|mano|cara|amigo|amiga|pessoal|galera))?\s+(.+)$/);
