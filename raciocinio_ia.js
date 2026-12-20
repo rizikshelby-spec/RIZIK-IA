@@ -519,7 +519,73 @@ function resolverDiasUteisDireto(raw){
 
 const TEMAS_ESPECIALIZADOS = /\b(youtube|github|baixar|abaixar|receita|strogonoff|miojo|lamen|arroz|feijao|clima|previsao|chover|pneu|carburador|borracharia|moto|carro|viagem|filme|filmes|anime|animes|serie|series|musica|musicas|forca|velha|quiz|adivinhe|triste|demitid|mandado embora|sereia|bts|planeta|distancia|luz|vidro|areia|fratura|luxacao)\b/;
 
+
+function parseMoneyPtBr(value){
+ const raw=String(value||"").trim();
+ if(!raw)return null;
+ const normalized=raw.includes(",")?raw.replace(/\./g,"").replace(",","."):raw.replace(/\./g,"");
+ const amount=Number(normalized);
+ return Number.isFinite(amount)&&amount>=0&&amount<=1e9?amount:null;
+}
+function resolverOrcamentoNarrativo(raw){
+ const source=String(raw||"").trim();
+ if(!source||source.length>1400||!/\b(?:renda|salario|ganha|recebe)\b/i.test(source))return null;
+ const money="(\\d{1,3}(?:\\.\\d{3})+(?:,\\d{1,2})?|\\d+(?:,\\d{1,2})?)";
+ const incomeMatch=source.match(new RegExp("(?:renda|salario|ganha|recebe)(?:\\\\s+mensal)?(?:\\\\s+de)?\\\\s*(?:R\\\\$\\\\s*)?"+money,"i"));
+ if(!incomeMatch)return null;
+ const income=parseMoneyPtBr(incomeMatch[1]);
+ if(income===null||income<=0)return null;
+ const labels=[
+  ["aluguel",/\baluguel\b/i],
+  ["contas",/\bcontas?\b/i],
+  ["transporte",/\btransport(?:e|es)\b/i],
+  ["alimentação",/\balimenta(?:cao|ção)\b/i],
+  ["escola",/\bescola\b/i]
+ ];
+ const expenses=[];
+ for(const [label,pattern] of labels){
+  const at=source.search(pattern);
+  if(at<0)continue;
+  const tail=source.slice(at,Math.min(source.length,at+100));
+  const match=tail.match(new RegExp("^[\\\\s\\\\S]{0,35}?(?:R\\\\$\\\\s*)?"+money,"i"));
+  if(match){
+   const amount=parseMoneyPtBr(match[1]);
+   if(amount!==null)expenses.push({label,amount});
+  }
+ }
+ if(expenses.length<2)return null;
+ const unexpectedMatch=source.match(new RegExp("(?:despesa\\\\s+inesperada|imprevist[oa])(?:\\\\s+de)?\\\\s*(?:R\\\\$\\\\s*)?"+money,"i"));
+ const unexpected=unexpectedMatch?parseMoneyPtBr(unexpectedMatch[1]):0;
+ const savingsMatch=source.match(/(?:poupar|guardar|economizar|meta\s+de\s+poupanca)\D{0,20}(\d{1,2}(?:[.,]\d+)?)\s*%/i);
+ const savingsRate=savingsMatch?Number(savingsMatch[1].replace(",",".")):null;
+ if(savingsRate!==null&&(!Number.isFinite(savingsRate)||savingsRate<0||savingsRate>100))return null;
+ const regular=expenses.reduce((sum,item)=>sum+item.amount,0);
+ const total=regular+(unexpected||0);
+ const balance=income-total;
+ const savings=savingsRate===null?null:income*savingsRate/100;
+ const afterSavings=savings===null?null:balance-savings;
+ const fmt=value=>"R$ "+new Intl.NumberFormat("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2}).format(value);
+ const lines=expenses.map(item=>"- "+item.label+": "+fmt(item.amount));
+ if(unexpected)lines.push("- Despesa inesperada: "+fmt(unexpected));
+ lines.push("**Despesas regulares:** "+fmt(regular));
+ lines.push("**Total com imprevisto:** "+fmt(total));
+ lines.push("**Saldo após despesas:** "+fmt(balance));
+ if(savings!==null){
+  lines.push("**Meta de poupança ("+String(savingsRate).replace(".",",")+"% da renda):** "+fmt(savings));
+  lines.push("**Saldo depois de poupar:** "+fmt(afterSavings));
+ }
+ return {
+  texto:"🧾 **Orçamento interpretado**\n\n**Renda:** "+fmt(income)+"\n"+lines.join("\n")+
+   "\n\nOs valores foram associados às categorias mencionadas; confira se cada despesa foi interpretada corretamente.",
+  origem:"🧮 orçamento determinístico a partir do texto",
+  ultimoTema:"orçamento mensal; saldo "+fmt(balance),
+  value:{income,regularExpenses:regular,unexpectedExpense:unexpected||0,totalExpenses:total,balance,savingsTarget:savings,afterSavings,expenses}
+ };
+}
+
 function processar(raw, ctx = {}) {
+  const budget = resolverOrcamentoNarrativo(raw);
+  if (budget) return budget;
   const analise = analisarIntencaoProfunda(raw);
   if (!analise) return null;
 
