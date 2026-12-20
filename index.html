@@ -48,6 +48,8 @@ h2{margin:0;background:linear-gradient(90deg,#fff,var(--accent),var(--accent2));
 .chat-turn{display:flex;flex-direction:column;width:100%;margin:12px 0 18px;background:transparent;border:0;box-shadow:none}
 .chat-turn.bot{align-items:flex-start}
 .chat-turn.user{align-items:flex-end}
+/* Impede que as classes genéricas .bot/.user transformem o turno inteiro em cartão. */
+.chat-turn.bot,.chat-turn.user{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;margin-left:0!important;margin-right:0!important;padding:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 /* O turno externo não deve herdar o cartão global .bot/.user. */
 body.clean-ui .chat-turn.bot,body.clean-ui .chat-turn.user{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 .msg{padding:12px 16px;margin:0 0 4px;border-radius:20px;max-width:min(88%,720px);width:fit-content;line-height:1.66;overflow-wrap:anywhere;font-size:15px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 4px 16px rgba(0,0,0,.16);animation:msgIn .18s ease-out}
