@@ -57,12 +57,17 @@ try{
    retrievalOnly:result?.retrievalOnly===true,
    hits:result?.hits||0,
    origin:result?.origin||"",
-   hasExcerpt:/Bentinho|Capitu/i.test(result?.text||""),
+   sources:result?.sources||[],
+   hasExpectedSource:(result?.sources||[]).some(source=>source.id==="PG-55752"&&/Dom Casmurro/i.test(source.title)),
+   hasTraceablePassage:(result?.sources||[]).every(source=>
+    source.id==="PG-55752"&&source.path&&
+    (source.retrievalMode==="semantic"||source.exactMatchCount>0)),
    modelLoaded:LLM.hasModel()
   };
  });
- if(!localKnowledge.retrievalOnly||localKnowledge.hits<1||!localKnowledge.hasExcerpt)
-  failures.push("RAG local não recuperou evidência literária sem geração: "+JSON.stringify(localKnowledge));
+ if(!localKnowledge.retrievalOnly||localKnowledge.hits<1||
+  !localKnowledge.hasExpectedSource||!localKnowledge.hasTraceablePassage)
+  failures.push("RAG local não recuperou a fonte correta e rastreável sem geração: "+JSON.stringify(localKnowledge));
  if(localKnowledge.published===false&&localKnowledge.modelLoaded!==false)
   failures.push("O runtime marcou modelo carregado apesar de o chat estar bloqueado.");
 
