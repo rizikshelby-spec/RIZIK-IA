@@ -3,7 +3,7 @@
  * - Multiplica a capacidade analítica com decomposição de intenção, restrições reais e resposta estilo ChatGPT + Claude.
  */
 
-import { RizikBrain } from "./brain.js?v=78";
+import { RizikBrain } from "./brain.js?v=79";
 import { GerenciadorDialogo } from "./gerenciador_dialogo.js?v=78";
 
 const norm = t => String(t || "").slice(0, 900).toLowerCase().normalize("NFD")
