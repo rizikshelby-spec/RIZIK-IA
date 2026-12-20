@@ -42,6 +42,24 @@ try{
  const status=(await page.locator("#statusTexto").innerText().catch(()=> "")).trim();
  if(/^⚠️ Erro em:/u.test(status))failures.push("Módulos não carregaram: "+status);
 
+
+ const homeUi=await page.evaluate(()=>{
+  const probe=document.createElement("div");probe.className="bach-activity";document.body.appendChild(probe);
+  const ring=getComputedStyle(probe,"::before").animationName;
+  probe.remove();
+  return{
+   homeActions:document.querySelectorAll("#chat .home-action").length,
+   promptBubbles:document.querySelectorAll("#chat .home-prompt-bubble").length,
+   promptItems:document.querySelectorAll("#chat .prompt-chip").length,
+   activityRing:ring,
+   deepResearchReport:document.documentElement.innerHTML.includes("PESQUISA PROFUNDA — RELATÓRIO")
+  };
+ });
+ if(homeUi.homeActions!==0)failures.push("A página inicial ainda exibe os cartões de opções que deveriam sair.");
+ if(homeUi.promptBubbles!==1||homeUi.promptItems<1)failures.push("A bolha única de sugestões não foi renderizada corretamente.");
+ if(homeUi.activityRing!=="bachActivitySpin")failures.push("O anel colorido da bolha de atividade não está animado.");
+ if(!homeUi.deepResearchReport)failures.push("O relatório explicativo da pesquisa profunda não está presente.");
+
  const approval=JSON.parse(readFileSync("avaliacao/aprovacao.json","utf8"));
  const approved=approval.approved===true&&/^[a-f0-9]{64}$/i.test(String(approval.approved_model_sha256||""));
  let ownModel={available:approved,blocked:!approved};
@@ -61,12 +79,35 @@ try{
   }catch(error){failures.push("Falha ao carregar o modelo próprio aprovado: "+error.message);}
  }
 
+
+ await page.evaluate(()=>{
+  const chat=document.querySelector("#chat");
+  window.__bachActivityAudit={added:0,max:0};
+  window.__bachActivityObserver=new MutationObserver(()=>{
+   const count=chat.querySelectorAll(".bach-activity").length;
+   window.__bachActivityAudit.max=Math.max(window.__bachActivityAudit.max,count);
+  });
+  window.__bachActivityObserver.observe(chat,{childList:true,subtree:true});
+ });
+
  const prompt="Olá, BACH! Este é um teste automático da conversa. Responda com uma frase curta.";
  await page.locator("#entrada").fill(prompt);await page.locator("#enviar").click();
  await page.locator("#chat .msg.user").filter({hasText:prompt}).waitFor({state:"visible",timeout:15000});
  const answerLocator=page.locator("#chat .msg.bot:not(.pensando)").last();
  await answerLocator.waitFor({state:"visible",timeout:45000});
  const answer=await stableText(answerLocator);
+
+ const activityAudit=await page.evaluate(()=>{
+  window.__bachActivityObserver?.disconnect();
+  return{
+   max:window.__bachActivityAudit?.max||0,
+   remaining:document.querySelectorAll("#chat .bach-activity").length,
+   messages:document.querySelectorAll("#chat .msg").length
+  };
+ });
+ if(activityAudit.max>1)failures.push("A BACH criou mais de uma bolha de atividade simultânea.");
+ if(activityAudit.remaining!==0)failures.push("A bolha temporária não desapareceu após a resposta final.");
+
  if(!answer)failures.push("A BACH criou uma resposta vazia.");
  if(answer.split("\n\nFontes consultadas")[0].trim().length<15)failures.push("Resposta curta ou interrompida.");
 
