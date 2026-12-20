@@ -41,6 +41,10 @@ function looksLikeInstruction(text){
 function lowerArticle(value){
  return String(value||"").replace(/^(A|O|As|Os|Um|Uma|Uns|Umas)\\b/,word=>word.toLocaleLowerCase("pt-BR"));
 }
+function withDe(value){
+ return String(value||"").replace(/^a\b/i,"da").replace(/^as\b/i,"das")
+  .replace(/^o\b/i,"do").replace(/^os\b/i,"dos");
+}
 function rewrite(sentence){
  const s=sentence.replace(/[\\s.;:]+$/,"").trim();
  let match=s.match(/^(.{3,100}?)\\s+(?:e|é)\\s+definid[oa] como\\s+(.+)$/i);
@@ -58,7 +62,7 @@ function rewrite(sentence){
  match=s.match(/^(.{3,100}?)\\s+ocorre quando\\s+(.+)$/i);
  if(match)return "Segundo a fonte, "+lowerArticle(match[1].trim())+" acontece quando "+match[2].trim().replace(/[.]$/,"")+".";
  match=s.match(/^(.{3,100}?)\\s+tem como objetivo\\s+(.+)$/i);
- if(match)return "A fonte aponta que o objetivo de "+lowerArticle(match[1].trim())+" é "+match[2].trim().replace(/[.]$/,"")+".";
+ if(match)return "A fonte aponta que o objetivo "+withDe(lowerArticle(match[1].trim()))+" é "+match[2].trim().replace(/[.]$/,"")+".";
  return "A fonte registra: "+s.replace(/[.!?]+$/,"")+".";
 }
 function sourceReference(item,index,webMode){
