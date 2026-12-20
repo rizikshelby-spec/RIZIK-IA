@@ -23,6 +23,7 @@ let praticasHandle = null;
 let autoReparoCmd = null;
 let raciocinioCmd = null;
 let aprendizadoHandle = null;
+let redesSociaisHandle = null;
 
 const prontoModulos = Promise.allSettled([
   import("./utilidades.js?v=80").then(m => { if (m?.Utilidades?.handle) utilHandle = m.Utilidades.handle; }),
@@ -35,7 +36,8 @@ const prontoModulos = Promise.allSettled([
   import("./praticas.js?v=80").then(m => { if (m?.Praticas?.handle) praticasHandle = m.Praticas.handle; }),
   import("./auto_reparo.js?v=80").then(m => { if (m?.AutoReparo?.comando) autoReparoCmd = m.AutoReparo.comando; }),
   import("./raciocinio_ia.js?v=80").then(m => { if (m?.RaciocinioIA?.comando) raciocinioCmd = m.RaciocinioIA.comando; }),
-  import("./aprendizado.js?v=82").then(m => { if (m?.Aprendizado?.handle) aprendizadoHandle = m.Aprendizado.handle; })
+  import("./aprendizado.js?v=82").then(m => { if (m?.Aprendizado?.handle) aprendizadoHandle = m.Aprendizado.handle; }),
+  import("./redes_sociais.js?v=1").then(m => { if (m?.RedesSociais?.handle) redesSociaisHandle = m.RedesSociais.handle; })
 ]);
 
 await prontoModulos;
@@ -165,6 +167,7 @@ function moduleCommand(text, context = {}) {
 
 const HANDLERS = [
   ["personalidade", Personality.handle, "😄 piada interativa"],
+  ["redes", (raw, ctx) => (redesSociaisHandle ? redesSociaisHandle(raw, ctx) : null), "📱 conteúdo para redes sociais"],
   ["mundo", Units.handle, "📏 conversão de unidades"],
   ["utilidades", (raw, ctx) => (utilHandle ? utilHandle(raw, ctx) : null), "🧰 utilidades"],
   ["conversor-texto", (raw, ctx) => (convTextoHandle ? convTextoHandle(raw, ctx) : null), "🔤 conversor de texto"],
