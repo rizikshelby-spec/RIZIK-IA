@@ -685,7 +685,7 @@ async function corrigirPosMensagem(textoOriginal, deps = {}) {
     }
   }
 
-  if (deps.pesquisaFn && parecePerguntaEscondida(corrigido || limpo)) {
+  if (deps.allowResearch === true && deps.pesquisaFn && parecePerguntaEscondida(corrigido || limpo)) {
     try {
       const q = corrigido || limpo;
       deps.passo?.("🔄 Auto-reparo detectou pergunta real; buscando: “" + q + "”...");
