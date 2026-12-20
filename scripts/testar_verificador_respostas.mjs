@@ -45,5 +45,5 @@ assert.equal(irrelevantCitation.status,"partially_supported");
 assert.ok(irrelevantCitation.warnings.some(item=>item.kind==="weak_lexical_overlap"));
 
 const extracted=BACHResponseVerifier.numericFacts("A bateria tem 3.227 mAh, custa R$ 1.299,90 e pesa 180 g.");
-assert.deepEqual(extracted.map(item=>item.unit),["mah","R$"]);
+assert.deepEqual(extracted.map(item=>item.unit),["mah","R$","g"]);
 console.log("BACHResponseVerifier: citações, valores estruturados, ausência de evidência e conflitos aprovados.");
