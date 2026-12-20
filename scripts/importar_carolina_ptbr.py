@@ -191,11 +191,18 @@ def extract_document(element: ET.Element) -> dict[str, Any]:
 def iter_tei_documents(gzip_path: str | Path):
     """Percorre documentos TEI em streaming para não carregar o corpus na memória."""
     with gzip.open(gzip_path, "rb") as handle:
-        context = ET.iterparse(handle, events=("end",))
-        for _, element in context:
+        stack: list[ET.Element] = []
+        for event, element in ET.iterparse(handle, events=("start", "end")):
+            if event == "start":
+                stack.append(element)
+                continue
             if local_name(element.tag) == "tei":
                 yield element
+                if len(stack) >= 2:
+                    stack[-2].remove(element)
                 element.clear()
+            if stack:
+                stack.pop()
 
 
 def _sha256(path: Path) -> str:
