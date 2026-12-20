@@ -132,10 +132,12 @@ try{
  // Pergunta de conhecimento local: deve produzir uma composição autoral sem iniciar pesquisa web.
  const factualPrompt="Bentinho e Capitu?";
  const factualStart=Date.now();
+ const previousBotCount=await page.locator("#chat .msg.bot:not(.pensando)").count();
  await page.locator("#entrada").fill(factualPrompt);await page.locator("#enviar").click();
  await page.locator("#chat .msg.user").filter({hasText:factualPrompt}).waitFor({state:"visible",timeout:15000});
+ await page.waitForFunction(previous=>document.querySelectorAll("#chat .msg.bot:not(.pensando)").length>previous,
+  previousBotCount,{timeout:45000});
  const factualLocator=page.locator("#chat .msg.bot:not(.pensando)").last();
- await factualLocator.waitFor({state:"visible",timeout:45000});
  const factualAnswer=await stableText(factualLocator);
  const factualResponseMs=Date.now()-factualStart;
  if(!/Bentinho|Capitu|Dom Casmurro/i.test(factualAnswer))
