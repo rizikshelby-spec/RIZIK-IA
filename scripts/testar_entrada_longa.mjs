@@ -27,6 +27,17 @@ for (const item of cases) {
   assert.equal(result.archive, false, item.name + " não deve ser arquivado automaticamente");
 }
 
+const multiline = [
+  "Preciso que você compare duas explicações e indique qual responde melhor à pergunta original.",
+  "Considere as premissas, os exemplos e as limitações descritas em cada uma.",
+  "Não ignore as condições mencionadas no início da mensagem.",
+  "Apresente as diferenças e justifique sua conclusão sem inventar dados.",
+  "Mantenha a resposta organizada e direta."
+].join("\n");
+assert.ok(multiline.length > 220 && multiline.length <= 600);
+assert.equal(classifyLongInput(multiline, {forceLong:true}).route, "request",
+  "pedido distribuído em várias linhas deve continuar no fluxo de conversa");
+
 const article = neutral.repeat(14);
 assert.equal(classifyLongInput(article).route, "archive",
   "texto longo sem solicitação deve continuar sendo tratado como conteúdo para leitura");
