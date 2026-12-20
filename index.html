@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#18181b">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; child-src 'self' blob: data: https:; frame-src 'self' blob: data: https:; connect-src 'self' https: data: blob:; object-src 'none'; base-uri 'self';">
 <title>BACH AI</title>
-<meta name="bach-audit-build" content="2026-12-20-bach-source-cards-semantic-retrieval-01">
+<meta name="bach-audit-build" content="2026-12-20-bach-welcome-covers-01">
 <style>
 :root{
   --bg:#18181b;--panel:rgba(24,24,28,.90);--panel2:rgba(20,20,24,.98);
@@ -208,7 +208,7 @@ textarea#entrada{flex:1;min-width:0;min-height:38px;padding:8px 8px;border:0;bor
 .chip{display:flex;gap:6px;align-items:center;background:rgba(255,255,255,.1);border-radius:10px;padding:4px 6px 4px 10px;max-width:100%;overflow-wrap:anywhere}
 .cit{border-left:3px solid var(--accent2);background:rgba(0,0,0,.28);border-radius:8px;padding:5px 9px;margin-bottom:8px;font-size:12px;color:#e9dfff;white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
-<link rel="stylesheet" href="./interface_viva.css?v=3">
+<link rel="stylesheet" href="./interface_viva.css?v=4">
 <link rel="stylesheet" href="./interface_hub.css?v=1">
 </head>
 <body>
@@ -434,7 +434,7 @@ const [
   mDST, mRes, mReparo, mRac, mEvol, mMidia, mAgente, mCogn, mMem, mPerc, mSources
 ] = await Promise.all([
   loadMod("brain.js", "./brain.js?v=79"),
-  loadMod("saber.js", "./saber.js?v=86"),
+  loadMod("saber.js", "./saber.js?v=87"),
   loadMod("programacao.js", "./programacao.js?v=83"),
   loadMod("arquivos.js", "./arquivos.js?v=80"),
   loadMod("mente.js", "./mente.js?v=81"),
@@ -466,7 +466,7 @@ const [
   loadMod("bach_cognition.js", "./bach_cognition.js?v=20", false),
   loadMod("memoria_contextual.js", "./memoria_contextual.js?v=6", false),
   loadMod("bach_percepcao.js", "./bach_percepcao.js?v=3", true),
-  loadMod("fontes_ui.js", "./fontes_ui.js?v=1", false),
+  loadMod("fontes_ui.js", "./fontes_ui.js?v=2", false),
 ]);
 
 const RizikBrain = mBrain.RizikBrain || { think: () => ({ handled: false }), learn: () => {}, remember: () => {}, recall: () => null, logTopic: () => {}, getRecentTopics: () => [], getProfile: () => ({}), getStats: () => ({ examples: 0, synonyms: 0, facts: 0, notes: 0 }), searchMemory: () => [], updateTone: () => ({ mood: "neutro", score: 0 }), getMood: () => ({ mood: "neutro", score: 0, humorAllowed: false }), getSessionState: () => ({}), updateSessionState: () => ({}), resetSessionState: () => {} };
@@ -553,7 +553,7 @@ const $ = id => document.getElementById(id);
 const chat = $("chat"), entrada = $("entrada"), botao = $("enviar"), status = $("statusTexto"), statusTempo = $("statusTempo"), hist = $("hist"), sobreEl = $("sobre"), errosModal = $("errosModal"), videoModal = $("videoModal");
 const HISTORY_KEY = "bach_chat_history_v1", KEY_TEMA = "bach_theme_v1", KEY_CRIADOR = "bach_creator_v1", KEY_ADM_HASH = "bach_adm_hash_v1", KEY_VER = "bach_last_version";
 const DEFAULT_ADM_HASH = "461e8ec592e737d05458eded7a914e6f5b57d1f27f75d735898789d3953844a8";
-const APP_VER = "7.13", APP_CRIADA = "2026", APP_ATUALIZADA = "13/12/2026";
+const APP_VER = "7.14", APP_CRIADA = "2026", APP_ATUALIZADA = "20/12/2026";
 const LONGO = 700;
 const BT = String.fromCharCode(96).repeat(3);
 const RE_BLOCO_RM = new RegExp(BT + "[\\s\\S]*?" + BT, "g");
@@ -1406,14 +1406,60 @@ function finalizarAnimacaoPendente() {
 }
 
 function limparBoasVindas() {
-  const bv = chat.querySelector(".boas-vindas");
+  const bv = chat.querySelector(".boas-vindas, .bach-home-v2");
   if (bv) bv.remove();
 }
 
 function renderBoasVindas() {
-  // Início temporariamente limpo: sem cartões nem mensagens automáticas.
-  // A nova tela inicial será desenhada após a revisão da experiência do chat.
-  return;
+  if (history.length || chat.children.length) return;
+
+  const home = mk("section", "bach-home-v2");
+  home.setAttribute("aria-label", "Início da conversa BACH AI");
+
+  const brand = mk("div", "bach-home-v2-brand");
+  const mark = mk("div", "bach-home-v2-mark", "B");
+  mark.setAttribute("aria-hidden", "true");
+  const orbit = mk("span", "bach-home-v2-orbit");
+  mark.append(orbit);
+  const identity = mk("div", "bach-home-v2-identity");
+  identity.append(
+    mk("span", "bach-home-v2-kicker", "BACH AI • ESPAÇO DE IDEIAS"),
+    mk("span", "bach-home-v2-live", "Pronta para conversar")
+  );
+  brand.append(mark, identity);
+
+  const intro = mk("div", "bach-home-v2-intro");
+  intro.append(
+    mk("h1", "bach-home-v2-title", "O que vamos descobrir hoje?"),
+    mk("p", "bach-home-v2-subtitle", "Traga uma dúvida, uma ideia ou algo para resolver. Começamos do seu jeito.")
+  );
+
+  const actions = mk("div", "bach-home-v2-actions");
+  const suggestions = [
+    {icon:"⌕",title:"Pesquisar uma ideia",detail:"Encontrar informações e fontes.",
+     prompt:"Quero pesquisar uma ideia. Ajude-me a encontrar informações confiáveis e explicar o que encontrar."},
+    {icon:"✦",title:"Entender um assunto",detail:"Explicação simples, com exemplos.",
+     prompt:"Quero entender um assunto. Explique de forma simples, com exemplos e sem pular as partes importantes."},
+    {icon:"↗",title:"Planejar um projeto",detail:"Organizar o caminho por etapas.",
+     prompt:"Quero planejar um projeto. Ajude-me a dividir o objetivo em etapas claras e práticas."}
+  ];
+  for (const item of suggestions) {
+    const button = mk("button", "bach-home-v2-action");
+    button.type = "button";
+    button.setAttribute("aria-label", item.title + ": " + item.detail);
+    button.dataset.prompt = item.prompt;
+    const symbol = mk("span", "bach-home-v2-action-icon", item.icon);
+    symbol.setAttribute("aria-hidden", "true");
+    const copy = mk("span", "bach-home-v2-action-copy");
+    copy.append(mk("b", "", item.title), mk("small", "", item.detail));
+    const arrow = mk("span", "bach-home-v2-action-arrow", "↗");
+    arrow.setAttribute("aria-hidden", "true");
+    button.append(symbol, copy, arrow);
+    button.onclick = () => { entrada.value = item.prompt; ajustar(); enviar(); };
+    actions.append(button);
+  }
+  home.append(brand, intro, actions);
+  chat.appendChild(home);
 }
 
 const ehTemaRuido = s => {
