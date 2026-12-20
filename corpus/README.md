@@ -75,6 +75,24 @@ Os resultados ficam separados em corpus_candidatos/carolina_pub/, corpus_candida
 Para iniciar a coleta, use GitHub → Actions → Importar Corpus Carolina PT-BR por licença de documento e selecione a taxonomia. A execução automática de PR testa pub e wik. Para coletar uma taxonomia individual, selecione dat, jud, leg, pub, soc, uni ou wik. O padrão limita a 50.000 documentos; informe 0 em max_documents e 0 em max_files para processar todos os arquivos daquela taxonomia. A coleta não altera o corpus ativo e não inicia pré-treinamento.
 
 
+## Expansão do pré-treinamento: fontes Dataseek PT-BR (candidatas em quarentena)
+
+Foram adicionadas duas fontes declaradas CC0 1.0:
+
+- **PT-BR Public-Domain Books:** 28.245 registros, 355,9 milhões de caracteres e cerca de 79 milhões de tokens estimados. O cartão descreve livros do acervo Domínio Público/MEC, com tipos não portugueses e tipos protegidos filtrados antes da publicação.
+- **Diário Oficial da União 2025–2026:** 20.124 artigos, 75,6 milhões de caracteres e cerca de 16,8 milhões de tokens estimados. O cartão identifica o portal INLABS/Imprensa Nacional como origem e limita a coleta às seções DO1 e DO1E.
+
+O workflow **Importar fontes CC0 de pré-treinamento PT-BR (Dataseek)** resolve o commit de cada dataset, usa o loader streaming do Hugging Face, preserva IDs/nomes de arquivo/metadados/URL de PDF, normaliza Unicode, deduplica pelo SHA-256 do texto e aplica filtros de tamanho, português e padrões óbvios de e-mail, CPF, CNPJ e telefone.
+
+**Limitação crítica:** os cartões de ambos os conjuntos informam que o conteúdo não passou por remoção completa de dados pessoais/NER. Os filtros de padrões não garantem anonimização e não removem nomes de pessoas. Por isso, os candidatos ficam em corpus_candidatos/dataseek_ptbr/, com training_permission=false, commercial_use_allowed=false e legal_reviewed=false, e não entram no corpus ativo nem no treinamento. Uma pessoa responsável ainda precisa revisar os direitos subjacentes, atribuição, amostras e privacidade antes de liberar qualquer item.
+
+Essas são fontes de texto monolíngue para pré-treinamento/continuação de pré-treinamento. Não são diálogos nem exemplos de instrução-resposta; não resolvem sozinhas a etapa de SFT conversacional.
+
+Para testar no GitHub Actions, use **Importar fontes CC0 de pré-treinamento PT-BR (Dataseek)**. A execução de PR processa 100 linhas por fonte; a execução manual aceita 0 em max_rows_per_dataset para importar todas as linhas. O artefato bach-dataseek-ptbr-candidate fica disponível por 14 dias.
+
+
 ## Avaliação independente da recuperação
+
+`avaliacao-rag.json` guarda consultas e a fonte esperada. Acrescente apenas consultas escritas a partir de tarefas reais e revisadas por uma pessoa; não use respostas geradas por outro modelo como avaliação independente. Separe consultas de avaliação dos dados de treino e registre o tópico e o tipo de consulta quando disponível. O relatório mede recuperação e ranking da fonte, não correção factual, qualidade da resposta ou validade das citações. Casos cuja fonte esperada ainda não esteja no índice aprovado aparecem como indisponíveis e não entram nas métricas de recuperação. O gate exige que pelo menos 80% das fontes esperadas estejam indexadas, Hit@10 seja 100% entre os casos disponíveis e MRR seja ao menos 0,90; assim, fontes ausentes ficam explícitas sem serem tratadas como acertos.
 
 `avaliacao-rag.json` guarda consultas e a fonte esperada. Acrescente apenas consultas escritas a partir de tarefas reais e revisadas por uma pessoa; não use respostas geradas por outro modelo como avaliação independente. Separe consultas de avaliação dos dados de treino e registre o tópico e o tipo de consulta quando disponível. O relatório mede recuperação e ranking da fonte, não correção factual, qualidade da resposta ou validade das citações. Casos cuja fonte esperada ainda não esteja no índice aprovado aparecem como indisponíveis e não entram nas métricas de recuperação. O gate exige que pelo menos 80% das fontes esperadas estejam indexadas, Hit@10 seja 100% entre os casos disponíveis e MRR seja ao menos 0,90; assim, fontes ausentes ficam explícitas sem serem tratadas como acertos.
