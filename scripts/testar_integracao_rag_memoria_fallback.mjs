@@ -51,6 +51,28 @@ assert.equal(memoryOnly.memoryUsed, true);
 assert.match(memoryOnly.text, /preservar a recuperação local/i, "a decisão recuperada precisa aparecer no texto final");
 assert.match(memoryOnly.text, /conversa anterior/i, "a resposta deve identificar que se trata de memória histórica");
 
+
+let followupMemoryCalls = 0;
+const followup = await BACHCognition.retrieve("E o prazo?", {
+  searchKnowledge: async () => [{
+    score: 0.90,
+    exactMatchRatio: 1,
+    exactMatchCount: 1,
+    sourceMatchCoverage: 1,
+    neuralScore: 0.88,
+    retrievalMode: "hybrid",
+    text: "O prazo registrado para a próxima revisão é dia 18.",
+    source: { id: "BACH-PRAZO", title: "Prazo de revisão", path: "bach/prazos.md" }
+  }],
+  getMemoryContext: () => {
+    followupMemoryCalls++;
+    return "Episódios anteriores relevantes (memória local):\\n1. [decision · resolved · BACH AI] Decidimos revisar os dados primeiro e formatar o material depois; o prazo combinado foi dia 18.";
+  }
+});
+assert.equal(followupMemoryCalls, 1, "perguntas curtas de continuidade devem carregar memória mesmo com hit RAG");
+assert.equal(followup?.memoryUsed, true, "o contexto anterior deve ser combinado à evidência nova");
+assert.match(followup.text, /prazo combinado foi dia 18/i, "a resposta deve recuperar o detalhe da conversa anterior");
+
 console.log(JSON.stringify({
   status: "passed",
   flow: ["pergunta", "RAG local", "memória contextual", "composição determinística"],
