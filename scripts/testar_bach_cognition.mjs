@@ -45,6 +45,23 @@ assert.match(prompt,/Episódio: decidimos manter o motor próprio/);
 assert.match(prompt,/Legenda local: um cachorro no parque/);
 assert.match(prompt,/pode conter erros/);
 
+const operationalPlan={
+ shouldResearch:true,
+ responseMode:"answer",
+ execution:{
+  route:"research",mode:"answer",
+  stages:["interpret_request","read_source_pages","audit_evidence","compose_and_verify"],
+  capabilities:["local_rag","web_search","source_reader","evidence_audit"],
+  externalAIAllowed:false
+ }
+};
+const plannedPrompt=BACHCognition.buildPrompt("Pesquise a informação atual.",[],[],"","",null,null,operationalPlan);
+assert.match(plannedPrompt,/Plano operacional resumido da BACH/);
+assert.match(plannedPrompt,/Rota selecionada: research/);
+assert.match(plannedPrompt,/Etapas: interpret_request -> read_source_pages -> audit_evidence -> compose_and_verify/);
+assert.match(plannedPrompt,/IA externa permitida: não/);
+assert.match(plannedPrompt,/Não declare que uma ferramenta foi executada/);
+
 
 assert.equal(BACHCognition.isMediaQuestion("O que foi dito nesse áudio?", "audio"),false,"o roteador não deve ativar transcrição Whisper");
 assert.equal(BACHCognition.isMediaQuestion("Qual é o assunto principal?", "audio"),false,"o roteador não deve encaminhar áudio sem transcrição aprovada");
