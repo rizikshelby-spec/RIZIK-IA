@@ -43,14 +43,21 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          expected_build="$(grep -o 'name="bach-audit-build" content="[^"]*"' index.html | head -n1)"
+          expected_cognition="$(grep -o 'bach_cognition[.]js?v=[0-9]*' index.html | head -n1)"
+          expected_perception="$(grep -o 'bach_percepcao[.]js?v=[0-9]*' index.html | head -n1)"
+          if [ -z "$expected_build" ] || [ -z "$expected_cognition" ] || [ -z "$expected_perception" ]; then
+            echo "::error::Não foi possível ler a versão esperada de index.html."
+            exit 1
+          fi
           url="https://rizikshelby-spec.github.io/RIZIK-IA/"
           for tentativa in $(seq 1 90); do
             if curl --fail --silent --show-error --header "Cache-Control: no-cache" "$url?audit-check=$(date +%s%N)" -o /tmp/bach-site.html 2>/dev/null; then
-              if grep -Fq 'name="bach-audit-build" content="2026-12-14-bach-llm-first-04"' /tmp/bach-site.html \
-                && grep -Fq 'bach_cognition.js?v=15' /tmp/bach-site.html \
+              if grep -Fq "$expected_build" /tmp/bach-site.html \
+                && grep -Fq "$expected_cognition" /tmp/bach-site.html \
                 && grep -Fq 'nenhum áudio é enviado a outro serviço' /tmp/bach-site.html \
-                && grep -Fq 'bach_percepcao.js?v=3' /tmp/bach-site.html; then
-                echo "Versão auditada e módulos locais publicados."
+                && grep -Fq "$expected_perception" /tmp/bach-site.html; then
+                echo "Versão auditada e módulos locais publicados: $expected_cognition."
                 exit 0
               fi
             fi
