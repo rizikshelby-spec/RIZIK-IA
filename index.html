@@ -1968,15 +1968,15 @@ async function pesquisaProfunda(q, fundo = true, salvarArquivo = false, optsExtr
     const fontesComEvidencia=fontesPesquisa.filter(f=>f.evidenceContributed===true);
     const resultadosNaoLidos=fontesPesquisa.filter(f=>f.readStatus&&f.readStatus!=="read");
     const relatorioProfundo=pesquisaProfundaExplicita
-      ? "**PESQUISA PROFUNDA — RELATÓRIO**\\n\\n"+
-        "**O que foi feito**\\n"+
-        "- Páginas abertas e lidas: "+paginasLidas.length+"\\n"+
-        "- Domínios com leitura: "+dominiosLidos.size+"\\n"+
-        "- Fontes que contribuíram com evidências: "+fontesComEvidencia.length+"\\n"+
-        "- Resultados não confirmados por leitura: "+resultadosNaoLidos.length+"\\n"+
-        "- Confiança final: "+String(r.conf||"não determinada")+"\\n\\n"+
-        (resultadosNaoLidos.length?"_Resultados não lidos foram mantidos separados e não contam como confirmação._\\n\\n":"")+
-        "**Síntese e resposta**\\n\\n"
+      ? "**PESQUISA PROFUNDA — RELATÓRIO**\n\n"+
+        "**O que foi feito**\n"+
+        "- Páginas abertas e lidas: "+paginasLidas.length+"\n"+
+        "- Domínios com leitura: "+dominiosLidos.size+"\n"+
+        "- Fontes que contribuíram com evidências: "+fontesComEvidencia.length+"\n"+
+        "- Resultados não confirmados por leitura: "+resultadosNaoLidos.length+"\n"+
+        "- Confiança final: "+String(r.conf||"não determinada")+"\n\n"+
+        (resultadosNaoLidos.length?"_Resultados não lidos foram mantidos separados e não contam como confirmação._\n\n":"")+
+        "**Síntese e resposta**\n\n"
       : "";
 
     if (r.conf !== "baixa" && !ehTemaRuido(temaLimpo)) { ultimoTema = temaLimpo; Mente.lembrarTema(temaLimpo); RizikBrain.logTopic(temaLimpo); }
