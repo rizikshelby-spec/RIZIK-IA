@@ -1778,7 +1778,7 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
         readStatus:"read",
         evidenceContributed:true,
         method:"mediawiki_api_translated",
-        readMeta:{characters:enArt.frases.join(" ").length,wordCount:enArt.frases.join(" ").split(/\\s+/).length},
+        readMeta:{characters:enArt.frases.join(" ").length,wordCount:enArt.frases.join(" ").split(/\s+/).length},
         primario:true,
         tituloStems:new Set(kr(assunto))
       });
