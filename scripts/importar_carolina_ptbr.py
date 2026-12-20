@@ -415,7 +415,14 @@ def import_carolina(
                 "license_url": license_url,
                 "access_date": ACCESS_DATE,
                 "source_dataset": REPO_ID,
+                "source_dataset_url": f"https://huggingface.co/datasets/{REPO_ID}",
                 "source_dataset_version": DATASET_VERSION,
+                "source_dataset_header_license": "CC-BY-4.0",
+                "source_dataset_citation": (
+                    "Crespo, M. C. R. M. et al. (2023). Carolina: a General Corpus "
+                    "of Contemporary Brazilian Portuguese with Provenance, "
+                    "Typology and Versioning Information. arXiv:2303.16098."
+                ),
                 "source_dataset_revision_ref": DATASET_REVISION,
                 "source_dataset_revision": resolved_commit,
                 "source_dataset_file": relative_path,
