@@ -120,12 +120,13 @@ const splitEntityIndex={schema_version:1,algorithm:"bm25-local-v1",document_coun
  document_frequency:{rubiao:2,personagem:1,sofia:1,outro:1,texto:1},
  documents:[
   {text:"Rubião é personagem do romance.",terms:["rubiao","personagem","romance"],length:3,source_id:"PG-55682",source_title:"Quincas Borba",source_author:"Machado de Assis",path:"quincas-borba.txt",chunk:0},
-  {text:"Sofia aparece em outro trecho.",terms:["sofia","aparece","trecho"],length:3,source_id:"PG-55682",source_title:"Quincas Borba",source_author:"Machado de Assis",path:"quincas-borba.txt",chunk:1},
+  {text:"Sophia aparece em outro trecho.",terms:["sophia","aparece","trecho"],length:3,source_id:"PG-55682",source_title:"Quincas Borba",source_author:"Machado de Assis",path:"quincas-borba.txt",chunk:1},
   {text:"Rubião é citado em outro texto.",terms:["rubiao","citado","outro","texto"],length:4,source_id:"OUTRO",source_title:"Outro",path:"outro.txt",chunk:0}
  ]};
 const splitEntityResults=BACHKnowledge.searchIndex(splitEntityIndex,"Rubião e Sofia",{limit:5});
 assert.equal(splitEntityResults[0].source.id,"PG-55682","a fonte que cobre os termos em vários trechos deve subir no ranking");
 assert.equal(splitEntityResults[0].sourceMatchCoverage,1,"a cobertura da fonte deve agregar os trechos");
+assert.deepEqual([...new Set(splitEntityResults.flatMap(hit=>hit.matchedTerms))].sort(),["rubiao","sofia"],"a busca deve tratar ph/f como variação ortográfica e contar o termo canônico da consulta");
 assert.ok(splitEntityResults.some(hit=>hit.source.chunk===0)&&splitEntityResults.some(hit=>hit.source.chunk===1),"os trechos de evidência devem continuar separados");
 
 const privateLibrary={schema_version:1,algorithm:"bm25-local-v1",document_count:1,average_length:4,k1:1.5,b:0.75,

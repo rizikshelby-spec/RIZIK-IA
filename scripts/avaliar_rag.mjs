@@ -20,7 +20,10 @@ function sourceDiagnostic(sourceId,query){
   return values.map(BACHKnowledge.normalizeTerm);
  }));
  const expectedTerms=queryTerms(query);
- return {indexed_documents:sourceDocs.length,query_terms:expectedTerms,query_terms_in_source:expectedTerms.filter(term=>terms.has(term))};
+ const matches=expectedTerms.map(queryTerm=>({query_term:queryTerm,indexed_terms:BACHKnowledge.orthographicVariants(queryTerm).filter(term=>terms.has(term))}));
+ return {indexed_documents:sourceDocs.length,query_terms:expectedTerms,
+  query_terms_in_source:matches.filter(match=>match.indexed_terms.length).map(match=>match.query_term),
+  matched_index_terms:matches.flatMap(match=>match.indexed_terms)};
 }
 const rows=cases.map(test=>{
  const results=BACHKnowledge.searchIndex(index,test.query,{limit:10});

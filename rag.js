@@ -1,11 +1,18 @@
 /* BACH AI — recuperação híbrida local: BM25 + vetores esparsos lexicais.
  * Hashing FNV-1a de palavras e n-gramas de caracteres; sem API/modelo externo.
+ * A busca lexical também reconhece a variação portuguesa ph/f.
  * Vetores lexicais não são embeddings neurais e não compreendem sinônimos arbitrários.
  */
 const STOP = new Set(["a","o","as","os","um","uma","de","do","da","dos","das","e","ou","em","no","na","nos","nas","por","para","com","que","como","qual","quais","é","ser","ao","à","se","sua","seu","mais","menos","sobre","entre","também","tambem","relação","relacao","brasileiro","português","portugues","local","base","conhecimento","evidência","evidencia","relevante","usando"]);
 function tokens(value){return String(value||"").normalize("NFKC").toLocaleLowerCase("pt-BR").match(/[\p{L}\p{N}_]+/gu)?.filter(t=>t.length>1&&!STOP.has(t))||[];}
 function normalizeTerm(value){
  return String(value||"").normalize("NFD").replace(/\p{M}/gu,"").toLocaleLowerCase("pt-BR");
+}
+function orthographicVariants(term){
+ const variants=new Set([term]);
+ if(term.includes("ph"))variants.add(term.replace(/ph/g,"f"));
+ if(term.includes("f"))variants.add(term.replace(/f/g,"ph"));
+ return [...variants];
 }
 function hashFeature(value){
  let h=2166136261;
@@ -108,17 +115,21 @@ function getSearchCache(data){
 }
 function searchIndex(data,query,options={}){
  const terms=tokens(query);if(!terms.length)return [];
- const unique=[...new Set(terms.map(normalizeTerm).filter(Boolean))],{docs,postings}=getSearchCache(data);
+ const unique=[...new Set(terms.map(normalizeTerm).filter(Boolean))],termVariants=new Map(unique.map(term=>[term,orthographicVariants(term)])),{docs,postings}=getSearchCache(data);
  const df=Object.fromEntries(Object.entries(data.document_frequency||{}).map(([term,count])=>[normalizeTerm(term),Number(count)||0])),N=docs.length,k1=Number(data.k1)||1.5,b=Number(data.b)||0.75,avg=Number(data.average_length)||1;
  const bm25Scores=new Map();
  for(const term of unique){
-  const list=postings.get(term);if(!list)continue;
-  const n=Number(df[term])||0,idf=Math.log(1+(N-n+0.5)/(n+0.5));
-  for(const item of list){
-   const length=Number(docs[item.index].doc.length)||1;
-   const value=idf*(item.tf*(k1+1))/(item.tf+k1*(1-b+b*length/avg));
-   bm25Scores.set(item.index,(bm25Scores.get(item.index)||0)+value);
+  const scoresForTerm=new Map();
+  for(const variant of termVariants.get(term)){
+   const list=postings.get(variant);if(!list)continue;
+   const n=Number(df[variant])||0,idf=Math.log(1+(N-n+0.5)/(n+0.5));
+   for(const item of list){
+    const length=Number(docs[item.index].doc.length)||1;
+    const value=idf*(item.tf*(k1+1))/(item.tf+k1*(1-b+b*length/avg));
+    scoresForTerm.set(item.index,Math.max(scoresForTerm.get(item.index)||0,value));
+   }
   }
+  for(const [index,value] of scoresForTerm)bm25Scores.set(index,(bm25Scores.get(index)||0)+value);
  }
  const qVector=data.schema_version>=2?queryVector(query,data):null;
  const nVector=(data.schema_version===3||data.schema_version===4)?neuralQueryVector(query,data.embedding_model):null;
@@ -127,7 +138,7 @@ function searchIndex(data,query,options={}){
  for(let index=0;index<docs.length;index++){
   const entry=docs[index];
   const documentTerms=new Set((entry.doc.terms||tokens(entry.doc.text)).map(normalizeTerm));
-  const matchedTerms=unique.filter(term=>documentTerms.has(term));
+  const matchedTerms=unique.filter(term=>termVariants.get(term).some(variant=>documentTerms.has(variant)));
   if(!matchedTerms.length)continue;
   let cosine=0;
   if(qVector)for(const [key,value] of qVector)cosine+=value*(Number(entry.vector[key])||0);
@@ -214,4 +225,4 @@ async function search(query,options={}){
  return mergeSearchResults(main,personal,options);
 }
 function clearCache(){indexPromise=null;privateLibraryPromise=null;}
-export const BACHKnowledge={load,loadPrivateLibrary,search,searchIndex,mergeSearchResults,clearCache,vectorFeatures,queryVector,neuralQueryVector,normalizeTerm};
+export const BACHKnowledge={load,loadPrivateLibrary,search,searchIndex,mergeSearchResults,clearCache,vectorFeatures,queryVector,neuralQueryVector,normalizeTerm,orthographicVariants};

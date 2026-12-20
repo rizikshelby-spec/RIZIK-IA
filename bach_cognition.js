@@ -1,7 +1,7 @@
 /* BACH AI — orquestrador local: RAG + Transformer próprio.
  * Não usa APIs de terceiros. Só ativa geração após SFT, gate automático e revisão humana.
  */
-import { BACHKnowledge } from "./rag.js?v=9";
+import { BACHKnowledge } from "./rag.js?v=10";
 import { EvidenceSynthesis } from "./sintese_evidencias.js?v=1";
 
 function isMediaQuestion(question, mediaType="") {
