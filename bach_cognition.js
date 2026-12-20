@@ -185,7 +185,11 @@ async function retrieve(question,options={}) {
   const neural=Number(hit?.neuralScore)||0;
   const semantic=hit?.retrievalMode==="semantic"||(exact===0&&neural>=minimumNeuralScore);
   if(score<minimumScore)return false;
-  return semantic?neural>=minimumNeuralScore:exact>=minimumExactRatio&&coverage>=minimumSourceCoverage;
+  if(semantic)return neural>=minimumNeuralScore;
+  const fullSourceCoverage=coverage>=Math.max(0.95,minimumSourceCoverage);
+  const partialChunkMatchesSource=fullSourceCoverage&&
+   Number(hit.exactMatchCount)>0&&exact>0;
+  return (exact>=minimumExactRatio&&coverage>=minimumSourceCoverage)||partialChunkMatchesSource;
  }).slice(0,Math.max(1,Math.min(3,Number(options.limit)||2)));
  let memory="";
  if(shouldLoadMemory(query,verifiedHits.length)){
