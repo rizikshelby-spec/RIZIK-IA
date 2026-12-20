@@ -310,4 +310,12 @@ const routeTools = AgenteCognitivo.plan("Remove o botão duplicado do meu chat."
 assert.equal(routeTools.execution.route,"tools","ações explícitas devem selecionar ferramentas locais");
 assert.equal(routeTools.execution.confirmBeforeIrreversibleAction,true);
 
+const guidedResearch = AgenteCognitivo.plan("Quero pesquisar uma ideia. Ajude-me a encontrar informações confiáveis e explicar o que encontrar.");
+assert.equal(guidedResearch.needsResearchTopic,true,"o texto inicial genérico deve pedir o assunto antes de iniciar a pesquisa");
+assert.equal(guidedResearch.shouldResearch,false,"não se deve iniciar pesquisa sem uma ideia definida");
+assert.equal(guidedResearch.facets.length,0,"a instrução para explicar os achados não é uma segunda subpesquisa");
+
+const filmOpinion = AgenteCognitivo.plan("Filme prometheus e bom?");
+assert.equal(filmOpinion.shouldResearch,true,"opiniões sobre filmes identificados devem consultar fontes externas");
+assert.equal(filmOpinion.researchReason,"opiniao_midia","perguntas sobre qualidade de filmes devem usar a rota de pesquisa");
 console.log("OK: resolução contextual, perguntas novas, decomposição, intenção de pesquisa e confiança baseada em páginas lidas.");
