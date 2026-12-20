@@ -10,7 +10,8 @@
 - O roteador possui 18 handlers diretos. Os outros departamentos representam capacidades compostas, rotas do orquestrador ou módulos auxiliares; não são modelos conversacionais independentes.
 - `scripts/validar_bach.mjs` verifica sintaxe dos arquivos JavaScript, JSON, scripts inline e imports locais.
 - O novo `scripts/auditar_modulos.mjs` mapeia os 42 departamentos, confere os pontos de entrada e percorre os imports alcançáveis a partir de `index.html`. A auditoria foi integrada ao workflow geral.
-- O mapa de testes identifica os departamentos com testes funcionais associados no CI. A ausência de teste específico é registrada como lacuna, não convertida em aprovação automática.
+- O mapa de testes agora contém entradas únicas para os 42 departamentos, sem IDs duplicados ou ausentes. Há testes especializados para os motores centrais e um smoke test complementar que toca 30 verificações de capacidades auxiliares. Esse mapa indica associação a um teste; não certifica que cada função, fornecedor externo ou combinação de módulos foi exaustivamente validada.
+- Na última auditoria geral concluída antes da expansão final da matriz, foram alcançados 66 arquivos a partir do ponto de entrada, 44 arquivos de entrada mapeados e 18 handlers diretos. O relatório da execução atual será a fonte de verdade para os números posteriores.
 
 ## Achados
 
@@ -22,7 +23,8 @@
 
 ## Limites que permanecem
 
-A auditoria estrutural confirma que cada departamento catalogado possui pelo menos um ponto de entrada alcançável. Isso não significa que todas as funções de cada módulo tenham sido testadas individualmente. Voz, saúde/bem-estar, redes sociais, entretenimento/música, documentos, jogos, conversão de texto, automação, editor administrativo e vários módulos auxiliares ainda precisam de cenários funcionais independentes antes de receberem aprovação individual.
+A auditoria estrutural confirma que cada departamento catalogado possui pelo menos um ponto de entrada alcançável. O smoke test complementar verifica rotas locais de personalidade, saúde/bem-estar, estudos, ferramentas Dev, Termux/criação de apps, sandbox (detecção de intenção, sem execução), voz (configuração), central de erros ADM, evolução ADM, segurança, editor ADM sem credencial, conversão de texto, arquivos, autocorreção, revisão de português, fusão de estilo, práticas, histórico, sabedoria avançada, automação (roteiro local), utilidades, Gerenciador de Diálogo, Auto-Reparo, Conversa (charada/debate) e guardas de entrada do Buscador de Mídia. O teste de mídia não simula coleta de sites nem comprova disponibilidade de YouTube/GitHub/serviços externos; saúde é cálculo educativo; o smoke test não é revisão humana de qualidade.
+Ainda faltam provas específicas para execução real de cada fluxo de entretenimento/música, integrações remotas e todas as combinações entre departamentos. Portanto, “mapeado” não equivale a “aprovado integralmente”. O relatório distingue cobertura associada de aprovação funcional.
 
 O arquivo `auto_reparador.js` aparece no inventário, mas a busca de referências no snapshot não encontrou um consumidor ativo. Foi preservado; não foi excluído sem uma análise de dependência e impacto adicional.
 
