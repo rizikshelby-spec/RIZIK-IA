@@ -54,6 +54,26 @@ const neuralIndex={schema_version:3,algorithm:"bm25-neural-hash-hybrid-v1",vecto
 const neuralResult=BACHKnowledge.searchIndex(neuralIndex,"plantas",{limit:2});
 assert.equal(neuralResult[0].source.id,"BIO");
 assert.ok(neuralResult[0].neuralScore>0);
+
+const semanticOnlyIndex=structuredClone(neuralIndex);
+semanticOnlyIndex.documents=[{
+ text:"Plantas verdes absorvem luz e crescem com energia solar.",
+ terms:["plantas","verdes","absorvem","luz","crescem","energia","solar"],
+ length:7,vector:{},neural_vector:[.99,.1],source_id:"BIO-SEMANTIC",
+ source_title:"Biologia",source_author:"Teste",source_license:"CC0",path:"plantas.txt",chunk:0
+}];
+semanticOnlyIndex.document_count=1;
+semanticOnlyIndex.average_length=7;
+semanticOnlyIndex.document_frequency={plantas:1,verdes:1,absorvem:1,luz:1,crescem:1,energia:1,solar:1};
+const semanticOnlyResult=BACHKnowledge.searchIndex(semanticOnlyIndex,"fotossíntese",{limit:2});
+assert.equal(semanticOnlyResult[0]?.source.id,"BIO-SEMANTIC","a busca neural deve recuperar paráfrase sem coincidência literal");
+assert.equal(semanticOnlyResult[0]?.semanticOnly,true);
+assert.equal(semanticOnlyResult[0]?.exactMatchCount,0);
+assert.ok(semanticOnlyResult[0]?.neuralScore>.9);
+const unrelatedSemanticIndex=structuredClone(semanticOnlyIndex);
+unrelatedSemanticIndex.documents[0].neural_vector=[0,1];
+assert.deepEqual(BACHKnowledge.searchIndex(unrelatedSemanticIndex,"fotossíntese",{limit:2}),[],
+ "um candidato sem termo literal e sem similaridade neural forte deve continuar excluído");
 assert.equal(BACHKnowledge.neuralQueryVector("palavra-desconhecida",neuralModel),null);
 console.log("BACHKnowledge: embeddings neurais treinados integrados ao índice v3 aprovados.");
 
