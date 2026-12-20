@@ -153,7 +153,8 @@ function compose(question,options={}){
    lines.push(prefix+rewrite(item.statement)+" "+item.reference);
   }
   if(webMode){
-   const domains=new Set(passages.map(item=>cleanText(item.domain||"").toLowerCase()).filter(Boolean));
+   const usedPassages=selected.filter(item=>item.webMode).map(item=>item.source||{});
+   const domains=new Set(usedPassages.map(item=>cleanText(item.domain||"").toLowerCase()).filter(Boolean));
    if(domains.size>1&&!options.contradictions?.length){
     lines.push("Os trechos vêm de "+domains.size+" domínios diferentes. Isso amplia a comparação, mas não transforma automaticamente toda afirmação em fato confirmado.");
    }else if(domains.size===1){
@@ -171,12 +172,12 @@ function compose(question,options={}){
  }
  if(webMode){
   const unique=new Set();
-  const sources=passages.filter(item=>{
+  const sources=selected.filter(item=>item.webMode).map(item=>item.source||{}).filter(item=>{
    const key=[item.id,item.url].join("|");
    if(unique.has(key))return false;unique.add(key);return true;
   }).slice(0,5);
   if(sources.length){
-   lines.push("**Fontes efetivamente lidas:**");
+   lines.push("**Fontes usadas como evidência:**");
    for(const source of sources)lines.push("- "+sourceReference(source,0,true)+" "+cleanText(source.title||source.domain||"Fonte consultada").slice(0,140)+" — "+safeHttpUrl(source.url).slice(0,260));
   }
  }else if(selected.length){
