@@ -213,19 +213,24 @@ async function prepare(options={}) {
 async function loadApprovedModel(llm, options) {
  if(typeof window==="undefined"||typeof fetch!=="function")return null;
  if(!approvedModelPromise){
-  approvedModelPromise=(async()=>{
-   const base=options.modelBaseUrl||"./artifacts/bach-chat/";
-   const status=await loadPublishedStatus(options);
-   if(!status)return null;
-   const manifest=await llm.loadModel({baseUrl:base});
-   if(!isInstructionTunedManifest(manifest)||manifest.onnx_sha256!==status.model_onnx_sha256){
-    throw new Error("Estado publicado não corresponde a um modelo aprovado e verificado.");
-   }
-   return manifest;
-  })().catch(error=>{
-   console.warn("BACHGPT conversacional ainda não está disponível:",error);
-   return null;
-  });
+  const status=await loadPublishedStatus(options);
+  // Não memoriza a ausência do modelo: quando um candidato for aprovado e
+  // publicado, a sessão poderá carregá-lo depois que o status negativo expirar.
+  if(!status)return null;
+  if(!approvedModelPromise){
+   approvedModelPromise=(async()=>{
+    const base=options.modelBaseUrl||"./artifacts/bach-chat/";
+    const manifest=await llm.loadModel({baseUrl:base});
+    if(!isInstructionTunedManifest(manifest)||manifest.onnx_sha256!==status.model_onnx_sha256){
+     throw new Error("Estado publicado não corresponde a um modelo aprovado e verificado.");
+    }
+    return manifest;
+   })().catch(error=>{
+    approvedModelPromise=null;
+    console.warn("BACHGPT conversacional ainda não está disponível:",error);
+    return null;
+   });
+  }
  }
  return approvedModelPromise;
 }
