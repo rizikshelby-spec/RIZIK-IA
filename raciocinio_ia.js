@@ -583,8 +583,62 @@ function resolverOrcamentoNarrativo(raw){
  };
 }
 
+function resolverFisicaNarrativa(raw){
+ const source=String(raw||"").trim();
+ if(!source||source.length>700||!/\b(?:objeto|corpo)\b/i.test(source)||!/\b(?:forca|força)\b/i.test(source)||!/\b(?:atrito|massa)\b/i.test(source))return null;
+ const normalized=norm(source);
+ const number="(-?\\d+(?:[.,]\\d+)?)";
+ const massMatch=normalized.match(new RegExp("\\b(?:massa\\s+(?:de\\s+)?|objeto\\s+de\\s+)"+number+"\\s*kg\\b"));
+ const forceMatch=normalized.match(new RegExp("\\bforca\\s+(?:de\\s+)?"+number+"\\s*n\\b"));
+ const frictionMatch=normalized.match(new RegExp("\\b(?:atrito|forca\\s+de\\s+atrito)\\s+(?:de\\s+)?"+number+"\\s*n\\b"));
+ const timeMatch=normalized.match(new RegExp("\\b(?:durante|por)\\s+"+number+"\\s*(?:segundos?|s)\\b"));
+ if(!massMatch||!forceMatch||!frictionMatch||!timeMatch)return null;
+ const value=m=>Number(m[1].replace(",","."));
+ const mass=value(massMatch), applied=value(forceMatch), friction=value(frictionMatch), time=value(timeMatch);
+ if(!(mass>0&&time>=0&&applied>=0&&friction>=0&&friction<=applied))return null;
+ const initialMatch=normalized.match(new RegExp("\\b(?:velocidade\\s+inicial|partindo)\\s+(?:do\\s+repouso|de\\s+repouso|a\\s+)"+number+"\\s*(?:m/s)?\\b"));
+ const startsAtRest=/\b(?:partindo|parte)\s+do\s+repouso\b/.test(normalized);
+ if(!initialMatch&&!startsAtRest)return null;
+ const initial=startsAtRest?0:value(initialMatch);
+ const net=applied-friction, acceleration=net/mass, velocity=initial+acceleration*time;
+ const displacement=initial*time+0.5*acceleration*time*time;
+ const fmt=n=>new Intl.NumberFormat("pt-BR",{maximumFractionDigits:4}).format(n);
+ return {texto:"⚙️ **Problema de física resolvido**\\n\\n"+
+  "Força resultante: "+fmt(net)+" N\\nAceleração: "+fmt(acceleration)+" m/s²\\n"+
+  "Velocidade final: "+fmt(velocity)+" m/s\\nDeslocamento: "+fmt(displacement)+" m\\n\\n"+
+  "Hipóteses: força e atrito constantes, atrito contrário ao movimento e velocidade inicial "+(initial===0?"zero (repouso)":fmt(initial)+" m/s")+".",
+  origem:"🧮 física determinística",ultimoTema:"dinâmica: aceleração, velocidade e deslocamento",
+  value:{mass,netForce:net,acceleration,initialVelocity:initial,time,finalVelocity:velocity,displacement}};
+}
+function resolverPlanejamentoNarrativo(raw){
+ const source=String(raw||"").trim();
+ if(!source||source.length>900||!/\b(?:tarefa|atividade|projeto)\b/i.test(source))return null;
+ const t=norm(source);
+ const durations={};
+ for(const match of t.matchAll(/\b([a-d])\s+(?:leva|dura)\s+(\d+(?:[.,]\d+)?)\s*h(?:oras?)?\b/g)){
+  durations[match[1].toUpperCase()]=Number(match[2].replace(",","."));
+ }
+ if(!["A","B","C","D"].every(k=>Number.isFinite(durations[k])&&durations[k]>0))return null;
+ const startMatch=t.match(/\b(?:inicio|comeca|comecando)\s+(?:as|às)\s+(\d{1,2})(?::(\d{2}))?\b/);
+ if(!startMatch)return null;
+ const afterA=/\bc\s+(?:comeca|inicia|acontece)\s+depois\s+de\s+a\b/.test(t)||/\bc\s+apos\s+a\b/.test(t);
+ const dAfterBoth=/\bd\s+(?:comeca|inicia|acontece)\s+depois\s+de\s+b\s+e\s+c\b/.test(t)||/\bd\s+apos\s+b\s+e\s+c\b/.test(t);
+ if(!afterA||!dAfterBoth)return null;
+ const start=Number(startMatch[1])+Number(startMatch[2]||0)/60;
+ const endA=start+durations.A, endB=endA+durations.B, endC=endA+durations.C;
+ const endD=Math.max(endB,endC)+durations.D;
+ const fmt=h=>{const mins=Math.round(h*60),hh=Math.floor(mins/60)%24,mm=mins%60;return String(hh).padStart(2,"0")+":"+String(mm).padStart(2,"0");};
+ return {texto:"🗓️ **Cronograma calculado considerando tarefas paralelas**\\n\\n"+
+  "A: "+fmt(start)+"–"+fmt(endA)+"\\nB: "+fmt(endA)+"–"+fmt(endB)+" (após A)\\n"+
+  "C: "+fmt(endA)+"–"+fmt(endC)+" (após A, em paralelo com B)\\n"+
+  "D: "+fmt(Math.max(endB,endC))+"–"+fmt(endD)+" (após B e C)\\n\\n"+
+  "**Conclusão do projeto: "+fmt(endD)+".**",
+  origem:"🗓️ planejamento por dependências",ultimoTema:"cronograma com tarefas paralelas",
+  value:{start:fmt(start),end:fmt(endD),tasks:{A:{start:fmt(start),end:fmt(endA)},B:{start:fmt(endA),end:fmt(endB)},C:{start:fmt(endA),end:fmt(endC)},D:{start:fmt(Math.max(endB,endC)),end:fmt(endD)}}}};
+}
+
 function processar(raw, ctx = {}) {
-  const budget = resolverOrcamentoNarrativo(raw);
+  const physics = resolverFisicaNarrativa(raw);\n  if (physics) return physics;\n  const schedule = resolverPlanejamentoNarrativo(raw);\n  if (schedule) return schedule;\n  const budget = resolverOrcamentoNarrativo(raw);
   if (budget) return budget;
   const analise = analisarIntencaoProfunda(raw);
   if (!analise) return null;
