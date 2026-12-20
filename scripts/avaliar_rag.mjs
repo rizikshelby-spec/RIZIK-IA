@@ -8,16 +8,31 @@ const index=JSON.parse(indexPath.endsWith(".gz")?gunzipSync(indexBytes).toString
 const cases=JSON.parse(fs.readFileSync(casesPath,"utf8"));
 if(!Array.isArray(cases)||cases.length<3)throw new Error("A avaliação precisa de pelo menos três casos.");
 const indexedSources=new Set(index.documents.map(doc=>String(doc.source_id||"")).filter(Boolean));
+const stopWords=new Set(["a","o","as","os","um","uma","de","do","da","dos","das","e","ou","em","no","na","nos","nas","por","para","com","que","como","qual","quais","é","ser","ao","à","se","sua","seu","mais","menos","sobre","entre","também","tambem","relação","relacao","brasileiro","português","portugues","local","base","conhecimento","evidência","evidencia","relevante","usando"]);
+function queryTerms(value){
+ return [...new Set((String(value||"").normalize("NFKC").toLocaleLowerCase("pt-BR").match(/[\p{L}\p{N}_]+/gu)||[])
+  .filter(term=>term.length>1&&!stopWords.has(term)).map(BACHKnowledge.normalizeTerm).filter(Boolean))];
+}
+function sourceDiagnostic(sourceId,query){
+ const sourceDocs=index.documents.filter(doc=>String(doc.source_id||"")===String(sourceId));
+ const terms=new Set(sourceDocs.flatMap(doc=>{
+  const values=Array.isArray(doc.terms)?doc.terms:String(doc.text||"").match(/[\p{L}\p{N}_]+/gu)||[];
+  return values.map(BACHKnowledge.normalizeTerm);
+ }));
+ const expectedTerms=queryTerms(query);
+ return {indexed_documents:sourceDocs.length,query_terms:expectedTerms,query_terms_in_source:expectedTerms.filter(term=>terms.has(term))};
+}
 const rows=cases.map(test=>{
  const results=BACHKnowledge.searchIndex(index,test.query,{limit:10});
  const rank=results.findIndex(hit=>hit.source.id===test.expected_source);
  const target=results.find(hit=>hit.source.id===test.expected_source);
  const expectedInIndex=indexedSources.has(test.expected_source);
+ const sourceDiagnosticData=sourceDiagnostic(test.expected_source,test.query);
  return {id:test.id,topic:test.topic,query:test.query,query_type:test.query_type||"unspecified",expected:test.expected_source,
   expected_in_index:expectedInIndex,status:!expectedInIndex?"source-not-indexed":rank<0?"not-retrieved":"retrieved",
   rank:rank<0?null:rank+1,top_source:results[0]?.source.id||null,
   top_sources:[...new Set(results.map(hit=>hit.source.id).filter(Boolean))],
-  source_match_coverage:target?.sourceMatchCoverage||0,hit_at_1:expectedInIndex&&rank===0,
+  source_match_coverage:target?.sourceMatchCoverage||0,source_diagnostic:sourceDiagnosticData,hit_at_1:expectedInIndex&&rank===0,
   hit_at_5:expectedInIndex&&rank>=0&&rank<5,hit_at_10:expectedInIndex&&rank>=0};
 });
 const evaluated=rows.filter(row=>row.expected_in_index);
