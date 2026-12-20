@@ -71,6 +71,9 @@ assert.match(
 );
 assert.match(BACHResponseComposer.rewrite("A fotossíntese ocorre quando a planta recebe luz."),/a fotossíntese acontece quando a planta recebe luz/);
 assert.match(BACHResponseComposer.rewrite("Capitu é apresentada como personagem central de Dom Casmurro."),/A fonte caracteriza Capitu como personagem central de Dom Casmurro/);
+assert.match(BACHResponseComposer.rewrite('Capitu, conhecida por seus "olhos de ressaca" e Bentinho com sua insegurança em relação à ninfa (como a chama no primeiro beijo do casal), nos faz lembrar dos nossos próprios medos e receios.'),/associa Capitu aos “olhos de ressaca”/);
+assert.match(BACHResponseComposer.rewrite("Essa obra é um marco do realismo no Brasil e levanta a polêmica da traição de Capitu com o melhor amigo de Bentinho: Escobar."),/coloca em debate a suspeita/);
+assert.match(BACHResponseComposer.rewrite("Por fim, Capitu e Bentinho se separam, mas ele nunca deixou de acreditar que sua amada o traiu com seu melhor amigo."),/continua convencido/);
 assert.match(BACHResponseComposer.rewrite("A pesquisadora afirmou que o experimento foi repetido três vezes."),
  /A pesquisadora relata que o experimento foi repetido três vezes/);
 assert.match(BACHResponseComposer.rewrite("O personagem acredita que a mensagem está incompleta."),
