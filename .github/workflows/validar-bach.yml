@@ -50,6 +50,7 @@ jobs:
           node scripts/testar_integracao_modulos_restantes.mjs
           node scripts/testar_bach_cognition.mjs
           node scripts/testar_politica_decisao.mjs
+          node scripts/testar_especialistas.mjs
           node scripts/testar_entrada_longa.mjs
           node scripts/testar_protecao_roteamento.mjs
           node scripts/testar_autoria_respostas.mjs
