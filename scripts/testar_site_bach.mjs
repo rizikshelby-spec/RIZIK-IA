@@ -51,6 +51,14 @@ try{
   ]);
   if(!statusResponse.ok)throw new Error("Não foi possível verificar o estado do modelo conversacional.");
   const modelStatus=await statusResponse.json();
+  const {BACHKnowledge}=await import(new URL("./rag.js?v=3",location.href).href);
+  const rawHits=await BACHKnowledge.search("Bentinho e Capitu",{limit:4});
+  const rawEvidence=(rawHits||[]).map(hit=>({
+   id:hit.source?.id||"",
+   title:hit.source?.title||"",
+   path:hit.source?.path||"",
+   text:String(hit.text||"").slice(0,720)
+  }));
   const coldStart=performance.now();
   const result=await BACHCognition.retrieve("Bentinho e Capitu",{limit:2});
   const coldRetrievalMs=Math.round(performance.now()-coldStart);
@@ -64,6 +72,7 @@ try{
    hits:result?.hits||0,
    origin:result?.origin||"",
    sources:result?.sources||[],
+   rawEvidence,
    hasExpectedSource:(result?.sources||[]).some(source=>source.id==="PG-55752"&&/Dom Casmurro/i.test(source.title)),
    hasTraceablePassage:(result?.sources||[]).every(source=>
     source.id==="PG-55752"&&source.path&&
