@@ -38,7 +38,7 @@ assert.ok(multiline.length > 220 && multiline.length <= 600);
 assert.equal(classifyLongInput(multiline, {forceLong:true}).route, "request",
   "pedido distribuído em várias linhas deve continuar no fluxo de conversa");
 
-const article = neutral.repeat(14);
+const article = neutral.repeat(14) + "No final, o autor explica como os acontecimentos foram registrados.";
 assert.equal(classifyLongInput(article).route, "archive",
   "texto longo sem solicitação deve continuar sendo tratado como conteúdo para leitura");
 
