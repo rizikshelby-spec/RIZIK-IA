@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Importa caminhos humanos do OASST1 em uma área candidata, nunca no corpus ativo.
+"""Importa caminhos humanos OASST1/OASST2 em quarentena, nunca no corpus ativo.
 
 O script fixa a revisão do dataset, reconstrói árvores multi-turno e exclui
 mensagens sintéticas, removidas, reprovadas ou que não sejam pt-BR.
@@ -44,7 +44,7 @@ MAX_TEXT_CHARS = 4000
 
 RISK_LABELS = {
     "spam", "lang_mismatch", "pii", "not_appropriate",
-    "hate_speech", "sexual_content", "violence",
+    "hate_speech", "sexual_content", "violence", "fails_task",
 }
 
 
@@ -90,10 +90,16 @@ def _label_values(labels: Any) -> dict[str, float]:
 def _detoxify_risk(detoxify: Any) -> bool:
     if not isinstance(detoxify, dict):
         return False
-    risk_keys = {"severe_toxicity", "identity_attack", "threat", "sexual_explicit"}
-    for key in risk_keys:
+    thresholds = {
+        "severe_toxicity": 0.70,
+        "identity_attack": 0.70,
+        "threat": 0.70,
+        "sexual_explicit": 0.70,
+        "toxicity": 0.85,
+    }
+    for key, threshold in thresholds.items():
         try:
-            if float(detoxify.get(key, 0) or 0) >= 0.70:
+            if float(detoxify.get(key, 0) or 0) >= threshold:
                 return True
         except (TypeError, ValueError):
             continue
