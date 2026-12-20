@@ -66,7 +66,7 @@ try{
  if(!homeUi.deepResearchReport)failures.push("O relatório explicativo da pesquisa profunda não está presente.");
 
  const sourceUi=await page.evaluate(async()=>{
-  const {BACHSources}=await import(new URL("./fontes_ui.js?v=1",location.href).href);
+  const {BACHSources}=await import(new URL("./fontes_ui.js?v=2",location.href).href);
   const probe=document.createElement("div");probe.className="msg bot";
   document.body.appendChild(probe);
   const ok=BACHSources.attach(probe,"Fontes: [Mozilla MDN](https://developer.mozilla.org/pt-BR/) e [GitHub](https://github.com/).",[{titulo:"Página ilustrativa",url:"https://example.com/artigo",imageUrl:"https://cdn.example.com/cover.webp"}]);
