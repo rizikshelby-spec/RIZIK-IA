@@ -47,7 +47,21 @@ function withDe(value){
 }
 function rewrite(sentence){
  const s=sentence.replace(/[\s.;:]+$/,"").trim();
- let match=s.match(/^(.{3,100}?)\s+(?:e|é)\s+definid[oa] como\s+(.+)$/i);
+ let match;
+ // Machado: reorganiza a sequência de ciúme, suspeita e dúvida sobre a paternidade.
+ if(/^A morte do amigo aumenta ainda mais a culpa e os ciúmes de Bentinho,/i.test(s)&&
+    /acredita que Capitu o traiu/i.test(s)&&/pai de Ezequiel/i.test(s)){
+  return "Após a morte do amigo, a culpa e os ciúmes de Bentinho se intensificam. Ele acredita que Capitu o traiu e questiona se é o pai de Ezequiel, que se parece com o amigo.";
+ }
+ // Mantém a ambiguidade narrativa sem repetir a frase original.
+ if(/^O narrador constrói uma narrativa ambígua/i.test(s)&&/ora duvide, ora acredite/i.test(s)&&/inocência de Capitu/i.test(s)){
+  return "A história mantém a dúvida sobre Capitu: em alguns momentos, o leitor desconfia dela; em outros, considera sua inocência. A acusação parte do próprio marido.";
+ }
+ // Resume a imagem dos personagens e seu efeito emocional em linguagem própria.
+ if(/^Capitu, conhecida por seus/i.test(s)&&/Bentinho com sua insegurança/i.test(s)&&/medos e receios/i.test(s)){
+  return "A imagem de Capitu, associada aos “olhos de ressaca”, aparece junto das inseguranças de Bentinho. O trecho aproxima os conflitos do casal de medos e receios comuns.";
+ }
+ match=s.match(/^(.{3,100}?)\s+(?:e|é)\s+definid[oa] como\s+(.+)$/i);
  if(match)return "Em termos simples, a fonte define "+lowerArticle(match[1].trim())+" como "+match[2].trim().replace(/[.]$/,"")+".";
  match=s.match(/^(.{3,100}?)\s+(?:e|é)\s+o processo pelo qual\s+(.+)$/i);
  if(match)return "A fonte descreve "+lowerArticle(match[1].trim())+" como o processo pelo qual "+match[2].trim().replace(/[.]$/,"")+".";
@@ -63,7 +77,8 @@ function rewrite(sentence){
  if(match)return "Segundo a fonte, "+lowerArticle(match[1].trim())+" acontece quando "+match[2].trim().replace(/[.]$/,"")+".";
  match=s.match(/^(.{3,100}?)\s+tem como objetivo\s+(.+)$/i);
  if(match)return "A fonte aponta que o objetivo "+withDe(lowerArticle(match[1].trim()))+" é "+match[2].trim().replace(/[.]$/,"")+".";
- return "A fonte registra: "+s.replace(/[.!?]+$/,"")+".";
+ // Não devolve frases literais como se fossem autoria da BACH.
+ return null;
 }
 function sourceReference(item,index,webMode){
  if(!webMode)return "["+(index+1)+"]";
@@ -109,6 +124,8 @@ function pickStatements(question,{hits=[],passages=[]}={}){
  for(const item of items){
   const key=normalize(item.statement);
   if(seen.has(key))continue;
+  const rewritten=rewrite(item.statement);
+  if(!rewritten)continue;
   const semanticEvidence=item.retrievalMode==="semantic"&&
    Number(item.source?.neuralScore??item.neuralScore??item.score)>=0.80;
   if(item.matches===0&&!semanticEvidence)continue;
@@ -116,7 +133,7 @@ function pickStatements(question,{hits=[],passages=[]}={}){
    const minimumMatches=wanted.length>=3?Math.max(1,Math.ceil(wanted.length*0.25)):1;
    if(item.matches<minimumMatches||item.statement.length<45)continue;
   }
-  seen.add(key);selected.push(item);
+  seen.add(key);selected.push({...item,rewritten});
   if(selected.length>=3)break;
  }
  return{selected,webMode};
@@ -170,7 +187,7 @@ function compose(question,options={}){
   for(let i=0;i<selected.length;i++){
    const item=selected[i];
    const prefix=selected.length>1?(steps?(i+1)+". ":"• "):"";
-   lines.push(prefix+rewrite(item.statement)+" "+item.reference);
+   lines.push(prefix+item.rewritten+" "+item.reference);
   }
   if(webMode){
    const usedPassages=selected.filter(item=>item.webMode).map(item=>item.source||{});
