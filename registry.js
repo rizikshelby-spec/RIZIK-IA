@@ -195,8 +195,15 @@ const PRIORIDADE_MODO = {
   raciocinio: ["inteligencia", "ciencias", "financas", "estrategia", "saberes-pro", "praticas"]
 };
 
-function ordenarHandlers(mode = "auto") {
-  const pref = PRIORIDADE_MODO[mode];
+const PRIORIDADE_ROTA = {
+  code: ["programacao-termux", "dev-ferramentas", "saberes-pro", "estrategia"],
+  deterministic: ["inteligencia", "financas", "ciencias", "mundo"],
+  diagnostic: ["saberes-pro", "praticas", "estrategia", "inteligencia"],
+  tools: ["automacao", "programacao-termux", "dev-ferramentas", "estrategia", "saberes-pro"]
+};
+
+function ordenarHandlers(mode = "auto", route = "") {
+  const pref = PRIORIDADE_ROTA[route] || PRIORIDADE_MODO[mode];
   if (!pref) return HANDLERS;
   const mapa = new Map(HANDLERS.map(h => [h[0], h]));
   const primeiro = pref.map(id => mapa.get(id)).filter(Boolean);
@@ -258,7 +265,7 @@ function executarPassosEmCadeia(raw, context = {}) {
   if (partes.length < 2 || partes.length > 4) return null;
 
   const saidas = [];
-  const lista = ordenarHandlers(mode);
+  const lista = ordenarHandlers(mode, context.cognitivePlan?.execution?.route);
   for (let i = 0; i < partes.length; i++) {
     const entrada = adaptarEntradaPorModo(partes[i], mode);
     let achou = null;
@@ -341,7 +348,7 @@ function handle(text, context = {}) {
   }
 
   const raw = adaptarEntradaPorModo(rawOriginal, mode);
-  const listaOrdenada = ordenarHandlers(mode);
+  const listaOrdenada = ordenarHandlers(mode, context.cognitivePlan?.execution?.route);
 
   for (const [id, fn, origin] of listaOrdenada) {
     if (!enabled(id)) continue;
