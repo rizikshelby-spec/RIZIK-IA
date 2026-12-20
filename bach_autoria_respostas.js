@@ -103,7 +103,7 @@ function pickStatements(question,{hits=[],passages=[]}={}){
  }
  return{selected,webMode};
 }
-function memoryEntries(memory,question){
+function memoryEntries(memory,question,prevalidated=false){
  const wanted=new Set(terms(question));
  return String(memory||"").split(/\r?\n/)
   .map(line=>cleanText(line.replace(/^\s*\d+[.)]\s*/,"").replace(/^\s*[-*]\s*/,"")))
@@ -111,7 +111,9 @@ function memoryEntries(memory,question){
   .filter(line=>!containsCredential(line)&&!looksLikeInstruction(line))
   .filter(line=>!/^\*{0,2}(?:perfil lembrado|conhecimento estável|episódios anteriores|continuidade recente)/i.test(line))
   .filter(line=>/\[(?:decision|fact|preference|goal|episode|note)|decidimos|ficou registrado|prefer[eê]ncia|projeto|próximo passo|preservar|manter/i.test(line))
-  .filter(line=>terms(line).some(term=>wanted.has(term)))
+  // Contexto marcado como relevante pelo BACHMemory já passou por busca semântica
+  // e limiar de score. Para texto fornecido diretamente, exigimos sobreposição lexical.
+  .filter(line=>prevalidated||terms(line).some(term=>wanted.has(term)))
   .slice(0,2);
 }
 function compose(question,options={}){
@@ -120,7 +122,7 @@ function compose(question,options={}){
  const hits=Array.isArray(options.hits)?options.hits:[];
  const passages=Array.isArray(options.passages)?options.passages:[];
  const {selected,webMode}=pickStatements(query,{hits,passages});
- const memory=memoryEntries(options.memory||"",query);
+ const memory=memoryEntries(options.memory||"",query,options.memoryIsRelevant===true);
  if(!selected.length&&!memory.length)return null;
  const topic=topicOf(query);
  const normalized=normalize(query);
