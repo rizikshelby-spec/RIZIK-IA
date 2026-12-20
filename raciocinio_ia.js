@@ -531,7 +531,7 @@ function resolverOrcamentoNarrativo(raw){
  const source=String(raw||"").trim();
  if(!source||source.length>1400||!/\b(?:renda|salario|ganha|recebe)\b/i.test(source))return null;
  const money="(\\d{1,3}(?:\\.\\d{3})+(?:,\\d{1,2})?|\\d+(?:,\\d{1,2})?)";
- const incomeMatch=source.match(new RegExp("(?:renda|salario|ganha|recebe)(?:\\s+mensal)?(?:\\s+de)?\\s*(?:R\\$\\s*)?"+money,"i"));
+ const incomeMatch=source.match(new RegExp("(?:renda|salario|salário|ganha|recebe)(?:\\s+mensal)?(?:\\s+(?:e|é)\\s+de|\\s+de)?\\s*(?:R\\$\\s*)?"+money,"i"));
  if(!incomeMatch)return null;
  const income=parseMoneyPtBr(incomeMatch[1]);
  if(income===null||income<=0)return null;
