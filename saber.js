@@ -845,7 +845,7 @@ const webSearchPending = new Map();
 
 function webQueryIsTimeSensitive(query) {
   const normalized = normPlano(query);
-  return /\b(?:hoje|agora|ontem|amanha|noticias|manchetes|cotacao|cotacoes|preco|precos|valor atual|quanto custa|clima|previsao|tempo em|chove|chuva|temperatura|dolar|euro|cambio|juros|taxa selic|acoes|bolsa|placar|resultado ao vivo|ao vivo|ultimas|ultimo|ultima|atual|atualmente|recente|mais recente|eleicao|votacao|estoque|disponibilidade|horario de funcionamento|calendario de jogos|jogo de hoje|campeonato|futebol|nba|formula 1)\\b/.test(normalized)
+  return /\b(?:hoje|agora|ontem|amanha|noticias|manchetes|cotacao|cotacoes|preco|precos|valor atual|quanto custa|clima|previsao|tempo em|chove|chuva|temperatura|dolar|euro|cambio|juros|taxa selic|acoes|bolsa|placar|resultado ao vivo|ao vivo|ultimas|ultimo|ultima|atual|atualmente|recente|mais recente|eleicao|votacao|estoque|disponibilidade|horario de funcionamento|calendario de jogos|jogo de hoje|campeonato|futebol|nba|formula 1)\b/.test(normalized)
     || /\b20\d{2}\b/.test(normalized);
 }
 
