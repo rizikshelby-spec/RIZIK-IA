@@ -23,4 +23,11 @@ assert.match(source,/const planoAutoPesquisa = planoCognitivoInicial/,
 assert.match(source,/cognitivePlan: planoCognitivoInicial/,
   "o cérebro próprio deve receber o plano operacional");
 
+const skillRouter = readFileSync(new URL("../registry.js", import.meta.url), "utf8");
+assert.match(skillRouter,/const PRIORIDADE_ROTA =/);
+assert.match(skillRouter,/code: \["programacao-termux", "dev-ferramentas"/);
+assert.match(skillRouter,/deterministic: \["inteligencia", "financas", "ciencias"/);
+assert.match(skillRouter,/ordenarHandlers\(mode, context\.cognitivePlan\?\.execution\?\.route\)/,
+  "o seletor de ferramentas deve aplicar a rota cognitiva à prioridade dos módulos");
+
 console.log("Proteção de roteamento: limite recursivo e incremento validados.");
