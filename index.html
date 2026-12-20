@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#18181b">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; child-src 'self' blob: data: https:; frame-src 'self' blob: data: https:; connect-src 'self' https: data: blob:; object-src 'none'; base-uri 'self';">
 <title>BACH AI</title>
-<meta name="bach-audit-build" content="2026-12-14-bach-llm-first-03">
+<meta name="bach-audit-build" content="2026-12-14-bach-llm-first-04">
 <style>
 :root{
   --bg:#18181b;--panel:rgba(24,24,28,.90);--panel2:rgba(20,20,24,.98);
@@ -435,7 +435,7 @@ const [
   mBrain, mSaber, mProg, mArq, mMente, mFatos,
   mConv, mDic, mHist, mBase, mReg, mLLM,
   mAuto, mRev, mEd, mErros, mVoz, mExec, mNeural, mNLU, mFusao, mUniv,
-  mDST, mRes, mConst, mReparo, mRac, mEvol, mMidia, mAgente, mCogn, mMem, mPerc
+  mDST, mRes, mReparo, mRac, mEvol, mMidia, mAgente, mCogn, mMem, mPerc
 ] = await Promise.all([
   loadMod("brain.js", "./brain.js?v=79"),
   loadMod("saber.js", "./saber.js?v=86"),
@@ -446,13 +446,13 @@ const [
   loadMod("conversa.js", "./conversa.js?v=79"),
   loadMod("dicionario.js", "./dicionario.js?v=79"),
   loadMod("historico.js", "./historico.js?v=79"),
-  loadMod("base.js", "./base.js?v=81"),
+  loadMod("base.js", "./base.js?v=82"),
   loadMod("registry.js", "./registry.js?v=82"),
   loadMod("llm.js", "./llm.js?v=88"),
 
   loadMod("autocorretor.js", "./autocorretor.js?v=80"),
   loadMod("revisor.js", "./revisor.js?v=79"),
-  loadMod("editor_adm.js", "./editor_adm.js?v=81"),
+  loadMod("editor_adm.js", "./editor_adm.js?v=82"),
   loadMod("erros_adm.js", "./erros_adm.js?v=79"),
   loadMod("voz.js", "./voz.js?v=79"),
   loadMod("executor_sandbox.js", "./executor_sandbox.js?v=79"),
@@ -462,7 +462,6 @@ const [
   loadMod("sabedoria_universal.js", "./sabedoria_universal.js?v=80"),
   loadMod("gerenciador_dialogo.js", "./gerenciador_dialogo.js?v=79"),
   loadMod("resolvedor_contexto.js", "./resolvedor_contexto.js?v=79"),
-  loadMod("construtor_respostas.js", "./construtor_respostas.js?v=79"),
   loadMod("auto_reparo.js", "./auto_reparo.js?v=79"),
   loadMod("raciocinio_ia.js", "./raciocinio_ia.js?v=80"),
   loadMod("evolucao_adm.js", "./evolucao_adm.js?v=79", true),
@@ -500,7 +499,6 @@ const NLUNeural = mNLU.NLUNeural || { decidir: () => null, marcarFalha: () => {}
 const SabedoriaUniversal = mUniv.SabedoriaUniversal || { handle: () => null, corrigirTextoComum: t => t };
 const GerenciadorDialogo = mDST.GerenciadorDialogo || { getEstado: () => ({}), resetar: () => {}, atualizarComEntradaUsuario: () => {}, atualizarComRespostaBot: () => {}, descreverEstado: () => "gerenciador_dialogo.js indisponível" };
 const ResolvedorContexto = mRes.ResolvedorContexto || { resolver: () => null };
-const ConstrutorRespostas = mConst.ConstrutorRespostas || { construirEsclarecimento: () => null };
 const AutoReparo = mReparo.AutoReparo || {
   preProcessar: t => t,
   corrigirPosPesquisa: async () => null,
@@ -3011,15 +3009,6 @@ async function rotear(texto) {
     falar(recMsg.texto, "bot", recMsg.origem || "🔄 auto-reparo");
     (recMsg.fontes || []).forEach(f => criarResultado(f.titulo, "", f.url));
     return;
-  }
-
-  if (!Prog.ehTeclaOuNumeroSolto?.(texto)) {
-    const esclarecimento = ConstrutorRespostas.construirEsclarecimento?.(texto, { history });
-    if (esclarecimento) {
-      RizikBrain.setPendingError?.(texto, esclarecimento);
-      falar(esclarecimento, "bot", "🧭 diálogo contextual");
-      return;
-    }
   }
 
   // Última tentativa generativa após memória e pesquisa.
