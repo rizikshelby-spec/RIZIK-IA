@@ -16,6 +16,13 @@ const passages=[
   title:"Manual de ciências",
   domain:"ciencias.exemplo.edu",
   url:"https://ciencias.exemplo.edu/plantas"
+ },
+ {
+  id:"E3",
+  text:"A jardinagem residencial exige poda sazonal, irrigação e preparo do solo.",
+  title:"Guia de jardinagem irrelevante",
+  domain:"jardim.exemplo.net",
+  url:"https://jardim.exemplo.net/guia"
  }
 ];
 const answer=BACHResponseComposer.compose("O que é fotossíntese e como ela usa dióxido de carbono?",{passages});
@@ -25,7 +32,9 @@ assert.match(answer.text,/significa o processo/);
 assert.match(answer.text,/recorre a dióxido de carbono e água/);
 assert.match(answer.text,/\[E1\]/);
 assert.match(answer.text,/\[E2\]/);
-assert.match(answer.text,/Fontes efetivamente lidas/);
+assert.match(answer.text,/Fontes usadas como evidência/);
+assert.doesNotMatch(answer.text,/jardim\\.exemplo\\.net|Guia de jardinagem irrelevante/,
+ "fontes sem trechos selecionados não podem aparecer como base da resposta");
 assert.doesNotMatch(answer.text,/TRECHO LITERAL|Markdown Content|system prompt/i);
 assert.ok(!answer.text.includes(passages[0].text),
  "a resposta não deve apenas copiar o parágrafo original inteiro");
