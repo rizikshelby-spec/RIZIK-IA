@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.agrupar_dataseek_pretraining import build_grouped_corpus
+from scripts.agrupar_dataseek_pretraining import build_grouped_corpus, _clean_text
 from validar_corpus import validate_text_corpus
 
 
@@ -46,14 +46,14 @@ class GroupDataseekPretrainingTests(unittest.TestCase):
                     "source_id": "DATASEEK-PTBR-BOOKS-PUBLICOS",
                     "document_id": "books:book-a.pdf:2",
                     "text": text_sample("Segunda parte do livro"),
-                    "content_sha256": hashlib.sha256(text_sample("Segunda parte do livro").encode()).hexdigest(),
+                    "content_sha256": hashlib.sha256(_clean_text(text_sample("Segunda parte do livro")).encode()).hexdigest(),
                     "metadata": {"filename": "book-a.pdf", "row_id": 2, "book_type": "literatura"},
                 },
                 {
                     "source_id": "DATASEEK-PTBR-BOOKS-PUBLICOS",
                     "document_id": "books:book-a.pdf:1",
                     "text": text_sample("Primeira parte do livro"),
-                    "content_sha256": hashlib.sha256(text_sample("Primeira parte do livro").encode()).hexdigest(),
+                    "content_sha256": hashlib.sha256(_clean_text(text_sample("Primeira parte do livro")).encode()).hexdigest(),
                     "metadata": {"filename": "book-a.pdf", "row_id": 1, "book_type": "literatura"},
                 },
             ]
@@ -64,14 +64,14 @@ class GroupDataseekPretrainingTests(unittest.TestCase):
                     "source_id": "DATASEEK-PTBR-DOU",
                     "document_id": "dou:123:2",
                     "text": dou_text_b,
-                    "content_sha256": hashlib.sha256(dou_text_b.encode()).hexdigest(),
+                    "content_sha256": hashlib.sha256(_clean_text(dou_text_b).encode()).hexdigest(),
                     "metadata": {"id_materia": "123", "article_id": "2", "pub_name": "DO1", "pub_date": "2025-01-01"},
                 },
                 {
                     "source_id": "DATASEEK-PTBR-DOU",
                     "document_id": "dou:123:1",
                     "text": dou_text_a,
-                    "content_sha256": hashlib.sha256(dou_text_a.encode()).hexdigest(),
+                    "content_sha256": hashlib.sha256(_clean_text(dou_text_a).encode()).hexdigest(),
                     "metadata": {"id_materia": "123", "article_id": "1", "pub_name": "DO1", "pub_date": "2025-01-01"},
                 },
             ]
@@ -122,7 +122,7 @@ class GroupDataseekPretrainingTests(unittest.TestCase):
                     "source_id": "DATASEEK-PTBR-BOOKS-PUBLICOS",
                     "document_id": f"books:book-{index}.pdf:{index}",
                     "text": shared,
-                    "content_sha256": hashlib.sha256(shared.encode()).hexdigest(),
+                    "content_sha256": hashlib.sha256(_clean_text(shared).encode()).hexdigest(),
                     "metadata": {"filename": f"book-{index}.pdf", "row_id": index, "book_type": "literatura"},
                 }
                 for index in (1, 2)
@@ -153,7 +153,7 @@ class GroupDataseekPretrainingTests(unittest.TestCase):
                 "source_id": "UNKNOWN",
                 "document_id": "book:unknown",
                 "text": body,
-                "content_sha256": hashlib.sha256(body.encode()).hexdigest(),
+                "content_sha256": hashlib.sha256(_clean_text(body).encode()).hexdigest(),
                 "metadata": {"filename": "unknown.pdf", "row_id": 1},
             }])
             self._write_jsonl(incoming / "dou.jsonl", [])
