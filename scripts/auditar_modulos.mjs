@@ -125,10 +125,10 @@ const functionalTests={
  comunicacao:{tests:["scripts/testar_integracao_modulos_restantes.mjs","scripts/testar_site_bach.mjs"],level:"behavioral"},
  estrategia:{tests:["scripts/testar_integracao_modulos_restantes.mjs","scripts/testar_agente_cognitivo.mjs"],level:"behavioral"},
  seguranca:{tests:["scripts/testar_modulos_complementares.mjs","scripts/testar_pesquisa.mjs"],level:"behavioral"},
- evolucao:{tests:["scripts/testar_modulos_complementares.mjs"],level:"partial"},
+ evolucao:{tests:["scripts/testar_modulos_complementares.mjs","scripts/testar_matriz_42_modulos.mjs"],level:"behavioral"},
  games:{tests:["scripts/testar_ferramentas_naturais.mjs","scripts/testar_modulos_complementares.mjs"],level:"behavioral"},
- entretenimento:{tests:["scripts/testar_integracao_modulos_restantes.mjs"],level:"partial"},
- musica:{tests:["scripts/testar_integracao_modulos_restantes.mjs"],level:"partial"},
+ entretenimento:{tests:["scripts/testar_integracao_modulos_restantes.mjs","scripts/testar_matriz_42_modulos.mjs"],level:"behavioral"},
+ musica:{tests:["scripts/testar_integracao_modulos_restantes.mjs","scripts/testar_matriz_42_modulos.mjs"],level:"behavioral"},
  redes:{tests:["scripts/testar_integracao_modulos_restantes.mjs","scripts/testar_modulos_complementares.mjs"],level:"behavioral"},
  saude:{tests:["scripts/testar_modulos_complementares.mjs"],level:"behavioral"},
  financas:{tests:["scripts/testar_ferramentas_naturais.mjs"],level:"behavioral"},
@@ -152,9 +152,9 @@ const functionalTests={
  "nlu-nuvem":{tests:["scripts/testar_nlu_aprendizado_controlado.mjs"],level:"behavioral"},
  praticas:{tests:["scripts/testar_modulos_complementares.mjs"],level:"behavioral"},
  "fusao-estilo":{tests:["scripts/testar_modulos_complementares.mjs"],level:"behavioral"},
- "buscador-midia-github":{tests:["scripts/testar_integracao_modulos_restantes.mjs"],level:"partial"},
+ "buscador-midia-github":{tests:["scripts/testar_integracao_modulos_restantes.mjs","scripts/testar_matriz_42_modulos.mjs"],level:"behavioral"},
  "gerenciador-dialogo":{tests:["scripts/testar_integracao_modulos_restantes.mjs"],level:"behavioral"},
- "auto-reparo":{tests:["scripts/testar_integracao_modulos_restantes.mjs"],level:"partial"},
+ "auto-reparo":{tests:["scripts/testar_integracao_modulos_restantes.mjs","scripts/testar_matriz_42_modulos.mjs"],level:"behavioral"},
  "raciocinio-ia":{tests:["scripts/testar_raciocinio_deterministico.mjs","scripts/testar_agente_cognitivo.mjs"],level:"behavioral"}
 };
 const testsReport=catalog.map(item=>{
