@@ -46,8 +46,9 @@ assert.match(prompt,/Legenda local: um cachorro no parque/);
 assert.match(prompt,/pode conter erros/);
 
 
-assert.equal(BACHCognition.isMediaQuestion("O que foi dito nesse áudio?", "audio"),false,"o roteador não deve ativar transcrição Whisper");
-assert.equal(BACHCognition.isMediaQuestion("Qual é o assunto principal?", "audio"),false,"o roteador não deve encaminhar áudio sem transcrição aprovada");
+assert.equal(BACHCognition.isMediaQuestion("O que foi dito nesse áudio?", "audio"),true,"perguntas sobre áudio devem chegar ao aviso seguro de transcrição indisponível");
+assert.equal(BACHCognition.isMediaQuestion("Qual é o assunto desse áudio?", "audio"),true,"perguntas referenciais sobre o áudio devem ser reconhecidas");
+assert.equal(BACHCognition.isMediaQuestion("Qual é o assunto principal?", "audio"),false,"uma pergunta sem referência ao áudio não deve ser desviada");
 assert.equal(BACHCognition.isMediaQuestion("Qual é a capital da França?", "audio"),false,"uma pergunta independente não deve ser confundida com o áudio");
 assert.equal(BACHCognition.isMediaQuestion("Descreva essa imagem", "imagem"),true,"perguntas referenciais devem recuperar a evidência visual");
 assert.equal(BACHCognition.isMediaQuestion("Quais objetos aparecem na foto?", "imagem"),true,"perguntas sobre objetos devem recuperar a detecção visual");
