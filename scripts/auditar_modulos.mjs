@@ -105,46 +105,58 @@ for(const id of directHandlers)assert.ok(catalogIds.has(id),"handler sem departa
 
 const functionalTests={
  inteligencia:["scripts/testar_raciocinio_deterministico.mjs"],
- memoria:["scripts/testar_memoria_contextual.mjs"],
+ personalidade:["scripts/testar_modulos_complementares.mjs"],
+ memoria:["scripts/testar_memoria_contextual.mjs","scripts/testar_modulos_complementares.mjs"],
  pesquisa:["scripts/testar_pesquisa.mjs"],
  ciencias:["scripts/testar_ferramentas_naturais.mjs"],
  criatividade:["scripts/testar_programacao_criatividade.mjs"],
  tecnologia:["scripts/testar_programacao_criatividade.mjs","scripts/testar_ferramentas_naturais.mjs"],
  mundo:["scripts/testar_ferramentas_naturais.mjs"],
- comunicacao:["scripts/testar_avaliacao_conversacional.mjs"],
+ comunicacao:["scripts/testar_avaliacao_conversacional.mjs","scripts/testar_modulos_complementares.mjs"],
  estrategia:["scripts/testar_agente_cognitivo.mjs"],
- seguranca:["scripts/testar_pesquisa.mjs"],
+ seguranca:["scripts/testar_pesquisa.mjs","scripts/testar_modulos_complementares.mjs"],
+ evolucao:["scripts/testar_modulos_complementares.mjs"],
+ games:["scripts/testar_modulos_complementares.mjs"],
+ entretenimento:["scripts/testar_modulos_complementares.mjs"],
+ musica:["scripts/testar_modulos_complementares.mjs"],
+ redes:["scripts/testar_modulos_complementares.mjs"],
+ saude:["scripts/testar_modulos_complementares.mjs"],
  financas:["scripts/testar_ferramentas_naturais.mjs"],
  direito:["scripts/testar_agente_cognitivo.mjs","scripts/testar_pesquisa.mjs"],
  educacao:["scripts/testar_ferramentas_naturais.mjs"],
- "saberes-pro":["scripts/testar_sabedoria_universal.mjs"],
- "rede-neural":["scripts/testar_rede_neural.mjs"],
- "nlu-nuvem":["scripts/testar_nlu_aprendizado_controlado.mjs"],
- "raciocinio-ia":["scripts/testar_raciocinio_deterministico.mjs","scripts/testar_agente_cognitivo.mjs"],
- personalidade:["scripts/testar_modulos_complementares.mjs"],
- saude:["scripts/testar_modulos_complementares.mjs"],
+ documentos:["scripts/testar_modulos_complementares.mjs"],
+ "jogos-mentais":["scripts/testar_modulos_complementares.mjs"],
+ debate:["scripts/testar_modulos_complementares.mjs"],
+ automacao:["scripts/testar_modulos_complementares.mjs"],
+ utilidades:["scripts/testar_modulos_complementares.mjs"],
+ "conversor-texto":["scripts/testar_modulos_complementares.mjs"],
  "saude-bemestar":["scripts/testar_modulos_complementares.mjs"],
  estudos:["scripts/testar_modulos_complementares.mjs"],
  "dev-ferramentas":["scripts/testar_modulos_complementares.mjs"],
  "programacao-termux":["scripts/testar_modulos_complementares.mjs"],
+ "saberes-pro":["scripts/testar_sabedoria_universal.mjs","scripts/testar_modulos_complementares.mjs"],
  "executor-sandbox":["scripts/testar_modulos_complementares.mjs"],
  "voz-tts":["scripts/testar_modulos_complementares.mjs"],
  "erros-adm":["scripts/testar_modulos_complementares.mjs"],
- evolucao:["scripts/testar_modulos_complementares.mjs"],
- seguranca:["scripts/testar_modulos_complementares.mjs"],
- "conversor-texto":["scripts/testar_modulos_complementares.mjs"],
- documentos:["scripts/testar_modulos_complementares.mjs"],
- comunicacao:["scripts/testar_modulos_complementares.mjs"],
- "fusao-estilo":["scripts/testar_modulos_complementares.mjs"],
+ "rede-neural":["scripts/testar_rede_neural.mjs"],
+ "nlu-nuvem":["scripts/testar_nlu_aprendizado_controlado.mjs"],
  praticas:["scripts/testar_modulos_complementares.mjs"],
- redes:["scripts/testar_modulos_complementares.mjs"],
- "saberes-pro":["scripts/testar_modulos_complementares.mjs"]
+ "fusao-estilo":["scripts/testar_modulos_complementares.mjs"],
+ "buscador-midia-github":["scripts/testar_modulos_complementares.mjs"],
+ "gerenciador-dialogo":["scripts/testar_modulos_complementares.mjs"],
+ "auto-reparo":["scripts/testar_modulos_complementares.mjs"],
+ "raciocinio-ia":["scripts/testar_raciocinio_deterministico.mjs","scripts/testar_agente_cognitivo.mjs"]
 };
-const testsReport=Object.entries(functionalTests).map(([id,files])=>{
+const testsReport=catalog.map(item=>{
+ const files=functionalTests[item.id]||[];
  const missing=files.filter(file=>!fs.existsSync(path.join(ROOT,file)));
- assert.deepEqual(missing,[],id+": teste funcional referenciado não existe.");
- return {id,tests:files};
+ assert.deepEqual(missing,[],item.id+": teste funcional referenciado não existe.");
+ return {
+  id:item.id,name:item.name,status:item.status,tests:files,
+  coverage:files.length?"mapped":"gap"
+ };
 });
+const unmappedDepartments=testsReport.filter(item=>item.coverage==="gap").map(item=>item.id);
 console.log(JSON.stringify({
  status:"passed",
  departments:catalog.length,
@@ -152,8 +164,9 @@ console.log(JSON.stringify({
  mappedEntrypointFiles:new Set(Object.values(entrypoints).flat()).size,
  runtimeReachableFiles:reachable.size,
  departmentsWithoutDirectHandler:catalog.length-directHandlers.length,
- departmentsWithListedFunctionalTests:testsReport.length,
- departmentsWithoutListedDedicatedTests:catalog.length-testsReport.length,
+ departmentsWithTestMapping:testsReport.filter(item=>item.coverage==="mapped").length,
+ departmentsWithoutTestMapping:unmappedDepartments.length,
+ unmappedDepartments,
  catalog:moduleReport,
  functionalTestMap:testsReport
 },null,2));
