@@ -194,7 +194,8 @@ function plan(question,context={}){
   const query=!reference.resolved&&parsed.cleaned===raw&&!parsed.fields.length?raw:(parsed.query||contextualText);
  const qn=norm(contextualText);
  const weatherLookup=/\b(previsao do tempo|previsao meteorologica|clima|temperatura|temperaturas|chuva|chuvas|alerta meteorologico|alerta de chuva|umidade do ar|velocidade do vento)\b/.test(rawNorm);
-  const liveSportsLookup=/\b(ao vivo|placar|jogo de hoje|partida de hoje|proximo jogo|proxima partida|rodada de hoje|resultado do jogo|classificacao atual)\b/.test(rawNorm);\n  const current=/\b(hoje|agora|atual|atuais|atualmente|ultima|ultimas|recente|recentes|20\\d{2}|preco|precos|cotacao|noticia|noticias|lancamento|versao atual|disponibilidade|estoque|aberto agora|horario atual)\b/.test(rawNorm)||weatherLookup||liveSportsLookup;
+  const liveSportsLookup=/\b(ao vivo|placar|jogo de hoje|partida de hoje|proximo jogo|proxima partida|rodada de hoje|resultado do jogo|classificacao atual)\b/.test(rawNorm);
+  const current=/\b(hoje|agora|atual|atuais|atualmente|ultima|ultimas|recente|recentes|20\\d{2}|preco|precos|cotacao|noticia|noticias|lancamento|versao atual|disponibilidade|estoque|aberto agora|horario atual)\b/.test(rawNorm)||weatherLookup||liveSportsLookup;
  const immediateCurrent=/\b(hoje|agora|aberto agora)\b/.test(rawNorm)||weatherLookup||liveSportsLookup;
  const recentCurrent=/\b(ultima|ultimas|recente|recentes|noticia|noticias|lancamento|lancamentos)\b/.test(rawNorm);
  const volatileCurrent=/\b(preco|precos|cotacao|taxa|juros|selic|estoque|disponibilidade|salario|beneficio)\b/.test(rawNorm);
