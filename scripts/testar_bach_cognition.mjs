@@ -96,12 +96,31 @@ assert.ok(localFallback?.retrievalOnly,"a recuperação local deve funcionar sem
 assert.match(localFallback.text,/Documento aprovado/);
 assert.match(localFallback.text,/Fonte semântica/);
 assert.doesNotMatch(localFallback.text,/Texto genérico|NOISE/,"resultados de baixa cobertura não podem contaminar o fallback");
+let memoryBuildCalls=0;
 const memoryFallback=await BACHCognition.retrieve("Onde paramos no projeto BACH?",{
  searchKnowledge:async()=>[],
- memory:"Episódios anteriores relevantes (memória local):\n1. [decision · BACH AI] Decidimos preservar a main e validar o RAG antes de integrar."
+ getMemoryContext:()=>{
+  memoryBuildCalls++;
+  return "Episódios anteriores relevantes (memória local):\\n1. [decision · BACH AI] Decidimos preservar a main e validar o RAG antes de integrar.";
+ }
 });
+assert.equal(memoryBuildCalls,1,"pergunta de continuidade deve consultar a memória uma vez");
 assert.ok(memoryFallback?.memoryUsed,"memória episódica pertinente deve funcionar sem geração neural");
 assert.match(memoryFallback.text,/preservar a main/);
+
+// Pergunta factual coberta por RAG forte não deve pagar o custo de construir memória.
+let unnecessaryMemoryCalls=0;
+const factualFallback=await BACHCognition.retrieve("O que é fotossíntese?",{
+ searchKnowledge:async()=>[{
+  score:.95,exactMatchRatio:1,sourceMatchCoverage:1,retrievalMode:"lexical",
+  text:"A fotossíntese converte energia luminosa em energia química nas plantas.",
+  source:{id:"BIO-LOCAL",title:"Biologia",path:"docs/biologia.md"}
+ }],
+ getMemoryContext:()=>{unnecessaryMemoryCalls++;return "Episódios anteriores relevantes: decisão antiga.";}
+});
+assert.ok(factualFallback?.text,"pergunta factual com evidência forte deve receber resposta");
+assert.equal(factualFallback.memoryUsed,false,"memória não deve ser anexada à resposta factual sem intenção de continuidade");
+assert.equal(unnecessaryMemoryCalls,0,"memória não deve ser construída quando RAG já resolveu pergunta factual");
 assert.equal(await BACHCognition.retrieve("Explique um assunto sem relação com a BACH.",{
  searchKnowledge:async()=>[]
 }),null,"sem evidência forte nem memória pertinente o sistema deve se abster");
