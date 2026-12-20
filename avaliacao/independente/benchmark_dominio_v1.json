@@ -351,7 +351,7 @@
       "use": "Cabanagem no Grão-Pará, 1835–1840, participação popular"
     },
     {
-      "id": "FUNDaj-CABANAGEM",
+      "id": "FUNDAJ-CABANAGEM",
       "title": "Fundação Joaquim Nabuco — Cabanagem",
       "url": "https://pesquisaescolar.fundaj.gov.br/pt-br/artigo/cabanagem/",
       "domain": "fundaj.gov.br",
@@ -386,7 +386,7 @@
       "use": "União Ibérica e contexto da ocupação holandesa em Pernambuco"
     },
     {
-      "id": "FGV-CONTestado",
+      "id": "FGV-CONTESTADO",
       "title": "FGV Atlas Histórico — Guerra do Contestado",
       "url": "https://atlas.fgv.br/verbetes/guerra-do-contestado",
       "domain": "atlas.fgv.br",
@@ -461,6 +461,20 @@
       "url": "https://mapa.arquivonacional.gov.br/index.php/assuntos/15-dicionario/65-dicionario-da-administracao-publica-brasileira-do-periodo-imperial/288-lei-euzebio-de-queiroz",
       "domain": "mapa.arquivonacional.gov.br",
       "use": "contexto e implementação da Lei Eusébio de Queirós"
+    },
+    {
+      "id": "PLANALTO-CONSTITUICAO-1824",
+      "title": "Planalto — Constituição Política do Império do Brasil (1824)",
+      "url": "https://www.planalto.gov.br/ccivil_03/constituicao/constituicao24.htm",
+      "domain": "planalto.gov.br",
+      "use": "texto constitucional primário, quatro poderes e Poder Moderador"
+    },
+    {
+      "id": "ARQUIVO-POS-ABOLICAO",
+      "title": "Arquivo Nacional — Legislação abolicionista no Império",
+      "url": "https://www.gov.br/arquivonacional/pt-br/sites_eventos/sites-tematicos-1/brasil-oitocentista/temas-oitocentistas/legislacao-abolicionista-no-imperio",
+      "domain": "gov.br",
+      "use": "contexto da abolição e ausência de políticas de inclusão após a Lei Áurea"
     }
   ],
   "cases": [
@@ -3233,7 +3247,7 @@
       "domain": "historia",
       "skill": "governo_geral",
       "difficulty": "intermediario",
-      "prompt": "Por que a Coroa portuguesa criou o Governo-Geral no Brasil em 1549?",
+      "prompt": "Por que a Coroa portuguesa instalou o Governo-Geral no Brasil, com início da administração de Tomé de Sousa em 1549?",
       "expected": {
         "answer": "Centralizar coordenação administrativa e reforçar defesa e colonização, articulando as capitanias",
         "steps": [
@@ -3607,7 +3621,8 @@
         "dizer que estabeleceu apenas três poderes"
       ],
       "sources": [
-        "FUNAG-INDEPENDENCIA"
+        "PLANALTO-CONSTITUICAO-1824",
+        "ARQUIVO-COLONIAL"
       ]
     },
     {
@@ -3685,7 +3700,7 @@
       ],
       "sources": [
         "MUSEUS-PA-CABANAGEM",
-        "FUNDaj-CABANAGEM"
+        "FUNDAJ-CABANAGEM"
       ]
     },
     {
@@ -3891,7 +3906,8 @@
         "afirmar igualdade imediata"
       ],
       "sources": [
-        "PLANALTO-LEI-AUREA"
+        "PLANALTO-LEI-AUREA",
+        "ARQUIVO-POS-ABOLICAO"
       ]
     },
     {
@@ -4071,7 +4087,7 @@
         "localizar no Nordeste"
       ],
       "sources": [
-        "FGV-CONTestado"
+        "FGV-CONTESTADO"
       ]
     },
     {
