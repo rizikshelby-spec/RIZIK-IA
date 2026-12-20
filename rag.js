@@ -120,22 +120,29 @@ function getSearchCache(data){
  let cached=retrievalCache.get(data);if(cached)return cached;
  const postings=new Map();
  const docs=data.documents.map((doc,index)=>{
-  const freq=new Map();for(const rawTerm of doc.terms||[]){const term=normalizeTerm(rawTerm);freq.set(term,(freq.get(term)||0)+1);}
+  const rawTerms=Array.isArray(doc.terms)&&doc.terms.length?doc.terms:tokens(doc.text);
+  const freq=new Map(),termSet=new Set();
+  for(const rawTerm of rawTerms){
+   const term=normalizeTerm(rawTerm);if(!term)continue;
+   termSet.add(term);freq.set(term,(freq.get(term)||0)+1);
+  }
   for(const [term,tf] of freq){let list=postings.get(term);if(!list){list=[];postings.set(term,list);}list.push({index,tf});}
-  return {doc,vector:doc.vector||{},neural:doc.neural_vector||[]};
+  return {doc,vector:doc.vector||{},neural:doc.neural_vector||[],termSet};
  });
- cached={docs,postings};retrievalCache.set(data,cached);return cached;
+ const df=new Map(Object.entries(data.document_frequency||{}).map(([term,count])=>[normalizeTerm(term),Number(count)||0]));
+ cached={docs,postings,df};retrievalCache.set(data,cached);return cached;
 }
 function searchIndex(data,query,options={}){
  const terms=tokens(query);if(!terms.length)return [];
- const unique=[...new Set(terms.map(normalizeTerm).filter(Boolean))],termVariants=new Map(unique.map(term=>[term,orthographicVariants(term)])),{docs,postings}=getSearchCache(data);
- const df=Object.fromEntries(Object.entries(data.document_frequency||{}).map(([term,count])=>[normalizeTerm(term),Number(count)||0])),N=docs.length,k1=Number(data.k1)||1.5,b=Number(data.b)||0.75,avg=Number(data.average_length)||1;
+ const unique=[...new Set(terms.map(normalizeTerm).filter(Boolean))],termVariants=new Map(unique.map(term=>[term,orthographicVariants(term)]));
+ const {docs,postings,df}=getSearchCache(data);
+ const N=docs.length,k1=Number(data.k1)||1.5,b=Number(data.b)||0.75,avg=Number(data.average_length)||1;
  const bm25Scores=new Map();
  for(const term of unique){
   const scoresForTerm=new Map();
   for(const variant of termVariants.get(term)){
    const list=postings.get(variant);if(!list)continue;
-   const n=Number(df[variant])||0,idf=Math.log(1+(N-n+0.5)/(n+0.5));
+   const n=Number(df.get(variant))||0,idf=Math.log(1+(N-n+0.5)/(n+0.5));
    for(const item of list){
     const length=Number(docs[item.index].doc.length)||1;
     const value=idf*(item.tf*(k1+1))/(item.tf+k1*(1-b+b*length/avg));
@@ -164,9 +171,22 @@ function searchIndex(data,query,options={}){
  const semanticThresholdRaw=Number(options.minNeuralScore??data.retrieval_config?.min_neural_score);
  const configuredScore=Number.isFinite(semanticThresholdRaw)&&semanticThresholdRaw>0&&semanticThresholdRaw<=1?semanticThresholdRaw:0.80;
  const semanticThreshold=Math.max(0.80,configuredScore);
- for(let index=0;index<docs.length;index++){
+ // Usa postings BM25 como primeira etapa. Só percorre o corpus inteiro para
+ // comparar embeddings quando a cobertura lexical não explica suficientemente
+ // a consulta. A recuperação semântica sem termos literais continua disponível.
+ const termsBySource=new Map();
+ for(const index of bm25Scores.keys()){
+  const entry=docs[index],key=entry.doc.source_id||entry.doc.path||("document-"+index);
+  let found=termsBySource.get(key);if(!found){found=new Set();termsBySource.set(key,found);}
+  for(const term of unique)if(termVariants.get(term).some(variant=>entry.termSet.has(variant)))found.add(term);
+ }
+ let bestLexicalCoverage=0;
+ for(const found of termsBySource.values())bestLexicalCoverage=Math.max(bestLexicalCoverage,found.size/Math.max(1,unique.length));
+ const semanticCorpusScan=(!!qVector||!!nVector)&&(bm25Scores.size===0||bestLexicalCoverage<0.80);
+ const indicesToScore=semanticCorpusScan?Array.from({length:docs.length},(_,index)=>index):[...bm25Scores.keys()];
+ for(const index of indicesToScore){
   const entry=docs[index];
-  const documentTerms=new Set((entry.doc.terms||tokens(entry.doc.text)).map(normalizeTerm));
+  const documentTerms=entry.termSet;
   const matchedTerms=unique.filter(term=>termVariants.get(term).some(variant=>documentTerms.has(variant)));
   let cosine=0;
   if(qVector)for(const [key,value] of qVector)cosine+=value*(Number(entry.vector[key])||0);
