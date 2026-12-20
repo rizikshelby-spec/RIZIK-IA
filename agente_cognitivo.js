@@ -179,6 +179,11 @@ function classifyIntent(question){
  return{intent:"statement",responseMode:"respond_naturally",implicit:false};
 }
 
+function shouldSkipAutomaticRetrieval(planResult){
+ const conversational=["social","feedback","implicit_help","explicit_action","soft_request"].includes(planResult?.intent);
+ return conversational && planResult?.explicit!==true;
+}
+
 function plan(question,context={}){
  const raw=String(question||"").trim();
  const intentInfo=classifyIntent(raw);
@@ -344,4 +349,4 @@ function stats(){
   return{runs:rows.length,last:rows.at(-1)||null};
  }catch{return{runs:0,last:null};}
 }
-export const AgenteCognitivo={plan,classifyIntent,resolveReference,splitQuestion,extractResearchTopic,assess,trace,stats};
+export const AgenteCognitivo={plan,classifyIntent,shouldSkipAutomaticRetrieval,resolveReference,splitQuestion,extractResearchTopic,assess,trace,stats};
