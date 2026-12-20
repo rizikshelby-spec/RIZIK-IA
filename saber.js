@@ -1602,7 +1602,11 @@ function montarConsultasPesquisa({planned=[],primaryQuery="",primaryFilter="",fa
 
 function limitePaginasPesquisa(plano={}, opcoes={}) {
   const dominiosExigidos=Number(plano.minimumIndependentDomains)||0;
-  const leituraReforcada=plano.mustReadPages===true||opcoes.aprofundar===true||opcoes.querLinks===true||dominiosExigidos>=2;
+  // Ler páginas continua obrigatório nas pesquisas web, mas uma consulta comum
+  // não precisa abrir seis páginas para cumprir o mínimo de dois domínios.
+  // A leitura reforçada fica reservada a cruzamento de 3 domínios, links
+  // solicitados ou pesquisa explicitamente aprofundada.
+  const leituraReforcada=opcoes.aprofundar===true||opcoes.querLinks===true||dominiosExigidos>=3;
   if(!leituraReforcada)return plano.complex===true?3:2;
   return dominiosExigidos>=3?7:6;
 }
