@@ -101,7 +101,7 @@ async function main(){
    assert.ok(Planning.nextStep(plan));
   }],
   ["seguranca","Triagem de link suspeito e guard",()=>{
-   const response=Security.handle("Sua conta foi bloqueada. Entre em http://bit.ly/conta e informe sua senha.");
+   const response=Security.handle("/golpe Sua conta foi bloqueada. Entre em http://bit.ly/conta e informe sua senha.");
    assert.match(response,/risco|HTTPS|encurtado/i);
    assert.equal(AutoGuard.guard("matrix-test",()=> "ok"),"ok");
   }],
