@@ -319,6 +319,10 @@ assert.equal(guidedResearch.facets.length,0,"a instrução para explicar os acha
 const filmOpinion = AgenteCognitivo.plan("Filme prometheus e bom?");
 assert.equal(filmOpinion.shouldResearch,true,"opiniões sobre filmes identificados devem consultar fontes externas");
 assert.equal(filmOpinion.researchReason,"opiniao_midia","perguntas sobre qualidade de filmes devem usar a rota de pesquisa");
+assert.equal(filmOpinion.query,"prometheus filme críticas avaliações","a busca deve usar o assunto do filme, não a frase inteira com palavras de intenção");
+assert.deepEqual(filmOpinion.searchTerms,["prometheus"],"termos genéricos como filme e bom não podem contaminar o filtro de relevância");
+assert.deepEqual(filmOpinion.searchQueries,["prometheus filme críticas avaliações"]);
+
 
 const filmOpinionTypo = AgenteCognitivo.plan("Filme prometheus e bim?");
 assert.equal(filmOpinionTypo.shouldResearch,true,"variação comum de digitação em 'é bom?' também deve acionar pesquisa");
