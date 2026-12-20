@@ -146,7 +146,7 @@ const functionalTests={
  "programacao-termux":{tests:["scripts/testar_modulos_complementares.mjs"],level:"behavioral"},
  "saberes-pro":{tests:["scripts/testar_modulos_complementares.mjs","scripts/testar_integracao_modulos_restantes.mjs"],level:"behavioral"},
  "executor-sandbox":{tests:["scripts/testar_modulos_complementares.mjs","scripts/testar_site_bach.mjs"],level:"behavioral"},
- "voz-tts":{tests:["scripts/testar_modulos_complementares.mjs"],level:"partial"},
+ "voz-tts":{tests:["scripts/testar_modulos_complementares.mjs","scripts/testar_site_bach.mjs"],level:"behavioral"},
  "erros-adm":{tests:["scripts/testar_modulos_complementares.mjs"],level:"behavioral"},
  "rede-neural":{tests:["scripts/testar_rede_neural.mjs"],level:"behavioral"},
  "nlu-nuvem":{tests:["scripts/testar_nlu_aprendizado_controlado.mjs"],level:"behavioral"},
