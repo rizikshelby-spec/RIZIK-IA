@@ -447,7 +447,7 @@ const [
   loadMod("dicionario.js", "./dicionario.js?v=79"),
   loadMod("historico.js", "./historico.js?v=79"),
   loadMod("base.js", "./base.js?v=82"),
-  loadMod("registry.js", "./registry.js?v=83"),
+  loadMod("registry.js", "./registry.js?v=84"),
   loadMod("llm.js", "./llm.js?v=88"),
 
   loadMod("autocorretor.js", "./autocorretor.js?v=81"),
@@ -2718,7 +2718,8 @@ async function rotear(texto, profundidadeRoteamento = 0) {
     hasAI: true, history, mode: modoAtual, mood: tomInfo.mood, modoCriador,
     cidade: RizikBrain.getProfile()?.city, alvo, ultimoBot: ultimoBotTexto(),
     ultimoArquivo: ultimoArquivo?.nome ? { nome: ultimoArquivo.nome, texto: Arquivos.obterTextoCompleto?.(ultimoArquivo.nome) || ultimoArquivo.texto } : ultimoArquivo,
-    session: tomInfo.session || RizikBrain.getSessionState?.()
+    session: tomInfo.session || RizikBrain.getSessionState?.(),
+    cognitivePlan: planoCognitivoInicial
   };
   const pedirPesquisaOnline = /\b(pesquise|pesquisar|pesquisa|busque|buscar|procure|procurar|not[ií]cias?|cot[aç][aã]o|pre[cç]o atual|mais recente|atualizado|hoje|agora)\b/i.test(texto);
   const dept = ehPedidoLink || modoAtual === "pesquisa" || pedirPesquisaOnline || planoCognitivoInicial.shouldResearch ? null : SkillRouter.handle(texto, contextoSkills);
