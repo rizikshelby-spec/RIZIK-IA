@@ -5,8 +5,8 @@ from scripts.importar_oasst_ptbr import (
     build_conversations,
     make_source_manifest,
     rejection_reason,
-    DATASET_FILE,
-    DATASET_REVISION,
+    DATASETS,
+    _label_values,
 )
 
 
@@ -66,20 +66,20 @@ class OASSTImportTests(unittest.TestCase):
             for row in conversations
         }
         self.assertEqual(
-            [item["role"] for item in by_leaf["a2"]["messages"]],
+            [item["role"] for item in by_leaf["oasst1:a2"]["messages"]],
             ["user", "assistant", "user", "assistant"],
         )
         self.assertEqual(
-            [item["role"] for item in by_leaf["a1b"]["messages"]],
+            [item["role"] for item in by_leaf["oasst1:a1b"]["messages"]],
             ["user", "assistant"],
         )
-        self.assertEqual(by_leaf["a2"]["source_id"], SOURCE_ID)
+        self.assertEqual(by_leaf["oasst1:a2"]["source_id"], SOURCE_ID)
         self.assertEqual(
-            by_leaf["a2"]["families"]["origin"],
-            by_leaf["a1b"]["families"]["origin"],
+            by_leaf["oasst1:a2"]["families"]["origin"],
+            by_leaf["oasst1:a1b"]["families"]["origin"],
             "ramos da mesma árvore precisam permanecer no mesmo grupo de split",
         )
-        self.assertNotIn("user_id", by_leaf["a2"])
+        self.assertNotIn("user_id", by_leaf["oasst1:a2"])
 
     def test_invalid_assistant_node_cuts_the_branch_instead_of_leaking(self):
         rows = [
@@ -106,18 +106,84 @@ class OASSTImportTests(unittest.TestCase):
         detox = message("m2", None, "prompter", "Outro texto.", detoxify={"threat": 0.85})
         self.assertEqual(rejection_reason(detox), "high_detoxify_risk")
 
-    def test_download_is_pinned_to_complete_ready_tree_export(self):
-        self.assertEqual(DATASET_FILE, "2023-04-12_oasst_ready.messages.jsonl.gz")
-        self.assertRegex(DATASET_REVISION, r"^[a-f0-9]{40}$")
+    def test_parses_native_jsonl_moderation_labels(self):
+        labels = {
+            "spam": {"value": 0.0, "count": 3},
+            "pii": {"value": 0.75, "count": 3},
+            "quality": {"value": 0.90, "count": 3},
+        }
+        parsed = _label_values(labels)
+        self.assertEqual(parsed["spam"], 0.0)
+        self.assertEqual(parsed["pii"], 0.75)
+        self.assertEqual(parsed["quality"], 0.90)
+
+    def test_native_jsonl_moderation_labels_block_pii(self):
+        row = message(
+            "m1",
+            None,
+            "prompter",
+            "Texto com dado pessoal.",
+            labels={"pii": {"value": 0.75, "count": 3}},
+        )
+        self.assertEqual(rejection_reason(row), "moderation_label_risk")
+
+    def test_native_jsonl_fails_task_label_blocks_low_quality(self):
+        row = message(
+            "m2",
+            None,
+            "assistant",
+            "Resposta insuficiente.",
+            labels={"fails_task": {"value": 0.80, "count": 3}},
+        )
+        self.assertEqual(rejection_reason(row), "moderation_label_risk")
+
+    def test_zero_count_label_is_not_treated_as_reviewed_signal(self):
+        self.assertEqual(
+            _label_values({"pii": {"value": 1.0, "count": 0}}),
+            {},
+        )
+
+    def test_all_ready_exports_are_pinned_to_immutable_revisions_and_hashes(self):
+        by_slug = {item["slug"]: item for item in DATASETS}
+        self.assertEqual(
+            by_slug["oasst1"]["file"],
+            "2023-04-12_oasst_ready.messages.jsonl.gz",
+        )
+        self.assertRegex(by_slug["oasst1"]["revision"], r"^[a-f0-9]{40}$")
+        self.assertRegex(by_slug["oasst2"]["revision"], r"^[a-f0-9]{40}$")
+        self.assertEqual(
+            by_slug["oasst2"]["revision"],
+            "2816f8648c217d06f500f6033da32a8d643433c8",
+        )
+        self.assertEqual(len(by_slug["oasst1"]["sha256"]), 64)
+        self.assertEqual(len(by_slug["oasst2"]["sha256"]), 64)
+
+    def test_oasst2_paths_keep_their_own_source_identity(self):
+        rows = [
+            message("u1", None, "prompter", "Olá, problema."),
+            message("a1", "u1", "assistant", "Vamos entender."),
+        ]
+        conversation = build_conversations(rows, dataset=DATASETS[1])[0]
+        self.assertEqual(conversation["source_id"], "OPENASSISTANT-OASST2-PTBR")
+        self.assertTrue(conversation["families"]["origin"].startswith("openassistant:oasst2:"))
+        self.assertEqual(conversation["source_record_ids"], ["oasst2:u1", "oasst2:a1"])
 
     def test_source_manifest_never_self_approves_training(self):
         manifest = make_source_manifest()
-        source = manifest["sources"][0]
-        self.assertEqual(source["license"], "Apache-2.0")
-        self.assertFalse(source["training_permission"])
-        self.assertFalse(source["commercial_use_allowed"])
-        self.assertFalse(source["legal_reviewed"])
-        self.assertIn("fdf72ae0827c1cda404aff25b6603abec9e3399b", source["permission_reference"])
+        sources = manifest["sources"]
+        self.assertEqual(len(sources), 2)
+        self.assertEqual({source["license"] for source in sources}, {"Apache-2.0"})
+        self.assertTrue(all(source["training_permission"] is False for source in sources))
+        self.assertTrue(all(source["commercial_use_allowed"] is False for source in sources))
+        self.assertTrue(all(source["legal_reviewed"] is False for source in sources))
+        self.assertIn(
+            "fdf72ae0827c1cda404aff25b6603abec9e3399b",
+            next(source for source in sources if source["id"].endswith("OASST1-PTBR"))["permission_reference"],
+        )
+        self.assertIn(
+            "2816f8648c217d06f500f6033da32a8d643433c8",
+            next(source for source in sources if source["id"].endswith("OASST2-PTBR"))["permission_reference"],
+        )
 
 
 if __name__ == "__main__":

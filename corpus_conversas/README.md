@@ -8,20 +8,24 @@ O lote presente em `conversas.jsonl` foi gerado por IA. O manifesto em `fontes.j
 
 Não remova esse bloqueio para fazer o treino passar. Substitua o lote por material humano próprio ou por fontes com autorização verificável, registre a origem e faça revisão factual, linguística e de segurança. Só então a equipe pode atualizar o manifesto.
 
-## Fonte pública em português brasileiro (candidata, não aprovada)
+## Fontes públicas em português brasileiro (candidatas, não aprovadas)
 
-Foi incluído um importador fixado na revisão do OASST1 que foi consultada no catálogo do projeto. Para preparar uma cópia candidata local:
+O importador reúne duas exportações humanas do OpenAssistant, cada uma fixada por revisão e SHA-256:
 
-```bash
-python -m pip install -r requirements-corpus.txt
-python scripts/importar_oasst_ptbr.py
-```
+- OASST1: 88.838 mensagens prontas para exportação.
+- OASST2: 135.174 mensagens prontas para exportação, incluindo 2.699 marcadas como pt-BR na documentação da fonte.
 
-O resultado fica isolado em `corpus_conversas/candidatos/oasst1_ptbr/`. Para executar sem usar um computador local, abra **Actions → Importar conversas humanas OASST1 em português → Run workflow**; o resultado será disponibilizado como artefato `bach-oasst1-ptbr-candidate` por 14 dias. O importador reconstrói caminhos das árvores, aceita somente mensagens `pt-BR` com `review_result=true`, `deleted=false`, `synthetic=false` e árvore pronta para exportação, e remove IDs individuais de usuários.
+Essas contagens são do publicador e não representam exemplos aprovados pela BACH. A quantidade aproveitável só é conhecida depois dos filtros de idioma, revisão, exclusão, conteúdo sintético, moderação e integridade.
 
-**Esse resultado não está autorizado para treinamento.** O manifesto é criado com `training_permission=false`, `commercial_use_allowed=false` e `legal_reviewed=false`. Revise amostras, licença, atribuição e origem; só depois uma pessoa responsável pode registrar a aprovação. O diretório principal e o corpus bloqueado existente não são substituídos.
+Para preparar uma cópia candidata local, instale requirements-corpus.txt e execute scripts/importar_oasst_ptbr.py.
 
-Veja a comparação de fontes e os motivos de exclusão em [CATALOGO_FONTES_PUBLICAS.md](./CATALOGO_FONTES_PUBLICAS.md).
+O resultado fica isolado em corpus_conversas/candidatos/openassistant_ptbr/. A coleta também roda automaticamente quando o importador ou seu workflow é atualizado na main. O GitHub Actions entrega o artefato bach-openassistant-ptbr-candidate por 14 dias.
+
+O importador preserva os caminhos completos das árvores e mantém cada origem identificada. Exige lang=pt-BR, review_result=true, deleted=false, synthetic=false e tree_state=ready_for_export; remove mensagens sinalizadas por rótulos de risco, falhas de tarefa ou indicadores elevados do Detoxify; confere o SHA-256 exato de cada arquivo e não exporta IDs individuais de usuários.
+
+**Nenhuma dessas fontes está autorizada para treinamento dentro do projeto ainda.** Os manifestos permanecem com training_permission=false, commercial_use_allowed=false e legal_reviewed=false. Revise a licença, atribuição e amostras dos dois conjuntos. Só uma aprovação humana documentada poderá alterar essas permissões. A coleta não altera o corpus ativo e não inicia SFT.
+
+Veja a comparação de fontes, licenças e limitações em CATALOGO_FONTES_PUBLICAS.md.
 
 ## Formato
 

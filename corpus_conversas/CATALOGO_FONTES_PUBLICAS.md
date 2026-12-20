@@ -2,24 +2,38 @@
 
 Atualizado em 20/12/2026. Este catálogo distingue disponibilidade pública de autorização efetiva para treino. Uma licença declarada pelo publicador não substitui a revisão humana exigida pelo projeto.
 
-## Fonte candidata: OASST1
+## Fontes candidatas: OASST1 e OASST2
+
+### OASST1
 
 - Dataset: https://huggingface.co/datasets/OpenAssistant/oasst1
-- Revisão imutável consultada: `fdf72ae0827c1cda404aff25b6603abec9e3399b`
-- Licença declarada na página: Apache-2.0.
-- Natureza declarada: conversas humanas, colaborativas e anotadas por revisores.
-- Idioma: a página informa 2.969 mensagens em português do Brasil entre 35 idiomas.
-- Estrutura: árvores com `parent_id`, `message_id`, `message_tree_id`, função `prompter`/`assistant`, revisão, exclusão e sinalizador `synthetic`.
+- Revisão imutável: fdf72ae0827c1cda404aff25b6603abec9e3399b
+- Licença declarada: Apache-2.0.
+- Arquivo pronto para exportação: 2023-04-12_oasst_ready.messages.jsonl.gz
+- SHA-256: 286a6e9a5a413b3272ae9c0b5a20d327983dea1c24342ae28cb244a6da65185c
+- A documentação descreve 10.364 árvores e 88.838 mensagens na exportação pronta.
 
-O importador `scripts/importar_oasst_ptbr.py` é deliberadamente conservador. Ele:
-1. Fixa a revisão acima, não usa a branch mutável `main`.
-2. Reconstrói caminhos separados de cada árvore; não mistura respostas alternativas.
-3. Exige `lang=pt-BR`, `review_result=true`, `deleted=false`, `synthetic=false` e estado `ready_for_export`.
-4. Descarta linhas com sinalização elevada de moderação.
-5. Não exporta IDs individuais de usuários.
-6. Grava os registros apenas em `corpus_conversas/candidatos/oasst1_ptbr/`, com `training_permission=false`.
+### OASST2
 
-A quantidade final de mensagens/caminhos elegíveis só pode ser afirmada depois da execução do importador. O número 2.969 é a contagem de mensagens PT-BR publicada no cartão do dataset, não uma contagem de exemplos aprovados pelo nosso filtro.
+- Dataset: https://huggingface.co/datasets/OpenAssistant/oasst2
+- Revisão imutável: 2816f8648c217d06f500f6033da32a8d643433c8
+- Licença declarada: Apache-2.0.
+- Arquivo pronto para exportação: 2023-11-05_oasst2_ready.messages.jsonl.gz
+- SHA-256: a9f240c4c77aa1378364f70d37e753c07ba284e247b019d700e1947a0e5da751
+- A documentação descreve 13.854 árvores e 135.174 mensagens na exportação pronta; 2.699 mensagens dessa exportação estão marcadas como pt-BR.
+
+### Filtros e limites
+
+O importador scripts/importar_oasst_ptbr.py:
+1. Usa revisões fixas, arquivos de exportação prontos e SHA-256 esperado para cada conjunto.
+2. Reconstrói cada caminho de árvore sem misturar respostas alternativas.
+3. Exige pt-BR, revisão positiva, mensagem não excluída, origem não sintética e estado ready_for_export.
+4. Interpreta os rótulos de moderação tanto no formato JSONL nativo quanto no formato de vetores usado por Arrow/Pandas; exclui PII, spam, conteúdo impróprio, discurso de ódio, sexualidade, violência e falha de tarefa.
+5. Exclui mensagens com indicadores elevados do Detoxify.
+6. Preserva IDs públicos das mensagens para rastreabilidade, mas não exporta IDs individuais de usuários.
+7. Grava somente em corpus_conversas/candidatos/openassistant_ptbr/, com permissões de treinamento, uso comercial e revisão jurídica desativadas.
+
+As contagens divulgadas pelos datasets descrevem as exportações completas, não a quantidade que passará pelos nossos filtros. Não há ainda uma quantidade final aprovada para treino. Os artefatos candidatos permanecem em quarentena até inspeção humana, revisão de direitos e aprovação documentada.
 
 ## Fontes avaliadas e não selecionadas
 
