@@ -52,12 +52,16 @@ try{
    promptBubbles:document.querySelectorAll("#chat .home-prompt-bubble").length,
    promptItems:document.querySelectorAll("#chat .prompt-chip").length,
    homeIntro:document.querySelectorAll("#chat .bach-home, #chat .boas-vindas").length,
+   welcomeV2:document.querySelectorAll("#chat .bach-home-v2").length,
+   welcomeActions:document.querySelectorAll("#chat .bach-home-v2-action").length,
+   welcomeTitle:document.querySelector("#chat .bach-home-v2-title")?.textContent||"",
    activityRing:ring,
    deepResearchReport:document.documentElement.innerHTML.includes("PESQUISA PROFUNDA — RELATÓRIO")
   };
  });
- if(homeUi.homeActions!==0||homeUi.promptBubbles!==0||homeUi.promptItems!==0||homeUi.homeIntro!==0)
-  failures.push("A tela inicial automática ainda aparece; o chat deve abrir limpo até a nova tela ser aprovada.");
+ if(homeUi.homeActions!==0||homeUi.promptBubbles!==0||homeUi.promptItems!==0||homeUi.homeIntro!==0||homeUi.welcomeV2!==1||homeUi.welcomeActions!==3||!homeUi.welcomeTitle.includes("O que vamos descobrir hoje"))
+  failures.push("A nova abertura compacta da BACH não foi renderizada como esperado.");
+ if(await page.locator("#chat .msg").count()!==0)failures.push("A tela inicial criou mensagens automáticas no histórico.");
  if(homeUi.activityRing!=="bachActivitySpin")failures.push("O anel colorido da bolha de atividade não está animado.");
  if(!homeUi.deepResearchReport)failures.push("O relatório explicativo da pesquisa profunda não está presente.");
 
@@ -65,7 +69,7 @@ try{
   const {BACHSources}=await import(new URL("./fontes_ui.js?v=1",location.href).href);
   const probe=document.createElement("div");probe.className="msg bot";
   document.body.appendChild(probe);
-  const ok=BACHSources.attach(probe,"Fontes: [Mozilla MDN](https://developer.mozilla.org/pt-BR/) e [GitHub](https://github.com/).");
+  const ok=BACHSources.attach(probe,"Fontes: [Mozilla MDN](https://developer.mozilla.org/pt-BR/) e [GitHub](https://github.com/).",[{titulo:"Página ilustrativa",url:"https://example.com/artigo",imageUrl:"https://cdn.example.com/cover.webp"}]);
   const toggle=probe.querySelector(".bach-sources-toggle");
   const cards=[...probe.querySelectorAll("a.bach-source-card")];
   const favicon=probe.querySelector(".bach-source-dot img");
@@ -74,11 +78,12 @@ try{
   const faviconRetained=!!favicon?.isConnected&&fallback?.hidden===true;
   toggle?.click();
   const result={ok,cards:cards.length,expanded:probe.querySelector(".bach-sources-list")?.hidden===false,
-   faviconRetained,hosts:cards.map(card=>new URL(card.href).hostname)};
+   faviconRetained,coverCount:probe.querySelectorAll(".bach-source-cover img").length,
+   coverSrc:probe.querySelector(".bach-source-cover img")?.getAttribute("src")||"",hosts:cards.map(card=>new URL(card.href).hostname)};
   probe.remove();
   return result;
  });
- if(!sourceUi.ok||sourceUi.cards!==2||!sourceUi.expanded||!sourceUi.faviconRetained||
+ if(!sourceUi.ok||sourceUi.cards!==3||!sourceUi.expanded||!sourceUi.faviconRetained||sourceUi.coverCount!==1||sourceUi.coverSrc!=="https://cdn.example.com/cover.webp"||
    !sourceUi.hosts.includes("developer.mozilla.org")||!sourceUi.hosts.includes("github.com"))
   failures.push("As fontes não foram agrupadas em cartões compactos, expansíveis e clicáveis.");
 
