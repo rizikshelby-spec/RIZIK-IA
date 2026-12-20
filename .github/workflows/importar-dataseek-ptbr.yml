@@ -7,6 +7,8 @@ on:
       - "scripts/testar_importador_dataseek_ptbr.py"
       - "scripts/agrupar_dataseek_pretraining.py"
       - "scripts/testar_agrupar_dataseek_pretraining.py"
+      - "scripts/gerar_fila_revisao_dataseek.py"
+      - "scripts/testar_fila_revisao_dataseek.py"
       - "requirements-dataseek.txt"
       - ".github/workflows/importar-dataseek-ptbr.yml"
   pull_request:
@@ -76,6 +78,16 @@ jobs:
           python scripts/agrupar_dataseek_pretraining.py \
             --input-dir corpus_candidatos/dataseek_ptbr \
             --output-dir corpus_candidatos/dataseek_ptbr/pretraining_text
+
+      - name: Gerar fila de revisão humana em quarentena
+        run: |
+          python -m py_compile scripts/gerar_fila_revisao_dataseek.py
+          python -m unittest scripts.testar_fila_revisao_dataseek -v
+          python scripts/gerar_fila_revisao_dataseek.py \
+            --corpus-dir corpus_candidatos/dataseek_ptbr \
+            --output corpus_candidatos/dataseek_ptbr/fila_revisao.jsonl \
+            --per-source 100 \
+            --excerpt-chars 1600
 
       - name: Mostrar relatórios agregados sem imprimir textos
         run: |
