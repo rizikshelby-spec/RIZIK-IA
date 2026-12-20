@@ -8,6 +8,21 @@ O lote presente em `conversas.jsonl` foi gerado por IA. O manifesto em `fontes.j
 
 Não remova esse bloqueio para fazer o treino passar. Substitua o lote por material humano próprio ou por fontes com autorização verificável, registre a origem e faça revisão factual, linguística e de segurança. Só então a equipe pode atualizar o manifesto.
 
+## Fonte pública em português brasileiro (candidata, não aprovada)
+
+Foi incluído um importador fixado na revisão do OASST1 que foi consultada no catálogo do projeto. Para preparar uma cópia candidata local:
+
+```bash
+python -m pip install -r requirements-corpus.txt
+python scripts/importar_oasst_ptbr.py
+```
+
+O resultado fica isolado em `corpus_conversas/candidatos/oasst1_ptbr/`. Para executar sem usar um computador local, abra **Actions → Importar conversas humanas OASST1 em português → Run workflow**; o resultado será disponibilizado como artefato `bach-oasst1-ptbr-candidate` por 14 dias. O importador reconstrói caminhos das árvores, aceita somente mensagens `pt-BR` com `review_result=true`, `deleted=false`, `synthetic=false` e árvore pronta para exportação, e remove IDs individuais de usuários.
+
+**Esse resultado não está autorizado para treinamento.** O manifesto é criado com `training_permission=false`, `commercial_use_allowed=false` e `legal_reviewed=false`. Revise amostras, licença, atribuição e origem; só depois uma pessoa responsável pode registrar a aprovação. O diretório principal e o corpus bloqueado existente não são substituídos.
+
+Veja a comparação de fontes e os motivos de exclusão em [CATALOGO_FONTES_PUBLICAS.md](./CATALOGO_FONTES_PUBLICAS.md).
+
 ## Formato
 
 Cada linha JSONL precisa de `source_id`, `category` e `families` com `origin`, `authorship`, `task` e `structure`. Os campos de proveniência permitem separar treino, validação e teste sem misturar perguntas ou famílias de conteúdo.
@@ -24,7 +39,7 @@ Para preservar contexto, use conversas com vários turnos:
 {"messages":[{"role":"user","content":"O que é energia solar?"},{"role":"assistant","content":"É energia obtida da luz do Sol."},{"role":"user","content":"E como vira eletricidade?"},{"role":"assistant","content":"Painéis fotovoltaicos convertem parte da luz em corrente elétrica."}],"source_id":"FONTE-001","category":"ciência","families":{"origin":"artigo-1","authorship":"autora-1","task":"explicação em etapas","structure":"diálogo de quatro turnos"}}
 ```
 
-As mensagens devem alternar entre `user` e `assistant`, começar com `user`, terminar com `assistant`, e conter apenas texto. O treinamento aplica a perda a todas as respostas da BACH e usa as falas anteriores como contexto. A separação entre treino, validação e teste continua sendo feita por conversa e por famílias de proveniência.
+As mensagens devem alternar entre `user` e `assistant`, começar com `user`, terminar com `assistant`, e conter apenas texto. O treinamento agora usa janelas consecutivas de contexto e aplica a perda em todas as falas do assistente, não apenas na última resposta da conversa. A separação entre treino, validação e teste continua sendo feita por conversa e por famílias de proveniência.
 
 ## Treinamento
 

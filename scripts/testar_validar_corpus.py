@@ -58,6 +58,18 @@ class Tests(unittest.TestCase):
             p.write_text(json.dumps({"schema_version":1,"sources":[s],"documents":[]}),encoding="utf-8")
             self.assertIn("S1",read_manifest(p)[1])
 
+    def test_apache_20_requires_exact_license_url(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);source=src();source["license"]="Apache-2.0"
+            manifest=root/"fontes.json"
+            from validar_corpus import read_manifest
+            manifest.write_text(json.dumps({"schema_version":1,"sources":[source]}),encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"license_url"):
+                read_manifest(manifest)
+            source["license_url"]="https://www.apache.org/licenses/LICENSE-2.0"
+            manifest.write_text(json.dumps({"schema_version":1,"sources":[source]}),encoding="utf-8")
+            self.assertIn("S1",read_manifest(manifest)[1])
+
     def test_conversation_source_id_and_family_metadata(self):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td);d=root/"conversas.jsonl";m=root/"fontes.json"

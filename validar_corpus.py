@@ -5,11 +5,12 @@ import argparse, hashlib, json, re
 from pathlib import Path
 
 # Conteúdo gerado por qualquer modelo de IA não é fonte elegível para treino.
-ALLOWED_LICENSES={"CC0-1.0","CC-BY-4.0","CC-BY-SA-4.0","Public-Domain-Verified","Original-Author","Custom-Authorized"}
-CC_LICENSE_URLS={
+ALLOWED_LICENSES={"CC0-1.0","CC-BY-4.0","CC-BY-SA-4.0","Apache-2.0","Public-Domain-Verified","Original-Author","Custom-Authorized"}
+LICENSE_URLS={
     "CC0-1.0":"https://creativecommons.org/publicdomain/zero/1.0/",
     "CC-BY-4.0":"https://creativecommons.org/licenses/by/4.0/",
     "CC-BY-SA-4.0":"https://creativecommons.org/licenses/by-sa/4.0/",
+    "Apache-2.0":"https://www.apache.org/licenses/LICENSE-2.0",
 }
 FAMILY_FIELDS=("origin","authorship","task","structure")
 AI_GENERATED_FLAGS=("ai_generated","synthetic","model_generated","generated_by_model")
@@ -77,8 +78,8 @@ def read_manifest(path):
         for flag in ("training_permission","commercial_use_allowed","legal_reviewed"):
             if src.get(flag) is not True:
                 raise ValueError(f"Fonte {sid}: {flag} precisa ser true e estar documentado.")
-        if src["license"] in CC_LICENSE_URLS:
-            if str(src.get("license_url","")).strip().rstrip("/") != CC_LICENSE_URLS[src["license"]].rstrip("/"):
+        if src["license"] in LICENSE_URLS:
+            if str(src.get("license_url","")).strip().rstrip("/") != LICENSE_URLS[src["license"]].rstrip("/"):
                 raise ValueError(f"Fonte {sid}: license_url ausente ou incompatível com {src['license']}.")
         if src["license"]=="Public-Domain-Verified" and len(str(src.get("verification_note","")).strip())<20:
             raise ValueError(f"Fonte {sid}: domínio público exige verification_note detalhada.")

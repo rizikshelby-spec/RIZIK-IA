@@ -169,12 +169,13 @@ def split_conversations(rows,seed=20261213):
     return flatten(train_groups),flatten(val_groups),flatten(test_groups)
 
 def encode_conversation(row,tokenizer,context):
+    """Produz janelas sem sobreposição de alvos; toda fala assistant recebe loss."""
     if context<2:
         raise ValueError("Contexto precisa ter ao menos dois tokens.")
     messages=row.get("messages")
     if not messages:
         messages=[{"role":"user","content":row["user"]},{"role":"assistant","content":row["assistant"]}]
-    ids=[]; trainable=[]; final_answer_start=None
+    ids=[]; trainable=[]
     for item in messages:
         role=item["role"]
         marker="Usuário:\n" if role=="user" else "BACH:\n"
@@ -182,32 +183,36 @@ def encode_conversation(row,tokenizer,context):
         content_ids=tokenizer.encode(item["content"]+"\n")
         ids.extend(marker_ids); trainable.extend([0]*len(marker_ids))
         if role=="assistant":
-            final_answer_start=len(ids)
             ids.extend(content_ids); trainable.extend([1]*len(content_ids))
         else:
             ids.extend(content_ids); trainable.extend([0]*len(content_ids))
-    if final_answer_start is None:
+    if not any(trainable):
         raise ValueError("A conversa não contém resposta assistant.")
-    # Preserva a resposta final e usa as mensagens anteriores como contexto.
-    response_ids=ids[final_answer_start:]
-    response_mask=trainable[final_answer_start:]
-    if len(response_ids)>context-1:
-        response_ids=response_ids[:context-1]
-        response_mask=response_mask[:context-1]
-    prefix_budget=context-len(response_ids)
-    if prefix_budget<1:
-        raise ValueError("Contexto insuficiente para preservar o marcador da resposta.")
-    prefix_ids=ids[:final_answer_start][-prefix_budget:]
-    prefix_mask=trainable[:final_answer_start][-prefix_budget:]
-    if not prefix_ids:
-        raise ValueError("Contexto insuficiente para preservar o marcador da resposta.")
-    ids=prefix_ids+response_ids
-    token_mask=prefix_mask+response_mask
-    x=ids[:-1]; y=ids[1:]; mask=token_mask[1:]
-    if not any(mask):
-        raise ValueError("Resposta ficou fora da janela de contexto.")
-    pad=context-len(x)
-    return (x+[0]*pad,y+[0]*pad,mask+[0]*pad)
+    # Janelas sobrepostas preservam contexto entre blocos longos. O início
+    # dos alvos avança metade do contexto e cada alvo recebe loss exatamente uma vez.
+    windows=[]
+    stride=max(1,context//2)
+    next_target_start=1
+    for start in range(0,len(ids)-1,stride):
+        end=min(len(ids),start+context+1)
+        x=ids[start:end-1]
+        y=ids[start+1:end]
+        mask=[
+            trainable[position] if position>=next_target_start else 0
+            for position in range(start+1,end)
+        ]
+        if not any(mask):
+            if end>=len(ids):
+                break
+            continue
+        pad=context-len(x)
+        windows.append((x+[0]*pad,y+[0]*pad,mask+[0]*pad))
+        next_target_start=end
+        if end>=len(ids):
+            break
+    if not windows:
+        raise ValueError("Nenhuma janela contém tokens assistant treináveis.")
+    return windows
 
 def batch_examples(examples,indices,device):
     xs=torch.tensor([examples[i][0] for i in indices],dtype=torch.long,device=device)
@@ -287,9 +292,9 @@ def main():
     if args.vocab_size is not None and args.vocab_size!=cfg["vocab_size"]:
         raise SystemExit(f"vocab_size incompatível com o modelo base: {cfg['vocab_size']}.")
     context=cfg["context"]
-    train=[encode_conversation(r,tokenizer,context) for r in train_rows]
-    val=[encode_conversation(r,tokenizer,context) for r in val_rows]
-    test=[encode_conversation(r,tokenizer,context) for r in test_rows]
+    train=[window for r in train_rows for window in encode_conversation(r,tokenizer,context)]
+    val=[window for r in val_rows for window in encode_conversation(r,tokenizer,context)]
+    test=[window for r in test_rows for window in encode_conversation(r,tokenizer,context)]
     micro_batches=math.ceil(len(train)/args.batch)
     total_steps=max(1,math.ceil(micro_batches/args.grad_accumulation)*args.epochs)
     warmup_steps=int(total_steps*args.warmup_ratio)
