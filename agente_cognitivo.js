@@ -207,7 +207,8 @@ function plan(question,context={}){
  const followupFact=reference.resolved&&/\b(normal|verdade|verdadeiro|seguro|perigoso|serve|funciona|pode|custa|preco|vale|quanto|qual|quais|onde|quando|porque|por que|resultado|causa|efeito)\b/.test(qn);
  const facets=splitQuestion(raw);
  const immediateNeed=immediateCurrent||recentCurrent||volatileCurrent;
- const shouldResearch=explicit||current||primarySources||specificData||entityLookup||comparisonLookup||locationLookup||followupFact;
+ const conversationalIntent=["social","feedback","implicit_help","explicit_action","soft_request"].includes(intentInfo.intent);
+ const shouldResearch=explicit||(!conversationalIntent&&(current||primarySources||specificData||entityLookup||comparisonLookup||locationLookup||followupFact));
  const researchReason=explicit?"pedido_explicito":current?"informacao_temporal":primarySources?"fonte_primaria":specificData?"dado_especifico":entityLookup?"consulta_entidade":comparisonLookup?"comparacao_especifica":locationLookup?"consulta_local":followupFact?"continuação_factual":null;
  const freshnessWindowDays=!current?0:(immediateCurrent?1:(recentCurrent?7:(volatileCurrent?30:((legal||technical)?180:365))));
  const complex=facets.length>1||parsed.fields.length>1||terms(query).length>=18||compare;
