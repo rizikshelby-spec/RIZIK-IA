@@ -336,8 +336,8 @@ function comporRespostaMidia(raw, result) {
 
   const firstLine = sourceText.split(/\r?\n/).map(line => line.trim()).find(Boolean) || "";
   const title = firstLine
-    .replace(/^\*\*|\*\*$/g, "")
     .replace(/^(?:📚|📺|🎵|🎮|🍥|🎬)\s*/u, "")
+    .replace(/^\*\*|\*\*$/g, "")
     .trim();
   if (!title || title.length > 100) return "";
 
