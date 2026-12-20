@@ -47,14 +47,14 @@ class PercepcaoTests(unittest.TestCase):
         self.assertFalse(avaliar_visao([vision_row(factuality=0,coverage=1,hallucination=2)])["passed"])
 
     def test_detection_perfect_boxes_have_map50_one(self):
-        row={"id":"d1","image_sha256":HASH,"source_license":"CC0",
+        row={"id":"d1","image_sha256":HASH,"source_license":"CC0","source_origin":"caixas sintéticas criadas no teste, autorizadas apenas para avaliação do código",
             "ground_truth":[{"label":"cat","box":{"xmin":0,"ymin":0,"xmax":10,"ymax":10}}],
             "predictions":[{"label":"cat","score":0.99,"box":{"xmin":0,"ymin":0,"xmax":10,"ymax":10}}]}
         result=avaliar_deteccao([row])
         self.assertEqual(result["map50"],1.0)
         self.assertTrue(result["passed"])
     def test_detection_false_positive_reduces_map(self):
-        row={"id":"d1","image_sha256":HASH,"source_license":"CC0",
+        row={"id":"d1","image_sha256":HASH,"source_license":"CC0","source_origin":"caixas sintéticas criadas no teste, autorizadas apenas para avaliação do código",
             "ground_truth":[{"label":"cat","box":{"xmin":0,"ymin":0,"xmax":10,"ymax":10}}],
             "predictions":[
                 {"label":"cat","score":0.99,"box":{"xmin":20,"ymin":20,"xmax":30,"ymax":30}},
@@ -62,7 +62,7 @@ class PercepcaoTests(unittest.TestCase):
         result=avaliar_deteccao([row])
         self.assertLess(result["map50"],1.0)
     def test_detection_rejects_missing_annotations(self):
-        row={"id":"d1","image_sha256":HASH,"source_license":"CC0","ground_truth":[],"predictions":[]}
+        row={"id":"d1","image_sha256":HASH,"source_license":"CC0","source_origin":"caixas sintéticas criadas no teste, autorizadas apenas para avaliação do código","ground_truth":[],"predictions":[]}
         with self.assertRaises(ValueError):avaliar_deteccao([row])
 
 if __name__=="__main__":unittest.main()
