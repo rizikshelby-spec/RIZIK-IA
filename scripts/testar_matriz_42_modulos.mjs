@@ -155,9 +155,10 @@ async function main(){
    assert.match(Arquivos.obterTextoCompleto(name),/recuperação documental local/);
    assert.match(Arquivos.comando("/buscar recuperação documental"),/matrix-bach-42-doc/);
   }],
-  ["jogos-mentais","Desafio mental via conversa",()=>{
-   const result=Mente.responder("me faça uma charada",{});
-   assert.ok(result?.texto&&/charada|o que é|o que e/i.test(result.texto));
+  ["jogos-mentais","Charada interativa por conversa",()=>{
+   const result=Conversa.responder("Me manda uma charada.",{session:{emotion:"neutro"}});
+   assert.match(String(result),/o que é|o que e|charada/i);
+   assert.match(String(Conversa.responder("resposta",{session:{emotion:"neutro"}})),/A resposta é|A resposta e/i);
   }],
   ["debate","Análise comparativa",()=>{
    const result=FusaoEstilo.analisarComparacaoOuProsContras("Compare estudar programação pelo celular e pelo computador.");
