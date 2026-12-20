@@ -120,7 +120,25 @@ const functionalTests={
  "saberes-pro":["scripts/testar_sabedoria_universal.mjs"],
  "rede-neural":["scripts/testar_rede_neural.mjs"],
  "nlu-nuvem":["scripts/testar_nlu_aprendizado_controlado.mjs"],
- "raciocinio-ia":["scripts/testar_raciocinio_deterministico.mjs","scripts/testar_agente_cognitivo.mjs"]
+ "raciocinio-ia":["scripts/testar_raciocinio_deterministico.mjs","scripts/testar_agente_cognitivo.mjs"],
+ personalidade:["scripts/testar_modulos_complementares.mjs"],
+ saude:["scripts/testar_modulos_complementares.mjs"],
+ "saude-bemestar":["scripts/testar_modulos_complementares.mjs"],
+ estudos:["scripts/testar_modulos_complementares.mjs"],
+ "dev-ferramentas":["scripts/testar_modulos_complementares.mjs"],
+ "programacao-termux":["scripts/testar_modulos_complementares.mjs"],
+ "executor-sandbox":["scripts/testar_modulos_complementares.mjs"],
+ "voz-tts":["scripts/testar_modulos_complementares.mjs"],
+ "erros-adm":["scripts/testar_modulos_complementares.mjs"],
+ evolucao:["scripts/testar_modulos_complementares.mjs"],
+ seguranca:["scripts/testar_modulos_complementares.mjs"],
+ "conversor-texto":["scripts/testar_modulos_complementares.mjs"],
+ documentos:["scripts/testar_modulos_complementares.mjs"],
+ comunicacao:["scripts/testar_modulos_complementares.mjs"],
+ "fusao-estilo":["scripts/testar_modulos_complementares.mjs"],
+ praticas:["scripts/testar_modulos_complementares.mjs"],
+ redes:["scripts/testar_modulos_complementares.mjs"],
+ "saberes-pro":["scripts/testar_modulos_complementares.mjs"]
 };
 const testsReport=Object.entries(functionalTests).map(([id,files])=>{
  const missing=files.filter(file=>!fs.existsSync(path.join(ROOT,file)));
