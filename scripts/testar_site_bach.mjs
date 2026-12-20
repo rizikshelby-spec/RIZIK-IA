@@ -142,10 +142,14 @@ try{
  const factualResponseMs=Date.now()-factualStart;
  if(!/Bentinho|Capitu|Dom Casmurro/i.test(factualAnswer))
   failures.push("A BACH não formou uma resposta própria para a consulta local: "+factualAnswer);
+ if(!/Após a morte do amigo/.test(factualAnswer)||!/A história mantém a dúvida sobre Capitu/.test(factualAnswer))
+  failures.push("A BACH não reorganizou os fatos literários em palavras próprias: "+factualAnswer);
+ if(/A morte do amigo aumenta ainda mais|O narrador constrói uma narrativa ambígua/.test(factualAnswer))
+  failures.push("A BACH reproduziu frases da fonte como se fossem resposta própria: "+factualAnswer);
  if(/Não encontrei evidência suficiente|não vou inventar uma resposta/i.test(factualAnswer))
   failures.push("A recuperação local correta foi desviada para abstenção: "+factualAnswer);
- if(factualResponseMs>30000)
-  failures.push("A resposta local excedeu 30 s no navegador de CI: "+factualResponseMs+" ms");
+ if(factualResponseMs>10000)
+  failures.push("A resposta local excedeu 10 s no navegador de CI: "+factualResponseMs+" ms");
 
  // Execução JavaScript real ocorre no iframe isolado do navegador, nunca no Node do CI.
  const sandboxResult=await page.evaluate(async()=>{
