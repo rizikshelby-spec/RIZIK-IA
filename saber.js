@@ -1699,6 +1699,16 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   }));
   fontes.push(...webFontes);
 
+  // O fallback internacional é iniciado junto da leitura das páginas; não
+  // aguarda a rodada web terminar para só então começar outra requisição.
+  const precisaFallbackIngles=fontes.every(f=>f.frases.length<2)&&!ehNaoEnciclopedico;
+  const englishFallbackStartedAt=precisaFallbackIngles?Date.now():0;
+  const englishFallbackPromise=precisaFallbackIngles
+    ?Promise.resolve().then(()=>wikiENFallback(assunto)).catch(error=>{
+      console.warn("wiki_en_fallback",error);
+      return null;
+    })
+    :null;
   // Pesquisa atual, complexa ou sensível exige mais páginas independentes; nunca
   // aumenta o limite sem que o plano cognitivo justifique a checagem adicional.
   const maxPaginas=limitePaginasPesquisa(planoPesquisa);
@@ -1733,26 +1743,26 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
   }
 
   progresso("🧠 Cruzando informações de " + fontes.length + " fonte(s) e preparando uma resposta clara...");
-  if (fontes.every(f => f.frases.length < 2) && !ehNaoEnciclopedico) {
-    progresso("🌍 Consultando base internacional e traduzindo...");
-    const enArt = await wikiENFallback(assunto);
-    if (enArt && enArt.frases.length) {
+  if(englishFallbackPromise){
+    const enArt=await englishFallbackPromise;
+    if(enArt&&enArt.frases.length){
       fontes.push({
-        nome: "Wikipédia EN: " + enArt.titulo,
-        tituloLink: enArt.titulo + " (traduzido)",
-        dominio: "en.wikipedia.org",
-        url: enArt.url,
-        frases: enArt.frases,
-        wiki: true,
-        readStatus: "read",
-        evidenceContributed: true,
-        method: "mediawiki_api_translated",
-        readMeta: { characters: enArt.frases.join(" ").length, wordCount: enArt.frases.join(" ").split(/\s+/).length },
-        primario: true,
-        tituloStems: new Set(kr(assunto))
+        nome:"Wikipédia EN: "+enArt.titulo,
+        tituloLink:enArt.titulo+" (traduzido)",
+        dominio:"en.wikipedia.org",
+        url:enArt.url,
+        frases:enArt.frases,
+        wiki:true,
+        readStatus:"read",
+        evidenceContributed:true,
+        method:"mediawiki_api_translated",
+        readMeta:{characters:enArt.frases.join(" ").length,wordCount:enArt.frases.join(" ").split(/\s+/).length},
+        primario:true,
+        tituloStems:new Set(kr(assunto))
       });
     }
   }
+  const englishFallbackMs=englishFallbackStartedAt?Date.now()-englishFallbackStartedAt:0;
 
   progresso("🧩 Montando resposta completa e links de referência...");
   const nFrases = completo ? 14 : 10;
@@ -1835,6 +1845,7 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
     performance:{
       searchMs:searchElapsedMs,
       readMs:readElapsedMs,
+      englishFallbackMs,
       totalMs:Date.now()-pesquisaStartedAt,
       queryCount:consultasWeb.length,
       searchResultCount,
