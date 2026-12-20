@@ -158,10 +158,12 @@ try{
  const factualResponseMs=Date.now()-factualStart;
  if(!/Bentinho|Capitu|Dom Casmurro/i.test(factualAnswer))
   failures.push("A BACH não formou uma resposta própria para a consulta local: "+factualAnswer);
- if(!/associa Capitu|coloca em debate|continua convencido/i.test(factualAnswer))
+ if(!/descrição feita por José|observada e examinada|informou ao narrador/i.test(factualAnswer))
   failures.push("A BACH não formou uma síntese contextualizada com palavras próprias: "+factualAnswer);
- if(/Capitu, conhecida por seus|Essa obra é um marco do realismo|Por fim, Capitu e Bentinho se separam/i.test(factualAnswer))
-  failures.push("A BACH reproduziu trechos da fonte sem reformulação contextual: "+factualAnswer);
+ if(/\[E\d+\]/.test(factualAnswer))
+  failures.push("Uma pergunta local foi encaminhada indevidamente à pesquisa web: "+factualAnswer);
+ if(/Tinha-me lembrado a definição|deixou-se fitar e examinar|--Medroso!/.test(factualAnswer))
+  failures.push("A BACH reproduziu passagens literais como se fossem autoria própria: "+factualAnswer);
  if(/Não encontrei evidência suficiente|não vou inventar uma resposta/i.test(factualAnswer))
   failures.push("A recuperação local correta foi desviada para abstenção: "+factualAnswer);
  if(factualResponseMs>10000)
