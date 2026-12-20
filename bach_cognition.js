@@ -186,8 +186,9 @@ function validateEvidenceCitations(answer,evidence) {
  */
 function shouldLoadMemory(question,availableEvidence=0){
  if(!availableEvidence)return true;
- const query=String(question||"").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase();
- return /\b(memoria|lembr|record|recorda|esquec|onde paramos|continuar|retomar|proximo passo|decidimos|combinamos|nosso|nossa|meu|minha|sobre mim|quem sou|projeto|bach)\b/.test(query);
+ const query=String(question||"").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().trim();
+ const shortFollowup=query.split(/\s+/).length<=6&&/^(?:e|mas e|isso|esse|essa|ele|ela|disso|nisso|por que|porque|qual era|qual foi|quanto ficou|como assim)\b/.test(query);
+ return shortFollowup||/\b(memoria|lembr|record|recorda|esquec|onde paramos|continuar|retomar|proximo passo|decidimos|combinamos|nosso|nossa|meu|minha|sobre mim|quem sou|projeto|bach)\b/.test(query);
 }
 
 async function retrieve(question,options={}) {
