@@ -2766,8 +2766,8 @@ async function rotear(texto, profundidadeRoteamento = 0) {
   }
 
   const ehPedidoPesquisaFilme = BuscadorMidiaGithub?.ehPedidoPesquisaFilme?.(texto) === true;
-  const ehPedidoVideoMidia = ehPedidoPesquisaFilme || /\\b(youtube|videos?|dailymotion|vimeo|github)\\b/.test(tn) ||
-    (/\\b(baixa[r]?|abaixa[r]?|download|manda[r]?|envia[r]?)\\b/.test(tn) && /\\b(fotos?|imagens?|m[uú]sicas?|msc|[áa]udios?|filmes?|v[íi]deos?)\\b/i.test(texto));
+  const ehPedidoVideoMidia = ehPedidoPesquisaFilme || /\b(youtube|videos?|dailymotion|vimeo|github)\b/.test(tn) ||
+    (/\b(baixa[r]?|abaixa[r]?|download|manda[r]?|envia[r]?)\b/.test(tn) && /\b(fotos?|imagens?|m[uú]sicas?|msc|[áa]udios?|filmes?|v[íi]deos?)\b/i.test(texto));
   if (ehPedidoVideoMidia && BuscadorMidiaGithub?.handle) {
     passo(ehPedidoPesquisaFilme ? "🎬 Consultando a ficha do filme e procurando o pôster..." : "👯 Ativando os recursos de pesquisa de mídia...");
     const resMidia = await BuscadorMidiaGithub.handle(texto, {
