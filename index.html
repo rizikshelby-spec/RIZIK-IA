@@ -1932,7 +1932,7 @@ async function pesquisaProfunda(q, fundo = true, salvarArquivo = false, optsExtr
     if(r.evidence?.passages?.length){
       try{
         respostaCognitivaPesquisa=await BACHCognition.respond(q,{
-          llm:LLM,history,getMemoryContext:()=>BACHMemory.buildContext(q,RizikBrain,{history}),
+          llm:LLM,history,cognitivePlan:planoCognitivo,getMemoryContext:()=>BACHMemory.buildContext(q,RizikBrain,{history}),
           evidence:r.evidence,researchMode:true,requireKnowledgeIndex:false,maxNewTokens:384
         });
       }catch(erroPesquisa){console.warn("Refino cognitivo da pesquisa não aprovado/disponível; mantendo síntese auditada:",erroPesquisa);}
@@ -2439,6 +2439,10 @@ async function rotear(texto, profundidadeRoteamento = 0) {
     return;
   }
 
+  // Um único plano operacional orienta as rotas abaixo antes de qualquer geração.
+  // O plano não cria outro modelo: escolhe entre os módulos próprios já existentes.
+  const planoCognitivoInicial = AgenteCognitivo.plan(texto, { history: history.slice(0, -1) });
+
   if (ehComandoCurto && /^\/adulto(?:\s+|$)/i.test(texto.trim())) {
     const acao = texto.trim().replace(/^\/adulto\s*/i, "").trim().toLowerCase();
     if (/^(?:desativar|off|não|nao|sair)$/.test(acao)) {
@@ -2717,15 +2721,15 @@ async function rotear(texto, profundidadeRoteamento = 0) {
     session: tomInfo.session || RizikBrain.getSessionState?.()
   };
   const pedirPesquisaOnline = /\b(pesquise|pesquisar|pesquisa|busque|buscar|procure|procurar|not[ií]cias?|cot[aç][aã]o|pre[cç]o atual|mais recente|atualizado|hoje|agora)\b/i.test(texto);
-  const dept = ehPedidoLink || modoAtual === "pesquisa" || pedirPesquisaOnline ? null : SkillRouter.handle(texto, contextoSkills);
+  const dept = ehPedidoLink || modoAtual === "pesquisa" || pedirPesquisaOnline || planoCognitivoInicial.shouldResearch ? null : SkillRouter.handle(texto, contextoSkills);
   const temUrlNaMensagem = Saber.urlsEm(texto).length > 0;
   const podeResponderComModelo = !texto.trim().startsWith("/") && modoAtual !== "pesquisa" &&
-    !ehPedidoLink && !temUrlNaMensagem && !pedirPesquisaOnline;
+    !ehPedidoLink && !temUrlNaMensagem && !pedirPesquisaOnline && !planoCognitivoInicial.shouldResearch;
   if (podeResponderComModelo) {
     proprioTentado = true;
     try {
       const respostaCognitiva = await BACHCognition.respond(texto, {
-        llm: LLM, history, getMemoryContext: () => BACHMemory.buildContext(texto, RizikBrain, {history}),
+        llm: LLM, history, cognitivePlan: planoCognitivoInicial, getMemoryContext: () => BACHMemory.buildContext(texto, RizikBrain, {history}),
         mediaContext: [ultimaMidiaInfo?.resumo || "", ultimoArquivo?.texto || ""].filter(Boolean).join("\n\n"),
         toolContext: dept ? { origin: dept.origem || "ferramenta local", result: dept.texto || "" } : null,
         maxNewTokens: 128, requireKnowledgeIndex: false
@@ -2836,7 +2840,7 @@ async function rotear(texto, profundidadeRoteamento = 0) {
   if (perguntaMidiaLocal && (ultimaMidiaInfo || ultimoArquivo)) {
     const mediaContext = [ultimaMidiaInfo?.resumo || "", ultimoArquivo?.texto || ""].filter(Boolean).join("\n\n");
     const respostaVisual = await BACHCognition.respond(texto, {
-      llm: LLM, history, getMemoryContext: () => BACHMemory.buildContext(texto, RizikBrain, {history}),
+      llm: LLM, history, cognitivePlan: planoCognitivoInicial, getMemoryContext: () => BACHMemory.buildContext(texto, RizikBrain, {history}),
       mediaContext, maxNewTokens: 96, requireKnowledgeIndex: false
     });
     if (respostaVisual?.text) { falar(respostaVisual.text, "bot", respostaVisual.origin || "🧠 BACHGPT • evidência visual"); return; }
@@ -2874,7 +2878,7 @@ async function rotear(texto, profundidadeRoteamento = 0) {
     if (!ultimaImagem && !ultimaMidiaInfo) { falar("👁️ Modo Imagens ativo: toque no + para enviar uma foto ou vídeo!"); return; }
     const mediaContext = [ultimaMidiaInfo?.resumo || "", ultimoArquivo?.texto || ""].filter(Boolean).join("\n\n");
     const respostaVisual = await BACHCognition.respond(texto, {
-      llm: LLM, history, getMemoryContext: () => BACHMemory.buildContext(texto, RizikBrain, {history}),
+      llm: LLM, history, cognitivePlan: planoCognitivoInicial, getMemoryContext: () => BACHMemory.buildContext(texto, RizikBrain, {history}),
       mediaContext, maxNewTokens: 96, requireKnowledgeIndex: false
     });
     if (respostaVisual?.text) { falar(respostaVisual.text, "bot", respostaVisual.origin || "🧠 BACHGPT • evidência visual"); return; }
@@ -2914,7 +2918,7 @@ async function rotear(texto, profundidadeRoteamento = 0) {
     return;
   }
 
-  const planoAutoPesquisa = AgenteCognitivo.plan(texto, { history: history.slice(0, -1) });
+  const planoAutoPesquisa = planoCognitivoInicial;
   // Perguntas factuais e perguntas gerais consultam primeiro a biblioteca local.
   // Pedidos explícitos de pesquisa, atualidade e fontes continuam podendo seguir
   // para a web quando o índice local não tiver evidência suficiente.
@@ -3063,7 +3067,7 @@ async function rotear(texto, profundidadeRoteamento = 0) {
     try {
       proprioTentado = true;
       const respostaPropria = await BACHCognition.respond(texto, {
-        llm: LLM, history, getMemoryContext: () => BACHMemory.buildContext(texto, RizikBrain, {history}),
+        llm: LLM, history, cognitivePlan: planoCognitivoInicial, getMemoryContext: () => BACHMemory.buildContext(texto, RizikBrain, {history}),
         mediaContext: [ultimaMidiaInfo?.resumo || "", ultimoArquivo?.texto || ""].filter(Boolean).join("\n\n"),
         maxNewTokens: 128, requireKnowledgeIndex: false
       });
