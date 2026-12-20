@@ -46,8 +46,8 @@ jobs:
           url="https://rizikshelby-spec.github.io/RIZIK-IA/"
           for tentativa in $(seq 1 90); do
             if curl --fail --silent --show-error --header "Cache-Control: no-cache" "$url?audit-check=$(date +%s%N)" -o /tmp/bach-site.html 2>/dev/null; then
-              if grep -Fq 'name="bach-audit-build" content="2026-12-14-bach-local-only-01"' /tmp/bach-site.html \
-                && grep -Fq 'bach_cognition.js?v=14' /tmp/bach-site.html \
+              if grep -Fq 'name="bach-audit-build" content="2026-12-14-bach-llm-first-02"' /tmp/bach-site.html \
+                && grep -Fq 'bach_cognition.js?v=15' /tmp/bach-site.html \
                 && grep -Fq 'nenhum áudio é enviado a outro serviço' /tmp/bach-site.html \
                 && grep -Fq 'bach_percepcao.js?v=3' /tmp/bach-site.html; then
                 echo "Versão auditada e módulos locais publicados."
