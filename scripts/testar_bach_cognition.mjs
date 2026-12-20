@@ -96,7 +96,7 @@ assert.ok(localFallback?.retrievalOnly,"a recuperação local deve funcionar sem
 assert.match(localFallback.text,/Documento aprovado/);
 assert.match(localFallback.text,/Fonte semântica/);
 assert.doesNotMatch(localFallback.text,/Texto genérico|NOISE/,"resultados de baixa cobertura não podem contaminar o fallback");
-const memoryFallback=await BACHCognition.retrieve("Onde paramos no projeto?",{
+const memoryFallback=await BACHCognition.retrieve("Onde paramos no projeto BACH?",{
  searchKnowledge:async()=>[],
  memory:"Episódios anteriores relevantes (memória local):\n1. [decision · BACH AI] Decidimos preservar a main e validar o RAG antes de integrar."
 });
