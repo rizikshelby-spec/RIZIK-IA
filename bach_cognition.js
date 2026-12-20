@@ -42,7 +42,15 @@ function buildPrompt(question, hits, history=[], memory="", mediaContext="", evi
   "["+(i+1)+"] "+h.text+"\nFonte: "+(h.source.title||"Sem título")+
   "; autor: "+(h.source.author||"não informado")+
   "; licença: "+(h.source.license||"não informada")+
-  "; arquivo: "+(h.source.path||"não informado")+"; URL: "+(h.source.url||"não informada")+"; licença: "+(h.source.licenseUrl||"URL de licença não registrada")
+  "; arquivo: "+(h.source.path||"não informado")+
+  "; seção: "+(h.source.section||"não informada")+
+  "; projeto: "+(h.source.project||"não informado")+
+  "; status: "+(h.source.status||"não informado")+
+  "; tags: "+(Array.isArray(h.source.tags)&&h.source.tags.length?h.source.tags.join(", "):"não informadas")+
+  "; publicado: "+(h.source.publishedAt||"não informado")+
+  "; atualizado: "+(h.source.updatedAt||"não informado")+
+  "; acessado: "+(h.source.accessDate||"não informado")+
+  "; URL: "+(h.source.url||"não informada")+"; licença: "+(h.source.licenseUrl||"URL de licença não registrada")
  ).join("\n\n"):"Nenhum trecho da biblioteca local foi recuperado.";
  const evidencePassages=Array.isArray(evidence?.passages)?evidence.passages:[];
  const webEvidence=evidencePassages.length?evidencePassages.map(p=>
@@ -107,7 +115,8 @@ function sourceFooter(hits){
  if(!hits.length)return "";
  const unique=[];
  for(const h of hits){const s=h.source||{},key=[s.id,s.path,s.chunk].join("|");if(unique.some(x=>x.key===key))continue;
-  unique.push({key,label:(s.title||"Fonte sem título")+" — "+(s.author||"autor não informado")+" ("+(s.path||"arquivo não informado")+")"+(s.url?" — "+s.url:"")+(s.licenseUrl?" — licença: "+s.licenseUrl:"")});
+  const metadata=[s.section?"seção: "+s.section:"",s.project?"projeto: "+s.project:"",s.publishedAt?"publicado: "+s.publishedAt:"",s.updatedAt?"atualizado: "+s.updatedAt:"",s.tags?.length?"tags: "+s.tags.join(", "):""].filter(Boolean).join("; ");
+  unique.push({key,label:(s.title||"Fonte sem título")+" — "+(s.author||"autor não informado")+" ("+(s.path||"arquivo não informado")+")"+(metadata?" — "+metadata:"")+(s.url?" — "+s.url:"")+(s.licenseUrl?" — licença: "+s.licenseUrl:"")});
  }
  return "\n\n**Fontes consultadas na biblioteca local:**\n"+unique.map((x,i)=>"["+(i+1)+"] "+x.label).join("\n");
 }
@@ -143,7 +152,7 @@ async function respond(question, options={}) {
  if(!manifest || !llm.hasModel())return null;
 
  let hits=[];
- try{hits=await BACHKnowledge.search(question,{indexUrl:options.indexUrl||"./rag/index.json.gz?v=2",limit:5});}
+ try{hits=await BACHKnowledge.search(question,{indexUrl:options.indexUrl||"./rag/index.json.gz?v=3",limit:5});}
  catch(error){
   if(options.requireKnowledgeIndex) return {text:"A biblioteca local ainda não está disponível: "+(error?.message||"índice ausente")+".",origin:"🧠 BACH • biblioteca"};
  }
