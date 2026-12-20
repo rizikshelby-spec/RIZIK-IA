@@ -7,15 +7,15 @@
 
 - O inventário Git do snapshot contém 192 arquivos.
 - O catálogo de `registry.js` contém 42 departamentos únicos.
-- O roteador possui 18 handlers diretos. Os outros departamentos representam capacidades compostas, rotas do orquestrador ou módulos auxiliares; não são modelos conversacionais independentes.
+- O roteador possui 19 handlers diretos. Os demais departamentos representam capacidades compostas, rotas do orquestrador ou módulos auxiliares; não são 42 modelos conversacionais independentes.
 - `scripts/validar_bach.mjs` verifica sintaxe dos arquivos JavaScript, JSON, scripts inline e imports locais.
 - O novo `scripts/auditar_modulos.mjs` mapeia os 42 departamentos, confere os pontos de entrada e percorre os imports alcançáveis a partir de `index.html`. A auditoria foi integrada ao workflow geral.
-- O mapa de testes agora contém entradas únicas para os 42 departamentos, sem IDs duplicados ou ausentes. Há testes especializados para os motores centrais e um smoke test complementar que toca 30 verificações de capacidades auxiliares. Esse mapa indica associação a um teste; não certifica que cada função, fornecedor externo ou combinação de módulos foi exaustivamente validada.
-- Na última auditoria geral concluída antes da expansão final da matriz, foram alcançados 66 arquivos a partir do ponto de entrada, 44 arquivos de entrada mapeados e 18 handlers diretos. O relatório da execução atual será a fonte de verdade para os números posteriores.
+- A matriz `scripts/testar_matriz_42_modulos.mjs` declara exatamente um caso por ID do catálogo. O auditor compara os 42 IDs com `registry.js`, rejeitando ausências e duplicações. Na execução mais recente concluída, 42/42 departamentos tinham caso individual, 37 tinham testes comportamentais associados e 5 permaneciam com cobertura parcial. O resultado não afirma que todos os fluxos, fornecedores externos ou combinações de módulos foram exaustivamente validados.
+- Na última auditoria geral concluída, foram alcançados 67 arquivos a partir de `index.html`, com 45 arquivos de entrada mapeados e 19 handlers diretos.
 
 ## Achados
 
-1. **RAG semântico:** na versão-base, a função de busca descartava qualquer trecho sem termo literal coincidente antes de considerar a similaridade neural. A branch permite recuperação semântica somente com cobertura mínima do vocabulário da consulta e limiar neural explícito. A saída distingue `semantic`, `hybrid` e `lexical`, e os testes incluem documentos semanticamente próximos e distratores genéricos.
+1. **RAG semântico:** na versão-base, a função de busca descartava qualquer trecho sem termo literal coincidente antes de considerar a similaridade neural. A branch permite recuperação semântica somente com cobertura mínima de 0,80 do vocabulário da consulta e similaridade neural de pelo menos 0,80. Configurações do índice podem elevar esses pisos, mas não reduzi-los. A saída expõe contagem de termos conhecidos e cobertura calculada; os testes incluem sinônimos sem sobreposição lexical, OOV, consulta longa com apenas 2/4 termos conhecidos, configuração antiga permissiva e documentos genéricos/quase alinhados.
 2. **Separação cognitiva:** a geração continua em `BACHCognition.respond()`, condicionada ao modelo conversacional aprovado. A nova `BACHCognition.retrieve()` consulta RAG e memória sem chamar o gerador e apresenta evidências originais em vez de fingir uma síntese neural.
 3. **Fallback:** quando nenhum módulo produz resposta, a interface agora tenta recuperação local com critérios explícitos e memória relevante; só então se abstém. Nenhum modelo externo é acionado.
 4. **Memória:** os testes cobrem deduplicação, enriquecimento com resultado, filtragem de dados sensíveis, recuperação seletiva e continuidade após reconstruir o acesso ao armazenamento.
@@ -24,7 +24,7 @@
 ## Limites que permanecem
 
 A auditoria estrutural confirma que cada departamento catalogado possui pelo menos um ponto de entrada alcançável. O smoke test complementar verifica rotas locais de personalidade, saúde/bem-estar, estudos, ferramentas Dev, Termux/criação de apps, sandbox (detecção de intenção, sem execução), voz (configuração), central de erros ADM, evolução ADM, segurança, editor ADM sem credencial, conversão de texto, arquivos, autocorreção, revisão de português, fusão de estilo, práticas, histórico, sabedoria avançada, automação (roteiro local), utilidades, Gerenciador de Diálogo, Auto-Reparo, Conversa (charada/debate) e guardas de entrada do Buscador de Mídia. O teste de mídia não simula coleta de sites nem comprova disponibilidade de YouTube/GitHub/serviços externos; saúde é cálculo educativo; o smoke test não é revisão humana de qualidade.
-Ainda faltam provas específicas para execução real de cada fluxo de entretenimento/música, integrações remotas e todas as combinações entre departamentos. Portanto, “mapeado” não equivale a “aprovado integralmente”. O relatório distingue cobertura associada de aprovação funcional.
+A última matriz assinala cobertura parcial para `evolucao`, `entretenimento`, `musica`, `buscador-midia-github` e `auto-reparo`. Ainda faltam provas de execução real de cada fluxo de entretenimento/música, integrações remotas e todas as combinações entre departamentos. Portanto, “mapeado” não equivale a “aprovado integralmente”.
 
 O arquivo `auto_reparador.js` aparece no inventário, mas a busca de referências no snapshot não encontrou um consumidor ativo. Foi preservado; não foi excluído sem uma análise de dependência e impacto adicional.
 
