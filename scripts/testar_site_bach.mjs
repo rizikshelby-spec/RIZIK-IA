@@ -121,7 +121,7 @@ try{
  // Execução JavaScript real ocorre no iframe isolado do navegador, nunca no Node do CI.
  const sandboxResult=await page.evaluate(async()=>{
   const {ExecutorSandbox}=await import(new URL("./executor_sandbox.js?v=79",location.href).href);
-  return await ExecutorSandbox.executarJS("console.log('bach-sandbox-test'); 2+2");
+  return await ExecutorSandbox.executarJS("console.log('bach-sandbox-test'); return 2+2;");
  });
  if(!sandboxResult?.ok||!sandboxResult.logs?.some(line=>String(line).includes("bach-sandbox-test"))||sandboxResult.retorno!=="4")
   failures.push("Sandbox não executou/isolou corretamente o JavaScript de teste: "+JSON.stringify(sandboxResult));
