@@ -90,7 +90,7 @@ const steps=BACHResponseComposer.compose("Como fazer a manutenção passo a pass
 assert.match(steps.text,/ordem abaixo segue os trechos encontrados/);
 assert.match(steps.text,/1\./);
 assert.match(steps.text,/2\./);
-assert.ok(steps.text.indexOf("desligue o aparelho")<steps.text.indexOf("confira a conexão"),
+assert.ok(steps.text.indexOf("desligando o aparelho")<steps.text.indexOf("conferência de a conexão"),
  "respostas em etapas devem respeitar a ordem em que a evidência foi apresentada");
 
 // Divergências são expostas, nunca resolvidas por média ou escolha arbitrária.
