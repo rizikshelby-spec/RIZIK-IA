@@ -19,6 +19,7 @@ on:
       - "motor_generativo.py"
       - "validar_corpus.py"
       - "scripts/testar_treino_conversas.py"
+      - "requirements-motor.txt"
       - ".github/workflows/testar-treino-conversas.yml"
 
 permissions:
