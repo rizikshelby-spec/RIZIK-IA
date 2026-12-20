@@ -29,6 +29,7 @@ jobs:
       - name: Validar JavaScript, JSON e imports locais
         run: |
           node scripts/validar_bach.mjs
+          node scripts/auditar_modulos.mjs
           node --input-type=module --check < planning.js
           node scripts/testar_aprendizado.mjs
           node scripts/testar_aprendizado_controlado.mjs
