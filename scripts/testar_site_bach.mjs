@@ -429,6 +429,45 @@ try{
  for(const [kind,ok] of checks)if(!ok)failures.push("Catálogo "+kind+" não retornou ficha, dados e capa/fonte esperados: "+JSON.stringify(catalogMatrix[kind]));
  if(checks.every(([,ok])=>ok))console.log("Matriz de cinco catálogos aprovada:",checks.map(([kind])=>kind).join(", "));
 
+
+ // Conversas completas no chat para cada categoria, não apenas chamadas diretas ao catálogo.
+ const chatMediaCases=[
+  {kind:"mangá",prompt:"Mangá One Piece é bom?",title:/One Piece/i,cover:"one-piece.jpg"},
+  {kind:"série",prompt:"Série Dark é boa?",title:/Dark/i,cover:"dark.jpg"},
+  {kind:"livro",prompt:"Livro O Hobbit é bom?",title:/The Hobbit|O Hobbit/i,cover:"12345-L.jpg"},
+  {kind:"música",prompt:"Música Bohemian Rhapsody é boa?",title:/Bohemian Rhapsody/i,cover:"600x600bb.jpg"},
+  {kind:"jogo",prompt:"Jogo Minecraft vale a pena?",title:/Minecraft/i,cover:"minecraft.jpg"}
+ ];
+ await page.route(/^https:\/\/covers\.openlibrary\.org\//,route=>route.fulfill({
+  status:200,contentType:"image/png",
+  body:Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXioAAAAASUVORK5CYII=","base64")
+ }));
+ await page.route(/^https:\/\/covers\.example\.com\//,route=>route.fulfill({
+  status:200,contentType:"image/png",
+  body:Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXioAAAAASUVORK5CYII=","base64")
+ }));
+ const chatMediaResults=[];
+ for(const testCase of chatMediaCases){
+  const previous=await page.locator("#chat .msg.bot:not(.pensando)").count();
+  await page.locator("#entrada").fill(testCase.prompt);await page.locator("#enviar").click();
+  await page.locator("#chat .msg.user").filter({hasText:testCase.prompt}).waitFor({state:"visible",timeout:15000});
+  await page.waitForFunction(count=>document.querySelectorAll("#chat .msg.bot:not(.pensando)").length>count,
+   previous,{timeout:60000});
+  const reply=page.locator("#chat .msg.bot:not(.pensando)").last();
+  const text=await stableText(reply,30000);
+  await reply.locator("img.bach-inline-cover").waitFor({state:"visible",timeout:15000}).catch(()=>{});
+  const image=await reply.locator("img.bach-inline-cover").evaluate(img=>({
+   src:img.getAttribute("src"),loaded:img.complete&&img.naturalWidth>0
+  })).catch(()=>null);
+  const sourceCount=await reply.locator(".bach-sources .bach-source-card").count();
+  const ok=testCase.title.test(text)&&!!image?.src?.includes(testCase.cover)&&image.loaded&&sourceCount>0;
+  chatMediaResults.push({kind:testCase.kind,prompt:testCase.prompt,titlePresent:testCase.title.test(text),
+   coverLoaded:!!image?.loaded,cover:image?.src||"",sourceCount,ok,answer:text.slice(0,320)});
+  if(!ok)failures.push("A conversa da BACH sobre "+testCase.kind+" não preservou título, capa e fonte: "+JSON.stringify(chatMediaResults.at(-1)));
+ }
+ if(chatMediaResults.every(item=>item.ok))
+  console.log("Cinco conversas completas da BACH aprovadas:",chatMediaResults.map(item=>item.kind).join(", "));
+
 // Execução JavaScript real ocorre no iframe isolado do navegador, nunca no Node do CI.
  const sandboxResult=await page.evaluate(async()=>{
   const {ExecutorSandbox}=await import(new URL("./executor_sandbox.js?v=79",location.href).href);
