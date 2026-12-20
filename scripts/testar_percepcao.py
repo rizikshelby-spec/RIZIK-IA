@@ -4,13 +4,13 @@ from avaliacao.visao.avaliar_visao import avaliar as avaliar_visao
 from avaliacao.visao.avaliar_deteccao import avaliar as avaliar_deteccao
 
 HASH="a"*64
-REV="5332fcc35e32a33b86612b9a57a89be7906102b1"
+REV="b"*40
 def audio_row(ident="a1",reference="Olá, tudo bem?",hypothesis="Olá tudo bem",condition="limpo"):
     return {"id":ident,"reference":reference,"hypothesis":hypothesis,"audio_sha256":HASH,
-        "model_id":"Xenova/whisper-tiny","model_revision":REV,"source_license":"consentimento do participante",
+        "model_id":"BACH-ASR-PTBR","model_revision":REV,"source_origin":"gravação própria autorizada",
         "reference_reviewers":["revisor-01","revisor-02"],"condition":condition}
 def vision_row(ident="v1",factuality=2,coverage=2,hallucination=0):
-    return {"id":ident,"image_sha256":HASH,"source_license":"CC0",
+    return {"id":ident,"image_sha256":HASH,"source_origin":"imagem criada pela equipe BACH",
         "caption":"um cão no parque","human_reviews":[
             {"reviewer":"revisor-01","reviewed_at_utc":"2026-12-13T00:00:00Z","factuality":factuality,"coverage":coverage,"hallucination":hallucination},
             {"reviewer":"revisor-02","reviewed_at_utc":"2026-12-13T00:01:00Z","factuality":factuality,"coverage":coverage,"hallucination":hallucination}
