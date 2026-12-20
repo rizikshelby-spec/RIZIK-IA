@@ -78,7 +78,10 @@ assert.equal(Saber.isCode("Este é um texto comum sobre pesquisa e conhecimento.
 assert.equal(Saber.limitePaginasPesquisa({}),2);
 assert.equal(Saber.limitePaginasPesquisa({complex:true}),3);
 assert.equal(Saber.limitePaginasPesquisa({mustReadPages:false,minimumIndependentDomains:3}),7);
-assert.equal(Saber.limitePaginasPesquisa({mustReadPages:true,minimumIndependentDomains:2}),6);
+assert.equal(Saber.limitePaginasPesquisa({mustReadPages:true,minimumIndependentDomains:2}),2,
+  "pesquisa comum continua lendo páginas, mas limita a leitura a duas fontes");
+assert.equal(Saber.limitePaginasPesquisa({mustReadPages:true,minimumIndependentDomains:2,complex:true}),3,
+  "pergunta complexa com dois domínios lê três páginas");
 assert.equal(Saber.limitePaginasPesquisa({mustReadPages:true,minimumIndependentDomains:3}),7);
 assert.equal(Saber.limitePaginasPesquisa({}, {aprofundar:true}),6);
 assert.equal(Saber.limitePaginasPesquisa({}, {querLinks:true}),6);
