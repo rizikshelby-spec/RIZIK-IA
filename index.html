@@ -3047,7 +3047,7 @@ async function rotear(texto, profundidadeRoteamento = 0) {
     return;
   }
 
-  const mt = Mente.responder(texto, { alvo, history });
+  const mt = Mente.responder(texto, { alvo, history, cognitivePlan: planoCognitivoInicial });
   if (mt) {
     NLUNeural.registrarSucessoAposFalha(texto, mt.pesquisa ? "pesquisa" : "termux_dev");
     if (mt.noticias) return noticias(mt.q);
