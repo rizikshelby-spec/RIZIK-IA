@@ -69,6 +69,50 @@ assert.equal(Saber.limitePaginasPesquisa({mustReadPages:false,minimumIndependent
 assert.equal(Saber.limitePaginasPesquisa({mustReadPages:true,minimumIndependentDomains:2}),6);
 assert.equal(Saber.limitePaginasPesquisa({mustReadPages:true,minimumIndependentDomains:3}),7);
 
+// Consultas complementares são construídas antes da rede e executadas em um lote,
+// evitando uma segunda rodada sequencial para fontes oficiais e fallback.
+assert.deepEqual(
+ Saber.montarConsultasPesquisa({
+  primaryQuery:"bateria iPhone 13 autonomia",
+  fallbackQuery:"bateria iPhone 13 autonomia atual"
+ }),
+ ["bateria iPhone 13 autonomia","bateria iPhone 13 autonomia atual"]
+);
+assert.deepEqual(
+ Saber.montarConsultasPesquisa({
+  primaryQuery:"regra de licenciamento Paraná",
+  primaryFilter:" (site:gov.br OR site:planalto.gov.br)",
+  fallbackQuery:"licenciamento Paraná passo a passo"
+ }),
+ [
+  "regra de licenciamento Paraná",
+  "regra de licenciamento Paraná (site:gov.br OR site:planalto.gov.br)",
+  "licenciamento Paraná passo a passo"
+ ]
+);
+assert.deepEqual(
+ Saber.montarConsultasPesquisa({
+  planned:["bateria iphone 13","autonomia iphone 13","saúde da bateria iphone 13","ciclo de carga iphone 13"],
+  primaryQuery:"bateria iphone 13",
+  primaryFilter:" (site:apple.com)",
+  fallbackQuery:"bateria iphone 13 atual"
+ }),
+ ["bateria iphone 13","autonomia iphone 13","saúde da bateria iphone 13","bateria iphone 13 (site:apple.com)"],
+ "quando há várias subperguntas, a fonte primária substitui a consulta excedente e o lote não passa de quatro"
+);
+assert.deepEqual(
+ Saber.montarConsultasPesquisa({
+  planned:["Pesquisa A"," Pesquisa A ","Pesquisa B","Pesquisa C","Pesquisa D"],
+  primaryQuery:"Pesquisa raiz",
+  fallbackQuery:"Pesquisa extra"
+ }),
+ ["Pesquisa A","Pesquisa B","Pesquisa C","Pesquisa D"],
+ "consultas devem ser normalizadas, deduplicadas e limitadas a quatro"
+);
+assert.match(Saber.filtroBuscaPrimaria("lei de trânsito no Paraná"),/site:gov\.br/);
+assert.match(Saber.filtroBuscaPrimaria("preço e taxa de juros"),/site:bcb\.gov\.br/);
+assert.equal(Saber.filtroBuscaPrimaria("pergunta geral sem categoria oficial"),"");
+
 const fontePassos=[{
   nome:"Manual de manutenção",
   tituloLink:"Manual de manutenção",
