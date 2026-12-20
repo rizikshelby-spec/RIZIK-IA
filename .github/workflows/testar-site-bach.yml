@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "index.html"
+      - "pesquisador_catalogos.js"
       - "fontes_ui.js"
       - "interface_viva.css"
       - "bach_cognition.js"
