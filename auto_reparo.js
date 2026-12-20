@@ -5,7 +5,7 @@
  * - O monitor roda enquanto a página está aberta; não fica ativo com o navegador fechado.
  */
 
-import { RizikBrain } from "./brain.js?v=78";
+import { RizikBrain } from "./brain.js?v=79";
 import { AutoGuard } from "./autoguard.js?v=78";
 import { GerenciadorDialogo } from "./gerenciador_dialogo.js?v=78";
 import { ErrosADM } from "./erros_adm.js?v=78";
