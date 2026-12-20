@@ -124,16 +124,18 @@ assert.equal(unnecessaryMemoryCalls,0,"memória não deve ser construída quando
 assert.equal(await BACHCognition.retrieve("Explique um assunto sem relação com a BACH.",{
  searchKnowledge:async()=>[]
 }),null,"sem evidência forte nem memória pertinente o sistema deve se abster");
-let generated=false;
+let generated=false,memoryRequested=false;
 const baseModel=await BACHCognition.respond("Crie um código",{
  llm:{
   hasModel:()=>true,
   loadModel:async()=>({architecture:"BACHGPT-byte-bpe-decoder-v1",trained_from_scratch:true}),
   generate:async()=>{generated=true;return "texto incoerente";}
- }
+ },
+ getMemoryContext:()=>{memoryRequested=true;return "memória que não deve ser carregada"; }
 });
 assert.equal(baseModel,null,"checkpoint-base deve ficar fora da conversa");
 assert.equal(generated,false,"o modelo-base não deve gerar resposta ao usuário");
+assert.equal(memoryRequested,false,"memória contextual não deve ser construída quando o gate do modelo reprova");
 
 // Integração controlada: quando status, manifesto, hash, gate e revisão humana
 // aprovam, o cérebro recebe o ledger web e só devolve síntese com citações válidas.
