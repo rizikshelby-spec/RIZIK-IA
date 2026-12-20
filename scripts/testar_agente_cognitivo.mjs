@@ -230,6 +230,16 @@ assert.equal(implicitHelpIntent.intent, "implicit_help");
 assert.equal(implicitHelpIntent.responseMode, "diagnose_and_help");
 assert.equal(implicitHelpIntent.shouldResearch, false, "pedido implícito de ajuda deve seguir o fluxo conversacional");
 
+const implicitMedicalHelp = AgenteCognitivo.plan("Não consigo entender se esse remédio é seguro.");
+assert.equal(implicitMedicalHelp.intent, "implicit_help");
+assert.equal(implicitMedicalHelp.shouldResearch, true, "dúvida médica implícita deve consultar fontes confiáveis");
+assert.equal(AgenteCognitivo.shouldSkipAutomaticRetrieval(implicitMedicalHelp), false,
+  "a rota de ajuda implícita não pode bloquear pesquisa médica necessária");
+
+const implicitLegalHelp = AgenteCognitivo.plan("Não estou conseguindo entender meus direitos neste processo.");
+assert.equal(implicitLegalHelp.intent, "implicit_help");
+assert.equal(implicitLegalHelp.shouldResearch, true, "dúvida jurídica implícita deve consultar fontes atualizadas");
+
 const explicitActionIntent = AgenteCognitivo.plan("Remove o botão duplicado do meu chat.");
 assert.equal(explicitActionIntent.intent, "explicit_action");
 assert.equal(explicitActionIntent.responseMode, "execute");
