@@ -233,6 +233,7 @@ function pickStatements(question,{hits=[],passages=[]}={}){
   // Se não houver uma paráfrase segura, não descarte a evidência relevante:
   // preserve-a como citação atribuída, sem fingir que foi reescrita pela BACH.
   const attributed=!rewritten;
+  if(entityPair&&!rewritten&&selected.filter(entry=>!entry.attributed).length>=2)continue;
   const semanticEvidence=item.retrievalMode==="semantic"&&item.neuralScore>=0.80;
   if(item.matches===0&&!semanticEvidence&&!item.contextualEvidence)continue;
   if(item.webMode){
