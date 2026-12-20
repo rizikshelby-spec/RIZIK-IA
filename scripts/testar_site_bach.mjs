@@ -67,11 +67,15 @@ try{
   const ok=BACHSources.attach(probe,"Fontes: [Mozilla MDN](https://developer.mozilla.org/pt-BR/) e [GitHub](https://github.com/).");
   const toggle=probe.querySelector(".bach-sources-toggle");
   const cards=[...probe.querySelectorAll("a.bach-source-card")];
+  const favicon=probe.querySelector(".bach-source-dot img");
+  const fallback=favicon?.previousElementSibling;
+  favicon?.dispatchEvent(new Event("load"));
+  const faviconRetained=!!favicon?.isConnected&&fallback?.hidden===true;
   toggle?.click();
   return{ok,cards:cards.length,expanded:probe.querySelector(".bach-sources-list")?.hidden===false,
-   hosts:cards.map(card=>new URL(card.href).hostname)};
+   faviconRetained,hosts:cards.map(card=>new URL(card.href).hostname)};
  });
- if(!sourceUi.ok||sourceUi.cards!==2||!sourceUi.expanded||
+ if(!sourceUi.ok||sourceUi.cards!==2||!sourceUi.expanded||!sourceUi.faviconRetained||
    !sourceUi.hosts.includes("developer.mozilla.org")||!sourceUi.hosts.includes("github.com"))
   failures.push("As fontes não foram agrupadas em cartões compactos, expansíveis e clicáveis.");
 
