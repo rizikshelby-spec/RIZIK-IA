@@ -154,8 +154,8 @@ function validateEvidenceCitations(answer,evidence) {
  */
 function shouldLoadMemory(question,availableEvidence=0){
  if(!availableEvidence)return true;
- const query=String(question||"").normalize("NFD").replace(/\\p{M}/gu,"").toLowerCase();
- return /\\b(memoria|lembr|record|recorda|esquec|onde paramos|continuar|retomar|proximo passo|decidimos|combinamos|nosso|nossa|meu|minha|sobre mim|quem sou|projeto|bach)\\b/.test(query);
+ const query=String(question||"").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase();
+ return /\b(memoria|lembr|record|recorda|esquec|onde paramos|continuar|retomar|proximo passo|decidimos|combinamos|nosso|nossa|meu|minha|sobre mim|quem sou|projeto|bach)\b/.test(query);
 }
 
 async function retrieve(question,options={}) {
