@@ -1508,9 +1508,10 @@ function montarConsultasPesquisa({planned=[],primaryQuery="",primaryFilter="",fa
 }
 
 function limitePaginasPesquisa(plano={}, opcoes={}) {
-  const leituraReforcada=plano.mustReadPages===true||opcoes.aprofundar===true||opcoes.querLinks===true;
+  const dominiosExigidos=Number(plano.minimumIndependentDomains)||0;
+  const leituraReforcada=plano.mustReadPages===true||opcoes.aprofundar===true||opcoes.querLinks===true||dominiosExigidos>=2;
   if(!leituraReforcada)return plano.complex===true?3:2;
-  return Number(plano.minimumIndependentDomains)>=3?7:6;
+  return dominiosExigidos>=3?7:6;
 }
 
 async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}) {
