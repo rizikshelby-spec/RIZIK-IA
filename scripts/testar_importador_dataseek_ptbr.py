@@ -10,7 +10,11 @@ from scripts.importar_dataseek_ptbr import (
 )
 
 
-def portuguese_text(prefix="Este documento público trata da administração brasileira. "):
+def portuguese_text(prefix=(
+    "Este documento público trata da administração brasileira. "
+    "O governo e as leis que são publicadas no Brasil e em todo o país "
+    "devem seguir regras de transparência e de interesse público. "
+)):
     return (prefix * 50).strip()
 
 
@@ -47,7 +51,10 @@ class DataSeekImporterTests(unittest.TestCase):
             "identifica": "DECRETO Nº 1",
             "titulo": "Decreto de exemplo",
             "ementa": "Dispõe sobre exemplo administrativo.",
-            "text": portuguese_text("O presente decreto estabelece normas para a administração pública. "),
+            "text": portuguese_text(
+                "O presente decreto estabelece normas que devem ser publicadas "
+                "para a administração pública e que são aplicadas em todo o território nacional. "
+            ),
             "n_chars": 3000,
             "n_words": 500,
         }
