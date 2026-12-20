@@ -7,7 +7,7 @@
  */
 
 import { ErrosADM } from "./erros_adm.js?v=78";
-import { RizikBrain } from "./brain.js?v=78";
+import { RizikBrain } from "./brain.js?v=79";
 import { AutoReparo } from "./auto_reparo.js?v=78";
 import { MODULOS_SITE } from "./editor_adm.js?v=78";
 
