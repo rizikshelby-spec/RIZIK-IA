@@ -384,6 +384,7 @@ export const BACHCatalogos = {
   ehPedidoPesquisaMidia,
   extrairTituloMidia,
   pesquisarMidia,
+  comporRespostaMidia,
   pesquisarAnimeOuManga,
   pesquisarSerie,
   pesquisarLivro,
