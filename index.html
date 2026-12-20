@@ -2412,7 +2412,14 @@ const parecePerguntaGeral = (raw, tn) => {
   return /^(?:qual|quais|quem|como|onde|quando|porque|por que|quanto|quantos|quantas|o que|de qual|em qual|sera que|existe|existem|para que serve)\b/.test(tn) && termosReais.length >= 1;
 };
 
-async function rotear(texto) {
+async function rotear(texto, profundidadeRoteamento = 0) {
+  // Protege o orquestrador contra ciclos de autocorreção que reprocessam a mesma
+  // entrada repetidamente. Um pedido pode ser reprocessado no máximo duas vezes.
+  if (profundidadeRoteamento > 2) {
+    console.warn("Ciclo de roteamento interrompido após limite de reprocessamento.");
+    falar("Não consegui corrigir a interpretação automaticamente sem entrar em repetição. Pode reformular o pedido em uma única mensagem?", "bot", "🛡️ proteção de roteamento");
+    return;
+  }
   texto = SabedoriaUniversal.corrigirTextoComum ? SabedoriaUniversal.corrigirTextoComum(texto) : texto;
   texto = AutoReparo.preProcessar ? AutoReparo.preProcessar(texto) : texto;
   if (/^(?:saor|saior|ssair|sair+)[.!?\s]*$/i.test(texto.trim())) texto = "sair";
@@ -2763,7 +2770,7 @@ async function rotear(texto) {
   if (segCorr) {
     if (segCorr.tipo === "reprocessar" && segCorr.query) {
       falar(segCorr.aviso, "bot", "🔄 correção aplicada");
-      return rotear(segCorr.query);
+      return rotear(segCorr.query, profundidadeRoteamento + 1);
     }
     if (segCorr.tipo === "pesquisar") { falar(segCorr.aviso, "bot", "🔄 aprendizado"); return pesquisaProfunda(segCorr.query, true, true, { pesquisaExplicita: true }); }
     if (segCorr.texto) { falar(segCorr.texto, "bot", "🧠 aprendi com você"); return; }
