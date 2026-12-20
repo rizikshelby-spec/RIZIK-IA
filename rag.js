@@ -208,7 +208,7 @@ function searchIndex(data,query,options={}){
  eligible.sort((a,b)=>rankScore(b)-rankScore(a));
  return eligible.slice(0,Math.max(1,Math.min(10,Number(options.limit)||5))).map(x=>({
   score:Number(rankScore(x).toFixed(5)),lexicalScore:Number(x.bm25.toFixed(5)),vectorScore:Number(x.cosine.toFixed(5)),neuralScore:Number(x.neural.toFixed(5)),
-  semanticQueryTermCount:semanticQueryTerms.length,semanticKnownTerms,semanticQueryCoverage:Number(semanticQueryCoverage.toFixed(4)),
+  semanticQueryTermCount:semanticQueryTerms.length,semanticKnownTerms:neuralKnownTerms,semanticQueryCoverage:Number(semanticQueryCoverage.toFixed(4)),
   exactMatchCount:x.matchedTerms.length,exactMatchRatio:Number((x.matchedTerms.length/Math.max(1,unique.length)).toFixed(4)),
   sourceMatchCoverage:Number(x.sourceMatchCoverage.toFixed(4)),matchedTerms:x.matchedTerms,
   retrievalMode:x.semanticOnly?"semantic":(x.neural>0?"hybrid":"lexical"),
