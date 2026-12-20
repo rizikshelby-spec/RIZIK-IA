@@ -168,7 +168,7 @@ function classifyIntent(question){
   return{intent:"social",responseMode:"converse",implicit:false};
  if(/\b(me incomoda|nao gostei|ficou ruim|esta errado|ta errado|bugou|deu problema|isso e frustrante|isso me irrita|nao era isso)\b/.test(q))
   return{intent:"feedback",responseMode:"acknowledge_and_adjust",implicit:true};
- if(/\b(nao consigo|nao esta funcionando|nao funciona|nao entende|nao reconhece|travou|parou de funcionar|estou com dificuldade|to com dificuldade|tenho dificuldade|esta falhando|ta falhando|nao estou conseguindo)\b/.test(q))
+ if(/\b(nao consigo|nao esta funcionando|nao funciona|nao entende|nao esta entendendo|nao reconhece|travou|parou de funcionar|estou com dificuldade|to com dificuldade|tenho dificuldade|esta falhando|ta falhando|nao estou conseguindo)\b/.test(q))
   return{intent:"implicit_help",responseMode:"diagnose_and_help",implicit:true};
  if(/^(por favor\s+)?(corrige|corrija|arruma|arrume|conserta|conserte|remove|remova|tira|retira|adiciona|adicione|cria|crie|implementa|implemente|melhora|melhore|ajusta|ajuste|faz|faca)\b/.test(q)||/\b(quero que voce|preciso que voce|pode (?:corrigir|arrumar|remover|adicionar|criar|implementar))\b/.test(q))
   return{intent:"explicit_action",responseMode:"execute",implicit:false};
