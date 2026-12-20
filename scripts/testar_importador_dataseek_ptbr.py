@@ -65,6 +65,57 @@ class DataSeekImporterTests(unittest.TestCase):
         self.assertEqual(candidate["metadata"]["pub_name"], "DO1")
         self.assertEqual(candidate["metadata"]["pdf_url"], row["pdf_url"])
 
+    def test_dou_pdf_url_is_optional_when_official_record_ids_exist(self):
+        row = {
+            "id_materia": "2025-000002",
+            "article_id": "2",
+            "pub_name": "DO1E",
+            "pdf_url": "",
+            "pub_date": "2025-01-11",
+            "titulo": "Aviso oficial",
+            "text": portuguese_text(
+                "O presente aviso informa regras que devem ser aplicadas para a "
+                "administração pública e que são publicadas em todo o país. "
+            ),
+        }
+        candidate, reason = normalize_row("dou", row)
+        self.assertIsNone(reason)
+        self.assertIsNotNone(candidate)
+        self.assertEqual(candidate["metadata"]["pdf_url"], "")
+        self.assertEqual(candidate["families"]["origin"], "dou:materia:2025-000002")
+
+    def test_chunks_from_same_book_or_gazette_matter_share_family(self):
+        book_a, reason_a = normalize_row("books", {
+            "id": 1,
+            "filename": "livro0001.pdf",
+            "book_type": "literatura",
+            "text": portuguese_text(),
+        })
+        book_b, reason_b = normalize_row("books", {
+            "id": 2,
+            "filename": "livro0001.pdf",
+            "book_type": "literatura",
+            "text": portuguese_text("Este livro público descreve assuntos brasileiros. "
+                "O texto e as notas que estão no volume são importantes para o leitor "
+                "e para a história do país. "),
+        })
+        self.assertIsNone(reason_a)
+        self.assertIsNone(reason_b)
+        self.assertEqual(book_a["families"]["origin"], book_b["families"]["origin"])
+
+        dou_base = {
+            "id_materia": "2025-000003",
+            "pub_name": "DO1",
+            "pdf_url": "",
+            "text": portuguese_text(
+                "O ato público estabelece regras que são aplicadas para a "
+                "administração e para os serviços públicos em todo o país. "
+            ),
+        }
+        dou_a, _ = normalize_row("dou", {**dou_base, "article_id": "1"})
+        dou_b, _ = normalize_row("dou", {**dou_base, "article_id": "2"})
+        self.assertEqual(dou_a["families"]["origin"], dou_b["families"]["origin"])
+
     def test_dou_rejects_non_gazette_section(self):
         row = {
             "id_materia": "2025-000001",
