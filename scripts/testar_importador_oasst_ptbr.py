@@ -66,11 +66,11 @@ class OASSTImportTests(unittest.TestCase):
             for row in conversations
         }
         self.assertEqual(
-            [item["role"] for item in by_leaf["a2"]["messages"]],
+            [item["role"] for item in by_leaf["oasst1:a2"]["messages"]],
             ["user", "assistant", "user", "assistant"],
         )
         self.assertEqual(
-            [item["role"] for item in by_leaf["a1b"]["messages"]],
+            [item["role"] for item in by_leaf["oasst1:a1b"]["messages"]],
             ["user", "assistant"],
         )
         self.assertEqual(by_leaf["a2"]["source_id"], SOURCE_ID)
