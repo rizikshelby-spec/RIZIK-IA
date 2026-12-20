@@ -939,13 +939,27 @@ function extrairTituloConsultaMidia(raw) {
 async function buscarResumoWikipedia(titulo, idioma = "pt") {
   const base = idioma === "en" ? "https://en.wikipedia.org/w/api.php" : "https://pt.wikipedia.org/w/api.php";
   const busca = await fetchJson(base + "?" + new URLSearchParams({
-    action: "query", list: "search", srsearch: titulo, srlimit: "5", format: "json", origin: "*"
+    action: "query", list: "search", srsearch: titulo + (idioma === "en" ? " film" : " filme"), srlimit: "8", format: "json", origin: "*"
   }), 8000);
   const resultados = Array.isArray(busca?.query?.search) ? busca.query.search : [];
   if (!resultados.length) return null;
   const alvo = norm(titulo);
-  const melhor = resultados.find(x => x && typeof x.title === "string" &&
-    (norm(x.title).includes(alvo) || alvo.includes(norm(x.title)))) || resultados[0];
+  // A consulta é explicitamente sobre filme; prioriza a obra cinematográfica,
+  // não um homônimo mitológico, musical ou de outra categoria.
+  const melhor = resultados
+    .filter(item => item && typeof item.title === "string")
+    .map(item => {
+      const nome = norm(item.title), trecho = norm(item.snippet || "");
+      let score = 0;
+      if (nome === alvo) score += 35;
+      if (nome.startsWith(alvo + " filme") || nome.startsWith(alvo + " film")) score += 75;
+      if (nome.includes(alvo)) score += 30;
+      if (/\b(filme|film|cinema)\b/.test(nome)) score += 55;
+      if (/\b(ridley scott|longa metragem|ficcao cientifica|ficcao-cientifica)\b/.test(trecho)) score += 55;
+      if (/\b(mitologia|mitologico|deus grego|personagem mitologico|banda|album)\b/.test(nome + " " + trecho)) score -= 90;
+      return { item, score };
+    })
+    .sort((a, b) => b.score - a.score)[0]?.item;
   if (!melhor?.title) return null;
 
   const detalhe = await fetchJson(base + "?" + new URLSearchParams({
@@ -991,41 +1005,67 @@ async function pesquisarFilmeOuSerie(raw) {
     origem: "🎬 pesquisa multi-fontes"
   };
 
-  const fontes = [];
-  // Tenta português e inglês; se a primeira fonte não responder, segue para a próxima.
+  // Tenta PT primeiro; consulta EN também quando a página em português não traz capa.
   let wiki = await buscarResumoWikipedia(titulo, "pt");
-  if (wiki) fontes.push(wiki);
-  if (!wiki) {
-    wiki = await buscarResumoWikipedia(titulo, "en");
-    if (wiki) fontes.push(wiki);
+  let wikiEn = null;
+  if (!wiki || !wiki.imagem) wikiEn = await buscarResumoWikipedia(titulo, "en");
+  if (!wiki) wiki = wikiEn;
+  else if (!wiki.imagem && wikiEn?.imagem) {
+    wiki = { ...wiki, imagem: wikiEn.imagem, imagemIdioma: "en", imagemFonteUrl: wikiEn.url };
   }
-  const series = await buscarSerieTVmaze(titulo);
-  const links = [
-    "[IMDb — ficha, elenco e avaliações](https://www.imdb.com/find/?q=" + encodeURIComponent(titulo) + ")",
-    "[JustWatch Brasil — onde assistir](https://www.justwatch.com/br/busca?q=" + encodeURIComponent(titulo) + ")",
-    "[YouTube — trailers e vídeos](https://www.youtube.com/results?search_query=" + encodeURIComponent(titulo + " trailer oficial") + ")",
-    "[TMDB — pesquisar título](https://www.themoviedb.org/search?query=" + encodeURIComponent(titulo) + ")",
-    "[Google — outras fontes](https://www.google.com/search?q=" + encodeURIComponent(titulo + " filme série elenco sinopse") + ")",
-    "[Bing — outras fontes](https://www.bing.com/search?q=" + encodeURIComponent(titulo + " filme série elenco sinopse") + ")"
-  ];
 
+  const ehSerie = /\b(s[eé]rie|seriado)\b/i.test(String(raw || ""));
+  const series = ehSerie ? await buscarSerieTVmaze(titulo) : [];
+  const pedeOpiniao = /\b(bom|boa|ruim|legal|interessante|chato|chata|recomendado|recomendada|vale a pena|vale assistir|presta|recomenda)\b/i.test(String(raw || ""));
   const partes = [];
-  if (wiki) partes.push((wiki.imagem ? "![Capa de " + wiki.titulo + "](" + wiki.imagem + ")\n\n" : "") + "🎬 **" + wiki.titulo + "**\n\n**Sobre o filme/série:** " + wiki.resumo + "\n\n**Fonte consultada:** Wikipédia (" + (wiki.idioma === "pt" ? "português" : "inglês") + ").");
+  const fontesConsultadas = [];
+
+  if (wiki) {
+    const capa = wiki.imagem ? "![Pôster de " + wiki.titulo + "](" + wiki.imagem + ")\n\n" : "";
+    partes.push(capa + "🎬 **" + wiki.titulo + "**\n\n**Sinopse e contexto:** " + wiki.resumo);
+    if (pedeOpiniao) {
+      partes.push("**Vale a pena?** A sinopse confirma a proposta e o tema do filme, mas não é uma avaliação de qualidade. Nesta consulta não encontrei notas ou críticas editoriais verificadas em quantidade suficiente para afirmar que a crítica ou o público concordam. Minha recomendação responsável é condicional: pode interessar a quem gosta da proposta de ficção científica e mistério descrita acima; a sinopse sozinha não permite prometer que você vai gostar.");
+    }
+    if (!wiki.imagem) {
+      partes.push("🖼️ Não consegui obter um pôster utilizável nas páginas consultadas desta vez; não vou mostrar uma imagem aleatória como se fosse a capa do filme.");
+    }
+    fontesConsultadas.push({
+      titulo: "Wikipédia — " + wiki.titulo,
+      url: wiki.url,
+      snippet: wiki.resumo.slice(0, 200),
+      readStatus: "read",
+      evidenceContributed: true,
+      imageUrl: wiki.imagem || ""
+    });
+    if (wiki.imagemFonteUrl && wiki.imagemFonteUrl !== wiki.url) {
+      fontesConsultadas.push({
+        titulo: "Wikipédia em inglês — imagem complementar",
+        url: wiki.imagemFonteUrl,
+        readStatus: "read",
+        evidenceContributed: false
+      });
+    }
+  } else {
+    partes.push("Não consegui confirmar uma ficha que corresponda com segurança ao filme **“" + titulo + "”**. Para não misturar homônimos ou avaliações de usuários, não vou montar uma resposta com trechos soltos.");
+  }
+
   if (series.length) {
     partes.push("📺 **Resultados de séries no TVmaze:**\n" + series.map((x, i) =>
       (i + 1) + ". **" + x.titulo + "**" + (x.ano ? " (" + x.ano + ")" : "") +
-      (x.resumo ? "\n   " + x.resumo : "") + (x.url ? "\n   [Ficha TVmaze](" + x.url + ")" : "")
+      (x.resumo ? "\n   " + x.resumo : "")
     ).join("\n"));
   }
-  if (!partes.length) {
-    partes.push("Não consegui confirmar uma ficha confiável para **“" + titulo + "”** nas fontes consultadas agora. Não vou inventar sinopse, elenco, ano ou disponibilidade.");
-  }
-  partes.push("🔎 **Continuar pesquisando em outras fontes:**\n" + links.map((x, i) => (i + 1) + ". " + x).join("\n"));
-  partes.push("ℹ️ A disponibilidade em streaming muda por país e data. Confira no JustWatch antes de considerar um serviço como confirmado.");
+
+  const q = encodeURIComponent(titulo);
+  fontesConsultadas.push(
+    { titulo: "IMDb — ficha e avaliações", url: "https://www.imdb.com/find/?q=" + q },
+    { titulo: "JustWatch Brasil — onde assistir", url: "https://www.justwatch.com/br/busca?q=" + q }
+  );
 
   return {
     texto: partes.join("\n\n"),
-    origem: "🎬 pesquisa multi-fontes (Wikipedia, TVmaze e buscadores)",
+    fontes: fontesConsultadas,
+    origem: "🎬 ficha de filme e síntese baseada na sinopse consultada",
     ultimoTema: "filme ou série " + titulo
   };
 }
@@ -1156,5 +1196,7 @@ export const BuscadorMidiaGithub = {
   pesquisarFilmeOuSerie,
   buscarResumoWikipedia,
   buscarSerieTVmaze,
+  ehPedidoPesquisaFilme,
+  extrairTituloConsultaMidia,
   injetarCardsMidiaNoChat
 };

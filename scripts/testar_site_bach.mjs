@@ -256,7 +256,51 @@ try{
  if(factualResponseMs>10000)
   failures.push("A resposta local excedeu 10 s no navegador de CI: "+factualResponseMs+" ms");
 
- // Execução JavaScript real ocorre no iframe isolado do navegador, nunca no Node do CI.
+ // Perguntas sobre filmes usam o pesquisador dedicado, não a síntese genérica de críticas avulsas.
+ const movieRouting=await page.evaluate(async()=>{
+  const {BuscadorMidiaGithub}=await import(new URL("./buscador_midia_github.js?v=82",location.href).href);
+  return{
+   recognized:BuscadorMidiaGithub.ehPedidoPesquisaFilme("Filme Prometheus é bom?"),
+   title:BuscadorMidiaGithub.extrairTituloConsultaMidia("Filme Prometheus é bom?"),
+   recognizedWithoutAccent:BuscadorMidiaGithub.ehPedidoPesquisaFilme("Filme prometheus e bom?")
+  };
+ });
+ if(!movieRouting.recognized||!movieRouting.recognizedWithoutAccent||movieRouting.title!=="Prometheus")
+  failures.push("A pergunta de opinião sobre filme não foi reconhecida ou o título não foi limpo: "+JSON.stringify(movieRouting));
+ const posterUrl="https://upload.wikimedia.org/wikipedia/en/8/8f/Prometheus_%282012_film%29_poster.jpg";
+ await page.route(/^https:\/\/pt\.wikipedia\.org\/w\/api\.php/,async route=>{
+  const url=new URL(route.request().url());
+  const body=url.searchParams.get("list")==="search"
+   ?{query:{search:[{title:"Prometheus (filme)",snippet:"Prometheus é um filme de ficção científica de 2012 dirigido por Ridley Scott."}]}}
+   :{query:{pages:{"192686":{title:"Prometheus (filme)",extract:"Prometheus é um filme de ficção científica lançado em 2012 e dirigido por Ridley Scott. Uma equipe de exploradores viaja ao espaço em busca das origens da humanidade e encontra uma ameaça perigosa.",thumbnail:{source:posterUrl}}}}};
+  await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(body)});
+ });
+ await page.route(/^https:\/\/api\.tvmaze\.com\//,route=>route.fulfill({status:200,contentType:"application/json",body:"[]"}));
+ await page.route(/^https:\/\/upload\.wikimedia\.org\//,route=>route.fulfill({
+  status:200,contentType:"image/png",body:Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXioAAAAASUVORK5CYII=","base64")
+ }));
+ const moviePrompt="Filme Prometheus é bom?";
+ const priorMovieBots=await page.locator("#chat .msg.bot:not(.pensando)").count();
+ await page.locator("#entrada").fill(moviePrompt);await page.locator("#enviar").click();
+ await page.locator("#chat .msg.user").filter({hasText:moviePrompt}).waitFor({state:"visible",timeout:15000});
+ await page.waitForFunction(previous=>document.querySelectorAll("#chat .msg.bot:not(.pensando)").length>previous,
+  priorMovieBots,{timeout:45000});
+ const movieAnswerLocator=page.locator("#chat .msg.bot:not(.pensando)").last();
+ const movieAnswer=await stableText(movieAnswerLocator);
+ await movieAnswerLocator.locator("img.bach-inline-cover").waitFor({state:"visible",timeout:15000}).catch(()=>{});
+ const movieImage=await movieAnswerLocator.locator("img.bach-inline-cover").evaluate(img=>({
+  alt:img.alt,src:img.getAttribute("src"),loaded:img.complete&&img.naturalWidth>0
+ })).catch(()=>null);
+ const movieSources=await movieAnswerLocator.locator(".bach-sources .bach-source-card").count();
+ if(!/Prometheus/i.test(movieAnswer)||!/Sinopse e contexto/i.test(movieAnswer)||!/Vale a pena/i.test(movieAnswer))
+  failures.push("A resposta de filme não trouxe ficha, sinopse e resposta cuidadosa à pergunta de opinião: "+movieAnswer);
+ if(/A fonte registra:|Um começo,meio e fim horríveis|\[E\d+\]/i.test(movieAnswer))
+  failures.push("A pergunta sobre filme caiu na síntese genérica de avaliações isoladas: "+movieAnswer);
+ if(!movieImage?.loaded||!movieImage.src.includes("upload.wikimedia.org"))
+  failures.push("O pôster não foi renderizado como imagem na mensagem do filme: "+JSON.stringify(movieImage));
+ if(movieSources<1)failures.push("A resposta de filme não anexou o cartão da fonte efetivamente consultada.");
+
+// Execução JavaScript real ocorre no iframe isolado do navegador, nunca no Node do CI.
  const sandboxResult=await page.evaluate(async()=>{
   const {ExecutorSandbox}=await import(new URL("./executor_sandbox.js?v=79",location.href).href);
   return await ExecutorSandbox.executarJS("console.log('bach-sandbox-test'); console.log(2+2);");
