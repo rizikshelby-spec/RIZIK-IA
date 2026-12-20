@@ -139,15 +139,13 @@ h2{margin:0;background:linear-gradient(90deg,#fff,var(--accent),var(--accent2));
 footer{flex:none;background:transparent;padding:8px 12px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
 .fwrap{display:flex;align-items:flex-end;gap:6px;width:100%;max-width:800px;margin:0 auto;background:var(--panel);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.14);border-radius:26px;padding:5px 6px;box-shadow:0 8px 28px rgba(0,0,0,.32);transition:border-color .18s ease}
 .fwrap:focus-within{border-color:var(--accent)}
-#colarCodigo{width:38px;height:38px;min-width:38px;padding:0;border-radius:50%;background:rgba(255,255,255,.07);border:1px solid var(--border);color:var(--text);font-size:15px;flex:none}
 input[type=text]{flex:1;min-width:0;padding:11px;border:1px solid var(--border);border-radius:12px;background:rgba(0,0,0,.38);color:#fff;font-size:16px}
 button{padding:10px 15px;border:0;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-weight:bold;cursor:pointer}
 button.stop{background:#c0392b!important}
-#mais,#mic,#audioRec{width:38px;height:38px;padding:0;font-size:19px;background:rgba(255,255,255,.06);border:1px solid transparent;border-radius:999px;flex:none;display:flex;align-items:center;justify-content:center;color:var(--text)}
-#mais:active,#mic:active,#audioRec:active{background:rgba(255,255,255,.14)}
+#mais,#audioRec{width:38px;height:38px;padding:0;font-size:19px;background:rgba(255,255,255,.06);border:1px solid transparent;border-radius:999px;flex:none;display:flex;align-items:center;justify-content:center;color:var(--text)}
+#mais:active,#audioRec:active{background:rgba(255,255,255,.14)}
 #audioRec.gravando{background:#c0392b;border-color:transparent;color:#fff}
 #enviar{height:38px;min-width:38px;border-radius:999px;flex:none;padding:0 13px;font-size:16px;display:flex;align-items:center;justify-content:center}
-#mic.gravando{background:#c0392b;border-color:transparent}
 
 #menu{display:none;position:fixed;left:max(12px,calc(50% - 400px));bottom:calc(72px + env(safe-area-inset-bottom));background:var(--panel2);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--border);border-radius:18px;padding:8px;z-index:18;min-width:270px;max-width:calc(100vw - 24px);max-height:68dvh;overflow-y:auto;box-shadow:0 14px 36px rgba(0,0,0,.6)}
 #menu.aberto{display:flex;flex-direction:column;gap:3px}
@@ -210,7 +208,7 @@ textarea#entrada{flex:1;min-width:0;min-height:38px;padding:8px 8px;border:0;bor
 .chip{display:flex;gap:6px;align-items:center;background:rgba(255,255,255,.1);border-radius:10px;padding:4px 6px 4px 10px;max-width:100%;overflow-wrap:anywhere}
 .cit{border-left:3px solid var(--accent2);background:rgba(0,0,0,.28);border-radius:8px;padding:5px 9px;margin-bottom:8px;font-size:12px;color:#e9dfff;white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
-<link rel="stylesheet" href="./interface_viva.css?v=2">
+<link rel="stylesheet" href="./interface_viva.css?v=3">
 <link rel="stylesheet" href="./interface_hub.css?v=1">
 </head>
 <body>
@@ -249,10 +247,8 @@ textarea#entrada{flex:1;min-width:0;min-height:38px;padding:8px 8px;border:0;bor
 <footer>
   <div class="fwrap">
     <button id="mais" aria-label="Mais opções">+</button>
-    <button id="colarCodigo" type="button" aria-label="Colar código da área de transferência" title="Ler código copiado">📋</button>
     <textarea id="entrada" rows="1" enterkeyhint="enter" placeholder="Pergunte qualquer coisa..." autocomplete="off"></textarea>
     <button id="audioRec" type="button" aria-label="Gravar áudio" title="Gravar áudio">⏺</button>
-    <button id="mic" aria-label="Falar">🎤</button>
     <button id="enviar" aria-label="Enviar">↑</button>
   </div>
 </footer>
@@ -467,7 +463,7 @@ const [
   loadMod("evolucao_adm.js", "./evolucao_adm.js?v=79", true),
   loadMod("buscador_midia_github.js", "./buscador_midia_github.js?v=80", true),
   loadMod("agente_cognitivo.js", "./agente_cognitivo.js?v=5", false),
-  loadMod("bach_cognition.js", "./bach_cognition.js?v=19", false),
+  loadMod("bach_cognition.js", "./bach_cognition.js?v=20", false),
   loadMod("memoria_contextual.js", "./memoria_contextual.js?v=6", false),
   loadMod("bach_percepcao.js", "./bach_percepcao.js?v=3", true),
 ]);
@@ -2056,11 +2052,11 @@ async function pesquisaProfunda(q, fundo = true, salvarArquivo = false, optsExtr
 
 function mostrarPreview(p, nome = "Mídia enviada") {
   if (!p || !/^blob:/i.test(String(p.url || ""))) return;
-  const d = mk("div", "msg bot");
+  const d = mk("div", "media-preview media-preview-" + p.kind);
   if (p.kind === "audio") {
     const el = document.createElement("audio");
     el.controls = true; el.preload = "metadata"; el.src = p.url;
-    el.setAttribute("aria-label", "Reproduzir áudio anexado: " + String(nome).slice(0, 100));
+    el.setAttribute("aria-label", "Reproduzir seu áudio: " + String(nome).slice(0, 100));
     d.appendChild(el);
   } else {
     const el = document.createElement(p.kind === "video" ? "video" : "img");
@@ -2068,7 +2064,7 @@ function mostrarPreview(p, nome = "Mídia enviada") {
     if (p.kind === "video") {
       el.controls = true; el.muted = true; el.playsInline = true;
       d.appendChild(el);
-      const btnFull = mk("button", "", "🎬 Abrir no Player Completo (Tela cheia / Pular)");
+      const btnFull = mk("button", "", "🎬 Abrir vídeo em tela cheia");
       btnFull.style.cssText = "margin-top:8px;width:100%;padding:8px 12px;font-size:12.5px;border-radius:10px";
       btnFull.onclick = () => abrirVideoModal([{ kind: "mp4", title: nome, url: p.url, source: "Local" }], 0);
       d.appendChild(btnFull);
@@ -2077,7 +2073,9 @@ function mostrarPreview(p, nome = "Mídia enviada") {
       d.appendChild(el);
     }
   }
-  chat.appendChild(d);
+  const mensagemUsuario = [...chat.querySelectorAll(".msg.user")].pop();
+  if (mensagemUsuario) mensagemUsuario.appendChild(d);
+  else chat.appendChild(d);
 }
 
 async function processarArquivo(f, silenciosoSeTexto = false) {
@@ -2112,28 +2110,14 @@ async function processarArquivo(f, silenciosoSeTexto = false) {
     }
 
     const a = Arquivos.salvar({ nome: f.name, pasta, texto, resumo: resposta.slice(0, 300), tipo: r.tipo });
-    falar(leitura + revExtra + "\n\n📁 Guardei em: " + a.pasta + "/" + a.nome + "\nVocê pode pedir um resumo, uma explicação, uma revisão ou uma busca na sua biblioteca.");
-
-    if (r.tipo === "audio" && !silenciosoSeTexto) {
-      const btn = mk("button", "acao-percepcao", "🎙️ Medir áudio no aparelho");
-      btn.style.cssText = "display:block;margin:8px 0 12px;padding:10px 14px;border-radius:12px;border:1px solid var(--border);background:rgba(139,124,246,.16);color:var(--text);font-size:12px";
-      btn.onclick = async () => {
-        btn.disabled = true; btn.textContent = "⏳ Medindo sinal de áudio...";
-        busy(true);
-        try {
-          const analise = await BACHPercepcao.analisarAudio(f);
-          ultimoArquivo = {nome:f.name,texto:analise.summary};
-          ultimaMidiaInfo = {nome:f.name,tipo:"audio",resumo:analise.summary+"\n"+analise.scope};
-          Mente.setTexto(f.name, analise.summary);
-          Mente.setMidia(f.name, "audio", analise.summary);
-          falar("🎙️ **Análise acústica local**\n"+analise.summary+"\n\n"+analise.scope+" A transcrição autoral ainda não foi treinada e aprovada.");
-          btn.textContent = "✅ Sinal de áudio medido localmente";
-        } catch(e) {
-          btn.disabled = false; btn.textContent = "🎙️ Tentar medir novamente";
-          falar("Não consegui medir o áudio neste aparelho: "+(e.message||e));
-        } finally {busy(false);}
-      };
-      chat.appendChild(btn);
+    if (r.tipo === "audio") {
+      const duracao = String(resposta || "").match(/duração\s+([^\.\n]+)/i)?.[1] || "não identificada";
+      const aviso = "🎧 Recebi seu áudio e deixei o reprodutor junto da sua mensagem. Duração: " + duracao + ".\n\nAinda não consigo transcrever a fala nem identificar o que foi dito: o reconhecimento de voz próprio da BACH não está disponível nesta versão. Não vou inventar o conteúdo.";
+      ultimaMidiaInfo = {nome:f.name,tipo:"audio",resumo:"Áudio anexado; duração "+duracao+". Conteúdo falado ainda não transcrito."};
+      Mente.setMidia(f.name, "audio", ultimaMidiaInfo.resumo);
+      falar(aviso + "\n\n📁 Guardei em: " + a.pasta + "/" + a.nome);
+    } else {
+      falar((resposta || "Arquivo recebido.") + "\n\n📁 Guardei em: " + a.pasta + "/" + a.nome + "\nVocê pode pedir um resumo, uma explicação, uma revisão ou uma busca na sua biblioteca.");
     }
 
     if (r.tipo === "imagem" && !silenciosoSeTexto) {
@@ -2862,6 +2846,10 @@ async function rotear(texto) {
   }
   const tipoMidiaAtual = ultimaMidiaInfo?.tipo || (ultimoArquivo ? "arquivo" : "");
   const perguntaMidiaLocal = ehCurtaNaoCodigo && BACHCognition.isMediaQuestion(texto, tipoMidiaAtual);
+  if (perguntaMidiaLocal && ultimaMidiaInfo?.tipo === "audio" && !ultimaMidiaInfo?.transcricao) {
+    falar("Consigo confirmar que você anexou um áudio e reproduzi-lo no chat, mas ainda não consigo reconhecer a fala nem saber o que foi dito. O módulo atual só mede características do sinal. Para responder sobre o conteúdo, preciso de um mecanismo de transcrição de fala aprovado; não vou adivinhar.", "bot", "🎧 áudio • transcrição indisponível");
+    return;
+  }
   if (perguntaMidiaLocal && (ultimaMidiaInfo || ultimoArquivo)) {
     const mediaContext = [ultimaMidiaInfo?.resumo || "", ultimoArquivo?.texto || ""].filter(Boolean).join("\n\n");
     const respostaVisual = await BACHCognition.respond(texto, {
@@ -3110,27 +3098,6 @@ function responderA(texto, tipo) {
   entrada.focus();
 }
 
-const btnColarCodigo = $("colarCodigo");
-btnColarCodigo.onclick = async () => {
-  if (!navigator.clipboard || typeof navigator.clipboard.readText !== "function") {
-    falar("📋 O navegador não liberou a leitura automática da área de transferência. Volte à outra aba, copie o código e cole normalmente no campo de mensagem.", "bot", "📋 área de transferência", true);
-    return;
-  }
-  try {
-    const texto = await navigator.clipboard.readText();
-    if (!texto || !texto.trim()) {
-      falar("A área de transferência está vazia. Copie o código na outra aba e tente novamente.", "bot", "📋 área de transferência", true);
-      return;
-    }
-    entrada.value = texto;
-    ajustar();
-    entrada.focus();
-    status.textContent = "📋 Conteúdo colado (" + texto.length + " caracteres). Confira e toque em Enviar.";
-  } catch (e) {
-    falar("O sistema bloqueou a leitura da área de transferência. Isso é uma proteção do navegador; copie o código na outra aba e use Colar normalmente aqui.", "bot", "📋 área de transferência", true);
-  }
-};
-
 entrada.addEventListener("paste", e => {
   const txt = e.clipboardData?.getData("text/plain") || "";
   if (!txt) return;
@@ -3278,9 +3245,18 @@ seletor.onchange = () => {
 
 // Gravador de áudio local: grava no navegador e anexa o arquivo à conversa.
 const audioRecBtn = $("audioRec");
-let gravadorAudio = null, streamAudio = null, partesAudio = [], timerAudio = null;
+let gravadorAudio = null, streamAudio = null, partesAudio = [], timerAudio = null, intervaloRelogioAudio = null, inicioGravacaoAudio = 0;
+function formatarTempoGravacao(ms) {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  return String(Math.floor(total / 60)).padStart(2, "0") + ":" + String(total % 60).padStart(2, "0");
+}
+function atualizarRelogioGravacao() {
+  if (inicioGravacaoAudio) audioRecBtn.textContent = "■ " + formatarTempoGravacao(Date.now() - inicioGravacaoAudio);
+}
 function limparGravacaoAudio() {
   if (timerAudio) { clearTimeout(timerAudio); timerAudio = null; }
+  if (intervaloRelogioAudio) { clearInterval(intervaloRelogioAudio); intervaloRelogioAudio = null; }
+  inicioGravacaoAudio = 0;
   if (streamAudio) { streamAudio.getTracks().forEach(track => track.stop()); streamAudio = null; }
   gravadorAudio = null;
   audioRecBtn.classList.remove("gravando");
@@ -3300,7 +3276,6 @@ audioRecBtn.onclick = async () => {
     status.textContent = "🎙️ Este navegador não oferece gravação de áudio compatível. Atualize o Safari ou anexe um áudio existente.";
     return;
   }
-  if (micAtivo && rec) { try { rec.stop(); } catch {} }
   audioRecBtn.disabled = true;
   try {
     status.textContent = "🎙️ Solicitando permissão para usar o microfone...";
@@ -3332,9 +3307,11 @@ audioRecBtn.onclick = async () => {
     audioRecBtn.disabled = false;
     audioRecBtn.classList.add("gravando");
     audioRecBtn.setAttribute("aria-pressed", "true");
-    audioRecBtn.textContent = "■";
+    inicioGravacaoAudio = Date.now();
+    atualizarRelogioGravacao();
+    intervaloRelogioAudio = setInterval(atualizarRelogioGravacao, 250);
     audioRecBtn.title = "Parar gravação";
-    status.textContent = "🔴 Gravando áudio... Toque no botão vermelho para finalizar. Limite: 2 minutos.";
+    status.textContent = "🔴 Gravando áudio • o tempo aparece no botão. Limite: 2 minutos.";
     timerAudio = setTimeout(() => {
       if (gravadorAudio && gravadorAudio.state === "recording") {
         status.textContent = "⏱️ Limite de 2 minutos atingido. Finalizando áudio...";
@@ -3357,14 +3334,6 @@ window.addEventListener("pagehide", () => {
   limparGravacaoAudio();
 });
 
-// Gravação local do navegador; reconhecimento de fala próprio ainda não foi aprovado.
-let rec = null, micAtivo = false;
-const micBtn = $("mic");
-micBtn.setAttribute("aria-label", "Analisar áudio localmente");
-micBtn.setAttribute("aria-pressed", "false");
-micBtn.onclick = () => {
-  status.textContent = "🎙️ A gravação fica no aparelho. A BACH pode medir o sinal do áudio, mas ainda não tem transcrição própria aprovada; nenhum áudio é enviado a outro serviço.";
-};
 botao.onclick = enviar;
 entrada.addEventListener("input", ajustar);
 entrada.addEventListener("keydown", e => {

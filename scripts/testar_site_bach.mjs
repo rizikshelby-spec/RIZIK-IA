@@ -36,7 +36,7 @@ try{
  await page.locator("#entrada").waitFor({state:"visible",timeout:30000});
  await page.locator("#enviar").waitFor({state:"visible"});
  await page.waitForFunction(()=>typeof document.querySelector("#enviar")?.onclick==="function",{timeout:45000});
- for(const selector of ["#chat","#audioRec","#mic","#seletor"])
+ for(const selector of ["#chat","#audioRec","#seletor"])
   if(await page.locator(selector).count()!==1)failures.push("Elemento ausente ou duplicado: "+selector);
  await page.waitForTimeout(1500);
  const status=(await page.locator("#statusTexto").innerText().catch(()=> "")).trim();
@@ -147,9 +147,45 @@ try{
  if(!naturalTools.stop.includes("encerrado"))failures.push("Roteador não encerrou o quiz por linguagem natural.");
 
 
- await page.locator("#mic").click();
- const micStatus=(await page.locator("#statusTexto").innerText()).trim();
- if(!micStatus.includes("transcrição própria aprovada"))failures.push("O botão de áudio não explicou que a transcrição autoral ainda não está disponível.");
+ const removedControls=await page.evaluate(()=>({
+  clipboard:!!document.querySelector("#colarCodigo"),
+  extraMic:!!document.querySelector("#mic")
+ }));
+ if(removedControls.clipboard||removedControls.extraMic)failures.push("Os controles redundantes de área de transferência/microfone continuam no rodapé.");
+
+ await page.locator("#audioRec").click();
+ await page.waitForFunction(()=>/00:01|00:02/.test(document.querySelector("#audioRec")?.textContent||""),{timeout:10000});
+ const recordingLabel=(await page.locator("#audioRec").innerText()).trim();
+ if(!/00:0[1-9]/.test(recordingLabel))failures.push("O cronômetro da gravação não avançou em segundos.");
+ await page.locator("#audioRec").click();
+ await page.locator("#anexos .chip").waitFor({state:"visible",timeout:10000});
+
+ await page.locator("#anexos .chip button").first().click();
+ const sampleRate=8000,duration=.3,samples=Math.floor(sampleRate*duration);
+ const wav=Buffer.alloc(44+samples*2);
+ wav.write("RIFF",0);wav.writeUInt32LE(36+samples*2,4);wav.write("WAVE",8);wav.write("fmt ",12);
+ wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);
+ wav.writeUInt32LE(sampleRate,24);wav.writeUInt32LE(sampleRate*2,28);
+ wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write("data",36);wav.writeUInt32LE(samples*2,40);
+ await page.locator("#seletor").setInputFiles({name:"teste-audio-bach.wav",mimeType:"audio/wav",buffer:wav});
+ await page.locator("#anexos .chip").waitFor({state:"visible",timeout:10000});
+ await page.locator("#enviar").click();
+ await page.locator("#chat .msg.user audio").waitFor({state:"visible",timeout:15000});
+ await page.getByText(/Ainda não consigo transcrever a fala/i).waitFor({state:"visible",timeout:15000});
+ const audioUpload=await page.evaluate(()=>({
+  audioInUser:document.querySelectorAll("#chat .msg.user audio").length,
+  audioInBot:document.querySelectorAll("#chat .msg.bot audio").length,
+  errorText:document.querySelector("#chat")?.innerText.includes("Can't find variable: leitura")||false,
+  honestNotice:document.querySelector("#chat")?.innerText.includes("Ainda não consigo transcrever a fala")||false
+ }));
+ const audioQuestionRouting=await page.evaluate(async()=>{
+  const {BACHCognition}=await import(new URL("./bach_cognition.js?v=20",location.href).href);
+  return BACHCognition.isMediaQuestion("O que tem no áudio?","audio");
+ });
+ if(audioUpload.audioInUser!==1||audioUpload.audioInBot!==0)failures.push("O reprodutor de áudio não ficou dentro da mensagem do usuário.");
+ if(audioUpload.errorText)failures.push("O processamento do áudio ainda apresenta a variável leitura inexistente.");
+ if(!audioUpload.honestNotice)failures.push("O aviso de transcrição indisponível não apareceu após anexar áudio.");
+ if(!audioQuestionRouting)failures.push("Perguntas sobre o conteúdo do áudio não são encaminhadas ao tratamento de transcrição indisponível.");
 
  const png=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXioAAAAASUVORK5CYII=","base64");
  let perception={status:"not_run"};
@@ -186,7 +222,7 @@ try{
  if(externalAIRequests.length)failures.push("Foi detectada chamada a um provedor/modelo de IA externo: "+externalAIRequests.join(", "));
  console.log(JSON.stringify({
   site:SITE,httpStatus:response?.status(),viewport:"iPhone simulado 390x844",
-  ownModel,answer,micStatus,perception,history:{before:stateBefore,after:stateAfter},
+  ownModel,answer,recordingLabel,audioUpload,audioQuestionRouting,perception,history:{before:stateBefore,after:stateAfter},
   pageErrors,failedLocalRequests,externalAIRequests,result:failures.length?"FAIL":"PASS",failures
  },null,2));
  if(failures.length)process.exitCode=1;
