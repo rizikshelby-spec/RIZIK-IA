@@ -310,17 +310,42 @@ async function main(){
    assert.equal(state.veiculo,"moto");
    GerenciadorDialogo.resetar();
   }],
-  ["auto-reparo","Pré-processamento, reparo de resposta e consultas alternativas",()=>{
+  ["auto-reparo","Pré-processamento, memória, consultas alternativas e blindagem",()=>{
    const result=AutoReparo.validarESaneamentoSaida("","entrada de teste",[]);
    assert.ok(String(result).trim().length>10,"resposta vazia deve ser saneada com texto seguro");
+   assert.equal(AutoReparo.validarESaneamentoSaida("Resposta local validada.","entrada",[]),"Resposta local validada.",
+    "saída válida deve ser preservada");
    assert.equal(AutoReparo.preProcessar("  olaaaa   mundo  "),"olaa mundo",
     "pré-processamento deve compactar repetições e normalizar espaços");
+   assert.equal(AutoReparo.preProcessar("  /ajuda   "),"/ajuda",
+    "comandos explícitos devem ser preservados sem reescrita semântica");
    const alternatives=AutoReparo.gerarConsultasAlternativas("  fotossintese   plantas  ");
    assert.ok(Array.isArray(alternatives)&&alternatives.length>0,
     "auto-reparo deve produzir consultas alternativas úteis para uma busca com falha");
+   const learned=AutoReparo.aprenderSemRemover(
+    "smoke reparo",
+    "Resposta local de reparo preservada para verificar recuperação de memória.",
+    "teste de integração"
+   );
+   assert.equal(learned,true,"aprendizado local válido deve ser armazenado");
+   assert.match(AutoReparo.buscarAprendizado("smoke reparo")||"",/reparo preservada/,
+    "aprendizado local precisa ser recuperável");
+   assert.equal(AutoReparo.aprenderSemRemover(
+    "senha privada","token de acesso sensível e credencial secreta","teste"
+   ),false,"conteúdo sensível deve ser recusado no aprendizado");
+   const fenced=AutoReparo.blindarResposta("```js\nconsole.log(1)",[]);
+   assert.match(fenced,/```$/,"bloco Markdown aberto precisa ser fechado");
+   const previous="Esta resposta detalhada já foi enviada e não deve ser repetida sem alteração.";
+   const repeated=AutoReparo.blindarResposta(previous,[
+    {type:"user",text:"Primeira pergunta"},
+    {type:"bot",text:previous},
+    {type:"user",text:"Segunda pergunta"}
+   ]);
+   assert.notEqual(repeated,previous,"resposta repetida deve ser substituída por contingência segura");
    const simulated=AutoReparo.comando("/autoreparo testar fotossintese plantas",false);
    assert.match(String(simulated),/Simulação de Auto-Reparo/i,
     "o comando de simulação deve expor a alternativa sem executar ações externas");
+   assert.ok(AutoReparo.getStats().aprendidos>=1,"métrica de aprendizado deve refletir o registro criado");
   }],
   ["raciocinio-ia","Cálculo determinístico e seguro",()=>{
    const result=RaciocinioIA.resolverCalculoDireto("Quanto é 17 vezes 24 mais 18?");
