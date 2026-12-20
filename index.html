@@ -2812,9 +2812,9 @@ async function rotear(texto, profundidadeRoteamento = 0) {
         const textoGeradoMidia = typeof gerada?.text === "string" ? gerada.text.trim() : "";
         const tituloPreservadoMidia = !tituloFichaMidia ||
           textoGeradoMidia.toLocaleLowerCase("pt-BR").includes(tituloFichaMidia.toLocaleLowerCase("pt-BR"));
-        const perguntaPedeOpiniaoMidia = /\\b(bom|boa|bons|boas|ruim|ruins|vale a pena|vale assistir|vale ler|vale jogar|recomenda|recomendado|recomendada|presta|interessante)\\b/i.test(texto);
+        const perguntaPedeOpiniaoMidia = /\b(bom|boa|bons|boas|ruim|ruins|vale a pena|vale assistir|vale ler|vale jogar|recomenda|recomendado|recomendada|presta|interessante)\b/i.test(texto);
         const geracaoRespondeOpiniaoMidia = !perguntaPedeOpiniaoMidia ||
-          /\\b(vale a pena|sobre se (?:é|e) bom|sobre se vale a pena|minha recomendação|recomendo|eu recomendaria|pode interessar|para quem gosta|se você gosta|não dá para afirmar|não encontrei.{0,30}avaliação)\\b/i.test(textoGeradoMidia);
+          /\b(vale a pena|sobre se (?:é|e) bom|sobre se vale a pena|minha recomendação|recomendo|eu recomendaria|pode interessar|para quem gosta|se você gosta|não dá para afirmar|não encontrei.{0,30}avaliação)\b/i.test(textoGeradoMidia);
         if (textoGeradoMidia.length >= 45 && tituloPreservadoMidia && geracaoRespondeOpiniaoMidia) {
           respostaBachMidia = textoGeradoMidia;
         }
