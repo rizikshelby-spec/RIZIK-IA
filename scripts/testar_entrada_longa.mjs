@@ -1,4 +1,5 @@
 import { strict as assert } from "node:assert";
+import { readFileSync } from "node:fs";
 import { classifyLongInput } from "../bach_cognition.js";
 
 const neutral = "Este trecho registra informações gerais, descreve o contexto e apresenta detalhes observados durante a leitura. ";
@@ -56,5 +57,11 @@ assert.equal(classifyLongInput("const total = 1 + 2;\n".repeat(80), {
 
 assert.equal(classifyLongInput("Me explica isso?").route, "short",
   "mensagens curtas não devem ser desviadas pelo classificador de texto longo");
+
+const indexSource = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+assert.match(indexSource, /BACHCognition\.classifyLongInput\?\.\(texto/,
+  "o site precisa consultar o classificador antes de arquivar a mensagem");
+assert.match(indexSource, /temFormatoLongo && entradaLonga\.route !== "request"/,
+  "a rota de arquivamento não pode capturar pedidos explicitamente identificados");
 
 console.log("Entrada longa: intenção explícita preservada; textos, logs e código continuam separados.");
