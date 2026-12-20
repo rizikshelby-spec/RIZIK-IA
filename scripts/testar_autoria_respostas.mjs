@@ -74,6 +74,8 @@ assert.match(BACHResponseComposer.rewrite("Capitu é apresentada como personagem
 assert.match(BACHResponseComposer.rewrite('Capitu, conhecida por seus "olhos de ressaca" e Bentinho com sua insegurança em relação à ninfa (como a chama no primeiro beijo do casal), nos faz lembrar dos nossos próprios medos e receios.'),/associa Capitu aos “olhos de ressaca”/);
 assert.match(BACHResponseComposer.rewrite("Essa obra é um marco do realismo no Brasil e levanta a polêmica da traição de Capitu com o melhor amigo de Bentinho: Escobar."),/coloca em debate a suspeita/);
 assert.match(BACHResponseComposer.rewrite("Por fim, Capitu e Bentinho se separam, mas ele nunca deixou de acreditar que sua amada o traiu com seu melhor amigo."),/continua convencido/);
+assert.match(BACHResponseComposer.rewrite("Duas vezes fui á janella, esperando que ella fosse tambem, e ficassemos á vontade, sósinhos, até acabar o mundo, se acabasse, mas Capitú não me appareceu."),/O narrador relata que foi à janela esperando ficar a sós com Capitú/);
+assert.match(BACHResponseComposer.rewrite("Capitú, cosida ás saias de minha mãe, não attendia aos olhos anciosos que eu lhe mandava; tambem não parecia escutar a conversação sobre o seminario e suas consequencias, e, aliás, decorou o principal, como vim a saber depois."),/aparentemente distraída da conversa sobre o seminário/);
 assert.match(BACHResponseComposer.rewrite("A pesquisadora afirmou que o experimento foi repetido três vezes."),
  /A pesquisadora relata que o experimento foi repetido três vezes/);
 assert.match(BACHResponseComposer.rewrite("O personagem acredita que a mensagem está incompleta."),
