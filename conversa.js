@@ -1000,7 +1000,7 @@ function responder(texto, ctx = {}) {
 
   // Uma saudação seguida de uma frase curta de teste continua sendo conversa social.
   // Sem esta rota, o fluxo cai no fallback de conhecimento embora reconheça "Olá".
-  const saudacaoDeTeste = t.match(/^(?:oi|ola|e ai|opa|salve|hey|hello|hi)(?:\\s+(?:bach ai|bach|mano|cara|amigo|amiga|pessoal|galera))?\\s+(.+)$/);
+  const saudacaoDeTeste = t.match(/^(?:oi|ola|e ai|opa|salve|hey|hello|hi)(?:\s+(?:bach ai|bach|mano|cara|amigo|amiga|pessoal|galera))?\s+(.+)$/);
   if (saudacaoDeTeste && /^(?:este e um teste automatico da conversa(?: responda com uma frase curta)?|teste automatico da conversa(?: responda com uma frase curta)?|estou testando a conversa(?: responda com uma frase curta)?)$/.test(saudacaoDeTeste[1])) {
     return "Oi" + n + "! Estou aqui e funcionando. Pode mandar a próxima pergunta ou o próximo teste.";
   }
