@@ -145,6 +145,21 @@ assert.equal(local.origin,"🧠 BACH • autoria composicional local");
 assert.match(local.text,/o checkpoint-base permanece separado do modelo conversacional aprovado/);
 assert.equal(local.confidence,"baixa","uma única fonte local não pode receber confiança média");
 
+// Evidência relevante sem paráfrase segura deve ser preservada como citação
+// atribuída, não descartada nem apresentada falsamente como texto autoral.
+const attributed=BACHResponseComposer.compose("Bentinho e Capitu?",{
+ hits:[{
+  score:.91,exactMatchRatio:.5,sourceMatchCoverage:1,retrievalMode:"lexical",
+  exactMatchCount:1,matchedTerms:["capitu"],
+  text:"O narrador constrói uma narrativa ambígua: o leitor ora duvide, ora acredite na inocência de Capitu.",
+  source:{id:"PG-55752",title:"Dom Casmurro",path:"literatura/dom-casmurro.txt"}
+ }]
+});
+assert.ok(attributed?.text);
+assert.match(attributed.text,/biblioteca local registra/);
+assert.match(attributed.text,/Capitu/);
+assert.match(attributed.text,/citação atribuída/);
+
 const onlyOneUsefulSource=BACHResponseComposer.compose("O que é fotossíntese?",{
  passages:[
   passages[0],
