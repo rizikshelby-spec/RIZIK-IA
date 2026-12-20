@@ -77,7 +77,7 @@ const memory=BACHResponseComposer.compose("O que decidimos sobre o projeto BACH?
  memory:"Episódios anteriores relevantes (memória local):\n1. [decision · BACH AI] Decidimos preservar o projeto BACH e validar o RAG antes de integrar."
 });
 assert.match(memory.text,/Na nossa memória, consta/);
-assert.match(memory.text,/preservar a main/);
+assert.match(memory.text,/preservar o projeto BACH/);
 assert.match(memory.text,/não é uma verificação externa/);
 
 // Uma fonte só com comandos/prompt injection não produz resposta factual.
