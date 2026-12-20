@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 
 function memoryStorage(){
  const values=new Map();
- return {
+ return{
   getItem:key=>values.has(key)?values.get(key):null,
   setItem:(key,value)=>values.set(key,String(value)),
   removeItem:key=>values.delete(key),
@@ -79,11 +79,12 @@ const error=ErrosADM.registrar({
  tipo:"smoke-modulo",entrada:"teste complementar de módulo",resposta:"registro local de teste",motivo:"CI"
 });
 assert.ok(error&&error.id,"central ADM deve registrar erro no armazenamento de teste");
-assert.ok(Array.isArray(ErrosADM.listar("complementar")),"central ADM deve listar registros");
+assert.ok(Array.isArray(ErrosADM.listar("complementar"))&&ErrosADM.listar("complementar").length===1,
+ "central ADM deve listar registros locais de teste");
 assert.equal(typeof EvolucaoADM.ativo(false),"boolean","evolução deve respeitar estado administrativo");
 assert.ok(Array.isArray(EditorADM.MODULOS_SITE)&&EditorADM.MODULOS_SITE.length>0,
  "editor ADM deve expor o inventário de módulos");
-assert.equal(EditorADM.hasGH(),false,"editor não deve inventar uma configuração GitHub sem credencial");
+assert.equal(EditorADM.hasGH(),false,"editor não deve inventar configuração GitHub sem credencial");
 
 assert.equal(ConversorTexto.semAcento("ação"),"acao");
 assert.equal(ConversorTexto.paraSlug("BACH AI — Cérebro Próprio"),"bach-ai-cerebro-proprio");
@@ -110,7 +111,7 @@ console.log(JSON.stringify({
   "ConversorTexto","Arquivos","AutoCorretor","Revisor","FusaoEstilo",
   "Praticas","Historico","SaberesPro"
  ],
- checks:22,
+ checks:20,
  storage:"isolado em memória de teste",
  network:"nenhuma chamada externa"
 },null,2));
