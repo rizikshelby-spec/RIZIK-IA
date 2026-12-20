@@ -2,7 +2,7 @@ name: Validar BACH AI
 
 on:
   push:
-    branches: [main]
+    branches: [main, audit/integracao-cerebro-rag-fallback-2026-12-20]
   pull_request:
     branches: [main]
   workflow_dispatch:
