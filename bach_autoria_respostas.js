@@ -50,32 +50,32 @@ function rewrite(sentence,context={}){
  let match;
  // Reformula construções narrativas e de discurso indireto sem depender
  // de frases previamente cadastradas ou de um personagem específico.
- match=s.match(/^(.{3,140}?),\\s*disse-me que\\s+([^,;.!?]+)(?:[,;.!?].*)?$/i);
+ match=s.match(/^(.{3,140}?),\s*disse-me que\s+([^,;.!?]+)(?:[,;.!?].*)?$/i);
  if(match){
   const prefix=match[1].trim(),clause=match[2].trim();
-  const returned=prefix.match(/^(.*?)\\s+tornou ao que era$/i);
+  const returned=prefix.match(/^(.*?)\s+tornou ao que era$/i);
   if(returned)return "Depois de retomar o comportamento habitual, "+returned[1].trim()+" informou ao narrador que "+clause+".";
   return prefix+" informou ao narrador que "+clause+".";
  }
- match=s.match(/^tinha-me lembrado a definição que (.+?) dera (?:delles|deles),\\s*[«"“](.+?)[»"”]$/i);
+ match=s.match(/^tinha-me lembrado a definição que (.+?) dera (?:delles|deles),\s*[«"“](.+?)[»"”]$/i);
  if(match)return "O narrador recupera a descrição feita por "+match[1].trim()+" sobre eles: “"+match[2].trim()+"”.";
- match=s.match(/^(.{3,120}?)\\s+deixou-se\\s+fitar\\s+e\\s+examinar$/i);
+ match=s.match(/^(.{3,120}?)\s+deixou-se\s+fitar\s+e\s+examinar$/i);
  if(match){
   const subject=match[1].trim();
-  const feminine=/^(?:a|as|uma|umas)\\b/i.test(subject)||/\\b(?:capitu|capit[uú]|mulher|menina|garota|moça|autora|pesquisadora)\\b/i.test(subject);
+  const feminine=/^(?:a|as|uma|umas)\b/i.test(subject)||/\b(?:capitu|capit[uú]|mulher|menina|garota|moça|autora|pesquisadora)\b/i.test(subject);
   return "O trecho mostra que "+subject+" aceitou ser "+(feminine?"observada e examinada":"observado e examinado")+".";
  }
- match=s.match(/^(.{3,110}?)\\s+ouviu-me atentamente,\\s+e\\s+acabou\\s+(.+)$/i);
+ match=s.match(/^(.{3,110}?)\s+ouviu-me atentamente,\s+e\s+acabou\s+(.+)$/i);
  if(match)return "Depois de ouvir o narrador, "+match[1].trim()+" ficou "+match[2].trim().replace(/[.]$/,"")+".";
- match=s.match(/^(.{3,110}?)\\s+(?:afirmou|afirma|declarou|declara|disse|diz)\\s+que\\s+(.+)$/i);
+ match=s.match(/^(.{3,110}?)\s+(?:afirmou|afirma|declarou|declara|disse|diz)\s+que\s+(.+)$/i);
  if(match)return match[1].trim()+" relata que "+match[2].trim().replace(/[.]$/,"")+".";
- match=s.match(/^(.{3,110}?)\\s+(?:acredita|acreditou|considera|considerou)\\s+que\\s+(.+)$/i);
+ match=s.match(/^(.{3,110}?)\s+(?:acredita|acreditou|considera|considerou)\s+que\s+(.+)$/i);
  if(match)return match[1].trim()+" entende que "+match[2].trim().replace(/[.]$/,"")+".";
- match=s.match(/^(.{3,110}?)\\s+(?:duvida|duvidou)\\s+que\\s+(.+)$/i);
+ match=s.match(/^(.{3,110}?)\s+(?:duvida|duvidou)\s+que\s+(.+)$/i);
  if(match)return match[1].trim()+" põe em dúvida se "+match[2].trim().replace(/[.]$/,"")+".";
- match=s.match(/^(.{3,110}?)\\s+(?:perguntou|pergunta)\\s+se\\s+(.+)$/i);
+ match=s.match(/^(.{3,110}?)\s+(?:perguntou|pergunta)\s+se\s+(.+)$/i);
  if(match)return match[1].trim()+" procura saber se "+match[2].trim().replace(/[.]$/,"")+".";
- match=s.match(/^(.{3,110}?)\\s+(?:pediu-me que|pediu que)\\s+(.+)$/i);
+ match=s.match(/^(.{3,110}?)\s+(?:pediu-me que|pediu que)\s+(.+)$/i);
  if(match)return match[1].trim()+" solicitou que "+match[2].trim().replace(/[.]$/,"")+".";
  match=s.match(/^(.{3,100}?)\s+(?:e|é)\s+apresentad[oa] como\s+(.+)$/i);
  if(match)return "A fonte caracteriza "+lowerArticle(match[1].trim())+" como "+match[2].trim().replace(/[.]$/,"")+".";
