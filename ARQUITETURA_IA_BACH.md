@@ -85,7 +85,6 @@ Aumentar exemplos, parâmetros de uma MLP ou arquivos JS não equivale a pré-tr
 - Transformer original (NeurIPS 2017): https://research.google/pubs/attention-is-all-you-need/
 - Common Crawl overview: https://commoncrawl.org/overview
 - Common Crawl data formats and access: https://www.commoncrawl.org/get-started
-- Hugging Face TRL: https://huggingface.co/docs/trl/main/index
 - NIST Generative AI Profile: https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-generative-artificial-intelligence
 
 
