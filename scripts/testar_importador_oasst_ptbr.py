@@ -7,6 +7,8 @@ from scripts.importar_oasst_ptbr import (
     rejection_reason,
     DATASET_FILE,
     DATASET_REVISION,
+    DATASET_SHA256,
+    _label_values,
 )
 
 
@@ -106,9 +108,27 @@ class OASSTImportTests(unittest.TestCase):
         detox = message("m2", None, "prompter", "Outro texto.", detoxify={"threat": 0.85})
         self.assertEqual(rejection_reason(detox), "high_detoxify_risk")
 
+    def test_parses_native_jsonl_moderation_labels(self):
+        labels = {
+            "spam": {"value": 0.0, "count": 3},
+            "pii": {"value": 0.75, "count": 3},
+            "quality": {"value": 0.90, "count": 3},
+        }
+        parsed = _label_values(labels)
+        self.assertEqual(parsed["spam"], 0.0)
+        self.assertEqual(parsed["pii"], 0.75)
+        self.assertEqual(parsed["quality"], 0.90)
+
+    def test_zero_count_label_is_not_treated_as_reviewed_signal(self):
+        self.assertEqual(
+            _label_values({"pii": {"value": 1.0, "count": 0}}),
+            {},
+        )
+
     def test_download_is_pinned_to_complete_ready_tree_export(self):
         self.assertEqual(DATASET_FILE, "2023-04-12_oasst_ready.messages.jsonl.gz")
         self.assertRegex(DATASET_REVISION, r"^[a-f0-9]{40}$")
+        self.assertEqual(len(DATASET_SHA256), 64)
 
     def test_source_manifest_never_self_approves_training(self):
         manifest = make_source_manifest()
