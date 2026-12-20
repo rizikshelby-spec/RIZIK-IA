@@ -34,6 +34,23 @@ assert.doesNotMatch(answer.text,/O funcionamento recorre a/,
  "a paráfrase não pode remover o sujeito que pratica a ação");
 assert.match(answer.text,/\[E1\]/);
 assert.match(answer.text,/\[E2\]/);
+
+// Respostas literárias do RAG precisam ser reformuladas, não apenas reimpressas.
+const literature=BACHResponseComposer.compose("Bentinho e Capitu?",{
+ passages:[
+  {id:"L1",title:"Dom Casmurro",domain:"pt.wikipedia.org",url:"https://pt.wikipedia.org/wiki/Capitu",text:"A morte do amigo aumenta ainda mais a culpa e os ciúmes de Bentinho, que acredita que Capitu o traiu com seu melhor amigo, duvida ser realmente o pai de Ezequiel, que tem muita semelhança com o amigo."},
+  {id:"L2",title:"Capitu",domain:"pt.wikipedia.org",url:"https://pt.wikipedia.org/wiki/Capitu",text:"O narrador constrói uma narrativa ambígua, fazendo com que o leitor ora duvide, ora acredite na inocência de Capitu, acusada de adultério pelo marido, ex-seminarista e advogado."},
+  {id:"L3",title:"Capitu",domain:"pt.wikipedia.org",url:"https://pt.wikipedia.org/wiki/Capitu",text:"Capitu, conhecida por seus olhos de ressaca e Bentinho com sua insegurança em relação à ninfa, nos faz lembrar dos nossos próprios medos e receios."}
+ ]
+});
+assert.ok(literature?.text);
+assert.match(literature.text,/Após a morte do amigo/);
+assert.match(literature.text,/A história mantém a dúvida sobre Capitu/);
+assert.doesNotMatch(literature.text,/A morte do amigo aumenta ainda mais/);
+assert.doesNotMatch(literature.text,/O narrador constrói uma narrativa ambígua/);
+assert.doesNotMatch(literature.text,/Capitu, conhecida por seus olhos de ressaca/);
+assert.equal(BACHResponseComposer.rewrite("Trecho sem estrutura de paráfrase conhecida."),null,
+ "a BACH não pode copiar texto literal e chamar isso de autoria própria");
 assert.match(answer.text,/Fontes usadas como evidência/);
 assert.doesNotMatch(answer.text,/jardim\.exemplo\.net|Guia de jardinagem irrelevante/,
  "fontes sem trechos selecionados não podem aparecer como base da resposta");
