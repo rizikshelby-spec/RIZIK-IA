@@ -460,7 +460,8 @@ try{
    src:img.getAttribute("src"),loaded:img.complete&&img.naturalWidth>0
   })).catch(()=>null);
   const sourceCount=await reply.locator(".bach-sources .bach-source-card").count();
-  const authoredResponse=/Pesquisei/i.test(text)&&/Sobre se é bom|Sobre se vale a pena/i.test(text);\n   const ok=testCase.title.test(text)&&authoredResponse&&!!image?.src?.includes(testCase.cover)&&image.loaded&&sourceCount>0;
+  const authoredResponse=/Pesquisei/i.test(text)&&/Sobre se é bom|Sobre se vale a pena/i.test(text);
+   const ok=testCase.title.test(text)&&authoredResponse&&!!image?.src?.includes(testCase.cover)&&image.loaded&&sourceCount>0;
   chatMediaResults.push({kind:testCase.kind,prompt:testCase.prompt,titlePresent:testCase.title.test(text),
    coverLoaded:!!image?.loaded,cover:image?.src||"",sourceCount,authoredResponse,ok,answer:text.slice(0,420)});
   if(!ok)failures.push("A conversa da BACH sobre "+testCase.kind+" não preservou título, capa e fonte: "+JSON.stringify(chatMediaResults.at(-1)));
