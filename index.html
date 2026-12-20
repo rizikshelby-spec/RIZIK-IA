@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#18181b">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; child-src 'self' blob: data: https:; frame-src 'self' blob: data: https:; connect-src 'self' https: data: blob:; object-src 'none'; base-uri 'self';">
 <title>BACH AI</title>
-<meta name="bach-audit-build" content="2026-12-20-bach-welcome-covers-01">
+<meta name="bach-audit-build" content="2026-12-20-bach-cognitive-policy-01">
 <style>
 :root{
   --bg:#18181b;--panel:rgba(24,24,28,.90);--panel2:rgba(20,20,24,.98);
@@ -434,16 +434,16 @@ const [
   mDST, mRes, mReparo, mRac, mEvol, mMidia, mAgente, mCogn, mMem, mPerc, mSources
 ] = await Promise.all([
   loadMod("brain.js", "./brain.js?v=79"),
-  loadMod("saber.js", "./saber.js?v=87"),
+  loadMod("saber.js", "./saber.js?v=89"),
   loadMod("programacao.js", "./programacao.js?v=83"),
   loadMod("arquivos.js", "./arquivos.js?v=80"),
-  loadMod("mente.js", "./mente.js?v=81"),
+  loadMod("mente.js", "./mente.js?v=82"),
   loadMod("fatos.js", "./fatos.js?v=79"),
   loadMod("conversa.js", "./conversa.js?v=79"),
   loadMod("dicionario.js", "./dicionario.js?v=79"),
   loadMod("historico.js", "./historico.js?v=79"),
   loadMod("base.js", "./base.js?v=82"),
-  loadMod("registry.js", "./registry.js?v=83"),
+  loadMod("registry.js", "./registry.js?v=84"),
   loadMod("llm.js", "./llm.js?v=89"),
 
   loadMod("autocorretor.js", "./autocorretor.js?v=81"),
@@ -462,8 +462,8 @@ const [
   loadMod("raciocinio_ia.js", "./raciocinio_ia.js?v=80"),
   loadMod("evolucao_adm.js", "./evolucao_adm.js?v=79", true),
   loadMod("buscador_midia_github.js", "./buscador_midia_github.js?v=80", true),
-  loadMod("agente_cognitivo.js", "./agente_cognitivo.js?v=5", false),
-  loadMod("bach_cognition.js", "./bach_cognition.js?v=20", false),
+  loadMod("agente_cognitivo.js", "./agente_cognitivo.js?v=6", false),
+  loadMod("bach_cognition.js", "./bach_cognition.js?v=31", false),
   loadMod("memoria_contextual.js", "./memoria_contextual.js?v=6", false),
   loadMod("bach_percepcao.js", "./bach_percepcao.js?v=3", true),
   loadMod("fontes_ui.js", "./fontes_ui.js?v=2", false),
@@ -1974,12 +1974,13 @@ async function pesquisaProfunda(q, fundo = true, salvarArquivo = false, optsExtr
     if(r.evidence?.passages?.length){
       try{
         respostaCognitivaPesquisa=await BACHCognition.respond(q,{
-          llm:LLM,history,memory:BACHMemory.buildContext(q,RizikBrain,{history}),
+          llm:LLM,history,cognitivePlan:planoCognitivo,getMemoryContext:()=>BACHMemory.buildContext(q,RizikBrain,{history}),
           evidence:r.evidence,researchMode:true,requireKnowledgeIndex:false,maxNewTokens:384
         });
       }catch(erroPesquisa){console.warn("Refino cognitivo da pesquisa não aprovado/disponível; mantendo síntese auditada:",erroPesquisa);}
     }
-    const textoResposta=respostaCognitivaPesquisa?.text||r.texto;
+    const respostaAutoralPesquisa=respostaCognitivaPesquisa?.text?null:BACHCognition.composeEvidence(q,r.evidence);
+    const textoResposta=respostaCognitivaPesquisa?.text||respostaAutoralPesquisa?.text||r.texto;
     const tx = textoResposta.replace(/\n\n💬 Em poucas palavras:[^\n]*/, "").replace(/\n\n🔍 Como cheguei nisso:[^\n]*/, "").replace(/\nℹ️[^\n]*/, "").replace(/\n\n💾 Guardei[^\n]*/, "").replace(/\n\n🚫 Não guardei[^\n]*/, "");
     const txLimpo=tx;
     const fontesPesquisa=Array.isArray(r.fontes)?r.fontes:[];
@@ -2459,7 +2460,14 @@ const parecePerguntaGeral = (raw, tn) => {
   return /^(?:qual|quais|quem|como|onde|quando|porque|por que|quanto|quantos|quantas|o que|de qual|em qual|sera que|existe|existem|para que serve)\b/.test(tn) && termosReais.length >= 1;
 };
 
-async function rotear(texto) {
+async function rotear(texto, profundidadeRoteamento = 0) {
+  // Protege o orquestrador contra ciclos de autocorreção que reprocessam a mesma
+  // entrada repetidamente. Um pedido pode ser reprocessado no máximo duas vezes.
+  if (profundidadeRoteamento > 2) {
+    console.warn("Ciclo de roteamento interrompido após limite de reprocessamento.");
+    falar("Não consegui corrigir a interpretação automaticamente sem entrar em repetição. Pode reformular o pedido em uma única mensagem?", "bot", "🛡️ proteção de roteamento");
+    return;
+  }
   texto = SabedoriaUniversal.corrigirTextoComum ? SabedoriaUniversal.corrigirTextoComum(texto) : texto;
   texto = AutoReparo.preProcessar ? AutoReparo.preProcessar(texto) : texto;
   if (/^(?:saor|saior|ssair|sair+)[.!?\s]*$/i.test(texto.trim())) texto = "sair";
@@ -2467,6 +2475,21 @@ async function rotear(texto) {
   let tn = sn(texto);
   let proprioTentado = false;
   const ehComandoCurto = texto.length <= 80 && !/\n/.test(texto) && !Saber.isCode(texto);
+
+  // Saudações são conversa, não consultas ao RAG. Resolva antes dos
+  // roteadores de pesquisa, memória e fallback para não tratar "Olá, BACH!"
+  // como uma pergunta sem evidências.
+  if (/^(?:oi+|ola|oie+|e ai|eae|opa|bom dia|boa tarde|boa noite)(?:\s+(?:bach|chat))?$/.test(tn)) {
+    const respostaSaudacao = Conversa.responder(texto, {session: RizikBrain.getSessionState?.()})
+      || "Oi! Estou aqui 😊 Como posso te ajudar?";
+    NLUNeural.registrarSucessoAposFalha?.(texto, "conversa_geral");
+    falar(respostaSaudacao, "bot", "💬 conversa");
+    return;
+  }
+
+  // Um único plano operacional orienta as rotas abaixo antes de qualquer geração.
+  // O plano não cria outro modelo: escolhe entre os módulos próprios já existentes.
+  const planoCognitivoInicial = AgenteCognitivo.plan(texto, { history: history.slice(0, -1) });
 
   if (ehComandoCurto && /^\/adulto(?:\s+|$)/i.test(texto.trim())) {
     const acao = texto.trim().replace(/^\/adulto\s*/i, "").trim().toLowerCase();
@@ -2743,18 +2766,19 @@ async function rotear(texto) {
     hasAI: true, history, mode: modoAtual, mood: tomInfo.mood, modoCriador,
     cidade: RizikBrain.getProfile()?.city, alvo, ultimoBot: ultimoBotTexto(),
     ultimoArquivo: ultimoArquivo?.nome ? { nome: ultimoArquivo.nome, texto: Arquivos.obterTextoCompleto?.(ultimoArquivo.nome) || ultimoArquivo.texto } : ultimoArquivo,
-    session: tomInfo.session || RizikBrain.getSessionState?.()
+    session: tomInfo.session || RizikBrain.getSessionState?.(),
+    cognitivePlan: planoCognitivoInicial
   };
   const pedirPesquisaOnline = /\b(pesquise|pesquisar|pesquisa|busque|buscar|procure|procurar|not[ií]cias?|cot[aç][aã]o|pre[cç]o atual|mais recente|atualizado|hoje|agora)\b/i.test(texto);
-  const dept = ehPedidoLink || modoAtual === "pesquisa" || pedirPesquisaOnline ? null : SkillRouter.handle(texto, contextoSkills);
+  const dept = ehPedidoLink || modoAtual === "pesquisa" || pedirPesquisaOnline || planoCognitivoInicial.shouldResearch ? null : SkillRouter.handle(texto, contextoSkills);
   const temUrlNaMensagem = Saber.urlsEm(texto).length > 0;
   const podeResponderComModelo = !texto.trim().startsWith("/") && modoAtual !== "pesquisa" &&
-    !ehPedidoLink && !temUrlNaMensagem && !pedirPesquisaOnline;
+    !ehPedidoLink && !temUrlNaMensagem && !pedirPesquisaOnline && !planoCognitivoInicial.shouldResearch;
   if (podeResponderComModelo) {
     proprioTentado = true;
     try {
       const respostaCognitiva = await BACHCognition.respond(texto, {
-        llm: LLM, history, memory: BACHMemory.buildContext(texto, RizikBrain, {history}),
+        llm: LLM, history, cognitivePlan: planoCognitivoInicial, getMemoryContext: () => BACHMemory.buildContext(texto, RizikBrain, {history}),
         mediaContext: [ultimaMidiaInfo?.resumo || "", ultimoArquivo?.texto || ""].filter(Boolean).join("\n\n"),
         toolContext: dept ? { origin: dept.origem || "ferramenta local", result: dept.texto || "" } : null,
         maxNewTokens: 128, requireKnowledgeIndex: false
@@ -2805,7 +2829,7 @@ async function rotear(texto) {
   if (segCorr) {
     if (segCorr.tipo === "reprocessar" && segCorr.query) {
       falar(segCorr.aviso, "bot", "🔄 correção aplicada");
-      return rotear(segCorr.query);
+      return rotear(segCorr.query, profundidadeRoteamento + 1);
     }
     if (segCorr.tipo === "pesquisar") { falar(segCorr.aviso, "bot", "🔄 aprendizado"); return pesquisaProfunda(segCorr.query, true, true, { pesquisaExplicita: true }); }
     if (segCorr.texto) { falar(segCorr.texto, "bot", "🧠 aprendi com você"); return; }
@@ -2869,7 +2893,7 @@ async function rotear(texto) {
   if (perguntaMidiaLocal && (ultimaMidiaInfo || ultimoArquivo)) {
     const mediaContext = [ultimaMidiaInfo?.resumo || "", ultimoArquivo?.texto || ""].filter(Boolean).join("\n\n");
     const respostaVisual = await BACHCognition.respond(texto, {
-      llm: LLM, history, memory: BACHMemory.buildContext(texto, RizikBrain, {history}),
+      llm: LLM, history, cognitivePlan: planoCognitivoInicial, getMemoryContext: () => BACHMemory.buildContext(texto, RizikBrain, {history}),
       mediaContext, maxNewTokens: 96, requireKnowledgeIndex: false
     });
     if (respostaVisual?.text) { falar(respostaVisual.text, "bot", respostaVisual.origin || "🧠 BACHGPT • evidência visual"); return; }
@@ -2907,7 +2931,7 @@ async function rotear(texto) {
     if (!ultimaImagem && !ultimaMidiaInfo) { falar("👁️ Modo Imagens ativo: toque no + para enviar uma foto ou vídeo!"); return; }
     const mediaContext = [ultimaMidiaInfo?.resumo || "", ultimoArquivo?.texto || ""].filter(Boolean).join("\n\n");
     const respostaVisual = await BACHCognition.respond(texto, {
-      llm: LLM, history, memory: BACHMemory.buildContext(texto, RizikBrain, {history}),
+      llm: LLM, history, cognitivePlan: planoCognitivoInicial, getMemoryContext: () => BACHMemory.buildContext(texto, RizikBrain, {history}),
       mediaContext, maxNewTokens: 96, requireKnowledgeIndex: false
     });
     if (respostaVisual?.text) { falar(respostaVisual.text, "bot", respostaVisual.origin || "🧠 BACHGPT • evidência visual"); return; }
@@ -2947,13 +2971,38 @@ async function rotear(texto) {
     return;
   }
 
-  const planoAutoPesquisa = AgenteCognitivo.plan(texto, { history: history.slice(0, -1) });
-  if (planoAutoPesquisa.shouldResearch && !Saber.isCode(texto)) {
+  const planoAutoPesquisa = planoCognitivoInicial;
+  // Perguntas factuais e perguntas gerais consultam primeiro a biblioteca local.
+  // Pedidos explícitos de pesquisa, atualidade e fontes continuam podendo seguir
+  // para a web quando o índice local não tiver evidência suficiente.
+  const pularRecuperacaoAutomatica = AgenteCognitivo.shouldSkipAutomaticRetrieval(planoAutoPesquisa);
+  const deveTentarRAGLocal = !pularRecuperacaoAutomatica && !Saber.isCode(texto) &&
+    !texto.trim().startsWith("/") &&
+    (planoAutoPesquisa.shouldResearch || Mente.pergunta(texto) || parecePerguntaGeral(texto, tn));
+  if (deveTentarRAGLocal) {
+    try {
+      const evidenciaLocal = await BACHCognition.retrieve(texto, {
+        indexUrl: "./rag/index.json.gz?v=3",
+        getMemoryContext: () => BACHMemory.buildContext(texto, RizikBrain, {history}),
+        limit: 3
+      });
+      if (evidenciaLocal?.text) {
+        NLUNeural.registrarSucessoAposFalha(texto, "recuperacao_local");
+        falar(evidenciaLocal.text, "bot", evidenciaLocal.origin || "📚 recuperação local");
+        return;
+      }
+    } catch (erroRAGPrioritario) {
+      console.warn("RAG local falhou; seguindo para o próximo caminho:", erroRAGPrioritario);
+    }
+  }
+  if (!pularRecuperacaoAutomatica && planoAutoPesquisa.shouldResearch && !Saber.isCode(texto)) {
     NLUNeural.registrarSucessoAposFalha(texto, "pesquisa");
     return pesquisaProfunda(planoAutoPesquisa.query, true, false, {
       pesquisaExplicita: planoAutoPesquisa.explicit,
       deepResearch: extrairProfundo(texto) !== null,
-      querLinks: planoAutoPesquisa.explicit,
+      // Pesquisa explícita não significa que o usuário pediu uma lista de links.
+      // Só reforça a leitura quando links/fontes/URLs foram solicitados literalmente.
+      querLinks: /\b(links?|sites?|urls?|fontes?|refer[eê]ncias?)\b/i.test(texto),
       researchPlan: planoAutoPesquisa
     });
   }
@@ -2999,7 +3048,7 @@ async function rotear(texto) {
     return;
   }
 
-  const mt = Mente.responder(texto, { alvo, history });
+  const mt = Mente.responder(texto, { alvo, history, cognitivePlan: planoCognitivoInicial });
   if (mt) {
     NLUNeural.registrarSucessoAposFalha(texto, mt.pesquisa ? "pesquisa" : "termux_dev");
     if (mt.noticias) return noticias(mt.q);
@@ -3060,7 +3109,6 @@ async function rotear(texto) {
     raciocinioFn: RaciocinioIA.processar,
     conversaFn: Conversa.responder,
     dicFn: Dic,
-    pesquisaFn: Saber.pesquisaProfunda,
     passo,
     ctx: ctxConversa(tomInfo)
   });
@@ -3075,7 +3123,7 @@ async function rotear(texto) {
     try {
       proprioTentado = true;
       const respostaPropria = await BACHCognition.respond(texto, {
-        llm: LLM, history, memory: BACHMemory.buildContext(texto, RizikBrain, {history}),
+        llm: LLM, history, cognitivePlan: planoCognitivoInicial, getMemoryContext: () => BACHMemory.buildContext(texto, RizikBrain, {history}),
         mediaContext: [ultimaMidiaInfo?.resumo || "", ultimoArquivo?.texto || ""].filter(Boolean).join("\n\n"),
         maxNewTokens: 128, requireKnowledgeIndex: false
       });
@@ -3089,7 +3137,24 @@ async function rotear(texto) {
     }
   }
 
-  const desc = "Não consegui responder com confiança usando o cérebro local nesta mensagem. Não vou inventar uma resposta; as ferramentas locais continuam disponíveis para tarefas que elas reconhecem.";
+  // Último recurso sem geração: recuperar somente evidências locais fortes e
+  // decisões realmente pertinentes da memória episódica. Não chama outro modelo.
+  try {
+    const evidenciaLocal = await BACHCognition.retrieve(texto, {
+      indexUrl: "./rag/index.json.gz?v=3",
+      getMemoryContext: () => BACHMemory.buildContext(texto, RizikBrain, {history}),
+      limit: 3
+    });
+    if (evidenciaLocal?.text) {
+      NLUNeural.registrarSucessoAposFalha(texto, "recuperacao_local");
+      falar(evidenciaLocal.text, "bot", evidenciaLocal.origin || "📚 recuperação local");
+      return;
+    }
+  } catch (erroRecuperacao) {
+    console.warn("Recuperação local indisponível; mantendo abstenção segura:", erroRecuperacao);
+  }
+
+  const desc = "Não encontrei evidência suficiente na memória, na biblioteca local nem nas ferramentas determinísticas para responder com segurança. Não vou inventar uma resposta. A BACH continua podendo resolver cálculos, executar ferramentas locais, pesquisar e analisar arquivos quando houver dados suficientes.";
   if (!Prog.ehTeclaOuNumeroSolto?.(texto)) {
     RizikBrain.setPendingError?.(texto, desc); NLUNeural.marcarFalha(texto);
     registrarErroPublico("nao-entendeu", texto, desc, "nenhum módulo reconheceu");

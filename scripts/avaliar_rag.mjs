@@ -3,8 +3,16 @@ import {gunzipSync} from "node:zlib";
 import {BACHKnowledge} from "../rag.js";
 const [indexPath,casesPath]=process.argv.slice(2);
 if(!indexPath||!casesPath)throw new Error("Uso: node scripts/avaliar_rag.mjs <indice.json> <casos.json>");
+const readStarted=performance.now();
 const indexBytes=fs.readFileSync(indexPath);
-const index=JSON.parse(indexPath.endsWith(".gz")?gunzipSync(indexBytes).toString("utf8"):indexBytes.toString("utf8"));
+const fileReadMs=performance.now()-readStarted;
+const decodeStarted=performance.now();
+const decodedIndexBytes=indexPath.endsWith(".gz")?gunzipSync(indexBytes):indexBytes;
+const decompressMs=performance.now()-decodeStarted;
+const decodedIndexText=decodedIndexBytes.toString("utf8");
+const parseStarted=performance.now();
+const index=JSON.parse(decodedIndexText);
+const parseMs=performance.now()-parseStarted;
 const cases=JSON.parse(fs.readFileSync(casesPath,"utf8"));
 if(!Array.isArray(cases)||cases.length<3)throw new Error("A avaliação precisa de pelo menos três casos.");
 const indexedSources=new Set(index.documents.map(doc=>String(doc.source_id||"")).filter(Boolean));
@@ -26,7 +34,9 @@ function sourceDiagnostic(sourceId,query){
   matched_index_terms:matches.flatMap(match=>match.indexed_terms)};
 }
 const rows=cases.map(test=>{
+ const searchStarted=performance.now();
  const results=BACHKnowledge.searchIndex(index,test.query,{limit:10});
+ const searchMs=Number((performance.now()-searchStarted).toFixed(3));
  const rank=results.findIndex(hit=>hit.source.id===test.expected_source);
  const target=results.find(hit=>hit.source.id===test.expected_source);
  const expectedInIndex=indexedSources.has(test.expected_source);
@@ -35,7 +45,7 @@ const rows=cases.map(test=>{
   expected_in_index:expectedInIndex,status:!expectedInIndex?"source-not-indexed":rank<0?"not-retrieved":"retrieved",
   rank:rank<0?null:rank+1,top_source:results[0]?.source.id||null,
   top_sources:[...new Set(results.map(hit=>hit.source.id).filter(Boolean))],
-  source_match_coverage:target?.sourceMatchCoverage||0,source_diagnostic:sourceDiagnosticData,hit_at_1:expectedInIndex&&rank===0,
+  source_match_coverage:target?.sourceMatchCoverage||0,search_ms:searchMs,source_diagnostic:sourceDiagnosticData,hit_at_1:expectedInIndex&&rank===0,
   hit_at_5:expectedInIndex&&rank>=0&&rank<5,hit_at_10:expectedInIndex&&rank>=0};
 });
 const evaluated=rows.filter(row=>row.expected_in_index);
@@ -47,7 +57,22 @@ const qualityGate={passed:indexedCaseCoverage>=0.80&&hit10===1&&mrr>=0.90,minimu
 const queryTypeCounts=Object.fromEntries([...new Set(rows.map(x=>x.query_type))].map(type=>[type,rows.filter(x=>x.query_type===type).length]));
 const expectedSources=[...new Set(cases.map(test=>String(test.expected_source||"")).filter(Boolean))].sort();
 const unavailable=rows.filter(row=>!row.expected_in_index).map(({id,expected,query,topic})=>({id,expected,query,topic,status:"source-not-indexed"}));
-const report={schema_version:3,kind:"retrieval-source-recall",cases:cases.length,evaluated_cases:evaluated.length,
+const searchTimes=rows.map(row=>row.search_ms).sort((a,b)=>a-b);
+const percentile=(values,p)=>values.length?values[Math.min(values.length-1,Math.ceil(values.length*p)-1)]:0;
+const performanceMetrics={
+ compressed_index_bytes:indexBytes.length,
+ uncompressed_index_bytes:decodedIndexBytes.length,
+ document_count:index.documents.length,
+ file_read_ms:Number(fileReadMs.toFixed(3)),
+ decompress_ms:Number(decompressMs.toFixed(3)),
+ json_parse_ms:Number(parseMs.toFixed(3)),
+ first_search_ms:searchTimes[0]||0,
+ median_search_ms:Number(percentile(searchTimes,0.50).toFixed(3)),
+ p95_search_ms:Number(percentile(searchTimes,0.95).toFixed(3)),
+ max_search_ms:Number(Math.max(0,...searchTimes).toFixed(3))
+};
+const report={schema_version:4,kind:"retrieval-source-recall",cases:cases.length,evaluated_cases:evaluated.length,
+ performance:performanceMetrics,
  indexed_case_coverage:Number(indexedCaseCoverage.toFixed(4)),quality_gate:qualityGate,
  unavailable_cases:unavailable,query_types:queryTypeCounts,indexed_sources:[...indexedSources].sort(),
  missing_expected_sources:expectedSources.filter(source=>!indexedSources.has(source)),

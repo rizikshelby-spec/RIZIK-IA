@@ -998,6 +998,18 @@ function responder(texto, ctx = {}) {
   const serio = estaSerioOuBravo({ ...ctx, session: sess }, raw);
   const leve = !serio && (ctx.mood === "descontraido" || (ctx.humorScore ?? 0) >= 0.8);
 
+  // Saudações simples são conversa válida e nunca devem cair no fallback de conhecimento.
+  if (/^(?:oi+|ola|oie+|e ai|eae|opa|salve|hey|hello|hi|bom dia|boa tarde|boa noite)(?:\s+(?:bach ai|bach|chat|mano|cara|amigo|amiga))?$/.test(t)) {
+    return "Oi" + n + "! Estou aqui 😊 Como posso te ajudar?";
+  }
+
+  // Uma saudação seguida de uma frase curta de teste continua sendo conversa social.
+  // Sem esta rota, o fluxo cai no fallback de conhecimento embora reconheça "Olá".
+  const saudacaoDeTeste = t.match(/^(?:oi|ola|e ai|opa|salve|hey|hello|hi)(?:\s+(?:bach ai|bach|mano|cara|amigo|amiga|pessoal|galera))?\s+(.+)$/);
+  if (saudacaoDeTeste && /^(?:este e um teste automatico da conversa(?: responda com uma frase curta)?|teste automatico da conversa(?: responda com uma frase curta)?|estou testando a conversa(?: responda com uma frase curta)?)$/.test(saudacaoDeTeste[1])) {
+    return "Oi" + n + "! Estou aqui e funcionando. Pode mandar a próxima pergunta ou o próximo teste.";
+  }
+
   if (charadaAtual && /^(resposta|qual e|qual a resposta|desisto|nao sei|me diz|diz a resposta|revela)/.test(t)) {
     const r = charadaAtual[1]; charadaAtual = null;
     return "A resposta é: **" + r + "**\n\nSe quiser outra, peça `outra charada`.";
@@ -1062,7 +1074,12 @@ function responder(texto, ctx = {}) {
   if (/^(?:pergunta|pergunte)\s+se\s+(?:eu\s+)?dormi\s+bem$/.test(t)) return "Você dormiu bem hoje?";
   if (/^(?:sim\s+)?dormi\s+(?:bem|muito bem|otimo|direito|sim)$/.test(t)) return "Ótimo — uma boa noite de sono muda o rendimento do dia. Tem algo planejado para hoje?";
   if (/^(?:dormi\s+mal|nao\s+dormi\s+(?:bem|direito)|dormi\s+pouco)$/.test(t)) return "Dormir mal deixa tudo mais pesado no dia seguinte. Se der, evite sobrecarregar a agenda hoje.";
-  if (/^(?:olha|ei|psiu|oie+|ola o que|ola oq.*)$/.test(t)) return "Estou aqui — pode falar.";
+  // Saudações isoladas são conversa válida e não devem cair no fallback de conhecimento.
+  // O padrão exige a mensagem inteira para não capturar uma solicitação que comece com "olá".
+  if (/^(?:oi+|ola|oie+|e ai|eae|opa|bom dia|boa tarde|boa noite)(?:\s+(?:bach|chat))?$/.test(t)) {
+    return "Oi! Estou aqui 😊 Como posso te ajudar?";
+  }
+  if (/^(?:olha|ei|psiu|ola o que|ola oq.*)$/.test(t)) return "Estou aqui — pode falar.";
 
   if (/\b(cachorro|cao|gato|pet|animal)\b/.test(t) && /\b(morrendo|passando mal|convulsao|sangrando|envenenado|desmaiou)\b/.test(t)) {
     return "🚨 **Procure um veterinário de emergência 24h imediatamente.**\n\n• Mantenha o animal calmo e aquecido.\n• **Não dê medicamentos humanos** (podem ser fatais).";

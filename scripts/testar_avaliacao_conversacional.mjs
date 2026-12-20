@@ -51,6 +51,19 @@ assert.equal(report.grounded_cases_passed,1);
 assert.equal(report.human_review_averages.math,5);
 assert.equal(report.human_review_averages.programming,4);
 
+const missingHumanReview=evaluateRun(benchmark,responses.map(response=>
+  response.id==="math-percentage"?{...response,review:{}}:response
+));
+assert.equal(missingHumanReview.human_review_complete,false,
+  "o benchmark não pode ser aprovado sem revisão humana nas dimensões exigidas");
+assert.ok(missingHumanReview.human_review_missing.some(row=>
+  row.id==="math-percentage"&&row.missing_or_invalid.includes("math")));
+const invalidHumanReview=evaluateRun(benchmark,responses.map(response=>
+  response.id==="rag-grounding"?{...response,review:{grounding:6,reasoning:5}}:response
+));
+assert.equal(invalidHumanReview.human_review_complete,false,
+  "notas fora da escala de 1 a 5 não podem contar como revisão concluída");
+
 const badCase=evaluateCase(benchmark.cases.find(x=>x.id==="rag-grounding"),"A bateria é de 5.200 mAh. [K1]");
 assert.equal(badCase.objective_pass,false);
 assert.ok(badCase.grounding.unsupported_numbers.includes("5.200"));

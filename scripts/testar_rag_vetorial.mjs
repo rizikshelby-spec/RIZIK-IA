@@ -18,6 +18,10 @@ const vectors=data.documents.map(d=>BACHKnowledge.queryVector(d.text,{...data,ve
 data.documents.forEach((d,i)=>d.vector=Object.fromEntries(vectors[i]));
 const result=BACHKnowledge.searchIndex(data,"fotossintese plantas",{limit:2});
 assert.equal(result[0].source.id,"BIO");assert.ok(result[0].vectorScore>0);assert.ok(result[0].lexicalScore>=0);
+assert.equal(result[0].semanticCorpusScan,false,
+ "consulta com cobertura lexical suficiente não deve varrer todos os embeddings");
+assert.ok(result[0].retrievalCandidatesScored<result[0].indexDocuments,
+ "a busca lexical deve pontuar somente documentos candidatos");
 assert.deepEqual(result.map(hit=>hit.source.id),["BIO"],
  "um documento que só compartilha a palavra genérica 'plantas' não pode ser anexado a uma consulta sobre fotossíntese");
 assert.equal(result[0].exactMatchCount,2);
@@ -75,7 +79,102 @@ unrelatedSemanticIndex.documents[0].neural_vector=[0,1];
 assert.deepEqual(BACHKnowledge.searchIndex(unrelatedSemanticIndex,"fotossíntese",{limit:2}),[],
  "um candidato sem termo literal e sem similaridade neural forte deve continuar excluído");
 assert.equal(BACHKnowledge.neuralQueryVector("palavra-desconhecida",neuralModel),null);
+// Regressão da rota semântica: "clorofila" não aparece no trecho recuperado,
+// mas seu embedding é próximo do conceito descrito. O texto genérico ortogonal
+// não pode entrar apenas por existir no mesmo índice.
+const semanticModel={
+ algorithm:"bach-skipgram-negative-sampling-v1",dimension:2,
+ vocabulary:["<pad>","<unk>","fotossíntese","plantas","motor","clorofila"],
+ vectors:[[0,0],[0,0],[1,0],[.9,.1],[0,1],[.98,.05]]
+};
+const semanticIndex={
+ schema_version:3,algorithm:"bm25-neural-hash-hybrid-v1",
+ vectorizer:"word-char-ngram-fnv1a-tfidf-v1",document_count:4,average_length:5,k1:1.5,b:.75,
+ embedding_model:semanticModel,document_frequency:{processo:1,biologico:1,conversao:1,pigmentos:1,paisagens:1},
+ vector_document_frequency:{},
+ documents:[
+  {text:"Processo biológico de conversão energética por pigmentos vegetais.",terms:["processo","biologico","conversao","energetica","pigmentos","vegetais"],length:6,vector:{},neural_vector:[0.998,0.047],source_id:"BIO-SEM",source_title:"Biologia",path:"bio-sem.txt",chunk:0},
+  {text:"Plantas aparecem em jardins, paisagens e ambientes urbanos.",terms:["plantas","jardins","paisagens","ambientes","urbanos"],length:5,vector:{},neural_vector:[0.08,0.20],source_id:"GENERIC",source_title:"Texto genérico",path:"generic.txt",chunk:0},
+  {text:"O motor elétrico transforma energia em movimento.",terms:["motor","eletrico","transforma","energia","movimento"],length:5,vector:{},neural_vector:[0,1],source_id:"MOTOR",source_title:"Motor",path:"motor.txt",chunk:0},
+  {text:"Texto geral sobre assuntos variados sem relação específica com a pergunta.",terms:["texto","geral","assuntos","variados","relacao","especifica","pergunta"],length:7,vector:{},neural_vector:[.74,.67],source_id:"GENERIC-CLOSE",source_title:"Texto geral genérico",path:"general.txt",chunk:0}
+ ]
+};
+const semanticOnly=BACHKnowledge.searchIndex(semanticIndex,"clorofila",{limit:5});
+assert.equal(semanticOnly[0]?.source.id,"BIO-SEM","a recuperação semântica deve encontrar um trecho sem correspondência lexical literal");
+assert.equal(semanticOnly[0]?.retrievalMode,"semantic","a origem semântica precisa ser identificável");
+assert.equal(semanticOnly[0]?.semanticCorpusScan,true,
+ "consulta sem correspondência lexical precisa continuar podendo percorrer a rota semântica");
+assert.equal(semanticOnly[0]?.retrievalCandidatesScored,semanticOnly[0]?.indexDocuments);
+assert.equal(semanticOnly[0]?.exactMatchCount,0,"o resultado semântico não pode fingir correspondência lexical");
+assert.ok(!semanticOnly.some(hit=>["GENERIC","GENERIC-CLOSE"].includes(hit.source.id)),
+ "documentos genéricos ou distratores quase alinhados abaixo do limiar não podem contaminar a resposta");
+assert.ok(semanticOnly[0].neuralScore>=0.80,"recuperação semântica isolada exige similaridade neural forte");
+const semanticMulti=BACHKnowledge.searchIndex(semanticIndex,"clorofila fotossintese",{limit:5});
+assert.equal(semanticMulti[0]?.source.id,"BIO-SEM","a rota semântica deve suportar mais de um conceito conhecido");
+assert.equal(semanticMulti[0]?.retrievalMode,"semantic");
+assert.equal(semanticMulti[0]?.exactMatchCount,0,
+ "uma paráfrase de dois conceitos deve continuar identificada como semântica, não como correspondência lexical");
+const allUnknownSemantic=BACHKnowledge.searchIndex(semanticIndex,"biofisica fotonica eletromagnetismo",{limit:5});
+assert.deepEqual(allUnknownSemantic,[],
+ "consulta sem termos presentes no vocabulário neural deve abster-se de inferir relação");
+const lowCoverageSemantic=BACHKnowledge.searchIndex(semanticIndex,"clorofila fotonica",{limit:5});
+assert.deepEqual(lowCoverageSemantic,[],
+ "um termo conhecido e um termo desconhecido não atingem a cobertura mínima de vocabulário");
+const coverageOverride=BACHKnowledge.searchIndex(semanticIndex,"clorofila fotossintese",{limit:5,minNeuralQueryCoverage:0.9});
+assert.equal(coverageOverride[0]?.source.id,"BIO-SEM",
+ "o limite de cobertura pode ser elevado sem bloquear uma consulta totalmente conhecida");
+const noSemanticIndex={...semanticIndex,schema_version:1,embedding_model:undefined};
+assert.deepEqual(BACHKnowledge.searchIndex(noSemanticIndex,"clorofila",{limit:5}),[],
+ "índice lexical legado sem embeddings não pode fingir recuperação semântica");
+assert.equal(neuralResult[0]?.retrievalMode,"hybrid",
+ "índice com embedding deve identificar busca lexical acompanhada de evidência neural como híbrida");
+assert.ok(neuralResult[0]?.exactMatchCount>0&&neuralResult[0]?.neuralScore>0,
+ "resultado híbrido deve expor correspondência lexical e similaridade neural");
+assert.deepEqual(BACHKnowledge.searchIndex(semanticIndex,"clorofila termo-desconhecido palavra-ausente",{limit:5}),[],
+ "cobertura insuficiente do vocabulário neural deve impedir recuperação semântica especulativa");
+assert.deepEqual(BACHKnowledge.searchIndex(semanticIndex,"clorofila fotossintese termo-desconhecido palavra-ausente",{limit:5}),[],
+ "dois termos conhecidos em uma consulta longa não bastam quando a cobertura fica abaixo de 75%");
+const strictSemantic=BACHKnowledge.searchIndex(semanticIndex,"clorofila",{limit:5,minNeuralScore:1.0});
+assert.deepEqual(strictSemantic,[],"o limiar semântico configurável precisa ser respeitado");
+assert.deepEqual(BACHKnowledge.neuralQueryVector("fotossintese",semanticModel),BACHKnowledge.neuralQueryVector("fotossíntese",semanticModel),
+ "a normalização ortográfica deve ser idêntica na indexação e na consulta");
+console.log("BACHKnowledge: rota semântica sem sobreposição lexical, cobertura do vocabulário e rejeição de ruído aprovadas."); 
 console.log("BACHKnowledge: embeddings neurais treinados integrados ao índice v3 aprovados.");
+
+// Distratores semanticamente próximos, mas abaixo do limiar, não podem competir com a evidência correta.
+const semanticDistractors=structuredClone(semanticIndex);
+semanticDistractors.documents=[
+ {text:"Descrição botânica geral de jardins e paisagens.",terms:["descricao","botanica","geral","jardins","paisagens"],length:5,vector:{},neural_vector:[0.60,0.60],source_id:"DIST-GENERIC",source_title:"Texto genérico botânico",path:"generic-botany.txt",chunk:0},
+ {text:"Processo biológico de conversão energética por pigmentos vegetais.",terms:["processo","biologico","conversao","energetica","pigmentos","vegetais"],length:6,vector:{},neural_vector:[0.998,0.047],source_id:"BIO-SEM",source_title:"Biologia",path:"bio-sem.txt",chunk:0},
+ {text:"O motor elétrico transforma energia em movimento.",terms:["motor","eletrico","transforma","energia","movimento"],length:5,vector:{},neural_vector:[0,1],source_id:"MOTOR",source_title:"Motor",path:"motor.txt",chunk:0}
+];
+semanticDistractors.document_count=3;
+const distractorResults=BACHKnowledge.searchIndex(semanticDistractors,"clorofila",{limit:5});
+assert.equal(distractorResults[0]?.source.id,"BIO-SEM","a fonte correta deve superar um distractor botânico genérico");
+assert.ok(!distractorResults.some(hit=>hit.source.id==="DIST-GENERIC"),"distractor abaixo do limiar deve ser excluído");
+const weakOnly=structuredClone(semanticDistractors);
+weakOnly.documents=weakOnly.documents.filter(doc=>doc.source_id==="DIST-GENERIC");
+weakOnly.document_count=1;
+assert.deepEqual(BACHKnowledge.searchIndex(weakOnly,"clorofila",{limit:5}),[],
+ "quando só existe um distractor abaixo do limiar, o RAG deve se abster");
+const coverageDiagnostic=BACHKnowledge.semanticQueryStats(
+ "clorofila fotossintese desconhecida termoaleatorio",semanticModel
+);
+assert.deepEqual(coverageDiagnostic.queryTerms,["clorofila","fotossintese","desconhecida","termoaleatorio"]);
+assert.equal(coverageDiagnostic.knownTerms,2,"somente os dois termos presentes no vocabulário podem contribuir para a cobertura");
+assert.equal(coverageDiagnostic.coverage,0.5,"a cobertura real desta consulta deve ser 2/4");
+assert.deepEqual(BACHKnowledge.searchIndex(semanticDistractors,"clorofila fotossintese desconhecida termoaleatorio",{limit:5}),[],
+ "cobertura de 2/4 termos conhecidos não pode gerar recuperação especulativa");
+const relaxedIndex={...semanticDistractors,retrieval_config:{min_neural_query_coverage:0.50,min_neural_score:0.10}};
+assert.deepEqual(BACHKnowledge.searchIndex(relaxedIndex,"clorofila fotossintese desconhecida termoaleatorio",{limit:5}),[],
+ "configuração antiga permissiva não pode reduzir os pisos de cobertura e similaridade");
+assert.deepEqual(BACHKnowledge.searchIndex(semanticDistractors,"clorofila fotossintese desconhecida termoaleatorio",{limit:5,minNeuralQueryCoverage:0.50,minNeuralScore:0.10}),[],
+ "opções por chamada também não podem afrouxar os pisos de segurança");
+const lowScoreOverride=BACHKnowledge.searchIndex(semanticDistractors,"clorofila",{limit:5,minNeuralScore:0.10});
+assert.ok(!lowScoreOverride.some(hit=>hit.source.id==="DIST-GENERIC"),
+ "similaridade moderada não deve entrar mesmo quando a opção solicita um limiar baixo");
+assert.deepEqual(BACHKnowledge.searchIndex(semanticDistractors,"termo-inventado-sem-vetor",{limit:5}),[],
+ "termo fora do vocabulário neural deve resultar em abstenção");
 
 const savedDocument=globalThis.document;
 const savedFetch=globalThis.fetch;
@@ -155,6 +254,20 @@ const privateLibrary={schema_version:1,algorithm:"bm25-local-v1",document_count:
   source_id:"BACH-LOCAL-001",source_title:"Nota própria da BACH",source_author:"Rizik",source_license:"",
   path:"biblioteca/conteudo/nota.md",chunk:0,project:"BACH AI",status:"active",tags:["projeto"],library_scope:"private-local"}]};
 globalThis.document={baseURI:"https://bach.test/"};
+const defaultFetches=[];
+globalThis.fetch=async(url,options={})=>{
+ defaultFetches.push({url:String(url),cache:options.cache});
+ return{ok:true,body:null,json:async()=>compactIndex};
+};
+BACHKnowledge.clearCache();
+const defaultResults=await BACHKnowledge.search("plantas",{
+ limit:2,indexUrl:"https://bach.test/rag/index.json.gz?v=cache-policy"
+});
+assert.ok(defaultResults.length>0,"busca pública deve recuperar resultados sem biblioteca privada");
+assert.equal(defaultFetches.length,1,"busca padrão deve realizar só uma requisição ao índice público");
+assert.match(defaultFetches[0].url,/index\.json\.gz/);
+assert.equal(defaultFetches[0].cache,"default",
+ "índice gzip versionado deve poder usar o cache HTTP do navegador");
 globalThis.fetch=async url=>({ok:true,json:async()=>String(url).includes("biblioteca-propria")?privateLibrary:compactIndex});
 BACHKnowledge.clearCache();
 const mergedResults=await BACHKnowledge.search("BACH projeto",{limit:5,indexUrl:"https://bach.test/rag/public.json",privateIndexUrl:"https://bach.test/rag/biblioteca-propria.json"});

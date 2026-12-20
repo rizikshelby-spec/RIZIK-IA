@@ -59,6 +59,16 @@ assert.equal(BACHMemory.captureEpisodes({getSessionState:()=>({threadLog:[]})},{
  "uma lembrança existente deve receber o resultado quando a conversa for consolidada");
 assert.equal(BACHMemory.listEpisodes({storage:enrichmentStorage})[0].status,"resolved");
 assert.match(BACHMemory.listEpisodes({storage:enrichmentStorage})[0].outcome,/validada/);
+const reopenedStorage={
+ getItem:key=>enrichmentStore.get(key)||null,
+ setItem:(key,value)=>enrichmentStore.set(key,String(value)),
+ removeItem:key=>enrichmentStore.delete(key)
+};
+const afterReload=BACHMemory.retrieveEpisodes("decisão BACH recuperação BM25 treinamento",{
+ storage:reopenedStorage,now:1900000000000
+});
+assert.equal(afterReload[0]?.status,"resolved","a decisão e o resultado devem continuar recuperáveis após reconstruir o acesso ao armazenamento");
+assert.match(afterReload[0]?.outcome||"",/validada/);
 assert.equal(BACHMemory.captureEpisodes({getSessionState:()=>({threadLog:[]})},{storage:enrichmentStorage,history:solvedHistory}),0,
  "reconsolidar o mesmo resultado não deve duplicar nem regravar o episódio");
 data.set("bach_episodic_memory_v1",JSON.stringify([

@@ -519,7 +519,131 @@ function resolverDiasUteisDireto(raw){
 
 const TEMAS_ESPECIALIZADOS = /\b(youtube|github|baixar|abaixar|receita|strogonoff|miojo|lamen|arroz|feijao|clima|previsao|chover|pneu|carburador|borracharia|moto|carro|viagem|filme|filmes|anime|animes|serie|series|musica|musicas|forca|velha|quiz|adivinhe|triste|demitid|mandado embora|sereia|bts|planeta|distancia|luz|vidro|areia|fratura|luxacao)\b/;
 
+
+function parseMoneyPtBr(value){
+ const raw=String(value||"").trim();
+ if(!raw)return null;
+ const normalized=raw.includes(",")?raw.replace(/\./g,"").replace(",","."):raw.replace(/\./g,"");
+ const amount=Number(normalized);
+ return Number.isFinite(amount)&&amount>=0&&amount<=1e9?amount:null;
+}
+function resolverOrcamentoNarrativo(raw){
+ const source=String(raw||"").trim();
+ if(!source||source.length>1400||!/\b(?:renda|salario|ganha|recebe)\b/i.test(source))return null;
+ const money="(\\d{1,3}(?:\\.\\d{3})+(?:,\\d{1,2})?|\\d+(?:,\\d{1,2})?)";
+ const incomeMatch=source.match(new RegExp("(?:renda|salario|salário|ganha|recebe)(?:\\s+mensal)?(?:\\s+(?:e|é)\\s+de|\\s+de)?\\s*(?:R\\$\\s*)?"+money,"i"));
+ if(!incomeMatch)return null;
+ const income=parseMoneyPtBr(incomeMatch[1]);
+ if(income===null||income<=0)return null;
+ const labels=[
+  ["aluguel",/\baluguel\b/i],
+  ["contas",/\bcontas?\b/i],
+  ["transporte",/\btransport(?:e|es)\b/i],
+  ["alimentação",/\balimenta(?:cao|ção)\b/i],
+  ["escola",/\bescola\b/i]
+ ];
+ const expenses=[];
+ for(const [label,pattern] of labels){
+  const at=source.search(pattern);
+  if(at<0)continue;
+  const tail=source.slice(at,Math.min(source.length,at+100));
+  const match=tail.match(new RegExp("^[\\s\\S]{0,35}?(?:R\\$\\s*)?"+money,"i"));
+  if(match){
+   const amount=parseMoneyPtBr(match[1]);
+   if(amount!==null)expenses.push({label,amount});
+  }
+ }
+ if(expenses.length<2)return null;
+ const unexpectedMatch=source.match(new RegExp("(?:despesa\\s+inesperada|imprevist[oa])(?:\\s+de)?\\s*(?:R\\$\\s*)?"+money,"i"));
+ const unexpected=unexpectedMatch?parseMoneyPtBr(unexpectedMatch[1]):0;
+ const savingsMatch=source.match(/(?:poupar|guardar|economizar|meta\s+de\s+poupanca)\D{0,20}(\d{1,2}(?:[.,]\d+)?)\s*%/i);
+ const savingsRate=savingsMatch?Number(savingsMatch[1].replace(",",".")):null;
+ if(savingsRate!==null&&(!Number.isFinite(savingsRate)||savingsRate<0||savingsRate>100))return null;
+ const regular=expenses.reduce((sum,item)=>sum+item.amount,0);
+ const total=regular+(unexpected||0);
+ const balance=income-total;
+ const savings=savingsRate===null?null:income*savingsRate/100;
+ const afterSavings=savings===null?null:balance-savings;
+ const fmt=value=>"R$ "+new Intl.NumberFormat("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2}).format(value);
+ const lines=expenses.map(item=>"- "+item.label+": "+fmt(item.amount));
+ if(unexpected)lines.push("- Despesa inesperada: "+fmt(unexpected));
+ lines.push("**Despesas regulares:** "+fmt(regular));
+ lines.push("**Total com imprevisto:** "+fmt(total));
+ lines.push("**Saldo após despesas:** "+fmt(balance));
+ if(savings!==null){
+  lines.push("**Meta de poupança ("+String(savingsRate).replace(".",",")+"% da renda):** "+fmt(savings));
+  lines.push("**Saldo depois de poupar:** "+fmt(afterSavings));
+ }
+ return {
+  texto:"🧾 **Orçamento interpretado**\n\n**Renda:** "+fmt(income)+"\n"+lines.join("\n")+
+   "\n\nOs valores foram associados às categorias mencionadas; confira se cada despesa foi interpretada corretamente.",
+  origem:"🧮 orçamento determinístico a partir do texto",
+  ultimoTema:"orçamento mensal; saldo "+fmt(balance),
+  value:{income,regularExpenses:regular,unexpectedExpense:unexpected||0,totalExpenses:total,balance,savingsTarget:savings,afterSavings,expenses}
+ };
+}
+
+function resolverFisicaNarrativa(raw){
+ const source=String(raw||"").trim();
+ if(!source||source.length>700||!/\b(?:objeto|corpo)\b/i.test(source)||!/\b(?:forca|força)\b/i.test(source)||!/\b(?:atrito|massa)\b/i.test(source))return null;
+ const normalized=norm(source);
+ const number="(-?\\d+(?:[.,]\\d+)?)";
+ const massMatch=normalized.match(new RegExp("\\b(?:massa\\s+(?:de\\s+)?|objeto\\s+de\\s+)"+number+"\\s*kg\\b"));
+ const forceMatch=normalized.match(new RegExp("\\bforca\\s+(?:de\\s+)?"+number+"\\s*n\\b"));
+ const frictionMatch=normalized.match(new RegExp("\\b(?:atrito|forca\\s+de\\s+atrito)\\s+(?:de\\s+)?"+number+"\\s*n\\b"));
+ const timeMatch=normalized.match(new RegExp("\\b(?:durante|por)\\s+"+number+"\\s*(?:segundos?|s)\\b"));
+ if(!massMatch||!forceMatch||!frictionMatch||!timeMatch)return null;
+ const value=m=>Number(m[1].replace(",","."));
+ const mass=value(massMatch), applied=value(forceMatch), friction=value(frictionMatch), time=value(timeMatch);
+ if(!(mass>0&&time>=0&&applied>=0&&friction>=0&&friction<=applied))return null;
+ const initialMatch=normalized.match(new RegExp("\\b(?:velocidade\\s+inicial|partindo)\\s+(?:do\\s+repouso|de\\s+repouso|a\\s+)"+number+"\\s*(?:m/s)?\\b"));
+ const startsAtRest=/\b(?:partindo|parte)\s+do\s+repouso\b/.test(normalized);
+ if(!initialMatch&&!startsAtRest)return null;
+ const initial=startsAtRest?0:value(initialMatch);
+ const net=applied-friction, acceleration=net/mass, velocity=initial+acceleration*time;
+ const displacement=initial*time+0.5*acceleration*time*time;
+ const fmt=n=>new Intl.NumberFormat("pt-BR",{maximumFractionDigits:4}).format(n);
+ return {texto:"⚙️ **Problema de física resolvido**\\n\\n"+
+  "Força resultante: "+fmt(net)+" N\\nAceleração: "+fmt(acceleration)+" m/s²\\n"+
+  "Velocidade final: "+fmt(velocity)+" m/s\\nDeslocamento: "+fmt(displacement)+" m\\n\\n"+
+  "Hipóteses: força e atrito constantes, atrito contrário ao movimento e velocidade inicial "+(initial===0?"zero (repouso)":fmt(initial)+" m/s")+".",
+  origem:"🧮 física determinística",ultimoTema:"dinâmica: aceleração, velocidade e deslocamento",
+  value:{mass,netForce:net,acceleration,initialVelocity:initial,time,finalVelocity:velocity,displacement}};
+}
+function resolverPlanejamentoNarrativo(raw){
+ const source=String(raw||"").trim();
+ if(!source||source.length>900||!/\b(?:tarefa|atividade|projeto)\b/i.test(source))return null;
+ const t=norm(source);
+ const durations={};
+ for(const match of t.matchAll(/\b(?:tarefa\s+)?([a-d])\s+(?:leva|dura)\s+(\d+(?:[.,]\d+)?)\s*h(?:oras?)?\b/g)){
+  durations[match[1].toUpperCase()]=Number(match[2].replace(",","."));
+ }
+ if(!["A","B","C","D"].every(k=>Number.isFinite(durations[k])&&durations[k]>0))return null;
+ const startMatch=t.match(/\b(?:inicio(?:\s+e)?|comeca|comecando)\s+(?:as|às)\s+(\d{1,2})(?::(\d{2}))?\s*h?\b/);
+ if(!startMatch)return null;
+ const afterA=/\bc\s+(?:leva|dura)\s+\d+(?:[.,]\d+)?\s*h(?:oras?)?\s+depois\s+de\s+a\b/.test(t)||/\bc\s+(?:comeca|inicia|acontece)\s+depois\s+de\s+a\b/.test(t)||/\bc\s+apos\s+a\b/.test(t);
+ const dAfterBoth=/\bd\s+(?:leva|dura)\s+\d+(?:[.,]\d+)?\s*h(?:oras?)?\s+depois\s+de\s+b\s+e\s+c\b/.test(t)||/\bd\s+(?:comeca|inicia|acontece)\s+depois\s+de\s+b\s+e\s+c\b/.test(t)||/\bd\s+apos\s+b\s+e\s+c\b/.test(t);
+ if(!afterA||!dAfterBoth)return null;
+ const start=Number(startMatch[1])+Number(startMatch[2]||0)/60;
+ const endA=start+durations.A, endB=endA+durations.B, endC=endA+durations.C;
+ const endD=Math.max(endB,endC)+durations.D;
+ const fmt=h=>{const mins=Math.round(h*60),hh=Math.floor(mins/60)%24,mm=mins%60;return String(hh).padStart(2,"0")+":"+String(mm).padStart(2,"0");};
+ return {texto:"🗓️ **Cronograma calculado considerando tarefas paralelas**\\n\\n"+
+  "A: "+fmt(start)+"–"+fmt(endA)+"\\nB: "+fmt(endA)+"–"+fmt(endB)+" (após A)\\n"+
+  "C: "+fmt(endA)+"–"+fmt(endC)+" (após A, em paralelo com B)\\n"+
+  "D: "+fmt(Math.max(endB,endC))+"–"+fmt(endD)+" (após B e C)\\n\\n"+
+  "**Conclusão do projeto: "+fmt(endD)+".**",
+  origem:"🗓️ planejamento por dependências",ultimoTema:"cronograma com tarefas paralelas",
+  value:{start:fmt(start),end:fmt(endD),tasks:{A:{start:fmt(start),end:fmt(endA)},B:{start:fmt(endA),end:fmt(endB)},C:{start:fmt(endA),end:fmt(endC)},D:{start:fmt(Math.max(endB,endC)),end:fmt(endD)}}}};
+}
+
 function processar(raw, ctx = {}) {
+  const physics = resolverFisicaNarrativa(raw);
+  if (physics) return physics;
+  const schedule = resolverPlanejamentoNarrativo(raw);
+  if (schedule) return schedule;
+  const budget = resolverOrcamentoNarrativo(raw);
+  if (budget) return budget;
   const analise = analisarIntencaoProfunda(raw);
   if (!analise) return null;
 
@@ -620,6 +744,8 @@ export const RaciocinioIA = {
   processar,
   resolverCalculoDireto,
   resolverDiasUteisDireto,
+  resolverFisicaNarrativa,
+  resolverPlanejamentoNarrativo,
   comando,
   totalGuias: GUIAS_COGNITIVOS.length
 };

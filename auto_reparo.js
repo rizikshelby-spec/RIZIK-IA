@@ -123,7 +123,8 @@ function ehSensivel(texto) {
   const s = String(texto || "").trim();
   const reCmd = /^\/(?:adm|admsenha|gerarhash|ghconfig|chave|erroremoto)\b/i;
   const reTok = /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{12,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z\-_]{20,}\b/;
-  return reCmd.test(s) || reTok.test(s) || /@rizik2442/i.test(s);
+  const reCredentialDescription=/\b(?:senha|password|token|credencial|chave de acesso)\b/i;
+  return reCmd.test(s) || reTok.test(s) || reCredentialDescription.test(s) || /@rizik2442/i.test(s);
 }
 
 function lerJsonSeguro(storage, key, fallback) {
@@ -684,7 +685,7 @@ async function corrigirPosMensagem(textoOriginal, deps = {}) {
     }
   }
 
-  if (deps.pesquisaFn && parecePerguntaEscondida(corrigido || limpo)) {
+  if (deps.allowResearch === true && deps.pesquisaFn && parecePerguntaEscondida(corrigido || limpo)) {
     try {
       const q = corrigido || limpo;
       deps.passo?.("🔄 Auto-reparo detectou pergunta real; buscando: “" + q + "”...");
@@ -860,6 +861,9 @@ function comando(raw, isAdm = false) {
 }
 
 function boot() {
+  // O monitor 24h é um recurso da página. Importar este módulo em Node/SSR
+  // não deve iniciar timers nem tentar acessar localStorage inexistente.
+  if (typeof window === "undefined" || typeof document === "undefined") return;
   if (iniciado) return;
   iniciado = true;
 

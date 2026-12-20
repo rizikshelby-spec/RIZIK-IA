@@ -84,7 +84,19 @@ export function evaluateRun(benchmark,responses) {
   const byId=new Map(responses.filter(x=>x&&typeof x.id==="string").map(x=>[x.id,x]));
   const rows=benchmark.cases.map(test=>{
     const response=byId.get(test.id);
-    return {...evaluateCase(test,response?.answer||""),review:response?.review||null};
+    const review=response?.review&&typeof response.review==="object"?response.review:{};
+    const requiredReview=Array.isArray(test.review)?test.review:[];
+    const invalidReview=requiredReview.filter(key=>!Number.isFinite(review[key])||review[key]<1||review[key]>5);
+    return {
+      ...evaluateCase(test,response?.answer||""),
+      review:Object.keys(review).length?review:null,
+      review_audit:{
+        required:requiredReview,
+        completed:requiredReview.filter(key=>Number.isFinite(review[key])&&review[key]>=1&&review[key]<=5),
+        missing_or_invalid:invalidReview,
+        complete:invalidReview.length===0
+      }
+    };
   });
   const answered=rows.filter(x=>x.answered);
   const requiredTotal=rows.reduce((sum,x)=>sum+x.required_terms_total,0);
@@ -108,6 +120,10 @@ export function evaluateRun(benchmark,responses) {
     grounded_cases_passed:groundingRows.filter(x=>x.grounding.valid).length,
     grounding_failures:groundingRows.filter(x=>!x.grounding.valid).map(x=>({id:x.id,...x.grounding})),
     human_review_count:reviews.length,human_review_averages:reviewAverages,
+    human_review_cases_required:rows.filter(x=>x.review_audit.required.length>0).length,
+    human_review_cases_complete:rows.filter(x=>x.review_audit.required.length>0&&x.review_audit.complete).length,
+    human_review_missing:rows.filter(x=>!x.review_audit.complete).map(x=>({id:x.id,missing_or_invalid:x.review_audit.missing_or_invalid})),
+    human_review_complete:rows.every(x=>x.review_audit.complete),
     results:rows,
     limitations:[
       "A taxa de termos obrigatórios mede cobertura do contrato de teste, não compreensão geral.",
@@ -125,5 +141,5 @@ if(process.argv[1]?.endsWith("avaliar_qualidade_conversacional.mjs")){
   const json=JSON.stringify(report,null,2);
   console.log(json);
   if(reportPath)fs.writeFileSync(reportPath,json+"\n");
-  if(report.cases_answered!==report.cases_total||report.results.some(row=>!row.objective_pass))process.exitCode=1;
+  if(report.cases_answered!==report.cases_total||report.results.some(row=>!row.objective_pass)||!report.human_review_complete)process.exitCode=1;
 }

@@ -91,6 +91,7 @@ function removeResponseInstructions(value){
 }
 function extractResearchTopic(question,referenceTopic=""){
  const raw=String(question||"").trim();
+ const intentInfo=classifyIntent(raw);
  let cleaned=removeResponseInstructions(raw);
  const sourceNorm=norm(cleaned);
  const hasIBGE=/\bibge\b/i.test(cleaned);
@@ -160,16 +161,82 @@ function responseShape(query){
  return"direct_answer";
 }
 
+function classifyIntent(question){
+ const q=norm(question);
+ if(!q)return{intent:"empty",responseMode:"clarify",implicit:false};
+ if(/^(oi|ola|bom dia|boa tarde|boa noite|tudo bem|e ai|opa)\b/.test(q))
+  return{intent:"social",responseMode:"converse",implicit:false};
+ if(/\b(me incomoda|nao gostei|ficou ruim|esta errado|ta errado|bugou|deu problema|isso e frustrante|isso me irrita|nao era isso)\b/.test(q))
+  return{intent:"feedback",responseMode:"acknowledge_and_adjust",implicit:true};
+ if(/\b(nao consigo|nao esta funcionando|nao funciona|nao entende|nao esta entendendo|nao reconhece|travou|parou de funcionar|estou com dificuldade|to com dificuldade|tenho dificuldade|esta falhando|ta falhando|nao estou conseguindo)\b/.test(q))
+  return{intent:"implicit_help",responseMode:"diagnose_and_help",implicit:true};
+ if(/^(por favor\s+)?(corrige|corrija|arruma|arrume|conserta|conserte|remove|remova|tira|retira|adiciona|adicione|cria|crie|implementa|implemente|melhora|melhore|ajusta|ajuste|faz|faca)\b/.test(q)||/\b(quero que voce|preciso que voce|pode (?:corrigir|arrumar|remover|adicionar|criar|implementar))\b/.test(q))
+  return{intent:"explicit_action",responseMode:"execute",implicit:false};
+ if(/[?]$/.test(String(question||"").trim())||/^(quem|qual|quais|quando|onde|como|porque|por que|quanto|quantos|quantas|o que|me explica|explique|pode me dizer)\b/.test(q))
+  return{intent:"information_request",responseMode:"answer",implicit:false};
+ if(/\b(queria|gostaria|seria bom|podia|poderia)\b/.test(q))
+  return{intent:"soft_request",responseMode:"infer_and_offer",implicit:true};
+ return{intent:"statement",responseMode:"respond_naturally",implicit:false};
+}
+
+function shouldSkipAutomaticRetrieval(planResult){
+ const conversational=["social","feedback","implicit_help","explicit_action","soft_request"].includes(planResult?.intent);
+ return conversational && planResult?.explicit!==true && planResult?.shouldResearch!==true;
+}
+
+function buildExecutionPlan({intentInfo,shouldResearch,asksCode,asksFiles,asksMedia,asksDeterministic}){
+ let route="conversation";
+ if(shouldResearch)route="research";
+ else if(intentInfo.intent==="feedback"||intentInfo.intent==="implicit_help")route="diagnostic";
+ else if(asksFiles)route="files";
+ else if(asksMedia)route="media";
+ else if(asksCode)route="code";
+ else if(asksDeterministic)route="deterministic";
+ else if(intentInfo.intent==="explicit_action")route="tools";
+
+ const stages={
+  research:["interpret_request","resolve_context","retrieve_local_knowledge","search_web_when_needed","read_source_pages","audit_evidence","compose_and_verify"],
+  diagnostic:["interpret_request","inspect_context","select_local_diagnostic","validate_result","respond"],
+  files:["interpret_request","identify_file_operation","use_local_file_tools","confirm_result","respond"],
+  media:["interpret_request","inspect_available_local_media_evidence","respect_capability_limits","respond"],
+  code:["interpret_request","inspect_project_context","select_file_and_language","implement_minimal_change","run_relevant_tests","report_verified_result"],
+  deterministic:["interpret_request","use_deterministic_solver","check_result","respond"],
+  tools:["interpret_request","resolve_context","select_local_tool","execute_and_check_result","respond"],
+  conversation:["interpret_request","retrieve_relevant_memory","use_own_model_only_if_approved","validate_response","respond"]
+ };
+ const capabilities={
+  research:["local_memory","local_rag","web_search","source_reader","evidence_audit","own_model_if_approved"],
+  diagnostic:["conversation_context","local_diagnostics","fallback"],
+  files:["local_file_tools","memory","result_confirmation"],
+  media:["local_media_evidence","capability_check"],
+  code:["project_context","local_code_tools","tests","result_verification"],
+  deterministic:["deterministic_solver","result_check"],
+  tools:["local_tool_registry","result_confirmation"],
+  conversation:["local_memory","own_model_if_approved","deterministic_fallback"]
+ };
+ return{
+  version:1,route,mode:intentInfo.responseMode,
+  stages:stages[route],capabilities:capabilities[route],
+  requiresEvidence:shouldResearch===true,
+  requiresVerification:["research","diagnostic","files","media","code","deterministic","tools"].includes(route),
+  confirmBeforeIrreversibleAction:["files","code","tools"].includes(route),
+  externalAIAllowed:false
+ };
+}
+
 function plan(question,context={}){
  const raw=String(question||"").trim();
+ const intentInfo=classifyIntent(raw);
  const reference=resolveReference(raw,context.history);
  const rawNorm=norm(raw);
  const contextualText=reference.resolved?(reference.topic+" "+raw):raw;
  const parsed=extractResearchTopic(raw,reference.resolved?reference.topic:"");
   const query=!reference.resolved&&parsed.cleaned===raw&&!parsed.fields.length?raw:(parsed.query||contextualText);
  const qn=norm(contextualText);
- const current=/\b(hoje|agora|atual|atuais|atualmente|ultima|ultimas|recente|recentes|202[5-9]|preco|precos|cotacao|noticia|noticias|lancamento|versao atual|disponibilidade|estoque|aberto agora|horario atual)\b/.test(rawNorm);
- const immediateCurrent=/\b(hoje|agora|aberto agora)\b/.test(rawNorm);
+ const weatherLookup=/\b(previsao do tempo|previsao meteorologica|clima|temperatura|temperaturas|chuva|chuvas|alerta meteorologico|alerta de chuva|umidade do ar|velocidade do vento)\b/.test(rawNorm);
+  const liveSportsLookup=/\b(ao vivo|placar|jogo de hoje|partida de hoje|proximo jogo|proxima partida|rodada de hoje|resultado do jogo|classificacao atual)\b/.test(rawNorm);
+  const current=/\b(hoje|agora|atual|atuais|atualmente|ultima|ultimas|recente|recentes|20\\d{2}|preco|precos|cotacao|noticia|noticias|lancamento|versao atual|disponibilidade|estoque|aberto agora|horario atual)\b/.test(rawNorm)||weatherLookup||liveSportsLookup;
+ const immediateCurrent=/\b(hoje|agora|aberto agora)\b/.test(rawNorm)||weatherLookup||liveSportsLookup;
  const recentCurrent=/\b(ultima|ultimas|recente|recentes|noticia|noticias|lancamento|lancamentos)\b/.test(rawNorm);
  const volatileCurrent=/\b(preco|precos|cotacao|taxa|juros|selic|estoque|disponibilidade|salario|beneficio)\b/.test(rawNorm);
  const explicit=/\b(pesquis\w*|procur\w*|busc\w*|fontes|referencias|links|investig\w*|aprofund\w*|verific\w*|confirme|consulte|encontre)\b/.test(rawNorm);
@@ -181,14 +248,16 @@ function plan(question,context={}){
  const primarySources=health||legal||finance||technical||parsed.hasIBGE||parsed.officialRequested||/\b(oficial|fabricante|governo|ministerio|fonte primaria|documentacao)\b/.test(qn);
  const specificData=parsed.fields.length>0||/\b(ibge|censo|populacao|habitantes|area territorial|densidade demografica|pib municipal|estatisticas municipais|dados demograficos)\b/.test(qn);
  const hasNamedEntity=Boolean(parsed.entity)||/\b(?:sobre|de|do|da|em|no|na|para|foi|fica)\s+[A-ZÁÀÂÃÉÊÍÓÚÂÊÔÃÕÇ][\p{L}'-]+/u.test(raw);
- const entityLookup=hasNamedEntity&&/\b(quem|onde|quando|historia|origem|fundador|fundada|localizacao|localizado|municipio|cidade|empresa|marca|modelo|biografia|capital|idioma|moeda|area|populacao|habitantes|presidente|governador|prefeito|distancia|altura|criador|inventor)\b/.test(qn);
+ const entityLookup=hasNamedEntity&&/\b(quem|onde|quando|historia|origem|fundador|fundada|localizacao|localizado|municipio|cidade|empresa|marca|modelo|biografia|capital|idioma|moeda|area|populacao|habitantes|presidente|governador|prefeito|distancia|altura|criador|inventor|sobre|fale|conta|conte|resumo|resuma|carreira|obra|obras)\b/.test(qn);
  const comparisonLookup=compare&&(hasNamedEntity||/\b(iphone|samsung|honda|yamaha|modelo|veiculo|preco|especificacao|lei|plano|servico)\b/.test(qn));
  const locationLookup=hasNamedEntity&&/\b(onde fica|localizacao|endereco|bairro|municipio|cidade|regiao|distancia)\b/.test(qn);
  const followupFact=reference.resolved&&/\b(normal|verdade|verdadeiro|seguro|perigoso|serve|funciona|pode|custa|preco|vale|quanto|qual|quais|onde|quando|porque|por que|resultado|causa|efeito)\b/.test(qn);
  const facets=splitQuestion(raw);
  const immediateNeed=immediateCurrent||recentCurrent||volatileCurrent;
- const shouldResearch=explicit||current||primarySources||specificData||entityLookup||comparisonLookup||locationLookup||followupFact;
- const researchReason=explicit?"pedido_explicito":current?"informacao_temporal":primarySources?"fonte_primaria":specificData?"dado_especifico":entityLookup?"consulta_entidade":comparisonLookup?"comparacao_especifica":locationLookup?"consulta_local":followupFact?"continuação_factual":null;
+ const sensitiveAdvice=health||legal;
+ const conversationalIntent=["social","feedback","implicit_help","explicit_action"].includes(intentInfo.intent)&&!(intentInfo.intent==="implicit_help"&&sensitiveAdvice);
+ const shouldResearch=explicit||(!conversationalIntent&&(current||primarySources||specificData||entityLookup||comparisonLookup||locationLookup||followupFact));
+ const researchReason=explicit?"pedido_explicito":weatherLookup?"previsao_meteorologica":liveSportsLookup?"evento_esportivo_atual":current?"informacao_temporal":primarySources?"fonte_primaria":specificData?"dado_especifico":entityLookup?"consulta_entidade":comparisonLookup?"comparacao_especifica":locationLookup?"consulta_local":followupFact?"continuação_factual":null;
  const freshnessWindowDays=!current?0:(immediateCurrent?1:(recentCurrent?7:(volatileCurrent?30:((legal||technical)?180:365))));
  const complex=facets.length>1||parsed.fields.length>1||terms(query).length>=18||compare;
  const factual=/\b(quem foi|quando|onde|qual|quais|quantos|quantas|quanto|como funciona|o que e|historia de|significa)\b/.test(qn);
@@ -197,6 +266,11 @@ function plan(question,context={}){
  const minimumIndependentDomains=requestedCrossCheck?3:
   (current||primarySources||specificData||comparisonLookup?3:(explicit?2:(shouldResearch?2:1)));
  const requiredEvidence=[];
+ const asksCode=/\b(codigo|programacao|programar|script|depurar|debug|compilar|javascript|typescript|python|html|css|sql|terminal|node\.js)\b/.test(rawNorm);
+ const asksFiles=/\b(arquivo|arquivos|documento|documentos|pdf|planilha|anexo|pasta|salvar|abrir arquivo|ler arquivo)\b/.test(rawNorm);
+ const asksMedia=/\b(audio|video|imagem|foto|midia|transcrever|transcricao|gravacao)\b/.test(rawNorm);
+ const asksDeterministic=/\b(calcul\w*|porcentagem|juros compostos|raiz quadrada|equacao|dias uteis|converter unidades?)\b/.test(rawNorm);
+ const execution=buildExecutionPlan({intentInfo,shouldResearch,asksCode,asksFiles,asksMedia,asksDeterministic});
  if(current)requiredEvidence.push("publication_date_within_"+freshnessWindowDays+"_days");
  if(primarySources)requiredEvidence.push("primary_or_official_sources");
  if(compare)requiredEvidence.push("evidence_for_each_side");
@@ -204,7 +278,10 @@ function plan(question,context={}){
  if(retrieval==="web+memory")requiredEvidence.push("read_pages_not_only_search_snippets");
  if(retrieval==="web+memory")requiredEvidence.push("independent_sources");
  return{
-  version:3,
+  version:4,
+  intent:intentInfo.intent,
+  responseMode:intentInfo.responseMode,
+  implicitIntent:intentInfo.implicit,
   query,
   topic:parsed.topic,
   entity:parsed.entity,
@@ -230,6 +307,8 @@ function plan(question,context={}){
   researchReason,
   responseShape:responseShape(query),
   retrieval,
+  route:execution.route,
+  execution,
   mustReadPages:retrieval==="web+memory",
   minimumIndependentDomains,
   requiresCrossCheck:minimumIndependentDomains>=3,
@@ -320,4 +399,4 @@ function stats(){
   return{runs:rows.length,last:rows.at(-1)||null};
  }catch{return{runs:0,last:null};}
 }
-export const AgenteCognitivo={plan,resolveReference,splitQuestion,extractResearchTopic,assess,trace,stats};
+export const AgenteCognitivo={plan,classifyIntent,shouldSkipAutomaticRetrieval,resolveReference,splitQuestion,extractResearchTopic,assess,trace,stats};
