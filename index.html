@@ -17,9 +17,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{margin:0;background:radial-gradient(circle at top,rgba(255,255,255,.035),transparent 55%),var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Arial,sans-serif;display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;transition:background .35s ease;-webkit-font-smoothing:antialiased}
-#orb-bg{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:.62;transition:opacity .35s ease}
 body.clean-ui{background:var(--bg)}
-body.clean-ui #orb-bg{opacity:0}
 body.clean-ui h2{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:var(--text)}
 body.clean-ui .msg{font-size:15.5px;line-height:1.7}
 body.clean-ui .msg.bot{background:transparent;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;max-width:100%;width:100%;padding:8px 2px;border-radius:0}
@@ -210,12 +208,10 @@ textarea#entrada{flex:1;min-width:0;min-height:38px;padding:8px 8px;border:0;bor
 .chip{display:flex;gap:6px;align-items:center;background:rgba(255,255,255,.1);border-radius:10px;padding:4px 6px 4px 10px;max-width:100%;overflow-wrap:anywhere}
 .cit{border-left:3px solid var(--accent2);background:rgba(0,0,0,.28);border-radius:8px;padding:5px 9px;margin-bottom:8px;font-size:12px;color:#e9dfff;white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
-<link rel="stylesheet" href="./interface_viva.css?v=4">
+<link rel="stylesheet" href="./interface_viva.css?v=5">
 <link rel="stylesheet" href="./interface_hub.css?v=1">
 </head>
 <body>
-<canvas id="orb-bg" aria-hidden="true"></canvas>
-
 <header>
   <div class="htop">
     <button id="btnDrawer" aria-label="Abrir menu">☰</button>
@@ -304,104 +300,6 @@ textarea#entrada{flex:1;min-width:0;min-height:38px;padding:8px 8px;border:0;bor
 <div id="videoModal" aria-hidden="true"></div>
 <input id="seletorBase" type="file" hidden accept=".json,application/json">
 
-<script>
-(function(){
-  const c = document.getElementById("orb-bg");
-  const ctx = c && c.getContext ? c.getContext("2d") : null;
-  if (!ctx) return;
-  let c1 = [139,124,246], c2 = [217,119,87];
-  const hex = s => {
-    const h = String(s || "").replace("#", "");
-    return h.length === 6 ? [parseInt(h.slice(0,2),16), parseInt(h.slice(2,4),16), parseInt(h.slice(4,6),16)] : [139,124,246];
-  };
-  window.__setOrbColors = (a, b) => { c1 = hex(a); c2 = hex(b); };
-
-  const PTS = [], N = 140, phi = Math.PI * (3 - Math.sqrt(5));
-  for (let i = 0; i < N; i++) {
-    const y = 1 - (i / (N - 1)) * 2, r = Math.sqrt(1 - y * y), th = phi * i;
-    PTS.push({ x: Math.cos(th) * r, y, z: Math.sin(th) * r, s: i % 5 === 0 ? 2.2 : 1.25 });
-  }
-  const RINGS = [{rx:0,ry:0,rz:0},{rx:.55,ry:.4,rz:0.2},{rx:-.6,ry:.8,rz:-.3},{rx:1.05,ry:-.35,rz:.6},{rx:1.45,ry:.2,rz:-.7}];
-  let W = 0, H = 0, dpr = 1;
-  const resize = () => {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    W = c.width = Math.max(1, Math.floor(window.innerWidth * dpr));
-    H = c.height = Math.max(1, Math.floor(window.innerHeight * dpr));
-  };
-  resize(); window.addEventListener("resize", resize);
-  const rot = (p, ax, ay) => {
-    const cy = Math.cos(ay), sy = Math.sin(ay), x1 = p.x * cy - p.z * sy, z1 = p.x * sy + p.z * cy;
-    const cx = Math.cos(ax), sx = Math.sin(ax);
-    return { x: x1, y: p.y * cx - z1 * sx, z: p.y * sx + z1 * cx };
-  };
-  function draw(now) {
-    const t = now * 0.001;
-    ctx.clearRect(0, 0, W, H);
-    const cx = W * 0.5 + Math.sin(t * 0.42) * 34 * dpr;
-    const cy = H * 0.5 + Math.cos(t * 0.34) * 28 * dpr;
-    const R = Math.min(W, H) * 0.24 * (1 + 0.075 * Math.sin(t * 2.1) + 0.03 * Math.cos(t * 4.7));
-    const [r1,g1,b1] = c1, [r2,g2,b2] = c2;
-
-    const aura = ctx.createRadialGradient(cx, cy, R * 0.1, cx, cy, R * 1.45);
-    aura.addColorStop(0, "rgba(255,255,255,.32)");
-    aura.addColorStop(0.28, "rgba(" + r1 + "," + g1 + "," + b1 + ",.24)");
-    aura.addColorStop(0.65, "rgba(" + r2 + "," + g2 + "," + b2 + ",.12)");
-    aura.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = aura; ctx.beginPath(); ctx.arc(cx, cy, R * 1.45, 0, Math.PI * 2); ctx.fill();
-
-    for (let i = 0; i < 12; i++) {
-      const a = t * 0.25 + (i * Math.PI) / 6, len = R * (0.95 + 0.35 * Math.sin(t * 3 + i * 1.7));
-      const g = ctx.createLinearGradient(cx, cy, cx + Math.cos(a) * len, cy + Math.sin(a) * len);
-      g.addColorStop(0, "rgba(255,255,255,.45)");
-      g.addColorStop(0.45, "rgba(" + r1 + "," + g1 + "," + b1 + ",.24)");
-      g.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.strokeStyle = g; ctx.lineWidth = (i % 3 === 0 ? 1.8 : 0.9) * dpr;
-      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * len, cy + Math.sin(a) * len); ctx.stroke();
-    }
-
-    const ax = t * 0.35, ay = t * 0.55;
-    for (let k = 0; k < RINGS.length; k++) {
-      const an = RINGS[k]; ctx.beginPath();
-      for (let s = 0; s <= 56; s++) {
-        const a = (s / 56) * Math.PI * 2;
-        const p = rot({ x: Math.cos(a), y: Math.sin(a) * Math.cos(an.rx), z: Math.sin(a) * Math.sin(an.rx) }, ax + an.ry, ay + an.rz);
-        const f = 2.6 / (2.6 - p.z), px = cx + p.x * R * f, py = cy + p.y * R * f;
-        if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-      }
-      ctx.strokeStyle = k % 2 === 0 ? "rgba(" + r1 + "," + g1 + "," + b1 + ",.32)" : "rgba(" + r2 + "," + g2 + "," + b2 + ",.28)";
-      ctx.lineWidth = 1.1 * dpr; ctx.stroke();
-    }
-
-    const rim = ctx.createRadialGradient(cx, cy, R * 0.82, cx, cy, R * 1.06);
-    rim.addColorStop(0, "rgba(0,0,0,0)");
-    rim.addColorStop(0.75, "rgba(" + r1 + "," + g1 + "," + b1 + ",.25)");
-    rim.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = rim; ctx.beginPath(); ctx.arc(cx, cy, R * 1.06, 0, Math.PI * 2); ctx.fill();
-
-    for (let i = 0; i < N; i++) {
-      const p = rot(PTS[i], ax, ay), f = 2.6 / (2.6 - p.z);
-      const al = Math.max(0.14, Math.min(0.88, (p.z + 1.1) * 0.42));
-      ctx.fillStyle = i % 2 === 0 ? "rgba(" + r1 + "," + g1 + "," + b1 + "," + al + ")" : "rgba(255,255,255," + (al * 0.8) + ")";
-      ctx.beginPath(); ctx.arc(cx + p.x * R * f, cy + p.y * R * f, PTS[i].s * f * 0.85 * dpr, 0, Math.PI * 2); ctx.fill();
-    }
-
-    const fw = R * (1.25 + 0.18 * Math.sin(t * 3.2));
-    const fl = ctx.createLinearGradient(cx - fw, cy, cx + fw, cy);
-    fl.addColorStop(0, "rgba(0,0,0,0)"); fl.addColorStop(0.42, "rgba(" + r1 + "," + g1 + "," + b1 + ",.35)");
-    fl.addColorStop(0.5, "rgba(255,255,255,.72)"); fl.addColorStop(0.58, "rgba(" + r2 + "," + g2 + "," + b2 + ",.35)");
-    fl.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = fl; ctx.fillRect(cx - fw, cy - 2 * dpr, fw * 2, 4 * dpr);
-
-    const core = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 0.34);
-    core.addColorStop(0, "rgba(255,255,255,.75)");
-    core.addColorStop(0.35, "rgba(" + r1 + "," + g1 + "," + b1 + ",.45)");
-    core.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = core; ctx.beginPath(); ctx.arc(cx, cy, R * 0.34, 0, Math.PI * 2); ctx.fill();
-    requestAnimationFrame(draw);
-  }
-  requestAnimationFrame(draw);
-})();
-</script>
 <script type="module">
 const falhas = [];
 const modStatus = [];
@@ -1409,6 +1307,14 @@ function acoes(texto, user) {
   a.append(b2, b3); return a;
 }
 
+function criarTurno(mensagem, texto, user, metaTexto = "") {
+  const turno = mk("div", "chat-turn " + (user ? "user" : "bot"));
+  turno.appendChild(mensagem);
+  turno.appendChild(acoes(texto, user));
+  if (metaTexto) turno.appendChild(mk("div", "meta", metaTexto));
+  return turno;
+}
+
 function finalizarAnimacaoPendente() {
   if (animTimer) { clearInterval(animTimer); animTimer = null; }
   if (animFinalizar) { const fn = animFinalizar; animFinalizar = null; fn(); }
@@ -1513,14 +1419,19 @@ function falar(texto, tipo = "bot", origem = "", forcar = false, cit = "", fonte
   const w = mk("div", "msg " + tipo);
   if (cit) w.appendChild(mk("div", "cit", "↩ " + cit));
 
+  const turno = mk("div", "chat-turn " + (tipo === "user" ? "user" : "bot"));
+  const metaTexto = seg !== null
+    ? (seg < 0.3 ? "⚡ Respondi na hora" : "⏱ Pensei por " + seg.toFixed(1) + " s") + (origem ? " • " + origem : "")
+    : "";
+
   if (animar) {
     const tLive = mk("div", "t cursor-live");
     w.appendChild(tLive);
-    chat.appendChild(w);
-    posicionarMensagem(chat, w, "bot");
-    const ac = acoes(textoFinal, false);
-    chat.appendChild(ac);
-    if (seg !== null) chat.appendChild(mk("div", "meta", (seg < 0.3 ? "⚡ Respondi na hora" : "⏱ Pensei por " + seg.toFixed(1) + " s") + (origem ? " • " + origem : "")));
+    turno.appendChild(w);
+    turno.appendChild(acoes(textoFinal, false));
+    if (metaTexto) turno.appendChild(mk("div", "meta", metaTexto));
+    chat.appendChild(turno);
+    posicionarMensagem(chat, turno, "bot");
 
     let pos = 0;
     const concluir = () => {
@@ -1540,10 +1451,11 @@ function falar(texto, tipo = "bot", origem = "", forcar = false, cit = "", fonte
   } else {
     preencherConteudoMsg(w, textoFinal, tipo);
     if (tipo === "bot") BACHSources.attach(w, textoFinal, fontes);
-    chat.appendChild(w);
-    chat.appendChild(acoes(textoFinal, tipo === "user"));
-    if (seg !== null) chat.appendChild(mk("div", "meta", (seg < 0.3 ? "⚡ Respondi na hora" : "⏱ Pensei por " + seg.toFixed(1) + " s") + (origem ? " • " + origem : "")));
-    posicionarMensagem(chat, w, tipo);
+    turno.appendChild(w);
+    turno.appendChild(acoes(textoFinal, tipo === "user"));
+    if (metaTexto) turno.appendChild(mk("div", "meta", metaTexto));
+    chat.appendChild(turno);
+    posicionarMensagem(chat, turno, tipo);
   }
 
   history.push({ text: textoFinal, type: tipo, ...(cit ? { cit } : {}), ...(tipo === "bot" && Array.isArray(fontes) && fontes.length ? { sources: fontes } : {}) }); salvarHist();
@@ -1593,8 +1505,8 @@ function restaurar() {
   for (const h of history) {
     if (!h || typeof h.text !== "string") continue;
     const u = h.type === "user";
-    chat.appendChild(montar(h.text || "", u ? "user" : "bot", h.cit || "", Array.isArray(h.sources) ? h.sources : []));
-    chat.appendChild(acoes(h.text || "", u));
+    const mensagem = montar(h.text || "", u ? "user" : "bot", h.cit || "", Array.isArray(h.sources) ? h.sources : []);
+    chat.appendChild(criarTurno(mensagem, h.text || "", u));
   }
   chat.scrollTop = chat.scrollHeight;
 }
