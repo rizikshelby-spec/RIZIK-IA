@@ -39,7 +39,8 @@ const [
  {Conversa},
  {BuscadorMidiaGithub},
  {RedesSociais},
- {SkillRouter}
+ {SkillRouter},
+ {Mente}
 ]=await Promise.all([
  import("../personality.js"),
  import("../saude_bemestar.js"),
@@ -67,7 +68,8 @@ const [
  import("../conversa.js"),
  import("../buscador_midia_github.js"),
  import("../redes_sociais.js"),
- import("../registry.js")
+ import("../registry.js"),
+ import("../mente.js")
 ]);
 
 assert.ok(Personality.nextJoke().length>0,"personalidade deve fornecer conteúdo de piada");
@@ -154,6 +156,17 @@ const routedSocial=SkillRouter.handle("crie uma bio para Instagram sobre jogos R
 assert.match(routedSocial?.texto||"",/BIO PARA REDES SOCIAIS/,
  "roteador principal deve alcançar o handler de Redes sociais");
 
+// Games no chat: começar e encerrar uma partida com estado consistente.
+const gameStart=Mente.responder("Vamos jogar forca");
+assert.match(gameStart?.texto||"",/FORCA/i,"Games deve iniciar a forca");
+assert.equal(Mente.jogando(),true,"o estado da partida deve ficar ativo");
+const gameStop=Mente.responder("sair");
+assert.match(gameStop?.texto||"",/Jogo encerrado/i,"Games deve encerrar a partida por comando");
+assert.equal(Mente.jogando(),false,"o estado da partida deve ser limpo ao sair");
+const quizStart=Mente.responder("vamos jogar quiz");
+assert.match(quizStart?.texto||"",/QUIZ/i,"Games deve iniciar um quiz");
+Mente.responder("sair");
+
 // Gates administrativos, execução real do sandbox e configuração de voz.
 const deniedEvolution=await EvolucaoADM.comando("/evoluir status",false);
 assert.match(deniedEvolution?.texto||"",/exclusivo do modo administrador/i);
@@ -181,7 +194,7 @@ console.log(JSON.stringify({
   "ConversorTexto","Arquivos","AutoCorretor","Revisor","FusaoEstilo",
   "Praticas","Historico","SaberesPro","Automation","Utilidades","GerenciadorDialogo","AutoReparo","Conversa","BuscadorMidiaGithub","RedesSociais","SkillRouter"
  ],
- checks:39,
+ checks:43,
  storage:"isolado em memória de teste",
  network:"nenhuma chamada externa"
 },null,2));
