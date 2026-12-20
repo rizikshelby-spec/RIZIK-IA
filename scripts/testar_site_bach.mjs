@@ -99,7 +99,7 @@ try{
   const modelStatus=await statusResponse.json();
   // Usa a mesma instância de RAG que BACHCognition importou; a busca bruta
   // aquece o índice uma vez e registra as passagens reais antes da composição.
-  const rawHits=await BACHKnowledge.search("Bentinho e Capitu",{limit:5});
+  const rawHits=await BACHKnowledge.search("Bentinho e Capitu?",{limit:5});
   const rawEvidence=(rawHits||[]).map(hit=>({
    id:hit.source?.id||"",
    title:hit.source?.title||"",
@@ -111,10 +111,10 @@ try{
    text:String(hit.text||"").slice(0,720)
   }));
   const coldStart=performance.now();
-  const result=await BACHCognition.retrieve("Bentinho e Capitu",{limit:4});
+  const result=await BACHCognition.retrieve("Bentinho e Capitu?",{limit:4});
   const coldRetrievalMs=Math.round(performance.now()-coldStart);
   const warmStart=performance.now();
-  const warmResult=await BACHCognition.retrieve("Bentinho e Capitu",{limit:4});
+  const warmResult=await BACHCognition.retrieve("Bentinho e Capitu?",{limit:4});
   const warmRetrievalMs=Math.round(performance.now()-warmStart);
   return{
    rawEvidence,
