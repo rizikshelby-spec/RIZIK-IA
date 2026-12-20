@@ -169,6 +169,31 @@ class CarolinaLicenseTests(unittest.TestCase):
         self.assertEqual(diagnostic["bibl_full_with_license_count"], 0)
         self.assertEqual(len(diagnostic["license_nodes_outside_bibl_full"]), 1)
 
+    def test_public_domain_taxonomy_without_item_license_stays_candidate_only(self):
+        import xml.etree.ElementTree as ET
+        xml = tei_document(include_bibl=True).replace(
+            '<licence target="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</licence>',
+            "",
+        )
+        result = extract_document(ET.fromstring(xml), taxonomy="pub")
+        self.assertTrue(result["eligible"], result)
+        self.assertEqual(result["license"], "Public-Domain-Candidate")
+        self.assertIsNone(result["license_url"])
+        self.assertEqual(
+            result["license_status"],
+            "public_domain_taxonomy_claim_requires_human_verification",
+        )
+
+    def test_non_public_domain_taxonomies_still_reject_missing_item_license(self):
+        import xml.etree.ElementTree as ET
+        xml = tei_document(include_bibl=True).replace(
+            '<licence target="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</licence>',
+            "",
+        )
+        result = extract_document(ET.fromstring(xml), taxonomy="wik")
+        self.assertFalse(result["eligible"])
+        self.assertEqual(result["reason"], "missing_source_license")
+
     def test_rejects_document_without_source_biblfull_license(self):
         import xml.etree.ElementTree as ET
         xml = f"""
