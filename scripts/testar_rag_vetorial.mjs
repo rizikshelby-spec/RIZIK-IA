@@ -130,6 +130,12 @@ weakOnly.documents=weakOnly.documents.filter(doc=>doc.source_id==="DIST-GENERIC"
 weakOnly.document_count=1;
 assert.deepEqual(BACHKnowledge.searchIndex(weakOnly,"clorofila",{limit:5}),[],
  "quando só existe um distractor abaixo do limiar, o RAG deve se abster");
+const coverageDiagnostic=BACHKnowledge.semanticQueryStats(
+ "clorofila fotossintese desconhecida termoaleatorio",semanticModel
+);
+assert.deepEqual(coverageDiagnostic.queryTerms,["clorofila","fotossintese","desconhecida","termoaleatorio"]);
+assert.equal(coverageDiagnostic.knownTerms,2,"somente os dois termos presentes no vocabulário podem contribuir para a cobertura");
+assert.equal(coverageDiagnostic.coverage,0.5,"a cobertura real desta consulta deve ser 2/4");
 assert.deepEqual(BACHKnowledge.searchIndex(semanticDistractors,"clorofila fotossintese desconhecida termoaleatorio",{limit:5}),[],
  "cobertura de 2/4 termos conhecidos não pode gerar recuperação especulativa");
 assert.deepEqual(BACHKnowledge.searchIndex(semanticDistractors,"termo-inventado-sem-vetor",{limit:5}),[],
