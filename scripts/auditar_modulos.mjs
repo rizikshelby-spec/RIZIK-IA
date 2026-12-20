@@ -68,6 +68,16 @@ while(queue.length){
  const absolute=path.join(ROOT,current);
  if(!fs.existsSync(absolute)||!fs.statSync(absolute).isFile())continue;
  const source=current.endsWith(".html")?fs.readFileSync(absolute,"utf8"):read(current);
+ // index.html loads its application modules through loadMod(name, literalUrl)
+ // and then calls import(moduleUrl). Capture those literal module URLs too.
+ if(current.endsWith(".html")){
+  const loaderPattern=/\bloadMod\s*\(\s*["'][^"']+["']\s*,\s*["'](\.\.?\/[^"']+)["']/g;
+  for(const match of source.matchAll(loaderPattern)){
+   const clean=match[1].split(/[?#]/,1)[0];
+   const resolved=path.normalize(path.join(path.dirname(current),clean)).replaceAll("\\","/");
+   if(!resolved.startsWith("../")&&fs.existsSync(path.join(ROOT,resolved)))queue.push(resolved);
+  }
+ }
  for(const match of source.matchAll(importPattern)){
   const spec=match[1]||match[2]||match[3];
   if(!spec?.startsWith("."))continue;
