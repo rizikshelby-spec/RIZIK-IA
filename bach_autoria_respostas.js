@@ -103,7 +103,7 @@ function pickStatements(question,{hits=[],passages=[]}={}){
    });
   }
  }
- const preserveEvidenceOrder=/\\b(passos? a passo|etapas|procedimento)\\b/.test(normalize(question));
+ const preserveEvidenceOrder=/\b(passos? a passo|etapas|procedimento)\b/.test(normalize(question));
  if(!preserveEvidenceOrder)items.sort((a,b)=>b.score-a.score||b.statement.length-a.statement.length);
  const selected=[],seen=new Set();
  for(const item of items){
