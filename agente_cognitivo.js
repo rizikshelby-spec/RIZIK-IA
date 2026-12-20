@@ -91,6 +91,7 @@ function removeResponseInstructions(value){
 }
 function extractResearchTopic(question,referenceTopic=""){
  const raw=String(question||"").trim();
+ const intentInfo=classifyIntent(raw);
  let cleaned=removeResponseInstructions(raw);
  const sourceNorm=norm(cleaned);
  const hasIBGE=/\bibge\b/i.test(cleaned);
@@ -160,6 +161,24 @@ function responseShape(query){
  return"direct_answer";
 }
 
+function classifyIntent(question){
+ const q=norm(question);
+ if(!q)return{intent:"empty",responseMode:"clarify",implicit:false};
+ if(/^(oi|ola|bom dia|boa tarde|boa noite|tudo bem|e ai|opa)\b/.test(q))
+  return{intent:"social",responseMode:"converse",implicit:false};
+ if(/\b(me incomoda|nao gostei|ficou ruim|esta errado|ta errado|bugou|deu problema|isso e frustrante|isso me irrita|nao era isso)\b/.test(q))
+  return{intent:"feedback",responseMode:"acknowledge_and_adjust",implicit:true};
+ if(/\b(nao consigo|nao esta funcionando|nao funciona|nao entende|nao reconhece|travou|parou de funcionar|estou com dificuldade|to com dificuldade|tenho dificuldade|esta falhando|ta falhando|nao estou conseguindo)\b/.test(q))
+  return{intent:"implicit_help",responseMode:"diagnose_and_help",implicit:true};
+ if(/^(por favor\s+)?(corrige|corrija|arruma|arrume|conserta|conserte|remove|remova|tira|retira|adiciona|adicione|cria|crie|implementa|implemente|melhora|melhore|ajusta|ajuste|faz|faca)\b/.test(q)||/\b(quero que voce|preciso que voce|pode (?:corrigir|arrumar|remover|adicionar|criar|implementar))\b/.test(q))
+  return{intent:"explicit_action",responseMode:"execute",implicit:false};
+ if(/[?]$/.test(String(question||"").trim())||/^(quem|qual|quais|quando|onde|como|porque|por que|quanto|quantos|quantas|o que|me explica|explique|pode me dizer)\b/.test(q))
+  return{intent:"information_request",responseMode:"answer",implicit:false};
+ if(/\b(queria|gostaria|seria bom|podia|poderia)\b/.test(q))
+  return{intent:"soft_request",responseMode:"infer_and_offer",implicit:true};
+ return{intent:"statement",responseMode:"respond_naturally",implicit:false};
+}
+
 function plan(question,context={}){
  const raw=String(question||"").trim();
  const reference=resolveReference(raw,context.history);
@@ -204,7 +223,10 @@ function plan(question,context={}){
  if(retrieval==="web+memory")requiredEvidence.push("read_pages_not_only_search_snippets");
  if(retrieval==="web+memory")requiredEvidence.push("independent_sources");
  return{
-  version:3,
+  version:4,
+  intent:intentInfo.intent,
+  responseMode:intentInfo.responseMode,
+  implicitIntent:intentInfo.implicit,
   query,
   topic:parsed.topic,
   entity:parsed.entity,
@@ -320,4 +342,4 @@ function stats(){
   return{runs:rows.length,last:rows.at(-1)||null};
  }catch{return{runs:0,last:null};}
 }
-export const AgenteCognitivo={plan,resolveReference,splitQuestion,extractResearchTopic,assess,trace,stats};
+export const AgenteCognitivo={plan,classifyIntent,resolveReference,splitQuestion,extractResearchTopic,assess,trace,stats};
