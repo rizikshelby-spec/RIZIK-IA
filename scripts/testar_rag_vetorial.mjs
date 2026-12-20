@@ -65,24 +65,34 @@ const semanticModel={
 };
 const semanticIndex={
  schema_version:3,algorithm:"bm25-neural-hash-hybrid-v1",
- vectorizer:"word-char-ngram-fnv1a-tfidf-v1",document_count:3,average_length:5,k1:1.5,b:.75,
+ vectorizer:"word-char-ngram-fnv1a-tfidf-v1",document_count:4,average_length:5,k1:1.5,b:.75,
  embedding_model:semanticModel,document_frequency:{processo:1,biologico:1,conversao:1,pigmentos:1,paisagens:1},
  vector_document_frequency:{},
  documents:[
   {text:"Processo biológico de conversão energética por pigmentos vegetais.",terms:["processo","biologico","conversao","energetica","pigmentos","vegetais"],length:6,vector:{},neural_vector:[0.998,0.047],source_id:"BIO-SEM",source_title:"Biologia",path:"bio-sem.txt",chunk:0},
   {text:"Plantas aparecem em jardins, paisagens e ambientes urbanos.",terms:["plantas","jardins","paisagens","ambientes","urbanos"],length:5,vector:{},neural_vector:[0.08,0.20],source_id:"GENERIC",source_title:"Texto genérico",path:"generic.txt",chunk:0},
-  {text:"O motor elétrico transforma energia em movimento.",terms:["motor","eletrico","transforma","energia","movimento"],length:5,vector:{},neural_vector:[0,1],source_id:"MOTOR",source_title:"Motor",path:"motor.txt",chunk:0}
+  {text:"O motor elétrico transforma energia em movimento.",terms:["motor","eletrico","transforma","energia","movimento"],length:5,vector:{},neural_vector:[0,1],source_id:"MOTOR",source_title:"Motor",path:"motor.txt",chunk:0},
+  {text:"Texto geral sobre assuntos variados sem relação específica com a pergunta.",terms:["texto","geral","assuntos","variados","relacao","especifica","pergunta"],length:7,vector:{},neural_vector:[.74,.67],source_id:"GENERIC-CLOSE",source_title:"Texto geral genérico",path:"general.txt",chunk:0}
  ]
 };
 const semanticOnly=BACHKnowledge.searchIndex(semanticIndex,"clorofila",{limit:5});
 assert.equal(semanticOnly[0]?.source.id,"BIO-SEM","a recuperação semântica deve encontrar um trecho sem correspondência lexical literal");
 assert.equal(semanticOnly[0]?.retrievalMode,"semantic","a origem semântica precisa ser identificável");
 assert.equal(semanticOnly[0]?.exactMatchCount,0,"o resultado semântico não pode fingir correspondência lexical");
-assert.ok(!semanticOnly.some(hit=>hit.source.id==="GENERIC"),"texto genérico com similaridade abaixo do limiar não pode contaminar a resposta");
-assert.deepEqual(BACHKnowledge.searchIndex(semanticIndex,"clorofila termo-desconhecido",{limit:5}),[],
+assert.ok(!semanticOnly.some(hit=>["GENERIC","GENERIC-CLOSE"].includes(hit.source.id)),
+ "documentos genéricos ou distratores quase alinhados abaixo do limiar não podem contaminar a resposta");
+assert.ok(semanticOnly[0].neuralScore>=0.80,"recuperação semântica isolada exige similaridade neural forte");
+const semanticMulti=BACHKnowledge.searchIndex(semanticIndex,"clorofila fotossintese",{limit:5});
+assert.equal(semanticMulti[0]?.source.id,"BIO-SEM","a rota semântica deve suportar mais de um conceito conhecido");
+assert.equal(semanticMulti[0]?.retrievalMode,"semantic");
+assert.deepEqual(BACHKnowledge.searchIndex(semanticIndex,"clorofila termo-desconhecido palavra-ausente",{limit:5}),[],
  "cobertura insuficiente do vocabulário neural deve impedir recuperação semântica especulativa");
+assert.deepEqual(BACHKnowledge.searchIndex(semanticIndex,"clorofila fotossintese termo-desconhecido palavra-ausente",{limit:5}),[],
+ "dois termos conhecidos em uma consulta longa não bastam quando a cobertura fica abaixo de 60%");
 const strictSemantic=BACHKnowledge.searchIndex(semanticIndex,"clorofila",{limit:5,minNeuralScore:1.0});
 assert.deepEqual(strictSemantic,[],"o limiar semântico configurável precisa ser respeitado");
+assert.deepEqual(BACHKnowledge.neuralQueryVector("fotossintese",semanticModel),BACHKnowledge.neuralQueryVector("fotossíntese",semanticModel),
+ "a normalização ortográfica deve ser idêntica na indexação e na consulta");
 console.log("BACHKnowledge: rota semântica sem sobreposição lexical, cobertura do vocabulário e rejeição de ruído aprovadas."); 
 console.log("BACHKnowledge: embeddings neurais treinados integrados ao índice v3 aprovados.");
 
