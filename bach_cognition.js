@@ -236,7 +236,24 @@ async function respond(question, options={}) {
   if(options.requireKnowledgeIndex) return {text:"A biblioteca local ainda não está disponível: "+(error?.message||"índice ausente")+".",origin:"🧠 BACH • biblioteca"};
  }
  const prompt=buildPrompt(question,hits,options.history||[],options.memory||"",options.mediaContext||"",options.evidence||null,options.toolContext||null);
- const generated=await llm.generate(prompt,{maxNewTokens:options.maxNewTokens||128,temperature:options.temperature??0.65});
+ let generationMetrics=null;
+ const generated=await llm.generate(prompt,{
+  maxNewTokens:options.maxNewTokens||128,
+  temperature:options.temperature??0.65,
+  onMetrics:metrics=>{
+   generationMetrics=metrics||null;
+   options.onMetrics?.(metrics);
+  }
+ });
+ // Nunca apresente uma resposta produzida após descartar parte da mensagem.
+ if(generationMetrics?.promptTruncated===true){
+  return {
+   text:"Sua mensagem, junto com o contexto necessário, ultrapassou o limite de entrada do modelo local. Para não responder ignorando partes do pedido, não vou usar essa geração cortada. Divida o conteúdo em partes menores e envie a pergunta principal com a última parte.",
+   origin:"🧠 BACH • proteção contra truncamento",
+   promptTruncated:true,
+   omittedPromptTokens:Number(generationMetrics.omittedPromptTokens)||0
+  };
+ }
  const answer=String(generated||"").trim();
  if(!answer)return null;
  if(options.researchMode===true){
