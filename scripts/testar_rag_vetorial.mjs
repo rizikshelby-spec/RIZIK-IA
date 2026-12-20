@@ -18,6 +18,10 @@ const vectors=data.documents.map(d=>BACHKnowledge.queryVector(d.text,{...data,ve
 data.documents.forEach((d,i)=>d.vector=Object.fromEntries(vectors[i]));
 const result=BACHKnowledge.searchIndex(data,"fotossintese plantas",{limit:2});
 assert.equal(result[0].source.id,"BIO");assert.ok(result[0].vectorScore>0);assert.ok(result[0].lexicalScore>=0);
+assert.equal(result[0].semanticCorpusScan,false,
+ "consulta com cobertura lexical suficiente não deve varrer todos os embeddings");
+assert.ok(result[0].retrievalCandidatesScored<result[0].indexDocuments,
+ "a busca lexical deve pontuar somente documentos candidatos");
 assert.deepEqual(result.map(hit=>hit.source.id),["BIO"],
  "um documento que só compartilha a palavra genérica 'plantas' não pode ser anexado a uma consulta sobre fotossíntese");
 assert.equal(result[0].exactMatchCount,2);
@@ -78,6 +82,9 @@ const semanticIndex={
 const semanticOnly=BACHKnowledge.searchIndex(semanticIndex,"clorofila",{limit:5});
 assert.equal(semanticOnly[0]?.source.id,"BIO-SEM","a recuperação semântica deve encontrar um trecho sem correspondência lexical literal");
 assert.equal(semanticOnly[0]?.retrievalMode,"semantic","a origem semântica precisa ser identificável");
+assert.equal(semanticOnly[0]?.semanticCorpusScan,true,
+ "consulta sem correspondência lexical precisa continuar podendo percorrer a rota semântica");
+assert.equal(semanticOnly[0]?.retrievalCandidatesScored,semanticOnly[0]?.indexDocuments);
 assert.equal(semanticOnly[0]?.exactMatchCount,0,"o resultado semântico não pode fingir correspondência lexical");
 assert.ok(!semanticOnly.some(hit=>["GENERIC","GENERIC-CLOSE"].includes(hit.source.id)),
  "documentos genéricos ou distratores quase alinhados abaixo do limiar não podem contaminar a resposta");
