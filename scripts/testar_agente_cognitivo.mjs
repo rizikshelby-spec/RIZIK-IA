@@ -187,6 +187,18 @@ const feedbackIntent = AgenteCognitivo.plan("A opção de abrir áudio ficou do 
 assert.equal(feedbackIntent.intent, "feedback");
 assert.equal(feedbackIntent.responseMode, "acknowledge_and_adjust");
 assert.equal(feedbackIntent.shouldResearch, false, "feedback não deve disparar RAG nem pesquisa");
+assert.equal(AgenteCognitivo.shouldSkipAutomaticRetrieval(feedbackIntent), true);
+
+const explicitResearchAfterFeedback = AgenteCognitivo.plan("Isso me incomoda; pesquise as regras atuais de gravação de áudio no navegador.");
+assert.equal(explicitResearchAfterFeedback.intent, "feedback");
+assert.equal(explicitResearchAfterFeedback.explicit, true);
+assert.equal(AgenteCognitivo.shouldSkipAutomaticRetrieval(explicitResearchAfterFeedback), false,
+  "pedido explícito de pesquisa deve prevalecer mesmo quando também contém feedback");
+
+assert.equal(AgenteCognitivo.shouldSkipAutomaticRetrieval(socialIntent), true);
+assert.equal(AgenteCognitivo.shouldSkipAutomaticRetrieval(implicitHelpIntent), true);
+assert.equal(AgenteCognitivo.shouldSkipAutomaticRetrieval(explicitActionIntent), true);
+
 
 const implicitHelpIntent = AgenteCognitivo.plan("A BACH não está entendendo os áudios que eu envio.");
 assert.equal(implicitHelpIntent.intent, "implicit_help");
