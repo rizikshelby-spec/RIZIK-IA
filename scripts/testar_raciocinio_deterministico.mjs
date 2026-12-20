@@ -77,4 +77,23 @@ assert.equal(RaciocinioIA.resolverDiasUteisDireto("Como você está?"),null,
 assert.equal(RaciocinioIA.resolverDiasUteisDireto("Uma viagem dura três dias."),null,
  "durações sem regra de dias úteis e sem data inicial não devem ser capturadas");
 
+
+const budget=RaciocinioIA.processar(
+ "Minha renda mensal é de R$ 3.650. Pago aluguel de R$ 1.250, contas de R$ 430, transporte de R$ 280, alimentação de R$ 850 e escola de R$ 220. Tive uma despesa inesperada de R$ 180 e quero poupar 10% da renda. Quanto sobra?"
+);
+assert.ok(budget,"o problema narrativo de orçamento deve ser reconhecido");
+assert.equal(budget.value.income,3650);
+assert.equal(budget.value.regularExpenses,3030);
+assert.equal(budget.value.totalExpenses,3210);
+assert.equal(budget.value.balance,440);
+assert.equal(budget.value.savingsTarget,365);
+assert.equal(budget.value.afterSavings,75);
+assert.match(budget.texto,/R\$ 75,00/);
+
+const incompleteBudget=RaciocinioIA.processar(
+ "Minha renda mensal é R$ 3.650 e pago aluguel de R$ 1.250. Quanto sobra?"
+);
+assert.equal(incompleteBudget,null,
+ "o resolvedor não deve inventar categorias nem despesas ausentes");
+
 console.log("Raciocinio determinístico: aritmética, operadores em português e calendário de dias de trabalho aprovados.");
