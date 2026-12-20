@@ -1507,8 +1507,9 @@ function montarConsultasPesquisa({planned=[],primaryQuery="",primaryFilter="",fa
  return output;
 }
 
-function limitePaginasPesquisa(plano={}) {
-  if(plano.mustReadPages!==true)return 5;
+function limitePaginasPesquisa(plano={}, opcoes={}) {
+  const leituraReforcada=plano.mustReadPages===true||opcoes.aprofundar===true||opcoes.querLinks===true;
+  if(!leituraReforcada)return plano.complex===true?3:2;
   return Number(plano.minimumIndependentDomains)>=3?7:6;
 }
 
@@ -1724,7 +1725,7 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
     :null;
   // Pesquisa atual, complexa ou sensível exige mais páginas independentes; nunca
   // aumenta o limite sem que o plano cognitivo justifique a checagem adicional.
-  const maxPaginas=limitePaginasPesquisa(planoPesquisa);
+  const maxPaginas=limitePaginasPesquisa(planoPesquisa,opts);
   let pagesSelected=0,pagesRead=0,pagesWithEvidence=0,readElapsedMs=0;
   if (webFontes.length) {
     const alvos = selecionarFontesDiversas(webFontes, maxPaginas);
@@ -1757,7 +1758,12 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
 
   progresso("🧠 Cruzando informações de " + fontes.length + " fonte(s) e preparando uma resposta clara...");
   let englishFallbackMs=0;
-  if(englishFallbackPromise){
+  const alreadyHasReadEvidence=fontes.some(f=>
+    f.readStatus==="read"&&f.evidenceContributed===true&&Array.isArray(f.frases)&&f.frases.length>0
+  );
+  // O fallback em inglês continua disponível quando nenhuma página útil foi
+  // lida, mas não atrasa uma resposta que já possui evidência real em português.
+  if(englishFallbackPromise&&!alreadyHasReadEvidence){
     const fallbackResult=await englishFallbackPromise;
     const enArt=fallbackResult?.result||null;
     englishFallbackMs=Number(fallbackResult?.elapsedMs)||0;
@@ -1772,7 +1778,7 @@ async function pesquisaProfunda(q, progresso = () => {}, fundo = true, opts = {}
         readStatus:"read",
         evidenceContributed:true,
         method:"mediawiki_api_translated",
-        readMeta:{characters:enArt.frases.join(" ").length,wordCount:enArt.frases.join(" ").split(/\s+/).length},
+        readMeta:{characters:enArt.frases.join(" ").length,wordCount:enArt.frases.join(" ").split(/\\s+/).length},
         primario:true,
         tituloStems:new Set(kr(assunto))
       });
