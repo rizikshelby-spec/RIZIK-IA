@@ -143,12 +143,32 @@ async function main(){
      "falha de fonte deve resultar em lista vazia sem inventar resultados");
    }finally{globalThis.fetch=oldFetch;}
   }],
-  ["musica","Fallback legal de música",async()=>{
+  ["musica","Openverse: sucesso, filtro de URL e fallback legal",async()=>{
    const oldFetch=globalThis.fetch;
-   globalThis.fetch=async()=>({ok:false,status:503,json:async()=>[],text:async()=>""});
    try{
-    const response=await BuscadorMidiaGithub.tratarPedidoMidiaBaixar("baixar musica lo-fi","baixar musica lo-fi",{});
-    assert.ok(response?.texto&&/livres|YouTube|Spotify|Deezer/i.test(response.texto));
+    globalThis.fetch=async url=>{
+     const target=String(url);
+     if(target.includes("api.openverse.org/v1/audio/")){
+      return {ok:true,json:async()=>({results:[
+       {title:"Faixa Creative Commons",creator:"Artista de teste",url:"https://cdn.openverse.org/audio/faixa.ogg",foreign_landing_url:"https://openverse.org/audio/faixa"},
+       {title:"URL insegura",url:"javascript:alert(1)"}
+      ]})};
+     }
+     if(target.includes("archive.org/advancedsearch.php"))
+      return {ok:true,json:async()=>({response:{docs:[]}})};
+     if(target.includes("commons.wikimedia.org"))
+      return {ok:true,json:async()=>({query:{pages:{}}})};
+     throw new Error("URL externa inesperada no fixture de música: "+target);
+    };
+    const found=await BuscadorMidiaGithub.tratarPedidoMidiaBaixar("baixar música lo-fi","baixar música lo-fi",{});
+    assert.match(found?.texto||"",/Encontrei.*áudio.*música.*livres/i);
+    assert.equal(found?.origem,"🎵 músicas & áudios livres");
+    assert.doesNotMatch(found.texto,/javascript:/i,"URLs não HTTP(S) devem ser descartadas");
+
+    globalThis.fetch=async()=>({ok:false,status:503,json:async()=>[],text:async()=>""});
+    const fallback=await BuscadorMidiaGithub.tratarPedidoMidiaBaixar("baixar musica lo-fi","baixar musica lo-fi",{});
+    assert.ok(fallback?.texto&&/livres|YouTube|Spotify|Deezer/i.test(fallback.texto),
+     "indisponibilidade das fontes deve terminar em fallback legal, nunca em URL inventada");
    }finally{globalThis.fetch=oldFetch;}
   }],
   ["redes","Bio, legenda e hashtags",()=>{
