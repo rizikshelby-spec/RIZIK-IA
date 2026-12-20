@@ -290,6 +290,9 @@ function vocab() {
   for (const ex of data.examples) {
     normalize(ex.question).split(" ").forEach(w => v.add(w));
   }
+  for (const note of data.notes) {
+    if (typeof note?.text === "string") normalize(note.text).split(" ").forEach(w => v.add(w));
+  }
   return v;
 }
 
@@ -388,21 +391,233 @@ function getStats() {
   };
 }
 
-function searchMemory(query) {
-  const q = applySyn(query);
-  if (!q || q.length < 3) return [];
-  const resultados = [];
+const MEMORY_STOPWORDS = new Set(
+  "a ao aos as com como da das de do dos e ela elas ele eles em essa esse esta este eu foi isso isto ja lhe mais mas me meu minha meus minhas na nas nem no nos nossa nosso o os ou para pela pelas pelo pelos por porque qual quando que quem se seu sua seus suas sem um uma uns umas voce voces".split(" ")
+);
 
-  for (const ex of data.examples) {
-    const s = similarity(q, applySyn(ex.question));
-    if (s >= 0.45) resultados.push({ camada: "aprendizado", score: s, texto: ex.question + " → " + ex.answer });
+function memoryStem(word) {
+  if (word.length < 6) return word;
+  const suffixes = [
+    "amentos", "imentos", "acoes", "icoes", "adoras", "adores",
+    "amento", "imento", "acao", "icao", "ando", "endo", "indo",
+    "mente", "ados", "adas", "idos", "idas", "ado", "ada", "ido",
+    "ida", "oes", "aes", "es", "s"
+  ];
+  for (const suffix of suffixes) {
+    if (word.length - suffix.length >= 3 && word.endsWith(suffix)) {
+      return word.slice(0, -suffix.length);
+    }
   }
-  for (const n of data.notes) {
-    const s = similarity(q, applySyn(n.text));
-    if (s >= 0.4) resultados.push({ camada: "nota", score: s, texto: n.text });
-  }
-  return resultados.sort((a, b) => b.score - a.score).slice(0, 4);
+  return word;
 }
+
+function memoryTokens(value, correct = false) {
+  const base = correct ? fixTypos(value) : normalize(value);
+  return applySyn(base).split(/[^a-z0-9]+/)
+    .filter(word => word.length > 2 && !MEMORY_STOPWORDS.has(word))
+    .map(memoryStem);
+}
+
+function memoryTerms(value, correct = false) {
+  return [...new Set(memoryTokens(value, correct))];
+}
+
+function inferMemoryKind(value) {
+  const text = normalize(value);
+  if (/\b(decidimos|decisao|decisoes|ficou definido|vamos usar)\b/.test(text)) return "decisao";
+  if (/\b(plano|planejamento|roadmap|proximo passo|meta|objetivo)\b/.test(text)) return "plano";
+  if (/\b(corrigir|corrigido|correcao|bug|erro|falha)\b/.test(text)) return "correcao";
+  if (/\b(prefiro|preferencia|nao quero|quero manter)\b/.test(text)) return "preferencia";
+  if (/\b(implementar|implementacao|construir|construindo|adicionar|desenvolver)\b/.test(text)) return "implementacao";
+  return "conhecimento";
+}
+
+function inferMemoryProject(value) {
+  const text = normalize(value);
+  const projects = Array.isArray(data.profile?.projects) ? data.profile.projects : [];
+  const match = projects
+    .filter(project => typeof project === "string" && normalize(project).length > 2)
+    .sort((a, b) => normalize(b).length - normalize(a).length)
+    .find(project => text.includes(normalize(project)));
+  if (match) return String(match).slice(0, 80);
+  return /\b(bach|rizik ia|rizik)\b/.test(text) ? "BACH AI / RIZIK-IA" : "";
+}
+
+function noteMetadata(text, explicitTags = [], createdAt = Date.now()) {
+  const kind = inferMemoryKind(text);
+  const project = inferMemoryProject(text);
+  const now = Date.now();
+  const tags = [];
+  const seen = new Set();
+  const addTag = value => {
+    const tag = String(value || "").trim().replace(/^#/, "").slice(0, 50);
+    const key = normalize(tag);
+    if (!key || seen.has(key) || ehSegredo(tag)) return;
+    seen.add(key);
+    tags.push(tag);
+  };
+  for (const tag of Array.isArray(explicitTags) ? explicitTags : []) addTag(tag);
+  addTag(kind);
+  if (project) addTag("projeto:" + project);
+  const stop = new Set([...MEMORY_STOPWORDS, "projeto", "projetos", "bach", "rizik"]);
+  for (const word of normalize(text).split(" ")) {
+    if (word.length >= 5 && !stop.has(word)) addTag(word);
+    if (tags.length >= 10) break;
+  }
+  const status = kind === "decisao" ? "decidido"
+    : kind === "plano" ? "planejado"
+    : kind === "correcao" ? (/\b(corrigido|resolvido|feito)\b/.test(normalize(text)) ? "resolvido" : "em_revisao")
+    : "ativo";
+  return {
+    kind: kind,
+    project: project || "",
+    status: status,
+    tags: tags,
+    createdAt: Number(createdAt) || now,
+    updatedAt: now,
+    at: now,
+    layer: "knowledge"
+  };
+}
+
+function saveNote(text, explicitTags = [], createdAt = Date.now()) {
+  const clean = String(text || "").trim().slice(0, 300);
+  if (!clean || ehSegredo(clean)) return { ok: false, added: false };
+  const metadata = noteMetadata(clean, explicitTags, createdAt);
+  const key = normalize(clean);
+  const index = data.notes.findIndex(note => note && normalize(note.text) === key);
+  if (index >= 0) {
+    const previous = data.notes[index];
+    const combinedTags = [...(Array.isArray(previous.tags) ? previous.tags : []), ...metadata.tags];
+    metadata.tags = [...new Map(combinedTags.map(tag => [normalize(tag), tag])).values()].slice(0, 12);
+    metadata.createdAt = Number(previous.createdAt || previous.at) || metadata.createdAt;
+    data.notes[index] = { ...previous, text: clean, ...metadata };
+  } else {
+    data.notes.push({ text: clean, ...metadata });
+  }
+  data.notes = data.notes.slice(-500);
+  save();
+  return { ok: true, added: index < 0, note: index < 0 ? data.notes[data.notes.length - 1] : data.notes[index] };
+}
+
+function searchMemory(query) {
+  const normalizedQuery = applySyn(fixTypos(query));
+  const queryTokens = memoryTerms(query, true);
+  if (!normalizedQuery || normalizedQuery.length < 3 || !queryTokens.length) return [];
+
+  const docs = [];
+  for (const example of data.examples) {
+    const title = String(example?.question || "").slice(0, 400);
+    const content = String(example?.answer || "").slice(0, 2500);
+    if (!title || !content) continue;
+    docs.push({
+      camada: "aprendizado",
+      tipo: "exemplo",
+      title: title,
+      content: content,
+      texto: title + " → " + content,
+      tags: Array.isArray(example.tags) ? example.tags : [],
+      project: inferMemoryProject(title + " " + content),
+      kind: "aprendizado",
+      status: "ativo",
+      at: Number(example.updatedAt) || 0
+    });
+  }
+  for (const note of data.notes) {
+    const content = String(note?.text || "").slice(0, 300);
+    if (!content) continue;
+    const metadata = noteMetadata(content, note.tags, Number(note.createdAt || note.at) || Date.now());
+    docs.push({
+      camada: "nota",
+      tipo: "conhecimento",
+      title: String(note.title || content.slice(0, 90)),
+      content: content,
+      texto: content,
+      tags: Array.isArray(note.tags) ? note.tags : metadata.tags,
+      project: String(note.project || metadata.project || ""),
+      kind: String(note.kind || metadata.kind),
+      status: String(note.status || metadata.status),
+      at: Number(note.updatedAt || note.at) || 0
+    });
+  }
+  if (!docs.length) return [];
+
+  const indexes = docs.map(doc => {
+    const frequencies = Object.create(null);
+    let length = 0;
+    const add = (value, weight) => {
+      const field = memoryTokens(value);
+      for (const term of field) {
+        frequencies[term] = (frequencies[term] || 0) + weight;
+        length += weight;
+      }
+    };
+    add(doc.title, 2.6);
+    add(doc.tags.join(" "), 1.5);
+    add(doc.kind + " " + doc.project, 1.25);
+    add(doc.content, 1);
+    return { doc, frequencies, length: Math.max(length, 1) };
+  });
+
+  const documentFrequency = Object.create(null);
+  for (const term of queryTokens) {
+    documentFrequency[term] = indexes.reduce((count, item) =>
+      count + (item.frequencies[term] ? 1 : 0), 0);
+  }
+  const averageLength = indexes.reduce((sum, item) => sum + item.length, 0) / indexes.length;
+
+  return indexes.map(item => {
+    let bm25 = 0;
+    let matched = 0;
+    for (const term of queryTokens) {
+      const frequency = item.frequencies[term] || 0;
+      if (!frequency) continue;
+      matched += 1;
+      const df = documentFrequency[term] || 0;
+      const idf = Math.log(1 + (indexes.length - df + 0.5) / (df + 0.5));
+      const k1 = 1.35;
+      const b = 0.72;
+      const denominator = frequency + k1 * (1 - b + b * item.length / Math.max(averageLength, 1));
+      bm25 += idf * (frequency * (k1 + 1)) / denominator;
+    }
+
+    const coverage = matched / queryTokens.length;
+    const normalizedBm25 = bm25 / (bm25 + 0.8);
+    const titleTerms = memoryTerms(item.doc.title);
+    const tagTerms = memoryTerms(item.doc.tags.join(" "));
+    const projectTerms = memoryTerms(item.doc.project);
+    const exactFieldMatch = queryTokens.every(term =>
+      titleTerms.includes(term) || tagTerms.includes(term) || projectTerms.includes(term));
+    if (queryTokens.length === 1 && !exactFieldMatch) return null;
+
+    const titleSimilarity = similarity(normalizedQuery, applySyn(normalize(item.doc.title)));
+    const phraseMatch = normalize(item.doc.title) === normalize(normalizedQuery) ||
+      (normalizedQuery.length >= 8 && normalize(item.doc.texto).includes(normalize(normalizedQuery)));
+    const score = phraseMatch
+      ? 1
+      : Math.min(1, coverage * 0.68 + normalizedBm25 * 0.25 + titleSimilarity * 0.07);
+
+    return {
+      camada: item.doc.camada,
+      tipo: item.doc.tipo,
+      score: score,
+      texto: item.doc.texto,
+      metadata: {
+        title: item.doc.title,
+        kind: item.doc.kind,
+        project: item.doc.project,
+        status: item.doc.status,
+        tags: item.doc.tags.slice(0, 12),
+        at: item.doc.at
+      },
+      _coverage: coverage
+    };
+  }).filter(item => item && item.score >= 0.36 && item._coverage >= 0.34)
+    .sort((a, b) => b.score - a.score || b.metadata.at - a.metadata.at)
+    .slice(0, 4)
+    .map(({ _coverage, ...item }) => item);
+}
+
 
 /* ---------- Termômetro Adaptativo de Humor, Emoção & Situação ---------- */
 
@@ -703,6 +918,7 @@ const HELP =
   "• `meu nome é ...` / `eu gosto de ...` / `moro em ...`\n\n" +
   "🔎 **Pesquisar, arquivos e traduzir**\n" +
   "• `pesquise sobre ...` / `/rag pergunta` nos seus arquivos salvos\n" +
+  "• `lembre [tags]: conteúdo` guarda conhecimento local com metadados\n" +
   "• `o que significa ...` / `como se diz ... em inglês` / `clima em Cidade`\n\n" +
   "🛠️ **Ferramentas rápidas**\n" +
   "• `/ajuda` • `/app pomodoro` • `/calc` • `/converter` • `/revisar` • `/executar`";
@@ -780,12 +996,11 @@ function importarMemoriaSegura(d) {
   }
 
   if (Array.isArray(d.notes)) {
-    for (const n of d.notes.slice(0, 500)) {
-      if (n && typeof n.text === "string" && !ehSegredo(n.text)) {
-        data.notes.push({ text: n.text.slice(0, 300), at: Number(n.at) || Date.now() });
+    for (const note of d.notes.slice(0, 500)) {
+      if (note && typeof note.text === "string" && !ehSegredo(note.text)) {
+        saveNote(note.text.slice(0, 300), note.tags, Number(note.createdAt || note.at) || Date.now());
       }
     }
-    data.notes = data.notes.slice(-500);
   }
 
   if (d.profile && typeof d.profile === "object" && !Array.isArray(d.profile)) {
@@ -859,18 +1074,22 @@ function think(message) {
     }
   }
 
-  m = original.match(/^lembre\s*:\s*(.+)$/i);
+  m = original.match(/^lembre(?:\s*\[([^\]]{1,160})\])?\s*:\s*(.+)$/is);
   if (m) {
-    if (ehSegredo(m[1])) return R("Por segurança, não guardo senhas ou comandos administrativos nas notas. 🔒", "note");
-    data.notes.push({ text: m[1].trim().slice(0, 300), at: Date.now() });
-    data.notes = data.notes.slice(-500);
-    save();
-    return R("Anotado.", "note");
+    const noteText = String(m[2] || "").trim();
+    if (ehSegredo(noteText)) return R("Por segurança, não guardo senhas ou comandos administrativos nas notas. 🔒", "note");
+    const tags = m[1] ? m[1].split(",").map(tag => tag.trim()).filter(Boolean).slice(0, 8) : [];
+    const result = saveNote(noteText, tags);
+    if (!result.ok) return R("Não consegui guardar essa nota com segurança.", "note");
+    return R(result.added ? "Anotado na memória de conhecimento local." : "Atualizei essa nota sem criar uma duplicata.", "note");
   }
   if (/^(o que voce lembra|oque voce lembra|minhas notas)$/.test(t)) {
     return R(
       data.notes.length
-        ? "Notas guardadas:\n" + data.notes.slice(-10).map((n, i) => (i + 1) + ". " + n.text).join("\n")
+        ? "Notas guardadas:\n" + data.notes.slice(-10).map((note, i) => {
+            const labels = [note.project, note.kind, note.status, ...(Array.isArray(note.tags) ? note.tags.slice(0, 3) : [])].filter(Boolean);
+            return (i + 1) + ". " + (labels.length ? "[" + labels.join(" · ") + "] " : "") + note.text;
+          }).join("\n")
         : "Ainda não há notas salvas. Use `lembre: algo`.",
       "notes"
     );
@@ -996,6 +1215,7 @@ export const RizikBrain = {
   getProfile,
   getStats,
   searchMemory,
+  addNote: saveNote,
   normalize,
   updateTone,
   getMood,
