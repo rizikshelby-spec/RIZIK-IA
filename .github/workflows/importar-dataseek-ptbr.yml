@@ -1,0 +1,95 @@
+name: Importar fontes CC0 de pré-treinamento PT-BR (Dataseek)
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/importar_dataseek_ptbr.py"
+      - "scripts/testar_importador_dataseek_ptbr.py"
+      - "requirements-dataseek.txt"
+      - ".github/workflows/importar-dataseek-ptbr.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/importar_dataseek_ptbr.py"
+      - "scripts/testar_importador_dataseek_ptbr.py"
+      - "requirements-dataseek.txt"
+      - ".github/workflows/importar-dataseek-ptbr.yml"
+  workflow_dispatch:
+    inputs:
+      max_rows_per_dataset:
+        description: "Máximo de linhas por dataset; 0 processa todos"
+        required: true
+        default: "5000"
+        type: string
+      datasets:
+        description: "Conjuntos a importar"
+        required: true
+        default: "books dou"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  importar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-dataseek.txt
+
+      - name: Instalar leitor dos datasets
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dataseek.txt
+
+      - name: Testar filtros, proveniência e licenças
+        run: |
+          python -m py_compile scripts/importar_dataseek_ptbr.py
+          python -m unittest scripts.testar_importador_dataseek_ptbr -v
+
+      - name: Importar livros públicos e DOU para quarentena
+        env:
+          MAX_ROWS: ${{ github.event_name == 'workflow_dispatch' && inputs.max_rows_per_dataset || (github.event_name == 'pull_request' && '100' || '5000') }}
+          DATASETS: ${{ github.event_name == 'workflow_dispatch' && inputs.datasets || 'books dou' }}
+        run: |
+          python scripts/importar_dataseek_ptbr.py \
+            --output-dir corpus_candidatos/dataseek_ptbr \
+            --max-rows-per-dataset "$MAX_ROWS" \
+            --datasets $DATASETS
+
+      - name: Mostrar relatório agregado sem imprimir textos
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(
+              Path("corpus_candidatos/dataseek_ptbr/relatorio_importacao.json")
+              .read_text(encoding="utf-8")
+          )
+          print(json.dumps({
+              "status": report["status"],
+              "datasets": report["datasets"],
+              "rows_read_total": report["rows_read_total"],
+              "documents_accepted_total": report["documents_accepted_total"],
+              "documents_rejected_by_reason_total": report["documents_rejected_by_reason_total"],
+              "training_permission": report["training_permission"],
+              "training_started": report["training_started"],
+              "next_required_action": report["next_required_action"]
+          }, ensure_ascii=False, indent=2))
+          PY
+
+      - name: Guardar candidatos em quarentena
+        uses: actions/upload-artifact@v4
+        with:
+          name: bach-dataseek-ptbr-candidate
+          path: corpus_candidatos/dataseek_ptbr/
+          if-no-files-found: error
+          retention-days: 14
