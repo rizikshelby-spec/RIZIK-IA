@@ -85,6 +85,24 @@ assert.ok(semanticOnly[0].neuralScore>=0.80,"recuperação semântica isolada ex
 const semanticMulti=BACHKnowledge.searchIndex(semanticIndex,"clorofila fotossintese",{limit:5});
 assert.equal(semanticMulti[0]?.source.id,"BIO-SEM","a rota semântica deve suportar mais de um conceito conhecido");
 assert.equal(semanticMulti[0]?.retrievalMode,"semantic");
+assert.equal(semanticMulti[0]?.exactMatchCount,0,
+ "uma paráfrase de dois conceitos deve continuar identificada como semântica, não como correspondência lexical");
+const allUnknownSemantic=BACHKnowledge.searchIndex(semanticIndex,"biofisica fotonica eletromagnetismo",{limit:5});
+assert.deepEqual(allUnknownSemantic,[],
+ "consulta sem termos presentes no vocabulário neural deve abster-se de inferir relação");
+const lowCoverageSemantic=BACHKnowledge.searchIndex(semanticIndex,"clorofila fotonica",{limit:5});
+assert.deepEqual(lowCoverageSemantic,[],
+ "um termo conhecido e um termo desconhecido não atingem a cobertura mínima de vocabulário");
+const coverageOverride=BACHKnowledge.searchIndex(semanticIndex,"clorofila fotossintese",{limit:5,minNeuralQueryCoverage:0.9});
+assert.equal(coverageOverride[0]?.source.id,"BIO-SEM",
+ "o limite de cobertura pode ser elevado sem bloquear uma consulta totalmente conhecida");
+const noSemanticIndex={...semanticIndex,schema_version:1,embedding_model:undefined};
+assert.deepEqual(BACHKnowledge.searchIndex(noSemanticIndex,"clorofila",{limit:5}),[],
+ "índice lexical legado sem embeddings não pode fingir recuperação semântica");
+assert.equal(neuralResult[0]?.retrievalMode,"hybrid",
+ "índice com embedding deve identificar busca lexical acompanhada de evidência neural como híbrida");
+assert.ok(neuralResult[0]?.exactMatchCount>0&&neuralResult[0]?.neuralScore>0,
+ "resultado híbrido deve expor correspondência lexical e similaridade neural");
 assert.deepEqual(BACHKnowledge.searchIndex(semanticIndex,"clorofila termo-desconhecido palavra-ausente",{limit:5}),[],
  "cobertura insuficiente do vocabulário neural deve impedir recuperação semântica especulativa");
 assert.deepEqual(BACHKnowledge.searchIndex(semanticIndex,"clorofila fotossintese termo-desconhecido palavra-ausente",{limit:5}),[],
