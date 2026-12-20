@@ -1,6 +1,5 @@
 import { strict as assert } from "node:assert";
 import { BACHCognition } from "../bach_cognition.js";
-import { BACHKnowledge } from "../rag.js?v=10";
 
 const evidence={
  passages:[
@@ -84,8 +83,9 @@ assert.equal(BACHCognition.isInstructionTunedManifest({
 }),true,"somente modelo exportado, aprovado no gate e revisado pode entrar no chat");
 
 const noModel=await BACHCognition.respond("teste",{llm:{hasModel:()=>false,loadModel:async()=>null}});
-assert.equal(noModel,null,"a geração deve continuar bloqueada sem modelo aprovado");
-// A recuperação e a memória locais precisam continuar úteis sem chamar o gerador.
+assert.equal(noModel,null,"a geração deve continuar bloqueada sem modelo conversacional aprovado");
+
+// Recuperação e memória continuam úteis sem carregar o modelo do chat.
 const searchKnowledge=async()=>[
  {score:.99,exactMatchRatio:1,sourceMatchCoverage:1,retrievalMode:"lexical",text:"Trecho confirmado sobre o funcionamento do projeto.",source:{id:"GOOD",title:"Documento aprovado",author:"Equipe",path:"docs/projeto.md"}},
  {score:.99,exactMatchRatio:.2,sourceMatchCoverage:.2,retrievalMode:"lexical",text:"Trecho genérico que não responde à pergunta.",source:{id:"NOISE",title:"Texto genérico",path:"generic.md"}},
@@ -102,7 +102,76 @@ const memoryFallback=await BACHCognition.retrieve("Onde paramos no projeto?",{
 });
 assert.ok(memoryFallback?.memoryUsed,"memória episódica pertinente deve funcionar sem geração neural");
 assert.match(memoryFallback.text,/preservar a main/);
-assert.equal(await BACHCognition.retrieve("Explique um assunto sem relação com a BACH.",{searchKnowledge:async()=>[]}),null,
- "sem evidência forte nem memória pertinente o sistema deve se abster");
+assert.equal(await BACHCognition.retrieve("Explique um assunto sem relação com a BACH.",{
+ searchKnowledge:async()=>[]
+}),null,"sem evidência forte nem memória pertinente o sistema deve se abster");
+let generated=false;
+const baseModel=await BACHCognition.respond("Crie um código",{
+ llm:{
+  hasModel:()=>true,
+  loadModel:async()=>({architecture:"BACHGPT-byte-bpe-decoder-v1",trained_from_scratch:true}),
+  generate:async()=>{generated=true;return "texto incoerente";}
+ }
+});
+assert.equal(baseModel,null,"checkpoint-base deve ficar fora da conversa");
+assert.equal(generated,false,"o modelo-base não deve gerar resposta ao usuário");
+
+// Integração controlada: quando status, manifesto, hash, gate e revisão humana
+// aprovam, o cérebro recebe o ledger web e só devolve síntese com citações válidas.
+const previousWindow=globalThis.window;
+const previousFetch=globalThis.fetch;
+globalThis.window={location:{href:"https://bach.test/index.html"}};
+globalThis.fetch=async input=>{
+ if(String(input).includes("status.json")){
+  return new Response(JSON.stringify({published:true,model_onnx_sha256:"abc123"}),{status:200,headers:{"content-type":"application/json"}});
+ }
+ return new Response("",{status:404});
+};
+const approvedManifest={
+ architecture:"BACHGPT-byte-bpe-chat-v1",
+ base_architecture:"BACHGPT-byte-bpe-decoder-v1",
+ initialized_from_pretrained:true,
+ trained_from_scratch:false,
+ base_checkpoint_sha256:"a".repeat(64),
+ base_tokenizer_sha256:"b".repeat(64),
+ dataset_sha256:"c".repeat(64),
+ training_objective:"assistant-only next-token loss",
+ export_verified:true,
+ export_verification:{status:"passed"},
+ quality_gate:{passed:true},
+ human_review:{approved:true},
+ onnx_sha256:"abc123"
+};
+let bridgePrompt="";
+const bridge=await BACHCognition.respond("Compare os dados das fontes",{
+ llm:{
+  hasModel:()=>true,
+  loadModel:async()=>approvedManifest,
+  generate:async prompt=>{
+   bridgePrompt=prompt;
+   return "As fontes divergem sobre a capacidade. [E1] A primeira ficha informa 5.000 mAh. [E1] A segunda ficha informa 5.200 mAh. [E2]";
+  }
+ },
+ evidence,
+ researchMode:true,
+ requireKnowledgeIndex:false
+});
+assert.ok(bridge?.text,"com modelo aprovado, a ponte cognitiva deve retornar a síntese validada");
+assert.match(bridgePrompt,/TRECHO LITERAL/);
+assert.match(bridge.text,/Trechos exatos e origem de cada evidência/);
+assert.equal(bridge.evidenceAudit.valid,true);
+const rejectedDraft=await BACHCognition.respond("Compare os dados das fontes",{
+ llm:{
+  hasModel:()=>true,
+  loadModel:async()=>approvedManifest,
+  generate:async()=>"A capacidade é 5.000 mAh e a outra fonte está errada."
+ },
+ evidence,
+ researchMode:true,
+ requireKnowledgeIndex:false
+});
+assert.equal(rejectedDraft,null,"rascunho sem citações e sem reconhecer conflito deve cair no fallback determinístico");
+if(previousWindow===undefined)delete globalThis.window;else globalThis.window=previousWindow;
+if(previousFetch===undefined)delete globalThis.fetch;else globalThis.fetch=previousFetch;
 
 console.log("BACHCognition: RAG, ponte de evidências, citações e bloqueio do checkpoint-base aprovados.");
