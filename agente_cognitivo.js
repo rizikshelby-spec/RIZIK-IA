@@ -193,8 +193,8 @@ function plan(question,context={}){
  const parsed=extractResearchTopic(raw,reference.resolved?reference.topic:"");
   const query=!reference.resolved&&parsed.cleaned===raw&&!parsed.fields.length?raw:(parsed.query||contextualText);
  const qn=norm(contextualText);
- const current=/\b(hoje|agora|atual|atuais|atualmente|ultima|ultimas|recente|recentes|202[5-9]|preco|precos|cotacao|noticia|noticias|lancamento|versao atual|disponibilidade|estoque|aberto agora|horario atual)\b/.test(rawNorm);
- const immediateCurrent=/\b(hoje|agora|aberto agora)\b/.test(rawNorm);
+ const weatherLookup=/\b(previsao do tempo|previsao meteorologica|clima|temperatura|temperaturas|chuva|chuvas|alerta meteorologico|alerta de chuva|umidade do ar|velocidade do vento)\b/.test(rawNorm);\n  const liveSportsLookup=/\b(ao vivo|placar|jogo de hoje|partida de hoje|proximo jogo|proxima partida|rodada de hoje|resultado do jogo|classificacao atual)\b/.test(rawNorm);\n  const current=/\b(hoje|agora|atual|atuais|atualmente|ultima|ultimas|recente|recentes|20\\d{2}|preco|precos|cotacao|noticia|noticias|lancamento|versao atual|disponibilidade|estoque|aberto agora|horario atual)\b/.test(rawNorm)||weatherLookup||liveSportsLookup;
+ const immediateCurrent=/\b(hoje|agora|aberto agora)\b/.test(rawNorm)||weatherLookup||liveSportsLookup;
  const recentCurrent=/\b(ultima|ultimas|recente|recentes|noticia|noticias|lancamento|lancamentos)\b/.test(rawNorm);
  const volatileCurrent=/\b(preco|precos|cotacao|taxa|juros|selic|estoque|disponibilidade|salario|beneficio)\b/.test(rawNorm);
  const explicit=/\b(pesquis\w*|procur\w*|busc\w*|fontes|referencias|links|investig\w*|aprofund\w*|verific\w*|confirme|consulte|encontre)\b/.test(rawNorm);
@@ -206,7 +206,7 @@ function plan(question,context={}){
  const primarySources=health||legal||finance||technical||parsed.hasIBGE||parsed.officialRequested||/\b(oficial|fabricante|governo|ministerio|fonte primaria|documentacao)\b/.test(qn);
  const specificData=parsed.fields.length>0||/\b(ibge|censo|populacao|habitantes|area territorial|densidade demografica|pib municipal|estatisticas municipais|dados demograficos)\b/.test(qn);
  const hasNamedEntity=Boolean(parsed.entity)||/\b(?:sobre|de|do|da|em|no|na|para|foi|fica)\s+[A-ZÁÀÂÃÉÊÍÓÚÂÊÔÃÕÇ][\p{L}'-]+/u.test(raw);
- const entityLookup=hasNamedEntity&&/\b(quem|onde|quando|historia|origem|fundador|fundada|localizacao|localizado|municipio|cidade|empresa|marca|modelo|biografia|capital|idioma|moeda|area|populacao|habitantes|presidente|governador|prefeito|distancia|altura|criador|inventor)\b/.test(qn);
+ const entityLookup=hasNamedEntity&&/\b(quem|onde|quando|historia|origem|fundador|fundada|localizacao|localizado|municipio|cidade|empresa|marca|modelo|biografia|capital|idioma|moeda|area|populacao|habitantes|presidente|governador|prefeito|distancia|altura|criador|inventor|sobre|fale|conta|conte|resumo|resuma|carreira|obra|obras)\b/.test(qn);
  const comparisonLookup=compare&&(hasNamedEntity||/\b(iphone|samsung|honda|yamaha|modelo|veiculo|preco|especificacao|lei|plano|servico)\b/.test(qn));
  const locationLookup=hasNamedEntity&&/\b(onde fica|localizacao|endereco|bairro|municipio|cidade|regiao|distancia)\b/.test(qn);
  const followupFact=reference.resolved&&/\b(normal|verdade|verdadeiro|seguro|perigoso|serve|funciona|pode|custa|preco|vale|quanto|qual|quais|onde|quando|porque|por que|resultado|causa|efeito)\b/.test(qn);
@@ -214,7 +214,7 @@ function plan(question,context={}){
  const immediateNeed=immediateCurrent||recentCurrent||volatileCurrent;
  const conversationalIntent=["social","feedback","implicit_help","explicit_action","soft_request"].includes(intentInfo.intent);
  const shouldResearch=explicit||(!conversationalIntent&&(current||primarySources||specificData||entityLookup||comparisonLookup||locationLookup||followupFact));
- const researchReason=explicit?"pedido_explicito":current?"informacao_temporal":primarySources?"fonte_primaria":specificData?"dado_especifico":entityLookup?"consulta_entidade":comparisonLookup?"comparacao_especifica":locationLookup?"consulta_local":followupFact?"continuação_factual":null;
+ const researchReason=explicit?"pedido_explicito":weatherLookup?"previsao_meteorologica":liveSportsLookup?"evento_esportivo_atual":current?"informacao_temporal":primarySources?"fonte_primaria":specificData?"dado_especifico":entityLookup?"consulta_entidade":comparisonLookup?"comparacao_especifica":locationLookup?"consulta_local":followupFact?"continuação_factual":null;
  const freshnessWindowDays=!current?0:(immediateCurrent?1:(recentCurrent?7:(volatileCurrent?30:((legal||technical)?180:365))));
  const complex=facets.length>1||parsed.fields.length>1||terms(query).length>=18||compare;
  const factual=/\b(quem foi|quando|onde|qual|quais|quantos|quantas|quanto|como funciona|o que e|historia de|significa)\b/.test(qn);
