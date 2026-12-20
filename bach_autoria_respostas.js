@@ -89,17 +89,17 @@ function rewrite(sentence){
   feche:"fechar",abra:"abrir",verifique:"verificar",confira:"conferir",
   encaixe:"encaixar",fixe:"fixar",instale:"instalar",aperte:"apertar",conecte:"conectar"
  };
- match=s.match(/^(?:na manutenção(?: do aparelho)?[,]?\\s*)?primeiro\\s+(desligue|desconecte|retire|remova|feche|abra|verifique|confira)\\s+(.+?)\\s+antes de\\s+(.+)$/i);
+ match=s.match(/^(?:na manutenção(?: do aparelho)?[,]?\s*)?primeiro\s+(desligue|desconecte|retire|remova|feche|abra|verifique|confira)\s+(.+?)\s+antes de\s+(.+)$/i);
  if(match){
   const action=infinitive[match[1].toLowerCase()];
   const object=match[2].replace(/[.]$/,"").trim();
   const later=match[3].replace(/[.]$/,"").trim();
   return "A primeira etapa é "+action+" "+object+" antes de "+later+".";
  }
- match=s.match(/^(?:na manutenção[,]?\\s*)?depois\\s+(confira|verifique|encaixe|fixe|instale|aperte|conecte)\\s+(.+)$/i);
+ match=s.match(/^(?:na manutenção[,]?\s*)?depois\s+(confira|verifique|encaixe|fixe|instale|aperte|conecte)\s+(.+)$/i);
  if(match){
   const action=infinitive[match[1].toLowerCase()];
-  const rest=match[2].replace(/[.]$/,"").trim().replace(/\\s+e\\s+(encaixe|fixe|instale|aperte|conecte|verifique|confira)\\s+/gi,
+  const rest=match[2].replace(/[.]$/,"").trim().replace(/\s+e\s+(encaixe|fixe|instale|aperte|conecte|verifique|confira)\s+/gi,
    (_,verb)=>" e "+infinitive[verb.toLowerCase()]+" ");
   return "A etapa seguinte é "+action+" "+rest+".";
  }
