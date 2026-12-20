@@ -28,7 +28,7 @@ const passages=[
 const answer=BACHResponseComposer.compose("O que é fotossíntese nas plantas e como usa dióxido de carbono?",{passages});
 assert.ok(answer?.text,"o compositor deve formar uma resposta própria a partir das evidências");
 assert.match(answer.text,/Em termos (?:diretos|simples)/);
-assert.match(answer.text,/significa o processo/);
+assert.match(answer.text,/define a fotossíntese como o processo/);
 assert.match(answer.text,/o processo faz uso de dióxido de carbono e água/);
 assert.doesNotMatch(answer.text,/O funcionamento recorre a/,
  "a paráfrase não pode remover o sujeito que pratica a ação");
