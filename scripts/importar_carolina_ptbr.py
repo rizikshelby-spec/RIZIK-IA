@@ -146,7 +146,7 @@ def inspect_license_metadata(element: ET.Element) -> dict[str, Any]:
     }
 
 
-def extract_document(element: ET.Element) -> dict[str, Any]:
+def extract_document(element: ET.Element, taxonomy: str = "dat") -> dict[str, Any]:
     """Extrai somente licença/autoria/origem do texto-fonte, não do cabeçalho Carolina."""
     bibliographies = _source_bibl_elements(element)
     diagnostic = inspect_license_metadata(element)
@@ -170,32 +170,44 @@ def extract_document(element: ET.Element) -> dict[str, Any]:
         if local_name(node.tag) == "licence"
     ]
     if not licence_nodes:
-        return {"eligible": False, "reason": "missing_source_license", "license_diagnostic": diagnostic}
-
-    license_pairs = []
-    for node in licence_nodes:
-        target = str(node.attrib.get("target", "")).strip()
-        label = " ".join("".join(node.itertext()).split())
-        license_pairs.append((target, label))
-    distinct_pairs = list(dict.fromkeys(license_pairs))
-    if len(distinct_pairs) != 1:
-        return {"eligible": False, "reason": "ambiguous_multiple_source_licenses", "license_diagnostic": diagnostic}
-
-    license_url, license_label = distinct_pairs[0]
-    bibl = next(
-        b for b in bibliographies
-        if any(
-            str(node.attrib.get("target", "")).strip() == license_url
-            and " ".join("".join(node.itertext()).split()) == license_label
-            for node in b.iter()
-            if local_name(node.tag) == "licence"
+        if taxonomy != "pub":
+            return {"eligible": False, "reason": "missing_source_license", "license_diagnostic": diagnostic}
+        # A taxonomy label is only a provenance claim. Keep these records as
+        # public-domain candidates for human verification, never as verified PD.
+        license_url = ""
+        license_label = (
+            "Taxonomia public_domain_works; sem licença individual em biblFull; "
+            "verificação humana obrigatória"
         )
-    )
-    license_code, normalized_url, license_status = normalize_license(
-        license_url, license_label
-    )
-    if license_code is None:
-        return {"eligible": False, "reason": license_status}
+        license_code = "Public-Domain-Candidate"
+        normalized_url = None
+        license_status = "public_domain_taxonomy_claim_requires_human_verification"
+        bibl = bibliographies[0]
+    else:
+        license_pairs = []
+        for node in licence_nodes:
+            target = str(node.attrib.get("target", "")).strip()
+            label = " ".join("".join(node.itertext()).split())
+            license_pairs.append((target, label))
+        distinct_pairs = list(dict.fromkeys(license_pairs))
+        if len(distinct_pairs) != 1:
+            return {"eligible": False, "reason": "ambiguous_multiple_source_licenses", "license_diagnostic": diagnostic}
+
+        license_url, license_label = distinct_pairs[0]
+        bibl = next(
+            b for b in bibliographies
+            if any(
+                str(node.attrib.get("target", "")).strip() == license_url
+                and " ".join("".join(node.itertext()).split()) == license_label
+                for node in b.iter()
+                if local_name(node.tag) == "licence"
+            )
+        )
+        license_code, normalized_url, license_status = normalize_license(
+            license_url, license_label
+        )
+        if license_code is None:
+            return {"eligible": False, "reason": license_status, "license_diagnostic": diagnostic}
 
     title_node = next(
         (node for node in bibl.iter() if local_name(node.tag) == "title"),
@@ -444,7 +456,7 @@ def import_carolina(
         for element in iter_tei_documents(local_path):
             processed_rows += 1
             rows_in_file += 1
-            item = extract_document(element)
+            item = extract_document(element, taxonomy=taxonomy)
             if not item["eligible"]:
                 rejection_counts[item["reason"]] += 1
                 if (
