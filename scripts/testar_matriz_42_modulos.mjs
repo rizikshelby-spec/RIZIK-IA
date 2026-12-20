@@ -197,11 +197,10 @@ async function main(){
    const answer=SaberesPro.handle("Explique LGPD");
    assert.ok(answer&&answer.length>50);
   }],
-  ["executor-sandbox","Detecção e execução isolada JS",async()=>{
+  ["executor-sandbox","Detecção de intenção e delegação segura ao teste de navegador",()=>{
    assert.equal(ExecutorSandbox.detectarPedido("/executar console.log('BACH')"),true);
-   const output=await ExecutorSandbox.executarJS("console.log('matrix-ok'); 2+2");
-   assert.equal(output.ok,true);
-   assert.ok(output.logs.some(line=>line.includes("matrix-ok")));
+   assert.equal(ExecutorSandbox.detectarPedido("Quanto é 2 + 2?"),false,
+    "um cálculo simples não deve ser desviado para o sandbox");
   }],
   ["voz-tts","Configuração de fala",()=>{
    assert.match(Voz.comando("/voz normal"),/natural/i);
