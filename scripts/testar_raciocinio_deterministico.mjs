@@ -96,4 +96,31 @@ const incompleteBudget=RaciocinioIA.processar(
 assert.equal(incompleteBudget,null,
  "o resolvedor não deve inventar categorias nem despesas ausentes");
 
+
+const physics=RaciocinioIA.resolverFisicaNarrativa(
+ "Um objeto de 2 kg recebe força de 10 N, com atrito de 2 N contrário ao movimento, durante 3 segundos, partindo do repouso. Qual aceleração, velocidade e deslocamento?"
+);
+assert.ok(physics,"o problema narrativo de física deve ser reconhecido");
+assert.equal(physics.value.netForce,8);
+assert.equal(physics.value.acceleration,4);
+assert.equal(physics.value.finalVelocity,12);
+assert.equal(physics.value.displacement,18);
+assert.match(physics.texto,/repouso/);
+assert.equal(RaciocinioIA.resolverFisicaNarrativa(
+ "Um objeto de 2 kg recebe força de 10 N e atrito de 2 N durante 3 segundos. Calcule."
+),null,"sem velocidade inicial declarada, não presumir repouso");
+
+const schedule=RaciocinioIA.resolverPlanejamentoNarrativo(
+ "No projeto, a tarefa A leva 2 horas, B leva 3 horas e C leva 2 horas depois de A; D leva 1 hora depois de B e C. O início é às 9h. Quando termina?"
+);
+assert.ok(schedule,"o planejamento com dependências deve ser reconhecido");
+assert.equal(schedule.value.tasks.A.end,"11:00");
+assert.equal(schedule.value.tasks.B.end,"14:00");
+assert.equal(schedule.value.tasks.C.end,"13:00");
+assert.equal(schedule.value.tasks.D.start,"14:00");
+assert.equal(schedule.value.end,"15:00");
+assert.equal(RaciocinioIA.resolverPlanejamentoNarrativo(
+ "O projeto começa às 9h e tem quatro tarefas sem dependências descritas."
+),null,"não inventar dependências ausentes");
+
 console.log("Raciocinio determinístico: aritmética, operadores em português e calendário de dias de trabalho aprovados.");
