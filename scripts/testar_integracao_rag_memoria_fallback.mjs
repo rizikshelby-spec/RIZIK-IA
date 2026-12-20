@@ -1,0 +1,44 @@
+import { strict as assert } from "node:assert";
+import { BACHCognition } from "../bach_cognition.js";
+
+// Exercita a rota real de recuperação e composição sem carregar nem chamar LLM.
+const question = "Qual decisão foi registrada sobre o projeto BACH?";
+let memoryCalls = 0;
+let knowledgeCalls = 0;
+const result = await BACHCognition.retrieve(question, {
+  searchKnowledge: async (query) => {
+    knowledgeCalls++;
+    assert.equal(query, question);
+    return [{
+      score: 0.92,
+      exactMatchRatio: 1,
+      exactMatchCount: 3,
+      sourceMatchCoverage: 1,
+      neuralScore: 0.91,
+      retrievalMode: "hybrid",
+      text: "O projeto BACH mantém a recuperação local e preserva a memória episódica para continuidade entre conversas.",
+      source: { id: "BACH-LOCAL", title: "Decisões do projeto BACH", path: "bach/decisoes.md" }
+    }];
+  },
+  getMemoryContext: () => {
+    memoryCalls++;
+    return "Episódios anteriores relevantes (memória local):\n1. [decision · resolved · BACH AI] Decidimos preservar a recuperação local e manter a memória episódica entre conversas.";
+  },
+  limit: 3
+});
+
+assert.equal(knowledgeCalls, 1, "a recuperação RAG deve ser consultada uma vez");
+assert.equal(memoryCalls, 1, "a memória contextual deve ser consultada quando a pergunta trata do projeto");
+assert.ok(result?.text, "RAG + memória devem produzir resposta sem depender de modelo conversacional");
+assert.equal(result.hits, 1, "a resposta deve preservar a evidência local validada");
+assert.equal(result.memoryUsed, true, "a resposta deve sinalizar uso de memória");
+assert.match(result.text, /recuperação local|memória episódica/i);
+assert.match(result.text, /fontes locais|origem/i);
+
+console.log(JSON.stringify({
+  status: "passed",
+  flow: ["pergunta", "RAG local", "memória contextual", "composição determinística"],
+  llm: "não chamado",
+  evidenceHits: result.hits,
+  memoryUsed: result.memoryUsed
+}, null, 2));
