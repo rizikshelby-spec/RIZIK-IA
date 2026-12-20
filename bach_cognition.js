@@ -156,7 +156,7 @@ async function retrieve(question,options={}) {
  if(!query)return null;
  let hits=[];
  try{
-  hits=await BACHKnowledge.search(query,{
+  hits=await (options.searchKnowledge||BACHKnowledge.search)(query,{
    indexUrl:options.indexUrl||"./rag/index.json.gz?v=3",
    privateIndexUrl:options.privateIndexUrl,
    limit:Math.max(1,Math.min(5,Number(options.limit)||3))
