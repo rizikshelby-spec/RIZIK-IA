@@ -162,7 +162,7 @@ const testsReport=catalog.map(item=>{
  assert.ok(coverage,item.id+": departamento sem matriz de teste.");
  const missing=coverage.tests.filter(file=>!fs.existsSync(path.join(ROOT,file)));
  assert.deepEqual(missing,[],item.id+": arquivo de teste funcional referenciado não existe.");
- return {id:item.id,name:item.name,status:item.status,tests:[matrixTestFile,...coverage.tests],coverage:coverage.level,matrixCase:true};
+ return {id:item.id,name:item.name,status:item.status,tests:[...new Set([matrixTestFile,...coverage.tests])],coverage:coverage.level,matrixCase:true};
 });
 const unmappedDepartments=testsReport.filter(item=>!item.tests.length).map(item=>item.id);
 const partialDepartments=testsReport.filter(item=>item.coverage==="partial").map(item=>item.id);
