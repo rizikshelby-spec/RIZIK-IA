@@ -40,7 +40,7 @@ assert.match(answer.text,/\[E2\]/);
 const literature=BACHResponseComposer.compose("Bentinho e Capitu?",{
  hits:[{
   score:1,neuralScore:0.94324,retrievalMode:"hybrid",exactMatchCount:2,
-  text:"Você teime com elle, Bentinho. Eu já nem sei se José Dias poderá influir tanto; acho que fará tudo, se sentir que você realmente não quer ser padre. Deixe ver os olhos, Capitú. Tinha-me lembrado a definição que José dera delles, «olhos de cigana obliqua e dissimulada.» Eu não sabia o que era obliqua, mas dissimulada sabia, e queria ver se se podiam chamar assim. Capitú deixou-se fitar e examinar. Capitú tornou ao que era, disse-me que estava brincando, não precisava affligir-me. --Medroso! --Eu? Mas...",
+  text:"--Que tem, tem, interrompeu Capitú. Você teime com elle, Bentinho. Eu já nem sei se José Dias poderá influir tanto; acho que fará tudo, se sentir que você realmente não quer ser padre. Deixe ver os olhos, Capitú. Tinha-me lembrado a definição que José dera delles, «olhos de cigana obliqua e dissimulada.» Eu não sabia o que era obliqua, mas dissimulada sabia, e queria ver se se podiam chamar assim. Capitú deixou-se fitar e examinar. Capitú tornou ao que era, disse-me que estava brincando, não precisava affligir-me. --Medroso! --Eu? Mas...",
   source:{id:"PG-55752",title:"Dom Casmurro",path:"dom-casmurro.txt"}
  }]
 });
@@ -79,7 +79,7 @@ assert.ok(literatureMultiChunk.text.includes("Nos trechos de **Dom Casmurro**, *
 assert.match(literatureMultiChunk.text,/pede para observar os olhos/i);
 assert.match(literatureMultiChunk.text,/observada e examinada/i);
 assert.match(literatureMultiChunk.text,/informou ao narrador/i);
-assert.doesNotMatch(literatureMultiChunk.text,/cosida às saias|ao lado de minha mãe|Nosso Senhor me acudiu/i,
+assert.doesNotMatch(literatureMultiChunk.text,/cosida às saias|ao lado de minha mãe|Nosso Senhor me acudiu|Que tem, tem|biblioteca local registra/i,
  "perguntas curtas sobre um par devem priorizar um trecho coeso, sem misturar capítulos");
 assert.ok((literatureMultiChunk.text.split("[1]").length-1)<=4,
  "a resposta de um par deve limitar a quantidade de trechos selecionados");
