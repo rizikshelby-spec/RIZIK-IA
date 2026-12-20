@@ -638,7 +638,11 @@ function resolverPlanejamentoNarrativo(raw){
 }
 
 function processar(raw, ctx = {}) {
-  const physics = resolverFisicaNarrativa(raw);\n  if (physics) return physics;\n  const schedule = resolverPlanejamentoNarrativo(raw);\n  if (schedule) return schedule;\n  const budget = resolverOrcamentoNarrativo(raw);
+  const physics = resolverFisicaNarrativa(raw);
+  if (physics) return physics;
+  const schedule = resolverPlanejamentoNarrativo(raw);
+  if (schedule) return schedule;
+  const budget = resolverOrcamentoNarrativo(raw);
   if (budget) return budget;
   const analise = analisarIntencaoProfunda(raw);
   if (!analise) return null;
