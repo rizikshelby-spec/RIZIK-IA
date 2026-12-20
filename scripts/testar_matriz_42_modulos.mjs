@@ -310,7 +310,7 @@ async function main(){
    assert.equal(state.veiculo,"moto");
    GerenciadorDialogo.resetar();
   }],
-  ["auto-reparo","Pré-processamento, memória, consultas alternativas e blindagem",()=>{
+  ["auto-reparo","Pré-processamento, memória, pesquisa explicitamente autorizada e blindagem",async()=>{
    const result=AutoReparo.validarESaneamentoSaida("","entrada de teste",[]);
    assert.ok(String(result).trim().length>10,"resposta vazia deve ser saneada com texto seguro");
    assert.equal(AutoReparo.validarESaneamentoSaida("Resposta local validada.","entrada",[]),"Resposta local validada.",
@@ -342,6 +342,19 @@ async function main(){
     {type:"user",text:"Segunda pergunta"}
    ]);
    assert.notEqual(repeated,previous,"resposta repetida deve ser substituída por contingência segura");
+   let implicitResearchCalls=0;
+   const noImplicitResearch=await AutoReparo.corrigirPosMensagem("O que é clorofila e como ela funciona?",{
+    pesquisaFn:async()=>{implicitResearchCalls++;return{texto:"Resposta remota que não deveria ser chamada."};}
+   });
+   assert.equal(noImplicitResearch,null,"pergunta comum sem intenção de pesquisa não deve disparar web pelo Auto-Reparo");
+   assert.equal(implicitResearchCalls,0,"o Auto-Reparo não deve iniciar pesquisa implícita no fallback local");
+   let explicitResearchCalls=0;
+   const explicitResearch=await AutoReparo.corrigirPosMensagem("O que é clorofila e como ela funciona?",{
+    allowResearch:true,
+    pesquisaFn:async()=>{explicitResearchCalls++;return{texto:"Pesquisa autorizada para teste com evidência local."};}
+   });
+   assert.equal(explicitResearchCalls,1,"pesquisa só pode ocorrer quando o chamador autoriza explicitamente");
+   assert.match(explicitResearch?.texto||"",/Pesquisa autorizada/);
    const simulated=AutoReparo.comando("/autoreparo testar fotossintese plantas",false);
    assert.match(String(simulated),/Simulação de Auto-Reparo/i,
     "o comando de simulação deve expor a alternativa sem executar ações externas");
