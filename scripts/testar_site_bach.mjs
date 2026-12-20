@@ -218,7 +218,7 @@ try{
   failures.push("TTS local não emitiu texto com voz pt-BR: "+JSON.stringify(voiceSmoke));
 
  const naturalTools=await page.evaluate(async()=>{
-  const {SkillRouter}=await import(new URL("./registry.js?v=83",location.href).href);
+  const {SkillRouter}=await import(new URL("./registry.js?v=84",location.href).href);
   const run=text=>{
    const result=SkillRouter.handle(text,{mode:"auto",modoCriador:false});
    if(result&&typeof result.then==="function")throw new Error("O roteador retornou uma operação assíncrona inesperada.");
