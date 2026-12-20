@@ -212,7 +212,7 @@ function pickStatements(question,{hits=[],passages=[]}={}){
    const pairAction=entityPair&&/\bdeixe ver os olhos\b/i.test(statement)?1.25:0;
    const score=(webMode?0:Number(item.score)||0)+matches*2+ratio*2+
     (contextualEvidence?0.5:0)+(statement.length>65&&statement.length<320?0.25:0)+
-    (entityPair&&rewritten?1:0)+pairAction;
+    (entityPair&&rewritten?2:0)+pairAction;
    items.push({
     statement,score,matches,contextualEvidence,rewritten,
     source:item.source||item,
