@@ -29,7 +29,7 @@ function numericFacts(text) {
   let number=raw;
   if(number.includes(",")&&number.includes("."))number=number.replace(/\./g,"").replace(",",".");
   else if(number.includes(","))number=number.replace(",",".");
-  else if(/^\\d{1,3}(?:\\.\\d{3})+$/.test(number))number=number.replace(/\\./g,"");
+  else if(/^\d{1,3}(?:\.\d{3})+$/.test(number))number=number.replace(/\./g,"");
   const value=Number(number);
   if(!Number.isFinite(value))continue;
   facts.push({value,unit:currency?currency.toUpperCase():unit});
