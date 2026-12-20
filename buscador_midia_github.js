@@ -948,8 +948,8 @@ async function buscarResumoWikipedia(titulo, idioma = "pt") {
   if (!melhor?.title) return null;
 
   const detalhe = await fetchJson(base + "?" + new URLSearchParams({
-    action: "query", prop: "extracts", exintro: "1", explaintext: "1",
-    exsentences: "6", titles: melhor.title, format: "json", origin: "*"
+    action: "query", prop: "extracts|pageimages", exintro: "1", explaintext: "1",
+    exsentences: "12", piprop: "thumbnail|original", pithumbsize: "780", titles: melhor.title, format: "json", origin: "*"
   }), 8000);
   const paginas = detalhe?.query?.pages ? Object.values(detalhe.query.pages) : [];
   const pagina = paginas.find(x => x && typeof x.extract === "string" && x.extract.trim());
@@ -958,6 +958,7 @@ async function buscarResumoWikipedia(titulo, idioma = "pt") {
   if (resumo.length < 50) return null;
   return {
     titulo: melhor.title, resumo,
+    imagem: urlHttpSegura(pagina.thumbnail?.source || pagina.original?.source || ""),
     url: "https://" + (idioma === "en" ? "en" : "pt") + ".wikipedia.org/wiki/" + encodeURIComponent(melhor.title.replace(/ /g, "_")),
     idioma
   };
@@ -1008,7 +1009,7 @@ async function pesquisarFilmeOuSerie(raw) {
   ];
 
   const partes = [];
-  if (wiki) partes.push("🎬 **" + wiki.titulo + "**\n" + wiki.resumo + "\nFonte: [Wikipedia (" + (wiki.idioma === "pt" ? "português" : "inglês") + ")](" + wiki.url + ")");
+  if (wiki) partes.push((wiki.imagem ? "![Capa de " + wiki.titulo + "](" + wiki.imagem + ")\n\n" : "") + "🎬 **" + wiki.titulo + "**\n\n**Sobre o filme/série:** " + wiki.resumo + "\n\n**Fonte consultada:** Wikipédia (" + (wiki.idioma === "pt" ? "português" : "inglês") + ").");
   if (series.length) {
     partes.push("📺 **Resultados de séries no TVmaze:**\n" + series.map((x, i) =>
       (i + 1) + ". **" + x.titulo + "**" + (x.ano ? " (" + x.ano + ")" : "") +
