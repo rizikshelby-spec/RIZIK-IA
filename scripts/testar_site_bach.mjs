@@ -105,9 +105,17 @@ try{
  const answer=await stableText(answerLocator);
 
  const activityAudit=await page.evaluate(()=>{
+  const pending=window.__bachActivityObserver?.takeRecords()||[];
+  let added=0;
+  for(const record of pending)for(const node of record.addedNodes){
+   if(node.nodeType!==1)continue;
+   if(node.matches?.(".bach-activity"))added++;
+   added+=node.querySelectorAll?.(".bach-activity").length||0;
+  }
   window.__bachActivityObserver?.disconnect();
   return{
-   max:window.__bachActivityAudit?.max||0,
+   added:(window.__bachActivityAudit?.added||0)+added,
+   max:Math.max(window.__bachActivityAudit?.max||0,added),
    remaining:document.querySelectorAll("#chat .bach-activity").length,
    messages:document.querySelectorAll("#chat .msg").length
   };
