@@ -158,10 +158,10 @@ try{
  const factualResponseMs=Date.now()-factualStart;
  if(!/Bentinho|Capitu|Dom Casmurro/i.test(factualAnswer))
   failures.push("A BACH não formou uma resposta própria para a consulta local: "+factualAnswer);
- if(!/Após a morte do amigo/.test(factualAnswer)||!/A história mantém a dúvida sobre Capitu/.test(factualAnswer))
-  failures.push("A BACH não reorganizou os fatos literários em palavras próprias: "+factualAnswer);
- if(/A morte do amigo aumenta ainda mais|O narrador constrói uma narrativa ambígua/.test(factualAnswer))
-  failures.push("A BACH reproduziu frases da fonte como se fossem resposta própria: "+factualAnswer);
+ if(!/descrição feita por José|observada e examinada|informou ao narrador/i.test(factualAnswer))
+  failures.push("A BACH não transformou o trecho original em uma explicação contextualizada: "+factualAnswer);
+ if(/Tinha-me lembrado a definição|deixou-se fitar e examinar|--Medroso!/.test(factualAnswer))
+  failures.push("A BACH reproduziu passagens literais como se fossem autoria própria: "+factualAnswer);
  if(/Não encontrei evidência suficiente|não vou inventar uma resposta/i.test(factualAnswer))
   failures.push("A recuperação local correta foi desviada para abstenção: "+factualAnswer);
  if(factualResponseMs>10000)
