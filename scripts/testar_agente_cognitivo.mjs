@@ -173,7 +173,27 @@ assert.equal(capitalPlan.shouldResearch,true,"pergunta factual sobre dado de uma
 
 const skyPlan = AgenteCognitivo.plan("Explique por que o céu é azul usando palavras simples e um exemplo cotidiano.");
 assert.equal(skyPlan.shouldResearch, false, "explicação científica geral e estável deve ir para a conversa, sem pesquisa obrigatória");
+
 assert.equal(skyPlan.retrieval, "memory-first");
+
+const personPlan = AgenteCognitivo.plan("Quem foi Machado de Assis?");
+assert.equal(personPlan.shouldResearch, true, "pergunta sobre pessoa identificável deve buscar fontes para evitar resposta desatualizada ou inventada");
+
+const aboutPersonPlan = AgenteCognitivo.plan("Me conte sobre Machado de Assis.");
+assert.equal(aboutPersonPlan.shouldResearch, true, "pedido para falar sobre entidade nomeada deve consultar fontes");
+
+const weatherPlan = AgenteCognitivo.plan("Qual a previsão do tempo em Nova Esperança?");
+assert.equal(weatherPlan.shouldResearch, true, "previsão meteorológica deve consultar dados atuais mesmo sem a palavra hoje");
+assert.equal(weatherPlan.researchReason, "previsao_meteorologica");
+assert.equal(weatherPlan.freshnessWindowDays, 1);
+
+const liveScorePlan = AgenteCognitivo.plan("Qual o placar do jogo do Corinthians agora?");
+assert.equal(liveScorePlan.shouldResearch, true, "placar ao vivo deve consultar a web");
+assert.equal(liveScorePlan.researchReason, "evento_esportivo_atual");
+
+const stableSciencePlan = AgenteCognitivo.plan("Explique o que é fotossíntese em palavras simples.");
+assert.equal(stableSciencePlan.shouldResearch, false, "explicação científica estável não deve pesquisar sem necessidade");
+
 
 const greetingPlan = AgenteCognitivo.plan("Como você está?");
 assert.equal(greetingPlan.shouldResearch, false, "conversa casual não deve acionar a internet");
