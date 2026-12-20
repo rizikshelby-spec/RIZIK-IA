@@ -64,6 +64,7 @@ try{
  const sourceUi=await page.evaluate(async()=>{
   const {BACHSources}=await import(new URL("./fontes_ui.js?v=1",location.href).href);
   const probe=document.createElement("div");probe.className="msg bot";
+  document.body.appendChild(probe);
   const ok=BACHSources.attach(probe,"Fontes: [Mozilla MDN](https://developer.mozilla.org/pt-BR/) e [GitHub](https://github.com/).");
   const toggle=probe.querySelector(".bach-sources-toggle");
   const cards=[...probe.querySelectorAll("a.bach-source-card")];
@@ -72,8 +73,10 @@ try{
   favicon?.dispatchEvent(new Event("load"));
   const faviconRetained=!!favicon?.isConnected&&fallback?.hidden===true;
   toggle?.click();
-  return{ok,cards:cards.length,expanded:probe.querySelector(".bach-sources-list")?.hidden===false,
+  const result={ok,cards:cards.length,expanded:probe.querySelector(".bach-sources-list")?.hidden===false,
    faviconRetained,hosts:cards.map(card=>new URL(card.href).hostname)};
+  probe.remove();
+  return result;
  });
  if(!sourceUi.ok||sourceUi.cards!==2||!sourceUi.expanded||!sourceUi.faviconRetained||
    !sourceUi.hosts.includes("developer.mozilla.org")||!sourceUi.hosts.includes("github.com"))
