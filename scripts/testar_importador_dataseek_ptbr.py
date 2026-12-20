@@ -1,0 +1,146 @@
+import unittest
+
+from scripts.importar_dataseek_ptbr import (
+    DATASETS,
+    LICENSE,
+    LICENSE_URL,
+    normalize_row,
+    _alpha_ratio,
+    _pii_reason,
+)
+
+
+def portuguese_text(prefix="Este documento público trata da administração brasileira. "):
+    return (prefix * 50).strip()
+
+
+class DataSeekImporterTests(unittest.TestCase):
+    def test_books_candidate_preserves_public_archive_metadata(self):
+        row = {
+            "id": 103919,
+            "filename": "ue000323.pdf",
+            "book_type": "literatura",
+            "text": portuguese_text(),
+            "n_chars": 3000,
+            "timestamp": "2025-12-11T20:38:27",
+        }
+        candidate, reason = normalize_row("books", row)
+        self.assertIsNone(reason)
+        self.assertIsNotNone(candidate)
+        self.assertEqual(candidate["source_id"], DATASETS["books"]["source_id"])
+        self.assertEqual(candidate["metadata"]["filename"], "ue000323.pdf")
+        self.assertEqual(candidate["metadata"]["book_type"], "literatura")
+        self.assertEqual(len(candidate["content_sha256"]), 64)
+
+    def test_dou_candidate_keeps_official_provenance_fields(self):
+        row = {
+            "id_materia": "2025-000001",
+            "article_id": "1",
+            "pub_name": "DO1",
+            "pub_date": "2025-01-10",
+            "art_type": "DECRETO",
+            "art_category": "Atos do Poder Executivo",
+            "art_class": "Normativo",
+            "edition_number": "7",
+            "page_number": "3",
+            "pdf_url": "https://in.gov.br/web/dou/-/decreto-000001",
+            "identifica": "DECRETO Nº 1",
+            "titulo": "Decreto de exemplo",
+            "ementa": "Dispõe sobre exemplo administrativo.",
+            "text": portuguese_text("O presente decreto estabelece normas para a administração pública. "),
+            "n_chars": 3000,
+            "n_words": 500,
+        }
+        candidate, reason = normalize_row("dou", row)
+        self.assertIsNone(reason)
+        self.assertIsNotNone(candidate)
+        self.assertEqual(candidate["metadata"]["id_materia"], "2025-000001")
+        self.assertEqual(candidate["metadata"]["pub_name"], "DO1")
+        self.assertEqual(candidate["metadata"]["pdf_url"], row["pdf_url"])
+
+    def test_dou_rejects_non_gazette_section(self):
+        row = {
+            "id_materia": "2025-000001",
+            "article_id": "1",
+            "pub_name": "DO2",
+            "pdf_url": "https://in.gov.br/documento.pdf",
+            "text": portuguese_text(),
+        }
+        candidate, reason = normalize_row("dou", row)
+        self.assertIsNone(candidate)
+        self.assertEqual(reason, "not_official_gazette_section")
+
+    def test_books_rejects_missing_file_provenance(self):
+        row = {
+            "id": 1,
+            "filename": "",
+            "book_type": "literatura",
+            "text": portuguese_text(),
+        }
+        candidate, reason = normalize_row("books", row)
+        self.assertIsNone(candidate)
+        self.assertEqual(reason, "missing_or_invalid_book_filename")
+
+    def test_rejects_email_cpf_cnpj_and_phone(self):
+        samples = (
+            ("contato pessoa@example.org", "possible_email"),
+            ("CPF 123.456.789-00", "possible_cpf"),
+            ("CNPJ 12.345.678/0001-90", "possible_cnpj"),
+            ("Telefone (41) 99999-1234", "possible_phone"),
+        )
+        for personal, expected_reason in samples:
+            with self.subTest(personal=personal):
+                text = portuguese_text() + " " + personal
+                self.assertEqual(_pii_reason(text), expected_reason)
+
+    def test_rejects_too_short_text_and_non_portuguese_text(self):
+        row = {
+            "id": 1,
+            "filename": "livro.pdf",
+            "book_type": "literatura",
+            "text": "Texto curto.",
+        }
+        candidate, reason = normalize_row("books", row)
+        self.assertIsNone(candidate)
+        self.assertEqual(reason, "text_too_short")
+
+        row["text"] = (
+            "This document is written in English and discusses public administration "
+            "with words that are not Portuguese, so it should not pass the language gate. "
+        ) * 30
+        candidate, reason = normalize_row("books", row)
+        self.assertIsNone(candidate)
+        self.assertEqual(reason, "weak_portuguese_signal")
+
+    def test_rejects_low_alpha_ratio(self):
+        row = {
+            "id": 1,
+            "filename": "livro.pdf",
+            "book_type": "literatura",
+            "text": ("!!!! 12345 ??? " * 200) + portuguese_text(),
+        }
+        candidate, reason = normalize_row("books", row)
+        self.assertIsNone(candidate)
+        self.assertEqual(reason, "low_alpha_ratio")
+
+    def test_candidates_use_cc0_but_do_not_self_approve_training(self):
+        self.assertEqual(LICENSE, "CC0-1.0")
+        self.assertEqual(
+            LICENSE_URL,
+            "https://creativecommons.org/publicdomain/zero/1.0/",
+        )
+        for dataset in DATASETS.values():
+            self.assertTrue(dataset["url"].startswith("https://huggingface.co/datasets/"))
+            self.assertTrue(dataset["citation"])
+
+    def test_books_and_dou_are_separate_pretraining_sources(self):
+        self.assertNotEqual(
+            DATASETS["books"]["source_id"],
+            DATASETS["dou"]["source_id"],
+        )
+        self.assertIn("Domínio Público", DATASETS["books"]["upstream"])
+        self.assertIn("INLABS", DATASETS["dou"]["upstream"])
+
+
+if __name__ == "__main__":
+    unittest.main()
