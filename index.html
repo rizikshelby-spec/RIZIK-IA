@@ -464,7 +464,7 @@ const [
   loadMod("buscador_midia_github.js", "./buscador_midia_github.js?v=80", true),
   loadMod("agente_cognitivo.js", "./agente_cognitivo.js?v=5", false),
   loadMod("agente_cognitivo.js", "./agente_cognitivo.js?v=6", false),
-  loadMod("bach_cognition.js", "./bach_cognition.js?v=29", false),
+  loadMod("bach_cognition.js", "./bach_cognition.js?v=30", false),
   loadMod("memoria_contextual.js", "./memoria_contextual.js?v=6", false),
   loadMod("bach_percepcao.js", "./bach_percepcao.js?v=3", true),
   loadMod("fontes_ui.js", "./fontes_ui.js?v=2", false),
@@ -3001,7 +3001,9 @@ async function rotear(texto, profundidadeRoteamento = 0) {
     return pesquisaProfunda(planoAutoPesquisa.query, true, false, {
       pesquisaExplicita: planoAutoPesquisa.explicit,
       deepResearch: extrairProfundo(texto) !== null,
-      querLinks: planoAutoPesquisa.explicit,
+      // Pesquisa explícita não significa que o usuário pediu uma lista de links.
+      // Só reforça a leitura quando links/fontes/URLs foram solicitados literalmente.
+      querLinks: /\b(links?|sites?|urls?|fontes?|refer[eê]ncias?)\b/i.test(texto),
       researchPlan: planoAutoPesquisa
     });
   }
