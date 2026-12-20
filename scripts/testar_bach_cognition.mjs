@@ -52,6 +52,8 @@ const operationalPlan={
   route:"research",mode:"answer",
   stages:["interpret_request","read_source_pages","audit_evidence","compose_and_verify"],
   capabilities:["local_rag","web_search","source_reader","evidence_audit"],
+  requiresVerification:true,
+  confirmBeforeIrreversibleAction:false,
   externalAIAllowed:false
  }
 };
