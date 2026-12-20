@@ -71,7 +71,11 @@ jobs:
           report = json.loads(Path("corpus_candidatos/carolina_ptbr/relatorio_importacao.json").read_text(encoding="utf-8"))
           print(json.dumps({
               "dataset": report["dataset"],
+              "dataset_version": report["dataset_version"],
+              "dataset_revision_ref": report["dataset_revision_ref"],
               "resolved_commit": report["resolved_commit"],
+              "checksum_file": report["checksum_file"],
+              "checksum_file_sha256": report["checksum_file_sha256"],
               "taxonomy": report["taxonomy"],
               "files_processed": report["files_processed"],
               "rows_processed": report["rows_processed"],
