@@ -106,6 +106,6 @@ function audit(answer, options={}) {
  if(!warnings.some(item=>item.kind==="semantic_entailment_not_proven")){
   warnings.push({kind:"semantic_entailment_not_proven",message:"Citações e consistência estruturada foram verificadas; a relação semântica completa entre afirmação e fonte não foi provada."});
  }
- return {version:1,status,validCitationIds,unknownCitationIds:unknown,uncitedSegments,unsupportedSegments,conflicts,warnings,checked,abstain,semanticEntailment:"not_evaluated"};
+ return {version:1,status,validCitationIds,unknownCitationIds:unknown,uncitedSegments,unsupportedSegments,conflicts,warnings,checked,abstain,conflictAcknowledged,semanticEntailment:"not_evaluated"};
 }
 export const BACHResponseVerifier={audit,splitSegments,citationIds,numericFacts,overlapRatio,isFactualSegment};
