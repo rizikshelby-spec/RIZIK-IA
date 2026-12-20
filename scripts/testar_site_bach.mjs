@@ -139,7 +139,7 @@ try{
   failures.push("O runtime marcou modelo carregado apesar de o chat estar bloqueado.");
  // Teste de decisão episódica em armazenamento do browser: grava, recarrega e recupera.
  const memoryBefore=await page.evaluate(async()=>{
-  const {BACHMemory}=await import(new URL("./memoria_contextual.js?v=1",location.href).href);
+  const {BACHMemory}=await import(new URL("./memoria_contextual.js?v=6",location.href).href);
   const question="Decidimos preservar a main e validar a recuperação semântica no PR 63.";
   const saved=BACHMemory.captureEpisodes({
    getSessionState:()=>({threadLog:[{topic:"BACH Smoke",q:question,at:Date.now()}]})
@@ -351,7 +351,7 @@ try{
   honestNotice:document.querySelector("#chat")?.innerText.includes("Ainda não consigo transcrever a fala")||false
  }));
  const audioQuestionRouting=await page.evaluate(async()=>{
-  const {BACHCognition}=await import(new URL("./bach_cognition.js?v=20",location.href).href);
+  const {BACHCognition}=await import(new URL("./bach_cognition.js?v=29",location.href).href);
   return BACHCognition.isMediaQuestion("O que tem no áudio?","audio");
  });
  if(audioUpload.audioInUser!==1||audioUpload.audioInBot!==0)failures.push("O reprodutor de áudio não ficou dentro da mensagem do usuário.");
@@ -383,7 +383,7 @@ try{
  await page.reload({waitUntil:"domcontentloaded",timeout:60000});
  await page.locator("#entrada").waitFor({state:"visible",timeout:30000});
  const memoryAfter=await page.evaluate(async()=>{
-  const {BACHMemory}=await import(new URL("./memoria_contextual.js?v=1",location.href).href);
+  const {BACHMemory}=await import(new URL("./memoria_contextual.js?v=6",location.href).href);
   const question="Decidimos preservar a main e validar a recuperação semântica no PR 63.";
   const hits=BACHMemory.retrieveEpisodes(question);
   return{hits:hits.length,summary:hits[0]?.summary||"",status:hits[0]?.status||""};
