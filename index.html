@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#18181b">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; child-src 'self' blob: data: https:; frame-src 'self' blob: data: https:; connect-src 'self' https: data: blob:; object-src 'none'; base-uri 'self';">
 <title>BACH AI</title>
-<meta name="bach-audit-build" content="2026-12-20-bach-cognitive-policy-01">
+<meta name="bach-audit-build" content="2026-12-20-movie-research-routing-02">
 <style>
 :root{
   --bg:#18181b;--panel:rgba(24,24,28,.90);--panel2:rgba(20,20,24,.98);
@@ -57,7 +57,8 @@ h2{margin:0;background:linear-gradient(90deg,#fff,var(--accent),var(--accent2));
 .md-ol{padding-left:4px;margin:4px 0}
 .md-hr{border:0;height:1px;background:var(--border);margin:14px 0}
 .md-link{color:var(--accent2);text-decoration:underline;text-underline-offset:3px;font-weight:600;word-break:break-word}
-.bach-inline-cover{display:block;width:min(190px,48%);max-height:285px;object-fit:cover;border-radius:12px;border:1px solid var(--border);margin:10px 0 14px;box-shadow:0 8px 22px rgba(0,0,0,.3)}
+.bach-inline-cover{display:block;width:min(220px,58%);max-height:320px;object-fit:contain;object-position:left center;border-radius:12px;border:1px solid var(--border);margin:10px 0 14px;box-shadow:0 8px 22px rgba(0,0,0,.3)}
+.bach-cover-fallback{display:flex;align-items:center;justify-content:center;width:min(220px,58%);min-height:180px;padding:14px;border:1px dashed var(--border);border-radius:12px;background:rgba(255,255,255,.04);color:var(--muted);font-size:12px;text-align:center}
 .md-code{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.07);padding:1.5px 6px;border-radius:6px;font-size:.87em;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
 .cursor-live::after{content:"▍";display:inline-block;margin-left:2px;color:var(--accent2);animation:pisca .8s infinite}
 @keyframes pisca{0%,49%{opacity:1}50%,100%{opacity:0}}
@@ -462,7 +463,7 @@ const [
   loadMod("auto_reparo.js", "./auto_reparo.js?v=79"),
   loadMod("raciocinio_ia.js", "./raciocinio_ia.js?v=80"),
   loadMod("evolucao_adm.js", "./evolucao_adm.js?v=79", true),
-  loadMod("buscador_midia_github.js", "./buscador_midia_github.js?v=81", true),
+  loadMod("buscador_midia_github.js", "./buscador_midia_github.js?v=82", true),
   loadMod("agente_cognitivo.js", "./agente_cognitivo.js?v=8", false),
   loadMod("bach_cognition.js", "./bach_cognition.js?v=31", false),
   loadMod("memoria_contextual.js", "./memoria_contextual.js?v=6", false),
@@ -1313,7 +1314,10 @@ function anexarInline(pai, s) {
       if (mi && src) {
         const img = document.createElement("img");
         img.className = "bach-inline-cover"; img.src = src; img.alt = mi[1] || "Capa do filme";
-        img.loading = "lazy"; img.referrerPolicy = "no-referrer"; img.onerror = () => img.remove();
+        img.loading = "eager"; img.referrerPolicy = "no-referrer"; img.onerror = () => {
+          const fallback = mk("div", "bach-cover-fallback", "🎬 Não foi possível carregar o pôster desta fonte.");
+          img.replaceWith(fallback);
+        };
         pai.appendChild(img);
       } else pai.appendChild(document.createTextNode(tok));
     } else if (tok.startsWith("[")) {
@@ -2761,17 +2765,18 @@ async function rotear(texto, profundidadeRoteamento = 0) {
     if (mtCmd) { ultimoTema = null; falar(mtCmd.texto, "bot", mtCmd.origem); return; }
   }
 
-  const ehPedidoVideoMidia = /\b(youtube|videos?|dailymotion|vimeo|github)\b/.test(tn) ||
-    (/\b(baixa[r]?|abaixa[r]?|download|manda[r]?|envia[r]?)\b/.test(tn) && /\b(fotos?|imagens?|m[uú]sicas?|msc|[áa]udios?|filmes?|v[íi]deos?)\b/i.test(texto));
+  const ehPedidoPesquisaFilme = BuscadorMidiaGithub?.ehPedidoPesquisaFilme?.(texto) === true;
+  const ehPedidoVideoMidia = ehPedidoPesquisaFilme || /\\b(youtube|videos?|dailymotion|vimeo|github)\\b/.test(tn) ||
+    (/\\b(baixa[r]?|abaixa[r]?|download|manda[r]?|envia[r]?)\\b/.test(tn) && /\\b(fotos?|imagens?|m[uú]sicas?|msc|[áa]udios?|filmes?|v[íi]deos?)\\b/i.test(texto));
   if (ehPedidoVideoMidia && BuscadorMidiaGithub?.handle) {
-    passo("👯 Ativando 8 Clones da Bach para buscar em até 100 sites...");
+    passo(ehPedidoPesquisaFilme ? "🎬 Consultando a ficha do filme e procurando o pôster..." : "👯 Ativando os recursos de pesquisa de mídia...");
     const resMidia = await BuscadorMidiaGithub.handle(texto, {
       passo,
       deveCancelar: () => cancelado
     });
     if (resMidia) {
       if (resMidia.ultimoTema) { ultimoTema = resMidia.ultimoTema; Mente.lembrarTema?.(resMidia.ultimoTema); }
-      falar(resMidia.texto, "bot", resMidia.origem || "🎬 mídia");
+      falar(resMidia.texto, "bot", resMidia.origem || "🎬 mídia", false, "", resMidia.fontes || []);
       return;
     }
   }
