@@ -273,8 +273,8 @@ try {
   Saber.clearWebCache();
   let searchFetchCalls=0;
   const searchMarkdown=Array.from({length:8},(_,i)=>
-    "[Fonte de teste "+(i+1)+"](https://site"+(i+1)+".example.com/artigo)\\nTrecho relevante para a consulta de teste."
-  ).join("\\n\\n");
+    "[Fonte de teste "+(i+1)+"](https://site"+(i+1)+".example.com/artigo)\nTrecho relevante para a consulta de teste."
+  ).join("\n\n");
   globalThis.fetch=async()=>{
     searchFetchCalls++;
     return new Response(searchMarkdown,{status:200,headers:{"content-type":"text/plain; charset=utf-8"}});
