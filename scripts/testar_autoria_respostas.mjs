@@ -40,6 +40,8 @@ assert.ok(!answer.text.includes(passages[0].text),
  "a resposta não deve apenas copiar o parágrafo original inteiro");
 assert.equal(answer.composition,"local-deterministic-v1");
 assert.equal(answer.retrievalOnly,true);
+assert.equal(answer.confidence,"média",
+ "duas fontes independentes realmente usadas sustentam confiança média");
 
 // Consultas de passos recebem estrutura explícita; a ordem não é inventada.
 const steps=BACHResponseComposer.compose("Como fazer a manutenção passo a passo?",{
@@ -80,6 +82,20 @@ assert.match(local.text,/resposta direta/);
 assert.match(local.text,/\[1\]/);
 assert.match(local.text,/Arquitetura BACH/);
 assert.equal(local.origin,"🧠 BACH • autoria composicional local");
+assert.equal(local.confidence,"baixa","uma única fonte local não pode receber confiança média");
+
+const onlyOneUsefulSource=BACHResponseComposer.compose("O que é fotossíntese?",{
+ passages:[
+  passages[0],
+  {id:"E2",title:"Fonte irrelevante B",domain:"other.example.net",url:"https://other.example.net/b",
+   text:"A logística internacional envolve transporte marítimo, armazenamento e distribuição de mercadorias."},
+  {id:"E3",title:"Fonte irrelevante C",domain:"another.example.org",url:"https://another.example.org/c",
+   text:"O mercado imobiliário residencial depende de oferta, crédito e localização urbana."}
+ ]
+});
+assert.equal(onlyOneUsefulSource.confidence,"baixa",
+ "fontes irrelevantes não podem aumentar o nível de confiança");
+assert.doesNotMatch(onlyOneUsefulSource.text,/Fonte irrelevante B|Fonte irrelevante C/);
 
 // Memória pode sustentar continuidade, mas deve ser identificada como registro histórico.
 const memory=BACHResponseComposer.compose("O que decidimos sobre o projeto BACH?",{
