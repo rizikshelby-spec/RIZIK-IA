@@ -75,11 +75,11 @@ class OASSTImportTests(unittest.TestCase):
         )
         self.assertEqual(by_leaf["oasst1:a2"]["source_id"], SOURCE_ID)
         self.assertEqual(
-            by_leaf["a2"]["families"]["origin"],
+            by_leaf["oasst1:a2"]["families"]["origin"],
             by_leaf["oasst1:a1b"]["families"]["origin"],
             "ramos da mesma árvore precisam permanecer no mesmo grupo de split",
         )
-        self.assertNotIn("user_id", by_leaf["a2"])
+        self.assertNotIn("user_id", by_leaf["oasst1:a2"])
 
     def test_invalid_assistant_node_cuts_the_branch_instead_of_leaking(self):
         rows = [
