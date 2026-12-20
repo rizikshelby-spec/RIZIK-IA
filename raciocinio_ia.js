@@ -615,11 +615,11 @@ function resolverPlanejamentoNarrativo(raw){
  if(!source||source.length>900||!/\b(?:tarefa|atividade|projeto)\b/i.test(source))return null;
  const t=norm(source);
  const durations={};
- for(const match of t.matchAll(/\b([a-d])\s+(?:leva|dura)\s+(\d+(?:[.,]\d+)?)\s*h(?:oras?)?\b/g)){
+ for(const match of t.matchAll(/\b(?:tarefa\s+)?([a-d])\s+(?:leva|dura)\s+(\d+(?:[.,]\d+)?)\s*h(?:oras?)?\b/g)){
   durations[match[1].toUpperCase()]=Number(match[2].replace(",","."));
  }
  if(!["A","B","C","D"].every(k=>Number.isFinite(durations[k])&&durations[k]>0))return null;
- const startMatch=t.match(/\b(?:inicio(?:\s+e)?|comeca|comecando)\s+(?:as|às)\s+(\d{1,2})(?::(\d{2}))?\b/);
+ const startMatch=t.match(/\b(?:inicio(?:\s+e)?|comeca|comecando)\s+(?:as|às)\s+(\d{1,2})(?::(\d{2}))?\s*h?\b/);
  if(!startMatch)return null;
  const afterA=/\bc\s+(?:leva|dura)\s+\d+(?:[.,]\d+)?\s*h(?:oras?)?\s+depois\s+de\s+a\b/.test(t)||/\bc\s+(?:comeca|inicia|acontece)\s+depois\s+de\s+a\b/.test(t)||/\bc\s+apos\s+a\b/.test(t);
  const dAfterBoth=/\bd\s+(?:leva|dura)\s+\d+(?:[.,]\d+)?\s*h(?:oras?)?\s+depois\s+de\s+b\s+e\s+c\b/.test(t)||/\bd\s+(?:comeca|inicia|acontece)\s+depois\s+de\s+b\s+e\s+c\b/.test(t)||/\bd\s+apos\s+b\s+e\s+c\b/.test(t);
