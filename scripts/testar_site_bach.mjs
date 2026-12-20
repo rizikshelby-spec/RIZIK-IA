@@ -83,9 +83,16 @@ try{
  await page.evaluate(()=>{
   const chat=document.querySelector("#chat");
   window.__bachActivityAudit={added:0,max:0};
-  window.__bachActivityObserver=new MutationObserver(()=>{
+  window.__bachActivityObserver=new MutationObserver(records=>{
+   let added=0;
+   for(const record of records)for(const node of record.addedNodes){
+    if(node.nodeType!==1)continue;
+    if(node.matches?.(".bach-activity"))added++;
+    added+=node.querySelectorAll?.(".bach-activity").length||0;
+   }
+   window.__bachActivityAudit.added+=added;
    const count=chat.querySelectorAll(".bach-activity").length;
-   window.__bachActivityAudit.max=Math.max(window.__bachActivityAudit.max,count);
+   window.__bachActivityAudit.max=Math.max(window.__bachActivityAudit.max,count,added);
   });
   window.__bachActivityObserver.observe(chat,{childList:true,subtree:true});
  });
@@ -105,6 +112,7 @@ try{
    messages:document.querySelectorAll("#chat .msg").length
   };
  });
+ if(activityAudit.added!==1)failures.push("A BACH não manteve exatamente uma bolha temporária de atividade.");
  if(activityAudit.max>1)failures.push("A BACH criou mais de uma bolha de atividade simultânea.");
  if(activityAudit.remaining!==0)failures.push("A bolha temporária não desapareceu após a resposta final.");
 
