@@ -12,4 +12,15 @@ assert.match(source, /return rotear\(segCorr\.query, profundidadeRoteamento \+ 1
 assert.doesNotMatch(source, /return rotear\(segCorr\.query\);/,
   "nenhum reprocessamento pode reiniciar a profundidade em zero");
 
+assert.match(source,/const planoCognitivoInicial = AgenteCognitivo\.plan\(texto/);
+assert.ok(source.indexOf("const planoCognitivoInicial = AgenteCognitivo.plan(texto")<
+  source.indexOf("const respostaCognitiva = await BACHCognition.respond"),
+  "o planejamento deve acontecer antes da primeira geração");
+assert.match(source,/!planoCognitivoInicial\.shouldResearch/,
+  "a geração livre não deve responder antes da rota de pesquisa");
+assert.match(source,/const planoAutoPesquisa = planoCognitivoInicial/,
+  "o restante do roteador deve reutilizar o mesmo plano em vez de planejar novamente");
+assert.match(source,/cognitivePlan: planoCognitivoInicial/,
+  "o cérebro próprio deve receber o plano operacional");
+
 console.log("Proteção de roteamento: limite recursivo e incremento validados.");
