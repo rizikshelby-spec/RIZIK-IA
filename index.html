@@ -1932,7 +1932,7 @@ async function pesquisaProfunda(q, fundo = true, salvarArquivo = false, optsExtr
     if(r.evidence?.passages?.length){
       try{
         respostaCognitivaPesquisa=await BACHCognition.respond(q,{
-          llm:LLM,history,memory:BACHMemory.buildContext(q,RizikBrain,{history}),
+          llm:LLM,history,getMemoryContext:()=>BACHMemory.buildContext(q,RizikBrain,{history}),
           evidence:r.evidence,researchMode:true,requireKnowledgeIndex:false,maxNewTokens:384
         });
       }catch(erroPesquisa){console.warn("Refino cognitivo da pesquisa não aprovado/disponível; mantendo síntese auditada:",erroPesquisa);}
