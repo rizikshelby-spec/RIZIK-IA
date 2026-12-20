@@ -8,6 +8,7 @@ O manifesto resultante permanece bloqueado até revisão humana de direitos.
 from __future__ import annotations
 
 import argparse
+import gzip
 import json
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -15,6 +16,7 @@ from typing import Any
 
 DATASET_ID = "OpenAssistant/oasst1"
 DATASET_REVISION = "fdf72ae0827c1cda404aff25b6603abec9e3399b"
+DATASET_FILE = "2023-04-12_oasst_ready.messages.jsonl.gz"
 SOURCE_ID = "OPENASSISTANT-OASST1-PTBR"
 LANGUAGE = "pt-BR"
 LICENSE = "Apache-2.0"
@@ -101,24 +103,33 @@ def rejection_reason(row: dict[str, Any]) -> str | None:
     return None
 
 
-def validate_split_tree_isolation(train_rows, validation_rows) -> None:
-    """Impede que mensagens de uma mesma árvore cruzem o split original."""
-    train_ids = {
-        str(row.get("message_tree_id", "")).strip()
-        for row in train_rows
-        if str(row.get("message_tree_id", "")).strip()
-    }
-    validation_ids = {
-        str(row.get("message_tree_id", "")).strip()
-        for row in validation_rows
-        if str(row.get("message_tree_id", "")).strip()
-    }
-    overlap = train_ids & validation_ids
-    if overlap:
-        raise ValueError(
-            "OASST1 separou mensagens de uma mesma árvore entre train/validation; "
-            f"importação interrompida para evitar vazamento ({len(overlap)} árvores)."
-        )
+def load_oasst_ready_messages() -> list[dict[str, Any]]:
+    """Baixa a exportação integral de árvores prontas, sem dividir árvores em splits."""
+    try:
+        from huggingface_hub import hf_hub_download
+    except ImportError as exc:
+        raise RuntimeError(
+            "Dependência ausente. Instale requirements-corpus.txt para importar OASST1."
+        ) from exc
+    local_path = hf_hub_download(
+        repo_id=DATASET_ID,
+        filename=DATASET_FILE,
+        repo_type="dataset",
+        revision=DATASET_REVISION,
+    )
+    rows = []
+    with gzip.open(local_path, "rt", encoding="utf-8") as handle:
+        for number, line in enumerate(handle, 1):
+            if not line.strip():
+                continue
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError as exc:
+                raise ValueError(f"OASST1 linha {number}: JSON inválido: {exc}") from exc
+            if not isinstance(row, dict):
+                raise ValueError(f"OASST1 linha {number}: registro precisa ser um objeto.")
+            rows.append(row)
+    return rows
 
 
 def build_conversations(rows, rejected: Counter | None = None) -> list[dict[str, Any]]:
@@ -240,37 +251,23 @@ def make_source_manifest() -> dict[str, Any]:
                 "dos termos, atribuição, conteúdo e adequação antes de qualquer treino."
             ),
             "permission_reference": (
-                "https://huggingface.co/datasets/OpenAssistant/oasst1/tree/"
-                + DATASET_REVISION
+                "https://huggingface.co/datasets/OpenAssistant/oasst1/resolve/"
+                + DATASET_REVISION + "/" + DATASET_FILE
             ),
         }],
     }
 
 
 def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str, Any]:
-    try:
-        from datasets import load_dataset
-    except ImportError as exc:
-        raise RuntimeError(
-            "Dependência ausente. Instale requirements-corpus.txt para importar OASST1."
-        ) from exc
-
     target = Path(output_dir)
     if target.exists() and any(target.iterdir()) and not overwrite:
         raise FileExistsError(
             f"{target} já contém arquivos. Use --overwrite para substituir o candidato."
         )
 
-    dataset = load_dataset(DATASET_ID, revision=DATASET_REVISION)
-    if "train" not in dataset or "validation" not in dataset:
-        raise ValueError("OASST1 precisa disponibilizar os splits train e validation.")
-
-    train_rows = [dict(row) for row in dataset["train"]]
-    validation_rows = [dict(row) for row in dataset["validation"]]
-    validate_split_tree_isolation(train_rows, validation_rows)
-
+    rows = load_oasst_ready_messages()
     rejected: Counter = Counter()
-    conversations = build_conversations(train_rows + validation_rows, rejected)
+    conversations = build_conversations(rows, rejected)
     if len(conversations) < 10:
         raise ValueError(
             "Menos de 10 caminhos humanos pt-BR elegíveis após os filtros. "
@@ -298,7 +295,8 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
         "dataset_revision": DATASET_REVISION,
         "language": LANGUAGE,
         "license_reported_by_dataset": LICENSE,
-        "rows_read": len(train_rows) + len(validation_rows),
+        "rows_read": len(rows),
+        "dataset_file": DATASET_FILE,
         "eligible_conversation_paths": len(conversations),
         "eligible_messages": len({
             message_id
