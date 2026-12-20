@@ -467,7 +467,7 @@ const [
   loadMod("evolucao_adm.js", "./evolucao_adm.js?v=79", true),
   loadMod("buscador_midia_github.js", "./buscador_midia_github.js?v=80", true),
   loadMod("agente_cognitivo.js", "./agente_cognitivo.js?v=5", false),
-  loadMod("bach_cognition.js", "./bach_cognition.js?v=20", false),
+  loadMod("bach_cognition.js", "./bach_cognition.js?v=21", false),
   loadMod("memoria_contextual.js", "./memoria_contextual.js?v=6", false),
   loadMod("bach_percepcao.js", "./bach_percepcao.js?v=3", true),
 ]);
@@ -2712,7 +2712,7 @@ async function rotear(texto) {
     proprioTentado = true;
     try {
       const respostaCognitiva = await BACHCognition.respond(texto, {
-        llm: LLM, history, memory: BACHMemory.buildContext(texto, RizikBrain, {history}),
+        llm: LLM, history, getMemoryContext: () => BACHMemory.buildContext(texto, RizikBrain, {history}),
         mediaContext: [ultimaMidiaInfo?.resumo || "", ultimoArquivo?.texto || ""].filter(Boolean).join("\n\n"),
         toolContext: dept ? { origin: dept.origem || "ferramenta local", result: dept.texto || "" } : null,
         maxNewTokens: 128, requireKnowledgeIndex: false
@@ -2823,7 +2823,7 @@ async function rotear(texto) {
   if (perguntaMidiaLocal && (ultimaMidiaInfo || ultimoArquivo)) {
     const mediaContext = [ultimaMidiaInfo?.resumo || "", ultimoArquivo?.texto || ""].filter(Boolean).join("\n\n");
     const respostaVisual = await BACHCognition.respond(texto, {
-      llm: LLM, history, memory: BACHMemory.buildContext(texto, RizikBrain, {history}),
+      llm: LLM, history, getMemoryContext: () => BACHMemory.buildContext(texto, RizikBrain, {history}),
       mediaContext, maxNewTokens: 96, requireKnowledgeIndex: false
     });
     if (respostaVisual?.text) { falar(respostaVisual.text, "bot", respostaVisual.origin || "🧠 BACHGPT • evidência visual"); return; }
@@ -2861,7 +2861,7 @@ async function rotear(texto) {
     if (!ultimaImagem && !ultimaMidiaInfo) { falar("👁️ Modo Imagens ativo: toque no + para enviar uma foto ou vídeo!"); return; }
     const mediaContext = [ultimaMidiaInfo?.resumo || "", ultimoArquivo?.texto || ""].filter(Boolean).join("\n\n");
     const respostaVisual = await BACHCognition.respond(texto, {
-      llm: LLM, history, memory: BACHMemory.buildContext(texto, RizikBrain, {history}),
+      llm: LLM, history, getMemoryContext: () => BACHMemory.buildContext(texto, RizikBrain, {history}),
       mediaContext, maxNewTokens: 96, requireKnowledgeIndex: false
     });
     if (respostaVisual?.text) { falar(respostaVisual.text, "bot", respostaVisual.origin || "🧠 BACHGPT • evidência visual"); return; }
@@ -3013,7 +3013,6 @@ async function rotear(texto) {
     raciocinioFn: RaciocinioIA.processar,
     conversaFn: Conversa.responder,
     dicFn: Dic,
-    pesquisaFn: Saber.pesquisaProfunda,
     passo,
     ctx: ctxConversa(tomInfo)
   });
@@ -3028,7 +3027,7 @@ async function rotear(texto) {
     try {
       proprioTentado = true;
       const respostaPropria = await BACHCognition.respond(texto, {
-        llm: LLM, history, memory: BACHMemory.buildContext(texto, RizikBrain, {history}),
+        llm: LLM, history, getMemoryContext: () => BACHMemory.buildContext(texto, RizikBrain, {history}),
         mediaContext: [ultimaMidiaInfo?.resumo || "", ultimoArquivo?.texto || ""].filter(Boolean).join("\n\n"),
         maxNewTokens: 128, requireKnowledgeIndex: false
       });
@@ -3047,7 +3046,7 @@ async function rotear(texto) {
   try {
     const evidenciaLocal = await BACHCognition.retrieve(texto, {
       indexUrl: "./rag/index.json.gz?v=3",
-      memory: BACHMemory.buildContext(texto, RizikBrain, {history}),
+      getMemoryContext: () => BACHMemory.buildContext(texto, RizikBrain, {history}),
       limit: 3
     });
     if (evidenciaLocal?.text) {
