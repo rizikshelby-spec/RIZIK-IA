@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#18181b">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; child-src 'self' blob: data: https:; frame-src 'self' blob: data: https:; connect-src 'self' https: data: blob:; object-src 'none'; base-uri 'self';">
 <title>BACH AI</title>
-<meta name="bach-audit-build" content="2026-12-14-bach-local-only-01">
+<meta name="bach-audit-build" content="2026-12-14-bach-llm-first-02">
 <style>
 :root{
   --bg:#18181b;--panel:rgba(24,24,28,.90);--panel2:rgba(20,20,24,.98);
@@ -447,7 +447,7 @@ const [
   loadMod("dicionario.js", "./dicionario.js?v=79"),
   loadMod("historico.js", "./historico.js?v=79"),
   loadMod("base.js", "./base.js?v=80"),
-  loadMod("registry.js", "./registry.js?v=81"),
+  loadMod("registry.js", "./registry.js?v=82"),
   loadMod("llm.js", "./llm.js?v=88"),
   loadMod("cerebro_avancado.js", "./cerebro_avancado.js?v=79"),
   loadMod("autocorretor.js", "./autocorretor.js?v=80"),
@@ -468,7 +468,7 @@ const [
   loadMod("evolucao_adm.js", "./evolucao_adm.js?v=79", true),
   loadMod("buscador_midia_github.js", "./buscador_midia_github.js?v=80", true),
   loadMod("agente_cognitivo.js", "./agente_cognitivo.js?v=5", false),
-  loadMod("bach_cognition.js", "./bach_cognition.js?v=14", false),
+  loadMod("bach_cognition.js", "./bach_cognition.js?v=15", false),
   loadMod("memoria_contextual.js", "./memoria_contextual.js?v=5", false),
   loadMod("bach_percepcao.js", "./bach_percepcao.js?v=3", true),
 ]);
@@ -2067,7 +2067,7 @@ async function processarArquivo(f, silenciosoSeTexto = false) {
     }
 
     const a = Arquivos.salvar({ nome: f.name, pasta, texto, resumo: resposta.slice(0, 300), tipo: r.tipo });
-    if (!silenciosoSeTexto) falar(resposta + "\n\n📁 Guardei em: " + a.pasta + "/" + a.nome + "\nVeja tudo com /arquivos ou pergunte com /rag pergunta");
+    falar(leitura + revExtra + "\n\n📁 Guardei em: " + a.pasta + "/" + a.nome + "\nVocê pode pedir um resumo, uma explicação, uma revisão ou uma busca na sua biblioteca.");
 
     if (r.tipo === "audio" && !silenciosoSeTexto) {
       const btn = mk("button", "acao-percepcao", "🎙️ Medir áudio no aparelho");
@@ -2420,6 +2420,7 @@ async function rotear(texto) {
   if (/^(?:saor|saior|ssair|sair+)[.!?\s]*$/i.test(texto.trim())) texto = "sair";
   let cmd = texto.toLowerCase().trim();
   let tn = sn(texto);
+  let proprioTentado = false;
   const ehComandoCurto = texto.length <= 80 && !/\n/.test(texto) && !Saber.isCode(texto);
 
   if (ehComandoCurto && /^\/adulto(?:\s+|$)/i.test(texto.trim())) {
@@ -2687,28 +2688,51 @@ async function rotear(texto) {
   }
 
   const ehPedidoLink = /\b(links?|sites?|urls?)\b/.test(tn) && !/^\/(linkzap|site)\b/i.test(texto.trim()) && !/https?:\/\//i.test(texto);
-  if (!ehPedidoLink) {
-    const dept = SkillRouter.handle(texto, {
-      hasAI: false, history, mode: modoAtual, mood: tomInfo.mood, modoCriador,
-      cidade: RizikBrain.getProfile()?.city, alvo, ultimoBot: ultimoBotTexto(),
-      ultimoArquivo: ultimoArquivo?.nome ? { nome: ultimoArquivo.nome, texto: Arquivos.obterTextoCompleto?.(ultimoArquivo.nome) || ultimoArquivo.texto } : ultimoArquivo,
-      session: tomInfo.session || RizikBrain.getSessionState?.()
-    });
-    if (dept) {
-      NLUNeural.registrarSucessoAposFalha(texto, /^\/?app|cria/i.test(texto) ? "criar_app" : /^\/?termux|terminal/i.test(texto) ? "termux_dev" : "utilidades");
-      if (dept.ultimoTema === "") { ultimoTema = null; Mente.limparTema?.(); }
-      else if (dept.ultimoTema && !ehTemaRuido(dept.ultimoTema)) { ultimoTema = dept.ultimoTema; Mente.lembrarTema?.(dept.ultimoTema); }
-      else if (dept.previewHtml || /^(?:🚨|🩺|🔧|🏍️|🚗|🎓|🧩|🧮|🔢|💰|⚙️|🔐|🎲|🛠️)/.test(dept.origem || "")) {
-        ultimoTema = null; Mente.limparTema?.();
+  const contextoSkills = {
+    hasAI: true, history, mode: modoAtual, mood: tomInfo.mood, modoCriador,
+    cidade: RizikBrain.getProfile()?.city, alvo, ultimoBot: ultimoBotTexto(),
+    ultimoArquivo: ultimoArquivo?.nome ? { nome: ultimoArquivo.nome, texto: Arquivos.obterTextoCompleto?.(ultimoArquivo.nome) || ultimoArquivo.texto } : ultimoArquivo,
+    session: tomInfo.session || RizikBrain.getSessionState?.()
+  };
+  const dept = ehPedidoLink ? null : SkillRouter.handle(texto, contextoSkills);
+  const temUrlNaMensagem = Saber.urlsEm(texto).length > 0;
+  const pedirPesquisaOnline = /\b(pesquise|pesquisar|pesquisa|busque|buscar|procure|procurar|not[ií]cias?|cot[aç][aã]o|pre[cç]o atual|mais recente|atualizado|hoje|agora)\b/i.test(texto);
+  const podeResponderComModelo = !texto.trim().startsWith("/") && modoAtual !== "pesquisa" &&
+    !ehPedidoLink && !temUrlNaMensagem && !pedirPesquisaOnline;
+  if (podeResponderComModelo) {
+    proprioTentado = true;
+    try {
+      const respostaCognitiva = await BACHCognition.respond(texto, {
+        llm: LLM, history, memory: BACHMemory.buildContext(texto, RizikBrain, {history}),
+        mediaContext: [ultimaMidiaInfo?.resumo || "", ultimoArquivo?.texto || ""].filter(Boolean).join("\n\n"),
+        toolContext: dept ? { origin: dept.origem || "ferramenta local", result: dept.texto || "" } : null,
+        maxNewTokens: 128, requireKnowledgeIndex: false
+      });
+      if (respostaCognitiva?.text) {
+        NLUNeural.registrarSucessoAposFalha(texto, dept ? "ferramenta_local" : "conversa_geral");
+        if (dept?.ultimoTema === "") { ultimoTema = null; Mente.limparTema?.(); }
+        else if (dept?.ultimoTema && !ehTemaRuido(dept.ultimoTema)) { ultimoTema = dept.ultimoTema; Mente.lembrarTema?.(dept.ultimoTema); }
+        falar(respostaCognitiva.text, "bot", respostaCognitiva.origin || "🧠 BACH própria");
+        if (dept?.previewHtml) { chat.appendChild(ExecutorSandbox.criarCardPreview(dept.previewHtml, dept.previewTitle)); chat.scrollTop = chat.scrollHeight; }
+        if (dept?.codigo && dept?.arquivo) { chat.appendChild(cartao("💻 " + dept.arquivo, dept.codigo, dept.arquivo, false, 1600, "codigo")); chat.scrollTop = chat.scrollHeight; }
+        return;
       }
-      falar(dept.texto, "bot", dept.origem);
-      if (dept.previewHtml) { chat.appendChild(ExecutorSandbox.criarCardPreview(dept.previewHtml, dept.previewTitle)); chat.scrollTop = chat.scrollHeight; }
-      if (dept.codigo && dept.arquivo) { chat.appendChild(cartao("💻 " + dept.arquivo, dept.codigo, dept.arquivo, false, 1600, "codigo")); chat.scrollTop = chat.scrollHeight; }
-      return;
+    } catch (erroCognitivo) {
+      console.warn("Cérebro próprio indisponível; usando a ferramenta local correspondente:", erroCognitivo);
     }
   }
-
-  const links=Saber.urlsEm(texto);
+  if (dept) {
+    NLUNeural.registrarSucessoAposFalha(texto, /^\/?app|cria/i.test(texto) ? "criar_app" : /^\/?termux|terminal/i.test(texto) ? "termux_dev" : "utilidades");
+    if (dept.ultimoTema === "") { ultimoTema = null; Mente.limparTema?.(); }
+    else if (dept.ultimoTema && !ehTemaRuido(dept.ultimoTema)) { ultimoTema = dept.ultimoTema; Mente.lembrarTema?.(dept.ultimoTema); }
+    else if (dept.previewHtml || /^(?:🚨|🩺|🔧|🏍️|🚗|🎓|🧩|🧮|🔢|💰|⚙️|🔐|🎲|🛠️)/.test(dept.origem || "")) {
+      ultimoTema = null; Mente.limparTema?.();
+    }
+    falar(dept.texto, "bot", dept.origem);
+    if (dept.previewHtml) { chat.appendChild(ExecutorSandbox.criarCardPreview(dept.previewHtml, dept.previewTitle)); chat.scrollTop = chat.scrollHeight; }
+    if (dept.codigo && dept.arquivo) { chat.appendChild(cartao("💻 " + dept.arquivo, dept.codigo, dept.arquivo, false, 1600, "codigo")); chat.scrollTop = chat.scrollHeight; }
+    return;
+  }  const links=Saber.urlsEm(texto);
   if(links.length&&texto.length<3500&&!Saber.isCode(texto)){
     const restante=links.reduce((value,url)=>value.replace(url," ")," "+texto+" ");
     const palavrasRestantes=restante.trim().split(/\s+/).filter(Boolean).length;
@@ -2991,11 +3015,9 @@ async function rotear(texto) {
   if (k) { NLUNeural.registrarSucessoAposFalha(texto, "pesquisa"); falar(k, "bot", "📚 o que aprendi"); return; }
 
   if (/^\/[a-z0-9_-]+/i.test(texto.trim())) {
-    const tok = texto.trim().split(/\s+/)[0].toLowerCase();
-    
-    const msgCmd = "Não reconheci essa instrução. Pode escrever o que deseja fazer em linguagem natural.";
-    registrarErroPublico("comando-invalido", texto, msgCmd, "comando / desconhecido");
-    falar(msgCmd, "bot", "⌨️ comandos"); return;
+    texto = texto.trim().replace(/^\/+\s*/, "");
+    cmd = texto.toLowerCase().trim();
+    tn = sn(texto);
   }
 
   const perguntaIdentidadeBACH = /\b(quem (?:e|eh) voce|qual (?:e|eh) seu nome|como voce se chama|quem (?:te criou|criou voce)|o que voce (?:faz|consegue fazer)|quais (?:sao )?suas (?:capacidades|funcoes)|voce e (?:uma )?ia)\b/i.test(tn);
@@ -3050,18 +3072,23 @@ async function rotear(texto) {
     }
   }
 
-  // Última etapa generativa: só responde se houver checkpoint próprio realmente carregado.
-  try {
-    const respostaPropria = await BACHCognition.respond(texto, {
-      llm: LLM, history, memory: BACHMemory.buildContext(texto, RizikBrain, {history}), mediaContext: [ultimaMidiaInfo?.resumo || "", ultimoArquivo?.texto || ""].filter(Boolean).join("\n\n"), maxNewTokens: 64, requireKnowledgeIndex: false
-    });
-    if (respostaPropria?.text) {
-      NLUNeural.registrarSucessoAposFalha(texto, "conversa_geral");
-      falar(respostaPropria.text, "bot", respostaPropria.origin || "🧠 BACH própria");
-      return;
+  // Última tentativa generativa após memória e pesquisa.
+  if (!proprioTentado) {
+    try {
+      proprioTentado = true;
+      const respostaPropria = await BACHCognition.respond(texto, {
+        llm: LLM, history, memory: BACHMemory.buildContext(texto, RizikBrain, {history}),
+        mediaContext: [ultimaMidiaInfo?.resumo || "", ultimoArquivo?.texto || ""].filter(Boolean).join("\n\n"),
+        maxNewTokens: 128, requireKnowledgeIndex: false
+      });
+      if (respostaPropria?.text) {
+        NLUNeural.registrarSucessoAposFalha(texto, "conversa_geral");
+        falar(respostaPropria.text, "bot", respostaPropria.origin || "🧠 BACH própria");
+        return;
+      }
+    } catch (erroCognitivo) {
+      console.warn("Orquestrador cognitivo BACH indisponível; mantendo ferramentas locais:", erroCognitivo);
     }
-  } catch (erroCognitivo) {
-    console.warn("Orquestrador cognitivo BACH indisponível; mantendo fallback:", erroCognitivo);
   }
 
   const desc = Prog.desconhecido(texto, ctxConversa(tomInfo));
