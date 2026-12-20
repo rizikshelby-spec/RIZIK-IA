@@ -25,7 +25,7 @@ def avaliar(rows,iou_threshold=0.5,minimum_map50=0.5):
         if not ident or ident in ids:raise ValueError("IDs ausentes ou duplicados.")
         ids.add(ident)
         if not SHA256.fullmatch(str(row.get("image_sha256","")).lower()):raise ValueError(f"SHA-256 inválido em {ident}.")
-        if not str(row.get("source_license","")).strip():raise ValueError(f"Licença/permissão ausente em {ident}.")
+        if not str(row.get("source_origin","")).strip():raise ValueError(f"Origem/autorização ausente em {ident}.")
         gt=row.get("ground_truth");pred=row.get("predictions")
         if not isinstance(gt,list) or not isinstance(pred,list):raise ValueError(f"ground_truth/predictions precisam ser listas em {ident}.")
         for obj in gt:
