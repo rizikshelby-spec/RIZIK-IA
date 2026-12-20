@@ -188,18 +188,28 @@ def encode_conversation(row,tokenizer,context):
             ids.extend(content_ids); trainable.extend([0]*len(content_ids))
     if not any(trainable):
         raise ValueError("A conversa não contém resposta assistant.")
-    # Cada janela contém context tokens de entrada e até context alvos.
-    # O avanço é context tokens: nenhum token-alvo é perdido nem treinado duas vezes.
+    # Janelas sobrepostas preservam contexto entre blocos longos. O início
+    # dos alvos avança metade do contexto e cada alvo recebe loss exatamente uma vez.
     windows=[]
-    for start in range(0,len(ids)-1,context):
+    stride=max(1,context//2)
+    next_target_start=1
+    for start in range(0,len(ids)-1,stride):
         end=min(len(ids),start+context+1)
         x=ids[start:end-1]
         y=ids[start+1:end]
-        mask=trainable[start+1:end]
+        mask=[
+            trainable[position] if position>=next_target_start else 0
+            for position in range(start+1,end)
+        ]
         if not any(mask):
+            if end>=len(ids):
+                break
             continue
         pad=context-len(x)
         windows.append((x+[0]*pad,y+[0]*pad,mask+[0]*pad))
+        next_target_start=end
+        if end>=len(ids):
+            break
     if not windows:
         raise ValueError("Nenhuma janela contém tokens assistant treináveis.")
     return windows
