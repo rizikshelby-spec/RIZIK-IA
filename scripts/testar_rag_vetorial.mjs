@@ -106,7 +106,7 @@ assert.ok(neuralResult[0]?.exactMatchCount>0&&neuralResult[0]?.neuralScore>0,
 assert.deepEqual(BACHKnowledge.searchIndex(semanticIndex,"clorofila termo-desconhecido palavra-ausente",{limit:5}),[],
  "cobertura insuficiente do vocabulário neural deve impedir recuperação semântica especulativa");
 assert.deepEqual(BACHKnowledge.searchIndex(semanticIndex,"clorofila fotossintese termo-desconhecido palavra-ausente",{limit:5}),[],
- "dois termos conhecidos em uma consulta longa não bastam quando a cobertura fica abaixo de 60%");
+ "dois termos conhecidos em uma consulta longa não bastam quando a cobertura fica abaixo de 75%");
 const strictSemantic=BACHKnowledge.searchIndex(semanticIndex,"clorofila",{limit:5,minNeuralScore:1.0});
 assert.deepEqual(strictSemantic,[],"o limiar semântico configurável precisa ser respeitado");
 assert.deepEqual(BACHKnowledge.neuralQueryVector("fotossintese",semanticModel),BACHKnowledge.neuralQueryVector("fotossíntese",semanticModel),
