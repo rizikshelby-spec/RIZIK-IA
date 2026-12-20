@@ -1,7 +1,7 @@
 /* BACH AI — orquestrador local: RAG + Transformer próprio.
  * Não usa APIs de terceiros. Só ativa geração após SFT, gate automático e revisão humana.
  */
-import { BACHKnowledge } from "./rag.js?v=10";
+import { BACHKnowledge } from "./rag.js?v=11";
 import { EvidenceSynthesis } from "./sintese_evidencias.js?v=1";
 import { BACHResponseComposer } from "./bach_autoria_respostas.js?v=2";
 
@@ -234,7 +234,12 @@ async function respond(question, options={}) {
  catch(error){
   if(options.requireKnowledgeIndex) return {text:"A biblioteca local ainda não está disponível: "+(error?.message||"índice ausente")+".",origin:"🧠 BACH • biblioteca"};
  }
- const prompt=buildPrompt(question,hits,options.history||[],options.memory||"",options.mediaContext||"",options.evidence||null,options.toolContext||null);
+ // Só constrói o contexto episódico depois de o modelo passar pelo gate.
+ // Sem modelo aprovado, a rota segue para recuperação local sem pagar este custo.
+ const memory=typeof options.getMemoryContext==="function"
+  ?String(options.getMemoryContext()||"")
+  :String(options.memory||"");
+ const prompt=buildPrompt(question,hits,options.history||[],memory,options.mediaContext||"",options.evidence||null,options.toolContext||null);
  const generated=await llm.generate(prompt,{maxNewTokens:options.maxNewTokens||128,temperature:options.temperature??0.65});
  const answer=String(generated||"").trim();
  if(!answer)return null;
