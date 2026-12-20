@@ -350,6 +350,12 @@ def import_carolina(
                 "training_permission": False,
                 "commercial_use_allowed": False,
                 "legal_reviewed": False,
+                "sharealike_obligations_reviewed": False,
+                "sharealike_review_note": (
+                    "Pendente. Confirmar atribuição, compatibilidade da forma de "
+                    "distribuição do modelo e obrigações de compartilhamento pela "
+                    "mesma licença antes de qualquer uso de material CC BY-SA."
+                ) if license_code.startswith("CC-BY-SA-") else "",
                 "review_note": (
                     "CANDIDATO EM QUARENTENA. Licença identificada no metadado "
                     "do documento de origem, não no cabeçalho geral do Carolina. "
