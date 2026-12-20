@@ -7,6 +7,10 @@ on:
       - "scripts/testar_importador_dataseek_ptbr.py"
       - "scripts/agrupar_dataseek_pretraining.py"
       - "scripts/testar_agrupar_dataseek_pretraining.py"
+      - "scripts/gerar_fila_revisao_dataseek.py"
+      - "scripts/testar_fila_revisao_dataseek.py"
+      - "scripts/empacotar_revisao_dataseek_metadados.py"
+      - "scripts/testar_empacotar_revisao_dataseek.py"
       - "requirements-dataseek.txt"
       - ".github/workflows/importar-dataseek-ptbr.yml"
   pull_request:
@@ -16,6 +20,10 @@ on:
       - "scripts/testar_importador_dataseek_ptbr.py"
       - "scripts/agrupar_dataseek_pretraining.py"
       - "scripts/testar_agrupar_dataseek_pretraining.py"
+      - "scripts/gerar_fila_revisao_dataseek.py"
+      - "scripts/testar_fila_revisao_dataseek.py"
+      - "scripts/empacotar_revisao_dataseek_metadados.py"
+      - "scripts/testar_empacotar_revisao_dataseek.py"
       - "requirements-dataseek.txt"
       - ".github/workflows/importar-dataseek-ptbr.yml"
   workflow_dispatch:
@@ -77,6 +85,24 @@ jobs:
             --input-dir corpus_candidatos/dataseek_ptbr \
             --output-dir corpus_candidatos/dataseek_ptbr/pretraining_text
 
+      - name: Gerar fila de revisão humana em quarentena
+        run: |
+          python -m py_compile scripts/gerar_fila_revisao_dataseek.py
+          python -m unittest scripts.testar_fila_revisao_dataseek -v
+          python scripts/gerar_fila_revisao_dataseek.py \
+            --corpus-dir corpus_candidatos/dataseek_ptbr \
+            --output corpus_candidatos/dataseek_ptbr/fila_revisao.jsonl \
+            --per-source 100 \
+            --excerpt-chars 1600
+
+      - name: Gerar pacote público somente de metadados
+        run: |
+          python -m py_compile scripts/empacotar_revisao_dataseek_metadados.py
+          python -m unittest scripts.testar_empacotar_revisao_dataseek -v
+          python scripts/empacotar_revisao_dataseek_metadados.py \
+            --corpus-dir corpus_candidatos/dataseek_ptbr \
+            --output-dir corpus_candidatos/review_bundle
+
       - name: Mostrar relatórios agregados sem imprimir textos
         run: |
           python - <<'PY'
@@ -112,10 +138,10 @@ jobs:
           }, ensure_ascii=False, indent=2))
           PY
 
-      - name: Guardar candidatos em quarentena
+      - name: Guardar pacote de revisão sem textos brutos
         uses: actions/upload-artifact@v4
         with:
-          name: bach-dataseek-ptbr-candidate
-          path: corpus_candidatos/dataseek_ptbr/
+          name: bach-dataseek-review-metadata
+          path: corpus_candidatos/review_bundle/
           if-no-files-found: error
           retention-days: 14
