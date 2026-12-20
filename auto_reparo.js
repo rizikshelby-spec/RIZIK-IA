@@ -123,7 +123,8 @@ function ehSensivel(texto) {
   const s = String(texto || "").trim();
   const reCmd = /^\/(?:adm|admsenha|gerarhash|ghconfig|chave|erroremoto)\b/i;
   const reTok = /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{12,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z\-_]{20,}\b/;
-  return reCmd.test(s) || reTok.test(s) || /@rizik2442/i.test(s);
+  const reCredentialDescription=/\\b(?:senha|password|token|credencial|chave de acesso)\\b/i;
+  return reCmd.test(s) || reTok.test(s) || reCredentialDescription.test(s) || /@rizik2442/i.test(s);
 }
 
 function lerJsonSeguro(storage, key, fallback) {
