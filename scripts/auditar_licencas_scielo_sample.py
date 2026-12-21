@@ -26,8 +26,13 @@ LICENSE_ACCEPT = {
 }
 LICENSE_RE = re.compile(
     r"(?:creativecommons\.org/licenses|spdx\.org/licenses)/"
-    r"(by-nc-nd|by-nc-sa|by-nc|by-nd|by-sa|by|cc0)"
+    r"(by-nc-nd|by-nc-sa|by-nc|by-nd|by-sa|by)"
     r"(?:/|-)([0-9]+\.[0-9]+)",
+    re.I,
+)
+CC0_RE = re.compile(
+    r"(?:creativecommons\.org/publicdomain/zero|spdx\.org/licenses/cc0)"
+    r"(?:/|-)(1\.0)",
     re.I,
 )
 EMAIL_RE = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}(?![\w.-])")
@@ -119,11 +124,16 @@ def extract_xml_fields(xml_text: str) -> dict[str, Any]:
 def classify_licenses(license_urls: list[str]) -> dict[str, Any]:
     parsed = []
     for url in license_urls:
-        match = LICENSE_RE.search(url.casefold())
-        if not match:
+        folded = url.casefold()
+        match = LICENSE_RE.search(folded)
+        cc0_match = CC0_RE.search(folded)
+        if cc0_match:
+            family, version = "cc0", cc0_match.group(1)
+        elif match:
+            family, version = match.group(1).casefold(), match.group(2)
+        else:
             parsed.append({"url": url, "family": "unknown", "version": "", "compatible": False})
             continue
-        family, version = match.group(1).casefold(), match.group(2)
         compatible = (family, version) in LICENSE_ACCEPT
         parsed.append({
             "url": url,
