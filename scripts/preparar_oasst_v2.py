@@ -72,28 +72,30 @@ def build_pretraining_documents(
         # Evita documentos menores que o mínimo do validador ao incorporar
         # o último fragmento curto ao documento anterior da mesma fonte.
         rendered = [
-            "\n\n".join(render_conversation(row) for row in chunk).strip()
+            {
+                "text": "\\n\\n".join(render_conversation(row) for row in chunk).strip(),
+                "conversations": len(chunk),
+            }
             for chunk in chunks
         ]
-        if len(rendered) > 1 and len(rendered[-1]) < 500:
-            rendered[-2] += "\n\n" + rendered[-1]
+        if len(rendered) > 1 and len(rendered[-1]["text"]) < 500:
+            rendered[-2]["text"] += "\\n\\n" + rendered[-1]["text"]
+            rendered[-2]["conversations"] += rendered[-1]["conversations"]
             rendered.pop()
-        for chunk_index, body in enumerate(rendered):
+        for chunk_index, item in enumerate(rendered):
+            body = item["text"]
             if len(body) < 500:
                 continue
             filename = f"{source_id.lower()}-{chunk_index:03d}.txt"
             path = corpus_dir / filename
-            path.write_text(body + "\n", encoding="utf-8", newline="\n")
+            path.write_text(body + "\\n", encoding="utf-8", newline="\\n")
             raw = path.read_bytes()
             docs.append({
                 "path": filename,
                 "source_id": source_id,
                 "sha256": hashlib.sha256(raw).hexdigest(),
                 "characters": len(body),
-                "conversations": min(
-                    chunk_conversations,
-                    max(0, len(conversations) - chunk_index * chunk_conversations),
-                ),
+                "conversations": item["conversations"],
             })
 
     if len(docs) < 3:
