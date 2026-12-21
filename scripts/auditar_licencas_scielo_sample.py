@@ -321,6 +321,8 @@ def audit_sample(
             try:
                 xml_text, api_url = fetch_articlemeta(doc_id, session=session)
                 fields = extract_xml_fields(xml_text)
+                entry["articlemeta_status"] = "resolved"
+                entry["articlemeta_url"] = api_url
                 page_fields, article_page_url = fetch_article_page_metadata(doc_id, session=session)
                 xml_license_result = classify_licenses(fields["license_urls"])
                 page_license_result = classify_licenses(page_fields["license_urls"])
@@ -380,8 +382,13 @@ def audit_sample(
                 else:
                     entry["record_status"] = "candidate_only_not_approved"
             except Exception as exc:
-                entry["metadata_crosscheck_error"] = str(exc)[:2000]
-                entry["record_status"] = "blocked_official_page_crosscheck_unresolved"
+                if entry["articlemeta_status"] == "resolved":
+                    entry["official_page_crosscheck_error"] = str(exc)[:2000]
+                    entry["article_page_status"] = "unresolved"
+                    entry["record_status"] = "blocked_official_page_crosscheck_unresolved"
+                else:
+                    entry["articlemeta_error"] = str(exc)[:2000]
+                    entry["record_status"] = "blocked_articlemeta_unresolved"
         records.append(entry)
         counts[entry["record_status"]] = counts.get(entry["record_status"], 0) + 1
         if index + 1 < len(rows) and api_delay_seconds > 0:
