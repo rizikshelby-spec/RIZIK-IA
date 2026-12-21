@@ -37,6 +37,20 @@ Dentro das 329 conversas de treino, a divisão interna do SFT produziu:
 
 O manifesto do treinamento registrou 141.237 tokens supervisionados nas respostas da BACH no split interno de treino. Esse volume é insuficiente para corrigir, sozinho, uma base linguística que ainda gera sequências desconexas. Não enfraquecer os filtros de segurança ou de idioma para aumentar contagens artificialmente.
 
+### Gutenberg PT-BR — quatro obras adicionais em quarentena
+
+A execução 50887846842 terminou com sucesso e criou o artefato `bach-gutenberg-ptbr-review-candidates`, ID 17476275142 (670.877 bytes; SHA-256 `c02dea199d4061c1bad5dd0660df6c70e143e73fbc22dc61e8f097c4b5d35f2e`). O lote contém quatro transcrições:
+- O Cortiço — Aluísio Azevedo, edição identificada como Brasil, 1897.
+- O Atheneu (chronica de saudades) — Raul Pompéia, edição identificada como Brasil, 1888.
+- A fallencia — Júlia Lopes de Almeida, edição identificada como Brasil, 1901.
+- Innocencia — Visconde de Taunay, edição identificada como Brasil, 1906; a página também identifica o ilustrador Alfredo Norfini.
+
+O relatório contém 1.616.679 caracteres limpos no total. Foram retirados 49 marcadores de ilustração (44 em O Atheneu, 5 em Innocencia). O Cortiço e A fallencia não tinham marcadores com os padrões de figura definidos. Os hashes SHA-256 do arquivo de origem e do texto limpo estão no manifesto.
+
+**Quarentena obrigatória:** os quatro manifestos permanecem com `training_permission=false`, `commercial_use_allowed=false`, `checkpoint_distribution_permission=false` e `legal_reviewed=false`. A estimativa de domínio público brasileiro é apenas triagem temporal pelo art. 41 da Lei 9.610/1998, usando os anos de falecimento publicados no catálogo do Gutenberg; não constitui parecer jurídico, aprovação de edição ou validação de material editorial/terceiros. Estimativas registradas: Aluísio Azevedo — 01/01/1984; Raul Pompéia — 01/01/1966; Júlia Lopes de Almeida — 01/01/2005; Visconde de Taunay — 01/01/1970. No caso de Innocencia, as imagens associadas ao ilustrador não foram incluídas e ainda devem ser conferidas na revisão visual do texto.
+
+A amostra continua necessitando revisão de epígrafes/citações de O Cortiço, OCR/transcrição, paratextos, legendas e procedência de edição. O artefato não altera o corpus ativo, tokenizer, checkpoint, SFT ou modelo publicado; `training_started=false`.
+
 ### Carolina PT-BR — primeira amostra em quarentena
 
 A execução 50886198269 importou a taxonomia `pub` do Carolina 2.0.1 (commit de origem resolvido `55e63a519393c70a48dcfa14a558499c6bb0583b`) para revisão humana, sem treinar.
