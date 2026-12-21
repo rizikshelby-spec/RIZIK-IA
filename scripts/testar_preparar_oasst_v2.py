@@ -25,10 +25,10 @@ def fixture_rows(count=60):
             "source_record_ids": [f"record-{index}-u", f"record-{index}-a"],
             "category": "programacao" if index % 2 == 0 else "matematica",
             "families": {
-                "origin": f"tree-{index}",
-                "authorship": f"tree-{index}",
-                "task": f"task-{index}",
-                "structure": f"path-{index}"
+                "origin": f"tree-{source_id}-{index // 3}",
+                "authorship": f"tree-{source_id}-{index // 3}",
+                "task": f"task-{source_id}-{index // 3}",
+                "structure": f"path-{source_id}-{index // 3}"
             }
         })
     return rows
@@ -93,6 +93,15 @@ class PrepareOASSTV2Tests(unittest.TestCase):
             )
             self.assertEqual(len(corpus_manifest["documents"]), report["pretraining_documents"])
             self.assertTrue(all(item["sha256"] for item in corpus_manifest["documents"]))
+            family_owners = {}
+            for doc_index, item in enumerate(corpus_manifest["documents"]):
+                for family_id in item["family_ids"]:
+                    self.assertNotIn(
+                        family_id,
+                        family_owners,
+                        "uma mesma árvore não pode aparecer em dois documentos de pré-treino",
+                    )
+                    family_owners[family_id] = doc_index
             self.assertEqual(
                 sum(item["conversations"] for item in corpus_manifest["documents"]),
                 len(sft_rows),
