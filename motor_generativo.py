@@ -427,9 +427,13 @@ def main():
     best=float("inf");out=Path(args.out_dir);out.mkdir(parents=True,exist_ok=True)
     patience=0;max_patience=8;min_delta=1e-4
     loss_curve=[]
+    train_bytes=max(1,len(train_text.encode("utf-8")))
+    validation_bytes=max(1,len(val_text.encode("utf-8")))
     baseline=evaluate_train_validation(
         model,train,val,args.context,device,max_batches=args.eval_batches
     )
+    baseline["train_bits_per_byte"]=baseline["train_loss"]*len(train)/train_bytes/math.log(2)
+    baseline["validation_bits_per_byte"]=baseline["validation_loss"]*len(val)/validation_bytes/math.log(2)
     loss_curve.append({"step":0,**baseline,"last_minibatch_loss":None})
     print(
         f"step=0 train_loss={baseline['train_loss']:.4f} "
@@ -448,6 +452,8 @@ def main():
             )
             train_loss=metrics["train_loss"]
             vl=metrics["validation_loss"]
+            metrics["train_bits_per_byte"]=train_loss*len(train)/train_bytes/math.log(2)
+            metrics["validation_bits_per_byte"]=vl*len(val)/validation_bytes/math.log(2)
             point={
                 "step":step,**metrics,
                 "last_minibatch_loss":float(loss.detach().item())
@@ -488,7 +494,7 @@ def main():
         args.batch,args.context
     )
     data_metrics.update(scale_gate)
-    meta={"architecture":"BACHGPT-byte-bpe-decoder-v2","tokenizer_type":"byte-bpe-v2","eos_token_id":tok.eos_token_id,"trained_from_scratch":True,"parameters":parameter_count,"documents":len(docs),"train_documents":len(train_docs),"validation_documents":len(val_docs),"test_documents":len(test_docs),"train_bytes":len(train_text.encode("utf-8")),"validation_bytes":len(val_text.encode("utf-8")),"test_bytes":len(test_text.encode("utf-8")),"vocab_size":tok.vocab_size,"context":args.context,"width":args.width,"layers":args.layers,"heads":args.heads,"best_validation_loss":best,"test_loss":test_loss,"device":device,"training_steps_requested":args.steps,"training_steps_completed":optimizer_steps,"evaluation_interval":args.eval_interval,"evaluation_batches_per_split":args.eval_batches,"loss_curve_file":"loss_curve.json","loss_curve_points":loss_curve,"train_loss_metric":"deterministic_fixed_window_mean_cross_entropy","validation_loss_metric":"deterministic_fixed_window_mean_cross_entropy",**data_metrics,"corpus_sha256":hashlib.sha256((train_text+"\n"+val_text+"\n"+test_text).encode()).hexdigest(),"split_assignment_method":"approved_source_manifest" if split_assignments is not None else "document_order_85_15_15","split_manifest_sha256":hashlib.sha256((data_root/"fontes.json").read_bytes()).hexdigest(),"train_document_paths":[path for path,_ in train_docs],"validation_document_paths":[path for path,_ in val_docs],"test_document_paths":[path for path,_ in test_docs]}
+    meta={"architecture":"BACHGPT-byte-bpe-decoder-v2","tokenizer_type":"byte-bpe-v2","eos_token_id":tok.eos_token_id,"trained_from_scratch":True,"parameters":parameter_count,"documents":len(docs),"train_documents":len(train_docs),"validation_documents":len(val_docs),"test_documents":len(test_docs),"train_bytes":len(train_text.encode("utf-8")),"validation_bytes":len(val_text.encode("utf-8")),"test_bytes":len(test_text.encode("utf-8")),"vocab_size":tok.vocab_size,"context":args.context,"width":args.width,"layers":args.layers,"heads":args.heads,"best_validation_loss":best,"test_loss":test_loss,"device":device,"training_steps_requested":args.steps,"training_steps_completed":optimizer_steps,"train_bits_per_byte":loss_curve[-1]["train_bits_per_byte"],"validation_bits_per_byte":loss_curve[-1]["validation_bits_per_byte"],"evaluation_interval":args.eval_interval,"evaluation_batches_per_split":args.eval_batches,"loss_curve_file":"loss_curve.json","loss_curve_points":loss_curve,"train_loss_metric":"deterministic_fixed_window_mean_cross_entropy","validation_loss_metric":"deterministic_fixed_window_mean_cross_entropy",**data_metrics,"corpus_sha256":hashlib.sha256((train_text+"\n"+val_text+"\n"+test_text).encode()).hexdigest(),"split_assignment_method":"approved_source_manifest" if split_assignments is not None else "document_order_85_15_15","split_manifest_sha256":hashlib.sha256((data_root/"fontes.json").read_bytes()).hexdigest(),"train_document_paths":[path for path,_ in train_docs],"validation_document_paths":[path for path,_ in val_docs],"test_document_paths":[path for path,_ in test_docs]}
     (out/"manifest.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps(meta,ensure_ascii=False,indent=2))
 if __name__=="__main__": main()
