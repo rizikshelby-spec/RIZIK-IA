@@ -1,1 +1,3 @@
 Autorizado neste fluxo: executar uma única vez o pré-treino BACHGPT com o lote Gutenberg aprovado, 3000 passos, contexto 220, vocabulário BPE 2048, largura 192, quatro camadas e seis cabeças. Gerar somente candidato experimental e benchmark; não publicar nem substituir o cérebro conversacional.
+
+Execução refeita após correção do import dos testes: usar unittest como módulo, com a raiz do repositório no caminho Python.
