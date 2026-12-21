@@ -89,3 +89,9 @@ O teste de regressão confirma a diferença esperada entre geração com e sem p
 ### Limite atual
 
 O motor e os fluxos de preparação estão mais consistentes, mas as correções de inferência não transformam os pesos atuais em um modelo conversacional. Os dois SFTs permanecem reprovados, published=false e approved=false; nenhum checkpoint foi alterado ou promovido. O próximo treinamento só pode ser considerado depois de aumentar o corpus autorizado, atingir o piso de escala, preservar holdouts e passar novamente nos testes conversacionais independentes.
+
+## Validação da expansão controlada
+
+A preparação agora aceita lotes variáveis, mantém o manifesto e o rights registry em correspondência exata, verifica holdouts e usa commit completo fixado no HARUNEXA. Novas obras de treino precisam ter registro individual aprovado; não há importação automática de candidatos em quarentena.
+
+A execução 50893380849 passou nos 25 passos do workflow de núcleo generativo após incluir os testes do auditor, penalidade de repetição, gate de escala e importador expansível. A validação geral 50893380986 também concluiu com sucesso. Nenhum treino foi iniciado por essas validações; nenhum checkpoint ou gate de publicação foi alterado.
