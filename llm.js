@@ -42,7 +42,7 @@ function request(kind,payload={}){
  const w=getWorker();if(!w)return null;
  const id=++sequence;
  return new Promise((resolve,reject)=>{
-  pending.set(id,{resolve,reject,onToken:payload.onToken,onMetrics:payload.onMetrics,experimental:payload.options?.experimental===true});
+  pending.set(id,{resolve,reject,onToken:payload.onToken,onMetrics:payload.onMetrics,experimental:payload.options?.experimental===true||payload.experimental===true});
   const options={...(payload.options||{})};delete options.onToken;delete options.onMetrics;delete options.signal;
   w.postMessage({id,kind,prompt:payload.prompt,options});
  });
@@ -61,7 +61,7 @@ async function generate(prompt,options={}){
  modelReady=true;if(options.experimental===true)modelMode="experimental-base";return result;
 }
 async function loadModel(options={}){
- const task=request("load",{options});
+ const task=request("load",{options,experimental:options.experimental===true});
  if(task)return task;
  const result=await BACHRuntime.load(options);
  modelReady=true;modelMode=options.experimental===true?"experimental-base":"approved-chat";
