@@ -89,6 +89,18 @@ class OfficialLegislationImporterTests(unittest.TestCase):
         self.assertGreater(stats["clean_characters"], 2_000)
         self.assertEqual(stats["clean_sha256"], __import__("hashlib").sha256(text.encode("utf-8")).hexdigest())
 
+    def test_extract_matches_headers_with_punctuation_on_a_separate_token(self):
+        marker = "Lei nº 9.784, de 29 de janeiro de 1999"
+        html = sample_html(marker).decode("utf-8").replace(
+            "Lei nº 9.784, de 29 de janeiro de 1999",
+            "LEI Nº 9.784 , DE 29 DE JANEIRO DE 1999",
+        )
+        act = {"id":"act-lei-9784","start_marker":marker,"act_type":"lei"}
+        text, stats = extract_official_act(html, act)
+        self.assertIn("LEI Nº 9.784", text)
+        self.assertIn("Art. 1º", text)
+        self.assertGreater(stats["clean_characters"], 2000)
+
     def test_extract_rejects_wrong_or_missing_header(self):
         act = {"id": "act-test", "start_marker": "Lei nº 100, de 2001", "act_type": "lei"}
         with self.assertRaisesRegex(ValueError, "cabeçalho oficial"):
