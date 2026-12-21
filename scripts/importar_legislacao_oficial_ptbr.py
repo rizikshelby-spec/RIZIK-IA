@@ -38,7 +38,7 @@ class LegislativeHTMLParser(HTMLParser):
         "p", "div", "br", "li", "ul", "ol", "table", "tr", "td", "th",
         "h1", "h2", "h3", "h4", "h5", "h6", "section", "article",
     }
-    SKIP_TAGS = {"script", "style", "noscript", "svg", "form", "select", "button", "nav", "header", "footer"}
+    SKIP_TAGS = {"script", "style", "noscript", "svg", "form", "select", "button", "nav", "header", "footer", "del", "s", "strike"}
     SKIP_CLASS_TERMS = ("menu", "navbar", "navigation", "navegacao", "sidebar", "rodape", "footer")
 
     def __init__(self):
