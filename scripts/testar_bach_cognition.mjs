@@ -476,6 +476,7 @@ await BACHCognition.loadExperimentalBaseModel(secondExperimentalLLM,{});
 assert.equal(secondInstanceLoads,1,"a mesma instância deve reutilizar o próprio carregamento");
 const experimentalReply=await BACHCognition.respond("Explique o que é um computador.",{
  llm:experimentalLLM,
+ allowExperimentalGeneration:true,
  requireKnowledgeIndex:false,
  maxNewTokens:24
 });
