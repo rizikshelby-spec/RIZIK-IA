@@ -23,9 +23,17 @@ async function getOrt() {
   }).catch(error=>{ortPromise=null;throw error;});
   return ortPromise;
 }
+export function resolveBaseUrl(value,root) {
+  return new URL(value || "./artifacts/bach-core/",root);
+}
 function baseUrl(value) {
-  const root=typeof document!=="undefined"?document.baseURI:self.location.href;
-  return new URL(value || "./artifacts/bach-core/", root);
+  // Em um Web Worker, self.location.href aponta para bach_worker.js (não para a página).
+  // Resolver "./artifacts/..." diretamente contra esse arquivo gera /bach_worker.js/artifacts/.
+  // Usa sempre o diretório do worker, preservando subpastas do GitHub Pages.
+  const root=typeof document!=="undefined"
+    ? document.baseURI
+    : new URL("./",self.location.href).href;
+  return resolveBaseUrl(value,root);
 }
 async function loadManifest(base) {
   const url=new URL("manifest.json",base).href;
