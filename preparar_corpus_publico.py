@@ -21,7 +21,7 @@ SOURCES = [
     },
     {
         "id": "PG-55682", "title": "Quincas Borba", "author": "Machado de Assis",
-        "author_death_year": 1908, "original_publication": None,
+        "author_death_year": 1908, "original_publication": 1891,
         "subject": "literatura brasileira e crítica social",
         "ebook_id": 55682, "path": "quincas-borba.txt",
     },
@@ -51,7 +51,7 @@ SOURCES = [
     },
     {
         "id": "PG-27715", "title": "Eucalyptos e Acacias: Vinte annos de experiencias",
-        "author": "Jaime de Magalhães Lima", "author_death_year": 1936,
+        "author": "Jaime de Magalhães Lima", "author_death_year": 1936, "original_publication": 1920,
         "subject": "agricultura, silvicultura e botânica",
         "ebook_id": 27715, "path": "eucalyptos-e-acacias.txt",
     },
@@ -87,7 +87,7 @@ SOURCES = [
     },
     {
         "id": "PG-67535", "title": "Triste Fim de Policarpo Quaresma", "author": "Lima Barreto",
-        "author_death_year": 1922, "original_publication": 1915,
+        "author_death_year": 1922, "original_publication": 1911,
         "ebook_id": 67535, "path": "triste-fim-policarpo-quaresma.txt",
         "subject": "literatura brasileira, história e crítica social",
     },
@@ -137,6 +137,24 @@ BIBLIOGRAPHIC_EVIDENCE = {
     "PG-69239": {"urls": ["https://www.gutenberg.org/ebooks/69239"], "status": "preliminary_verified", "note": "Metadados indicam publicação original brasileira em 1917."},
 }
 
+SOURCE_EDITION_YEARS = {
+    "PG-55752": 1899,  # cataloged first edition; title-page block in archived text has no year
+    "PG-55682": 1891,  # printed on exact title page in archived text
+    "PG-69187": 1897,  # PG catalog source-edition metadata; archived text says fourth edition
+    "PG-67740": 1890,  # printed on exact Lisbon title page
+    "PG-28055": 1878,  # printed on exact title page
+    "PG-31190": 1787,  # title-page / catalog evidence
+    "PG-27715": 1920,  # printed on exact Porto title page
+    "PG-44540": 1894,  # printed on exact title page; first serial appearance was 1856
+    "PG-29040": 1893,  # printed on exact title page; posthumous publication
+    "PG-67724": 1883,  # printed on exact title page; fifth edition
+    "PG-38496": 1911,  # printed on exact title page
+    "PG-24401": 1846,  # printed on exact title page
+    "PG-67535": 1915,  # printed on exact title page; serial appearance began in 1911
+    "PG-69229": 1901,  # printed on exact title page; explicitly second edition
+    "PG-69239": 1917,  # printed on exact title page
+}
+
 def download_text(source: dict) -> tuple[str, str]:
     ebook_id = source["ebook_id"]
     url = f"{GUTENBERG_MIRROR}/cache/epub/{ebook_id}/pg{ebook_id}.txt"
@@ -181,6 +199,7 @@ def main():
             "bibliographic_note": BIBLIOGRAPHIC_EVIDENCE.get(item["id"], {}).get("note", ""),
             "subject": item.get("subject", "literatura"),
             "original_publication": item.get("original_publication"),
+            "source_edition_year": SOURCE_EDITION_YEARS.get(item["id"]),
             "url": url,
             "license": "Public-Domain-Candidate",
             "access_date": date.today().isoformat(),
