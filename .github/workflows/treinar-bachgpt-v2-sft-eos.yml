@@ -20,6 +20,9 @@ on:
         required: true
         default: "50837345500"
         type: string
+  push:
+    paths:
+      - "scripts/trigger-sft-eos-experiment.txt"
 
 permissions:
   actions: read
@@ -31,7 +34,7 @@ concurrency:
 
 jobs:
   sft-eos-experiment:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') || github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -58,7 +61,7 @@ jobs:
         with:
           name: bachgpt-v2-gutenberg-base-candidate
           repository: ${{ github.repository }}
-          run-id: ${{ inputs.base_run_id || github.event.workflow_run.id }}
+          run-id: ${{ inputs.base_run_id || github.event.workflow_run.id || '50875349309' }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: artifacts/v2-preserved
 
@@ -260,6 +263,44 @@ jobs:
           (root/"bachgpt-v2-eos-matched-comparison.json").write_text(payload,encoding="utf-8")
           print(payload)
           PY
+
+      - name: Gerar aviso OASST e obter texto oficial da licença Apache 2.0
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          manifest=json.loads(Path("corpus_conversas/candidatos/openassistant_ptbr/fontes.json").read_text(encoding="utf-8"))
+          sources=manifest.get("sources",[])
+          if len(sources)<2:
+              raise SystemExit("Manifesto OASST incompleto: esperadas as fontes OASST1 e OASST2.")
+          lines=[
+              "BACHGPT v2 — avisos de atribuição do corpus conversacional",
+              "",
+              "Este candidato foi treinado com dados derivados dos conjuntos OpenAssistant OASST1 e OASST2.",
+              "Os conjuntos identificados abaixo são licenciados sob Apache License, Version 2.0.",
+              "As revisões e hashes exatos utilizados constam no manifesto de proveniência.",
+              ""
+          ]
+          for source in sources:
+              if source.get("license")!="Apache-2.0" or source.get("training_permission") is not True:
+                  raise SystemExit(f"Fonte sem licença/permissão válida: {source.get('id')}")
+              review=source.get("license_review") or {}
+              lines.extend([
+                  f"- {source.get('title','OpenAssistant dataset')}",
+                  f"  Contributors: {source.get('author','OpenAssistant contributors')}",
+                  f"  Dataset: {source.get('url','')}",
+                  f"  Revision: {source.get('dataset_revision','')}",
+                  f"  License: Apache-2.0 ({source.get('license_url','')})",
+                  f"  Source file SHA-256: {source.get('dataset_file_sha256','')}",
+                  f"  Attribution required: {str(review.get('attribution_required',True)).lower()}",
+                  ""
+              ])
+          Path("artifacts/oasst-v2-training/NOTICE.txt").write_text("\\n".join(lines)+"\\n",encoding="utf-8")
+          PY
+          curl --fail --location --silent --show-error https://www.apache.org/licenses/LICENSE-2.0.txt -o artifacts/oasst-v2-training/LICENSE-APACHE-2.0.txt
+          test -s artifacts/oasst-v2-training/NOTICE.txt
+          test -s artifacts/oasst-v2-training/LICENSE-APACHE-2.0.txt
 
       - name: Preservar os dois candidatos sem ativar nenhum
         run: |
