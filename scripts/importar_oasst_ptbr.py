@@ -723,9 +723,9 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
         for row in all_conversations:
             handle.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
 
-    with preference_path.open("w", encoding="utf-8", newline="\\n") as handle:
+    with preference_path.open("w", encoding="utf-8", newline="\n") as handle:
         for pair in all_preference_pairs:
-            handle.write(json.dumps(pair, ensure_ascii=False, sort_keys=True) + "\\n")
+            handle.write(json.dumps(pair, ensure_ascii=False, sort_keys=True) + "\n")
 
     manifest = make_source_manifest()
     manifest_path.write_text(
