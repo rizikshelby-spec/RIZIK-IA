@@ -223,6 +223,64 @@ def fetch_articlemeta(doc_id: str, session=None, timeout: int = 8) -> tuple[str,
     raise RuntimeError("articlemeta_unresolved:" + " | ".join(errors[-4:]))
 
 
+class _SciELOPageParser(HTMLParser):
+    """Collect only canonical DOI metadata and Creative Commons license hrefs."""
+    def __init__(self):
+        super().__init__()
+        self.dois: list[str] = []
+        self.license_urls: list[str] = []
+
+    def handle_starttag(self, tag, attrs):
+        values = {str(key).casefold(): str(value or "").strip() for key, value in attrs if key}
+        if tag.casefold() == "meta":
+            name = (values.get("name") or values.get("property") or "").casefold()
+            content = values.get("content", "")
+            if name in {"citation_doi", "dc.identifier", "dc.identifier.doi"} and content:
+                if content.casefold().startswith("10."):
+                    self.dois.append(content)
+        href = values.get("href", "")
+        if href:
+            if "creativecommons.org/licenses/" in href.casefold() or "creativecommons.org/publicdomain/zero/" in href.casefold():
+                self.license_urls.append(href)
+
+
+def extract_page_fields(html_text: str, doc_id: str) -> dict[str, Any]:
+    """Extract page-level license and DOI from the official SciELO article landing page."""
+    parser = _SciELOPageParser()
+    parser.feed(html_text)
+    # The standard SciELO DOI convention is not trusted by itself: accept it
+    # only when that exact DOI appears in the article page's own HTML.
+    candidate = f"10.1590/{doc_id}"
+    if candidate.casefold() in html_text.casefold():
+        parser.dois.append(candidate)
+    return {
+        "dois": list(dict.fromkeys(parser.dois)),
+        "license_urls": list(dict.fromkeys(parser.license_urls)),
+    }
+
+
+def fetch_article_page_metadata(doc_id: str, session=None, timeout: int = 10) -> tuple[dict[str, Any], str]:
+    """Cross-check ArticleMeta against the official SciELO article landing page."""
+    if session is None:
+        import requests
+        session = requests.Session()
+    response = session.get(
+        "https://www.scielo.br/scielo.php",
+        params={"script": "sci_arttext", "pid": doc_id, "lng": "en"},
+        timeout=timeout,
+        headers={"User-Agent": "BACH-SciELO-License-Audit/1.0 (metadata-only; contact: project-owner)"},
+    )
+    if response.status_code != 200:
+        raise RuntimeError(f"scielo_article_page_http_{response.status_code}")
+    hostname = (urlparse(response.url).hostname or "").casefold()
+    if not (hostname == "scielo.br" or hostname.endswith(".scielo.br")):
+        raise RuntimeError("scielo_article_page_redirected_outside_official_domain")
+    fields = extract_page_fields(response.text, doc_id)
+    if not fields["license_urls"]:
+        raise RuntimeError("scielo_article_page_license_missing")
+    return fields, response.url
+
+
 def audit_sample(
     rows: list[dict[str, Any]],
     *,
@@ -230,6 +288,10 @@ def audit_sample(
     api_delay_seconds: float = 0.4,
     session=None,
 ) -> dict[str, Any]:
+    if session is None:
+        import requests
+        session = requests.Session()
+
     records = []
     counts: dict[str, int] = {}
     for index, row in enumerate(rows):
@@ -258,30 +320,67 @@ def audit_sample(
             try:
                 xml_text, api_url = fetch_articlemeta(doc_id, session=session)
                 fields = extract_xml_fields(xml_text)
-                license_result = classify_licenses(fields["license_urls"])
+                page_fields, article_page_url = fetch_article_page_metadata(doc_id, session=session)
+                xml_license_result = classify_licenses(fields["license_urls"])
+                page_license_result = classify_licenses(page_fields["license_urls"])
+
+                xml_license_keys = sorted(
+                    (item["family"], item["version"], item["compatible"])
+                    for item in xml_license_result["licenses"]
+                )
+                page_license_keys = sorted(
+                    (item["family"], item["version"], item["compatible"])
+                    for item in page_license_result["licenses"]
+                )
+                license_agreement = bool(xml_license_keys) and xml_license_keys == page_license_keys
+                license_result = page_license_result
+
+                page_dois = page_fields["dois"]
+                article_dois = fields["dois"]
+                doi_agreement = (
+                    not article_dois
+                    or not page_dois
+                    or bool({doi.casefold() for doi in article_dois} & {doi.casefold() for doi in page_dois})
+                )
+                verified_dois = list(dict.fromkeys(article_dois + page_dois))
+
                 entry.update({
                     "articlemeta_status": "resolved",
                     "articlemeta_url": api_url,
-                    "doi": fields["dois"],
+                    "article_page_status": "resolved",
+                    "article_page_url": article_page_url,
+                    "article_page_doi": page_dois,
+                    "article_page_license_urls": page_fields["license_urls"],
+                    "articlemeta_doi": article_dois,
+                    "articlemeta_license_urls": fields["license_urls"],
+                    "doi": verified_dois,
+                    "doi_source_agreement": doi_agreement,
+                    "license_source_agreement": license_agreement,
                     "titles": fields["titles"],
                     "authors": fields["authors"],
                     "journals": fields["journals"],
                     "years": fields["years"],
-                    "license_urls": fields["license_urls"],
+                    "license_urls": page_fields["license_urls"],
                     "license_status": license_result["status"],
                     "parsed_licenses": license_result["licenses"],
                 })
-                if license_result["status"] != "candidate_license_compatible_pending_human_review":
+                if not license_agreement:
+                    entry["record_status"] = "blocked_license_source_disagreement"
+                elif not doi_agreement:
+                    entry["record_status"] = "blocked_doi_source_disagreement"
+                elif license_result["status"] != "candidate_license_compatible_pending_human_review":
                     entry["record_status"] = license_result["status"]
-                elif not fields["dois"]:
+                elif not verified_dois:
                     entry["record_status"] = "blocked_article_doi_missing"
                 elif entry["possible_pii_flags"]:
                     entry["record_status"] = "blocked_possible_pii_review"
+                elif str(row.get("doctype", "")).casefold() in {"case-report", "clinical-trial", "clinical-case"}:
+                    entry["record_status"] = "blocked_sensitive_doctype_review"
                 else:
                     entry["record_status"] = "candidate_only_not_approved"
             except Exception as exc:
-                entry["articlemeta_error"] = str(exc)[:2000]
-                entry["record_status"] = "blocked_articlemeta_unresolved"
+                entry["metadata_crosscheck_error"] = str(exc)[:2000]
+                entry["record_status"] = "blocked_official_page_crosscheck_unresolved"
         records.append(entry)
         counts[entry["record_status"]] = counts.get(entry["record_status"], 0) + 1
         if index + 1 < len(rows) and api_delay_seconds > 0:
@@ -292,8 +391,10 @@ def audit_sample(
         "status": "sample_audit_completed_pending_human_review",
         "dataset_id": DATASET_ID,
         "dataset_revision": revision,
-        "upstream_api": "SciELO ArticleMeta API",
+        "upstream_api": "SciELO ArticleMeta API + official SciELO article landing page",
         "collection": "scl",
+        "license_crosscheck_required": True,
+        "doi_crosscheck_required": True,
         "sampled_records": len(records),
         "counts_by_status": counts,
         "training_permission": False,
