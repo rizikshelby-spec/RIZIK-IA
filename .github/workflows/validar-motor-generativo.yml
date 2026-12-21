@@ -30,6 +30,8 @@ on:
       - "memoria_contextual.js"
       - "scripts/testar_memoria_contextual.mjs"
       - "scripts/testar_bach_cognition.mjs"
+      - "scripts/auditar_sft_bach.py"
+      - "scripts/testar_auditar_sft_bach.py"
       - "scripts/testar_indice_rag.py"
       - "scripts/testar_organizar_corpus.py"
       - "auditar_corpus.py"
@@ -154,6 +156,10 @@ jobs:
         run: |
           python -m py_compile avaliar_bach.py scripts/testar_benchmark_bach.py
           python -m unittest scripts.testar_benchmark_bach -v
+      - name: Testar auditoria de volume, diversidade e máscara SFT
+        run: |
+          python -m py_compile scripts/auditar_sft_bach.py scripts/testar_auditar_sft_bach.py
+          python -m unittest scripts.testar_auditar_sft_bach -v
       - name: Testar treinamento conversacional supervisionado
         run: python -m unittest scripts.testar_treino_conversas -v
       - name: Testar métricas independentes de áudio e visão
