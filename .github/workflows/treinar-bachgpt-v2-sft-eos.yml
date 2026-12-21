@@ -110,6 +110,12 @@ jobs:
           assert report["external_validation_holdout"]>=25
           assert report["external_test_holdout"]>=25
           assert len(report["categories_train"])>=5
+          base_manifest=json.loads(Path("artifacts/v2-preserved/bach-core/fontes.json").read_text(encoding="utf-8"))
+          oasst_manifest=json.loads(Path("corpus_conversas/candidatos/openassistant_ptbr/fontes.json").read_text(encoding="utf-8"))
+          base_sources={item["id"] for item in base_manifest["sources"]}
+          sft_sources={item["id"] for item in oasst_manifest["sources"]}
+          assert base_sources and sft_sources and base_sources.isdisjoint(sft_sources)
+          print("Fontes do pré-treino e do SFT são disjuntas:",sorted(base_sources),sorted(sft_sources))
           print(json.dumps({
               "input_conversations":report["input_conversations"],
               "train":report["pretrain_and_sft_train_partition"],
