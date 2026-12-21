@@ -92,5 +92,38 @@
     "training_permission": false,
     "commercial_use_allowed": false
   },
-  "note": "Esta declaração registra somente a revisão de conteúdo informada pelo usuário. Não afirma aprovação jurídica, não substitui evidências de licença/domínio público, nem autoriza treinamento."
+  "note": "Esta declaração registra somente a revisão de conteúdo informada pelo usuário. Não afirma aprovação jurídica, não substitui evidências de licença/domínio público, nem autoriza treinamento.",
+  "interview_declaration": {
+    "recorded_at": "2026-12-21",
+    "status": "user_attestation_recorded_pending_independent_evidence",
+    "scope_declared_by_user": [
+      "15 obras do Project Gutenberg já listadas no inventário",
+      "OASST1 e OASST2",
+      "outros corpora do HARUNEXA; inventário detalhado não foi identificado nesta entrevista"
+    ],
+    "answers": {
+      "reviewed_all_materials_in_scope": true,
+      "personally_reviewed_rights_and_licenses_for_all": true,
+      "checked_personal_data_privacy_and_third_party_materials_for_all": true,
+      "confirmed_commercial_use_for_all": true,
+      "confirmed_ai_training_permission_for_all": true,
+      "has_separate_links_or_documents_as_evidence": false,
+      "reviewed_each_work_edition_and_translation_individually_where_applicable": true,
+      "review_participants": "user_and_other_people",
+      "some_other_people_reviewed_independently": true,
+      "can_identify_other_reviewers_or_map_their_reviews": false,
+      "approximate_review_date": "more_than_one_month_ago; exact date unknown",
+      "corpus_changed_after_review": false,
+      "user_checked_current_files_match_reviewed_files": true,
+      "contemporaneous_review_notes_exist": false,
+      "user_authorized_recording_this_attestation_in_repository": true
+    },
+    "limitations": [
+      "Esta seção registra declarações do usuário, não comprovação independente das licenças ou permissões.",
+      "Não foram fornecidos links, documentos, registros contemporâneos, nomes dos revisores ou mapeamento das revisões independentes.",
+      "Não atribuir revisões a pessoas não identificadas nem inventar datas, referências ou evidências.",
+      "Não alterar os campos de aprovação jurídica, autorização de treinamento ou uso comercial verificados sem evidência documental por fonte."
+    ],
+    "gate_effect": "No approval granted. Keep affected sources blocked/quarantined until the required item-level evidence and independent reviews are supplied and validated."
+  }
 }
