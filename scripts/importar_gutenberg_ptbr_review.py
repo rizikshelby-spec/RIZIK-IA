@@ -193,6 +193,7 @@ BOOKS = (
     },
     {
         "ebook_id": "67724",
+        "family": "work:gutenberg-67724-67725",
         "title": "O Guarany: romance brazileiro, volume 1 de 2",
         "author": "José Martiniano de Alencar",
         "author_death_year": 1877,
@@ -208,6 +209,7 @@ BOOKS = (
     },
     {
         "ebook_id": "67725",
+        "family": "work:gutenberg-67724-67725",
         "title": "O Guarany: romance brazileiro, volume 2 de 2",
         "author": "José Martiniano de Alencar",
         "author_death_year": 1877,
@@ -417,7 +419,7 @@ def import_candidates(output_dir: Path) -> dict:
             "sha256": stats["clean_sha256"],
             "characters": stats["clean_characters"],
             "split": "unassigned_quarantine",
-            "family": f"work:{book['ebook_id']}",
+            "family": book.get("family", f"work:{book['ebook_id']}"),
         })
         rows.append({
             "ebook_id": book["ebook_id"],
