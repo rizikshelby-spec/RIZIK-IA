@@ -1,0 +1,11 @@
+BATCH: Carolina PT-BR Wiki metadata-only license triage.
+Purpose: inspect a small first-shard sample of document-level source licenses.
+Taxonomy: wik.
+Maximum accepted candidates: 100.
+Maximum shards: 1.
+Public artifact: manifest/report/IDs/hashes only; no raw text or excerpts.
+Training permission: false.
+Commercial use: false.
+Legal review: false.
+ShareAlike review: false.
+Do not include CC BY-SA documents in active corpus until obligations and model-distribution implications are separately reviewed. Do not start pretraining or SFT.
