@@ -165,10 +165,12 @@ def evaluate_candidates(
         if expected_parameter_suffix.isdigit() and int(expected_parameter_suffix) != int(parameters):
             raise ValueError(f"{folder.name}: nome do candidato não confere com o número de parâmetros.")
 
+        train_loss = evaluate_model(model, train, config["context"], device, max_batches=64)
         validation_loss = evaluate_model(
             model, validation, config["context"], device, max_batches=64
         )
         test_loss = evaluate_model(model, test, config["context"], device, max_batches=64)
+        train_bpb = train_loss * len(train) / train_bytes / math.log(2)
         validation_bpb = validation_loss * len(validation) / validation_bytes / math.log(2)
         test_bpb = test_loss * len(test) / test_bytes / math.log(2)
         samples = continuation_samples(
@@ -197,8 +199,12 @@ def evaluate_candidates(
             },
             "checkpoint_sha256": checkpoint_hash,
             "tokenizer_sha256": tokenizer_hash,
+            "train_tokens": int(len(train)),
+            "train_tokens_per_parameter": float(len(train) / parameters),
+            "train_loss": float(train_loss),
             "validation_loss": float(validation_loss),
             "test_loss": float(test_loss),
+            "train_bits_per_byte": float(train_bpb),
             "validation_bits_per_byte": float(validation_bpb),
             "test_bits_per_byte": float(test_bpb),
             "continuation_samples": samples,
