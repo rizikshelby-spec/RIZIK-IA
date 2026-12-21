@@ -1,0 +1,229 @@
+name: Ativar BACHGPT v2 como núcleo experimental
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/ativar-bachgpt-v2-experimental.yml"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: write
+  pages: write
+
+concurrency:
+  group: ativar-bachgpt-v2-experimental
+  cancel-in-progress: false
+
+jobs:
+  ativar-base:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Confirmar artefato original do treinamento
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17445900135" > /tmp/artifact.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          item=json.loads(Path("/tmp/artifact.json").read_text(encoding="utf-8"))
+          assert item["id"]==17445900135, "ID do artefato divergente"
+          assert item["name"]=="bachgpt-v2-oasst-candidate", "Nome do artefato divergente"
+          assert item["expired"] is False, "Artefato expirado"
+          assert item["digest"]=="sha256:7838ac9b4f3627884c9f712a9508228297f13f68f3dbc974dd4b4f711f9f606e", "Digest do artefato divergente"
+          print("Artefato original do treinamento identificado e íntegro no registro do GitHub.")
+          PY
+
+      - name: Baixar candidato v2 preservado pelo treinamento
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh run download 50815117936 --repo "$GITHUB_REPOSITORY" --name bachgpt-v2-oasst-candidate --dir candidate
+          test -s candidate/bach-core/bach_core.onnx
+          test -s candidate/bach-core/tokenizer.json
+          test -s candidate/bach-core/manifest.json
+          test -s candidate/oasst-v2-training/preparacao.json
+          test -s candidate/bach-chat/NOTICE.txt
+          test -s candidate/bach-chat/LICENSE-APACHE-2.0.txt
+
+      - name: Validar hashes, arquitetura, EOS e separação do corpus
+        run: |
+          python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          root=Path("candidate/bach-core")
+          manifest=json.loads((root/"manifest.json").read_text(encoding="utf-8"))
+          tokenizer=json.loads((root/"tokenizer.json").read_text(encoding="utf-8"))
+          preparation=json.loads(Path("candidate/oasst-v2-training/preparacao.json").read_text(encoding="utf-8"))
+          chat=json.loads(Path("candidate/bach-chat/manifest.json").read_text(encoding="utf-8"))
+          onnx_hash=hashlib.sha256((root/"bach_core.onnx").read_bytes()).hexdigest()
+          assert manifest["architecture"]=="BACHGPT-byte-bpe-decoder-v2"
+          assert manifest["tokenizer_type"]=="byte-bpe-v2"
+          assert manifest["trained_from_scratch"] is True
+          assert manifest["runtime_format"]=="onnx-kv-cache-v1"
+          assert manifest["export_verified"] is True
+          assert manifest["export_verification"]["status"]=="passed"
+          assert manifest["export_verification"]["method"]=="onnxruntime-vs-pytorch"
+          assert manifest["onnx_sha256"]==onnx_hash
+          assert manifest["parameters"]==2215296
+          assert manifest["vocab_size"]==2048 and manifest["context"]==220
+          assert manifest["kv_cache"] is True
+          assert (manifest["kv_cache_layers"],manifest["kv_cache_heads"],manifest["kv_cache_head_dim"])==(4,6,32)
+          assert manifest["eos_token_id"]==2047
+          assert tokenizer["type"]=="byte-bpe-v2"
+          assert tokenizer["vocab_size"]==2048 and tokenizer["eos_token_id"]==2047
+          assert len(tokenizer["tokens"])==2047 and len(tokenizer["merges"])==1791
+          assert preparation["status"]=="prepared_and_validated"
+          assert preparation["no_external_holdout_in_training"] is True
+          assert preparation["pretrain_and_sft_train_partition"]==624
+          assert preparation["external_validation_holdout"]==73
+          assert preparation["external_test_holdout"]==83
+          assert preparation["sft_corpus_validation"]["sources"]==2
+          assert chat["architecture"]=="BACHGPT-byte-bpe-chat-v2"
+          assert chat["quality_gate"]["passed"] is False
+          print(json.dumps({
+            "architecture":manifest["architecture"],
+            "tokenizer":manifest["tokenizer_type"],
+            "parameters":manifest["parameters"],
+            "context":manifest["context"],
+            "eos_token_id":manifest["eos_token_id"],
+            "onnx_sha256":onnx_hash,
+            "chat_quality_gate_passed":chat["quality_gate"]["passed"],
+            "chat_published":False
+          },ensure_ascii=False,indent=2))
+          PY
+
+      - name: Preservar o núcleo v1 em quarentena e preparar o v2
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/bach-core-v1-quarantined
+          for file in bach_core.onnx tokenizer.json manifest.json provenance-review.json experimental-status.json; do
+            if [ -f "artifacts/bach-core/$file" ] && [ ! -f "artifacts/bach-core-v1-quarantined/$file" ]; then
+              cp "artifacts/bach-core/$file" "artifacts/bach-core-v1-quarantined/$file"
+            fi
+          done
+          if [ -f artifacts/bach-core-v1-quarantined/experimental-status.json ]; then
+            python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path("artifacts/bach-core-v1-quarantined/experimental-status.json")
+          d=json.loads(p.read_text(encoding="utf-8"))
+          d["enabled"]=False
+          d["mode"]="quarantined-historical"
+          d["production_approved"]=False
+          d["public_chat_model_published"]=False
+          d["reason"]="Checkpoint v1 preservado para auditoria; origem histórica em quarentena e substituído pelo núcleo experimental v2."
+          p.write_text(json.dumps(d,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+          PY
+          fi
+          cp candidate/bach-core/bach_core.onnx artifacts/bach-core/bach_core.onnx
+          cp candidate/bach-core/tokenizer.json artifacts/bach-core/tokenizer.json
+          cp candidate/bach-core/manifest.json artifacts/bach-core/manifest.json
+          cp candidate/bach-chat/NOTICE.txt artifacts/bach-core/NOTICE.txt
+          cp candidate/bach-chat/LICENSE-APACHE-2.0.txt artifacts/bach-core/LICENSE-APACHE-2.0.txt
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          m=json.loads(Path("artifacts/bach-core/manifest.json").read_text(encoding="utf-8"))
+          status={
+            "schema_version":1,
+            "enabled":True,
+            "mode":"pretrained-base-experimental",
+            "model_base_url":"./artifacts/bach-core/",
+            "model_architecture":m["architecture"],
+            "tokenizer_type":m["tokenizer_type"],
+            "runtime_format":m["runtime_format"],
+            "model_parameters":m["parameters"],
+            "vocab_size":m["vocab_size"],
+            "context":m["context"],
+            "eos_token_id":m["eos_token_id"],
+            "onnx_sha256":m["onnx_sha256"],
+            "training_run_id":50815117936,
+            "training_run_url":"https://github.com/rizikshelby-spec/RIZIK-IA/actions/runs/50815117936",
+            "source_artifact_id":17445900135,
+            "source_artifact_sha256":"sha256:7838ac9b4f3627884c9f712a9508228297f13f68f3dbc974dd4b4f711f9f606e",
+            "owner_authorization_pr":109,
+            "onnx_export_verified":True,
+            "export_verification":"onnxruntime-vs-pytorch",
+            "conversational_sft":False,
+            "chat_quality_gate":"not_passed_candidate_preserved_separately",
+            "owner_requested_experimental_inference":True,
+            "production_approved":False,
+            "public_chat_model_published":False,
+            "notice":"Núcleo base BPE v2 ativado somente em modo experimental. O SFT conversacional v2 permanece não publicado porque o benchmark e o gate EOS/qualidade falharam. Respostas do modelo-base podem ser incoerentes."
+          }
+          Path("artifacts/bach-core/experimental-status.json").write_text(json.dumps(status,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+          prep=json.loads(Path("candidate/oasst-v2-training/preparacao.json").read_text(encoding="utf-8"))
+          notice=Path("artifacts/bach-core/NOTICE.txt").read_text(encoding="utf-8")
+          provenance={
+            "schema_version":1,
+            "artifact":"artifacts/bach-core",
+            "status":"owner_authorized_experimental_base_only",
+            "training_run_id":50815117936,
+            "training_run_url":"https://github.com/rizikshelby-spec/RIZIK-IA/actions/runs/50815117936",
+            "source_artifact_id":17445900135,
+            "source_artifact_sha256":"sha256:7838ac9b4f3627884c9f712a9508228297f13f68f3dbc974dd4b4f711f9f606e",
+            "owner_authorization_pr":109,
+            "source_manifest_sha256":prep["source_manifest_sha256"],
+            "sources":[
+              {"dataset":"OpenAssistant/oasst1","revision":"fdf72ae0827c1cda404aff25b6603abec9e3399b","license":"Apache-2.0","training_permission":True},
+              {"dataset":"OpenAssistant/oasst2","revision":"2816f8648c217d06f500f6033da32a8d643433c8","license":"Apache-2.0","training_permission":True}
+            ],
+            "data_partition":{
+              "input_conversations":prep["input_conversations"],
+              "training_partition":prep["pretrain_and_sft_train_partition"],
+              "external_validation_holdout":prep["external_validation_holdout"],
+              "external_test_holdout":prep["external_test_holdout"],
+              "no_external_holdout_in_training":prep["no_external_holdout_in_training"],
+              "pretraining_documents":prep["pretraining_documents"],
+              "categories_train":prep["categories_train"]
+            },
+            "model":{
+              "architecture":m["architecture"],
+              "tokenizer_type":m["tokenizer_type"],
+              "parameters":m["parameters"],
+              "vocab_size":m["vocab_size"],
+              "context":m["context"],
+              "eos_token_id":m["eos_token_id"],
+              "best_validation_loss":m["best_validation_loss"],
+              "test_loss":m["test_loss"],
+              "onnx_sha256":m["onnx_sha256"]
+            },
+            "license_notice_sha256":__import__("hashlib").sha256(notice.encode("utf-8")).hexdigest(),
+            "publication_approved":False,
+            "conversational_sft_approved":False,
+            "reuse_policy":"Somente inferência experimental do checkpoint-base. Não promover o SFT conversacional nem declarar qualidade de produção sem novo gate e avaliação independente."
+          }
+          Path("artifacts/bach-core/provenance-review.json").write_text(json.dumps(provenance,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+          PY
+
+      - name: Registrar somente os artefatos base e preservar o chat não aprovado
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add artifacts/bach-core artifacts/bach-core-v1-quarantined
+          if git diff --cached --quiet; then
+            echo "O núcleo experimental v2 já está sincronizado."
+          else
+            git commit -m "Ativar BACHGPT v2 base em modo experimental"
+            git push origin HEAD:main
+          fi
+          test "$(python -c 'import json;print(json.load(open("artifacts/bach-chat/status.json"))["published"])')" = "False"
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds" > /tmp/pages-build.json
+          echo "Build do GitHub Pages solicitado."
+          gh workflow run testar-site-bach.yml --ref main
+          echo "Smoke test real solicitado para o núcleo experimental v2."
