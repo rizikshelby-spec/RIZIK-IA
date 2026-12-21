@@ -81,7 +81,9 @@ function isExperimentalBaseManifest(manifest,status) {
   return Number.isSafeInteger(manifest.eos_token_id)&&
    manifest.eos_token_id>=0&&manifest.eos_token_id<Number(manifest.vocab_size)&&
    Number(status.eos_token_id)===manifest.eos_token_id&&
-   digest(manifest.onnx_sha256);
+   digest(manifest.onnx_sha256)&&
+   digest(status.onnx_sha256)&&
+   status.onnx_sha256===manifest.onnx_sha256;
  }
  return manifest.eos_token_id==null&&status.eos_token_id==null;
 }
