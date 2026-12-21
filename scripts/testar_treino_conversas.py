@@ -82,7 +82,7 @@ class ConversationalTrainingTests(unittest.TestCase):
                 for row in part for message in row.get("messages",[])
             )
         ]
-        self.assertEqual(shared_labels,[shared_labels[0]]*len(shared_labels))
+        self.assertEqual(len(shared_labels),1,"pergunta compartilhada deve pertencer a exatamente um conjunto")
 
     def test_shared_family_never_leaks_between_splits(self):
         rows=[dict(row,families=dict(row["families"])) for row in self.rows]
