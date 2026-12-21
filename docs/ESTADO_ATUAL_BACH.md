@@ -1,28 +1,41 @@
 # Estado atual verificado da BACH AI
 
-Atualizado em 14/12/2026. Este arquivo é a referência curta para o estado do cérebro e da biblioteca; os planos detalhados devem apontar para cá.
+Atualizado em 21/12/2026 após o pré-treino Gutenberg v2 e o experimento SFT pareado EOS. O histórico técnico detalhado está em `docs/BACH_SFT_ROOT_CAUSE_AND_REPAIRED_PIPELINE_2026-12-21.md`.
 
 ## Núcleo próprio
 
-- O modelo-base é um Transformer decoder-only com Byte-Level BPE, treinado do zero em PyTorch.
-- O manifesto em `artifacts/bach-core/manifest.json` registra 957.184 parâmetros e uma divisão de 15 documentos: 11 para treino, 2 para validação e 2 para teste. A exportação ONNX foi verificada.
-- Esse checkpoint-base é pequeno e não foi aprovado como assistente conversacional.
-- O runtime principal chama `BACHCognition.respond`; essa camada só permite `LLM.generate` quando há um checkpoint conversacional publicado, manifesto compatível, exportação verificada e revisão humana aprovada.
-- `artifacts/bach-chat/status.json` marca o modelo conversacional como não publicado.
+- A BACH usa um Transformer decoder-only próprio, Byte-Level BPE v2, treinado do zero em PyTorch e exportado para ONNX Runtime Web/WASM.
+- A nova base isolada da execução 50875349309 tem 2.215.296 parâmetros, vocabulário 2.048, contexto 220 e 12 obras Gutenberg autorizadas item a item (10 treino, 1 validação, 1 teste).
+- A exportação ONNX e a equivalência numérica PyTorch/ONNX Runtime, incluindo KV-cache incremental, passaram.
+- O texto do split de treino totaliza 3.462.230 bytes. Isso é muito pouco para 2,2 milhões de parâmetros; a geração do modelo-base continua incoerente. Prioridade: expandir dados de português autorizados, diversos e de origem verificada, não repetir passos sobre os mesmos poucos textos.
+- O núcleo base pode ser carregado apenas no modo experimental. A geração experimental não deve ser confundida com o cérebro conversacional aprovado.
 
-## Dados
+## SFT conversacional
 
-- `corpus_conversas/conversas.jsonl` é identificado como conteúdo gerado por IA. Seu manifesto bloqueia treinamento, RAG, embeddings e avaliação independente. Não remova esse bloqueio para fazer o treino passar.
-- Não usar conteúdo gerado por outra IA como conhecimento da BACH. O próximo SFT depende de conversas humanas, próprias ou autorizadas, revisadas e separadas em treino, validação e teste.
-- O corpus do checkpoint-base é pequeno; aumentar o tamanho do código ou dos parâmetros sem dados melhores não resolve essa limitação.
+- O pacote OASST PT-BR aprovado para este experimento contém 411 caminhos/1.038 mensagens elegíveis. A divisão externa preservou 329 treino, 37 validação e 45 teste; o SFT subdividiu os 329 de treino em 263 treino, 31 validação e 35 teste.
+- A execução 50879206559 concluiu treinos, exportações ONNX e benchmarks dos dois candidatos, mas falhou no empacotamento por ausência de NOTICE/LICENSE. Ambos os benchmarks reprovaram:
+  - EOS 1.0: 3/31 encerraram com EOS; 7/83 verificações; 0/31 casos aprovados.
+  - EOS 4.0: 14/31 encerraram com EOS; 6/83 verificações; 0/31 casos aprovados.
+- O peso EOS 4.0 aumenta a taxa de encerramento, mas não corrige a qualidade da linguagem. O controle EOS 1.0 teve perda e pontuação ligeiramente melhores. Nenhum dos candidatos é aprovado.
+- O workflow foi corrigido e a execução 50885333622 reutiliza a base e o pacote de conversas preservados, sem repetir pré-treino. Essa repetição serve para guardar os candidatos e relatórios com avisos de licença corretos; não altera o resultado de qualidade já medido.
 
-## Biblioteca
+## Publicação e segurança
 
-- A busca pública usa um índice local híbrido, sem API de inferência. Juros, fórmulas físicas e quiz podem ser acionados em linguagem natural por ferramentas determinísticas locais.
-- A recuperação agora soma cobertura entre trechos da mesma fonte e conserva cada trecho separado para citação.
-- A biblioteca pessoal descrita em `biblioteca/README.md` é opcional, local e somente para recuperação. Os arquivos e o índice ficam ignorados pelo Git por padrão; não entram no treinamento.
-- A avaliação tem 7 consultas de recuperação. O relatório distingue fontes ausentes do índice de falhas de busca; o gate exige pelo menos 80% de cobertura das fontes esperadas e avalia o ranking entre as disponíveis. Isso não prova que a resposta gerada está correta.
+- `artifacts/bach-chat/status.json` permanece `published=false`.
+- `avaliacao/aprovacao.json` permanece `approved=false`; ainda não existe hash ONNX aprovado.
+- Não promover modelo por conclusão do workflow, redução da loss ou equivalência ONNX. Exigir gate conversacional aprovado, teste independente, inspeção humana de respostas/previews e revisão técnica do hash ONNX exato.
 
-## Limites medidos
+## Expansão de dados
 
-Imagem, áudio e vídeo ainda oferecem medições básicas sem compreensão semântica completa. O desempenho em aparelho real, a qualidade factual conversacional e a avaliação humana do SFT ainda precisam ser estabelecidos antes de ativar um modelo de chat.
+- Separar rigorosamente três trilhas: pré-treino de textos longos e diversos; SFT com diálogos humanos autorizados; RAG para fatos atuais/citáveis.
+- SciELO pode fornecer artigos CC-BY/CC0, mas é obrigatório conferir a licença de cada artigo no XML/PDF; periódicos anteriores a 2015 podem manter licenças diferentes.
+- BNDigital pode fornecer obras em domínio público ou com autorização, por item; conferir edição, tradução, titular e materiais de terceiros, e preservar a atribuição da Fundação Biblioteca Nacional.
+- Common Voice é CC0 para datasets de idioma, mas suas sentenças curtas servem como suplemento linguístico e não como diálogos. Respeitar o Mozilla Data Collective e excluir áudio/IDs de falantes.
+- Não importar o Corpus Carolina inteiro: os documentos têm licenças variadas e o cabeçalho do corpus tem CC BY-NC-SA. Filtrar somente por licença individual e revisar obrigações antes de qualquer uso.
+- Manter validação e teste por obra, árvore, autoria e origem, fora de qualquer treino.
+
+## Biblioteca e ferramentas
+
+- A interface principal usa `BACHCognition.respond`, com roteadores locais, memória, RAG e ferramentas. Nenhum serviço externo de inferência deve substituir o modelo próprio.
+- Pesquisa web e recuperação de referência são capacidades separadas do pré-treino; fatos atuais precisam vir de fontes atualizadas e citáveis.
+- Imagem, áudio e vídeo permanecem capacidades separadas e não são prova de qualidade conversacional do Transformer.
