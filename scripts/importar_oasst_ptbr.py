@@ -392,7 +392,24 @@ def make_source_manifest() -> dict[str, Any]:
                     "concede direitos para reproduzir e preparar obras derivadas e "
                     "a seção 4 define avisos/atribuição para redistribuição."
                 ),
-                "owner_authorization": "O proprietário do projeto já autorizou treinamento nas conversas deste projeto; não solicitar nova autorização para esta mesma etapa."
+                "reviewer": "project_owner",
+                "review_date": "2026-12-21",
+                "owner_authorization": {
+                    "approved": True,
+                    "approver": "project_owner",
+                    "approval_date": "2026-12-21",
+                    "approval_basis": "Autorização explícita já registrada pelo proprietário nesta conversa do projeto.",
+                    "scope": "Pré-treinamento e SFT do BACHGPT v2 usando somente as revisões OASST1/OASST2 PT-BR fixadas neste manifesto.",
+                    "independent_legal_opinion": False
+                }
+            },
+            "training_authorization": {
+                "approved": True,
+                "approver": "project_owner",
+                "approval_date": "2026-12-21",
+                "scope": "BACHGPT v2 pretraining and SFT on the pinned OASST1/OASST2 PT-BR revisions",
+                "source_revisions": [dataset["revision"]],
+                "explicit_owner_approval": True
             },
             "privacy_controls": {
                 "language": "pt-BR",
