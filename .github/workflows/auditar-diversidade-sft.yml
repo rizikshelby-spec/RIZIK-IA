@@ -18,7 +18,7 @@ concurrency:
 jobs:
   audit-only:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - name: Baixar repositório
         uses: actions/checkout@v4
@@ -48,6 +48,12 @@ jobs:
         run: |
           python -m py_compile scripts/auditar_diversidade_sft.py scripts/preparar_oasst_v2.py treinar_conversas.py
           python -m unittest scripts.testar_auditar_diversidade_sft scripts.testar_preparar_oasst_v2 -v
+
+      - name: Auditar variantes linguísticas OASST sem guardar texto pessoal
+        run: |
+          python -m py_compile scripts/auditar_idiomas_oasst.py scripts/testar_auditar_idiomas_oasst.py
+          python -m unittest scripts.testar_auditar_idiomas_oasst -v
+          python scripts/auditar_idiomas_oasst.py --out artifacts/oasst-language-audit.json
 
       - name: Separar SFT e preservar holdouts sem reutilizar diálogo no pré-treino
         run: |
@@ -79,7 +85,7 @@ jobs:
             --max-exact-concentration 0.25 \
             --max-opening-concentration 0.25
 
-      - name: Preservar relatórios da auditoria
+      - name: Preservar relatórios de diversidade e idiomas
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -87,6 +93,7 @@ jobs:
           path: |
             artifacts/oasst-v2-training/preparacao.json
             artifacts/oasst-v2-training/diversity-audit.json
+            artifacts/oasst-language-audit.json
           if-no-files-found: warn
           retention-days: 30
 
