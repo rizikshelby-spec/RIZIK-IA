@@ -2,7 +2,7 @@ import { chromium } from "playwright";
 import { readFileSync } from "node:fs";
 
 const SITE = process.env.BACH_TEST_URL || "https://rizikshelby-spec.github.io/RIZIK-IA/";
-const failures = [], pageErrors = [], failedLocalRequests = [], externalAIRequests = [];
+const failures = [], pageErrors = [], failedLocalRequests = [], navigationAborts = [], externalAIRequests = [];
 const blockedHosts = [
   "openai.com","anthropic.com","generativelanguage.googleapis.com","groq.com",
   "mistral.ai","cohere.ai","huggingface.co","hf.co","onrender.com"
@@ -29,7 +29,12 @@ try{
   }catch{}
  });
  page.on("requestfailed",request=>{
-  if(request.url().startsWith(SITE))failedLocalRequests.push({url:request.url(),error:request.failure()?.errorText});
+  if(!request.url().startsWith(SITE))return;
+  const failure={url:request.url(),error:request.failure()?.errorText||"unknown"};
+  // page.reload() cancela requisições em andamento da página anterior.
+  // Isso não é falha de arquivo: HTTP 4xx/5xx e erros de rede continuam bloqueando o teste.
+  if(failure.error==="net::ERR_ABORTED")navigationAborts.push(failure);
+  else failedLocalRequests.push(failure);
  });
  const response=await page.goto(SITE+"?bach-smoke="+Date.now(),{waitUntil:"domcontentloaded",timeout:60000});
  if(!response||!response.ok())failures.push("Página não respondeu com HTTP 2xx.");
@@ -621,7 +626,7 @@ try{
  console.log(JSON.stringify({
   site:SITE,httpStatus:response?.status(),viewport:"iPhone simulado 390x844",
   ownModel,localKnowledge, conversation:{prompt:factualPrompt, answer:factualAnswer, responseMs:factualResponseMs}, memory:{before:memoryBefore, after:memoryAfter}, answer, perception, history:{before:stateBefore, after:stateAfter}, recordingLabel, audioUpload, audioQuestionRouting, sourceUi,
-  pageErrors,failedLocalRequests,externalAIRequests,result:failures.length?"FAIL":"PASS",failures
+  pageErrors,failedLocalRequests,navigationAborts,externalAIRequests,result:failures.length?"FAIL":"PASS",failures
  },null,2));
  if(failures.length)process.exitCode=1;
 }finally{await browser.close();}
