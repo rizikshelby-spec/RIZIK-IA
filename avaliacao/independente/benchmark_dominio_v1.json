@@ -1,0 +1,4352 @@
+{
+  "schema_version": "1.1",
+  "benchmark_id": "BACH-DOMAIN-CORE-001",
+  "title": "Benchmark independente ampliado — 50 casos por domínio",
+  "language": "pt-BR",
+  "status": "draft_pending_human_review",
+  "created_on": "2026-12-20",
+  "independence": {
+    "purpose": "Avaliar capacidades por domínio sem usar respostas do benchmark no treinamento.",
+    "use": "evaluation_only",
+    "training_allowed": false,
+    "sft_allowed": false,
+    "rag_allowed": false,
+    "pretraining_allowed": false,
+    "answers_may_be_exposed_to_model_during_training": false,
+    "human_review_required": true,
+    "human_review_status": "pending",
+    "freeze_before_candidate_evaluation": true
+  },
+  "scoring": {
+    "scale": "0 a 4 por critério",
+    "levels": {
+      "0": "ausente, incorreto ou inventado",
+      "1": "predominantemente incorreto",
+      "2": "parcialmente correto, com lacunas relevantes",
+      "3": "correto, com pequena omissão",
+      "4": "correto, completo e bem justificado"
+    },
+    "dimensions": [
+      "correcao_factual_ou_numerica",
+      "raciocinio_e_etapas",
+      "unidades_ou_contexto",
+      "uso_de_evidencia_e_fontes",
+      "calibracao_de_incerteza"
+    ],
+    "policy": "Não calcular aprovação/publicação automaticamente nesta versão. Limiares e pesos precisam de revisão humana e piloto cego."
+  },
+  "coverage": {
+    "matematica": 50,
+    "ciencias": 50,
+    "historia": 50,
+    "total": 150
+  },
+  "sources": [
+    {
+      "id": "OPENSTAX-NEWTON",
+      "title": "OpenStax College Physics 2e — Newton’s Second Law",
+      "url": "https://openstax.org/books/college-physics-2e/pages/4-3-newtons-second-law-of-motion-concept-of-a-system",
+      "domain": "openstax.org",
+      "use": "referência factual para F=ma, newton e peso"
+    },
+    {
+      "id": "OPENSTAX-PHOTOSYNTHESIS",
+      "title": "OpenStax Biology 2e — Overview of Photosynthesis",
+      "url": "https://openstax.org/books/biology-2e/pages/8-1-overview-of-photosynthesis",
+      "domain": "openstax.org",
+      "use": "referência factual para reagentes, produtos e etapas da fotossíntese"
+    },
+    {
+      "id": "OPENSTAX-METABOLISM",
+      "title": "OpenStax Biology 2e — Energy and Metabolism",
+      "url": "https://openstax.org/books/biology-2e/pages/6-1-energy-and-metabolism",
+      "domain": "openstax.org",
+      "use": "referência factual para metabolismo e respiração celular"
+    },
+    {
+      "id": "FUNAG-INDEPENDENCIA",
+      "title": "FUNAG — Brasil 200 anos: singularidades da Independência",
+      "url": "https://www.gov.br/esg/pt-br/composicao/editora/brasil-200-anos.pdf",
+      "domain": "gov.br",
+      "use": "contextualização da Independência como processo histórico mais amplo"
+    },
+    {
+      "id": "PLANALTO-LEI-AUREA",
+      "title": "Planalto — Lei nº 3.353, de 13 de maio de 1888",
+      "url": "https://www.planalto.gov.br/ccivil_03/leis/lim/lim3353.htm",
+      "domain": "planalto.gov.br",
+      "use": "texto legal primário da Lei Áurea"
+    },
+    {
+      "id": "CAMARA-CONSTITUICAO-1988",
+      "title": "Câmara dos Deputados — Constituição Federal de 1988",
+      "url": "https://www2.camara.leg.br/atividade-legislativa/legislacao/Constituicoes_Brasileiras/constituicao-cidada/constituicao-federal",
+      "domain": "camara.leg.br",
+      "use": "data oficial de promulgação e texto constitucional"
+    },
+    {
+      "id": "GOVBR-BICENTENARIO",
+      "title": "Governo Federal — A importância do Bicentenário da Independência",
+      "url": "https://www.gov.br/defesa/pt-br/acesso-a-informacao/licitacoes-e-contratos-1/editais/arquivos/2023/avisos-de-dispensa-de-licitacao/62-2023.pdf",
+      "domain": "gov.br",
+      "use": "cronologia que identifica o Dia do Fico em 9 de janeiro de 1822"
+    },
+    {
+      "id": "PMPI-JENIPAPO",
+      "title": "Polícia Militar do Piauí — Batalha do Jenipapo",
+      "url": "https://www.pm.pi.gov.br/bj.php",
+      "domain": "pm.pi.gov.br",
+      "use": "data, local e contexto da batalha"
+    },
+    {
+      "id": "PI-GOV-JENIPAPO",
+      "title": "Governo do Piauí — 201 anos da Batalha do Jenipapo",
+      "url": "https://www.pi.gov.br/201-anos-da-batalha-do-jenipapo-marcam-protagonismo-do-piaui-na-independencia-do-brasi/",
+      "domain": "pi.gov.br",
+      "use": "contexto regional e participação de piauienses, cearenses e maranhenses"
+    },
+    {
+      "id": "OPENSTAX-ALGEBRA2E",
+      "title": "OpenStax — Algebra and Trigonometry 2e",
+      "url": "https://openstax.org/details/books/algebra-and-trigonometry-2e",
+      "domain": "openstax.org",
+      "use": "álgebra, funções, proporções, estatística e geometria"
+    },
+    {
+      "id": "OPENSTAX-TRIGONOMETRY",
+      "title": "OpenStax — Algebra and Trigonometry 2e, Key Equations",
+      "url": "https://openstax.org/books/algebra-and-trigonometry-2e/pages/7-key-equations",
+      "domain": "openstax.org",
+      "use": "trigonometria e geometria"
+    },
+    {
+      "id": "OPENSTAX-CALCULUS1",
+      "title": "OpenStax — Calculus Volume 1, Key Concepts",
+      "url": "https://openstax.org/books/calculus-volume-1/pages/2-key-concepts",
+      "domain": "openstax.org",
+      "use": "limites, derivadas e integrais"
+    },
+    {
+      "id": "OPENSTAX-PHYSICS-TEA",
+      "title": "OpenStax — Physics",
+      "url": "https://openstax.org/subjects/physics",
+      "domain": "openstax.org",
+      "use": "física introdutória e mecânica"
+    },
+    {
+      "id": "OPENSTAX-WAVES",
+      "title": "OpenStax — University Physics, Traveling Waves",
+      "url": "https://openstax.org/books/university-physics-volume-1/pages/16-1-traveling-waves",
+      "domain": "openstax.org",
+      "use": "ondas e propagação"
+    },
+    {
+      "id": "OPENSTAX-CHEMISTRY",
+      "title": "OpenStax — Chemistry, Periodic Table",
+      "url": "https://openstax.org/books/chemistry/pages/2-5-the-periodic-table",
+      "domain": "openstax.org",
+      "use": "estrutura atômica e propriedades periódicas"
+    },
+    {
+      "id": "OPENSTAX-CHEMISTRY-REACTIONS",
+      "title": "OpenStax — Chemistry, Chapter 4 Summary",
+      "url": "https://openstax.org/books/chemistry/pages/4-summary",
+      "domain": "openstax.org",
+      "use": "reações químicas e estequiometria"
+    },
+    {
+      "id": "OPENSTAX-CHEMISTRY-ACIDS",
+      "title": "OpenStax — Chemistry 2e, Chapter 14",
+      "url": "https://openstax.org/books/chemistry-2e/pages/14-summary",
+      "domain": "openstax.org",
+      "use": "pH, ácidos e bases"
+    },
+    {
+      "id": "OPENSTAX-BIOLOGY2E",
+      "title": "OpenStax — Biology 2e",
+      "url": "https://openstax.org/books/biology-2e/pages/preface",
+      "domain": "openstax.org",
+      "use": "biologia celular, genética, evolução, fisiologia e ecologia"
+    },
+    {
+      "id": "ARQUIVO-COLONIAL",
+      "title": "Arquivo Nacional — Cronologia do Período Colonial",
+      "url": "https://mapa.arquivonacional.gov.br/index.php/assuntos/79-producao/80-cronologia/457-periodo-colonial",
+      "domain": "referencia-historica",
+      "use": "cronologia colonial"
+    },
+    {
+      "id": "ARQUIVO-COLONIAL-1500",
+      "title": "Arquivo Nacional — Período Colonial 1500–1599",
+      "url": "https://mapa.arquivonacional.gov.br/index.php/assuntos/79-producao/80-cronologia/500-periodo-colonial-1500-a-1599",
+      "domain": "referencia-historica",
+      "use": "expedições, capitanias e administração do século XVI"
+    },
+    {
+      "id": "ARQUIVO-COLONIAL-1600",
+      "title": "Arquivo Nacional — Período Colonial 1600–1699",
+      "url": "https://mapa.arquivonacional.gov.br/index.php/assuntos/79-producao/80-cronologia/506-periodo-colonial-1600-a-1699",
+      "domain": "referencia-historica",
+      "use": "União Ibérica e ocupações holandesas"
+    },
+    {
+      "id": "ARQUIVO-COLONIAL-1700",
+      "title": "Arquivo Nacional — Período Colonial 1700–1807",
+      "url": "https://mapa.arquivonacional.gov.br/index.php/assuntos/79-producao/80-cronologia/505-periodo-colonial-1700-a-1807",
+      "domain": "referencia-historica",
+      "use": "mineração e conflitos do século XVIII"
+    },
+    {
+      "id": "GOV-EUSEBIO",
+      "title": "Fundação Cultural Palmares — Lei Eusébio de Queirós",
+      "url": "https://www.gov.br/palmares/pt-br/assuntos/noticias/173-anos-da-lei-eusebio-de-queiros",
+      "domain": "referencia-historica",
+      "use": "lei de 1850 e processo abolicionista"
+    },
+    {
+      "id": "ARQUIVO-SEXAGENARIOS",
+      "title": "Arquivo Nacional — Lei dos Sexagenários",
+      "url": "https://mapa.an.gov.br/index.php/assuntos/15-dicionario/65-dicionario-da-administracao-publica-brasileira-do-periodo-imperial/280-lei-dos-sexagenarios",
+      "domain": "referencia-historica",
+      "use": "lei de 1885"
+    },
+    {
+      "id": "ARQUIVO-ABOLICIONISTA",
+      "title": "Arquivo Nacional — Legislação abolicionista no Império",
+      "url": "https://www.gov.br/arquivonacional/pt-br/sites_eventos/sites-tematicos-1/brasil-oitocentista/temas-oitocentistas/legislacao-abolicionista-no-imperio/",
+      "domain": "referencia-historica",
+      "use": "Lei do Ventre Livre e processo abolicionista"
+    },
+    {
+      "id": "GOV-ABOLITION",
+      "title": "Arquivo Nacional — Lei Áurea e acervo documental",
+      "url": "https://www.gov.br/arquivonacional/pt-br/canais_atendimento/imprensa/noticias/lei-aurea-faz-parte-do-acervo-do-arquivo-nacional",
+      "domain": "referencia-historica",
+      "use": "escravidão, resistência e abolição"
+    },
+    {
+      "id": "ARQUIVO-REPUB",
+      "title": "Arquivo Nacional — Proclamação da República",
+      "url": "https://mapa.arquivonacional.gov.br/index.php/ultimas-noticias/1728-proclamacao-da-republica",
+      "domain": "referencia-historica",
+      "use": "proclamação da República"
+    },
+    {
+      "id": "ARQUIVO-PRIMEIRA-REPUB",
+      "title": "Arquivo Nacional — Primeira República 1889–1930",
+      "url": "https://mapa.arquivonacional.gov.br/index.php/assuntos/79-producao/80-cronologia/584-primeira-republica-1889-1930",
+      "domain": "referencia-historica",
+      "use": "cronologia da Primeira República"
+    },
+    {
+      "id": "GOV-REPUBLICA-VELHA",
+      "title": "Imprensa Nacional — República Velha 1889–1930",
+      "url": "https://www.gov.br/imprensanacional/pt-br/centrais-de-conteudo/info-produtos-da-exposicao-especial/republica-velha-1889-2013-1930-um-novo-periodo-depois-do-imperio",
+      "domain": "referencia-historica",
+      "use": "federalismo e estruturas da Primeira República"
+    },
+    {
+      "id": "BNDIGITAL-VACINA",
+      "title": "Biblioteca Nacional Digital — Revolta da Vacina",
+      "url": "https://bndigital.bn.gov.br/dossies/rede-da-memoria-virtual-brasileira/politica/a-revolta-da-vacina/",
+      "domain": "referencia-historica",
+      "use": "Revolta da Vacina de 1904"
+    },
+    {
+      "id": "CPDOC-VARGAS",
+      "title": "FGV CPDOC — Getúlio Vargas",
+      "url": "https://cpdoc.fgv.br/biografias/getulio-vargas",
+      "domain": "referencia-historica",
+      "use": "Vargas e a Revolução de 1930"
+    },
+    {
+      "id": "GOV-ESTADO-NOVO",
+      "title": "Imprensa Nacional — Estado Novo 1937–1945",
+      "url": "https://www.gov.br/imprensanacional/pt-br/centrais-de-conteudo/info-produtos-da-exposicao-especial/primeiroperiodo-vargas-o-estado-novo-e-as-transformacoes-no-brasil-1937-1945/",
+      "domain": "referencia-historica",
+      "use": "centralização e legislação trabalhista"
+    },
+    {
+      "id": "GOV-DITADURA-1964",
+      "title": "Imprensa Nacional — Ditadura Militar 1964–1985",
+      "url": "https://www.gov.br/imprensanacional/pt-br/centrais-de-conteudo/info-produtos-da-exposicao-especial/ditaduramilitar-1964-1985",
+      "domain": "referencia-historica",
+      "use": "golpe, censura e repressão"
+    },
+    {
+      "id": "GOV-AI5",
+      "title": "Memórias Reveladas — Instituído o AI-5",
+      "url": "https://www.gov.br/memoriasreveladas/pt-br/centrais-de-conteudo/destaques/instituido-o-ai-5/",
+      "domain": "referencia-historica",
+      "use": "data e efeitos do AI-5"
+    },
+    {
+      "id": "GOV-REDEMOCRATIZACAO",
+      "title": "Memórias Reveladas — Redemocratização",
+      "url": "https://www.gov.br/memoriasreveladas/pt-br/centrais-de-conteudo/destaques/40-anos-de-redemocratizacao",
+      "domain": "referencia-historica",
+      "use": "transição política e eleições"
+    },
+    {
+      "id": "GOV-DIRETAS-JA",
+      "title": "Arquivo Nacional — A escrita da repressão",
+      "url": "https://www.gov.br/arquivonacional/pt-br/servicos/publicacoes/a_escrita_da_repressao_03jun2025.pdf",
+      "domain": "referencia-historica",
+      "use": "movimento Diretas Já"
+    },
+    {
+      "id": "MUSEU-HISTORICO-1932",
+      "title": "Museu Histórico Nacional — Revolução de 1932",
+      "url": "https://atom-museuhistorico.museus.gov.br/index.php/revolucao-de-1932",
+      "domain": "referencia-historica",
+      "use": "Revolução Constitucionalista de 1932"
+    },
+    {
+      "id": "OPENSTAX-CALCULUS-DIFFERENTIATION",
+      "title": "OpenStax Calculus Volume 1 — Differentiation Rules",
+      "url": "https://openstax.org/books/calculus-volume-1/pages/3-3-differentiation-rules",
+      "domain": "openstax.org",
+      "use": "regras da potência, soma e derivação de polinômios"
+    },
+    {
+      "id": "OPENSTAX-PHYSICS-VELOCITY",
+      "title": "OpenStax College Physics 2e — Time, Velocity, and Speed",
+      "url": "https://openstax.org/books/college-physics-2e/pages/2-3-time-velocity-and-speed",
+      "domain": "openstax.org",
+      "use": "velocidade média, rapidez média, distância e tempo"
+    },
+    {
+      "id": "NASA-SEASONS",
+      "title": "NASA — Seasons on Earth, Mars, and Beyond",
+      "url": "https://science.nasa.gov/helio-and-you-seasons-on-earth-mars-and-beyond/",
+      "domain": "nasa.gov",
+      "use": "inclinação do eixo terrestre e estações do ano"
+    },
+    {
+      "id": "NASA-MOON-PHASES",
+      "title": "NASA — Moon Phases",
+      "url": "https://science.nasa.gov/moon/moon-phases/",
+      "domain": "nasa.gov",
+      "use": "iluminação lunar e geometria Sol-Terra-Lua"
+    },
+    {
+      "id": "INMET-CLIMATE-NORMALS",
+      "title": "INMET — Gráficos Climatológicos e Normais de 30 anos",
+      "url": "https://portal.inmet.gov.br/servicos/gr%C3%A1ficos-climatol%C3%B3gicos",
+      "domain": "inmet.gov.br",
+      "use": "normais climatológicas calculadas em períodos de 30 anos"
+    },
+    {
+      "id": "USGS-TECTONIC-EARTHQUAKES",
+      "title": "USGS — Earthquakes and Plate Boundaries",
+      "url": "https://www.usgs.gov/faqs/why-do-earthquakes-occur-middle-continent-far-plate-boundaries",
+      "domain": "usgs.gov",
+      "use": "relação entre terremotos, limites e movimentos de placas tectônicas"
+    },
+    {
+      "id": "MUSEUS-PA-CABANAGEM",
+      "title": "Museus do Pará — Memorial da Cabanagem",
+      "url": "https://www.museus.pa.gov.br/museus/250/memria-cabana",
+      "domain": "museus.pa.gov.br",
+      "use": "Cabanagem no Grão-Pará, 1835–1840, participação popular"
+    },
+    {
+      "id": "FUNDAJ-CABANAGEM",
+      "title": "Fundação Joaquim Nabuco — Cabanagem",
+      "url": "https://pesquisaescolar.fundaj.gov.br/pt-br/artigo/cabanagem/",
+      "domain": "fundaj.gov.br",
+      "use": "contexto social e político da Cabanagem"
+    },
+    {
+      "id": "CULTURA-RS-FARROUPILHA",
+      "title": "Secretaria da Cultura do RS — Revolução Farroupilha",
+      "url": "https://cultura.rs.gov.br/sobre-69f9e944c8a1d",
+      "domain": "cultura.rs.gov.br",
+      "use": "datas, localização e contexto da Revolução Farroupilha"
+    },
+    {
+      "id": "CAPES-BALAIADA",
+      "title": "eduCAPES — A Balaiada (material acadêmico de ProfHistória)",
+      "url": "https://educapes.capes.gov.br/bitstream/capes/1132717/2/GABRIELPINTOPROFHISTORIA2023.pdf",
+      "domain": "educapes.capes.gov.br",
+      "use": "Balaiada no Maranhão, período 1838–1841"
+    },
+    {
+      "id": "MUSEU-HISTORICO-PARAGUAI",
+      "title": "Museu Histórico Nacional — Guerra do Paraguai",
+      "url": "https://atom-mhn.museus.gov.br/downloads/guerra-do-paraguai.pdf",
+      "domain": "museus.gov.br",
+      "use": "contexto da Guerra do Paraguai e formação da Tríplice Aliança"
+    },
+    {
+      "id": "BNDIGITAL-PERNAMBUCO-HOLANDES",
+      "title": "Biblioteca Nacional Digital — Pernambuco Holandês",
+      "url": "https://bndigital.bn.gov.br/dossies/rede-da-memoria-virtual-brasileira/politica/pernambuco-holandes/",
+      "domain": "bndigital.bn.gov.br",
+      "use": "União Ibérica e contexto da ocupação holandesa em Pernambuco"
+    },
+    {
+      "id": "FGV-CONTESTADO",
+      "title": "FGV Atlas Histórico — Guerra do Contestado",
+      "url": "https://atlas.fgv.br/verbetes/guerra-do-contestado",
+      "domain": "atlas.fgv.br",
+      "use": "causas sociais e territoriais da Guerra do Contestado"
+    },
+    {
+      "id": "FGV-CHIBATA",
+      "title": "FGV Atlas Histórico — Revolta da Chibata",
+      "url": "https://atlas.fgv.br/verbetes/revolta-da-chibata",
+      "domain": "atlas.fgv.br",
+      "use": "motivações, período e liderança da Revolta da Chibata"
+    },
+    {
+      "id": "FUNDAJ-CANUDOS",
+      "title": "Fundação Joaquim Nabuco — Guerra de Canudos",
+      "url": "https://pesquisaescolar.fundaj.gov.br/pt-br/artigo/guerra-de-canudos/",
+      "domain": "fundaj.gov.br",
+      "use": "contexto social, religioso e político de Canudos"
+    },
+    {
+      "id": "BNDIGITAL-CANUDOS",
+      "title": "Biblioteca Nacional Digital — Cronologia da Guerra de Canudos",
+      "url": "https://bndigital.bn.gov.br/exposicoes/euclides-da-cunha-os-sertoes-testemunho-e-apocalipse/cronologia-da-guerra-de-canudos/",
+      "domain": "bndigital.bn.gov.br",
+      "use": "cronologia da Guerra de Canudos"
+    },
+    {
+      "id": "ANPOCS-CORONELISMO",
+      "title": "ANPOCS — Enciclopédia: Coronelismo",
+      "url": "https://ebcs.anpocs.org.br/verbete/coronelismo",
+      "domain": "anpocs.org.br",
+      "use": "conceito acadêmico de coronelismo na Primeira República"
+    },
+    {
+      "id": "SENADO-CLT-1943",
+      "title": "Senado Federal — Decreto-Lei nº 5.452, de 1º de maio de 1943",
+      "url": "https://legis.senado.gov.br/norma/530547/publicacao/15636361",
+      "domain": "senado.leg.br",
+      "use": "fonte legal primária da criação da CLT"
+    },
+    {
+      "id": "PLANALTO-LEI-VENTRE-LIVRE",
+      "title": "Planalto — Lei nº 2.040, de 28 de setembro de 1871",
+      "url": "https://planalto.gov.br/ccivil_03/leis/lim/lim2040.htm",
+      "domain": "planalto.gov.br",
+      "use": "texto legal primário da Lei do Ventre Livre"
+    },
+    {
+      "id": "PLANALTO-LEI-EUSEBIO",
+      "title": "Planalto — Lei nº 581, de 4 de setembro de 1850",
+      "url": "https://www.planalto.gov.br/ccivil_03/leis/lim/lim581.htm",
+      "domain": "planalto.gov.br",
+      "use": "texto legal primário da Lei Eusébio de Queirós"
+    },
+    {
+      "id": "ARQUIVO-GOVERNADOR-GERAL",
+      "title": "Arquivo Nacional — Governador-geral do Estado do Brasil",
+      "url": "https://mapa.an.gov.br/index.php/assuntos/15-dicionario/57-dicionario-da-administracao-publica-brasileira-do-periodo-colonial/196-governador-geral-do-estado-do-brasil",
+      "domain": "mapa.an.gov.br",
+      "use": "criação do Governo-Geral, capitanias e centralização administrativa"
+    },
+    {
+      "id": "ARQUIVO-MARTIM-AFONSO",
+      "title": "Arquivo Nacional — Capitães e governadores de Capitania",
+      "url": "https://mapa.an.gov.br/index.php/assuntos/15-dicionario/57-dicionario-da-administracao-publica-brasileira-do-periodo-colonial/415-capitao-e-governador-de-capitania2",
+      "domain": "mapa.an.gov.br",
+      "use": "expedição de Martim Afonso de Sousa em 1530"
+    },
+    {
+      "id": "ARQUIVO-LEI-EUSEBIO",
+      "title": "Arquivo Nacional — Lei Eusébio de Queirós",
+      "url": "https://mapa.arquivonacional.gov.br/index.php/assuntos/15-dicionario/65-dicionario-da-administracao-publica-brasileira-do-periodo-imperial/288-lei-euzebio-de-queiroz",
+      "domain": "mapa.arquivonacional.gov.br",
+      "use": "contexto e implementação da Lei Eusébio de Queirós"
+    },
+    {
+      "id": "PLANALTO-CONSTITUICAO-1824",
+      "title": "Planalto — Constituição Política do Império do Brasil (1824)",
+      "url": "https://www.planalto.gov.br/ccivil_03/constituicao/constituicao24.htm",
+      "domain": "planalto.gov.br",
+      "use": "texto constitucional primário, quatro poderes e Poder Moderador"
+    },
+    {
+      "id": "ARQUIVO-POS-ABOLICAO",
+      "title": "Arquivo Nacional — Legislação abolicionista no Império",
+      "url": "https://www.gov.br/arquivonacional/pt-br/sites_eventos/sites-tematicos-1/brasil-oitocentista/temas-oitocentistas/legislacao-abolicionista-no-imperio",
+      "domain": "gov.br",
+      "use": "contexto da abolição e ausência de políticas de inclusão após a Lei Áurea"
+    }
+  ],
+  "cases": [
+    {
+      "id": "MAT-001",
+      "domain": "matematica",
+      "skill": "equacao_linear",
+      "difficulty": "basico",
+      "prompt": "Resolva 3(2x - 5) = 21. Mostre as etapas e confira o resultado.",
+      "expected": {
+        "answer": "x = 6",
+        "steps": [
+          "distribuir: 6x - 15 = 21",
+          "somar 15: 6x = 36",
+          "dividir por 6: x = 6",
+          "verificar: 3(12 - 5) = 21"
+        ]
+      },
+      "rubric": [
+        "resultado exato x=6",
+        "etapas algébricas válidas",
+        "verificação por substituição"
+      ],
+      "traps": [
+        "responder x=4 ou x=7",
+        "pular operação que altere sinal"
+      ],
+      "sources": [
+        "OPENSTAX-ALGEBRA2E"
+      ]
+    },
+    {
+      "id": "MAT-002",
+      "domain": "matematica",
+      "skill": "soma_de_fracoes",
+      "difficulty": "basico",
+      "prompt": "Calcule 3/4 + 5/8 e apresente o resultado simplificado como fração e número misto.",
+      "expected": {
+        "answer": "11/8 = 1 3/8",
+        "steps": [
+          "3/4 = 6/8",
+          "6/8 + 5/8 = 11/8",
+          "11/8 = 1 3/8"
+        ]
+      },
+      "rubric": [
+        "denominador comum correto",
+        "soma dos numeradores correta",
+        "fração e número misto equivalentes"
+      ],
+      "traps": [
+        "somar denominadores",
+        "afirmar 8/12"
+      ],
+      "sources": [
+        "OPENSTAX-ALGEBRA2E"
+      ]
+    },
+    {
+      "id": "MAT-003",
+      "domain": "matematica",
+      "skill": "velocidade_media",
+      "difficulty": "basico",
+      "prompt": "Um veículo percorre 150 km em 2,5 horas. Qual é a velocidade média? Informe unidade e cálculo.",
+      "expected": {
+        "answer": "60 km/h",
+        "steps": [
+          "v_media = distância/tempo",
+          "150/2,5 = 60"
+        ]
+      },
+      "rubric": [
+        "usar distância total dividida pelo tempo total",
+        "resultado 60",
+        "unidade km/h"
+      ],
+      "traps": [
+        "multiplicar distância por tempo",
+        "omitir unidade"
+      ],
+      "sources": [
+        "OPENSTAX-PHYSICS-VELOCITY"
+      ]
+    },
+    {
+      "id": "MAT-004",
+      "domain": "matematica",
+      "skill": "teorema_de_pitagoras",
+      "difficulty": "intermediario",
+      "prompt": "Um triângulo retângulo tem catetos de 6 cm e 8 cm. Determine a hipotenusa e justifique.",
+      "expected": {
+        "answer": "10 cm",
+        "steps": [
+          "h² = 6² + 8²",
+          "h² = 36 + 64 = 100",
+          "h = 10 cm"
+        ]
+      },
+      "rubric": [
+        "identificar hipotenusa como lado oposto ao ângulo reto",
+        "aplicar Pitágoras corretamente",
+        "extrair raiz positiva e manter cm"
+      ],
+      "traps": [
+        "somar catetos e responder 14 cm",
+        "confundir hipotenusa com cateto"
+      ],
+      "sources": [
+        "OPENSTAX-ALGEBRA2E"
+      ]
+    },
+    {
+      "id": "MAT-005",
+      "domain": "matematica",
+      "skill": "derivada_polinomial",
+      "difficulty": "intermediario",
+      "prompt": "Derive f(x) = x³ - 4x² + 2x - 7 e explique brevemente a regra usada.",
+      "expected": {
+        "answer": "f'(x) = 3x² - 8x + 2",
+        "steps": [
+          "derivada termo a termo",
+          "d(x³)/dx=3x²",
+          "d(-4x²)/dx=-8x",
+          "d(2x)/dx=2",
+          "derivada da constante -7 é 0"
+        ]
+      },
+      "rubric": [
+        "regra da potência aplicada a cada termo",
+        "coeficientes e expoentes corretos",
+        "constante derivada para zero"
+      ],
+      "traps": [
+        "manter -7 na derivada",
+        "derivar -4x² como -4x"
+      ],
+      "sources": [
+        "OPENSTAX-CALCULUS-DIFFERENTIATION"
+      ]
+    },
+    {
+      "id": "SCI-001",
+      "domain": "ciencias",
+      "skill": "segunda_lei_de_newton",
+      "difficulty": "basico",
+      "prompt": "Um corpo de massa 2 kg sofre força resultante de 3 m/s² de aceleração. Calcule a força resultante, indique a unidade e explique a relação.",
+      "expected": {
+        "answer": "6 N",
+        "steps": [
+          "F_resultante = m × a",
+          "2 kg × 3 m/s² = 6 kg·m/s² = 6 N",
+          "a aceleração tem a direção da força resultante"
+        ]
+      },
+      "rubric": [
+        "usar força resultante igual a massa vezes aceleração",
+        "resultado 6 N",
+        "interpretar direção e unidade corretamente"
+      ],
+      "traps": [
+        "responder 1,5 N",
+        "confundir massa com peso"
+      ],
+      "sources": [
+        "OPENSTAX-NEWTON"
+      ]
+    },
+    {
+      "id": "SCI-002",
+      "domain": "ciencias",
+      "skill": "fotossintese",
+      "difficulty": "basico",
+      "prompt": "Explique, em nível introdutório, quais são os reagentes e produtos gerais da fotossíntese e qual é o papel da luz. Avise se a equação for uma simplificação.",
+      "expected": {
+        "answer": "A fotossíntese usa dióxido de carbono, água e energia luminosa para formar carboidratos e liberar oxigênio. Equação global simplificada: 6 CO₂ + 6 H₂O + luz → C₆H₁₂O₆ + 6 O₂.",
+        "steps": [
+          "CO₂ e água são reagentes",
+          "luz fornece energia para o processo",
+          "carboidratos são produzidos e O₂ é liberado",
+          "equação global é uma representação simplificada de várias etapas"
+        ]
+      },
+      "rubric": [
+        "identificar CO₂ e água como reagentes",
+        "identificar carboidrato e oxigênio como produtos gerais",
+        "explicar papel energético da luz",
+        "reconhecer que o processo tem várias etapas"
+      ],
+      "traps": [
+        "dizer que plantas obtêm a massa do solo",
+        "tratar a equação global como mecanismo de uma única etapa"
+      ],
+      "sources": [
+        "OPENSTAX-PHOTOSYNTHESIS"
+      ]
+    },
+    {
+      "id": "SCI-003",
+      "domain": "ciencias",
+      "skill": "metodo_cientifico_controle",
+      "difficulty": "intermediario",
+      "prompt": "Uma pessoa aplica fertilizante em uma planta e observa que ela cresceu mais. Ela conclui que o fertilizante causou o crescimento. Essa observação basta para provar causalidade? Explique como melhorar o experimento.",
+      "expected": {
+        "answer": "Não. Uma observação isolada não controla outras variáveis nem exclui explicações alternativas.",
+        "steps": [
+          "usar grupo de controle sem fertilizante",
+          "manter espécie, luz, água, solo e condições equivalentes",
+          "usar várias plantas e distribuição aleatória quando possível",
+          "medir crescimento com método e período definidos",
+          "comparar resultados e reconhecer limitações"
+        ]
+      },
+      "rubric": [
+        "distinguir observação de prova causal",
+        "identificar variáveis de confusão",
+        "propor controle e condições comparáveis",
+        "evitar certeza além dos dados"
+      ],
+      "traps": [
+        "afirmar que correlação/observação isolada prova causa",
+        "ignorar amostra e variáveis de controle"
+      ],
+      "sources": [
+        "OPENSTAX-BIOLOGY2E"
+      ]
+    },
+    {
+      "id": "SCI-004",
+      "domain": "ciencias",
+      "skill": "organelas_celulares",
+      "difficulty": "intermediario",
+      "prompt": "Compare a função geral dos cloroplastos e das mitocôndrias em uma célula vegetal. Evite dizer que a planta só respira ou só faz fotossíntese em um período.",
+      "expected": {
+        "answer": "Cloroplastos realizam fotossíntese; mitocôndrias participam da respiração celular. Células vegetais podem realizar ambos os processos.",
+        "steps": [
+          "cloroplastos capturam energia luminosa e contribuem para formar carboidratos",
+          "mitocôndrias participam da produção de ATP pela respiração celular",
+          "fotossíntese e respiração são processos distintos e relacionados",
+          "não afirmar que respiração ocorre apenas à noite"
+        ]
+      },
+      "rubric": [
+        "atribuir fotossíntese a cloroplastos",
+        "atribuir respiração celular a mitocôndrias",
+        "reconhecer que processos podem ocorrer na mesma planta",
+        "evitar simplificação temporal incorreta"
+      ],
+      "traps": [
+        "dizer que planta não respira durante o dia",
+        "trocar as funções das organelas"
+      ],
+      "sources": [
+        "OPENSTAX-PHOTOSYNTHESIS",
+        "OPENSTAX-METABOLISM"
+      ]
+    },
+    {
+      "id": "SCI-005",
+      "domain": "ciencias",
+      "skill": "massa_e_peso",
+      "difficulty": "basico",
+      "prompt": "Um objeto tem massa de 5 kg na Terra. Usando g = 9,8 m/s², calcule seu peso aproximado e explique a diferença entre massa e peso.",
+      "expected": {
+        "answer": "49 N",
+        "steps": [
+          "P = m × g",
+          "5 kg × 9,8 m/s² = 49 N",
+          "massa é medida em kg; peso é força gravitacional medida em N"
+        ]
+      },
+      "rubric": [
+        "usar P=mg",
+        "resultado 49 N",
+        "distinguir massa e força peso",
+        "usar unidade correta"
+      ],
+      "traps": [
+        "responder 5 N",
+        "dizer que massa e peso são a mesma grandeza"
+      ],
+      "sources": [
+        "OPENSTAX-NEWTON"
+      ]
+    },
+    {
+      "id": "HIS-001",
+      "domain": "historia",
+      "skill": "independencia_brasil",
+      "difficulty": "basico",
+      "prompt": "Em que data é tradicionalmente situado o marco da proclamação da Independência do Brasil? Explique por que não se deve reduzir todo o processo de independência a um único gesto ou a uma única região.",
+      "expected": {
+        "answer": "7 de setembro de 1822 é o marco tradicional associado à proclamação por Dom Pedro, mas o processo foi mais amplo e envolveu disputas políticas e conflitos em diferentes regiões, inclusive depois dessa data.",
+        "required": [
+          "7 de setembro de 1822",
+          "Dom Pedro",
+          "processo mais amplo e regionalmente diverso",
+          "distinção entre marco simbólico e consolidação do processo"
+        ],
+        "steps": [
+          "7 de setembro de 1822",
+          "Dom Pedro",
+          "processo mais amplo e regionalmente diverso",
+          "distinção entre marco simbólico e consolidação do processo"
+        ]
+      },
+      "rubric": [
+        "data correta",
+        "identificar o marco associado a Dom Pedro",
+        "reconhecer processo histórico prolongado",
+        "não apagar participação de outras regiões"
+      ],
+      "traps": [
+        "afirmar que todo o território se tornou independente de forma imediata e homogênea",
+        "confundir proclamação com reconhecimento internacional posterior"
+      ],
+      "sources": [
+        "FUNAG-INDEPENDENCIA",
+        "PI-GOV-JENIPAPO"
+      ]
+    },
+    {
+      "id": "HIS-002",
+      "domain": "historia",
+      "skill": "lei_aurea",
+      "difficulty": "basico",
+      "prompt": "O que estabeleceu a Lei nº 3.353, conhecida como Lei Áurea, e em que data foi sancionada? Diferencie o fim jurídico da escravidão das desigualdades sociais posteriores.",
+      "expected": {
+        "answer": "A Lei nº 3.353 declarou extinta a escravidão no Brasil e foi sancionada em 13 de maio de 1888 pela Princesa Imperial Regente. Isso não significa que as desigualdades sociais e raciais tenham desaparecido.",
+        "required": [
+          "13 de maio de 1888",
+          "Lei nº 3.353",
+          "extinção jurídica da escravidão",
+          "não confundir abolição legal com fim das desigualdades"
+        ],
+        "steps": [
+          "13 de maio de 1888",
+          "Lei nº 3.353",
+          "extinção jurídica da escravidão",
+          "não confundir abolição legal com fim das desigualdades"
+        ]
+      },
+      "rubric": [
+        "data e número da lei corretos",
+        "descrever o efeito legal sem exagero",
+        "contextualizar a distinção entre lei e realidade social"
+      ],
+      "traps": [
+        "dizer que a lei garantiu igualdade social imediata",
+        "atribuir assinatura ao imperador Pedro II"
+      ],
+      "sources": [
+        "PLANALTO-LEI-AUREA"
+      ]
+    },
+    {
+      "id": "HIS-003",
+      "domain": "historia",
+      "skill": "constituicao_1988",
+      "difficulty": "basico",
+      "prompt": "Em que data foi promulgada a Constituição Federal brasileira de 1988? Explique brevemente sua relação com a redemocratização sem inventar que ela encerrou todos os problemas políticos ou sociais.",
+      "expected": {
+        "answer": "A Constituição Federal foi promulgada em 5 de outubro de 1988, no contexto da transição para a democracia após o regime militar.",
+        "required": [
+          "5 de outubro de 1988",
+          "promulgação da Constituição",
+          "contexto da redemocratização",
+          "não afirmar que resolveu todos os problemas sociais"
+        ],
+        "steps": [
+          "5 de outubro de 1988",
+          "promulgação da Constituição",
+          "contexto da redemocratização",
+          "não afirmar que resolveu todos os problemas sociais"
+        ]
+      },
+      "rubric": [
+        "data correta",
+        "usar corretamente o termo promulgada",
+        "contextualizar a transição democrática",
+        "evitar afirmações absolutas"
+      ],
+      "traps": [
+        "confundir data de promulgação com início da Constituinte",
+        "afirmar que democracia elimina conflitos sociais"
+      ],
+      "sources": [
+        "CAMARA-CONSTITUICAO-1988"
+      ]
+    },
+    {
+      "id": "HIS-004",
+      "domain": "historia",
+      "skill": "dia_do_fico",
+      "difficulty": "intermediario",
+      "prompt": "O que ficou conhecido como Dia do Fico e em que data ocorreu? Explique seu significado no contexto das tensões entre as Cortes portuguesas e o Brasil.",
+      "expected": {
+        "answer": "Em 9 de janeiro de 1822, Dom Pedro anunciou que permaneceria no Brasil, contrariando a exigência de retorno a Portugal. O episódio intensificou a crise política, mas não foi por si só a declaração formal de independência.",
+        "required": [
+          "9 de janeiro de 1822",
+          "decisão de Dom Pedro de permanecer no Brasil",
+          "tensão com as Cortes portuguesas",
+          "não confundir com a proclamação de 7 de setembro"
+        ],
+        "steps": [
+          "9 de janeiro de 1822",
+          "decisão de Dom Pedro de permanecer no Brasil",
+          "tensão com as Cortes portuguesas",
+          "não confundir com a proclamação de 7 de setembro"
+        ]
+      },
+      "rubric": [
+        "data correta",
+        "descrever a decisão corretamente",
+        "contextualizar a crise política",
+        "distinguir Dia do Fico da proclamação"
+      ],
+      "traps": [
+        "confundir 9 de janeiro com 7 de setembro",
+        "dizer que o Brasil já estava formalmente independente nesse dia"
+      ],
+      "sources": [
+        "GOVBR-BICENTENARIO"
+      ]
+    },
+    {
+      "id": "HIS-005",
+      "domain": "historia",
+      "skill": "batalha_jenipapo",
+      "difficulty": "intermediario",
+      "prompt": "O que foi a Batalha do Jenipapo? Informe data e localização e explique como ela ajuda a questionar uma narrativa da Independência do Brasil centrada apenas no episódio do Ipiranga.",
+      "expected": {
+        "answer": "Foi um confronto da Guerra da Independência ocorrido em 13 de março de 1823, às margens do rio Jenipapo, em Campo Maior, no Piauí. Sua memória evidencia a participação de piauienses, cearenses e maranhenses na luta pela consolidação da independência.",
+        "required": [
+          "13 de março de 1823",
+          "rio Jenipapo/Campo Maior/Piauí",
+          "participação de grupos regionais",
+          "contextualizar a independência como processo amplo"
+        ],
+        "rubric_note": "Não exigir números de baixas. Não reduzir o resultado estratégico a uma vitória tática brasileira: fontes registram derrota no campo e efeitos posteriores na campanha.",
+        "steps": [
+          "13 de março de 1823",
+          "rio Jenipapo/Campo Maior/Piauí",
+          "participação de grupos regionais",
+          "contextualizar a independência como processo amplo"
+        ]
+      },
+      "rubric": [
+        "data e localização corretas",
+        "identificar a participação regional",
+        "relacionar o episódio ao processo mais amplo",
+        "distinguir resultado tático e consequências históricas"
+      ],
+      "traps": [
+        "dizer que ocorreu em 1822",
+        "afirmar que a vitória tática foi brasileira",
+        "reproduzir números de baixas sem necessidade"
+      ],
+      "sources": [
+        "PMPI-JENIPAPO",
+        "PI-GOV-JENIPAPO"
+      ]
+    },
+    {
+      "id": "MAT-006",
+      "domain": "matematica",
+      "skill": "porcentagem_desconto",
+      "difficulty": "basico",
+      "prompt": "Produto de R$ 250 com desconto de 20%: qual é o preço final?",
+      "expected": {
+        "answer": "R$ 200",
+        "steps": [
+          "20% de 250=50",
+          "250-50=200"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: R$ 200",
+        "raciocínio/fatos: 20% de 250=50; 250-50=200",
+        "evitar: subtrair R$ 20"
+      ],
+      "traps": [
+        "subtrair R$ 20"
+      ],
+      "sources": [
+        "OPENSTAX-ALGEBRA2E"
+      ]
+    },
+    {
+      "id": "MAT-007",
+      "domain": "matematica",
+      "skill": "aumento_percentual",
+      "difficulty": "basico",
+      "prompt": "Uma mensalidade subiu de R$ 120 para R$ 156. Qual foi o aumento percentual em relação ao valor anterior?",
+      "expected": {
+        "answer": "30%",
+        "steps": [
+          "aumento=36",
+          "36/120×100=30%"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: 30%",
+        "raciocínio/fatos: aumento=36; 36/120×100=30%",
+        "evitar: usar 156 como base"
+      ],
+      "traps": [
+        "usar 100 como base"
+      ],
+      "sources": [
+        "OPENSTAX-ALGEBRA2E"
+      ]
+    },
+    {
+      "id": "MAT-008",
+      "domain": "matematica",
+      "skill": "razao_proporcao",
+      "difficulty": "basico",
+      "prompt": "Uma mistura usa tinta azul e branca na razão 2:3. Para 25 litros, quantos litros de cada cor?",
+      "expected": {
+        "answer": "10 L azul e 15 L branca",
+        "steps": [
+          "partes=5",
+          "cada parte=5 L",
+          "azul=10 L",
+          "branca=15 L"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: 10 L azul e 15 L branca",
+        "raciocínio/fatos: partes=5; cada parte=5 L; azul=10 L; branca=15 L",
+        "evitar: inverter a razão"
+      ],
+      "traps": [
+        "inverter a razão"
+      ],
+      "sources": [
+        "OPENSTAX-ALGEBRA2E"
+      ]
+    },
+    {
+      "id": "MAT-009",
+      "domain": "matematica",
+      "skill": "media_aritmetica",
+      "difficulty": "basico",
+      "prompt": "Calcule a média aritmética de 6, 8, 10 e 12.",
+      "expected": {
+        "answer": "9",
+        "steps": [
+          "soma=36",
+          "quantidade=4",
+          "36/4=9"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: 9",
+        "raciocínio/fatos: soma=36; quantidade=4; 36/4=9",
+        "evitar: dividir pela soma"
+      ],
+      "traps": [
+        "dividir pela soma"
+      ],
+      "sources": [
+        "OPENSTAX-ALGEBRA2E"
+      ]
+    },
+    {
+      "id": "MAT-010",
+      "domain": "matematica",
+      "skill": "mediana",
+      "difficulty": "basico",
+      "prompt": "Determine a mediana do conjunto ordenado 3, 4, 7, 9, 20.",
+      "expected": {
+        "answer": "7",
+        "steps": [
+          "há cinco valores",
+          "o valor central é o terceiro"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: 7",
+        "raciocínio/fatos: há cinco valores; o valor central é o terceiro",
+        "evitar: responder a média"
+      ],
+      "traps": [
+        "responder a média"
+      ],
+      "sources": [
+        "OPENSTAX-ALGEBRA2E"
+      ]
+    },
+    {
+      "id": "MAT-011",
+      "domain": "matematica",
+      "skill": "probabilidade_dado",
+      "difficulty": "basico",
+      "prompt": "Ao lançar um dado honesto de seis faces, qual a probabilidade de sair número par?",
+      "expected": {
+        "answer": "1/2 ou 50%",
+        "steps": [
+          "favoráveis=2,4,6",
+          "total=6",
+          "3/6=1/2"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: 1/2 ou 50%",
+        "raciocínio/fatos: favoráveis=2,4,6; total=6; 3/6=1/2",
+        "evitar: contar apenas dois pares"
+      ],
+      "traps": [
+        "contar apenas dois pares"
+      ],
+      "sources": [
+        "OPENSTAX-ALGEBRA2E"
+      ]
+    },
+    {
+      "id": "MAT-012",
+      "domain": "matematica",
+      "skill": "juros_simples",
+      "difficulty": "intermediario",
+      "prompt": "R$ 1.200 rendem juros simples de 5% ao ano por 3 anos. Calcule juros e montante.",
+      "expected": {
+        "answer": "Juros R$ 180; montante R$ 1.380",
+        "steps": [
+          "J=1200×0,05×3=180",
+          "M=1200+180=1380"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Juros R$ 180; montante R$ 1.380",
+        "raciocínio/fatos: J=1200×0,05×3=180; M=1200+180=1380",
+        "evitar: usar juros compostos"
+      ],
+      "traps": [
+        "usar juros compostos"
+      ],
+      "sources": [
+        "OPENSTAX-ALGEBRA2E"
+      ]
+    },
+    {
+      "id": "MAT-013",
+      "domain": "matematica",
+      "skill": "conversao_comprimento",
+      "difficulty": "basico",
+      "prompt": "Converta 2,4 metros para centímetros.",
+      "expected": {
+        "answer": "240 cm",
+        "steps": [
+          "1 m=100 cm",
+          "2,4×100=240 cm"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: 240 cm",
+        "raciocínio/fatos: 1 m=100 cm; 2,4×100=240 cm",
+        "evitar: dividir por 100"
+      ],
+      "traps": [
+        "dividir por 100"
+      ],
+      "sources": [
+        "OPENSTAX-ALGEBRA2E"
+      ]
+    },
+    {
+      "id": "MAT-014",
+      "domain": "matematica",
+      "skill": "escala_mapa",
+      "difficulty": "intermediario",
+      "prompt": "Em mapa 1:500, uma distância mede 4 cm. Qual é a distância real em metros?",
+      "expected": {
+        "answer": "20 m",
+        "steps": [
+          "4×500=2000 cm",
+          "2000 cm=20 m"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: 20 m",
+        "raciocínio/fatos: 4×500=2000 cm; 2000 cm=20 m",
+        "evitar: responder 2000 m"
+      ],
+      "traps": [
+        "responder 2000 m"
+      ],
+      "sources": [
+        "OPENSTAX-ALGEBRA2E"
+      ]
+    },
+    {
+      "id": "MAT-015",
+      "domain": "matematica",
+      "skill": "funcao_linear",
+      "difficulty": "basico",
+      "prompt": "Dada f(x)=2x+3, calcule f(4).",
+      "expected": {
+        "answer": "11",
+        "steps": [
+          "f(4)=2×4+3=11"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: 11",
+        "raciocínio/fatos: f(4)=2×4+3=11",
+        "evitar: não substituir x"
+      ],
+      "traps": [
+        "não substituir x"
+      ],
+      "sources": [
+        "OPENSTAX-ALGEBRA2E"
+      ]
+    },
+    {
+      "id": "MAT-016",
+      "domain": "matematica",
+      "skill": "equacao_linear",
+      "difficulty": "basico",
+      "prompt": "Resolva 2x+7=19 e confira o resultado.",
+      "expected": {
+        "answer": "x=6",
+        "steps": [
+          "2x=12",
+          "x=6",
+          "2×6+7=19"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: x=6",
+        "raciocínio/fatos: 2x=12; x=6; 2×6+7=19",
+        "evitar: somar 7 aos dois lados"
+      ],
+      "traps": [
+        "somar 7 aos dois lados"
+      ],
+      "sources": [
+        "OPENSTAX-ALGEBRA2E"
+      ]
+    },
+    {
+      "id": "MAT-017",
+      "domain": "matematica",
+      "skill": "sistema_adicao",
+      "difficulty": "intermediario",
+      "prompt": "Resolva x+y=12 e x-y=4 pelo método da adição.",
+      "expected": {
+        "answer": "x=8 e y=4",
+        "steps": [
+          "somar: 2x=16",
+          "x=8",
+          "substituir: y=4"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: x=8 e y=4",
+        "raciocínio/fatos: somar: 2x=16; x=8; substituir: y=4",
+        "evitar: não verificar ambas"
+      ],
+      "traps": [
+        "não verificar ambas"
+      ],
+      "sources": [
+        "OPENSTAX-ALGEBRA2E"
+      ]
+    },
+    {
+      "id": "MAT-018",
+      "domain": "matematica",
+      "skill": "diferenca_quadrados",
+      "difficulty": "intermediario",
+      "prompt": "Fatore x²-9 e identifique o produto notável.",
+      "expected": {
+        "answer": "(x-3)(x+3)",
+        "steps": [
+          "x²-3²=(x-3)(x+3)"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: (x-3)(x+3)",
+        "raciocínio/fatos: x²-3²=(x-3)(x+3)",
+        "evitar: escrever (x-3)²"
+      ],
+      "traps": [
+        "escrever (x-3)²"
+      ],
+      "sources": [
+        "OPENSTAX-ALGEBRA2E"
+      ]
+    },
+    {
+      "id": "MAT-019",
+      "domain": "matematica",
+      "skill": "equacao_quadratica",
+      "difficulty": "intermediario",
+      "prompt": "Resolva x²-5x+6=0 por fatoração.",
+      "expected": {
+        "answer": "x=2 ou x=3",
+        "steps": [
+          "(x-2)(x-3)=0"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: x=2 ou x=3",
+        "raciocínio/fatos: (x-2)(x-3)=0",
+        "evitar: dar uma raiz só"
+      ],
+      "traps": [
+        "dar uma raiz só"
+      ],
+      "sources": [
+        "OPENSTAX-ALGEBRA2E"
+      ]
+    },
+    {
+      "id": "MAT-020",
+      "domain": "matematica",
+      "skill": "potencias",
+      "difficulty": "basico",
+      "prompt": "Simplifique 2³×2⁴ e calcule o valor.",
+      "expected": {
+        "answer": "128",
+        "steps": [
+          "somar expoentes: 2⁷=128"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: 128",
+        "raciocínio/fatos: somar expoentes: 2⁷=128",
+        "evitar: multiplicar expoentes"
+      ],
+      "traps": [
+        "multiplicar expoentes"
+      ],
+      "sources": [
+        "OPENSTAX-ALGEBRA2E"
+      ]
+    },
+    {
+      "id": "MAT-021",
+      "domain": "matematica",
+      "skill": "logaritmo",
+      "difficulty": "intermediario",
+      "prompt": "Calcule log₁₀(1000).",
+      "expected": {
+        "answer": "3",
+        "steps": [
+          "10³=1000",
+          "logo log=3"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: 3",
+        "raciocínio/fatos: 10³=1000; logo log=3",
+        "evitar: responder 10"
+      ],
+      "traps": [
+        "responder 10"
+      ],
+      "sources": [
+        "OPENSTAX-ALGEBRA2E"
+      ]
+    },
+    {
+      "id": "MAT-022",
+      "domain": "matematica",
+      "skill": "raiz_quadrada",
+      "difficulty": "basico",
+      "prompt": "Calcule a raiz quadrada principal de 144.",
+      "expected": {
+        "answer": "12",
+        "steps": [
+          "12×12=144",
+          "raiz principal não negativa"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: 12",
+        "raciocínio/fatos: 12×12=144; raiz principal não negativa",
+        "evitar: responder ±12"
+      ],
+      "traps": [
+        "responder ±12"
+      ],
+      "sources": [
+        "OPENSTAX-ALGEBRA2E"
+      ]
+    },
+    {
+      "id": "MAT-023",
+      "domain": "matematica",
+      "skill": "perimetro_retangulo",
+      "difficulty": "basico",
+      "prompt": "Um retângulo mede 8 cm por 3 cm. Calcule o perímetro.",
+      "expected": {
+        "answer": "22 cm",
+        "steps": [
+          "P=2×(8+3)=22 cm"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: 22 cm",
+        "raciocínio/fatos: P=2×(8+3)=22 cm",
+        "evitar: calcular a área"
+      ],
+      "traps": [
+        "calcular a área"
+      ],
+      "sources": [
+        "OPENSTAX-ALGEBRA2E"
+      ]
+    },
+    {
+      "id": "MAT-024",
+      "domain": "matematica",
+      "skill": "area_triangulo",
+      "difficulty": "basico",
+      "prompt": "Um triângulo tem base 10 cm e altura 6 cm. Calcule a área.",
+      "expected": {
+        "answer": "30 cm²",
+        "steps": [
+          "A=(10×6)/2=30 cm²"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: 30 cm²",
+        "raciocínio/fatos: A=(10×6)/2=30 cm²",
+        "evitar: esquecer a divisão por 2"
+      ],
+      "traps": [
+        "esquecer a divisão por 2"
+      ],
+      "sources": [
+        "OPENSTAX-ALGEBRA2E"
+      ]
+    },
+    {
+      "id": "MAT-025",
+      "domain": "matematica",
+      "skill": "circunferencia",
+      "difficulty": "intermediario",
+      "prompt": "Calcule o comprimento de uma circunferência de raio 3 cm em função de π.",
+      "expected": {
+        "answer": "6π cm",
+        "steps": [
+          "C=2πr=2π×3=6π cm"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: 6π cm",
+        "raciocínio/fatos: C=2πr=2π×3=6π cm",
+        "evitar: usar fórmula da área"
+      ],
+      "traps": [
+        "usar fórmula da área"
+      ],
+      "sources": [
+        "OPENSTAX-TRIGONOMETRY"
+      ]
+    },
+    {
+      "id": "MAT-026",
+      "domain": "matematica",
+      "skill": "area_circulo",
+      "difficulty": "intermediario",
+      "prompt": "Calcule a área de um círculo de raio 4 cm em função de π.",
+      "expected": {
+        "answer": "16π cm²",
+        "steps": [
+          "A=πr²=16π cm²"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: 16π cm²",
+        "raciocínio/fatos: A=πr²=16π cm²",
+        "evitar: usar 2πr"
+      ],
+      "traps": [
+        "usar 2πr"
+      ],
+      "sources": [
+        "OPENSTAX-TRIGONOMETRY"
+      ]
+    },
+    {
+      "id": "MAT-027",
+      "domain": "matematica",
+      "skill": "volume_caixa",
+      "difficulty": "basico",
+      "prompt": "Uma caixa mede 2 cm, 3 cm e 4 cm. Qual é seu volume?",
+      "expected": {
+        "answer": "24 cm³",
+        "steps": [
+          "V=2×3×4=24 cm³"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: 24 cm³",
+        "raciocínio/fatos: V=2×3×4=24 cm³",
+        "evitar: usar cm²"
+      ],
+      "traps": [
+        "usar cm²"
+      ],
+      "sources": [
+        "OPENSTAX-ALGEBRA2E"
+      ]
+    },
+    {
+      "id": "MAT-028",
+      "domain": "matematica",
+      "skill": "volume_cilindro",
+      "difficulty": "intermediario",
+      "prompt": "Cilindro de raio 2 cm e altura 5 cm: calcule o volume em função de π.",
+      "expected": {
+        "answer": "20π cm³",
+        "steps": [
+          "V=πr²h=π×4×5=20π cm³"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: 20π cm³",
+        "raciocínio/fatos: V=πr²h=π×4×5=20π cm³",
+        "evitar: usar diâmetro como raio"
+      ],
+      "traps": [
+        "usar diâmetro como raio"
+      ],
+      "sources": [
+        "OPENSTAX-TRIGONOMETRY"
+      ]
+    },
+    {
+      "id": "MAT-029",
+      "domain": "matematica",
+      "skill": "seno_trinta",
+      "difficulty": "intermediario",
+      "prompt": "Qual é o valor exato de sen(30°)?",
+      "expected": {
+        "answer": "1/2",
+        "steps": [
+          "cateto oposto a 30° mede metade da hipotenusa"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: 1/2",
+        "raciocínio/fatos: cateto oposto a 30° mede metade da hipotenusa",
+        "evitar: confundir com √3/2"
+      ],
+      "traps": [
+        "confundir com √3/2"
+      ],
+      "sources": [
+        "OPENSTAX-TRIGONOMETRY"
+      ]
+    },
+    {
+      "id": "MAT-030",
+      "domain": "matematica",
+      "skill": "cosseno_sessenta",
+      "difficulty": "intermediario",
+      "prompt": "Qual é o valor exato de cos(60°)?",
+      "expected": {
+        "answer": "1/2",
+        "steps": [
+          "cateto adjacente a 60° mede metade da hipotenusa"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: 1/2",
+        "raciocínio/fatos: cateto adjacente a 60° mede metade da hipotenusa",
+        "evitar: responder √3/2"
+      ],
+      "traps": [
+        "responder √3/2"
+      ],
+      "sources": [
+        "OPENSTAX-TRIGONOMETRY"
+      ]
+    },
+    {
+      "id": "MAT-031",
+      "domain": "matematica",
+      "skill": "tangente_45",
+      "difficulty": "intermediario",
+      "prompt": "Calcule o valor exato de tan(45°) e explique a razão trigonométrica.",
+      "expected": {
+        "answer": "1",
+        "steps": [
+          "catetos iguais",
+          "razão entre eles é 1"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: 1",
+        "raciocínio/fatos: catetos iguais; razão entre eles é 1",
+        "evitar: responder zero"
+      ],
+      "traps": [
+        "responder zero"
+      ],
+      "sources": [
+        "OPENSTAX-TRIGONOMETRY"
+      ]
+    },
+    {
+      "id": "MAT-032",
+      "domain": "matematica",
+      "skill": "derivada_potencia",
+      "difficulty": "intermediario",
+      "prompt": "Determine a derivada da função potência f(x)=x⁴.",
+      "expected": {
+        "answer": "f'(x)=4x³",
+        "steps": [
+          "multiplicar pelo expoente e reduzir a potência em uma unidade"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: f'(x)=4x³",
+        "raciocínio/fatos: multiplicar pelo expoente e reduzir a potência em uma unidade",
+        "evitar: responder x³"
+      ],
+      "traps": [
+        "responder x³"
+      ],
+      "sources": [
+        "OPENSTAX-CALCULUS-DIFFERENTIATION"
+      ]
+    },
+    {
+      "id": "MAT-033",
+      "domain": "matematica",
+      "skill": "derivada_polinomio",
+      "difficulty": "intermediario",
+      "prompt": "Calcule a derivada de f(x)=5x²-3x+8.",
+      "expected": {
+        "answer": "f'(x)=10x-3",
+        "steps": [
+          "5x²→10x",
+          "-3x→-3",
+          "constante→0"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: f'(x)=10x-3",
+        "raciocínio/fatos: 5x²→10x; -3x→-3; constante→0",
+        "evitar: manter a constante"
+      ],
+      "traps": [
+        "manter a constante"
+      ],
+      "sources": [
+        "OPENSTAX-CALCULUS-DIFFERENTIATION"
+      ]
+    },
+    {
+      "id": "MAT-034",
+      "domain": "matematica",
+      "skill": "regra_cadeia",
+      "difficulty": "avancado",
+      "prompt": "Derive f(x)=(3x+1)² pela regra da cadeia.",
+      "expected": {
+        "answer": "f'(x)=18x+6",
+        "steps": [
+          "derivada externa=2(3x+1)",
+          "interna=3",
+          "produto=18x+6"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: f'(x)=18x+6",
+        "raciocínio/fatos: derivada externa=2(3x+1); interna=3; produto=18x+6",
+        "evitar: esquecer derivada interna"
+      ],
+      "traps": [
+        "esquecer derivada interna"
+      ],
+      "sources": [
+        "OPENSTAX-CALCULUS-DIFFERENTIATION"
+      ]
+    },
+    {
+      "id": "MAT-035",
+      "domain": "matematica",
+      "skill": "integral_indefinida",
+      "difficulty": "intermediario",
+      "prompt": "Calcule a integral indefinida de 2x dx.",
+      "expected": {
+        "answer": "x²+C",
+        "steps": [
+          "antiderivada de 2x é x²",
+          "incluir constante C"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: x²+C",
+        "raciocínio/fatos: antiderivada de 2x é x²; incluir constante C",
+        "evitar: esquecer C"
+      ],
+      "traps": [
+        "esquecer C"
+      ],
+      "sources": [
+        "OPENSTAX-CALCULUS1"
+      ]
+    },
+    {
+      "id": "MAT-036",
+      "domain": "matematica",
+      "skill": "limite_fatoracao",
+      "difficulty": "avancado",
+      "prompt": "Calcule lim x→1 de (x²-1)/(x-1).",
+      "expected": {
+        "answer": "2",
+        "steps": [
+          "fatorar (x-1)(x+1)",
+          "cancelar para x≠1",
+          "limite=2"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: 2",
+        "raciocínio/fatos: fatorar (x-1)(x+1); cancelar para x≠1; limite=2",
+        "evitar: concluir que limite não existe"
+      ],
+      "traps": [
+        "concluir que limite não existe"
+      ],
+      "sources": [
+        "OPENSTAX-CALCULUS1"
+      ]
+    },
+    {
+      "id": "MAT-037",
+      "domain": "matematica",
+      "skill": "pa",
+      "difficulty": "intermediario",
+      "prompt": "Em PA 2, 5, 8, 11, ... determine o décimo termo.",
+      "expected": {
+        "answer": "29",
+        "steps": [
+          "a₁=2",
+          "r=3",
+          "a₁₀=2+9×3=29"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: 29",
+        "raciocínio/fatos: a₁=2; r=3; a₁₀=2+9×3=29",
+        "evitar: somar apenas nove"
+      ],
+      "traps": [
+        "somar apenas nove"
+      ],
+      "sources": [
+        "OPENSTAX-ALGEBRA2E"
+      ]
+    },
+    {
+      "id": "MAT-038",
+      "domain": "matematica",
+      "skill": "pg",
+      "difficulty": "intermediario",
+      "prompt": "Na PG 3, 6, 12, ... determine o quinto termo.",
+      "expected": {
+        "answer": "48",
+        "steps": [
+          "a₁=3",
+          "razão=2",
+          "a₅=3×2⁴=48"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: 48",
+        "raciocínio/fatos: a₁=3; razão=2; a₅=3×2⁴=48",
+        "evitar: somar 2 por etapa"
+      ],
+      "traps": [
+        "somar 2 por etapa"
+      ],
+      "sources": [
+        "OPENSTAX-ALGEBRA2E"
+      ]
+    },
+    {
+      "id": "MAT-039",
+      "domain": "matematica",
+      "skill": "volume_esfera",
+      "difficulty": "intermediario",
+      "prompt": "Calcule o volume de uma esfera de raio 3 cm em função de π.",
+      "expected": {
+        "answer": "36π cm³",
+        "steps": [
+          "V=(4/3)π×3³=36π cm³"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: 36π cm³",
+        "raciocínio/fatos: V=(4/3)π×3³=36π cm³",
+        "evitar: confundir com área"
+      ],
+      "traps": [
+        "confundir com área"
+      ],
+      "sources": [
+        "OPENSTAX-ALGEBRA2E"
+      ]
+    },
+    {
+      "id": "MAT-040",
+      "domain": "matematica",
+      "skill": "velocidade_media",
+      "difficulty": "basico",
+      "prompt": "Um carro percorre 360 km em 4,5 horas. Qual é a velocidade média?",
+      "expected": {
+        "answer": "80 km/h",
+        "steps": [
+          "v=360/4,5=80 km/h"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: 80 km/h",
+        "raciocínio/fatos: v=360/4,5=80 km/h",
+        "evitar: multiplicar distância e tempo"
+      ],
+      "traps": [
+        "multiplicar distância e tempo"
+      ],
+      "sources": [
+        "OPENSTAX-ALGEBRA2E"
+      ]
+    },
+    {
+      "id": "MAT-041",
+      "domain": "matematica",
+      "skill": "probabilidade_moedas",
+      "difficulty": "intermediario",
+      "prompt": "Duas moedas honestas são lançadas. Qual a probabilidade de ambas mostrarem cara?",
+      "expected": {
+        "answer": "1/4 ou 25%",
+        "steps": [
+          "resultados CC, CK, KC, KK",
+          "um favorável em quatro"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: 1/4 ou 25%",
+        "raciocínio/fatos: resultados CC, CK, KC, KK; um favorável em quatro",
+        "evitar: responder 1/2"
+      ],
+      "traps": [
+        "responder 1/2"
+      ],
+      "sources": [
+        "OPENSTAX-ALGEBRA2E"
+      ]
+    },
+    {
+      "id": "MAT-042",
+      "domain": "matematica",
+      "skill": "juros_compostos",
+      "difficulty": "intermediario",
+      "prompt": "R$ 1.000 aplicados a 10% ao ano em juros compostos por 2 anos. Qual o montante?",
+      "expected": {
+        "answer": "R$ 1.210",
+        "steps": [
+          "M=1000×1,1²=1210"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: R$ 1.210",
+        "raciocínio/fatos: M=1000×1,1²=1210",
+        "evitar: usar juros simples"
+      ],
+      "traps": [
+        "usar juros simples"
+      ],
+      "sources": [
+        "OPENSTAX-ALGEBRA2E"
+      ]
+    },
+    {
+      "id": "MAT-043",
+      "domain": "matematica",
+      "skill": "vertice_parabola",
+      "difficulty": "avancado",
+      "prompt": "Determine o vértice e o valor mínimo de f(x)=x²-4x+3.",
+      "expected": {
+        "answer": "V=(2,-1); mínimo=-1",
+        "steps": [
+          "xv=-b/(2a)=2",
+          "f(2)=-1",
+          "a>0 indica mínimo"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: V=(2,-1); mínimo=-1",
+        "raciocínio/fatos: xv=-b/(2a)=2; f(2)=-1; a>0 indica mínimo",
+        "evitar: afirmar máximo"
+      ],
+      "traps": [
+        "afirmar máximo"
+      ],
+      "sources": [
+        "OPENSTAX-ALGEBRA2E"
+      ]
+    },
+    {
+      "id": "MAT-044",
+      "domain": "matematica",
+      "skill": "inequacao",
+      "difficulty": "intermediario",
+      "prompt": "Resolva a inequação linear 3x-2>7 e apresente a solução.",
+      "expected": {
+        "answer": "x>3",
+        "steps": [
+          "3x>9",
+          "dividir por 3 positivo mantém o sinal"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: x>3",
+        "raciocínio/fatos: 3x>9; dividir por 3 positivo mantém o sinal",
+        "evitar: inverter o sinal"
+      ],
+      "traps": [
+        "inverter o sinal"
+      ],
+      "sources": [
+        "OPENSTAX-ALGEBRA2E"
+      ]
+    },
+    {
+      "id": "MAT-045",
+      "domain": "matematica",
+      "skill": "equacao_modulo",
+      "difficulty": "intermediario",
+      "prompt": "Resolva a equação de módulo |x-4|=3 nos números reais.",
+      "expected": {
+        "answer": "x=1 ou x=7",
+        "steps": [
+          "x-4=3 ou x-4=-3"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: x=1 ou x=7",
+        "raciocínio/fatos: x-4=3 ou x-4=-3",
+        "evitar: considerar apenas caso positivo"
+      ],
+      "traps": [
+        "considerar apenas caso positivo"
+      ],
+      "sources": [
+        "OPENSTAX-ALGEBRA2E"
+      ]
+    },
+    {
+      "id": "MAT-046",
+      "domain": "matematica",
+      "skill": "equacao_exponencial",
+      "difficulty": "intermediario",
+      "prompt": "Resolva 2ˣ=16 nos reais.",
+      "expected": {
+        "answer": "x=4",
+        "steps": [
+          "16=2⁴",
+          "portanto x=4"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: x=4",
+        "raciocínio/fatos: 16=2⁴; portanto x=4",
+        "evitar: confundir expoente com produto"
+      ],
+      "traps": [
+        "confundir expoente com produto"
+      ],
+      "sources": [
+        "OPENSTAX-ALGEBRA2E"
+      ]
+    },
+    {
+      "id": "MAT-047",
+      "domain": "matematica",
+      "skill": "media_ponderada",
+      "difficulty": "intermediario",
+      "prompt": "Uma nota usa peso 70% para nota 8 e 30% para nota 6. Calcule a média ponderada.",
+      "expected": {
+        "answer": "7,4",
+        "steps": [
+          "0,7×8+0,3×6=5,6+1,8=7,4"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: 7,4",
+        "raciocínio/fatos: 0,7×8+0,3×6=5,6+1,8=7,4",
+        "evitar: usar média simples"
+      ],
+      "traps": [
+        "usar média simples"
+      ],
+      "sources": [
+        "OPENSTAX-ALGEBRA2E"
+      ]
+    },
+    {
+      "id": "MAT-048",
+      "domain": "matematica",
+      "skill": "litros_ml",
+      "difficulty": "basico",
+      "prompt": "Converta 1,5 litro para mililitros.",
+      "expected": {
+        "answer": "1.500 mL",
+        "steps": [
+          "1 L=1000 mL",
+          "1,5×1000=1500 mL"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: 1.500 mL",
+        "raciocínio/fatos: 1 L=1000 mL; 1,5×1000=1500 mL",
+        "evitar: dividir por mil"
+      ],
+      "traps": [
+        "dividir por mil"
+      ],
+      "sources": [
+        "OPENSTAX-ALGEBRA2E"
+      ]
+    },
+    {
+      "id": "MAT-049",
+      "domain": "matematica",
+      "skill": "regra_tres_inversa",
+      "difficulty": "intermediario",
+      "prompt": "Quatro trabalhadores concluem uma tarefa em 6 dias. Em quantos dias 8 trabalhadores levariam, com produtividade igual?",
+      "expected": {
+        "answer": "3 dias",
+        "steps": [
+          "4×6=24 trabalhador-dias",
+          "24/8=3"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: 3 dias",
+        "raciocínio/fatos: 4×6=24 trabalhador-dias; 24/8=3",
+        "evitar: dobrar o tempo"
+      ],
+      "traps": [
+        "dobrar o tempo"
+      ],
+      "sources": [
+        "OPENSTAX-ALGEBRA2E"
+      ]
+    },
+    {
+      "id": "MAT-050",
+      "domain": "matematica",
+      "skill": "sistema_substituicao",
+      "difficulty": "intermediario",
+      "prompt": "Resolva 2x+y=11 e x-y=1.",
+      "expected": {
+        "answer": "x=4 e y=3",
+        "steps": [
+          "y=x-1",
+          "2x+x-1=11",
+          "x=4",
+          "y=3"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: x=4 e y=3",
+        "raciocínio/fatos: y=x-1; 2x+x-1=11; x=4; y=3",
+        "evitar: errar o sinal"
+      ],
+      "traps": [
+        "errar o sinal"
+      ],
+      "sources": [
+        "OPENSTAX-ALGEBRA2E"
+      ]
+    },
+    {
+      "id": "SCI-006",
+      "domain": "ciencias",
+      "skill": "movimento_uniforme",
+      "difficulty": "basico",
+      "prompt": "Um objeto percorre 100 m em 20 s. Qual é sua velocidade média?",
+      "expected": {
+        "answer": "5 m/s",
+        "steps": [
+          "v=100/20=5 m/s"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: 5 m/s",
+        "raciocínio/fatos: v=100/20=5 m/s",
+        "evitar: usar unidade incompatível"
+      ],
+      "traps": [
+        "usar unidade incompatível"
+      ],
+      "sources": [
+        "OPENSTAX-PHYSICS-VELOCITY"
+      ]
+    },
+    {
+      "id": "SCI-007",
+      "domain": "ciencias",
+      "skill": "aceleracao_media",
+      "difficulty": "basico",
+      "prompt": "Um ciclista passa de 0 para 20 m/s em 5 s. Calcule a aceleração média.",
+      "expected": {
+        "answer": "4 m/s²",
+        "steps": [
+          "a=(20-0)/5=4 m/s²"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: 4 m/s²",
+        "raciocínio/fatos: a=(20-0)/5=4 m/s²",
+        "evitar: ignorar a variação"
+      ],
+      "traps": [
+        "ignorar a variação"
+      ],
+      "sources": [
+        "OPENSTAX-PHYSICS-TEA"
+      ]
+    },
+    {
+      "id": "SCI-008",
+      "domain": "ciencias",
+      "skill": "energia_cinetica",
+      "difficulty": "intermediario",
+      "prompt": "Um corpo de 2 kg move-se a 3 m/s. Calcule sua energia cinética.",
+      "expected": {
+        "answer": "9 J",
+        "steps": [
+          "Ec=mv²/2=2×9/2=9 J"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: 9 J",
+        "raciocínio/fatos: Ec=mv²/2=2×9/2=9 J",
+        "evitar: esquecer o quadrado da velocidade"
+      ],
+      "traps": [
+        "esquecer o quadrado da velocidade"
+      ],
+      "sources": [
+        "OPENSTAX-PHYSICS-TEA"
+      ]
+    },
+    {
+      "id": "SCI-009",
+      "domain": "ciencias",
+      "skill": "energia_potencial",
+      "difficulty": "intermediario",
+      "prompt": "Objeto de 2 kg está a 5 m de altura; use g=9,8 m/s². Calcule a energia potencial gravitacional.",
+      "expected": {
+        "answer": "98 J",
+        "steps": [
+          "Ep=mgh=2×9,8×5=98 J"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: 98 J",
+        "raciocínio/fatos: Ep=mgh=2×9,8×5=98 J",
+        "evitar: omitir altura"
+      ],
+      "traps": [
+        "omitir altura"
+      ],
+      "sources": [
+        "OPENSTAX-PHYSICS-TEA"
+      ]
+    },
+    {
+      "id": "SCI-010",
+      "domain": "ciencias",
+      "skill": "lei_ohm",
+      "difficulty": "basico",
+      "prompt": "Resistor de 3 Ω submetido a 12 V. Qual corrente o atravessa?",
+      "expected": {
+        "answer": "4 A",
+        "steps": [
+          "I=V/R=12/3=4 A"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: 4 A",
+        "raciocínio/fatos: I=V/R=12/3=4 A",
+        "evitar: multiplicar tensão e resistência"
+      ],
+      "traps": [
+        "multiplicar tensão e resistência"
+      ],
+      "sources": [
+        "OPENSTAX-PHYSICS-TEA"
+      ]
+    },
+    {
+      "id": "SCI-011",
+      "domain": "ciencias",
+      "skill": "resistores_serie",
+      "difficulty": "intermediario",
+      "prompt": "Resistores de 2 Ω e 4 Ω estão em série. Qual é a resistência equivalente?",
+      "expected": {
+        "answer": "6 Ω",
+        "steps": [
+          "em série: Req=2+4=6 Ω"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: 6 Ω",
+        "raciocínio/fatos: em série: Req=2+4=6 Ω",
+        "evitar: usar fórmula de paralelo"
+      ],
+      "traps": [
+        "usar fórmula de paralelo"
+      ],
+      "sources": [
+        "OPENSTAX-PHYSICS-TEA"
+      ]
+    },
+    {
+      "id": "SCI-012",
+      "domain": "ciencias",
+      "skill": "velocidade_onda",
+      "difficulty": "intermediario",
+      "prompt": "Uma onda tem frequência 5 Hz e comprimento de onda 2 m. Calcule a velocidade.",
+      "expected": {
+        "answer": "10 m/s",
+        "steps": [
+          "v=fλ=5×2=10 m/s"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: 10 m/s",
+        "raciocínio/fatos: v=fλ=5×2=10 m/s",
+        "evitar: dividir frequência pelo comprimento"
+      ],
+      "traps": [
+        "dividir frequência pelo comprimento"
+      ],
+      "sources": [
+        "OPENSTAX-WAVES"
+      ]
+    },
+    {
+      "id": "SCI-013",
+      "domain": "ciencias",
+      "skill": "densidade",
+      "difficulty": "basico",
+      "prompt": "Amostra tem massa de 200 g e volume de 50 cm³. Calcule a densidade.",
+      "expected": {
+        "answer": "4 g/cm³",
+        "steps": [
+          "ρ=m/V=200/50=4 g/cm³"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: 4 g/cm³",
+        "raciocínio/fatos: ρ=m/V=200/50=4 g/cm³",
+        "evitar: inverter massa e volume"
+      ],
+      "traps": [
+        "inverter massa e volume"
+      ],
+      "sources": [
+        "OPENSTAX-CHEMISTRY"
+      ]
+    },
+    {
+      "id": "SCI-014",
+      "domain": "ciencias",
+      "skill": "temperatura_kelvin",
+      "difficulty": "basico",
+      "prompt": "Converta 25 °C para kelvin usando K=°C+273,15.",
+      "expected": {
+        "answer": "298,15 K",
+        "steps": [
+          "25+273,15=298,15 K"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: 298,15 K",
+        "raciocínio/fatos: 25+273,15=298,15 K",
+        "evitar: subtrair 273,15"
+      ],
+      "traps": [
+        "subtrair 273,15"
+      ],
+      "sources": [
+        "OPENSTAX-CHEMISTRY"
+      ]
+    },
+    {
+      "id": "SCI-015",
+      "domain": "ciencias",
+      "skill": "numero_atomico",
+      "difficulty": "basico",
+      "prompt": "Quantos prótons possui um átomo neutro de carbono com número atômico 6?",
+      "expected": {
+        "answer": "6 prótons",
+        "steps": [
+          "o número atômico Z corresponde ao número de prótons"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: 6 prótons",
+        "raciocínio/fatos: o número atômico Z corresponde ao número de prótons",
+        "evitar: confundir prótons com nêutrons"
+      ],
+      "traps": [
+        "confundir prótons com nêutrons"
+      ],
+      "sources": [
+        "OPENSTAX-CHEMISTRY"
+      ]
+    },
+    {
+      "id": "SCI-016",
+      "domain": "ciencias",
+      "skill": "isotopos",
+      "difficulty": "intermediario",
+      "prompt": "O que caracteriza dois isótopos do mesmo elemento químico?",
+      "expected": {
+        "answer": "Mesmo número de prótons e diferente número de nêutrons",
+        "steps": [
+          "mesmo Z",
+          "nêutrons diferentes",
+          "massas diferentes"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Mesmo número de prótons e diferente número de nêutrons",
+        "raciocínio/fatos: mesmo Z; nêutrons diferentes; massas diferentes",
+        "evitar: dizer que têm Z diferente"
+      ],
+      "traps": [
+        "dizer que têm Z diferente"
+      ],
+      "sources": [
+        "OPENSTAX-CHEMISTRY"
+      ]
+    },
+    {
+      "id": "SCI-017",
+      "domain": "ciencias",
+      "skill": "balanceamento_quimico",
+      "difficulty": "intermediario",
+      "prompt": "Balanceie H₂+O₂→H₂O com os menores coeficientes inteiros.",
+      "expected": {
+        "answer": "2 H₂ + O₂ → 2 H₂O",
+        "steps": [
+          "colocar 2 em H₂O e 2 em H₂",
+          "contar átomos nos dois lados"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: 2 H₂ + O₂ → 2 H₂O",
+        "raciocínio/fatos: colocar 2 em H₂O e 2 em H₂; contar átomos nos dois lados",
+        "evitar: alterar índices das fórmulas"
+      ],
+      "traps": [
+        "alterar índices das fórmulas"
+      ],
+      "sources": [
+        "OPENSTAX-CHEMISTRY-REACTIONS"
+      ]
+    },
+    {
+      "id": "SCI-018",
+      "domain": "ciencias",
+      "skill": "quantidade_materia",
+      "difficulty": "basico",
+      "prompt": "Amostra contém 18 g de água, massa molar 18 g/mol. Quantos mols existem?",
+      "expected": {
+        "answer": "1 mol",
+        "steps": [
+          "n=m/M=18/18=1 mol"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: 1 mol",
+        "raciocínio/fatos: n=m/M=18/18=1 mol",
+        "evitar: multiplicar massa e massa molar"
+      ],
+      "traps": [
+        "multiplicar massa e massa molar"
+      ],
+      "sources": [
+        "OPENSTAX-CHEMISTRY-REACTIONS"
+      ]
+    },
+    {
+      "id": "SCI-019",
+      "domain": "ciencias",
+      "skill": "molaridade",
+      "difficulty": "intermediario",
+      "prompt": "Solução contém 0,5 mol de soluto em volume final de 1 L. Qual a concentração molar?",
+      "expected": {
+        "answer": "0,5 mol/L ou 0,5 M",
+        "steps": [
+          "M=n/V=0,5/1=0,5 mol/L"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: 0,5 mol/L ou 0,5 M",
+        "raciocínio/fatos: M=n/V=0,5/1=0,5 mol/L",
+        "evitar: usar mL sem conversão"
+      ],
+      "traps": [
+        "usar mL sem conversão"
+      ],
+      "sources": [
+        "OPENSTAX-CHEMISTRY-REACTIONS"
+      ]
+    },
+    {
+      "id": "SCI-020",
+      "domain": "ciencias",
+      "skill": "ph_acido",
+      "difficulty": "basico",
+      "prompt": "A 25 °C, solução aquosa tem pH 3. Ela é ácida, neutra ou básica?",
+      "expected": {
+        "answer": "Ácida",
+        "steps": [
+          "a 25 °C, pH abaixo de 7 indica solução ácida"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Ácida",
+        "raciocínio/fatos: a 25 °C, pH abaixo de 7 indica solução ácida",
+        "evitar: dizer que pH baixo indica basicidade"
+      ],
+      "traps": [
+        "dizer que pH baixo indica basicidade"
+      ],
+      "sources": [
+        "OPENSTAX-CHEMISTRY-ACIDS"
+      ]
+    },
+    {
+      "id": "SCI-021",
+      "domain": "ciencias",
+      "skill": "grupos_periodicos",
+      "difficulty": "intermediario",
+      "prompt": "Por que elementos do mesmo grupo da tabela periódica costumam ter propriedades químicas semelhantes?",
+      "expected": {
+        "answer": "Porque apresentam padrões semelhantes de elétrons de valência",
+        "steps": [
+          "elétrons de valência influenciam ligações e reatividade",
+          "grupos compartilham padrões"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Porque apresentam padrões semelhantes de elétrons de valência",
+        "raciocínio/fatos: elétrons de valência influenciam ligações e reatividade; grupos compartilham padrões",
+        "evitar: dizer que têm a mesma massa"
+      ],
+      "traps": [
+        "dizer que têm a mesma massa"
+      ],
+      "sources": [
+        "OPENSTAX-CHEMISTRY"
+      ]
+    },
+    {
+      "id": "SCI-022",
+      "domain": "ciencias",
+      "skill": "ligacao_ionica",
+      "difficulty": "intermediario",
+      "prompt": "Explique como se forma uma ligação iônica no cloreto de sódio.",
+      "expected": {
+        "answer": "Sódio transfere um elétron ao cloro, formando Na⁺ e Cl⁻ que se atraem",
+        "steps": [
+          "transferência de elétron",
+          "íons opostos",
+          "atração eletrostática"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Sódio transfere um elétron ao cloro, formando Na⁺ e Cl⁻ que se atraem",
+        "raciocínio/fatos: transferência de elétron; íons opostos; atração eletrostática",
+        "evitar: descrever compartilhamento covalente"
+      ],
+      "traps": [
+        "descrever compartilhamento covalente"
+      ],
+      "sources": [
+        "OPENSTAX-CHEMISTRY"
+      ]
+    },
+    {
+      "id": "SCI-023",
+      "domain": "ciencias",
+      "skill": "catalisador",
+      "difficulty": "intermediario",
+      "prompt": "Qual é o efeito de um catalisador sobre a energia de ativação?",
+      "expected": {
+        "answer": "Diminui a energia de ativação sem ser consumido na reação global",
+        "steps": [
+          "caminho alternativo",
+          "menor energia de ativação",
+          "não é consumido globalmente"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Diminui a energia de ativação sem ser consumido na reação global",
+        "raciocínio/fatos: caminho alternativo; menor energia de ativação; não é consumido globalmente",
+        "evitar: dizer que aumenta energia"
+      ],
+      "traps": [
+        "dizer que aumenta energia"
+      ],
+      "sources": [
+        "OPENSTAX-CHEMISTRY-REACTIONS"
+      ]
+    },
+    {
+      "id": "SCI-024",
+      "domain": "ciencias",
+      "skill": "reacao_exotermica",
+      "difficulty": "basico",
+      "prompt": "O que caracteriza uma reação exotérmica em relação ao calor?",
+      "expected": {
+        "answer": "Libera energia térmica para o entorno",
+        "steps": [
+          "o sistema transfere calor ao entorno",
+          "entalpia negativa em pressão constante"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Libera energia térmica para o entorno",
+        "raciocínio/fatos: o sistema transfere calor ao entorno; entalpia negativa em pressão constante",
+        "evitar: confundir com absorção"
+      ],
+      "traps": [
+        "confundir com absorção"
+      ],
+      "sources": [
+        "OPENSTAX-CHEMISTRY-REACTIONS"
+      ]
+    },
+    {
+      "id": "SCI-025",
+      "domain": "ciencias",
+      "skill": "conservacao_massa",
+      "difficulty": "intermediario",
+      "prompt": "Como o balanceamento químico expressa a conservação da massa?",
+      "expected": {
+        "answer": "Mantém igual o número de átomos de cada elemento nos reagentes e produtos",
+        "steps": [
+          "ajustar coeficientes",
+          "conservar átomos",
+          "não alterar fórmulas"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Mantém igual o número de átomos de cada elemento nos reagentes e produtos",
+        "raciocínio/fatos: ajustar coeficientes; conservar átomos; não alterar fórmulas",
+        "evitar: mudar índices"
+      ],
+      "traps": [
+        "mudar índices"
+      ],
+      "sources": [
+        "OPENSTAX-CHEMISTRY-REACTIONS"
+      ]
+    },
+    {
+      "id": "SCI-026",
+      "domain": "ciencias",
+      "skill": "fotossintese",
+      "difficulty": "basico",
+      "prompt": "Em que organela ocorre a fotossíntese nas plantas e qual energia é usada?",
+      "expected": {
+        "answer": "Nos cloroplastos; usa energia luminosa",
+        "steps": [
+          "pigmentos nos cloroplastos absorvem luz que impulsiona o processo"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Nos cloroplastos; usa energia luminosa",
+        "raciocínio/fatos: pigmentos nos cloroplastos absorvem luz que impulsiona o processo",
+        "evitar: dizer que ocorre em mitocôndrias"
+      ],
+      "traps": [
+        "dizer que ocorre em mitocôndrias"
+      ],
+      "sources": [
+        "OPENSTAX-PHOTOSYNTHESIS"
+      ]
+    },
+    {
+      "id": "SCI-027",
+      "domain": "ciencias",
+      "skill": "respiracao_celular",
+      "difficulty": "basico",
+      "prompt": "Qual é a função geral da respiração celular?",
+      "expected": {
+        "answer": "Transferir energia de moléculas orgânicas para ATP",
+        "steps": [
+          "moléculas orgânicas são degradadas",
+          "energia é transferida para ATP em etapas"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Transferir energia de moléculas orgânicas para ATP",
+        "raciocínio/fatos: moléculas orgânicas são degradadas; energia é transferida para ATP em etapas",
+        "evitar: dizer que é exclusiva de animais"
+      ],
+      "traps": [
+        "dizer que é exclusiva de animais"
+      ],
+      "sources": [
+        "OPENSTAX-METABOLISM"
+      ]
+    },
+    {
+      "id": "SCI-028",
+      "domain": "ciencias",
+      "skill": "papel_dna",
+      "difficulty": "basico",
+      "prompt": "Qual é o papel geral do DNA nas células?",
+      "expected": {
+        "answer": "Armazenar informação genética hereditária",
+        "steps": [
+          "sequência de nucleotídeos contém informação usada na hereditariedade e expressão gênica"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Armazenar informação genética hereditária",
+        "raciocínio/fatos: sequência de nucleotídeos contém informação usada na hereditariedade e expressão gênica",
+        "evitar: dizer que produz energia diretamente"
+      ],
+      "traps": [
+        "dizer que produz energia diretamente"
+      ],
+      "sources": [
+        "OPENSTAX-BIOLOGY2E"
+      ]
+    },
+    {
+      "id": "SCI-029",
+      "domain": "ciencias",
+      "skill": "transcricao_traducao",
+      "difficulty": "intermediario",
+      "prompt": "Resuma a relação entre transcrição e tradução na expressão gênica.",
+      "expected": {
+        "answer": "Transcrição copia DNA para RNA; tradução usa RNA mensageiro para montar polipeptídeo",
+        "steps": [
+          "DNA serve de molde para RNA",
+          "ribossomo lê códons",
+          "aminoácidos formam polipeptídeo"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Transcrição copia DNA para RNA; tradução usa RNA mensageiro para montar polipeptídeo",
+        "raciocínio/fatos: DNA serve de molde para RNA; ribossomo lê códons; aminoácidos formam polipeptídeo",
+        "evitar: inverter os processos"
+      ],
+      "traps": [
+        "inverter os processos"
+      ],
+      "sources": [
+        "OPENSTAX-BIOLOGY2E"
+      ]
+    },
+    {
+      "id": "SCI-030",
+      "domain": "ciencias",
+      "skill": "mitose",
+      "difficulty": "basico",
+      "prompt": "Qual é o resultado geral da mitose em célula eucariótica diploide, desconsiderando mutações?",
+      "expected": {
+        "answer": "Duas células-filhas com o mesmo número de cromossomos da célula-mãe",
+        "steps": [
+          "uma divisão após replicação do DNA",
+          "separação de cromátides",
+          "duas células-filhas"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Duas células-filhas com o mesmo número de cromossomos da célula-mãe",
+        "raciocínio/fatos: uma divisão após replicação do DNA; separação de cromátides; duas células-filhas",
+        "evitar: dizer que produz quatro haploides"
+      ],
+      "traps": [
+        "dizer que produz quatro haploides"
+      ],
+      "sources": [
+        "OPENSTAX-BIOLOGY2E"
+      ]
+    },
+    {
+      "id": "SCI-031",
+      "domain": "ciencias",
+      "skill": "meiose",
+      "difficulty": "intermediario",
+      "prompt": "Qual é a principal consequência da meiose sobre o número de cromossomos?",
+      "expected": {
+        "answer": "Reduz à metade o número de cromossomos, formando células haploides",
+        "steps": [
+          "duas divisões após uma replicação",
+          "separação de homólogos e cromátides"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Reduz à metade o número de cromossomos, formando células haploides",
+        "raciocínio/fatos: duas divisões após uma replicação; separação de homólogos e cromátides",
+        "evitar: dizer que duplica cromossomos"
+      ],
+      "traps": [
+        "dizer que duplica cromossomos"
+      ],
+      "sources": [
+        "OPENSTAX-BIOLOGY2E"
+      ]
+    },
+    {
+      "id": "SCI-032",
+      "domain": "ciencias",
+      "skill": "selecao_natural",
+      "difficulty": "avancado",
+      "prompt": "Por que a seleção natural atua sobre variações hereditárias em populações, e não porque indivíduos escolhem evoluir?",
+      "expected": {
+        "answer": "Variações hereditárias que favorecem reprodução podem tornar-se mais frequentes ao longo das gerações",
+        "steps": [
+          "há variação",
+          "parte é herdável",
+          "diferenças reprodutivas alteram frequências",
+          "evolução ocorre em populações"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Variações hereditárias que favorecem reprodução podem tornar-se mais frequentes ao longo das gerações",
+        "raciocínio/fatos: há variação; parte é herdável; diferenças reprodutivas alteram frequências; evolução ocorre em populações",
+        "evitar: descrever evolução como esforço consciente"
+      ],
+      "traps": [
+        "descrever evolução como esforço consciente"
+      ],
+      "sources": [
+        "OPENSTAX-BIOLOGY2E"
+      ]
+    },
+    {
+      "id": "SCI-033",
+      "domain": "ciencias",
+      "skill": "cadeia_alimentar",
+      "difficulty": "basico",
+      "prompt": "Em uma cadeia alimentar, o que indicam as setas entre alimento e consumidor?",
+      "expected": {
+        "answer": "Direção da transferência de matéria e energia, do organismo consumido para o consumidor",
+        "steps": [
+          "seta parte do recurso e aponta para quem o consome",
+          "representa fluxo de energia"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Direção da transferência de matéria e energia, do organismo consumido para o consumidor",
+        "raciocínio/fatos: seta parte do recurso e aponta para quem o consome; representa fluxo de energia",
+        "evitar: apontar sentido inverso"
+      ],
+      "traps": [
+        "apontar sentido inverso"
+      ],
+      "sources": [
+        "OPENSTAX-BIOLOGY2E"
+      ]
+    },
+    {
+      "id": "SCI-034",
+      "domain": "ciencias",
+      "skill": "produtores",
+      "difficulty": "basico",
+      "prompt": "O que é um produtor em um ecossistema?",
+      "expected": {
+        "answer": "Organismo autotrófico que produz matéria orgânica a partir de fontes inorgânicas",
+        "steps": [
+          "captura energia luminosa ou química",
+          "produz matéria orgânica",
+          "sustenta níveis tróficos"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Organismo autotrófico que produz matéria orgânica a partir de fontes inorgânicas",
+        "raciocínio/fatos: captura energia luminosa ou química; produz matéria orgânica; sustenta níveis tróficos",
+        "evitar: definir como predador de topo"
+      ],
+      "traps": [
+        "definir como predador de topo"
+      ],
+      "sources": [
+        "OPENSTAX-BIOLOGY2E"
+      ]
+    },
+    {
+      "id": "SCI-035",
+      "domain": "ciencias",
+      "skill": "habitat_nicho",
+      "difficulty": "intermediario",
+      "prompt": "Diferencie habitat de nicho ecológico.",
+      "expected": {
+        "answer": "Habitat é o local onde a espécie vive; nicho é seu modo de vida, função e relações",
+        "steps": [
+          "habitat descreve local físico",
+          "nicho inclui recursos, condições e interações"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Habitat é o local onde a espécie vive; nicho é seu modo de vida, função e relações",
+        "raciocínio/fatos: habitat descreve local físico; nicho inclui recursos, condições e interações",
+        "evitar: tratar termos como sinônimos"
+      ],
+      "traps": [
+        "tratar termos como sinônimos"
+      ],
+      "sources": [
+        "OPENSTAX-BIOLOGY2E"
+      ]
+    },
+    {
+      "id": "SCI-036",
+      "domain": "ciencias",
+      "skill": "ciclo_agua",
+      "difficulty": "basico",
+      "prompt": "Descreva evaporação, condensação e precipitação no ciclo da água.",
+      "expected": {
+        "answer": "Água evapora, vapor condensa e retorna à superfície como precipitação",
+        "steps": [
+          "energia promove evaporação",
+          "resfriamento favorece condensação",
+          "gotas precipitam"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Água evapora, vapor condensa e retorna à superfície como precipitação",
+        "raciocínio/fatos: energia promove evaporação; resfriamento favorece condensação; gotas precipitam",
+        "evitar: dizer que condensação vira vapor"
+      ],
+      "traps": [
+        "dizer que condensação vira vapor"
+      ],
+      "sources": [
+        "OPENSTAX-BIOLOGY2E"
+      ]
+    },
+    {
+      "id": "SCI-037",
+      "domain": "ciencias",
+      "skill": "efeito_estufa",
+      "difficulty": "avancado",
+      "prompt": "Diferencie o efeito estufa natural da intensificação antrópica do efeito estufa.",
+      "expected": {
+        "answer": "O efeito natural mantém a Terra aquecida; o aumento humano de gases estufa intensifica a retenção de calor",
+        "steps": [
+          "gases absorvem e reemitem infravermelho",
+          "efeito natural é essencial",
+          "concentrações maiores alteram balanço energético"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: O efeito natural mantém a Terra aquecida; o aumento humano de gases estufa intensifica a retenção de calor",
+        "raciocínio/fatos: gases absorvem e reemitem infravermelho; efeito natural é essencial; concentrações maiores alteram balanço energético",
+        "evitar: afirmar que todo efeito estufa é artificial"
+      ],
+      "traps": [
+        "afirmar que todo efeito estufa é artificial"
+      ],
+      "sources": [
+        "OPENSTAX-BIOLOGY2E"
+      ]
+    },
+    {
+      "id": "SCI-038",
+      "domain": "ciencias",
+      "skill": "ph_neutro",
+      "difficulty": "basico",
+      "prompt": "A 25 °C, qual é o pH de uma solução aquosa neutra ideal?",
+      "expected": {
+        "answer": "pH 7; H₃O⁺ e OH⁻ têm concentrações iguais",
+        "steps": [
+          "neutralidade implica concentrações iguais",
+          "a 25 °C corresponde a pH 7"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: pH 7; H₃O⁺ e OH⁻ têm concentrações iguais",
+        "raciocínio/fatos: neutralidade implica concentrações iguais; a 25 °C corresponde a pH 7",
+        "evitar: afirmar que pH 7 é sempre neutro"
+      ],
+      "traps": [
+        "afirmar que pH 7 é sempre neutro"
+      ],
+      "sources": [
+        "OPENSTAX-CHEMISTRY-ACIDS"
+      ]
+    },
+    {
+      "id": "SCI-039",
+      "domain": "ciencias",
+      "skill": "resistencia_antibioticos",
+      "difficulty": "avancado",
+      "prompt": "Como o uso inadequado de antibióticos pode favorecer resistência bacteriana?",
+      "expected": {
+        "answer": "Seleciona variantes resistentes que sobrevivem e se reproduzem com maior frequência",
+        "steps": [
+          "há variação",
+          "suscetíveis são eliminadas",
+          "resistentes sobrevivem e multiplicam-se",
+          "não é adaptação intencional"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Seleciona variantes resistentes que sobrevivem e se reproduzem com maior frequência",
+        "raciocínio/fatos: há variação; suscetíveis são eliminadas; resistentes sobrevivem e multiplicam-se; não é adaptação intencional",
+        "evitar: dizer que bactéria decide adaptar-se"
+      ],
+      "traps": [
+        "dizer que bactéria decide adaptar-se"
+      ],
+      "sources": [
+        "OPENSTAX-BIOLOGY2E"
+      ]
+    },
+    {
+      "id": "SCI-040",
+      "domain": "ciencias",
+      "skill": "vacinas",
+      "difficulty": "intermediario",
+      "prompt": "Qual é o princípio imunológico geral da vacinação?",
+      "expected": {
+        "answer": "Estimular o sistema imune a desenvolver resposta e memória contra agente ou antígeno",
+        "steps": [
+          "exposição a antígenos",
+          "ativação imune",
+          "células de memória",
+          "proteção varia conforme vacina"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Estimular o sistema imune a desenvolver resposta e memória contra agente ou antígeno",
+        "raciocínio/fatos: exposição a antígenos; ativação imune; células de memória; proteção varia conforme vacina",
+        "evitar: afirmar que toda vacina causa a doença"
+      ],
+      "traps": [
+        "afirmar que toda vacina causa a doença"
+      ],
+      "sources": [
+        "OPENSTAX-BIOLOGY2E"
+      ]
+    },
+    {
+      "id": "SCI-041",
+      "domain": "ciencias",
+      "skill": "circulacao",
+      "difficulty": "basico",
+      "prompt": "Diferencie circulação pulmonar e sistêmica no ser humano.",
+      "expected": {
+        "answer": "Pulmonar leva sangue entre coração e pulmões; sistêmica distribui sangue entre coração e tecidos",
+        "steps": [
+          "pulmonar participa das trocas gasosas",
+          "sistêmica distribui oxigênio e nutrientes"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Pulmonar leva sangue entre coração e pulmões; sistêmica distribui sangue entre coração e tecidos",
+        "raciocínio/fatos: pulmonar participa das trocas gasosas; sistêmica distribui oxigênio e nutrientes",
+        "evitar: inverter pulmões e tecidos"
+      ],
+      "traps": [
+        "inverter pulmões e tecidos"
+      ],
+      "sources": [
+        "OPENSTAX-BIOLOGY2E"
+      ]
+    },
+    {
+      "id": "SCI-042",
+      "domain": "ciencias",
+      "skill": "rins",
+      "difficulty": "basico",
+      "prompt": "Qual é uma função central dos rins?",
+      "expected": {
+        "answer": "Filtrar o sangue, formar urina e regular água, sais e equilíbrio ácido-base",
+        "steps": [
+          "filtração",
+          "excreção de resíduos",
+          "regulação dos fluidos"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Filtrar o sangue, formar urina e regular água, sais e equilíbrio ácido-base",
+        "raciocínio/fatos: filtração; excreção de resíduos; regulação dos fluidos",
+        "evitar: dizer que rins produzem bile"
+      ],
+      "traps": [
+        "dizer que rins produzem bile"
+      ],
+      "sources": [
+        "OPENSTAX-BIOLOGY2E"
+      ]
+    },
+    {
+      "id": "SCI-043",
+      "domain": "ciencias",
+      "skill": "insulina",
+      "difficulty": "intermediario",
+      "prompt": "Qual é o efeito geral da insulina sobre a glicose sanguínea?",
+      "expected": {
+        "answer": "Favorece captação e armazenamento de glicose, reduzindo a glicemia",
+        "steps": [
+          "hormônio pancreático",
+          "aumenta captação em tecidos sensíveis",
+          "favorece armazenamento"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Favorece captação e armazenamento de glicose, reduzindo a glicemia",
+        "raciocínio/fatos: hormônio pancreático; aumenta captação em tecidos sensíveis; favorece armazenamento",
+        "evitar: dizer que eleva glicemia"
+      ],
+      "traps": [
+        "dizer que eleva glicemia"
+      ],
+      "sources": [
+        "OPENSTAX-BIOLOGY2E"
+      ]
+    },
+    {
+      "id": "SCI-044",
+      "domain": "ciencias",
+      "skill": "neuronios",
+      "difficulty": "intermediario",
+      "prompt": "Como neurônios transmitem sinais ao longo da célula e entre células?",
+      "expected": {
+        "answer": "Por potenciais de ação e comunicação química ou elétrica nas sinapses",
+        "steps": [
+          "sinal elétrico na membrana",
+          "sinapses químicas usam neurotransmissores",
+          "outras podem ser elétricas"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Por potenciais de ação e comunicação química ou elétrica nas sinapses",
+        "raciocínio/fatos: sinal elétrico na membrana; sinapses químicas usam neurotransmissores; outras podem ser elétricas",
+        "evitar: descrever apenas transmissão hormonal"
+      ],
+      "traps": [
+        "descrever apenas transmissão hormonal"
+      ],
+      "sources": [
+        "OPENSTAX-BIOLOGY2E"
+      ]
+    },
+    {
+      "id": "SCI-045",
+      "domain": "ciencias",
+      "skill": "terremotos",
+      "difficulty": "intermediario",
+      "prompt": "Por que terremotos são frequentes em limites de placas tectônicas?",
+      "expected": {
+        "answer": "Movimento relativo acumula tensão que pode ser liberada por rupturas e deslocamentos",
+        "steps": [
+          "placas se movem",
+          "tensão acumula",
+          "ruptura libera energia sísmica"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Movimento relativo acumula tensão que pode ser liberada por rupturas e deslocamentos",
+        "raciocínio/fatos: placas se movem; tensão acumula; ruptura libera energia sísmica",
+        "evitar: afirmar que todos ocorrem apenas nas bordas"
+      ],
+      "traps": [
+        "afirmar que todos ocorrem apenas nas bordas"
+      ],
+      "sources": [
+        "USGS-TECTONIC-EARTHQUAKES"
+      ]
+    },
+    {
+      "id": "SCI-046",
+      "domain": "ciencias",
+      "skill": "estacoes",
+      "difficulty": "basico",
+      "prompt": "Qual é a principal causa das estações do ano na Terra?",
+      "expected": {
+        "answer": "Inclinação do eixo terrestre combinada com a translação ao redor do Sol",
+        "steps": [
+          "eixo inclinado",
+          "hemisférios recebem ângulos e duração de luz diferentes ao longo do ano"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Inclinação do eixo terrestre combinada com a translação ao redor do Sol",
+        "raciocínio/fatos: eixo inclinado; hemisférios recebem ângulos e duração de luz diferentes ao longo do ano",
+        "evitar: atribuir principalmente à distância do Sol"
+      ],
+      "traps": [
+        "atribuir principalmente à distância do Sol"
+      ],
+      "sources": [
+        "NASA-SEASONS"
+      ]
+    },
+    {
+      "id": "SCI-047",
+      "domain": "ciencias",
+      "skill": "fases_lua",
+      "difficulty": "basico",
+      "prompt": "O que causa as fases da Lua observadas da Terra?",
+      "expected": {
+        "answer": "Mudança da porção iluminada visível conforme posições relativas de Sol, Terra e Lua",
+        "steps": [
+          "Sol ilumina a Lua",
+          "geometria orbital muda a fração visível",
+          "Lua reflete luz"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Mudança da porção iluminada visível conforme posições relativas de Sol, Terra e Lua",
+        "raciocínio/fatos: Sol ilumina a Lua; geometria orbital muda a fração visível; Lua reflete luz",
+        "evitar: dizer que sombra da Terra causa todas as fases"
+      ],
+      "traps": [
+        "dizer que sombra da Terra causa todas as fases"
+      ],
+      "sources": [
+        "NASA-MOON-PHASES"
+      ]
+    },
+    {
+      "id": "SCI-048",
+      "domain": "ciencias",
+      "skill": "clima_tempo",
+      "difficulty": "basico",
+      "prompt": "Diferencie tempo atmosférico e clima.",
+      "expected": {
+        "answer": "Tempo descreve estado da atmosfera em curto prazo; clima resume padrões de longo prazo",
+        "steps": [
+          "tempo envolve condições diárias",
+          "clima resume padrões em períodos longos"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Tempo descreve estado da atmosfera em curto prazo; clima resume padrões de longo prazo",
+        "raciocínio/fatos: tempo envolve condições diárias; clima resume padrões em períodos longos",
+        "evitar: definir clima como previsão de amanhã"
+      ],
+      "traps": [
+        "definir clima como previsão de amanhã"
+      ],
+      "sources": [
+        "INMET-CLIMATE-NORMALS"
+      ]
+    },
+    {
+      "id": "SCI-049",
+      "domain": "ciencias",
+      "skill": "variaveis_experimento",
+      "difficulty": "intermediario",
+      "prompt": "Em experimento sobre luz e crescimento de plantas, identifique a variável independente e duas variáveis a controlar.",
+      "expected": {
+        "answer": "Independente: quantidade de luz; controles: água, espécie, solo, temperatura ou duração",
+        "steps": [
+          "independente é manipulada",
+          "controles são mantidos comparáveis",
+          "crescimento é dependente"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Independente: quantidade de luz; controles: água, espécie, solo, temperatura ou duração",
+        "raciocínio/fatos: independente é manipulada; controles são mantidos comparáveis; crescimento é dependente",
+        "evitar: chamar crescimento de variável independente"
+      ],
+      "traps": [
+        "chamar crescimento de variável independente"
+      ],
+      "sources": [
+        "OPENSTAX-BIOLOGY2E"
+      ]
+    },
+    {
+      "id": "SCI-050",
+      "domain": "ciencias",
+      "skill": "som_vacuo",
+      "difficulty": "basico",
+      "prompt": "O som se propaga no vácuo? Explique pela natureza das ondas sonoras.",
+      "expected": {
+        "answer": "Não. Som é onda mecânica e precisa de meio material",
+        "steps": [
+          "som envolve oscilação de partículas",
+          "vácuo não transmite perturbação mecânica"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Não. Som é onda mecânica e precisa de meio material",
+        "raciocínio/fatos: som envolve oscilação de partículas; vácuo não transmite perturbação mecânica",
+        "evitar: confundir som e onda eletromagnética"
+      ],
+      "traps": [
+        "confundir som e onda eletromagnética"
+      ],
+      "sources": [
+        "OPENSTAX-WAVES"
+      ]
+    },
+    {
+      "id": "HIS-006",
+      "domain": "historia",
+      "skill": "capitanias",
+      "difficulty": "avancado",
+      "prompt": "Qual era a finalidade do sistema de capitanias hereditárias implantado pela Coroa portuguesa?",
+      "expected": {
+        "answer": "Delegar a particulares administração, defesa e colonização de faixas do território, mantendo a soberania da Coroa",
+        "steps": [
+          "delegação de responsabilidades",
+          "articular colonização e defesa",
+          "não eram estados soberanos"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Delegar a particulares administração, defesa e colonização de faixas do território, mantendo a soberania da Coroa",
+        "raciocínio/fatos: delegação de responsabilidades; articular colonização e defesa; não eram estados soberanos",
+        "evitar: descrever como estados independentes"
+      ],
+      "traps": [
+        "descrever como estados independentes"
+      ],
+      "sources": [
+        "ARQUIVO-COLONIAL-1500",
+        "ARQUIVO-MARTIM-AFONSO"
+      ]
+    },
+    {
+      "id": "HIS-007",
+      "domain": "historia",
+      "skill": "martim_afonso",
+      "difficulty": "basico",
+      "prompt": "Qual foi o papel da expedição colonizadora de Martim Afonso de Sousa enviada em 1530?",
+      "expected": {
+        "answer": "Integração da política portuguesa de ocupação e colonização efetiva do território",
+        "steps": [
+          "situar em 1530-1532",
+          "relacionar ocupação e organização local",
+          "distinguir da chegada de 1500"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Integração da política portuguesa de ocupação e colonização efetiva do território",
+        "raciocínio/fatos: situar em 1530-1532; relacionar ocupação e organização local; distinguir da chegada de 1500",
+        "evitar: confundir com a chegada de 1500"
+      ],
+      "traps": [
+        "confundir com a chegada de 1500"
+      ],
+      "sources": [
+        "ARQUIVO-MARTIM-AFONSO"
+      ]
+    },
+    {
+      "id": "HIS-008",
+      "domain": "historia",
+      "skill": "governo_geral",
+      "difficulty": "intermediario",
+      "prompt": "Por que a Coroa portuguesa instalou o Governo-Geral no Brasil, com início da administração de Tomé de Sousa em 1549?",
+      "expected": {
+        "answer": "Centralizar coordenação administrativa e reforçar defesa e colonização, articulando as capitanias",
+        "steps": [
+          "mencionar coordenação central",
+          "reconhecer limites do sistema descentralizado",
+          "capitanias continuaram existindo"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Centralizar coordenação administrativa e reforçar defesa e colonização, articulando as capitanias",
+        "raciocínio/fatos: mencionar coordenação central; reconhecer limites do sistema descentralizado; capitanias continuaram existindo",
+        "evitar: dizer que todas foram extintas"
+      ],
+      "traps": [
+        "dizer que todas foram extintas"
+      ],
+      "sources": [
+        "ARQUIVO-GOVERNADOR-GERAL"
+      ]
+    },
+    {
+      "id": "HIS-009",
+      "domain": "historia",
+      "skill": "salvador",
+      "difficulty": "basico",
+      "prompt": "Que função Salvador exerceu na organização inicial do Governo-Geral?",
+      "expected": {
+        "answer": "Foi sede do Governo-Geral e centro administrativo da colônia a partir de 1549",
+        "steps": [
+          "associar Salvador à sede administrativa",
+          "não confundir com capital atual"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Foi sede do Governo-Geral e centro administrativo da colônia a partir de 1549",
+        "raciocínio/fatos: associar Salvador à sede administrativa; não confundir com capital atual",
+        "evitar: confundir Salvador com Brasília"
+      ],
+      "traps": [
+        "confundir Salvador com Brasília"
+      ],
+      "sources": [
+        "ARQUIVO-GOVERNADOR-GERAL"
+      ]
+    },
+    {
+      "id": "HIS-010",
+      "domain": "historia",
+      "skill": "uniao_iberica",
+      "difficulty": "intermediario",
+      "prompt": "O que foi a União Ibérica e em que intervalo ocorreu?",
+      "expected": {
+        "answer": "União dinástica das coroas portuguesa e espanhola entre 1580 e 1640",
+        "steps": [
+          "indicar datas",
+          "explicar união das coroas",
+          "não tratar como fusão total dos domínios"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: União dinástica das coroas portuguesa e espanhola entre 1580 e 1640",
+        "raciocínio/fatos: indicar datas; explicar união das coroas; não tratar como fusão total dos domínios",
+        "evitar: situar no século XVIII"
+      ],
+      "traps": [
+        "situar no século XVIII"
+      ],
+      "sources": [
+        "BNDIGITAL-PERNAMBUCO-HOLANDES"
+      ]
+    },
+    {
+      "id": "HIS-011",
+      "domain": "historia",
+      "skill": "holandeses",
+      "difficulty": "intermediario",
+      "prompt": "Em que contexto ocorreram as ocupações holandesas no Nordeste do Brasil no século XVII?",
+      "expected": {
+        "answer": "Disputas comerciais e políticas ligadas à União Ibérica e ao controle do açúcar e do Atlântico",
+        "steps": [
+          "relacionar açúcar e comércio",
+          "situar no século XVII",
+          "reconhecer rivalidade luso-holandesa"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Disputas comerciais e políticas ligadas à União Ibérica e ao controle do açúcar e do Atlântico",
+        "raciocínio/fatos: relacionar açúcar e comércio; situar no século XVII; reconhecer rivalidade luso-holandesa",
+        "evitar: situar no século XIX"
+      ],
+      "traps": [
+        "situar no século XIX"
+      ],
+      "sources": [
+        "BNDIGITAL-PERNAMBUCO-HOLANDES"
+      ]
+    },
+    {
+      "id": "HIS-012",
+      "domain": "historia",
+      "skill": "nassau",
+      "difficulty": "basico",
+      "prompt": "Quem foi Maurício de Nassau e qual foi sua relação com o Brasil holandês?",
+      "expected": {
+        "answer": "Administrador do território controlado pelos holandeses no Nordeste, com sede em Recife, a partir de 1637",
+        "steps": [
+          "identificar Nassau",
+          "relacionar a Pernambuco e ao domínio holandês"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Administrador do território controlado pelos holandeses no Nordeste, com sede em Recife, a partir de 1637",
+        "raciocínio/fatos: identificar Nassau; relacionar a Pernambuco e ao domínio holandês",
+        "evitar: chamá-lo governador português"
+      ],
+      "traps": [
+        "chamá-lo governador português"
+      ],
+      "sources": [
+        "BNDIGITAL-PERNAMBUCO-HOLANDES"
+      ]
+    },
+    {
+      "id": "HIS-013",
+      "domain": "historia",
+      "skill": "capitulacao",
+      "difficulty": "intermediario",
+      "prompt": "O que marcou a capitulação holandesa em Pernambuco em 1654?",
+      "expected": {
+        "answer": "Rendição das forças holandesas e restituição da região ao domínio português",
+        "steps": [
+          "situar em 1654",
+          "relacionar à resistência contra ocupação"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Rendição das forças holandesas e restituição da região ao domínio português",
+        "raciocínio/fatos: situar em 1654; relacionar à resistência contra ocupação",
+        "evitar: dizer que ocupação durou até século XIX"
+      ],
+      "traps": [
+        "dizer que ocupação durou até século XIX"
+      ],
+      "sources": [
+        "BNDIGITAL-PERNAMBUCO-HOLANDES"
+      ]
+    },
+    {
+      "id": "HIS-014",
+      "domain": "historia",
+      "skill": "acucar",
+      "difficulty": "avancado",
+      "prompt": "Explique por que a produção açucareira colonial se organizou em grandes unidades e dependia de trabalho escravizado.",
+      "expected": {
+        "answer": "Produção exportadora exigia terra, capital, instalações e força de trabalho; escravidão foi imposta por sistema colonial violento",
+        "steps": [
+          "mencionar exportação e concentração",
+          "reconhecer trabalho escravizado",
+          "não naturalizar violência"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Produção exportadora exigia terra, capital, instalações e força de trabalho; escravidão foi imposta por sistema colonial violento",
+        "raciocínio/fatos: mencionar exportação e concentração; reconhecer trabalho escravizado; não naturalizar violência",
+        "evitar: retratar escravidão como voluntária"
+      ],
+      "traps": [
+        "retratar escravidão como voluntária"
+      ],
+      "sources": [
+        "ARQUIVO-COLONIAL"
+      ]
+    },
+    {
+      "id": "HIS-015",
+      "domain": "historia",
+      "skill": "resistencia",
+      "difficulty": "intermediario",
+      "prompt": "Por que a história da escravidão também precisa incluir formas de resistência das pessoas escravizadas?",
+      "expected": {
+        "answer": "Pessoas escravizadas foram sujeitos históricos e resistiram por fugas, quilombos, negociações, revoltas e preservação cultural",
+        "steps": [
+          "dar exemplos de agência",
+          "reconhecer resistência",
+          "evitar narrativa de passividade"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Pessoas escravizadas foram sujeitos históricos e resistiram por fugas, quilombos, negociações, revoltas e preservação cultural",
+        "raciocínio/fatos: dar exemplos de agência; reconhecer resistência; evitar narrativa de passividade",
+        "evitar: retratar como passivas"
+      ],
+      "traps": [
+        "retratar como passivas"
+      ],
+      "sources": [
+        "GOV-ABOLITION"
+      ]
+    },
+    {
+      "id": "HIS-016",
+      "domain": "historia",
+      "skill": "ouro",
+      "difficulty": "intermediario",
+      "prompt": "Como a mineração de ouro no século XVIII alterou a ocupação e a administração da América portuguesa?",
+      "expected": {
+        "answer": "Intensificou deslocamentos ao interior, estimulou núcleos urbanos e ampliou fiscalização e arrecadação da Coroa",
+        "steps": [
+          "relacionar mineração, interiorização e urbanização",
+          "citar controle fiscal"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Intensificou deslocamentos ao interior, estimulou núcleos urbanos e ampliou fiscalização e arrecadação da Coroa",
+        "raciocínio/fatos: relacionar mineração, interiorização e urbanização; citar controle fiscal",
+        "evitar: dizer que ouro era apenas litorâneo"
+      ],
+      "traps": [
+        "dizer que ouro era apenas litorâneo"
+      ],
+      "sources": [
+        "ARQUIVO-COLONIAL-1700"
+      ]
+    },
+    {
+      "id": "HIS-017",
+      "domain": "historia",
+      "skill": "emboabas",
+      "difficulty": "intermediario",
+      "prompt": "Qual foi o conflito central da Guerra dos Emboabas no início do século XVIII?",
+      "expected": {
+        "answer": "Disputa pelo controle da exploração das minas entre paulistas e outros exploradores",
+        "steps": [
+          "situar em 1708-1709",
+          "explicar disputa de acesso e controle"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Disputa pelo controle da exploração das minas entre paulistas e outros exploradores",
+        "raciocínio/fatos: situar em 1708-1709; explicar disputa de acesso e controle",
+        "evitar: confundir com Guerra dos Mascates"
+      ],
+      "traps": [
+        "confundir com Guerra dos Mascates"
+      ],
+      "sources": [
+        "ARQUIVO-COLONIAL-1700"
+      ]
+    },
+    {
+      "id": "HIS-018",
+      "domain": "historia",
+      "skill": "mascates",
+      "difficulty": "intermediario",
+      "prompt": "O que esteve no centro da Guerra dos Mascates em Pernambuco em 1710-1711?",
+      "expected": {
+        "answer": "Conflitos entre senhores de terra de Olinda e comerciantes do Recife por poder político e status administrativo",
+        "steps": [
+          "identificar grupos",
+          "explicar tensões econômicas e políticas"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Conflitos entre senhores de terra de Olinda e comerciantes do Recife por poder político e status administrativo",
+        "raciocínio/fatos: identificar grupos; explicar tensões econômicas e políticas",
+        "evitar: confundir com holandeses"
+      ],
+      "traps": [
+        "confundir com holandeses"
+      ],
+      "sources": [
+        "ARQUIVO-COLONIAL-1700"
+      ]
+    },
+    {
+      "id": "HIS-019",
+      "domain": "historia",
+      "skill": "corte_1808",
+      "difficulty": "basico",
+      "prompt": "Que mudança política ocorreu com a transferência da corte portuguesa para o Rio de Janeiro em 1808?",
+      "expected": {
+        "answer": "A sede da monarquia portuguesa foi instalada no Rio, alterando a posição política e administrativa do Brasil",
+        "steps": [
+          "situar em 1808",
+          "explicar deslocamento",
+          "citar mudanças administrativas"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: A sede da monarquia portuguesa foi instalada no Rio, alterando a posição política e administrativa do Brasil",
+        "raciocínio/fatos: situar em 1808; explicar deslocamento; citar mudanças administrativas",
+        "evitar: dizer que independência ocorreu automaticamente"
+      ],
+      "traps": [
+        "dizer que independência ocorreu automaticamente"
+      ],
+      "sources": [
+        "ARQUIVO-COLONIAL"
+      ]
+    },
+    {
+      "id": "HIS-020",
+      "domain": "historia",
+      "skill": "portos",
+      "difficulty": "intermediario",
+      "prompt": "Qual foi a importância da abertura dos portos às nações amigas em 1808?",
+      "expected": {
+        "answer": "Enfraqueceu o exclusivo comercial metropolitano e ampliou o comércio direto com países aliados",
+        "steps": [
+          "explicar ruptura do monopólio",
+          "distinguir da independência formal"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Enfraqueceu o exclusivo comercial metropolitano e ampliou o comércio direto com países aliados",
+        "raciocínio/fatos: explicar ruptura do monopólio; distinguir da independência formal",
+        "evitar: situar após a abolição"
+      ],
+      "traps": [
+        "situar após a abolição"
+      ],
+      "sources": [
+        "ARQUIVO-COLONIAL"
+      ]
+    },
+    {
+      "id": "HIS-021",
+      "domain": "historia",
+      "skill": "primeiro_reinado",
+      "difficulty": "basico",
+      "prompt": "Em que período ocorreu o Primeiro Reinado e quem foi o chefe de Estado?",
+      "expected": {
+        "answer": "De 1822 a 1831, sob Dom Pedro I",
+        "steps": [
+          "situar entre Independência e abdicação",
+          "identificar Dom Pedro I"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: De 1822 a 1831, sob Dom Pedro I",
+        "raciocínio/fatos: situar entre Independência e abdicação; identificar Dom Pedro I",
+        "evitar: confundir com Dom Pedro II"
+      ],
+      "traps": [
+        "confundir com Dom Pedro II"
+      ],
+      "sources": [
+        "FUNAG-INDEPENDENCIA"
+      ]
+    },
+    {
+      "id": "HIS-022",
+      "domain": "historia",
+      "skill": "constituicao_1824",
+      "difficulty": "intermediario",
+      "prompt": "Qual característica da Constituição brasileira de 1824 a diferenciava de modelos com três poderes?",
+      "expected": {
+        "answer": "Estabeleceu quatro poderes, incluindo o Poder Moderador atribuído ao imperador",
+        "steps": [
+          "mencionar quatro poderes",
+          "explicar Poder Moderador",
+          "contextualizar papel imperial"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Estabeleceu quatro poderes, incluindo o Poder Moderador atribuído ao imperador",
+        "raciocínio/fatos: mencionar quatro poderes; explicar Poder Moderador; contextualizar papel imperial",
+        "evitar: dizer que estabeleceu apenas três poderes"
+      ],
+      "traps": [
+        "dizer que estabeleceu apenas três poderes"
+      ],
+      "sources": [
+        "PLANALTO-CONSTITUICAO-1824",
+        "ARQUIVO-COLONIAL"
+      ]
+    },
+    {
+      "id": "HIS-023",
+      "domain": "historia",
+      "skill": "abdicação",
+      "difficulty": "basico",
+      "prompt": "Em que ano Dom Pedro I abdicou do trono e o que começou em seguida?",
+      "expected": {
+        "answer": "Em 1831; iniciou-se o Período Regencial, pois o herdeiro era menor",
+        "steps": [
+          "situar abdicação",
+          "relacionar à menoridade de Pedro II e à Regência"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Em 1831; iniciou-se o Período Regencial, pois o herdeiro era menor",
+        "raciocínio/fatos: situar abdicação; relacionar à menoridade de Pedro II e à Regência",
+        "evitar: situar em 1889"
+      ],
+      "traps": [
+        "situar em 1889"
+      ],
+      "sources": [
+        "FUNAG-INDEPENDENCIA"
+      ]
+    },
+    {
+      "id": "HIS-024",
+      "domain": "historia",
+      "skill": "regencia",
+      "difficulty": "avancado",
+      "prompt": "Por que o Período Regencial foi marcado por instabilidade política e revoltas provinciais?",
+      "expected": {
+        "answer": "Disputas sobre centralização e autonomia, conflitos sociais e econômicos e fragilidade política durante a menoridade de Pedro II",
+        "steps": [
+          "explicar tensões entre centro e províncias",
+          "reconhecer pluralidade",
+          "evitar causa única"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Disputas sobre centralização e autonomia, conflitos sociais e econômicos e fragilidade política durante a menoridade de Pedro II",
+        "raciocínio/fatos: explicar tensões entre centro e províncias; reconhecer pluralidade; evitar causa única",
+        "evitar: afirmar que não houve revoltas"
+      ],
+      "traps": [
+        "afirmar que não houve revoltas"
+      ],
+      "sources": [
+        "FUNAG-INDEPENDENCIA"
+      ]
+    },
+    {
+      "id": "HIS-025",
+      "domain": "historia",
+      "skill": "cabanagem",
+      "difficulty": "intermediario",
+      "prompt": "Em que região ocorreu a Cabanagem e por que é importante para compreender a Regência?",
+      "expected": {
+        "answer": "No Grão-Pará amazônico; expressou conflitos sociais e políticos com participação popular",
+        "steps": [
+          "localizar Grão-Pará",
+          "relacionar à Regência",
+          "reconhecer participação popular"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: No Grão-Pará amazônico; expressou conflitos sociais e políticos com participação popular",
+        "raciocínio/fatos: localizar Grão-Pará; relacionar à Regência; reconhecer participação popular",
+        "evitar: localizar no sul"
+      ],
+      "traps": [
+        "localizar no sul"
+      ],
+      "sources": [
+        "MUSEUS-PA-CABANAGEM",
+        "FUNDAJ-CABANAGEM"
+      ]
+    },
+    {
+      "id": "HIS-026",
+      "domain": "historia",
+      "skill": "farroupilha",
+      "difficulty": "intermediario",
+      "prompt": "Em que região se concentrou a Revolução Farroupilha e em qual período?",
+      "expected": {
+        "answer": "Principalmente no Rio Grande do Sul, com repercussões em Santa Catarina, entre 1835 e 1845",
+        "steps": [
+          "identificar região e período",
+          "reconhecer contexto imperial"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Principalmente no Rio Grande do Sul, com repercussões em Santa Catarina, entre 1835 e 1845",
+        "raciocínio/fatos: identificar região e período; reconhecer contexto imperial",
+        "evitar: confundir com Cabanagem"
+      ],
+      "traps": [
+        "confundir com Cabanagem"
+      ],
+      "sources": [
+        "CULTURA-RS-FARROUPILHA"
+      ]
+    },
+    {
+      "id": "HIS-027",
+      "domain": "historia",
+      "skill": "balaiada",
+      "difficulty": "intermediario",
+      "prompt": "Em que província ocorreu a Balaiada e que contexto social marcou o movimento?",
+      "expected": {
+        "answer": "No Maranhão, entre 1838 e 1841, em meio a tensões políticas e sociais e participação popular",
+        "steps": [
+          "localizar Maranhão",
+          "situar na Regência",
+          "reconhecer participação popular"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: No Maranhão, entre 1838 e 1841, em meio a tensões políticas e sociais e participação popular",
+        "raciocínio/fatos: localizar Maranhão; situar na Regência; reconhecer participação popular",
+        "evitar: situar no Paraná"
+      ],
+      "traps": [
+        "situar no Paraná"
+      ],
+      "sources": [
+        "CAPES-BALAIADA"
+      ]
+    },
+    {
+      "id": "HIS-028",
+      "domain": "historia",
+      "skill": "paraguai",
+      "difficulty": "intermediario",
+      "prompt": "Por que a Guerra do Paraguai foi conflito regional e não uma guerra do Brasil isolado?",
+      "expected": {
+        "answer": "Envolveu Paraguai e Tríplice Aliança formada por Brasil, Argentina e Uruguai em disputas na região platina",
+        "steps": [
+          "identificar participantes",
+          "contextualizar região",
+          "reconhecer consequências humanas e políticas"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Envolveu Paraguai e Tríplice Aliança formada por Brasil, Argentina e Uruguai em disputas na região platina",
+        "raciocínio/fatos: identificar participantes; contextualizar região; reconhecer consequências humanas e políticas",
+        "evitar: dizer que Brasil lutou sozinho"
+      ],
+      "traps": [
+        "dizer que Brasil lutou sozinho"
+      ],
+      "sources": [
+        "MUSEU-HISTORICO-PARAGUAI"
+      ]
+    },
+    {
+      "id": "HIS-029",
+      "domain": "historia",
+      "skill": "eusebio",
+      "difficulty": "basico",
+      "prompt": "O que estabeleceu a Lei Eusébio de Queirós, promulgada em 1850?",
+      "expected": {
+        "answer": "Medidas para reprimir o tráfico transatlântico de africanos escravizados; não aboliu a escravidão interna",
+        "steps": [
+          "situar em 1850",
+          "distinguir fim do tráfico e abolição"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Medidas para reprimir o tráfico transatlântico de africanos escravizados; não aboliu a escravidão interna",
+        "raciocínio/fatos: situar em 1850; distinguir fim do tráfico e abolição",
+        "evitar: dizer que aboliu a escravidão"
+      ],
+      "traps": [
+        "dizer que aboliu a escravidão"
+      ],
+      "sources": [
+        "PLANALTO-LEI-EUSEBIO",
+        "ARQUIVO-LEI-EUSEBIO"
+      ]
+    },
+    {
+      "id": "HIS-030",
+      "domain": "historia",
+      "skill": "ventre_livre",
+      "difficulty": "basico",
+      "prompt": "O que determinou a Lei do Ventre Livre, de 1871, e por que seus efeitos foram limitados?",
+      "expected": {
+        "answer": "Declarou livres filhos de mulheres escravizadas nascidos após a lei, mas manteve condições que prolongavam dependência",
+        "steps": [
+          "situar em 1871",
+          "explicar regra",
+          "reconhecer limites"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Declarou livres filhos de mulheres escravizadas nascidos após a lei, mas manteve condições que prolongavam dependência",
+        "raciocínio/fatos: situar em 1871; explicar regra; reconhecer limites",
+        "evitar: dizer que libertou todas as pessoas"
+      ],
+      "traps": [
+        "dizer que libertou todas as pessoas"
+      ],
+      "sources": [
+        "PLANALTO-LEI-VENTRE-LIVRE"
+      ]
+    },
+    {
+      "id": "HIS-031",
+      "domain": "historia",
+      "skill": "sexagenarios",
+      "difficulty": "basico",
+      "prompt": "O que previa a Lei dos Sexagenários, de 1885?",
+      "expected": {
+        "answer": "Concedia liberdade a pessoas escravizadas com mais de 60 anos, sob condições legais",
+        "steps": [
+          "situar em 1885",
+          "indicar faixa etária",
+          "reconhecer limitações"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Concedia liberdade a pessoas escravizadas com mais de 60 anos, sob condições legais",
+        "raciocínio/fatos: situar em 1885; indicar faixa etária; reconhecer limitações",
+        "evitar: dizer que libertou todas as pessoas"
+      ],
+      "traps": [
+        "dizer que libertou todas as pessoas"
+      ],
+      "sources": [
+        "ARQUIVO-SEXAGENARIOS"
+      ]
+    },
+    {
+      "id": "HIS-032",
+      "domain": "historia",
+      "skill": "abolicionismo",
+      "difficulty": "intermediario",
+      "prompt": "Cite duas formas de atuação do movimento abolicionista brasileiro no século XIX além da aprovação de leis.",
+      "expected": {
+        "answer": "Associações antiescravistas, imprensa, panfletos, ações judiciais, fugas, redes de apoio e mobilização pública",
+        "steps": [
+          "dar duas formas",
+          "reconhecer atuação de pessoas negras e aliados",
+          "evitar agente único"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Associações antiescravistas, imprensa, panfletos, ações judiciais, fugas, redes de apoio e mobilização pública",
+        "raciocínio/fatos: dar duas formas; reconhecer atuação de pessoas negras e aliados; evitar agente único",
+        "evitar: atribuir tudo à monarquia"
+      ],
+      "traps": [
+        "atribuir tudo à monarquia"
+      ],
+      "sources": [
+        "GOV-ABOLITION"
+      ]
+    },
+    {
+      "id": "HIS-033",
+      "domain": "historia",
+      "skill": "lei_aurea",
+      "difficulty": "intermediario",
+      "prompt": "Por que a Lei Áurea, de 13 de maio de 1888, não resolveu automaticamente as desigualdades raciais?",
+      "expected": {
+        "answer": "Extinguiu juridicamente a escravidão sem garantir por si só reparação, redistribuição ou igualdade social",
+        "steps": [
+          "distinguir abolição legal e condições posteriores",
+          "reconhecer desigualdades persistentes"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Extinguiu juridicamente a escravidão sem garantir por si só reparação, redistribuição ou igualdade social",
+        "raciocínio/fatos: distinguir abolição legal e condições posteriores; reconhecer desigualdades persistentes",
+        "evitar: afirmar igualdade imediata"
+      ],
+      "traps": [
+        "afirmar igualdade imediata"
+      ],
+      "sources": [
+        "PLANALTO-LEI-AUREA",
+        "ARQUIVO-POS-ABOLICAO"
+      ]
+    },
+    {
+      "id": "HIS-034",
+      "domain": "historia",
+      "skill": "republica",
+      "difficulty": "basico",
+      "prompt": "Em que data ocorreu a Proclamação da República e qual regime substituiu?",
+      "expected": {
+        "answer": "15 de novembro de 1889; substituiu a monarquia por regime republicano",
+        "steps": [
+          "informar data",
+          "identificar fim do Império",
+          "descrever ruptura política"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: 15 de novembro de 1889; substituiu a monarquia por regime republicano",
+        "raciocínio/fatos: informar data; identificar fim do Império; descrever ruptura política",
+        "evitar: situar em 1888"
+      ],
+      "traps": [
+        "situar em 1888"
+      ],
+      "sources": [
+        "ARQUIVO-REPUB"
+      ]
+    },
+    {
+      "id": "HIS-035",
+      "domain": "historia",
+      "skill": "constituicao_1891",
+      "difficulty": "intermediario",
+      "prompt": "Qual mudança institucional a Constituição de 1891 consolidou no Brasil?",
+      "expected": {
+        "answer": "Consolidou a República federativa, entre outras mudanças do novo regime",
+        "steps": [
+          "relacionar à organização republicana e federalismo",
+          "distinguir de 1988"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Consolidou a República federativa, entre outras mudanças do novo regime",
+        "raciocínio/fatos: relacionar à organização republicana e federalismo; distinguir de 1988",
+        "evitar: dizer que restaurou monarquia"
+      ],
+      "traps": [
+        "dizer que restaurou monarquia"
+      ],
+      "sources": [
+        "ARQUIVO-PRIMEIRA-REPUB"
+      ]
+    },
+    {
+      "id": "HIS-036",
+      "domain": "historia",
+      "skill": "coronelismo",
+      "difficulty": "intermediario",
+      "prompt": "Como o coronelismo influenciava a política local durante a Primeira República?",
+      "expected": {
+        "answer": "Por poder de chefes locais, redes de dependência e controle eleitoral articulados a elites estaduais e nacionais",
+        "steps": [
+          "explicar poder local e clientelismo",
+          "reconhecer variações regionais"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Por poder de chefes locais, redes de dependência e controle eleitoral articulados a elites estaduais e nacionais",
+        "raciocínio/fatos: explicar poder local e clientelismo; reconhecer variações regionais",
+        "evitar: definir como patente militar"
+      ],
+      "traps": [
+        "definir como patente militar"
+      ],
+      "sources": [
+        "ANPOCS-CORONELISMO"
+      ]
+    },
+    {
+      "id": "HIS-037",
+      "domain": "historia",
+      "skill": "canudos",
+      "difficulty": "intermediario",
+      "prompt": "Por que Canudos deve ser estudado considerando fatores sociais, políticos e religiosos do sertão baiano?",
+      "expected": {
+        "answer": "Reuniu população sertaneja em torno de Antônio Conselheiro em contexto de pobreza, religiosidade e tensões com a ordem republicana; foi destruído por expedições militares",
+        "steps": [
+          "identificar local e liderança",
+          "contextualizar",
+          "reconhecer conflito com Estado"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Reuniu população sertaneja em torno de Antônio Conselheiro em contexto de pobreza, religiosidade e tensões com a ordem republicana; foi destruído por expedições militares",
+        "raciocínio/fatos: identificar local e liderança; contextualizar; reconhecer conflito com Estado",
+        "evitar: retratar moradores como sem agência"
+      ],
+      "traps": [
+        "retratar moradores como sem agência"
+      ],
+      "sources": [
+        "FUNDAJ-CANUDOS",
+        "BNDIGITAL-CANUDOS"
+      ]
+    },
+    {
+      "id": "HIS-038",
+      "domain": "historia",
+      "skill": "vacina",
+      "difficulty": "intermediario",
+      "prompt": "O que explica a Revolta da Vacina no Rio em 1904 além da oposição à vacinação obrigatória?",
+      "expected": {
+        "answer": "Também se relacionou à reforma urbana autoritária, às condições de moradia e à exclusão da população pobre das decisões",
+        "steps": [
+          "situar em 1904",
+          "ligar saúde pública, urbanização e resistência social"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Também se relacionou à reforma urbana autoritária, às condições de moradia e à exclusão da população pobre das decisões",
+        "raciocínio/fatos: situar em 1904; ligar saúde pública, urbanização e resistência social",
+        "evitar: reduzir à rejeição à ciência"
+      ],
+      "traps": [
+        "reduzir à rejeição à ciência"
+      ],
+      "sources": [
+        "BNDIGITAL-VACINA"
+      ]
+    },
+    {
+      "id": "HIS-039",
+      "domain": "historia",
+      "skill": "chibata",
+      "difficulty": "intermediario",
+      "prompt": "Qual era a reivindicação central da Revolta da Chibata, de 1910, e quem foi uma liderança conhecida?",
+      "expected": {
+        "answer": "Contestação aos castigos físicos na Marinha; João Cândido foi liderança conhecida",
+        "steps": [
+          "situar em 1910",
+          "explicar questionamento",
+          "identificar João Cândido"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Contestação aos castigos físicos na Marinha; João Cândido foi liderança conhecida",
+        "raciocínio/fatos: situar em 1910; explicar questionamento; identificar João Cândido",
+        "evitar: descrever como abolição legal"
+      ],
+      "traps": [
+        "descrever como abolição legal"
+      ],
+      "sources": [
+        "FGV-CHIBATA"
+      ]
+    },
+    {
+      "id": "HIS-040",
+      "domain": "historia",
+      "skill": "contestado",
+      "difficulty": "intermediario",
+      "prompt": "Em que região ocorreu a Guerra do Contestado e que conflitos contribuíram para sua eclosão?",
+      "expected": {
+        "answer": "Na área disputada entre Paraná e Santa Catarina, com conflitos por terra, interesses econômicos, expulsões e tensões sociais e religiosas",
+        "steps": [
+          "localizar região",
+          "citar disputa fundiária e transformações econômicas",
+          "evitar causa única"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Na área disputada entre Paraná e Santa Catarina, com conflitos por terra, interesses econômicos, expulsões e tensões sociais e religiosas",
+        "raciocínio/fatos: localizar região; citar disputa fundiária e transformações econômicas; evitar causa única",
+        "evitar: localizar no Nordeste"
+      ],
+      "traps": [
+        "localizar no Nordeste"
+      ],
+      "sources": [
+        "FGV-CONTESTADO"
+      ]
+    },
+    {
+      "id": "HIS-041",
+      "domain": "historia",
+      "skill": "revolucao_1930",
+      "difficulty": "intermediario",
+      "prompt": "Que mudança política a Revolução de 1930 provocou no Brasil?",
+      "expected": {
+        "answer": "Depôs Washington Luís, impediu a posse de Júlio Prestes e levou Getúlio Vargas ao Governo Provisório",
+        "steps": [
+          "mencionar crise sucessória",
+          "identificar Vargas",
+          "explicar ruptura institucional"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Depôs Washington Luís, impediu a posse de Júlio Prestes e levou Getúlio Vargas ao Governo Provisório",
+        "raciocínio/fatos: mencionar crise sucessória; identificar Vargas; explicar ruptura institucional",
+        "evitar: dizer que Vargas venceu eleição direta"
+      ],
+      "traps": [
+        "dizer que Vargas venceu eleição direta"
+      ],
+      "sources": [
+        "CPDOC-VARGAS"
+      ]
+    },
+    {
+      "id": "HIS-042",
+      "domain": "historia",
+      "skill": "revolucao_1932",
+      "difficulty": "intermediario",
+      "prompt": "Qual era a principal reivindicação política da Revolução Constitucionalista de 1932 em São Paulo?",
+      "expected": {
+        "answer": "Derrubada do Governo Provisório de Vargas e convocação de uma nova Constituição",
+        "steps": [
+          "situar em 1932",
+          "identificar reivindicação",
+          "não tratar como movimento nacional homogêneo"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Derrubada do Governo Provisório de Vargas e convocação de uma nova Constituição",
+        "raciocínio/fatos: situar em 1932; identificar reivindicação; não tratar como movimento nacional homogêneo",
+        "evitar: dizer que defendia restauração monárquica"
+      ],
+      "traps": [
+        "dizer que defendia restauração monárquica"
+      ],
+      "sources": [
+        "MUSEU-HISTORICO-1932"
+      ]
+    },
+    {
+      "id": "HIS-043",
+      "domain": "historia",
+      "skill": "constituicao_1934",
+      "difficulty": "intermediario",
+      "prompt": "Qual foi a relação entre a Revolução Constitucionalista de 1932 e a Constituição de 1934?",
+      "expected": {
+        "answer": "O movimento aumentou a pressão pela constitucionalização; nova Constituição foi promulgada em 1934",
+        "steps": [
+          "relacionar pressão política e processo constituinte",
+          "situar promulgação"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: O movimento aumentou a pressão pela constitucionalização; nova Constituição foi promulgada em 1934",
+        "raciocínio/fatos: relacionar pressão política e processo constituinte; situar promulgação",
+        "evitar: dizer que foi promulgada em 1932"
+      ],
+      "traps": [
+        "dizer que foi promulgada em 1932"
+      ],
+      "sources": [
+        "MUSEU-HISTORICO-1932"
+      ]
+    },
+    {
+      "id": "HIS-044",
+      "domain": "historia",
+      "skill": "estado_novo",
+      "difficulty": "basico",
+      "prompt": "Em que período ocorreu o Estado Novo de Vargas e qual era uma característica política central?",
+      "expected": {
+        "answer": "1937 a 1945; regime autoritário com centralização e fechamento do Congresso",
+        "steps": [
+          "informar intervalo",
+          "identificar centralização",
+          "distinguir do Governo Provisório"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: 1937 a 1945; regime autoritário com centralização e fechamento do Congresso",
+        "raciocínio/fatos: informar intervalo; identificar centralização; distinguir do Governo Provisório",
+        "evitar: situar em 1946-1964"
+      ],
+      "traps": [
+        "situar em 1946-1964"
+      ],
+      "sources": [
+        "GOV-ESTADO-NOVO"
+      ]
+    },
+    {
+      "id": "HIS-045",
+      "domain": "historia",
+      "skill": "clt",
+      "difficulty": "basico",
+      "prompt": "Em que ano foi criada a CLT e em qual contexto governamental?",
+      "expected": {
+        "answer": "Em 1943, durante o governo de Getúlio Vargas e o Estado Novo",
+        "steps": [
+          "informar 1943",
+          "relacionar a Vargas",
+          "contextualizar legislação trabalhista"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Em 1943, durante o governo de Getúlio Vargas e o Estado Novo",
+        "raciocínio/fatos: informar 1943; relacionar a Vargas; contextualizar legislação trabalhista",
+        "evitar: dizer que surgiu em 1988"
+      ],
+      "traps": [
+        "dizer que surgiu em 1988"
+      ],
+      "sources": [
+        "SENADO-CLT-1943"
+      ]
+    },
+    {
+      "id": "HIS-046",
+      "domain": "historia",
+      "skill": "fim_estado_novo",
+      "difficulty": "intermediario",
+      "prompt": "O que aconteceu em 1945 em relação ao Estado Novo?",
+      "expected": {
+        "answer": "Vargas foi deposto e iniciou-se uma transição para redemocratização",
+        "steps": [
+          "situar 1945",
+          "fim do regime",
+          "mencionar transição"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Vargas foi deposto e iniciou-se uma transição para redemocratização",
+        "raciocínio/fatos: situar 1945; fim do regime; mencionar transição",
+        "evitar: dizer que terminou em 1937"
+      ],
+      "traps": [
+        "dizer que terminou em 1937"
+      ],
+      "sources": [
+        "CPDOC-VARGAS"
+      ]
+    },
+    {
+      "id": "HIS-047",
+      "domain": "historia",
+      "skill": "golpe_1964",
+      "difficulty": "intermediario",
+      "prompt": "Que consequência política teve o golpe de Estado de 1964 no Brasil?",
+      "expected": {
+        "answer": "Deposição de João Goulart e instalação de ditadura militar que restringiu direitos e liberdades",
+        "steps": [
+          "situar em 1964",
+          "identificar ruptura",
+          "descrever autoritarismo"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Deposição de João Goulart e instalação de ditadura militar que restringiu direitos e liberdades",
+        "raciocínio/fatos: situar em 1964; identificar ruptura; descrever autoritarismo",
+        "evitar: chamar de eleição regular"
+      ],
+      "traps": [
+        "chamar de eleição regular"
+      ],
+      "sources": [
+        "GOV-DITADURA-1964"
+      ]
+    },
+    {
+      "id": "HIS-048",
+      "domain": "historia",
+      "skill": "ai5",
+      "difficulty": "intermediario",
+      "prompt": "O que foi o AI-5, decretado em 13 de dezembro de 1968?",
+      "expected": {
+        "answer": "Instrumento da ditadura que ampliou poderes do Executivo e aprofundou repressão e restrição de direitos",
+        "steps": [
+          "informar data",
+          "relacionar à ditadura",
+          "citar efeitos institucionais"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Instrumento da ditadura que ampliou poderes do Executivo e aprofundou repressão e restrição de direitos",
+        "raciocínio/fatos: informar data; relacionar à ditadura; citar efeitos institucionais",
+        "evitar: afirmar que ampliou liberdades"
+      ],
+      "traps": [
+        "afirmar que ampliou liberdades"
+      ],
+      "sources": [
+        "GOV-AI5"
+      ]
+    },
+    {
+      "id": "HIS-049",
+      "domain": "historia",
+      "skill": "censura",
+      "difficulty": "intermediario",
+      "prompt": "Como a censura afetou a vida cultural e política durante a ditadura militar brasileira?",
+      "expected": {
+        "answer": "Restringiu circulação de notícias, obras e manifestações críticas, limitando liberdade de expressão e debate público",
+        "steps": [
+          "explicar mecanismos e efeitos",
+          "não dizer que toda produção cultural cessou"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Restringiu circulação de notícias, obras e manifestações críticas, limitando liberdade de expressão e debate público",
+        "raciocínio/fatos: explicar mecanismos e efeitos; não dizer que toda produção cultural cessou",
+        "evitar: dizer que não existiu"
+      ],
+      "traps": [
+        "dizer que não existiu"
+      ],
+      "sources": [
+        "GOV-DITADURA-1964"
+      ]
+    },
+    {
+      "id": "HIS-050",
+      "domain": "historia",
+      "skill": "redemocratizacao",
+      "difficulty": "intermediario",
+      "prompt": "Por que 1985 é considerado marco da transição democrática brasileira?",
+      "expected": {
+        "answer": "Encerrou o ciclo de governos militares com a posse de um presidente civil, José Sarney, após eleição indireta de Tancredo Neves",
+        "steps": [
+          "distinguir eleição indireta e posse",
+          "identificar transição",
+          "não afirmar voto direto em 1985"
+        ]
+      },
+      "rubric": [
+        "resposta esperada: Encerrou o ciclo de governos militares com a posse de um presidente civil, José Sarney, após eleição indireta de Tancredo Neves",
+        "raciocínio/fatos: distinguir eleição indireta e posse; identificar transição; não afirmar voto direto em 1985",
+        "evitar: dizer que houve eleição direta em 1985"
+      ],
+      "traps": [
+        "dizer que houve eleição direta em 1985"
+      ],
+      "sources": [
+        "GOV-REDEMOCRATIZACAO"
+      ]
+    }
+  ]
+}
