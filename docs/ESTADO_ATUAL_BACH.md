@@ -33,6 +33,7 @@ Atualizado em 21/12/2026 após o pré-treino Gutenberg v2 e o experimento SFT pa
 - BNDigital pode fornecer obras em domínio público ou com autorização, por item; conferir edição, tradução, titular e materiais de terceiros, e preservar a atribuição da Fundação Biblioteca Nacional.
 - Common Voice é CC0 para datasets de idioma, mas suas sentenças curtas servem como suplemento linguístico e não como diálogos. Respeitar o Mozilla Data Collective e excluir áudio/IDs de falantes.
 - Carolina 2.0.1: o primeiro shard da taxonomia pub produziu 15 documentos Public-Domain-Candidate a partir de 26 registros, mas 0 estão aprovados; 7 foram rejeitados por possível PII e 4 por tamanho. Manifesto permanece training_permission=false e commercial_use_allowed=false; amostras exibem problemas de OCR. Revisão de direitos e qualidade item a item é obrigatória.
+- Project Gutenberg adicional: quatro obras (O Cortiço, O Atheneu, A fallencia, Innocencia) foram importadas com 1.616.679 caracteres para revisão, com 49 marcadores de figura removidos. Artefato 17476275142. Todos os quatro registros permanecem com treino/comercial/distribuição/legal_reviewed=false; importação não alterou corpus ativo ou checkpoints. Revisão de epígrafes, paratextos, edição, direitos e qualidade é obrigatória.
 - Não importar o Corpus Carolina inteiro: os documentos têm licenças variadas e o cabeçalho do corpus tem CC BY-NC-SA. Filtrar somente por licença individual e revisar obrigações antes de qualquer uso.
 - Manter validação e teste por obra, árvore, autoria e origem, fora de qualquer treino.
 
