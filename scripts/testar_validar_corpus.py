@@ -47,6 +47,108 @@ class Tests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"não permitida"):
                 validate_text_corpus(root,p)
 
+    def test_public_domain_verified_requires_independent_item_level_reviews(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            source=src()
+            source.update({
+                "license":"Public-Domain-Verified",
+                "verification_note":"Autor faleceu antes do prazo legal; triagem preliminar.",
+            })
+            manifest=root/"fontes.json"
+            manifest.write_text(json.dumps({"schema_version":1,"sources":[source]}),encoding="utf-8")
+            from validar_corpus import read_manifest
+            with self.assertRaisesRegex(ValueError,"rights_review, content_review e commercial_use_review estruturados"):
+                read_manifest(manifest)
+
+    def test_public_domain_verified_rejects_same_reviewer_for_three_reviews(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            source=src()
+            digest="a"*64
+            source.update({
+                "license":"Public-Domain-Verified",
+                "verification_note":"Revisão individual com fundamento e evidências por obra.",
+                "permission_reference":"PARECER-PUBLIC-DOMAIN-001",
+                "url":"https://gutenberg.org/ebooks/1",
+                "sha256":digest,
+                "source_document_sha256":digest,
+                "author_death_year":1900,
+                "original_publication":1880,
+                "review_status":"item_level_content_and_independent_rights_reviewed",
+                "rights_review":{
+                    "jurisdiction":"Brasil",
+                    "basis":"Direitos patrimoniais examinados individualmente conforme a legislação brasileira aplicável e os dados bibliográficos da obra.",
+                    "evidence_url":"https://www.planalto.gov.br/ccivil_03/leis/l9610.htm",
+                    "reviewer":"Revisor A",
+                    "review_date":"2026-12-20",
+                    "reference":"PARECER-PUBLIC-DOMAIN-001",
+                    "edition_review_status":"clear",
+                    "personal_data_status":"clear",
+                    "third_party_status":"clear",
+                    "third_party_review_note":"Prefácios, tradução, edição, imagens e demais materiais de terceiros foram examinados e liberados."
+                },
+                "content_review":{
+                    "reviewer":"Revisor A",
+                    "review_date":"2026-12-20",
+                    "notes":"Conteúdo e correspondência entre o arquivo e a obra foram revisados individualmente."
+                },
+                "commercial_use_review":{
+                    "status":"approved",
+                    "reviewer":"Revisor C",
+                    "review_date":"2026-12-20",
+                    "reference":"REVISAO-COMERCIAL-001"
+                }
+            })
+            manifest=root/"fontes.json"
+            manifest.write_text(json.dumps({"schema_version":1,"sources":[source]}),encoding="utf-8")
+            from validar_corpus import read_manifest
+            with self.assertRaisesRegex(ValueError,"precisam ser independentes"):
+                read_manifest(manifest)
+
+    def test_public_domain_verified_accepts_complete_independent_item_review(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            source=src()
+            digest="b"*64
+            source.update({
+                "license":"Public-Domain-Verified",
+                "verification_note":"Revisão individual com fundamento e evidências por obra.",
+                "permission_reference":"PARECER-PUBLIC-DOMAIN-002",
+                "url":"https://gutenberg.org/ebooks/2",
+                "sha256":digest,
+                "source_document_sha256":digest,
+                "author_death_year":1900,
+                "original_publication":1880,
+                "review_status":"item_level_content_and_independent_rights_reviewed",
+                "rights_review":{
+                    "jurisdiction":"Brasil",
+                    "basis":"Direitos patrimoniais examinados individualmente conforme a legislação brasileira aplicável e os dados bibliográficos da obra.",
+                    "evidence_url":"https://www.planalto.gov.br/ccivil_03/leis/l9610.htm",
+                    "reviewer":"Revisor B",
+                    "review_date":"2026-12-20",
+                    "reference":"PARECER-PUBLIC-DOMAIN-002",
+                    "edition_review_status":"clear",
+                    "personal_data_status":"clear",
+                    "third_party_status":"clear",
+                    "third_party_review_note":"Prefácios, tradução, edição, imagens e demais materiais de terceiros foram examinados e liberados."
+                },
+                "content_review":{
+                    "reviewer":"Revisor A",
+                    "review_date":"2026-12-20",
+                    "notes":"Conteúdo e correspondência entre o arquivo e a obra foram revisados individualmente."
+                },
+                "commercial_use_review":{
+                    "status":"approved",
+                    "reviewer":"Revisor C",
+                    "review_date":"2026-12-20",
+                    "reference":"REVISAO-COMERCIAL-002"
+                }
+            })
+            manifest=root/"fontes.json"
+            manifest.write_text(json.dumps({"schema_version":1,"sources":[source]}),encoding="utf-8")
+            from validar_corpus import read_manifest
+            self.assertIn("S1",read_manifest(manifest)[1])
     def test_cc_by_requires_exact_license_url(self):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td);s=src();s["license"]="CC-BY-4.0"
