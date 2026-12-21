@@ -87,7 +87,7 @@ SOURCES = [
     },
     {
         "id": "PG-67535", "title": "Triste Fim de Policarpo Quaresma", "author": "Lima Barreto",
-        "author_death_year": 1922, "original_publication": 1911,
+        "author_death_year": 1922, "original_publication": 1915,
         "ebook_id": 67535, "path": "triste-fim-policarpo-quaresma.txt",
         "subject": "literatura brasileira, história e crítica social",
     },
@@ -155,6 +155,14 @@ SOURCE_EDITION_YEARS = {
     "PG-69239": 1917,  # printed on exact title page
 }
 
+SERIAL_PUBLICATION_YEARS = {
+    "PG-55682": 1886,  # serialization began in 1886; book edition present in corpus is 1891
+    "PG-44540": 1856,  # serialized in 1856
+    "PG-67724": 1857,  # serialized and published in book form in 1857
+    "PG-67535": 1911,  # serialized in 1911; book edition present in corpus is 1915
+}
+
+
 def download_text(source: dict) -> tuple[str, str]:
     ebook_id = source["ebook_id"]
     url = f"{GUTENBERG_MIRROR}/cache/epub/{ebook_id}/pg{ebook_id}.txt"
@@ -200,6 +208,7 @@ def main():
             "subject": item.get("subject", "literatura"),
             "original_publication": item.get("original_publication"),
             "source_edition_year": SOURCE_EDITION_YEARS.get(item["id"]),
+            "serial_publication_year": SERIAL_PUBLICATION_YEARS.get(item["id"]),
             "url": url,
             "license": "Public-Domain-Candidate",
             "access_date": date.today().isoformat(),
