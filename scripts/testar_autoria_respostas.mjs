@@ -213,5 +213,28 @@ const publicAnswer=BACHCognition.composeEvidence("O que é fotossíntese?",{
 });
 assert.match(publicAnswer.text,/\[E1\]/);
 assert.equal(publicAnswer.retrievalOnly,true);
+assert.equal(publicAnswer.evidenceAudit.valid,true,"a composição pública deve passar pelo verificador integrado");
+assert.equal(publicAnswer.evidenceAudit.semanticEntailment,"not_evaluated");
+
+const supportedPublicAnswer=BACHCognition.composeEvidence("Qual é a capacidade da bateria?",{
+ passages:[{id:"E1",title:"Ficha técnica",domain:"phone.example",url:"https://phone.example/spec",text:"A bateria possui capacidade de 3.000 mAh."}],
+ contradictions:[],
+ agreements:[]
+});
+assert.ok(supportedPublicAnswer?.text,"uma afirmação derivada de evidência selecionada deve continuar disponível");
+assert.equal(supportedPublicAnswer.evidenceAudit.valid,true);
+
+const supportedConflict=BACHCognition.composeEvidence("Qual é a capacidade da bateria?",{
+ passages:[
+  {id:"E1",title:"Ficha A",domain:"a.example.com",url:"https://a.example.com/a",text:"A bateria possui capacidade nominal de 5.000 mAh."},
+  {id:"E2",title:"Ficha B",domain:"b.example.org",url:"https://b.example.org/b",text:"A bateria possui capacidade nominal de 5.200 mAh."}
+ ],
+ contradictions:[{evidence:["E1","E2"],valueA:"5.000 mAh",valueB:"5.200 mAh",reason:"As fontes informam valores diferentes para a mesma propriedade."}]
+});
+assert.ok(supportedConflict?.text,"a divergência pode ser comunicada quando ambas as fontes são citadas");
+assert.equal(supportedConflict.evidenceAudit.conflictAcknowledged,true);
+assert.equal(supportedConflict.abstained,undefined);
+
+
 
 console.log("BACHResponseComposer: autoria local, citações, memória e abstenção segura aprovadas.");
