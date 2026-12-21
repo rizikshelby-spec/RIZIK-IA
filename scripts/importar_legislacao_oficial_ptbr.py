@@ -122,7 +122,8 @@ def validate_manifest(manifest: dict) -> list[dict]:
 
     for act in acts:
         number = str(act.get("act_number", "")).strip()
-        if number in EXCLUDED_ACT_NUMBERS or number.replace(".", "").replace("/", "") == "113402006":
+        compact_number = re.sub(r"\\D", "", number)
+        if number in EXCLUDED_ACT_NUMBERS or compact_number == "113402006":
             raise PermissionError("Lei 11.340/2006 está explicitamente excluída desta coleta.")
         act_type = str(act.get("act_type", "")).strip().casefold()
         if act_type not in {"lei", "constituição"}:
