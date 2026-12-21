@@ -1,0 +1,3 @@
+Experimento SFT EOS ponderado.
+Base: artefato preservado do workflow 50816045255.
+Sem repetir pretreino; sem publicacao automatica.
