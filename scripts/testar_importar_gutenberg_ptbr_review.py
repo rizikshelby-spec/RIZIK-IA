@@ -41,7 +41,7 @@ class GutenbergReviewImporterTests(unittest.TestCase):
             importer.clean_payload(b"\xef\xbb\xbftexto \xef\xbf\xbd", "1")
         with self.assertRaisesRegex(ValueError, "caractere inválido"):
             importer.clean_payload(b"texto\x00", "1")
-        with self.assertRaisesRegex(ValueError, "marcadores START/END"):
+        with self.assertRaisesRegex(ValueError, "marcador START"):
             importer.clean_payload(b"texto sem marcadores", "1")
 
     def test_import_candidates_stays_in_quarantine(self):
