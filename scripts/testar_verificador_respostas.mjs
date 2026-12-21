@@ -37,7 +37,7 @@ const conflictEvidence = {
   contradictions: [{ evidence: ["E1", "E2"], reason: "Valores diferentes" }]
 };
 const conflict = BACHResponseVerifier.audit(
-  "As fontes divergem: a ficha A informa 5.000 mAh [E1], enquanto a ficha B informa 5.200 mAh [E2]", { evidence: conflictEvidence });
+  "As fontes divergem. A ficha A informa 5.000 mAh [E1]. A ficha B informa 5.200 mAh [E2].", { evidence: conflictEvidence });
 assert.equal(conflict.conflictAcknowledged, true);
 assert.equal(conflict.abstain, false);
 
