@@ -291,6 +291,18 @@ def evaluate_model(model,data,context,device,max_batches=64):
     return total_loss/max(1,total_tokens)
 
 
+def evaluate_train_validation(model, train_data, validation_data, context, device, max_batches=64):
+    """Mede treino e validação com a mesma métrica determinística e janelas fixas."""
+    train_loss = evaluate_model(model, train_data, context, device, max_batches=max_batches)
+    validation_loss = evaluate_model(model, validation_data, context, device, max_batches=max_batches)
+    return {
+        "train_loss": float(train_loss),
+        "validation_loss": float(validation_loss),
+        "evaluation_batches": int(max_batches),
+        "evaluation_method": "deterministic_fixed_windows_same_method"
+    }
+
+
 def summarize_training_data(train_tokens,validation_tokens,test_tokens,parameters,
                             optimizer_steps,batch_size,context,reference_tokens_per_parameter=20.0):
     """Mede tokens únicos do corpus e exposição nominal durante a otimização.
@@ -365,9 +377,13 @@ def main():
     ap.add_argument("--context",type=int,default=220);ap.add_argument("--vocab-size",type=int,default=2048);ap.add_argument("--width",type=int,default=192)
     ap.add_argument("--layers",type=int,default=4);ap.add_argument("--heads",type=int,default=6)
     ap.add_argument("--lr",type=float,default=3e-4);ap.add_argument("--seed",type=int,default=20261213)
+    ap.add_argument("--eval-interval",type=int,default=100)
+    ap.add_argument("--eval-batches",type=int,default=64)
     ap.add_argument("--min-train-tokens-per-parameter",type=float,default=DEFAULT_MIN_TRAIN_TOKENS_PER_PARAMETER,
                     help="Bloqueia o início do treino se a contagem BPE do corpus de treino por parâmetro ficar abaixo do limite (padrão 20; use 0 somente em testes controlados).")
     args=ap.parse_args()
+    if args.eval_interval < 1 or args.eval_batches < 1:
+        raise SystemExit("eval-interval e eval-batches precisam ser positivos.")
     random.seed(args.seed);torch.manual_seed(args.seed)
     validate_text_corpus(args.data_dir,Path(args.data_dir)/"fontes.json")
     docs=load_docs(args.data_dir);random.shuffle(docs)
@@ -410,17 +426,38 @@ def main():
     opt=torch.optim.AdamW(model.parameters(),lr=args.lr,weight_decay=0.1)
     best=float("inf");out=Path(args.out_dir);out.mkdir(parents=True,exist_ok=True)
     patience=0;max_patience=8;min_delta=1e-4
-    def evaluate(data):
-        return evaluate_model(model,data,args.context,device,max_batches=64)
+    loss_curve=[]
+    baseline=evaluate_train_validation(
+        model,train,val,args.context,device,max_batches=args.eval_batches
+    )
+    loss_curve.append({"step":0,**baseline,"last_minibatch_loss":None})
+    print(
+        f"step=0 train_loss={baseline['train_loss']:.4f} "
+        f"val_loss={baseline['validation_loss']:.4f} (baseline)",
+        flush=True
+    )
     optimizer_steps=0
     for step in range(1,args.steps+1):
         optimizer_steps=step
         x,y=batches(train,args.batch,args.context,device)
         _,loss=model(x,y);opt.zero_grad(set_to_none=True);loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(),1.0);opt.step()
-        if step%100==0 or step==args.steps:
-            vl=evaluate(val)
-            print(f"step={step} train_loss={loss.item():.4f} val_loss={vl:.4f}")
+        if step%args.eval_interval==0 or step==args.steps:
+            metrics=evaluate_train_validation(
+                model,train,val,args.context,device,max_batches=args.eval_batches
+            )
+            train_loss=metrics["train_loss"]
+            vl=metrics["validation_loss"]
+            point={
+                "step":step,**metrics,
+                "last_minibatch_loss":float(loss.detach().item())
+            }
+            loss_curve.append(point)
+            print(
+                f"step={step} train_loss={train_loss:.4f} "
+                f"val_loss={vl:.4f} last_minibatch_loss={point['last_minibatch_loss']:.4f}",
+                flush=True
+            )
             if math.isfinite(vl) and vl<best-min_delta:
                 best=vl;patience=0
                 torch.save({"state_dict":{k:v.detach().cpu().clone() for k,v in model.state_dict().items()},"config":{"vocab_size":tok.vocab_size,"context":args.context,"width":args.width,"layers":args.layers,"heads":args.heads},"validation_loss":best,"tokenizer_type":tok.format_type,"eos_token_id":tok.eos_token_id},out/"bach_core.pt")
@@ -429,6 +466,16 @@ def main():
                 if patience>=max_patience:
                     print(f"Early stopping: validação não melhorou por {max_patience} avaliações.")
                     break
+    curve_payload={
+        "schema_version":1,
+        "metric":"mean next-token cross-entropy",
+        "train_and_validation_method":"same deterministic fixed-window evaluation",
+        "max_batches_per_split":args.eval_batches,
+        "points":loss_curve
+    }
+    (out/"loss_curve.json").write_text(
+        json.dumps(curve_payload,ensure_ascii=False,indent=2)+"\n",encoding="utf-8"
+    )
     if not (out/"bach_core.pt").is_file():
         raise SystemExit("Nenhum checkpoint válido foi produzido.")
     best_ckpt=torch.load(out/"bach_core.pt",map_location=device)
@@ -441,7 +488,7 @@ def main():
         args.batch,args.context
     )
     data_metrics.update(scale_gate)
-    meta={"architecture":"BACHGPT-byte-bpe-decoder-v2","tokenizer_type":"byte-bpe-v2","eos_token_id":tok.eos_token_id,"trained_from_scratch":True,"parameters":parameter_count,"documents":len(docs),"train_documents":len(train_docs),"validation_documents":len(val_docs),"test_documents":len(test_docs),"train_bytes":len(train_text.encode("utf-8")),"validation_bytes":len(val_text.encode("utf-8")),"test_bytes":len(test_text.encode("utf-8")),"vocab_size":tok.vocab_size,"context":args.context,"width":args.width,"layers":args.layers,"heads":args.heads,"best_validation_loss":best,"test_loss":test_loss,"device":device,"training_steps_requested":args.steps,"training_steps_completed":optimizer_steps,**data_metrics,"corpus_sha256":hashlib.sha256((train_text+"\n"+val_text+"\n"+test_text).encode()).hexdigest(),"split_assignment_method":"approved_source_manifest" if split_assignments is not None else "document_order_85_15_15","split_manifest_sha256":hashlib.sha256((data_root/"fontes.json").read_bytes()).hexdigest(),"train_document_paths":[path for path,_ in train_docs],"validation_document_paths":[path for path,_ in val_docs],"test_document_paths":[path for path,_ in test_docs]}
+    meta={"architecture":"BACHGPT-byte-bpe-decoder-v2","tokenizer_type":"byte-bpe-v2","eos_token_id":tok.eos_token_id,"trained_from_scratch":True,"parameters":parameter_count,"documents":len(docs),"train_documents":len(train_docs),"validation_documents":len(val_docs),"test_documents":len(test_docs),"train_bytes":len(train_text.encode("utf-8")),"validation_bytes":len(val_text.encode("utf-8")),"test_bytes":len(test_text.encode("utf-8")),"vocab_size":tok.vocab_size,"context":args.context,"width":args.width,"layers":args.layers,"heads":args.heads,"best_validation_loss":best,"test_loss":test_loss,"device":device,"training_steps_requested":args.steps,"training_steps_completed":optimizer_steps,"evaluation_interval":args.eval_interval,"evaluation_batches_per_split":args.eval_batches,"loss_curve_file":"loss_curve.json","loss_curve_points":loss_curve,"train_loss_metric":"deterministic_fixed_window_mean_cross_entropy","validation_loss_metric":"deterministic_fixed_window_mean_cross_entropy",**data_metrics,"corpus_sha256":hashlib.sha256((train_text+"\n"+val_text+"\n"+test_text).encode()).hexdigest(),"split_assignment_method":"approved_source_manifest" if split_assignments is not None else "document_order_85_15_15","split_manifest_sha256":hashlib.sha256((data_root/"fontes.json").read_bytes()).hexdigest(),"train_document_paths":[path for path,_ in train_docs],"validation_document_paths":[path for path,_ in val_docs],"test_document_paths":[path for path,_ in test_docs]}
     (out/"manifest.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps(meta,ensure_ascii=False,indent=2))
 if __name__=="__main__": main()
