@@ -1,0 +1,14 @@
+BACHGPT v2 — atribuição dos dados de treinamento
+
+OpenAssistant/oasst1
+Revision: fdf72ae0827c1cda404aff25b6603abec9e3399b
+File SHA-256: 286a6e9a5a413b3272ae9c0b5a20d327983dea1c24342ae28cb244a6da65185c
+
+OpenAssistant/oasst2
+Revision: 2816f8648c217d06f500f6033da32a8d643433c8
+File SHA-256: a9f240c4c77aa1378364f70d37e753c07ba284e247b019d700e1947a0e5da751
+
+Dataset cards identify these datasets as Apache-2.0. The project retains
+dataset/revision provenance, excludes individual user IDs, filters
+deleted/synthetic/unreviewed and PII-risk records, and redacts obvious
+contact/tax identifiers. See the accompanying Apache-2.0 license text.
