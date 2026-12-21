@@ -289,6 +289,60 @@ def batches(data,batch,context,device,eos_token_id=None,eos_fraction=0.0):
     y=torch.stack([data[i+1:i+context+1] for i in ix]).to(device)
     return x,y
 
+def eos_window_coverage(data,eos_token_id,context):
+    """Conta EOS e inícios distintos de janelas cujo alvo inclui EOS."""
+    if context<1 or len(data)<=context:
+        raise ValueError("Dados insuficientes para medir cobertura EOS.")
+    positions=torch.nonzero(data.eq(int(eos_token_id)),as_tuple=False).flatten().tolist()
+    valid_count=len(data)-context
+    starts=set()
+    for position in positions:
+        first=max(0,position-context)
+        last=min(position-1,valid_count-1)
+        if first<=last:
+            starts.update(range(first,last+1))
+    return {
+        "eos_token_count":len(positions),
+        "eos_token_positions":positions,
+        "unique_valid_eos_window_starts":len(starts),
+        "valid_window_starts":valid_count,
+        "eos_window_start_positions":sorted(starts),
+    }
+
+
+@torch.no_grad()
+def evaluate_eos_loss(model,data,context,device,eos_token_id,max_batches=64):
+    """Loss média separada em alvos EOS e não-EOS nas mesmas janelas."""
+    starts=evaluation_starts(len(data),context,max_batches)
+    was_training=model.training
+    model.eval()
+    eos_sum=0.0
+    other_sum=0.0
+    eos_count=0
+    other_count=0
+    for start in starts:
+        x=data[start:start+context].unsqueeze(0).to(device)
+        y=data[start+1:start+context+1].unsqueeze(0).to(device)
+        logits,_=model(x)
+        losses=F.cross_entropy(
+            logits.reshape(-1,logits.size(-1)),y.reshape(-1),reduction="none"
+        )
+        mask=y.reshape(-1).eq(int(eos_token_id))
+        if bool(mask.any()):
+            eos_sum+=float(losses[mask].sum().item())
+            eos_count+=int(mask.sum().item())
+        if bool((~mask).any()):
+            other_sum+=float(losses[~mask].sum().item())
+            other_count+=int((~mask).sum().item())
+    model.train(was_training)
+    return {
+        "eos_target_count_evaluated":eos_count,
+        "non_eos_target_count_evaluated":other_count,
+        "eos_cross_entropy":eos_sum/eos_count if eos_count else None,
+        "non_eos_cross_entropy":other_sum/other_count if other_count else None,
+    }
+
+
 def evaluation_starts(data_length,context,max_batches=64):
     """Janelas fixas e espaçadas, incluindo uma janela alinhada ao fim."""
     if context<1 or data_length<=context:
@@ -558,6 +612,29 @@ def main():
         args.batch,args.context
     )
     data_metrics.update(scale_gate)
+    eos_coverage=eos_window_coverage(train,tok.eos_token_id,args.context)
+    data_metrics.update({
+        "eos_window_fraction_requested":args.eos_window_fraction,
+        "eos_reserved_windows_per_batch":(
+            min(args.batch,max(1,math.ceil(args.batch*args.eos_window_fraction)))
+            if args.eos_window_fraction>0 else 0
+        ),
+        "eos_unique_window_starts_available":eos_coverage["unique_valid_eos_window_starts"],
+        "eos_token_count_train":eos_coverage["eos_token_count"],
+        "eos_token_positions_train":eos_coverage["eos_token_positions"],
+        "eos_window_start_positions_train":eos_coverage["eos_window_start_positions"],
+    })
+    final_metrics.update({
+        "train_token_loss_by_class":evaluate_eos_loss(
+            model,train,args.context,device,tok.eos_token_id,args.eval_batches
+        ),
+        "validation_token_loss_by_class":evaluate_eos_loss(
+            model,val,args.context,device,tok.eos_token_id,args.eval_batches
+        ),
+        "test_token_loss_by_class":evaluate_eos_loss(
+            model,test,args.context,device,tok.eos_token_id,args.eval_batches
+        ),
+    })
     tokenizer_probe_terms=[
         "ação","coração","inteligência","português","brasileiro",
         "conhecimento","aprendizado","não","está","crianças",
