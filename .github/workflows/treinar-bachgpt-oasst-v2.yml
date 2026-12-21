@@ -1,0 +1,319 @@
+name: Construir e ativar BACHGPT v2 com OASST PT-BR
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/importar_oasst_ptbr.py"
+      - "scripts/preparar_oasst_v2.py"
+      - "treinar_conversas.py"
+      - "motor_generativo.py"
+      - "tokenizador_bpe.py"
+      - "tokenizador_bpe.js"
+      - "exportar_motor_onnx.py"
+      - "avaliar_bach.py"
+      - "avaliacao/quality_gate.py"
+      - ".github/workflows/treinar-bachgpt-oasst-v2.yml"
+  workflow_dispatch:
+    inputs:
+      steps:
+        description: "Passos do novo pré-treino BPE v2"
+        required: true
+        default: "1200"
+        type: string
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: bachgpt-v2-oasst-production
+  cancel-in-progress: false
+
+jobs:
+  treinar-validar-ativar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            requirements-motor.txt
+            requirements-corpus.txt
+
+      - name: Instalar dependências de treinamento e corpus
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r requirements-motor.txt
+          python -m pip install -r requirements-corpus.txt
+
+      - name: Importar OASST1 e OASST2 em PT-BR com filtros de privacidade
+        run: |
+          python -m py_compile scripts/importar_oasst_ptbr.py scripts/preparar_oasst_v2.py
+          python -m unittest scripts.testar_importar_oasst_ptbr scripts.testar_preparar_oasst_v2 -v
+          python scripts/importar_oasst_ptbr.py --overwrite
+          python validar_corpus.py --kind conversation --data corpus_conversas/candidatos/openassistant_ptbr/conversas.jsonl --manifest corpus_conversas/candidatos/openassistant_ptbr/fontes.json
+
+      - name: Separar treino, validação e teste sem vazamento
+        run: |
+          python scripts/preparar_oasst_v2.py --candidate-dir corpus_conversas/candidatos/openassistant_ptbr --output-dir artifacts/oasst-v2-training --seed 20261221 --chunk-conversations 30
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report=json.loads(Path("artifacts/oasst-v2-training/preparacao.json").read_text(encoding="utf-8"))
+          assert report["status"]=="prepared_and_validated"
+          assert report["no_external_holdout_in_training"] is True
+          assert report["pretrain_and_sft_train_partition"]>=100
+          assert report["external_validation_holdout"]>=10
+          assert report["external_test_holdout"]>=10
+          assert report["pretraining_documents"]>=5
+          assert len(report["categories_train"])>=3
+          print(json.dumps(report,ensure_ascii=False,indent=2))
+          PY
+
+      - name: Registrar licença e atribuição dos datasets
+        run: |
+          mkdir -p artifacts/oasst-v2-training
+          curl --fail --silent --show-error https://www.apache.org/licenses/LICENSE-2.0.txt -o artifacts/oasst-v2-training/LICENSE-APACHE-2.0.txt
+          cat > artifacts/oasst-v2-training/NOTICE.txt <<'EOF'
+          BACHGPT v2 — atribuição dos dados de treinamento
+          
+          OpenAssistant/oasst1
+          Revision: fdf72ae0827c1cda404aff25b6603abec9e3399b
+          File SHA-256: 286a6e9a5a413b3272ae9c0b5a20d327983dea1c24342ae28cb244a6da65185c
+          
+          OpenAssistant/oasst2
+          Revision: 2816f8648c217d06f500f6033da32a8d643433c8
+          File SHA-256: a9f240c4c77aa1378364f70d37e753c07ba284e247b019d700e1947a0e5da751
+          
+          Dataset cards identify these datasets as Apache-2.0. The project retains
+          dataset/revision provenance, excludes individual user IDs, filters
+          deleted/synthetic/unreviewed and PII-risk records, and redacts obvious
+          contact/tax identifiers. See the accompanying Apache-2.0 license text.
+          EOF
+
+      - name: Pré-treinar novo cérebro BACHGPT v2 do zero
+        env:
+          TRAIN_STEPS: ${{ inputs.steps || '1200' }}
+        run: |
+          case "$TRAIN_STEPS" in *[!0-9]*|'') echo "steps inválido"; exit 1;; esac
+          test "$TRAIN_STEPS" -ge 100
+          test "$TRAIN_STEPS" -le 3000
+          python motor_generativo.py \
+            --data-dir artifacts/oasst-v2-training/corpus \
+            --out-dir artifacts/bach-core \
+            --steps "$TRAIN_STEPS" --batch 8 --context 220 --vocab-size 2048 \
+            --width 192 --layers 4 --heads 6 --lr 3e-4
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          meta=json.loads(Path("artifacts/bach-core/manifest.json").read_text(encoding="utf-8"))
+          assert meta["architecture"]=="BACHGPT-byte-bpe-decoder-v2"
+          assert meta["tokenizer_type"]=="byte-bpe-v2"
+          assert isinstance(meta["eos_token_id"],int)
+          assert meta["parameters"]>=2_000_000
+          assert (meta["width"],meta["layers"],meta["heads"])==(192,4,6)
+          assert meta["vocab_size"]==2048 and meta["context"]==220
+          assert meta["documents"]>=5
+          print(json.dumps({k:meta[k] for k in ("architecture","tokenizer_type","eos_token_id","parameters","documents","train_documents","validation_documents","test_documents","best_validation_loss","test_loss")},ensure_ascii=False,indent=2))
+          PY
+
+      - name: Exportar base ONNX e validar equivalência numérica
+        run: |
+          python exportar_motor_onnx.py --checkpoint artifacts/bach-core/bach_core.pt --tokenizer artifacts/bach-core/tokenizer.json --out artifacts/bach-core/bach_core.onnx
+          python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          root=Path("artifacts/bach-core")
+          meta=json.loads((root/"manifest.json").read_text(encoding="utf-8"))
+          meta["onnx_sha256"]=hashlib.sha256((root/"bach_core.onnx").read_bytes()).hexdigest()
+          assert meta["export_verified"] is True
+          assert meta["export_verification"]["status"]=="passed"
+          (root/"manifest.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+          PY
+
+      - name: Preservar benchmark da base antes do SFT
+        run: |
+          mkdir -p artifacts/bach-chat
+          python avaliar_bach.py --checkpoint artifacts/bach-core/bach_core.pt --tokenizer artifacts/bach-core/tokenizer.json --max-new-tokens 96 --temperature 0.7 --top-k 40 --seed 20261219
+          cp "$(ls -t avaliacao/resultados/benchmark-*.json | head -n 1)" artifacts/bach-chat/baseline-benchmark.json
+
+      - name: Fazer SFT v2 com respostas assistant e EOS explícito
+        run: |
+          python treinar_conversas.py \
+            --data artifacts/oasst-v2-training/sft/conversas.jsonl \
+            --base-dir artifacts/bach-core \
+            --out-dir artifacts/bach-chat \
+            --epochs 5 --batch 16 --context 220 --vocab-size 2048 \
+            --lr 0.00005 --seed 20261221 --preview-count 10 --preview-tokens 128
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          meta=json.loads(Path("artifacts/bach-chat/manifest.json").read_text(encoding="utf-8"))
+          assert meta["architecture"]=="BACHGPT-byte-bpe-chat-v2"
+          assert meta["base_architecture"]=="BACHGPT-byte-bpe-decoder-v2"
+          assert meta["tokenizer_type"]=="byte-bpe-v2"
+          assert isinstance(meta["eos_token_id"],int)
+          assert meta["training_objective"]=="assistant-only next-token loss with explicit EOS target"
+          assert meta["initialized_from_pretrained"] is True
+          assert meta["trained_from_scratch"] is False
+          assert meta["train_conversations"]>=10
+          print(json.dumps({k:meta[k] for k in ("architecture","base_architecture","tokenizer_type","eos_token_id","train_conversations","validation_conversations","test_conversations","train_assistant_tokens","best_validation_loss","test_loss","generation_preview_count")},ensure_ascii=False,indent=2))
+          PY
+
+      - name: Exportar SFT para ONNX e verificar PyTorch/ONNX
+        run: |
+          python exportar_motor_onnx.py --checkpoint artifacts/bach-chat/bach_core.pt --tokenizer artifacts/bach-chat/tokenizer.json --out artifacts/bach-chat/bach_core.onnx
+
+      - name: Executar benchmark conversacional do novo checkpoint
+        run: |
+          python avaliar_bach.py --checkpoint artifacts/bach-chat/bach_core.pt --tokenizer artifacts/bach-chat/tokenizer.json --max-new-tokens 96 --temperature 0.7 --top-k 40 --seed 20261221
+          cp "$(ls -t avaliacao/resultados/benchmark-*.json | head -n 1)" artifacts/bach-chat/benchmark.json
+
+      - name: Aplicar gates e ativação condicional autorizada pelo proprietário
+        id: gate
+        run: |
+          python - <<'PY'
+          import hashlib,json,os
+          from datetime import datetime,timezone
+          from pathlib import Path
+          root=Path("artifacts/bach-chat")
+          report=json.loads((root/"benchmark.json").read_text(encoding="utf-8"))
+          manifest=json.loads((root/"manifest.json").read_text(encoding="utf-8"))
+          gate=report.get("quality_gate") or {}
+          results=[item for item in report.get("results",[]) if isinstance(item,dict)]
+          eos_count=sum(item.get("eos_reached") is True for item in results)
+          eos_rate=eos_count/max(1,len(results))
+          previews_path=root/"generation_previews.jsonl"
+          previews=[json.loads(line) for line in previews_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+          preview_eos=sum(item.get("eos_reached") is True for item in previews)
+          preview_eos_rate=preview_eos/max(1,len(previews))
+          enough_results=len(results)>=31
+          passed=(
+              report.get("status")=="completed"
+              and gate.get("passed") is True
+              and enough_results
+              and eos_rate>=0.50
+              and preview_eos_rate>=0.50
+              and manifest.get("export_verified") is True
+              and manifest.get("export_verification",{}).get("status")=="passed"
+              and manifest.get("tokenizer_type")=="byte-bpe-v2"
+              and isinstance(manifest.get("eos_token_id"),int)
+          )
+          onnx_path=root/"bach_core.onnx"
+          tokenizer_path=root/"tokenizer.json"
+          manifest["quality_gate"]=gate
+          manifest["benchmark_eos_reached"]=eos_count
+          manifest["benchmark_eos_total"]=len(results)
+          manifest["benchmark_eos_rate"]=round(eos_rate,4)
+          manifest["preview_eos_reached"]=preview_eos
+          manifest["preview_eos_total"]=len(previews)
+          manifest["preview_eos_rate"]=round(preview_eos_rate,4)
+          manifest["authorization_basis"]=(
+              "Ativação condicional pré-autorizada pelo proprietário em 2026-12-21; "
+              "somente se benchmark determinístico, EOS e verificação ONNX passarem. "
+              "Isto não declara uma nova revisão manual caso a caso das respostas."
+          )
+          manifest["human_review"]={
+              "approved":bool(passed),
+              "status":"owner_pre_authorized_conditional_activation" if passed else "automatic_gate_not_passed",
+              "reviewer":"project_owner",
+              "review_date":"2026-12-21",
+              "authorization_scope":"conditional_activation_after_automatic_quality_and_runtime_gates",
+              "independent_review_claimed":False,
+              "notes":"A autorização explícita para ativar o cérebro foi registrada antes da execução; a ativação depende dos gates técnicos objetivos."
+          }
+          manifest["candidate_status"]="owner_authorized_activation" if passed else "preserved_not_published_quality_or_runtime_gate_failed"
+          manifest["not_published"]=not passed
+          manifest["onnx_sha256"]=hashlib.sha256(onnx_path.read_bytes()).hexdigest()
+          manifest["tokenizer_sha256"]=hashlib.sha256(tokenizer_path.read_bytes()).hexdigest()
+          manifest_path=root/"manifest.json"
+          manifest_path.write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+          manifest_sha=hashlib.sha256(manifest_path.read_bytes()).hexdigest()
+          status={
+              "schema_version":1,
+              "published":bool(passed),
+              "model_onnx_sha256":manifest["onnx_sha256"] if passed else None,
+              "manifest_sha256":manifest_sha,
+              "published_at":datetime.now(timezone.utc).isoformat() if passed else None,
+              "reason":"BACHGPT v2 passou benchmark, EOS e equivalência ONNX; ativação condicional autorizada pelo proprietário." if passed else "Candidato preservado; gates automáticos de qualidade/EOS/runtime não passaram.",
+              "benchmark_cases":len(results),
+              "benchmark_cases_passed":gate.get("cases_passed",0),
+              "benchmark_checks_passed":gate.get("checks_passed",0),
+              "benchmark_checks_total":gate.get("checks_total",0),
+              "benchmark_eos_rate":round(eos_rate,4),
+              "preview_eos_rate":round(preview_eos_rate,4)
+          }
+          (root/"status.json").write_text(json.dumps(status,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+          summary={
+              "published":bool(passed),
+              "quality_gate_passed":gate.get("passed") is True,
+              "cases_passed":gate.get("cases_passed"),
+              "cases_total":gate.get("cases_total"),
+              "checks_passed":gate.get("checks_passed"),
+              "checks_total":gate.get("checks_total"),
+              "benchmark_eos_rate":round(eos_rate,4),
+              "preview_eos_rate":round(preview_eos_rate,4),
+              "onnx_sha256":manifest["onnx_sha256"],
+              "manifest_sha256":manifest_sha
+          }
+          print(json.dumps(summary,ensure_ascii=False,indent=2))
+          with open(os.environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as out:
+              out.write("publish="+("true" if passed else "false")+"\n")
+          PY
+
+      - name: Anexar licença e aviso de atribuição ao modelo conversacional
+        run: |
+          cp artifacts/oasst-v2-training/LICENSE-APACHE-2.0.txt artifacts/bach-chat/LICENSE-APACHE-2.0.txt
+          cp artifacts/oasst-v2-training/NOTICE.txt artifacts/bach-chat/NOTICE.txt
+
+      - name: Guardar checkpoint, modelo e relatórios como artefato auditável
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bachgpt-v2-oasst-candidate
+          path: |
+            artifacts/bach-core/bach_core.pt
+            artifacts/bach-core/bach_core.onnx
+            artifacts/bach-core/tokenizer.json
+            artifacts/bach-core/manifest.json
+            artifacts/bach-chat/bach_core.pt
+            artifacts/bach-chat/bach_core.onnx
+            artifacts/bach-chat/tokenizer.json
+            artifacts/bach-chat/manifest.json
+            artifacts/bach-chat/status.json
+            artifacts/bach-chat/baseline-benchmark.json
+            artifacts/bach-chat/benchmark.json
+            artifacts/bach-chat/generation_previews.jsonl
+            artifacts/bach-chat/NOTICE.txt
+            artifacts/bach-chat/LICENSE-APACHE-2.0.txt
+            artifacts/oasst-v2-training/preparacao.json
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Publicar BACHGPT v2 no runtime do GitHub Pages
+        if: steps.gate.outputs.publish == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s artifacts/bach-chat/bach_core.onnx
+          test -s artifacts/bach-chat/tokenizer.json
+          test -s artifacts/bach-chat/manifest.json
+          test -s artifacts/bach-chat/status.json
+          grep -q '"published": true' artifacts/bach-chat/status.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add artifacts/bach-chat/bach_core.onnx artifacts/bach-chat/tokenizer.json artifacts/bach-chat/manifest.json artifacts/bach-chat/status.json artifacts/bach-chat/NOTICE.txt artifacts/bach-chat/LICENSE-APACHE-2.0.txt
+          git commit -m "Activate validated BACHGPT v2 conversation brain"
+          git fetch origin main
+          git rebase origin/main
+          git push origin HEAD:main
+          echo "BACHGPT v2 publicado; o workflow de Pages e o teste real do site serão disparados pelo commit."
