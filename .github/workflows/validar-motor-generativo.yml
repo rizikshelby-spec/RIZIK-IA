@@ -45,6 +45,8 @@ on:
       - "scripts/testar_cobertura_ultimo_token.py"
       - "scripts/testar_amostragem_eos.py"
       - "scripts/testar_metricas_eos.py"
+      - "scripts/avaliar_holdout_eos.py"
+      - "scripts/testar_holdout_eos.py"
       - "scripts/auditar_caminho_generativo.py"
       - "scripts/importar_legislacao_oficial_ptbr.py"
       - "scripts/medir_legislacao_oficial_ptbr.py"
@@ -151,8 +153,8 @@ jobs:
         run: python -m unittest scripts/testar_motor_generativo.py -v
       - name: Testar correções e métricas de exposição EOS
         run: |
-          python -m py_compile scripts/testar_cobertura_ultimo_token.py scripts/testar_amostragem_eos.py scripts/testar_metricas_eos.py
-          python -m unittest scripts.testar_cobertura_ultimo_token scripts.testar_amostragem_eos scripts.testar_metricas_eos -v
+          python -m py_compile scripts/testar_cobertura_ultimo_token.py scripts/testar_amostragem_eos.py scripts/testar_metricas_eos.py scripts/avaliar_holdout_eos.py scripts/testar_holdout_eos.py
+          python -m unittest scripts.testar_cobertura_ultimo_token scripts.testar_amostragem_eos scripts.testar_metricas_eos scripts.testar_holdout_eos -v
       - name: Testar avaliação de continuações de linguagem-base
         run: |
           python -m py_compile scripts/avaliar_continuacao_pretraining.py scripts/testar_avaliar_continuacao_pretraining.py
