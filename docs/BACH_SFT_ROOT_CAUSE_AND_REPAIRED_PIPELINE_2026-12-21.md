@@ -49,6 +49,14 @@ A execução 50886198269 importou a taxonomia `pub` do Carolina 2.0.1 (commit de
 
 O pacote de revisão é o artefato `bach-carolina-review-candidates` (ID 17473359809, execução 50886198269). Ele deve permanecer em quarentena. O rótulo da taxonomia `public_domain_works` não prova que cada obra, edição ou elemento de terceiros esteja em domínio público. Não promover nenhum desses 15 documentos sem verificação item a item e correção de texto/PII. A segunda execução 50886184779 foi disparada pela própria alteração do workflow e gerou uma cópia redundante do mesmo lote; não é uma fonte de dados adicional.
 
+### Reexecução corrigida e inspeção das prévias — 50885333622
+
+A repetição do experimento com a correção de empacotamento terminou com sucesso em 21/12/2026. Os dois SFTs foram treinados, ambos mantiveram contexto 220 e tokenizer/base hashes exatos, os dois ONNXs foram exportados e a verificação de equivalência passou. O relatório, as prévias, os checkpoints, os ONNXs, os manifests, o NOTICE e a licença Apache-2.0 foram preservados no artefato `bachgpt-v2-eos-matched-sft-experiment`, ID 17474672248 (35.884.939 bytes; SHA-256 `f2fb97425cd5a48c4684da71e892631ffc833833e40a95e83126d605acc5701a`). Execução: https://github.com/rizikshelby-spec/RIZIK-IA/actions/runs/50885333622.
+
+A inspeção direta das 10 prévias de validação de cada modelo confirmou saídas sem qualidade conversacional: repetições como “Aqui é uma pode ser um projogo...”, sequências de asteriscos e tokens/pedaços sem sentido. No candidato ponderado, algumas saídas terminam em EOS muito cedo, inclusive uma resposta vazia. Portanto, a maior taxa de EOS (45,16%) representa apenas maior frequência de parada, não respostas corretas.
+
+Resultado final do SFT v2: pipeline e exportação concluídos, candidatos guardados, gate reprovado em ambos (0/31 casos). Os status individuais dos dois artefatos dizem `published=false`; nenhum candidato foi publicado. O gate central `avaliacao/aprovacao.json` permanece `approved=false`. Não alterar `artifacts/bach-chat/status.json`, `artifacts/bach-core/experimental-status.json` ou qualquer rota de produção para apontar a esses SFTs.
+
 ### Comparação pareada EOS — execução 50879206559
 
 Ambos os candidatos usaram:
