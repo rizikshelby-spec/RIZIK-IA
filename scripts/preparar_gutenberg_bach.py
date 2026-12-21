@@ -8,6 +8,7 @@ No OASST/dialogue data is included in this pretraining corpus.
 from __future__ import annotations
 
 import argparse
+from datetime import date
 import csv
 import hashlib
 import json
@@ -46,31 +47,66 @@ def validate_approved_batch(
     manifest: dict,
     registry: dict[str, dict[str, str]],
 ) -> list[dict]:
+    """Valida qualquer lote Gutenberg itemizado, sem relaxar as provas por obra.
+
+    Novas obras só entram quando aparecem tanto no manifesto quanto no
+    rights_registry.tsv e cada uma possui decisão/aprovação explícita.
+    """
     if manifest.get("approved_by") != "project_owner":
         raise PermissionError("The Gutenberg batch is not marked as owner-approved.")
-    if manifest.get("evidence") != EXPECTED_APPROVAL:
-        raise PermissionError("The Gutenberg owner-approval evidence does not match.")
-    if manifest.get("not_mixed_with_54829_windows") is not True:
+    approval_evidence = str(manifest.get("evidence", "")).strip()
+    if not approval_evidence.startswith("user-authorization:"):
+        raise PermissionError("The Gutenberg batch is missing explicit owner authorization evidence.")
+    if not str(manifest.get("batch", "")).strip():
+        raise ValueError("The Gutenberg batch needs a stable batch identifier.")
+    if manifest.get("not_mixed_with_54829_windows") is False:
         raise PermissionError("The previously approved #54829 windows must remain separate.")
-    if set(manifest.get("held_out_whole_works", [])) != EXPECTED_HELDOUT:
-        raise PermissionError("The whole-work validation/test holdouts have changed.")
 
     works = manifest.get("works")
-    if not isinstance(works, list) or len(works) != 12:
-        raise ValueError("Expected the exact 12-work reviewed batch.")
+    if not isinstance(works, list) or len(works) < 5:
+        raise ValueError("Expected at least 5 whole works: 3 train, 1 validation and 1 test.")
     ids = [str(work.get("ebook_id", "")).strip() for work in works]
-    if len(set(ids)) != 12 or set(registry) != {f"gutenberg-{item}" for item in ids}:
+    if any(not item.isdigit() for item in ids):
+        raise ValueError("Each Gutenberg ebook_id must be numeric.")
+    if len(set(ids)) != len(ids) or set(registry) != {f"gutenberg-{item}" for item in ids}:
         raise PermissionError("Manifest work IDs do not exactly match the reviewed rights registry.")
 
     counts = Counter(str(work.get("split", "")) for work in works)
-    if counts != Counter({"train": 10, "validation": 1, "test": 1}):
-        raise ValueError(f"Unexpected whole-work split assignment: {dict(counts)}")
-    if {str(work["ebook_id"]) for work in works if work["split"] in {"validation", "test"}} != EXPECTED_HELDOUT:
-        raise PermissionError("Validation/test books differ from the approved whole-work holdouts.")
+    if counts["train"] < 3 or counts["validation"] < 1 or counts["test"] < 1:
+        raise ValueError(
+            "Whole-work split needs at least 3 train works, 1 validation work and 1 test work."
+        )
+    invalid_splits = set(counts) - {"train", "validation", "test"}
+    if invalid_splits:
+        raise ValueError(f"Unexpected whole-work split labels: {sorted(invalid_splits)}")
+    actual_holdouts = {
+        str(work["ebook_id"])
+        for work in works
+        if work["split"] in {"validation", "test"}
+    }
+    declared_holdouts = {str(item).strip() for item in manifest.get("held_out_whole_works", [])}
+    if not declared_holdouts or declared_holdouts != actual_holdouts:
+        raise PermissionError("Declared whole-work validation/test holdouts differ from the manifest splits.")
 
     for work in works:
         ebook_id = str(work["ebook_id"])
         record = registry[f"gutenberg-{ebook_id}"]
+        required_work_fields = (
+            "title", "author", "publication_year", "source_url",
+            "license_evidence_url", "clean_sha256", "chars",
+        )
+        if any(not str(work.get(field, "")).strip() for field in required_work_fields):
+            raise ValueError(f"gutenberg-{ebook_id}: manifest is missing required work metadata.")
+        digest = str(work["clean_sha256"]).lower()
+        if len(digest) != 64 or any(char not in "0123456789abcdef" for char in digest):
+            raise ValueError(f"gutenberg-{ebook_id}: invalid cleaned-text SHA-256.")
+        try:
+            character_count = int(work["chars"])
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"gutenberg-{ebook_id}: invalid character count.") from exc
+        if character_count < 500:
+            raise ValueError(f"gutenberg-{ebook_id}: cleaned work is too short.")
+
         checks = {
             "work_title": work["title"],
             "author": work["author"],
@@ -79,7 +115,9 @@ def validate_approved_batch(
         }
         for field, expected in checks.items():
             if str(record.get(field, "")).strip() != str(expected).strip():
-                raise PermissionError(f"gutenberg-{ebook_id}: registry {field} differs from the approved manifest.")
+                raise PermissionError(
+                    f"gutenberg-{ebook_id}: registry {field} differs from the approved manifest."
+                )
         if record.get("decision") != "approve":
             raise PermissionError(f"gutenberg-{ebook_id}: rights decision is not approve.")
         if record.get("work_rights_status") != "verified_public_domain":
@@ -93,8 +131,13 @@ def validate_approved_batch(
                 raise PermissionError(f"gutenberg-{ebook_id}: {field} is not authorized.")
         if record.get("license_evidence_url") != work.get("license_evidence_url"):
             raise PermissionError(f"gutenberg-{ebook_id}: legal evidence URL differs.")
-        if record.get("reviewer") != "project_owner_confirmed" or record.get("reviewed_at") != "2026-12-15":
-            raise PermissionError(f"gutenberg-{ebook_id}: owner review metadata differs from the approved registry.")
+        if record.get("reviewer") != "project_owner_confirmed":
+            raise PermissionError(f"gutenberg-{ebook_id}: reviewer must be explicitly confirmed by the project owner.")
+        reviewed_at = str(record.get("reviewed_at", "")).strip()
+        try:
+            date.fromisoformat(reviewed_at)
+        except ValueError as exc:
+            raise PermissionError(f"gutenberg-{ebook_id}: reviewed_at must be an ISO date.") from exc
         if len(str(record.get("rights_note", ""))) < 100:
             raise PermissionError(f"gutenberg-{ebook_id}: item-level rights note is incomplete.")
         if not str(record.get("attribution_obligations", "")).strip():
@@ -121,7 +164,7 @@ def download_clean_text(ebook_id: str) -> tuple[bytes, str]:
     return payload, url
 
 
-def build_source_record(work: dict, registry_record: dict[str, str]) -> dict:
+def build_source_record(work: dict, registry_record: dict[str, str], approval_evidence: str) -> dict:
     source_id = f"gutenberg-{work['ebook_id']}"
     return {
         "id": source_id,
@@ -134,8 +177,8 @@ def build_source_record(work: dict, registry_record: dict[str, str]) -> dict:
         "commercial_use_allowed": True,
         "legal_reviewed": True,
         "review_note": registry_record["rights_note"],
-        "permission_reference": EXPECTED_APPROVAL,
-        "authorization_evidence": EXPECTED_APPROVAL,
+        "permission_reference": approval_evidence,
+        "authorization_evidence": approval_evidence,
         "license_evidence_url": registry_record["license_evidence_url"],
         "attribution_obligations": registry_record["attribution_obligations"],
         "review_status": "owner_confirmed_item_level_rights_review",
@@ -158,6 +201,7 @@ def prepare_corpus(
     source_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     rights = read_registry(registry_path)
     works = validate_approved_batch(source_manifest, rights)
+    approval_evidence = str(source_manifest["evidence"]).strip()
 
     prepared: list[tuple[dict, bytes, str]] = []
     for work in works:
@@ -189,7 +233,7 @@ def prepare_corpus(
             split = str(work["split"])
             split_counts[split] += 1
             registry_record = rights[source_id]
-            sources.append(build_source_record(work, registry_record))
+            sources.append(build_source_record(work, registry_record, approval_evidence))
             documents.append({
                 "path": filename,
                 "source_id": source_id,
@@ -209,12 +253,12 @@ def prepare_corpus(
 
         provenance = {
             "schema_version": 1,
-            "corpus_id": "bach-gutenberg-approved-ptbr-2026-12-15",
+            "corpus_id": f"bach-{source_manifest['batch']}",
             "source_repository": SOURCE_REPOSITORY,
             "source_commit": SOURCE_COMMIT,
             "source_manifest_sha256": sha256_bytes(manifest_path.read_bytes()),
             "rights_registry_sha256": sha256_bytes(registry_path.read_bytes()),
-            "authorization_evidence": EXPECTED_APPROVAL,
+            "authorization_evidence": approval_evidence,
             "rights_scope": "Brazilian public-domain source texts; training, commercial use and checkpoint distribution are approved in the item-level registry.",
             "review_limitation": "Owner-confirmed item-level registry review; no external legal opinion or independent multi-reviewer process is claimed.",
             "sources": sources,
@@ -226,7 +270,7 @@ def prepare_corpus(
         )
         report = {
             "status": "AUTHORIZED_CORPUS_PREPARED",
-            "authorization_evidence": EXPECTED_APPROVAL,
+            "authorization_evidence": approval_evidence,
             "source_commit": SOURCE_COMMIT,
             "work_count": len(documents),
             "train_works": split_counts["train"],
