@@ -23,6 +23,18 @@ B será considerado evidência de melhora específica de EOS somente se:
 
 Se qualquer item não for mensurável, marcar como inconclusivo, não como aprovado. Os limiares são critérios experimentais operacionais, não garantias universais.
 
+## Interpretação: hipótese estatística versus sucesso do produto
+
+Os critérios de redução da cross-entropy de EOS (item 1) e de controle da loss não-EOS (item 2) são critérios de **aprendizado estatístico**. Quando satisfeitos, sustentam somente a conclusão de que a exposição direcionada a janelas com EOS foi uma alavanca eficaz para melhorar a aprendizagem estatística desses alvos, sem degradar além do limite definido os demais alvos.
+
+Esses critérios **não confirmam, por si só, a causa do fracasso conversacional**, não demonstram comportamento emergente e não significam que a BACH aprendeu a conversar. É possível que A/B satisfaça ambos e continue com 0/31 casos conversacionais aprovados.
+
+O **sucesso do produto (conversar)** é uma avaliação independente: deve ser medido pelo benchmark conversacional de 31 casos, com resultados, taxa de aprovação e análise de erros reportados separadamente. A avaliação de continuação de texto também permanece separada. Portanto:
+
+- Se os critérios de CE passarem, concluir apenas: “hipótese de exposição a EOS apoiada neste experimento”.
+- Se a avaliação conversacional continuar falhando, concluir que a melhoria estatística de EOS não resolveu o comportamento conversacional.
+- Não declarar a causa raiz confirmada nem promover, publicar ou ativar o candidato apenas porque a CE passou.
+
 ## Diversidade de janelas EOS
 
 Uma posição EOS pode ser alvo em até 220 janelas distintas (contexto 220). Com 10 EOS bem separados, espera-se até aproximadamente 2.200 inícios de janela distintos elegíveis, não apenas 10 janelas. O código registra a contagem exata e as posições. O oversampling sorteia com reposição entre esses inícios; portanto, reportar tanto o total de sorteios quanto o número de inícios únicos disponíveis.
