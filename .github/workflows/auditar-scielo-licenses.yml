@@ -51,7 +51,7 @@ jobs:
 
       - name: Resolver amostra e consultar licença oficial por artigo
         env:
-          SAMPLE_SIZE: \${{ github.event_name == 'workflow_dispatch' && inputs.sample_size || '12' }}
+          SAMPLE_SIZE: ${{ github.event_name == 'workflow_dispatch' && inputs.sample_size || '12' }}
         run: |
           python scripts/auditar_licencas_scielo_sample.py \
             --sample-size "$SAMPLE_SIZE" \
