@@ -205,6 +205,9 @@ def _validate_official_act_source(source, source_id):
     if act_type not in {"lei", "constituição"}:
         raise ValueError(f"Fonte {source_id}: tipo de ato oficial não permitido.")
     act_number = re.sub(r"[^0-9./-]", "", str(source.get("act_number", "")))
+    compact_number = re.sub(r"[^0-9]", "", act_number)
+    if compact_number == "113402006":
+        raise ValueError("Lei 11.340/2006 está explicitamente excluída desta coleta.")
     if not act_number:
         raise ValueError(f"Fonte {source_id}: act_number ausente.")
     if act_type == "lei" and act_number in {"11340/2006", "11.340/2006", "11340"}:
