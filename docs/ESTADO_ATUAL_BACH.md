@@ -71,3 +71,12 @@ Atualizado em 21/12/2026 após o pré-treino Gutenberg v2 e o experimento SFT pa
 
 - Usar o novo manifesto de treinamento para registrar contagens exatas de tokens BPE e exposição por parâmetro no próximo pré-treino. A referência de 20 tokens/parâmetro é somente diagnóstica; não deve virar gate automático.
 - Não iniciar novo treino com Carolina, Dataseek ou outras fontes em quarentena. Priorizar conteúdo longo cujo direito de uso comercial, adaptação, atribuição, autoria e proveniência estejam aprovados por item; ampliar separadamente o conjunto de diálogos humanos autorizados para SFT.
+
+## Correções adicionais verificadas — 21/12/2026
+
+- Geração PyTorch agora replica a penalidade de repetição do runtime JavaScript/ONNX: apenas tokens gerados, janela recente de 64 e ajuste de logits consistente. O auditor valida vocabulário/EOS e calcula corretamente a saída após truncamento de contexto.
+- O CI generativo passou na execução 50892439855 (25 etapas). Foram adicionados testes de regressão para a geração e o auditor.
+- O treinador agora permite configurar um piso explícito de tokens BPE por parâmetro e bloqueia antes de criar o otimizador quando o corpus é menor. O workflow Gutenberg exige 20 tokens/parâmetro como piso operacional, uma heurística diagnóstica escolhida para este pipeline, não garantia de qualidade.
+- O importador Gutenberg foi generalizado para lotes com qualquer quantidade de obras, desde que haja ao menos 3 treino, 1 validação e 1 teste, holdouts declarados e registro de direitos correspondente para cada item. O workflow agora valida os splits dinamicamente.
+- Essa mudança não libera as obras adicionais: os oito livros em quarentena, Carolina e Dataseek continuam com permissões falsas e não são usados no treino.
+- Não houve novo treinamento, exportação de pesos, alteração de checkpoint, publicação ou aprovação. artifacts/bach-chat/status.json segue published=false; avaliacao/aprovacao.json segue approved=false.
