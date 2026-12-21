@@ -6,6 +6,7 @@ from scripts.auditar_licencas_scielo_sample import (
     classify_licenses,
     extract_xml_fields,
     pii_flags,
+    extract_page_fields,
 )
 
 
@@ -35,6 +36,16 @@ XML_CC0 = XML_BY.replace(
     "https://creativecommons.org/licenses/by/4.0/",
     "https://creativecommons.org/publicdomain/zero/1.0/"
 )
+PAGE_BY = {
+    "dois": ["10.1590/test.2026.0001"],
+    "license_urls": ["https://creativecommons.org/licenses/by/4.0/"],
+}
+PAGE_NC = {
+    "dois": ["10.1590/test.2026.0001"],
+    "license_urls": ["https://creativecommons.org/licenses/by-nc/4.0/"],
+}
+
+
 XML_MIXED = XML_BY.replace(
     "</permissions>",
     '<license xlink:href="https://creativecommons.org/licenses/by-nc/4.0/"><license-p>NC</license-p></license></permissions>'
@@ -50,6 +61,16 @@ class ScieloLicenseAuditTests(unittest.TestCase):
         self.assertIn("Silva Ana", fields["authors"])
         self.assertEqual(fields["journals"], ["Revista SciELO Teste"])
         self.assertEqual(fields["years"], ["2026"])
+        self.assertEqual(fields["license_urls"], ["https://creativecommons.org/licenses/by/4.0/"])
+
+    def test_official_article_page_parser_reads_only_doi_and_cc_license(self):
+        html = """
+        <html><head><meta name="citation_doi" content="10.1590/test.2026.0001"></head>
+        <body><a href="https://creativecommons.org/licenses/by/4.0/">This work is licensed</a>
+        <a href="https://doi.org/10.1590/10.9999/reference-doi">reference</a></body></html>
+        """
+        fields = extract_page_fields(html, "S0102-86502026000100001")
+        self.assertEqual(fields["dois"], ["10.1590/test.2026.0001"])
         self.assertEqual(fields["license_urls"], ["https://creativecommons.org/licenses/by/4.0/"])
 
     def test_accepts_cc_by_4_and_cc0_but_blocks_nc_and_unknown(self):
@@ -101,6 +122,9 @@ class ScieloLicenseAuditTests(unittest.TestCase):
         with patch(
             "scripts.auditar_licencas_scielo_sample.fetch_articlemeta",
             return_value=(XML_BY, "https://articlemeta.scielo.org/api/v1/article"),
+        ), patch(
+            "scripts.auditar_licencas_scielo_sample.fetch_article_page_metadata",
+            return_value=(PAGE_BY, "https://www.scielo.br/scielo.php?pid=S0102-86502026000100001"),
         ):
             report = audit_sample(rows, revision="abc123", api_delay_seconds=0)
         self.assertEqual(report["sampled_records"], 1)
@@ -126,9 +150,13 @@ class ScieloLicenseAuditTests(unittest.TestCase):
             "doc_id": "S0000000000000001",
             "text": "Texto de artigo de teste sem email.",
         }]
+        page_without_doi = {"dois": [], "license_urls": PAGE_BY["license_urls"]}
         with patch(
             "scripts.auditar_licencas_scielo_sample.fetch_articlemeta",
             return_value=(xml_without_doi, "https://articlemeta.scielo.org/api/v1/article"),
+        ), patch(
+            "scripts.auditar_licencas_scielo_sample.fetch_article_page_metadata",
+            return_value=(page_without_doi, "https://www.scielo.br/scielo.php?pid=S0000000000000001"),
         ):
             report = audit_sample(rows, revision="abc123", api_delay_seconds=0)
         self.assertEqual(report["records"][0]["record_status"], "blocked_article_doi_missing")
@@ -141,9 +169,41 @@ class ScieloLicenseAuditTests(unittest.TestCase):
         with patch(
             "scripts.auditar_licencas_scielo_sample.fetch_articlemeta",
             return_value=(XML_BY, "https://articlemeta.scielo.org/api/v1/article"),
+        ), patch(
+            "scripts.auditar_licencas_scielo_sample.fetch_article_page_metadata",
+            return_value=(PAGE_BY, "https://www.scielo.br/scielo.php?pid=S0102-86502026000100001"),
         ):
             report = audit_sample(rows, revision="abc123", api_delay_seconds=0)
         self.assertEqual(report["records"][0]["record_status"], "blocked_possible_pii_review")
+
+    def test_license_disagreement_between_articlemeta_and_official_page_blocks(self):
+        rows = [{"doc_id":"S0102-86502026000100001","text":"Texto limpo sem identificadores."}]
+        with patch(
+            "scripts.auditar_licencas_scielo_sample.fetch_articlemeta",
+            return_value=(XML_BY, "https://articlemeta.scielo.org/api/v1/article"),
+        ), patch(
+            "scripts.auditar_licencas_scielo_sample.fetch_article_page_metadata",
+            return_value=(PAGE_NC, "https://www.scielo.br/scielo.php?pid=S0102-86502026000100001"),
+        ):
+            report = audit_sample(rows, revision="abc123", api_delay_seconds=0)
+        self.assertEqual(report["records"][0]["record_status"], "blocked_license_source_disagreement")
+        self.assertFalse(report["records"][0]["license_source_agreement"])
+
+    def test_case_reports_are_blocked_even_with_compatible_license(self):
+        rows = [{
+            "doc_id":"S0102-86502026000100001",
+            "doctype":"case-report",
+            "text":"Texto de caso clínico sem email."
+        }]
+        with patch(
+            "scripts.auditar_licencas_scielo_sample.fetch_articlemeta",
+            return_value=(XML_BY, "https://articlemeta.scielo.org/api/v1/article"),
+        ), patch(
+            "scripts.auditar_licencas_scielo_sample.fetch_article_page_metadata",
+            return_value=(PAGE_BY, "https://www.scielo.br/scielo.php?pid=S0102-86502026000100001"),
+        ):
+            report = audit_sample(rows, revision="abc123", api_delay_seconds=0)
+        self.assertEqual(report["records"][0]["record_status"], "blocked_sensitive_doctype_review")
 
     def test_failed_articlemeta_resolution_stays_blocked(self):
         rows = [{
