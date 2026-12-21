@@ -113,10 +113,19 @@ jobs:
           assert len(meta["train_document_paths"])==10
           assert len(meta["validation_document_paths"])==1
           assert len(meta["test_document_paths"])==1
+          assert meta["train_tokens"] > 0
+          assert meta["validation_tokens"] > 0
+          assert meta["test_tokens"] > 0
+          assert meta["reference_is_diagnostic_only"] is True
           print(json.dumps({k:meta[k] for k in (
             "architecture","tokenizer_type","parameters","documents","train_documents",
             "validation_documents","test_documents","train_bytes","validation_bytes",
-            "test_bytes","context","best_validation_loss","test_loss",
+            "test_bytes","train_tokens","validation_tokens","test_tokens",
+            "train_tokens_per_parameter","reference_tokens_per_parameter",
+            "reference_train_tokens","train_corpus_fraction_of_reference",
+            "training_optimizer_steps","nominal_training_token_exposures",
+            "nominal_exposures_per_parameter","reference_is_diagnostic_only",
+            "context","best_validation_loss","test_loss",
             "split_assignment_method","split_manifest_sha256"
           )},ensure_ascii=False,indent=2))
           PY
