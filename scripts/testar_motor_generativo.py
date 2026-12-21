@@ -399,4 +399,23 @@ console.log('BPE JS/Python compatível');"""
             self.assertTrue(report["prompt_truncated"])
             self.assertEqual(report["generated_tokens"],0)
 
+
+    def test_minimum_training_scale_gate_blocks_small_corpus_before_optimizer(self):
+        from motor_generativo import enforce_minimum_training_scale
+        with self.assertRaisesRegex(SystemExit,"PRÉ-TREINO BLOQUEADO ANTES DO OTIMIZADOR"):
+            enforce_minimum_training_scale(1_080_113,2_215_296,20.0)
+
+    def test_minimum_training_scale_gate_accepts_configured_threshold(self):
+        from motor_generativo import enforce_minimum_training_scale
+        report=enforce_minimum_training_scale(44_305_920,2_215_296,20.0)
+        self.assertEqual(report["train_tokens_per_parameter"],20.0)
+        self.assertEqual(report["minimum_train_tokens_required"],44_305_920)
+        self.assertTrue(report["minimum_train_scale_gate_passed"])
+
+    def test_minimum_training_scale_gate_can_be_disabled_for_small_unit_tests(self):
+        from motor_generativo import enforce_minimum_training_scale
+        report=enforce_minimum_training_scale(10,100,0)
+        self.assertTrue(report["minimum_train_scale_gate_passed"])
+        self.assertEqual(report["minimum_train_tokens_per_parameter"],0.0)
+
 if __name__=="__main__": unittest.main()
