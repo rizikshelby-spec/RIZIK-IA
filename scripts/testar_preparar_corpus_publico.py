@@ -76,9 +76,18 @@ class TestPrepararCorpusPublico(unittest.TestCase):
         import preparar_corpus_publico as builder
         by_id = {item["id"]: item for item in SOURCES}
         self.assertEqual(by_id["PG-55752"]["original_publication"], 1899)
-        self.assertIsNone(by_id["PG-55682"]["original_publication"])
-        self.assertIsNone(by_id["PG-27715"].get("original_publication"))
+        self.assertEqual(by_id["PG-55682"]["original_publication"], 1891)
+        self.assertEqual(by_id["PG-27715"]["original_publication"], 1920)
         self.assertIsNone(by_id["PG-69229"]["original_publication"])
+        self.assertEqual(by_id["PG-55682"]["original_publication"], 1891)
+        self.assertEqual(builder.SOURCE_EDITION_YEARS["PG-55682"], 1891)
+        self.assertEqual(builder.SOURCE_EDITION_YEARS["PG-69187"], 1897)
+        self.assertEqual(builder.SOURCE_EDITION_YEARS["PG-67740"], 1890)
+        self.assertEqual(builder.SOURCE_EDITION_YEARS["PG-27715"], 1920)
+        self.assertEqual(builder.SOURCE_EDITION_YEARS["PG-44540"], 1894)
+        self.assertEqual(builder.SOURCE_EDITION_YEARS["PG-67724"], 1883)
+        self.assertEqual(builder.SOURCE_EDITION_YEARS["PG-38496"], 1911)
+        self.assertEqual(builder.SOURCE_EDITION_YEARS["PG-69229"], 1901)
         for item in SOURCES:
             self.assertGreater(item["author_death_year"], 0)
             self.assertGreater(item["ebook_id"], 0)
@@ -102,6 +111,7 @@ class TestPrepararCorpusPublico(unittest.TestCase):
             manifest = json.loads((Path(td) / "fontes.json").read_text(encoding="utf-8"))
             item = manifest["sources"][0]
             self.assertEqual(item["original_publication"], 1899)
+            self.assertEqual(item["source_edition_year"], 1899)
             self.assertIn("academia.org.br", item["author_death_evidence_url"])
             self.assertIn("digital.bbm.usp.br", item["bibliographic_evidence_urls"][0])
             self.assertEqual(item["bibliographic_review_status"], "preliminary_verified")
