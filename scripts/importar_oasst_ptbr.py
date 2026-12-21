@@ -51,7 +51,7 @@ CNPJ_RE = re.compile(r"(?<!\d)\d{2}\.?\d{3}\.?\d{3}/?\d{4}-?\d{2}(?!\d)")
 # Só considera número de telefone quando há de 10 a 13 dígitos e separadores
 # compatíveis com telefones; datas, anos e decimais não são removidos.
 PHONE_RE = re.compile(
-    r"(?<![\d.])(?:\+?55[\s.-]?)?(?:\(?[1-9]\d\)?[\s.-]?)?9?\d{4}[\s.-]?\d{4}(?![\d.])"
+    r"(?<![\d.])(?:\+?55[\s.-]?)?(?:\(?[1-9]\d\)?[\s.-]?)?9?\d{4}[\s.-]?\d{4}(?!\d|\.\d)"
 )
 
 CATEGORY_RULES = (
