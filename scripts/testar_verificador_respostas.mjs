@@ -16,6 +16,25 @@ assert.equal(supported.unknownCitationIds.length, 0);
 assert.equal(supported.unsupportedSegments.length, 0);
 assert.equal(supported.uncitedSegments.length, 0);
 
+const bulletedWrongNumber = BACHResponseVerifier.audit(
+  "• A bateria tem 4.500 mAh [E1]", { evidence });
+assert.equal(bulletedWrongNumber.status, "unsupported",
+  "afirmações com marcador devem ser auditadas");
+assert.equal(bulletedWrongNumber.unsupportedSegments.length, 1);
+assert.equal(bulletedWrongNumber.abstain, true);
+
+const numberedWrongNumber = BACHResponseVerifier.audit(
+  "1. A bateria tem 4.500 mAh [E1]", { evidence });
+assert.equal(numberedWrongNumber.status, "unsupported",
+  "itens numerados também devem ser auditados");
+assert.equal(numberedWrongNumber.unsupportedSegments.length, 1);
+assert.equal(numberedWrongNumber.abstain, true);
+
+const uncitedBullet = BACHResponseVerifier.audit(
+  "• A tela tem taxa de atualização de 144 Hz.", { evidence });
+assert.equal(uncitedBullet.uncitedSegments.length, 1,
+  "afirmações em lista sem citação devem ser sinalizadas");
+
 const unknown = BACHResponseVerifier.audit(
   "A bateria possui capacidade nominal de 5.000 mAh [E9]", { evidence });
 assert.equal(unknown.status, "unsupported");
