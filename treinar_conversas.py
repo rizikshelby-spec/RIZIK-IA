@@ -268,13 +268,40 @@ def load_base_model(base_dir,device,target_context=None):
     }
     return model,tokenizer,cfg,hashes
 
-def masked_loss_components(model,x,y,mask):
+def masked_token_weights(targets,mask,eos_token_id=None,eos_loss_weight=1.0):
+    """Aplica peso extra somente ao EOS nos alvos assistant, sem alterar o mask original."""
+    weight=float(eos_loss_weight)
+    if not math.isfinite(weight) or weight<1.0 or weight>10.0:
+        raise ValueError("eos_loss_weight precisa estar entre 1.0 e 10.0.")
+    if eos_token_id is None or weight==1.0:
+        return mask
+    multiplier=torch.where(
+        targets.eq(int(eos_token_id)),
+        torch.full_like(mask,weight),
+        torch.ones_like(mask)
+    )
+    return mask*multiplier
+
+def effective_example_target_count(example,eos_token_id=None,eos_loss_weight=1.0):
+    """Conta tokens treináveis ponderando EOS para acumulação correta de gradientes."""
+    weight=float(eos_loss_weight)
+    if not math.isfinite(weight) or weight<1.0 or weight>10.0:
+        raise ValueError("eos_loss_weight precisa estar entre 1.0 e 10.0.")
+    targets,mask=example[1],example[2]
+    total=float(sum(mask))
+    if eos_token_id is None or weight==1.0:
+        return total
+    eos_count=sum(1 for token,enabled in zip(targets,mask) if enabled and int(token)==int(eos_token_id))
+    return total+(weight-1.0)*eos_count
+
+def masked_loss_components(model,x,y,mask,eos_token_id=None,eos_loss_weight=1.0):
     logits,_=model(x)
     raw=F.cross_entropy(logits.reshape(-1,logits.size(-1)),y.reshape(-1),reduction="none").view_as(y)
-    return (raw*mask).sum(),mask.sum()
+    weights=masked_token_weights(y,mask,eos_token_id,eos_loss_weight)
+    return (raw*weights).sum(),weights.sum()
 
-def masked_loss(model,x,y,mask):
-    loss_sum,token_count=masked_loss_components(model,x,y,mask)
+def masked_loss(model,x,y,mask,eos_token_id=None,eos_loss_weight=1.0):
+    loss_sum,token_count=masked_loss_components(model,x,y,mask,eos_token_id,eos_loss_weight)
     return loss_sum/token_count.clamp_min(1)
 
 def generate_validation_previews(model,rows,tokenizer,context,device,count=5,max_new_tokens=96):
@@ -327,9 +354,12 @@ def main():
     ap.add_argument("--warmup-ratio",type=float,default=0.05)
     ap.add_argument("--min-lr-ratio",type=float,default=0.1)
     ap.add_argument("--patience",type=int,default=8)
+    ap.add_argument("--eos-loss-weight",type=float,default=1.0)
     args=ap.parse_args()
     if args.epochs<1 or args.batch<1 or args.grad_accumulation<1 or args.patience<1:
         raise SystemExit("epochs, batch, grad-accumulation e patience devem ser positivos.")
+    if not math.isfinite(args.eos_loss_weight) or not 1.0<=args.eos_loss_weight<=10.0:
+        raise SystemExit("eos-loss-weight deve ficar entre 1.0 e 10.0.")
     if not math.isfinite(args.lr) or args.lr<=0 or not 0<=args.warmup_ratio<1 or not 0<=args.min_lr_ratio<=1:
         raise SystemExit("lr deve ser positiva; warmup-ratio deve ficar em [0,1) e min-lr-ratio em [0,1].")
     random.seed(args.seed); torch.manual_seed(args.seed)
@@ -375,25 +405,26 @@ def main():
     for epoch in range(1,args.epochs+1):
         model.train(); order=list(range(len(train))); random.shuffle(order)
         group_size=args.batch*args.grad_accumulation
-        epoch_loss_sum=0.0; epoch_token_count=0
+        epoch_loss_sum=0.0; epoch_token_count=0.0
         for group_start in range(0,len(order),group_size):
             group=[order[offset:offset+args.batch] for offset in range(group_start,min(len(order),group_start+group_size),args.batch)]
-            group_token_count=sum(sum(sum(train[i][2]) for i in indices) for indices in group)
+            group_token_count=sum(effective_example_target_count(train[i],tokenizer.eos_token_id,args.eos_loss_weight) for indices in group for i in indices)
             if group_token_count<=0:
                 continue
             opt.zero_grad(set_to_none=True)
             for indices in group:
                 x,y,m=batch_examples(train,indices,device)
-                loss_sum,token_count=masked_loss_components(model,x,y,m)
+                loss_sum,token_count=masked_loss_components(model,x,y,m,tokenizer.eos_token_id,args.eos_loss_weight)
                 (loss_sum/group_token_count).backward()
                 epoch_loss_sum+=float(loss_sum.detach().item())
-                epoch_token_count+=int(token_count.item())
+                epoch_token_count+=float(token_count.item())
             torch.nn.utils.clip_grad_norm_(model.parameters(),1.0)
             opt.step(); scheduler.step(); optimizer_steps+=1
         vl=evaluate(val); tl=epoch_loss_sum/max(1,epoch_token_count)
         history.append({"epoch":epoch,"train_loss":tl,"validation_loss":vl,
-          "train_assistant_tokens":epoch_token_count,"learning_rate":scheduler.get_last_lr()[0]})
-        print(f"epoch={epoch} optimizer_steps={optimizer_steps}/{total_steps} train_loss={tl:.4f} val_loss={vl:.4f} assistant_tokens={epoch_token_count} lr={scheduler.get_last_lr()[0]:.6g}",flush=True)
+          "train_effective_tokens":round(epoch_token_count,3),"eos_loss_weight":args.eos_loss_weight,
+          "learning_rate":scheduler.get_last_lr()[0]})
+        print(f"epoch={epoch} optimizer_steps={optimizer_steps}/{total_steps} train_loss={tl:.4f} val_loss={vl:.4f} effective_tokens={epoch_token_count:.1f} eos_weight={args.eos_loss_weight:g} lr={scheduler.get_last_lr()[0]:.6g}",flush=True)
         if math.isfinite(vl) and vl<best-1e-5:
             best=vl; best_epoch=epoch
             best_state={k:v.detach().cpu().clone() for k,v in model.state_dict().items()}; patience=0
@@ -424,6 +455,7 @@ def main():
       "test_assistant_tokens":total_test_assistant_tokens,
       "device":device,"optimizer_steps":optimizer_steps,"gradient_accumulation":args.grad_accumulation,
       "learning_rate":args.lr,"epochs_requested":args.epochs,"epochs_completed":len(history),"early_stopping_patience":args.patience,
+       "eos_loss_weight":args.eos_loss_weight,"eos_weighting_applied_to_training_only":args.eos_loss_weight>1.0,
       "scheduler":"linear-warmup-cosine","warmup_ratio":args.warmup_ratio,"min_lr_ratio":args.min_lr_ratio,
       "generation_preview_file":preview_path.name,"generation_preview_count":len(previews),"generation_preview_tokens":args.preview_tokens,
       **training_provenance,"history":history,

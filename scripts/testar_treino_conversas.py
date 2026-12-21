@@ -3,7 +3,7 @@ from pathlib import Path
 import torch
 from motor_generativo import CharTokenizer, BACHGPT
 from tokenizador_bpe import ByteBPETokenizer
-from treinar_conversas import split_conversations, encode_conversation, load_conversations, load_base_model, build_training_provenance, generate_validation_previews
+from treinar_conversas import split_conversations, encode_conversation, load_conversations, load_base_model, build_training_provenance, generate_validation_previews, masked_token_weights, effective_example_target_count, masked_loss_components
 
 def families(i):
     return {
@@ -187,6 +187,47 @@ class ConversationalTrainingTests(unittest.TestCase):
         self.assertEqual(model.prompt_ids, expected_prompt)
         self.assertEqual(previews[0]["response"], "O")
         self.assertTrue(model.training, "o modo do modelo deve ser restaurado após gerar previews")
+
+    def test_eos_loss_weight_only_changes_eos_target_weights(self):
+        targets = torch.tensor([[5, 9, 0]], dtype=torch.long)
+        mask = torch.tensor([[1.0, 1.0, 0.0]], dtype=torch.float32)
+        weights = masked_token_weights(targets, mask, eos_token_id=9, eos_loss_weight=4.0)
+        self.assertEqual(weights.tolist(), [[1.0, 4.0, 0.0]])
+        self.assertEqual(mask.tolist(), [[1.0, 1.0, 0.0]], "mask original não pode ser alterado")
+
+    def test_eos_weight_uses_weighted_denominator_for_gradient_accumulation(self):
+        example = ([0, 0, 0], [5, 9, 0], [1, 1, 0])
+        self.assertEqual(effective_example_target_count(example, 9, 4.0), 5.0)
+        self.assertEqual(effective_example_target_count(example, 9, 1.0), 2.0)
+
+    def test_weighted_loss_matches_token_weighted_cross_entropy(self):
+        logits = torch.tensor([[[0.0, 2.0, 0.0], [0.0, 0.0, 2.0]]], dtype=torch.float32)
+        targets = torch.tensor([[1, 2]], dtype=torch.long)
+        mask = torch.ones((1, 2), dtype=torch.float32)
+
+        class FixedModel:
+            def __call__(self, input_ids):
+                return logits.expand(input_ids.shape[0], -1, -1), None
+
+        model = FixedModel()
+        loss_sum, weight_sum = masked_loss_components(
+            model, torch.zeros((1, 2), dtype=torch.long), targets, mask,
+            eos_token_id=2, eos_loss_weight=4.0
+        )
+        raw = torch.nn.functional.cross_entropy(
+            logits.reshape(-1, 3), targets.reshape(-1), reduction="none"
+        )
+        expected = raw[0] + raw[1] * 4.0
+        self.assertAlmostEqual(float(loss_sum.item()), float(expected.item()), places=6)
+        self.assertEqual(float(weight_sum.item()), 5.0)
+
+    def test_eos_loss_weight_rejects_invalid_values(self):
+        targets = torch.tensor([[1]], dtype=torch.long)
+        mask = torch.ones((1, 1), dtype=torch.float32)
+        for invalid in (0.5, 10.1, float("inf"), float("nan")):
+            with self.subTest(invalid=invalid):
+                with self.assertRaisesRegex(ValueError, "entre 1.0 e 10.0"):
+                    masked_token_weights(targets, mask, eos_token_id=1, eos_loss_weight=invalid)
 
     def test_sft_refuses_legacy_base_without_eos(self):
         with tempfile.TemporaryDirectory() as td:
