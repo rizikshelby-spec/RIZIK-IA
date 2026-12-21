@@ -44,7 +44,12 @@ jobs:
           report=json.loads((root/"relatorio_importacao.json").read_text(encoding="utf-8"))
           assert report["status"]=="quarantined_pending_human_review"
           assert report["works_requested"]==16
-assert report["works_processed"]>=10
+          assert report["works_processed"]>=10
+          assert report["works_rejected"]>=1
+          assert any(
+              item["ebook_id"]=="69239" and "texto muito curto" in item["reason"]
+              for item in report["rejected_books"]
+          )
           assert report["training_started"] is False
           assert report["active_corpus_modified"] is False
           assert report["checkpoint_modified"] is False
