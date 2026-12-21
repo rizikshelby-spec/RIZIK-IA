@@ -99,7 +99,7 @@ function audit(answer, options={}) {
  else status="not_verifiable";
  const criticalUnsupported=unknown.length>0||unsupportedSegments.length>0;
  const conflictIds=[...new Set(conflicts.flatMap(item=>Array.isArray(item?.evidence)?item.evidence:[]).map(String))];
- const acknowledgesConflict=/\b(?:diverg|discord|conflit|contrad|fontes? (?:informam|apresentam|indicam) valores? diferentes)\b/i.test(text);
+ const acknowledgesConflict=/\b(?:diverg\w*|discord\w*|conflit\w*|contrad\w*|fontes? (?:informam|apresentam|indicam) valores? diferentes)\b/i.test(text);
  const conflictFullyCited=conflictIds.length>0&&conflictIds.every(id=>validCitationIds.includes(id));
  const conflictAcknowledged=conflicts.length>0&&acknowledgesConflict&&conflictFullyCited;
  const abstain=criticalUnsupported||(status==="conflicted"&&!conflictAcknowledged)||status==="not_verifiable";
