@@ -50,7 +50,7 @@ class PrepareOASSTV2Tests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("--candidate-dir", result.stdout)
 
-    def test_split_is_disjoint_and_only_train_enters_base_and_sft(self):
+    def test_split_is_disjoint_and_dialogue_data_enters_sft_only(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
             candidate = root / "candidate"
@@ -65,7 +65,7 @@ class PrepareOASSTV2Tests(unittest.TestCase):
             )
 
             output = root / "prepared"
-            report = prepare(candidate, output, seed=20261221, chunk_conversations=4)
+            report = prepare(candidate, output, seed=20261221)
 
             sft_rows = [
                 json.loads(line)
@@ -99,29 +99,18 @@ class PrepareOASSTV2Tests(unittest.TestCase):
                 report["input_conversations"]
             )
             self.assertTrue(report["no_external_holdout_in_training"])
-            self.assertGreaterEqual(report["pretraining_documents"], 3)
-            self.assertGreater(report["pretraining_characters"], 500)
-            self.assertEqual(report["status"], "prepared_and_validated")
-
-            corpus_manifest = json.loads(
-                (output / "corpus" / "fontes.json").read_text(encoding="utf-8")
-            )
-            self.assertEqual(len(corpus_manifest["documents"]), report["pretraining_documents"])
-            self.assertTrue(all(item["sha256"] for item in corpus_manifest["documents"]))
-            family_owners = {}
-            for doc_index, item in enumerate(corpus_manifest["documents"]):
-                for family_id in item["family_ids"]:
-                    self.assertNotIn(
-                        family_id,
-                        family_owners,
-                        "uma mesma árvore não pode aparecer em dois documentos de pré-treino",
-                    )
-                    family_owners[family_id] = doc_index
+            self.assertEqual(report["sft_train_partition"], len(sft_rows))
+            self.assertTrue(report["training_tracks_separate"])
+            self.assertEqual(report["pretraining_documents_from_dialogue_corpus"], 0)
+            self.assertEqual(report["pretraining_source_ids"], [])
             self.assertEqual(
-                sum(item["conversations"] for item in corpus_manifest["documents"]),
-                len(sft_rows),
-                "a contagem do texto de pré-treino deve preservar todas as conversas train",
+                set(report["sft_source_ids"]),
+                {"OPENASSISTANT-OASST1-PTBR", "OPENASSISTANT-OASST2-PTBR"},
             )
+            self.assertEqual(report["status"], "prepared_and_validated")
+            self.assertEqual(report["sft_diversity_status"], "blocked")
+            self.assertTrue((output / "diversity-audit.json").is_file())
+            self.assertFalse((output / "corpus").exists())
 
     def test_rejects_dataset_without_license_approval(self):
         with tempfile.TemporaryDirectory() as td:
