@@ -437,6 +437,120 @@ def build_conversations(
     return conversations
 
 
+
+def build_preference_pairs(
+    rows: list[dict[str, Any]],
+    dataset: dict[str, Any] = DATASETS[0],
+    redactions: Counter | None = None,
+) -> list[dict[str, Any]]:
+    """Extrai pares humanos escolhidos/rejeitados para DPO, sem misturá-los ao SFT.
+
+    Só compara respostas irmãs ao mesmo prompt quando existe rank explícito
+    ou avaliação agregada de qualidade. Ambos os lados passam pelos mesmos
+    filtros de idioma, revisão positiva, não remoção, não sintético, moderação
+    e privacidade usados no corpus conversacional.
+    """
+    redactions = redactions if redactions is not None else Counter()
+    eligible: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        if not isinstance(row, dict) or rejection_reason(row):
+            continue
+        message_id = str(row["message_id"])
+        if message_id in eligible:
+            raise ValueError(f"message_id duplicado no OASST: {message_id}")
+        eligible[message_id] = row
+
+    children: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for row in eligible.values():
+        parent_id = row.get("parent_id")
+        parent_key = str(parent_id).strip() if parent_id is not None else ""
+        if parent_key and parent_key in eligible:
+            children[parent_key].append(row)
+
+    pairs: list[dict[str, Any]] = []
+    seen = set()
+    for parent_id in sorted(children):
+        parent = eligible[parent_id]
+        if str(parent.get("role", "")).casefold() != "prompter":
+            continue
+        candidates = [
+            child for child in children[parent_id]
+            if str(child.get("role", "")).casefold() == "assistant"
+        ]
+        if len(candidates) < 2:
+            continue
+
+        ranked: list[tuple[int, dict[str, Any]]] = []
+        for child in candidates:
+            raw_rank = child.get("rank")
+            if isinstance(raw_rank, bool) or raw_rank is None:
+                continue
+            try:
+                ranked.append((int(raw_rank), child))
+            except (TypeError, ValueError):
+                continue
+
+        comparisons: list[tuple[dict[str, Any], dict[str, Any], str, float | int, float | int]] = []
+        if len(ranked) >= 2 and min(rank for rank, _ in ranked) < max(rank for rank, _ in ranked):
+            best_rank = min(rank for rank, _ in ranked)
+            chosen_rows = [row for rank, row in ranked if rank == best_rank]
+            rejected_rows = [(rank, row) for rank, row in ranked if rank > best_rank]
+            for chosen in chosen_rows:
+                for rejected_rank, rejected in rejected_rows:
+                    comparisons.append((chosen, rejected, "human_rank", best_rank, rejected_rank))
+        else:
+            qualities = []
+            for child in candidates:
+                score = _label_values(child.get("labels")).get("quality")
+                if score is not None:
+                    qualities.append((float(score), child))
+            if len(qualities) >= 2 and min(score for score, _ in qualities) < max(score for score, _ in qualities):
+                best_quality = max(score for score, _ in qualities)
+                chosen_rows = [row for score, row in qualities if score == best_quality]
+                rejected_rows = [(score, row) for score, row in qualities if score < best_quality]
+                for chosen in chosen_rows:
+                    for rejected_quality, rejected in rejected_rows:
+                        comparisons.append((chosen, rejected, "human_quality", best_quality, rejected_quality))
+
+        tree_id = str(parent.get("message_tree_id", "")).strip()
+        if not tree_id:
+            continue
+        prompt_text = sanitize_text(str(parent["text"]).strip(), redactions)
+        if not prompt_text:
+            continue
+        for chosen, rejected, signal, chosen_value, rejected_value in comparisons:
+            chosen_text = sanitize_text(str(chosen["text"]).strip(), redactions)
+            rejected_text = sanitize_text(str(rejected["text"]).strip(), redactions)
+            if not chosen_text or not rejected_text or chosen_text == rejected_text:
+                continue
+            pair_key = (prompt_text, chosen_text, rejected_text)
+            if pair_key in seen:
+                continue
+            seen.add(pair_key)
+            chosen_id = str(chosen["message_id"])
+            rejected_id = str(rejected["message_id"])
+            pairs.append({
+                "prompt": prompt_text,
+                "chosen": chosen_text,
+                "rejected": rejected_text,
+                "source_id": dataset["source_id"],
+                "source_record_ids": [
+                    f"{dataset['slug']}:{parent_id}",
+                    f"{dataset['slug']}:{chosen_id}",
+                    f"{dataset['slug']}:{rejected_id}",
+                ],
+                "preference_signal": signal,
+                "chosen_value": chosen_value,
+                "rejected_value": rejected_value,
+                "families": {
+                    "origin": f"openassistant:{dataset['slug']}:tree:{tree_id}",
+                    "task": f"openassistant:{dataset['slug']}:preference:{tree_id}",
+                    "structure": f"openassistant:{dataset['slug']}:pair:{parent_id}:{chosen_id}:{rejected_id}",
+                },
+            })
+    return pairs
+
+
 def make_source_manifest() -> dict[str, Any]:
     sources = []
     for dataset in DATASETS:
@@ -532,6 +646,8 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
     per_dataset = {}
     redactions_total: Counter = Counter()
     seen_transcripts = set()
+    all_preference_pairs = []
+    seen_preference_pairs = set()
     total_rows = 0
 
     for dataset in DATASETS:
@@ -540,6 +656,8 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
         redactions: Counter = Counter()
         diagnostics: Counter = Counter()
         conversations = build_conversations(rows, rejected, dataset, redactions, diagnostics)
+        preference_redactions: Counter = Counter()
+        preference_pairs = build_preference_pairs(rows, dataset, preference_redactions)
         total_rows += len(rows)
 
         unique_conversations = []
@@ -555,6 +673,16 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
             unique_conversations.append(conversation)
 
         all_conversations.extend(unique_conversations)
+
+        unique_pairs = []
+        for pair in preference_pairs:
+            pair_key = (pair["prompt"], pair["chosen"], pair["rejected"])
+            if pair_key in seen_preference_pairs:
+                continue
+            seen_preference_pairs.add(pair_key)
+            unique_pairs.append(pair)
+        all_preference_pairs.extend(unique_pairs)
+
         per_dataset[dataset["slug"]] = {
             "dataset_id": dataset["dataset_id"],
             "revision": dataset["revision"],
@@ -568,6 +696,11 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
                 for row in unique_conversations
                 for message_id in row["source_record_ids"]
             }),
+            "human_preference_pairs": len(unique_pairs),
+            "preference_signal_counts": dict(sorted(Counter(
+                pair["preference_signal"] for pair in unique_pairs
+            ).items())),
+            "preference_pii_redactions": dict(sorted(preference_redactions.items())),
             "rejected_messages_by_reason": dict(sorted(rejected.items())),
             "reconstruction_diagnostics": dict(sorted(diagnostics.items())),
             "pii_redactions": dict(sorted(redactions.items())),
@@ -584,10 +717,15 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
     data_path = target / "conversas.jsonl"
     manifest_path = target / "fontes.json"
     report_path = target / "relatorio_importacao.json"
+    preference_path = target / "preferencias.jsonl"
 
     with data_path.open("w", encoding="utf-8", newline="\n") as handle:
         for row in all_conversations:
             handle.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
+
+    with preference_path.open("w", encoding="utf-8", newline="\\n") as handle:
+        for pair in all_preference_pairs:
+            handle.write(json.dumps(pair, ensure_ascii=False, sort_keys=True) + "\\n")
 
     manifest = make_source_manifest()
     manifest_path.write_text(
@@ -607,6 +745,12 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
             for row in all_conversations
             for message_id in row["source_record_ids"]
         }),
+        "human_preference_pairs": len(all_preference_pairs),
+        "preference_signal_counts": dict(sorted(Counter(
+            pair["preference_signal"] for pair in all_preference_pairs
+        ).items())),
+        "preference_training_started": False,
+        "preference_dataset_separate_from_sft": True,
         "rejected_messages_by_reason": {
             slug: details["rejected_messages_by_reason"]
             for slug, details in per_dataset.items()
