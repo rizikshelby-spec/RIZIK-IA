@@ -79,9 +79,16 @@ jobs:
                 && grep -Fq 'Ainda não consigo transcrever a fala nem identificar o que foi dito' /tmp/bach-site.html \
                 && grep -Fq "$expected_perception" /tmp/bach-site.html \
                 && grep -Fq "$expected_sources" /tmp/bach-site.html \
-                && grep -Fq "$expected_catalogs" /tmp/bach-site.html; then
-                echo "Versão auditada e módulos locais publicados: $expected_cognition."
-                exit 0
+                && grep -Fq "$expected_catalogs" /tmp/bach-site.html \
+                && curl --fail --silent --show-error "$url/artifacts/bach-core/manifest.json?audit-check=$(date +%s%N)" -o /tmp/bach-core-manifest.json 2>/dev/null \
+                && curl --fail --silent --show-error "$url/artifacts/bach-core/experimental-status.json?audit-check=$(date +%s%N)" -o /tmp/bach-core-status.json 2>/dev/null; then
+                actual_architecture="$(python3 -c 'import json;print(json.load(open("/tmp/bach-core-manifest.json"))["architecture"])')"
+                actual_tokenizer="$(python3 -c 'import json;print(json.load(open("/tmp/bach-core-manifest.json"))["tokenizer_type"])')"
+                status_architecture="$(python3 -c 'import json;print(json.load(open("/tmp/bach-core-status.json"))["model_architecture"])')"
+                if [ "$actual_architecture" = "$expected_architecture" ] && [ "$actual_tokenizer" = "$expected_tokenizer" ] && [ "$status_architecture" = "$expected_architecture" ]; then
+                  echo "Versão auditada e núcleo experimental publicados: $expected_cognition ($expected_architecture)."
+                  exit 0
+                fi
               fi
             fi
             echo "Aguardando publicação ($tentativa/90)..."
