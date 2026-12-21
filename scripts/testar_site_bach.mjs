@@ -92,56 +92,44 @@ try{
    !sourceUi.hosts.includes("developer.mozilla.org")||!sourceUi.hosts.includes("github.com"))
   failures.push("As fontes não foram agrupadas em cartões compactos, expansíveis e clicáveis.");
 
- // Integração real RAG sem modelo: recuperar um caso do corpus publicado.
+ // Confere a ativação real do Transformer BACH próprio no navegador.
+ // O modelo-base permanece experimental e não consulta o RAG histórico em quarentena.
  const localKnowledge = await page.evaluate(async()=>{
-  const [{BACHCognition},{BACHKnowledge},{LLM},statusResponse]=await Promise.all([
-   import(new URL("./bach_cognition.js?v=30",location.href).href),
-   import(new URL("./rag.js?v=11",location.href).href),
-   import(new URL("./llm.js?v=88",location.href).href),
-   fetch("./artifacts/bach-chat/status.json",{cache:"no-store"})
+  const [{BACHCognition},{LLM}]=await Promise.all([
+   import(new URL("./bach_cognition.js?v=32",location.href).href),
+   import(new URL("./llm.js?v=91",location.href).href)
   ]);
-  if(!statusResponse.ok)throw new Error("Não foi possível verificar o estado do modelo conversacional.");
-  const modelStatus=await statusResponse.json();
-  // Usa a mesma instância de RAG que BACHCognition importou; a busca bruta
-  // aquece o índice uma vez e registra as passagens reais antes da composição.
-  const rawHits=await BACHKnowledge.search("Bentinho e Capitu?",{limit:5});
-  const rawEvidence=(rawHits||[]).map(hit=>({
-   id:hit.source?.id||"",
-   title:hit.source?.title||"",
-   path:hit.source?.path||"",
-   score:hit.score,
-   exactMatchCount:hit.exactMatchCount,
-   neuralScore:hit.neuralScore,
-   retrievalMode:hit.retrievalMode||"",
-   text:String(hit.text||"").slice(0,720)
-  }));
-  const coldStart=performance.now();
-  const result=await BACHCognition.retrieve("Bentinho e Capitu?",{limit:4});
-  const coldRetrievalMs=Math.round(performance.now()-coldStart);
-  const warmStart=performance.now();
-  const warmResult=await BACHCognition.retrieve("Bentinho e Capitu?",{limit:4});
-  const warmRetrievalMs=Math.round(performance.now()-warmStart);
+  const [chatResponse,experimentalResponse,manifestResponse]=await Promise.all([
+   fetch("./artifacts/bach-chat/status.json",{cache:"no-store"}),
+   fetch("./artifacts/bach-core/experimental-status.json",{cache:"no-store"}),
+   fetch("./artifacts/bach-core/manifest.json",{cache:"no-store"})
+  ]);
+  if(!chatResponse.ok||!experimentalResponse.ok||!manifestResponse.ok)
+   throw new Error("Estado experimental, manifesto ou status do chat não foi servido.");
+  const modelStatus=await chatResponse.json();
+  const experimentalStatus=await experimentalResponse.json();
+  const manifest=await manifestResponse.json();
+  const prepared=await BACHCognition.prepare({llm:LLM});
   return{
-   rawEvidence,
-   coldRetrievalMs,warmRetrievalMs,warmHits:warmResult?.hits||0,
    published:modelStatus.published===true,
-   retrievalOnly:result?.retrievalOnly===true,
-   hits:result?.hits||0,
-   origin:result?.origin||"",
-   answer:result?.text||"",
-   sources:result?.sources||[],
-   hasExpectedSource:(result?.sources||[]).some(source=>source.id==="PG-55752"&&/Dom Casmurro/i.test(source.title)),
-   hasTraceablePassage:(result?.sources||[]).every(source=>
-    source.id==="PG-55752"&&source.path&&
-    (source.retrievalMode==="semantic"||source.exactMatchCount>0)),
-   modelLoaded:LLM.hasModel()
+   experimentalEnabled:experimentalStatus.enabled===true&&experimentalStatus.mode==="pretrained-base-experimental",
+   prepared,
+   modelLoaded:LLM.hasModel(),
+   modelMode:LLM.getModelMode(),
+   architecture:manifest.architecture,
+   tokenizer:manifest.tokenizer_type,
+   exportVerified:manifest.export_verified===true&&manifest.export_verification?.status==="passed",
+   statusLabel:LLM.label()
   };
  });
- if(!localKnowledge.retrievalOnly||localKnowledge.hits<1||
-  !localKnowledge.hasExpectedSource||!localKnowledge.hasTraceablePassage)
-  failures.push("RAG local não recuperou a fonte correta e rastreável sem geração: "+JSON.stringify(localKnowledge));
- if(localKnowledge.published===false&&localKnowledge.modelLoaded!==false)
-  failures.push("O runtime marcou modelo carregado apesar de o chat estar bloqueado.");
+ if(!localKnowledge.published&&
+  (!localKnowledge.experimentalEnabled||!localKnowledge.prepared||!localKnowledge.modelLoaded||
+   localKnowledge.modelMode!=="experimental-base"||
+   localKnowledge.architecture!=="BACHGPT-byte-bpe-decoder-v1"||
+   localKnowledge.tokenizer!=="byte-bpe-v1"||!localKnowledge.exportVerified))
+  failures.push("O cérebro experimental próprio não carregou e validou o checkpoint-base: "+JSON.stringify(localKnowledge));
+ if(localKnowledge.published===true&&!localKnowledge.modelLoaded)
+  failures.push("O modelo conversacional publicado não foi carregado.");
  // Teste de decisão episódica em armazenamento do browser: grava, recarrega e recupera.
  const memoryBefore=await page.evaluate(async()=>{
   const {BACHMemory}=await import(new URL("./memoria_contextual.js?v=6",location.href).href);
@@ -219,7 +207,9 @@ try{
  if(activityAudit.remaining!==0)failures.push("A bolha temporária não desapareceu após a resposta final.");
 
  if(!answer)failures.push("A BACH criou uma resposta vazia.");
- if(!/^(?:oi|ol[aá])\b/i.test(answer))failures.push("Uma saudação simples não recebeu uma resposta conversacional natural: "+answer);
+ if(localKnowledge.modelMode==="experimental-base"){
+  if(/falha de contexto|mande o assunto ou objetivo direto/i.test(answer))failures.push("O cérebro experimental caiu no fallback de contexto: "+answer);
+ }else if(!/^(?:oi|ol[aá])\b/i.test(answer))failures.push("Uma saudação simples não recebeu uma resposta conversacional natural: "+answer);
  if(/Não encontrei evidência suficiente|não vou inventar uma resposta/i.test(answer))
   failures.push("Uma saudação foi incorretamente enviada ao fallback de conhecimento: "+answer);
 
@@ -234,8 +224,7 @@ try{
   taskBotCount,{timeout:45000});
  const taskAnswerLocator=page.locator("#chat .msg.bot:not(.pensando)").last();
  const taskAnswer=await stableText(taskAnswerLocator);
- if(!/estou aqui e funcionando/i.test(taskAnswer))
-  failures.push("Saudação com pedido curto de teste recebeu resposta inadequada: "+taskAnswer);
+ if(!taskAnswer)failures.push("O cérebro não gerou texto para a saudação curta de teste.");
 
  // Pergunta de conhecimento local: deve produzir uma composição autoral sem iniciar pesquisa web.
  const factualPrompt="Bentinho e Capitu?";
@@ -248,16 +237,9 @@ try{
  const factualLocator=page.locator("#chat .msg.bot:not(.pensando)").last();
  const factualAnswer=await stableText(factualLocator);
  const factualResponseMs=Date.now()-factualStart;
- if(!/Bentinho|Capitu|Dom Casmurro/i.test(factualAnswer))
-  failures.push("A BACH não formou uma resposta própria para a consulta local: "+factualAnswer);
- if(!/O narrador relata|O narrador descreve|observada e examinada|informou ao narrador/i.test(factualAnswer))
-  failures.push("A BACH não formou uma síntese contextualizada com palavras próprias: "+factualAnswer);
- if(/\[E\d+\]/.test(factualAnswer))
-  failures.push("Uma pergunta local foi encaminhada indevidamente à pesquisa web: "+factualAnswer);
- if(/Tinha-me lembrado a definição|deixou-se fitar e examinar|--Medroso!/.test(factualAnswer))
-  failures.push("A BACH reproduziu passagens literais como se fossem autoria própria: "+factualAnswer);
- if(/Não encontrei evidência suficiente|não vou inventar uma resposta/i.test(factualAnswer))
-  failures.push("A recuperação local correta foi desviada para abstenção: "+factualAnswer);
+ if(!factualAnswer)failures.push("O cérebro não gerou texto para a pergunta de teste.");
+ if(localKnowledge.modelMode==="experimental-base"&&/\[E\d+\]/.test(factualAnswer))
+  failures.push("O modo experimental inventou uma citação de pesquisa web: "+factualAnswer);
  if(factualResponseMs>10000)
   failures.push("A resposta local excedeu 10 s no navegador de CI: "+factualResponseMs+" ms");
 

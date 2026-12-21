@@ -1,5 +1,5 @@
 /* BACH AI — orquestrador local: RAG + Transformer próprio.
- * Não usa APIs de terceiros. Só ativa geração após SFT, gate automático e revisão humana.
+ * Não usa APIs de IA de terceiros. Geração usa chat aprovado ou status explícito do núcleo experimental local.
  */
 import { BACHKnowledge } from "./rag.js?v=11";
 import { EvidenceSynthesis } from "./sintese_evidencias.js?v=1";
@@ -42,6 +42,27 @@ function isInstructionTunedManifest(manifest) {
   manifest.export_verification?.status === "passed" &&
   manifest.quality_gate?.passed === true &&
   manifest.human_review?.approved === true;
+}
+
+function isExperimentalBaseManifest(manifest,status) {
+ return !!manifest&&!!status&&
+  status.enabled===true&&
+  status.mode==="pretrained-base-experimental"&&
+  status.production_approved===false&&
+  status.public_chat_model_published===false&&
+  manifest.architecture==="BACHGPT-byte-bpe-decoder-v1"&&
+  manifest.architecture===status.model_architecture&&
+  manifest.tokenizer_type==="byte-bpe-v1"&&
+  status.tokenizer_type==="byte-bpe-v1"&&
+  manifest.trained_from_scratch===true&&
+  manifest.runtime_format==="onnx-kv-cache-v1"&&
+  manifest.runtime_format===status.runtime_format&&
+  manifest.export_verified===true&&
+  manifest.export_verification?.status==="passed"&&
+  manifest.export_verification?.method==="onnxruntime-vs-pytorch"&&
+  Number(manifest.parameters)===Number(status.model_parameters)&&
+  Number(manifest.vocab_size)===Number(status.vocab_size)&&
+  Number(manifest.context)===Number(status.context);
 }
 
 function classifyLongInput(value, options={}) {
@@ -236,12 +257,15 @@ function buildPrompt(question, hits, history=[], memory="", mediaContext="", evi
  ].filter(Boolean).join("\n\n");
 }
 let approvedModelPromise = null;
+let experimentalBaseModelPromise = null;
 let publishedStatusPromise = null;
 let publishedStatusExpiresAt = 0;
 
 function clearPublishedStatusCache() {
  publishedStatusPromise = null;
  publishedStatusExpiresAt = 0;
+ approvedModelPromise = null;
+ experimentalBaseModelPromise = null;
 }
 
 async function loadPublishedStatus(options={}) {
@@ -272,9 +296,35 @@ async function loadPublishedStatus(options={}) {
  return publishedStatusPromise;
 }
 
-// Consulta somente o pequeno status.json; não baixa pesos, tokenizer ou sessão ONNX.
+// Prioriza um chat publicado; sem ele, aquece o checkpoint-base apenas quando o status experimental local estiver habilitado.
 async function prepare(options={}) {
- return Boolean(await loadPublishedStatus(options));
+ const published=await loadPublishedStatus(options);
+ if(published)return true;
+ return Boolean(await loadExperimentalBaseModel(options.llm,options));
+}
+
+async function loadExperimentalBaseModel(llm,options={}) {
+ if(typeof window==="undefined"||typeof fetch!=="function"||!llm||typeof llm.loadModel!=="function")return null;
+ if(!experimentalBaseModelPromise){
+  experimentalBaseModelPromise=(async()=>{
+   const base=options.experimentalModelBaseUrl||"./artifacts/bach-core/";
+   const statusUrl=new URL("experimental-status.json",new URL(base,window.location.href));
+   const response=await fetch(statusUrl,{cache:"no-cache"});
+   if(response.status===404)return null;
+   if(!response.ok)throw new Error("Estado do modo experimental indisponível.");
+   const status=await response.json();
+   if(status.enabled!==true||status.mode!=="pretrained-base-experimental")return null;
+   const manifest=await llm.loadModel({baseUrl:base,experimental:true});
+   if(!isExperimentalBaseManifest(manifest,status))
+    throw new Error("O manifesto ONNX não corresponde ao núcleo experimental habilitado.");
+   return {manifest,status,mode:"experimental-base"};
+  })().catch(error=>{
+   experimentalBaseModelPromise=null;
+   console.warn("Núcleo experimental BACH indisponível:",error);
+   return null;
+  });
+ }
+ return experimentalBaseModelPromise;
 }
 
 async function loadApprovedModel(llm, options) {
@@ -438,14 +488,76 @@ function composeEvidence(question,evidence,options={}) {
  return {...composed,evidenceAudit:{...audit,valid:true,reason:audit.status}};
 }
 
+function buildExperimentalPrompt(question,memory="") {
+ const query=String(question||"").trim();
+ if(!query||query.length>420)return null;
+ const remembered=String(memory||"").replace(/\s+/g," ").trim().slice(0,140);
+ return [
+  "BACH. Assistente local em português brasileiro.",
+  "Responda diretamente em uma ou duas frases. Não invente fatos; se não souber, admita.",
+  remembered?"Memória relevante: "+remembered:"",
+  "Usuário: "+query,
+  "BACH:"
+ ].filter(Boolean).join("\n");
+}
+
 async function respond(question, options={}) {
  const llm=options.llm;
  if(!llm||typeof llm.hasModel!=="function"||typeof llm.generate!=="function"||typeof llm.loadModel!=="function")return null;
 
  // Verifica o estado publicado antes de buscar manifesto/pesos.
  // Quando não existe modelo aprovado, a contingência funciona sem requisições 404.
- const manifest = await loadApprovedModel(llm, options);
- if(!manifest || !llm.hasModel())return null;
+ let modelMode="approved-chat";
+ let manifest=await loadApprovedModel(llm,options);
+ if(!manifest){
+  const experimental=await loadExperimentalBaseModel(llm,options);
+  if(!experimental)return null;
+  manifest=experimental.manifest;
+  modelMode=experimental.mode;
+ }
+ if(!llm.hasModel())return null;
+
+ // O checkpoint-base ainda não é conversacional: usa prompt curto, sem RAG
+ // derivado do corpus em quarentena, sem web, sem mídia e sem dados de ferramentas.
+ if(modelMode==="experimental-base"){
+  if(options.researchMode===true||options.evidence?.passages?.length||
+     String(options.mediaContext||"").trim()||options.toolContext)return null;
+  const memory=shouldLoadMemory(question,1)
+   ?String(typeof options.getMemoryContext==="function"?options.getMemoryContext()||"":options.memory||"").slice(0,140)
+   :"";
+  const experimentalPrompt=buildExperimentalPrompt(question,memory);
+  if(!experimentalPrompt){
+   return {
+    text:"O cérebro experimental está ligado, mas esta versão trabalha melhor com mensagens curtas. Divida o pedido em uma pergunta menor.",
+    origin:"🧪 BACH • Transformer próprio experimental",
+    experimental:true
+   };
+  }
+  let experimentalMetrics=null;
+  const generatedExperimental=await llm.generate(experimentalPrompt,{
+   maxNewTokens:Math.max(8,Math.min(48,Number(options.maxNewTokens)||40)),
+   temperature:options.temperature??0.55,
+   topK:Math.min(20,Number(options.topK)||16),
+   baseUrl:options.experimentalModelBaseUrl||"./artifacts/bach-core/",
+   experimental:true,
+   onMetrics:metrics=>{experimentalMetrics=metrics||null;options.onMetrics?.(metrics);}
+  });
+  if(experimentalMetrics?.promptTruncated===true){
+   return {
+    text:"A mensagem ainda ultrapassou o contexto disponível do cérebro experimental. Envie uma pergunta mais curta para não perder partes do pedido.",
+    origin:"🧪 BACH • limite do modelo experimental",
+    experimental:true,
+    promptTruncated:true
+   };
+  }
+  const experimentalAnswer=String(generatedExperimental||"").trim();
+  return {
+   text:experimentalAnswer||"O cérebro experimental foi carregado, mas não conseguiu gerar texto nesta tentativa.",
+   origin:"🧪 BACH • Transformer próprio experimental",
+   experimental:true,
+   hits:0
+  };
+ }
 
  let hits=[];
  try{hits=await BACHKnowledge.search(question,{indexUrl:options.indexUrl||"./rag/index.json.gz?v=3",limit:5});}
@@ -462,6 +574,8 @@ async function respond(question, options={}) {
  const generated=await llm.generate(prompt,{
   maxNewTokens:options.maxNewTokens||128,
   temperature:options.temperature??0.65,
+  baseUrl:modelMode==="experimental-base"?(options.experimentalModelBaseUrl||"./artifacts/bach-core/"):(options.modelBaseUrl||"./artifacts/bach-chat/"),
+  experimental:modelMode==="experimental-base",
   onMetrics:metrics=>{
    generationMetrics=metrics||null;
    options.onMetrics?.(metrics);
@@ -484,11 +598,11 @@ async function respond(question, options={}) {
   const report=EvidenceSynthesis.formatEvidenceReport(options.evidence);
   return {
    text:answer+(hits.length?sourceFooter(hits):"")+(report?"\n\n"+report:""),
-   origin:"🧠 BACH • modelo próprio + verificador de evidências",
+   origin:modelMode==="experimental-base"?"🧪 BACH • Transformer próprio experimental + verificador de evidências":"🧠 BACH • modelo próprio + verificador de evidências",
    hits:hits.length,
    evidenceAudit:{...audit,valid:true,reason:audit.status}
   };
  }
- return {text:answer+(hits.length?sourceFooter(hits):""),origin:hits.length?"🧠 BACH • modelo próprio + fontes locais":"🧠 BACH • modelo próprio",hits:hits.length};
+ return {text:answer+(hits.length?sourceFooter(hits):""),origin:modelMode==="experimental-base"?"🧪 BACH • Transformer próprio experimental":(hits.length?"🧠 BACH • modelo próprio aprovado + fontes locais":"🧠 BACH • modelo próprio aprovado"),hits:hits.length,experimental:modelMode==="experimental-base"};
 }
-export const BACHCognition={respond, prepare, clearPublishedStatusCache, buildPrompt, isInstructionTunedManifest, isMediaQuestion, validateEvidenceCitations, classifyLongInput, retrieve, composeEvidence, buildDecisionPolicyBlock, auditResponse:(answer,evidence)=>BACHResponseVerifier.audit(answer,{evidence})};
+export const BACHCognition={respond, prepare, clearPublishedStatusCache, loadExperimentalBaseModel, isExperimentalBaseManifest, buildPrompt, buildExperimentalPrompt, isInstructionTunedManifest, isMediaQuestion, validateEvidenceCitations, classifyLongInput, retrieve, composeEvidence, buildDecisionPolicyBlock, auditResponse:(answer,evidence)=>BACHResponseVerifier.audit(answer,{evidence})};

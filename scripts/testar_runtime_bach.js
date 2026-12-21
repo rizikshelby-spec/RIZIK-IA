@@ -22,6 +22,13 @@ await check("aceita somente manifesto com verificação aprovada",async()=>{
   const valid={runtime_format:"onnx-kv-cache-v1",onnx_file:"bach_core.onnx",context:256,vocab_size:1024,kv_cache_layers:4,kv_cache_heads:4,kv_cache_head_dim:32,export_verified:true,export_verification:{status:"passed",method:"onnxruntime-vs-pytorch"}};
   BACHRuntime.validateManifest(valid);
 });
+await check("aceita o checkpoint-base BPE v1 verificado para inferência experimental",async()=>{
+  const base={runtime_format:"onnx-kv-cache-v1",onnx_file:"bach_core.onnx",context:256,vocab_size:1024,
+   tokenizer_type:"byte-bpe-v1",trained_from_scratch:true,parameters:957184,
+   kv_cache_layers:4,kv_cache_heads:4,kv_cache_head_dim:32,
+   export_verified:true,export_verification:{status:"passed",method:"onnxruntime-vs-pytorch"}};
+  BACHRuntime.validateManifest(base);
+});
 await check("valida manifesto BPE v2 com EOS e rejeita EOS fora do vocabulário",async()=>{
   const valid={runtime_format:"onnx-kv-cache-v1",onnx_file:"bach_core.onnx",context:256,vocab_size:1025,
    tokenizer_type:"byte-bpe-v2",eos_token_id:1024,kv_cache_layers:4,kv_cache_heads:4,kv_cache_head_dim:32,

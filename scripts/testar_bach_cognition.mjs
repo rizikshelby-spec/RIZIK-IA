@@ -313,7 +313,74 @@ assert.equal(truncatedDraft.omittedPromptTokens,37);
 assert.match(truncatedDraft.text,/não vou usar essa geração cortada/i,
  "uma resposta baseada em mensagem cortada nunca deve ser apresentada como resposta final");
 
+// O núcleo pré-treinado próprio pode ser carregado a pedido do proprietário
+// em modo experimental, sem ser confundido com um SFT aprovado/publicado.
+const experimentalStatus={
+ schema_version:1,
+ enabled:true,
+ mode:"pretrained-base-experimental",
+ model_base_url:"./artifacts/bach-core/",
+ model_architecture:"BACHGPT-byte-bpe-decoder-v1",
+ tokenizer_type:"byte-bpe-v1",
+ runtime_format:"onnx-kv-cache-v1",
+ model_parameters:957184,
+ vocab_size:1024,
+ context:256,
+ production_approved:false,
+ public_chat_model_published:false
+};
+const experimentalManifest={
+ architecture:"BACHGPT-byte-bpe-decoder-v1",
+ tokenizer_type:"byte-bpe-v1",
+ trained_from_scratch:true,
+ parameters:957184,
+ vocab_size:1024,
+ context:256,
+ runtime_format:"onnx-kv-cache-v1",
+ export_verified:true,
+ export_verification:{status:"passed",method:"onnxruntime-vs-pytorch"}
+};
+assert.equal(BACHCognition.isExperimentalBaseManifest(experimentalManifest,experimentalStatus),true,
+ "o checkpoint-base BPE v1 com ONNX verificado deve ser reconhecido apenas no modo experimental explícito");
+assert.equal(BACHCognition.isExperimentalBaseManifest(experimentalManifest,{...experimentalStatus,enabled:false}),false,
+ "o carregador deve recusar status experimental desativado");
+assert.equal(BACHCognition.isExperimentalBaseManifest({...experimentalManifest,tokenizer_type:"byte-bpe-v2"},experimentalStatus),false,
+ "o status experimental não pode aceitar tokenizer incompatível");
+assert.equal(BACHCognition.isExperimentalBaseManifest({...experimentalManifest,export_verified:false},experimentalStatus),false,
+ "o modo experimental também exige paridade numérica ONNX verificada");
+
+globalThis.fetch=async input=>{
+ const url=String(input);
+ if(url.includes("experimental-status.json"))return new Response(JSON.stringify(experimentalStatus),{
+  status:200,headers:{"content-type":"application/json"}
+ });
+ if(url.includes("status.json"))return new Response("",{status:404});
+ return new Response("",{status:404});
+};
+BACHCognition.clearPublishedStatusCache();
+let experimentalLoadOptions=null,experimentalGenerateOptions=null;
+const experimentalLLM={
+ hasModel:()=>true,
+ loadModel:async options=>{experimentalLoadOptions=options;return experimentalManifest;},
+ generate:async(prompt,options)=>{experimentalGenerateOptions=options;return "Resposta experimental do Transformer próprio."; }
+};
+const loadedExperimental=await BACHCognition.loadExperimentalBaseModel(experimentalLLM,{});
+assert.equal(loadedExperimental.mode,"experimental-base");
+assert.equal(experimentalLoadOptions.experimental,true);
+assert.equal(experimentalLoadOptions.baseUrl,"./artifacts/bach-core/");
+const experimentalReply=await BACHCognition.respond("Explique o que é um computador.",{
+ llm:experimentalLLM,
+ requireKnowledgeIndex:false,
+ maxNewTokens:24
+});
+assert.ok(experimentalReply?.text,"o Transformer experimental deve produzir uma resposta quando carregado");
+assert.match(experimentalReply.origin,/experimental/i);
+assert.equal(experimentalGenerateOptions.experimental,true);
+assert.equal(experimentalGenerateOptions.baseUrl,"./artifacts/bach-core/",
+ "a geração precisa usar o mesmo diretório do checkpoint que foi carregado");
+assert.equal(experimentalReply.experimental,true);
+
 if(previousWindow===undefined)delete globalThis.window;else globalThis.window=previousWindow;
 if(previousFetch===undefined)delete globalThis.fetch;else globalThis.fetch=previousFetch;
 
-console.log("BACHCognition: RAG, ponte de evidências, citações e bloqueio do checkpoint-base aprovados.");
+console.log("BACHCognition: RAG, evidências, citações, SFT aprovado e carregamento experimental do núcleo próprio aprovados.");
