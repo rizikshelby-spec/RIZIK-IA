@@ -19,6 +19,18 @@ class TestAmostragemEOS(unittest.TestCase):
         eos_windows = int(targets.eq(99).any(dim=1).sum().item())
         self.assertGreaterEqual(eos_windows, 2)
 
+    def test_registra_sorteios_e_janelas_unicas_realmente_usadas(self):
+        data = torch.tensor([1, 2, 3, 4, 5, 6, 7, 8, 9, 99], dtype=torch.long)
+        tracker = {"eos_reserved_window_draws": 0, "eos_reserved_unique_starts": set()}
+        torch.manual_seed(23)
+        batches(
+            data, batch=8, context=4, device="cpu",
+            eos_token_id=99, eos_fraction=0.5,
+            sampling_tracker=tracker,
+        )
+        self.assertEqual(tracker["eos_reserved_window_draws"], 4)
+        self.assertEqual(tracker["eos_reserved_unique_starts"], {5})
+
     def test_fraction_zero_preserva_caminho_uniforme(self):
         data = torch.arange(20, dtype=torch.long)
         x, y = batches(data, batch=3, context=5, device="cpu")
