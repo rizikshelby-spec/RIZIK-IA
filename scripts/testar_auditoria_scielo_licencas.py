@@ -44,6 +44,20 @@ PAGE_NC = {
     "dois": ["10.1590/test.2026.0001"],
     "license_urls": ["https://creativecommons.org/licenses/by-nc/4.0/"],
 }
+CROSSREF_BY = {
+    "doi": "10.1590/test.2026.0001",
+    "titles": ["Um estudo de exemplo em português"],
+    "license_urls": ["https://creativecommons.org/licenses/by/4.0/"],
+    "license_details": [{"url":"https://creativecommons.org/licenses/by/4.0/","content_version":"tdm"}],
+    "publisher": "SciELO Teste",
+    "type": "journal-article",
+    "published": {"date-parts":[[2026]]},
+}
+CROSSREF_NC = {
+    **CROSSREF_BY,
+    "license_urls": ["https://creativecommons.org/licenses/by-nc/4.0/"],
+    "license_details": [{"url":"https://creativecommons.org/licenses/by-nc/4.0/","content_version":"tdm"}],
+}
 
 
 XML_MIXED = XML_BY.replace(
@@ -125,6 +139,9 @@ class ScieloLicenseAuditTests(unittest.TestCase):
         ), patch(
             "scripts.auditar_licencas_scielo_sample.fetch_article_page_metadata",
             return_value=(PAGE_BY, "https://www.scielo.br/scielo.php?pid=S0102-86502026000100001"),
+        ), patch(
+            "scripts.auditar_licencas_scielo_sample.fetch_crossref_metadata",
+            return_value=CROSSREF_BY,
         ):
             report = audit_sample(rows, revision="abc123", api_delay_seconds=0)
         self.assertEqual(report["sampled_records"], 1)
@@ -151,15 +168,23 @@ class ScieloLicenseAuditTests(unittest.TestCase):
             "text": "Texto de artigo de teste sem email.",
         }]
         page_without_doi = {"dois": [], "license_urls": PAGE_BY["license_urls"]}
+        crossref_for_pid = {
+            **CROSSREF_BY,
+            "doi": "10.1590/S0000000000000001",
+        }
         with patch(
             "scripts.auditar_licencas_scielo_sample.fetch_articlemeta",
             return_value=(xml_without_doi, "https://articlemeta.scielo.org/api/v1/article"),
         ), patch(
             "scripts.auditar_licencas_scielo_sample.fetch_article_page_metadata",
             return_value=(page_without_doi, "https://www.scielo.br/scielo.php?pid=S0000000000000001"),
+        ), patch(
+            "scripts.auditar_licencas_scielo_sample.fetch_crossref_metadata",
+            return_value=crossref_for_pid,
         ):
             report = audit_sample(rows, revision="abc123", api_delay_seconds=0)
-        self.assertEqual(report["records"][0]["record_status"], "blocked_article_doi_missing")
+        self.assertEqual(report["records"][0]["record_status"], "candidate_only_not_approved")
+        self.assertEqual(report["records"][0]["doi"], ["10.1590/S0000000000000001"])
 
     def test_possible_email_blocks_record_pending_redaction(self):
         rows = [{
@@ -172,6 +197,9 @@ class ScieloLicenseAuditTests(unittest.TestCase):
         ), patch(
             "scripts.auditar_licencas_scielo_sample.fetch_article_page_metadata",
             return_value=(PAGE_BY, "https://www.scielo.br/scielo.php?pid=S0102-86502026000100001"),
+        ), patch(
+            "scripts.auditar_licencas_scielo_sample.fetch_crossref_metadata",
+            return_value=CROSSREF_BY,
         ):
             report = audit_sample(rows, revision="abc123", api_delay_seconds=0)
         self.assertEqual(report["records"][0]["record_status"], "blocked_possible_pii_review")
@@ -184,6 +212,9 @@ class ScieloLicenseAuditTests(unittest.TestCase):
         ), patch(
             "scripts.auditar_licencas_scielo_sample.fetch_article_page_metadata",
             return_value=(PAGE_NC, "https://www.scielo.br/scielo.php?pid=S0102-86502026000100001"),
+        ), patch(
+            "scripts.auditar_licencas_scielo_sample.fetch_crossref_metadata",
+            return_value=CROSSREF_BY,
         ):
             report = audit_sample(rows, revision="abc123", api_delay_seconds=0)
         self.assertEqual(report["records"][0]["record_status"], "blocked_license_source_disagreement")
@@ -201,9 +232,28 @@ class ScieloLicenseAuditTests(unittest.TestCase):
         ), patch(
             "scripts.auditar_licencas_scielo_sample.fetch_article_page_metadata",
             return_value=(PAGE_BY, "https://www.scielo.br/scielo.php?pid=S0102-86502026000100001"),
+        ), patch(
+            "scripts.auditar_licencas_scielo_sample.fetch_crossref_metadata",
+            return_value=CROSSREF_BY,
         ):
             report = audit_sample(rows, revision="abc123", api_delay_seconds=0)
         self.assertEqual(report["records"][0]["record_status"], "blocked_sensitive_doctype_review")
+
+    def test_crossref_title_mismatch_blocks_candidate(self):
+        rows = [{"doc_id":"S0102-86502026000100001","text":"Texto limpo sem identificadores."}]
+        wrong = {**CROSSREF_BY, "titles":["Título diferente sem relação"]}
+        with patch(
+            "scripts.auditar_licencas_scielo_sample.fetch_articlemeta",
+            return_value=(XML_BY, "https://articlemeta.scielo.org/api/v1/article"),
+        ), patch(
+            "scripts.auditar_licencas_scielo_sample.fetch_article_page_metadata",
+            return_value=(PAGE_BY, "https://www.scielo.br/scielo.php?pid=S0102-86502026000100001"),
+        ), patch(
+            "scripts.auditar_licencas_scielo_sample.fetch_crossref_metadata",
+            return_value=wrong,
+        ):
+            report = audit_sample(rows, revision="abc123", api_delay_seconds=0)
+        self.assertEqual(report["records"][0]["record_status"], "blocked_crossref_title_mismatch")
 
     def test_failed_official_page_crosscheck_stays_blocked_after_articlemeta(self):
         rows = [{
@@ -215,14 +265,19 @@ class ScieloLicenseAuditTests(unittest.TestCase):
             return_value=(XML_BY, "https://articlemeta.scielo.org/api/v1/article"),
         ), patch(
             "scripts.auditar_licencas_scielo_sample.fetch_article_page_metadata",
-            side_effect=RuntimeError("scielo_article_page_license_missing"),
+            side_effect=RuntimeError("scielo_article_page_http_403"),
+        ), patch(
+            "scripts.auditar_licencas_scielo_sample.fetch_crossref_metadata",
+            return_value=CROSSREF_BY,
         ):
             report = audit_sample(rows, revision="abc123", api_delay_seconds=0)
         self.assertEqual(
             report["records"][0]["record_status"],
-            "blocked_official_page_crosscheck_unresolved",
+            "candidate_only_not_approved",
         )
         self.assertEqual(report["records"][0]["articlemeta_status"], "resolved")
+        self.assertEqual(report["records"][0]["article_page_status"], "unavailable")
+        self.assertTrue(report["records"][0]["license_source_agreement"])
 
     def test_failed_articlemeta_resolution_stays_blocked(self):
         rows = [{
