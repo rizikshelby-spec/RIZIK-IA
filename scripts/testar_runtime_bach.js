@@ -1,7 +1,14 @@
-import { BACHRuntime, applyRepetitionPenalty } from "../bach_runtime.js";
+import { BACHRuntime, applyRepetitionPenalty, resolveBaseUrl } from "../bach_runtime.js";
 
 const results=[];
 async function check(name,fn){try{await fn();results.push({name,ok:true});}catch(e){results.push({name,ok:false,error:String(e)});}}
+await check("resolve ONNX assets from the worker directory, not the worker file",async()=>{
+  const workerUrl="https://example.github.io/RIZIK-IA/bach_worker.js?v=10";
+  const workerDirectory=new URL("./",workerUrl).href;
+  const resolved=resolveBaseUrl("./artifacts/bach-core/",workerDirectory);
+  if(resolved.href!=="https://example.github.io/RIZIK-IA/artifacts/bach-core/")
+    throw new Error("URL resolvida incorretamente: "+resolved.href);
+});
 await check("API exposta",async()=>{
   if(typeof BACHRuntime.load!=="function"||typeof BACHRuntime.generate!=="function")throw new Error("API incompleta");
 });
