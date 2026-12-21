@@ -3,7 +3,7 @@ import { BACHCognition } from "../bach_cognition.js";
 
 assert.equal(
  BACHCognition.buildExperimentalPrompt("  O que é cache?  "),
- "Usuário:\\nO que é cache?\\nBACH:\\n",
+ "Usuário:\nO que é cache?\nBACH:\n",
  "a inferência experimental precisa usar exatamente o formato visto no pré-treino, SFT e benchmark"
 );
 assert.equal(BACHCognition.buildExperimentalPrompt(""),null);
