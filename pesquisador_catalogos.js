@@ -334,8 +334,13 @@ function comporRespostaMidia(raw, result) {
   const sourceText = String(result?.texto || "").trim();
   if (!sourceText) return "";
 
-  const firstLine = sourceText.split(/\r?\n/).map(line => line.trim()).find(Boolean) || "";
-  const title = firstLine
+  const sourceLines = sourceText.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  const coverMatch = sourceText.match(/!\[([^\]]{0,120})\]\((https?:\/\/[^)\s]+)\)/i);
+  const coverUrl = coverMatch ? safeUrl(coverMatch[2]) : "";
+  const coverAlt = coverMatch ? limparDescricaoMidia(coverMatch[1], 120) : "";
+  // A linha da capa é um bloco visual, nunca o título da obra.
+  const titleLine = sourceLines.find(line => !/^!\[[^\]]*\]\(https?:\/\/[^)\s]+\)$/i.test(line)) || "";
+  const title = titleLine
     .replace(/^(?:📚|📺|🎵|🎮|🍥|🎬)\s*/u, "")
     .replace(/^\*\*|\*\*$/g, "")
     .trim();
@@ -355,7 +360,10 @@ function comporRespostaMidia(raw, result) {
     if (!facts.some(item => item.label.toLowerCase() === label.toLowerCase())) facts.push({ label, value });
   }
 
-  const lines = ["Pesquisei **" + title + "**. A ficha consultada em " + source + " identifica esta obra."];
+  const lines = [];
+  // Preserva a capa como imagem independente; não a embute no título em negrito.
+  if (coverUrl) lines.push("![" + (coverAlt || "Capa de " + title) + "](" + coverUrl + ")");
+  lines.push("Pesquisei **" + title + "**. A ficha consultada em " + source + " identifica esta obra.");
   if (summary) lines.push("A descrição catalogada: " + summary);
   if (facts.length) {
     const useful = facts.slice(0, 5).map(item => item.label + ": " + item.value);
