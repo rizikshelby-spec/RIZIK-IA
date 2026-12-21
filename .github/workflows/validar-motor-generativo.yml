@@ -89,6 +89,8 @@ jobs:
         run: |
           python -m py_compile preparar_corpus_publico.py scripts/testar_preparar_corpus_publico.py
           python -m unittest scripts.testar_preparar_corpus_publico -v
+          python -m py_compile scripts/testar_proveniencia_checkpoint.py
+          python -m unittest scripts.testar_proveniencia_checkpoint -v
       - name: Testar pipeline de organização e separação de coleções
         run: |
           python -m py_compile organizar_corpus.py scripts/testar_organizar_corpus.py vetorizador_local.py construir_indice_rag.py
