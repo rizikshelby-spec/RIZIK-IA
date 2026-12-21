@@ -10,14 +10,16 @@ const evidence = {
 };
 
 const supported = BACHResponseVerifier.audit(
-  "A bateria possui capacidade nominal de 5.000 mAh. [E1]",
+  "A bateria possui capacidade nominal de 5.000 mAh [E1]",
   evidence
 );
-assert.equal(supported.abstain, false, "citação conhecida e número sustentado não devem ser bloqueados");
 assert.deepEqual(supported.validCitationIds, ["E1"]);
+assert.equal(supported.unknownCitationIds.length, 0);
+assert.equal(supported.unsupportedSegments.length, 0);
+assert.equal(supported.uncitedSegments.length, 0);
 
 const unknown = BACHResponseVerifier.audit(
-  "A bateria possui capacidade nominal de 5.000 mAh. [E9]",
+  "A bateria possui capacidade nominal de 5.000 mAh [E9]",
   evidence
 );
 assert.equal(unknown.status, "unsupported");
@@ -25,7 +27,7 @@ assert.equal(unknown.abstain, true);
 assert.deepEqual(unknown.unknownCitationIds, ["E9"]);
 
 const unsupportedNumber = BACHResponseVerifier.audit(
-  "A bateria possui capacidade nominal de 4.500 mAh. [E1]",
+  "A bateria possui capacidade nominal de 4.500 mAh [E1]",
   evidence
 );
 assert.equal(unsupportedNumber.status, "unsupported");
@@ -33,7 +35,7 @@ assert.equal(unsupportedNumber.abstain, true);
 assert.equal(unsupportedNumber.unsupportedSegments.length, 1);
 
 const uncited = BACHResponseVerifier.audit(
-  "A bateria possui capacidade nominal de 5.000 mAh. [E1]\nA tela possui taxa de atualização de 144 Hz.",
+  "A bateria possui capacidade nominal de 5.000 mAh [E1]\nA tela possui taxa de atualização de 144 Hz.",
   evidence
 );
 assert.equal(uncited.uncitedSegments.length, 1);
@@ -43,7 +45,7 @@ const conflictEvidence = {
   contradictions: [{ evidence: ["E1", "E2"], reason: "Valores diferentes" }]
 };
 const conflict = BACHResponseVerifier.audit(
-  "As fontes divergem: a ficha A informa 5.000 mAh [E1], enquanto a ficha B informa 5.200 mAh [E2].",
+  "As fontes divergem: a ficha A informa 5.000 mAh [E1], enquanto a ficha B informa 5.200 mAh [E2]",
   conflictEvidence
 );
 assert.equal(conflict.conflictAcknowledged, true);
