@@ -20,9 +20,9 @@ assert.equal(cases.length, 150);
 assert.deepEqual(benchmark.coverage, { matematica: 50, ciencias: 50, historia: 50, total: 150 });
 
 const normalize = value => String(value || "")
-  .normalize("NFD").replace(/\\p{M}/gu, "").toLowerCase()
+  .normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
   .replace(/[^a-z0-9]+/g, " ").trim();
-const tokens = value => new Set(normalize(value).split(/\\s+/).filter(token => token.length >= 2 || /^\\d$/.test(token)));
+const tokens = value => new Set(normalize(value).split(/\s+/).filter(token => token.length >= 2 || /^\d$/.test(token)));
 function jaccard(a, b) {
   const A = tokens(a), B = tokens(b);
   if (!A.size || !B.size) return 0;
@@ -37,7 +37,7 @@ const protectedPromptFiles = [
 const protectedPrompts = [];
 for (const file of protectedPromptFiles) {
   const content = readFileSync(file, "utf8");
-  for (const line of content.split(/\\r?\\n/).filter(Boolean)) {
+  for (const line of content.split(/\r?\n/).filter(Boolean)) {
     const row = JSON.parse(line);
     if (typeof row.user === "string" && row.user.trim()) protectedPrompts.push(row.user);
   }
