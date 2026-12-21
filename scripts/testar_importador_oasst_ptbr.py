@@ -52,6 +52,30 @@ class OASSTImportTests(unittest.TestCase):
                     "tecnologia",
                 )
 
+    def test_infer_category_captures_science_and_math_variants(self):
+        science_prompts = (
+            "O que a ciência diz sobre astrobiologia e exoplanetas?",
+            "Explique a energia nuclear e as fontes renováveis.",
+            "Como funciona a fotossíntese e a expressão genética?",
+            "Qual é a relação entre aquecimento global e biodiversidade?",
+        )
+        math_prompts = (
+            "Dado um número primo, um fatorial e uma potência, encontre o menor inteiro.",
+            "Quantas horas tem quatro anos, considerando o ano bissexto?",
+            "Como calcular a derivada e a integral de uma função?",
+            "Explique a matemática discreta e o teorema de Pitágoras.",
+        )
+        for prompt in science_prompts:
+            with self.subTest(prompt=prompt):
+                self.assertEqual(infer_category([{"role": "user", "content": prompt}]), "ciencias")
+        for prompt in math_prompts:
+            with self.subTest(prompt=prompt):
+                self.assertEqual(infer_category([{"role": "user", "content": prompt}]), "matematica")
+
+    def test_math_function_is_not_automatically_classified_as_programming(self):
+        prompt = "Qual função f(x) descreve a área de um círculo?"
+        self.assertEqual(infer_category([{"role": "user", "content": prompt}]), "matematica")
+
     def test_infer_category_ignores_topics_only_mentioned_by_assistant(self):
         messages = [
             {"role": "user", "content": "Olá, tudo bem?"},
