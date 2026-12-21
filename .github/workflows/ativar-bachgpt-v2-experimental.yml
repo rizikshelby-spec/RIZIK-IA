@@ -220,6 +220,8 @@ jobs:
             echo "O núcleo experimental v2 já está sincronizado."
           else
             git commit -m "Ativar BACHGPT v2 base em modo experimental"
+            git fetch origin main
+            git rebase origin/main
             git push origin HEAD:main
           fi
           test "$(python -c 'import json;print(json.load(open("artifacts/bach-chat/status.json"))["published"])')" = "False"
