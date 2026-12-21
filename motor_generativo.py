@@ -330,6 +330,8 @@ def main():
     ap.add_argument("--context",type=int,default=220);ap.add_argument("--vocab-size",type=int,default=2048);ap.add_argument("--width",type=int,default=192)
     ap.add_argument("--layers",type=int,default=4);ap.add_argument("--heads",type=int,default=6)
     ap.add_argument("--lr",type=float,default=3e-4);ap.add_argument("--seed",type=int,default=20261213)
+    ap.add_argument("--min-train-tokens-per-parameter",type=float,default=0.0,
+                    help="Bloqueia o início do treino se tokens BPE únicos/Parâmetros ficarem abaixo do limite (0 desativa).")
     args=ap.parse_args()
     random.seed(args.seed);torch.manual_seed(args.seed)
     validate_text_corpus(args.data_dir,Path(args.data_dir)/"fontes.json")
@@ -362,6 +364,20 @@ def main():
         raise SystemExit("Corpus insuficiente: treino precisa de 4x contexto e validação/teste de 2x contexto.")
     device="cuda" if torch.cuda.is_available() else "cpu"
     model=BACHGPT(tok.vocab_size,args.context,args.width,args.layers,args.heads).to(device)
+    parameter_count=sum(p.numel() for p in model.parameters())
+    minimum_ratio=float(args.min_train_tokens_per_parameter)
+    if not math.isfinite(minimum_ratio) or minimum_ratio<0:
+        raise SystemExit("--min-train-tokens-per-parameter precisa ser finito e não negativo.")
+    actual_ratio=len(train)/max(1,parameter_count)
+    if minimum_ratio>0 and actual_ratio<minimum_ratio:
+        required=math.ceil(parameter_count*minimum_ratio)
+        raise SystemExit(
+            "PRÉ-TREINO BLOQUEADO ANTES DO OTIMIZADOR: "
+            f"{len(train):,} tokens BPE únicos / {parameter_count:,} parâmetros "
+            f"= {actual_ratio:.6f} tokens/parâmetro; limite configurado "
+            f"{minimum_ratio:g}. São necessários pelo menos {required:,} tokens "
+            "de treino no corpus aprovado. Amplie os dados autorizados; não aumente apenas os passos."
+        )
     opt=torch.optim.AdamW(model.parameters(),lr=args.lr,weight_decay=0.1)
     best=float("inf");out=Path(args.out_dir);out.mkdir(parents=True,exist_ok=True)
     patience=0;max_patience=8;min_delta=1e-4
@@ -395,6 +411,8 @@ def main():
         len(train),len(val),len(test),parameter_count,optimizer_steps,
         args.batch,args.context
     )
+    data_metrics["minimum_train_tokens_per_parameter"]=minimum_ratio
+    data_metrics["minimum_train_scale_gate_passed"]=minimum_ratio==0 or actual_ratio>=minimum_ratio
     meta={"architecture":"BACHGPT-byte-bpe-decoder-v2","tokenizer_type":"byte-bpe-v2","eos_token_id":tok.eos_token_id,"trained_from_scratch":True,"parameters":parameter_count,"documents":len(docs),"train_documents":len(train_docs),"validation_documents":len(val_docs),"test_documents":len(test_docs),"train_bytes":len(train_text.encode("utf-8")),"validation_bytes":len(val_text.encode("utf-8")),"test_bytes":len(test_text.encode("utf-8")),"vocab_size":tok.vocab_size,"context":args.context,"width":args.width,"layers":args.layers,"heads":args.heads,"best_validation_loss":best,"test_loss":test_loss,"device":device,"training_steps_requested":args.steps,"training_steps_completed":optimizer_steps,**data_metrics,"corpus_sha256":hashlib.sha256((train_text+"\n"+val_text+"\n"+test_text).encode()).hexdigest(),"split_assignment_method":"approved_source_manifest" if split_assignments is not None else "document_order_85_15_15","split_manifest_sha256":hashlib.sha256((data_root/"fontes.json").read_bytes()).hexdigest(),"train_document_paths":[path for path,_ in train_docs],"validation_document_paths":[path for path,_ in val_docs],"test_document_paths":[path for path,_ in test_docs]}
     (out/"manifest.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps(meta,ensure_ascii=False,indent=2))
