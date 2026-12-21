@@ -83,7 +83,7 @@ class MotorGenerativoTests(unittest.TestCase):
                 updated.append(out)
             sequences = updated
 
-        tokenizer = ByteBPETokenizer.train(texts, vocab_size=target, min_frequency=2)
+        tokenizer = ByteBPETokenizer.train(texts, vocab_size=target+1, min_frequency=2)
         self.assertEqual(tokenizer.tokens, expected_tokens)
         self.assertEqual(tokenizer.merges, expected_merges)
         sample = "BACH: ação, coração, inteligência e programação. 😎🚀"
