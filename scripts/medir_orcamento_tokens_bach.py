@@ -111,8 +111,9 @@ def measure_token_budget(
     if not isinstance(documents, list) or not documents:
         raise ValueError("Manifesto de fontes sem documentos.")
     token_counts = {"train": 0, "validation": 0, "test": 0}
-    byte_counts = {"train": 0, "validation": 0, "test": 0}
+    source_file_byte_counts = {"train": 0, "validation": 0, "test": 0}
     char_counts = {"train": 0, "validation": 0, "test": 0}
+    split_texts = {"train": [], "validation": [], "test": []}
     split_counts = {"train": 0, "validation": 0, "test": 0}
     document_report = []
 
@@ -128,18 +129,22 @@ def measure_token_budget(
         raw = path.read_bytes()
         if sha256_bytes(raw) != str(item.get("sha256", "")).lower():
             raise ValueError(f"SHA-256 divergente no documento: {path.name}")
-        text = raw.decode("utf-8", errors="strict")
+        # motor_generativo.py load_docs(...).read_text(...).strip() before
+        # encoding each work independently and appending its EOS token.
+        text = raw.decode("utf-8", errors="strict").strip()
         token_count = count_bpe_tokens_fast(text, tokenizer)
         token_counts[split] += token_count
-        byte_counts[split] += len(raw)
+        source_file_byte_counts[split] += len(raw)
+        split_texts[split].append(text)
         char_counts[split] += len(text)
         split_counts[split] += 1
         document_report.append({
             "path": str(item["path"]),
             "source_id": item.get("source_id"),
             "split": split,
-            "bytes": len(raw),
-            "characters": len(text),
+            "source_file_bytes": len(raw),
+            "training_text_bytes": len(text.encode("utf-8")),
+            "training_text_characters": len(text),
             "tokens_including_eos": token_count,
             "sha256": sha256_bytes(raw),
         })
@@ -160,6 +165,23 @@ def measure_token_budget(
         if expected_names and expected_names != actual_names:
             raise ValueError(f"Os documentos do split {split} diferem do checkpoint.")
 
+    # motor_generativo.py computes byte/character totals from the joined
+    # stripped documents, with exactly two newline characters between works.
+    byte_counts = {
+        split: len("\\n\\n".join(split_texts[split]).encode("utf-8"))
+        for split in split_texts
+    }
+    joined_char_counts = {
+        split: len("\\n\\n".join(split_texts[split]))
+        for split in split_texts
+    }
+    for split in token_counts:
+        if byte_counts[split] != int(base[f"{split}_bytes"]):
+            raise ValueError(
+                f"Bytes do fluxo de treinamento divergem para {split}: "
+                f"expected={base[f'{split}_bytes']}, received={byte_counts[split]}."
+            )
+
     parameters = int(base["parameters"])
     unique_train_tokens = token_counts["train"]
     reference_train_tokens = math.ceil(parameters * reference)
@@ -178,7 +200,9 @@ def measure_token_budget(
         "document_count": len(documents),
         "split_document_counts": split_counts,
         "split_bytes": byte_counts,
-        "split_characters": char_counts,
+        "source_file_bytes": source_file_byte_counts,
+        "split_characters": joined_char_counts,
+        "sum_of_stripped_document_characters": char_counts,
         "split_tokens_including_eos": token_counts,
         "train_tokens_per_parameter": round(unique_train_tokens / parameters, 8),
         "reference_tokens_per_parameter": reference,
@@ -193,7 +217,7 @@ def measure_token_budget(
         "nominal_exposures_divided_by_unique_train_tokens": round(
             nominal_exposures / max(1, unique_train_tokens), 8
         ),
-        "tokenization_method": "ByteBPETokenizer v2 encode each whole work independently and append one EOS per work; exact path used by motor_generativo.py",
+        "tokenization_method": "Mirror motor_generativo.py exactly: read each document as UTF-8, strip outer whitespace, encode each work independently and append one EOS; joined-stream byte counts include two newline separators between works.",
         "scaling_note": (
             "20 tokens/parameter is a Chinchilla-inspired diagnostic reference from much larger models, "
             "not a universal quality threshold or approval gate for this small BACH model."
