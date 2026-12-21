@@ -90,7 +90,7 @@ def fetch_text(book: dict) -> tuple[bytes, str]:
 
 def clean_payload(payload: bytes, ebook_id: str) -> tuple[str, dict]:
     raw = payload.decode("utf-8-sig", errors="strict")
-    if "\\ufffd" in raw or "\\x00" in raw:
+    if "\ufffd" in raw or "\x00" in raw:
         raise ValueError(f"eBook {ebook_id}: caractere inválido ou NUL")
     start = START_RE.search(raw)
     end = END_RE.search(raw)
@@ -99,12 +99,12 @@ def clean_payload(payload: bytes, ebook_id: str) -> tuple[str, dict]:
     body = raw[start.end():end.start()]
     removed_figures = 0
     kept = []
-    for line in body.replace("\\r\\n", "\\n").replace("\\r", "\\n").split("\\n"):
+    for line in body.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
         if FIGURE_RE.match(line):
             removed_figures += 1
             continue
         kept.append(line.rstrip())
-    cleaned = unicodedata.normalize("NFC", "\\n".join(kept)).strip() + "\\n"
+    cleaned = unicodedata.normalize("NFC", "\n".join(kept)).strip() + "\n"
     letters = sum(ch.isalpha() for ch in cleaned)
     if len(cleaned) < 50_000 or letters < 30_000 or letters / max(1, len(cleaned)) < 0.35:
         raise ValueError(f"eBook {ebook_id}: texto muito curto ou baixa densidade de letras")
@@ -133,7 +133,7 @@ def import_candidates(output_dir: Path) -> dict:
         cleaned, stats = clean_payload(payload, book["ebook_id"])
         filename = f"gutenberg-{book['ebook_id']}.txt"
         target = texts / filename
-        target.write_text(cleaned, encoding="utf-8", newline="\\n")
+        target.write_text(cleaned, encoding="utf-8", newline="\n")
         source_id = f"GUTENBERG-CANDIDATE-{book['ebook_id']}"
         # Pela regra brasileira, o prazo patrimonial é contado por 70 anos
         # desde 1º de janeiro do ano seguinte à morte. A estimativa não é
@@ -198,7 +198,7 @@ def import_candidates(output_dir: Path) -> dict:
         "active_corpus_modified": False,
         "checkpoint_modified": False,
     }
-    (output_dir / "fontes.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2)+"\\n", encoding="utf-8")
+    (output_dir / "fontes.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
     report = {
         "status": "quarantined_pending_human_review",
         "works_processed": len(rows),
@@ -213,7 +213,7 @@ def import_candidates(output_dir: Path) -> dict:
             "Revisão humana de direitos, edição, terceiros, OCR e linguagem é obrigatória."
         ]
     }
-    (output_dir / "relatorio_importacao.json").write_text(json.dumps(report, ensure_ascii=False, indent=2)+"\\n", encoding="utf-8")
+    (output_dir / "relatorio_importacao.json").write_text(json.dumps(report, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
     return report
 
 def main():
