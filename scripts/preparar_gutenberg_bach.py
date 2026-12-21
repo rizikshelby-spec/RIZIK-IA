@@ -175,6 +175,7 @@ def prepare_corpus(
             raise ValueError(f"gutenberg-{work['ebook_id']}: replacement character or platform wrapper detected.")
         prepared.append((work, payload, retrieval_url))
 
+    output_dir.parent.mkdir(parents=True, exist_ok=True)
     temporary = Path(tempfile.mkdtemp(prefix=".bach-gutenberg-", dir=str(output_dir.parent)))
     try:
         documents = []
@@ -247,7 +248,6 @@ def prepare_corpus(
             json.dumps(report, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
         )
-        output_dir.parent.mkdir(parents=True, exist_ok=True)
         temporary.rename(output_dir)
     except Exception:
         if temporary.exists():
