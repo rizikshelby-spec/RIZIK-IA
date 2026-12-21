@@ -8,6 +8,7 @@ from scripts.importar_oasst_ptbr import (
     rejection_reason,
     DATASETS,
     _label_values,
+    build_preference_pairs,
 )
 
 
@@ -31,6 +32,82 @@ def message(message_id, parent_id, role, text, **changes):
 
 
 class OASSTImportTests(unittest.TestCase):
+
+    def test_preference_pairs_use_only_human_ranked_sibling_answers(self):
+        rows = [
+            message("u1", None, "prompter", "Explique a fotossíntese."),
+            message(
+                "a1", "u1", "assistant", "Resposta avaliada como inferior.",
+                rank=1
+            ),
+            message(
+                "a0", "u1", "assistant", "Resposta humana preferida.",
+                rank=0
+            ),
+        ]
+        redactions = Counter()
+        pairs = build_preference_pairs(rows, DATASETS[0], redactions)
+        self.assertEqual(len(pairs), 1)
+        pair = pairs[0]
+        self.assertEqual(pair["prompt"], "Explique a fotossíntese.")
+        self.assertEqual(pair["chosen"], "Resposta humana preferida.")
+        self.assertEqual(pair["rejected"], "Resposta avaliada como inferior.")
+        self.assertEqual(pair["preference_signal"], "human_rank")
+        self.assertEqual(pair["source_record_ids"], ["oasst1:u1", "oasst1:a0", "oasst1:a1"])
+        self.assertEqual(pair["families"]["origin"], "openassistant:oasst1:tree:tree-a")
+
+    def test_preference_pairs_fallback_to_aggregated_human_quality(self):
+        rows = [
+            message("u1", None, "prompter", "Explique uma equação."),
+            message(
+                "a1", "u1", "assistant", "Resposta menos avaliada.",
+                labels={"quality": {"value": 0.25, "count": 3}}
+            ),
+            message(
+                "a2", "u1", "assistant", "Resposta mais avaliada.",
+                labels={"quality": {"value": 0.95, "count": 3}}
+            ),
+        ]
+        pairs = build_preference_pairs(rows, DATASETS[1])
+        self.assertEqual(len(pairs), 1)
+        self.assertEqual(pairs[0]["preference_signal"], "human_quality")
+        self.assertEqual(pairs[0]["chosen"], "Resposta mais avaliada.")
+        self.assertEqual(pairs[0]["rejected"], "Resposta menos avaliada.")
+        self.assertTrue(pairs[0]["source_id"].endswith("OASST2-PTBR"))
+
+    def test_preference_pair_rejects_unreviewed_or_synthetic_alternative(self):
+        rows = [
+            message("u1", None, "prompter", "Pergunta válida."),
+            message("a0", "u1", "assistant", "Resposta preferida.", rank=0),
+            message("a1", "u1", "assistant", "Resposta sintética.", rank=1, synthetic=True),
+        ]
+        self.assertEqual(build_preference_pairs(rows), [])
+
+    def test_preference_pairs_redact_contacts_in_prompt_and_both_answers(self):
+        rows = [
+            message("u1", None, "prompter", "Fale com pessoa@example.com sobre o assunto."),
+            message("a0", "u1", "assistant", "Ligue para (11) 98765-4321.", rank=0),
+            message("a1", "u1", "assistant", "CPF 123.456.789-00.", rank=1),
+        ]
+        redactions = Counter()
+        pairs = build_preference_pairs(rows, redactions=redactions)
+        self.assertEqual(len(pairs), 1)
+        pair = pairs[0]
+        self.assertNotIn("pessoa@example.com", pair["prompt"])
+        self.assertNotIn("98765-4321", pair["chosen"])
+        self.assertNotIn("123.456.789-00", pair["rejected"])
+        self.assertEqual(redactions["email"], 1)
+        self.assertEqual(redactions["telefone"], 1)
+        self.assertEqual(redactions["cpf"], 1)
+
+    def test_equal_preference_signals_do_not_create_arbitrary_pair(self):
+        rows = [
+            message("u1", None, "prompter", "Pergunta sem vencedor."),
+            message("a0", "u1", "assistant", "Alternativa 1.", rank=0),
+            message("a1", "u1", "assistant", "Alternativa 2.", rank=0),
+        ]
+        self.assertEqual(build_preference_pairs(rows), [])
+
     def test_only_reviewed_non_synthetic_ptbr_messages_are_eligible(self):
         good = message("m1", None, "prompter", "Oi, preciso de ajuda.")
         self.assertIsNone(rejection_reason(good))
