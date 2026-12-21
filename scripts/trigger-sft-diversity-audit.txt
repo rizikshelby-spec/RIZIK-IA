@@ -3,3 +3,4 @@ Re-run audit after improved classification; same fixed source revisions, no trai
 Re-audit after prompt-only topic classifier and approved-source reimport.
 Re-run after aligning classifier fixtures to the actual OASST user-role schema.
 Re-run after expanded math/science taxonomy and add OASST generic-pt language census.
+Re-run full SFT audit after expanding pt-BR science, mathematics, games and technology category rules.
