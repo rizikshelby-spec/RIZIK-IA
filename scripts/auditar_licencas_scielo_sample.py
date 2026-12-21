@@ -39,11 +39,9 @@ EMAIL_RE = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}(?![\w.-])")
 CPF_RE = re.compile(r"(?<!\d)\d{3}[.]?\d{3}[.]?\d{3}[- ]?\d{2}(?!\d)")
 CNPJ_RE = re.compile(r"(?<!\d)\d{2}[.]?\d{3}[.]?\d{3}[/ ]?\d{4}[- ]?\d{2}(?!\d)")
 PHONE_RE = re.compile(r"(?<!\d)(?:\+55\s?)?\(?\d{2}\)?\s?9?\d{4}[- ]?\d{4}(?!\d)")
-ARTICLEMETA_BASES = (
-    "https://articlemeta.scielo.org/api/v1/article/",
-    "https://articlemeta.scielo.org/api/v1/article",
-    "http://articlemeta.scielo.org/api/v1/article/",
-    "http://articlemeta.scielo.org/api/v1/article",
+ARTICLEMETA_ENDPOINTS = (
+    ("http://articlemeta.scielo.org/api/v1/article/", True),
+    ("http://articlemeta.scielo.org/api/v1/article", False),
 )
 
 
@@ -166,27 +164,26 @@ def pii_flags(text: str) -> list[str]:
     return flags
 
 
-def fetch_articlemeta(doc_id: str, session=None, timeout: int = 30) -> tuple[str, str]:
-    """Resolve one SciELO PID against ArticleMeta, trying HTTPS then legacy HTTP."""
+def fetch_articlemeta(doc_id: str, session=None, timeout: int = 8) -> tuple[str, str]:
+    """Resolve a SciELO PID using the two documented legacy ArticleMeta route forms."""
     if session is None:
         import requests
         session = requests.Session()
 
     errors = []
-    for base in ARTICLEMETA_BASES:
-        for include_collection in (True, False):
-            params = {"code": doc_id, "format": "xmlwos"}
-            if include_collection:
-                params["collection"] = "scl"
-            try:
-                response = session.get(base, params=params, timeout=timeout)
-                if response.status_code == 200 and response.text.lstrip().startswith("<"):
-                    # Parse now, so a 200 HTML error page is not accepted.
-                    ET.fromstring(response.text)
-                    return response.text, response.url
-                errors.append(f"{response.status_code}:{response.url}")
-            except Exception as exc:  # network/API failures are recorded as metadata status
-                errors.append(f"{type(exc).__name__}:{exc}")
+    for base, include_collection in ARTICLEMETA_ENDPOINTS:
+        params = {"code": doc_id, "format": "xmlwos"}
+        if include_collection:
+            params["collection"] = "scl"
+        try:
+            response = session.get(base, params=params, timeout=timeout)
+            if response.status_code == 200 and response.text.lstrip().startswith("<"):
+                # Parse now, so a 200 HTML error page is not accepted.
+                ET.fromstring(response.text)
+                return response.text, response.url
+            errors.append(f"{response.status_code}:{response.url}")
+        except Exception as exc:  # network/API failures are recorded as metadata status
+            errors.append(f"{type(exc).__name__}:{exc}")
     raise RuntimeError("articlemeta_unresolved:" + " | ".join(errors[-4:]))
 
 
