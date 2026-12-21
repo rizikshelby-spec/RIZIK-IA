@@ -275,6 +275,61 @@
         "conteúdo curricular desatualizado ou sem versão"
       ],
       "note": "Pequeno corpus educacional pode ajudar a validar a organização de RAG, mas não deve ser tratado como corpus amplo de pré-treinamento."
+    },
+    {
+      "id": "DATASEEK-PTBR-SCIELO-ARTIGOS",
+      "name": "Dataseek PT-BR SciELO — artigos científicos completos (triagem por artigo)",
+      "url": "https://huggingface.co/datasets/dataseek/ptbr-scielo",
+      "upstream_url": "https://scielo.br/",
+      "recommended_for": [
+        "pretraining_text_candidate",
+        "academic_prose",
+        "scientific_portuguese"
+      ],
+      "status": "candidate_requires_article_level_license_and_privacy_review",
+      "declared_license": "CC-BY-4.0 no cartão do conjunto; o cartão alerta que artigos individuais podem ter CC-BY-NC",
+      "reported_size": "154,218 artigos; 5,291,892,295 caracteres; estimativa de 1.18 bilhão de tokens (caracteres/4.5)",
+      "source_revision": "resolver e fixar commit imutável no primeiro import",
+      "schema": "text, source, lang, year, doctype, doc_id (SciELO PID), n_chars",
+      "acceptance_rule": "Importar em streaming e manter doc_id. Para cada artigo, resolver collection/code e obter o XML de metadados oficial SciELO ArticleMeta/Publishing Schema; extrair DOI, título, autores, periódico, ano e todas as URLs de <permissions><license>. Aceitar somente licenças CC-BY 3.0/4.0 ou CC0 explicitamente verificadas por artigo; rejeitar CC-BY-NC, CC-BY-NC-ND, ND, licenças ausentes/ambíguas ou metadados não resolvidos. Preservar atribuição por DOI e SHA-256 do texto. Registrar licença e proveniência por artigo, sem inferir licença a partir do rótulo do pacote.",
+      "exclusions": [
+        "CC-BY-NC, CC-BY-NC-ND, CC-BY-SA sem revisão própria ou qualquer licença incompatível",
+        "DOI/PID sem correspondência oficial ou sem metadados de licença",
+        "dados pessoais/sensíveis, relatos clínicos identificáveis e terceiros sem licença própria",
+        "texto com conteúdo de segurança/qualidade não triado",
+        "texto sem hash ou proveniência reproduzível"
+      ],
+      "privacy_and_quality": "O cartão do conjunto informa que texto não foi submetido a NER/remoção de PII e que não houve filtro de segurança além de idioma e proporção alfabética; URLs, e-mails, telefones e nomes pessoais podem permanecer. A triagem deve incluir remoção de contatos óbvios, detecção adicional de PII, exclusão de material clínico identificável e revisão humana estratificada.",
+      "license_metadata_source": "SciELO Publishing Schema: <article-meta>/<permissions>/<license> contém xlink:href da licença por artigo; ArticleMeta fornece metadados por collection/code.",
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "note": "É a candidata de maior volume identificada para português acadêmico, mas 1.18B é uma estimativa do cartão, não uma contagem BPE da BACH. Nenhuma linha está aprovada para treino; o dataset de 154k artigos deve ser particionado/revisado por artigo e licença antes de qualquer uso."
+    },
+    {
+      "id": "DATASEEK-PTBR-WIKI-CCBYSA",
+      "name": "Dataseek PT-BR Wikipedia — enciclopédia limpa (CC BY-SA 4.0)",
+      "url": "https://huggingface.co/datasets/dataseek/ptbr-wiki",
+      "upstream_url": "https://dumps.wikimedia.org/ptwiki/",
+      "recommended_for": [
+        "retrieval_candidate",
+        "pretraining_text_candidate"
+      ],
+      "status": "candidate_requires_sharealike_legal_review_and_privacy_review",
+      "declared_license": "CC-BY-SA-4.0",
+      "reported_size": "1,084,716 artigos; 2,615,639,056 caracteres; estimativa de 581.25 milhões de tokens",
+      "source_revision": "resolver e fixar commit imutável antes de qualquer import",
+      "acceptance_rule": "Antes de baixar ou treinar, revisar formalmente a obrigação ShareAlike CC BY-SA 4.0 e sua aplicação aos pesos/modelo e derivados; definir forma de atribuição por artigo e preservar snapshot, page ID, hash e conteúdo de aviso/edição. Só então realizar importação por quarentena e revisão de PII/qualidade.",
+      "exclusions": [
+        "não usar enquanto a compatibilidade ShareAlike de pesos e distribuições não for aprovada",
+        "dados pessoais/sensíveis e páginas que exponham identificadores",
+        "páginas de conversa, avisos, discussões e conteúdo de baixa qualidade não removidos pelo filtro"
+      ],
+      "privacy_and_quality": "O cartão informa que o texto não foi submetido a NER/remoção de PII e que não há filtro de segurança abrangente; nomes, e-mails, telefones e conteúdo indesejado podem permanecer.",
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "note": "O cartão reporta grande volume, mas a licença CC BY-SA exige análise própria de compatibilidade. Não tratar como dataset CC0 nem como aprovado para treinamento."
     }
   ],
   "training_gate": {
