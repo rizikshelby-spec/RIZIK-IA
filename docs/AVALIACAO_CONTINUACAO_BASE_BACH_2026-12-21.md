@@ -31,6 +31,6 @@ O workflow `.github/workflows/avaliar-bachgpt-base-continuacao.yml` é somente l
 - Checkpoint base 2.215.296: execução 50875349309, artefato `bachgpt-v2-gutenberg-base-candidate`.
 - Candidato compacto 68.928 / BPE 2048: execução 50912548154, artefato `bachgpt-small-scale-tokenizer-comparison`.
 - Corpus: SHA-256 `086876b93b044ac8d331b408f6c1861fc27517adf92a90f7af57bdf9982c4b56`.
-- Tokenizer BPE 2048: SHA-256 `cc5e429974654155394e510108e40c7088b74796d0964fc961f28e7cb163`.
+- Tokenizer BPE 2048: SHA-256 `cc5e429974654155394e510108e40c7088b74796d0964fc961f28e7cb87dc163`.
 
 Nenhum candidato é aprovado por esta avaliação. O gate de publicação permanece independente e bloqueado.
