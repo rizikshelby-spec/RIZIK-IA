@@ -129,7 +129,7 @@ BOOKS = (
             "Conferir atribuição de poemas, variantes de manuscritos e notas editoriais.",
             "A ortografia histórica e a atribuição incerta exigem revisão linguística e bibliográfica."
         ],
-    },,
+    },
     {
         "ebook_id": "67594",
         "title": "A Intrusa",
