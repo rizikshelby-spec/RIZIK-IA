@@ -1,0 +1,106 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from scripts.importar_oasst_ptbr import make_source_manifest
+from scripts.preparar_oasst_v2 import prepare
+
+
+def fixture_rows(count=60):
+    rows = []
+    for index in range(count):
+        source_id = (
+            "OPENASSISTANT-OASST1-PTBR"
+            if index % 2 == 0
+            else "OPENASSISTANT-OASST2-PTBR"
+        )
+        topic = "Python e programação" if index % 2 == 0 else "matemática e porcentagem"
+        rows.append({
+            "messages": [
+                {"role": "user", "content": f"Pergunta {index}: explique {topic}. " + ("Contexto adicional. " * 24)},
+                {"role": "assistant", "content": f"Resposta {index}: aqui está uma explicação de {topic}. " + ("Detalhe explicativo. " * 24)}
+            ],
+            "source_id": source_id,
+            "source_record_ids": [f"record-{index}-u", f"record-{index}-a"],
+            "category": "programacao" if index % 2 == 0 else "matematica",
+            "families": {
+                "origin": f"tree-{index}",
+                "authorship": f"tree-{index}",
+                "task": f"task-{index}",
+                "structure": f"path-{index}"
+            }
+        })
+    return rows
+
+
+class PrepareOASSTV2Tests(unittest.TestCase):
+    def test_split_is_disjoint_and_only_train_enters_base_and_sft(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            candidate = root / "candidate"
+            candidate.mkdir()
+            (candidate / "fontes.json").write_text(
+                json.dumps(make_source_manifest(), ensure_ascii=False),
+                encoding="utf-8"
+            )
+            (candidate / "conversas.jsonl").write_text(
+                "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in fixture_rows()),
+                encoding="utf-8"
+            )
+
+            output = root / "prepared"
+            report = prepare(candidate, output, seed=20261221, chunk_conversations=4)
+
+            sft_rows = [
+                json.loads(line)
+                for line in (output / "sft" / "conversas.jsonl").read_text(encoding="utf-8").splitlines()
+            ]
+            validation_rows = [
+                json.loads(line)
+                for line in (output / "holdout" / "validation.jsonl").read_text(encoding="utf-8").splitlines()
+            ]
+            test_rows = [
+                json.loads(line)
+                for line in (output / "holdout" / "test.jsonl").read_text(encoding="utf-8").splitlines()
+            ]
+
+            train_prompts = {tuple(m["content"] for m in row["messages"] if m["role"] == "user") for row in sft_rows}
+            val_prompts = {tuple(m["content"] for m in row["messages"] if m["role"] == "user") for row in validation_rows}
+            test_prompts = {tuple(m["content"] for m in row["messages"] if m["role"] == "user") for row in test_rows}
+            self.assertTrue(train_prompts.isdisjoint(val_prompts))
+            self.assertTrue(train_prompts.isdisjoint(test_prompts))
+            self.assertTrue(val_prompts.isdisjoint(test_prompts))
+            self.assertEqual(
+                len(sft_rows) + len(validation_rows) + len(test_rows),
+                report["input_conversations"]
+            )
+            self.assertTrue(report["no_external_holdout_in_training"])
+            self.assertGreaterEqual(report["pretraining_documents"], 3)
+            self.assertGreater(report["pretraining_characters"], 500)
+            self.assertEqual(report["status"], "prepared_and_validated")
+
+            corpus_manifest = json.loads(
+                (output / "corpus" / "fontes.json").read_text(encoding="utf-8")
+            )
+            self.assertEqual(len(corpus_manifest["documents"]), report["pretraining_documents"])
+            self.assertTrue(all(item["sha256"] for item in corpus_manifest["documents"]))
+
+    def test_rejects_dataset_without_license_approval(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            candidate = root / "candidate"
+            candidate.mkdir()
+            manifest = make_source_manifest()
+            manifest["sources"][0]["training_permission"] = False
+            (candidate / "fontes.json").write_text(json.dumps(manifest), encoding="utf-8")
+            (candidate / "conversas.jsonl").write_text(
+                "".join(json.dumps(row) + "\n" for row in fixture_rows()),
+                encoding="utf-8"
+            )
+            with self.assertRaisesRegex(ValueError, "sem permissão de treino"):
+                prepare(candidate, root / "prepared")
+
+
+if __name__ == "__main__":
+    unittest.main()
