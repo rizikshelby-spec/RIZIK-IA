@@ -1,0 +1,91 @@
+name: Auditar licenças de artigos SciELO (amostra em quarentena)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/auditar_licencas_scielo_sample.py"
+      - "scripts/testar_auditoria_scielo_licencas.py"
+      - ".github/workflows/auditar-scielo-licenses.yml"
+      - "scripts/trigger-scielo-license-audit.txt"
+  workflow_dispatch:
+    inputs:
+      sample_size:
+        description: "Quantidade de artigos para a amostra (1 a 100)"
+        required: true
+        default: "12"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bach-scielo-license-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-dataseek.txt
+
+      - name: Instalar dependências de leitura
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dataseek.txt
+
+      - name: Validar parser, licenças e bloqueios
+        run: |
+          set -euo pipefail
+          python -m py_compile scripts/auditar_licencas_scielo_sample.py scripts/testar_auditoria_scielo_licencas.py
+          python -m unittest scripts.testar_auditoria_scielo_licencas -v
+
+      - name: Resolver amostra e consultar licença oficial por artigo
+        env:
+          SAMPLE_SIZE: \${{ github.event_name == 'workflow_dispatch' && inputs.sample_size || '12' }}
+        run: |
+          python scripts/auditar_licencas_scielo_sample.py \
+            --sample-size "$SAMPLE_SIZE" \
+            --delay 0.4 \
+            --output artifacts/scielo-license-audit/report.json
+
+      - name: Validar que nenhum texto integral ou permissão foi exportado
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report=json.loads(Path("artifacts/scielo-license-audit/report.json").read_text(encoding="utf-8"))
+          assert report["status"]=="sample_audit_completed_pending_human_review"
+          assert report["training_permission"] is False
+          assert report["commercial_use_allowed"] is False
+          assert report["legal_reviewed"] is False
+          assert report["training_started"] is False
+          assert report["article_text_persisted"] is False
+          assert all(row.get("training_permission") is False for row in report["records"])
+          assert all(row.get("commercial_use_allowed") is False for row in report["records"])
+          assert all("text" not in row and "full_text" not in row for row in report["records"])
+          print(json.dumps({
+            "dataset_revision":report["dataset_revision"],
+            "sampled_records":report["sampled_records"],
+            "counts_by_status":report["counts_by_status"],
+            "training_permission":report["training_permission"],
+            "article_text_persisted":report["article_text_persisted"]
+          },ensure_ascii=False,indent=2))
+          PY
+
+      - name: Guardar relatório de metadados apenas
+        uses: actions/upload-artifact@v4
+        with:
+          name: bach-scielo-article-license-audit
+          path: artifacts/scielo-license-audit/report.json
+          if-no-files-found: error
+          retention-days: 30
