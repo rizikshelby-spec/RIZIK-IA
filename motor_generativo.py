@@ -323,6 +323,40 @@ def summarize_training_data(train_tokens,validation_tokens,test_tokens,parameter
         "scaling_note":"A referência Chinchilla é orientativa, derivada de estudos em modelos muito maiores; não é critério de aprovação para este modelo."
     }
 
+
+def enforce_minimum_training_scale(train_tokens, parameters, minimum_ratio):
+    """Bloqueia início do otimizador quando a escala configurada não foi atingida.
+
+    O limite é definido pelo workflow chamador. Zero desativa o bloqueio.
+    Não é uma regra universal de Chinchilla nem certifica qualidade linguística.
+    """
+    values = (train_tokens, parameters)
+    if any(isinstance(value, bool) or int(value) != value for value in values):
+        raise ValueError("Tokens e parâmetros precisam ser inteiros.")
+    if train_tokens < 0 or parameters < 1:
+        raise ValueError("Tokens não podem ser negativos e parâmetros precisam ser positivos.")
+    minimum = float(minimum_ratio)
+    if not math.isfinite(minimum) or minimum < 0:
+        raise ValueError("O limite tokens/parâmetro precisa ser finito e não negativo.")
+    actual = int(train_tokens) / int(parameters)
+    required = int(math.ceil(int(parameters) * minimum))
+    passed = minimum == 0 or actual >= minimum
+    if not passed:
+        raise ValueError(
+            "PRÉ-TREINO BLOQUEADO ANTES DO OTIMIZADOR: "
+            f"{int(train_tokens):,} tokens BPE de treino / {int(parameters):,} parâmetros "
+            f"= {actual:.6f} tokens/parâmetro; limite configurado {minimum:g}. "
+            f"São necessários pelo menos {required:,} tokens no corpus aprovado. "
+            "Amplie os dados autorizados; não aumente apenas os passos."
+        )
+    return {
+        "train_tokens_per_parameter": round(actual, 6),
+        "minimum_train_tokens_per_parameter": minimum,
+        "minimum_train_scale_gate_passed": True,
+        "minimum_train_tokens_required": required,
+    }
+
+
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--data-dir",default="corpus");ap.add_argument("--out-dir",default="artifacts/bach-core")
@@ -365,19 +399,13 @@ def main():
     device="cuda" if torch.cuda.is_available() else "cpu"
     model=BACHGPT(tok.vocab_size,args.context,args.width,args.layers,args.heads).to(device)
     parameter_count=sum(p.numel() for p in model.parameters())
-    minimum_ratio=float(args.min_train_tokens_per_parameter)
-    if not math.isfinite(minimum_ratio) or minimum_ratio<0:
-        raise SystemExit("--min-train-tokens-per-parameter precisa ser finito e não negativo.")
-    actual_ratio=len(train)/max(1,parameter_count)
-    if minimum_ratio>0 and actual_ratio<minimum_ratio:
-        required=math.ceil(parameter_count*minimum_ratio)
-        raise SystemExit(
-            "PRÉ-TREINO BLOQUEADO ANTES DO OTIMIZADOR: "
-            f"{len(train):,} tokens BPE únicos / {parameter_count:,} parâmetros "
-            f"= {actual_ratio:.6f} tokens/parâmetro; limite configurado "
-            f"{minimum_ratio:g}. São necessários pelo menos {required:,} tokens "
-            "de treino no corpus aprovado. Amplie os dados autorizados; não aumente apenas os passos."
+    try:
+        scale_gate=enforce_minimum_training_scale(
+            len(train),parameter_count,args.min_train_tokens_per_parameter
         )
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
+    minimum_ratio=scale_gate["minimum_train_tokens_per_parameter"]
     opt=torch.optim.AdamW(model.parameters(),lr=args.lr,weight_decay=0.1)
     best=float("inf");out=Path(args.out_dir);out.mkdir(parents=True,exist_ok=True)
     patience=0;max_patience=8;min_delta=1e-4
@@ -411,8 +439,7 @@ def main():
         len(train),len(val),len(test),parameter_count,optimizer_steps,
         args.batch,args.context
     )
-    data_metrics["minimum_train_tokens_per_parameter"]=minimum_ratio
-    data_metrics["minimum_train_scale_gate_passed"]=minimum_ratio==0 or actual_ratio>=minimum_ratio
+    data_metrics.update(scale_gate)
     meta={"architecture":"BACHGPT-byte-bpe-decoder-v2","tokenizer_type":"byte-bpe-v2","eos_token_id":tok.eos_token_id,"trained_from_scratch":True,"parameters":parameter_count,"documents":len(docs),"train_documents":len(train_docs),"validation_documents":len(val_docs),"test_documents":len(test_docs),"train_bytes":len(train_text.encode("utf-8")),"validation_bytes":len(val_text.encode("utf-8")),"test_bytes":len(test_text.encode("utf-8")),"vocab_size":tok.vocab_size,"context":args.context,"width":args.width,"layers":args.layers,"heads":args.heads,"best_validation_loss":best,"test_loss":test_loss,"device":device,"training_steps_requested":args.steps,"training_steps_completed":optimizer_steps,**data_metrics,"corpus_sha256":hashlib.sha256((train_text+"\n"+val_text+"\n"+test_text).encode()).hexdigest(),"split_assignment_method":"approved_source_manifest" if split_assignments is not None else "document_order_85_15_15","split_manifest_sha256":hashlib.sha256((data_root/"fontes.json").read_bytes()).hexdigest(),"train_document_paths":[path for path,_ in train_docs],"validation_document_paths":[path for path,_ in val_docs],"test_document_paths":[path for path,_ in test_docs]}
     (out/"manifest.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps(meta,ensure_ascii=False,indent=2))
