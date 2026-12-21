@@ -104,7 +104,7 @@ function buildDecisionPolicyBlock(cognitivePlan, options={}) {
   lines.push("Especialização de domínio selecionada: "+String(specialist.primaryName||names[0]||"não definida")+". Áreas relacionadas: "+names.join(", ")+".");
   if(specialist.multiDisciplinary===true)lines.push("Integração multidisciplinar: conecte as áreas sem misturar métodos, unidades, cronologias ou critérios de evidência.");
   const guidance=Array.isArray(specialist.guidance)?specialist.guidance.filter(Boolean).slice(0,14):[];
-  if(guidance.length)lines.push("Diretrizes do domínio:\\n- "+guidance.join("\\n- "));
+  if(guidance.length)lines.push("Diretrizes do domínio:\n- "+guidance.join("\n- "));
   lines.push("Estado do candidato neural: candidateStatus permanece "+String(specialist.candidateStatus||"not_created")+"; treinamento permitido: "+String(specialist.trainingAllowed===true)+". Não afirme que existe um modelo independente treinado ou aprovado para esta área.");
  }
  if(operation?.requiresVerification===true)lines.push("Verificação: confira o resultado antes de apresentá-lo como concluído.");
