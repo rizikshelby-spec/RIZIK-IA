@@ -168,11 +168,11 @@ def measure_token_budget(
     # motor_generativo.py computes byte/character totals from the joined
     # stripped documents, with exactly two newline characters between works.
     byte_counts = {
-        split: len("\\n\\n".join(split_texts[split]).encode("utf-8"))
+        split: len("\n\n".join(split_texts[split]).encode("utf-8"))
         for split in split_texts
     }
     joined_char_counts = {
-        split: len("\\n\\n".join(split_texts[split]))
+        split: len("\n\n".join(split_texts[split]))
         for split in split_texts
     }
     for split in token_counts:
