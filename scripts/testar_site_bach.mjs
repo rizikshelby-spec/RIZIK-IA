@@ -98,7 +98,7 @@ try{
  // O modelo-base permanece experimental e não consulta o RAG histórico em quarentena.
  const localKnowledge = await page.evaluate(async()=>{
   const [{BACHCognition},{LLM}]=await Promise.all([
-   import(new URL("./bach_cognition.js?v=33",location.href).href),
+   import(new URL("./bach_cognition.js?v=34",location.href).href),
    import(new URL("./llm.js?v=93",location.href).href)
   ]);
   const [chatResponse,experimentalResponse,manifestResponse]=await Promise.all([
@@ -566,7 +566,7 @@ try{
   honestNotice:document.querySelector("#chat")?.innerText.includes("Ainda não consigo transcrever a fala")||false
  }));
  const audioQuestionRouting=await page.evaluate(async()=>{
-  const {BACHCognition}=await import(new URL("./bach_cognition.js?v=30",location.href).href);
+  const {BACHCognition}=await import(new URL("./bach_cognition.js?v=34",location.href).href);
   return BACHCognition.isMediaQuestion("O que tem no áudio?","audio");
  });
  if(audioUpload.audioInUser!==1||audioUpload.audioInBot!==0)failures.push("O reprodutor de áudio não ficou dentro da mensagem do usuário.");
