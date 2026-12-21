@@ -66,6 +66,37 @@ class GutenbergReviewImporterTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "marcador START"):
             importer.clean_payload(b"texto sem marcadores", "1")
 
+    def test_rejected_short_work_is_recorded_without_aborting_batch(self):
+        good = sample_payload()
+        short = (
+            b"*** START OF THE PROJECT GUTENBERG EBOOK CURTO ***\n"
+            b"Texto pequeno demais.\n"
+            b"*** END OF THE PROJECT GUTENBERG EBOOK CURTO ***\n"
+        )
+        books = importer.BOOKS[:2]
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp) / "candidate"
+            with patch.object(
+                importer,
+                "fetch_text",
+                side_effect=[
+                    (good, books[0]["text_url"]),
+                    (short, books[1]["text_url"]),
+                ],
+            ):
+                with patch.object(importer, "BOOKS", books):
+                    report = importer.import_candidates(output)
+            manifest = json.loads((output / "fontes.json").read_text(encoding="utf-8"))
+            self.assertEqual(report["works_requested"], 2)
+            self.assertEqual(report["works_processed"], 1)
+            self.assertEqual(report["works_rejected"], 1)
+            self.assertEqual(report["rejected_books"][0]["ebook_id"], books[1]["ebook_id"])
+            self.assertIn("texto muito curto", report["rejected_books"][0]["reason"])
+            self.assertEqual(len(manifest["sources"]), 1)
+            self.assertFalse(report["training_started"])
+            self.assertFalse(report["active_corpus_modified"])
+            self.assertFalse(report["checkpoint_modified"])
+
     def test_import_candidates_stays_in_quarantine(self):
         payload = sample_payload()
         with tempfile.TemporaryDirectory() as temp:
