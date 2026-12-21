@@ -11,6 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 CORPUS = ROOT / "corpus_candidatos"
+USER_REVIEW_PATH = ROOT / "corpus_candidatos" / "revisao_usuario_declarada.json"
 GUTENBERG_MIRROR = "https://gutenberg.pglaf.org"
 SOURCES = [
     {
@@ -163,6 +164,49 @@ SERIAL_PUBLICATION_YEARS = {
 }
 
 
+
+def load_user_content_review(source_ids: list[str]) -> dict:
+    """Carrega somente a declaração de revisão de conteúdo do usuário; não concede direitos."""
+    if not USER_REVIEW_PATH.is_file():
+        raise FileNotFoundError(f"Registro de revisão de conteúdo ausente: {USER_REVIEW_PATH}")
+    data = json.loads(USER_REVIEW_PATH.read_text(encoding="utf-8"))
+    if data.get("status") != "reviewed_by_user":
+        raise ValueError("A declaração de revisão do usuário não está marcada como reviewed_by_user.")
+    item_review = data.get("item_level_user_review") or {}
+    if item_review.get("status") != "declared_complete":
+        raise ValueError("A declaração de revisão de conteúdo não está marcada como declared_complete.")
+    rows = item_review.get("items")
+    if not isinstance(rows, list):
+        raise ValueError("A declaração do usuário não contém a lista de revisão por obra.")
+    reviewed = {}
+    for row in rows:
+        sid = str(row.get("source_id", "")).strip()
+        if not sid or sid in reviewed:
+            raise ValueError("source_id ausente ou duplicado na declaração de revisão do usuário.")
+        reviewed[sid] = row
+    missing = sorted(set(source_ids) - set(reviewed))
+    extra = sorted(set(reviewed) - set(source_ids))
+    if missing or extra:
+        raise ValueError(f"Escopo da declaração difere do inventário SOURCES; ausentes={missing}, extras={extra}.")
+    for sid in source_ids:
+        if reviewed[sid].get("content_reviewed_by_user") is not True:
+            raise ValueError(f"{sid}: declaração do usuário não confirma revisão de conteúdo.")
+    recorded_at = str(data.get("recorded_at", "")).strip()
+    if not recorded_at:
+        raise ValueError("A declaração de revisão do usuário não informa recorded_at.")
+    return {
+        "status": "user_declared_complete",
+        "reviewer_identity": "user_attestation_recorded; identity not independently documented",
+        "recorded_at": recorded_at,
+        "record_reference": str(USER_REVIEW_PATH.relative_to(ROOT)),
+        "scope": "content_review_only",
+        "note": (
+            "Registra apenas a revisão de conteúdo declarada pelo usuário. "
+            "Não comprova direitos autorais, materiais de terceiros, privacidade, "
+            "permissão de treinamento ou uso comercial."
+        ),
+    }
+
 def download_text(source: dict) -> tuple[str, str]:
     ebook_id = source["ebook_id"]
     url = f"{GUTENBERG_MIRROR}/cache/epub/{ebook_id}/pg{ebook_id}.txt"
@@ -182,6 +226,7 @@ def download_text(source: dict) -> tuple[str, str]:
     return body + "\n", url
 
 def main():
+    user_content_review = load_user_content_review([item["id"] for item in SOURCES])
     CORPUS.mkdir(parents=True, exist_ok=True)
     manifest = {
         "schema_version": 1,
@@ -205,6 +250,7 @@ def main():
             "bibliographic_evidence_urls": BIBLIOGRAPHIC_EVIDENCE.get(item["id"], {}).get("urls", []),
             "bibliographic_review_status": BIBLIOGRAPHIC_EVIDENCE.get(item["id"], {}).get("status", "not_reviewed"),
             "bibliographic_note": BIBLIOGRAPHIC_EVIDENCE.get(item["id"], {}).get("note", ""),
+            "user_content_review": dict(user_content_review),
             "subject": item.get("subject", "literatura"),
             "original_publication": item.get("original_publication"),
             "source_edition_year": SOURCE_EDITION_YEARS.get(item["id"]),
