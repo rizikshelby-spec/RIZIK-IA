@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - "scripts/trigger-gutenberg-ptbr-review.txt"
+      - "scripts/importar_gutenberg_ptbr_review.py"
+      - "scripts/testar_importar_gutenberg_ptbr_review.py"
+      - ".github/workflows/importar-gutenberg-ptbr-review.yml"
   workflow_dispatch:
 
 permissions:
@@ -30,7 +33,8 @@ jobs:
       - name: Validar sintaxe e importar somente para quarentena
         run: |
           set -euo pipefail
-          python -m py_compile scripts/importar_gutenberg_ptbr_review.py
+          python -m py_compile scripts/importar_gutenberg_ptbr_review.py scripts/testar_importar_gutenberg_ptbr_review.py
+          python -m unittest scripts.testar_importar_gutenberg_ptbr_review -v
           python scripts/importar_gutenberg_ptbr_review.py --output-dir corpus_candidatos/gutenberg_ptbr_review
           python - <<'PY'
           import json
