@@ -31,7 +31,8 @@ assert.equal(acoustic.duration,1);
 assert.equal(acoustic.channels,1);
 assert.match(acoustic.scope,/não reconhece fala/);
 assert.match(acoustic.summary,/RMS/);
-await assert.rejects(()=>BACHPercepcao.transcrever(audio),/ainda não foi treinado e aprovado/);
+await assert.rejects(()=>BACHPercepcao.transcrever(audio),error=>
+ error?.code==="BACH_ASR_NOT_READY"&&/ainda não foi treinado e aprovado/.test(error.message));
 await assert.rejects(()=>BACHPercepcao.analisarImagem(new Blob(["x"],{type:"text/plain"})),/imagem válida/);
 await assert.rejects(()=>BACHPercepcao.analisarAudio(new Blob(["x"],{type:"text/plain"})),/áudio válido/);
 delete globalThis.createImageBitmap;delete globalThis.OffscreenCanvas;delete globalThis.AudioContext;
