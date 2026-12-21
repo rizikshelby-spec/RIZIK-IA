@@ -87,8 +87,8 @@ jobs:
         run: python -m unittest scripts.testar_catalogo_fontes -v
       - name: Testar importação e preparação OASST PT-BR para BACHGPT v2
         run: |
-          python -m py_compile scripts/importar_oasst_ptbr.py scripts/testar_importar_oasst_ptbr.py scripts/preparar_oasst_v2.py scripts/testar_preparar_oasst_v2.py
-          python -m unittest scripts.testar_importar_oasst_ptbr scripts.testar_preparar_oasst_v2 -v
+          python -m py_compile scripts/importar_oasst_ptbr.py scripts/testar_importador_oasst_ptbr.py scripts/testar_importar_oasst_ptbr.py scripts/preparar_oasst_v2.py scripts/testar_preparar_oasst_v2.py
+          python -m unittest scripts.testar_importador_oasst_ptbr scripts.testar_importar_oasst_ptbr scripts.testar_preparar_oasst_v2 -v
       - name: Testar preparação e proveniência do corpus público candidato
         run: |
           python -m py_compile preparar_corpus_publico.py scripts/testar_preparar_corpus_publico.py
