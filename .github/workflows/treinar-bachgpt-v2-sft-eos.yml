@@ -365,5 +365,7 @@ jobs:
             artifacts/bach-chat-eos-control/LICENSE-APACHE-2.0.txt
             artifacts/bach-chat-eos-weighted/NOTICE.txt
             artifacts/bach-chat-eos-weighted/LICENSE-APACHE-2.0.txt
+            artifacts/oasst-v2-training/preparacao.json
+            artifacts/oasst-v2-training/diversity-audit.json
           if-no-files-found: error
           retention-days: 30
