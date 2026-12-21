@@ -392,8 +392,8 @@ console.log('BPE JS/Python compatível');"""
                 ],
                 cwd=root,capture_output=True,text=True,timeout=60
             )
-            self.assertEqual(result.returncode,0,result.stdout+"\\n"+result.stderr)
-            report=json.loads(result.stdout.split("=== Diagnóstico do caminho generativo ===\\n",1)[1])
+            self.assertEqual(result.returncode,0,result.stdout+"\n"+result.stderr)
+            report=json.loads(result.stdout.split("=== Diagnóstico do caminho generativo ===\n",1)[1])
             self.assertGreater(report["prompt_tokens"],report["context_size"])
             self.assertEqual(report["prompt_tokens_used"],report["context_size"])
             self.assertTrue(report["prompt_truncated"])
