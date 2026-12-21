@@ -13,14 +13,14 @@ class BACHTokenBudgetTests(unittest.TestCase):
         data = root / "corpus"
         data.mkdir()
         texts = {
-            "train.txt": ("BACH aprende português brasileiro com texto autorizado. " * 100),
-            "validation.txt": ("Validação independente em português. " * 60),
-            "test.txt": ("Teste independente, sem contaminação. " * 60),
+            "train.txt": "  " + ("BACH aprende português brasileiro com texto autorizado. " * 100) + "\\n",
+            "validation.txt": "  " + ("Validação independente em português. " * 60) + "\\n",
+            "test.txt": "  " + ("Teste independente, sem contaminação. " * 60) + "\\n",
         }
         splits = {"train.txt": "train", "validation.txt": "validation", "test.txt": "test"}
         for name, text in texts.items():
             (data / name).write_text(text, encoding="utf-8")
-        tokenizer = ByteBPETokenizer.train([texts["train.txt"]], vocab_size=300)
+        tokenizer = ByteBPETokenizer.train([texts["train.txt"].strip()], vocab_size=300)
         tokenizer_path = root / "tokenizer.json"
         tokenizer.save(tokenizer_path)
         documents = [
@@ -45,6 +45,9 @@ class BACHTokenBudgetTests(unittest.TestCase):
             "train_documents": 1,
             "validation_documents": 1,
             "test_documents": 1,
+            "train_bytes": len(texts["train.txt"].strip().encode("utf-8")),
+            "validation_bytes": len(texts["validation.txt"].strip().encode("utf-8")),
+            "test_bytes": len(texts["test.txt"].strip().encode("utf-8")),
             "train_document_paths": ["/tmp/train.txt"],
             "validation_document_paths": ["/tmp/validation.txt"],
             "test_document_paths": ["/tmp/test.txt"],
@@ -62,13 +65,17 @@ class BACHTokenBudgetTests(unittest.TestCase):
                 data, tokenizer_path, base_path, output,
                 pretraining_run_id=123, optimizer_steps=10, batch_size=2, context=16,
             )
-            expected_train = len(tokenizer.encode(texts["train.txt"], add_eos=True))
-            expected_val = len(tokenizer.encode(texts["validation.txt"], add_eos=True))
-            expected_test = len(tokenizer.encode(texts["test.txt"], add_eos=True))
+            expected_train = len(tokenizer.encode(texts["train.txt"].strip(), add_eos=True))
+            expected_val = len(tokenizer.encode(texts["validation.txt"].strip(), add_eos=True))
+            expected_test = len(tokenizer.encode(texts["test.txt"].strip(), add_eos=True))
             self.assertEqual(report["split_tokens_including_eos"]["train"], expected_train)
             self.assertEqual(report["split_tokens_including_eos"]["validation"], expected_val)
             self.assertEqual(report["split_tokens_including_eos"]["test"], expected_test)
             self.assertEqual(report["train_tokens_per_parameter"], round(expected_train / 100, 8))
+            self.assertEqual(report["split_bytes"]["train"], base_bytes := len(texts["train.txt"].strip().encode("utf-8")))
+            self.assertEqual(report["split_bytes"]["validation"], len(texts["validation.txt"].strip().encode("utf-8")))
+            self.assertEqual(report["split_bytes"]["test"], len(texts["test.txt"].strip().encode("utf-8")))
+            self.assertNotEqual(report["source_file_bytes"]["train"], base_bytes)
             self.assertEqual(report["nominal_training_token_exposures"], 320)
             self.assertFalse(report["weights_modified"])
             self.assertFalse(report["training_started"])
