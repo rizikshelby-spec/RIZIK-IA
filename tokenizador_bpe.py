@@ -7,34 +7,39 @@ from pathlib import Path
 
 class ByteBPETokenizer:
     """BPE determinístico: 256 bytes-base + merges aprendidos no corpus de treino."""
-    TYPE = "byte-bpe-v1"
+    TYPE = "byte-bpe-v2"
+    LEGACY_TYPE = "byte-bpe-v1"
     BASE_SIZE = 256
 
-    def __init__(self, tokens=None, merges=None):
+    def __init__(self, tokens=None, merges=None, format_type=None):
         self.tokens = [bytes([i]) for i in range(256)] if tokens is None else [bytes(x) for x in tokens]
         self.merges = [] if merges is None else [tuple(map(int, pair)) for pair in merges]
+        self.format_type = format_type or self.TYPE
+        if self.format_type not in (self.TYPE, self.LEGACY_TYPE):
+            raise ValueError("Formato de tokenizer desconhecido.")
         if len(self.tokens) < 256 or any(len(self.tokens[i]) != 1 or self.tokens[i][0] != i for i in range(256)):
             raise ValueError("Vocabulário BPE precisa começar com os 256 bytes na ordem correta.")
         self.ranks = {(a,b): rank for rank,(a,b) in enumerate(self.merges)}
         self.merge_ids = {(a,b): 256+rank for rank,(a,b) in enumerate(self.merges)}
         if len(self.tokens) != 256 + len(self.merges):
             raise ValueError("Vocabulário e lista de merges não combinam.")
+        self.eos_token_id = len(self.tokens) if self.format_type == self.TYPE else None
 
     @property
     def vocab_size(self):
-        return len(self.tokens)
+        return len(self.tokens) + (1 if self.eos_token_id is not None else 0)
 
     @classmethod
     def train(cls, texts, vocab_size=2048, min_frequency=2):
-        if vocab_size < 256:
-            raise ValueError("vocab_size precisa ser pelo menos 256.")
+        if vocab_size < 257:
+            raise ValueError("vocab_size precisa reservar 256 bytes-base e um token EOS.")
         sequences = [
             np.frombuffer(str(text).encode("utf-8"), dtype=np.uint8).astype(np.int32)
             for text in texts if str(text)
         ]
         tokens = [bytes([i]) for i in range(256)]
         merges = []
-        target = int(vocab_size)
+        target = int(vocab_size) - 1
 
         while len(tokens) < target:
             current_size = len(tokens)
@@ -86,9 +91,9 @@ class ByteBPETokenizer:
                 updated.append(merged)
             sequences = updated
 
-        return cls(tokens, merges)
+        return cls(tokens, merges, cls.TYPE)
 
-    def encode(self, text):
+    def encode(self, text, add_eos=False):
         ids = list(str(text).encode("utf-8"))
         while len(ids) > 1:
             best_rank = None
@@ -107,6 +112,10 @@ class ByteBPETokenizer:
                 else:
                     out.append(ids[i]); i += 1
             ids=out
+        if add_eos:
+            if self.eos_token_id is None:
+                raise ValueError("Tokenizer legado não possui EOS; gere um novo modelo-base com byte-bpe-v2.")
+            ids.append(self.eos_token_id)
         return ids
 
     def decode_bytes(self, ids):
@@ -116,14 +125,23 @@ class ByteBPETokenizer:
         return self.decode_bytes(ids).decode("utf-8", errors="replace")
 
     def save(self, path):
-        payload={"type":self.TYPE,"vocab_size":self.vocab_size,
+        payload={"type":self.format_type,"vocab_size":self.vocab_size,
                  "tokens":[list(token) for token in self.tokens],
                  "merges":[list(pair) for pair in self.merges]}
+        if self.eos_token_id is not None:
+            payload["eos_token_id"]=self.eos_token_id
         Path(path).write_text(json.dumps(payload,separators=(",",":")),encoding="utf-8")
 
     @classmethod
     def load(cls, path):
         obj=json.loads(Path(path).read_text(encoding="utf-8"))
-        if obj.get("type") != cls.TYPE:
-            raise ValueError("Formato de tokenizer não é byte-bpe-v1.")
-        return cls(obj["tokens"],obj["merges"])
+        kind=obj.get("type")
+        if kind not in (cls.TYPE,cls.LEGACY_TYPE):
+            raise ValueError("Formato de tokenizer não suportado.")
+        tok=cls(obj["tokens"],obj["merges"],kind)
+        if kind==cls.TYPE:
+            if obj.get("eos_token_id")!=tok.eos_token_id or obj.get("vocab_size")!=tok.vocab_size:
+                raise ValueError("Metadados EOS/vocabulário inconsistentes.")
+        elif obj.get("vocab_size")!=tok.vocab_size:
+            raise ValueError("Metadados do tokenizer legado inconsistentes.")
+        return tok

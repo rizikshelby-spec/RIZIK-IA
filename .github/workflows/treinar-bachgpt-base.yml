@@ -103,11 +103,11 @@ jobs:
           test "$TRAIN_STEPS" -le 3000
           test "$CONTEXT" -ge 64
           test "$CONTEXT" -le 1024
-          test "$VOCAB_SIZE" -ge 256
+          test "$VOCAB_SIZE" -ge 257
           test "$VOCAB_SIZE" -le 4096
           python motor_generativo.py --data-dir corpus --out-dir artifacts/bach-core \
             --steps "$TRAIN_STEPS" --batch 8 --context "$CONTEXT" --vocab-size "$VOCAB_SIZE" \
-            --width 128 --layers 4 --heads 4 --lr 3e-4
+            --width 192 --layers 4 --heads 6 --lr 3e-4
 
       - name: Confirmar vocabulário e contexto do experimento
         env:
@@ -124,7 +124,13 @@ jobs:
               raise SystemExit(f"Contexto produzido ({meta.get('context')}) difere do solicitado ({expected_context}).")
           if meta.get("vocab_size") != expected_vocab:
               raise SystemExit(f"Vocabulário produzido ({meta.get('vocab_size')}) difere do solicitado ({expected_vocab}); candidato não será exportado.")
-          print(json.dumps({"context": meta["context"], "vocab_size": meta["vocab_size"], "parameters": meta["parameters"]}))
+          if meta.get("tokenizer_type") != "byte-bpe-v2" or not isinstance(meta.get("eos_token_id"), int):
+              raise SystemExit("O núcleo novo precisa usar Byte-BPE v2 com EOS.")
+          if (meta.get("width"), meta.get("layers"), meta.get("heads")) != (192, 4, 6):
+              raise SystemExit("Arquitetura-base fora da configuração BACHGPT 2.2M.")
+          if int(meta.get("parameters", 0)) < 2_000_000:
+              raise SystemExit("Número de parâmetros abaixo do mínimo estrutural do candidato BACHGPT 2.2M.")
+          print(json.dumps({"context": meta["context"], "vocab_size": meta["vocab_size"], "eos_token_id": meta["eos_token_id"], "parameters": meta["parameters"]}))
           PY
 
       - name: Exportar BACHGPT para ONNX com KV cache

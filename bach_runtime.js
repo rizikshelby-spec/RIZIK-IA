@@ -1,4 +1,4 @@
-import { createByteBPETokenizer } from "./tokenizador_bpe.js?v=1";
+import { createByteBPETokenizer } from "./tokenizador_bpe.js?v=2";
 /* BACH AI — runtime local do Transformer próprio.
  * Inferência ONNX no navegador; não consulta serviços de IA.
  * iOS/Safari usa WASM CPU porque ONNX Runtime Web não lista WebGPU para Safari iOS.
@@ -41,7 +41,7 @@ async function loadTokenizer(base, manifest) {
     if(!r.ok) throw new Error("Tokenizer do BACH não encontrado.");
     return r.json();
   }).then(obj=>{
-    if(obj.type==="byte-bpe-v1") return createByteBPETokenizer(obj);
+    if(obj.type==="byte-bpe-v1"||obj.type==="byte-bpe-v2") return createByteBPETokenizer(obj);
     if(!Array.isArray(obj.itos)||!obj.itos.length) throw new Error("Tokenizer legado inválido.");
     const map=new Map(obj.itos.map((ch,i)=>[ch,i]));
     return {type:"char-v1",vocabSize:obj.itos.length,encode:s=>Array.from(String(s),ch=>map.has(ch)?map.get(ch):0),
@@ -60,6 +60,11 @@ function validateManifest(manifest){
     for(const key of ["kv_cache_layers","kv_cache_heads","kv_cache_head_dim"])if(!positiveInt(manifest[key]))throw new Error("Manifesto KV Cache inválido: "+key+".");
     if(Number(manifest.kv_cache_heads)*Number(manifest.kv_cache_head_dim)>16384)throw new Error("Dimensão KV Cache fora do limite seguro.");
   }
+  if(manifest.tokenizer_type==="byte-bpe-v2"&&
+     (!Number.isSafeInteger(manifest.eos_token_id)||manifest.eos_token_id<0||manifest.eos_token_id>=Number(manifest.vocab_size)))
+    throw new Error("Manifesto BPE v2 inválido: token EOS fora do vocabulário.");
+  if(manifest.tokenizer_type==="byte-bpe-v1"&&manifest.eos_token_id!=null)
+    throw new Error("Manifesto BPE v1 não pode declarar token EOS.");
 }
 async function load(options={}) {
   const base=baseUrl(options.baseUrl);
@@ -75,6 +80,8 @@ async function load(options={}) {
   })().catch(error=>{sessionPromises.delete(modelUrl);throw error;}));
   const [session,tokenizer]=await Promise.all([sessionPromises.get(modelUrl),loadTokenizer(base,manifest)]);
   if(Number(tokenizer.vocabSize)!==Number(manifest.vocab_size))throw new Error("Vocabulário do tokenizer não corresponde ao manifesto do modelo.");
+  if(Number(tokenizer.eosTokenId??-1)!==Number(manifest.eos_token_id??-1))
+    throw new Error("Token EOS do tokenizer não corresponde ao manifesto do modelo.");
   return {session,tokenizer,manifest,ort:await getOrt()};
 }
 function sample(logits,temperature=0.8,topK=40){
@@ -157,7 +164,7 @@ async function generate(prompt,options={}){
   const layers=Number(manifest.kv_cache_layers)||0;
   let cache=[],generated=[];
   const decoder=new TextDecoder();
-  const startedAt=performance.now();let firstTokenMs=null,totalInferenceMs=0;
+  const startedAt=performance.now();let firstTokenMs=null,totalInferenceMs=0,stopReason="max_tokens";
   for(let step=0;step<maxNew;step++){
     const inputIds=kv?(step===0?ids:[ids[ids.length-1]]):ids.slice(-context);
     const feed={input_ids:new ort.Tensor("int64",BigInt64Array.from(inputIds,x=>BigInt(x)),[1,inputIds.length])};
@@ -179,8 +186,10 @@ async function generate(prompt,options={}){
     }
     ids.push(next);generated.push(next);
     if(firstTokenMs===null)firstTokenMs=performance.now()-startedAt;
-    if(options.onToken)options.onToken(tokenizer.decodeToken(next,decoder));
-    if(options.signal?.aborted)break;
+    const tokenText=tokenizer.decodeToken(next,decoder);
+    if(options.onToken&&tokenText)options.onToken(tokenText);
+    if(tokenizer.eosTokenId!==null&&next===tokenizer.eosTokenId){stopReason="eos";break;}
+    if(options.signal?.aborted){stopReason="aborted";break;}
   }
   if(options.onToken){const tail=tokenizer.flush(decoder);if(tail)options.onToken(tail);}
   const elapsedMs=performance.now()-startedAt;
@@ -188,7 +197,8 @@ async function generate(prompt,options={}){
     tokensPerSecond:generated.length/(elapsedMs/1000||1),averageInferenceMs:generated.length?totalInferenceMs/generated.length:0,
     contextUsed:ids.length,promptTokenCount,promptTokensUsed,promptTruncated,
     omittedPromptTokens:Math.max(0,promptTokenCount-promptTokensUsed),requestedNewTokens:requested,maxNewTokens:maxNew,
-    runtimeFormat:manifest.runtime_format,kvCache:kv,wasmThreads:self.crossOriginIsolated?"auto":"1"};
+    runtimeFormat:manifest.runtime_format,kvCache:kv,stopReason,eosReached:stopReason==="eos",
+    wasmThreads:self.crossOriginIsolated?"auto":"1"};
   options.onMetrics?.(lastMetrics);
   return tokenizer.decode(generated);
 }

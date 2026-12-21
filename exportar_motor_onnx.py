@@ -99,7 +99,7 @@ def main():
     torch.onnx.export(wrapper,(ids,*past),str(out),input_names=ins,output_names=outs,
         opset_version=17,dynamo=False,do_constant_folding=True,dynamic_axes=axes)
     raw=json.loads(Path(a.tokenizer).read_text())
-    tok=ByteBPETokenizer.load(a.tokenizer) if raw.get("type")=="byte-bpe-v1" else CharTokenizer.load(a.tokenizer)
+    tok=ByteBPETokenizer.load(a.tokenizer) if raw.get("type") in ("byte-bpe-v1","byte-bpe-v2") else CharTokenizer.load(a.tokenizer)
     if tok.vocab_size!=c["vocab_size"]:
         raise SystemExit("Tokenizer e checkpoint não combinam.")
     verification=verify_export(model,out,c)
@@ -113,6 +113,7 @@ def main():
         "onnx_opset":17,
         "tokenizer_file":Path(a.tokenizer).name,
         "tokenizer_type":raw.get("type","char-v1"),
+        "eos_token_id":getattr(tok,"eos_token_id",None),
         "kv_cache":True,
         "kv_cache_layers":c["layers"],
         "kv_cache_heads":c["heads"],

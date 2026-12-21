@@ -102,7 +102,7 @@ class BACHGPT(nn.Module):
             x,key,value=block.forward_cached(x,pk,pv); presents.append((key,value))
         return self.head(self.norm(x)),presents
     @torch.no_grad()
-    def generate(self,idx,max_new_tokens=300,temperature=0.8,top_k=40):
+    def generate(self,idx,max_new_tokens=300,temperature=0.8,top_k=40,eos_token_id=None):
         """Gera tokens com KV Cache; recompõe a janela somente ao atingir o contexto."""
         self.eval()
         if idx.ndim != 2 or idx.shape[0] < 1 or idx.shape[1] < 1:
@@ -123,6 +123,8 @@ class BACHGPT(nn.Module):
             probs=F.softmax(next_logits,dim=-1)
             nxt=torch.multinomial(probs,1)
             idx=torch.cat((idx,nxt),dim=1)
+            if eos_token_id is not None and bool(torch.all(nxt.eq(int(eos_token_id)))):
+                break
             if step+1 < max_new_tokens:
                 cached_length=cache[0][0].shape[2]
                 if cached_length >= self.context:
@@ -200,8 +202,8 @@ def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--data-dir",default="corpus");ap.add_argument("--out-dir",default="artifacts/bach-core")
     ap.add_argument("--steps",type=int,default=3000);ap.add_argument("--batch",type=int,default=32)
-    ap.add_argument("--context",type=int,default=220);ap.add_argument("--vocab-size",type=int,default=2048);ap.add_argument("--width",type=int,default=128)
-    ap.add_argument("--layers",type=int,default=4);ap.add_argument("--heads",type=int,default=4)
+    ap.add_argument("--context",type=int,default=220);ap.add_argument("--vocab-size",type=int,default=2048);ap.add_argument("--width",type=int,default=192)
+    ap.add_argument("--layers",type=int,default=4);ap.add_argument("--heads",type=int,default=6)
     ap.add_argument("--lr",type=float,default=3e-4);ap.add_argument("--seed",type=int,default=20261213)
     args=ap.parse_args()
     random.seed(args.seed);torch.manual_seed(args.seed)
@@ -214,9 +216,14 @@ def main():
     test_text="\n\n".join(t for _,t in test_docs)
     # O BPE aprende merges somente no conjunto de treino; validação/teste não vazam para o vocabulário.
     tok=ByteBPETokenizer.train([train_text],vocab_size=args.vocab_size)
-    train=torch.tensor(tok.encode(train_text),dtype=torch.long)
-    val=torch.tensor(tok.encode(val_text),dtype=torch.long)
-    test=torch.tensor(tok.encode(test_text),dtype=torch.long)
+    def encode_documents(selected):
+        ids=[]
+        for _,document in selected:
+            ids.extend(tok.encode(document,add_eos=True))
+        return torch.tensor(ids,dtype=torch.long)
+    train=encode_documents(train_docs)
+    val=encode_documents(val_docs)
+    test=encode_documents(test_docs)
     if len(train)<args.context*4 or len(val)<args.context*2 or len(test)<args.context*2:
         raise SystemExit("Corpus insuficiente: treino precisa de 4x contexto e validação/teste de 2x contexto.")
     device="cuda" if torch.cuda.is_available() else "cpu"
@@ -235,7 +242,7 @@ def main():
             print(f"step={step} train_loss={loss.item():.4f} val_loss={vl:.4f}")
             if math.isfinite(vl) and vl<best-min_delta:
                 best=vl;patience=0
-                torch.save({"state_dict":{k:v.detach().cpu().clone() for k,v in model.state_dict().items()},"config":{"vocab_size":tok.vocab_size,"context":args.context,"width":args.width,"layers":args.layers,"heads":args.heads},"validation_loss":best},out/"bach_core.pt")
+                torch.save({"state_dict":{k:v.detach().cpu().clone() for k,v in model.state_dict().items()},"config":{"vocab_size":tok.vocab_size,"context":args.context,"width":args.width,"layers":args.layers,"heads":args.heads},"validation_loss":best,"tokenizer_type":tok.format_type,"eos_token_id":tok.eos_token_id},out/"bach_core.pt")
             else:
                 patience+=1
                 if patience>=max_patience:
@@ -247,7 +254,7 @@ def main():
     model.load_state_dict(best_ckpt["state_dict"],strict=True)
     test_loss=evaluate(test)
     tok.save(out/"tokenizer.json")
-    meta={"architecture":"BACHGPT-byte-bpe-decoder-v1","tokenizer_type":"byte-bpe-v1","trained_from_scratch":True,"parameters":sum(p.numel() for p in model.parameters()),"documents":len(docs),"train_documents":len(train_docs),"validation_documents":len(val_docs),"test_documents":len(test_docs),"train_bytes":len(train_text.encode("utf-8")),"validation_bytes":len(val_text.encode("utf-8")),"test_bytes":len(test_text.encode("utf-8")),"vocab_size":tok.vocab_size,"context":args.context,"width":args.width,"layers":args.layers,"heads":args.heads,"best_validation_loss":best,"test_loss":test_loss,"device":device,"corpus_sha256":hashlib.sha256((train_text+"\n"+val_text+"\n"+test_text).encode()).hexdigest()}
+    meta={"architecture":"BACHGPT-byte-bpe-decoder-v2","tokenizer_type":"byte-bpe-v2","eos_token_id":tok.eos_token_id,"trained_from_scratch":True,"parameters":sum(p.numel() for p in model.parameters()),"documents":len(docs),"train_documents":len(train_docs),"validation_documents":len(val_docs),"test_documents":len(test_docs),"train_bytes":len(train_text.encode("utf-8")),"validation_bytes":len(val_text.encode("utf-8")),"test_bytes":len(test_text.encode("utf-8")),"vocab_size":tok.vocab_size,"context":args.context,"width":args.width,"layers":args.layers,"heads":args.heads,"best_validation_loss":best,"test_loss":test_loss,"device":device,"corpus_sha256":hashlib.sha256((train_text+"\n"+val_text+"\n"+test_text).encode()).hexdigest()}
     (out/"manifest.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps(meta,ensure_ascii=False,indent=2))
 if __name__=="__main__": main()

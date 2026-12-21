@@ -138,13 +138,34 @@ class ConversationalTrainingTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 load_conversations(p)
 
+    def test_eos_is_supervised_at_the_end_of_each_assistant_turn(self):
+        row={"user":"pergunta curta","assistant":"resposta final"}
+        tok=ByteBPETokenizer.train(["pergunta curta resposta final"],vocab_size=300)
+        windows=encode_conversation(row,tok,64)
+        total=sum(sum(mask) for _,_,mask in windows)
+        expected=len(tok.encode("resposta final\n"))+1
+        self.assertEqual(total,expected,"o EOS precisa receber loss junto com a resposta")
+        active=[target for _,targets,mask in windows for target,enabled in zip(targets,mask) if enabled]
+        self.assertEqual(active[-1],tok.eos_token_id)
+
+    def test_sft_refuses_legacy_base_without_eos(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            tok=ByteBPETokenizer.train(["texto de teste"],vocab_size=280)
+            legacy=ByteBPETokenizer(tok.tokens,tok.merges,format_type=ByteBPETokenizer.LEGACY_TYPE)
+            cfg={"vocab_size":legacy.vocab_size,"context":32,"width":16,"layers":1,"heads":2}
+            torch.save({"state_dict":BACHGPT(**cfg).state_dict(),"config":cfg,"tokenizer_type":"byte-bpe-v1","eos_token_id":None},root/"bach_core.pt")
+            legacy.save(root/"tokenizer.json")
+            with self.assertRaisesRegex(ValueError,"Byte-BPE v2 com EOS"):
+                load_base_model(root,"cpu")
+
     def test_base_checkpoint_and_tokenizer_are_loaded_together(self):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td)
             tok=ByteBPETokenizer.train(["texto de teste da BACH"],vocab_size=280)
             cfg={"vocab_size":tok.vocab_size,"context":32,"width":16,"layers":1,"heads":2}
             original=BACHGPT(**cfg)
-            torch.save({"state_dict":original.state_dict(),"config":cfg},root/"bach_core.pt")
+            torch.save({"state_dict":original.state_dict(),"config":cfg,"tokenizer_type":"byte-bpe-v2","eos_token_id":tok.eos_token_id},root/"bach_core.pt")
             tok.save(root/"tokenizer.json")
             loaded,loaded_tok,loaded_cfg,hashes=load_base_model(root,"cpu")
             self.assertEqual(loaded_cfg,cfg)
@@ -159,7 +180,7 @@ class ConversationalTrainingTests(unittest.TestCase):
             tok=ByteBPETokenizer.train(["texto de teste da BACH"],vocab_size=280)
             cfg={"vocab_size":tok.vocab_size,"context":32,"width":16,"layers":1,"heads":2}
             original=BACHGPT(**cfg)
-            torch.save({"state_dict":original.state_dict(),"config":cfg},root/"bach_core.pt")
+            torch.save({"state_dict":original.state_dict(),"config":cfg,"tokenizer_type":"byte-bpe-v2","eos_token_id":tok.eos_token_id},root/"bach_core.pt")
             tok.save(root/"tokenizer.json")
             expanded,_,expanded_cfg,hashes=load_base_model(root,"cpu",64)
             self.assertEqual(expanded_cfg["context"],64)
@@ -174,7 +195,7 @@ class ConversationalTrainingTests(unittest.TestCase):
             root=Path(td)
             tok=ByteBPETokenizer.train(["texto de teste da BACH"],vocab_size=280)
             cfg={"vocab_size":tok.vocab_size,"context":32,"width":16,"layers":1,"heads":2}
-            torch.save({"state_dict":BACHGPT(**cfg).state_dict(),"config":cfg},root/"bach_core.pt")
+            torch.save({"state_dict":BACHGPT(**cfg).state_dict(),"config":cfg,"tokenizer_type":"byte-bpe-v2","eos_token_id":tok.eos_token_id},root/"bach_core.pt")
             tok.save(root/"tokenizer.json")
             with self.assertRaises(ValueError):
                 load_base_model(root,"cpu",16)

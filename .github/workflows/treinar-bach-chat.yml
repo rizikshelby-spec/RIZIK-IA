@@ -13,7 +13,12 @@ on:
       epochs:
         description: "Número máximo de épocas"
         required: true
-        default: "30"
+        default: "5"
+        type: string
+      lr:
+        description: "Taxa de aprendizado inicial conservadora para o SFT"
+        required: true
+        default: "0.00005"
         type: string
       context:
         description: "Janela de contexto em tokens BPE"
@@ -72,6 +77,9 @@ jobs:
           from pathlib import Path
           manifest=json.loads(Path("base-model/manifest.json").read_text(encoding="utf-8"))
           assert manifest.get("trained_from_scratch") is True, "O checkpoint selecionado não é o modelo-base próprio."
+          assert manifest.get("architecture") == "BACHGPT-byte-bpe-decoder-v2", "O checkpoint-base precisa ser refeito com a arquitetura/tokenizer v2."
+          assert manifest.get("tokenizer_type") == "byte-bpe-v2", "SFT bloqueado: tokenizer v2 com EOS obrigatório."
+          assert isinstance(manifest.get("eos_token_id"), int) and 0 <= manifest["eos_token_id"] < manifest["vocab_size"], "EOS não registrado no manifesto-base."
           assert manifest.get("runtime_format") == "onnx-kv-cache-v1", "O checkpoint não tem ONNX/KV cache."
           assert manifest.get("export_verified") is True, "Exportação ONNX ainda não foi verificada."
           assert manifest.get("export_verification",{}).get("status") == "passed", "Equivalência ONNX/PyTorch não aprovada."
@@ -92,20 +100,67 @@ jobs:
           report=json.loads(reports[-1].read_text(encoding="utf-8"))
           gate=report.get("quality_gate") or {}
           print(json.dumps({"status":report.get("status"),"quality_gate":gate},ensure_ascii=False,indent=2))
-          if report.get("status") != "completed" or gate.get("passed") is not True:
-              raise SystemExit("Checkpoint-base não passou no benchmark independente. SFT bloqueado.")
+          if report.get("status") != "completed":
+              raise SystemExit("Benchmark-base não foi executado corretamente. SFT bloqueado.")
+          print("Benchmark-base preservado como referência; o gate conversacional será aplicado após o SFT.")
           PY
+
+      - name: Preservar benchmark-base como referência
+        run: |
+          mkdir -p artifacts/bach-chat
+          cp "$(ls -t avaliacao/resultados/benchmark-*.json | head -n 1)" artifacts/bach-chat/baseline-benchmark.json
 
       - name: Treinar modelo conversacional próprio
         run: |
-          python treinar_conversas.py --data corpus_conversas/conversas.jsonl --base-dir base-model --out-dir artifacts/bach-chat --epochs "${{ inputs.epochs || '30' }}" --context "${{ inputs.context || '256' }}" --vocab-size "${{ inputs.vocab_size || '1024' }}"
-      - name: Exportar para ONNX
+          python treinar_conversas.py --data corpus_conversas/conversas.jsonl --base-dir base-model --out-dir artifacts/bach-chat --epochs "${{ inputs.epochs || '5' }}" --context "${{ inputs.context || '220' }}" --vocab-size "${{ inputs.vocab_size || '2048' }}" --lr "${{ inputs.lr || '0.00005' }}"
+      - name: Exportar para ONNX e verificar equivalência
         run: |
           python exportar_motor_onnx.py --checkpoint artifacts/bach-chat/bach_core.pt --tokenizer artifacts/bach-chat/tokenizer.json --out artifacts/bach-chat/bach_core.onnx
-      - name: Publicar artefato do modelo
+
+      - name: Executar benchmark independente pós-SFT
+        run: |
+          python avaliar_bach.py --checkpoint artifacts/bach-chat/bach_core.pt --tokenizer artifacts/bach-chat/tokenizer.json --max-new-tokens 96 --temperature 0.7 --top-k 40 --seed 20261221
+          cp "$(ls -t avaliacao/resultados/benchmark-*.json | head -n 1)" artifacts/bach-chat/post-sft-benchmark.json
+
+      - name: Registrar gate e manter candidato fora da publicação
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("artifacts/bach-chat")
+          meta_path = root / "manifest.json"
+          meta = json.loads(meta_path.read_text(encoding="utf-8"))
+          report = json.loads((root / "post-sft-benchmark.json").read_text(encoding="utf-8"))
+          gate = report.get("quality_gate") or {}
+          meta["quality_gate"] = gate
+          meta["human_review"] = {
+              "approved": False,
+              "status": "pending_checkpoint_specific_review",
+              "notes": "O SFT e a exportação foram executados; benchmark automático não substitui revisão humana deste checkpoint."
+          }
+          meta["candidate_status"] = (
+              "automatic_gate_passed_pending_human_review"
+              if gate.get("passed") is True
+              else "automatic_gate_not_passed_do_not_publish"
+          )
+          meta["not_published"] = True
+          meta["baseline_benchmark"] = "baseline-benchmark.json"
+          meta["post_sft_benchmark"] = "post-sft-benchmark.json"
+          meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          print(json.dumps({
+              "candidate_status": meta["candidate_status"],
+              "published": False,
+              "quality_gate": gate,
+              "base_validation_loss": meta.get("base_validation_loss"),
+              "best_validation_loss": meta.get("best_validation_loss"),
+              "test_loss": meta.get("test_loss")
+          }, ensure_ascii=False, indent=2))
+          PY
+
+      - name: Guardar candidato SFT para revisão (sem publicar no site)
         uses: actions/upload-artifact@v4
         with:
-          name: bach-chat-model
+          name: bach-chat-sft-candidate
           path: artifacts/bach-chat/
           if-no-files-found: error
           retention-days: 30
