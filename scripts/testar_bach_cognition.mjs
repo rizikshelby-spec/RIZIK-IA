@@ -367,6 +367,7 @@ const experimentalStatusV2={
  vocab_size:2048,
  context:220,
  eos_token_id:2047,
+ onnx_sha256:"e8c0e740e83fa2187d7ddbb1d095f405a7de804117d38d6a28c1fd03ee79a581",
  onnx_export_verified:true,
  owner_requested_experimental_inference:true,
  conversational_sft:false,
