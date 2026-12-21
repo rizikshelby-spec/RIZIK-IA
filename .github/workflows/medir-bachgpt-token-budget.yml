@@ -33,7 +33,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: bach-token-budget-measurement
+  group: bach-token-budget-measurement-vectorized
   cancel-in-progress: false
 
 jobs:
