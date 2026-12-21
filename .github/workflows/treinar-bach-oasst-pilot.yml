@@ -8,6 +8,12 @@ on:
       - .github/workflows/treinar-bach-oasst-pilot.yml
       - corpus_conversas/oasst-pilot-approval.json
       - corpus_conversas/OASST-ATTRIBUTION.md
+      - treinar_conversas.py
+      - scripts/testar_treino_conversas.py
+
+concurrency:
+  group: bach-oasst-ptbr-sft-pilot
+  cancel-in-progress: true
 
 permissions:
   actions: read
