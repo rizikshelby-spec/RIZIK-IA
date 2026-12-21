@@ -102,38 +102,108 @@ class BACHGPT(nn.Module):
             x,key,value=block.forward_cached(x,pk,pv); presents.append((key,value))
         return self.head(self.norm(x)),presents
     @torch.no_grad()
-    def generate(self,idx,max_new_tokens=300,temperature=0.8,top_k=40,eos_token_id=None):
-        """Gera tokens com KV Cache; recompõe a janela somente ao atingir o contexto."""
+    def generate(
+        self,
+        idx,
+        max_new_tokens=300,
+        temperature=0.8,
+        top_k=40,
+        eos_token_id=None,
+        repetition_penalty=1.12,
+        repetition_window=64,
+    ):
+        """Gera tokens com KV Cache e amostragem alinhada ao runtime JavaScript.
+
+        A penalidade considera somente tokens já gerados nesta resposta, não o
+        prompt. Isso mantém o comportamento igual ao bach_runtime.js.
+        """
         self.eval()
         if idx.ndim != 2 or idx.shape[0] < 1 or idx.shape[1] < 1:
             raise ValueError("idx precisa ter formato [batch, sequência] não vazia.")
-        if max_new_tokens < 0:
-            raise ValueError("max_new_tokens não pode ser negativo.")
-        idx=idx[:,-self.context:]
+        if isinstance(max_new_tokens, bool) or int(max_new_tokens) != max_new_tokens or max_new_tokens < 0:
+            raise ValueError("max_new_tokens precisa ser um inteiro não negativo.")
+
+        try:
+            temperature = float(temperature)
+        except (TypeError, ValueError):
+            temperature = 0.8
+        if not math.isfinite(temperature) or temperature == 0:
+            temperature = 0.8
+        temperature = max(temperature, 0.05)
+
+        try:
+            top_k = int(top_k)
+        except (TypeError, ValueError):
+            top_k = 40
+        if top_k <= 0:
+            top_k = 40
+        top_k = max(1, min(top_k, self.head.out_features))
+
+        try:
+            repetition_penalty = float(repetition_penalty)
+        except (TypeError, ValueError):
+            repetition_penalty = 1.12
+        if not math.isfinite(repetition_penalty):
+            repetition_penalty = 1.12
+        repetition_penalty = max(1.0, min(2.0, repetition_penalty))
+
+        try:
+            repetition_window = int(float(repetition_window))
+        except (TypeError, ValueError):
+            repetition_window = 64
+        if repetition_window <= 0:
+            repetition_window = 64
+        repetition_window = max(8, min(256, repetition_window))
+
+        idx = idx[:, -self.context:]
+        prompt_length = idx.shape[1]
         if max_new_tokens == 0:
             return idx
-        logits,cache=self.forward_cached(idx)
-        for step in range(max_new_tokens):
-            next_logits=logits[:,-1,:]/max(float(temperature),0.05)
-            if top_k and 0 < top_k < next_logits.size(-1):
-                vals,inds=torch.topk(next_logits,top_k)
-                filtered=torch.full_like(next_logits,float("-inf"))
-                filtered.scatter_(1,inds,vals)
-                next_logits=filtered
-            probs=F.softmax(next_logits,dim=-1)
-            nxt=torch.multinomial(probs,1)
-            idx=torch.cat((idx,nxt),dim=1)
+
+        logits, cache = self.forward_cached(idx)
+        for step in range(int(max_new_tokens)):
+            next_logits = logits[:, -1, :] / temperature
+
+            # Mesma regra do runtime JavaScript: penaliza apenas IDs já
+            # produzidos nesta resposta, dentro da janela recente.
+            if repetition_penalty > 1.0 and idx.shape[1] > prompt_length:
+                history = idx[:, prompt_length:][:, -repetition_window:]
+                next_logits = next_logits.clone()
+                for batch_index in range(idx.shape[0]):
+                    seen = torch.unique(history[batch_index])
+                    if seen.numel() == 0:
+                        continue
+                    previous_scores = next_logits[batch_index, seen]
+                    next_logits[batch_index, seen] = torch.where(
+                        previous_scores < 0,
+                        previous_scores * repetition_penalty,
+                        previous_scores / repetition_penalty,
+                    )
+
+            if top_k < next_logits.size(-1):
+                vals, inds = torch.topk(next_logits, top_k)
+                filtered = torch.full_like(next_logits, float("-inf"))
+                filtered.scatter_(1, inds, vals)
+                next_logits = filtered
+
+            probs = F.softmax(next_logits, dim=-1)
+            if not torch.isfinite(probs).all() or torch.any(probs.sum(dim=-1) <= 0):
+                raise RuntimeError("Distribuição de amostragem inválida durante a geração.")
+            nxt = torch.multinomial(probs, 1)
+            idx = torch.cat((idx, nxt), dim=1)
+
             if eos_token_id is not None and bool(torch.all(nxt.eq(int(eos_token_id)))):
                 break
-            if step+1 < max_new_tokens:
-                cached_length=cache[0][0].shape[2]
+            if step + 1 < max_new_tokens:
+                cached_length = cache[0][0].shape[2]
                 if cached_length >= self.context:
                     # O embedding posicional é relativo à janela: ao deslizá-la,
                     # reconstruímos o cache com os últimos tokens do contexto.
-                    logits,cache=self.forward_cached(idx[:,-self.context:])
+                    logits, cache = self.forward_cached(idx[:, -self.context:])
                 else:
-                    logits,cache=self.forward_cached(nxt,cache)
+                    logits, cache = self.forward_cached(nxt, cache)
         return idx
+
 
 def load_docs(folder):
     files=sorted(Path(folder).rglob("*.txt"))
