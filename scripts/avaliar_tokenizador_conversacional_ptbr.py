@@ -11,7 +11,7 @@ from typing import Any
 
 from tokenizador_bpe import ByteBPETokenizer
 
-WORD_PATTERN = re.compile(r"[^\\W\\d_]+(?:['’][^\\W\\d_]+)*", re.UNICODE)
+WORD_PATTERN = re.compile(r"[^\W\d_]+(?:['’][^\W\d_]+)*", re.UNICODE)
 
 
 def audit_tokenizer_holdout(
@@ -116,7 +116,7 @@ def main() -> None:
     report = audit_tokenizer_holdout(args.tokenizer, args.data, args.split_name)
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, ensure_ascii=False, indent=2))
 
 
