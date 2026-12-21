@@ -2,7 +2,7 @@ import tempfile, unittest, sys, json
 from pathlib import Path
 from unittest.mock import patch
 import torch
-from motor_generativo import CharTokenizer, BACHGPT, split_documents
+from motor_generativo import CharTokenizer, BACHGPT, split_documents, summarize_training_data
 from tokenizador_bpe import ByteBPETokenizer
 import subprocess, shutil
 
@@ -303,5 +303,35 @@ console.log('BPE JS/Python compatível');"""
         prompt=torch.arange(12).reshape(1,12)
         out=model.generate(prompt,max_new_tokens=0)
         self.assertTrue(torch.equal(out,prompt[:,-8:]))
+
+    def test_training_data_metrics_count_unique_tokens_and_nominal_exposures(self):
+        metrics=summarize_training_data(
+            train_tokens=1200,validation_tokens=150,test_tokens=160,
+            parameters=100,optimizer_steps=10,batch_size=2,context=16
+        )
+        self.assertEqual(metrics["train_tokens"],1200)
+        self.assertEqual(metrics["validation_tokens"],150)
+        self.assertEqual(metrics["test_tokens"],160)
+        self.assertEqual(metrics["train_tokens_per_parameter"],12.0)
+        self.assertEqual(metrics["reference_train_tokens"],2000)
+        self.assertEqual(metrics["train_corpus_fraction_of_reference"],0.6)
+        self.assertEqual(metrics["nominal_training_token_exposures"],320)
+        self.assertEqual(metrics["nominal_exposures_per_parameter"],3.2)
+        self.assertTrue(metrics["reference_is_diagnostic_only"])
+
+    def test_training_data_metrics_reject_invalid_counts_and_reference(self):
+        invalid_cases=(
+            dict(train_tokens=-1,validation_tokens=1,test_tokens=1,parameters=10,optimizer_steps=1,batch_size=1,context=8),
+            dict(train_tokens=1,validation_tokens=1,test_tokens=1,parameters=0,optimizer_steps=1,batch_size=1,context=8),
+            dict(train_tokens=1,validation_tokens=1,test_tokens=1,parameters=10,optimizer_steps=-1,batch_size=1,context=8),
+            dict(train_tokens=1,validation_tokens=1,test_tokens=1,parameters=10,optimizer_steps=1,batch_size=0,context=8),
+            dict(train_tokens=1.5,validation_tokens=1,test_tokens=1,parameters=10,optimizer_steps=1,batch_size=1,context=8),
+        )
+        for args in invalid_cases:
+            with self.subTest(args=args):
+                with self.assertRaises(ValueError):
+                    summarize_training_data(**args)
+        with self.assertRaisesRegex(ValueError,"referência"):
+            summarize_training_data(10,2,2,10,1,1,8,reference_tokens_per_parameter=float("inf"))
 
 if __name__=="__main__": unittest.main()
