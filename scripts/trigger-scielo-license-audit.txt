@@ -1,0 +1,1 @@
+Disparar auditoria de amostra SciELO via ArticleMeta. Fixar revision do dataset, resolver PID/doc_id no XML oficial, extrair DOI, autoria, periódico e URLs de licença; relatório de metadados apenas. Treinamento, uso comercial, revisão jurídica e publicação permanecem false.
