@@ -76,6 +76,25 @@ class OASSTImportTests(unittest.TestCase):
         prompt = "Qual função f(x) descreve a área de um círculo?"
         self.assertEqual(infer_category([{"role": "user", "content": prompt}]), "matematica")
 
+    def test_infer_category_recognizes_math_mean_random_number_and_factorials(self):
+        prompts = (
+            "Qual a média de 12, 23 e 42?",
+            "Me diz um numero aleatório entre 5 e 6",
+            "Represente o número 10 como uma soma de fatoriais.",
+        )
+        for prompt in prompts:
+            with self.subTest(prompt=prompt):
+                self.assertEqual(
+                    infer_category([{"role": "user", "content": prompt}]),
+                    "matematica",
+                )
+
+    def test_infer_category_recognizes_steam_as_a_game_platform(self):
+        self.assertEqual(
+            infer_category([{"role": "user", "content": "O que é Steam?"}]),
+            "jogos",
+        )
+
     def test_infer_category_ignores_topics_only_mentioned_by_assistant(self):
         messages = [
             {"role": "user", "content": "Olá, tudo bem?"},
