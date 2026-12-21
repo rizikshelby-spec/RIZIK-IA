@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "attestation_type": "user_reported_content_review",
+  "status": "reviewed_by_user",
+  "review_scope": "Os 15 títulos listados no inventário SOURCES de preparar_corpus_publico.py",
+  "recorded_at": "2026-12-20",
+  "basis": "O usuário declarou explicitamente que já revisou o material e pediu para marcar a revisão.",
+  "item_level_user_review": {
+    "status": "declared_complete",
+    "items": [
+      {
+        "source_id": "PG-55752",
+        "title": "Dom Casmurro",
+        "content_reviewed_by_user": true
+      },
+      {
+        "source_id": "PG-55682",
+        "title": "Quincas Borba",
+        "content_reviewed_by_user": true
+      },
+      {
+        "source_id": "PG-69187",
+        "title": "O Cortiço",
+        "content_reviewed_by_user": true
+      },
+      {
+        "source_id": "PG-67740",
+        "title": "Iracema",
+        "content_reviewed_by_user": true
+      },
+      {
+        "source_id": "PG-28055",
+        "title": "Memórias sobre a influência dos descobrimentos portugueses no conhecimento das plantas",
+        "content_reviewed_by_user": true
+      },
+      {
+        "source_id": "PG-31190",
+        "title": "Tratado das Cores",
+        "content_reviewed_by_user": true
+      },
+      {
+        "source_id": "PG-27715",
+        "title": "Eucalyptos e Acacias: Vinte annos de experiencias",
+        "content_reviewed_by_user": true
+      },
+      {
+        "source_id": "PG-44540",
+        "title": "Cinco minutos",
+        "content_reviewed_by_user": true
+      },
+      {
+        "source_id": "PG-29040",
+        "title": "Como e porque sou romancista",
+        "content_reviewed_by_user": true
+      },
+      {
+        "source_id": "PG-67724",
+        "title": "O Guarany: romance brazileiro, Vol. 1",
+        "content_reviewed_by_user": true
+      },
+      {
+        "source_id": "PG-38496",
+        "title": "Ubirajara: Lenda Tupi",
+        "content_reviewed_by_user": true
+      },
+      {
+        "source_id": "PG-24401",
+        "title": "Viagens na Minha Terra",
+        "content_reviewed_by_user": true
+      },
+      {
+        "source_id": "PG-67535",
+        "title": "Triste Fim de Policarpo Quaresma",
+        "content_reviewed_by_user": true
+      },
+      {
+        "source_id": "PG-69229",
+        "title": "A Falência",
+        "content_reviewed_by_user": true
+      },
+      {
+        "source_id": "PG-69239",
+        "title": "Era uma vez...",
+        "content_reviewed_by_user": true
+      }
+    ]
+  },
+  "rights_and_training": {
+    "legal_rights_verified": false,
+    "third_party_materials_verified": false,
+    "personal_data_clearance_verified": false,
+    "training_permission": false,
+    "commercial_use_allowed": false
+  },
+  "note": "Esta declaração registra somente a revisão de conteúdo informada pelo usuário. Não afirma aprovação jurídica, não substitui evidências de licença/domínio público, nem autoriza treinamento."
+}
