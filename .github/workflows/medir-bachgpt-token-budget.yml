@@ -1,0 +1,115 @@
+name: Medir orçamento exato de tokens da base BACH existente
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/trigger-medicao-bach-token-budget.txt"
+  workflow_dispatch:
+    inputs:
+      base_run_id:
+        description: "Run ID do artefato bachgpt-v2-gutenberg-base-candidate"
+        required: true
+        default: "50875349309"
+        type: string
+      optimizer_steps:
+        description: "Passos do pré-treino original"
+        required: true
+        default: "3000"
+        type: string
+      batch_size:
+        description: "Batch do pré-treino original"
+        required: true
+        default: "8"
+        type: string
+      context:
+        description: "Contexto do pré-treino original"
+        required: true
+        default: "220"
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: bach-token-budget-measurement
+  cancel-in-progress: false
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instalar dependência do tokenizer
+        run: python -m pip install --upgrade pip numpy
+
+      - name: Baixar artefato-base preservado sem alterar pesos
+        uses: actions/download-artifact@v4
+        with:
+          name: bachgpt-v2-gutenberg-base-candidate
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.base_run_id || '50875349309' }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: artifacts/v2-preserved
+
+      - name: Testar medidor de tokens
+        run: |
+          set -euo pipefail
+          python -m py_compile scripts/medir_orcamento_tokens_bach.py scripts/testar_medicao_tokens_bach.py
+          python -m unittest scripts.testar_medicao_tokens_bach -v
+
+      - name: Reconstruir as mesmas 12 obras fixadas, sem treinar
+        run: |
+          python scripts/preparar_gutenberg_bach.py \
+            --manifest data/gutenberg_approved/manifest-2026-12-15.json \
+            --rights-registry data/gutenberg_approved/rights_registry.tsv \
+            --output-dir /tmp/bach-gutenberg-corpus
+
+      - name: Provar que corpus e tokenizer são os mesmos do checkpoint
+        run: |
+          python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          base=Path("artifacts/v2-preserved/bach-core")
+          prepared=Path("/tmp/bach-gutenberg-corpus")
+          meta=json.loads((base/"manifest.json").read_text(encoding="utf-8"))
+          if hashlib.sha256((prepared/"fontes.json").read_bytes()).hexdigest()!=meta["split_manifest_sha256"]:
+              raise SystemExit("O manifesto reconstruído não corresponde ao checkpoint preservado.")
+          if hashlib.sha256((base/"tokenizer.json").read_bytes()).hexdigest()!=meta["tokenizer_sha256"]:
+              raise SystemExit("O hash do tokenizer preservado diverge.")
+          print("Manifesto e tokenizer correspondem exatamente ao artefato-base preservado.")
+          PY
+
+      - name: Contar tokens BPE exatos por split e relação tokens/parâmetro
+        env:
+          BASE_RUN_ID: ${{ inputs.base_run_id || '50875349309' }}
+          OPTIMIZER_STEPS: ${{ inputs.optimizer_steps || '3000' }}
+          BATCH_SIZE: ${{ inputs.batch_size || '8' }}
+          CONTEXT: ${{ inputs.context || '220' }}
+        run: |
+          python scripts/medir_orcamento_tokens_bach.py \
+            --data-dir /tmp/bach-gutenberg-corpus \
+            --tokenizer artifacts/v2-preserved/bach-core/tokenizer.json \
+            --base-manifest artifacts/v2-preserved/bach-core/manifest.json \
+            --output artifacts/token-budget/token-budget.json \
+            --pretraining-run-id "$BASE_RUN_ID" \
+            --optimizer-steps "$OPTIMIZER_STEPS" \
+            --batch-size "$BATCH_SIZE" \
+            --context "$CONTEXT"
+
+      - name: Guardar relatório de medição somente leitura
+        uses: actions/upload-artifact@v4
+        with:
+          name: bachgpt-v2-pretraining-token-budget
+          path: artifacts/token-budget/token-budget.json
+          if-no-files-found: error
+          retention-days: 30
