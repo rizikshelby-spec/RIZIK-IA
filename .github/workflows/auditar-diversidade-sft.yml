@@ -44,16 +44,13 @@ jobs:
           python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r requirements-motor.txt
           python -m pip install -r requirements-corpus.txt
 
-      - name: Baixar somente o pacote OASST já autorizado
-        uses: actions/download-artifact@v4
-        with:
-          name: bach-openassistant-ptbr-candidate
-          repository: ${{ github.repository }}
-          run-id: ${{ inputs.oasst_run_id || '50837345500' }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          path: corpus_conversas/candidatos/openassistant_ptbr
+      - name: Reimportar as mesmas revisões imutáveis OASST já autorizadas
+        run: |
+          python -m py_compile scripts/importar_oasst_ptbr.py
+          python -m unittest scripts.testar_importador_oasst_ptbr scripts.testar_importar_oasst_ptbr -v
+          python scripts/importar_oasst_ptbr.py --overwrite
 
-      - name: Testar importação, separação e auditoria
+      - name: Testar separação, holdouts e auditor de diversidade
         run: |
           python -m py_compile scripts/auditar_diversidade_sft.py scripts/preparar_oasst_v2.py treinar_conversas.py
           python -m unittest scripts.testar_auditar_diversidade_sft scripts.testar_preparar_oasst_v2 -v
