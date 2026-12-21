@@ -15,13 +15,13 @@ A e B são a comparação primária. Não alterar simultaneamente corpus, arquit
 
 B será considerado evidência de melhora específica de EOS somente se:
 
-1. A loss média de alvos EOS no conjunto de validação cair pelo menos 20% em relação a A (cross-entropy, mesmo conjunto de janelas e mesma tokenização).
-2. A loss de alvos não-EOS em validação não piorar mais de 5% em relação a A.
+1. A loss média de alvos EOS no conjunto dedicado de validação EOS cair pelo menos 20% em relação a A (cross-entropy, mesmos textos, mesmas janelas e mesma tokenização). Esse conjunto deve conter pelo menos 30 textos curtos, com final natural, provenientes de obras/fontes distintas e aprovadas para avaliação, sem sobreposição com treino ou teste. Cada texto recebe exatamente um EOS terminal. A validação geral já existente (uma obra/um EOS) não é suficiente para esta decisão.
+2. A loss de alvos não-EOS no mesmo conjunto dedicado de validação EOS não piorar mais de 5% em relação a A.
 3. A taxa de EOS gerado no benchmark de geração for reportada separadamente; aumento de EOS sozinho não é sucesso conversacional.
 4. A qualidade de continuação e o benchmark conversacional forem avaliados separadamente, com os mesmos prompts e limites. Nenhum ganho de EOS pode ser descrito como coerência se as respostas continuarem incoerentes.
-5. Reportar contagem de EOS, posições, quantidade de inícios de janela distintos elegíveis para oversampling e fração efetivamente reservada. Não declarar generalização se a melhora estiver restrita a contextos de treino.
+5. Reportar contagem de EOS, posições, quantidade de inícios de janela distintos elegíveis para oversampling e fração efetivamente reservada. Não declarar generalização se a melhora estiver restrita a contextos de treino. Medir também a probabilidade média atribuída a EOS em posições não terminais (alvos não-EOS) do conjunto dedicado; aumento dessa probabilidade deve ser sinalizado como possível tendência a encerrar no meio do texto.
 
-Se qualquer item não for mensurável, marcar como inconclusivo, não como aprovado. Os limiares são critérios experimentais operacionais, não garantias universais.
+Se não houver pelo menos 30 textos curtos aprovados e independentes para validação EOS, os resultados de CE EOS serão classificados como **exploratórios**, sem validação da hipótese e sem decisão de aprovação/reprovação pelos limiares de 20%/5%. Não substituir a falta de exemplos por múltiplas seeds: seeds medem variação do treinamento, mas não aumentam o número de exemplos independentes de EOS. Se qualquer outro item não for mensurável, marcar como inconclusivo, não como aprovado. Os limiares são critérios experimentais operacionais, não garantias universais.
 
 ## Interpretação: hipótese estatística versus sucesso do produto
 
@@ -34,6 +34,15 @@ O **sucesso do produto (conversar)** é uma avaliação independente: deve ser m
 - Se os critérios de CE passarem, concluir apenas: “hipótese de exposição a EOS apoiada neste experimento”.
 - Se a avaliação conversacional continuar falhando, concluir que a melhoria estatística de EOS não resolveu o comportamento conversacional.
 - Não declarar a causa raiz confirmada nem promover, publicar ou ativar o candidato apenas porque a CE passou.
+
+## Fração efetiva reservada
+
+A fração solicitada é convertida em número inteiro de janelas reservadas por batch por `ceil(batch × fração)`, com mínimo de uma janela quando a fração é positiva. Portanto, com batch 8:
+
+- 10% solicita 0,8 janela, arredondada para 1: fração efetiva de 1/8 = **12,5%**.
+- 20% solicita 1,6 janela, arredondada para 2: fração efetiva de 2/8 = **25%**.
+
+O manifesto deve registrar fração solicitada, número reservado e fração efetiva calculada (`reservadas / batch`). Não relatar apenas o valor solicitado.
 
 ## Diversidade de janelas EOS
 
