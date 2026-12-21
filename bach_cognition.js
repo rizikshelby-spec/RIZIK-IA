@@ -549,9 +549,8 @@ function composeEvidence(question,evidence,options={}) {
 function buildExperimentalPrompt(question) {
  const query=String(question||"").trim();
  if(!query||query.length>420)return null;
- // O pré-treino, o SFT e o benchmark usam exatamente estes marcadores.
- // Não injete instruções de sistema que o pequeno checkpoint nunca viu.
- return "Usuário:\n"+query+"\nBACH:\n";
+ // Usa o mesmo serializador do SFT; sem histórico, a saída é o par de marcadores original.
+ return serializeSFTPrompt([{role:"user",content:query}]);
 }
 function isCoherentOutput(value) {
  const text=String(value||"").trim();
