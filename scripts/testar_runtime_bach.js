@@ -1,4 +1,4 @@
-import { BACHRuntime, applyRepetitionPenalty, resolveBaseUrl } from "../bach_runtime.js";
+import { BACHRuntime, applyRepetitionPenalty, resolveBaseUrl, encodePromptWithSpecialEos } from "../bach_runtime.js";
 
 const results=[];
 async function check(name,fn){try{await fn();results.push({name,ok:true});}catch(e){results.push({name,ok:false,error:String(e)});}}
@@ -8,6 +8,31 @@ await check("resolve ONNX assets from the worker directory, not the worker file"
   const resolved=resolveBaseUrl("./artifacts/bach-core/",workerDirectory);
   if(resolved.href!=="https://example.github.io/RIZIK-IA/artifacts/bach-core/")
     throw new Error("URL resolvida incorretamente: "+resolved.href);
+});
+await check("insere EOS especial entre turnos assistant sem tokenizar o marcador textual",async()=>{
+  const sentinel="\\u0000BACH_INTERNAL_EOS\\u0000";
+  const fakeTokenizer={
+    eosTokenId:999,
+    encode:text=>Array.from(String(text),char=>char.charCodeAt(0))
+  };
+  const actual=encodePromptWithSpecialEos("pergunta"+sentinel+"resposta"+sentinel+"BACH:",fakeTokenizer);
+  const expected=[...fakeTokenizer.encode("pergunta"),999,...fakeTokenizer.encode("resposta"),999,...fakeTokenizer.encode("BACH:")];
+  if(actual.length!==expected.length||actual.some((value,index)=>value!==expected[index]))
+    throw new Error("EOS não foi inserido na fronteira exata do turno assistant");
+});
+await check("prompt sem EOS especial mantém tokenização original",async()=>{
+  const fakeTokenizer={eosTokenId:999,encode:text=>Array.from(String(text),char=>char.charCodeAt(0))};
+  const actual=encodePromptWithSpecialEos("Usuário:\nOlá\nBACH:\n",fakeTokenizer);
+  const expected=fakeTokenizer.encode("Usuário:\nOlá\nBACH:\n");
+  if(actual.length!==expected.length||actual.some((value,index)=>value!==expected[index]))
+    throw new Error("tokenização normal foi alterada");
+});
+await check("bloqueia sentinel quando tokenizer não possui EOS",async()=>{
+  const fakeTokenizer={eosTokenId:null,encode:text=>Array.from(String(text),char=>char.charCodeAt(0))};
+  let blocked=false;
+  try{encodePromptWithSpecialEos("histórico\\u0000BACH_INTERNAL_EOS\\u0000agora",fakeTokenizer);}
+  catch(error){blocked=/não possui EOS válido/.test(String(error));}
+  if(!blocked)throw new Error("marcador assistant foi aceito sem EOS válido");
 });
 await check("API exposta",async()=>{
   if(typeof BACHRuntime.load!=="function"||typeof BACHRuntime.generate!=="function")throw new Error("API incompleta");
