@@ -136,14 +136,49 @@ class OASSTImportTests(unittest.TestCase):
         self.assertEqual(conversations[0]["source_record_ids"][-1], "oasst1:a2")
         self.assertEqual(rejected["lower_quality_alternative_branch"], 1)
 
-    def test_invalid_assistant_node_cuts_the_branch_instead_of_leaking(self):
+    def test_recovers_prompt_after_ineligible_ancestor_without_leaking_it(self):
         rows = [
             message("u1", None, "prompter", "Oi."),
             message("a1", "u1", "assistant", "Resposta sintética.", synthetic=True),
             message("u2", "a1", "prompter", "Pergunta seguinte."),
             message("a2", "u2", "assistant", "Resposta final."),
         ]
-        self.assertEqual(build_conversations(rows), [])
+        diagnostics = Counter()
+        conversations = build_conversations(rows, diagnostics=diagnostics)
+        self.assertEqual(len(conversations), 1)
+        self.assertEqual(
+            conversations[0]["source_record_ids"],
+            ["oasst1:u2", "oasst1:a2"],
+        )
+        self.assertEqual(
+            [item["role"] for item in conversations[0]["messages"]],
+            ["user", "assistant"],
+        )
+        self.assertEqual(conversations[0]["messages"][0]["content"], "Pergunta seguinte.")
+        self.assertNotIn("Resposta sintética.", str(conversations[0]["messages"]))
+        self.assertEqual(diagnostics["prompt_segments_after_filtered_parent"], 1)
+
+    def test_recovers_portuguese_segment_after_non_portuguese_ancestor(self):
+        rows = [
+            message("en1", None, "assistant", "Previous answer in English.", lang="en"),
+            message("u1", "en1", "prompter", "Explique fotossíntese."),
+            message("a1", "u1", "assistant", "É o processo em que plantas usam luz."),
+        ]
+        conversations = build_conversations(rows)
+        self.assertEqual(len(conversations), 1)
+        self.assertEqual(
+            conversations[0]["source_record_ids"],
+            ["oasst1:u1", "oasst1:a1"],
+        )
+        self.assertNotIn("Previous answer in English.", str(conversations[0]["messages"]))
+
+    def test_orphan_assistant_never_starts_a_conversation(self):
+        rows = [
+            message("a1", "filtered-parent", "assistant", "Resposta sem pergunta."),
+        ]
+        diagnostics = Counter()
+        self.assertEqual(build_conversations(rows, diagnostics=diagnostics), [])
+        self.assertEqual(diagnostics["eligible_assistant_messages_without_prompt_context"], 1)
 
     def test_moderation_flags_reject_high_risk_rows(self):
         row = message(

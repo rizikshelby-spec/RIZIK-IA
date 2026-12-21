@@ -298,11 +298,18 @@ def build_conversations(
     rejected: Counter | None = None,
     dataset: dict[str, Any] = DATASETS[0],
     redactions: Counter | None = None,
+    diagnostics: Counter | None = None,
 ) -> list[dict[str, Any]]:
-    """Reconstrói caminhos; cada árvore é uma família indivisível e não combina ramos."""
+    """Reconstrói caminhos PT-BR sem importar ancestrais não elegíveis.
 
+    Em árvores multilíngues, uma conversa PT-BR pode começar depois de uma
+    mensagem ancestral em outro idioma ou que falhou nos filtros. Nesse caso,
+    cada prompt PT-BR elegível ainda não alcançado vira o início de um segmento
+    independente. O conteúdo excluído nunca é copiado para o exemplo.
+    """
     rejected = rejected if rejected is not None else Counter()
     redactions = redactions if redactions is not None else Counter()
+    diagnostics = diagnostics if diagnostics is not None else Counter()
     eligible_by_id: dict[str, dict[str, Any]] = {}
     all_rows = list(rows)
 
@@ -323,25 +330,36 @@ def build_conversations(
     roots = []
     for row in eligible_by_id.values():
         parent_id = row.get("parent_id")
-        if parent_id is None or str(parent_id).strip() == "":
+        parent_key = str(parent_id).strip() if parent_id is not None else ""
+        role = str(row.get("role", "")).casefold()
+        if parent_key and parent_key in eligible_by_id:
+            children[parent_key].append(row)
+        elif role == "prompter":
+            # Um prompt PT-BR depois de um ancestral removido pode iniciar
+            # um segmento limpo, sem incluir o texto do ancestral.
             roots.append(row)
-        elif str(parent_id) in eligible_by_id:
-            children[str(parent_id)].append(row)
+            if parent_key:
+                diagnostics["prompt_segments_after_filtered_parent"] += 1
+        # Mensagens assistant sem um prompt alcançável nunca iniciam exemplos.
 
     conversations: list[dict[str, Any]] = []
     seen_transcripts = set()
-    visited_paths = set()
+    visited_nodes = set()
 
     def walk(node: dict[str, Any], path: list[dict[str, Any]], tree_id: str) -> None:
         message_id = str(node["message_id"])
+        if message_id in visited_nodes:
+            return
         if len(path) >= MAX_MESSAGES:
             rejected["path_too_long"] += 1
             return
+        visited_nodes.add(message_id)
         next_path = path + [node]
         descendants = children.get(message_id, [])
         valid_children = [
             child for child in descendants
             if str(child.get("role", "")).casefold() != str(node.get("role", "")).casefold()
+            and str(child["message_id"]) not in visited_nodes
         ]
         valid_children = _select_preferred_assistant_children(
             node, valid_children, rejected
@@ -380,7 +398,7 @@ def build_conversations(
                 "category": infer_category(messages),
                 "families": {
                     "origin": f"openassistant:{dataset['slug']}:tree:{tree_id}",
-                    # Chave de isolamento por árvore; não afirma autoria individual.
+                    # Todas as partes da mesma árvore ficam no mesmo split.
                     "authorship": f"openassistant:{dataset['slug']}:tree:{tree_id}",
                     "task": f"openassistant:{dataset['slug']}:dialogue-tree:{tree_id}",
                     "structure": f"openassistant:{dataset['slug']}:path:{leaf_id}",
@@ -389,10 +407,6 @@ def build_conversations(
             return
 
         for child in valid_children:
-            path_key = tuple(str(item["message_id"]) for item in next_path) + (str(child["message_id"]),)
-            if path_key in visited_paths:
-                continue
-            visited_paths.add(path_key)
             walk(child, next_path, tree_id)
 
     for root in roots:
@@ -400,6 +414,26 @@ def build_conversations(
         if tree_id:
             walk(root, [], tree_id)
 
+    # Algumas árvores começam com um nó assistant elegível cujo ancestral
+    # prompter foi removido. A primeira pergunta ainda não alcançada pode ser
+    # recuperada como segmento independente, sem levar o ancestral junto.
+    for row in eligible_by_id.values():
+        message_id = str(row["message_id"])
+        if str(row.get("role", "")).casefold() != "prompter" or message_id in visited_nodes:
+            continue
+        tree_id = str(row.get("message_tree_id", "")).strip()
+        if not tree_id:
+            continue
+        diagnostics["prompt_segments_after_unreachable_eligible_ancestor"] += 1
+        walk(row, [], tree_id)
+
+    diagnostics["eligible_assistant_messages_without_prompt_context"] += sum(
+        1
+        for row in eligible_by_id.values()
+        if str(row.get("role", "")).casefold() == "assistant"
+        and str(row["message_id"]) not in visited_nodes
+    )
+    diagnostics["conversation_paths_emitted"] += len(conversations)
     return conversations
 
 
@@ -504,7 +538,8 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
         rows = load_oasst_ready_messages(dataset)
         rejected: Counter = Counter()
         redactions: Counter = Counter()
-        conversations = build_conversations(rows, rejected, dataset, redactions)
+        diagnostics: Counter = Counter()
+        conversations = build_conversations(rows, rejected, dataset, redactions, diagnostics)
         total_rows += len(rows)
 
         unique_conversations = []
@@ -534,6 +569,7 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
                 for message_id in row["source_record_ids"]
             }),
             "rejected_messages_by_reason": dict(sorted(rejected.items())),
+            "reconstruction_diagnostics": dict(sorted(diagnostics.items())),
             "pii_redactions": dict(sorted(redactions.items())),
         }
         redactions_total.update(redactions)
