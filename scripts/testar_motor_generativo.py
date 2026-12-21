@@ -122,6 +122,28 @@ console.log('BPE JS/Python compatível');"""
         self.assertTrue(set(x[0] for x in train).isdisjoint(x[0] for x in test))
         self.assertTrue(set(x[0] for x in val).isdisjoint(x[0] for x in test))
 
+    def test_manifest_splits_preserve_approved_whole_work_assignments(self):
+        docs=[("book-1","train text"),("book-2","train text 2"),("book-3","train text 3"),
+              ("book-4","validation text"),("book-5","test text")]
+        assignments={
+            "book-1":"train","book-2":"train","book-3":"train",
+            "book-4":"validation","book-5":"test",
+        }
+        train,val,test=split_documents(docs,assignments)
+        self.assertEqual([item[0] for item in train],["book-1","book-2","book-3"])
+        self.assertEqual([item[0] for item in val],["book-4"])
+        self.assertEqual([item[0] for item in test],["book-5"])
+
+    def test_manifest_split_rejects_missing_or_extra_documents(self):
+        docs=[("book-1","a"),("book-2","b"),("book-3","c")]
+        with self.assertRaisesRegex(ValueError,"não corresponde exatamente"):
+            split_documents(docs,{"book-1":"train","book-2":"validation","other":"test"})
+
+    def test_manifest_split_requires_all_three_partitions(self):
+        docs=[("book-1","a"),("book-2","b"),("book-3","c")]
+        with self.assertRaisesRegex(ValueError,"ao menos 3 obras"):
+            split_documents(docs,{"book-1":"train","book-2":"train","book-3":"validation"})
+
     def test_evaluation_windows_are_deterministic_and_cover_sequence(self):
         from motor_generativo import evaluation_starts
         starts=evaluation_starts(1000,16,max_batches=4)

@@ -144,10 +144,31 @@ def load_docs(folder):
     if len(docs)<3: raise SystemExit("Inclua ao menos 3 arquivos .txt com 500 caracteres ou mais em corpus/ (treino/validação/teste por documento).")
     return docs
 
-def split_documents(docs):
+def split_documents(docs, split_assignments=None):
+    """Separa obras inteiras; respeita atribuições explícitas e verificadas do manifesto."""
+    docs=list(docs)
     if len(docs)<3:
         raise ValueError("São necessários pelo menos 3 documentos para treino, validação e teste separados.")
-    docs=list(docs)
+    if split_assignments is not None:
+        if not isinstance(split_assignments,dict):
+            raise ValueError("Atribuições explícitas de split precisam ser um mapa caminho -> split.")
+        keys=[path for path,_ in docs]
+        if len(set(keys))!=len(keys) or set(keys)!=set(split_assignments):
+            raise ValueError("Manifesto de splits não corresponde exatamente aos documentos carregados.")
+        invalid={value for value in split_assignments.values() if value not in {"train","validation","test"}}
+        if invalid:
+            raise ValueError(f"Manifesto contém divisões inválidas: {sorted(invalid)}")
+        partitions={
+            name:[item for item in docs if split_assignments[item[0]]==name]
+            for name in ("train","validation","test")
+        }
+        if len(partitions["train"])<3 or not partitions["validation"] or not partitions["test"]:
+            raise ValueError("Split explícito exige ao menos 3 obras no treino e uma obra em validação e teste.")
+        flattened=[item[0] for name in ("train","validation","test") for item in partitions[name]]
+        if len(flattened)!=len(keys) or set(flattened)!=set(keys):
+            raise AssertionError("Atribuição explícita perdeu ou duplicou uma obra.")
+        return partitions["train"],partitions["validation"],partitions["test"]
+
     n_val=max(1,round(len(docs)*0.15))
     n_test=max(1,round(len(docs)*0.15))
     n_train=len(docs)-n_val-n_test
@@ -209,7 +230,16 @@ def main():
     random.seed(args.seed);torch.manual_seed(args.seed)
     validate_text_corpus(args.data_dir,Path(args.data_dir)/"fontes.json")
     docs=load_docs(args.data_dir);random.shuffle(docs)
-    try: train_docs,val_docs,test_docs=split_documents(docs)
+    data_root=Path(args.data_dir)
+    source_manifest=json.loads((data_root/"fontes.json").read_text(encoding="utf-8"))
+    manifest_docs=source_manifest.get("documents",[])
+    has_explicit_splits=[isinstance(row,dict) and "split" in row for row in manifest_docs]
+    if any(has_explicit_splits) and not all(has_explicit_splits):
+        raise SystemExit("Manifesto precisa declarar split para todos os documentos ou para nenhum.")
+    split_assignments=None
+    if manifest_docs and all(has_explicit_splits):
+        split_assignments={str(data_root/row["path"]):row["split"] for row in manifest_docs}
+    try: train_docs,val_docs,test_docs=split_documents(docs,split_assignments)
     except ValueError as e: raise SystemExit(str(e))
     train_text="\n\n".join(t for _,t in train_docs)
     val_text="\n\n".join(t for _,t in val_docs)
@@ -254,7 +284,7 @@ def main():
     model.load_state_dict(best_ckpt["state_dict"],strict=True)
     test_loss=evaluate(test)
     tok.save(out/"tokenizer.json")
-    meta={"architecture":"BACHGPT-byte-bpe-decoder-v2","tokenizer_type":"byte-bpe-v2","eos_token_id":tok.eos_token_id,"trained_from_scratch":True,"parameters":sum(p.numel() for p in model.parameters()),"documents":len(docs),"train_documents":len(train_docs),"validation_documents":len(val_docs),"test_documents":len(test_docs),"train_bytes":len(train_text.encode("utf-8")),"validation_bytes":len(val_text.encode("utf-8")),"test_bytes":len(test_text.encode("utf-8")),"vocab_size":tok.vocab_size,"context":args.context,"width":args.width,"layers":args.layers,"heads":args.heads,"best_validation_loss":best,"test_loss":test_loss,"device":device,"corpus_sha256":hashlib.sha256((train_text+"\n"+val_text+"\n"+test_text).encode()).hexdigest()}
+    meta={"architecture":"BACHGPT-byte-bpe-decoder-v2","tokenizer_type":"byte-bpe-v2","eos_token_id":tok.eos_token_id,"trained_from_scratch":True,"parameters":sum(p.numel() for p in model.parameters()),"documents":len(docs),"train_documents":len(train_docs),"validation_documents":len(val_docs),"test_documents":len(test_docs),"train_bytes":len(train_text.encode("utf-8")),"validation_bytes":len(val_text.encode("utf-8")),"test_bytes":len(test_text.encode("utf-8")),"vocab_size":tok.vocab_size,"context":args.context,"width":args.width,"layers":args.layers,"heads":args.heads,"best_validation_loss":best,"test_loss":test_loss,"device":device,"corpus_sha256":hashlib.sha256((train_text+"\n"+val_text+"\n"+test_text).encode()).hexdigest(),"split_assignment_method":"approved_source_manifest" if split_assignments is not None else "document_order_85_15_15","split_manifest_sha256":hashlib.sha256((data_root/"fontes.json").read_bytes()).hexdigest(),"train_document_paths":[path for path,_ in train_docs],"validation_document_paths":[path for path,_ in val_docs],"test_document_paths":[path for path,_ in test_docs]}
     (out/"manifest.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps(meta,ensure_ascii=False,indent=2))
 if __name__=="__main__": main()

@@ -47,6 +47,74 @@ class Tests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"não permitida"):
                 validate_text_corpus(root,p)
 
+    def test_brazil_reviewed_public_domain_registry_is_accepted_without_claiming_independent_review(self):
+        from validar_corpus import read_manifest
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            record={
+                "filename":"gutenberg-55752",
+                "work_title":"Dom Casmurro",
+                "author":"Machado de Assis",
+                "translator":"",
+                "publication_year":"1899",
+                "source_url":"https://www.gutenberg.org/ebooks/55752",
+                "work_rights_status":"verified_public_domain",
+                "translation_rights_status":"not_applicable",
+                "license":"Public-Domain",
+                "license_evidence_url":"https://www.planalto.gov.br/ccivil_03/leis/l9610.htm",
+                "training_permission":"yes",
+                "commercial_use_permission":"yes",
+                "checkpoint_distribution_permission":"yes",
+                "attribution_obligations":"Preservar autor e título nos metadados.",
+                "decision":"approve",
+                "reviewed_at":"2026-12-15",
+                "reviewer":"project_owner_confirmed",
+                "rights_note":"Revisão item a item conforme a legislação brasileira. Texto original em português, sem tradutor, sem marca ou wrapper da plataforma. "+"x"*100,
+            }
+            source={
+                "id":"gutenberg-55752","title":"Dom Casmurro","author":"Machado de Assis",
+                "url":record["source_url"],"license":"Public-Domain-Reviewed-Brazil",
+                "access_date":"2026-12-21","training_permission":True,
+                "commercial_use_allowed":True,"legal_reviewed":True,
+                "review_note":record["rights_note"],"permission_reference":"user-authorization:chat-2026-12-15-gutenberg-batch",
+                "authorization_evidence":"user-authorization:chat-2026-12-15-gutenberg-batch",
+                "license_evidence_url":record["license_evidence_url"],
+                "attribution_obligations":record["attribution_obligations"],
+                "review_status":"owner_confirmed_item_level_rights_review",
+                "rights_registry_record":record,
+                "review_scope_note":"Revisão item a item pelo responsável; sem alegação de revisão jurídica externa independente.",
+            }
+            path=root/"fontes.json"
+            path.write_text(json.dumps({"schema_version":1,"sources":[source]}),encoding="utf-8")
+            manifest,_=read_manifest(path)
+            self.assertEqual(manifest["sources"][0]["license"],"Public-Domain-Reviewed-Brazil")
+
+    def test_brazil_reviewed_public_domain_rejects_missing_checkpoint_permission(self):
+        from validar_corpus import read_manifest
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            record={
+                "filename":"gutenberg-55752","work_title":"Dom Casmurro","author":"Machado de Assis",
+                "translator":"","publication_year":"1899","source_url":"https://www.gutenberg.org/ebooks/55752",
+                "work_rights_status":"verified_public_domain","translation_rights_status":"not_applicable",
+                "license":"Public-Domain","license_evidence_url":"https://www.planalto.gov.br/ccivil_03/leis/l9610.htm",
+                "training_permission":"yes","commercial_use_permission":"yes","checkpoint_distribution_permission":"no",
+                "attribution_obligations":"Preservar autor e título.","decision":"approve","reviewed_at":"2026-12-15",
+                "reviewer":"project_owner_confirmed","rights_note":"Revisão item a item conforme a legislação brasileira. "+"x"*120,
+            }
+            source={
+                "id":"gutenberg-55752","title":"Dom Casmurro","author":"Machado de Assis",
+                "url":record["source_url"],"license":"Public-Domain-Reviewed-Brazil",
+                "training_permission":True,"commercial_use_allowed":True,"legal_reviewed":True,
+                "review_note":record["rights_note"],"authorization_evidence":"user-authorization:chat-2026-12-15-gutenberg-batch",
+                "license_evidence_url":record["license_evidence_url"],"attribution_obligations":record["attribution_obligations"],
+                "review_status":"owner_confirmed_item_level_rights_review","rights_registry_record":record,
+            }
+            path=root/"fontes.json"
+            path.write_text(json.dumps({"schema_version":1,"sources":[source]}),encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"checkpoint_distribution_permission"):
+                read_manifest(path)
+
     def test_public_domain_verified_requires_independent_item_level_reviews(self):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td)

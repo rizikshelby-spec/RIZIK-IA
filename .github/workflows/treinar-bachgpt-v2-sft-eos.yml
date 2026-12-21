@@ -1,10 +1,6 @@
 name: Experimento SFT BACHGPT v2 — comparação pareada EOS
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "scripts/trigger-sft-eos-experiment.txt"
   workflow_dispatch:
     inputs:
       eos_loss_weight:
@@ -15,17 +11,11 @@ on:
       base_run_id:
         description: "Execução que contém o checkpoint-base BACHGPT v2 preservado"
         required: true
-        default: "50832177179"
         type: string
       oasst_run_id:
         description: "Execução que contém o pacote OASST PT-BR já revisado"
         required: true
         default: "50837345500"
-        type: string
-      context:
-        description: "Contexto experimental do SFT (não reduz o contexto do checkpoint)"
-        required: true
-        default: "512"
         type: string
 
 permissions:
@@ -59,20 +49,23 @@ jobs:
           python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r requirements-motor.txt
           python -m pip install -r requirements-corpus.txt
 
-      - name: Baixar checkpoint-base preservado do pré-treino v2
+      - name: Baixar checkpoint-base Gutenberg preservado
         uses: actions/download-artifact@v4
         with:
-          name: bachgpt-v2-oasst-candidate
+          name: bachgpt-v2-gutenberg-base-candidate
           repository: ${{ github.repository }}
-          run-id: ${{ inputs.base_run_id || '50832177179' }}
+          run-id: ${{ inputs.base_run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: artifacts/v2-preserved
 
-      - name: Validar artefato-base e benchmark histórico
+      - name: Validar a base linguística isolada e sua proveniência
         run: |
           test -s artifacts/v2-preserved/bach-core/bach_core.pt
           test -s artifacts/v2-preserved/bach-core/tokenizer.json
           test -s artifacts/v2-preserved/bach-chat/benchmark.json
+          test -s artifacts/v2-preserved/bach-core/fontes.json
+          test -s artifacts/v2-preserved/bach-core/preparation-report.json
+          test -s artifacts/v2-preserved/bach-core/NOTICE-GUTENBERG.txt
           python - <<'PY'
           import json
           from pathlib import Path
@@ -81,7 +74,13 @@ jobs:
           assert meta["trained_from_scratch"] is True
           assert meta["architecture"]=="BACHGPT-byte-bpe-decoder-v2"
           assert meta["tokenizer_type"]=="byte-bpe-v2"
-          print("Checkpoint-base preservado validado:",meta["architecture"],meta["parameters"],"parâmetros")
+          assert meta["context"]==220
+          assert meta["split_assignment_method"]=="approved_source_manifest"
+          assert (meta["train_documents"],meta["validation_documents"],meta["test_documents"])==(10,1,1)
+          prep=json.loads((root/"bach-core/preparation-report.json").read_text(encoding="utf-8"))
+          assert prep["status"]=="AUTHORIZED_CORPUS_PREPARED"
+          assert prep["split_is_by_whole_work"] is True
+          print("Checkpoint-base Gutenberg isolado:",meta["architecture"],meta["parameters"],"parâmetros; contexto",meta["context"])
           PY
 
       - name: Baixar o candidato OASST PT-BR já importado e revisado
@@ -111,6 +110,12 @@ jobs:
           assert report["external_validation_holdout"]>=25
           assert report["external_test_holdout"]>=25
           assert len(report["categories_train"])>=5
+          base_manifest=json.loads(Path("artifacts/v2-preserved/bach-core/fontes.json").read_text(encoding="utf-8"))
+          oasst_manifest=json.loads(Path("corpus_conversas/candidatos/openassistant_ptbr/fontes.json").read_text(encoding="utf-8"))
+          base_sources={item["id"] for item in base_manifest["sources"]}
+          sft_sources={item["id"] for item in oasst_manifest["sources"]}
+          assert base_sources and sft_sources and base_sources.isdisjoint(sft_sources)
+          print("Fontes do pré-treino e do SFT são disjuntas:",sorted(base_sources),sorted(sft_sources))
           print(json.dumps({
               "input_conversations":report["input_conversations"],
               "train":report["pretrain_and_sft_train_partition"],
@@ -122,17 +127,17 @@ jobs:
           },ensure_ascii=False,indent=2))
           PY
 
-      - name: Treinar controle SFT sem peso extra de EOS
+      - name: Treinar controle SFT sem peso extra de EOS no mesmo contexto da base
         run: |
           python treinar_conversas.py \
             --data artifacts/oasst-v2-training/sft/conversas.jsonl \
             --base-dir artifacts/v2-preserved/bach-core \
             --out-dir artifacts/bach-chat-eos-control \
-            --epochs 5 --batch 16 --context ${{ inputs.context || '512' }} --vocab-size 2048 \
+            --epochs 5 --batch 16 --context 220 --vocab-size 2048 \
             --lr 0.00005 --seed 20261221 --preview-count 10 --preview-tokens 128 \
             --eos-loss-weight 1.0
 
-      - name: Treinar candidato SFT com peso EOS
+      - name: Treinar candidato SFT com peso EOS no mesmo contexto da base
         env:
           EOS_LOSS_WEIGHT: ${{ inputs.eos_loss_weight || '4.0' }}
         run: |
@@ -146,9 +151,26 @@ jobs:
             --data artifacts/oasst-v2-training/sft/conversas.jsonl \
             --base-dir artifacts/v2-preserved/bach-core \
             --out-dir artifacts/bach-chat-eos-weighted \
-            --epochs 5 --batch 16 --context ${{ inputs.context || '512' }} --vocab-size 2048 \
+            --epochs 5 --batch 16 --context 220 --vocab-size 2048 \
             --lr 0.00005 --seed 20261221 --preview-count 10 --preview-tokens 128 \
             --eos-loss-weight "$EOS_LOSS_WEIGHT"
+
+      - name: Confirmar que o SFT preservou contexto, base e tokenizer
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          base=json.loads(Path("artifacts/v2-preserved/bach-core/manifest.json").read_text(encoding="utf-8"))
+          for name in ("bach-chat-eos-control","bach-chat-eos-weighted"):
+              meta=json.loads(Path(f"artifacts/{name}/manifest.json").read_text(encoding="utf-8"))
+              assert meta["context"]==base["context"]==220
+              assert meta["base_context"]==base["context"]
+              assert meta["context_extension_method"]=="none"
+              assert meta["base_checkpoint_sha256"]==__import__("hashlib").sha256(Path("artifacts/v2-preserved/bach-core/bach_core.pt").read_bytes()).hexdigest()
+              assert meta["tokenizer_type"]=="byte-bpe-v2"
+              assert meta["base_tokenizer_sha256"]==__import__("hashlib").sha256(Path("artifacts/v2-preserved/bach-core/tokenizer.json").read_bytes()).hexdigest()
+              print(name, "context=220, no interpolation, base/tokenizer hashes matched")
+          PY
 
       - name: Exportar os dois candidatos e validar equivalência ONNX
         run: |
@@ -168,12 +190,9 @@ jobs:
           import json
           from pathlib import Path
           root=Path("artifacts")
-          historic=root/"v2-preserved/bach-chat"
           control=root/"bach-chat-eos-control"
           weighted=root/"bach-chat-eos-weighted"
           prep=json.loads((root/"oasst-v2-training/preparacao.json").read_text(encoding="utf-8"))
-          old_manifest=json.loads((historic/"manifest.json").read_text(encoding="utf-8"))
-          old_report=json.loads((historic/"benchmark.json").read_text(encoding="utf-8"))
           control_manifest=json.loads((control/"manifest.json").read_text(encoding="utf-8"))
           weighted_manifest=json.loads((weighted/"manifest.json").read_text(encoding="utf-8"))
           control_report=json.loads((control/"benchmark.json").read_text(encoding="utf-8"))
@@ -206,13 +225,6 @@ jobs:
                   "test_conversations":prep["external_test_holdout"],
                   "sha256":prep["sft_dataset_sha256"],
                   "same_dataset_for_both":True
-              },
-              "historical_780_conversation_reference":{
-                  "train_conversations":old_manifest.get("train_conversations"),
-                  "validation_loss":old_manifest.get("best_validation_loss"),
-                  "test_loss":old_manifest.get("test_loss"),
-                  **metrics(old_report),
-                  "warning":"Reference only: it used the earlier unpruned 780-conversation dataset and is not an apples-to-apples control."
               },
               "matched_control":{
                   "eos_loss_weight":control_manifest.get("eos_loss_weight"),
@@ -248,8 +260,8 @@ jobs:
       - name: Preservar os dois candidatos sem ativar nenhum
         run: |
           for dir in artifacts/bach-chat-eos-control artifacts/bach-chat-eos-weighted; do
-            cp artifacts/v2-preserved/bach-chat/NOTICE.txt "$dir/NOTICE.txt"
-            cp artifacts/v2-preserved/bach-chat/LICENSE-APACHE-2.0.txt "$dir/LICENSE-APACHE-2.0.txt"
+            cat artifacts/v2-preserved/bach-core/NOTICE-GUTENBERG.txt artifacts/oasst-v2-training/NOTICE.txt > "$dir/NOTICE.txt"
+            cp artifacts/oasst-v2-training/LICENSE-APACHE-2.0.txt "$dir/LICENSE-APACHE-2.0.txt"
             cat > "$dir/status.json" <<'EOF'
           {
             "schema_version": 1,

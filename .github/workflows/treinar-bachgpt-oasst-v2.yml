@@ -1,4 +1,4 @@
-name: Construir e ativar BACHGPT v2 com OASST PT-BR
+name: LEGADO DESATIVADO — pré-treino OASST misturado com SFT
 
 # O pré-treino completo é caro e nunca deve ser disparado por uma correção de código.
 # Execute somente manualmente quando houver novo corpus/arquitetura aprovado.
@@ -26,6 +26,7 @@ concurrency:
 
 jobs:
   treinar-validar-ativar:
+    if: false # Desativado: o mesmo lote OASST não pode servir de pré-treino e depois de SFT.
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:

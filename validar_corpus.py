@@ -7,7 +7,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 # Conteúdo gerado por qualquer modelo de IA não é fonte elegível para treino.
-ALLOWED_LICENSES={"CC0-1.0","CC-BY-3.0","CC-BY-4.0","CC-BY-SA-3.0","CC-BY-SA-4.0","Apache-2.0","Public-Domain-Verified","Original-Author","Custom-Authorized"}
+ALLOWED_LICENSES={"CC0-1.0","CC-BY-3.0","CC-BY-4.0","CC-BY-SA-3.0","CC-BY-SA-4.0","Apache-2.0","Public-Domain-Verified","Public-Domain-Reviewed-Brazil","Original-Author","Custom-Authorized"}
 LICENSE_URLS={
     "CC0-1.0":"https://creativecommons.org/publicdomain/zero/1.0/",
     "CC-BY-3.0":"https://creativecommons.org/licenses/by/3.0/",
@@ -135,6 +135,68 @@ def _validate_public_domain_review(source, source_id):
     if jurisdiction.casefold() not in {"brasil", "brazil"}:
         raise ValueError(f"Fonte {source_id}: revisão de domínio público não contempla a jurisdição brasileira.")
 
+def _validate_brazil_public_domain_registry_record(source, source_id):
+    """Validate the project's item-level Brazilian PD registry without claiming independent review."""
+    record = source.get("rights_registry_record")
+    if not isinstance(record, dict):
+        raise ValueError(f"Fonte {source_id}: Public-Domain-Reviewed-Brazil exige rights_registry_record.")
+
+    required = (
+        "filename", "work_title", "author", "publication_year", "source_url",
+        "work_rights_status", "translation_rights_status", "license",
+        "license_evidence_url", "training_permission", "commercial_use_permission",
+        "checkpoint_distribution_permission", "attribution_obligations",
+        "decision", "reviewed_at", "reviewer", "rights_note",
+    )
+    for field in required:
+        if not str(record.get(field, "") or "").strip():
+            raise ValueError(f"Fonte {source_id}: registro de direitos sem {field}.")
+
+    if record["decision"] != "approve" or record["work_rights_status"] != "verified_public_domain":
+        raise ValueError(f"Fonte {source_id}: obra não está aprovada como domínio público verificado.")
+    if record["translation_rights_status"] != "not_applicable" or str(record.get("translator", "")).strip():
+        raise ValueError(f"Fonte {source_id}: status de tradução não está limpo.")
+    if record["license"] != "Public-Domain":
+        raise ValueError(f"Fonte {source_id}: licença do registro original precisa ser Public-Domain.")
+    for field in ("training_permission", "commercial_use_permission", "checkpoint_distribution_permission"):
+        if record[field] != "yes":
+            raise ValueError(f"Fonte {source_id}: {field} não está autorizado no registro.")
+    if source.get("training_permission") is not True or source.get("commercial_use_allowed") is not True:
+        raise ValueError(f"Fonte {source_id}: permissões de treino/comercial ausentes no manifesto.")
+    if source.get("legal_reviewed") is not True:
+        raise ValueError(f"Fonte {source_id}: revisão de direitos não foi registrada.")
+    if source.get("attribution_obligations") != record["attribution_obligations"]:
+        raise ValueError(f"Fonte {source_id}: obrigação de atribuição diverge do registro.")
+    if source.get("title") != record["work_title"] or source.get("author") != record["author"]:
+        raise ValueError(f"Fonte {source_id}: título/autor diverge do registro original.")
+    if source.get("url") != record["source_url"]:
+        raise ValueError(f"Fonte {source_id}: URL de origem diverge do registro original.")
+    if source.get("license_evidence_url") != record["license_evidence_url"]:
+        raise ValueError(f"Fonte {source_id}: evidência legal diverge do registro original.")
+    if source.get("authorization_evidence") != "user-authorization:chat-2026-12-15-gutenberg-batch":
+        raise ValueError(f"Fonte {source_id}: evidência de autorização do lote não confere.")
+    if source.get("review_status") != "owner_confirmed_item_level_rights_review":
+        raise ValueError(f"Fonte {source_id}: estado de revisão precisa ser explícito e item a item.")
+    try:
+        date.fromisoformat(str(record["reviewed_at"]))
+    except ValueError as exc:
+        raise ValueError(f"Fonte {source_id}: reviewed_at precisa ser uma data ISO.") from exc
+    if len(record["rights_note"]) < 100 or len(str(source.get("review_note", ""))) < 100:
+        raise ValueError(f"Fonte {source_id}: justificativa de direitos insuficiente.")
+    source_url = urlparse(record["source_url"])
+    evidence_url = urlparse(record["license_evidence_url"])
+    if source_url.scheme != "https" or evidence_url.scheme != "https" or not evidence_url.netloc:
+        raise ValueError(f"Fonte {source_id}: URLs de origem/evidência precisam ser HTTPS.")
+    if "planalto.gov.br" not in evidence_url.netloc.casefold():
+        raise ValueError(f"Fonte {source_id}: a evidência de domínio público brasileiro precisa apontar para a lei oficial.")
+    if record["filename"] != source_id:
+        raise ValueError(f"Fonte {source_id}: filename do registro não corresponde ao source_id.")
+    try:
+        int(record["publication_year"])
+    except ValueError as exc:
+        raise ValueError(f"Fonte {source_id}: publication_year precisa ser numérico.") from exc
+
+
 def read_manifest(path):
     path=Path(path)
     if not path.is_file():
@@ -179,6 +241,8 @@ def read_manifest(path):
                 raise ValueError(f"Fonte {sid}: license_url ausente ou incompatível com {src['license']}.")
         if src["license"]=="Public-Domain-Verified":
             _validate_public_domain_review(src, sid)
+        if src["license"]=="Public-Domain-Reviewed-Brazil":
+            _validate_brazil_public_domain_registry_record(src, sid)
         if src["license"] in {"Original-Author","Custom-Authorized"} and len(str(src.get("permission_reference","")).strip())<10:
             raise ValueError(f"Fonte {sid}: informe permission_reference verificável.")
         sources[sid]=src
