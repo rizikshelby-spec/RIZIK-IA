@@ -85,6 +85,10 @@ jobs:
         run: python -m unittest scripts.testar_auditar_corpus -v
       - name: Testar catálogo de fontes e bloqueio de licenças
         run: python -m unittest scripts.testar_catalogo_fontes -v
+      - name: Testar preparação e proveniência do corpus público candidato
+        run: |
+          python -m py_compile preparar_corpus_publico.py scripts/testar_preparar_corpus_publico.py
+          python -m unittest scripts.testar_preparar_corpus_publico -v
       - name: Testar pipeline de organização e separação de coleções
         run: |
           python -m py_compile organizar_corpus.py scripts/testar_organizar_corpus.py vetorizador_local.py construir_indice_rag.py
