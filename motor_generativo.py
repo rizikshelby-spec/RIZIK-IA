@@ -248,13 +248,43 @@ def split_documents(docs, split_assignments=None):
     return docs[:n_train],docs[n_train:n_train+n_val],docs[n_train+n_val:]
 
 
-def batches(data,batch,context,device):
-    """Amostra janelas next-token incluindo todos os inícios válidos."""
+def batches(data,batch,context,device,eos_token_id=None,eos_fraction=0.0):
+    """Amostra janelas next-token; opcionalmente reserva fração com EOS no alvo.
+
+    eos_fraction=0 preserva amostragem uniforme. Fração positiva exige ao
+    menos uma janela válida contendo EOS como alvo e usa reposição deliberada.
+    """
     if len(data)<=context:
         raise ValueError("Sequência de dados menor que o contexto do modelo.")
-    # O último início válido é len(data)-context-1: seu alvo termina
-    # exatamente em len(data)-1. O limite superior do randint é exclusivo.
-    ix=torch.randint(0,len(data)-context,(batch,))
+    if batch<1:
+        raise ValueError("batch precisa ser positivo.")
+    if not 0.0<=float(eos_fraction)<=1.0:
+        raise ValueError("eos_fraction precisa estar entre 0 e 1.")
+    valid_count=len(data)-context
+    if eos_fraction>0:
+        if eos_token_id is None:
+            raise ValueError("eos_token_id é obrigatório quando eos_fraction > 0.")
+        eos_positions=torch.nonzero(data.eq(int(eos_token_id)),as_tuple=False).flatten().tolist()
+        eos_starts=set()
+        for position in eos_positions:
+            # EOS é alvo quando position está em [start+1, start+context].
+            first=max(0,position-context)
+            last=min(position-1,valid_count-1)
+            if first<=last:
+                eos_starts.update(range(first,last+1))
+        if not eos_starts:
+            raise ValueError("Nenhuma janela válida contém EOS no alvo.")
+        eos_starts=torch.tensor(sorted(eos_starts),dtype=torch.long)
+        n_eos=min(batch,max(1,math.ceil(batch*float(eos_fraction))))
+        selected=eos_starts[torch.randint(0,len(eos_starts),(n_eos,))]
+        if n_eos<batch:
+            uniform=torch.randint(0,valid_count,(batch-n_eos,))
+            ix=torch.cat((selected,uniform))
+        else:
+            ix=selected
+        ix=ix[torch.randperm(batch)]
+    else:
+        ix=torch.randint(0,valid_count,(batch,))
     x=torch.stack([data[i:i+context] for i in ix]).to(device)
     y=torch.stack([data[i+1:i+context+1] for i in ix]).to(device)
     return x,y
