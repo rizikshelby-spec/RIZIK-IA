@@ -105,7 +105,7 @@ def load_conversations(path):
     return rows
 
 def split_conversations(rows,seed=20261213):
-    """Separa componentes inteiros por pergunta e por todas as famílias de proveniência."""
+    """Separa componentes por cada turno user e todas as famílias de proveniência."""
     if not isinstance(rows,list) or len(rows)<3:
         raise ValueError("São necessárias pelo menos três conversas independentes.")
     parent=list(range(len(rows)))
