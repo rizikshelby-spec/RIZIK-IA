@@ -400,6 +400,10 @@ console.log('BPE JS/Python compatível');"""
             self.assertEqual(report["generated_tokens"],0)
 
 
+    def test_pretraining_scale_gate_defaults_to_twenty_tokens_per_parameter(self):
+        from motor_generativo import DEFAULT_MIN_TRAIN_TOKENS_PER_PARAMETER
+        self.assertEqual(DEFAULT_MIN_TRAIN_TOKENS_PER_PARAMETER,20.0)
+
     def test_minimum_training_scale_gate_blocks_small_corpus_before_optimizer(self):
         from motor_generativo import enforce_minimum_training_scale
         with self.assertRaisesRegex(ValueError,"PRÉ-TREINO BLOQUEADO ANTES DO OTIMIZADOR"):
