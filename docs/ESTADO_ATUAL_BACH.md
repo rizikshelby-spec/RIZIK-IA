@@ -80,3 +80,10 @@ Atualizado em 21/12/2026 após o pré-treino Gutenberg v2 e o experimento SFT pa
 - O importador Gutenberg foi generalizado para lotes com qualquer quantidade de obras, desde que haja ao menos 3 treino, 1 validação e 1 teste, holdouts declarados e registro de direitos correspondente para cada item. O workflow agora valida os splits dinamicamente.
 - Essa mudança não libera as obras adicionais: os oito livros em quarentena, Carolina e Dataseek continuam com permissões falsas e não são usados no treino.
 - Não houve novo treinamento, exportação de pesos, alteração de checkpoint, publicação ou aprovação. artifacts/bach-chat/status.json segue published=false; avaliacao/aprovacao.json segue approved=false.
+
+### Confirmação final de CI e preparação expansível
+
+- Após as correções de escala mínima, importação dinâmica e origem com commit pinado, o workflow Validar BACH Generative Core concluiu com sucesso na execução 50893380849. Todos os 25 passos passaram, incluindo os testes de geração, auditor do contexto, escala mínima e novos itens Gutenberg com registro de direitos correspondente.
+- A validação geral Validar BACH AI concluiu com sucesso na execução 50893380986.
+- O importador agora aceita um número variável de obras, usa a lista de splits/holdouts do manifesto e aceita source_commit somente quando é SHA completo de 40 caracteres no repositório HARUNEXA autorizado. O guia docs/EXPANSAO_CORPUS_GUTENBERG_BACH.md descreve o procedimento para novos itens.
+- Essas validações não são benchmark de inteligência: ainda não há pesos conversacionais aprovados, nenhum novo pré-treino foi executado e nenhuma fonte em quarentena foi liberada.
