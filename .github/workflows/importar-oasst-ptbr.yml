@@ -1,5 +1,11 @@
 name: Importar conversas humanas OpenAssistant PT-BR (OASST1 + OASST2)
 on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/importar_oasst_ptbr.py"
+      - "scripts/testar_importador_oasst_ptbr.py"
+      - ".github/workflows/importar-oasst-ptbr.yml"
   pull_request:
     branches: [main]
     paths:
@@ -57,6 +63,10 @@ jobs:
               "rows_read_total": report["rows_read_total"],
               "eligible_conversation_paths": report["eligible_conversation_paths"],
               "eligible_messages": report["eligible_messages"],
+              "human_preference_pairs": report["human_preference_pairs"],
+              "preference_signal_counts": report["preference_signal_counts"],
+              "preference_training_started": report["preference_training_started"],
+              "preference_dataset_separate_from_sft": report["preference_dataset_separate_from_sft"],
               "rejected_messages_by_reason": report["rejected_messages_by_reason"],
               "training_permission": report["training_permission"],
               "training_started": report["training_started"],
