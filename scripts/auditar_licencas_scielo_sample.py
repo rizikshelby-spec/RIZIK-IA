@@ -40,7 +40,9 @@ CPF_RE = re.compile(r"(?<!\d)\d{3}[.]?\d{3}[.]?\d{3}[- ]?\d{2}(?!\d)")
 CNPJ_RE = re.compile(r"(?<!\d)\d{2}[.]?\d{3}[.]?\d{3}[/ ]?\d{4}[- ]?\d{2}(?!\d)")
 PHONE_RE = re.compile(r"(?<!\d)(?:\+55\s?)?\(?\d{2}\)?\s?9?\d{4}[- ]?\d{4}(?!\d)")
 ARTICLEMETA_BASES = (
+    "https://articlemeta.scielo.org/api/v1/article/",
     "https://articlemeta.scielo.org/api/v1/article",
+    "http://articlemeta.scielo.org/api/v1/article/",
     "http://articlemeta.scielo.org/api/v1/article",
 )
 
@@ -276,6 +278,7 @@ def load_sample(sample_size: int, revision: str) -> list[dict[str, Any]]:
     from datasets import load_dataset
 
     stream = load_dataset(DATASET_ID, split="train", streaming=True, revision=revision)
+    stream = stream.shuffle(seed=20261221, buffer_size=2000)
     selected = []
     for row in stream:
         selected.append(dict(row))
@@ -304,7 +307,7 @@ def main() -> None:
     rows = load_sample(args.sample_size, revision)
     report = audit_sample(rows, revision=revision, api_delay_seconds=args.delay)
     report["dataset_revision_resolved"] = revision
-    report["sample_method"] = "first_records_from_pinned_streaming_split"
+    report["sample_method"] = "deterministic_buffer_shuffle_seed_20261221_from_pinned_streaming_split"
     report["artifact_contains_full_text"] = False
     target = Path(args.output)
     target.parent.mkdir(parents=True, exist_ok=True)
