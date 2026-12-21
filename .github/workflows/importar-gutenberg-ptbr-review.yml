@@ -43,7 +43,7 @@ jobs:
           manifest=json.loads((root/"fontes.json").read_text(encoding="utf-8"))
           report=json.loads((root/"relatorio_importacao.json").read_text(encoding="utf-8"))
           assert report["status"]=="quarantined_pending_human_review"
-          assert report["works_requested"]==16
+          assert report["works_requested"]==19
           assert report["works_processed"]>=10
           assert report["works_rejected"]>=1
           assert any(
