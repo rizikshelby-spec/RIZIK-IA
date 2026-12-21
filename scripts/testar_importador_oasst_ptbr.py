@@ -48,7 +48,7 @@ class OASSTImportTests(unittest.TestCase):
         for prompt in cases:
             with self.subTest(prompt=prompt):
                 self.assertEqual(
-                    infer_category([{"content": prompt}]),
+                    infer_category([{"role": "user", "content": prompt}]),
                     "tecnologia",
                 )
 
@@ -65,7 +65,7 @@ class OASSTImportTests(unittest.TestCase):
             "de expressão é diminuída por órgãos do Estado?"
         )
         self.assertEqual(
-            infer_category([{"content": prompt}]),
+            infer_category([{"role": "user", "content": prompt}]),
             "dialogo-geral-ptbr",
         )
 
