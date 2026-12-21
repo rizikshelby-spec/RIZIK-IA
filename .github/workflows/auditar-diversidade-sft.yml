@@ -6,12 +6,6 @@ on:
     paths:
       - "scripts/trigger-sft-diversity-audit.txt"
   workflow_dispatch:
-    inputs:
-      oasst_run_id:
-        description: "Execução que contém o candidato OASST autorizado"
-        required: true
-        default: "50837345500"
-        type: string
 
 permissions:
   actions: read
