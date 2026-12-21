@@ -52,6 +52,13 @@ class OASSTImportTests(unittest.TestCase):
                     "tecnologia",
                 )
 
+    def test_infer_category_ignores_topics_only_mentioned_by_assistant(self):
+        messages = [
+            {"role": "user", "content": "Olá, tudo bem?"},
+            {"role": "assistant", "content": "Posso ajudar com Linux, Windows e hardware."},
+        ]
+        self.assertEqual(infer_category(messages), "dialogo-geral-ptbr")
+
     def test_infer_category_does_not_mislabel_general_political_questions(self):
         prompt = (
             "Como pode existir democracia em um país em que a liberdade "
