@@ -100,6 +100,81 @@ jobs:
           cp corpus_conversas/oasst-pilot-approval.json candidate-data/
           cp corpus_conversas/OASST-ATTRIBUTION.md candidate-data/
 
+      - name: Classificar assuntos por regras explícitas e auditar diversidade temática
+        run: |
+          python - <<'PY'
+          import collections
+          import json
+          import re
+          import unicodedata
+          from pathlib import Path
+
+          data_path = Path("candidate-data/conversas.jsonl")
+          rows = [json.loads(line) for line in data_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+          def normalize(value):
+              text = unicodedata.normalize("NFD", str(value).casefold())
+              return "".join(char for char in text if unicodedata.category(char) != "Mn")
+
+          # Taxonomia operacional ampla. O rótulo é uma classificação temática
+          # determinística do texto, não metadado alegado pelo dataset nem avaliação
+          # de qualidade da resposta. O rótulo original permanece preservado.
+          rules = [
+              ("programacao_informatica", r"\\b(linux|terminal|comandos?|python|javascript|java|django|html|css|codigo|programa(?:cao)?|computador|windows|ssd|ram|cpu|servidor|api|software|hardware|bug|rede|site|web|aplicativo|app|banco de dados|sistema operacional|navegador|processador|planilha|algoritmo|programador|programar)\\b"),
+              ("jogos_entretenimento", r"\\b(steam|minecraft|mario|jogos?|games|jogador|poker|nintendo|videogame|filme|serie|musica|youtube|assistir|streaming|anime|futebol|basquete|xadrez|jogar|jogue)\\b"),
+              ("saude_bem_estar", r"\\b(saude|covid|doenca|medic|exercicio|musculacao|calistenia|sintoma|dor|ansiedade|psicolog|alimentacao|nutricao|sono|fitness|vacina|virus|cancer|diabetes|terapia)\\w*"),
+              ("geografia_politica", r"\\b(capital|populacao|cidade|estado|pais|democracia|politic|governo|liberdade de expressao|temperatura atual|clima|brasil|estados unidos|sao paulo|presidente|eleicao|geografia|relacoes internacionais)\\w*"),
+              ("matematica", r"\\b(matematic|equacao|calcule|calcular|quanto e|fatorial|porcentagem|percentual|probabilidade|estatistica|soma|subtracao|multiplic|divisao|geometria|algebra|raiz quadrada|fracoes?|media aritmetica)\\w*"),
+              ("ciencias_conhecimento", r"\\b(ciencia|fisica|quimica|biologia|atomo|universo|vida alienigena|fotossintese|energia|planeta|satelite|sol|espelho|materia|evolucao|teoria|experimento|gravidade|inercia)\\w*"),
+              ("criatividade_escrita", r"\\b(escreva|escreve|escrever|historia|poema|poesia|piada|carta|mensagem|ideias? de conteudo|conteudo para|video|traduz|traduza|tradutor|corrija|ortogra|roteiro|resuma|resumo|soletre|soletrar)\\w*"),
+              ("social_emocional", r"\\b(ola|oi|olaaa|tudo bem|desanim|conversar|amigos|familia|brincadeira|atividade em familia|sentido da vida|personalidade|irmaos|relacionamento|triste|feliz|conselho|me sinto)\\w*"),
+          ]
+
+          counts = collections.Counter()
+          roots = collections.defaultdict(set)
+          for row in rows:
+              user_text = "\\n".join(message["content"] for message in row["messages"] if message["role"] == "user")
+              text = normalize(user_text)
+              category = "conhecimento_geral"
+              # Pedidos explícitos de criação textual são separados, exceto quando
+              # a própria solicitação identifica claramente programação.
+              creative = re.search(r"\\b(escreva|escreve|escrever|crie uma historia|poema|poesia|piada|carta|mensagem de|ideias? de conteudo|conteudo para|traduza|tradutor|corrija|ortogra|roteiro|soletre|soletrar)\\b", text)
+              technical = re.search(r"\\b(python|javascript|java|django|linux|html|css|codigo|programacao)\\b", text)
+              if creative and not technical:
+                  category = "criatividade_escrita"
+              else:
+                  for label, pattern in rules:
+                      if re.search(pattern, text):
+                          category = label
+                          break
+              row["importer_category"] = row.get("category", "")
+              row["category"] = category
+              row["category_method"] = "bach-keyword-taxonomy-v1"
+              counts[category] += 1
+              roots[category].add(row["families"]["origin"])
+
+          eligible = {name: {"conversations": counts[name], "distinct_origin_trees": len(roots[name])}
+                      for name in sorted(counts)}
+          report = {
+              "classifier": "bach-keyword-taxonomy-v1",
+              "classifier_is_heuristic": True,
+              "original_importer_category_preserved": True,
+              "conversations": len(rows),
+              "categories": eligible,
+              "category_count": len(eligible),
+              "note": "Categorias inferidas do texto do usuário por regras determinísticas; não são rótulos humanos nem juízos de qualidade."
+          }
+          if len(eligible) < 5:
+              raise SystemExit("Diversidade temática insuficiente: menos de 5 categorias.")
+          if any(item["conversations"] < 5 or item["distinct_origin_trees"] < 3 for item in eligible.values()):
+              raise SystemExit("Há categoria com amostra insuficiente; não iniciar SFT.")
+          data_path.write_text("".join(json.dumps(row, ensure_ascii=False) + "\\n" for row in rows), encoding="utf-8")
+          Path("candidate-data/category-audit.json").write_text(
+              json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8"
+          )
+          print(json.dumps(report, ensure_ascii=False, indent=2))
+          PY
+
       - name: Executar testes de corpus, treinamento e núcleo
         run: |
           python -m unittest scripts.testar_validar_corpus scripts.testar_treino_conversas scripts.testar_motor_generativo -v
@@ -233,6 +308,7 @@ jobs:
           cp candidate-data/conversas.jsonl candidate-model/provenance/
           cp candidate-data/fontes.json candidate-model/provenance/
           cp candidate-data/relatorio_importacao.json candidate-model/provenance/
+          cp candidate-data/category-audit.json candidate-model/provenance/
           cp candidate-data/auditoria-diversidade.json candidate-model/provenance/
           cp candidate-data/oasst-pilot-approval.json candidate-model/provenance/
           cp candidate-data/OASST-ATTRIBUTION.md candidate-model/provenance/
