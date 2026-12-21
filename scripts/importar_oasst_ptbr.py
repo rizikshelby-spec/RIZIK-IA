@@ -68,6 +68,8 @@ CATEGORY_RULES = (
         r"raiz\s+quadrada|logaritm|teorema|juros|propor[cç][aã]o|inequa[cç][aã]o|pit[aá]goras|estat[ií]stica|"
         r"matem[aá]tica\s+discreta|ano[s]?\s+bissexto[s]?|regra\s+de\s+tr[eê]s|per[ií]metro|"
         r"derivada|integral|matriz|vetor|somar|subtra[cç][aã]o|multiplicar|calcule|quanto\s+[eé]|"
+        r"fun[cç][aã]o\s+f\s*\(\s*x\s*\)|[aá]rea|c[ií]rculo|circunfer[eê]ncia|raio|di[aâ]metro|volume|[aá]ngulo|"
+        r"racioc[ií]nio\s+matem[aá]tico|express[aã]o\s+num[eé]rica|"
         r"quantos\s+(?:n[uú]meros|porcento|por\s+cento))\b", re.I)),
     ("ciencias", re.compile(
         r"\b(f[ií]sica|qu[ií]mica|biologia|astronomia|gravidade|mol[eé]cula|[aá]tomo|c[eé]lula|energia|"
