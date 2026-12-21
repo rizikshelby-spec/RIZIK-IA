@@ -1,4 +1,5 @@
 import unittest
+from collections import Counter
 
 from scripts.importar_oasst_ptbr import (
     SOURCE_ID,
@@ -101,7 +102,7 @@ class OASSTImportTests(unittest.TestCase):
                 labels={"quality": {"value": 0.40, "count": 4}},
             ),
         ]
-        rejected = {}
+        rejected = Counter()
         conversations = build_conversations(rows, rejected)
         self.assertEqual(len(conversations), 1)
         self.assertEqual(conversations[0]["source_record_ids"][-1], "oasst1:a0")
@@ -129,7 +130,7 @@ class OASSTImportTests(unittest.TestCase):
                 labels={"quality": {"value": 0.95, "count": 3}},
             ),
         ]
-        rejected = {}
+        rejected = Counter()
         conversations = build_conversations(rows, rejected)
         self.assertEqual(len(conversations), 1)
         self.assertEqual(conversations[0]["source_record_ids"][-1], "oasst1:a2")
