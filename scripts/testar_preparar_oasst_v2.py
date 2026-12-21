@@ -1,5 +1,7 @@
 import json
 import tempfile
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 
@@ -35,6 +37,17 @@ def fixture_rows(count=60):
 
 
 class PrepareOASSTV2Tests(unittest.TestCase):
+    def test_preparer_runs_as_a_standalone_script_from_repo_root(self):
+        script = Path(__file__).resolve().with_name("preparar_oasst_v2.py")
+        result = subprocess.run(
+            [sys.executable, str(script), "--help"],
+            cwd=Path(__file__).resolve().parents[1],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("--candidate-dir", result.stdout)
     def test_split_is_disjoint_and_only_train_enters_base_and_sft(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
