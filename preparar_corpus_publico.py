@@ -15,13 +15,13 @@ GUTENBERG_MIRROR = "https://gutenberg.pglaf.org"
 SOURCES = [
     {
         "id": "PG-55752", "title": "Dom Casmurro", "author": "Machado de Assis",
-        "author_death_year": 1908, "original_publication": 1900,
+        "author_death_year": 1908, "original_publication": 1899,
         "subject": "literatura brasileira e romance psicológico",
         "ebook_id": 55752, "path": "dom-casmurro.txt",
     },
     {
         "id": "PG-55682", "title": "Quincas Borba", "author": "Machado de Assis",
-        "author_death_year": 1908, "original_publication": 1892,
+        "author_death_year": 1908, "original_publication": None,
         "subject": "literatura brasileira e crítica social",
         "ebook_id": 55682, "path": "quincas-borba.txt",
     },
@@ -93,7 +93,7 @@ SOURCES = [
     },
     {
         "id": "PG-69229", "title": "A Falência", "author": "Júlia Lopes de Almeida",
-        "author_death_year": 1934, "original_publication": 1901,
+        "author_death_year": 1934, "original_publication": None,
         "ebook_id": 69229, "path": "a-falencia-julia-lopes.txt",
         "subject": "literatura brasileira e sociedade",
     },
@@ -104,6 +104,38 @@ SOURCES = [
         "subject": "literatura infantil brasileira",
     },
 ]
+
+# Fontes externas consultadas para autoria e bibliografia. Estes campos registram
+# evidência de pesquisa; não substituem revisão humana nem liberam treinamento.
+AUTHOR_DEATH_EVIDENCE = {
+    "Machado de Assis": "https://www.academia.org.br/academicos/machado-de-assis/biografia",
+    "Aluísio Azevedo": "https://www.academia.org.br/node/28/biografia",
+    "José de Alencar": "https://www.academia.org.br/academicos/jose-de-alencar/biografia",
+    "Francisco Manuel de Melo Ficalho": "https://www.arqnet.pt/dicionario/ficalho3c.html",
+    "Diogo de Carvalho e Sampaio": "https://upload.wikimedia.org/wikipedia/commons/2/20/Diccionario_Bibliographico_Portuguez_%28Tomo_02_-_Letras_C-Fr%29.pdf",
+    "Jaime de Magalhães Lima": "https://www.letras.ulisboa.pt/pt/espoliosedoacoes/multidisciplinares/md-jml-menu",
+    "Almeida Garrett": "https://panteaonacional.gov.pt/homenageados/almeida-garrett",
+    "Lima Barreto": "https://bndigital.bn.gov.br/lima-barreto/",
+    "Júlia Lopes de Almeida": "https://filologando.fflch.usp.br/julia-lopes-de-almeida-0",
+}
+
+BIBLIOGRAPHIC_EVIDENCE = {
+    "PG-55752": {"urls": ["https://digital.bbm.usp.br/handle/bbm/4828"], "status": "preliminary_verified", "note": "Primeira edição datada de 1899; circulação no Rio começou em 1900. O ano do script foi corrigido para 1899."},
+    "PG-55682": {"urls": ["https://bbm.usp.br/documents/93/PrimeirasEdicoesDeMachadoDeAssisBBM.pdf", "https://edipro.com.br/livro/quincas-borba/"], "status": "conflicting_sources", "note": "BBM registra volume em 1891; Edipro indica compilação em volume em 1892. Ano fica nulo até conferência bibliográfica."},
+    "PG-69187": {"urls": ["https://www.gutenberg.org/ebooks/69187"], "status": "source_edition_needs_separation", "note": "Primeira publicação indicada como 1890; metadados do exemplar digitalizado apontam edição-fonte de 1897."},
+    "PG-67740": {"urls": ["https://acervo.bn.gov.br/sophia_web/acervo/detalhe/349837", "https://digital.bbm.usp.br/handle/bbm/4660"], "status": "source_edition_needs_separation", "note": "Primeira edição de 1865; o Gutenberg menciona edição portuguesa de 1890 para a transcrição."},
+    "PG-28055": {"urls": ["https://www.realgabinete.com.br/Centro-de-Estudos/O-PPLB/Coloquios/6-Coloquio-do-PPLB-2012/Caderno-de-Resumos"], "status": "preliminary_verified", "note": "Fonte acadêmica descreve o projeto de 1878 e a publicação Memória sobre a Malagueta; conferir correspondência exata do arquivo baixado."},
+    "PG-31190": {"urls": ["https://www.gutenberg.org/ebooks/31190", "https://play.google.com/store/books/details/Diogo_de_CARVALHO_E_SAMPAYO_Tratado_das_cores_que?id=Ld5eAAAAcAAJ", "https://alb-lang.org/library/read/31190"], "status": "preliminary_verified", "note": "Edição de 1787; transcrição declara correções de composição e reorganização de tabela. Morte em 1807 no catálogo Gutenberg; dicionário histórico delimita 1807–1812."},
+    "PG-27715": {"urls": ["https://www.gutenberg.org/ebooks/27715"], "status": "publication_year_missing", "note": "Autor 1859–1936 e crédito de digitalização bibRIA encontrados; ano da publicação original continua sem confirmação."},
+    "PG-44540": {"urls": ["https://www.gutenberg.org/ebooks/44540"], "status": "preliminary_verified", "note": "Registro do Gutenberg descreve publicação inicial em folhetim em 1856."},
+    "PG-29040": {"urls": ["https://bibdig.biblioteca.unesp.br/items/7737e18f-91f2-4c94-94ea-9a4e1dd384b6", "https://digital.bbm.usp.br/handle/bbm/4647"], "status": "posthumous_edition_review", "note": "Texto escrito em 1873 e publicado postumamente em 1893 por iniciativa de Mário de Alencar; revisar elementos editoriais."},
+    "PG-67724": {"urls": ["https://www.brasiliana.usp.br/handle/bbm/4655", "https://www.gutenberg.org/ebooks/67724"], "status": "source_edition_needs_separation", "note": "Primeira publicação em folhetim e volume em 1857; o exemplar indicado no Gutenberg é edição-fonte de 1883."},
+    "PG-38496": {"urls": ["https://www.brasiliana.usp.br/handle/bbm/4669"], "status": "preliminary_verified", "note": "Primeira edição registrada em 1874; conferir notas e aparato editorial do arquivo específico."},
+    "PG-24401": {"urls": ["https://www.gutenberg.org/ebooks/24401", "https://panteaonacional.gov.pt/homenageados/almeida-garrett"], "status": "preliminary_verified", "note": "Edição original de Lisboa indicada em 1846."},
+    "PG-67535": {"urls": ["https://www.gutenberg.org/ebooks/67535", "https://bndigital.bn.gov.br/lima-barreto/"], "status": "serial_and_book_dates", "note": "Publicação em folhetim começou em 1911; a edição em livro indicada no Gutenberg é de 1915."},
+    "PG-69229": {"urls": ["https://literaturabrasileira.ufsc.br/documentos?id=136501"], "status": "conflicting_edition_metadata", "note": "Catálogo registra 1901, mas relata exemplares com indicação de primeira edição 1902 e segunda 1901. Ano fica nulo até conferência."},
+    "PG-69239": {"urls": ["https://www.gutenberg.org/ebooks/69239"], "status": "preliminary_verified", "note": "Metadados indicam publicação original brasileira em 1917."},
+}
 
 def download_text(source: dict) -> tuple[str, str]:
     ebook_id = source["ebook_id"]
@@ -143,6 +175,10 @@ def main():
             "title": item["title"],
             "author": item["author"],
             "author_death_year": item["author_death_year"],
+            "author_death_evidence_url": AUTHOR_DEATH_EVIDENCE.get(item["author"], ""),
+            "bibliographic_evidence_urls": BIBLIOGRAPHIC_EVIDENCE.get(item["id"], {}).get("urls", []),
+            "bibliographic_review_status": BIBLIOGRAPHIC_EVIDENCE.get(item["id"], {}).get("status", "not_reviewed"),
+            "bibliographic_note": BIBLIOGRAPHIC_EVIDENCE.get(item["id"], {}).get("note", ""),
             "subject": item.get("subject", "literatura"),
             "original_publication": item.get("original_publication"),
             "url": url,
