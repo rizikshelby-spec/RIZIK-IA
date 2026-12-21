@@ -87,7 +87,7 @@ def prepare(
     )
     diversity_report = audit_rows(train_rows)
     (output / "diversity-audit.json").write_text(
-        json.dumps(diversity_report, ensure_ascii=False, indent=2) + "\\n",
+        json.dumps(diversity_report, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
 
