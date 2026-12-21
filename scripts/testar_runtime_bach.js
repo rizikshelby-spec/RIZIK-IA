@@ -10,7 +10,7 @@ await check("resolve ONNX assets from the worker directory, not the worker file"
     throw new Error("URL resolvida incorretamente: "+resolved.href);
 });
 await check("insere EOS especial entre turnos assistant sem tokenizar o marcador textual",async()=>{
-  const sentinel="\\u0000BACH_INTERNAL_EOS\\u0000";
+  const sentinel="\u0000BACH_INTERNAL_EOS\u0000";
   const fakeTokenizer={
     eosTokenId:999,
     encode:text=>Array.from(String(text),char=>char.charCodeAt(0))
@@ -30,7 +30,7 @@ await check("prompt sem EOS especial mantém tokenização original",async()=>{
 await check("bloqueia sentinel quando tokenizer não possui EOS",async()=>{
   const fakeTokenizer={eosTokenId:null,encode:text=>Array.from(String(text),char=>char.charCodeAt(0))};
   let blocked=false;
-  try{encodePromptWithSpecialEos("histórico\\u0000BACH_INTERNAL_EOS\\u0000agora",fakeTokenizer);}
+  try{encodePromptWithSpecialEos("histórico"+sentinel+"agora",fakeTokenizer);}
   catch(error){blocked=/não possui EOS válido/.test(String(error));}
   if(!blocked)throw new Error("marcador assistant foi aceito sem EOS válido");
 });
