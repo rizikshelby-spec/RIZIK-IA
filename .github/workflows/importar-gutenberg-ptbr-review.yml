@@ -43,11 +43,13 @@ jobs:
           manifest=json.loads((root/"fontes.json").read_text(encoding="utf-8"))
           report=json.loads((root/"relatorio_importacao.json").read_text(encoding="utf-8"))
           assert report["status"]=="quarantined_pending_human_review"
-          assert report["works_processed"]==4
+          assert report["works_processed"]==8
           assert report["training_started"] is False
           assert report["active_corpus_modified"] is False
           assert report["checkpoint_modified"] is False
-          assert len(manifest["sources"])==4
+          assert len(manifest["sources"])==8
+          assert len(manifest["documents"])==8
+          assert len({source["source_ebook_id"] for source in manifest["sources"]})==8
           assert all(source["training_permission"] is False for source in manifest["sources"])
           assert all(source["commercial_use_allowed"] is False for source in manifest["sources"])
           assert all(source["legal_reviewed"] is False for source in manifest["sources"])
