@@ -71,6 +71,12 @@ for (const item of cases) {
     assert.match(answer, pattern, item.kind + ": evidência não incorporada: " + pattern);
   }
   assert.doesNotMatch(answer, /\*\*Sinopse:\*\*|\*\*Autor\(es\):\*\*/, item.kind + ": não deve apenas despejar a ficha crua");
+  const plainResult = { ...item.result, texto: item.result.texto.replace(/\*\*(.*?)\*\*/g, "$1") };
+  const plainAnswer = BACHCatalogos.comporRespostaMidia(item.question, plainResult);
+  assert.ok(plainAnswer, item.kind + ": deve aceitar o texto simples retornado pela interface");
+  for (const pattern of item.checks) {
+    assert.match(plainAnswer, pattern, item.kind + ": evidência ausente no texto simples: " + pattern);
+  }
 }
 assert.equal(BACHCatalogos.comporRespostaMidia("pergunta sem resultado", { texto: "" }), "");
 console.log("Composição autoral determinística aprovada: filme, mangá, série, livro, música e jogo.");

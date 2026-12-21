@@ -2749,12 +2749,22 @@ async function rotear(texto, profundidadeRoteamento = 0) {
         console.warn("Síntese da BACH indisponível; preservando a ficha do catálogo:", erroMidia);
       }
 
-      const imagemMidia = (resMidia.fontes || []).find(f => /^https?:\/\//i.test(String(f.imageUrl || "")))?.imageUrl || "";
+      const imagemMidiaBruta = (resMidia.fontes || []).find(f => /^https:\/\//i.test(String(f.imageUrl || "")))?.imageUrl || "";
+      const imagemMidia = (() => {
+        try {
+          const url = new URL(String(imagemMidiaBruta));
+          return url.protocol === "https:" ? url.href : "";
+        } catch { return ""; }
+      })();
       const respostaCatalogoMidia = BACHCatalogos.comporRespostaMidia?.(texto, resMidia) || "";
       let textoFinalMidia = respostaBachMidia || respostaCatalogoMidia || resMidia.texto || "";
-      if (imagemMidia && !/!\[[^\]]*\]\(https?:\/\//.test(textoFinalMidia)) {
-        const tituloImagem = (resMidia.fontes || []).find(f => f.imageUrl === imagemMidia)?.titulo || "Capa da obra";
-        textoFinalMidia = "![" + tituloImagem + "](" + imagemMidia + ")\n\n" + textoFinalMidia;
+      if (imagemMidia) {
+        // A capa vem do campo imageUrl validado do catálogo. Nunca confie em
+        // uma imagem Markdown inventada ou malformada pelo texto gerado.
+        const tituloImagem = (resMidia.fontes || []).find(f => f.imageUrl === imagemMidiaBruta)?.titulo || "Capa da obra";
+        const semImagensGeradas = textoFinalMidia.replace(/!\[[^\]]*\]\(https?:\/\/[^)\s]+\)/gi, "").trim();
+        textoFinalMidia = "![" + tituloImagem + "](" + imagemMidia + ")" +
+          (semImagensGeradas ? "\n\n" + semImagensGeradas : "");
       }
       falar(textoFinalMidia, "bot", resMidia.origem || "🎬 mídia", false, "", resMidia.fontes || []);
       return;
