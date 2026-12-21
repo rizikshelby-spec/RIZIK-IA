@@ -326,6 +326,10 @@ const experimentalStatus={
  model_parameters:957184,
  vocab_size:1024,
  context:256,
+ onnx_export_verified:true,
+ owner_requested_experimental_inference:true,
+ conversational_sft:false,
+ eos_token_id:null,
  production_approved:false,
  public_chat_model_published:false
 };
@@ -337,6 +341,8 @@ const experimentalManifest={
  vocab_size:1024,
  context:256,
  runtime_format:"onnx-kv-cache-v1",
+ kv_cache:true,kv_cache_layers:4,kv_cache_heads:4,kv_cache_head_dim:32,
+ eos_token_id:null,
  export_verified:true,
  export_verification:{status:"passed",method:"onnxruntime-vs-pytorch"}
 };
@@ -349,9 +355,52 @@ assert.equal(BACHCognition.isExperimentalBaseManifest({...experimentalManifest,t
 assert.equal(BACHCognition.isExperimentalBaseManifest({...experimentalManifest,export_verified:false},experimentalStatus),false,
  "o modo experimental também exige paridade numérica ONNX verificada");
 
+const experimentalStatusV2={
+ schema_version:1,
+ enabled:true,
+ mode:"pretrained-base-experimental",
+ model_base_url:"./artifacts/bach-core/",
+ model_architecture:"BACHGPT-byte-bpe-decoder-v2",
+ tokenizer_type:"byte-bpe-v2",
+ runtime_format:"onnx-kv-cache-v1",
+ model_parameters:2215296,
+ vocab_size:2048,
+ context:220,
+ eos_token_id:2047,
+ onnx_sha256:"e8c0e740e83fa2187d7ddbb1d095f405a7de804117d38d6a28c1fd03ee79a581",
+ onnx_export_verified:true,
+ owner_requested_experimental_inference:true,
+ conversational_sft:false,
+ production_approved:false,
+ public_chat_model_published:false
+};
+const experimentalManifestV2={
+ architecture:"BACHGPT-byte-bpe-decoder-v2",
+ tokenizer_type:"byte-bpe-v2",
+ eos_token_id:2047,
+ trained_from_scratch:true,
+ parameters:2215296,
+ vocab_size:2048,
+ context:220,
+ runtime_format:"onnx-kv-cache-v1",
+ kv_cache:true,kv_cache_layers:4,kv_cache_heads:6,kv_cache_head_dim:32,
+ onnx_sha256:"e8c0e740e83fa2187d7ddbb1d095f405a7de804117d38d6a28c1fd03ee79a581",
+ export_verified:true,
+ export_verification:{status:"passed",method:"onnxruntime-vs-pytorch"}
+};
+assert.equal(BACHCognition.isExperimentalBaseManifest(experimentalManifestV2,experimentalStatusV2),true,
+ "o checkpoint-base BPE v2 verificado deve ser reconhecido somente no modo experimental explícito");
+assert.equal(BACHCognition.isExperimentalBaseManifest(experimentalManifestV2,{...experimentalStatusV2,production_approved:true}),false,
+ "o núcleo experimental não pode ser promovido implicitamente para produção");
+assert.equal(BACHCognition.isExperimentalBaseManifest({...experimentalManifestV2,tokenizer_type:"byte-bpe-v1"},experimentalStatusV2),false,
+ "BPE v2 deve rejeitar tokenizer incompatível");
+assert.equal(BACHCognition.isExperimentalBaseManifest({...experimentalManifestV2,eos_token_id:2048},experimentalStatusV2),false,
+ "BPE v2 deve rejeitar EOS fora do vocabulário");
+
+let activeExperimentalStatus=experimentalStatus;
 globalThis.fetch=async input=>{
  const url=String(input);
- if(url.includes("experimental-status.json"))return new Response(JSON.stringify(experimentalStatus),{
+ if(url.includes("experimental-status.json"))return new Response(JSON.stringify(activeExperimentalStatus),{
   status:200,headers:{"content-type":"application/json"}
  });
  if(url.includes("status.json"))return new Response("",{status:404});
@@ -395,6 +444,16 @@ assert.equal(experimentalGenerateOptions.experimental,true);
 assert.equal(experimentalGenerateOptions.baseUrl,"./artifacts/bach-core/",
  "a geração precisa usar o mesmo diretório do checkpoint que foi carregado");
 assert.equal(experimentalReply.experimental,true);
+
+activeExperimentalStatus=experimentalStatusV2;
+let v2LoadOptions=null;
+const experimentalLLMV2={
+ loadModel:async options=>{v2LoadOptions=options;return experimentalManifestV2;}
+};
+const loadedExperimentalV2=await BACHCognition.loadExperimentalBaseModel(experimentalLLMV2,{});
+assert.equal(loadedExperimentalV2.mode,"experimental-base");
+assert.equal(v2LoadOptions.experimental,true);
+assert.equal(v2LoadOptions.baseUrl,"./artifacts/bach-core/");
 
 if(previousWindow===undefined)delete globalThis.window;else globalThis.window=previousWindow;
 if(previousFetch===undefined)delete globalThis.fetch;else globalThis.fetch=previousFetch;

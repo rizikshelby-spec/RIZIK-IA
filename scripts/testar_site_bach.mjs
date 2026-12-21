@@ -98,8 +98,8 @@ try{
  // O modelo-base permanece experimental e não consulta o RAG histórico em quarentena.
  const localKnowledge = await page.evaluate(async()=>{
   const [{BACHCognition},{LLM}]=await Promise.all([
-   import(new URL("./bach_cognition.js?v=32",location.href).href),
-   import(new URL("./llm.js?v=92",location.href).href)
+   import(new URL("./bach_cognition.js?v=33",location.href).href),
+   import(new URL("./llm.js?v=93",location.href).href)
   ]);
   const [chatResponse,experimentalResponse,manifestResponse]=await Promise.all([
    fetch("./artifacts/bach-chat/status.json",{cache:"no-store"}),
@@ -119,7 +119,14 @@ try{
    modelLoaded:LLM.hasModel(),
    modelMode:LLM.getModelMode(),
    architecture:manifest.architecture,
+   expectedArchitecture:experimentalStatus.model_architecture,
    tokenizer:manifest.tokenizer_type,
+   expectedTokenizer:experimentalStatus.tokenizer_type,
+   runtimeFormat:manifest.runtime_format,
+   expectedRuntimeFormat:experimentalStatus.runtime_format,
+   eosTokenId:manifest.eos_token_id??null,
+   expectedEosTokenId:experimentalStatus.eos_token_id??null,
+   ownerAuthorization:experimentalStatus.owner_requested_experimental_inference===true,
    exportVerified:manifest.export_verified===true&&manifest.export_verification?.status==="passed",
    statusLabel:LLM.label()
   };
@@ -127,8 +134,11 @@ try{
  if(!localKnowledge.published&&
   (!localKnowledge.experimentalEnabled||!localKnowledge.prepared||!localKnowledge.modelLoaded||
    localKnowledge.modelMode!=="experimental-base"||
-   localKnowledge.architecture!=="BACHGPT-byte-bpe-decoder-v1"||
-   localKnowledge.tokenizer!=="byte-bpe-v1"||!localKnowledge.exportVerified))
+   localKnowledge.architecture!==localKnowledge.expectedArchitecture||
+   localKnowledge.tokenizer!==localKnowledge.expectedTokenizer||
+   localKnowledge.runtimeFormat!==localKnowledge.expectedRuntimeFormat||
+   localKnowledge.eosTokenId!==localKnowledge.expectedEosTokenId||
+   !localKnowledge.ownerAuthorization||!localKnowledge.exportVerified))
   failures.push("O cérebro experimental próprio não carregou e validou o checkpoint-base: "+JSON.stringify(localKnowledge));
  if(localKnowledge.published===true&&!localKnowledge.modelLoaded)
   failures.push("O modelo conversacional publicado não foi carregado.");
