@@ -368,6 +368,22 @@ const loadedExperimental=await BACHCognition.loadExperimentalBaseModel(experimen
 assert.equal(loadedExperimental.mode,"experimental-base");
 assert.equal(experimentalLoadOptions.experimental,true);
 assert.equal(experimentalLoadOptions.baseUrl,"./artifacts/bach-core/");
+
+// A promessa de carregamento precisa pertencer à instância do motor que a iniciou.
+// O site e o smoke test podem importar módulos com URLs/cache versions diferentes.
+let secondInstanceLoads=0;
+const secondExperimentalLLM={
+ loadModel:async options=>{
+  secondInstanceLoads++;
+  assert.equal(options.experimental,true);
+  return experimentalManifest;
+ }
+};
+const secondInstanceLoad=await BACHCognition.loadExperimentalBaseModel(secondExperimentalLLM,{});
+assert.equal(secondInstanceLoad.mode,"experimental-base");
+assert.equal(secondInstanceLoads,1,"uma segunda instância LLM não pode herdar a promessa da primeira");
+await BACHCognition.loadExperimentalBaseModel(secondExperimentalLLM,{});
+assert.equal(secondInstanceLoads,1,"a mesma instância deve reutilizar o próprio carregamento");
 const experimentalReply=await BACHCognition.respond("Explique o que é um computador.",{
  llm:experimentalLLM,
  requireKnowledgeIndex:false,
