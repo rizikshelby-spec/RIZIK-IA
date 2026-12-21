@@ -4,5 +4,5 @@
   "approved_model_sha256": "",
   "reviewer": "",
   "reviewed_at_utc": "",
-  "notes": "REPROVADO no benchmark automático de 13/12/2026: 0/31 casos e 6/83 verificações (7,23%). Não publicar nem ativar este checkpoint. Exigir novo treinamento, benchmark completo aprovado e revisão humana explícita do hash ONNX."
+  "notes": "BLOQUEADO em 21/12/2026. A base Gutenberg v2 foi exportada com paridade ONNX aprovada, mas não é modelo conversacional. Os dois SFTs pareados também reprovaram no benchmark BACH-HUMAN-PT-v1: controle EOS 1.0 = 0/31 casos, 7/83 verificações, 3/31 EOS; EOS 4.0 = 0/31 casos, 6/83 verificações, 14/31 EOS. Nenhum candidato foi aprovado. Exigir expansão de dados autorizados, novo SFT sobre base adequada, benchmark independente aprovado, inspeção humana das respostas e revisão explícita do hash ONNX exato. Não publicar nem ativar nenhum dos candidatos atuais."
 }
