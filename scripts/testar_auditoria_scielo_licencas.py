@@ -205,6 +205,25 @@ class ScieloLicenseAuditTests(unittest.TestCase):
             report = audit_sample(rows, revision="abc123", api_delay_seconds=0)
         self.assertEqual(report["records"][0]["record_status"], "blocked_sensitive_doctype_review")
 
+    def test_failed_official_page_crosscheck_stays_blocked_after_articlemeta(self):
+        rows = [{
+            "doc_id": "S0102-86502026000100001",
+            "text": "Texto limpo sem identificadores."
+        }]
+        with patch(
+            "scripts.auditar_licencas_scielo_sample.fetch_articlemeta",
+            return_value=(XML_BY, "https://articlemeta.scielo.org/api/v1/article"),
+        ), patch(
+            "scripts.auditar_licencas_scielo_sample.fetch_article_page_metadata",
+            side_effect=RuntimeError("scielo_article_page_license_missing"),
+        ):
+            report = audit_sample(rows, revision="abc123", api_delay_seconds=0)
+        self.assertEqual(
+            report["records"][0]["record_status"],
+            "blocked_official_page_crosscheck_unresolved",
+        )
+        self.assertEqual(report["records"][0]["articlemeta_status"], "resolved")
+
     def test_failed_articlemeta_resolution_stays_blocked(self):
         rows = [{
             "doc_id": "S0102-86502010000100001",
