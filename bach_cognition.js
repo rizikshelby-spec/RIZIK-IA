@@ -4,6 +4,7 @@
 import { BACHKnowledge } from "./rag.js?v=11";
 import { EvidenceSynthesis } from "./sintese_evidencias.js?v=1";
 import { BACHResponseComposer } from "./bach_autoria_respostas.js?v=7";
+import { BACHResponseVerifier } from "./bach_verificador_respostas.js?v=1";
 
 function isMediaQuestion(question, mediaType="") {
  const raw=String(question||"").trim();
@@ -414,12 +415,24 @@ async function retrieve(question,options={}) {
 function composeEvidence(question,evidence,options={}) {
  const passages=Array.isArray(evidence?.passages)?evidence.passages:[];
  if(!passages.length)return null;
- return BACHResponseComposer.compose(question,{
+ const composed=BACHResponseComposer.compose(question,{
   passages,
   contradictions:evidence?.contradictions||[],
   agreements:evidence?.agreements||[],
   ...options
  });
+ if(!composed?.text)return composed;
+ const audit=BACHResponseVerifier.audit(composed.text,{evidence});
+ if(audit.abstain){
+  return {
+   ...composed,
+   text:"Não vou apresentar uma conclusão como confirmada porque a auditoria encontrou dados sem sustentação suficiente ou conflito não resolvido. Posso mostrar os trechos das fontes para comparação.",
+   evidenceAudit:{...audit,valid:false,reason:audit.status},
+   abstained:true,
+   origin:"🛡️ BACH • verificação de evidências"
+  };
+ }
+ return {...composed,evidenceAudit:{...audit,valid:true,reason:audit.status}};
 }
 
 async function respond(question, options={}) {
@@ -463,15 +476,16 @@ async function respond(question, options={}) {
  const answer=String(generated||"").trim();
  if(!answer)return null;
  if(options.researchMode===true){
-  const audit=validateEvidenceCitations(answer,options.evidence);
-  if(!audit.valid)return null;
+  const audit=BACHResponseVerifier.audit(answer,{evidence:options.evidence});
+  if(audit.abstain)return null;
   const report=EvidenceSynthesis.formatEvidenceReport(options.evidence);
   return {
    text:answer+(hits.length?sourceFooter(hits):"")+(report?"\n\n"+report:""),
-   origin:"🧠 BACH • modelo próprio + síntese auditada",
-   hits:hits.length,evidenceAudit:audit
+   origin:"🧠 BACH • modelo próprio + verificador de evidências",
+   hits:hits.length,
+   evidenceAudit:{...audit,valid:true,reason:audit.status}
   };
  }
  return {text:answer+(hits.length?sourceFooter(hits):""),origin:hits.length?"🧠 BACH • modelo próprio + fontes locais":"🧠 BACH • modelo próprio",hits:hits.length};
 }
-export const BACHCognition={respond, prepare, clearPublishedStatusCache, buildPrompt, isInstructionTunedManifest, isMediaQuestion, validateEvidenceCitations, classifyLongInput, retrieve, composeEvidence, buildDecisionPolicyBlock};
+export const BACHCognition={respond, prepare, clearPublishedStatusCache, buildPrompt, isInstructionTunedManifest, isMediaQuestion, validateEvidenceCitations, classifyLongInput, retrieve, composeEvidence, buildDecisionPolicyBlock, auditResponse:(answer,evidence)=>BACHResponseVerifier.audit(answer,{evidence})};
