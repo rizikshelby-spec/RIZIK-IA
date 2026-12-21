@@ -1,4 +1,9 @@
 #!/usr/bin/env python3
+"""Valida procedência, direitos e isolamento antes do treinamento BACH.
+
+Atos do Portal da Legislação exigem origem Planalto, hash integral e allowlist por ato;
+a Lei 11.340/2006 permanece excluída do corpus de pré-treinamento.
+"""
 """Valida procedência, direitos e isolamento dos dados antes do treinamento BACH."""
 from __future__ import annotations
 import argparse, hashlib, json, re
