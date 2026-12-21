@@ -315,9 +315,20 @@ def import_candidates(output_dir: Path) -> dict:
     manifest_sources = []
     documents = []
     rows = []
+    rejected_books = []
     for book in BOOKS:
-        payload, url = fetch_text(book)
-        cleaned, stats = clean_payload(payload, book["ebook_id"], book.get("encoding", "utf-8"))
+        try:
+            payload, url = fetch_text(book)
+            cleaned, stats = clean_payload(payload, book["ebook_id"], book.get("encoding", "utf-8"))
+        except (ValueError, RuntimeError, UnicodeError) as exc:
+            rejected_books.append({
+                "ebook_id": book["ebook_id"],
+                "title": book["title"],
+                "reason": str(exc),
+                "status": "excluded_from_staged_text_pending_manual_source_review",
+                "training_permission": False,
+            })
+            continue
         filename = f"gutenberg-{book['ebook_id']}.txt"
         target = texts / filename
         target.write_text(cleaned, encoding="utf-8", newline="\n")
@@ -389,7 +400,10 @@ def import_candidates(output_dir: Path) -> dict:
     (output_dir / "fontes.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
     report = {
         "status": "quarantined_pending_human_review",
+        "works_requested": len(BOOKS),
         "works_processed": len(rows),
+        "works_rejected": len(rejected_books),
+        "rejected_books": rejected_books,
         "characters_total": sum(x["characters"] for x in rows),
         "training_started": False,
         "active_corpus_modified": False,
@@ -398,6 +412,7 @@ def import_candidates(output_dir: Path) -> dict:
         "notes": [
             "Nenhum registro tem training_permission=true.",
             "Nenhum registro foi adicionado ao corpus ativo.",
+            "Obras rejeitadas por integridade/tamanho permanecem fora do pacote de texto; não reduzir os limites para forçar ingestão.",
             "Revisão humana de direitos, edição, terceiros, OCR e linguagem é obrigatória."
         ]
     }
