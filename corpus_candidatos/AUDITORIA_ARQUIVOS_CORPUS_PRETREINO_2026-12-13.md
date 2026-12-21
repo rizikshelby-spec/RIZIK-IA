@@ -88,3 +88,22 @@ Para fins do manifesto, `original_publication` representa a primeira edição em
 5. Não inventar nomes ou pareceres de revisores, não converter a declaração de revisão do usuário em parecer independente e não alterar flags de permissão sem documentação humana verificável.
 
 **Esta auditoria não aprova nenhuma das 15 fontes nem libera o modelo-base antigo.** Ela identifica, com base nos próprios arquivos, as edições efetivamente presentes e os pontos exatos que precisam de revisão.
+
+## 6. Relação comprovada com o checkpoint-base BACHGPT v1
+
+Os logs do workflow [Treinar BACHGPT próprio do zero — execução #49145442121](https://github.com/rizikshelby-spec/RIZIK-IA/actions/runs/49145442121) demonstram que o job:
+
+1. baixou explicitamente o artefato `bach-corpus-publico-inicial`, ID `16689860608), do workflow de preparação #49145330127;
+2. conferiu o digest do ZIP baixado como `a0d3b01ab05a3b155787bee675f4000acb7c32c37be3c4da05b64d753f588591`, igual ao ZIP inspecionado nesta auditoria;
+3. copiou os 15 arquivos de texto para `corpus/`;
+4. executou a versão antiga de `validar_corpus.py`, que retornou `{"status":"approved_for_training_pipeline","kind":"text","documents":15,"sources":15}`;
+5. pré-treinou o checkpoint v1 em 1.200 passos e exportou ONNX.
+
+O modelo gerado registra 957.184 parâmetros, Byte-BPE v1, vocabulário 1.024, contexto 256, largura 128, 4 camadas, 4 cabeças; divisão 11 documentos de treino, 2 de validação e 2 de teste; perda de validação 4,88336 e perda de teste 4,94005. A equivalência ONNX/PyTorch passou com erro absoluto máximo de aproximadamente 2,38×10⁻⁶. Esses dados confirmam o histórico de execução e o formato do checkpoint; não aprovam a qualidade conversacional nem resolvem os direitos das fontes.
+
+A saída antiga `approved_for_training_pipeline` foi produzida antes do validador mais rigoroso exigir os objetos individualizados `rights_review`, `content_review` e `commercial_use_review`. O manifesto antigo não tinha esses três objetos nem `permission_reference`, apesar de conter flags permissivas. A declaração posterior registrada no repositório mantém as permissões como não verificadas e pendentes de evidência independente.
+
+**Conclusão de proveniência:** o checkpoint-base v1 deriva comprovadamente do pacote de 15 obras auditado aqui. Ele fica marcado como `provenance_quarantined_pending_rights_review`: não usar como base para novo SFT/pré-treino, como fonte de RAG, nem como candidato de publicação até a revisão por documento/hash ser concluída. O manifesto e os pesos históricos não foram alterados. O arquivo de estado correspondente é `artifacts/bach-core/provenance-review.json`.
+
+Além da pendência de direitos, o checkpoint v1 é incompatível com o novo pipeline SFT Byte-BPE v2 com EOS. A nova base deve ser treinada separadamente, a partir de um corpus devidamente aprovado.
+
