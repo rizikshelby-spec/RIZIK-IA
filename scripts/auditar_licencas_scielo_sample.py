@@ -1,0 +1,315 @@
+#!/usr/bin/env python3
+"""Audit a small Dataseek SciELO sample against official SciELO ArticleMeta XML.
+
+Read-only metadata audit. Full article text is processed in memory only to compute
+SHA-256 and simple PII flags; it is never persisted in the report or an artifact.
+No record receives training permission from this script.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlparse
+
+DATASET_ID = "dataseek/ptbr-scielo"
+SOURCE_ID = "DATASEEK-PTBR-SCIELO-ARTIGOS"
+LICENSE_ACCEPT = {
+    ("by", "3.0"),
+    ("by", "4.0"),
+    ("cc0", "1.0"),
+}
+LICENSE_RE = re.compile(
+    r"(?:creativecommons\.org/licenses|spdx\.org/licenses)/"
+    r"(by-nc-nd|by-nc-sa|by-nc|by-nd|by-sa|by|cc0)"
+    r"(?:/|-)([0-9]+\.[0-9]+)",
+    re.I,
+)
+EMAIL_RE = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}(?![\w.-])")
+CPF_RE = re.compile(r"(?<!\d)\d{3}[.]?\d{3}[.]?\d{3}[- ]?\d{2}(?!\d)")
+CNPJ_RE = re.compile(r"(?<!\d)\d{2}[.]?\d{3}[.]?\d{3}[/ ]?\d{4}[- ]?\d{2}(?!\d)")
+PHONE_RE = re.compile(r"(?<!\d)(?:\+55\s?)?\(?\d{2}\)?\s?9?\d{4}[- ]?\d{4}(?!\d)")
+ARTICLEMETA_BASES = (
+    "https://articlemeta.scielo.org/api/v1/article",
+    "http://articlemeta.scielo.org/api/v1/article",
+)
+
+
+def sha256_text(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def local_name(tag: str) -> str:
+    return tag.rsplit("}", 1)[-1].split(":")[-1].casefold()
+
+
+def descendants_text(node: ET.Element | None) -> str:
+    if node is None:
+        return ""
+    return " ".join(" ".join(part.strip() for part in node.itertext() if part.strip()).split())
+
+
+def extract_xml_fields(xml_text: str) -> dict[str, Any]:
+    """Extract article-level provenance and all declared license hrefs."""
+    try:
+        root = ET.fromstring(xml_text)
+    except ET.ParseError as exc:
+        raise ValueError(f"articlemeta_invalid_xml:{exc}") from exc
+
+    dois: list[str] = []
+    titles: list[str] = []
+    journals: list[str] = []
+    years: list[str] = []
+    authors: list[str] = []
+    license_urls: list[str] = []
+
+    for node in root.iter():
+        name = local_name(node.tag)
+        if name == "article-id":
+            pub_type = next(
+                (value for key, value in node.attrib.items() if local_name(key) == "pub-id-type"),
+                ""
+            ).casefold()
+            value = descendants_text(node)
+            if value and (pub_type == "doi" or value.casefold().startswith("10.")):
+                dois.append(value)
+        elif name == "article-title":
+            value = descendants_text(node)
+            if value:
+                titles.append(value)
+        elif name == "journal-title":
+            value = descendants_text(node)
+            if value:
+                journals.append(value)
+        elif name == "pub-date":
+            year = next(
+                (descendants_text(child) for child in node.iter() if local_name(child.tag) == "year"),
+                ""
+            )
+            if year:
+                years.append(year)
+        elif name == "contrib" and node.attrib.get("contrib-type", "").casefold() == "author":
+            value = descendants_text(node)
+            if value:
+                authors.append(value)
+        elif name == "license":
+            href = next(
+                (value for key, value in node.attrib.items() if local_name(key) == "href"),
+                ""
+            )
+            if href:
+                license_urls.append(href.strip())
+
+    unique = lambda values: list(dict.fromkeys(values))
+    return {
+        "dois": unique(dois),
+        "titles": unique(titles),
+        "journals": unique(journals),
+        "years": unique(years),
+        "authors": unique(authors),
+        "license_urls": unique(license_urls),
+    }
+
+
+def classify_licenses(license_urls: list[str]) -> dict[str, Any]:
+    parsed = []
+    for url in license_urls:
+        match = LICENSE_RE.search(url.casefold())
+        if not match:
+            parsed.append({"url": url, "family": "unknown", "version": "", "compatible": False})
+            continue
+        family, version = match.group(1).casefold(), match.group(2)
+        compatible = (family, version) in LICENSE_ACCEPT
+        parsed.append({
+            "url": url,
+            "family": family,
+            "version": version,
+            "compatible": compatible,
+        })
+
+    if not parsed:
+        status = "blocked_license_missing"
+    elif any(not item["compatible"] for item in parsed):
+        status = "blocked_license_incompatible_or_unknown"
+    else:
+        status = "candidate_license_compatible_pending_human_review"
+    return {"status": status, "licenses": parsed}
+
+
+def pii_flags(text: str) -> list[str]:
+    flags = []
+    for name, pattern in (
+        ("possible_email", EMAIL_RE),
+        ("possible_cpf", CPF_RE),
+        ("possible_cnpj", CNPJ_RE),
+        ("possible_phone", PHONE_RE),
+    ):
+        if pattern.search(text):
+            flags.append(name)
+    return flags
+
+
+def fetch_articlemeta(doc_id: str, session=None, timeout: int = 30) -> tuple[str, str]:
+    """Resolve one SciELO PID against ArticleMeta, trying HTTPS then legacy HTTP."""
+    if session is None:
+        import requests
+        session = requests.Session()
+
+    errors = []
+    for base in ARTICLEMETA_BASES:
+        for include_collection in (True, False):
+            params = {"code": doc_id, "format": "xmlwos"}
+            if include_collection:
+                params["collection"] = "scl"
+            try:
+                response = session.get(base, params=params, timeout=timeout)
+                if response.status_code == 200 and response.text.lstrip().startswith("<"):
+                    # Parse now, so a 200 HTML error page is not accepted.
+                    ET.fromstring(response.text)
+                    return response.text, response.url
+                errors.append(f"{response.status_code}:{response.url}")
+            except Exception as exc:  # network/API failures are recorded as metadata status
+                errors.append(f"{type(exc).__name__}:{exc}")
+    raise RuntimeError("articlemeta_unresolved:" + " | ".join(errors[-4:]))
+
+
+def audit_sample(
+    rows: list[dict[str, Any]],
+    *,
+    revision: str,
+    api_delay_seconds: float = 0.4,
+    session=None,
+) -> dict[str, Any]:
+    records = []
+    counts: dict[str, int] = {}
+    for index, row in enumerate(rows):
+        doc_id = str(row.get("doc_id", "")).strip()
+        text = str(row.get("text", ""))
+        entry: dict[str, Any] = {
+            "sample_index": index,
+            "doc_id": doc_id,
+            "source": str(row.get("source", "")),
+            "language": str(row.get("lang", "")),
+            "year_dataset": row.get("year"),
+            "doctype_dataset": str(row.get("doctype", "")),
+            "characters_dataset": row.get("n_chars"),
+            "text_characters_observed": len(text),
+            "text_sha256": sha256_text(text),
+            "possible_pii_flags": pii_flags(text),
+            "articlemeta_status": "unresolved",
+            "license_status": "blocked_unresolved",
+            "training_permission": False,
+            "commercial_use_allowed": False,
+            "legal_reviewed": False,
+        }
+        if not doc_id:
+            entry["articlemeta_error"] = "missing_doc_id"
+        else:
+            try:
+                xml_text, api_url = fetch_articlemeta(doc_id, session=session)
+                fields = extract_xml_fields(xml_text)
+                license_result = classify_licenses(fields["license_urls"])
+                entry.update({
+                    "articlemeta_status": "resolved",
+                    "articlemeta_url": api_url,
+                    "doi": fields["dois"],
+                    "titles": fields["titles"],
+                    "authors": fields["authors"],
+                    "journals": fields["journals"],
+                    "years": fields["years"],
+                    "license_urls": fields["license_urls"],
+                    "license_status": license_result["status"],
+                    "parsed_licenses": license_result["licenses"],
+                })
+                if license_result["status"] == "candidate_license_compatible_pending_human_review":
+                    entry["record_status"] = "candidate_only_not_approved"
+                else:
+                    entry["record_status"] = license_result["status"]
+            except Exception as exc:
+                entry["articlemeta_error"] = str(exc)[:2000]
+                entry["record_status"] = "blocked_articlemeta_unresolved"
+        records.append(entry)
+        counts[entry["record_status"]] = counts.get(entry["record_status"], 0) + 1
+        if index + 1 < len(rows) and api_delay_seconds > 0:
+            time.sleep(api_delay_seconds)
+
+    return {
+        "schema_version": 1,
+        "status": "sample_audit_completed_pending_human_review",
+        "dataset_id": DATASET_ID,
+        "dataset_revision": revision,
+        "upstream_api": "SciELO ArticleMeta API",
+        "collection": "scl",
+        "sampled_records": len(records),
+        "counts_by_status": counts,
+        "training_permission": False,
+        "commercial_use_allowed": False,
+        "legal_reviewed": False,
+        "training_started": False,
+        "article_text_persisted": False,
+        "policy": {
+            "candidate_licenses_only": ["CC-BY-3.0", "CC-BY-4.0", "CC0-1.0"],
+            "block": ["CC-BY-NC", "CC-BY-NC-ND", "CC-BY-NC-SA", "CC-BY-ND", "CC-BY-SA-unreviewed", "missing_or_unknown"],
+            "pii_review": "Pattern scan only; a clean scan does not prove absence of personal/sensitive data.",
+            "human_review_required": True,
+        },
+        "records": records,
+    }
+
+
+def load_sample(sample_size: int, revision: str) -> list[dict[str, Any]]:
+    from datasets import load_dataset
+
+    stream = load_dataset(DATASET_ID, split="train", streaming=True, revision=revision)
+    selected = []
+    for row in stream:
+        selected.append(dict(row))
+        if len(selected) >= sample_size:
+            break
+    return selected
+
+
+def main() -> None:
+    import argparse
+    import json
+    from pathlib import Path
+    from huggingface_hub import HfApi
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--sample-size", type=int, default=12)
+    parser.add_argument("--output", default="artifacts/scielo-license-audit/report.json")
+    parser.add_argument("--delay", type=float, default=0.4)
+    args = parser.parse_args()
+    if args.sample_size < 1 or args.sample_size > 100:
+        raise SystemExit("--sample-size deve estar entre 1 e 100.")
+    if args.delay < 0 or args.delay > 10:
+        raise SystemExit("--delay deve estar entre 0 e 10 segundos.")
+    info = HfApi().dataset_info(DATASET_ID, revision="main", files_metadata=True)
+    revision = str(info.sha)
+    rows = load_sample(args.sample_size, revision)
+    report = audit_sample(rows, revision=revision, api_delay_seconds=args.delay)
+    report["dataset_revision_resolved"] = revision
+    report["sample_method"] = "first_records_from_pinned_streaming_split"
+    report["artifact_contains_full_text"] = False
+    target = Path(args.output)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps({
+        "status": report["status"],
+        "dataset_revision": revision,
+        "sampled_records": report["sampled_records"],
+        "counts_by_status": report["counts_by_status"],
+        "training_permission": False,
+        "training_started": False,
+        "article_text_persisted": False,
+        "report": str(target),
+    }, ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()
