@@ -91,8 +91,13 @@ def sanitize_text(value: str, counters: Counter | None = None) -> str:
 
 
 def infer_category(messages: list[dict[str, str]]) -> str:
-    """Classificação temática determinística para não colapsar todas as famílias."""
-    text = " ".join(str(item.get("content", "")) for item in messages)
+    """Classifica pelo pedido do usuário, nunca por palavras introduzidas na resposta."""
+    prompts = [
+        str(item.get("content", ""))
+        for item in messages
+        if str(item.get("role", "")).casefold() in {"user", "prompter"}
+    ]
+    text = " ".join(prompts)
     for category, pattern in CATEGORY_RULES:
         if pattern.search(text):
             return category
