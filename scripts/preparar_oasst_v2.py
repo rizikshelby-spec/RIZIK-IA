@@ -4,6 +4,7 @@
 O pré-treinamento usa fontes textuais longas e autorizadas em trilha separada.
 Conversas humanas não são copiadas para o corpus de pré-treino. A divisão SFT
 é feita por pergunta, origem, autoria, tarefa e estrutura.
+"""
 from __future__ import annotations
 
 import argparse
