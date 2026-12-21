@@ -30,6 +30,53 @@ class PrepareBachGutenbergTests(unittest.TestCase):
             EXPECTED_HELDOUT,
         )
 
+    def test_expanded_batch_accepts_new_work_only_with_matching_review_record(self):
+        manifest = copy.deepcopy(self.manifest)
+        registry = copy.deepcopy(self.registry)
+        work = copy.deepcopy(manifest["works"][0])
+        work.update({
+            "ebook_id": "77777",
+            "title": "Obra adicional de teste",
+            "author": "Autor de teste",
+            "publication_year": "1890",
+            "source_url": "https://www.gutenberg.org/ebooks/77777",
+            "split": "train",
+            "chars": 1500,
+            "clean_sha256": "a" * 64,
+        })
+        manifest["works"].append(work)
+        record = copy.deepcopy(registry["gutenberg-55752"])
+        record.update({
+            "filename": "gutenberg-77777",
+            "work_title": work["title"],
+            "author": work["author"],
+            "publication_year": work["publication_year"],
+            "source_url": work["source_url"],
+            "rights_note": "Fixture de teste: registro de direitos completo usado apenas para comprovar a validação de novos itens aprovados.",
+        })
+        registry["gutenberg-77777"] = record
+
+        approved = validate_approved_batch(manifest, registry)
+        self.assertEqual(len(approved), 13)
+        self.assertEqual(sum(item["split"] == "train" for item in approved), 11)
+
+    def test_expanded_batch_rejects_new_work_without_registry_approval(self):
+        manifest = copy.deepcopy(self.manifest)
+        work = copy.deepcopy(manifest["works"][0])
+        work.update({
+            "ebook_id": "77778",
+            "title": "Obra ainda não aprovada",
+            "author": "Autor não revisado",
+            "publication_year": "1891",
+            "source_url": "https://www.gutenberg.org/ebooks/77778",
+            "split": "train",
+            "chars": 1500,
+            "clean_sha256": "b" * 64,
+        })
+        manifest["works"].append(work)
+        with self.assertRaisesRegex(PermissionError, "reviewed rights registry"):
+            validate_approved_batch(manifest, self.registry)
+
     def test_registry_with_revoked_checkpoint_permission_is_blocked(self):
         registry = copy.deepcopy(self.registry)
         registry["gutenberg-55752"]["checkpoint_distribution_permission"] = "no"
