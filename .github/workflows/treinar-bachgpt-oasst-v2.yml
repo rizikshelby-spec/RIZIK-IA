@@ -3,12 +3,16 @@ name: Construir e ativar BACHGPT v2 com OASST PT-BR
 # O pré-treino completo é caro e nunca deve ser disparado por uma correção de código.
 # Execute somente manualmente quando houver novo corpus/arquitetura aprovado.
 on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/trigger-bachgpt-v2-3000-steps-20261221.txt"
   workflow_dispatch:
     inputs:
       steps:
-        description: "Passos do novo pré-treino BPE v2"
+        description: "Passos do novo pré-treino BPE v2 (100–3000)"
         required: true
-        default: "1200"
+        default: "3000"
         type: string
 
 permissions:
