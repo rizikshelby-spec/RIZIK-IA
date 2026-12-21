@@ -163,7 +163,7 @@ function planContextBudget(promptTokenCount,contextSize,requestedNewTokens,useKv
 }
 
 export function encodePromptWithSpecialEos(prompt,tokenizer){
- const sentinel="\\u0000BACH_INTERNAL_EOS\\u0000";
+ const sentinel="\u0000BACH_INTERNAL_EOS\u0000";
  const raw=String(prompt??"");
  if(!raw.includes(sentinel))return tokenizer.encode(raw);
  const eosId=tokenizer?.eosTokenId;
