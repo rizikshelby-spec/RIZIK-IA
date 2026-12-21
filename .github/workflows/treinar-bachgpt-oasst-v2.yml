@@ -1,19 +1,8 @@
 name: Construir e ativar BACHGPT v2 com OASST PT-BR
 
+# O pré-treino completo é caro e nunca deve ser disparado por uma correção de código.
+# Execute somente manualmente quando houver novo corpus/arquitetura aprovado.
 on:
-  push:
-    branches: [main]
-    paths:
-      - "scripts/importar_oasst_ptbr.py"
-      - "scripts/preparar_oasst_v2.py"
-      - "treinar_conversas.py"
-      - "motor_generativo.py"
-      - "tokenizador_bpe.py"
-      - "tokenizador_bpe.js"
-      - "exportar_motor_onnx.py"
-      - "avaliar_bach.py"
-      - "avaliacao/quality_gate.py"
-      - ".github/workflows/treinar-bachgpt-oasst-v2.yml"
   workflow_dispatch:
     inputs:
       steps:
