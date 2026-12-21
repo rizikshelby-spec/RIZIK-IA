@@ -1,10 +1,6 @@
 name: Experimento SFT BACHGPT v2 — comparação pareada EOS
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "scripts/trigger-sft-eos-experiment.txt"
   workflow_dispatch:
     inputs:
       eos_loss_weight:
