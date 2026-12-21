@@ -296,7 +296,7 @@ jobs:
                   f"  Attribution required: {str(review.get('attribution_required',True)).lower()}",
                   ""
               ])
-          Path("artifacts/oasst-v2-training/NOTICE.txt").write_text("\\n".join(lines)+"\\n",encoding="utf-8")
+          Path("artifacts/oasst-v2-training/NOTICE.txt").write_text("\n".join(lines)+"\n",encoding="utf-8")
           PY
           curl --fail --location --silent --show-error https://www.apache.org/licenses/LICENSE-2.0.txt -o artifacts/oasst-v2-training/LICENSE-APACHE-2.0.txt
           test -s artifacts/oasst-v2-training/NOTICE.txt
