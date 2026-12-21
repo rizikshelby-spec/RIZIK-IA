@@ -491,14 +491,14 @@ function composeEvidence(question,evidence,options={}) {
 function buildExperimentalPrompt(question,memory="") {
  const query=String(question||"").trim();
  if(!query||query.length>420)return null;
- const remembered=String(memory||"").replace(/\\s+/g," ").trim().slice(0,140);
+ const remembered=String(memory||"").replace(/\s+/g," ").trim().slice(0,140);
  return [
   "BACH. Assistente local em português brasileiro.",
   "Responda diretamente em uma ou duas frases. Não invente fatos; se não souber, admita.",
   remembered?"Memória relevante: "+remembered:"",
   "Usuário: "+query,
   "BACH:"
- ].filter(Boolean).join("\\n");
+ ].filter(Boolean).join("\n");
 }
 
 async function respond(question, options={}) {
