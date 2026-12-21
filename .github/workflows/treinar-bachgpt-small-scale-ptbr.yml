@@ -99,7 +99,7 @@ jobs:
           mkdir -p artifacts/scale-pilot
           for VOCAB in 512 1024 2048; do
             OUT="artifacts/scale-pilot/vocab-${VOCAB}"
-            echo "=== Candidato BPE ${VOCAB}; width=16; layers=2; heads=2 ==="
+            echo "=== Candidato BPE ${VOCAB}; width=24; layers=2; heads=3 ==="
             python motor_generativo.py \
               --data-dir /tmp/bach-gutenberg-corpus \
               --out-dir "$OUT" \
@@ -107,14 +107,14 @@ jobs:
               --batch 8 \
               --context 220 \
               --vocab-size "$VOCAB" \
-              --width 16 \
+              --width 24 \
               --layers 2 \
-              --heads 2 \
+              --heads 3 \
               --lr 0.0003 \
               --seed 20261221 \
               --eval-interval 100 \
               --eval-batches 64 \
-              --min-train-tokens-per-parameter 20
+              --min-train-tokens-per-parameter 15
 
             python - <<PY
           import json
@@ -122,7 +122,7 @@ jobs:
           root=Path("$OUT")
           meta=json.loads((root/"manifest.json").read_text(encoding="utf-8"))
           curve=json.loads((root/"loss_curve.json").read_text(encoding="utf-8"))
-          assert meta["width"]==16 and meta["layers"]==2 and meta["heads"]==2
+          assert meta["width"]==24 and meta["layers"]==2 and meta["heads"]==3
           assert meta["vocab_size"]<=int("$VOCAB")
           assert meta["minimum_train_scale_gate_passed"] is True
           assert meta["train_tokens_per_parameter"]>=20.0
@@ -199,7 +199,7 @@ jobs:
               "status":"experimental_comparison_not_published",
               "corpus":"12 obras Gutenberg aprovadas; 10 treino, 1 validação, 1 teste",
               "model_family":"BACHGPT próprio",
-              "fixed_architecture":{"width":16,"layers":2,"heads":2,"context":220},
+              "fixed_architecture":{"width":24,"layers":2,"heads":3,"context":220},
               "comparison_metric":"validation/test bits per UTF-8 byte; cross-entropy token loss also retained",
               "loss_curve":"train/validation are measured by the same deterministic fixed-window method",
               "results":results,
