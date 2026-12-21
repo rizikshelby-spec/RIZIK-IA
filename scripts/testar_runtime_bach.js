@@ -30,6 +30,7 @@ await check("prompt sem EOS especial mantém tokenização original",async()=>{
 await check("bloqueia sentinel quando tokenizer não possui EOS",async()=>{
   const fakeTokenizer={eosTokenId:null,encode:text=>Array.from(String(text),char=>char.charCodeAt(0))};
   let blocked=false;
+  const sentinel="\\u0000BACH_INTERNAL_EOS\\u0000";
   try{encodePromptWithSpecialEos("histórico"+sentinel+"agora",fakeTokenizer);}
   catch(error){blocked=/não possui EOS válido/.test(String(error));}
   if(!blocked)throw new Error("marcador assistant foi aceito sem EOS válido");
