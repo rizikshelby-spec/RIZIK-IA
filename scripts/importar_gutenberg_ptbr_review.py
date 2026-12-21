@@ -129,6 +129,127 @@ BOOKS = (
             "Conferir atribuição de poemas, variantes de manuscritos e notas editoriais.",
             "A ortografia histórica e a atribuição incerta exigem revisão linguística e bibliográfica."
         ],
+    },,
+    {
+        "ebook_id": "67594",
+        "title": "A Intrusa",
+        "author": "Júlia Lopes de Almeida",
+        "author_death_year": 1934,
+        "original_publication": "Brazil: Francisco Alves, 1908",
+        "source_url": "https://www.gutenberg.org/ebooks/67594",
+        "text_url": "https://www.gutenberg.org/cache/epub/67594/pg67594.txt",
+        "illustrator": "",
+        "review_flags": [
+            "Autora registrada pela fonte em 1862–1934; confirmar datas em fonte biográfica brasileira independente.",
+            "A ficha indica publicação original de 1908 e crédito de imagens do Internet Archive; imagens e legendas devem ficar fora.",
+            "Conferir a nota de publicação seriada e a integridade do texto extraído."
+        ],
+    },
+    {
+        "ebook_id": "69239",
+        "title": "Era uma vez...",
+        "author": "Júlia Lopes de Almeida",
+        "author_death_year": 1934,
+        "original_publication": "Brazil: Jacintho Ribeiro dos Santos, 1917",
+        "source_url": "https://www.gutenberg.org/ebooks/69239",
+        "text_url": "https://www.gutenberg.org/cache/epub/69239/pg69239.txt",
+        "illustrator": "",
+        "review_flags": [
+            "Autora registrada pela fonte em 1862–1934; confirmar datas em fonte biográfica brasileira independente.",
+            "A ficha credita colaborador de imagens; nenhum conteúdo visual pode ser importado.",
+            "Verificar se descrições/legendas de imagens ou matéria editorial permanecem no corpo."
+        ],
+    },
+    {
+        "ebook_id": "24190",
+        "title": "No Paiz dos Yankees",
+        "author": "Adolfo Ferreira Caminha",
+        "author_death_year": 1897,
+        "original_publication": "Rio de Janeiro: Domingos de Magalhães, Livraria Moderna, 1894",
+        "source_url": "https://www.gutenberg.org/ebooks/24190",
+        "text_url": "https://www.gutenberg.org/cache/epub/24190/pg24190.txt",
+        "illustrator": "",
+        "review_flags": [
+            "A ficha identifica Adolfo Caminha em 1867–1897; conferir biografia independente.",
+            "O próprio arquivo começa com nota editorial recente sobre correções tipográficas; esse bloco não deve entrar no treino sem revisão/separação.",
+            "O arquivo tem marcadores visuais standalone; remover e revisar todas as legendas e créditos."
+        ],
+    },
+    {
+        "ebook_id": "38496",
+        "title": "Ubirajara: Lenda Tupi",
+        "author": "José Martiniano de Alencar",
+        "author_death_year": 1877,
+        "original_publication": "Edição textual exibida como Lisboa: Tipografia José Bastos, 1911; confirmar primeira edição e história editorial.",
+        "source_url": "https://www.gutenberg.org/ebooks/38496",
+        "text_url": "https://www.gutenberg.org/cache/epub/38496/pg38496.txt",
+        "encoding": "iso-8859-1",
+        "illustrator": "",
+        "review_flags": [
+            "ABL confirma falecimento do autor em 12/12/1877; a estimativa temporal não resolve direitos de edição.",
+            "A página identifica transcrição em ISO-8859-1; conversão deve ser explícita e os hashes preservados.",
+            "Verificar notas, prefácios, grafias editoriais, integridade e se a edição de 1911 contém contribuições de terceiros."
+        ],
+    },
+    {
+        "ebook_id": "67724",
+        "title": "O Guarany: romance brazileiro, volume 1 de 2",
+        "author": "José Martiniano de Alencar",
+        "author_death_year": 1877,
+        "original_publication": "Brazil: B. L. Garnier, quinta edição, 1883; obra originalmente publicada em 1857.",
+        "source_url": "https://www.gutenberg.org/ebooks/67724",
+        "text_url": "https://www.gutenberg.org/cache/epub/67724/pg67724.txt",
+        "illustrator": "",
+        "review_flags": [
+            "ABL confirma falecimento do autor em 12/12/1877.",
+            "A página/edição declara expressamente reserva de direitos de propriedade; manter em HOLD até revisão específica dessa reserva e do estatuto da edição.",
+            "O texto inclui notas autorais e menciona fontes históricas; verificar material de terceiros e excluir imagens."
+        ],
+    },
+    {
+        "ebook_id": "67725",
+        "title": "O Guarany: romance brazileiro, volume 2 de 2",
+        "author": "José Martiniano de Alencar",
+        "author_death_year": 1877,
+        "original_publication": "Brazil: B. L. Garnier, quinta edição, 1883; obra originalmente publicada em 1857.",
+        "source_url": "https://www.gutenberg.org/ebooks/67725",
+        "text_url": "https://www.gutenberg.org/cache/epub/67725/pg67725.txt",
+        "illustrator": "",
+        "review_flags": [
+            "ABL confirma falecimento do autor em 12/12/1877.",
+            "A obra em dois volumes deve permanecer na mesma partição/família; não separar volume 1 e 2 entre treino, validação ou teste.",
+            "A edição declara reserva de direitos de propriedade; manter em HOLD até revisão específica da reserva e de terceiros."
+        ],
+    },
+    {
+        "ebook_id": "28691",
+        "title": "Contos do Norte",
+        "author": "João Marques de Carvalho",
+        "author_death_year": 1910,
+        "original_publication": "Belém do Pará; verificar ano e edição impressos no exemplar utilizado.",
+        "source_url": "https://www.gutenberg.org/ebooks/28691",
+        "text_url": "https://www.gutenberg.org/cache/epub/28691/pg28691.txt",
+        "illustrator": "",
+        "review_flags": [
+            "A ficha Gutenberg identifica o autor em 1866–1910; confirmar biografia independente e metadados editoriais.",
+            "Verificar edição-base, prefácios, atribuição dos contos, OCR e eventual material editorial.",
+            "Não tratar o resumo automático do catálogo como evidência bibliográfica."
+        ],
+    },
+    {
+        "ebook_id": "29161",
+        "title": "Entre as Nymphéas",
+        "author": "João Marques de Carvalho",
+        "author_death_year": 1910,
+        "original_publication": "Edição e ano de publicação devem ser confirmados no exemplar digital.",
+        "source_url": "https://www.gutenberg.org/ebooks/29161",
+        "text_url": "https://www.gutenberg.org/cache/epub/29161/pg29161.txt",
+        "illustrator": "",
+        "review_flags": [
+            "A ficha Gutenberg identifica o autor em 1866–1910; confirmar biografia independente.",
+            "Conferir a edição-fonte, direitos do editor, prefácios, notas e integridade da transcrição.",
+            "Não presumir que o ano de lançamento do eBook seja o ano de publicação da obra."
+        ],
     },
 )
 
@@ -149,8 +270,8 @@ def fetch_text(book: dict) -> tuple[bytes, str]:
         raise ValueError(f"eBook {book['ebook_id']} excedeu 25 MiB")
     return payload, book["text_url"]
 
-def clean_payload(payload: bytes, ebook_id: str) -> tuple[str, dict]:
-    raw = payload.decode("utf-8-sig", errors="strict")
+def clean_payload(payload: bytes, ebook_id: str, encoding: str = "utf-8") -> tuple[str, dict]:
+    raw = payload.decode(encoding, errors="strict")
     if "\ufffd" in raw or "\x00" in raw:
         raise ValueError(f"eBook {ebook_id}: caractere inválido ou NUL")
     start_marker = "*** START OF THE PROJECT GUTENBERG EBOOK "
@@ -196,7 +317,7 @@ def import_candidates(output_dir: Path) -> dict:
     rows = []
     for book in BOOKS:
         payload, url = fetch_text(book)
-        cleaned, stats = clean_payload(payload, book["ebook_id"])
+        cleaned, stats = clean_payload(payload, book["ebook_id"], book.get("encoding", "utf-8"))
         filename = f"gutenberg-{book['ebook_id']}.txt"
         target = texts / filename
         target.write_text(cleaned, encoding="utf-8", newline="\n")
@@ -211,6 +332,7 @@ def import_candidates(output_dir: Path) -> dict:
             "author": book["author"],
             "author_death_year_source_metadata": book["author_death_year"],
             "illustrator": book["illustrator"],
+            "source_encoding": book.get("encoding", "utf-8"),
             "original_publication": book["original_publication"],
             "source_url": book["source_url"],
             "download_url": url,
