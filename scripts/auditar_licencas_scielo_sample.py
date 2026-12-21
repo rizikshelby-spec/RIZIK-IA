@@ -282,6 +282,58 @@ def fetch_article_page_metadata(doc_id: str, session=None, timeout: int = 10) ->
     return fields, response.url
 
 
+def normalize_title(value: str) -> str:
+    decomposed = unicodedata.normalize("NFKD", str(value or "").casefold())
+    without_marks = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+    return "".join(ch for ch in without_marks if ch.isalnum())
+
+
+def fetch_crossref_metadata(doi: str, session=None, timeout: int = 12) -> dict[str, Any]:
+    """Resolve a DOI through Crossref and return its deposited bibliographic/license metadata."""
+    if session is None:
+        import requests
+        session = requests.Session()
+    url = "https://api.crossref.org/works/" + quote(doi, safe="")
+    response = session.get(
+        url,
+        timeout=timeout,
+        headers={"User-Agent": "BACH-SciELO-License-Audit/1.0 (metadata-only; polite pool via contact in repo)"},
+    )
+    if response.status_code != 200:
+        raise RuntimeError(f"crossref_http_{response.status_code}")
+    payload = response.json()
+    message = payload.get("message") or {}
+    registered_doi = str(message.get("DOI", "")).strip()
+    if registered_doi.casefold() != doi.casefold():
+        raise RuntimeError("crossref_doi_mismatch")
+    titles = [str(item).strip() for item in message.get("title", []) if str(item).strip()]
+    license_rows = message.get("license") or []
+    license_urls = []
+    license_details = []
+    for item in license_rows:
+        if not isinstance(item, dict):
+            continue
+        url_value = str(item.get("URL", "")).strip()
+        if not url_value:
+            continue
+        license_urls.append(url_value)
+        license_details.append({
+            "url": url_value,
+            "content_version": str(item.get("content-version", "")),
+            "start": item.get("start"),
+            "delay_in_days": item.get("delay-in-days"),
+        })
+    return {
+        "doi": registered_doi,
+        "titles": list(dict.fromkeys(titles)),
+        "license_urls": list(dict.fromkeys(license_urls)),
+        "license_details": license_details,
+        "publisher": str(message.get("publisher", "")),
+        "type": str(message.get("type", "")),
+        "published": message.get("published") or message.get("published-print") or message.get("published-online"),
+    }
+
+
 def audit_sample(
     rows: list[dict[str, Any]],
     *,
@@ -323,58 +375,105 @@ def audit_sample(
                 fields = extract_xml_fields(xml_text)
                 entry["articlemeta_status"] = "resolved"
                 entry["articlemeta_url"] = api_url
-                page_fields, article_page_url = fetch_article_page_metadata(doc_id, session=session)
+
+                page_fields = None
+                article_page_url = ""
+                page_error = ""
+                try:
+                    page_fields, article_page_url = fetch_article_page_metadata(doc_id, session=session)
+                    entry["article_page_status"] = "resolved"
+                except Exception as exc:
+                    page_error = str(exc)[:2000]
+                    entry["article_page_status"] = "unavailable"
+                    entry["official_page_crosscheck_error"] = page_error
+
+                article_dois = fields["dois"]
+                candidate_doi = article_dois[0] if article_dois else f"10.1590/{doc_id}"
+                crossref = fetch_crossref_metadata(candidate_doi, session=session)
+                crossref_title_matches = any(
+                    normalize_title(title) == normalize_title(xml_title)
+                    for title in crossref["titles"]
+                    for xml_title in fields["titles"]
+                )
                 xml_license_result = classify_licenses(fields["license_urls"])
-                page_license_result = classify_licenses(page_fields["license_urls"])
+                crossref_license_result = classify_licenses(crossref["license_urls"])
 
                 xml_license_keys = sorted(
                     (item["family"], item["version"], item["compatible"])
                     for item in xml_license_result["licenses"]
                 )
-                page_license_keys = sorted(
+                crossref_license_keys = sorted(
                     (item["family"], item["version"], item["compatible"])
-                    for item in page_license_result["licenses"]
+                    for item in crossref_license_result["licenses"]
                 )
-                license_agreement = bool(xml_license_keys) and xml_license_keys == page_license_keys
-                license_result = page_license_result
+                license_agreement = bool(xml_license_keys) and xml_license_keys == crossref_license_keys
+                page_license_agreement = None
+                page_doi_agreement = None
+                if page_fields is not None:
+                    page_license_result = classify_licenses(page_fields["license_urls"])
+                    page_license_keys = sorted(
+                        (item["family"], item["version"], item["compatible"])
+                        for item in page_license_result["licenses"]
+                    )
+                    page_license_agreement = bool(page_license_keys) and page_license_keys == crossref_license_keys
+                    page_doi_agreement = (
+                        not page_fields["dois"]
+                        or crossref["doi"].casefold() in {doi.casefold() for doi in page_fields["dois"]}
+                    )
+                else:
+                    page_license_result = None
 
-                page_dois = page_fields["dois"]
-                article_dois = fields["dois"]
-                doi_agreement = (
+                article_doi_agreement = (
                     not article_dois
-                    or not page_dois
-                    or bool({doi.casefold() for doi in article_dois} & {doi.casefold() for doi in page_dois})
+                    or crossref["doi"].casefold() in {doi.casefold() for doi in article_dois}
                 )
-                verified_dois = list(dict.fromkeys(article_dois + page_dois))
+                doi_verified = article_doi_agreement and crossref_title_matches
+                if page_fields is not None:
+                    doi_verified = doi_verified and bool(page_doi_agreement)
+
+                verified_dois = [crossref["doi"]]
+                if article_dois:
+                    verified_dois = list(dict.fromkeys(article_dois + verified_dois))
+                if page_fields and page_fields["dois"]:
+                    verified_dois = list(dict.fromkeys(verified_dois + page_fields["dois"]))
 
                 entry.update({
                     "articlemeta_status": "resolved",
-                    "articlemeta_url": api_url,
-                    "article_page_status": "resolved",
-                    "article_page_url": article_page_url,
-                    "article_page_doi": page_dois,
-                    "article_page_license_urls": page_fields["license_urls"],
+                    "crossref_status": "resolved",
+                    "crossref_doi": crossref["doi"],
+                    "crossref_titles": crossref["titles"],
+                    "crossref_publisher": crossref["publisher"],
+                    "crossref_work_type": crossref["type"],
+                    "crossref_license_urls": crossref["license_urls"],
+                    "crossref_license_details": crossref["license_details"],
+                    "crossref_title_matches_articlemeta": crossref_title_matches,
+                    "article_page_url": article_page_url or None,
+                    "article_page_doi": page_fields["dois"] if page_fields else [],
+                    "article_page_license_urls": page_fields["license_urls"] if page_fields else [],
                     "articlemeta_doi": article_dois,
                     "articlemeta_license_urls": fields["license_urls"],
                     "doi": verified_dois,
-                    "doi_source_agreement": doi_agreement,
-                    "license_source_agreement": license_agreement,
+                    "doi_source_agreement": doi_verified,
+                    "license_source_agreement": license_agreement and (
+                        page_license_agreement is not False
+                    ),
+                    "article_page_license_agreement": page_license_agreement,
                     "titles": fields["titles"],
                     "authors": fields["authors"],
                     "journals": fields["journals"],
                     "years": fields["years"],
-                    "license_urls": page_fields["license_urls"],
-                    "license_status": license_result["status"],
-                    "parsed_licenses": license_result["licenses"],
+                    "license_urls": crossref["license_urls"],
+                    "license_status": crossref_license_result["status"],
+                    "parsed_licenses": crossref_license_result["licenses"],
                 })
-                if not license_agreement:
-                    entry["record_status"] = "blocked_license_source_disagreement"
-                elif not doi_agreement:
+                if not crossref_title_matches:
+                    entry["record_status"] = "blocked_crossref_title_mismatch"
+                elif not article_doi_agreement or page_doi_agreement is False:
                     entry["record_status"] = "blocked_doi_source_disagreement"
-                elif license_result["status"] != "candidate_license_compatible_pending_human_review":
-                    entry["record_status"] = license_result["status"]
-                elif not verified_dois:
-                    entry["record_status"] = "blocked_article_doi_missing"
+                elif not license_agreement or page_license_agreement is False:
+                    entry["record_status"] = "blocked_license_source_disagreement"
+                elif crossref_license_result["status"] != "candidate_license_compatible_pending_human_review":
+                    entry["record_status"] = crossref_license_result["status"]
                 elif entry["possible_pii_flags"]:
                     entry["record_status"] = "blocked_possible_pii_review"
                 elif str(row.get("doctype", "")).casefold() in {"case-report", "clinical-trial", "clinical-case"}:
@@ -399,7 +498,7 @@ def audit_sample(
         "status": "sample_audit_completed_pending_human_review",
         "dataset_id": DATASET_ID,
         "dataset_revision": revision,
-        "upstream_api": "SciELO ArticleMeta API + official SciELO article landing page",
+        "upstream_api": "SciELO ArticleMeta API + Crossref REST API + official SciELO article landing page (when accessible)",
         "collection": "scl",
         "license_crosscheck_required": True,
         "doi_crosscheck_required": True,
@@ -415,6 +514,9 @@ def audit_sample(
             "block": ["CC-BY-NC", "CC-BY-NC-ND", "CC-BY-NC-SA", "CC-BY-ND", "CC-BY-SA-unreviewed", "missing_or_unknown"],
             "pii_review": "Pattern scan only; a clean scan does not prove absence of personal/sensitive data.",
             "human_review_required": True,
+            "license_crosscheck": "ArticleMeta and Crossref license sets must agree; if official SciELO page is accessible its DOI and license must also agree.",
+            "crossref_doi": "The PID-derived 10.1590/{PID} DOI is accepted only when Crossref returns that exact DOI and an exact normalized title match.",
+            "fallback": "If SciELO landing page returns HTTP 403, Crossref is used as the second metadata source; this does not override missing or conflicting license metadata.",
         },
         "records": records,
     }
