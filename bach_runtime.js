@@ -162,11 +162,26 @@ function planContextBudget(promptTokenCount,contextSize,requestedNewTokens,useKv
   omittedPromptTokens:Math.max(0,promptTokens-promptBudget)};
 }
 
+export function encodePromptWithSpecialEos(prompt,tokenizer){
+ const sentinel="\\u0000BACH_INTERNAL_EOS\\u0000";
+ const raw=String(prompt??"");
+ if(!raw.includes(sentinel))return tokenizer.encode(raw);
+ const eosId=tokenizer?.eosTokenId;
+ if(!Number.isSafeInteger(eosId)||eosId<0)throw new Error("O prompt contém marcador de turno assistant, mas o tokenizer não possui EOS válido.");
+ const parts=raw.split(sentinel);
+ const ids=[];
+ for(let index=0;index<parts.length;index++){
+  ids.push(...tokenizer.encode(parts[index]));
+  if(index<parts.length-1)ids.push(eosId);
+ }
+ return ids;
+}
+
 async function generate(prompt,options={}){
   const {session,tokenizer,manifest,ort}=await load(options);
   const context=Number(manifest.context)||256;
   const requested=Math.max(1,Math.min(512,Number(options.maxNewTokens)||160));
-  const promptIds=tokenizer.encode(prompt);
+  const promptIds=encodePromptWithSpecialEos(prompt,tokenizer);
   const promptTokenCount=promptIds.length;
   const kv=manifest.runtime_format==="onnx-kv-cache-v1";
   // Reserva espaço para a resposta ANTES de cortar o prompt. Antes, um prompt
@@ -236,4 +251,4 @@ async function generate(prompt,options={}){
   return tokenizer.decode(generated);
 }
 function status(){return {engine:"BACHGPT/ONNX",runtime:"ONNX Runtime Web",backend:"WASM CPU",loaded:sessionPromises.size>0,...lastMetrics};}
-export const BACHRuntime={load,generate,status,validateManifest,planContextBudget};
+export const BACHRuntime={load,generate,status,validateManifest,planContextBudget,encodePromptWithSpecialEos};
