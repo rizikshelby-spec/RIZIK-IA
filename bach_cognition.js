@@ -45,24 +45,45 @@ function isInstructionTunedManifest(manifest) {
 }
 
 function isExperimentalBaseManifest(manifest,status) {
- return !!manifest&&!!status&&
-  status.enabled===true&&
+ const contracts={
+  "BACHGPT-byte-bpe-decoder-v1":{tokenizer:"byte-bpe-v1",eos:false},
+  "BACHGPT-byte-bpe-decoder-v2":{tokenizer:"byte-bpe-v2",eos:true}
+ };
+ const contract=contracts[String(manifest?.architecture||"")];
+ const positiveInt=value=>Number.isSafeInteger(Number(value))&&Number(value)>0;
+ const digest=value=>typeof value==="string"&&/^[a-f0-9]{64}$/i.test(value);
+ if(!contract||!manifest||!status)return false;
+ const common=status.enabled===true&&
   status.mode==="pretrained-base-experimental"&&
+  status.owner_requested_experimental_inference===true&&
+  status.conversational_sft===false&&
   status.production_approved===false&&
   status.public_chat_model_published===false&&
-  manifest.architecture==="BACHGPT-byte-bpe-decoder-v1"&&
   manifest.architecture===status.model_architecture&&
-  manifest.tokenizer_type==="byte-bpe-v1"&&
-  status.tokenizer_type==="byte-bpe-v1"&&
+  manifest.tokenizer_type===contract.tokenizer&&
+  status.tokenizer_type===contract.tokenizer&&
   manifest.trained_from_scratch===true&&
   manifest.runtime_format==="onnx-kv-cache-v1"&&
   manifest.runtime_format===status.runtime_format&&
   manifest.export_verified===true&&
+  status.onnx_export_verified===true&&
   manifest.export_verification?.status==="passed"&&
   manifest.export_verification?.method==="onnxruntime-vs-pytorch"&&
   Number(manifest.parameters)===Number(status.model_parameters)&&
   Number(manifest.vocab_size)===Number(status.vocab_size)&&
-  Number(manifest.context)===Number(status.context);
+  Number(manifest.context)===Number(status.context)&&
+  manifest.kv_cache===true&&
+  positiveInt(manifest.kv_cache_layers)&&
+  positiveInt(manifest.kv_cache_heads)&&
+  positiveInt(manifest.kv_cache_head_dim);
+ if(!common)return false;
+ if(contract.eos){
+  return Number.isSafeInteger(manifest.eos_token_id)&&
+   manifest.eos_token_id>=0&&manifest.eos_token_id<Number(manifest.vocab_size)&&
+   Number(status.eos_token_id)===manifest.eos_token_id&&
+   digest(manifest.onnx_sha256);
+ }
+ return manifest.eos_token_id==null&&status.eos_token_id==null;
 }
 
 function classifyLongInput(value, options={}) {
