@@ -15,7 +15,7 @@ on:
       base_run_id:
         description: "Execução que contém o checkpoint-base BACHGPT v2 preservado"
         required: true
-                type: string
+        type: string
       oasst_run_id:
         description: "Execução que contém o pacote OASST PT-BR já revisado"
         required: true
@@ -53,12 +53,12 @@ jobs:
           python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r requirements-motor.txt
           python -m pip install -r requirements-corpus.txt
 
-      - name: Baixar checkpoint-base preservado do pré-treino v2
+      - name: Baixar checkpoint-base Gutenberg preservado
         uses: actions/download-artifact@v4
         with:
           name: bachgpt-v2-gutenberg-base-candidate
           repository: ${{ github.repository }}
-          run-id: ${{ inputs.base_run_id || '50832177179' }}
+          run-id: ${{ inputs.base_run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: artifacts/v2-preserved
 
@@ -149,7 +149,7 @@ jobs:
             --data artifacts/oasst-v2-training/sft/conversas.jsonl \
             --base-dir artifacts/v2-preserved/bach-core \
             --out-dir artifacts/bach-chat-eos-weighted \
-            --epochs 5 --batch 16 --context ${{ inputs.context || '512' }} --vocab-size 2048 \
+            --epochs 5 --batch 16 --context 220 --vocab-size 2048 \
             --lr 0.00005 --seed 20261221 --preview-count 10 --preview-tokens 128 \
             --eos-loss-weight "$EOS_LOSS_WEIGHT"
 
