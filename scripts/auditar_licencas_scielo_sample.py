@@ -46,6 +46,10 @@ ARTICLEMETA_ENDPOINTS = (
 )
 
 
+class CrossrefResolutionError(RuntimeError):
+    pass
+
+
 def sha256_text(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
@@ -297,7 +301,7 @@ def fetch_crossref_metadata(doi: str, session=None, timeout: int = 12) -> dict[s
     response = session.get(
         url,
         timeout=timeout,
-        headers={"User-Agent": "BACH-SciELO-License-Audit/1.0 (metadata-only; polite pool via contact in repo)"},
+        headers={"User-Agent": "BACH-SciELO-License-Audit/1.0"},
     )
     if response.status_code != 200:
         raise RuntimeError(f"crossref_http_{response.status_code}")
@@ -389,7 +393,10 @@ def audit_sample(
 
                 article_dois = fields["dois"]
                 candidate_doi = article_dois[0] if article_dois else f"10.1590/{doc_id}"
-                crossref = fetch_crossref_metadata(candidate_doi, session=session)
+                try:
+                    crossref = fetch_crossref_metadata(candidate_doi, session=session)
+                except Exception as exc:
+                    raise CrossrefResolutionError(str(exc)) from exc
                 crossref_title_matches = any(
                     normalize_title(title) == normalize_title(xml_title)
                     for title in crossref["titles"]
@@ -480,11 +487,14 @@ def audit_sample(
                     entry["record_status"] = "blocked_sensitive_doctype_review"
                 else:
                     entry["record_status"] = "candidate_only_not_approved"
+            except CrossrefResolutionError as exc:
+                entry["crossref_status"] = "unresolved"
+                entry["crossref_error"] = str(exc)[:2000]
+                entry["record_status"] = "blocked_crossref_unresolved"
             except Exception as exc:
                 if entry["articlemeta_status"] == "resolved":
-                    entry["official_page_crosscheck_error"] = str(exc)[:2000]
-                    entry["article_page_status"] = "unresolved"
-                    entry["record_status"] = "blocked_official_page_crosscheck_unresolved"
+                    entry["metadata_crosscheck_error"] = str(exc)[:2000]
+                    entry["record_status"] = "blocked_metadata_crosscheck_unresolved"
                 else:
                     entry["articlemeta_error"] = str(exc)[:2000]
                     entry["record_status"] = "blocked_articlemeta_unresolved"
