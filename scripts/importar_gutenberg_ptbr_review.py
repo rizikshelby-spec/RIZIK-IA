@@ -298,11 +298,44 @@ BOOKS = (
             "Conferir titularidade, edição, prefácios, notas, documentos citados, materiais de terceiros e integridade da transcrição."
         ],
     },
+    {
+        "ebook_id": "67740",
+        "title": "Iracema",
+        "author": "José Martiniano de Alencar",
+        "author_death_year": 1877,
+        "original_publication": "Portugal: Companhia Nacional Editora, 1890; edição inclui notícia biográfica do autor.",
+        "source_url": "https://www.gutenberg.org/ebooks/67740",
+        "text_url": "https://www.gutenberg.org/cache/epub/67740/pg67740.txt",
+        "illustrator": "",
+        "review_flags": [
+            "Autor José de Alencar faleceu em 1877; confirmar biografia em fonte brasileira independente.",
+            "A edição de 1890 inclui notícia biográfica do autor cuja autoria/titularidade deve ser identificada e separada da obra original.",
+            "A ficha credita imagens HathiTrust/Laura Natal Rodrigues; imagens, legendas e descrições visuais devem ser removidas."
+        ],
+    },
+    {
+        "ebook_id": "79326",
+        "title": "Pau brasil: Cancioneiro de Oswald de Andrade",
+        "author": "Oswaldo de Andrade",
+        "author_death_year": 1954,
+        "contributor": "Paulo Prado (1869-1943)",
+        "original_publication": "Paris: Sans Pareil, 1925.",
+        "source_url": "https://www.gutenberg.org/ebooks/79326",
+        "text_url": "https://www.gutenberg.org/cache/epub/79326/pg79326.txt",
+        "illustrator": "Tarsila (1886-1973); imagens não autorizadas e excluídas do texto",
+        "review_flags": [
+            "Oswald de Andrade faleceu em 1954; confirmar data e cálculo do prazo patrimonial brasileiro com fonte independente.",
+            "Inclui prefácio de Paulo Prado (1869-1943), que precisa permanecer identificado como contribuição separada.",
+            "A edição credita Tarsila (1886-1973) como ilustradora; não usar, copiar ou redistribuir imagens, gravuras ou material visual.",
+            "O arquivo de texto traz metadado interno Language: English apesar do conteúdo ser português; conflito de metadados precisa de revisão.",
+            "Inspecionar front matter, descrição de imagens, créditos de proofreading e transcrição antes de qualquer decisão."
+        ],
+    },
 )
  
 START_RE = re.compile(r"^\*\*\* START OF THE PROJECT GUTENBERG EBOOK .+ \*\*\*$", re.M)
 END_RE = re.compile(r"^\*\*\* END OF THE PROJECT GUTENBERG EBOOK .+ \*\*\*$", re.M)
-FIGURE_RE = re.compile(r"^\s*(?:Image|\[(?:Figura|Ilustra[cç][aã]o|Illustration|Image)[^\]]*\])\s*$", re.I)
+FIGURE_RE = re.compile(r"^\s*(?:Image(?:\s*:\s*.*)?|\[(?:Figura|Ilustra[cç][aã]o|Illustration|Image)[^\]]*\])\s*$", re.I)
 
 def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
