@@ -1,0 +1,110 @@
+name: Triar metadados de licença Carolina Wiki PT-BR (sem exportar textos)
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/trigger-carolina-wik-review.txt"
+  workflow_dispatch:
+    inputs:
+      max_documents:
+        description: "Máximo de documentos candidatos a inspecionar"
+        required: true
+        default: "100"
+        type: string
+      max_files:
+        description: "Máximo de shards XML a processar"
+        required: true
+        default: "1"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  import-metadata-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-corpus.txt
+
+      - name: Instalar cliente do Hugging Face
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-corpus.txt
+
+      - name: Testar filtro de licença por documento
+        run: |
+          python -m py_compile scripts/importar_carolina_ptbr.py
+          python -m unittest scripts.testar_importador_carolina_ptbr -v
+
+      - name: Importar somente candidatos da taxonomia Wiki em quarentena
+        env:
+          MAX_DOCUMENTS: ${{ inputs.max_documents || '100' }}
+          MAX_FILES: ${{ inputs.max_files || '1' }}
+        run: |
+          case "$MAX_DOCUMENTS" in *[!0-9]*|'') echo "max_documents inválido"; exit 1;; esac
+          case "$MAX_FILES" in *[!0-9]*|'') echo "max_files inválido"; exit 1;; esac
+          test "$MAX_DOCUMENTS" -ge 1
+          test "$MAX_DOCUMENTS" -le 500
+          test "$MAX_FILES" -ge 1
+          test "$MAX_FILES" -le 2
+          python scripts/importar_carolina_ptbr.py \
+            --output-dir corpus_candidatos/carolina_wik_review \
+            --taxonomy wik \
+            --max-documents "$MAX_DOCUMENTS" \
+            --max-files "$MAX_FILES"
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root=Path("corpus_candidatos/carolina_wik_review")
+          manifest=json.loads((root/"fontes.json").read_text(encoding="utf-8"))
+          report=json.loads((root/"relatorio_importacao.json").read_text(encoding="utf-8"))
+          assert manifest["taxonomy_code"]=="wik"
+          assert manifest["training_permission"] is False
+          assert manifest["training_started"] is False
+          assert all(source["training_permission"] is False for source in manifest["sources"])
+          assert all(source["commercial_use_allowed"] is False for source in manifest["sources"])
+          assert all(source["legal_reviewed"] is False for source in manifest["sources"])
+          assert all(not source.get("sharealike_obligations_reviewed",False) for source in manifest["sources"])
+          assert all("text" not in document for document in manifest["documents"])
+          (root/"LEIA-ME.txt").write_text(
+              "Pacote público contém somente metadados, licenças declaradas, proveniência e hashes.\\n"
+              "Os textos originais não são incluídos neste artefato.\\n"
+              "Nenhum item foi aprovado para pré-treinamento ou SFT.\\n"
+              "CC BY-SA permanece bloqueado até revisão das obrigações de atribuição/ShareAlike.\\n"
+              "Os filtros de e-mail/CPF não equivalem a remoção integral de dados pessoais.\\n",
+              encoding="utf-8"
+          )
+          print(json.dumps({
+              "status":report["status"],
+              "taxonomy":report["taxonomy"],
+              "resolved_commit":report["resolved_commit"],
+              "files_processed":report["files_processed"],
+              "rows_processed":report["rows_processed"],
+              "documents_accepted":report["documents_accepted"],
+              "accepted_documents_by_license":report["accepted_documents_by_license"],
+              "documents_rejected_by_reason":report["documents_rejected_by_reason"],
+              "training_permission":report["training_permission"],
+              "training_started":report["training_started"],
+              "raw_text_included_in_artifact":False
+          },ensure_ascii=False,indent=2))
+          PY
+
+      - name: Guardar somente os metadados para revisão, nunca textos
+        uses: actions/upload-artifact@v4
+        with:
+          name: bach-carolina-wik-metadata-review
+          path: |
+            corpus_candidatos/carolina_wik_review/LEIA-ME.txt
+            corpus_candidatos/carolina_wik_review/fontes.json
+            corpus_candidatos/carolina_wik_review/relatorio_importacao.json
+          if-no-files-found: error
+          retention-days: 14
