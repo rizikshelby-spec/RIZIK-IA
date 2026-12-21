@@ -90,3 +90,14 @@ O ONNX Runtime usa configuração automática de threads WASM apenas quando `cro
 A pesquisa web também foi ajustada para coletar Yahoo BR, Bing e DuckDuckGo em paralelo, retornar assim que houver um conjunto inicial útil ou após um limite de espera, e reduzir a espera por páginas individuais. Isso não substitui uma pesquisa aprofundada quando ela é necessária; apenas evita aguardar indefinidamente um mecanismo lento.
 
 **Limites:** o KV Cache reduz o recálculo de projeções de atenção, mas não elimina o custo de atender aos tokens anteriores nem garante a mesma velocidade em todos os aparelhos. A janela de contexto continua limitada pelo `context` do modelo. O cache só deve ser usado com um artefato treinado e exportado com `onnx-kv-cache-v1`, depois que os testes PyTorch/ONNX Runtime passarem.
+
+
+## SFT conversacional v2 — EOS, loss e critérios de saída
+
+- O tokenizer Byte-BPE v2 reserva um ID EOS fora dos merges; os arquivos v1 continuam legíveis, mas pesos v1 não podem iniciar um novo SFT.
+- O pré-treinamento aprende EOS ao final de cada documento. O SFT aplica loss apenas às falas da BACH e inclui EOS como alvo ao final de cada turno do assistant.
+- A geração PyTorch e ONNX termina no EOS; o token especial não é exibido ao usuário.
+- A acumulação de gradientes é ponderada pelo total de tokens assistant supervisionados, não pela quantidade de micro-lotes. O manifesto registra tokens supervisionados, loss de validação/teste, melhor época e prévias de geração do split de validação.
+- A configuração inicial do candidato é 5 épocas e learning rate de 5e-5, com early stopping. Esses valores são ponto de partida, não garantia de qualidade.
+- O benchmark-base é preservado como referência; o gate conversacional é aplicado depois do SFT. O candidato continua não publicado e requer gate automático e revisão humana específica.
+- O novo núcleo padrão usa width 192, 4 camadas e 6 heads (aproximadamente 2,2 milhões de parâmetros com o vocabulário padrão). Isso aumenta capacidade, mas ainda não transforma um modelo pequeno em uma IA geral: o pré-treinamento precisa de corpus amplo, diverso e aprovado.
