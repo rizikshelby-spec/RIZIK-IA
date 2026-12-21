@@ -1,4 +1,7 @@
-Disparar experimento pareado de SFT EOS.
-Comparar EOS=1.0 e EOS=4.0 sobre a mesma partição curada OASST PT-BR.
-Reutilizar checkpoint-base BACHGPT v2 preservado; não repetir pré-treino.
-Preservar ambos os candidatos sem publicação ou ativação.
+Disparar experimento pareado de SFT EOS em 21/12/2026.
+Usar o candidato OASST PT-BR já importado: run 50837345500 / artifact bach-openassistant-ptbr-candidate.
+Usar o checkpoint-base BACHGPT v2 preservado: run 50832177179 / artifact bachgpt-v2-oasst-candidate.
+Preparar uma única divisão independente e comparar EOS=1.0 contra EOS=4.0 no mesmo conjunto.
+Testar extensão de contexto para 512 tokens por interpolação posicional.
+Não repetir importação nem pré-treino.
+Preservar ambos os candidatos; não publicar nem ativar nenhum sem benchmark aprovado e revisão humana.
