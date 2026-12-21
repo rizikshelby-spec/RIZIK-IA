@@ -89,3 +89,29 @@ Atualizado em 21/12/2026 após o pré-treino Gutenberg v2 e o experimento SFT pa
 - A validação geral Validar BACH AI concluiu com sucesso na execução 50893380986.
 - O importador agora aceita um número variável de obras, usa a lista de splits/holdouts do manifesto e aceita source_commit somente quando é SHA completo de 40 caracteres no repositório HARUNEXA autorizado. O guia docs/EXPANSAO_CORPUS_GUTENBERG_BACH.md descreve o procedimento para novos itens.
 - Essas validações não são benchmark de inteligência: ainda não há pesos conversacionais aprovados, nenhum novo pré-treino foi executado e nenhuma fonte em quarentena foi liberada.
+
+## Expansão dos candidatos de dados e preferência humana — 21/12/2026
+
+### Gutenberg brasileiro para revisão
+
+- Importação de revisão executada com 19 obras candidatas. Foram preparados 14 textos completos, 4.632.874 caracteres limpos; 5 registros foram rejeitados antes do pacote de texto (um abaixo do limite mínimo de conteúdo e quatro com wrapper/mistura de metadados Gutenberg que não passou na limpeza). O relatório registra as rejeições individualmente. Nenhum limite de qualidade foi afrouxado para forçar entrada.
+- Artefato `bach-gutenberg-ptbr-review-candidates`, ID 17478944558, SHA-256 `b986867187fed3c468301c44d72b96836bfedb477059c2ead2757b7b9f66db07`. Todos os 14 manifestos preparados permanecem `training_permission=false`, `commercial_use_allowed=false`, `checkpoint_distribution_permission=false`, `legal_reviewed=false`, sem split de treino. O workflow declara `training_started=false`, `active_corpus_modified=false` e `checkpoint_modified=false`.
+- As 19 entradas são candidatas de pesquisa, não 19 obras aprovadas. A revisão de autoria, edição, terceiros, notas, prefácios, imagens e proveniência segue pendente item a item.
+
+### OASST — respostas humanas preferidas e rejeitadas
+
+- A reimportação completa OASST1+OASST2 PT-BR concluiu com sucesso na execução 50897812635. Preserva os 411 caminhos de diálogo e 1.038 mensagens elegíveis já apurados, e agora também escreve `preferencias.jsonl` em trilha separada.
+- Foram extraídos 779 pares com `human_rank`: OASST1 346 e OASST2 433. Somente respostas irmãs do mesmo prompt, com rank humano distinto, geram chosen/rejected. Todas as mensagens passam pelos mesmos filtros de revisão, idioma, exclusão, sintético, moderação e PII; prompt e ambas respostas recebem sanitização.
+- Artefato `bach-openassistant-ptbr-candidate`, ID 17480800129, SHA-256 `3492c3997def7c1da4bdf0428b7f6e81f36e3ea3e8f6642566bc243adb1a11f1`. O manifesto registra licença Apache-2.0 e autorização de uso para as revisões fixadas; o relatório declara `preference_training_started=false` e `preference_dataset_separate_from_sft=true`.
+- `preferencias.jsonl` é candidato para DPO futuro e não entra no SFT atual. O workflow `treinar-bachgpt-oasst-v2.yml` continua consumindo apenas `sft/conversas.jsonl`; não houve treino DPO.
+
+### Validações
+
+- Validação geral BACH AI: execução 50897812437, sucesso.
+- Testes do fine-tuning/importador OASST: execução 50897812622, sucesso após corrigir a sanitização de telefones terminados por pontuação.
+- Importação OASST: execução 50897812635, sucesso.
+- Importação Gutenberg: execução 50896770621, sucesso.
+
+### Limite que permanece
+
+Os 14 textos Gutenberg não estão aprovados para treino e por isso não podem ser usados para atingir a escala mínima. Os dois candidatos SFT anteriores continuam reprovados em 0/31; os pares de preferência não corrigem, por si só, os pesos incoerentes. O guard padrão de 20 tokens BPE por parâmetro continua ativo. Não foi iniciado novo pré-treino, novo SFT ou DPO; nenhum checkpoint foi alterado, publicado ou aprovado. `artifacts/bach-chat/status.json` permanece `published=false` e `avaliacao/aprovacao.json` permanece `approved=false`.
