@@ -1,6 +1,6 @@
 # Catálogo de fontes públicas para a BACH
 
-Atualizado em 20/12/2026. Este catálogo distingue disponibilidade pública de autorização efetiva para treino. Uma licença declarada pelo publicador não substitui a revisão humana exigida pelo projeto.
+Atualizado em 21/12/2026. Este catálogo distingue disponibilidade pública de autorização efetiva para treino. Uma licença declarada pelo publicador não substitui a revisão humana exigida pelo projeto.
 
 ## Fontes candidatas: OASST1 e OASST2
 
@@ -31,19 +31,23 @@ O importador scripts/importar_oasst_ptbr.py:
 4. Interpreta os rótulos de moderação tanto no formato JSONL nativo quanto no formato de vetores usado por Arrow/Pandas; exclui PII, spam, conteúdo impróprio, discurso de ódio, sexualidade, violência e falha de tarefa.
 5. Exclui mensagens com indicadores elevados do Detoxify.
 6. Preserva IDs públicos das mensagens para rastreabilidade, mas não exporta IDs individuais de usuários.
-7. Grava somente em corpus_conversas/candidatos/openassistant_ptbr/, com permissões de treinamento, uso comercial e revisão jurídica desativadas.
+7. Grava somente em corpus_conversas/candidatos/openassistant_ptbr/ e preserva manifesto de fontes, hashes, revisão e aviso de atribuição.
 
-As contagens divulgadas pelos datasets descrevem as exportações completas, não a quantidade que passará pelos nossos filtros. Não há ainda uma quantidade final aprovada para treino. Os artefatos candidatos permanecem em quarentena até inspeção humana, revisão de direitos e aprovação documentada.
+Em 21/12/2026, o responsável do projeto autorizou explicitamente as revisões imutáveis OASST1/OASST2 indicadas acima para SFT experimental da BACH, após verificação interna da Apache-2.0 e dos controles de privacidade. Isso não é parecer jurídico externo e não se estende a outras versões/datasets. O importador gerou 411 caminhos e 1.038 mensagens elegíveis. Na divisão independente, 329 caminhos ficaram no conjunto de treino, 37 na validação e 45 no teste; o SFT usa 263/31/35 dentro da partição de treino. Os dois candidatos foram avaliados, mas reprovados no benchmark e não podem ser publicados.
 
 ## Fontes avaliadas e não selecionadas
 
 | Fonte | Licença declarada | Motivo para não entrar no treino agora |
 |---|---|---|
 | [Instruct-Aira v3](https://huggingface.co/datasets/nicholasKluge/instruct-aira-dataset-v3) | Apache-2.0 | 50 mil conversas PT; o cartão descreve respostas geradas a partir de modelos já ajustados. Sintético não elegível pela política atual. |
-| [TalkEx PT-BR](https://huggingface.co/datasets/paulohenriquevn/talkex-augmented-pt-br) | Apache-2.0 | O próprio cartão informa 1.444 conversas sintéticas entre 2.120; a parte dita original ainda requer reconciliação de proveniência antes de qualquer seleção. |
+| [TalkEx PT-BR](https://huggingface.co/datasets/paulohenriquevn/talkex-augmented-pt-br) | Apache-2.0 | 1.444 de 2.120 conversas foram geradas por Claude. As 676 restantes vêm de RichardSakaguchiMS, cujo cartão e artigo do autor também declaram que todo o dataset de 944 conversas é sintético/gerado por LLM. Excluir tudo do SFT humano. |
+| [SAUDADE-SFT](https://huggingface.co/datasets/amalia-llm/SAUDADE-SFT) | Apache-2.0 | 292 mil diálogos sintéticos em português europeu (pt-PT); não atende à política de dados humanos nem ao alvo pt-BR. |
+| [Brazilian Customer Service Conversations](https://huggingface.co/datasets/RichardSakaguchiMS/brazilian-customer-service-conversations) | Apache-2.0 | O próprio cartão do publicador declara explicitamente que as 944 conversas são sintéticas, geradas por LLM; não usar no SFT. |
+| [C-ORAL-BRASIL II / TalkBank](https://talkbank.org/ca/access/C-ORAL-BRASIL-II.html) | Não confirmada para uso comercial | Contém fala espontânea, mas há gravações de mídia sem autorização de publicação e chamadas públicas/privadas. Exige termos de uso e autorização verificável por gravação/transcrição antes de importar; não usar por acesso público isolado. |
+| [Atos de Fala PT-BR](https://huggingface.co/datasets/lucianfialho/atos-de-fala-ptbr-dataset) | CC-BY-4.0 declarado | 5.090 exemplos de texto anotado por span, não pares de instrução/resposta. Pode servir a tarefas de avaliação/classificação após confirmar a proveniência original e a licença, mas não deve ser transformado em respostas de assistente. |
 | [ReDial PT-BR](https://huggingface.co/datasets/matheusrdgsf/re_dial_ptbr) | MIT | Diálogos de recomendação traduzidos por um modelo; a tradução sintética não atende à regra atual de dados humanos. |
 | [SemFence PT-BR Sentences](https://huggingface.co/datasets/semfence/ptbr-sentences) | CC-BY-4.0 | Frases de diversas origens, incluindo linhas declaradas como geradas por Qwen; não é um conjunto de diálogos e a licença agregada não basta para aprovar cada origem. |
-| [Mozilla Common Voice 27.0 — português](https://mozilladatacollective.com/datasets/cmu5wui2w00e8nq07idithpm6) | CC0-1.0 | Conjunto de áudio/ASR, não diálogos de assistente. Deve ser avaliado separadamente para uma futura tarefa de voz e respeitar a restrição de não identificar locutores. |
+| [Mozilla Common Voice — sentenças PT-BR](https://common-voice.github.io/common-voice-docs/en/datasets/) | CC0-1.0 | Texto de sentença é suplemento de pré-treino linguístico, não diálogo de assistente. Excluir áudio, IDs de locutores e metadados demográficos; fixar release e verificar termos. |
 
 ## Gate obrigatório
 
