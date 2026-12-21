@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any, Iterable
 from urllib.parse import urlsplit
 
-ACCESS_DATE = "2026-12-20"
+ACCESS_DATE = "2026-12-21"
 LICENSE = "CC0-1.0"
 LICENSE_URL = "https://creativecommons.org/publicdomain/zero/1.0/"
 PORTUGUESE_STOPWORDS = {
