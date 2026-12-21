@@ -248,7 +248,7 @@ def split_documents(docs, split_assignments=None):
     return docs[:n_train],docs[n_train:n_train+n_val],docs[n_train+n_val:]
 
 
-def batches(data,batch,context,device,eos_token_id=None,eos_fraction=0.0):
+def batches(data,batch,context,device,eos_token_id=None,eos_fraction=0.0,sampling_tracker=None):
     """Amostra janelas next-token; opcionalmente reserva fração com EOS no alvo.
 
     eos_fraction=0 preserva amostragem uniforme. Fração positiva exige ao
@@ -277,6 +277,16 @@ def batches(data,batch,context,device,eos_token_id=None,eos_fraction=0.0):
         eos_starts=torch.tensor(sorted(eos_starts),dtype=torch.long)
         n_eos=min(batch,max(1,math.ceil(batch*float(eos_fraction))))
         selected=eos_starts[torch.randint(0,len(eos_starts),(n_eos,))]
+        if sampling_tracker is not None:
+            if not isinstance(sampling_tracker,dict):
+                raise ValueError("sampling_tracker precisa ser um dicionário.")
+            unique_starts=sampling_tracker.setdefault("eos_reserved_unique_starts",set())
+            if not isinstance(unique_starts,set):
+                raise ValueError("eos_reserved_unique_starts precisa ser um set.")
+            sampling_tracker["eos_reserved_window_draws"]=(
+                int(sampling_tracker.get("eos_reserved_window_draws",0))+int(selected.numel())
+            )
+            unique_starts.update(int(start) for start in selected.tolist())
         if n_eos<batch:
             uniform=torch.randint(0,valid_count,(batch-n_eos,))
             ix=torch.cat((selected,uniform))
@@ -558,12 +568,17 @@ def main():
         flush=True
     )
     optimizer_steps=0
+    sampling_tracker={
+        "eos_reserved_window_draws":0,
+        "eos_reserved_unique_starts":set(),
+    }
     for step in range(1,args.steps+1):
         optimizer_steps=step
         x,y=batches(
             train,args.batch,args.context,device,
             eos_token_id=tok.eos_token_id,
             eos_fraction=args.eos_window_fraction,
+            sampling_tracker=sampling_tracker,
         )
         _,loss=model(x,y);opt.zero_grad(set_to_none=True);loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(),1.0);opt.step()
@@ -632,6 +647,16 @@ def main():
             if args.eos_window_fraction>0 else 0.0
         ),
         "eos_unique_window_starts_available":eos_coverage["unique_valid_eos_window_starts"],
+        "eos_reserved_window_draws_actual":sampling_tracker["eos_reserved_window_draws"],
+        "eos_reserved_unique_window_starts_sampled":len(sampling_tracker["eos_reserved_unique_starts"]),
+        "eos_reserved_repeated_draws_actual":(
+            sampling_tracker["eos_reserved_window_draws"]
+            - len(sampling_tracker["eos_reserved_unique_starts"])
+        ),
+        "eos_reserved_unique_sampling_coverage":(
+            len(sampling_tracker["eos_reserved_unique_starts"])
+            / max(1,eos_coverage["unique_valid_eos_window_starts"])
+        ),
         "eos_token_count_train":eos_coverage["eos_token_count"],
         "eos_token_positions_train":eos_coverage["eos_token_positions"],
         "eos_window_start_positions_train":eos_coverage["eos_window_start_positions"],
