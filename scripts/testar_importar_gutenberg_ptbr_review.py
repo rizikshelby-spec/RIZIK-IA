@@ -34,6 +34,13 @@ class GutenbergReviewImporterTests(unittest.TestCase):
         self.assertIn("62525",ids)  # Historias Brazileiras
         self.assertIn("63606",ids)  # Lupe
 
+
+    def test_two_volume_work_uses_one_shared_family(self):
+        volumes={book["ebook_id"]:book for book in importer.BOOKS if book["ebook_id"] in {"67724","67725"}}
+        self.assertEqual(set(volumes),{"67724","67725"})
+        self.assertEqual(volumes["67724"]["family"],volumes["67725"]["family"])
+        self.assertEqual(volumes["67724"]["family"],"work:gutenberg-67724-67725")
+
     def test_regex_patterns_compile_and_match_gutenberg_markers(self):
         self.assertIsNotNone(importer.START_RE.search("*** START OF THE PROJECT GUTENBERG EBOOK TESTE ***"))
         self.assertIsNotNone(importer.END_RE.search("*** END OF THE PROJECT GUTENBERG EBOOK TESTE ***"))
