@@ -13,7 +13,11 @@ assert.doesNotMatch(source, /return rotear\(segCorr\.query\);/,
   "nenhum reprocessamento pode reiniciar a profundidade em zero");
 
 assert.match(source,/const planoCognitivoInicial = AgenteCognitivo\.plan\(texto/);
+assert.match(source,/const planoEspecialista = Especialistas\.plan\(texto/);
+assert.match(source,/planoCognitivoInicial\.specialist = planoEspecialista/);
 assert.ok(source.indexOf("const planoCognitivoInicial = AgenteCognitivo.plan(texto")<
+  source.indexOf("const planoEspecialista = Especialistas.plan(texto"));
+assert.ok(source.indexOf("const planoEspecialista = Especialistas.plan(texto")<
   source.indexOf("const respostaCognitiva = await BACHCognition.respond"),
   "o planejamento deve acontecer antes da primeira geração");
 assert.match(source,/!planoCognitivoInicial\.shouldResearch/,
@@ -35,16 +39,19 @@ assert.equal(loaderBindings.length,loaderModules.length,
   "cada import deve corresponder exatamente à variável do destructuring");
 assert.equal(new Set(loaderModules).size,loaderModules.length,
   "um módulo não pode aparecer duplicado e deslocar os demais imports");
-for(const [binding,module] of [["mAgente","agente_cognitivo.js"],["mCogn","bach_cognition.js"],["mMem","memoria_contextual.js"],["mPerc","bach_percepcao.js"],["mSources","fontes_ui.js"]]){
+for(const [binding,module] of [["mAgente","agente_cognitivo.js"],["mCogn","bach_cognition.js"],["mMem","memoria_contextual.js"],["mPerc","bach_percepcao.js"],["mSources","fontes_ui.js"],["mEspecialistas","especialistas.js"]]){
  assert.equal(loaderBindings.indexOf(binding),loaderModules.indexOf(module),
   binding+" deve receber exatamente "+module);
 }
 
 const skillRouter = readFileSync(new URL("../registry.js", import.meta.url), "utf8");
 assert.match(skillRouter,/const PRIORIDADE_ROTA =/);
+assert.match(skillRouter,/const PRIORIDADE_ESPECIALISTA =/);
+assert.match(skillRouter,/matematica: \["inteligencia", "ciencias"/);
+assert.match(skillRouter,/historia: \["mundo", "saberes-pro"/);
 assert.match(skillRouter,/code: \["programacao-termux", "dev-ferramentas"/);
 assert.match(skillRouter,/deterministic: \["inteligencia", "financas", "ciencias"/);
-assert.match(skillRouter,/ordenarHandlers\(mode, context\.cognitivePlan\?\.execution\?\.route\)/,
+assert.match(skillRouter,/ordenarHandlers\(mode, context\.cognitivePlan\?\.execution\?\.route, context\.cognitivePlan\?\.specialist\?\.primary\)/,
   "o seletor de ferramentas deve aplicar a rota cognitiva à prioridade dos módulos");
 
 const legacyMind = readFileSync(new URL("../mente.js", import.meta.url), "utf8");

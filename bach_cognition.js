@@ -97,6 +97,16 @@ function buildDecisionPolicyBlock(cognitivePlan, options={}) {
  if(route==="diagnostic")lines.push("Diagnóstico: use os sintomas e o contexto disponíveis, separe observações de hipóteses e não declare uma causa sem evidência.");
  if(route==="files"||route==="tools")lines.push("Ações e arquivos: diferencie uma instrução de uma ação realmente executada; só declare conclusão com confirmação da ferramenta.");
  if(route==="conversation")lines.push("Conversa: responda diretamente, com naturalidade e sem etapas desnecessárias.");
+ const specialist=cognitivePlan?.specialist;
+ const specialistMatches=Array.isArray(specialist?.matches)?specialist.matches:[];
+ if(specialistMatches.length){
+  const names=specialistMatches.map(item=>String(item?.name||item?.id||"")).filter(Boolean);
+  lines.push("Especialização de domínio selecionada: "+String(specialist.primaryName||names[0]||"não definida")+". Áreas relacionadas: "+names.join(", ")+".");
+  if(specialist.multiDisciplinary===true)lines.push("Integração multidisciplinar: conecte as áreas sem misturar métodos, unidades, cronologias ou critérios de evidência.");
+  const guidance=Array.isArray(specialist.guidance)?specialist.guidance.filter(Boolean).slice(0,14):[];
+  if(guidance.length)lines.push("Diretrizes do domínio:\\n- "+guidance.join("\\n- "));
+  lines.push("Estado do candidato neural: candidateStatus permanece "+String(specialist.candidateStatus||"not_created")+"; treinamento permitido: "+String(specialist.trainingAllowed===true)+". Não afirme que existe um modelo independente treinado ou aprovado para esta área.");
+ }
  if(operation?.requiresVerification===true)lines.push("Verificação: confira o resultado antes de apresentá-lo como concluído.");
  if(operation?.confirmBeforeIrreversibleAction===true)lines.push("Proteção de ação: não publique, exclua, sobrescreva ou mova recursos sem autorização explícita e alvo definido.");
  lines.push("IA conversacional externa: não permitida; use somente o cérebro próprio aprovado e as ferramentas de informação já disponíveis no sistema.");
