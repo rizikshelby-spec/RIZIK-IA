@@ -90,14 +90,16 @@
         "pesquisa_cientifica",
         "multilinguismo"
       ],
-      "status": "candidate_requires_item_level_review",
-      "acceptance_rule": "A página do dataset declara CC-BY 4.0. Antes de importar, preservar a versão e o pacote exato, confirmar que o arquivo baixado corresponde ao registro CAPES v1, registrar atribuição/citação OPUS e CAPES, hash e proveniência; separar PT e EN e deduplicar.",
+      "status": "blocked_pending_item_rights_and_source_permission_review",
+      "acceptance_rule": "OPUS declara CC-BY 4.0 para o pacote CAPES v1. Isso não prova, sozinho, que cada resumo subjacente foi licenciado pelo titular para reprodução, adaptação e uso comercial. Antes de importar para qualquer treino, preservar versão e pacote exatos; confirmar o arquivo; identificar o titular/licença/autorização do registro de origem; guardar URL, DOI, autor, instituição, hash e atribuição; separar PT e EN e deduplicar. Só aceitar o registro se a autorização do texto-fonte também cobrir o uso pretendido.",
       "exclusions": [
+        "registros sem prova rastreável de autorização ou licença do resumo subjacente",
         "arquivos sem proveniência verificável",
         "conteúdo pessoal/sensível",
-        "material de terceiros cuja licença não esteja coberta pela declaração do dataset"
+        "material de terceiros cuja licença não esteja coberta pela autorização do registro",
+        "resumos cuja única evidência seja o livre acesso ou a licença declarada pelo pacote agregador"
       ],
-      "note": "OPUS declara licença CC-BY 4.0 e informa 1.157.610 pares de sentenças no par EN-PT; o catálogo mantém a fonte bloqueada até validar o artefato e seus metadados."
+      "note": "A página OPUS declara CC-BY 4.0, 1.157.610 fragmentos de sentença e 39.147.747 tokens em português, mas também informa que não é titular dos textos. A página oficial da CAPES declara que o uso das informações e registros está sujeito à legislação autoral e que o conteúdo das obras é disponibilizado no Domínio Público conforme autorização dos autores. Portanto, a licença do pacote OPUS não foi interpretada como prova automática da autorização de cada resumo-fonte. Manter bloqueado até revisão de direitos fonte-a-fonte; não treinar nem publicar com este corpus por enquanto."
     },
     {
       "id": "CAROLINA-COMMERCIAL-LICENSE-ITEM",
