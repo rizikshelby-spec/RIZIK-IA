@@ -3,3 +3,5 @@ Works: 69187 O Cortico; 68541 O Atheneu; 69229 A fallencia; 68635 Innocencia.
 Purpose: preserve exact source and cleaned text hashes for human rights and linguistic review only.
 No work is approved for training. Training, commercial use, checkpoint distribution and legal-reviewed flags must remain false.
 No active corpus, tokenizer, checkpoint, SFT or published model may be modified by this workflow.
+
+Retry after correcting Python regex escaping in the candidate cleaner. Continue quarantine-only; no source permission is granted.
