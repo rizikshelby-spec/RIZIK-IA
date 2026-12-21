@@ -3,7 +3,7 @@ from pathlib import Path
 import torch
 from motor_generativo import CharTokenizer, BACHGPT
 from tokenizador_bpe import ByteBPETokenizer
-from treinar_conversas import split_conversations, encode_conversation, load_conversations, load_base_model, build_training_provenance
+from treinar_conversas import split_conversations, encode_conversation, load_conversations, load_base_model, build_training_provenance, generate_validation_previews
 
 def families(i):
     return {
@@ -147,6 +147,46 @@ class ConversationalTrainingTests(unittest.TestCase):
         self.assertEqual(total,expected,"o EOS precisa receber loss junto com a resposta")
         active=[target for _,targets,mask in windows for target,enabled in zip(targets,mask) if enabled]
         self.assertEqual(active[-1],tok.eos_token_id)
+
+    def test_validation_preview_prompt_uses_training_newline_format(self):
+        class RecordingTokenizer:
+            eos_token_id = 257
+
+            def encode(self, text):
+                return [ord(char) for char in text]
+
+            def decode(self, token_ids):
+                return "".join(chr(token) for token in token_ids if 0 <= token < 128)
+
+        class RecordingModel:
+            training = True
+
+            def eval(self):
+                self.training = False
+
+            def train(self, mode=True):
+                self.training = mode
+
+            def generate(self, input_ids, **kwargs):
+                self.prompt_ids = input_ids[0].tolist()
+                suffix = torch.tensor([[ord("O")]], dtype=torch.long, device=input_ids.device)
+                return torch.cat((input_ids, suffix), dim=1)
+
+        tokenizer = RecordingTokenizer()
+        model = RecordingModel()
+        rows = [{
+            "messages": [
+                {"role": "user", "content": "Oi?"},
+                {"role": "assistant", "content": "Olá!"}
+            ]
+        }]
+
+        previews = generate_validation_previews(model, rows, tokenizer, 128, "cpu", count=1)
+
+        expected_prompt = tokenizer.encode("Usuário:\nOi?\nBACH:\n")
+        self.assertEqual(model.prompt_ids, expected_prompt)
+        self.assertEqual(previews[0]["response"], "O")
+        self.assertTrue(model.training, "o modo do modelo deve ser restaurado após gerar previews")
 
     def test_sft_refuses_legacy_base_without_eos(self):
         with tempfile.TemporaryDirectory() as td:
