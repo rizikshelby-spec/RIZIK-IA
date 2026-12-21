@@ -45,22 +45,22 @@ MAX_MESSAGES = 24
 
 MAX_TEXT_CHARS = 4000
 
-EMAIL_RE = re.compile(r"(?i)\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b")
-CPF_RE = re.compile(r"(?<!\\d)\\d{3}\\.?\\d{3}\\.?\\d{3}-?\\d{2}(?!\\d)")
-CNPJ_RE = re.compile(r"(?<!\\d)\\d{2}\\.?\\d{3}\\.?\\d{3}/?\\d{4}-?\\d{2}(?!\\d)")
+EMAIL_RE = re.compile(r"(?i)\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b")
+CPF_RE = re.compile(r"(?<!\d)\d{3}\.?\d{3}\.?\d{3}-?\d{2}(?!\d)")
+CNPJ_RE = re.compile(r"(?<!\d)\d{2}\.?\d{3}\.?\d{3}/?\d{4}-?\d{2}(?!\d)")
 # Só considera número de telefone quando há de 10 a 13 dígitos e separadores
 # compatíveis com telefones; datas, anos e decimais não são removidos.
 PHONE_RE = re.compile(
-    r"(?<![\\d.])(?:\\+?55[\\s.-]?)?(?:\\(?[1-9]\\d\\)?[\\s.-]?)?9?\\d{4}[\\s.-]?\\d{4}(?![\\d.])"
+    r"(?<![\d.])(?:\+?55[\s.-]?)?(?:\(?[1-9]\d\)?[\s.-]?)?9?\d{4}[\s.-]?\d{4}(?![\d.])"
 )
 
 CATEGORY_RULES = (
-    ("programacao", re.compile(r"\\b(python|javascript|typescript|programa[cç][aã]o|c[oó]digo|html|css|sql|api|algoritmo|fun[cç][aã]o|debug|compilar)\\b", re.I)),
-    ("matematica", re.compile(r"\\b(matem[aá]tica|c[aá]lculo|equac[aã]o|porcentagem|fra[cç][aã]o|divis[aã]o|multiplica[cç][aã]o|probabilidade|geometria|[0-9]+\\s*[+*/=]\\s*[0-9]+)\\b", re.I)),
-    ("ciencias", re.compile(r"\\b(f[ií]sica|qu[ií]mica|biologia|astronomia|gravidade|mol[eé]cula|[aá]tomo|c[eé]lula|energia|planeta|evolu[cç][aã]o)\\b", re.I)),
-    ("tecnologia", re.compile(r"\\b(computador|internet|software|hardware|processador|cpu|mem[oó]ria ram|ssd|sistema operacional|android|iphone|navegador|rede wi-?fi)\\b", re.I)),
-    ("jogos", re.compile(r"\\b(video game|videogame|jogo|jogos|roblox|minecraft|playstation|xbox|unity|unreal engine)\\b", re.I)),
-    ("escrita", re.compile(r"\\b(reda[cç][aã]o|resuma|resumo|escreva|reescreva|gram[aá]tica|ortografia|curr[ií]culo|carta de apresenta[cç][aã]o|poema|hist[oó]ria)\\b", re.I)),
+    ("programacao", re.compile(r"\b(python|javascript|typescript|programa[cç][aã]o|c[oó]digo|html|css|sql|api|algoritmo|fun[cç][aã]o|debug|compilar)\b", re.I)),
+    ("matematica", re.compile(r"\b(matem[aá]tica|c[aá]lculo|equac[aã]o|porcentagem|fra[cç][aã]o|divis[aã]o|multiplica[cç][aã]o|probabilidade|geometria|[0-9]+\s*[+*/=]\s*[0-9]+)\b", re.I)),
+    ("ciencias", re.compile(r"\b(f[ií]sica|qu[ií]mica|biologia|astronomia|gravidade|mol[eé]cula|[aá]tomo|c[eé]lula|energia|planeta|evolu[cç][aã]o)\b", re.I)),
+    ("tecnologia", re.compile(r"\b(computador|internet|software|hardware|processador|cpu|mem[oó]ria ram|ssd|sistema operacional|android|iphone|navegador|rede wi-?fi)\b", re.I)),
+    ("jogos", re.compile(r"\b(video game|videogame|jogo|jogos|roblox|minecraft|playstation|xbox|unity|unreal engine)\b", re.I)),
+    ("escrita", re.compile(r"\b(reda[cç][aã]o|resuma|resumo|escreva|reescreva|gram[aá]tica|ortografia|curr[ií]culo|carta de apresenta[cç][aã]o|poema|hist[oó]ria)\b", re.I)),
 )
 
 
@@ -81,7 +81,7 @@ def sanitize_text(value: str, counters: Counter | None = None) -> str:
     # Rejeita candidatos com menos de 10 dígitos para evitar datas/anos; o
     # padrão com limites de ponto preserva decimais como 25.6666666667.
     def redact_phone(match):
-        digits = re.sub(r"\\D", "", match.group(0))
+        digits = re.sub(r"\D", "", match.group(0))
         if 10 <= len(digits) <= 13:
             counts["telefone"] += 1
             return "[TELEFONE_REMOVIDO]"
@@ -498,7 +498,6 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
             for slug, details in per_dataset.items()
         },
         "source_record_ids_retained": True,
-        "individual_user_ids_retained": False,
         "training_permission": True,
         "commercial_use_allowed": True,
         "legal_reviewed": True,
