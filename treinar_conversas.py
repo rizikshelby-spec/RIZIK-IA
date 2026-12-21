@@ -299,6 +299,8 @@ def main():
     ap.add_argument("--warmup-ratio",type=float,default=0.05)
     ap.add_argument("--min-lr-ratio",type=float,default=0.1)
     ap.add_argument("--patience",type=int,default=8)
+    ap.add_argument("--log-every",type=int,default=25,
+                    help="Imprime progresso a cada N passos do otimizador.")
     args=ap.parse_args()
     if args.epochs<1 or args.batch<1 or args.grad_accumulation<1 or args.patience<1:
         raise SystemExit("epochs, batch, grad-accumulation e patience devem ser positivos.")
@@ -338,10 +340,14 @@ def main():
         return sum(loss*n for loss,n in values)/max(1,denom)
     baseline_validation_loss=evaluate(val)
     optimizer_steps=0
+    out=Path(args.out_dir); out.mkdir(parents=True,exist_ok=True)
+    if args.log_every<1:
+        raise SystemExit("log-every precisa ser positivo.")
     for epoch in range(1,args.epochs+1):
         model.train(); order=list(range(len(train))); random.shuffle(order); losses=[]
         group_size=args.batch*args.grad_accumulation
-        for group_start in range(0,len(order),group_size):
+        epoch_steps=math.ceil(len(order)/group_size)
+        for group_number,group_start in enumerate(range(0,len(order),group_size),1):
             group=[order[offset:offset+args.batch] for offset in range(group_start,min(len(order),group_start+group_size),args.batch)]
             opt.zero_grad(set_to_none=True)
             for idx in group:
@@ -351,17 +357,27 @@ def main():
                 losses.append(loss.item())
             torch.nn.utils.clip_grad_norm_(model.parameters(),1.0)
             opt.step(); scheduler.step(); optimizer_steps+=1
+            if group_number%args.log_every==0 or group_number==epoch_steps:
+                recent=losses[-args.log_every:] if len(losses)>=args.log_every else losses
+                recent_mean=sum(recent)/max(1,len(recent))
+                print(
+                    f"epoch={epoch}/{args.epochs} step={group_number}/{epoch_steps} "
+                    f"optimizer_steps={optimizer_steps}/{total_steps} loss={recent_mean:.4f} "
+                    f"lr={scheduler.get_last_lr()[0]:.6g}",
+                    flush=True
+                )
         vl=evaluate(val); tl=sum(losses)/max(1,len(losses))
         history.append({"epoch":epoch,"train_loss":tl,"validation_loss":vl,"learning_rate":scheduler.get_last_lr()[0]})
-        print(f"epoch={epoch} train_loss={tl:.4f} val_loss={vl:.4f} lr={scheduler.get_last_lr()[0]:.6g}")
+        print(f"epoch={epoch} train_loss={tl:.4f} val_loss={vl:.4f} lr={scheduler.get_last_lr()[0]:.6g}",flush=True)
         if math.isfinite(vl) and vl<best-1e-5:
             best=vl; best_state={k:v.detach().cpu().clone() for k,v in model.state_dict().items()}; patience=0
+            torch.save({"state_dict":best_state,"config":cfg,"validation_loss":best,
+                "initialized_from_pretrained":True,**base_hashes},out/"bach_core.partial.pt")
         else:
             patience+=1
             if patience>=args.patience: break
     if best_state is None: raise SystemExit("Nenhum checkpoint válido foi produzido.")
     model.load_state_dict(best_state); test_loss=evaluate(test)
-    out=Path(args.out_dir); out.mkdir(parents=True,exist_ok=True)
     torch.save({"state_dict":model.cpu().state_dict(),"config":cfg,"validation_loss":best,
       "initialized_from_pretrained":True,**base_hashes},out/"bach_core.pt")
     tokenizer.save(out/"tokenizer.json")
