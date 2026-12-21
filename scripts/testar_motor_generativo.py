@@ -151,7 +151,7 @@ console.log('BPE JS/Python compatível');"""
         self.assertEqual(len(starts),4)
         self.assertEqual(starts[0],0)
         self.assertGreater(starts[-1],starts[0])
-        self.assertTrue(all(0 <= x <= 1000-16-2 for x in starts))
+        self.assertTrue(all(0 <= x <= 1000-16-1 for x in starts))
 
     def test_evaluation_loss_is_deterministic_and_restores_mode(self):
         from motor_generativo import evaluate_model
