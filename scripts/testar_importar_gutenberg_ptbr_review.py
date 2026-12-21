@@ -23,7 +23,7 @@ def sample_payload():
 class GutenbergReviewImporterTests(unittest.TestCase):
     def test_candidate_book_ids_are_unique_and_include_review_expansion(self):
         ids=[book["ebook_id"] for book in importer.BOOKS]
-        self.assertEqual(len(ids),19)
+        self.assertEqual(len(ids),21)
         self.assertEqual(len(ids),len(set(ids)))
         self.assertIn("67594",ids)  # A Intrusa
         self.assertIn("69239",ids)  # Era uma vez...
@@ -33,6 +33,8 @@ class GutenbergReviewImporterTests(unittest.TestCase):
         self.assertIn("62896",ids)  # Ao Entardecer
         self.assertIn("62525",ids)  # Historias Brazileiras
         self.assertIn("63606",ids)  # Lupe
+        self.assertIn("67740",ids)  # Iracema
+        self.assertIn("79326",ids)  # Pau Brasil
 
 
     def test_two_volume_work_uses_one_shared_family(self):
@@ -49,6 +51,7 @@ class GutenbergReviewImporterTests(unittest.TestCase):
         self.assertIsNotNone(importer.FIGURE_RE.match("[Illustration 3]"))
         self.assertIsNotNone(importer.FIGURE_RE.match("Image"))
         self.assertIsNotNone(importer.FIGURE_RE.match("[Image: portrait]"))
+        self.assertIsNotNone(importer.FIGURE_RE.match("Image: Livro de estreia em poesia"))
 
     def test_clean_payload_normalizes_newlines_and_removes_figure_markers(self):
         text, stats = importer.clean_payload(sample_payload(), "99999")
