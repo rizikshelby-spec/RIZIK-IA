@@ -44,3 +44,30 @@ Atualizado em 21/12/2026 após o pré-treino Gutenberg v2 e o experimento SFT pa
 - A interface principal usa `BACHCognition.respond`, com roteadores locais, memória, RAG e ferramentas. Nenhum serviço externo de inferência deve substituir o modelo próprio.
 - Pesquisa web e recuperação de referência são capacidades separadas do pré-treino; fatos atuais precisam vir de fontes atualizadas e citáveis.
 - Imagem, áudio e vídeo permanecem capacidades separadas e não são prova de qualidade conversacional do Transformer.
+
+
+## Atualização de auditorias e validações — 21/12/2026 (execuções mais recentes)
+
+### SFT pareado e pacote de artefatos
+
+- A execução 50885333622 terminou com sucesso em todas as etapas e publicou o artefato bachgpt-v2-eos-matched-sft-experiment (ID 17474672248, SHA-256 f2fb97425cd5a48c4684da71e892631ffc833833e40a95e83126d605acc5701a). A falha de empacotamento da execução anterior foi corrigida: o aviso de atribuição OASST é gerado a partir do manifesto e a cópia oficial da licença Apache 2.0 é anexada.
+- A formatação de quebras de linha do aviso OASST foi corrigida no workflow em e9fc35efeb2c640a1446637f13dd4f2c4ab624e6. O pacote local corrigido contém os mesmos checkpoints/ONNX/relatórios e avisos com linhas separadas. Isso é correção de empacotamento, não mudança de pesos ou de qualidade.
+
+### Novas auditorias de fontes
+
+- Carolina pub: run 50886198269, 26 registros examinados, 15 extraídos como Public-Domain-Candidate, nenhum aprovado. A taxonomia não substitui prova documental de domínio público por obra, edição, tradução e conteúdo de terceiros. Ver docs/CAROLINA_PUB_REVIEW_2026-12-21.md.
+- Carolina wik: run 50887744145, 1.088 registros do primeiro shard examinados, zero aceitos; todos falharam por missing_source_license. O diagnóstico não encontrou licença individual nos metadados biblFull. O artefato público contém apenas metadados, sem textos. Ver docs/CAROLINA_WIK_REVIEW_2026-12-21.md.
+- Gutenberg brasileiro adicional: run 50887846842, quatro obras em quarentena, 1.616.679 caracteres limpos, hashes de origem e texto preservados. A estimativa de prazo patrimonial é apenas triagem. Todas as permissões de treino, uso comercial, distribuição de checkpoint e revisão jurídica continuam falsas. Artefato 17476275142.
+
+### Testes do site e infraestrutura
+
+- Validação da aplicação no commit e9fc35efeb2c640a1446637f13dd4f2c4ab624e6: run 50888340652, sucesso.
+- Validação do núcleo generativo no mesmo commit: run 50888340630, sucesso.
+- Deploy do GitHub Pages no mesmo commit: run 50888339934, sucesso.
+- Teste real do site: run 50888333824, sucesso. Cinco cenários completos de conversa (mangá, série, livro, música e jogo) passaram; não foram registrados erros de página nem falhas de requisições locais. Esses testes validam roteamento, recuperação, ferramentas e interface, não certificam o Transformer como modelo conversacional.
+- A interface continua indicando corretamente “BACHGPT próprio (aguardando modelo • normal)”. Nenhum SFT candidato foi promovido.
+
+### Próximo critério técnico
+
+- Usar o novo manifesto de treinamento para registrar contagens exatas de tokens BPE e exposição por parâmetro no próximo pré-treino. A referência de 20 tokens/parâmetro é somente diagnóstica; não deve virar gate automático.
+- Não iniciar novo treino com Carolina, Dataseek ou outras fontes em quarentena. Priorizar conteúdo longo cujo direito de uso comercial, adaptação, atribuição, autoria e proveniência estejam aprovados por item; ampliar separadamente o conjunto de diálogos humanos autorizados para SFT.
