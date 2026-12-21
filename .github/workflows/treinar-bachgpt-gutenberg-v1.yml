@@ -1,0 +1,193 @@
+name: BACHGPT — pré-treino Gutenberg pt-BR (candidato isolado)
+
+on:
+  workflow_dispatch:
+    inputs:
+      steps:
+        description: "Passos de pré-treino (100 a 3000); o checkpoint não será publicado automaticamente"
+        required: true
+        default: "3000"
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: bachgpt-gutenberg-pretraining-candidate
+  cancel-in-progress: false
+
+jobs:
+  prepare-train-evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+    steps:
+      - name: Checkout do código BACH
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-motor.txt
+
+      - name: Instalar dependências do Transformer próprio
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r requirements-motor.txt
+
+      - name: Validar código, direitos, splits e regressões antes de treinar
+        run: |
+          python -m py_compile motor_generativo.py validar_corpus.py scripts/preparar_gutenberg_bach.py
+          python scripts/testar_motor_generativo.py
+          python scripts/testar_validar_corpus.py
+          python scripts/testar_preparar_gutenberg_bach.py
+
+      - name: Preparar as 12 obras aprovadas com hashes e direitos conferidos
+        run: |
+          python scripts/preparar_gutenberg_bach.py \
+            --manifest data/gutenberg_approved/manifest-2026-12-15.json \
+            --rights-registry data/gutenberg_approved/rights_registry.tsv \
+            --output-dir /tmp/bach-gutenberg-corpus
+          python validar_corpus.py \
+            --kind text \
+            --data /tmp/bach-gutenberg-corpus \
+            --manifest /tmp/bach-gutenberg-corpus/fontes.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report=json.loads(Path("/tmp/bach-gutenberg-corpus/preparation-report.json").read_text(encoding="utf-8"))
+          assert report["status"]=="AUTHORIZED_CORPUS_PREPARED"
+          assert report["work_count"]==12
+          assert (report["train_works"],report["validation_works"],report["test_works"])==(10,1,1)
+          assert report["split_is_by_whole_work"] is True
+          assert report["text_hashes_verified"] is True
+          assert report["training_started"] is False
+          print(json.dumps({k:report[k] for k in (
+            "status","work_count","train_works","validation_works","test_works",
+            "train_characters","validation_characters","test_characters",
+            "split_is_by_whole_work","text_hashes_verified","rights_scope","review_limitation"
+          )},ensure_ascii=False,indent=2))
+          PY
+
+      - name: Validar orçamento do experimento
+        env:
+          TRAIN_STEPS: ${{ inputs.steps }}
+        run: |
+          case "$TRAIN_STEPS" in *[!0-9]*|'') echo "steps inválido"; exit 1;; esac
+          test "$TRAIN_STEPS" -ge 100
+          test "$TRAIN_STEPS" -le 3000
+
+      - name: Pré-treinar uma nova base BACH do zero com split de obras fixo
+        env:
+          TRAIN_STEPS: ${{ inputs.steps }}
+        run: |
+          python motor_generativo.py \
+            --data-dir /tmp/bach-gutenberg-corpus \
+            --out-dir artifacts/bach-core \
+            --steps "$TRAIN_STEPS" \
+            --batch 8 \
+            --context 220 \
+            --vocab-size 2048 \
+            --width 192 \
+            --layers 4 \
+            --heads 6 \
+            --lr 0.0003 \
+            --seed 20261221
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          meta=json.loads(Path("artifacts/bach-core/manifest.json").read_text(encoding="utf-8"))
+          assert meta["architecture"]=="BACHGPT-byte-bpe-decoder-v2"
+          assert meta["tokenizer_type"]=="byte-bpe-v2"
+          assert meta["trained_from_scratch"] is True
+          assert meta["context"]==220 and meta["vocab_size"]==2048
+          assert meta["split_assignment_method"]=="approved_source_manifest"
+          assert (meta["train_documents"],meta["validation_documents"],meta["test_documents"])==(10,1,1)
+          assert len(meta["train_document_paths"])==10
+          assert len(meta["validation_document_paths"])==1
+          assert len(meta["test_document_paths"])==1
+          print(json.dumps({k:meta[k] for k in (
+            "architecture","tokenizer_type","parameters","documents","train_documents",
+            "validation_documents","test_documents","train_bytes","validation_bytes",
+            "test_bytes","context","best_validation_loss","test_loss",
+            "split_assignment_method","split_manifest_sha256"
+          )},ensure_ascii=False,indent=2))
+          PY
+
+      - name: Exportar ONNX e verificar equivalência numérica
+        run: |
+          python exportar_motor_onnx.py \
+            --checkpoint artifacts/bach-core/bach_core.pt \
+            --tokenizer artifacts/bach-core/tokenizer.json \
+            --out artifacts/bach-core/bach_core.onnx
+          python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          root=Path("artifacts/bach-core")
+          meta=json.loads((root/"manifest.json").read_text(encoding="utf-8"))
+          assert meta["export_verified"] is True
+          assert meta["export_verification"]["status"]=="passed"
+          meta["onnx_sha256"]=hashlib.sha256((root/"bach_core.onnx").read_bytes()).hexdigest()
+          meta["tokenizer_sha256"]=hashlib.sha256((root/"tokenizer.json").read_bytes()).hexdigest()
+          (root/"manifest.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+          PY
+
+      - name: Avaliar a base antes de qualquer SFT
+        run: |
+          mkdir -p artifacts/bach-chat
+          python avaliar_bach.py \
+            --checkpoint artifacts/bach-core/bach_core.pt \
+            --tokenizer artifacts/bach-core/tokenizer.json \
+            --max-new-tokens 96 --temperature 0.7 --top-k 40 --seed 20261221
+          cp "$(ls -t avaliacao/resultados/benchmark-*.json | head -n 1)" artifacts/bach-chat/baseline-benchmark.json
+
+      - name: Gerar aviso de atribuição com as 12 obras e preservar o manifesto
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root=Path("artifacts/bach-core")
+          (root/"fontes.json").write_bytes(Path("/tmp/bach-gutenberg-corpus/fontes.json").read_bytes())
+          (root/"preparation-report.json").write_bytes(Path("/tmp/bach-gutenberg-corpus/preparation-report.json").read_bytes())
+          data=json.loads((root/"fontes.json").read_text(encoding="utf-8"))
+          lines=[
+            "BACHGPT — atribuição do pré-treino Gutenberg",
+            "",
+            "Textos literários originais em português, revisados item a item como domínio público no Brasil.",
+            "Evidência de autorização do lote: user-authorization:chat-2026-12-15-gutenberg-batch",
+            "Base legal registrada: Lei 9.610/1998, art. 41.",
+            "Política do Project Gutenberg registrada separadamente; a decisão brasileira está no rights registry.",
+            "Preservar autor e título. Marca, wrapper, créditos de plataforma e imagens não foram incluídos.",
+            "A revisão documentada é do responsável pelo projeto; não é parecer jurídico externo nem revisão independente por três revisores.",
+            "",
+            "Obras e origem:"
+          ]
+          for source in data["sources"]:
+            lines.append(f'- {source["title"]} — {source["author"]} — {source["url"]}')
+          lines += ["", "O manifesto fontes.json contém hashes, separação por obra, direitos e proveniência."]
+          (root/"NOTICE-GUTENBERG.txt").write_text("\n".join(lines)+"\n",encoding="utf-8")
+          Path("artifacts/bach-chat").mkdir(parents=True,exist_ok=True)
+          Path("artifacts/bach-chat/benchmark.json").write_bytes(Path("artifacts/bach-chat/baseline-benchmark.json").read_bytes())
+          PY
+
+      - name: Preservar candidato e provas; nunca publicar automaticamente
+        uses: actions/upload-artifact@v4
+        with:
+          name: bachgpt-v2-gutenberg-base-candidate
+          path: |
+            artifacts/bach-core/bach_core.pt
+            artifacts/bach-core/bach_core.onnx
+            artifacts/bach-core/tokenizer.json
+            artifacts/bach-core/manifest.json
+            artifacts/bach-core/fontes.json
+            artifacts/bach-core/preparation-report.json
+            artifacts/bach-core/NOTICE-GUTENBERG.txt
+            artifacts/bach-chat/baseline-benchmark.json
+            artifacts/bach-chat/benchmark.json
+          if-no-files-found: error
+          retention-days: 30
