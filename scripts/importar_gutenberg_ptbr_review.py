@@ -1,0 +1,226 @@
+#!/usr/bin/env python3
+"""Baixa obras brasileiras do Project Gutenberg somente para revisão em quarentena.
+
+Este script NÃO aprova direitos e NÃO cria corpus de treinamento ativo.
+Cada registro permanece Public-Domain-Candidate, sem permissões de treino,
+uso comercial ou distribuição de checkpoint.
+"""
+from __future__ import annotations
+import argparse, hashlib, json, re, unicodedata, urllib.request
+from collections import Counter
+from pathlib import Path
+
+BOOKS = (
+    {
+        "ebook_id": "69187",
+        "title": "O Cortiço",
+        "author": "Aluísio Azevedo",
+        "author_death_year": 1913,
+        "original_publication": "Brazil: H. Garnier, 1897",
+        "source_url": "https://www.gutenberg.org/ebooks/69187",
+        "text_url": "https://www.gutenberg.org/cache/epub/69187/pg69187.txt",
+        "illustrator": "",
+        "review_flags": [
+            "Examinar epígrafes/citações no front matter (Cícero, João Francisco Lisboa, Jacques de Voragine) e registrar atribuição/origem.",
+            "Remover qualquer marcador de imagem; não ingerir imagens nem créditos de digitalização.",
+            "A edição informada é de 1897; verificar integridade da transcrição e eventual material editorial acrescentado."
+        ],
+    },
+    {
+        "ebook_id": "68541",
+        "title": "O Atheneu (chronica de saudades)",
+        "author": "Raul Pompéia",
+        "author_death_year": 1895,
+        "original_publication": "Brazil: Livraria Francisco Alves, 1888",
+        "source_url": "https://www.gutenberg.org/ebooks/68541",
+        "text_url": "https://www.gutenberg.org/cache/epub/68541/pg68541.txt",
+        "illustrator": "Raul Pompéia",
+        "review_flags": [
+            "A página indica edição definitiva conforme originais e desenhos deixados pelo autor.",
+            "Marcadores de figuras são removidos; nenhuma imagem é incluída."
+        ],
+    },
+    {
+        "ebook_id": "69229",
+        "title": "A fallencia",
+        "author": "Júlia Lopes de Almeida",
+        "author_death_year": 1934,
+        "original_publication": "Brazil: Officinas de Obras d'A Tribuna, 1901",
+        "source_url": "https://www.gutenberg.org/ebooks/69229",
+        "text_url": "https://www.gutenberg.org/cache/epub/69229/pg69229.txt",
+        "illustrator": "",
+        "review_flags": [
+            "Verificar qualidade do OCR/transcrição e confirmar que a edição não contém prefácio ou notas de terceiros.",
+            "Remover qualquer marcador de imagem; não ingerir imagens nem créditos de digitalização."
+        ],
+    },
+    {
+        "ebook_id": "68635",
+        "title": "Innocencia",
+        "author": "Visconde de Taunay (Alfredo d'Escragnolle Taunay)",
+        "author_death_year": 1899,
+        "original_publication": "Brazil: N. Falcone, 1906",
+        "source_url": "https://www.gutenberg.org/ebooks/68635",
+        "text_url": "https://www.gutenberg.org/cache/epub/68635/pg68635.txt",
+        "illustrator": "Alfredo Norfini (1867-1944)",
+        "review_flags": [
+            "A edição identifica ilustrador Alfredo Norfini; imagens e elementos gráficos são excluídos do candidato.",
+            "Conferir que nenhuma legenda ou descrição editorial do ilustrador permaneceu no texto.",
+            "Verificar integridade da transcrição e possíveis materiais de terceiros."
+        ],
+    },
+)
+
+START_RE = re.compile(r"^\\*\\*\\* START OF THE PROJECT GUTENBERG EBOOK .+ \\*\\*\\*$", re.M)
+END_RE = re.compile(r"^\\*\\*\\* END OF THE PROJECT GUTENBERG EBOOK .+ \\*\\*\\*$", re.M)
+FIGURE_RE = re.compile(r"^\\s*\\[(?:Figura|Ilustra[cç][aã]o|Illustration)[^\\]]*\\]\\s*$", re.I)
+
+def sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+def fetch_text(book: dict) -> tuple[bytes, str]:
+    request = urllib.request.Request(book["text_url"], headers={"User-Agent": "BACH-Review-Candidate/1.0"})
+    with urllib.request.urlopen(request, timeout=90) as response:
+        if response.status != 200:
+            raise RuntimeError(f"HTTP {response.status} ao baixar eBook {book['ebook_id']}")
+        payload = response.read(25 * 1024 * 1024 + 1)
+    if len(payload) > 25 * 1024 * 1024:
+        raise ValueError(f"eBook {book['ebook_id']} excedeu 25 MiB")
+    return payload, book["text_url"]
+
+def clean_payload(payload: bytes, ebook_id: str) -> tuple[str, dict]:
+    raw = payload.decode("utf-8-sig", errors="strict")
+    if "\\ufffd" in raw or "\\x00" in raw:
+        raise ValueError(f"eBook {ebook_id}: caractere inválido ou NUL")
+    start = START_RE.search(raw)
+    end = END_RE.search(raw)
+    if not start or not end or end.start() <= start.end():
+        raise ValueError(f"eBook {ebook_id}: marcadores START/END do Gutenberg ausentes ou inválidos")
+    body = raw[start.end():end.start()]
+    removed_figures = 0
+    kept = []
+    for line in body.replace("\\r\\n", "\\n").replace("\\r", "\\n").split("\\n"):
+        if FIGURE_RE.match(line):
+            removed_figures += 1
+            continue
+        kept.append(line.rstrip())
+    cleaned = unicodedata.normalize("NFC", "\\n".join(kept)).strip() + "\\n"
+    letters = sum(ch.isalpha() for ch in cleaned)
+    if len(cleaned) < 50_000 or letters < 30_000 or letters / max(1, len(cleaned)) < 0.35:
+        raise ValueError(f"eBook {ebook_id}: texto muito curto ou baixa densidade de letras")
+    if "project gutenberg" in cleaned.casefold() or "www.gutenberg.org" in cleaned.casefold():
+        raise ValueError(f"eBook {ebook_id}: wrapper do Project Gutenberg permaneceu")
+    return cleaned, {
+        "raw_bytes": len(payload),
+        "clean_characters": len(cleaned),
+        "letter_characters": letters,
+        "figure_markers_removed": removed_figures,
+        "source_sha256": sha256(payload),
+        "clean_sha256": sha256(cleaned.encode("utf-8")),
+    }
+
+def import_candidates(output_dir: Path) -> dict:
+    if output_dir.exists() and any(output_dir.iterdir()):
+        raise FileExistsError(f"Diretório de saída já contém arquivos: {output_dir}")
+    output_dir.mkdir(parents=True, exist_ok=True)
+    texts = output_dir / "textos"
+    texts.mkdir()
+    manifest_sources = []
+    documents = []
+    rows = []
+    for book in BOOKS:
+        payload, url = fetch_text(book)
+        cleaned, stats = clean_payload(payload, book["ebook_id"])
+        filename = f"gutenberg-{book['ebook_id']}.txt"
+        target = texts / filename
+        target.write_text(cleaned, encoding="utf-8", newline="\\n")
+        source_id = f"GUTENBERG-CANDIDATE-{book['ebook_id']}"
+        # Pela regra brasileira, o prazo patrimonial é contado por 70 anos
+        # desde 1º de janeiro do ano seguinte à morte. A estimativa não é
+        # confirmação de domínio público nem substitui revisão de edição/terceiros.
+        estimated_pd = f"{book['author_death_year'] + 71}-01-01"
+        source = {
+            "id": source_id,
+            "title": book["title"],
+            "author": book["author"],
+            "author_death_year_source_metadata": book["author_death_year"],
+            "illustrator": book["illustrator"],
+            "original_publication": book["original_publication"],
+            "source_url": book["source_url"],
+            "download_url": url,
+            "access_date": "2026-12-21",
+            "source_dataset": "Project Gutenberg",
+            "source_ebook_id": book["ebook_id"],
+            "license": "Public-Domain-Candidate",
+            "license_evidence_url": "https://www.planalto.gov.br/ccivil_03/leis/l9610.htm",
+            "rights_status": "candidate_only_item_level_review_required",
+            "brazilian_term_estimate_from": estimated_pd,
+            "term_estimate_basis": "Lei 9.610/1998, art. 41: 70 anos contados de 1º de janeiro do ano subsequente ao falecimento.",
+            "training_permission": False,
+            "commercial_use_allowed": False,
+            "checkpoint_distribution_permission": False,
+            "legal_reviewed": False,
+            "reviewer": "",
+            "reviewed_at": "",
+            "review_note": "QUARENTENA. O Gutenberg declara domínio público nos EUA e orienta verificar a lei local. A estimativa temporal brasileira é apenas triagem; conferir titularidade, edição, tradutor, prefácios, notas, citações, ilustrações e terceiros. Não usar em treinamento até aprovação humana explícita.",
+            "review_flags": list(book["review_flags"]),
+            **stats,
+        }
+        manifest_sources.append(source)
+        documents.append({
+            "path": f"textos/{filename}",
+            "source_id": source_id,
+            "sha256": stats["clean_sha256"],
+            "characters": stats["clean_characters"],
+            "split": "unassigned_quarantine",
+            "family": f"work:{book['ebook_id']}",
+        })
+        rows.append({
+            "ebook_id": book["ebook_id"],
+            "title": book["title"],
+            "author": book["author"],
+            "characters": stats["clean_characters"],
+            "source_sha256": stats["source_sha256"],
+            "clean_sha256": stats["clean_sha256"],
+            "figure_markers_removed": stats["figure_markers_removed"],
+            "training_permission": False,
+            "status": "quarantined_pending_human_review",
+        })
+    manifest = {
+        "schema_version": 1,
+        "status": "quarantined_pending_human_review",
+        "corpus": "Project Gutenberg Brazilian Portuguese historical works — review candidates",
+        "purpose": "Pretraining data candidates only; no permission to train.",
+        "law_reference": "https://www.planalto.gov.br/ccivil_03/leis/l9610.htm",
+        "sources": manifest_sources,
+        "documents": documents,
+        "training_started": False,
+        "active_corpus_modified": False,
+        "checkpoint_modified": False,
+    }
+    (output_dir / "fontes.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2)+"\\n", encoding="utf-8")
+    report = {
+        "status": "quarantined_pending_human_review",
+        "works_processed": len(rows),
+        "characters_total": sum(x["characters"] for x in rows),
+        "training_started": False,
+        "active_corpus_modified": False,
+        "checkpoint_modified": False,
+        "books": rows,
+        "notes": [
+            "Nenhum registro tem training_permission=true.",
+            "Nenhum registro foi adicionado ao corpus ativo.",
+            "Revisão humana de direitos, edição, terceiros, OCR e linguagem é obrigatória."
+        ]
+    }
+    (output_dir / "relatorio_importacao.json").write_text(json.dumps(report, ensure_ascii=False, indent=2)+"\\n", encoding="utf-8")
+    return report
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--output-dir", type=Path, default=Path("corpus_candidatos/gutenberg_ptbr_review"))
+    args = parser.parse_args()
+    print(json.dumps(import_candidates(args.output_dir), ensure_ascii=False, indent=2))
+
+if __name__ == "__main__":
+    main()
