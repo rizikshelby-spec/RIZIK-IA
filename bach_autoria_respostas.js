@@ -211,7 +211,8 @@ function pickStatements(question,{hits=[],passages=[]}={}){
   if(item.matches===0&&!semanticEvidence&&!item.contextualEvidence)continue;
   if(item.webMode){
    const minimumMatches=wanted.length>=3?Math.max(1,Math.ceil(wanted.length*0.25)):1;
-   if(item.matches<minimumMatches||item.statement.length<45)continue;
+   // Evidência curta pode conter uma afirmação completa; rejeite apenas fragmentos muito breves.
+   if(item.matches<minimumMatches||item.statement.length<35)continue;
   }
   seen.add(key);selected.push({
    ...item,
