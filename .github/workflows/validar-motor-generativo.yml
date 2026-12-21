@@ -42,6 +42,7 @@ on:
       - "scripts/testar_percepcao.py"
       - "llm.js"
       - "scripts/testar_motor_generativo.py"
+      - "scripts/auditar_caminho_generativo.py"
       - "scripts/preparar_gutenberg_bach.py"
       - "scripts/testar_preparar_gutenberg_bach.py"
       - "data/gutenberg_approved/**"
@@ -87,7 +88,7 @@ jobs:
           node --input-type=module --check < tokenizador_bpe.js
           node --experimental-default-type=module scripts/testar_runtime_bach.js
       - name: Validar sintaxe dos validadores de corpus
-        run: python -m py_compile validar_corpus.py motor_generativo.py treinar_conversas.py
+        run: python -m py_compile validar_corpus.py motor_generativo.py treinar_conversas.py scripts/auditar_caminho_generativo.py
       - name: Testar procedência e permissões dos corpora
         run: python -m unittest scripts.testar_validar_corpus -v
       - name: Testar preparação Gutenberg BACH e autorização item a item
