@@ -11,6 +11,7 @@ import hashlib
 import json
 import re
 import tempfile
+import time
 import unicodedata
 import urllib.error
 import urllib.request
@@ -148,25 +149,43 @@ def fetch_official_act(act: dict) -> tuple[bytes, str]:
     request = urllib.request.Request(
         act["url"],
         headers={
-            "User-Agent": USER_AGENT,
+            "User-Agent": "Mozilla/5.0 (compatible; BACHGPTCorpusResearch/1.0; +https://github.com/rizikshelby-spec/RIZIK-IA)",
             "Accept": "text/html,application/xhtml+xml",
-            "Accept-Language": "pt-BR,pt;q=0.9",
+            "Accept-Language": "pt-BR,pt;q=0.9,en;q=0.5",
+            "Accept-Encoding": "identity",
+            "Connection": "close",
         },
     )
-    try:
-        with urllib.request.urlopen(request, timeout=90) as response:
-            final_url = response.geturl()
-            final_host = urlparse(final_url).hostname
-            if final_host not in {"www.planalto.gov.br", "planalto.gov.br"}:
-                raise PermissionError(f"Redirecionamento para domínio não autorizado: {final_host}")
-            payload = response.read(MAX_DOCUMENT_BYTES + 1)
-            if response.status != 200:
-                raise ValueError(f"HTTP {response.status}")
-    except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError) as exc:
-        raise RuntimeError(f"Não foi possível obter o ato oficial {act['id']}: {exc}") from exc
-    if len(payload) > MAX_DOCUMENT_BYTES or len(payload) < 2_000:
-        raise ValueError(f"{act['id']}: tamanho HTML fora do intervalo esperado.")
-    return payload, final_url
+    last_error = None
+    for attempt in range(1, 6):
+        try:
+            with urllib.request.urlopen(request, timeout=90) as response:
+                final_url = response.geturl()
+                final_host = urlparse(final_url).hostname
+                if final_host not in {"www.planalto.gov.br", "planalto.gov.br"}:
+                    raise PermissionError(f"Redirecionamento para domínio não autorizado: {final_host}")
+                payload = response.read(MAX_DOCUMENT_BYTES + 1)
+                if response.status != 200:
+                    raise ValueError(f"HTTP {response.status}")
+            if len(payload) > MAX_DOCUMENT_BYTES or len(payload) < 2_000:
+                raise ValueError(f"{act['id']}: tamanho HTML fora do intervalo esperado.")
+            return payload, final_url
+        except urllib.error.HTTPError as exc:
+            last_error = exc
+            if exc.code not in {408, 425, 429, 500, 502, 503, 504}:
+                raise RuntimeError(f"Erro HTTP permanente ao obter {act['id']}: {exc.code}") from exc
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            last_error = exc
+        if attempt < 5:
+            delay = min(2 ** (attempt - 1), 8)
+            print(
+                f"Retry {attempt}/5 para {act['id']} ({act['title']}) em {delay}s: {last_error}",
+                flush=True,
+            )
+            time.sleep(delay)
+    raise RuntimeError(
+        f"Não foi possível obter o ato oficial {act['id']} após 5 tentativas: {last_error}"
+    ) from last_error
 
 
 def decode_html(payload: bytes) -> str:
