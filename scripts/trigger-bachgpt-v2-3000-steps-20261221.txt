@@ -1,0 +1,5 @@
+One-time owner-authorized training trigger.
+
+Purpose: continue BACHGPT v2 pretraining for 3000 steps using only the currently approved, provenance-checked OASST1/OASST2 pt-BR corpus pipeline.
+
+Preserve all prior checkpoints and artifacts. Keep the existing SFT/quality/EOS/ONNX gates unchanged. Do not publish or replace the experimental base unless the workflow's quality gate passes. No external model or paid API is permitted.
