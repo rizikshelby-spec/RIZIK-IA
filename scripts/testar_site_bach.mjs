@@ -22,6 +22,8 @@ try{
  const context=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:3,isMobile:true,hasTouch:true});
  const page=await context.newPage();
  page.on("pageerror",error=>pageErrors.push(error.message));
+ const consoleErrors=[];
+ page.on("console",message=>{if(message.type()==="error"||message.type()==="warning")consoleErrors.push(message.type()+": "+message.text());});
  page.on("request",request=>{
   try{
    const host=new URL(request.url()).hostname.toLowerCase();
