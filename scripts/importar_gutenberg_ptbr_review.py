@@ -92,11 +92,16 @@ def clean_payload(payload: bytes, ebook_id: str) -> tuple[str, dict]:
     raw = payload.decode("utf-8-sig", errors="strict")
     if "\ufffd" in raw or "\x00" in raw:
         raise ValueError(f"eBook {ebook_id}: caractere inválido ou NUL")
-    start = START_RE.search(raw)
-    end = END_RE.search(raw)
-    if not start or not end or end.start() <= start.end():
-        raise ValueError(f"eBook {ebook_id}: marcadores START/END do Gutenberg ausentes ou inválidos")
-    body = raw[start.end():end.start()]
+    start_marker = "*** START OF THE PROJECT GUTENBERG EBOOK "
+    end_marker = "*** END OF THE PROJECT GUTENBERG EBOOK "
+    start_at = raw.find(start_marker)
+    if start_at < 0:
+        raise ValueError(f"eBook {ebook_id}: marcador START do Gutenberg ausente")
+    body_start = raw.find("\n", start_at)
+    end_at = raw.find(end_marker, body_start + 1)
+    if body_start < 0 or end_at <= body_start:
+        raise ValueError(f"eBook {ebook_id}: marcador END do Gutenberg ausente ou inválido")
+    body = raw[body_start + 1:end_at]
     removed_figures = 0
     kept = []
     for line in body.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
