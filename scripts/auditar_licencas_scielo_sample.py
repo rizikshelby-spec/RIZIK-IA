@@ -60,11 +60,31 @@ def descendants_text(node: ET.Element | None) -> str:
 
 
 def extract_xml_fields(xml_text: str) -> dict[str, Any]:
-    """Extract article-level provenance and all declared license hrefs."""
+    """Extract only the primary article-meta fields, never titles in references."""
     try:
         root = ET.fromstring(xml_text)
     except ET.ParseError as exc:
         raise ValueError(f"articlemeta_invalid_xml:{exc}") from exc
+
+    front = next((node for node in root.iter() if local_name(node.tag) == "front"), None)
+    if front is None:
+        raise ValueError("articlemeta_missing_front")
+    article_meta = next(
+        (node for node in front if local_name(node.tag) == "article-meta"),
+        None,
+    )
+    if article_meta is None:
+        raise ValueError("articlemeta_missing_primary_article_meta")
+
+    journal_meta = next(
+        (node for node in front if local_name(node.tag) == "journal-meta"),
+        None,
+    )
+
+    def tag_nodes(node: ET.Element | None, wanted: str) -> list[ET.Element]:
+        if node is None:
+            return []
+        return [item for item in node.iter() if local_name(item.tag) == wanted]
 
     dois: list[str] = []
     titles: list[str] = []
@@ -73,38 +93,54 @@ def extract_xml_fields(xml_text: str) -> dict[str, Any]:
     authors: list[str] = []
     license_urls: list[str] = []
 
-    for node in root.iter():
-        name = local_name(node.tag)
-        if name == "article-id":
-            pub_type = next(
-                (value for key, value in node.attrib.items() if local_name(key) == "pub-id-type"),
+    for node in tag_nodes(article_meta, "article-id"):
+        pub_type = next(
+            (value for key, value in node.attrib.items() if local_name(key) == "pub-id-type"),
+            ""
+        ).casefold()
+        value = descendants_text(node)
+        if value and (pub_type == "doi" or value.casefold().startswith("10.")):
+            dois.append(value)
+
+    for title_group in tag_nodes(article_meta, "title-group"):
+        for title_node in title_group:
+            if local_name(title_node.tag) == "article-title":
+                value = descendants_text(title_node)
+                if value:
+                    titles.append(value)
+
+    for node in tag_nodes(journal_meta, "journal-title"):
+        value = descendants_text(node)
+        if value:
+            journals.append(value)
+
+    for contrib_group in tag_nodes(article_meta, "contrib-group"):
+        for contrib in contrib_group:
+            if local_name(contrib.tag) != "contrib":
+                continue
+            contrib_type = next(
+                (value for key, value in contrib.attrib.items() if local_name(key) == "contrib-type"),
                 ""
             ).casefold()
-            value = descendants_text(node)
-            if value and (pub_type == "doi" or value.casefold().startswith("10.")):
-                dois.append(value)
-        elif name == "article-title":
-            value = descendants_text(node)
-            if value:
-                titles.append(value)
-        elif name == "journal-title":
-            value = descendants_text(node)
-            if value:
-                journals.append(value)
-        elif name == "pub-date":
-            year = next(
-                (descendants_text(child) for child in node.iter() if local_name(child.tag) == "year"),
-                ""
-            )
-            if year:
-                years.append(year)
-        elif name == "contrib" and node.attrib.get("contrib-type", "").casefold() == "author":
-            value = descendants_text(node)
-            if value:
-                authors.append(value)
-        elif name == "license":
+            if contrib_type == "author":
+                value = descendants_text(contrib)
+                if value:
+                    authors.append(value)
+
+    for pub_date in tag_nodes(article_meta, "pub-date"):
+        year = next(
+            (descendants_text(child) for child in pub_date.iter() if local_name(child.tag) == "year"),
+            ""
+        )
+        if year:
+            years.append(year)
+
+    for permissions in tag_nodes(article_meta, "permissions"):
+        for license_node in permissions.iter():
+            if local_name(license_node.tag) != "license":
+                continue
             href = next(
-                (value for key, value in node.attrib.items() if local_name(key) == "href"),
+                (value for key, value in license_node.attrib.items() if local_name(key) == "href"),
                 ""
             )
             if href:
@@ -172,7 +208,7 @@ def fetch_articlemeta(doc_id: str, session=None, timeout: int = 8) -> tuple[str,
 
     errors = []
     for base, include_collection in ARTICLEMETA_ENDPOINTS:
-        params = {"code": doc_id, "format": "xmlwos"}
+        params = {"code": doc_id, "format": "xmlrsps"}
         if include_collection:
             params["collection"] = "scl"
         try:
@@ -235,10 +271,14 @@ def audit_sample(
                     "license_status": license_result["status"],
                     "parsed_licenses": license_result["licenses"],
                 })
-                if license_result["status"] == "candidate_license_compatible_pending_human_review":
-                    entry["record_status"] = "candidate_only_not_approved"
-                else:
+                if license_result["status"] != "candidate_license_compatible_pending_human_review":
                     entry["record_status"] = license_result["status"]
+                elif not fields["dois"]:
+                    entry["record_status"] = "blocked_article_doi_missing"
+                elif entry["possible_pii_flags"]:
+                    entry["record_status"] = "blocked_possible_pii_review"
+                else:
+                    entry["record_status"] = "candidate_only_not_approved"
             except Exception as exc:
                 entry["articlemeta_error"] = str(exc)[:2000]
                 entry["record_status"] = "blocked_articlemeta_unresolved"
