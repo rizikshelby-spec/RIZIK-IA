@@ -64,3 +64,28 @@ Uma revisão direta dos arquivos encontrou duas divergências que não estavam d
 O teste de regressão confirma a diferença esperada entre geração com e sem penalidade e executa o auditor pelo mesmo caminho documentado, usando um prompt maior que o contexto. O workflow de pré-treino também compila o auditor antes de qualquer execução.
 
 **Limite desta correção:** a penalidade diminui repetições locais de tokens e melhora a consistência entre PyTorch e navegador; ela não ensina gramática, semântica, fatos ou coerência a pesos insuficientemente treinados. Os checkpoints SFT reprovados continuam bloqueados, e o corpus de pré-treino permanece insuficiente. Não foi iniciado treinamento nem alterado qualquer gate de publicação.
+
+## Segunda rodada de correções — motor e expansão controlada do pré-treino
+
+### Geração PyTorch alinhada ao runtime do navegador
+
+- O caminho ONNX/JavaScript já aplicava penalidade de repetição 1,12 sobre a janela recente de tokens gerados; a geração PyTorch não aplicava. Agora ambos usam a mesma regra: tokens gerados na resposta, sem penalizar o prompt, janela padrão 64, fator limitado e ajuste coerente para logits positivos/negativos.
+- O auditor agora adiciona a raiz do repositório ao caminho de importação, confere configuração/vocabulário/EOS e separa os tokens novos a partir do comprimento do prompt efetivamente utilizado após truncamento pelo contexto.
+- Testes de regressão exercitam o comportamento da penalidade e a auditoria de um prompt maior que o contexto. O workflow Validar BACH Generative Core concluiu em sucesso na execução 50892439855 (25 etapas concluídas).
+
+### Proteção contra repetir pré-treino com dados insuficientes
+
+- motor_generativo.py agora aceita --min-train-tokens-per-parameter e valida o número exato de tokens BPE únicos de treino dividido pelo total real de parâmetros antes de criar o otimizador.
+- O workflow Gutenberg passa a exigir pelo menos 20 tokens/parâmetro como piso operacional para esse pipeline. É uma referência diagnóstica configurada para impedir novas rodadas sobre o corpus atual; não é uma lei universal, não garante qualidade e não promove checkpoint.
+- Com a base atual (1.080.113 tokens / 2.215.296 parâmetros), a execução seria bloqueada antes do primeiro passo. A meta numérica para esse modelo é 44.305.920 tokens de treino, sem contar validação/teste.
+
+### Importador Gutenberg expansível com revisão por obra
+
+- O importador não exige mais exatamente 12 obras nem um split fixo 10/1/1. Exige no mínimo 3 obras de treino, 1 de validação e 1 de teste; a lista de holdouts precisa corresponder exatamente aos splits declarados.
+- O manifesto e o rights_registry.tsv precisam conter exatamente os mesmos IDs. Cada item ainda precisa ter obra e edição verificadas, licença Public-Domain, decisão approve, permissões explícitas de treino, uso comercial e distribuição do checkpoint, evidência de licença, responsável e data de revisão ISO, nota de direitos e atribuição.
+- O workflow compara dinamicamente os splits preparados com os splits do manifesto, sem fixar o total de livros.
+- Isso abre o caminho técnico para incorporar novos livros somente depois de revisão individual. Não muda nenhuma permissão nos oito livros adicionais em quarentena, nem no Corpus Carolina ou Dataseek. Nenhum deles foi adicionado ao treino.
+
+### Limite atual
+
+O motor e os fluxos de preparação estão mais consistentes, mas as correções de inferência não transformam os pesos atuais em um modelo conversacional. Os dois SFTs permanecem reprovados, published=false e approved=false; nenhum checkpoint foi alterado ou promovido. O próximo treinamento só pode ser considerado depois de aumentar o corpus autorizado, atingir o piso de escala, preservar holdouts e passar novamente nos testes conversacionais independentes.
