@@ -489,7 +489,7 @@ def main():
     model.load_state_dict(best_ckpt["state_dict"],strict=True)
     best_train_loss=evaluate_model(model,train,args.context,device,max_batches=args.eval_batches)
     best_validation_loss=evaluate_model(model,val,args.context,device,max_batches=args.eval_batches)
-    test_loss=evaluate(test)
+    test_loss=evaluate_model(model,test,args.context,device,max_batches=args.eval_batches)
     tok.save(out/"tokenizer.json")
     parameter_count=sum(p.numel() for p in model.parameters())
     data_metrics=summarize_training_data(
