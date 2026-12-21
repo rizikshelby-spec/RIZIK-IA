@@ -351,10 +351,10 @@ assert.equal(BACHCognition.isExperimentalBaseManifest({...experimentalManifest,e
 
 globalThis.fetch=async input=>{
  const url=String(input);
- if(url.includes("status.json"))return new Response("",{status:404});
  if(url.includes("experimental-status.json"))return new Response(JSON.stringify(experimentalStatus),{
   status:200,headers:{"content-type":"application/json"}
  });
+ if(url.includes("status.json"))return new Response("",{status:404});
  return new Response("",{status:404});
 };
 BACHCognition.clearPublishedStatusCache();
