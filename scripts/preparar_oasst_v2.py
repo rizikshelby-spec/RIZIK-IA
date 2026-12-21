@@ -10,9 +10,17 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import sys
 from collections import Counter
 from pathlib import Path
 from typing import Any
+
+# A execução como `python scripts/preparar_oasst_v2.py` coloca apenas
+# a pasta scripts/ em sys.path[0]. Inclua a raiz do repositório para resolver
+# os módulos compartilhados sem depender do diretório de execução.
+REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+if str(REPOSITORY_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPOSITORY_ROOT))
 
 from treinar_conversas import load_conversations, split_conversations
 from validar_corpus import validate_conversation_corpus, validate_text_corpus
