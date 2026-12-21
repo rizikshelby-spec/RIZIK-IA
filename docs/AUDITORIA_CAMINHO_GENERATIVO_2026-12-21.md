@@ -53,3 +53,14 @@ Auditar o caminho inteiro entre o texto digitado no chat e o texto produzido pel
 - Nenhum checkpoint atual é promovido.
 - `published=false` e `approved=false` permanecem.
 - Dados sintéticos ou de proveniência não autorizada continuam bloqueados.
+
+## Correções de implementação após revisão do diagnóstico — 2026-12-21
+
+Uma revisão direta dos arquivos encontrou duas divergências que não estavam descritas no diagnóstico inicial:
+
+1. **Penalidade de repetição inconsistente entre runtimes.** O runtime JavaScript aplicava penalidade 1,12 nos tokens recentemente gerados; BACHGPT.generate() em PyTorch não aplicava nenhuma. A geração PyTorch agora usa o mesmo padrão: considera somente tokens produzidos na resposta (não o prompt), janela padrão de 64 tokens, penalidade limitada entre 1 e 2 e tratamento de logits positivos/negativos igual ao runtime do navegador.
+2. **Auditoria incorreta quando o prompt excedia o contexto.** O script cortava a entrada em context, mas usava o comprimento original do prompt para separar a saída. Agora calcula prompt_tokens_used após truncamento, separa a saída pelo prefixo efetivamente utilizado e valida a correspondência entre vocabulário, EOS e configuração do checkpoint. Também adiciona a raiz do repositório ao sys.path, permitindo executar o comando documentado diretamente.
+
+O teste de regressão confirma a diferença esperada entre geração com e sem penalidade e executa o auditor pelo mesmo caminho documentado, usando um prompt maior que o contexto. O workflow de pré-treino também compila o auditor antes de qualquer execução.
+
+**Limite desta correção:** a penalidade diminui repetições locais de tokens e melhora a consistência entre PyTorch e navegador; ela não ensina gramática, semântica, fatos ou coerência a pesos insuficientemente treinados. Os checkpoints SFT reprovados continuam bloqueados, e o corpus de pré-treino permanece insuficiente. Não foi iniciado treinamento nem alterado qualquer gate de publicação.
