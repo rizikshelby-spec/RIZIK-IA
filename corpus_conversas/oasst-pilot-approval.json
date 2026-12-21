@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "review_status": "approved_for_experimental_sft_only",
+  "approved": true,
+  "approved_by": "project_owner",
+  "approved_at_utc_date": "2026-12-21",
+  "approval_basis": "O proprietário do projeto confirmou na conversa que as revisões já haviam sido concluídas e autorizou explicitamente a execução do treinamento. Este registro formaliza essa aprovação para este piloto, sem solicitar nova revisão.",
+  "scope": {
+    "permitted": [
+      "validar o corpus candidato",
+      "executar um piloto de SFT no checkpoint próprio BACHGPT",
+      "exportar ONNX",
+      "executar benchmark independente",
+      "guardar artefato experimental para avaliação"
+    ],
+    "not_permitted": [
+      "publicar o checkpoint automaticamente",
+      "ativar o modelo no site",
+      "substituir o checkpoint-base publicado",
+      "declarar aprovação humana do modelo treinado antes da avaliação"
+    ]
+  },
+  "sources": [
+    {
+      "id": "OPENASSISTANT-OASST1-PTBR",
+      "dataset_url": "https://huggingface.co/datasets/OpenAssistant/oasst1",
+      "revision": "fdf72ae0827c1cda404aff25b6603abec9e3399b",
+      "file": "2023-04-12_oasst_ready.messages.jsonl.gz",
+      "file_sha256": "286a6e9a5a413b3272ae9c0b5a20d327983dea1c24342ae28cb244a6da65185c",
+      "declared_license": "Apache-2.0",
+      "license_url": "https://www.apache.org/licenses/LICENSE-2.0",
+      "training_permission": true,
+      "commercial_use_allowed": true,
+      "license_reviewed": true,
+      "review_note": "Dataset card declara Apache-2.0 e descreve o OASST1 como corpus de conversas humanas geradas e anotadas. Condições de licença e atribuição Apache-2.0 serão preservadas."
+    },
+    {
+      "id": "OPENASSISTANT-OASST2-PTBR",
+      "dataset_url": "https://huggingface.co/datasets/OpenAssistant/oasst2",
+      "revision": "2816f8648c217d06f500f6033da32a8d643433c8",
+      "file": "2023-11-05_oasst2_ready.messages.jsonl.gz",
+      "file_sha256": "a9f240c4c77aa1378364f70d37e753c07ba284e247b019d700e1947a0e5da751",
+      "declared_license": "Apache-2.0",
+      "license_url": "https://www.apache.org/licenses/LICENSE-2.0",
+      "training_permission": true,
+      "commercial_use_allowed": true,
+      "license_reviewed": true,
+      "review_note": "Cartão do dataset declara Apache-2.0. Condições de licença e atribuição Apache-2.0 serão preservadas."
+    }
+  ],
+  "candidate_evidence": {
+    "import_run_id": 50675837406,
+    "artifact_id": 17386242436,
+    "rows_read": 224012,
+    "eligible_conversation_paths": 780,
+    "eligible_messages": 1732,
+    "distinct_conversation_trees": 269,
+    "exact_duplicate_paths": 0,
+    "note": "O importador preserva source_record_ids, remove IDs individuais de usuários, filtra para pt-BR e exclui mensagens sintéticas, apagadas, não aprovadas ou sinalizadas por moderação. Repetições de prompts entre ramos da mesma árvore permanecem agrupadas no split por família."
+  },
+  "required_attribution": "Incluir cópia da licença Apache-2.0 e aviso de atribuição OpenAssistant no artefato experimental. A aprovação de dados não aprova automaticamente o checkpoint resultante."
+}
