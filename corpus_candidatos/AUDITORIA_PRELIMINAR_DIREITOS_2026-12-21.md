@@ -34,7 +34,9 @@ O cálculo abaixo é somente uma triagem do prazo geral do autor, sob a regra do
 
 ## 3. Conferência bibliográfica das 15 fontes
 
-| ID | Obra / autor | Ano registrado no preparador | Evidência ou divergência encontrada |
+Nesta proposta, o preparador corrige *Dom Casmurro* para 1899 e deixa o ano como nulo para *Quincas Borba* e *A Falência* até resolver as divergências; *Eucalyptos e Acacias* continua sem ano confirmado. O campo nulo bloqueia a aprovação automatizada que exige ano bibliográfico verificável.
+
+| ID | Obra / autor | Ano anteriormente informado | Evidência ou divergência encontrada |
 |---|---|---:|---|
 | PG-55752 | *Dom Casmurro* — Machado de Assis | 1900 (corrigir para 1899 como data da primeira edição) | A Biblioteca Brasiliana/USP registra a primeira edição Garnier em 1899; a circulação no Rio começou em 1900. [USP/BBM](https://digital.bbm.usp.br/handle/bbm/4828). O ano 1900 no script mistura circulação com data bibliográfica da primeira edição. |
 | PG-55682 | *Quincas Borba* — Machado de Assis | 1892 | Há divergência bibliográfica: o catálogo de primeiras edições da BBM registra volume em 1891 e folhetim entre 1886–1891; a Editora Edipro informa compilação em volume em 1892. Preservar a divergência até conferência do exemplar e folha de rosto. [BBM/USP](https://bbm.usp.br/documents/93/PrimeirasEdicoesDeMachadoDeAssisBBM.pdf), [Edipro](https://edipro.com.br/livro/quincas-borba/). |
