@@ -98,7 +98,7 @@ try{
  // O modelo-base permanece experimental e não consulta o RAG histórico em quarentena.
  const localKnowledge = await page.evaluate(async()=>{
   const [{BACHCognition},{LLM}]=await Promise.all([
-   import(new URL("./bach_cognition.js?v=34",location.href).href),
+   import(new URL("./bach_cognition.js?v=35",location.href).href),
    import(new URL("./llm.js?v=93",location.href).href)
   ]);
   const [chatResponse,experimentalResponse,manifestResponse]=await Promise.all([
@@ -554,7 +554,7 @@ try{
  wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);
  wav.writeUInt32LE(sampleRate,24);wav.writeUInt32LE(sampleRate*2,28);
  wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write("data",36);wav.writeUInt32LE(samples*2,40);
- await page.locator("#seletor").setInputFiles({name:"teste-audio-bach.wav",mimeType:"audio/wav",buffer:wav});
+ await page.locator("#seletor").setInputFiles({name:"teste-audio-bach.wav",mimeType:"application/octet-stream",buffer:wav});
  await page.locator("#anexos .chip").waitFor({state:"visible",timeout:10000});
  await page.locator("#enviar").click();
  await page.locator("#chat .msg.user audio").waitFor({state:"visible",timeout:15000});
@@ -566,19 +566,24 @@ try{
   honestNotice:document.querySelector("#chat")?.innerText.includes("Ainda não consigo transcrever a fala")||false
  }));
  const audioQuestionRouting=await page.evaluate(async()=>{
-  const {BACHCognition}=await import(new URL("./bach_cognition.js?v=34",location.href).href);
-  return BACHCognition.isMediaQuestion("O que tem no áudio?","audio");
+  const {BACHCognition}=await import(new URL("./bach_cognition.js?v=35",location.href).href);
+  return {
+    direct:BACHCognition.isMediaQuestion("O que tem no áudio?","audio"),
+    natural:BACHCognition.isMediaQuestion("O que eu falei?","audio"),
+    transcript:BACHCognition.isMediaQuestion("Transcreve esse áudio","audio")
+   };
  });
  if(audioUpload.audioInUser!==1||audioUpload.audioInBot!==0)failures.push("O reprodutor de áudio não ficou dentro da mensagem do usuário.");
  if(audioUpload.errorText)failures.push("O processamento do áudio ainda apresenta a variável leitura inexistente.");
  if(!audioUpload.honestNotice)failures.push("O aviso de transcrição indisponível não apareceu após anexar áudio.");
- if(!audioQuestionRouting)failures.push("Perguntas sobre o conteúdo do áudio não são encaminhadas ao tratamento de transcrição indisponível.");
+ if(!audioQuestionRouting.direct||!audioQuestionRouting.natural||!audioQuestionRouting.transcript)
+  failures.push("Perguntas naturais sobre a fala não são encaminhadas ao contexto do áudio: "+JSON.stringify(audioQuestionRouting));
 
  const png=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXioAAAAASUVORK5CYII=","base64");
  let perception={status:"not_run"};
  try{
   perception=await page.evaluate(async()=>{
-   const {BACHPercepcao}=await import(new URL("./bach_percepcao.js?v=3",location.href).href);
+   const {BACHPercepcao}=await import(new URL("./bach_percepcao.js?v=4",location.href).href);
    const canvas=document.createElement("canvas");canvas.width=4;canvas.height=2;
    const ctx=canvas.getContext("2d");ctx.fillStyle="#2457a6";ctx.fillRect(0,0,4,2);
    const image=await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("PNG de teste falhou.")),"image/png"));

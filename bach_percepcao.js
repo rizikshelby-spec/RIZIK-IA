@@ -79,7 +79,10 @@ async function analisarImagem(file){
 }
 async function transcrever(file){
  await decodeAudio(file);
- throw new Error("O reconhecimento de fala próprio da BACH ainda não foi treinado e aprovado. O áudio foi processado apenas localmente; nada foi enviado.");
+ const error=new Error("O reconhecimento de fala próprio da BACH ainda não foi treinado e aprovado. O áudio foi processado apenas localmente; nada foi enviado.");
+ error.code="BACH_ASR_NOT_READY";
+ error.stage="asr";
+ throw error;
 }
 async function descreverImagem(file){return analisarImagem(file);}
 export const BACHPercepcao={transcrever,analisarAudio,analisarImagem,descreverImagem,prepararAudio};

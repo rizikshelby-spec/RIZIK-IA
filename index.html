@@ -347,7 +347,7 @@ const [
   loadMod("brain.js", "./brain.js?v=79"),
   loadMod("saber.js", "./saber.js?v=90"),
   loadMod("programacao.js", "./programacao.js?v=83"),
-  loadMod("arquivos.js", "./arquivos.js?v=80"),
+  loadMod("arquivos.js", "./arquivos.js?v=81"),
   loadMod("mente.js", "./mente.js?v=82"),
   loadMod("fatos.js", "./fatos.js?v=79"),
   loadMod("conversa.js", "./conversa.js?v=79"),
@@ -374,9 +374,9 @@ const [
   loadMod("evolucao_adm.js", "./evolucao_adm.js?v=79", true),
   loadMod("buscador_midia_github.js", "./buscador_midia_github.js?v=82", true),
   loadMod("agente_cognitivo.js", "./agente_cognitivo.js?v=8", false),
-  loadMod("bach_cognition.js", "./bach_cognition.js?v=34", false),
+  loadMod("bach_cognition.js", "./bach_cognition.js?v=35", false),
   loadMod("memoria_contextual.js", "./memoria_contextual.js?v=6", false),
-  loadMod("bach_percepcao.js", "./bach_percepcao.js?v=3", true),
+  loadMod("bach_percepcao.js", "./bach_percepcao.js?v=4", true),
   loadMod("fontes_ui.js", "./fontes_ui.js?v=4", false),
   loadMod("pesquisador_catalogos.js", "./pesquisador_catalogos.js?v=3", true),
   loadMod("especialistas.js", "./especialistas.js?v=1", false),
@@ -2048,6 +2048,7 @@ async function processarArquivo(f, silenciosoSeTexto = false) {
     const r = await Arquivos.lerMidia(f, passo);
     if (r.preview) mostrarPreview(r.preview, f.name);
     let resposta = r.resumo, pasta = r.pasta, texto = "";
+    let transcricaoAudio = "", avisoTranscricao = "";
 
     if (r.tipo === "texto") {
       passo("📖 Lendo o conteúdo...");
@@ -2061,9 +2062,28 @@ async function processarArquivo(f, silenciosoSeTexto = false) {
       Mente.setMidia(f.name, r.tipo, "");
       ultimoArquivo = null;
     } else if (r.tipo === "audio") {
-      ultimaMidiaInfo = { nome: f.name, tipo: r.tipo, resumo: r.resumo };
+      // Passa o Blob normalizado ao módulo ASR. Quando houver checkpoint próprio
+      // aprovado, a mesma rota encaminhará a transcrição ao chat e à biblioteca.
+      try {
+        passo("🧠 Verificando reconhecimento de fala local...");
+        const resultadoASR = await BACHPercepcao.transcrever(r.audioFile || f);
+        transcricaoAudio = String(typeof resultadoASR === "string"
+          ? resultadoASR : resultadoASR?.text || resultadoASR?.transcript || "").trim();
+        if (!transcricaoAudio) avisoTranscricao = "O reconhecedor local não retornou texto; não vou inventar o conteúdo.";
+      } catch (erroASR) {
+        avisoTranscricao = erroASR?.code === "BACH_ASR_NOT_READY"
+          ? "Ainda não consigo transcrever a fala: o modelo ASR próprio da BACH ainda não foi treinado e aprovado."
+          : "Não consegui processar a transcrição deste áudio localmente: " + (erroASR?.message || "erro desconhecido") + ".";
+      }
+      texto = transcricaoAudio;
+      resposta = [r.resumo, transcricaoAudio ? "📝 Transcrição reconhecida localmente:\n" + transcricaoAudio : avisoTranscricao]
+        .filter(Boolean).join("\n\n");
+      ultimaMidiaInfo = {
+        nome: f.name, tipo: r.tipo, resumo: resposta,
+        transcricao: transcricaoAudio || null
+      };
       ultimaImagem = null;
-      Mente.setMidia(f.name, "audio", "");
+      Mente.setMidia(f.name, "audio", transcricaoAudio || resposta);
       ultimoArquivo = null;
     } else {
       ultimaMidiaInfo = { nome: f.name, tipo: r.tipo, resumo: r.resumo };
@@ -2074,10 +2094,10 @@ async function processarArquivo(f, silenciosoSeTexto = false) {
 
     const a = Arquivos.salvar({ nome: f.name, pasta, texto, resumo: resposta.slice(0, 300), tipo: r.tipo });
     if (r.tipo === "audio") {
-      const duracao = String(resposta || "").match(/duração\s+([^\.\n]+)/i)?.[1] || "não identificada";
-      const aviso = "🎧 Recebi seu áudio e deixei o reprodutor junto da sua mensagem. Duração: " + duracao + ".\n\nAinda não consigo transcrever a fala nem identificar o que foi dito: o reconhecimento de voz próprio da BACH não está disponível nesta versão. Não vou inventar o conteúdo.";
-      ultimaMidiaInfo = {nome:f.name,tipo:"audio",resumo:"Áudio anexado; duração "+duracao+". Conteúdo falado ainda não transcrito."};
-      Mente.setMidia(f.name, "audio", ultimaMidiaInfo.resumo);
+      const duracao = String(r.resumo || "").match(/duração\s+([^\.\n]+)/i)?.[1] || "não identificada";
+      const aviso = transcricaoAudio
+        ? "🎧 Recebi seu áudio. Duração: " + duracao + ".\n\n📝 **Transcrição reconhecida localmente:**\n" + transcricaoAudio
+        : "🎧 Recebi seu áudio e deixei o reprodutor junto da sua mensagem. Duração: " + duracao + ".\n\n" + avisoTranscricao + " Não vou inventar o conteúdo.";
       falar(aviso + "\n\n📁 Guardei em: " + a.pasta + "/" + a.nome);
     } else {
       falar((resposta || "Arquivo recebido.") + "\n\n📁 Guardei em: " + a.pasta + "/" + a.nome + "\nVocê pode pedir um resumo, uma explicação, uma revisão ou uma busca na sua biblioteca.");

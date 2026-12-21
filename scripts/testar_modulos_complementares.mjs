@@ -109,6 +109,12 @@ assert.equal(ConversorTexto.paraSlug("BACH AI — Cérebro Próprio"),"bach-ai-c
 const file=Arquivos.salvar({nome:"smoke-bach",pasta:"Testes",texto:"Conteúdo local de validação."});
 assert.ok(file?.id&&Arquivos.obterTextoCompleto(file.nome).includes("validação"),
  "arquivos deve salvar e recuperar texto local");
+assert.equal(Arquivos.detectarMimeAudio({name:"mensagem.m4a",type:"application/octet-stream"}),"audio/mp4",
+ "áudio M4A compartilhado pelo iOS com MIME genérico deve ser reconhecido pela extensão");
+assert.equal(Arquivos.detectarMimeAudio({name:"voz.mp3",type:""}),"audio/mpeg",
+ "áudio MP3 sem MIME declarado deve ser reconhecido pela extensão");
+assert.equal(Arquivos.detectarMimeAudio({name:"documento.pdf",type:"application/pdf"}),"",
+ "arquivo não áudio não deve ser classificado como áudio");
 assert.equal(typeof AutoCorretor.ehReclamacao("Você não entendeu minha mensagem."),"boolean");
 assert.ok(String(Revisor.revisarPortugues("Eu vai amanhã.")).length>0,
  "revisor deve retornar resultado para texto não vazio");

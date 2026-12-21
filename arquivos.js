@@ -402,6 +402,19 @@ function esperar(el, ev, ms) {
   });
 }
 
+const MIME_AUDIO_EXTENSAO = Object.freeze({
+  mp3: "audio/mpeg", m4a: "audio/mp4", mp4: "audio/mp4", aac: "audio/aac",
+  wav: "audio/wav", wave: "audio/wav", ogg: "audio/ogg", oga: "audio/ogg",
+  opus: "audio/ogg", webm: "audio/webm", flac: "audio/flac"
+});
+
+function detectarMimeAudio(file) {
+  const nome = String(file?.name || "");
+  const ext = (nome.match(/\.([a-z0-9]+)$/i) || [])[1]?.toLowerCase() || "";
+  const declarado = String(file?.type || "").split(";")[0].trim().toLowerCase();
+  return MIME_AUDIO_EXTENSAO[ext] || (declarado.startsWith("audio/") ? declarado : "");
+}
+
 async function lerMidia(file, passo = () => {}) {
   const kb = Math.max(1, Math.round(file.size / 1024));
   const ext = (file.name.split(".").pop() || "").toLowerCase();
@@ -432,21 +445,28 @@ async function lerMidia(file, passo = () => {}) {
     };
   }
 
-  if (file.type.startsWith("audio/") || /\\.(mp3|m4a|aac|wav|ogg|oga|opus|webm|flac)$/i.test(file.name || "")) {
+  const mimeAudio = detectarMimeAudio(file);
+  if (mimeAudio) {
     if (file.size > MAX_AUDIO_BYTES) throw new Error("Áudio grande demais (limite de 50 MB).");
     passo("🎧 Verificando o áudio...");
-    const url = URL.createObjectURL(file);
+    // Compartilhamentos do iOS podem chegar como application/octet-stream ou MIME vazio.
+    // Normaliza pelo sufixo conhecido para o Safari conseguir decodificar e reproduzir.
+    const audioFile = String(file.type || "").split(";")[0].trim().toLowerCase() === mimeAudio
+      ? file : new Blob([file], { type: mimeAudio });
+    const url = URL.createObjectURL(audioFile);
     const audio = document.createElement("audio");
     audio.preload = "metadata";
+    const metadataReady = esperar(audio, "loadedmetadata", 15000);
     audio.src = url;
-    try { await esperar(audio, "loadedmetadata", 15000); }
+    try { await metadataReady; }
     catch (e) { URL.revokeObjectURL(url); throw e; }
     const duracao = Number.isFinite(audio.duration) ? fmt(audio.duration) : "desconhecida";
     return {
       tipo: "audio", pasta: "Áudios", preview: { url, kind: "audio" },
-      resumo: "🎧 Áudio recebido: " + (file.type || "formato reconhecido pelo navegador") +
+      audioFile, mime: mimeAudio,
+      resumo: "🎧 Áudio recebido: " + mimeAudio +
         ", " + (kb > 1024 ? (kb / 1024).toFixed(1) + " MB" : kb + " KB") +
-        ", duração " + duracao + ".\n\nO áudio pode ser reproduzido e medido localmente. A BACH ainda não tem transcrição própria aprovada; não há envio para serviços de IA."
+        ", duração " + duracao + "."
     };
   }
 
@@ -489,4 +509,4 @@ async function lerMidia(file, passo = () => {}) {
   throw new Error("Esse formato (" + (ext || file.type || "desconhecido") + ") eu ainda não leio.");
 }
 
-export const Arquivos = { salvar, comando, listar, lerMidia, buscarRAG, obterTextoCompleto, total: () => obterTodos().length };
+export const Arquivos = { salvar, comando, listar, lerMidia, buscarRAG, obterTextoCompleto, detectarMimeAudio, total: () => obterTodos().length };
