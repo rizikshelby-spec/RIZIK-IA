@@ -113,8 +113,8 @@ def measure_corpus(
     required = math.ceil(parameter_count * reference)
     report = {
         "schema_version": 1,
-        "status": "measured_official_acts_candidate",
-        "corpus_id": manifest.get("corpus"),
+        "status": "measured_pretraining_text_candidate",
+        "corpus_id": manifest.get("corpus_id", manifest.get("corpus")),
         "source_manifest_sha256": sha256_bytes(manifest_bytes),
         "source_validation": validation,
         "tokenizer": {
@@ -137,8 +137,8 @@ def measure_corpus(
         "checkpoint_modified": False,
         "note": (
             "Contagem exata BPE v2 com merges aprendidos apenas no split train, "
-            "cada documento codificado separadamente e um EOS por norma. "
-            "Atos oficiais são suplemento formal; não são diálogo conversacional."
+            "cada documento codificado separadamente e um EOS por documento. "
+            "O corpus reúne fontes longas autorizadas; esse valor não mede qualidade conversacional."
         ),
     }
     if output_path is not None:
