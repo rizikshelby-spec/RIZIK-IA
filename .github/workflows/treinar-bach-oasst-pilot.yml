@@ -251,11 +251,12 @@ jobs:
             --data candidate-data/conversas.jsonl \
             --base-dir base-model \
             --out-dir candidate-model \
-            --epochs 30 \
+            --epochs 6 \
+            --batch 16 \
             --context "$BASE_CONTEXT" \
             --vocab-size "$BASE_VOCAB" \
-            --grad-accumulation 2 \
-            --patience 8
+            --grad-accumulation 1 \
+            --patience 3
 
       - name: Exportar ONNX e verificar paridade PyTorch/KV cache
         run: |
