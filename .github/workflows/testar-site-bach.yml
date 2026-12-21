@@ -59,11 +59,12 @@ jobs:
         run: |
           set -euo pipefail
           expected_build="$(grep -o 'name="bach-audit-build" content="[^"]*"' index.html | head -n1)"
+          expected_llm="$(grep -o 'llm[.]js?v=[0-9]*' index.html | head -n1)"
           expected_cognition="$(grep -o 'bach_cognition[.]js?v=[0-9]*' index.html | head -n1)"
           expected_perception="$(grep -o 'bach_percepcao[.]js?v=[0-9]*' index.html | head -n1)"
           expected_sources="$(grep -o 'fontes_ui[.]js?v=[0-9]*' index.html | head -n1)"
           expected_catalogs="$(grep -o 'pesquisador_catalogos[.]js?v=[0-9]*' index.html | head -n1)"
-          if [ -z "$expected_build" ] || [ -z "$expected_cognition" ] || [ -z "$expected_perception" ] || [ -z "$expected_sources" ] || [ -z "$expected_catalogs" ]; then
+          if [ -z "$expected_build" ] || [ -z "$expected_llm" ] || [ -z "$expected_cognition" ] || [ -z "$expected_perception" ] || [ -z "$expected_sources" ] || [ -z "$expected_catalogs" ]; then
             echo "::error::Não foi possível ler a versão esperada de index.html."
             exit 1
           fi
@@ -71,6 +72,7 @@ jobs:
           for tentativa in $(seq 1 90); do
             if curl --fail --silent --show-error --header "Cache-Control: no-cache" "$url?audit-check=$(date +%s%N)" -o /tmp/bach-site.html 2>/dev/null; then
               if grep -Fq "$expected_build" /tmp/bach-site.html \
+                && grep -Fq "$expected_llm" /tmp/bach-site.html \
                 && grep -Fq "$expected_cognition" /tmp/bach-site.html \
                 && grep -Fq 'Ainda não consigo transcrever a fala nem identificar o que foi dito' /tmp/bach-site.html \
                 && grep -Fq "$expected_perception" /tmp/bach-site.html \

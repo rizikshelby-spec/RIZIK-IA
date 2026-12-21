@@ -256,16 +256,16 @@ function buildPrompt(question, hits, history=[], memory="", mediaContext="", evi
   "Usuário:\n"+String(question||"").trim()+"\nBACH:\n"
  ].filter(Boolean).join("\n\n");
 }
-let approvedModelPromise = null;
-let experimentalBaseModelPromise = null;
+let approvedModelPromises = new WeakMap();
+let experimentalBaseModelPromises = new WeakMap();
 let publishedStatusPromise = null;
 let publishedStatusExpiresAt = 0;
 
 function clearPublishedStatusCache() {
  publishedStatusPromise = null;
  publishedStatusExpiresAt = 0;
- approvedModelPromise = null;
- experimentalBaseModelPromise = null;
+ approvedModelPromises = new WeakMap();
+ experimentalBaseModelPromises = new WeakMap();
 }
 
 async function loadPublishedStatus(options={}) {
@@ -304,52 +304,59 @@ async function prepare(options={}) {
 }
 
 async function loadExperimentalBaseModel(llm,options={}) {
- if(typeof window==="undefined"||typeof fetch!=="function"||!llm||typeof llm.loadModel!=="function")return null;
- if(!experimentalBaseModelPromise){
-  experimentalBaseModelPromise=(async()=>{
+ if(typeof window==="undefined"||typeof fetch!=="function"||!llm||typeof llm.loadModel!=="function"||
+    (typeof llm!=="object"&&typeof llm!=="function"))return null;
+ let promise=experimentalBaseModelPromises.get(llm);
+ if(!promise){
+  promise=(async()=>{
    const base=options.experimentalModelBaseUrl||"./artifacts/bach-core/";
    const statusUrl=new URL("experimental-status.json",new URL(base,window.location.href));
    const response=await fetch(statusUrl,{cache:"no-cache"});
-   if(response.status===404)return null;
+   if(response.status===404){experimentalBaseModelPromises.delete(llm);return null;}
    if(!response.ok)throw new Error("Estado do modo experimental indisponível.");
    const status=await response.json();
-   if(status.enabled!==true||status.mode!=="pretrained-base-experimental")return null;
+   if(status.enabled!==true||status.mode!=="pretrained-base-experimental"){
+    experimentalBaseModelPromises.delete(llm);
+    return null;
+   }
    const manifest=await llm.loadModel({baseUrl:base,experimental:true});
    if(!isExperimentalBaseManifest(manifest,status))
     throw new Error("O manifesto ONNX não corresponde ao núcleo experimental habilitado.");
    return {manifest,status,mode:"experimental-base"};
   })().catch(error=>{
-   experimentalBaseModelPromise=null;
+   experimentalBaseModelPromises.delete(llm);
    console.warn("Núcleo experimental BACH indisponível:",error);
    return null;
   });
+  experimentalBaseModelPromises.set(llm,promise);
  }
- return experimentalBaseModelPromise;
+ return promise;
 }
 
-async function loadApprovedModel(llm, options) {
- if(typeof window==="undefined"||typeof fetch!=="function")return null;
- if(!approvedModelPromise){
-  const status=await loadPublishedStatus(options);
-  // Não memoriza a ausência do modelo: quando um candidato for aprovado e
-  // publicado, a sessão poderá carregá-lo depois que o status negativo expirar.
-  if(!status)return null;
-  if(!approvedModelPromise){
-   approvedModelPromise=(async()=>{
-    const base=options.modelBaseUrl||"./artifacts/bach-chat/";
-    const manifest=await llm.loadModel({baseUrl:base});
-    if(!isInstructionTunedManifest(manifest)||manifest.onnx_sha256!==status.model_onnx_sha256){
-     throw new Error("Estado publicado não corresponde a um modelo aprovado e verificado.");
-    }
-    return manifest;
-   })().catch(error=>{
-    approvedModelPromise=null;
-    console.warn("BACHGPT conversacional ainda não está disponível:",error);
-    return null;
-   });
-  }
+async function loadApprovedModel(llm,options) {
+ if(typeof window==="undefined"||typeof fetch!=="function"||!llm||typeof llm.loadModel!=="function"||
+    (typeof llm!=="object"&&typeof llm!=="function"))return null;
+ let promise=approvedModelPromises.get(llm);
+ if(!promise){
+  promise=(async()=>{
+   const status=await loadPublishedStatus(options);
+   // Não memoriza a ausência do modelo: quando um candidato for aprovado e
+   // publicado, a sessão poderá carregá-lo depois que o status negativo expirar.
+   if(!status){approvedModelPromises.delete(llm);return null;}
+   const base=options.modelBaseUrl||"./artifacts/bach-chat/";
+   const manifest=await llm.loadModel({baseUrl:base});
+   if(!isInstructionTunedManifest(manifest)||manifest.onnx_sha256!==status.model_onnx_sha256){
+    throw new Error("Estado publicado não corresponde a um modelo aprovado e verificado.");
+   }
+   return manifest;
+  })().catch(error=>{
+   approvedModelPromises.delete(llm);
+   console.warn("BACHGPT conversacional ainda não está disponível:",error);
+   return null;
+  });
+  approvedModelPromises.set(llm,promise);
  }
- return approvedModelPromise;
+ return promise;
 }
 
 function sourceFooter(hits){
