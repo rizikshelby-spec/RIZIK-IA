@@ -148,3 +148,61 @@ A correção final de telefone permitiu remover números que terminam em pontua�
 ### Decisão
 
 Não foi iniciado outro pré-treino nem outro SFT: os novos textos Gutenberg permanecem com permissões falsas, e os pesos conversacionais existentes falharam no gate 0/31. O arquivo DPO é uma nova fonte de sinal humano, não uma aprovação dos pesos. O guard do pré-treino, o gate de publicação e o status `published=false` permanecem intactos.
+
+
+## Auditoria ampliada do SFT e alinhamento da inferência — 21/12/2026
+
+### Dados reais do pacote OASST v2
+
+A leitura do artefato `bach-openassistant-ptbr-candidate` (execução 50837345500, ID 17454505434, SHA-256 `ebff93c186ecef100c8f5f6f9d7caf9a413d3cc39962a836f5638f4900565d0d`) e dos manifests do treinamento confirma:
+
+- 411 conversas candidatas, distribuídas em 209 caminhos OASST1 e 202 OASST2.
+- 520 mensagens de usuário e 520 mensagens de assistente; há conversas de 2, 4 e 6 mensagens.
+- Categorias: diálogo geral 170; programação 72; escrita 60; ciências 41; matemática 32; jogos 20; tecnologia 16.
+- Divisão externa por perguntas/árvores/famílias: 329 treino, 37 validação, 45 teste.
+- O SFT faz uma segunda divisão dentro das 329 conversas de treino: 263 treino, 31 validação e 35 teste.
+- A base do SFT recebeu 141.237 tokens supervisionados de assistente no treino interno. Esse total não é o volume de pré-treino e não pode ser somado ao número de tokens literários para alegar que a base passou no gate de escala.
+
+Na inspeção do conjunto original, não foram encontrados pares de conversa completos nem transcrições completas duplicados. Houve uma repetição de uma mensagem de usuário isolada e uma de uma mensagem de assistente isolada; isso não equivale a duplicação integral de uma conversa. A separação por componentes conectados mantém perguntas e famílias de origem/autoria/tarefa/estrutura sem cruzamento entre treino, validação e teste.
+
+### O que a auditoria do código SFT demonstrou
+
+A função `encode_conversation` serializa os turnos com os marcadores `Usuário:\\n` e `BACH:\\n`. O marcador do papel e o texto do usuário ficam fora da loss; o conteúdo de cada resposta assistant, sua quebra de linha e um EOS terminal recebem loss. O código usa janelas de contexto com alvos não sobrepostos, para que cada alvo assistant seja supervisionado uma vez.
+
+`masked_loss_components` aplica a cross-entropy apenas onde a máscara assistant é ativa. O peso opcional de EOS altera somente os alvos EOS. Os testes existentes cobrem pergunta mascarada, todos os turnos assistant em diálogos de múltiplos turnos, respostas longas e EOS supervisionado. Portanto, a auditoria do código e dos testes **não encontrou uma falha estrutural na máscara assistant-only**.
+
+Foi adicionada a ferramenta `scripts/auditar_sft_bach.py` e seus testes. O relatório mede contagens por origem/categoria, distribuição de tamanho de perguntas e respostas, mensagens/turnos vazios, duplicações, famílias, separação dos splits, tokens assistant esperados, tokens realmente cobertos pela máscara e alvos EOS. O workflow SFT executa essa auditoria no conjunto preparado e guarda o JSON antes de qualquer tentativa de treinamento. A cobertura da máscara precisa ser exatamente 100%.
+
+### Causa de formato encontrada na integração de inferência
+
+Embora o SFT treine nos marcadores separados por nova linha, a montagem normal do prompt em `bach_cognition.js` usava formas como `Usuário: pergunta` e `BACH: resposta`, com espaço na mesma linha. Além disso, colocava orientações/contexto antes do transcript em vez de serializar tudo dentro de um turno de usuário. Isso cria um prefixo diferente daquele visto pelo treinamento.
+
+Outro detalhe: o treinamento insere um token EOS real depois de cada resposta assistant. O histórico textual do chat não continha o token especial EOS entre respostas anteriores. Antes, o runtime tokenizava o marcador de histórico como texto comum ou simplesmente não marcava a fronteira terminal.
+
+Correção implementada na branch de alinhamento:
+
+- `serializeSFTPrompt` gera os mesmos marcadores e quebras de linha do treino.
+- Orientações, memória, evidências e a pergunta atual são reunidas dentro do conteúdo do turno user; o transcript continua alternando user/assistant.
+- Cada resposta assistant anterior recebe um sentinel interno de fronteira.
+- `bach_runtime.js` converte esse sentinel diretamente no ID EOS do tokenizer, antes da inferência. O sentinel nunca é tokenizado como texto.
+- O runtime recusa esse marcador quando o tokenizer não declara um EOS válido.
+- Foram adicionados testes do runtime para verificar EOS no ID correto, ausência de alteração à tokenização normal e bloqueio quando EOS falta; o teste da cognição verifica o EOS no histórico.
+
+Isso corrige uma divergência de distribuição entre treino e inferência. É uma correção necessária, mas não prova que ela sozinha fará a BACH passar no benchmark conversacional.
+
+### Escala da base e bloqueio de novos SFTs
+
+O checkpoint-base preservado está no artefato ID 17471332421, produzido pela execução 50875349309. Seu manifesto registra 2.215.296 parâmetros, 10 obras de treino, 3.462.230 bytes no split de treino, contexto 220 e vocabulário 2.048. **Esse manifesto não registra `train_tokens`, `train_tokens_per_parameter` nem aprovação do gate mínimo de escala.**
+
+A execução que produziu esse artefato usou o commit `5b3edb4922dc2fe6100898ebf24bd7dc41d4067d`; o workflow e o motor naquele commit ainda não continham a verificação atual de escala de 20 tokens por parâmetro. Portanto, não se deve tratar esse artefato histórico como prova de aprovação no gate atual.
+
+O workflow de pré-treino atual exige registro de tokens efetivamente contados com o tokenizer e aprovação do gate configurado (20 tokens/parâmetro). O workflow SFT foi endurecido para:
+1. auditar e preservar o relatório real do OASST;
+2. conferir o volume de tokens da base no manifesto;
+3. bloquear SFT se a base não comprovar `minimum_train_scale_gate_passed=true` e a razão tokens/parâmetro exigida.
+
+O objetivo é evitar novo ciclo de fine-tuning numa base cuja escala de pré-treino não está demonstrada. Os textos Gutenberg e Carolina adicionais continuam em quarentena; não são usados para ultrapassar o gate sem revisão individual e autorização.
+
+### Estado das correções
+
+As alterações estão isoladas na branch `fix/sft-audit-and-prompt-alignment-20261221`. Não houve novo pré-treino, novo SFT, alteração de checkpoint, merge em `main`, publicação nem ativação no chat principal. O próximo CI precisa aprovar os testes da auditoria, do serializador e do sentinel EOS. Mesmo com CI verde, o benchmark conversacional independente e a revisão humana continuam obrigatórios.
