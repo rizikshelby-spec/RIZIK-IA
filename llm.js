@@ -1,7 +1,7 @@
 /* BACH AI — Gerenciador do motor generativo próprio.
  * Geração em Web Worker para preservar a interface; sem chamadas a outros modelos.
  */
-import { BACHRuntime } from "./bach_runtime.js?v=13";
+import { BACHRuntime } from "./bach_runtime.js?v=14";
 const K_ENGINE="bach_engine_prefs_v1";
 const DEFAULT_CFG={provider:"bach-nativa",key:"",url:"",model:"BACHGPT-ONNX",reasoningDepth:"normal"};
 let modelReady=false,modelMode="none",worker=null,sequence=0;
@@ -20,7 +20,7 @@ function label(){const c=loadPrefs();const mode=modelMode==="experimental-base"?
 function getWorker(){
  if(typeof Worker==="undefined")return null;
  if(worker)return worker;
- worker=new Worker(new URL("./bach_worker.js?v=9",import.meta.url),{type:"module"});
+ worker=new Worker(new URL("./bach_worker.js?v=10",import.meta.url),{type:"module"});
  worker.onmessage=event=>{
   const msg=event.data||{},job=pending.get(msg.id);if(!job)return;
   if(msg.kind==="token"){job.onToken?.(msg.token);return;}
@@ -52,7 +52,8 @@ async function generate(prompt,options={}){
  const payload={prompt:String(prompt||""),options:{
   maxNewTokens:options.maxNewTokens||options.max_tokens||96,
   temperature:options.temperature??(cfg.reasoningDepth==="rapido"?0.65:0.8),
-  topK:options.topK||40,baseUrl:options.baseUrl,experimental:options.experimental===true
+  topK:options.topK||40,repetitionPenalty:options.repetitionPenalty??1.12,
+  repetitionWindow:options.repetitionWindow??64,baseUrl:options.baseUrl,experimental:options.experimental===true
  },onToken:options.onToken,onMetrics:options.onMetrics};
  const task=request("generate",payload);
  if(task)return task;

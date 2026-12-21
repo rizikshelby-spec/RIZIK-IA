@@ -97,7 +97,7 @@ try{
  const localKnowledge = await page.evaluate(async()=>{
   const [{BACHCognition},{LLM}]=await Promise.all([
    import(new URL("./bach_cognition.js?v=32",location.href).href),
-   import(new URL("./llm.js?v=91",location.href).href)
+   import(new URL("./llm.js?v=92",location.href).href)
   ]);
   const [chatResponse,experimentalResponse,manifestResponse]=await Promise.all([
    fetch("./artifacts/bach-chat/status.json",{cache:"no-store"}),
@@ -152,7 +152,7 @@ try{
     if(!r.ok)throw new Error("Manifesto aprovado não foi servido.");
     const manifest=await r.json();
     if(manifest.quality_gate?.passed!==true||manifest.human_review?.approved!==true)throw new Error("Modelo sem gate/revisão.");
-    const {LLM}=await import(new URL("./llm.js?v=88",location.href).href);
+    const {LLM}=await import(new URL("./llm.js?v=92",location.href).href);
     const loaded=await LLM.loadModel({baseUrl:"./artifacts/bach-chat/"});
     const answer=await LLM.generate("Responda apenas OK.",{maxNewTokens:12,temperature:0.05,topK:1});
     return{available:true,loaded:LLM.hasModel(),architecture:loaded.architecture,answer:String(answer||"").slice(0,80)};

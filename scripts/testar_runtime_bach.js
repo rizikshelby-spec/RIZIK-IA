@@ -1,4 +1,4 @@
-import { BACHRuntime } from "../bach_runtime.js";
+import { BACHRuntime, applyRepetitionPenalty } from "../bach_runtime.js";
 
 const results=[];
 async function check(name,fn){try{await fn();results.push({name,ok:true});}catch(e){results.push({name,ok:false,error:String(e)});}}
@@ -12,6 +12,23 @@ await check("amostragem segura",async()=>{
   if(typeof s.loaded!=="boolean")throw new Error("estado de carregamento não é booleano");
 });
 
+await check("penaliza tokens já gerados sem alterar os logits originais",async()=>{
+  const logits=new Float32Array([0,2,-2,1]);
+  const adjusted=applyRepetitionPenalty(logits,[1,2,1,99],2);
+  const expected=[0,1,-4,1];
+  if(adjusted.some((value,index)=>value!==expected[index]))throw new Error("penalidade aplicada incorretamente");
+  if(logits[1]!==2||logits[2]!==-2)throw new Error("logits originais foram alterados");
+});
+await check("penalidade unitária mantém logits idênticos",async()=>{
+  const logits=new Float32Array([0.5,-1,2]);
+  const adjusted=applyRepetitionPenalty(logits,[0,1,2],1);
+  if(adjusted.some((value,index)=>value!==logits[index]))throw new Error("penalidade 1 deveria ser neutra");
+});
+await check("ignora histórico inválido e token fora do vocabulário",async()=>{
+  const logits=new Float32Array([1,2]);
+  const adjusted=applyRepetitionPenalty(logits,[NaN,-1,99,"x"],1.5);
+  if(adjusted.some((value,index)=>value!==logits[index]))throw new Error("histórico inválido alterou logits");
+});
 await check("bloqueia ONNX sem verificação numérica",async()=>{
   const base={runtime_format:"onnx-kv-cache-v1",onnx_file:"bach_core.onnx",context:256,vocab_size:1024,kv_cache_layers:4,kv_cache_heads:4,kv_cache_head_dim:32};
   let blocked=false;
