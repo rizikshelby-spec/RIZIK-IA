@@ -9,6 +9,7 @@ from scripts.importar_oasst_ptbr import (
     DATASETS,
     _label_values,
     build_preference_pairs,
+    infer_category,
 )
 
 
@@ -32,6 +33,34 @@ def message(message_id, parent_id, role, text, **changes):
 
 
 class OASSTImportTests(unittest.TestCase):
+
+    def test_infer_category_recognizes_specific_ptbr_technology_topics(self):
+        cases = (
+            "Como resolver o erro do Xorg no Linux depois de entrar no GRUB?",
+            "Por que é tão difícil conectar o cabo USB de primeira?",
+            "Quem criou o Git e qual era a motivação inicial?",
+            "Como configurar iptables no Ubuntu?",
+            "Quais são as vantagens e desvantagens de microserviços?",
+            "Como treinar um modelo de linguagem com um dataset de conversas?",
+            "Como escolher um bom fone de ouvido Bluetooth?",
+            "Como emitir um certificado digital?",
+        )
+        for prompt in cases:
+            with self.subTest(prompt=prompt):
+                self.assertEqual(
+                    infer_category([{"content": prompt}]),
+                    "tecnologia",
+                )
+
+    def test_infer_category_does_not_mislabel_general_political_questions(self):
+        prompt = (
+            "Como pode existir democracia em um país em que a liberdade "
+            "de expressão é diminuída por órgãos do Estado?"
+        )
+        self.assertEqual(
+            infer_category([{"content": prompt}]),
+            "dialogo-geral-ptbr",
+        )
 
     def test_preference_pairs_use_only_human_ranked_sibling_answers(self):
         rows = [
