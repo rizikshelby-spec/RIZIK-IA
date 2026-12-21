@@ -74,6 +74,11 @@ class TestPrepararCorpusPublico(unittest.TestCase):
         self.assertEqual(len(paths), len(set(paths)))
         self.assertGreaterEqual(len(SOURCES), 15)
         import preparar_corpus_publico as builder
+        by_id = {item["id"]: item for item in SOURCES}
+        self.assertEqual(by_id["PG-55752"]["original_publication"], 1899)
+        self.assertIsNone(by_id["PG-55682"]["original_publication"])
+        self.assertIsNone(by_id["PG-27715"].get("original_publication"))
+        self.assertIsNone(by_id["PG-69229"]["original_publication"])
         for item in SOURCES:
             self.assertGreater(item["author_death_year"], 0)
             self.assertGreater(item["ebook_id"], 0)
