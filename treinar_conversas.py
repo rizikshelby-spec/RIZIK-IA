@@ -184,6 +184,9 @@ def encode_conversation(row,tokenizer,context):
         ids.extend(marker_ids); trainable.extend([0]*len(marker_ids))
         if role=="assistant":
             ids.extend(content_ids); trainable.extend([1]*len(content_ids))
+            eos_id=getattr(tokenizer,"eos_token_id",None)
+            if eos_id is not None:
+                ids.append(int(eos_id)); trainable.append(1)
         else:
             ids.extend(content_ids); trainable.extend([0]*len(content_ids))
     if not any(trainable):
@@ -239,6 +242,10 @@ def load_base_model(base_dir,device,target_context=None):
     if requested_context>2048:
         raise ValueError("Extensão experimental limitada a 2048 tokens para evitar consumo excessivo de memória.")
     tokenizer=ByteBPETokenizer.load(tokenizer_path)
+    if tokenizer.format_type!="byte-bpe-v2" or tokenizer.eos_token_id is None:
+        raise ValueError("SFT bloqueado: o modelo-base precisa de Byte-BPE v2 com EOS treinado. Refaça o pré-treino; não reaproveite pesos v1.")
+    if checkpoint.get("tokenizer_type")!="byte-bpe-v2" or int(checkpoint.get("eos_token_id",-1))!=int(tokenizer.eos_token_id):
+        raise ValueError("Checkpoint-base e tokenizer não registram o mesmo token EOS.")
     if tokenizer.vocab_size!=int(cfg["vocab_size"]):
         raise ValueError("Tokenizador BPE não corresponde ao vocabulário do checkpoint base.")
     state=dict(checkpoint["state_dict"])
@@ -261,19 +268,61 @@ def load_base_model(base_dir,device,target_context=None):
     }
     return model,tokenizer,cfg,hashes
 
-def masked_loss(model,x,y,mask):
+def masked_loss_components(model,x,y,mask):
     logits,_=model(x)
     raw=F.cross_entropy(logits.reshape(-1,logits.size(-1)),y.reshape(-1),reduction="none").view_as(y)
-    return (raw*mask).sum()/mask.sum().clamp_min(1)
+    return (raw*mask).sum(),mask.sum()
+
+def masked_loss(model,x,y,mask):
+    loss_sum,token_count=masked_loss_components(model,x,y,mask)
+    return loss_sum/token_count.clamp_min(1)
+
+def generate_validation_previews(model,rows,tokenizer,context,device,count=5,max_new_tokens=96):
+    """Gera amostras de prompts do split de validação para inspeção humana."""
+    previews=[]
+    eos_id=getattr(tokenizer,"eos_token_id",None)
+    was_training=model.training
+    model.eval()
+    for index,row in enumerate(rows[:max(0,int(count))]):
+        messages=row.get("messages") or [
+            {"role":"user","content":row.get("user","")},
+            {"role":"assistant","content":row.get("assistant","")}
+        ]
+        history=messages[:-1] if messages and messages[-1].get("role")=="assistant" else messages
+        prompt_ids=[]
+        for item in history:
+            role=item.get("role")
+            marker="Usuário:\\n" if role=="user" else "BACH:\\n"
+            prompt_ids.extend(tokenizer.encode(marker+str(item.get("content",""))+"\\n"))
+            if role=="assistant" and eos_id is not None:
+                prompt_ids.append(int(eos_id))
+        prompt_ids.extend(tokenizer.encode("BACH:\\n"))
+        prompt_ids=prompt_ids[-int(context):]
+        if not prompt_ids:
+            continue
+        x=torch.tensor([prompt_ids],dtype=torch.long,device=device)
+        generated=model.generate(x,max_new_tokens=max_new_tokens,temperature=0.7,top_k=1,eos_token_id=eos_id)
+        new_ids=generated[0,len(prompt_ids):].tolist()
+        previews.append({
+            "validation_index":index,
+            "prompt":next((item.get("content","") for item in reversed(history) if item.get("role")=="user"),""),
+            "response":tokenizer.decode(new_ids),
+            "generated_tokens":len(new_ids),
+            "eos_reached":bool(eos_id is not None and new_ids and new_ids[-1]==eos_id)
+        })
+    model.train(was_training)
+    return previews
 
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--data",default="corpus_conversas/conversas.jsonl")
     ap.add_argument("--out-dir",default="artifacts/bach-chat")
     ap.add_argument("--base-dir",default="artifacts/bach-core")
-    ap.add_argument("--epochs",type=int,default=30); ap.add_argument("--batch",type=int,default=16)
+    ap.add_argument("--epochs",type=int,default=5); ap.add_argument("--batch",type=int,default=16)
     ap.add_argument("--context",type=int,default=None); ap.add_argument("--vocab-size",type=int,default=None)
-    ap.add_argument("--lr",type=float,default=2e-4); ap.add_argument("--seed",type=int,default=20261213)
+    ap.add_argument("--lr",type=float,default=5e-5); ap.add_argument("--seed",type=int,default=20261213)
+    ap.add_argument("--preview-count",type=int,default=5)
+    ap.add_argument("--preview-tokens",type=int,default=96)
     ap.add_argument("--grad-accumulation",type=int,default=1)
     ap.add_argument("--warmup-ratio",type=float,default=0.05)
     ap.add_argument("--min-lr-ratio",type=float,default=0.1)
@@ -305,57 +354,81 @@ def main():
         progress=min(1.0,max(0.0,(step-warmup_steps)/max(1,total_steps-warmup_steps)))
         return args.min_lr_ratio+(1-args.min_lr_ratio)*0.5*(1+math.cos(math.pi*progress))
     scheduler=torch.optim.lr_scheduler.LambdaLR(opt,lr_scale)
-    best=float("inf"); best_state=None; patience=0; history=[]
+    best=float("inf"); best_state=None; best_epoch=0; patience=0; history=[]
+    out=Path(args.out_dir); out.mkdir(parents=True,exist_ok=True)
     def evaluate(data):
-        model.eval(); values=[]
+        was_training=model.training
+        model.eval(); loss_total=0.0; token_total=0
         with torch.no_grad():
             for start in range(0,len(data),args.batch):
                 idx=list(range(start,min(start+args.batch,len(data))))
-                x,y,m=batch_examples(data,idx,device); values.append((masked_loss(model,x,y,m).item(),float(m.sum().item())))
-        model.train()
-        denom=sum(n for _,n in values)
-        return sum(loss*n for loss,n in values)/max(1,denom)
+                x,y,m=batch_examples(data,idx,device)
+                loss_sum,token_count=masked_loss_components(model,x,y,m)
+                loss_total+=float(loss_sum.item()); token_total+=int(token_count.item())
+        model.train(was_training)
+        return loss_total/max(1,token_total)
     baseline_validation_loss=evaluate(val)
     optimizer_steps=0
+    total_train_assistant_tokens=sum(sum(window[2]) for window in train)
+    total_val_assistant_tokens=sum(sum(window[2]) for window in val)
+    total_test_assistant_tokens=sum(sum(window[2]) for window in test)
     for epoch in range(1,args.epochs+1):
-        model.train(); order=list(range(len(train))); random.shuffle(order); losses=[]
+        model.train(); order=list(range(len(train))); random.shuffle(order)
         group_size=args.batch*args.grad_accumulation
+        epoch_loss_sum=0.0; epoch_token_count=0
         for group_start in range(0,len(order),group_size):
             group=[order[offset:offset+args.batch] for offset in range(group_start,min(len(order),group_start+group_size),args.batch)]
+            group_token_count=sum(sum(sum(train[i][2]) for i in indices) for indices in group)
+            if group_token_count<=0:
+                continue
             opt.zero_grad(set_to_none=True)
-            for idx in group:
-                x,y,m=batch_examples(train,idx,device)
-                loss=masked_loss(model,x,y,m)
-                (loss/len(group)).backward()
-                losses.append(loss.item())
+            for indices in group:
+                x,y,m=batch_examples(train,indices,device)
+                loss_sum,token_count=masked_loss_components(model,x,y,m)
+                (loss_sum/group_token_count).backward()
+                epoch_loss_sum+=float(loss_sum.detach().item())
+                epoch_token_count+=int(token_count.item())
             torch.nn.utils.clip_grad_norm_(model.parameters(),1.0)
             opt.step(); scheduler.step(); optimizer_steps+=1
-        vl=evaluate(val); tl=sum(losses)/max(1,len(losses))
-        history.append({"epoch":epoch,"train_loss":tl,"validation_loss":vl,"learning_rate":scheduler.get_last_lr()[0]})
-        print(f"epoch={epoch} train_loss={tl:.4f} val_loss={vl:.4f} lr={scheduler.get_last_lr()[0]:.6g}")
+        vl=evaluate(val); tl=epoch_loss_sum/max(1,epoch_token_count)
+        history.append({"epoch":epoch,"train_loss":tl,"validation_loss":vl,
+          "train_assistant_tokens":epoch_token_count,"learning_rate":scheduler.get_last_lr()[0]})
+        print(f"epoch={epoch} optimizer_steps={optimizer_steps}/{total_steps} train_loss={tl:.4f} val_loss={vl:.4f} assistant_tokens={epoch_token_count} lr={scheduler.get_last_lr()[0]:.6g}",flush=True)
         if math.isfinite(vl) and vl<best-1e-5:
-            best=vl; best_state={k:v.detach().cpu().clone() for k,v in model.state_dict().items()}; patience=0
+            best=vl; best_epoch=epoch
+            best_state={k:v.detach().cpu().clone() for k,v in model.state_dict().items()}; patience=0
+            torch.save({"state_dict":best_state,"config":cfg,"validation_loss":best,
+              "initialized_from_pretrained":True,"tokenizer_type":tokenizer.format_type,
+              "eos_token_id":tokenizer.eos_token_id,**base_hashes},out/"bach_core.partial.pt")
         else:
             patience+=1
             if patience>=args.patience: break
     if best_state is None: raise SystemExit("Nenhum checkpoint válido foi produzido.")
     model.load_state_dict(best_state); test_loss=evaluate(test)
-    out=Path(args.out_dir); out.mkdir(parents=True,exist_ok=True)
+    previews=generate_validation_previews(model,val_rows,tokenizer,context,device,args.preview_count,args.preview_tokens)
+    preview_path=out/"generation_previews.jsonl"
+    preview_path.write_text("".join(json.dumps(item,ensure_ascii=False)+"\n" for item in previews),encoding="utf-8")
     torch.save({"state_dict":model.cpu().state_dict(),"config":cfg,"validation_loss":best,
-      "initialized_from_pretrained":True,**base_hashes},out/"bach_core.pt")
+      "initialized_from_pretrained":True,"tokenizer_type":tokenizer.format_type,
+      "eos_token_id":tokenizer.eos_token_id,**base_hashes},out/"bach_core.pt")
     tokenizer.save(out/"tokenizer.json")
-    meta={"architecture":"BACHGPT-byte-bpe-chat-v1","base_architecture":"BACHGPT-byte-bpe-decoder-v1",
-      "tokenizer_type":"byte-bpe-v1","trained_from_scratch":False,"initialized_from_pretrained":True,
-      **base_hashes,"training_objective":"assistant-only next-token loss","documents":len(rows),
+    meta={"architecture":"BACHGPT-byte-bpe-chat-v2","base_architecture":"BACHGPT-byte-bpe-decoder-v2",
+      "tokenizer_type":"byte-bpe-v2","eos_token_id":tokenizer.eos_token_id,
+      "trained_from_scratch":False,"initialized_from_pretrained":True,
+      **base_hashes,"training_objective":"assistant-only next-token loss with explicit EOS target","documents":len(rows),
       "train_conversations":len(train_rows),"validation_conversations":len(val_rows),
       "test_conversations":len(test_rows),"parameters":sum(p.numel() for p in model.parameters()),
-      **cfg,"base_validation_loss":baseline_validation_loss,"best_validation_loss":best,"test_loss":test_loss,
+      **cfg,"base_validation_loss":baseline_validation_loss,"best_validation_loss":best,"best_epoch":best_epoch,"test_loss":test_loss,
       "validation_improvement":(baseline_validation_loss-best)/max(abs(baseline_validation_loss),1e-12),
+      "train_assistant_tokens":total_train_assistant_tokens,"validation_assistant_tokens":total_val_assistant_tokens,
+      "test_assistant_tokens":total_test_assistant_tokens,
       "device":device,"optimizer_steps":optimizer_steps,"gradient_accumulation":args.grad_accumulation,
+      "learning_rate":args.lr,"epochs_requested":args.epochs,"epochs_completed":len(history),"early_stopping_patience":args.patience,
       "scheduler":"linear-warmup-cosine","warmup_ratio":args.warmup_ratio,"min_lr_ratio":args.min_lr_ratio,
+      "generation_preview_file":preview_path.name,"generation_preview_count":len(previews),"generation_preview_tokens":args.preview_tokens,
       **training_provenance,"history":history,
-      "warning":"Fine-tuning herda o pré-treino BACHGPT. Modelo pequeno; qualidade depende de dados humanos diversos e deve ser avaliada antes da ativação."}
+      "warning":"SFT herda o conhecimento do pré-treino. Previews de validação, loss e benchmark precisam ser verificados antes de considerar o checkpoint para publicação."}
     (out/"manifest.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
-    print(json.dumps({k:meta[k] for k in ("train_conversations","validation_conversations","test_conversations","best_validation_loss","test_loss","parameters","initialized_from_pretrained")},ensure_ascii=False,indent=2))
+    print(json.dumps({k:meta[k] for k in ("train_conversations","validation_conversations","test_conversations","train_assistant_tokens","validation_assistant_tokens","best_validation_loss","test_loss","best_epoch","parameters","initialized_from_pretrained","generation_preview_count")},ensure_ascii=False,indent=2))
 
 if __name__=="__main__": main()
