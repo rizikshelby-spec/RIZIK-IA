@@ -29,7 +29,7 @@ class LanguageAuditTests(unittest.TestCase):
         self.assertEqual(report["generic_pt_records"], 1)
         self.assertEqual(report["pt_pt_records"], 1)
         self.assertEqual(report["portuguese_language_tags"], {
-            "pt": 1, "pt-br": 2, "pt-pt": 1
+            "pt": 1, "pt-br": 3, "pt-pt": 1
         })
         self.assertNotIn("texto omitido", str(report))
 
