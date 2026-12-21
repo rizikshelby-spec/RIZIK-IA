@@ -1,6 +1,10 @@
 name: BACHGPT — pré-treino Gutenberg pt-BR (candidato isolado)
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/trigger-bachgpt-gutenberg-pretrain-20261221.txt"
   workflow_dispatch:
     inputs:
       steps:
@@ -76,7 +80,7 @@ jobs:
 
       - name: Validar orçamento do experimento
         env:
-          TRAIN_STEPS: ${{ inputs.steps }}
+          TRAIN_STEPS: ${{ inputs.steps || '3000' }}
         run: |
           case "$TRAIN_STEPS" in *[!0-9]*|'') echo "steps inválido"; exit 1;; esac
           test "$TRAIN_STEPS" -ge 100
@@ -84,7 +88,7 @@ jobs:
 
       - name: Pré-treinar uma nova base BACH do zero com split de obras fixo
         env:
-          TRAIN_STEPS: ${{ inputs.steps }}
+          TRAIN_STEPS: ${{ inputs.steps || '3000' }}
         run: |
           python motor_generativo.py \
             --data-dir /tmp/bach-gutenberg-corpus \
