@@ -13,9 +13,9 @@ class BACHTokenBudgetTests(unittest.TestCase):
         data = root / "corpus"
         data.mkdir()
         texts = {
-            "train.txt": "  " + ("BACH aprende português brasileiro com texto autorizado. " * 100) + "\\n",
-            "validation.txt": "  " + ("Validação independente em português. " * 60) + "\\n",
-            "test.txt": "  " + ("Teste independente, sem contaminação. " * 60) + "\\n",
+            "train.txt": "  " + ("BACH aprende português brasileiro com texto autorizado. " * 100) + "\n",
+            "validation.txt": "  " + ("Validação independente em português. " * 60) + "\n",
+            "test.txt": "  " + ("Teste independente, sem contaminação. " * 60) + "\n",
         }
         splits = {"train.txt": "train", "validation.txt": "validation", "test.txt": "test"}
         for name, text in texts.items():
