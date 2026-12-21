@@ -58,7 +58,7 @@ CATEGORY_RULES = (
     ("programacao", re.compile(r"\b(python|javascript|typescript|programa[cç][aã]o|c[oó]digo|html|css|sql|api|algoritmo|fun[cç][aã]o|debug|compilar)\b", re.I)),
     ("matematica", re.compile(r"\b(matem[aá]tica|c[aá]lculo|equac[aã]o|porcentagem|fra[cç][aã]o|divis[aã]o|multiplica[cç][aã]o|probabilidade|geometria|[0-9]+\s*[+*/=]\s*[0-9]+)\b", re.I)),
     ("ciencias", re.compile(r"\b(f[ií]sica|qu[ií]mica|biologia|astronomia|gravidade|mol[eé]cula|[aá]tomo|c[eé]lula|energia|planeta|evolu[cç][aã]o)\b", re.I)),
-    ("tecnologia", re.compile(r"\b(computador|internet|software|hardware|processador|cpu|mem[oó]ria ram|ssd|sistema operacional|android|iphone|navegador|rede wi-?fi)\b", re.I)),
+    ("tecnologia", re.compile(r"\b(computador|computadores|internet|software|hardware|processador|cpu|mem[oó]ria ram|ssd|sistema operacional|android|iphone|navegador|browser|rede wi-?fi|wi-?fi|linux|windows|macos|ubuntu|debian|fedora|xorg|grub|iptables|git|github|usb|certificado digital|fone[s]? de ouvido|headphones?|microservi[cç]os?|intelig[eê]ncia artificial|modelo[s]? de linguagem|llm|open[ -]?assistant|dataset|banco de dados|servidor|roteador|modem|bluetooth|celular|smartphone|tablet|notebook|laptop|dispositivo[s]?|aplicativo[s]?|rob[oó]tica|tecnologia)\b", re.I)),
     ("jogos", re.compile(r"\b(video game|videogame|jogo|jogos|roblox|minecraft|playstation|xbox|unity|unreal engine)\b", re.I)),
     ("escrita", re.compile(r"\b(reda[cç][aã]o|resuma|resumo|escreva|reescreva|gram[aá]tica|ortografia|curr[ií]culo|carta de apresenta[cç][aã]o|poema|hist[oó]ria)\b", re.I)),
 )
