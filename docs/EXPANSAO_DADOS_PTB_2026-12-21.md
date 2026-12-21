@@ -27,7 +27,7 @@ O preparador foi alterado para escrever apenas o SFT e os holdouts. Ele não tra
 
 | Fonte | Uso potencial | Resultado desta auditoria |
 |---|---|---|
-| Mozilla Common Voice Scripted Speech 27.0 — Português | Texto de frases curtas, como suplemento ao pré-treinamento | CC0-1.0 e release 27.0 publicado em 17/09/2026; a ficha informa 43.840 sentenças no corpus português e 86.209 clipes pt-BR. Não é diálogo nem texto longo. Acesso pelo Mozilla Data Collective; não re-hospedar nem compartilhar o dataset; nunca tentar identificar locutores. Pode entrar apenas por importador texto-only, com release/hash registrado, deduplicação e exclusão de IDs, áudio e metadados de locutores. Ainda não foi baixado nem incorporado. |
+| Mozilla Common Voice Scripted Speech 26.0 — Brazilian Portuguese | Frases curtas para suplementar pré-treinamento linguístico | CC0-1.0, pacote específico pt-BR no Mozilla Data Collective. A ficha informa 3.762 clipes train, 862 dev, 427 test e 5h57 de áudio. Não é diálogo livre nem corpus longo. O novo importador aceita apenas TSVs oficiais com hashes SHA-256, variant=pt-BR, up_votes>=1, down_votes=0, menos de 15 palavras, e remove duplicatas entre splits. Persiste somente as frases; áudio, client IDs, caminhos, IDs de sentença e metadados demográficos são descartados. train é o único split elegível para pré-treino; dev/test ficam isolados. O pacote ainda depende de ser baixado pelo usuário no Data Collective e ter seus três TSVs fornecidos; não foi incorporado. |
 | C-ORAL-BRASIL II / TalkBank | Conversação espontânea | Excluído: as restrições registradas no catálogo de fontes do projeto não permitem uso comercial nem treinamento de LLM. |
 | TalkEx PT-BR / Brazilian Customer Service Conversations | Diálogos | Excluídos: o catálogo do projeto identifica conteúdo sintético gerado por LLM; não atende ao requisito de fala humana real. |
 | SAUDADE-SFT | Diálogo | Excluído: conteúdo sintético e variante pt-PT, não pt-BR humano. |
@@ -35,15 +35,16 @@ O preparador foi alterado para escrever apenas o SFT e os holdouts. Ele não tra
 | SemFence PT-BR Sentences | Frases para texto | Não importar o pacote agregado: as origens misturam frases Common Voice e conteúdo gerado por modelo; a licença agregada não libera cada origem individualmente. |
 | Defined.ai Brazilian Portuguese Spontaneous Dialogue | Conversação espontânea / áudio | Não incorporado: a página descreve um dataset comercial/customizado, mas não publica licença aberta nem autorização de treino reutilizável. Seria necessário contrato e escopo de uso explícitos. |
 
-### Common Voice: fronteira de uso
+### Common Voice 26.0: fronteira de uso
 
-A ficha da release 27.0 confirma CC0-1.0, variante pt-BR e restrição contra identificação de locutores ou re-hospedagem. As regras da coleção de frases exigem texto CC0 e frases com menos de 15 palavras. Portanto, este material pode ajudar com ortografia, vocabulário frequente e distribuição de frases curtas, mas não ensina a estrutura de conversas longas nem substitui corpus literário. Só deve ser usado depois de obter o arquivo autorizado em ambiente de trabalho e fixar seu hash; não devemos inventar um SHA nem declarar que foi importado sem o arquivo.
+A ficha oficial da coleção brasileira registra CC0-1.0 e três partições (train/dev/test). A documentação do Common Voice orienta que datasets de idioma são disponibilizados no Mozilla Data Collective, sob CC0, e proíbe tentativas de identificar os participantes. A coleção é fala lida: serve para ortografia e padrões de frases curtas, não ensina turnos de conversa. O importador exige os três hashes e mantém dev/test fora do treino.
 
 Referências oficiais:
-- [Common Voice 27.0 — Português no Mozilla Data Collective](https://mozilladatacollective.com/datasets/cmu5wui2w00e8nq07idithpm6)
+- [Common Voice 26.0 — Brazilian Portuguese no Mozilla Data Collective](https://mozilladatacollective.com/datasets/cmruxo9ew00d3md07veethj6k)
 - [Documentação de datasets Common Voice](https://common-voice.github.io/common-voice-docs/en/datasets/)
-- [Regras para coletar sentenças](https://common-voice.github.io/common-voice-docs/en/contribute/guidelines/sentences/)
-- [Licença dos datasets de idioma](https://common-voice.github.io/common-voice-docs/en/languages/dataset-request/)
+- [Regras de contribuição de sentenças](https://common-voice.github.io/common-voice-docs/en/contribute/guidelines/sentences/)
+
+O pacote ainda não foi baixado porque a distribuição passa pelo Data Collective. Não há um SHA-256 legítimo até que os arquivos originais sejam recebidos e verificados. Os três TSVs precisam ser entregues pelo proprietário ou disponibilizados no ambiente de treinamento autorizado; não tentaremos contornar autenticação nem buscar cópias de terceiros.
 
 ## Dados mantidos em quarentena
 
@@ -84,3 +85,12 @@ A avaliação independente já disponível permanece conclusiva para os dois SFT
 - Peso EOS 4.0: 0/31 casos aprovados, 6/83 verificações, EOS 14/31.
 
 A exportação ONNX pode ser numericamente equivalente e ainda assim gerar respostas ruins. Nenhum candidato atual deve ser selecionado ou integrado. `artifacts/bach-chat/status.json` permanece `published=false`, e `avaliacao/aprovacao.json` permanece `approved=false`. A promoção só será possível após um novo candidato passar o gate de diversidade, benchmark independente, revisão humana cega e validação do hash exato do ONNX.
+
+## Atualização operacional — auditoria e ampliação de pré-treino
+
+- A execução audit-only OASST 50906730541 terminou em sucesso. O auditor de respostas passou com 329 conversas de treino, 37 de validação e 45 de teste externos, sem cruzamento entre splits. Contagens de respostas no split train: ciência 28, matemática 25, jogos 20, tecnologia 30, programação 32 (31 respostas distintas), escrita 38 e diálogo geral 242; o mínimo operacional é 20 por categoria e a concentração de respostas idênticas/aberturas ficou dentro dos limites. A classificação usa somente a pergunta do usuário, nunca texto da resposta assistant.
+- O lote conversacional OASST fixado continua com 411 caminhos e 1.038 mensagens elegíveis. OASST1/OASST2 nas revisões já aprovadas não têm mais variantes pt genéricas ou pt-PT para aproveitar: o censo encontrou 3.902 registros pt-BR entre 224.012 mensagens, e filtros de revisão, moderação, PII e árvore reduzem isso a 411 caminhos. Existem 779 pares human_rank, mas pertencem a uma trilha separada de preferência/DPO; não são diálogos adicionais e não devem ser duplicados ou transformados artificialmente em SFT.
+- Fontes gratuitas adicionais de conversas humanas pt-BR com permissão comercial verificável não foram encontradas. C-ORAL-BRASIL II/TalkBank e CertasPalavras têm condições não comerciais/LLM incompatíveis; ReDial PT-BR é traduzido; Atos de Fala PT-BR e outras coleções analisadas são sintéticas ou misturam conteúdo gerado. Pares de preferência comerciais/contratados podem ser uma opção futura, mas não foram comprados.
+- O pré-treinamento tem agora uma allowlist de 11 atos federais oficiais do Planalto (Constituição e leis gerais selecionadas), com origem individual e hashes no fluxo de importação. A Lei 9.610/1998, art. 8º, IV, é o fundamento registrado para atos oficiais; a lista bloqueia expressamente a Lei 11.340/2006. O workflow combina esses 11 atos com as 12 obras Gutenberg já aprovadas, em 19 documentos train, 2 validation e 2 test, e mede BPE sem treinar nem alterar checkpoints. A medição final do conjunto combinado ainda precisa ser confirmada pelo artefato do workflow; não declarar o novo orçamento ou um novo modelo treinado antes disso.
+- Common Voice v26.0 é um suplemento pequeno (3.762 clipes train na ficha do pacote brasileiro) e só pode ser incorporado depois de receber os três TSVs oficiais e hashes. Não resolverá sozinho a escala do pré-treinamento.
+- Nenhum novo SFT ou pré-treino foi iniciado por essas auditorias. Nenhum candidato foi promovido. A próxima execução de SFT só deve usar um novo checkpoint-base vindo do corpus combinado aprovado e depois de passar a avaliação-base; o benchmark independente e a revisão humana cega continuam obrigatórios.
