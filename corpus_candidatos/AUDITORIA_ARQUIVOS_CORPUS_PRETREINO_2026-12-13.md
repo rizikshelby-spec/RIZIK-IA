@@ -57,27 +57,27 @@ Os trechos abaixo foram lidos diretamente dos 15 arquivos extraídos do artefato
 
 ## 4. Metadados corrigidos que o preparador deve registrar
 
-A data da primeira publicação e a data da edição efetivamente transcrita não são o mesmo campo. O preparador deve guardar ambos, sempre que conhecidos:
+O preparador passa a manter três datas distintas quando aplicáveis: início da serialização, primeira edição em livro e edição efetivamente representada pelos bytes do artefato. Isso evita usar a data de um folhetim como se fosse a edição em livro ou confundir a primeira edição com uma reedição digitalizada.
 
-| ID | `original_publication` (primeira publicação) | `source_edition_year` (edição no artefato) |
-|---|---:|---:|
-| PG-55752 | 1899 | 1899 (inferência bibliográfica; folha de rosto sem ano) |
-| PG-55682 | 1891 | 1891 |
-| PG-69187 | 1890 | 1897 (metadado da edição-fonte PG; folha de rosto indica 4ª edição) |
-| PG-67740 | 1865 | 1890 |
-| PG-28055 | 1878 | 1878 |
-| PG-31190 | 1787 | 1787 |
-| PG-27715 | 1920 | 1920 |
-| PG-44540 | 1856 | 1894 |
-| PG-29040 | 1893 (publicação póstuma) | 1893 |
-| PG-67724 | 1857 | 1883 |
-| PG-38496 | 1874 | 1911 |
-| PG-24401 | 1846 | 1846 |
-| PG-67535 | 1911 (serialização); 1915 (livro) | 1915 |
-| PG-69229 | indeterminado até resolver os catálogos | 1901 (2ª edição impressa no arquivo) |
-| PG-69239 | 1917 | 1917 |
+| ID | `serial_publication_year` | `original_publication` (primeira edição em livro) | `source_edition_year` (edição no artefato) |
+|---|---:|---:|---:|
+| PG-55752 | — | 1899 | 1899 (catálogo BBM; folha de rosto extraída sem ano) |
+| PG-55682 | 1886 | 1891 | 1891 |
+| PG-69187 | — | 1890 | 1897 (metadado de edição-fonte PG; folha de rosto indica 4ª edição) |
+| PG-67740 | — | 1865 | 1890 |
+| PG-28055 | — | 1878 | 1878 |
+| PG-31190 | — | 1787 | 1787 |
+| PG-27715 | — | 1920 | 1920 |
+| PG-44540 | 1856 | 1856 | 1894 |
+| PG-29040 | — | 1893 (publicação póstuma) | 1893 |
+| PG-67724 | 1857 | 1857 | 1883 |
+| PG-38496 | — | 1874 | 1911 |
+| PG-24401 | — | 1846 | 1846 |
+| PG-67535 | 1911 | 1915 | 1915 |
+| PG-69229 | — | não resolvido | 1901 (2ª edição impressa no arquivo) |
+| PG-69239 | — | 1917 | 1917 |
 
-As datas da tabela são metadados bibliográficos, não decisões jurídicas. Em particular, a data de edição-fonte não transforma a transcrição digital em material livre de direitos editoriais.
+Para fins do manifesto, `original_publication` representa a primeira edição em livro quando conhecida; `serial_publication_year` registra o início de publicação em folhetim quando identificado; `source_edition_year` registra a edição usada para criar a transcrição. Em *A Falência*, a folha de rosto confirma a segunda edição de 1901, mas não determina sozinha o ano da primeira edição. As datas são metadados bibliográficos, não decisões jurídicas.
 
 ## 5. Decisão técnica para o corpus
 
