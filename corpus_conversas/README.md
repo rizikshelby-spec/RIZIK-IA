@@ -8,22 +8,23 @@ O lote presente em `conversas.jsonl` foi gerado por IA. O manifesto em `fontes.j
 
 Não remova esse bloqueio para fazer o treino passar. Substitua o lote por material humano próprio ou por fontes com autorização verificável, registre a origem e faça revisão factual, linguística e de segurança. Só então a equipe pode atualizar o manifesto.
 
-## Fontes públicas em português brasileiro (candidatas, não aprovadas)
+## Fonte conversacional OASST PT-BR (candidato autorizado para SFT)
 
-O importador reúne duas exportações humanas do OpenAssistant, cada uma fixada por revisão e SHA-256:
+O importador reúne duas exportações humanas do OpenAssistant, fixadas por revisão imutável e SHA-256:
 
-- OASST1: 88.838 mensagens prontas para exportação.
-- OASST2: 135.174 mensagens prontas para exportação, incluindo 2.699 marcadas como pt-BR na documentação da fonte.
+- OASST1: revisão `fdf72ae0827c1cda404aff25b6603abec9e3399b`.
+- OASST2: revisão `2816f8648c217d06f500f6033da32a8d643433c8`.
+- Licença declarada pelas fontes: Apache-2.0, com atribuição e avisos preservados.
 
-Essas contagens são do publicador e não representam exemplos aprovados pela BACH. A quantidade aproveitável só é conhecida depois dos filtros de idioma, revisão, exclusão, conteúdo sintético, moderação e integridade.
+O pacote candidato produzido em 21/12/2026 contém 411 caminhos de conversa e 1.038 mensagens elegíveis, após filtros de idioma pt-BR, revisão positiva, exclusão, conteúdo sintético, moderação, integridade e dados de contato. IDs individuais de usuários não são exportados. Três e-mails foram redigidos.
 
-Para preparar uma cópia candidata local, instale requirements-corpus.txt e execute scripts/importar_oasst_ptbr.py.
+O manifesto desse pacote registra `training_permission: true`, `commercial_use_allowed: true` e `legal_reviewed: true`, com autorização explícita do proprietário em 21/12/2026 para as duas revisões fixadas. A licença Apache-2.0 e as condições de atribuição/aviso foram verificadas para esse escopo. Esse registro é a revisão interna do projeto, não um parecer jurídico independente; não deve ser estendido a outras revisões ou fontes automaticamente.
 
-O resultado fica isolado em corpus_conversas/candidatos/openassistant_ptbr/. A coleta também roda automaticamente quando o importador ou seu workflow é atualizado na main. O GitHub Actions entrega o artefato bach-openassistant-ptbr-candidate por 14 dias.
+O artefato `bach-openassistant-ptbr-candidate` foi salvo na execução do GitHub Actions `50837345500`. O workflow de SFT deve consumir esse artefato existente, não rebaixar os datasets nem reexecutar a importação. O preparador gera divisões separadas por pergunta, árvore, autoria, tarefa e estrutura; só a partição de treino alimenta o SFT, com validação e teste externos preservados.
 
-O importador preserva os caminhos completos das árvores e mantém cada origem identificada. Exige lang=pt-BR, review_result=true, deleted=false, synthetic=false e tree_state=ready_for_export; remove mensagens sinalizadas por rótulos de risco, falhas de tarefa ou indicadores elevados do Detoxify; confere o SHA-256 exato de cada arquivo e não exporta IDs individuais de usuários.
+**Limite de qualidade:** 411 caminhos ainda formam um corpus relativamente pequeno para um modelo geral. Ele é um primeiro conjunto humano de SFT, não evidência de que o modelo já domina português, raciocínio, fatos ou código. O checkpoint só pode ser promovido após benchmark independente, inspeção das respostas e validação técnica.
 
-**Nenhuma dessas fontes está autorizada para treinamento dentro do projeto ainda.** Os manifestos permanecem com training_permission=false, commercial_use_allowed=false e legal_reviewed=false. Revise a licença, atribuição e amostras dos dois conjuntos. Só uma aprovação humana documentada poderá alterar essas permissões. A coleta não altera o corpus ativo e não inicia SFT.
+O lote legado em `conversas.jsonl` continua bloqueado porque foi gerado por IA. Não misture esse arquivo ao candidato OASST. A importação Dataseek de pré-treinamento continua em quarentena, sem permissão de treino até concluir a revisão individual de direitos e amostras.
 
 Veja a comparação de fontes, licenças e limitações em CATALOGO_FONTES_PUBLICAS.md.
 
