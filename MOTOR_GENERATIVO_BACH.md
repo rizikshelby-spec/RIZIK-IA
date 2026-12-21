@@ -1,3 +1,9 @@
+## Modo experimental do cérebro próprio
+
+O site pode carregar o checkpoint-base BACHGPT v1 por meio de `artifacts/bach-core/experimental-status.json` quando `enabled=true` e `mode=pretrained-base-experimental`. O runtime confere arquitetura, tokenizer Byte-BPE v1, contexto/vocabulário, número de parâmetros e paridade numérica PyTorch/ONNX antes de permitir inferência no navegador via WASM.
+
+Este modo conecta o Transformer criado do zero ao chat sem APIs de IA externas. Ele é explicitamente **experimental**: o checkpoint-base foi pré-treinado em texto, mas não corresponde a um SFT conversacional aprovado. O benchmark dos candidatos conversacionais permanece reprovado; isso não é alterado por este sinalizador. O chat de produção continua `published=false`, e a quarentena de proveniência do checkpoint histórico continua registrada em `artifacts/bach-core/provenance-review.json`.
+
 # BACH Generative Core — treinamento do zero
 
 Este diretório contém o primeiro treinador de um modelo de linguagem próprio da BACH AI.
