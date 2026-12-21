@@ -235,6 +235,64 @@ def load_oasst_ready_messages(dataset: dict[str, Any] = DATASETS[0]) -> list[dic
     return rows
 
 
+def _select_preferred_assistant_children(
+    node: dict[str, Any],
+    candidates: list[dict[str, Any]],
+    rejected: Counter,
+) -> list[dict[str, Any]]:
+    """Escolhe o ramo preferido quando o dataset fornece preferência explícita.
+
+    No OASST, rank=0 indica a resposta mais preferida entre respostas irmãs.
+    Se rank estiver ausente, usa a avaliação agregada quality quando disponível.
+    Sem sinal explícito, não inventa qualidade e preserva todos os ramos.
+    """
+    if str(node.get("role", "")).casefold() != "prompter" or len(candidates) < 2:
+        return candidates
+
+    ranked: list[tuple[int, dict[str, Any]]] = []
+    for child in candidates:
+        raw_rank = child.get("rank")
+        if isinstance(raw_rank, bool) or raw_rank is None:
+            continue
+        try:
+            rank_value = int(raw_rank)
+        except (TypeError, ValueError):
+            continue
+        ranked.append((rank_value, child))
+
+    if ranked:
+        best_rank = min(rank for rank, _ in ranked)
+        selected = [child for rank, child in ranked if rank == best_rank]
+        if len(selected) > 1:
+            quality = [
+                (_label_values(child.get("labels")).get("quality"), child)
+                for child in selected
+            ]
+            scored = [(score, child) for score, child in quality if score is not None]
+            if scored:
+                best_quality = max(score for score, _ in scored)
+                selected = [child for score, child in scored if score == best_quality]
+        pruned = len(candidates) - len(selected)
+        if pruned:
+            rejected["lower_ranked_alternative_branch"] += pruned
+        return selected
+
+    quality = [
+        (_label_values(child.get("labels")).get("quality"), child)
+        for child in candidates
+    ]
+    scored = [(score, child) for score, child in quality if score is not None]
+    if not scored:
+        return candidates
+
+    best_quality = max(score for score, _ in scored)
+    selected = [child for score, child in scored if score == best_quality]
+    pruned = len(candidates) - len(selected)
+    if pruned:
+        rejected["lower_quality_alternative_branch"] += pruned
+    return selected
+
+
 def build_conversations(
     rows,
     rejected: Counter | None = None,
@@ -285,6 +343,9 @@ def build_conversations(
             child for child in descendants
             if str(child.get("role", "")).casefold() != str(node.get("role", "")).casefold()
         ]
+        valid_children = _select_preferred_assistant_children(
+            node, valid_children, rejected
+        )
 
         if not valid_children:
             if str(node.get("role", "")).casefold() != "assistant" or len(next_path) < 2:
