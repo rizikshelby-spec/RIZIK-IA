@@ -15,6 +15,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+import numpy as np
+
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 if str(REPOSITORY_ROOT) not in sys.path:
     sys.path.insert(0, str(REPOSITORY_ROOT))
@@ -28,6 +30,38 @@ def sha256_bytes(payload: bytes) -> str:
 
 def sha256_file(path: Path) -> str:
     return sha256_bytes(path.read_bytes())
+
+
+def count_bpe_tokens_fast(text: str, tokenizer: ByteBPETokenizer) -> int:
+    """Count exact BPE tokens using vectorized rank-ordered merges.
+
+    This follows the tokenizer's left-to-right overlap rule but avoids its
+    Python-level repeated pair scan on multi-million-byte documents.
+    """
+    ids = np.frombuffer(str(text).encode("utf-8"), dtype=np.uint8).astype(np.int32)
+    if not len(ids):
+        return 1 if tokenizer.eos_token_id is not None else 0
+
+    for rank, (a, b) in enumerate(tokenizer.merges):
+        if len(ids) < 2:
+            break
+        positions = np.flatnonzero((ids[:-1] == a) & (ids[1:] == b))
+        if not len(positions):
+            continue
+        if a == b and len(positions) > 1:
+            run_starts = np.r_[0, np.flatnonzero(np.diff(positions) > 1) + 1]
+            run_ends = np.r_[run_starts[1:], len(positions)]
+            positions = np.concatenate([
+                positions[start:end:2]
+                for start, end in zip(run_starts, run_ends)
+            ])
+        remove = np.zeros(len(ids), dtype=bool)
+        remove[positions + 1] = True
+        merged = ids[~remove].copy()
+        merged[positions - np.arange(len(positions))] = 256 + rank
+        ids = merged
+
+    return int(len(ids)) + (1 if tokenizer.eos_token_id is not None else 0)
 
 
 def measure_token_budget(
@@ -95,8 +129,8 @@ def measure_token_budget(
         if sha256_bytes(raw) != str(item.get("sha256", "")).lower():
             raise ValueError(f"SHA-256 divergente no documento: {path.name}")
         text = raw.decode("utf-8", errors="strict")
-        ids = tokenizer.encode(text, add_eos=True)
-        token_counts[split] += len(ids)
+        token_count = count_bpe_tokens_fast(text, tokenizer)
+        token_counts[split] += token_count
         byte_counts[split] += len(raw)
         char_counts[split] += len(text)
         split_counts[split] += 1
@@ -106,7 +140,7 @@ def measure_token_budget(
             "split": split,
             "bytes": len(raw),
             "characters": len(text),
-            "tokens_including_eos": len(ids),
+            "tokens_including_eos": token_count,
             "sha256": sha256_bytes(raw),
         })
 
