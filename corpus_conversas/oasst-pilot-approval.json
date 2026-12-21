@@ -1,23 +1,24 @@
 {
   "schema_version": 1,
-  "review_status": "approved_for_experimental_sft_only",
-  "approved": true,
-  "approved_by": "project_owner",
-  "approved_at_utc_date": "2026-12-21",
-  "approval_basis": "O proprietário do projeto confirmou na conversa que as revisões já haviam sido concluídas e autorizou explicitamente a execução do treinamento. Este registro formaliza essa aprovação para este piloto, sem solicitar nova revisão.",
+  "review_status": "quarantined_pending_oasst_item_review",
+  "approved": false,
+  "approved_by": null,
+  "approved_at_utc_date": null,
+  "approval_basis": "A declaração existente em corpus_candidatos/revisao_usuario_declarada.json cobre somente 15 títulos do Project Gutenberg e registra explicitamente que direitos, terceiros, privacidade e autorização de treinamento continuam pendentes. Ela não comprova revisão de OASST1 nem OASST2.",
   "scope": {
-    "permitted": [
-      "validar o corpus candidato",
-      "executar um piloto de SFT no checkpoint próprio BACHGPT",
-      "exportar ONNX",
-      "executar benchmark independente",
-      "guardar artefato experimental para avaliação"
+    "reviewed_by_user_elsewhere": "Somente os 15 títulos identificados em corpus_candidatos/revisao_usuario_declarada.json",
+    "not_covered": [
+      "OpenAssistant OASST1",
+      "OpenAssistant OASST2"
     ],
-    "not_permitted": [
-      "publicar o checkpoint automaticamente",
-      "ativar o modelo no site",
-      "substituir o checkpoint-base publicado",
-      "declarar aprovação humana do modelo treinado antes da avaliação"
+    "permitted_now": [
+      "Manter os arquivos candidatos em quarentena",
+      "Executar auditorias técnicas sem treinamento"
+    ],
+    "not_permitted_now": [
+      "Treinar ou ajustar o modelo com OASST1/OASST2",
+      "Publicar ou ativar checkpoint derivado desses dados",
+      "Marcar permissão de treinamento, uso comercial ou revisão jurídica sem revisão específica documentada"
     ]
   },
   "sources": [
@@ -27,12 +28,15 @@
       "revision": "fdf72ae0827c1cda404aff25b6603abec9e3399b",
       "file": "2023-04-12_oasst_ready.messages.jsonl.gz",
       "file_sha256": "286a6e9a5a413b3272ae9c0b5a20d327983dea1c24342ae28cb244a6da65185c",
-      "declared_license": "Apache-2.0",
+      "dataset_card_license_claim": "Apache-2.0",
       "license_url": "https://www.apache.org/licenses/LICENSE-2.0",
-      "training_permission": true,
-      "commercial_use_allowed": true,
-      "license_reviewed": true,
-      "review_note": "Dataset card declara Apache-2.0 e descreve o OASST1 como corpus de conversas humanas geradas e anotadas. Condições de licença e atribuição Apache-2.0 serão preservadas."
+      "content_reviewed": false,
+      "license_reviewed": false,
+      "privacy_reviewed": false,
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "review_status": "pending_human_review",
+      "review_evidence": ""
     },
     {
       "id": "OPENASSISTANT-OASST2-PTBR",
@@ -40,12 +44,15 @@
       "revision": "2816f8648c217d06f500f6033da32a8d643433c8",
       "file": "2023-11-05_oasst2_ready.messages.jsonl.gz",
       "file_sha256": "a9f240c4c77aa1378364f70d37e753c07ba284e247b019d700e1947a0e5da751",
-      "declared_license": "Apache-2.0",
+      "dataset_card_license_claim": "Apache-2.0",
       "license_url": "https://www.apache.org/licenses/LICENSE-2.0",
-      "training_permission": true,
-      "commercial_use_allowed": true,
-      "license_reviewed": true,
-      "review_note": "Cartão do dataset declara Apache-2.0. Condições de licença e atribuição Apache-2.0 serão preservadas."
+      "content_reviewed": false,
+      "license_reviewed": false,
+      "privacy_reviewed": false,
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "review_status": "pending_human_review",
+      "review_evidence": ""
     }
   ],
   "candidate_evidence": {
@@ -54,9 +61,9 @@
     "rows_read": 224012,
     "eligible_conversation_paths": 780,
     "eligible_messages": 1732,
-    "distinct_conversation_trees": 269,
-    "exact_duplicate_paths": 0,
-    "note": "O importador preserva source_record_ids, remove IDs individuais de usuários, filtra para pt-BR e exclui mensagens sintéticas, apagadas, não aprovadas ou sinalizadas por moderação. Repetições de prompts entre ramos da mesma árvore permanecem agrupadas no split por família."
+    "training_permission_from_importer": false,
+    "import_report_status": "quarantined_pending_human_review",
+    "next_required_action": "Review item-level terms/licensing, sample contents, privacy and attribution for OASST1/OASST2. The existing 15-title Project Gutenberg review declaration does not apply."
   },
-  "required_attribution": "Incluir cópia da licença Apache-2.0 e aviso de atribuição OpenAssistant no artefato experimental. A aprovação de dados não aprova automaticamente o checkpoint resultante."
+  "workflow_policy": "The SFT workflow must verify pre-existing source-level approvals and must never write or elevate training_permission, commercial_use_allowed or legal_reviewed fields itself."
 }

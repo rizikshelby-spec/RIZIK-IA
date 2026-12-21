@@ -55,52 +55,51 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r requirements-motor.txt
 
-      - name: Registrar aprovação humana do lote e preservar licença
+      - name: Verificar revisão específica de OASST sem elevar permissões
         run: |
-          set -euo pipefail
           python - <<'PY'
           import json
           from pathlib import Path
 
-          approval_path = Path("corpus_conversas/oasst-pilot-approval.json")
-          approval = json.loads(approval_path.read_text(encoding="utf-8"))
-          if approval.get("approved") is not True:
-              raise SystemExit("Aprovação humana do piloto ausente.")
-          if approval.get("review_status") != "approved_for_experimental_sft_only":
-              raise SystemExit("Escopo de aprovação incompatível.")
-          approved_sources = {item["id"]: item for item in approval.get("sources", [])}
+          approval = json.loads(Path("corpus_conversas/oasst-pilot-approval.json").read_text(encoding="utf-8"))
+          if approval.get("approved") is not True or approval.get("review_status") != "approved_for_experimental_sft_only":
+              raise SystemExit("SFT bloqueado: OASST1/OASST2 ainda não têm revisão específica e autorização documentada.")
 
+          required_review_flags = (
+              "content_reviewed",
+              "license_reviewed",
+              "privacy_reviewed",
+              "training_permission",
+              "commercial_use_allowed",
+          )
+          approved = {item.get("id"): item for item in approval.get("sources", [])}
           manifest_path = Path("candidate-data/fontes.json")
           manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-          for source in manifest.get("sources", []):
-              reviewed = approved_sources.get(source.get("id"))
-              if not reviewed:
-                  raise SystemExit(f"Fonte sem revisão individual: {source.get('id')}")
-              if source.get("license") != reviewed.get("declared_license"):
-                  raise SystemExit(f"Licença divergente para {source.get('id')}")
-              if source.get("license_url", "").rstrip("/") != reviewed.get("license_url", "").rstrip("/"):
-                  raise SystemExit(f"URL da licença divergente para {source.get('id')}")
-              if source.get("dataset_revision") != reviewed.get("revision"):
-                  raise SystemExit(f"Revisão do dataset divergente para {source.get('id')}")
-              if source.get("dataset_file_sha256") != reviewed.get("file_sha256"):
-                  raise SystemExit(f"SHA-256 do arquivo divergente para {source.get('id')}")
-              source["training_permission"] = True
-              source["commercial_use_allowed"] = True
-              source["legal_reviewed"] = True
-              source["review_note"] = (
-                  "Revisão humana concluída pelo proprietário do projeto em 2026-12-21; "
-                  "dataset card e licença Apache-2.0 conferidos. Uso autorizado somente "
-                  "para este piloto SFT experimental, não publicado."
-              )
-              source["permission_reference"] = (
-                  reviewed["dataset_url"] + " | " + reviewed["license_url"] +
-                  " | aprovação registrada em corpus_conversas/oasst-pilot-approval.json"
-              )
-              source["reviewed_at_utc_date"] = approval["approved_at_utc_date"]
-              source["review_scope"] = "experimental_sft_only"
-          if set(approved_sources) != {source["id"] for source in manifest.get("sources", [])}:
-              raise SystemExit("O manifesto contém fontes ausentes ou extras em relação à aprovação.")
-          manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          sources = manifest.get("sources", [])
+          if not isinstance(sources, list) or set(approved) != {item.get("id") for item in sources}:
+              raise SystemExit("OASST bloqueado: fontes aprovadas e manifesto não correspondem exatamente.")
+
+          for source in sources:
+              item = approved[source["id"]]
+              if item.get("review_status") != "approved":
+                  raise SystemExit(f"Fonte {source['id']} ainda não tem revisão item a item aprovada.")
+              for field in required_review_flags:
+                  if item.get(field) is not True or source.get(field) is not True:
+                      raise SystemExit(f"Fonte {source['id']} sem aprovação pré-existente para {field}.")
+              if source.get("license") != item.get("dataset_card_license_claim"):
+                  raise SystemExit(f"Licença divergente para {source['id']}.")
+              if source.get("license_url", "").rstrip("/") != item.get("license_url", "").rstrip("/"):
+                  raise SystemExit(f"URL da licença divergente para {source['id']}.")
+              if source.get("dataset_revision") != item.get("revision"):
+                  raise SystemExit(f"Revisão do dataset divergente para {source['id']}.")
+              if source.get("dataset_file_sha256") != item.get("file_sha256"):
+                  raise SystemExit(f"SHA-256 divergente para {source['id']}.")
+              if not str(item.get("review_evidence", "")).strip():
+                  raise SystemExit(f"Fonte {source['id']} sem evidência de revisão.")
+              if not str(source.get("review_note", "")).strip() or not str(source.get("permission_reference", "")).strip():
+                  raise SystemExit(f"Fonte {source['id']} sem nota e referência de permissão no manifesto.")
+
+          print("Revisões e permissões pré-existentes conferidas. Nenhum campo de permissão foi alterado pelo workflow.")
           PY
           curl -fsSL https://www.apache.org/licenses/LICENSE-2.0.txt -o candidate-data/LICENSE-APACHE-2.0.txt
           cp corpus_conversas/oasst-pilot-approval.json candidate-data/
