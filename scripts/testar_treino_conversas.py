@@ -46,6 +46,44 @@ class ConversationalTrainingTests(unittest.TestCase):
                     owners[key]=label
         self.assertEqual(sum(len(part) for part in parts),31)
 
+    def test_shared_user_turn_never_leaks_between_multiturn_splits(self):
+        rows=[dict(row,families=dict(row["families"])) for row in self.rows]
+        rows[0]["messages"]=[
+            {"role":"user","content":"Contexto independente A"},
+            {"role":"assistant","content":"Resposta A"},
+            {"role":"user","content":"  Pergunta compartilhada  "},
+            {"role":"assistant","content":"Resposta compartilhada A"},
+        ]
+        rows[0]["user"]="Contexto independente A\\n  Pergunta compartilhada  "
+        rows[1]["messages"]=[
+            {"role":"user","content":"Contexto independente B"},
+            {"role":"assistant","content":"Resposta B"},
+            {"role":"user","content":"pergunta compartilhada"},
+            {"role":"assistant","content":"Resposta compartilhada B"},
+        ]
+        rows[1]["user"]="Contexto independente B\\npergunta compartilhada"
+        parts=split_conversations(rows,91)
+        owner={}
+        for label,part in enumerate(parts):
+            for row in part:
+                for message in row.get("messages",[]):
+                    if message.get("role")=="user":
+                        key=" ".join(message["content"].casefold().split())
+                        if key in owner:
+                            self.assertEqual(owner[key],label,"um turno user compartilhado vazou entre conjuntos")
+                        else:
+                            owner[key]=label
+        shared_labels=[
+            label
+            for label,part in enumerate(parts)
+            if any(
+                message.get("role")=="user"
+                and " ".join(message["content"].casefold().split())=="pergunta compartilhada"
+                for row in part for message in row.get("messages",[])
+            )
+        ]
+        self.assertEqual(shared_labels,[shared_labels[0]]*len(shared_labels))
+
     def test_shared_family_never_leaks_between_splits(self):
         rows=[dict(row,families=dict(row["families"])) for row in self.rows]
         rows[1]["families"]["origin"]=rows[0]["families"]["origin"]
