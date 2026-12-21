@@ -251,8 +251,53 @@ BOOKS = (
             "Não presumir que o ano de lançamento do eBook seja o ano de publicação da obra."
         ],
     },
+    {
+        "ebook_id": "62896",
+        "title": "Ao Entardecer (Contos Varios)",
+        "author": "Visconde de Taunay (Alfredo d'Escragnolle Taunay)",
+        "author_death_year": 1899,
+        "original_publication": "Dados de edição original devem ser confirmados no exemplar; catálogo descreve coleção de contos brasileiros.",
+        "source_url": "https://www.gutenberg.org/ebooks/62896",
+        "text_url": "https://www.gutenberg.org/cache/epub/62896/pg62896.txt",
+        "illustrator": "",
+        "review_flags": [
+            "A ficha identifica o autor como Alfredo d'Escragnolle Taunay (1843–1899); confirmar em fonte biográfica brasileira independente.",
+            "O catálogo lista seis contos, incluindo Pobre menino e Ciganinha; conferir edição e se os textos foram publicados separadamente.",
+            "Verificar prefácios, notas, materiais de terceiros, transcrição e marcadores de figuras."
+        ],
+    },
+    {
+        "ebook_id": "62525",
+        "title": "Historias Brazileiras",
+        "author": "Visconde de Taunay (Alfredo d'Escragnolle Taunay)",
+        "author_death_year": 1899,
+        "original_publication": "Dados da edição original não informados na ficha do eBook; confirmar no exemplar-fonte.",
+        "source_url": "https://www.gutenberg.org/ebooks/62525",
+        "text_url": "https://www.gutenberg.org/cache/epub/62525/pg62525.txt",
+        "illustrator": "",
+        "review_flags": [
+            "A ficha identifica o autor como Alfredo d'Escragnolle Taunay (1843–1899); confirmar em fonte biográfica brasileira independente.",
+            "A coleção contém ficção brasileira e texto relacionado ao Paraguai; conferir edição, cronologia e eventuais materiais históricos/terceiros.",
+            "A ausência de edição original no cartão exige exame da folha de rosto e notas da transcrição."
+        ],
+    },
+    {
+        "ebook_id": "63606",
+        "title": "Lupe",
+        "author": "Conde de Affonso Celso (Affonso Celso de Assis Figueiredo)",
+        "author_death_year": 1938,
+        "original_publication": "Edição original não identificada no cartão do eBook; confirmar data e local na folha de rosto.",
+        "source_url": "https://www.gutenberg.org/ebooks/63606",
+        "text_url": "https://www.gutenberg.org/cache/epub/63606/pg63606.txt",
+        "illustrator": "",
+        "review_flags": [
+            "A ficha identifica o autor como Affonso Celso de Assis Figueiredo (1860–1938); confirmar a data de falecimento em fonte biográfica independente.",
+            "O cartão classifica a obra como ficção brasileira, mas não informa publicação original; não presumir a edição a partir da data do eBook.",
+            "Conferir titularidade, edição, prefácios, notas, documentos citados, materiais de terceiros e integridade da transcrição."
+        ],
+    },
 )
-
+ 
 START_RE = re.compile(r"^\*\*\* START OF THE PROJECT GUTENBERG EBOOK .+ \*\*\*$", re.M)
 END_RE = re.compile(r"^\*\*\* END OF THE PROJECT GUTENBERG EBOOK .+ \*\*\*$", re.M)
 FIGURE_RE = re.compile(r"^\s*(?:Image|\[(?:Figura|Ilustra[cç][aã]o|Illustration|Image)[^\]]*\])\s*$", re.I)
