@@ -76,11 +76,11 @@ jobs:
           assert all(not source.get("sharealike_obligations_reviewed",False) for source in manifest["sources"])
           assert all("text" not in document for document in manifest["documents"])
           (root/"LEIA-ME.txt").write_text(
-              "Pacote público contém somente metadados, licenças declaradas, proveniência e hashes.\\n"
-              "Os textos originais não são incluídos neste artefato.\\n"
-              "Nenhum item foi aprovado para pré-treinamento ou SFT.\\n"
-              "CC BY-SA permanece bloqueado até revisão das obrigações de atribuição/ShareAlike.\\n"
-              "Os filtros de e-mail/CPF não equivalem a remoção integral de dados pessoais.\\n",
+              "Pacote público contém somente metadados, licenças declaradas, proveniência e hashes.\n"
+              "Os textos originais não são incluídos neste artefato.\n"
+              "Nenhum item foi aprovado para pré-treinamento ou SFT.\n"
+              "CC BY-SA permanece bloqueado até revisão das obrigações de atribuição/ShareAlike.\n"
+              "Os filtros de e-mail/CPF não equivalem a remoção integral de dados pessoais.\n",
               encoding="utf-8"
           )
           print(json.dumps({
