@@ -1,6 +1,9 @@
 name: Experimento SFT BACHGPT v2 — comparação pareada EOS
 
 on:
+  workflow_run:
+    workflows: ["BACHGPT — pré-treino Gutenberg pt-BR (candidato isolado)"]
+    types: [completed]
   workflow_dispatch:
     inputs:
       eos_loss_weight:
@@ -28,6 +31,7 @@ concurrency:
 
 jobs:
   sft-eos-experiment:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -54,7 +58,7 @@ jobs:
         with:
           name: bachgpt-v2-gutenberg-base-candidate
           repository: ${{ github.repository }}
-          run-id: ${{ inputs.base_run_id }}
+          run-id: ${{ inputs.base_run_id || github.event.workflow_run.id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: artifacts/v2-preserved
 
