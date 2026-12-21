@@ -84,6 +84,40 @@ class ConversationalTrainingTests(unittest.TestCase):
         ]
         self.assertEqual(len(shared_labels),1,"pergunta compartilhada deve pertencer a exatamente um conjunto")
 
+    def test_shared_assistant_turn_never_leaks_between_multiturn_splits(self):
+        rows=[dict(row,families=dict(row["families"])) for row in self.rows]
+        rows[0]["messages"]=[
+            {"role":"user","content":"Pergunta A independente"},
+            {"role":"assistant","content":"Resposta compartilhada e idêntica"},
+        ]
+        rows[0]["user"]="Pergunta A independente"
+        rows[1]["messages"]=[
+            {"role":"user","content":"Pergunta B independente"},
+            {"role":"assistant","content":"  resposta compartilhada e idêntica  "},
+        ]
+        rows[1]["user"]="Pergunta B independente"
+        parts=split_conversations(rows,92)
+        owners={}
+        for label,part in enumerate(parts):
+            for row in part:
+                for message in row.get("messages",[]):
+                    if message.get("role")=="assistant":
+                        key=" ".join(message["content"].casefold().split())
+                        if key in owners:
+                            self.assertEqual(owners[key],label,"uma resposta assistant repetida vazou entre conjuntos")
+                        else:
+                            owners[key]=label
+        shared_labels=[
+            label
+            for label,part in enumerate(parts)
+            if any(
+                message.get("role")=="assistant"
+                and " ".join(message["content"].casefold().split())=="resposta compartilhada e idêntica"
+                for row in part for message in row.get("messages",[])
+            )
+        ]
+        self.assertEqual(len(shared_labels),1,"resposta repetida deve pertencer a exatamente um conjunto")
+
     def test_shared_family_never_leaks_between_splits(self):
         rows=[dict(row,families=dict(row["families"])) for row in self.rows]
         rows[1]["families"]["origin"]=rows[0]["families"]["origin"]
