@@ -71,6 +71,14 @@ class PrepareOASSTV2Tests(unittest.TestCase):
             self.assertTrue(train_prompts.isdisjoint(val_prompts))
             self.assertTrue(train_prompts.isdisjoint(test_prompts))
             self.assertTrue(val_prompts.isdisjoint(test_prompts))
+            # Nenhuma família de origem/autoria/tarefa/estrutura pode cruzar splits.
+            for field in ("origin", "authorship", "task", "structure"):
+                train_family = {row["families"][field] for row in sft_rows}
+                val_family = {row["families"][field] for row in validation_rows}
+                test_family = {row["families"][field] for row in test_rows}
+                self.assertTrue(train_family.isdisjoint(val_family), field)
+                self.assertTrue(train_family.isdisjoint(test_family), field)
+                self.assertTrue(val_family.isdisjoint(test_family), field)
             self.assertEqual(
                 len(sft_rows) + len(validation_rows) + len(test_rows),
                 report["input_conversations"]
@@ -85,6 +93,11 @@ class PrepareOASSTV2Tests(unittest.TestCase):
             )
             self.assertEqual(len(corpus_manifest["documents"]), report["pretraining_documents"])
             self.assertTrue(all(item["sha256"] for item in corpus_manifest["documents"]))
+            self.assertEqual(
+                sum(item["conversations"] for item in corpus_manifest["documents"]),
+                len(sft_rows),
+                "a contagem do texto de pré-treino deve preservar todas as conversas train",
+            )
 
     def test_rejects_dataset_without_license_approval(self):
         with tempfile.TemporaryDirectory() as td:
