@@ -1,3 +1,4 @@
-Experimento SFT EOS ponderado.
-Base: artefato preservado do workflow 50816045255.
-Sem repetir pretreino; sem publicacao automatica.
+Disparar experimento pareado de SFT EOS.
+Comparar EOS=1.0 e EOS=4.0 sobre a mesma partição curada OASST PT-BR.
+Reutilizar checkpoint-base BACHGPT v2 preservado; não repetir pré-treino.
+Preservar ambos os candidatos sem publicação ou ativação.
