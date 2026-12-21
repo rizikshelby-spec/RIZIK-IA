@@ -58,7 +58,7 @@ jobs:
       - name: Importar OASST1 e OASST2 em PT-BR com filtros de privacidade
         run: |
           python -m py_compile scripts/importar_oasst_ptbr.py scripts/preparar_oasst_v2.py
-          python -m unittest scripts.testar_importar_oasst_ptbr scripts.testar_preparar_oasst_v2 -v
+          python -m unittest scripts.testar_importador_oasst_ptbr scripts.testar_importar_oasst_ptbr scripts.testar_preparar_oasst_v2 -v
           python scripts/importar_oasst_ptbr.py --overwrite
           python validar_corpus.py --kind conversation --data corpus_conversas/candidatos/openassistant_ptbr/conversas.jsonl --manifest corpus_conversas/candidatos/openassistant_ptbr/fontes.json
 

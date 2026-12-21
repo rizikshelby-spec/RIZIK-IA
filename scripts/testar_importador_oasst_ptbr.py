@@ -1,4 +1,5 @@
 import unittest
+from collections import Counter
 
 from scripts.importar_oasst_ptbr import (
     SOURCE_ID,
@@ -80,6 +81,60 @@ class OASSTImportTests(unittest.TestCase):
             "ramos da mesma árvore precisam permanecer no mesmo grupo de split",
         )
         self.assertNotIn("user_id", by_leaf["oasst1:a2"])
+
+    def test_prefers_rank_zero_assistant_response_over_lower_ranked_siblings(self):
+        rows = [
+            message("u1", None, "prompter", "Explique um conceito."),
+            message(
+                "a1",
+                "u1",
+                "assistant",
+                "Resposta longa, mas com rank inferior.",
+                rank=1,
+                labels={"quality": {"value": 0.99, "count": 4}},
+            ),
+            message(
+                "a0",
+                "u1",
+                "assistant",
+                "Resposta preferida pelo rank do OASST.",
+                rank=0,
+                labels={"quality": {"value": 0.40, "count": 4}},
+            ),
+        ]
+        rejected = Counter()
+        conversations = build_conversations(rows, rejected)
+        self.assertEqual(len(conversations), 1)
+        self.assertEqual(conversations[0]["source_record_ids"][-1], "oasst1:a0")
+        self.assertEqual(
+            conversations[0]["messages"][-1]["content"],
+            "Resposta preferida pelo rank do OASST.",
+        )
+        self.assertEqual(rejected["lower_ranked_alternative_branch"], 1)
+
+    def test_uses_highest_aggregated_quality_when_rank_is_missing(self):
+        rows = [
+            message("u1", None, "prompter", "Explique outro conceito."),
+            message(
+                "a1",
+                "u1",
+                "assistant",
+                "Resposta de qualidade menor.",
+                labels={"quality": {"value": 0.25, "count": 3}},
+            ),
+            message(
+                "a2",
+                "u1",
+                "assistant",
+                "Resposta com melhor avaliação agregada.",
+                labels={"quality": {"value": 0.95, "count": 3}},
+            ),
+        ]
+        rejected = Counter()
+        conversations = build_conversations(rows, rejected)
+        self.assertEqual(len(conversations), 1)
+        self.assertEqual(conversations[0]["source_record_ids"][-1], "oasst1:a2")
+        self.assertEqual(rejected["lower_quality_alternative_branch"], 1)
 
     def test_invalid_assistant_node_cuts_the_branch_instead_of_leaking(self):
         rows = [
