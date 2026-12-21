@@ -50,37 +50,55 @@ def build_pretraining_documents(
     if chunk_conversations < 1:
         raise ValueError("chunk_conversations precisa ser positivo.")
 
-    by_source: dict[str, list[dict[str, Any]]] = {}
+    by_source: dict[str, dict[str, list[dict[str, Any]]]] = {}
     for row in rows:
         source_id = str(row.get("source_id", "")).strip()
+        families = row.get("families")
+        family_id = str(families.get("origin", "")).strip() if isinstance(families, dict) else ""
         if not source_id:
             raise ValueError("Conversa sem source_id durante a preparação do pré-treino.")
-        by_source.setdefault(source_id, []).append(row)
+        if not family_id:
+            raise ValueError("Conversa sem families.origin durante a preparação do pré-treino.")
+        by_source.setdefault(source_id, {}).setdefault(family_id, []).append(row)
 
     corpus_dir.mkdir(parents=True, exist_ok=True)
-    for old in corpus_dir.glob("*.txt"):
+    for old in corpus_dir.rglob("*.txt"):
         old.unlink()
 
     docs: list[dict[str, Any]] = []
     for source_id in sorted(by_source):
-        conversations = by_source[source_id]
-        chunks = [
-            conversations[i:i + chunk_conversations]
-            for i in range(0, len(conversations), chunk_conversations)
-        ]
+        # Árvores de diálogo são indivisíveis: arquivos distintos nunca
+        # compartilham o mesmo origin, mesmo quando uma árvore é muito longa.
+        family_groups = by_source[source_id]
+        chunks: list[dict[str, Any]] = []
+        current_rows: list[dict[str, Any]] = []
+        current_families: list[str] = []
+        for family_id in sorted(family_groups):
+            group = family_groups[family_id]
+            if current_rows and len(current_rows) + len(group) > chunk_conversations:
+                chunks.append({
+                    "rows": current_rows,
+                    "family_ids": current_families,
+                })
+                current_rows = []
+                current_families = []
+            current_rows.extend(group)
+            current_families.append(family_id)
+        if current_rows:
+            chunks.append({"rows": current_rows, "family_ids": current_families})
 
-        # Evita documentos menores que o mínimo do validador ao incorporar
-        # o último fragmento curto ao documento anterior da mesma fonte.
         rendered = [
             {
-                "text": "\\n\\n".join(render_conversation(row) for row in chunk).strip(),
-                "conversations": len(chunk),
+                "text": "\\n\\n".join(render_conversation(row) for row in chunk["rows"]).strip(),
+                "conversations": len(chunk["rows"]),
+                "family_ids": list(chunk["family_ids"]),
             }
             for chunk in chunks
         ]
         if len(rendered) > 1 and len(rendered[-1]["text"]) < 500:
             rendered[-2]["text"] += "\\n\\n" + rendered[-1]["text"]
             rendered[-2]["conversations"] += rendered[-1]["conversations"]
+            rendered[-2]["family_ids"].extend(rendered[-1]["family_ids"])
             rendered.pop()
         for chunk_index, item in enumerate(rendered):
             body = item["text"]
@@ -96,6 +114,7 @@ def build_pretraining_documents(
                 "sha256": hashlib.sha256(raw).hexdigest(),
                 "characters": len(body),
                 "conversations": item["conversations"],
+                "family_ids": sorted(item["family_ids"]),
             })
 
     if len(docs) < 3:
