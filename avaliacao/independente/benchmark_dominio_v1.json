@@ -967,18 +967,18 @@
       "domain": "matematica",
       "skill": "aumento_percentual",
       "difficulty": "basico",
-      "prompt": "Um valor passa de 80 para 100. Qual foi o aumento percentual sobre o inicial?",
+      "prompt": "Uma mensalidade subiu de R$ 120 para R$ 156. Qual foi o aumento percentual em relação ao valor anterior?",
       "expected": {
-        "answer": "25%",
+        "answer": "30%",
         "steps": [
-          "aumento=20",
-          "20/80×100=25%"
+          "aumento=36",
+          "36/120×100=30%"
         ]
       },
       "rubric": [
-        "resposta esperada: 25%",
-        "raciocínio/fatos: aumento=20; 20/80×100=25%",
-        "evitar: usar 100 como base"
+        "resposta esperada: 30%",
+        "raciocínio/fatos: aumento=36; 36/120×100=30%",
+        "evitar: usar 156 como base"
       ],
       "traps": [
         "usar 100 como base"
