@@ -2791,6 +2791,7 @@ async function rotear(texto, profundidadeRoteamento = 0) {
         llm: LLM, history, cognitivePlan: planoCognitivoInicial, getMemoryContext: () => BACHMemory.buildContext(texto, RizikBrain, {history}),
         mediaContext: [ultimaMidiaInfo?.resumo || "", ultimoArquivo?.texto || ""].filter(Boolean).join("\n\n"),
         toolContext: dept ? { origin: dept.origem || "ferramenta local", result: dept.texto || "" } : null,
+        allowExperimentalGeneration: true,
         maxNewTokens: 128, requireKnowledgeIndex: false
       });
       if (respostaCognitiva?.text) {
@@ -3135,6 +3136,7 @@ async function rotear(texto, profundidadeRoteamento = 0) {
       const respostaPropria = await BACHCognition.respond(texto, {
         llm: LLM, history, cognitivePlan: planoCognitivoInicial, getMemoryContext: () => BACHMemory.buildContext(texto, RizikBrain, {history}),
         mediaContext: [ultimaMidiaInfo?.resumo || "", ultimoArquivo?.texto || ""].filter(Boolean).join("\n\n"),
+        allowExperimentalGeneration: true,
         maxNewTokens: 128, requireKnowledgeIndex: false
       });
       if (respostaPropria?.text) {
