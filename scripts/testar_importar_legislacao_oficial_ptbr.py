@@ -94,6 +94,57 @@ class OfficialLegislationImporterTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "cabeçalho oficial"):
             extract_official_act(sample_html("Outro título oficial").decode("utf-8"), act)
 
+
+    def test_source_validator_rejects_normalized_excluded_law_number(self):
+        from validar_corpus import read_manifest
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            manifest={"schema_version":1,"sources":[{
+                "id":"bad-act","title":"Ato inválido","author":"União Federal",
+                "license":"Official-Act-Brazil","url":"https://www.planalto.gov.br/ccivil_03/leis/l11340.htm",
+                "rights_evidence_url":RIGHTS_EVIDENCE_URL,
+                "rights_basis":RIGHTS_BASIS,
+                "official_act":True,"act_type":"lei","act_number":"Lei nº 11.340/2006",
+                "official_publication_date":"2006-08-07","access_date":"2026-12-21",
+                "training_permission":True,"commercial_use_allowed":True,"legal_reviewed":True,
+                "third_party_assets_removed":True,"editorial_content_removed":True,
+                "personal_data_reviewed":True,
+                "source_authority":"Presidência da República — Portal da Legislação",
+                "review_status":"official_legislative_text_verified",
+                "review_note":"Ato oficial de teste com nota detalhada e evidência jurídica formal.",
+                "publication_reference":"Diário Oficial da União.",
+                "rights_evidence_url":RIGHTS_EVIDENCE_URL,
+            }]}
+            path=root/"fontes.json"
+            path.write_text(json.dumps(manifest),encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"11.340"):
+                read_manifest(path)
+
+    def test_exact_bpe_budget_uses_train_only_and_keeps_no_training_side_effects(self):
+        from scripts.medir_legislacao_oficial_ptbr import measure_corpus
+        manifest=valid_manifest()
+        with tempfile.TemporaryDirectory() as td:
+            base=Path(td)
+            manifest_path=base/"input-manifest.json"
+            manifest_path.write_text(json.dumps(manifest),encoding="utf-8")
+            output=base/"prepared"
+            def fake_download(act):
+                return sample_html(act["start_marker"]),act["url"]
+            prepare(manifest_path,output,downloader=fake_download)
+            report=measure_corpus(
+                output,output/"fontes.json",
+                parameter_count=100,vocab_size=300,
+                output_path=base/"budget.json",
+            )
+            self.assertEqual(report["splits"]["train"]["documents"],9)
+            self.assertEqual(report["splits"]["validation"]["documents"],1)
+            self.assertEqual(report["splits"]["test"]["documents"],1)
+            self.assertGreater(report["splits"]["train"]["tokens_including_eos"],0)
+            self.assertFalse(report["training_started"])
+            self.assertFalse(report["active_corpus_modified"])
+            self.assertFalse(report["checkpoint_modified"])
+            self.assertTrue((base/"budget.json").is_file())
+
     def test_prepare_builds_separate_quarantine_corpus_and_validates_it(self):
         manifest = valid_manifest()
         with tempfile.TemporaryDirectory() as td:
