@@ -6,6 +6,7 @@ on:
       - "scripts/importar_carolina_ptbr.py"
       - "requirements-corpus.txt"
       - ".github/workflows/importar-carolina-ptbr.yml"
+      - "scripts/trigger-carolina-pub-review.txt"
   pull_request:
     branches: [main]
     paths:
