@@ -133,6 +133,21 @@ def split_conversations(rows,seed=20261213):
         if not question:
             raise ValueError(f"Registro {index}: pergunta vazia não pode ser separada.")
         keys=[("question",question)]
+        # Em diálogos com vários turnos, dois caminhos podem compartilhar
+        # uma pergunta individual mesmo que a sequência completa de perguntas
+        # seja diferente. Agrupe cada turno user para impedir vazamento entre
+        # treino, validação e teste.
+        messages=row.get("messages") or []
+        if not isinstance(messages,list):
+            raise ValueError(f"Registro {index}: messages precisa ser uma lista.")
+        for turn_index,message in enumerate(messages):
+            if not isinstance(message,dict):
+                raise ValueError(f"Registro {index}, turno {turn_index}: mensagem inválida.")
+            if message.get("role")=="user":
+                turn_question=_normalize_key(message.get("content",""))
+                if not turn_question:
+                    raise ValueError(f"Registro {index}, turno {turn_index}: pergunta vazia.")
+                keys.append(("question_turn",turn_question))
         families=row.get("families")
         if not isinstance(families,dict):
             raise ValueError(f"Registro {index}: metadados families ausentes.")
