@@ -18,6 +18,7 @@ from torch.nn import functional as F
 from tokenizador_bpe import ByteBPETokenizer
 from validar_corpus import validate_text_corpus
 
+DEFAULT_MIN_TRAIN_TOKENS_PER_PARAMETER = 20.0
 SPECIAL = ["<unk>"]
 class CharTokenizer:
     def __init__(self, chars: List[str]):
@@ -364,7 +365,7 @@ def main():
     ap.add_argument("--context",type=int,default=220);ap.add_argument("--vocab-size",type=int,default=2048);ap.add_argument("--width",type=int,default=192)
     ap.add_argument("--layers",type=int,default=4);ap.add_argument("--heads",type=int,default=6)
     ap.add_argument("--lr",type=float,default=3e-4);ap.add_argument("--seed",type=int,default=20261213)
-    ap.add_argument("--min-train-tokens-per-parameter",type=float,default=20.0,
+    ap.add_argument("--min-train-tokens-per-parameter",type=float,default=DEFAULT_MIN_TRAIN_TOKENS_PER_PARAMETER,
                     help="Bloqueia o início do treino se a contagem BPE do corpus de treino por parâmetro ficar abaixo do limite (padrão 20; use 0 somente em testes controlados).")
     args=ap.parse_args()
     random.seed(args.seed);torch.manual_seed(args.seed)
