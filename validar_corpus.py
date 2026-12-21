@@ -7,7 +7,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 # Conteúdo gerado por qualquer modelo de IA não é fonte elegível para treino.
-ALLOWED_LICENSES={"CC0-1.0","CC-BY-3.0","CC-BY-4.0","CC-BY-SA-3.0","CC-BY-SA-4.0","Apache-2.0","Public-Domain-Verified","Public-Domain-Reviewed-Brazil","Original-Author","Custom-Authorized"}
+ALLOWED_LICENSES={"CC0-1.0","CC-BY-3.0","CC-BY-4.0","CC-BY-SA-3.0","CC-BY-SA-4.0","Apache-2.0","Public-Domain-Verified","Public-Domain-Reviewed-Brazil","Official-Act-Brazil","Original-Author","Custom-Authorized"}
 LICENSE_URLS={
     "CC0-1.0":"https://creativecommons.org/publicdomain/zero/1.0/",
     "CC-BY-3.0":"https://creativecommons.org/licenses/by/3.0/",
@@ -197,6 +197,58 @@ def _validate_brazil_public_domain_registry_record(source, source_id):
         raise ValueError(f"Fonte {source_id}: publication_year precisa ser numérico.") from exc
 
 
+def _validate_official_act_source(source, source_id):
+    """Aceita somente texto legislativo oficial sem material editorial de terceiros."""
+    if source.get("official_act") is not True:
+        raise ValueError(f"Fonte {source_id}: official_act precisa ser true.")
+    act_type = str(source.get("act_type", "")).strip().casefold()
+    if act_type not in {"lei", "constituição"}:
+        raise ValueError(f"Fonte {source_id}: tipo de ato oficial não permitido.")
+    act_number = re.sub(r"[^0-9./-]", "", str(source.get("act_number", "")))
+    if not act_number:
+        raise ValueError(f"Fonte {source_id}: act_number ausente.")
+    if act_type == "lei" and act_number in {"11340/2006", "11.340/2006", "11340"}:
+        raise ValueError("Lei 11.340/2006 está explicitamente excluída desta coleta.")
+    source_url = str(source.get("url", "")).strip()
+    parsed = urlparse(source_url)
+    if parsed.scheme != "https" or parsed.hostname not in {"www.planalto.gov.br", "planalto.gov.br"}:
+        raise ValueError(f"Fonte {source_id}: ato deve vir diretamente do Portal da Legislação do Planalto.")
+    if parsed.username or parsed.password or parsed.query:
+        raise ValueError(f"Fonte {source_id}: URL deve ser canônica, sem credenciais ou parâmetros.")
+    if not parsed.path.startswith(("/ccivil_03/leis/", "/ccivil_03/constituicao/", "/ccivil_03/_ato")):
+        raise ValueError(f"Fonte {source_id}: caminho fora do acervo oficial permitido.")
+    basis = str(source.get("rights_basis", "")).strip()
+    if "lei 9.610/1998" not in basis.casefold() or "art. 8" not in basis.casefold() or "iv" not in basis.casefold():
+        raise ValueError(f"Fonte {source_id}: fundamento deve registrar Lei 9.610/1998, art. 8º, IV.")
+    evidence = str(source.get("rights_evidence_url", "")).strip()
+    evidence_parsed = urlparse(evidence)
+    if evidence_parsed.scheme != "https" or evidence_parsed.hostname not in {"www.planalto.gov.br", "planalto.gov.br"}:
+        raise ValueError(f"Fonte {source_id}: evidência jurídica precisa apontar para o texto oficial da Lei 9.610.")
+    if not evidence_parsed.path.endswith("/leis/l9610.htm"):
+        raise ValueError(f"Fonte {source_id}: URL de evidência jurídica inesperada.")
+    for field in ("official_publication_date", "access_date"):
+        try:
+            date.fromisoformat(str(source.get(field, "")))
+        except ValueError as exc:
+            raise ValueError(f"Fonte {source_id}: {field} precisa ser uma data ISO.") from exc
+    for field in ("training_permission", "commercial_use_allowed", "legal_reviewed"):
+        if source.get(field) is not True:
+            raise ValueError(f"Fonte {source_id}: {field} precisa ser true.")
+    for field in ("third_party_assets_removed", "editorial_content_removed", "personal_data_reviewed"):
+        if source.get(field) is not True:
+            raise ValueError(f"Fonte {source_id}: {field} precisa estar confirmado.")
+    if source.get("source_authority") != "Presidência da República — Portal da Legislação":
+        raise ValueError(f"Fonte {source_id}: autoridade de origem não corresponde ao Planalto.")
+    if source.get("review_status") != "official_legislative_text_verified":
+        raise ValueError(f"Fonte {source_id}: status de verificação do ato oficial ausente.")
+    if len(str(source.get("review_note", "")).strip()) < 80:
+        raise ValueError(f"Fonte {source_id}: review_note precisa documentar escopo e limpeza.")
+    if not str(source.get("publication_reference", "")).strip():
+        raise ValueError(f"Fonte {source_id}: referência oficial de publicação ausente.")
+    if source.get("act_number") == "11.340/2006":
+        raise ValueError("Lei 11.340/2006 está explicitamente excluída desta coleta.")
+
+
 def read_manifest(path):
     path=Path(path)
     if not path.is_file():
@@ -243,6 +295,8 @@ def read_manifest(path):
             _validate_public_domain_review(src, sid)
         if src["license"]=="Public-Domain-Reviewed-Brazil":
             _validate_brazil_public_domain_registry_record(src, sid)
+        if src["license"]=="Official-Act-Brazil":
+            _validate_official_act_source(src, sid)
         if src["license"] in {"Original-Author","Custom-Authorized"} and len(str(src.get("permission_reference","")).strip())<10:
             raise ValueError(f"Fonte {sid}: informe permission_reference verificável.")
         sources[sid]=src
