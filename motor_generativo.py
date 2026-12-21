@@ -364,8 +364,8 @@ def main():
     ap.add_argument("--context",type=int,default=220);ap.add_argument("--vocab-size",type=int,default=2048);ap.add_argument("--width",type=int,default=192)
     ap.add_argument("--layers",type=int,default=4);ap.add_argument("--heads",type=int,default=6)
     ap.add_argument("--lr",type=float,default=3e-4);ap.add_argument("--seed",type=int,default=20261213)
-    ap.add_argument("--min-train-tokens-per-parameter",type=float,default=0.0,
-                    help="Bloqueia o início do treino se tokens BPE únicos/Parâmetros ficarem abaixo do limite (0 desativa).")
+    ap.add_argument("--min-train-tokens-per-parameter",type=float,default=20.0,
+                    help="Bloqueia o início do treino se a contagem BPE do corpus de treino por parâmetro ficar abaixo do limite (padrão 20; use 0 somente em testes controlados).")
     args=ap.parse_args()
     random.seed(args.seed);torch.manual_seed(args.seed)
     validate_text_corpus(args.data_dir,Path(args.data_dir)/"fontes.json")
