@@ -12,3 +12,5 @@ Retry 6: além do ArticleMeta XMLRSPS, consultar a página oficial SciELO por PI
 Retry 7: exceções agora distinguem falha do ArticleMeta da falha de cross-check da página SciELO; testes cobrem os dois caminhos.
 
 Retry 8: usar Crossref como verificação independente de DOI, título e URLs de licença quando SciELO HTML der 403; comparar com ArticleMeta; bloquear DOI não resolvido, título divergente ou licença ausente/inconsistente.
+
+Retry 9: importar unicodedata e urllib.parse.quote usados pelo caminho Crossref; manter bloqueios e testes de divergência.
