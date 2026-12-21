@@ -15,13 +15,13 @@ GUTENBERG_MIRROR = "https://gutenberg.pglaf.org"
 SOURCES = [
     {
         "id": "PG-55752", "title": "Dom Casmurro", "author": "Machado de Assis",
-        "author_death_year": 1908, "original_publication": 1900,
+        "author_death_year": 1908, "original_publication": 1899,
         "subject": "literatura brasileira e romance psicológico",
         "ebook_id": 55752, "path": "dom-casmurro.txt",
     },
     {
         "id": "PG-55682", "title": "Quincas Borba", "author": "Machado de Assis",
-        "author_death_year": 1908, "original_publication": 1892,
+        "author_death_year": 1908, "original_publication": 1891,
         "subject": "literatura brasileira e crítica social",
         "ebook_id": 55682, "path": "quincas-borba.txt",
     },
@@ -51,7 +51,7 @@ SOURCES = [
     },
     {
         "id": "PG-27715", "title": "Eucalyptos e Acacias: Vinte annos de experiencias",
-        "author": "Jaime de Magalhães Lima", "author_death_year": 1936,
+        "author": "Jaime de Magalhães Lima", "author_death_year": 1936, "original_publication": 1920,
         "subject": "agricultura, silvicultura e botânica",
         "ebook_id": 27715, "path": "eucalyptos-e-acacias.txt",
     },
@@ -93,7 +93,7 @@ SOURCES = [
     },
     {
         "id": "PG-69229", "title": "A Falência", "author": "Júlia Lopes de Almeida",
-        "author_death_year": 1934, "original_publication": 1901,
+        "author_death_year": 1934, "original_publication": None,
         "ebook_id": 69229, "path": "a-falencia-julia-lopes.txt",
         "subject": "literatura brasileira e sociedade",
     },
@@ -104,6 +104,64 @@ SOURCES = [
         "subject": "literatura infantil brasileira",
     },
 ]
+
+# Fontes externas consultadas para autoria e bibliografia. Estes campos registram
+# evidência de pesquisa; não substituem revisão humana nem liberam treinamento.
+AUTHOR_DEATH_EVIDENCE = {
+    "Machado de Assis": "https://www.academia.org.br/academicos/machado-de-assis/biografia",
+    "Aluísio Azevedo": "https://www.academia.org.br/node/28/biografia",
+    "José de Alencar": "https://www.academia.org.br/academicos/jose-de-alencar/biografia",
+    "Francisco Manuel de Melo Ficalho": "https://www.arqnet.pt/dicionario/ficalho3c.html",
+    "Diogo de Carvalho e Sampaio": "https://upload.wikimedia.org/wikipedia/commons/2/20/Diccionario_Bibliographico_Portuguez_%28Tomo_02_-_Letras_C-Fr%29.pdf",
+    "Jaime de Magalhães Lima": "https://www.letras.ulisboa.pt/pt/espoliosedoacoes/multidisciplinares/md-jml-menu",
+    "Almeida Garrett": "https://panteaonacional.gov.pt/homenageados/almeida-garrett",
+    "Lima Barreto": "https://bndigital.bn.gov.br/lima-barreto/",
+    "Júlia Lopes de Almeida": "https://filologando.fflch.usp.br/julia-lopes-de-almeida-0",
+}
+
+BIBLIOGRAPHIC_EVIDENCE = {
+    "PG-55752": {"urls": ["https://digital.bbm.usp.br/handle/bbm/4828"], "status": "preliminary_verified", "note": "Primeira edição datada de 1899; circulação no Rio começou em 1900. O ano do script foi corrigido para 1899."},
+    "PG-55682": {"urls": ["https://bbm.usp.br/documents/93/PrimeirasEdicoesDeMachadoDeAssisBBM.pdf", "https://edipro.com.br/livro/quincas-borba/"], "status": "source_edition_confirmed_title_page", "note": "A folha de rosto dos bytes usados no corpus imprime 1891; BBM também registra volume em 1891. Edipro informa 1892, mantido como divergência de metadado externo."},
+    "PG-69187": {"urls": ["https://www.gutenberg.org/ebooks/69187"], "status": "source_edition_needs_separation", "note": "Primeira publicação indicada como 1890; metadados do exemplar digitalizado apontam edição-fonte de 1897."},
+    "PG-67740": {"urls": ["https://acervo.bn.gov.br/sophia_web/acervo/detalhe/349837", "https://digital.bbm.usp.br/handle/bbm/4660", "https://www.gutenberg.org/ebooks/67740"], "status": "source_edition_verified_title_page", "note": "Primeira edição brasileira em 1865; a folha de rosto do arquivo usado imprime 13ª série, Lisboa, 1890."},
+    "PG-28055": {"urls": ["https://www.realgabinete.com.br/Centro-de-Estudos/O-PPLB/Coloquios/6-Coloquio-do-PPLB-2012/Caderno-de-Resumos"], "status": "preliminary_verified", "note": "Fonte acadêmica descreve o projeto de 1878 e a publicação Memória sobre a Malagueta; conferir correspondência exata do arquivo baixado."},
+    "PG-31190": {"urls": ["https://www.gutenberg.org/ebooks/31190", "https://play.google.com/store/books/details/Diogo_de_CARVALHO_E_SAMPAYO_Tratado_das_cores_que?id=Ld5eAAAAcAAJ", "https://alb-lang.org/library/read/31190"], "status": "preliminary_verified", "note": "Edição de 1787; transcrição declara correções de composição e reorganização de tabela. Morte em 1807 no catálogo Gutenberg; dicionário histórico delimita 1807–1812."},
+    "PG-27715": {"urls": ["https://www.gutenberg.org/ebooks/27715", "https://www.letras.ulisboa.pt/pt/espoliosedoacoes/multidisciplinares/md-jml-menu"], "status": "source_edition_verified_title_page", "note": "A folha de rosto dos bytes usados imprime Porto, 1920; o arquivo credita digitalização à bibRIA."},
+    "PG-44540": {"urls": ["https://www.gutenberg.org/ebooks/44540"], "status": "source_edition_verified_with_editorial_layer", "note": "Primeira publicação em folhetim em 1856; a folha de rosto do texto usado é edição especial de 1894. O arquivo também contém nota editorial de Rita Farinha de dezembro de 2013 sobre correções tipográficas."},
+    "PG-29040": {"urls": ["https://bibdig.biblioteca.unesp.br/items/7737e18f-91f2-4c94-94ea-9a4e1dd384b6", "https://digital.bbm.usp.br/handle/bbm/4647"], "status": "posthumous_edition_review", "note": "A folha de rosto do arquivo usado imprime 1893; o texto editorial de abertura anuncia a antecipação da publicação por Mário de Alencar. Revisar separadamente esses elementos."},
+    "PG-67724": {"urls": ["https://www.brasiliana.usp.br/handle/bbm/4655", "https://www.gutenberg.org/ebooks/67724"], "status": "source_edition_verified_title_page", "note": "A folha de rosto do arquivo usado imprime quinta edição, tomo primeiro, 1883; o próprio texto informa primeira edição em 1857 e revisão posterior pelo autor."},
+    "PG-38496": {"urls": ["https://www.brasiliana.usp.br/handle/bbm/4669", "https://www.gutenberg.org/ebooks/38496"], "status": "source_edition_verified_with_transcription_team", "note": "Primeira edição em 1874; a folha de rosto do arquivo usado imprime 1911. O arquivo credita a transcrição a Júlio Reis e à equipe PGDP; verificar material ilustrativo/editorial."},
+    "PG-24401": {"urls": ["https://www.gutenberg.org/ebooks/24401", "https://panteaonacional.gov.pt/homenageados/almeida-garrett"], "status": "preliminary_verified", "note": "Edição original de Lisboa indicada em 1846."},
+    "PG-67535": {"urls": ["https://www.gutenberg.org/ebooks/67535", "https://bndigital.bn.gov.br/lima-barreto/"], "status": "serial_and_book_dates", "note": "A folha de rosto do arquivo usado imprime 1915; o texto final conserva indicação de publicação em Todos os Santos entre janeiro e março de 1911."},
+    "PG-69229": {"urls": ["https://literaturabrasileira.ufsc.br/documentos?id=136501", "https://www.gutenberg.org/ebooks/69229"], "status": "source_edition_verified_first_edition_unresolved", "note": "A folha de rosto do arquivo usado imprime 2ª edição, 1901. O ano da primeira edição permanece pendente por divergência catalográfica."},
+    "PG-69239": {"urls": ["https://www.gutenberg.org/ebooks/69239"], "status": "preliminary_verified", "note": "Metadados indicam publicação original brasileira em 1917."},
+}
+
+SOURCE_EDITION_YEARS = {
+    "PG-55752": 1899,  # cataloged first edition; title-page block in archived text has no year
+    "PG-55682": 1891,  # printed on exact title page in archived text
+    "PG-69187": 1897,  # PG catalog source-edition metadata; archived text says fourth edition
+    "PG-67740": 1890,  # printed on exact Lisbon title page
+    "PG-28055": 1878,  # printed on exact title page
+    "PG-31190": 1787,  # title-page / catalog evidence
+    "PG-27715": 1920,  # printed on exact Porto title page
+    "PG-44540": 1894,  # printed on exact title page; first serial appearance was 1856
+    "PG-29040": 1893,  # printed on exact title page; posthumous publication
+    "PG-67724": 1883,  # printed on exact title page; fifth edition
+    "PG-38496": 1911,  # printed on exact title page
+    "PG-24401": 1846,  # printed on exact title page
+    "PG-67535": 1915,  # printed on exact title page; serial appearance began in 1911
+    "PG-69229": 1901,  # printed on exact title page; explicitly second edition
+    "PG-69239": 1917,  # printed on exact title page
+}
+
+SERIAL_PUBLICATION_YEARS = {
+    "PG-55682": 1886,  # serialization began in 1886; book edition present in corpus is 1891
+    "PG-44540": 1856,  # serialized in 1856
+    "PG-67724": 1857,  # serialized and published in book form in 1857
+    "PG-67535": 1911,  # serialized in 1911; book edition present in corpus is 1915
+}
+
 
 def download_text(source: dict) -> tuple[str, str]:
     ebook_id = source["ebook_id"]
@@ -143,8 +201,14 @@ def main():
             "title": item["title"],
             "author": item["author"],
             "author_death_year": item["author_death_year"],
+            "author_death_evidence_url": AUTHOR_DEATH_EVIDENCE.get(item["author"], ""),
+            "bibliographic_evidence_urls": BIBLIOGRAPHIC_EVIDENCE.get(item["id"], {}).get("urls", []),
+            "bibliographic_review_status": BIBLIOGRAPHIC_EVIDENCE.get(item["id"], {}).get("status", "not_reviewed"),
+            "bibliographic_note": BIBLIOGRAPHIC_EVIDENCE.get(item["id"], {}).get("note", ""),
             "subject": item.get("subject", "literatura"),
             "original_publication": item.get("original_publication"),
+            "source_edition_year": SOURCE_EDITION_YEARS.get(item["id"]),
+            "serial_publication_year": SERIAL_PUBLICATION_YEARS.get(item["id"]),
             "url": url,
             "license": "Public-Domain-Candidate",
             "access_date": date.today().isoformat(),

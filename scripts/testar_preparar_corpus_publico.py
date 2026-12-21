@@ -73,11 +73,55 @@ class TestPrepararCorpusPublico(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)))
         self.assertEqual(len(paths), len(set(paths)))
         self.assertGreaterEqual(len(SOURCES), 15)
+        import preparar_corpus_publico as builder
+        by_id = {item["id"]: item for item in SOURCES}
+        self.assertEqual(by_id["PG-55752"]["original_publication"], 1899)
+        self.assertEqual(by_id["PG-55682"]["original_publication"], 1891)
+        self.assertEqual(by_id["PG-27715"]["original_publication"], 1920)
+        self.assertEqual(by_id["PG-67535"]["original_publication"], 1915)
+        self.assertIsNone(by_id["PG-69229"]["original_publication"])
+        self.assertEqual(set(builder.SOURCE_EDITION_YEARS), set(ids))
+        self.assertEqual(builder.SERIAL_PUBLICATION_YEARS["PG-55682"], 1886)
+        self.assertEqual(builder.SERIAL_PUBLICATION_YEARS["PG-67535"], 1911)
+        self.assertEqual(by_id["PG-55682"]["original_publication"], 1891)
+        self.assertEqual(builder.SOURCE_EDITION_YEARS["PG-55682"], 1891)
+        self.assertEqual(builder.SOURCE_EDITION_YEARS["PG-69187"], 1897)
+        self.assertEqual(builder.SOURCE_EDITION_YEARS["PG-67740"], 1890)
+        self.assertEqual(builder.SOURCE_EDITION_YEARS["PG-27715"], 1920)
+        self.assertEqual(builder.SOURCE_EDITION_YEARS["PG-44540"], 1894)
+        self.assertEqual(builder.SOURCE_EDITION_YEARS["PG-67724"], 1883)
+        self.assertEqual(builder.SOURCE_EDITION_YEARS["PG-38496"], 1911)
+        self.assertEqual(builder.SOURCE_EDITION_YEARS["PG-69229"], 1901)
         for item in SOURCES:
             self.assertGreater(item["author_death_year"], 0)
             self.assertGreater(item["ebook_id"], 0)
             self.assertTrue(item["path"].endswith(".txt"))
             self.assertTrue(item.get("subject"))
+            self.assertTrue(builder.AUTHOR_DEATH_EVIDENCE.get(item["author"]), item["author"])
+            self.assertIn(item["id"], builder.BIBLIOGRAPHIC_EVIDENCE)
+
+    def test_bibliographic_evidence_is_recorded_without_granting_training(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        import preparar_corpus_publico as builder
+
+        source = dict(builder.SOURCES[0])
+        with tempfile.TemporaryDirectory() as td:
+            with patch.object(builder, "CORPUS", Path(td)), \
+                 patch.object(builder, "SOURCES", [source]), \
+                 patch.object(builder, "download_text", return_value=("Texto " * 1000, "https://example.org/source.txt")):
+                builder.main()
+            manifest = json.loads((Path(td) / "fontes.json").read_text(encoding="utf-8"))
+            item = manifest["sources"][0]
+            self.assertEqual(item["original_publication"], 1899)
+            self.assertEqual(item["source_edition_year"], 1899)
+            self.assertIn("academia.org.br", item["author_death_evidence_url"])
+            self.assertIn("digital.bbm.usp.br", item["bibliographic_evidence_urls"][0])
+            self.assertEqual(item["bibliographic_review_status"], "preliminary_verified")
+            self.assertFalse(item["training_permission"])
+            self.assertFalse(item["commercial_use_allowed"])
+            self.assertFalse(item["legal_reviewed"])
 
 if __name__ == "__main__":
     unittest.main()

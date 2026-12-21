@@ -73,6 +73,16 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Testar preparação e proveniência do corpus público candidato
+        run: |
+          python -m py_compile preparar_corpus_publico.py scripts/testar_preparar_corpus_publico.py
+          python -m unittest scripts.testar_preparar_corpus_publico -v
+
+      - name: Validar proveniência e quarentena do checkpoint-base histórico
+        run: |
+          python -m py_compile scripts/testar_proveniencia_checkpoint.py
+          python -m unittest scripts.testar_proveniencia_checkpoint -v
+
       - name: Validar permissões, integridade e bloqueio de treinamento do corpus conversacional
         run: |
           python -m unittest scripts.testar_validar_corpus -v
