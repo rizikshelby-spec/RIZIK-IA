@@ -53,7 +53,7 @@ assert.equal(auditedUncited.uncitedSegments.length,1,"afirmações sem citação
 const memory="Episódio: decidimos manter o motor próprio da BACH.";
 const prompt=BACHCognition.buildPrompt("O que é fotossíntese?",[
  {text:"Plantas usam luz para produzir energia química.",source:{title:"Biologia",author:"Autoria",license:"CC-BY-4.0",path:"bio.txt",id:"S1",chunk:0}}
-],[{type:"user",text:"Olá"}],memory,"Legenda local: um cachorro no parque; objeto detectado: cachorro.");
+],[{type:"user",text:"Olá"},{type:"assistant",text:"Oi, tudo bem?"}],memory,"Legenda local: um cachorro no parque; objeto detectado: cachorro.");
 assert.ok(prompt.endsWith("Usuário:\nO que é fotossíntese?\nBACH:\n"),"o prompt precisa terminar com os marcadores usados no fine-tuning");
 assert.ok(prompt.includes("\\u0000BACH_INTERNAL_EOS\\u0000"),"turnos anteriores da BACH precisam receber EOS especial antes do próximo usuário");
 assert.match(prompt,/Plantas usam luz/);
