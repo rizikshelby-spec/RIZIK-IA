@@ -303,6 +303,17 @@ def evaluate_train_validation(model, train_data, validation_data, context, devic
     }
 
 
+def evaluate_pretraining_splits(model, train_data, validation_data, test_data, context, device, max_batches=64):
+    """Avalia os três splits com a mesma métrica determinística após selecionar o checkpoint."""
+    return {
+        "train_loss": float(evaluate_model(model, train_data, context, device, max_batches=max_batches)),
+        "validation_loss": float(evaluate_model(model, validation_data, context, device, max_batches=max_batches)),
+        "test_loss": float(evaluate_model(model, test_data, context, device, max_batches=max_batches)),
+        "evaluation_method": "deterministic_fixed_windows_same_method",
+        "evaluation_batches": int(max_batches),
+    }
+
+
 def summarize_training_data(train_tokens,validation_tokens,test_tokens,parameters,
                             optimizer_steps,batch_size,context,reference_tokens_per_parameter=20.0):
     """Mede tokens únicos do corpus e exposição nominal durante a otimização.
@@ -487,9 +498,12 @@ def main():
         raise SystemExit("Nenhum checkpoint válido foi produzido.")
     best_ckpt=torch.load(out/"bach_core.pt",map_location=device)
     model.load_state_dict(best_ckpt["state_dict"],strict=True)
-    best_train_loss=evaluate_model(model,train,args.context,device,max_batches=args.eval_batches)
-    best_validation_loss=evaluate_model(model,val,args.context,device,max_batches=args.eval_batches)
-    test_loss=evaluate_model(model,test,args.context,device,max_batches=args.eval_batches)
+    final_metrics=evaluate_pretraining_splits(
+        model,train,val,test,args.context,device,max_batches=args.eval_batches
+    )
+    best_train_loss=final_metrics["train_loss"]
+    best_validation_loss=final_metrics["validation_loss"]
+    test_loss=final_metrics["test_loss"]
     tok.save(out/"tokenizer.json")
     parameter_count=sum(p.numel() for p in model.parameters())
     data_metrics=summarize_training_data(
