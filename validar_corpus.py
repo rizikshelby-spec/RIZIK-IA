@@ -2,7 +2,9 @@
 """Valida procedência, direitos e isolamento dos dados antes do treinamento BACH."""
 from __future__ import annotations
 import argparse, hashlib, json, re
+from datetime import date
 from pathlib import Path
+from urllib.parse import urlparse
 
 # Conteúdo gerado por qualquer modelo de IA não é fonte elegível para treino.
 ALLOWED_LICENSES={"CC0-1.0","CC-BY-3.0","CC-BY-4.0","CC-BY-SA-3.0","CC-BY-SA-4.0","Apache-2.0","Public-Domain-Verified","Original-Author","Custom-Authorized"}
@@ -50,6 +52,89 @@ def _ai_generated_metadata_fields(record):
     return blocked
 
 
+
+def _validate_public_domain_review(source, source_id):
+    """Requires independent item-level evidence for a public-domain claim."""
+    if len(str(source.get("verification_note", "")).strip()) < 20:
+        raise ValueError(f"Fonte {source_id}: domínio público exige verification_note detalhada.")
+    permission_reference = str(source.get("permission_reference", "")).strip()
+    if len(permission_reference) < 15:
+        raise ValueError(f"Fonte {source_id}: domínio público exige permission_reference verificável da revisão jurídica.")
+    rights = source.get("rights_review")
+    content = source.get("content_review")
+    commercial = source.get("commercial_use_review")
+    if not all(isinstance(item, dict) for item in (rights, content, commercial)):
+        raise ValueError(f"Fonte {source_id}: domínio público exige rights_review, content_review e commercial_use_review estruturados.")
+
+    def required_text(record, field, minimum=1):
+        value = str(record.get(field, "") or "").strip()
+        if len(value) < minimum:
+            raise ValueError(f"Fonte {source_id}: revisão de domínio público sem {field} suficiente.")
+        return value
+
+    def valid_date(value, field):
+        try:
+            date.fromisoformat(value)
+        except ValueError as exc:
+            raise ValueError(f"Fonte {source_id}: {field} deve usar AAAA-MM-DD na revisão de domínio público.") from exc
+
+    jurisdiction = required_text(rights, "jurisdiction")
+    required_text(rights, "basis", 60)
+    evidence_url = required_text(rights, "evidence_url")
+    parsed_evidence = urlparse(evidence_url)
+    if parsed_evidence.scheme != "https" or not parsed_evidence.netloc or parsed_evidence.username or parsed_evidence.password:
+        raise ValueError(f"Fonte {source_id}: rights_review.evidence_url precisa ser HTTPS.")
+    source_url = str(source.get("url", "") or "")
+    if source_url:
+        parsed_source = urlparse(source_url)
+        if parsed_source.netloc and parsed_evidence.netloc.casefold() == parsed_source.netloc.casefold():
+            raise ValueError(f"Fonte {source_id}: evidência de direitos deve ser independente da página de origem do texto.")
+
+    legal_reviewer = required_text(rights, "reviewer")
+    legal_date = required_text(rights, "review_date")
+    legal_reference = required_text(rights, "reference", 15)
+    valid_date(legal_date, "rights_review.review_date")
+    if legal_reference != permission_reference:
+        raise ValueError(f"Fonte {source_id}: permission_reference não corresponde à referência da revisão jurídica.")
+    if str(rights.get("edition_review_status", "")) != "clear":
+        raise ValueError(f"Fonte {source_id}: edição/tradução não foi liberada na revisão de domínio público.")
+    if str(rights.get("personal_data_status", "")) != "clear":
+        raise ValueError(f"Fonte {source_id}: privacidade/dados pessoais não foi liberada na revisão de domínio público.")
+    if str(rights.get("third_party_status", "")) != "clear":
+        raise ValueError(f"Fonte {source_id}: materiais de terceiros não foram liberados na revisão de domínio público.")
+    required_text(rights, "third_party_review_note", 30)
+
+    content_reviewer = required_text(content, "reviewer")
+    content_date = required_text(content, "review_date")
+    valid_date(content_date, "content_review.review_date")
+    required_text(content, "notes", 30)
+
+    if str(commercial.get("status", "")) != "approved":
+        raise ValueError(f"Fonte {source_id}: uso comercial não foi aprovado separadamente.")
+    commercial_reviewer = required_text(commercial, "reviewer")
+    commercial_date = required_text(commercial, "review_date")
+    valid_date(commercial_date, "commercial_use_review.review_date")
+    required_text(commercial, "reference", 15)
+    reviewers = [content_reviewer.casefold(), legal_reviewer.casefold(), commercial_reviewer.casefold()]
+    if len(set(reviewers)) != 3:
+        raise ValueError(f"Fonte {source_id}: revisão de conteúdo, jurídica e comercial precisam ser independentes.")
+
+    death_year = source.get("author_death_year")
+    publication_year = source.get("original_publication")
+    if not isinstance(death_year, int) or isinstance(death_year, bool):
+        raise ValueError(f"Fonte {source_id}: author_death_year precisa estar documentado.")
+    if not isinstance(publication_year, int) or isinstance(publication_year, bool):
+        raise ValueError(f"Fonte {source_id}: original_publication precisa estar documentado.")
+    digest = str(source.get("sha256", "")).strip().lower()
+    if not re.fullmatch(r"[0-9a-f]{64}", digest):
+        raise ValueError(f"Fonte {source_id}: SHA-256 do documento precisa estar vinculado à revisão.")
+    if source.get("source_document_sha256") != digest:
+        raise ValueError(f"Fonte {source_id}: source_document_sha256 não corresponde ao documento revisado.")
+    if source.get("review_status") != "item_level_content_and_independent_rights_reviewed":
+        raise ValueError(f"Fonte {source_id}: status de revisão individual completa ausente.")
+    if jurisdiction.casefold() not in {"brasil", "brazil"}:
+        raise ValueError(f"Fonte {source_id}: revisão de domínio público não contempla a jurisdição brasileira.")
+
 def read_manifest(path):
     path=Path(path)
     if not path.is_file():
@@ -92,8 +177,8 @@ def read_manifest(path):
         if src["license"] in LICENSE_URLS:
             if str(src.get("license_url","")).strip().rstrip("/") != LICENSE_URLS[src["license"]].rstrip("/"):
                 raise ValueError(f"Fonte {sid}: license_url ausente ou incompatível com {src['license']}.")
-        if src["license"]=="Public-Domain-Verified" and len(str(src.get("verification_note","")).strip())<20:
-            raise ValueError(f"Fonte {sid}: domínio público exige verification_note detalhada.")
+        if src["license"]=="Public-Domain-Verified":
+            _validate_public_domain_review(src, sid)
         if src["license"] in {"Original-Author","Custom-Authorized"} and len(str(src.get("permission_reference","")).strip())<10:
             raise ValueError(f"Fonte {sid}: informe permission_reference verificável.")
         sources[sid]=src
