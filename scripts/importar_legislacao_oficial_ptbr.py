@@ -38,7 +38,7 @@ class LegislativeHTMLParser(HTMLParser):
         "p", "div", "br", "li", "ul", "ol", "table", "tr", "td", "th",
         "h1", "h2", "h3", "h4", "h5", "h6", "section", "article",
     }
-    SKIP_TAGS = {"script", "style", "noscript", "svg", "form", "select", "button"}
+    SKIP_TAGS = {"script", "style", "noscript", "svg", "form", "select", "button", "nav", "header", "footer"}
     SKIP_CLASS_TERMS = ("menu", "navbar", "navigation", "navegacao", "sidebar", "rodape", "footer")
 
     def __init__(self):
@@ -190,24 +190,17 @@ def extract_official_act(html: str, act: dict) -> tuple[str, dict]:
     visible = re.sub(r"\n{3,}", "\n\n", visible).strip()
 
     marker = str(act["start_marker"]).strip()
-    start = visible.casefold().find(marker.casefold())
+    words = list(re.finditer(r"\S+", visible))
+    target_tokens = [normalize_marker(token) for token in marker.split()]
+    target_tokens = [token for token in target_tokens if token]
+    start = -1
+    for index in range(0, len(words) - len(target_tokens) + 1):
+        current = [normalize_marker(match.group()) for match in words[index:index + len(target_tokens)]]
+        if current == target_tokens:
+            start = words[index].start()
+            break
     if start < 0:
-        # Tolerate different whitespace and diacritic rendering, but do not
-        # fall back to a generic first paragraph.
-        normalized_visible = normalize_marker(visible)
-        normalized_marker = normalize_marker(marker)
-        position = normalized_visible.find(normalized_marker)
-        if position < 0:
-            raise ValueError(f"{act['id']}: cabeçalho oficial esperado não foi encontrado.")
-        # Normalized offsets are unsuitable for slicing the original string.
-        # Match each marker token as a Unicode-tolerant regex instead.
-        pieces = [re.escape(token) for token in marker.split()]
-        pattern = r"\s+".join(pieces)
-        found = re.search(pattern, visible, flags=re.IGNORECASE)
-        if not found:
-            raise ValueError(f"{act['id']}: cabeçalho oficial não pôde ser delimitado.")
-        start = found.start()
-
+        raise ValueError(f"{act['id']}: cabeçalho oficial esperado não foi encontrado.")
     body = visible[start:].strip()
     if "project gutenberg" in body.casefold() or "creativecommons.org" in body.casefold():
         raise ValueError(f"{act['id']}: conteúdo externo ao ato foi detectado no texto.")
@@ -280,6 +273,7 @@ def prepare(
         payload, final_url = downloader(act)
         html = decode_html(payload)
         cleaned, stats = extract_official_act(html, act)
+        stats["html_sha256"] = sha256(payload)
         total_html_bytes += len(payload)
         relative_path = f"textos/{act['id']}.txt"
         (output_dir / relative_path).write_text(cleaned, encoding="utf-8", newline="\n")
