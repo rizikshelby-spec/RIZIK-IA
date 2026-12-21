@@ -114,7 +114,7 @@ def build_pretraining_documents(
                 "sha256": hashlib.sha256(raw).hexdigest(),
                 "characters": len(body),
                 "conversations": item["conversations"],
-                "family_ids": sorted(item["family_ids"]),
+                "family_ids": sorted(f"{source_id}:{family_id}" for family_id in item["family_ids"]),
             })
 
     if len(docs) < 3:
