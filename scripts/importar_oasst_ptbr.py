@@ -68,6 +68,8 @@ CATEGORY_RULES = (
         r"raiz\s+quadrada|logaritm|teorema|juros|propor[cç][aã]o|inequa[cç][aã]o|pit[aá]goras|estat[ií]stica|"
         r"matem[aá]tica\s+discreta|ano[s]?\s+bissexto[s]?|regra\s+de\s+tr[eê]s|per[ií]metro|"
         r"derivada|integral|matriz|vetor|somar|subtra[cç][aã]o|multiplicar|calcule|quanto\s+[eé]|"
+        r"m[eé]dia\s+(?:de|dos|das|entre|aritm[eé]tica)|n[uú]mero[s]?\s+aleat[oó]rio[s]?|"
+        r"fatorial|fatoriais|soma\s+de\s+fatoriais|"
         r"fun[cç][aã]o\s+f\s*\(\s*x\s*\)|[aá]rea|c[ií]rculo|circunfer[eê]ncia|raio|di[aâ]metro|volume|[aá]ngulo|"
         r"racioc[ií]nio\s+matem[aá]tico|express[aã]o\s+num[eé]rica|"
         r"quantos\s+(?:n[uú]meros|porcento|por\s+cento))\b", re.I)),
@@ -89,7 +91,7 @@ CATEGORY_RULES = (
     ("jogos", re.compile(
         r"\b(video game|videogame|jogo|jogos|jogar|jogabilidade|roblox|minecraft|playstation|xbox|"
         r"unity|unreal engine|fortnite|league of legends|mmorpg|gameplay|console|personagem|mapa|fase|"
-        r"rpg|nintendo|terraria|beatmania|cube engine|sauerbraten)\b", re.I)),
+        r"rpg|nintendo|steam|terraria|beatmania|cube engine|sauerbraten)\b", re.I)),
     ("escrita", re.compile(
         r"\b(reda[cç][aã]o|resuma|resumo|escreva|reescreva|gram[aá]tica|ortografia|curr[ií]culo|"
         r"carta de apresenta[cç][aã]o|poema|hist[oó]ria)\b", re.I)),
