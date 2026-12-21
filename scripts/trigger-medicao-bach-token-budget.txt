@@ -2,3 +2,5 @@ Disparar medição somente leitura da base preservada 50875349309. Reconstruir a
 Retry 2: incluir raiz do repositório no sys.path do medidor; apenas contar tokens; não treinar.
 
 Retry 3: usar contador BPE vetorizado, conferido por teste contra ByteBPETokenizer.encode, inclusive pares sobrepostos.
+
+Retry vetorizado: workflow independente para contar tokens sem varredura quadrática.
