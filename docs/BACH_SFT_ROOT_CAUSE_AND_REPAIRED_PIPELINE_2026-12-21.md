@@ -130,3 +130,21 @@ A execução 50885333622 foi disparada usando o artefato Gutenberg já preservad
 - Não promover apenas porque a loss caiu, o processo concluiu ou o ONNX exportou.
 - Publicação exige gate conversacional aprovado, avaliação externa não vista no treino, revisão linguística humana e aprovação do hash ONNX exato.
 - Manter `artifacts/bach-chat/status.json` como não publicado e `avaliacao/aprovacao.json` como aprovado=false até que todos os critérios sejam satisfeitos.
+
+## Nova expansão de candidatos e dados de preferência — 21/12/2026
+
+### Gutenberg — revisão ampliada
+
+O importador foi expandido para 19 registros brasileiros. A execução 50896770621 processou 14 textos íntegros (4.632.874 caracteres) e rejeitou cinco antes de preservar o pacote de textos: #69239 por conteúdo curto/baixa densidade de letras e #24190, #28691, #29161 e #63606 por wrapper/metadata residual. O filtro foi mantido; as rejeições foram registradas separadamente, sem abortar os demais candidatos. Artefato ID 17478944558, SHA-256 `b986867187fed3c468301c44d72b96836bfedb477059c2ead2757b7b9f66db07`. Os 14 manifestos continuam em quarentena e não afetam corpus ativo, tokenizer ou checkpoint.
+
+### OASST — trilha de preference optimization isolada
+
+O importador OASST agora gera `preferencias.jsonl` ao lado de `conversas.jsonl`. A nova função `build_preference_pairs` só compara respostas assistant irmãs do mesmo prompt PT-BR se há rank humano distinto ou quality agregada distinta, e aplica os filtros de revisão, exclusão, não-sintético, moderação e sanitização aos três campos. Empates não geram vencedor artificial. A extração real produziu 779 pares `human_rank` (OASST1 346; OASST2 433), além dos 411 caminhos/1.038 mensagens elegíveis do candidato existente. Artefato ID 17480800129, SHA-256 `3492c3997def7c1da4bdf0428b7f6e81f36e3ea3e8f6642566bc243adb1a11f1`.
+
+O conjunto de pares não é consumido pelo SFT: o workflow de preparação existente segue usando somente a partição `sft/conversas.jsonl`. O novo arquivo fica reservado para uma futura experiência DPO, depois que houver uma base conversacional aprovada. O relatório indica `preference_training_started=false` e `preference_dataset_separate_from_sft=true`. Não houve treinamento DPO.
+
+A correção final de telefone permitiu remover números que terminam em pontuação de frase, sem capturar decimais ou datas. A execução de testes do fine-tuning 50897812622 passou, a importação OASST 50897812635 passou e a validação geral 50897812437 passou.
+
+### Decisão
+
+Não foi iniciado outro pré-treino nem outro SFT: os novos textos Gutenberg permanecem com permissões falsas, e os pesos conversacionais existentes falharam no gate 0/31. O arquivo DPO é uma nova fonte de sinal humano, não uma aprovação dos pesos. O guard do pré-treino, o gate de publicação e o status `published=false` permanecem intactos.
