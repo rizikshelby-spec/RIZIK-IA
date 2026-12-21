@@ -15,6 +15,7 @@ def sample_payload():
         + body
         + "[Figura 1]\r\n"
         + "[Ilustração removida]\r\n"
+        + "Image\r\n"
         + "*** END OF THE PROJECT GUTENBERG EBOOK TESTE ***\r\n"
     ).encode("utf-8")
 
@@ -48,6 +49,14 @@ class GutenbergReviewImporterTests(unittest.TestCase):
         self.assertEqual(stats["figure_markers_removed"], 3)
         self.assertNotIn("\r", text)
         self.assertTrue(text.endswith("\n"))
+
+    def test_clean_payload_accepts_declared_legacy_encoding(self):
+        body=("Ação, coração e português brasileiro preservados. " * 1400)
+        raw=("*** START OF THE PROJECT GUTENBERG EBOOK LEGADO ***\n"+body+
+             "\n*** END OF THE PROJECT GUTENBERG EBOOK LEGADO ***\n").encode("iso-8859-1")
+        text,stats=importer.clean_payload(raw,"38496","iso-8859-1")
+        self.assertIn("Ação, coração",text)
+        self.assertEqual(stats["clean_characters"],len(text))
 
     def test_clean_payload_rejects_invalid_unicode_nul_and_missing_markers(self):
         with self.assertRaisesRegex(ValueError, "caractere inválido"):
