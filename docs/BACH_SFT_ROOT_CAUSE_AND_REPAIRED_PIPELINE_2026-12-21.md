@@ -37,6 +37,18 @@ Dentro das 329 conversas de treino, a divisão interna do SFT produziu:
 
 O manifesto do treinamento registrou 141.237 tokens supervisionados nas respostas da BACH no split interno de treino. Esse volume é insuficiente para corrigir, sozinho, uma base linguística que ainda gera sequências desconexas. Não enfraquecer os filtros de segurança ou de idioma para aumentar contagens artificialmente.
 
+### Carolina PT-BR — primeira amostra em quarentena
+
+A execução 50886198269 importou a taxonomia `pub` do Carolina 2.0.1 (commit de origem resolvido `55e63a519393c70a48dcfa14a558499c6bb0583b`) para revisão humana, sem treinar.
+
+- Um fragmento/shard foi processado: 26 registros.
+- 15 documentos foram extraídos como `Public-Domain-Candidate`; nenhum teve domínio público confirmado por licença individual.
+- 7 registros foram rejeitados por possíveis dados pessoais e 4 por excederem o limite de tamanho.
+- O manifesto marca `training_permission=false`, `commercial_use_allowed=false`, `legal_reviewed=false`; o relatório marca `training_started=false`.
+- Amostras revelam formatação/OCR degradados em alguns documentos (por exemplo, títulos e números de edição corrompidos), exigindo inspeção linguística além da análise de direitos.
+
+O pacote de revisão é o artefato `bach-carolina-review-candidates` (ID 17473359809, execução 50886198269). Ele deve permanecer em quarentena. O rótulo da taxonomia `public_domain_works` não prova que cada obra, edição ou elemento de terceiros esteja em domínio público. Não promover nenhum desses 15 documentos sem verificação item a item e correção de texto/PII. A segunda execução 50886184779 foi disparada pela própria alteração do workflow e gerou uma cópia redundante do mesmo lote; não é uma fonte de dados adicional.
+
 ### Comparação pareada EOS — execução 50879206559
 
 Ambos os candidatos usaram:
