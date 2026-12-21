@@ -8,6 +8,7 @@ from scripts.preparar_gutenberg_bach import (
     EXPECTED_HELDOUT,
     read_registry,
     validate_approved_batch,
+    resolve_source_revision,
 )
 
 
@@ -76,6 +77,26 @@ class PrepareBachGutenbergTests(unittest.TestCase):
         manifest["works"].append(work)
         with self.assertRaisesRegex(PermissionError, "reviewed rights registry"):
             validate_approved_batch(manifest, self.registry)
+
+    def test_source_revision_uses_full_pinned_commit_from_manifest(self):
+        repository, commit = resolve_source_revision({
+            "source_repository": "rizikloop-creator/HARUNEXA",
+            "source_commit": "a" * 40,
+        })
+        self.assertEqual(repository, "rizikloop-creator/HARUNEXA")
+        self.assertEqual(commit, "a" * 40)
+
+    def test_source_revision_rejects_unapproved_repository_or_branch_reference(self):
+        with self.assertRaisesRegex(PermissionError, "reviewed HARUNEXA"):
+            resolve_source_revision({
+                "source_repository": "unknown-owner/unknown-repo",
+                "source_commit": "a" * 40,
+            })
+        with self.assertRaisesRegex(PermissionError, "full pinned"):
+            resolve_source_revision({
+                "source_repository": "rizikloop-creator/HARUNEXA",
+                "source_commit": "main",
+            })
 
     def test_registry_with_revoked_checkpoint_permission_is_blocked(self):
         registry = copy.deepcopy(self.registry)
