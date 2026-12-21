@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import random
 from pathlib import Path
 from typing import Any
@@ -160,14 +161,15 @@ def evaluate_candidates(
         model.load_state_dict(checkpoint["state_dict"], strict=True)
         model.eval()
         parameters = sum(parameter.numel() for parameter in model.parameters())
-        if int(parameters) != int(folder.name.split("-")[-1]) if folder.name.split("-")[-1].isdigit() else False:
+        expected_parameter_suffix = folder.name.rsplit("-", 1)[-1]
+        if expected_parameter_suffix.isdigit() and int(expected_parameter_suffix) != int(parameters):
             raise ValueError(f"{folder.name}: nome do candidato não confere com o número de parâmetros.")
 
         validation_loss = evaluate_model(
             model, validation, config["context"], device, max_batches=64
         )
         test_loss = evaluate_model(model, test, config["context"], device, max_batches=64)
-        validation_bpb = validation_loss * len(validation) / validation_bytes / __import__("math").log(2)
+        validation_bpb = validation_loss * len(validation) / validation_bytes / math.log(2)
         test_bpb = test_loss * len(test) / test_bytes / __import__("math").log(2)
         samples = continuation_samples(
             model,
@@ -178,6 +180,12 @@ def evaluate_candidates(
             max_new_tokens=max_new_tokens,
             seed=seed,
         )
+        if not reports:
+            split_token_counts = {
+                "train": len(train),
+                "validation": len(validation),
+                "test": len(test),
+            }
         reports.append({
             "candidate": folder.name,
             "parameters": int(parameters),
@@ -212,11 +220,7 @@ def evaluate_candidates(
             "validation": len(validation_docs),
             "test": len(test_docs),
         },
-        "split_token_counts": {
-            "train": len(encode_documents(ByteBPETokenizer.load(candidates / folders[0].name / "tokenizer.json"), train_docs)),
-            "validation": len(encode_documents(ByteBPETokenizer.load(candidates / folders[0].name / "tokenizer.json"), validation_docs)),
-            "test": len(encode_documents(ByteBPETokenizer.load(candidates / folders[0].name / "tokenizer.json"), test_docs)),
-        },
+        "split_token_counts": split_token_counts,
         "tokenizer_sha256": next(iter(tokenizer_hashes)),
         "validation_bytes": validation_bytes,
         "test_bytes": test_bytes,
