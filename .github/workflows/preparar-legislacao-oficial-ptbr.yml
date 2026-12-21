@@ -1,0 +1,125 @@
+name: Preparar legislação oficial federal PT-BR (candidato isolado)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "data/legislacao_oficial_ptbr/manifest.json"
+      - "scripts/importar_legislacao_oficial_ptbr.py"
+      - "scripts/medir_legislacao_oficial_ptbr.py"
+      - "scripts/testar_importar_legislacao_oficial_ptbr.py"
+      - "validar_corpus.py"
+      - ".github/workflows/preparar-legislacao-oficial-ptbr.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "data/legislacao_oficial_ptbr/manifest.json"
+      - "scripts/importar_legislacao_oficial_ptbr.py"
+      - "scripts/medir_legislacao_oficial_ptbr.py"
+      - "scripts/testar_importar_legislacao_oficial_ptbr.py"
+      - "validar_corpus.py"
+      - ".github/workflows/preparar-legislacao-oficial-ptbr.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bach-official-legislation-ptbr-review
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install only the tokenizer dependency
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "numpy>=1.26,<3"
+
+      - name: Compile and test the official-legislation pipeline
+        run: |
+          set -euo pipefail
+          python -m py_compile validar_corpus.py scripts/importar_legislacao_oficial_ptbr.py scripts/medir_legislacao_oficial_ptbr.py scripts/testar_importar_legislacao_oficial_ptbr.py
+          python -m unittest scripts.testar_importar_legislacao_oficial_ptbr -v
+
+      - name: Download only the pinned allowlist from the Planalto portal
+        run: |
+          set -euo pipefail
+          python scripts/importar_legislacao_oficial_ptbr.py \
+            --manifest data/legislacao_oficial_ptbr/manifest.json \
+            --output-dir /tmp/bach-legislacao-oficial-ptbr
+
+      - name: Validate the generated source manifest and every text hash
+        run: |
+          set -euo pipefail
+          python validar_corpus.py \
+            --kind text \
+            --data /tmp/bach-legislacao-oficial-ptbr \
+            --manifest /tmp/bach-legislacao-oficial-ptbr/fontes.json
+
+      - name: Measure exact BPE tokens without training
+        run: |
+          set -euo pipefail
+          python scripts/medir_legislacao_oficial_ptbr.py \
+            --data-dir /tmp/bach-legislacao-oficial-ptbr \
+            --manifest /tmp/bach-legislacao-oficial-ptbr/fontes.json \
+            --parameters 2215296 \
+            --vocab-size 2048 \
+            --output /tmp/bach-legislacao-oficial-ptbr/token-budget.json
+
+      - name: Assert exclusions and no training side effects
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root=Path("/tmp/bach-legislacao-oficial-ptbr")
+          manifest=json.loads((root/"fontes.json").read_text(encoding="utf-8"))
+          report=json.loads((root/"relatorio.json").read_text(encoding="utf-8"))
+          budget=json.loads((root/"token-budget.json").read_text(encoding="utf-8"))
+          assert "Lei 11.340/2006" in manifest["excluded_acts"]
+          assert all(source["license"]=="Official-Act-Brazil" for source in manifest["sources"])
+          assert all(source["training_permission"] is True for source in manifest["sources"])
+          assert all(doc["split"] in {"train","validation","test"} for doc in manifest["documents"])
+          for record in (report,budget,manifest):
+              assert record.get("training_started") is False
+              assert record.get("active_corpus_modified") is False
+              assert record.get("checkpoint_modified") is False
+          assert budget["splits"]["train"]["documents"] >= 3
+          assert budget["splits"]["validation"]["documents"] >= 1
+          assert budget["splits"]["test"]["documents"] >= 1
+          print(json.dumps({
+              "acts_prepared":report["acts_prepared"],
+              "characters_total":report["characters_total"],
+              "split_counts":report["split_counts"],
+              "train_tokens":budget["splits"]["train"]["tokens_including_eos"],
+              "validation_tokens":budget["splits"]["validation"]["tokens_including_eos"],
+              "test_tokens":budget["splits"]["test"]["tokens_including_eos"],
+              "train_tokens_per_parameter":budget["train_tokens_per_parameter"],
+              "fraction_of_20_token_reference":budget["train_corpus_fraction_of_reference"],
+              "meets_reference":budget["meets_reference"],
+              "training_started":False,
+              "law_11340_excluded":True
+          },ensure_ascii=False,indent=2))
+          PY
+
+      - name: Preserve isolated review candidate and exact token budget
+        uses: actions/upload-artifact@v4
+        with:
+          name: bach-legislacao-oficial-ptbr-candidate
+          path: |
+            /tmp/bach-legislacao-oficial-ptbr/textos/**
+            /tmp/bach-legislacao-oficial-ptbr/fontes.json
+            /tmp/bach-legislacao-oficial-ptbr/relatorio.json
+            /tmp/bach-legislacao-oficial-ptbr/token-budget.json
+          if-no-files-found: error
+          retention-days: 30
