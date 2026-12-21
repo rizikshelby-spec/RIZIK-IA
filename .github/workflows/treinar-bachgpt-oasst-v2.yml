@@ -7,6 +7,7 @@ on:
     branches: [main]
     paths:
       - "scripts/trigger-bachgpt-v2-3000-steps-20261221.txt"
+      - "scripts/trigger-bachgpt-v2-3000-steps-rerun-20261221.txt"
   workflow_dispatch:
     inputs:
       steps:
@@ -95,7 +96,7 @@ jobs:
 
       - name: Pré-treinar novo cérebro BACHGPT v2 do zero
         env:
-          TRAIN_STEPS: ${{ inputs.steps || '1200' }}
+          TRAIN_STEPS: ${{ inputs.steps || (github.event_name == 'push' && '3000') || '1200' }}
         run: |
           case "$TRAIN_STEPS" in *[!0-9]*|'') echo "steps inválido"; exit 1;; esac
           test "$TRAIN_STEPS" -ge 100
