@@ -28,7 +28,7 @@ class TestAuditarTokenizerConversacionalPtbr(unittest.TestCase):
                         {"role": "user", "content": "Ação, coração e programação!"},
                         {"role": "assistant", "content": "Português brasileiro é importante."},
                     ]
-                }, ensure_ascii=False) + "\\n",
+                }, ensure_ascii=False) + "\n",
                 encoding="utf-8",
             )
             report = audit_tokenizer_holdout(tokenizer_path, data_path, "validation")
