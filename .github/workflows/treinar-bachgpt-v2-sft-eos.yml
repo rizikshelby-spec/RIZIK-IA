@@ -12,6 +12,21 @@ on:
         required: true
         default: "4.0"
         type: string
+      base_run_id:
+        description: "Execução que contém o checkpoint-base BACHGPT v2 preservado"
+        required: true
+        default: "50832177179"
+        type: string
+      oasst_run_id:
+        description: "Execução que contém o pacote OASST PT-BR já revisado"
+        required: true
+        default: "50837345500"
+        type: string
+      context:
+        description: "Contexto experimental do SFT (não reduz o contexto do checkpoint)"
+        required: true
+        default: "512"
+        type: string
 
 permissions:
   actions: read
@@ -49,7 +64,7 @@ jobs:
         with:
           name: bachgpt-v2-oasst-candidate
           repository: ${{ github.repository }}
-          run-id: 50816045255
+          run-id: ${{ inputs.base_run_id || '50832177179' }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: artifacts/v2-preserved
 
@@ -69,10 +84,20 @@ jobs:
           print("Checkpoint-base preservado validado:",meta["architecture"],meta["parameters"],"parâmetros")
           PY
 
-      - name: Recriar uma única partição OASST para os dois experimentos
+      - name: Baixar o candidato OASST PT-BR já importado e revisado
+        uses: actions/download-artifact@v4
+        with:
+          name: bach-openassistant-ptbr-candidate
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.oasst_run_id || '50837345500' }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: corpus_conversas/candidatos/openassistant_ptbr
+
+      - name: Preparar uma única partição independente para os dois SFTs
         run: |
-          python -m py_compile scripts/importar_oasst_ptbr.py scripts/preparar_oasst_v2.py treinar_conversas.py
-          python scripts/importar_oasst_ptbr.py --overwrite
+          python -m py_compile scripts/preparar_oasst_v2.py treinar_conversas.py
+          test -s corpus_conversas/candidatos/openassistant_ptbr/conversas.jsonl
+          test -s corpus_conversas/candidatos/openassistant_ptbr/fontes.json
           python scripts/preparar_oasst_v2.py --candidate-dir corpus_conversas/candidatos/openassistant_ptbr --output-dir artifacts/oasst-v2-training --seed 20261221 --chunk-conversations 30
           python - <<'PY'
           import json
@@ -81,7 +106,11 @@ jobs:
           report=json.loads(p.read_text(encoding="utf-8"))
           assert report["status"]=="prepared_and_validated"
           assert report["no_external_holdout_in_training"] is True
-          assert report["pretrain_and_sft_train_partition"]>=100
+          assert report["input_conversations"]>=300
+          assert report["pretrain_and_sft_train_partition"]>=200
+          assert report["external_validation_holdout"]>=25
+          assert report["external_test_holdout"]>=25
+          assert len(report["categories_train"])>=5
           print(json.dumps({
               "input_conversations":report["input_conversations"],
               "train":report["pretrain_and_sft_train_partition"],
@@ -99,7 +128,7 @@ jobs:
             --data artifacts/oasst-v2-training/sft/conversas.jsonl \
             --base-dir artifacts/v2-preserved/bach-core \
             --out-dir artifacts/bach-chat-eos-control \
-            --epochs 5 --batch 16 --context 220 --vocab-size 2048 \
+            --epochs 5 --batch 16 --context ${{ inputs.context || '512' }} --vocab-size 2048 \
             --lr 0.00005 --seed 20261221 --preview-count 10 --preview-tokens 128 \
             --eos-loss-weight 1.0
 
@@ -117,7 +146,7 @@ jobs:
             --data artifacts/oasst-v2-training/sft/conversas.jsonl \
             --base-dir artifacts/v2-preserved/bach-core \
             --out-dir artifacts/bach-chat-eos-weighted \
-            --epochs 5 --batch 16 --context 220 --vocab-size 2048 \
+            --epochs 5 --batch 16 --context ${{ inputs.context || '512' }} --vocab-size 2048 \
             --lr 0.00005 --seed 20261221 --preview-count 10 --preview-tokens 128 \
             --eos-loss-weight "$EOS_LOSS_WEIGHT"
 
