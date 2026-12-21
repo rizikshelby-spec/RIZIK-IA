@@ -21,7 +21,51 @@ class TestCatalogoFontes(unittest.TestCase):
             self.assertIn("status", source)
             self.assertIn("acceptance_rule", source)
             self.assertNotEqual(source["status"], "approved")
+            self.assertIsNot(source.get("training_permission"), True)
             self.assertIn("url", source)
+        current_carolina = next(x for x in data["candidates"] if x["id"] == "CAROLINA-COMMERCIAL-LICENSE-ITEM")
+        self.assertIn("candidate_requires_item_level_review", current_carolina["status"])
+
+    def test_novas_fontes_sao_candidatas_com_escopo_e_status(self):
+        data = json.loads(CATALOG.read_text(encoding="utf-8"))
+        by_id = {x["id"]: x for x in data["candidates"]}
+        for source_id in [
+            "COMMON-VOICE-PT-CC0",
+            "BNDIGITAL-PUBLIC-DOMAIN-ITEM",
+            "LEXML-OPEN-DATA",
+            "JABUTICABA-CCBYSA",
+            "GITHUB-CODE-SPDX",
+            "GAIA-EDU-CCBY4",
+        ]:
+            self.assertIn(source_id, by_id)
+            self.assertNotEqual(by_id[source_id]["status"], "approved")
+            self.assertIn("recommended_for", by_id[source_id])
+            self.assertIn("acceptance_rule", by_id[source_id])
+
+    def test_fontes_com_restricao_ou_origem_sintetica_ficam_bloqueadas(self):
+        data = json.loads(CATALOG.read_text(encoding="utf-8"))
+        excluded = {x["id"]: x for x in data["excluded_sources"]}
+        for source_id in [
+            "AROEIRA-CCBYNC",
+            "CORAA-CCBYNCND",
+            "SEMFENCE-MIXED-LLM",
+            "VERACRUZ-MC4-OSCAR",
+        ]:
+            self.assertIn(source_id, excluded)
+            self.assertNotEqual(excluded[source_id]["status"], "approved")
+
+    def test_trilhas_de_dados_sao_separadas(self):
+        data = json.loads(CATALOG.read_text(encoding="utf-8"))
+        tracks = {x["id"]: x for x in data["data_tracks"]}
+        for track in [
+            "pretraining_text",
+            "rag_reference",
+            "sft_human_dialogues",
+            "independent_evaluation",
+            "code",
+        ]:
+            self.assertIn(track, tracks)
+            self.assertTrue(tracks[track]["requirements"])
 
     def test_educapes_exclui_licencas_nao_comerciais(self):
         data = json.loads(CATALOG.read_text(encoding="utf-8"))

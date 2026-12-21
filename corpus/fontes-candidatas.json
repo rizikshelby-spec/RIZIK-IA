@@ -162,6 +162,117 @@
         "conteúdo administrativo que exponha dados pessoais sem necessidade"
       ],
       "note": "O cartão informa 20.124 artigos, 75,6 milhões de caracteres, origem no portal INLABS/Imprensa Nacional e CC0 1.0 para atos oficiais federais. Também informa que o texto não passou por NER/remoção completa de PII."
+    },
+    {
+      "id": "COMMON-VOICE-PT-CC0",
+      "name": "Mozilla Common Voice — texto PT-BR (somente sentenças CC0)",
+      "url": "https://common-voice.github.io/common-voice-docs/en/datasets/",
+      "recommended_for": [
+        "pretraining_text",
+        "language_coverage"
+      ],
+      "status": "candidate_requires_release_and_privacy_review",
+      "license_claim": "CC0 para datasets de idioma; confirmar a licença da versão exata baixada.",
+      "acceptance_rule": "Baixar apenas o pacote PT-BR da versão registrada; usar somente o campo de sentença textual e os metadados mínimos necessários; excluir áudio, IDs de falantes e metadados demográficos; registrar release, hash e termos. Não inferir que qualquer dataset de domínio específico é CC0.",
+      "exclusions": [
+        "áudio e biometria de voz (fora do escopo atual)",
+        "metadados demográficos ou identificadores de colaboradores",
+        "versões sem licença CC0 confirmada"
+      ],
+      "note": "As frases são sentenças curtas e úteis para ortografia e variedade lexical, mas não substituem textos longos nem diálogos."
+    },
+    {
+      "id": "BNDIGITAL-PUBLIC-DOMAIN-ITEM",
+      "name": "Biblioteca Nacional Digital — obras em domínio público ou autorizadas, por item",
+      "url": "https://bndigital.bn.gov.br/orientacoes-de-uso-de-arquivos-digitais/",
+      "recommended_for": [
+        "pretraining_text",
+        "rag_reference"
+      ],
+      "status": "candidate_requires_item_level_rights_review",
+      "license_claim": "Domínio público no Brasil ou autorização explícita do titular para o item específico.",
+      "acceptance_rule": "Selecionar obra individual; verificar autoria, data de falecimento, coautoria, edição, tradução, imagens, notas e direitos de terceiros; guardar página do item, metadados e hash. Não usar o acervo inteiro por ser de livre acesso.",
+      "exclusions": [
+        "obras protegidas sem autorização",
+        "edições/traduções modernas com direitos próprios",
+        "imagens, notas ou materiais de terceiros sem liberação"
+      ],
+      "note": "A própria BNDigital esclarece que parte dos materiais é protegida e que a Biblioteca não é titular dos direitos autorais."
+    },
+    {
+      "id": "LEXML-OPEN-DATA",
+      "name": "LexML Brasil — legislação e dados jurídicos estruturados",
+      "url": "https://projeto.lexml.gov.br/transparencia/dados-abertos",
+      "recommended_for": [
+        "rag_reference",
+        "legal_retrieval",
+        "evaluation_candidates"
+      ],
+      "status": "candidate_requires_endpoint_and_license_review",
+      "license_claim": "O portal declara conjuntos abertos e APIs JSON; confirmar a licença declarada no site e no endpoint específico.",
+      "acceptance_rule": "Começar por RAG com textos oficiais e metadados de identificação da norma; verificar status de vigência, órgão, data, versão e licença; manter URL canônica. Para pré-treino, exigir licença e autorização compatíveis documentadas para cada coleção.",
+      "exclusions": [
+        "comentários doutrinários de terceiros sem licença",
+        "dados pessoais",
+        "normas revogadas apresentadas como vigentes",
+        "endpoints sem licença identificável"
+      ],
+      "note": "Priorizar recuperação com fonte e data, não treinar a memória factual do modelo com legislação que muda."
+    },
+    {
+      "id": "JABUTICABA-CCBYSA",
+      "name": "Jabuticaba Corpus — corpus de português para LLMs",
+      "url": "https://huggingface.co/datasets/soberania/jabuticaba",
+      "recommended_for": [
+        "pretraining_text_candidate"
+      ],
+      "status": "candidate_requires_access_and_full_license_review",
+      "license_claim": "Dataset card declara CC BY-SA 4.0; acesso ao dataset é gated.",
+      "acceptance_rule": "Não baixar até receber acesso legítimo e revisar o pacote, a proveniência de cada fonte, a política de dados pessoais, as condições CC BY-SA e a compatibilidade jurídica do uso pretendido. Registrar versão, licença, atribuição, hashes e regras de compartilhamento; remover subconjuntos sem proveniência verificável.",
+      "exclusions": [
+        "conteúdo sem proveniência suficiente",
+        "dados pessoais/sensíveis",
+        "conteúdo com restrições incompatíveis",
+        "pacote inacessível ou versão não auditável"
+      ],
+      "note": "A licença CC BY-SA permite uso comercial com obrigações de atribuição e compartilhamento pela mesma licença; a aplicação dessas obrigações a modelos e derivados exige revisão antes de uso."
+    },
+    {
+      "id": "GITHUB-CODE-SPDX",
+      "name": "Repositórios de código — somente arquivos sob licença permissiva identificada",
+      "url": "https://github.com/",
+      "recommended_for": [
+        "code_retrieval",
+        "code_pretraining_candidate"
+      ],
+      "status": "candidate_requires_repository_and_file_level_review",
+      "license_claim": "Não existe licença global do GitHub; conferir LICENSE/SPDX de cada repositório e avisos por arquivo.",
+      "acceptance_rule": "Selecionar repositórios com licença MIT, BSD-2-Clause, BSD-3-Clause ou Apache-2.0 explícita; preservar autor, URL, commit, caminho, SPDX, copyright e hash; remover segredos, chaves, dados pessoais e código gerado sem origem. Começar por RAG e exemplos pequenos.",
+      "exclusions": [
+        "repositórios sem licença",
+        "GPL/AGPL ou licenças não aprovadas sem análise específica",
+        "arquivos com cabeçalhos de copyright/licença conflitantes",
+        "segredos, credenciais ou dados pessoais"
+      ],
+      "note": "A licença do repositório não substitui a inspeção de arquivos com licenças próprias."
+    },
+    {
+      "id": "GAIA-EDU-CCBY4",
+      "name": "GAIA-EDU — materiais curriculares brasileiros para RAG",
+      "url": "https://huggingface.co/datasets/CEIA-GAIA-EDU/gaia-edu-corpus-rag",
+      "recommended_for": [
+        "rag_reference",
+        "education"
+      ],
+      "status": "candidate_requires_content_and_provenance_review",
+      "license_claim": "Dataset card declara CC BY 4.0.",
+      "acceptance_rule": "Revisar o card, cada documento, autoria, currículo/BNCC referenciado, data, versão, licença e origem; manter atribuição; usar inicialmente em coleção RAG separada e avaliar qualidade humana antes de qualquer treino.",
+      "exclusions": [
+        "conteúdo gerado por outro modelo sem autorização específica",
+        "fontes de terceiros não cobertas pela licença",
+        "conteúdo curricular desatualizado ou sem versão"
+      ],
+      "note": "Pequeno corpus educacional pode ajudar a validar a organização de RAG, mas não deve ser tratado como corpus amplo de pré-treinamento."
     }
   ],
   "training_gate": {
@@ -180,5 +291,93 @@
       "sha256"
     ],
     "approval": "Uma fonte só pode entrar em corpus/fontes.json após revisão documental do item específico."
-  }
+  },
+  "excluded_sources": [
+    {
+      "id": "AROEIRA-CCBYNC",
+      "name": "Aroeira corpus",
+      "url": "https://huggingface.co/datasets/Itau-Unibanco/aroeira",
+      "status": "excluded_noncommercial",
+      "reason": "Licença CC BY-NC 4.0; incompatível com a política atual que exige uso comercial permitido."
+    },
+    {
+      "id": "CORAA-CCBYNCND",
+      "name": "CORAA áudio/transcrições",
+      "url": "https://github.com/nilc-nlp/CORAA",
+      "status": "excluded_license_restrictions_and_scope",
+      "reason": "Licença CC BY-NC-ND 4.0; não atende à política comercial e o projeto não pretende integrar outro modelo de transcrição."
+    },
+    {
+      "id": "SEMFENCE-MIXED-LLM",
+      "name": "SemFence PT-BR Sentences (dataset completo)",
+      "url": "https://huggingface.co/datasets/semfence/ptbr-sentences",
+      "status": "excluded_as_whole_dataset",
+      "reason": "Mistura sentenças CC0 do Common Voice com sentenças atribuídas a modelo externo; não importar o dataset inteiro. Se houver interesse, usar somente registros cuja origem original CC0 seja comprovada e ignorar os demais."
+    },
+    {
+      "id": "VERACRUZ-MC4-OSCAR",
+      "name": "VeraCruz PT-BR",
+      "url": "https://huggingface.co/datasets/bastao/VeraCruz_PT-BR",
+      "status": "blocked_pending_source_level_rights",
+      "reason": "A ficha remete às licenças de mC4 e OSCAR e alerta para dados pessoais/sensíveis; sem prova por documento, não importar."
+    }
+  ],
+  "data_tracks": [
+    {
+      "id": "pretraining_text",
+      "purpose": "Aprender padrões gerais do português e conhecimento linguístico",
+      "requirements": [
+        "texto longo e diverso",
+        "licença compatível com uso pretendido",
+        "proveniência e hashes por documento",
+        "deduplicação por documento e família",
+        "splits por origem/autoria"
+      ],
+      "not_a_substitute_for": "SFT, fatos atuais ou avaliação independente"
+    },
+    {
+      "id": "rag_reference",
+      "purpose": "Consultar conhecimento factual, técnico e atual com fontes citáveis",
+      "requirements": [
+        "documentos de referência licenciados",
+        "data/versão/status de vigência",
+        "URL canônica e metadados",
+        "índice atualizado e política de remoção"
+      ],
+      "not_a_substitute_for": "treinamento neural ou benchmark"
+    },
+    {
+      "id": "sft_human_dialogues",
+      "purpose": "Ensinar formato de instrução, diálogo, recusa, ferramentas e continuidade",
+      "requirements": [
+        "diálogos originais escritos/revisados por humanos",
+        "autorização explícita de todos os autores",
+        "sem respostas de modelos externos",
+        "diversidade de tarefas e revisão humana"
+      ],
+      "not_a_substitute_for": "pré-treinamento de linguagem"
+    },
+    {
+      "id": "independent_evaluation",
+      "purpose": "Medir capacidades sem contaminar treino",
+      "requirements": [
+        "tarefas criadas por humanos",
+        "gabaritos/fontes independentes",
+        "conjunto congelado e separado",
+        "casos difíceis e diálogos longos"
+      ],
+      "not_a_substitute_for": "dados de treino"
+    },
+    {
+      "id": "code",
+      "purpose": "Apoiar programação e recuperação de exemplos",
+      "requirements": [
+        "licença por repositório e arquivo",
+        "SPDX, commit, caminho e hash",
+        "segredos removidos",
+        "testes de execução e qualidade"
+      ],
+      "not_a_substitute_for": "conhecimento factual geral"
+    }
+  ]
 }
