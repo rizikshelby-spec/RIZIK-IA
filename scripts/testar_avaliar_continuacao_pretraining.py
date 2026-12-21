@@ -6,8 +6,6 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
-
 import torch
 
 from scripts.avaliar_continuacao_pretraining import continuation_samples, prepare_splits
