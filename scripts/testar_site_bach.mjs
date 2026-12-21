@@ -400,7 +400,7 @@ try{
   await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(body)});
  });
  const catalogMatrix=await page.evaluate(async()=>{
-  const {BACHCatalogos}=await import(new URL("./pesquisador_catalogos.js?v=2",location.href).href);
+  const {BACHCatalogos}=await import(new URL("./pesquisador_catalogos.js?v=3",location.href).href);
   const prompts={
    manga:"Mangá One Piece é bom?",
    series:"Série Dark é boa?",
