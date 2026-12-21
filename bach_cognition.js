@@ -488,6 +488,19 @@ function composeEvidence(question,evidence,options={}) {
  return {...composed,evidenceAudit:{...audit,valid:true,reason:audit.status}};
 }
 
+function buildExperimentalPrompt(question,memory="") {
+ const query=String(question||"").trim();
+ if(!query||query.length>420)return null;
+ const remembered=String(memory||"").replace(/\\s+/g," ").trim().slice(0,140);
+ return [
+  "BACH. Assistente local em português brasileiro.",
+  "Responda diretamente em uma ou duas frases. Não invente fatos; se não souber, admita.",
+  remembered?"Memória relevante: "+remembered:"",
+  "Usuário: "+query,
+  "BACH:"
+ ].filter(Boolean).join("\\n");
+}
+
 async function respond(question, options={}) {
  const llm=options.llm;
  if(!llm||typeof llm.hasModel!=="function"||typeof llm.generate!=="function"||typeof llm.loadModel!=="function")return null;
@@ -503,6 +516,48 @@ async function respond(question, options={}) {
   modelMode=experimental.mode;
  }
  if(!llm.hasModel())return null;
+
+ // O checkpoint-base ainda não é conversacional: usa prompt curto, sem RAG
+ // derivado do corpus em quarentena, sem web, sem mídia e sem dados de ferramentas.
+ if(modelMode==="experimental-base"){
+  if(options.researchMode===true||options.evidence?.passages?.length||
+     String(options.mediaContext||"").trim()||options.toolContext)return null;
+  const memory=shouldLoadMemory(question,1)
+   ?String(typeof options.getMemoryContext==="function"?options.getMemoryContext()||"":options.memory||"").slice(0,140)
+   :"";
+  const experimentalPrompt=buildExperimentalPrompt(question,memory);
+  if(!experimentalPrompt){
+   return {
+    text:"O cérebro experimental está ligado, mas esta versão trabalha melhor com mensagens curtas. Divida o pedido em uma pergunta menor.",
+    origin:"🧪 BACH • Transformer próprio experimental",
+    experimental:true
+   };
+  }
+  let experimentalMetrics=null;
+  const generatedExperimental=await llm.generate(experimentalPrompt,{
+   maxNewTokens:Math.max(8,Math.min(48,Number(options.maxNewTokens)||40)),
+   temperature:options.temperature??0.55,
+   topK:Math.min(20,Number(options.topK)||16),
+   baseUrl:options.experimentalModelBaseUrl||"./artifacts/bach-core/",
+   experimental:true,
+   onMetrics:metrics=>{experimentalMetrics=metrics||null;options.onMetrics?.(metrics);}
+  });
+  if(experimentalMetrics?.promptTruncated===true){
+   return {
+    text:"A mensagem ainda ultrapassou o contexto disponível do cérebro experimental. Envie uma pergunta mais curta para não perder partes do pedido.",
+    origin:"🧪 BACH • limite do modelo experimental",
+    experimental:true,
+    promptTruncated:true
+   };
+  }
+  const experimentalAnswer=String(generatedExperimental||"").trim();
+  return {
+   text:experimentalAnswer||"O cérebro experimental foi carregado, mas não conseguiu gerar texto nesta tentativa.",
+   origin:"🧪 BACH • Transformer próprio experimental",
+   experimental:true,
+   hits:0
+  };
+ }
 
  let hits=[];
  try{hits=await BACHKnowledge.search(question,{indexUrl:options.indexUrl||"./rag/index.json.gz?v=3",limit:5});}
@@ -550,4 +605,4 @@ async function respond(question, options={}) {
  }
  return {text:answer+(hits.length?sourceFooter(hits):""),origin:modelMode==="experimental-base"?"🧪 BACH • Transformer próprio experimental":(hits.length?"🧠 BACH • modelo próprio aprovado + fontes locais":"🧠 BACH • modelo próprio aprovado"),hits:hits.length,experimental:modelMode==="experimental-base"};
 }
-export const BACHCognition={respond, prepare, clearPublishedStatusCache, loadExperimentalBaseModel, isExperimentalBaseManifest, buildPrompt, isInstructionTunedManifest, isMediaQuestion, validateEvidenceCitations, classifyLongInput, retrieve, composeEvidence, buildDecisionPolicyBlock, auditResponse:(answer,evidence)=>BACHResponseVerifier.audit(answer,{evidence})};
+export const BACHCognition={respond, prepare, clearPublishedStatusCache, loadExperimentalBaseModel, isExperimentalBaseManifest, buildPrompt, buildExperimentalPrompt, isInstructionTunedManifest, isMediaQuestion, validateEvidenceCitations, classifyLongInput, retrieve, composeEvidence, buildDecisionPolicyBlock, auditResponse:(answer,evidence)=>BACHResponseVerifier.audit(answer,{evidence})};
