@@ -383,4 +383,4 @@ assert.equal(experimentalReply.experimental,true);
 if(previousWindow===undefined)delete globalThis.window;else globalThis.window=previousWindow;
 if(previousFetch===undefined)delete globalThis.fetch;else globalThis.fetch=previousFetch;
 
-console.log("BACHCognition: RAG, ponte de evidências, citações e bloqueio do checkpoint-base aprovados.");
+console.log("BACHCognition: RAG, evidências, citações, SFT aprovado e carregamento experimental do núcleo próprio aprovados.");
