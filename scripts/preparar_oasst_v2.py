@@ -89,14 +89,14 @@ def build_pretraining_documents(
 
         rendered = [
             {
-                "text": "\\n\\n".join(render_conversation(row) for row in chunk["rows"]).strip(),
+                "text": "\n\n".join(render_conversation(row) for row in chunk["rows"]).strip(),
                 "conversations": len(chunk["rows"]),
                 "family_ids": list(chunk["family_ids"]),
             }
             for chunk in chunks
         ]
         if len(rendered) > 1 and len(rendered[-1]["text"]) < 500:
-            rendered[-2]["text"] += "\\n\\n" + rendered[-1]["text"]
+            rendered[-2]["text"] += "\n\n" + rendered[-1]["text"]
             rendered[-2]["conversations"] += rendered[-1]["conversations"]
             rendered[-2]["family_ids"].extend(rendered[-1]["family_ids"])
             rendered.pop()
@@ -106,7 +106,7 @@ def build_pretraining_documents(
                 continue
             filename = f"{source_id.lower()}-{chunk_index:03d}.txt"
             path = corpus_dir / filename
-            path.write_text(body + "\\n", encoding="utf-8", newline="\\n")
+            path.write_text(body + "\n", encoding="utf-8", newline="\n")
             raw = path.read_bytes()
             docs.append({
                 "path": filename,
