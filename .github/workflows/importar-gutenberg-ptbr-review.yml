@@ -1,0 +1,65 @@
+name: Importar obras brasileiras Gutenberg para revisão de direitos (quarentena)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/trigger-gutenberg-ptbr-review.txt"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bach-gutenberg-ptbr-review-candidates
+  cancel-in-progress: false
+
+jobs:
+  import-review-candidates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Validar sintaxe e importar somente para quarentena
+        run: |
+          set -euo pipefail
+          python -m py_compile scripts/importar_gutenberg_ptbr_review.py
+          python scripts/importar_gutenberg_ptbr_review.py --output-dir corpus_candidatos/gutenberg_ptbr_review
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root=Path("corpus_candidatos/gutenberg_ptbr_review")
+          manifest=json.loads((root/"fontes.json").read_text(encoding="utf-8"))
+          report=json.loads((root/"relatorio_importacao.json").read_text(encoding="utf-8"))
+          assert report["status"]=="quarantined_pending_human_review"
+          assert report["works_processed"]==4
+          assert report["training_started"] is False
+          assert report["active_corpus_modified"] is False
+          assert report["checkpoint_modified"] is False
+          assert len(manifest["sources"])==4
+          assert all(source["training_permission"] is False for source in manifest["sources"])
+          assert all(source["commercial_use_allowed"] is False for source in manifest["sources"])
+          assert all(source["legal_reviewed"] is False for source in manifest["sources"])
+          for item in manifest["documents"]:
+              p=root/item["path"]
+              assert p.is_file() and p.stat().st_size>10000
+          print(json.dumps(report,ensure_ascii=False,indent=2))
+          PY
+
+      - name: Preservar candidatos e hashes para revisão humana
+        uses: actions/upload-artifact@v4
+        with:
+          name: bach-gutenberg-ptbr-review-candidates
+          path: |
+            corpus_candidatos/gutenberg_ptbr_review/textos/
+            corpus_candidatos/gutenberg_ptbr_review/fontes.json
+            corpus_candidatos/gutenberg_ptbr_review/relatorio_importacao.json
+          if-no-files-found: error
+          retention-days: 30
