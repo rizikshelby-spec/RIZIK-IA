@@ -618,7 +618,7 @@ try{
  console.log(JSON.stringify({
   site:SITE,httpStatus:response?.status(),viewport:"iPhone simulado 390x844",
   ownModel,localKnowledge, conversation:{prompt:factualPrompt, answer:factualAnswer, responseMs:factualResponseMs}, memory:{before:memoryBefore, after:memoryAfter}, answer, perception, history:{before:stateBefore, after:stateAfter}, recordingLabel, audioUpload, audioQuestionRouting, sourceUi,
-  pageErrors,failedLocalRequests,navigationAborts,externalAIRequests,result:failures.length?"FAIL":"PASS",failures
+  pageErrors,consoleErrors,failedLocalRequests,navigationAborts,externalAIRequests,result:failures.length?"FAIL":"PASS",failures
  },null,2));
  if(failures.length)process.exitCode=1;
 }finally{await browser.close();}
