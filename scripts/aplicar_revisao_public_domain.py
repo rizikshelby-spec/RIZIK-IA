@@ -86,6 +86,9 @@ def build_approved(manifest_path, decisions_path, output_dir):
         row = decisions[sid]
         source = sources[sid]
         expected = str(doc["sha256"]).lower()
+        source_digest = str(source.get("sha256", "")).lower()
+        if source_digest != expected:
+            raise ValueError(f"Hash da fonte e do documento divergem: {sid}")
         if required_text(row, "document_sha256", sid).lower() != expected:
             raise ValueError(f"Hash divergente: {sid}")
         if str(row.get("rights_status", "")).strip() != "approved_public_domain":
