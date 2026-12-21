@@ -69,6 +69,67 @@ BOOKS = (
             "Verificar integridade da transcrição e possíveis materiais de terceiros."
         ],
     },
+    {
+        "ebook_id": "74475",
+        "title": "A escrava Isaura: romance",
+        "author": "Bernardo Guimarães",
+        "author_death_year": 1884,
+        "original_publication": "Brazil: B. L. Garnier, 1875",
+        "source_url": "https://www.gutenberg.org/ebooks/74475",
+        "text_url": "https://www.gutenberg.org/cache/epub/74475/pg74475.txt",
+        "illustrator": "",
+        "review_flags": [
+            "Conferir edição-fonte de 1875 e integridade da transcrição.",
+            "Inspecionar prefácios, notas, citações, elementos editoriais e marcadores de imagens.",
+            "Preservar contexto histórico da escravidão sem transformar a obra em fonte factual contemporânea."
+        ],
+    },
+    {
+        "ebook_id": "67831",
+        "title": "A Pata da Gazella: romance brasileiro",
+        "author": "José Martiniano de Alencar",
+        "author_death_year": 1877,
+        "original_publication": "Brazil: B. L. Garnier, 1870",
+        "source_url": "https://www.gutenberg.org/ebooks/67831",
+        "text_url": "https://www.gutenberg.org/cache/epub/67831/pg67831.txt",
+        "illustrator": "",
+        "review_flags": [
+            "Autor já aparece em outras obras do corpus; verificar duplicação substantiva entre títulos e edições.",
+            "Conferir edição de 1870, prefácios, notas, citações e elementos editoriais.",
+            "Remover marcadores de imagens e créditos de digitalização."
+        ],
+    },
+    {
+        "ebook_id": "74854",
+        "title": "Cantos: Collecção de poesias",
+        "author": "Antônio Gonçalves Dias",
+        "author_death_year": 1864,
+        "original_publication": "Leipzig: F. A. Brockhaus, 1860",
+        "source_url": "https://www.gutenberg.org/ebooks/74854",
+        "text_url": "https://www.gutenberg.org/cache/epub/74854/pg74854.txt",
+        "illustrator": "",
+        "review_flags": [
+            "Inspecionar o prólogo e as referências a Alexandre Herculano e outros terceiros.",
+            "O frontispício registra retrato do autor; remover marcadores e confirmar que nenhuma legenda protegida permaneceu.",
+            "A grafia histórica difere do português brasileiro contemporâneo; registrar isso na avaliação linguística."
+        ],
+    },
+    {
+        "ebook_id": "71724",
+        "title": "Obras poeticas de Gregorio de Mattos Guerra - Tomo I",
+        "author": "Gregório de Matos",
+        "author_death_year": 1696,
+        "original_publication": "Rio de Janeiro: Typographia Nacional, 1882",
+        "source_url": "https://www.gutenberg.org/ebooks/71724",
+        "text_url": "https://www.gutenberg.org/cache/epub/71724/pg71724.txt",
+        "illustrator": "",
+        "review_flags": [
+            "A própria ficha Gutenberg apresenta falecimento como 1696?; confirmar em fonte bibliográfica independente.",
+            "O volume inclui biografia atribuída a Manuel Pereira Rebello; identificar autoria, data de falecimento e direitos desse conteúdo separado.",
+            "Conferir atribuição de poemas, variantes de manuscritos e notas editoriais.",
+            "A ortografia histórica e a atribuição incerta exigem revisão linguística e bibliográfica."
+        ],
+    },
 )
 
 START_RE = re.compile(r"^\*\*\* START OF THE PROJECT GUTENBERG EBOOK .+ \*\*\*$", re.M)
