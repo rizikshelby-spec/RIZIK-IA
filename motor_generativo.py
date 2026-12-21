@@ -320,18 +320,24 @@ def evaluate_eos_loss(model,data,context,device,eos_token_id,max_batches=64):
     other_sum=0.0
     eos_count=0
     other_count=0
+    eos_probability_on_non_eos_sum=0.0
+    eos_probability_on_eos_sum=0.0
     for start in starts:
         x=data[start:start+context].unsqueeze(0).to(device)
         y=data[start+1:start+context+1].unsqueeze(0).to(device)
         logits,_=model(x)
+        flat_logits=logits.reshape(-1,logits.size(-1))
         losses=F.cross_entropy(
-            logits.reshape(-1,logits.size(-1)),y.reshape(-1),reduction="none"
+            flat_logits,y.reshape(-1),reduction="none"
         )
+        eos_probabilities=F.softmax(flat_logits,dim=-1)[:,int(eos_token_id)]
         mask=y.reshape(-1).eq(int(eos_token_id))
         if bool(mask.any()):
             eos_sum+=float(losses[mask].sum().item())
+            eos_probability_on_eos_sum+=float(eos_probabilities[mask].sum().item())
             eos_count+=int(mask.sum().item())
         if bool((~mask).any()):
+            eos_probability_on_non_eos_sum+=float(eos_probabilities[~mask].sum().item())
             other_sum+=float(losses[~mask].sum().item())
             other_count+=int((~mask).sum().item())
     model.train(was_training)
@@ -340,6 +346,8 @@ def evaluate_eos_loss(model,data,context,device,eos_token_id,max_batches=64):
         "non_eos_target_count_evaluated":other_count,
         "eos_cross_entropy":eos_sum/eos_count if eos_count else None,
         "non_eos_cross_entropy":other_sum/other_count if other_count else None,
+        "mean_eos_probability_on_eos_targets":eos_probability_on_eos_sum/eos_count if eos_count else None,
+        "mean_eos_probability_on_non_eos_targets":eos_probability_on_non_eos_sum/other_count if other_count else None,
     }
 
 
@@ -618,6 +626,10 @@ def main():
         "eos_reserved_windows_per_batch":(
             min(args.batch,max(1,math.ceil(args.batch*args.eos_window_fraction)))
             if args.eos_window_fraction>0 else 0
+        ),
+        "eos_window_fraction_effective":(
+            min(args.batch,max(1,math.ceil(args.batch*args.eos_window_fraction)))/args.batch
+            if args.eos_window_fraction>0 else 0.0
         ),
         "eos_unique_window_starts_available":eos_coverage["unique_valid_eos_window_starts"],
         "eos_token_count_train":eos_coverage["eos_token_count"],
