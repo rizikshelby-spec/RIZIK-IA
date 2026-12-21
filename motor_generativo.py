@@ -249,26 +249,35 @@ def split_documents(docs, split_assignments=None):
 
 
 def batches(data,batch,context,device):
-    if len(data)<=context+1:
+    """Amostra janelas next-token incluindo todos os inícios válidos."""
+    if len(data)<=context:
         raise ValueError("Sequência de dados menor que o contexto do modelo.")
-    ix=torch.randint(0,len(data)-context-1,(batch,))
+    # O último início válido é len(data)-context-1: seu alvo termina
+    # exatamente em len(data)-1. O limite superior do randint é exclusivo.
+    ix=torch.randint(0,len(data)-context,(batch,))
     x=torch.stack([data[i:i+context] for i in ix]).to(device)
     y=torch.stack([data[i+1:i+context+1] for i in ix]).to(device)
     return x,y
 
 def evaluation_starts(data_length,context,max_batches=64):
-    """Janelas fixas e espaçadas: avaliação reproduzível, sem amostragem aleatória."""
-    if context<1 or data_length<=context+1:
+    """Janelas fixas e espaçadas, incluindo uma janela alinhada ao fim."""
+    if context<1 or data_length<=context:
         raise ValueError("Sequência de avaliação menor que o contexto do modelo.")
     if max_batches<1:
         raise ValueError("max_batches precisa ser positivo.")
-    starts=list(range(0,data_length-context-1,context))
+    last_start=data_length-context-1
+    starts=list(range(0,last_start+1,context))
+    if not starts or starts[-1] != last_start:
+        starts.append(last_start)
     if len(starts)<=max_batches:
         return starts
     if max_batches==1:
-        return [starts[len(starts)//2]]
+        return [last_start]
     indices=[round(i*(len(starts)-1)/(max_batches-1)) for i in range(max_batches)]
-    return [starts[i] for i in indices]
+    selected=[starts[i] for i in indices]
+    if selected[-1] != last_start:
+        selected[-1]=last_start
+    return selected
 
 
 @torch.no_grad()
