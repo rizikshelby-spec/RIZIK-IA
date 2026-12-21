@@ -76,7 +76,8 @@ class ReviewTests(unittest.TestCase):
         return result
 
     def write(self, rows=None):
-        rows = rows or [self.row()]
+        if rows is None:
+            rows = [self.row()]
         with self.csv.open("w", encoding="utf-8", newline="") as fh:
             writer = csv.DictWriter(fh, fieldnames=FIELDS)
             writer.writeheader()
