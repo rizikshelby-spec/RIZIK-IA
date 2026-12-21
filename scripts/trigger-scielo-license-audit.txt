@@ -10,3 +10,5 @@ Retry 5: amostrar janela posterior do dataset (skip 100000) porque a primeira ja
 Retry 6: além do ArticleMeta XMLRSPS, consultar a página oficial SciELO por PID; exigir concordância de licença/DOI entre ambas; bloquear divergências e case-report.
 
 Retry 7: exceções agora distinguem falha do ArticleMeta da falha de cross-check da página SciELO; testes cobrem os dois caminhos.
+
+Retry 8: usar Crossref como verificação independente de DOI, título e URLs de licença quando SciELO HTML der 403; comparar com ArticleMeta; bloquear DOI não resolvido, título divergente ou licença ausente/inconsistente.
