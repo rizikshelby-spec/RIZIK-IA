@@ -152,7 +152,7 @@ class ScieloLicenseAuditTests(unittest.TestCase):
         self.assertNotIn(rows[0]["text"], str(report))
         record = report["records"][0]
         self.assertEqual(record["license_status"], "candidate_license_compatible_pending_human_review")
-        self.assertEqual(record["record_status"], "candidate_only_not_approved")
+        self.assertEqual(record["record_status"], "candidate_only_not_approved", msg=str(record))
         self.assertTrue(record["doi"])
         self.assertFalse(record["training_permission"])
         self.assertIn("text_sha256", record)
