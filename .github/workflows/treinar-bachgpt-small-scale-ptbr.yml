@@ -1,0 +1,300 @@
+name: BACHGPT — piloto de escala pequena e tokenizer pt-BR (não publicar)
+
+on:
+  workflow_dispatch:
+    inputs:
+      approval_phrase:
+        description: "Digite exatamente AUTORIZO EXPERIMENTO DE ESCALA BACH"
+        required: true
+        type: string
+      steps:
+        description: "Passos máximos por candidato (100 a 2000)"
+        required: true
+        default: "1200"
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: bachgpt-small-scale-pilot
+  cancel-in-progress: false
+
+jobs:
+  compare-small-models:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+    steps:
+      - name: Exigir autorização explícita para o experimento
+        env:
+          APPROVAL_PHRASE: ${{ inputs.approval_phrase }}
+        run: |
+          test "$APPROVAL_PHRASE" = "AUTORIZO EXPERIMENTO DE ESCALA BACH" || {
+            echo "::error::Autorização ausente ou incorreta; nenhum treinamento foi iniciado."
+            exit 1
+          }
+
+      - name: Baixar código BACH
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-motor.txt
+
+      - name: Instalar dependências do Transformer próprio
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r requirements-motor.txt
+
+      - name: Validar código e preparar exclusivamente o corpus aprovado
+        run: |
+          python -m py_compile motor_generativo.py tokenizador_bpe.py exportar_motor_onnx.py validar_corpus.py scripts/preparar_gutenberg_bach.py scripts/preparar_oasst_v2.py scripts/avaliar_tokenizador_conversacional_ptbr.py scripts/testar_avaliar_tokenizador_conversacional_ptbr.py
+          python -m unittest scripts.testar_motor_generativo scripts.testar_validar_corpus scripts.testar_preparar_gutenberg_bach scripts.testar_avaliar_tokenizador_conversacional_ptbr -v
+          python scripts/preparar_gutenberg_bach.py \
+            --manifest data/gutenberg_approved/manifest-2026-12-15.json \
+            --rights-registry data/gutenberg_approved/rights_registry.tsv \
+            --output-dir /tmp/bach-gutenberg-corpus
+          python validar_corpus.py \
+            --kind text \
+            --data /tmp/bach-gutenberg-corpus \
+            --manifest /tmp/bach-gutenberg-corpus/fontes.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report=json.loads(Path("/tmp/bach-gutenberg-corpus/preparation-report.json").read_text(encoding="utf-8"))
+          assert report["status"]=="AUTHORIZED_CORPUS_PREPARED"
+          assert report["work_count"]==12
+          assert report["train_works"]==10
+          assert report["validation_works"]==1
+          assert report["test_works"]==1
+          assert report["split_is_by_whole_work"] is True
+          assert report["text_hashes_verified"] is True
+          assert report["training_started"] is False
+          print(json.dumps({k:report[k] for k in (
+              "status","work_count","train_works","validation_works","test_works",
+              "train_characters","validation_characters","test_characters"
+          )},ensure_ascii=False,indent=2))
+          PY
+
+      - name: Baixar o pacote OASST PT-BR revisado para auditoria de tokenizer
+        uses: actions/download-artifact@v4
+        with:
+          name: bach-openassistant-ptbr-candidate
+          repository: ${{ github.repository }}
+          run-id: 50897812635
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: corpus_conversas/candidatos/openassistant_ptbr
+
+      - name: Preparar somente os holdouts conversacionais independentes
+        run: |
+          python scripts/preparar_oasst_v2.py \
+            --candidate-dir corpus_conversas/candidatos/openassistant_ptbr \
+            --output-dir /tmp/bach-oasst-holdout \
+            --seed 20261221 \
+            --chunk-conversations 30
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report=json.loads(Path("/tmp/bach-oasst-holdout/preparacao.json").read_text(encoding="utf-8"))
+          assert report["status"]=="prepared_and_validated"
+          assert report["input_conversations"]==411
+          assert report["external_validation_holdout"]==37
+          assert report["external_test_holdout"]==45
+          assert report["no_external_holdout_in_training"] is True
+          print(json.dumps({
+              "input_conversations":report["input_conversations"],
+              "external_validation_holdout":report["external_validation_holdout"],
+              "external_test_holdout":report["external_test_holdout"],
+              "holdout_validation_sha256":report["validation_holdout_sha256"],
+              "holdout_test_sha256":report["test_holdout_sha256"],
+              "no_external_holdout_in_training":report["no_external_holdout_in_training"]
+          },ensure_ascii=False,indent=2))
+          PY
+
+      - name: Conferir limite de passos
+        env:
+          TRAIN_STEPS: ${{ inputs.steps || '1200' }}
+        run: |
+          case "$TRAIN_STEPS" in *[!0-9]*|'') echo "steps inválido"; exit 1;; esac
+          test "$TRAIN_STEPS" -ge 100
+          test "$TRAIN_STEPS" -le 2000
+
+      - name: Treinar candidatos com três vocabulários BPE e arquitetura pequena fixa
+        env:
+          TRAIN_STEPS: ${{ inputs.steps || '1200' }}
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/scale-pilot
+          for VOCAB in 512 1024 2048; do
+            OUT="artifacts/scale-pilot/vocab-${VOCAB}"
+            echo "=== Candidato BPE ${VOCAB}; width=24; layers=2; heads=3 ==="
+            python motor_generativo.py \
+              --data-dir /tmp/bach-gutenberg-corpus \
+              --out-dir "$OUT" \
+              --steps "$TRAIN_STEPS" \
+              --batch 8 \
+              --context 220 \
+              --vocab-size "$VOCAB" \
+              --width 24 \
+              --layers 2 \
+              --heads 3 \
+              --lr 0.0003 \
+              --seed 20261221 \
+              --eval-interval 100 \
+              --eval-batches 64 \
+              --min-train-tokens-per-parameter 15
+
+            python - <<PY
+          import json
+          from pathlib import Path
+          root=Path("$OUT")
+          meta=json.loads((root/"manifest.json").read_text(encoding="utf-8"))
+          curve=json.loads((root/"loss_curve.json").read_text(encoding="utf-8"))
+          assert meta["width"]==24 and meta["layers"]==2 and meta["heads"]==3
+          assert meta["vocab_size"]<=int("$VOCAB")
+          assert meta["minimum_train_scale_gate_passed"] is True
+          assert meta["train_tokens_per_parameter"]>=15.0
+          assert len(curve["points"])>=2
+          assert all(p["evaluation_method"]=="deterministic_fixed_windows_same_method" for p in curve["points"])
+          assert all(p["train_bits_per_byte"]>0 and p["validation_bits_per_byte"]>0 for p in curve["points"])
+          assert len(meta["tokenizer_probe_ptbr"])>=10
+          assert all(p["round_trip_ok"] for p in meta["tokenizer_probe_ptbr"])
+          print(json.dumps({
+              "requested_vocab":int("$VOCAB"),
+              "actual_vocab":meta["vocab_size"],
+              "parameters":meta["parameters"],
+              "train_tokens":meta["train_tokens"],
+              "train_tokens_per_parameter":meta["train_tokens_per_parameter"],
+              "train_bytes_per_token":meta["train_bytes_per_token"],
+              "validation_bytes_per_token":meta["validation_bytes_per_token"],
+              "validation_bits_per_byte":meta["validation_bits_per_byte"],
+              "test_bits_per_byte":meta["test_bits_per_byte"],
+              "best_validation_loss":meta["best_validation_loss"],
+              "test_loss":meta["test_loss"]
+          },ensure_ascii=False,indent=2))
+          PY
+
+            python scripts/avaliar_tokenizador_conversacional_ptbr.py \
+              --tokenizer "$OUT/tokenizer.json" \
+              --data /tmp/bach-oasst-holdout/holdout/validation.jsonl \
+              --split-name validation \
+              --output "$OUT/tokenizer-holdout-validation.json"
+            python scripts/avaliar_tokenizador_conversacional_ptbr.py \
+              --tokenizer "$OUT/tokenizer.json" \
+              --data /tmp/bach-oasst-holdout/holdout/test.jsonl \
+              --split-name test \
+              --output "$OUT/tokenizer-holdout-test.json"
+
+            python exportar_motor_onnx.py \
+              --checkpoint "$OUT/bach_core.pt" \
+              --tokenizer "$OUT/tokenizer.json" \
+              --out "$OUT/bach_core.onnx"
+
+            python avaliar_bach.py \
+              --checkpoint "$OUT/bach_core.pt" \
+              --tokenizer "$OUT/tokenizer.json" \
+              --max-new-tokens 96 \
+              --temperature 0.7 \
+              --top-k 40 \
+              --seed 20261221
+
+            cp "$(ls -t avaliacao/resultados/benchmark-*.json | head -n 1)" "$OUT/benchmark.json"
+          done
+
+      - name: Comparar tokenizer, escala, curvas, generalização e benchmark
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root=Path("artifacts/scale-pilot")
+          results=[]
+          for vocab in (512,1024,2048):
+              folder=root/f"vocab-{vocab}"
+              meta=json.loads((folder/"manifest.json").read_text(encoding="utf-8"))
+              curve=json.loads((folder/"loss_curve.json").read_text(encoding="utf-8"))
+              benchmark=json.loads((folder/"benchmark.json").read_text(encoding="utf-8"))
+              tokenizer_validation=json.loads((folder/"tokenizer-holdout-validation.json").read_text(encoding="utf-8"))
+              tokenizer_test=json.loads((folder/"tokenizer-holdout-test.json").read_text(encoding="utf-8"))
+              quality=benchmark.get("quality_gate") or {}
+              results.append({
+                  "requested_vocab":vocab,
+                  "actual_vocab":meta["vocab_size"],
+                  "parameters":meta["parameters"],
+                  "train_tokens":meta["train_tokens"],
+                  "train_tokens_per_parameter":meta["train_tokens_per_parameter"],
+                  "bytes_per_token_train":meta["train_bytes_per_token"],
+                  "bytes_per_token_validation":meta["validation_bytes_per_token"],
+                  "train_bits_per_byte":meta["train_bits_per_byte"],
+                  "validation_bits_per_byte":meta["validation_bits_per_byte"],
+                  "test_bits_per_byte":meta["test_bits_per_byte"],
+                  "conversation_validation_bytes_per_token":tokenizer_validation["bytes_per_token"],
+                  "conversation_test_bytes_per_token":tokenizer_test["bytes_per_token"],
+                  "conversation_validation_mean_tokens_per_word":tokenizer_validation["mean_tokens_per_word"],
+                  "conversation_test_mean_tokens_per_word":tokenizer_test["mean_tokens_per_word"],
+                  "conversation_validation_single_token_word_share":tokenizer_validation["single_token_word_share"],
+                  "conversation_test_single_token_word_share":tokenizer_test["single_token_word_share"],
+                  "conversation_validation_accented_word_mean_tokens":tokenizer_validation["accented_word_mean_tokens"],
+                  "conversation_test_accented_word_mean_tokens":tokenizer_test["accented_word_mean_tokens"],
+                  "conversation_holdout_round_trip_passed":tokenizer_validation["round_trip_passed"] and tokenizer_test["round_trip_passed"],
+                  "best_validation_loss":meta["best_validation_loss"],
+                  "test_loss":meta["test_loss"],
+                  "loss_curve_points":len(curve["points"]),
+                  "benchmark_cases_passed":quality.get("cases_passed",0),
+                  "benchmark_cases_total":quality.get("cases_total",len(benchmark.get("results",[]))),
+                  "benchmark_check_rate":quality.get("check_rate"),
+                  "production_approved":False
+              })
+          report={
+              "schema_version":1,
+              "status":"experimental_comparison_not_published",
+              "corpus":"12 obras Gutenberg aprovadas; 10 treino, 1 validação, 1 teste",
+              "model_family":"BACHGPT próprio",
+              "fixed_architecture":{"width":24,"layers":2,"heads":3,"context":220},
+              "comparison_metric":"validation/test bits per UTF-8 byte; cross-entropy token loss also retained",
+              "loss_curve":"train/validation are measured by the same deterministic fixed-window method",
+              "results":results,
+              "publication":"blocked; candidates remain experimental"
+          }
+          (root/"comparison.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+          print(json.dumps(report,ensure_ascii=False,indent=2))
+          PY
+
+      - name: Preservar candidatos experimentais sem ativar ou publicar
+        uses: actions/upload-artifact@v4
+        with:
+          name: bachgpt-small-scale-tokenizer-comparison
+          path: |
+            artifacts/scale-pilot/comparison.json
+            artifacts/scale-pilot/vocab-512/bach_core.pt
+            artifacts/scale-pilot/vocab-512/bach_core.onnx
+            artifacts/scale-pilot/vocab-512/tokenizer.json
+            artifacts/scale-pilot/vocab-512/manifest.json
+            artifacts/scale-pilot/vocab-512/loss_curve.json
+            artifacts/scale-pilot/vocab-512/tokenizer-holdout-validation.json
+            artifacts/scale-pilot/vocab-512/tokenizer-holdout-test.json
+            artifacts/scale-pilot/vocab-512/benchmark.json
+            artifacts/scale-pilot/vocab-1024/bach_core.pt
+            artifacts/scale-pilot/vocab-1024/bach_core.onnx
+            artifacts/scale-pilot/vocab-1024/tokenizer.json
+            artifacts/scale-pilot/vocab-1024/manifest.json
+            artifacts/scale-pilot/vocab-1024/loss_curve.json
+            artifacts/scale-pilot/vocab-1024/tokenizer-holdout-validation.json
+            artifacts/scale-pilot/vocab-1024/tokenizer-holdout-test.json
+            artifacts/scale-pilot/vocab-1024/benchmark.json
+            artifacts/scale-pilot/vocab-2048/bach_core.pt
+            artifacts/scale-pilot/vocab-2048/bach_core.onnx
+            artifacts/scale-pilot/vocab-2048/tokenizer.json
+            artifacts/scale-pilot/vocab-2048/manifest.json
+            artifacts/scale-pilot/vocab-2048/loss_curve.json
+            artifacts/scale-pilot/vocab-2048/tokenizer-holdout-validation.json
+            artifacts/scale-pilot/vocab-2048/tokenizer-holdout-test.json
+            artifacts/scale-pilot/vocab-2048/benchmark.json
+          if-no-files-found: error
+          retention-days: 30
