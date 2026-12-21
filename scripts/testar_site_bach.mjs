@@ -98,7 +98,7 @@ try{
  // O modelo-base permanece experimental e não consulta o RAG histórico em quarentena.
  const localKnowledge = await page.evaluate(async()=>{
   const [{BACHCognition},{LLM}]=await Promise.all([
-   import(new URL("./bach_cognition.js?v=34",location.href).href),
+   import(new URL("./bach_cognition.js?v=35",location.href).href),
    import(new URL("./llm.js?v=93",location.href).href)
   ]);
   const [chatResponse,experimentalResponse,manifestResponse]=await Promise.all([
@@ -566,7 +566,7 @@ try{
   honestNotice:document.querySelector("#chat")?.innerText.includes("Ainda não consigo transcrever a fala")||false
  }));
  const audioQuestionRouting=await page.evaluate(async()=>{
-  const {BACHCognition}=await import(new URL("./bach_cognition.js?v=34",location.href).href);
+  const {BACHCognition}=await import(new URL("./bach_cognition.js?v=35",location.href).href);
   return {
     direct:BACHCognition.isMediaQuestion("O que tem no áudio?","audio"),
     natural:BACHCognition.isMediaQuestion("O que eu falei?","audio"),
@@ -583,7 +583,7 @@ try{
  let perception={status:"not_run"};
  try{
   perception=await page.evaluate(async()=>{
-   const {BACHPercepcao}=await import(new URL("./bach_percepcao.js?v=3",location.href).href);
+   const {BACHPercepcao}=await import(new URL("./bach_percepcao.js?v=4",location.href).href);
    const canvas=document.createElement("canvas");canvas.width=4;canvas.height=2;
    const ctx=canvas.getContext("2d");ctx.fillStyle="#2457a6";ctx.fillRect(0,0,4,2);
    const image=await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("PNG de teste falhou.")),"image/png"));
