@@ -13,11 +13,12 @@ Atualizado em 21/12/2026 após o pré-treino Gutenberg v2 e o experimento SFT pa
 ## SFT conversacional
 
 - O pacote OASST PT-BR aprovado para este experimento contém 411 caminhos/1.038 mensagens elegíveis. A divisão externa preservou 329 treino, 37 validação e 45 teste; o SFT subdividiu os 329 de treino em 263 treino, 31 validação e 35 teste.
-- A execução 50879206559 concluiu treinos, exportações ONNX e benchmarks dos dois candidatos, mas falhou no empacotamento por ausência de NOTICE/LICENSE. Ambos os benchmarks reprovaram:
-  - EOS 1.0: 3/31 encerraram com EOS; 7/83 verificações; 0/31 casos aprovados.
-  - EOS 4.0: 14/31 encerraram com EOS; 6/83 verificações; 0/31 casos aprovados.
-- O peso EOS 4.0 aumenta a taxa de encerramento, mas não corrige a qualidade da linguagem. O controle EOS 1.0 teve perda e pontuação ligeiramente melhores. Nenhum dos candidatos é aprovado.
-- O workflow foi corrigido e a execução 50885333622 reutiliza a base e o pacote de conversas preservados, sem repetir pré-treino. Essa repetição serve para guardar os candidatos e relatórios com avisos de licença corretos; não altera o resultado de qualidade já medido.
+- A execução 50879206559 treinou, exportou e avaliou dois candidatos, mas falhou somente no empacotamento por falta de NOTICE/LICENSE. A correção de empacotamento foi validada pela execução 50885333622, concluída com sucesso; o artefato pareado ID 17474672248 guarda ambos os checkpoints, os ONNX, os relatórios, as prévias e os avisos/licenças.
+- Ambos os benchmarks reprovaram:
+  - EOS 1.0: loss val/test 4,75417/4,72805; 3/31 encerraram com EOS; 7/83 verificações; 0/31 casos aprovados.
+  - EOS 4.0: loss val/test 4,75597/4,73131; 14/31 encerraram com EOS; 6/83 verificações; 0/31 casos aprovados.
+- Inspeção direta das prévias de validação confirma geração incoerente e repetitiva nos dois candidatos. EOS 4.0 aumenta a frequência de parada, mas não corrige respostas; em algumas prévias há resposta vazia. Nenhum dos candidatos é aprovado.
+- Nenhum deles foi publicado nem ativado. O SFT v2 está tecnicamente reproduzível, mas o cérebro conversacional continua reprovado.
 
 ## Publicação e segurança
 
