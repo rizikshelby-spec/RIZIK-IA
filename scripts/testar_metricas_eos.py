@@ -25,7 +25,7 @@ class TestMetricasEOS(unittest.TestCase):
         self.assertGreater(metrics["eos_target_count_evaluated"], 0)
         self.assertGreater(metrics["non_eos_target_count_evaluated"], 0)
         self.assertIsNotNone(metrics["eos_cross_entropy"])
-        self.assertIsNotNone(metrics["non_eos_cross_entropy"])
+        self.assertIsNotNone(metrics["non_eos_cross_entropy"])\n        self.assertIsNotNone(metrics["mean_eos_probability_on_eos_targets"])\n        self.assertIsNotNone(metrics["mean_eos_probability_on_non_eos_targets"])\n        self.assertGreaterEqual(metrics["mean_eos_probability_on_non_eos_targets"], 0.0)\n        self.assertLessEqual(metrics["mean_eos_probability_on_non_eos_targets"], 1.0)
 
 
 if __name__ == "__main__":
