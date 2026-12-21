@@ -402,7 +402,7 @@ console.log('BPE JS/Python compatível');"""
 
     def test_minimum_training_scale_gate_blocks_small_corpus_before_optimizer(self):
         from motor_generativo import enforce_minimum_training_scale
-        with self.assertRaisesRegex(SystemExit,"PRÉ-TREINO BLOQUEADO ANTES DO OTIMIZADOR"):
+        with self.assertRaisesRegex(ValueError,"PRÉ-TREINO BLOQUEADO ANTES DO OTIMIZADOR"):
             enforce_minimum_training_scale(1_080_113,2_215_296,20.0)
 
     def test_minimum_training_scale_gate_accepts_configured_threshold(self):
