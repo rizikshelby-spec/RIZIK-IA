@@ -412,6 +412,18 @@ console.log('BPE JS/Python compatível');"""
         self.assertEqual(metrics["evaluation_batches"],4)
         self.assertTrue(model.training)
 
+    def test_final_pretraining_evaluates_train_validation_and_test_splits(self):
+        from motor_generativo import evaluate_pretraining_splits
+        torch.manual_seed(57)
+        model=BACHGPT(vocab_size=32,context=8,width=16,layers=1,heads=2,dropout=0.1)
+        train=torch.randint(0,32,(256,))
+        validation=torch.randint(0,32,(192,))
+        test=torch.randint(0,32,(160,))
+        metrics=evaluate_pretraining_splits(model,train,validation,test,8,"cpu",max_batches=4)
+        self.assertTrue(all(torch.isfinite(torch.tensor(metrics[key])) for key in ("train_loss","validation_loss","test_loss")))
+        self.assertEqual(metrics["evaluation_method"],"deterministic_fixed_windows_same_method")
+        self.assertEqual(metrics["evaluation_batches"],4)
+
     def test_pretraining_scale_gate_defaults_to_twenty_tokens_per_parameter(self):
         from motor_generativo import DEFAULT_MIN_TRAIN_TOKENS_PER_PARAMETER
         self.assertEqual(DEFAULT_MIN_TRAIN_TOKENS_PER_PARAMETER,20.0)
