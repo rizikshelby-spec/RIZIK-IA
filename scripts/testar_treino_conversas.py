@@ -143,7 +143,7 @@ class ConversationalTrainingTests(unittest.TestCase):
         tok=ByteBPETokenizer.train(["pergunta curta resposta final"],vocab_size=300)
         windows=encode_conversation(row,tok,64)
         total=sum(sum(mask) for _,_,mask in windows)
-        expected=len(tok.encode("resposta final\\n"))+1
+        expected=len(tok.encode("resposta final\n"))+1
         self.assertEqual(total,expected,"o EOS precisa receber loss junto com a resposta")
         active=[target for _,targets,mask in windows for target,enabled in zip(targets,mask) if enabled]
         self.assertEqual(active[-1],tok.eos_token_id)
