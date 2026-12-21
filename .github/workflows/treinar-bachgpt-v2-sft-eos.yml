@@ -212,6 +212,7 @@ jobs:
           payload=json.dumps(comparison,ensure_ascii=False,indent=2)+"\n"
           (control/"comparison.json").write_text(payload,encoding="utf-8")
           (weighted/"comparison.json").write_text(payload,encoding="utf-8")
+          (root/"bachgpt-v2-eos-matched-comparison.json").write_text(payload,encoding="utf-8")
           print(payload)
           PY
 
