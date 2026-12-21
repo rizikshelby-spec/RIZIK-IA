@@ -33,6 +33,14 @@ assert.equal(BACHCognition.validateEvidenceCitations(
  "A capacidade é de 5.000 mAh. [E1] Outra informação importante sem citação que passa de cinquenta e cinco caracteres e deve ser rejeitada.",evidence
 ).reason,"uncited_factual_segments");
 
+const auditedBullet=BACHCognition.auditResponse("• A bateria possui 4.500 mAh. [E1]",evidence);
+assert.equal(auditedBullet.status,"unsupported");
+assert.equal(auditedBullet.abstain,true,"a integração deve bloquear números que não aparecem no trecho citado");
+const auditedUncited=BACHCognition.auditResponse(
+ "A bateria possui 5.000 mAh. [E1]\nA tela possui taxa de atualização de 144 Hz.",evidence
+);
+assert.equal(auditedUncited.uncitedSegments.length,1,"afirmações sem citação precisam ser sinalizadas");
+
 const memory="Episódio: decidimos manter o motor próprio da BACH.";
 const prompt=BACHCognition.buildPrompt("O que é fotossíntese?",[
  {text:"Plantas usam luz para produzir energia química.",source:{title:"Biologia",author:"Autoria",license:"CC-BY-4.0",path:"bio.txt",id:"S1",chunk:0}}
