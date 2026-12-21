@@ -525,7 +525,7 @@ function buildExperimentalPrompt(question) {
  if(!query||query.length>420)return null;
  // O pré-treino, o SFT e o benchmark usam exatamente estes marcadores.
  // Não injete instruções de sistema que o pequeno checkpoint nunca viu.
- return "Usuário:\\n"+query+"\\nBACH:\\n";
+ return "Usuário:\n"+query+"\nBACH:\n";
 }
 function isCoherentOutput(value) {
  const text=String(value||"").trim();
