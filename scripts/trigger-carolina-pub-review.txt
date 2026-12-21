@@ -1,0 +1,9 @@
+BATCH: Carolina PT-BR public-domain taxonomy candidate review.
+Purpose: discover and preserve additional long-form Brazilian Portuguese documents in quarantine only.
+Taxonomy: pub.
+Maximum accepted documents: 1000.
+Maximum shards: all available for the pinned resolved commit.
+Training permission: false.
+Commercial use: false.
+Legal review: false.
+No pretraining or SFT may consume this batch until document-level rights, authorship, edition/translation status, third-party content and privacy have been reviewed and explicitly approved.
