@@ -1,1 +1,2 @@
 Audit the existing owner-authorized OASST PT-BR candidate only. Do not start SFT or modify checkpoints.
+Re-run audit after improved classification; same fixed source revisions, no training.
