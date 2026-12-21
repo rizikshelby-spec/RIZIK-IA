@@ -396,7 +396,7 @@ assert.equal(BACHCognition.isExperimentalBaseManifest({...experimentalManifestV2
 assert.equal(BACHCognition.isExperimentalBaseManifest({...experimentalManifestV2,eos_token_id:2048},experimentalStatusV2),false,
  "BPE v2 deve rejeitar EOS fora do vocabulário");
 
-activeExperimentalStatus=experimentalStatus;
+let activeExperimentalStatus=experimentalStatus;
 globalThis.fetch=async input=>{
  const url=String(input);
  if(url.includes("experimental-status.json"))return new Response(JSON.stringify(activeExperimentalStatus),{
