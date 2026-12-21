@@ -1,11 +1,5 @@
 name: Importar conversas humanas OpenAssistant PT-BR (OASST1 + OASST2)
 on:
-  push:
-    branches: [main]
-    paths:
-      - "scripts/importar_oasst_ptbr.py"
-      - "requirements-corpus.txt"
-      - ".github/workflows/importar-oasst-ptbr.yml"
   workflow_dispatch:
     inputs:
       overwrite:

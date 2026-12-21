@@ -168,14 +168,25 @@ class OASSTImportTests(unittest.TestCase):
         self.assertTrue(conversation["families"]["origin"].startswith("openassistant:oasst2:"))
         self.assertEqual(conversation["source_record_ids"], ["oasst2:u1", "oasst2:a1"])
 
-    def test_source_manifest_never_self_approves_training(self):
+    def test_source_manifest_binds_training_permission_to_explicit_owner_approval(self):
         manifest = make_source_manifest()
         sources = manifest["sources"]
         self.assertEqual(len(sources), 2)
         self.assertEqual({source["license"] for source in sources}, {"Apache-2.0"})
-        self.assertTrue(all(source["training_permission"] is False for source in sources))
-        self.assertTrue(all(source["commercial_use_allowed"] is False for source in sources))
-        self.assertTrue(all(source["legal_reviewed"] is False for source in sources))
+        for source in sources:
+            self.assertTrue(source["training_permission"])
+            self.assertTrue(source["commercial_use_allowed"])
+            self.assertTrue(source["legal_reviewed"])
+            authorization = source["training_authorization"]
+            self.assertTrue(authorization["approved"])
+            self.assertEqual(authorization["approver"], "project_owner")
+            self.assertEqual(authorization["approval_date"], "2026-12-21")
+            self.assertTrue(authorization["explicit_owner_approval"])
+            self.assertFalse(source["license_review"]["owner_authorization"]["independent_legal_opinion"])
+            self.assertEqual(source["license_review"]["reviewer"], "project_owner")
+            self.assertEqual(source["license_review"]["review_date"], "2026-12-21")
+            self.assertIn(source["dataset_revision"], authorization["source_revisions"])
+            self.assertEqual(source["license_review"]["spdx"], "Apache-2.0")
         self.assertIn(
             "fdf72ae0827c1cda404aff25b6603abec9e3399b",
             next(source for source in sources if source["id"].endswith("OASST1-PTBR"))["permission_reference"],
