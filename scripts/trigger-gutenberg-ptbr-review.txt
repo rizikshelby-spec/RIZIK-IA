@@ -5,3 +5,5 @@ No work is approved for training. Training, commercial use, checkpoint distribut
 No active corpus, tokenizer, checkpoint, SFT or published model may be modified by this workflow.
 
 Retry after correcting Python regex escaping in the candidate cleaner. Continue quarantine-only; no source permission is granted.
+
+Retry after switching START/END extraction to exact marker substring boundaries; no data is approved for training.
