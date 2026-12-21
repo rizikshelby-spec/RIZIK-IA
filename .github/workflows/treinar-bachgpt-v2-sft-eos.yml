@@ -1,0 +1,180 @@
+name: Experimento SFT BACHGPT v2 — peso EOS
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/trigger-sft-eos-experiment.txt"
+  workflow_dispatch:
+    inputs:
+      eos_loss_weight:
+        description: "Peso do token EOS no SFT (1.0 a 10.0)"
+        required: true
+        default: "4.0"
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: bachgpt-v2-sft-eos-experiment
+  cancel-in-progress: false
+
+jobs:
+  sft-eos-experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            requirements-motor.txt
+            requirements-corpus.txt
+
+      - name: Instalar dependências
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r requirements-motor.txt
+          python -m pip install -r requirements-corpus.txt
+
+      - name: Baixar checkpoint-base preservado do pré-treino v2
+        uses: actions/download-artifact@v4
+        with:
+          name: bachgpt-v2-oasst-candidate
+          repository: ${{ github.repository }}
+          run-id: 50816045255
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: artifacts/v2-preserved
+
+      - name: Validar artefato-base e benchmark de referência
+        run: |
+          test -s artifacts/v2-preserved/bach-core/bach_core.pt
+          test -s artifacts/v2-preserved/bach-core/tokenizer.json
+          test -s artifacts/v2-preserved/bach-chat/benchmark.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root=Path("artifacts/v2-preserved")
+          meta=json.loads((root/"bach-core/manifest.json").read_text(encoding="utf-8"))
+          assert meta["trained_from_scratch"] is True
+          assert meta["architecture"]=="BACHGPT-byte-bpe-decoder-v2"
+          assert meta["tokenizer_type"]=="byte-bpe-v2"
+          print("Checkpoint-base preservado validado:",meta["architecture"],meta["parameters"],"parâmetros")
+          PY
+
+      - name: Recriar somente a partição SFT OASST PT-BR aprovada
+        run: |
+          python -m py_compile scripts/importar_oasst_ptbr.py scripts/preparar_oasst_v2.py treinar_conversas.py
+          python scripts/importar_oasst_ptbr.py --overwrite
+          python scripts/preparar_oasst_v2.py --candidate-dir corpus_conversas/candidatos/openassistant_ptbr --output-dir artifacts/oasst-v2-training --seed 20261221 --chunk-conversations 30
+
+      - name: Treinar SFT com peso EOS — sem repetir o pré-treino
+        env:
+          EOS_LOSS_WEIGHT: ${{ inputs.eos_loss_weight || '4.0' }}
+        run: |
+          python - <<'PY'
+          import math,os
+          value=float(os.environ["EOS_LOSS_WEIGHT"])
+          if not math.isfinite(value) or not 1.0<=value<=10.0:
+              raise SystemExit("EOS_LOSS_WEIGHT precisa ficar entre 1.0 e 10.0")
+          PY
+          python treinar_conversas.py \
+            --data artifacts/oasst-v2-training/sft/conversas.jsonl \
+            --base-dir artifacts/v2-preserved/bach-core \
+            --out-dir artifacts/bach-chat-eos-weighted \
+            --epochs 5 --batch 16 --context 220 --vocab-size 2048 \
+            --lr 0.00005 --seed 20261221 --preview-count 10 --preview-tokens 128 \
+            --eos-loss-weight "$EOS_LOSS_WEIGHT"
+
+      - name: Exportar ONNX e verificar equivalência
+        run: |
+          python exportar_motor_onnx.py \
+            --checkpoint artifacts/bach-chat-eos-weighted/bach_core.pt \
+            --tokenizer artifacts/bach-chat-eos-weighted/tokenizer.json \
+            --out artifacts/bach-chat-eos-weighted/bach_core.onnx
+
+      - name: Executar o mesmo benchmark de 31 casos
+        run: |
+          python avaliar_bach.py \
+            --checkpoint artifacts/bach-chat-eos-weighted/bach_core.pt \
+            --tokenizer artifacts/bach-chat-eos-weighted/tokenizer.json \
+            --max-new-tokens 96 --temperature 0.7 --top-k 40 --seed 20261221
+          cp "$(ls -t avaliacao/resultados/benchmark-*.json | head -n 1)" artifacts/bach-chat-eos-weighted/benchmark.json
+
+      - name: Comparar EOS, qualidade e loss com o candidato anterior
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          old=Path("artifacts/v2-preserved/bach-chat")
+          new=Path("artifacts/bach-chat-eos-weighted")
+          baseline=json.loads((old/"benchmark.json").read_text(encoding="utf-8"))
+          candidate=json.loads((new/"benchmark.json").read_text(encoding="utf-8"))
+          old_manifest=json.loads((old/"manifest.json").read_text(encoding="utf-8"))
+          new_manifest=json.loads((new/"manifest.json").read_text(encoding="utf-8"))
+          def metrics(report):
+              results=[x for x in report.get("results",[]) if isinstance(x,dict)]
+              gate=report.get("quality_gate") or {}
+              eos=sum(x.get("eos_reached") is True for x in results)
+              return {
+                  "cases_passed":gate.get("cases_passed",0),
+                  "cases_total":gate.get("cases_total",len(results)),
+                  "checks_passed":gate.get("checks_passed",0),
+                  "checks_total":gate.get("checks_total",0),
+                  "eos_reached":eos,
+                  "eos_total":len(results),
+                  "eos_rate":round(eos/max(1,len(results)),4)
+              }
+          comparison={
+              "status":"completed_not_published",
+              "baseline":{"eos_loss_weight":old_manifest.get("eos_loss_weight",1.0),
+                          "validation_loss":old_manifest.get("best_validation_loss"),
+                          "test_loss":old_manifest.get("test_loss"),**metrics(baseline)},
+              "candidate":{"eos_loss_weight":new_manifest.get("eos_loss_weight"),
+                           "validation_loss":new_manifest.get("best_validation_loss"),
+                           "test_loss":new_manifest.get("test_loss"),**metrics(candidate)},
+              "eos_rate_improved":metrics(candidate)["eos_rate"]>metrics(baseline)["eos_rate"],
+              "quality_gate_passed":(candidate.get("quality_gate") or {}).get("passed") is True,
+              "publication":"blocked_by_design_this_workflow_never_publishes"
+          }
+          (new/"comparison.json").write_text(json.dumps(comparison,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+          print(json.dumps(comparison,ensure_ascii=False,indent=2))
+          PY
+
+      - name: Preservar experimento comparável sem ativar o candidato
+        run: |
+          cp artifacts/v2-preserved/bach-chat/NOTICE.txt artifacts/bach-chat-eos-weighted/NOTICE.txt
+          cp artifacts/v2-preserved/bach-chat/LICENSE-APACHE-2.0.txt artifacts/bach-chat-eos-weighted/LICENSE-APACHE-2.0.txt
+          cat > artifacts/bach-chat-eos-weighted/status.json <<'EOF'
+          {
+            "schema_version": 1,
+            "published": false,
+            "candidate_status": "preserved_for_comparison_not_published",
+            "reason": "Experimento SFT com peso EOS; exige comparação de benchmark e revisão técnica antes de qualquer ativação."
+          }
+          EOF
+
+      - name: Guardar candidato experimental e relatórios
+        uses: actions/upload-artifact@v4
+        with:
+          name: bachgpt-v2-eos-weighted-sft-experiment
+          path: |
+            artifacts/bach-chat-eos-weighted/bach_core.pt
+            artifacts/bach-chat-eos-weighted/bach_core.onnx
+            artifacts/bach-chat-eos-weighted/tokenizer.json
+            artifacts/bach-chat-eos-weighted/manifest.json
+            artifacts/bach-chat-eos-weighted/benchmark.json
+            artifacts/bach-chat-eos-weighted/generation_previews.jsonl
+            artifacts/bach-chat-eos-weighted/comparison.json
+            artifacts/bach-chat-eos-weighted/status.json
+            artifacts/bach-chat-eos-weighted/NOTICE.txt
+            artifacts/bach-chat-eos-weighted/LICENSE-APACHE-2.0.txt
+          if-no-files-found: error
+          retention-days: 30
