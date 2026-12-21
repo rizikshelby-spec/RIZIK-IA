@@ -134,6 +134,17 @@ assert.equal(BACHCognition.isInstructionTunedManifest({
 const noModel=await BACHCognition.respond("teste",{llm:{hasModel:()=>false,loadModel:async()=>null}});
 assert.equal(noModel,null,"a geração deve continuar bloqueada sem modelo conversacional aprovado");
 
+assert.equal(BACHCognition.isCoherentOutput("Oi! Tudo bem? Posso ajudar com isso."),true,
+ "respostas curtas e naturais em português devem passar pela barreira");
+assert.equal(BACHCognition.isCoherentOutput("jogo ".repeat(20)),false,
+ "loops de uma palavra devem ser bloqueados");
+assert.equal(BACHCognition.isCoherentOutput("A história 180250 180250250 180250 180250250 180250."),false,
+ "sequências numéricas repetitivas devem ser bloqueadas");
+assert.equal(BACHCognition.isCoherentOutput("//////////////////////// ###########"),false,
+ "saídas dominadas por símbolos devem ser bloqueadas");
+assert.equal(BACHCognition.isCoherentOutput("const resposta = 42;\nreturn resposta;"),true,
+ "código não deve ser rejeitado pelo filtro de prosa");
+
 // Recuperação e memória continuam úteis sem carregar o modelo do chat.
 const searchKnowledge=async()=>[
  {score:.99,exactMatchRatio:1,sourceMatchCoverage:1,retrievalMode:"lexical",text:"A recuperação local é definida como a consulta de documentos aprovados no projeto BACH.",source:{id:"GOOD",title:"Documento aprovado",author:"Equipe",path:"docs/projeto.md"}},
@@ -284,6 +295,16 @@ assert.ok(bridge?.text,"com modelo aprovado, a ponte cognitiva deve retornar a s
 assert.match(bridgePrompt,/TRECHO LITERAL/);
 assert.match(bridge.text,/Trechos exatos e origem de cada evidência/);
 assert.equal(bridge.evidenceAudit.valid,true);
+const incoherentApproved=await BACHCognition.respond("Responda em português.",{
+ llm:{
+  hasModel:()=>true,
+  loadModel:async()=>approvedManifest,
+  generate:async()=>"resposta ".repeat(30)
+ },
+ requireKnowledgeIndex:false
+});
+assert.equal(incoherentApproved,null,
+ "até um runtime publicado deve descartar uma geração claramente repetitiva");
 const rejectedDraft=await BACHCognition.respond("Compare os dados das fontes",{
  llm:{
   hasModel:()=>true,
@@ -407,6 +428,26 @@ globalThis.fetch=async input=>{
  return new Response("",{status:404});
 };
 BACHCognition.clearPublishedStatusCache();
+// A página não pode carregar o checkpoint experimental durante a inicialização normal.
+let prepareExperimentalLoads=0;
+const prepareExperimentalLLM={loadModel:async()=>{prepareExperimentalLoads++;return experimentalManifest;}};
+assert.equal(await BACHCognition.prepare({llm:prepareExperimentalLLM}),false,
+ "sem modelo publicado, a preparação normal deve manter o cérebro neural fechado");
+assert.equal(prepareExperimentalLoads,0,
+ "a preparação normal não pode carregar o checkpoint experimental");
+
+let defaultExperimentalLoads=0,defaultExperimentalGenerations=0;
+const defaultExperimentalLLM={
+ hasModel:()=>true,
+ loadModel:async()=>{defaultExperimentalLoads++;return experimentalManifest;},
+ generate:async()=>{defaultExperimentalGenerations++;return "jogo ".repeat(20);}
+};
+assert.equal(await BACHCognition.respond("Oi, vamos conversar.",{
+ llm:defaultExperimentalLLM,requireKnowledgeIndex:false
+ }),null,"o checkpoint experimental não deve responder no chat normal");
+assert.equal(defaultExperimentalLoads,0,"o chat normal não deve carregar o checkpoint experimental");
+assert.equal(defaultExperimentalGenerations,0,"o chat normal não deve chamar o gerador experimental");
+
 let experimentalLoadOptions=null,experimentalGenerateOptions=null;
 const experimentalLLM={
  hasModel:()=>true,
@@ -435,6 +476,7 @@ await BACHCognition.loadExperimentalBaseModel(secondExperimentalLLM,{});
 assert.equal(secondInstanceLoads,1,"a mesma instância deve reutilizar o próprio carregamento");
 const experimentalReply=await BACHCognition.respond("Explique o que é um computador.",{
  llm:experimentalLLM,
+ allowExperimentalGeneration:true,
  requireKnowledgeIndex:false,
  maxNewTokens:24
 });
@@ -444,6 +486,21 @@ assert.equal(experimentalGenerateOptions.experimental,true);
 assert.equal(experimentalGenerateOptions.baseUrl,"./artifacts/bach-core/",
  "a geração precisa usar o mesmo diretório do checkpoint que foi carregado");
 assert.equal(experimentalReply.experimental,true);
+
+let rejectedExperimentalGeneration=0;
+const incoherentExperimentalLLM={
+ hasModel:()=>true,
+ loadModel:async()=>experimentalManifest,
+ generate:async()=>{rejectedExperimentalGeneration++;return "jogo ".repeat(20);}
+};
+const incoherentReply=await BACHCognition.respond("Explique o que é um computador.",{
+ llm:incoherentExperimentalLLM,
+ allowExperimentalGeneration:true,
+ requireKnowledgeIndex:false
+});
+assert.equal(rejectedExperimentalGeneration,1);
+assert.equal(incoherentReply,null,
+ "geração experimental repetitiva deve ser descartada, nunca apresentada como resposta");
 
 activeExperimentalStatus=experimentalStatusV2;
 let v2LoadOptions=null;

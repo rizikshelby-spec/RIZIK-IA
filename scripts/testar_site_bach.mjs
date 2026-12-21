@@ -132,15 +132,14 @@ try{
   };
  });
  if(!localKnowledge.published&&
-  (!localKnowledge.experimentalEnabled||!localKnowledge.prepared||!localKnowledge.modelLoaded||
-   localKnowledge.modelMode!=="experimental-base"||
+  (!localKnowledge.experimentalEnabled||localKnowledge.prepared!==false||localKnowledge.modelLoaded||
    localKnowledge.architecture!==localKnowledge.expectedArchitecture||
    localKnowledge.tokenizer!==localKnowledge.expectedTokenizer||
    localKnowledge.runtimeFormat!==localKnowledge.expectedRuntimeFormat||
    localKnowledge.eosTokenId!==localKnowledge.expectedEosTokenId||
    !localKnowledge.ownerAuthorization||!localKnowledge.exportVerified))
-  failures.push("O cérebro experimental próprio não carregou e validou o checkpoint-base: "+JSON.stringify(localKnowledge));
- if(localKnowledge.published===true&&!localKnowledge.modelLoaded)
+  failures.push("O checkpoint não aprovado foi carregado no chat normal ou seus metadados experimentais não foram validados: "+JSON.stringify(localKnowledge));
+ if(localKnowledge.published===true&&(!localKnowledge.prepared||!localKnowledge.modelLoaded))
   failures.push("O modelo conversacional publicado não foi carregado.");
  // Teste de decisão episódica em armazenamento do browser: grava, recarrega e recupera.
  const memoryBefore=await page.evaluate(async()=>{
@@ -219,9 +218,8 @@ try{
  if(activityAudit.remaining!==0)failures.push("A bolha temporária não desapareceu após a resposta final.");
 
  if(!answer)failures.push("A BACH criou uma resposta vazia.");
- if(localKnowledge.modelMode==="experimental-base"){
-  if(/falha de contexto|mande o assunto ou objetivo direto/i.test(answer))failures.push("O cérebro experimental caiu no fallback de contexto: "+answer);
- }else if(!/^(?:oi|ol[aá])\b/i.test(answer))failures.push("Uma saudação simples não recebeu uma resposta conversacional natural: "+answer);
+ if(!/^(?:oi|ol[aá])\b/i.test(answer))
+  failures.push("Uma saudação simples não recebeu uma resposta conversacional natural do roteador local: "+answer);
  if(/Não encontrei evidência suficiente|não vou inventar uma resposta/i.test(answer))
   failures.push("Uma saudação foi incorretamente enviada ao fallback de conhecimento: "+answer);
 
@@ -250,8 +248,8 @@ try{
  const factualAnswer=await stableText(factualLocator);
  const factualResponseMs=Date.now()-factualStart;
  if(!factualAnswer)failures.push("O cérebro não gerou texto para a pergunta de teste.");
- if(localKnowledge.modelMode==="experimental-base"&&/\[E\d+\]/.test(factualAnswer))
-  failures.push("O modo experimental inventou uma citação de pesquisa web: "+factualAnswer);
+ if(!localKnowledge.published&&/\[E\d+\]/.test(factualAnswer))
+  failures.push("A resposta local sem evidência web inventou uma citação de pesquisa: "+factualAnswer);
  if(factualResponseMs>10000)
   failures.push("A resposta local excedeu 10 s no navegador de CI: "+factualResponseMs+" ms");
 

@@ -319,10 +319,12 @@ async function loadPublishedStatus(options={}) {
  return publishedStatusPromise;
 }
 
-// Prioriza um chat publicado; sem ele, aquece o checkpoint-base apenas quando o status experimental local estiver habilitado.
+// A inicialização normal só carrega um modelo conversacional aprovado.
+ // Um checkpoint-base experimental nunca deve ser aquecido no chat de produção.
 async function prepare(options={}) {
  const published=await loadPublishedStatus(options);
  if(published)return true;
+ if(options.allowExperimentalGeneration!==true)return false;
  return Boolean(await loadExperimentalBaseModel(options.llm,options));
 }
 
@@ -531,6 +533,40 @@ function buildExperimentalPrompt(question,memory="") {
  ].filter(Boolean).join("\n");
 }
 
+function isCoherentOutput(value) {
+ const text=String(value||"").trim();
+ if(!text)return false;
+ if(text.length<=16)return /[\p{L}]/u.test(text);
+ // Código é um formato deliberadamente pontuado e não passa pelo filtro de prosa.
+ if(/```|<\/?[a-z][^>]*>|\b(?:function|const|let|class|import|export|return|def)\b|=>/i.test(text))return true;
+ if(/([^\s])\1{7,}/u.test(text))return false;
+ const tokens=(text.normalize("NFKC").toLocaleLowerCase("pt-BR").match(/[\p{L}\p{N}]+/gu)||[]);
+ if(!tokens.length)return false;
+ if(tokens.length>=8){
+  const counts=new Map();
+  for(const token of tokens)counts.set(token,(counts.get(token)||0)+1);
+  const repeated=Math.max(...counts.values());
+  if(repeated>=Math.max(5,Math.ceil(tokens.length*0.35)))return false;
+  if((tokens.length-new Set(tokens).size)/tokens.length>0.68)return false;
+  const numeric=tokens.filter(token=>/^\p{N}+$/u.test(token)).length;
+  if(numeric/tokens.length>0.30)return false;
+  for(const size of [2,3,4]){
+   const grams=new Map();
+   for(let i=0;i<=tokens.length-size;i++){
+    const gram=tokens.slice(i,i+size).join(" ");
+    const count=(grams.get(gram)||0)+1;
+    if(count>=4)return false;
+    grams.set(gram,count);
+   }
+  }
+ }
+ const letters=(text.match(/\p{L}/gu)||[]).length;
+ const symbols=(text.match(/[^\p{L}\p{N}\s.,!?;:'"()\-–—…]/gu)||[]).length;
+ if(text.length>=40&&letters/text.length<0.38)return false;
+ if(text.length>=40&&symbols/text.length>0.22)return false;
+ return true;
+}
+
 async function respond(question, options={}) {
  const llm=options.llm;
  if(!llm||typeof llm.hasModel!=="function"||typeof llm.generate!=="function"||typeof llm.loadModel!=="function")return null;
@@ -539,6 +575,9 @@ async function respond(question, options={}) {
  // Quando não existe modelo aprovado, a contingência funciona sem requisições 404.
  let modelMode="approved-chat";
  let manifest=await loadApprovedModel(llm,options);
+ // O checkpoint-base não passou no benchmark conversacional. Sem opt-in
+ // explícito de depuração, deixa o roteador, o RAG e a memória responderem.
+ if(!manifest&&options.allowExperimentalGeneration!==true)return null;
  if(!manifest){
   const experimental=await loadExperimentalBaseModel(llm,options);
   if(!experimental)return null;
@@ -581,8 +620,9 @@ async function respond(question, options={}) {
    };
   }
   const experimentalAnswer=String(generatedExperimental||"").trim();
+  if(!isCoherentOutput(experimentalAnswer))return null;
   return {
-   text:experimentalAnswer||"O cérebro experimental foi carregado, mas não conseguiu gerar texto nesta tentativa.",
+   text:experimentalAnswer,
    origin:"🧪 BACH • Transformer próprio experimental",
    experimental:true,
    hits:0
@@ -621,7 +661,7 @@ async function respond(question, options={}) {
   };
  }
  const answer=String(generated||"").trim();
- if(!answer)return null;
+ if(!isCoherentOutput(answer))return null;
  if(options.researchMode===true){
   const audit=BACHResponseVerifier.audit(answer,{evidence:options.evidence});
   if(audit.abstain)return null;
@@ -635,4 +675,4 @@ async function respond(question, options={}) {
  }
  return {text:answer+(hits.length?sourceFooter(hits):""),origin:modelMode==="experimental-base"?"🧪 BACH • Transformer próprio experimental":(hits.length?"🧠 BACH • modelo próprio aprovado + fontes locais":"🧠 BACH • modelo próprio aprovado"),hits:hits.length,experimental:modelMode==="experimental-base"};
 }
-export const BACHCognition={respond, prepare, clearPublishedStatusCache, loadExperimentalBaseModel, isExperimentalBaseManifest, buildPrompt, buildExperimentalPrompt, isInstructionTunedManifest, isMediaQuestion, validateEvidenceCitations, classifyLongInput, retrieve, composeEvidence, buildDecisionPolicyBlock, auditResponse:(answer,evidence)=>BACHResponseVerifier.audit(answer,{evidence})};
+export const BACHCognition={respond, prepare, clearPublishedStatusCache, loadExperimentalBaseModel, isExperimentalBaseManifest, isCoherentOutput, buildPrompt, buildExperimentalPrompt, isInstructionTunedManifest, isMediaQuestion, validateEvidenceCitations, classifyLongInput, retrieve, composeEvidence, buildDecisionPolicyBlock, auditResponse:(answer,evidence)=>BACHResponseVerifier.audit(answer,{evidence})};
