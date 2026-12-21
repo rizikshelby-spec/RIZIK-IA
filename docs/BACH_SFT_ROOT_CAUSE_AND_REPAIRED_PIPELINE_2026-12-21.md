@@ -1,39 +1,98 @@
-# BACHGPT — causa do SFT e fluxo corrigido (2026-12-21)
+# BACHGPT — causa do SFT, resultados comparativos e expansão de dados (2026-12-21)
 
-## Diagnóstico registrado
+## Diagnóstico atualizado
 
-Os candidatos antigos foram preservados e não devem ser promovidos.
+Os candidatos anteriores e os novos candidatos SFT foram preservados como experimentais. Nenhum está aprovado para o chat principal.
 
-- O checkpoint que alimentou o SFT pareado recente veio de um pré-treino de apenas seis documentos, 164 conversas na partição de treino e cerca de 281 mil caracteres de texto. A avaliação conversacional não passou.
-- A importação OASST posterior recuperou 411 caminhos de conversa, mas ela ocorreu depois da criação daquela base. Portanto, o SFT mais recente recebeu dados melhores que a base que estava tentando ajustar.
-- O experimento SFT pareado usou contexto 512 sobre uma base treinada com contexto 220. O carregador interpolou os embeddings posicionais para estender a tabela; isso mudou o regime posicional aprendido e introduziu uma variável desnecessária.
-- A comparação com EOS ponderado alterou a taxa de encerramento, mas não resolveu a qualidade linguística. Os dois candidatos reprovaram o benchmark e permaneceram não publicados.
-- A exportação ONNX/PyTorch passou pela equivalência numérica. Isso valida a exportação do cálculo, não a qualidade das respostas.
+### Base pré-treinada nova
 
-## Fluxo proposto
+A execução 50875349309 concluiu com sucesso o pré-treino Gutenberg v2, exportou ONNX e passou pela comparação numérica ONNX Runtime/PyTorch.
 
-1. **Pré-treino de linguagem isolado:** usar somente as dez obras Gutenberg autorizadas para treino. As obras 55797 (validação) e 67935 (teste) ficam inteiras fora do treino e do vocabulário BPE.
-2. **Manifesto de splits explícitos:** motor_generativo.py respeita split de cada obra no fontes.json. Não recalcula a divisão pela ordem de arquivos.
-3. **SFT separado:** usar as conversas OASST revisadas somente depois do pré-treino. O workflow compara controle e EOS ponderado usando a mesma partição OASST, sem misturar fontes do pré-treino e do SFT.
-4. **Contexto invariável:** a base usa 220 tokens; o SFT também usa 220. O workflow exige base_context == context == 220 e context_extension_method == none.
-5. **Avaliação e preservação:** gerar benchmark, previews, checkpoint, hashes e exportação ONNX. O workflow experimental apenas guarda artefatos; não altera artifacts/bach-chat/status.json nem publica o candidato.
+Manifesto do candidato:
+- Arquitetura: BACHGPT byte-BPE decoder v2.
+- Parâmetros: 2.215.296.
+- Vocabulário: 2.048; contexto: 220.
+- Obras: 12 no total, 10 treino, 1 validação, 1 teste.
+- Texto no split de treino: 3.462.230 bytes.
+- Passos de pré-treino: 3.000.
+- Equivalência ONNX/PyTorch e KV-cache: aprovada.
 
-## Direitos e proveniência
+A quantidade de dados é o limite dominante que precisa ser atacado antes de repetir tuning de EOS. Como comparação de ordem de grandeza, 20 tokens por parâmetro para 2.215.296 parâmetros corresponderiam a aproximadamente 44.305.920 tokens. Os 3.462.230 bytes do split de treino são um teto absoluto, ainda que cada byte fosse um token; o BPE real gera menos tokens. A referência Chinchilla é uma heurística de escala, não uma regra exata para este modelo pequeno, mas mostra que o candidato está severamente subtreinado em relação à quantidade de dados disponível.
 
-O lote de 12 obras usa o manifesto e o rights_registry.tsv do lote aprovado em 15/12/2026, copiados para data/gutenberg_approved/. O preparador:
-- fixa o commit de origem do HARUNEXA;
-- exige os 12 IDs e o mesmo registro de direitos para cada obra;
-- exige autorização de treinamento, uso comercial e distribuição de checkpoint;
-- confere SHA-256 e contagem de caracteres dos arquivos limpos;
-- exige dez obras de treino, uma de validação e uma de teste;
-- grava origem, atribuição, hash e split no fontes.json.
+Referência: Hoffmann et al., "Training Compute-Optimal Large Language Models" (2022), https://arxiv.org/abs/2203.15556.
 
-A marca Public-Domain-Reviewed-Brazil identifica esse tipo de registro item a item. O manifesto declara expressamente que a revisão foi confirmada pelo responsável do projeto; não a apresenta como parecer jurídico externo ou como revisão independente por três revisores. As obras são literatura histórica em português: melhoram o volume de texto autorizado para pré-treino, mas não representam português contemporâneo nem ensinam, por si só, conversação, programação ou raciocínio moderno.
+### Dados conversacionais OASST v2
+
+O pacote importado contém 411 caminhos de conversa e 1.038 mensagens elegíveis, após os filtros de idioma pt-BR, revisão positiva, estado de exportação, exclusão, conteúdo sintético, moderação, integridade e PII.
+
+A divisão externa independente foi:
+- 329 conversas no conjunto de treino;
+- 37 para validação externa;
+- 45 para teste externo.
+
+Dentro das 329 conversas de treino, a divisão interna do SFT produziu:
+- 263 conversas de treino;
+- 31 de validação;
+- 35 de teste.
+
+O manifesto do treinamento registrou 141.237 tokens supervisionados nas respostas da BACH no split interno de treino. Esse volume é insuficiente para corrigir, sozinho, uma base linguística que ainda gera sequências desconexas. Não enfraquecer os filtros de segurança ou de idioma para aumentar contagens artificialmente.
+
+### Comparação pareada EOS — execução 50879206559
+
+Ambos os candidatos usaram:
+- o mesmo checkpoint base Gutenberg v2;
+- o mesmo tokenizer Byte-BPE v2;
+- contexto 220, sem interpolação posicional;
+- o mesmo arquivo SFT e a mesma divisão;
+- exportação ONNX verificada numericamente.
+
+Resultados:
+
+| Métrica | Controle EOS 1.0 | EOS ponderado 4.0 |
+|---|---:|---:|
+| Loss de validação | 4,75417 | 4,75597 |
+| Loss de teste | 4,72805 | 4,73131 |
+| Respostas com EOS | 3/31 (9,68%) | 14/31 (45,16%) |
+| Verificações aprovadas | 7/83 (8,43%) | 6/83 (7,23%) |
+| Casos aprovados | 0/31 | 0/31 |
+| Gate de qualidade | reprovado | reprovado |
+
+Conclusão: peso EOS 4.0 melhorou a frequência de encerramento, mas não a qualidade das respostas. O controle EOS 1.0 teve perdas e verificações ligeiramente melhores; ambos continuam reprovados. Não aumentar o peso EOS como solução principal.
+
+### Falha de empacotamento e correção
+
+A execução 50879206559 terminou como failure somente depois de concluir os dois treinos, exportar os dois ONNXs, rodar os dois benchmarks e produzir a comparação. A etapa de preservação tentou copiar arquivos que o preparador OASST não criava: `NOTICE.txt` e `LICENSE-APACHE-2.0.txt`.
+
+Correção aplicada no commit `f294703f731f6e066e7428a6928e0cfad88fbb3a`:
+- gerar NOTICE a partir do manifesto de fontes e revisões reais OASST;
+- obter o texto oficial Apache-2.0;
+- verificar que os dois arquivos existem antes de copiar;
+- preservar os candidatos sem publicar.
+
+A execução 50885333622 foi disparada usando o artefato Gutenberg já preservado da execução 50875349309 e o pacote OASST da execução 50837345500. Ela não repete o pré-treinamento.
+
+## O que fazer antes de treinar novamente
+
+1. Preservar o relatório completo, previews, hashes e os dois candidatos SFT quando o workflow corrigido terminar.
+2. Não escolher EOS 4.0 como vencedor: ele apenas aumenta a taxa de parada, e ainda falha em qualidade.
+3. Aumentar primeiro a diversidade e o volume de texto em português licenciado e revisado, em vez de repetir passos sobre as mesmas 10 obras.
+4. Acrescentar fontes conversacionais humanas autorizadas separadamente do pré-treino, porque texto de livros/artigos ensina distribuição linguística, mas não formato de instrução e diálogo.
+5. Manter validação e teste por obra/família/origem, completamente fora do treino. Não mover holdouts para treino apenas para aumentar o volume.
+6. Recalcular tokens reais do corpus com o tokenizer BPE de produção e registrar tokens vistos, tokens únicos, duplicação, bytes e famílias de origem em cada manifesto.
+7. Expandir a avaliação independente com respostas legíveis, matemática, lógica, código, factualidade, continuidade, recusa, ferramentas e robustez em pt-BR; gate automático e revisão humana são ambos obrigatórios.
+
+## Fontes para expansão — regras de seleção
+
+- SciELO: a política informa CC-BY como padrão para artigos de periódicos indexados após 2015; periódicos mais antigos podem manter outras licenças. Aceitar somente artigo individual com CC-BY/CC0 expressa no PDF/XML e registrar DOI, autores, versão, licença e hash. https://www.scielo.org/pt-br/sobre-o-scielo/declaracao-de-acesso-aberto/
+- BNDigital: a Biblioteca informa que disponibiliza obras em domínio público ou com autorização do titular. Revisar cada obra, edição, tradução e conteúdo de terceiros e preservar a referência "Acervo da Fundação Biblioteca Nacional – Brasil". Não importar o acervo inteiro. https://bndigital.bn.gov.br/orientacoes-de-uso-de-arquivos-digitais/
+- Common Voice: a documentação declara os textos/frases dos datasets de idioma sob CC0, mas o material é principalmente frase curta de leitura e não conversa. Usar apenas versão PT-BR identificada, respeitar o acesso/termos do Mozilla Data Collective, excluir áudio e dados de falantes e revisar a representatividade linguística. https://common-voice.github.io/common-voice-docs/en/contribute/guidelines/sentences/ e https://common-voice.github.io/common-voice-docs/en/datasets/
+- Corpus Carolina: não usar o pacote inteiro. A documentação informa licenças múltiplas por documento e cabeçalho CC BY-NC-SA; qualquer subconjunto exigiria filtro item a item e revisão das condições. https://corpuscarolina.ime.usp.br/pt-br/docs
 
 ## Regras de promoção
 
-- Não reutilizar os SFTs anteriores como cérebro principal.
-- Não usar o conjunto sintético HARUNEXA v3/v4 no SFT da BACH.
-- Não aumentar contexto durante SFT sem um experimento arquitetural próprio.
-- Não promover apenas porque a loss caiu ou o ONNX exportou.
-- O candidato só pode ser publicado depois de passar o benchmark, a avaliação externa não vista no treino, a revisão linguística humana e a verificação de proveniência.
+- O modelo-base pré-treinado não é um assistente conversacional aprovado.
+- Não usar conversas sintéticas externas ou conteúdo do lote antigo marcado como gerado por IA.
+- Não aumentar contexto durante SFT sem um experimento arquitetural separado.
+- Não promover apenas porque a loss caiu, o processo concluiu ou o ONNX exportou.
+- Publicação exige gate conversacional aprovado, avaliação externa não vista no treino, revisão linguística humana e aprovação do hash ONNX exato.
+- Manter `artifacts/bach-chat/status.json` como não publicado e `avaliacao/aprovacao.json` como aprovado=false até que todos os critérios sejam satisfeitos.
