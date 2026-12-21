@@ -13,10 +13,11 @@ from html.parser import HTMLParser
 import json
 import re
 import time
+import unicodedata
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 
 DATASET_ID = "dataseek/ptbr-scielo"
 SOURCE_ID = "DATASEEK-PTBR-SCIELO-ARTIGOS"
