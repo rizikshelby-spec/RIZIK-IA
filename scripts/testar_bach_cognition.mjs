@@ -1,6 +1,15 @@
 import { strict as assert } from "node:assert";
 import { BACHCognition } from "../bach_cognition.js";
 
+assert.equal(
+ BACHCognition.buildExperimentalPrompt("  O que é cache?  "),
+ "Usuário:\\nO que é cache?\\nBACH:\\n",
+ "a inferência experimental precisa usar exatamente o formato visto no pré-treino, SFT e benchmark"
+);
+assert.equal(BACHCognition.buildExperimentalPrompt(""),null);
+assert.equal(BACHCognition.buildExperimentalPrompt("x".repeat(421)),null);
+
+
 const evidence={
  passages:[
   {id:"E1",text:"O aparelho tem bateria de 5.000 mAh.",title:"Ficha A",domain:"fabricante-a.com",url:"https://fabricante-a.com/ficha"},
