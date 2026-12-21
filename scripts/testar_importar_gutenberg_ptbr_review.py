@@ -20,19 +20,32 @@ def sample_payload():
 
 
 class GutenbergReviewImporterTests(unittest.TestCase):
+    def test_candidate_book_ids_are_unique_and_include_review_expansion(self):
+        ids=[book["ebook_id"] for book in importer.BOOKS]
+        self.assertEqual(len(ids),16)
+        self.assertEqual(len(ids),len(set(ids)))
+        self.assertIn("67594",ids)  # A Intrusa
+        self.assertIn("69239",ids)  # Era uma vez...
+        self.assertIn("24190",ids)  # No Paiz dos Yankees
+        self.assertIn("67724",ids)  # O Guarany, vol. 1
+        self.assertIn("67725",ids)  # O Guarany, vol. 2
+
     def test_regex_patterns_compile_and_match_gutenberg_markers(self):
         self.assertIsNotNone(importer.START_RE.search("*** START OF THE PROJECT GUTENBERG EBOOK TESTE ***"))
         self.assertIsNotNone(importer.END_RE.search("*** END OF THE PROJECT GUTENBERG EBOOK TESTE ***"))
         self.assertIsNotNone(importer.FIGURE_RE.match("[Figura 12]"))
         self.assertIsNotNone(importer.FIGURE_RE.match("[Ilustração: prancha]"))
         self.assertIsNotNone(importer.FIGURE_RE.match("[Illustration 3]"))
+        self.assertIsNotNone(importer.FIGURE_RE.match("Image"))
+        self.assertIsNotNone(importer.FIGURE_RE.match("[Image: portrait]"))
 
     def test_clean_payload_normalizes_newlines_and_removes_figure_markers(self):
         text, stats = importer.clean_payload(sample_payload(), "99999")
         self.assertIn("Esta é uma frase longa em português brasileiro", text)
         self.assertNotIn("[Figura 1]", text)
         self.assertNotIn("[Ilustração removida]", text)
-        self.assertEqual(stats["figure_markers_removed"], 2)
+        self.assertNotIn("\\nImage\\n", text)
+        self.assertEqual(stats["figure_markers_removed"], 3)
         self.assertNotIn("\r", text)
         self.assertTrue(text.endswith("\n"))
 
