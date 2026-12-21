@@ -64,7 +64,9 @@ jobs:
           expected_perception="$(grep -o 'bach_percepcao[.]js?v=[0-9]*' index.html | head -n1)"
           expected_sources="$(grep -o 'fontes_ui[.]js?v=[0-9]*' index.html | head -n1)"
           expected_catalogs="$(grep -o 'pesquisador_catalogos[.]js?v=[0-9]*' index.html | head -n1)"
-          if [ -z "$expected_build" ] || [ -z "$expected_llm" ] || [ -z "$expected_cognition" ] || [ -z "$expected_perception" ] || [ -z "$expected_sources" ] || [ -z "$expected_catalogs" ]; then
+          expected_architecture="$(python3 -c 'import json;print(json.load(open("artifacts/bach-core/manifest.json"))["architecture"])')"
+          expected_tokenizer="$(python3 -c 'import json;print(json.load(open("artifacts/bach-core/manifest.json"))["tokenizer_type"])')"
+          if [ -z "$expected_build" ] || [ -z "$expected_llm" ] || [ -z "$expected_cognition" ] || [ -z "$expected_perception" ] || [ -z "$expected_sources" ] || [ -z "$expected_catalogs" ] || [ -z "$expected_architecture" ] || [ -z "$expected_tokenizer" ]; then
             echo "::error::Não foi possível ler a versão esperada de index.html."
             exit 1
           fi
