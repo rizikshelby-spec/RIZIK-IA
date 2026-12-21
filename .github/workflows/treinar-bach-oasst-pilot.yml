@@ -258,6 +258,14 @@ jobs:
             --grad-accumulation 1 \
             --patience 3
 
+      - name: Preservar checkpoint parcial para recuperação
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bach-chat-sft-partial-${{ github.run_id }}
+          path: candidate-model/bach_core.partial.pt
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Exportar ONNX e verificar paridade PyTorch/KV cache
         run: |
           python exportar_motor_onnx.py --checkpoint candidate-model/bach_core.pt --tokenizer candidate-model/tokenizer.json --out candidate-model/bach_core.onnx
