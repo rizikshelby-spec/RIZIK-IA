@@ -29,7 +29,7 @@ class ReviewTests(unittest.TestCase):
             "id": "A", "title": "Obra de exemplo", "author": "Autora Exemplo",
             "author_death_year": 1900, "original_publication": 1880,
             "url": "https://gutenberg.pglaf.org/obra.txt",
-            "license": "Public-Domain-Candidate", "training_permission": False,
+            "license": "Public-Domain-Candidate", "sha256": self.digest, "training_permission": False,
             "commercial_use_allowed": False, "legal_reviewed": False,
             "verification_note": "Triagem preliminar; pendente de revisão humana.",
             "review_note": "Fonte candidata, ainda bloqueada.",
@@ -103,6 +103,13 @@ class ReviewTests(unittest.TestCase):
     def test_hash_mismatch_is_blocked(self):
         self.write([self.row(document_sha256="b" * 64)])
         with self.assertRaisesRegex(ValueError, "Hash divergente"):
+            build_approved(self.manifest, self.csv, self.root / "out")
+
+    def test_source_and_document_hashes_must_match(self):
+        manifest = json.loads(self.manifest.read_text(encoding="utf-8"))
+        manifest["sources"][0]["sha256"] = "b" * 64
+        self.manifest.write_text(json.dumps(manifest), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "Hash da fonte e do documento divergem"):
             build_approved(self.manifest, self.csv, self.root / "out")
 
     def test_personal_data_flag_blocks(self):
