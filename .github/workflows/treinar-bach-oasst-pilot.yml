@@ -120,26 +120,26 @@ jobs:
           # determinística do texto, não metadado alegado pelo dataset nem avaliação
           # de qualidade da resposta. O rótulo original permanece preservado.
           rules = [
-              ("programacao_informatica", r"\\b(linux|terminal|comandos?|python|javascript|java|django|html|css|codigo|programa(?:cao)?|computador|windows|ssd|ram|cpu|servidor|api|software|hardware|bug|rede|site|web|aplicativo|app|banco de dados|sistema operacional|navegador|processador|planilha|algoritmo|programador|programar)\\b"),
-              ("jogos_entretenimento", r"\\b(steam|minecraft|mario|jogos?|games|jogador|poker|nintendo|videogame|filme|serie|musica|youtube|assistir|streaming|anime|futebol|basquete|xadrez|jogar|jogue)\\b"),
-              ("saude_bem_estar", r"\\b(saude|covid|doenca|medic|exercicio|musculacao|calistenia|sintoma|dor|ansiedade|psicolog|alimentacao|nutricao|sono|fitness|vacina|virus|cancer|diabetes|terapia)\\w*"),
-              ("geografia_politica", r"\\b(capital|populacao|cidade|estado|pais|democracia|politic|governo|liberdade de expressao|temperatura atual|clima|brasil|estados unidos|sao paulo|presidente|eleicao|geografia|relacoes internacionais)\\w*"),
-              ("matematica", r"\\b(matematic|equacao|calcule|calcular|quanto e|fatorial|porcentagem|percentual|probabilidade|estatistica|soma|subtracao|multiplic|divisao|geometria|algebra|raiz quadrada|fracoes?|media aritmetica)\\w*"),
-              ("ciencias_conhecimento", r"\\b(ciencia|fisica|quimica|biologia|atomo|universo|vida alienigena|fotossintese|energia|planeta|satelite|sol|espelho|materia|evolucao|teoria|experimento|gravidade|inercia)\\w*"),
-              ("criatividade_escrita", r"\\b(escreva|escreve|escrever|historia|poema|poesia|piada|carta|mensagem|ideias? de conteudo|conteudo para|video|traduz|traduza|tradutor|corrija|ortogra|roteiro|resuma|resumo|soletre|soletrar)\\w*"),
-              ("social_emocional", r"\\b(ola|oi|olaaa|tudo bem|desanim|conversar|amigos|familia|brincadeira|atividade em familia|sentido da vida|personalidade|irmaos|relacionamento|triste|feliz|conselho|me sinto)\\w*"),
+              ("programacao_informatica", r"\b(linux|terminal|comandos?|python|javascript|java|django|html|css|codigo|programa(?:cao)?|computador|windows|ssd|ram|cpu|servidor|api|software|hardware|bug|rede|site|web|aplicativo|app|banco de dados|sistema operacional|navegador|processador|planilha|algoritmo|programador|programar)\b"),
+              ("jogos_entretenimento", r"\b(steam|minecraft|mario|jogos?|games|jogador|poker|nintendo|videogame|filme|serie|musica|youtube|assistir|streaming|anime|futebol|basquete|xadrez|jogar|jogue)\b"),
+              ("saude_bem_estar", r"\b(saude|covid|doenca|medic|exercicio|musculacao|calistenia|sintoma|dor|ansiedade|psicolog|alimentacao|nutricao|sono|fitness|vacina|virus|cancer|diabetes|terapia)\w*"),
+              ("geografia_politica", r"\b(capital|populacao|cidade|estado|pais|democracia|politic|governo|liberdade de expressao|temperatura atual|clima|brasil|estados unidos|sao paulo|presidente|eleicao|geografia|relacoes internacionais)\w*"),
+              ("matematica", r"\b(matematic|equacao|calcule|calcular|quanto e|fatorial|porcentagem|percentual|probabilidade|estatistica|soma|subtracao|multiplic|divisao|geometria|algebra|raiz quadrada|fracoes?|media aritmetica)\w*"),
+              ("ciencias_conhecimento", r"\b(ciencia|fisica|quimica|biologia|atomo|universo|vida alienigena|fotossintese|energia|planeta|satelite|sol|espelho|materia|evolucao|teoria|experimento|gravidade|inercia)\w*"),
+              ("criatividade_escrita", r"\b(escreva|escreve|escrever|historia|poema|poesia|piada|carta|mensagem|ideias? de conteudo|conteudo para|video|traduz|traduza|tradutor|corrija|ortogra|roteiro|resuma|resumo|soletre|soletrar)\w*"),
+              ("social_emocional", r"\b(ola|oi|olaaa|tudo bem|desanim|conversar|amigos|familia|brincadeira|atividade em familia|sentido da vida|personalidade|irmaos|relacionamento|triste|feliz|conselho|me sinto)\w*"),
           ]
 
           counts = collections.Counter()
           roots = collections.defaultdict(set)
           for row in rows:
-              user_text = "\\n".join(message["content"] for message in row["messages"] if message["role"] == "user")
+              user_text = "\n".join(message["content"] for message in row["messages"] if message["role"] == "user")
               text = normalize(user_text)
               category = "conhecimento_geral"
               # Pedidos explícitos de criação textual são separados, exceto quando
               # a própria solicitação identifica claramente programação.
-              creative = re.search(r"\\b(escreva|escreve|escrever|crie uma historia|poema|poesia|piada|carta|mensagem de|ideias? de conteudo|conteudo para|traduza|tradutor|corrija|ortogra|roteiro|soletre|soletrar)\\b", text)
-              technical = re.search(r"\\b(python|javascript|java|django|linux|html|css|codigo|programacao)\\b", text)
+              creative = re.search(r"\b(escreva|escreve|escrever|crie uma historia|poema|poesia|piada|carta|mensagem de|ideias? de conteudo|conteudo para|traduza|tradutor|corrija|ortogra|roteiro|soletre|soletrar)\b", text)
+              technical = re.search(r"\b(python|javascript|java|django|linux|html|css|codigo|programacao)\b", text)
               if creative and not technical:
                   category = "criatividade_escrita"
               else:
@@ -168,9 +168,9 @@ jobs:
               raise SystemExit("Diversidade temática insuficiente: menos de 5 categorias.")
           if any(item["conversations"] < 5 or item["distinct_origin_trees"] < 3 for item in eligible.values()):
               raise SystemExit("Há categoria com amostra insuficiente; não iniciar SFT.")
-          data_path.write_text("".join(json.dumps(row, ensure_ascii=False) + "\\n" for row in rows), encoding="utf-8")
+          data_path.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows), encoding="utf-8")
           Path("candidate-data/category-audit.json").write_text(
-              json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8"
+              json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
           )
           print(json.dumps(report, ensure_ascii=False, indent=2))
           PY
