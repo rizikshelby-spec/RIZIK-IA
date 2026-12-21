@@ -40,7 +40,7 @@ assert.match(answer.text,/\[E2\]/);
 const literature=BACHResponseComposer.compose("Bentinho e Capitu?",{
  hits:[{
   score:1,neuralScore:0.94324,retrievalMode:"hybrid",exactMatchCount:2,
-  text:"Você teime com elle, Bentinho. Eu já nem sei se José Dias poderá influir tanto; acho que fará tudo, se sentir que você realmente não quer ser padre. Deixe ver os olhos, Capitú. Tinha-me lembrado a definição que José dera delles, «olhos de cigana obliqua e dissimulada.» Eu não sabia o que era obliqua, mas dissimulada sabia, e queria ver se se podiam chamar assim. Capitú deixou-se fitar e examinar. Capitú tornou ao que era, disse-me que estava brincando, não precisava affligir-me. --Medroso! --Eu? Mas...",
+  text:"--Que tem, tem, interrompeu Capitú. Você teime com elle, Bentinho. Eu já nem sei se José Dias poderá influir tanto; acho que fará tudo, se sentir que você realmente não quer ser padre. Deixe ver os olhos, Capitú. Tinha-me lembrado a definição que José dera delles, «olhos de cigana obliqua e dissimulada.» Eu não sabia o que era obliqua, mas dissimulada sabia, e queria ver se se podiam chamar assim. Capitú deixou-se fitar e examinar. Capitú tornou ao que era, disse-me que estava brincando, não precisava affligir-me. --Medroso! --Eu? Mas...",
   source:{id:"PG-55752",title:"Dom Casmurro",path:"dom-casmurro.txt"}
  }]
 });
@@ -54,6 +54,36 @@ assert.doesNotMatch(literature.text,/Tinha-me lembrado|deixou-se fitar|--Medroso
  "a resposta deve transformar a estrutura do trecho, não repetir as frases da obra");
 assert.equal(literature.confidence,"baixa",
  "uma única obra local não pode ser apresentada como confirmação independente");
+
+const literatureMultiChunk=BACHResponseComposer.compose("Bentinho e Capitu?",{
+ hits:[
+  {
+   score:1,neuralScore:0.94324,retrievalMode:"hybrid",exactMatchCount:2,
+   text:"Você teime com elle, Bentinho. Eu já nem sei se José Dias poderá influir tanto; acho que fará tudo, se sentir que você realmente não quer ser padre. Deixe ver os olhos, Capitú. Tinha-me lembrado a definição que José dera delles, «olhos de cigana obliqua e dissimulada.» Eu não sabia o que era obliqua, mas dissimulada sabia, e queria ver se se podiam chamar assim. Capitú deixou-se fitar e examinar. Capitú tornou ao que era, disse-me que estava brincando, não precisava affligir-me. --Medroso! --Eu? Mas...",
+   source:{id:"PG-55752",title:"Dom Casmurro",path:"dom-casmurro.txt"}
+  },
+  {
+   score:0.98279,neuralScore:0.89158,retrievalMode:"hybrid",exactMatchCount:2,
+   text:"Capitú, cosida ás saias de minha mãe, não attendia aos olhos anciosos que eu lhe mandava; tambem não parecia escutar a conversação sobre o seminario e suas consequencias, e, aliás, decorou o principal, como vim a saber depois. Duas vezes fui á janella, esperando que ella fosse tambem, e ficassemos á vontade, sósinhos, mas Capitú não me appareceu.",
+   source:{id:"PG-55752",title:"Dom Casmurro",path:"dom-casmurro.txt"}
+  },
+  {
+   score:0.94776,neuralScore:0.93419,retrievalMode:"hybrid",exactMatchCount:1,
+   text:"Nosso Senhor me acudiu, salvando a tua existencia, não lhe hei de mentir nem faltar, Bentinho; são cousas que não se fazem sem peccado.",
+   source:{id:"PG-55752",title:"Dom Casmurro",path:"dom-casmurro.txt"}
+  }
+ ]
+});
+assert.ok(literatureMultiChunk?.text);
+assert.ok(literatureMultiChunk.text.includes("Nos trechos de **Dom Casmurro**, **Bentinho e Capitu**"));
+assert.match(literatureMultiChunk.text,/pede para observar os olhos/i);
+assert.match(literatureMultiChunk.text,/observada e examinada/i);
+assert.match(literatureMultiChunk.text,/informou ao narrador/i);
+assert.doesNotMatch(literatureMultiChunk.text,/cosida às saias|ao lado de minha mãe|Nosso Senhor me acudiu|Que tem, tem|biblioteca local registra/i,
+ "perguntas curtas sobre um par devem priorizar um trecho coeso, sem misturar capítulos");
+assert.ok((literatureMultiChunk.text.split("[1]").length-1)<=4,
+ "a resposta de um par deve limitar a quantidade de trechos selecionados");
+
 assert.match(answer.text,/Fontes usadas como evidência/);
 assert.doesNotMatch(answer.text,/jardim\.exemplo\.net|Guia de jardinagem irrelevante/,
  "fontes sem trechos selecionados não podem aparecer como base da resposta");

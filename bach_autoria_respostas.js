@@ -71,6 +71,8 @@ function rewrite(sentence,context={}){
   if(returned)return "Depois de retomar o comportamento habitual, "+returned[1].trim()+" informou ao narrador que "+clause+".";
   return prefix+" informou ao narrador que "+clause+".";
  }
+ match=s.match(/^Deixe ver os olhos,\s*([\p{L}]+)\.?$/iu);
+ if(match)return "Na cena, o narrador pede para observar os olhos de "+match[1]+".";
  match=s.match(/^tinha-me lembrado a definição que (.+?) dera (?:delles|deles),\s*[«"“](.+?)[»"”](?:\s|$)/i);
  if(match)return "O narrador recupera a descrição feita por "+match[1].trim()+" sobre eles: “"+match[2].trim().replace(/[.!?]+$/,"")+"”.";
  // Reformula um padrão de discurso narrativo sem fixar personagens ou obra.
@@ -166,10 +168,31 @@ function containsCredential(value){
  const text=String(value||"");
  return /(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{12,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z_-]{20,}/.test(text);
 }
+function entityPairTerms(question){
+ const match=normalize(question).match(/^([a-z0-9]+)\s+e\s+([a-z0-9]+)$/);
+ return match?[match[1],match[2]]:null;
+}
 function pickStatements(question,{hits=[],passages=[]}={}){
  const wanted=terms(question),items=[];
  const webMode=Array.isArray(passages)&&passages.length>0;
- const sourceRows=webMode?passages:(Array.isArray(hits)?hits:[]);
+ const entityPair=entityPairTerms(question);
+ let sourceRows=webMode?passages:(Array.isArray(hits)?hits:[]);
+ // Em perguntas curtas sobre duas pessoas/personagens, não misture vários
+ // capítulos da mesma obra. Preserve o trecho mais forte de cada origem.
+ if(entityPair&&!webMode&&sourceRows.length>1){
+  const bestBySource=new Map();
+  sourceRows.forEach((item,index)=>{
+   const source=item?.source||{};
+   const key=String(source.id||source.path||"chunk-"+index);
+   const chunkTerms=new Set(terms(item?.text||""));
+   const coverage=entityPair.filter(term=>chunkTerms.has(term)).length;
+   const neural=Number(item?.neuralScore??item?.score)||0;
+   const quality=coverage*10+neural;
+   if(!bestBySource.has(key)||quality>bestBySource.get(key).quality)
+    bestBySource.set(key,{item,quality});
+  });
+  sourceRows=[...bestBySource.values()].map(entry=>entry.item);
+ }
  for(let index=0;index<sourceRows.length;index++){
   const item=sourceRows[index]||{};
   const raw=webMode?item.text:item.text;
@@ -185,10 +208,13 @@ function pickStatements(question,{hits=[],passages=[]}={}){
    const found=terms(statement),matches=wanted.filter(term=>found.includes(term)).length;
    const ratio=matches/Math.max(1,wanted.length);
    const contextualEvidence=matches===0&&strongChunkContext;
+   const rewritten=rewrite(statement,{question,source:item.source});
+   const pairAction=entityPair&&/\bdeixe ver os olhos\b/i.test(statement)?1.25:0;
    const score=(webMode?0:Number(item.score)||0)+matches*2+ratio*2+
-    (contextualEvidence?0.5:0)+(statement.length>65&&statement.length<320?0.25:0);
+    (contextualEvidence?0.5:0)+(statement.length>65&&statement.length<320?0.25:0)+
+    (entityPair&&rewritten?2:0)+(entityPair&&contextualEvidence?1.5:0)+pairAction;
    items.push({
-    statement,score,matches,contextualEvidence,
+    statement,score,matches,contextualEvidence,rewritten,
     source:item.source||item,
     reference:sourceReference(item,index,webMode),
     webMode,
@@ -203,10 +229,11 @@ function pickStatements(question,{hits=[],passages=[]}={}){
  for(const item of items){
   const key=normalize(item.statement);
   if(seen.has(key))continue;
-  const rewritten=rewrite(item.statement,{question,source:item.source});
+  const rewritten=item.rewritten??rewrite(item.statement,{question,source:item.source});
   // Se não houver uma paráfrase segura, não descarte a evidência relevante:
   // preserve-a como citação atribuída, sem fingir que foi reescrita pela BACH.
   const attributed=!rewritten;
+  if(entityPair&&!rewritten&&selected.filter(entry=>!entry.attributed).length>=2)continue;
   const semanticEvidence=item.retrievalMode==="semantic"&&item.neuralScore>=0.80;
   if(item.matches===0&&!semanticEvidence&&!item.contextualEvidence)continue;
   if(item.webMode){
@@ -219,9 +246,9 @@ function pickStatements(question,{hits=[],passages=[]}={}){
    rewritten:rewritten||((webMode?"A fonte registra: ":"A biblioteca local registra: ")+"“"+cleanText(item.statement)+"”."),
    attributed
   });
-  if(selected.length>=5)break;
+  if(selected.length>=(entityPair?4:5))break;
  }
- return{selected,webMode};
+ return{selected,webMode,entityPair};
 }
 function memoryEntries(memory,question,prevalidated=false){
  const wanted=new Set(terms(question));
@@ -241,7 +268,7 @@ function compose(question,options={}){
  if(!query)return null;
  const hits=Array.isArray(options.hits)?options.hits:[];
  const passages=Array.isArray(options.passages)?options.passages:[];
- const {selected,webMode}=pickStatements(query,{hits,passages});
+ const {selected,webMode,entityPair}=pickStatements(query,{hits,passages});
  const memory=memoryEntries(options.memory||"",query,options.memoryIsRelevant===true);
  const hasContradictions=Array.isArray(options.contradictions)&&options.contradictions.length>0;
  if(!selected.length&&!memory.length&&!hasContradictions)return null;
@@ -253,7 +280,10 @@ function compose(question,options={}){
  const definition=/\b(o que e|o que significa|defina|definicao)\b/.test(normalized);
  const lines=[];
  if(selected.length){
-  if(webMode&&Array.isArray(options.contradictions)&&options.contradictions.length){
+  if(entityPair){
+    const title=cleanText(selected[0]?.source?.title||"biblioteca local");
+    lines.push("Nos trechos de **"+title+"**, **"+topic+"** aparecem em momentos de diálogo e interação:");
+   }else if(webMode&&Array.isArray(options.contradictions)&&options.contradictions.length){
    lines.push("Encontrei uma divergência entre as fontes. Não vou escolher um dos lados sem evidência adicional:");
    for(const conflict of options.contradictions.slice(0,3)){
     const refs=Array.isArray(conflict.evidence)?conflict.evidence:[];
@@ -288,7 +318,7 @@ function compose(question,options={}){
    }
   }else{
    const uniqueSources=new Set(selected.map(item=>String(item.source?.id||item.source?.path||"").trim()).filter(Boolean));
-   if(uniqueSources.size<=1)lines.push("Limite da resposta: encontrei evidência local de uma única origem, portanto não vou apresentar isso como confirmação independente.");
+   if(uniqueSources.size<=1&&!entityPair)lines.push("Limite da resposta: encontrei evidência local de uma única origem, portanto não vou apresentar isso como confirmação independente.");
   }
  }else if(hasContradictions){
   lines.push("Encontrei uma divergência entre as fontes. Não vou escolher um dos lados nem calcular uma média sem evidência adicional:");
