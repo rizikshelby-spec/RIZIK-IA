@@ -170,7 +170,7 @@ def evaluate_candidates(
         )
         test_loss = evaluate_model(model, test, config["context"], device, max_batches=64)
         validation_bpb = validation_loss * len(validation) / validation_bytes / math.log(2)
-        test_bpb = test_loss * len(test) / test_bytes / __import__("math").log(2)
+        test_bpb = test_loss * len(test) / test_bytes / math.log(2)
         samples = continuation_samples(
             model,
             tokenizer,
