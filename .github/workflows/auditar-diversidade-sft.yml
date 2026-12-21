@@ -1,0 +1,107 @@
+name: Auditar diversidade do SFT BACH sem treinar
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "scripts/trigger-sft-diversity-audit.txt"
+  workflow_dispatch:
+    inputs:
+      oasst_run_id:
+        description: "Execução que contém o candidato OASST autorizado"
+        required: true
+        default: "50837345500"
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: bach-sft-diversity-audit
+  cancel-in-progress: false
+
+jobs:
+  audit-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            requirements-motor.txt
+            requirements-corpus.txt
+
+      - name: Instalar dependências
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r requirements-motor.txt
+          python -m pip install -r requirements-corpus.txt
+
+      - name: Baixar somente o pacote OASST já autorizado
+        uses: actions/download-artifact@v4
+        with:
+          name: bach-openassistant-ptbr-candidate
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.oasst_run_id || '50837345500' }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: corpus_conversas/candidatos/openassistant_ptbr
+
+      - name: Testar importação, separação e auditoria
+        run: |
+          python -m py_compile scripts/auditar_diversidade_sft.py scripts/preparar_oasst_v2.py treinar_conversas.py
+          python -m unittest scripts.testar_auditar_diversidade_sft scripts.testar_preparar_oasst_v2 -v
+
+      - name: Separar SFT e preservar holdouts sem reutilizar diálogo no pré-treino
+        run: |
+          python scripts/preparar_oasst_v2.py \
+            --candidate-dir corpus_conversas/candidatos/openassistant_ptbr \
+            --output-dir artifacts/oasst-v2-training \
+            --seed 20261221
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report=json.loads(Path("artifacts/oasst-v2-training/preparacao.json").read_text(encoding="utf-8"))
+          assert report["status"]=="prepared_and_validated"
+          assert report["no_external_holdout_in_training"] is True
+          assert report["training_tracks_separate"] is True
+          assert report["pretraining_documents_from_dialogue_corpus"]==0
+          assert report["external_validation_holdout"]>=25
+          assert report["external_test_holdout"]>=25
+          print(json.dumps(report,ensure_ascii=False,indent=2))
+          PY
+
+      - name: Medir diversidade e emitir bloqueios sem iniciar SFT
+        run: |
+          python scripts/auditar_diversidade_sft.py \
+            --data artifacts/oasst-v2-training/sft/conversas.jsonl \
+            --output artifacts/oasst-v2-training/diversity-audit.json \
+            --min-categories 5 \
+            --min-category-responses 20 \
+            --min-unique-responses 20 \
+            --max-exact-concentration 0.25 \
+            --max-opening-concentration 0.25
+
+      - name: Preservar relatórios da auditoria
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bach-sft-diversity-audit-only
+          path: |
+            artifacts/oasst-v2-training/preparacao.json
+            artifacts/oasst-v2-training/diversity-audit.json
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Confirmar que nenhum treino foi iniciado
+        if: always()
+        run: |
+          echo "AUDIT_ONLY=true"
+          echo "SFT_STARTED=false"
+          echo "CHECKPOINT_MODIFIED=false"
