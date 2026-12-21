@@ -520,19 +520,13 @@ function composeEvidence(question,evidence,options={}) {
  return {...composed,evidenceAudit:{...audit,valid:true,reason:audit.status}};
 }
 
-function buildExperimentalPrompt(question,memory="") {
+function buildExperimentalPrompt(question) {
  const query=String(question||"").trim();
  if(!query||query.length>420)return null;
- const remembered=String(memory||"").replace(/\s+/g," ").trim().slice(0,140);
- return [
-  "BACH. Assistente local em português brasileiro.",
-  "Responda diretamente em uma ou duas frases. Não invente fatos; se não souber, admita.",
-  remembered?"Memória relevante: "+remembered:"",
-  "Usuário: "+query,
-  "BACH:"
- ].filter(Boolean).join("\n");
+ // O pré-treino, o SFT e o benchmark usam exatamente estes marcadores.
+ // Não injete instruções de sistema que o pequeno checkpoint nunca viu.
+ return "Usuário:\n"+query+"\nBACH:\n";
 }
-
 function isCoherentOutput(value) {
  const text=String(value||"").trim();
  if(!text)return false;
