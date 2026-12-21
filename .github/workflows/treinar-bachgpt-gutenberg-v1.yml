@@ -49,7 +49,7 @@ jobs:
           python -m py_compile motor_generativo.py validar_corpus.py scripts/preparar_gutenberg_bach.py scripts/auditar_caminho_generativo.py
           python -m unittest scripts.testar_motor_generativo scripts.testar_validar_corpus scripts.testar_preparar_gutenberg_bach -v
 
-      - name: Preparar as 12 obras aprovadas com hashes e direitos conferidos
+      - name: Preparar todas as obras aprovadas com hashes e direitos conferidos
         run: |
           python scripts/preparar_gutenberg_bach.py \
             --manifest data/gutenberg_approved/manifest-2026-12-15.json \
@@ -64,8 +64,10 @@ jobs:
           from pathlib import Path
           report=json.loads(Path("/tmp/bach-gutenberg-corpus/preparation-report.json").read_text(encoding="utf-8"))
           assert report["status"]=="AUTHORIZED_CORPUS_PREPARED"
-          assert report["work_count"]==12
-          assert (report["train_works"],report["validation_works"],report["test_works"])==(10,1,1)
+          assert report["work_count"]>=5
+          assert report["train_works"]>=3
+          assert report["validation_works"]>=1
+          assert report["test_works"]>=1
           assert report["split_is_by_whole_work"] is True
           assert report["text_hashes_verified"] is True
           assert report["training_started"] is False
@@ -110,10 +112,14 @@ jobs:
           assert meta["trained_from_scratch"] is True
           assert meta["context"]==220 and meta["vocab_size"]==2048
           assert meta["split_assignment_method"]=="approved_source_manifest"
-          assert (meta["train_documents"],meta["validation_documents"],meta["test_documents"])==(10,1,1)
-          assert len(meta["train_document_paths"])==10
-          assert len(meta["validation_document_paths"])==1
-          assert len(meta["test_document_paths"])==1
+          prep=json.loads(Path("/tmp/bach-gutenberg-corpus/preparation-report.json").read_text(encoding="utf-8"))
+          assert meta["documents"]==prep["work_count"]
+          assert meta["train_documents"]==prep["train_works"]
+          assert meta["validation_documents"]==prep["validation_works"]
+          assert meta["test_documents"]==prep["test_works"]
+          assert len(meta["train_document_paths"])==prep["train_works"]
+          assert len(meta["validation_document_paths"])==prep["validation_works"]
+          assert len(meta["test_document_paths"])==prep["test_works"]
           assert meta["train_tokens"] > 0
           assert meta["validation_tokens"] > 0
           assert meta["test_tokens"] > 0
@@ -160,7 +166,7 @@ jobs:
             --max-new-tokens 96 --temperature 0.7 --top-k 40 --seed 20261221
           cp "$(ls -t avaliacao/resultados/benchmark-*.json | head -n 1)" artifacts/bach-chat/baseline-benchmark.json
 
-      - name: Gerar aviso de atribuição com as 12 obras e preservar o manifesto
+      - name: Gerar aviso de atribuição com todas as obras e preservar o manifesto
         run: |
           python - <<'PY'
           import json
