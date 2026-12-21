@@ -400,6 +400,18 @@ console.log('BPE JS/Python compatível');"""
             self.assertEqual(report["generated_tokens"],0)
 
 
+    def test_train_validation_loss_curve_uses_same_deterministic_metric(self):
+        from motor_generativo import evaluate_train_validation
+        torch.manual_seed(41)
+        model=BACHGPT(vocab_size=32,context=8,width=16,layers=1,heads=2,dropout=0.2)
+        data=torch.randint(0,32,(256,))
+        model.train()
+        metrics=evaluate_train_validation(model,data,data,8,"cpu",max_batches=4)
+        self.assertAlmostEqual(metrics["train_loss"],metrics["validation_loss"],places=7)
+        self.assertEqual(metrics["evaluation_method"],"deterministic_fixed_windows_same_method")
+        self.assertEqual(metrics["evaluation_batches"],4)
+        self.assertTrue(model.training)
+
     def test_pretraining_scale_gate_defaults_to_twenty_tokens_per_parameter(self):
         from motor_generativo import DEFAULT_MIN_TRAIN_TOKENS_PER_PARAMETER
         self.assertEqual(DEFAULT_MIN_TRAIN_TOKENS_PER_PARAMETER,20.0)
