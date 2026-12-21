@@ -1,5 +1,5 @@
 /* BACH AI — orquestrador local: RAG + Transformer próprio.
- * Não usa APIs de terceiros. Só ativa geração após SFT, gate automático e revisão humana.
+ * Não usa APIs de IA de terceiros. Geração usa chat aprovado ou status explícito do núcleo experimental local.
  */
 import { BACHKnowledge } from "./rag.js?v=11";
 import { EvidenceSynthesis } from "./sintese_evidencias.js?v=1";
@@ -296,7 +296,7 @@ async function loadPublishedStatus(options={}) {
  return publishedStatusPromise;
 }
 
-// Consulta somente o pequeno status.json; não baixa pesos, tokenizer ou sessão ONNX.
+// Prioriza um chat publicado; sem ele, aquece o checkpoint-base apenas quando o status experimental local estiver habilitado.
 async function prepare(options={}) {
  const published=await loadPublishedStatus(options);
  if(published)return true;
