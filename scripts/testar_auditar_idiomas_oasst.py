@@ -1,9 +1,26 @@
 import unittest
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
 
 from scripts.auditar_idiomas_oasst import build_report, normalize_language, summarize_languages
 
 
 class LanguageAuditTests(unittest.TestCase):
+    def test_cli_imports_from_an_unrelated_working_directory(self):
+        script = Path(__file__).with_name("auditar_idiomas_oasst.py").resolve()
+        with tempfile.TemporaryDirectory() as unrelated_cwd:
+            result = subprocess.run(
+                [sys.executable, str(script), "--help"],
+                cwd=unrelated_cwd,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        self.assertIn("--out", result.stdout)
+
     def test_normalization_does_not_promote_generic_or_european_portuguese(self):
         self.assertEqual(normalize_language("pt_BR"), "pt-br")
         self.assertEqual(normalize_language("PT-br"), "pt-br")
