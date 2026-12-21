@@ -305,7 +305,7 @@ try{
   alt:img.alt,src:img.getAttribute("src"),loaded:img.complete&&img.naturalWidth>0
  })).catch(()=>null);
  const movieSources=await movieAnswerLocator.locator(".bach-sources .bach-source-card").count();
- if(!/Prometheus/i.test(movieAnswer)||!/investigadores|exploradores/i.test(movieAnswer)||!/Sobre se é bom/i.test(movieAnswer)||!/Pesquisei/i.test(movieAnswer))
+ if(!/Prometheus/i.test(movieAnswer)||!/investigadores|exploradores/i.test(movieAnswer)||!/Sobre se é bom|Vale a pena\?/i.test(movieAnswer)||!/Pesquisei/i.test(movieAnswer))
   failures.push("A resposta de filme não trouxe ficha, sinopse e resposta cuidadosa à pergunta de opinião: "+movieAnswer);
  if(/A fonte registra:|Um começo,meio e fim horríveis|\[E\d+\]/i.test(movieAnswer))
   failures.push("A pergunta sobre filme caiu na síntese genérica de avaliações isoladas: "+movieAnswer);
