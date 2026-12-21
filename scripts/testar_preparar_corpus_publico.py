@@ -104,8 +104,8 @@ class TestPrepararCorpusPublico(unittest.TestCase):
 
         source = dict(builder.SOURCES[0])
         with tempfile.TemporaryDirectory() as td:
-            with patch.object(builder, "CORPUS", Path(td)), \\
-                 patch.object(builder, "SOURCES", [source]), \\
+            with patch.object(builder, "CORPUS", Path(td)), \
+                 patch.object(builder, "SOURCES", [source]), \
                  patch.object(builder, "download_text", return_value=("Texto " * 1000, "https://example.org/source.txt")):
                 builder.main()
             manifest = json.loads((Path(td) / "fontes.json").read_text(encoding="utf-8"))
