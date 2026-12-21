@@ -71,9 +71,9 @@ BOOKS = (
     },
 )
 
-START_RE = re.compile(r"^\\*\\*\\* START OF THE PROJECT GUTENBERG EBOOK .+ \\*\\*\\*$", re.M)
-END_RE = re.compile(r"^\\*\\*\\* END OF THE PROJECT GUTENBERG EBOOK .+ \\*\\*\\*$", re.M)
-FIGURE_RE = re.compile(r"^\\s*\\[(?:Figura|Ilustra[cç][aã]o|Illustration)[^\\]]*\\]\\s*$", re.I)
+START_RE = re.compile(r"^\*\*\* START OF THE PROJECT GUTENBERG EBOOK .+ \*\*\*$", re.M)
+END_RE = re.compile(r"^\*\*\* END OF THE PROJECT GUTENBERG EBOOK .+ \*\*\*$", re.M)
+FIGURE_RE = re.compile(r"^\s*\[(?:Figura|Ilustra[cç][aã]o|Illustration)[^\]]*\]\s*$", re.I)
 
 def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
