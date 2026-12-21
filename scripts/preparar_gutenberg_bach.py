@@ -145,11 +145,25 @@ def validate_approved_batch(
     return works
 
 
-def download_clean_text(ebook_id: str) -> tuple[bytes, str]:
+def resolve_source_revision(manifest: dict) -> tuple[str, str]:
+    repository = str(manifest.get("source_repository", SOURCE_REPOSITORY)).strip()
+    commit = str(manifest.get("source_commit", SOURCE_COMMIT)).strip().lower()
+    if repository != SOURCE_REPOSITORY:
+        raise PermissionError("Gutenberg text must be fetched from the reviewed HARUNEXA repository.")
+    if len(commit) != 40 or any(char not in "0123456789abcdef" for char in commit):
+        raise PermissionError("source_commit must be a full pinned 40-character Git commit SHA.")
+    return repository, commit
+
+
+def download_clean_text(
+    ebook_id: str,
+    source_repository: str = SOURCE_REPOSITORY,
+    source_commit: str = SOURCE_COMMIT,
+) -> tuple[bytes, str]:
     relative = f"data/raw/gutenberg_approved/{ebook_id}-clean.txt"
     url = (
-        f"https://raw.githubusercontent.com/{SOURCE_REPOSITORY}/"
-        f"{SOURCE_COMMIT}/{relative}"
+        f"https://raw.githubusercontent.com/{source_repository}/"
+        f"{source_commit}/{relative}"
     )
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     try:
@@ -202,10 +216,11 @@ def prepare_corpus(
     rights = read_registry(registry_path)
     works = validate_approved_batch(source_manifest, rights)
     approval_evidence = str(source_manifest["evidence"]).strip()
+    source_repository, source_commit = resolve_source_revision(source_manifest)
 
     prepared: list[tuple[dict, bytes, str]] = []
     for work in works:
-        payload, retrieval_url = downloader(str(work["ebook_id"]))
+        payload, retrieval_url = downloader(str(work["ebook_id"]), source_repository, source_commit)
         text = payload.decode("utf-8", errors="strict")
         actual_sha = sha256_bytes(payload)
         if actual_sha != work["clean_sha256"]:
@@ -254,8 +269,8 @@ def prepare_corpus(
         provenance = {
             "schema_version": 1,
             "corpus_id": f"bach-{source_manifest['batch']}",
-            "source_repository": SOURCE_REPOSITORY,
-            "source_commit": SOURCE_COMMIT,
+            "source_repository": source_repository,
+            "source_commit": source_commit,
             "source_manifest_sha256": sha256_bytes(manifest_path.read_bytes()),
             "rights_registry_sha256": sha256_bytes(registry_path.read_bytes()),
             "authorization_evidence": approval_evidence,
@@ -271,7 +286,7 @@ def prepare_corpus(
         report = {
             "status": "AUTHORIZED_CORPUS_PREPARED",
             "authorization_evidence": approval_evidence,
-            "source_commit": SOURCE_COMMIT,
+            "source_commit": source_commit,
             "work_count": len(documents),
             "train_works": split_counts["train"],
             "validation_works": split_counts["validation"],
