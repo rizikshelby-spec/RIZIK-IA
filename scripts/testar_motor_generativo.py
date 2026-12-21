@@ -334,4 +334,69 @@ console.log('BPE JS/Python compatível');"""
         with self.assertRaisesRegex(ValueError,"referência"):
             summarize_training_data(10,2,2,10,1,1,8,reference_tokens_per_parameter=float("inf"))
 
+
+    def test_generation_repetition_penalty_matches_browser_runtime_behavior(self):
+        model=BACHGPT(vocab_size=10,context=8,width=16,layers=1,heads=2,dropout=0).eval()
+        prompt=torch.tensor([[1,3]],dtype=torch.long)
+
+        def fixed_logits(input_ids,past_key_values=None):
+            past_length=0 if not past_key_values else past_key_values[0][0].shape[2]
+            current_length=input_ids.shape[1]
+            logits=torch.full((1,current_length,10),-20.0)
+            logits[:,:,1]=10.0
+            logits[:,:,2]=8.0
+            cache_length=past_length+current_length
+            key=torch.zeros((1,2,cache_length,8))
+            return logits,[(key,key.clone())]
+
+        with patch.object(model,"forward_cached",side_effect=fixed_logits):
+            penalized=model.generate(
+                prompt,max_new_tokens=2,temperature=1.0,top_k=1,
+                repetition_penalty=2.0,repetition_window=8
+            )
+        # A primeira ocorrência continua possível: o prompt não é penalizado.
+        # Na segunda etapa, o token recém-gerado perde preferência para o próximo.
+        self.assertEqual(penalized[0,-2:].tolist(),[1,2])
+
+        with patch.object(model,"forward_cached",side_effect=fixed_logits):
+            control=model.generate(
+                prompt,max_new_tokens=2,temperature=1.0,top_k=1,
+                repetition_penalty=1.0,repetition_window=8
+            )
+        self.assertEqual(control[0,-2:].tolist(),[1,1])
+
+    def test_auditor_runs_as_documented_and_counts_tokens_after_prompt_truncation(self):
+        root=Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as td:
+            folder=Path(td)
+            tokenizer=ByteBPETokenizer.train(["a"*100],vocab_size=257)
+            tokenizer_path=folder/"tokenizer.json"
+            checkpoint_path=folder/"checkpoint.pt"
+            tokenizer.save(tokenizer_path)
+            config={"vocab_size":tokenizer.vocab_size,"context":8,"width":16,"layers":1,"heads":2}
+            model=BACHGPT( tokenizer.vocab_size,8,16,1,2,dropout=0 )
+            torch.save({
+                "state_dict":model.state_dict(),
+                "config":config,
+                "tokenizer_type":tokenizer.format_type,
+                "eos_token_id":tokenizer.eos_token_id,
+            },checkpoint_path)
+
+            result=subprocess.run(
+                [
+                    sys.executable,"scripts/auditar_caminho_generativo.py",
+                    "--checkpoint",str(checkpoint_path),
+                    "--tokenizer",str(tokenizer_path),
+                    "--prompt","a"*80,
+                    "--max-new","0",
+                ],
+                cwd=root,capture_output=True,text=True,timeout=60
+            )
+            self.assertEqual(result.returncode,0,result.stdout+"\\n"+result.stderr)
+            report=json.loads(result.stdout.split("=== Diagnóstico do caminho generativo ===\\n",1)[1])
+            self.assertGreater(report["prompt_tokens"],report["context_size"])
+            self.assertEqual(report["prompt_tokens_used"],report["context_size"])
+            self.assertTrue(report["prompt_truncated"])
+            self.assertEqual(report["generated_tokens"],0)
+
 if __name__=="__main__": unittest.main()
