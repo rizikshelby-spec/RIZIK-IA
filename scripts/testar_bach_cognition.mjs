@@ -373,7 +373,8 @@ const experimentalReply=await BACHCognition.respond("Explique o que é um comput
  requireKnowledgeIndex:false,
  maxNewTokens:24
 });
-assert.match(experimentalReply?.origin||/x/,"/experimental/i");
+assert.ok(experimentalReply?.text,"o Transformer experimental deve produzir uma resposta quando carregado");
+assert.match(experimentalReply.origin,/experimental/i);
 assert.equal(experimentalGenerateOptions.experimental,true);
 assert.equal(experimentalGenerateOptions.baseUrl,"./artifacts/bach-core/",
  "a geração precisa usar o mesmo diretório do checkpoint que foi carregado");
