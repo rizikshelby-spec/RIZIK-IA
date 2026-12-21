@@ -158,7 +158,7 @@ class ScieloLicenseAuditTests(unittest.TestCase):
         self.assertIn("text_sha256", record)
         self.assertNotIn("text", record)
 
-    def test_missing_doi_blocks_even_a_cc_by_article(self):
+    def test_crossref_can_verify_pid_derived_doi_when_articlemeta_omits_it(self):
         xml_without_doi = XML_BY.replace(
             '<article-id pub-id-type="doi">10.1590/test.2026.0001</article-id>',
             '<article-id pub-id-type="publisher-id">S0000000000000001</article-id>'
@@ -219,6 +219,54 @@ class ScieloLicenseAuditTests(unittest.TestCase):
             report = audit_sample(rows, revision="abc123", api_delay_seconds=0)
         self.assertEqual(report["records"][0]["record_status"], "blocked_license_source_disagreement")
         self.assertFalse(report["records"][0]["license_source_agreement"])
+
+    def test_crossref_license_mismatch_with_articlemeta_blocks(self):
+        rows = [{"doc_id":"S0102-86502026000100001","text":"Texto limpo sem identificadores."}]
+        with patch(
+            "scripts.auditar_licencas_scielo_sample.fetch_articlemeta",
+            return_value=(XML_BY, "https://articlemeta.scielo.org/api/v1/article"),
+        ), patch(
+            "scripts.auditar_licencas_scielo_sample.fetch_article_page_metadata",
+            side_effect=RuntimeError("scielo_article_page_http_403"),
+        ), patch(
+            "scripts.auditar_licencas_scielo_sample.fetch_crossref_metadata",
+            return_value=CROSSREF_NC,
+        ):
+            report = audit_sample(rows, revision="abc123", api_delay_seconds=0)
+        self.assertEqual(report["records"][0]["record_status"], "blocked_license_source_disagreement")
+        self.assertFalse(report["records"][0]["license_source_agreement"])
+
+    def test_crossref_missing_license_blocks_record(self):
+        rows = [{"doc_id":"S0102-86502026000100001","text":"Texto limpo sem identificadores."}]
+        no_license = {**CROSSREF_BY, "license_urls": [], "license_details": []}
+        with patch(
+            "scripts.auditar_licencas_scielo_sample.fetch_articlemeta",
+            return_value=(XML_BY, "https://articlemeta.scielo.org/api/v1/article"),
+        ), patch(
+            "scripts.auditar_licencas_scielo_sample.fetch_article_page_metadata",
+            side_effect=RuntimeError("scielo_article_page_http_403"),
+        ), patch(
+            "scripts.auditar_licencas_scielo_sample.fetch_crossref_metadata",
+            return_value=no_license,
+        ):
+            report = audit_sample(rows, revision="abc123", api_delay_seconds=0)
+        self.assertEqual(report["records"][0]["record_status"], "blocked_license_source_disagreement")
+        self.assertFalse(report["records"][0]["license_source_agreement"])
+
+    def test_crossref_unresolved_is_blocked_when_sciELO_page_is_unavailable(self):
+        rows = [{"doc_id":"S0102-86502026000100001","text":"Texto limpo sem identificadores."}]
+        with patch(
+            "scripts.auditar_licencas_scielo_sample.fetch_articlemeta",
+            return_value=(XML_BY, "https://articlemeta.scielo.org/api/v1/article"),
+        ), patch(
+            "scripts.auditar_licencas_scielo_sample.fetch_article_page_metadata",
+            side_effect=RuntimeError("scielo_article_page_http_403"),
+        ), patch(
+            "scripts.auditar_licencas_scielo_sample.fetch_crossref_metadata",
+            side_effect=RuntimeError("crossref_http_404"),
+        ):
+            report = audit_sample(rows, revision="abc123", api_delay_seconds=0)
+        self.assertEqual(report["records"][0]["record_status"], "blocked_crossref_unresolved")
 
     def test_case_reports_are_blocked_even_with_compatible_license(self):
         rows = [{
