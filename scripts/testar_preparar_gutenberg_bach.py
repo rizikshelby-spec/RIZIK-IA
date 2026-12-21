@@ -45,7 +45,7 @@ class PrepareBachGutenbergTests(unittest.TestCase):
     def test_duplicate_or_missing_registry_record_is_blocked(self):
         registry = dict(self.registry)
         registry.pop("gutenberg-55752")
-        with self.assertRaisesRegex(PermissionError, "não correspondem"):
+        with self.assertRaisesRegex(PermissionError, "reviewed rights registry"):
             validate_approved_batch(self.manifest, registry)
 
 
