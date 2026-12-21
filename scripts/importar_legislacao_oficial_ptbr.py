@@ -210,14 +210,17 @@ def extract_official_act(html: str, act: dict) -> tuple[str, dict]:
     visible = re.sub(r"\n{3,}", "\n\n", visible).strip()
 
     marker = str(act["start_marker"]).strip()
-    words = list(re.finditer(r"\S+", visible))
-    target_tokens = [normalize_marker(token) for token in marker.split()]
-    target_tokens = [token for token in target_tokens if token]
+    words = [
+        (match.start(), token)
+        for match in re.finditer(r"\S+", visible)
+        if (token := normalize_marker(match.group()))
+    ]
+    target_tokens = [token for part in marker.split() if (token := normalize_marker(part))]
     start = -1
     for index in range(0, len(words) - len(target_tokens) + 1):
-        current = [normalize_marker(match.group()) for match in words[index:index + len(target_tokens)]]
+        current = [token for _, token in words[index:index + len(target_tokens)]]
         if current == target_tokens:
-            start = words[index].start()
+            start = words[index][0]
             break
     if start < 0:
         raise ValueError(f"{act['id']}: cabeçalho oficial esperado não foi encontrado.")
