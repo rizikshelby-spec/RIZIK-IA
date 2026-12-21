@@ -295,6 +295,16 @@ assert.ok(bridge?.text,"com modelo aprovado, a ponte cognitiva deve retornar a s
 assert.match(bridgePrompt,/TRECHO LITERAL/);
 assert.match(bridge.text,/Trechos exatos e origem de cada evidência/);
 assert.equal(bridge.evidenceAudit.valid,true);
+const incoherentApproved=await BACHCognition.respond("Responda em português.",{
+ llm:{
+  hasModel:()=>true,
+  loadModel:async()=>approvedManifest,
+  generate:async()=>"resposta ".repeat(30)
+ },
+ requireKnowledgeIndex:false
+});
+assert.equal(incoherentApproved,null,
+ "até um runtime publicado deve descartar uma geração claramente repetitiva");
 const rejectedDraft=await BACHCognition.respond("Compare os dados das fontes",{
  llm:{
   hasModel:()=>true,
