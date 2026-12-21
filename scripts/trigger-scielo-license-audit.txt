@@ -4,3 +4,5 @@ Retry 2: correção da expressão SAMPLE_SIZE no workflow; manter amostra pequen
 Retry 3: limitar chamadas ao ArticleMeta a duas rotas documentadas com timeout de 8s; workflow independente para não esperar a execução lenta anterior.
 
 Retry 4: mudar ArticleMeta para xmlrsps, limitar o parser ao article-meta principal, bloquear artigos sem DOI e qualquer amostra com possível email.
+
+Retry 5: amostrar janela posterior do dataset (skip 100000) porque a primeira janela só retornou artigos de 2010; manter todos os critérios de bloqueio e a revisão humana.
