@@ -118,6 +118,22 @@ function sample(logits,temperature=0.8,topK=40){
   for(let i=0;i<heap.length;i++){pick-=weights[i];if(pick<=0)return heap[i].id;}
   return heap[0].id;
 }
+export function applyRepetitionPenalty(logits, history=[], penalty=1.12){
+  const adjusted=logits.slice();
+  const factor=Number(penalty);
+  if(!Number.isFinite(factor)||factor<=1)return adjusted;
+  const seen=new Set();
+  for(const token of history){
+    const id=Number(token);
+    if(!Number.isInteger(id)||id<0||id>=adjusted.length||seen.has(id))continue;
+    seen.add(id);
+    const value=Number(adjusted[id]);
+    if(!Number.isFinite(value))continue;
+    adjusted[id]=value<0?value*factor:value/factor;
+  }
+  return adjusted;
+}
+
 let lastMetrics={};
 function planContextBudget(promptTokenCount,contextSize,requestedNewTokens,useKvCache=true){
  const context=Math.max(1,Math.floor(Number(contextSize)||256));
@@ -162,6 +178,9 @@ async function generate(prompt,options={}){
   const promptTokensUsed=ids.length;
   const promptTruncated=promptTokenCount>promptTokensUsed;
   const layers=Number(manifest.kv_cache_layers)||0;
+  const rawPenalty=Number(options.repetitionPenalty??1.12);
+  const repetitionPenalty=Number.isFinite(rawPenalty)?Math.max(1,Math.min(2,rawPenalty)):1.12;
+  const repetitionWindow=Math.max(8,Math.min(256,Math.floor(Number(options.repetitionWindow)||64)));
   let cache=[],generated=[];
   const decoder=new TextDecoder();
   const startedAt=performance.now();let firstTokenMs=null,totalInferenceMs=0,stopReason="max_tokens";
@@ -179,7 +198,12 @@ async function generate(prompt,options={}){
     const vocab=Number(manifest.vocab_size)||tokenizer.vocabSize;
     const offset=(inputIds.length-1)*vocab;
     const logits=result.logits.data;
-    const next=sample(logits.subarray(offset,offset+vocab),options.temperature,options.topK);
+    const adjustedLogits=applyRepetitionPenalty(
+      logits.subarray(offset,offset+vocab),
+      generated.slice(-repetitionWindow),
+      repetitionPenalty
+    );
+    const next=sample(adjustedLogits,options.temperature,options.topK);
     if(kv){
       cache=[];
       for(let i=0;i<layers;i++)cache.push([result[`present_key_${i}`],result[`present_value_${i}`]]);
@@ -198,6 +222,7 @@ async function generate(prompt,options={}){
     contextUsed:ids.length,promptTokenCount,promptTokensUsed,promptTruncated,
     omittedPromptTokens:Math.max(0,promptTokenCount-promptTokensUsed),requestedNewTokens:requested,maxNewTokens:maxNew,
     runtimeFormat:manifest.runtime_format,kvCache:kv,stopReason,eosReached:stopReason==="eos",
+    repetitionPenalty,repetitionWindow,
     wasmThreads:self.crossOriginIsolated?"auto":"1"};
   options.onMetrics?.(lastMetrics);
   return tokenizer.decode(generated);
