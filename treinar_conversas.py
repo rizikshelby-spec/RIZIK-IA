@@ -148,6 +148,12 @@ def split_conversations(rows,seed=20261213):
                 if not turn_question:
                     raise ValueError(f"Registro {index}, turno {turn_index}: pergunta vazia.")
                 keys.append(("question_turn",turn_question))
+            elif message.get("role")=="assistant":
+                turn_answer=_normalize_key(message.get("content",""))
+                if turn_answer:
+                    # Respostas idênticas também permanecem no mesmo conjunto,
+                    # evitando contaminação por duplicações entre árvores.
+                    keys.append(("assistant_turn",turn_answer))
         families=row.get("families")
         if not isinstance(families,dict):
             raise ValueError(f"Registro {index}: metadados families ausentes.")
