@@ -22,7 +22,7 @@ def write_fixture(path: Path) -> str:
             writer.writerow({
                 "client_id": f"private-speaker-{index}",
                 "path": f"private-audio-{index}.mp3",
-                "sentence": f"Esta é uma frase brasileira de teste número {index} sem algarismos.",
+                "sentence": f"Esta é uma frase brasileira de teste com a palavra {chr(97 + index // 26)}{chr(97 + index % 26)}.",
                 "up_votes": "2",
                 "down_votes": "0",
                 "age": "twenties",
