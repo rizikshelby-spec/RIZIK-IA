@@ -22,6 +22,7 @@ XML_BY = """<?xml version="1.0"?>
       <pub-date><year>2026</year></pub-date>
       <permissions><license license-type="open-access" xlink:href="https://creativecommons.org/licenses/by/4.0/"><license-p>CC BY 4.0</license-p></license></permissions>
     </article-meta>
+    <ref-list><ref><element-citation><article-title>Título de artigo citado que não deve aparecer</article-title></element-citation></ref></ref-list>
   </front>
 </article>
 """
@@ -44,7 +45,8 @@ class ScieloLicenseAuditTests(unittest.TestCase):
     def test_extract_articlemeta_doi_title_author_journal_year_and_license(self):
         fields = extract_xml_fields(XML_BY)
         self.assertEqual(fields["dois"], ["10.1590/test.2026.0001"])
-        self.assertIn("Um estudo de exemplo em português", fields["titles"])
+        self.assertEqual(fields["titles"], ["Um estudo de exemplo em português"])
+        self.assertNotIn("Título de artigo citado que não deve aparecer", fields["titles"])
         self.assertIn("Silva Ana", fields["authors"])
         self.assertEqual(fields["journals"], ["Revista SciELO Teste"])
         self.assertEqual(fields["years"], ["2026"])
@@ -109,9 +111,39 @@ class ScieloLicenseAuditTests(unittest.TestCase):
         self.assertNotIn(rows[0]["text"], str(report))
         record = report["records"][0]
         self.assertEqual(record["license_status"], "candidate_license_compatible_pending_human_review")
+        self.assertEqual(record["record_status"], "candidate_only_not_approved")
+        self.assertTrue(record["doi"])
         self.assertFalse(record["training_permission"])
         self.assertIn("text_sha256", record)
         self.assertNotIn("text", record)
+
+    def test_missing_doi_blocks_even_a_cc_by_article(self):
+        xml_without_doi = XML_BY.replace(
+            '<article-id pub-id-type="doi">10.1590/test.2026.0001</article-id>',
+            '<article-id pub-id-type="publisher-id">S0000000000000001</article-id>'
+        )
+        rows = [{
+            "doc_id": "S0000000000000001",
+            "text": "Texto de artigo de teste sem email.",
+        }]
+        with patch(
+            "scripts.auditar_licencas_scielo_sample.fetch_articlemeta",
+            return_value=(xml_without_doi, "https://articlemeta.scielo.org/api/v1/article"),
+        ):
+            report = audit_sample(rows, revision="abc123", api_delay_seconds=0)
+        self.assertEqual(report["records"][0]["record_status"], "blocked_article_doi_missing")
+
+    def test_possible_email_blocks_record_pending_redaction(self):
+        rows = [{
+            "doc_id": "S0102-86502010000100001",
+            "text": "Contato autor@example.org para correspondência editorial.",
+        }]
+        with patch(
+            "scripts.auditar_licencas_scielo_sample.fetch_articlemeta",
+            return_value=(XML_BY, "https://articlemeta.scielo.org/api/v1/article"),
+        ):
+            report = audit_sample(rows, revision="abc123", api_delay_seconds=0)
+        self.assertEqual(report["records"][0]["record_status"], "blocked_possible_pii_review")
 
     def test_failed_articlemeta_resolution_stays_blocked(self):
         rows = [{
