@@ -19,6 +19,32 @@ class MotorGenerativoTests(unittest.TestCase):
         self.assertTrue(all(0 <= token < tok.vocab_size for token in ids))
         self.assertLess(len(ids),len(sample.encode("utf-8")))
 
+    def test_byte_bpe_reserves_eos_and_reads_legacy_v1(self):
+        sample="BACH é uma IA própria. 😎"
+        tok=ByteBPETokenizer.train([sample*10],vocab_size=300)
+        self.assertEqual(tok.format_type,"byte-bpe-v2")
+        self.assertEqual(tok.eos_token_id,tok.vocab_size-1)
+        self.assertEqual(tok.decode(tok.encode(sample,add_eos=True)),sample)
+        legacy=ByteBPETokenizer(tok.tokens,tok.merges,format_type=ByteBPETokenizer.LEGACY_TYPE)
+        with tempfile.TemporaryDirectory() as td:
+            path=Path(td)/"legacy.json"
+            legacy.save(path)
+            loaded=ByteBPETokenizer.load(path)
+            self.assertIsNone(loaded.eos_token_id)
+            self.assertEqual(loaded.decode(loaded.encode(sample)),sample)
+
+    def test_generation_stops_at_eos(self):
+        model=BACHGPT(vocab_size=18,context=8,width=16,layers=1,heads=2,dropout=0).eval()
+        prompt=torch.tensor([[1,2,3]],dtype=torch.long)
+        eos_id=17
+        logits=torch.full((1,3,18),-100.0)
+        logits[:,:,eos_id]=100.0
+        cache=[(torch.zeros((1,2,3,8)),torch.zeros((1,2,3,8)))]
+        with patch.object(model,"forward_cached",return_value=(logits,cache)):
+            out=model.generate(prompt,max_new_tokens=12,temperature=0.7,top_k=1,eos_token_id=eos_id)
+        self.assertEqual(out[0,-1].item(),eos_id)
+        self.assertEqual(out.shape[1],prompt.shape[1]+1,"a geração deve parar no primeiro token EOS")
+
     def test_byte_bpe_vectorized_training_matches_reference(self):
         from collections import Counter
 
@@ -30,7 +56,7 @@ class MotorGenerativoTests(unittest.TestCase):
         sequences = [list(text.encode("utf-8")) for text in texts if text]
         expected_tokens = [bytes([i]) for i in range(256)]
         expected_merges = []
-        target = 340
+        target = 339
         while len(expected_tokens) < target:
             counts = Counter()
             for sequence in sequences:
