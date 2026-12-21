@@ -219,6 +219,40 @@ def evaluate_model(model,data,context,device,max_batches=64):
     model.train(was_training)
     return total_loss/max(1,total_tokens)
 
+
+def summarize_training_data(train_tokens,validation_tokens,test_tokens,parameters,
+                            optimizer_steps,batch_size,context,reference_tokens_per_parameter=20.0):
+    """Mede tokens únicos do corpus e exposição nominal durante a otimização.
+
+    A referência de 20 tokens/parâmetro é apenas uma heurística de escala,
+    não um gate de aprovação nem uma meta universal para modelos pequenos.
+    """
+    values=(train_tokens,validation_tokens,test_tokens,parameters,optimizer_steps,batch_size,context)
+    if any(isinstance(value,bool) or int(value)!=value for value in values):
+        raise ValueError("Contagens de tokens, parâmetros, passos, batch e contexto devem ser inteiros.")
+    if min(values)<0 or parameters<1 or batch_size<1 or context<1:
+        raise ValueError("Contagens não podem ser negativas; parâmetros, batch e contexto devem ser positivos.")
+    reference=float(reference_tokens_per_parameter)
+    if not math.isfinite(reference) or reference<=0:
+        raise ValueError("A referência tokens/parâmetro deve ser finita e positiva.")
+    exposures=int(optimizer_steps)*int(batch_size)*int(context)
+    return {
+        "train_tokens":int(train_tokens),
+        "validation_tokens":int(validation_tokens),
+        "test_tokens":int(test_tokens),
+        "train_tokens_per_parameter":round(int(train_tokens)/int(parameters),6),
+        "reference_tokens_per_parameter":reference,
+        "reference_train_tokens":int(math.ceil(int(parameters)*reference)),
+        "train_corpus_fraction_of_reference":round(int(train_tokens)/max(1,math.ceil(int(parameters)*reference)),6),
+        "reference_is_diagnostic_only":True,
+        "training_optimizer_steps":int(optimizer_steps),
+        "training_batch_size":int(batch_size),
+        "training_context":int(context),
+        "nominal_training_token_exposures":exposures,
+        "nominal_exposures_per_parameter":round(exposures/int(parameters),6),
+        "scaling_note":"A referência Chinchilla é orientativa, derivada de estudos em modelos muito maiores; não é critério de aprovação para este modelo."
+    }
+
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--data-dir",default="corpus");ap.add_argument("--out-dir",default="artifacts/bach-core")
@@ -263,7 +297,9 @@ def main():
     patience=0;max_patience=8;min_delta=1e-4
     def evaluate(data):
         return evaluate_model(model,data,args.context,device,max_batches=64)
+    optimizer_steps=0
     for step in range(1,args.steps+1):
+        optimizer_steps=step
         x,y=batches(train,args.batch,args.context,device)
         _,loss=model(x,y);opt.zero_grad(set_to_none=True);loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(),1.0);opt.step()
@@ -284,7 +320,12 @@ def main():
     model.load_state_dict(best_ckpt["state_dict"],strict=True)
     test_loss=evaluate(test)
     tok.save(out/"tokenizer.json")
-    meta={"architecture":"BACHGPT-byte-bpe-decoder-v2","tokenizer_type":"byte-bpe-v2","eos_token_id":tok.eos_token_id,"trained_from_scratch":True,"parameters":sum(p.numel() for p in model.parameters()),"documents":len(docs),"train_documents":len(train_docs),"validation_documents":len(val_docs),"test_documents":len(test_docs),"train_bytes":len(train_text.encode("utf-8")),"validation_bytes":len(val_text.encode("utf-8")),"test_bytes":len(test_text.encode("utf-8")),"vocab_size":tok.vocab_size,"context":args.context,"width":args.width,"layers":args.layers,"heads":args.heads,"best_validation_loss":best,"test_loss":test_loss,"device":device,"corpus_sha256":hashlib.sha256((train_text+"\n"+val_text+"\n"+test_text).encode()).hexdigest(),"split_assignment_method":"approved_source_manifest" if split_assignments is not None else "document_order_85_15_15","split_manifest_sha256":hashlib.sha256((data_root/"fontes.json").read_bytes()).hexdigest(),"train_document_paths":[path for path,_ in train_docs],"validation_document_paths":[path for path,_ in val_docs],"test_document_paths":[path for path,_ in test_docs]}
+    parameter_count=sum(p.numel() for p in model.parameters())
+    data_metrics=summarize_training_data(
+        len(train),len(val),len(test),parameter_count,optimizer_steps,
+        args.batch,args.context
+    )
+    meta={"architecture":"BACHGPT-byte-bpe-decoder-v2","tokenizer_type":"byte-bpe-v2","eos_token_id":tok.eos_token_id,"trained_from_scratch":True,"parameters":parameter_count,"documents":len(docs),"train_documents":len(train_docs),"validation_documents":len(val_docs),"test_documents":len(test_docs),"train_bytes":len(train_text.encode("utf-8")),"validation_bytes":len(val_text.encode("utf-8")),"test_bytes":len(test_text.encode("utf-8")),"vocab_size":tok.vocab_size,"context":args.context,"width":args.width,"layers":args.layers,"heads":args.heads,"best_validation_loss":best,"test_loss":test_loss,"device":device,"training_steps_requested":args.steps,"training_steps_completed":optimizer_steps,**data_metrics,"corpus_sha256":hashlib.sha256((train_text+"\n"+val_text+"\n"+test_text).encode()).hexdigest(),"split_assignment_method":"approved_source_manifest" if split_assignments is not None else "document_order_85_15_15","split_manifest_sha256":hashlib.sha256((data_root/"fontes.json").read_bytes()).hexdigest(),"train_document_paths":[path for path,_ in train_docs],"validation_document_paths":[path for path,_ in val_docs],"test_document_paths":[path for path,_ in test_docs]}
     (out/"manifest.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps(meta,ensure_ascii=False,indent=2))
 if __name__=="__main__": main()
