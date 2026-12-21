@@ -44,6 +44,27 @@ function isInstructionTunedManifest(manifest) {
   manifest.human_review?.approved === true;
 }
 
+function isExperimentalBaseManifest(manifest,status) {
+ return !!manifest&&!!status&&
+  status.enabled===true&&
+  status.mode==="pretrained-base-experimental"&&
+  status.production_approved===false&&
+  status.public_chat_model_published===false&&
+  manifest.architecture==="BACHGPT-byte-bpe-decoder-v1"&&
+  manifest.architecture===status.model_architecture&&
+  manifest.tokenizer_type==="byte-bpe-v1"&&
+  status.tokenizer_type==="byte-bpe-v1"&&
+  manifest.trained_from_scratch===true&&
+  manifest.runtime_format==="onnx-kv-cache-v1"&&
+  manifest.runtime_format===status.runtime_format&&
+  manifest.export_verified===true&&
+  manifest.export_verification?.status==="passed"&&
+  manifest.export_verification?.method==="onnxruntime-vs-pytorch"&&
+  Number(manifest.parameters)===Number(status.model_parameters)&&
+  Number(manifest.vocab_size)===Number(status.vocab_size)&&
+  Number(manifest.context)===Number(status.context);
+}
+
 function classifyLongInput(value, options={}) {
  const raw=String(value||"").trim();
  if(!raw)return {route:"empty",archive:false,reason:"empty"};
@@ -236,12 +257,15 @@ function buildPrompt(question, hits, history=[], memory="", mediaContext="", evi
  ].filter(Boolean).join("\n\n");
 }
 let approvedModelPromise = null;
+let experimentalBaseModelPromise = null;
 let publishedStatusPromise = null;
 let publishedStatusExpiresAt = 0;
 
 function clearPublishedStatusCache() {
  publishedStatusPromise = null;
  publishedStatusExpiresAt = 0;
+ approvedModelPromise = null;
+ experimentalBaseModelPromise = null;
 }
 
 async function loadPublishedStatus(options={}) {
@@ -274,7 +298,33 @@ async function loadPublishedStatus(options={}) {
 
 // Consulta somente o pequeno status.json; não baixa pesos, tokenizer ou sessão ONNX.
 async function prepare(options={}) {
- return Boolean(await loadPublishedStatus(options));
+ const published=await loadPublishedStatus(options);
+ if(published)return true;
+ return Boolean(await loadExperimentalBaseModel(options.llm,options));
+}
+
+async function loadExperimentalBaseModel(llm,options={}) {
+ if(typeof window==="undefined"||typeof fetch!=="function"||!llm||typeof llm.loadModel!=="function")return null;
+ if(!experimentalBaseModelPromise){
+  experimentalBaseModelPromise=(async()=>{
+   const base=options.experimentalModelBaseUrl||"./artifacts/bach-core/";
+   const statusUrl=new URL("experimental-status.json",new URL(base,window.location.href));
+   const response=await fetch(statusUrl,{cache:"no-cache"});
+   if(response.status===404)return null;
+   if(!response.ok)throw new Error("Estado do modo experimental indisponível.");
+   const status=await response.json();
+   if(status.enabled!==true||status.mode!=="pretrained-base-experimental")return null;
+   const manifest=await llm.loadModel({baseUrl:base,experimental:true});
+   if(!isExperimentalBaseManifest(manifest,status))
+    throw new Error("O manifesto ONNX não corresponde ao núcleo experimental habilitado.");
+   return {manifest,status,mode:"experimental-base"};
+  })().catch(error=>{
+   experimentalBaseModelPromise=null;
+   console.warn("Núcleo experimental BACH indisponível:",error);
+   return null;
+  });
+ }
+ return experimentalBaseModelPromise;
 }
 
 async function loadApprovedModel(llm, options) {
@@ -444,8 +494,15 @@ async function respond(question, options={}) {
 
  // Verifica o estado publicado antes de buscar manifesto/pesos.
  // Quando não existe modelo aprovado, a contingência funciona sem requisições 404.
- const manifest = await loadApprovedModel(llm, options);
- if(!manifest || !llm.hasModel())return null;
+ let modelMode="approved-chat";
+ let manifest=await loadApprovedModel(llm,options);
+ if(!manifest){
+  const experimental=await loadExperimentalBaseModel(llm,options);
+  if(!experimental)return null;
+  manifest=experimental.manifest;
+  modelMode=experimental.mode;
+ }
+ if(!llm.hasModel())return null;
 
  let hits=[];
  try{hits=await BACHKnowledge.search(question,{indexUrl:options.indexUrl||"./rag/index.json.gz?v=3",limit:5});}
@@ -462,6 +519,8 @@ async function respond(question, options={}) {
  const generated=await llm.generate(prompt,{
   maxNewTokens:options.maxNewTokens||128,
   temperature:options.temperature??0.65,
+  baseUrl:modelMode==="experimental-base"?(options.experimentalModelBaseUrl||"./artifacts/bach-core/"):(options.modelBaseUrl||"./artifacts/bach-chat/"),
+  experimental:modelMode==="experimental-base",
   onMetrics:metrics=>{
    generationMetrics=metrics||null;
    options.onMetrics?.(metrics);
@@ -484,11 +543,11 @@ async function respond(question, options={}) {
   const report=EvidenceSynthesis.formatEvidenceReport(options.evidence);
   return {
    text:answer+(hits.length?sourceFooter(hits):"")+(report?"\n\n"+report:""),
-   origin:"🧠 BACH • modelo próprio + verificador de evidências",
+   origin:modelMode==="experimental-base"?"🧪 BACH • Transformer próprio experimental + verificador de evidências":"🧠 BACH • modelo próprio + verificador de evidências",
    hits:hits.length,
    evidenceAudit:{...audit,valid:true,reason:audit.status}
   };
  }
- return {text:answer+(hits.length?sourceFooter(hits):""),origin:hits.length?"🧠 BACH • modelo próprio + fontes locais":"🧠 BACH • modelo próprio",hits:hits.length};
+ return {text:answer+(hits.length?sourceFooter(hits):""),origin:modelMode==="experimental-base"?"🧪 BACH • Transformer próprio experimental":(hits.length?"🧠 BACH • modelo próprio aprovado + fontes locais":"🧠 BACH • modelo próprio aprovado"),hits:hits.length,experimental:modelMode==="experimental-base"};
 }
-export const BACHCognition={respond, prepare, clearPublishedStatusCache, buildPrompt, isInstructionTunedManifest, isMediaQuestion, validateEvidenceCitations, classifyLongInput, retrieve, composeEvidence, buildDecisionPolicyBlock, auditResponse:(answer,evidence)=>BACHResponseVerifier.audit(answer,{evidence})};
+export const BACHCognition={respond, prepare, clearPublishedStatusCache, loadExperimentalBaseModel, isExperimentalBaseManifest, buildPrompt, isInstructionTunedManifest, isMediaQuestion, validateEvidenceCitations, classifyLongInput, retrieve, composeEvidence, buildDecisionPolicyBlock, auditResponse:(answer,evidence)=>BACHResponseVerifier.audit(answer,{evidence})};
