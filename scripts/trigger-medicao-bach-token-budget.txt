@@ -1,1 +1,2 @@
 Disparar medição somente leitura da base preservada 50875349309. Reconstruir as 12 obras com os mesmos hashes, comparar manifesto/tokenizer com o artefato e contar tokens BPE por split. Não treinar, não alterar pesos e não publicar modelo.
+Retry 2: incluir raiz do repositório no sys.path do medidor; apenas contar tokens; não treinar.
