@@ -429,11 +429,15 @@ def main():
     ap.add_argument("--lr",type=float,default=3e-4);ap.add_argument("--seed",type=int,default=20261213)
     ap.add_argument("--eval-interval",type=int,default=100)
     ap.add_argument("--eval-batches",type=int,default=64)
+    ap.add_argument("--eos-window-fraction",type=float,default=0.0,
+                    help="Fração do batch reservada a janelas com EOS no alvo; 0 mantém amostragem uniforme.")
     ap.add_argument("--min-train-tokens-per-parameter",type=float,default=DEFAULT_MIN_TRAIN_TOKENS_PER_PARAMETER,
                     help="Bloqueia o início do treino se a contagem BPE do corpus de treino por parâmetro ficar abaixo do limite (padrão 20; use 0 somente em testes controlados).")
     args=ap.parse_args()
     if args.eval_interval < 1 or args.eval_batches < 1:
         raise SystemExit("eval-interval e eval-batches precisam ser positivos.")
+    if not 0.0 <= args.eos_window_fraction <= 1.0:
+        raise SystemExit("eos-window-fraction precisa estar entre 0 e 1.")
     random.seed(args.seed);torch.manual_seed(args.seed)
     validate_text_corpus(args.data_dir,Path(args.data_dir)/"fontes.json")
     docs=load_docs(args.data_dir);random.shuffle(docs)
@@ -494,7 +498,11 @@ def main():
     optimizer_steps=0
     for step in range(1,args.steps+1):
         optimizer_steps=step
-        x,y=batches(train,args.batch,args.context,device)
+        x,y=batches(
+            train,args.batch,args.context,device,
+            eos_token_id=tok.eos_token_id,
+            eos_fraction=args.eos_window_fraction,
+        )
         _,loss=model(x,y);opt.zero_grad(set_to_none=True);loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(),1.0);opt.step()
         if step%args.eval_interval==0 or step==args.steps:
