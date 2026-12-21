@@ -292,7 +292,7 @@ def generate_validation_previews(model,rows,tokenizer,context,device,count=5,max
         prompt_ids=[]
         for item in history:
             role=item.get("role")
-            marker="Usuário:\\n" if role=="user" else "BACH:\\n"
+            marker="Usuário:\n" if role=="user" else "BACH:\n"
             prompt_ids.extend(tokenizer.encode(marker+str(item.get("content",""))+"\\n"))
             if role=="assistant" and eos_id is not None:
                 prompt_ids.append(int(eos_id))
