@@ -1,6 +1,7 @@
 import { BACHRuntime, applyRepetitionPenalty, resolveBaseUrl, encodePromptWithSpecialEos } from "../bach_runtime.js";
 
 const results=[];
+const testEosSentinel=String.fromCharCode(0)+"BACH_INTERNAL_EOS"+String.fromCharCode(0);
 async function check(name,fn){try{await fn();results.push({name,ok:true});}catch(e){results.push({name,ok:false,error:String(e)});}}
 await check("resolve ONNX assets from the worker directory, not the worker file",async()=>{
   const workerUrl="https://example.github.io/RIZIK-IA/bach_worker.js?v=10";
@@ -10,12 +11,11 @@ await check("resolve ONNX assets from the worker directory, not the worker file"
     throw new Error("URL resolvida incorretamente: "+resolved.href);
 });
 await check("insere EOS especial entre turnos assistant sem tokenizar o marcador textual",async()=>{
-  const sentinel="\u0000BACH_INTERNAL_EOS\u0000";
   const fakeTokenizer={
     eosTokenId:999,
     encode:text=>Array.from(String(text),char=>char.charCodeAt(0))
   };
-  const actual=encodePromptWithSpecialEos("pergunta"+sentinel+"resposta"+sentinel+"BACH:",fakeTokenizer);
+  const actual=encodePromptWithSpecialEos("pergunta"+testEosSentinel+"resposta"+testEosSentinel+"BACH:",fakeTokenizer);
   const expected=[...fakeTokenizer.encode("pergunta"),999,...fakeTokenizer.encode("resposta"),999,...fakeTokenizer.encode("BACH:")];
   if(actual.length!==expected.length||actual.some((value,index)=>value!==expected[index]))
     throw new Error("EOS não foi inserido na fronteira exata do turno assistant");
@@ -30,8 +30,7 @@ await check("prompt sem EOS especial mantém tokenização original",async()=>{
 await check("bloqueia sentinel quando tokenizer não possui EOS",async()=>{
   const fakeTokenizer={eosTokenId:null,encode:text=>Array.from(String(text),char=>char.charCodeAt(0))};
   let blocked=false;
-  const sentinel="\\u0000BACH_INTERNAL_EOS\\u0000";
-  try{encodePromptWithSpecialEos("histórico"+sentinel+"agora",fakeTokenizer);}
+  try{encodePromptWithSpecialEos("histórico"+testEosSentinel+"agora",fakeTokenizer);}
   catch(error){blocked=/não possui EOS válido/.test(String(error));}
   if(!blocked)throw new Error("marcador assistant foi aceito sem EOS válido");
 });
