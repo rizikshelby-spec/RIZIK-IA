@@ -74,6 +74,23 @@ class BACHTokenBudgetTests(unittest.TestCase):
             self.assertFalse(report["training_started"])
             self.assertTrue(output.is_file())
 
+    def test_vectorized_bpe_counter_matches_original_on_overlap_and_portuguese(self):
+        from scripts.medir_orcamento_tokens_bach import count_bpe_tokens_fast
+
+        samples = [
+            "aaaaaaa",
+            "abababababababa",
+            "BACH é uma IA própria. Ação, coração, informação! 😎🚀",
+            "aaabaaaabaaa ação coração inteligência " * 4,
+            "aaaaabbbbbbaaa abcabcabcabc " * 5,
+        ]
+        tokenizer = ByteBPETokenizer.train(samples * 3, vocab_size=420, min_frequency=2)
+        for text in samples:
+            with self.subTest(text=text[:24]):
+                expected = len(tokenizer.encode(text, add_eos=True))
+                actual = count_bpe_tokens_fast(text, tokenizer)
+                self.assertEqual(actual, expected)
+
     def test_hash_mismatch_blocks_measurement(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
