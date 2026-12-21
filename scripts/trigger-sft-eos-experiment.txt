@@ -1,7 +1,12 @@
-Disparar experimento pareado de SFT EOS em 21/12/2026.
-Usar o candidato OASST PT-BR já importado: run 50837345500 / artifact bach-openassistant-ptbr-candidate.
-Usar o checkpoint-base BACHGPT v2 preservado: run 50832177179 / artifact bachgpt-v2-oasst-candidate.
-Preparar uma única divisão independente e comparar EOS=1.0 contra EOS=4.0 no mesmo conjunto.
-Testar extensão de contexto para 512 tokens por interpolação posicional.
-Não repetir importação nem pré-treino.
-Preservar ambos os candidatos; não publicar nem ativar nenhum sem benchmark aprovado e revisão humana.
+STATUS: superseded by automatic SFT chaining added on 21/12/2026.
+
+The current SFT workflow now starts only after the successful completion of:
+"BACHGPT — pré-treino Gutenberg pt-BR (candidato isolado)".
+
+Base artifact: bachgpt-v2-gutenberg-base-candidate from that successful training run.
+Conversation artifact: bach-openassistant-ptbr-candidate from run 50837345500.
+The workflow prepares one independent split and compares EOS loss weights 1.0 and 4.0 using the same OASST PT-BR partition.
+Context remains 220 tokens, matching the Gutenberg base. No positional interpolation is permitted.
+
+This file is documentation only. Do not use the old base run 50832177179 and do not repeat the previous 512-token context experiment.
+Preserve both SFT candidates. No workflow in this chain publishes a model; publication still requires benchmark approval and human review.
