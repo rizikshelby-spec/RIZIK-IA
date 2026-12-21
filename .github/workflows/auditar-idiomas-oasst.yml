@@ -1,0 +1,44 @@
+name: Auditar variantes de idioma OASST PT-BR
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/auditar_idiomas_oasst.py"
+      - "scripts/testar_auditar_idiomas_oasst.py"
+      - ".github/workflows/auditar-idiomas-oasst.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  auditar-idiomas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-corpus.txt
+      - name: Instalar dependências de corpus
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-corpus.txt
+      - name: Testar auditoria de idiomas e privacidade
+        run: |
+          python -m py_compile scripts/auditar_idiomas_oasst.py scripts/testar_auditar_idiomas_oasst.py
+          python -m unittest scripts.testar_auditar_idiomas_oasst -v
+      - name: Auditar códigos de idioma nas revisões fixadas
+        run: python scripts/auditar_idiomas_oasst.py --out artifacts/oasst-language-audit.json
+      - name: Guardar apenas relatório de metadados
+        uses: actions/upload-artifact@v4
+        with:
+          name: oasst-language-audit
+          path: artifacts/oasst-language-audit.json
+          if-no-files-found: error
+          retention-days: 14
