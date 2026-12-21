@@ -99,7 +99,8 @@ jobs:
             --layers 4 \
             --heads 6 \
             --lr 0.0003 \
-            --seed 20261221
+            --seed 20261221 \
+            --min-train-tokens-per-parameter 20
           python - <<'PY'
           import json
           from pathlib import Path
@@ -117,6 +118,8 @@ jobs:
           assert meta["validation_tokens"] > 0
           assert meta["test_tokens"] > 0
           assert meta["reference_is_diagnostic_only"] is True
+          assert meta["minimum_train_scale_gate_passed"] is True
+          assert meta["train_tokens_per_parameter"] >= 20.0
           print(json.dumps({k:meta[k] for k in (
             "architecture","tokenizer_type","parameters","documents","train_documents",
             "validation_documents","test_documents","train_bytes","validation_bytes",
