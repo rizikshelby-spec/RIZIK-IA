@@ -1,22 +1,30 @@
-name: Preparar legislação oficial federal PT-BR (candidato isolado)
+name: Preparar corpus autorizado PT-BR (Gutenberg + legislação oficial)
 
 on:
   push:
     branches: [main]
     paths:
       - "data/legislacao_oficial_ptbr/manifest.json"
+      - "data/gutenberg_approved/**"
       - "scripts/importar_legislacao_oficial_ptbr.py"
       - "scripts/medir_legislacao_oficial_ptbr.py"
+      - "scripts/combinar_corpus_pretraining.py"
       - "scripts/testar_importar_legislacao_oficial_ptbr.py"
+      - "scripts/testar_combinar_corpus_pretraining.py"
+      - "scripts/preparar_gutenberg_bach.py"
       - "validar_corpus.py"
       - ".github/workflows/preparar-legislacao-oficial-ptbr.yml"
   pull_request:
     branches: [main]
     paths:
       - "data/legislacao_oficial_ptbr/manifest.json"
+      - "data/gutenberg_approved/**"
       - "scripts/importar_legislacao_oficial_ptbr.py"
       - "scripts/medir_legislacao_oficial_ptbr.py"
+      - "scripts/combinar_corpus_pretraining.py"
       - "scripts/testar_importar_legislacao_oficial_ptbr.py"
+      - "scripts/testar_combinar_corpus_pretraining.py"
+      - "scripts/preparar_gutenberg_bach.py"
       - "validar_corpus.py"
       - ".github/workflows/preparar-legislacao-oficial-ptbr.yml"
   workflow_dispatch:
@@ -25,13 +33,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: bach-official-legislation-ptbr-review
+  group: bach-approved-pretraining-corpus-candidate
   cancel-in-progress: false
 
 jobs:
   prepare:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -41,70 +49,97 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install only the tokenizer dependency
+      - name: Install tokenizer dependency
         run: |
           python -m pip install --upgrade pip
           python -m pip install "numpy>=1.26,<3"
 
-      - name: Compile and test the official-legislation pipeline
+      - name: Compile and test corpus preparation and authorization gates
         run: |
           set -euo pipefail
-          python -m py_compile validar_corpus.py scripts/importar_legislacao_oficial_ptbr.py scripts/medir_legislacao_oficial_ptbr.py scripts/testar_importar_legislacao_oficial_ptbr.py
-          python -m unittest scripts.testar_importar_legislacao_oficial_ptbr -v
+          python -m py_compile validar_corpus.py scripts/preparar_gutenberg_bach.py scripts/importar_legislacao_oficial_ptbr.py scripts/combinar_corpus_pretraining.py scripts/medir_legislacao_oficial_ptbr.py scripts/testar_importar_legislacao_oficial_ptbr.py scripts/testar_combinar_corpus_pretraining.py
+          python -m unittest scripts.testar_preparar_gutenberg_bach scripts.testar_importar_legislacao_oficial_ptbr scripts.testar_combinar_corpus_pretraining -v
 
-      - name: Download only the pinned allowlist from the Planalto portal
+      - name: Prepare the already approved whole-work Gutenberg base
+        run: |
+          set -euo pipefail
+          python scripts/preparar_gutenberg_bach.py \
+            --manifest data/gutenberg_approved/manifest-2026-12-15.json \
+            --rights-registry data/gutenberg_approved/rights_registry.tsv \
+            --output-dir /tmp/bach-gutenberg-approved
+          python validar_corpus.py \
+            --kind text \
+            --data /tmp/bach-gutenberg-approved \
+            --manifest /tmp/bach-gutenberg-approved/fontes.json
+
+      - name: Prepare only the official Planalto legislative allowlist
         run: |
           set -euo pipefail
           python scripts/importar_legislacao_oficial_ptbr.py \
             --manifest data/legislacao_oficial_ptbr/manifest.json \
             --output-dir /tmp/bach-legislacao-oficial-ptbr
-
-      - name: Validate the generated source manifest and every text hash
-        run: |
-          set -euo pipefail
           python validar_corpus.py \
             --kind text \
             --data /tmp/bach-legislacao-oficial-ptbr \
             --manifest /tmp/bach-legislacao-oficial-ptbr/fontes.json
 
-      - name: Measure exact BPE tokens without training
+      - name: Combine approved corpora while preserving every whole-document split
+        run: |
+          set -euo pipefail
+          python scripts/combinar_corpus_pretraining.py \
+            --gutenberg-dir /tmp/bach-gutenberg-approved \
+            --legislation-dir /tmp/bach-legislacao-oficial-ptbr \
+            --output-dir /tmp/bach-combined-pretraining
+          python validar_corpus.py \
+            --kind text \
+            --data /tmp/bach-combined-pretraining \
+            --manifest /tmp/bach-combined-pretraining/fontes.json
+
+      - name: Measure exact combined BPE token budget without training
         run: |
           set -euo pipefail
           python scripts/medir_legislacao_oficial_ptbr.py \
-            --data-dir /tmp/bach-legislacao-oficial-ptbr \
-            --manifest /tmp/bach-legislacao-oficial-ptbr/fontes.json \
+            --data-dir /tmp/bach-combined-pretraining \
+            --manifest /tmp/bach-combined-pretraining/fontes.json \
             --parameters 2215296 \
             --vocab-size 2048 \
-            --output /tmp/bach-legislacao-oficial-ptbr/token-budget.json
+            --output /tmp/bach-combined-pretraining/token-budget.json
 
-      - name: Assert exclusions and no training side effects
+      - name: Assert provenance, whole-work partitions, exclusion and no training
         run: |
           python - <<'PY'
           import json
           from pathlib import Path
-          root=Path("/tmp/bach-legislacao-oficial-ptbr")
+          root=Path("/tmp/bach-combined-pretraining")
           manifest=json.loads((root/"fontes.json").read_text(encoding="utf-8"))
-          report=json.loads((root/"relatorio.json").read_text(encoding="utf-8"))
+          report=json.loads((root/"preparation-report.json").read_text(encoding="utf-8"))
           budget=json.loads((root/"token-budget.json").read_text(encoding="utf-8"))
+          assert report["source_counts"]["gutenberg"]==12
+          assert report["source_counts"]["legislacao"]==11
+          assert report["document_counts"]=={"test":2,"train":19,"validation":2}
           assert "Lei 11.340/2006" in manifest["excluded_acts"]
-          assert all(source["license"]=="Official-Act-Brazil" for source in manifest["sources"])
           assert all(source["training_permission"] is True for source in manifest["sources"])
-          assert all(doc["split"] in {"train","validation","test"} for doc in manifest["documents"])
-          for record in (report,budget,manifest):
+          assert all(source["commercial_use_allowed"] is True for source in manifest["sources"])
+          assert len(manifest["documents"])==23
+          assert budget["splits"]["train"]["documents"]==19
+          assert budget["splits"]["validation"]["documents"]==2
+          assert budget["splits"]["test"]["documents"]==2
+          assert budget["train_tokens_per_parameter"]>0
+          assert budget["reference_train_tokens"]==44305920
+          for record in (report,manifest,budget):
               assert record.get("training_started") is False
               assert record.get("active_corpus_modified") is False
               assert record.get("checkpoint_modified") is False
-          assert budget["splits"]["train"]["documents"] >= 3
-          assert budget["splits"]["validation"]["documents"] >= 1
-          assert budget["splits"]["test"]["documents"] >= 1
           print(json.dumps({
-              "acts_prepared":report["acts_prepared"],
-              "characters_total":report["characters_total"],
-              "split_counts":report["split_counts"],
+              "source_counts":report["source_counts"],
+              "document_counts":report["document_counts"],
+              "characters_by_split":report["characters_by_split"],
+              "total_characters":report["total_characters"],
               "train_tokens":budget["splits"]["train"]["tokens_including_eos"],
               "validation_tokens":budget["splits"]["validation"]["tokens_including_eos"],
               "test_tokens":budget["splits"]["test"]["tokens_including_eos"],
               "train_tokens_per_parameter":budget["train_tokens_per_parameter"],
+              "reference_train_tokens":budget["reference_train_tokens"],
               "fraction_of_20_token_reference":budget["train_corpus_fraction_of_reference"],
               "meets_reference":budget["meets_reference"],
               "training_started":False,
@@ -112,14 +147,11 @@ jobs:
           },ensure_ascii=False,indent=2))
           PY
 
-      - name: Preserve isolated review candidate and exact token budget
+      - name: Preserve the combined isolated candidate and exact token budget
         uses: actions/upload-artifact@v4
         with:
-          name: bach-legislacao-oficial-ptbr-candidate
+          name: bach-approved-pretraining-corpus-candidate
           path: |
-            /tmp/bach-legislacao-oficial-ptbr/textos/**
-            /tmp/bach-legislacao-oficial-ptbr/fontes.json
-            /tmp/bach-legislacao-oficial-ptbr/relatorio.json
-            /tmp/bach-legislacao-oficial-ptbr/token-budget.json
+            /tmp/bach-combined-pretraining/**
           if-no-files-found: error
           retention-days: 30
