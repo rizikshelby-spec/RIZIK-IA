@@ -4,3 +4,5 @@ Retry 2: incluir raiz do repositório no sys.path do medidor; apenas contar toke
 Retry 3: usar contador BPE vetorizado, conferido por teste contra ByteBPETokenizer.encode, inclusive pares sobrepostos.
 
 Retry vetorizado: workflow independente para contar tokens sem varredura quadrática.
+
+Retry 4: corrigida a semântica do trainer: strip por documento, EOS independente e bytes do fluxo concatenado com separadores duplos; validar bytes contra o manifesto do checkpoint.
