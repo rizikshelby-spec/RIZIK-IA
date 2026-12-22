@@ -61,12 +61,12 @@ A seleção foi feita para evitar misturar pacotes destinados a linhas diferente
 
 1. Abrir o projeto no Unity 6000.3.31f1, resolver pacotes e executar o assistente de URP.
 2. Gerar a cena de teste, executar Diagnosticar projeto e corrigir todos os erros da Console.
-3. Executar o assistente de configuração URP e validar o Input System novo.
-4. Validar câmera, colisão, escalada, nado, planagem, troca de personagem e reações no Editor.
-5. Construir cenário autoral da primeira região, com escala, relevo, água, landmarks e caminho de exploração.
-6. Adicionar modelos 3D, rigs, animações, VFX, áudio e UI real.
-7. Implementar missão inicial, NPC, puzzle e chefe.
-8. Criar save local e só então preparar builds experimentais para Windows, Android e iOS.
-9. Medir e testar cada plataforma em hardware físico.
+3. Compilar no Unity Editor e corrigir os erros e avisos relevantes da Console; executar o diagnóstico e gerar a cena.
+4. Testar a missão completa: Eira → três cristais → dois saqueadores → Sentinela (duas fases) → retorno a Eira → portal.
+5. Testar câmera, teclado, mouse, controle físico, touch, escalada, nado, planagem e mapa.
+6. Testar save com fechar/reabrir, incluindo cristais, inimigos, chefe, missão, personagem ativo e saúde individual.
+7. Substituir o blockout por modelos 3D, rigs, animações finais, VFX, áudio e UI de produção.
+8. Expandir para ruínas, caverna, puzzle, baús, inventário, viagem rápida e streaming por regiões.
+9. Só depois preparar builds experimentais para Windows, Android e iOS e medir FPS, memória, bateria e estabilidade em hardware físico.
 
 **Critério de honestidade:** não marcar um marco como concluído até haver evidência verificável de execução, teste ou build. Commit no GitHub significa que os arquivos foram registrados, não que o jogo já funciona.
