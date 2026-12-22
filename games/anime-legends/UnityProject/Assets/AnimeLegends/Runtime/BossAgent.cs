@@ -77,11 +77,23 @@ namespace AnimeLegends
             {
                 float speed = phaseTwo ? moveSpeedPhaseTwo : moveSpeedPhaseOne;
                 transform.position += difference.normalized * speed * Time.deltaTime;
-                return;
+            }
+            else if (Time.time >= nextAttackTime)
+            {
+                BeginAttack();
             }
 
-            if (Time.time >= nextAttackTime)
-                BeginAttack();
+            FollowTerrain();
+        }
+
+        private void FollowTerrain()
+        {
+            Terrain terrain = Terrain.activeTerrain;
+            if (terrain == null) return;
+
+            Vector3 position = transform.position;
+            position.y = terrain.SampleHeight(position) + terrain.transform.position.y + 0.05f;
+            transform.position = position;
         }
 
         private void BeginAttack()
