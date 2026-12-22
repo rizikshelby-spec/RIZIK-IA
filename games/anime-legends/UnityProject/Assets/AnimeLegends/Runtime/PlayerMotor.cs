@@ -28,6 +28,7 @@ namespace AnimeLegends
         public bool IsSprinting { get; private set; }
         public bool IsClimbing { get; private set; }
         public bool IsGliding { get; private set; }
+        public bool IsSwimming { get; private set; }
 
         public void SetCamera(Camera cameraToUse) => viewCamera = cameraToUse;
 
@@ -87,6 +88,26 @@ namespace AnimeLegends
                 }
             }
 
+            if (IsSwimming)
+            {
+                IsClimbing = false;
+                IsGliding = false;
+                IsSprinting = false;
+                if (jumpRequested) verticalVelocity = 2.2f;
+                else verticalVelocity = Mathf.MoveTowards(verticalVelocity, 0f, 5f * Time.deltaTime);
+
+                if (input.sqrMagnitude > 0.04f)
+                    stamina = Mathf.Max(0f, stamina - 5f * Time.deltaTime);
+                else
+                    stamina = Mathf.Min(maxStamina, stamina + 3f * Time.deltaTime);
+
+                Vector3 swimVelocity = move * 3.4f;
+                swimVelocity.y = verticalVelocity;
+                controller.Move(swimVelocity * Time.deltaTime);
+                MobileHUD.SetStatus("NADANDO — use pular para subir.");
+                return;
+            }
+
             if (TryClimb(input, move)) return;
 
             bool wantsSprint = MobileHUD.SprintToggled || Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
@@ -121,6 +142,24 @@ namespace AnimeLegends
             Vector3 velocity = move * speed;
             velocity.y = verticalVelocity;
             controller.Move(velocity * Time.deltaTime);
+        }
+
+        private void OnTriggerEnter(Collider other)
+        {
+            if (other.GetComponentInParent<WaterVolume>() == null) return;
+            IsSwimming = true;
+            IsGliding = false;
+            IsClimbing = false;
+            verticalVelocity = 0f;
+            MobileHUD.SetStatus("ENTROU NA ÁGUA — nade para explorar.");
+        }
+
+        private void OnTriggerExit(Collider other)
+        {
+            if (other.GetComponentInParent<WaterVolume>() == null) return;
+            IsSwimming = false;
+            verticalVelocity = -1f;
+            MobileHUD.SetStatus("Você saiu da água.");
         }
 
         private bool TryClimb(Vector2 input, Vector3 move)
