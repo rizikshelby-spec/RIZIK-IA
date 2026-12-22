@@ -13,6 +13,10 @@ namespace AnimeLegends
         [SerializeField] private float maxStamina = 100f;
         [SerializeField] private float sprintDrainPerSecond = 17f;
         [SerializeField] private float staminaRecoveryPerSecond = 13f;
+        [SerializeField] private float climbSpeed = 2.4f;
+        [SerializeField] private float climbDrainPerSecond = 12f;
+        [SerializeField] private float glideFallSpeed = 2.5f;
+        [SerializeField] private float glideDrainPerSecond = 8f;
 
         private CharacterController controller;
         private Camera viewCamera;
@@ -22,6 +26,8 @@ namespace AnimeLegends
         public float Stamina => stamina;
         public float MaxStamina => maxStamina;
         public bool IsSprinting { get; private set; }
+        public bool IsClimbing { get; private set; }
+        public bool IsGliding { get; private set; }
 
         public void SetCamera(Camera cameraToUse) => viewCamera = cameraToUse;
 
@@ -46,38 +52,112 @@ namespace AnimeLegends
             right.Normalize();
 
             Vector3 move = forward * input.y + right * input.x;
-            bool wantsSprint = MobileHUD.SprintToggled || Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
-            IsSprinting = wantsSprint && input.sqrMagnitude > 0.04f && stamina > 0f;
-
-            float speed = IsSprinting ? sprintSpeed : walkSpeed;
-            if (IsSprinting)
-            {
-                stamina = Mathf.Max(0f, stamina - sprintDrainPerSecond * Time.deltaTime);
-                if (stamina <= 0.01f) MobileHUD.SprintToggled = false;
-            }
-            else
-            {
-                stamina = Mathf.Min(maxStamina, stamina + staminaRecoveryPerSecond * Time.deltaTime);
-            }
-
             if (move.sqrMagnitude > 0.001f)
             {
                 Quaternion targetRotation = Quaternion.LookRotation(move, Vector3.up);
                 transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, turnSpeed * Time.deltaTime);
             }
 
-            bool grounded = controller.isGrounded;
-            if (grounded && verticalVelocity < 0f)
-                verticalVelocity = -2f;
-
             bool jumpRequested = Input.GetKeyDown(KeyCode.Space) || MobileHUD.ConsumeJumpRequest();
-            if (jumpRequested && grounded)
-                verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
+            bool grounded = controller.isGrounded;
 
-            verticalVelocity += gravity * Time.deltaTime;
+            if (grounded)
+            {
+                IsGliding = false;
+                IsClimbing = false;
+                if (verticalVelocity < 0f) verticalVelocity = -2f;
+            }
+
+            if (jumpRequested)
+            {
+                if (grounded)
+                {
+                    verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
+                    IsGliding = false;
+                }
+                else if (!IsClimbing && stamina > 8f)
+                {
+                    IsGliding = !IsGliding;
+                    if (IsGliding) MobileHUD.SetStatus("PLANAGEM ATIVADA — toque em pular para recolher.");
+                }
+                else if (IsClimbing)
+                {
+                    IsClimbing = false;
+                    verticalVelocity = 3.2f;
+                }
+            }
+
+            if (TryClimb(input, move)) return;
+
+            bool wantsSprint = MobileHUD.SprintToggled || Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+            IsSprinting = wantsSprint && input.sqrMagnitude > 0.04f && stamina > 0f && !IsGliding;
+            float speed = IsSprinting ? sprintSpeed : walkSpeed;
+
+            if (IsGliding)
+            {
+                stamina = Mathf.Max(0f, stamina - glideDrainPerSecond * Time.deltaTime);
+                verticalVelocity = Mathf.Max(verticalVelocity, -glideFallSpeed);
+                if (stamina <= 0.01f)
+                {
+                    IsGliding = false;
+                    MobileHUD.SetStatus("Fôlego esgotado — planagem encerrada.");
+                }
+            }
+            else
+            {
+                if (IsSprinting)
+                {
+                    stamina = Mathf.Max(0f, stamina - sprintDrainPerSecond * Time.deltaTime);
+                    if (stamina <= 0.01f) MobileHUD.SprintToggled = false;
+                }
+                else
+                {
+                    stamina = Mathf.Min(maxStamina, stamina + staminaRecoveryPerSecond * Time.deltaTime);
+                }
+
+                verticalVelocity += gravity * Time.deltaTime;
+            }
+
             Vector3 velocity = move * speed;
             velocity.y = verticalVelocity;
             controller.Move(velocity * Time.deltaTime);
+        }
+
+        private bool TryClimb(Vector2 input, Vector3 move)
+        {
+            if (IsGliding) return false;
+
+            Vector3 origin = transform.position + Vector3.up * 1f;
+            bool hasSurface = Physics.SphereCast(origin, 0.22f, transform.forward,
+                out RaycastHit hit, 0.8f, ~0, QueryTriggerInteraction.Ignore) &&
+                hit.collider.GetComponentInParent<ClimbableSurface>() != null;
+
+            if (!hasSurface || input.sqrMagnitude < 0.02f || stamina <= 0f)
+            {
+                IsClimbing = false;
+                return false;
+            }
+
+            IsClimbing = true;
+            IsSprinting = false;
+            stamina = Mathf.Max(0f, stamina - climbDrainPerSecond * input.magnitude * Time.deltaTime);
+
+            Vector3 horizontal = transform.right * input.x * climbSpeed * 0.55f;
+            Vector3 vertical = Vector3.up * input.y * climbSpeed;
+            controller.Move((horizontal + vertical) * Time.deltaTime);
+            verticalVelocity = 0f;
+
+            if (stamina <= 0.01f)
+            {
+                IsClimbing = false;
+                MobileHUD.SetStatus("Fôlego esgotado — solte a parede.");
+            }
+            else
+            {
+                MobileHUD.SetStatus("ESCALANDO — controle a direção pelo analógico.");
+            }
+
+            return true;
         }
     }
 }
