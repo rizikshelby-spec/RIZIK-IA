@@ -126,8 +126,9 @@ Conteúdo do primeiro vertical slice:
 - Um ponto de viagem rápida.
 - Uma área de puzzle ambiental.
 - Três tipos de inimigo.
-- Um chefe com duas fases.
-- Uma missão principal curta e duas missões secundárias.
+- Um chefe original, a Sentinela da Cicatriz, com duas fases, ataques anunciados, janela de esquiva e barra de vida.
+- Uma missão principal curta: falar com Eira, reunir três cristais, derrotar dois saqueadores, vencer a Sentinela da Cicatriz e retornar a Eira para abrir o portal.
+- Duas missões secundárias (planejadas, ainda não implementadas no protótipo).
 - Quatro personagens de teste com ao menos duas forças elementais no total.
 - Um pequeno domínio de combate.
 - Baús e recursos distribuídos em rotas de exploração.
