@@ -38,6 +38,10 @@ namespace AnimeLegends.Editor
                 CheckManifest(manifest, "com.unity.inputsystem", "1.20.2", "Input System", errors, passed);
                 CheckManifest(manifest, "com.unity.addressables", "2.10.3", "Addressables", errors, passed);
                 CheckManifest(manifest, "com.unity.ugui", "2.0.0", "uGUI", errors, passed);
+                CheckManifest(manifest, "com.unity.modules.audio", "1.0.0", "Audio module", errors, passed);
+                CheckManifest(manifest, "com.unity.modules.jsonserialize", "1.0.0", "JSON serialization module", errors, passed);
+                CheckManifest(manifest, "com.unity.modules.physics", "1.0.0", "Physics module", errors, passed);
+                CheckManifest(manifest, "com.unity.modules.terrain", "1.0.0", "Terrain module", errors, passed);
                 CheckManifest(manifest, "com.unity.render-pipelines.universal", "17.3.0", "URP package", errors, passed);
             }
 
