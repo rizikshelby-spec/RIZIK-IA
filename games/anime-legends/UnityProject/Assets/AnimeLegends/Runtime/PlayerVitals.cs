@@ -17,7 +17,7 @@ namespace AnimeLegends
             if (health <= 0f)
             {
                 health = maxHealth;
-                transform.position = new Vector3(0f, 1f, 7f);
+                transform.position = new Vector3(0f, 0.05f, 8f);
             }
         }
     }
