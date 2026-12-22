@@ -38,7 +38,7 @@ namespace AnimeLegends
         private static CharacterDefinition Create(string id, string name, string weapon, string role,
             ElementalType element, Color color, float hp, float attack, float skill)
         {
-            CharacterDefinition definition = CreateInstance<CharacterDefinition>();
+            CharacterDefinition definition = ScriptableObject.CreateInstance<CharacterDefinition>();
             definition.name = name;
             definition.ConfigureRuntime(id, name, weapon, role, element, color, hp, attack, skill);
             return definition;
@@ -69,6 +69,19 @@ namespace AnimeLegends
             return true;
         }
 
+        private string BuildPartySummary()
+        {
+            string summary = "EQUIPE: ";
+            for (int i = 0; i < members.Length; i++)
+            {
+                if (members[i] == null) continue;
+                summary += (i + 1) + " " + members[i].DisplayName;
+                if (i == activeIndex) summary += " ★";
+                if (i < members.Length - 1) summary += "   ";
+            }
+            return summary;
+        }
+
         private void ApplyVisual()
         {
             if (avatarRenderer == null || ActiveCharacter == null) return;
@@ -77,7 +90,7 @@ namespace AnimeLegends
             propertyBlock.SetColor("_BaseColor", ActiveCharacter.IdentityColor);
             propertyBlock.SetColor("_Color", ActiveCharacter.IdentityColor);
             avatarRenderer.SetPropertyBlock(propertyBlock);
-            MobileHUD.RefreshParty();
+            MobileHUD.SetPartyInfo(BuildPartySummary());
         }
     }
 }
