@@ -44,9 +44,9 @@ O URP é a base para perfis gráficos escaláveis de PC a mobile. O pacote URP d
 
 ## Controles do protótipo atual
 
-**PC:** WASD/setas para mover; J ou clique esquerdo para atacar; Espaço para esquivar; K para rajada KI; R para carregar energia.
+**PC (protótipo):** WASD/setas para mover; mouse direito para girar a câmera; J ou clique esquerdo para atacar; Espaço para pular/planar; Ctrl esquerdo para esquivar; K ou E para poder elemental; R para carregar energia; F para falar com Eira; 1–4 para trocar integrante.
 
-**Android/iOS:** analógico e botões touch experimentais.
+**Android/iOS:** analógico e arraste no lado direito para câmera; botões touch de ataque, esquiva, poder, pulo/planagem, corrida e ação contextual/troca.
 
 Esses controles são provisórios. A direção final exige um Input Action Asset comum a teclado, mouse, gamepad e touch, incluindo câmera orbital, pulo, corrida, troca de personagem, habilidade, suprema e interação.
 
