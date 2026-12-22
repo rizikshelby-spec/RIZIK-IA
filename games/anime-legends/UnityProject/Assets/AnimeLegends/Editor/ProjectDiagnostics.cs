@@ -70,7 +70,9 @@ namespace AnimeLegends.Editor
                 "Runtime/KiProjectile.cs",
                 "Runtime/ClimbableSurface.cs",
                 "Runtime/WaterVolume.cs",
-                "Runtime/PortalGate.cs"
+                "Runtime/PortalGate.cs",
+                "Runtime/BossAgent.cs",
+                "Runtime/CharacterVisualAnimator.cs"
             };
 
             foreach (string relativePath in requiredScripts)
