@@ -16,6 +16,7 @@ namespace AnimeLegends
         private string enemyId;
         private ElementalType appliedElement;
         private float elementExpiresAt;
+        private Vector3 knockbackVelocity;
 
         public bool IsDefeated => defeated;
         public float Health => health;
@@ -33,6 +34,12 @@ namespace AnimeLegends
 
             if (appliedElement != ElementalType.None && Time.time >= elementExpiresAt)
                 appliedElement = ElementalType.None;
+
+            if (knockbackVelocity.sqrMagnitude > 0.01f)
+            {
+                transform.position += knockbackVelocity * Time.deltaTime;
+                knockbackVelocity = Vector3.Lerp(knockbackVelocity, Vector3.zero, 7f * Time.deltaTime);
+            }
 
             Vector3 offset = player.position - transform.position;
             offset.y = 0f;
@@ -58,6 +65,19 @@ namespace AnimeLegends
         {
             if (defeated) return;
             ApplyDamage(amount);
+        }
+
+        public void ReceiveMeleeHit(float amount, Vector3 direction, bool finisher)
+        {
+            if (defeated) return;
+            ApplyDamage(amount);
+            if (!defeated && finisher)
+            {
+                Vector3 push = direction;
+                push.y = 0f;
+                if (push.sqrMagnitude > 0.001f)
+                    knockbackVelocity = push.normalized * 7.5f;
+            }
         }
 
         public void ReceiveElementalHit(ElementalType incomingElement, float baseDamage)
