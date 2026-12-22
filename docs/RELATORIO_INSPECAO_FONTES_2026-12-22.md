@@ -256,3 +256,26 @@ O PDF foi anexado diretamente à conversa e ficou acessível no ambiente de proc
 
 ### Estado
 **OCR BRUTO DAS 40 PÁGINAS GERADO. CANDIDATO / NÃO APROVADO PARA TREINO.** Próxima fase: revisão humana página a página, transcrição fiel das expressões matemáticas, auditoria dos resultados e confirmação das condições de reutilização do fac-símile. Nenhum dado foi integrado ao corpus de treinamento e nenhum treinamento foi iniciado. O ONNX existente permanece inalterado.
+
+
+## 12. OCR bruto recebido e revisão inicial de qualidade — 22/12/2026
+
+O PDF foi anexado pelo usuário nesta conversa, permitindo processar o arquivo localmente sem depender do link UFSC. Arquivo recebido: `LACERDA_Joaquim_Arithmetica_da_Infancia_1890(1).pdf`, 40 páginas, SHA-256 `4f090ede8d43db7677bb6c5aab34bc55bf2a0e33631eb432b5e830b60ab25e30`.
+
+### Execução
+- Renderização: 40/40 páginas a 220 dpi.
+- OCR Tesseract: idiomas português + inglês, PSM 3; página digital 10 reprocessada com PSM 6 porque o primeiro passe não produziu texto.
+- Resultado: 40/40 páginas com saída de OCR, aproximadamente 121 mil caracteres.
+- Foram preservados arquivos por página e um texto concatenado. O pacote inclui índice CSV e instruções.
+
+### Revisão inicial
+A amostra revelou confusões recorrentes de letras/algarismos, acentos e grafia histórica, perda de alinhamento entre páginas abertas, e risco elevado em frações, raízes, expoentes, tabelas, sinais e colunas. Exemplo: PDF p. 4, o título “ARITHMETICA” aparece como “ARTTHMETICA”; PDF p. 10 precisou de outro modo de segmentação e ainda mistura linhas das duas páginas. Assim, OCR não equivale a transcrição revisada.
+
+A conferência matemática foi limitada a exemplos legíveis. A lista de quadrados na seção de raiz quadrada (1, 4, 9, 25, 81, 100 → 1, 2, 3, 5, 9, 10) está correta. Não foi feita auditoria completa dos 120 problemas, tabuadas, frações, conversões, juros, números complexos ou progressões.
+
+### Arquivos de trabalho
+- `LACERDA_1890_OCR_PACOTE_BRUTO_v1.zip`: OCR por página, texto concatenado, índice e instruções.
+- `LACERDA_1890_INDICE_OCR.csv`: contagem/alertas por página.
+- `LACERDA_1890_REVISAO_INICIAL_QA.md`: mapa de conteúdo, problemas do OCR, conferência matemática limitada e plano de revisão.
+
+**Decisão:** OCR bruto concluído; revisão humana integral e auditoria matemática integral ainda não concluídas. O material continua CANDIDATO / NÃO APROVADO PARA TREINO. Nenhum dado foi adicionado ao corpus e nenhum treinamento foi iniciado. O ONNX não foi alterado.
