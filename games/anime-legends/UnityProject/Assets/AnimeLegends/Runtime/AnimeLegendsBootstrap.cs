@@ -416,10 +416,10 @@ namespace AnimeLegends
                 new Vector3(0.48f, 1.42f, 0f), new Vector3(0.22f, 0.62f, 0.22f),
                 new Vector3(0f, 0f, 8f), outfit);
             GameObject leftLeg = AddVisualPart(visual.transform, "Perna esquerda", PrimitiveType.Capsule,
-                new Vector3(-0.23f, 0.32f, 0f), new Vector3(0.25f, 0.62f, 0.26f),
+                new Vector3(-0.23f, 0.45f, 0f), new Vector3(0.25f, 0.45f, 0.26f),
                 Vector3.zero, dark);
             GameObject rightLeg = AddVisualPart(visual.transform, "Perna direita", PrimitiveType.Capsule,
-                new Vector3(0.23f, 0.32f, 0f), new Vector3(0.25f, 0.62f, 0.26f),
+                new Vector3(0.23f, 0.45f, 0f), new Vector3(0.25f, 0.45f, 0.26f),
                 Vector3.zero, dark);
 
             CharacterVisualAnimator animator = visual.AddComponent<CharacterVisualAnimator>();
@@ -427,9 +427,9 @@ namespace AnimeLegends
 
             PrimitiveType torsoShape = PrimitiveType.Capsule;
             Vector3 torsoScale = style == 2
-                ? new Vector3(0.92f, 1.02f, 0.82f)
+                ? new Vector3(0.92f, 0.95f, 0.82f)
                 : style == 3
-                    ? new Vector3(0.9f, 1.05f, 0.82f)
+                    ? new Vector3(0.9f, 0.95f, 0.82f)
                     : new Vector3(0.74f, 0.94f, 0.72f);
 
             AddVisualPart(visual.transform, "Traje", torsoShape,
@@ -465,7 +465,7 @@ namespace AnimeLegends
                     new Vector3(-0.28f, 2.23f, 0.16f), new Vector3(0.28f, 0.52f, 0.3f),
                     new Vector3(0f, 0f, -18f), hair);
                 AddVisualPart(visual.transform, "Manto de Maré", PrimitiveType.Capsule,
-                    new Vector3(0f, 0.95f, -0.12f), new Vector3(0.88f, 0.98f, 0.76f),
+                    new Vector3(0f, 0.97f, -0.12f), new Vector3(0.88f, 0.9f, 0.76f),
                     Vector3.zero, metal);
                 AddVisualPart(visual.transform, "Haste da lança", PrimitiveType.Cylinder,
                     new Vector3(0.72f, 1.2f, 0f), new Vector3(0.065f, 1.25f, 0.065f),
@@ -498,7 +498,7 @@ namespace AnimeLegends
                     new Vector3(0f, 2.36f, -0.08f), new Vector3(0.72f, 0.54f, 0.7f),
                     Vector3.zero, hair);
                 AddVisualPart(visual.transform, "Túnica", PrimitiveType.Capsule,
-                    new Vector3(0f, 0.92f, 0f), new Vector3(0.88f, 1.05f, 0.86f),
+                    new Vector3(0f, 0.95f, 0f), new Vector3(0.88f, 0.9f, 0.86f),
                     Vector3.zero, outfit);
                 AddVisualPart(visual.transform, "Cajado", PrimitiveType.Cylinder,
                     new Vector3(0.76f, 1.35f, 0f), new Vector3(0.075f, 1.25f, 0.075f),
