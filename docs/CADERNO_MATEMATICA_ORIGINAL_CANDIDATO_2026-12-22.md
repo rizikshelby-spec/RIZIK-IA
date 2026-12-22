@@ -9,7 +9,7 @@
 - **Proveniência:** criação original nesta conversa, com os enunciados e cálculos registrados abaixo. Não há fonte externa de texto.
 - **Observação de direitos:** a origem é declarada para rastreabilidade, mas isso não equivale a uma licença aberta nem resolve, por si só, a titularidade jurídica de conteúdo gerado por IA.
 
-## 1. Compra no papelaria
+## 1. Compra na papelaria
 
 **Enunciado.** Uma pessoa compra três cadernos por R$ 12,80 cada e duas canetas por R$ 4,75 cada. No caixa, recebe um desconto de R$ 5,00. Quanto paga?
 
@@ -127,3 +127,12 @@ Antes de qualquer uso como dado de treino:
 7. Não declarar licença aberta ou autoria humana sem fundamento explícito.
 
 Este caderno demonstra uma primeira faixa de conteúdos; não substitui um corpus amplo, diálogos escritos pelo usuário ou uma avaliação independente.
+
+
+## Revisão aritmética interna — 22/12/2026
+
+- Recalculei os 12 resultados e não encontrei erro aritmético nos valores finais apresentados.
+- Corrigi o título do exemplo 1 de “Compra no papelaria” para “Compra na papelaria”.
+- Esta revisão foi feita pelo assistente, não por um revisor humano independente.
+- A revisão não verifica originalidade por comparação exaustiva com exercícios publicados, não concede licença aberta e não atribui autoria ao usuário.
+- **Estado permanece CANDIDATO / NÃO AUTORIZADO PARA TREINO.** Exige revisão humana, validação linguística, verificação de originalidade e decisão explícita sobre autoria e uso.
