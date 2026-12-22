@@ -87,7 +87,7 @@ namespace AnimeLegends
                     // Depressão suave para a bacia do lago.
                     float lakeDistance = Vector2.Distance(new Vector2(worldX, worldZ), new Vector2(23f, -28f));
                     float lakeBasin = 1f - Mathf.SmoothStep(11f, 27f, lakeDistance);
-                    height = Mathf.Max(0.0025f, height - lakeBasin * 0.075f);
+                    height = Mathf.Lerp(height, 0.0035f, lakeBasin);
 
                     heights[z, x] = Mathf.Clamp01(height);
                 }
