@@ -17,6 +17,7 @@ Leia primeiro:
 - Projeto Unity inicial e geração de região de teste com Terrain procedural, vila, lago, penhasco e portal.
 - Movimentação, câmera orbital, corrida, salto, planagem, tentativa de escalada/nado, combate, inimigos e cristais de teste.
 - Quatro modelos provisórios com armas e silhuetas distintas; troca de personagem com vida individual.
+- Mapa esquemático do Vale de Aurória com posição do jogador e marcadores de vila, lago, penhasco e portal.
 - Save local versionado com posição segura, progresso, missão, cristais, inimigos derrotados, personagem ativo e vida da equipe.
 - HUD touch experimental.
 - Direção e arquitetura revisadas para evoluir a um RPG open-world com equipe, elementos e regiões.
@@ -46,9 +47,9 @@ O URP é a base para perfis gráficos escaláveis de PC a mobile. O pacote URP d
 
 ## Controles do protótipo atual
 
-**PC:** WASD/setas para mover; mouse direito + movimento para girar a câmera; J ou clique esquerdo para atacar; Espaço para pular/planar; Ctrl esquerdo para esquivar; K ou E para poder elemental; R para carregar energia; F para falar com Eira; 1–4 para trocar integrante. Há bindings iniciais para controle Xbox/compatível.
+**PC:** WASD/setas para mover; M ou Tab para abrir/fechar o mapa; mouse direito + movimento para girar a câmera; J ou clique esquerdo para atacar; Espaço para pular/planar; Ctrl esquerdo para esquivar; K ou E para poder elemental; R para carregar energia; F para falar com Eira; 1–4 para trocar integrante. Há bindings iniciais para controle Xbox/compatível.
 
-**Android/iOS:** analógico e arraste no lado direito para câmera; botões touch de ataque, esquiva, poder, pulo/planagem, corrida e ação contextual/troca.
+**Android/iOS:** botão MAPA para abrir/fechar o mapa; analógico e arraste no lado direito para câmera; botões touch de ataque, esquiva, poder, pulo/planagem, corrida e ação contextual/troca.
 
 O InputRouter cria as Input Actions em código durante a execução; os controles touch continuam ligados ao HUD, e a UI usa InputSystemUIInputModule. A calibração de sensibilidade, layouts e gamepad precisa de teste no Editor e em aparelhos reais.
 
