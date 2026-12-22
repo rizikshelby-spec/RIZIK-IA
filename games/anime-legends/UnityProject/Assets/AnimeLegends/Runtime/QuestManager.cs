@@ -22,6 +22,8 @@ namespace AnimeLegends
                     return $"Encontre cristais de energia ({GameProgress.Crystals}/{crystalsRequired}).";
                 if (GameProgress.EnemiesDefeated < enemiesRequired)
                     return $"Derrote os saqueadores do vazio ({GameProgress.EnemiesDefeated}/{enemiesRequired}).";
+                if (!GameProgress.BossDefeated)
+                    return "Derrote a Sentinela da Cicatriz junto ao portal.";
                 if (!IsFirstQuestComplete) return "Volte até Eira para reativar o portal.";
                 return "Missão concluída — o portal para a próxima região está aberto.";
             }
@@ -78,6 +80,12 @@ namespace AnimeLegends
             if (GameProgress.EnemiesDefeated < enemiesRequired)
             {
                 MobileHUD.SetStatus($"Eira: derrote mais {enemiesRequired - GameProgress.EnemiesDefeated} saqueadores.");
+                return;
+            }
+
+            if (!GameProgress.BossDefeated)
+            {
+                MobileHUD.SetStatus("Eira: a Sentinela da Cicatriz ainda guarda o portal. Derrote-a antes de voltar.");
                 return;
             }
 
