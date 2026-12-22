@@ -279,3 +279,24 @@ A conferência matemática foi limitada a exemplos legíveis. A lista de quadrad
 - `LACERDA_1890_REVISAO_INICIAL_QA.md`: mapa de conteúdo, problemas do OCR, conferência matemática limitada e plano de revisão.
 
 **Decisão:** OCR bruto concluído; revisão humana integral e auditoria matemática integral ainda não concluídas. O material continua CANDIDATO / NÃO APROVADO PARA TREINO. Nenhum dado foi adicionado ao corpus e nenhum treinamento foi iniciado. O ONNX não foi alterado.
+
+
+## 12. Revisão manual inicial das definições e operações — 22/12/2026
+
+Foi recebido novamente o PDF original nesta conversa e iniciado o cotejo visual das páginas digitais 4–11 com as transcrições OCR.
+
+### Resultado do lote 1
+- Definições 1–12: transcritas com cotejo visual ampliado da página digital 4, preservando grafia histórica.
+- Adição, itens 27–30: transcrita a partir da página digital 8; exemplos recalculados:
+  - 31.241 + 52.760 + 91.833 + 3.572 = 179.406 (correto).
+  - 40.072 + 51.011 + 94.051 + 72.078 = 257.212 (correto).
+- Subtração: itens 32, 34 e 35 parcialmente transcritos. Exemplo 7.493.586 − 5.112.534 = 2.381.052 (correto). Segundo exemplo aparece no OCR como 900.248 − 415.336 = 514.912, mas o cálculo independente dá 484.912. A leitura do algarismo no fac-símile deve ser ampliada para decidir entre erro OCR e erro da edição; não corrigir silenciosamente.
+- Multiplicação: itens 36 e 39 transcritos parcialmente. Exemplo 154.283 × 6.124 = 944.829.092 (correto).
+- Divisão: itens 40 e 42 transcritos; itens 41 e 43 ainda aguardam cotejo literal integral.
+
+### Pendências explícitas
+Definições 13–20, numeração 16–26, prova dos noves da adição (31), item 33, regras completas de multiplicação (37–38), regra completa da divisão (41), prova dos noves da divisão (43), tabelas e demais exemplos ainda não estão revisados. O arquivo de transcrição revisada é um lote parcial, não uma edição integral.
+
+Artefato: `docs/LACERDA_1890_TRANSCRICAO_REVISADA_LOTE1.md`.
+
+**Estado:** revisão parcial concluída; revisão integral e conferência de todos os exemplos ainda pendentes. Nenhum conteúdo liberado para treino. ONNX não alterado.
