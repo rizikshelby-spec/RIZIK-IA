@@ -113,7 +113,9 @@ class CombinePretrainingCorpusTests(unittest.TestCase):
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
             manifest["sources"][0]["training_permission"] = False
             manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
-            with self.assertRaisesRegex(PermissionError, "Fonte"):
+            # The strict corpus validator rejects the source manifest before
+            # combination; its public contract uses ValueError for invalid manifests.
+            with self.assertRaisesRegex(ValueError, "training_permission"):
                 combine_corpora(gutenberg, legislation, output)
 
 
