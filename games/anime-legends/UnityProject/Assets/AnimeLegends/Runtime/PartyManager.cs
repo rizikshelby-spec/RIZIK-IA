@@ -15,6 +15,7 @@ namespace AnimeLegends
         public CharacterDefinition ActiveCharacter =>
             activeIndex >= 0 && activeIndex < members.Length ? members[activeIndex] : null;
         public int ActiveIndex => activeIndex;
+        public string TeamSummary => BuildPartySummary();
 
         public void Initialize(Renderer visualRenderer)
         {
