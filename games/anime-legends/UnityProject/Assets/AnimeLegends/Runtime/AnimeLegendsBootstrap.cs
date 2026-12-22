@@ -354,34 +354,160 @@ namespace AnimeLegends
             player.AddComponent<PlayerVitals>();
             player.AddComponent<CombatSystem>();
 
-            GameObject body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            body.name = "Corpo";
-            body.transform.SetParent(player.transform, false);
-            body.transform.localPosition = new Vector3(0f, 0.92f, 0f);
-            body.transform.localScale = new Vector3(0.72f, 0.92f, 0.72f);
-            Object.Destroy(body.GetComponent<Collider>());
-            body.GetComponent<Renderer>().material = MakeMaterial(new Color(0.12f, 0.32f, 0.88f));
-
+            GameObject[] characterVisuals = BuildCharacterVisuals(player.transform);
             PartyManager party = player.AddComponent<PartyManager>();
-            party.Initialize(body.GetComponent<Renderer>());
-
-            GameObject head = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            head.name = "Cabeça";
-            head.transform.SetParent(player.transform, false);
-            head.transform.localPosition = new Vector3(0f, 2.02f, 0f);
-            head.transform.localScale = Vector3.one * 0.62f;
-            Object.Destroy(head.GetComponent<Collider>());
-            head.GetComponent<Renderer>().material = MakeMaterial(new Color(0.96f, 0.72f, 0.55f));
-
-            GameObject hair = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            hair.name = "Cabelo";
-            hair.transform.SetParent(player.transform, false);
-            hair.transform.localPosition = new Vector3(0f, 2.43f, 0f);
-            hair.transform.localScale = new Vector3(0.66f, 0.78f, 0.66f);
-            Object.Destroy(hair.GetComponent<Collider>());
-            hair.GetComponent<Renderer>().material = MakeMaterial(new Color(0.08f, 0.08f, 0.13f));
+            party.Initialize(characterVisuals);
 
             return motor;
+        }
+
+        private static GameObject[] BuildCharacterVisuals(Transform playerRoot)
+        {
+            GameObject[] visuals = new GameObject[4];
+
+            // Aren — duelista de Brasa, roupa azul-marinho e espada curta.
+            visuals[0] = CreateCharacterVisual(playerRoot, "Aren — Brasa",
+                new Color(0.12f, 0.27f, 0.58f), new Color(0.08f, 0.07f, 0.12f),
+                new Color(1f, 0.42f, 0.12f), 0);
+
+            // Nira — lanceira da Maré, manto turquesa e lança longa.
+            visuals[1] = CreateCharacterVisual(playerRoot, "Nira — Maré",
+                new Color(0.08f, 0.48f, 0.58f), new Color(0.08f, 0.16f, 0.24f),
+                new Color(0.32f, 0.9f, 1f), 1);
+
+            // Kael — quebra-defesa do Trovão, armadura violeta e lâmina pesada.
+            visuals[2] = CreateCharacterVisual(playerRoot, "Kael — Trovão",
+                new Color(0.32f, 0.18f, 0.53f), new Color(0.72f, 0.77f, 0.9f),
+                new Color(0.72f, 0.46f, 1f), 2);
+
+            // Suri — conjuradora de Vendaval, túnica verde e cajado arcano.
+            visuals[3] = CreateCharacterVisual(playerRoot, "Suri — Vendaval",
+                new Color(0.16f, 0.42f, 0.27f), new Color(0.12f, 0.22f, 0.16f),
+                new Color(0.55f, 1f, 0.72f), 3);
+
+            return visuals;
+        }
+
+        private static GameObject CreateCharacterVisual(Transform playerRoot, string characterName,
+            Color outfitColor, Color hairColor, Color weaponColor, int style)
+        {
+            GameObject visual = new GameObject(characterName);
+            visual.transform.SetParent(playerRoot, false);
+            visual.transform.localPosition = Vector3.zero;
+            visual.transform.localRotation = Quaternion.identity;
+
+            Material outfit = MakeMaterial(outfitColor);
+            Material hair = MakeMaterial(hairColor);
+            Material skin = MakeMaterial(new Color(0.9f, 0.68f, 0.54f));
+            Material metal = MakeMaterial(weaponColor, true);
+            Material dark = MakeMaterial(new Color(0.09f, 0.1f, 0.14f));
+
+            PrimitiveType torsoShape = style == 2 ? PrimitiveType.Capsule : PrimitiveType.Capsule;
+            Vector3 torsoScale = style == 2
+                ? new Vector3(0.92f, 1.02f, 0.82f)
+                : style == 3
+                    ? new Vector3(0.9f, 1.05f, 0.82f)
+                    : new Vector3(0.74f, 0.94f, 0.72f);
+
+            AddVisualPart(visual.transform, "Traje", torsoShape,
+                new Vector3(0f, 0.94f, 0f), torsoScale, Vector3.zero, outfit);
+            AddVisualPart(visual.transform, "Rosto", PrimitiveType.Sphere,
+                new Vector3(0f, 2.02f, 0f), new Vector3(0.58f, 0.62f, 0.58f),
+                Vector3.zero, skin);
+
+            if (style == 0)
+            {
+                AddVisualPart(visual.transform, "Cabelo espetado", PrimitiveType.Sphere,
+                    new Vector3(0f, 2.36f, -0.06f), new Vector3(0.68f, 0.46f, 0.72f),
+                    new Vector3(0f, 0f, 0f), hair);
+                AddVisualPart(visual.transform, "Franja", PrimitiveType.Capsule,
+                    new Vector3(0f, 2.52f, 0.18f), new Vector3(0.52f, 0.24f, 0.35f),
+                    new Vector3(90f, 0f, 0f), hair);
+                AddVisualPart(visual.transform, "Ombreira de Brasa", PrimitiveType.Sphere,
+                    new Vector3(0.43f, 1.55f, 0f), new Vector3(0.36f, 0.28f, 0.34f),
+                    Vector3.zero, metal);
+                AddVisualPart(visual.transform, "Lâmina curta", PrimitiveType.Cube,
+                    new Vector3(0.72f, 1.12f, -0.08f), new Vector3(0.12f, 0.9f, 0.1f),
+                    new Vector3(0f, 0f, -18f), metal);
+                AddVisualPart(visual.transform, "Cabo da espada", PrimitiveType.Cylinder,
+                    new Vector3(0.86f, 0.62f, -0.08f), new Vector3(0.075f, 0.18f, 0.075f),
+                    new Vector3(0f, 0f, -18f), dark);
+            }
+            else if (style == 1)
+            {
+                AddVisualPart(visual.transform, "Cabelo longo", PrimitiveType.Capsule,
+                    new Vector3(0f, 2.22f, -0.2f), new Vector3(0.48f, 0.75f, 0.5f),
+                    new Vector3(-12f, 0f, 0f), hair);
+                AddVisualPart(visual.transform, "Franja lateral", PrimitiveType.Sphere,
+                    new Vector3(-0.28f, 2.23f, 0.16f), new Vector3(0.28f, 0.52f, 0.3f),
+                    new Vector3(0f, 0f, -18f), hair);
+                AddVisualPart(visual.transform, "Manto de Maré", PrimitiveType.Capsule,
+                    new Vector3(0f, 0.95f, -0.12f), new Vector3(0.88f, 0.98f, 0.76f),
+                    Vector3.zero, metal);
+                AddVisualPart(visual.transform, "Haste da lança", PrimitiveType.Cylinder,
+                    new Vector3(0.72f, 1.2f, 0f), new Vector3(0.065f, 1.25f, 0.065f),
+                    new Vector3(0f, 0f, -8f), dark);
+                AddVisualPart(visual.transform, "Ponta da lança", PrimitiveType.Sphere,
+                    new Vector3(0.9f, 2.42f, 0f), new Vector3(0.2f, 0.38f, 0.2f),
+                    new Vector3(0f, 0f, -8f), metal);
+            }
+            else if (style == 2)
+            {
+                AddVisualPart(visual.transform, "Cabelo prateado", PrimitiveType.Sphere,
+                    new Vector3(0f, 2.4f, -0.04f), new Vector3(0.7f, 0.4f, 0.68f),
+                    Vector3.zero, hair);
+                AddVisualPart(visual.transform, "Ombreira pesada", PrimitiveType.Cube,
+                    new Vector3(0.52f, 1.56f, 0f), new Vector3(0.5f, 0.42f, 0.58f),
+                    new Vector3(0f, 0f, -12f), metal);
+                AddVisualPart(visual.transform, "Braçadeira", PrimitiveType.Cube,
+                    new Vector3(-0.48f, 1.1f, 0f), new Vector3(0.25f, 0.72f, 0.28f),
+                    Vector3.zero, dark);
+                AddVisualPart(visual.transform, "Lâmina pesada", PrimitiveType.Cube,
+                    new Vector3(0.85f, 1.32f, -0.08f), new Vector3(0.3f, 1.12f, 0.16f),
+                    new Vector3(0f, 0f, -12f), metal);
+                AddVisualPart(visual.transform, "Punho pesado", PrimitiveType.Cylinder,
+                    new Vector3(1.02f, 0.58f, -0.08f), new Vector3(0.11f, 0.25f, 0.11f),
+                    new Vector3(0f, 0f, -12f), dark);
+            }
+            else
+            {
+                AddVisualPart(visual.transform, "Capuz", PrimitiveType.Sphere,
+                    new Vector3(0f, 2.36f, -0.08f), new Vector3(0.72f, 0.54f, 0.7f),
+                    Vector3.zero, hair);
+                AddVisualPart(visual.transform, "Túnica", PrimitiveType.Capsule,
+                    new Vector3(0f, 0.92f, 0f), new Vector3(0.88f, 1.05f, 0.86f),
+                    Vector3.zero, outfit);
+                AddVisualPart(visual.transform, "Cajado", PrimitiveType.Cylinder,
+                    new Vector3(0.76f, 1.35f, 0f), new Vector3(0.075f, 1.25f, 0.075f),
+                    new Vector3(0f, 0f, -7f), dark);
+                AddVisualPart(visual.transform, "Orbe do cajado", PrimitiveType.Sphere,
+                    new Vector3(0.92f, 2.58f, 0f), Vector3.one * 0.32f,
+                    Vector3.zero, metal);
+                AddVisualPart(visual.transform, "Faixa", PrimitiveType.Cube,
+                    new Vector3(0f, 1.05f, 0f), new Vector3(0.78f, 0.14f, 0.78f),
+                    Vector3.zero, metal);
+            }
+
+            visual.SetActive(false);
+            return visual;
+        }
+
+        private static GameObject AddVisualPart(Transform parent, string partName, PrimitiveType primitive,
+            Vector3 localPosition, Vector3 localScale, Vector3 localEuler, Material material)
+        {
+            GameObject part = GameObject.CreatePrimitive(primitive);
+            part.name = partName;
+            part.transform.SetParent(parent, false);
+            part.transform.localPosition = localPosition;
+            part.transform.localRotation = Quaternion.Euler(localEuler);
+            part.transform.localScale = localScale;
+
+            Collider collider = part.GetComponent<Collider>();
+            if (collider != null) Object.Destroy(collider);
+
+            Renderer renderer = part.GetComponent<Renderer>();
+            if (renderer != null) renderer.sharedMaterial = material;
+            return part;
         }
 
         private static void BuildCamera(Transform target, PlayerMotor motor)
