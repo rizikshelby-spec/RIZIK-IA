@@ -113,3 +113,21 @@ Arquivo: docs/CADERNO_MATEMATICA_ORIGINAL_CANDIDATO_2026-12-22.md
 6. O caderno matemático teve apenas revisão aritmética interna; permanece sem autorização para treino.
 7. Não incluir conteúdo de autores protegidos ou fontes com licença ambígua.
 8. Não preparar nem iniciar novo treinamento nesta etapa; preservar o ONNX atual.
+
+
+## 8. Tentativa de obter os fac-símiles completos — 22/12/2026
+
+Esta etapa retomou os quatro livros da seção 1 para tentar obter os binários por rotas alternativas. O resultado é uma verificação de disponibilidade e proveniência, não uma aprovação de conteúdo.
+
+### 8.1 Resultado por obra
+
+- **Lacerda, 1890:** o registro UFSC continua listando o PDF de 5,781 MB e 40 páginas. O link direto do arquivo retornou erro de acesso pelo visualizador disponível. A descrição confirma que as imagens vieram de cópias do exemplar da BnF, mas não foi localizado nesta rodada um segundo arquivo institucional que pudesse ser comparado.
+- **Souza Lobo, 1893:** o registro UFSC confirma as três partes (28,69 MB, 23,50 MB e 18,66 MB), mas os três links diretos também retornaram erro de acesso. A Biblioteca Nacional/PLANOR lista um exemplar de outra edição — 10ª edição, 1897, 278 páginas — sem arquivos associados; esse registro não substitui a 9ª edição de 1893.
+- **Villela Barbosa, 1816:** a Câmara confirma um arquivo de 53,23 MB e descreve 247 páginas; a UFSC lista o arquivo como 303 páginas digitais. Foi localizado um registro alternativo da Biblioteca Digital de Literatura de Países Lusófonos que aponta para a Universidade de Coimbra/Alma Mater (40,3 MB), mas o vínculo do arquivo não abriu. Esse registro descreve 189 páginas, o que amplia a divergência bibliográfica. Também existe um registro distinto de uma edição de 1838, com 236 páginas; não será usado como substituto da edição de 1816.
+- **Antônio Trajano, 1944:** a UFSC lista o PDF de 85,31 MB e aponta a UFF como rota alternativa, mas o destino UFF não abriu nesta sessão. Foi encontrado um espelho em serviço comercial de compartilhamento de arquivos, porém ele não comprova a proveniência institucional nem os direitos da digitalização e, por isso, foi excluído da cadeia de fontes e não será utilizado para extração ou treinamento.
+
+### 8.2 Limitação técnica e decisão
+
+Os repositórios exibem os metadados e os nomes/tamanhos dos arquivos, mas os binários não puderam ser obtidos nesta sessão. O ambiente de execução também não conseguiu resolver os domínios externos para baixar os PDFs diretamente. Assim, não foi possível renderizar páginas, produzir capturas de tela, conferir a folha de rosto, contar folhas físicas/digitais, verificar lacunas, avaliar legibilidade ou testar continuidade entre partes.
+
+**Decisão:** manter os quatro títulos como CANDIDATOS / NÃO APROVADOS. Não alegar inspeção integral, não extrair conteúdo de espelhos não oficiais, não incorporar dados ao corpus e não iniciar treinamento. O ONNX existente permanece intocado. Para concluir a auditoria visual, será necessário dispor dos arquivos PDF originais obtidos dos repositórios institucionais (ou uma cópia fornecida pelo responsável pelo acervo) e repetir o fluxo renderização → conferência visual → extração auxiliar → preflight.
