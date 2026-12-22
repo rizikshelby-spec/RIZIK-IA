@@ -16,6 +16,7 @@ namespace AnimeLegends
         {
             Crystals = 0;
             EnemiesDefeated = 0;
+            BossDefeated = false;
             collectedCrystalIds.Clear();
             defeatedEnemyIds.Clear();
             Changed?.Invoke();
@@ -29,6 +30,7 @@ namespace AnimeLegends
 
             Crystals = Math.Max(0, save.crystals);
             EnemiesDefeated = Math.Max(0, save.enemiesDefeated);
+            BossDefeated = save.bossDefeated;
 
             if (save.collectedCrystalIds != null)
             {
@@ -82,6 +84,15 @@ namespace AnimeLegends
             MobileHUD.RefreshMission();
             SaveService.Instance?.SaveNow();
             return true;
+        }
+
+        public static void RegisterBossDefeated()
+        {
+            if (BossDefeated) return;
+            BossDefeated = true;
+            Changed?.Invoke();
+            MobileHUD.RefreshMission();
+            SaveService.Instance?.SaveNow();
         }
 
         public static List<string> GetCollectedCrystalIds()
