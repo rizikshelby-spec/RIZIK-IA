@@ -131,7 +131,8 @@ function draw(){
  for(const c of crystals)if(!c.got){const [x,y]=worldToScreen(c.x,c.y,cam.x,cam.y);const bob=Math.sin(performance.now()/320+c.phase)*5;ctx.save();ctx.translate(x,y+bob);ctx.rotate(Math.PI/4);ctx.fillStyle='#5ce6f2';ctx.shadowColor='#5ce6f2';ctx.shadowBlur=18;ctx.fillRect(-10,-10,20,20);ctx.restore();ctx.shadowBlur=0}
  for(const c of chests)if(!c.open){const [x,y]=worldToScreen(c.x,c.y,cam.x,cam.y);ctx.fillStyle='#754528';ctx.fillRect(x-20,y-14,40,28);ctx.fillStyle='#d9ad51';ctx.fillRect(x-22,y-17,44,8);ctx.fillRect(x-3,y-5,6,14)}
  for(const e of enemies)if(e.alive){const [x,y]=worldToScreen(e.x,e.y,cam.x,cam.y);circle(x,y,19,'#9b3446');circle(x-6,y-6,5,'#ffb1a5');ctx.fillStyle='#fff';ctx.fillRect(x-20,y-31,40,5);ctx.fillStyle='#ed5360';ctx.fillRect(x-20,y-31,40*(e.hp/(e.id===2?90:55)),5)}
- // personagem com silhueta, roupa e animação procedural\n const [px,py]=worldToScreen(player.x,player.y,cam.x,cam.y);drawHeroSprite(px,py);
+ // personagem com silhueta, roupa e animação procedural
+ const [px,py]=worldToScreen(player.x,player.y,cam.x,cam.y);drawHeroSprite(px,py);
  // particles
  for(const p of particles){const [x,y]=worldToScreen(p.x,p.y,cam.x,cam.y);circle(x,y,p.r,p.color)}
  // vignette
