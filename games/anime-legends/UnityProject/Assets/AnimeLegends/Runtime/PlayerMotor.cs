@@ -29,6 +29,8 @@ namespace AnimeLegends
         public bool IsClimbing { get; private set; }
         public bool IsGliding { get; private set; }
         public bool IsSwimming { get; private set; }
+        public bool CanSavePosition => controller != null && controller.isGrounded &&
+                                       !IsSwimming && !IsClimbing && !IsGliding;
 
         public void SetCamera(Camera cameraToUse) => viewCamera = cameraToUse;
 
