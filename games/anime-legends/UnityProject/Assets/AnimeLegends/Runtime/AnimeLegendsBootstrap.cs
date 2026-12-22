@@ -7,13 +7,16 @@ namespace AnimeLegends
         private void Start()
         {
             GameProgress.Reset();
+            QuestManager questManager = new GameObject("Quest Manager").AddComponent<QuestManager>();
             BuildLighting();
             BuildGround();
             BuildScenery();
             BuildWaterAndCliffs();
+            BuildVillage();
 
             PlayerMotor player = BuildPlayer();
             BuildCamera(player.transform, player);
+            BuildGuideNpc(player.transform, questManager);
             BuildEnemies(player.transform);
             BuildCrystals();
             BuildPortal();
@@ -51,6 +54,100 @@ namespace AnimeLegends
             path.transform.position = new Vector3(0f, -0.08f, -20f);
             path.transform.localScale = new Vector3(1.7f, 1f, 8.8f);
             path.GetComponent<Renderer>().material = MakeMaterial(new Color(0.46f, 0.42f, 0.34f));
+        }
+
+        private static void BuildVillage()
+        {
+            Material plaster = MakeMaterial(new Color(0.73f, 0.64f, 0.48f));
+            Material timber = MakeMaterial(new Color(0.29f, 0.18f, 0.11f));
+            Material roof = MakeMaterial(new Color(0.38f, 0.19f, 0.14f));
+            Material glass = MakeMaterial(new Color(0.25f, 0.58f, 0.68f), true);
+
+            BuildHouse("Casa da praça", new Vector3(-9f, 0f, 12f), plaster, timber, roof, glass);
+            BuildHouse("Casa do moinho", new Vector3(10f, 0f, 17f), plaster, timber, roof, glass);
+
+            GameObject well = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            well.name = "Poço da vila";
+            well.transform.position = new Vector3(5f, 0.45f, 10f);
+            well.transform.localScale = new Vector3(2.4f, 0.45f, 2.4f);
+            well.GetComponent<Renderer>().material = MakeMaterial(new Color(0.42f, 0.45f, 0.48f));
+
+            GameObject wellWater = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            wellWater.name = "Água do poço";
+            wellWater.transform.position = new Vector3(5f, 0.93f, 10f);
+            wellWater.transform.localScale = new Vector3(1.65f, 0.04f, 1.65f);
+            wellWater.GetComponent<Renderer>().material = glass;
+            Object.Destroy(wellWater.GetComponent<Collider>());
+        }
+
+        private static void BuildHouse(string label, Vector3 position, Material wall, Material wood, Material roof, Material window)
+        {
+            GameObject house = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            house.name = label + " — paredes";
+            house.transform.position = position + new Vector3(0f, 1.65f, 0f);
+            house.transform.localScale = new Vector3(5.5f, 3.3f, 5f);
+            house.GetComponent<Renderer>().material = wall;
+
+            GameObject door = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            door.name = label + " — porta";
+            door.transform.position = position + new Vector3(0f, 1.05f, 2.56f);
+            door.transform.localScale = new Vector3(1.15f, 2.1f, 0.08f);
+            door.GetComponent<Renderer>().material = wood;
+
+            for (int side = -1; side <= 1; side += 2)
+            {
+                GameObject pane = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                pane.name = label + " — janela";
+                pane.transform.position = position + new Vector3(side * 1.7f, 2.15f, 2.57f);
+                pane.transform.localScale = new Vector3(0.85f, 0.8f, 0.08f);
+                pane.GetComponent<Renderer>().material = window;
+
+                GameObject roofPiece = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                roofPiece.name = label + " — telhado";
+                roofPiece.transform.position = position + new Vector3(side * 1.35f, 3.45f, 0f);
+                roofPiece.transform.localScale = new Vector3(3.2f, 0.38f, 5.8f);
+                roofPiece.transform.rotation = Quaternion.Euler(0f, 0f, side * -28f);
+                roofPiece.GetComponent<Renderer>().material = roof;
+            }
+        }
+
+        private static void BuildGuideNpc(Transform player, QuestManager questManager)
+        {
+            GameObject npc = new GameObject("Eira — guardiã do vale");
+            npc.transform.position = new Vector3(-1.8f, 0.05f, 9.2f);
+            QuestNpc guide = npc.AddComponent<QuestNpc>();
+            guide.Initialize(player, questManager);
+
+            GameObject cloak = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            cloak.name = "Manto de Eira";
+            cloak.transform.SetParent(npc.transform, false);
+            cloak.transform.localPosition = new Vector3(0f, 0.95f, 0f);
+            cloak.transform.localScale = new Vector3(0.82f, 0.95f, 0.82f);
+            Object.Destroy(cloak.GetComponent<Collider>());
+            cloak.GetComponent<Renderer>().material = MakeMaterial(new Color(0.12f, 0.34f, 0.30f));
+
+            GameObject face = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            face.name = "Rosto de Eira";
+            face.transform.SetParent(npc.transform, false);
+            face.transform.localPosition = new Vector3(0f, 2.02f, 0f);
+            face.transform.localScale = Vector3.one * 0.58f;
+            Object.Destroy(face.GetComponent<Collider>());
+            face.GetComponent<Renderer>().material = MakeMaterial(new Color(0.88f, 0.68f, 0.55f));
+
+            GameObject hair = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            hair.name = "Cabelo de Eira";
+            hair.transform.SetParent(npc.transform, false);
+            hair.transform.localPosition = new Vector3(0f, 2.28f, -0.13f);
+            hair.transform.localScale = new Vector3(0.66f, 0.55f, 0.7f);
+            Object.Destroy(hair.GetComponent<Collider>());
+            hair.GetComponent<Renderer>().material = MakeMaterial(new Color(0.2f, 0.17f, 0.28f));
+
+            GameObject marker = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            marker.name = "Marcador de missão";
+            marker.transform.position = npc.transform.position + Vector3.up * 3.15f;
+            marker.transform.localScale = Vector3.one * 0.34f;
+            Object.Destroy(marker.GetComponent<Collider>());
+            marker.GetComponent<Renderer>().material = MakeMaterial(new Color(1f, 0.75f, 0.18f), true);
         }
 
         private static void BuildScenery()
@@ -268,6 +365,12 @@ namespace AnimeLegends
             gate.transform.localScale = new Vector3(3.7f, 4.4f, 0.12f);
             gate.GetComponent<Renderer>().material = glow;
             Object.Destroy(gate.GetComponent<Collider>());
+            BoxCollider trigger = gate.AddComponent<BoxCollider>();
+            trigger.isTrigger = true;
+            Rigidbody portalBody = gate.AddComponent<Rigidbody>();
+            portalBody.isKinematic = true;
+            portalBody.useGravity = false;
+            gate.AddComponent<PortalGate>();
         }
 
         private static Material MakeMaterial(Color color, bool emission = false)
