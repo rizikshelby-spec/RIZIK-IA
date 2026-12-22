@@ -1,51 +1,50 @@
 # Catálogo de fontes candidatas — 22/12/2026
 
-Nenhum arquivo novo foi aprovado para treino. O ONNX preservado não foi alterado. *Minha formação* continua fora.
+Nenhum arquivo novo foi aprovado para treino. O ONNX preservado não foi alterado. O que não passou continua fora do corpus.
 
-## O Guarani de 1857 — cópia localizada, texto sujo
+## O que já estava bloqueado
 
-A primeira edição em livro está na Brasiliana USP, item `bbm/4655`.
+*Iracema* tem o erro `solidÕes`. *O Guarani* de 1857 foi localizado, mas o OCR está sujo e difere da edição de 1883, que também não entrou. A digitalização de *Ubirajara* de 1874 não tem texto legível. *Minha formação* continua fora por causa das citações de terceiros.
 
-- Arquivo: `https://digital.bbm.usp.br/bitstream/bbm/4655/1/001775_COMPLETO.pdf`
-- SHA-256: `91890aae56afe62d04ce9fa7886b5738236e3d1ec7c04494021cadb4320487ce`
-- 11.853.159 bytes, 715 páginas. A biblioteca marca a obra como domínio público.
-- A página de rosto lê: *Guarany. Romance brasileiro.* Rio de Janeiro, Empreza Nacional do Diario, 1857.
-- Na nota de abertura, Alencar diz que o livro foi escrito folhetim por folhetim para o *Diário*, chama-o de prova tipográfica e assina *J. de Al.*, 1º de fevereiro de 1857.
+## Elementos de geometria, de Clairaut — separado, não aprovado
 
-Essa nota não é o “Ao leitor” da edição de 1883. O começo do capítulo também mudou. Em 1857, o Paquequer vai “saltando de cascata em cascata”. Em 1883, “soltando de cascata em cascata”. São dois textos do autor, não a mesma cópia.
+Arquivo: Gutenberg 78897, `https://www.gutenberg.org/cache/epub/78897/pg78897.txt`.
 
-A leitura automática do PDF troca letras e junta linhas. A última página é um aviso moderno da Brasiliana. As notas de 1857 continuam a citar Gabriel Soares e Balthazar da Silva Lisboa. Por isso o arquivo de 1857 não entra, e a quinta edição de 1883, já separada nos dois tomos, também não entra.
+- SHA-256 do arquivo inteiro: `b8e01ae8599ce5349c687870fdec8d11919102e1a9917c1fb3a9ec666a5e4164`
+- 249.558 bytes. Lisboa, Régia Oficina Tipográfica, 1772. Clairaut morreu em 1765. O tradutor, Joaquim Carneiro da Silva, viveu de 1727 a 1818. O prazo brasileiro dos dois já passou.
 
-## Ubirajara de 1874 — a digitalização chegou, o texto não
+| Parte | Linhas | Bytes | SHA-256 | Decisão |
+|---|---|---:|---|---|
+| Dedicatória do tradutor a Pombal | 64–101 | 1.593 | `2c662c927c1b0fc9e77e93fe9553db7d3e3054b055d7770ed412a6a8960f4aad` | Texto do tradutor. Separada do tratado. |
+| “Do editor” | 106–122 | 986 | `7cdfe28ae51032c019464b07d94e696d0950e82479db97756b9e94923b72b78e` | Fora. É o editor de 1772, não Clairaut nem o tradutor. |
+| Prólogo | 139–276 | 8.147 | `1bf3cceffbf9884ed2d7ef6ff08b7042d596b3ef39e84fd3d0fed724a097e298` | Voz de Clairaut na tradução. Separado. |
+| Partes I a III | 288–3420 | 127.992 | `bb5e516b68ce35baff5fde476baa44f4904f07a723075e91eee965167dac2960` | Numeracão completa: 75, 28 e 35 artigos, sem falta. Não aprovado. |
+| Parte IV | 3438–5039 | 63.311 | `fcc0a94087dc4314710f62081eaa1eea0a55ac88a6e6f48965d795e0b0ee66b7` | Vai até o artigo LXXXIV, mas o artigo XVIII está escrito `VIII.` |
+| Notas de transcrição | 5839–5844 | 226 | `896311c5b202f073a47f22e7694f8bf0dee64dfd1ed49e850decc2011bb825b9` | Fora. São dos revisores modernos. Dizem que corrigiram erros gráficos e criaram um índice. |
 
-O arquivo da Wikimedia Commons `Ubirajara- lenda tupy.pdf` é a digitalização catalogada pela Wikisource como o original de 1874: Rio de Janeiro, B. L. Garnier, *Ubirajara: lenda tupy*, 221 páginas.
+O tratado cita 14 estampas. No arquivo elas são só a marca `[Illustration]`, 24 vezes. Sem as figuras, a demonstração fica incompleta. O erro `VIII.` no lugar de XVIII impede a parte IV. Nada disso foi copiado para o corpus.
 
-- SHA-256: `d4a3df269c561fc08cdaf0d84b39a06ef67a01de0478890f6e4a5caa2eed76c3`
-- 3.609.484 bytes.
-- Não há camada de texto. A extração só devolveu as palavras “UBIRAJARA LENDA”, na página 5. Não foi possível ler o miolo nem compará-lo com o eBook de 1911.
+## Documentação do Python — a CC0 não cobre os arquivos de tradução
 
-A lenda do eBook 38496 continua bloqueada.
+O arquivo `LICENSE` do ramo `main` de `python/python-docs-pt-br` é a CC0 1.0. Esse ramo não contém a documentação. Contém os scripts e o leia-me. A CC0 vale para esse material.
 
-## Minha formação
+O ramo `3.13`, onde estão as traduções, não tem arquivo `LICENSE`. São 515 arquivos `.po`. O cabeçalho lido em `tutorial/introduction.po` e em `license.po` diz outra coisa:
 
-Continua fora. As citações de Bagehot, Renan, George Sand, Rebouças, Leão XIII e dos demais terceiros não foram removidas, e o memorial não foi copiado para o corpus.
+- `Copyright (C) 2001-2026, Python Software Foundation`
+- `This file is distributed under the same license as the Python package.`
 
-## Matemática — um candidato com direito antigo comprovado
+Essa é a licença PSF versão 2. Ela permite uso comercial e obra derivada, desde que o aviso de copyright seja mantido. Não é CC0.
 
-*Elementos de geometria*, de Alexis-Claude Clairaut, traduzidos por Joaquim Carneiro da Silva. Lisboa, Régia Oficina Tipográfica, 1772. Gutenberg eBook 78897.
+O acordo de contribuição diz que o tradutor cede a tradução à PSF sob CC0. Quem recebe o arquivo pronto recebe o aviso da PSF, não uma CC0 no lugar dele. A CC0 do acordo não apaga o inglês original, que continua no `msgid`.
 
-Clairaut morreu em 1765. O tradutor, Joaquim Carneiro da Silva, viveu de 1727 a 1818. Os dois prazos brasileiros já passaram. A licença do Gutenberg permite a cópia. O livro não foi ingerido. Antes de qualquer uso é preciso separar a dedicação do tradutor e deixar de fora as notas modernas de transcrição, que estão no fim do arquivo.
+Em 21 de dezembro de 2026, a versão 3.13 estava 59,01% traduzida: 49.921 de 79.185 segmentos. No tutorial amostrado, 99 de 121 segmentos de uma linha ainda estavam vazios. Usar o arquivo inteiro misturaria inglês e português.
 
-Foram rejeitados, sem cópia: apostilas escolares com copyright, livros obtidos em cópia não autorizada e um manual de braille marcado como domínio público só pelo enviador do arquivo.
+Nenhum arquivo `.po` foi copiado para o corpus.
 
-## Programação — a tradução brasileira do Python está em CC0
+## Busca de novas fontes
 
-O arquivo `LICENSE` do repositório `python/python-docs-pt-br`, na linha principal, é a licença CC0 1.0. Ela permite uso comercial e não exige que o modelo seja aberto. O acordo de contribuição do mesmo repositório diz que as traduções são oferecidas à PSF sob essa licença. A documentação original em inglês continua sob a licença PSF 2, que também autoriza obras derivadas, desde que o aviso seja mantido.
-
-O repositório não foi copiado. Ainda não houve separação entre texto explicativo, exemplos e comentários de tradutores.
-
-Foram recusados: o repositório `CodesdaLu/Programming-Books`, que reúne livros protegidos, e projetos de código sob licença MIT que não são um corpus de prosa. Licença de software não foi tratada como autorização de um livro.
+Não apareceu no Gutenberg outro tratado de matemática em português com autor, tradutor e data conferidos. O dicionário de Cândido de Figueiredo não é um livro de matemática e não foi aberto. Um compêndio universitário de 2010 está à venda e foi recusado. Um método de português de 1857 está escrito em inglês e não serve como prosa explicativa brasileira.
 
 ## Decisão
 
-A edição de 1857 de *O Guarani* foi encontrada e difere da de 1883, mas o OCR não serve. A digitalização de *Ubirajara* de 1874 foi obtida, sem texto legível. *Minha formação* permanece fora. Há um livro de geometria de 1772 e a documentação brasileira do Python com autorização comprovada; nenhum dos dois foi ingerido. Nenhum treinamento foi iniciado.
+O livro de Clairaut foi separado. As partes I a III estão numeradas, mas sem as estampas, e a parte IV tem um artigo mal numerado. Não entra. A CC0 da documentação Python vale para o ramo de ferramentas, não para os arquivos traduzidos, que declaram a licença PSF e ainda estão pela metade em inglês. Não entram. Não houve fonte nova aprovada. Nenhum treinamento foi iniciado.
