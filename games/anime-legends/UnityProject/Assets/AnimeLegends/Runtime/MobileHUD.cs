@@ -7,21 +7,44 @@ namespace AnimeLegends
     public sealed class MobileHUD : MonoBehaviour
     {
         public static Vector2 MoveInput { get; private set; }
+        public static bool SprintToggled { get; set; }
+        private static Vector2 lookDelta;
+        private static bool jumpRequested;
+
         private static Text missionLabel;
         private static Text statusLabel;
+        private Text statsLabel;
         private CombatSystem combat;
         private PlayerVitals vitals;
-        private Text statsLabel;
+        private PlayerMotor motor;
 
         public void Initialize(CombatSystem combatSystem)
         {
             combat = combatSystem;
             vitals = combatSystem != null ? combatSystem.GetComponent<PlayerVitals>() : null;
+            motor = combatSystem != null ? combatSystem.GetComponent<PlayerMotor>() : null;
+            SprintToggled = false;
+            jumpRequested = false;
+            lookDelta = Vector2.zero;
             Build();
             RefreshMission();
         }
 
         public static void SetMoveInput(Vector2 value) => MoveInput = Vector2.ClampMagnitude(value, 1f);
+        public static void AddLookDelta(Vector2 value) => lookDelta += value;
+        public static Vector2 ConsumeLookDelta()
+        {
+            Vector2 value = lookDelta;
+            lookDelta = Vector2.zero;
+            return value;
+        }
+        public static void RequestJump() => jumpRequested = true;
+        public static bool ConsumeJumpRequest()
+        {
+            bool value = jumpRequested;
+            jumpRequested = false;
+            return value;
+        }
 
         public static void SetStatus(string value)
         {
@@ -40,20 +63,23 @@ namespace AnimeLegends
 
         private void Update()
         {
-            if (statsLabel != null && vitals != null && combat != null)
-                statsLabel.text = $"VIDA: {Mathf.CeilToInt(vitals.Health)}   KI: {Mathf.CeilToInt(combat.Energy)}";
+            if (statsLabel == null) return;
+
+            int hp = vitals != null ? Mathf.CeilToInt(vitals.Health) : 100;
+            int ki = combat != null ? Mathf.CeilToInt(combat.Energy) : 100;
+            int stamina = motor != null ? Mathf.CeilToInt(motor.Stamina) : 100;
+            statsLabel.text = $"VIDA {hp}   KI {ki}   FÔLEGO {stamina}";
         }
 
         private void Build()
         {
             if (FindFirstObjectByType<EventSystem>() == null)
-            {
-                GameObject eventObject = new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
-            }
+                new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
 
             GameObject canvasObject = new GameObject("HUD Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             Canvas canvas = canvasObject.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+
             CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920, 1080);
@@ -64,12 +90,25 @@ namespace AnimeLegends
             missionLabel.color = Color.white;
 
             statusLabel = CreateText(canvas.transform, "Status", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -24f), new Vector2(620f, 60f), 26, TextAnchor.MiddleCenter);
+                new Vector2(0f, -24f), new Vector2(760f, 60f), 26, TextAnchor.MiddleCenter);
             statusLabel.text = "Explore o vale e prepare-se para lutar.";
 
             statsLabel = CreateText(canvas.transform, "Stats", new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-24f, -24f), new Vector2(500f, 60f), 26, TextAnchor.UpperRight);
-            statsLabel.text = "VIDA: 100   KI: 100";
+                new Vector2(-24f, -24f), new Vector2(620f, 60f), 25, TextAnchor.UpperRight);
+            statsLabel.text = "VIDA 100   KI 100   FÔLEGO 100";
+
+            GameObject lookObject = new GameObject("Camera Look Area", typeof(RectTransform), typeof(Image));
+            lookObject.transform.SetParent(canvas.transform, false);
+            RectTransform lookRect = lookObject.GetComponent<RectTransform>();
+            lookRect.anchorMin = new Vector2(0.42f, 0f);
+            lookRect.anchorMax = Vector2.one;
+            lookRect.offsetMin = Vector2.zero;
+            lookRect.offsetMax = Vector2.zero;
+            lookRect.SetAsFirstSibling();
+            Image lookImage = lookObject.GetComponent<Image>();
+            lookImage.color = new Color(1f, 1f, 1f, 0.01f);
+            lookImage.raycastTarget = true;
+            lookObject.AddComponent<CameraLookArea>();
 
             GameObject stickBase = CreateImage(canvas.transform, "Joystick Base", new Vector2(0f, 0f),
                 new Vector2(0f, 0f), new Vector2(145f, 145f), new Vector2(220f, 220f),
@@ -80,10 +119,12 @@ namespace AnimeLegends
             VirtualJoystick joystick = stickBase.AddComponent<VirtualJoystick>();
             joystick.Initialize(stickBase.GetComponent<RectTransform>(), stickHandle.GetComponent<RectTransform>());
 
-            CreateButton(canvas.transform, "SOCO", new Vector2(1f, 0f), new Vector2(-260f, 190f), () => combat.Attack());
-            CreateButton(canvas.transform, "ESQUIVA", new Vector2(1f, 0f), new Vector2(-135f, 85f), () => combat.Dodge());
-            CreateButton(canvas.transform, "RAJADA KI", new Vector2(1f, 0f), new Vector2(-135f, 220f), () => combat.KiBlast());
-            CreateButton(canvas.transform, "ENERGIA", new Vector2(1f, 0f), new Vector2(-260f, 85f), () => combat.ChargeEnergy());
+            CreateButton(canvas.transform, "ATAQUE", new Vector2(1f, 0f), new Vector2(-315f, 220f), () => combat.Attack());
+            CreateButton(canvas.transform, "ESQUIVA", new Vector2(1f, 0f), new Vector2(-190f, 220f), () => combat.Dodge());
+            CreateButton(canvas.transform, "PODER", new Vector2(1f, 0f), new Vector2(-65f, 220f), () => combat.KiBlast());
+            CreateButton(canvas.transform, "PULAR", new Vector2(1f, 0f), new Vector2(-315f, 85f), RequestJump);
+            CreateButton(canvas.transform, "CORRER", new Vector2(1f, 0f), new Vector2(-190f, 85f), () => SprintToggled = !SprintToggled);
+            CreateButton(canvas.transform, "CARREGAR", new Vector2(1f, 0f), new Vector2(-65f, 85f), () => combat.ChargeEnergy());
         }
 
         private static Text CreateText(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax,
@@ -129,12 +170,22 @@ namespace AnimeLegends
             Button button = buttonObject.AddComponent<Button>();
             button.onClick.AddListener(action);
             Text text = CreateText(buttonObject.transform, "Label", Vector2.zero, Vector2.one,
-                Vector2.zero, Vector2.zero, 19, TextAnchor.MiddleCenter);
+                Vector2.zero, Vector2.zero, 18, TextAnchor.MiddleCenter);
+            text.rectTransform.anchorMin = Vector2.zero;
+            text.rectTransform.anchorMax = Vector2.one;
             text.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            text.rectTransform.offsetMin = Vector2.zero;
+            text.rectTransform.offsetMax = Vector2.zero;
             text.text = label;
             text.fontStyle = FontStyle.Bold;
             text.color = Color.white;
         }
+    }
+
+    public sealed class CameraLookArea : MonoBehaviour, IPointerDownHandler, IDragHandler
+    {
+        public void OnPointerDown(PointerEventData eventData) => MobileHUD.AddLookDelta(eventData.delta);
+        public void OnDrag(PointerEventData eventData) => MobileHUD.AddLookDelta(eventData.delta);
     }
 
     public sealed class VirtualJoystick : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler
