@@ -113,11 +113,14 @@ namespace AnimeLegends
                 }
 
                 PlayerMotor player = FindFirstObjectByType<PlayerMotor>();
-                if (player != null)
+                if (player != null && player.CanSavePosition)
                 {
                     Data.playerPosition = player.transform.position;
                     Data.hasPlayerPosition = true;
+                }
 
+                if (player != null)
+                {
                     PartyManager party = player.GetComponent<PartyManager>();
                     if (party != null)
                         Data.activeCharacterIndex = party.ActiveIndex;
