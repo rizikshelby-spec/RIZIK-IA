@@ -8,6 +8,8 @@ namespace AnimeLegends
         [SerializeField] private float walkSpeed = 5.2f;
         [SerializeField] private float sprintSpeed = 8.1f;
         [SerializeField] private float turnSpeed = 14f;
+        [SerializeField] private float moveAcceleration = 18f;
+        [SerializeField] private float moveDeceleration = 24f;
         [SerializeField] private float gravity = -24f;
         [SerializeField] private float jumpHeight = 1.65f;
         [SerializeField] private float maxStamina = 100f;
@@ -22,6 +24,7 @@ namespace AnimeLegends
         private Camera viewCamera;
         private float verticalVelocity;
         private float stamina;
+        private Vector3 smoothedMove;
 
         public float Stamina => stamina;
         public float MaxStamina => maxStamina;
@@ -30,6 +33,8 @@ namespace AnimeLegends
         public bool IsGliding { get; private set; }
         public bool IsSwimming { get; private set; }
         public float HorizontalSpeed { get; private set; }
+        public float VerticalVelocity => verticalVelocity;
+        public bool IsGrounded => controller != null && controller.isGrounded;
         public bool CanSavePosition => controller != null && controller.isGrounded &&
                                        !IsSwimming && !IsClimbing && !IsGliding;
 
@@ -52,7 +57,10 @@ namespace AnimeLegends
             forward.Normalize();
             right.Normalize();
 
-            Vector3 move = forward * input.y + right * input.x;
+            Vector3 desiredMove = forward * input.y + right * input.x;
+            float smoothing = desiredMove.sqrMagnitude > 0.001f ? moveAcceleration : moveDeceleration;
+            smoothedMove = Vector3.MoveTowards(smoothedMove, desiredMove, smoothing * Time.deltaTime);
+            Vector3 move = smoothedMove;
             if (move.sqrMagnitude > 0.001f)
             {
                 Quaternion targetRotation = Quaternion.LookRotation(move, Vector3.up);
