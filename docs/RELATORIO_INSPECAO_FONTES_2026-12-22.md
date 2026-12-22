@@ -131,3 +131,28 @@ Esta etapa retomou os quatro livros da seção 1 para tentar obter os binários 
 Os repositórios exibem os metadados e os nomes/tamanhos dos arquivos, mas os binários não puderam ser obtidos nesta sessão. O ambiente de execução também não conseguiu resolver os domínios externos para baixar os PDFs diretamente. Assim, não foi possível renderizar páginas, produzir capturas de tela, conferir a folha de rosto, contar folhas físicas/digitais, verificar lacunas, avaliar legibilidade ou testar continuidade entre partes.
 
 **Decisão:** manter os quatro títulos como CANDIDATOS / NÃO APROVADOS. Não alegar inspeção integral, não extrair conteúdo de espelhos não oficiais, não incorporar dados ao corpus e não iniciar treinamento. O ONNX existente permanece intocado. Para concluir a auditoria visual, será necessário dispor dos arquivos PDF originais obtidos dos repositórios institucionais (ou uma cópia fornecida pelo responsável pelo acervo) e repetir o fluxo renderização → conferência visual → extração auxiliar → preflight.
+
+
+## 9. Nova inspeção visual — Arithmetica da infancia (1890)
+
+Nesta continuação foi possível abrir o PDF diretamente pelo link oficial de bitstream da UFSC e renderizar páginas selecionadas do arquivo de 40 páginas:
+https://repositorio.ufsc.br/bitstream/handle/123456789/100349/LACERDA_Joaquim_Arithmetica_da_Infancia_1890.pdf?isAllowed=y&sequence=4
+
+### Evidências visuais examinadas
+- Página digital 1: capa com título, autor, editora B. L. Garnier, Rio de Janeiro/Paris e indicação dos 120 problemas.
+- Página digital 2: folha de rosto repetida, carimbos e anotações de acervo.
+- Página digital 3: anúncio editorial no verso e nova folha de rosto; há desgaste e dano visível na borda/encadernação.
+- Página digital 11 (amostra): páginas impressas 16–17, com divisão, prova real, prova dos nove, pesos/medidas e dinheiro em réis. Texto legível na imagem amostrada, com marcas de acervo.
+- Página digital 21 (amostra): páginas impressas 36–37, com números complexos e multiplicação de números complexos. Há manchas/desgaste na dobra e algumas marcas.
+- Página digital 39: índice das matérias. O índice lista conteúdos desde definições e quatro operações até frações, números decimais, sistema métrico, razões/proporções, regras, raízes, progressões e solução de problemas; também lista um “Ligeiro esboço da História do Brazil”.
+
+### O que esta amostra permite concluir
+1. O PDF oficial existe, abre e contém imagens digitalizadas do exemplar; portanto, a falha anterior era de acesso intermitente/visualizador, não ausência do arquivo.
+2. A amostra confirma material matemático efetivo, texto em português histórico e legibilidade razoável em algumas páginas; também confirma marcas físicas, carimbos e desgaste.
+3. O índice aponta conteúdo aritmético amplo e uma seção adicional de história do Brasil. Essa seção não deve ser incluída em uma extração focada em matemática sem uma decisão de escopo separada.
+4. O arquivo tem 40 páginas digitais, enquanto o índice apresenta paginação impressa até pelo menos 69; isso é compatível com imagens de páginas abertas em dupla ou folhas digitalizadas, mas ainda precisa ser conferido pela sequência completa.
+5. A amostragem não equivale à inspeção integral: não foram verificadas todas as páginas, lacunas, duplicações, orientação, qualidade de OCR, nem a continuidade completa do exemplar.
+
+**Estado atualizado de Lacerda:** FAC-SÍMILE LOCALIZADO E AMOSTRADO; CANDIDATO / NÃO APROVADO PARA EXTRAÇÃO OU TREINO. Próximo passo: inspecionar a sequência completa das 40 páginas digitais, identificar limites exatos da seção matemática, conferir páginas ausentes/duplicadas e produzir OCR revisável antes de qualquer decisão de incorporação.
+
+As outras três obras permanecem sem inspeção visual nesta sessão; seus links de bitstream continuam retornando erro no acesso disponível.
