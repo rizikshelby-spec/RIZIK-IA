@@ -1,6 +1,9 @@
 #if UNITY_EDITOR
 using System.IO;
+using System.Linq;
+using System.Reflection;
 using UnityEditor;
+using UnityEditor.Build.Profile;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -109,27 +112,58 @@ namespace AnimeLegends.Editor
 
         private static void EnableNewInputBackend()
         {
-            PlayerSettings[] settings = Resources.FindObjectsOfTypeAll<PlayerSettings>();
-            if (settings == null || settings.Length == 0)
+            PlayerSettings settings = FindActivePlayerSettings();
+            if (settings == null)
             {
-                Debug.LogWarning("ANIME LEGENDS: não foi possível localizar PlayerSettings para ativar o novo Input System. Verifique Project Settings > Player > Active Input Handling.");
+                Debug.LogWarning("ANIME LEGENDS: não foi possível localizar os Player Settings do Build Profile ativo. Ajuste Player > Active Input Handling para Input System Package (New).");
                 return;
             }
 
-            SerializedObject serialized = new SerializedObject(settings[0]);
+            SerializedObject serialized = new SerializedObject(settings);
             SerializedProperty activeInput = serialized.FindProperty("activeInputHandler");
             if (activeInput == null)
             {
-                Debug.LogWarning("ANIME LEGENDS: a propriedade activeInputHandler não foi encontrada. Verifique Project Settings > Player > Active Input Handling.");
+                Debug.LogWarning("ANIME LEGENDS: activeInputHandler não foi encontrado. Ajuste Player > Active Input Handling para Input System Package (New).");
                 return;
             }
 
-            // 1 = Input System Package (New). Os scripts do protótipo já usam Input Actions.
+            // 1 = Input System Package (New).
             if (activeInput.intValue != 1)
             {
                 activeInput.intValue = 1;
                 serialized.ApplyModifiedProperties();
+                AssetDatabase.SaveAssets();
             }
+        }
+
+        private static PlayerSettings FindActivePlayerSettings()
+        {
+#if UNITY_6000_0_OR_NEWER
+            Type profileType = typeof(BuildProfile);
+            FieldInfo globalField = profileType.GetField("s_GlobalPlayerSettings",
+                BindingFlags.Static | BindingFlags.NonPublic);
+
+            PlayerSettings globalSettings = globalField != null
+                ? globalField.GetValue(null) as PlayerSettings
+                : null;
+
+            BuildProfile activeProfile = BuildProfile.GetActiveBuildProfile();
+            if (activeProfile != null)
+            {
+                FieldInfo profileSettingsField = profileType.GetField("m_PlayerSettings",
+                    BindingFlags.Instance | BindingFlags.NonPublic);
+                PlayerSettings profileSettings = profileSettingsField != null
+                    ? profileSettingsField.GetValue(activeProfile) as PlayerSettings
+                    : null;
+
+                if (profileSettings != null)
+                    return profileSettings;
+            }
+
+            if (globalSettings != null)
+                return globalSettings;
+#endif
+            return Resources.FindObjectsOfTypeAll<PlayerSettings>().FirstOrDefault();
         }
     }
 }
