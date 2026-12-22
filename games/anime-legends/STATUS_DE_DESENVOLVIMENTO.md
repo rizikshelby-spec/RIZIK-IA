@@ -15,7 +15,7 @@
 - Direção de IP original: não reutilizar personagens, nomes, mapas, músicas, modelos ou outros assets de Genshin Impact/animes.
 
 ### Código de protótipo
-- Inicializador que gera uma arena/vale simples a partir de primitivas 3D.
+- Inicializador que gera uma região de teste com Terrain procedural (altura por ruído, clareira, caminho e bacia do lago), objetos provisórios e estruturas de vila.
 - Personagem básico, CharacterController e câmera orbital com tentativa de prevenção de colisão.
 - Movimento com corrida, stamina, salto, planagem simples, escalada por marcador e nado em volume de água.
 - Quatro definições provisórias de personagens e troca de integrante.
@@ -25,7 +25,8 @@
 - Cristais colecionáveis e uma missão experimental.
 - HUD de protótipo com joystick, arraste para câmera, botões touch, Safe Area e Input System UI Module.
 - InputRouter com bindings de teclado, mouse e gamepad; movimentos, câmera, combate, interação, troca de equipe e UI já apontam para o novo Input System.
-- Assistente Editor para criar/atribuir URP em Graphics e Quality e gerar a cena de teste.
+- Assistente Editor para criar/atribuir URP em Graphics e Quality, gerar a cena e diagnosticar configurações.
+- Dependências atualizadas para Input System 1.20.2 e Addressables 2.10.3 na linha Unity 6000.3.
 - Vila inicial com Eira, missão curta e portal que muda de estado quando a missão é concluída.
 - Lago com volume de nado, penhasco marcado para escalada e movimento básico de corrida, salto e planagem.
 - Equipe experimental de quatro personagens com troca e afinidades elementais.
@@ -34,12 +35,12 @@
 
 - **Não existe build APK, AAB, EXE ou IPA.**
 - **O projeto ainda não foi aberto, compilado ou testado no Unity Editor nesta etapa.** As verificações feitas até aqui foram revisão estática dos arquivos e das ligações entre métodos; isso não prova compilação nem execução.
-- A cena é um blockout gerado por primitivas; não tem arte, terreno, vegetação, personagens ou animações no nível visual de Genshin Impact.
+- A cena é um blockout com terreno procedural e objetos por primitivas; ainda não tem arte final, texturas e vegetação de produção, personagens com rigs/animações ou qualidade visual de um RPG AAA.
 - Os quatro membros ainda compartilham um modelo provisório; a troca muda o perfil/elemento e a cor, não troca modelos, rigs, animações e movesets completos.
 - A história ainda é apenas um prólogo de missão simples; diálogos completos, inventário, equipamento, chefes, puzzles elaborados, domínios, save local, mapa funcional, viagem rápida e regiões streaming continuam pendentes.
 - O URP está declarado como dependência. O assistente Editor tenta criar e atribuir o URP Asset, mas essa ação ainda não foi executada no Unity Editor.
 - A migração dos scripts de gameplay e da UI para o Input System foi registrada no código; ainda é necessário compilar e verificar bindings, eventos touch, câmera e controle físico no Unity Editor.
-- A água, escalada, planagem e troca de personagens foram registradas em código, mas ainda precisam de teste dentro do Unity e ajuste de colisões, câmera e resposta dos controles.
+- O terreno, água, escalada, planagem e troca de personagens foram registrados em código, mas ainda precisam de teste dentro do Unity e ajuste de colisões, câmera, altura do terreno e resposta dos controles.
 - Sem validação de FPS, temperatura, bateria, consumo de memória, compatibilidade de controles ou estabilidade em aparelhos reais.
 
 ## Dependências alinhadas à linha LTS escolhida
@@ -54,8 +55,8 @@ A seleção foi feita para evitar misturar pacotes destinados a linhas diferente
 
 ## Próxima ordem de trabalho
 
-1. Abrir o projeto no Unity 6000.3.31f1, resolver pacotes e criar/atribuir URP Asset.
-2. Gerar a cena de protótipo e corrigir todos os erros da Console.
+1. Abrir o projeto no Unity 6000.3.31f1, resolver pacotes e executar o assistente de URP.
+2. Gerar a cena de teste, executar Diagnosticar projeto e corrigir todos os erros da Console.
 3. Executar o assistente de configuração URP e validar o Input System novo.
 4. Validar câmera, colisão, escalada, nado, planagem, troca de personagem e reações no Editor.
 5. Construir cenário autoral da primeira região, com escala, relevo, água, landmarks e caminho de exploração.
