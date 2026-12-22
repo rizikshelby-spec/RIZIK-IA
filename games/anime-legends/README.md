@@ -14,8 +14,8 @@ Leia primeiro:
 ## Estado atual
 
 **Fundação de protótipo — ainda não é uma vertical slice validada nem uma versão pronta para instalação.** A branch contém:
-- Projeto Unity inicial e geração de arena simples.
-- Movimentação, câmera de acompanhamento, combate, inimigos e cristais de teste.
+- Projeto Unity inicial e geração de região de teste com Terrain procedural, vila, lago, penhasco e portal.
+- Movimentação, câmera orbital, corrida, salto, planagem, tentativa de escalada/nado, combate, inimigos e cristais de teste.
 - HUD touch experimental.
 - Direção e arquitetura revisadas para evoluir a um RPG open-world com equipe, elementos e regiões.
 
@@ -39,7 +39,8 @@ O URP é a base para perfis gráficos escaláveis de PC a mobile. O pacote URP d
 3. Aguarde o Package Manager resolver os pacotes.
 4. No Unity, execute **ANIME LEGENDS > 1 - Configurar URP multiplataforma**. O assistente cria/seleciona o URP Asset e o atribui em Graphics e Quality.
 5. Execute **ANIME LEGENDS > 2 - Gerar arena de teste** para criar a cena inicial.
-6. Abra `Assets/Scenes/AnimeLegendsPrototype.unity` e pressione Play.
+6. Execute **ANIME LEGENDS > 3 - Diagnosticar projeto** e confira a Console.
+7. Abra `Assets/Scenes/AnimeLegendsPrototype.unity` e pressione Play.
 
 ## Controles do protótipo atual
 
