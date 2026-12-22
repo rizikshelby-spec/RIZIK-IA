@@ -15,6 +15,7 @@ namespace AnimeLegends
         private static Text statusLabel;
         private static Text partyLabel;
         private Text statsLabel;
+        private Text contextualActionLabel;
         private CombatSystem combat;
         private PartyManager party;
         private PlayerVitals vitals;
@@ -86,6 +87,9 @@ namespace AnimeLegends
             int ki = combat != null ? Mathf.CeilToInt(combat.Energy) : 100;
             int stamina = motor != null ? Mathf.CeilToInt(motor.Stamina) : 100;
             statsLabel.text = $"VIDA {hp}   KI {ki}   FÔLEGO {stamina}";
+
+            if (contextualActionLabel != null)
+                contextualActionLabel.text = QuestNpc.NearbyNpc != null ? "FALAR" : "TROCAR";
         }
 
         private void Build()
@@ -145,7 +149,7 @@ namespace AnimeLegends
             CreateButton(canvas.transform, "PODER", new Vector2(1f, 0f), new Vector2(-65f, 220f), () => combat.KiBlast());
             CreateButton(canvas.transform, "PULO / PLANAR", new Vector2(1f, 0f), new Vector2(-315f, 85f), RequestJump);
             CreateButton(canvas.transform, "CORRER", new Vector2(1f, 0f), new Vector2(-190f, 85f), () => SprintToggled = !SprintToggled);
-            CreateButton(canvas.transform, "AÇÃO / TROCA", new Vector2(1f, 0f), new Vector2(-65f, 85f), () =>
+            contextualActionLabel = CreateButton(canvas.transform, "TROCAR", new Vector2(1f, 0f), new Vector2(-65f, 85f), () =>
             {
                 if (!QuestNpc.TryInteractNearby()) party?.SwitchNext();
             });
@@ -188,7 +192,7 @@ namespace AnimeLegends
             return go;
         }
 
-        private static void CreateButton(Transform parent, string label, Vector2 anchor, Vector2 position, UnityEngine.Events.UnityAction action)
+        private static Text CreateButton(Transform parent, string label, Vector2 anchor, Vector2 position, UnityEngine.Events.UnityAction action)
         {
             GameObject buttonObject = CreateImage(parent, label + " Button", anchor, anchor, position,
                 new Vector2(112f, 112f), new Color(0.08f, 0.28f, 0.55f, 0.82f));
@@ -204,6 +208,7 @@ namespace AnimeLegends
             text.text = label;
             text.fontStyle = FontStyle.Bold;
             text.color = Color.white;
+            return text;
         }
     }
 
