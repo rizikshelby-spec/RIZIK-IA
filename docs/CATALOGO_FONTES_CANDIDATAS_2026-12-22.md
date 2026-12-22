@@ -23,15 +23,44 @@ Separação feita no arquivo, sem copiar o texto para o corpus:
 
 Integridade do romance separado: há um defeito de leitura, a palavra `solidÕes`. Um arquivo com erro de transcrição não passa no gate de integridade. `training_permission` permanece falso.
 
-## Outras obras — abertas o suficiente para ver o obstáculo, não aprovadas
+## O Guarani, tomo 2 — eBook 67725, inspecionado
 
-| Obra | Arquivo | O que a inspeção viu | Decisão |
-|---|---|---|---|
-| O Guarani, tomo 1 | Gutenberg 67724, edição Garnier, 1883 | Capa do editor, a frase “Ficão reservados os direitos de propriedade” e o prólogo “Ao leitor”. O romance começa depois. O tomo 2 não foi aberto. | Bloqueado. Falta separar os dois tomos e conferir a transcrição. |
-| Ubirajara | Gutenberg 38496 | Capa da Francisco Alves, 1911, e marca de ilustração. Edição póstuma, 34 anos depois da morte do autor. | Bloqueado. A lenda ainda não foi isolada da capa e de eventual aparato. |
-| Minha formação | Gutenberg 76030, Garnier, 1900 | Prefácio do próprio Nabuco e anúncio de outro livro com preço. Nabuco morreu em 1910. | Bloqueado até cortar a capa e revisar o miolo. A edição da Câmara de 2019 fica de fora: traz ensaio de Evaldo Cabral de Mello. |
-| Os Sertões | nenhum arquivo primário aberto | Só aparece citado dentro do ensaio moderno acima. | Não localizado. Não entra. |
-| Teatro de Martins Pena e Arthur Azevedo | nenhum texto limpo | O eBook 49605 é crítica em inglês, de Isaac Goldberg, não é a peça. | Não localizado. Não entra. |
+Arquivo: `https://www.gutenberg.org/cache/epub/67725/pg67725.txt`. SHA-256 inteiro `b03cc5c553b7f5e061fd06cddb1f7bf7011ba3880e962a68b202f1b170aaa9a9`, 345.248 bytes. Edição Garnier, Rio de Janeiro, 1883, quinta edição, com a frase “Ficão reservados os direitos de propriedade”. Transcrição de Laura Natal Rodrigues e Kristen Carmean.
+
+O tomo começa na terceira parte. Não é o romance completo.
+
+| Parte | Linhas | Bytes | SHA-256 | Decisão |
+|---|---|---:|---|---|
+| Capa Garnier, índice e licença Gutenberg | fora do miolo |  |  | Fora. |
+| Terceira parte, capítulos I–XIV, e quarta parte, I–XI | 106–7767 | 311.282 | `50b024670a0cd13a146d21284b3df80f211077d068b8a5a59ead1e5236e023c7` | A numeração do índice confere. Não há o erro do tipo `solidÕes`. Não aprovado: falta o tomo 1, eBook 67724, ainda não separado. |
+| Notas do tomo | 7768–7899 | 4.220 | `6e08de838549baaf4dc9939779309e63dcb412ac19af2a5b4144356eb7e9b60b` | Fora. Citam Gabriel Soares de Souza e J. J. Lisboa. |
+
+## Ubirajara — eBook 38496, inspecionado
+
+Arquivo: `https://www.gutenberg.org/cache/epub/38496/pg38496.txt`. SHA-256 inteiro `89f3f49b1803bf1ee4761bfaa86a5c24ad92c4843b84fde403eb97478acd31bb`, 229.670 bytes. Edição Francisco Alves, 1911, impressa em Lisboa. Alencar morreu em 1877. Há três marcas `[Illustration]` e a grafia já está alterada (`marjem`, `indijena`). Não foi comparado com a edição de 1874.
+
+| Parte | Linhas | Bytes | SHA-256 | Decisão |
+|---|---|---:|---|---|
+| Capítulos I–IX, até o `FIM` | 144–3493 | 130.035 | `d35f12fc6436ec3d8808c908ee1373a4c2e7f2c00d8e4889b4c63f63ac43280c` | Nove capítulos em ordem, sem falha. Não aprovado por ser edição póstuma não conferida. |
+| Advertência e notas | 3499–5058 | 71.614 | `6d3a3b3938705f3b6c9a6c2c22c9fca23b862ee984eeb2130b67d2cfed7b4d5b` | Fora. A advertência é de Alencar, mas as notas citam cronistas, inclusive Barleu em latim. |
+
+## Minha formação — eBook 76030, inspecionado
+
+Arquivo: `https://www.gutenberg.org/cache/epub/76030/pg76030.txt`. SHA-256 inteiro `386e741233a4bf0316d580db93b3003e8dc1813c730fe6f3dcf4bba001a4963f`, 439.895 bytes. Edição H. Garnier, 1900. Joaquim Nabuco morreu em 1910. A edição da Câmara de 2019 continua fora, por causa do ensaio de Evaldo Cabral de Mello.
+
+| Parte | Linhas | Bytes | SHA-256 | Decisão |
+|---|---|---:|---|---|
+| Anúncio “Do mesmo auctor”, com preço, e índice final | capa e linhas 6694–fim do miolo |  |  | Fora. Material do editor. |
+| Prefácio, assinado J. N. em 8 de abril de 1900 | 105–185 | 4.751 | `5703fc3009cbe91f43ed369556d46cb2db7586419b5f3a36bb4ccab4981ee027` | Texto do autor. Separado do miolo. |
+| Capítulos I–XXVI | 195–6688 | 402.865 | `3db320f4c7a53e460d7c324a0250899e33c8b05265c09b42be26e6286d2fca2c` | Vinte e seis capítulos em ordem, sem falha do tipo `solidÕes`. Não aprovado: o memorial cita contemporâneos e essas citações não foram retiradas. |
+
+## Ainda sem arquivo limpo
+
+| Obra | Decisão |
+|---|---|
+| O Guarani, tomo 1, eBook 67724 | Capa e prólogo vistos antes. O miolo ainda não foi separado. Sem ele, o tomo 2 fica incompleto. |
+| Os Sertões | Nenhum arquivo primário aberto. |
+| Teatro de Martins Pena e Arthur Azevedo | Nenhum texto limpo. O eBook 49605 é crítica em inglês. |
 
 ## Matemática
 
@@ -51,4 +80,4 @@ Esse plano não substitui os 43 milhões de tokens que faltam ao pré-treino. Ta
 
 ## Decisão
 
-O romance de Iracema foi separado e os 33 capítulos estão completos, mas o defeito `solidÕes` impede a aprovação. As outras obras continuam bloqueadas ou não foram encontradas limpas. Matemática e programação não têm arquivo liberado. O treinamento não foi preparado.
+O tomo 2 de O Guarani, Ubirajara e Minha formação foram separados. A numeração interna confere e esses três miolos não têm o defeito `solidÕes`. Continuam fora do treino: o Guarani está pela metade, Ubirajara é edição póstuma não conferida, e o memorial de Nabuco ainda guarda citações de terceiros. Nenhum treinamento foi iniciado.
