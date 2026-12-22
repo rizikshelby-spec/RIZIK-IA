@@ -44,6 +44,7 @@
 - A história ainda é apenas um prólogo de missão simples; diálogos completos, inventário, equipamento avançado, chefes de outras regiões, puzzles elaborados, domínios, mapa de mundo completo, viagem rápida e regiões streaming continuam pendentes.
 - O save local agora registra progresso, missão, cristais, inimigos, chefe, baús abertos, materiais, posição segura, personagem ativo e saúde individual; sincronização entre PC/Android/iOS ainda não existe.
 - O URP está declarado como dependência. O assistente Editor tenta criar e atribuir o URP Asset, mas essa ação ainda não foi executada no Unity Editor.
+- O manifesto declara Input System, uGUI e os módulos nativos utilizados (áudio, JSON, física e Terrain); o diagnóstico do Editor verifica essas dependências. Ainda é necessário abrir o projeto e confirmar a resolução real no Package Manager.
 - A migração dos scripts de gameplay e da UI para o Input System foi registrada no código; ainda é necessário compilar e verificar bindings, eventos touch, câmera e controle físico no Unity Editor.
 - O terreno, água, escalada, planagem e troca de personagens foram registrados em código, mas ainda precisam de teste dentro do Unity e ajuste de colisões, câmera, altura do terreno e resposta dos controles.
 - Sem validação de FPS, temperatura, bateria, consumo de memória, compatibilidade de controles ou estabilidade em aparelhos reais.
@@ -60,9 +61,11 @@
 
 - Unity 6000.3.31f1.
 - URP 17.3.0 (pacote core da linha 6000.3).
+- uGUI 2.0.0, declarado explicitamente no manifesto.
 - Input System 1.20.2 (listado na atualização 6000.3.31f1).
 - Addressables 2.10.3 (versão liberada para Unity 6000.3).
-- uGUI fornecido como pacote core pelo Editor.
+- uGUI 2.0.0 declarado explicitamente no manifesto para o HUD baseado em `UnityEngine.UI`.
+- Módulos nativos `audio`, `jsonserialize`, `physics` e `terrain` declarados porque o runtime usa áudio, `JsonUtility`, colisores/física e Terrain.
 
 A seleção foi feita para evitar misturar pacotes destinados a linhas diferentes do Unity. A atualização 6000.3.31f1 foi publicada em 17/12/2026. O URP e o uGUI são pacotes core vinculados ao Editor; Addressables e Input System usam versões liberadas/atualizadas para a linha 6000.3.
 
