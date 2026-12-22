@@ -1,7 +1,5 @@
 #if UNITY_EDITOR
 using System.IO;
-using System.Linq;
-using System.Reflection;
 using UnityEditor;
 using UnityEditor.Build.Profile;
 using UnityEditor.SceneManagement;
@@ -138,32 +136,15 @@ namespace AnimeLegends.Editor
 
         private static PlayerSettings FindActivePlayerSettings()
         {
-#if UNITY_6000_0_OR_NEWER
-            Type profileType = typeof(BuildProfile);
-            FieldInfo globalField = profileType.GetField("s_GlobalPlayerSettings",
-                BindingFlags.Static | BindingFlags.NonPublic);
+            // Unity 6.3 exposes the PlayerSettings belonging to the active Build Profile,
+            // falling back to global settings when the profile doesn't override them.
+            PlayerSettings activeSettings = BuildProfile.GetActiveComponent<PlayerSettings>();
+            if (activeSettings != null)
+                return activeSettings;
 
-            PlayerSettings globalSettings = globalField != null
-                ? globalField.GetValue(null) as PlayerSettings
+            return Resources.FindObjectsOfTypeAll<PlayerSettings>().Length > 0
+                ? Resources.FindObjectsOfTypeAll<PlayerSettings>()[0]
                 : null;
-
-            BuildProfile activeProfile = BuildProfile.GetActiveBuildProfile();
-            if (activeProfile != null)
-            {
-                FieldInfo profileSettingsField = profileType.GetField("m_PlayerSettings",
-                    BindingFlags.Instance | BindingFlags.NonPublic);
-                PlayerSettings profileSettings = profileSettingsField != null
-                    ? profileSettingsField.GetValue(activeProfile) as PlayerSettings
-                    : null;
-
-                if (profileSettings != null)
-                    return profileSettings;
-            }
-
-            if (globalSettings != null)
-                return globalSettings;
-#endif
-            return Resources.FindObjectsOfTypeAll<PlayerSettings>().FirstOrDefault();
         }
     }
 }
