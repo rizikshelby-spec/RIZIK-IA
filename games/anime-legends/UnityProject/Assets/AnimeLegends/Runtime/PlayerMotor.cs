@@ -118,7 +118,8 @@ namespace AnimeLegends
             if (IsGliding)
             {
                 stamina = Mathf.Max(0f, stamina - glideDrainPerSecond * Time.deltaTime);
-                verticalVelocity = Mathf.Max(verticalVelocity, -glideFallSpeed);
+                verticalVelocity = Mathf.MoveTowards(
+                    verticalVelocity, -glideFallSpeed, -gravity * 0.32f * Time.deltaTime);
                 if (stamina <= 0.01f)
                 {
                     IsGliding = false;
