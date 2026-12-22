@@ -40,9 +40,19 @@ namespace AnimeLegends
             foreach (Collider item in hits)
             {
                 EnemyAgent enemy = item.GetComponentInParent<EnemyAgent>();
-                if (enemy == null) continue;
-                enemy.TakeDamage(damage);
-                hit = true;
+                if (enemy != null)
+                {
+                    enemy.TakeDamage(damage);
+                    hit = true;
+                    continue;
+                }
+
+                BossAgent boss = item.GetComponentInParent<BossAgent>();
+                if (boss != null)
+                {
+                    boss.TakeDamage(damage);
+                    hit = true;
+                }
             }
 
             MobileHUD.SetStatus(hit ? $"COMBO {comboStep} — ACERTO!" : $"COMBO {comboStep} — aproxime-se do inimigo.");
