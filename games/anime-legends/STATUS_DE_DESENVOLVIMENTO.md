@@ -83,3 +83,32 @@ A seleção foi feita para evitar misturar pacotes destinados a linhas diferente
 9. Só depois preparar builds experimentais para Windows, Android e iOS e medir FPS, memória, bateria e estabilidade em hardware físico.
 
 **Critério de honestidade:** não marcar um marco como concluído até haver evidência verificável de execução, teste ou build. Commit no GitHub significa que os arquivos foram registrados, não que o jogo já funciona.
+
+
+## Atualização — figurinos e movimentação (22/12/2026)
+
+### Pesquisa de referências
+- **Tower of Fantasy:** referência para liberdade de customização de aparência e roupas, além de exploração com diferentes recursos de travessia. Fonte: https://www.unrealengine.com/developer-interviews/tower-of-fantasy-leverages-unreal-engine-to-bring-open-world-action-to-mobile-pc-and-playstation
+- **Black Desert:** referência para coleções de trajes com silhuetas e linguagens visuais diferentes, de armaduras ornamentadas a alfaiataria e figurinos temáticos. Fonte: https://blackdesert.pearlabyss.com/Asia/en-Us/News/Notice/Detail?_boardNo=19733
+- **Tchia:** referência para integrar corrida, salto, planagem, escalada, nado e itens cosméticos na exploração. Fonte: https://www.playstation.com/en-us/games/tchia/
+- **Unity Blend Trees:** referência técnica para misturar movimentos semelhantes, como caminhada e corrida, quando os rigs e clips finais estiverem disponíveis. Fonte: https://docs.unity3d.com/cn/2018.3/Manual/class-BlendTree.html
+
+### Implementado no código de protótipo
+- Prévia web atualizada com seis opções de traje: Noite Carmesim, Rainha de Ônix, Maré Safira, Véu Lunar, Rosa de Batalha e Tempestade Esmeralda.
+- Guarda-roupa da prévia pode alternar entre Nira e Suri; selecionar um visual equipa a paleta imediatamente.
+- Personagens da prévia agora têm silhueta desenhada, camadas de roupa, capa, detalhes de corselete, botas e cabelo, em vez do marcador circular anterior.
+- Prévia web ganhou aceleração/desaceleração, caminhada, corrida alternável, salto com altura visual, planagem por segundo toque no ar, estado de nado ao entrar no lago, interação com Eira e botões touch correspondentes.
+- No Unity, foi criado `CharacterWardrobe.cs` com seis paletas e troca de figurino via MaterialPropertyBlock.
+- Nira e Suri receberam no blockout peças visuais adicionais: corselete, cinto ornamental, painéis de saia dividida, botas altas, capa curta, broche, ombreira e acessórios de cabelo.
+- HUD Unity ganhou botão **ROUPAS** e tecla **U**; a troca de trajes fica disponível para Nira e Suri no protótipo.
+- Movimento Unity recebeu aceleração/desaceleração horizontal gradual e exposição dos estados de chão/velocidade vertical para animação.
+- Animação procedural do blockout passou a diferenciar repouso, locomoção terrestre, corrida, nado, escalada, planagem e estado no ar.
+- Diagnóstico do projeto passou a verificar a presença de `CharacterWardrobe.cs`.
+
+### Limites e validação pendente
+- Os seis trajes são paletas aplicadas a malhas primitivas e alguns detalhes geométricos provisórios; não são modelos de roupa final, nem peças 3D intercambiáveis de produção.
+- As animações Unity continuam procedurais sobre braços/pernas de blockout. Não há ainda esqueleto humanoide, clips de caminhada/corrida, blend trees configurados, simulação de tecido, facial animation ou captura de movimento.
+- A prévia web é um protótipo 2D estilizado, não a build 3D Unity.
+- A sintaxe JavaScript da prévia foi verificada por compilação sintática e os seletores de interface foram conferidos; isso não substitui teste visual em Safari.
+- Os arquivos C# passaram por verificações estáticas de estrutura e integração entre os métodos alterados; o projeto ainda precisa ser aberto no Unity 6000.3.31f1, compilar e executar para confirmar ausência de erros.
+- Próxima evolução visual: substituir primitivas por personagens humanoides originais com silhuetas distintas, materiais PBR/estilizados, cabelo em mechas, peças de figurino separadas e rigs; só então criar animações finais e Blend Trees de locomoção.
