@@ -16,7 +16,7 @@ Leia primeiro:
 **Fundação de protótipo — ainda não é uma vertical slice validada nem uma versão pronta para instalação.** A branch contém:
 - Projeto Unity inicial e geração de região de teste com Terrain procedural, vila, lago, penhasco e portal.
 - Movimentação, câmera orbital, corrida, salto, planagem, tentativa de escalada/nado, combate, inimigos e cristais de teste.
-- Quatro modelos provisórios com armas e silhuetas distintas; troca de personagem com vida individual.
+- Quatro modelos provisórios com braços, pernas, armas e silhuetas distintas; troca de personagem com vida individual e animação procedural simples de caminhada/corrida.
 - Mapa esquemático do Vale de Aurória com posição do jogador e marcadores de vila, lago, penhasco e portal.
 - Save local versionado com posição segura, progresso, missão, cristais, inimigos derrotados, personagem ativo e vida da equipe.
 - HUD touch experimental.
