@@ -6,16 +6,16 @@ Evoluir o protótipo atual de arena gerada por primitivas para um RPG de ação 
 
 ## 1. Decisões de tecnologia
 
-- **Editor:** Unity 6000.3.31f1 (Unity 6.3 LTS).
-- **Renderização:** Universal Render Pipeline (URP), por atender a uma faixa que vai de mobile a PC.
-- **Input:** Input System Package 1.20.1, com actions independentes para teclado/mouse, gamepad e touch.
-- **Câmera:** Cinemachine 3, pacote Core do Editor Unity 6000.6; câmera de terceira pessoa com orbit, damping e prevenção de colisão.
-- **Conteúdo sob demanda:** Addressables 2.7.2 para assets e cenas carregados por endereço, grupos e operações assíncronas.
-- **Interface:** uGUI (pacote core fornecido pelo Editor) no protótipo atual; Safe Area e escalonamento para telas mobile.
+- **Editor:** Unity 6000.3.31f1 (Unity 6.3 LTS), atualização lançada em 17 de dezembro de 2026.
+- **Renderização:** Universal Render Pipeline (URP) 17.3.0, fornecido como pacote core para a linha 6000.3.
+- **Input:** Input System Package 1.14.2, versão liberada para Unity 6000.3. Os scripts ainda usam o Input Manager legado enquanto a migração para Input Actions está pendente.
+- **Câmera:** câmera orbital própria no protótipo; Cinemachine não está instalado.
+- **Conteúdo sob demanda:** Addressables 2.7.2, versão liberada para Unity 6000.3, para assets e cenas carregados por endereço e operações assíncronas.
+- **Interface:** uGUI como pacote core fornecido pelo Editor; Safe Area e escalonamento para telas mobile.
 - **Linguagem:** C#.
 - **Dados:** ScriptableObjects para personagens, habilidades, armas, inimigos, itens, diálogos, missões e regiões.
 
-URP é a escolha de renderização para manter uma base comum de gráficos escaláveis. O pipeline Built-In foi descontinuado como direção futura do Unity e deve ser evitado em um projeto novo com alvo mobile + PC.
+URP 17.3.0 é a escolha de renderização para manter uma base comum de gráficos escaláveis. O pipeline Built-In foi descontinuado como direção futura do Unity e deve ser evitado em um projeto novo com alvo mobile + PC.
 
 ## 2. Camadas do projeto
 
