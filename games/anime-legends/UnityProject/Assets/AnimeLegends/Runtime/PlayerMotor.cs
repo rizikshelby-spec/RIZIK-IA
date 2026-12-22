@@ -168,9 +168,9 @@ namespace AnimeLegends
         {
             if (IsGliding) return false;
 
-            Vector3 origin = transform.position + Vector3.up * 1f;
+            Vector3 origin = transform.position + Vector3.up * 1f + transform.forward * (controller.radius + 0.15f);
             bool hasSurface = Physics.SphereCast(origin, 0.22f, transform.forward,
-                out RaycastHit hit, 0.8f, ~0, QueryTriggerInteraction.Ignore) &&
+                out RaycastHit hit, 0.9f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
                 hit.collider.GetComponentInParent<ClimbableSurface>() != null;
 
             if (!hasSurface || input.sqrMagnitude < 0.02f || stamina <= 0f)
