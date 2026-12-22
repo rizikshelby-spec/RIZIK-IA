@@ -39,6 +39,14 @@ namespace AnimeLegends
             GameProgress.Changed += OnProgressChanged;
         }
 
+        public void RestoreState(GameSaveData save)
+        {
+            if (save == null) return;
+            HasMetGuide = save.hasMetGuide;
+            IsFirstQuestComplete = save.firstQuestComplete;
+            MobileHUD.RefreshMission();
+        }
+
         private void OnDestroy()
         {
             GameProgress.Changed -= OnProgressChanged;
@@ -57,6 +65,7 @@ namespace AnimeLegends
                 HasMetGuide = true;
                 MobileHUD.SetStatus("Eira: A Cicatriz despertou os Ecos. Reúna cristais e afaste os saqueadores para reativar o portal.");
                 MobileHUD.RefreshMission();
+                SaveService.Instance?.SaveNow();
                 return;
             }
 
@@ -77,6 +86,7 @@ namespace AnimeLegends
                 IsFirstQuestComplete = true;
                 MobileHUD.SetStatus("Eira: o portal voltou a funcionar. A jornada por Asterra começou!");
                 MobileHUD.RefreshMission();
+                SaveService.Instance?.SaveNow();
                 return;
             }
 
