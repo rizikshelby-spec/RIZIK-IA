@@ -35,7 +35,7 @@ namespace AnimeLegends
                 MobileHUD.SetStatus("EIRA — toque em AÇÃO para conversar.");
             wasNearby = nearby;
 
-            if (nearby && Input.GetKeyDown(KeyCode.F))
+            if (nearby && InputRouter.InteractPressed)
                 Interact();
         }
 
