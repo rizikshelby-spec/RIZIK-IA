@@ -58,6 +58,7 @@ namespace AnimeLegends.Editor
             string[] requiredScripts =
             {
                 "Runtime/InputRouter.cs",
+                "Runtime/GameProgress.cs",
                 "Runtime/PlayerMotor.cs",
                 "Runtime/ThirdPersonCamera.cs",
                 "Runtime/CombatSystem.cs",
