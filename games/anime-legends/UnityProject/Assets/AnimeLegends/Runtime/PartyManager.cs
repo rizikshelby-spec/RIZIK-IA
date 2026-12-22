@@ -47,10 +47,8 @@ namespace AnimeLegends
 
         private void Update()
         {
-            if (Input.GetKeyDown(KeyCode.Alpha1)) SwitchTo(0);
-            if (Input.GetKeyDown(KeyCode.Alpha2)) SwitchTo(1);
-            if (Input.GetKeyDown(KeyCode.Alpha3)) SwitchTo(2);
-            if (Input.GetKeyDown(KeyCode.Alpha4)) SwitchTo(3);
+            int requestedSlot = InputRouter.CharacterSlotPressed;
+            if (requestedSlot >= 0) SwitchTo(requestedSlot);
         }
 
         public void SwitchNext()
