@@ -13,6 +13,7 @@ namespace AnimeLegends
         private Transform player;
         private float nextAttack;
         private bool defeated;
+        private string enemyId;
         private ElementalType appliedElement;
         private float elementExpiresAt;
 
@@ -20,7 +21,11 @@ namespace AnimeLegends
         public float Health => health;
         public ElementalType AppliedElement => appliedElement;
 
-        public void Initialize(Transform target) => player = target;
+        public void Initialize(Transform target, string uniqueId)
+        {
+            player = target;
+            enemyId = uniqueId;
+        }
 
         private void Update()
         {
@@ -82,12 +87,13 @@ namespace AnimeLegends
 
         private void ApplyDamage(float amount)
         {
+            if (defeated) return;
             health = Mathf.Max(0f, health - Mathf.Max(0f, amount));
             if (health <= 0f)
             {
                 defeated = true;
                 appliedElement = ElementalType.None;
-                GameProgress.EnemyDefeated();
+                GameProgress.RegisterEnemyDefeated(enemyId);
                 MobileHUD.SetStatus("INIMIGO DERROTADO!");
                 Destroy(gameObject, 0.15f);
             }
