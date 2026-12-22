@@ -28,6 +28,7 @@ namespace AnimeLegends.Editor
 
             PlayerSettings.productName = "ANIME LEGENDS";
             PlayerSettings.companyName = "Rizik Studio";
+            EnableBothInputBackendsForPrototype();
             PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.rizik.animelegends");
             PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.iOS, "com.rizik.animelegends");
 
@@ -35,6 +36,24 @@ namespace AnimeLegends.Editor
             EditorUtility.DisplayDialog("ANIME LEGENDS",
                 "Arena criada! Abra a cena AnimeLegendsPrototype e pressione Play.",
                 "OK");
+        }
+
+        private static void EnableBothInputBackendsForPrototype()
+        {
+            PlayerSettings[] settings = Resources.FindObjectsOfTypeAll<PlayerSettings>();
+            if (settings == null || settings.Length == 0) return;
+
+            SerializedObject serialized = new SerializedObject(settings[0]);
+            SerializedProperty activeInput = serialized.FindProperty("activeInputHandler");
+            if (activeInput == null) return;
+
+            // O protótipo ainda usa chamadas antigas de teclado/mouse e o EventSystem legado.
+            // "Both" mantém esses controles enquanto fazemos a migração completa para Input Actions.
+            if (activeInput.intValue != 2)
+            {
+                activeInput.intValue = 2;
+                serialized.ApplyModifiedProperties();
+            }
         }
     }
 }
