@@ -20,6 +20,7 @@ namespace AnimeLegends
         private InputAction skill;
         private InputAction charge;
         private InputAction interact;
+        private InputAction map;
         private InputAction slot1;
         private InputAction slot2;
         private InputAction slot3;
@@ -53,6 +54,7 @@ namespace AnimeLegends
         public static bool SkillPressed => instance != null && instance.skill.WasPressedThisFrame();
         public static bool ChargePressed => instance != null && instance.charge.WasPressedThisFrame();
         public static bool InteractPressed => instance != null && instance.interact.WasPressedThisFrame();
+        public static bool MapPressed => instance != null && instance.map.WasPressedThisFrame();
         public static int CharacterSlotPressed
         {
             get
@@ -150,6 +152,11 @@ namespace AnimeLegends
             interact = gameplay.AddAction("Interact", InputActionType.Button);
             interact.AddBinding("<Keyboard>/f");
             interact.AddBinding("<Gamepad>/buttonNorth");
+
+            map = gameplay.AddAction("Map", InputActionType.Button);
+            map.AddBinding("<Keyboard>/m");
+            map.AddBinding("<Keyboard>/tab");
+            map.AddBinding("<Gamepad>/select");
 
             slot1 = gameplay.AddAction("Slot1", InputActionType.Button);
             slot1.AddBinding("<Keyboard>/1");
