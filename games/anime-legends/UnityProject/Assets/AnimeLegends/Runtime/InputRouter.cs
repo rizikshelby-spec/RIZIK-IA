@@ -25,6 +25,7 @@ namespace AnimeLegends
         private InputAction slot2;
         private InputAction slot3;
         private InputAction slot4;
+        private InputAction wardrobe;
 
         [SerializeField] private float gamepadLookDegreesPerSecond = 190f;
 
@@ -55,6 +56,7 @@ namespace AnimeLegends
         public static bool ChargePressed => instance != null && instance.charge.WasPressedThisFrame();
         public static bool InteractPressed => instance != null && instance.interact.WasPressedThisFrame();
         public static bool MapPressed => instance != null && instance.map.WasPressedThisFrame();
+        public static bool WardrobePressed => instance != null && instance.wardrobe.WasPressedThisFrame();
         public static int CharacterSlotPressed
         {
             get
@@ -173,6 +175,9 @@ namespace AnimeLegends
             slot4 = gameplay.AddAction("Slot4", InputActionType.Button);
             slot4.AddBinding("<Keyboard>/4");
             slot4.AddBinding("<Gamepad>/dpad/left");
+
+            wardrobe = gameplay.AddAction("Wardrobe", InputActionType.Button);
+            wardrobe.AddBinding("<Keyboard>/u");
 
             gameplay.Enable();
         }
