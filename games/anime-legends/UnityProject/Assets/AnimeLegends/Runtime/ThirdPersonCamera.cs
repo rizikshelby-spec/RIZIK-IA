@@ -33,12 +33,7 @@ namespace AnimeLegends
             if (target == null) return;
             if (!initialized) SetTarget(target);
 
-            Vector2 look = MobileHUD.ConsumeLookDelta();
-            if (Input.GetMouseButton(1))
-            {
-                look.x += Input.GetAxisRaw("Mouse X") * 12f;
-                look.y += Input.GetAxisRaw("Mouse Y") * 12f;
-            }
+            Vector2 look = MobileHUD.ConsumeLookDelta() + InputRouter.LookDelta;
 
             yaw += look.x * lookSensitivity;
             pitch = Mathf.Clamp(pitch - look.y * lookSensitivity, minPitch, maxPitch);
