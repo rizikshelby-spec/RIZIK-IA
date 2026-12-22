@@ -16,6 +16,9 @@ namespace AnimeLegends
         private static Text missionLabel;
         private static Text statusLabel;
         private static Text partyLabel;
+        private static GameObject bossHealthPanel;
+        private static Text bossNameLabel;
+        private static Image bossHealthFill;
         private Text statsLabel;
         private Text contextualActionLabel;
         private CombatSystem combat;
@@ -67,6 +70,23 @@ namespace AnimeLegends
         public static void SetPartyInfo(string value)
         {
             if (partyLabel != null) partyLabel.text = value;
+        }
+
+        public static void SetBossStatus(string bossName, float health, float maximumHealth, bool visible)
+        {
+            if (bossHealthPanel == null) return;
+
+            bool show = visible && health > 0f;
+            if (bossHealthPanel.activeSelf != show)
+                bossHealthPanel.SetActive(show);
+
+            if (!show) return;
+
+            if (bossNameLabel != null) bossNameLabel.text = bossName;
+            if (bossHealthFill != null)
+                bossHealthFill.fillAmount = maximumHealth > 0f
+                    ? Mathf.Clamp01(health / maximumHealth)
+                    : 0f;
         }
 
         public static void RefreshMission()
@@ -145,6 +165,7 @@ namespace AnimeLegends
             statusLabel = CreateText(hudRoot, "Status", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
                 new Vector2(0f, -24f), new Vector2(760f, 60f), 26, TextAnchor.MiddleCenter);
             statusLabel.text = "Explore o vale e prepare-se para lutar.";
+            BuildBossHealthBar(hudRoot);
 
             statsLabel = CreateText(hudRoot, "Stats", new Vector2(1f, 1f), new Vector2(1f, 1f),
                 new Vector2(-24f, -24f), new Vector2(620f, 60f), 25, TextAnchor.UpperRight);
@@ -188,6 +209,44 @@ namespace AnimeLegends
             BuildMapPanel(hudRoot);
         }
 
+        private void BuildBossHealthBar(Transform parent)
+        {
+            bossHealthPanel = new GameObject("Boss Health HUD", typeof(RectTransform));
+            bossHealthPanel.transform.SetParent(parent, false);
+
+            RectTransform panelRect = bossHealthPanel.GetComponent<RectTransform>();
+            panelRect.anchorMin = new Vector2(0.5f, 1f);
+            panelRect.anchorMax = new Vector2(0.5f, 1f);
+            panelRect.pivot = new Vector2(0.5f, 1f);
+            panelRect.anchoredPosition = new Vector2(0f, -90f);
+            panelRect.sizeDelta = new Vector2(570f, 58f);
+
+            bossNameLabel = CreateText(bossHealthPanel.transform, "Boss Name",
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -2f), new Vector2(570f, 34f), 21, TextAnchor.MiddleCenter);
+            bossNameLabel.fontStyle = FontStyle.Bold;
+            bossNameLabel.color = new Color(1f, 0.82f, 0.72f);
+
+            GameObject barBackground = CreateImage(bossHealthPanel.transform, "Boss Health Background",
+                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 3f), new Vector2(470f, 13f),
+                new Color(0.08f, 0.06f, 0.08f, 0.92f));
+
+            GameObject barFill = CreateImage(barBackground.transform, "Boss Health Fill",
+                Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero,
+                new Color(0.85f, 0.16f, 0.24f, 1f));
+            RectTransform fillRect = barFill.GetComponent<RectTransform>();
+            fillRect.offsetMin = Vector2.zero;
+            fillRect.offsetMax = Vector2.zero;
+            bossHealthFill = barFill.GetComponent<Image>();
+            bossHealthFill.type = Image.Type.Filled;
+            bossHealthFill.fillMethod = Image.FillMethod.Horizontal;
+            bossHealthFill.fillOrigin = (int)Image.OriginHorizontal.Left;
+            bossHealthFill.fillAmount = 1f;
+
+            bossHealthPanel.SetActive(false);
+        }
+
         private void BuildMapPanel(Transform parent)
         {
             mapPanel = CreateImage(parent, "Mapa de Aurória", new Vector2(0.06f, 0.08f),
@@ -218,6 +277,7 @@ namespace AnimeLegends
             CreateMapMarker("Lago", 23f, -28f, new Color(0.18f, 0.72f, 0.94f), new Vector2(18f, 18f));
             CreateMapMarker("Penhasco", -9f, -28f, new Color(0.75f, 0.78f, 0.82f), new Vector2(18f, 18f));
             CreateMapMarker("Portal", 0f, -55f, new Color(0.72f, 0.43f, 1f), new Vector2(22f, 22f));
+            CreateMapMarker("Sentinela", 0f, -47f, new Color(0.95f, 0.2f, 0.26f), new Vector2(20f, 20f));
 
             playerMapMarker = CreateMapMarker("Você", 0f, 8f,
                 new Color(1f, 0.3f, 0.23f), new Vector2(24f, 24f));
