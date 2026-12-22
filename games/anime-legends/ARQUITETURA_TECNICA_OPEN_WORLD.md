@@ -178,13 +178,13 @@ Fase online futura:
 
 ## Referências técnicas oficiais
 
-- Unity 6.3 LTS: https://unity.com/blog/unity-6.7-lts-is-now-available
-- URP multiplataforma: https://docs.unity.com/en-us/engine/6000.6/manual/render-pipelines/universal-render-pipeline
-- Input System recomendado: https://docs.unity.com/en-us/engine/6000.6/manual/input/introduction
-- Addressables e gestão dinâmica de assets: https://docs.unity.com/en-us/engine/6000.6/manual/assets-and-media/assets-managing-runtime/introduction
-- Addressables: carregamento assíncrono de cenas: https://docs.unity.cn/Packages/com.unity.addressables%403.1/manual/LoadingScenes.html
-- LOD para reduzir polígonos em objetos distantes: https://docs.unity.cn/6000.6/Documentation/Manual/LevelOfDetail.html
-- Performance URP: https://docs.unity.com/en-us/engine/6000.0/manual/analysis/graphics-performance-profiling/in-urp/understand-performance/understand-performance
+- Unity 6000.3.31f1 (Unity 6.3 LTS): https://unity.com/releases/editor/whats-new/6000.3.31f1
+- URP no Unity 6000.3: https://docs.unity.cn/6000.3/Documentation/Manual/com.unity.render-pipelines.universal.html
+- Input System 1.14.2 no Unity 6000.3: https://docs.unity.cn/6000.3/Documentation/Manual/com.unity.inputsystem.html
+- Addressables 2.7.2 no Unity 6000.3: https://docs.unity.cn/6000.3/Documentation/Manual/com.unity.addressables.html
+- Configurar URP no projeto: https://docs.unity.cn/6000.3/Documentation/Manual/urp/InstallURPIntoAProject.html
+- LOD para reduzir polígonos em objetos distantes: https://docs.unity.cn/6000.3/Documentation/Manual/LevelOfDetail.html
+- Performance URP: https://docs.unity.com/en-us/engine/6000.3/manual/analysis/graphics-performance-profiling/in-urp/understand-performance/understand-performance
 - Unity Profiler e ferramentas nativas: https://unity.com/how-to/profiling-and-debugging-tools
 - Genshin Impact — referência oficial de open world, exploração e equipe: https://genshin.hoyoverse.com/m/en/game
 - Entrevista com diretor técnico sobre mundo e sistemas: https://blog.playstation.com/2020/08/28/genshin-impact-hits-ps4-september-28-bonuses-for-pre-orders-and-ps-players-detailed/
