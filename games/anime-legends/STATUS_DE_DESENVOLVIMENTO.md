@@ -77,9 +77,9 @@ A seleção foi feita para evitar misturar pacotes destinados a linhas diferente
 3. Compilar no Unity Editor e corrigir os erros e avisos relevantes da Console; executar o diagnóstico e gerar a cena.
 4. Testar a missão completa: Eira → três cristais → dois saqueadores → Sentinela (duas fases) → retorno a Eira → portal.
 5. Testar câmera, teclado, mouse, controle físico, touch, escalada, nado, planagem e mapa.
-6. Testar save com fechar/reabrir, incluindo cristais, inimigos, chefe, missão, personagem ativo e saúde individual.
+6. Testar save com fechar/reabrir, incluindo cristais, inimigos, chefe, missão, baús abertos, Ecos de Memória, Fragmentos de Éter, personagem ativo e saúde individual.
 7. Substituir o blockout por modelos 3D, rigs, animações finais, VFX, áudio e UI de produção.
-8. Expandir para ruínas, caverna, puzzle, baús, inventário, viagem rápida e streaming por regiões.
+8. Expandir para ruínas, caverna e puzzles; acrescentar baús especiais com chaves/mecânicas, inventário expandido e equipamento; depois implementar viagem rápida e streaming por regiões.
 9. Só depois preparar builds experimentais para Windows, Android e iOS e medir FPS, memória, bateria e estabilidade em hardware físico.
 
 **Critério de honestidade:** não marcar um marco como concluído até haver evidência verificável de execução, teste ou build. Commit no GitHub significa que os arquivos foram registrados, não que o jogo já funciona.
