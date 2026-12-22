@@ -30,7 +30,7 @@ namespace AnimeLegends
 
         private void LateUpdate()
         {
-            if (target == null) return;
+            if (target == null || MobileHUD.IsMapOpen) return;
             if (!initialized) SetTarget(target);
 
             Vector2 look = MobileHUD.ConsumeLookDelta() + InputRouter.LookDelta;
