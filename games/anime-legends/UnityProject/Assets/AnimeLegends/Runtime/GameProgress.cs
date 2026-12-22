@@ -11,7 +11,6 @@ namespace AnimeLegends
         public static int Crystals { get; private set; }
         public static int EnemiesDefeated { get; private set; }
         public static bool BossDefeated { get; private set; }
-        public static bool BossDefeated { get; private set; }
         public static event Action Changed;
 
         public static void Reset()
