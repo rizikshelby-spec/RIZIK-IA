@@ -41,6 +41,7 @@ namespace AnimeLegends
             BuildEnemies(player.transform);
             BuildBoss(player.transform);
             BuildCrystals();
+            BuildChests();
             BuildPortal();
 
             MobileHUD hud = new GameObject("Mobile HUD").AddComponent<MobileHUD>();
@@ -686,6 +687,71 @@ namespace AnimeLegends
                 pickupBody.useGravity = false;
                 crystal.AddComponent<CrystalPickup>().Initialize(crystalId);
             }
+        }
+
+        private static void BuildChests()
+        {
+            Material wood = MakeMaterial(new Color(0.32f, 0.19f, 0.1f));
+            Material trim = MakeMaterial(new Color(0.7f, 0.52f, 0.24f), true);
+            Material lock = MakeMaterial(new Color(0.82f, 0.72f, 0.42f), true);
+
+            CreateTreasureChest("chest_village_01", new Vector3(-18f, GroundHeight(-18f, -13f), -13f),
+                5, 2, wood, trim, lock);
+            CreateTreasureChest("chest_lake_02", new Vector3(42f, GroundHeight(42f, -45f), -45f),
+                8, 3, wood, trim, lock);
+            CreateTreasureChest("chest_ridge_03", new Vector3(-48f, GroundHeight(-48f, -82f), -82f),
+                12, 5, wood, trim, lock);
+        }
+
+        private static void CreateTreasureChest(string chestId, Vector3 groundPosition,
+            int memoryReward, int fragmentReward, Material wood, Material trim, Material lock)
+        {
+            GameObject chest = new GameObject("Baú — " + chestId);
+            chest.transform.position = groundPosition + Vector3.up * 0.05f;
+
+            BoxCollider trigger = chest.AddComponent<BoxCollider>();
+            trigger.isTrigger = true;
+            trigger.size = new Vector3(2.6f, 2.25f, 2.4f);
+            trigger.center = new Vector3(0f, 1.05f, 0f);
+
+            Rigidbody body = chest.AddComponent<Rigidbody>();
+            body.isKinematic = true;
+            body.useGravity = false;
+
+            GameObject baseBox = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            baseBox.name = "Corpo do baú";
+            baseBox.transform.SetParent(chest.transform, false);
+            baseBox.transform.localPosition = new Vector3(0f, 0.53f, 0f);
+            baseBox.transform.localScale = new Vector3(1.8f, 1.0f, 1.45f);
+            baseBox.GetComponent<Renderer>().sharedMaterial = wood;
+            Object.Destroy(baseBox.GetComponent<Collider>());
+
+            GameObject frontBand = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            frontBand.name = "Faixa metálica";
+            frontBand.transform.SetParent(chest.transform, false);
+            frontBand.transform.localPosition = new Vector3(0f, 0.56f, 0.74f);
+            frontBand.transform.localScale = new Vector3(1.86f, 0.16f, 0.08f);
+            frontBand.GetComponent<Renderer>().sharedMaterial = trim;
+            Object.Destroy(frontBand.GetComponent<Collider>());
+
+            GameObject lid = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            lid.name = "Tampa do baú";
+            lid.transform.SetParent(chest.transform, false);
+            lid.transform.localPosition = new Vector3(0f, 1.12f, 0f);
+            lid.transform.localScale = new Vector3(1.84f, 0.38f, 1.49f);
+            lid.GetComponent<Renderer>().sharedMaterial = wood;
+            Object.Destroy(lid.GetComponent<Collider>());
+
+            GameObject latch = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            latch.name = "Fecho do baú";
+            latch.transform.SetParent(chest.transform, false);
+            latch.transform.localPosition = new Vector3(0f, 0.95f, 0.79f);
+            latch.transform.localScale = new Vector3(0.25f, 0.38f, 0.1f);
+            latch.GetComponent<Renderer>().sharedMaterial = lock;
+            Object.Destroy(latch.GetComponent<Collider>());
+
+            chest.AddComponent<TreasureChest>().Initialize(chestId, lid.transform,
+                memoryReward, fragmentReward);
         }
 
         private static void BuildPortal()
