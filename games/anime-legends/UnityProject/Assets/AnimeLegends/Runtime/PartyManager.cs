@@ -7,8 +7,7 @@ namespace AnimeLegends
     {
         private const int PartySize = 4;
         private readonly CharacterDefinition[] members = new CharacterDefinition[PartySize];
-        private Renderer avatarRenderer;
-        private MaterialPropertyBlock propertyBlock;
+        private GameObject[] characterVisuals;
         private int activeIndex;
 
         public event Action<CharacterDefinition> ActiveCharacterChanged;
@@ -17,10 +16,9 @@ namespace AnimeLegends
         public int ActiveIndex => activeIndex;
         public string TeamSummary => BuildPartySummary();
 
-        public void Initialize(Renderer visualRenderer)
+        public void Initialize(GameObject[] visuals)
         {
-            avatarRenderer = visualRenderer;
-            propertyBlock = new MaterialPropertyBlock();
+            characterVisuals = visuals;
 
             members[0] = Create("aren", "Aren", "Espada", "Atacante", ElementalType.Brasa,
                 new Color(1f, 0.34f, 0.16f), 100f, 22f, 30f);
@@ -84,12 +82,14 @@ namespace AnimeLegends
 
         private void ApplyVisual()
         {
-            if (avatarRenderer == null || ActiveCharacter == null) return;
+            if (characterVisuals == null) return;
 
-            avatarRenderer.GetPropertyBlock(propertyBlock);
-            propertyBlock.SetColor("_BaseColor", ActiveCharacter.IdentityColor);
-            propertyBlock.SetColor("_Color", ActiveCharacter.IdentityColor);
-            avatarRenderer.SetPropertyBlock(propertyBlock);
+            for (int i = 0; i < characterVisuals.Length; i++)
+            {
+                if (characterVisuals[i] != null)
+                    characterVisuals[i].SetActive(i == activeIndex);
+            }
+
             MobileHUD.SetPartyInfo(BuildPartySummary());
         }
     }
