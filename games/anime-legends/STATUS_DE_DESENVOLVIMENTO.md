@@ -23,7 +23,10 @@
 - NPC guia Eira, missão inicial com coleta de cristais e derrota de inimigos, além de portal condicionado à conclusão.
 - Inimigos simples que perseguem e atacam.
 - Cristais colecionáveis e uma missão experimental.
-- HUD de protótipo com joystick, arraste para câmera e botões touch.
+- HUD de protótipo com joystick, arraste para câmera, botões touch e ajuste de Safe Area para telas com notch.
+- Vila inicial com Eira, missão curta e portal que muda de estado quando a missão é concluída.
+- Lago com volume de nado, penhasco marcado para escalada e movimento básico de corrida, salto e planagem.
+- Equipe experimental de quatro personagens com troca e afinidades elementais.
 
 ## O que ainda NÃO está pronto
 
@@ -34,6 +37,7 @@
 - A história ainda é apenas um prólogo de missão simples; diálogos completos, inventário, equipamento, chefes, puzzles elaborados, domínios, save local, mapa funcional, viagem rápida e regiões streaming continuam pendentes.
 - O URP está declarado como dependência, mas ainda é necessário criar e atribuir um URP Pipeline Asset em Graphics e Quality.
 - O projeto ainda usa chamadas do Input Manager antigo e uGUI com StandaloneInputModule. O Input System está no manifest, mas a migração para Input Actions comuns a PC, gamepad e touch não foi concluída.
+- A água, escalada, planagem e troca de personagens foram registradas em código, mas ainda precisam de teste dentro do Unity e ajuste de colisões, câmera e resposta dos controles.
 - Sem validação de FPS, temperatura, bateria, consumo de memória, compatibilidade de controles ou estabilidade em aparelhos reais.
 
 ## Dependências alinhadas à linha LTS escolhida
