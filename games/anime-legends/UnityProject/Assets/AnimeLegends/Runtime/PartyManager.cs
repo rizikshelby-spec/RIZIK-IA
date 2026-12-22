@@ -65,6 +65,7 @@ namespace AnimeLegends
             ApplyVisual();
             ActiveCharacterChanged?.Invoke(ActiveCharacter);
             MobileHUD.SetStatus($"Personagem ativo: {ActiveCharacter.DisplayName} — {ActiveCharacter.Element}");
+            SaveService.Instance?.SaveNow();
             return true;
         }
 
