@@ -69,8 +69,9 @@ Espada leve, lança, lâmina pesada e foco arcano. Arcos e outras armas entram a
 
 ### Movimento
 
-- Andar e correr.
-- Pular com controle no ar.
+- Andar com aceleração/desaceleração gradual e correr com stamina.
+- Pular com controle no ar e possibilidade de converter a queda em planagem.
+- Animações de locomoção devem diferenciar repouso, caminhada, corrida, salto, nado, escalada e planagem; no blockout, as primeiras poses são procedurais, substituídas por clips/Blend Trees com rigs finais.
 - Escalar superfícies marcadas como escaláveis, consumindo stamina.
 - Nadar na água, com stamina e pontos seguros.
 - Planar a partir de altura, com controle limitado e consumo de stamina.
@@ -149,7 +150,8 @@ A primeira versão terá progressão simples e transparente:
 
 ### PC
 - WASD: movimento; mouse: câmera.
-- Espaço: pular; Shift: correr.
+- Espaço: pular/planar; Shift: correr.
+- U: próximo traje da personagem ativa quando houver guarda-roupa.
 - E: habilidade; Q: suprema; 1–4: trocar personagem.
 - Clique esquerdo: ataque normal; botão direito: mirar/ataque secundário conforme arma.
 - F: interagir.
@@ -157,7 +159,7 @@ A primeira versão terá progressão simples e transparente:
 ### Android/iOS
 - Analógico virtual à esquerda.
 - Arrastar no lado direito para girar a câmera.
-- Botões de pulo, corrida, habilidade, suprema, ataque, interação e troca de personagem.
+- Botões de pulo/planagem, corrida, habilidade, suprema, ataque, interação, troca de personagem, mapa e guarda-roupa.
 - Layout ajustável para telas com notch e proporções diferentes.
 - Opções de tamanho, opacidade e posição dos botões.
 
@@ -169,6 +171,8 @@ A primeira versão terá progressão simples e transparente:
 ## 11. Direção visual e sonora
 
 - Personagens anime estilizados com silhuetas claras e proporções consistentes.
+- Moda de fantasia adulta e elegante para personagens femininas, com opções marcantes: corseletes estruturados, casacos curtos, capas, saias em camadas/fendas laterais, botas altas, acessórios e trajes de batalha; sensualidade de figurino sem nudez explícita.
+- Guarda-roupa com paletas e conjuntos temáticos (Noite Carmesim, Rainha de Ônix, Maré Safira, Véu Lunar, Rosa de Batalha e Tempestade Esmeralda). A primeira implementação é uma troca de paleta e detalhes nas personagens Nira e Suri; peças separadas, tecidos/physics e editor completo de personagem ficam para fase posterior.
 - Materiais pintados/estilizados e contornos/sombreamento próprios, sem replicar os assets ou o estilo proprietário exato de outro jogo.
 - Paletas fortes, iluminação clara, landmarks legíveis à distância.
 - Vegetação, arquitetura e partículas específicas por região.
@@ -239,5 +243,9 @@ O vertical slice só será considerado pronto quando:
 - Unity Addressables: https://docs.unity.com/en-us/engine/6000.6/manual/assets-and-media/assets-managing-runtime/introduction
 - Unity Input System: https://docs.unity.com/en-us/engine/6000.6/manual/input/introduction
 - Unity Profiler/URP performance: https://docs.unity.com/en-us/engine/6000.0/manual/analysis/graphics-performance-profiling/in-urp/understand-performance/understand-performance
+- Tower of Fantasy — entrevista oficial sobre customização de aparência/roupas e exploração com várias opções de travessia: https://www.unrealengine.com/developer-interviews/tower-of-fantasy-leverages-unreal-engine-to-bring-open-world-action-to-mobile-pc-and-playstation
+- Tchia — recursos oficiais de salto, planagem, escalada, nado e itens cosméticos: https://www.playstation.com/en-us/games/tchia/
+- Black Desert — exemplos oficiais de coleções e silhuetas de figurinos: https://blackdesert.pearlabyss.com/Asia/en-Us/News/Notice/Detail?_boardNo=19733
+- Unity — Blend Trees para misturar movimentos similares como caminhada e corrida: https://docs.unity3d.com/cn/2018.3/Manual/class-BlendTree.html
 
 **Nota:** Genshin Impact é usado como referência de gênero e estrutura de jogo. ANIME LEGENDS deve permanecer uma propriedade intelectual original.
