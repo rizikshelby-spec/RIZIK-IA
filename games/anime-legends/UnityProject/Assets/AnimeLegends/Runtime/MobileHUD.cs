@@ -10,10 +10,13 @@ namespace AnimeLegends
         private static Text missionLabel;
         private static Text statusLabel;
         private CombatSystem combat;
+        private PlayerVitals vitals;
+        private Text statsLabel;
 
         public void Initialize(CombatSystem combatSystem)
         {
             combat = combatSystem;
+            vitals = combatSystem != null ? combatSystem.GetComponent<PlayerVitals>() : null;
             Build();
             RefreshMission();
         }
@@ -33,6 +36,12 @@ namespace AnimeLegends
                 : $"Objetivo: colete cristais ({GameProgress.Crystals}/3)";
             missionLabel.text = "MISSÃO 1 — DESPERTAR\n" + objective +
                                 $"\nInimigos derrotados: {GameProgress.EnemiesDefeated}";
+        }
+
+        private void Update()
+        {
+            if (statsLabel != null && vitals != null && combat != null)
+                statsLabel.text = $"VIDA: {Mathf.CeilToInt(vitals.Health)}   KI: {Mathf.CeilToInt(combat.Energy)}";
         }
 
         private void Build()
@@ -57,6 +66,10 @@ namespace AnimeLegends
             statusLabel = CreateText(canvas.transform, "Status", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
                 new Vector2(0f, -24f), new Vector2(620f, 60f), 26, TextAnchor.MiddleCenter);
             statusLabel.text = "Explore o vale e prepare-se para lutar.";
+
+            statsLabel = CreateText(canvas.transform, "Stats", new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-24f, -24f), new Vector2(500f, 60f), 26, TextAnchor.UpperRight);
+            statsLabel.text = "VIDA: 100   KI: 100";
 
             GameObject stickBase = CreateImage(canvas.transform, "Joystick Base", new Vector2(0f, 0f),
                 new Vector2(0f, 0f), new Vector2(145f, 145f), new Vector2(220f, 220f),
