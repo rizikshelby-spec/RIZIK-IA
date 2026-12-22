@@ -25,8 +25,8 @@ O cenário atual gerado por primitivas é temporário. Não representa a qualida
 
 - Unity **6000.3.31f1 (Unity 6.3 LTS)** — versão LTS atualizada em 17/12/2026.
 - URP 17.3.0 (pacote core para gráficos escaláveis).
-- Input System 1.14.2.
-- Addressables 2.7.2.
+- Input System 1.20.2 (teclado, mouse e gamepad via Input Actions).
+- Addressables 2.10.3.
 - uGUI (pacote core fornecido pelo Editor).
 - C# e Git.
 
@@ -37,18 +37,17 @@ O URP é a base para perfis gráficos escaláveis de PC a mobile. O pacote URP d
 1. Instale Unity Hub e Unity 6000.3.31f1.
 2. Clone o repositório e abra `games/anime-legends/UnityProject` pelo Unity Hub.
 3. Aguarde o Package Manager resolver os pacotes.
-4. Confirme em **Project Settings > Player > Active Input Handling** que **Both** está selecionado enquanto o protótipo usa chamadas legadas. A ferramenta do projeto também tenta habilitar essa compatibilidade ao gerar a cena.
-5. Crie um URP Asset e associe em **Project Settings > Graphics** e **Quality**.
-6. Use **ANIME LEGENDS > Gerar arena jogável** no Editor.
-7. Abra `Assets/Scenes/AnimeLegendsPrototype.unity` e pressione Play.
+4. No Unity, execute **ANIME LEGENDS > 1 - Configurar URP multiplataforma**. O assistente cria/seleciona o URP Asset e o atribui em Graphics e Quality.
+5. Execute **ANIME LEGENDS > 2 - Gerar arena de teste** para criar a cena inicial.
+6. Abra `Assets/Scenes/AnimeLegendsPrototype.unity` e pressione Play.
 
 ## Controles do protótipo atual
 
-**PC (protótipo):** WASD/setas para mover; mouse direito para girar a câmera; J ou clique esquerdo para atacar; Espaço para pular/planar; Ctrl esquerdo para esquivar; K ou E para poder elemental; R para carregar energia; F para falar com Eira; 1–4 para trocar integrante.
+**PC:** WASD/setas para mover; mouse direito + movimento para girar a câmera; J ou clique esquerdo para atacar; Espaço para pular/planar; Ctrl esquerdo para esquivar; K ou E para poder elemental; R para carregar energia; F para falar com Eira; 1–4 para trocar integrante. Há bindings iniciais para controle Xbox/compatível.
 
 **Android/iOS:** analógico e arraste no lado direito para câmera; botões touch de ataque, esquiva, poder, pulo/planagem, corrida e ação contextual/troca.
 
-Esses controles são provisórios. A direção final exige um Input Action Asset comum a teclado, mouse, gamepad e touch, incluindo câmera orbital, pulo, corrida, troca de personagem, habilidade, suprema e interação.
+O InputRouter cria as Input Actions em código durante a execução; os controles touch continuam ligados ao HUD, e a UI usa InputSystemUIInputModule. A calibração de sensibilidade, layouts e gamepad precisa de teste no Editor e em aparelhos reais.
 
 ## Build
 
