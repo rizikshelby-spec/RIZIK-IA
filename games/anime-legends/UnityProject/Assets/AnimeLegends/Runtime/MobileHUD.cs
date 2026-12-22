@@ -135,7 +135,7 @@ namespace AnimeLegends
             CreateButton(canvas.transform, "ATAQUE", new Vector2(1f, 0f), new Vector2(-315f, 220f), () => combat.Attack());
             CreateButton(canvas.transform, "ESQUIVA", new Vector2(1f, 0f), new Vector2(-190f, 220f), () => combat.Dodge());
             CreateButton(canvas.transform, "PODER", new Vector2(1f, 0f), new Vector2(-65f, 220f), () => combat.KiBlast());
-            CreateButton(canvas.transform, "PULAR", new Vector2(1f, 0f), new Vector2(-315f, 85f), RequestJump);
+            CreateButton(canvas.transform, "PULO / PLANAR", new Vector2(1f, 0f), new Vector2(-315f, 85f), RequestJump);
             CreateButton(canvas.transform, "CORRER", new Vector2(1f, 0f), new Vector2(-190f, 85f), () => SprintToggled = !SprintToggled);
             CreateButton(canvas.transform, "TROCAR", new Vector2(1f, 0f), new Vector2(-65f, 85f), () => party?.SwitchNext());
         }
