@@ -23,7 +23,9 @@
 - NPC guia Eira, missão inicial com coleta de cristais e derrota de inimigos, além de portal condicionado à conclusão.
 - Inimigos simples que perseguem e atacam.
 - Cristais colecionáveis e uma missão experimental.
-- HUD de protótipo com joystick, arraste para câmera, botões touch e ajuste de Safe Area para telas com notch.
+- HUD de protótipo com joystick, arraste para câmera, botões touch, Safe Area e Input System UI Module.
+- InputRouter com bindings de teclado, mouse e gamepad; movimentos, câmera, combate, interação, troca de equipe e UI já apontam para o novo Input System.
+- Assistente Editor para criar/atribuir URP em Graphics e Quality e gerar a cena de teste.
 - Vila inicial com Eira, missão curta e portal que muda de estado quando a missão é concluída.
 - Lago com volume de nado, penhasco marcado para escalada e movimento básico de corrida, salto e planagem.
 - Equipe experimental de quatro personagens com troca e afinidades elementais.
@@ -35,8 +37,8 @@
 - A cena é um blockout gerado por primitivas; não tem arte, terreno, vegetação, personagens ou animações no nível visual de Genshin Impact.
 - Os quatro membros ainda compartilham um modelo provisório; a troca muda o perfil/elemento e a cor, não troca modelos, rigs, animações e movesets completos.
 - A história ainda é apenas um prólogo de missão simples; diálogos completos, inventário, equipamento, chefes, puzzles elaborados, domínios, save local, mapa funcional, viagem rápida e regiões streaming continuam pendentes.
-- O URP está declarado como dependência, mas ainda é necessário criar e atribuir um URP Pipeline Asset em Graphics e Quality.
-- O projeto ainda usa chamadas do Input Manager antigo e uGUI com StandaloneInputModule. O Input System está no manifest, mas a migração para Input Actions comuns a PC, gamepad e touch não foi concluída.
+- O URP está declarado como dependência. O assistente Editor tenta criar e atribuir o URP Asset, mas essa ação ainda não foi executada no Unity Editor.
+- A migração dos scripts de gameplay e da UI para o Input System foi registrada no código; ainda é necessário compilar e verificar bindings, eventos touch, câmera e controle físico no Unity Editor.
 - A água, escalada, planagem e troca de personagens foram registradas em código, mas ainda precisam de teste dentro do Unity e ajuste de colisões, câmera e resposta dos controles.
 - Sem validação de FPS, temperatura, bateria, consumo de memória, compatibilidade de controles ou estabilidade em aparelhos reais.
 
@@ -44,17 +46,17 @@
 
 - Unity 6000.3.31f1.
 - URP 17.3.0 (pacote core da linha 6000.3).
-- Input System 1.14.2 (versão liberada para 6000.3).
-- Addressables 2.7.2 (versão liberada para 6000.3).
+- Input System 1.20.2 (listado na atualização 6000.3.31f1).
+- Addressables 2.10.3 (versão liberada para Unity 6000.3).
 - uGUI fornecido como pacote core pelo Editor.
 
-A seleção foi feita para evitar misturar pacotes destinados a linhas diferentes do Unity. A atualização 6000.3.31f1 foi publicada em 17/12/2026. O URP e o uGUI são pacotes core vinculados ao Editor; Addressables e Input System usam as versões liberadas para a linha 6000.3.
+A seleção foi feita para evitar misturar pacotes destinados a linhas diferentes do Unity. A atualização 6000.3.31f1 foi publicada em 17/12/2026. O URP e o uGUI são pacotes core vinculados ao Editor; Addressables e Input System usam versões liberadas/atualizadas para a linha 6000.3.
 
 ## Próxima ordem de trabalho
 
 1. Abrir o projeto no Unity 6000.3.31f1, resolver pacotes e criar/atribuir URP Asset.
 2. Gerar a cena de protótipo e corrigir todos os erros da Console.
-3. Migrar entrada para Input Actions e substituir o módulo legado de UI.
+3. Executar o assistente de configuração URP e validar o Input System novo.
 4. Validar câmera, colisão, escalada, nado, planagem, troca de personagem e reações no Editor.
 5. Construir cenário autoral da primeira região, com escala, relevo, água, landmarks e caminho de exploração.
 6. Adicionar modelos 3D, rigs, animações, VFX, áudio e UI real.
