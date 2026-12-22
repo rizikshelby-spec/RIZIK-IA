@@ -210,3 +210,26 @@ A descrição do repositório UFSC informa que as imagens foram obtidas por cóp
 ### 10.4 Estado após a inspeção
 
 **FAC-SÍMILE: SEQUÊNCIA VISUAL DE 40/40 IMAGENS EXAMINADA.** A progressão de páginas impressas 3–71 parece coerente; não foram identificadas lacunas ou duplicações evidentes na inspeção. **CONTEÚDO: CANDIDATO, NÃO APROVADO PARA TREINO.** Permanecem pendentes: OCR integral, correção e revisão humana, verificação matemática dos exercícios/resoluções, confirmação de direitos de reutilização do fac-símile e aprovação explícita do recorte. Nenhum texto foi extraído para o corpus e nenhum treinamento foi iniciado.
+
+
+## 11. Preparação do OCR — bloqueio de acesso ao binário
+
+Na continuação de 22/12/2026, tentei obter novamente o PDF oficial de *Arithmetica da infancia* pelo link de bitstream da UFSC para executar OCR das páginas impressas 3–68. A abertura do PDF pelo navegador e o download direto no ambiente de trabalho falharam nesta sessão. Portanto, não há arquivo local confiável sobre o qual executar OCR.
+
+**Não foi produzido OCR nesta etapa.** Não foram inventadas transcrições, nem convertidos resumos de conteúdo em texto-fonte. As informações já registradas sobre capítulos e paginação continuam sendo apenas o resultado da inspeção visual sequencial, não uma transcrição.
+
+### Insumo necessário para prosseguir
+É necessário anexar nesta conversa o PDF original baixado do registro institucional UFSC:
+https://repositorio.ufsc.br/xmlui/handle/123456789/100349
+
+Com o arquivo disponível, a execução será:
+1. preservar o PDF original e calcular SHA-256;
+2. renderizar páginas digitais em imagens sem alterar o original;
+3. executar OCR em português, com tratamento de rotação/contraste somente em cópias de trabalho;
+4. registrar a correspondência entre página digital e página impressa;
+5. separar o recorte matemático (impressas 3–68) do apêndice histórico (69–71), anúncios e elementos de acervo;
+6. marcar tabelas, frações, expoentes e fórmulas como revisão obrigatória;
+7. gerar transcrição bruta e versão revisada separadas, com confiança/pendências por página;
+8. manter o material como candidato até revisão humana, auditoria matemática e confirmação dos direitos de reutilização do fac-símile.
+
+**Estado:** OCR BLOQUEADO POR AUSÊNCIA DO BINÁRIO NESTA SESSÃO. Nenhum conteúdo novo foi incorporado ao corpus; nenhum treinamento foi iniciado; o ONNX não foi alterado.
