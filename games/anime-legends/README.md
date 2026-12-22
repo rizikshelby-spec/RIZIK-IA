@@ -22,18 +22,18 @@ O cenário atual gerado por primitivas é temporário. Não representa a qualida
 
 ## Ferramentas e pacotes
 
-- Unity **6000.6.12f1 (Unity 6.7 LTS)**.
-- URP 17.5.0 como alvo de renderização multiplataforma.
-- Input System 1.20.1.
-- Addressables 2.11.2.
-- uGUI 2.6.0.
+- Unity **6000.3.31f1 (Unity 6.3 LTS)**.
+- URP 17.3.0 (pacote core para gráficos escaláveis).
+- Input System 1.14.2.
+- Addressables 2.7.2.
+- uGUI (pacote core fornecido pelo Editor).
 - C# e Git.
 
 O URP é a base para perfis gráficos escaláveis de PC a mobile. O pacote URP deve estar configurado também em **Project Settings > Graphics** e **Project Settings > Quality**; apenas adicionar a dependência ao manifest não cria nem seleciona automaticamente o asset de renderização. Ao abrir o projeto, confirme os pacotes resolvidos e gere/associe um URP Pipeline Asset pelo Unity Editor antes de começar a arte final.
 
 ## Abrir o projeto
 
-1. Instale Unity Hub e Unity 6000.6.12f1.
+1. Instale Unity Hub e Unity 6000.3.31f1.
 2. Clone o repositório e abra `games/anime-legends/UnityProject` pelo Unity Hub.
 3. Aguarde o Package Manager resolver os pacotes.
 4. Configure o URP Asset em Graphics e Quality.
