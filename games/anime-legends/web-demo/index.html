@@ -6,7 +6,23 @@
 <meta name="theme-color" content="#101a27">
 <title>ANIME LEGENDS — Vale de Aurória</title>
 <style>
-:root{color-scheme:dark;font-family:system-ui,-apple-system,Segoe UI,sans-serif}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101a27;color:#fff;touch-action:none}#game{display:block;width:100vw;height:100dvh;background:#142b32}#hud{position:fixed;inset:0;pointer-events:none;padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 14px)}.top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.panel{background:#0b1424d9;border:1px solid #91b8c455;border-radius:14px;padding:9px 12px;box-shadow:0 6px 22px #0005;font-size:12px;line-height:1.5}.brand{font-weight:900;letter-spacing:.12em;color:#f3d58a}.stats{font-weight:700}.help{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translateX(-50%);text-align:center;max-width:46vw}.bottom{position:absolute;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom) + 12px);display:flex;justify-content:space-between;align-items:end}.stick{width:126px;height:126px;border-radius:50%;background:#d7eaff22;border:2px solid #d7eaff55;position:relative;pointer-events:auto;touch-action:none}.knob{position:absolute;width:48px;height:48px;border-radius:50%;background:#83c8eaaa;border:2px solid #d8f4ff;left:37px;top:37px}.actions{display:grid;grid-template-columns:repeat(2,66px);gap:9px;pointer-events:auto}.actions button,.mapBtn{border:1px solid #d5edff77;background:#12233bdd;color:white;border-radius:16px;min-height:54px;font-weight:800;touch-action:manipulation}.actions button:active,.mapBtn:active{background:#426e88}.mapBtn{pointer-events:auto;padding:10px 15px;position:absolute;right:14px;top:calc(env(safe-area-inset-top) + 92px)}#toast{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 150px);transform:translateX(-50%);background:#0b1424e8;border:1px solid #f3d58a88;padding:10px 14px;border-radius:12px;font-weight:700;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}#map{display:none;position:absolute;inset:12% 8%;background:#0a1724f5;border:1px solid #d8eaff88;border-radius:20px;padding:18px;pointer-events:auto}#map h2{margin:0 0 10px;color:#f3d58a}#mapCanvas{width:100%;height:78%;background:#23473b;border-radius:12px}#mapClose{margin-top:10px;width:100%;padding:12px;background:#284c65;border:0;border-radius:12px;color:white;font-weight:800}@media(min-width:800px){.stick{width:150px;height:150px}.knob{left:48px;top:48px}.actions{grid-template-columns:repeat(2,82px)}.actions button{min-height:62px}}
+:root{color-scheme:dark;font-family:system-ui,-apple-system,Segoe UI,sans-serif}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101a27;color:#fff;touch-action:none}#game{display:block;width:100vw;height:100dvh;background:#142b32}#hud{position:fixed;inset:0;pointer-events:none;padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 14px)}.top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.panel{background:#0b1424d9;border:1px solid #91b8c455;border-radius:14px;padding:9px 12px;box-shadow:0 6px 22px #0005;font-size:12px;line-height:1.5}.brand{font-weight:900;letter-spacing:.12em;color:#f3d58a}.stats{font-weight:700}.help{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translateX(-50%);text-align:center;max-width:46vw}.bottom{position:absolute;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom) + 12px);display:flex;justify-content:space-between;align-items:end}.stick{width:126px;height:126px;border-radius:50%;background:#d7eaff22;border:2px solid #d7eaff55;position:relative;pointer-events:auto;touch-action:none}.knob{position:absolute;width:48px;height:48px;border-radius:50%;background:#83c8eaaa;border:2px solid #d8f4ff;left:37px;top:37px}.actions{display:grid;grid-template-columns:repeat(2,66px);gap:9px;pointer-events:auto}.actions button,.mapBtn{border:1px solid #d5edff77;background:#12233bdd;color:white;border-radius:16px;min-height:54px;font-weight:800;touch-action:manipulation}.actions button:active,.mapBtn:active{background:#426e88}.mapBtn{pointer-events:auto;padding:10px 15px;position:absolute;right:14px;top:calc(env(safe-area-inset-top) + 92px)}
+.wardrobeBtn{top:calc(env(safe-area-inset-top) + 148px);border-color:#d7a5c5;color:#ffe5f2}
+#wardrobe{display:none;position:absolute;inset:9% 5%;z-index:12;background:linear-gradient(145deg,#101827f7,#26172af7);border:1px solid #d6a5c799;border-radius:22px;padding:16px;pointer-events:auto;overflow:auto;box-shadow:0 18px 55px #0009}
+#wardrobe h2{margin:0 0 5px;color:#f2d2a1;font-size:19px}
+#wardrobe .sub{margin:0 0 12px;color:#c9c3d2;font-size:12px;line-height:1.4}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tabs button{flex:1;border:1px solid #d4c5dd55;background:#243045;color:#fff;border-radius:12px;padding:10px;font-weight:800}
+.tabs button.active{background:#703a63;border-color:#f4b6da}
+#outfitGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.lookCard{min-height:110px;text-align:left;padding:10px;border-radius:14px;border:1px solid #d5c5db55;background:#1c2638;color:#fff;display:flex;flex-direction:column;gap:6px}
+.lookCard.selected{border:2px solid #f4c77d;background:#33263c}
+.lookCard strong{font-size:13px}
+.lookCard small{font-size:10px;color:#c8c5d0;line-height:1.25}
+.swatch{height:24px;border-radius:8px;border:1px solid #ffffff44;display:flex;overflow:hidden}
+.swatch i{display:block;flex:1}
+#wardrobeClose{margin-top:12px;width:100%;padding:12px;border:0;border-radius:12px;background:#68405d;color:white;font-weight:900}
+#toast{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 150px);transform:translateX(-50%);background:#0b1424e8;border:1px solid #f3d58a88;padding:10px 14px;border-radius:12px;font-weight:700;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}#map{display:none;position:absolute;inset:12% 8%;background:#0a1724f5;border:1px solid #d8eaff88;border-radius:20px;padding:18px;pointer-events:auto}#map h2{margin:0 0 10px;color:#f3d58a}#mapCanvas{width:100%;height:78%;background:#23473b;border-radius:12px}#mapClose{margin-top:10px;width:100%;padding:12px;background:#284c65;border:0;border-radius:12px;color:white;font-weight:800}@media(min-width:800px){.stick{width:150px;height:150px}.knob{left:48px;top:48px}.actions{grid-template-columns:repeat(2,82px)}.actions button{min-height:62px}}
 </style>
 </head>
 <body>
@@ -17,18 +33,36 @@
   <div class="panel help">Explore, lute e encontre os baús</div>
  </div>
  <button class="mapBtn" id="mapBtn">MAPA</button>
+ <button class="mapBtn wardrobeBtn" id="wardrobeBtn">ROUPAS</button>
  <div class="bottom">
   <div class="stick" id="stick"><div class="knob" id="knob"></div></div>
-  <div class="actions"><button id="attack">ATACAR</button><button id="power">PODER</button><button id="switch">TROCAR</button><button id="jump">IMPULSO</button></div>
+  <div class="actions"><button id="attack">ATACAR</button><button id="power">PODER</button><button id="switch">TROCAR</button><button id="jump">SALTO / PLANAR</button><button id="sprint">CORRER</button><button id="interact">INTERAGIR</button></div>
  </div>
  <div id="toast">Bem-vindo ao Vale de Aurória. Explore!</div>
  <div id="map"><h2>MAPA — VALE DE AURÓRIA</h2><canvas id="mapCanvas"></canvas><button id="mapClose">VOLTAR AO JOGO</button></div>
+ <div id="wardrobe">
+  <h2>ATELIÊ DE AURÓRIA</h2>
+  <p class="sub">Coleção de trajes de fantasia para personagens adultas. Escolha um visual e equipe na hora.</p>
+  <div class="tabs"><button id="niraTab" class="active">NIRA · MARÉ</button><button id="suriTab">SURI · VENDAVAL</button></div>
+  <div id="outfitGrid"></div>
+  <button id="wardrobeClose">VOLTAR À AVENTURA</button>
+ </div>
 </div>
 <script>
 (()=>{
 const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d'),toast=document.querySelector('#toast'),stats=document.querySelector('#stats');
-const world={w:1800,h:1400},player={x:900,y:850,r:18,hp:100,dir:0,speed:235,inv:0};
-const heroes=[{name:'AREN',color:'#4ca6d8',weapon:'LÂMINA DE BRASA'},{name:'NIRA',color:'#42c9b7',weapon:'LANÇA DA MARÉ'},{name:'KAEL',color:'#9b78dc',weapon:'LÂMINA DO TROVÃO'},{name:'SURI',color:'#8fca72',weapon:'ORBE DO VENDAVAL'}];let hero=0,echo=0,aether=0,kills=0;
+const world={w:1800,h:1400},player={x:900,y:850,r:18,hp:100,dir:0,speed:0,vx:0,vy:0,anim:0,airHeight:0,jumpVelocity:0,gliding:false,swimming:false,inv:0};
+const heroes=[{name:'AREN',color:'#4ca6d8',weapon:'LÂMINA DE BRASA',female:false},{name:'NIRA',color:'#42c9b7',weapon:'LANÇA DA MARÉ',female:true},{name:'KAEL',color:'#9b78dc',weapon:'LÂMINA DO TROVÃO',female:false},{name:'SURI',color:'#8fca72',weapon:'ORBE DO VENDAVAL',female:true}];
+const wardrobeLooks=[
+ {name:'Noite Carmesim',desc:'Corselete escarlate, saia fendida e botas de couro',main:'#872541',trim:'#edc16d',dark:'#211722',cape:'#4c1d36'},
+ {name:'Rainha de Ônix',desc:'Traje preto ajustado, detalhes violeta e capa curta',main:'#242238',trim:'#9c84d9',dark:'#11121d',cape:'#403553'},
+ {name:'Maré Safira',desc:'Camadas azul-profundo, prata e detalhes aquáticos',main:'#17628b',trim:'#92e1ec',dark:'#122b42',cape:'#15445f'},
+ {name:'Véu Lunar',desc:'Vestido de batalha claro, mangas leves e ouro antigo',main:'#c4d6e4',trim:'#ebc77b',dark:'#52627b',cape:'#e8eef2'},
+ {name:'Rosa de Batalha',desc:'Veludo rosé, cintura marcada e acessórios dourados',main:'#9b315f',trim:'#f0a5c2',dark:'#382033',cape:'#67264c'},
+ {name:'Tempestade Esmeralda',desc:'Jaqueta de combate, painéis verdes e botas altas',main:'#176044',trim:'#8ce4b3',dark:'#142b25',cape:'#214d3a'}
+];
+let hero=0,echo=0,aether=0,kills=0,sprintMode=false,wardrobeTarget=1;
+const activeOutfitIndices=[0,2];
 const crystals=[{x:730,y:690},{x:1200,y:620},{x:1390,y:1030}].map((o,i)=>({...o,id:i,got:false,phase:i}));
 const chests=[{x:600,y:820,echo:5,ether:2},{x:1270,y:850,echo:8,ether:3},{x:420,y:1120,echo:12,ether:5}].map((o,i)=>({...o,id:i,open:false}));
 const enemies=[{x:1030,y:650,hp:55},{x:1120,y:680,hp:55},{x:1480,y:900,hp:90}].map((o,i)=>({...o,id:i,alive:true,phase:i}));
@@ -41,6 +75,43 @@ function circle(x,y,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0
 function worldToScreen(x,y,cx,cy){return [x-cx+innerWidth/2,y-cy+innerHeight/2]}
 function drawTree(x,y,s=1){const [sx,sy]=worldToScreen(x,y,cam.x,cam.y);circle(sx,sy,22*s,'#244c3b');circle(sx-9*s,sy-12*s,17*s,'#326449');circle(sx+11*s,sy-8*s,15*s,'#3d7650');}
 let cam={x:player.x,y:player.y};
+function activeLook(){return heroes[hero].female?wardrobeLooks[activeOutfitIndices[hero===1?0:1]]:null}
+function drawHeroSprite(px,py){
+ const look=activeLook()||{main:heroes[hero].color,trim:'#f4d18a',dark:'#182333',cape:'#26374b'};
+ const moving=player.speed>12,step=moving?Math.sin(player.anim)*7:Math.sin(performance.now()/390)*1.4;
+ const height=player.airHeight;
+ circle(px,py+13,15+height*.035,'#0a1613aa');
+ ctx.save();ctx.translate(px,py-height);ctx.rotate(player.dir);
+ // flowing cape and silhouette
+ ctx.fillStyle=look.cape;ctx.beginPath();ctx.moveTo(-3,-8);ctx.quadraticCurveTo(-22,-9-step,-24,8);ctx.lineTo(-12,18);ctx.quadraticCurveTo(-3,10,-2,5);ctx.closePath();ctx.fill();
+ ctx.strokeStyle=look.trim;ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(-7,-7);ctx.quadraticCurveTo(-17,3,-13,13);ctx.stroke();
+ // boots and legs
+ ctx.lineCap='round';ctx.lineWidth=7;ctx.strokeStyle=look.dark;
+ ctx.beginPath();ctx.moveTo(-3,-5);ctx.lineTo(-8+step,-9);ctx.moveTo(-3,5);ctx.lineTo(-8-step,9);ctx.stroke();
+ ctx.lineWidth=3;ctx.strokeStyle=look.trim;ctx.beginPath();ctx.moveTo(-9+step,-9);ctx.lineTo(-13+step,-10);ctx.moveTo(-9-step,9);ctx.lineTo(-13-step,10);ctx.stroke();
+ // layered skirt / coat tails for feminine characters
+ if(heroes[hero].female){
+  ctx.fillStyle=look.main;ctx.beginPath();ctx.moveTo(4,-7);ctx.lineTo(-8,-10);ctx.lineTo(-14,-4);ctx.lineTo(-19,0);ctx.lineTo(-13,13);ctx.lineTo(-4,10);ctx.lineTo(3,7);ctx.closePath();ctx.fill();
+  ctx.fillStyle=look.trim;ctx.beginPath();ctx.moveTo(-14,-4);ctx.lineTo(-19,0);ctx.lineTo(-13,13);ctx.lineTo(-10,11);ctx.closePath();ctx.fill();
+ }
+ // torso and fitted outerwear
+ ctx.fillStyle=look.main;ctx.beginPath();ctx.moveTo(10,-7);ctx.quadraticCurveTo(3,-12,-5,-8);ctx.lineTo(-7,7);ctx.quadraticCurveTo(1,11,11,7);ctx.closePath();ctx.fill();
+ ctx.strokeStyle=look.trim;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(4,-7);ctx.lineTo(0,7);ctx.stroke();
+ if(heroes[hero].female){
+  ctx.fillStyle=look.dark;ctx.beginPath();ctx.moveTo(9,-5);ctx.lineTo(1,-7);ctx.lineTo(-1,0);ctx.lineTo(9,2);ctx.closePath();ctx.fill();
+  ctx.strokeStyle=look.trim;ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(2,-5);ctx.lineTo(7,-3);ctx.moveTo(1,0);ctx.lineTo(8,2);ctx.stroke();
+ }
+ // arms swing with stride; arms are covered with fitted sleeves
+ ctx.lineWidth=5.5;ctx.strokeStyle=look.main;ctx.beginPath();ctx.moveTo(5,-8);ctx.lineTo(2+step*.7,-14);ctx.moveTo(5,8);ctx.lineTo(2-step*.7,14);ctx.stroke();
+ ctx.strokeStyle=look.trim;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(2+step*.7,-14);ctx.lineTo(0+step*.7,-16);ctx.moveTo(2-step*.7,14);ctx.lineTo(0-step*.7,16);ctx.stroke();
+ // head, hair and distinctive accessories
+ circle(12,0,7,'#e8b99b');ctx.fillStyle=heroes[hero].female?'#31203c':'#263141';ctx.beginPath();ctx.arc(12,-1,7.5,Math.PI*1.02,Math.PI*1.98);ctx.lineTo(20,0);ctx.quadraticCurveTo(9,6,7,2);ctx.fill();
+ if(heroes[hero].female){
+  ctx.fillStyle=hero===1?'#203b5c':'#2f6847';ctx.beginPath();ctx.moveTo(9,-5);ctx.quadraticCurveTo(-1,-4,-3,9+step*.15);ctx.lineTo(1,13);ctx.lineTo(10,3);ctx.closePath();ctx.fill();
+  circle(15,-6,2.1,look.trim);circle(13,0,1.1,'#34202a');
+ }else{ctx.strokeStyle='#f4d18a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(4,0);ctx.lineTo(23,9);ctx.stroke()}
+ ctx.restore();
+}
 function draw(){
  const w=innerWidth,h=innerHeight;ctx.clearRect(0,0,w,h);ctx.fillStyle='#254b3d';ctx.fillRect(0,0,w,h);
  // rolling grass texture
@@ -60,8 +131,7 @@ function draw(){
  for(const c of crystals)if(!c.got){const [x,y]=worldToScreen(c.x,c.y,cam.x,cam.y);const bob=Math.sin(performance.now()/320+c.phase)*5;ctx.save();ctx.translate(x,y+bob);ctx.rotate(Math.PI/4);ctx.fillStyle='#5ce6f2';ctx.shadowColor='#5ce6f2';ctx.shadowBlur=18;ctx.fillRect(-10,-10,20,20);ctx.restore();ctx.shadowBlur=0}
  for(const c of chests)if(!c.open){const [x,y]=worldToScreen(c.x,c.y,cam.x,cam.y);ctx.fillStyle='#754528';ctx.fillRect(x-20,y-14,40,28);ctx.fillStyle='#d9ad51';ctx.fillRect(x-22,y-17,44,8);ctx.fillRect(x-3,y-5,6,14)}
  for(const e of enemies)if(e.alive){const [x,y]=worldToScreen(e.x,e.y,cam.x,cam.y);circle(x,y,19,'#9b3446');circle(x-6,y-6,5,'#ffb1a5');ctx.fillStyle='#fff';ctx.fillRect(x-20,y-31,40,5);ctx.fillStyle='#ed5360';ctx.fillRect(x-20,y-31,40*(e.hp/(e.id===2?90:55)),5)}
- // player shadow and hero
- const [px,py]=worldToScreen(player.x,player.y,cam.x,cam.y);circle(px,py+14,16,'#14251f88');ctx.save();ctx.translate(px,py);ctx.rotate(player.dir);ctx.fillStyle=heroes[hero].color;ctx.beginPath();ctx.arc(0,0,17,0,Math.PI*2);ctx.fill();ctx.fillStyle='#f1d5b4';circle(0,-6,8,'#f1d5b4');ctx.fillStyle='#24303a';ctx.fillRect(-12,9,24,9);ctx.strokeStyle='#f6df9b';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(12,1);ctx.lineTo(26,14);ctx.stroke();ctx.restore();
+ // personagem com silhueta, roupa e animação procedural\n const [px,py]=worldToScreen(player.x,player.y,cam.x,cam.y);drawHeroSprite(px,py);
  // particles
  for(const p of particles){const [x,y]=worldToScreen(p.x,p.y,cam.x,cam.y);circle(x,y,p.r,p.color)}
  // vignette
@@ -73,7 +143,14 @@ function power(){if(powerCd>0)return;powerCd=2.1;let hit=0;for(const e of enemie
 function updateStats(){stats.textContent='VIDA '+Math.ceil(player.hp)+' · ECOS '+echo+' · ÉTER '+aether+' · '+heroes[hero].name}
 function update(dt){attackCd=Math.max(0,attackCd-dt);powerCd=Math.max(0,powerCd-dt);player.inv=Math.max(0,player.inv-dt);
  let x=joy.x+(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),y=joy.y+(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);const len=Math.hypot(x,y);if(len>1){x/=len;y/=len}
- if(len>.05){player.x=clamp(player.x+x*player.speed*dt,40,world.w-40);player.y=clamp(player.y+y*player.speed*dt,40,world.h-40);player.dir=Math.atan2(y,x)}
+ const inLake=((player.x-1290)/210)**2+((player.y-830)/140)**2<1;player.swimming=inLake;
+ const targetSpeed=(sprintMode?330:190)*(player.swimming?.58:1);
+ const desiredVx=x*targetSpeed,desiredVy=y*targetSpeed,blend=Math.min(1,dt*(len>.02?10:13));
+ player.vx+=(desiredVx-player.vx)*blend;player.vy+=(desiredVy-player.vy)*blend;
+ player.x=clamp(player.x+player.vx*dt,40,world.w-40);player.y=clamp(player.y+player.vy*dt,40,world.h-40);
+ player.speed=Math.hypot(player.vx,player.vy);if(player.speed>7)player.dir=Math.atan2(player.vy,player.vx);
+ player.anim+=dt*(player.swimming?7:sprintMode?14:9)*Math.min(1,player.speed/90);
+ if(player.airHeight>0||player.jumpVelocity>0){player.jumpVelocity+= (player.gliding?-220:-780)*dt;player.airHeight+=player.jumpVelocity*dt;if(player.airHeight<=0){player.airHeight=0;player.jumpVelocity=0;player.gliding=false}}
  cam.x+=(player.x-cam.x)*Math.min(1,dt*5);cam.y+=(player.y-cam.y)*Math.min(1,dt*5);
  for(const e of enemies)if(e.alive&&Math.hypot(e.x-player.x,e.y-player.y)<280){const dx=player.x-e.x,dy=player.y-e.y,d=Math.hypot(dx,dy)||1;if(d>38){e.x+=dx/d*42*dt;e.y+=dy/d*42*dt}else if(player.inv<=0){player.hp-=8;player.inv=.8;say('Você recebeu dano! Afaste-se!');if(player.hp<=0){player.hp=100;player.x=900;player.y=850;say('Você foi derrotado e voltou à vila.')}}}
  for(const c of crystals)if(!c.got&&Math.hypot(c.x-player.x,c.y-player.y)<36){c.got=true;echo+=3;say('Cristal coletado! +3 Ecos de Memória')}
@@ -84,13 +161,28 @@ function update(dt){attackCd=Math.max(0,attackCd-dt);powerCd=Math.max(0,powerCd-
 function frame(now){const dt=Math.min((now-last)/1000,.04);last=now;update(dt);draw();requestAnimationFrame(frame)}requestAnimationFrame(frame);
 addEventListener('keydown',e=>{keys[e.key]=true;if(e.key===' '){attack();e.preventDefault()}if(e.key.toLowerCase()==='q')power();if(e.key.toLowerCase()==='e'){hero=(hero+1)%heroes.length;say('Personagem: '+heroes[hero].name+' — '+heroes[hero].weapon)}if(e.key.toLowerCase()==='m')toggleMap(true)});
 addEventListener('keyup',e=>keys[e.key]=false);
-document.querySelector('#attack').onclick=attack;document.querySelector('#power').onclick=power;document.querySelector('#switch').onclick=()=>{hero=(hero+1)%heroes.length;say('Personagem: '+heroes[hero].name+' — '+heroes[hero].weapon);updateStats()};document.querySelector('#jump').onclick=()=>{player.x=clamp(player.x+Math.cos(player.dir)*100,40,world.w-40);player.y=clamp(player.y+Math.sin(player.dir)*100,40,world.h-40);say('Impulso!')};
+document.querySelector('#attack').onclick=attack;document.querySelector('#power').onclick=power;document.querySelector('#switch').onclick=()=>{hero=(hero+1)%heroes.length;say('Personagem: '+heroes[hero].name+' — '+heroes[hero].weapon);updateStats()};
+document.querySelector('#jump').onclick=()=>{if(player.airHeight>4){player.gliding=!player.gliding;player.jumpVelocity=player.gliding?-65:Math.max(player.jumpVelocity,100);say(player.gliding?'PLANAGEM ATIVADA':'PLANAGEM RECOLHIDA')}else{player.jumpVelocity=340;say(player.swimming?'Impulso para a superfície!':'Salto! Toque novamente no ar para planar')}};
+document.querySelector('#sprint').onclick=()=>{sprintMode=!sprintMode;say(sprintMode?'Corrida ativada':'Caminhada');document.querySelector('#sprint').textContent=sprintMode?'CAMINHAR':'CORRER'};
+function interact(){if(Math.hypot(player.x-820,player.y-780)<115)say('Eira: O Vale ainda guarda caminhos e tesouros. Explore cada canto!');else if(player.swimming)say('Você está nadando no Lago de Aurória.');else say('Não há ninguém por perto para conversar.')}
+document.querySelector('#interact').onclick=interact;
 const stick=document.querySelector('#stick'),knob=document.querySelector('#knob');let pointer=null;
 function setJoy(e){const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,max=43,d=Math.hypot(dx,dy)||1,k=Math.min(1,max/d);joy={x:dx/d*k,y:dy/d*k};knob.style.transform='translate('+joy.x*max+'px,'+joy.y*max+'px)'}
 stick.addEventListener('pointerdown',e=>{pointer=e.pointerId;stick.setPointerCapture(pointer);setJoy(e)});stick.addEventListener('pointermove',e=>{if(e.pointerId===pointer)setJoy(e)});function endJoy(e){if(e.pointerId!==pointer)return;pointer=null;joy={x:0,y:0};knob.style.transform='translate(0,0)'}stick.addEventListener('pointerup',endJoy);stick.addEventListener('pointercancel',endJoy);
 const map=document.querySelector('#map'),mapCanvas=document.querySelector('#mapCanvas'),mctx=mapCanvas.getContext('2d');
 function toggleMap(show){map.style.display=show?'block':'none';if(show){mapCanvas.width=mapCanvas.clientWidth*2;mapCanvas.height=mapCanvas.clientHeight*2;const w=mapCanvas.width,h=mapCanvas.height;mctx.fillStyle='#244b3c';mctx.fillRect(0,0,w,h);mctx.fillStyle='#277d91';mctx.beginPath();mctx.ellipse(w*.72,h*.55,w*.13,h*.17,-.2,0,7);mctx.fill();mctx.fillStyle='#a68b5e';mctx.fillRect(w*.4,h*.4,w*.2,h*.12);for(const c of chests){mctx.fillStyle=c.open?'#6d766c':'#f2c65e';mctx.fillRect(c.x/world.w*w-8,c.y/world.h*h-8,16,16)}for(const c of crystals)if(!c.got){mctx.fillStyle='#65e8f1';mctx.fillRect(c.x/world.w*w-5,c.y/world.h*h-5,10,10)}mctx.fillStyle='#fff';mctx.beginPath();mctx.arc(player.x/world.w*w,player.y/world.h*h,10,0,7);mctx.fill();mctx.fillText('VOCÊ',player.x/world.w*w+12,player.y/world.h*h)}}
 document.querySelector('#mapBtn').onclick=()=>toggleMap(true);document.querySelector('#mapClose').onclick=()=>toggleMap(false);
+const wardrobe=document.querySelector('#wardrobe'),outfitGrid=document.querySelector('#outfitGrid'),niraTab=document.querySelector('#niraTab'),suriTab=document.querySelector('#suriTab');
+function renderWardrobe(){
+ outfitGrid.innerHTML=wardrobeLooks.map((look,i)=>'<button class="lookCard '+(activeOutfitIndices[wardrobeTarget===1?0:1]===i?'selected':'')+'" data-look="'+i+'"><div class="swatch"><i style="background:'+look.main+'"></i><i style="background:'+look.trim+'"></i><i style="background:'+look.dark+'"></i><i style="background:'+look.cape+'"></i></div><strong>'+look.name+'</strong><small>'+look.desc+'</small></button>').join('');
+ outfitGrid.querySelectorAll('[data-look]').forEach(card=>card.addEventListener('click',()=>{const index=Number(card.dataset.look);activeOutfitIndices[wardrobeTarget===1?0:1]=index;hero=wardrobeTarget;renderWardrobe();updateStats();say(heroes[hero].name+' equipada com '+wardrobeLooks[index].name)}));
+ niraTab.classList.toggle('active',wardrobeTarget===1);suriTab.classList.toggle('active',wardrobeTarget===3);
+}
+function openWardrobe(){wardrobeTarget=hero===3?3:1;wardrobe.style.display='block';renderWardrobe()}
+niraTab.onclick=()=>{wardrobeTarget=1;hero=1;renderWardrobe();updateStats()};
+suriTab.onclick=()=>{wardrobeTarget=3;hero=3;renderWardrobe();updateStats()};
+document.querySelector('#wardrobeBtn').onclick=openWardrobe;document.querySelector('#wardrobeClose').onclick=()=>wardrobe.style.display='none';
+addEventListener('keydown',e=>{if(e.key.toLowerCase()==='u')openWardrobe()});
 })();
 </script>
 </body></html>
