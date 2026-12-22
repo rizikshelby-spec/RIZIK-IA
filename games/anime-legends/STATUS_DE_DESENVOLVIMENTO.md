@@ -47,6 +47,14 @@
 - O terreno, água, escalada, planagem e troca de personagens foram registrados em código, mas ainda precisam de teste dentro do Unity e ajuste de colisões, câmera, altura do terreno e resposta dos controles.
 - Sem validação de FPS, temperatura, bateria, consumo de memória, compatibilidade de controles ou estabilidade em aparelhos reais.
 
+## Revisão estática adicional — 22/12/2026
+
+- Corrigido um bloqueio de compilação: `GameProgress.BossDefeated` era usado por chefe, missão e restauração do progresso, mas não estava declarado. A propriedade agora existe com acesso controlado.
+- Reforçada a recuperação do save: se o arquivo principal estiver ausente ou inválido, o carregador tenta recuperar um `.bak` válido e depois um `.tmp` válido antes de iniciar um progresso novo.
+- Arquivos inválidos do save principal são preservados como `.old` antes da tentativa de recuperação.
+- Se dados de vida da equipe estiverem ausentes no JSON, o carregador não os interpreta como quatro personagens com zero de vida; marca essa parte como indisponível para usar os valores iniciais.
+- Foram revisadas as ligações entre progresso, save, missão, chefe, equipe, vida, controles e HUD. Isso é uma revisão estática dirigida, não uma compilação.
+
 ## Dependências alinhadas à linha LTS escolhida
 
 - Unity 6000.3.31f1.
