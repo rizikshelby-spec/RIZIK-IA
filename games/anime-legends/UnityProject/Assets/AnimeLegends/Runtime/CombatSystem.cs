@@ -17,7 +17,7 @@ namespace AnimeLegends
         private void Update()
         {
             if (Input.GetKeyDown(KeyCode.J) || Input.GetMouseButtonDown(0)) Attack();
-            if (Input.GetKeyDown(KeyCode.Space)) Dodge();
+            if (Input.GetKeyDown(KeyCode.LeftControl)) Dodge();
             if (Input.GetKeyDown(KeyCode.K) || Input.GetKeyDown(KeyCode.E)) KiBlast();
             if (Input.GetKeyDown(KeyCode.R)) ChargeEnergy();
 
