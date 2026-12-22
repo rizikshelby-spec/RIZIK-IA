@@ -1,59 +1,71 @@
 # ANIME LEGENDS
 
-Jogo de ação e aventura 3D original, com câmera em terceira pessoa, exploração, história e combate. Projeto preparado para Windows, Android e iOS usando Unity.
+RPG de ação e aventura anime **original** em 3D, com mundo aberto, câmera orbital em terceira pessoa, exploração, história e combate em equipe. Plataformas-alvo: Windows, Android e iOS.
+
+## Direção do jogo
+
+A meta é oferecer a estrutura de um RPG de ação anime em mundo aberto: regiões distintas, exploração livre, escalada, nado e planagem, missões, quebra-cabeças, equipe de até quatro personagens, troca rápida e poderes combináveis. A referência de gênero é Genshin Impact; universo, personagens, nomes, mapas, habilidades, interface, trilha e assets do ANIME LEGENDS serão próprios.
+
+Leia primeiro:
+- `GDD_ANIME_LEGENDS.md` — visão, história, exploração, combate, personagens, região inicial e critérios de aceite.
+- `ARQUITETURA_TECNICA_OPEN_WORLD.md` — arquitetura Unity, streaming, dados, controles, performance e save.
 
 ## Estado atual
 
-**Fundação inicial — não é ainda um jogo final nem um APK/IPA pronto.** Esta pasta contém um projeto Unity inicial com arena gerada por código, movimentação, câmera, combate básico, inimigos, cristais colecionáveis e controles touch.
+**Fundação de protótipo — ainda não é uma vertical slice validada nem uma versão pronta para instalação.** A branch contém:
+- Projeto Unity inicial e geração de arena simples.
+- Movimentação, câmera de acompanhamento, combate, inimigos e cristais de teste.
+- HUD touch experimental.
+- Direção e arquitetura revisadas para evoluir a um RPG open-world com equipe, elementos e regiões.
 
-## Ferramentas
+O cenário atual gerado por primitivas é temporário. Não representa a qualidade visual final pretendida.
+
+## Ferramentas e pacotes
 
 - Unity **6000.6.12f1 (Unity 6.7 LTS)**.
-- Template 3D (Built-In Render Pipeline) para manter a primeira versão leve.
-- C#.
-- Git para histórico e colaboração.
+- URP 17.5.0 como alvo de renderização multiplataforma.
+- Input System 1.20.1.
+- Addressables 2.11.2.
+- uGUI 2.6.0.
+- C# e Git.
+
+O URP é a base para perfis gráficos escaláveis de PC a mobile. O pacote URP deve estar configurado também em **Project Settings > Graphics** e **Project Settings > Quality**; apenas adicionar a dependência ao manifest não cria nem seleciona automaticamente o asset de renderização. Ao abrir o projeto, confirme os pacotes resolvidos e gere/associe um URP Pipeline Asset pelo Unity Editor antes de começar a arte final.
 
 ## Abrir o projeto
 
-1. Instale o Unity Hub e a versão Unity 6000.6.12f1.
-2. No Unity Hub, escolha **Add > Add project from disk** e selecione a pasta `UnityProject`.
-3. Aguarde o Unity importar os scripts.
-4. No Editor, use **ANIME LEGENDS > Gerar arena jogável**.
-5. Abra `Assets/Scenes/AnimeLegendsPrototype.unity` e pressione Play.
+1. Instale Unity Hub e Unity 6000.6.12f1.
+2. Clone o repositório e abra `games/anime-legends/UnityProject` pelo Unity Hub.
+3. Aguarde o Package Manager resolver os pacotes.
+4. Configure o URP Asset em Graphics e Quality.
+5. Use **ANIME LEGENDS > Gerar arena jogável** no Editor.
+6. Abra `Assets/Scenes/AnimeLegendsPrototype.unity` e pressione Play.
 
-O menu gera uma cena de protótipo com cenário e personagem por primitivas 3D, sem depender de modelos externos.
+## Controles do protótipo atual
 
-## Controles
+**PC:** WASD/setas para mover; J ou clique esquerdo para atacar; Espaço para esquivar; K para rajada KI; R para carregar energia.
 
-**PC**
-- WASD ou setas: mover.
-- J ou botão esquerdo do mouse: golpe.
-- Espaço: esquiva.
-- K: rajada de energia.
-- R: carregar energia.
+**Android/iOS:** analógico e botões touch experimentais.
 
-**Android/iOS**
-- Analógico virtual no lado esquerdo.
-- Botões de golpe, esquiva e rajada no lado direito.
-- Botão de energia para carregar.
+Esses controles são provisórios. A direção final exige um Input Action Asset comum a teclado, mouse, gamepad e touch, incluindo câmera orbital, pulo, corrida, troca de personagem, habilidade, suprema e interação.
 
 ## Build
 
 No Unity, abra **File > Build Profiles**:
-- Windows: adicione o módulo Windows Build Support e gere um executável.
-- Android: instale Android Build Support (SDK/NDK/OpenJDK) e gere APK/AAB.
-- iOS: instale iOS Build Support, gere o projeto Xcode e finalize a compilação no macOS com Xcode.
+- Windows: módulo Windows Build Support.
+- Android: Android Build Support, SDK, NDK e OpenJDK.
+- iOS: iOS Build Support; a geração final e assinatura do aplicativo exigem macOS/Xcode ou uma infraestrutura de build na nuvem.
 
-A compilação iOS exige a etapa final no macOS/Xcode. O iPhone pode testar uma build instalada, mas não substitui o ambiente de compilação.
+As três builds precisam ser testadas em aparelhos reais. Não considerar o Editor como validação de mobile.
 
-## Direção criativa
+## Próximos marcos
 
-O universo usará personagens, nomes, roupas, poderes e locais originais. A inspiração é o gênero de batalhas de anime; personagens e marcas de animes existentes não serão copiados sem licença.
+1. Configurar e validar URP, Input System e câmera orbital.
+2. Implementar movimento de exploração: correr, pular, escalar, nadar, planar e stamina.
+3. Criar equipe de quatro personagens e sistema de elementos/reação original.
+4. Montar o vertical slice do Vale de Aurória com vila, ruína, caverna, puzzles, missões e chefe.
+5. Implementar save local, streaming de regiões e perfis gráficos.
+6. Criar e testar builds Windows, Android e iOS.
 
-## Próximas etapas
+## Propriedade intelectual
 
-1. Validar o protótipo no Editor e corrigir erros.
-2. Adicionar animações e modelos 3D originais.
-3. Construir a primeira região do mundo aberto e a missão inicial.
-4. Evoluir o sistema de combos, energia, inimigos e chefes.
-5. Configurar builds e testes em Windows, Android e iOS.
+Usar personagens, nomes, roupas, poderes, regiões, diálogos, música, efeitos e identidade visual próprios. Genshin Impact e animes conhecidos são apenas referências de gênero/experiência; não copiar assets, personagens, marcas ou conteúdo protegido.
