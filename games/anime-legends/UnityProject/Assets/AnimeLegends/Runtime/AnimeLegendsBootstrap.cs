@@ -10,6 +10,7 @@ namespace AnimeLegends
             BuildLighting();
             BuildGround();
             BuildScenery();
+            BuildWaterAndCliffs();
 
             PlayerMotor player = BuildPlayer();
             BuildCamera(player.transform, player);
@@ -84,6 +85,36 @@ namespace AnimeLegends
                 mountain.transform.localScale = new Vector3(12f, 18f + (i % 3) * 4f, 12f);
                 mountain.GetComponent<Renderer>().material = MakeMaterial(new Color(0.32f, 0.42f, 0.49f));
             }
+        }
+
+        private static void BuildWaterAndCliffs()
+        {
+            GameObject waterSurface = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            waterSurface.name = "Lago de Aurória — superfície";
+            waterSurface.transform.position = new Vector3(23f, 0.035f, -28f);
+            waterSurface.transform.localScale = new Vector3(2.3f, 1f, 2.9f);
+            waterSurface.GetComponent<Renderer>().material = MakeMaterial(new Color(0.08f, 0.48f, 0.72f));
+
+            Collider surfaceCollider = waterSurface.GetComponent<Collider>();
+            if (surfaceCollider != null) Object.Destroy(surfaceCollider);
+
+            GameObject waterVolume = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            waterVolume.name = "Lago de Aurória — volume de nado";
+            waterVolume.transform.position = new Vector3(23f, 0.9f, -28f);
+            waterVolume.transform.localScale = new Vector3(23f, 2f, 29f);
+            waterVolume.GetComponent<Renderer>().enabled = false;
+            waterVolume.GetComponent<Collider>().isTrigger = true;
+            Rigidbody waterBody = waterVolume.AddComponent<Rigidbody>();
+            waterBody.isKinematic = true;
+            waterBody.useGravity = false;
+            waterVolume.AddComponent<WaterVolume>();
+
+            GameObject cliff = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            cliff.name = "Penhasco escalável";
+            cliff.transform.position = new Vector3(-9f, 4f, -28f);
+            cliff.transform.localScale = new Vector3(1.8f, 8f, 16f);
+            cliff.GetComponent<Renderer>().material = MakeMaterial(new Color(0.35f, 0.39f, 0.44f));
+            cliff.AddComponent<ClimbableSurface>();
         }
 
         private static PlayerMotor BuildPlayer()
