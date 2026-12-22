@@ -16,6 +16,7 @@ namespace AnimeLegends
         private static Text missionLabel;
         private static Text statusLabel;
         private static Text partyLabel;
+        private static Text inventoryLabel;
         private static GameObject bossHealthPanel;
         private static Text bossNameLabel;
         private static Image bossHealthFill;
@@ -43,6 +44,7 @@ namespace AnimeLegends
             lookDelta = Vector2.zero;
             Build();
             RefreshMission();
+            RefreshInventory();
             if (party != null) SetPartyInfo(party.TeamSummary);
         }
 
@@ -107,6 +109,12 @@ namespace AnimeLegends
                                 $"\nInimigos derrotados: {GameProgress.EnemiesDefeated}";
         }
 
+        public static void RefreshInventory()
+        {
+            if (inventoryLabel == null) return;
+            inventoryLabel.text = $"BOLSA  •  Ecos de Memória: {GameProgress.MemoryShards}  •  Fragmentos de Éter: {GameProgress.AetherFragments}";
+        }
+
         private void OnDestroy()
         {
             if (IsMapOpen) Time.timeScale = previousTimeScale;
@@ -161,6 +169,10 @@ namespace AnimeLegends
             partyLabel = CreateText(hudRoot, "Party", new Vector2(0f, 1f), new Vector2(0f, 1f),
                 new Vector2(24f, -160f), new Vector2(720f, 65f), 21, TextAnchor.UpperLeft);
             partyLabel.color = new Color(0.95f, 0.9f, 0.65f);
+
+            inventoryLabel = CreateText(hudRoot, "Inventory", new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(24f, -208f), new Vector2(850f, 45f), 18, TextAnchor.UpperLeft);
+            inventoryLabel.color = new Color(0.76f, 0.88f, 0.9f);
 
             statusLabel = CreateText(hudRoot, "Status", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
                 new Vector2(0f, -24f), new Vector2(760f, 60f), 26, TextAnchor.MiddleCenter);
@@ -278,6 +290,9 @@ namespace AnimeLegends
             CreateMapMarker("Penhasco", -9f, -28f, new Color(0.75f, 0.78f, 0.82f), new Vector2(18f, 18f));
             CreateMapMarker("Portal", 0f, -55f, new Color(0.72f, 0.43f, 1f), new Vector2(22f, 22f));
             CreateMapMarker("Sentinela", 0f, -47f, new Color(0.95f, 0.2f, 0.26f), new Vector2(20f, 20f));
+            CreateMapMarker("Baú", -18f, -13f, new Color(0.94f, 0.72f, 0.28f), new Vector2(16f, 16f));
+            CreateMapMarker("Baú", 42f, -45f, new Color(0.94f, 0.72f, 0.28f), new Vector2(16f, 16f));
+            CreateMapMarker("Baú", -48f, -82f, new Color(0.94f, 0.72f, 0.28f), new Vector2(16f, 16f));
 
             playerMapMarker = CreateMapMarker("Você", 0f, 8f,
                 new Color(1f, 0.3f, 0.23f), new Vector2(24f, 24f));
@@ -285,7 +300,7 @@ namespace AnimeLegends
             Text legend = CreateText(mapPanel.transform, "Map Legend",
                 new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
                 new Vector2(0f, 38f), new Vector2(720f, 42f), 18, TextAnchor.MiddleCenter);
-            legend.text = "● Você     ● Vila     ● Lago     ● Penhasco     ● Portal";
+            legend.text = "● Você   ● Vila   ● Lago   ● Penhasco   ● Portal   ● Baús";
             legend.color = Color.white;
 
             CreateButton(mapPanel.transform, "FECHAR", new Vector2(1f, 1f),
