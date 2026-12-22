@@ -16,10 +16,10 @@ namespace AnimeLegends
 
         private void Update()
         {
-            if (Input.GetKeyDown(KeyCode.J) || Input.GetMouseButtonDown(0)) Attack();
-            if (Input.GetKeyDown(KeyCode.LeftControl)) Dodge();
-            if (Input.GetKeyDown(KeyCode.K) || Input.GetKeyDown(KeyCode.E)) KiBlast();
-            if (Input.GetKeyDown(KeyCode.R)) ChargeEnergy();
+            if (InputRouter.AttackPressed) Attack();
+            if (InputRouter.DodgePressed) Dodge();
+            if (InputRouter.SkillPressed) KiBlast();
+            if (InputRouter.ChargePressed) ChargeEnergy();
 
             energy = Mathf.Min(maxEnergy, energy + passiveEnergyRecovery * Time.deltaTime);
         }
