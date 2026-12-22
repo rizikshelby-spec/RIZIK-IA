@@ -110,6 +110,9 @@ namespace AnimeLegends
             Object.Destroy(body.GetComponent<Collider>());
             body.GetComponent<Renderer>().material = MakeMaterial(new Color(0.12f, 0.32f, 0.88f));
 
+            PartyManager party = player.AddComponent<PartyManager>();
+            party.Initialize(body.GetComponent<Renderer>());
+
             GameObject head = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             head.name = "Cabeça";
             head.transform.SetParent(player.transform, false);
