@@ -14,27 +14,34 @@ Registro da decisão do revisor. Não libera arquivo, não altera o corpus ativo
 
 Rizik autoriza utilizar o texto original de O Alienista no treinamento da BACH AI, inclusive uso comercial e distribuição do modelo resultante, somente nos trechos efetivamente em domínio público. Material de terceiro só entra com autorização própria.
 
-## Arquivo não liberado
+## Endereço indicado
 
-O revisor reconhece que `bv000231.pdf` ainda precisa de conferência de integridade e procedência. A ficha institucional citada (óbra 1939 no portal Domínio Público) não ficou ligada, nesta revisão, a esse nome de arquivo. O PDF não foi aberto.
+O revisor indicou a cópia em:
+
+https://dominiopublico.mec.gov.br/download/texto/bv000231.pdf
+
+Em 2026-12-22 a busca desse endereço, e do espelho em www.dominiopublico.gov.br, devolveu HTTP 403 com desafio da Cloudflare. Os bytes do PDF não foram recebidos. Não há SHA-256.
+
+## Arquivo não liberado
 
 | Campo | Valor |
 | --- | --- |
 | Arquivo | bv000231.pdf |
+| URL | https://dominiopublico.mec.gov.br/download/texto/bv000231.pdf |
 | training_permission | no |
 | commercial_use_permission | no |
 | checkpoint_distribution_permission | no |
 | legal_reviewed | no |
 | decision | hold |
-| Motivo | cópia não conferida |
+| Motivo | cópia não baixada e não lida |
 
 ## O que este registro não faz
 
-- Não há `document_sha256`.
 - Não marca `training_permission`, `legal_reviewed` nem `commercial_use_allowed` no corpus.
 - Não altera checkpoints, `artifacts/bach-chat/status.json` nem `avaliacao/aprovacao.json`.
-- Não substitui as três revisões separadas de `docs/REVISAO_ITEM_A_ITEM_PRETREINO.md`: conteúdo, direitos por outra pessoa e uso comercial por uma terceira.
+- Não substitui as três revisões separadas de `docs/REVISAO_ITEM_A_ITEM_PRETREINO.md`.
+- Não usa outra edição encontrada na internet no lugar deste PDF.
 
-## Para uma cópia entrar depois
+## Para esta cópia entrar depois
 
-O texto limpo precisa abrir no capítulo I e fechar em “Plus ultra!”, sem prefácio, nota, desenho ou crédito de edição posterior, com SHA-256 e endereço estável da cópia conferida.
+O arquivo recebido precisa abrir no capítulo I e fechar em “Plus ultra!”, sem prefácio, nota, desenho ou crédito de edição posterior, e o SHA-256 tem de ser calculado sobre esses bytes.
