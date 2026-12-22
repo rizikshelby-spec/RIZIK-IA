@@ -20,6 +20,7 @@
 - Movimento com corrida, stamina, salto, planagem simples, escalada por marcador e nado em volume de água.
 - Quatro definições provisórias de personagens e troca de integrante.
 - Ataque básico, combo curto, esquiva, projétil elemental e seis forças com reações de protótipo.
+- NPC guia Eira, missão inicial com coleta de cristais e derrota de inimigos, além de portal condicionado à conclusão.
 - Inimigos simples que perseguem e atacam.
 - Cristais colecionáveis e uma missão experimental.
 - HUD de protótipo com joystick, arraste para câmera e botões touch.
@@ -30,7 +31,7 @@
 - **O projeto ainda não foi aberto, compilado ou testado no Unity Editor nesta etapa.** As verificações feitas até aqui foram revisão estática dos arquivos e das ligações entre métodos; isso não prova compilação nem execução.
 - A cena é um blockout gerado por primitivas; não tem arte, terreno, vegetação, personagens ou animações no nível visual de Genshin Impact.
 - Os quatro membros ainda compartilham um modelo provisório; a troca muda o perfil/elemento e a cor, não troca modelos, rigs, animações e movesets completos.
-- Ainda não existem história jogável, diálogos, NPCs completos, inventário, equipamento, chefes, puzzles, domínios, save local, mapa funcional, viagem rápida ou regiões streaming.
+- A história ainda é apenas um prólogo de missão simples; diálogos completos, inventário, equipamento, chefes, puzzles elaborados, domínios, save local, mapa funcional, viagem rápida e regiões streaming continuam pendentes.
 - O URP está declarado como dependência, mas ainda é necessário criar e atribuir um URP Pipeline Asset em Graphics e Quality.
 - O projeto ainda usa chamadas do Input Manager antigo e uGUI com StandaloneInputModule. O Input System está no manifest, mas a migração para Input Actions comuns a PC, gamepad e touch não foi concluída.
 - Sem validação de FPS, temperatura, bateria, consumo de memória, compatibilidade de controles ou estabilidade em aparelhos reais.
