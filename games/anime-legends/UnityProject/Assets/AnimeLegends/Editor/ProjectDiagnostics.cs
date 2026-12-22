@@ -37,6 +37,7 @@ namespace AnimeLegends.Editor
                 string manifest = File.ReadAllText(ManifestPath);
                 CheckManifest(manifest, "com.unity.inputsystem", "1.20.2", "Input System", errors, passed);
                 CheckManifest(manifest, "com.unity.addressables", "2.10.3", "Addressables", errors, passed);
+                CheckManifest(manifest, "com.unity.ugui", "2.0.0", "uGUI", errors, passed);
                 CheckManifest(manifest, "com.unity.render-pipelines.universal", "17.3.0", "URP package", errors, passed);
             }
 
