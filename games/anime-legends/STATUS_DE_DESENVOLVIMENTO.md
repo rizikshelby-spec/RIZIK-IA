@@ -38,7 +38,8 @@
 - **O projeto ainda não foi aberto, compilado ou testado no Unity Editor nesta etapa.** As verificações feitas até aqui foram revisão estática dos arquivos e das ligações entre métodos; isso não prova compilação nem execução.
 - A cena é um blockout com terreno procedural e objetos por primitivas; ainda não tem arte final, texturas e vegetação de produção, personagens com rigs/animações ou qualidade visual de um RPG AAA.
 - Os quatro membros agora têm modelos provisórios separados, armas de formas diferentes e vida individual; continuam sem rigs e animações finais, movimentos próprios e movesets completos.
-- A história ainda é apenas um prólogo de missão simples; diálogos completos, inventário, equipamento, chefes, puzzles elaborados, domínios, save local, mapa funcional, viagem rápida e regiões streaming continuam pendentes.
+- A história ainda é apenas um prólogo de missão simples; diálogos completos, inventário, equipamento, chefe final, puzzles elaborados, domínios, mapa funcional, viagem rápida e regiões streaming continuam pendentes.
+- O save local agora registra progresso, missão, cristais, inimigos, posição segura, personagem ativo e saúde individual; sincronização entre PC/Android/iOS ainda não existe.
 - O URP está declarado como dependência. O assistente Editor tenta criar e atribuir o URP Asset, mas essa ação ainda não foi executada no Unity Editor.
 - A migração dos scripts de gameplay e da UI para o Input System foi registrada no código; ainda é necessário compilar e verificar bindings, eventos touch, câmera e controle físico no Unity Editor.
 - O terreno, água, escalada, planagem e troca de personagens foram registrados em código, mas ainda precisam de teste dentro do Unity e ajuste de colisões, câmera, altura do terreno e resposta dos controles.
