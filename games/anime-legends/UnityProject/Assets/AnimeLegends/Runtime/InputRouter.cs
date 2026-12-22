@@ -101,12 +101,13 @@ namespace AnimeLegends
             move = gameplay.AddAction("Move", InputActionType.Value, expectedControlType: "Vector2");
             move.AddCompositeBinding("2DVector")
                 .With("Up", "<Keyboard>/w")
-                .With("Up", "<Keyboard>/upArrow")
                 .With("Down", "<Keyboard>/s")
-                .With("Down", "<Keyboard>/downArrow")
                 .With("Left", "<Keyboard>/a")
+                .With("Right", "<Keyboard>/d");
+            move.AddCompositeBinding("2DVector")
+                .With("Up", "<Keyboard>/upArrow")
+                .With("Down", "<Keyboard>/downArrow")
                 .With("Left", "<Keyboard>/leftArrow")
-                .With("Right", "<Keyboard>/d")
                 .With("Right", "<Keyboard>/rightArrow");
             move.AddBinding("<Gamepad>/leftStick");
 
