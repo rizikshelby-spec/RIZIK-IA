@@ -65,12 +65,12 @@ As três builds precisam ser testadas em aparelhos reais. Não considerar o Edit
 
 ## Próximos marcos
 
-1. Configurar e validar URP, Input System e câmera orbital.
-2. Implementar movimento de exploração: correr, pular, escalar, nadar, planar e stamina.
-3. Criar equipe de quatro personagens e sistema de elementos/reação original.
-4. Montar o vertical slice do Vale de Aurória com vila, ruína, caverna, puzzles, missões e chefe.
-5. Implementar save local, streaming de regiões e perfis gráficos.
-6. Criar e testar builds Windows, Android e iOS.
+1. Abrir o projeto no Unity 6000.3.31f1, resolver pacotes, configurar URP e compilar todos os scripts.
+2. Executar o diagnóstico e testar a missão completa, o chefe, a troca de personagens, o mapa e o save.
+3. Corrigir colisões, câmera, física, escalada, nado, planagem e controles em PC e touch.
+4. Substituir os modelos de bloco por personagens, rigs, animações, VFX e cenários autorais.
+5. Expandir Aurória com ruínas, caverna, puzzles, baús, inventário e pontos de viagem.
+6. Validar streaming de regiões e perfis gráficos; depois gerar e testar builds Windows, Android e iOS.
 
 ## Propriedade intelectual
 
