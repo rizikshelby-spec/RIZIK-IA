@@ -112,3 +112,13 @@ A seleção foi feita para evitar misturar pacotes destinados a linhas diferente
 - A sintaxe JavaScript da prévia foi verificada por compilação sintática e os seletores de interface foram conferidos; isso não substitui teste visual em Safari.
 - Os arquivos C# passaram por verificações estáticas de estrutura e integração entre os métodos alterados; o projeto ainda precisa ser aberto no Unity 6000.3.31f1, compilar e executar para confirmar ausência de erros.
 - Próxima evolução visual: substituir primitivas por personagens humanoides originais com silhuetas distintas, materiais PBR/estilizados, cabelo em mechas, peças de figurino separadas e rigs; só então criar animações finais e Blend Trees de locomoção.
+
+
+### Publicação da prévia web
+- Serviço estático **anime-legends-preview** criado no Render em 22/12/2026.
+- URL: https://anime-legends-preview.onrender.com/
+- Repositório: `rizikshelby-spec/RIZIK-IA`, branch `anime-legends`.
+- Diretório publicado: `games/anime-legends/web-demo`.
+- Deploy inicial `dep-dclafkt9fdbs73cidvr0`: estado `live`; evento do Render confirmou build e deploy com sucesso.
+- Auto-deploy está habilitado para novos commits nessa branch.
+- Essa URL serve somente a prévia web 2D. Não é APK, IPA nem build Unity 3D.
