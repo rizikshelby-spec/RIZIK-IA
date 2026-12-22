@@ -51,7 +51,7 @@ namespace AnimeLegends
                 BossAgent boss = item.GetComponentInParent<BossAgent>();
                 if (boss != null)
                 {
-                    boss.TakeDamage(damage);
+                    boss.TakeDamage(finisher ? damage * 1.35f : damage);
                     hit = true;
                 }
             }
