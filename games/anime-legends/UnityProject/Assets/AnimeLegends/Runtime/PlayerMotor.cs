@@ -29,6 +29,7 @@ namespace AnimeLegends
         public bool IsClimbing { get; private set; }
         public bool IsGliding { get; private set; }
         public bool IsSwimming { get; private set; }
+        public float HorizontalSpeed { get; private set; }
         public bool CanSavePosition => controller != null && controller.isGrounded &&
                                        !IsSwimming && !IsClimbing && !IsGliding;
 
@@ -105,6 +106,7 @@ namespace AnimeLegends
                 Vector3 swimVelocity = move * 3.4f;
                 swimVelocity.y = verticalVelocity;
                 controller.Move(swimVelocity * Time.deltaTime);
+                UpdateHorizontalSpeed();
                 MobileHUD.SetStatus("NADANDO — use pular para subir.");
                 return;
             }
@@ -144,6 +146,15 @@ namespace AnimeLegends
             Vector3 velocity = move * speed;
             velocity.y = verticalVelocity;
             controller.Move(velocity * Time.deltaTime);
+            UpdateHorizontalSpeed();
+        }
+
+        private void UpdateHorizontalSpeed()
+        {
+            if (controller == null) return;
+            Vector3 velocity = controller.velocity;
+            velocity.y = 0f;
+            HorizontalSpeed = velocity.magnitude;
         }
 
         private void OnTriggerEnter(Collider other)
@@ -186,6 +197,7 @@ namespace AnimeLegends
             Vector3 horizontal = transform.right * input.x * climbSpeed * 0.55f;
             Vector3 vertical = Vector3.up * input.y * climbSpeed;
             controller.Move((horizontal + vertical) * Time.deltaTime);
+            UpdateHorizontalSpeed();
             verticalVelocity = 0f;
 
             if (stamina <= 0.01f)
