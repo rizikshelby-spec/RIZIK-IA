@@ -40,10 +40,7 @@ namespace AnimeLegends
 
         private void Update()
         {
-            Vector2 input = MobileHUD.MoveInput;
-            input.x += Input.GetAxisRaw("Horizontal");
-            input.y += Input.GetAxisRaw("Vertical");
-            input = Vector2.ClampMagnitude(input, 1f);
+            Vector2 input = Vector2.ClampMagnitude(MobileHUD.MoveInput + InputRouter.MoveValue, 1f);
 
             Vector3 forward = viewCamera != null ? viewCamera.transform.forward : Vector3.forward;
             Vector3 right = viewCamera != null ? viewCamera.transform.right : Vector3.right;
@@ -59,7 +56,7 @@ namespace AnimeLegends
                 transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, turnSpeed * Time.deltaTime);
             }
 
-            bool jumpRequested = Input.GetKeyDown(KeyCode.Space) || MobileHUD.ConsumeJumpRequest();
+            bool jumpRequested = InputRouter.JumpPressed || MobileHUD.ConsumeJumpRequest();
             bool grounded = controller.isGrounded;
             bool detachedFromClimb = false;
 
@@ -112,7 +109,7 @@ namespace AnimeLegends
 
             if (!detachedFromClimb && TryClimb(input, move)) return;
 
-            bool wantsSprint = MobileHUD.SprintToggled || Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+            bool wantsSprint = MobileHUD.SprintToggled || InputRouter.SprintHeld;
             IsSprinting = wantsSprint && input.sqrMagnitude > 0.04f && stamina > 0f && !IsGliding;
             float speed = IsSprinting ? sprintSpeed : walkSpeed;
 
