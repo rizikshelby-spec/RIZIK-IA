@@ -138,6 +138,8 @@ namespace AnimeLegends
             GameObject stickBase = CreateImage(canvas.transform, "Joystick Base", new Vector2(0f, 0f),
                 new Vector2(0f, 0f), new Vector2(145f, 145f), new Vector2(220f, 220f),
                 new Color(0.1f, 0.2f, 0.35f, 0.45f));
+            RectTransform stickBaseRect = stickBase.GetComponent<RectTransform>();
+            stickBaseRect.pivot = new Vector2(0.5f, 0.5f);
             GameObject stickHandle = CreateImage(stickBase.transform, "Joystick Handle", new Vector2(0.5f, 0.5f),
                 new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(90f, 90f),
                 new Color(0.35f, 0.8f, 1f, 0.75f));
