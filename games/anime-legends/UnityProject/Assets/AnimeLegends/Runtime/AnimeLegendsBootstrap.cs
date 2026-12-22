@@ -32,6 +32,10 @@ namespace AnimeLegends
             if (party != null)
                 party.SwitchTo(Mathf.Clamp(save.activeCharacterIndex, 0, 3));
 
+            PlayerVitals vitals = player.GetComponent<PlayerVitals>();
+            if (vitals != null)
+                vitals.RestoreHealthValues(save.partyHealth);
+
             BuildCamera(player.transform, player);
             BuildGuideNpc(player.transform, questManager);
             BuildEnemies(player.transform);
@@ -351,12 +355,14 @@ namespace AnimeLegends
             controller.stepOffset = 0.3f;
 
             PlayerMotor motor = player.AddComponent<PlayerMotor>();
-            player.AddComponent<PlayerVitals>();
             player.AddComponent<CombatSystem>();
 
             GameObject[] characterVisuals = BuildCharacterVisuals(player.transform);
             PartyManager party = player.AddComponent<PartyManager>();
             party.Initialize(characterVisuals);
+
+            PlayerVitals vitals = player.AddComponent<PlayerVitals>();
+            vitals.Initialize(party);
 
             return motor;
         }
