@@ -106,24 +106,34 @@ namespace AnimeLegends
             scaler.referenceResolution = new Vector2(1920, 1080);
             scaler.matchWidthOrHeight = 0.5f;
 
-            missionLabel = CreateText(canvas.transform, "Mission", new Vector2(0f, 1f), new Vector2(0f, 1f),
+            GameObject safeAreaObject = new GameObject("HUD Safe Area", typeof(RectTransform));
+            safeAreaObject.transform.SetParent(canvas.transform, false);
+            RectTransform safeRect = safeAreaObject.GetComponent<RectTransform>();
+            safeRect.anchorMin = Vector2.zero;
+            safeRect.anchorMax = Vector2.one;
+            safeRect.offsetMin = Vector2.zero;
+            safeRect.offsetMax = Vector2.zero;
+            safeAreaObject.AddComponent<SafeAreaFitter>();
+            Transform hudRoot = safeAreaObject.transform;
+
+            missionLabel = CreateText(hudRoot, "Mission", new Vector2(0f, 1f), new Vector2(0f, 1f),
                 new Vector2(24f, -24f), new Vector2(560f, 130f), 28, TextAnchor.UpperLeft);
             missionLabel.color = Color.white;
 
-            partyLabel = CreateText(canvas.transform, "Party", new Vector2(0f, 1f), new Vector2(0f, 1f),
+            partyLabel = CreateText(hudRoot, "Party", new Vector2(0f, 1f), new Vector2(0f, 1f),
                 new Vector2(24f, -160f), new Vector2(720f, 65f), 21, TextAnchor.UpperLeft);
             partyLabel.color = new Color(0.95f, 0.9f, 0.65f);
 
-            statusLabel = CreateText(canvas.transform, "Status", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+            statusLabel = CreateText(hudRoot, "Status", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
                 new Vector2(0f, -24f), new Vector2(760f, 60f), 26, TextAnchor.MiddleCenter);
             statusLabel.text = "Explore o vale e prepare-se para lutar.";
 
-            statsLabel = CreateText(canvas.transform, "Stats", new Vector2(1f, 1f), new Vector2(1f, 1f),
+            statsLabel = CreateText(hudRoot, "Stats", new Vector2(1f, 1f), new Vector2(1f, 1f),
                 new Vector2(-24f, -24f), new Vector2(620f, 60f), 25, TextAnchor.UpperRight);
             statsLabel.text = "VIDA 100   KI 100   FÔLEGO 100";
 
             GameObject lookObject = new GameObject("Camera Look Area", typeof(RectTransform), typeof(Image));
-            lookObject.transform.SetParent(canvas.transform, false);
+            lookObject.transform.SetParent(hudRoot, false);
             RectTransform lookRect = lookObject.GetComponent<RectTransform>();
             lookRect.anchorMin = new Vector2(0.42f, 0f);
             lookRect.anchorMax = Vector2.one;
@@ -135,7 +145,7 @@ namespace AnimeLegends
             lookImage.raycastTarget = true;
             lookObject.AddComponent<CameraLookArea>();
 
-            GameObject stickBase = CreateImage(canvas.transform, "Joystick Base", new Vector2(0f, 0f),
+            GameObject stickBase = CreateImage(hudRoot, "Joystick Base", new Vector2(0f, 0f),
                 new Vector2(0f, 0f), new Vector2(145f, 145f), new Vector2(220f, 220f),
                 new Color(0.1f, 0.2f, 0.35f, 0.45f));
             RectTransform stickBaseRect = stickBase.GetComponent<RectTransform>();
