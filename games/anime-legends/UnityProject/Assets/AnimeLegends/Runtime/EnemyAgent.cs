@@ -4,22 +4,30 @@ namespace AnimeLegends
 {
     public sealed class EnemyAgent : MonoBehaviour
     {
-        [SerializeField] private float health = 45f;
+        [SerializeField] private float health = 65f;
         [SerializeField] private float moveSpeed = 2.6f;
         [SerializeField] private float attackDistance = 2f;
         [SerializeField] private float attackCooldown = 1.4f;
+        [SerializeField] private float elementalDuration = 7f;
 
         private Transform player;
         private float nextAttack;
         private bool defeated;
+        private ElementalType appliedElement;
+        private float elementExpiresAt;
 
         public bool IsDefeated => defeated;
+        public float Health => health;
+        public ElementalType AppliedElement => appliedElement;
 
         public void Initialize(Transform target) => player = target;
 
         private void Update()
         {
             if (defeated || player == null) return;
+
+            if (appliedElement != ElementalType.None && Time.time >= elementExpiresAt)
+                appliedElement = ElementalType.None;
 
             Vector3 offset = player.position - transform.position;
             offset.y = 0f;
@@ -30,7 +38,8 @@ namespace AnimeLegends
                 Vector3 direction = offset.normalized;
                 transform.position += direction * moveSpeed * Time.deltaTime;
                 if (direction.sqrMagnitude > 0.001f)
-                    transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(direction), 8f * Time.deltaTime);
+                    transform.rotation = Quaternion.Slerp(
+                        transform.rotation, Quaternion.LookRotation(direction), 8f * Time.deltaTime);
             }
             else if (Time.time >= nextAttack)
             {
@@ -43,12 +52,43 @@ namespace AnimeLegends
         public void TakeDamage(float amount)
         {
             if (defeated) return;
-            health -= amount;
-            transform.localScale = Vector3.one * 0.92f;
+            ApplyDamage(amount);
+        }
+
+        public void ReceiveElementalHit(ElementalType incomingElement, float baseDamage)
+        {
+            if (defeated) return;
+
+            float totalDamage = baseDamage;
+            string reactionName = null;
+
+            if (appliedElement != ElementalType.None &&
+                ElementalReactionResolver.TryResolve(appliedElement, incomingElement,
+                    out ElementalReactionResult reaction))
+            {
+                totalDamage += reaction.BonusDamage;
+                reactionName = reaction.Name;
+            }
+
+            appliedElement = incomingElement;
+            elementExpiresAt = Time.time + elementalDuration;
+            ApplyDamage(totalDamage);
+
+            if (!defeated && !string.IsNullOrEmpty(reactionName))
+                MobileHUD.SetStatus($"{reactionName}! {Mathf.RoundToInt(totalDamage)} de dano.");
+            else if (!defeated)
+                MobileHUD.SetStatus($"{incomingElement}: {Mathf.RoundToInt(baseDamage)} de dano.");
+        }
+
+        private void ApplyDamage(float amount)
+        {
+            health = Mathf.Max(0f, health - Mathf.Max(0f, amount));
             if (health <= 0f)
             {
                 defeated = true;
+                appliedElement = ElementalType.None;
                 GameProgress.EnemyDefeated();
+                MobileHUD.SetStatus("INIMIGO DERROTADO!");
                 Destroy(gameObject, 0.15f);
             }
         }
