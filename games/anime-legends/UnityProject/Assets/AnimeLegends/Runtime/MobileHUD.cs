@@ -13,14 +13,17 @@ namespace AnimeLegends
 
         private static Text missionLabel;
         private static Text statusLabel;
+        private static Text partyLabel;
         private Text statsLabel;
         private CombatSystem combat;
+        private PartyManager party;
         private PlayerVitals vitals;
         private PlayerMotor motor;
 
         public void Initialize(CombatSystem combatSystem)
         {
             combat = combatSystem;
+            party = combatSystem != null ? combatSystem.GetComponent<PartyManager>() : null;
             vitals = combatSystem != null ? combatSystem.GetComponent<PlayerVitals>() : null;
             motor = combatSystem != null ? combatSystem.GetComponent<PlayerMotor>() : null;
             SprintToggled = false;
@@ -28,6 +31,7 @@ namespace AnimeLegends
             lookDelta = Vector2.zero;
             Build();
             RefreshMission();
+            if (party != null) SetPartyInfo(party.TeamSummary);
         }
 
         public static void SetMoveInput(Vector2 value) => MoveInput = Vector2.ClampMagnitude(value, 1f);
@@ -49,6 +53,11 @@ namespace AnimeLegends
         public static void SetStatus(string value)
         {
             if (statusLabel != null) statusLabel.text = value;
+        }
+
+        public static void SetPartyInfo(string value)
+        {
+            if (partyLabel != null) partyLabel.text = value;
         }
 
         public static void RefreshMission()
@@ -89,6 +98,10 @@ namespace AnimeLegends
                 new Vector2(24f, -24f), new Vector2(560f, 130f), 28, TextAnchor.UpperLeft);
             missionLabel.color = Color.white;
 
+            partyLabel = CreateText(canvas.transform, "Party", new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(24f, -160f), new Vector2(720f, 65f), 21, TextAnchor.UpperLeft);
+            partyLabel.color = new Color(0.95f, 0.9f, 0.65f);
+
             statusLabel = CreateText(canvas.transform, "Status", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
                 new Vector2(0f, -24f), new Vector2(760f, 60f), 26, TextAnchor.MiddleCenter);
             statusLabel.text = "Explore o vale e prepare-se para lutar.";
@@ -124,7 +137,7 @@ namespace AnimeLegends
             CreateButton(canvas.transform, "PODER", new Vector2(1f, 0f), new Vector2(-65f, 220f), () => combat.KiBlast());
             CreateButton(canvas.transform, "PULAR", new Vector2(1f, 0f), new Vector2(-315f, 85f), RequestJump);
             CreateButton(canvas.transform, "CORRER", new Vector2(1f, 0f), new Vector2(-190f, 85f), () => SprintToggled = !SprintToggled);
-            CreateButton(canvas.transform, "CARREGAR", new Vector2(1f, 0f), new Vector2(-65f, 85f), () => combat.ChargeEnergy());
+            CreateButton(canvas.transform, "TROCAR", new Vector2(1f, 0f), new Vector2(-65f, 85f), () => party?.SwitchNext());
         }
 
         private static Text CreateText(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax,
