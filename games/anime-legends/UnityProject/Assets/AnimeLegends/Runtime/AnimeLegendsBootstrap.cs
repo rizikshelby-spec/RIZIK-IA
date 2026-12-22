@@ -118,7 +118,7 @@ namespace AnimeLegends
             Object.Destroy(head.GetComponent<Collider>());
             head.GetComponent<Renderer>().material = MakeMaterial(new Color(0.96f, 0.72f, 0.55f));
 
-            GameObject hair = GameObject.CreatePrimitive(PrimitiveType.Cone);
+            GameObject hair = GameObject.CreatePrimitive(PrimitiveType.Capsule);
             hair.name = "Cabelo";
             hair.transform.SetParent(player.transform, false);
             hair.transform.localPosition = new Vector3(0f, 2.43f, 0f);
