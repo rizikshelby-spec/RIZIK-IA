@@ -13,7 +13,7 @@ namespace AnimeLegends
         [SerializeField] private float lookSensitivity = 0.14f;
         [SerializeField] private float followSmooth = 14f;
         [SerializeField] private float collisionRadius = 0.24f;
-        [SerializeField] private LayerMask collisionMask = ~0;
+        [SerializeField] private LayerMask collisionMask = Physics.DefaultRaycastLayers;
 
         private float yaw;
         private bool initialized;
