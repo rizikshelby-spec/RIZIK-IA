@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace AnimeLegends
@@ -423,21 +424,24 @@ namespace AnimeLegends
                 new Vector3(0.23f, 0.45f, 0f), new Vector3(0.25f, 0.45f, 0.26f),
                 Vector3.zero, dark);
 
-            CharacterVisualAnimator animator = visual.AddComponent<CharacterVisualAnimator>();
-            animator.Initialize(motor, leftArm.transform, rightArm.transform, leftLeg.transform, rightLeg.transform);
-
             PrimitiveType torsoShape = PrimitiveType.Capsule;
             Vector3 torsoScale = style == 2
                 ? new Vector3(0.92f, 0.95f, 0.82f)
                 : style == 3
-                    ? new Vector3(0.9f, 0.95f, 0.82f)
-                    : new Vector3(0.74f, 0.94f, 0.72f);
+                    ? new Vector3(0.72f, 0.92f, 0.68f)
+                    : style == 1
+                        ? new Vector3(0.68f, 0.92f, 0.66f)
+                        : new Vector3(0.74f, 0.94f, 0.72f);
 
-            AddVisualPart(visual.transform, "Traje", torsoShape,
+            GameObject torso = AddVisualPart(visual.transform, "Traje", torsoShape,
                 new Vector3(0f, 0.94f, 0f), torsoScale, Vector3.zero, outfit);
-            AddVisualPart(visual.transform, "Rosto", PrimitiveType.Sphere,
+            GameObject face = AddVisualPart(visual.transform, "Rosto", PrimitiveType.Sphere,
                 new Vector3(0f, 2.02f, 0f), new Vector3(0.58f, 0.62f, 0.58f),
                 Vector3.zero, skin);
+
+            CharacterVisualAnimator animator = visual.AddComponent<CharacterVisualAnimator>();
+            animator.Initialize(motor, leftArm.transform, rightArm.transform, leftLeg.transform,
+                rightLeg.transform, torso.transform, face.transform);
 
             if (style == 0)
             {
@@ -510,6 +514,93 @@ namespace AnimeLegends
                 AddVisualPart(visual.transform, "Faixa", PrimitiveType.Cube,
                     new Vector3(0f, 1.05f, 0f), new Vector3(0.78f, 0.14f, 0.78f),
                     Vector3.zero, metal);
+            }
+
+            if (style == 1 || style == 3)
+            {
+                // Silhuetas de moda de fantasia adulta: peças estruturadas,
+                // camadas divididas para movimento e botas de aventura.
+                Material leather = MakeMaterial(new Color(0.10f, 0.12f, 0.18f));
+                Material underlayer = MakeMaterial(new Color(0.72f, 0.78f, 0.82f));
+                Material gold = MakeMaterial(new Color(0.88f, 0.64f, 0.25f), true);
+
+                AddVisualPart(visual.transform, "Corselete de batalha", PrimitiveType.Capsule,
+                    new Vector3(0f, 1.28f, 0.29f), new Vector3(0.45f, 0.43f, 0.16f),
+                    Vector3.zero, outfit);
+                AddVisualPart(visual.transform, "Painel do corselete", PrimitiveType.Cube,
+                    new Vector3(0f, 1.27f, 0.435f), new Vector3(0.12f, 0.32f, 0.035f),
+                    Vector3.zero, gold);
+                AddVisualPart(visual.transform, "Cinto de cintura", PrimitiveType.Cylinder,
+                    new Vector3(0f, 0.98f, 0f), new Vector3(0.39f, 0.075f, 0.34f),
+                    Vector3.zero, gold);
+                AddVisualPart(visual.transform, "Saia dividida esquerda", PrimitiveType.Capsule,
+                    new Vector3(-0.27f, 0.55f, -0.02f), new Vector3(0.19f, 0.57f, 0.22f),
+                    new Vector3(0f, 0f, -9f), outfit);
+                AddVisualPart(visual.transform, "Saia dividida direita", PrimitiveType.Capsule,
+                    new Vector3(0.27f, 0.55f, -0.02f), new Vector3(0.19f, 0.57f, 0.22f),
+                    new Vector3(0f, 0f, 9f), outfit);
+                AddVisualPart(visual.transform, "Painel frontal da saia", PrimitiveType.Cube,
+                    new Vector3(0f, 0.55f, 0.24f), new Vector3(0.22f, 0.57f, 0.075f),
+                    new Vector3(0f, 0f, 0f), underlayer);
+                AddVisualPart(visual.transform, "Bota alta esquerda", PrimitiveType.Capsule,
+                    new Vector3(-0.23f, 0.35f, 0.04f), new Vector3(0.28f, 0.39f, 0.29f),
+                    Vector3.zero, leather);
+                AddVisualPart(visual.transform, "Bota alta direita", PrimitiveType.Capsule,
+                    new Vector3(0.23f, 0.35f, 0.04f), new Vector3(0.28f, 0.39f, 0.29f),
+                    Vector3.zero, leather);
+                AddVisualPart(visual.transform, "Capa curta de viagem", PrimitiveType.Capsule,
+                    new Vector3(0f, 1.02f, -0.34f), new Vector3(0.72f, 0.86f, 0.18f),
+                    new Vector3(-4f, 0f, 0f), outfit);
+                AddVisualPart(visual.transform, "Broche arcano", PrimitiveType.Sphere,
+                    new Vector3(0f, 1.47f, 0.43f), Vector3.one * 0.13f,
+                    Vector3.zero, gold);
+                AddVisualPart(visual.transform, "Ombreira ornamental", PrimitiveType.Sphere,
+                    new Vector3(-0.42f, 1.57f, 0f), new Vector3(0.31f, 0.22f, 0.31f),
+                    Vector3.zero, metal);
+                AddVisualPart(visual.transform, "Detalhe de manga", PrimitiveType.Cylinder,
+                    new Vector3(0.49f, 1.12f, 0f), new Vector3(0.16f, 0.07f, 0.16f),
+                    Vector3.zero, gold);
+
+                if (style == 1)
+                {
+                    AddVisualPart(visual.transform, "Presilha de Maré", PrimitiveType.Sphere,
+                        new Vector3(-0.34f, 2.36f, 0.05f), Vector3.one * 0.16f,
+                        Vector3.zero, metal);
+                    AddVisualPart(visual.transform, "Mecha longa", PrimitiveType.Capsule,
+                        new Vector3(0.38f, 1.75f, -0.18f), new Vector3(0.15f, 0.68f, 0.16f),
+                        new Vector3(-10f, 0f, -8f), hair);
+                }
+                else
+                {
+                    AddVisualPart(visual.transform, "Diadema de Vendaval", PrimitiveType.Cube,
+                        new Vector3(0f, 2.48f, 0.02f), new Vector3(0.56f, 0.07f, 0.16f),
+                        Vector3.zero, gold);
+                    AddVisualPart(visual.transform, "Fita de Vendaval", PrimitiveType.Capsule,
+                        new Vector3(-0.48f, 1.7f, -0.24f), new Vector3(0.12f, 0.76f, 0.11f),
+                        new Vector3(-12f, 0f, -12f), underlayer);
+                }
+
+                List<Renderer> fabricTargets = new List<Renderer>();
+                List<Renderer> trimTargets = new List<Renderer>();
+                Renderer[] allRenderers = visual.GetComponentsInChildren<Renderer>(true);
+                for (int i = 0; i < allRenderers.Length; i++)
+                {
+                    string partName = allRenderers[i].gameObject.name;
+                    if (partName.Contains("Traje") || partName.Contains("Manto de Maré") ||
+                        partName.Contains("Túnica") || partName.Contains("Corselete") ||
+                        partName.Contains("Saia dividida") || partName.Contains("Painel frontal") ||
+                        partName.Contains("Capa curta"))
+                        fabricTargets.Add(allRenderers[i]);
+
+                    if (partName.Contains("Painel do corselete") || partName.Contains("Cinto de cintura") ||
+                        partName.Contains("Broche arcano") || partName.Contains("Presilha") ||
+                        partName.Contains("Diadema") || partName.Contains("Ombreira ornamental") ||
+                        partName.Contains("Detalhe de manga"))
+                        trimTargets.Add(allRenderers[i]);
+                }
+
+                CharacterWardrobe wardrobe = visual.AddComponent<CharacterWardrobe>();
+                wardrobe.Initialize(fabricTargets.ToArray(), trimTargets.ToArray());
             }
 
             visual.SetActive(false);
