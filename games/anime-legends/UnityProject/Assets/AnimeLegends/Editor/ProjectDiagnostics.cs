@@ -83,6 +83,7 @@ namespace AnimeLegends.Editor
                 "Runtime/PortalGate.cs",
                 "Runtime/BossAgent.cs",
                 "Runtime/CharacterVisualAnimator.cs",
+                "Runtime/CharacterWardrobe.cs",
                 "Runtime/TreasureChest.cs"
             };
 
