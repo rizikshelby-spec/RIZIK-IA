@@ -22,7 +22,7 @@ O cenário atual gerado por primitivas é temporário. Não representa a qualida
 
 ## Ferramentas e pacotes
 
-- Unity **6000.3.31f1 (Unity 6.3 LTS)**.
+- Unity **6000.3.31f1 (Unity 6.3 LTS)** — versão LTS atualizada em 17/12/2026.
 - URP 17.3.0 (pacote core para gráficos escaláveis).
 - Input System 1.14.2.
 - Addressables 2.7.2.
@@ -36,8 +36,9 @@ O URP é a base para perfis gráficos escaláveis de PC a mobile. O pacote URP d
 1. Instale Unity Hub e Unity 6000.3.31f1.
 2. Clone o repositório e abra `games/anime-legends/UnityProject` pelo Unity Hub.
 3. Aguarde o Package Manager resolver os pacotes.
-4. Configure o URP Asset em Graphics e Quality.
-5. Use **ANIME LEGENDS > Gerar arena jogável** no Editor.
+4. Confirme em **Project Settings > Player > Active Input Handling** que **Both** está selecionado enquanto o protótipo usa chamadas legadas. A ferramenta do projeto também tenta habilitar essa compatibilidade ao gerar a cena.
+5. Crie um URP Asset e associe em **Project Settings > Graphics** e **Quality**.
+6. Use **ANIME LEGENDS > Gerar arena jogável** no Editor.
 6. Abra `Assets/Scenes/AnimeLegendsPrototype.unity` e pressione Play.
 
 ## Controles do protótipo atual
