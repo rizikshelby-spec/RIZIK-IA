@@ -332,6 +332,9 @@ namespace AnimeLegends
                 crystal.GetComponent<Renderer>().material = MakeMaterial(new Color(0.1f, 0.8f, 1f), true);
                 SphereCollider collider = crystal.GetComponent<SphereCollider>();
                 collider.isTrigger = true;
+                Rigidbody pickupBody = crystal.AddComponent<Rigidbody>();
+                pickupBody.isKinematic = true;
+                pickupBody.useGravity = false;
                 crystal.AddComponent<CrystalPickup>();
             }
         }
