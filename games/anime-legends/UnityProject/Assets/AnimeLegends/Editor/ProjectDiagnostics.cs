@@ -73,7 +73,8 @@ namespace AnimeLegends.Editor
                 "Runtime/WaterVolume.cs",
                 "Runtime/PortalGate.cs",
                 "Runtime/BossAgent.cs",
-                "Runtime/CharacterVisualAnimator.cs"
+                "Runtime/CharacterVisualAnimator.cs",
+                "Runtime/TreasureChest.cs"
             };
 
             foreach (string relativePath in requiredScripts)
