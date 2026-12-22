@@ -6,12 +6,12 @@ Evoluir o protótipo atual de arena gerada por primitivas para um RPG de ação 
 
 ## 1. Decisões de tecnologia
 
-- **Editor:** Unity 6000.6.12f1 (Unity 6.7 LTS).
+- **Editor:** Unity 6000.3.31f1 (Unity 6.3 LTS).
 - **Renderização:** Universal Render Pipeline (URP), por atender a uma faixa que vai de mobile a PC.
 - **Input:** Input System Package 1.20.1, com actions independentes para teclado/mouse, gamepad e touch.
 - **Câmera:** Cinemachine 3, pacote Core do Editor Unity 6000.6; câmera de terceira pessoa com orbit, damping e prevenção de colisão.
-- **Conteúdo sob demanda:** Addressables 2.11.2 para assets e cenas carregados por endereço, grupos e operações assíncronas.
-- **Interface:** uGUI 2.6.0 no protótipo atual; Safe Area e escalonamento para telas mobile.
+- **Conteúdo sob demanda:** Addressables 2.7.2 para assets e cenas carregados por endereço, grupos e operações assíncronas.
+- **Interface:** uGUI (pacote core fornecido pelo Editor) no protótipo atual; Safe Area e escalonamento para telas mobile.
 - **Linguagem:** C#.
 - **Dados:** ScriptableObjects para personagens, habilidades, armas, inimigos, itens, diálogos, missões e regiões.
 
@@ -178,7 +178,7 @@ Fase online futura:
 
 ## Referências técnicas oficiais
 
-- Unity 6.7 LTS: https://unity.com/blog/unity-6.7-lts-is-now-available
+- Unity 6.3 LTS: https://unity.com/blog/unity-6.7-lts-is-now-available
 - URP multiplataforma: https://docs.unity.com/en-us/engine/6000.6/manual/render-pipelines/universal-render-pipeline
 - Input System recomendado: https://docs.unity.com/en-us/engine/6000.6/manual/input/introduction
 - Addressables e gestão dinâmica de assets: https://docs.unity.com/en-us/engine/6000.6/manual/assets-and-media/assets-managing-runtime/introduction
