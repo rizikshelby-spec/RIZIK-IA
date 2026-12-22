@@ -8,7 +8,7 @@ Evoluir o protótipo atual de arena gerada por primitivas para um RPG de ação 
 
 - **Editor:** Unity 6000.3.31f1 (Unity 6.3 LTS), atualização lançada em 17 de dezembro de 2026.
 - **Renderização:** Universal Render Pipeline (URP) 17.3.0, fornecido como pacote core para a linha 6000.3.
-- **Input:** Input System Package 1.14.2, versão liberada para Unity 6000.3. Os scripts ainda usam o Input Manager legado enquanto a migração para Input Actions está pendente.
+- **Input:** Input System Package 1.20.2, listado na atualização do Editor 6000.3.31f1. InputRouter cria ações em código para teclado, mouse e gamepad; HUD touch fornece movimento e gesto da câmera.
 - **Câmera:** câmera orbital própria no protótipo; Cinemachine não está instalado.
 - **Conteúdo sob demanda:** Addressables 2.7.2, versão liberada para Unity 6000.3, para assets e cenas carregados por endereço e operações assíncronas.
 - **Interface:** uGUI como pacote core fornecido pelo Editor; Safe Area e escalonamento para telas mobile.
@@ -157,7 +157,7 @@ Fase online futura:
 ## 10. Ordem de migração do protótipo atual
 
 1. Configurar URP e validar que materiais/shaders aparecem corretamente.
-2. Migrar controles para Input System sem quebrar o protótipo.
+2. Validar o InputRouter e substituir bindings provisórios por um asset editável de Input Actions quando necessário.
 3. Trocar a câmera fixa por câmera orbital com colisão.
 4. Separar o gerador de arena do bootstrap de produção.
 5. Criar CharacterDefinition e PartyManager.
@@ -180,8 +180,8 @@ Fase online futura:
 
 - Unity 6000.3.31f1 (Unity 6.3 LTS): https://unity.com/releases/editor/whats-new/6000.3.31f1
 - URP no Unity 6000.3: https://docs.unity.cn/6000.3/Documentation/Manual/com.unity.render-pipelines.universal.html
-- Input System 1.14.2 no Unity 6000.3: https://docs.unity.cn/6000.3/Documentation/Manual/com.unity.inputsystem.html
-- Addressables 2.7.2 no Unity 6000.3: https://docs.unity.cn/6000.3/Documentation/Manual/com.unity.addressables.html
+- Input System 1.20.2 e ações: https://docs.unity.cn/Packages/com.unity.inputsystem%401.20/manual/index.html
+- Addressables (lista de pacotes lançados no Unity 6000.3): https://docs.unity.com/en-us/engine/6000.3/manual/packages-list/packages-all/pack-safe/com-unity-addressables
 - Configurar URP no projeto: https://docs.unity.cn/6000.3/Documentation/Manual/urp/InstallURPIntoAProject.html
 - LOD para reduzir polígonos em objetos distantes: https://docs.unity.cn/6000.3/Documentation/Manual/LevelOfDetail.html
 - Performance URP: https://docs.unity.com/en-us/engine/6000.3/manual/analysis/graphics-performance-profiling/in-urp/understand-performance/understand-performance
