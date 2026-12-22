@@ -16,6 +16,7 @@ namespace AnimeLegends
         public bool hasMetGuide;
         public bool firstQuestComplete;
         public int activeCharacterIndex;
+        public float[] partyHealth = new float[4];
         public bool hasPlayerPosition;
         public Vector3 playerPosition;
     }
@@ -124,6 +125,10 @@ namespace AnimeLegends
                     PartyManager party = player.GetComponent<PartyManager>();
                     if (party != null)
                         Data.activeCharacterIndex = party.ActiveIndex;
+
+                    PlayerVitals vitals = player.GetComponent<PlayerVitals>();
+                    if (vitals != null)
+                        Data.partyHealth = vitals.GetHealthValues();
                 }
 
                 string directory = Path.GetDirectoryName(SavePath);
