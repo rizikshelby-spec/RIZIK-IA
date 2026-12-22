@@ -10,6 +10,12 @@ namespace AnimeLegends
         private float damage = 28f;
         private ElementalType element = ElementalType.Brasa;
         private Vector3 direction;
+        private Rigidbody projectileBody;
+
+        private void Awake()
+        {
+            projectileBody = GetComponent<Rigidbody>();
+        }
 
         public void Launch(Vector3 heading, float hitDamage, ElementalType hitElement)
         {
@@ -19,9 +25,10 @@ namespace AnimeLegends
             Destroy(gameObject, lifeTime);
         }
 
-        private void Update()
+        private void FixedUpdate()
         {
-            transform.position += direction * speed * Time.deltaTime;
+            if (projectileBody == null) return;
+            projectileBody.MovePosition(projectileBody.position + direction * speed * Time.fixedDeltaTime);
         }
 
         private void OnTriggerEnter(Collider other)
