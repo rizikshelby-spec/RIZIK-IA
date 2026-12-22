@@ -150,7 +150,7 @@ function update(dt){attackCd=Math.max(0,attackCd-dt);powerCd=Math.max(0,powerCd-
  player.x=clamp(player.x+player.vx*dt,40,world.w-40);player.y=clamp(player.y+player.vy*dt,40,world.h-40);
  player.speed=Math.hypot(player.vx,player.vy);if(player.speed>7)player.dir=Math.atan2(player.vy,player.vx);
  player.anim+=dt*(player.swimming?7:sprintMode?14:9)*Math.min(1,player.speed/90);
- if(player.airHeight>0||player.jumpVelocity>0){player.jumpVelocity+= (player.gliding?-220:-780)*dt;player.airHeight+=player.jumpVelocity*dt;if(player.airHeight<=0){player.airHeight=0;player.jumpVelocity=0;player.gliding=false}}
+ if(player.airHeight>0||player.jumpVelocity>0){if(player.gliding)player.jumpVelocity=Math.max(-65,player.jumpVelocity-220*dt);else player.jumpVelocity-=780*dt;player.airHeight+=player.jumpVelocity*dt;if(player.airHeight<=0){player.airHeight=0;player.jumpVelocity=0;player.gliding=false}}
  cam.x+=(player.x-cam.x)*Math.min(1,dt*5);cam.y+=(player.y-cam.y)*Math.min(1,dt*5);
  for(const e of enemies)if(e.alive&&Math.hypot(e.x-player.x,e.y-player.y)<280){const dx=player.x-e.x,dy=player.y-e.y,d=Math.hypot(dx,dy)||1;if(d>38){e.x+=dx/d*42*dt;e.y+=dy/d*42*dt}else if(player.inv<=0){player.hp-=8;player.inv=.8;say('Você recebeu dano! Afaste-se!');if(player.hp<=0){player.hp=100;player.x=900;player.y=850;say('Você foi derrotado e voltou à vila.')}}}
  for(const c of crystals)if(!c.got&&Math.hypot(c.x-player.x,c.y-player.y)<36){c.got=true;echo+=3;say('Cristal coletado! +3 Ecos de Memória')}
@@ -159,8 +159,8 @@ function update(dt){attackCd=Math.max(0,attackCd-dt);powerCd=Math.max(0,powerCd-
  updateStats();if(toastTime>0){toastTime-=dt;if(toastTime<=0)toast.textContent='Explore o vale, colete cristais e abra os baús.'}
 }
 function frame(now){const dt=Math.min((now-last)/1000,.04);last=now;update(dt);draw();requestAnimationFrame(frame)}requestAnimationFrame(frame);
-addEventListener('keydown',e=>{keys[e.key]=true;if(e.key===' '){attack();e.preventDefault()}if(e.key.toLowerCase()==='q')power();if(e.key.toLowerCase()==='e'){hero=(hero+1)%heroes.length;say('Personagem: '+heroes[hero].name+' — '+heroes[hero].weapon)}if(e.key.toLowerCase()==='m')toggleMap(true)});
-addEventListener('keyup',e=>keys[e.key]=false);
+addEventListener('keydown',e=>{keys[e.key]=true;if(e.key===' '){attack();e.preventDefault()}if(e.key.toLowerCase()==='q')power();if(e.key.toLowerCase()==='e'){hero=(hero+1)%heroes.length;say('Personagem: '+heroes[hero].name+' — '+heroes[hero].weapon)}if(e.key.toLowerCase()==='m')toggleMap(true);if(e.key.toLowerCase()==='f')interact();if(e.key==='Shift')sprintMode=true});
+addEventListener('keyup',e=>{keys[e.key]=false;if(e.key==='Shift')sprintMode=false});
 document.querySelector('#attack').onclick=attack;document.querySelector('#power').onclick=power;document.querySelector('#switch').onclick=()=>{hero=(hero+1)%heroes.length;say('Personagem: '+heroes[hero].name+' — '+heroes[hero].weapon);updateStats()};
 document.querySelector('#jump').onclick=()=>{if(player.airHeight>4){player.gliding=!player.gliding;player.jumpVelocity=player.gliding?-65:Math.max(player.jumpVelocity,100);say(player.gliding?'PLANAGEM ATIVADA':'PLANAGEM RECOLHIDA')}else{player.jumpVelocity=340;say(player.swimming?'Impulso para a superfície!':'Salto! Toque novamente no ar para planar')}};
 document.querySelector('#sprint').onclick=()=>{sprintMode=!sprintMode;say(sprintMode?'Corrida ativada':'Caminhada');document.querySelector('#sprint').textContent=sprintMode?'CAMINHAR':'CORRER'};
