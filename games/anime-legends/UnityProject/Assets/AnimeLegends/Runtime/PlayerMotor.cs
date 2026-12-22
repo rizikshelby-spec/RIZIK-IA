@@ -61,6 +61,7 @@ namespace AnimeLegends
 
             bool jumpRequested = Input.GetKeyDown(KeyCode.Space) || MobileHUD.ConsumeJumpRequest();
             bool grounded = controller.isGrounded;
+            bool detachedFromClimb = false;
 
             if (grounded)
             {
@@ -85,6 +86,7 @@ namespace AnimeLegends
                 {
                     IsClimbing = false;
                     verticalVelocity = 3.2f;
+                    detachedFromClimb = true;
                 }
             }
 
@@ -108,7 +110,7 @@ namespace AnimeLegends
                 return;
             }
 
-            if (TryClimb(input, move)) return;
+            if (!detachedFromClimb && TryClimb(input, move)) return;
 
             bool wantsSprint = MobileHUD.SprintToggled || Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
             IsSprinting = wantsSprint && input.sqrMagnitude > 0.04f && stamina > 0f && !IsGliding;
