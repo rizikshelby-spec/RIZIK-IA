@@ -131,7 +131,7 @@ Conteúdo do primeiro vertical slice:
 - Duas missões secundárias (planejadas, ainda não implementadas no protótipo).
 - Quatro personagens de teste com ao menos duas forças elementais no total.
 - Um pequeno domínio de combate.
-- Baús e recursos distribuídos em rotas de exploração.
+- Baús e recursos distribuídos em rotas de exploração; os materiais da primeira região incluem Ecos de Memória e Fragmentos de Éter.
 
 ## 9. Progressão
 
