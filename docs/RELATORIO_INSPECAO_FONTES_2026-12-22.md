@@ -300,3 +300,21 @@ Definições 13–20, numeração 16–26, prova dos noves da adição (31), ite
 Artefato: `docs/LACERDA_1890_TRANSCRICAO_REVISADA_LOTE1.md`.
 
 **Estado:** revisão parcial concluída; revisão integral e conferência de todos os exemplos ainda pendentes. Nenhum conteúdo liberado para treino. ONNX não alterado.
+
+
+## 12. Revisão manual ampliada do Lacerda 1890 — 22/12/2026
+
+Foi criado o documento separado `docs/LACERDA_1890_REVISAO_MANUAL_AMPLIADA.md`? Não: nesta sessão, o arquivo de trabalho foi gerado localmente como `LACERDA_1890_REVISAO_MANUAL_AMPLIADA.md`; ainda não foi incorporado ao repositório nesta atualização. O relatório registra cotejo visual das páginas digitais 5, 9–11, 13–19 e 26–36.
+
+### Resultados e correções
+- Definições 13–20 e numeração: cotejadas com a página digital 5; corrigido erro OCR em exemplo de número composto: a imagem mostra 1200, não 1209.
+- Subtração: exemplo 7.493.586 − 5.112.534 = 2.381.052 conferido. Outro exemplo continua divergente: OCR dá resto 514.912, mas 900.248 − 415.336 = 484.912; requer ampliação antes de classificar.
+- Multiplicação: exemplo 154.283 × 6.124 = 944.829.092 conferido.
+- Divisão: definições e critério da prova real cotejados; quadros e algoritmos completos ainda não conferidos.
+- Frações e decimais: seções e regras identificadas nas páginas digitais 13–19; os quadros e exemplos precisam de ampliação e transcrição estruturada.
+- Proporções: 12:10 = 48:40 e 20:5 = 8:2 conferidos pela propriedade fundamental.
+- Raízes: 6.472² = 41.886.784; 246,75² = 60.885,5625; 0,025² = 0,000625; 412³ = 69.934.528, todos corretos. A imagem de raiz cúbica foi cotejada para evitar leitura OCR 699.345.928.
+- Progressões: PA 2,6,10,14,18,22 tem razão 4; exemplo da escada resulta em 403 cm; PG 2,6,18,54,162,486 tem razão 3; soma 3+12+48+192+768 = 1.023. Corrigida a leitura OCR que fundia “2:6” em “2:26”.
+
+### Limites
+A revisão é parcial, não integral: não foram transcritos nem recalculados todos os exercícios, tabelas e algoritmos. O arquivo de trabalho detalha cada seção, exemplos e pendências. O material permanece CANDIDATO / NÃO APROVADO PARA TREINO. Nenhum conteúdo foi incorporado ao corpus e o ONNX não foi alterado.
