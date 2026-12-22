@@ -39,6 +39,7 @@ namespace AnimeLegends
             BuildCamera(player.transform, player);
             BuildGuideNpc(player.transform, questManager);
             BuildEnemies(player.transform);
+            BuildBoss(player.transform);
             BuildCrystals();
             BuildPortal();
 
@@ -587,6 +588,71 @@ namespace AnimeLegends
                 mask.transform.localScale = Vector3.one * 0.55f;
                 Object.Destroy(mask.GetComponent<Collider>());
                 mask.GetComponent<Renderer>().material = MakeMaterial(new Color(0.65f, 0.35f, 0.72f));
+            }
+        }
+
+        private static void BuildBoss(Transform player)
+        {
+            if (GameProgress.BossDefeated) return;
+
+            GameObject boss = new GameObject("Sentinela da Cicatriz");
+            boss.transform.position = new Vector3(0f, GroundHeight(0f, -47f) + 0.05f, -47f);
+
+            CapsuleCollider collider = boss.AddComponent<CapsuleCollider>();
+            collider.height = 3.6f;
+            collider.radius = 1.12f;
+            collider.center = new Vector3(0f, 1.8f, 0f);
+
+            BossAgent agent = boss.AddComponent<BossAgent>();
+            agent.Initialize(player);
+
+            Material armor = MakeMaterial(new Color(0.16f, 0.12f, 0.22f));
+            Material core = MakeMaterial(new Color(0.62f, 0.12f, 0.2f), true);
+            Material horn = MakeMaterial(new Color(0.82f, 0.68f, 0.46f));
+
+            GameObject body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            body.name = "Armadura da Sentinela";
+            body.transform.SetParent(boss.transform, false);
+            body.transform.localPosition = new Vector3(0f, 1.75f, 0f);
+            body.transform.localScale = new Vector3(1.9f, 1.75f, 1.75f);
+            Object.Destroy(body.GetComponent<Collider>());
+            body.GetComponent<Renderer>().material = armor;
+
+            GameObject chest = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            chest.name = "Núcleo da Cicatriz";
+            chest.transform.SetParent(boss.transform, false);
+            chest.transform.localPosition = new Vector3(0f, 2.05f, 0.78f);
+            chest.transform.localScale = new Vector3(0.68f, 0.82f, 0.28f);
+            Object.Destroy(chest.GetComponent<Collider>());
+            chest.GetComponent<Renderer>().material = core;
+
+            GameObject head = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            head.name = "Máscara da Sentinela";
+            head.transform.SetParent(boss.transform, false);
+            head.transform.localPosition = new Vector3(0f, 3.35f, 0.02f);
+            head.transform.localScale = new Vector3(1.08f, 0.92f, 0.9f);
+            Object.Destroy(head.GetComponent<Collider>());
+            head.GetComponent<Renderer>().material = armor;
+
+            for (int side = -1; side <= 1; side += 2)
+            {
+                GameObject shoulder = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                shoulder.name = "Ombreira da Sentinela";
+                shoulder.transform.SetParent(boss.transform, false);
+                shoulder.transform.localPosition = new Vector3(side * 1.12f, 2.25f, 0f);
+                shoulder.transform.localRotation = Quaternion.Euler(0f, 0f, side * -14f);
+                shoulder.transform.localScale = new Vector3(0.72f, 0.72f, 0.82f);
+                Object.Destroy(shoulder.GetComponent<Collider>());
+                shoulder.GetComponent<Renderer>().material = armor;
+
+                GameObject hornPart = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                hornPart.name = "Chifre da Sentinela";
+                hornPart.transform.SetParent(boss.transform, false);
+                hornPart.transform.localPosition = new Vector3(side * 0.52f, 4.02f, 0f);
+                hornPart.transform.localRotation = Quaternion.Euler(0f, 0f, side * 24f);
+                hornPart.transform.localScale = new Vector3(0.22f, 0.62f, 0.22f);
+                Object.Destroy(hornPart.GetComponent<Collider>());
+                hornPart.GetComponent<Renderer>().material = horn;
             }
         }
 
