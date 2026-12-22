@@ -120,6 +120,7 @@ namespace AnimeLegends
         private static PlayerMotor BuildPlayer()
         {
             GameObject player = new GameObject("Herói — Guardião");
+            player.layer = LayerMask.NameToLayer("Ignore Raycast");
             player.transform.position = new Vector3(0f, 0.05f, 8f);
             player.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
 
