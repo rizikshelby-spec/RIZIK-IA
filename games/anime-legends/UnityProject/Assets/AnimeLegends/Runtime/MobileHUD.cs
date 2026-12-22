@@ -126,6 +126,7 @@ namespace AnimeLegends
         private void Update()
         {
             if (InputRouter.MapPressed) ToggleMap();
+            if (InputRouter.WardrobePressed) CycleWardrobe();
             if (mapPanel != null && mapPanel.activeSelf) UpdatePlayerMapMarker();
             if (statsLabel == null) return;
 
@@ -218,7 +219,26 @@ namespace AnimeLegends
             });
 
             CreateButton(hudRoot, "MAPA", new Vector2(0f, 0f), new Vector2(145f, 315f), ToggleMap);
+            CreateButton(hudRoot, "ROUPAS", new Vector2(0f, 0f), new Vector2(145f, 455f), CycleWardrobe);
             BuildMapPanel(hudRoot);
+        }
+
+        private void CycleWardrobe()
+        {
+            if (party == null || party.ActiveVisual == null)
+            {
+                SetStatus("Equipe um personagem para trocar o visual.");
+                return;
+            }
+
+            CharacterWardrobe wardrobe = party.ActiveVisual.GetComponent<CharacterWardrobe>();
+            if (wardrobe == null)
+            {
+                SetStatus("Trajes especiais estão disponíveis para Nira e Suri no protótipo.");
+                return;
+            }
+
+            SetStatus("Visual equipado: " + wardrobe.CycleNext());
         }
 
         private void BuildBossHealthBar(Transform parent)
