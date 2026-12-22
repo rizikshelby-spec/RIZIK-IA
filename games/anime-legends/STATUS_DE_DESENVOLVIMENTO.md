@@ -20,7 +20,8 @@
 - Movimento com corrida, stamina, salto, planagem simples, escalada por marcador e nado em volume de água.
 - Quatro definições provisórias de personagens, com quatro modelos de bloco, braços/pernas, armas distintas, animação procedural simples, troca de visual e atributos por integrante.
 - Vida individual por personagem, preservada durante a troca e incluída no save local.
-- Mapa esquemático da região com posição do jogador e marcadores fixos de pontos de interesse; mapa de mundo completo, zoom, arrasto e viagem rápida ainda pendentes.
+- Mapa esquemático da região com posição do jogador e marcadores de vila, lago, penhasco, portal, chefe e três baús; mapa de mundo completo, zoom, arrasto e viagem rápida ainda pendentes.
+- Três baús exploráveis com recompensas de Ecos de Memória e Fragmentos de Éter; os IDs impedem coleta duplicada, e inventário e baús abertos são salvos.
 - Ataque básico, combo de três golpes com finalizador de dano ampliado e empurrão, esquiva, projétil elemental e seis forças com reações de protótipo.
 - NPC guia Eira, missão inicial com coleta de cristais, derrota de saqueadores e chefe Sentinela da Cicatriz em duas fases; portal condicionado à conclusão.
 - Barra de vida do chefe e desbloqueio do chefe após reunir três cristais e derrotar dois saqueadores.
@@ -41,7 +42,7 @@
 - A cena é um blockout com terreno procedural e objetos por primitivas; ainda não tem arte final, texturas e vegetação de produção, personagens com rigs/animações ou qualidade visual de um RPG AAA.
 - Os quatro membros agora têm modelos provisórios separados, armas de formas diferentes e vida individual, com animação procedural de caminhada/corrida; continuam sem rigs e animações finais, movimentos próprios e movesets completos.
 - A história ainda é apenas um prólogo de missão simples; diálogos completos, inventário, equipamento avançado, chefes de outras regiões, puzzles elaborados, domínios, mapa de mundo completo, viagem rápida e regiões streaming continuam pendentes.
-- O save local agora registra progresso, missão, cristais, inimigos, posição segura, personagem ativo e saúde individual; sincronização entre PC/Android/iOS ainda não existe.
+- O save local agora registra progresso, missão, cristais, inimigos, chefe, baús abertos, materiais, posição segura, personagem ativo e saúde individual; sincronização entre PC/Android/iOS ainda não existe.
 - O URP está declarado como dependência. O assistente Editor tenta criar e atribuir o URP Asset, mas essa ação ainda não foi executada no Unity Editor.
 - A migração dos scripts de gameplay e da UI para o Input System foi registrada no código; ainda é necessário compilar e verificar bindings, eventos touch, câmera e controle físico no Unity Editor.
 - O terreno, água, escalada, planagem e troca de personagens foram registrados em código, mas ainda precisam de teste dentro do Unity e ajuste de colisões, câmera, altura do terreno e resposta dos controles.
