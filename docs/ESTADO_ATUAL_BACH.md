@@ -114,4 +114,20 @@ Atualizado em 21/12/2026 após o pré-treino Gutenberg v2 e o experimento SFT pa
 
 ### Limite que permanece
 
-Os 14 textos Gutenberg não estão aprovados para treino e por isso não podem ser usados para atingir a escala mínima. Os dois candidatos SFT anteriores continuam reprovados em 0/31; os pares de preferência não corrigem, por si só, os pesos incoerentes. O guard padrão de 20 tokens BPE por parâmetro continua ativo. Não foi iniciado novo pré-treino, novo SFT ou DPO; nenhum checkpoint foi alterado, publicado ou aprovado. `artifacts/bach-chat/status.json` permanece `published=false` e `avaliacao/aprovacao.json` permanece `approved=false`.
+Os 14 textos Gutenberg não estão aprovados para treino e por isso não podem ser usados para atingir a escala mínima. Os dois candidatos SFT anteriores continuam reprovados em 0/31; os pares de preferência não corrigem, por si só, os pesos incoerentes. O guard padrão de 20 tokens BPE por parâmetro continua ativo. Nenhum checkpoint foi alterado, publicado ou aprovado. `artifacts/bach-chat/status.json` permanece `published=false` e `avaliacao/aprovacao.json` permanece `approved=false`.
+
+## Corpus combinado medido — 22/12/2026
+
+A preparação Gutenberg aprovado + legislação federal oficial concluiu na execução 50954306206, sem iniciar o otimizador do modelo de 2.215.296 parâmetros. Lei 11.340/2006 permanece excluída. Divisão por obra inteira: 19 treino, 2 validação, 2 teste. Caracteres totais: 5.897.313.
+
+Contagem BPE v2 (vocabulário 2.048, um EOS por documento, merges só no treino):
+
+- Treino: 1.676.586 tokens.
+- Validação: 120.331 tokens.
+- Teste: 107.843 tokens.
+- No modelo de 2.215.296 parâmetros isso é 0,75682256 token por parâmetro, 3,784113% da referência de 44.305.920 tokens. `meets_reference` ficou falso. Mais passos nesse corpus não fecham a escala do modelo grande.
+- O piloto pequeno (width 24, 2 camadas, 3 heads, 68.928 parâmetros) usa outro limite: 1.676.586 / 68.928 fica acima de 20. Esse piloto não promove, não publica e não substitui o cérebro conversacional.
+
+## Exposição EOS efetivamente sorteada
+
+O relatório de treino passa a distinguir janela elegível de janela usada. `eos_unique_window_starts_available` continua sendo o universo possível. `sampled_unique_eos_window_starts_actual` e `eos_unique_windows_actually_used_coverage` contam só o que o otimizador sorteou, também com `--eos-window-fraction 0`. A cota reservada não entra nessa conta. Isso não aprova conversa nem libera SFT.

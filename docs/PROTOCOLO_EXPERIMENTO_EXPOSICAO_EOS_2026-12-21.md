@@ -48,6 +48,15 @@ O manifesto deve registrar fração solicitada, número reservado e fração efe
 
 Uma posição EOS pode ser alvo em até 220 janelas distintas (contexto 220). Com 10 EOS bem separados, espera-se até aproximadamente 2.200 inícios de janela distintos elegíveis, não apenas 10 janelas. O código registra a contagem exata e as posições. O oversampling sorteia com reposição entre esses inícios; portanto, reportar tanto o total de sorteios quanto o número de inícios únicos disponíveis.
 
+Elegível não é utilizado. O manifesto também registra, para todo o otimizador e inclusive quando `--eos-window-fraction` é 0:
+
+- `sampled_window_draws_actual`: janelas sorteadas, com repetição;
+- `sampled_unique_window_starts_actual`: inícios distintos realmente usados;
+- `sampled_eos_window_draws_actual` e `sampled_unique_eos_window_starts_actual`: dentre as sorteadas, quantas tinham EOS no alvo;
+- `eos_unique_windows_actually_used_coverage`: inícios únicos com EOS usados, dividido pelos inícios elegíveis.
+
+A fração reservada continua sendo só a cota deliberada. Com fração 0 ela fica em zero, e a cobertura acima é a única medida da exposição real. Não tratar a lista de janelas elegíveis como se o modelo as tivesse visto.
+
 ## Loss por classe
 
 O manifesto final deve conter, para treino, validação e teste:

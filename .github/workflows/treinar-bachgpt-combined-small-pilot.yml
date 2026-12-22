@@ -163,8 +163,19 @@ jobs:
               "test_loss":meta["test_loss"],
               "eos_window_fraction_requested":meta["eos_window_fraction_requested"],
               "eos_reserved_window_draws_actual":meta["eos_reserved_window_draws_actual"],
-              "eos_reserved_unique_window_starts_sampled":meta["eos_reserved_unique_window_starts_sampled"]
+              "eos_reserved_unique_window_starts_sampled":meta["eos_reserved_unique_window_starts_sampled"],
+              "sampled_window_draws_actual":meta["sampled_window_draws_actual"],
+              "sampled_unique_window_starts_actual":meta["sampled_unique_window_starts_actual"],
+              "sampled_eos_window_draws_actual":meta["sampled_eos_window_draws_actual"],
+              "sampled_unique_eos_window_starts_actual":meta["sampled_unique_eos_window_starts_actual"],
+              "eos_unique_window_starts_available":meta["eos_unique_window_starts_available"],
+              "eos_unique_windows_actually_used_coverage":meta["eos_unique_windows_actually_used_coverage"]
           },ensure_ascii=False,indent=2))
+          assert meta["sampled_window_draws_actual"]==meta["training_steps_completed"]*meta["training_batch_size"]
+          assert meta["sampled_unique_eos_window_starts_actual"]<=meta["eos_unique_window_starts_available"]
+          assert meta["eos_sampling_counts_draws_not_eligibility"] is True
+          if meta["eos_window_fraction_requested"]==0:
+              assert meta["eos_reserved_unique_window_starts_sampled"]==0
           PY
 
       - name: Exportar ONNX e verificar equivalência numérica

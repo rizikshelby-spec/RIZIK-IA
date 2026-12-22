@@ -248,11 +248,53 @@ def split_documents(docs, split_assignments=None):
     return docs[:n_train],docs[n_train:n_train+n_val],docs[n_train+n_val:]
 
 
-def batches(data,batch,context,device,eos_token_id=None,eos_fraction=0.0,sampling_tracker=None):
+def eos_target_window_starts(data,eos_token_id,context):
+    """Inícios de janela em que EOS aparece como alvo, mais as posições do token."""
+    if context<1 or len(data)<=context:
+        raise ValueError("Dados insuficientes para medir cobertura EOS.")
+    positions=torch.nonzero(data.eq(int(eos_token_id)),as_tuple=False).flatten().tolist()
+    valid_count=len(data)-context
+    starts=set()
+    for position in positions:
+        # EOS é alvo quando position está em [start+1, start+context].
+        first=max(0,position-context)
+        last=min(position-1,valid_count-1)
+        if first<=last:
+            starts.update(range(first,last+1))
+    return positions,starts,valid_count
+
+
+def _track_drawn_windows(sampling_tracker,ix,eos_target_starts):
+    """Registra cada janela sorteada, distinta das janelas apenas elegíveis."""
+    if sampling_tracker is None:
+        return
+    if not isinstance(sampling_tracker,dict):
+        raise ValueError("sampling_tracker precisa ser um dicionário.")
+    starts=[int(start) for start in ix.tolist()]
+    unique=sampling_tracker.setdefault("unique_window_starts",set())
+    if not isinstance(unique,set):
+        raise ValueError("unique_window_starts precisa ser um set.")
+    sampling_tracker["window_draws"]=int(sampling_tracker.get("window_draws",0))+len(starts)
+    unique.update(starts)
+    if eos_target_starts is None:
+        return
+    eligible=eos_target_starts if isinstance(eos_target_starts,set) else {int(start) for start in eos_target_starts}
+    hits=[start for start in starts if start in eligible]
+    hit_unique=sampling_tracker.setdefault("eos_hit_unique_starts",set())
+    if not isinstance(hit_unique,set):
+        raise ValueError("eos_hit_unique_starts precisa ser um set.")
+    sampling_tracker["eos_hit_window_draws"]=int(sampling_tracker.get("eos_hit_window_draws",0))+len(hits)
+    hit_unique.update(hits)
+
+
+def batches(data,batch,context,device,eos_token_id=None,eos_fraction=0.0,sampling_tracker=None,eos_target_starts=None):
     """Amostra janelas next-token; opcionalmente reserva fração com EOS no alvo.
 
     eos_fraction=0 preserva amostragem uniforme. Fração positiva exige ao
     menos uma janela válida contendo EOS como alvo e usa reposição deliberada.
+    Se sampling_tracker for passado, conta todas as janelas efetivamente
+    sorteadas — inclusive no caminho uniforme — e quais delas tinham EOS no alvo.
+    Passe eos_target_starts já calculado para não varrer o corpus a cada passo.
     """
     if len(data)<=context:
         raise ValueError("Sequência de dados menor que o contexto do modelo.")
@@ -261,20 +303,17 @@ def batches(data,batch,context,device,eos_token_id=None,eos_fraction=0.0,samplin
     if not 0.0<=float(eos_fraction)<=1.0:
         raise ValueError("eos_fraction precisa estar entre 0 e 1.")
     valid_count=len(data)-context
+    resolved_eos_starts=None
+    if eos_target_starts is not None:
+        resolved_eos_starts=eos_target_starts if isinstance(eos_target_starts,set) else {int(start) for start in eos_target_starts}
+    elif eos_token_id is not None and (float(eos_fraction)>0 or sampling_tracker is not None):
+        _,resolved_eos_starts,_=eos_target_window_starts(data,eos_token_id,context)
     if eos_fraction>0:
-        if eos_token_id is None:
+        if eos_token_id is None and resolved_eos_starts is None:
             raise ValueError("eos_token_id é obrigatório quando eos_fraction > 0.")
-        eos_positions=torch.nonzero(data.eq(int(eos_token_id)),as_tuple=False).flatten().tolist()
-        eos_starts=set()
-        for position in eos_positions:
-            # EOS é alvo quando position está em [start+1, start+context].
-            first=max(0,position-context)
-            last=min(position-1,valid_count-1)
-            if first<=last:
-                eos_starts.update(range(first,last+1))
-        if not eos_starts:
+        if not resolved_eos_starts:
             raise ValueError("Nenhuma janela válida contém EOS no alvo.")
-        eos_starts=torch.tensor(sorted(eos_starts),dtype=torch.long)
+        eos_starts=torch.tensor(sorted(resolved_eos_starts),dtype=torch.long)
         n_eos=min(batch,max(1,math.ceil(batch*float(eos_fraction))))
         selected=eos_starts[torch.randint(0,len(eos_starts),(n_eos,))]
         if sampling_tracker is not None:
@@ -295,28 +334,46 @@ def batches(data,batch,context,device,eos_token_id=None,eos_fraction=0.0,samplin
         ix=ix[torch.randperm(batch)]
     else:
         ix=torch.randint(0,valid_count,(batch,))
+    _track_drawn_windows(sampling_tracker,ix,resolved_eos_starts)
     x=torch.stack([data[i:i+context] for i in ix]).to(device)
     y=torch.stack([data[i+1:i+context+1] for i in ix]).to(device)
     return x,y
 
 def eos_window_coverage(data,eos_token_id,context):
     """Conta EOS e inícios distintos de janelas cujo alvo inclui EOS."""
-    if context<1 or len(data)<=context:
-        raise ValueError("Dados insuficientes para medir cobertura EOS.")
-    positions=torch.nonzero(data.eq(int(eos_token_id)),as_tuple=False).flatten().tolist()
-    valid_count=len(data)-context
-    starts=set()
-    for position in positions:
-        first=max(0,position-context)
-        last=min(position-1,valid_count-1)
-        if first<=last:
-            starts.update(range(first,last+1))
+    positions,starts,valid_count=eos_target_window_starts(data,eos_token_id,context)
     return {
         "eos_token_count":len(positions),
         "eos_token_positions":positions,
         "unique_valid_eos_window_starts":len(starts),
         "valid_window_starts":valid_count,
         "eos_window_start_positions":sorted(starts),
+    }
+
+
+def summarize_drawn_eos_windows(sampling_tracker,eligible_eos_windows):
+    """Separa janelas elegíveis das janelas que o otimizador de fato sorteou."""
+    if not isinstance(sampling_tracker,dict):
+        raise ValueError("sampling_tracker precisa ser um dicionário.")
+    unique=sampling_tracker.get("unique_window_starts",set())
+    eos_unique=sampling_tracker.get("eos_hit_unique_starts",set())
+    if not isinstance(unique,set) or not isinstance(eos_unique,set):
+        raise ValueError("Os conjuntos de janelas sorteadas precisam ser sets.")
+    draws=int(sampling_tracker.get("window_draws",0))
+    eos_draws=int(sampling_tracker.get("eos_hit_window_draws",0))
+    eligible=int(eligible_eos_windows)
+    if eligible<0 or draws<0 or eos_draws<0:
+        raise ValueError("Contagens de janelas não podem ser negativas.")
+    return {
+        "sampled_window_draws_actual":draws,
+        "sampled_unique_window_starts_actual":len(unique),
+        "sampled_repeated_window_draws_actual":draws-len(unique),
+        "sampled_eos_window_draws_actual":eos_draws,
+        "sampled_unique_eos_window_starts_actual":len(eos_unique),
+        "eos_unique_windows_actually_used_coverage":(
+            len(eos_unique)/eligible if eligible else None
+        ),
+        "eos_sampling_counts_draws_not_eligibility":True,
     }
 
 
@@ -571,7 +628,12 @@ def main():
     sampling_tracker={
         "eos_reserved_window_draws":0,
         "eos_reserved_unique_starts":set(),
+        "window_draws":0,
+        "unique_window_starts":set(),
+        "eos_hit_window_draws":0,
+        "eos_hit_unique_starts":set(),
     }
+    _,eos_target_starts,_=eos_target_window_starts(train,tok.eos_token_id,args.context)
     for step in range(1,args.steps+1):
         optimizer_steps=step
         x,y=batches(
@@ -579,6 +641,7 @@ def main():
             eos_token_id=tok.eos_token_id,
             eos_fraction=args.eos_window_fraction,
             sampling_tracker=sampling_tracker,
+            eos_target_starts=eos_target_starts,
         )
         _,loss=model(x,y);opt.zero_grad(set_to_none=True);loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(),1.0);opt.step()
@@ -661,6 +724,9 @@ def main():
         "eos_token_positions_train":eos_coverage["eos_token_positions"],
         "eos_window_start_positions_train":eos_coverage["eos_window_start_positions"],
     })
+    data_metrics.update(summarize_drawn_eos_windows(
+        sampling_tracker,eos_coverage["unique_valid_eos_window_starts"]
+    ))
     final_metrics.update({
         "train_token_loss_by_class":evaluate_eos_loss(
             model,train,args.context,device,tok.eos_token_id,args.eval_batches
