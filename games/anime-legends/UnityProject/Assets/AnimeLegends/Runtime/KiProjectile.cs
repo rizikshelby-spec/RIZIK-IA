@@ -33,6 +33,14 @@ namespace AnimeLegends
 
         private void OnTriggerEnter(Collider other)
         {
+            BossAgent boss = other.GetComponentInParent<BossAgent>();
+            if (boss != null)
+            {
+                boss.ReceiveElementalHit(element, damage);
+                Destroy(gameObject);
+                return;
+            }
+
             EnemyAgent enemy = other.GetComponentInParent<EnemyAgent>();
             if (enemy != null)
             {
