@@ -12,6 +12,9 @@ namespace AnimeLegends
         public int crystals;
         public int enemiesDefeated;
         public bool bossDefeated;
+        public int memoryShards;
+        public int aetherFragments;
+        public List<string> openedChestIds = new List<string>();
         public List<string> collectedCrystalIds = new List<string>();
         public List<string> defeatedEnemyIds = new List<string>();
         public bool hasMetGuide;
@@ -110,6 +113,8 @@ namespace AnimeLegends
                     loaded.collectedCrystalIds = new List<string>();
                 if (loaded.defeatedEnemyIds == null)
                     loaded.defeatedEnemyIds = new List<string>();
+                if (loaded.openedChestIds == null)
+                    loaded.openedChestIds = new List<string>();
                 if (loaded.partyHealth == null)
                 {
                     loaded.partyHealth = new float[4];
@@ -158,6 +163,9 @@ namespace AnimeLegends
                 Data.crystals = GameProgress.Crystals;
                 Data.enemiesDefeated = GameProgress.EnemiesDefeated;
                 Data.bossDefeated = GameProgress.BossDefeated;
+                Data.memoryShards = GameProgress.MemoryShards;
+                Data.aetherFragments = GameProgress.AetherFragments;
+                Data.openedChestIds = GameProgress.GetOpenedChestIds();
                 Data.collectedCrystalIds = GameProgress.GetCollectedCrystalIds();
                 Data.defeatedEnemyIds = GameProgress.GetDefeatedEnemyIds();
 
