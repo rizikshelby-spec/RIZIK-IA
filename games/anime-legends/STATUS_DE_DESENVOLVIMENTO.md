@@ -49,7 +49,7 @@
 
 ## Revisão estática adicional — 22/12/2026
 
-- Corrigido um bloqueio de compilação: `GameProgress.BossDefeated` era usado por chefe, missão e restauração do progresso, mas não estava declarado. A propriedade agora existe com acesso controlado.
+- Conferida a propriedade `GameProgress.BossDefeated`: o conteúdo atual da branch a declara uma única vez e a utiliza na restauração, no reset e no fluxo do chefe. Uma leitura intermediária do diff mostrou uma duplicata temporária; a verificação atual confirmou que ela não permanece.
 - Reforçada a recuperação do save: se o arquivo principal estiver ausente ou inválido, o carregador tenta recuperar um `.bak` válido e depois um `.tmp` válido antes de iniciar um progresso novo.
 - Arquivos inválidos do save principal são preservados como `.old` antes da tentativa de recuperação.
 - Se dados de vida da equipe estiverem ausentes no JSON, o carregador não os interpreta como quatro personagens com zero de vida; marca essa parte como indisponível para usar os valores iniciais.
