@@ -233,3 +233,26 @@ Com o arquivo disponível, a execução será:
 8. manter o material como candidato até revisão humana, auditoria matemática e confirmação dos direitos de reutilização do fac-símile.
 
 **Estado:** OCR BLOQUEADO POR AUSÊNCIA DO BINÁRIO NESTA SESSÃO. Nenhum conteúdo novo foi incorporado ao corpus; nenhum treinamento foi iniciado; o ONNX não foi alterado.
+
+
+## 12. OCR bruto gerado a partir do PDF anexado — 22/12/2026
+
+O PDF foi anexado diretamente à conversa e ficou acessível no ambiente de processamento. Foi preservado sem alteração e processado em cópias de trabalho.
+
+### Proveniência e processamento
+- Arquivo de origem: `LACERDA_Joaquim_Arithmetica_da_Infancia_1890(1).pdf`
+- Total: 40 páginas.
+- SHA-256 do PDF: `4f090ede8d43db7677bb6c5aab34bc55bf2a0e33631eb432b5e830b60ab25e30`
+- Renderização de trabalho: 220 dpi.
+- OCR: Tesseract, idiomas português e inglês (`por+eng`), segmentação automática PSM 3; a página digital 10 foi reprocessada com PSM 6 porque a primeira saída estava vazia.
+- Resultado concatenado: 121.206 caracteres, com transcrições individuais para as 40 páginas.
+- Pacote entregue ao usuário: `LACERDA_1890_OCR_PACOTE_BRUTO_v1.zip`, contendo OCR concatenado, transcrições individuais por página, índice CSV e instruções de leitura.
+
+### Limitações observadas
+- O OCR é bruto e não revisado. A amostra mostra erros em grafia histórica, acentuação, segmentação de colunas, algarismos, frações e fórmulas. O OCR não deve ser incorporado diretamente ao treinamento.
+- Todas as 40 páginas têm saída textual após o reprocessamento da página 10, mas isso não significa que todos os caracteres tenham sido reconhecidos corretamente.
+- Páginas digitais 38–39 correspondem ao apêndice “História do Brazil”; devem ser excluídas do recorte matemático. Páginas preliminares, anúncios, carimbos e elementos de acervo também não são conteúdo matemático de treinamento.
+- O índice CSV permite localizar páginas com pouco texto; a revisão humana deve priorizar fórmulas, tabelas, frações, expoentes, números e exercícios resolvidos.
+
+### Estado
+**OCR BRUTO DAS 40 PÁGINAS GERADO. CANDIDATO / NÃO APROVADO PARA TREINO.** Próxima fase: revisão humana página a página, transcrição fiel das expressões matemáticas, auditoria dos resultados e confirmação das condições de reutilização do fac-símile. Nenhum dado foi integrado ao corpus de treinamento e nenhum treinamento foi iniciado. O ONNX existente permanece inalterado.
