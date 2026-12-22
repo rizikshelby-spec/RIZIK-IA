@@ -28,6 +28,9 @@ namespace AnimeLegends
         public static SaveService Instance { get; private set; }
         public GameSaveData Data { get; private set; }
 
+        [SerializeField] private float autosaveInterval = 25f;
+        private float nextAutosaveTime;
+
         private string SavePath => Path.Combine(Application.persistentDataPath, SaveFileName);
 
         private void Awake()
@@ -39,6 +42,13 @@ namespace AnimeLegends
             }
 
             Instance = this;
+        }
+
+        private void Update()
+        {
+            if (Time.unscaledTime < nextAutosaveTime) return;
+            nextAutosaveTime = Time.unscaledTime + Mathf.Max(10f, autosaveInterval);
+            SaveNow();
         }
 
         public GameSaveData LoadGame()
@@ -118,12 +128,29 @@ namespace AnimeLegends
                     Directory.CreateDirectory(directory);
 
                 string temporaryPath = SavePath + ".tmp";
+                string backupPath = SavePath + ".bak";
                 File.WriteAllText(temporaryPath, JsonUtility.ToJson(Data, true));
 
-                if (File.Exists(SavePath))
-                    File.Delete(SavePath);
+                bool hadPreviousSave = File.Exists(SavePath);
+                if (hadPreviousSave)
+                    File.Copy(SavePath, backupPath, true);
 
-                File.Move(temporaryPath, SavePath);
+                try
+                {
+                    if (hadPreviousSave)
+                        File.Delete(SavePath);
+
+                    File.Move(temporaryPath, SavePath);
+
+                    if (File.Exists(backupPath))
+                        File.Delete(backupPath);
+                }
+                catch
+                {
+                    if (!File.Exists(SavePath) && File.Exists(backupPath))
+                        File.Copy(backupPath, SavePath, true);
+                    throw;
+                }
             }
             catch (Exception exception)
             {
