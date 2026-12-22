@@ -58,41 +58,90 @@ namespace AnimeLegends
         {
             if (Data != null) return Data;
 
+            string backupPath = SavePath + ".bak";
+            string temporaryPath = SavePath + ".tmp";
+
             try
             {
+                GameSaveData loaded = TryReadSave(SavePath);
+                if (loaded != null)
+                {
+                    Data = loaded;
+                    return Data;
+                }
+
+                if (File.Exists(SavePath))
+                {
+                    // Preserva o arquivo principal inválido antes de tentar recuperar uma cópia.
+                    File.Copy(SavePath, SavePath + ".old", true);
+                }
+
+                if (TryRestoreCandidate(backupPath))
+                    return Data;
+
+                if (TryRestoreCandidate(temporaryPath))
+                    return Data;
+
                 if (!File.Exists(SavePath))
-                {
-                    Data = new GameSaveData();
-                    return Data;
-                }
+                    Debug.LogWarning("ANIME LEGENDS: nenhum save válido encontrado; um novo progresso será iniciado.");
 
-                string json = File.ReadAllText(SavePath);
-                GameSaveData loaded = JsonUtility.FromJson<GameSaveData>(json);
+                Data = new GameSaveData();
+                return Data;
+            }
+            catch (Exception exception)
+            {
+                Debug.LogError("ANIME LEGENDS: falha ao ler ou recuperar save: " + exception.Message);
+                Data = new GameSaveData();
+                return Data;
+            }
+        }
 
+        private static GameSaveData TryReadSave(string path)
+        {
+            if (!File.Exists(path)) return null;
+
+            try
+            {
+                GameSaveData loaded = JsonUtility.FromJson<GameSaveData>(File.ReadAllText(path));
                 if (loaded == null || loaded.version != CurrentSaveVersion)
-                {
-                    string backupPath = SavePath + ".old";
-                    if (File.Exists(SavePath))
-                        File.Copy(SavePath, backupPath, true);
-
-                    Debug.LogWarning("ANIME LEGENDS: save antigo ou inválido. Um backup foi mantido e um novo save será iniciado.");
-                    Data = new GameSaveData();
-                    return Data;
-                }
+                    return null;
 
                 if (loaded.collectedCrystalIds == null)
                     loaded.collectedCrystalIds = new List<string>();
                 if (loaded.defeatedEnemyIds == null)
                     loaded.defeatedEnemyIds = new List<string>();
+                if (loaded.partyHealth == null)
+                    loaded.partyHealth = new float[4];
 
-                Data = loaded;
-                return Data;
+                return loaded;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private bool TryRestoreCandidate(string candidatePath)
+        {
+            GameSaveData candidate = TryReadSave(candidatePath);
+            if (candidate == null) return false;
+
+            try
+            {
+                string directory = Path.GetDirectoryName(SavePath);
+                if (!string.IsNullOrEmpty(directory))
+                    Directory.CreateDirectory(directory);
+
+                File.Copy(candidatePath, SavePath, true);
+                Data = candidate;
+                Debug.LogWarning("ANIME LEGENDS: progresso recuperado de " + Path.GetFileName(candidatePath) + ".");
+                return true;
             }
             catch (Exception exception)
             {
-                Debug.LogError("ANIME LEGENDS: falha ao ler save: " + exception.Message);
-                Data = new GameSaveData();
-                return Data;
+                Debug.LogError("ANIME LEGENDS: falha ao restaurar " +
+                               Path.GetFileName(candidatePath) + ": " + exception.Message);
+                return false;
             }
         }
 
