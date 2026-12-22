@@ -156,3 +156,57 @@ https://repositorio.ufsc.br/bitstream/handle/123456789/100349/LACERDA_Joaquim_Ar
 **Estado atualizado de Lacerda:** FAC-SÍMILE LOCALIZADO E AMOSTRADO; CANDIDATO / NÃO APROVADO PARA EXTRAÇÃO OU TREINO. Próximo passo: inspecionar a sequência completa das 40 páginas digitais, identificar limites exatos da seção matemática, conferir páginas ausentes/duplicadas e produzir OCR revisável antes de qualquer decisão de incorporação.
 
 As outras três obras permanecem sem inspeção visual nesta sessão; seus links de bitstream continuam retornando erro no acesso disponível.
+
+
+## 10. Inspeção sequencial das 40 imagens digitais — Arithmetica da infancia (1890)
+
+Em 22/12/2026, as 40 páginas digitais do PDF oficial da UFSC foram renderizadas por captura de página e examinadas em sequência visual. O PDF possui 40 imagens digitais, muitas delas fotografias de duas páginas impressas abertas. A paginação impressa observada vai de 3 a 71, além de capa, folhas preliminares, anúncios e índice.
+
+### 10.1 Sequência e conteúdo identificado
+
+A sequência impressa indicada pelo índice e confirmada nas imagens é:
+
+| Páginas impressas | Conteúdo |
+|---|---|
+| 3–10 | Definições, numeração, tabelas e tabuadas |
+| 11–15 | Quatro operações fundamentais e provas real/dos nove |
+| 16–20 | Pesos, medidas, moedas e exercícios das operações |
+| 21–28 | Frações ordinárias, operações, exercícios e problemas |
+| 29–32 | Números decimais, operações, exercícios e problemas |
+| 33–41 | Números complexos, exercícios e problemas |
+| 42–45 | Sistema métrico decimal e exercícios |
+| 46–48 | Razões e proporções |
+| 48–51 | Regra de três e problemas |
+| 51–52 | Regra de companhia |
+| 52–54 | Regra de juros e problemas |
+| 54–55 | Desconto, liga e falsa posição |
+| 56–58 | Quadrado e raiz quadrada |
+| 59–61 | Cubo e raiz cúbica |
+| 62–65 | Progressões aritméticas e geométricas |
+| 65–68 | Soluções dos problemas do tratado |
+| 69–71 | “Ligeiro esboço da História do Brazil” — seção não matemática |
+
+A folha de índice confirma a organização e a paginação geral: aritmética começa na página 3, soluções dos problemas na página 65 e história do Brasil na página 69. O arquivo termina após as páginas 70–71 e inclui material publicitário/editorial em folhas preliminares/versos.
+
+### 10.2 Integridade visual e qualidade
+
+- As imagens examinadas apresentam progressão coerente da paginação impressa; não foi observada, na inspeção visual sequencial, uma lacuna ou duplicação evidente de página impressa.
+- As páginas são fotografias de um exemplar físico, não páginas digitais nativas. Há variação de enquadramento, sombras na dobra, curvatura, manchas, carimbos de biblioteca, anotações manuscritas, desgaste e algumas bordas parcialmente comprometidas.
+- O texto central é em geral legível nas imagens examinadas, mas tabelas, frações, expoentes, algarismos antigos, símbolos monetários e fórmulas podem ser confundidos por OCR.
+- Há material não matemático que precisa ser excluído de qualquer corpus de matemática: anúncios editoriais e a seção de História do Brasil (páginas impressas 69–71).
+- O exemplar inclui terminologia, unidades, moedas e convenções históricas (por exemplo, réis e medidas antigas). Qualquer uso didático atual precisa manter rótulos históricos e não apresentar essas unidades como padrões atuais.
+- A inspeção visual sequencial não substitui OCR integral, dupla revisão humana das transcrições, auditoria matemática dos exemplos e problemas, nem comparação com outro exemplar/registro para confirmar a integridade bibliográfica absoluta.
+
+### 10.3 Escopo de extração potencial
+
+Se a revisão humana e a decisão jurídica final autorizarem o uso, o recorte de conteúdo matemático a considerar é páginas impressas 3–68, com remoção de:
+1. capa, folhas de guarda e anúncios de catálogo da editora;
+2. carimbos, números de acervo e anotações manuscritas;
+3. páginas impressas 69–71, seção “Ligeiro esboço da História do Brazil”;
+4. elementos ilegíveis ou danificados que não possam ser transcritos com confiança.
+
+A descrição do repositório UFSC informa que as imagens foram obtidas por cópias do original depositado na Bibliothèque nationale de France. A cadeia de proveniência do fac-símile é institucionalmente documentada no registro, mas a licença/condições de reutilização do arquivo digital e da fotografia devem ser confirmadas separadamente com UFSC/BnF antes de redistribuição ou incorporação em dataset.
+
+### 10.4 Estado após a inspeção
+
+**FAC-SÍMILE: SEQUÊNCIA VISUAL DE 40/40 IMAGENS EXAMINADA.** A progressão de páginas impressas 3–71 parece coerente; não foram identificadas lacunas ou duplicações evidentes na inspeção. **CONTEÚDO: CANDIDATO, NÃO APROVADO PARA TREINO.** Permanecem pendentes: OCR integral, correção e revisão humana, verificação matemática dos exercícios/resoluções, confirmação de direitos de reutilização do fac-símile e aprovação explícita do recorte. Nenhum texto foi extraído para o corpus e nenhum treinamento foi iniciado.
