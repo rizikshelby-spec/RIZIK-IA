@@ -56,6 +56,7 @@
 - Arquivos inválidos do save principal são preservados como `.old` antes da tentativa de recuperação.
 - Se dados de vida da equipe estiverem ausentes no JSON, o carregador não os interpreta como quatro personagens com zero de vida; marca essa parte como indisponível para usar os valores iniciais.
 - Foram revisadas as ligações entre progresso, save, missão, chefe, equipe, vida, controles e HUD. Isso é uma revisão estática dirigida, não uma compilação.
+- Corrigido o nome da fonte interna do HUD de `Arial.ttf` para `LegacyRuntime.ttf`, seguindo a fonte padrão usada pelo código atual do uGUI; isso evita a exceção de fonte interna inválida em versões recentes do Unity.
 
 ## Dependências alinhadas à linha LTS escolhida
 
