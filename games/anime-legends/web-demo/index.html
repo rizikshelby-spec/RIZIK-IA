@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#101a27">
+<title>ANIME LEGENDS — Vale de Aurória</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,Segoe UI,sans-serif}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101a27;color:#fff;touch-action:none}#game{display:block;width:100vw;height:100dvh;background:#142b32}#hud{position:fixed;inset:0;pointer-events:none;padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 14px)}.top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.panel{background:#0b1424d9;border:1px solid #91b8c455;border-radius:14px;padding:9px 12px;box-shadow:0 6px 22px #0005;font-size:12px;line-height:1.5}.brand{font-weight:900;letter-spacing:.12em;color:#f3d58a}.stats{font-weight:700}.help{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translateX(-50%);text-align:center;max-width:46vw}.bottom{position:absolute;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom) + 12px);display:flex;justify-content:space-between;align-items:end}.stick{width:126px;height:126px;border-radius:50%;background:#d7eaff22;border:2px solid #d7eaff55;position:relative;pointer-events:auto;touch-action:none}.knob{position:absolute;width:48px;height:48px;border-radius:50%;background:#83c8eaaa;border:2px solid #d8f4ff;left:37px;top:37px}.actions{display:grid;grid-template-columns:repeat(2,66px);gap:9px;pointer-events:auto}.actions button,.mapBtn{border:1px solid #d5edff77;background:#12233bdd;color:white;border-radius:16px;min-height:54px;font-weight:800;touch-action:manipulation}.actions button:active,.mapBtn:active{background:#426e88}.mapBtn{pointer-events:auto;padding:10px 15px;position:absolute;right:14px;top:calc(env(safe-area-inset-top) + 92px)}#toast{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 150px);transform:translateX(-50%);background:#0b1424e8;border:1px solid #f3d58a88;padding:10px 14px;border-radius:12px;font-weight:700;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}#map{display:none;position:absolute;inset:12% 8%;background:#0a1724f5;border:1px solid #d8eaff88;border-radius:20px;padding:18px;pointer-events:auto}#map h2{margin:0 0 10px;color:#f3d58a}#mapCanvas{width:100%;height:78%;background:#23473b;border-radius:12px}#mapClose{margin-top:10px;width:100%;padding:12px;background:#284c65;border:0;border-radius:12px;color:white;font-weight:800}@media(min-width:800px){.stick{width:150px;height:150px}.knob{left:48px;top:48px}.actions{grid-template-columns:repeat(2,82px)}.actions button{min-height:62px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+ <div class="top">
+  <div class="panel"><div class="brand">ANIME LEGENDS</div><div>VALE DE AURÓRIA</div><div class="stats" id="stats">VIDA 100 · ECOS 0 · ÉTER 0</div></div>
+  <div class="panel help">Explore, lute e encontre os baús</div>
+ </div>
+ <button class="mapBtn" id="mapBtn">MAPA</button>
+ <div class="bottom">
+  <div class="stick" id="stick"><div class="knob" id="knob"></div></div>
+  <div class="actions"><button id="attack">ATACAR</button><button id="power">PODER</button><button id="switch">TROCAR</button><button id="jump">IMPULSO</button></div>
+ </div>
+ <div id="toast">Bem-vindo ao Vale de Aurória. Explore!</div>
+ <div id="map"><h2>MAPA — VALE DE AURÓRIA</h2><canvas id="mapCanvas"></canvas><button id="mapClose">VOLTAR AO JOGO</button></div>
+</div>
+<script>
+(()=>{
+const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d'),toast=document.querySelector('#toast'),stats=document.querySelector('#stats');
+const world={w:1800,h:1400},player={x:900,y:850,r:18,hp:100,dir:0,speed:235,inv:0};
+const heroes=[{name:'AREN',color:'#4ca6d8',weapon:'LÂMINA DE BRASA'},{name:'NIRA',color:'#42c9b7',weapon:'LANÇA DA MARÉ'},{name:'KAEL',color:'#9b78dc',weapon:'LÂMINA DO TROVÃO'},{name:'SURI',color:'#8fca72',weapon:'ORBE DO VENDAVAL'}];let hero=0,echo=0,aether=0,kills=0;
+const crystals=[{x:730,y:690},{x:1200,y:620},{x:1390,y:1030}].map((o,i)=>({...o,id:i,got:false,phase:i}));
+const chests=[{x:600,y:820,echo:5,ether:2},{x:1270,y:850,echo:8,ether:3},{x:420,y:1120,echo:12,ether:5}].map((o,i)=>({...o,id:i,open:false}));
+const enemies=[{x:1030,y:650,hp:55},{x:1120,y:680,hp:55},{x:1480,y:900,hp:90}].map((o,i)=>({...o,id:i,alive:true,phase:i}));
+const particles=[];let keys={},joy={x:0,y:0},last=performance.now(),attackCd=0,powerCd=0,toastTime=0;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function say(s){toast.textContent=s;toastTime=2.5}
+function resize(){const d=Math.min(devicePixelRatio||1,2);canvas.width=Math.floor(innerWidth*d);canvas.height=Math.floor(innerHeight*d);ctx.setTransform(d,0,0,d,0,0)}
+addEventListener('resize',resize);resize();
+function circle(x,y,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
+function worldToScreen(x,y,cx,cy){return [x-cx+innerWidth/2,y-cy+innerHeight/2]}
+function drawTree(x,y,s=1){const [sx,sy]=worldToScreen(x,y,cam.x,cam.y);circle(sx,sy,22*s,'#244c3b');circle(sx-9*s,sy-12*s,17*s,'#326449');circle(sx+11*s,sy-8*s,15*s,'#3d7650');}
+let cam={x:player.x,y:player.y};
+function draw(){
+ const w=innerWidth,h=innerHeight;ctx.clearRect(0,0,w,h);ctx.fillStyle='#254b3d';ctx.fillRect(0,0,w,h);
+ // rolling grass texture
+ for(let y=-80;y<h+100;y+=74)for(let x=-80;x<w+100;x+=88){const wx=x+cam.x-w/2,wy=y+cam.y-h/2;ctx.fillStyle=((Math.floor(wx/88)+Math.floor(wy/74))%2)?'#2b5541':'#2a503e';ctx.fillRect(x,y,88,74)}
+ // path through village
+ ctx.save();ctx.translate(w/2-cam.x,h/2-cam.y);ctx.strokeStyle='#8a7954';ctx.lineWidth=88;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(900,900);ctx.bezierCurveTo(830,760,950,620,1100,530);ctx.bezierCurveTo(1250,440,1320,350,1390,220);ctx.stroke();ctx.strokeStyle='#b09a6c';ctx.lineWidth=3;ctx.setLineDash([20,24]);ctx.stroke();ctx.setLineDash([]);
+ // lake
+ ctx.fillStyle='#247b91';ctx.beginPath();ctx.ellipse(1290,830,210,140,-.22,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#67c8d1';ctx.lineWidth=8;ctx.stroke();
+ // cliffs
+ ctx.fillStyle='#626b68';ctx.beginPath();ctx.moveTo(250,1020);ctx.lineTo(470,930);ctx.lineTo(620,1000);ctx.lineTo(560,1240);ctx.lineTo(280,1260);ctx.closePath();ctx.fill();
+ // village houses
+ for(const [x,y,c] of [[810,760,'#c58b58'],[900,720,'#b9784e'],[980,800,'#d1a06a'],[750,880,'#b57a52']]){ctx.fillStyle='#7a4d37';ctx.fillRect(x-34,y-25,68,52);ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x-43,y-25);ctx.lineTo(x,y-65);ctx.lineTo(x+43,y-25);ctx.fill();ctx.fillStyle='#3b2922';ctx.fillRect(x-9,y-4,18,31)}
+ ctx.restore();
+ // trees fixed positions
+ for(let i=0;i<42;i++){const x=(i*173+97)%world.w,y=(i*251+45)%world.h;if(Math.hypot(x-player.x,y-player.y)>65)drawTree(x,y,0.7+(i%3)*.14)}
+ // points
+ for(const c of crystals)if(!c.got){const [x,y]=worldToScreen(c.x,c.y,cam.x,cam.y);const bob=Math.sin(performance.now()/320+c.phase)*5;ctx.save();ctx.translate(x,y+bob);ctx.rotate(Math.PI/4);ctx.fillStyle='#5ce6f2';ctx.shadowColor='#5ce6f2';ctx.shadowBlur=18;ctx.fillRect(-10,-10,20,20);ctx.restore();ctx.shadowBlur=0}
+ for(const c of chests)if(!c.open){const [x,y]=worldToScreen(c.x,c.y,cam.x,cam.y);ctx.fillStyle='#754528';ctx.fillRect(x-20,y-14,40,28);ctx.fillStyle='#d9ad51';ctx.fillRect(x-22,y-17,44,8);ctx.fillRect(x-3,y-5,6,14)}
+ for(const e of enemies)if(e.alive){const [x,y]=worldToScreen(e.x,e.y,cam.x,cam.y);circle(x,y,19,'#9b3446');circle(x-6,y-6,5,'#ffb1a5');ctx.fillStyle='#fff';ctx.fillRect(x-20,y-31,40,5);ctx.fillStyle='#ed5360';ctx.fillRect(x-20,y-31,40*(e.hp/(e.id===2?90:55)),5)}
+ // player shadow and hero
+ const [px,py]=worldToScreen(player.x,player.y,cam.x,cam.y);circle(px,py+14,16,'#14251f88');ctx.save();ctx.translate(px,py);ctx.rotate(player.dir);ctx.fillStyle=heroes[hero].color;ctx.beginPath();ctx.arc(0,0,17,0,Math.PI*2);ctx.fill();ctx.fillStyle='#f1d5b4';circle(0,-6,8,'#f1d5b4');ctx.fillStyle='#24303a';ctx.fillRect(-12,9,24,9);ctx.strokeStyle='#f6df9b';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(12,1);ctx.lineTo(26,14);ctx.stroke();ctx.restore();
+ // particles
+ for(const p of particles){const [x,y]=worldToScreen(p.x,p.y,cam.x,cam.y);circle(x,y,p.r,p.color)}
+ // vignette
+ const grad=ctx.createRadialGradient(w/2,h/2,Math.min(w,h)*.18,w/2,h/2,Math.max(w,h)*.7);grad.addColorStop(0,'#0000');grad.addColorStop(1,'#06111b88');ctx.fillStyle=grad;ctx.fillRect(0,0,w,h);
+}
+function nearest(list,r){return list.filter(o=>!o.got&&!o.open&&o.alive!==false&&Math.hypot(o.x-player.x,o.y-player.y)<r).sort((a,b)=>Math.hypot(a.x-player.x,a.y-player.y)-Math.hypot(b.x-player.x,b.y-player.y))[0]}
+function attack(){if(attackCd>0)return;attackCd=.38;let hit=0;for(const e of enemies){if(!e.alive)continue;const dx=e.x-player.x,dy=e.y-player.y,d=Math.hypot(dx,dy);if(d<92){e.hp-=34;hit++;for(let i=0;i<9;i++)particles.push({x:e.x,y:e.y,r:3+Math.random()*4,color:'#ffd078',life:.35});if(e.hp<=0){e.alive=false;kills++;echo+=2;say('Inimigo derrotado! +2 Ecos de Memória')} }}if(hit)say('Golpe acertou!');else say('Golpe no vazio — aproxime-se do inimigo');updateStats()}
+function power(){if(powerCd>0)return;powerCd=2.1;let hit=0;for(const e of enemies){if(e.alive&&Math.hypot(e.x-player.x,e.y-player.y)<230){e.hp-=48;hit++;for(let i=0;i<16;i++)particles.push({x:e.x+(Math.random()-.5)*80,y:e.y+(Math.random()-.5)*80,r:3+Math.random()*6,color:'#7ceaff',life:.55});if(e.hp<=0){e.alive=false;kills++;echo+=2}}}say(hit?'PODER ELEMENTAL!':'Poder lançado!');updateStats()}
+function updateStats(){stats.textContent='VIDA '+Math.ceil(player.hp)+' · ECOS '+echo+' · ÉTER '+aether+' · '+heroes[hero].name}
+function update(dt){attackCd=Math.max(0,attackCd-dt);powerCd=Math.max(0,powerCd-dt);player.inv=Math.max(0,player.inv-dt);
+ let x=joy.x+(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),y=joy.y+(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);const len=Math.hypot(x,y);if(len>1){x/=len;y/=len}
+ if(len>.05){player.x=clamp(player.x+x*player.speed*dt,40,world.w-40);player.y=clamp(player.y+y*player.speed*dt,40,world.h-40);player.dir=Math.atan2(y,x)}
+ cam.x+=(player.x-cam.x)*Math.min(1,dt*5);cam.y+=(player.y-cam.y)*Math.min(1,dt*5);
+ for(const e of enemies)if(e.alive&&Math.hypot(e.x-player.x,e.y-player.y)<280){const dx=player.x-e.x,dy=player.y-e.y,d=Math.hypot(dx,dy)||1;if(d>38){e.x+=dx/d*42*dt;e.y+=dy/d*42*dt}else if(player.inv<=0){player.hp-=8;player.inv=.8;say('Você recebeu dano! Afaste-se!');if(player.hp<=0){player.hp=100;player.x=900;player.y=850;say('Você foi derrotado e voltou à vila.')}}}
+ for(const c of crystals)if(!c.got&&Math.hypot(c.x-player.x,c.y-player.y)<36){c.got=true;echo+=3;say('Cristal coletado! +3 Ecos de Memória')}
+ for(const c of chests)if(!c.open&&Math.hypot(c.x-player.x,c.y-player.y)<48){c.open=true;echo+=c.echo;aether+=c.ether;say('BAÚ ABERTO! +'+c.echo+' Ecos e +'+c.ether+' Éter')}
+ for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;p.r*=.97;if(p.life<=0)particles.splice(i,1)}
+ updateStats();if(toastTime>0){toastTime-=dt;if(toastTime<=0)toast.textContent='Explore o vale, colete cristais e abra os baús.'}
+}
+function frame(now){const dt=Math.min((now-last)/1000,.04);last=now;update(dt);draw();requestAnimationFrame(frame)}requestAnimationFrame(frame);
+addEventListener('keydown',e=>{keys[e.key]=true;if(e.key===' '){attack();e.preventDefault()}if(e.key.toLowerCase()==='q')power();if(e.key.toLowerCase()==='e'){hero=(hero+1)%heroes.length;say('Personagem: '+heroes[hero].name+' — '+heroes[hero].weapon)}if(e.key.toLowerCase()==='m')toggleMap(true)});
+addEventListener('keyup',e=>keys[e.key]=false);
+document.querySelector('#attack').onclick=attack;document.querySelector('#power').onclick=power;document.querySelector('#switch').onclick=()=>{hero=(hero+1)%heroes.length;say('Personagem: '+heroes[hero].name+' — '+heroes[hero].weapon);updateStats()};document.querySelector('#jump').onclick=()=>{player.x=clamp(player.x+Math.cos(player.dir)*100,40,world.w-40);player.y=clamp(player.y+Math.sin(player.dir)*100,40,world.h-40);say('Impulso!')};
+const stick=document.querySelector('#stick'),knob=document.querySelector('#knob');let pointer=null;
+function setJoy(e){const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,max=43,d=Math.hypot(dx,dy)||1,k=Math.min(1,max/d);joy={x:dx/d*k,y:dy/d*k};knob.style.transform='translate('+joy.x*max+'px,'+joy.y*max+'px)'}
+stick.addEventListener('pointerdown',e=>{pointer=e.pointerId;stick.setPointerCapture(pointer);setJoy(e)});stick.addEventListener('pointermove',e=>{if(e.pointerId===pointer)setJoy(e)});function endJoy(e){if(e.pointerId!==pointer)return;pointer=null;joy={x:0,y:0};knob.style.transform='translate(0,0)'}stick.addEventListener('pointerup',endJoy);stick.addEventListener('pointercancel',endJoy);
+const map=document.querySelector('#map'),mapCanvas=document.querySelector('#mapCanvas'),mctx=mapCanvas.getContext('2d');
+function toggleMap(show){map.style.display=show?'block':'none';if(show){mapCanvas.width=mapCanvas.clientWidth*2;mapCanvas.height=mapCanvas.clientHeight*2;const w=mapCanvas.width,h=mapCanvas.height;mctx.fillStyle='#244b3c';mctx.fillRect(0,0,w,h);mctx.fillStyle='#277d91';mctx.beginPath();mctx.ellipse(w*.72,h*.55,w*.13,h*.17,-.2,0,7);mctx.fill();mctx.fillStyle='#a68b5e';mctx.fillRect(w*.4,h*.4,w*.2,h*.12);for(const c of chests){mctx.fillStyle=c.open?'#6d766c':'#f2c65e';mctx.fillRect(c.x/world.w*w-8,c.y/world.h*h-8,16,16)}for(const c of crystals)if(!c.got){mctx.fillStyle='#65e8f1';mctx.fillRect(c.x/world.w*w-5,c.y/world.h*h-5,10,10)}mctx.fillStyle='#fff';mctx.beginPath();mctx.arc(player.x/world.w*w,player.y/world.h*h,10,0,7);mctx.fill();mctx.fillText('VOCÊ',player.x/world.w*w+12,player.y/world.h*h)}}
+document.querySelector('#mapBtn').onclick=()=>toggleMap(true);document.querySelector('#mapClose').onclick=()=>toggleMap(false);
+})();
+</script>
+</body></html>
