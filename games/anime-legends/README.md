@@ -9,6 +9,7 @@ A meta é oferecer a estrutura de um RPG de ação anime em mundo aberto: regiõ
 Leia primeiro:
 - `GDD_ANIME_LEGENDS.md` — visão, história, exploração, combate, personagens, região inicial e critérios de aceite.
 - `ARQUITETURA_TECNICA_OPEN_WORLD.md` — arquitetura Unity, streaming, dados, controles, performance e save.
+- `STATUS_DE_DESENVOLVIMENTO.md` — o que existe de verdade, o que ainda falta e a ordem de trabalho.
 
 ## Estado atual
 
@@ -39,7 +40,7 @@ O URP é a base para perfis gráficos escaláveis de PC a mobile. O pacote URP d
 4. Confirme em **Project Settings > Player > Active Input Handling** que **Both** está selecionado enquanto o protótipo usa chamadas legadas. A ferramenta do projeto também tenta habilitar essa compatibilidade ao gerar a cena.
 5. Crie um URP Asset e associe em **Project Settings > Graphics** e **Quality**.
 6. Use **ANIME LEGENDS > Gerar arena jogável** no Editor.
-6. Abra `Assets/Scenes/AnimeLegendsPrototype.unity` e pressione Play.
+7. Abra `Assets/Scenes/AnimeLegendsPrototype.unity` e pressione Play.
 
 ## Controles do protótipo atual
 
