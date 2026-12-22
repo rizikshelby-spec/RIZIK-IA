@@ -34,7 +34,8 @@ namespace AnimeLegends
             CharacterDefinition character = GetComponent<PartyManager>() != null
                 ? GetComponent<PartyManager>().ActiveCharacter : null;
             float basePower = character != null ? character.AttackPower : 15f;
-            float damage = basePower + comboStep * 4f;
+            bool finisher = comboStep == 3;
+            float damage = basePower + comboStep * 4f + (finisher ? basePower * 0.55f : 0f);
             bool hit = false;
 
             foreach (Collider item in hits)
@@ -42,7 +43,7 @@ namespace AnimeLegends
                 EnemyAgent enemy = item.GetComponentInParent<EnemyAgent>();
                 if (enemy != null)
                 {
-                    enemy.TakeDamage(damage);
+                    enemy.ReceiveMeleeHit(damage, transform.forward, finisher);
                     hit = true;
                     continue;
                 }
@@ -55,7 +56,10 @@ namespace AnimeLegends
                 }
             }
 
-            MobileHUD.SetStatus(hit ? $"COMBO {comboStep} — ACERTO!" : $"COMBO {comboStep} — aproxime-se do inimigo.");
+            string hitMessage = finisher ? "FINALIZADOR!" : "ACERTO!";
+            MobileHUD.SetStatus(hit
+                ? $"COMBO {comboStep} — {hitMessage} {Mathf.RoundToInt(damage)} de dano."
+                : $"COMBO {comboStep} — aproxime-se do inimigo.");
         }
 
         public void Dodge()
