@@ -21,7 +21,7 @@
 - Quatro definições provisórias de personagens, com quatro modelos de bloco, braços/pernas, armas distintas, animação procedural simples, troca de visual e atributos por integrante.
 - Vida individual por personagem, preservada durante a troca e incluída no save local.
 - Mapa esquemático da região com posição do jogador e marcadores fixos de pontos de interesse; mapa de mundo completo, zoom, arrasto e viagem rápida ainda pendentes.
-- Ataque básico, combo curto, esquiva, projétil elemental e seis forças com reações de protótipo.
+- Ataque básico, combo de três golpes com finalizador de dano ampliado e empurrão, esquiva, projétil elemental e seis forças com reações de protótipo.
 - NPC guia Eira, missão inicial com coleta de cristais, derrota de saqueadores e chefe Sentinela da Cicatriz em duas fases; portal condicionado à conclusão.
 - Barra de vida do chefe e desbloqueio do chefe após reunir três cristais e derrotar dois saqueadores.
 - Inimigos simples que perseguem e atacam.
