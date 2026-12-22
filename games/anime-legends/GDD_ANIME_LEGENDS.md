@@ -2,7 +2,7 @@
 
 **Versão:** 0.1 — direção de jogo  
 **Plataformas-alvo:** Windows, Android e iOS  
-**Motor:** Unity 6000.6.12f1 (Unity 6.7 LTS)  
+**Motor:** Unity 6000.3.31f1 (Unity 6.3 LTS)  
 **Gênero:** RPG de ação e aventura 3D em mundo aberto  
 **Câmera:** terceira pessoa, orbital e com colisão  
 **Modelo de produção:** jogo original inspirado no formato de RPGs de ação anime em mundo aberto.
@@ -233,7 +233,7 @@ O vertical slice só será considerado pronto quando:
 - Mapa e identidade das regiões de Teyvat (referência de estrutura, não de conteúdo a copiar): https://genshin.hoyoverse.com/en/map
 - Diretor técnico da HoYoverse sobre o mundo aberto, combate elemental e desafios técnicos: https://blog.playstation.com/2020/08/28/genshin-impact-hits-ps4-september-28-bonuses-for-pre-orders-and-ps-players-detailed/
 - Diretor técnico da HoYoverse sobre a evolução gráfica e sistema de carregamento personalizado: https://blog.playstation.com/2021/04/21/genshin-impact-comes-to-ps5-on-april-28-taking-the-open-world-experience-next-gen/
-- Unity 6.7 LTS: https://unity.com/blog/unity-6.7-lts-is-now-available
+- Unity 6.3 LTS: https://unity.com/blog/unity-6.7-lts-is-now-available
 - Unity URP: https://docs.unity.com/en-us/engine/6000.6/manual/render-pipelines/universal-render-pipeline
 - Unity Addressables: https://docs.unity.com/en-us/engine/6000.6/manual/assets-and-media/assets-managing-runtime/introduction
 - Unity Input System: https://docs.unity.com/en-us/engine/6000.6/manual/input/introduction
