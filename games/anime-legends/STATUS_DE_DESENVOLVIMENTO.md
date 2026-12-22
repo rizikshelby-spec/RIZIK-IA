@@ -18,7 +18,8 @@
 - Inicializador que gera uma região de teste com Terrain procedural (altura por ruído, clareira, caminho e bacia do lago), objetos provisórios e estruturas de vila.
 - Personagem básico, CharacterController e câmera orbital com tentativa de prevenção de colisão.
 - Movimento com corrida, stamina, salto, planagem simples, escalada por marcador e nado em volume de água.
-- Quatro definições provisórias de personagens e troca de integrante.
+- Quatro definições provisórias de personagens, com quatro modelos de bloco e armas distintas, troca de visual e atributos por integrante.
+- Vida individual por personagem, preservada durante a troca e incluída no save local.
 - Ataque básico, combo curto, esquiva, projétil elemental e seis forças com reações de protótipo.
 - NPC guia Eira, missão inicial com coleta de cristais e derrota de inimigos, além de portal condicionado à conclusão.
 - Inimigos simples que perseguem e atacam.
@@ -36,7 +37,7 @@
 - **Não existe build APK, AAB, EXE ou IPA.**
 - **O projeto ainda não foi aberto, compilado ou testado no Unity Editor nesta etapa.** As verificações feitas até aqui foram revisão estática dos arquivos e das ligações entre métodos; isso não prova compilação nem execução.
 - A cena é um blockout com terreno procedural e objetos por primitivas; ainda não tem arte final, texturas e vegetação de produção, personagens com rigs/animações ou qualidade visual de um RPG AAA.
-- Os quatro membros ainda compartilham um modelo provisório; a troca muda o perfil/elemento e a cor, não troca modelos, rigs, animações e movesets completos.
+- Os quatro membros agora têm modelos provisórios separados, armas de formas diferentes e vida individual; continuam sem rigs e animações finais, movimentos próprios e movesets completos.
 - A história ainda é apenas um prólogo de missão simples; diálogos completos, inventário, equipamento, chefes, puzzles elaborados, domínios, save local, mapa funcional, viagem rápida e regiões streaming continuam pendentes.
 - O URP está declarado como dependência. O assistente Editor tenta criar e atribuir o URP Asset, mas essa ação ainda não foi executada no Unity Editor.
 - A migração dos scripts de gameplay e da UI para o Input System foi registrada no código; ainda é necessário compilar e verificar bindings, eventos touch, câmera e controle físico no Unity Editor.
