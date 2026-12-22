@@ -7,7 +7,10 @@ namespace AnimeLegends
     {
         private static readonly HashSet<string> collectedCrystalIds = new HashSet<string>();
         private static readonly HashSet<string> defeatedEnemyIds = new HashSet<string>();
+        private static readonly HashSet<string> openedChestIds = new HashSet<string>();
 
+        public static int MemoryShards { get; private set; }
+        public static int AetherFragments { get; private set; }
         public static int Crystals { get; private set; }
         public static int EnemiesDefeated { get; private set; }
         public static bool BossDefeated { get; private set; }
@@ -17,9 +20,12 @@ namespace AnimeLegends
         {
             Crystals = 0;
             EnemiesDefeated = 0;
+            MemoryShards = 0;
+            AetherFragments = 0;
             BossDefeated = false;
             collectedCrystalIds.Clear();
             defeatedEnemyIds.Clear();
+            openedChestIds.Clear();
             Changed?.Invoke();
             MobileHUD.RefreshMission();
         }
@@ -31,6 +37,8 @@ namespace AnimeLegends
 
             Crystals = Math.Max(0, save.crystals);
             EnemiesDefeated = Math.Max(0, save.enemiesDefeated);
+            MemoryShards = Math.Max(0, save.memoryShards);
+            AetherFragments = Math.Max(0, save.aetherFragments);
             BossDefeated = save.bossDefeated;
 
             if (save.collectedCrystalIds != null)
@@ -43,6 +51,12 @@ namespace AnimeLegends
             {
                 foreach (string id in save.defeatedEnemyIds)
                     if (!string.IsNullOrWhiteSpace(id)) defeatedEnemyIds.Add(id);
+            }
+
+            if (save.openedChestIds != null)
+            {
+                foreach (string id in save.openedChestIds)
+                    if (!string.IsNullOrWhiteSpace(id)) openedChestIds.Add(id);
             }
 
             // Evita inconsistências caso o save tenha contadores antigos ou parciais.
@@ -61,6 +75,24 @@ namespace AnimeLegends
         public static bool IsEnemyDefeated(string id)
         {
             return !string.IsNullOrWhiteSpace(id) && defeatedEnemyIds.Contains(id);
+        }
+
+        public static bool IsChestOpened(string id)
+        {
+            return !string.IsNullOrWhiteSpace(id) && openedChestIds.Contains(id);
+        }
+
+        public static bool TryOpenChest(string id, int memoryReward, int fragmentReward)
+        {
+            if (string.IsNullOrWhiteSpace(id) || !openedChestIds.Add(id))
+                return false;
+
+            MemoryShards += Math.Max(0, memoryReward);
+            AetherFragments += Math.Max(0, fragmentReward);
+            Changed?.Invoke();
+            MobileHUD.RefreshInventory();
+            SaveService.Instance?.SaveNow();
+            return true;
         }
 
         public static bool TryCollectCrystal(string id)
@@ -104,6 +136,11 @@ namespace AnimeLegends
         public static List<string> GetDefeatedEnemyIds()
         {
             return new List<string>(defeatedEnemyIds);
+        }
+
+        public static List<string> GetOpenedChestIds()
+        {
+            return new List<string>(openedChestIds);
         }
     }
 }
