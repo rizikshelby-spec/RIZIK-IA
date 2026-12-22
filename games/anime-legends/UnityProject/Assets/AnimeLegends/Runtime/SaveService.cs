@@ -11,6 +11,7 @@ namespace AnimeLegends
         public int version = 1;
         public int crystals;
         public int enemiesDefeated;
+        public bool bossDefeated;
         public List<string> collectedCrystalIds = new List<string>();
         public List<string> defeatedEnemyIds = new List<string>();
         public bool hasMetGuide;
@@ -104,6 +105,7 @@ namespace AnimeLegends
                 Data.version = CurrentSaveVersion;
                 Data.crystals = GameProgress.Crystals;
                 Data.enemiesDefeated = GameProgress.EnemiesDefeated;
+                Data.bossDefeated = GameProgress.BossDefeated;
                 Data.collectedCrystalIds = GameProgress.GetCollectedCrystalIds();
                 Data.defeatedEnemyIds = GameProgress.GetDefeatedEnemyIds();
 
