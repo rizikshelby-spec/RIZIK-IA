@@ -59,6 +59,18 @@ namespace AnimeLegends
                 PlayerVitals vitals = player.GetComponent<PlayerVitals>();
                 if (vitals != null) vitals.TakeDamage(8f);
             }
+
+            FollowTerrain();
+        }
+
+        private void FollowTerrain()
+        {
+            Terrain terrain = Terrain.activeTerrain;
+            if (terrain == null) return;
+
+            Vector3 position = transform.position;
+            position.y = terrain.SampleHeight(position) + terrain.transform.position.y + 0.05f;
+            transform.position = position;
         }
 
         public void TakeDamage(float amount)
