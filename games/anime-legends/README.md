@@ -18,7 +18,8 @@ Leia primeiro:
 - Movimentação, câmera orbital, corrida, salto, planagem, tentativa de escalada/nado, combate, inimigos e cristais de teste.
 - Quatro modelos provisórios com braços, pernas, armas e silhuetas distintas; troca de personagem com vida individual e animação procedural simples de caminhada/corrida.
 - Mapa esquemático do Vale de Aurória com posição do jogador e marcadores de vila, lago, penhasco e portal.
-- Save local versionado com posição segura, progresso, missão, cristais, inimigos derrotados, personagem ativo e vida da equipe.
+- Save local versionado com posição segura, progresso, missão, cristais, inimigos derrotados, chefe, personagem ativo e vida da equipe.
+- Chefe Sentinela da Cicatriz com telegraph, duas fases, ataque em área e barra de vida.
 - HUD touch experimental.
 - Direção e arquitetura revisadas para evoluir a um RPG open-world com equipe, elementos e regiões.
 
