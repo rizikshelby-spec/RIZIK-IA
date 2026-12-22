@@ -11,8 +11,12 @@ namespace AnimeLegends
 
         private void Start()
         {
-            GameProgress.Reset();
+            SaveService saveService = new GameObject("Save Service").AddComponent<SaveService>();
+            GameSaveData save = saveService.LoadGame();
+            GameProgress.Restore(save);
+
             QuestManager questManager = new GameObject("Quest Manager").AddComponent<QuestManager>();
+            questManager.RestoreState(save);
 
             BuildLighting();
             BuildGround();
@@ -21,6 +25,13 @@ namespace AnimeLegends
             BuildVillage();
 
             PlayerMotor player = BuildPlayer();
+            if (save.hasPlayerPosition)
+                player.transform.position = save.playerPosition;
+
+            PartyManager party = player.GetComponent<PartyManager>();
+            if (party != null)
+                party.SwitchTo(Mathf.Clamp(save.activeCharacterIndex, 0, 3));
+
             BuildCamera(player.transform, player);
             BuildGuideNpc(player.transform, questManager);
             BuildEnemies(player.transform);
@@ -29,7 +40,9 @@ namespace AnimeLegends
 
             MobileHUD hud = new GameObject("Mobile HUD").AddComponent<MobileHUD>();
             hud.Initialize(player.GetComponent<CombatSystem>());
-            MobileHUD.SetStatus("Vale de Aurória — encontre Eira e inicie sua jornada.");
+            MobileHUD.SetStatus(save.hasMetGuide
+                ? "Vale de Aurória — continue sua jornada."
+                : "Vale de Aurória — encontre Eira e inicie sua jornada.");
         }
 
         private static void BuildLighting()
@@ -395,8 +408,14 @@ namespace AnimeLegends
                 new Vector3(-4f, 0.05f, -39f)
             };
 
-            foreach (Vector3 position in positions)
+            string[] enemyIds = { "raider_01", "raider_02", "raider_03", "raider_04" };
+
+            for (int i = 0; i < positions.Length; i++)
             {
+                Vector3 position = positions[i];
+                string enemyId = enemyIds[i];
+                if (GameProgress.IsEnemyDefeated(enemyId)) continue;
+
                 GameObject enemy = new GameObject("Saqueador do Vazio");
                 enemy.transform.position = new Vector3(position.x, GroundHeight(position.x, position.z) + 0.05f, position.z);
                 CapsuleCollider collider = enemy.AddComponent<CapsuleCollider>();
@@ -405,7 +424,7 @@ namespace AnimeLegends
                 collider.center = new Vector3(0f, 0.95f, 0f);
 
                 EnemyAgent agent = enemy.AddComponent<EnemyAgent>();
-                agent.Initialize(player);
+                agent.Initialize(player, enemyId);
 
                 GameObject body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
                 body.transform.SetParent(enemy.transform, false);
@@ -433,8 +452,14 @@ namespace AnimeLegends
                 new Vector3(5.5f, 1f, -45f)
             };
 
-            foreach (Vector3 position in positions)
+            string[] crystalIds = { "crystal_01", "crystal_02", "crystal_03", "crystal_04" };
+
+            for (int i = 0; i < positions.Length; i++)
             {
+                Vector3 position = positions[i];
+                string crystalId = crystalIds[i];
+                if (GameProgress.IsCrystalCollected(crystalId)) continue;
+
                 GameObject crystal = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 crystal.name = "Cristal de energia";
                 crystal.transform.position = new Vector3(position.x, GroundHeight(position.x, position.z) + 1.2f, position.z);
@@ -445,7 +470,7 @@ namespace AnimeLegends
                 Rigidbody pickupBody = crystal.AddComponent<Rigidbody>();
                 pickupBody.isKinematic = true;
                 pickupBody.useGravity = false;
-                crystal.AddComponent<CrystalPickup>();
+                crystal.AddComponent<CrystalPickup>().Initialize(crystalId);
             }
         }
 
