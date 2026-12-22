@@ -18,7 +18,7 @@
 - Inicializador que gera uma região de teste com Terrain procedural (altura por ruído, clareira, caminho e bacia do lago), objetos provisórios e estruturas de vila.
 - Personagem básico, CharacterController e câmera orbital com tentativa de prevenção de colisão.
 - Movimento com corrida, stamina, salto, planagem simples, escalada por marcador e nado em volume de água.
-- Quatro definições provisórias de personagens, com quatro modelos de bloco e armas distintas, troca de visual e atributos por integrante.
+- Quatro definições provisórias de personagens, com quatro modelos de bloco, braços/pernas, armas distintas, animação procedural simples, troca de visual e atributos por integrante.
 - Vida individual por personagem, preservada durante a troca e incluída no save local.
 - Mapa esquemático da região com posição do jogador e marcadores fixos de pontos de interesse; mapa de mundo completo, zoom, arrasto e viagem rápida ainda pendentes.
 - Ataque básico, combo curto, esquiva, projétil elemental e seis forças com reações de protótipo.
@@ -38,7 +38,7 @@
 - **Não existe build APK, AAB, EXE ou IPA.**
 - **O projeto ainda não foi aberto, compilado ou testado no Unity Editor nesta etapa.** As verificações feitas até aqui foram revisão estática dos arquivos e das ligações entre métodos; isso não prova compilação nem execução.
 - A cena é um blockout com terreno procedural e objetos por primitivas; ainda não tem arte final, texturas e vegetação de produção, personagens com rigs/animações ou qualidade visual de um RPG AAA.
-- Os quatro membros agora têm modelos provisórios separados, armas de formas diferentes e vida individual; continuam sem rigs e animações finais, movimentos próprios e movesets completos.
+- Os quatro membros agora têm modelos provisórios separados, armas de formas diferentes e vida individual, com animação procedural de caminhada/corrida; continuam sem rigs e animações finais, movimentos próprios e movesets completos.
 - A história ainda é apenas um prólogo de missão simples; diálogos completos, inventário, equipamento, chefe final, puzzles elaborados, domínios, mapa de mundo completo, viagem rápida e regiões streaming continuam pendentes.
 - O save local agora registra progresso, missão, cristais, inimigos, posição segura, personagem ativo e saúde individual; sincronização entre PC/Android/iOS ainda não existe.
 - O URP está declarado como dependência. O assistente Editor tenta criar e atribuir o URP Asset, mas essa ação ainda não foi executada no Unity Editor.
