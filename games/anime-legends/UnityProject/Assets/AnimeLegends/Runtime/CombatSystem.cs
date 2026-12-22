@@ -66,7 +66,9 @@ namespace AnimeLegends
             orb.transform.position = transform.position + Vector3.up * 1.35f + transform.forward * 1.15f;
             orb.transform.localScale = Vector3.one * 0.48f;
             Renderer renderer = orb.GetComponent<Renderer>();
-            renderer.material = new Material(Shader.Find("Standard"));
+            Shader projectileShader = Shader.Find("Universal Render Pipeline/Lit");
+            if (projectileShader == null) projectileShader = Shader.Find("Standard");
+            renderer.material = new Material(projectileShader);
             renderer.material.color = new Color(0.2f, 0.8f, 1f);
             renderer.material.EnableKeyword("_EMISSION");
             renderer.material.SetColor("_EmissionColor", new Color(0.1f, 0.65f, 1f) * 2f);
