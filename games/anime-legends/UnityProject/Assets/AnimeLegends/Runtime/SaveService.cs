@@ -111,7 +111,10 @@ namespace AnimeLegends
                 if (loaded.defeatedEnemyIds == null)
                     loaded.defeatedEnemyIds = new List<string>();
                 if (loaded.partyHealth == null)
+                {
                     loaded.partyHealth = new float[4];
+                    loaded.hasPartyHealth = false;
+                }
 
                 return loaded;
             }
