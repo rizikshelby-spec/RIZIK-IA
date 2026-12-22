@@ -28,13 +28,13 @@ namespace AnimeLegends
             if (save.hasPlayerPosition)
                 player.transform.position = save.playerPosition;
 
+            PlayerVitals vitals = player.GetComponent<PlayerVitals>();
+            if (vitals != null && save.hasPartyHealth)
+                vitals.RestoreHealthValues(save.partyHealth);
+
             PartyManager party = player.GetComponent<PartyManager>();
             if (party != null)
                 party.SwitchTo(Mathf.Clamp(save.activeCharacterIndex, 0, 3));
-
-            PlayerVitals vitals = player.GetComponent<PlayerVitals>();
-            if (vitals != null)
-                vitals.RestoreHealthValues(save.partyHealth);
 
             BuildCamera(player.transform, player);
             BuildGuideNpc(player.transform, questManager);
