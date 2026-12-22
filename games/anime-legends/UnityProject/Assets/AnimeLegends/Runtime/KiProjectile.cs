@@ -8,12 +8,14 @@ namespace AnimeLegends
         [SerializeField] private float speed = 19f;
         [SerializeField] private float lifeTime = 2.2f;
         private float damage = 28f;
+        private ElementalType element = ElementalType.Brasa;
         private Vector3 direction;
 
-        public void Launch(Vector3 heading, float hitDamage)
+        public void Launch(Vector3 heading, float hitDamage, ElementalType hitElement)
         {
             direction = heading.normalized;
             damage = hitDamage;
+            element = hitElement;
             Destroy(gameObject, lifeTime);
         }
 
@@ -27,7 +29,7 @@ namespace AnimeLegends
             EnemyAgent enemy = other.GetComponentInParent<EnemyAgent>();
             if (enemy != null)
             {
-                enemy.TakeDamage(damage);
+                enemy.ReceiveElementalHit(element, damage);
                 Destroy(gameObject);
             }
         }
