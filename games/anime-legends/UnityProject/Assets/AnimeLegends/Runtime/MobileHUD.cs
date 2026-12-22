@@ -21,6 +21,11 @@ namespace AnimeLegends
         private PartyManager party;
         private PlayerVitals vitals;
         private PlayerMotor motor;
+        private Transform playerTransform;
+        private GameObject mapPanel;
+        private RectTransform mapArea;
+        private RectTransform playerMapMarker;
+        private float previousTimeScale = 1f;
 
         public void Initialize(CombatSystem combatSystem)
         {
@@ -28,6 +33,7 @@ namespace AnimeLegends
             party = combatSystem != null ? combatSystem.GetComponent<PartyManager>() : null;
             vitals = combatSystem != null ? combatSystem.GetComponent<PlayerVitals>() : null;
             motor = combatSystem != null ? combatSystem.GetComponent<PlayerMotor>() : null;
+            playerTransform = motor != null ? motor.transform : null;
             SprintToggled = false;
             jumpRequested = false;
             lookDelta = Vector2.zero;
@@ -82,6 +88,8 @@ namespace AnimeLegends
 
         private void Update()
         {
+            if (InputRouter.MapPressed) ToggleMap();
+            if (mapPanel != null && mapPanel.activeSelf) UpdatePlayerMapMarker();
             if (statsLabel == null) return;
 
             int hp = vitals != null ? Mathf.CeilToInt(vitals.Health) : 100;
@@ -166,6 +174,111 @@ namespace AnimeLegends
             {
                 if (!QuestNpc.TryInteractNearby()) party?.SwitchNext();
             });
+
+            CreateButton(hudRoot, "MAPA", new Vector2(0f, 0f), new Vector2(145f, 315f), ToggleMap);
+            BuildMapPanel(hudRoot);
+        }
+
+        private void BuildMapPanel(Transform parent)
+        {
+            mapPanel = CreateImage(parent, "Mapa de Aurória", new Vector2(0.06f, 0.08f),
+                new Vector2(0.94f, 0.92f), Vector2.zero, Vector2.zero,
+                new Color(0.035f, 0.07f, 0.11f, 0.97f));
+
+            RectTransform panelRect = mapPanel.GetComponent<RectTransform>();
+            panelRect.pivot = new Vector2(0.5f, 0.5f);
+            panelRect.offsetMin = Vector2.zero;
+            panelRect.offsetMax = Vector2.zero;
+            Image panelImage = mapPanel.GetComponent<Image>();
+            panelImage.raycastTarget = true;
+
+            Text title = CreateText(mapPanel.transform, "Map Title",
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -42f), new Vector2(700f, 60f), 30, TextAnchor.MiddleCenter);
+            title.text = "VALE DE AURÓRIA";
+            title.fontStyle = FontStyle.Bold;
+            title.color = new Color(0.92f, 0.86f, 0.64f);
+
+            mapArea = CreateImage(mapPanel.transform, "Mapa de terreno",
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0f, -10f), new Vector2(720f, 430f),
+                new Color(0.13f, 0.27f, 0.2f, 1f)).GetComponent<RectTransform>();
+            mapArea.pivot = new Vector2(0.5f, 0.5f);
+
+            CreateMapMarker("Vila de Aurória", 0f, 10f, new Color(1f, 0.82f, 0.35f), new Vector2(18f, 18f));
+            CreateMapMarker("Lago", 23f, -28f, new Color(0.18f, 0.72f, 0.94f), new Vector2(18f, 18f));
+            CreateMapMarker("Penhasco", -9f, -28f, new Color(0.75f, 0.78f, 0.82f), new Vector2(18f, 18f));
+            CreateMapMarker("Portal", 0f, -55f, new Color(0.72f, 0.43f, 1f), new Vector2(22f, 22f));
+
+            playerMapMarker = CreateMapMarker("Você", 0f, 8f,
+                new Color(1f, 0.3f, 0.23f), new Vector2(24f, 24f));
+
+            Text legend = CreateText(mapPanel.transform, "Map Legend",
+                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 38f), new Vector2(720f, 42f), 18, TextAnchor.MiddleCenter);
+            legend.text = "● Você     ● Vila     ● Lago     ● Penhasco     ● Portal";
+            legend.color = Color.white;
+
+            CreateButton(mapPanel.transform, "FECHAR", new Vector2(1f, 1f),
+                new Vector2(-92f, -48f), ToggleMap);
+
+            mapPanel.SetActive(false);
+        }
+
+        private RectTransform CreateMapMarker(string label, float worldX, float worldZ, Color color, Vector2 size)
+        {
+            Vector2 normalized = WorldToMap(worldX, worldZ);
+            GameObject marker = CreateImage(mapArea, label + " Marker",
+                normalized, normalized, Vector2.zero, size, color);
+            RectTransform rect = marker.GetComponent<RectTransform>();
+            rect.pivot = new Vector2(0.5f, 0.5f);
+
+            if (label != "Você")
+            {
+                Text markerLabel = CreateText(mapArea, label + " Label",
+                    normalized, normalized, new Vector2(35f, 0f),
+                    new Vector2(170f, 30f), 16, TextAnchor.MiddleLeft);
+                markerLabel.text = label;
+                markerLabel.color = Color.white;
+            }
+
+            return rect;
+        }
+
+        private static Vector2 WorldToMap(float worldX, float worldZ)
+        {
+            float x = Mathf.InverseLerp(-110f, 110f, worldX);
+            float y = Mathf.InverseLerp(-128f, 92f, worldZ);
+            return new Vector2(x, y);
+        }
+
+        private void UpdatePlayerMapMarker()
+        {
+            if (playerTransform == null || playerMapMarker == null) return;
+            Vector2 normalized = WorldToMap(playerTransform.position.x, playerTransform.position.z);
+            playerMapMarker.anchorMin = normalized;
+            playerMapMarker.anchorMax = normalized;
+            playerMapMarker.anchoredPosition = Vector2.zero;
+        }
+
+        private void ToggleMap()
+        {
+            if (mapPanel == null) return;
+            bool shouldOpen = !mapPanel.activeSelf;
+
+            if (shouldOpen)
+            {
+                previousTimeScale = Time.timeScale;
+                Time.timeScale = 0f;
+                mapPanel.SetActive(true);
+                mapPanel.transform.SetAsLastSibling();
+                UpdatePlayerMapMarker();
+            }
+            else
+            {
+                mapPanel.SetActive(false);
+                Time.timeScale = previousTimeScale;
+            }
         }
 
         private static Text CreateText(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax,
