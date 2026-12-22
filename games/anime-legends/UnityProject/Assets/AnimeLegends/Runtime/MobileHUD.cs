@@ -63,6 +63,14 @@ namespace AnimeLegends
         public static void RefreshMission()
         {
             if (missionLabel == null) return;
+            QuestManager quest = QuestManager.Instance;
+            if (quest != null)
+            {
+                missionLabel.text = quest.QuestTitle + "\n" + quest.Objective +
+                                    $"\nSaqueadores derrotados: {GameProgress.EnemiesDefeated}";
+                return;
+            }
+
             string objective = GameProgress.Crystals >= 3
                 ? "Objetivo: derrote os saqueadores"
                 : $"Objetivo: colete cristais ({GameProgress.Crystals}/3)";
@@ -137,7 +145,10 @@ namespace AnimeLegends
             CreateButton(canvas.transform, "PODER", new Vector2(1f, 0f), new Vector2(-65f, 220f), () => combat.KiBlast());
             CreateButton(canvas.transform, "PULO / PLANAR", new Vector2(1f, 0f), new Vector2(-315f, 85f), RequestJump);
             CreateButton(canvas.transform, "CORRER", new Vector2(1f, 0f), new Vector2(-190f, 85f), () => SprintToggled = !SprintToggled);
-            CreateButton(canvas.transform, "TROCAR", new Vector2(1f, 0f), new Vector2(-65f, 85f), () => party?.SwitchNext());
+            CreateButton(canvas.transform, "AÇÃO / TROCA", new Vector2(1f, 0f), new Vector2(-65f, 85f), () =>
+            {
+                if (!QuestNpc.TryInteractNearby()) party?.SwitchNext();
+            });
         }
 
         private static Text CreateText(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax,
