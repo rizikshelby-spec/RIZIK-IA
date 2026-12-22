@@ -9,6 +9,7 @@ namespace AnimeLegends
     {
         public static Vector2 MoveInput { get; private set; }
         public static bool SprintToggled { get; set; }
+        public static bool IsMapOpen { get; private set; }
         private static Vector2 lookDelta;
         private static bool jumpRequested;
 
@@ -84,6 +85,14 @@ namespace AnimeLegends
                 : $"Objetivo: colete cristais ({GameProgress.Crystals}/3)";
             missionLabel.text = "MISSÃO 1 — DESPERTAR\n" + objective +
                                 $"\nInimigos derrotados: {GameProgress.EnemiesDefeated}";
+        }
+
+        private void OnDestroy()
+        {
+            if (IsMapOpen) Time.timeScale = previousTimeScale;
+            IsMapOpen = false;
+            MoveInput = Vector2.zero;
+            SprintToggled = false;
         }
 
         private void Update()
@@ -271,12 +280,14 @@ namespace AnimeLegends
                 previousTimeScale = Time.timeScale;
                 Time.timeScale = 0f;
                 mapPanel.SetActive(true);
+                IsMapOpen = true;
                 mapPanel.transform.SetAsLastSibling();
                 UpdatePlayerMapMarker();
             }
             else
             {
                 mapPanel.SetActive(false);
+                IsMapOpen = false;
                 Time.timeScale = previousTimeScale;
             }
         }
