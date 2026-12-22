@@ -15,7 +15,7 @@ Evoluir o protótipo atual de arena gerada por primitivas para um RPG de ação 
 - **Linguagem:** C#.
 - **Dados:** ScriptableObjects para personagens, habilidades, armas, inimigos, itens, diálogos, missões e regiões.
 
-URP 17.3.0 é a escolha de renderização para manter uma base comum de gráficos escaláveis. O pipeline Built-In foi descontinuado como direção futura do Unity e deve ser evitado em um projeto novo com alvo mobile + PC.
+URP 17.3.0 é a escolha de renderização deste projeto para manter uma base comum de gráficos escaláveis em mobile e PC. O protótipo não deve migrar de volta para Built-In sem uma decisão técnica documentada.
 
 ## 2. Camadas do projeto
 
