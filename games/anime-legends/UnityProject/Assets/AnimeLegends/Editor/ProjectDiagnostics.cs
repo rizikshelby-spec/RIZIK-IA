@@ -1,7 +1,10 @@
 #if UNITY_EDITOR
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using System.Reflection;
 using UnityEditor;
+using UnityEditor.Build.Profile;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -97,12 +100,42 @@ namespace AnimeLegends.Editor
 
         private static bool IsInputSystemOnly()
         {
-            PlayerSettings[] settings = Resources.FindObjectsOfTypeAll<PlayerSettings>();
-            if (settings == null || settings.Length == 0) return false;
+            PlayerSettings settings = FindActivePlayerSettings();
+            if (settings == null) return false;
 
-            SerializedObject serialized = new SerializedObject(settings[0]);
+            SerializedObject serialized = new SerializedObject(settings);
             SerializedProperty activeInput = serialized.FindProperty("activeInputHandler");
             return activeInput != null && activeInput.intValue == 1;
+        }
+
+        private static PlayerSettings FindActivePlayerSettings()
+        {
+#if UNITY_6000_0_OR_NEWER
+            Type profileType = typeof(BuildProfile);
+            FieldInfo globalField = profileType.GetField("s_GlobalPlayerSettings",
+                BindingFlags.Static | BindingFlags.NonPublic);
+
+            PlayerSettings globalSettings = globalField != null
+                ? globalField.GetValue(null) as PlayerSettings
+                : null;
+
+            BuildProfile activeProfile = BuildProfile.GetActiveBuildProfile();
+            if (activeProfile != null)
+            {
+                FieldInfo profileSettingsField = profileType.GetField("m_PlayerSettings",
+                    BindingFlags.Instance | BindingFlags.NonPublic);
+                PlayerSettings profileSettings = profileSettingsField != null
+                    ? profileSettingsField.GetValue(activeProfile) as PlayerSettings
+                    : null;
+
+                if (profileSettings != null)
+                    return profileSettings;
+            }
+
+            if (globalSettings != null)
+                return globalSettings;
+#endif
+            return Resources.FindObjectsOfTypeAll<PlayerSettings>().FirstOrDefault();
         }
     }
 }
