@@ -62,7 +62,15 @@ namespace AnimeLegends.Editor
                 "Runtime/ElementalType.cs",
                 "Runtime/EnemyAgent.cs",
                 "Runtime/MobileHUD.cs",
-                "Runtime/SafeAreaFitter.cs"
+                "Runtime/SafeAreaFitter.cs",
+                "Runtime/SaveService.cs",
+                "Runtime/PlayerVitals.cs",
+                "Runtime/AnimeLegendsBootstrap.cs",
+                "Runtime/CrystalPickup.cs",
+                "Runtime/KiProjectile.cs",
+                "Runtime/ClimbableSurface.cs",
+                "Runtime/WaterVolume.cs",
+                "Runtime/PortalGate.cs"
             };
 
             foreach (string relativePath in requiredScripts)
