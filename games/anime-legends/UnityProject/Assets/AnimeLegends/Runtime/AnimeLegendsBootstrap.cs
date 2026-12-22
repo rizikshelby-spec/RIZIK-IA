@@ -357,7 +357,7 @@ namespace AnimeLegends
             PlayerMotor motor = player.AddComponent<PlayerMotor>();
             player.AddComponent<CombatSystem>();
 
-            GameObject[] characterVisuals = BuildCharacterVisuals(player.transform);
+            GameObject[] characterVisuals = BuildCharacterVisuals(player.transform, motor);
             PartyManager party = player.AddComponent<PartyManager>();
             party.Initialize(characterVisuals);
 
@@ -367,34 +367,34 @@ namespace AnimeLegends
             return motor;
         }
 
-        private static GameObject[] BuildCharacterVisuals(Transform playerRoot)
+        private static GameObject[] BuildCharacterVisuals(Transform playerRoot, PlayerMotor motor)
         {
             GameObject[] visuals = new GameObject[4];
 
             // Aren — duelista de Brasa, roupa azul-marinho e espada curta.
-            visuals[0] = CreateCharacterVisual(playerRoot, "Aren — Brasa",
+            visuals[0] = CreateCharacterVisual(playerRoot, motor, "Aren — Brasa",
                 new Color(0.12f, 0.27f, 0.58f), new Color(0.08f, 0.07f, 0.12f),
                 new Color(1f, 0.42f, 0.12f), 0);
 
             // Nira — lanceira da Maré, manto turquesa e lança longa.
-            visuals[1] = CreateCharacterVisual(playerRoot, "Nira — Maré",
+            visuals[1] = CreateCharacterVisual(playerRoot, motor, "Nira — Maré",
                 new Color(0.08f, 0.48f, 0.58f), new Color(0.08f, 0.16f, 0.24f),
                 new Color(0.32f, 0.9f, 1f), 1);
 
             // Kael — quebra-defesa do Trovão, armadura violeta e lâmina pesada.
-            visuals[2] = CreateCharacterVisual(playerRoot, "Kael — Trovão",
+            visuals[2] = CreateCharacterVisual(playerRoot, motor, "Kael — Trovão",
                 new Color(0.32f, 0.18f, 0.53f), new Color(0.72f, 0.77f, 0.9f),
                 new Color(0.72f, 0.46f, 1f), 2);
 
             // Suri — conjuradora de Vendaval, túnica verde e cajado arcano.
-            visuals[3] = CreateCharacterVisual(playerRoot, "Suri — Vendaval",
+            visuals[3] = CreateCharacterVisual(playerRoot, motor, "Suri — Vendaval",
                 new Color(0.16f, 0.42f, 0.27f), new Color(0.12f, 0.22f, 0.16f),
                 new Color(0.55f, 1f, 0.72f), 3);
 
             return visuals;
         }
 
-        private static GameObject CreateCharacterVisual(Transform playerRoot, string characterName,
+        private static GameObject CreateCharacterVisual(Transform playerRoot, PlayerMotor motor, string characterName,
             Color outfitColor, Color hairColor, Color weaponColor, int style)
         {
             GameObject visual = new GameObject(characterName);
@@ -408,7 +408,23 @@ namespace AnimeLegends
             Material metal = MakeMaterial(weaponColor, true);
             Material dark = MakeMaterial(new Color(0.09f, 0.1f, 0.14f));
 
-            PrimitiveType torsoShape = style == 2 ? PrimitiveType.Capsule : PrimitiveType.Capsule;
+            GameObject leftArm = AddVisualPart(visual.transform, "Braço esquerdo", PrimitiveType.Capsule,
+                new Vector3(-0.48f, 1.42f, 0f), new Vector3(0.22f, 0.62f, 0.22f),
+                new Vector3(0f, 0f, -8f), outfit);
+            GameObject rightArm = AddVisualPart(visual.transform, "Braço direito", PrimitiveType.Capsule,
+                new Vector3(0.48f, 1.42f, 0f), new Vector3(0.22f, 0.62f, 0.22f),
+                new Vector3(0f, 0f, 8f), outfit);
+            GameObject leftLeg = AddVisualPart(visual.transform, "Perna esquerda", PrimitiveType.Capsule,
+                new Vector3(-0.23f, 0.32f, 0f), new Vector3(0.25f, 0.62f, 0.26f),
+                Vector3.zero, dark);
+            GameObject rightLeg = AddVisualPart(visual.transform, "Perna direita", PrimitiveType.Capsule,
+                new Vector3(0.23f, 0.32f, 0f), new Vector3(0.25f, 0.62f, 0.26f),
+                Vector3.zero, dark);
+
+            CharacterVisualAnimator animator = visual.AddComponent<CharacterVisualAnimator>();
+            animator.Initialize(motor, leftArm.transform, rightArm.transform, leftLeg.transform, rightLeg.transform);
+
+            PrimitiveType torsoShape = PrimitiveType.Capsule;
             Vector3 torsoScale = style == 2
                 ? new Vector3(0.92f, 1.02f, 0.82f)
                 : style == 3
