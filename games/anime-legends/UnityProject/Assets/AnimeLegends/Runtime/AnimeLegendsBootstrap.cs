@@ -221,6 +221,8 @@ namespace AnimeLegends
             player.transform.position = new Vector3(0f, 0.05f, 8f);
             player.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
 
+            player.AddComponent<InputRouter>();
+
             CharacterController controller = player.AddComponent<CharacterController>();
             controller.height = 1.9f;
             controller.radius = 0.42f;
