@@ -179,3 +179,18 @@ Esse orçamento é uma contagem do **candidato textual**, não uma prova de que 
 - O gate de escala do checkpoint não passou.
 - Não executar SFT até que o relatório real mostre holdouts externos suficientes, volume de respostas assistant, categorias, fontes e permissões aprovadas, e o checkpoint passe o gate de escala.
 - Os 31 casos congelados permanecem fora de treino, RAG, geração de exemplos e ajuste de prompt; a avaliação final ainda não foi executada.
+
+## 7. Triagem adicional de QA em português — não confundir com diálogo humano
+
+A revisão encontrou alguns conjuntos de perguntas e respostas em português com utilidade potencial para avaliação ou recuperação, mas nenhum deles foi promovido a SFT humano nesta etapa.
+
+- **Quati (CC BY 4.0 declarado no cartão):** o projeto descreve passagens em português e consultas/tópicos criados por falantes nativos. É um recurso de recuperação de informação, não um conjunto de respostas redigidas por assistentes humanos. A ficha descreve versões de 1M e 10M passagens, e apenas 50 tópicos com qrels de validação anotados; o exemplo de passagem contém conteúdo associado a fontes externas como ClueWeb22. O uso possível é avaliação de compreensão de consultas e recuperação, depois de fixar o commit, confirmar a proveniência/licença das passagens e revisar quem anotou os qrels. Não converter consultas em prompts SFT nem assumir que a licença do agregador resolve direitos de cada passagem.
+- **FaQuAD (CC BY 4.0 declarado no cartão):** reúne 900 perguntas e 249 passagens de documentos de uma faculdade de computação de universidade federal e de artigos Wikipedia. A ficha deixa sem detalhes o processo de anotação, quem são os anotadores e a revisão de informações pessoais. Fica como candidata a avaliação independente de compreensão leitora extrativa após auditoria da autoria das perguntas, das fontes e dos direitos por documento; não é diálogo user/assistant.
+- **ECQuAD:** a descrição do Zenodo fala em perguntas anotadas por crowdworkers sobre descrições de produtos, em formato SQuAD v2. Não foi possível confirmar a licença efetiva do arquivo nem os direitos sobre as descrições comerciais usadas como contexto. Permanece bloqueado até documentação da licença, dos anotadores e dos materiais de origem; não entra em treino ou avaliação ainda.
+- **DODF Public Health QA:** embora o cartão declare CC BY 4.0, a própria descrição identifica os pares de QA como sintéticos, gerados por Claude Haiku 4.5 a partir de publicações oficiais. Não contar como respostas humanas ou diálogo humano. Poderá ser considerado apenas como avaliação RAG separada após revisão da proveniência e da qualidade, nunca como SFT humano.
+- **LARI:** o cartão descreve 464 trios contexto-pergunta-resposta gerados pelo modelo Sabiá-7B e posteriormente avaliados por 39 especialistas. A validação especializada não significa que as respostas foram originalmente escritas pelos especialistas; por isso, não usar como respostas humanas de SFT. Os textos-base vêm de um livro de PLN, cujos direitos e condições de reutilização também precisam ser resolvidos.
+
+### Decisão sobre essas fontes
+
+A licença CC BY de um pacote não prova automaticamente a licença dos textos de origem, e a revisão humana de uma resposta gerada por IA não a transforma em resposta humana. Quati e FaQuAD ficam limitados a avaliação/recuperação em potencial; ECQuAD permanece bloqueado por licença e direitos de origem não confirmados; DODF QA e LARI são excluídos da trilha de SFT humano por geração de respostas por modelo. Nenhum conteúdo desses conjuntos foi baixado, incorporado ao corpus, usado em treino ou utilizado para ajustar os 31 casos congelados.
+
