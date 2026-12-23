@@ -89,6 +89,8 @@ jobs:
           python -m unittest scripts.testar_revisao_public_domain -v
           python -m py_compile scripts/testar_catalogo_fontes.py
           python -m unittest scripts.testar_catalogo_fontes -v
+          python -m py_compile scripts/auditar_dialogos_humanos_ptbr.py scripts/testar_auditar_dialogos_humanos_ptbr.py
+          python -m unittest scripts.testar_auditar_dialogos_humanos_ptbr -v
           python validar_corpus.py --kind conversation --data corpus_conversas/conversas.jsonl --manifest corpus_conversas/fontes.json --audit-only --expect-training-blocked
           python scripts/testar_candidatos_revisao.py
           python -m py_compile validar_aprovacao_indice_rag.py scripts/testar_aprovacao_indice_rag.py
