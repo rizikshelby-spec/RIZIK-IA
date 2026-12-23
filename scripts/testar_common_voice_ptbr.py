@@ -78,7 +78,7 @@ class CommonVoicePTBRCandidateTests(unittest.TestCase):
             root = Path(td) / "input"
             self.build_input(root)
             output = Path(td) / "candidate"
-            report = prepare_candidate(root, output, dataset_card_url="https://example.org/mdc-card")
+            report = prepare_candidate(root, output, dataset_card_url="https://mozilladatacollective.com/datasets/example-card-id")
 
             self.assertEqual(report["status"], "candidate_prepared_pending_human_review")
             self.assertEqual(
@@ -121,13 +121,14 @@ class CommonVoicePTBRCandidateTests(unittest.TestCase):
                 root / "validated_sentences.tsv",
                 ["sentence_id", "sentence", "variant", "source", "sentence_domain"],
                 [
-                    validated("s1", "Uma frase natural em português brasileiro."),
+                    # Validation appears first in the table, but train must win.
                     validated("s1b", "UMA FRASE NATURAL EM PORTUGUÊS BRASILEIRO."),
+                    validated("s1", "Uma frase natural em português brasileiro."),
                     validated("s8", "Uma frase independente para teste."),
                 ],
             )
             output = Path(td) / "candidate"
-            report = prepare_candidate(root, output, dataset_card_url="https://example.org/mdc-card")
+            report = prepare_candidate(root, output, dataset_card_url="https://mozilladatacollective.com/datasets/example-card-id")
             self.assertEqual(report["statistics"]["accepted_unique_sentences"]["train"], 1)
             self.assertEqual(report["statistics"]["accepted_unique_sentences"]["validation"], 0)
             self.assertGreater(report["statistics"]["rejected_by_reason"]["duplicate_across_or_within_splits"], 0)
@@ -140,7 +141,7 @@ class CommonVoicePTBRCandidateTests(unittest.TestCase):
             write_tsv(root / "dev.tsv", list(dev[0].keys()), dev)
             output = Path(td) / "candidate"
             with self.assertRaisesRegex(ValueError, "mais de um split"):
-                prepare_candidate(root, output, dataset_card_url="https://example.org/mdc-card")
+                prepare_candidate(root, output, dataset_card_url="https://mozilladatacollective.com/datasets/example-card-id")
 
     def test_missing_reported_file_or_card_url_fails_closed(self):
         with tempfile.TemporaryDirectory() as td:
@@ -148,20 +149,20 @@ class CommonVoicePTBRCandidateTests(unittest.TestCase):
             self.build_input(root)
             (root / "reported.tsv").unlink()
             with self.assertRaisesRegex(FileNotFoundError, "reported.tsv"):
-                prepare_candidate(root, Path(td) / "candidate", dataset_card_url="https://example.org/mdc-card")
+                prepare_candidate(root, Path(td) / "candidate", dataset_card_url="https://mozilladatacollective.com/datasets/example-card-id")
 
         with tempfile.TemporaryDirectory() as td:
             root = Path(td) / "input"
             self.build_input(root)
-            with self.assertRaisesRegex(ValueError, "URL HTTPS"):
-                prepare_candidate(root, Path(td) / "candidate", dataset_card_url="http://example.org/card")
+            with self.assertRaisesRegex(ValueError, "cartão exato"):
+                prepare_candidate(root, Path(td) / "candidate", dataset_card_url="https://example.org/not-an-mdc-card")
 
     def test_output_cannot_be_written_inside_source_package(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td) / "input"
             self.build_input(root)
             with self.assertRaisesRegex(ValueError, "fora do diretório original"):
-                prepare_candidate(root, root / "candidate", dataset_card_url="https://example.org/mdc-card")
+                prepare_candidate(root, root / "candidate", dataset_card_url="https://mozilladatacollective.com/datasets/example-card-id")
 
 
 if __name__ == "__main__":
