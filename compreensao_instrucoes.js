@@ -130,6 +130,8 @@ function detectLength(text) {
   if (match) return { unit: "paragraphs", max: toNumber(match[1]) };
   match = value.match(/\b(?:no maximo|ate|limite de)\s+(\d{1,2}|[a-z]+)\s+(?:frases|sentencas)\b/);
   if (match) return { unit: "sentences", max: toNumber(match[1]) };
+  match = value.match(/\bexatamente\s+(\d{1,2})\s+(?:itens?|topicos?|exemplos?|passos?|perguntas?|opcoes?)\b/);
+  if (match) return { unit: "items", exact: Number(match[1]) };
   match = value.match(/\b(?:exatamente\s+)?(\d{1,2}|[a-z]+)\s+(?:itens?|topicos?|exemplos?|passos?|perguntas?|opcoes?)\b/);
   if (match && !/\b(?:no maximo|ate|limite de)\s+\S+\s+(?:itens?|topicos?|exemplos?|passos?|perguntas?|opcoes?)\b/.test(value)) {
     return { unit: "items", exact: toNumber(match[1]) };
