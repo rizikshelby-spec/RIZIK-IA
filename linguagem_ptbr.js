@@ -20,7 +20,7 @@ function removeNonProse(value) {
 
 function lexicalMetrics(text) {
   const prose = removeNonProse(text);
-  const words = prose.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().match(/[a-z]{2,}/g) || [];
+  const words = prose.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().match(/[a-z]+/g) || [];
   const contentWords = words.filter(word => word.length > 2 && !PT_STOPWORDS.has(word));
   const unique = new Set(contentWords);
   return {
