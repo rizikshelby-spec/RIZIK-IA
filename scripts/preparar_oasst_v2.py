@@ -416,16 +416,76 @@ def prepare(
     if len(train_rows) + len(validation_rows) + len(test_rows) != len(rows):
         raise ValueError("A divisão independente perdeu ou duplicou conversas.")
 
-    # A cópia SFT usa somente a partição train. O SFT ainda faz seu próprio
-    # split interno por famílias, sem tocar nos holdouts externos.
+    def summarize_partition(partition: list[dict[str, Any]]) -> dict[str, Any]:
+        return {
+            "conversations": len(partition),
+            "categories": dict(sorted(Counter(row.get("category", "") for row in partition).items())),
+            "families": {
+                field: len({str(row.get("families", {}).get(field, "")).strip() for row in partition})
+                for field in ("origin", "authorship", "task", "structure")
+            },
+        }
+
+    partition_summary = {
+        "train": summarize_partition(train_rows),
+        "validation": summarize_partition(validation_rows),
+        "test": summarize_partition(test_rows),
+    }
+
+    # Validar a partição train antes de criar a pasta sft/ ou os holdouts.
+    # Um splitter pode ter >=3 componentes globais e ainda deixar um split
+    # pequeno demais para o validador; isso é bloqueio, não treino parcial.
+    train_preflight_path = output / "_input" / "sft-train-preflight.jsonl"
+    write_jsonl(train_preflight_path, train_rows)
+    try:
+        sft_validation = validate_conversation_corpus(
+            train_preflight_path, source_manifest_path
+        )
+    except ValueError as exc:
+        train_preflight_path.unlink()
+        train_preflight_path.parent.rmdir()
+        output.mkdir(parents=True, exist_ok=True)
+        report = {
+            "schema_version": 1,
+            "status": "blocked_train_partition_not_viable",
+            "seed": seed,
+            "base_conversations": len(base_rows),
+            "input_conversations": len(rows),
+            "preference_examples_added_to_candidate": len(preference_rows),
+            "independent_family_counts": family_counts,
+            "partition_summary": partition_summary,
+            "training_blockers": [str(exc)],
+            "source_manifest_sha256": hashlib.sha256(source_manifest_path.read_bytes()).hexdigest(),
+            "base_dataset_sha256": hashlib.sha256(data_path.read_bytes()).hexdigest(),
+            "no_external_holdout_in_training": True,
+            "preference_holdouts_split_with_conversations": True,
+            "pretraining_status": "blocked_same_oasst_source_reserved_for_sft_only",
+            "pretraining_documents": 0,
+            "sft_started": False,
+            "training_started": False,
+            "checkpoints_modified": False,
+            "next_required_action": (
+                "Ampliar o número de famílias realmente independentes ou revisar "
+                "a política de alocação; não relaxar o mínimo de dez exemplos, "
+                "não treinar com uma partição pequena e não produzir SFT/holdouts "
+                "parciais."
+            ),
+        }
+        (output / "preparacao.json").write_text(
+            json.dumps(report, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        return report
+    train_preflight_path.unlink()
+    train_preflight_path.parent.rmdir()
+
+    # A cópia SFT usa somente a partição train já validada. Holdouts continuam
+    # em arquivos separados, nunca carregados pelo treinamento.
     sft_dir = output / "sft"
     sft_hash = write_jsonl(sft_dir / "conversas.jsonl", train_rows)
     (sft_dir / "fontes.json").write_text(
         json.dumps(source_manifest, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
-    )
-    sft_validation = validate_conversation_corpus(
-        sft_dir / "conversas.jsonl", sft_dir / "fontes.json"
     )
 
     holdout_dir = output / "holdout"
@@ -446,6 +506,7 @@ def prepare(
         "input_conversations": len(rows),
         "preference_examples_added_to_candidate": len(preference_rows),
         "independent_family_counts": family_counts,
+        "partition_summary": partition_summary,
         "pretrain_and_sft_train_partition": len(train_rows),
         "external_validation_holdout": len(validation_rows),
         "external_test_holdout": len(test_rows),
