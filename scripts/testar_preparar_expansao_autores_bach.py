@@ -42,22 +42,18 @@ class AuthorExpansionTests(unittest.TestCase):
         self.assertEqual(stats["clean_sha256"], hashlib.sha256(text.encode("utf-8")).hexdigest())
         self.assertTrue(url.startswith("https://www.gutenberg.org/"))
 
-    def test_five_works_add_new_authors_with_whole_work_proposals(self):
+    def test_five_works_are_crosscheck_duplicates_not_incremental_expansion(self):
         self.assertEqual(len(WORKS), 5)
         self.assertEqual(len({item["source_id"] for item in WORKS}), 5)
         self.assertEqual(len({item["author"] for item in WORKS}), 5)
         self.assertEqual(
             {item["proposed_split"] for item in WORKS},
-            {"train", "validation", "test"},
+            {"crosscheck_only"},
         )
-        proposed_train = BASELINE_TRAIN_AUTHORS | {
-            item["author"] for item in WORKS if item["proposed_split"] == "train"
-        }
-        validation = {item["author"] for item in WORKS if item["proposed_split"] == "validation"}
-        test = {item["author"] for item in WORKS if item["proposed_split"] == "test"}
-        self.assertGreaterEqual(len(proposed_train), 5)
-        self.assertTrue(validation - proposed_train)
-        self.assertTrue(test - proposed_train)
+        self.assertEqual(
+            {str(item["ebook_id"]) for item in WORKS},
+            {"74854", "62525", "74475", "68541", "67831"},
+        )
 
     def test_genres_are_explicit_and_add_poetry_and_short_stories(self):
         genres = {item["genre"] for item in WORKS}
@@ -76,6 +72,11 @@ class AuthorExpansionTests(unittest.TestCase):
             self.assertFalse(manifest["training_started"])
             self.assertFalse(manifest["proposed_split_is_approved"])
             self.assertEqual(len(manifest["sources"]), 5)
+            self.assertEqual(manifest["incremental_corpus_documents"], 0)
+            self.assertEqual(manifest["split_assignment"], "none_crosscheck_only")
+            self.assertEqual(set(manifest["overlap_with_primary_14_work_batch"]), {"74854", "62525", "74475", "68541", "67831"})
+            self.assertEqual(report["incremental_corpus_documents"], 0)
+            self.assertEqual(report["purpose"], "crosscheck_only_duplicate_ids_from_primary_14_work_quarantine_batch")
             for source in manifest["sources"]:
                 self.assertEqual(source["license"], "Public-Domain-Candidate")
                 self.assertFalse(source["training_permission"])
@@ -83,7 +84,7 @@ class AuthorExpansionTests(unittest.TestCase):
                 self.assertFalse(source["checkpoint_distribution_permission"])
                 self.assertFalse(source["legal_reviewed"])
                 self.assertEqual(source["review_status"], "pending_human_legal_and_exact_file_review")
-            self.assertEqual(report["unique_sha256"], 5)
+            self.assertEqual(report["unique_clean_sha256"], 5)
             self.assertFalse(report["training_started"])
 
     def test_duplicate_content_is_blocked_before_writing_a_manifest(self):
