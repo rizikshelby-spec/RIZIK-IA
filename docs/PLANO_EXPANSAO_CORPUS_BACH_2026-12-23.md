@@ -44,7 +44,7 @@ O importador desta branch:
 - lê somente `train.tsv`, `dev.tsv` e `test.tsv` dentro do arquivo .tar.gz fornecido pelo responsável;
 - exporta somente `sentence_id` e `sentence`;
 - nunca extrai áudio nem exporta `client_id`, paths, idade, gênero, accents, variant ou outros metadados de locutor;
-- interpreta a regra de validação da fonte como pelo menos dois votos no total e mais votos positivos do que negativos;
+- interpreta a regra observada neste arquivo MDC PT-BR 26 como up_votes > 0 e down_votes == 0;
 - remove PII óbvia por padrões, deduplica texto entre splits com prioridade test > validation > train, preserva o split oficial e registra SHA-256.
 
 A saída continua em quarentena. Regex de PII é apenas uma triagem; não comprova que o texto esteja livre de informação pessoal ou sensível. Antes de qualquer uso será necessária inspeção humana estratificada, e a fonte continuará com permissões falsas até essa revisão.
