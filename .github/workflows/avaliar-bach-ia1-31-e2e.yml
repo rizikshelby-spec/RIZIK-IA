@@ -1,0 +1,125 @@
+name: Avaliar BACH IA 1 nos 31 casos congelados
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/avaliar_bach_ia1_31_e2e.mjs"
+      - ".github/workflows/avaliar-bach-ia1-31-e2e.yml"
+      - "avaliacao/casos.jsonl"
+      - "avaliacao/criterios.json"
+      - "index.html"
+      - "compreensao_instrucoes.js"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bach-ia1-e2e-31
+  cancel-in-progress: false
+
+jobs:
+  avaliar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Aguardar a versão IA 1 no GitHub Pages
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected_module="$(grep -o 'compreensao_instrucoes[.]js?v=[^"]*' index.html | head -n1)"
+          expected_build="$(grep -o 'name="bach-audit-build" content="[^"]*"' index.html | head -n1)"
+          if [ -z "$expected_module" ] || [ -z "$expected_build" ]; then
+            echo "::error::Não foi possível identificar a versão IA 1 esperada."
+            exit 1
+          fi
+          url="https://rizikshelby-spec.github.io/RIZIK-IA/"
+          for tentativa in $(seq 1 90); do
+            if curl --fail --silent --show-error --header "Cache-Control: no-cache" "$url?ia1-e2e=$(date +%s%N)" -o /tmp/bach-site.html 2>/dev/null; then
+              if grep -Fq "$expected_module" /tmp/bach-site.html && grep -Fq "$expected_build" /tmp/bach-site.html; then
+                echo "IA 1 publicada: $expected_module; $expected_build."
+                exit 0
+              fi
+            fi
+            echo "Aguardando publicação da IA 1 ($tentativa/90)..."
+            sleep 10
+          done
+          echo "::error::A versão publicada da IA 1 não foi encontrada."
+          exit 1
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Instalar Playwright e Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Validar sintaxe do avaliador
+        run: node --check scripts/avaliar_bach_ia1_31_e2e.mjs
+
+      - name: Executar os 31 casos pelo chat publicado
+        env:
+          BACH_TEST_URL: https://rizikshelby-spec.github.io/RIZIK-IA/
+          GITHUB_SHA: ${{ github.sha }}
+        run: node scripts/avaliar_bach_ia1_31_e2e.mjs
+
+      - name: Aplicar os mesmos critérios determinísticos congelados
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          from avaliacao.quality_gate import evaluate_report
+
+          reports = sorted(Path("avaliacao/resultados").glob("ia1-end-to-end-31-*.json"))
+          if not reports:
+              raise SystemExit("Nenhum relatório end-to-end foi produzido.")
+          target = reports[-1]
+          report = json.loads(target.read_text(encoding="utf-8"))
+          summary = evaluate_report(report)
+          plans = [item.get("ia1_plan") or {} for item in report.get("results", [])]
+          report["ia1_metrics"] = {
+              "cases_with_answer": sum(bool(item.get("response")) for item in report.get("results", [])),
+              "cases_with_ia1_invocation": sum(bool(item.get("ia1_invoked")) for item in report.get("results", [])),
+              "instructions_detected": sum(plan.get("isInstruction") is True for plan in plans),
+              "tasks_extracted": sum(len(plan.get("tasks") or []) for plan in plans),
+              "constraints_extracted": sum(len(plan.get("constraints") or []) for plan in plans),
+              "format_directives_detected": sum(bool(plan.get("outputFormat")) for plan in plans),
+              "clarification_requests": sum(bool(plan.get("clarificationNeeded")) for plan in plans),
+              "external_ai_requests_blocked": len(report.get("external_ai_requests", []))
+          }
+          report.setdefault("automatic_quality", {})["manual_review_required"] = True
+          report["automatic_quality"]["note"] = "Filtro determinístico existente; não substitui revisão humana das 31 respostas."
+          target.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          print(json.dumps({
+              "benchmark": report.get("benchmark"),
+              "cases": summary["cases_total"],
+              "responses": report["ia1_metrics"]["cases_with_answer"],
+              "ia1_invoked": report["ia1_metrics"]["cases_with_ia1_invocation"],
+              "instructions_detected": report["ia1_metrics"]["instructions_detected"],
+              "tasks_extracted": report["ia1_metrics"]["tasks_extracted"],
+              "checks": f'{summary["checks_passed"]}/{summary["checks_total"]}',
+              "cases_passed": f'{summary["cases_passed"]}/{summary["cases_total"]}',
+              "check_rate": summary["check_rate"],
+              "case_pass_rate": summary["case_pass_rate"],
+              "quality_gate_passed": summary["passed"],
+              "manual_review_required": True,
+              "report": str(target)
+          }, ensure_ascii=False, indent=2))
+          PY
+
+      - name: Preservar o relatório de avaliação
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bach-ia1-end-to-end-31-${{ github.sha }}
+          path: avaliacao/resultados/ia1-end-to-end-31-*.json
+          if-no-files-found: warn
+          retention-days: 30
