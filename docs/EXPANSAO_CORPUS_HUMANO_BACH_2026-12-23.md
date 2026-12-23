@@ -1,5 +1,10 @@
 # Expansão autorizada e diversidade de dados da BACH — 23/12/2026
 
+
+> **Reconciliado com a proposta canônica:** para a partição por obra/autoria, esta PR não define mais um split concorrente. A PR #170 é a única proposta consolidada atual e permanece draft/quarentena, com todas as permissões dos candidatos false. Nela, *Cantos* e *Historias Brazileiras* são treino candidato; *A Pata da Gazella* / José de Alencar é validação candidata; *O Cortiço* / Aluísio Azevedo é teste candidato; *A Escrava Isaura* e *O Atheneu* ficam em HOLD. As permissões e o corpus ativo não mudam por esta atualização.
+
+> **OASST atualizado:** com a semente vigente `20261223`, a reauditoria reproduzível registrou 411 entradas, split externo 333/39/39 e split interno 266/33/34, com 152.176 tokens-alvo assistant no treino interno. Os valores históricos 329/37/45 e 263/31/35 da semente `20261221` ficam substituídos para o preflight atual. O gate continua bloqueado: faltam 234 conversas e 347.824 tokens assistant.
+
 ## Decisão desta etapa
 
 A expansão foi separada em três trilhas: (1) textos longos para pré-treinamento, (2) diálogos humanos originais para SFT e (3) recursos de linguagem que podem ser úteis, mas ainda precisam de revisão de escopo/licença. Nenhum candidato descrito aqui foi promovido ao corpus ativo.
@@ -34,25 +39,25 @@ O importador `scripts/preparar_expansao_autores_bach.py` prepara cinco obras nov
 
 | Obra | Autor | Publicação original | Falecimento | Início do domínio público pela regra geral | Gênero proposto | Divisão proposta |
 |---|---|---:|---:|---:|---|---|
-| Cantos: Collecção de poesias (#74854) | Gonçalves Dias | 1860 no catálogo PG | 1864 | 1935 | Poesia | Treino |
-| Historias Brazileiras (#62525) | Visconde de Taunay | 1874 | 1899 | 1970 | Contos | Treino |
-| A Escrava Isaura (#74475) | Bernardo Guimarães | 1875 | 1884 | 1955 | Romance | Treino |
-| O Atheneu (#68541) | Raul Pompéia | 1888 | 1895 | 1966 | Romance | Validação |
-| A Pata da Gazella (#67831) | José de Alencar | 1870 | 1877 | 1948 | Romance | Teste |
+| Cantos: Collecção de poesias (#74854) | Gonçalves Dias | 1860, 3ª edição | 1864 | 1935 | Poesia | Treino candidato, ainda em quarentena |
+| Historias Brazileiras (#62525) | Visconde de Taunay | 1874 | 1899 | 1970 | Contos | Treino candidato, ainda em quarentena |
+| A Escrava Isaura (#74475) | Bernardo Guimarães | 1875 | 1884 | 1955 | Romance | HOLD — folha de rosto traz reserva de direitos |
+| O Atheneu (#68541) | Raul Pompéia | edição em conflito: 1888 vs. 2ª edição definitiva | 1895 | 1966 | Romance | HOLD — edição/direitos editoriais pendentes |
+| A Pata da Gazella (#67831) | José de Alencar | 1870 | 1877 | 1948 | Romance | Validação candidata, autor inédito no treino |
 
 A regra geral do art. 41 da Lei 9.610/1998 conta 70 anos a partir de 1º de janeiro do ano seguinte ao falecimento. O art. 42 determina tratamento próprio para coautoria indivisível. Os anos da tabela são uma triagem da obra original; não são, sozinhos, prova de que toda a edição digital possa ser usada.
 
 ### Evidência e ressalvas por obra
 
-- **Cantos (#74854):** o catálogo do Project Gutenberg indica Leipzig, F. A. Brockhaus, 1860. A biografia da ABL menciona uma edição de Cantos por Brockhaus em 1857. O texto fica em HOLD até um revisor confirmar a edição exata na folha de rosto e resolver a divergência.
+- **Cantos (#74854):** a folha de rosto e a bibliografia da ABL identificam a 3ª edição, Leipzig, F. A. Brockhaus, 1860. A questão bibliográfica foi conciliada na revisão consolidada; continua em quarentena para inspeção textual e de direitos de prefácios, imagens e terceiros.
 - **Historias Brazileiras (#62525):** a Brasiliana USP registra B. L. Garnier, Rio de Janeiro, 1874; a bibliografia da ABL também lista a obra em 1874. O arquivo digital deve ser examinado para remover anúncios editoriais e material de catálogo que apareçam no corpo do eBook.
-- **A Escrava Isaura (#74475):** o catálogo PG e a bibliografia da ABL apontam publicação em 1875. É necessária revisão humana do vocabulário histórico, das representações raciais e dos trechos de escravidão, sem modernizar ou sanitizar o texto silenciosamente.
-- **O Atheneu (#68541):** PG e ABL indicam 1888. O registro PG diz que a edição é ilustrada pelo autor; o pacote de treino deve usar apenas texto e excluir imagens, legendas e material editorial não autorizado.
-- **A Pata da Gazella (#67831):** PG indica a edição original B. L. Garnier, 1870. Ainda é preciso revisar a transcrição exata, os créditos de imagem e qualquer material editorial.
+- **A Escrava Isaura (#74475):** apesar da edição de 1875, a folha de rosto contém reserva de direitos. Permanece em HOLD; não incluir em treino, validação, teste, RAG ou embeddings até resolver documentalmente o alcance dessa reserva.
+- **O Atheneu (#68541):** o metadado do PG indica publicação original em 1888, mas a folha de rosto da cópia diz “2ª Edição definitiva”; a ABL cataloga edição revista/ilustrada de 1905. Permanece em HOLD até resolver edição exata e direitos editoriais/ilustrações.
+- **A Pata da Gazella (#67831):** folha de rosto e bibliografia da ABL concordam com B. L. Garnier, 1870. Na proposta canônica #170, José de Alencar fica exclusivamente em validação candidata, preservando autoria ausente do treino.
 
 ### Divisão por autoria pretendida
 
-A proposta adiciona Gonçalves Dias, Taunay e Bernardo Guimarães ao treino, mantendo Machado de Assis e Lima Barreto. Raul Pompéia fica como autor inédito na validação; José de Alencar fica como autor inédito no teste. Assim, se todos os arquivos passarem a revisão, o conjunto combinado terá pelo menos cinco autorias no treino e autorias novas em cada holdout.
+A proposta canônica #170 acrescenta Júlia Lopes de Almeida, Gonçalves Dias e Visconde de Taunay ao treino junto das autorias-base Machado de Assis e Lima Barreto. José de Alencar fica exclusivamente em validação e Aluísio Azevedo em teste. Bernardo Guimarães e Raul Pompéia permanecem em HOLD. O resultado é uma proposta de avaliação por autorias inéditas, ainda não autorizada nem incorporada ao corpus.
 
 A divisão ainda precisa ser recomposta no manifesto final de obras inteiras. A aprovação depende de: hash do arquivo limpo; confirmação da edição; revisão de conteúdo e direitos de terceiros; gênero verificado; ausência de duplicação; source commit fixado; registro individual no rights registry; e reexecução do auditor de diversidade e escala.
 
@@ -96,7 +101,7 @@ O preflight real da BACH configura estes mínimos operacionais:
 - base de pré-treino aprovada no gate de escala de tokens por parâmetro;
 - nenhum vazamento dos 31 casos do benchmark congelado.
 
-O conjunto atual tem 263 conversas no split interno de treino e 141.237 tokens supervisionados; portanto, falha nos mínimos de volume. Mantido o comprimento médio atual (aproximadamente 537 tokens supervisionados por conversa interna), seriam necessárias cerca de 931 conversas no split interno de treino para alcançar 500.000 tokens. Considerando a taxa de retenção observada nas divisões anteriores, isso corresponderia a aproximadamente 1.455 conversas de origem no total, ou cerca de 1.044 novas além das 411 atuais. É uma estimativa de dimensionamento, não uma meta legal ou um substituto para a contagem real; diálogos mais longos e variados alteram o número.
+A reauditoria atual (seed 20261223) tem 266 conversas no split interno de treino e 152.176 tokens supervisionados; portanto, falha nos mínimos de volume. Mantido o comprimento médio atual (aproximadamente 537 tokens supervisionados por conversa interna), seriam necessárias cerca de 931 conversas no split interno de treino para alcançar 500.000 tokens. Considerando a taxa de retenção observada nas divisões anteriores, isso corresponderia a aproximadamente 1.455 conversas de origem no total, ou cerca de 1.044 novas além das 411 atuais. É uma estimativa de dimensionamento, não uma meta legal ou um substituto para a contagem real; diálogos mais longos e variados alteram o número.
 
 O caminho preferido é coletar conversas originais criadas por participantes que autorizem expressamente o uso para treinamento e operação comercial da BACH. O guia `corpus_conversas/contribuicoes_humanas/README.md` define a estrutura e as verificações necessárias. Não usar conversas privadas simplesmente exportadas de um aplicativo, nem transformar diálogos pessoa-pessoa em mensagens de assistente sem que os autores tenham escrito aquelas falas para esse papel.
 
