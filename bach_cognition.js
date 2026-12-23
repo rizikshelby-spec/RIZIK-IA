@@ -208,9 +208,9 @@ function buildPrompt(question, hits, history=[], memory="", mediaContext="", evi
  const decisionPolicyBlock=buildDecisionPolicyBlock(cognitivePlan,{evidence});
  if(isLongRequest)return buildCompactLongPrompt(rawQuestion,hits,history,memory,mediaContext,evidence,toolContext,decisionPolicyBlock);
  const recent=(Array.isArray(history)?history:[]).slice(-8).map(m=>{
-  const role=m.type==="user"?"Usuário":"BACH";
-  return role+": "+String(m.text||"").slice(0,1800);
- }).join("\n");
+  const role=m.type==="user"?"Usuário:\n":"BACH:\n";
+  return role+String(m.text||"").slice(0,1800)+"\n";
+ }).join("");
  const context=hits.length?hits.map((h,i)=>
   "["+(i+1)+"] "+h.text+"\nFonte: "+(h.source.title||"Sem título")+
   "; autor: "+(h.source.author||"não informado")+
