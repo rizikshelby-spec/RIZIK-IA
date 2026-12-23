@@ -112,7 +112,37 @@ class PrepareOASSTV2Tests(unittest.TestCase):
             ).hexdigest()
             self.assertEqual(report["source_manifest_sha256"], original_manifest_hash)
             self.assertEqual(report["status"], "prepared_and_validated")
+            self.assertTrue(report["external_holdout_gate"]["passed"])
+            self.assertGreaterEqual(report["external_validation_holdout"], report["external_holdout_gate"]["minimum_rows_each"])
+            self.assertGreaterEqual(report["external_test_holdout"], report["external_holdout_gate"]["minimum_rows_each"])
             self.assertFalse((output / "corpus").exists())
+
+    def test_tiny_external_holdouts_block_preparation_before_sft_files_are_written(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            candidate = root / "candidate"
+            candidate.mkdir()
+            (candidate / "fontes.json").write_text(
+                json.dumps(make_source_manifest(), ensure_ascii=False),
+                encoding="utf-8"
+            )
+            (candidate / "conversas.jsonl").write_text(
+                "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in fixture_rows(30)),
+                encoding="utf-8"
+            )
+            output = root / "prepared"
+
+            with self.assertRaisesRegex(ValueError, "holdout externo insuficiente"):
+                prepare(candidate, output, seed=20261221, chunk_conversations=4)
+
+            self.assertFalse(
+                (output / "sft" / "conversas.jsonl").exists(),
+                "holdout insuficiente não pode deixar um SFT aparentemente pronto"
+            )
+            self.assertFalse(
+                (output / "preparacao.json").exists(),
+                "não deve ser emitido relatório de candidato aprovado após falha do gate"
+            )
 
     def test_human_rank_zero_preference_adds_only_chosen_answer_and_deduplicates(self):
         with tempfile.TemporaryDirectory() as td:
