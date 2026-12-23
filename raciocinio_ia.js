@@ -392,17 +392,20 @@ function parseArithmetic(expression){
  function unary(){
   if(peek()==="+"){take();return unary();}
   if(peek()==="-"){take();const value=unary();return value===null?null:finite(-value);}
-  return primary();
+  return power();
  }
  function power(){
-  let left=unary();
+  let left=primary();
   if(left===null)return null;
   while(peek()==="%"){
    take();left=finite(left/100);
    if(left===null)return null;
   }
   if(peek()==="^"){
-   take();const right=power();
+   take();
+   // Potência tem precedência sobre o sinal unário e associa à direita:
+   // -2^2 = -(2^2), enquanto (-2)^2 = 4 e 2^3^2 = 2^(3^2).
+   const right=unary();
    if(right===null||Math.abs(right)>12)return null;
    left=finite(left**right);
   }
