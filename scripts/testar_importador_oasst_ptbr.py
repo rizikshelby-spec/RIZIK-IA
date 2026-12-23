@@ -261,6 +261,8 @@ class OASSTImportTests(unittest.TestCase):
                 summary["maximum_observed_trees_per_author"],
                 int(cap_text),
             )
+            self.assertLessEqual(summary["retained_assistant_target_messages"], 4)
+            self.assertGreaterEqual(summary["retained_assistant_target_share"], 0.0)
         self.assertEqual(
             report["per_author_tree_cap_selection_policy"],
             "deterministic_hash_ordered_whole_tree_greedy_cap_diagnostic_only_not_applied",
