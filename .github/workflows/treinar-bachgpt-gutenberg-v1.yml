@@ -144,7 +144,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: bach-preflight-strict-pretraining
-          path: artifacts/bach-core/preflight-strict-pretraining.json
+          path: |
+            artifacts/bach-core/preflight-source-readiness.json
+            artifacts/bach-core/preflight-source-readiness.json
+            artifacts/bach-core/preflight-strict-pretraining.json
           if-no-files-found: warn
           retention-days: 90
 
