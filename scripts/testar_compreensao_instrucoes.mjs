@@ -88,6 +88,44 @@ const integratedPrompt = BACHCognition.buildPrompt("Execute as etapas mantendo a
 assert.match(integratedPrompt, /Preserve o histórico de conversa/);
 assert.match(integratedPrompt, /ordem original obrigatória/);
 
+
+const compound = parse("Analise o relatório, compare as alternativas e recomende um caminho.");
+assert.equal(compound.isInstruction, true);
+assert.equal(compound.tasks.length, 3);
+assert.match(compound.tasks[0].text, /^Analise o relatório/i);
+assert.match(compound.tasks[1].text, /^compare as alternativas/i);
+assert.match(compound.tasks[2].text, /^recomende um caminho/i);
+
+const embeddedVerb = parse("Analise a proposta para desenvolver um protótipo e recomende prioridades.");
+assert.equal(embeddedVerb.tasks.length, 2);
+assert.doesNotMatch(embeddedVerb.tasks[0].text, /desenvolver um protótipo$/i);
+
+const exactListPlan = parse("Liste exatamente 4 opções, com até 18 palavras.");
+const validList = "1. Opção A\n2. Opção B\n3. Opção C\n4. Opção D";
+const invalidList = "1. Opção A\n2. Opção B\n3. Opção C";
+assert.equal(CompreensaoInstrucoes.validateResponse(validList, exactListPlan).passed, true);
+assert.deepEqual(CompreensaoInstrucoes.validateResponse(invalidList, exactListPlan).failures, ["exact_item_count"]);
+
+const tablePlan = parse("Compare duas alternativas em uma tabela.");
+assert.equal(CompreensaoInstrucoes.validateResponse(
+  "| Item | Benefício |\n|---|---|\n| A | Simples |",
+  tablePlan
+).passed, true);
+assert.equal(CompreensaoInstrucoes.validateResponse("A é simples e B é rápida.", tablePlan).passed, false);
+
+const codePlan = parse("Entregue o código completo para copiar.");
+assert.equal(codePlan.isInstruction, true);
+const fence = String.fromCharCode(96).repeat(3);
+assert.equal(CompreensaoInstrucoes.validateResponse(
+  fence + "js\nfunction soma(a, b) { return a + b; }\n" + fence,
+  codePlan
+).passed, true);
+
+const jsonPlan = parse("Retorne o resultado em JSON.");
+assert.equal(jsonPlan.isInstruction, true);
+assert.equal(CompreensaoInstrucoes.validateResponse('{"status":"ok"}', jsonPlan).passed, true);
+assert.equal(CompreensaoInstrucoes.validateResponse('{status: "ok"}', jsonPlan).passed, false);
+
 const longList = Array.from({length:15}, (_,i)=>(i+1)+". Corrija etapa "+(i+1)+".").join("\n");
 const limited = parse(longList);
 assert.equal(limited.tasks.length, 12);
