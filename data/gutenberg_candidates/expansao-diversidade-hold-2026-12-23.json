@@ -18,16 +18,15 @@
   "candidates": [
     {
       "source_id": "PG-67535",
-      "title": "Triste Fim de Polycarpo Quaresma",
+      "title": "Triste Fim de Policarpo Quaresma",
       "author": "Lima Barreto",
       "author_lifetime": "1881-1922",
       "original_publication": 1915,
       "ebook_url": "https://www.gutenberg.org/ebooks/67535",
       "genre": "romance satírico / ficção brasileira",
-      "contribution": "Novo autor em relação à fila já registrada; amplia sátira social e prosa urbana.",
-      "brazilian_term_triage": "Falecimento em 1922 sugere domínio público patrimonial no Brasil desde 1993 pela regra geral do art. 41; validar coautoria, edição, notas, ilustrações e proveniência.",
-      "us_status": "Project Gutenberg marks public domain in the USA; that notice alone does not authorize Brazilian training.",
-      "rights_status": "hold_for_three_independent_reviews"
+      "contribution": "Já está no candidato combinado atual como um dos 12 documentos Gutenberg; não contar como nova ampliação. A família literária de Machado continua dominante.",
+      "current_candidate_corpus_status": "present_in_current_candidate_train_split",
+      "rights_status": "owner_review_only_independent_content_rights_commercial_reviews_pending"
     },
     {
       "source_id": "PG-30341",
@@ -37,31 +36,36 @@
       "original_publication": 1889,
       "ebook_url": "https://www.gutenberg.org/ebooks/30341",
       "genre": "contos / ficção regional amazônica",
-      "contribution": "Novo autor e prosa regional do Pará; melhora cobertura geográfica e narrativa curta.",
-      "brazilian_term_triage": "Falecimento em 1910 sugere domínio público patrimonial no Brasil desde 1981 pela regra geral do art. 41; validar edição de 1889, contribuições editoriais e proveniência da digitalização.",
-      "us_status": "Project Gutenberg marks public domain in the USA; that notice alone does not authorize Brazilian training.",
-      "rights_status": "hold_for_three_independent_reviews"
+      "contribution": "Novo autor brasileiro e prosa regional do Pará; amplia cobertura geográfica, contos e poemetos em prosa.",
+      "brazilian_term_triage": "O falecimento em 1910 sugere termo patrimonial encerrado antes de 2026 pela regra geral do art. 41 da Lei 9.610/1998; verificar edição exata, notas, intervenções editoriais e digitalização.",
+      "rights_status": "not_imported_hold_for_exact_sha_and_three_independent_reviews",
+      "references": [
+        "https://www.literaturabrasileira.ufsc.br/autores?id=16438&locale=pt_BR",
+        "https://www.gutenberg.org/ebooks/30341"
+      ]
     },
     {
-      "source_id": "PG-69239",
-      "title": "Era uma vez...",
-      "author": "Júlia Lopes de Almeida",
-      "author_lifetime": "1862-1934",
-      "original_publication": 1917,
-      "ebook_url": "https://www.gutenberg.org/ebooks/69239",
-      "genre": "contos de fadas / literatura infantil",
-      "contribution": "Amplia diversidade de gênero e narrativa infantil; autora já aparece em outra candidata da fila.",
-      "brazilian_term_triage": "Falecimento em 1934 sugere domínio público patrimonial no Brasil desde 2005 pela regra geral do art. 41; validar edição, ilustrações, créditos e materiais de terceiros.",
-      "us_status": "Project Gutenberg marks public domain in the USA; that notice alone does not authorize Brazilian training.",
-      "rights_status": "hold_for_three_independent_reviews"
+      "source_id": "PG-63606",
+      "title": "Lupe",
+      "author": "Affonso Celso de Assis Figueiredo",
+      "author_lifetime": "1860-1938",
+      "original_publication": null,
+      "ebook_url": "https://www.gutenberg.org/ebooks/63606",
+      "genre": "romance / ficção brasileira",
+      "contribution": "Novo autor associado à categoria de ficção brasileira, sujeito à confirmação de nacionalidade, local/ano da edição e integridade da fonte.",
+      "brazilian_term_triage": "O falecimento em 1938 sugere termo patrimonial encerrado em 2009 pela regra geral do art. 41 da Lei 9.610/1998, mas a data e a edição da obra ainda precisam ser confirmadas.",
+      "rights_status": "not_imported_hold_for_edition_verification_exact_sha_and_three_independent_reviews",
+      "references": [
+        "https://www.gutenberg.org/ebooks/63606"
+      ]
     }
   ],
   "next_gate": [
-    "Download only to isolated review storage after source revision and expected SHA-256 are pinned.",
-    "Check exact edition and third-party materials item by item.",
-    "Obtain separate content, Brazilian-rights and commercial/weights approvals from three distinct human reviewers.",
-    "Bind every approval to the exact document SHA-256; otherwise keep training_permission false.",
-    "Only after approvals, calculate bytes/tokens and optimize author/genre balance while preserving whole-work split families."
+    "Reconciliar a família dominante de Machado: o corpus combinado atual tem 12 documentos Gutenberg; 11 são de Machado de Assis e apenas um é de Lima Barreto. A correção precisa ocorrer antes de definir novos splits.",
+    "Revisar primeiro PG-30341 e PG-63606 em armazenamento isolado; conferir texto completo, origem, edição, créditos, notas e materiais de terceiros.",
+    "Obter três revisões humanas distintas (conteúdo/privacidade, direitos no Brasil, comercial/checkpoint), todas independentes do proprietário e vinculadas ao SHA-256 do arquivo exato.",
+    "Manter PG-67535 marcado como já presente; não contabilizar sua descoberta como novo documento ou novo autor.",
+    "Somente após as aprovações, importar os novos documentos, recalcular o BPE exato e otimizar diversidade por autor/gênero sem quebrar a separação por obra inteira."
   ],
-  "note": "The Brazilian date estimates are preliminary triage from the general rule in Lei 9.610/1998, art. 41, not legal approval. Project Gutenberg's US notice is not a substitute for jurisdiction-specific clearance."
+  "note": "The Brazilian date estimates are preliminary triage from the general rule in Lei 9.610/1998, art. 41, not legal approval. Project Gutenberg's US notice is not a substitute for jurisdiction-specific clearance. Correção de triagem em 2026-12-23: PG-67535 já aparece no artefato combinado atual e portanto não é nova obra para adicionar. Os dois novos candidatos são PG-30341 e PG-63606; ambos continuam em quarentena e sem aprovação para treino."
 }
