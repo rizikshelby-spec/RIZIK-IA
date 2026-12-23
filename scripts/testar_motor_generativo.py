@@ -1,4 +1,4 @@
-import tempfile, unittest, sys, json
+import tempfile, unittest, sys, json, hashlib
 from pathlib import Path
 from unittest.mock import patch
 import torch
@@ -68,7 +68,7 @@ class MotorGenerativoTests(unittest.TestCase):
             (data / "fontes.json").write_text(
                 json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
             )
-            train_text = "\\n\\n".join(text for _, text in splits["train"])
+            train_text = "\n\n".join(text for _, text in splits["train"])
             tokenizer = ByteBPETokenizer.train([train_text], vocab_size=2048)
             report_path = root / "preflight.json"
             report = execute_strict_pretraining_preflight(
