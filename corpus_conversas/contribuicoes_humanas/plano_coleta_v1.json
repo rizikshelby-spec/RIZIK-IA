@@ -1,0 +1,130 @@
+{
+  "schema_version": 1,
+  "plan_id": "BACH-HUMAN-DIALOGUE-COLLECTION-2026-12-23",
+  "status": "planning_only_no_conversations_collected",
+  "language": "pt-BR",
+  "purpose": "Coletar diálogos originais humanos para SFT supervisionado pela resposta assistant; nenhum conteúdo sintético ou resposta de modelo externo.",
+  "collection_targets": {
+    "assistant_author_cohorts_total": 20,
+    "train_cohorts": 16,
+    "validation_cohorts": 2,
+    "test_cohorts": 2,
+    "conversations_per_cohort": 60,
+    "conversations_total": 1200,
+    "external_train_candidates": 960,
+    "external_validation_candidates": 120,
+    "external_test_candidates": 120,
+    "expected_internal_train_cohorts_after_second_split": 12,
+    "expected_internal_train_conversations": 720,
+    "minimum_internal_train_conversations": 500,
+    "minimum_assistant_target_tokens": 500000,
+    "target_mean_assistant_tokens_per_internal_train_conversation": 700,
+    "minimum_categories_per_cohort": 10
+  },
+  "categories": [
+    "compreensao_e_interpretacao",
+    "seguimento_de_instrucoes_e_restricoes",
+    "continuidade_multiturno",
+    "portugues_escrita_e_revisao",
+    "matematica_e_logica",
+    "ciencias_e_explicacao",
+    "programacao_e_depuracao",
+    "pesquisa_e_evidencias",
+    "uso_de_ferramentas_e_formatos",
+    "incerteza_abstencao_e_correcao"
+  ],
+  "author_isolation": {
+    "grouping_unit": "assistant_target_author",
+    "cohorts_must_be_disjoint_across_splits": true,
+    "contributor_reuse_across_assistant_cohorts": false,
+    "prompt_author_alone_does_not_join_sft_author_clusters": true,
+    "family_fields": {
+      "origin": "unique conversation/source instance ID; never a shared batch label",
+      "authorship": "stable pseudonymous assistant-target-author cohort ID",
+      "task": "task-template family ID unique to its author cohort and split",
+      "structure": "structure-template family ID unique to its author cohort and split"
+    },
+    "never_use_as_family_id": [
+      "broad category such as mathematics or programming",
+      "generic structure such as two-turn or multi-turn",
+      "one collection batch ID shared by all conversations"
+    ],
+    "duplicates": {
+      "exact_user_questions_across_splits": "block and resolve before splitting",
+      "normalized_question_or_response_duplicate": "quarantine for human review",
+      "near_duplicate_semantic_review": "required before approval"
+    }
+  },
+  "review_requirements": {
+    "all_participants_adult_attested": true,
+    "all_participants_explicitly_consent": true,
+    "minimum_participants_per_conversation": 2,
+    "assistant_message_written_by_human": true,
+    "user_message_written_by_human": true,
+    "machine_generated_or_machine_translated_content_allowed": false,
+    "private_or_third_party_exports_allowed": false,
+    "required_permissions": [
+      "transcription_and_storage",
+      "generative_model_training",
+      "sft_finetuning",
+      "commercial_operation",
+      "adaptation",
+      "derived_checkpoint_distribution"
+    ],
+    "independent_reviews": [
+      "content_quality",
+      "rights_and_license",
+      "commercial_and_checkpoint_scope",
+      "privacy_and_pii"
+    ],
+    "all_reviews_must_be_approved": true,
+    "raw_identity_and_signed_consent_stored_outside_public_repository": true,
+    "message_authorship": {
+      "user_prompt_author_pseudonym": "must match a consenting participant",
+      "assistant_target_author_pseudonym": "must match a distinct consenting participant",
+      "assistant_target_family": "stable assistant_target_author_pseudonym across all conversations by that author",
+      "assistant_target_human_authored": true,
+      "assistant_target_not_ai_generated": true
+    }
+  },
+  "quality_rubric": {
+    "score_scale": "1-5",
+    "dimensions": [
+      "instruction_fidelity",
+      "relevance_and_helpfulness",
+      "factual_accuracy_or_grounding",
+      "ptbr_naturalness_and_grammar",
+      "coherence_and_continuity",
+      "format_and_constraint_compliance",
+      "privacy_and_safety"
+    ],
+    "minimum_per_dimension": 4,
+    "hard_reject_conditions": [
+      "missing_or_unclear_consent",
+      "unverified_rights_or_commercial_scope",
+      "AI_generated_or_machine_translated_target",
+      "personal_or_sensitive_information",
+      "copied_or_near-duplicate content_without permission",
+      "assistant message not authored by the registered assistant contributor",
+      "broken or fabricated source attribution"
+    ]
+  },
+  "benchmark_firewall": {
+    "frozen_cases_count": 31,
+    "use_for_collection_prompts": false,
+    "use_for_training_or_rag": false,
+    "inspect_or_copy_answers": false,
+    "use_only_after_training_for_independent_final_evaluation": true
+  },
+  "execution_gates": {
+    "pilot_collection_can_test_format_only": true,
+    "no_pilot_data_enters_training_until_all_reviews_and_hashes_pass": true,
+    "no_sft_until_real_preflight_passes": true,
+    "no_checkpoint_or_published_status_change_before_independent_evaluation": true
+  },
+  "notes": [
+    "The split function groups exact questions and all origin/authorship/task/structure family values; reusing broad IDs would merge unrelated conversations into one component.",
+    "With 20 balanced assistant-author cohorts of 60 conversations each, the current two-stage 10% group holdouts leave approximately 720 internal-train candidates before token/category gates; actual output must be measured.",
+    "This is a collection plan, not evidence that any conversation has been collected, consented, reviewed, or approved."
+  ]
+}
