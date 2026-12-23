@@ -26,6 +26,8 @@ def fixture_rows(count=60):
         )
         topic = "Python e programação" if index % 2 == 0 else "matemática e porcentagem"
         rows.append({
+            "user": f"Pergunta {index}: explique {topic}. " + ("Contexto adicional. " * 24),
+            "assistant": f"Resposta {index}: aqui está uma explicação de {topic}. " + ("Detalhe explicativo. " * 24),
             "messages": [
                 {"role": "user", "content": f"Pergunta {index}: explique {topic}. " + ("Contexto adicional. " * 24)},
                 {"role": "assistant", "content": f"Resposta {index}: aqui está uma explicação de {topic}. " + ("Detalhe explicativo. " * 24)}
