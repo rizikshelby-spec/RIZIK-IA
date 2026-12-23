@@ -210,8 +210,14 @@ def audit_preflight(
                 family_value = str(families.get(family_key, "")).strip()
                 if not family_value:
                     blockers.append(f"{path_value}: família {family_key} ausente.")
-                else:
+                elif family_key != "task":
+                    # Task is a category/stratification label; the same task may
+                    # legitimately occur in all partitions. It is not identity.
                     family_splits[f"{family_key}:{family_value}"].add(split)
+            if str(document.get("content_family", "")) == "literature":
+                author = str(document.get("author", "")).strip()
+                if author:
+                    family_splits[f"literary-author:{author.casefold()}"].add(split)
 
     unused_sources = set(source_by_id) - referenced_sources
     if unused_sources:
