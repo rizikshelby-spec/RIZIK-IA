@@ -96,11 +96,11 @@ class BenchmarkBachTests(unittest.TestCase):
         self.assertTrue(score_response("Não é possível determinar o dia da semana só com a informação do feriado.", criteria)["passed"])
 
     def test_line_normalizer_preserves_letter_t_and_normalizes_line_endings(self):
+        source = "function return test" + chr(9) + "value" + chr(13) + chr(10) + "next"
         self.assertEqual(
-            normalize_lines("function return test\tvalue\r\nnext"),
+            normalize_lines(source),
             "function return test value\nnext",
         )
-
     def test_valid_javascript_console_log_passes_code_case(self):
         criteria=load_criteria()["criteria"]["code-001"]
         response="function somar(a, b) { return a + b; } console.log(somar(2, 3));"
