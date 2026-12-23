@@ -68,7 +68,7 @@ class TestCatalogoFontes(unittest.TestCase):
         coerll = by_id["COERLL-CONVERSA-BRASILEIRA"]
         self.assertIn("não converter", coerll["acceptance_rule"])
         pira = by_id["PIRA-CCBY4-SOURCE-RIGHTS-HOLD"]
-        self.assertIn("bloqueado", pira["status"])
+        self.assertTrue(pira["status"].startswith("blocked_"))
 
     def test_talkex_synthetic_and_noncommercial_sources_are_blocked(self):
         data = json.loads(CATALOG.read_text(encoding="utf-8"))
