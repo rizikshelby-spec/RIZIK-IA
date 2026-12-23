@@ -37,7 +37,7 @@ function isActionLine(value) {
   return IMPERATIVE_START.test(normalize(cleanTask(value)));
 }
 function splitCoordinatedActions(value) {
-  return String(value || "").split(/\s+(?:e(?: tamb[eé]m)?|al[eé]m disso|em seguida)\s+(?=(?:corrija|conserte|arrume|melhore|implemente|adicione|remova|crie|desenvolva|fa[cç]a|organize|revise|analise|compare|pesquise|investigue|explique|resuma|traduza|preserve|mantenha|teste|valide|verifique|documente|amplie|reduza|reescreva|configure|otimize|ensine|mostre|gere|liste|calcule|responda|altere|modifique|use|utilize|inclua|publique|execute|n[aã]o\s+(?:use|altere|modifique|publique|treine))\b/i);
+  return String(value || "").split(/\s+(?:e(?: tamb[eé]m)?|al[eé]m disso|em seguida)\s+(?=(?:corrija|conserte|arrume|melhore|implemente|adicione|remova|crie|desenvolva|fa[cç]a|organize|revise|analise|compare|pesquise|investigue|explique|resuma|traduza|preserve|mantenha|teste|valide|verifique|documente|amplie|reduza|reescreva|configure|otimize|ensine|mostre|gere|liste|calcule|responda|altere|modifique|use|utilize|inclua|publique|execute|n[aã]o\s+(?:use|altere|modifique|publique|treine)))\b/i);
 }
 function extractTasks(text) {
   const lines = String(text || "").split(/\r?\n/).map(line => line.trim()).filter(Boolean);
