@@ -664,7 +664,7 @@ function auditInstructionOutput(value, instructionPlan={}) {
  if(formats.includes("code")&&!(/\x60{3}/.test(text)||/\b(?:function|const|let|class|import|export|return|def)\b|=>/.test(text)))
   issues.push("bloco de código ausente");
  const length=instructionPlan.length;
- if(length&&Number.isFinite(Number(length.max))){
+ if(length && length.max!==null && length.max!==undefined && Number.isFinite(Number(length.max))){
   let actual=null;
   if(length.unit==="words")actual=(text.match(/\S+/g)||[]).length;
   else if(length.unit==="characters")actual=text.length;
@@ -672,12 +672,13 @@ function auditInstructionOutput(value, instructionPlan={}) {
   else if(length.unit==="sentences")actual=(text.match(/[.!?]+(?=\s|$)/g)||[]).length;
   if(actual!==null&&actual>Number(length.max))issues.push("limite máximo de "+length.max+" "+length.unit+" excedido");
  }
- if(length&&Number.isFinite(Number(length.exact))){
+ if(length && length.exact!==null && length.exact!==undefined && Number.isFinite(Number(length.exact))){
   let actual=null;
   if(length.unit==="items")actual=listLines.length||(tableLines.length>2?tableLines.length-2:0);
   else if(length.unit==="paragraphs")actual=text.split(/\n\s*\n/).map(part=>part.trim()).filter(Boolean).length;
   else if(length.unit==="sentences")actual=(text.match(/[.!?]+(?=\s|$)/g)||[]).length;
-  if(actual!==null&&actual!==Number(length.exact))issues.push("a resposta deveria conter exatamente "+length.exact+" "+length.unit);
+  const labels={items:"itens",words:"palavras",characters:"caracteres",paragraphs:"parágrafos",sentences:"frases"};
+  if(actual!==null&&actual!==Number(length.exact))issues.push("a resposta deveria conter exatamente "+length.exact+" "+(labels[length.unit]||length.unit));
  }
  return {passed:issues.length===0,issues};
 }
