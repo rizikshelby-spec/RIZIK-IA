@@ -20,7 +20,7 @@ O importador:
 - usa os IDs dos trabalhadores apenas em memória para conferir a separação treino/teste;
 - falha caso qualquer participante apareça nos dois splits;
 - não exporta IDs de trabalhadores;
-- rejeita mensagens com participantes desconhecidos, turnos incompletos, desalinhamento de falantes ou indicadores óbvios de contato/PII;
+- rejeita mensagens com participantes desconhecidos, turnos incompletos, desalinhamento de falantes ou indicadores óbvios de contato/PII; não exige que um participante específico seja o primeiro ou o último a falar;
 - salva texto somente em artefato de auditoria, nunca no repositório;
 - marca todos os registros e o manifesto com permissões false;
 - não cria exemplos de SFT, RAG, embeddings, nem chama treinador.
