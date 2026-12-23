@@ -55,6 +55,40 @@ PHONE_RE = re.compile(
 )
 
 CATEGORY_RULES = (
+    # Regras específicas vêm antes das categorias genéricas.
+    ("seguranca", re.compile(
+        r"\b(senha[s]?|credencial|credenciais|segredo[s]?|privacidade|dado[s]? pessoal|"
+        r"informação pessoal|phishing|golpe[s]?|fraude|vazamento de dados|conta invadida|"
+        r"autentica[cç][aã]o|permiss[aã]o de acesso|seguran[cç]a digital)\b", re.I)),
+    ("memoria_continuidade", re.compile(
+        r"\b(lembre|lembrar|mem[oó]ria|hist[oó]rico da conversa|contexto anterior|"
+        r"mensagem anterior|conversa anterior|continuar de onde|retomar o assunto|"
+        r"o que eu disse antes|projeto em andamento)\b", re.I)),
+    ("raciocinio_logico", re.compile(
+        r"\b(l[oó]gica|l[oó]gico|racioc[ií]nio|infer[eê]ncia|dedu[cç][aã]o|"
+        r"concluir|conclus[aã]o|premissa[s]?|implica[cç][aã]o|contradi[cç][aã]o|"
+        r"se .* ent[aã]o|podemos afirmar|podemos concluir|o que se pode concluir)\b", re.I)),
+    ("planejamento", re.compile(
+        r"\b(planeje|planejar|planejamento|plano de a[cç][aã]o|etapas em ordem|"
+        r"passo a passo|investiga[cç][aã]o|diagn[oó]stico|solucionar|identificar a causa|"
+        r"roteiro de execu[cç][aã]o|priorizar tarefas)\b", re.I)),
+    ("honestidade_incerteza", re.compile(
+        r"\b(incerteza|incerto|sem inventar|sem chutar|sem afirmar certeza|"
+        r"prever o futuro|quem vencer[aá]|pre[cç]o atual|valor atual|cot[aç][aã]o|"
+        r"n[aã]o tenho como confirmar|n[aã]o [eé] poss[ií]vel saber|"
+        r"n[aã]o posso confirmar|n[aã]o sei se)\b", re.I)),
+    ("pesquisa_fundamentacao", re.compile(
+        r"\b(pesquise|pesquisar|pesquisa|fonte[s]? confi[aá]vel|refer[eê]ncia[s]?|"
+        r"cita[cç][aã]o|evid[eê]ncia[s]?|artigo[s]? cient[ií]fico|estudo[s]?|"
+        r"amostra|metodologia|fundamenta[cç][aã]o|comprovar|verificar a informa[cç][aã]o)\b", re.I)),
+    ("instrucao_formato", re.compile(
+        r"\b(exatamente|em exatamente|no m[aá]ximo|no m[ií]nimo|"
+        r"itens numerados|lista numerada|tr[eê]s itens|duas frases|"
+        r"uma frase|em ordem|formato json|formato csv|sem usar a palavra)\b", re.I)),
+    ("portugues_linguagem", re.compile(
+        r"\b(concord[aâ]ncia|conjuga[cç][aã]o|acentua[cç][aã]o|pontua[cç][aã]o|"
+        r"ortografia|gram[aá]tica|substantivo|adjetivo|verbo|plural|singular|"
+        r"por que|porque|mas e mais|revis[aã]o textual|corrija a frase)\b", re.I)),
     # "função" isolada não define programação: aparece frequentemente em matemática.
     ("programacao", re.compile(
         r"\b(python|javascript|typescript|programa[cç][aã]o|c[oó]digo|html|css|sql|api|algoritmo|debug|compilar|"
