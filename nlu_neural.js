@@ -167,9 +167,21 @@ function decidir(texto, ctx = {}) {
   const raw = String(texto || "").trim();
   if (!raw || raw.startsWith("/") || ehRuidoOuTeclaSolta(raw) || ctx.alvo) return null;
 
+  // A NLU não deve substituir uma ordem por respostas prontas de categoria.
+  // A única exceção é o pedido simples de criação de app, que possui rota própria.
+  const instruction = ctx.instructionPlan;
+  const pred = RedeNeural.predict(raw);
+  const instructionNeedsFullHandling = instruction?.isInstruction === true && (
+    instruction.needsCoverage === true ||
+    (Array.isArray(instruction.tasks) && instruction.tasks.length > 1) ||
+    (Array.isArray(instruction.constraints) && instruction.constraints.length > 0) ||
+    Boolean(instruction.outputFormat || instruction.language || instruction.tone || instruction.length) ||
+    pred.intent !== "criar_app"
+  );
+  if (instructionNeedsFullHandling) return null;
+
   const tn = normBasico(raw);
   const palavras = tn.replace(/[^a-z0-9\s]/g, " ").trim().split(/\s+/).filter(Boolean);
-  const pred = RedeNeural.predict(raw);
   const conf = pred.confidence;
   const intent = pred.intent;
   const serio = ctx.mood === "frustrado" || ctx.mood === "serio" || ctx.mood === "triste";

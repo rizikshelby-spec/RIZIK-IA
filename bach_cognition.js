@@ -132,6 +132,22 @@ function buildDecisionPolicyBlock(cognitivePlan, options={}) {
   "Política de resposta derivada do plano cognitivo existente: rota="+route+"; intenção="+intent+"; formato="+String(cognitivePlan?.responseShape||"direct_answer")+".",
   "Responda ao objetivo real, preserve as restrições explícitas e não transforme hipótese em fato."
  ];
+ const instruction=cognitivePlan?.instructionPlan;
+ if(instruction?.isInstruction===true){
+  lines.push("IA 1 — compreensão e interpretação: objetivo="+String(instruction.objective||"seguir a instrução integral")+"; tarefas="+(Array.isArray(instruction.tasks)?instruction.tasks.length:0)+".");
+  if(Array.isArray(instruction.tasks)&&instruction.tasks.length){
+   lines.push("Cobertura da instrução (ordem original obrigatória):\n- "+instruction.tasks.map(item=>String(item.text||"").slice(0,220)).join("\n- "));
+  }
+  if(Array.isArray(instruction.constraints)&&instruction.constraints.length){
+   lines.push("Restrições/proibições expressas pelo usuário:\n- "+instruction.constraints.map(item=>String(item.text||"").slice(0,220)).join("\n- "));
+  }
+  if(instruction.outputFormat)lines.push("Formato pedido: "+String(instruction.outputFormat)+".");
+  if(instruction.tone)lines.push("Tom pedido: "+String(instruction.tone)+".");
+  if(instruction.language)lines.push("Idioma pedido: "+String(instruction.language)+".");
+  if(instruction.length)lines.push("Limite de saída pedido: "+JSON.stringify(instruction.length)+".");
+  if(instruction.clarificationNeeded===true)lines.push("A referência do usuário está sem alvo confirmado: faça uma única pergunta curta; não adivinhe nem execute uma alteração presumida.");
+  lines.push("Antes de responder, valide cada item da lista contra a mensagem original; não omita restrições e não declare trabalho não executado.");
+ }
  if(cognitivePlan?.referenceResolved===true)lines.push("Continuidade: use contexto e memória somente para resolver a referência identificada; não invente detalhes ausentes.");
  if(complex)lines.push("Cobertura: responda a todas as tarefas identificadas no plano, na ordem, sem ignorar restrições.");
  if(route==="research"||cognitivePlan?.shouldResearch===true){
