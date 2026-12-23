@@ -9,9 +9,9 @@ Nenhum dos artefatos descritos abaixo foi promovido ao corpus ativo. Nenhum pré
 ## 1. OASST1 + OASST2 — artefato real
 
 Artefato de importação:
-- Workflow run: `51279529298`
-- Artifact: `17639981391` (`bach-openassistant-ptbr-candidate`)
-- SHA-256 do ZIP recebido: `2a2d54e3a722a615437ec8fa0067e9630f518420dd23eaa6177f133ff75f1c3f`
+- Workflow run: `51281168848`
+- Artifact: `17639738170` (`bach-openassistant-ptbr-candidate`)
+- SHA-256 do ZIP recebido: `886f9a00d345e9866b200fc46d6951619ff55d419c7c6f73237aacfbc872281b`
 - SHA-256 do JSONL de conversas: `9ed8389fd6d0362228501d33c1ca12fad18ec46f93eb3d970ddf221c87a23865`
 - SHA-256 das preferências: `7775807146dc2bccaa5d6db8d82d85a8d48aa2a32fa30c78afebbb5391827f65`
 
@@ -33,9 +33,9 @@ A regra correta é manter juntas todas as árvores ligadas pelo mesmo autor de r
 ### Preflight real de preparação
 
 Artefato do relatório:
-- Workflow run: `51279529298`
-- Artifact: `17639688622`
-- SHA-256 do ZIP recebido: `a5a7aa91b6497c8f1b4a1ab23cdafc9202767022dc96bb495a38b5c6b8140257`
+- Workflow run: `51281168848`
+- Artifact: `17639398876`
+- SHA-256 do ZIP recebido: `0dae48bac911ac786e6adfacfbd5aadc136f1a12529b21dfe1769252d9df7a14`
 
 Resultado: `blocked_insufficient_author_holdouts`.
 
@@ -58,9 +58,9 @@ O preflight terminou antes de escrever `sft/conversas.jsonl` ou os holdouts. O r
 ## 2. Carolina 2.0.1 — candidato de pré-treinamento, não SFT
 
 Artefato de quarentena:
-- Workflow run: `51280480247`
-- Artifact: `17640841281` (`bach-carolina-review-candidates`)
-- SHA-256 do ZIP recebido: `0b3522ebf977374fe5af6f4bdc2341fd2f42e266e9c49367ff21620b2c213c4d`
+- Workflow run: `51281168920`
+- Artifact: `17639684022` (`bach-carolina-review-candidates`)
+- SHA-256 do ZIP recebido: `8ac585d45b2237ff0f37d9b5536d39e59a9edf6bbd2a03fa4cb42b5537901e7b`
 - Dataset: `carolina-c4ai/corpus-carolina`
 - Versão: `2.0.1 (Bea)`
 - Commit imutável resolvido: `55e63a519393c70a48dcfa14a558499c6bb0583b`
@@ -71,7 +71,7 @@ Artefato de quarentena:
 - 15 documentos candidatos aceitos para quarentena;
 - 7 rejeitados por possível dado pessoal;
 - 4 rejeitados por excesso de tamanho;
-- 1.104.260 caracteres nos 15 arquivos de texto exportados;
+- 1.104.245 caracteres nos 15 arquivos de texto exportados;
 - 7 valores de autoria distintos nos metadados;
 - SHA-256 de todos os 15 arquivos de texto recalculado e correspondente ao manifesto.
 
@@ -79,14 +79,14 @@ Distribuição de caracteres por autoria declarada:
 
 | Autoria do metadado | Documentos | Caracteres | Participação |
 |---|---:|---:|---:|
-| Salomão Rovedo | 9 | 746.872 | 67,64% |
-| Sylvia Senny | 1 | 136.245 | 12,34% |
-| Achilles Cleto Cabral da Luz | 1 | 133.998 | 12,13% |
-| Priscila Lima Rovedo | 1 | 46.566 | 4,22% |
-| Angela Maciel Nogueira | 1 | 29.773 | 2,70% |
-| Alberte Momán | 1 | 9.587 | 0,87% |
-| Isabel Lima | 1 | 1.219 | 0,11% |
-| **Total** | **15** | **1.104.260** | **100%** |
+| Salomão Rovedo | 9 | 746.863 | 67,64% |
+| Sylvia Senny | 1 | 136.244 | 12,34% |
+| Achilles Cleto Cabral da Luz | 1 | 133.997 | 12,13% |
+| Priscila Lima Rovedo | 1 | 46.565 | 4,22% |
+| Angela Maciel Nogueira | 1 | 29.772 | 2,70% |
+| Alberte Momán | 1 | 9.586 | 0,87% |
+| Isabel Lima | 1 | 1.218 | 0,11% |
+| **Total** | **15** | **1.104.245** | **100%** |
 
 A concentração de 67,64% em Salomão Rovedo deve permanecer visível na auditoria. Não se deve contar somente o número de autores ou títulos; a medição por caracteres e, depois, por tokens do tokenizer oficial é necessária.
 
@@ -112,7 +112,7 @@ A proposta literária atual registra:
 - total projetado antes de Carolina: 4.949.538 caracteres;
 - participação projetada de Machado: 60,5819%.
 
-O volume de Carolina recebido em quarentena (1.104.260 caracteres) é numericamente maior que os 1.047.508 caracteres adicionais necessários para reduzir essa participação para menos de 50%, caso todos os seus caracteres fossem válidos e pertencessem a autorias distintas de Machado. Nessa hipótese puramente aritmética, a participação de Machado seria 49,5313%.
+O volume de Carolina recebido em quarentena (1.104.245 caracteres) é numericamente maior que os 1.047.508 caracteres adicionais necessários para reduzir essa participação para menos de 50%, caso todos os seus caracteres fossem válidos e pertencessem a autorias distintas de Machado. Nessa hipótese puramente aritmética, a participação de Machado seria 49,5313%.
 
 **Essa hipótese não é um resultado de diversidade aprovado.** Os direitos dos 15 documentos não foram confirmados, a autoria precisa de revisão, a concentração dentro do próprio Carolina é elevada e a contagem de caracteres não substitui tokens BPE, auditoria de duplicação, split por autor nem preflight real.
 
@@ -139,3 +139,17 @@ O relatório continua sem exportar identificadores pessoais. A Carolina passa a 
 7. Manter os 31 casos congelados fora de treino, RAG, geração de exemplos e ajustes específicos; retomar a avaliação reservada somente após a etapa independente de generalização.
 
 **Estado final desta auditoria:** nenhum documento Carolina aprovado para treino; nenhum SFT iniciado; nenhum peso/checkpoint alterado; nenhuma versão conversacional aprovada ou publicada.
+
+
+### Revalidação dos artefatos na última execução da PR #174
+
+A conferência foi repetida com os artefatos vinculados ao commit atual da PR:
+- OASST: run `51281168848`, artifact `17639738170`; o ZIP foi recebido e os hashes de `conversas.jsonl` e `preferencias.jsonl` conferem com o relatório.
+- Preflight: run `51281168848`, artifact `17639398876`; resultado segue `blocked_insufficient_author_holdouts`, 513/2/1 e mínimo 26.
+- Carolina: run `51281168920`, artifact `17639684022`; 15 documentos, 1.104.245 caracteres e sete autorias declaradas.
+- Os 15 arquivos de texto Carolina foram verificados individualmente: SHA-256 do arquivo, SHA-256 do conteúdo e contagem de caracteres conferem com o manifesto. Foram encontrados zero erros de integridade.
+- As demais taxonomias Carolina inspecionadas nesta execução (dat, jud, leg, uni e wik) tiveram zero documentos aceitos, pois os metadados individuais de fonte não continham licença em `biblFull`; não foram promovidas por causa da licença geral do cabeçalho.
+
+### Estado de CI desta rodada
+
+No commit `4f2ba1d4bd5b4b37668b5d3946e0bc709c882de8`, terminaram com sucesso: validação BACH AI, validação do núcleo generativo, importação OASST, importação Carolina, testes do pipeline de fine-tuning, preparação de expansão Gutenberg e validação da proposta de revisão Gutenberg. A execução do baseline dos 31 casos ficou pendente/sem job e não foi usada como evidência de generalização nesta rodada.
