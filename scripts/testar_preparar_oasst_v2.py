@@ -189,6 +189,34 @@ class PrepareOASSTV2Tests(unittest.TestCase):
             self.assertEqual(stats["preference_examples_deduplicated"],1)
             self.assertEqual(stats["preference_examples_rejected"],1)
 
+
+    def test_insufficient_authorship_families_write_blocked_report_without_holdouts(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            candidate = root / "candidate"
+            candidate.mkdir()
+            rows = fixture_rows(60)
+            for row in rows:
+                row["families"]["authorship"] = "one-assistant-author"
+            (candidate / "fontes.json").write_text(
+                json.dumps(make_source_manifest(), ensure_ascii=False),
+                encoding="utf-8"
+            )
+            (candidate / "conversas.jsonl").write_text(
+                "".join(json.dumps(row, ensure_ascii=False) + "\\n" for row in rows),
+                encoding="utf-8"
+            )
+            output = root / "prepared"
+            report = prepare(candidate, output, seed=20261223)
+            self.assertEqual(report["status"], "blocked_insufficient_author_clusters")
+            self.assertEqual(report["independent_family_counts"]["authorship"], 1)
+            self.assertFalse(report["training_started"])
+            self.assertFalse(report["sft_started"])
+            self.assertTrue(report["no_external_holdout_in_training"])
+            self.assertTrue((output / "preparacao.json").is_file())
+            self.assertFalse((output / "sft").exists())
+            self.assertFalse((output / "holdout").exists())
+
     def test_rejects_dataset_without_license_approval(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
