@@ -6,6 +6,10 @@ assert.equal(
  "Usuário:\nO que é cache?\nBACH:\n",
  "a inferência experimental precisa usar exatamente o formato visto no pré-treino, SFT e benchmark"
 );
+assert.deepEqual(
+ BACHCognition.buildExperimentalPromptSegments("  O que é cache?  "),
+ ["Usuário:\n","O que é cache?\n","BACH:\n"]
+);
 assert.equal(BACHCognition.buildExperimentalPrompt(""),null);
 assert.equal(BACHCognition.buildExperimentalPrompt("x".repeat(421)),null);
 
