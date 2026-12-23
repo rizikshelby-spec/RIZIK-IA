@@ -54,6 +54,13 @@ assert.match(skillRouter,/deterministic: \["inteligencia", "financas", "ciencias
 assert.match(skillRouter,/ordenarHandlers\(mode, context\.cognitivePlan\?\.execution\?\.route, context\.cognitivePlan\?\.specialist\?\.primary\)/,
   "o seletor de ferramentas deve aplicar a rota cognitiva à prioridade dos módulos");
 
+assert.match(source,/AgenteCognitivo\\.shouldPreferVerifiedToolResult\\(/,
+  "o roteador deve verificar se existe um resultado determinístico local");
+assert.match(source,/!resultadoLocalDeterministico/,
+  "uma resposta determinística local não deve ser substituída pela geração neural");
+assert.ok(source.indexOf("const resultadoLocalDeterministico")<source.indexOf("if (podeResponderComModelo)"),
+  "a decisão de priorizar a ferramenta local precisa ocorrer antes de chamar o Transformer");
+
 const legacyMind = readFileSync(new URL("../mente.js", import.meta.url), "utf8");
 assert.match(source,/Mente\.responder\(texto, \{ alvo, history, cognitivePlan: planoCognitivoInicial \}\)/,
   "o roteador deve enviar o plano ao módulo de diálogo");
