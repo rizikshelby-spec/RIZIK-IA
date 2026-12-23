@@ -3,6 +3,23 @@ import { CompreensaoInstrucoes } from "../compreensao_instrucoes.js";
 import { BACHCognition } from "../bach_cognition.js";
 const parse = (text, context={}) => CompreensaoInstrucoes.interpretar(text, context);
 
+
+const labelledWorkstreams = parse([
+  "Compreensão: interpretar perguntas, instruções, restrições e contexto.",
+  "Matemática e lógica: fortalecer solucionadores determinísticos e testar problemas novos.",
+  "Português: melhorar gramática, vocabulário e coerência.",
+  "Aprendizagem neural: ampliar a base autorizada e provar que o modelo consegue aprender antes de outro ciclo de ajuste.",
+  "Generalização: testar habilidades novas antes da avaliação reservada."
+].join("\n"));
+assert.equal(labelledWorkstreams.isInstruction, true,
+  "linhas com rótulo de área seguido de verbo no infinitivo devem ser reconhecidas como instruções");
+assert.equal(labelledWorkstreams.tasks.length, 5,
+  "cada frente rotulada deve permanecer como uma tarefa independente e na ordem original");
+assert.match(labelledWorkstreams.tasks[0].text, /^Compreensão: interpretar/i);
+assert.match(labelledWorkstreams.tasks[4].text, /^Generalização: testar/i);
+assert.equal(labelledWorkstreams.needsCoverage, true,
+  "um plano com várias frentes exige auditoria de cobertura");
+
 const simple = parse("Melhore a compreensão da BACH.");
 assert.equal(simple.isInstruction, true);
 assert.equal(simple.tasks.length, 1);
