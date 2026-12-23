@@ -75,6 +75,7 @@ jobs:
           python - <<'PY'
           import json
           from pathlib import Path
+          test -s base-model/preflight-strict-pretraining.json
           manifest=json.loads(Path("base-model/manifest.json").read_text(encoding="utf-8"))
           assert manifest.get("trained_from_scratch") is True, "O checkpoint selecionado não é o modelo-base próprio."
           assert manifest.get("architecture") == "BACHGPT-byte-bpe-decoder-v2", "O checkpoint-base precisa ser refeito com a arquitetura/tokenizer v2."
@@ -156,6 +157,15 @@ jobs:
               "test_loss": meta.get("test_loss")
           }, ensure_ascii=False, indent=2))
           PY
+
+      - name: Preservar relatório do preflight SFT mesmo se o treinamento for bloqueado
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bach-chat-sft-preflight
+          path: artifacts/bach-chat/preflight-sft.json
+          if-no-files-found: warn
+          retention-days: 30
 
       - name: Guardar candidato SFT para revisão (sem publicar no site)
         uses: actions/upload-artifact@v4
