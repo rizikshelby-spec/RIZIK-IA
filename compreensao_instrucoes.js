@@ -12,7 +12,7 @@ const NUMBER_WORDS = new Map([
   ["quinze",15],["dezesseis",16],["dezessete",17],["dezoito",18],
   ["dezenove",19],["vinte",20]
 ]);
-const ACTION = /\b(?:corrija|corrige|conserte|conserta|arrume|arruma|melhore|melhora|aperfeicoe|aperfeicoa|implemente|implementa|adicione|adiciona|remova|remove|crie|cria|desenvolva|desenvolve|construa|faca|faz|prepare|prepara|organize|organiza|revise|revisa|analise|analisa|compare|compara|pesquise|pesquisa|investigue|investiga|explique|explica|resuma|resume|traduza|traduz|preserve|mantenha|teste|valide|verifique|documente|separe|amplie|reduza|reescreva|configure|otimize|ensine|mostre|gere|liste|calcule|responda|escreva|escreve|produza|retorne|forneca|fale|diga|altere|modifique|use|utilize|inclua|publique|execute|descreva)\b/i;
+const ACTION = /\b(?:interpretar|fortalecer|melhorar|ampliar|provar|aprender|testar|avaliar|demonstrar|compreender|entender|identificar|medir|corrija|corrige|conserte|conserta|arrume|arruma|melhore|melhora|aperfeicoe|aperfeicoa|implemente|implementa|adicione|adiciona|remova|remove|crie|cria|desenvolva|desenvolve|construa|faca|faz|prepare|prepara|organize|organiza|revise|revisa|analise|analisa|compare|compara|pesquise|pesquisa|investigue|investiga|explique|explica|resuma|resume|traduza|traduz|preserve|mantenha|teste|valide|verifique|documente|separe|amplie|reduza|reescreva|configure|otimize|ensine|mostre|gere|liste|calcule|responda|escreva|escreve|produza|retorne|forneca|fale|diga|altere|modifique|use|utilize|inclua|publique|execute|descreva)\b/i;
 const IMPERATIVE_START = /^(?:(?:por favor|bach|primeiro|primeira etapa|depois|em seguida|na sequencia|por fim|finalmente)\s*[,.:;-]?\s*)?(?:(?:voce|vc)\s+)?(?:nao\s+(?:use|utilize|inclua|adicione|altere|modifique|apague|exclua|publique|treine|invente)|(?:corrija|corrige|conserte|conserta|arrume|arruma|melhore|melhora|aperfeicoe|aperfeicoa|implemente|implementa|adicione|adiciona|remova|remove|crie|cria|desenvolva|desenvolve|construa|faca|faz|prepare|prepara|organize|organiza|revise|revisa|analise|analisa|compare|compara|pesquise|pesquisa|investigue|investiga|explique|explica|resuma|resume|traduza|traduz|preserve|mantenha|teste|valide|verifique|documente|separe|amplie|reduza|reescreva|configure|otimize|ensine|mostre|gere|liste|calcule|responda|escreva|escreve|produza|retorne|forneca|fale|diga|altere|modifique|use|utilize|inclua|publique|execute))\b/i;
 const REQUEST_FRAME = /\b(?:quero que (?:voce )?|preciso que (?:voce )?|gostaria que (?:voce )?|pode (?:por favor )?(?:me )?(?:ajudar|ajude|corrigir|arrumar|melhorar|criar|implementar|pesquisar|analisar|explicar|organizar|revisar|desenvolver|mostrar|listar|responder|fazer|faca|escrever|escreva|resumir|calcular|comparar)|poderia (?:me )?(?:ajudar|ajude|corrigir|arrumar|melhorar|criar|implementar|pesquisar|analisar|explicar|organizar|revisar|desenvolver|mostrar|listar|responder)|me ajude a |ajuda a |ajude-me a |preciso de ajuda para )\b/i;
 
@@ -34,7 +34,10 @@ function extractSentences(text) {
   return String(text || "").split(/(?<=[.!?])\s+|\s*;\s*|\n+/).map(value => value.trim()).filter(Boolean);
 }
 function isActionLine(value) {
-  return IMPERATIVE_START.test(normalize(cleanTask(value)));
+  const normalized = normalize(cleanTask(value));
+  const labelledAction = normalized.match(/^[^:\n]{2,80}:\s*(.+)$/);
+  return IMPERATIVE_START.test(normalized) ||
+    Boolean(labelledAction && ACTION.test(labelledAction[1]));
 }
 function splitCoordinatedActions(value) {
   return String(value || "").split(/\s+(?:e(?: tamb[eé]m)?|al[eé]m disso|em seguida)\s+(?=(?:corrija|conserte|arrume|melhore|implemente|adicione|remova|crie|desenvolva|fa[cç]a|organize|revise|analise|compare|pesquise|investigue|explique|resuma|traduza|preserve|mantenha|teste|valide|verifique|documente|amplie|reduza|reescreva|configure|otimize|ensine|mostre|gere|liste|calcule|responda|altere|modifique|use|utilize|inclua|publique|execute|n[aã]o\s+(?:use|altere|modifique|publique|treine)))\b/i);
