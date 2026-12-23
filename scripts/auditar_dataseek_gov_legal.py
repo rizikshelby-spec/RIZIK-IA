@@ -19,7 +19,13 @@ from urllib.parse import urlparse
 
 DATASET_ID = "dataseek/ptbr-gov-legal"
 PINNED_REVISION = "fff8be02adc3826fcd016f2140d184442146d2cd"
-LICENSE_CARD = "CC0-1.0 (declaração do agregado; não suficiente para liberar todos os registros)"
+LICENSE_CARD = "CC0-1.0 no cartão agregado; LegalPT_dedup carrega CC BY-SA e obrigações herdadas onde aplicável"
+LEGALPT_SOURCE_TAGS = {
+    "acordaos_tcu",
+    "datastf",
+    "iudicium_textum",
+    "mlp_pt_BRCAD-5",
+}
 EMAIL_RE = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}(?![\w.-])")
 CPF_RE = re.compile(r"(?<!\d)\d{3}[.]?\d{3}[.]?\d{3}[- ]?\d{2}(?!\d)")
 CNPJ_RE = re.compile(r"(?<!\d)\d{2}[.]?\d{3}[.]?\d{3}[/ ]?\d{4}[- ]?\d{2}(?!\d)")
@@ -28,7 +34,7 @@ PHONE_RE = re.compile(r"(?<!\d)(?:\+55\s?)?\(?\d{2}\)?\s?9?\d{4}[- ]?\d{4}(?!\d)
 
 def classify_source(source: Any) -> str:
     value = str(source or "").strip().casefold()
-    if value.startswith("legalpt:"):
+    if value.startswith("legalpt:") or value in LEGALPT_SOURCE_TAGS:
         return "blocked_legalpt_cc_by_sa_inherited"
     if value == "kaggle:legal-proceedings":
         return "blocked_kaggle_upstream_rights_and_privacy_unverified"
@@ -196,6 +202,16 @@ def audit_rows(rows, *, revision: str, max_rows: int = 0) -> dict[str, Any]:
             key: classify_source(key)
             for key in sorted(source_tag_counts)
         },
+        "source_upstream_mapping": {
+            key: (
+                "eduagarcia/LegalPT_dedup; licença CC BY-SA herdada no agregado; "
+                "revisão item a item ainda obrigatória"
+                if classify_source(key) == "blocked_legalpt_cc_by_sa_inherited"
+                else "origem não identificada; bloqueada"
+            )
+            for key in sorted(source_tag_counts)
+        },
+        "kaggle_legal_proceedings_rows_observed": source_tag_counts.get("kaggle:legal-proceedings", 0),
         "rights_status_counts": dict(sorted(source_status_counts.items())),
         "source_aggregates": {
             key: source_stats[key] for key in sorted(source_stats)
