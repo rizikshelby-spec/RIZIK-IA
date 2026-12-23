@@ -166,10 +166,20 @@ export function encodePromptSegments(prompt,segments,tokenizer){
   const raw=String(prompt??"");
   if(!tokenizer||typeof tokenizer.encode!=="function")throw new Error("Tokenizer inválido para codificar o prompt.");
   if(segments===undefined||segments===null)return tokenizer.encode(raw);
-  if(!Array.isArray(segments)||segments.some(part=>typeof part!=="string"))
-    throw new Error("Segmentos do prompt precisam ser uma lista de textos.");
-  if(segments.join("")!==raw)throw new Error("Segmentos do prompt não correspondem ao texto enviado.");
-  return segments.flatMap(part=>tokenizer.encode(part));
+  if(!Array.isArray(segments)||segments.some(part=>
+    typeof part!=="string"&&(!part||typeof part!=="object"||typeof part.text!=="string"||Object.keys(part).some(key=>!["text","appendEos"].includes(key))||("appendEos" in part&&typeof part.appendEos!=="boolean"))
+  ))throw new Error("Segmentos do prompt precisam ser textos ou objetos {text, appendEos}.");
+  const joined=segments.map(part=>typeof part==="string"?part:part.text).join("");
+  if(joined!==raw)throw new Error("Segmentos do prompt não correspondem ao texto enviado.");
+  return segments.flatMap(part=>{
+    if(typeof part==="string")return tokenizer.encode(part);
+    const ids=tokenizer.encode(part.text);
+    if(part.appendEos===true){
+      if(!Number.isSafeInteger(tokenizer.eosTokenId))throw new Error("O segmento exige EOS, mas o tokenizer não possui token EOS.");
+      ids.push(tokenizer.eosTokenId);
+    }
+    return ids;
+  });
 }
 
 async function generate(prompt,options={}){
