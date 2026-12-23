@@ -328,6 +328,20 @@ def prepare(
     holdout_dir = output / "holdout"
     validation_hash = write_jsonl(holdout_dir / "validation.jsonl", validation_rows)
     test_hash = write_jsonl(holdout_dir / "test.jsonl", test_rows)
+    holdout_manifest_hash = (
+        holdout_dir / "fontes.json"
+    )
+    holdout_manifest_hash.parent.mkdir(parents=True, exist_ok=True)
+    holdout_manifest_hash.write_text(
+        json.dumps(source_manifest, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    holdout_manifest_sha256 = hashlib.sha256(
+        holdout_manifest_hash.read_bytes()
+    ).hexdigest()
+    authorship_sizes = Counter(
+        row["families"]["authorship"] for row in rows
+    )
 
     # OASST é reservado ao SFT. Não reutilizar o mesmo lote conversacional
     # como pré-treino e ajuste supervisionado; a expansão linguística fica
