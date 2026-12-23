@@ -350,6 +350,7 @@ def audit_sft_preflight(
     manifest_path: str | Path,
     tokenizer_path: str | Path,
     external_report_path: str | Path,
+    external_holdout_dir: str | Path,
     *,
     split_seed: int = 20261213,
     expected_vocab_size: int = 2048,
@@ -379,6 +380,25 @@ def audit_sft_preflight(
         blockers.append(f"Holdout externo de validação abaixo de {min_external_holdout} conversas.")
     if not isinstance(external.get("external_test_holdout"), int) or external["external_test_holdout"] < min_external_holdout:
         blockers.append(f"Holdout externo de teste abaixo de {min_external_holdout} conversas.")
+    holdout_root = Path(external_holdout_dir)
+    validation_path = holdout_root / "validation.jsonl"
+    test_path = holdout_root / "test.jsonl"
+    if not validation_path.is_file() or not test_path.is_file():
+        blockers.append("Arquivos reais de validation.jsonl/test.jsonl externos ausentes.")
+        validation_rows_external, test_rows_external = [], []
+    else:
+        validation_bytes = validation_path.read_bytes()
+        test_bytes = test_path.read_bytes()
+        if external.get("validation_holdout_sha256") != sha256_bytes(validation_bytes):
+            blockers.append("SHA-256 do holdout externo de validação diverge do relatório.")
+        if external.get("test_holdout_sha256") != sha256_bytes(test_bytes):
+            blockers.append("SHA-256 do holdout externo de teste diverge do relatório.")
+        validation_rows_external = load_rows(validation_path)
+        test_rows_external = load_rows(test_path)
+        if len(validation_rows_external) != external.get("external_validation_holdout"):
+            blockers.append("Contagem real de validation.jsonl diverge do relatório.")
+        if len(test_rows_external) != external.get("external_test_holdout"):
+            blockers.append("Contagem real de test.jsonl diverge do relatório.")
     rows = load_rows(data_file)
     source_list = manifest.get("sources")
     if not isinstance(source_list, list):
@@ -390,14 +410,31 @@ def audit_sft_preflight(
     if len(source_by_id) != len(source_list):
         blockers.append("Manifesto contém IDs de fontes ausentes ou duplicados.")
     used_sources = {row["source_id"] for row in rows}
-    for source_id in sorted(used_sources):
+    external_sources = {row["source_id"] for row in validation_rows_external + test_rows_external}
+    all_used_sources = used_sources | external_sources
+    for source_id in sorted(all_used_sources):
         source = source_by_id.get(source_id)
         if source is None:
             blockers.append(f"Fonte usada sem manifesto: {source_id}.")
             continue
         blockers.extend(validate_source_review(source, source_id))
-    if used_sources - set(source_by_id):
-        blockers.append("Há conversas que referenciam source_id fora do manifesto.")
+    if all_used_sources - set(source_by_id):
+        blockers.append("Há conversas/holdouts que referenciam source_id fora do manifesto.")
+    def identity_keys(row: dict[str, Any]) -> set[tuple[str, str]]:
+        question = "\\n".join(m["content"] for m in row["messages"] if m["role"] == "user")
+        keys = {("question", norm(question))}
+        for field in ("origin", "authorship", "task", "structure"):
+            keys.add(("family:" + field, norm(row["families"][field])))
+        return keys
+    train_keys = set().union(*(identity_keys(row) for row in rows))
+    validation_keys = set().union(*(identity_keys(row) for row in validation_rows_external)) if validation_rows_external else set()
+    test_keys = set().union(*(identity_keys(row) for row in test_rows_external)) if test_rows_external else set()
+    if train_keys & validation_keys:
+        blockers.append("Pergunta/família do treino também aparece no holdout externo de validação.")
+    if train_keys & test_keys:
+        blockers.append("Pergunta/família do treino também aparece no holdout externo de teste.")
+    if validation_keys & test_keys:
+        blockers.append("Pergunta/família aparece nos dois holdouts externos.")
     tokenizer = ByteBPE(load_object(Path(tokenizer_path), "Tokenizer"), expected_vocab_size)
     train_rows, validation_rows, test_rows = split_conversations(rows, split_seed)
     assistant_tokens = count_assistant_tokens(train_rows, tokenizer)
@@ -426,6 +463,8 @@ def audit_sft_preflight(
             "train_sources": sorted(train_sources),
             "external_validation_conversations": external.get("external_validation_holdout"),
             "external_test_conversations": external.get("external_test_holdout"),
+            "actual_external_validation_conversations": len(validation_rows_external),
+            "actual_external_test_conversations": len(test_rows_external),
             "split_seed": split_seed,
             "tokenizer_vocab_size": tokenizer.vocab_size,
         },
@@ -441,6 +480,7 @@ def main() -> None:
     parser.add_argument("--manifest", required=True)
     parser.add_argument("--tokenizer", required=True)
     parser.add_argument("--external-holdout-report", required=True)
+    parser.add_argument("--external-holdout-dir", required=True)
     parser.add_argument("--consent-records")
     parser.add_argument("--split-seed", type=int, default=20261213)
     parser.add_argument("--expected-vocab-size", type=int, default=2048)
@@ -454,6 +494,7 @@ def main() -> None:
     try:
         report = audit_sft_preflight(
             args.data, args.manifest, args.tokenizer, args.external_holdout_report,
+            args.external_holdout_dir,
             split_seed=args.split_seed,
             expected_vocab_size=args.expected_vocab_size,
             min_train_conversations=args.min_train_conversations,
