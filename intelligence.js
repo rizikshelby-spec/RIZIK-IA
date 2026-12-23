@@ -9,6 +9,8 @@ function parseExpression(expression) {
   }
 
   const source = expression
+    // Em pt-BR, ponto entre grupos de três dígitos é separador de milhar.
+    .replace(/(\d)\.(?=\d{3}(?:\D|$))/g, "$1")
     .replace(/,/g, ".")
     .replace(/(\d+(?:\.\d+)?)\s*%\s*de\s*(\d+(?:\.\d+)?)/gi, "(($1/100)*$2)")
     .replace(/[×x]/gi, "*")
@@ -136,6 +138,175 @@ function formatNumber(value) {
   });
 }
 
+
+function normalizeLogicSource(expression) {
+  return String(expression || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/\bou exclusivo\b/g, " xor ")
+    .replace(/\bverdadeiro\b/g, " true ")
+    .replace(/\bfalso\b/g, " false ")
+    .replace(/\bnao\b/g, " not ")
+    .replace(/\be\b/g, " and ")
+    .replace(/\bou\b/g, " or ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function tokenizeLogic(expression) {
+  const source = normalizeLogicSource(expression);
+  const tokens = source.match(/<->|->|&&|\|\||[()!&|^]|[a-z_][a-z0-9_]*/g) || [];
+  if (!source || tokens.join("") !== source.replace(/\s/g, "")) {
+    throw new Error("Use variáveis (A, B, C), verdadeiro/falso, parênteses e os operadores não, e, ou, XOR, -> e <->.");
+  }
+  return tokens;
+}
+
+function evaluateLogicTokens(tokens, assignment = {}) {
+  let index = 0;
+  const peek = () => tokens[index];
+  const take = () => tokens[index++];
+
+  function primary() {
+    const token = take();
+    if (token === "(") {
+      const value = equivalence();
+      if (take() !== ")") throw new Error("Faltou fechar um parêntese na expressão lógica.");
+      return value;
+    }
+    if (token === "true") return true;
+    if (token === "false") return false;
+    if (token && Object.prototype.hasOwnProperty.call(assignment, token)) return Boolean(assignment[token]);
+    if (token && /^[a-z_][a-z0-9_]*$/i.test(token)) {
+      throw new Error("Não foi atribuído um valor à variável lógica " + token.toUpperCase() + ".");
+    }
+    throw new Error("A expressão lógica está incompleta ou contém um operador sem operando.");
+  }
+
+  function unary() {
+    if (peek() === "!" || peek() === "not") {
+      take();
+      return !unary();
+    }
+    return primary();
+  }
+
+  function conjunction() {
+    let value = unary();
+    while (peek() === "&" || peek() === "&&" || peek() === "and") {
+      take();
+      const right = unary();
+      value = value && right;
+    }
+    return value;
+  }
+
+  function exclusiveOr() {
+    let value = conjunction();
+    while (peek() === "^" || peek() === "xor") {
+      take();
+      const right = conjunction();
+      value = value !== right;
+    }
+    return value;
+  }
+
+  function disjunction() {
+    let value = exclusiveOr();
+    while (peek() === "|" || peek() === "||" || peek() === "or") {
+      take();
+      const right = exclusiveOr();
+      value = value || right;
+    }
+    return value;
+  }
+
+  function implication() {
+    const left = disjunction();
+    if (peek() === "->") {
+      take();
+      const right = implication();
+      return !left || right;
+    }
+    return left;
+  }
+
+  function equivalence() {
+    let value = implication();
+    while (peek() === "<->") {
+      take();
+      const right = implication();
+      value = value === right;
+    }
+    return value;
+  }
+
+  const result = equivalence();
+  if (index !== tokens.length) throw new Error("Há símbolos ou operadores sobrando na expressão lógica.");
+  return result;
+}
+
+function evaluateLogic(expression) {
+  const tokens = tokenizeLogic(expression);
+  const operators = new Set(["true", "false", "not", "and", "or", "xor"]);
+  const variables = [...new Set(tokens.filter(token =>
+    /^[a-z_][a-z0-9_]*$/i.test(token) && !operators.has(token)
+  ))].sort();
+
+  if (variables.length > 4) {
+    throw new Error("A tabela-verdade aceita no máximo quatro variáveis (16 combinações).");
+  }
+
+  if (!variables.length) {
+    return { expression: String(expression), variables, result: evaluateLogicTokens(tokens), rows: [] };
+  }
+
+  const rows = [];
+  const combinations = 2 ** variables.length;
+  for (let mask = 0; mask < combinations; mask++) {
+    const assignment = {};
+    variables.forEach((variable, index) => {
+      assignment[variable] = Boolean(mask & (1 << (variables.length - index - 1)));
+    });
+    rows.push({ assignment, result: evaluateLogicTokens(tokens, assignment) });
+  }
+  return { expression: String(expression), variables, result: null, rows };
+}
+
+function handleLogic(text) {
+  const raw = String(text || "").trim();
+  const patterns = [
+    /^\/(?:logica|verdade)\s*:?\s*([\s\S]+)$/i,
+    /^(?:gere|monte|crie|construa)\s+(?:a\s+)?tabela[-\s]?verdade\s+(?:de|para|da\s+express[aã]o)?\s*:?\s*([\s\S]+)$/i,
+    /^tabela[-\s]?verdade\s+(?:de|para|da\s+express[aã]o)?\s*:?\s*([\s\S]+)$/i,
+    /^(?:avalie|calcule|resolva)\s+(?:a\s+)?(?:express[aã]o\s+)?l[oó]gica\s*:?\s*([\s\S]+)$/i,
+    /^express[aã]o\s+l[oó]gica\s*:?\s*([\s\S]+)$/i
+  ];
+  let match = null;
+  for (const pattern of patterns) {
+    match = raw.match(pattern);
+    if (match) break;
+  }
+  if (!match) return null;
+
+  const expression = match[1].replace(/[?!.]+$/, "").trim();
+  try {
+    const evaluated = evaluateLogic(expression);
+    if (evaluated.result !== null) {
+      return "🧠 Resultado lógico: " + (evaluated.result ? "verdadeiro" : "falso") + ".";
+    }
+    const header = evaluated.variables.map(value => value.toUpperCase()).join(" | ") + " | Resultado";
+    const rows = evaluated.rows.map(row =>
+      evaluated.variables.map(variable => row.assignment[variable] ? "V" : "F").join(" | ") +
+      " | " + (row.result ? "V" : "F")
+    );
+    return "🧠 Tabela-verdade de " + expression + ":\n" + header + "\n" + rows.join("\n");
+  } catch (error) {
+    return "Não consegui avaliar a lógica: " + String(error?.message || "expressão inválida");
+  }
+}
+
 function compareFractionsFromText(text) {
   const raw=String(text||"").trim();
   const normalized=raw.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
@@ -159,6 +330,8 @@ function compareFractionsFromText(text) {
 
 function handle(text) {
   const raw = String(text || "").trim();
+  const logicAnswer = handleLogic(raw);
+  if (logicAnswer) return logicAnswer;
   const fractionAnswer=compareFractionsFromText(raw);
   if(fractionAnswer)return fractionAnswer;
 
@@ -260,5 +433,6 @@ export const Intelligence = {
   handle,
   calculate: parseExpression,
   compareFractions,
-  compareFractionsFromText
+  compareFractionsFromText,
+  evaluateLogic
 };
