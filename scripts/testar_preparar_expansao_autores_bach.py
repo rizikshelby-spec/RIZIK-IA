@@ -4,7 +4,6 @@ import unittest
 from pathlib import Path
 
 from scripts.preparar_expansao_autores_bach import (
-    BASELINE_TRAIN_AUTHORS,
     WORKS,
     download_text,
     prepare,
