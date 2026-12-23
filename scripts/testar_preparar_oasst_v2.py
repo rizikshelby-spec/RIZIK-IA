@@ -183,6 +183,8 @@ class PrepareOASSTV2Tests(unittest.TestCase):
             self.assertEqual(rows[0]["messages"][1]["content"],pairs[0]["chosen"])
             self.assertNotIn(pairs[0]["rejected"],json.dumps(rows))
             self.assertEqual(rows[0]["training_signal"],"human_rank_0")
+            self.assertEqual(rows[0]["source_record_ids"],["oasst1:p1","oasst1:c1"])
+            self.assertNotIn("oasst1:r1",rows[0]["source_record_ids"])
             self.assertEqual(stats["preference_examples_added"],1)
             self.assertEqual(stats["preference_examples_deduplicated"],1)
             self.assertEqual(stats["preference_examples_rejected"],1)
