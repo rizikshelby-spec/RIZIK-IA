@@ -175,8 +175,6 @@ def audit_rows(rows: Iterable[dict[str, Any]], *, columns: Iterable[str], revisi
             "checkpoints_modified":False,
             "publication_approved":False,
         },
-        "candidate_files":files,
-        "duplicate_row_hash_details":duplicate_row_hashes,
     }
 
 def main():
