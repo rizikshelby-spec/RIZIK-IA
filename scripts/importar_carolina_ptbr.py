@@ -37,6 +37,16 @@ CHECKSUM_FILE = DATASET_PATH + "checksum.sha256"
 def utc_access_date() -> str:
     """Data de acesso registrada em UTC no momento da importação."""
     return datetime.now(timezone.utc).date().isoformat()
+
+def validate_resolved_commit_sha(value: str) -> str:
+    """Só aceita revisão Git imutável de 40 caracteres hexadecimais."""
+    normalized = str(value or "").strip().lower()
+    if not re.fullmatch(r"[0-9a-f]{40}", normalized):
+        raise ValueError(
+            "O Hugging Face não retornou um commit SHA imutável de 40 caracteres; "
+            "nenhum dado será baixado."
+        )
+    return normalized
 MIN_TEXT_CHARS = 500
 MAX_TEXT_CHARS = 250_000
 
@@ -368,12 +378,7 @@ def import_carolina(
         revision=DATASET_REVISION,
         files_metadata=True,
     )
-    resolved_commit = str(info.sha).strip().lower()
-    if not re.fullmatch(r"[0-9a-f]{40}", resolved_commit):
-        raise ValueError(
-            "O Hugging Face não retornou um commit SHA imutável de 40 caracteres; "
-            "nenhum dado será baixado."
-        )
+    resolved_commit = validate_resolved_commit_sha(str(info.sha))
     access_date = utc_access_date()
     siblings = {
         item.rfilename: item
