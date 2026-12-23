@@ -520,12 +520,15 @@ function composeEvidence(question,evidence,options={}) {
  return {...composed,evidenceAudit:{...audit,valid:true,reason:audit.status}};
 }
 
-function buildExperimentalPrompt(question) {
+function buildExperimentalPromptSegments(question) {
  const query=String(question||"").trim();
  if(!query||query.length>420)return null;
- // O pré-treino, o SFT e o benchmark usam exatamente estes marcadores.
- // Não injete instruções de sistema que o pequeno checkpoint nunca viu.
- return "Usuário:\n"+query+"\nBACH:\n";
+ // As fronteiras são intencionais: o SFT tokeniza marcador e conteúdo separadamente.
+ return ["Usuário:\n",query+"\n","BACH:\n"];
+}
+function buildExperimentalPrompt(question) {
+ const segments=buildExperimentalPromptSegments(question);
+ return segments?segments.join(""):null;
 }
 function isCoherentOutput(value) {
  const text=String(value||"").trim();
