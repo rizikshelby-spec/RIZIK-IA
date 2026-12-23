@@ -526,6 +526,55 @@ def prepare(
     train_preflight_path.unlink()
     train_preflight_path.parent.rmdir()
 
+    # Holdouts minúsculos não constituem evidência útil de generalização.
+    # Exigimos pelo menos dez conversas e três componentes independentes de
+    # autoria em cada holdout externo, sem dividir famílias para atingir o piso.
+    holdout_blockers = []
+    for split_name in ("validation", "test"):
+        summary = partition_summary[split_name]
+        if summary["conversations"] < 10:
+            holdout_blockers.append(
+                f"{split_name} tem {summary['conversations']} conversas; mínimo operacional 10."
+            )
+        if summary["families"]["authorship"] < 3:
+            holdout_blockers.append(
+                f"{split_name} tem {summary['families']['authorship']} famílias de autoria; "
+                "mínimo operacional 3."
+            )
+    if holdout_blockers:
+        output.mkdir(parents=True, exist_ok=True)
+        report = {
+            "schema_version": 1,
+            "status": "blocked_holdout_partitions_not_viable",
+            "seed": seed,
+            "base_conversations": len(base_rows),
+            "input_conversations": len(rows),
+            "preference_examples_added_to_candidate": len(preference_rows),
+            "preference_data": preference_stats,
+            "independent_family_counts": family_counts,
+            "partition_summary": partition_summary,
+            "training_blockers": holdout_blockers,
+            "source_manifest_sha256": hashlib.sha256(source_manifest_path.read_bytes()).hexdigest(),
+            "base_dataset_sha256": hashlib.sha256(data_path.read_bytes()).hexdigest(),
+            "no_external_holdout_in_training": True,
+            "preference_holdouts_split_with_conversations": True,
+            "pretraining_status": "blocked_same_oasst_source_reserved_for_sft_only",
+            "pretraining_documents": 0,
+            "sft_started": False,
+            "training_started": False,
+            "checkpoints_modified": False,
+            "next_required_action": (
+                "Ampliar a base com conversas humanas autorizadas de autores independentes "
+                "ou obter nova revisão humana das fontes. Não diminuir o piso dos holdouts, "
+                "não repartir árvores/autores conectados e não iniciar SFT."
+            ),
+        }
+        (output / "preparacao.json").write_text(
+            json.dumps(report, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        return report
+
     # A cópia SFT usa somente a partição train já validada. Holdouts continuam
     # em arquivos separados, nunca carregados pelo treinamento.
     sft_dir = output / "sft"
