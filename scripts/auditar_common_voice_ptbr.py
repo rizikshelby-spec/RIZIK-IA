@@ -97,6 +97,7 @@ def prepare_candidate(
         "reported_sentence_ids": 0,
         "validated_text_rows_seen": 0,
         "accepted_unique_sentences": {},
+        "input_file_sha256": {},
         "rejected_by_reason": Counter(),
         "duplicate_text_removed": Counter(),
         "source_missing": Counter(),
