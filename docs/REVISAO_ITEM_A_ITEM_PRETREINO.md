@@ -65,3 +65,10 @@ Use `approved` somente quando houver evidência real para a função. Valores bo
 ### Resultado esperado no corpus atual
 
 As 12 linhas históricas ainda identificam apenas a aprovação do proprietário; as 29 novas colunas de revisão e a coluna de gênero foram deixadas vazias. Portanto, o preflight deve bloquear o conjunto atual. Isso é intencional: nenhum dos três revisores independentes foi inventado ou presumido. O fluxo grava `preflight-strict-pretraining.json` e encerra antes da criação do otimizador, sem iniciar passos de treinamento nem alterar um checkpoint.
+
+
+### Gate anterior ao tokenizer
+
+Além do préflight final que mede o orçamento BPE, o motor agora executa `audit_source_readiness` imediatamente após carregar e separar os documentos, mas **antes** de chamar `ByteBPETokenizer.train`. Essa etapa inicial exige evidências independentes por hash, verifica se o texto carregado é idêntico ao arquivo UTF-8 revisado, confere splits/famílias, hash integral, diversidade de autores e gêneros e autorias inéditas nos holdouts. Se qualquer controle falhar, gera `preflight-source-readiness.json` e encerra sem aprender merges BPE, sem instanciar o otimizador e sem modificar checkpoint.
+
+Somente depois dessa primeira etapa passar é permitido calcular o tokenizer; o segundo preflight então mede tokens reais, escala por parâmetro e todos os gates antes de `torch.optim.AdamW`. Os testes de integração verificam que registros owner-only bloqueiam o fluxo antes do tokenizer BPE e também antes do otimizador.
