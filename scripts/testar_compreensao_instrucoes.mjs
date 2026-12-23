@@ -101,6 +101,7 @@ assert.equal(embeddedVerb.tasks.length, 2);
 assert.match(embeddedVerb.tasks[0].text, /desenvolver um protótipo/i);
 
 const exactListPlan = parse("Liste exatamente 4 opções, com até 18 palavras.");
+assert.deepEqual(exactListPlan.length, {unit:"multiple",limits:[{unit:"words",max:18},{unit:"items",exact:4}]});
 const validList = "1. Opção A\n2. Opção B\n3. Opção C\n4. Opção D";
 const invalidList = "1. Opção A\n2. Opção B\n3. Opção C";
 assert.equal(CompreensaoInstrucoes.validateResponse(validList, exactListPlan).passed, true);
