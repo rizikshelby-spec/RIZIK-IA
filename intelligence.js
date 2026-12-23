@@ -136,8 +136,48 @@ function formatNumber(value) {
   });
 }
 
+function normalizeFraction(numerator,denominator) {
+  let n,d;
+  try {
+    n=BigInt(String(numerator));
+    d=BigInt(String(denominator));
+  } catch {
+    throw new Error("Use numeradores e denominadores inteiros.");
+  }
+  if(d===0n)throw new Error("O denominador de uma fração não pode ser zero.");
+  return d<0n?[-n,-d]:[n,d];
+}
+
+// Retorna -1 quando a<b, 0 quando a=b e 1 quando a>b.
+// A comparação por multiplicação cruzada em BigInt evita erros de ponto flutuante.
+function compareFractions(aNumerator,aDenominator,bNumerator,bDenominator) {
+  const [an,ad]=normalizeFraction(aNumerator,aDenominator);
+  const [bn,bd]=normalizeFraction(bNumerator,bDenominator);
+  const left=an*bd;
+  const right=bn*ad;
+  return left<right?-1:left>right?1:0;
+}
+
 function handle(text) {
   const raw = String(text || "").trim();
+
+  const fractionCmd = raw.match(
+    /^(?:compare(?:\s+as\s+fra(?:ç|c)ões?)?)\s+([+-]?\d+)\s*\/\s*([+-]?\d+)\s+e\s+([+-]?\d+)\s*\/\s*([+-]?\d+)\s*[?.!]?$/i
+  );
+  if(fractionCmd){
+    try {
+      const [,aN,aD,bN,bD]=fractionCmd;
+      const comparison=compareFractions(aN,aD,bN,bD);
+      const left=aN+"/"+aD;
+      const right=bN+"/"+bD;
+      if(comparison===0)return "🔢 "+left+" e "+right+" são frações equivalentes.";
+      return comparison<0
+        ?"🔢 "+right+" é maior que "+left+"."
+        :"🔢 "+left+" é maior que "+right+".";
+    } catch(error) {
+      return "Não consegui comparar as frações: "+error.message;
+    }
+  }
 
   const explicitCmd = raw.match(/^\/(?:calc|calcular)\s*:?\s*(.+)$/i);
   const naturalCmd = raw.match(/^(?:calcule|calcular|resolva|resolver|quanto\s+(?:é|e))\s*:?\s*(.+)$/i);
