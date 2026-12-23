@@ -260,7 +260,12 @@ function plan(question,context={}){
  const immediateCurrent=/\b(hoje|agora|aberto agora)\b/.test(rawNorm)||weatherLookup||liveSportsLookup;
  const recentCurrent=/\b(ultima|ultimas|recente|recentes|noticia|noticias|lancamento|lancamentos)\b/.test(rawNorm);
  const volatileCurrent=/\b(preco|precos|cotacao|taxa|juros|selic|estoque|disponibilidade|salario|beneficio)\b/.test(rawNorm);
- const explicit=!researchStarter&&/\b(pesquis\w*|procur\w*|busc\w*|fontes|referencias|links|investig\w*|aprofund\w*|verific\w*|confirme|consulte|encontre)\b/.test(rawNorm);
+ const suppliedInterestInputs=/\bjuros (?:simples|compostos)\b/.test(rawNorm)
+  && /\bcapital\b/.test(rawNorm)
+  && /\d+(?:[.,]\d+)?\s*%/.test(raw)
+  && /\b\d+(?:[.,]\d+)?\s*(?:meses?|anos?|per[ií]odos?)\b/i.test(raw);
+ const researchForbidden=/\b(?:nao\s+(?:(?:e|eh)\s+)?(?:(?:precisa|necessario|necessaria|quero|va|faca|fazer|realizar|realize|use|usar)\s+){0,2}(?:pesquis\w*|procur\w*|busc\w*|consult\w*|investig\w*)|sem\s+(?:pesquisar|pesquisa|buscar|busca|consultar|consulta|investigar)|evite\s+(?:pesquisar|buscar|consultar))\b/.test(rawNorm);
+ const explicit=!researchStarter&&!researchForbidden&&/\b(pesquis\w*|procur\w*|busc\w*|fontes|referencias|links|investig\w*|aprofund\w*|verific\w*|confirme|consulte|encontre)\b/.test(rawNorm);
  const researchRequested=/^(?:(?:por favor|bach)\s*[,.:;-]?\s*)?(?:pesquise|busque|procure|investigue)\b/i.test(rawNorm)||
   /\b(?:quero|preciso|gostaria)\s+que\s+(?:voce\s+)?(?:pesquise|busque|procure|investigue)\b/.test(rawNorm)||
   /\b(?:quero|preciso|gostaria)\s+(?:de\s+)?pesquisar\b/.test(rawNorm)||
@@ -285,8 +290,8 @@ function plan(question,context={}){
  const immediateNeed=immediateCurrent||recentCurrent||volatileCurrent;
  const sensitiveAdvice=health||legal;
  const conversationalIntent=["social","feedback","implicit_help","explicit_action"].includes(intentInfo.intent)&&!(intentInfo.intent==="implicit_help"&&sensitiveAdvice);
- const shouldResearch=!researchStarter&&(researchRequested||mediaOpinion||(!conversationalIntent&&(current||primarySources||specificData||entityLookup||comparisonLookup||locationLookup||followupFact)));
- const researchReason=researchStarter?null:researchRequested?"pedido_explicito":mediaOpinion?"opiniao_midia":weatherLookup?"previsao_meteorologica":liveSportsLookup?"evento_esportivo_atual":current?"informacao_temporal":primarySources?"fonte_primaria":specificData?"dado_especifico":entityLookup?"consulta_entidade":comparisonLookup?"comparacao_especifica":locationLookup?"consulta_local":followupFact?"continuação_factual":null;
+ const shouldResearch=!researchStarter&&!researchForbidden&&!suppliedInterestInputs&&(researchRequested||mediaOpinion||(!conversationalIntent&&(current||primarySources||specificData||entityLookup||comparisonLookup||locationLookup||followupFact)));
+ const researchReason=researchStarter||researchForbidden||suppliedInterestInputs?null:researchRequested?"pedido_explicito":mediaOpinion?"opiniao_midia":weatherLookup?"previsao_meteorologica":liveSportsLookup?"evento_esportivo_atual":current?"informacao_temporal":primarySources?"fonte_primaria":specificData?"dado_especifico":entityLookup?"consulta_entidade":comparisonLookup?"comparacao_especifica":locationLookup?"consulta_local":followupFact?"continuação_factual":null;
  const freshnessWindowDays=!current?0:(immediateCurrent?1:(recentCurrent?7:(volatileCurrent?30:((legal||technical)?180:365))));
  const complex=facets.length>1||parsed.fields.length>1||terms(query).length>=18||compare;
  const factual=/\b(quem foi|quando|onde|qual|quais|quantos|quantas|quanto|como funciona|o que e|historia de|significa)\b/.test(qn);
@@ -298,7 +303,12 @@ function plan(question,context={}){
  const asksCode=/\b(codigo|programacao|programar|script|depurar|debug|compilar|javascript|typescript|python|html|css|sql|terminal|node\.js)\b/.test(rawNorm);
  const asksFiles=/\b(arquivo|arquivos|documento|documentos|pdf|planilha|anexo|pasta|salvar|abrir arquivo|ler arquivo)\b/.test(rawNorm);
  const asksMedia=/\b(audio|video|imagem|foto|midia|transcrever|transcricao|gravacao)\b/.test(rawNorm);
- const asksDeterministic=/\b(calcul\w*|porcentagem|juros compostos|raiz quadrada|equacao|dias uteis|converter unidades?)\b/.test(rawNorm);
+ const fractionComparison=/\b(compare|comparar|maior|menor|ordene|ordem|diferenca|fracao|fracoes)\b/.test(rawNorm)
+  &&(raw.match(/-?\d+\s*\/\s*-?\d+/g)||[]).length===2;
+ const bareArithmetic=/^[\d\s()+*/^×÷x%,.?-]+$/.test(raw)&&/\d/.test(raw)&&/[+*/^×÷-]/.test(raw);
+ const percentageQuestion=/\b\d+(?:[.,]\d+)?\s*%\s*(?:de|do|da)\s*\d+(?:[.,]\d+)?\b/.test(rawNorm);
+ const asksDeterministic=/\b(calcul\w*|porcentagem|juros compostos|raiz quadrada|equacao|dias uteis|convert\w*|convers(?:ao|oes)\s+de\s+unidades?)\b/.test(rawNorm)
+  ||fractionComparison||bareArithmetic||percentageQuestion;
  const execution=buildExecutionPlan({intentInfo,shouldResearch,asksCode,asksFiles,asksMedia,asksDeterministic});
  if(current)requiredEvidence.push("publication_date_within_"+freshnessWindowDays+"_days");
  if(primarySources)requiredEvidence.push("primary_or_official_sources");
@@ -328,6 +338,7 @@ function plan(question,context={}){
   immediateNeed,
   explicit,
   researchRequested,
+  researchForbidden,
   factual,
   compare,
   complex,
@@ -411,6 +422,20 @@ function assess(result,planInfo={}){
   warnings
  };
 }
+function shouldPreferVerifiedToolResult(planResult, toolResult) {
+ const route=String(planResult?.execution?.route||planResult?.route||"");
+ if(route!=="deterministic"||!toolResult||typeof toolResult!=="object")return false;
+ const response=String(toolResult.texto||toolResult.text||"").trim();
+ const origin=String(toolResult.origem||toolResult.origin||"").trim();
+ const trustedOrigins=new Set([
+  "🔢 cálculo local",
+  "💰 finanças",
+  "🔬 fórmulas de física",
+  "📏 conversão de unidades"
+ ]);
+ return Boolean(response)&&trustedOrigins.has(origin);
+}
+
 function trace(planResult,audit){
  try{
   const key="bach_cognitive_traces_v1";
@@ -431,4 +456,4 @@ function stats(){
   return{runs:rows.length,last:rows.at(-1)||null};
  }catch{return{runs:0,last:null};}
 }
-export const AgenteCognitivo={plan,prepareChildResearchPlan,classifyIntent,shouldSkipAutomaticRetrieval,resolveReference,splitQuestion,extractResearchTopic,assess,trace,stats};
+export const AgenteCognitivo={plan,prepareChildResearchPlan,classifyIntent,shouldSkipAutomaticRetrieval,shouldPreferVerifiedToolResult,resolveReference,splitQuestion,extractResearchTopic,assess,trace,stats};
