@@ -264,7 +264,7 @@ function plan(question,context={}){
   && /\bcapital\b/.test(rawNorm)
   && /\d+(?:[.,]\d+)?\s*%/.test(raw)
   && /\b\d+(?:[.,]\d+)?\s*(?:meses?|anos?|per[ií]odos?)\b/i.test(raw);
- const researchForbidden=/\b(?:nao\s+(?:(?:e|eh)\s+)?(?:(?:precisa|necessario|necessaria|quero|queremos|va|vou|vamos|faca|fazer|use|usar|acesse|acessar|consulte|consultar)\s+){0,3}(?:pesquis\w*|procur\w*|busc\w*|consult\w*|investig\w*|a\s+internet|a\s+web)|sem\s+(?:pesquis\w*|procur\w*|busc\w*|consult\w*|investig\w*|internet|web)(?:\s+externa)?|evite\s+(?:pesquisar|buscar|consultar)|(?:so|somente|apenas)\s+com\s+conhecimento\s+geral)\b/.test(rawNorm);
+ const researchForbidden=/\b(?:nao\s+(?:(?:quero|preciso|gostaria|desejo)\s+que\s+(?:voce\s+)?(?:pesquis\w*|procur\w*|busc\w*|consult\w*|investig\w*)|(?:(?:e|eh)\s+)?(?:(?:precisa|necessario|necessaria|quero|queremos|va|vou|vamos|faca|fazer|use|usar|acesse|acessar|consulte|consultar)\s+){0,3}(?:pesquis\w*|procur\w*|busc\w*|consult\w*|investig\w*|a\s+internet|a\s+web))|sem\s+(?:pesquis\w*|procur\w*|busc\w*|consult\w*|investig\w*|internet|web)(?:\s+externa)?|evite\s+(?:pesquisar|buscar|consultar)|(?:so|somente|apenas)\s+com\s+conhecimento\s+geral)\b/.test(rawNorm);
  const explicit=!researchStarter&&!researchForbidden&&/\b(pesquis\w*|procur\w*|busc\w*|fontes|referencias|links|investig\w*|aprofund\w*|verific\w*|confirme|consulte|encontre)\b/.test(rawNorm);
  const researchRequested=/^(?:(?:por favor|bach)\s*[,.:;-]?\s*)?(?:pesquise|busque|procure|investigue|consulte)\b/i.test(rawNorm)||
   /\b(?:quero|preciso|gostaria)\s+que\s+(?:voce\s+)?(?:pesquise|busque|procure|investigue|consulte)\b/.test(rawNorm)||
