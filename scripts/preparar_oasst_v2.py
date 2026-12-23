@@ -179,10 +179,10 @@ def prepare(
     # split interno por famílias, sem tocar nos holdouts externos.
     sft_dir = output / "sft"
     sft_hash = write_jsonl(sft_dir / "conversas.jsonl", train_rows)
-    (sft_dir / "fontes.json").write_text(
-        json.dumps(source_manifest, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
-    )
+    # Preserve the exact original manifest bytes so its SHA-256 is verifiable
+    # against the audit report; do not reserialize a semantically equal but
+    # byte-different manifest at the SFT boundary.
+    (sft_dir / "fontes.json").write_bytes(source_manifest_path.read_bytes())
     sft_validation = validate_conversation_corpus(
         sft_dir / "conversas.jsonl", sft_dir / "fontes.json"
     )
