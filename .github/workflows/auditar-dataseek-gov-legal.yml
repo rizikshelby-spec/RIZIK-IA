@@ -1,0 +1,99 @@
+name: Auditar Dataseek PT-BR gov/legal por origem, direitos e PII (somente metadados)
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/auditar_dataseek_gov_legal.py"
+      - "scripts/testar_auditar_dataseek_gov_legal.py"
+      - ".github/workflows/auditar-dataseek-gov-legal.yml"
+      - "requirements-dataseek.txt"
+  workflow_dispatch:
+    inputs:
+      max_rows:
+        description: "0 audita o conjunto inteiro; valor positivo limita a execução"
+        required: true
+        default: "0"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bach-dataseek-gov-legal-metadata-audit
+  cancel-in-progress: false
+
+jobs:
+  metadata-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-dataseek.txt
+
+      - name: Instalar leitor streaming
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dataseek.txt
+
+      - name: Testar filtros e salvaguardas
+        run: |
+          python -m py_compile scripts/auditar_dataseek_gov_legal.py
+          python -m unittest scripts.testar_auditar_dataseek_gov_legal -v
+
+      - name: Auditar revisão imutável completa em streaming
+        env:
+          MAX_ROWS: ${{ github.event_name == 'workflow_dispatch' && inputs.max_rows || '0' }}
+        run: |
+          python scripts/auditar_dataseek_gov_legal.py \
+            --revision fff8be02adc3826fcd016f2140d184442146d2cd \
+            --max-rows "$MAX_ROWS" \
+            --output artifacts/dataseek-gov-legal-metadata-audit/report.json
+
+      - name: Verificar bloqueio e ausência de texto no relatório
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report=json.loads(Path("artifacts/dataseek-gov-legal-metadata-audit/report.json").read_text(encoding="utf-8"))
+          assert report["dataset_revision"]=="fff8be02adc3826fcd016f2140d184442146d2cd"
+          assert report["rows_read"]>0
+          assert report["approved_rows"]==0
+          assert report["training_permission"] is False
+          assert report["commercial_use_allowed"] is False
+          assert report["legal_reviewed"] is False
+          assert report["training_started"] is False
+          assert report["active_corpus_modified"] is False
+          assert report["checkpoint_modified"] is False
+          assert report["full_text_persisted"] is False
+          assert report["individual_record_values_persisted"] is False
+          assert all(value.startswith("blocked_") for value in report["rights_status_by_source_tag"].values())
+          print(json.dumps({
+              "status":report["status"],
+              "dataset_revision":report["dataset_revision"],
+              "rows_read":report["rows_read"],
+              "source_tag_counts":report["source_tag_counts"],
+              "rights_status_counts":report["rights_status_counts"],
+              "n_chars_mismatch_rows":report["n_chars_mismatch_rows"],
+              "possible_pii_record_flags":report["possible_pii_record_flags"],
+              "duplicate_exact_text_rows":report["duplicate_exact_text_rows"],
+              "training_permission":report["training_permission"],
+              "full_text_persisted":report["full_text_persisted"]
+          },ensure_ascii=False,indent=2))
+          PY
+
+      - name: Preservar somente relatório agregado de metadados
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bach-dataseek-gov-legal-metadata-audit
+          path: artifacts/dataseek-gov-legal-metadata-audit/report.json
+          if-no-files-found: warn
+          retention-days: 90
