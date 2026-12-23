@@ -41,4 +41,4 @@ Data da triagem: 23/12/2026.
 5. Manter cada obra/episódio e sua família de autoria íntegros nos splits. Não inventar autores distintos nem separar uma mesma autoria entre treino e holdout.
 6. Não usar nenhuma destas fontes em SFT de assistente sem prova específica de autoria, papel e autorização para treinamento supervisionado.
 
-**Estado técnico:** documentação de candidatos בלבד. Nenhum arquivo de áudio/vídeo/transcrição foi baixado ou adicionado ao corpus. Nenhum dado foi promovido, nenhum treinamento foi iniciado e nenhum checkpoint foi alterado.
+**Estado técnico:** documentação de candidatos. Nenhum arquivo de áudio/vídeo/transcrição foi baixado ou adicionado ao corpus. Nenhum dado foi promovido, nenhum treinamento foi iniciado e nenhum checkpoint foi alterado.
