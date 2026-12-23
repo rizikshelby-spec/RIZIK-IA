@@ -402,6 +402,73 @@
       "commercial_use_allowed": false,
       "legal_reviewed": false,
       "checkpoint_distribution_permission": false
+    },
+    {
+      "id": "QUATI-PTBR-CCBY4",
+      "name": "Quati — recuperação de informação em português brasileiro",
+      "url": "https://huggingface.co/datasets/unicamp-dl/quati",
+      "recommended_for": [
+        "independent_retrieval_evaluation",
+        "native_ptbr_query_understanding"
+      ],
+      "status": "candidate_requires_passage_rights_and_qrels_provenance_review",
+      "declared_license": "CC BY 4.0 no cartão do conjunto",
+      "reported_scope": "versões de 1M e 10M passagens; 199 tópicos publicados; qrels de validação anotados para 50 tópicos",
+      "source_revision": "fixar commit e versões de configuração antes de qualquer download",
+      "acceptance_rule": "Usar inicialmente somente tópicos e qrels em avaliação independente de recuperação, nunca como diálogo assistant/user de SFT. Identificar a origem e os direitos de cada passagem: o cartão descreve passagens originalmente em português e o exemplo contém material associado ao ClueWeb22; a licença CC BY do agregador não substitui a verificação dos direitos do texto subjacente. Registrar autores dos tópicos, política de anotação dos qrels, commit, hashes e atribuição.",
+      "exclusions": [
+        "não converter tópicos em exemplos SFT assistant",
+        "não treinar com passagens enquanto a licença de origem não estiver verificada",
+        "não misturar tópicos ou qrels aos 31 casos congelados",
+        "não tratar os 199 tópicos como 199 autores independentes"
+      ],
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "note": "A ficha afirma que os tópicos foram criados por falantes nativos para avaliação de IR; isso é útil para compreensão de consultas, mas não constitui diálogo user/assistant. O repositório informa CC BY 4.0 e 1M/10M passagens, porém os direitos das passagens de terceiros e a proveniência detalhada dos qrels ainda precisam ser auditados."
+    },
+    {
+      "id": "FAQUAD-PTBR-CCBY4",
+      "name": "FaQuAD — compreensão leitora extrativa em português",
+      "url": "https://huggingface.co/datasets/eraldoluis/faquad",
+      "recommended_for": [
+        "independent_reading_comprehension_evaluation"
+      ],
+      "status": "candidate_requires_annotator_and_source_rights_review",
+      "declared_license": "CC BY 4.0 no cartão do conjunto",
+      "reported_scope": "900 perguntas, 249 passagens, 18 documentos oficiais de uma faculdade de computação de universidade federal e 21 artigos Wikipedia; 837 train e 63 validation no cartão",
+      "acceptance_rule": "Avaliar somente como recurso separado de compreensão leitora extrativa depois de confirmar licença dos documentos universitários e das páginas Wikipedia, autoria das perguntas, método de anotação, identidade/tipo dos anotadores e privacidade. Não converter respostas extrativas em respostas de assistente nem integrar ao SFT humano.",
+      "exclusions": [
+        "não classificar como diálogo humano user/assistant",
+        "não usar em SFT até comprovar autoria e origem das perguntas/respostas",
+        "não reutilizar splits do dataset como holdouts da BACH sem auditoria de duplicação e independência",
+        "não misturar com os 31 casos congelados"
+      ],
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "note": "O cartão declara CC BY 4.0, mas os campos 'annotation process', 'who are the annotators', dados pessoais e limitações estão marcados como informação ausente. A licença declarada não resolve a autoria nem os direitos das fontes subjacentes."
+    },
+    {
+      "id": "ECQUAD-PTBR-ZENODO-2022",
+      "name": "ECQuAD — perguntas crowdworker sobre descrições de produtos",
+      "url": "https://zenodo.org/records/7314395",
+      "recommended_for": [
+        "candidate_independent_reading_comprehension_evaluation"
+      ],
+      "status": "blocked_pending_license_annotator_and_product_description_rights",
+      "reported_scope": "versão 2.0.0; arquivo ecquad_dev_v2.json; cerca de 900 kB",
+      "acceptance_rule": "Não baixar para treino. Antes de considerar avaliação, obter a licença explícita do registro/arquivo, confirmar direitos das descrições de produtos, verificar metodologia e perfil dos crowdworkers, retenção de dados pessoais e o tratamento de perguntas sem resposta. Preservar DOI, versão, hashes e atribuição.",
+      "exclusions": [
+        "licença do arquivo não confirmada na página acessível",
+        "descrições comerciais de terceiros sem licença compatível",
+        "não usar como diálogo assistant SFT: são perguntas e respostas de leitura/compreensão",
+        "não misturar com os 31 casos congelados"
+      ],
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "note": "A descrição do Zenodo informa perguntas anotadas por crowdworkers sobre descrições de produtos em formato SQuAD v2. A licença efetiva do arquivo e os direitos dos textos de produtos não ficaram comprovados na inspeção; acesso público não equivale a autorização comercial."
     }
   ],
   "training_gate": {
@@ -471,6 +538,20 @@
       "url": "https://magichub.com/datasets/brazilian-portuguese-conversational-speech-corpus/",
       "status": "excluded_noncommercial_noderivatives",
       "reason": "A licença indicada é CC BY-NC-ND 4.0, incompatível com o uso comercial e adaptações para treinamento pretendidos."
+    },
+    {
+      "id": "DODF-SAUDE-QA-CLAUDE-SYNTHETIC",
+      "name": "DODF Public Health QA — conjunto de perguntas/respostas sintéticas",
+      "url": "https://huggingface.co/datasets/gvic-unb/dodf-saude-qa",
+      "status": "excluded_from_human_sft_synthetic_qa",
+      "reason": "O cartão declara CC BY 4.0, mas identifica explicitamente os pares QA como sintéticos, gerados por Claude Haiku 4.5 a partir de publicações do DODF. Não contar como diálogo escrito por humanos nem como resposta humana de SFT. Pode ser avaliado separadamente para RAG somente após revisão dos documentos oficiais, qualidade, atribuição e política de uso."
+    },
+    {
+      "id": "LARI-SABIA-AI-GENERATED-EXPERT-VALIDATED",
+      "name": "LARI — QA nativa de PT-BR validada por especialistas, com geração por modelo",
+      "url": "https://huggingface.co/datasets/jjuliar/plndataset",
+      "status": "excluded_from_human_sft_ai_generated_targets_and_source_rights",
+      "reason": "A descrição do dataset informa que os trios contexto-pergunta-resposta foram gerados pelo modelo Sabiá-7B a partir de um livro de PLN; 39 especialistas validaram os trios, mas não escreveram originalmente as respostas. A validação humana não transforma alvos gerados por IA em respostas humanas. A licença/direitos da edição do livro também exigem confirmação. Não usar como diálogo humano de SFT."
     }
   ],
   "data_tracks": [
