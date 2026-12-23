@@ -61,6 +61,9 @@ jobs:
           npm install --no-save playwright
           npx playwright install --with-deps chromium
 
+      - name: Validar sintaxe do avaliador
+        run: node --check scripts/avaliar_bach_ia1_31_e2e.mjs
+
       - name: Executar os 31 casos pelo chat publicado
         env:
           BACH_TEST_URL: https://rizikshelby-spec.github.io/RIZIK-IA/
@@ -92,11 +95,8 @@ jobs:
               "clarification_requests": sum(bool(plan.get("clarificationNeeded")) for plan in plans),
               "external_ai_requests_blocked": len(report.get("external_ai_requests", []))
           }
-          report["automatic_quality"] = {
-              "summary": summary,
-              "manual_review_required": True,
-              "note": "Filtro determinístico existente; não substitui revisão humana das 31 respostas."
-          }
+          report.setdefault("automatic_quality", {})["manual_review_required"] = True
+          report["automatic_quality"]["note"] = "Filtro determinístico existente; não substitui revisão humana das 31 respostas."
           target.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           print(json.dumps({
               "benchmark": report.get("benchmark"),
