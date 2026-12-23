@@ -34,6 +34,13 @@ Avaliar separadamente: correção, aderência às instruções, clareza, honesti
 ## Separação de dados
 Mantenha os casos fixos e versionados. Se novos exemplos forem adicionados, registre autor, data, origem e motivo. Não copie livros, respostas privadas, dados pessoais, segredos ou material sem licença adequada. Nunca mova estes casos para o treinamento.
 
+## Gates diferentes por etapa
+
+**Pré-treino (modelo-base):** avaliar modelagem de linguagem em texto PT-BR reservado ao teste, com loss/bits por byte, round-trip do tokenizer e continuações livres. Revisores humanos avaliam ortografia, gramática, validade lexical, repetição, coerência e continuidade. Uma base ainda não ajustada para conversa não precisa passar o benchmark de instruções.
+
+**Pós-SFT (assistente conversacional):** executar o BACH-HUMAN-PT-v1 de 31 casos, sem vazamento dos prompts, critérios ou gabaritos. O arquivo `criterios.json` define 83 verificações determinísticas; elas são somente filtro inicial. A aprovação exige o gate automático e revisão humana cega das respostas, sempre vinculadas ao hash exato do checkpoint/tokenizer.
+
+Não confundir os dois resultados: 0/31 em uma base pré-SFT não demonstra, por si só, falha de modelagem de linguagem; 0/31 em uma candidata pós-SFT é reprovação do assistente conversacional. Em nenhuma etapa os 31 casos podem virar dados de treino, SFT, RAG ou dados sintéticos.
 
 ## Gate de qualidade e promoção do modelo
 
@@ -47,4 +54,3 @@ O relatório inclui `quality_gate`, `model_onnx_sha256` e as respostas brutas. O
 5. a execução de publicação manual seja iniciada em Actions (ou após uma avaliação nova).
 
 O runtime do chat carrega exclusivamente `artifacts/bach-chat/` e exige os marcadores de exportação verificada, gate aprovado e revisão humana. O modelo-base de pré-treinamento nunca é usado como substituto do modelo de conversa.
-
