@@ -287,6 +287,8 @@ class StrictPreflightTests(unittest.TestCase):
     def test_source_readiness_passes_before_tokenizer_only_with_all_human_reviews(self):
         with tempfile.TemporaryDirectory() as tmp:
             data, manifest_path, _budget = build_fixture(Path(tmp))
+            manifest_path = data / "fontes.json"
+            manifest_path.write_text((Path(tmp) / "fontes.json").read_text(encoding="utf-8"), encoding="utf-8")
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
             document_splits = {"train": [], "validation": [], "test": []}
             for item in manifest["documents"]:
@@ -302,6 +304,8 @@ class StrictPreflightTests(unittest.TestCase):
     def test_source_readiness_blocks_owner_only_sources_before_tokenizer(self):
         with tempfile.TemporaryDirectory() as tmp:
             data, manifest_path, _budget = build_fixture(Path(tmp))
+            manifest_path = data / "fontes.json"
+            manifest_path.write_text((Path(tmp) / "fontes.json").read_text(encoding="utf-8"), encoding="utf-8")
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
             manifest["sources"][0].pop("commercial_review")
             manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
