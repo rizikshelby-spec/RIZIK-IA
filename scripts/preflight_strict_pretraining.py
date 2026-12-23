@@ -203,6 +203,9 @@ def audit_preflight(
         if not SHA256_RE.fullmatch(expected_hash):
             blockers.append(f"{path_value}: SHA-256 inválido no manifesto.")
             continue
+        reviewed_hash = str(source_by_id[source_id].get("reviewed_document_sha256", "")).lower()
+        if reviewed_hash != expected_hash:
+            blockers.append(f"{path_value}: hash do documento não corresponde ao hash vinculado às revisões humanas.")
         actual_hash = hashlib.sha256(file_path.read_bytes()).hexdigest()
         if actual_hash != expected_hash:
             blockers.append(f"{path_value}: SHA-256 real diverge do manifesto.")
