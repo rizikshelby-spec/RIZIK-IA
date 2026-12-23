@@ -1,0 +1,28 @@
+name: BACH — validar diversidade e escala do pré-treino
+
+on:
+  push:
+    branches:
+      - pretraining/diversity-scale-gate-20261223
+    paths:
+      - ".github/workflows/validar-diversidade-pretreino.yml"
+      - "scripts/auditar_diversidade_pretraining.py"
+      - "scripts/testar_auditar_diversidade_pretraining.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Executar testes fail-closed
+        run: |
+          python -m py_compile scripts/auditar_diversidade_pretraining.py scripts/testar_auditar_diversidade_pretraining.py
+          python -m unittest scripts.testar_auditar_diversidade_pretraining -v
