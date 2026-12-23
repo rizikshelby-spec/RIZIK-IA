@@ -72,7 +72,8 @@ class SFTReadinessTests(unittest.TestCase):
             "status": "prepared_and_validated",
             "no_external_holdout_in_training": True,
             "sft_dataset_sha256": sha256_file(self.dataset),
-            "source_manifest_sha256": sha256_file(self.sources),
+            "source_manifest_sha256": "original-candidate-manifest-hash",
+            "sft_source_manifest_sha256": sha256_file(self.sources),
             "pretrain_and_sft_train_partition": 5,
             "external_validation_holdout": 25,
             "external_test_holdout": 25,
@@ -148,7 +149,7 @@ class SFTReadinessTests(unittest.TestCase):
         sources["sources"][0]["training_permission"] = False
         self.sources.write_text(json.dumps(sources), encoding="utf-8")
         prep = json.loads(self.preparation.read_text(encoding="utf-8"))
-        prep["source_manifest_sha256"] = sha256_file(self.sources)
+        prep["sft_source_manifest_sha256"] = sha256_file(self.sources)
         self.preparation.write_text(json.dumps(prep), encoding="utf-8")
         result = self.evaluate()
         self.assertFalse(result["passed"])
