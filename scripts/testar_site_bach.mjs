@@ -252,6 +252,12 @@ try{
   failures.push("A resposta local sem evidência web inventou uma citação de pesquisa: "+factualAnswer);
  if(factualResponseMs>10000)
   failures.push("A resposta local excedeu 10 s no navegador de CI: "+factualResponseMs+" ms");
+ const liveModelLoaded=await page.evaluate(async()=>{
+  const {LLM}=await import(new URL("./llm.js?v=93",location.href).href);
+  return LLM.hasModel();
+ });
+ if(!localKnowledge.published&&liveModelLoaded)
+  failures.push("O chat normal carregou o checkpoint-base experimental sem aprovação conversacional.");
 
  // Perguntas sobre filmes usam o pesquisador dedicado, não a síntese genérica de críticas avulsas.
  const movieRouting=await page.evaluate(async()=>{
