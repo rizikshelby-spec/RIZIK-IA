@@ -85,8 +85,11 @@ jobs:
               assert groups[0].isdisjoint(groups[1]),field
               assert groups[0].isdisjoint(groups[2]),field
               assert groups[1].isdisjoint(groups[2]),field
-          raw=(root/"sft/conversas.jsonl").read_text(encoding="utf-8")
-          assert "Resposta rejeitada" not in raw
+          preference_rows=[row for row in train if row.get("training_signal")=="human_rank_0"]
+          assert len(preference_rows)>=100
+          assert all(len(row.get("source_record_ids",[]))==2 for row in preference_rows)
+          assert all(row["source_record_ids"][0] and row["source_record_ids"][1] for row in preference_rows)
+          assert all(row.get("families",{}).get("authorship") for row in train)
           print(json.dumps({
               "status":report["status"],
               "input_conversations":report["input_conversations"],
