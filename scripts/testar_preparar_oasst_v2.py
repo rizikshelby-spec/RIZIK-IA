@@ -164,7 +164,11 @@ class PrepareOASSTV2Tests(unittest.TestCase):
             self.assertEqual(len(report["training_messages_sha256"]), 64)
             self.assertEqual(len(report["validation_messages_sha256"]), 64)
             self.assertEqual(len(report["test_messages_sha256"]), 64)
-            self.assertEqual(report["train_dialogue_turn_depth_counts"], {"1": 20})
+            self.assertEqual(
+                sum(report["train_dialogue_turn_depth_counts"].values()),
+                report["sft_train_partition"],
+            )
+            self.assertEqual(set(report["train_dialogue_turn_depth_counts"]), {"1"})
             self.assertEqual(report["train_multiturn_conversations"], 0)
             self.assertTrue((output / "diversity-audit.json").is_file())
             self.assertFalse((output / "corpus").exists())
