@@ -20,9 +20,6 @@ on:
         required: true
         default: "50837345500"
         type: string
-  push:
-    paths:
-      - "scripts/trigger-sft-eos-experiment.txt"
 
 permissions:
   actions: read
@@ -34,7 +31,7 @@ concurrency:
 
 jobs:
   sft-eos-experiment:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') || github.event_name == 'push'
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -65,36 +62,35 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: base-model
 
-      - name: Validar a base linguística isolada e sua proveniência
+      - name: Validar checkpoint-base e preflight independente
         run: |
+          set -euo pipefail
           test -s base-model/bach_core.pt
+          test -s base-model/bach_core.onnx
           test -s base-model/tokenizer.json
-          test -s base-model/preflight.json
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          report=json.loads(Path("base-model/preflight.json").read_text(encoding="utf-8"))
-          assert report.get("status") == "passed" and report.get("blockers") == []
-          PY
-          test -s base-model/benchmark.json
+          test -s base-model/manifest.json
           test -s base-model/fontes.json
-          test -s base-model/preparation-report.json
-          test -s base-model/NOTICE-GUTENBERG.txt
+          test -s base-model/token-budget.json
+          test -s base-model/preflight.json
+          test -s base-model/NOTICE-CORPUS.txt
           python - <<'PY'
           import json
           from pathlib import Path
           root=Path("base-model")
-          meta=json.loads((root/"bach-core/manifest.json").read_text(encoding="utf-8"))
+          meta=json.loads((root/"manifest.json").read_text(encoding="utf-8"))
+          preflight=json.loads((root/"preflight.json").read_text(encoding="utf-8"))
+          tokenizer=json.loads((root/"tokenizer.json").read_text(encoding="utf-8"))
+          assert preflight.get("status")=="passed" and preflight.get("blockers")==[]
           assert meta["trained_from_scratch"] is True
           assert meta["architecture"]=="BACHGPT-byte-bpe-decoder-v2"
           assert meta["tokenizer_type"]=="byte-bpe-v2"
-          assert meta["context"]==220
-          assert meta["split_assignment_method"]=="approved_source_manifest"
-          assert (meta["train_documents"],meta["validation_documents"],meta["test_documents"])==(10,1,1)
-          prep=json.loads((root/"bach-core/preparation-report.json").read_text(encoding="utf-8"))
-          assert prep["status"]=="AUTHORIZED_CORPUS_PREPARED"
-          assert prep["split_is_by_whole_work"] is True
-          print("Checkpoint-base Gutenberg isolado:",meta["architecture"],meta["parameters"],"parâmetros; contexto",meta["context"])
+          assert meta["context"]==220 and meta["vocab_size"]==2048
+          assert meta["eos_token_id"]==2047
+          assert meta["export_verified"] is True
+          assert meta["export_verification"]["status"]=="passed"
+          assert tokenizer["type"]=="byte-bpe-v2"
+          assert tokenizer["vocab_size"]==2048 and tokenizer["eos_token_id"]==2047
+          print("Checkpoint-base, tokenizer e strict preflight aprovados:",meta["parameters"],"parâmetros")
           PY
 
       - name: Baixar o candidato OASST PT-BR já importado e revisado
@@ -329,7 +325,7 @@ jobs:
       - name: Preservar os dois candidatos sem ativar nenhum
         run: |
           for dir in artifacts/bach-chat-eos-control artifacts/bach-chat-eos-weighted; do
-            cat base-model/NOTICE-GUTENBERG.txt artifacts/oasst-v2-training/NOTICE.txt > "$dir/NOTICE.txt"
+            cat base-model/NOTICE-CORPUS.txt artifacts/oasst-v2-training/NOTICE.txt > "$dir/NOTICE.txt"
             cp artifacts/oasst-v2-training/LICENSE-APACHE-2.0.txt "$dir/LICENSE-APACHE-2.0.txt"
             cat > "$dir/status.json" <<'EOF'
           {
