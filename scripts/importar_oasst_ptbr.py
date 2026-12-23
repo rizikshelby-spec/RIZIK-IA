@@ -441,7 +441,7 @@ def summarize_assistant_authorship(
             bucket = "over_100"
         distribution[bucket] += 1
 
-    def component_summary(excluded_authors: set[str]) -> dict[str, int | float]:
+    def component_summary(excluded_authors: set[str]) -> dict[str, Any]:
         parent: dict[tuple[str, str], tuple[str, str]] = {}
         rank: dict[tuple[str, str], int] = {}
 
@@ -473,13 +473,27 @@ def summarize_assistant_authorship(
                 union(ordered[0], tree)
 
         sizes = Counter(find(item) for item in parent)
+        component_tree_counts = Counter(sizes.values())
+        component_messages: Counter = Counter()
+        for author_id, trees in trees_by_author.items():
+            if author_id in excluded_authors:
+                continue
+            ordered = sorted(trees)
+            for tree in ordered:
+                component_messages[find(tree)] += selected_target_messages_by_tree[tree]
+        ordered_tree_sizes = sorted(sizes.values(), reverse=True)
+        ordered_message_sizes = sorted(component_messages.values(), reverse=True)
         tree_count = len(parent)
         return {
             "authors_excluded": len(excluded_authors),
             "trees_with_remaining_assistant_targets": tree_count,
             "independent_author_components": len(sizes),
+            "component_tree_count_distribution": dict(sorted(component_tree_counts.items())),
+            "largest_10_components_by_trees": ordered_tree_sizes[:10],
+            "largest_10_components_by_assistant_targets": ordered_message_sizes[:10],
             "largest_component_trees": max(sizes.values(), default=0),
             "largest_component_share": round(max(sizes.values(), default=0) / max(1, tree_count), 6),
+            "total_remaining_assistant_target_messages": sum(component_messages.values()),
         }
 
     sensitivity = {}
@@ -1111,7 +1125,15 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
         and not rejection_reason(row)
         and str(row.get("user_id", "")).strip()
     }
+    authorship_by_revision = {
+        str(dataset["slug"]): summarize_assistant_authorship(
+            [(dataset, rows)],
+            {str(dataset["slug"]): selected_assistant_ids_by_dataset.get(str(dataset["slug"]), set())},
+        )
+        for dataset, rows in loaded_datasets
+    }
     authorship_diagnostics = {
+        "by_revision": authorship_by_revision,
         "eligible_trees": len(authorship_by_tree),
         "independent_author_clusters": len(cluster_sizes),
         "largest_cluster_tree_count": max(cluster_sizes.values(), default=0),
