@@ -67,12 +67,18 @@ def validate(path: str | Path = DEFAULT_MANIFEST) -> dict[str, Any]:
         if row.get("permissions", {}).get("legal_reviewed") is not False:
             raise PermissionError(f"Revisão jurídica marcada como concluída para eBook {row.get('ebook_id')}.")
         hashes = row.get("file_hashes", {})
-        if hashes.get("hash_status") != "awaiting_official_file_and_independent_verification":
-            raise PermissionError("Hashes só podem ser promovidos após recebimento e verificação do arquivo oficial.")
-        for field in ("official_source_file_sha256", "cleaned_text_sha256"):
-            value = hashes.get(field)
-            if value is not None and (len(str(value)) != 64 or any(c not in "0123456789abcdef" for c in str(value).lower())):
-                raise ValueError(f"{field} inválido para eBook {row.get('ebook_id')}.")
+        source_hash = str(hashes.get("official_source_file_sha256") or "").lower()
+        clean_hash = str(hashes.get("cleaned_text_sha256") or "").lower()
+        if len(source_hash) != 64 or any(c not in "0123456789abcdef" for c in source_hash):
+            raise ValueError(f"Hash-fonte registrado inválido para eBook {row.get('ebook_id')}.")
+        if hashes.get("source_hash_status") != "recorded_by_acquisition_workflow_not_independently_recomputed_in_this_session":
+            raise PermissionError("O hash-fonte deve manter a qualificação de não revalidação independente.")
+        if len(clean_hash) != 64 or any(c not in "0123456789abcdef" for c in clean_hash):
+            raise ValueError(f"Hash do texto limpo inválido para eBook {row.get('ebook_id')}.")
+        if hashes.get("clean_text_hash_status") != "recomputed_from_downloaded_candidate_artifact_and_matches_manifest":
+            raise PermissionError("O hash do texto limpo ainda não foi revalidado a partir do artefato recebido.")
+        if int(hashes.get("clean_characters", -1)) != int(row.get("projected_clean_characters", -2)):
+            raise ValueError(f"Contagem de caracteres/hash do texto divergente para eBook {row.get('ebook_id')}.")
 
     baseline_authors = set(data.get("baseline", {}).get("approved_training_authors", []))
     if baseline_authors != {"Machado de Assis", "Lima Barreto"}:
@@ -100,9 +106,16 @@ def validate(path: str | Path = DEFAULT_MANIFEST) -> dict[str, Any]:
 
     # A validação estrutural pode passar enquanto o gate de diversidade permanece bloqueado.
     diversity_gate = "blocked_dominant_author_share" if machado_share > 0.50 else "candidate_for_full_diversity_audit"
-    hash_state = data.get("file_integrity", {}).get("status")
-    if hash_state != "awaiting_official_source_files_and_publisher_hashes":
-        raise PermissionError("A recepção e a verificação de hashes ainda não foram documentadas.")
+    integrity = data.get("file_integrity", {})
+    if integrity.get("status") != "candidate_archive_received_clean_text_hashes_reverified_source_bytes_not_in_archive":
+        raise PermissionError("O estado de integridade do pacote candidato não corresponde ao artefato recebido.")
+    archive_sha = str(integrity.get("source_archive_sha256") or "").lower()
+    if len(archive_sha) != 64 or any(c not in "0123456789abcdef" for c in archive_sha):
+        raise ValueError("SHA-256 do ZIP candidato ausente ou inválido.")
+    if int(integrity.get("clean_text_hashes_verified", 0)) != len(all_rows):
+        raise ValueError("Nem todos os hashes de texto limpo foram revalidados.")
+    if int(integrity.get("source_file_hashes_independently_recomputed", -1)) != 0:
+        raise ValueError("O manifesto não deve alegar que os bytes-fonte originais foram revalidados.")
 
     return {
         "status": "valid_quarantined_proposal_with_blockers",
@@ -113,7 +126,9 @@ def validate(path: str | Path = DEFAULT_MANIFEST) -> dict[str, Any]:
         "new_train_characters_projection": train_characters,
         "projected_machado_share": round(machado_share, 6),
         "diversity_gate": diversity_gate,
-        "official_file_hashes_received": False,
+        "candidate_archive_sha256_verified": True,
+        "clean_text_hashes_reverified": True,
+        "original_source_file_bytes_independently_reverified": False,
         "all_training_permissions_false": True,
         "pretraining_started": False,
         "sft_started": False,
