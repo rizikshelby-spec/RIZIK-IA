@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "status": "quarantine_candidates_only",
+  "created_at": "2026-12-23",
+  "policy": {
+    "import_started": false,
+    "training_permission": false,
+    "commercial_use_allowed": false,
+    "legal_reviewed": false,
+    "independent_reviews_complete": false,
+    "document_sha256": null,
+    "train_split": null,
+    "validation_split": null,
+    "test_split": null,
+    "checkpoint_modified": false,
+    "training_started": false
+  },
+  "candidates": [
+    {
+      "source_id": "PG-67535",
+      "title": "Triste Fim de Polycarpo Quaresma",
+      "author": "Lima Barreto",
+      "author_lifetime": "1881-1922",
+      "original_publication": 1915,
+      "ebook_url": "https://www.gutenberg.org/ebooks/67535",
+      "genre": "romance satírico / ficção brasileira",
+      "contribution": "Novo autor em relação à fila já registrada; amplia sátira social e prosa urbana.",
+      "brazilian_term_triage": "Falecimento em 1922 sugere domínio público patrimonial no Brasil desde 1993 pela regra geral do art. 41; validar coautoria, edição, notas, ilustrações e proveniência.",
+      "us_status": "Project Gutenberg marks public domain in the USA; that notice alone does not authorize Brazilian training.",
+      "rights_status": "hold_for_three_independent_reviews"
+    },
+    {
+      "source_id": "PG-30341",
+      "title": "Contos Paraenses",
+      "author": "João Marques de Carvalho",
+      "author_lifetime": "1866-1910",
+      "original_publication": 1889,
+      "ebook_url": "https://www.gutenberg.org/ebooks/30341",
+      "genre": "contos / ficção regional amazônica",
+      "contribution": "Novo autor e prosa regional do Pará; melhora cobertura geográfica e narrativa curta.",
+      "brazilian_term_triage": "Falecimento em 1910 sugere domínio público patrimonial no Brasil desde 1981 pela regra geral do art. 41; validar edição de 1889, contribuições editoriais e proveniência da digitalização.",
+      "us_status": "Project Gutenberg marks public domain in the USA; that notice alone does not authorize Brazilian training.",
+      "rights_status": "hold_for_three_independent_reviews"
+    },
+    {
+      "source_id": "PG-69239",
+      "title": "Era uma vez...",
+      "author": "Júlia Lopes de Almeida",
+      "author_lifetime": "1862-1934",
+      "original_publication": 1917,
+      "ebook_url": "https://www.gutenberg.org/ebooks/69239",
+      "genre": "contos de fadas / literatura infantil",
+      "contribution": "Amplia diversidade de gênero e narrativa infantil; autora já aparece em outra candidata da fila.",
+      "brazilian_term_triage": "Falecimento em 1934 sugere domínio público patrimonial no Brasil desde 2005 pela regra geral do art. 41; validar edição, ilustrações, créditos e materiais de terceiros.",
+      "us_status": "Project Gutenberg marks public domain in the USA; that notice alone does not authorize Brazilian training.",
+      "rights_status": "hold_for_three_independent_reviews"
+    }
+  ],
+  "next_gate": [
+    "Download only to isolated review storage after source revision and expected SHA-256 are pinned.",
+    "Check exact edition and third-party materials item by item.",
+    "Obtain separate content, Brazilian-rights and commercial/weights approvals from three distinct human reviewers.",
+    "Bind every approval to the exact document SHA-256; otherwise keep training_permission false.",
+    "Only after approvals, calculate bytes/tokens and optimize author/genre balance while preserving whole-work split families."
+  ],
+  "note": "The Brazilian date estimates are preliminary triage from the general rule in Lei 9.610/1998, art. 41, not legal approval. Project Gutenberg's US notice is not a substitute for jurisdiction-specific clearance."
+}
