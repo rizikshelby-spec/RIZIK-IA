@@ -217,6 +217,33 @@ class PrepareOASSTV2Tests(unittest.TestCase):
             self.assertFalse((output / "sft").exists())
             self.assertFalse((output / "holdout").exists())
 
+    def test_temporary_reconstruction_labels_never_count_as_authorship_families(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            candidate = root / "candidate"
+            candidate.mkdir()
+            rows = fixture_rows(60)
+            for index, row in enumerate(rows):
+                row["families"]["authorship"] = f"openassistant:unselected-tree:{index}"
+            (candidate / "fontes.json").write_text(
+                json.dumps(make_source_manifest(), ensure_ascii=False),
+                encoding="utf-8"
+            )
+            (candidate / "conversas.jsonl").write_text(
+                "".join(json.dumps(row, ensure_ascii=False) + chr(10) for row in rows),
+                encoding="utf-8"
+            )
+            output = root / "prepared"
+            report = prepare(candidate, output, seed=20261223)
+            self.assertEqual(report["status"], "blocked_insufficient_author_clusters")
+            self.assertEqual(report["independent_family_counts"]["authorship"], 0)
+            self.assertEqual(report["unselected_reconstruction_rows"], 60)
+            self.assertTrue(any("rótulos temporários" in item for item in report["training_blockers"]))
+            self.assertFalse(report["training_started"])
+            self.assertFalse(report["sft_started"])
+            self.assertFalse((output / "sft").exists())
+            self.assertFalse((output / "holdout").exists())
+
     def test_rejects_dataset_without_license_approval(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
