@@ -685,7 +685,7 @@ function auditInstructionOutput(value, instructionPlan={}) {
 }
 function auditGeneratedAnswer(value, instructionPlan={}) {
  const formatAudit=auditInstructionOutput(value,instructionPlan);
- const languageAudit=LinguagemPtBR.audit(value,{language:instructionPlan?.language});
+ const languageAudit=LinguagemPtBR.audit(value,{language:String(instructionPlan?.language||"pt-BR")});
  const languageIssues=(languageAudit.issues||[]).map(item=>typeof item==="string"?item:String(item.message||item.code||"falha de português"));
  const issues=[...(formatAudit.issues||[]),...languageIssues];
  return {
