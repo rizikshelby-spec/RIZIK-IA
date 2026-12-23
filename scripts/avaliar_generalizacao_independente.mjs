@@ -174,6 +174,12 @@ const report = {
   suite: "bach-independent-generalization-v1",
   status: runtimePassed ? "runtime_passed_neural_pending" : "runtime_failed_neural_pending",
   scope: "generalização do runtime determinístico, parser de instruções, português e roteamento; não mede capacidade neural aprendida",
+  ci: {
+    workflow: process.env.GITHUB_WORKFLOW || "",
+    run_id: process.env.GITHUB_RUN_ID || "",
+    commit_sha: process.env.GITHUB_SHA || "",
+    ref: process.env.GITHUB_REF || ""
+  },
   tasks_total: tasks.length,
   tasks_passed: tasks.filter(task => task.passed).length,
   tasks,
