@@ -436,10 +436,16 @@ def prepare(
     # Bloquear antes de criar qualquer arquivo de SFT ou de validação/teste.
     minimum_holdout_conversations = 10
     undersized_holdouts = {
-        name: summary["conversations"]
+        name: {
+            "conversations": summary["conversations"],
+            "authorship_families": summary["families"]["authorship"],
+        }
         for name, summary in partition_summary.items()
         if name in {"validation", "test"}
-        and summary["conversations"] < minimum_holdout_conversations
+        and (
+            summary["conversations"] < minimum_holdout_conversations
+            or summary["families"]["authorship"] < 3
+        )
     }
     if undersized_holdouts:
         output.mkdir(parents=True, exist_ok=True)
@@ -454,9 +460,18 @@ def prepare(
             "partition_summary": partition_summary,
             "minimum_holdout_conversations": minimum_holdout_conversations,
             "training_blockers": [
-                f"{name}: apenas {count} conversas; mínimo operacional "
-                f"{minimum_holdout_conversations}."
-                for name, count in sorted(undersized_holdouts.items())
+                *[
+                    f"{name}: apenas {summary['conversations']} conversas; mínimo operacional "
+                    f"{minimum_holdout_conversations}."
+                    for name, summary in sorted(undersized_holdouts.items())
+                    if summary["conversations"] < minimum_holdout_conversations
+                ],
+                *[
+                    f"{name}: apenas {summary['authorship_families']} famílias de autoria; "
+                    "mínimo operacional 3."
+                    for name, summary in sorted(undersized_holdouts.items())
+                    if summary["authorship_families"] < 3
+                ],
             ],
             "source_manifest_sha256": hashlib.sha256(source_manifest_path.read_bytes()).hexdigest(),
             "base_dataset_sha256": hashlib.sha256(data_path.read_bytes()).hexdigest(),
