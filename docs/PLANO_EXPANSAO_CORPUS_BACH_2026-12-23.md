@@ -49,6 +49,8 @@ O importador desta branch:
 
 A saída continua em quarentena. Regex de PII é apenas uma triagem; não comprova que o texto esteja livre de informação pessoal ou sensível. Antes de qualquer uso será necessária inspeção humana estratificada, e a fonte continuará com permissões falsas até essa revisão.
 
+**Dependência de aquisição:** o Mozilla Data Collective requer conta, aceite dos termos do dataset e credencial/API key para download programático; os datasets Common Voice não podem ser obtidos de espelhos de terceiros. Esta branch não contém a chave e não tentou contornar o fluxo oficial. O arquivo de 122,18 MB ainda precisa ser baixado pelo responsável no MDC e fornecido ao importador. A API documenta autenticação Bearer e criação de sessão de download: https://mozilladatacollective.com/api-reference/docs. Não colocar a chave de API no GitHub, no JSONL ou neste repositório.
+
 A release Common Voice 28.0 foi anunciada em 15/12/2026 e abriu contribuição para PT-BR em Spontaneous Speech. Isso não prova que um pacote PT-BR espontâneo já esteja publicado no MDC. Não substituir a release 26.0 por uma versão presumida; verificar schema, arquivos e licença de uma nova release quando ela for realmente disponibilizada.
 
 ## Pirá 2.0 — candidato de Q&A humana, não diálogo SFT
@@ -66,9 +68,10 @@ O dataset informa 2.258 conjuntos de QA, mas a metodologia inclui 3.891 abstract
 
 ## Trabalho humano e diversidade já preparados nas outras PRs
 
-- PR #155 é a referência para intake de diálogos humanos originais: consentimento explícito dos autores, pseudonimização, revisão independente, privacidade e divisão por famílias. O trabalho pessoa-pessoa não vira automaticamente user/assistant; somente respostas escritas por humanos para o papel assistant podem ser SFT.
-- PR #155 também prepara cinco obras de autores adicionais em quarentena.
-- PR #156 organiza a revisão de direitos dos 14 candidatos Gutenberg existentes e propõe splits inéditos por autoria. A proposta não é um manifesto aprovado.
+- PR #155 é a referência para intake de diálogos humanos originais: consentimento explícito dos autores, pseudonimização, revisão independente, privacidade e divisão por famílias. O trabalho pessoa-pessoa não vira automaticamente user/assistant; somente respostas escritas por humanos para o papel assistant podem ser SFT. **Nenhum novo diálogo humano foi recebido ou aprovado nesta etapa.**
+- PR #155 inclui um importador/workflow manual para cinco obras de autores adicionais. A execução de PR que passou no CI apenas testou o código; o workflow manual de download não foi disparado e nenhum dos cinco textos foi adquirido nesta etapa.
+- PR #156 valida uma proposta de revisão de direitos e splits para 14 candidatos Gutenberg já catalogados. A execução do CI apenas validou o manifesto; não baixou novos textos, não liberou direitos e não aprovou o split.
+- As duas propostas de split (#155 e #156) ainda precisam ser reconciliadas; seus holdouts diferem em algumas autorias. Não combinar automaticamente as duas partições.
 - PR #150 mede escala BPE, autoria, gêneros, duplicações e holdouts no corpus real. O gate precisa ser ligado ao fluxo de pré-treino antes de criar o otimizador.
 
 ## Ordem obrigatória
@@ -90,4 +93,5 @@ O dataset informa 2.258 conjuntos de QA, mas a metodologia inclui 3.891 abstract
 - Nenhum arquivo destas fontes foi importado para o corpus ativo nesta branch; o arquivo Common Voice ainda precisa ser fornecido para a execução manual e o workflow Pirá é manual.
 - PR #155 e PR #156 são os locais de referência para obras Gutenberg e diálogo humano.
 - Nenhum pré-treino ou SFT foi iniciado; nenhum peso/checkpoint, benchmark ou estado de publicação foi alterado.
+- PR #157: `Validar BACH Generative Core` passou na execução [51272416744](https://github.com/rizikshelby-spec/RIZIK-IA/actions/runs/51272416744), incluindo os testes dos dois importadores; `Testar fine-tuning próprio da BACH` passou na execução [51272416860](https://github.com/rizikshelby-spec/RIZIK-IA/actions/runs/51272416860). A validação geral BACH AI continua falhando na execução [51272416738](https://github.com/rizikshelby-spec/RIZIK-IA/actions/runs/51272416738), devido a `compareFractions` exportado sem definição em `intelligence.js`; é uma falha independente dos importadores.
 - CI verde significa que os scripts passaram seus testes, não que as fontes foram adquiridas, revisadas ou liberadas.
