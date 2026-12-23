@@ -256,7 +256,7 @@ function plan(question,context={}){
  const qn=norm(contextualText);
  const weatherLookup=/\b(previsao do tempo|previsao meteorologica|clima|temperatura|temperaturas|chuva|chuvas|alerta meteorologico|alerta de chuva|umidade do ar|velocidade do vento)\b/.test(rawNorm);
   const liveSportsLookup=/\b(ao vivo|placar|jogo de hoje|partida de hoje|proximo jogo|proxima partida|rodada de hoje|resultado do jogo|classificacao atual)\b/.test(rawNorm);
-  const current=/\b(hoje|agora|atual|atuais|atualmente|ultima|ultimas|recente|recentes|20\\d{2}|preco|precos|cotacao|noticia|noticias|lancamento|versao atual|disponibilidade|estoque|aberto agora|horario atual)\b/.test(rawNorm)||weatherLookup||liveSportsLookup;
+  const current=/\b(hoje|agora|atual|atuais|atualmente|ultima|ultimas|recente|recentes|20\d{2}|preco|precos|cotacao|noticia|noticias|lancamento|versao atual|disponibilidade|estoque|aberto agora|horario atual)\b/.test(rawNorm)||weatherLookup||liveSportsLookup;
  const immediateCurrent=/\b(hoje|agora|aberto agora)\b/.test(rawNorm)||weatherLookup||liveSportsLookup;
  const recentCurrent=/\b(ultima|ultimas|recente|recentes|noticia|noticias|lancamento|lancamentos)\b/.test(rawNorm);
  const volatileCurrent=/\b(preco|precos|cotacao|taxa|juros|selic|estoque|disponibilidade|salario|beneficio)\b/.test(rawNorm);
@@ -264,12 +264,13 @@ function plan(question,context={}){
   && /\bcapital\b/.test(rawNorm)
   && /\d+(?:[.,]\d+)?\s*%/.test(raw)
   && /\b\d+(?:[.,]\d+)?\s*(?:meses?|anos?|per[ií]odos?)\b/i.test(raw);
- const researchForbidden=/\b(?:nao\s+(?:(?:e|eh)\s+)?(?:(?:precisa|necessario|necessaria|quero|va|faca|fazer|realizar|realize|use|usar)\s+){0,2}(?:pesquis\w*|procur\w*|busc\w*|consult\w*|investig\w*)|sem\s+(?:pesquisar|pesquisa|buscar|busca|consultar|consulta|investigar)|evite\s+(?:pesquisar|buscar|consultar))\b/.test(rawNorm);
+ const researchForbidden=/\b(?:nao\s+(?:(?:e|eh)\s+)?(?:(?:precisa|necessario|necessaria|quero|queremos|va|vou|vamos|faca|fazer|use|usar|acesse|acessar|consulte|consultar)\s+){0,3}(?:pesquis\w*|procur\w*|busc\w*|consult\w*|investig\w*|a\s+internet|a\s+web)|sem\s+(?:pesquis\w*|procur\w*|busc\w*|consult\w*|investig\w*|internet|web)(?:\s+externa)?|evite\s+(?:pesquisar|buscar|consultar)|(?:so|somente|apenas)\s+com\s+conhecimento\s+geral)\b/.test(rawNorm);
  const explicit=!researchStarter&&!researchForbidden&&/\b(pesquis\w*|procur\w*|busc\w*|fontes|referencias|links|investig\w*|aprofund\w*|verific\w*|confirme|consulte|encontre)\b/.test(rawNorm);
- const researchRequested=/^(?:(?:por favor|bach)\s*[,.:;-]?\s*)?(?:pesquise|busque|procure|investigue)\b/i.test(rawNorm)||
-  /\b(?:quero|preciso|gostaria)\s+que\s+(?:voce\s+)?(?:pesquise|busque|procure|investigue)\b/.test(rawNorm)||
-  /\b(?:quero|preciso|gostaria)\s+(?:de\s+)?pesquisar\b/.test(rawNorm)||
-  /\b(?:traga|mostre|liste|encontre)\s+(?:fontes|referencias|links)\b/.test(rawNorm);
+ const researchRequested=/^(?:(?:por favor|bach)\s*[,.:;-]?\s*)?(?:pesquise|busque|procure|investigue|consulte)\b/i.test(rawNorm)||
+  /\b(?:quero|preciso|gostaria)\s+que\s+(?:voce\s+)?(?:pesquise|busque|procure|investigue|consulte)\b/.test(rawNorm)||
+  /\b(?:quero|preciso|gostaria)\s+(?:de\s+)?(?:pesquisar|investigar|consultar)\b/.test(rawNorm)||
+  /\b(?:traga|mostre|liste|encontre|forneca)\s+(?:fontes|referencias|links|documentacao oficial)\b/.test(rawNorm)||
+  /\b(?:consulte|verifique|confirme)\s+(?:as?\s+)?(?:fontes|documentos|dados atuais|site oficial)\b/.test(rawNorm);
  const compare=/\b(compar\w*|diferenca|versus|\bvs\b|melhor que)\b/.test(rawNorm);
  const health=/\b(saude|medicamento|remedio|sintoma|tratamento|diagnostico|efeito colateral|dose)\b/.test(qn);
  const legal=/\b(lei|decreto|portaria|regulamento|direito|juridic|processo|multa|imposto|tributo|contrato|licenciamento|ipva|detran|cnh|codigo de transito)\b/.test(qn);
