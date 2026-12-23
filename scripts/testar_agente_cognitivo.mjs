@@ -303,6 +303,23 @@ assert.equal(routeMedia.execution.route,"media","pedido sobre mídia deve verifi
 const routeDeterministic = AgenteCognitivo.plan("Calcule 18% de 250.");
 assert.equal(routeDeterministic.execution.route,"deterministic","cálculos devem preferir o resolvedor determinístico");
 
+const deterministicPlanForLocalResult = {execution:{route:"deterministic"}};
+assert.equal(AgenteCognitivo.shouldPreferVerifiedToolResult(deterministicPlanForLocalResult,{
+  texto:"18% de 250 = 45",origem:"🔢 cálculo local"
+}),true,"um resultado produzido pelo calculador local deve prevalecer sobre geração neural experimental");
+assert.equal(AgenteCognitivo.shouldPreferVerifiedToolResult(deterministicPlanForLocalResult,{
+  texto:"2 km = 2.000 m",origem:"📏 conversão de unidades"
+}),true,"conversões locais verificadas também devem prevalecer");
+assert.equal(AgenteCognitivo.shouldPreferVerifiedToolResult(deterministicPlanForLocalResult,{
+  texto:"Resposta livre",origem:"🧠 conversa geral"
+}),false,"texto de origem não determinística não deve ser tratado como resultado verificado");
+assert.equal(AgenteCognitivo.shouldPreferVerifiedToolResult({execution:{route:"conversation"}},{
+  texto:"18% de 250 = 45",origem:"🔢 cálculo local"
+}),false,"o atalho determinístico não deve sequestrar conversas normais");
+assert.equal(AgenteCognitivo.shouldPreferVerifiedToolResult(deterministicPlanForLocalResult,{
+  texto:"",origem:"🔢 cálculo local"
+}),false,"resultados vazios não podem ser marcados como verificados");
+
 const routeDiagnostic = AgenteCognitivo.plan("A BACH não está entendendo os áudios que eu envio.");
 assert.equal(routeDiagnostic.execution.route,"diagnostic","relato de falha deve priorizar diagnóstico, não pesquisa ou resposta genérica");
 
