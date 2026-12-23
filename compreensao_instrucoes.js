@@ -6,8 +6,8 @@
 const normalize = value => String(value || "").normalize("NFD")
   .replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 
-const ACTION = /\b(?:corrija|corrige|conserte|conserta|arrume|arruma|melhore|melhora|aperfeicoe|aperfeicoa|implemente|implementa|adicione|adiciona|remova|remove|crie|cria|desenvolva|desenvolve|construa|faca|faz|prepare|prepara|organize|organiza|revise|revisa|analise|analisa|compare|compara|pesquise|pesquisa|investigue|investiga|explique|explica|resuma|resume|traduza|traduz|preserve|mantenha|teste|valide|verifique|documente|separe|amplie|reduza|reescreva|configure|otimize|ensine|mostre|gere|liste|calcule|responda)\b/i;
-const ACTION_START = /^(?:(?:por favor|primeiro|primeira etapa|depois|em seguida|na sequencia|por fim|finalmente)\s*[,.:;-]?\s*)?(?:(?:voce|vc)\s+)?(?:corrija|corrige|conserte|conserta|arrume|arruma|melhore|melhora|aperfeicoe|aperfeicoa|implemente|implementa|adicione|adiciona|remova|remove|crie|cria|desenvolva|desenvolve|construa|faca|faz|prepare|prepara|organize|organiza|revise|revisa|analise|analisa|compare|compara|pesquise|pesquisa|investigue|investiga|explique|explica|resuma|resume|traduza|traduz|preserve|mantenha|teste|valide|verifique|documente|separe|amplie|reduza|reescreva|configure|otimize|ensine|mostre|gere|liste|calcule|responda)\b/i;
+const ACTION = /\b(?:corrija|corrige|conserte|conserta|arrume|arruma|melhore|melhora|aperfeicoe|aperfeicoa|implemente|implementa|adicione|adiciona|remova|remove|crie|cria|desenvolva|desenvolve|construa|faca|faz|prepare|prepara|organize|organiza|revise|revisa|analise|analisa|compare|compara|pesquise|pesquisa|investigue|investiga|explique|explica|resuma|resume|traduza|traduz|preserve|mantenha|teste|valide|verifique|confira|execute|rode|finalize|conclua|documente|separe|amplie|reduza|reescreva|configure|otimize|ensine|mostre|gere|liste|calcule|responda)\b/i;
+const ACTION_START = /^(?:(?:por favor|primeiro|primeira etapa|depois|em seguida|na sequencia|por fim|finalmente)\s*[,.:;-]?\s*)?(?:(?:voce|vc)\s+)?(?:corrija|corrige|conserte|conserta|arrume|arruma|melhore|melhora|aperfeicoe|aperfeicoa|implemente|implementa|adicione|adiciona|remova|remove|crie|cria|desenvolva|desenvolve|construa|faca|faz|prepare|prepara|organize|organiza|revise|revisa|analise|analisa|compare|compara|pesquise|pesquisa|investigue|investiga|explique|explica|resuma|resume|traduza|traduz|preserve|mantenha|teste|valide|verifique|confira|execute|rode|finalize|conclua|documente|separe|amplie|reduza|reescreva|configure|otimize|ensine|mostre|gere|liste|calcule|responda)\b/i;
 
 function stripCodeAndNoise(value) {
   return String(value || "")
@@ -30,7 +30,7 @@ function extractTasks(text) {
   else {
     const body = lines.join(" ");
     const withoutOpeningMarker = body.replace(/^(?:primeiro|primeira etapa)\s*[,.:;-]?\s*/i, "");
-    const parts = withoutOpeningMarker.split(/\s*;\s*|\s+\b(?:depois|em seguida|na sequencia|por fim|finalmente)\b\s*[,.:;-]?\s*/i)
+    const parts = withoutOpeningMarker.split(/\s*;\s*|\s+\b(?:depois|em seguida|na sequencia|por fim|finalmente)\b\s*[,.:;-]?\s*|\s+e\s+(?=(?:tambem\s+)?(?:corrija|corrige|conserte|conserta|arrume|arruma|melhore|melhora|aperfeicoe|aperfeicoa|implemente|implementa|adicione|adiciona|remova|remove|crie|cria|desenvolva|desenvolve|construa|fa[cç]a|faz|prepare|prepara|organize|organiza|revise|revisa|analise|analisa|compare|compara|pesquise|pesquisa|investigue|investiga|explique|explica|resuma|resume|traduza|traduz|preserve|mantenha|teste|valide|verifique|confira|execute|rode|finalize|conclua|documente|separe|amplie|reduza|reescreva|configure|otimize|ensine|mostre|gere|liste|calcule|responda)\b)/i)
       .map(cleanTask).filter(part => part.length >= 8);
     candidates = parts.length >= 2 ? parts : [body];
   }
