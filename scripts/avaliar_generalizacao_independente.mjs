@@ -152,13 +152,13 @@ run("gen-003", "generalization", "Encaminhar comparação de frações ao soluci
 });
 
 run("gen-004", "generalization", "Validar quatro itens numerados sem alterar a solicitação.", () => {
-  const plan = parse("Liste exatamente 4 medidas numeradas.");
+  const plan = parse("Liste exatamente 4 itens numerados.");
   const answer = "1. Medir a pressão.\n2. Registrar a temperatura.\n3. Conferir o sensor.\n4. Salvar os dados.";
   assert.equal(BACHCognition.auditInstructionOutput(answer, plan).passed, true);
 });
 
 run("gen-005", "generalization", "Rejeitar resposta que não cumpre a quantidade exata de itens.", () => {
-  const plan = parse("Liste exatamente 4 medidas numeradas.");
+  const plan = parse("Liste exatamente 4 itens numerados.");
   const answer = "1. Medir a pressão.\n2. Registrar a temperatura.\n3. Conferir o sensor.";
   assert.equal(BACHCognition.auditInstructionOutput(answer, plan).passed, false);
 });
