@@ -54,7 +54,7 @@ jobs:
           assert all(s["checkpoint_distribution_permission"] is False for s in manifest["sources"])
           assert all(s["legal_reviewed"] is False for s in manifest["sources"])
           assert report["unique_sha256"]==5
-          print("Quatro obras preparadas em quarentena. Nenhuma permissão foi concedida.")
+          print("Cinco obras preparadas em quarentena. Nenhuma permissão foi concedida.")
           PY
 
       - name: Preservar candidatos para revisão humana
