@@ -342,7 +342,7 @@ const [
   mBrain, mSaber, mProg, mArq, mMente, mFatos,
   mConv, mDic, mHist, mBase, mReg, mLLM,
   mAuto, mRev, mEd, mErros, mVoz, mExec, mNeural, mNLU, mFusao, mUniv,
-  mDST, mRes, mReparo, mRac, mEvol, mMidia, mAgente, mCogn, mMem, mPerc, mSources, mCatalogos, mEspecialistas
+  mDST, mRes, mInstr, mReparo, mRac, mEvol, mMidia, mAgente, mCogn, mMem, mPerc, mSources, mCatalogos, mEspecialistas
 ] = await Promise.all([
   loadMod("brain.js", "./brain.js?v=79"),
   loadMod("saber.js", "./saber.js?v=90"),
@@ -369,6 +369,7 @@ const [
   loadMod("sabedoria_universal.js", "./sabedoria_universal.js?v=80"),
   loadMod("gerenciador_dialogo.js", "./gerenciador_dialogo.js?v=79"),
   loadMod("resolvedor_contexto.js", "./resolvedor_contexto.js?v=79"),
+  loadMod("compreensao_instrucoes.js", "./compreensao_instrucoes.js?v=1"),
   loadMod("auto_reparo.js", "./auto_reparo.js?v=79"),
   loadMod("raciocinio_ia.js", "./raciocinio_ia.js?v=80"),
   loadMod("evolucao_adm.js", "./evolucao_adm.js?v=79", true),
@@ -418,6 +419,7 @@ const NLUNeural = mNLU.NLUNeural || { decidir: () => null, marcarFalha: () => {}
 const SabedoriaUniversal = mUniv.SabedoriaUniversal || { handle: () => null, corrigirTextoComum: t => t };
 const GerenciadorDialogo = mDST.GerenciadorDialogo || { getEstado: () => ({}), resetar: () => {}, atualizarComEntradaUsuario: () => {}, atualizarComRespostaBot: () => {}, descreverEstado: () => "gerenciador_dialogo.js indisponível" };
 const ResolvedorContexto = mRes.ResolvedorContexto || { resolver: () => null };
+const CompreensaoInstrucoes = mInstr.CompreensaoInstrucoes || { interpretar: () => ({ version: 1, isInstruction: false, tasks: [], constraints: [], needsCoverage: false }) };
 const AutoReparo = mReparo.AutoReparo || {
   preProcessar: t => t,
   corrigirPosPesquisa: async () => null,
@@ -2455,8 +2457,14 @@ async function rotear(texto, profundidadeRoteamento = 0) {
 
   // Um único plano operacional orienta as rotas abaixo antes de qualquer geração.
   // O plano não cria outro modelo: escolhe entre os módulos próprios já existentes.
-  const planoCognitivoInicial = AgenteCognitivo.plan(texto, { history: history.slice(0, -1) });
-  const planoEspecialista = Especialistas.plan(texto, { cognitivePlan: planoCognitivoInicial });
+  const historicoParaInterpretacao = history.slice(0, -1);
+  const planoCognitivoInicial = AgenteCognitivo.plan(texto, { history: historicoParaInterpretacao });
+  const planoInstrucao = CompreensaoInstrucoes.interpretar(texto, {
+    history: historicoParaInterpretacao,
+    dialogState: GerenciadorDialogo.getEstado?.()
+  });
+  planoCognitivoInicial.instructionPlan = planoInstrucao;
+  const planoEspecialista = Especialistas.plan(texto, { cognitivePlan: planoCognitivoInicial, instructionPlan: planoInstrucao });
   planoCognitivoInicial.specialist = planoEspecialista;
   if (planoCognitivoInicial.needsResearchTopic === true) {
     falar("Claro! Qual é a ideia ou o assunto que você quer pesquisar? Vou procurar fontes confiáveis e explicar o que cada uma sustenta.", "bot", "🔎 pesquisa");
@@ -3119,7 +3127,7 @@ async function rotear(texto, profundidadeRoteamento = 0) {
     falar("🧠 Lembrei de algo relacionado na minha memória:\n• " + memSem[0].texto, "bot", "🧠 memória semântica"); return;
   }
 
-  const dec = NLUNeural.decidir(texto, { ...ctxConversa(tomInfo), history: history.slice(0, -1) });
+  const dec = NLUNeural.decidir(texto, { ...ctxConversa(tomInfo), history: history.slice(0, -1), instructionPlan: planoCognitivoInicial.instructionPlan });
   if (dec) {
     if (dec.pesquisar) return pesquisaProfunda(dec.pesquisar, true, false, { pesquisaExplicita: Boolean(dec.researchPlan?.explicit), researchPlan: dec.researchPlan });
     if (dec.criarApp) {
