@@ -55,6 +55,14 @@ jobs:
             python scripts/importar_oasst_ptbr.py
           fi
 
+      - name: Preservar candidato OASST em quarentena antes do preflight SFT
+        uses: actions/upload-artifact@v4
+        with:
+          name: bach-openassistant-ptbr-candidate
+          path: corpus_conversas/candidatos/openassistant_ptbr/
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Instalar dependências do preparador de SFT
         run: |
           python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r requirements-motor.txt
@@ -113,6 +121,7 @@ jobs:
               "rows_read_total": report["rows_read_total"],
               "eligible_conversation_paths": report["eligible_conversation_paths"],
               "eligible_messages": report["eligible_messages"],
+              "authorship_diagnostics": report["authorship_diagnostics"],
               "human_preference_pairs": report["human_preference_pairs"],
               "preference_signal_counts": report["preference_signal_counts"],
               "preference_training_started": report["preference_training_started"],
@@ -123,14 +132,6 @@ jobs:
               "next_required_action": report["next_required_action"]
           }, ensure_ascii=False, indent=2))
           PY
-
-      - name: Guardar candidato para revisão humana
-        uses: actions/upload-artifact@v4
-        with:
-          name: bach-openassistant-ptbr-candidate
-          path: corpus_conversas/candidatos/openassistant_ptbr/
-          if-no-files-found: error
-          retention-days: 14
 
       - name: Guardar preparação SFT e holdouts segregados (sem treinar)
         uses: actions/upload-artifact@v4
