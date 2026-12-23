@@ -12,6 +12,7 @@ from scripts.importar_carolina_ptbr import (
     TAXONOMY_FOLDERS,
     utc_access_date,
     validate_resolved_commit_sha,
+    summarize_candidate_author_distribution,
 )
 
 NS = "http://www.tei-c.org/ns/1.0"
@@ -58,6 +59,34 @@ def tei_document(source_license_url="https://creativecommons.org/licenses/by-sa/
 
 
 class CarolinaLicenseTests(unittest.TestCase):
+    def test_candidate_report_measures_author_concentration_without_approving_sources(self):
+        sources = {
+            "S1": {"author": "Autora A"},
+            "S2": {"author": "Autora A"},
+            "S3": {"author": "Autor B"},
+        }
+        documents = [
+            {"source_id": "S1", "characters": 600},
+            {"source_id": "S2", "characters": 400},
+            {"source_id": "S3", "characters": 1000},
+        ]
+        report = summarize_candidate_author_distribution(sources, documents)
+        self.assertEqual(report["accepted_documents"], 3)
+        self.assertEqual(report["accepted_characters"], 2000)
+        self.assertEqual(report["unique_authors"], 2)
+        self.assertEqual(report["author_character_distribution"][0], {
+            "author": "Autor B", "documents": 1, "characters": 1000, "share": 0.5
+        })
+        self.assertEqual(report["author_character_distribution"][1]["share"], 0.5)
+
+    def test_candidate_author_report_rejects_missing_source_or_character_count(self):
+        with self.assertRaisesRegex(ValueError, "fonte correspondente"):
+            summarize_candidate_author_distribution({}, [{"source_id": "MISSING", "characters": 1}])
+        with self.assertRaisesRegex(ValueError, "contagem de caracteres"):
+            summarize_candidate_author_distribution(
+                {"S": {"author": "Autora"}}, [{"source_id": "S"}]
+            )
+
     def test_accepts_cc_by_sa_3_from_source_metadata(self):
         result = normalize_license(
             "https://creativecommons.org/licenses/by-sa/3.0/",
