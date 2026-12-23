@@ -26,6 +26,23 @@ MAX_DOWNLOAD_BYTES = 8 * 1024 * 1024
 USER_AGENT = "BACHGPT-approved-public-domain-corpus/1.0"
 BACH_LICENSE_MARKER = "Public-Domain-Reviewed-Brazil"
 
+# Classificação explícita, curada a partir da natureza de cada obra aprovada.
+# Ausência de mapeamento bloqueia a preparação: não inferir gênero pelo título.
+GUTENBERG_GENRES = {
+    "55752": "novel",
+    "55682": "novel",
+    "67535": "novel",
+    "67162": "novel",
+    "53101": "novel",
+    "67780": "novel",
+    "56737": "novel",
+    "57001": "short_story_collection",
+    "33056": "short_story_collection",
+    "61653": "poetry",
+    "55797": "novel",
+    "67935": "short_story_collection",
+}
+
 
 def sha256_bytes(payload: bytes) -> str:
     return hashlib.sha256(payload).hexdigest()
@@ -179,11 +196,17 @@ def download_clean_text(
 
 
 def build_source_record(work: dict, registry_record: dict[str, str], approval_evidence: str) -> dict:
-    source_id = f"gutenberg-{work['ebook_id']}"
+    ebook_id = str(work["ebook_id"])
+    source_id = f"gutenberg-{ebook_id}"
+    genre = GUTENBERG_GENRES.get(ebook_id)
+    if genre is None:
+        raise ValueError(f"gutenberg-{ebook_id}: gênero curado ausente; revisão humana necessária.")
     return {
         "id": source_id,
         "title": work["title"],
         "author": work["author"],
+        "content_family": "literature",
+        "genre": genre,
         "url": work["source_url"],
         "license": BACH_LICENSE_MARKER,
         "access_date": "2026-12-21",
@@ -257,6 +280,8 @@ def prepare_corpus(
                 "ebook_id": ebook_id,
                 "title": work["title"],
                 "author": work["author"],
+                "content_family": "literature",
+                "genre": GUTENBERG_GENRES[str(work["ebook_id"])],
                 "publication_year": str(work["publication_year"]),
                 "characters": len(payload.decode("utf-8")),
                 "retrieval_url": retrieval_url,
