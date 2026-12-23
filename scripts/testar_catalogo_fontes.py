@@ -54,6 +54,33 @@ class TestCatalogoFontes(unittest.TestCase):
             self.assertIn(source_id, excluded)
             self.assertNotEqual(excluded[source_id]["status"], "approved")
 
+    def test_novas_fontes_de_dialogo_tem_escopo_e_permissoes_bloqueadas(self):
+        data = json.loads(CATALOG.read_text(encoding="utf-8"))
+        by_id = {x["id"]: x for x in data["candidates"]}
+        for source_id in [
+            "COERLL-CONVERSA-BRASILEIRA",
+            "SPEECHDATAAI-PTBR-COMMERCIAL",
+            "PIRA-CCBY4-SOURCE-RIGHTS-HOLD",
+        ]:
+            self.assertIn(source_id, by_id)
+            self.assertIsNot(by_id[source_id].get("training_permission"), True)
+            self.assertNotEqual(by_id[source_id]["status"], "approved")
+        coerll = by_id["COERLL-CONVERSA-BRASILEIRA"]
+        self.assertIn("não converter", coerll["acceptance_rule"])
+        pira = by_id["PIRA-CCBY4-SOURCE-RIGHTS-HOLD"]
+        self.assertIn("bloqueado", pira["status"])
+
+    def test_talkex_synthetic_and_noncommercial_sources_are_blocked(self):
+        data = json.loads(CATALOG.read_text(encoding="utf-8"))
+        excluded = {x["id"]: x for x in data["excluded_sources"]}
+        for source_id in [
+            "TALKEX-PTBR-UPSTREAM-SYNTHETIC",
+            "PORTUGUESECHAT-CCBYNC-MACHINE-TRANSLATED",
+            "ASR-BPCSC-CCBYNCND",
+        ]:
+            self.assertIn(source_id, excluded)
+            self.assertNotEqual(excluded[source_id]["status"], "approved")
+
     def test_trilhas_de_dados_sao_separadas(self):
         data = json.loads(CATALOG.read_text(encoding="utf-8"))
         tracks = {x["id"]: x for x in data["data_tracks"]}
