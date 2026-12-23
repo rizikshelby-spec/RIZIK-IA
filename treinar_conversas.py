@@ -169,27 +169,84 @@ def split_conversations(rows,seed=20261213):
             f"Isolamento independente bloqueado: apenas {len(groups)} famílias conectadas; "
             "são necessárias pelo menos 3 para treino, validação e teste."
         )
-    # Randomiza a ordem dentro de grupos de mesmo tamanho, mas ordena por
-    # tamanho decrescente antes de reservar validation/test. Assim, quando há
-    # poucos componentes independentes e um autor concentra muitas árvores,
-    # o maior componente fica no treino em vez de poder deixar o treino com
-    # menos de 10 conversas. Nenhuma família é quebrada ou compartilhada.
-    random.Random(seed).shuffle(groups)
-    groups.sort(key=len, reverse=True)
-    # Exige ao menos três componentes independentes em cada partição.
-    # Com menos de nove componentes, não existe uma separação com três
-    # grupos de autoria/origem/tarefa/estrutura em train, validation e test.
-    n_test=max(3,round(len(groups)*0.1))
-    n_val=max(3,round(len(groups)*0.1))
-    n_train=len(groups)-n_test-n_val
-    if n_train<3:
+    rng = random.Random(seed)
+    rng.shuffle(groups)
+
+    minimum_groups_per_split = 3
+    minimum_train_examples = 10
+    minimum_holdout_examples = 10
+
+    if len(groups) < minimum_groups_per_split * 3:
         raise ValueError(
-            f"Isolamento independente bloqueado: {len(groups)} componentes; "
-            "são necessários pelo menos 9 (3 por partição)."
+            f"Isolamento independente bloqueado: apenas {len(groups)} componentes; "
+            f"são necessários pelo menos {minimum_groups_per_split * 3} "
+            "(3 por partição)."
         )
-    train_groups=groups[:n_train]
-    val_groups=groups[n_train:n_train+n_val]
-    test_groups=groups[n_train+n_val:]
+
+    # Aloca componentes inteiros aos dois holdouts até que cada um tenha
+    # pelo menos três componentes e dez exemplos. A seleção best-fit evita
+    # reservar apenas grupos unitários quando existem componentes médios.
+    # Empates dependem da semente; nenhum grupo é dividido ou compartilhado.
+    remaining = list(groups)
+    holdouts = {
+        "validation": [],
+        "test": [],
+    }
+    holdout_sizes = {"validation": 0, "test": 0}
+    tie_order = ["validation", "test"]
+    rng.shuffle(tie_order)
+
+    def holdout_complete(name):
+        return (
+            len(holdouts[name]) >= minimum_groups_per_split
+            and holdout_sizes[name] >= minimum_holdout_examples
+        )
+
+    def choose_holdout_component(name):
+        current_size = holdout_sizes[name]
+        deficit = max(0, minimum_holdout_examples - current_size)
+        if current_size < minimum_holdout_examples:
+            fitting = [group for group in remaining if len(group) <= deficit]
+            if fitting:
+                return max(fitting, key=len)
+            # Nenhum grupo cabe no déficit: escolhe o menor excesso possível.
+            return min(remaining, key=len)
+        # Já atingiu o tamanho; só faltam componentes independentes.
+        return min(remaining, key=len)
+
+    while not all(holdout_complete(name) for name in ("validation", "test")):
+        incomplete = [
+            name for name in ("validation", "test")
+            if not holdout_complete(name)
+        ]
+        name = min(
+            incomplete,
+            key=lambda item: (
+                min(
+                    len(holdouts[item]) / minimum_groups_per_split,
+                    holdout_sizes[item] / minimum_holdout_examples,
+                ),
+                tie_order.index(item),
+            ),
+        )
+        group = choose_holdout_component(name)
+        remaining.remove(group)
+        holdouts[name].append(group)
+        holdout_sizes[name] += len(group)
+
+    if (
+        len(remaining) < minimum_groups_per_split
+        or sum(len(group) for group in remaining) < minimum_train_examples
+    ):
+        raise ValueError(
+            "Holdouts independentes deixariam o treino pequeno demais: "
+            f"{len(remaining)} componentes e "
+            f"{sum(len(group) for group in remaining)} exemplos."
+        )
+
+    train_groups = remaining
+    val_groups = holdouts["validation"]
+    test_groups = holdouts["test"]
     flatten=lambda selected:[row for group in selected for row in group]
     return flatten(train_groups),flatten(val_groups),flatten(test_groups)
 
