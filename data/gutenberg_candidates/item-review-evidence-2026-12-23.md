@@ -68,3 +68,7 @@ Assim, datas de falecimento e datas de publicação confirmadas não bastam para
 5. Depois da aprovação, importar apenas textos limpos e autorizados, preservar os hashes, refazer os splits por obra/família e medir o BPE novamente.
 
 **Estado final desta revisão:** 0 obras promovidas. 8 treino proposto, 2 holdouts propostos e 4 em HOLD; todas as 14 continuam em quarentena. Nenhum corpus ativo, peso, checkpoint, SFT ou estado de publicação foi alterado.
+
+## Nota de validação técnica
+
+A referência ausente `compareFractions` foi corrigida no `main` pelo commit `5a008c7c11b46d818223e6bcce2d510f822f22e5`. A validação geral da BACH no `main` passou no run `51273624221`; a falha anterior desta PR (`51272432351`) ocorreu antes dessa correção. A PR continua em draft e todos os direitos dos candidatos permanecem false até revisão humana independente.
