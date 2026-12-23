@@ -29,6 +29,14 @@ def format_prompt(question: str) -> str:
     """Usa exatamente os marcadores de dialogo vistos no fine-tuning."""
     return "Usuário:\n" + str(question).strip() + "\nBACH:\n"
 
+def encode_prompt_ids(question: str, tokenizer):
+    """Codifica o prompt com as mesmas fronteiras de segmento usadas no SFT."""
+    return (
+        tokenizer.encode("Usuário:\n")
+        + tokenizer.encode(str(question).strip() + "\n")
+        + tokenizer.encode("BACH:\n")
+    )
+
 def main():
     ap=argparse.ArgumentParser(description="Benchmark reprodutivel do BACH")
     ap.add_argument("--checkpoint",default="artifacts/bach-core/bach_core.pt")
