@@ -31,9 +31,22 @@ class CanonicalAuthorSplitTests(unittest.TestCase):
     def test_permissions_and_hashes_stay_blocked(self):
         report = validate(DEFAULT_MANIFEST)
         self.assertTrue(report["all_training_permissions_false"])
-        self.assertFalse(report["official_file_hashes_received"])
+        self.assertTrue(report["candidate_archive_sha256_verified"])
+        self.assertTrue(report["clean_text_hashes_reverified"])
+        self.assertFalse(report["original_source_file_bytes_independently_reverified"])
         self.assertFalse(report["sft_started"])
         self.assertFalse(report["publication_approved"])
+
+    def test_candidate_manifest_contains_clean_text_hashes_but_keeps_source_hash_caveat(self):
+        data = json.loads(DEFAULT_MANIFEST.read_text(encoding="utf-8"))
+        for partition in data["partitions"].values():
+            for row in partition:
+                hashes = row["file_hashes"]
+                self.assertEqual(len(hashes["cleaned_text_sha256"]), 64)
+                self.assertEqual(hashes["clean_text_hash_status"],
+                    "recomputed_from_downloaded_candidate_artifact_and_matches_manifest")
+                self.assertEqual(hashes["source_hash_status"],
+                    "recorded_by_acquisition_workflow_not_independently_recomputed_in_this_session")
 
     def test_same_author_cannot_be_inserted_into_validation(self):
         data = json.loads(DEFAULT_MANIFEST.read_text(encoding="utf-8"))
