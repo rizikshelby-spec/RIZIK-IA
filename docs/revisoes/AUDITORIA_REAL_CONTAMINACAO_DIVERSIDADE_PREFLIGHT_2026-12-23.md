@@ -106,3 +106,38 @@ Por esses motivos, **o preflight final permanece BLOQUEADO**. Não foi disparado
 ## Integridade final
 
 `training_started=false` · `sft_started=false` · `weights_modified=false` · `checkpoints_modified=false` · `publication_approved=false`.
+
+
+## 8. Resultado do preflight OASST audit-only com artefatos reais
+
+**Artefato OASST recebido:** run `50837345500`, artifact `17454505434`, ZIP SHA-256 `ebff93c186ecef100c8f5f6f9d7caf9a413d3cc39962a836f3f5638f4900565d0d`. O hash local confere com o digest do GitHub Actions. O arquivo contém 411 conversas e o manifesto fixado das duas revisões OASST.
+
+A divisão foi reproduzida com as sementes declaradas no workflow atual (`20261223`) e o mesmo algoritmo de componentes conectados por pergunta e famílias:
+- entrada: 411 conversas, 259 famílias conectadas;
+- partição externa: 333 treino, 39 validação, 39 teste;
+- divisão interna SFT: 266 treino, 33 validação, 34 teste;
+- respostas assistant no treino interno: **152.176 tokens BPE + EOS**, medidos com o tokenizer v2 preservado e regra de codificação `assistant content + newline + EOS`;
+- categorias no treino externo: 7;
+- fontes distintas: 2;
+- holdouts externos: 39/39;
+- colisões exatas com os 31 prompts congelados: 0;
+- sobreposição de source_id com as fontes do pré-treino: 0.
+
+### Decisão do gate
+
+`passed=false` — o preflight não libera SFT.
+
+Bloqueios efetivos:
+1. SHA-256 do checkpoint-base `49db9a7366b1d8824ffdb7d94a600c1dabeedf30d624a2279b02658518b14007` coincide com o checkpoint do SFT anteriormente reprovado.
+2. `corpus_sha256` `086876b93b044ac8d331b408f6c1861fc27517adf92a90f7af57bdf9982c4b56` coincide com o corpus que gerou a base reprovada.
+3. 266 conversas de treino interno < 500 exigidas.
+4. 152.176 tokens assistant < 500.000 exigidos.
+5. O manifesto da base não contém `train_tokens_per_parameter`.
+6. O manifesto da base não registra `minimum_train_scale_gate_passed=true`.
+7. O manifesto da base não contém contagem real `train_tokens`.
+
+Checks que passaram: divisão externa de validação/teste, 7 categorias, 2 fontes autorizadas e disjuntas, nenhuma colisão literal com os 31 prompts congelados.
+
+**Nota de reprodução:** as contagens 329/37/45 e 263/31/35 em relatórios históricos usaram uma semente anterior. Esta medição usa a semente `20261223` do workflow de aquisição/preparação e do preflight atual, por isso resulta em 333/39/39 e 266/33/34. Nenhuma das duas configurações alcança os mínimos de 500 conversas/500.000 tokens; a conclusão permanece bloqueada.
+
+Este preflight foi executado como auditoria de dados apenas. Nenhum comando de treinamento foi chamado. Nenhum peso/checkpoint foi alterado. O arquivo de autorização/publicação permanece false.
