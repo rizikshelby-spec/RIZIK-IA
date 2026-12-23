@@ -41,19 +41,19 @@ assert.equal(decimal?.value,3.75);
 const power=RaciocinioIA.resolverCalculoDireto("2 ^ 5");
 assert.equal(power?.value,32);
 
-const negativePower=RaciokBrain.resolverCalculoDireto("Calcule -2 ^ 2");
+const negativePower=RaciocinioIA.resolverCalculoDireto("Calcule -2 ^ 2");
 assert.equal(negativePower?.value,-4,
  "a potência deve ser calculada antes do sinal unário: -2^2 = -4");
-const groupedNegativePower=RaciokBrain.resolverCalculoDireto("Calcule (-2) ^ 2");
+const groupedNegativePower=RaciocinioIA.resolverCalculoDireto("Calcule (-2) ^ 2");
 assert.equal(groupedNegativePower?.value,4,
  "parênteses devem permitir elevar uma base negativa: (-2)^2 = 4");
-const rightAssociativePower=RaciokBrain.resolverCalculoDireto("Calcule 2 ^ 3 ^ 2");
+const rightAssociativePower=RaciocinioIA.resolverCalculoDireto("Calcule 2 ^ 3 ^ 2");
 assert.equal(rightAssociativePower?.value,512,
  "potências consecutivas devem associar à direita: 2^(3^2) = 512");
-const negativeExponent=RaciokBrain.resolverCalculoDireto("Calcule 2 ^ -3");
+const negativeExponent=RaciocinioIA.resolverCalculoDireto("Calcule 2 ^ -3");
 assert.equal(negativeExponent?.value,0.125,
  "expoentes negativos devem ser aceitos e calculados corretamente");
-const negativeBaseOddPower=RaciokBrain.resolverCalculoDireto("Calcule (-2) ^ 3");
+const negativeBaseOddPower=RaciocinioIA.resolverCalculoDireto("Calcule (-2) ^ 3");
 assert.equal(negativeBaseOddPower?.value,-8,
  "base negativa elevada a expoente ímpar deve preservar o sinal");
 
