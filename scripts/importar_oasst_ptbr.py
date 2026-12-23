@@ -487,6 +487,80 @@ def summarize_assistant_authorship(
         }
         sensitivity[str(maximum_trees)] = component_summary(excluded)
 
+    # Sensibilidade a um teto de árvores por colaborador sem descartar
+    # silenciosamente a autoria dominante. A seleção é uma simulação
+    # determinística por hash de árvore, respeita autoria múltipla dentro da
+    # mesma árvore e NÃO altera a base que será preparada para SFT.
+    tree_authors: dict[tuple[str, str], set[str]] = defaultdict(set)
+    for author_id, trees in trees_by_author.items():
+        for tree in trees:
+            tree_authors[tree].add(author_id)
+
+    def capped_retention_summary(maximum_trees_per_author: int) -> dict[str, int | float | str]:
+        retained_trees: list[tuple[str, str]] = []
+        retained_by_author: dict[str, list[tuple[str, str]]] = defaultdict(list)
+        for tree in sorted(
+            tree_authors,
+            key=lambda item: hashlib.sha256((item[0] + ":" + item[1]).encode("utf-8")).hexdigest(),
+        ):
+            authors = tree_authors[tree]
+            if not authors or any(
+                len(retained_by_author[author_id]) >= maximum_trees_per_author
+                for author_id in authors
+            ):
+                continue
+            retained_trees.append(tree)
+            for author_id in authors:
+                retained_by_author[author_id].append(tree)
+
+        parent: dict[tuple[str, str], tuple[str, str]] = {}
+        rank: dict[tuple[str, str], int] = {}
+
+        def find_tree(item: tuple[str, str]) -> tuple[str, str]:
+            parent.setdefault(item, item)
+            rank.setdefault(item, 0)
+            while parent[item] != item:
+                parent[item] = parent[parent[item]]
+                item = parent[item]
+            return item
+
+        def union_trees(left: tuple[str, str], right: tuple[str, str]) -> None:
+            a, b = find_tree(left), find_tree(right)
+            if a == b:
+                return
+            if rank[a] < rank[b]:
+                a, b = b, a
+            parent[b] = a
+            if rank[a] == rank[b]:
+                rank[a] += 1
+
+        for trees in retained_by_author.values():
+            ordered = sorted(set(trees))
+            for tree in ordered:
+                find_tree(tree)
+            for tree in ordered[1:]:
+                union_trees(ordered[0], tree)
+
+        component_sizes = Counter(find_tree(tree) for tree in retained_trees)
+        return {
+            "status": "diagnostic_only_requires_human_review",
+            "maximum_trees_per_author": maximum_trees_per_author,
+            "retained_trees": len(retained_trees),
+            "retained_authors": len(retained_by_author),
+            "retained_author_tree_assignments": sum(len(value) for value in retained_by_author.values()),
+            "independent_author_components": len(component_sizes),
+            "largest_component_trees": max(component_sizes.values(), default=0),
+            "largest_component_share": round(max(component_sizes.values(), default=0) / max(1, len(retained_trees)), 6),
+            "maximum_observed_trees_per_author": max(
+                (len(value) for value in retained_by_author.values()), default=0
+            ),
+        }
+
+    contribution_cap_sensitivity = {
+        str(cap): capped_retention_summary(cap)
+        for cap in (2, 3, 5, 10, 20)
+    }
+
     top_counts = sorted(author_tree_counts, reverse=True)[:10]
     total_trees = len({tree for trees in trees_by_author.values() for tree in trees})
     return {
@@ -498,6 +572,8 @@ def summarize_assistant_authorship(
         "authors_with_multiple_trees": sum(count > 1 for count in author_tree_counts),
         "authors_with_over_20_trees": sum(count > 20 for count in author_tree_counts),
         "high_frequency_author_exclusion_sensitivity": sensitivity,
+        "per_author_tree_cap_sensitivity": contribution_cap_sensitivity,
+        "per_author_tree_cap_selection_policy": "deterministic_hash_ordered_whole_tree_greedy_cap_diagnostic_only_not_applied",
         "raw_user_ids_exported": False,
     }
 
