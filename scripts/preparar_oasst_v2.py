@@ -25,6 +25,37 @@ if str(REPOSITORY_ROOT) not in sys.path:
 from treinar_conversas import load_conversations, split_conversations
 from validar_corpus import validate_conversation_corpus
 from scripts.auditar_diversidade_sft import audit_rows
+from scripts.importar_oasst_ptbr import infer_category
+
+
+def reclassify_categories_from_user_prompts(rows: list[dict[str, Any]]) -> dict[str, int]:
+    """Recalcula apenas metadados de categoria com base nas perguntas humanas.
+
+    O conteúdo das mensagens, source_record_ids e famílias de proveniência
+    permanecem byte-equivalentes no nível do texto. Palavras da resposta BACH
+    nunca influenciam a classificação temática.
+    """
+    original = Counter(str(row.get("category", "")) for row in rows)
+    for row in rows:
+        row["category"] = infer_category(row["messages"])
+    return dict(sorted(original.items()))
+
+
+def messages_only_sha256(rows: list[dict[str, Any]]) -> str:
+    """Fingerprint do diálogo humano, independente de rótulos/campos derivados."""
+    payload = "".join(
+        json.dumps(row["messages"], ensure_ascii=False, sort_keys=True) + "\\n"
+        for row in rows
+    )
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def dialogue_turn_depth_counts(rows: list[dict[str, Any]]) -> dict[str, int]:
+    counts = Counter(
+        str(sum(message["role"] == "user" for message in row["messages"]))
+        for row in rows
+    )
+    return dict(sorted(counts.items(), key=lambda item: int(item[0])))
 
 
 def write_jsonl(path: Path, rows: list[dict[str, Any]]) -> str:
@@ -67,6 +98,7 @@ def prepare(
     # todas as mensagens antes da separação determinística.
     rows = load_conversations(data_path)
     validate_conversation_corpus(data_path, source_manifest_path)
+    original_categories = reclassify_categories_from_user_prompts(rows)
     train_rows, validation_rows, test_rows = split_conversations(rows, seed)
 
     if not train_rows or not validation_rows or not test_rows:
@@ -110,6 +142,22 @@ def prepare(
             source_manifest_path.read_bytes()
         ).hexdigest(),
         "categories_train": dict(sorted(Counter(row["category"] for row in train_rows).items())),
+        "assistant_response_categories_train": dict(sorted(Counter(
+            row["category"]
+            for row in train_rows
+            for message in row["messages"]
+            if message["role"] == "assistant"
+        ).items())),
+        "original_categories_before_reclassification": original_categories,
+        "category_policy": "question_only_expanded_rules_v2",
+        "training_messages_sha256": messages_only_sha256(train_rows),
+        "validation_messages_sha256": messages_only_sha256(validation_rows),
+        "test_messages_sha256": messages_only_sha256(test_rows),
+        "train_dialogue_turn_depth_counts": dialogue_turn_depth_counts(train_rows),
+        "train_multiturn_conversations": sum(
+            sum(message["role"] == "user" for message in row["messages"]) > 1
+            for row in train_rows
+        ),
         "pretraining_documents_from_dialogue_corpus": 0,
         "pretraining_source_ids": [],
         "sft_source_ids": sorted({str(row["source_id"]) for row in train_rows}),
