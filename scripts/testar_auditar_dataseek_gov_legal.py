@@ -14,6 +14,16 @@ class DataSeekGovLegalAuditTests(unittest.TestCase):
             classify_source("legalpt:legislacao"),
             "blocked_legalpt_cc_by_sa_inherited",
         )
+        for tag in (
+            "acordaos_tcu",
+            "datastf",
+            "iudicium_textum",
+            "mlp_pt_BRCAD-5",
+        ):
+            self.assertEqual(
+                classify_source(tag),
+                "blocked_legalpt_cc_by_sa_inherited",
+            )
         self.assertEqual(
             classify_source("kaggle:legal-proceedings"),
             "blocked_kaggle_upstream_rights_and_privacy_unverified",
