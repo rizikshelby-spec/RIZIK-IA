@@ -132,7 +132,9 @@ function detectLanguage(text) {
 function detectLength(text) {
   const value = normalize(text);
   const constraints = [];
-  const words = value.match(/\b(?:ate|no maximo|limite de|com ate|e ate|com no maximo)\s+(\d{1,4})\s+palavras?\b/);
+  const perItem = value.match(/\bcada(?:\s+(?:item|um))?\s+(?:com\s+)?(?:no maximo|ate|limite de)\s+(\d{1,3}|um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez)\s+palavras?\b/);
+  const withoutPerItem = perItem ? value.replace(perItem[0], " ") : value;
+  const words = withoutPerItem.match(/\b(?:ate|no maximo|limite de|com ate|e ate|com no maximo)\s+(\d{1,4})\s+palavras?\b/);
   if (words) constraints.push({ unit: "words", max: Number(words[1]) });
   const chars = value.match(/\b(?:ate|no maximo|limite de|com ate|e ate|com no maximo)\s+(\d{1,5})\s+caracteres?\b/);
   if (chars) constraints.push({ unit: "characters", max: Number(chars[1]) });
@@ -144,9 +146,8 @@ function detectLength(text) {
       numbered: /\b(?:itens?|opcoes?|exemplos?|passos?|perguntas?)\s+numerad[oa]s?\b/.test(value)
     });
   }
-  const numberWords = { um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10 };
-  const perItem = value.match(/\bcada(?:\s+(?:item|um))?\s+(?:com\s+)?(?:no maximo|ate|limite de)\s+(\d{1,3}|um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez)\s+palavras?\b/);
   if (perItem) {
+    const numberWords = { um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10 };
     const raw = perItem[1];
     constraints.push({ unit: "words_per_item", max: Number(numberWords[raw] || raw) });
   }
