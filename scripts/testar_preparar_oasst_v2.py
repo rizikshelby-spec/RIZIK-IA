@@ -66,7 +66,7 @@ class PrepareOASSTV2Tests(unittest.TestCase):
             )
 
             output = root / "prepared"
-            report = prepare(candidate, output, seed=20261221, chunk_conversations=4)
+            report = prepare(candidate, output, seed=20261221, chunk_conversations=4, minimum_external_holdout=1)
 
             sft_rows = [
                 json.loads(line)
@@ -105,6 +105,32 @@ class PrepareOASSTV2Tests(unittest.TestCase):
             self.assertEqual(report["preference_data"]["preference_examples_added"], 0)
             self.assertEqual(report["status"], "prepared_and_validated")
             self.assertFalse((output / "corpus").exists())
+
+    def test_insufficient_realized_external_holdouts_block_without_creating_sft(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            candidate = root / "candidate"
+            candidate.mkdir()
+            (candidate / "fontes.json").write_text(
+                json.dumps(make_source_manifest(), ensure_ascii=False),
+                encoding="utf-8"
+            )
+            (candidate / "conversas.jsonl").write_text(
+                "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in fixture_rows()),
+                encoding="utf-8"
+            )
+
+            output = root / "blocked"
+            report = prepare(candidate, output, seed=20261221, chunk_conversations=4)
+
+            self.assertEqual(report["status"], "blocked_insufficient_realized_holdouts")
+            self.assertFalse(report["sft_ready"])
+            self.assertFalse(report["training_started"])
+            self.assertFalse(report["quality_approval"])
+            self.assertFalse(report["publication_approval"])
+            self.assertGreaterEqual(report["authorship_diagnostics"]["independent_author_families"], 3)
+            self.assertFalse((output / "sft").exists())
+            self.assertTrue((output / "preparacao.json").is_file())
 
     def test_human_rank_zero_preference_adds_only_chosen_answer_and_deduplicates(self):
         with tempfile.TemporaryDirectory() as td:
