@@ -162,6 +162,8 @@ def build_preferred_answer_examples(
 
         origin = str(families["origin"]).strip()
         additions.append({
+            "user": prompt.strip(),
+            "assistant": chosen.strip(),
             "messages": [
                 {"role": "user", "content": prompt.strip()},
                 {"role": "assistant", "content": chosen.strip()},
