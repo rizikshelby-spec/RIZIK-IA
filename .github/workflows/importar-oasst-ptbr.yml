@@ -84,21 +84,22 @@ jobs:
           from pathlib import Path
           root=Path("artifacts/oasst-v2-training-candidate")
           report=json.loads((root/"preparacao.json").read_text(encoding="utf-8"))
-          if report["status"]=="blocked_insufficient_author_clusters":
+          if report["status"].startswith("blocked_"):
               assert report["training_started"] is False
               assert report["sft_started"] is False
               assert report["no_external_holdout_in_training"] is True
-              assert report["independent_family_counts"]["authorship"]<3 or report["training_blockers"]
+              assert report["training_blockers"]
               assert not (root/"sft").exists()
               assert not (root/"holdout").exists()
               print(json.dumps({
                   "status":report["status"],
                   "input_conversations":report["input_conversations"],
-                  "preference_data":report["preference_data"],
-                  "independent_family_counts":report["independent_family_counts"],
+                  "preference_data":report.get("preference_data",{}),
+                  "independent_family_counts":report.get("independent_family_counts",{}),
+                  "partition_summary":report.get("partition_summary",{}),
                   "training_blockers":report["training_blockers"],
                   "training_started":False,
-                  "decision":"blocked_without_creating_train_validation_test"
+                  "decision":"blocked_without_creating_sft_or_holdouts"
               },ensure_ascii=False,indent=2))
               raise SystemExit(0)
           assert report["status"]=="prepared_and_validated"
