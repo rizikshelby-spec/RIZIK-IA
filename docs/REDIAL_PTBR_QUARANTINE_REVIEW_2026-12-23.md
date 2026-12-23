@@ -16,7 +16,7 @@ O importador:
 
 - baixa somente os arquivos Parquet e o commit imutável definidos no catálogo;
 - confere SHA-256 dos dois splits antes da leitura;
-- preserva cada diálogo original em inglês ao lado da tradução PT-BR;
+- preserva cada diálogo original em inglês ao lado da tradução PT-BR e agrupa mensagens adjacentes do mesmo participante num turno, sem perder a ordem;
 - usa os IDs dos trabalhadores apenas em memória para conferir a separação treino/teste;
 - falha caso qualquer participante apareça nos dois splits;
 - não exporta IDs de trabalhadores;
