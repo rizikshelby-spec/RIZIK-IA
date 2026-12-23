@@ -10,6 +10,8 @@ from scripts.importar_carolina_ptbr import (
     parse_taxonomy_checksum,
     inspect_license_metadata,
     TAXONOMY_FOLDERS,
+    utc_access_date,
+    validate_resolved_commit_sha,
 )
 
 NS = "http://www.tei-c.org/ns/1.0"
@@ -289,6 +291,18 @@ class CarolinaLicenseTests(unittest.TestCase):
                 "wik": "wikis",
             },
         )
+
+    def test_resolved_dataset_revision_must_be_immutable_git_sha(self):
+        expected = "a" * 40
+        self.assertEqual(validate_resolved_commit_sha(expected.upper()), expected)
+        for invalid in ("main", "latest", "a" * 39, "g" * 40, ""):
+            with self.subTest(value=invalid):
+                with self.assertRaisesRegex(ValueError, "commit SHA imutável"):
+                    validate_resolved_commit_sha(invalid)
+
+    def test_access_date_is_a_valid_utc_calendar_date(self):
+        from datetime import date
+        self.assertEqual(date.fromisoformat(utc_access_date()).isoformat(), utc_access_date())
 
     def test_current_carolina_release_and_taxonomy_path_are_selected(self):
         from scripts.importar_carolina_ptbr import (
