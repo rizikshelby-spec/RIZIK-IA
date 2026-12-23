@@ -77,8 +77,14 @@ def prepare_candidate(
 ) -> dict[str, Any]:
     root = Path(input_dir).resolve()
     output = Path(output_dir).resolve()
-    if not dataset_card_url.startswith("https://"):
-        raise ValueError("Informe a URL HTTPS do cartão exato do dataset no Mozilla Data Collective.")
+    from urllib.parse import urlparse
+    card = urlparse(dataset_card_url)
+    if (
+        card.scheme != "https"
+        or card.hostname != "mozilladatacollective.com"
+        or not card.path.startswith("/datasets/")
+    ):
+        raise ValueError("Informe a URL HTTPS do cartão exato em mozilladatacollective.com/datasets/...")
     if not root.is_dir():
         raise FileNotFoundError(f"Diretório de entrada ausente: {root}")
     if root == output or root in output.parents or output in root.parents:
@@ -161,7 +167,11 @@ def prepare_candidate(
     validated_path = root / "validated_sentences.tsv"
     stats["input_file_sha256"]["validated_sentences.tsv"] = sha256_file(validated_path)
 
-    # The text-only validated sentence table supplies provenance and domains.
+    # Read the compact validated text table, then apply deterministic train >
+    # validation > test precedence if normalized text is duplicated across splits.
+    validated_rows: dict[str, list[tuple[int, dict[str, str]]]] = {
+        "train": [], "validation": [], "test": []
+    }
     for line_number, row in read_tsv(validated_path, TEXT_FIELDS):
         stats["validated_text_rows_seen"] += 1
         if str(row.get("variant", "")).strip() != VARIANT:
@@ -171,42 +181,47 @@ def prepare_candidate(
         if not sid or split is None:
             stats["rejected_by_reason"]["not_in_validated_official_split"] += 1
             continue
-        if sid in reported_ids:
-            stats["rejected_by_reason"]["reported_sentence"] += 1
-            continue
-        text = unicodedata.normalize("NFC", str(row.get("sentence", "")).strip())
-        if len(text) < 5 or len(text) > 2000:
-            stats["rejected_by_reason"]["invalid_text_length"] += 1
-            continue
-        letters = sum(ch.isalpha() for ch in text)
-        if letters < 4 or letters / max(1, len(text)) < 0.30:
-            stats["rejected_by_reason"]["low_alphabetic_content"] += 1
-            continue
-        flags = personal_data_flags(text)
-        if flags:
-            stats["rejected_by_reason"]["possible_personal_data"] += 1
-            for flag in flags:
-                stats["rejected_by_reason"][flag] += 1
-            continue
-        normalized = normalize_text(text)
-        if normalized in seen_text:
-            stats["duplicate_text_removed"][split] += 1
-            stats["rejected_by_reason"]["duplicate_across_or_within_splits"] += 1
-            continue
-        seen_text[normalized] = split
-        source = str(row.get("source", "")).strip()
-        if not source:
-            stats["source_missing"][split] += 1
-        sentence_domain = str(row.get("sentence_domain", "")).strip()
-        rows_by_split[split].append({
-            "sentence_id": sid,
-            "text": text,
-            "sentence_domain": sentence_domain,
-            "source": source,
-            "text_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
-            "source_id": SOURCE_ID,
-            "source_release": RELEASE,
-        })
+        validated_rows[split].append((line_number, row))
+
+    for split in ("train", "validation", "test"):
+        for line_number, row in validated_rows[split]:
+            sid = str(row.get("sentence_id", "")).strip()
+            if sid in reported_ids:
+                stats["rejected_by_reason"]["reported_sentence"] += 1
+                continue
+            text = unicodedata.normalize("NFC", str(row.get("sentence", "")).strip())
+            if len(text) < 5 or len(text) > 2000:
+                stats["rejected_by_reason"]["invalid_text_length"] += 1
+                continue
+            letters = sum(ch.isalpha() for ch in text)
+            if letters < 4 or letters / max(1, len(text)) < 0.30:
+                stats["rejected_by_reason"]["low_alphabetic_content"] += 1
+                continue
+            flags = personal_data_flags(text)
+            if flags:
+                stats["rejected_by_reason"]["possible_personal_data"] += 1
+                for flag in flags:
+                    stats["rejected_by_reason"][flag] += 1
+                continue
+            normalized = normalize_text(text)
+            if normalized in seen_text:
+                stats["duplicate_text_removed"][split] += 1
+                stats["rejected_by_reason"]["duplicate_across_or_within_splits"] += 1
+                continue
+            seen_text[normalized] = split
+            source = str(row.get("source", "")).strip()
+            if not source:
+                stats["source_missing"][split] += 1
+            sentence_domain = str(row.get("sentence_domain", "")).strip()
+            rows_by_split[split].append({
+                "sentence_id": sid,
+                "text": text,
+                "sentence_domain": sentence_domain,
+                "source": source,
+                "text_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+                "source_id": SOURCE_ID,
+                "source_release": RELEASE,
+            })
 
     stats["accepted_unique_sentences"] = {
         split: len(rows) for split, rows in rows_by_split.items()
