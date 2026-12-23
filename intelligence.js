@@ -196,53 +196,58 @@ function handle(text) {
   }
 }
 
-function compareFractions(left, right) {
-  function toFraction(value) {
-    let numerator;
-    let denominator;
-    if (Array.isArray(value) && value.length === 2) {
-      [numerator, denominator] = value;
-    } else if (value && typeof value === "object") {
-      numerator = value.numerator;
-      denominator = value.denominator;
-    } else if (typeof value === "string") {
-      const match = value.trim().match(/^([+-]?\d+)\s*\/\s*([+-]?\d+)$/);
-      if (match) {
-        numerator = match[1];
-        denominator = match[2];
-      } else {
-        const decimal = value.trim().match(/^([+-]?\d+)(?:\.(\d+))?$/);
-        if (!decimal) throw new Error("Informe uma fração como 3/4 ou um número.");
-        const digits = decimal[2] || "";
-        numerator = decimal[1] + digits;
-        denominator = "1" + "0".repeat(digits.length);
-      }
-    } else if (typeof value === "number" && Number.isFinite(value)) {
-      const decimal = String(value).match(/^([+-]?\d+)(?:\.(\d+))?$/);
-      if (!decimal) throw new Error("A fração precisa ser um número finito.");
+function normalizeFraction(numerator, denominator) {
+  let n, d;
+  try {
+    n = BigInt(String(numerator));
+    d = BigInt(String(denominator));
+  } catch {
+    throw new Error("Use numeradores e denominadores inteiros.");
+  }
+  if (d === 0n) throw new Error("O denominador de uma fração não pode ser zero.");
+  return d < 0n ? [-n, -d] : [n, d];
+}
+
+function parseFraction(value) {
+  let numerator, denominator;
+  if (Array.isArray(value) && value.length === 2) {
+    [numerator, denominator] = value;
+  } else if (value && typeof value === "object") {
+    numerator = value.numerator;
+    denominator = value.denominator;
+  } else if (typeof value === "string" || (typeof value === "number" && Number.isFinite(value))) {
+    const source = String(value).trim();
+    const fraction = source.match(/^([+-]?\d+)\s*\/\s*([+-]?\d+)$/);
+    if (fraction) {
+      numerator = fraction[1];
+      denominator = fraction[2];
+    } else {
+      const decimal = source.match(/^([+-]?\d+)(?:\.(\d+))?$/);
+      if (!decimal) throw new Error("Informe uma fração como 3/4 ou um número.");
       const digits = decimal[2] || "";
       numerator = decimal[1] + digits;
       denominator = "1" + "0".repeat(digits.length);
-    } else {
-      throw new Error("Formato de fração inválido.");
     }
-    let n;
-    let d;
-    try {
-      n = BigInt(numerator);
-      d = BigInt(denominator);
-    } catch {
-      throw new Error("Numerador e denominador precisam ser inteiros.");
-    }
-    if (d === 0n) throw new Error("O denominador não pode ser zero.");
-    if (d < 0n) { n = -n; d = -d; }
-    return { n, d };
+  } else {
+    throw new Error("Formato de fração inválido.");
   }
-  const a = toFraction(left);
-  const b = toFraction(right);
+  const [n, d] = normalizeFraction(numerator, denominator);
+  return { n, d };
+}
+
+// Compatível com as duas APIs: quatro inteiros retornam -1/0/1;
+// duas frações retornam a comparação detalhada usada pelo resolvedor de texto.
+function compareFractions(left, right, rightNumerator, rightDenominator) {
+  const a = arguments.length >= 4
+    ? (() => { const [n, d] = normalizeFraction(left, right); return { n, d }; })()
+    : parseFraction(left);
+  const b = arguments.length >= 4
+    ? (() => { const [n, d] = normalizeFraction(rightNumerator, rightDenominator); return { n, d }; })()
+    : parseFraction(right);
   const crossA = a.n * b.d;
   const crossB = b.n * a.d;
   const order = crossA < crossB ? -1 : crossA > crossB ? 1 : 0;
+  if (arguments.length >= 4) return order;
   return {
     order,
     relation: order < 0 ? "menor" : order > 0 ? "maior" : "igual",
