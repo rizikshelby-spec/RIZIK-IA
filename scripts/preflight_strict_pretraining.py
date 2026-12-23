@@ -25,7 +25,7 @@ REQUIRED_REVIEW_ROLES = (
 )
 REVIEW_FIELDS = {
     "reviewer_pseudonym", "decision", "review_date", "evidence_ref",
-    "independent_from_project_owner",
+    "independent_from_project_owner", "document_sha256",
 }
 RIGHTS_SCOPE_FIELDS = (
     "jurisdiction_brazil", "rights_verified", "training_permitted",
@@ -88,6 +88,13 @@ def _source_review_blockers(source: dict[str, Any], source_id: str) -> list[str]
             blockers.append(f"{source_id}: {field}.evidence_ref ausente/inválida.")
         if review.get("independent_from_project_owner") is not True:
             blockers.append(f"{source_id}: {field} não confirma independência do proprietário.")
+    reviewed_hash = str(source.get("reviewed_document_sha256", "")).lower()
+    if not SHA256_RE.fullmatch(reviewed_hash):
+        blockers.append(f"{source_id}: reviewed_document_sha256 ausente/inválido.")
+    for field, _role in REQUIRED_REVIEW_ROLES:
+        review = source.get(field)
+        if isinstance(review, dict) and str(review.get("document_sha256", "")).lower() != reviewed_hash:
+            blockers.append(f"{source_id}: {field}.document_sha256 não corresponde ao texto revisado.")
     if len(reviewer_ids) == len(REQUIRED_REVIEW_ROLES) and len(set(reviewer_ids)) != len(REQUIRED_REVIEW_ROLES):
         blockers.append(f"{source_id}: revisores de conteúdo, direitos e comercial não são três pessoas distintas.")
 
@@ -115,6 +122,7 @@ def audit_preflight(
     min_tokens_per_parameter: float = 20.0,
     min_train_authors: int = 4,
     max_dominant_author_share: float = 0.50,
+    min_train_genres: int = 3,
 ) -> dict[str, Any]:
     data_root = Path(data_dir)
     manifest_file = Path(manifest_path)
@@ -160,6 +168,7 @@ def audit_preflight(
     seen_hashes: dict[str, str] = {}
     referenced_sources: set[str] = set()
     family_splits: dict[str, set[str]] = defaultdict(set)
+    train_genres: Counter[str] = Counter()
     for index, document in enumerate(documents, 1):
         if not isinstance(document, dict):
             blockers.append(f"Documento {index} não é objeto.")
@@ -218,6 +227,11 @@ def audit_preflight(
                 author = str(document.get("author", "")).strip()
                 if author:
                     family_splits[f"literary-author:{author.casefold()}"].add(split)
+                genre = str(document.get("genre", "")).strip().casefold()
+                if not genre:
+                    blockers.append(f"{path_value}: gênero literário ausente; não classificar por suposição.")
+                elif split == "train":
+                    train_genres[genre] += int(document.get("characters", 0) or 0)
 
     unused_sources = set(source_by_id) - referenced_sources
     if unused_sources:
@@ -306,6 +320,8 @@ def audit_preflight(
     unseen_test = sorted(test_authors - train_authors)
     if len(train_authors) < min_train_authors:
         blockers.append(f"Autores literários distintos no treino: {len(train_authors)}; mínimo {min_train_authors}.")
+    if len(train_genres) < min_train_genres:
+        blockers.append(f"Gêneros literários distintos no treino: {len(train_genres)}; mínimo {min_train_genres}.")
     if dominant_share > max_dominant_author_share:
         blockers.append(f"Concentração do autor dominante: {dominant_share:.6f}; máximo {max_dominant_author_share:.2f}.")
     if not unseen_validation:
@@ -325,6 +341,8 @@ def audit_preflight(
         "tokens_per_parameter": round(tokens_per_parameter, 6),
         "train_literary_authors": sorted(train_authors),
         "train_literary_author_count": len(train_authors),
+        "train_literary_genres": dict(train_genres.most_common()),
+        "train_literary_genre_count": len(train_genres),
         "dominant_literary_author_share": round(dominant_share, 6),
         "validation_unseen_authors": unseen_validation,
         "test_unseen_authors": unseen_test,
@@ -351,6 +369,7 @@ def main() -> None:
     parser.add_argument("--min-tokens-per-parameter", type=float, default=20.0)
     parser.add_argument("--min-train-authors", type=int, default=4)
     parser.add_argument("--max-dominant-author-share", type=float, default=0.50)
+    parser.add_argument("--min-train-genres", type=int, default=3)
     args = parser.parse_args()
     try:
         report = audit_preflight(
@@ -358,6 +377,7 @@ def main() -> None:
             min_tokens_per_parameter=args.min_tokens_per_parameter,
             min_train_authors=args.min_train_authors,
             max_dominant_author_share=args.max_dominant_author_share,
+            min_train_genres=args.min_train_genres,
         )
     except (OSError, json.JSONDecodeError, ValueError) as exc:
         print(json.dumps({"status": "invalid", "error": str(exc)}, ensure_ascii=False, indent=2), file=sys.stderr)
