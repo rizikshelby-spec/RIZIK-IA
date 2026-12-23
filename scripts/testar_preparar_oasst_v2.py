@@ -278,6 +278,39 @@ class PrepareOASSTV2Tests(unittest.TestCase):
             self.assertFalse((output / "sft").exists())
             self.assertFalse((output / "holdout").exists())
 
+    def test_small_external_holdouts_block_sft_before_creating_any_split_files(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            candidate = root / "candidate"
+            candidate.mkdir()
+            rows = fixture_rows(23)
+            for index, row in enumerate(rows):
+                row["families"] = {
+                    "origin": f"origin-{index}",
+                    "authorship": "one-large-author" if index < 15 else f"author-{index}",
+                    "task": f"task-{index}",
+                    "structure": f"structure-{index}",
+                }
+            (candidate / "fontes.json").write_text(
+                json.dumps(make_source_manifest(), ensure_ascii=False),
+                encoding="utf-8"
+            )
+            (candidate / "conversas.jsonl").write_text(
+                "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
+                encoding="utf-8"
+            )
+            output = root / "prepared"
+            report = prepare(candidate, output, seed=20261223)
+            self.assertEqual(report["status"], "blocked_external_holdout_too_small")
+            self.assertGreaterEqual(report["partition_summary"]["train"]["conversations"], 10)
+            self.assertLess(report["partition_summary"]["validation"]["conversations"], 10)
+            self.assertLess(report["partition_summary"]["test"]["conversations"], 10)
+            self.assertFalse(report["training_started"])
+            self.assertFalse(report["sft_started"])
+            self.assertTrue((output / "preparacao.json").is_file())
+            self.assertFalse((output / "sft").exists())
+            self.assertFalse((output / "holdout").exists())
+
     def test_rejects_dataset_without_license_approval(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
