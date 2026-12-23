@@ -952,14 +952,14 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
     loaded_datasets = [(dataset, load_oasst_ready_messages(dataset)) for dataset in DATASETS]
     authorship_by_tree = build_author_clusters_by_tree(loaded_datasets)
     cluster_sizes = Counter(authorship_by_tree.values())
-    assistant_author_ids = {
-        (str(dataset["slug"]), author_id)
-        for dataset, rows in loaded_datasets
-        for selected_authors in _selected_assistant_authors_by_tree(dataset, rows).values()
-        for author_id in selected_authors
-    }
+    assistant_author_tree_counts: Counter = Counter()
+    for dataset, rows in loaded_datasets:
+        selected_by_tree = _selected_assistant_authors_by_tree(dataset, rows)
+        for selected_authors in selected_by_tree.values():
+            assistant_author_tree_counts.update(selected_authors)
+    assistant_author_ids = set(assistant_author_tree_counts)
     prompt_author_ids = {
-        (str(dataset["slug"]), str(row.get("user_id", "")).strip())
+        str(row.get("user_id", "")).strip()
         for dataset, rows in loaded_datasets
         for row in rows
         if isinstance(row, dict)
@@ -967,12 +967,24 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
         and not rejection_reason(row)
         and str(row.get("user_id", "")).strip()
     }
+    author_tree_degrees = sorted(assistant_author_tree_counts.values(), reverse=True)
+    author_degree_histogram = {
+        "1": sum(degree == 1 for degree in author_tree_degrees),
+        "2-5": sum(2 <= degree <= 5 for degree in author_tree_degrees),
+        "6-10": sum(6 <= degree <= 10 for degree in author_tree_degrees),
+        "11-25": sum(11 <= degree <= 25 for degree in author_tree_degrees),
+        "26-50": sum(26 <= degree <= 50 for degree in author_tree_degrees),
+        "51+": sum(degree >= 51 for degree in author_tree_degrees),
+    }
     authorship_diagnostics = {
         "eligible_trees": len(authorship_by_tree),
         "independent_author_clusters": len(cluster_sizes),
         "largest_cluster_tree_count": max(cluster_sizes.values(), default=0),
         "cluster_tree_count_distribution": dict(sorted(Counter(cluster_sizes.values()).items())),
         "assistant_target_author_count": len(assistant_author_ids),
+        "max_trees_per_assistant_author": max(author_tree_degrees, default=0),
+        "top_10_assistant_author_tree_counts": author_tree_degrees[:10],
+        "assistant_author_tree_degree_histogram": author_degree_histogram,
         "prompt_author_count_excluded_from_target_split": len(prompt_author_ids),
         "authorship_scope": "assistant_target_authors_only",
         "raw_user_ids_exported": False,
