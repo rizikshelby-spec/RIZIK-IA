@@ -1,0 +1,25 @@
+name: BACH — validar proposta de revisão Gutenberg
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "data/gutenberg_candidates/review-2026-12-23.json"
+      - "scripts/validar_revisao_gutenberg_diversidade.py"
+      - "scripts/testar_revisao_gutenberg_diversidade.py"
+      - ".github/workflows/validar-revisao-gutenberg.yml"
+permissions:
+  contents: read
+jobs:
+  validate-quarantined-proposal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validar proposta sem autorizar treinamento
+        run: |
+          python -m py_compile scripts/validar_revisao_gutenberg_diversidade.py
+          python scripts/validar_revisao_gutenberg_diversidade.py data/gutenberg_candidates/review-2026-12-23.json
+          python -m unittest scripts.testar_revisao_gutenberg_diversidade -v
