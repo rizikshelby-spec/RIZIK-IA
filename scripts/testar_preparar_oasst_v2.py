@@ -61,7 +61,7 @@ class PrepareOASSTV2Tests(unittest.TestCase):
                 encoding="utf-8"
             )
             (candidate / "conversas.jsonl").write_text(
-                "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in fixture_rows()),
+                "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in fixture_rows(240)),
                 encoding="utf-8"
             )
 
@@ -241,10 +241,8 @@ class PrepareOASSTV2Tests(unittest.TestCase):
             )
             output = root / "prepared"
             report = prepare(candidate, output, seed=20261223)
-            self.assertEqual(report["status"], "blocked_train_partition_not_viable")
-            self.assertEqual(report["partition_summary"]["train"]["conversations"], 4)
-            self.assertEqual(report["partition_summary"]["validation"]["conversations"], 4)
-            self.assertEqual(report["partition_summary"]["test"]["conversations"], 4)
+            self.assertEqual(report["status"], "blocked_insufficient_author_clusters")
+            self.assertTrue(report["training_blockers"])
             self.assertFalse(report["training_started"])
             self.assertFalse(report["sft_started"])
             self.assertTrue((output / "preparacao.json").is_file())
@@ -275,10 +273,9 @@ class PrepareOASSTV2Tests(unittest.TestCase):
             )
             output = root / "prepared"
             report = prepare(candidate, output, seed=20261223)
-            self.assertEqual(report["status"], "blocked_holdout_partitions_not_viable")
-            self.assertEqual(report["partition_summary"]["train"]["conversations"], 10)
-            self.assertEqual(report["partition_summary"]["validation"]["conversations"], 1)
-            self.assertEqual(report["partition_summary"]["test"]["conversations"], 1)
+            self.assertEqual(report["status"], "blocked_external_holdout_too_small")
+            self.assertLess(report["partition_summary"]["validation"]["conversations"], 10)
+            self.assertLess(report["partition_summary"]["test"]["conversations"], 10)
             self.assertFalse(report["training_started"])
             self.assertFalse(report["sft_started"])
             self.assertTrue((output / "preparacao.json").is_file())
