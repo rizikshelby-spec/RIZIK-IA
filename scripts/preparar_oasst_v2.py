@@ -208,8 +208,14 @@ def prepare(
         "sft_dataset_sha256": sft_hash,
         "validation_holdout_sha256": validation_hash,
         "test_holdout_sha256": test_hash,
+        # Separate os hashes do manifesto original e da copia exata
+        # consumida por treinar_conversas/build_training_provenance.
+        # O preflight precisa conferir a mesma copia que o SFT leu.
         "source_manifest_sha256": hashlib.sha256(
             source_manifest_path.read_bytes()
+        ).hexdigest(),
+        "sft_source_manifest_sha256": hashlib.sha256(
+            (sft_dir / "fontes.json").read_bytes()
         ).hexdigest(),
         "categories_train": dict(sorted(Counter(row["category"] for row in train_rows).items())),
         "pretraining_documents": len(documents),
