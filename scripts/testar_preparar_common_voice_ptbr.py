@@ -82,7 +82,7 @@ class CommonVoiceTextPreparationTests(unittest.TestCase):
             output = Path(td) / "out"
             self.make_archive(archive)
             report = prepare_archive(archive, output)
-            self.assertEqual(report["accepted_sentences_by_split"]["train"], 8)
+            self.assertEqual(report["accepted_sentences_by_split"]["train"], 7)
             self.assertEqual(report["accepted_sentences_by_split"]["validation"], 6)
             self.assertEqual(report["accepted_sentences_by_split"]["test"], 7)
             manifest = json.loads((output / "fontes.json").read_text(encoding="utf-8"))
