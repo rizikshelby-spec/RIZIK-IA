@@ -38,6 +38,7 @@ class ReDialQuarantineTests(unittest.TestCase):
 
     def test_rejects_speaker_misalignment_between_original_and_translation(self):
         row = make_row()
+        row["messages_translated"][0]["senderWorkerId"] = "private-worker-b"
         row["messages_translated"][1]["senderWorkerId"] = "private-worker-a"
         record, reason = build_record(row, "train")
         self.assertIsNone(record)
