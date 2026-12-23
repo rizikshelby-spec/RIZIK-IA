@@ -109,3 +109,16 @@ jobs:
           python -m unittest scripts.testar_gate_publicacao_bachgpt -v
           python -m py_compile scripts/validar_gate_generalizacao.py scripts/testar_gate_generalizacao.py
           python -m unittest scripts.testar_gate_generalizacao -v
+          node --input-type=module --check < scripts/avaliar_generalizacao_independente.mjs
+
+      - name: Avaliar generalização independente do runtime sem acessar os 31 casos
+        run: node scripts/avaliar_generalizacao_independente.mjs
+
+      - name: Preservar relatório de generalização independente
+        if: always() && hashFiles('avaliacao/resultados/generalizacao-independente.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: bach-independent-generalization-report
+          path: avaliacao/resultados/generalizacao-independente.json
+          if-no-files-found: error
+          retention-days: 90
