@@ -67,6 +67,27 @@ class TestCatalogoFontes(unittest.TestCase):
             self.assertIn(track, tracks)
             self.assertTrue(tracks[track]["requirements"])
 
+    def test_common_voice_releases_ptbr_are_versioned_but_not_auto_approved(self):
+        data = json.loads(CATALOG.read_text(encoding="utf-8"))
+        source = next(x for x in data["candidates"] if x["id"] == "COMMON-VOICE-PT-CC0")
+        releases = source["verified_release_details"]
+        self.assertEqual(releases["scripted_speech"]["version"], "28.0")
+        self.assertEqual(releases["scripted_speech"]["locale"], "pt-BR")
+        self.assertEqual(releases["spontaneous_speech"]["version"], "6.0")
+        self.assertEqual(releases["spontaneous_speech"]["locale"], "pt-BR")
+        self.assertIn("not yet verified", releases["spontaneous_speech"]["status"])
+        self.assertNotEqual(source["status"], "approved")
+        self.assertIsNot(source.get("training_permission"), True)
+
+    def test_human_dialogue_contributions_require_individual_consent(self):
+        data = json.loads(CATALOG.read_text(encoding="utf-8"))
+        source = next(x for x in data["candidates"] if x["id"] == "HUMAN-CONTRIBUTED-PTBR-DIALOGUES")
+        self.assertIn("each_contributor", source["status"])
+        self.assertIn("consent", source["acceptance_rule"])
+        self.assertNotEqual(source["status"], "approved")
+        self.assertIs(source["training_permission"], False)
+        self.assertIs(source["commercial_use_allowed"], False)
+
     def test_educapes_exclui_licencas_nao_comerciais(self):
         data = json.loads(CATALOG.read_text(encoding="utf-8"))
         source = next(x for x in data["candidates"] if x["id"] == "EDUCAPES-OER")
