@@ -23,7 +23,7 @@ def make_row():
 
 class ReDialQuarantineTests(unittest.TestCase):
     def test_preserves_original_and_translation_without_worker_ids(self):
-        record, reason = build_record(make_row(), "train")
+        record, reason = build_record(make_row(), "train", b"test-salt")
         self.assertIsNone(reason)
         self.assertEqual(record["messages_original"][0]["role"], "user")
         self.assertEqual(record["messages_ptbr"][1]["role"], "assistant")
@@ -36,11 +36,33 @@ class ReDialQuarantineTests(unittest.TestCase):
         self.assertIn("Hi, what film", encoded)
         self.assertIn("Oi, que filme", encoded)
 
+    def test_opaque_participant_family_is_consistent_only_within_the_same_salt(self):
+        first = make_row()
+        second = make_row()
+        second["conversationId"] = "dialogue-002"
+        second["initiatorWorkerId"] = "private-worker-c"
+        second["respondentWorkerId"] = "private-worker-a"
+        second["messages"] = [
+            {"senderWorkerId": "private-worker-c", "text": "Oi, procurei um filme."},
+            {"senderWorkerId": "private-worker-a", "text": "Recomendo um drama."},
+        ]
+        second["messages_translated"] = [
+            {"senderWorkerId": "private-worker-c", "text": "Oi, procurei um filme."},
+            {"senderWorkerId": "private-worker-a", "text": "Recomendo um drama."},
+        ]
+        first_record, first_reason = build_record(first, "train", b"same-salt")
+        second_record, second_reason = build_record(second, "train", b"same-salt")
+        self.assertIsNone(first_reason)
+        self.assertIsNone(second_reason)
+        self.assertEqual(len(set(first_record["participant_families"]) & set(second_record["participant_families"])), 1)
+        self.assertNotIn("private-worker-a", json.dumps(first_record))
+        self.assertNotIn("private-worker-a", json.dumps(second_record))
+
     def test_rejects_speaker_misalignment_between_original_and_translation(self):
         row = make_row()
         row["messages_translated"][0]["senderWorkerId"] = "private-worker-b"
         row["messages_translated"][1]["senderWorkerId"] = "private-worker-a"
-        record, reason = build_record(row, "train")
+        record, reason = build_record(row, "train", b"test-salt")
         self.assertIsNone(record)
         self.assertEqual(reason, "translation_speaker_alignment_mismatch")
 
@@ -54,7 +76,7 @@ class ReDialQuarantineTests(unittest.TestCase):
             1,
             {"senderWorkerId": "private-worker-a", "text": "Gosto de ficção científica."},
         )
-        record, reason = build_record(row, "train")
+        record, reason = build_record(row, "train", b"test-salt")
         self.assertIsNone(reason)
         self.assertEqual(len(record["messages_original"]), 2)
         self.assertEqual(len(record["messages_ptbr"]), 2)
@@ -75,7 +97,7 @@ class ReDialQuarantineTests(unittest.TestCase):
             {"senderWorkerId": "private-worker-b", "text": "Recomendo um filme de ficção científica."},
             {"senderWorkerId": "private-worker-a", "text": "Obrigado pela sugestão."},
         ]
-        record, reason = build_record(row, "train")
+        record, reason = build_record(row, "train", b"test-salt")
         self.assertIsNone(reason)
         self.assertEqual(record["messages_ptbr"][0]["role"], "assistant")
         self.assertEqual(record["messages_ptbr"][-1]["role"], "user")
@@ -84,21 +106,21 @@ class ReDialQuarantineTests(unittest.TestCase):
         row = make_row()
         row["messages"] = row["messages"][:1]
         row["messages_translated"] = row["messages_translated"][:1]
-        record, reason = build_record(row, "train")
+        record, reason = build_record(row, "train", b"test-salt")
         self.assertIsNone(record)
         self.assertEqual(reason, "missing_one_participant_or_unmerged_turns")
 
     def test_rejects_contact_data_before_export(self):
         row = make_row()
         row["messages_translated"][0]["text"] = "Meu e-mail é pessoa@example.com."
-        record, reason = build_record(row, "train")
+        record, reason = build_record(row, "train", b"test-salt")
         self.assertIsNone(record)
         self.assertEqual(reason, "possible_pii:email")
 
     def test_rejects_unknown_participant_in_message(self):
         row = make_row()
         row["messages"][1]["senderWorkerId"] = "unknown-worker"
-        record, reason = build_record(row, "train")
+        record, reason = build_record(row, "train", b"test-salt")
         self.assertIsNone(record)
         self.assertEqual(reason, "invalid_or_incomplete_turns")
 
