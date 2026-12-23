@@ -31,22 +31,30 @@ class ConversationalTrainingTests(unittest.TestCase):
         self.assertTrue(sets[0].isdisjoint(sets[2]))
         self.assertTrue(sets[1].isdisjoint(sets[2]))
 
-    def test_largest_author_component_is_kept_in_train_when_groups_are_skewed(self):
+    def test_largest_author_component_is_kept_in_train_and_holdouts_are_sized(self):
         rows = []
-        for index, source_row in enumerate(self.rows[:23]):
-            row = dict(source_row)
-            row["families"] = {
-                "origin": f"origin-{index}",
-                "authorship": "one-large-author" if index < 15 else f"author-{index}",
-                "task": f"task-{index}",
-                "structure": f"structure-{index}",
-            }
-            rows.append(row)
+        for index in range(50):
+            rows.append({
+                "user": f"Pergunta humana de teste {index}.",
+                "assistant": f"Resposta humana de teste {index}.",
+                "messages": [
+                    {"role": "user", "content": f"Pergunta humana de teste {index}."},
+                    {"role": "assistant", "content": f"Resposta humana de teste {index}."},
+                ],
+                "families": {
+                    "origin": f"origin-{index}",
+                    "authorship": "one-large-author" if index < 20 else f"author-{index}",
+                    "task": f"task-{index}",
+                    "structure": f"structure-{index}",
+                },
+            })
 
         train, validation, test = split_conversations(rows, seed=123)
-        self.assertGreaterEqual(len(train), 17)
-        self.assertGreaterEqual(len(train), 10)
+        self.assertGreaterEqual(len(train), 20)
+        self.assertGreaterEqual(len(validation), 10)
+        self.assertGreaterEqual(len(test), 10)
         self.assertEqual(len(train) + len(validation) + len(test), len(rows))
+        self.assertIn("one-large-author", {row["families"]["authorship"] for row in train})
 
         split_authors = [
             {row["families"]["authorship"] for row in part}
@@ -87,6 +95,15 @@ class ConversationalTrainingTests(unittest.TestCase):
 
     def test_shared_family_never_leaks_between_splits(self):
         rows=[dict(row,families=dict(row["families"])) for row in self.rows]
+        extra=dict(self.rows[0])
+        extra["user"]="Pergunta independente extra para completar o treino."
+        extra["assistant"]="Resposta independente extra."
+        extra["messages"]=[
+            {"role":"user","content":extra["user"]},
+            {"role":"assistant","content":extra["assistant"]},
+        ]
+        extra["families"]=families(99)
+        rows.append(extra)
         rows[1]["families"]["origin"]=rows[0]["families"]["origin"]
         parts=split_conversations(rows,7)
         owner={}
