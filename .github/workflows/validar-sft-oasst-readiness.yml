@@ -45,27 +45,27 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: bach-openassistant-ptbr-candidate
-          repository: \${{ github.repository }}
+          repository: ${{ github.repository }}
           run-id: 50897812635
-          github-token: \${{ secrets.GITHUB_TOKEN }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
           path: corpus_conversas/candidatos/openassistant_ptbr
 
       - name: Baixar a base pré-treinada preservada e o SFT anterior para avaliação
         uses: actions/download-artifact@v4
         with:
           name: bachgpt-v2-gutenberg-base-candidate
-          repository: \${{ github.repository }}
+          repository: ${{ github.repository }}
           run-id: 50875349309
-          github-token: \${{ secrets.GITHUB_TOKEN }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
           path: artifacts/v2-preserved
 
       - name: Baixar checkpoints dos dois SFTs anteriores
         uses: actions/download-artifact@v4
         with:
           name: bachgpt-v2-eos-matched-sft-experiment
-          repository: \${{ github.repository }}
+          repository: ${{ github.repository }}
           run-id: 50885333622
-          github-token: \${{ secrets.GITHUB_TOKEN }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
           path: artifacts/prior-sft
 
       - name: Conferir origem Apache-2.0 e permissões itemizadas
