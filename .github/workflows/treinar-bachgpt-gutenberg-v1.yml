@@ -139,6 +139,15 @@ jobs:
           )},ensure_ascii=False,indent=2))
           PY
 
+      - name: Preservar relatório do preflight estrito (inclusive quando o treino for bloqueado)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bach-preflight-strict-pretraining
+          path: artifacts/bach-core/preflight-strict-pretraining.json
+          if-no-files-found: warn
+          retention-days: 90
+
       - name: Exportar ONNX e verificar equivalência numérica
         run: |
           python exportar_motor_onnx.py \
@@ -204,6 +213,7 @@ jobs:
             artifacts/bach-core/bach_core.onnx
             artifacts/bach-core/tokenizer.json
             artifacts/bach-core/manifest.json
+            artifacts/bach-core/preflight-strict-pretraining.json
             artifacts/bach-core/fontes.json
             artifacts/bach-core/preparation-report.json
             artifacts/bach-core/NOTICE-GUTENBERG.txt
