@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import hmac
 import json
 import re
+import secrets
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -136,7 +138,11 @@ def _validate_dialogue_participants(messages: list[dict[str, str]]) -> bool:
     )
 
 
-def build_record(row: dict[str, Any], split: str) -> tuple[dict[str, Any] | None, str | None]:
+def _opaque_participant_key(worker_id: str, salt: bytes) -> str:
+    return hmac.new(salt, worker_id.encode("utf-8"), hashlib.sha256).hexdigest()[:24]
+
+
+def build_record(row: dict[str, Any], split: str, authorship_salt: bytes) -> tuple[dict[str, Any] | None, str | None]:
     conversation_id = _worker_key(row.get("conversationId", row.get("conversation_id")))
     initiator = _worker_key(row.get("initiatorWorkerId", row.get("initiator_worker_id")))
     respondent = _worker_key(row.get("respondentWorkerId", row.get("respondent_worker_id")))
@@ -166,8 +172,13 @@ def build_record(row: dict[str, Any], split: str) -> tuple[dict[str, Any] | None
     if pii:
         return None, "possible_pii:" + ",".join(pii)
 
-    # Worker IDs are intentionally discarded after in-memory split checks.
-    # The conversation ID is a source-record identifier, not a participant ID.
+    # Worker IDs are intentionally discarded after in-memory checks. Opaque
+    # HMAC participant families retain only within-artifact grouping; the
+    # random salt is never written to disk or logs.
+    participant_families = sorted({
+        _opaque_participant_key(initiator, authorship_salt),
+        _opaque_participant_key(respondent, authorship_salt),
+    })
     return {
         "source_id": SOURCE_ID,
         "source_record_id": f"redial:{split}:{conversation_id}",
@@ -178,6 +189,7 @@ def build_record(row: dict[str, Any], split: str) -> tuple[dict[str, Any] | None
         "messages_original": original,
         "messages_ptbr": translated,
         "turn_count": len(original),
+        "participant_families": participant_families,
         "review_status": "quarantine_machine_translation_not_human_reviewed",
         "training_permission": False,
         "commercial_use_allowed": False,
@@ -185,7 +197,7 @@ def build_record(row: dict[str, Any], split: str) -> tuple[dict[str, Any] | None
     }, None
 
 
-def load_split(path: Path, split: str) -> tuple[list[dict[str, Any]], set[str], Counter]:
+def load_split(path: Path, split: str, authorship_salt: bytes) -> tuple[list[dict[str, Any]], set[str], Counter, dict[str, Any]]:
     table = pq.read_table(path)
     missing = REQUIRED_COLUMNS - set(table.column_names)
     if missing:
@@ -203,12 +215,55 @@ def load_split(path: Path, split: str) -> tuple[list[dict[str, Any]], set[str], 
             workers.add(initiator)
         if respondent:
             workers.add(respondent)
-        record, reason = build_record(row, split)
+        record, reason = build_record(row, split, authorship_salt)
         if record is None:
             rejected[reason or "unknown_rejection"] += 1
         else:
             exported.append(record)
-    return exported, workers, rejected
+    return exported, workers, rejected, _participant_component_diagnostics(exported)
+
+
+def _participant_component_diagnostics(records: list[dict[str, Any]]) -> dict[str, Any]:
+    parent = list(range(len(records)))
+    rank = [0] * len(records)
+
+    def find(value: int) -> int:
+        while parent[value] != value:
+            parent[value] = parent[parent[value]]
+            value = parent[value]
+        return value
+
+    def union(left: int, right: int) -> None:
+        a, b = find(left), find(right)
+        if a == b:
+            return
+        if rank[a] < rank[b]:
+            a, b = b, a
+        parent[b] = a
+        if rank[a] == rank[b]:
+            rank[a] += 1
+
+    owner: dict[str, int] = {}
+    for index, row in enumerate(records):
+        for family in row.get("participant_families", []):
+            previous = owner.get(str(family))
+            if previous is None:
+                owner[str(family)] = index
+            else:
+                union(index, previous)
+
+    sizes = Counter(find(index) for index in range(len(records)))
+    distribution = Counter(sizes.values())
+    largest = max(sizes.values(), default=0)
+    return {
+        "participant_connected_components": len(sizes),
+        "largest_component_conversations": largest,
+        "largest_component_share": round(largest / len(records), 6) if records else 0.0,
+        "component_size_distribution": dict(sorted(distribution.items())),
+        "participant_family_ids_exported": True,
+        "raw_worker_ids_exported": False,
+        "family_ids_are_ephemeral_hmacs": True,
+    }
 
 
 def prepare(output_dir: str | Path, cache_dir: str | Path | None = None) -> dict[str, Any]:
@@ -235,8 +290,16 @@ def prepare(output_dir: str | Path, cache_dir: str | Path | None = None) -> dict
         downloaded[split] = path
         checksums[split] = actual
 
-    train_rows, train_workers, train_rejected = load_split(downloaded["train"], "train")
-    test_rows, test_workers, test_rejected = load_split(downloaded["test"], "test")
+    # Salt efêmero por execução: permite medir e agrupar autoria dentro do
+    # artefato sem reter IDs públicos de trabalhadores nem produzir hashes
+    # estáveis/reidentificáveis entre execuções.
+    authorship_salt = secrets.token_bytes(32)
+    train_rows, train_workers, train_rejected, train_authorship = load_split(
+        downloaded["train"], "train", authorship_salt
+    )
+    test_rows, test_workers, test_rejected, test_authorship = load_split(
+        downloaded["test"], "test", authorship_salt
+    )
     overlap = train_workers & test_workers
     if overlap:
         raise ValueError(
@@ -274,6 +337,8 @@ def prepare(output_dir: str | Path, cache_dir: str | Path | None = None) -> dict
         "train_distinct_participants": len(train_workers),
         "test_distinct_participants": len(test_workers),
         "train_test_worker_overlap": 0,
+        "train_authorship_diagnostics": train_authorship,
+        "test_authorship_diagnostics": test_authorship,
         "pii_or_format_rejections_train": dict(sorted(train_rejected.items())),
         "pii_or_format_rejections_test": dict(sorted(test_rejected.items())),
         "deduplicated_records": len(train_rows) + len(test_rows) - len(deduplicated),
