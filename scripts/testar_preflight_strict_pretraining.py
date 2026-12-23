@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.preflight_strict_pretraining import audit_preflight
+from scripts.preflight_strict_pretraining import audit_preflight, audit_source_readiness
 
 
 def build_fixture(root: Path):
@@ -283,6 +283,39 @@ class StrictPreflightTests(unittest.TestCase):
             budget.write_text(json.dumps(token_data), encoding="utf-8")
             report = audit_preflight(data, manifest_path, budget)
             self.assertTrue(any("não corresponde ao conteúdo efetivamente revisado" in item for item in report["blockers"]))
+
+    def test_source_readiness_passes_before_tokenizer_only_with_all_human_reviews(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data, manifest_path, _budget = build_fixture(Path(tmp))
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            document_splits = {"train": [], "validation": [], "test": []}
+            for item in manifest["documents"]:
+                file_path = data / item["path"]
+                document_splits[item["split"]].append(
+                    (str(file_path), file_path.read_text(encoding="utf-8"))
+                )
+            report = audit_source_readiness(data, document_splits)
+            self.assertEqual(report["status"], "passed")
+            self.assertFalse(report["tokenizer_training_started"])
+            self.assertFalse(report["optimizer_started"])
+
+    def test_source_readiness_blocks_owner_only_sources_before_tokenizer(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data, manifest_path, _budget = build_fixture(Path(tmp))
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest["sources"][0].pop("commercial_review")
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            document_splits = {"train": [], "validation": [], "test": []}
+            for item in manifest["documents"]:
+                file_path = data / item["path"]
+                document_splits[item["split"]].append(
+                    (str(file_path), file_path.read_text(encoding="utf-8"))
+                )
+            report = audit_source_readiness(data, document_splits)
+            self.assertEqual(report["status"], "blocked")
+            self.assertTrue(any("falta commercial_review independente" in item for item in report["blockers"]))
+            self.assertFalse(report["tokenizer_training_started"])
+            self.assertFalse(report["optimizer_started"])
 
     def test_token_budget_must_be_bound_to_exact_manifest_hash(self):
         with tempfile.TemporaryDirectory() as tmp:
