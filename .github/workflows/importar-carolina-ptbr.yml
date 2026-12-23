@@ -75,7 +75,11 @@ jobs:
           MAX_FILES: ${{ github.event_name == 'workflow_dispatch' && inputs.max_files || (github.event_name == 'pull_request' && '1' || '0') }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
-            for TAXONOMY in pub wik; do
+            # Amostras pequenas e somente em quarentena para identificar
+            # taxonomias que contenham licenças comerciais explicitamente
+            # declaradas pelo documento original. Soc/jud ficam fora desta
+            # triagem inicial por exigirem análise de privacidade adicional.
+            for TAXONOMY in dat leg uni pub wik; do
               OUTPUT_DIR="corpus_candidatos/carolina_${TAXONOMY}"
               python scripts/importar_carolina_ptbr.py \
                 --output-dir "$OUTPUT_DIR" \
@@ -113,6 +117,8 @@ jobs:
                   "documents_accepted": report["documents_accepted"],
                   "documents_rejected_by_reason": report["documents_rejected_by_reason"],
                   "accepted_documents_by_license": report["accepted_documents_by_license"],
+                  "possible_personal_data_flag_counts": report.get("possible_personal_data_flag_counts", {}),
+                  "personal_data_scan_note": report.get("personal_data_scan_note", ""),
                   "document_metadata_review_sample": report["document_metadata_review_sample"],
                   "training_permission": report["training_permission"],
                   "training_started": report["training_started"]
