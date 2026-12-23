@@ -61,6 +61,25 @@ class ReDialQuarantineTests(unittest.TestCase):
         self.assertIn("I like science fiction.", record["messages_original"][0]["content"])
         self.assertIn("Gosto de ficção científica.", record["messages_ptbr"][0]["content"])
 
+    def test_preserves_dialogues_that_start_or_end_with_either_participant(self):
+        row = make_row()
+        row["messages"] = [
+            {"senderWorkerId": "private-worker-b", "text": "Olá!"},
+            {"senderWorkerId": "private-worker-a", "text": "Oi!"},
+            {"senderWorkerId": "private-worker-b", "text": "Recomendo um filme de ficção científica."},
+            {"senderWorkerId": "private-worker-a", "text": "Obrigado pela sugestão."},
+        ]
+        row["messages_translated"] = [
+            {"senderWorkerId": "private-worker-b", "text": "Olá!"},
+            {"senderWorkerId": "private-worker-a", "text": "Oi!"},
+            {"senderWorkerId": "private-worker-b", "text": "Recomendo um filme de ficção científica."},
+            {"senderWorkerId": "private-worker-a", "text": "Obrigado pela sugestão."},
+        ]
+        record, reason = build_record(row, "train")
+        self.assertIsNone(reason)
+        self.assertEqual(record["messages_ptbr"][0]["role"], "assistant")
+        self.assertEqual(record["messages_ptbr"][-1]["role"], "user")
+
     def test_rejects_missing_or_non_alternating_turns(self):
         row = make_row()
         row["messages"] = row["messages"][:1]
