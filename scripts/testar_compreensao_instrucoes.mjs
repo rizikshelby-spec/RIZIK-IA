@@ -105,6 +105,7 @@ const validList = "1. Opção A\n2. Opção B\n3. Opção C\n4. Opção D";
 const invalidList = "1. Opção A\n2. Opção B\n3. Opção C";
 assert.equal(CompreensaoInstrucoes.validateResponse(validList, exactListPlan).passed, true);
 assert.deepEqual(CompreensaoInstrucoes.validateResponse(invalidList, exactListPlan).failures, ["exact_item_count"]);
+assert.equal(BACHCognition.validateInstructionResponse(validList, exactListPlan).passed, true);
 
 const tablePlan = parse("Compare duas alternativas em uma tabela.");
 assert.equal(CompreensaoInstrucoes.validateResponse(
