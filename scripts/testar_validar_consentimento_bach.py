@@ -138,6 +138,12 @@ class ConsentValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(ConsentValidationError, "quatro revisões"):
             validate_record(record)
 
+    def test_conversation_without_each_participant_consent_is_rejected(self):
+        record = make_record()
+        record["participants"][1]["consent_granted"] = False
+        with self.assertRaisesRegex(ConsentValidationError, "todo participante precisa consentir"):
+            validate_record(record)
+
     def test_pending_record_cannot_enable_training(self):
         record = make_record()
         record["training_permission"] = True
