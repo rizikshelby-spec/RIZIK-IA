@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { CompreensaoInstrucoes } from "../compreensao_instrucoes.js";
+import { BACHCognition } from "../bach_cognition.js";
 const parse = (text, context={}) => CompreensaoInstrucoes.interpretar(text, context);
 
 const simple = parse("Melhore a compreensão da BACH.");
@@ -74,6 +75,19 @@ assert.match(policy, /Restrições explícitas/i);
 assert.match(policy, /Cobertura obrigatória/i);
 assert.equal(CompreensaoInstrucoes.buildPolicyBlock(question), "");
 
+const cognitivePlan = {
+  route:"conversation", intent:"explicit_action", responseShape:"direct_answer",
+  instructionPlan:numbered,
+  execution:{route:"conversation",mode:"execute",stages:["interpret_request","validate_response"],capabilities:["local_memory"],requiresVerification:false,confirmBeforeIrreversibleAction:false}
+};
+const integratedPolicy = BACHCognition.buildDecisionPolicyBlock(cognitivePlan);
+assert.match(integratedPolicy, /IA 1 — compreensão e interpretação/);
+assert.match(integratedPolicy, /Preserve o histórico de conversa/);
+assert.match(integratedPolicy, /Tarefas obrigatórias|Cobertura da instrução/);
+const integratedPrompt = BACHCognition.buildPrompt("Execute as etapas mantendo as restrições.", [], [], "", "", null, null, cognitivePlan);
+assert.match(integratedPrompt, /Preserve o histórico de conversa/);
+assert.match(integratedPrompt, /ordem original obrigatória/);
+
 const longList = Array.from({length:15}, (_,i)=>(i+1)+". Corrija etapa "+(i+1)+".").join("\n");
 const limited = parse(longList);
 assert.equal(limited.tasks.length, 12);
@@ -82,7 +96,7 @@ assert.match(limited.originalText, /Corrija etapa 15/);
 console.log(JSON.stringify({
   status:"passed",
   suite:"IA 1 — compreensão, interpretação e instruções",
-  checks:19,
+  checks:"parser + política de geração integrados",
   benchmark31:"não utilizado",
   training:"não executado"
 }, null, 2));
