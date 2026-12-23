@@ -69,7 +69,7 @@ def validate_records(records: list[dict[str, Any]]) -> dict[str, Any]:
     _require(bool(records), "Lote vazio.")
     seen_conversations: set[str] = set()
     seen_content_hashes: set[str] = set()
-    prompt_split: dict[str, str] = {}
+    seen_prompts: set[str] = set()
     family_split: dict[str, str] = {}
     contributor_split: dict[str, str] = {}
     split_counts: Counter[str] = Counter()
@@ -97,6 +97,7 @@ def validate_records(records: list[dict[str, Any]]) -> dict[str, Any]:
 
         messages = row.get("messages")
         _require(isinstance(messages, list) and 2 <= len(messages) <= 40, f"{prefix}: mensagens insuficientes ou excessivas.")
+        _require(isinstance(messages[0], dict), f"{prefix}: primeira mensagem inválida.")
         _require(messages[0].get("role") == "user", f"{prefix}: o diálogo precisa começar com user.")
         body_parts: list[str] = []
         prompt = ""
@@ -123,9 +124,8 @@ def validate_records(records: list[dict[str, Any]]) -> dict[str, Any]:
         # Prompts longos repetidos são tratados como a mesma família de tarefa e não
         # podem reaparecer em partições diferentes. Saudações curtas não bloqueiam.
         if len(prompt.split()) >= 4:
-            previous_prompt_split = prompt_split.get(prompt)
-            _require(previous_prompt_split in (None, split), f"{prefix}: prompt repetido cruza partições.")
-            prompt_split[prompt] = split
+            _require(prompt not in seen_prompts, f"{prefix}: prompt longo duplicado no lote.")
+            seen_prompts.add(prompt)
 
         previous_family_split = family_split.get(family_id)
         _require(previous_family_split in (None, split), f"{prefix}: family_id cruza partições.")
@@ -139,6 +139,7 @@ def validate_records(records: list[dict[str, Any]]) -> dict[str, Any]:
             ref = str(contributor.get("contributor_ref", "")).strip()
             _require(ANON_REF.fullmatch(ref) is not None, f"{prefix}: contributor_ref precisa ser pseudônimo anônimo.")
             _require(ref not in contributor_map, f"{prefix}: contributor_ref duplicado.")
+            _require(contributor.get("age_18_or_over") is True, f"{prefix}: contribuições de menores de 18 anos estão fora desta primeira coleta.")
             _require(contributor.get("license") == LICENSE, f"{prefix}: licença individual precisa ser CC-BY-4.0.")
             _require(contributor.get("license_url") == LICENSE_URL, f"{prefix}: URL da licença divergente.")
             _require(bool(str(contributor.get("consent_reference", "")).strip()), f"{prefix}: referência privada do consentimento ausente.")
