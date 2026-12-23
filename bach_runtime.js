@@ -162,6 +162,16 @@ function planContextBudget(promptTokenCount,contextSize,requestedNewTokens,useKv
   omittedPromptTokens:Math.max(0,promptTokens-promptBudget)};
 }
 
+export function encodePromptSegments(prompt,segments,tokenizer){
+  const raw=String(prompt??"");
+  if(!tokenizer||typeof tokenizer.encode!=="function")throw new Error("Tokenizer inválido para codificar o prompt.");
+  if(segments===undefined||segments===null)return tokenizer.encode(raw);
+  if(!Array.isArray(segments)||segments.some(part=>typeof part!=="string"))
+    throw new Error("Segmentos do prompt precisam ser uma lista de textos.");
+  if(segments.join("")!==raw)throw new Error("Segmentos do prompt não correspondem ao texto enviado.");
+  return segments.flatMap(part=>tokenizer.encode(part));
+}
+
 async function generate(prompt,options={}){
   const {session,tokenizer,manifest,ort}=await load(options);
   const context=Number(manifest.context)||256;
