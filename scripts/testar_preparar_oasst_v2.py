@@ -237,7 +237,7 @@ class PrepareOASSTV2Tests(unittest.TestCase):
             )
             self.assertEqual(report["status"], "prepared_and_validated")
             self.assertEqual(report["sft_diversity_status"], "blocked")
-            self.assertEqual(report["category_policy"], "question_only_expanded_rules_v2")
+            self.assertEqual(report["category_policy"], "question_only_capability_taxonomy_v3")
             self.assertEqual(len(report["training_messages_sha256"]), 64)
             self.assertEqual(len(report["validation_messages_sha256"]), 64)
             self.assertEqual(len(report["test_messages_sha256"]), 64)
