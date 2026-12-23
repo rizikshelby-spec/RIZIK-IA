@@ -432,6 +432,53 @@ def prepare(
         "test": summarize_partition(test_rows),
     }
 
+    # Holdouts muito pequenos não permitem medir generalização fora do treino.
+    # Bloquear antes de criar qualquer arquivo de SFT ou de validação/teste.
+    minimum_holdout_conversations = 10
+    undersized_holdouts = {
+        name: summary["conversations"]
+        for name, summary in partition_summary.items()
+        if name in {"validation", "test"}
+        and summary["conversations"] < minimum_holdout_conversations
+    }
+    if undersized_holdouts:
+        output.mkdir(parents=True, exist_ok=True)
+        report = {
+            "schema_version": 1,
+            "status": "blocked_external_holdout_too_small",
+            "seed": seed,
+            "base_conversations": len(base_rows),
+            "input_conversations": len(rows),
+            "preference_examples_added_to_candidate": len(preference_rows),
+            "independent_family_counts": family_counts,
+            "partition_summary": partition_summary,
+            "minimum_holdout_conversations": minimum_holdout_conversations,
+            "training_blockers": [
+                f"{name}: apenas {count} conversas; mínimo operacional "
+                f"{minimum_holdout_conversations}."
+                for name, count in sorted(undersized_holdouts.items())
+            ],
+            "source_manifest_sha256": hashlib.sha256(source_manifest_path.read_bytes()).hexdigest(),
+            "base_dataset_sha256": hashlib.sha256(data_path.read_bytes()).hexdigest(),
+            "no_external_holdout_in_training": True,
+            "preference_holdouts_split_with_conversations": False,
+            "pretraining_status": "blocked_same_oasst_source_reserved_for_sft_only",
+            "pretraining_documents": 0,
+            "sft_started": False,
+            "training_started": False,
+            "checkpoints_modified": False,
+            "next_required_action": (
+                "Ampliar diálogos humanos e grupos de autoria independentes até "
+                "validation e test terem pelo menos dez conversas cada. Não reduzir "
+                "o mínimo para liberar o SFT."
+            ),
+        }
+        (output / "preparacao.json").write_text(
+            json.dumps(report, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        return report
+
     # Validar a partição train antes de criar a pasta sft/ ou os holdouts.
     # Um splitter pode ter >=3 componentes globais e ainda deixar um split
     # pequeno demais para o validador; isso é bloqueio, não treino parcial.
