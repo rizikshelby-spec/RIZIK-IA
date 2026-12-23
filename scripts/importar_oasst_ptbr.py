@@ -721,6 +721,14 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
 
     loaded_datasets = [(dataset, load_oasst_ready_messages(dataset)) for dataset in DATASETS]
     authorship_by_tree = build_author_clusters_by_tree(loaded_datasets)
+    cluster_sizes = Counter(authorship_by_tree.values())
+    authorship_diagnostics = {
+        "eligible_trees": len(authorship_by_tree),
+        "independent_author_clusters": len(cluster_sizes),
+        "largest_cluster_tree_count": max(cluster_sizes.values(), default=0),
+        "cluster_tree_count_distribution": dict(sorted(Counter(cluster_sizes.values()).items())),
+        "raw_user_ids_exported": False,
+    }
 
     for dataset, rows in loaded_datasets:
         rejected: Counter = Counter()
@@ -839,6 +847,7 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
         "individual_user_ids_retained": False,
         "authorship_clusters_retained": True,
         "authorship_cluster_method": "connected_components_of_source_user_ids_then_opaque_tree_cluster_id",
+        "authorship_diagnostics": authorship_diagnostics,
         "next_required_action": (
             "Preparar o SFT usando conversas e respostas escolhidas por rank humano, "
             "deduplicar perguntas/respostas, separar componentes de autoria e todas as "
