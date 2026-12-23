@@ -77,7 +77,7 @@ class TestCatalogoFontes(unittest.TestCase):
         self.assertEqual(source["author"], "Orlando Kelm")
         self.assertEqual(source["publisher"], "COERLL, The University of Texas at Austin")
         self.assertIn("CC-BY", source["license_claim"])
-        self.assertIn("exact license-version confirmation", source["license_claim"])
+        self.assertIn("versão jurídica exata", source["license_claim"])
         self.assertIn("Jam Session 1", source["initial_exclusions"][0])
         self.assertIn("Jam Session 2", source["initial_exclusions"][1])
         self.assertIn("não converter", source["acceptance_rule"])
