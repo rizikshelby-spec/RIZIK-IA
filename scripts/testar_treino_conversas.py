@@ -31,6 +31,31 @@ class ConversationalTrainingTests(unittest.TestCase):
         self.assertTrue(sets[0].isdisjoint(sets[2]))
         self.assertTrue(sets[1].isdisjoint(sets[2]))
 
+    def test_largest_author_component_is_kept_in_train_when_groups_are_skewed(self):
+        rows = []
+        for index, source_row in enumerate(self.rows[:19]):
+            row = dict(source_row)
+            row["families"] = {
+                "origin": f"origin-{index}",
+                "authorship": "one-large-author" if index < 15 else f"author-{index}",
+                "task": f"task-{index}",
+                "structure": f"structure-{index}",
+            }
+            rows.append(row)
+
+        train, validation, test = split_conversations(rows, seed=123)
+        self.assertGreaterEqual(len(train), 15)
+        self.assertGreaterEqual(len(train), 10)
+        self.assertEqual(len(train) + len(validation) + len(test), len(rows))
+
+        split_authors = [
+            {row["families"]["authorship"] for row in part}
+            for part in (train, validation, test)
+        ]
+        self.assertTrue(split_authors[0].isdisjoint(split_authors[1]))
+        self.assertTrue(split_authors[0].isdisjoint(split_authors[2]))
+        self.assertTrue(split_authors[1].isdisjoint(split_authors[2]))
+
     def test_same_question_never_leaks_between_splits(self):
         duplicate=dict(self.rows[0])
         duplicate["assistant"]="segunda resposta"
