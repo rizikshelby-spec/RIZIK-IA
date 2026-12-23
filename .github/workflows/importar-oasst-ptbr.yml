@@ -71,7 +71,7 @@ jobs:
           import json
           from pathlib import Path
           root=Path("artifacts/oasst-v2-training-candidate")
-          report=json.loads((root/"relatorio_preparacao.json").read_text(encoding="utf-8"))
+          report=json.loads((root/"preparacao.json").read_text(encoding="utf-8"))
           train=[json.loads(line) for line in (root/"sft/conversas.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
           val=[json.loads(line) for line in (root/"holdout/validation.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
           test=[json.loads(line) for line in (root/"holdout/test.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
