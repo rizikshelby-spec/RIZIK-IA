@@ -300,17 +300,74 @@ def _select_preferred_assistant_children(
 
 
 
-def build_author_clusters_by_tree(
+def selected_assistant_authors_by_tree(
     datasets_with_rows: list[tuple[dict[str, Any], list[dict[str, Any]]]]
-) -> dict[tuple[str, str], str]:
-    """Agrupa árvores pelo autor das respostas assistant usadas como alvo.
+) -> dict[tuple[str, str], set[str]]:
+    """Retorna somente autores assistant presentes em caminhos que entram no SFT.
 
-    A identidade de autoria para o split é definida pelos colaboradores que
-    escreveram respostas assistant supervisionadas. Autores de mensagens
-    prompter não entram no cluster: as suas mensagens são apenas contexto de
-    entrada, não alvos de perda. IDs originais existem só em memória; o JSONL
-    recebe apenas um ID opaco por componente de autores de resposta.
+    A reconstrução usa a mesma seleção por rank/quality do exportador. Ramas
+    alternativas que não serão exportadas não podem criar ligações artificiais
+    entre autores de respostas. Sem sinal humano explícito, o exportador mantém
+    todos os ramos, e todos esses autores continuam sujeitos ao split.
     """
+    selected: dict[tuple[str, str], set[str]] = {}
+
+    for dataset, rows in datasets_with_rows:
+        slug = str(dataset["slug"])
+        by_tree: dict[str, list[dict[str, Any]]] = defaultdict(list)
+        for row in rows:
+            if not isinstance(row, dict) or rejection_reason(row):
+                continue
+            tree_id = str(row.get("message_tree_id", "")).strip()
+            if tree_id:
+                by_tree[tree_id].append(row)
+
+        for tree_id, tree_rows in by_tree.items():
+            # Usa o exportador real para aplicar exatamente a política de
+            # seleção de ramos e a mesma reconstrução de contexto.
+            placeholder = {(slug, tree_id): "pending-authorship-cluster"}
+            conversations = build_conversations(
+                tree_rows,
+                dataset=dataset,
+                authorship_by_tree=placeholder,
+            )
+            row_by_id = {
+                str(row.get("message_id", "")): row
+                for row in tree_rows
+                if isinstance(row, dict)
+            }
+            authors: set[str] = set()
+            for conversation in conversations:
+                for source_record_id in conversation.get("source_record_ids", []):
+                    _, message_id = str(source_record_id).rsplit(":", 1)
+                    source_row = row_by_id.get(message_id)
+                    if not source_row:
+                        continue
+                    if str(source_row.get("role", "")).casefold() != "assistant":
+                        continue
+                    user_id = str(source_row.get("user_id", "")).strip()
+                    if user_id:
+                        authors.add(user_id)
+            if authors:
+                selected[(slug, tree_id)] = authors
+
+    return selected
+
+
+def build_author_clusters_by_tree(
+    datasets_with_rows: list[tuple[dict[str, Any], list[dict[str, Any]]]],
+    selected_authors: dict[tuple[str, str], set[str]] | None = None,
+) -> dict[tuple[str, str], str]:
+    """Agrupa cada árvore com base apenas nos autores assistant exportados.
+
+    Autores de mensagens prompter e respostas assistant descartadas por rank ou
+    quality não são alvos supervisionados e, portanto, não conectam famílias.
+    O mesmo autor de resposta efetivamente usado continua no mesmo split em
+    todas as árvores/revisões em que aparece. IDs brutos ficam só em memória.
+    """
+    selected_authors = selected_authors or selected_assistant_authors_by_tree(
+        datasets_with_rows
+    )
     parent: dict[str, str] = {}
     rank: dict[str, int] = {}
 
@@ -333,22 +390,11 @@ def build_author_clusters_by_tree(
             rank[a] += 1
 
     tree_nodes: dict[tuple[str, str], str] = {}
-    for dataset, rows in datasets_with_rows:
-        slug = str(dataset["slug"])
-        for row in rows:
-            if not isinstance(row, dict) or rejection_reason(row):
-                continue
-            if str(row.get("role", "")).casefold() != "assistant":
-                continue
-            tree_id = str(row.get("message_tree_id", "")).strip()
-            user_id = str(row.get("user_id", "")).strip()
-            if not tree_id or not user_id:
-                continue
-            tree_key = (slug, tree_id)
-            tree_node = "tree:" + slug + ":" + tree_id
-            author_node = "assistant-author:" + user_id
-            tree_nodes[tree_key] = tree_node
-            union(tree_node, author_node)
+    for (slug, tree_id), authors in selected_authors.items():
+        tree_node = "tree:" + slug + ":" + tree_id
+        tree_nodes[(slug, tree_id)] = tree_node
+        for user_id in authors:
+            union(tree_node, "assistant-author:" + user_id)
 
     component_trees: dict[str, list[str]] = defaultdict(list)
     for tree_key, tree_node in tree_nodes.items():
@@ -357,7 +403,7 @@ def build_author_clusters_by_tree(
     result: dict[tuple[str, str], str] = {}
     for nodes in component_trees.values():
         ordered = sorted(set(nodes))
-        digest = hashlib.sha256("\\n".join(ordered).encode("utf-8")).hexdigest()[:24]
+        digest = hashlib.sha256("\n".join(ordered).encode("utf-8")).hexdigest()[:24]
         cluster_id = "openassistant:assistant-author-cluster:" + digest
         for node in ordered:
             _, slug, tree_id = node.split(":", 2)
@@ -728,18 +774,17 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
     total_rows = 0
 
     loaded_datasets = [(dataset, load_oasst_ready_messages(dataset)) for dataset in DATASETS]
-    authorship_by_tree = build_author_clusters_by_tree(loaded_datasets)
+    selected_assistant_authors = selected_assistant_authors_by_tree(loaded_datasets)
+    authorship_by_tree = build_author_clusters_by_tree(
+        loaded_datasets, selected_assistant_authors
+    )
     cluster_sizes = Counter(authorship_by_tree.values())
     assistant_author_ids = {
-        (str(dataset["slug"]), str(row.get("user_id", "")).strip())
-        for dataset, rows in loaded_datasets
-        for row in rows
-        if isinstance(row, dict)
-        and str(row.get("role", "")).casefold() == "assistant"
-        and not rejection_reason(row)
-        and str(row.get("message_tree_id", "")).strip()
-        and str(row.get("user_id", "")).strip()
+        (slug, author)
+        for (slug, tree_id), authors in selected_assistant_authors.items()
+        for author in authors
     }
+    selected_tree_count = len(selected_assistant_authors)
     prompt_author_ids = {
         (str(dataset["slug"]), str(row.get("user_id", "")).strip())
         for dataset, rows in loaded_datasets
@@ -751,6 +796,7 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
     }
     authorship_diagnostics = {
         "eligible_trees": len(authorship_by_tree),
+        "selected_exported_trees": selected_tree_count,
         "independent_author_clusters": len(cluster_sizes),
         "largest_cluster_tree_count": max(cluster_sizes.values(), default=0),
         "cluster_tree_count_distribution": dict(sorted(Counter(cluster_sizes.values()).items())),
