@@ -183,8 +183,9 @@ def check_sft_readiness(
         reasons.append("A preparação não comprova isolamento dos holdouts externos.")
     if preparation.get("sft_dataset_sha256") != dataset_hash:
         reasons.append("Hash do dataset não corresponde ao relatório de preparação.")
-    if preparation.get("source_manifest_sha256") != source_manifest_hash:
-        reasons.append("Hash do manifesto de fontes não corresponde à preparação.")
+    prepared_sft_manifest_hash = preparation.get("sft_source_manifest_sha256")
+    if prepared_sft_manifest_hash != source_manifest_hash:
+        reasons.append("Hash da cópia do manifesto usada no SFT não corresponde à preparação.")
     if _int_or_default(preparation.get("pretrain_and_sft_train_partition")) != train_conversations:
         reasons.append("Contagem de conversas não corresponde à partição de treino preparada.")
     if _int_or_default(preparation.get("external_validation_holdout"), 0) < MIN_EXTERNAL_HOLDOUT:
