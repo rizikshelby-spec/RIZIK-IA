@@ -120,24 +120,45 @@ class OASSTImportTests(unittest.TestCase):
             with self.subTest(user_id=missing):
                 self.assertEqual(rejection_reason(row), "missing_user_id")
 
-    def test_shared_authors_across_trees_receive_one_opaque_family(self):
+    def test_authorship_split_tracks_assistant_targets_not_shared_prompt_authors(self):
         rows = [
-            message("u1", None, "prompter", "Pergunta da árvore A.", message_tree_id="tree-a", user_id="shared-author"),
-            message("a1", "u1", "assistant", "Resposta da árvore A.", message_tree_id="tree-a", user_id="assistant-a"),
-            message("u2", None, "prompter", "Pergunta da árvore B.", message_tree_id="tree-b", user_id="shared-author"),
-            message("a2", "u2", "assistant", "Resposta da árvore B.", message_tree_id="tree-b", user_id="assistant-b"),
+            message("u1", None, "prompter", "Pergunta da árvore A.", message_tree_id="tree-a", user_id="shared-prompt-author"),
+            message("a1", "u1", "assistant", "Resposta da árvore A.", message_tree_id="tree-a", user_id="assistant-author-a"),
+            message("u2", None, "prompter", "Pergunta da árvore B.", message_tree_id="tree-b", user_id="shared-prompt-author"),
+            message("a2", "u2", "assistant", "Resposta da árvore B.", message_tree_id="tree-b", user_id="assistant-author-b"),
+            message("u3", None, "prompter", "Outra pergunta da árvore C.", message_tree_id="tree-c", user_id="another-prompt-author"),
+            message("a3", "u3", "assistant", "Outra resposta da árvore C.", message_tree_id="tree-c", user_id="assistant-author-a"),
         ]
         conversations = build_conversations(rows)
-        self.assertEqual(len(conversations), 2)
-        left, right = conversations
-        self.assertEqual(left["families"]["authorship"], right["families"]["authorship"])
-        self.assertNotIn("shared-author", json.dumps(conversations))
+        self.assertEqual(len(conversations), 3)
+        by_origin = {row["families"]["origin"].rsplit(":", 1)[-1]: row for row in conversations}
+        left = by_origin["tree-a"]
+        right = by_origin["tree-b"]
+        third = by_origin["tree-c"]
+        self.assertNotEqual(
+            left["families"]["authorship"],
+            right["families"]["authorship"],
+            "o mesmo autor de prompt em árvores diferentes não deve unir respostas de autores diferentes",
+        )
+        self.assertEqual(
+            left["families"]["authorship"],
+            third["families"]["authorship"],
+            "o mesmo autor de respostas assistant deve ficar no mesmo split",
+        )
+        self.assertNotIn("shared-prompt-author", json.dumps(conversations))
+        self.assertNotIn("assistant-author-a", json.dumps(conversations))
         self.assertNotIn("user_id", json.dumps(conversations))
-        self.assertIn("author-cluster:", left["families"]["authorship"])
+        self.assertIn("assistant-author-cluster:", left["families"]["authorship"])
 
-    def test_author_cluster_links_trees_across_both_oasst_revisions(self):
-        oasst1=[message("u1",None,"prompter","Pergunta de uma revisão.",message_tree_id="tree-one",user_id="same-person")]
-        oasst2=[message("u2",None,"prompter","Pergunta da outra revisão.",message_tree_id="tree-two",user_id="same-person")]
+    def test_author_cluster_links_assistant_target_author_across_both_oasst_revisions(self):
+        oasst1=[
+            message("u1",None,"prompter","Pergunta de uma revisão.",message_tree_id="tree-one",user_id="prompt-one"),
+            message("a1", "u1", "assistant", "Resposta da primeira revisão.", message_tree_id="tree-one", user_id="same-assistant"),
+        ]
+        oasst2=[
+            message("u2",None,"prompter","Pergunta da outra revisão.",message_tree_id="tree-two",user_id="prompt-two"),
+            message("a2", "u2", "assistant", "Resposta da outra revisão.", message_tree_id="tree-two", user_id="same-assistant"),
+        ]
         clusters=build_author_clusters_by_tree([
             (DATASETS[0],oasst1),
             (DATASETS[1],oasst2)
