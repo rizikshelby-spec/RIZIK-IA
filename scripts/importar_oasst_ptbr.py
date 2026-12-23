@@ -653,6 +653,15 @@ def build_preference_pairs(
             best_rank = min(rank for rank, _ in ranked)
             chosen_rows = [row for rank, row in ranked if rank == best_rank]
             rejected_rows = [(rank, row) for rank, row in ranked if rank > best_rank]
+            if len(chosen_rows) > 1:
+                quality = [
+                    (_label_values(row.get("labels")).get("quality"), row)
+                    for row in chosen_rows
+                ]
+                scored = [(score, row) for score, row in quality if score is not None]
+                if scored:
+                    best_quality = max(score for score, _ in scored)
+                    chosen_rows = [row for score, row in scored if score == best_quality]
             for chosen in chosen_rows:
                 for rejected_rank, rejected in rejected_rows:
                     comparisons.append((chosen, rejected, "human_rank", best_rank, rejected_rank))
@@ -671,7 +680,9 @@ def build_preference_pairs(
                         comparisons.append((chosen, rejected, "human_quality", best_quality, rejected_quality))
 
         tree_id = str(parent.get("message_tree_id", "")).strip()
-        if not tree_id:
+        if not tree_id or (dataset["slug"], tree_id) not in authorship_by_tree:
+            # A preferência só pode ser exportada quando o prompt pertence a
+            # uma árvore com pelo menos uma resposta SFT selecionada e autora identificada.
             continue
         prompt_text = sanitize_text(str(parent["text"]).strip(), redactions)
         if not prompt_text:
@@ -813,14 +824,10 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
     authorship_by_tree = build_author_clusters_by_tree(loaded_datasets)
     cluster_sizes = Counter(authorship_by_tree.values())
     assistant_author_ids = {
-        (str(dataset["slug"]), str(row.get("user_id", "")).strip())
+        (str(dataset["slug"]), author_id)
         for dataset, rows in loaded_datasets
-        for row in rows
-        if isinstance(row, dict)
-        and str(row.get("role", "")).casefold() == "assistant"
-        and not rejection_reason(row)
-        and str(row.get("message_tree_id", "")).strip()
-        and str(row.get("user_id", "")).strip()
+        for selected_authors in _selected_assistant_authors_by_tree(dataset, rows).values()
+        for author_id in selected_authors
     }
     prompt_author_ids = {
         (str(dataset["slug"]), str(row.get("user_id", "")).strip())
