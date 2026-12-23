@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { CompreensaoInstrucoes } from "../compreensao_instrucoes.js";
 import { AgenteCognitivo } from "../agente_cognitivo.js";
 import { BACHCognition } from "../bach_cognition.js";
+import { Intelligence } from "../intelligence.js";
 
 // Suíte de desenvolvimento independente. Nenhum item vem do benchmark congelado.
 const parse = (text, context = {}) => CompreensaoInstrucoes.interpretar(text, context);
@@ -66,12 +67,18 @@ const stableScience = AgenteCognitivo.plan("Como funciona a fotossíntese?");
 assert.equal(stableScience.shouldResearch, false);
 assert.equal(stableScience.execution.route, "conversation");
 
-// 7) Pesquisa explicitamente solicitada e atual continua autorizada.
+// 7) Comparação exata de frações deve ficar na rota determinística local.
+const fractionPrompt = "Compare as frações 1/2 e 2/3.";
+const fractionPlan = AgenteCognitivo.plan(fractionPrompt);
+assert.equal(fractionPlan.execution.route, "deterministic");
+assert.match(Intelligence.handle(fractionPrompt), /2\/3 é maior que 1\/2/);
+
+// 8) Pesquisa explicitamente solicitada e atual continua autorizada.
 const requestedResearch = AgenteCognitivo.plan("Pesquise notícias atuais sobre astronomia.");
 assert.equal(requestedResearch.shouldResearch, true);
 assert.equal(requestedResearch.execution.route, "research");
 
-// 8) O prompt de geração recebe diretrizes explícitas de coerência e formato.
+// 9) O prompt de geração recebe diretrizes explícitas de coerência e formato.
 const generationPolicy = BACHCognition.buildDecisionPolicyBlock({
   route: "conversation",
   intent: "explicit_action",
