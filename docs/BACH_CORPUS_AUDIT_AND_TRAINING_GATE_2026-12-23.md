@@ -48,7 +48,7 @@ O workflow existente `Importar Corpus Carolina PT-BR por licença de documento` 
 
 ## Expansão conversacional humana
 
-O candidato OASST1/OASST2 PT-BR já preparado contém 411 caminhos de conversa e 1.038 mensagens elegíveis. O artefato também contém 779 pares de preferência humana; os pares representam 538 perguntas únicas. Após normalização e deduplicação contra os diálogos existentes, a auditoria offline encontrou **146 pares pergunta/resposta potencialmente novos**.
+O candidato OASST1/OASST2 PT-BR já preparado contém 411 caminhos de conversa e 1.038 mensagens elegíveis. O artefato também contém 779 pares de preferência humana; os pares representam 538 perguntas únicas. Após normalização e deduplicação contra os diálogos existentes, a auditoria offline encontrou **141 pares pergunta/resposta potencialmente novos**.
 
 A preparação nova:
 - exige a presença de `user_id` no processamento em memória para construir componentes de autoria entre árvores e entre OASST1/OASST2;
@@ -59,6 +59,12 @@ A preparação nova:
 - verifica SHA-256 de conversas, preferências e manifesto;
 - realiza a separação de origem, autoria, tarefa e estrutura depois de unir os exemplos elegíveis, para que os holdouts continuem independentes;
 - reserva OASST exclusivamente ao SFT, não ao pré-treinamento.
+
+### Bloqueio encontrado no preflight de autoria
+
+A importação mais recente exige identificador de participante válido apenas em memória, não exporta esses IDs e calcula clusters usando somente autores de respostas assistant que serão alvos de loss. A primeira medição encontrou todas as 450 árvores elegíveis conectadas em um único componente. Por isso, não existe divisão independente segura para treino, validação e teste neste candidato. O preparador agora grava um relatório de bloqueio por insuficiência de clusters, sem criar arquivos SFT ou holdouts, quando alguma das quatro famílias tem menos de três grupos independentes. A nova auditoria apresenta somente contagens agregadas por colaborador e cenários hipotéticos de exclusão por contribuição alta; não remove pessoas automaticamente e não publica identificadores.
+
+A contagem de 141 pares é a deduplicação exata de pergunta + resposta escolhida contra a base de 411 diálogos e entre os próprios pares, usando normalização Unicode NFKC, casefold e espaços. Somente respostas humanas com rank 0 são candidatas; respostas rejeitadas continuam fora do SFT.
 
 A nova preparação precisa passar CI e ser executada sobre um novo artefato de importação produzido pelo código atualizado. O artefato antigo sem os novos hashes/famílias não é compatível e não será reutilizado.
 
