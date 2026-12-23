@@ -108,6 +108,24 @@ assert.equal(CompreensaoInstrucoes.validateResponse(validList, exactListPlan).pa
 assert.deepEqual(CompreensaoInstrucoes.validateResponse(invalidList, exactListPlan).failures, ["exact_item_count"]);
 assert.equal(BACHCognition.validateInstructionResponse(validList, exactListPlan).passed, true);
 
+
+const numberedItemPlan = parse("Responda com exatamente 3 itens numerados, cada um com no máximo 2 palavras.");
+assert.deepEqual(numberedItemPlan.length, {
+  unit: "multiple",
+  limits: [{unit:"items",exact:3,numbered:true},{unit:"words_per_item",max:2}]
+});
+const numberedGood = "1. Backup\n2. Senhas fortes\n3. Atualizações seguras";
+const numberedBad = "1. Backup local urgente\n2. Senhas fortes\n3. Atualizações seguras";
+assert.equal(CompreensaoInstrucoes.validateResponse(numberedGood, numberedItemPlan).passed, true);
+assert.deepEqual(
+  CompreensaoInstrucoes.validateResponse(numberedBad, numberedItemPlan).failures,
+  ["max_words_per_item"]
+);
+assert.deepEqual(
+  CompreensaoInstrucoes.validateResponse("Backup\nSenhas fortes\nAtualizações seguras", numberedItemPlan).failures,
+  ["exact_numbered_items","max_words_per_item"]
+);
+
 const tablePlan = parse("Compare duas alternativas em uma tabela.");
 assert.equal(CompreensaoInstrucoes.validateResponse(
   "| Item | Benefício |\n|---|---|\n| A | Simples |",
