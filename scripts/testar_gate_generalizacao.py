@@ -25,6 +25,7 @@ def valid_report():
         })
     return {
         "schema_version": 1,
+        "ci": {"workflow": "Validar BACH AI", "run_id": "12345", "commit_sha": "a" * 40, "ref": "refs/heads/main"},
         "suite": "bach-independent-generalization-v1",
         "status": "passed",
         "tasks_total": len(tasks),
@@ -64,7 +65,7 @@ class IndependentGeneralizationGateTests(unittest.TestCase):
             try:
                 import os
                 os.chdir(root)
-                result = validate(path.name, digest)
+                result = validate(path.name, digest, "12345")
             finally:
                 os.chdir(old_cwd)
             self.assertEqual(result["status"], "passed")
@@ -81,7 +82,7 @@ class IndependentGeneralizationGateTests(unittest.TestCase):
                 import os
                 os.chdir(root)
                 with self.assertRaisesRegex(ValueError, "SHA-256"):
-                    validate(path.name, "0" * 64)
+                    validate(path.name, "0" * 64, "12345")
             finally:
                 os.chdir(old_cwd)
 
@@ -96,7 +97,7 @@ class IndependentGeneralizationGateTests(unittest.TestCase):
                 import os
                 os.chdir(root)
                 with self.assertRaisesRegex(ValueError, "31 casos congelados"):
-                    validate(path.name, digest)
+                    validate(path.name, digest, "12345")
             finally:
                 os.chdir(old_cwd)
 
@@ -112,7 +113,7 @@ class IndependentGeneralizationGateTests(unittest.TestCase):
                     import os
                     os.chdir(root)
                     with self.assertRaisesRegex(ValueError, field):
-                        validate(path.name, digest)
+                        validate(path.name, digest, "12345")
                 finally:
                     os.chdir(old_cwd)
 
@@ -135,9 +136,24 @@ class IndependentGeneralizationGateTests(unittest.TestCase):
                     import os
                     os.chdir(root)
                     with self.assertRaisesRegex(ValueError, message):
-                        validate(path.name, digest)
+                        validate(path.name, digest, "12345")
                 finally:
                     os.chdir(old_cwd)
+
+    def test_rejects_report_from_a_different_workflow_run(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            report = valid_report()
+            report["ci"]["run_id"] = "99999"
+            path, digest = self._write(root, report)
+            old_cwd = Path.cwd()
+            try:
+                import os
+                os.chdir(root)
+                with self.assertRaisesRegex(ValueError, "run_id do relatório"):
+                    validate(path.name, digest, "12345")
+            finally:
+                os.chdir(old_cwd)
 
     def test_rejects_runtime_only_report_without_neural_generalization(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -150,7 +166,7 @@ class IndependentGeneralizationGateTests(unittest.TestCase):
                 import os
                 os.chdir(root)
                 with self.assertRaisesRegex(ValueError, "Generalização neural real"):
-                    validate(path.name, digest)
+                    validate(path.name, digest, "12345")
             finally:
                 os.chdir(old_cwd)
 
@@ -165,13 +181,13 @@ class IndependentGeneralizationGateTests(unittest.TestCase):
                 import os
                 os.chdir(root)
                 with self.assertRaisesRegex(ValueError, "deriva dos 31"):
-                    validate(path.name, digest)
+                    validate(path.name, digest, "12345")
             finally:
                 os.chdir(old_cwd)
 
     def test_rejects_paths_outside_repository_root(self):
         with self.assertRaisesRegex(ValueError, "não pode sair"):
-            validate("../outside.json", "0" * 64)
+            validate("../outside.json", "0" * 64, "12345")
 
 
 if __name__ == "__main__":
