@@ -170,3 +170,18 @@ A execução `51282341304` (workflow `BACHGPT — baseline pós-correção BPE n
 Cada caso atingiu o limite de 96 tokens gerados; nenhum recebeu nota humana. Não houve melhoria de casos nem regressões por ID, porque ambos os lados ficaram em 0/31. A comparação é apenas diagnóstica da fronteira de tokenização, **não comprova aprendizagem, generalização ou aprovação conversacional**. O relatório do workflow registra `training_started=false`, `checkpoints_modified=false` e `published=false`.
 
 A execução mais recente do mesmo workflow, run `51282711322`, foi cancelada após a atualização do branch; o workflow foi então alterado para `workflow_dispatch` apenas. Agora exige caminho e SHA-256 de um relatório aprovado da suíte independente de generalização. O validador `scripts/validar_gate_generalizacao.py` rejeita relatório sem quatro áreas (compreensão, matemática/lógica, português e generalização), tarefas falhas, hash divergente, uso dos 31 casos, treino, alteração de pesos ou publicação. Testes do gate foram adicionados à validação BACH. Nenhuma nova execução dos 31 casos deve ocorrer até que exista esse relatório independente aprovado.
+
+
+
+### Suíte independente de generalização do runtime — nova etapa
+
+Foi acrescentado o runner `scripts/avaliar_generalizacao_independente.mjs`, com 23 tarefas novas em quatro áreas: compreensão, matemática/lógica, português e integração/roteamento. O runner escreve `avaliacao/resultados/generalizacao-independente.json` e a validação BACH preserva o resultado como artefato `bach-independent-generalization-report`.
+
+A classificação do relatório não pode ser confundida com aprovação neural:
+- quando os 23 testes do runtime passarem, o status será `runtime_passed_neural_pending`;
+- o runner não carrega nem mede o Transformer, não treina e não altera pesos;
+- portanto, esse resultado isolado não satisfaz o gate dos 31 casos.
+
+O validador `scripts/validar_gate_generalizacao.py` agora exige, além do SHA-256 e das quatro categorias runtime, um bloco separado de evidência neural aprovado: checkpoint identificado por SHA-256, no mínimo 20 tarefas neurais inéditas aprovadas, sem uso/derivação dos 31 casos. O workflow manual dos 31 casos baixa o artefato de uma execução anterior, confere o hash e executa o gate antes de baixar o checkpoint ou iniciar a comparação.
+
+**Estado atual:** a suíte foi adicionada ao código e ao workflow; sua execução/artefato ainda precisa ser confirmada pela CI. Nenhuma generalização neural foi declarada. O baseline de 31 casos não deve ser repetido até passar a evidência neural independente.
