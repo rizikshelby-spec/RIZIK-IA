@@ -114,6 +114,225 @@ def _source_review_blockers(source: dict[str, Any], source_id: str) -> list[str]
     return blockers
 
 
+def audit_source_readiness(
+    data_dir: str | Path,
+    document_splits: dict[str, list[tuple[str, str]]],
+    *,
+    min_train_authors: int = 4,
+    max_dominant_author_share: float = 0.50,
+    min_train_genres: int = 3,
+) -> dict[str, Any]:
+    """Fail-closed source/rights gate that runs before any tokenizer is trained."""
+    data_root = Path(data_dir).resolve()
+    manifest_path = data_root / "fontes.json"
+    manifest = _load_json(manifest_path, "Manifesto")
+    blockers: list[str] = []
+
+    sources = manifest.get("sources")
+    documents = manifest.get("documents")
+    if not isinstance(sources, list) or not isinstance(documents, list):
+        raise ValueError("Manifesto precisa conter listas sources e documents.")
+
+    source_by_id: dict[str, dict[str, Any]] = {}
+    for source in sources:
+        if not isinstance(source, dict):
+            blockers.append("Manifesto contém fonte que não é objeto.")
+            continue
+        source_id = str(source.get("id", "")).strip()
+        if not source_id or source_id in source_by_id:
+            blockers.append(f"ID de fonte ausente/duplicado: {source_id!r}.")
+            continue
+        source_by_id[source_id] = source
+        blockers.extend(_source_review_blockers(source, source_id))
+
+    if manifest.get("whole_document_splits_preserved") is not True:
+        blockers.append("Manifesto não confirma separação por documento inteiro.")
+    if manifest.get("training_started") is True or manifest.get("checkpoint_modified") is True:
+        blockers.append("Manifesto declara treino/checkpoint já modificado; exige investigação.")
+    excluded = {
+        str(item).replace(".", "").replace("/", "")
+        for item in manifest.get("excluded_acts", [])
+    }
+    if "Lei 11.340/2006".replace(".", "").replace("/", "") not in excluded:
+        blockers.append("A Lei 11.340/2006 não está explicitamente registrada como excluída.")
+
+    split_names = {"train", "validation", "test"}
+    loaded: dict[Path, tuple[str, str]] = {}
+    for split, rows in document_splits.items():
+        if split not in split_names:
+            blockers.append(f"Split de entrada inválido: {split!r}.")
+            continue
+        for source_path, text_value in rows:
+            resolved = Path(source_path).resolve()
+            if resolved in loaded:
+                blockers.append(f"Documento carregado mais de uma vez: {resolved}.")
+            loaded[resolved] = (split, text_value)
+
+    seen_paths: set[str] = set()
+    seen_hashes: dict[str, str] = {}
+    referenced_sources: set[str] = set()
+    family_splits: dict[str, set[str]] = defaultdict(set)
+    by_split: dict[str, list[dict[str, Any]]] = {name: [] for name in split_names}
+    train_authors: set[str] = set()
+    validation_authors: set[str] = set()
+    test_authors: set[str] = set()
+    train_genres: Counter[str] = Counter()
+    literary_chars: Counter[str] = Counter()
+    literary_total = 0
+
+    for index, document in enumerate(documents, 1):
+        if not isinstance(document, dict):
+            blockers.append(f"Documento {index} não é objeto.")
+            continue
+        relative_text = str(document.get("path", "")).strip()
+        source_id = str(document.get("source_id", "")).strip()
+        split = str(document.get("split", "")).strip()
+        if not relative_text or relative_text in seen_paths:
+            blockers.append(f"Documento {index}: caminho ausente/duplicado.")
+            continue
+        seen_paths.add(relative_text)
+        if split not in split_names:
+            blockers.append(f"{relative_text}: split inválido ({split!r}).")
+            continue
+        if source_id not in source_by_id:
+            blockers.append(f"{relative_text}: source_id ausente do manifesto ({source_id}).")
+            continue
+        referenced_sources.add(source_id)
+
+        relative = Path(relative_text)
+        if relative.is_absolute() or ".." in relative.parts:
+            blockers.append(f"{relative_text}: caminho fora da raiz do corpus.")
+            continue
+        file_path = (data_root / relative).resolve()
+        try:
+            file_path.relative_to(data_root)
+        except ValueError:
+            blockers.append(f"{relative_text}: caminho fora da raiz do corpus.")
+            continue
+        if not file_path.is_file():
+            blockers.append(f"{relative_text}: arquivo não encontrado.")
+            continue
+
+        expected_hash = str(document.get("sha256", "")).lower()
+        if not SHA256_RE.fullmatch(expected_hash):
+            blockers.append(f"{relative_text}: SHA-256 inválido no manifesto.")
+            continue
+        actual_hash = hashlib.sha256(file_path.read_bytes()).hexdigest()
+        if actual_hash != expected_hash:
+            blockers.append(f"{relative_text}: SHA-256 real diverge do manifesto.")
+        source_hash = str(source_by_id[source_id].get("reviewed_document_sha256", "")).lower()
+        if source_hash != expected_hash:
+            blockers.append(f"{relative_text}: hash do documento não corresponde ao hash vinculado às revisões humanas.")
+        if actual_hash in seen_hashes:
+            blockers.append(f"{relative_text}: conteúdo duplicado com {seen_hashes[actual_hash]}.")
+        else:
+            seen_hashes[actual_hash] = relative_text
+
+        if file_path not in loaded:
+            blockers.append(f"{relative_text}: documento não foi carregado pelo motor.")
+        else:
+            loaded_split, _loaded_text = loaded[file_path]
+            if loaded_split != split:
+                blockers.append(f"{relative_text}: split carregado diverge do manifesto.")
+        by_split[split].append(document)
+
+        source = source_by_id[source_id]
+        if source_id.startswith("gutenberg-"):
+            author = str(document.get("author", "")).strip()
+            source_author = str(source.get("author", "")).strip()
+            if not author or author != source_author:
+                blockers.append(f"{relative_text}: autoria diverge da fonte.")
+        families = document.get("families")
+        if not isinstance(families, dict):
+            blockers.append(f"{relative_text}: metadados de famílias ausentes.")
+        else:
+            for family_key in ("origin", "authorship", "structure"):
+                family_value = str(families.get(family_key, "")).strip()
+                if not family_value:
+                    blockers.append(f"{relative_text}: família {family_key} ausente.")
+                else:
+                    family_splits[f"{family_key}:{family_value}"].add(split)
+            if not str(families.get("task", "")).strip():
+                blockers.append(f"{relative_text}: família task ausente.")
+
+        if str(document.get("content_family", "")) == "literature":
+            author = str(document.get("author", "")).strip()
+            genre = str(document.get("genre", "")).strip().casefold()
+            characters = document.get("characters")
+            if not author:
+                blockers.append(f"{relative_text}: autoria literária ausente.")
+            if not genre:
+                blockers.append(f"{relative_text}: gênero literário ausente.")
+            if not isinstance(characters, int) or characters <= 0:
+                blockers.append(f"{relative_text}: caracteres literários inválidos.")
+            if author:
+                if split == "train":
+                    train_authors.add(author)
+                    if isinstance(characters, int) and characters > 0:
+                        literary_chars[author] += characters
+                        literary_total += characters
+                elif split == "validation":
+                    validation_authors.add(author)
+                elif split == "test":
+                    test_authors.add(author)
+            if genre and split == "train" and isinstance(characters, int) and characters > 0:
+                train_genres[genre] += characters
+
+    if set(loaded) != {
+        (data_root / Path(path)).resolve()
+        for path in seen_paths
+        if not Path(path).is_absolute() and ".." not in Path(path).parts
+    }:
+        blockers.append("Arquivos carregados pelo motor não correspondem exatamente aos documentos do manifesto.")
+
+    unused_sources = set(source_by_id) - referenced_sources
+    if unused_sources:
+        blockers.append("Fontes sem documento associado: " + ", ".join(sorted(unused_sources)) + ".")
+    for family, splits in family_splits.items():
+        if len(splits) > 1:
+            blockers.append(f"Família atravessa partições: {family} -> {sorted(splits)}.")
+    if any(not by_split[name] for name in split_names):
+        blockers.append("Treino, validação e teste precisam conter documentos.")
+
+    dominant_share = max(literary_chars.values(), default=0) / literary_total if literary_total else 1.0
+    unseen_validation = sorted(validation_authors - train_authors)
+    unseen_test = sorted(test_authors - train_authors)
+    if len(train_authors) < min_train_authors:
+        blockers.append(f"Autores literários distintos no treino: {len(train_authors)}; mínimo {min_train_authors}.")
+    if len(train_genres) < min_train_genres:
+        blockers.append(f"Gêneros literários distintos no treino: {len(train_genres)}; mínimo {min_train_genres}.")
+    if dominant_share > max_dominant_author_share:
+        blockers.append(f"Concentração do autor dominante: {dominant_share:.6f}; máximo {max_dominant_author_share:.2f}.")
+    if not unseen_validation:
+        blockers.append("Validation não contém autoria literária inédita em relação ao treino.")
+    if not unseen_test:
+        blockers.append("Test não contém autoria literária inédita em relação ao treino.")
+
+    return {
+        "schema_version": 1,
+        "status": "passed" if not blockers else "blocked",
+        "blockers": blockers,
+        "summary": {
+            "documents": len(documents),
+            "sources": len(sources),
+            "train_documents": len(by_split["train"]),
+            "validation_documents": len(by_split["validation"]),
+            "test_documents": len(by_split["test"]),
+            "train_literary_author_count": len(train_authors),
+            "train_literary_authors": sorted(train_authors),
+            "train_literary_genre_count": len(train_genres),
+            "train_literary_genres": dict(train_genres.most_common()),
+            "dominant_literary_author_share": round(dominant_share, 6),
+            "validation_unseen_authors": unseen_validation,
+            "test_unseen_authors": unseen_test,
+            "unique_document_hashes": len(seen_hashes),
+        },
+        "tokenizer_training_started": False,
+        "optimizer_started": False,
+        "checkpoint_modified": False,
+    }
+
+
 def audit_preflight(
     data_dir: str | Path,
     manifest_path: str | Path,
