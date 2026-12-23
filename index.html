@@ -314,6 +314,8 @@ textarea#entrada{flex:1;min-width:0;min-height:38px;padding:8px 8px;border:0;bor
 <script type="module">
 const falhas = [];
 const modStatus = [];
+// A base pré-treinada reprovada só pode ser testada por opt-in explícito na URL.
+const BACH_EXPERIMENTAL_INFERENCE = new URLSearchParams(window.location.search).get("bachExperimental") === "1";
 async function loadMod(nome, path, opcional = false) {
   let moduleUrl = path;
   let ultimoErro = null;
@@ -2811,7 +2813,7 @@ async function rotear(texto, profundidadeRoteamento = 0) {
         llm: LLM, history, cognitivePlan: planoCognitivoInicial, getMemoryContext: () => BACHMemory.buildContext(texto, RizikBrain, {history}),
         mediaContext: [ultimaMidiaInfo?.resumo || "", ultimoArquivo?.texto || ""].filter(Boolean).join("\n\n"),
         toolContext: dept ? { origin: dept.origem || "ferramenta local", result: dept.texto || "" } : null,
-        allowExperimentalGeneration: true,
+        allowExperimentalGeneration: BACH_EXPERIMENTAL_INFERENCE,
         maxNewTokens: 128, requireKnowledgeIndex: false
       });
       if (respostaCognitiva?.text) {
@@ -3156,7 +3158,7 @@ async function rotear(texto, profundidadeRoteamento = 0) {
       const respostaPropria = await BACHCognition.respond(texto, {
         llm: LLM, history, cognitivePlan: planoCognitivoInicial, getMemoryContext: () => BACHMemory.buildContext(texto, RizikBrain, {history}),
         mediaContext: [ultimaMidiaInfo?.resumo || "", ultimoArquivo?.texto || ""].filter(Boolean).join("\n\n"),
-        allowExperimentalGeneration: true,
+        allowExperimentalGeneration: BACH_EXPERIMENTAL_INFERENCE,
         maxNewTokens: 128, requireKnowledgeIndex: false
       });
       if (respostaPropria?.text) {
