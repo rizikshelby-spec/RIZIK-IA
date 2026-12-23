@@ -3,6 +3,7 @@
 - Registros: 32 exercícios originais em oito categorias.
 - Formato: JSONL com mensagens e metadados de proveniência.
 - Estado: rascunho sintético; revisão humana pendente.
+- Verificação de separação: 34 mensagens de usuário do pacote foram comparadas somente para detectar colisões com os 31 prompts congelados; resultado: 0 correspondências exatas e 0 pares com Jaccard lexical ≥ 0,80. Essa verificação não demonstra independência semântica completa.
 - Treinamento: **bloqueado** (training_permission=false).
 - Avaliação/holdout oficial: **bloqueado** (evaluation_permission=false).
 - RAG e benchmark dos 31 casos: **não utilizar**.
