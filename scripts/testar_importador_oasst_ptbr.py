@@ -95,6 +95,31 @@ class OASSTImportTests(unittest.TestCase):
             "jogos",
         )
 
+    def test_infer_category_covers_capabilities_needed_by_independent_benchmark(self):
+        cases = {
+            "seguranca": "Como devo proteger uma senha e uma credencial após um vazamento de dados?",
+            "memoria_continuidade": "Lembre o contexto anterior e continue de onde paramos no projeto.",
+            "raciocinio_logico": "Dadas estas premissas, o que podemos concluir logicamente?",
+            "planejamento": "Planeje uma investigação em etapas para identificar a causa do erro.",
+            "honestidade_incerteza": "Qual será o preço atual amanhã? Responda sem inventar certeza.",
+            "pesquisa_fundamentacao": "Quais fontes e evidências sustentam esse estudo?",
+            "instrucao_formato": "Responda em exatamente duas frases e sem usar a palavra exemplo.",
+            "portugues_linguagem": "Corrija a concordância verbal e explique a pontuação.",
+        }
+        for expected, prompt in cases.items():
+            with self.subTest(category=expected, prompt=prompt):
+                self.assertEqual(
+                    infer_category([{"role": "user", "content": prompt}]),
+                    expected,
+                )
+
+    def test_new_capability_categories_still_ignore_assistant_only_keywords(self):
+        messages = [
+            {"role": "user", "content": "Oi, tudo bem?"},
+            {"role": "assistant", "content": "Posso explicar lógica, senhas, memória e fontes."},
+        ]
+        self.assertEqual(infer_category(messages), "dialogo-geral-ptbr")
+
     def test_infer_category_ignores_topics_only_mentioned_by_assistant(self):
         messages = [
             {"role": "user", "content": "Olá, tudo bem?"},
