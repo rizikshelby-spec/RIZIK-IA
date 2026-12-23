@@ -59,7 +59,11 @@ def evaluate_publication_candidate(
         problems.append("hash aprovado não corresponde exatamente ao ONNX.")
     if not all(str(approval.get(key,"")).strip() for key in ("reviewer","reviewed_at_utc","notes")):
         problems.append("revisão humana sem revisor, data UTC ou notas.")
-    if manifest.get("initialized_from_pretrained") is not True or manifest.get("training_objective")!="assistant-only next-token loss":
+    allowed_objectives = {
+        "assistant-only next-token loss",
+        "assistant-only next-token loss with explicit EOS target",
+    }
+    if manifest.get("initialized_from_pretrained") is not True or manifest.get("training_objective") not in allowed_objectives:
         problems.append("manifesto não identifica um ajuste conversacional BACH válido.")
     if manifest.get("export_verified") is not True or manifest.get("export_verification",{}).get("status")!="passed":
         problems.append("exportação ONNX não foi verificada.")
