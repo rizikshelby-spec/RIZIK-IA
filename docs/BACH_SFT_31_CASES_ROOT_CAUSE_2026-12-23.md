@@ -55,3 +55,16 @@ O fluxo não ativa o modelo, não altera artifacts/bach-chat/status.json e não 
 ## Referência técnica
 
 O SFT padrão é treinamento autoregressivo de próximo token, com os rótulos das mensagens assistant supervisionados e tokens do usuário/padding mascarados conforme o formato. EOS marca o fim do turno, mas não transforma uma base linguisticamente fraca em um assistente. A documentação de SFT/TRL descreve a perda de próximo token e os mecanismos de máscara para treinar apenas respostas assistant. A avaliação automática continua sendo um gate verificável, não substitui leitura humana.
+
+## Baseline pós-correção BPE — 23/12/2026 (pré-SFT)
+
+Execução somente de avaliação: https://github.com/rizikshelby-spec/RIZIK-IA/actions/runs/51279029106
+
+- Checkpoint, ONNX e pesos: idênticos ao artefato-base preservado; nenhum treinamento foi iniciado.
+- Tokenizer/segmentação: correção BPE aplicada para alinhar as fronteiras de marcadores e conteúdo entre o benchmark e o treino.
+- Arquivo congelado: 31 casos; blob SHA-1 confirmado pelo workflow: `e74424f03eca511a10bb861268cf1e276631a006`.
+- Resultado após correção BPE: 0/31 casos aprovados, 6/83 verificações, quality gate reprovado.
+- Baseline anterior com o mesmo checkpoint: 0/31 casos, 8/83 verificações.
+- Variação após a correção BPE isolada: 0 casos ganhos e -2 verificações; a correção de representação não demonstrou aprendizagem nem melhora de generalização.
+
+Esta é uma linha de base de engenharia, não a avaliação final de um novo SFT. Nenhuma resposta individual foi usada para ajustar dados, pesos, prompts ou limiares. A avaliação pós-SFT só pode acontecer depois de um novo checkpoint que passe o preflight real, em um run independente; os 31 casos permanecem congelados e exclusivos de avaliação.
