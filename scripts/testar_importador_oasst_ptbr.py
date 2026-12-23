@@ -256,6 +256,32 @@ class OASSTImportTests(unittest.TestCase):
             "deleted_or_unknown",
         )
 
+    def test_reconstruction_without_selected_leaf_cluster_uses_isolated_fallback(self):
+        rows = [
+            message(
+                "u-root", None, "prompter", "Pergunta recuperada.",
+                message_tree_id="tree-root", user_id="prompt-author"
+            ),
+            message(
+                "a-leaf", "u-root", "assistant", "Resposta recuperada.",
+                message_tree_id="tree-leaf", user_id="assistant-author"
+            ),
+        ]
+        diagnostics = Counter()
+        conversations = build_conversations(
+            rows,
+            dataset=DATASETS[0],
+            diagnostics=diagnostics,
+            authorship_by_tree={},
+        )
+        self.assertEqual(len(conversations), 1)
+        family = conversations[0]["families"]["authorship"]
+        self.assertTrue(family.startswith("openassistant:unselected-tree:"))
+        self.assertNotIn("assistant-author", family)
+        self.assertNotIn("tree-leaf", family)
+        self.assertEqual(diagnostics["unselected_tree_authorship_fallback"], 1)
+        self.assertNotIn("user_id", json.dumps(conversations))
+
     def test_reconstructs_multiturn_paths_without_combining_branches(self):
         rows = [
             message("u1", None, "prompter", "Oi, preciso de ajuda."),
