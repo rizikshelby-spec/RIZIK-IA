@@ -56,6 +56,8 @@ jobs:
           node scripts/testar_politica_decisao.mjs
           node scripts/testar_compreensao_instrucoes.mjs
           node scripts/dev_suite_compreensao_geracao.mjs
+          node --input-type=module --check < linguagem_ptbr.js
+          node --experimental-default-type=module scripts/testar_linguagem_ptbr.mjs
           node scripts/testar_especialistas.mjs
           node scripts/testar_benchmark_dominio.mjs
           node scripts/testar_entrada_longa.mjs
