@@ -209,6 +209,35 @@ class StrictPreflightTests(unittest.TestCase):
             report = audit_preflight(data, manifest_path, budget)
             self.assertTrue(any("Validation não contém autoria literária inédita" in item for item in report["blockers"]))
 
+    def test_family_overlap_between_train_and_validation_blocks_preflight(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data, manifest_path, budget = build_fixture(Path(tmp))
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            train_doc = next(item for item in manifest["documents"] if item["split"] == "train")
+            validation_doc = next(item for item in manifest["documents"] if item["split"] == "validation")
+            train_doc["families"]["origin"] = validation_doc["families"]["origin"]
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            token_data = json.loads(budget.read_text(encoding="utf-8"))
+            token_data["source_manifest_sha256"] = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
+            budget.write_text(json.dumps(token_data), encoding="utf-8")
+            report = audit_preflight(data, manifest_path, budget)
+            self.assertTrue(any("Família atravessa partições" in item for item in report["blockers"]))
+
+    def test_dominant_author_concentration_blocks_preflight(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data, manifest_path, budget = build_fixture(Path(tmp))
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            for index, document in enumerate(item for item in manifest["documents"] if item["split"] == "train"):
+                document["author"] = "Autor Dominante"
+                source = next(item for item in manifest["sources"] if item["id"] == document["source_id"])
+                source["author"] = "Autor Dominante"
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            token_data = json.loads(budget.read_text(encoding="utf-8"))
+            token_data["source_manifest_sha256"] = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
+            budget.write_text(json.dumps(token_data), encoding="utf-8")
+            report = audit_preflight(data, manifest_path, budget)
+            self.assertTrue(any("Concentração do autor dominante" in item for item in report["blockers"]))
+
     def test_token_budget_must_be_bound_to_exact_manifest_hash(self):
         with tempfile.TemporaryDirectory() as tmp:
             data, manifest, budget = build_fixture(Path(tmp))
