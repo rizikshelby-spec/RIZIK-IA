@@ -405,6 +405,7 @@ def summarize_assistant_authorship(
     """Retorna contagens agregadas de autoria sem exportar IDs de colaboradores."""
     trees_by_author: dict[str, set[tuple[str, str]]] = defaultdict(set)
     messages_by_author: Counter = Counter()
+    selected_target_messages_by_tree: Counter = Counter()
     for dataset, rows in datasets_with_rows:
         slug = str(dataset["slug"])
         for row in rows:
@@ -420,8 +421,10 @@ def summarize_assistant_authorship(
             tree_id = str(row.get("message_tree_id", "")).strip()
             if not author_id or not tree_id:
                 continue
-            trees_by_author[author_id].add((slug, tree_id))
+            tree_key = (slug, tree_id)
+            trees_by_author[author_id].add(tree_key)
             messages_by_author[author_id] += 1
+            selected_target_messages_by_tree[tree_key] += 1
 
     author_tree_counts = [len(value) for value in trees_by_author.values()]
     distribution = Counter()
@@ -548,6 +551,14 @@ def summarize_assistant_authorship(
             "retained_trees": len(retained_trees),
             "retained_authors": len(retained_by_author),
             "retained_author_tree_assignments": sum(len(value) for value in retained_by_author.values()),
+            "retained_assistant_target_messages": sum(
+                selected_target_messages_by_tree[tree] for tree in retained_trees
+            ),
+            "retained_assistant_target_share": round(
+                sum(selected_target_messages_by_tree[tree] for tree in retained_trees)
+                / max(1, sum(selected_target_messages_by_tree.values())),
+                6,
+            ),
             "independent_author_components": len(component_sizes),
             "largest_component_trees": max(component_sizes.values(), default=0),
             "largest_component_share": round(max(component_sizes.values(), default=0) / max(1, len(retained_trees)), 6),
