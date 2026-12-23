@@ -855,7 +855,7 @@ def build_preference_pairs(
                 "rejected_value": rejected_value,
                 "families": {
                     "origin": f"openassistant:{dataset['slug']}:tree:{tree_id}",
-                    "authorship": authorship,
+                    "authorship": authorship_family,
                     "task": f"openassistant:{dataset['slug']}:preference:{tree_id}",
                     "structure": f"openassistant:{dataset['slug']}:pair:{parent_id}:{chosen_id}:{rejected_id}",
                 },
