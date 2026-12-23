@@ -44,7 +44,7 @@ def reclassify_categories_from_user_prompts(rows: list[dict[str, Any]]) -> dict[
 def messages_only_sha256(rows: list[dict[str, Any]]) -> str:
     """Fingerprint do diálogo humano, independente de rótulos/campos derivados."""
     payload = "".join(
-        json.dumps(row["messages"], ensure_ascii=False, sort_keys=True) + "\\n"
+        json.dumps(row["messages"], ensure_ascii=False, sort_keys=True) + "\n"
         for row in rows
     )
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
