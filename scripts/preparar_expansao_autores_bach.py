@@ -25,8 +25,6 @@ DEFAULT_OUTPUT = ROOT / "corpus_candidatos" / "expansao_autores_ptbr_20261223"
 GUTENBERG_BASE = "https://www.gutenberg.org"
 ACCESS_DATE = "2026-12-23"
 
-BASELINE_TRAIN_AUTHORS = {"Machado de Assis", "Lima Barreto"}
-
 WORKS = [
     {
         "source_id": "PG-74854",
@@ -71,7 +69,7 @@ WORKS = [
         ),
         "genre": "short_stories",
         "subject": "contos brasileiros e narrativa regional",
-        "proposed_split": "train",
+        "proposed_split": "crosscheck_only",
         "source_urls": [
             "https://www.gutenberg.org/ebooks/62525",
             "https://brasiliana.usp.br/handle/bbm/4864",
@@ -99,7 +97,7 @@ WORKS = [
         ),
         "genre": "novel",
         "subject": "romance brasileiro, escravidão e abolicionismo",
-        "proposed_split": "train",
+        "proposed_split": "crosscheck_only",
         "source_urls": [
             "https://www.gutenberg.org/ebooks/74475",
             "https://www.academia.org.br/academicos/bernardo-guimaraes/biografia",
