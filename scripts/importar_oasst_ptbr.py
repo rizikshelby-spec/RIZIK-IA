@@ -371,6 +371,33 @@ def build_author_clusters_by_tree(
 
 
 
+def complete_authorship_map_for_reconstruction(
+    datasets_with_rows: list[tuple[dict[str, Any], list[dict[str, Any]]]],
+    selected_authorship_by_tree: dict[tuple[str, str], str],
+) -> dict[tuple[str, str], str]:
+    """Garante rótulo temporário para árvores removidas por dedupe.
+
+    Esses rótulos isolados só permitem reconstruir o candidato bruto antes da
+    deduplicação final. Eles não alteram o mapa de autoria usado no preflight:
+    árvores sem resposta-alvo selecionada não conectam autores nem entram no
+    split se a conversa duplicada for descartada.
+    """
+    result = dict(selected_authorship_by_tree)
+    for dataset, rows in datasets_with_rows:
+        slug = str(dataset["slug"])
+        for row in rows:
+            if not isinstance(row, dict) or rejection_reason(row):
+                continue
+            if str(row.get("role", "")).casefold() != "assistant":
+                continue
+            tree_id = str(row.get("message_tree_id", "")).strip()
+            if not tree_id or (slug, tree_id) in result:
+                continue
+            digest = hashlib.sha256((slug + ":" + tree_id).encode("utf-8")).hexdigest()[:24]
+            result[(slug, tree_id)] = "openassistant:unselected-tree:" + digest
+    return result
+
+
 def summarize_assistant_authorship(
     datasets_with_rows: list[tuple[dict[str, Any], list[dict[str, Any]]]],
     selected_assistant_ids_by_dataset: dict[str, set[str]] | None = None,
@@ -901,6 +928,9 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
     authorship_by_tree = build_author_clusters_by_tree(
         loaded_datasets, selected_assistant_ids_by_dataset
     )
+    authorship_map_for_reconstruction = complete_authorship_map_for_reconstruction(
+        loaded_datasets, authorship_by_tree
+    )
     cluster_sizes = Counter(authorship_by_tree.values())
     assistant_author_ids = {
         str(row.get("user_id", "")).strip()
@@ -950,11 +980,11 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
         redactions: Counter = Counter()
         diagnostics: Counter = Counter()
         conversations = build_conversations(
-            rows, rejected, dataset, redactions, diagnostics, authorship_by_tree
+            rows, rejected, dataset, redactions, diagnostics, authorship_map_for_reconstruction
         )
         preference_redactions: Counter = Counter()
         preference_pairs = build_preference_pairs(
-            rows, dataset, preference_redactions, authorship_by_tree
+            rows, dataset, preference_redactions, authorship_map_for_reconstruction
         )
         total_rows += len(rows)
 
