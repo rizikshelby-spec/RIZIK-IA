@@ -1,5 +1,14 @@
 # BACH — resultado do preflight real de prontidão SFT
 
+## Atualização da reexecução mais recente
+
+A execução `51278263423` importou OASST e gerou apenas o pacote-fonte em quarentena (`17640025577`). A importação manteve 411 caminhos PT-BR, 1.038 mensagens elegíveis e 724 pares de preferência humana. O relatório de autoria encontrou 10 componentes independentes, 55 autores de respostas assistant e um autor ligado a 239 árvores. A separação externa produziu somente 2 exemplos de validação e 1 de teste.
+
+O novo bloqueio em `scripts/preparar_oasst_v2.py` calcula `max(5, ceil(5% de 516)) = 26` exemplos mínimos para cada holdout. Como `validation=2` e `test=1`, a execução terminou com erro antes de escrever `sft/conversas.jsonl` ou `preparacao.json`. O log registra explicitamente: **“Nenhum arquivo SFT foi escrito.”** Este é o resultado vigente.
+
+Os números de 513 conversas e da divisão interna 8/504/1 abaixo pertencem ao pacote temporário de uma execução anterior (`17638018362`), produzida antes desse bloqueio adicional. Eles servem para demonstrar a concentração estrutural; não são um pacote atual liberado para treino.
+
+
 Data: 23/12/2026  
 Estado: **BLOQUEADO — não iniciar treinamento**
 
