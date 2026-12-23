@@ -52,7 +52,11 @@ assert.equal(question.tasks.length, 0);
 
 const framed = parse("Preciso que você organize este relatório e confira os dados.");
 assert.equal(framed.isInstruction, true);
-assert.ok(framed.tasks.length >= 1);
+assert.equal(framed.tasks.length, 2, "ações coordenadas devem virar tarefas distintas sem separar objetos ligados por 'e'");
+const conjunction = parse("Corrija o fluxo e faça os testes.");
+assert.equal(conjunction.tasks.length, 2, "ação após 'e' deve manter a ordem mesmo com acento");
+const simpleComparison = parse("Compare A e B.");
+assert.equal(simpleComparison.tasks.length, 1, "o 'e' entre entidades não deve ser confundido com uma segunda ação");
 
 const history = [
   {type:"user",text:"Vamos corrigir o módulo de interpretação da BACH e manter os testes independentes."},
