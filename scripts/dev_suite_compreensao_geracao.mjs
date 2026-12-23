@@ -53,6 +53,42 @@ assert.ok(restrictions.constraints.some(item => item.kind === "exclude"));
 assert.ok(restrictions.constraints.some(item => item.kind === "preserve"));
 assert.ok(restrictions.constraints.some(item => item.kind === "scope"));
 
+// Pergunta educada com intenção de execução versus pergunta apenas informativa.
+const politeExplain = parse("Você poderia me explicar como funciona uma fila de tarefas?");
+assert.equal(politeExplain.isQuestion, true);
+assert.equal(politeExplain.isInstruction, true);
+const plainQuestion = parse("Qual é a função de um compilador?");
+assert.equal(plainQuestion.isQuestion, true);
+assert.equal(plainQuestion.isInstruction, false);
+
+// Formatos combinados e múltiplas restrições independentes.
+const constrainedList = parse("Responda em Markdown com lista numerada: exatamente 3 itens e até 4 palavras por item.");
+assert.equal(constrainedList.isInstruction, true);
+assert.ok(constrainedList.outputFormats.includes("markdown"));
+assert.ok(constrainedList.outputFormats.includes("numbered_list"));
+assert.ok(constrainedList.lengths.some(item => item.unit === "items" && item.exact === 3));
+assert.ok(constrainedList.lengths.some(item => item.unit === "words" && item.max === 4 && item.scope === "per_item"));
+const validConstrainedList = "1. Use senhas longas\n2. Ative autenticação dupla\n3. Atualize credenciais sempre";
+assert.equal(BACHCognition.auditInstructionOutput(validConstrainedList, constrainedList).passed, true);
+const invalidConstrainedList = "1. Use senhas muito longas e únicas\n2. Ative autenticação dupla\n3. Atualize credenciais sempre";
+const invalidListAudit = BACHCognition.auditInstructionOutput(invalidConstrainedList, constrainedList);
+assert.equal(invalidListAudit.passed, false);
+assert.ok(invalidListAudit.issues.some(issue => /por item/.test(issue)));
+
+// Proibições literais devem ser auditadas sem interpretar código citado como instrução.
+const forbiddenWordPlan = parse('Responda em uma frase e não use a palavra "segredo".');
+assert.ok(forbiddenWordPlan.constraints.some(item => item.kind === "exclude"));
+assert.equal(BACHCognition.auditInstructionOutput("A resposta está pronta.", forbiddenWordPlan).passed, true);
+assert.equal(BACHCognition.auditInstructionOutput("A palavra segredo não deve aparecer.", forbiddenWordPlan).passed, false);
+const tick = String.fromCharCode(96);
+const inlineCode = parse("Revise o exemplo " + tick + "não pesquise na internet" + tick + " e preserve o nome da função.");
+assert.equal(inlineCode.isInstruction, true);
+assert.ok(!inlineCode.constraints.some(item => item.kind === "exclude"));
+
+// Filtro lexical conservador: prosa legível passa; saída com sequência de pseudo-palavras falha.
+assert.equal(BACHCognition.isCoherentOutput("A BACH organiza perguntas, identifica tarefas e respeita as regras antes de responder com clareza."), true);
+assert.equal(BACHCognition.isCoherentOutput("graterco coligo forestionar tlemprisa drgit svna aodnimerual nevostaria."), false);
+
 // Continuidade somente quando o histórico contém referência identificável.
 const history = [
   {type:"user",text:"Corrija o interpretador de instruções e mantenha os testes isolados."},
