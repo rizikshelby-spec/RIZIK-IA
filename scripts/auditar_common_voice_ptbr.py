@@ -121,6 +121,7 @@ def prepare_candidate(
     split_clip_rows = Counter()
     split_target_rows = Counter()
     split_file_hashes = {}
+    seen_clip_sentence_ids: dict[str, str] = {}
     for split, filename in SPLIT_FILES.items():
         path = root / filename
         split_file_hashes[filename] = sha256_file(path)
@@ -135,6 +136,13 @@ def prepare_candidate(
             if not sid:
                 stats["rejected_by_reason"]["missing_sentence_id"] += 1
                 continue
+            previous_split = seen_clip_sentence_ids.get(sid)
+            if previous_split is not None:
+                raise ValueError(
+                    f"sentence_id duplicado nos TSVs de clip: {sid!r} "
+                    f"({previous_split}, {split})."
+                )
+            seen_clip_sentence_ids[sid] = split
             try:
                 up_votes = int(row.get("up_votes", "0") or 0)
                 down_votes = int(row.get("down_votes", "0") or 0)
@@ -172,6 +180,7 @@ def prepare_candidate(
     validated_rows: dict[str, list[tuple[int, dict[str, str]]]] = {
         "train": [], "validation": [], "test": []
     }
+    seen_validated_sentence_ids: set[str] = set()
     for line_number, row in read_tsv(validated_path, TEXT_FIELDS):
         stats["validated_text_rows_seen"] += 1
         if str(row.get("variant", "")).strip() != VARIANT:
@@ -181,6 +190,9 @@ def prepare_candidate(
         if not sid or split is None:
             stats["rejected_by_reason"]["not_in_validated_official_split"] += 1
             continue
+        if sid in seen_validated_sentence_ids:
+            raise ValueError(f"sentence_id duplicado em validated_sentences.tsv: {sid!r}.")
+        seen_validated_sentence_ids.add(sid)
         validated_rows[split].append((line_number, row))
 
     for split in ("train", "validation", "test"):
@@ -212,6 +224,9 @@ def prepare_candidate(
             source = str(row.get("source", "")).strip()
             if not source:
                 stats["source_missing"][split] += 1
+                stats["rejected_by_reason"]["missing_sentence_source"] += 1
+                seen_text.pop(normalized, None)
+                continue
             sentence_domain = str(row.get("sentence_domain", "")).strip()
             rows_by_split[split].append({
                 "sentence_id": sid,
