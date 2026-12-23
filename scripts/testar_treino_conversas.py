@@ -33,7 +33,7 @@ class ConversationalTrainingTests(unittest.TestCase):
 
     def test_largest_author_component_is_kept_in_train_when_groups_are_skewed(self):
         rows = []
-        for index, source_row in enumerate(self.rows[:19]):
+        for index, source_row in enumerate(self.rows[:23]):
             row = dict(source_row)
             row["families"] = {
                 "origin": f"origin-{index}",
@@ -44,7 +44,7 @@ class ConversationalTrainingTests(unittest.TestCase):
             rows.append(row)
 
         train, validation, test = split_conversations(rows, seed=123)
-        self.assertGreaterEqual(len(train), 15)
+        self.assertGreaterEqual(len(train), 17)
         self.assertGreaterEqual(len(train), 10)
         self.assertEqual(len(train) + len(validation) + len(test), len(rows))
 
@@ -55,6 +55,20 @@ class ConversationalTrainingTests(unittest.TestCase):
         self.assertTrue(split_authors[0].isdisjoint(split_authors[1]))
         self.assertTrue(split_authors[0].isdisjoint(split_authors[2]))
         self.assertTrue(split_authors[1].isdisjoint(split_authors[2]))
+
+    def test_eight_independent_components_cannot_form_three_splits(self):
+        rows = []
+        for index, source_row in enumerate(self.rows[:8]):
+            row = dict(source_row)
+            row["families"] = {
+                "origin": f"origin-{index}",
+                "authorship": f"author-{index}",
+                "task": f"task-{index}",
+                "structure": f"structure-{index}",
+            }
+            rows.append(row)
+        with self.assertRaisesRegex(ValueError, "pelo menos 9"):
+            split_conversations(rows, seed=123)
 
     def test_same_question_never_leaks_between_splits(self):
         duplicate=dict(self.rows[0])
