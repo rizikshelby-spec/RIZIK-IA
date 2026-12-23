@@ -85,7 +85,7 @@ def build_fixture(root: Path):
             "families": {
                 "origin": f"origin-{i}",
                 "authorship": f"authorship-{i}",
-                "task": f"task-{i}",
+                "task": "long-form-literature",
                 "structure": f"whole-work-{i}",
             },
         }
