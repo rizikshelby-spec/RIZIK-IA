@@ -1,4 +1,4 @@
-import { BACHRuntime, applyRepetitionPenalty, resolveBaseUrl } from "../bach_runtime.js";
+import { BACHRuntime, applyRepetitionPenalty, resolveBaseUrl, encodePromptSegments } from "../bach_runtime.js";
 
 const results=[];
 async function check(name,fn){try{await fn();results.push({name,ok:true});}catch(e){results.push({name,ok:false,error:String(e)});}}
