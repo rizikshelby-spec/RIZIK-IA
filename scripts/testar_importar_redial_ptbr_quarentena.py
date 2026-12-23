@@ -43,6 +43,23 @@ class ReDialQuarantineTests(unittest.TestCase):
         self.assertIsNone(record)
         self.assertEqual(reason, "translation_speaker_alignment_mismatch")
 
+    def test_merges_adjacent_messages_from_the_same_human_speaker(self):
+        row = make_row()
+        row["messages"].insert(
+            1,
+            {"senderWorkerId": "private-worker-a", "text": "I like science fiction."},
+        )
+        row["messages_translated"].insert(
+            1,
+            {"senderWorkerId": "private-worker-a", "text": "Gosto de ficção científica."},
+        )
+        record, reason = build_record(row, "train")
+        self.assertIsNone(reason)
+        self.assertEqual(len(record["messages_original"]), 2)
+        self.assertEqual(len(record["messages_ptbr"]), 2)
+        self.assertIn("I like science fiction.", record["messages_original"][0]["content"])
+        self.assertIn("Gosto de ficção científica.", record["messages_ptbr"][0]["content"])
+
     def test_rejects_missing_or_non_alternating_turns(self):
         row = make_row()
         row["messages"] = row["messages"][:1]
