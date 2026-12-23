@@ -738,6 +738,38 @@ def build_conversations(
     return conversations
 
 
+def retain_only_selected_assistant_targets(
+    conversations: list[dict[str, Any]],
+    dataset_slug: str,
+    selected_assistant_ids: set[str],
+    rejected: Counter | None = None,
+) -> list[dict[str, Any]]:
+    """Remove caminhos de reconstrução que não foram selecionados como alvos.
+
+    Labels temporários servem para reconstruir candidatos antes da deduplicação,
+    mas nunca podem sobreviver no dataset supervisionado como autoria válida.
+    """
+    rejected = rejected if rejected is not None else Counter()
+    prefix = str(dataset_slug) + ":"
+    retained = []
+    for conversation in conversations:
+        messages = conversation.get("messages", [])
+        source_ids = conversation.get("source_record_ids", [])
+        if not messages or messages[-1].get("role") != "assistant" or not source_ids:
+            rejected["conversation_without_assistant_target"] += 1
+            continue
+        target_id = str(source_ids[-1])
+        if not target_id.startswith(prefix):
+            rejected["assistant_target_source_mismatch"] += 1
+            continue
+        target_id = target_id[len(prefix):]
+        if target_id not in selected_assistant_ids:
+            rejected["assistant_target_not_selected_after_global_dedupe"] += 1
+            continue
+        retained.append(conversation)
+    return retained
+
+
 
 def build_preference_pairs(
     rows: list[dict[str, Any]],
@@ -1080,10 +1112,29 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
         conversations = build_conversations(
             rows, rejected, dataset, redactions, diagnostics, authorship_map_for_reconstruction
         )
+        conversations = retain_only_selected_assistant_targets(
+            conversations,
+            str(dataset["slug"]),
+            selected_assistant_ids_by_dataset.get(str(dataset["slug"]), set()),
+            rejected,
+        )
         preference_redactions: Counter = Counter()
         preference_pairs = build_preference_pairs(
             rows, dataset, preference_redactions, authorship_map_for_reconstruction
         )
+        # Uma preferência só pode contribuir para autoria se sua resposta
+        # escolhida estiver na lista global de alvos supervisados selecionados.
+        selected_ids = selected_assistant_ids_by_dataset.get(str(dataset["slug"]), set())
+        selected_preference_pairs = []
+        for pair in preference_pairs:
+            source_ids = pair.get("source_record_ids") or []
+            chosen_id = str(source_ids[1]) if len(source_ids) > 1 else ""
+            prefix = str(dataset["slug"]) + ":"
+            if chosen_id.startswith(prefix) and chosen_id[len(prefix):] in selected_ids:
+                selected_preference_pairs.append(pair)
+            else:
+                rejected["preference_chosen_target_not_selected_after_global_dedupe"] += 1
+        preference_pairs = selected_preference_pairs
         total_rows += len(rows)
 
         unique_conversations = []
