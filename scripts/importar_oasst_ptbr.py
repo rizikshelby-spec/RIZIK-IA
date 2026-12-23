@@ -303,11 +303,13 @@ def _select_preferred_assistant_children(
 def build_author_clusters_by_tree(
     datasets_with_rows: list[tuple[dict[str, Any], list[dict[str, Any]]]]
 ) -> dict[tuple[str, str], str]:
-    """Agrupa árvores que compartilham participantes sem exportar user_id.
+    """Agrupa árvores pelo autor das respostas assistant usadas como alvo.
 
-    Os IDs dos participantes só existem em memória durante o agrupamento. O
-    candidato exporta um identificador opaco por componente de coautoria,
-    derivado das árvores conectadas, não os IDs individuais dos usuários.
+    A identidade de autoria para o split é definida pelos colaboradores que
+    escreveram respostas assistant supervisionadas. Autores de mensagens
+    prompter não entram no cluster: as suas mensagens são apenas contexto de
+    entrada, não alvos de perda. IDs originais existem só em memória; o JSONL
+    recebe apenas um ID opaco por componente de autores de resposta.
     """
     parent: dict[str, str] = {}
     rank: dict[str, int] = {}
@@ -336,13 +338,15 @@ def build_author_clusters_by_tree(
         for row in rows:
             if not isinstance(row, dict) or rejection_reason(row):
                 continue
+            if str(row.get("role", "")).casefold() != "assistant":
+                continue
             tree_id = str(row.get("message_tree_id", "")).strip()
             user_id = str(row.get("user_id", "")).strip()
             if not tree_id or not user_id:
                 continue
             tree_key = (slug, tree_id)
             tree_node = "tree:" + slug + ":" + tree_id
-            author_node = "author:" + user_id
+            author_node = "assistant-author:" + user_id
             tree_nodes[tree_key] = tree_node
             union(tree_node, author_node)
 
@@ -354,7 +358,7 @@ def build_author_clusters_by_tree(
     for nodes in component_trees.values():
         ordered = sorted(set(nodes))
         digest = hashlib.sha256("\\n".join(ordered).encode("utf-8")).hexdigest()[:24]
-        cluster_id = "openassistant:author-cluster:" + digest
+        cluster_id = "openassistant:assistant-author-cluster:" + digest
         for node in ordered:
             _, slug, tree_id = node.split(":", 2)
             result[(slug, tree_id)] = cluster_id
@@ -726,11 +730,33 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
     loaded_datasets = [(dataset, load_oasst_ready_messages(dataset)) for dataset in DATASETS]
     authorship_by_tree = build_author_clusters_by_tree(loaded_datasets)
     cluster_sizes = Counter(authorship_by_tree.values())
+    assistant_author_ids = {
+        (str(dataset["slug"]), str(row.get("user_id", "")).strip())
+        for dataset, rows in loaded_datasets
+        for row in rows
+        if isinstance(row, dict)
+        and str(row.get("role", "")).casefold() == "assistant"
+        and not rejection_reason(row)
+        and str(row.get("message_tree_id", "")).strip()
+        and str(row.get("user_id", "")).strip()
+    }
+    prompt_author_ids = {
+        (str(dataset["slug"]), str(row.get("user_id", "")).strip())
+        for dataset, rows in loaded_datasets
+        for row in rows
+        if isinstance(row, dict)
+        and str(row.get("role", "")).casefold() == "prompter"
+        and not rejection_reason(row)
+        and str(row.get("user_id", "")).strip()
+    }
     authorship_diagnostics = {
         "eligible_trees": len(authorship_by_tree),
         "independent_author_clusters": len(cluster_sizes),
         "largest_cluster_tree_count": max(cluster_sizes.values(), default=0),
         "cluster_tree_count_distribution": dict(sorted(Counter(cluster_sizes.values()).items())),
+        "assistant_target_author_count": len(assistant_author_ids),
+        "prompt_author_count_excluded_from_target_split": len(prompt_author_ids),
+        "authorship_scope": "assistant_target_authors_only",
         "raw_user_ids_exported": False,
     }
 
