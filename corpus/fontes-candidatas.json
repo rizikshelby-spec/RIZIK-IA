@@ -173,15 +173,34 @@
         "pretraining_text",
         "language_coverage"
       ],
-      "status": "candidate_requires_release_and_privacy_review",
+      "status": "candidate_requires_release_download_checksum_and_privacy_review",
       "license_claim": "CC0 para datasets de idioma; confirmar a licença da versão exata baixada.",
-      "acceptance_rule": "Baixar apenas o pacote PT-BR da versão registrada; usar somente o campo de sentença textual e os metadados mínimos necessários; excluir áudio, IDs de falantes e metadados demográficos; registrar release, hash e termos. Não inferir que qualquer dataset de domínio específico é CC0.",
+      "acceptance_rule": "For Scripted Speech 28.0 (pt-BR), use only the validated text column from validated.tsv. For Spontaneous Speech 6.0 (pt-BR), use only rows with a human transcript explicitly marked validated in the downloaded release; reject pending/untranscribed rows. Download from Mozilla Data Collective, record exact dataset page/version/license, archive SHA-256, file hashes and access date. Strip audio paths, client/speaker IDs, age, sex, accent and all other contributor metadata before any text export. Do not use either track as SFT dialogue data.",
       "exclusions": [
         "áudio e biometria de voz (fora do escopo atual)",
         "metadados demográficos ou identificadores de colaboradores",
-        "versões sem licença CC0 confirmada"
+        "versões sem licença CC0 confirmada",
+        "rows without a validated transcript",
+        "any audio, speaker/client identifier or demographic field",
+        "unverified pt-BR release contents or checksum"
       ],
-      "note": "As frases são sentenças curtas e úteis para ortografia e variedade lexical, mas não substituem textos longos nem diálogos."
+      "note": "Mozilla announced on 2026-12-15 that Brazilian Portuguese was newly enabled for Spontaneous Speech 6.0. Common Voice language datasets are CC0, but release-specific license must still be checked in Mozilla Data Collective. Counts of pt-BR text rows in v28.0/v6.0 are not verified yet; do not estimate or auto-approve.",
+      "verified_release_details": {
+        "scripted_speech": {
+          "version": "28.0",
+          "locale": "pt-BR",
+          "release_date": "2026-12-15",
+          "accept_only": "validated.tsv sentence field",
+          "status": "pending_mozilla_data_collective_download_and_local_sha256"
+        },
+        "spontaneous_speech": {
+          "version": "6.0",
+          "locale": "pt-BR",
+          "release_date": "2026-12-15",
+          "accept_only": "human-transcribed and validated text rows, if present in the downloaded locale package",
+          "status": "newly_opened_for_pt_br; exact row and transcript counts not yet verified"
+        }
+      }
     },
     {
       "id": "BNDIGITAL-PUBLIC-DOMAIN-ITEM",
@@ -330,6 +349,30 @@
       "commercial_use_allowed": false,
       "legal_reviewed": false,
       "note": "O cartão reporta grande volume, mas a licença CC BY-SA exige análise própria de compatibilidade. Não tratar como dataset CC0 nem como aprovado para treinamento."
+    },
+    {
+      "id": "HUMAN-CONTRIBUTED-PTBR-DIALOGUES",
+      "name": "Contribuições voluntárias originais de diálogos PT-BR",
+      "url": "https://creativecommons.org/licenses/by/4.0/",
+      "recommended_for": [
+        "sft_human_dialogues"
+      ],
+      "status": "candidate_requires_each_contributor_consent_and_independent_review",
+      "license_claim": "CC-BY-4.0 por contribuição, somente quando todos os autores assinam a licença e o escopo explícito do projeto.",
+      "acceptance_rule": "Aceitar apenas diálogos originais escritos integralmente por pessoas adultas, com pelo menos dois autores humanos identificados apenas por pseudônimos no pacote. Cada autor deve consentir com uso em treinamento, uso comercial, adaptação e distribuição de checkpoints; registrar referência privada e SHA-256 do consentimento. Exigir revisão independente de autoria, direitos, privacidade e ausência de material de terceiros. Separar partições por família de tarefa e por autor, sem autores compartilhados entre treino/validação/teste. Validar com scripts/auditar_dialogos_humanos_ptbr.py. A saída continua candidata até aprovação de projeto separada.",
+      "exclusions": [
+        "conversas privadas exportadas de WhatsApp, Discord, redes sociais ou outros serviços",
+        "conteúdo sintético, escrito por modelo ou traduzido/reescrito por modelo",
+        "diálogos sem autorização de todos os autores",
+        "participantes menores de 18 anos nesta primeira coleta",
+        "dados pessoais/sensíveis, segredos, contatos, endereços ou documentos",
+        "trechos copiados de livros, filmes, sites ou obras de terceiros",
+        "qualquer pergunta, resposta ou gabarito dos 31 casos de avaliação"
+      ],
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "note": "Nenhuma nova conversa foi coletada nesta etapa. O registro define apenas uma via de contribuição voluntária e não libera material para SFT."
     }
   ],
   "training_gate": {
@@ -407,12 +450,16 @@
       "id": "sft_human_dialogues",
       "purpose": "Ensinar formato de instrução, diálogo, recusa, ferramentas e continuidade",
       "requirements": [
-        "diálogos originais escritos/revisados por humanos",
-        "autorização explícita de todos os autores",
-        "sem respostas de modelos externos",
-        "diversidade de tarefas e revisão humana"
+        "diálogos originais escritos integralmente por humanos, não conversas privadas exportadas",
+        "consentimento individual de todos os autores para treinamento, uso comercial, adaptação e distribuição de checkpoints",
+        "licença e hash do consentimento por contribuinte; identidade real mantida fora do corpus",
+        "revisão humana independente de autoria, direitos, terceiros e privacidade",
+        "sem respostas de modelos externos, traduções sintéticas ou dados pessoais",
+        "famílias, prompts e autores sem vazamento entre treino/validação/teste",
+        "benchmark de 31 casos estritamente fora desta trilha"
       ],
-      "not_a_substitute_for": "pré-treinamento de linguagem"
+      "not_a_substitute_for": "pré-treinamento de linguagem",
+      "implementation": "scripts/auditar_dialogos_humanos_ptbr.py valida um pacote candidato isolado; a ferramenta não gera arquivos de treino nem inicia SFT."
     },
     {
       "id": "independent_evaluation",
