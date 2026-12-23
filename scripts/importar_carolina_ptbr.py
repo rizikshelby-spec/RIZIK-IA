@@ -13,6 +13,7 @@ import hashlib
 import json
 import re
 import unicodedata
+from datetime import datetime, timezone
 import xml.etree.ElementTree as ET
 from collections import Counter
 from pathlib import Path, PurePosixPath
@@ -33,7 +34,9 @@ TAXONOMY_FOLDERS = {
 # Caminho padrão mantido para compatibilidade da importação histórica de dat.
 DATASET_PATH = "corpus/datasets_and_other_corpora/"
 CHECKSUM_FILE = DATASET_PATH + "checksum.sha256"
-ACCESS_DATE = "2026-12-20"
+def utc_access_date() -> str:
+    """Data de acesso registrada em UTC no momento da importação."""
+    return datetime.now(timezone.utc).date().isoformat()
 MIN_TEXT_CHARS = 500
 MAX_TEXT_CHARS = 250_000
 
@@ -365,7 +368,13 @@ def import_carolina(
         revision=DATASET_REVISION,
         files_metadata=True,
     )
-    resolved_commit = str(info.sha)
+    resolved_commit = str(info.sha).strip().lower()
+    if not re.fullmatch(r"[0-9a-f]{40}", resolved_commit):
+        raise ValueError(
+            "O Hugging Face não retornou um commit SHA imutável de 40 caracteres; "
+            "nenhum dado será baixado."
+        )
+    access_date = utc_access_date()
     siblings = {
         item.rfilename: item
         for item in (info.siblings or [])
@@ -500,7 +509,7 @@ def import_carolina(
                 "url": item["source_url"] or f"https://huggingface.co/datasets/{REPO_ID}",
                 "license": license_code,
                 "license_url": license_url,
-                "access_date": ACCESS_DATE,
+                "access_date": access_date,
                 "source_dataset": REPO_ID,
                 "source_dataset_url": f"https://huggingface.co/datasets/{REPO_ID}",
                 "source_dataset_version": DATASET_VERSION,
