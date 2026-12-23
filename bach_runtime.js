@@ -176,7 +176,7 @@ async function generate(prompt,options={}){
   const {session,tokenizer,manifest,ort}=await load(options);
   const context=Number(manifest.context)||256;
   const requested=Math.max(1,Math.min(512,Number(options.maxNewTokens)||160));
-  const promptIds=tokenizer.encode(prompt);
+  const promptIds=encodePromptSegments(prompt,options.promptSegments,tokenizer);
   const promptTokenCount=promptIds.length;
   const kv=manifest.runtime_format==="onnx-kv-cache-v1";
   // Reserva espaço para a resposta ANTES de cortar o prompt. Antes, um prompt
