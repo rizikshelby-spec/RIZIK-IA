@@ -48,12 +48,12 @@ jobs:
           assert manifest["active_corpus_modified"] is False
           assert manifest["checkpoint_modified"] is False
           assert manifest["proposed_split_is_approved"] is False
-          assert len(manifest["sources"])==4
+          assert len(manifest["sources"])==5
           assert all(s["training_permission"] is False for s in manifest["sources"])
           assert all(s["commercial_use_allowed"] is False for s in manifest["sources"])
           assert all(s["checkpoint_distribution_permission"] is False for s in manifest["sources"])
           assert all(s["legal_reviewed"] is False for s in manifest["sources"])
-          assert report["unique_sha256"]==4
+          assert report["unique_sha256"]==5
           print("Quatro obras preparadas em quarentena. Nenhuma permissão foi concedida.")
           PY
 
