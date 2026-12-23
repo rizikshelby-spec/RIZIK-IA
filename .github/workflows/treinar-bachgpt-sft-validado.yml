@@ -36,7 +36,7 @@ jobs:
     steps:
       - name: Exigir autorização explícita para este experimento
         env:
-          APPROVAL_PHRASE: \${{ inputs.approval_phrase }}
+          APPROVAL_PHRASE: ${{ inputs.approval_phrase }}
         run: |
           test "$APPROVAL_PHRASE" = "AUTORIZO NOVO SFT BACH COM DADOS EXPANDIDOS" || {
             echo "::error::Autorização ausente ou incorreta; o SFT não será iniciado."
@@ -46,7 +46,7 @@ jobs:
       - name: Baixar código BACH
         uses: actions/checkout@v4
         with:
-          ref: \${{ github.ref }}
+          ref: ${{ github.ref }}
 
       - name: Configurar Python
         uses: actions/setup-python@v5
@@ -72,9 +72,9 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: bachgpt-v2-gutenberg-base-candidate
-          repository: \${{ github.repository }}
-          run-id: \${{ inputs.base_run_id }}
-          github-token: \${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.base_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
           path: artifacts/v2-preserved
 
       - name: Bloquear base antiga, subdimensionada ou sem proveniência
@@ -114,9 +114,9 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: bach-openassistant-ptbr-candidate
-          repository: \${{ github.repository }}
-          run-id: \${{ inputs.oasst_run_id }}
-          github-token: \${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.oasst_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
           path: corpus_conversas/candidatos/openassistant_ptbr
 
       - name: Preparar treino e holdouts externos por famílias independentes
