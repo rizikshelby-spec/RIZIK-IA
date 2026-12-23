@@ -72,6 +72,28 @@ class TestAvaliacaoContinuacaoPretraining(unittest.TestCase):
         self.assertTrue(all(item["generated_tokens"] == 3 for item in results))
         self.assertTrue(all(item["human_review_required"] for item in results))
         self.assertEqual(len({item["test_token_position"] for item in results}), 3)
+        self.assertTrue(all(item["prefix_text"] for item in results))
+        self.assertTrue(all("coherence" in item["human_review"] for item in results))
+        self.assertTrue(all("repeated_3gram_ratio" in item for item in results))
+
+    def test_repeated_ngram_metric_detects_repeated_phrases(self):
+        from scripts.avaliar_continuacao_pretraining import continuation_samples
+        class RepeatingModel:
+            def generate(self, prefix, **kwargs):
+                # The fake tokenizer maps these IDs to repeated word forms.
+                suffix = torch.tensor([[3, 4, 3, 4, 3, 4]], dtype=torch.long, device=prefix.device)
+                return torch.cat((prefix, suffix), dim=1)
+        class WordTokenizer:
+            eos_token_id = 9
+            @staticmethod
+            def decode(ids):
+                mapping = {3: "ação", 4: "brasileira"}
+                return " ".join(mapping.get(int(token), "") for token in ids if int(token) != 9).strip()
+        samples = continuation_samples(
+            RepeatingModel(), WordTokenizer(), torch.arange(1, 2001),
+            context=32, device="cpu", max_new_tokens=6, seed=9
+        )
+        self.assertGreater(samples[0]["repeated_3gram_ratio"], 0.0)
 
 
 if __name__ == "__main__":
