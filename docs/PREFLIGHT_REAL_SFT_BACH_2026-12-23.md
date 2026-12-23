@@ -1,97 +1,127 @@
 # BACH — préflight real de SFT e vinculação ao checkpoint-base
-**Data:** 23/12/2026  
-**Estado:** `BLOCKED`; relatório somente de auditoria. Nenhum SFT iniciado e nenhum checkpoint alterado.
+**Data da reauditoria:** 23/12/2026  
+**Estado:** `BLOCKED`; auditoria somente leitura. Nenhum SFT iniciado, nenhum checkpoint alterado e nenhuma publicação aprovada.
 
 ## 1. Conjunto conversacional OASST fixado
 
-Foi baixado e recontado o artefato imutável `bach-openassistant-ptbr-candidate`:
+Artefato imutável `bach-openassistant-ptbr-candidate` recebido e verificado:
 
 - Workflow de origem: `50837345500`.
 - Artifact ID: `17454505434`.
 - SHA-256 do ZIP: `ebff93c186ecef100c8f5f9f6d7caf9a413d3cc39962a836f5638f4900565d0d`.
 - SHA-256 de `conversas.jsonl`: `c351be8fd921be17f21a9b5a7fd972176b9cb3126ed7288ce26f416687a921de`.
-- Fontes: OASST1 e OASST2, revisões imutáveis registradas no manifesto, ambas declaradas Apache-2.0.
-- Manifesto registra permissão de treinamento/uso comercial e revisão pelo proprietário para essas duas revisões exatas. Não declara parecer jurídico independente.
+- Fontes: OASST1 e OASST2, revisões imutáveis registradas no manifesto. As duas revisões têm licença Apache-2.0 e flags de treino/uso comercial/revisão do proprietário documentadas para aquelas revisões exatas; isso não equivale a parecer jurídico independente.
 
-Contagens reproduzidas:
-- 411 caminhos/conversas no conjunto bruto elegível;
-- 520 mensagens assistant e 520 mensagens user;
-- 595.581 caracteres de respostas assistant;
-- 102 conversas com mais de dois turnos;
-- duas fontes.
+Contagens do arquivo recebido:
+- 411 conversas/caminhos;
+- sete categorias;
+- duas fontes;
+- o conjunto já existia: não é nova coleta de diálogos.
 
-## 2. Separação e tokens BPE reais
+## 2. Reexecução audit-only da separação e dos tokens
 
-A separação foi reproduzida com seed `20261221`, agrupamento por pergunta e todas as famílias de proveniência, usando o tokenizer exato `byte-bpe-v2`, vocabulário 2.048, EOS 2.047, do artefato-base existente. A contagem segue a mesma codificação de janelas/máscaras de `treinar_conversas.py`.
+A separação foi reproduzida com a semente `20261223`, a regra de componentes conectados por pergunta normalizada e famílias de origem, autoria, tarefa e estrutura, seguindo a lógica do workflow atual. Foi usado o tokenizer preservado `byte-bpe-v2`, vocabulário 2.048 e EOS 2.047.
 
-| Partição | Conversas | Tokens assistant com loss |
-|---|---:|---:|
-| Treino externo OASST | 329 | — |
-| Validação externa OASST | 37 | — |
-| Teste externo OASST | 45 | — |
-| Treino interno do SFT | **263** | **141.237** |
-| Validação interna do SFT | 31 | 23.092 |
-| Teste interno do SFT | 35 | 19.951 |
+| Partição | Conversas |
+|---|---:|
+| Entrada OASST | 411 |
+| Treino externo | 333 |
+| Validação externa | 39 |
+| Teste externo | 39 |
+| Treino interno efetivo do SFT | **266** |
+| Validação interna | 33 |
+| Teste interno | 34 |
 
-Categorias no treino interno: diálogo geral 109, programação 45, escrita 38, matemática 26, ciências 20, jogos 14 e tecnologia 11. As duas fontes estão representadas no treino (OASST1: 133; OASST2: 130).
+A codificação das mensagens assistant no treino interno, incluindo newline e EOS conforme o pipeline, totalizou **152.176 tokens-alvo BPE**.
 
-### Gates de SFT
+Verificações adicionais:
+- sete categorias presentes;
+- duas fontes autorizadas representadas no treino;
+- holdouts externos de 39/39, acima do mínimo de 25;
+- holdouts internos de 33/34, acima do mínimo de 25;
+- zero colisões exatas entre as perguntas de usuário do OASST e os 31 prompts congelados;
+- zero sobreposição de source IDs com a base de pré-treino auditada;
+- os 31 prompts foram consultados somente como verificação de integridade, não como dados de treino, RAG, geração de exemplos ou ajuste.
 
-| Gate documentado | Resultado medido | Decisão |
+**Nota de reprodução:** esta etapa foi uma reprodução audit-only dos artefatos reais e das regras/algoritmos do validador. Não foi iniciado treinamento e não se declara que o script de preflight tenha executado um SFT.
+
+## 3. Gates de SFT
+
+| Gate | Resultado real | Decisão |
 |---|---:|---|
-| Pelo menos 500 conversas no treino interno | 263 (faltam 237) | **FAIL** |
-| Pelo menos 500.000 tokens assistant no treino interno | 141.237 (faltam 358.763) | **FAIL** |
+| Pelo menos 500 conversas no treino interno | 266; faltam 234 | **FAIL** |
+| Pelo menos 500.000 tokens assistant no treino interno | 152.176; faltam 347.824 | **FAIL** |
 | Pelo menos cinco categorias | 7 | PASS |
-| Pelo menos duas fontes aprovadas | 2 | PASS |
-| Holdout externo de validação >=25 | 37 | PASS |
-| Holdout externo de teste >=25 | 45 | PASS |
-| Holdout interno de validação >=25 | 31 | PASS |
-| Holdout interno de teste >=25 | 35 | PASS |
+| Pelo menos duas fontes autorizadas | 2 | PASS |
+| Holdout externo de validação >=25 | 39 | PASS |
+| Holdout externo de teste >=25 | 39 | PASS |
+| Holdout interno de validação >=25 | 33 | PASS |
+| Holdout interno de teste >=25 | 34 | PASS |
+| Colisão exata com os 31 prompts congelados | 0 | PASS |
 
-A separação e a diversidade temática passam nos limites medidos, mas o volume de treino falha. Não se pode compensar essa falta duplicando conversas, quebrando famílias ou usando os 31 casos congelados.
+Não se compensa a falta de volume duplicando conversas, quebrando famílias, relaxando filtros ou usando os 31 casos congelados.
 
-## 3. Checkpoint-base e auditoria de escala/diversidade
+## 4. Checkpoint-base e escala do pré-treino
 
-O SFT workflow histórico aponta para o artifact `bachgpt-v2-gutenberg-base-candidate`, produzido no run `50875349309` (artifact `17471332421`). O manifesto desse checkpoint informa:
+O checkpoint-base histórico vinculado ao workflow de SFT continua sendo o artefato `bachgpt-v2-gutenberg-base-candidate` (run `50875349309`, artifact `17471332421`). O pacote foi preservado e seu checkpoint não deve ser confundido com uma nova base aprovada.
 
-- arquitetura BACHGPT decoder v2, 2.215.296 parâmetros;
-- 12 documentos, sendo 10 treino, 1 validação e 1 teste;
-- vocabulário 2.048 e contexto 220;
-- apenas duas autorias literárias no treino: Machado de Assis e Lima Barreto.
+A reauditoria confirmou que os SHA-256 de `bach_core.pt` e do corpus-base são idênticos aos do experimento SFT anteriormente reprovado. O manifesto-base também não registra `train_tokens`, `train_tokens_per_parameter` nem `minimum_train_scale_gate_passed=true`. Portanto, não é permitido reutilizá-lo como se fosse uma nova base aprovada.
 
-Esse checkpoint-base histórico não deve ser tratado como substituto da nova base aprovada.
+### Auditoria separada dos candidatos linguísticos
 
-A auditoria real posterior do corpus combinado (`bach-real-corpus-scale-diversity-audit`, run `51268357913`, artifact `17635328199`) examinou 23 documentos (19/2/2; 12 Gutenberg e 11 atos oficiais) e terminou `completed_with_blockers`:
-- modelo grande: 1.676.586 tokens BPE de treino para 2.215.296 parâmetros (0,757 token/parâmetro; referência interna: 20);
-- apenas dois autores literários no treino;
-- Machado de Assis representa 88,26% do texto literário;
-- nenhum autor literário inédito em validation ou test;
-- modelo compacto supera o piso de tokens/parâmetro, mas continua bloqueado por diversidade e holdouts.
+A análise de duplicação foi repetida em 37 documentos (23 documentos do corpus-base combinado + 14 textos Gutenberg candidatos):
 
-Essa auditoria de 23 documentos não aprova o checkpoint-base histórico de 12 documentos. Nenhum dos dois está liberado para iniciar o novo SFT.
+- zero duplicatas de documento integral;
+- zero parágrafos normalizados coincidentes com pelo menos 120 caracteres nos cruzamentos analisados;
+- zero linhas/sentenças normalizadas coincidentes com pelo menos 60 caracteres nos cruzamentos analisados;
+- nenhum resultado negativo prova ausência de paráfrases ou vazamento semântico.
 
-## 4. Direitos, dados humanos e próximos gates
+A proposta de autoria/splits foi consolidada na PR #170, ainda como proposta em quarentena:
+- treino candidato: *A Falência*, *Cantos*, *A Intrusa* e *Historias Brazileiras*;
+- validação candidata: *A Pata da Gazella*, de José de Alencar;
+- teste candidato: *O Cortiço*, de Aluísio Azevedo;
+- oito obras em HOLD.
 
-OASST é o único conjunto conversacional candidato já preparado com autorização do proprietário documentada e filtros técnicos. O manifesto registra revisão de licença Apache-2.0 e autorização para as revisões exatas; isso não é uma opinião jurídica independente. Novos conteúdos não devem herdar essa autorização.
+Todas as permissões das obras candidatas permanecem false. Nenhum desses textos foi promovido ao corpus ativo.
 
-Pirá continua bloqueado para SFT por dúvidas sobre cobertura da licença, fontes de apoio e autoria individual. Common Voice contém sentenças lidas, não diálogos multi-turn. As fontes com licença não comercial, acesso restrito ou proibição de incorporação em LLMs continuam excluídas. Novas conversas próprias exigem consentimento individual verificável, escopo comercial e de distribuição de checkpoint, revisão de privacidade e divisão por famílias.
+Medição diagnóstica com o tokenizer preservado:
+- treino-base combinado: 1.862.704 tokens;
+- quatro novas obras candidatas: 536.354 tokens;
+- total projetado: 2.399.058 tokens para 2.215.296 parâmetros, ou 1,083 token/parâmetro;
+- referência operacional interna: 20 tokens/parâmetro, equivalente a 44.305.920 tokens;
+- déficit diagnóstico: 41.906.862 tokens;
+- Machado de Assis concentra 60,58% dos caracteres literários e 58,79% dos tokens medidos, acima do limite interno de 50%.
 
-Antes de qualquer SFT:
-1. resolver os direitos e a proveniência, obra/edição ou conversa por conversa;
-2. coletar e revisar conversas humanas adicionais até atingir os mínimos reais;
-3. ampliar e validar a base de pré-treino, com autores inéditos nos holdouts;
-4. gerar um novo checkpoint-base a partir desse corpus aprovado e ligá-lo por hashes à auditoria aprovada;
-5. executar o preflight novamente e somente prosseguir quando todos os gates falharem zero;
-6. treinar em diretório/checkpoint novo, sem sobrescrever artefatos anteriores.
+Essa medição usa o tokenizer preservado e é diagnóstica. A medição definitiva deverá ser refeita com tokenizer treinado no corpus final, somente depois da revisão e autorização documental das fontes.
 
-Os 31 casos congelados permanecem exclusivamente no avaliador independente, fora do treino, da criação de exemplos e do RAG.
+## 5. Direitos, fontes humanas e bloqueios
 
-## 5. Estado de execução
+- OASST permanece a única base conversacional atualmente elegível, para as revisões exatas documentadas no manifesto.
+- Nenhuma conversa humana original nova foi recebida ou aprovada nesta etapa.
+- Pirá 2.0 continua em quarentena: a licença geral CC BY 4.0 não resolve, por si só, direitos das perguntas/respostas, autoria individual e relação com os textos-base Scopus/ONU. Não contar como conversa multi-turn nem como SFT.
+- Common Voice 26.0 PT-BR é suplemento de sentenças lidas, não diálogo. O arquivo oficial do Mozilla Data Collective e o checksum publicado pelo fornecedor ainda não foram recebidos; não importar espelhos nem inventar hash.
+- Duas fontes SciELO foram bloqueadas por licença CC BY-NC; quatro continuam pendentes de revisão humana integral e de direitos de figuras, tabelas, citações e PII.
+- As obras literárias candidatas seguem sem aprovação item a item. Edições, elementos editoriais e terceiros precisam ser revisados; obras em HOLD continuam excluídas de treino, validação, teste, RAG e embeddings.
 
-- SFT novo: não iniciado.
-- Checkpoint novo: não criado.
+## 6. Condições obrigatórias antes de reabrir o preflight
+
+1. Receber e conferir os arquivos oficiais e hashes de fornecedor que ainda faltam.
+2. Concluir revisão humana independente, por documento/edição, de direitos, proveniência, privacidade e elementos de terceiros.
+3. Coletar diálogos humanos originais com consentimento verificável para treinamento generativo comercial e distribuição de checkpoints; não fabricar nem sintetizar conversas.
+4. Ampliar a diversidade de obras e autorias e corrigir a concentração de Machado sem relaxar os limites de split.
+5. Criar um novo checkpoint-base somente a partir de corpus aprovado, em caminho separado, preservando os checkpoints anteriores.
+6. Recalcular tokenizer, escala, duplicatas, famílias, autoria e holdouts nos arquivos finais com hashes fixados.
+7. Reexecutar o preflight real. Qualquer gate falho mantém o SFT bloqueado.
+
+Os 31 casos congelados permanecem exclusivamente na avaliação independente posterior.
+
+## 7. Estado final
+
+- SFT novo: **não iniciado**.
+- Checkpoint novo: **não criado**.
 - Checkpoints históricos: preservados.
-- Benchmark de 31 casos: não utilizado nem alterado.
-- Publicação: não aprovada.
+- Publicação/aprovação: **false**.
+- Pré-treino com os candidatos: **não autorizado**.
+- Decisão: **BLOCKED**, por falta de escala conversacional, base nova aprovada e diversidade/escala linguística suficientes.
 
-**Decisão final:** o preflight de SFT falha por volume conversacional e pela falta de um checkpoint-base novo respaldado por auditoria de diversidade aprovada. Nenhum treinamento deve ser iniciado neste estado.
+Nenhum treinamento deve ser iniciado neste estado.
