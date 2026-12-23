@@ -70,6 +70,23 @@ SYNTHETIC_METADATA_RE = re.compile(
 )
 EMAIL_RE = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}(?![\w.-])")
 CPF_RE = re.compile(r"(?<!\d)\d{3}[.]?\d{3}[.]?\d{3}[- ]?\d{2}(?!\d)")
+CNPJ_RE = re.compile(r"(?<!\d)\d{2}[.]?\d{3}[.]?\d{3}[/ ]?\d{4}[- ]?\d{2}(?!\d)")
+# Requer DDD e separador explícitos para reduzir falsos positivos em anos e IDs.
+PHONE_RE = re.compile(r"(?<!\d)(?:\+55\s?)?\(?\d{2}\)?\s?9?\d{4}[- ]\d{4}(?!\d)")
+
+
+def personal_data_flags(text: str) -> list[str]:
+    """Sinaliza possíveis contatos/identificadores; não confirma PII sem revisão humana."""
+    flags = []
+    for label, pattern in (
+        ("possible_email", EMAIL_RE),
+        ("possible_cpf", CPF_RE),
+        ("possible_cnpj", CNPJ_RE),
+        ("possible_phone", PHONE_RE),
+    ):
+        if pattern.search(text):
+            flags.append(label)
+    return flags
 
 
 def local_name(tag: str) -> str:
@@ -257,8 +274,13 @@ def extract_document(element: ET.Element, taxonomy: str = "dat") -> dict[str, An
         return {"eligible": False, "reason": "text_too_short"}
     if len(text) > MAX_TEXT_CHARS:
         return {"eligible": False, "reason": "text_too_long"}
-    if EMAIL_RE.search(text) or CPF_RE.search(text):
-        return {"eligible": False, "reason": "possible_personal_data"}
+    privacy_flags = personal_data_flags(text)
+    if privacy_flags:
+        return {
+            "eligible": False,
+            "reason": "possible_personal_data",
+            "personal_data_flags": privacy_flags,
+        }
     letters = sum(ch.isalpha() for ch in text)
     if letters < 200 or letters / max(1, len(text)) < 0.35:
         return {"eligible": False, "reason": "low_text_quality"}
@@ -411,6 +433,7 @@ def import_carolina(
     seen_text_hashes: set[str] = set()
     file_reports = []
     license_metadata_diagnostics: list[dict[str, Any]] = []
+    personal_data_flag_counts: Counter = Counter()
     processed_rows = 0
     accepted_rows = 0
     stopped_by_limit = False
@@ -460,6 +483,8 @@ def import_carolina(
             item = extract_document(element, taxonomy=taxonomy)
             if not item["eligible"]:
                 rejection_counts[item["reason"]] += 1
+                for flag in item.get("personal_data_flags", []):
+                    personal_data_flag_counts[flag] += 1
                 if (
                     item["reason"] in {"missing_source_license", "ambiguous_multiple_source_licenses"}
                     and len(license_metadata_diagnostics) < 50
@@ -633,6 +658,11 @@ def import_carolina(
         "rows_processed": processed_rows,
         "documents_accepted": accepted_rows,
         "documents_rejected_by_reason": dict(sorted(rejection_counts.items())),
+        "possible_personal_data_flag_counts": dict(sorted(personal_data_flag_counts.items())),
+        "personal_data_scan_note": (
+            "Regexes are conservative triage only; no flagged document is approved. "
+            "False positives/negatives require contextual human review."
+        ),
         "license_metadata_diagnostics_sample": license_metadata_diagnostics,
         "accepted_documents_by_license": dict(sorted(license_counts.items())),
         "document_metadata_review_sample": document_review_samples,
