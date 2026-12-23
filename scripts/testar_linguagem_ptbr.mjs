@@ -46,8 +46,8 @@ const generatedBad = BACHCognition.auditGeneratedAnswer(
 );
 assert.equal(generatedBad.passed, false,
   "o verificador de geração da BACH deve rejeitar erro de concordância de alta confiança");
-assert.ok(generatedBad.issues.some(issue => /concordância/.test(issue)),
-  "o relatório de geração precisa registrar o motivo linguístico");
+assert.ok(generatedBad.languageAudit.issues.some(issue => issue.code === "subject_verb_agreement"),
+  "o relatório de geração precisa registrar o código específico de discordância verbal");
 
 const generatedGood = BACHCognition.auditGeneratedAnswer(
   "As crianças brincam no parque.",
