@@ -133,6 +133,55 @@ class CommonVoicePTBRCandidateTests(unittest.TestCase):
             self.assertEqual(report["statistics"]["accepted_unique_sentences"]["validation"], 0)
             self.assertGreater(report["statistics"]["rejected_by_reason"]["duplicate_across_or_within_splits"], 0)
 
+    def test_sentence_without_source_is_not_accepted_for_training_candidate(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td) / "input"
+            self.build_input(root)
+            write_tsv(
+                root / "validated_sentences.tsv",
+                ["sentence_id", "sentence", "variant", "source", "sentence_domain"],
+                [validated("s1", "Uma frase natural em português brasileiro.", source="")],
+            )
+            output = Path(td) / "candidate"
+            report = prepare_candidate(
+                root, output, dataset_card_url="https://mozilladatacollective.com/datasets/example-card-id"
+            )
+            self.assertEqual(report["statistics"]["accepted_unique_sentences"]["train"], 0)
+            self.assertEqual(report["statistics"]["rejected_by_reason"]["missing_sentence_source"], 1)
+
+    def test_duplicate_sentence_id_inside_clip_split_is_blocked(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td) / "input"
+            self.build_input(root)
+            train = [
+                clip("duplicate-id", "Primeira frase de exemplo."),
+                clip("duplicate-id", "Outra frase com o mesmo id."),
+            ]
+            write_tsv(root / "train.tsv", list(train[0].keys()), train)
+            output = Path(td) / "candidate"
+            with self.assertRaisesRegex(ValueError, "sentence_id duplicado"):
+                prepare_candidate(
+                    root, output, dataset_card_url="https://mozilladatacollective.com/datasets/example-card-id"
+                )
+
+    def test_duplicate_sentence_id_in_validated_text_table_is_blocked(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td) / "input"
+            self.build_input(root)
+            write_tsv(
+                root / "validated_sentences.tsv",
+                ["sentence_id", "sentence", "variant", "source", "sentence_domain"],
+                [
+                    validated("s1", "Uma frase natural em português brasileiro."),
+                    validated("s1", "Uma segunda frase com id repetido."),
+                ],
+            )
+            output = Path(td) / "candidate"
+            with self.assertRaisesRegex(ValueError, "duplicado em validated_sentences"):
+                prepare_candidate(
+                    root, output, dataset_card_url="https://mozilladatacollective.com/datasets/example-card-id"
+                )
+
     def test_same_sentence_id_in_two_splits_is_blocked(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td) / "input"
