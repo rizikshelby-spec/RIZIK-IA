@@ -116,9 +116,9 @@ assert.equal(CompreensaoInstrucoes.validateResponse("A é simples e B é rápida
 
 const codePlan = parse("Entregue o código completo para copiar.");
 assert.equal(codePlan.isInstruction, true);
-const fence = String.fromCharCode(96).repeat(3);
+const codeFence = String.fromCharCode(96).repeat(3);
 assert.equal(CompreensaoInstrucoes.validateResponse(
-  fence + "js\nfunction soma(a, b) { return a + b; }\n" + fence,
+  codeFence + "js\nfunction soma(a, b) { return a + b; }\n" + codeFence,
   codePlan
 ).passed, true);
 
