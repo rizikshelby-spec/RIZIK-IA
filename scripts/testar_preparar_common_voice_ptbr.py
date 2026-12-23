@@ -50,6 +50,7 @@ class CommonVoiceTextPreparationTests(unittest.TestCase):
             train += [
                 make_row("shared-tr", shared),
                 make_row("accepted-2-0", "Esta frase foi validada com duas aprovações e nenhuma rejeição, portanto permanece no conjunto.", up="2", down="0"),
+                make_row("mixed-votes", "Esta frase recebeu votos positivos e negativos e deve ser rejeitada neste pacote.", up="2", down="1"),
                 make_row("pii", "Contato pessoa@example.org para retorno imediato."),
                 make_row("bad-vote", shared, up="0"),
             ]
@@ -80,7 +81,7 @@ class CommonVoiceTextPreparationTests(unittest.TestCase):
             output = Path(td) / "out"
             self.make_archive(archive)
             report = prepare_archive(archive, output)
-            self.assertEqual(report["accepted_sentences_by_split"]["train"], 6)
+            self.assertEqual(report["accepted_sentences_by_split"]["train"], 7)
             self.assertEqual(report["accepted_sentences_by_split"]["validation"], 6)
             self.assertEqual(report["accepted_sentences_by_split"]["test"], 7)
             manifest = json.loads((output / "fontes.json").read_text(encoding="utf-8"))
