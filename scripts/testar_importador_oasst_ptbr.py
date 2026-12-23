@@ -7,6 +7,7 @@ from scripts.importar_oasst_ptbr import (
     build_author_clusters_by_tree,
     complete_authorship_map_for_reconstruction,
     build_conversations,
+    retain_only_selected_assistant_targets,
     make_source_manifest,
     summarize_assistant_authorship,
     rejection_reason,
@@ -37,6 +38,34 @@ def message(message_id, parent_id, role, text, **changes):
 
 
 class OASSTImportTests(unittest.TestCase):
+
+    def test_unselected_reconstruction_paths_are_removed_before_candidate_export(self):
+        conversations = [
+            {
+                "messages": [
+                    {"role": "user", "content": "Pergunta selecionada."},
+                    {"role": "assistant", "content": "Resposta selecionada."},
+                ],
+                "source_record_ids": ["oasst1:u1", "oasst1:a1"],
+            },
+            {
+                "messages": [
+                    {"role": "user", "content": "Pergunta de ramo não selecionado."},
+                    {"role": "assistant", "content": "Resposta de ramo não selecionado."},
+                ],
+                "source_record_ids": ["oasst1:u2", "oasst1:a2"],
+            },
+        ]
+        rejected = Counter()
+        kept = retain_only_selected_assistant_targets(
+            conversations,
+            "oasst1",
+            {"a1"},
+            rejected,
+        )
+        self.assertEqual(len(kept), 1)
+        self.assertEqual(kept[0]["source_record_ids"][-1], "oasst1:a1")
+        self.assertEqual(rejected["assistant_target_not_selected_after_global_dedupe"], 1)
 
     def test_preference_pairs_use_only_human_ranked_sibling_answers(self):
         rows = [
