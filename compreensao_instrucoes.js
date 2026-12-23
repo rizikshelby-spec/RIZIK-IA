@@ -12,7 +12,10 @@ const ACTION_START = /^(?:(?:por favor|primeiro|primeira etapa|depois|em seguida
 function stripCodeAndNoise(value) {
   return String(value || "")
     .replace(/\x60{3}[\s\S]*?\x60{3}/g, " ")
-    .replace(/^\s*>.*$/gm, " ").replace(/\s+/g, " ").trim();
+    .replace(/^[ \t]*>.*$/gm, " ")
+    .replace(/[ \t]+/g, " ")
+    .replace(/[ \t]*\r?\n[ \t]*/g, "\n")
+    .trim();
 }
 function cleanTask(value) {
   return String(value || "")
