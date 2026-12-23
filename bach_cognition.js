@@ -609,6 +609,19 @@ function isCoherentOutput(value) {
  if(text.length<=16)return /[\p{L}]/u.test(text);
  // Código é um formato deliberadamente pontuado e não passa pelo filtro de prosa.
  if(/```|<\/?[a-z][^>]*>|\b(?:function|const|let|class|import|export|return|def)\b|=>/i.test(text))return true;
+  // Gerações experimentais podem produzir palavras soltas sem formar frases.
+  // Rejeita respostas multilinha dominadas por fragmentos curtos, mas preserva
+  // listas explícitas e código (tratado acima).
+  const nonEmptyLines=text.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+  if(nonEmptyLines.length>=4){
+   let fragments=0;
+   for(const line of nonEmptyLines){
+    if(/^(?:[-*•]|\d{1,2}[.)]|☐|□|\[\s?[x ]?\s?\])/i.test(line))continue;
+    const lineTokens=line.match(/[\p{L}\p{N}]+/gu)||[];
+    if(lineTokens.length<=3&&!/[.!?;:]$/.test(line))fragments++;
+   }
+   if(fragments>=Math.ceil(nonEmptyLines.length*0.6))return false;
+  }
  if(/([^\s])\1{7,}/u.test(text))return false;
  const tokens=(text.normalize("NFKC").toLocaleLowerCase("pt-BR").match(/[\p{L}\p{N}]+/gu)||[]);
  if(!tokens.length)return false;
