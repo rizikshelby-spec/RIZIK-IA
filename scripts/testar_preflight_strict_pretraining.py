@@ -268,6 +268,22 @@ class StrictPreflightTests(unittest.TestCase):
             report = audit_preflight(data, manifest_path, budget)
             self.assertTrue(any("gênero literário ausente" in item for item in report["blockers"]))
 
+    def test_reviewed_source_hash_must_match_actual_file_bytes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data, manifest_path, budget = build_fixture(Path(tmp))
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            source = manifest["sources"][0]
+            fake_hash = "f" * 64
+            source["reviewed_document_sha256"] = fake_hash
+            for role in ("content_review", "independent_rights_review", "commercial_review"):
+                source[role]["document_sha256"] = fake_hash
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            token_data = json.loads(budget.read_text(encoding="utf-8"))
+            token_data["source_manifest_sha256"] = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
+            budget.write_text(json.dumps(token_data), encoding="utf-8")
+            report = audit_preflight(data, manifest_path, budget)
+            self.assertTrue(any("não corresponde ao conteúdo efetivamente revisado" in item for item in report["blockers"]))
+
     def test_token_budget_must_be_bound_to_exact_manifest_hash(self):
         with tempfile.TemporaryDirectory() as tmp:
             data, manifest, budget = build_fixture(Path(tmp))
