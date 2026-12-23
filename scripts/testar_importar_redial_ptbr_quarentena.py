@@ -86,7 +86,7 @@ class ReDialQuarantineTests(unittest.TestCase):
         row["messages_translated"] = row["messages_translated"][:1]
         record, reason = build_record(row, "train")
         self.assertIsNone(record)
-        self.assertEqual(reason, "non_alternating_or_incomplete_dialogue")
+        self.assertEqual(reason, "missing_one_participant_or_unmerged_turns")
 
     def test_rejects_contact_data_before_export(self):
         row = make_row()
