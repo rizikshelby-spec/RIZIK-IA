@@ -46,6 +46,8 @@ jobs:
           node scripts/testar_layout_conversa.mjs
           node scripts/testar_cognicao.mjs
           node scripts/testar_raciocinio_deterministico.mjs
+          node --input-type=module --check < intelligence.js
+          node scripts/testar_resolucao_deterministica.mjs
           node scripts/testar_agente_cognitivo.mjs
           node scripts/testar_sabedoria_universal.mjs
           node scripts/testar_modulos_complementares.mjs
@@ -53,6 +55,7 @@ jobs:
           node scripts/testar_bach_cognition.mjs
           node scripts/testar_politica_decisao.mjs
           node scripts/testar_compreensao_instrucoes.mjs
+          node scripts/dev_suite_compreensao_geracao.mjs
           node scripts/testar_especialistas.mjs
           node scripts/testar_benchmark_dominio.mjs
           node scripts/testar_entrada_longa.mjs

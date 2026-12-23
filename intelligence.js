@@ -136,8 +136,32 @@ function formatNumber(value) {
   });
 }
 
+function compareFractionsFromText(text) {
+  const raw=String(text||"").trim();
+  const normalized=raw.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  if(!/\b(compare|comparar|maior|menor|ordene|ordem|diferenca|fracao|fracoes)\b/.test(normalized))return null;
+  const fractions=raw.match(/[+-]?\d+\s*\/\s*[+-]?\d+/g)||[];
+  if(fractions.length!==2)return null;
+  try{
+    const result=compareFractions(fractions[0],fractions[1]);
+    if(result.order===0){
+      return "🔢 "+fractions[0]+" e "+fractions[1]+" são frações equivalentes. Ambas valem "+formatNumber(result.leftValue)+".";
+    }
+    const larger=result.order>0?fractions[0]:fractions[1];
+    const smaller=result.order>0?fractions[1]:fractions[0];
+    return "🔢 "+larger+" é maior que "+smaller+". Valores: "+
+      fractions[0]+" = "+formatNumber(result.leftValue)+"; "+
+      fractions[1]+" = "+formatNumber(result.rightValue)+".";
+  }catch(error){
+    return "Não consegui comparar as frações: "+String(error?.message||"formato inválido");
+  }
+}
+
 function handle(text) {
   const raw = String(text || "").trim();
+  const fractionAnswer=compareFractionsFromText(raw);
+  if(fractionAnswer)return fractionAnswer;
+
 
   const explicitCmd = raw.match(/^\/(?:calc|calcular)\s*:?\s*(.+)$/i);
   const naturalCmd = raw.match(/^(?:calcule|calcular|resolva|resolver|quanto\s+(?:é|e))\s*:?\s*(.+)$/i);
@@ -172,8 +196,64 @@ function handle(text) {
   }
 }
 
+function compareFractions(left, right) {
+  function toFraction(value) {
+    let numerator;
+    let denominator;
+    if (Array.isArray(value) && value.length === 2) {
+      [numerator, denominator] = value;
+    } else if (value && typeof value === "object") {
+      numerator = value.numerator;
+      denominator = value.denominator;
+    } else if (typeof value === "string") {
+      const match = value.trim().match(/^([+-]?\d+)\s*\/\s*([+-]?\d+)$/);
+      if (match) {
+        numerator = match[1];
+        denominator = match[2];
+      } else {
+        const decimal = value.trim().match(/^([+-]?\d+)(?:\.(\d+))?$/);
+        if (!decimal) throw new Error("Informe uma fração como 3/4 ou um número.");
+        const digits = decimal[2] || "";
+        numerator = decimal[1] + digits;
+        denominator = "1" + "0".repeat(digits.length);
+      }
+    } else if (typeof value === "number" && Number.isFinite(value)) {
+      const decimal = String(value).match(/^([+-]?\d+)(?:\.(\d+))?$/);
+      if (!decimal) throw new Error("A fração precisa ser um número finito.");
+      const digits = decimal[2] || "";
+      numerator = decimal[1] + digits;
+      denominator = "1" + "0".repeat(digits.length);
+    } else {
+      throw new Error("Formato de fração inválido.");
+    }
+    let n;
+    let d;
+    try {
+      n = BigInt(numerator);
+      d = BigInt(denominator);
+    } catch {
+      throw new Error("Numerador e denominador precisam ser inteiros.");
+    }
+    if (d === 0n) throw new Error("O denominador não pode ser zero.");
+    if (d < 0n) { n = -n; d = -d; }
+    return { n, d };
+  }
+  const a = toFraction(left);
+  const b = toFraction(right);
+  const crossA = a.n * b.d;
+  const crossB = b.n * a.d;
+  const order = crossA < crossB ? -1 : crossA > crossB ? 1 : 0;
+  return {
+    order,
+    relation: order < 0 ? "menor" : order > 0 ? "maior" : "igual",
+    leftValue: Number(a.n) / Number(a.d),
+    rightValue: Number(b.n) / Number(b.d)
+  };
+}
+
 export const Intelligence = {
   handle,
   calculate: parseExpression,
-  compareFractions
+  compareFractions,
+  compareFractionsFromText
 };
