@@ -62,7 +62,7 @@ assert.equal(validCombined.passed, true);
 console.log(JSON.stringify({
   status: "passed",
   suite: "auditoria conservadora de português brasileiro",
-  cases: good.length + 8,
+  cases: good.length + 9,
   checks: [
     "ortografia de alta confiança",
     "concordância verbal",
