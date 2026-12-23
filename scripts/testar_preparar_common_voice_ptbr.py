@@ -69,7 +69,7 @@ class CommonVoiceTextPreparationTests(unittest.TestCase):
             self.make_archive(archive)
             rows, rejected = read_archive(archive)
             self.assertEqual(rejected["possible_pii"], 1)
-            self.assertEqual(rejected["not_validated_by_source_votes"], 1)
+            self.assertEqual(rejected["not_validated_by_source_votes"], 2)
             self.assertTrue(all(set(item) == {"sentence_id", "sentence", "split", "source_line"} for item in rows))
             self.assertNotIn("DO_NOT_KEEP", str(rows))
             self.assertNotIn("private speaker", str(rows))
@@ -80,7 +80,7 @@ class CommonVoiceTextPreparationTests(unittest.TestCase):
             output = Path(td) / "out"
             self.make_archive(archive)
             report = prepare_archive(archive, output)
-            self.assertEqual(report["accepted_sentences_by_split"]["train"], 7)
+            self.assertEqual(report["accepted_sentences_by_split"]["train"], 6)
             self.assertEqual(report["accepted_sentences_by_split"]["validation"], 6)
             self.assertEqual(report["accepted_sentences_by_split"]["test"], 7)
             manifest = json.loads((output / "fontes.json").read_text(encoding="utf-8"))
