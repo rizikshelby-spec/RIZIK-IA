@@ -80,3 +80,25 @@ Começar por RAG de código com repositórios MIT, BSD ou Apache-2.0 e metadados
 - As novas fontes permanecem candidatas ou bloqueadas.
 - Nenhum arquivo de dados foi baixado, aprovado ou adicionado ao corpus ativo.
 - O gate de proveniência da publicação continua ativo.
+
+
+## Atualização de fontes verificadas — 23/12/2026
+
+### Common Voice PT-BR (nova release)
+
+A Mozilla anunciou em 15/12/2026 as versões Scripted Speech 28.0 e Spontaneous Speech 6.0. O anúncio informa que pt-BR foi habilitado pela primeira vez em Spontaneous Speech 6.0. Os datasets ficam no Mozilla Data Collective; a documentação declara CC0 para datasets de idioma e exige que não se tente identificar os participantes.
+
+Tratamento definido:
+- Scripted Speech 28.0: usar somente texto validado de `validated.tsv`, como suplemento lexical/ortográfico.
+- Spontaneous Speech 6.0: usar apenas transcrições humanas explicitamente marcadas como validadas, se existirem no pacote pt-BR baixado.
+- Não usar áudio, caminho de áudio, IDs de locutor/cliente ou dados demográficos.
+- Não usar nenhum dos dois conjuntos como diálogo SFT; respostas espontâneas isoladas não são conversas multi-turno.
+- A release exata, licença exibida, número de linhas PT-BR, contagem de transcrições validadas e SHA-256 ainda precisam ser registrados após o download pelo Mozilla Data Collective. Nenhum volume foi presumido e nenhuma fonte foi aprovada automaticamente.
+
+### Nova entrada de diálogos humanos originais
+
+Como não foi encontrada outra coleção pública que reúna, ao mesmo tempo, diálogos pt-BR humanos, licença compatível e direitos verificáveis por autor, a expansão de SFT terá uma trilha de contribuições voluntárias originais. A minuta de consentimento está em `corpus_conversas/TERMO_CONTRIBUICAO_DIALOGOS_HUMANOS.md`; ela exige revisão jurídica antes de qualquer assinatura/coleta.
+
+O novo auditor `scripts/auditar_dialogos_humanos_ptbr.py` bloqueia origem sintética/model-generated, ausência de consentimento CC BY 4.0 individual, escopo sem treinamento comercial/adaptação/distribuição de checkpoint, PII óbvia, ausência de revisão independente, duplicações e vazamento de autores/famílias entre splits. Ele não produz dataset de treino e mantém `training_permission=false` e `sft_started=false`.
+
+Nenhuma conversa voluntária foi coletada neste commit. O pacote OASST aprovado permanece separado; os 31 casos de benchmark continuam proibidos no corpus e não serão usados para corrigir exemplos de treino.
