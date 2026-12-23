@@ -80,6 +80,18 @@ jobs:
           from pathlib import Path
           root=Path("artifacts/oasst-v2-training-candidate")
           report=json.loads((root/"preparacao.json").read_text(encoding="utf-8"))
+          if report["status"] != "prepared_and_validated":
+              assert report["status"].startswith("blocked_")
+              assert report["training_started"] is False
+              assert report["sft_ready"] is False
+              print(json.dumps({
+                  "status":report["status"],
+                  "input_conversations":report["input_conversations"],
+                  "authorship_diagnostics":report.get("authorship_diagnostics",{}),
+                  "blockers":report.get("blockers",[]),
+                  "training_started":False
+              },ensure_ascii=False,indent=2))
+              raise SystemExit(0)
           train=[json.loads(line) for line in (root/"sft/conversas.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
           val=[json.loads(line) for line in (root/"holdout/validation.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
           test=[json.loads(line) for line in (root/"holdout/test.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
