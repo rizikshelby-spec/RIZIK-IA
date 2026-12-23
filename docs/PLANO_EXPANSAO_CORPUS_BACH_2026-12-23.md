@@ -1,97 +1,117 @@
-# Aditivos de fontes em quarentena para a BACH — 23/12/2026
+# Plano de expansão do corpus da BACH — 23/12/2026
 
-## Escopo desta branch
+## Escopo
 
-Esta branch complementa as frentes de expansão que já existem no repositório. Ela fica restrita a dois importadores candidatos e aos seus testes:
+Esta frente reúne os importadores em quarentena de Pirá 2.0 e Common Voice 26.0 PT-BR. Ela também referencia as frentes dedicadas de diversidade literária e coleta humana, sem duplicar listas ou importar o mesmo material duas vezes.
 
-- Pirá 2.0 — perguntas PT-BR originais e respostas humanas validadas, em quarentena.
-- Mozilla Common Voice Scripted Speech 26.0 PT-BR — somente sentenças textuais CC0, em quarentena.
+- PR #155: intake de conversas humanas originais e preparação de obras de autores adicionais.
+- PR #156: revisão documental de obras Gutenberg.
+- PR #170: proposta canônica única de autoria/splits que reconcilia as propostas anteriores de obras; continua draft, não mesclada, e não concede permissões.
+- PR #157: importadores e testes de Pirá e Common Voice, ambos em quarentena.
 
-A diversificação das obras Gutenberg e a coleta de diálogos humanos originais já têm trabalho dedicado:
-- PR #150: auditoria real de escala e diversidade do corpus combinado.
-- PR #155: novas obras de autores adicionais, workflow de preparação em quarentena e guia de contribuição humana com consentimento.
-- PR #156: revisão documental, direitos e proposta de divisão por obras Gutenberg.
+## Estado numérico atualizado
 
-Não manter listas paralelas de livros, guias concorrentes de consentimento ou um segundo schema de intake. O pacote destas PRs deve ser revisado em conjunto, sem importar o mesmo material duas vezes.
+### SFT humano — reauditoria 23/12/2026
 
-## Estado numérico de partida
+O arquivo OASST1/OASST2 recebido e fixado contém 411 conversas/caminhos. Com a semente atual `20261223` e separação por pergunta normalizada e famílias, o split externo é 333/39/39; a divisão interna do treino externo é 266/33/34. O conjunto interno de treino tem **152.176 tokens-alvo assistant**.
 
-### SFT humano
+A versão anterior deste plano usava a semente `20261221` e números 329/37/45 e 263/31/35. Esses números são históricos e foram substituídos pela reprodução atual. Não misturar resultados de sementes diferentes.
 
-A revisão OASST1/OASST2 fixada e autorizada para o experimento anterior gerou 411 caminhos de conversa e 1.038 mensagens elegíveis. Após a divisão externa, 329 caminhos permaneceram no grupo de treino; a divisão interna efetivamente usada pelo treinador produziu 263 conversas de treino, 31 de validação e 35 de teste. O treino interno teve 141.237 tokens-alvo assistant. Os 779 pares de preferência humana ficam num arquivo separado e não são conversas SFT adicionais.
+Metas mínimas no split interno:
+- 500 conversas de treino: faltam 234;
+- 500.000 tokens assistant: faltam 347.824;
+- pelo menos cinco categorias: 7 observadas;
+- pelo menos duas fontes autorizadas: 2 observadas;
+- pelo menos 25 conversas nos holdouts externos: 39 validação e 39 teste;
+- holdouts internos: 33 validação e 34 teste;
+- zero colisões exatas com os 31 prompts congelados.
 
-O preflight atual exige, medido depois da divisão interna efetiva:
-- pelo menos 500 conversas de treino;
-- pelo menos 500.000 tokens-alvo assistant;
-- pelo menos cinco categorias;
-- pelo menos duas fontes com permissão de treino;
-- holdouts externos de validação e teste com pelo menos 25 conversas cada;
-- zero vazamento dos 31 casos e zero repetição dos hashes de experimentos reprovados.
+O conjunto OASST é uma base já existente, não uma nova coleta. Nenhuma conversa humana original nova foi recebida ou aprovada nesta etapa. Os 779 pares de preferência humana continuam em arquivo separado e não contam como conversas SFT adicionais.
 
-Diferença mínima aritmética em relação ao último conjunto interno medido: +237 conversas e +358.763 tokens assistant. A quantidade real será recalculada depois da deduplicação e do split por famílias. Não copiar respostas nem relaxar filtros para atingir esses números.
+### Pré-treino — escala e diversidade
 
-### Pré-treino
+A auditoria atual examinou 37 documentos: 23 documentos do corpus-base combinado e 14 textos Gutenberg candidatos. Não encontrou duplicatas integrais nem sobreposições exatas nos limiares de parágrafo >=120 caracteres e linha/sentença >=60 caracteres nos cruzamentos verificados. Essa verificação não prova ausência de paráfrase ou vazamento semântico.
 
-A base anterior tem 2.215.296 parâmetros. O conjunto combinado medido tinha 1.676.586 tokens BPE de treino, aproximadamente 0,7568 token por parâmetro. O gate operacional atual do projeto é 20 tokens BPE por parâmetro, ou 44.305.920 tokens para essa arquitetura; faltam 42.629.334 tokens em relação a essa referência, antes de novas deduplicações. É uma heurística interna, não uma lei universal nem garantia de qualidade.
+Com o tokenizer preservado:
+- corpus combinado de treino: 1.862.704 tokens;
+- quatro novas obras candidatas: 536.354 tokens;
+- projeção conjunta: 2.399.058 tokens;
+- modelo-base: 2.215.296 parâmetros;
+- razão diagnóstica: 1,083 token/parâmetro;
+- referência operacional interna: 20 tokens/parâmetro (44.305.920 tokens);
+- déficit diagnóstico: 41.906.862 tokens.
 
-A auditoria anterior encontrou 88,26% dos caracteres literários de treino concentrados em Machado de Assis e ausência de autorias literárias inéditas nos holdouts. PR #150 foi criada para auditar o artefato real; PRs #155 e #156 preparam material adicional por obra e autoria, ainda sem permissão para treinar.
+A medição é comparativa e não substitui a medição final com tokenizer treinado no corpus aprovado. Machado de Assis representa 60,58% dos caracteres literários e 58,79% dos tokens medidos no treino projetado, acima do limite interno de 50%. Portanto, diversidade e escala continuam bloqueadas.
 
-## Common Voice 26.0 PT-BR — suplemento de pré-treino, não SFT
+A projeção de quatro novas obras acrescenta 1.552.077 caracteres limpos. Isso não significa que elas tenham sido liberadas: todas permanecem com permissões de treinamento, uso comercial, distribuição de checkpoint e revisão jurídica false.
 
-O Mozilla Data Collective lista o pacote PT-BR Scripted Speech 26.0 sob CC0-1.0, com 5.051 clipes validados: 3.762 train, 862 dev e 427 test. O pacote é de sentenças lidas; não é diálogo de assistente e não deve entrar no SFT.
+## Proposta canônica de autoria/splits
 
-O importador desta branch:
-- lê somente `train.tsv`, `dev.tsv` e `test.tsv` dentro do arquivo .tar.gz fornecido pelo responsável;
-- exporta somente `sentence_id` e `sentence`;
-- nunca extrai áudio nem exporta `client_id`, paths, idade, gênero, accents, variant ou outros metadados de locutor;
-- interpreta a regra observada neste arquivo MDC PT-BR 26 como up_votes > 0 e down_votes == 0;
-- remove PII óbvia por padrões, deduplica texto entre splits com prioridade test > validation > train, preserva o split oficial e registra SHA-256.
+A PR #170 consolida uma única proposta de partição por obra/autoria:
+- treino candidato: *A Falência* (Júlia Lopes de Almeida), *Cantos* (Gonçalves Dias), *A Intrusa* (Júlia Lopes de Almeida) e *Historias Brazileiras* (Visconde de Taunay);
+- validação candidata: *A Pata da Gazella* (José de Alencar);
+- teste candidato: *O Cortiço* (Aluísio Azevedo);
+- oito obras em HOLD por questões de edição, proveniência, autoria, ilustrações ou direitos.
 
-A saída continua em quarentena. Regex de PII é apenas uma triagem; não comprova que o texto esteja livre de informação pessoal ou sensível. Antes de qualquer uso será necessária inspeção humana estratificada, e a fonte continuará com permissões falsas até essa revisão.
+A proposta não aprova direitos, não ativa arquivos e não autoriza pré-treino. O validador de splits e seus testes passaram nos dois workflows da PR #170 (runs 51277745196 e 51277745212). A PR segue draft/open e aguarda revisão; o status da CI não substitui aprovação humana.
 
-**Dependência de aquisição:** o Mozilla Data Collective requer conta, aceite dos termos do dataset e credencial/API key para download programático; os datasets Common Voice não podem ser obtidos de espelhos de terceiros. Esta branch não contém a chave e não tentou contornar o fluxo oficial. O arquivo de 122,18 MB ainda precisa ser baixado pelo responsável no MDC e fornecido ao importador. A API documenta autenticação Bearer e criação de sessão de download: https://mozilladatacollective.com/api-reference/docs. Não colocar a chave de API no GitHub, no JSONL ou neste repositório.
+## Common Voice 26.0 PT-BR — somente suplemento linguístico
 
-A release Common Voice 28.0 foi anunciada em 15/12/2026 e abriu contribuição para PT-BR em Spontaneous Speech. Isso não prova que um pacote PT-BR espontâneo já esteja publicado no MDC. Não substituir a release 26.0 por uma versão presumida; verificar schema, arquivos e licença de uma nova release quando ela for realmente disponibilizada.
+O Mozilla Data Collective lista a release candidata Scripted Speech 26.0 PT-BR sob CC0-1.0, com 5.051 sentenças validadas na distribuição informada pelo catálogo. Trata-se de sentenças lidas, não de conversas multi-turn; não contam para o gate de SFT.
 
-## Pirá 2.0 — candidato de Q&A humana, não diálogo SFT
+O importador:
+- lê apenas os TSVs oficiais train/dev/test;
+- exporta somente sentence_id e sentence;
+- não extrai áudio nem guarda metadados de locutor;
+- aplica filtros automáticos de PII e duplicação entre partições;
+- exige checksum SHA-256 esperado fornecido pelo editor antes de processar.
 
-O importador está fixado na revisão imutável `756f73c8a52e2b0fbdc8f42569e1e8c6f3865a49`. Usa somente `question_pt_origin` e `answer_pt_validate`, exige avaliação humana da pergunta e equivalência da resposta >=4, pergunta não genérica e `answer_in_text=1`. As flags decimais 0/1 do Parquet são interpretadas explicitamente.
+**Bloqueio de recebimento:** o arquivo oficial do MDC e o checksum SHA-256 publicado pelo fornecedor ainda não foram recebidos. O usuário deve baixar o arquivo pela conta autenticada e fornecer o arquivo e o hash oficial; não compartilhar credenciais ou API keys. Sem esses bytes e o checksum não haverá importação nem auditoria real deste pacote.
 
-O importador não carrega abstracts, traduções, paráfrases nem textos de apoio. Não os exporta nem armazena. Para controlar vazamento:
-- registros ligados a artigos Scopus são agrupados pelo EID;
-- registros de relatórios ONU compartilham uma única família, pois o schema público não fornece um identificador estável de relatório para cada linha;
-- todos os colaboradores compartilham uma família de autoria anônima, pois o schema não oferece IDs individuais estáveis. Não se fabrica independência entre autores, tarefas ou splits.
+A release 28.0 anunciada em 15/12/2026 não é presumida como pacote PT-BR disponível no MDC. Não substituir a release 26.0 por arquivo de espelho ou versão não verificada.
 
-O dataset informa 2.258 conjuntos de QA, mas a metodologia inclui 3.891 abstracts Scopus e 189 excertos de relatórios da ONU. O README do dataset declara licença CC BY 4.0 para o pacote, mas indica que o acesso Scopus usado para mineração de texto é voltado à pesquisa não comercial. Portanto, a licença geral não foi tratada como autorização automática para os textos-fonte ou para qualquer uso comercial. Os campos de Q&A ficam candidatos até confirmar por escrito os direitos desses campos, sua separação dos textos-base e a possibilidade de atribuição adequada.
+## Pirá 2.0 — QA humana, não SFT conversacional
 
-**Pirá não é elegível para SFT nesta etapa.** Mesmo após resolver os direitos, os pares QA permanecem numa trilha científica separada até revisão humana e decisão sobre se sua forma é adequada para o papel assistant.
+O importador está fixado na revisão `756f73c8a52e2b0fbdc8f42569e1e8c6f3865a49`. Ele usa apenas perguntas originais e respostas humanas validadas, exige os indicadores de qualidade e não exporta abstracts, traduções, paráfrases ou textos de apoio.
 
-## Trabalho humano e diversidade já preparados nas outras PRs
+O pacote declara CC BY 4.0, mas a metodologia usa abstracts Scopus e excertos de relatórios ONU; o README também menciona acesso Scopus orientado à pesquisa não comercial. Não existe confirmação suficiente de que a licença geral cubra individualmente os campos Q&A, sua proveniência e uso comercial com distribuição de checkpoints. Autoria individual estável também não é fornecida pelo schema.
 
-- PR #155 é a referência para intake de diálogos humanos originais: consentimento explícito dos autores, pseudonimização, revisão independente, privacidade e divisão por famílias. O trabalho pessoa-pessoa não vira automaticamente user/assistant; somente respostas escritas por humanos para o papel assistant podem ser SFT. **Nenhum novo diálogo humano foi recebido ou aprovado nesta etapa.**
-- PR #155 inclui um importador/workflow manual para cinco obras de autores adicionais. A execução de PR que passou no CI apenas testou o código; o workflow manual de download não foi disparado e nenhum dos cinco textos foi adquirido nesta etapa.
-- PR #156 valida uma proposta de revisão de direitos e splits para 14 candidatos Gutenberg já catalogados. A execução do CI apenas validou o manifesto; não baixou novos textos, não liberou direitos e não aprovou o split.
-- As duas propostas de split (#155 e #156) ainda precisam ser reconciliadas; seus holdouts diferem em algumas autorias. Não combinar automaticamente as duas partições.
-- PR #150 mede escala BPE, autoria, gêneros, duplicações e holdouts no corpus real. O gate precisa ser ligado ao fluxo de pré-treino antes de criar o otimizador.
+**Decisão:** quarentena, sem permissão de treinamento. Mesmo após eventual autorização, QA de leitura não deve ser contado automaticamente como conversa multi-turn ou supervisionamento assistant.
 
-## Ordem obrigatória
+## Direitos literários e SciELO
 
-1. Revisar PRs #150, #155 e #156; resolver os gates de direitos, diversidade, duplicação e escala sem importar duplicatas.
-2. Para Common Voice, obter o arquivo exato do MDC, executar a preparação somente-texto e revisar amostras/PII. Deixar em quarentena até a decisão humana documentada.
-3. Para Pirá, confirmar por escrito os direitos de reutilização dos campos Q&A, sua independência dos textos-base e a autoria/atribuição. Até lá, não promover e não usar em SFT.
-4. Aumentar diálogos humanos originais via o intake da PR #155, com consentimento explícito, autores realmente independentes e revisão humana. Recalcular o split e os tokens-alvo depois da deduplicação.
-5. Montar o corpus linguístico autorizado com splits por obra/autoria, medir BPE com tokenizer oficial e executar o auditor real de escala/diversidade antes de criar o otimizador.
-6. Preparar a divisão SFT e executar o preflight real nos arquivos e hashes exatos. Se qualquer requisito falhar, parar.
-7. Só após preflight aprovado, iniciar um SFT controlado com autorização explícita; preservar checkpoints e manter `published=false`.
-8. Avaliar generalização em holdouts, diálogos multi-turn e tarefas inéditas.
-9. Executar os 31 casos congelados somente como avaliação independente, nunca como treino, RAG ou fonte de exercícios. Fazer revisão humana e aprovar apenas o hash ONNX exato.
+- SciELO: dois dos seis artigos foram bloqueados porque a página oficial indica CC BY-NC 4.0; quatro são candidatos CC BY 4.0, mas aguardam revisão humana integral de figuras/tabelas/citações e dados pessoais. Aprovados: zero.
+- Gutenberg: os candidatos permanecem em revisão item a item. Edição exata, prefácios, notas, imagens, OCR, materiais editoriais e terceiros precisam ser separados e revisados. *O Atheneu* e outros casos não resolvidos permanecem em HOLD.
+- Nenhuma licença geral de coleção substitui a revisão da edição e do conteúdo efetivamente recebido.
 
-## Estado desta branch
+## Aumento de diálogos humanos originais
 
-- Foram adicionados importadores, workflows e testes de preparação/quarentena para Pirá e Common Voice.
-- Os dois manifests candidatos mantêm `training_permission=false`, `commercial_use_allowed=false` e `legal_reviewed=false`.
-- Nenhum arquivo destas fontes foi importado para o corpus ativo nesta branch; o arquivo Common Voice ainda precisa ser fornecido para a execução manual e o workflow Pirá é manual.
-- PR #155 e PR #156 são os locais de referência para obras Gutenberg e diálogo humano.
-- Nenhum pré-treino ou SFT foi iniciado; nenhum peso/checkpoint, benchmark ou estado de publicação foi alterado.
-- PR #157: `Validar BACH Generative Core` passou na execução [51272416744](https://github.com/rizikshelby-spec/RIZIK-IA/actions/runs/51272416744), incluindo os testes dos dois importadores; `Testar fine-tuning próprio da BACH` passou na execução [51272416860](https://github.com/rizikshelby-spec/RIZIK-IA/actions/runs/51272416860). A validação geral BACH AI continua falhando na execução [51272416738](https://github.com/rizikshelby-spec/RIZIK-IA/actions/runs/51272416738), devido a `compareFractions` exportado sem definição em `intelligence.js`; é uma falha independente dos importadores.
-- CI verde significa que os scripts passaram seus testes, não que as fontes foram adquiridas, revisadas ou liberadas.
+A coleta por intake da PR #155 continua sendo o caminho para ampliar SFT. Cada diálogo exige consentimento individual verificável que cubra treinamento generativo, uso comercial e distribuição de checkpoints; revisão independente, privacidade, anonimização, hash do original e versão tratada e split por famílias. Conversas sintéticas, traduções, conteúdo de IA e diálogos extraídos de redes sociais não são aceitos.
+
+Não foram criados diálogos artificiais nem recebidas novas conversas humanas nesta etapa. Fontes com licença NC, ND, acesso restrito ou proibição de incorporar dados em LLM comercial continuam excluídas. A fonte comercial SpeechDataAI permanece apenas candidata contratual, sem contrato analisado ou importação.
+
+## Ordem operacional
+
+1. Receber os arquivos oficiais e hashes que dependem de aquisição autenticada.
+2. Concluir revisão humana independente de direitos e conteúdo por obra/artigo/edição.
+3. Adquirir novos textos de autores diversos somente depois de a proveniência e os direitos serem documentados.
+4. Aumentar conversas humanas originais e consentidas; reprocessar famílias e splits sem contar Common Voice ou Pirá como diálogos.
+5. Corrigir a concentração autoral e atingir a escala de pré-treino antes de criar um novo checkpoint-base.
+6. Recalcular hashes, tokenizer, diversidade, duplicatas e holdouts sobre os arquivos finais.
+7. Executar o preflight real somente quando os insumos e o novo checkpoint-base estiverem aprovados. Qualquer falha mantém SFT bloqueado.
+8. Treinar em novo diretório/checkpoint somente após aprovação explícita; preservar artefatos anteriores.
+9. Avaliar generalização em holdouts independentes e, por último, executar os 31 casos congelados exclusivamente como avaliação.
+
+## Estado verificável nesta revisão
+
+- PR #170: dois workflows verdes; manifesto canônico em quarentena, ainda draft.
+- PR #157: workflows de validação da BACH, Generative Core e teste de fine-tuning verdes nos runs 51274604069, 51274604046 e 51274604078; isso valida o código dos importadores, não os dados ou seus direitos.
+- PRs #164 e #165: as validações gerais falharam em execuções antigas pela ausência de `compareFractions` no snapshot de main utilizado naquelas execuções; a correção está em main e a CI atual da PR #170 está verde. Essas falhas antigas não são evidência de falha nos documentos de direitos.
+- OASST: reauditoria atual 411/333/39/39, treino interno 266 e 152.176 tokens assistant; preflight bloqueado.
+- Common Voice: arquivo e checksum oficial ainda não recebidos.
+- Pirá, SciELO e Gutenberg candidato: permissões false e quarentena.
+- SFT e pré-treino com dados candidatos: não iniciados.
+- Checkpoints históricos: preservados.
+- `published=false`; aprovação permanece false.
+
+CI verde não significa que os dados foram adquiridos, que os direitos foram autorizados ou que o modelo foi aprovado.
