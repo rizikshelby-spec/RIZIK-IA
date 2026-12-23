@@ -749,15 +749,35 @@ async function respond(question, options={}) {
     promptTruncated:true
    };
   }
-  const experimentalAnswer=String(generatedExperimental||"").trim();
-  const experimentalAudit=auditInstructionOutput(experimentalAnswer,options.cognitivePlan && options.cognitivePlan.instructionPlan);
-  if(!isCoherentOutput(experimentalAnswer)||!experimentalAudit.passed)return null;
+  let experimentalAnswer=String(generatedExperimental||"").trim();
+  let experimentalAudit=auditInstructionOutput(experimentalAnswer,options.cognitivePlan && options.cognitivePlan.instructionPlan);
+  let experimentalRepaired=false;
+  if(!isCoherentOutput(experimentalAnswer)||!experimentalAudit.passed){
+   const retryIssues=[];
+   if(!isCoherentOutput(experimentalAnswer))retryIssues.push("resposta incoerente ou vazia");
+   retryIssues.push(...experimentalAudit.issues);
+   const retryHint="Respeite todas as tarefas, formatos e restrições da mensagem original. Corrija estas falhas: "+retryIssues.join("; ")+".";
+   const retrySegments=buildExperimentalPromptSegments(question,retryHint);
+   if(!retrySegments)return null;
+   const retry=await llm.generate(retrySegments.join(""),{
+    maxNewTokens:Math.max(8,Math.min(48,Number(options.maxNewTokens)||40)),
+    temperature:0.28,
+    topK:Math.min(20,Number(options.topK)||16),
+    baseUrl:options.experimentalModelBaseUrl||"./artifacts/bach-core/",
+    experimental:true,
+    promptSegments:retrySegments
+   });
+   experimentalAnswer=String(retry||"").trim();
+   experimentalAudit=auditInstructionOutput(experimentalAnswer,options.cognitivePlan && options.cognitivePlan.instructionPlan);
+   if(!isCoherentOutput(experimentalAnswer)||!experimentalAudit.passed)return null;
+   experimentalRepaired=true;
+  }
   return {
    text:experimentalAnswer,
    origin:"🧪 BACH • Transformer próprio experimental",
    experimental:true,
    hits:0,
-   responseAudit:{...experimentalAudit,repaired:false}
+   responseAudit:{...experimentalAudit,repaired:experimentalRepaired}
   };
  }
 
