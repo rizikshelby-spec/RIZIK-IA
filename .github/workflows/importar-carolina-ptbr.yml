@@ -75,7 +75,9 @@ jobs:
           MAX_FILES: ${{ github.event_name == 'workflow_dispatch' && inputs.max_files || (github.event_name == 'pull_request' && '1' || '0') }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
-            for TAXONOMY in pub wik; do
+            # Amostra as taxonomias não sociais em quarentena; a categoria soc
+            # fica fora até existir uma revisão de privacidade específica.
+            for TAXONOMY in pub dat jud leg uni wik; do
               OUTPUT_DIR="corpus_candidatos/carolina_${TAXONOMY}"
               python scripts/importar_carolina_ptbr.py \
                 --output-dir "$OUTPUT_DIR" \
