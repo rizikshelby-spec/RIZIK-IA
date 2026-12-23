@@ -319,6 +319,7 @@ jobs:
           done
 
       - name: Guardar os dois candidatos e relatórios
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: bachgpt-v2-eos-matched-sft-experiment
@@ -335,6 +336,7 @@ jobs:
             artifacts/bach-chat-eos-weighted/bach_core.onnx
             artifacts/bach-chat-eos-weighted/tokenizer.json
             artifacts/bach-chat-eos-weighted/manifest.json
+            artifacts/bach-chat-eos-weighted/preflight-sft.json
             artifacts/bach-chat-eos-weighted/benchmark.json
             artifacts/bach-chat-eos-weighted/generation_previews.jsonl
             artifacts/bach-chat-eos-weighted/comparison.json
@@ -344,5 +346,5 @@ jobs:
             artifacts/bach-chat-eos-control/LICENSE-APACHE-2.0.txt
             artifacts/bach-chat-eos-weighted/NOTICE.txt
             artifacts/bach-chat-eos-weighted/LICENSE-APACHE-2.0.txt
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 30
