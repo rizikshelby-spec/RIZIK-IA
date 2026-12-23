@@ -42,6 +42,28 @@ class TestCatalogoFontes(unittest.TestCase):
             self.assertIn("recommended_for", by_id[source_id])
             self.assertIn("acceptance_rule", by_id[source_id])
 
+    def test_common_voice_28_ptbr_is_candidate_only_and_split_intersection_is_not_assumed(self):
+        data = json.loads(CATALOG.read_text(encoding="utf-8"))
+        by_id = {x["id"]: x for x in data["candidates"]}
+        source = by_id["COMMON-VOICE-PT-CC0"]
+        self.assertEqual(source["dataset_release"], "cv-corpus-28.0-2026-12-04")
+        self.assertEqual(source["source_locale"], "pt")
+        self.assertEqual(source["target_variant"], "pt-BR")
+        self.assertEqual(source["observed_release_statistics"]["pt_br_variant_clips_release_total"], 89482)
+        self.assertEqual(source["observed_release_statistics"]["total_train_clips_all_variants"], 23448)
+        self.assertIn("não informa a interseção", source["statistics_caveat"])
+        self.assertFalse(source["training_permission"])
+        self.assertFalse(source["commercial_use_allowed"])
+        self.assertFalse(source["legal_reviewed"])
+
+    def test_spontaneous_speech_ptbr_pilot_is_not_recommended_for_training(self):
+        data = json.loads(CATALOG.read_text(encoding="utf-8"))
+        source = next(x for x in data["candidates"] if x["id"] == "COMMON-VOICE-SPONTANEOUS-PTBR-SPS6")
+        self.assertEqual(source["observed_release_statistics"]["validated_transcriptions"], 7)
+        self.assertEqual(source["observed_release_statistics"]["buckets"], {"train": 0, "dev": 0, "test": 0})
+        self.assertNotIn("sft_human_dialogues", source.get("recommended_for", []))
+        self.assertFalse(source["training_permission"])
+
     def test_fontes_com_restricao_ou_origem_sintetica_ficam_bloqueadas(self):
         data = json.loads(CATALOG.read_text(encoding="utf-8"))
         excluded = {x["id"]: x for x in data["excluded_sources"]}
