@@ -40,7 +40,7 @@ class PublicationGateTests(unittest.TestCase):
         self.report={"status":"completed","model_onnx_sha256":model_hash,"quality_gate":{"passed":True}}
         self.manifest={
             "initialized_from_pretrained":True,
-            "training_objective":"assistant-only next-token loss",
+            "training_objective":"assistant-only next-token loss with explicit EOS target",
             "export_verified":True,
             "export_verification":{"status":"passed"},
             "onnx_sha256":model_hash,

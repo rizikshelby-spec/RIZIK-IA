@@ -1,0 +1,258 @@
+name: SFT conversacional BACH — candidato com preflight obrigatório
+
+on:
+  workflow_dispatch:
+    inputs:
+      approval_phrase:
+        description: "Digite exatamente AUTORIZO NOVO SFT BACH COM DADOS EXPANDIDOS"
+        required: true
+        type: string
+      base_run_id:
+        description: "Execução que contém a nova base BACH com gate de escala aprovado"
+        required: true
+        type: string
+      oasst_run_id:
+        description: "Execução que contém o novo pacote OASST PT-BR ampliado e revisado"
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: bach-sft-preflighted-candidate
+  cancel-in-progress: false
+
+jobs:
+  train-and-evaluate-candidate:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - name: Exigir autorização explícita para este experimento
+        env:
+          APPROVAL_PHRASE: ${{ inputs.approval_phrase }}
+        run: |
+          test "$APPROVAL_PHRASE" = "AUTORIZO NOVO SFT BACH COM DADOS EXPANDIDOS" || {
+            echo "::error::Autorização ausente ou incorreta; o SFT não será iniciado."
+            exit 1
+          }
+
+      - name: Baixar código BACH
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            requirements-motor.txt
+            requirements-corpus.txt
+
+      - name: Instalar dependências
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r requirements-motor.txt
+          python -m pip install -r requirements-corpus.txt
+
+      - name: Validar código e regressões antes de baixar/treinar
+        run: |
+          python -m py_compile treinar_conversas.py motor_generativo.py tokenizador_bpe.py avaliar_bach.py avaliacao/quality_gate.py avaliacao/publication_gate.py scripts/validar_prontidao_sft.py scripts/preparar_oasst_v2.py
+          python -m unittest scripts.testar_treino_conversas scripts.testar_benchmark_bach scripts.testar_gate_publicacao_bachgpt scripts.testar_prontidao_sft -v
+
+      - name: Baixar artefato da nova base BACH
+        uses: actions/download-artifact@v4
+        with:
+          name: bachgpt-v2-gutenberg-base-candidate
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.base_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: artifacts/v2-preserved
+
+      - name: Bloquear base antiga, subdimensionada ou sem proveniência
+        run: |
+          set -euo pipefail
+          test -s artifacts/v2-preserved/bach-core/bach_core.pt
+          test -s artifacts/v2-preserved/bach-core/tokenizer.json
+          test -s artifacts/v2-preserved/bach-core/manifest.json
+          test -s artifacts/v2-preserved/bach-core/fontes.json
+          python - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          root=Path("artifacts/v2-preserved/bach-core")
+          meta=json.loads((root/"manifest.json").read_text(encoding="utf-8"))
+          checkpoint_sha=hashlib.sha256((root/"bach_core.pt").read_bytes()).hexdigest()
+          assert meta.get("architecture")=="BACHGPT-byte-bpe-decoder-v2"
+          assert meta.get("tokenizer_type")=="byte-bpe-v2"
+          assert meta.get("context")==220
+          assert meta.get("trained_from_scratch") is True
+          assert meta.get("minimum_train_scale_gate_passed") is True
+          assert float(meta.get("train_tokens_per_parameter",0))>=20.0
+          assert int(meta.get("train_tokens",0))>0
+          assert meta.get("split_assignment_method")=="approved_source_manifest"
+          assert checkpoint_sha!="49db9a7366b1d8824ffdb7d94a600c1dabeedf30d624a2279b02658518b14007"
+          assert meta.get("corpus_sha256")!="086876b93b044ac8d331b408f6c1861fc27517adf92a90f7af57bdf9982c4b56"
+          print(json.dumps({
+              "checkpoint_sha256":checkpoint_sha,
+              "parameters":meta.get("parameters"),
+              "train_tokens":meta.get("train_tokens"),
+              "train_tokens_per_parameter":meta.get("train_tokens_per_parameter"),
+              "context":meta.get("context"),
+              "scale_gate":meta.get("minimum_train_scale_gate_passed")
+          },ensure_ascii=False,indent=2))
+          PY
+
+      - name: Baixar pacote OASST revisado e explicitamente selecionado
+        uses: actions/download-artifact@v4
+        with:
+          name: bach-openassistant-ptbr-candidate
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.oasst_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: corpus_conversas/candidatos/openassistant_ptbr
+
+      - name: Preparar treino e holdouts externos por famílias independentes
+        run: |
+          set -euo pipefail
+          test -s corpus_conversas/candidatos/openassistant_ptbr/conversas.jsonl
+          test -s corpus_conversas/candidatos/openassistant_ptbr/fontes.json
+          python scripts/preparar_oasst_v2.py \
+            --candidate-dir corpus_conversas/candidatos/openassistant_ptbr \
+            --output-dir artifacts/oasst-v2-training \
+            --seed 20261223 \
+            --chunk-conversations 30
+          test -s artifacts/oasst-v2-training/sft/conversas.jsonl
+          test -s artifacts/oasst-v2-training/sft/fontes.json
+          test -s artifacts/oasst-v2-training/holdout/validation.jsonl
+          test -s artifacts/oasst-v2-training/holdout/test.jsonl
+
+      - name: Preflight obrigatório — hashes, escala, permissões e zero vazamento
+        run: |
+          python scripts/validar_prontidao_sft.py \
+            --dataset artifacts/oasst-v2-training/sft/conversas.jsonl \
+            --sources artifacts/oasst-v2-training/sft/fontes.json \
+            --preparation artifacts/oasst-v2-training/preparacao.json \
+            --tokenizer artifacts/v2-preserved/bach-core/tokenizer.json \
+            --base-checkpoint artifacts/v2-preserved/bach-core/bach_core.pt \
+            --base-manifest artifacts/v2-preserved/bach-core/manifest.json \
+            --base-sources artifacts/v2-preserved/bach-core/fontes.json \
+            --evaluation-cases avaliacao/casos.jsonl \
+            --output artifacts/oasst-v2-training/sft-readiness.json
+
+      - name: Executar um único SFT de controle — EOS padrão
+        run: |
+          python treinar_conversas.py \
+            --data artifacts/oasst-v2-training/sft/conversas.jsonl \
+            --base-dir artifacts/v2-preserved/bach-core \
+            --out-dir artifacts/bach-chat-candidate \
+            --epochs 5 --batch 16 --context 220 --vocab-size 2048 \
+            --lr 0.00005 --seed 20261223 \
+            --preview-count 20 --preview-tokens 160 \
+            --eos-loss-weight 1.0
+
+      - name: Conferir identidade do SFT e proveniência antes da exportação
+        run: |
+          python - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          root=Path("artifacts/bach-chat-candidate")
+          meta=json.loads((root/"manifest.json").read_text(encoding="utf-8"))
+          base=Path("artifacts/v2-preserved/bach-core")
+          assert meta.get("initialized_from_pretrained") is True
+          assert meta.get("trained_from_scratch") is False
+          assert meta.get("tokenizer_type")=="byte-bpe-v2"
+          assert meta.get("context")==220
+          assert meta.get("training_objective")=="assistant-only next-token loss with explicit EOS target"
+          assert meta.get("eos_loss_weight")==1.0
+          assert meta.get("base_checkpoint_sha256")==hashlib.sha256((base/"bach_core.pt").read_bytes()).hexdigest()
+          assert meta.get("base_tokenizer_sha256")==hashlib.sha256((base/"tokenizer.json").read_bytes()).hexdigest()
+          assert meta.get("dataset_sha256")==hashlib.sha256(Path("artifacts/oasst-v2-training/sft/conversas.jsonl").read_bytes()).hexdigest()
+          assert int(meta.get("train_assistant_tokens",0))>=500000
+          print(json.dumps({
+              "train_conversations":meta.get("train_conversations"),
+              "train_assistant_tokens":meta.get("train_assistant_tokens"),
+              "validation_loss":meta.get("best_validation_loss"),
+              "test_loss":meta.get("test_loss"),
+              "best_epoch":meta.get("best_epoch"),
+              "base_checkpoint_sha256":meta.get("base_checkpoint_sha256"),
+              "dataset_sha256":meta.get("dataset_sha256")
+          },ensure_ascii=False,indent=2))
+          PY
+
+      - name: Exportar ONNX e verificar equivalência PyTorch/ONNX
+        run: |
+          python exportar_motor_onnx.py \
+            --checkpoint artifacts/bach-chat-candidate/bach_core.pt \
+            --tokenizer artifacts/bach-chat-candidate/tokenizer.json \
+            --out artifacts/bach-chat-candidate/bach_core.onnx
+
+      - name: Executar benchmark completo dos 31 casos sem usar holdout no treino
+        run: |
+          python avaliar_bach.py \
+            --checkpoint artifacts/bach-chat-candidate/bach_core.pt \
+            --tokenizer artifacts/bach-chat-candidate/tokenizer.json \
+            --max-new-tokens 128 --temperature 0.7 --top-k 40 --seed 20261223
+          cp "$(ls -t avaliacao/resultados/benchmark-*.json | head -n 1)" artifacts/bach-chat-candidate/benchmark.json
+
+      - name: Preservar candidato como NÃO PUBLICADO
+        if: always()
+        run: |
+          python - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          root=Path("artifacts/bach-chat-candidate")
+          root.mkdir(parents=True,exist_ok=True)
+          status={
+              "schema_version":1,
+              "published":False,
+              "candidate_status":"preserved_for_review_not_published",
+              "reason":"Este workflow nunca publica nem ativa automaticamente o SFT.",
+          }
+          benchmark=root/"benchmark.json"
+          if benchmark.is_file():
+              report=json.loads(benchmark.read_text(encoding="utf-8"))
+              gate=report.get("quality_gate") or {}
+              status["benchmark_cases"]=len(report.get("results",[]))
+              status["cases_passed"]=gate.get("cases_passed",0)
+              status["checks_passed"]=gate.get("checks_passed",0)
+              status["checks_total"]=gate.get("checks_total",0)
+              status["quality_gate_passed"]=gate.get("passed") is True
+          onnx=root/"bach_core.onnx"
+          if onnx.is_file():
+              status["model_onnx_sha256"]=hashlib.sha256(onnx.read_bytes()).hexdigest()
+          (root/"status.json").write_text(json.dumps(status,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+          PY
+
+      - name: Guardar pesos, previews, métricas e bloqueio de publicação
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bachgpt-sft-preflighted-candidate
+          path: |
+            artifacts/bach-chat-candidate/
+            artifacts/oasst-v2-training/preparacao.json
+            artifacts/oasst-v2-training/sft-readiness.json
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Exigir gate de qualidade — sem confundir EOS com aprovação
+        if: success()
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report=json.loads(Path("artifacts/bach-chat-candidate/benchmark.json").read_text(encoding="utf-8"))
+          gate=report.get("quality_gate") or {}
+          print(json.dumps(gate,ensure_ascii=False,indent=2))
+          if report.get("status")!="completed" or gate.get("passed") is not True:
+              raise SystemExit("Candidato preservado e reprovado: benchmark conversacional não passou. Não publicar.")
+          print("Gate automático passou. A revisão humana e aprovação do hash ONNX continuam obrigatórias.")
+          PY

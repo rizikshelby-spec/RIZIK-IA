@@ -107,7 +107,7 @@
         "function\\s+somar\\s*\\(",
         "\\breturn\\b",
         "somar\\s*\\(",
-        "console\\\\.log|console\\\\.assert|assert"
+        "console\\.log|console\\.assert|assert"
       ]
     },
     "code-002": {

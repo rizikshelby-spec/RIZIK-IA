@@ -101,6 +101,14 @@ class PrepareOASSTV2Tests(unittest.TestCase):
             self.assertTrue(report["no_external_holdout_in_training"])
             self.assertGreaterEqual(report["pretraining_documents"], 3)
             self.assertGreater(report["pretraining_characters"], 500)
+            sft_manifest_hash = __import__("hashlib").sha256(
+                (output / "sft" / "fontes.json").read_bytes()
+            ).hexdigest()
+            self.assertEqual(report["sft_source_manifest_sha256"], sft_manifest_hash)
+            original_manifest_hash = __import__("hashlib").sha256(
+                (candidate / "fontes.json").read_bytes()
+            ).hexdigest()
+            self.assertEqual(report["source_manifest_sha256"], original_manifest_hash)
             self.assertEqual(report["status"], "prepared_and_validated")
 
             corpus_manifest = json.loads(
