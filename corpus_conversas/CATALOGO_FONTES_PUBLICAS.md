@@ -52,3 +52,30 @@ Em 21/12/2026, o responsável do projeto autorizou explicitamente as revisões i
 ## Gate obrigatório
 
 Nenhuma fonte deste catálogo é automaticamente promovida. Para treinamento, o manifesto precisa ser revisado por uma pessoa responsável, com licença/atribuição, permissões comercial e de treinamento, data, proveniência e notas registradas. A etapa de aquisição não altera `corpus_conversas/conversas.jsonl`, não inicia treinamento e não publica pesos.
+
+
+## Expansão controlada — Common Voice e diálogos humanos originais (23/12/2026)
+
+### Common Voice PT-BR: novas versões verificadas
+
+A Mozilla anunciou em 15/12/2026 o Common Voice Scripted Speech 28.0 e Spontaneous Speech 6.0. O português brasileiro foi aberto pela primeira vez na modalidade Spontaneous Speech 6.0. As versões são distribuídas pelo Mozilla Data Collective; datasets de idioma são CC0, mas a licença exibida no pacote exato precisa ser conferida. A documentação também proíbe tentar identificar participantes.
+
+- **Scripted Speech 28.0 — pt-BR:** candidato a suplemento de pré-treino textual. Importar apenas a coluna de sentença de `validated.tsv`; deixar de fora áudio, caminho de áudio, IDs de locutor/cliente e metadados demográficos.
+- **Spontaneous Speech 6.0 — pt-BR:** candidato a texto de fala natural. Só considerar transcrições explicitamente marcadas como transcritas e validadas por pessoas no pacote baixado. A quantidade específica de linhas pt-BR ainda precisa ser medida; não estimar volume com base nos números globais da release.
+- Nenhuma dessas modalidades equivale a diálogo multi-turno usuário/assistente. Não usar como SFT. Não integrar áudio nem outro motor de transcrição.
+
+Fontes oficiais: [anúncio da release de 15/12/2026](https://discourse.mozilla.org/t/common-voice-scripted-speech-v28-0-and-spontaneous-speech-v6-0-released/150781), [datasets e acesso pelo Mozilla Data Collective](https://common-voice.github.io/common-voice-docs/en/datasets/), [direitos e CC0](https://common-voice.github.io/common-voice-docs/en/datasets/data-rights/).
+
+### Expandir SFT sem fabricar diálogos
+
+OASST1/OASST2 PT-BR continuam sendo as fontes públicas já importadas e autorizadas para o experimento atual: 411 caminhos e 1.038 mensagens elegíveis, com 779 pares de preferência mantidos em arquivo separado. Os pares de preferência não são exemplos SFT.
+
+A busca por novas bases públicas não encontrou outra fonte que possa ser promovida automaticamente: alternativas conhecidas incluem conversas sintéticas, dados não conversacionais, conteúdo traduzido por modelo ou licenças incompatíveis. A trilha nova, portanto, será **contribuição voluntária original**, não raspagem de mensagens privadas:
+
+1. Cada diálogo deve ser escrito originalmente por pessoas, com pelo menos dois autores adultos, e cada mensagem deve apontar para um pseudônimo.
+2. Cada autor assina/aceita CC BY 4.0 e o escopo explícito de treinamento, uso comercial, adaptação e distribuição de checkpoints. O registro de consentimento fica fora do corpus; apenas a referência privada e o SHA-256 entram no manifesto.
+3. Um revisor humano independente verifica autoria, licença, ausência de conteúdo de terceiros e privacidade.
+4. Conversas da mesma família, prompts repetidos e autores não podem atravessar treino, validação e teste.
+5. Os 31 casos do benchmark são proibidos nesta trilha, mesmo que alguém queira usá-los como exemplos.
+
+O validador `scripts/auditar_dialogos_humanos_ptbr.py` apenas audita um pacote candidato isolado. Ele não cria `conversas.jsonl` de treino, não integra ao OASST, não altera checkpoints e não inicia SFT. Todo novo lote continua sem permissão de treinamento até uma aprovação de projeto separada.
