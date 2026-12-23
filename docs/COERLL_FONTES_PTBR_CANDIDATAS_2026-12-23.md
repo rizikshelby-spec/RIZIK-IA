@@ -21,7 +21,7 @@ Data da triagem: 23/12/2026.
 - Autoria/atribuição a preservar: Orlando Kelm e COERLL, segundo a descrição institucional do projeto.
 - Uso candidato: somente falas portuguesas em texto, depois de fixar a versão/episódios, confirmar a licença das transcrições, guardar URLs e hashes e remover tradução e comentário didático.
 - Famílias: não contar episódios como autores independentes; a série é uma família de autoria comum, salvo prova documental em contrário.
-- Não fazer: tratar traduções, comentários ou explicações como texto original; converter diálogos pessoa-pessoa em SFT `user`/`assistant` sem autorização e autoria adequadas.
+- Não fazer: tratar traduções, comentários ou explicações como texto original; não converter diálogos pessoa-pessoa em SFT `user`/`assistant` sem autorização e autoria adequadas.
 
 ## 3. Portuguese Communication Exercises
 
