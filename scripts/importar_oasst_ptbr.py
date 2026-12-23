@@ -841,10 +841,10 @@ def build_preference_pairs(
                 "chosen_value": chosen_value,
                 "rejected_value": rejected_value,
                 "families": {
-                    "origin": f"openassistant:{dataset['slug']}:tree:{tree_id}",
-                    "authorship": authorship_by_tree[(dataset["slug"], tree_id)],
-                    "task": f"openassistant:{dataset['slug']}:preference:{tree_id}",
-                    "structure": f"openassistant:{dataset['slug']}:pair:{parent_id}:{chosen_id}:{rejected_id}",
+                    "origin": f"openassistant:{dataset['slug']}:prompt:{parent_id}",
+                    "authorship": assistant_author_family(str(chosen.get("user_id", ""))),
+                    "task": f"openassistant:{dataset['slug']}:preference-target:{chosen_id}",
+                    "structure": f"openassistant:{dataset['slug']}:chosen-response:{chosen_id}",
                 },
             })
     return pairs
