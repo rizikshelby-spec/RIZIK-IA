@@ -92,14 +92,27 @@ def load_conversations(path):
         if key in seen:
             continue
         seen.add(key)
-        rows.append({
+        source_record_ids=obj.get("source_record_ids", [])
+        if not isinstance(source_record_ids, list) or any(
+            not isinstance(value, str) or not value.strip() for value in source_record_ids
+        ):
+            raise ValueError(f"Linha {number}: source_record_ids precisa ser uma lista de identificadores textuais.")
+        training_signal=obj.get("training_signal")
+        if training_signal is not None and training_signal not in {"human_rank_0"}:
+            raise ValueError(f"Linha {number}: training_signal não permitido: {training_signal!r}.")
+        normalized_row={
             "user":user,
             "assistant":assistant,
             "messages":messages,
             "source_id":source_id,
             "category":category,
             "families":{field:str(families[field]).strip() for field in ("origin","authorship","task","structure")}
-        })
+        }
+        if source_record_ids:
+            normalized_row["source_record_ids"]=list(source_record_ids)
+        if training_signal is not None:
+            normalized_row["training_signal"]=training_signal
+        rows.append(normalized_row)
     if len(rows)<10:
         raise ValueError("Adicione pelo menos 10 conversas válidas em formato JSONL.")
     return rows
