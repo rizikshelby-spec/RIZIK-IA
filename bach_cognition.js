@@ -722,7 +722,7 @@ function auditInstructionOutput(value, instructionPlan={}) {
  }
  for(const constraint of (Array.isArray(instructionPlan.constraints)?instructionPlan.constraints:[])){
   if(constraint?.kind!=="exclude")continue;
-  const source=String(constraint.text||"");
+  const source=String(constraint.text||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
   const match=source.match(/(?:nao\s+(?:use|utilize|mencione|repita)|sem\s+(?:usar|utilizar|mencionar))\s+(?:a\s+)?(?:palavra|termo|expressao)\s+["'“”‘’]([^"'“”‘’]{1,60})["'“”‘’]/i);
   if(match){
    const forbidden=String(match[1]||"").toLocaleLowerCase("pt-BR");
