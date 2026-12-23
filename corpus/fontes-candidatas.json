@@ -343,7 +343,7 @@
         "turn_taking_and_repair"
       ],
       "status": "candidate_requires_item_level_transcript_license_and_third_party_rights_review",
-      "acceptance_rule": "Candidata somente a pré-treinamento monolingue em português, após auditoria item a item dos 35 PDFs de aula, confirmação da versão exata da licença, atribuição e hashes. Extrair apenas falas em português atribuídas a cada participante dentro da seção de diálogo. Remover traduções inglesas, resumos de cena, notas, análises, comentários, descrições de imagens, letras de músicas e outros materiais de terceiros. Preservar source_id do PDF, URL, página, autor, publisher, licença e hash. Não converter participantes de diálogos pessoa-pessoa para user/assistant e não usar em SFT. Excluir inicialmente cob_32 e cob_33 até revisão específica das letras de músicas.",
+      "acceptance_rule": "Candidata somente a pré-treinamento monolingue em português, após auditoria item a item dos 35 PDFs de aula, confirmação da versão exata da licença, atribuição e hashes. Extrair apenas falas em português atribuídas a cada participante dentro da seção de diálogo. Remover traduções inglesas, resumos de cena, notas, análises, comentários, descrições de imagens, letras de músicas e outros materiais de terceiros. Preservar source_id do PDF, URL, página, autor, publisher, licença e hash. não converter participantes de diálogos pessoa-pessoa para user/assistant e não usar em SFT. Excluir inicialmente cob_32 e cob_33 até revisão específica das letras de músicas.",
       "exclusions": [
         "não usar como pares SFT user/assistant",
         "não converter participantes de diálogos pessoa-pessoa em papéis de assistente/usuário",
