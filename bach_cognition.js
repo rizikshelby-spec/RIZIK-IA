@@ -591,7 +591,8 @@ async function respond(question, options={}) {
   const memory=shouldLoadMemory(question,1)
    ?String(typeof options.getMemoryContext==="function"?options.getMemoryContext()||"":options.memory||"").slice(0,140)
    :"";
-  const experimentalPrompt=buildExperimentalPrompt(question,memory);
+  const experimentalPromptSegments=buildExperimentalPromptSegments(question);
+  const experimentalPrompt=experimentalPromptSegments?experimentalPromptSegments.join(""):null;
   if(!experimentalPrompt){
    return {
     text:"O cérebro experimental está ligado, mas esta versão trabalha melhor com mensagens curtas. Divida o pedido em uma pergunta menor.",
