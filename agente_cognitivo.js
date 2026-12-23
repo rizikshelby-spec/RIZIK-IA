@@ -405,6 +405,20 @@ function assess(result,planInfo={}){
   warnings
  };
 }
+function shouldPreferVerifiedToolResult(planResult, toolResult) {
+ const route=String(planResult?.execution?.route||planResult?.route||"");
+ if(route!=="deterministic"||!toolResult||typeof toolResult!=="object")return false;
+ const text=String(toolResult.texto||toolResult.text||"").trim();
+ const origin=String(toolResult.origem||"").trim();
+ const trustedOrigins=new Set([
+  "🔢 cálculo local",
+  "💰 finanças",
+  "🔬 fórmulas de física",
+  "📏 conversão de unidades"
+ ]);
+ return Boolean(text)&&trustedOrigins.has(origin);
+}
+
 function trace(planResult,audit){
  try{
   const key="bach_cognitive_traces_v1";
@@ -425,4 +439,4 @@ function stats(){
   return{runs:rows.length,last:rows.at(-1)||null};
  }catch{return{runs:0,last:null};}
 }
-export const AgenteCognitivo={plan,prepareChildResearchPlan,classifyIntent,shouldSkipAutomaticRetrieval,resolveReference,splitQuestion,extractResearchTopic,assess,trace,stats};
+export const AgenteCognitivo={plan,prepareChildResearchPlan,classifyIntent,shouldSkipAutomaticRetrieval,shouldPreferVerifiedToolResult,resolveReference,splitQuestion,extractResearchTopic,assess,trace,stats};
