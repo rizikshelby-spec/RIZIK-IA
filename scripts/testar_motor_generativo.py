@@ -81,10 +81,12 @@ class MotorGenerativoTests(unittest.TestCase):
                 "--layers", "1",
                 "--heads", "2",
             ]
-            with patch.object(sys, "argv", argv), \\
-                 patch("motor_generativo.validate_text_corpus", return_value={}), \\
-                 patch("motor_generativo.ByteBPETokenizer.train", side_effect=AssertionError("BPE não pode iniciar antes da revisão independente")), \\
-                 patch("torch.optim.AdamW", side_effect=AssertionError("optimizer não pode iniciar")) as optimizer:
+            with (
+                patch.object(sys, "argv", argv),
+                patch("motor_generativo.validate_text_corpus", return_value={}),
+                patch("motor_generativo.ByteBPETokenizer.train", side_effect=AssertionError("BPE não pode iniciar antes da revisão independente")),
+                patch("torch.optim.AdamW", side_effect=AssertionError("optimizer não pode iniciar")) as optimizer,
+            ):
                 with self.assertRaisesRegex(SystemExit, "ANTES DO TOKENIZER"):
                     train_pretraining_main()
             self.assertFalse(optimizer.called)
