@@ -683,6 +683,7 @@ async function respond(question, options={}) {
  let generationMetrics=null;
  const generated=await llm.generate(prompt,{
   maxNewTokens:options.maxNewTokens||128,
+  promptSegments:buildPromptSegments(prompt),
   temperature:options.temperature??0.65,
   baseUrl:modelMode==="experimental-base"?(options.experimentalModelBaseUrl||"./artifacts/bach-core/"):(options.modelBaseUrl||"./artifacts/bach-chat/"),
   experimental:modelMode==="experimental-base",
