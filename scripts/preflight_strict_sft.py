@@ -18,6 +18,8 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
+from scripts.validar_consentimento_bach import ConsentValidationError, validate_record
+
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
@@ -319,48 +321,10 @@ def validate_consent_records(
         if not cid or not isinstance(record, dict):
             blockers.append("Conversa humana sem registro individual de consentimento.")
             continue
-        participants = record.get("participants")
-        reviewers = record.get("reviewers")
-        if record.get("status") != "approved" or record.get("training_permission") is not True:
-            blockers.append(f"{cid}: consentimento/permissão de treinamento não está aprovado.")
-        if record.get("commercial_use_allowed") is not True or record.get("checkpoint_distribution_permission") is not True:
-            blockers.append(f"{cid}: uso comercial ou distribuição de checkpoint não está autorizado.")
-        if not OPAQUE_REF_RE.fullmatch(str(record.get("withdrawal_policy_ref", ""))) or not OPAQUE_REF_RE.fullmatch(str(record.get("attribution_policy_ref", ""))):
-            blockers.append(f"{cid}: referências de política de retirada/atribuição ausentes.")
-        participant_ids = set()
-        if not isinstance(participants, list) or len(participants) < 2:
-            blockers.append(f"{cid}: faltam dois participantes no registro de consentimento.")
-        else:
-            for participant in participants:
-                participant_id = str(participant.get("pseudonymous_id", "")).casefold()
-                if not participant_id or participant_id in participant_ids:
-                    blockers.append(f"{cid}: pseudônimos de participantes ausentes/duplicados.")
-                participant_ids.add(participant_id)
-                if participant.get("adult_attested") is not True or participant.get("consent_granted") is not True:
-                    blockers.append(f"{cid}: participante sem declaração adulta/consentimento explícito.")
-                if participant.get("withdrawal_limit_acknowledged") is not True:
-                    blockers.append(f"{cid}: participante não reconhece os limites de retirada após treinamento.")
-                if not OPAQUE_REF_RE.fullmatch(str(participant.get("private_evidence_ref", ""))):
-                    blockers.append(f"{cid}: comprovante privado do participante ausente/inválido.")
-                permissions = participant.get("permissions")
-                if not isinstance(permissions, dict) or not all(permissions.get(k) is True for k in CONSENT_PERMISSION_FIELDS):
-                    blockers.append(f"{cid}: escopos de consentimento do participante estão incompletos.")
-        if not isinstance(reviewers, list) or len(reviewers) < 4:
-            blockers.append(f"{cid}: faltam quatro revisões humanas independentes.")
-        else:
-            reviewer_ids = [str(x.get("reviewer_pseudonym", "")).casefold() for x in reviewers]
-            roles = {str(x.get("role", "")) for x in reviewers}
-            if len(set(reviewer_ids)) != len(reviewer_ids) or len(roles) != 4 or roles != CONSENT_REVIEW_ROLES:
-                blockers.append(f"{cid}: revisores duplicados ou papéis de revisão incompletos.")
-            if participant_ids & set(reviewer_ids):
-                blockers.append(f"{cid}: revisor também consta como participante/contribuidor.")
-            for reviewer in reviewers:
-                if reviewer.get("decision") != "approved" or reviewer.get("independent_from_contributors") is not True:
-                    blockers.append(f"{cid}: revisão humana não aprovada ou não independente.")
-                if not _valid_iso_date(reviewer.get("review_date")):
-                    blockers.append(f"{cid}: data de revisão humana ausente/inválida.")
-                if not OPAQUE_REF_RE.fullmatch(str(reviewer.get("rationale_ref", ""))):
-                    blockers.append(f"{cid}: justificativa/referência de revisão ausente/inválida.")
+        try:
+            validate_record(record)
+        except ConsentValidationError as exc:
+            blockers.append(f"{cid}: consentimento inválido: {exc}")
         if record.get("content_sha256") != row["_raw_line_sha256"]:
             blockers.append(f"{cid}: hash do registro de consentimento diverge do texto efetivamente treinado.")
         if record.get("source_id") != row["source_id"]:
