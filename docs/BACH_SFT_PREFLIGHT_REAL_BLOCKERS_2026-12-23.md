@@ -1,13 +1,41 @@
 # BACH — resultado do preflight real de prontidão SFT
 
-## Atualização da reexecução mais recente
+## Atualização da reexecução mais recente — run 51280749502
 
-A execução `51278263423` importou OASST e gerou apenas o pacote-fonte em quarentena (`17640025577`). A importação manteve 411 caminhos PT-BR, 1.038 mensagens elegíveis e 724 pares de preferência humana. O relatório de autoria encontrou 10 componentes independentes, 55 autores de respostas assistant e um autor ligado a 239 árvores. A separação externa produziu somente 2 exemplos de validação e 1 de teste.
+A importação OASST1/OASST2 passou e preservou o candidato em quarentena. O preparador aplicou novamente as famílias de origem, autoria, tarefa e estrutura, usando o mesmo agrupamento por autores das respostas assistant escolhidas.
 
-O novo bloqueio em `scripts/preparar_oasst_v2.py` calcula `max(5, ceil(5% de 516)) = 26` exemplos mínimos para cada holdout. Como `validation=2` e `test=1`, a execução terminou com erro antes de escrever `sft/conversas.jsonl` ou `preparacao.json`. O log registra explicitamente: **“Nenhum arquivo SFT foi escrito.”** Este é o resultado vigente.
+- 411 caminhos de conversa humanos PT-BR exportados.
+- 724 pares de preferência com rank humano explícito observados.
+- 105 exemplos novos `chosen` adicionados ao conjunto candidato; 609 pares foram deduplicados contra conversas existentes e 10 rejeitados.
+- Total preparado para a divisão: 516 registros (411 conversas + 105 respostas escolhidas).
+- 408 árvores elegíveis e 10 componentes independentes de autoria.
+- O maior componente reúne 386/408 árvores (94,61%) e 400/411 caminhos de conversa (97,32%).
+- São 55 autores de respostas assistant; o autor mais frequente aparece em 239 árvores (58,58%). Os autores de prompts não são usados para conectar famílias de alvos assistant.
+- As famílias de origem/autoria/tarefa/estrutura permanecem disjuntas entre as partições; não houve divisão do maior componente de autoria.
 
-Os números de 513 conversas e da divisão interna 8/504/1 abaixo pertencem ao pacote temporário de uma execução anterior (`17638018362`), produzida antes desse bloqueio adicional. Eles servem para demonstrar a concentração estrutural; não são um pacote atual liberado para treino.
+O split externo real produziu `train=513`, `validation=2`, `test=1`. Para 516 registros, o piso operacional do projeto é 26 exemplos em cada holdout externo (`max(5, ceil(5% × 516))`). Como validação e teste ficaram abaixo do mínimo, o preparador retornou `blocked_insufficient_author_holdouts`, com `training_started=false`, `checkpoint_modified=false` e `no_sft_or_holdout_files_written=true`. A etapa terminou antes de gravar `sft/conversas.jsonl` ou qualquer holdout. Este é o resultado atual; não há SFT novo.
 
+A cópia OASST mantém `training_permission=true` e `commercial_use_allowed=true` apenas para as revisões Apache-2.0 imutáveis já autorizadas e com IDs individuais omitidos. Os pares `rejected` nunca são adicionados ao SFT; somente `chosen` rank 0, depois de deduplicação, pode entrar.
+
+## Reavaliação dos 31 casos — baseline BPE, sem treinamento
+
+A execução `51280749482` repetiu os 31 casos congelados com a correção das fronteiras BPE, exclusivamente como baseline. Verificou o mesmo checkpoint, ONNX, tokenizer, seed e o mesmo blob dos 31 casos. Nenhum peso foi atualizado e `training_started=false`.
+
+| Medida | Antes | Após correção BPE |
+|---|---:|---:|
+| Casos aprovados | 0/31 | 0/31 |
+| Verificações aprovadas | 8/83 (9,64%) | 6/83 (7,23%) |
+| Gate de qualidade | reprovado | reprovado |
+
+A mudança de tokenização, isolada, não melhorou a qualidade; houve redução de duas verificações. Isso não é um teste pós-SFT nem evidência de aprendizagem. O relatório comparativo foi preservado no artefato `bachgpt-bpe-fixed-baseline-31`, ID `17640451343`. Nenhuma resposta dos 31 casos foi incorporada ao treino ou usada para ajustar regras específicas.
+
+## Resultado da nova triagem de texto — Corpus Carolina
+
+A execução `51280749608` validou os hashes do pacote e preservou as amostras para revisão. A taxonomia de domínio público contém 15 candidatos, mas cada item permanece `Public-Domain-Candidate` e exige verificação humana de direitos, edição, tradução e elementos de terceiros. As taxonomias que exigem licença explícita não tiveram documentos aprovados; 1.088 registros da coleção wiki foram rejeitados por `missing_source_license`. O manifesto permanece com `training_permission=false` e `training_started=false`. Os 15 itens são candidatos para revisão, não textos autorizados para pré-treino.
+
+## Estado da expansão humana e das permissões
+
+A rotina de expansão de autores e consentimento passou nos testes estruturais (`51280749605`), mas mantém todas as permissões de novas fontes como false até que participantes, escopo de uso, hashes de conteúdo e quatro revisões independentes requeridas sejam registrados. Não existe ainda um lote novo de diálogos humanos aprovado por essa rotina.
 
 Data: 23/12/2026  
 Estado: **BLOQUEADO — não iniciar treinamento**
