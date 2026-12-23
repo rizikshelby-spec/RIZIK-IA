@@ -9,6 +9,8 @@ on:
       - "scripts/preparar_oasst_v2.py"
       - "scripts/testar_preparar_oasst_v2.py"
       - "scripts/auditar_diversidade_sft.py"
+      - "scripts/auditar_saida_31_conversacional.mjs"
+      - "scripts/testar_auditar_saida_31_conversacional.mjs"
       - "avaliacao/sft-bases-aprovadas.json"
   workflow_dispatch:
 
@@ -99,6 +101,7 @@ jobs:
             scripts.testar_importar_oasst_ptbr \
             scripts.testar_preparar_oasst_v2 \
             scripts.testar_treino_conversas -v
+          node scripts/testar_auditar_saida_31_conversacional.mjs
 
       - name: Preparar split humano com reclassificação baseada só no prompt
         run: |
@@ -137,6 +140,16 @@ jobs:
             --max-new-tokens 96 --temperature 0.7 --top-k 40 --seed 20261223
           cp "$(ls -t avaliacao/resultados/benchmark-*.json | head -n 1)" artifacts/prior-sft/weighted-benchmark-31-reevaluated.json
 
+          node scripts/auditar_saida_31_conversacional.mjs \
+            artifacts/v2-preserved/base-benchmark-31-reevaluated.json \
+            artifacts/v2-preserved/base-text-audit-31.json
+          node scripts/auditar_saida_31_conversacional.mjs \
+            artifacts/prior-sft/control-benchmark-31-reevaluated.json \
+            artifacts/prior-sft/control-text-audit-31.json
+          node scripts/auditar_saida_31_conversacional.mjs \
+            artifacts/prior-sft/weighted-benchmark-31-reevaluated.json \
+            artifacts/prior-sft/weighted-text-audit-31.json
+
       - name: Consolidar decisão de prontidão sem criar pesos
         run: |
           python - <<'PY'
@@ -165,6 +178,11 @@ jobs:
               "pre_sft_base":result(root/"v2-preserved/base-benchmark-31-reevaluated.json"),
               "prior_sft_eos_control":result(root/"prior-sft/control-benchmark-31-reevaluated.json"),
               "prior_sft_eos_weighted":result(root/"prior-sft/weighted-benchmark-31-reevaluated.json")
+          }
+          text_audits={
+              "pre_sft_base":json.loads((root/"v2-preserved/base-text-audit-31.json").read_text(encoding="utf-8")),
+              "prior_sft_eos_control":json.loads((root/"prior-sft/control-text-audit-31.json").read_text(encoding="utf-8")),
+              "prior_sft_eos_weighted":json.loads((root/"prior-sft/weighted-text-audit-31.json").read_text(encoding="utf-8"))
           }
           pref=prep["human_rank_preference_sft"]
           assert pref["candidate_pairs"]==779
@@ -202,6 +220,16 @@ jobs:
               "base_checkpoint_sha256":hashlib.sha256(Path("artifacts/v2-preserved/bach-core/bach_core.pt").read_bytes()).hexdigest(),
               "base_parameters":base["parameters"],
               "benchmarks_31_cases":benchmarks,
+              "independent_text_review_31_cases":{
+                  key:{
+                      "cases_answered":value["cases_answered"],
+                      "cases_without_text_warnings":value["cases_without_text_warnings"],
+                      "warning_count":value["warning_count"],
+                      "passed":value["passed"],
+                      "warnings":value["warnings"]
+                  }
+                  for key,value in text_audits.items()
+              },
               "approved_base_count":len(allowlist["approved_bases"]),
               "training_started":False,
               "sft_started":False,
@@ -222,5 +250,7 @@ jobs:
             artifacts/oasst-v2-training/
             artifacts/v2-preserved/base-benchmark-31-reevaluated.json
             artifacts/prior-sft/*-benchmark-31-reevaluated.json
+            artifacts/v2-preserved/*-text-audit-31.json
+            artifacts/prior-sft/*-text-audit-31.json
           if-no-files-found: error
           retention-days: 30
