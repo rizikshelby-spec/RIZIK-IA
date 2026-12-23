@@ -76,3 +76,7 @@ O volume do conjunto ou a declaração CC0 de seu agregador não substituem esse
 - publicação/aprovação alterada: não.
 
 **Conclusão:** a auditoria de metadados é completa para esta revisão imutável e encontrou blockers estruturais/legais em todos os itens. Nenhum dos 1.303 arquivos deve ser incorporado ao corpus ativo ou usado em treinamento neste estado.
+
+## Reexecução e baseline de CI
+
+A auditoria somente-metadados foi repetida no run `51273149398`, artifact `17637811553`, e terminou com sucesso técnico, mantendo `status=completed_with_blockers` e os mesmos blockers de proveniência, direitos, PII e fragmentos duplicados. Nenhum dado foi promovido. A validação geral do `main` após corrigir `compareFractions` passou no run `51273624221`; a validação desta PR (`51273149320`) é anterior à correção e requer uma nova execução baseada no `main` atualizado.
