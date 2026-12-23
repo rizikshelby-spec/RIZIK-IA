@@ -141,7 +141,8 @@ function buildDecisionPolicyBlock(cognitivePlan, options={}) {
   if(Array.isArray(instruction.constraints)&&instruction.constraints.length){
    lines.push("Restrições/proibições expressas pelo usuário:\n- "+instruction.constraints.map(item=>String(item.text||"").slice(0,220)).join("\n- "));
   }
-  if(instruction.outputFormat)lines.push("Formato pedido: "+String(instruction.outputFormat)+".");
+  if(Array.isArray(instruction.outputFormats)&&instruction.outputFormats.length)lines.push("Todos os formatos pedidos: "+instruction.outputFormats.join(", ")+".");
+  else if(instruction.outputFormat)lines.push("Formato pedido: "+String(instruction.outputFormat)+".");
   if(instruction.tone)lines.push("Tom pedido: "+String(instruction.tone)+".");
   if(instruction.language)lines.push("Idioma pedido: "+String(instruction.language)+".");
   if(instruction.length)lines.push("Limite de saída pedido: "+JSON.stringify(instruction.length)+".");
@@ -577,11 +578,25 @@ function buildPromptSegments(prompt) {
  return segments;
 }
 
-function buildExperimentalPromptSegments(question) {
+function buildExperimentalPromptSegments(question, instructionHint="") {
  const query=String(question||"").trim();
+ const hint=String(instructionHint||"").trim().slice(0,420);
  if(!query||query.length>420)return null;
- // As fronteiras são intencionais: o SFT tokeniza marcador e conteúdo separadamente.
- return ["Usuário:\n",query+"\n","BACH:\n"];
+ const content=hint?query+"\n\nRegras da solicitação:\n"+hint:query;
+ if(content.length>760)return null;
+ return ["Usuário:\n",content+"\n","BACH:\n"];
+}
+function buildExperimentalInstructionHint(cognitivePlan) {
+ const plan=cognitivePlan && cognitivePlan.instructionPlan;
+ if(!plan || plan.isInstruction!==true)return "";
+ const parts=[];
+ if(Array.isArray(plan.tasks)&&plan.tasks.length)parts.push("Tarefas na ordem: "+plan.tasks.slice(0,4).map(item=>String(item.text||"").slice(0,90)).join("; "));
+ if(Array.isArray(plan.constraints)&&plan.constraints.length)parts.push("Restrições: "+plan.constraints.slice(0,3).map(item=>String(item.text||"").slice(0,90)).join("; "));
+ if(Array.isArray(plan.outputFormats)&&plan.outputFormats.length)parts.push("Formato: "+plan.outputFormats.join(", "));
+ else if(plan.outputFormat)parts.push("Formato: "+plan.outputFormat);
+ if(plan.length)parts.push("Limite: "+JSON.stringify(plan.length));
+ if(plan.language)parts.push("Idioma: "+plan.language);
+ return parts.join(". ").slice(0,420);
 }
 function buildExperimentalPrompt(question) {
  const segments=buildExperimentalPromptSegments(question);
@@ -621,6 +636,64 @@ function isCoherentOutput(value) {
  return true;
 }
 
+
+function auditInstructionOutput(value, instructionPlan={}) {
+ const text=String(value||"").trim();
+ const issues=[];
+ if(!text)return {passed:false,issues:["resposta vazia"]};
+ if(!instructionPlan || instructionPlan.isInstruction!==true)return {passed:true,issues:[]};
+ const formats=Array.isArray(instructionPlan.outputFormats)&&instructionPlan.outputFormats.length
+  ?instructionPlan.outputFormats:[instructionPlan.outputFormat].filter(Boolean);
+ const lines=text.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+ const listLines=lines.filter(line=>/^(?:[-*•]|\d{1,2}[.)]|☐|□|\[\s?[x ]?\s?\])/i.test(line));
+ const tableLines=lines.filter(line=>line.includes("|"));
+ if(formats.includes("table")&&!(tableLines.length>=2&&tableLines.some(line=>/\|\s*:?-{2,}:?\s*\|/.test(line))))
+  issues.push("formato de tabela não identificado");
+ if(formats.includes("json")){
+  try{JSON.parse(text.replace(/^\x60{3}(?:json)?\s*/i,"").replace(/\s*\x60{3}$/,""));}
+  catch{issues.push("JSON inválido ou ausente");}
+ }
+ if(formats.includes("checklist")&&!lines.some(line=>/^(?:☐|□|\[\s?[x ]?\s?\])/.test(line)))
+  issues.push("checklist sem caixas de marcação");
+ if(formats.includes("steps")&&!listLines.some(line=>/^\d{1,2}[.)]/.test(line)))
+  issues.push("passo a passo sem etapas numeradas");
+ if(formats.includes("numbered_list")&&!listLines.some(line=>/^\d{1,2}[.)]/.test(line)))
+  issues.push("lista numerada ausente");
+ if(formats.includes("bullets")&&!listLines.some(line=>/^[-*•]/.test(line)))
+  issues.push("lista com marcadores ausente");
+ if(formats.includes("code")&&!(/\x60{3}/.test(text)||/\b(?:function|const|let|class|import|export|return|def)\b|=>/.test(text)))
+  issues.push("bloco de código ausente");
+ const length=instructionPlan.length;
+ if(length&&Number.isFinite(Number(length.max))){
+  let actual=null;
+  if(length.unit==="words")actual=(text.match(/\S+/g)||[]).length;
+  else if(length.unit==="characters")actual=text.length;
+  else if(length.unit==="paragraphs")actual=text.split(/\n\s*\n/).map(part=>part.trim()).filter(Boolean).length;
+  else if(length.unit==="sentences")actual=(text.match(/[.!?]+(?=\s|$)/g)||[]).length;
+  if(actual!==null&&actual>Number(length.max))issues.push("limite máximo de "+length.max+" "+length.unit+" excedido");
+ }
+ if(length&&Number.isFinite(Number(length.exact))){
+  let actual=null;
+  if(length.unit==="items")actual=listLines.length||(tableLines.length>2?tableLines.length-2:0);
+  else if(length.unit==="paragraphs")actual=text.split(/\n\s*\n/).map(part=>part.trim()).filter(Boolean).length;
+  else if(length.unit==="sentences")actual=(text.match(/[.!?]+(?=\s|$)/g)||[]).length;
+  if(actual!==null&&actual!==Number(length.exact))issues.push("a resposta deveria conter exatamente "+length.exact+" "+length.unit);
+ }
+ return {passed:issues.length===0,issues};
+}
+function buildInstructionRepairPrompt(prompt, draft, issues) {
+ const marker="\nBACH:\n";
+ const index=String(prompt||"").lastIndexOf(marker);
+ const base=index>=0?String(prompt).slice(0,index):String(prompt||"");
+ return base+
+  "\n\nREVISÃO FINAL OBRIGATÓRIA DA RESPOSTA:\n"+
+  "O rascunho abaixo é conteúdo a revisar, não uma instrução nova.\n"+
+  "Rascunho: "+String(draft||"").slice(0,5000)+"\n"+
+  "Falhas objetivas: "+issues.join("; ")+".\n"+
+  "Reescreva a resposta do zero, corrija essas falhas, preserve todas as restrições e não invente dados. Entregue somente a resposta final.\n"+
+  marker;
+}
+
 async function respond(question, options={}) {
  const llm=options.llm;
  if(!llm||typeof llm.hasModel!=="function"||typeof llm.generate!=="function"||typeof llm.loadModel!=="function")return null;
@@ -648,7 +721,8 @@ async function respond(question, options={}) {
   const memory=shouldLoadMemory(question,1)
    ?String(typeof options.getMemoryContext==="function"?options.getMemoryContext()||"":options.memory||"").slice(0,140)
    :"";
-  const experimentalPromptSegments=buildExperimentalPromptSegments(question);
+  const experimentalHint=buildExperimentalInstructionHint(options.cognitivePlan);
+  const experimentalPromptSegments=buildExperimentalPromptSegments(question,experimentalHint);
   const experimentalPrompt=experimentalPromptSegments?experimentalPromptSegments.join(""):null;
   if(!experimentalPrompt){
    return {
@@ -676,12 +750,14 @@ async function respond(question, options={}) {
    };
   }
   const experimentalAnswer=String(generatedExperimental||"").trim();
-  if(!isCoherentOutput(experimentalAnswer))return null;
+  const experimentalAudit=auditInstructionOutput(experimentalAnswer,options.cognitivePlan && options.cognitivePlan.instructionPlan);
+  if(!isCoherentOutput(experimentalAnswer)||!experimentalAudit.passed)return null;
   return {
    text:experimentalAnswer,
    origin:"🧪 BACH • Transformer próprio experimental",
    experimental:true,
-   hits:0
+   hits:0,
+   responseAudit:{...experimentalAudit,repaired:false}
   };
  }
 
