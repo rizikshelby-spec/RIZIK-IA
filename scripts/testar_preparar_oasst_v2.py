@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 from scripts.importar_oasst_ptbr import make_source_manifest
+from treinar_conversas import split_conversations
 from scripts.preparar_oasst_v2 import (
     build_preferred_answer_examples,
     dialogue_turn_depth_counts,
@@ -100,6 +101,10 @@ class PrepareOASSTV2Tests(unittest.TestCase):
             )
             self.assertEqual(len(additions), 1)
             self.assertEqual(additions[0]["messages"][1]["content"], new_pair["chosen"])
+            self.assertEqual(additions[0]["user"], new_pair["prompt"])
+            self.assertEqual(additions[0]["assistant"], new_pair["chosen"])
+            train, validation, test = split_conversations(existing + additions, seed=11)
+            self.assertEqual(len(train) + len(validation) + len(test), len(existing) + len(additions))
             self.assertNotIn(new_pair["rejected"], additions[0]["messages"][1]["content"])
             self.assertEqual(additions[0]["supervision_signal"], "human_rank_preferred_response")
             self.assertEqual(additions[0]["families"]["origin"], new_pair["families"]["origin"])
