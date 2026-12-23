@@ -70,6 +70,23 @@ class TestCatalogoFontes(unittest.TestCase):
         pira = by_id["PIRA-CCBY4-SOURCE-RIGHTS-HOLD"]
         self.assertTrue(pira["status"].startswith("blocked_"))
 
+    def test_coerll_ccby_is_quarantine_pretraining_only_and_excludes_third_party_lyrics(self):
+        data = json.loads(CATALOG.read_text(encoding="utf-8"))
+        source = next(x for x in data["candidates"] if x["id"] == "COERLL-CONVERSA-BRASILEIRA")
+        self.assertEqual(source["transcript_count"], 35)
+        self.assertEqual(source["author"], "Orlando Kelm")
+        self.assertEqual(source["publisher"], "COERLL, The University of Texas at Austin")
+        self.assertIn("CC-BY", source["license_claim"])
+        self.assertIn("exact license-version confirmation", source["license_claim"])
+        self.assertIn("Jam Session 1", source["initial_exclusions"][0])
+        self.assertIn("Jam Session 2", source["initial_exclusions"][1])
+        self.assertIn("não converter", source["acceptance_rule"])
+        self.assertFalse(source["training_permission"])
+        self.assertFalse(source["commercial_use_allowed"])
+        self.assertFalse(source["legal_reviewed"])
+        self.assertFalse(source["checkpoint_distribution_permission"])
+        self.assertNotIn("sft_human_dialogues", source["recommended_for"])
+
     def test_new_qa_sources_are_eval_candidates_not_human_sft(self):
         data = json.loads(CATALOG.read_text(encoding="utf-8"))
         by_id = {x["id"]: x for x in data["candidates"]}
