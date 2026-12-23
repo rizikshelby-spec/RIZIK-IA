@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: bach-validation-\${{ github.ref }}
+  group: bach-validation-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -106,3 +106,28 @@ jobs:
         run: |
           python -m py_compile scripts/diagnosticar_benchmark_31.py scripts/testar_diagnostico_benchmark_31.py
           python -m unittest scripts.testar_diagnostico_benchmark_31 -v
+
+  aprendizado_didatico:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instalar somente dependências do teste didático
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple "torch>=2.2,<3.0" "numpy>=1.26,<3.0"
+
+      - name: Testar aprendizado de ponta a ponta em exemplo isolado
+        run: |
+          python -m py_compile motor_generativo.py tokenizador_bpe.py treinar_conversas.py scripts/testar_aprendizado_didatico_bach.py
+          python scripts/testar_aprendizado_didatico_bach.py
