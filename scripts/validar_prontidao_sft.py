@@ -103,6 +103,15 @@ def count_assistant_target_tokens(rows: list[dict[str, Any]], tokenizer: Any) ->
     return total
 
 
+def _int_or_default(value: Any, default: int = -1) -> int:
+    try:
+        if isinstance(value, bool):
+            return default
+        return int(value)
+    except (TypeError, ValueError, OverflowError):
+        return default
+
+
 def _source_index(source_manifest: dict[str, Any]) -> dict[str, dict[str, Any]]:
     sources = source_manifest.get("sources")
     if not isinstance(sources, list):
@@ -176,11 +185,11 @@ def check_sft_readiness(
         reasons.append("Hash do dataset não corresponde ao relatório de preparação.")
     if preparation.get("source_manifest_sha256") != source_manifest_hash:
         reasons.append("Hash do manifesto de fontes não corresponde à preparação.")
-    if int(preparation.get("pretrain_and_sft_train_partition", -1)) != train_conversations:
+    if _int_or_default(preparation.get("pretrain_and_sft_train_partition")) != train_conversations:
         reasons.append("Contagem de conversas não corresponde à partição de treino preparada.")
-    if int(preparation.get("external_validation_holdout", 0)) < MIN_EXTERNAL_HOLDOUT:
+    if _int_or_default(preparation.get("external_validation_holdout"), 0) < MIN_EXTERNAL_HOLDOUT:
         reasons.append(f"Validação externa precisa conter ao menos {MIN_EXTERNAL_HOLDOUT} conversas.")
-    if int(preparation.get("external_test_holdout", 0)) < MIN_EXTERNAL_HOLDOUT:
+    if _int_or_default(preparation.get("external_test_holdout"), 0) < MIN_EXTERNAL_HOLDOUT:
         reasons.append(f"Teste externo precisa conter ao menos {MIN_EXTERNAL_HOLDOUT} conversas.")
     categories = preparation.get("categories_train")
     if not isinstance(categories, dict) or len(categories) < MIN_CATEGORIES:
