@@ -6,10 +6,42 @@ from pathlib import Path
 from scripts.preparar_expansao_autores_bach import (
     BASELINE_TRAIN_AUTHORS,
     WORKS,
+    download_text,
     prepare,
 )
 
 class AuthorExpansionTests(unittest.TestCase):
+    def test_download_uses_shared_cleaner_and_removes_figure_markers(self):
+        import hashlib
+        from unittest.mock import patch
+
+        body = ("Texto original em português brasileiro com acentuação e frases completas.\n" * 1800)
+        raw = (
+            "*** START OF THE PROJECT GUTENBERG EBOOK TESTE ***\n"
+            + body
+            + "[Figura 1]\n[Ilustração removida]\n"
+            + "*** END OF THE PROJECT GUTENBERG EBOOK TESTE ***\n"
+        ).encode("utf-8")
+
+        class Response:
+            status = 200
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def read(self, limit):
+                return raw
+
+        with patch("scripts.preparar_expansao_autores_bach.urllib.request.urlopen", return_value=Response()):
+            text, url, stats = download_text(12345)
+
+        self.assertIn("Texto original em português brasileiro", text)
+        self.assertNotIn("[Figura 1]", text)
+        self.assertNotIn("[Ilustração removida]", text)
+        self.assertEqual(stats["figure_markers_removed"], 2)
+        self.assertEqual(stats["clean_sha256"], hashlib.sha256(text.encode("utf-8")).hexdigest())
+        self.assertTrue(url.startswith("https://www.gutenberg.org/"))
+
     def test_five_works_add_new_authors_with_whole_work_proposals(self):
         self.assertEqual(len(WORKS), 5)
         self.assertEqual(len({item["source_id"] for item in WORKS}), 5)
