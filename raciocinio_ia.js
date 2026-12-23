@@ -412,10 +412,10 @@ function parseArithmetic(expression){
   return left;
  }
  function multiplicative(){
-  let left=power();
+  let left=unary();
   if(left===null)return null;
   while(peek()==="*"||peek()==="/"){
-   const operator=take(),right=power();
+   const operator=take(),right=unary();
    if(right===null||(operator==="/"&&right===0))return null;
    left=finite(operator==="*"?left*right:left/right);
    if(left===null)return null;
