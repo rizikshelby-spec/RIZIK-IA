@@ -63,6 +63,35 @@ class OASSTImportTests(unittest.TestCase):
         self.assertIn("author-cluster:", pair["families"]["authorship"])
         self.assertNotIn("user_id", json.dumps(pair))
 
+    def test_preference_authorship_uses_chosen_target_not_rejected_alternative(self):
+        rows = [
+            message(
+                "u1", None, "prompter", "Pergunta de preferência.",
+                message_tree_id="tree-prompt", user_id="prompt-author"
+            ),
+            message(
+                "a0", "u1", "assistant", "Resposta escolhida.",
+                message_tree_id="tree-chosen", user_id="chosen-author", rank=0
+            ),
+            message(
+                "a1", "u1", "assistant", "Resposta rejeitada.",
+                message_tree_id="tree-rejected", user_id="rejected-author", rank=1
+            ),
+        ]
+        authorship = {
+            ("oasst1", "tree-chosen"): "openassistant:assistant-author-cluster:chosen",
+            ("oasst1", "tree-rejected"): "openassistant:unselected-tree:rejected",
+        }
+        pairs = build_preference_pairs(rows, DATASETS[0], authorship_by_tree=authorship)
+        self.assertEqual(len(pairs), 1)
+        self.assertEqual(
+            pairs[0]["families"]["authorship"],
+            "openassistant:assistant-author-cluster:chosen",
+        )
+        self.assertNotIn("rejected-author", json.dumps(pairs))
+        self.assertNotIn("chosen-author", json.dumps(pairs))
+        self.assertNotIn("user_id", json.dumps(pairs))
+
     def test_preference_pairs_fallback_to_aggregated_human_quality(self):
         rows = [
             message("u1", None, "prompter", "Explique uma equação."),
