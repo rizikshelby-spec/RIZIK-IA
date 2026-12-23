@@ -2823,7 +2823,7 @@ async function rotear(texto, profundidadeRoteamento = 0) {
     session: tomInfo.session || RizikBrain.getSessionState?.(),
     cognitivePlan: planoCognitivoInicial
   };
-  const pedirPesquisaOnline = /\b(pesquise|pesquisar|pesquisa|busque|buscar|procure|procurar|not[ií]cias?|cot[aç][aã]o|pre[cç]o atual|mais recente|atualizado|hoje|agora)\b/i.test(texto);
+  const pedirPesquisaOnline = planoCognitivoInicial.shouldResearch === true;
   const dept = ehPedidoLink || modoAtual === "pesquisa" || pedirPesquisaOnline || planoCognitivoInicial.shouldResearch ? null : SkillRouter.handle(texto, contextoSkills);
   const temUrlNaMensagem = Saber.urlsEm(texto).length > 0;
   const podeResponderComModelo = !texto.trim().startsWith("/") && modoAtual !== "pesquisa" &&
