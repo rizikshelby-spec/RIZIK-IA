@@ -71,6 +71,7 @@ jobs:
           test -s artifacts/v2-preserved/bach-core/tokenizer.json
           test -s artifacts/v2-preserved/bach-chat/benchmark.json
           test -s artifacts/v2-preserved/bach-core/fontes.json
+          test -s artifacts/v2-preserved/bach-core/preflight-strict-pretraining.json
           test -s artifacts/v2-preserved/bach-core/preparation-report.json
           test -s artifacts/v2-preserved/bach-core/NOTICE-GUTENBERG.txt
           python - <<'PY'
@@ -326,6 +327,7 @@ jobs:
             artifacts/bach-chat-eos-control/bach_core.onnx
             artifacts/bach-chat-eos-control/tokenizer.json
             artifacts/bach-chat-eos-control/manifest.json
+            artifacts/bach-chat-eos-control/preflight-sft.json
             artifacts/bach-chat-eos-control/benchmark.json
             artifacts/bach-chat-eos-control/generation_previews.jsonl
             artifacts/bach-chat-eos-control/status.json
