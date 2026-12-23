@@ -2,28 +2,36 @@
   "schema_version": 1,
   "status": "blocked_no_approved_pretraining_base",
   "policy": {
-    "continuation_evaluation_required": true,
+    "base_continuation_evaluation_required": true,
+    "base_continuation_human_review_required": true,
+    "base_scale_and_diversity_gate_required": true,
     "independent_31_case_benchmark_required": true,
-    "human_review_required": true,
+    "independent_31_case_benchmark_scope": "final_conversational_candidate_after_sft_only",
+    "final_chat_human_blind_review_required": true,
     "base_checkpoint_sha256_must_match_exactly": true,
     "no_sft_on_failed_or_unreviewed_base": true
   },
+  "evaluation_stage_rules": {
+    "pretraining_base": "Evaluate next-token fit on the exact held-out corpus split, bits-per-byte/loss, tokenizer round-trip and free PT-BR continuations. Human reviewers inspect orthography, grammar, lexical validity, repetition, coherence and continuity. A pre-SFT base is not required to follow conversational instructions.",
+    "post_sft_chat_candidate": "Run the frozen BACH-HUMAN-PT-v1 31-case benchmark (83 deterministic checks) without exposing its cases or rubrics to training. Require the automatic threshold and blind human review before promotion.",
+    "leakage_prohibition": "The 31 evaluation cases, their criteria and answer keys must never enter pretraining, SFT, RAG or synthetic training-data generation."
+  },
   "approved_bases": [],
-  "known_failed_bases": [
+  "known_unapproved_bases": [
     {
       "pretraining_run_id": 50875349309,
       "checkpoint_sha256": "49db9a7366b1d8824ffdb7d94a600c1dabeedf30d624a2279b02658518b14007",
       "parameters": 2215296,
       "context": 220,
-      "baseline_benchmark": {
+      "train_documents": 10,
+      "train_bytes": 3462230,
+      "diagnostic_chat_benchmark": {
         "cases_total": 31,
         "cases_passed": 0,
-        "checks_passed": 8,
-        "checks_total": 83,
-        "case_pass_rate": 0.0,
-        "check_rate": 0.0964
+        "note": "Resultado diagnóstico obtido com o benchmark conversacional antes do SFT; não é um gate válido de qualidade de pré-treino."
       },
-      "reason": "Base linguística pré-SFT reprovada em todos os casos do benchmark independente; continuações PT-BR sem qualidade. Não elegível para outro SFT."
+      "pretraining_continuation_review": "not_approved_no_completed_matching_split_report_and_human_review",
+      "reason": "Esta base continua sem aprovação porque não há relatório de continuação PT-BR em holdout correspondente ao corpus/tokenizer do checkpoint, com revisão humana. O resultado 0/31 do benchmark conversacional não prova, sozinho, falha de modelagem de linguagem pré-SFT."
     }
   ],
   "known_failed_sft_datasets": [
@@ -34,14 +42,14 @@
       "previous_sft_run_id": 50885333622,
       "previous_candidates": [
         {
-          "eos_loss_weight": 1.0,
+          "eos_loss_weight": 1,
           "cases_total": 31,
           "cases_passed": 0,
           "checks_passed": 7,
           "checks_total": 83
         },
         {
-          "eos_loss_weight": 4.0,
+          "eos_loss_weight": 4,
           "cases_total": 31,
           "cases_passed": 0,
           "checks_passed": 6,
@@ -51,5 +59,5 @@
       "reason": "As mesmas mensagens humanas já foram usadas em dois SFTs que falharam. Alterar apenas rótulos de categoria não cria novos sinais de supervisão."
     }
   ],
-  "approval_rule": "A entrada só pode ser adicionada após uma candidata de pré-treino distinta passar avaliação independente de continuação PT-BR, benchmark-base de 31 casos e revisão humana; registrar hash exato do checkpoint, relatórios e aprovação do responsável."
+  "approval_rule": "Só adicionar uma base após concluir avaliação de continuação em PT-BR sobre splits reservados e vinculados ao hash do checkpoint/tokenizer, passar auditorias de escala/diversidade e obter revisão humana registrada. Depois do SFT, o candidato conversacional deve passar o benchmark fixo de 31 casos e a revisão humana cega. Registrar hashes exatos; nunca treinar com os 31 casos."
 }
