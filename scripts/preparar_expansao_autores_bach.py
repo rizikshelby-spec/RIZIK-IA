@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepara quatro obras brasileiras de autores adicionais em quarentena BACH.
+"""Prepara cinco obras brasileiras de autores adicionais em quarentena BACH.
 
 Este importador apenas baixa textos candidatos, calcula hashes e registra
 proveniência. Nunca concede permissão de treino, uso comercial ou checkpoint.
