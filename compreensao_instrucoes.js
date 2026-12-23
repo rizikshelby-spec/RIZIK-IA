@@ -14,14 +14,7 @@ const NUMBER_WORDS = new Map([
 ]);
 const ACTION = /\b(?:corrija|corrige|conserte|conserta|arrume|arruma|melhore|melhora|aperfeicoe|aperfeicoa|implemente|implementa|adicione|adiciona|remova|remove|crie|cria|desenvolva|desenvolve|construa|faca|faz|prepare|prepara|organize|organiza|revise|revisa|analise|analisa|compare|compara|pesquise|pesquisa|investigue|investiga|explique|explica|resuma|resume|traduza|traduz|preserve|mantenha|teste|valide|verifique|documente|separe|amplie|reduza|reescreva|configure|otimize|ensine|mostre|gere|liste|calcule|responda|escreva|escreve|produza|retorne|forneca|fale|diga|altere|modifique|use|utilize|inclua|publique|execute|descreva)\b/i;
 const IMPERATIVE_START = /^(?:(?:por favor|bach|primeiro|primeira etapa|depois|em seguida|na sequencia|por fim|finalmente)\s*[,.:;-]?\s*)?(?:(?:voce|vc)\s+)?(?:nao\s+(?:use|utilize|inclua|adicione|altere|modifique|apague|exclua|publique|treine|invente)|(?:corrija|corrige|conserte|conserta|arrume|arruma|melhore|melhora|aperfeicoe|aperfeicoa|implemente|implementa|adicione|adiciona|remova|remove|crie|cria|desenvolva|desenvolve|construa|faca|faz|prepare|prepara|organize|organiza|revise|revisa|analise|analisa|compare|compara|pesquise|pesquisa|investigue|investiga|explique|explica|resuma|resume|traduza|traduz|preserve|mantenha|teste|valide|verifique|documente|separe|amplie|reduza|reescreva|configure|otimize|ensine|mostre|gere|liste|calcule|responda|escreva|escreve|produza|retorne|forneca|fale|diga|altere|modifique|use|utilize|inclua|publique|execute))\b/i;
-const REQUEST_FRAME = /\b(?:
-  (?:quero|preciso|gostaria)\s+que\s+(?:voce\s+)?(?:me\s+)?(?:ajude|ajudar|corrija|corrigir|arrume|arrumar|melhore|melhorar|crie|criar|implemente|implementar|pesquise|pesquisar|analise|analisar|explique|explicar|organize|organizar|revise|revisar|desenvolva|desenvolver|mostre|mostrar|liste|listar|responda|responder|escreva|escrever|calcule|calcular|compare|comparar|gere|gerar|produza|produzir)
-  |(?:pode|poderia|consegue|conseguiria)\s+(?:por\s+favor\s+)?(?:me\s+)?(?:ajudar|ajude|corrigir|corrija|arrumar|arrume|melhorar|melhore|criar|crie|implementar|implemente|pesquisar|pesquise|analisar|analise|explicar|explique|organizar|organize|revisar|revise|desenvolver|desenvolva|mostrar|mostre|dizer|diga|listar|liste|responder|responda|escrever|escreva|calcular|calcule|comparar|compare|gerar|gere)
-  |(?:tem\s+como|seria\s+possivel)\s+(?:voce\s+)?(?:me\s+)?(?:ajudar|explicar|mostrar|dizer|listar|responder|escrever|corrigir|arrumar|criar|implementar)
-  |(?:me\s+ajude\s+a|me\s+ajuda\s+a|ajude-me\s+a|preciso\s+de\s+ajuda\s+para)
-  |(?:me\s+(?:diga|mostre|explique|conte|liste|responda|ensine)|explique-me|diga-me|mostre-me)
-  |(?:quero|preciso|gostaria)\s+(?:de\s+)?(?:uma?\s+)?(?:resposta|lista|tabela|explicacao|comparacao|resumo|relatorio|exemplos?)
-)\b/i;
+const REQUEST_FRAME = /\b(?:(?:quero|preciso|gostaria)\s+que\s+(?:voce\s+)?(?:me\s+)?(?:ajude|ajudar|corrija|corrigir|arrume|arrumar|melhore|melhorar|crie|criar|implemente|implementar|pesquise|pesquisar|analise|analisar|explique|explicar|organize|organizar|revise|revisar|desenvolva|desenvolver|mostre|mostrar|liste|listar|responda|responder|escreva|escrever|calcule|calcular|compare|comparar|gere|gerar|produza|produzir)|(?:pode|poderia|consegue|conseguiria)\s+(?:por\s+favor\s+)?(?:me\s+)?(?:ajudar|ajude|corrigir|corrija|arrumar|arrume|melhorar|melhore|criar|crie|implementar|implemente|pesquisar|pesquise|analisar|analise|explicar|explique|organizar|organize|revisar|revise|desenvolver|desenvolva|mostrar|mostre|dizer|diga|listar|liste|responder|responda|escrever|escreva|calcular|calcule|comparar|compare|gerar|gere)|(?:tem\s+como|seria\s+possivel)\s+(?:voce\s+)?(?:me\s+)?(?:ajudar|explicar|mostrar|dizer|listar|responder|escrever|corrigir|arrumar|criar|implementar)|(?:me\s+ajude\s+a|me\s+ajuda\s+a|ajude-me\s+a|preciso\s+de\s+ajuda\s+para)|(?:me\s+(?:diga|mostre|explique|conte|liste|responda|ensine)|explique-me|diga-me|mostre-me)|(?:quero|preciso|gostaria)\s+(?:de\s+)?(?:uma?\s+)?(?:resposta|lista|tabela|explicacao|comparacao|resumo|relatorio|exemplos?))\b/i;
 
 function stripCodeAndNoise(value) {
   return String(value || "")
@@ -130,27 +123,43 @@ function toNumber(value) {
   if (/^\d+$/.test(String(value || ""))) return Number(value);
   return NUMBER_WORDS.get(normalize(value)) || null;
 }
-function detectLength(text) {
+function detectLengths(text) {
   const value = normalize(text);
-  let match = value.match(/\b(?:ate|no maximo|limite de)\s+(\d{1,4}|[a-z]+)\s+palavras?\b/);
-  if (match) return { unit: "words", max: toNumber(match[1]) };
-  match = value.match(/\b(?:ate|no maximo|limite de)\s+(\d{1,5}|[a-z]+)\s+caracteres?\b/);
-  if (match) return { unit: "characters", max: toNumber(match[1]) };
-  match = value.match(/\b(?:no maximo|ate|limite de)\s+(\d{1,2}|[a-z]+)\s+paragrafos?\b/);
-  if (match) return { unit: "paragraphs", max: toNumber(match[1]) };
-  match = value.match(/\b(?:no maximo|ate|limite de)\s+(\d{1,2}|[a-z]+)\s+(?:frases|sentencas)\b/);
-  if (match) return { unit: "sentences", max: toNumber(match[1]) };
-  match = value.match(/\bexatamente\s+(\d{1,2})\s+(?:itens?|topicos?|exemplos?|passos?|perguntas?|opcoes?)\b/);
-  if (match) return { unit: "items", exact: Number(match[1]) };
-  match = value.match(/\b(?:exatamente\s+)?(\d{1,2}|[a-z]+)\s+(?:itens?|topicos?|exemplos?|passos?|perguntas?|opcoes?)\b/);
-  if (match && !/\b(?:no maximo|ate|limite de)\s+\S+\s+(?:itens?|topicos?|exemplos?|passos?|perguntas?|opcoes?)\b/.test(value)) {
-    return { unit: "items", exact: toNumber(match[1]) };
-  }
-  match = value.match(/\b(?:escreva\s+)?exatamente\s+(\d{1,2}|[a-z]+)\s+paragrafos?\b/);
-  if (match) return { unit: "paragraphs", exact: toNumber(match[1]) };
-  match = value.match(/\b(?:escreva\s+)?exatamente\s+(\d{1,2}|[a-z]+)\s+(?:frases|sentencas)\b/);
-  if (match) return { unit: "sentences", exact: toNumber(match[1]) };
-  return null;
+  const found = [];
+  const count = "(\\d{1,4}|um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze|quatorze|catorze|quinze|dezesseis|dezessete|dezoito|dezenove|vinte)";
+  const addMatches = (regex, unit, field, scope = "whole") => {
+    for (const match of value.matchAll(regex)) {
+      const amount = toNumber(match[1]);
+      if (!Number.isFinite(amount)) continue;
+      const item = { unit, [field]: amount, scope, _index: match.index };
+      const key = unit + ":" + field + ":" + amount + ":" + scope;
+      if (!found.some(entry => entry._key === key)) {
+        item._key = key;
+        found.push(item);
+      }
+    }
+  };
+  const max = "\\b(?:ate|no\\s+maximo|limite\\s+de|nao\\s+mais\\s+que|menos\\s+de)\\s+" + count + "\\s+";
+  addMatches(new RegExp("\\b(?:cada\\s+(?:item|topico|ponto|exemplo)|por\\s+item|cada\\s+um)\\s+(?:com\\s+)?(?:no\\s+maximo|ate|limite\\s+de)\\s+" + count + "\\s+palavras?\\b", "g"), "words", "max", "per_item");
+  addMatches(new RegExp(max + "palavras?\\b", "g"), "words", "max");
+  addMatches(new RegExp(max + "caracteres?\\b", "g"), "characters", "max");
+  addMatches(new RegExp(max + "paragrafos?\\b", "g"), "paragraphs", "max");
+  addMatches(new RegExp(max + "(?:frases|sentencas)\\b", "g"), "sentences", "max");
+  addMatches(new RegExp(max + "(?:itens?|topicos?|exemplos?|passos?|perguntas?|opcoes?|pontos?|cuidados?|regras?|motivos?|formas?|etapas?)\\b", "g"), "items", "max");
+  addMatches(new RegExp("\\b(?:pelo\\s+menos|no\\s+minimo|a\\s+partir\\s+de)\\s+" + count + "\\s+(?:itens?|topicos?|exemplos?|passos?|perguntas?|opcoes?|pontos?|cuidados?|regras?|motivos?|formas?|etapas?)\\b", "g"), "items", "min");
+  addMatches(new RegExp("\\b(?:exatamente\\s+)?" + count + "\\s+(?:itens?|topicos?|exemplos?|passos?|perguntas?|opcoes?|pontos?|cuidados?|regras?|motivos?|formas?|etapas?)\\b", "g"), "items", "exact");
+  addMatches(new RegExp("\\b(?:escreva\\s+)?exatamente\\s+" + count + "\\s+paragrafos?\\b", "g"), "paragraphs", "exact");
+  addMatches(new RegExp("\\b(?:escreva\\s+)?exatamente\\s+" + count + "\\s+(?:frases|sentencas)\\b", "g"), "sentences", "exact");
+  const filtered = found.filter(item => {
+    if (item.scope === "per_item") return true;
+    const prefix = value.slice(Math.max(0, item._index - 24), item._index);
+    return !/\b(?:ate|no\s+maximo|limite\s+de|nao\s+mais\s+que|menos\s+de|pelo\s+menos|no\s+minimo|a\s+partir\s+de)\s*$/.test(prefix);
+  });
+  return filtered.sort((a, b) => a._index - b._index)
+    .map(({ _index, _key, ...item }) => item);
+}
+function detectLength(text) {
+  return detectLengths(text)[0] || null;
 }
 function findReference(text, history, dialogState) {
   const value = normalize(text);
@@ -188,7 +197,8 @@ function interpret(text, context = {}) {
   const formats = isInstruction ? detectFormats(parseable) : [];
   const tone = isInstruction ? detectTone(parseable) : "";
   const language = isInstruction ? detectLanguage(parseable) : "";
-  const length = isInstruction ? detectLength(parseable) : null;
+  const lengths = isInstruction ? detectLengths(parseable) : [];
+  const length = lengths[0] || null;
   const reference = findReference(parseable, context.history, context.dialogState);
   const unresolvedReference = reference.detected && !reference.resolved;
   const taskList = tasks.length ? tasks : (isInstruction ? [{ order: 1, text: parseable.slice(0, 500) }] : []);
@@ -207,6 +217,8 @@ function interpret(text, context = {}) {
     tone,
     language,
     length,
+    lengths,
+    isQuestion,
     contextReference: reference,
     unresolvedReference,
     clarificationNeeded: unresolvedReference,
@@ -233,7 +245,8 @@ function buildPolicyBlock(plan) {
   else if (plan.outputFormat) lines.push("Formato de saída solicitado: " + plan.outputFormat + ".");
   if (plan.tone) lines.push("Tom solicitado: " + plan.tone + ".");
   if (plan.language) lines.push("Idioma solicitado: " + plan.language + ".");
-  if (plan.length) lines.push("Limite/tamanho solicitado: " + JSON.stringify(plan.length) + ".");
+  if (Array.isArray(plan.lengths) && plan.lengths.length) lines.push("Todos os limites de saída solicitados: " + JSON.stringify(plan.lengths) + ".");
+  else if (plan.length) lines.push("Limite/tamanho solicitado: " + JSON.stringify(plan.length) + ".");
   if (plan.contextReference?.detected) {
     lines.push(plan.contextReference.resolved
       ? "Referência contextual resolvida a partir do histórico: " + String(plan.contextReference.source || "").slice(0, 180)
@@ -244,5 +257,5 @@ function buildPolicyBlock(plan) {
   return lines.join("\n");
 }
 export const CompreensaoInstrucoes = {
-  interpretar: interpret, buildPolicyBlock, detectFormat, detectFormats, detectLength, extractTasks
+  interpretar: interpret, buildPolicyBlock, detectFormat, detectFormats, detectLength, detectLengths, extractTasks
 };
