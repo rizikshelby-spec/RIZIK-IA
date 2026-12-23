@@ -195,6 +195,25 @@ class OASSTImportTests(unittest.TestCase):
             self.assertNotIn(raw_id, rendered)
         self.assertFalse(report["raw_user_ids_exported"])
 
+
+    def test_authorship_clusters_include_only_selected_assistant_targets(self):
+        rows = [
+            message("chosen-a", "u1", "assistant", "Resposta escolhida A.", message_tree_id="tree-a", user_id="author-shared"),
+            message("rejected-a", "u2", "assistant", "Alternativa rejeitada A.", message_tree_id="tree-a", user_id="author-noise"),
+            message("chosen-b", "u3", "assistant", "Resposta escolhida B.", message_tree_id="tree-b", user_id="author-shared"),
+            message("rejected-c", "u4", "assistant", "Alternativa rejeitada C.", message_tree_id="tree-c", user_id="author-noise"),
+        ]
+        selected = {"oasst1": {"chosen-a", "chosen-b"}}
+        clusters = build_author_clusters_by_tree([(DATASETS[0], rows)], selected)
+        self.assertEqual(set(clusters), {("oasst1", "tree-a"), ("oasst1", "tree-b")})
+        self.assertEqual(clusters[("oasst1", "tree-a")], clusters[("oasst1", "tree-b")])
+        summary = summarize_assistant_authorship([(DATASETS[0], rows)], selected)
+        self.assertEqual(summary["assistant_target_author_count"], 1)
+        self.assertEqual(summary["eligible_assistant_message_count"], 2)
+        self.assertEqual(summary["assistant_target_authorship_tree_count"], 2)
+        self.assertNotIn("author-shared", json.dumps(summary))
+        self.assertNotIn("author-noise", json.dumps(summary))
+
     def test_only_reviewed_non_synthetic_ptbr_messages_are_eligible(self):
         good = message("m1", None, "prompter", "Oi, preciso de ajuda.")
         self.assertIsNone(rejection_reason(good))
