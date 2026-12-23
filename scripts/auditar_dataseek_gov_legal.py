@@ -203,7 +203,7 @@ def audit_rows(rows, *, revision: str, max_rows: int = 0) -> dict[str, Any]:
         "metadata_key_counts": dict(sorted(metadata_key_counts.items())),
         "source_url_host_counts": dict(sorted(url_domain_counts.items())),
         "possible_pii_record_flags": dict(sorted(pii_counts.items())),
-        "duplicate_exact_text_rows_after_full_scan": duplicate_exact_text_rows,
+        "duplicate_exact_text_rows": duplicate_exact_text_rows,
         "content_fingerprint_sha256": content_fingerprint.hexdigest(),
         "pii_scrubbed_by_upstream": False,
         "training_permission": False,
@@ -250,8 +250,14 @@ def main() -> None:
         if not name.endswith(".parquet"):
             continue
         lfs = getattr(sibling, "lfs", None)
-        digest = str(getattr(lfs, "sha256", "") or "") if lfs else ""
-        size = getattr(lfs, "size", None) if lfs else None
+        if isinstance(lfs, dict):
+            digest = str(lfs.get("sha256", "") or "")
+            size = lfs.get("size")
+        elif lfs is not None:
+            digest = str(getattr(lfs, "sha256", "") or "")
+            size = getattr(lfs, "size", None)
+        else:
+            digest, size = "", None
         files.append({"name": name, "sha256": digest, "size_bytes": size})
     if not files:
         raise SystemExit("Nenhum arquivo Parquet encontrado na revisão pinada.")
