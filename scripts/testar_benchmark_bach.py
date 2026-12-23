@@ -88,6 +88,72 @@ class BenchmarkBachTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             score_response("qualquer coisa", {"patterns":["("]})
 
+    def test_completed_benchmark_persists_quality_gate_in_report(self):
+        class FakeTokenizer:
+            vocab_size = 8
+            eos_token_id = 7
+
+            def encode(self, text):
+                return [1, 2]
+
+            def decode(self, token_ids):
+                return "resposta"
+
+        class FakeModel:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            def to(self, device):
+                return self
+
+            def load_state_dict(self, state_dict, strict=True):
+                return None
+
+            def eval(self):
+                return self
+
+            def generate(self, x, **kwargs):
+                next_token = avaliar_bach.torch.tensor([[3]], dtype=avaliar_bach.torch.long, device=x.device)
+                return avaliar_bach.torch.cat([x, next_token], dim=1)
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            checkpoint = root / "bach_core.pt"
+            tokenizer = root / "tokenizer.json"
+            checkpoint.write_bytes(b"fake-checkpoint")
+            tokenizer.write_text("{}", encoding="utf-8")
+            (root / "bach_core.onnx").write_bytes(b"fake-onnx")
+            cases = root / "casos.jsonl"
+            cases.write_text(
+                json.dumps({"id": "pt-001", "category": "portugues", "prompt": "Explique RAM.", "rubric": "Resposta correta."}) + "\\n",
+                encoding="utf-8"
+            )
+            with (
+                patch.object(avaliar_bach, "ROOT", root),
+                patch.object(avaliar_bach, "CASES", cases),
+                patch.object(avaliar_bach, "load_tokenizer", return_value=FakeTokenizer()),
+                patch.object(avaliar_bach, "BACHGPT", FakeModel),
+                patch.object(avaliar_bach.torch, "load", return_value={
+                    "config": {"vocab_size": 8, "context": 16, "width": 8, "layers": 1, "heads": 1},
+                    "state_dict": {},
+                    "validation_loss": 1.0
+                }),
+                patch.object(sys, "argv", [
+                    "avaliar_bach.py", "--checkpoint", str(checkpoint),
+                    "--tokenizer", str(tokenizer), "--device", "cpu"
+                ])
+            ):
+                avaliar_bach.main()
+
+            reports = list((root / "avaliacao" / "resultados").glob("benchmark-*.json"))
+            self.assertEqual(len(reports), 1)
+            saved = json.loads(reports[0].read_text(encoding="utf-8"))
+            self.assertEqual(saved["status"], "completed")
+            self.assertIn("quality_gate", saved)
+            self.assertIn("cases_passed", saved["quality_gate"])
+            self.assertFalse(saved["quality_gate"]["passed"])
+            self.assertEqual(saved["cases_total"], 1)
+
     def test_missing_checkpoint_is_reported_as_skipped(self):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td)
