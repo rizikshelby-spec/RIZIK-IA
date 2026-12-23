@@ -169,7 +169,13 @@ def split_conversations(rows,seed=20261213):
             f"Isolamento independente bloqueado: apenas {len(groups)} famílias conectadas; "
             "são necessárias pelo menos 3 para treino, validação e teste."
         )
+    # Randomiza a ordem dentro de grupos de mesmo tamanho, mas ordena por
+    # tamanho decrescente antes de reservar validation/test. Assim, quando há
+    # poucos componentes independentes e um autor concentra muitas árvores,
+    # o maior componente fica no treino em vez de poder deixar o treino com
+    # menos de 10 conversas. Nenhuma família é quebrada ou compartilhada.
     random.Random(seed).shuffle(groups)
+    groups.sort(key=len, reverse=True)
     n_test=max(1,round(len(groups)*0.1))
     n_val=max(1,round(len(groups)*0.1))
     n_train=len(groups)-n_test-n_val
