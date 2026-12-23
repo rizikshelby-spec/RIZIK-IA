@@ -343,7 +343,7 @@
         "turn_taking_and_repair"
       ],
       "status": "candidate_requires_transcript_version_attribution_and_content_review",
-      "acceptance_rule": "Revisar cada uma das 35 transcrições e o PDF exato; usar apenas texto português realmente licenciado, manter autor/editor/publisher/URL/license and hash, remover traduções inglesas, notas/editorial e material de terceiros não coberto; verificar se transcrição está coberta pela declaração CC-BY. Manter como diálogo pessoa-pessoa em pretraining linguístico, sem converter speakers para user/assistant.",
+      "acceptance_rule": "Revisar cada uma das 35 transcrições e o PDF exato; usar apenas texto português realmente licenciado, manter autor/editor/publisher/URL/license and hash, remover traduções inglesas, notas/editorial e material de terceiros não coberto; verificar se transcrição está coberta pela declaração CC-BY. Manter como diálogo pessoa-pessoa em pretraining linguístico, não converter speakers para user/assistant.",
       "exclusions": [
         "não usar como pares SFT user/assistant",
         "traduções inglesas, comentários, notas ou materiais de terceiros sem licença compatível",
