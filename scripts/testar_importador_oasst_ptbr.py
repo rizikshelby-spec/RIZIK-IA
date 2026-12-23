@@ -180,6 +180,31 @@ class OASSTImportTests(unittest.TestCase):
             with self.subTest(user_id=missing):
                 self.assertEqual(rejection_reason(row), "missing_user_id")
 
+    def test_authorship_diagnostics_can_be_read_per_revision_without_exporting_ids(self):
+        oasst1 = [
+            message("a1", "u1", "assistant", "Resposta um.", message_tree_id="tree-a", user_id="shared-author"),
+            message("a2", "u2", "assistant", "Resposta dois.", message_tree_id="tree-b", user_id="shared-author"),
+            message("a3", "u3", "assistant", "Resposta três.", message_tree_id="tree-c", user_id="author-one"),
+        ]
+        oasst2 = [
+            message("b1", "v1", "assistant", "Resposta quatro.", message_tree_id="tree-d", user_id="shared-author"),
+            message("b2", "v2", "assistant", "Resposta cinco.", message_tree_id="tree-e", user_id="author-two"),
+        ]
+        first = summarize_assistant_authorship([(DATASETS[0], oasst1)])
+        second = summarize_assistant_authorship([(DATASETS[1], oasst2)])
+        self.assertEqual(first["assistant_target_authorship_tree_count"], 3)
+        self.assertEqual(first["assistant_target_author_count"], 2)
+        self.assertEqual(second["assistant_target_authorship_tree_count"], 2)
+        self.assertEqual(second["assistant_target_author_count"], 2)
+        self.assertIn("component_tree_count_distribution", first["high_frequency_author_exclusion_sensitivity"]["1"])
+        self.assertIn("largest_10_components_by_assistant_targets", first["high_frequency_author_exclusion_sensitivity"]["1"])
+        rendered = json.dumps({"first": first, "second": second})
+        self.assertNotIn("shared-author", rendered)
+        self.assertNotIn("author-one", rendered)
+        self.assertNotIn("author-two", rendered)
+        self.assertFalse(first["raw_user_ids_exported"])
+        self.assertFalse(second["raw_user_ids_exported"])
+
     def test_authorship_split_tracks_assistant_targets_not_shared_prompt_authors(self):
         rows = [
             message("u1", None, "prompter", "Pergunta da árvore A.", message_tree_id="tree-a", user_id="shared-prompt-author"),
