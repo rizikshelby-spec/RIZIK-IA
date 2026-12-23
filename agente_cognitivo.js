@@ -176,7 +176,8 @@ function classifyIntent(question){
   return{intent:"feedback",responseMode:"acknowledge_and_adjust",implicit:true};
  if(/\b(nao consigo|nao esta funcionando|nao funciona|nao entende|nao esta entendendo|nao reconhece|travou|parou de funcionar|estou com dificuldade|to com dificuldade|tenho dificuldade|esta falhando|ta falhando|nao estou conseguindo)\b/.test(q))
   return{intent:"implicit_help",responseMode:"diagnose_and_help",implicit:true};
- if(/^(por favor\s+)?(corrige|corrija|arruma|arrume|conserta|conserte|remove|remova|tira|retira|adiciona|adicione|cria|crie|implementa|implemente|melhora|melhore|ajusta|ajuste|faz|faca)\b/.test(q)||/\b(quero que voce|preciso que voce|pode (?:corrigir|arrumar|remover|adicionar|criar|implementar))\b/.test(q))
+ if(/^(por favor\s+)?(corrige|corrija|arruma|arrume|conserta|conserte|remove|remova|tira|retira|adiciona|adicione|cria|crie|implementa|implemente|melhora|melhore|ajusta|ajuste|faz|faca)\b/.test(q)||
+  /\b(quero que (?:voce )?|preciso que (?:voce )?|pode (?:me )?(?:ajudar|corrigir|arrumar|remover|adicionar|criar|implementar|ajustar|organizar)|me ajude a |me ajuda a |ajude-me a |preciso de ajuda para )\b/.test(q))
   return{intent:"explicit_action",responseMode:"execute",implicit:false};
  if(/[?]$/.test(String(question||"").trim())||/^(quem|qual|quais|quando|onde|como|porque|por que|quanto|quantos|quantas|o que|me explica|explique|pode me dizer)\b/.test(q))
   return{intent:"information_request",responseMode:"answer",implicit:false};
