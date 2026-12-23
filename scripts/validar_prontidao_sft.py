@@ -142,6 +142,7 @@ def check_sft_readiness(
     minimum_conversations: int = MIN_TRAIN_CONVERSATIONS,
     minimum_assistant_tokens: int = MIN_ASSISTANT_TARGET_TOKENS,
     minimum_tokens_per_parameter: float = MIN_TOKENS_PER_PARAMETER,
+    minimum_categories: int = MIN_CATEGORIES,
     seed: int = 20261223,
 ) -> dict[str, Any]:
     """Valida todos os pré-requisitos; thresholds menores só são usados em testes."""
@@ -198,8 +199,8 @@ def check_sft_readiness(
     if _int_or_default(preparation.get("external_test_holdout"), 0) < MIN_EXTERNAL_HOLDOUT:
         reasons.append(f"Teste externo precisa conter ao menos {MIN_EXTERNAL_HOLDOUT} conversas.")
     categories = preparation.get("categories_train")
-    if not isinstance(categories, dict) or len(categories) < MIN_CATEGORIES:
-        reasons.append(f"Treino precisa abranger ao menos {MIN_CATEGORIES} categorias.")
+    if not isinstance(categories, dict) or len(categories) < int(minimum_categories):
+        reasons.append(f"Treino precisa abranger ao menos {minimum_categories} categorias.")
     if train_conversations < int(minimum_conversations):
         reasons.append(
             f"Volume conversacional insuficiente: {train_conversations} < {minimum_conversations} conversas."
@@ -210,9 +211,9 @@ def check_sft_readiness(
         )
 
     internal_categories = {str(row.get("category", "")).strip() for row in train_rows if str(row.get("category", "")).strip()}
-    if len(internal_categories) < MIN_CATEGORIES:
+    if len(internal_categories) < int(minimum_categories):
         reasons.append(
-            f"Treino interno do SFT precisa abranger ao menos {MIN_CATEGORIES} categorias; "
+            f"Treino interno do SFT precisa abranger ao menos {minimum_categories} categorias; "
             f"foram encontradas {len(internal_categories)}."
         )
 
