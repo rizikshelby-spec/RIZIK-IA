@@ -50,7 +50,8 @@ const compactPrompt = BACHCognition.buildPrompt(longQuestion, [
   "Memória antiga sem relação", "", null, null);
 assert.ok(compactPrompt.includes(longQuestion.trim()),
   "o prompt compacto deve preservar integralmente a mensagem longa");
-assert.match(compactPrompt,/Mensagem completa do usuário/);
+assert.ok(compactPrompt.includes("Usuário:\n" + longQuestion.trim()),
+  "o pedido longo deve permanecer identificado no bloco integral do usuário");
 assert.doesNotMatch(compactPrompt,/Histórico antigo que não deve ocupar o contexto/,
   "histórico não relacionado não deve expulsar partes do pedido longo");
 
