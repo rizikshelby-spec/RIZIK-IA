@@ -112,6 +112,9 @@ class BenchmarkBachTests(unittest.TestCase):
             def eval(self):
                 return self
 
+            def parameters(self):
+                return []
+
             def generate(self, x, **kwargs):
                 next_token = avaliar_bach.torch.tensor([[3]], dtype=avaliar_bach.torch.long, device=x.device)
                 return avaliar_bach.torch.cat([x, next_token], dim=1)
