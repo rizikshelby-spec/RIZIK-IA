@@ -5,6 +5,7 @@ from collections import Counter
 from scripts.importar_oasst_ptbr import (
     SOURCE_ID,
     build_author_clusters_by_tree,
+    summarize_authorship_diagnostics,
     build_conversations,
     make_source_manifest,
     rejection_reason,
@@ -149,6 +150,52 @@ class OASSTImportTests(unittest.TestCase):
         self.assertNotIn("assistant-author-a", json.dumps(conversations))
         self.assertNotIn("user_id", json.dumps(conversations))
         self.assertIn("assistant-author-cluster:", left["families"]["authorship"])
+
+    def test_authorship_diagnostics_quantify_author_and_cluster_concentration_without_raw_ids(self):
+        rows = []
+        for tree_id, assistant_author in (
+            ("tree-a", "assistant-author-a"),
+            ("tree-b", "assistant-author-a"),
+            ("tree-c", "assistant-author-b"),
+        ):
+            prompt_id = "prompt-" + tree_id
+            answer_id = "answer-" + tree_id
+            rows.extend([
+                message(
+                    prompt_id, None, "prompter", "Pergunta de " + tree_id,
+                    message_tree_id=tree_id, user_id="prompt-" + tree_id
+                ),
+                message(
+                    answer_id, prompt_id, "assistant", "Resposta de " + tree_id,
+                    message_tree_id=tree_id, user_id=assistant_author
+                ),
+            ])
+
+        datasets = [(DATASETS[0], rows)]
+        clusters = build_author_clusters_by_tree(datasets)
+        conversations = build_conversations(
+            rows, dataset=DATASETS[0], authorship_by_tree=clusters
+        )
+        report = summarize_authorship_diagnostics(datasets, clusters, conversations)
+
+        self.assertEqual(report["eligible_trees"], 3)
+        self.assertEqual(report["independent_author_clusters"], 2)
+        self.assertEqual(report["largest_cluster_tree_count"], 2)
+        self.assertEqual(report["largest_cluster_tree_share"], 0.666667)
+        self.assertEqual(report["exported_conversation_paths"], 3)
+        self.assertEqual(report["largest_cluster_conversation_count"], 2)
+        self.assertEqual(report["largest_cluster_conversation_share"], 0.666667)
+        self.assertEqual(report["assistant_target_author_count"], 2)
+        self.assertEqual(report["max_trees_per_assistant_author"], 2)
+        self.assertEqual(report["max_assistant_author_tree_share"], 0.666667)
+        self.assertEqual(
+            report["assistant_author_concentration"],
+            "one_author_accounts_for_at_least_half_of_eligible_trees",
+        )
+        serialized = json.dumps(report)
+        self.assertNotIn("assistant-author-a", serialized)
+        self.assertNotIn("assistant-author-b", serialized)
+        self.assertNotIn("user_id", serialized)
 
     def test_author_cluster_links_assistant_target_author_across_both_oasst_revisions(self):
         oasst1=[
