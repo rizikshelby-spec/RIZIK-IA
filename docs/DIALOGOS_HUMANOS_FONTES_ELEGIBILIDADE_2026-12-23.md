@@ -61,3 +61,33 @@ Não foram criadas conversas artificiais, não foram inventados consentimentos e
 - SpeechDataAI — cartão comercial do dataset: https://huggingface.co/datasets/SpeechDataAI/brazilian-portuguese-conversational-speech
 - Pirá: https://huggingface.co/datasets/paulopirozelli/pira
 - Common Voice: https://commonvoice.mozilla.org/
+
+## Triagem adicional de fontes localizadas em 23/12/2026
+
+A busca de fontes em português encontrou mais candidatos, mas nenhum deles substitui o OASST como diálogo humano PT-BR autorizado para SFT.
+
+| Fonte | Evidência pública | Decisão |
+|---|---|---|
+| rishiraj/portuguesechat | 10.000 linhas em português; licença CC BY-NC 4.0; o README declara que deriva de tradução do no_robots. | **Excluir.** A restrição NC conflita com o uso comercial pretendido e a tradução não é diálogo originalmente escrito em PT-BR. |
+| amalia-llm/SAUDADE-SFT | 292.338 diálogos multi-turn, Apache-2.0, mas o cartão descreve o conjunto como sintético, baseado em fatos extraídos de Wikipedia, em português europeu. | **Excluir do corpus humano.** Não deve entrar no treino sob a regra de dados humanos originais. |
+| lucianfialho/atos-de-fala-ptbr-dataset | 5.086 exemplos, CC BY 4.0, 13 categorias de atos de fala. A descrição pública afirma que a v1 foi gerada e anotada por pipeline com LLM e adjudicação automática. | **Excluir do treino humano.** É explicitamente sintético; uma futura versão gold humana exigirá auditoria separada. |
+| jjuliar/plndataset (LARI) | 464 trios QA, CC BY 4.0. O cartão informa que perguntas/respostas foram geradas por Sabiá-7B e depois avaliadas por especialistas, usando parágrafos extraídos de livro de PLN. | **Não usar como diálogo SFT humano.** Revisão humana de respostas geradas não transforma sua autoria em humana; direitos do livro-fonte também exigem análise. |
+| semfence/ptbr-sentences | 10.675 sentenças, CC BY 4.0, mas a tabela individual mistura linhas de Common Voice CC0, Qwen3-8B e templates. | **Não importar o pacote completo.** Somente linhas com origem e licença CC0 confirmadas poderiam ser avaliadas como texto linguístico de pré-treino, após deduplicação com Common Voice e revisão de privacidade; não são diálogos. |
+| SpeechDataAI — Brazilian Portuguese Conversational Speech | Cartão declara conversas espontâneas PT-BR, transcrições verificadas por humanos, 200 falantes e licença comercial voltada a ASR/TTS/voice AI; os arquivos não estão no Hugging Face e o acesso depende de proposta/contrato. | **Manter como candidata comercial.** Antes de adquirir/importar, obter confirmação contratual de que a licença cobre transcrições em texto, SFT de LLM generativo, uso comercial e distribuição de checkpoints derivados. Nenhum arquivo foi adquirido. |
+
+### Efeito no pipeline atual
+
+A última importação OASST identificou 92 autores de respostas assistant e 10 componentes conectados; um componente contém 386 das 408 árvores elegíveis. O split conservador produziu apenas 2 exemplos de validação e 1 de teste. O workflow passou a bloquear explicitamente essa divisão, exigindo no mínimo 26 exemplos em cada holdout. Não houve gravação de um pacote SFT pronto nessa execução.
+
+Uma preparação anterior, ainda sem o novo bloqueio de tamanho de holdout, contabilizou 516 exemplos de entrada e 105 respostas chosen novas provenientes de preferência humana. Esse número não demonstra suficiência: as famílias independentes são muito desbalanceadas e os holdouts são pequenos. A meta do preflight permanece 500 conversas de treino, 500.000 tokens-alvo assistant, cinco categorias, duas fontes permitidas e holdouts independentes com volume mínimo.
+
+O próximo aumento precisa vir de novos autores humanos independentes — contribuições originais com consentimento dos participantes ou aquisição contratual de um corpus cuja autorização cubra expressamente o uso pretendido — e não de dividir artificialmente as árvores existentes.
+
+## Referências desta triagem
+
+- PortugueseChat: https://huggingface.co/datasets/rishiraj/portuguesechat
+- SAUDADE-SFT: https://huggingface.co/datasets/amalia-llm/SAUDADE-SFT
+- Atos de Fala PT-BR: https://huggingface.co/datasets/lucianfialho/atos-de-fala-ptbr-dataset
+- LARI: https://huggingface.co/datasets/jjuliar/plndataset
+- SemFence PT-BR Sentences: https://huggingface.co/datasets/semfence/ptbr-sentences
+- SpeechDataAI: https://huggingface.co/datasets/SpeechDataAI/brazilian-portuguese-conversational-speech
