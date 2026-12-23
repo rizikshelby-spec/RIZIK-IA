@@ -117,6 +117,8 @@ def validate_base_pretraining_approval(base_dir):
             "SFT bloqueado: manifesto da base não corresponde ao preflight/arquivos reais: "
             + ", ".join(mismatches)
         )
+    if preflight.get("source_manifest_sha256") != sources_hash:
+        raise ValueError("SFT bloqueado: preflight não corresponde ao manifesto de fontes real.")
     if preflight.get("status") != "passed":
         raise ValueError("SFT bloqueado: preflight estrito da base não está aprovado.")
     if any(preflight.get(flag) is not False for flag in ("training_started", "sft_started", "checkpoint_modified")):
