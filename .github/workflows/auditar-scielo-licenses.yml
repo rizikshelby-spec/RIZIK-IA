@@ -8,6 +8,13 @@ on:
       - "scripts/testar_auditoria_scielo_licencas.py"
       - ".github/workflows/auditar-scielo-licenses.yml"
       - "scripts/trigger-scielo-license-audit.txt"
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/auditar_licencas_scielo_sample.py"
+      - "scripts/testar_auditoria_scielo_licencas.py"
+      - ".github/workflows/auditar-scielo-licenses.yml"
+      - "scripts/trigger-scielo-license-audit.txt"
   workflow_dispatch:
     inputs:
       sample_size:
