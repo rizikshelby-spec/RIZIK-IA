@@ -131,12 +131,15 @@ function detectLanguage(text) {
 }
 function detectLength(text) {
   const value = normalize(text);
-  const words = value.match(/\b(?:ate|no maximo|limite de)\s+(\d{1,4})\s+palavras?\b/);
-  if (words) return { unit: "words", max: Number(words[1]) };
-  const chars = value.match(/\b(?:ate|no maximo|limite de)\s+(\d{1,5})\s+caracteres?\b/);
-  if (chars) return { unit: "characters", max: Number(chars[1]) };
+  const constraints = [];
+  const words = value.match(/\b(?:ate|no maximo|limite de|com ate|e ate|com no maximo)\s+(\d{1,4})\s+palavras?\b/);
+  if (words) constraints.push({ unit: "words", max: Number(words[1]) });
+  const chars = value.match(/\b(?:ate|no maximo|limite de|com ate|e ate|com no maximo)\s+(\d{1,5})\s+caracteres?\b/);
+  if (chars) constraints.push({ unit: "characters", max: Number(chars[1]) });
   const count = value.match(/\b(?:liste|gere|apresente|mostre|crie)\s+(?:exatamente\s+)?(\d{1,2})\s+(?:itens?|opcoes?|exemplos?|passos?|perguntas?)\b/);
-  if (count) return { unit: "items", exact: Number(count[1]) };
+  if (count) constraints.push({ unit: "items", exact: Number(count[1]) });
+  if (constraints.length === 1) return constraints[0];
+  if (constraints.length > 1) return { unit: "multiple", limits: constraints };
   return null;
 }
 function findReference(text, history, dialogState) {
@@ -233,16 +236,19 @@ function validateResponse(answer, plan) {
     if (!passed) failures.push(name);
   };
   const length = plan.length;
-  if (length && length.unit === "words" && Number.isFinite(Number(length.max))) {
-    const words = (text.match(/\S+/g) || []).length;
-    add("max_words", words <= Number(length.max), words + "/" + length.max);
-  }
-  if (length && length.unit === "characters" && Number.isFinite(Number(length.max))) {
-    add("max_characters", text.length <= Number(length.max), text.length + "/" + length.max);
-  }
-  if (length && length.unit === "items" && Number.isFinite(Number(length.exact))) {
-    const items = countListItems(text);
-    add("exact_item_count", items === Number(length.exact), items + "/" + length.exact);
+  const limits = length && length.unit === "multiple"
+    ? (Array.isArray(length.limits) ? length.limits : [])
+    : (length ? [length] : []);
+  for (const limit of limits) {
+    if (limit.unit === "words" && Number.isFinite(Number(limit.max))) {
+      const words = (text.match(/\S+/g) || []).length;
+      add("max_words", words <= Number(limit.max), words + "/" + limit.max);
+    } else if (limit.unit === "characters" && Number.isFinite(Number(limit.max))) {
+      add("max_characters", text.length <= Number(limit.max), text.length + "/" + limit.max);
+    } else if (limit.unit === "items" && Number.isFinite(Number(limit.exact))) {
+      const items = countListItems(text);
+      add("exact_item_count", items === Number(limit.exact), items + "/" + limit.exact);
+    }
   }
   if (plan.outputFormat === "table") {
     const lines = text.split(/\r?\n/).filter(line => /^\s*\|.*\|\s*$/.test(line));
