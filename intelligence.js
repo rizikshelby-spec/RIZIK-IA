@@ -136,8 +136,32 @@ function formatNumber(value) {
   });
 }
 
+function compareFractionsFromText(text) {
+  const raw=String(text||"").trim();
+  const normalized=raw.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  if(!/\b(compare|comparar|maior|menor|ordene|ordem|diferenca|fracao|fracoes)\b/.test(normalized))return null;
+  const fractions=raw.match(/[+-]?\d+\s*\/\s*[+-]?\d+/g)||[];
+  if(fractions.length!==2)return null;
+  try{
+    const result=compareFractions(fractions[0],fractions[1]);
+    if(result.order===0){
+      return "🔢 "+fractions[0]+" e "+fractions[1]+" são frações equivalentes. Ambas valem "+formatNumber(result.leftValue)+".";
+    }
+    const larger=result.order>0?fractions[0]:fractions[1];
+    const smaller=result.order>0?fractions[1]:fractions[0];
+    return "🔢 "+larger+" é maior que "+smaller+". Valores: "+
+      fractions[0]+" = "+formatNumber(result.leftValue)+"; "+
+      fractions[1]+" = "+formatNumber(result.rightValue)+".";
+  }catch(error){
+    return "Não consegui comparar as frações: "+String(error?.message||"formato inválido");
+  }
+}
+
 function handle(text) {
   const raw = String(text || "").trim();
+  const fractionAnswer=compareFractionsFromText(raw);
+  if(fractionAnswer)return fractionAnswer;
+
 
   const explicitCmd = raw.match(/^\/(?:calc|calcular)\s*:?\s*(.+)$/i);
   const naturalCmd = raw.match(/^(?:calcule|calcular|resolva|resolver|quanto\s+(?:é|e))\s*:?\s*(.+)$/i);
@@ -230,5 +254,6 @@ function compareFractions(left, right) {
 export const Intelligence = {
   handle,
   calculate: parseExpression,
-  compareFractions
+  compareFractions,
+  compareFractionsFromText
 };
