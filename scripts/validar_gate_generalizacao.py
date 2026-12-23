@@ -17,7 +17,7 @@ REQUIRED_CATEGORIES = {
 }
 
 
-def validate(report_path: str | Path, expected_sha256: str) -> dict[str, Any]:
+def validate(report_path: str | Path, expected_sha256: str, expected_run_id: str) -> dict[str, Any]:
     root = Path.cwd().resolve()
     candidate = Path(report_path)
     if candidate.is_absolute():
@@ -43,6 +43,20 @@ def validate(report_path: str | Path, expected_sha256: str) -> dict[str, Any]:
         raise ValueError("Relatório de generalização precisa ser JSON UTF-8 válido.") from exc
     if not isinstance(report, dict):
         raise ValueError("Relatório de generalização precisa ser um objeto JSON.")
+
+    ci = report.get("ci")
+    run_id = str(expected_run_id or "").strip()
+    if not run_id.isdigit():
+        raise ValueError("Run ID esperado precisa ser numérico.")
+    if not isinstance(ci, dict) or ci.get("workflow") != "Validar BACH AI":
+        raise ValueError("O relatório precisa vir do workflow oficial Validar BACH AI.")
+    if str(ci.get("run_id", "")).strip() != run_id:
+        raise ValueError("O run_id do relatório não corresponde à execução informada.")
+    commit_sha = str(ci.get("commit_sha", "")).strip().lower()
+    if not re.fullmatch(r"[0-9a-f]{40}", commit_sha):
+        raise ValueError("O relatório precisa identificar o commit exato da avaliação.")
+    if not str(ci.get("ref", "")).startswith(("refs/heads/", "refs/pull/")):
+        raise ValueError("A referência Git do relatório não é válida.")
 
     if report.get("schema_version") != 1:
         raise ValueError("Versão de schema do relatório não suportada.")
@@ -129,12 +143,12 @@ def validate(report_path: str | Path, expected_sha256: str) -> dict[str, Any]:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
+    if len(sys.argv) != 4:
         raise SystemExit(
-            "Uso: python scripts/validar_gate_generalizacao.py <relatorio.json> <sha256>"
+            "Uso: python scripts/validar_gate_generalizacao.py <relatorio.json> <sha256> <run_id>"
         )
     try:
-        print(json.dumps(validate(sys.argv[1], sys.argv[2]), ensure_ascii=False, indent=2))
+        print(json.dumps(validate(sys.argv[1], sys.argv[2], sys.argv[3]), ensure_ascii=False, indent=2))
     except (ValueError, FileNotFoundError) as exc:
         print("GATE BLOQUEADO: " + str(exc), file=sys.stderr)
         raise SystemExit(1)
