@@ -125,7 +125,7 @@ class BenchmarkBachTests(unittest.TestCase):
             (root / "bach_core.onnx").write_bytes(b"fake-onnx")
             cases = root / "casos.jsonl"
             cases.write_text(
-                json.dumps({"id": "pt-001", "category": "portugues", "prompt": "Explique RAM.", "rubric": "Resposta correta."}) + "\\n",
+                json.dumps({"id": "pt-001", "category": "portugues", "prompt": "Explique RAM.", "rubric": "Resposta correta."}) + "\n",
                 encoding="utf-8"
             )
             with (
