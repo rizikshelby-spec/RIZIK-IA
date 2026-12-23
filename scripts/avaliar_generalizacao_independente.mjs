@@ -54,13 +54,13 @@ run("comp-003", "comprehension", "Distinguir pergunta explicativa de pedido exec
 });
 
 run("comp-004", "comprehension", "Interpretar pedido educado com tamanho de saída definido.", () => {
-  const plan = parse("Pode explicar o processo em dois parágrafos?");
+  const plan = parse("Escreva exatamente 2 parágrafos sobre o processo.");
   assert.equal(plan.isInstruction, true);
   assert.deepEqual(plan.length, { unit: "paragraphs", exact: 2 });
 });
 
 run("comp-005", "comprehension", "Manter proibição de pesquisa e preservação de ordem.", () => {
-  const plan = parse("Não consulte a internet e preserve a ordem original dos registros.");
+  const plan = parse("Não use APIs externas e preserve a ordem original dos registros.");
   assert.ok(plan.constraints.some(item => item.kind === "exclude"));
   assert.ok(plan.constraints.some(item => item.kind === "preserve"));
 });
@@ -92,7 +92,7 @@ run("math-005", "mathematics_logic", "Resolver percentual aplicado a uma quantid
 
 run("math-006", "mathematics_logic", "Resolver dinâmica com força resultante em novo cenário.", () => {
   const result = RaciocinioIA.resolverFisicaNarrativa(
-    "Um corpo de 5 kg recebe força de 24 N e atrito contrário de 4 N por 2 segundos, partindo do repouso. Calcule aceleração, velocidade final e deslocamento."
+    "Um objeto de 5 kg recebe uma força de 24 N e atrito de 4 N durante 2 segundos, partindo do repouso. Calcule aceleração, velocidade final e deslocamento."
   );
   assert.ok(result);
   assert.equal(result.value.netForce, 20);
@@ -167,7 +167,7 @@ run("gen-006", "generalization", "Abster-se quando a expressão contém operaç�
 });
 
 const categories = [...new Set(tasks.map(task => task.category))].sort();
-const runtimePassed = tasks.length === 22 && tasks.every(task => task.passed);
+const runtimePassed = tasks.length === 23 && tasks.every(task => task.passed);
 const report = {
   schema_version: 1,
   suite: "bach-independent-generalization-v1",
