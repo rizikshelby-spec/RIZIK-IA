@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 from scripts.validar_prontidao_sft import (
     OLD_FAILED_BASE_CHECKPOINT_SHA256,
+    OLD_FAILED_SFT_DATASET_SHA256,
     check_sft_readiness,
     sha256_file,
 )
@@ -110,6 +111,17 @@ class SFTReadinessTests(unittest.TestCase):
             result = self.evaluate()
         self.assertFalse(result["passed"])
         self.assertTrue(any("base do SFT reprovado" in reason for reason in result["reasons"]))
+
+    def test_old_failed_sft_dataset_hash_is_blocked(self):
+        original = sha256_file
+        def fake_hash(path):
+            if Path(path) == self.dataset:
+                return OLD_FAILED_SFT_DATASET_SHA256
+            return original(path)
+        with patch("scripts.validar_prontidao_sft.sha256_file", side_effect=fake_hash):
+            result = self.evaluate()
+        self.assertFalse(result["passed"])
+        self.assertTrue(any("Dataset idêntico ao SFT reprovado" in reason for reason in result["reasons"]))
 
     def test_insufficient_supervised_tokens_are_blocked(self):
         result = self.evaluate(minimum_assistant_tokens=100_000)
