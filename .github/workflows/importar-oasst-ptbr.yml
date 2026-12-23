@@ -122,6 +122,7 @@ jobs:
               "eligible_conversation_paths": report["eligible_conversation_paths"],
               "eligible_messages": report["eligible_messages"],
               "authorship_diagnostics": report["authorship_diagnostics"],
+              "rejected_messages_by_reason": report["rejected_messages_by_reason"],
               "human_preference_pairs": report["human_preference_pairs"],
               "preference_signal_counts": report["preference_signal_counts"],
               "preference_training_started": report["preference_training_started"],
