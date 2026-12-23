@@ -5,6 +5,7 @@
 
 import { RizikBrain } from "./brain.js?v=79";
 import { GerenciadorDialogo } from "./gerenciador_dialogo.js?v=78";
+import { LogicaCondicional } from "./logica_condicional.js?v=1";
 
 const norm = t => String(t || "").slice(0, 900).toLowerCase().normalize("NFD")
   .replace(/[\u0300-\u036f]/g, "")
@@ -637,6 +638,10 @@ function resolverPlanejamentoNarrativo(raw){
   value:{start:fmt(start),end:fmt(endD),tasks:{A:{start:fmt(start),end:fmt(endA)},B:{start:fmt(endA),end:fmt(endB)},C:{start:fmt(endA),end:fmt(endC)},D:{start:fmt(Math.max(endB,endC)),end:fmt(endD)}}}};
 }
 
+function resolverLogicaCondicionalDireta(raw) {
+  return LogicaCondicional.resolve(raw);
+}
+
 function processar(raw, ctx = {}) {
   const physics = resolverFisicaNarrativa(raw);
   if (physics) return physics;
@@ -743,6 +748,7 @@ export const RaciocinioIA = {
   verificarERefinarFala,
   processar,
   resolverCalculoDireto,
+  resolverLogicaCondicionalDireta,
   resolverDiasUteisDireto,
   resolverFisicaNarrativa,
   resolverPlanejamentoNarrativo,
