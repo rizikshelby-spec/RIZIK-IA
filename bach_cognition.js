@@ -607,6 +607,7 @@ async function respond(question, options={}) {
    topK:Math.min(20,Number(options.topK)||16),
    baseUrl:options.experimentalModelBaseUrl||"./artifacts/bach-core/",
    experimental:true,
+   promptSegments:experimentalPromptSegments,
    onMetrics:metrics=>{experimentalMetrics=metrics||null;options.onMetrics?.(metrics);}
   });
   if(experimentalMetrics?.promptTruncated===true){
