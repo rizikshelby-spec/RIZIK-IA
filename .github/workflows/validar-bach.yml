@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: bach-validation-${{ github.ref }}
+  group: bach-validation-\${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -101,3 +101,8 @@ jobs:
           python -m unittest scripts.testar_gate_treinamento_neural -v
           python -m py_compile avaliacao/publication_gate.py scripts/testar_gate_publicacao_bachgpt.py
           python -m unittest scripts.testar_gate_publicacao_bachgpt -v
+
+      - name: Testar diagnóstico determinístico dos 31 casos BACH
+        run: |
+          python -m py_compile scripts/diagnosticar_benchmark_31.py scripts/testar_diagnostico_benchmark_31.py
+          python -m unittest scripts.testar_diagnostico_benchmark_31 -v
