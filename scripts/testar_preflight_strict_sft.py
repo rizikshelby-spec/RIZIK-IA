@@ -152,7 +152,7 @@ def fixture(root: Path, consent_required=False):
             "families": {
                 "origin": f"external-validation-origin-{i}",
                 "authorship": f"external-validation-author-{i}",
-                "task": f"task-{i % 5}",
+                "task": f"external-validation-task-{i}",
                 "structure": f"external-validation-structure-{i}",
             },
         })
@@ -166,7 +166,7 @@ def fixture(root: Path, consent_required=False):
             "families": {
                 "origin": f"external-test-origin-{i}",
                 "authorship": f"external-test-author-{i}",
-                "task": f"task-{i % 5}",
+                "task": f"external-test-task-{i}",
                 "structure": f"external-test-structure-{i}",
             },
         })
