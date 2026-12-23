@@ -111,3 +111,5 @@ jobs:
           python -m py_compile scripts/validar_splits_autoria_canonico.py scripts/testar_splits_autoria_canonico.py
           python -m unittest scripts.testar_splits_autoria_canonico -v
           python scripts/validar_splits_autoria_canonico.py
+          python -m py_compile scripts/testar_fila_diversidade_gutenberg.py
+          python -m unittest scripts.testar_fila_diversidade_gutenberg -v
