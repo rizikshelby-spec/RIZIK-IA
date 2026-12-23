@@ -11,13 +11,14 @@ import hashlib
 import json
 import re
 import urllib.request
-from datetime import date
 from pathlib import Path
 from typing import Callable
 
+from scripts.importar_gutenberg_ptbr_review import clean_payload
+
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUTPUT = ROOT / "corpus_candidatos" / "expansao_autores_ptbr_20261223"
-GUTENBERG_MIRROR = "https://gutenberg.pglaf.org"
+GUTENBERG_BASE = "https://www.gutenberg.org"
 ACCESS_DATE = "2026-12-23"
 
 BASELINE_TRAIN_AUTHORS = {"Machado de Assis", "Lima Barreto"}
@@ -163,33 +164,21 @@ WORKS = [
     },
 ]
 
-def download_text(ebook_id: int) -> tuple[str, str]:
-    url = f"{GUTENBERG_MIRROR}/cache/epub/{ebook_id}/pg{ebook_id}.txt"
+def download_text(ebook_id: int) -> tuple[str, str, dict]:
+    url = f"{GUTENBERG_BASE}/cache/epub/{ebook_id}/pg{ebook_id}.txt"
     request = urllib.request.Request(
         url,
         headers={"User-Agent": "BACH-Corpus-Review/1.0 (quarantine-only)"},
     )
-    with urllib.request.urlopen(request, timeout=45) as response:
-        raw = response.read()
-    text = raw.decode("utf-8-sig")
-    start = re.search(
-        r"\*\*\* START OF THE PROJECT GUTENBERG EBOOK .*?\*\*\*",
-        text,
-        re.I | re.S,
-    )
-    end = re.search(
-        r"\*\*\* END OF THE PROJECT GUTENBERG EBOOK .*?\*\*\*",
-        text,
-        re.I | re.S,
-    )
-    if not start or not end or end.start() <= start.end():
-        raise ValueError(f"Marcadores de início/fim ausentes ou inválidos: eBook {ebook_id}")
-    body = text[start.end():end.start()].strip()
-    body = body.replace("\r\n", "\n").replace("\r", "\n")
-    body = re.sub(r"\n{4,}", "\n\n\n", body)
-    if len(body) < 5000:
-        raise ValueError(f"Texto muito curto para revisão: eBook {ebook_id} ({len(body)} caracteres)")
-    return body + "\n", url
+    with urllib.request.urlopen(request, timeout=90) as response:
+        if response.status != 200:
+            raise RuntimeError(f"HTTP {response.status} ao baixar eBook {ebook_id}")
+        raw = response.read(25 * 1024 * 1024 + 1)
+    if len(raw) > 25 * 1024 * 1024:
+        raise ValueError(f"eBook {ebook_id} excedeu 25 MiB")
+    body, stats = clean_payload(raw, str(ebook_id), "utf-8")
+    return body, url, stats
+
 
 def prepare(
     output_dir: str | Path = DEFAULT_OUTPUT,
@@ -199,9 +188,15 @@ def prepare(
     prepared = []
     seen_hashes = {}
     for work in WORKS:
-        body, retrieval_url = downloader(int(work["ebook_id"]))
+        downloaded = downloader(int(work["ebook_id"]))
+        if not isinstance(downloaded, tuple) or len(downloaded) not in {2, 3}:
+            raise ValueError("downloader precisa retornar (texto, URL) ou (texto, URL, metadados).")
+        body, retrieval_url = downloaded[:2]
+        source_stats = downloaded[2] if len(downloaded) == 3 else {}
         payload = body.encode("utf-8")
         digest = hashlib.sha256(payload).hexdigest()
+        if source_stats.get("clean_sha256") and source_stats["clean_sha256"] != digest:
+            raise ValueError(f"Hash limpo divergente para eBook {work['ebook_id']}")
         if digest in seen_hashes:
             raise ValueError(
                 f"Conteúdo duplicado entre {work['source_id']} e {seen_hashes[digest]}"
@@ -225,6 +220,10 @@ def prepare(
             "retrieval_url": retrieval_url,
             "access_date": ACCESS_DATE,
             "sha256": digest,
+            "clean_sha256": digest,
+            "source_sha256": source_stats.get("source_sha256"),
+            "raw_bytes": source_stats.get("raw_bytes"),
+            "figure_markers_removed": source_stats.get("figure_markers_removed", 0),
             "characters": len(body),
             "bytes": len(payload),
             "copyright_basis": "Lei 9.610/1998, art. 41 — triagem do prazo da obra original",
