@@ -10,10 +10,9 @@ A prioridade é ampliar o corpus autorizado antes de retreinar. Não iniciar SFT
 
 - São 12 obras Gutenberg e 11 atos oficiais.
 - No treino literário, 9 de 10 obras são de Machado de Assis; a outra é de Lima Barreto.
-- Validation e test literários são ambos Machado, sem autoria inédita em relação ao treino.
+- Medição nos arquivos atuais: Machado representa 2.998.523 de 3.397.461 caracteres literários de treino (88,26%); Lima Barreto representa 398.938 caracteres. A concentração por caracteres é mais informativa que contar só títulos.\n- Validation e test literários são ambos Machado, sem autoria inédita em relação ao treino.
 - Os atos acrescentam texto oficial, mas não substituem variedade de prosa contemporânea, ciência, divulgação, história, ensaio, teatro, crônica e poesia.
-- O piloto pequeno (68.928 parâmetros) ultrapassou o gate experimental de 20 tokens/parâmetro, mas isso não corrigiu a concentração autoral nem a qualidade. Para 2.215.296 parâmetros, a mesma regra pede 44.305.920 tokens de treino. Isso é um critério operacional, não uma lei universal.
-
+- O piloto pequeno (68.928 parâmetros) tinha 1.676.586 tokens e 24,32 tokens/parâmetro. Para 2.215.296 parâmetros, o mesmo gate de 20 exigiria 44.305.920 tokens; o corpus atual representa apenas 0,757 token/parâmetro nessa escala. Isso é um critério operacional, não uma lei universal.\n
 ## Fontes e estado de autorização
 
 | Fonte | Situação | Decisão |
