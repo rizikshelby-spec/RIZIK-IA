@@ -195,7 +195,7 @@ jobs:
           assert prep["sft_train_partition"]+prep["external_validation_holdout"]+prep["external_test_holdout"]==prep["input_conversations"]
           assert prep["no_external_holdout_in_training"] is True
           assert prep["pretraining_documents_from_dialogue_corpus"]==0
-          assert prep["category_policy"]=="question_only_expanded_rules_v2"
+          assert prep["category_policy"]=="question_only_capability_taxonomy_v3"
           assert len(prep["training_messages_sha256"])==64
           assert len(prep["validation_messages_sha256"])==64
           assert len(prep["test_messages_sha256"])==64
