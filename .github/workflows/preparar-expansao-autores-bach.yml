@@ -5,6 +5,7 @@ on:
     paths:
       - "scripts/preparar_expansao_autores_bach.py"
       - "scripts/testar_preparar_expansao_autores_bach.py"
+      - "scripts/testar_plano_coleta_dialogos.py"
       - "scripts/validar_consentimento_bach.py"
       - "scripts/testar_validar_consentimento_bach.py"
       - "corpus_conversas/contribuicoes_humanas/**"
@@ -29,8 +30,8 @@ jobs:
 
       - name: Verificar sintaxe e testes
         run: |
-          python -m py_compile scripts/preparar_expansao_autores_bach.py scripts/testar_preparar_expansao_autores_bach.py scripts/validar_consentimento_bach.py scripts/testar_validar_consentimento_bach.py
-          python -m unittest scripts.testar_preparar_expansao_autores_bach scripts.testar_validar_consentimento_bach -v
+          python -m py_compile scripts/preparar_expansao_autores_bach.py scripts/testar_preparar_expansao_autores_bach.py scripts/testar_plano_coleta_dialogos.py scripts/validar_consentimento_bach.py scripts/testar_validar_consentimento_bach.py
+          python -m unittest scripts.testar_preparar_expansao_autores_bach scripts.testar_validar_consentimento_bach scripts.testar_plano_coleta_dialogos -v
 
       - name: Baixar somente para quarentena em PR/dispatch
         run: python scripts/preparar_expansao_autores_bach.py --output-dir /tmp/bach-expansao-autores
