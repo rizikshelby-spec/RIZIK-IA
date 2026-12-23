@@ -1,3 +1,4 @@
+import hashlib
 import json
 import subprocess
 import sys
@@ -6,7 +7,7 @@ import unittest
 from pathlib import Path
 
 from scripts.importar_oasst_ptbr import make_source_manifest
-from scripts.preparar_oasst_v2 import prepare
+from scripts.preparar_oasst_v2 import build_preference_sft_examples, prepare
 
 
 def fixture_rows(count=60):
@@ -99,29 +100,92 @@ class PrepareOASSTV2Tests(unittest.TestCase):
                 report["input_conversations"]
             )
             self.assertTrue(report["no_external_holdout_in_training"])
-            self.assertGreaterEqual(report["pretraining_documents"], 3)
-            self.assertGreater(report["pretraining_characters"], 500)
+            self.assertEqual(report["pretraining_documents"], 0)
+            self.assertEqual(report["pretraining_status"], "blocked_same_oasst_source_reserved_for_sft_only")
+            self.assertEqual(report["preference_data"]["preference_examples_added"], 0)
             self.assertEqual(report["status"], "prepared_and_validated")
+            self.assertFalse((output / "corpus").exists())
 
-            corpus_manifest = json.loads(
-                (output / "corpus" / "fontes.json").read_text(encoding="utf-8")
+    def test_human_rank_zero_preference_adds_only_chosen_answer_and_deduplicates(self):
+        with tempfile.TemporaryDirectory() as td:
+            candidate=Path(td)/"candidate"
+            candidate.mkdir()
+            conversations=fixture_rows(30)
+            candidate_manifest=make_source_manifest()
+            data_path=candidate/"conversas.jsonl"
+            manifest_path=candidate/"fontes.json"
+            preferences_path=candidate/"preferencias.jsonl"
+            data_path.write_text(
+                "".join(json.dumps(row,ensure_ascii=False)+"\\n" for row in conversations),
+                encoding="utf-8"
             )
-            self.assertEqual(len(corpus_manifest["documents"]), report["pretraining_documents"])
-            self.assertTrue(all(item["sha256"] for item in corpus_manifest["documents"]))
-            family_owners = {}
-            for doc_index, item in enumerate(corpus_manifest["documents"]):
-                for family_id in item["family_ids"]:
-                    self.assertNotIn(
-                        family_id,
-                        family_owners,
-                        "uma mesma árvore não pode aparecer em dois documentos de pré-treino",
-                    )
-                    family_owners[family_id] = doc_index
-            self.assertEqual(
-                sum(item["conversations"] for item in corpus_manifest["documents"]),
-                len(sft_rows),
-                "a contagem do texto de pré-treino deve preservar todas as conversas train",
+            manifest_path.write_text(json.dumps(candidate_manifest,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
+            existing=conversations[0]["messages"]
+            source_id="OPENASSISTANT-OASST1-PTBR"
+            family={
+                "origin":"openassistant:oasst1:tree:preference-tree",
+                "authorship":"openassistant:author-cluster:opaque123",
+                "task":"openassistant:oasst1:preference:preference-tree",
+                "structure":"openassistant:oasst1:pair:prompt:chosen:rejected"
+            }
+            pairs=[
+                {
+                    "prompt":"Pergunta humana nova sobre porcentagem.",
+                    "chosen":"Resposta humana escolhida com explicação correta.",
+                    "rejected":"Resposta rejeitada não deve entrar no SFT.",
+                    "source_id":source_id,
+                    "preference_signal":"human_rank",
+                    "chosen_value":0,
+                    "rejected_value":1,
+                    "families":family,
+                    "source_record_ids":["oasst1:p1","oasst1:c1","oasst1:r1"]
+                },
+                {
+                    "prompt":existing[0]["content"],
+                    "chosen":existing[1]["content"],
+                    "rejected":"Resposta duplicada rejeitada.",
+                    "source_id":source_id,
+                    "preference_signal":"human_rank",
+                    "chosen_value":0,
+                    "rejected_value":1,
+                    "families":{**family,"structure":"openassistant:oasst1:pair:duplicate"},
+                    "source_record_ids":["oasst1:p2","oasst1:c2","oasst1:r2"]
+                },
+                {
+                    "prompt":"Pergunta sem rank humano.",
+                    "chosen":"Resposta sem preferência humana explícita.",
+                    "rejected":"Alternativa.",
+                    "source_id":source_id,
+                    "preference_signal":"human_quality",
+                    "chosen_value":0.9,
+                    "rejected_value":0.2,
+                    "families":family,
+                    "source_record_ids":["oasst1:p3","oasst1:c3","oasst1:r3"]
+                }
+            ]
+            preferences_path.write_text(
+                "".join(json.dumps(pair,ensure_ascii=False)+"\\n" for pair in pairs),
+                encoding="utf-8"
             )
+            report={
+                "training_permission":True,
+                "commercial_use_allowed":True,
+                "conversations_sha256":hashlib.sha256(data_path.read_bytes()).hexdigest(),
+                "preferences_sha256":hashlib.sha256(preferences_path.read_bytes()).hexdigest(),
+                "source_manifest_sha256":hashlib.sha256(manifest_path.read_bytes()).hexdigest()
+            }
+            (candidate/"relatorio_importacao.json").write_text(json.dumps(report),encoding="utf-8")
+            rows,stats=build_preference_sft_examples(
+                candidate,candidate_manifest["sources"],
+                [{"messages":existing}]
+            )
+            self.assertEqual(len(rows),1)
+            self.assertEqual(rows[0]["messages"][1]["content"],pairs[0]["chosen"])
+            self.assertNotIn(pairs[0]["rejected"],json.dumps(rows))
+            self.assertEqual(rows[0]["training_signal"],"human_rank_0")
+            self.assertEqual(stats["preference_examples_added"],1)
+            self.assertEqual(stats["preference_examples_deduplicated"],1)
+            self.assertEqual(stats["preference_examples_rejected"],1)
 
     def test_rejects_dataset_without_license_approval(self):
         with tempfile.TemporaryDirectory() as td:
