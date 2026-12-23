@@ -23,13 +23,14 @@ function cleanTask(value) {
 function extractTasks(text) {
   const lines = String(text || "").split(/\r?\n/).map(line => line.trim()).filter(Boolean);
   const structured = lines.filter(line =>
-    /^(?:[-*•]|\d{1,2}[.)]|[a-z][.)])\s+/i.test(line) || ACTION_START.test(line)
+    /^(?:[-*•]|\d{1,2}[.)]|[a-z][.)])\s+/i.test(line) || ACTION_START.test(normalize(line))
   );
   let candidates = [];
   if (structured.length >= 2) candidates = structured;
   else {
     const body = lines.join(" ");
-    const parts = body.split(/\s*(?:;\s*|\b(?:primeiro|primeira etapa|depois|em seguida|na sequencia|por fim|finalmente)\s*[,.:;-]\s*)/i)
+    const withoutOpeningMarker = body.replace(/^(?:primeiro|primeira etapa)\s*[,.:;-]?\s*/i, "");
+    const parts = withoutOpeningMarker.split(/\s*;\s*|\s+\b(?:depois|em seguida|na sequencia|por fim|finalmente)\b\s*[,.:;-]?\s*/i)
       .map(cleanTask).filter(part => part.length >= 8);
     candidates = parts.length >= 2 ? parts : [body];
   }
@@ -40,7 +41,7 @@ function extractTasks(text) {
     tasks.push({ order: tasks.length + 1, text: normalized });
     if (tasks.length >= 12) break;
   }
-  if (!tasks.length && ACTION.test(text)) {
+  if (!tasks.length && ACTION.test(normalize(text))) {
     tasks.push({ order: 1, text: String(text).replace(/\s+/g, " ").trim().slice(0, 500) });
   }
   return tasks;
@@ -57,10 +58,10 @@ function extractConstraints(text) {
     { kind: "requirement", re: /\b(?:obrigatorio|deve|precisa|tem que|inclua|incluindo|comprove|confirme|garanta)\b/i }
   ];
   for (const sentence of extractSentences(text)) {
+    const normalized = normalize(sentence);
     for (const pattern of patterns) {
-      if (pattern.re.test(sentence)) {
+      if (pattern.re.test(normalized)) {
         result.push({ kind: pattern.kind, text: sentence.replace(/\s+/g, " ").trim().slice(0, 240) });
-        break;
       }
     }
   }
@@ -135,9 +136,10 @@ function interpret(text, context = {}) {
   const language = detectLanguage(parseable);
   const length = detectLength(parseable);
   const reference = findReference(parseable, context.history, context.dialogState);
-  const hasImperative = ACTION.test(parseable) &&
+  const normalizedParseable = normalize(parseable);
+  const hasImperative = ACTION.test(normalizedParseable) &&
     !/^(?:como|o que|qual|quais|quem|quando|onde|porque|por que)\b/i.test(parseable);
-  const hasExplicitFrame = /\b(?:quero que voce|quero que vc|preciso que voce|preciso que vc|pode (?:por favor )?(?:corrigir|arrumar|melhorar|criar|implementar|pesquisar|analisar)|me ajude a|vamos (?:corrigir|melhorar|criar|implementar|organizar|revisar))\b/i.test(parseable);
+  const hasExplicitFrame = /\b(?:quero que voce|quero que vc|preciso que voce|preciso que vc|pode (?:por favor )?(?:corrigir|arrumar|melhorar|criar|implementar|pesquisar|analisar)|me ajude a|vamos (?:corrigir|melhorar|criar|implementar|organizar|revisar))\b/i.test(normalizedParseable);
   const isInstruction = hasImperative || hasExplicitFrame || constraints.length > 0;
   const taskList = isInstruction ? tasks : [];
   const unresolvedReference = reference.detected && !reference.resolved;
