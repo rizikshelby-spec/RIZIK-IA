@@ -2,7 +2,9 @@
 
 ## Resultado executivo
 
-O pipeline de SFT foi corrigido e o corpus humano atual está validado para preparação; porém, não foi iniciado novo ajuste de pesos. A base BACH disponível foi reprovada antes do SFT e os dois SFTs anteriores, já preservados, falharam no benchmark independente de 31 casos. Repetir a mesma base e as mesmas mensagens seria repetir um experimento reprovado.
+O preparo do SFT humano foi validado, mas nenhum novo ajuste de pesos foi iniciado. Os dois SFTs anteriores continuam reprovados no benchmark conversacional de 31 casos. A base pré-SFT continua **não aprovada**, mas seu resultado 0/31 no benchmark de conversa deve ser tratado apenas como diagnóstico: uma base de continuação de texto ainda não foi ajustada para seguir instruções conversacionais.
+
+A aprovação da base deve usar uma avaliação de modelagem de linguagem em texto PT-BR reservado, com o mesmo corpus/split/tokenizer vinculado ao checkpoint, além de revisão humana das continuações. O benchmark de 31 casos fica reservado à candidata conversacional depois do SFT.
 
 ## Dados humanos e autorização
 
@@ -28,32 +30,48 @@ O fingerprint somente das mensagens humanas na parcela externa de treino é b7a3
 
 O lote contém poucos diálogos multi-turno: na partição de 329 conversas, há 248 conversas com 1 turno de usuário, 76 com 2 e 5 com 3 (81 multi-turno). Isso limita o sinal para continuidade. O SFT supervisiona todos os turnos disponíveis, mas não inventa conversas longas nem duplica exemplos.
 
-## Resultado da base e dos SFTs anteriores
+## Resultado dos SFTs anteriores
 
-A base usada nos experimentos foi treinada a partir de 12 obras Gutenberg, com 2.215.296 parâmetros, contexto 220 e SHA-256 49db9a7366b1d8824ffdb7d94a600c1dabeedf30d624a2279b02658518b14007.
+Os dois SFTs pareados sobre a mesma base e o mesmo dataset humano foram preservados:
+- controle EOS 1.0: 0/31 casos; 7/83 verificações no relatório histórico;
+- peso EOS 4.0: 0/31 casos; 6/83 verificações no relatório histórico.
 
-Benchmark independente antes do SFT:
-- 0/31 casos aprovados;
-- 8/83 verificações (9,64%);
-- saídas em português sem inteligibilidade suficiente.
+A reavaliação somente de leitura executada em 23/12/2026 (workflow 51263225993) também encontrou 0/31 nos três checkpoints preservados. O resumo desse artefato informa 7/83 para a base, 7/83 para o controle e 8/83 para o EOS ponderado. Como esses números não coincidem integralmente com os valores históricos acima, eles não devem ser combinados como se fossem a mesma execução. Os relatórios brutos, checkpoint, tokenizer, critérios e hashes devem ser comparados antes de consolidar uma série histórica.
 
-Os dois SFTs pareados sobre a mesma base e o mesmo dataset humano foram preservados no artefato 17474672248:
-- controle EOS 1.0: 0/31 casos, 7/83 verificações (8,43%);
-- peso EOS 4.0: 0/31 casos, 6/83 verificações (7,23%).
+O experimento com peso EOS 4.0 aumentou o encerramento de respostas na execução histórica, mas não produziu uma candidata conversacional aprovada. Não repetir EOS tuning como correção principal.
 
-O peso EOS 4.0 aumentou a frequência de encerramento (14/31 contra 3/31), mas não melhorou respostas; as losses de validação/teste também ficaram ligeiramente piores. Não repetir EOS tuning como correção principal.
+O dataset anterior tem fingerprint das mensagens humanas b7a30f1cf4828dbd66d2c93a3c6383a53ef10ba2347a79deadd074dc4bd7dd07. A reclassificação de categorias não constitui dados novos. Repetir o mesmo SFT seria repetir o experimento sem novo sinal de supervisão.
 
-O dataset de treino anterior tem SHA-256 27d04345ed4d2d1821f67374779d92db08ace9c6a3d8205f6bb0e79e547ce903; sua proveniência aponta para o mesmo manifesto OASST, SHA ec9626fdafd579ce1464d583aeca10f2dfe19ad7d27f6444e6edd4184ee94fb3. O fingerprint das mensagens prova que a reclassificação de categorias não constitui dados novos. Por isso, repetir o mesmo SFT seria um treino duplicado sem novo sinal.
+## Separação correta dos gates
 
-## Decisão e condição para executar novo SFT
+### Antes do SFT — base de linguagem
 
-A lista avaliacao/sft-bases-aprovadas.json está vazia. Nenhuma base atual cumpre os critérios: continuação livre PT-BR aprovada, benchmark-base independente, revisão humana e hash de checkpoint exato. O workflow de SFT ficará manual e fail-closed. O workflow desta etapa prepara o corpus, confere os splits e reexecuta o benchmark de 31 casos nos checkpoints preservados, sem criar ou modificar pesos.
+A base deve ser avaliada como modelo de continuação, não como assistente:
+1. loss e bits por byte em validação/teste que não entraram no treino;
+2. tokenizer round-trip PT-BR, incluindo acentos, pontuação, números e quebras de linha;
+3. continuações livres geradas de prefixos do split de teste reservado;
+4. revisão humana de ortografia, gramática, validade lexical, repetição, coerência e continuidade;
+5. hashes do corpus, split, tokenizer e checkpoint vinculados ao relatório.
 
-Para liberar o próximo SFT será necessário:
-1. uma base de pré-treino nova, com continuação PT-BR legível e coerente;
-2. aprovação no benchmark-base de 31 casos e revisão humana;
-3. mais diálogos humanos multi-turno autorizados, sem ampliar permissões por inferência;
-4. holdouts independentes preservados;
-5. autorização explícita e hash de base incluído na allowlist.
+O script de continuação presente na trilha de pré-treino PR #138/#140 declara expressamente que mede continuação de linguagem-base, não instruction-following nem conversa pós-SFT. O primeiro piloto dessa trilha concluiu o treino e a verificação de paridade ONNX, mas a etapa de continuação parou por erro de importação (`ModuleNotFoundError: motor_generativo`). A correção de importação foi adicionada à trilha PR #140 e possui teste de execução fora da raiz do repositório; ainda é necessário executar novamente a avaliação e preencher a revisão humana. A auditoria de diversidade aprovada no PR #140 não substitui essa avaliação nem adiciona novos textos por si só.
 
-Nenhum checkpoint SFT foi promovido. Publicação e ativação continuam bloqueadas.
+### Depois do SFT — candidata conversacional
+
+A candidata final deve responder ao benchmark fixo BACH-HUMAN-PT-v1:
+- 31 casos e 83 verificações determinísticas;
+- gate automático conforme `avaliacao/criterios.json`;
+- respostas brutas preservadas;
+- revisão humana cega, com rubrica de 0 a 4;
+- checkpoint e tokenizer identificados por hash exato.
+
+Os 31 casos, os critérios e os gabaritos permanecem exclusivamente em avaliação. Não podem ser copiados para pré-treino, SFT, RAG ou geração de dados sintéticos.
+
+## Situação e próxima sequência
+
+- 411 conversas humanas foram preparadas; 329 treino, 37 validação externa e 45 teste externo.
+- A auditoria de diversidade lexical passou, mas declara que não avalia qualidade semântica.
+- Há 81 conversas multi-turno no lote atual; ampliar esse tipo de dado exige novas fontes humanas autorizadas, não duplicação.
+- Nenhuma base está aprovada; nenhuma nova execução de SFT deve começar.
+- O benchmark final de 31 casos continua intacto e reservado à candidata pós-SFT.
+
+Próxima sequência: concluir a avaliação de continuação no checkpoint/corpus correspondentes; fazer a revisão humana das amostras; expandir textos PT-BR autorizados e diversos com o gate de escala; expandir diálogos humanos multi-turno; somente depois treinar um novo SFT em base aprovada e reavaliar nos 31 casos. Nenhum checkpoint foi promovido, ativado ou publicado nesta etapa.
