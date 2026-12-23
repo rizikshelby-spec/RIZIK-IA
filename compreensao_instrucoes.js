@@ -119,21 +119,31 @@ function detectLength(text) {
     quinze: 15, vinte: 20
   };
   const number = raw => /^\d+$/.test(raw) ? Number(raw) : numberWords[raw] ?? null;
+  let result = null;
+
   const words = value.match(/\b(?:ate|no maximo|limite de)\s+(\d{1,4}|um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|quinze|vinte)\s+palavras?\b/);
-  if (words) return { unit: "words", max: number(words[1]) };
+  if (words) result = { unit: "words", max: number(words[1]) };
   const chars = value.match(/\b(?:ate|no maximo|limite de)\s+(\d{1,5})\s+caracteres?\b/);
-  if (chars) return { unit: "characters", max: Number(chars[1]) };
+  if (chars) result = result ? { ...result, maxCharacters: Number(chars[1]) } : { unit: "characters", max: Number(chars[1]) };
 
   const sentences = value.match(/\b(?:exatamente|em|no maximo|ate)\s+(\d{1,2}|um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez)\s+frases?\b/);
   if (sentences) {
     const amount = number(sentences[1]);
-    return { unit: "sentences", ...(value.includes("no maximo") || value.includes("ate ") ? { max: amount } : { exact: amount }) };
+    const isMaximum = /\b(?:no maximo|ate)\s+\d{1,2}\s+frases?\b/.test(value);
+    result = result
+      ? { ...result, ...(isMaximum ? { maxSentences: amount } : { exactSentences: amount }) }
+      : { unit: "sentences", ...(isMaximum ? { max: amount } : { exact: amount }) };
   }
+
   const items = value.match(/\b(?:liste|gere|apresente|mostre|crie|responda com|em|com|use|exatamente|no total)\s+(?:exatamente\s+)?(\d{1,2}|um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze)\s+(?:itens?|opcoes?|exemplos?|passos?|perguntas?|pontos?|topicos?|linhas?|marcadores?|bullet points?)(?:\s+numerados?)?\b/);
-  if (items) return { unit: "items", exact: number(items[1]) };
-  const exactItems = value.match(/\bexatamente\s+(\d{1,2})\s+(?:itens?|opcoes?|exemplos?|passos?|perguntas?|pontos?|topicos?)\b/);
-  if (exactItems) return { unit: "items", exact: Number(exactItems[1]) };
-  return null;
+  const exactItems = items || value.match(/\bexatamente\s+(\d{1,2})\s+(?:itens?|opcoes?|exemplos?|passos?|perguntas?|pontos?|topicos?)\b/);
+  if (exactItems) {
+    const amount = number(exactItems[1]);
+    result = result
+      ? { ...result, exactItems: amount }
+      : { unit: "items", exact: amount };
+  }
+  return result;
 }
 
 function findReference(text, history, dialogState) {
