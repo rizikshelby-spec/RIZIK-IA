@@ -36,6 +36,16 @@ O catálogo agora fixa a versão Mozilla Common Voice Scripted Speech 26.0 — B
 
 Escopo potencial: somente o campo textual `sentence` do split train, após confirmar a licença/manifesto e o hash do release. Excluir todo áudio, IDs de falantes, `client_id`, idade, sexo, sotaque e demais metadados pessoais/demográficos. O acesso é pelo Mozilla Data Collective. Nenhum arquivo foi baixado, nem qualquer sentença foi aprovada ou treinada nesta etapa; as permissões continuam falsas. Sentenças curtas ajudam variedade ortográfica e lexical, mas não substituem diálogos, conhecimento longo ou raciocínio.
 
+## Principal trilha de expansão: Corpus Carolina 2.0.1
+
+O Corpus Carolina é a melhor trilha volumétrica a auditar em seguida: a documentação do projeto descreve aproximadamente 830 milhões de tokens e 2 milhões de textos, com taxonomias de Judiciário, Legislativo, obras de domínio público, redes sociais, universidades e wikis. O volume é muito maior que o corpus atual, mas não significa que todo o conteúdo possa ser usado.
+
+Os termos oficiais avisam que a coletânea mistura licenças diferentes e exigem observar a licença específica de cada documento. O cabeçalho do corpus e o site do projeto têm condições próprias; elas não devem ser confundidas com a licença do texto-fonte. O importador BACH já verifica a licença dentro de `biblFull`, preserva versão/commit, checksum por shard, ID de origem, autoria e SHA-256, e mantém cada documento em quarentena com permissões falsas.
+
+A próxima expansão deve priorizar documentos com CC0-1.0 e CC BY 4.0 explicitamente indicadas no `biblFull`; CC BY-SA só após uma revisão documentada das obrigações ShareAlike e sua compatibilidade com o uso/distribuição pretendido. Documentos com NC, ND, licença ausente, ambígua, não reconhecida, possível dado pessoal ou conteúdo sintético continuam excluídos. Rótulos de domínio público sem evidência individual permanecem candidatos e não entram no pré-treino.
+
+O workflow existente `Importar Corpus Carolina PT-BR por licença de documento` consegue processar taxonomias separadamente, preservando cada resultado para revisão humana. Primeiro precisamos medir quantos documentos e tokens BPE aprováveis existem em cada taxonomia, quanto disso é português brasileiro e quais autores/origens se repetem. Só depois da revisão humana/legal e da aprovação item a item os arquivos podem sair da quarentena. Essa é a via provável para multiplicar o volume de pré-treino sem afrouxar o gate.
+
 ## Expansão conversacional humana
 
 O candidato OASST1/OASST2 PT-BR já preparado contém 411 caminhos de conversa e 1.038 mensagens elegíveis. O artefato também contém 779 pares de preferência humana; os pares representam 538 perguntas únicas. Após normalização e deduplicação contra os diálogos existentes, a auditoria offline encontrou **146 pares pergunta/resposta potencialmente novos**.
