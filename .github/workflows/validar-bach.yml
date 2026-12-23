@@ -104,6 +104,11 @@ jobs:
           python -m py_compile scripts/preflight_strict_pretraining.py scripts/testar_preflight_strict_pretraining.py
           python -m unittest scripts.testar_preflight_strict_pretraining -v
 
+      - name: Testar preflight estrito de SFT e consentimento humano
+        run: |
+          python -m py_compile scripts/preflight_strict_sft.py scripts/testar_preflight_strict_sft.py scripts/validar_consentimento_bach.py scripts/testar_validar_consentimento_bach.py
+          python -m unittest scripts.testar_validar_consentimento_bach scripts.testar_preflight_strict_sft -v
+
       - name: Testar gate de qualidade da MLP de intenções
         run: |
           python -m py_compile avaliar_treinamento_neural.py scripts/testar_gate_treinamento_neural.py
