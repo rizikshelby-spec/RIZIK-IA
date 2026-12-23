@@ -150,6 +150,7 @@ jobs:
             --manifest artifacts/oasst-v2-training/sft/fontes.json \\
             --tokenizer base-model/tokenizer.json \\
             --external-holdout-report artifacts/oasst-v2-training/preparacao.json \\
+            --external-holdout-dir artifacts/oasst-v2-training/holdout \\
             --split-seed 20261221 \\
             --report artifacts/oasst-v2-training/sft-preflight.json \\
             "${CONSENT_ARGS[@]}"
