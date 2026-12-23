@@ -203,7 +203,7 @@ class PrepareOASSTV2Tests(unittest.TestCase):
                 encoding="utf-8"
             )
             (candidate / "conversas.jsonl").write_text(
-                "".join(json.dumps(row, ensure_ascii=False) + "\\n" for row in rows),
+                "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
                 encoding="utf-8"
             )
             output = root / "prepared"
