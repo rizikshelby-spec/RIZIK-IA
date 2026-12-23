@@ -130,6 +130,11 @@ const explicitResearch = AgenteCognitivo.plan("Pesquise fontes oficiais sobre o 
 assert.equal(explicitResearch.shouldResearch, true);
 const factualLookup = AgenteCognitivo.plan("Qual é a capital do Chile?");
 assert.equal(factualLookup.shouldResearch, true);
+const namedEntityRequest = AgenteCognitivo.plan("Me conte sobre Machado de Assis.");
+assert.equal(namedEntityRequest.shouldResearch, true);
+assert.equal(namedEntityRequest.researchReason, "consulta_entidade");
+const plainEditingHelp = AgenteCognitivo.plan("Você poderia corrigir meu menu agora?");
+assert.equal(plainEditingHelp.shouldResearch, false);
 
 // Checagens determinísticas para formatos e limites.
 const numberedPlan = parse("Liste exatamente 3 exemplos numerados.");
