@@ -46,6 +46,10 @@ on:
       - "scripts/importar_legislacao_oficial_ptbr.py"
       - "scripts/medir_legislacao_oficial_ptbr.py"
       - "scripts/testar_importar_legislacao_oficial_ptbr.py"
+      - "scripts/importar_pira_ptbr.py"
+      - "scripts/testar_importar_pira_ptbr.py"
+      - "scripts/preparar_common_voice_ptbr.py"
+      - "scripts/testar_preparar_common_voice_ptbr.py"
       - "data/legislacao_oficial_ptbr/**"
       - ".github/workflows/preparar-legislacao-oficial-ptbr.yml"
       - "scripts/preparar_gutenberg_bach.py"
@@ -112,6 +116,10 @@ jobs:
         run: |
           python -m py_compile scripts/importar_oasst_ptbr.py scripts/testar_importador_oasst_ptbr.py scripts/testar_importar_oasst_ptbr.py scripts/preparar_oasst_v2.py scripts/testar_preparar_oasst_v2.py
           python -m unittest scripts.testar_importador_oasst_ptbr scripts.testar_importar_oasst_ptbr scripts.testar_preparar_oasst_v2 -v
+      - name: Testar fontes humanas candidatas Pirá e sentenças Common Voice
+        run: |
+          python -m py_compile scripts/importar_pira_ptbr.py scripts/testar_importar_pira_ptbr.py scripts/preparar_common_voice_ptbr.py scripts/testar_preparar_common_voice_ptbr.py
+          python -m unittest scripts.testar_importar_pira_ptbr scripts.testar_preparar_common_voice_ptbr -v
       - name: Testar auditoria isolada de variantes de idioma OASST
         run: |
           python -m py_compile scripts/auditar_idiomas_oasst.py scripts/testar_auditar_idiomas_oasst.py

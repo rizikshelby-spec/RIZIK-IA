@@ -52,3 +52,21 @@ Em 21/12/2026, o responsável do projeto autorizou explicitamente as revisões i
 ## Gate obrigatório
 
 Nenhuma fonte deste catálogo é automaticamente promovida. Para treinamento, o manifesto precisa ser revisado por uma pessoa responsável, com licença/atribuição, permissões comercial e de treinamento, data, proveniência e notas registradas. A etapa de aquisição não altera `corpus_conversas/conversas.jsonl`, não inicia treinamento e não publica pesos.
+
+
+## Pirá 2.0 — candidato humano em quarentena
+
+- Dataset: https://huggingface.co/datasets/paulopirozelli/pira
+- Revisão imutável: `756f73c8a52e2b0fbdc8f42569e1e8c6f3865a49`.
+- Licença declarada: CC BY 4.0 para o dataset.
+- O README descreve 2.258 conjuntos de QA, perguntas em português e inglês, paráfrases e avaliações; voluntários universitários criaram perguntas e responderam em português/inglês. Aproximadamente 90% dos registros têm avaliações humanas.
+- Limite crítico: a metodologia usa 3.891 abstracts Scopus e 189 excertos de relatórios da ONU como textos-base. O README afirma acesso Scopus para text-mining de pesquisa não comercial; não transportar abstracts nem textos de apoio para a BACH.
+- O importador candidato usa somente `question_pt_origin` e `answer_pt_validate`, exige notas humanas `question_meaningful >= 4`, `answer_equivalent >= 4` e `answer_in_text=true`, e exclui paráfrases, traduções e textos de apoio.
+- O schema publicado não identifica colaboradores individualmente. Todos os registros compartilham uma família de autoria anônima para impedir que o separador alegue independência inexistente. O pacote permanece `training_permission=false`, `commercial_use_allowed=false`, `legal_reviewed=false` e `sft_eligible=false` até revisão de direitos e autoria.
+
+## Common Voice 26.0 PT-BR — sentenças CC0 em quarentena
+
+- Dataset MDC: https://mozilladatacollective.com/datasets/cmruxo9ew00d3md07veethj6k
+- Release 26.0, publicada em 21/07/2026; CC0-1.0; arquivo `common-voice-scripted-speech-26-0-brazil-2e99282f.tar.gz`.
+- A página informa 3.762 clips de treino, 862 de dev e 427 de teste (5.051 no total). O material é texto lido para ASR, não conversas.
+- `scripts/preparar_common_voice_ptbr.py` processa somente os TSVs, preserva os três splits e grava somente `sentence_id` e `sentence`. Não extrai áudio nem exporta client_id, path, idade, gênero ou accents. A saída fica em quarentena até amostragem e revisão de PII/qualidade.
