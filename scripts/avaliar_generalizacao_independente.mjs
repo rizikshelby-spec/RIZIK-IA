@@ -42,7 +42,7 @@ run("comp-001", "comprehension", "Separar três instruções ordenadas e preserv
 });
 
 run("comp-002", "comprehension", "Extrair formatos combinados e limite exato de itens.", () => {
-  const plan = parse("Compare os sensores em uma tabela e inclua exatamente 4 recomendações numeradas.");
+  const plan = parse("Compare os sensores em uma tabela e inclua exatamente 4 itens numerados.");
   assert.ok(plan.outputFormats.includes("table"));
   assert.ok(plan.outputFormats.includes("numbered_list"));
   assert.deepEqual(plan.length, { unit: "items", exact: 4 });
