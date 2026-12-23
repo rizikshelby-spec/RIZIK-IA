@@ -15,7 +15,14 @@
     "source_artifact_id": 17480671278,
     "source_workflow_run_id": 50898524396,
     "source_fonts_json_sha256": "7b4dc6a9cb078ac17d87eb3e82c262188508060245e4b227e7dc7aaff69f0f41",
-    "note": "O artefato de origem é a referência da triagem de 14 eBooks. Este manifesto aplica os bloqueios mais conservadores descritos nas revisões individuais, retirando de treino os itens em HOLD."
+    "note": "O artefato de origem é a referência da triagem de 14 eBooks. Este manifesto aplica os bloqueios mais conservadores descritos nas revisões individuais, retirando de treino os itens em HOLD.",
+    "received_candidate_artifact": {
+      "name": "bach-gutenberg-ptbr-review-candidates.zip",
+      "artifact_id": 17480671278,
+      "workflow_run_id": 50898524396,
+      "sha256": "c439037179e0dac304d9af28a500a647acec5320b01457aeb404fac40d7a77f7",
+      "verification": "SHA-256 calculado no ZIP recebido corresponde ao digest informado pelo GitHub Actions; os hashes dos 14 arquivos de texto limpo foram recalculados e conferem com fontes.json e relatorio_importacao.json."
+    }
   },
   "baseline": {
     "approved_training_authors": [
@@ -58,9 +65,11 @@
           "legal_reviewed": false
         },
         "file_hashes": {
-          "official_source_file_sha256": null,
-          "cleaned_text_sha256": null,
-          "hash_status": "awaiting_official_file_and_independent_verification"
+          "official_source_file_sha256": "61378dca26a39184a8b2d68b4378bc4fd878f5e577bdc2a8526eaa99614a271c",
+          "source_hash_status": "recorded_by_acquisition_workflow_not_independently_recomputed_in_this_session",
+          "cleaned_text_sha256": "14bc4b8a5075bfabeaf6d5fbdece7fad81fae35c79d106279fde6d350ecf4cfe",
+          "clean_text_hash_status": "recomputed_from_downloaded_candidate_artifact_and_matches_manifest",
+          "clean_characters": 433111
         }
       },
       {
@@ -89,9 +98,11 @@
           "legal_reviewed": false
         },
         "file_hashes": {
-          "official_source_file_sha256": null,
-          "cleaned_text_sha256": null,
-          "hash_status": "awaiting_official_file_and_independent_verification"
+          "official_source_file_sha256": "968d5cc41a4498893bc375acc26bd20995c6ee4a6c8596aa888798f4185bf5d9",
+          "source_hash_status": "recorded_by_acquisition_workflow_not_independently_recomputed_in_this_session",
+          "cleaned_text_sha256": "697f8009748e182ce687b0a7fa79e345dc97df3e93e2fa48b6228ce2eda5cbf7",
+          "clean_text_hash_status": "recomputed_from_downloaded_candidate_artifact_and_matches_manifest",
+          "clean_characters": 525383
         }
       },
       {
@@ -118,9 +129,11 @@
           "legal_reviewed": false
         },
         "file_hashes": {
-          "official_source_file_sha256": null,
-          "cleaned_text_sha256": null,
-          "hash_status": "awaiting_official_file_and_independent_verification"
+          "official_source_file_sha256": "4e0a45822e4e468bfe51433582f41809f1d6d5317bf1014212acbe7ce5cfcc53",
+          "source_hash_status": "recorded_by_acquisition_workflow_not_independently_recomputed_in_this_session",
+          "cleaned_text_sha256": "fab304da13ddbd4f8e01c0cf047750e76ef60e95adc2477a98e6351aa196586c",
+          "clean_text_hash_status": "recomputed_from_downloaded_candidate_artifact_and_matches_manifest",
+          "clean_characters": 324836
         }
       },
       {
@@ -149,9 +162,11 @@
           "legal_reviewed": false
         },
         "file_hashes": {
-          "official_source_file_sha256": null,
-          "cleaned_text_sha256": null,
-          "hash_status": "awaiting_official_file_and_independent_verification"
+          "official_source_file_sha256": "05e7be8dffe41b371905d5767aecd0b4303571f9315cffebbf8d1f00cbab7a32",
+          "source_hash_status": "recorded_by_acquisition_workflow_not_independently_recomputed_in_this_session",
+          "cleaned_text_sha256": "74830e4b28d604852ca13c1b5d7fd8f4896d53c5472ef4ea5d569beaa48181dd",
+          "clean_text_hash_status": "recomputed_from_downloaded_candidate_artifact_and_matches_manifest",
+          "clean_characters": 268747
         }
       }
     ],
@@ -181,9 +196,11 @@
           "legal_reviewed": false
         },
         "file_hashes": {
-          "official_source_file_sha256": null,
-          "cleaned_text_sha256": null,
-          "hash_status": "awaiting_official_file_and_independent_verification"
+          "official_source_file_sha256": "0b8b43bcf7fe58d56d6c52faf109337b8ba29e1d62c2e3eed17f5443fd29a581",
+          "source_hash_status": "recorded_by_acquisition_workflow_not_independently_recomputed_in_this_session",
+          "cleaned_text_sha256": "49f263d96cab146f9122e30e1e3934594a438558ce3afc073e64612fe2837191",
+          "clean_text_hash_status": "recomputed_from_downloaded_candidate_artifact_and_matches_manifest",
+          "clean_characters": 206732
         }
       }
     ],
@@ -213,9 +230,11 @@
           "legal_reviewed": false
         },
         "file_hashes": {
-          "official_source_file_sha256": null,
-          "cleaned_text_sha256": null,
-          "hash_status": "awaiting_official_file_and_independent_verification"
+          "official_source_file_sha256": "f17560b8cc8b260e61251090e62c6ed7794d1e1e57c5a573910bcbf726e169e5",
+          "source_hash_status": "recorded_by_acquisition_workflow_not_independently_recomputed_in_this_session",
+          "cleaned_text_sha256": "5f96fd23691981af7a2d600c26a1738d4a173d2dc4723aa062f560c4e107b29b",
+          "clean_text_hash_status": "recomputed_from_downloaded_candidate_artifact_and_matches_manifest",
+          "clean_characters": 473360
         }
       }
     ],
@@ -245,9 +264,11 @@
           "legal_reviewed": false
         },
         "file_hashes": {
-          "official_source_file_sha256": null,
-          "cleaned_text_sha256": null,
-          "hash_status": "awaiting_official_file_and_independent_verification"
+          "official_source_file_sha256": "6823430573966358842c539f23d951dbc55c26eba9c484a6f6713c8dadf5efe1",
+          "source_hash_status": "recorded_by_acquisition_workflow_not_independently_recomputed_in_this_session",
+          "cleaned_text_sha256": "9e8c1f95a7736ddd2bb47590c348e19d09366cc8753366ee787e55689096cd51",
+          "clean_text_hash_status": "recomputed_from_downloaded_candidate_artifact_and_matches_manifest",
+          "clean_characters": 390693
         }
       },
       {
@@ -274,9 +295,11 @@
           "legal_reviewed": false
         },
         "file_hashes": {
-          "official_source_file_sha256": null,
-          "cleaned_text_sha256": null,
-          "hash_status": "awaiting_official_file_and_independent_verification"
+          "official_source_file_sha256": "56e2179bc78ad6d6102148720c0b69ac4382a333ac7618eb476fe52bacd6a675",
+          "source_hash_status": "recorded_by_acquisition_workflow_not_independently_recomputed_in_this_session",
+          "cleaned_text_sha256": "4f663ce46e0d0ca1c8ac84bbbf8dfa38c049cac2bc7ac7ac3450215550dc7ed3",
+          "clean_text_hash_status": "recomputed_from_downloaded_candidate_artifact_and_matches_manifest",
+          "clean_characters": 319515
         }
       },
       {
@@ -304,9 +327,11 @@
           "legal_reviewed": false
         },
         "file_hashes": {
-          "official_source_file_sha256": null,
-          "cleaned_text_sha256": null,
-          "hash_status": "awaiting_official_file_and_independent_verification"
+          "official_source_file_sha256": "b6d2b54ed8fed44044d6c0a4c4f4306f38b7b0cb579e927aedfc3a12b1c444fc",
+          "source_hash_status": "recorded_by_acquisition_workflow_not_independently_recomputed_in_this_session",
+          "cleaned_text_sha256": "5bbd579a56f77a7b8b396f0a1d3b6738f0e39438a9d1784902fe795f1dd054e2",
+          "clean_text_hash_status": "recomputed_from_downloaded_candidate_artifact_and_matches_manifest",
+          "clean_characters": 315497
         }
       },
       {
@@ -334,9 +359,11 @@
           "legal_reviewed": false
         },
         "file_hashes": {
-          "official_source_file_sha256": null,
-          "cleaned_text_sha256": null,
-          "hash_status": "awaiting_official_file_and_independent_verification"
+          "official_source_file_sha256": "a92b8ddb6680507eec6ba082fa5ab4e80aa71d9ae26e15081fd07cb0074738e6",
+          "source_hash_status": "recorded_by_acquisition_workflow_not_independently_recomputed_in_this_session",
+          "cleaned_text_sha256": "d6496f9c339ade4f2fac79d715a8c0f10b2d2e40f4b418e9405ce9a2eee77ec2",
+          "clean_text_hash_status": "recomputed_from_downloaded_candidate_artifact_and_matches_manifest",
+          "clean_characters": 199683
         }
       },
       {
@@ -355,7 +382,7 @@
         "rights_status": "hold_authorship_and_compilation_rights",
         "reason": "Sources disagree on the poet's death year (1695/1696); biography, notes and compilation have separate authorship/rights issues.",
         "source_url": "https://www.gutenberg.org/ebooks/71724",
-        "projected_clean_characters": null,
+        "projected_clean_characters": 321408,
         "permissions": {
           "training_permission": false,
           "commercial_use_allowed": false,
@@ -363,9 +390,11 @@
           "legal_reviewed": false
         },
         "file_hashes": {
-          "official_source_file_sha256": null,
-          "cleaned_text_sha256": null,
-          "hash_status": "awaiting_official_file_and_independent_verification"
+          "official_source_file_sha256": "05bec98b62ecd1c1a220a909cf32169fafcfc36e9c186cd62ef9654c2596c584",
+          "source_hash_status": "recorded_by_acquisition_workflow_not_independently_recomputed_in_this_session",
+          "cleaned_text_sha256": "f6d0c9cbc4891b89710c93602271835b70a40f91b7e7dc57b4745b8402b57eb3",
+          "clean_text_hash_status": "recomputed_from_downloaded_candidate_artifact_and_matches_manifest",
+          "clean_characters": 321408
         }
       },
       {
@@ -384,7 +413,7 @@
         "rights_status": "hold_editorial_notes_and_textual_provenance",
         "reason": "Do not let a second work by the validation author enter training; resolve edition, notes and text correspondence.",
         "source_url": "https://www.gutenberg.org/ebooks/38496",
-        "projected_clean_characters": null,
+        "projected_clean_characters": 204576,
         "permissions": {
           "training_permission": false,
           "commercial_use_allowed": false,
@@ -392,9 +421,11 @@
           "legal_reviewed": false
         },
         "file_hashes": {
-          "official_source_file_sha256": null,
-          "cleaned_text_sha256": null,
-          "hash_status": "awaiting_official_file_and_independent_verification"
+          "official_source_file_sha256": "89f3f49b1803bf1ee4761bfaa86a5c24ad92c4843b84fde403eb97478acd31bb",
+          "source_hash_status": "recorded_by_acquisition_workflow_not_independently_recomputed_in_this_session",
+          "cleaned_text_sha256": "c850a9839a208451070d007292e4384a8bc7b19dd5db953f8f684825adc949a5",
+          "clean_text_hash_status": "recomputed_from_downloaded_candidate_artifact_and_matches_manifest",
+          "clean_characters": 204576
         }
       },
       {
@@ -414,7 +445,7 @@
         "rights_status": "hold_reserved_rights_and_volume_pair",
         "reason": "Keep paired with volume 2; the edition has an express reservation and the author's validation holdout status must remain uncontaminated.",
         "source_url": "https://www.gutenberg.org/ebooks/67724",
-        "projected_clean_characters": null,
+        "projected_clean_characters": 337740,
         "permissions": {
           "training_permission": false,
           "commercial_use_allowed": false,
@@ -422,9 +453,11 @@
           "legal_reviewed": false
         },
         "file_hashes": {
-          "official_source_file_sha256": null,
-          "cleaned_text_sha256": null,
-          "hash_status": "awaiting_official_file_and_independent_verification"
+          "official_source_file_sha256": "22713b6e92435496a5f865cf040acbc044c610759cb355c31ec00215dd2c72ab",
+          "source_hash_status": "recorded_by_acquisition_workflow_not_independently_recomputed_in_this_session",
+          "cleaned_text_sha256": "10178bf1e53a3796c126a7ed58edd88cab1f5560d344a0cd39deacda8dfd943c",
+          "clean_text_hash_status": "recomputed_from_downloaded_candidate_artifact_and_matches_manifest",
+          "clean_characters": 337740
         }
       },
       {
@@ -444,7 +477,7 @@
         "rights_status": "hold_reserved_rights_and_volume_pair",
         "reason": "Keep paired with volume 1; the edition has an express reservation and the author's validation holdout status must remain uncontaminated.",
         "source_url": "https://www.gutenberg.org/ebooks/67725",
-        "projected_clean_characters": null,
+        "projected_clean_characters": 311593,
         "permissions": {
           "training_permission": false,
           "commercial_use_allowed": false,
@@ -452,9 +485,11 @@
           "legal_reviewed": false
         },
         "file_hashes": {
-          "official_source_file_sha256": null,
-          "cleaned_text_sha256": null,
-          "hash_status": "awaiting_official_file_and_independent_verification"
+          "official_source_file_sha256": "b03cc5c553b7f5e061fd06cddb1f7bf7011ba3880e962a68b202f1b170aaa9a9",
+          "source_hash_status": "recorded_by_acquisition_workflow_not_independently_recomputed_in_this_session",
+          "cleaned_text_sha256": "90b813298882906ac501fbc34c9bce4f8f511d5c12ce2091cbdf125d761f8bc4",
+          "clean_text_hash_status": "recomputed_from_downloaded_candidate_artifact_and_matches_manifest",
+          "clean_characters": 311593
         }
       }
     ]
@@ -494,10 +529,12 @@
     "publication_approved": false
   },
   "file_integrity": {
-    "status": "awaiting_official_source_files_and_publisher_hashes",
-    "rule": "Não preencher hashes com valores inferidos ou calculados sobre cópia não identificada. Guardar separadamente SHA-256 do pacote recebido, arquivo-fonte por eBook e texto limpo final.",
-    "original_archive_sha256": null,
-    "per_work_source_sha256": null,
-    "per_work_clean_text_sha256": null
+    "status": "candidate_archive_received_clean_text_hashes_reverified_source_bytes_not_in_archive",
+    "rule": "Os hashes SHA-256 dos textos limpos foram recalculados diretamente a partir dos 14 .txt no ZIP recebido e conferem com o manifesto/relatório da aquisição. Os hashes dos downloads-fonte originais são metadados gravados pela execução de aquisição, mas os bytes-fonte originais não estão neste ZIP para uma segunda verificação independente. Não equiparar esses hashes ou a licença Public-Domain-Candidate a autorização de treino.",
+    "source_archive_sha256": "c439037179e0dac304d9af28a500a647acec5320b01457aeb404fac40d7a77f7",
+    "source_archive_artifact_id": 17480671278,
+    "source_archive_workflow_run_id": 50898524396,
+    "clean_text_hashes_verified": 14,
+    "source_file_hashes_independently_recomputed": 0
   }
 }
