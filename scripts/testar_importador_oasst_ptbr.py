@@ -144,7 +144,7 @@ class OASSTImportTests(unittest.TestCase):
             clusters[("oasst1","tree-one")],
             clusters[("oasst2","tree-two")]
         )
-        self.assertNotIn("same-person",json.dumps(clusters))
+        self.assertNotIn("same-person",json.dumps(list(clusters.values())))
 
     def test_only_reviewed_non_synthetic_ptbr_messages_are_eligible(self):
         good = message("m1", None, "prompter", "Oi, preciso de ajuda.")
