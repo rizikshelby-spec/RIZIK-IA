@@ -1,0 +1,321 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/rizikshelby-spec/RIZIK-IA/blob/main/corpus_conversas/contribuicoes_humanas/consent-review.schema.json",
+  "title": "Registro de consentimento e revisão humana da BACH",
+  "description": "Schema de metadados pseudonimizados. Comprovantes assinados e dados de identidade ficam em repositório privado, nunca neste arquivo público.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "conversation_id",
+    "source_id",
+    "content_sha256",
+    "language",
+    "origin",
+    "participants",
+    "reviewers",
+    "status",
+    "training_permission",
+    "commercial_use_allowed",
+    "checkpoint_distribution_permission"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "conversation_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{2,79}$"
+    },
+    "source_id": {
+      "type": "string",
+      "minLength": 3
+    },
+    "content_sha256": {
+      "type": "string",
+      "pattern": "^[a-fA-F0-9]{64}$"
+    },
+    "language": {
+      "const": "pt-BR"
+    },
+    "origin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "originally_human_authored",
+        "ai_generated",
+        "machine_translated",
+        "private_or_third_party_export",
+        "collected_with_all_participants_permission"
+      ],
+      "properties": {
+        "originally_human_authored": {
+          "const": true
+        },
+        "ai_generated": {
+          "const": false
+        },
+        "machine_translated": {
+          "const": false
+        },
+        "private_or_third_party_export": {
+          "const": false
+        },
+        "collected_with_all_participants_permission": {
+          "const": true
+        }
+      }
+    },
+    "participants": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "pseudonymous_id",
+          "adult_attested",
+          "consent_granted",
+          "consent_date",
+          "consent_version",
+          "private_evidence_ref",
+          "permissions",
+          "withdrawal_limit_acknowledged"
+        ],
+        "properties": {
+          "pseudonymous_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{2,79}$"
+          },
+          "adult_attested": {
+            "const": true
+          },
+          "consent_granted": {
+            "type": "boolean"
+          },
+          "consent_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "consent_version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "private_evidence_ref": {
+            "type": "string",
+            "minLength": 3,
+            "description": "Identificador de comprovante guardado em sistema privado; nunca inserir URL pública ou arquivo de identidade."
+          },
+          "permissions": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "transcription_and_storage",
+              "generative_model_training",
+              "sft_finetuning",
+              "commercial_operation",
+              "adaptation",
+              "derived_checkpoint_distribution"
+            ],
+            "properties": {
+              "transcription_and_storage": {
+                "type": "boolean"
+              },
+              "generative_model_training": {
+                "type": "boolean"
+              },
+              "sft_finetuning": {
+                "type": "boolean"
+              },
+              "commercial_operation": {
+                "type": "boolean"
+              },
+              "adaptation": {
+                "type": "boolean"
+              },
+              "derived_checkpoint_distribution": {
+                "type": "boolean"
+              }
+            }
+          },
+          "withdrawal_limit_acknowledged": {
+            "const": true
+          }
+        }
+      }
+    },
+    "reviewers": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reviewer_pseudonym",
+          "role",
+          "decision",
+          "review_date",
+          "rationale_ref",
+          "independent_from_contributors"
+        ],
+        "properties": {
+          "reviewer_pseudonym": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{2,79}$"
+          },
+          "role": {
+            "enum": [
+              "content_quality",
+              "rights_and_license",
+              "commercial_and_checkpoint_scope",
+              "privacy_and_pii"
+            ]
+          },
+          "decision": {
+            "enum": [
+              "pending",
+              "approved",
+              "rejected"
+            ]
+          },
+          "review_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "rationale_ref": {
+            "type": "string",
+            "minLength": 3
+          },
+          "independent_from_contributors": {
+            "const": true
+          }
+        }
+      }
+    },
+    "status": {
+      "enum": [
+        "pending",
+        "approved",
+        "rejected"
+      ]
+    },
+    "training_permission": {
+      "type": "boolean",
+      "default": false
+    },
+    "commercial_use_allowed": {
+      "type": "boolean",
+      "default": false
+    },
+    "checkpoint_distribution_permission": {
+      "type": "boolean",
+      "default": false
+    },
+    "withdrawal_policy_ref": {
+      "type": "string",
+      "minLength": 3
+    },
+    "attribution_policy_ref": {
+      "type": "string",
+      "minLength": 3
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "approved"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "training_permission": {
+            "const": true
+          },
+          "commercial_use_allowed": {
+            "const": true
+          },
+          "checkpoint_distribution_permission": {
+            "const": true
+          },
+          "participants": {
+            "items": {
+              "properties": {
+                "consent_granted": {
+                  "const": true
+                },
+                "permissions": {
+                  "properties": {
+                    "transcription_and_storage": {
+                      "const": true
+                    },
+                    "generative_model_training": {
+                      "const": true
+                    },
+                    "sft_finetuning": {
+                      "const": true
+                    },
+                    "commercial_operation": {
+                      "const": true
+                    },
+                    "adaptation": {
+                      "const": true
+                    },
+                    "derived_checkpoint_distribution": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "reviewers": {
+            "items": {
+              "properties": {
+                "decision": {
+                  "const": "approved"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "pending",
+              "rejected"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "training_permission": {
+            "const": false
+          },
+          "commercial_use_allowed": {
+            "const": false
+          },
+          "checkpoint_distribution_permission": {
+            "const": false
+          }
+        }
+      }
+    }
+  ]
+}
