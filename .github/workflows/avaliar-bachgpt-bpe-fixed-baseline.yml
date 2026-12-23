@@ -45,9 +45,10 @@ jobs:
       - name: Exigir relatório aprovado de generalização independente
         env:
           GENERALIZATION_REPORT_SHA256: ${{ inputs.generalization_report_sha256 }}
+          GENERALIZATION_RUN_ID: ${{ inputs.generalization_run_id }}
         run: |
           python -m py_compile scripts/validar_gate_generalizacao.py
-          python scripts/validar_gate_generalizacao.py "artifacts/generalization/generalization.json" "$GENERALIZATION_REPORT_SHA256"
+          python scripts/validar_gate_generalizacao.py "artifacts/generalization/generalization.json" "$GENERALIZATION_REPORT_SHA256" "$GENERALIZATION_RUN_ID"
 
       - name: Baixar checkpoint-base exato já preservado (sem treinamento)
         uses: actions/download-artifact@v4
