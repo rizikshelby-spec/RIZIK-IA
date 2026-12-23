@@ -521,23 +521,23 @@ function composeEvidence(question,evidence,options={}) {
 
 function buildPromptSegments(prompt) {
  const raw=String(prompt||"");
- const currentMarker="\\n\\nUsuário:\\n";
+ const currentMarker="\n\nUsuário:\n";
  const currentStart=raw.lastIndexOf(currentMarker);
  if(currentStart<0)return [raw];
  const current=raw.slice(currentStart+2);
- const currentPrefix="Usuário:\\n";
- const answerMarker="\\nBACH:\\n";
+ const currentPrefix="Usuário:\n";
+ const answerMarker="\nBACH:\n";
  if(!current.startsWith(currentPrefix))return [raw];
  const answerStart=current.lastIndexOf(answerMarker);
  if(answerStart<0)return [raw];
  const query=current.slice(currentPrefix.length,answerStart);
  const segments=[];
- const historyMarker="\\n\\nHistórico recente:\\n";
+ const historyMarker="\n\nHistórico recente:\n";
  const historyStart=raw.lastIndexOf(historyMarker,currentStart);
  if(historyStart>=0){
   segments.push(raw.slice(0,historyStart),historyMarker);
   const history=raw.slice(historyStart+historyMarker.length,currentStart);
-  const markerPattern=/(Usuário:\\n|BACH:\\n)/g;
+  const markerPattern=/(Usuário:\n|BACH:\n)/g;
   const markers=Array.from(history.matchAll(markerPattern));
   if(!markers.length){
    segments.push(history);
@@ -549,13 +549,13 @@ function buildPromptSegments(prompt) {
     const bodyStart=marker.index+marker[0].length;
     const bodyEnd=i+1<markers.length?markers[i+1].index:history.length;
     const body=history.slice(bodyStart,bodyEnd);
-    if(body)segments.push({text:body,appendEos:marker[0]==="BACH:\\n"});
+    if(body)segments.push({text:body,appendEos:marker[0]==="BACH:\n"});
    }
   }
  }else{
   segments.push(raw.slice(0,currentStart));
  }
- segments.push("\\n\\n","Usuário:\\n",query+"\\n","BACH:\\n");
+ segments.push("\n\n","Usuário:\n",query+"\n","BACH:\n");
  const joined=segments.map(part=>typeof part==="string"?part:part.text).join("");
  if(joined!==raw)return [raw];
  return segments;
