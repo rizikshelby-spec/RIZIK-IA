@@ -46,6 +46,7 @@ jobs:
           node scripts/testar_layout_conversa.mjs
           node scripts/testar_cognicao.mjs
           node scripts/testar_raciocinio_deterministico.mjs
+          node scripts/testar_resolucao_deterministica.mjs
           node scripts/testar_agente_cognitivo.mjs
           node scripts/testar_sabedoria_universal.mjs
           node scripts/testar_modulos_complementares.mjs
@@ -102,3 +103,9 @@ jobs:
           python -m unittest scripts.testar_gate_treinamento_neural -v
           python -m py_compile avaliacao/publication_gate.py scripts/testar_gate_publicacao_bachgpt.py
           python -m unittest scripts.testar_gate_publicacao_bachgpt -v
+
+      - name: Validar manifesto canônico de autoria e bloqueios de direitos
+        run: |
+          python -m py_compile scripts/validar_splits_autoria_canonico.py scripts/testar_splits_autoria_canonico.py
+          python -m unittest scripts.testar_splits_autoria_canonico -v
+          python scripts/validar_splits_autoria_canonico.py
