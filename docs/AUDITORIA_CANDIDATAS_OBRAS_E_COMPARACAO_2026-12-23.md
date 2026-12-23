@@ -81,3 +81,31 @@ Texto oficial: https://www.planalto.gov.br/ccivil_03/leis/l9610.htm
 - Os Sertões, O Cabeleira e Broquéis registrados como prospectos bibliográficos; sem SHA-256 local e sem comparação textual concluída.
 - Nenhuma permissão de treino/comercial/distribuição concedida por esta auditoria.
 - Nenhum arquivo do corpus ativo, split, checkpoint ou peso alterado; nenhum treino iniciado.
+
+
+## 7. Complemento de inspeção documental — 23/12/2026
+
+A inspeção dos PDFs por extração textual do visualizador de documentos foi possível, embora os binários não tenham sido baixados para o workspace de auditoria. Portanto, isto acrescenta evidência de conteúdo e edição, mas **não** cria hash local, nem fecha a comparação lexical.
+
+### O Cabeleira — edição de 1876
+
+- O PDF da Brasiliana USP foi aberto e tem 335 páginas no visualizador, enquanto o catálogo informa 317 páginas físicas. Essa diferença precisa ser registrada como diferença entre páginas do arquivo digital e paginação física, não como erro automático.
+- A extração OCR identifica a folha de rosto como *O Cabelleira — Historia Pernambucana*, Franklin Távora, Rio de Janeiro, Typographia Nacional, 1876.
+- As páginas iniciais contêm uma carta/dedicatória dirigida a “Meu amigo”, assinada por Franklin Távora; a obra traz também a série *Litteratura do Norte*. O material parece integrar o próprio texto editorial da edição, mas deve ser preservado como segmento separado no manifesto até confirmação humana da autoria e da decisão de inclusão.
+- Referência da extração: PDF oficial Brasiliana USP, https://digital.bbm.usp.br/bitstream/bbm/3847/1/019015_COMPLETO.pdf .
+- Situação segue HOLD: nenhum binário local, SHA-256 bruto, texto limpo ou comparação integral.
+
+### Broquéis — edição de 1893
+
+- O PDF da Brasiliana USP foi aberto e o visualizador informa 137 páginas; o catálogo informa 124 páginas físicas. A diferença pode decorrer de folhas digitalizadas adicionais e deve ser reconciliada por folha de rosto/índice.
+- A página do catálogo declara que itens DSpace são protegidos por direitos reservados salvo indicação em contrário; não há no registro aberto uma etiqueta explícita de domínio público. A página do Commons marca o scan como PD-BR, mas isso não substitui a revisão do arquivo, do scan e dos termos aplicáveis.
+- A página do Commons informa checksum SHA-1 `6faca51b6cfcba087476e03b16f4c43a0c9dc4b9`; continua faltando SHA-256 calculado localmente.
+- Preferir obter o exemplar diretamente da Brasiliana USP (2,72 MB, 124 páginas físicas) e documentar a licença/condições do item antes de ingestão. Não reutilizar a transcrição Wikisource CC BY-SA como se fosse o PDF original.
+- Referência do PDF oficial: https://digital.bbm.usp.br/bitstream/bbm/3901/1/004478_COMPLETO.pdf .
+- Situação segue HOLD: sem binário local, SHA-256 bruto, texto limpo ou comparação integral.
+
+### Os Sertões — primeira edição
+
+O registro da Câmara confirma 633 páginas, primeira edição de 1902 e arquivo de 179,72 MB. O bundle de licença está identificado como licença específica acordada no envio, mas o texto da licença ainda não foi recuperado e lido. Não baixar para o corpus nem processar para treino até revisar esse documento. Referências: https://bd.camara.leg.br/bd/items/3d4f1b9f-bc76-4be5-b284-c7ad047d7246 e https://bd.camara.leg.br/bd/items/3d4f1b9f-bc76-4be5-b284-c7ad047d7246/full .
+
+**Conclusão do complemento:** dois PDFs foram inspecionados por extração OCR no visualizador; nenhum dos três prospectos recebeu hash local ou comparação textual integral. A decisão de HOLD permanece inalterada.
