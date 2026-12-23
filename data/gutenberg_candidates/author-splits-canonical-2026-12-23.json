@@ -1,0 +1,503 @@
+{
+  "schema_version": 1,
+  "manifest_id": "BACH-AUTHOR-SPLITS-CANONICAL-2026-12-23",
+  "generated_at": "2026-12-23",
+  "status": "single_proposal_quarantined_pending_human_rights_review",
+  "purpose": "Manifesto canônico único para resolver a divergência entre as propostas de split das PRs #155 e #156. É uma proposta de partição por obra/autoria, não é autorização de treinamento.",
+  "source_review": {
+    "supersedes_proposals": [
+      "PR #155",
+      "PR #156"
+    ],
+    "upstream_review_manifest": "data/gutenberg_candidates/review-2026-12-23.json (PR #156)",
+    "upstream_manifest_sha256": "d32252159cf9dec68c6679de2e97f415f445ea94",
+    "source_artifact_name": "bach-gutenberg-ptbr-review-candidates",
+    "source_artifact_id": 17480671278,
+    "source_workflow_run_id": 50898524396,
+    "source_fonts_json_sha256": "7b4dc6a9cb078ac17d87eb3e82c262188508060245e4b227e7dc7aaff69f0f41",
+    "note": "O artefato de origem é a referência da triagem de 14 eBooks. Este manifesto aplica os bloqueios mais conservadores descritos nas revisões individuais, retirando de treino os itens em HOLD."
+  },
+  "baseline": {
+    "approved_training_authors": [
+      "Machado de Assis",
+      "Lima Barreto"
+    ],
+    "source": "Auditoria real de diversidade PR #150, artefato de corpus base",
+    "note": "A base existente e seus checkpoints são preservados. Esta proposta não altera os splits nem os artefatos-base."
+  },
+  "split_rules": [
+    "A unidade de separação é a obra/edição completa, nunca páginas ou fragmentos.",
+    "Todos os textos de um mesmo autor usados nesta proposta ficam em uma única partição ativa: treino, validação ou teste.",
+    "Validation e test devem usar autores ausentes do treino-base e do novo treino proposto.",
+    "Itens HOLD não entram em treino, validação, teste, RAG, embeddings, nem geração de exemplos.",
+    "A proposta não muda permissões legais; cada obra exige revisão documental e hash do arquivo exato."
+  ],
+  "partitions": {
+    "pretrain_train": [
+      {
+        "ebook_id": "69229",
+        "source_id": "PG-69229",
+        "title": "A Falência",
+        "author": "Júlia Lopes de Almeida",
+        "genre": "romance",
+        "partition": "pretrain_train",
+        "bibliographic_status": "catalog_candidate",
+        "edition": {
+          "year": 1901,
+          "publisher": "Oficinas de Obras d'A Tribuna",
+          "status": "edition metadata identified; source-file review pending"
+        },
+        "rights_status": "pending_item_level_review",
+        "reason": "Public-domain term for the author appears elapsed in Brazil, but exact digital edition, paratext, OCR and third-party material still require review.",
+        "source_url": "https://www.gutenberg.org/ebooks/69229",
+        "projected_clean_characters": 433111,
+        "permissions": {
+          "training_permission": false,
+          "commercial_use_allowed": false,
+          "checkpoint_distribution_permission": false,
+          "legal_reviewed": false
+        },
+        "file_hashes": {
+          "official_source_file_sha256": null,
+          "cleaned_text_sha256": null,
+          "hash_status": "awaiting_official_file_and_independent_verification"
+        }
+      },
+      {
+        "ebook_id": "74854",
+        "source_id": "PG-74854",
+        "title": "Cantos: Collecção de poesias",
+        "author": "Gonçalves Dias",
+        "genre": "poetry",
+        "partition": "pretrain_train",
+        "bibliographic_status": "edition_verified_by_title_page_and_ABL",
+        "edition": {
+          "year": 1860,
+          "edition": "3ª edição",
+          "publisher": "F. A. Brockhaus",
+          "place": "Leipzig",
+          "status": "title page matches bibliographic record"
+        },
+        "rights_status": "pending_item_level_review",
+        "reason": "Prefatory material, portrait/frontispiece, quotations and third-party content must be separated and reviewed.",
+        "source_url": "https://www.gutenberg.org/ebooks/74854",
+        "projected_clean_characters": 525383,
+        "permissions": {
+          "training_permission": false,
+          "commercial_use_allowed": false,
+          "checkpoint_distribution_permission": false,
+          "legal_reviewed": false
+        },
+        "file_hashes": {
+          "official_source_file_sha256": null,
+          "cleaned_text_sha256": null,
+          "hash_status": "awaiting_official_file_and_independent_verification"
+        }
+      },
+      {
+        "ebook_id": "67594",
+        "source_id": "PG-67594",
+        "title": "A Intrusa",
+        "author": "Júlia Lopes de Almeida",
+        "genre": "novel",
+        "partition": "pretrain_train",
+        "bibliographic_status": "catalog_candidate",
+        "edition": {
+          "year": 1908,
+          "publisher": "Francisco Alves",
+          "status": "metadata identified; folio and serial note need verification"
+        },
+        "rights_status": "pending_item_level_review",
+        "reason": "Check the exact text edition, the 1905 newspaper serial note, paratext and any third-party content.",
+        "source_url": "https://www.gutenberg.org/ebooks/67594",
+        "projected_clean_characters": 324836,
+        "permissions": {
+          "training_permission": false,
+          "commercial_use_allowed": false,
+          "checkpoint_distribution_permission": false,
+          "legal_reviewed": false
+        },
+        "file_hashes": {
+          "official_source_file_sha256": null,
+          "cleaned_text_sha256": null,
+          "hash_status": "awaiting_official_file_and_independent_verification"
+        }
+      },
+      {
+        "ebook_id": "62525",
+        "source_id": "PG-62525",
+        "title": "Historias Brazileiras",
+        "author": "Visconde de Taunay",
+        "genre": "short_stories",
+        "partition": "pretrain_train",
+        "bibliographic_status": "edition_verified_by_title_page_and_Brasiliana_USP",
+        "edition": {
+          "year": 1874,
+          "publisher": "B. L. Garnier",
+          "place": "Rio de Janeiro",
+          "pseudonym": "Sylvio Dinarte",
+          "status": "title page and Brasiliana USP record agree"
+        },
+        "rights_status": "pending_item_level_review",
+        "reason": "Remove publisher catalogue/advertisements and verify only the author's work remains; review OCR and third-party elements.",
+        "source_url": "https://www.gutenberg.org/ebooks/62525",
+        "projected_clean_characters": 268747,
+        "permissions": {
+          "training_permission": false,
+          "commercial_use_allowed": false,
+          "checkpoint_distribution_permission": false,
+          "legal_reviewed": false
+        },
+        "file_hashes": {
+          "official_source_file_sha256": null,
+          "cleaned_text_sha256": null,
+          "hash_status": "awaiting_official_file_and_independent_verification"
+        }
+      }
+    ],
+    "validation_holdout": [
+      {
+        "ebook_id": "67831",
+        "source_id": "PG-67831",
+        "title": "A Pata da Gazella",
+        "author": "José de Alencar",
+        "genre": "novel",
+        "partition": "validation_holdout",
+        "bibliographic_status": "edition_verified_by_title_page_and_ABL",
+        "edition": {
+          "year": 1870,
+          "publisher": "B. L. Garnier",
+          "place": "Rio de Janeiro",
+          "status": "title page and ABL bibliography agree"
+        },
+        "rights_status": "pending_item_level_review",
+        "reason": "Preserve José de Alencar exclusively in validation; inspect OCR, paratext, illustrations and credits before the item is admitted.",
+        "source_url": "https://www.gutenberg.org/ebooks/67831",
+        "projected_clean_characters": 206732,
+        "permissions": {
+          "training_permission": false,
+          "commercial_use_allowed": false,
+          "checkpoint_distribution_permission": false,
+          "legal_reviewed": false
+        },
+        "file_hashes": {
+          "official_source_file_sha256": null,
+          "cleaned_text_sha256": null,
+          "hash_status": "awaiting_official_file_and_independent_verification"
+        }
+      }
+    ],
+    "test_holdout": [
+      {
+        "ebook_id": "69187",
+        "source_id": "PG-69187",
+        "title": "O Cortiço",
+        "author": "Aluísio Azevedo",
+        "genre": "novel",
+        "partition": "test_holdout",
+        "bibliographic_status": "catalog_candidate",
+        "edition": {
+          "year": 1897,
+          "edition": "4ª edição",
+          "publisher": "H. Garnier",
+          "status": "metadata in candidate review; title page recheck required"
+        },
+        "rights_status": "pending_item_level_review",
+        "reason": "Keep Aluísio Azevedo completely unseen during training/validation; verify exact edition and clean text before test use.",
+        "source_url": "https://www.gutenberg.org/ebooks/69187",
+        "projected_clean_characters": 473360,
+        "permissions": {
+          "training_permission": false,
+          "commercial_use_allowed": false,
+          "checkpoint_distribution_permission": false,
+          "legal_reviewed": false
+        },
+        "file_hashes": {
+          "official_source_file_sha256": null,
+          "cleaned_text_sha256": null,
+          "hash_status": "awaiting_official_file_and_independent_verification"
+        }
+      }
+    ],
+    "hold": [
+      {
+        "ebook_id": "68541",
+        "source_id": "PG-68541",
+        "title": "O Atheneu",
+        "author": "Raul Pompéia",
+        "genre": "novel",
+        "partition": "hold",
+        "bibliographic_status": "edition_conflict",
+        "edition": {
+          "year": 1905,
+          "edition": "2ª edição definitiva",
+          "publisher": "not fully verified",
+          "status": "title page conflicts with Gutenberg original-publication metadata 1888; ABL lists a revised illustrated second edition in 1905"
+        },
+        "rights_status": "hold_edition_and_editorial_rights",
+        "reason": "Do not use until exact edition, editorial claim and illustrated/editorial contributions are resolved.",
+        "source_url": "https://www.gutenberg.org/ebooks/68541",
+        "projected_clean_characters": 390693,
+        "permissions": {
+          "training_permission": false,
+          "commercial_use_allowed": false,
+          "checkpoint_distribution_permission": false,
+          "legal_reviewed": false
+        },
+        "file_hashes": {
+          "official_source_file_sha256": null,
+          "cleaned_text_sha256": null,
+          "hash_status": "awaiting_official_file_and_independent_verification"
+        }
+      },
+      {
+        "ebook_id": "68635",
+        "source_id": "PG-68635",
+        "title": "Innocencia",
+        "author": "Visconde de Taunay",
+        "genre": "novel",
+        "partition": "hold",
+        "bibliographic_status": "edition_metadata_identified",
+        "edition": {
+          "year": 1906,
+          "illustrator": "Alfredo Norfini",
+          "status": "illustrations and captions require item-level rights review"
+        },
+        "rights_status": "hold_third_party_illustrations",
+        "reason": "Keep text, illustrations and captions segregated; no use until the actual package is reviewed and non-cleared elements excluded.",
+        "source_url": "https://www.gutenberg.org/ebooks/68635",
+        "projected_clean_characters": 319515,
+        "permissions": {
+          "training_permission": false,
+          "commercial_use_allowed": false,
+          "checkpoint_distribution_permission": false,
+          "legal_reviewed": false
+        },
+        "file_hashes": {
+          "official_source_file_sha256": null,
+          "cleaned_text_sha256": null,
+          "hash_status": "awaiting_official_file_and_independent_verification"
+        }
+      },
+      {
+        "ebook_id": "74475",
+        "source_id": "PG-74475",
+        "title": "A Escrava Isaura",
+        "author": "Bernardo Guimarães",
+        "genre": "novel",
+        "partition": "hold",
+        "bibliographic_status": "edition_verified_but_reserved_rights_statement",
+        "edition": {
+          "year": 1875,
+          "publisher": "B. L. Garnier",
+          "place": "Rio de Janeiro",
+          "status": "bibliographic details confirmed; title page includes historical reservation of property rights"
+        },
+        "rights_status": "hold_reserved_rights_statement",
+        "reason": "Do not override the reservation notice by inference from the author's death date; resolve the notice and edition rights in writing.",
+        "source_url": "https://www.gutenberg.org/ebooks/74475",
+        "projected_clean_characters": 315497,
+        "permissions": {
+          "training_permission": false,
+          "commercial_use_allowed": false,
+          "checkpoint_distribution_permission": false,
+          "legal_reviewed": false
+        },
+        "file_hashes": {
+          "official_source_file_sha256": null,
+          "cleaned_text_sha256": null,
+          "hash_status": "awaiting_official_file_and_independent_verification"
+        }
+      },
+      {
+        "ebook_id": "62896",
+        "source_id": "PG-62896",
+        "title": "Ao Entardecer",
+        "author": "Visconde de Taunay",
+        "genre": "short_stories",
+        "partition": "hold",
+        "bibliographic_status": "posthumous_edition_provenance_unresolved",
+        "edition": {
+          "year": 1901,
+          "publisher": "H. Garnier",
+          "place": "Rio de Janeiro/Paris",
+          "status": "posthumous edition; editor/compiler and contributions unresolved"
+        },
+        "rights_status": "hold_posthumous_editorial_provenance",
+        "reason": "Identify editor/compiler and separate author's text from any posthumous editorial contributions.",
+        "source_url": "https://www.gutenberg.org/ebooks/62896",
+        "projected_clean_characters": 199683,
+        "permissions": {
+          "training_permission": false,
+          "commercial_use_allowed": false,
+          "checkpoint_distribution_permission": false,
+          "legal_reviewed": false
+        },
+        "file_hashes": {
+          "official_source_file_sha256": null,
+          "cleaned_text_sha256": null,
+          "hash_status": "awaiting_official_file_and_independent_verification"
+        }
+      },
+      {
+        "ebook_id": "71724",
+        "source_id": "PG-71724",
+        "title": "Obras poeticas de Gregorio de Mattos Guerra — Tomo I",
+        "author": "Gregório de Matos",
+        "genre": "poetry_compilation",
+        "partition": "hold",
+        "bibliographic_status": "author_death_date_discrepant",
+        "edition": {
+          "year": 1882,
+          "publisher": "not fully verified",
+          "status": "includes a biography attributed to Manuel Pereira Rebello"
+        },
+        "rights_status": "hold_authorship_and_compilation_rights",
+        "reason": "Sources disagree on the poet's death year (1695/1696); biography, notes and compilation have separate authorship/rights issues.",
+        "source_url": "https://www.gutenberg.org/ebooks/71724",
+        "projected_clean_characters": null,
+        "permissions": {
+          "training_permission": false,
+          "commercial_use_allowed": false,
+          "checkpoint_distribution_permission": false,
+          "legal_reviewed": false
+        },
+        "file_hashes": {
+          "official_source_file_sha256": null,
+          "cleaned_text_sha256": null,
+          "hash_status": "awaiting_official_file_and_independent_verification"
+        }
+      },
+      {
+        "ebook_id": "38496",
+        "source_id": "PG-38496",
+        "title": "Ubirajara",
+        "author": "José de Alencar",
+        "genre": "novel",
+        "partition": "hold",
+        "bibliographic_status": "edition_textual_provenance_unresolved",
+        "edition": {
+          "year": 1911,
+          "publisher": "Francisco Alves/Aillaud Alves",
+          "status": "notes and correspondence to the original work need review"
+        },
+        "rights_status": "hold_editorial_notes_and_textual_provenance",
+        "reason": "Do not let a second work by the validation author enter training; resolve edition, notes and text correspondence.",
+        "source_url": "https://www.gutenberg.org/ebooks/38496",
+        "projected_clean_characters": null,
+        "permissions": {
+          "training_permission": false,
+          "commercial_use_allowed": false,
+          "checkpoint_distribution_permission": false,
+          "legal_reviewed": false
+        },
+        "file_hashes": {
+          "official_source_file_sha256": null,
+          "cleaned_text_sha256": null,
+          "hash_status": "awaiting_official_file_and_independent_verification"
+        }
+      },
+      {
+        "ebook_id": "67724",
+        "source_id": "PG-67724",
+        "title": "O Guarany — volume 1",
+        "author": "José de Alencar",
+        "genre": "novel",
+        "partition": "hold",
+        "bibliographic_status": "express_reserved_rights_statement",
+        "edition": {
+          "year": 1883,
+          "publisher": "B. L. Garnier",
+          "place": "Rio de Janeiro",
+          "status": "edition declares reservation of property rights"
+        },
+        "rights_status": "hold_reserved_rights_and_volume_pair",
+        "reason": "Keep paired with volume 2; the edition has an express reservation and the author's validation holdout status must remain uncontaminated.",
+        "source_url": "https://www.gutenberg.org/ebooks/67724",
+        "projected_clean_characters": null,
+        "permissions": {
+          "training_permission": false,
+          "commercial_use_allowed": false,
+          "checkpoint_distribution_permission": false,
+          "legal_reviewed": false
+        },
+        "file_hashes": {
+          "official_source_file_sha256": null,
+          "cleaned_text_sha256": null,
+          "hash_status": "awaiting_official_file_and_independent_verification"
+        }
+      },
+      {
+        "ebook_id": "67725",
+        "source_id": "PG-67725",
+        "title": "O Guarany — volume 2",
+        "author": "José de Alencar",
+        "genre": "novel",
+        "partition": "hold",
+        "bibliographic_status": "express_reserved_rights_statement",
+        "edition": {
+          "year": 1883,
+          "publisher": "B. L. Garnier",
+          "place": "Rio de Janeiro",
+          "status": "edition declares reservation of property rights"
+        },
+        "rights_status": "hold_reserved_rights_and_volume_pair",
+        "reason": "Keep paired with volume 1; the edition has an express reservation and the author's validation holdout status must remain uncontaminated.",
+        "source_url": "https://www.gutenberg.org/ebooks/67725",
+        "projected_clean_characters": null,
+        "permissions": {
+          "training_permission": false,
+          "commercial_use_allowed": false,
+          "checkpoint_distribution_permission": false,
+          "legal_reviewed": false
+        },
+        "file_hashes": {
+          "official_source_file_sha256": null,
+          "cleaned_text_sha256": null,
+          "hash_status": "awaiting_official_file_and_independent_verification"
+        }
+      }
+    ]
+  },
+  "baseline_train_character_count": 3397461,
+  "baseline_machado_character_count": 2998523,
+  "proposed_new_train_character_count": 1552077,
+  "proposed_combined_literary_train_character_count": 4949538,
+  "projected_machado_share": 0.6058187653069842,
+  "author_counts": {
+    "baseline_train_authors": 2,
+    "proposed_new_train_authors": 3,
+    "proposed_total_train_authors": 5,
+    "validation_holdout_authors": [
+      "José de Alencar"
+    ],
+    "test_holdout_authors": [
+      "Aluísio Azevedo"
+    ]
+  },
+  "known_blockers": [
+    "A concentração projetada de Machado de Assis sobe para cerca de 60,6% ao retirar do treino os títulos em HOLD, acima do limite interno de diversidade de 50% usado pela auditoria anterior.",
+    "Quatro novos itens de treino ainda são candidatos pendentes; nenhum tem autorização legal final, SHA-256 do arquivo-fonte oficial ou SHA-256 do texto limpo registrado aqui.",
+    "As duas propostas anteriores discordavam sobre Raul Pompéia/José de Alencar e sobre a inclusão de obras em revisão de direitos; este manifesto escolhe José de Alencar para validação e Aluísio Azevedo para teste, deixando O Atheneu em HOLD.",
+    "O preflight também depende de volume total de texto autorizado suficiente para o checkpoint-base; esta proposta de seis partições não prova o gate de tokens BPE/parâmetro."
+  ],
+  "permissions": {
+    "training_permission": false,
+    "commercial_use_allowed": false,
+    "checkpoint_distribution_permission": false,
+    "legal_reviewed": false,
+    "active_corpus_modified": false,
+    "pretraining_started": false,
+    "sft_started": false,
+    "weights_modified": false,
+    "checkpoints_modified": false,
+    "publication_approved": false
+  },
+  "file_integrity": {
+    "status": "awaiting_official_source_files_and_publisher_hashes",
+    "rule": "Não preencher hashes com valores inferidos ou calculados sobre cópia não identificada. Guardar separadamente SHA-256 do pacote recebido, arquivo-fonte por eBook e texto limpo final.",
+    "original_archive_sha256": null,
+    "per_work_source_sha256": null,
+    "per_work_clean_text_sha256": null
+  }
+}
