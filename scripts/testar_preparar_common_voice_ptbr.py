@@ -22,7 +22,7 @@ def make_tsv(rows):
     return output.getvalue().encode("utf-8")
 
 
-def make_row(sentence_id, sentence, up="1", down="0"):
+def make_row(sentence_id, sentence, up="2", down="0"):
     return {
         "client_id": f"DO_NOT_KEEP_{sentence_id}",
         "path": f"audio/{sentence_id}.mp3",
@@ -82,7 +82,7 @@ class CommonVoiceTextPreparationTests(unittest.TestCase):
             output = Path(td) / "out"
             self.make_archive(archive)
             report = prepare_archive(archive, output)
-            self.assertEqual(report["accepted_sentences_by_split"]["train"], 7)
+            self.assertEqual(report["accepted_sentences_by_split"]["train"], 8)
             self.assertEqual(report["accepted_sentences_by_split"]["validation"], 6)
             self.assertEqual(report["accepted_sentences_by_split"]["test"], 7)
             manifest = json.loads((output / "fontes.json").read_text(encoding="utf-8"))
