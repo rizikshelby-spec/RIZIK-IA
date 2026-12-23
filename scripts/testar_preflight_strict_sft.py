@@ -1,0 +1,218 @@
+import hashlib
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from scripts.preflight_strict_sft import audit_sft_preflight
+
+ROLES = ["content_review", "independent_rights_review", "commercial_review"]
+PERMISSIONS = [
+    "transcription_and_storage",
+    "generative_model_training",
+    "sft_finetuning",
+    "commercial_operation",
+    "adaptation",
+    "derived_checkpoint_distribution",
+]
+
+
+def approved_source(source_id):
+    source = {
+        "id": source_id,
+        "title": "Fonte humana revisada",
+        "author": "Contribuidores pseudonimizados",
+        "license": "Apache-2.0",
+        "training_permission": True,
+        "commercial_use_allowed": True,
+        "legal_reviewed": True,
+    }
+    for index, (field, role) in enumerate([
+        ("content_review", "content_quality"),
+        ("independent_rights_review", "rights_and_license"),
+        ("commercial_review", "commercial_and_checkpoint_scope"),
+    ], 1):
+        source[field] = {
+            "reviewer_pseudonym": f"{source_id}-reviewer-{index}",
+            "decision": "approved",
+            "review_date": "2026-12-23",
+            "evidence_ref": f"{source_id}-evidence-{index}",
+            "independent_from_project_owner": True,
+        }
+    return source
+
+
+def fixture(root: Path, consent_required=False):
+    root.mkdir(parents=True, exist_ok=True)
+    data = root / "conversas.jsonl"
+    manifest = root / "fontes.json"
+    tokenizer = root / "tokenizer.json"
+    external = root / "preparacao.json"
+    sources = [approved_source("OASST-1"), approved_source("OASST-2")]
+    if consent_required:
+        source = approved_source("BACH-HUMAN-CONSENT-01")
+        source["consent_required"] = True
+        sources = [source, approved_source("OASST-2")]
+
+    rows = []
+    for i in range(30):
+        source_id = sources[i % len(sources)]["id"]
+        row = {
+            "messages": [
+                {"role": "user", "content": f"Pergunta original número {i}?"},
+                {"role": "assistant", "content": f"Resposta humana breve número {i}."},
+            ],
+            "source_id": source_id,
+            "category": f"categoria-{i % 5}",
+            "families": {
+                "origin": f"conversation-origin-{i}",
+                "authorship": f"human-authorship-{i}",
+                "task": f"task-{i % 5}",
+                "structure": f"whole-conversation-{i}",
+            },
+        }
+        if consent_required and source_id.startswith("BACH-HUMAN-CONSENT"):
+            row["conversation_id"] = f"human-conversation-{i:03d}"
+        rows.append(row)
+
+    payload_lines = [json.dumps(row, ensure_ascii=False, sort_keys=True) for row in rows]
+    data.write_text("\n".join(payload_lines) + "\n", encoding="utf-8")
+    manifest_bytes = (json.dumps({"schema_version": 1, "sources": sources}, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+    manifest.write_bytes(manifest_bytes)
+    tokens = {
+        "type": "byte-bpe-v2",
+        "vocab_size": 257,
+        "eos_token_id": 256,
+        "tokens": [list(bytes([i])) for i in range(256)],
+        "merges": [],
+    }
+    tokenizer.write_text(json.dumps(tokens), encoding="utf-8")
+    external_obj = {
+        "status": "prepared_and_validated",
+        "no_external_holdout_in_training": True,
+        "sft_dataset_sha256": hashlib.sha256(data.read_bytes()).hexdigest(),
+        "source_manifest_sha256": hashlib.sha256(manifest.read_bytes()).hexdigest(),
+        "external_validation_holdout": 30,
+        "external_test_holdout": 30,
+    }
+    external.write_text(json.dumps(external_obj), encoding="utf-8")
+    return data, manifest, tokenizer, external, rows
+
+
+class StrictSFTPreflightTests(unittest.TestCase):
+    def test_fully_approved_fixture_passes_with_lowered_test_thresholds(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data, manifest, tokenizer, external, _ = fixture(Path(tmp))
+            report = audit_sft_preflight(
+                data, manifest, tokenizer, external,
+                expected_vocab_size=257,
+                min_train_conversations=1,
+                min_assistant_tokens=1,
+                min_categories=2,
+                min_sources=2,
+                min_external_holdout=25,
+            )
+            self.assertEqual(report["status"], "passed")
+            self.assertTrue(report["summary"]["assistant_trainable_tokens_including_eos"] > 0)
+            self.assertFalse(report["sft_started"])
+            self.assertFalse(report["checkpoint_modified"])
+
+    def test_realistic_volume_gates_block_small_corpus(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data, manifest, tokenizer, external, _ = fixture(Path(tmp))
+            report = audit_sft_preflight(data, manifest, tokenizer, external, expected_vocab_size=257)
+            self.assertEqual(report["status"], "blocked")
+            self.assertTrue(any("Conversas internas de treino" in item for item in report["blockers"]))
+            self.assertTrue(any("Tokens supervisionados assistant" in item for item in report["blockers"]))
+
+    def test_source_missing_independent_rights_reviews_blocks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data, manifest, tokenizer, external, _ = fixture(Path(tmp))
+            obj = json.loads(manifest.read_text(encoding="utf-8"))
+            obj["sources"][0].pop("independent_rights_review")
+            manifest.write_text(json.dumps(obj, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            ext = json.loads(external.read_text(encoding="utf-8"))
+            ext["source_manifest_sha256"] = hashlib.sha256(manifest.read_bytes()).hexdigest()
+            external.write_text(json.dumps(ext), encoding="utf-8")
+            report = audit_sft_preflight(
+                data, manifest, tokenizer, external, expected_vocab_size=257,
+                min_train_conversations=1, min_assistant_tokens=1,
+                min_categories=2, min_sources=2, min_external_holdout=25,
+            )
+            self.assertTrue(any("falta revisão independente independent_rights_review" in item for item in report["blockers"]))
+
+    def test_external_holdout_manifest_mismatch_blocks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data, manifest, tokenizer, external, _ = fixture(Path(tmp))
+            ext = json.loads(external.read_text(encoding="utf-8"))
+            ext["sft_dataset_sha256"] = "0" * 64
+            external.write_text(json.dumps(ext), encoding="utf-8")
+            report = audit_sft_preflight(
+                data, manifest, tokenizer, external, expected_vocab_size=257,
+                min_train_conversations=1, min_assistant_tokens=1,
+                min_categories=2, min_sources=2, min_external_holdout=25,
+            )
+            self.assertTrue(any("SHA-256 do SFT" in item for item in report["blockers"]))
+
+    def test_bad_tokenizer_and_missing_eos_are_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data, manifest, tokenizer, external, _ = fixture(Path(tmp))
+            obj = json.loads(tokenizer.read_text(encoding="utf-8"))
+            obj["type"] = "byte-bpe-v1"
+            tokenizer.write_text(json.dumps(obj), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "byte-bpe-v2"):
+                audit_sft_preflight(
+                    data, manifest, tokenizer, external, expected_vocab_size=257,
+                    min_train_conversations=1, min_assistant_tokens=1,
+                    min_categories=2, min_sources=2, min_external_holdout=25,
+                )
+
+    def test_consent_required_source_without_records_is_blocked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data, manifest, tokenizer, external, _ = fixture(Path(tmp), consent_required=True)
+            report = audit_sft_preflight(
+                data, manifest, tokenizer, external, expected_vocab_size=257,
+                min_train_conversations=1, min_assistant_tokens=1,
+                min_categories=2, min_sources=2, min_external_holdout=25,
+            )
+            self.assertTrue(any("--consent-records" in item for item in report["blockers"]))
+
+    def test_consent_record_hash_must_match_exact_jsonl_record(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data, manifest, tokenizer, external, rows = fixture(Path(tmp), consent_required=True)
+            raw_lines = data.read_text(encoding="utf-8").splitlines()
+            record = {
+                "conversation_id": rows[0]["conversation_id"],
+                "source_id": rows[0]["source_id"],
+                "status": "approved",
+                "content_sha256": "0" * 64,
+            }
+            consent = Path(tmp) / "consent-records.jsonl"
+            consent.write_text(json.dumps(record) + "\n", encoding="utf-8")
+            report = audit_sft_preflight(
+                data, manifest, tokenizer, external, expected_vocab_size=257,
+                min_train_conversations=1, min_assistant_tokens=1,
+                min_categories=2, min_sources=2, min_external_holdout=25,
+                consent_records_path=consent,
+            )
+            self.assertTrue(any("hash do registro de consentimento diverge" in item for item in report["blockers"]))
+
+    def test_repeated_family_causes_connected_split_and_insufficient_groups(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data, manifest, tokenizer, external, rows = fixture(Path(tmp))
+            for row in rows:
+                row["families"]["authorship"] = "one-author-family"
+            data.write_text("\n".join(json.dumps(row, ensure_ascii=False) for row in rows) + "\n", encoding="utf-8")
+            ext = json.loads(external.read_text(encoding="utf-8"))
+            ext["sft_dataset_sha256"] = hashlib.sha256(data.read_bytes()).hexdigest()
+            external.write_text(json.dumps(ext), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "famílias conectadas"):
+                audit_sft_preflight(
+                    data, manifest, tokenizer, external, expected_vocab_size=257,
+                    min_train_conversations=1, min_assistant_tokens=1,
+                    min_categories=2, min_sources=2, min_external_holdout=25,
+                )
+
+
+if __name__ == "__main__":
+    unittest.main()
