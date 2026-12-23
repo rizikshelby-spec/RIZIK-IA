@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "status": "draft_human_review_required",
+  "intended_use": "candidate_exercises_only",
+  "training_permission": false,
+  "evaluation_permission": false,
+  "sources": [
+    {
+      "id": "BACH-SYNTHETIC-DRAFT-20261223",
+      "title": "Rascunho sintético de exercícios independentes BACH — 2026-12-23",
+      "author": "Conteúdo sintético gerado com assistência de IA; autoria e revisão humana pendentes",
+      "license": "Unreviewed-AI-generated-draft",
+      "training_permission": false,
+      "evaluation_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "review_status": "pending_human_review",
+      "permission_reference": "",
+      "review_note": "Não usar em pré-treino, SFT, RAG, benchmark oficial ou holdout até revisão humana, edição e autorização explícita. Todo o lote compartilha uma única família de origem/autoria e não deve ser dividido artificialmente entre treino e avaliação."
+    }
+  ]
+}
