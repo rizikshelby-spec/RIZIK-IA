@@ -9,7 +9,7 @@ Cada .txt em corpus/ deve conter texto autorizado para treinamento.
 O script separa documentos inteiros em treino, validação e teste independente para reduzir vazamento.
 """
 from __future__ import annotations
-import argparse, json, math, random, hashlib
+import argparse, json, math, random, hashlib, tempfile
 from pathlib import Path
 from typing import List
 import torch
@@ -381,6 +381,121 @@ def enforce_minimum_training_scale(train_tokens, parameters, minimum_ratio):
     }
 
 
+
+def execute_strict_pretraining_preflight(
+    data_dir,
+    document_splits,
+    tokenizer,
+    parameter_count,
+    *,
+    min_tokens_per_parameter=DEFAULT_MIN_TRAIN_TOKENS_PER_PARAMETER,
+    report_path=None,
+):
+    """Executa o gate estrito com os mesmos textos/tokens que alimentarão o otimizador."""
+    from scripts.preflight_strict_pretraining import audit_preflight
+
+    data_root = Path(data_dir).resolve()
+    manifest_path = data_root / "fontes.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest_documents = manifest.get("documents")
+    manifest_sources = manifest.get("sources")
+    if not isinstance(manifest_documents, list) or not isinstance(manifest_sources, list):
+        raise ValueError("Manifesto estrito precisa conter documents e sources como listas.")
+
+    loaded_texts = {}
+    for split_name, selected in document_splits.items():
+        if split_name not in {"train", "validation", "test"}:
+            raise ValueError(f"Split desconhecido no préflight: {split_name}")
+        for source_path, text_value in selected:
+            resolved = Path(source_path).resolve()
+            if resolved in loaded_texts:
+                raise ValueError(f"Documento duplicado entre splits antes do préflight: {resolved}")
+            loaded_texts[resolved] = (split_name, text_value)
+
+    token_documents = []
+    split_totals = {"train": 0, "validation": 0, "test": 0}
+    seen_paths = set()
+    for row in manifest_documents:
+        relative = Path(str(row.get("path", "")))
+        if not str(relative) or relative.is_absolute() or ".." in relative.parts:
+            raise ValueError("Manifesto contém caminho inválido no préflight estrito.")
+        absolute = (data_root / relative).resolve()
+        try:
+            absolute.relative_to(data_root)
+        except ValueError as exc:
+            raise ValueError(f"Documento fora da raiz do corpus: {relative}") from exc
+        if absolute not in loaded_texts:
+            raise ValueError(f"Documento do manifesto não foi carregado pelo motor: {relative}")
+        split_name, text_value = loaded_texts[absolute]
+        if split_name != row.get("split"):
+            raise ValueError(f"Split real do motor diverge do manifesto: {relative}")
+        token_count = len(tokenizer.encode(text_value, add_eos=True))
+        if token_count < 1:
+            raise ValueError(f"Documento sem tokens BPE: {relative}")
+        expected_hash = str(row.get("sha256", "")).lower()
+        token_documents.append({
+            "path": relative.as_posix(),
+            "sha256": expected_hash,
+            "act_split": split_name,
+            "tokens_including_eos": token_count,
+        })
+        split_totals[split_name] += token_count
+        seen_paths.add(absolute)
+
+    if seen_paths != set(loaded_texts):
+        extras = sorted(str(path) for path in set(loaded_texts) - seen_paths)
+        raise ValueError("Motor carregou documentos não declarados no manifesto: " + ", ".join(extras))
+
+    tokenizer_type = getattr(tokenizer, "format_type", None)
+    budget = {
+        "schema_version": 1,
+        "source_manifest_sha256": hashlib.sha256(manifest_path.read_bytes()).hexdigest(),
+        "source_validation": {
+            "documents": len(manifest_documents),
+            "sources": len(manifest_sources),
+        },
+        "tokenizer": {
+            "type": tokenizer_type,
+            "vocab_size": int(tokenizer.vocab_size),
+            "eos_token_id": getattr(tokenizer, "eos_token_id", None),
+        },
+        "parameter_count_reference": int(parameter_count),
+        "splits": {
+            split_name: {"tokens_including_eos": count}
+            for split_name, count in split_totals.items()
+        },
+        "documents": token_documents,
+    }
+
+    with tempfile.TemporaryDirectory(prefix="bach-strict-preflight-") as temporary:
+        budget_path = Path(temporary) / "token-budget.json"
+        budget_path.write_text(
+            json.dumps(budget, ensure_ascii=False, indent=2) + "\\n",
+            encoding="utf-8",
+        )
+        report = audit_preflight(
+            data_root,
+            manifest_path,
+            budget_path,
+            min_tokens_per_parameter=float(min_tokens_per_parameter),
+            min_train_authors=4,
+            max_dominant_author_share=0.50,
+            min_train_genres=3,
+        )
+
+    report["token_budget_sha256"] = hashlib.sha256(
+        json.dumps(budget, ensure_ascii=False, sort_keys=True).encode("utf-8")
+    ).hexdigest()
+    if report_path is not None:
+        target = Path(report_path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(
+            json.dumps(report, ensure_ascii=False, indent=2) + "\\n",
+            encoding="utf-8",
+        )
+    return report
+
+
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--data-dir",default="corpus");ap.add_argument("--out-dir",default="artifacts/bach-core")
@@ -427,6 +542,34 @@ def main():
     device="cuda" if torch.cuda.is_available() else "cpu"
     model=BACHGPT(tok.vocab_size,args.context,args.width,args.layers,args.heads).to(device)
     parameter_count=sum(p.numel() for p in model.parameters())
+    try:
+        strict_preflight = execute_strict_pretraining_preflight(
+            data_root,
+            {
+                "train": train_docs,
+                "validation": val_docs,
+                "test": test_docs,
+            },
+            tok,
+            parameter_count,
+            min_tokens_per_parameter=args.min_train_tokens_per_parameter,
+            report_path=Path(args.out_dir) / "preflight-strict-pretraining.json",
+        )
+    except (OSError, ValueError, KeyError) as exc:
+        raise SystemExit(f"PRÉ-TREINO BLOQUEADO: preflight estrito inválido: {exc}") from exc
+    print(
+        "PRE-FLIGHT ESTRITO BACH:\\n"
+        + json.dumps(strict_preflight, ensure_ascii=False, indent=2),
+        flush=True,
+    )
+    if strict_preflight["status"] != "passed":
+        raise SystemExit(
+            "PRÉ-TREINO BLOQUEADO ANTES DO OTIMIZADOR: "
+            + f"{len(strict_preflight['blockers'])} gate(s) não passaram. "
+            "Consulte preflight-strict-pretraining.json."
+        )
+    if strict_preflight["summary"]["train_tokens"] != len(train):
+        raise SystemExit("PRÉ-TREINO BLOQUEADO: tokens do preflight divergem do tensor de treino.")
     try:
         scale_gate=enforce_minimum_training_scale(
             len(train),parameter_count,args.min_train_tokens_per_parameter
