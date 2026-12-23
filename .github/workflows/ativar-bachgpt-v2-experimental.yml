@@ -18,6 +18,7 @@ concurrency:
 
 jobs:
   ativar-base:
+    if: false # Ativação suspensa até base autorizada e avaliação independente aprovadas.
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
