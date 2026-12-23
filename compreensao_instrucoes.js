@@ -161,7 +161,13 @@ function detectLengths(text) {
     .map(({ _index, _key, ...item }) => item);
 }
 function detectLength(text) {
-  return detectLengths(text)[0] || null;
+  const item = detectLengths(text)[0];
+  if (!item) return null;
+  const result = { unit: item.unit };
+  if (item.max !== undefined) result.max = item.max;
+  if (item.exact !== undefined) result.exact = item.exact;
+  if (item.min !== undefined) result.min = item.min;
+  return result;
 }
 function findReference(text, history, dialogState) {
   const value = normalize(text);
@@ -200,7 +206,13 @@ function interpret(text, context = {}) {
   const tone = isInstruction ? detectTone(parseable) : "";
   const language = isInstruction ? detectLanguage(parseable) : "";
   const lengths = isInstruction ? detectLengths(parseable) : [];
-  const length = lengths[0] || null;
+  const firstLength = lengths[0];
+  const length = firstLength ? {
+    unit: firstLength.unit,
+    ...(firstLength.max !== undefined ? { max: firstLength.max } : {}),
+    ...(firstLength.exact !== undefined ? { exact: firstLength.exact } : {}),
+    ...(firstLength.min !== undefined ? { min: firstLength.min } : {})
+  } : null;
   const reference = findReference(parseable, context.history, context.dialogState);
   const unresolvedReference = reference.detected && !reference.resolved;
   const taskList = tasks.length ? tasks : (isInstruction ? [{ order: 1, text: parseable.slice(0, 500) }] : []);
