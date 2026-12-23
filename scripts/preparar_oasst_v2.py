@@ -350,6 +350,10 @@ def prepare(
         "source_manifest_sha256": hashlib.sha256(
             source_manifest_path.read_bytes()
         ).hexdigest(),
+        # Hash separado do manifesto efetivamente consumido pelo treinador.
+        "sft_source_manifest_sha256": hashlib.sha256(
+            (sft_dir / "fontes.json").read_bytes()
+        ).hexdigest(),
         "categories_train": dict(sorted(Counter(row["category"] for row in train_rows).items())),
         "preference_data": preference_stats,
         "pretraining_documents": 0,
