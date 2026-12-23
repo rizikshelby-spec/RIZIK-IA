@@ -53,7 +53,7 @@ def build_training_provenance(data_path):
     ]
     if revoked:
         raise ValueError(
-            "Treinamento bloqueado: permissão de treino/comercial/revisão ausente para: "
+            "Treinamento bloqueado: permissões revogadas ou ausentes de treino/comercial/revisão para: "
             + ", ".join(revoked)
         )
     return {
