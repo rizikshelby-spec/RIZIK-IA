@@ -351,6 +351,69 @@ def selected_assistant_authors_by_tree(
             if authors:
                 selected[(slug, tree_id)] = authors
 
+    # Pares de preferência humanos rankeados também são exemplos assistant
+    # supervisionados, mesmo quando a árvore não gera um diálogo multi-turno.
+    # Inclui apenas o lado escolhido (rank menor ou quality maior); rejected
+    # nunca entra na família nem no texto de treino.
+    for dataset, rows in datasets_with_rows:
+        slug = str(dataset["slug"])
+        eligible = {
+            str(row.get("message_id", "")): row
+            for row in rows
+            if isinstance(row, dict) and not rejection_reason(row)
+        }
+        children: dict[str, list[dict[str, Any]]] = defaultdict(list)
+        for row in eligible.values():
+            parent_id = row.get("parent_id")
+            parent_key = str(parent_id).strip() if parent_id is not None else ""
+            if parent_key and parent_key in eligible:
+                children[parent_key].append(row)
+
+        for parent_id, candidates_all in children.items():
+            parent_row = eligible[parent_id]
+            if str(parent_row.get("role", "")).casefold() != "prompter":
+                continue
+            candidates = [
+                child for child in candidates_all
+                if str(child.get("role", "")).casefold() == "assistant"
+            ]
+            if len(candidates) < 2:
+                continue
+
+            ranked: list[tuple[int, dict[str, Any]]] = []
+            for child in candidates:
+                raw_rank = child.get("rank")
+                if isinstance(raw_rank, bool) or raw_rank is None:
+                    continue
+                try:
+                    ranked.append((int(raw_rank), child))
+                except (TypeError, ValueError):
+                    continue
+
+            chosen_rows: list[dict[str, Any]] = []
+            if len(ranked) >= 2 and min(value for value, _ in ranked) < max(value for value, _ in ranked):
+                best_rank = min(value for value, _ in ranked)
+                chosen_rows = [row for value, row in ranked if value == best_rank]
+            else:
+                scored = [
+                    (_label_values(child.get("labels")).get("quality"), child)
+                    for child in candidates
+                ]
+                scored = [(float(value), row) for value, row in scored if value is not None]
+                if len(scored) >= 2 and min(value for value, _ in scored) < max(value for value, _ in scored):
+                    best_quality = max(value for value, _ in scored)
+                    chosen_rows = [row for value, row in scored if value == best_quality]
+
+            tree_id = str(parent_row.get("message_tree_id", "")).strip()
+            if not tree_id or not chosen_rows:
+                continue
+            tree_key = (slug, tree_id)
+            tree_authors = selected.setdefault(tree_key, set())
+            for chosen in chosen_rows:
+                user_id = str(chosen.get("user_id", "")).strip()
+                if user_id:
+                    tree_authors.add(user_id)
+
     return selected
 
 
@@ -519,7 +582,7 @@ def build_conversations(
                 "families": {
                     "origin": f"openassistant:{dataset['slug']}:tree:{tree_id}",
                     # Árvores que compartilham qualquer participante ficam no mesmo split.
-                    "authorship": authorship_by_tree[(dataset["slug"], tree_id)],
+                    "authorship": family_id,
                     "task": f"openassistant:{dataset['slug']}:dialogue-tree:{tree_id}",
                     "structure": f"openassistant:{dataset['slug']}:path:{leaf_id}",
                 },
@@ -563,6 +626,7 @@ def build_preference_pairs(
     dataset: dict[str, Any] = DATASETS[0],
     redactions: Counter | None = None,
     authorship_by_tree: dict[tuple[str, str], str] | None = None,
+    diagnostics: Counter | None = None,
 ) -> list[dict[str, Any]]:
     """Extrai pares humanos escolhidos/rejeitados para DPO, sem misturá-los ao SFT.
 
@@ -572,6 +636,7 @@ def build_preference_pairs(
     e privacidade usados no corpus conversacional.
     """
     redactions = redactions if redactions is not None else Counter()
+    diagnostics = diagnostics if diagnostics is not None else Counter()
     eligible: dict[str, dict[str, Any]] = {}
     authorship_by_tree = authorship_by_tree or build_author_clusters_by_tree([(dataset, rows)])
     for row in rows:
@@ -636,6 +701,10 @@ def build_preference_pairs(
 
         tree_id = str(parent.get("message_tree_id", "")).strip()
         if not tree_id:
+            continue
+        family_id = authorship_by_tree.get((dataset["slug"], tree_id))
+        if not family_id:
+            diagnostics["preference_tree_without_supervised_author_family"] += len(comparisons)
             continue
         prompt_text = sanitize_text(str(parent["text"]).strip(), redactions)
         if not prompt_text:
@@ -814,8 +883,10 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
             rows, rejected, dataset, redactions, diagnostics, authorship_by_tree
         )
         preference_redactions: Counter = Counter()
+        preference_diagnostics: Counter = Counter()
         preference_pairs = build_preference_pairs(
-            rows, dataset, preference_redactions, authorship_by_tree
+            rows, dataset, preference_redactions, authorship_by_tree,
+            preference_diagnostics
         )
         total_rows += len(rows)
 
