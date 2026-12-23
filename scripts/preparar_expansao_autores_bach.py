@@ -80,6 +80,35 @@ WORKS = [
         ),
     },
     {
+        "source_id": "PG-74475",
+        "ebook_id": 74475,
+        "title": "A Escrava Isaura",
+        "author": "Bernardo Guimarães",
+        "author_death_year": 1884,
+        "public_domain_start_year": 1955,
+        "original_publication_year": 1875,
+        "edition_evidence_status": "catalog_abl_and_bndigital_bibliography_confirmed_pending_file_review",
+        "edition_note": (
+            "Project Gutenberg identifies Rio de Janeiro: B. L. Garnier, 1875; "
+            "the ABL bibliography lists the work in 1875."
+        ),
+        "genre": "novel",
+        "subject": "romance brasileiro, escravidão e abolicionismo",
+        "proposed_split": "train",
+        "source_urls": [
+            "https://www.gutenberg.org/ebooks/74475",
+            "https://www.academia.org.br/academicos/bernardo-guimaraes/biografia",
+            "https://www.academia.org.br/academicos/bernardo-guimaraes/bibliografia",
+            "https://bndigital.bn.gov.br/bernardo-guimaraes/",
+        ],
+        "review_notes": (
+            "Review historical racial language, stereotypes and depictions of slavery; "
+            "preserve the primary text without silently modernizing or sanitizing it. "
+            "Exclude platform material and images; keep contextual human review in the "
+            "source dossier before any training decision."
+        ),
+    },
+    {
         "source_id": "PG-68541",
         "ebook_id": 68541,
         "title": "O Atheneu (chronica de saudades)",
