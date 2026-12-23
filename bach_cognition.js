@@ -709,7 +709,7 @@ function auditInstructionOutput(value, instructionPlan={}) {
   if(limit.scope==="per_item"&&limit.unit==="words"){
    if(!itemCount){issues.push("limite por item exige uma lista identificável");continue;}
    const exceeded=listLines.some(line=>(line.match(/\S+/g)||[]).length>Number(limit.max));
-   if(exceeded)issues.push("cada item deve conter no máximo "+limit.max+" palavras");
+   if(exceeded)issues.push("limite excedido: no máximo "+limit.max+" palavras por item");
    continue;
   }
   if(actual===null)continue;
