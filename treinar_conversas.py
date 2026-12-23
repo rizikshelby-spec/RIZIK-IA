@@ -176,11 +176,17 @@ def split_conversations(rows,seed=20261213):
     # menos de 10 conversas. Nenhuma família é quebrada ou compartilhada.
     random.Random(seed).shuffle(groups)
     groups.sort(key=len, reverse=True)
-    n_test=max(1,round(len(groups)*0.1))
-    n_val=max(1,round(len(groups)*0.1))
+    # Exige ao menos três componentes independentes em cada partição.
+    # Com menos de nove componentes, não existe uma separação com três
+    # grupos de autoria/origem/tarefa/estrutura em train, validation e test.
+    n_test=max(3,round(len(groups)*0.1))
+    n_val=max(3,round(len(groups)*0.1))
     n_train=len(groups)-n_test-n_val
-    if n_train<1:
-        raise ValueError("Famílias independentes insuficientes para três conjuntos.")
+    if n_train<3:
+        raise ValueError(
+            f"Isolamento independente bloqueado: {len(groups)} componentes; "
+            "são necessários pelo menos 9 (3 por partição)."
+        )
     train_groups=groups[:n_train]
     val_groups=groups[n_train:n_train+n_val]
     test_groups=groups[n_train+n_val:]
