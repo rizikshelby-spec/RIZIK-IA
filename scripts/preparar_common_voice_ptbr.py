@@ -130,7 +130,7 @@ def read_archive(path: str | Path) -> tuple[list[dict[str, Any]], Counter[str]]:
         # Fail closed: do not persist a corpus whose speaker families cross splits.
         raise ValueError("IDs de locutor aparecem em mais de uma partição oficial.")
 
-    rejected["unique_speakers_audit_total"] = sum(len(values) for values in speakers_by_split.values())
+    rejected["speaker_audit_unique_speakers"] = sum(len(values) for values in speakers_by_split.values())
     return rows, rejected
 
 
@@ -164,6 +164,7 @@ def prepare_archive(archive_path: str | Path, output_dir: str | Path, *, expecte
     if expected_sha256 and archive_sha.casefold() != expected_sha256.casefold():
         raise ValueError("SHA-256 do arquivo diverge do valor esperado.")
     rows, rejected = read_archive(archive_path)
+    speaker_count_audited = rejected.pop("speaker_audit_unique_speakers", 0)
     rows = deduplicate_preserving_official_splits(rows, rejected)
 
     by_split = {
@@ -260,6 +261,7 @@ def prepare_archive(archive_path: str | Path, output_dir: str | Path, *, expecte
         "speaker_identifiers_exported": False,
         "speaker_id_values_persisted": False,
         "speaker_splits_verified_disjoint": True,
+        "speaker_count_audited": speaker_count_audited,
         "audio_extracted_or_exported": False,
         "training_permission": False,
         "training_started": False,
