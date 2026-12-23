@@ -251,7 +251,7 @@ class StrictSFTPreflightTests(unittest.TestCase):
             tokenizer.write_text(json.dumps(obj), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "byte-bpe-v2"):
                 audit_sft_preflight(
-                    data, manifest, tokenizer, external, expected_vocab_size=257,
+                    data, manifest, tokenizer, external, holdout_dir, expected_vocab_size=257,
                     min_train_conversations=1, min_assistant_tokens=1,
                     min_categories=2, min_sources=2, min_external_holdout=25,
                 )
@@ -340,7 +340,7 @@ class StrictSFTPreflightTests(unittest.TestCase):
             external.write_text(json.dumps(ext), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "famílias conectadas"):
                 audit_sft_preflight(
-                    data, manifest, tokenizer, external, expected_vocab_size=257,
+                    data, manifest, tokenizer, external, holdout_dir, expected_vocab_size=257,
                     min_train_conversations=1, min_assistant_tokens=1,
                     min_categories=2, min_sources=2, min_external_holdout=25,
                 )
