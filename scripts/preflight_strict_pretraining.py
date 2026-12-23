@@ -231,9 +231,16 @@ def audit_source_readiness(
         if file_path not in loaded:
             blockers.append(f"{relative_text}: documento não foi carregado pelo motor.")
         else:
-            loaded_split, _loaded_text = loaded[file_path]
+            loaded_split, loaded_text = loaded[file_path]
             if loaded_split != split:
                 blockers.append(f"{relative_text}: split carregado diverge do manifesto.")
+            try:
+                on_disk_text = file_path.read_text(encoding="utf-8")
+            except UnicodeDecodeError:
+                blockers.append(f"{relative_text}: texto no disco não é UTF-8 válido.")
+            else:
+                if loaded_text != on_disk_text:
+                    blockers.append(f"{relative_text}: texto carregado pelo motor diverge dos bytes revisados.")
         by_split[split].append(document)
 
         source = source_by_id[source_id]
