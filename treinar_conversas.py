@@ -62,8 +62,9 @@ def build_training_provenance(data_path):
         independent_review_blockers.extend(_source_review_blockers(source, source_id))
     if independent_review_blockers:
         raise ValueError(
-            "Treinamento conversacional bloqueado: faltam aprovações humanas independentes "
-            "ou há revisão/hash inválido: " + " | ".join(independent_review_blockers)
+            "Treinamento conversacional bloqueado: permissões revogadas/ausentes ou faltam "
+            "aprovações humanas independentes; há revisão/hash inválido: "
+            + " | ".join(independent_review_blockers)
         )
 
     revoked = [
