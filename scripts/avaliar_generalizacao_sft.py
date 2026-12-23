@@ -39,6 +39,7 @@ def evaluate_external_holdout(
     tokenizer_path: str | Path,
     data_path: str | Path,
     manifest_path: str | Path,
+    preparation_report_path: str | Path,
     *,
     holdout_name: str,
     batch_size: int = 16,
@@ -49,7 +50,8 @@ def evaluate_external_holdout(
     tokenizer_file = Path(tokenizer_path)
     data_file = Path(data_path)
     source_manifest_file = Path(manifest_path)
-    for path in (checkpoint_file, tokenizer_file, data_file, source_manifest_file):
+    preparation_report_file = Path(preparation_report_path)
+    for path in (checkpoint_file, tokenizer_file, data_file, source_manifest_file, preparation_report_file):
         if not path.is_file():
             raise FileNotFoundError(f"Arquivo obrigatório ausente: {path}")
     if holdout_name not in {"validation", "test"}:
@@ -58,6 +60,17 @@ def evaluate_external_holdout(
         raise ValueError("batch_size/preview_count/preview_tokens inválidos.")
 
     source_validation = validate_conversation_corpus(data_file, source_manifest_file)
+    preparation = json.loads(preparation_report_file.read_text(encoding="utf-8"))
+    expected_data_hash = preparation.get(
+        "validation_holdout_sha256" if holdout_name == "validation" else "test_holdout_sha256"
+    )
+    expected_manifest_hash = preparation.get("holdout_source_manifest_sha256")
+    if expected_data_hash != sha256_file(data_file):
+        raise ValueError(f"SHA-256 do holdout {holdout_name} não corresponde à preparação.")
+    if expected_manifest_hash != sha256_file(source_manifest_file):
+        raise ValueError("SHA-256 do manifesto não corresponde à preparação.")
+    if preparation.get("no_external_holdout_in_training") is not True:
+        raise ValueError("Relatório não comprova isolamento dos holdouts.")
     rows = load_conversations(data_file)
     checkpoint = torch.load(checkpoint_file, map_location="cpu", weights_only=False)
     cfg = dict(checkpoint.get("config") or {})
@@ -126,6 +139,7 @@ def evaluate_external_holdout(
         "assistant_token_loss": total_loss / max(1, total_tokens),
         "data_sha256": sha256_file(data_file),
         "source_manifest_sha256": sha256_file(source_manifest_file),
+        "preparation_report_sha256": sha256_file(preparation_report_file),
         "checkpoint_sha256": sha256_file(checkpoint_file),
         "tokenizer_sha256": sha256_file(tokenizer_file),
         "source_validation": source_validation,
@@ -146,6 +160,7 @@ def main() -> None:
     parser.add_argument("--tokenizer", required=True)
     parser.add_argument("--data", required=True)
     parser.add_argument("--manifest", required=True)
+    parser.add_argument("--preparation-report", required=True)
     parser.add_argument("--holdout", required=True, choices=("validation", "test"))
     parser.add_argument("--batch-size", type=int, default=16)
     parser.add_argument("--preview-count", type=int, default=0)
@@ -157,6 +172,7 @@ def main() -> None:
         args.tokenizer,
         args.data,
         args.manifest,
+        args.preparation_report,
         holdout_name=args.holdout,
         batch_size=args.batch_size,
         preview_count=args.preview_count,
@@ -164,7 +180,7 @@ def main() -> None:
     )
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({
         key: report[key]
         for key in (
