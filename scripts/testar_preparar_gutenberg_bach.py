@@ -7,6 +7,7 @@ from pathlib import Path
 from scripts.preparar_gutenberg_bach import (
     EXPECTED_HELDOUT,
     read_registry,
+    build_source_record,
     validate_approved_batch,
     resolve_source_revision,
 )
@@ -30,6 +31,23 @@ class PrepareBachGutenbergTests(unittest.TestCase):
             {str(row["ebook_id"]) for row in works if row["split"] in {"validation", "test"}},
             EXPECTED_HELDOUT,
         )
+
+    def test_owner_approval_does_not_create_independent_reviews(self):
+        work = self.manifest["works"][0]
+        source = build_source_record(
+            work,
+            self.registry[f"gutenberg-{work['ebook_id']}"],
+            self.manifest["evidence"],
+        )
+        self.assertEqual(source["review_status"], "owner_confirmed_item_level_rights_review")
+        self.assertEqual(source["reviewed_document_sha256"], work["clean_sha256"])
+        self.assertEqual(source["content_review"]["decision"], "")
+        self.assertEqual(source["independent_rights_review"]["decision"], "")
+        self.assertEqual(source["commercial_review"]["decision"], "")
+        self.assertFalse(source["content_review"]["independent_from_project_owner"])
+        self.assertFalse(source["independent_rights_review"]["rights_verified"])
+        self.assertFalse(source["commercial_review"]["checkpoint_distribution_permitted"])
+        self.assertEqual(source["content_review"]["document_sha256"], "")
 
     def test_expanded_batch_accepts_new_work_only_with_matching_review_record(self):
         manifest = copy.deepcopy(self.manifest)
