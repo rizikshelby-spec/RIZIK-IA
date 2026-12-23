@@ -15,6 +15,12 @@ import shutil
 import tempfile
 from pathlib import Path
 from typing import Any
+import sys
+
+# Support direct execution via `python scripts/...py` in CI and locally.
+REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+if str(REPOSITORY_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPOSITORY_ROOT))
 
 from scripts.auditar_diversidade_pretraining import audit_pretraining_corpus
 
