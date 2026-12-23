@@ -6,8 +6,11 @@
 const normalize = value => String(value || "").normalize("NFD")
   .replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 
-const ACTION = /\b(?:corrija|corrige|conserte|conserta|arrume|arruma|melhore|melhora|aperfeicoe|aperfeicoa|implemente|implementa|adicione|adiciona|remova|remove|crie|cria|desenvolva|desenvolve|construa|faca|faz|prepare|prepara|organize|organiza|revise|revisa|analise|analisa|compare|compara|pesquise|pesquisa|investigue|investiga|explique|explica|resuma|resume|traduza|traduz|preserve|mantenha|teste|valide|verifique|documente|separe|amplie|reduza|reescreva|configure|otimize|ensine|mostre|gere|liste|calcule|responda)\b/i;
-const ACTION_START = /^(?:(?:por favor|primeiro|primeira etapa|depois|em seguida|na sequencia|por fim|finalmente)\s*[,.:;-]?\s*)?(?:(?:voce|vc)\s+)?(?:corrija|corrige|conserte|conserta|arrume|arruma|melhore|melhora|aperfeicoe|aperfeicoa|implemente|implementa|adicione|adiciona|remova|remove|crie|cria|desenvolva|desenvolve|construa|faca|faz|prepare|prepara|organize|organiza|revise|revisa|analise|analisa|compare|compara|pesquise|pesquisa|investigue|investiga|explique|explica|resuma|resume|traduza|traduz|preserve|mantenha|teste|valide|verifique|documente|separe|amplie|reduza|reescreva|configure|otimize|ensine|mostre|gere|liste|calcule|responda)\b/i;
+
+const ACTION_WORDS = "(?:corrija|corrige|corrigir|conserte|conserta|consertar|arrume|arruma|arrumar|melhore|melhora|melhorar|aperfeicoe|aperfeicoa|aperfeicoar|implemente|implementa|implementar|adicione|adiciona|adicionar|remova|remove|remover|crie|cria|criar|desenvolva|desenvolve|desenvolver|construa|construir|faca|faz|fazer|prepare|prepara|preparar|organize|organiza|organizar|revise|revisa|revisar|analise|analisa|analisar|compare|compara|comparar|pesquise|pesquisa|pesquisar|investigue|investiga|investigar|explique|explica|explicar|resuma|resume|resumir|traduza|traduz|traduzir|preserve|preservar|mantenha|manter|teste|testar|valide|validar|verifique|verificar|documente|documentar|separe|separar|amplie|ampliar|reduza|reduzir|reescreva|reescrever|configure|configurar|otimize|otimizar|ensine|ensinar|entenda|entender|compreenda|compreender|interprete|interpretar|aprenda|aprender|mostre|mostrar|gere|gerar|liste|listar|calcule|calcular|responda|responder|identifique|identificar|descreva|descrever|demonstre|demonstrar|justifique|justificar|diferencie|diferenciar|recomende|recomendar|priorize|priorizar|avalie|avaliar|selecione|selecionar|extraia|extrair|classifique|classificar|resolva|resolver|estime|estimar|determine|determinar|forneca|fornecer|ajuste|ajustar|mapeie|mapear|explore|explorar)";
+const ACTION = new RegExp("\\b" + ACTION_WORDS + "\\b", "i");
+const ACTION_START = new RegExp("^(?:(?:por favor|primeiro|primeira etapa|depois|em seguida|na sequencia|por fim|finalmente)\\s*[,.:;-]?\\s*)?(?:(?:voce|vc)\\s+)?"+ACTION_WORDS+"\\b","i");
+const ACTION_CLAUSE = new RegExp("\\b"+ACTION_WORDS+"\\b","gi");
 
 function stripCodeAndNoise(value) {
   return String(value || "")
@@ -21,7 +24,22 @@ function cleanTask(value) {
   return String(value || "")
     .replace(/^\s*(?:[-*•]|\d{1,2}[.)]|[a-z][.)])\s*/i, "")
     .replace(/^\s*(?:primeiro|depois|em seguida|na sequencia|por fim|finalmente)\s*[,.:;-]?\s*/i, "")
+    .replace(/\s+\b(?:e|tambem|alem disso|mas)\s*$/i, "")
     .replace(/\s+/g, " ").replace(/^[,;:\s]+|[,;:\s]+$/g, "").trim();
+}
+function splitActionClauses(body) {
+  const compact = String(body || "").replace(/\s+/g, " ").trim();
+  const normalized = normalize(compact);
+  const matches = [...normalized.matchAll(ACTION_CLAUSE)];
+  if (matches.length < 2) return null;
+  const clauses = [];
+  for (let i = 0; i < matches.length && clauses.length < 12; i++) {
+    const start = matches[i].index;
+    const end = i + 1 < matches.length ? matches[i + 1].index : compact.length;
+    const candidate = cleanTask(compact.slice(start, end));
+    if (candidate.length >= 8) clauses.push(candidate);
+  }
+  return clauses.length >= 2 ? clauses : null;
 }
 function extractTasks(text) {
   const lines = String(text || "").split(/\r?\n/).map(line => line.trim()).filter(Boolean);
@@ -32,10 +50,14 @@ function extractTasks(text) {
   if (structured.length >= 2) candidates = structured;
   else {
     const body = lines.join(" ");
-    const withoutOpeningMarker = body.replace(/^(?:primeiro|primeira etapa)\s*[,.:;-]?\s*/i, "");
-    const parts = withoutOpeningMarker.split(/\s*;\s*|\s+\b(?:depois|em seguida|na sequencia|por fim|finalmente)\b\s*[,.:;-]?\s*/i)
-      .map(cleanTask).filter(part => part.length >= 8);
-    candidates = parts.length >= 2 ? parts : [body];
+    const actionClauses = splitActionClauses(body);
+    if (actionClauses) candidates = actionClauses;
+    else {
+      const withoutOpeningMarker = body.replace(/^(?:primeiro|primeira etapa)\s*[,.:;-]?\s*/i, "");
+      const parts = withoutOpeningMarker.split(/\s*;\s*|\s+\b(?:depois|em seguida|na sequencia|por fim|finalmente)\b\s*[,.:;-]?\s*/)
+        .map(cleanTask).filter(part => part.length >= 8);
+      candidates = parts.length >= 2 ? parts : [body];
+    }
   }
   const tasks = [];
   for (const candidate of candidates) {
@@ -189,6 +211,57 @@ function buildPolicyBlock(plan) {
   lines.push("Não declare etapas, alterações, pesquisas ou testes como concluídos sem resultado verificável.");
   return lines.join("\n");
 }
+
+function countListItems(answer) {
+  return String(answer || "").split(/\r?\n/)
+    .filter(line => /^\s*(?:\d{1,2}[.)]|[-*•])\s+\S/.test(line)).length;
+}
+function validateResponse(answer, plan) {
+  const text = String(answer || "").trim();
+  const failures = [];
+  const checks = [];
+  if (!plan || plan.isInstruction !== true) return { passed: true, checks, failures };
+  const add = (name, passed, detail = "") => {
+    checks.push({ name, passed: Boolean(passed), ...(detail ? { detail } : {}) });
+    if (!passed) failures.push(name);
+  };
+  const length = plan.length;
+  if (length && length.unit === "words" && Number.isFinite(Number(length.max))) {
+    const words = (text.match(/\S+/g) || []).length;
+    add("max_words", words <= Number(length.max), words + "/" + length.max);
+  }
+  if (length && length.unit === "characters" && Number.isFinite(Number(length.max))) {
+    add("max_characters", text.length <= Number(length.max), text.length + "/" + length.max);
+  }
+  if (length && length.unit === "items" && Number.isFinite(Number(length.exact))) {
+    const items = countListItems(text);
+    add("exact_item_count", items === Number(length.exact), items + "/" + length.exact);
+  }
+  if (plan.outputFormat === "table") {
+    const lines = text.split(/\r?\n/).filter(line => /^\s*\|.*\|\s*$/.test(line));
+    const hasSeparator = lines.some(line => /^\s*\|(?:\s*:?-{3,}:?\s*\|)+\s*$/.test(line));
+    add("markdown_table", lines.length >= 3 && hasSeparator);
+  } else if (plan.outputFormat === "steps") {
+    add("numbered_steps", countListItems(text) >= 1 && /^\s*1[.)]\s+/m.test(text));
+  } else if (plan.outputFormat === "checklist") {
+    add("checklist_items", /^\s*[-*•]\s+\[[ xX]\]\s+\S/m.test(text));
+  } else if (plan.outputFormat === "bullets") {
+    add("bullet_items", /^\s*[-*•]\s+\S/m.test(text));
+  } else if (plan.outputFormat === "code") {
+    const fence = String.fromCharCode(96).repeat(3);
+    add("fenced_code_block", text.includes(fence) && text.indexOf(fence) !== text.lastIndexOf(fence));
+  } else if (plan.outputFormat === "json") {
+    const fence = String.fromCharCode(96).repeat(3);
+    let candidate = text;
+    if (candidate.startsWith(fence)) candidate = candidate.slice(fence.length).replace(/^json\s*/i, "");
+    if (candidate.endsWith(fence)) candidate = candidate.slice(0, -fence.length);
+    let validJson = false;
+    try { JSON.parse(candidate.trim()); validJson = true; } catch {}
+    add("valid_json", validJson);
+  }
+  return { passed: failures.length === 0, checks, failures };
+}
+
 export const CompreensaoInstrucoes = {
-  interpretar: interpret, buildPolicyBlock, detectFormat, extractTasks
+  interpretar: interpret, buildPolicyBlock, detectFormat, extractTasks, validateResponse
 };
