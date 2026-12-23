@@ -569,6 +569,28 @@ def make_source_manifest() -> dict[str, Any]:
             "dataset_revision": dataset["revision"],
             "dataset_file": dataset["file"],
             "dataset_file_sha256": dataset["sha256"],
+            "reviewed_document_sha256": dataset["sha256"],
+            # Campos vazios até três revisores humanos independentes aprovarem
+            # este arquivo exato. A permissão do proprietário não é aprovação independente.
+            "content_review": {
+                "reviewer_pseudonym": "", "decision": "pending", "review_date": "",
+                "evidence_ref": "", "independent_from_project_owner": False,
+                "document_sha256": "", "edition_integrity_verified": False,
+                "third_party_materials_reviewed": False, "privacy_reviewed": False,
+            },
+            "independent_rights_review": {
+                "reviewer_pseudonym": "", "decision": "pending", "review_date": "",
+                "evidence_ref": "", "independent_from_project_owner": False,
+                "document_sha256": "", "jurisdiction_brazil": False,
+                "rights_verified": False, "training_permitted": False,
+                "adaptation_permitted": False,
+            },
+            "commercial_review": {
+                "reviewer_pseudonym": "", "decision": "pending", "review_date": "",
+                "evidence_ref": "", "independent_from_project_owner": False,
+                "document_sha256": "", "model_training_permitted": False,
+                "commercial_use_permitted": False, "checkpoint_distribution_permitted": False,
+            },
             "training_permission": True,
             "commercial_use_allowed": True,
             "legal_reviewed": True,
@@ -734,7 +756,7 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
     )
     report = {
         "schema_version": 1,
-        "status": "license_verified_candidate_ready_for_training",
+        "status": "license_verified_candidate_pending_independent_human_reviews",
         "datasets": per_dataset,
         "language": LANGUAGE,
         "license_reported_by_datasets": LICENSE,
