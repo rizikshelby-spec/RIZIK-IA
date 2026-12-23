@@ -95,7 +95,7 @@ class PiraCandidateTests(unittest.TestCase):
 
     def test_parquet_float_flags_reject_generic_and_unverified_answers(self):
         rows = [
-            row(qa_id="G1", question_generic=1.0),
+            row(qa_id="G1", generic=1.0),
             row(qa_id="A1", in_text=0.0),
         ]
         records, report = prepare_rows({"train": rows, "validation": [], "test": []})
