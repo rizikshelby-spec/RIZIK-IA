@@ -359,6 +359,7 @@ def prepare(
         "sft_corpus_validation": sft_validation,
         "no_external_holdout_in_training": True,
         "preference_holdouts_split_with_conversations": True,
+        "training_started": False,
     }
     (output / "preparacao.json").write_text(
         json.dumps(report, ensure_ascii=False, indent=2) + "\n",
