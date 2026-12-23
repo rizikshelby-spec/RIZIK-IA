@@ -43,7 +43,7 @@ Categorias das respostas no treino externo: diálogo geral 382, tecnologia 51, c
 
 A mesma execução repetiu o benchmark dos três modelos preservados: base pré-SFT 0/31 (7/83 verificações), SFT EOS controle 0/31 (7/83) e SFT EOS ponderado 0/31 (8/83). Portanto, a base segue reprovada e qualquer novo SFT será apenas diagnóstico, não treinamento para produção.
 
-Foram acrescentados dois verificadores determinísticos independentes: (1) o quality gate Python, que verifica contratos objetivos dos 31 casos (termos, padrões, formatos e condições); (2) o auditor JS de texto, que procura resposta vazia, sinais de encoding/idioma, repetição e colapso de caracteres. Eles não são dois modelos de IA nem juízes semânticos; nenhum substitui revisão humana. Os relatórios da execução com o auditor secundário ainda precisam ser concluídos e conferidos.
+Foram acrescentados dois verificadores determinísticos independentes: (1) o quality gate Python, que verifica contratos objetivos dos 31 casos (termos, padrões, formatos e condições); (2) o auditor JS de texto, que procura resposta vazia, sinais de encoding/idioma, repetição e colapso de caracteres. Eles não são dois modelos de IA nem juízes semânticos; nenhum substitui revisão humana. Na execução 51265003394, o auditor JS encontrou: base pré-SFT com alerta de sequência de caracteres travada em logic-002 (30/31 respostas sem alertas); SFT EOS controle com 31/31 respostas sem alertas textuais, embora tenha falhado em 0/31 casos objetivos; SFT EOS ponderado com resposta vazia em math-003 (30/31 respostas sem alertas). Isso demonstra que texto sem alertas não significa resposta correta.
 
 ## Resultado da base e dos SFTs anteriores
 
