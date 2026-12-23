@@ -32,6 +32,23 @@ Data da triagem: 23/12/2026.
 - Uso candidato: texto de fala PT-BR para pré-treino linguístico apenas nos clipes com origem brasileira explicitamente identificada.
 - Não classificar como diálogo multi-turno nem como SFT. Excluir tradução inglesa, material pedagógico/editorial, clipes de Portugal quando o alvo for PT-BR e itens sem crédito/licença identificáveis.
 
+
+
+## Atualização de revisão de conteúdo — amostra documental (23/12/2026)
+
+Foi inspecionada visualmente e textualmente uma amostra oficial do PDF `cob_35.pdf`, vinculada à lição “Studio 2: Behind The Scenes — Eu também acho” (páginas impressas 344–352). A inspeção confirmou que o PDF não contém apenas fala portuguesa limpa:
+
+- o bloco “Dialog” alterna falas em português e traduções em inglês;
+- há explicações e comentários metalinguísticos de Orlando Kelm e da equipe;
+- as páginas de “Usage Notes” incluem letra de música de terceiro (Jorge Ben Jor), identificada na própria nota;
+- a cópia contém indicação CC BY em páginas do material, mas esse selo não libera automaticamente a letra de música incorporada nem transforma todos os blocos em fala original elegível.
+
+**Decisão de ingestão:** não importar PDFs brutos nem o áudio/vídeo. Em eventual pipeline textual, manter somente turnos efetivamente falados em português pelos participantes identificados no trecho e depois de revisão humana; retirar traduções, análises, notas, comentários, legendas, letras/músicas e qualquer conteúdo de terceiros sem licença própria compatível. Se uma letra ou citação protegida aparecer dentro do próprio diálogo, excluir o segmento ou a lição conforme decisão humana documentada. Não tratar nomes de participantes como autorização nem criar papéis user/assistant.
+
+**Limite da amostra:** o exemplar foi inspecionado via visualização documental; o arquivo binário local e seu SHA-256 oficial ainda não foram recebidos. A amostra não constitui revisão completa dos 35 PDFs nem aprovação da coleção. A licença institucional CC-BY é um sinal para triagem, não autorização automática de cada transcrição, gravação, tradução ou elemento de terceiro.
+
+Fonte amostrada: https://cob.coerll.utexas.edu/brazilpod/cob/wp-content/uploads/cob_35.pdf
+
 ## Revisão obrigatória antes de qualquer uso
 
 1. Fixar o item, versão, transcrição e URL; registrar SHA-256, autores/créditos, licença/atribuição e data de aquisição.
