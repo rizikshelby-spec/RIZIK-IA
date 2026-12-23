@@ -298,7 +298,7 @@ function plan(question,context={}){
  const asksMedia=/\b(audio|video|imagem|foto|midia|transcrever|transcricao|gravacao)\b/.test(rawNorm);
  const arithmeticQuestion=/\b(?:quanto\s+(?:e|da|fica|resulta)|calcule|calcular|resolva|resolver)\s+\d[\d.,]*\s*(?:%|[+\-*/×÷]\s*\d|(?:de|do|da)\s+\d)/.test(rawNorm);
  const percentageQuestion=/\b\d+(?:[.,]\d+)?\s*%\s*(?:de|do|da)\s*\d+(?:[.,]\d+)?\b/.test(rawNorm);
- const fractionComparison=/\b\d+\s*\/\s*\d+\s+(?:e|com|versus|vs)\s+\d+\s*\/\s*\d+\b/.test(rawNorm);
+ const fractionComparison=/\b\d+\s*\/\s*\d+\s+(?:e|com|versus|vs)\s+\d+\s*\/\s*\d+\b/i.test(raw);
  const asksDeterministic=/\b(calcul\w*|porcentagem|juros compostos|raiz quadrada|equacao|dias uteis|converter unidades?)\b/.test(rawNorm)||arithmeticQuestion||percentageQuestion||fractionComparison;
  const execution=buildExecutionPlan({intentInfo,shouldResearch,asksCode,asksFiles,asksMedia,asksDeterministic});
  if(current)requiredEvidence.push("publication_date_within_"+freshnessWindowDays+"_days");
