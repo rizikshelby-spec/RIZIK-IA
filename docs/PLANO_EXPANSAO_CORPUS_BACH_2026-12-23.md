@@ -115,3 +115,24 @@ Não foram criados diálogos artificiais nem recebidas novas conversas humanas n
 - `published=false`; aprovação permanece false.
 
 CI verde não significa que os dados foram adquiridos, que os direitos foram autorizados ou que o modelo foi aprovado.
+
+
+## Atualização de oportunidade: Common Voice Spontaneous Speech v6.0
+
+A Mozilla anunciou em **15/12/2026** a release Spontaneous Speech v6.0 e informou que **Brazilian Portuguese (pt-BR) abriu para contribuições** nesta modalidade. O comunicado agregado da release informa 89 línguas, 91.469 gravações e 304 horas com transcrição validada; esses totais são globais e não devem ser atribuídos ao pt-BR. O comunicado não comprova, por si só, que já exista um pacote pt-BR disponível para download.
+
+Na consulta atual ao catálogo do Mozilla Data Collective, não foi confirmada uma ficha de dataset Spontaneous Speech v6.0 com locale `pt-BR`. Portanto:
+- tratar pt-BR Spontaneous Speech como oportunidade futura/em construção, não como arquivo recebido;
+- não inventar tamanho, contagens, IDs, hash ou número de horas para pt-BR;
+- monitorar a publicação de uma ficha e de um arquivo oficial com locale pt-BR antes de criar um importador ou workflow de ingestão;
+- se publicado, usar somente transcrições efetivamente validadas, descartar áudio e metadados de locutor, preservar as partições por falante e verificar a licença e restrições na ficha exata;
+- respeitar a proibição de tentar identificar falantes e a regra oficial de não re-hospedar/recompartilhar os arquivos;
+- não contar os segmentos como diálogo user/assistant ou como conversas SFT: são respostas espontâneas para uma tarefa de ASR. No máximo poderão ser avaliados, após aprovação, como suplemento textual de linguagem falada para pré-treino.
+
+Fontes oficiais:
+- Anúncio da release, 15/12/2026: https://discourse.mozilla.org/t/common-voice-scripted-speech-v28-0-and-spontaneous-speech-v6-0-released/150781
+- Detalhes globais da release v6.0: https://community.mozilladatacollective.com/common-voice-v28/
+- Acesso por Mozilla Data Collective, licença CC0 para datasets de idioma e restrição de identificação de falantes: https://common-voice.github.io/common-voice-docs/en/datasets/
+- Busca do catálogo MDC: https://mozilladatacollective.com/datasets?q=Common+Voice+Spontaneous+Speech
+
+**Decisão:** manter o pipeline de Common Voice 26.0 Scripted Speech em quarentena aguardando o arquivo e checksum oficiais; registrar Spontaneous Speech v6.0 pt-BR como oportunidade para uma revisão futura, sem ingestão ou contagem para SFT nesta etapa.
