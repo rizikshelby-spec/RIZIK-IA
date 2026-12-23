@@ -8,6 +8,7 @@ from scripts.importar_carolina_ptbr import (
     iter_tei_documents,
     normalize_license,
     parse_taxonomy_checksum,
+    personal_data_flags,
     inspect_license_metadata,
     TAXONOMY_FOLDERS,
 )
@@ -234,6 +235,34 @@ class CarolinaLicenseTests(unittest.TestCase):
         result = extract_document(ET.fromstring(xml))
         self.assertFalse(result["eligible"])
         self.assertEqual(result["reason"], "synthetic_origin_metadata")
+
+    def test_personal_data_scanner_detects_email_cpf_cnpj_and_phone(self):
+        text = (
+            "Contato pessoa@example.org; CPF 123.456.789-00; "
+            "CNPJ 12.345.678/0001-90; telefone (41) 99999-1234."
+        )
+        self.assertEqual(
+            personal_data_flags(text),
+            ["possible_email", "possible_cpf", "possible_cnpj", "possible_phone"],
+        )
+
+    def test_rejects_cnpj_and_phone_patterns_in_source_text(self):
+        import xml.etree.ElementTree as ET
+        base = tei_document()
+        for personal_data in (
+            "CNPJ 12.345.678/0001-90",
+            "telefone (41) 99999-1234",
+        ):
+            with self.subTest(personal_data=personal_data):
+                xml = base.replace(
+                    "Texto em português brasileiro para pré-treinamento.",
+                    personal_data + " Texto em português brasileiro para pré-treinamento.",
+                    1,
+                )
+                result = extract_document(ET.fromstring(xml))
+                self.assertFalse(result["eligible"])
+                self.assertEqual(result["reason"], "possible_personal_data")
+                self.assertTrue(result["personal_data_flags"])
 
     def test_rejects_email_and_cpf_patterns_in_text(self):
         import xml.etree.ElementTree as ET
