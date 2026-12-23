@@ -39,6 +39,7 @@ def record(index: int, split: str) -> dict:
         "contributors": [
             {
                 "contributor_ref": user_ref,
+                "age_18_or_over": True,
                 "roles": ["user"],
                 "license": LICENSE,
                 "license_url": LICENSE_URL,
@@ -54,6 +55,7 @@ def record(index: int, split: str) -> dict:
             },
             {
                 "contributor_ref": assistant_ref,
+                "age_18_or_over": True,
                 "roles": ["assistant"],
                 "license": LICENSE,
                 "license_url": LICENSE_URL,
@@ -116,6 +118,18 @@ class HumanPtbrDialogueAuditTests(unittest.TestCase):
         rows[1]["messages"][0]["author_ref"] = shared
         rows[1]["contributors"][0]["contributor_ref"] = shared
         with self.assertRaisesRegex(DialogueAuditError, "mais de uma partição"):
+            validate_records(rows)
+
+    def test_minors_are_not_accepted_in_initial_intake(self):
+        rows = self.valid_batch()
+        rows[0]["contributors"][0]["age_18_or_over"] = False
+        with self.assertRaisesRegex(DialogueAuditError, "menores de 18"):
+            validate_records(rows)
+
+    def test_duplicate_long_prompt_is_blocked_even_with_different_answers(self):
+        rows = self.valid_batch()
+        rows[1]["messages"][0]["content"] = rows[0]["messages"][0]["content"]
+        with self.assertRaisesRegex(DialogueAuditError, "prompt longo duplicado"):
             validate_records(rows)
 
     def test_pii_is_blocked(self):
