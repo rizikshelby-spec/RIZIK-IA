@@ -86,7 +86,7 @@ class BenchmarkBachTests(unittest.TestCase):
 
     def test_valid_javascript_console_log_passes_code_case(self):
         criteria=load_criteria()["criteria"]["code-001"]
-        response="function somar(a, b) {\n  return a + b;\n}\nconsole.log(somar(2, 3));"
+        response="function somar(a, b) { return a + b; } console.log(somar(2, 3));"
         scored=score_response(response, criteria)
         self.assertTrue(scored["passed"], scored["checks"])
 
