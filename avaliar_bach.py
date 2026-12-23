@@ -75,7 +75,7 @@ def main():
                    "model_checkpoint_sha256":file_sha256(checkpoint),
                    "model_onnx_sha256":file_sha256(checkpoint.with_name("bach_core.onnx"))})
     for case in cases:
-        prompt=case["prompt"]; formatted_prompt=format_prompt(prompt); ids=tok.encode(formatted_prompt)
+        prompt=case["prompt"]; formatted_prompt=format_prompt(prompt); ids=encode_prompt_ids(prompt,tok)
         ids=ids[-cfg["context"]:]
         if not ids:
             report["results"].append({"id":case["id"],"status":"skipped_empty_prompt"}); continue
