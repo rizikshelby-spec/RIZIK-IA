@@ -7,6 +7,7 @@ from pathlib import Path
 
 from scripts.importar_oasst_ptbr import make_source_manifest
 from scripts.preparar_oasst_v2 import (
+    build_preferred_answer_examples,
     dialogue_turn_depth_counts,
     messages_only_sha256,
     prepare,
@@ -42,6 +43,73 @@ def fixture_rows(count=60):
 
 
 class PrepareOASSTV2Tests(unittest.TestCase):
+    def test_only_human_ranked_preferred_answers_are_added_and_deduplicated(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "preferencias.jsonl"
+            existing = fixture_rows(6)
+            first = existing[0]
+            exact_duplicate = {
+                "prompt": first["messages"][0]["content"],
+                "chosen": first["messages"][1]["content"],
+                "rejected": "Resposta alternativa não escolhida.",
+                "chosen_value": 0,
+                "rejected_value": 1,
+                "preference_signal": "human_rank",
+                "source_id": first["source_id"],
+                "source_record_ids": ["u0", "a0", "a1"],
+                "families": {
+                    "origin": first["families"]["origin"],
+                    "task": "preference-task-0",
+                    "structure": "pair-0",
+                },
+            }
+            new_pair = {
+                "prompt": "Como explicar um conceito de forma simples?",
+                "chosen": "Comece pela ideia principal, use um exemplo concreto e confira se a explicação responde à pergunta.",
+                "rejected": "Resposta inferior que não será usada.",
+                "chosen_value": 0,
+                "rejected_value": 1,
+                "preference_signal": "human_rank",
+                "source_id": existing[1]["source_id"],
+                "source_record_ids": ["u1", "a1", "a2"],
+                "families": {
+                    "origin": existing[1]["families"]["origin"],
+                    "task": "preference-task-1",
+                    "structure": "pair-1",
+                },
+            }
+            duplicate_pair = dict(new_pair)
+            duplicate_pair["families"] = {
+                **new_pair["families"],
+                "structure": "pair-duplicate",
+            }
+            non_human = {
+                **new_pair,
+                "preference_signal": "automatic_score",
+                "source_record_ids": ["u3", "a3", "a4"],
+            }
+            path.write_text(
+                "".join(json.dumps(item, ensure_ascii=False) + "\n"
+                        for item in (exact_duplicate, new_pair, duplicate_pair, non_human)),
+                encoding="utf-8",
+            )
+            additions, stats = build_preferred_answer_examples(
+                path,
+                existing,
+                {"OPENASSISTANT-OASST1-PTBR", "OPENASSISTANT-OASST2-PTBR"},
+            )
+            self.assertEqual(len(additions), 1)
+            self.assertEqual(additions[0]["messages"][1]["content"], new_pair["chosen"])
+            self.assertNotIn(new_pair["rejected"], additions[0]["messages"][1]["content"])
+            self.assertEqual(additions[0]["supervision_signal"], "human_rank_preferred_response")
+            self.assertEqual(additions[0]["families"]["origin"], new_pair["families"]["origin"])
+            self.assertEqual(stats["candidate_pairs"], 4)
+            self.assertEqual(stats["preferred_examples_added"], 1)
+            self.assertEqual(stats["skipped_existing_exchange"], 1)
+            self.assertEqual(stats["skipped_duplicate_pair"], 1)
+            self.assertEqual(stats["non_human_rank_skipped"], 1)
+            self.assertEqual(stats["rejected_responses_used"], 0)
+
     def test_categories_use_user_prompts_not_assistant_topic_words(self):
         rows = [
             {
@@ -154,6 +222,8 @@ class PrepareOASSTV2Tests(unittest.TestCase):
             self.assertTrue(report["training_tracks_separate"])
             self.assertEqual(report["pretraining_documents_from_dialogue_corpus"], 0)
             self.assertEqual(report["pretraining_source_ids"], [])
+            self.assertFalse(report["human_rank_preference_sft"]["file_present"])
+            self.assertEqual(report["human_rank_preference_sft"]["rejected_responses_used"], 0)
             self.assertEqual(
                 set(report["sft_source_ids"]),
                 {"OPENASSISTANT-OASST1-PTBR", "OPENASSISTANT-OASST2-PTBR"},
