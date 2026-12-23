@@ -409,6 +409,50 @@
       "commercial_use_allowed": false,
       "legal_reviewed": false,
       "note": "pt-BR estreou em Spontaneous Speech neste lançamento, mas os dados publicados no manifesto são pequenos demais para ampliar SFT: 7 transcrições validadas em 22 gravações e nenhum split oficial. Nenhum dado foi baixado ou treinado."
+    },
+    {
+      "id": "COMMON-VOICE-PTBR-SCRIPTED-26-MDC",
+      "name": "Mozilla Common Voice Scripted Speech 26.0 — Brazilian Portuguese (MDC curated subset)",
+      "url": "https://mozilladatacollective.com/datasets/cmruxo9ew00d3md07veethj6k",
+      "dataset_id": "cmruxo9ew00d3md07veethj6k",
+      "dataset_release": "Common Voice Scripted Speech 26.0 - Brazilian Portuguese",
+      "release_date": "2026-07-21",
+      "steward": "MDC Curators",
+      "locale": "pt-BR",
+      "task": "ASR",
+      "license": "CC0-1.0",
+      "package_filename": "common-voice-scripted-speech-26-0-brazil-2e99282f.tar.gz",
+      "package_size_mb": 122.18,
+      "observed_release_statistics": {
+        "train_clips": 3762,
+        "validation_clips": 862,
+        "test_clips": 427,
+        "total_clips": 5051,
+        "audio_hours_approx": 5.95
+      },
+      "selection_description": "MDC card describes the subset as validated clips from Common Voice Scripted Speech 26.0 with at least one upvote, zero downvotes and user-declared accent labels included in an allowlist of Brazilian Portuguese variants.",
+      "privacy_controls": {
+        "audio_imported": false,
+        "client_id_exported": false,
+        "path_exported": false,
+        "age_exported": false,
+        "gender_exported": false,
+        "accents_exported": false,
+        "speaker_identity_inference_prohibited": true,
+        "local_only_no_rehosting": true
+      },
+      "provenance_blocker": "The MDC card lists sentence_id, sentence and sentence_domain, but the published file schema excerpt does not show per-sentence citation/source. Common Voice guidance requires sentence sources to be public domain and cited. Crosswalk sentence_id to the original v26 validated-sentences/source registry before text can be considered.",
+      "acceptance_rule": "Download only through the exact MDC card after accepting its terms; inspect card and exact package hash; use only official text/citation fields after crosswalking each sentence_id to the original Common Voice 26 source metadata; preserve official train/dev/test; exclude reported/PII/duplicates; never import audio, client_id, path, age, gender or accent metadata; human review before corpus promotion.",
+      "recommended_for": [
+        "pretraining_text",
+        "Brazilian_Portuguese_orthography",
+        "lexical_variation"
+      ],
+      "status": "candidate_pending_sentence_source_crosswalk_and_human_review",
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "note": "Small supplementary text-only candidate, not a dialogue/SFT dataset. The dataset card's CC0 license does not remove the need to verify per-sentence source provenance and comply with the no-speaker-identification rule."
     }
   ],
   "training_gate": {
