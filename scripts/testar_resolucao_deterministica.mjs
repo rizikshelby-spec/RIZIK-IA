@@ -29,6 +29,8 @@ assert.match(truthTable, /A \| B \| Resultado/);
 assert.match(truthTable, /F \| F \| F/);
 assert.match(truthTable, /V \| V \| V/);
 assert.throws(() => Intelligence.evaluateLogic("A e B e C e D e E"), /no máximo quatro variáveis/i);
+assert.deepEqual(Intelligence.evaluateLogic("A e B").variables, ["bachvar_a", "bachvar_b"]);
+assert.equal(Intelligence.evaluateLogic("A e não B").rows.at(-1).result, true);
 assert.equal(AgenteCognitivo.plan("Gere a tabela-verdade de (A ou B) e não C.").execution.route, "deterministic");
 
 const independentProblems = [
