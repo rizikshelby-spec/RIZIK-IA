@@ -94,7 +94,7 @@
             "const": true
           },
           "consent_granted": {
-            "type": "boolean"
+            "const": true
           },
           "consent_date": {
             "type": "string",
