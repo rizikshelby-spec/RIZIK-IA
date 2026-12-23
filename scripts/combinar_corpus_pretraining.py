@@ -15,6 +15,13 @@ import tempfile
 from collections import Counter
 from pathlib import Path
 from typing import Any
+import sys
+
+# Make "python scripts/combinar_corpus_pretraining.py" work from the repo root
+# and from workflow runners where scripts/ is placed first on sys.path.
+REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+if str(REPOSITORY_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPOSITORY_ROOT))
 
 from validar_corpus import validate_text_corpus
 
@@ -140,6 +147,17 @@ def combine_corpora(
                 copied["path"] = relative
                 copied["sha256"] = actual_sha
                 copied["split"] = split
+                # Preserve explicit genre metadata; classify the two pinned
+                # source families without guessing from document titles.
+                if prefix == "gutenberg":
+                    copied["content_family"] = item.get("content_family") or source.get("content_family") or "literature"
+                    copied["genre"] = item.get("genre") or source.get("genre") or "unclassified"
+                elif prefix == "legislacao":
+                    copied["content_family"] = item.get("content_family") or "official_legal_text"
+                    copied["genre"] = item.get("genre") or "official_law"
+                else:
+                    copied["content_family"] = item.get("content_family") or source.get("content_family") or ""
+                    copied["genre"] = item.get("genre") or source.get("genre") or ""
                 copied["families"] = item.get("families") or {
                     "origin": f"{source_id}",
                     "authorship": f"{source.get('author', 'unknown')}:{source_id}",

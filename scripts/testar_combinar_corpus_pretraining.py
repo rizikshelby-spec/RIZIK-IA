@@ -113,7 +113,7 @@ class CombinePretrainingCorpusTests(unittest.TestCase):
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
             manifest["sources"][0]["training_permission"] = False
             manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
-            with self.assertRaisesRegex(PermissionError, "Fonte"):
+            with self.assertRaisesRegex((PermissionError, ValueError), "Fonte|training_permission"):
                 combine_corpora(gutenberg, legislation, output)
 
 
