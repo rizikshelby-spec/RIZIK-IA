@@ -12,6 +12,8 @@ on:
       - "scripts/testar_treino_conversas.py"
       - "scripts/validar_prontidao_sft.py"
       - "scripts/testar_prontidao_sft.py"
+      - "scripts/preparar_common_voice_ptbr.py"
+      - "scripts/testar_preparar_common_voice_ptbr.py"
       - ".github/workflows/treinar-bachgpt-sft-validado.yml"
       - "scripts/auditar_idiomas_oasst.py"
       - "scripts/testar_auditar_idiomas_oasst.py"
@@ -163,6 +165,10 @@ jobs:
         run: |
           python -m py_compile scripts/validar_prontidao_sft.py scripts/testar_prontidao_sft.py
           python -m unittest scripts.testar_prontidao_sft -v
+      - name: Testar preparação Common Voice PT-BR somente texto
+        run: |
+          python -m py_compile scripts/preparar_common_voice_ptbr.py scripts/testar_preparar_common_voice_ptbr.py
+          python -m unittest scripts.testar_preparar_common_voice_ptbr -v
       - name: Testar métricas independentes de áudio e visão
         run: |
           python -m py_compile avaliacao/audio/avaliar_asr.py avaliacao/visao/avaliar_visao.py scripts/testar_percepcao.py
