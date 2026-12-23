@@ -190,11 +190,15 @@
       "dataset_id": "cmruxo9ew00d3md07veethj6k",
       "release_date": "2026-07-21",
       "archive_filename": "common-voice-scripted-speech-26-0-brazil-2e99282f.tar.gz",
-      "archive_size_bytes": 122180000,
       "license": "CC0-1.0",
       "training_permission": false,
       "commercial_use_allowed": false,
-      "legal_reviewed": false
+      "legal_reviewed": false,
+      "approximate_duration": "5h57",
+      "train_clips": 3762,
+      "validation_clips": 862,
+      "test_clips": 427,
+      "release_access_policy": "Mozilla Data Collective"
     },
     {
       "id": "BNDIGITAL-PUBLIC-DOMAIN-ITEM",
