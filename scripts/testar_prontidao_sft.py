@@ -101,12 +101,15 @@ class SFTReadinessTests(unittest.TestCase):
             base_sources_path=self.base_sources,
             minimum_conversations=3,
             minimum_assistant_tokens=minimum_assistant_tokens,
+            minimum_categories=3,
         )
 
     def test_new_data_with_scale_permissions_and_isolated_holdout_passes_preflight(self):
         result = self.evaluate()
         self.assertTrue(result["passed"], result["reasons"])
         self.assertGreater(result["assistant_target_tokens"], 0)
+        self.assertEqual(result["sft_internal_train_conversations"], 3)
+        self.assertEqual(result["sft_split_seed"], 20261223)
         self.assertFalse(result["quality_approval"])
         self.assertFalse(result["publication_approval"])
 
