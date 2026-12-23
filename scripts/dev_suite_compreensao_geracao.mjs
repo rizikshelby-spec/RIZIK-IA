@@ -107,6 +107,17 @@ assert.equal(learnResearch.shouldResearch, false);
 const forbiddenResearch = AgenteCognitivo.plan("Não pesquise o preço atual; explique apenas o conceito.");
 assert.equal(forbiddenResearch.researchForbidden,true);
 assert.equal(forbiddenResearch.shouldResearch,false);
+const forbiddenIndirect = AgenteCognitivo.plan("Não quero que você pesquise na internet; responda com conhecimento geral.");
+assert.equal(forbiddenIndirect.researchForbidden, true);
+assert.equal(forbiddenIndirect.shouldResearch, false);
+const politeEditNow = AgenteCognitivo.plan("Você poderia corrigir a configuração agora?");
+assert.equal(politeEditNow.intent, "explicit_action");
+assert.equal(politeEditNow.shouldResearch, false);
+const explicitConsult = AgenteCognitivo.plan("Consulte as fontes oficiais sobre a norma vigente.");
+assert.equal(explicitConsult.shouldResearch, true);
+const datedLookup = AgenteCognitivo.plan("Quais versões foram lançadas em 2027?");
+assert.equal(datedLookup.current, true);
+assert.equal(datedLookup.shouldResearch, true);
 
 const compoundInterest = AgenteCognitivo.plan("Calcule juros compostos: capital R$ 1.000, taxa 2% por 3 meses.");
 assert.equal(compoundInterest.execution.route,"deterministic");
