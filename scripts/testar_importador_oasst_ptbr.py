@@ -7,6 +7,7 @@ from scripts.importar_oasst_ptbr import (
     build_author_clusters_by_tree,
     build_conversations,
     make_source_manifest,
+    summarize_assistant_authorship,
     rejection_reason,
     DATASETS,
     _label_values,
@@ -168,6 +169,31 @@ class OASSTImportTests(unittest.TestCase):
             clusters[("oasst2","tree-two")]
         )
         self.assertNotIn("same-person",json.dumps(list(clusters.values())))
+
+
+    def test_author_contribution_diagnostics_are_aggregated_and_do_not_export_ids(self):
+        dataset = DATASETS[0]
+        rows = [
+            message("a1", "u1", "assistant", "Resposta um.", message_tree_id="tree-a", user_id="author-alpha"),
+            message("a2", "u2", "assistant", "Resposta dois.", message_tree_id="tree-a", user_id="author-beta"),
+            message("a3", "u3", "assistant", "Resposta três.", message_tree_id="tree-b", user_id="author-alpha"),
+            message("a4", "u4", "assistant", "Resposta quatro.", message_tree_id="tree-c", user_id="author-gamma"),
+            message("p1", None, "prompter", "Pergunta de contexto.", message_tree_id="tree-d", user_id="prompt-only"),
+        ]
+        report = summarize_assistant_authorship([(dataset, rows)])
+        self.assertEqual(report["assistant_target_author_count"], 3)
+        self.assertEqual(report["eligible_assistant_message_count"], 4)
+        self.assertEqual(report["assistant_target_authorship_tree_count"], 3)
+        self.assertEqual(report["author_tree_count_distribution"], {"1": 2, "2-5": 1})
+        self.assertEqual(report["top_10_contributor_tree_counts_ranked"], [2, 1, 1])
+        sensitivity = report["high_frequency_author_exclusion_sensitivity"]["1"]
+        self.assertEqual(sensitivity["authors_excluded"], 1)
+        self.assertEqual(sensitivity["trees_with_remaining_assistant_targets"], 2)
+        self.assertEqual(sensitivity["independent_author_components"], 2)
+        rendered = json.dumps(report)
+        for raw_id in ("author-alpha", "author-beta", "author-gamma", "prompt-only"):
+            self.assertNotIn(raw_id, rendered)
+        self.assertFalse(report["raw_user_ids_exported"])
 
     def test_only_reviewed_non_synthetic_ptbr_messages_are_eligible(self):
         good = message("m1", None, "prompter", "Oi, preciso de ajuda.")
