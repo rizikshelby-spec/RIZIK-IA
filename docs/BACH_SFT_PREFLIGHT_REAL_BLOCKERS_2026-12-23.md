@@ -42,7 +42,7 @@ O checkpoint histórico usado apenas para medir a compatibilidade do tokenizer t
 
 Esse hash coincide com `OLD_FAILED_BASE_CHECKPOINT_SHA256`, explicitamente bloqueado pelo preflight. O manifesto-base também contém o corpus SHA-256 `086876b93b044ac8d331b408f6c1861fc27517adf92a90f7af57bdf9982c4b56`, igual ao corpus histórico reprovado.
 
-Além disso, o manifesto não contém `train_tokens`, `train_tokens_per_parameter` nem `minimum_train_scale_gate_passed=true`. A auditoria de corpus real já identificou insuficiência de tokens e diversidade de autores para essa base. Portanto, esse checkpoint não pode ser apresentado como uma nova base aprovada.
+Além disso, o manifesto não contém `train_tokens`, `train_tokens_per_parameter` nem `minimum_train_scale_gate_passed=true`. A auditoria real anterior mediu 1.676.586 tokens BPE de treino para os 2.215.296 parâmetros desta base, cerca de **0,76 token por parâmetro**, abaixo do mínimo de 20. A variante compacta de 68.928 parâmetros superou somente a relação numérica de tokens, mas continuou bloqueada por concentração de autoria e ausência de autores independentes nos holdouts. Portanto, nenhum desses artefatos pode ser apresentado como uma nova base aprovada.
 
 ## Gates exigidos pelo preflight
 
