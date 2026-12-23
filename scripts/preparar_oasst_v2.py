@@ -11,6 +11,7 @@ import argparse
 import hashlib
 import json
 import sys
+import unicodedata
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -58,6 +59,141 @@ def dialogue_turn_depth_counts(rows: list[dict[str, Any]]) -> dict[str, int]:
     return dict(sorted(counts.items(), key=lambda item: int(item[0])))
 
 
+def normalize_dialogue_key(value: str) -> str:
+    text = unicodedata.normalize("NFKC", str(value or "")).casefold()
+    return " ".join(text.split())
+
+
+def build_preferred_answer_examples(
+    preferences_path: str | Path,
+    existing_rows: list[dict[str, Any]],
+    approved_source_ids: set[str],
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Converte somente respostas human-rank preferidas em turnos SFT.
+
+    Nunca usa a resposta rejeitada. Deduplica pares exatos contra o diálogo
+    conversacional existente e entre pares; pergunta repetida com resposta
+    diferente permanece no mesmo componente de split por pergunta.
+    """
+    path = Path(preferences_path)
+    if not path.is_file():
+        return [], {
+            "file_present": False,
+            "candidate_pairs": 0,
+            "preferred_examples_added": 0,
+            "skipped_existing_exchange": 0,
+            "skipped_duplicate_pair": 0,
+            "non_human_rank_skipped": 0,
+            "rejected_responses_used": 0,
+        }
+
+    existing_exchanges: set[tuple[str, str]] = set()
+    for row in existing_rows:
+        messages = row.get("messages") or []
+        users = [m.get("content", "") for m in messages if m.get("role") == "user"]
+        assistants = [m.get("content", "") for m in messages if m.get("role") == "assistant"]
+        if len(users) == 1 and len(assistants) == 1:
+            existing_exchanges.add((
+                normalize_dialogue_key(users[0]),
+                normalize_dialogue_key(assistants[0]),
+            ))
+
+    additions: list[dict[str, Any]] = []
+    seen_pairs: set[tuple[str, str]] = set()
+    skipped_existing = 0
+    skipped_duplicate = 0
+    skipped_non_human = 0
+    per_source: Counter[str] = Counter()
+    candidate_count = 0
+
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip():
+            continue
+        try:
+            pair = json.loads(line)
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"Preferência linha {number}: JSON inválido: {exc}") from exc
+        if not isinstance(pair, dict):
+            raise ValueError(f"Preferência linha {number}: registro precisa ser objeto.")
+        candidate_count += 1
+
+        if pair.get("preference_signal") != "human_rank":
+            skipped_non_human += 1
+            continue
+        source_id = str(pair.get("source_id", "")).strip()
+        if source_id not in approved_source_ids:
+            raise ValueError(f"Preferência linha {number}: fonte não aprovada: {source_id!r}")
+        try:
+            chosen_value = float(pair.get("chosen_value"))
+            rejected_value = float(pair.get("rejected_value"))
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"Preferência linha {number}: ranking humano ausente/inválido.") from exc
+        if not chosen_value < rejected_value:
+            raise ValueError(f"Preferência linha {number}: resposta escolhida não tem rank humano superior.")
+
+        prompt = pair.get("prompt")
+        chosen = pair.get("chosen")
+        if not isinstance(prompt, str) or not prompt.strip():
+            raise ValueError(f"Preferência linha {number}: prompt vazio.")
+        if not isinstance(chosen, str) or not chosen.strip():
+            raise ValueError(f"Preferência linha {number}: resposta preferida vazia.")
+        if len(prompt) > 4000 or len(chosen) > 4000:
+            raise ValueError(f"Preferência linha {number}: texto excede limite de 4000 caracteres.")
+
+        families = pair.get("families")
+        if not isinstance(families, dict):
+            raise ValueError(f"Preferência linha {number}: famílias ausentes.")
+        required_families = ("origin", "task", "structure")
+        if any(not isinstance(families.get(key), str) or not families[key].strip()
+               for key in required_families):
+            raise ValueError(f"Preferência linha {number}: família de origem/tarefa/estrutura ausente.")
+        record_ids = pair.get("source_record_ids")
+        if not isinstance(record_ids, list) or len(record_ids) < 3:
+            raise ValueError(f"Preferência linha {number}: IDs de proveniência incompletos.")
+
+        exchange_key = (normalize_dialogue_key(prompt), normalize_dialogue_key(chosen))
+        if exchange_key in existing_exchanges:
+            skipped_existing += 1
+            continue
+        if exchange_key in seen_pairs:
+            skipped_duplicate += 1
+            continue
+        seen_pairs.add(exchange_key)
+
+        origin = str(families["origin"]).strip()
+        additions.append({
+            "messages": [
+                {"role": "user", "content": prompt.strip()},
+                {"role": "assistant", "content": chosen.strip()},
+            ],
+            "source_id": source_id,
+            "source_record_ids": [str(value) for value in record_ids],
+            "category": infer_category([{"role": "user", "content": prompt}]),
+            "families": {
+                "origin": origin,
+                # OASST não exporta identidade pessoal; a árvore é a unidade
+                # de autoria para o split, sem inventar uma identidade.
+                "authorship": origin,
+                "task": str(families["task"]).strip(),
+                "structure": str(families["structure"]).strip(),
+            },
+            "supervision_signal": "human_rank_preferred_response",
+        })
+        per_source[source_id] += 1
+
+    return additions, {
+        "file_present": True,
+        "candidate_pairs": candidate_count,
+        "preferred_examples_added": len(additions),
+        "skipped_existing_exchange": skipped_existing,
+        "skipped_duplicate_pair": skipped_duplicate,
+        "non_human_rank_skipped": skipped_non_human,
+        "rejected_responses_used": 0,
+        "added_by_source": dict(sorted(per_source.items())),
+        "source_file_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+    }
+
+
 def write_jsonl(path: Path, rows: list[dict[str, Any]]) -> str:
     path.parent.mkdir(parents=True, exist_ok=True)
     payload = "".join(
@@ -98,6 +234,13 @@ def prepare(
     # todas as mensagens antes da separação determinística.
     rows = load_conversations(data_path)
     validate_conversation_corpus(data_path, source_manifest_path)
+    approved_source_ids = {str(source["id"]) for source in sources}
+    preferred_rows, preference_stats = build_preferred_answer_examples(
+        candidate / "preferencias.jsonl",
+        rows,
+        approved_source_ids,
+    )
+    rows.extend(preferred_rows)
     original_categories = reclassify_categories_from_user_prompts(rows)
     train_rows, validation_rows, test_rows = split_conversations(rows, seed)
 
@@ -150,6 +293,7 @@ def prepare(
         ).items())),
         "original_categories_before_reclassification": original_categories,
         "category_policy": "question_only_expanded_rules_v2",
+        "human_rank_preference_sft": preference_stats,
         "training_messages_sha256": messages_only_sha256(train_rows),
         "validation_messages_sha256": messages_only_sha256(validation_rows),
         "test_messages_sha256": messages_only_sha256(test_rows),
