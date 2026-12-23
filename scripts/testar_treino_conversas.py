@@ -1,4 +1,4 @@
-import tempfile, unittest, json
+import tempfile, unittest, json, hashlib
 from pathlib import Path
 import torch
 from motor_generativo import CharTokenizer, BACHGPT
@@ -11,6 +11,35 @@ def families(i):
         "authorship":f"author-{i}",
         "task":f"task-{i}",
         "structure":f"structure-{i}",
+    }
+
+
+def independent_review_fields():
+    digest = hashlib.sha256(b"fixture OASST source archive").hexdigest()
+    return {
+        "dataset_file_sha256": digest,
+        "reviewed_document_sha256": digest,
+        "content_review": {
+            "reviewer_pseudonym": "content-reviewer-a", "decision": "approved",
+            "review_date": "2026-12-23", "evidence_ref": "evidence-content-01",
+            "independent_from_project_owner": True, "document_sha256": digest,
+            "edition_integrity_verified": True, "third_party_materials_reviewed": True,
+            "privacy_reviewed": True,
+        },
+        "independent_rights_review": {
+            "reviewer_pseudonym": "rights-reviewer-b", "decision": "approved",
+            "review_date": "2026-12-23", "evidence_ref": "evidence-rights-01",
+            "independent_from_project_owner": True, "document_sha256": digest,
+            "jurisdiction_brazil": True, "rights_verified": True,
+            "training_permitted": True, "adaptation_permitted": True,
+        },
+        "commercial_review": {
+            "reviewer_pseudonym": "commercial-reviewer-c", "decision": "approved",
+            "review_date": "2026-12-23", "evidence_ref": "evidence-commercial-01",
+            "independent_from_project_owner": True, "document_sha256": digest,
+            "model_training_permitted": True, "commercial_use_permitted": True,
+            "checkpoint_distribution_permitted": True,
+        },
     }
 
 class ConversationalTrainingTests(unittest.TestCase):
@@ -319,6 +348,7 @@ class ConversationalTrainingTests(unittest.TestCase):
                     "id":"S1","title":"Conteúdo humano original","author":"Equipe",
                     "license":"Original-Author","training_permission":True,
                     "commercial_use_allowed":True,"legal_reviewed":True,
+                    **independent_review_fields(),
                     "review_note":"Conteúdo autorizado para experimento.",
                     "permission_reference":"Autorização documentada da equipe."
                 }]
@@ -349,6 +379,39 @@ class ConversationalTrainingTests(unittest.TestCase):
                 }]
             }),encoding="utf-8")
             with self.assertRaisesRegex(ValueError,"permissões revogadas"):
+                build_training_provenance(data)
+
+    def test_training_provenance_blocks_sources_without_three_independent_reviews(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            data=root/"conversas.jsonl"
+            sources=root/"fontes.json"
+            data.write_text(json.dumps({"source_id":"S1","user":"Pergunta","assistant":"Resposta"})+"\\n",encoding="utf-8")
+            sources.write_text(json.dumps({
+                "sources":[{
+                    "id":"S1","license":"Apache-2.0","training_permission":True,
+                    "commercial_use_allowed":True,"legal_reviewed":True,
+                    "dataset_file_sha256":"a"*64,
+                    "reviewed_document_sha256":"a"*64
+                }]
+            }),encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"aprovações humanas independentes"):
+                build_training_provenance(data)
+
+    def test_training_provenance_rejects_review_hash_mismatch(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            data=root/"conversas.jsonl"
+            sources=root/"fontes.json"
+            data.write_text(json.dumps({"source_id":"S1","user":"Pergunta","assistant":"Resposta"})+"\\n",encoding="utf-8")
+            source={
+                "id":"S1","license":"Apache-2.0","training_permission":True,
+                "commercial_use_allowed":True,"legal_reviewed":True,
+                **independent_review_fields()
+            }
+            source["reviewed_document_sha256"]="b"*64
+            sources.write_text(json.dumps({"sources":[source]}),encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"SHA-256"):
                 build_training_provenance(data)
 
     def test_training_provenance_rejects_unknown_source_ids(self):
