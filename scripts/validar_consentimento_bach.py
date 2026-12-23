@@ -129,8 +129,8 @@ def validate_record(record: dict[str, Any], content_file: str | Path | None = No
         participant_ids.add(pid)
         if participant["adult_attested"] is not True:
             _fail(f"{label}: somente participantes adultos podem entrar neste fluxo.")
-        if not isinstance(participant["consent_granted"], bool):
-            _fail(f"{label}: consent_granted precisa ser booleano.")
+        if participant["consent_granted"] is not True:
+            _fail(f"{label}: todo participante precisa consentir antes de registrar a conversa.")
         _iso_date(participant["consent_date"], f"{label}.consent_date")
         if not isinstance(participant["consent_version"], str) or not participant["consent_version"].strip():
             _fail(f"{label}: consent_version ausente.")
