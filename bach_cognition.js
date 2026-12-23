@@ -793,8 +793,30 @@ async function respond(question, options={}) {
    omittedPromptTokens:Number(generationMetrics.omittedPromptTokens)||0
   };
  }
- const answer=String(generated||"").trim();
- if(!isCoherentOutput(answer))return null;
+ let answer=String(generated||"").trim();
+ let responseAudit=auditInstructionOutput(answer,options.cognitivePlan && options.cognitivePlan.instructionPlan);
+ let responseRepaired=false;
+ if(!isCoherentOutput(answer)||!responseAudit.passed){
+  const repairIssues=[];
+  if(!isCoherentOutput(answer))repairIssues.push("resposta incoerente ou vazia");
+  repairIssues.push(...responseAudit.issues);
+  const repairPrompt=buildInstructionRepairPrompt(prompt,answer,repairIssues);
+  let repairMetrics=null;
+  const repaired=await llm.generate(repairPrompt,{
+   maxNewTokens:options.maxNewTokens||128,
+   promptSegments:buildPromptSegments(repairPrompt),
+   temperature:0.28,
+   baseUrl:options.modelBaseUrl||"./artifacts/bach-chat/",
+   onMetrics:metrics=>{repairMetrics=metrics||null;options.onMetrics?.(metrics);}
+  });
+  if(repairMetrics?.promptTruncated===true)return null;
+  const repairedAnswer=String(repaired||"").trim();
+  const repairedAudit=auditInstructionOutput(repairedAnswer,options.cognitivePlan && options.cognitivePlan.instructionPlan);
+  if(!isCoherentOutput(repairedAnswer)||!repairedAudit.passed)return null;
+  answer=repairedAnswer;
+  responseAudit=repairedAudit;
+  responseRepaired=true;
+ }
  if(options.researchMode===true){
   const audit=BACHResponseVerifier.audit(answer,{evidence:options.evidence});
   if(audit.abstain)return null;
@@ -803,9 +825,10 @@ async function respond(question, options={}) {
    text:answer+(hits.length?sourceFooter(hits):"")+(report?"\n\n"+report:""),
    origin:modelMode==="experimental-base"?"🧪 BACH • Transformer próprio experimental + verificador de evidências":"🧠 BACH • modelo próprio + verificador de evidências",
    hits:hits.length,
-   evidenceAudit:{...audit,valid:true,reason:audit.status}
+   evidenceAudit:{...audit,valid:true,reason:audit.status},
+   responseAudit:{...responseAudit,repaired:responseRepaired}
   };
  }
- return {text:answer+(hits.length?sourceFooter(hits):""),origin:modelMode==="experimental-base"?"🧪 BACH • Transformer próprio experimental":(hits.length?"🧠 BACH • modelo próprio aprovado + fontes locais":"🧠 BACH • modelo próprio aprovado"),hits:hits.length,experimental:modelMode==="experimental-base"};
+ return {text:answer+(hits.length?sourceFooter(hits):""),origin:modelMode==="experimental-base"?"🧪 BACH • Transformer próprio experimental":(hits.length?"🧠 BACH • modelo próprio aprovado + fontes locais":"🧠 BACH • modelo próprio aprovado"),hits:hits.length,experimental:modelMode==="experimental-base",responseAudit:{...responseAudit,repaired:responseRepaired}};
 }
-export const BACHCognition={respond, prepare, clearPublishedStatusCache, loadExperimentalBaseModel, isExperimentalBaseManifest, isCoherentOutput, buildPrompt, buildPromptSegments, buildExperimentalPrompt, buildExperimentalPromptSegments, isInstructionTunedManifest, isMediaQuestion, validateEvidenceCitations, classifyLongInput, retrieve, composeEvidence, buildDecisionPolicyBlock, auditResponse:(answer,evidence)=>BACHResponseVerifier.audit(answer,{evidence})};
+export const BACHCognition={respond, prepare, clearPublishedStatusCache, loadExperimentalBaseModel, isExperimentalBaseManifest, isCoherentOutput, buildPrompt, buildPromptSegments, buildExperimentalPrompt, buildExperimentalPromptSegments, auditInstructionOutput, isInstructionTunedManifest, isMediaQuestion, validateEvidenceCitations, classifyLongInput, retrieve, composeEvidence, buildDecisionPolicyBlock, auditResponse:(answer,evidence)=>BACHResponseVerifier.audit(answer,{evidence})};
