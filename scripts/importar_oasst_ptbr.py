@@ -841,6 +841,10 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
         "individual_user_ids_retained": False,
         "authorship_clusters_retained": True,
         "authorship_cluster_method": "connected_components_of_source_user_ids_then_opaque_tree_cluster_id",
+        "authorship_cluster_count": len(authorship_cluster_sizes),
+        "authorship_tree_count": len(authorship_by_tree),
+        "largest_authorship_cluster_tree_count": max(authorship_cluster_sizes.values(), default=0),
+        "authorship_cluster_size_distribution": dict(sorted(cluster_size_distribution.items())),
         "next_required_action": (
             "Preparar o SFT usando conversas e respostas escolhidas por rank humano, "
             "deduplicar perguntas/respostas, separar componentes de autoria e todas as "
