@@ -9,12 +9,13 @@
     "independent_31_case_benchmark_scope": "final_conversational_candidate_after_sft_only",
     "final_chat_human_blind_review_required": true,
     "base_checkpoint_sha256_must_match_exactly": true,
-    "no_sft_on_failed_or_unreviewed_base": true
+    "production_sft_on_unapproved_base_prohibited": true,
+    "diagnostic_sft_only_nonpublishable": true
   },
   "evaluation_stage_rules": {
-    "pretraining_base": "Evaluate next-token fit on the exact held-out corpus split, bits-per-byte/loss, tokenizer round-trip and free PT-BR continuations. Human reviewers inspect orthography, grammar, lexical validity, repetition, coherence and continuity. A pre-SFT base is not required to follow conversational instructions.",
-    "post_sft_chat_candidate": "Run the frozen BACH-HUMAN-PT-v1 31-case benchmark (83 deterministic checks) without exposing its cases or rubrics to training. Require the automatic threshold and blind human review before promotion.",
-    "leakage_prohibition": "The 31 evaluation cases, their criteria and answer keys must never enter pretraining, SFT, RAG or synthetic training-data generation."
+    "pretraining_base": "Avaliar modelagem de linguagem no mesmo corpus e split reservado vinculado ao checkpoint/tokenizer: loss e bits por byte, round-trip do tokenizer, continuações livres e revisão humana. Não exigir instruction-following de um modelo pré-SFT.",
+    "post_sft_chat_candidate": "Executar o benchmark fixo BACH-HUMAN-PT-v1 (31 casos, 83 verificações) na candidata conversacional pós-SFT; exigir gate automático e revisão humana cega.",
+    "leakage_prohibition": "Os 31 casos, critérios e gabaritos nunca entram em pré-treino, SFT, RAG ou geração de dados sintéticos."
   },
   "approved_bases": [],
   "known_unapproved_bases": [
@@ -28,12 +29,28 @@
       "diagnostic_chat_benchmark": {
         "cases_total": 31,
         "cases_passed": 0,
-        "note": "Resultado diagnóstico obtido com o benchmark conversacional antes do SFT; não é um gate válido de qualidade de pré-treino."
+        "latest_read_only_run_id": 51264360885,
+        "latest_checks_passed": 7,
+        "latest_checks_total": 83,
+        "interpretation": "Diagnóstico conversacional pré-SFT; não é o gate de modelagem de linguagem-base."
       },
-      "pretraining_continuation_review": "not_approved_no_completed_matching_split_report_and_human_review",
-      "reason": "Esta base continua sem aprovação porque não há relatório de continuação PT-BR em holdout correspondente ao corpus/tokenizer do checkpoint, com revisão humana. O resultado 0/31 do benchmark conversacional não prova, sozinho, falha de modelagem de linguagem pré-SFT."
+      "pretraining_continuation_review": "pending_matching_corpus_split_report_and_human_review",
+      "reason": "Não existe ainda aprovação por continuação PT-BR em holdout do mesmo corpus/split e por revisão humana. O resultado de 0/31 no benchmark de conversa não prova, por si só, falha da modelagem de linguagem pré-SFT."
     }
   ],
+  "prepared_human_data_not_yet_trained": {
+    "preparation_run_id": 51264360885,
+    "conversations_or_examples": 717,
+    "train": 572,
+    "validation": 82,
+    "test": 63,
+    "preferred_human_ranked_responses_added": 306,
+    "rejected_responses_used": 0,
+    "multi_turn_train_conversations": 86,
+    "training_message_fingerprint": "ac234e5c7c564720cd9dbb7204c1c0106479fa92008c33e55cdc2a0c25cadc83",
+    "preference_file_sha256": "238f11e2f94ca5673cc50823e7d5f13fc3cc5d6a3059422395687c39a68906ca",
+    "status": "prepared_only_no_weight_update"
+  },
   "known_failed_sft_datasets": [
     {
       "training_messages_sha256": "b7a30f1cf4828dbd66d2c93a3c6383a53ef10ba2347a79deadd074dc4bd7dd07",
@@ -56,8 +73,22 @@
           "checks_total": 83
         }
       ],
-      "reason": "As mesmas mensagens humanas já foram usadas em dois SFTs que falharam. Alterar apenas rótulos de categoria não cria novos sinais de supervisão."
+      "reason": "As mesmas mensagens humanas já foram usadas em dois SFTs que falharam. A nova preparação com respostas preferidas humanas tem fingerprint diferente e ainda não deve ser confundida com esses SFTs anteriores."
     }
   ],
-  "approval_rule": "Só adicionar uma base após concluir avaliação de continuação em PT-BR sobre splits reservados e vinculados ao hash do checkpoint/tokenizer, passar auditorias de escala/diversidade e obter revisão humana registrada. Depois do SFT, o candidato conversacional deve passar o benchmark fixo de 31 casos e a revisão humana cega. Registrar hashes exatos; nunca treinar com os 31 casos."
+  "score_reconciliation": {
+    "latest_read_only_run_id": 51264360885,
+    "latest_reported_scores": {
+      "pre_sft_base": "0/31 cases; 7/83 checks",
+      "eos_control": "0/31 cases; 7/83 checks",
+      "eos_weighted": "0/31 cases; 8/83 checks"
+    },
+    "older_documented_scores": {
+      "pre_sft_base": "0/31 cases; 8/83 checks",
+      "eos_control": "0/31 cases; 7/83 checks",
+      "eos_weighted": "0/31 cases; 6/83 checks"
+    },
+    "status": "unreconciled_keep_raw_reports_separate"
+  },
+  "approval_rule": "Só adicionar uma base após avaliação de continuação em PT-BR no split reservado correspondente ao hash do corpus/tokenizer/checkpoint, auditoria de escala/diversidade e revisão humana registrada. Depois do SFT, o assistente final deve passar os 31 casos e revisão humana cega. O SFT diagnóstico, se autorizado em workflow próprio, nunca concede elegibilidade de produção. Nunca treinar com os 31 casos."
 }

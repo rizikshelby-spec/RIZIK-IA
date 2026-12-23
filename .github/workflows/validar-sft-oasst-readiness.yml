@@ -211,7 +211,7 @@ jobs:
               "external_train":prep["sft_train_partition"],
               "external_validation_holdout":prep["external_validation_holdout"],
               "external_test_holdout":prep["external_test_holdout"],
-              "internal_train_validation_test_policy":"treinar_conversas.py repartitions the 329-conversation train partition by question and all four families before optimization",
+              "internal_train_validation_test_policy":"treinar_conversas.py repartitions the 572-conversation outer train partition by question and all four families before optimization",
               "categories":prep["assistant_response_categories_train"],
               "training_messages_sha256":prep["training_messages_sha256"],
               "train_dialogue_turn_depth_counts":prep["train_dialogue_turn_depth_counts"],

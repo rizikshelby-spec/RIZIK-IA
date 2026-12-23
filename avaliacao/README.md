@@ -36,7 +36,7 @@ Mantenha os casos fixos e versionados. Se novos exemplos forem adicionados, regi
 
 ## Gates diferentes por etapa
 
-**Pré-treino (modelo-base):** avaliar modelagem de linguagem em texto PT-BR reservado ao teste, com loss/bits por byte, round-trip do tokenizer e continuações livres. Revisores humanos avaliam ortografia, gramática, validade lexical, repetição, coerência e continuidade. Uma base ainda não ajustada para conversa não precisa passar o benchmark de instruções.
+**Pré-treino (modelo-base):** avaliar modelagem de linguagem em texto PT-BR reservado ao teste, usando o mesmo corpus, split, tokenizer e checkpoint identificados por hash. Verificar loss/bits por byte, round-trip do tokenizer e continuações livres. Revisores humanos avaliam ortografia, gramática, validade lexical, repetição, coerência e continuidade. Uma base ainda não ajustada para conversa não precisa passar o benchmark de instruções.
 
 **Pós-SFT (assistente conversacional):** executar o BACH-HUMAN-PT-v1 de 31 casos, sem vazamento dos prompts, critérios ou gabaritos. O arquivo `criterios.json` define 83 verificações determinísticas; elas são somente filtro inicial. A aprovação exige o gate automático e revisão humana cega das respostas, sempre vinculadas ao hash exato do checkpoint/tokenizer.
 

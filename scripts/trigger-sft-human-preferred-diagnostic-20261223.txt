@@ -1,0 +1,5 @@
+Run the BACH human-preferred OASST SFT diagnostic only.
+Use only human-authorized OASST1/OASST2 data and human-ranked chosen answers.
+Do not use rejected preference answers, synthetic conversations, or any of the 31 benchmark prompts in training.
+Keep external train, validation, and test groups disjoint.
+Keep the resulting checkpoint diagnostic-only, unpublished, and inactive.
