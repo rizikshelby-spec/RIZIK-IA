@@ -112,6 +112,28 @@ jobs:
           )
           PY
 
+      - name: Preservar manifesto, token-budget e avisos de proveniência no checkpoint-base
+        run: |
+          set -euo pipefail
+          test -s corpus/fontes.json
+          test -s corpus/token-budget.json
+          mkdir -p artifacts/bach-core
+          cp corpus/fontes.json artifacts/bach-core/fontes.json
+          cp corpus/token-budget.json artifacts/bach-core/token-budget.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          manifest=json.loads(Path("corpus/fontes.json").read_text(encoding="utf-8"))
+          lines=["BACHGPT — avisos de atribuição e proveniência do corpus",""]
+          for source in manifest["sources"]:
+              lines.append(f"- {source.get('title','')}")
+              lines.append(f"  Autor/titular: {source.get('author','')}")
+              lines.append(f"  Origem: {source.get('url','')}")
+              lines.append(f"  Licença: {source.get('license','')}")
+              lines.append("")
+          Path("artifacts/bach-core/NOTICE-CORPUS.txt").write_text("\\n".join(lines)+"\\n",encoding="utf-8")
+          PY
+
       - name: Preservar relatório do preflight
         if: always()
         uses: actions/upload-artifact@v4
