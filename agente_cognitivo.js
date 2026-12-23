@@ -263,9 +263,6 @@ function plan(question,context={}){
   && /\bcapital\b/.test(rawNorm)
   && /\d+(?:[.,]\d+)?\s*%/.test(raw)
   && /\b\d+(?:[.,]\d+)?\s*(?:meses?|anos?|per[ií]odos?)\b/i.test(raw);
-  && /\\bcapital\\b/.test(rawNorm)
-  && /\\d+(?:[.,]\\d+)?\\s*%/.test(raw)
-  && /\\b\\d+(?:[.,]\\d+)?\\s*(?:meses?|anos?|per[ií]odos?)\\b/i.test(raw);
  const explicit=!researchStarter&&/\b(pesquis\w*|procur\w*|busc\w*|fontes|referencias|links|investig\w*|aprofund\w*|verific\w*|confirme|consulte|encontre)\b/.test(rawNorm);
  const compare=/\b(compar\w*|diferenca|versus|\bvs\b|melhor que)\b/.test(rawNorm);
  const health=/\b(saude|medicamento|remedio|sintoma|tratamento|diagnostico|efeito colateral|dose)\b/.test(qn);
