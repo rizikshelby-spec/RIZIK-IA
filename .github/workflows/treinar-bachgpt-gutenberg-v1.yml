@@ -23,6 +23,7 @@ concurrency:
 
 jobs:
   prepare-train-evaluate:
+    if: false # Legado com revisão apenas interna; não pode treinar sem aprovação independente.
     runs-on: ubuntu-latest
     timeout-minutes: 240
     env:
