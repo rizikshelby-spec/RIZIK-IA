@@ -1,0 +1,137 @@
+import hashlib
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from scripts.validar_gate_generalizacao import validate
+
+
+def valid_report():
+    tasks = []
+    categories = [
+        "comprehension",
+        "mathematics_logic",
+        "portuguese",
+        "generalization",
+    ]
+    for index, category in enumerate(categories, 1):
+        tasks.append({
+            "id": f"NEW-{index}",
+            "category": category,
+            "passed": True,
+            "source": "independent",
+            "derived_from_benchmark31": False,
+        })
+    return {
+        "schema_version": 1,
+        "suite": "bach-independent-generalization-v1",
+        "status": "passed",
+        "tasks_total": len(tasks),
+        "tasks_passed": len(tasks),
+        "tasks": tasks,
+        "benchmark31_excluded": True,
+        "holdout31_used": False,
+        "training_started": False,
+        "weights_modified": False,
+        "publication_approved": False,
+    }
+
+
+class IndependentGeneralizationGateTests(unittest.TestCase):
+    def _write(self, root: Path, report: dict):
+        path = root / "generalization.json"
+        path.write_text(json.dumps(report, ensure_ascii=False), encoding="utf-8")
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        return path, digest
+
+    def test_accepts_complete_independent_report_with_matching_hash(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            path, digest = self._write(root, valid_report())
+            old_cwd = Path.cwd()
+            try:
+                import os
+                os.chdir(root)
+                result = validate(path.name, digest)
+            finally:
+                os.chdir(old_cwd)
+            self.assertEqual(result["status"], "passed")
+            self.assertEqual(result["tasks_total"], 4)
+            self.assertTrue(result["benchmark31_excluded"])
+            self.assertFalse(result["training_started"])
+
+    def test_rejects_report_if_hash_does_not_match(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            path, _ = self._write(root, valid_report())
+            old_cwd = Path.cwd()
+            try:
+                import os
+                os.chdir(root)
+                with self.assertRaisesRegex(ValueError, "SHA-256"):
+                    validate(path.name, "0" * 64)
+            finally:
+                os.chdir(old_cwd)
+
+    def test_rejects_if_frozen_31_cases_were_used(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            report = valid_report()
+            report["benchmark31_excluded"] = False
+            path, digest = self._write(root, report)
+            old_cwd = Path.cwd()
+            try:
+                import os
+                os.chdir(root)
+                with self.assertRaisesRegex(ValueError, "31 casos congelados"):
+                    validate(path.name, digest)
+            finally:
+                os.chdir(old_cwd)
+
+    def test_rejects_training_or_weight_changes_in_generalization_report(self):
+        for field in ("training_started", "weights_modified", "publication_approved"):
+            with self.subTest(field=field), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                report = valid_report()
+                report[field] = True
+                path, digest = self._write(root, report)
+                old_cwd = Path.cwd()
+                try:
+                    import os
+                    os.chdir(root)
+                    with self.assertRaisesRegex(ValueError, field):
+                        validate(path.name, digest)
+                finally:
+                    os.chdir(old_cwd)
+
+    def test_rejects_failed_or_missing_generalization_categories(self):
+        cases = []
+        failed = valid_report()
+        failed["tasks"][0]["passed"] = False
+        cases.append((failed, "Tarefa independente reprovada"))
+        missing = valid_report()
+        missing["tasks"] = [task for task in missing["tasks"] if task["category"] != "portuguese"]
+        missing["tasks_total"] = len(missing["tasks"])
+        missing["tasks_passed"] = len(missing["tasks"])
+        cases.append((missing, "Faltam categorias"))
+        for report, message in cases:
+            with self.subTest(message=message), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                path, digest = self._write(root, report)
+                old_cwd = Path.cwd()
+                try:
+                    import os
+                    os.chdir(root)
+                    with self.assertRaisesRegex(ValueError, message):
+                        validate(path.name, digest)
+                finally:
+                    os.chdir(old_cwd)
+
+    def test_rejects_paths_outside_repository_root(self):
+        with self.assertRaisesRegex(ValueError, "não pode sair"):
+            validate("../outside.json", "0" * 64)
+
+
+if __name__ == "__main__":
+    unittest.main()
