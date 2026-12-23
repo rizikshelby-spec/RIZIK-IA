@@ -545,6 +545,14 @@ def summarize_assistant_authorship(
                 union_trees(ordered[0], tree)
 
         component_sizes = Counter(find_tree(tree) for tree in retained_trees)
+        tree_sizes = Counter()
+        target_message_sizes = Counter()
+        for tree in retained_trees:
+            component_id = find_tree(tree)
+            tree_sizes[component_id] += 1
+            target_message_sizes[component_id] += selected_target_messages_by_tree[tree]
+        ordered_component_trees = sorted(tree_sizes.values(), reverse=True)
+        ordered_component_targets = sorted(target_message_sizes.values(), reverse=True)
         return {
             "status": "diagnostic_only_requires_human_review",
             "maximum_trees_per_author": maximum_trees_per_author,
@@ -560,6 +568,9 @@ def summarize_assistant_authorship(
                 6,
             ),
             "independent_author_components": len(component_sizes),
+            "component_tree_count_distribution": dict(sorted(Counter(tree_sizes.values()).items())),
+            "largest_10_components_by_trees": ordered_component_trees[:10],
+            "largest_10_components_by_assistant_targets": ordered_component_targets[:10],
             "largest_component_trees": max(component_sizes.values(), default=0),
             "largest_component_share": round(max(component_sizes.values(), default=0) / max(1, len(retained_trees)), 6),
             "maximum_observed_trees_per_author": max(
