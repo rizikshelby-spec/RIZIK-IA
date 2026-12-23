@@ -27,19 +27,19 @@
 ## Evidências de licença consultadas
 
 1. **Química Nova** — a página oficial do artigo apresenta licença Creative Commons Attribution-NonCommercial 4.0; isso conflita com a licença CC BY 4.0 do ArticleMeta e exige bloqueio:  
-   https://www.scielo.br/j/qn/a/ (localizar pelo DOI 10.1590/s0100-40422010000300023).  
+   https://www.scielo.br/j/qn/a/TP4kPhd7tvVksW4Hf5gkmWF/?lang=pt  
    Licença não comercial: https://creativecommons.org/licenses/by-nc/4.0/
 
 2. **Psicologia: Ciência e Profissão** — a página oficial apresenta “Creative Commons Attribution License” e o link abre CC BY 4.0:  
-   https://www.scielo.br/j/pcp/a/ (localizar pelo DOI 10.1590/1982-3703001532013).  
+   https://www.scielo.br/j/pcp/a/HXS9Gpg8DxchsFVpHFf4DCb/?lang=pt  
    https://creativecommons.org/licenses/by/4.0/
 
 3. **Revista Brasileira de Medicina do Esporte** — a página oficial apresenta licença Attribution-NonCommercial e o link abre CC BY-NC 4.0; bloquear:  
-   https://www.scielo.br/j/rbme/a/ (localizar pelo DOI 10.1590/1517-86922014200502062).  
+   https://www.scielo.br/j/rbme/a/gwfXcRKZWkp5dF64ZjYMfTv/?lang=pt  
    https://creativecommons.org/licenses/by-nc/4.0/
 
 4. **Linguagem em (Dis)curso** — a página oficial apresenta Attribution License e o link abre CC BY 4.0:  
-   https://www.scielo.br/j/ld/a/ (localizar pelo DOI 10.1590/1982-4017-150204-1115).  
+   https://www.scielo.br/j/ld/a/YFj8rZqfvbKcYWfFxG5LZNQ/?lang=pt  
    https://creativecommons.org/licenses/by/4.0/
 
 5. **Texto & Contexto - Enfermagem** — a página oficial do artigo apresenta Attribution License e o link abre CC BY 4.0:  
@@ -47,7 +47,7 @@
    https://creativecommons.org/licenses/by/4.0/
 
 6. **Rodriguésia** — a página oficial apresenta Attribution License e o link abre CC BY 4.0:  
-   https://www.scielo.br/j/rod/a/ (localizar pelo DOI 10.1590/2175-7860201667552).  
+   https://www.scielo.br/j/rod/a/NHrsN6YtfRPFCp5NspXTdMg/?lang=pt  
    https://creativecommons.org/licenses/by/4.0/
 
 ## Identidade dos arquivos na amostra de origem
