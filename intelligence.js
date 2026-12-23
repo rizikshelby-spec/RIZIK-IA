@@ -136,8 +136,39 @@ function formatNumber(value) {
   });
 }
 
-function handle(text) {
+function compareFractions(text) {
   const raw = String(text || "").trim();
+  if (raw.length > 240) return null;
+  const match = raw.match(/\bcompare\s+(?:as\s+)?fra[cç][õo]es?\s+(-?\d{1,30})\s*\/\s*(\d{1,30})\s+(?:e|com|versus|vs\.?)\s+(-?\d{1,30})\s*\/\s*(\d{1,30})\b/i);
+  if (!match) return null;
+
+  const [, leftN, leftD, rightN, rightD] = match;
+  if (leftD === "0" || rightD === "0") return null;
+
+  try {
+    const a = BigInt(leftN);
+    const b = BigInt(leftD);
+    const c = BigInt(rightN);
+    const d = BigInt(rightD);
+    const left = a * d;
+    const right = c * b;
+    const first = leftN + "/" + leftD;
+    const second = rightN + "/" + rightD;
+
+    if (left === right) return "As frações " + first + " e " + second + " são equivalentes.";
+    return left > right
+      ? first + " é maior que " + second + "."
+      : second + " é maior que " + first + ".";
+  } catch {
+    return null;
+  }
+}
+
+function handle(text) {
+
+  const raw = String(text || "").trim();
+  const fractionComparison = compareFractions(raw);
+  if (fractionComparison) return fractionComparison;
 
   const explicitCmd = raw.match(/^\/(?:calc|calcular)\s*:?\s*(.+)$/i);
   const naturalCmd = raw.match(/^(?:calcule|calcular|resolva|resolver|quanto\s+(?:é|e))\s*:?\s*(.+)$/i);

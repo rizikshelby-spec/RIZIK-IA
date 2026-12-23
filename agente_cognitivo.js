@@ -159,11 +159,13 @@ function extractResearchTopic(question,referenceTopic=""){
 }
 function responseShape(query){
  const q=norm(query);
- if(/\b(compar\w*|diferenca|versus|vs|qual e melhor)\b/.test(q))return"comparison";
- if(/\b(passo a passo|como instalar|como configurar|como fazer|tutorial)\b/.test(q))return"steps";
- if(/\b(top\s*\d+|liste|lista|quais sao|melhores|exemplos)\b/.test(q))return"list";
- if(/\b(linha do tempo|cronologia|quando aconteceu|historia)\b/.test(q))return"timeline";
- if(/\b(resuma|resumo|resumir|em poucas palavras)\b/.test(q))return"summary";
+ if(/\b(?:em uma tabela|em tabela|tabela comparativa)\b/.test(q))return"table";
+ if(/\b(?:lista numerada|itens numerados|topicos numerados|em ordem numerada)\b/.test(q))return"numbered_list";
+ if(/\b(?:compar\w*|diferenca|versus|vs|qual e melhor)\b/.test(q))return"comparison";
+ if(/\b(?:passo a passo|como instalar|como configurar|como fazer|tutorial)\b/.test(q))return"steps";
+ if(/\b(?:top\s*\d+|liste|lista|quais sao|melhores|exemplos)\b/.test(q))return"list";
+ if(/\b(?:linha do tempo|cronologia|quando aconteceu|historia)\b/.test(q))return"timeline";
+ if(/\b(?:resuma|resumo|resumir|em poucas palavras)\b/.test(q))return"summary";
  return"direct_answer";
 }
 
@@ -259,7 +261,8 @@ function plan(question,context={}){
  const immediateCurrent=/\b(hoje|agora|aberto agora)\b/.test(rawNorm)||weatherLookup||liveSportsLookup;
  const recentCurrent=/\b(ultima|ultimas|recente|recentes|noticia|noticias|lancamento|lancamentos)\b/.test(rawNorm);
  const volatileCurrent=/\b(preco|precos|cotacao|taxa|juros|selic|estoque|disponibilidade|salario|beneficio)\b/.test(rawNorm);
- const explicit=!researchStarter&&/\b(pesquis\w*|procur\w*|busc\w*|fontes|referencias|links|investig\w*|aprofund\w*|verific\w*|confirme|consulte|encontre)\b/.test(rawNorm);
+ const researchForbidden=/\b(?:nao\s+(?:(?:e|eh)\s+)?(?:(?:precisa|necessario|necessaria|quero|va|faca|fazer|realizar|realize|use|usar)\s+){0,2}(?:pesquis\w*|procur\w*|busc\w*|consult\w*|investig\w*)|sem\s+(?:pesquisar|pesquisa|buscar|busca|consultar|consulta|investigar)|evite\s+(?:pesquisar|buscar|consultar))\b/.test(rawNorm);
+ const explicit=!researchStarter&&!researchForbidden&&/\b(pesquis\w*|procur\w*|busc\w*|fontes|referencias|links|investig\w*|aprofund\w*|verific\w*|confirme|consulte|encontre)\b/.test(rawNorm);
  const compare=/\b(compar\w*|diferenca|versus|\bvs\b|melhor que)\b/.test(rawNorm);
  const health=/\b(saude|medicamento|remedio|sintoma|tratamento|diagnostico|efeito colateral|dose)\b/.test(qn);
  const legal=/\b(lei|decreto|portaria|regulamento|direito|juridic|processo|multa|imposto|tributo|contrato|licenciamento|ipva|detran|cnh|codigo de transito)\b/.test(qn);
@@ -280,8 +283,8 @@ function plan(question,context={}){
  const immediateNeed=immediateCurrent||recentCurrent||volatileCurrent;
  const sensitiveAdvice=health||legal;
  const conversationalIntent=["social","feedback","implicit_help","explicit_action"].includes(intentInfo.intent)&&!(intentInfo.intent==="implicit_help"&&sensitiveAdvice);
- const shouldResearch=!researchStarter&&(explicit||mediaOpinion||(!conversationalIntent&&(current||primarySources||specificData||entityLookup||comparisonLookup||locationLookup||followupFact)));
- const researchReason=researchStarter?null:explicit?"pedido_explicito":mediaOpinion?"opiniao_midia":weatherLookup?"previsao_meteorologica":liveSportsLookup?"evento_esportivo_atual":current?"informacao_temporal":primarySources?"fonte_primaria":specificData?"dado_especifico":entityLookup?"consulta_entidade":comparisonLookup?"comparacao_especifica":locationLookup?"consulta_local":followupFact?"continuação_factual":null;
+ const shouldResearch=!researchStarter&&!researchForbidden&&(explicit||mediaOpinion||(!conversationalIntent&&(current||primarySources||specificData||entityLookup||comparisonLookup||locationLookup||followupFact)));
+ const researchReason=researchStarter||researchForbidden?null:explicit?"pedido_explicito":mediaOpinion?"opiniao_midia":weatherLookup?"previsao_meteorologica":liveSportsLookup?"evento_esportivo_atual":current?"informacao_temporal":primarySources?"fonte_primaria":specificData?"dado_especifico":entityLookup?"consulta_entidade":comparisonLookup?"comparacao_especifica":locationLookup?"consulta_local":followupFact?"continuação_factual":null;
  const freshnessWindowDays=!current?0:(immediateCurrent?1:(recentCurrent?7:(volatileCurrent?30:((legal||technical)?180:365))));
  const complex=facets.length>1||parsed.fields.length>1||terms(query).length>=18||compare;
  const factual=/\b(quem foi|quando|onde|qual|quais|quantos|quantas|quanto|como funciona|o que e|historia de|significa)\b/.test(qn);
@@ -293,7 +296,10 @@ function plan(question,context={}){
  const asksCode=/\b(codigo|programacao|programar|script|depurar|debug|compilar|javascript|typescript|python|html|css|sql|terminal|node\.js)\b/.test(rawNorm);
  const asksFiles=/\b(arquivo|arquivos|documento|documentos|pdf|planilha|anexo|pasta|salvar|abrir arquivo|ler arquivo)\b/.test(rawNorm);
  const asksMedia=/\b(audio|video|imagem|foto|midia|transcrever|transcricao|gravacao)\b/.test(rawNorm);
- const asksDeterministic=/\b(calcul\w*|porcentagem|juros compostos|raiz quadrada|equacao|dias uteis|converter unidades?)\b/.test(rawNorm);
+ const arithmeticQuestion=/\b(?:quanto\s+(?:e|da|fica|resulta)|calcule|calcular|resolva|resolver)\s+\d[\d.,]*\s*(?:%|[+\-*/×÷]\s*\d|(?:de|do|da)\s+\d)/.test(rawNorm);
+ const percentageQuestion=/\b\d+(?:[.,]\d+)?\s*%\s*(?:de|do|da)\s*\d+(?:[.,]\d+)?\b/.test(rawNorm);
+ const fractionComparison=/\b\d+\s*\/\s*\d+\s+(?:e|com|versus|vs)\s+\d+\s*\/\s*\d+\b/i.test(raw);
+ const asksDeterministic=/\b(calcul\w*|porcentagem|juros compostos|raiz quadrada|equacao|dias uteis|converter unidades?)\b/.test(rawNorm)||arithmeticQuestion||percentageQuestion||fractionComparison;
  const execution=buildExecutionPlan({intentInfo,shouldResearch,asksCode,asksFiles,asksMedia,asksDeterministic});
  if(current)requiredEvidence.push("publication_date_within_"+freshnessWindowDays+"_days");
  if(primarySources)requiredEvidence.push("primary_or_official_sources");
@@ -330,6 +336,7 @@ function plan(question,context={}){
   hasNamedEntity,
   followupFact,
   shouldResearch,
+   researchForbidden,
   researchReason,
   responseShape:responseShape(query),
   retrieval,

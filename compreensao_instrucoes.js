@@ -55,36 +55,47 @@ function extractSentences(text) {
 function extractConstraints(text) {
   const result = [];
   const patterns = [
-    { kind: "preserve", re: /\b(?:preserve|mantenha|nao altere|nao modifique|sem mudar|sem substituir)\b/i },
-    { kind: "exclude", re: /\b(?:nao use|nao utilize|nao inclua|nao adicione|nao treine|nao publique|nao invente|sem usar|sem incluir|sem treinar|sem publicar|nao apague|nao exclua)\b/i },
-    { kind: "scope", re: /\b(?:somente|apenas|exclusivamente|limite-se|restrinja|dentro do escopo)\b/i },
-    { kind: "requirement", re: /\b(?:obrigatorio|deve|precisa|tem que|inclua|incluindo|comprove|confirme|garanta)\b/i }
+    { kind: "preserve", re: /\b(?:preserve|mantenha|nao altere|nao modifique|nao mexa|nao substitua|sem mudar|sem alterar|sem modificar|ordem original)\b/i },
+    { kind: "exclude", re: /\b(?:nao\s+(?:(?:use|utilize|inclua|adicione|treine|publique|pesquise|procure|busque|consulte|acesse|invente|apague|exclua|modifique|altere|substitua|execute|ative)\b|(?:e\s+)?(?:necessario|precisa)\s+(?:pesquisar|buscar|consultar))|sem\s+(?:usar|utilizar|incluir|pesquisar|consultar|acessar)\b|evite\s+(?:pesquisar|buscar|consultar|usar|utilizar)\b)/i },
+    { kind: "exclude", re: /\b(?:sem|nao)\s+(?:usar|utilizar)\s+(?:apis?|modelos?\s+externos?|servicos?\s+externos?|provedores?\s+externos?)\b/i },
+    { kind: "scope", re: /\b(?:somente|apenas|exclusivamente|limite-se|restrinja|dentro do escopo|so com|unicamente)\b/i },
+    { kind: "requirement", re: /\b(?:obrigatorio|deve|precisa|tem que|inclua|incluindo|comprove|confirme|garanta|exatamente)\b/i },
+    { kind: "ordering", re: /\b(?:na ordem(?: original)?|ordem original|primeiro.{0,80}depois|em seguida|por fim|finalmente)\b/i },
+    { kind: "evidence", re: /\b(?:com fontes? verificaveis|cite as fontes|use evidencias|comprove com dados|nao invente|sem inventar)\b/i }
   ];
   for (const sentence of extractSentences(text)) {
     const normalized = normalize(sentence);
     for (const pattern of patterns) {
       if (pattern.re.test(normalized)) {
-        result.push({ kind: pattern.kind, text: sentence.replace(/\s+/g, " ").trim().slice(0, 240) });
+        const clean = sentence.replace(/\s+/g, " ").trim().slice(0, 240);
+        if (!result.some(item => item.kind === pattern.kind && normalize(item.text) === normalize(clean))) {
+          result.push({ kind: pattern.kind, text: clean });
+        }
       }
     }
   }
   return result.slice(0, 12);
 }
+
 function detectFormat(text) {
   const value = normalize(text);
   const rules = [
-    ["table", /\b(?:em uma tabela|em tabela|formato de tabela|tabela comparativa)\b/],
-    ["steps", /\b(?:passo a passo|etapa por etapa|em etapas|sequencia numerada)\b/],
+    ["table", /\b(?:em uma tabela|em tabela|formato de tabela|tabela comparativa|organize em tabela)\b/],
+    ["json", /\b(?:formato json|em json|objeto json|retorne json)\b/],
+    ["numbered_list", /\b(?:lista numerada|topicos? numerados?|itens? numerados?|numeracao obrigatoria|em ordem numerada)\b/],
+    ["steps", /\b(?:passo a passo|etapa por etapa|em etapas|sequencia numerada|etapas numeradas)\b/],
     ["checklist", /\b(?:checklist|lista de verificacao|lista para marcar)\b/],
-    ["bullets", /\b(?:em topicos|por topicos|lista de topicos|em marcadores)\b/],
+    ["bullets", /\b(?:em topicos|por topicos|lista de topicos|em marcadores|com marcadores|bullet points)\b/],
     ["code", /\b(?:codigo completo|arquivo completo|codigo pronto|codigo para copiar)\b/],
     ["summary", /\b(?:resumo|resumidamente|em poucas palavras|resposta curta)\b/],
     ["report", /\b(?:relatorio|parecer tecnico|documentacao tecnica)\b/],
-    ["json", /\b(?:formato json|em json|objeto json)\b/]
+    ["paragraph", /\b(?:em um paragrafo|em paragrafo unico|texto corrido)\b/],
+    ["sentences", /\b(?:em uma frase|em uma unica frase|exatamente uma frase)\b/]
   ];
   for (const [format, regex] of rules) if (regex.test(value)) return format;
   return "";
 }
+
 function detectTone(text) {
   const value = normalize(text);
   if (/\b(?:tom formal|linguagem formal|formalmente)\b/.test(value)) return "formal";
@@ -102,14 +113,39 @@ function detectLanguage(text) {
 }
 function detectLength(text) {
   const value = normalize(text);
-  const words = value.match(/\b(?:ate|no maximo|limite de)\s+(\d{1,4})\s+palavras?\b/);
-  if (words) return { unit: "words", max: Number(words[1]) };
+  const numberWords = {
+    um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5,
+    seis: 6, sete: 7, oito: 8, nove: 9, dez: 10, onze: 11, doze: 12,
+    quinze: 15, vinte: 20
+  };
+  const number = raw => /^\d+$/.test(raw) ? Number(raw) : numberWords[raw] ?? null;
+  let result = null;
+
+  const words = value.match(/\b(?:ate|no maximo|limite de)\s+(\d{1,4}|um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|quinze|vinte)\s+palavras?\b/);
+  if (words) result = { unit: "words", max: number(words[1]) };
   const chars = value.match(/\b(?:ate|no maximo|limite de)\s+(\d{1,5})\s+caracteres?\b/);
-  if (chars) return { unit: "characters", max: Number(chars[1]) };
-  const count = value.match(/\b(?:liste|gere|apresente|mostre|crie)\s+(?:exatamente\s+)?(\d{1,2})\s+(?:itens?|opcoes?|exemplos?|passos?|perguntas?)\b/);
-  if (count) return { unit: "items", exact: Number(count[1]) };
-  return null;
+  if (chars) result = result ? { ...result, maxCharacters: Number(chars[1]) } : { unit: "characters", max: Number(chars[1]) };
+
+  const sentences = value.match(/\b(?:exatamente|em|no maximo|ate)\s+(\d{1,2}|um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez)\s+frases?\b/);
+  if (sentences) {
+    const amount = number(sentences[1]);
+    const isMaximum = /\b(?:no maximo|ate)\s+\d{1,2}\s+frases?\b/.test(value);
+    result = result
+      ? { ...result, ...(isMaximum ? { maxSentences: amount } : { exactSentences: amount }) }
+      : { unit: "sentences", ...(isMaximum ? { max: amount } : { exact: amount }) };
+  }
+
+  const items = value.match(/\b(?:liste|gere|apresente|mostre|crie|responda com|em|com|use|exatamente|no total)\s+(?:exatamente\s+)?(\d{1,2}|um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze)\s+(?:itens?|opcoes?|exemplos?|passos?|perguntas?|pontos?|topicos?|linhas?|marcadores?|bullet points?)(?:\s+numerados?)?\b/);
+  const exactItems = items || value.match(/\bexatamente\s+(\d{1,2})\s+(?:itens?|opcoes?|exemplos?|passos?|perguntas?|pontos?|topicos?)\b/);
+  if (exactItems) {
+    const amount = number(exactItems[1]);
+    result = result
+      ? { ...result, exactItems: amount }
+      : { unit: "items", exact: amount };
+  }
+  return result;
 }
+
 function findReference(text, history, dialogState) {
   const value = normalize(text);
   const hasReference = /^(?:faz isso|faca isso|melhore isso|corrija isso|arrume isso|continue|continua|siga|e depois|e o resto|essa parte|essa etapa|aquilo|isso mesmo)\b/.test(value);
@@ -140,28 +176,45 @@ function interpret(text, context = {}) {
   const length = detectLength(parseable);
   const reference = findReference(parseable, context.history, context.dialogState);
   const normalizedParseable = normalize(parseable);
-  const hasImperative = ACTION.test(normalizedParseable) &&
-    !/^(?:como|o que|qual|quais|quem|quando|onde|porque|por que)\b/i.test(parseable);
-  const hasExplicitFrame = /\b(?:quero que voce|quero que vc|preciso que voce|preciso que vc|pode (?:por favor )?(?:corrigir|arrumar|melhorar|criar|implementar|pesquisar|analisar)|me ajude a|vamos (?:corrigir|melhorar|criar|implementar|organizar|revisar))\b/i.test(normalizedParseable);
-  const isInstruction = hasImperative || hasExplicitFrame || constraints.length > 0;
+
+  const questionStart = /^(?:como|o que|qual|quais|quem|quando|onde|porque|por que|quanto|quantos|quantas|me explica|me explique|me diga|me fale|pode me dizer|gostaria de saber|quero saber|queria saber)\b/i.test(normalizedParseable);
+  const explicitFrame = /\b(?:quero que voce|quero que vc|preciso que voce|preciso que vc|pode (?:por favor )?(?:corrigir|arrumar|melhorar|criar|implementar|pesquisar|analisar|comparar|listar|mostrar|explicar)|me ajude a|vamos (?:corrigir|melhorar|criar|implementar|organizar|revisar))\b/i.test(normalizedParseable);
+  const clauses = parseable.split(/(?<=[.!?])\s+|\n+/)
+    .map(value => value.replace(/^\s*(?:[-*•]|\d{1,2}[.)]|[a-z][.)])\s*/i, "").trim())
+    .filter(Boolean);
+  const actionAtClauseStart = clauses.some(clause => ACTION_START.test(normalize(clause)));
+  const hasImperative = actionAtClauseStart || (!questionStart && ACTION.test(normalizedParseable));
+  const isQuestion = questionStart || (/\?\s*$/.test(original) && !hasImperative && !explicitFrame);
+  const isInstruction = hasImperative || explicitFrame || (constraints.length > 0 && !questionStart);
+  const requestKind = isInstruction ? "instruction" : isQuestion ? "question" : "conversation";
   const taskList = isInstruction ? tasks : [];
   const unresolvedReference = reference.detected && !reference.resolved;
+
   return {
-    version: 1, isInstruction,
-    confidence: isInstruction ? (unresolvedReference ? 0.55 : 0.9) : 0.25,
+    version: 2,
+    requestKind,
+    isQuestion,
+    isInstruction,
+    confidence: isInstruction ? (unresolvedReference ? 0.55 : 0.9) : (isQuestion ? 0.82 : 0.25),
     objective: isInstruction ? (taskList[0]?.text || parseable).slice(0, 240) : "",
     tasks: taskList,
     needsCoverage: taskList.length > 1 || constraints.length > 0 || Boolean(format || tone || language || length),
     sequenceRequired: taskList.length > 1 && /\b(?:primeiro|depois|em seguida|na sequencia|por fim|finalmente)\b/i.test(parseable),
-    constraints, exclusions: constraints.filter(item => item.kind === "exclude"),
-    outputFormat: format, tone, language, length,
-    contextReference: reference, unresolvedReference,
+    constraints,
+    exclusions: constraints.filter(item => item.kind === "exclude"),
+    outputFormat: format,
+    tone,
+    language,
+    length,
+    contextReference: reference,
+    unresolvedReference,
     clarificationNeeded: unresolvedReference,
     ambiguities: unresolvedReference ? ["A referência a 'isso/essa parte' não tem um objeto anterior identificável no histórico disponível."] : [],
     checklist: taskList.map(task => task.order + ". " + task.text).slice(0, 12),
     originalText: original.slice(0, 6000)
   };
 }
+
 function buildPolicyBlock(plan) {
   if (!plan || plan.isInstruction !== true) return "";
   const lines = [
@@ -179,7 +232,17 @@ function buildPolicyBlock(plan) {
   if (plan.outputFormat) lines.push("Formato de saída solicitado: " + plan.outputFormat + ".");
   if (plan.tone) lines.push("Tom solicitado: " + plan.tone + ".");
   if (plan.language) lines.push("Idioma solicitado: " + plan.language + ".");
-  if (plan.length) lines.push("Limite/tamanho solicitado: " + JSON.stringify(plan.length) + ".");
+  if (plan.length) {
+    lines.push("Limite/tamanho solicitado: " + JSON.stringify(plan.length) + ".");
+    if (plan.length.unit === "items" && Number.isInteger(plan.length.exact)) {
+      lines.push("Quantidade obrigatória: entregue exatamente " + plan.length.exact + " itens, sem itens extras ou faltantes.");
+    }
+    if (plan.length.unit === "sentences" && Number.isInteger(plan.length.exact)) {
+      lines.push("Quantidade obrigatória: entregue exatamente " + plan.length.exact + " frases.");
+    }
+  }
+  if (plan.outputFormat === "numbered_list") lines.push("Estrutura obrigatória: lista numerada, com numeração visível e sequencial.");
+  if (plan.outputFormat === "table") lines.push("Estrutura obrigatória: use uma tabela e mantenha cada comparação na linha correta.");
   if (plan.contextReference?.detected) {
     lines.push(plan.contextReference.resolved
       ? "Referência contextual resolvida a partir do histórico: " + String(plan.contextReference.source || "").slice(0, 180)

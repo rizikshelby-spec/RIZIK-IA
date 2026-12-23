@@ -132,7 +132,17 @@ function buildDecisionPolicyBlock(cognitivePlan, options={}) {
   "Política de resposta derivada do plano cognitivo existente: rota="+route+"; intenção="+intent+"; formato="+String(cognitivePlan?.responseShape||"direct_answer")+".",
   "Responda ao objetivo real, preserve as restrições explícitas e não transforme hipótese em fato."
  ];
+ lines.push("Coerência da geração: mantenha o mesmo assunto do início ao fim, conecte cada frase à pergunta, evite repetições e não preencha lacunas com conteúdo inventado.");
+ lines.push("Comece pela resposta principal. Acrescente explicação somente quando ela ajudar; evite introduções genéricas e listas sem necessidade.");
  const instruction=cognitivePlan?.instructionPlan;
+ if(instruction?.requestKind==="question")lines.push("Pedido classificado como pergunta: responda à pergunta explícita primeiro; não invente tarefas adicionais nem transforme a pergunta em pesquisa externa sem necessidade.");
+ if(instruction?.outputFormat==="numbered_list")lines.push("Formato obrigatório: apresente uma lista numerada, com numeração sequencial visível.");
+ if(instruction?.outputFormat==="table")lines.push("Formato obrigatório: apresente uma tabela; use colunas com títulos e mantenha cada dado na linha correspondente.");
+ if(instruction?.length?.exactItems||instruction?.length?.unit==="items"&&Number.isInteger(instruction.length.exact)){ const count=Number(instruction.length.exactItems||instruction.length.exact); lines.push("Quantidade obrigatória: entregue exatamente "+count+" itens, nem mais nem menos."); }
+ if(instruction?.length?.exactSentences||instruction?.length?.unit==="sentences"&&Number.isInteger(instruction.length.exact)){ const count=Number(instruction.length.exactSentences||instruction.length.exact); lines.push("Quantidade obrigatória: entregue exatamente "+count+" frases."); }
+ if(instruction?.length?.max)lines.push("Limite máximo obrigatório: não ultrapasse "+Number(instruction.length.max)+" "+String(instruction.length.unit==="words"?"palavras":instruction.length.unit==="characters"?"caracteres":"unidades")+".");
+ if(instruction?.length?.maxSentences)lines.push("Limite máximo obrigatório: não ultrapasse "+Number(instruction.length.maxSentences)+" frases.");
+ if(instruction?.length?.maxCharacters)lines.push("Limite máximo obrigatório: não ultrapasse "+Number(instruction.length.maxCharacters)+" caracteres.");
  if(instruction?.isInstruction===true){
   lines.push("IA 1 — compreensão e interpretação: objetivo="+String(instruction.objective||"seguir a instrução integral")+"; tarefas="+(Array.isArray(instruction.tasks)?instruction.tasks.length:0)+".");
   if(Array.isArray(instruction.tasks)&&instruction.tasks.length){
