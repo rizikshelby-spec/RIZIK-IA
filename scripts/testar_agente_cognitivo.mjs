@@ -328,6 +328,12 @@ const routeCompoundInterest = AgenteCognitivo.plan("Calcule juros compostos: cap
 assert.equal(routeCompoundInterest.execution.route,"deterministic","juros com capital, taxa e prazo informados devem ser resolvidos localmente");
 assert.equal(routeCompoundInterest.shouldResearch,false,"cálculo com todos os dados fornecidos não precisa pesquisar taxas atuais");
 
+const routeFractions = AgenteCognitivo.plan("Compare as frações 1/2 e 2/3.");
+assert.equal(routeFractions.execution.route,"deterministic","comparação numérica de frações deve usar o resolvedor local");
+
+const routeBareArithmetic = AgenteCognitivo.plan("125 * 8");
+assert.equal(routeBareArithmetic.execution.route,"deterministic","expressão aritmética isolada deve selecionar a calculadora local");
+
 const routeDiagnostic = AgenteCognitivo.plan("A BACH não está entendendo os áudios que eu envio.");
 assert.equal(routeDiagnostic.execution.route,"diagnostic","relato de falha deve priorizar diagnóstico, não pesquisa ou resposta genérica");
 
