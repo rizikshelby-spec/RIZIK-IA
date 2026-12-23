@@ -11,9 +11,9 @@ from scripts.preparar_expansao_autores_bach import (
 
 class AuthorExpansionTests(unittest.TestCase):
     def test_four_works_add_four_authors_with_whole_work_proposals(self):
-        self.assertEqual(len(WORKS), 4)
-        self.assertEqual(len({item["source_id"] for item in WORKS}), 4)
-        self.assertEqual(len({item["author"] for item in WORKS}), 4)
+        self.assertEqual(len(WORKS), 5)
+        self.assertEqual(len({item["source_id"] for item in WORKS}), 5)
+        self.assertEqual(len({item["author"] for item in WORKS}), 5)
         self.assertEqual(
             {item["proposed_split"] for item in WORKS},
             {"train", "validation", "test"},
@@ -23,7 +23,7 @@ class AuthorExpansionTests(unittest.TestCase):
         }
         validation = {item["author"] for item in WORKS if item["proposed_split"] == "validation"}
         test = {item["author"] for item in WORKS if item["proposed_split"] == "test"}
-        self.assertGreaterEqual(len(proposed_train), 4)
+        self.assertGreaterEqual(len(proposed_train), 5)
         self.assertTrue(validation - proposed_train)
         self.assertTrue(test - proposed_train)
 
@@ -43,7 +43,7 @@ class AuthorExpansionTests(unittest.TestCase):
             self.assertFalse(manifest["training_permission"])
             self.assertFalse(manifest["training_started"])
             self.assertFalse(manifest["proposed_split_is_approved"])
-            self.assertEqual(len(manifest["sources"]), 4)
+            self.assertEqual(len(manifest["sources"]), 5)
             for source in manifest["sources"]:
                 self.assertEqual(source["license"], "Public-Domain-Candidate")
                 self.assertFalse(source["training_permission"])
@@ -51,7 +51,7 @@ class AuthorExpansionTests(unittest.TestCase):
                 self.assertFalse(source["checkpoint_distribution_permission"])
                 self.assertFalse(source["legal_reviewed"])
                 self.assertEqual(source["review_status"], "pending_human_legal_and_exact_file_review")
-            self.assertEqual(report["unique_sha256"], 4)
+            self.assertEqual(report["unique_sha256"], 5)
             self.assertFalse(report["training_started"])
 
     def test_duplicate_content_is_blocked_before_writing_a_manifest(self):
