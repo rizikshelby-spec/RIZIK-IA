@@ -42,6 +42,56 @@ def approved_source(source_id):
     return source
 
 
+
+def make_consent_record(row, line_sha):
+    return {
+        "schema_version": 1,
+        "conversation_id": row["conversation_id"],
+        "source_id": row["source_id"],
+        "content_sha256": line_sha,
+        "language": "pt-BR",
+        "origin": {
+            "originally_human_authored": True,
+            "ai_generated": False,
+            "machine_translated": False,
+            "private_or_third_party_export": False,
+            "collected_with_all_participants_permission": True,
+        },
+        "participants": [
+            {
+                "pseudonymous_id": f"human-{n}",
+                "adult_attested": True,
+                "consent_granted": True,
+                "consent_date": "2026-12-23",
+                "consent_version": "consent-v1",
+                "private_evidence_ref": f"vault-consent-{n}",
+                "permissions": {key: True for key in PERMISSIONS},
+                "withdrawal_limit_acknowledged": True,
+            }
+            for n in (1, 2)
+        ],
+        "reviewers": [
+            {
+                "reviewer_pseudonym": f"reviewer-{n}",
+                "role": role,
+                "decision": "approved",
+                "review_date": "2026-12-23",
+                "rationale_ref": f"review-case-{n}",
+                "independent_from_contributors": True,
+            }
+            for n, role in enumerate([
+                "content_quality", "rights_and_license",
+                "commercial_and_checkpoint_scope", "privacy_and_pii",
+            ], 1)
+        ],
+        "status": "approved",
+        "training_permission": True,
+        "commercial_use_allowed": True,
+        "checkpoint_distribution_permission": True,
+        "withdrawal_policy_ref": "policy-withdrawal-v1",
+        "attribution_policy_ref": "policy-attribution-v1",
+    }
+
 def fixture(root: Path, consent_required=False):
     root.mkdir(parents=True, exist_ok=True)
     data = root / "conversas.jsonl"
@@ -166,6 +216,31 @@ class StrictSFTPreflightTests(unittest.TestCase):
                     min_train_conversations=1, min_assistant_tokens=1,
                     min_categories=2, min_sources=2, min_external_holdout=25,
                 )
+
+
+    def test_verified_human_consent_records_allow_only_exact_approved_content(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data, manifest, tokenizer, external, rows = fixture(Path(tmp), consent_required=True)
+            line_bytes = data.read_bytes().splitlines()
+            consent_rows = []
+            human_index = 0
+            for row, raw in zip(rows, line_bytes):
+                if row["source_id"].startswith("BACH-HUMAN-CONSENT"):
+                    consent_rows.append(make_consent_record(row, hashlib.sha256(raw).hexdigest()))
+                    human_index += 1
+            consent = Path(tmp) / "consent-records.jsonl"
+            consent.write_text(
+                "".join(json.dumps(item, ensure_ascii=False) + "\\n" for item in consent_rows),
+                encoding="utf-8",
+            )
+            report = audit_sft_preflight(
+                data, manifest, tokenizer, external, expected_vocab_size=257,
+                min_train_conversations=1, min_assistant_tokens=1,
+                min_categories=2, min_sources=2, min_external_holdout=25,
+                consent_records_path=consent,
+            )
+            self.assertEqual(report["status"], "passed")
+            self.assertEqual(human_index, 15)
 
     def test_consent_required_source_without_records_is_blocked(self):
         with tempfile.TemporaryDirectory() as tmp:
