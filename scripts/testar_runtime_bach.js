@@ -9,6 +9,15 @@ await check("resolve ONNX assets from the worker directory, not the worker file"
   if(resolved.href!=="https://example.github.io/RIZIK-IA/artifacts/bach-core/")
     throw new Error("URL resolvida incorretamente: "+resolved.href);
 });
+await check("mantém as fronteiras BPE definidas pelo SFT",async()=>{
+  const segments=["Usuário:\n","Oi\n","BACH:\n"];
+  const tokenizer={encode:value=>[value]};
+  const encoded=encodePromptSegments(segments.join(""),segments,tokenizer);
+  if(JSON.stringify(encoded)!==JSON.stringify(segments))throw new Error("o runtime uniu segmentos que o SFT tokeniza separadamente");
+  let rejected=false;
+  try{encodePromptSegments("texto diferente",segments,tokenizer);}catch{rejected=true;}
+  if(!rejected)throw new Error("o runtime aceitou segmentos divergentes do prompt");
+});
 await check("API exposta",async()=>{
   if(typeof BACHRuntime.load!=="function"||typeof BACHRuntime.generate!=="function")throw new Error("API incompleta");
 });
