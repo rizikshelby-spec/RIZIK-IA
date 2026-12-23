@@ -35,7 +35,7 @@ permissions:
   contents: read
 jobs:
   treinar:
-    if: github.event_name == 'workflow_dispatch'
+    if: false # Legacy: suspenso até migrar para corpus humano, holdouts e SFT preflight estrito.
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
