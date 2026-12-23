@@ -98,7 +98,7 @@ assert.match(compound.tasks[2].text, /^recomende um caminho/i);
 
 const embeddedVerb = parse("Analise a proposta para desenvolver um protótipo e recomende prioridades.");
 assert.equal(embeddedVerb.tasks.length, 2);
-assert.doesNotMatch(embeddedVerb.tasks[0].text, /desenvolver um protótipo$/i);
+assert.match(embeddedVerb.tasks[0].text, /desenvolver um protótipo/i);
 
 const exactListPlan = parse("Liste exatamente 4 opções, com até 18 palavras.");
 const validList = "1. Opção A\n2. Opção B\n3. Opção C\n4. Opção D";
