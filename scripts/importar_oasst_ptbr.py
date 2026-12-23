@@ -807,6 +807,8 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
         json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
+    authorship_cluster_sizes = Counter(authorship_by_tree.values())
+    cluster_size_distribution = Counter(authorship_cluster_sizes.values())
     report = {
         "schema_version": 1,
         "status": "license_verified_candidate_ready_for_training",
