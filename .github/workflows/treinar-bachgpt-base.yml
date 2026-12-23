@@ -83,6 +83,14 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r requirements-motor.txt
 
+      - name: Validar configuração fixada do experimento
+        env:
+          CONTEXT: ${{ inputs.context || '220' }}
+          VOCAB_SIZE: ${{ inputs.vocab_size || '2048' }}
+        run: |
+          test "$CONTEXT" = "220" || { echo "::error::Contexto precisa ser 220; altere a medição e o preflight antes de mudar."; exit 1; }
+          test "$VOCAB_SIZE" = "2048" || { echo "::error::Vocabulário precisa ser 2048; altere a medição e o preflight antes de mudar."; exit 1; }
+
       - name: Preflight estrito — direitos independentes, escala e diversidade
         run: |
           python -m py_compile scripts/preflight_strict_pretraining.py
