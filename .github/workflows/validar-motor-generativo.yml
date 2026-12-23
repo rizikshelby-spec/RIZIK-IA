@@ -27,6 +27,8 @@ on:
       - "corpus/avaliacao-rag.json"
       - "rag.js"
       - "bach_cognition.js"
+      - "linguagem_ptbr.js"
+      - "scripts/testar_linguagem_ptbr.mjs"
       - "memoria_contextual.js"
       - "scripts/testar_memoria_contextual.mjs"
       - "scripts/testar_bach_cognition.mjs"
@@ -140,6 +142,8 @@ jobs:
         run: |
           node --input-type=module --check < bach_cognition.js
           node --experimental-default-type=module scripts/testar_bach_cognition.mjs
+          node --input-type=module --check < linguagem_ptbr.js
+          node --experimental-default-type=module scripts/testar_linguagem_ptbr.mjs
       - name: Testar memória contextual de longo prazo
         run: |
           node --input-type=module --check < memoria_contextual.js
