@@ -16,6 +16,7 @@ import re
 import tarfile
 import unicodedata
 from collections import Counter
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -192,7 +193,7 @@ def prepare_archive(archive_path: str | Path, output_dir: str | Path, *, expecte
         "release": DATASET_RELEASE,
         "archive_filename": ARCHIVE_NAME,
         "archive_sha256": archive_sha,
-        "access_date": __import__("datetime").date.today().isoformat(),
+        "access_date": date.today().isoformat(),
         "training_permission": False,
         "commercial_use_allowed": False,
         "legal_reviewed": False,
