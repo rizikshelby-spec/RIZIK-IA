@@ -145,7 +145,8 @@ function buildDecisionPolicyBlock(cognitivePlan, options={}) {
   else if(instruction.outputFormat)lines.push("Formato pedido: "+String(instruction.outputFormat)+".");
   if(instruction.tone)lines.push("Tom pedido: "+String(instruction.tone)+".");
   if(instruction.language)lines.push("Idioma pedido: "+String(instruction.language)+".");
-  if(instruction.length)lines.push("Limite de saída pedido: "+JSON.stringify(instruction.length)+".");
+  if(Array.isArray(instruction.lengths)&&instruction.lengths.length)lines.push("Todos os limites de saída pedidos: "+JSON.stringify(instruction.lengths)+".");
+  else if(instruction.length)lines.push("Limite de saída pedido: "+JSON.stringify(instruction.length)+".");
   if(instruction.clarificationNeeded===true)lines.push("A referência do usuário está sem alvo confirmado: faça uma única pergunta curta; não adivinhe nem execute uma alteração presumida.");
   lines.push("Antes de responder, valide cada item da lista contra a mensagem original; não omita restrições e não declare trabalho não executado.");
  }
@@ -594,7 +595,8 @@ function buildExperimentalInstructionHint(cognitivePlan) {
  if(Array.isArray(plan.constraints)&&plan.constraints.length)parts.push("Restrições: "+plan.constraints.slice(0,3).map(item=>String(item.text||"").slice(0,90)).join("; "));
  if(Array.isArray(plan.outputFormats)&&plan.outputFormats.length)parts.push("Formato: "+plan.outputFormats.join(", "));
  else if(plan.outputFormat)parts.push("Formato: "+plan.outputFormat);
- if(plan.length)parts.push("Limite: "+JSON.stringify(plan.length));
+ if(Array.isArray(plan.lengths)&&plan.lengths.length)parts.push("Limites: "+JSON.stringify(plan.lengths));
+ else if(plan.length)parts.push("Limite: "+JSON.stringify(plan.length));
  if(plan.language)parts.push("Idioma: "+plan.language);
  return parts.join(". ").slice(0,420);
 }
@@ -612,6 +614,11 @@ function isCoherentOutput(value) {
  const tokens=(text.normalize("NFKC").toLocaleLowerCase("pt-BR").match(/[\p{L}\p{N}]+/gu)||[]);
  if(!tokens.length)return false;
  if(tokens.length>=8){
+  const lexicalSignals=tokens.filter(isLikelyPortugueseToken).length;
+  const lexicalRatio=lexicalSignals/tokens.length;
+  if(text.length>=48&&lexicalRatio<0.56)return false;
+  const commonSignals=tokens.filter(token=>PT_COMMON_WORDS.has(token)).length;
+  if(text.length>=72&&commonSignals/tokens.length<0.08)return false;
   const counts=new Map();
   for(const token of tokens)counts.set(token,(counts.get(token)||0)+1);
   const repeated=Math.max(...counts.values());
@@ -637,6 +644,24 @@ function isCoherentOutput(value) {
 }
 
 
+const PT_COMMON_WORDS = new Set(("a ao aos as à às o os um uma uns umas de da das do dos em no nos na nas por para com sem sob sobre entre e ou mas que se sua seu suas seus meu minha meus minhas seu nossa nosso nossas nossos eu voce você nos eles elas ele ela isso isto aquilo como quando onde porque por qual quais quem quanto quantos quantas ser estar ter haver fazer dizer poder dever ir vir foi sao são era eram esta está estão estão esse essa esses essas este esta estes estas pelo pela pelos pelas nao não sim muito muita muitos muitas pouco pouca poucos poucas mais menos ja já ainda tambem também apenas somente cada todo toda todos todas outro outra outros outras mesmo mesma mesmos mesmas bem mal bom boa bons boas melhor melhores pior piores primeiro primeira primeiros primeiras segundo segunda terceiro terceira ultimo ultima hoje ontem amanha amanhã aqui ali la lá agora sempre nunca talvez pode podem podeis sera será serão seria seriam pode poderia poderia podemos tenho tem temos tinha tinham teve tiveram seja sejam sendo sido vai vao vão vamos quero quer precisa precisam preciso precisamos gostaria gostaria ajuda ajude ajudar explique explica expliquei mostrar mostre mostra diga disse falou fala fale texto frase palavra palavras exemplo exemplos ideia ideias coisa coisas parte partes forma formas tipo tipos sobre porque portanto então entao assim").split(/\s+/));
+const PT_SUFFIXES = /(?:ando|endo|indo|cao|coes|ção|ções|mente|dade|dades|ismo|ismos|ista|istas|ar|er|ir|ado|ada|ados|adas|ido|ida|idos|idas|oso|osa|osos|osas|ivo|iva|ivos|ivas|avel|avel|ável|iveis|íveis|vel|veis|al|ais|ico|ica|icos|icas|ura|uras|eiro|eira|eiros|eiras|ista|istas|encia|ências|encia|ancia|ancias|ância|ância|logia|logias|grafia|grafias)$/i;
+function isLikelyPortugueseToken(token) {
+ const word=String(token||"").toLowerCase();
+ if(!word)return false;
+ if(/^\p{N}+$/u.test(word)||PT_COMMON_WORDS.has(word))return true;
+ if(word.length<3)return false;
+ if(!/[aeiouáéíóúâêôãõ]/i.test(word))return false;
+ if(/q(?!u)/i.test(word))return false;
+ if(/[wky]/i.test(word))return false;
+ if(/[aeiouáéíóúâêôãõ]{4,}/i.test(word))return false;
+ if(/[bcdfghjklmnpqrstvwxyz]{5,}/i.test(word))return false;
+ if(PT_SUFFIXES.test(word))return true;
+ const clusters=word.match(/[bcdfghjklmnpqrstvwxyz]{3,}/gi)||[];
+ const allowed=new Set(["str","spr","scr","spl","ntr","mpr","nfr","nsc","nst","rtr","rpr","rch","lhr","ndr","brt"]);
+ if(clusters.some(cluster=>!allowed.has(cluster)))return false;
+ return true;
+}
 function auditInstructionOutput(value, instructionPlan={}) {
  const text=String(value||"").trim();
  const issues=[];
@@ -663,24 +688,49 @@ function auditInstructionOutput(value, instructionPlan={}) {
   issues.push("lista com marcadores ausente");
  if(formats.includes("code")&&!(/\x60{3}/.test(text)||/\b(?:function|const|let|class|import|export|return|def)\b|=>/.test(text)))
   issues.push("bloco de código ausente");
- const length=instructionPlan.length;
- if(length && length.max!==null && length.max!==undefined && Number.isFinite(Number(length.max))){
+ if(formats.includes("plain_text")&&/(?:^|\n)\s*(?:#{1,6}\s|[-*•]\s|\d+[.)]\s)|\x60{3}/m.test(text))
+  issues.push("a resposta deveria estar em texto corrido, sem marcadores ou blocos Markdown");
+
+ const lengthConstraints=Array.isArray(instructionPlan.lengths)&&instructionPlan.lengths.length
+  ?instructionPlan.lengths:(instructionPlan.length?[instructionPlan.length]:[]);
+ const paragraphs=text.split(/\n\s*\n/).map(part=>part.trim()).filter(Boolean).length;
+ const sentenceCount=(text.match(/[.!?]+(?=\s|$)/g)||[]).length;
+ const wordCount=(text.match(/\S+/g)||[]).length;
+ const itemCount=listLines.length;
+ const labels={items:"itens",words:"palavras",characters:"caracteres",paragraphs:"parágrafos",sentences:"frases"};
+ for(const limit of lengthConstraints){
+  if(!limit||!Number.isFinite(Number(limit.max))&&!Number.isFinite(Number(limit.exact))&&!Number.isFinite(Number(limit.min)))continue;
   let actual=null;
-  if(length.unit==="words")actual=(text.match(/\S+/g)||[]).length;
-  else if(length.unit==="characters")actual=text.length;
-  else if(length.unit==="paragraphs")actual=text.split(/\n\s*\n/).map(part=>part.trim()).filter(Boolean).length;
-  else if(length.unit==="sentences")actual=(text.match(/[.!?]+(?=\s|$)/g)||[]).length;
-  if(actual!==null&&actual>Number(length.max))issues.push("limite máximo de "+length.max+" "+length.unit+" excedido");
+  if(limit.unit==="words")actual=wordCount;
+  else if(limit.unit==="characters")actual=text.length;
+  else if(limit.unit==="paragraphs")actual=paragraphs;
+  else if(limit.unit==="sentences")actual=sentenceCount;
+  else if(limit.unit==="items")actual=itemCount;
+  if(limit.scope==="per_item"&&limit.unit==="words"){
+   if(!itemCount){issues.push("limite por item exige uma lista identificável");continue;}
+   const exceeded=listLines.some(line=>(line.match(/\S+/g)||[]).length>Number(limit.max));
+   if(exceeded)issues.push("cada item deve conter no máximo "+limit.max+" palavras");
+   continue;
+  }
+  if(actual===null)continue;
+  if(limit.max!==undefined&&actual>Number(limit.max))
+   issues.push("limite máximo de "+limit.max+" "+(labels[limit.unit]||limit.unit)+" excedido");
+  if(limit.min!==undefined&&actual<Number(limit.min))
+   issues.push("a resposta precisa conter pelo menos "+limit.min+" "+(labels[limit.unit]||limit.unit));
+  if(limit.exact!==undefined&&actual!==Number(limit.exact))
+   issues.push("a resposta deveria conter exatamente "+limit.exact+" "+(labels[limit.unit]||limit.unit));
  }
- if(length && length.exact!==null && length.exact!==undefined && Number.isFinite(Number(length.exact))){
-  let actual=null;
-  if(length.unit==="items")actual=listLines.length||(tableLines.length>2?tableLines.length-2:0);
-  else if(length.unit==="paragraphs")actual=text.split(/\n\s*\n/).map(part=>part.trim()).filter(Boolean).length;
-  else if(length.unit==="sentences")actual=(text.match(/[.!?]+(?=\s|$)/g)||[]).length;
-  const labels={items:"itens",words:"palavras",characters:"caracteres",paragraphs:"parágrafos",sentences:"frases"};
-  if(actual!==null&&actual!==Number(length.exact))issues.push("a resposta deveria conter exatamente "+length.exact+" "+(labels[length.unit]||length.unit));
+ for(const constraint of (Array.isArray(instructionPlan.constraints)?instructionPlan.constraints:[])){
+  if(constraint?.kind!=="exclude")continue;
+  const source=String(constraint.text||"");
+  const match=source.match(/(?:nao\s+(?:use|utilize|mencione|repita)|sem\s+(?:usar|utilizar|mencionar))\s+(?:a\s+)?(?:palavra|termo|expressao)\s+["'“”‘’]([^"'“”‘’]{1,60})["'“”‘’]/i);
+  if(match){
+   const forbidden=String(match[1]||"").toLocaleLowerCase("pt-BR");
+   if(text.toLocaleLowerCase("pt-BR").includes(forbidden))
+    issues.push("a resposta contém um termo explicitamente proibido: "+forbidden);
+  }
  }
- return {passed:issues.length===0,issues};
+ return {passed:issues.length===0,issues:[...new Set(issues)]};
 }
 function buildInstructionRepairPrompt(prompt, draft, issues) {
  const marker="\nBACH:\n";
