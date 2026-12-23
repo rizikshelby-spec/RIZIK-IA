@@ -166,9 +166,9 @@ function buildCompactLongPrompt(question,hits,history,memory,mediaContext,eviden
  const normalized=query.normalize("NFD").replace(/\p{M}/gu,"").toLowerCase();
  const needsContinuity=/\b(onde paramos|continuar|continua|retomar|o que decidimos|como combinamos|conforme falamos|como eu disse|lembra|esse assunto|isso que falamos)\b/.test(normalized);
  const recent=needsContinuity?(Array.isArray(history)?history:[]).slice(-2).map(item=>{
-  const role=item?.type==="user"?"Usuário":"BACH";
-  return role+": "+String(item?.text||"").slice(0,320);
- }).join("\n"):"";
+  const role=item?.type==="user"?"Usuário:\n":"BACH:\n";
+  return role+String(item?.text||"").slice(0,320)+"\n";
+ }).join(""):"";
  const memoryBlock=needsContinuity&&memory
   ?"Memória relacionada (registro, não fato externo):\n"+String(memory).slice(0,360)
   :"";
