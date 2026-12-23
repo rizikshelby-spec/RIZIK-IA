@@ -171,6 +171,7 @@ assert.equal(BACHCognition.isCoherentOutput([
  "anel","Cas","Drama Tor","INa Mor","I","A tal","O am","Bunn"
 ].join("\n")),false,
  "respostas multilinha dominadas por palavras soltas devem ser descartadas");
+assert.equal(BACHCognition.isCoherentOutput("const resposta = 42;\nreturn resposta;"),true,
  "código não deve ser rejeitado pelo filtro de prosa");
 
 // Recuperação e memória continuam úteis sem carregar o modelo do chat.
