@@ -156,13 +156,18 @@ def deduplicate_preserving_official_splits(rows: list[dict[str, Any]], rejected:
     return sorted(by_text.values(), key=lambda row: (SPLIT_PRIORITY[row["split"]], row["sentence_id"]))
 
 
-def prepare_archive(archive_path: str | Path, output_dir: str | Path, *, expected_sha256: str | None = None) -> dict[str, Any]:
+def prepare_archive(archive_path: str | Path, output_dir: str | Path, *, expected_sha256: str) -> dict[str, Any]:
     archive_path = Path(archive_path)
     if not archive_path.is_file():
         raise ValueError(f"Arquivo Common Voice não encontrado: {archive_path}")
+    publisher_sha256 = str(expected_sha256 or "").strip().casefold()
+    if publisher_sha256.startswith("sha256:"):
+        publisher_sha256 = publisher_sha256.removeprefix("sha256:")
+    if len(publisher_sha256) != 64 or any(ch not in "0123456789abcdef" for ch in publisher_sha256):
+        raise ValueError("Informe o SHA-256 oficial de 64 caracteres obtido no Mozilla Data Collective.")
     archive_sha = sha256_file(archive_path)
-    if expected_sha256 and archive_sha.casefold() != expected_sha256.casefold():
-        raise ValueError("SHA-256 do arquivo diverge do valor esperado.")
+    if archive_sha.casefold() != publisher_sha256:
+        raise ValueError("SHA-256 calculado do arquivo diverge do checksum oficial do Mozilla Data Collective.")
     rows, rejected = read_archive(archive_path)
     speaker_count_audited = rejected.pop("speaker_audit_unique_speakers", 0)
     rows = deduplicate_preserving_official_splits(rows, rejected)
@@ -220,6 +225,8 @@ def prepare_archive(archive_path: str | Path, output_dir: str | Path, *, expecte
         "release": DATASET_RELEASE,
         "archive_filename": ARCHIVE_NAME,
         "archive_sha256": archive_sha,
+        "publisher_sha256": publisher_sha256,
+        "checksum_match": True,
         "access_date": date.today().isoformat(),
         "training_permission": False,
         "commercial_use_allowed": False,
@@ -254,6 +261,8 @@ def prepare_archive(archive_path: str | Path, output_dir: str | Path, *, expecte
         "dataset_id": DATASET_ID,
         "release": DATASET_RELEASE,
         "archive_sha256": archive_sha,
+        "publisher_sha256": publisher_sha256,
+        "publisher_checksum_verified": True,
         "input_rows_after_validation_vote_filter": len(rows) + rejected["duplicate_sentence_removed"],
         "accepted_sentences_by_split": {split: len(value) for split, value in by_split.items()},
         "accepted_sentences_total": len(rows),
@@ -276,7 +285,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--archive", required=True, help="Arquivo .tar.gz baixado manualmente do Mozilla Data Collective.")
     parser.add_argument("--output-dir", default="corpus_candidatos/common_voice_ptbr_26")
-    parser.add_argument("--expected-sha256", default=None, help="SHA-256 previamente registrado; opcional na primeira importação.")
+    parser.add_argument("--expected-sha256", required=True, help="SHA-256 oficial obtido autenticadamente no Mozilla Data Collective após aceitar os termos.")
     args = parser.parse_args()
     report = prepare_archive(args.archive, args.output_dir, expected_sha256=args.expected_sha256)
     print(json.dumps(report, ensure_ascii=False, indent=2))
