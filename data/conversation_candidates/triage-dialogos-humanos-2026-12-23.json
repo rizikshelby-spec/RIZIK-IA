@@ -1,0 +1,130 @@
+{
+  "schema_version": 1,
+  "created_at": "2026-12-23",
+  "status": "triage_only_not_approved_for_training",
+  "policy": {
+    "only_human_authored_ptbr_dialogues_for_sft": true,
+    "no_synthetic_dialogues": true,
+    "no_translation_as_native_human_ptbr_dialogue": true,
+    "no_noncommercial_or_no_derivatives_sources": true,
+    "no_import_without_exact_sha_and_independent_reviews": true,
+    "no_sft_until_scale_and_preflight_pass": true
+  },
+  "existing_sources": [
+    {
+      "id": "OPENASSISTANT-OASST1-PTBR",
+      "dataset": "OpenAssistant/oasst1",
+      "license_reported": "Apache-2.0",
+      "published_ptbr_messages": 2969,
+      "current_project_audit": {
+        "imported_candidate_conversation_paths": 411,
+        "internal_split_train_conversations": 266,
+        "assistant_target_tokens": 152176,
+        "minimum_train_conversations": 500,
+        "minimum_assistant_tokens": 500000
+      },
+      "status": "candidate_quarantine_pending_three_independent_reviews",
+      "note": "OASST1 e OASST2 permanecem candidatos de dados humanos reais. A permissão do proprietário e o rótulo Apache-2.0 não substituem revisão independente por conteúdo, direitos no Brasil e uso comercial. Os campos do manifesto permanecem pendentes.",
+      "references": [
+        "https://huggingface.co/datasets/OpenAssistant/oasst1",
+        "https://huggingface.co/datasets/OpenAssistant/oasst2"
+      ]
+    }
+  ],
+  "candidates": [
+    {
+      "id": "SPEECHDATAAI-BR-CONVERSATIONAL-SPEECH",
+      "provider": "SpeechData.ai",
+      "url": "https://huggingface.co/datasets/SpeechDataAI/brazilian-portuguese-conversational-speech",
+      "status": "commercial_procurement_and_contract_review_required",
+      "reported": {
+        "language": "pt-BR",
+        "hours": 2000,
+        "speakers": 200,
+        "format": "two-person spontaneous conversations; dual-channel audio; time-aligned human-verified transcripts",
+        "speaker_consent": "provider states signed commercial-use consent from every speaker",
+        "license": "speechdata-commercial",
+        "stated_scope": "commercial training and evaluation, including speech LLM/audio understanding",
+        "listed_price_usd_per_hour": 65
+      },
+      "required_before_any_import": [
+        "Request a sample and written quote; sample receipt alone is not training permission.",
+        "Obtain and preserve signed contract/licence that explicitly covers text-only conversational LLM/SFT use, commercial model use, derived weights and checkpoint distribution.",
+        "Verify the actual archive(s), exact revision, full SHA-256, source provenance and per-file licence scope.",
+        "Review consent scope and Brazilian privacy obligations independently; drop speaker names, age/gender/region/device metadata unless strictly necessary and separately authorized.",
+        "Obtain three distinct independent human reviews (content/privacy, rights/jurisdiction, commercial/weights), all bound to the exact archive SHA-256.",
+        "Only then create a quarantined candidate and run duplicate, speaker/family and split-isolation audits."
+      ],
+      "note": "Not downloaded, purchased, approved or incorporated. The provider page lists US$65/hour and says the dataset itself is not hosted on Hugging Face."
+    },
+    {
+      "id": "DEBISS-PTBR",
+      "provider": "UFCG / DEBISS",
+      "url": "https://zenodo.org/records/20029425",
+      "status": "excluded_from_commercial_sft_pending_alternative_written_license",
+      "reported": {
+        "debates": 16,
+        "participants": 67,
+        "duration_hours": 9.62,
+        "transcription_tokens": 130697,
+        "language": "pt-BR",
+        "transcript_type": "manual"
+      },
+      "reason": "The published record describes non-commercial, research-focused terms and restricted files requiring author permission and a signed agreement. Not suitable for BACH commercial training under the current policy.",
+      "references": [
+        "https://github.com/AINDA-Project-UFCG/DEBISS",
+        "https://zenodo.org/records/20029425"
+      ]
+    },
+    {
+      "id": "RE-DIAL-PTBR",
+      "provider": "Hugging Face contributor dataset",
+      "url": "https://huggingface.co/datasets/matheusrdgsf/re_dial_ptbr",
+      "status": "hold_upstream_and_translation_rights_unverified",
+      "reported": {
+        "train_rows": 9010,
+        "base": "ReDial movie recommendation dialogues",
+        "portuguese_text": "translated into Brazilian Portuguese using Maritalk",
+        "repository_license": "MIT"
+      },
+      "reason": "The source conversations are human dialogues, but the PT-BR text is machine-translated rather than native human-authored Portuguese. The repository MIT label alone does not establish rights to the upstream dialogues, translation output, or commercial model training. Not eligible as human PT-BR SFT at present."
+    },
+    {
+      "id": "ASR-BPCSC",
+      "provider": "Brazilian Portuguese Conversational Speech Corpus",
+      "url": "https://magichub.com/datasets/brazilian-portuguese-conversational-speech-corpus/",
+      "status": "excluded",
+      "reported": {
+        "dialogues": 30,
+        "speakers": 10,
+        "duration_hours": 10,
+        "license": "CC-BY-NC-ND-4.0"
+      },
+      "reason": "Non-commercial and no-derivatives conditions conflict with the current commercial model training and derivative-weight goals."
+    },
+    {
+      "id": "TALKEX-AUGMENTED-PT-BR",
+      "provider": "Hugging Face contributor dataset",
+      "url": "https://huggingface.co/datasets/paulohenriquevn/talkex-augmented-pt-br",
+      "status": "hold_do_not_import_augmented_dataset",
+      "reported": {
+        "total_conversations": 2120,
+        "claimed_original_conversations": 676,
+        "synthetic_conversations": 1444,
+        "license": "Apache-2.0"
+      },
+      "reason": "Contains a large synthetic portion and its upstream human provenance is not established here. Do not use the full dataset. Any future investigation must locate and independently verify only the original 676 records and the upstream rights before reconsideration."
+    }
+  ],
+  "next_actions": [
+    "Keep the current OASST candidates quarantined until three independent reviews per exact source archive are recorded.",
+    "Consider SpeechData.ai only after written quote and explicit text-only LLM/SFT/commercial checkpoint terms are secured.",
+    "Do not relax OASST moderation, language, deleted-message, synthetic-data or branch-integrity filters merely to increase row count.",
+    "Do not import ReDial, DEBISS, ASR-BPCSC or TalkEx into SFT under their currently documented status.",
+    "Keep the 31 frozen benchmark prompts completely outside training, retrieval and tuning."
+  ],
+  "training_started": false,
+  "sft_started": false,
+  "checkpoint_modified": false,
+  "published": false
+}
