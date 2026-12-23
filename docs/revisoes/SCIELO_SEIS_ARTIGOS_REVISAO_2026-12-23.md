@@ -73,3 +73,12 @@ Antes de qualquer promoção dos quatro candidatos restantes:
 5. Somente após revisão e autorização documentadas o manifesto poderá receber permissões verdadeiras. Não inferir autorização de CC BY sem a revisão dos elementos e direitos aplicáveis.
 
 **Estado final desta revisão:** 2 bloqueados por NC; 4 em revisão humana; 0 aprovados; nenhum dado SciELO promovido ao corpus ativo; nenhum treinamento iniciado.
+
+
+## Nota de CI e correção do motor principal — 23/12/2026
+
+A validação BACH AI da revisão anterior desta PR falhou no workflow antigo ao importar `intelligence.js`, com `ReferenceError: compareFractions is not defined`. A falha ocorreu no snapshot de integração anterior à correção do motor principal; não foi falha na revisão bibliográfica/licenças documentada neste arquivo.
+
+A função `compareFractions` e seu teste de regressão foram corrigidos em `main` (commit `5a008c7c11b46d818223e6bcce2d510f822f22e5`), e workflows posteriores da BACH AI passaram, inclusive na PR #170 (runs `51277745196` e `51277745212`) e na PR #157 (run `51278712350`). Esta nota registra o motivo histórico e não substitui uma nova execução de CI para a revisão atual.
+
+**O estado jurídico/documental desta PR não muda:** nenhuma obra/artigo é aprovado automaticamente por CI; as permissões permanecem false até revisão humana e evidência por item.
