@@ -10,7 +10,7 @@ O preflight continua exigindo pelo menos 500 conversas no treino interno, 500.00
 
 ## O que cada conversa precisa ser
 
-Uma pessoa escreve a solicitação como participante user e outra pessoa escreve a resposta como participante assistant. As duas mensagens devem ser originais, humanas, em português brasileiro e autorizadas para os usos registrados. A resposta assistant não pode ser escrita, completada, traduzida, reescrita ou polida por um modelo de IA. Revisores podem avaliar e pedir uma nova versão ao próprio autor humano, mas não devem fornecer uma resposta para ser inserida como se fosse humana.
+Uma pessoa escreve a solicitação como participante user e outra pessoa escreve a resposta como participante assistant. O registro `message_authorship` identifica os pseudônimos dos dois participantes; `assistant_target_author_pseudonym` é a chave estável da família de autoria usada na separação. As duas mensagens devem ser originais, humanas, em português brasileiro e autorizadas para os usos registrados. A resposta assistant não pode ser escrita, completada, traduzida, reescrita ou polida por um modelo de IA. Revisores podem avaliar e pedir uma nova versão ao próprio autor humano, mas não devem fornecer uma resposta para ser inserida como se fosse humana.
 
 Não aceitar exportações privadas de WhatsApp, Discord, e-mail ou mensagens de terceiros. Não aceitar participantes menores de 18 anos neste fluxo. Remover dados pessoais/sensíveis antes da revisão e manter assinaturas e documentos de identidade fora do GitHub público.
 
