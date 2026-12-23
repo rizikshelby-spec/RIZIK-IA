@@ -199,7 +199,8 @@ jobs:
             --epochs 5 --batch 16 --context 220 --vocab-size 2048 \
             --lr 0.00005 --seed 20261223 \
             --preview-count 20 --preview-tokens 128 \
-            --eos-loss-weight 1.0
+            --eos-loss-weight 1.0 \
+            --category-balance sqrt
 
       - name: Conferir hashes, fonte, tokenizer e contexto sem alterar a base
         run: |
@@ -218,6 +219,8 @@ jobs:
           assert meta["context"]==meta["base_context"]==220
           assert meta["tokenizer_type"]=="byte-bpe-v2"
           assert meta["eos_loss_weight"]==1.0
+          assert meta["category_balance_strategy"]=="sqrt"
+          assert len(meta["sampled_train_category_window_counts_by_epoch"])>=1
           assert meta["train_conversations"]>400
           assert meta["validation_conversations"]>=20 and meta["test_conversations"]>=20
           status={
