@@ -136,3 +136,28 @@ Fontes oficiais:
 - Busca do catálogo MDC: https://mozilladatacollective.com/datasets?q=Common+Voice+Spontaneous+Speech
 
 **Decisão:** manter o pipeline de Common Voice 26.0 Scripted Speech em quarentena aguardando o arquivo e checksum oficiais; registrar Spontaneous Speech v6.0 pt-BR como oportunidade para uma revisão futura, sem ingestão ou contagem para SFT nesta etapa.
+
+
+## COERLL — candidato conversacional adicional em quarentena
+
+A PR #155 identificou três recursos do COERLL/University of Texas: **Conversa Brasileira**, **Língua da Gente** e **Portuguese Communication Exercises**. O catálogo institucional classifica os materiais como CC-BY e atribui a autoria/coordenação a Orlando Kelm; as coleções incluem diálogos cotidianos, transcrições, traduções e análise pedagógica. Isso é uma triagem favorável inicial, não autorização automática de todos os elementos incorporados.
+
+Uma amostra específica de *Conversa Brasileira*, o PDF `cob_35.pdf` (“Studio 2: Behind The Scenes — Eu também acho”), foi inspecionada. O PDF mistura turnos em português, traduções em inglês, explicações linguísticas e uma letra de música de terceiro nas notas de uso. Há indicação CC BY no exemplar, mas o conteúdo de terceiros não fica liberado por essa indicação.
+
+Regras para uma eventual aquisição:
+- obter os arquivos oficiais exatos de cada transcrição, URL, versão e SHA-256; os bytes locais e hashes ainda não foram recebidos;
+- filtrar separadamente português falado, traduções, notas, comentários, legendas e material de terceiros;
+- retirar letras, citações extensas e qualquer segmento sem titularidade/licença própria compatível; rejeitar uma lição inteira se a separação segura não for possível;
+- revisar amostras e cada arquivo final por humanos, incluindo PII, qualidade de PT-BR, atribuição e proveniência;
+- preservar obra/episódio e autoria como famílias de split, sem espalhar a mesma pessoa ou série entre treino e holdouts;
+- classificar fala pessoa-pessoa apenas como possível texto linguístico de pré-treino; nunca mapear automaticamente os participantes para os papéis user/assistant e nunca contar como conversa SFT.
+
+A página oficial da série *Língua da Gente* descreve pequenos diálogos cotidianos, transcrições e tradução linha a linha; o catálogo COERLL indica CC-BY. Ainda assim, cada episódio/transcrição exige a mesma revisão individual. Portuguese Communication Exercises mistura falantes brasileiros e portugueses; somente trechos com origem brasileira identificável poderão ser considerados para pt-BR.
+
+**Estado:** nenhuma transcrição COERLL foi baixada ou adicionada ao corpus. Nenhum hash de arquivo local foi calculado. A fonte fica candidata em quarentena, não é contada como diálogo SFT e não altera permissões nem split.
+
+Fontes institucionais:
+- Conversa Brasileira: https://coerll.utexas.edu/coerll/oer/conversa-brasileira/
+- PDF da amostra inspecionada: https://cob.coerll.utexas.edu/brazilpod/cob/wp-content/uploads/cob_35.pdf
+- Língua da Gente: https://coerll.utexas.edu/coerll/oer/lingua-da-gente/
+- Portuguese Communication Exercises: https://coerll.utexas.edu/coerll/materials/language/portuguese/
