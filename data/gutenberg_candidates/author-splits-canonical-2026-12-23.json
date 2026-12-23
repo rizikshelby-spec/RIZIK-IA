@@ -50,7 +50,18 @@
         "rights_status": "pending_item_level_review",
         "reason": "Public-domain term for the author appears elapsed in Brazil, but exact digital edition, paratext, OCR and third-party material still require review.",
         "source_url": "https://www.gutenberg.org/ebooks/69229",
-        "projected_clean_characters": 433111
+        "projected_clean_characters": 433111,
+        "permissions": {
+          "training_permission": false,
+          "commercial_use_allowed": false,
+          "checkpoint_distribution_permission": false,
+          "legal_reviewed": false
+        },
+        "file_hashes": {
+          "official_source_file_sha256": null,
+          "cleaned_text_sha256": null,
+          "hash_status": "awaiting_official_file_and_independent_verification"
+        }
       },
       {
         "ebook_id": "74854",
@@ -70,7 +81,18 @@
         "rights_status": "pending_item_level_review",
         "reason": "Prefatory material, portrait/frontispiece, quotations and third-party content must be separated and reviewed.",
         "source_url": "https://www.gutenberg.org/ebooks/74854",
-        "projected_clean_characters": 525383
+        "projected_clean_characters": 525383,
+        "permissions": {
+          "training_permission": false,
+          "commercial_use_allowed": false,
+          "checkpoint_distribution_permission": false,
+          "legal_reviewed": false
+        },
+        "file_hashes": {
+          "official_source_file_sha256": null,
+          "cleaned_text_sha256": null,
+          "hash_status": "awaiting_official_file_and_independent_verification"
+        }
       },
       {
         "ebook_id": "67594",
@@ -88,7 +110,18 @@
         "rights_status": "pending_item_level_review",
         "reason": "Check the exact text edition, the 1905 newspaper serial note, paratext and any third-party content.",
         "source_url": "https://www.gutenberg.org/ebooks/67594",
-        "projected_clean_characters": 324836
+        "projected_clean_characters": 324836,
+        "permissions": {
+          "training_permission": false,
+          "commercial_use_allowed": false,
+          "checkpoint_distribution_permission": false,
+          "legal_reviewed": false
+        },
+        "file_hashes": {
+          "official_source_file_sha256": null,
+          "cleaned_text_sha256": null,
+          "hash_status": "awaiting_official_file_and_independent_verification"
+        }
       },
       {
         "ebook_id": "62525",
@@ -108,7 +141,18 @@
         "rights_status": "pending_item_level_review",
         "reason": "Remove publisher catalogue/advertisements and verify only the author's work remains; review OCR and third-party elements.",
         "source_url": "https://www.gutenberg.org/ebooks/62525",
-        "projected_clean_characters": 268747
+        "projected_clean_characters": 268747,
+        "permissions": {
+          "training_permission": false,
+          "commercial_use_allowed": false,
+          "checkpoint_distribution_permission": false,
+          "legal_reviewed": false
+        },
+        "file_hashes": {
+          "official_source_file_sha256": null,
+          "cleaned_text_sha256": null,
+          "hash_status": "awaiting_official_file_and_independent_verification"
+        }
       }
     ],
     "validation_holdout": [
@@ -129,7 +173,18 @@
         "rights_status": "pending_item_level_review",
         "reason": "Preserve José de Alencar exclusively in validation; inspect OCR, paratext, illustrations and credits before the item is admitted.",
         "source_url": "https://www.gutenberg.org/ebooks/67831",
-        "projected_clean_characters": 206732
+        "projected_clean_characters": 206732,
+        "permissions": {
+          "training_permission": false,
+          "commercial_use_allowed": false,
+          "checkpoint_distribution_permission": false,
+          "legal_reviewed": false
+        },
+        "file_hashes": {
+          "official_source_file_sha256": null,
+          "cleaned_text_sha256": null,
+          "hash_status": "awaiting_official_file_and_independent_verification"
+        }
       }
     ],
     "test_holdout": [
@@ -150,7 +205,18 @@
         "rights_status": "pending_item_level_review",
         "reason": "Keep Aluísio Azevedo completely unseen during training/validation; verify exact edition and clean text before test use.",
         "source_url": "https://www.gutenberg.org/ebooks/69187",
-        "projected_clean_characters": 473360
+        "projected_clean_characters": 473360,
+        "permissions": {
+          "training_permission": false,
+          "commercial_use_allowed": false,
+          "checkpoint_distribution_permission": false,
+          "legal_reviewed": false
+        },
+        "file_hashes": {
+          "official_source_file_sha256": null,
+          "cleaned_text_sha256": null,
+          "hash_status": "awaiting_official_file_and_independent_verification"
+        }
       }
     ],
     "hold": [
@@ -171,7 +237,18 @@
         "rights_status": "hold_edition_and_editorial_rights",
         "reason": "Do not use until exact edition, editorial claim and illustrated/editorial contributions are resolved.",
         "source_url": "https://www.gutenberg.org/ebooks/68541",
-        "projected_clean_characters": 390693
+        "projected_clean_characters": 390693,
+        "permissions": {
+          "training_permission": false,
+          "commercial_use_allowed": false,
+          "checkpoint_distribution_permission": false,
+          "legal_reviewed": false
+        },
+        "file_hashes": {
+          "official_source_file_sha256": null,
+          "cleaned_text_sha256": null,
+          "hash_status": "awaiting_official_file_and_independent_verification"
+        }
       },
       {
         "ebook_id": "68635",
@@ -189,7 +266,18 @@
         "rights_status": "hold_third_party_illustrations",
         "reason": "Keep text, illustrations and captions segregated; no use until the actual package is reviewed and non-cleared elements excluded.",
         "source_url": "https://www.gutenberg.org/ebooks/68635",
-        "projected_clean_characters": 319515
+        "projected_clean_characters": 319515,
+        "permissions": {
+          "training_permission": false,
+          "commercial_use_allowed": false,
+          "checkpoint_distribution_permission": false,
+          "legal_reviewed": false
+        },
+        "file_hashes": {
+          "official_source_file_sha256": null,
+          "cleaned_text_sha256": null,
+          "hash_status": "awaiting_official_file_and_independent_verification"
+        }
       },
       {
         "ebook_id": "74475",
@@ -208,7 +296,18 @@
         "rights_status": "hold_reserved_rights_statement",
         "reason": "Do not override the reservation notice by inference from the author's death date; resolve the notice and edition rights in writing.",
         "source_url": "https://www.gutenberg.org/ebooks/74475",
-        "projected_clean_characters": 315497
+        "projected_clean_characters": 315497,
+        "permissions": {
+          "training_permission": false,
+          "commercial_use_allowed": false,
+          "checkpoint_distribution_permission": false,
+          "legal_reviewed": false
+        },
+        "file_hashes": {
+          "official_source_file_sha256": null,
+          "cleaned_text_sha256": null,
+          "hash_status": "awaiting_official_file_and_independent_verification"
+        }
       },
       {
         "ebook_id": "62896",
@@ -227,7 +326,18 @@
         "rights_status": "hold_posthumous_editorial_provenance",
         "reason": "Identify editor/compiler and separate author's text from any posthumous editorial contributions.",
         "source_url": "https://www.gutenberg.org/ebooks/62896",
-        "projected_clean_characters": 199683
+        "projected_clean_characters": 199683,
+        "permissions": {
+          "training_permission": false,
+          "commercial_use_allowed": false,
+          "checkpoint_distribution_permission": false,
+          "legal_reviewed": false
+        },
+        "file_hashes": {
+          "official_source_file_sha256": null,
+          "cleaned_text_sha256": null,
+          "hash_status": "awaiting_official_file_and_independent_verification"
+        }
       },
       {
         "ebook_id": "71724",
@@ -245,7 +355,18 @@
         "rights_status": "hold_authorship_and_compilation_rights",
         "reason": "Sources disagree on the poet's death year (1695/1696); biography, notes and compilation have separate authorship/rights issues.",
         "source_url": "https://www.gutenberg.org/ebooks/71724",
-        "projected_clean_characters": null
+        "projected_clean_characters": null,
+        "permissions": {
+          "training_permission": false,
+          "commercial_use_allowed": false,
+          "checkpoint_distribution_permission": false,
+          "legal_reviewed": false
+        },
+        "file_hashes": {
+          "official_source_file_sha256": null,
+          "cleaned_text_sha256": null,
+          "hash_status": "awaiting_official_file_and_independent_verification"
+        }
       },
       {
         "ebook_id": "38496",
@@ -263,7 +384,18 @@
         "rights_status": "hold_editorial_notes_and_textual_provenance",
         "reason": "Do not let a second work by the validation author enter training; resolve edition, notes and text correspondence.",
         "source_url": "https://www.gutenberg.org/ebooks/38496",
-        "projected_clean_characters": null
+        "projected_clean_characters": null,
+        "permissions": {
+          "training_permission": false,
+          "commercial_use_allowed": false,
+          "checkpoint_distribution_permission": false,
+          "legal_reviewed": false
+        },
+        "file_hashes": {
+          "official_source_file_sha256": null,
+          "cleaned_text_sha256": null,
+          "hash_status": "awaiting_official_file_and_independent_verification"
+        }
       },
       {
         "ebook_id": "67724",
@@ -282,7 +414,18 @@
         "rights_status": "hold_reserved_rights_and_volume_pair",
         "reason": "Keep paired with volume 2; the edition has an express reservation and the author's validation holdout status must remain uncontaminated.",
         "source_url": "https://www.gutenberg.org/ebooks/67724",
-        "projected_clean_characters": null
+        "projected_clean_characters": null,
+        "permissions": {
+          "training_permission": false,
+          "commercial_use_allowed": false,
+          "checkpoint_distribution_permission": false,
+          "legal_reviewed": false
+        },
+        "file_hashes": {
+          "official_source_file_sha256": null,
+          "cleaned_text_sha256": null,
+          "hash_status": "awaiting_official_file_and_independent_verification"
+        }
       },
       {
         "ebook_id": "67725",
@@ -301,7 +444,18 @@
         "rights_status": "hold_reserved_rights_and_volume_pair",
         "reason": "Keep paired with volume 1; the edition has an express reservation and the author's validation holdout status must remain uncontaminated.",
         "source_url": "https://www.gutenberg.org/ebooks/67725",
-        "projected_clean_characters": null
+        "projected_clean_characters": null,
+        "permissions": {
+          "training_permission": false,
+          "commercial_use_allowed": false,
+          "checkpoint_distribution_permission": false,
+          "legal_reviewed": false
+        },
+        "file_hashes": {
+          "official_source_file_sha256": null,
+          "cleaned_text_sha256": null,
+          "hash_status": "awaiting_official_file_and_independent_verification"
+        }
       }
     ]
   },
