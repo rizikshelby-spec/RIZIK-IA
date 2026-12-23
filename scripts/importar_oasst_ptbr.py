@@ -504,9 +504,7 @@ def summarize_authorship_diagnostics(
         "independent_author_clusters": len(tree_cluster_sizes),
         "largest_cluster_tree_count": largest_tree_cluster,
         "largest_cluster_tree_share": share(largest_tree_cluster, eligible_trees),
-        "cluster_tree_count_distribution": dict(sorted(tree_cluster_sizes.values().__class__(
-            Counter(tree_cluster_sizes.values())
-        ).items())),
+        "cluster_tree_count_distribution": dict(sorted(Counter(tree_cluster_sizes.values()).items())),
         "exported_conversation_paths": total_conversations,
         "largest_cluster_conversation_count": largest_conversation_cluster,
         "largest_cluster_conversation_share": share(largest_conversation_cluster, total_conversations),
