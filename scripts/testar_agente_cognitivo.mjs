@@ -303,6 +303,42 @@ assert.equal(routeMedia.execution.route,"media","pedido sobre mídia deve verifi
 const routeDeterministic = AgenteCognitivo.plan("Calcule 18% de 250.");
 assert.equal(routeDeterministic.execution.route,"deterministic","cálculos devem preferir o resolvedor determinístico");
 
+const noResearch = AgenteCognitivo.plan("Não pesquise o preço atual; explique o conceito de preço médio.");
+assert.equal(noResearch.researchForbidden,true,"uma proibição explícita de pesquisa deve ser reconhecida");
+assert.equal(noResearch.shouldResearch,false,"termos como preço atual não podem anular a proibição explícita");
+assert.notEqual(noResearch.execution.route,"research");
+
+const noResearchImplicit = AgenteCognitivo.plan("Não é necessário pesquisar; responda com conhecimento geral.");
+assert.equal(noResearchImplicit.researchForbidden,true);
+assert.equal(noResearchImplicit.shouldResearch,false);
+
+const suppliedInterest = AgenteCognitivo.plan("Calcule juros compostos: capital R$ 1.000, taxa 2% por 3 meses.");
+assert.equal(suppliedInterest.execution.route,"deterministic");
+assert.equal(suppliedInterest.shouldResearch,false,"juros com capital, taxa e prazo fornecidos são um cálculo local");
+
+const routeConversion = AgenteCognitivo.plan("Converta 2 quilômetros para metros.");
+assert.equal(routeConversion.execution.route,"deterministic");
+
+const routeFractions = AgenteCognitivo.plan("Compare as frações 1/2 e 2/3.");
+assert.equal(routeFractions.execution.route,"deterministic");
+
+const routeBareArithmetic = AgenteCognitivo.plan("125 * 8");
+assert.equal(routeBareArithmetic.execution.route,"deterministic");
+
+const localPlan = {execution:{route:"deterministic"}};
+assert.equal(AgenteCognitivo.shouldPreferVerifiedToolResult(localPlan,{
+ texto:"18% de 250 = 45",origem:"🔢 cálculo local"
+}),true,"resultado matemático local verificado deve prevalecer");
+assert.equal(AgenteCognitivo.shouldPreferVerifiedToolResult(localPlan,{
+ texto:"2 quilômetros = 2.000 metros",origem:"📏 conversão de unidades"
+}),true,"conversão verificada deve prevalecer");
+assert.equal(AgenteCognitivo.shouldPreferVerifiedToolResult(localPlan,{
+ texto:"Resposta livre",origem:"🧠 conversa geral"
+}),false,"resposta livre não é resultado determinístico verificado");
+assert.equal(AgenteCognitivo.shouldPreferVerifiedToolResult({execution:{route:"conversation"}},{
+ texto:"18% de 250 = 45",origem:"🔢 cálculo local"
+}),false,"resultado determinístico não deve sequestrar conversa comum");
+
 const routeDiagnostic = AgenteCognitivo.plan("A BACH não está entendendo os áudios que eu envio.");
 assert.equal(routeDiagnostic.execution.route,"diagnostic","relato de falha deve priorizar diagnóstico, não pesquisa ou resposta genérica");
 
