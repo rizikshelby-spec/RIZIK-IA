@@ -320,6 +320,14 @@ assert.equal(AgenteCognitivo.shouldPreferVerifiedToolResult(deterministicPlanFor
   texto:"",origem:"🔢 cálculo local"
 }),false,"resultados vazios não podem ser marcados como verificados");
 
+const routeConversion = AgenteCognitivo.plan("Converta 2 quilômetros para metros.");
+assert.equal(routeConversion.execution.route,"deterministic","conversões formuladas com 'converta' devem selecionar ferramentas locais");
+assert.equal(routeConversion.shouldResearch,false,"conversão simples com unidades explícitas não exige pesquisa web");
+
+const routeCompoundInterest = AgenteCognitivo.plan("Calcule juros compostos: capital R$ 1.000, taxa 2% por 3 meses.");
+assert.equal(routeCompoundInterest.execution.route,"deterministic","juros com capital, taxa e prazo informados devem ser resolvidos localmente");
+assert.equal(routeCompoundInterest.shouldResearch,false,"cálculo com todos os dados fornecidos não precisa pesquisar taxas atuais");
+
 const routeDiagnostic = AgenteCognitivo.plan("A BACH não está entendendo os áudios que eu envio.");
 assert.equal(routeDiagnostic.execution.route,"diagnostic","relato de falha deve priorizar diagnóstico, não pesquisa ou resposta genérica");
 
