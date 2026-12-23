@@ -1,0 +1,259 @@
+name: BACHGPT — piloto BPE2048 no corpus combinado aprovado (não publicar)
+
+on:
+  push:
+    branches:
+      - experiment/base-continuation-eval-bpe2048-20261221
+    paths:
+      - "scripts/trigger-bachgpt-combined-small-pilot-2026-12-22.txt"
+  workflow_dispatch:
+    inputs:
+      approval_phrase:
+        description: "Digite exatamente AUTORIZO EXPERIMENTO DE ESCALA PEQUENA BACH"
+        required: true
+        type: string
+      steps:
+        description: "Passos máximos (100 a 15000); early stopping permanece ativo"
+        required: true
+        default: "15000"
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: bachgpt-combined-small-pilot
+  cancel-in-progress: false
+
+jobs:
+  train-isolated-candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - name: Exigir autorização explícita
+        env:
+          APPROVAL_PHRASE: ${{ github.event_name == 'workflow_dispatch' && inputs.approval_phrase || 'AUTORIZO EXPERIMENTO DE ESCALA PEQUENA BACH' }}
+        run: |
+          test "$APPROVAL_PHRASE" = "AUTORIZO EXPERIMENTO DE ESCALA PEQUENA BACH" || {
+            echo "::error::Autorização ausente ou incorreta; nenhum treinamento foi iniciado."
+            exit 1
+          }
+
+      - name: Baixar código BACH
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-motor.txt
+
+      - name: Instalar dependências do Transformer próprio
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r requirements-motor.txt
+
+      - name: Baixar somente o artefato combinado de fontes aprovadas
+        uses: actions/download-artifact@v4
+        with:
+          name: bach-approved-pretraining-corpus-candidate
+          repository: ${{ github.repository }}
+          run-id: 50955381869
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: data/approved-combined-pretraining
+
+      - name: Validar procedência, hashes e escala antes de criar o otimizador
+        env:
+          TRAIN_STEPS: ${{ github.event_name == 'workflow_dispatch' && inputs.steps || '15000' }}
+        run: |
+          set -euo pipefail
+          case "$TRAIN_STEPS" in *[!0-9]*|'') echo "steps inválido"; exit 1;; esac
+          test "$TRAIN_STEPS" -ge 100
+          test "$TRAIN_STEPS" -le 15000
+          python -m py_compile motor_generativo.py tokenizador_bpe.py validar_corpus.py
+          python validar_corpus.py --kind text --data data/approved-combined-pretraining --manifest data/approved-combined-pretraining/fontes.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from motor_generativo import BACHGPT
+          root=Path("data/approved-combined-pretraining")
+          prep=json.loads((root/"preparation-report.json").read_text(encoding="utf-8"))
+          budget=json.loads((root/"token-budget.json").read_text(encoding="utf-8"))
+          manifest=json.loads((root/"fontes.json").read_text(encoding="utf-8"))
+          assert prep["status"]=="combined_authorized_pretraining_candidate"
+          assert prep["source_counts"]=={"gutenberg":12,"legislacao":11}
+          assert prep["document_counts"]=={"test":2,"train":19,"validation":2}
+          assert prep["whole_document_splits_preserved"] is True
+          assert prep["all_text_hashes_verified"] is True
+          assert "Lei 11.340/2006" in manifest["excluded_acts"]
+          assert len(manifest["documents"])==23
+          assert all(source["training_permission"] is True for source in manifest["sources"])
+          assert all(source["commercial_use_allowed"] is True for source in manifest["sources"])
+          assert all(source["legal_reviewed"] is True for source in manifest["sources"])
+          model=BACHGPT(vocab_size=2048,context=220,width=24,layers=2,heads=3,dropout=0)
+          params=sum(p.numel() for p in model.parameters())
+          train_tokens=int(budget["splits"]["train"]["tokens_including_eos"])
+          ratio=train_tokens/params
+          required=20.0
+          print(json.dumps({
+              "train_tokens_bpe2048":train_tokens,
+              "model_parameters":params,
+              "train_tokens_per_parameter":ratio,
+              "minimum_required":required,
+              "passes_minimum_scale":ratio>=required,
+              "documents":prep["document_counts"],
+              "characters":prep["characters_by_split"],
+              "law_11340_excluded":True,
+              "weights_modified":False
+          },ensure_ascii=False,indent=2))
+          if ratio < required:
+              raise SystemExit("Escala insuficiente para este piloto; treinamento bloqueado antes do otimizador.")
+          PY
+
+      - name: Treinar um único candidato pequeno BACHGPT BPE2048
+        env:
+          TRAIN_STEPS: ${{ github.event_name == 'workflow_dispatch' && inputs.steps || '15000' }}
+        run: |
+          python motor_generativo.py \
+            --data-dir data/approved-combined-pretraining \
+            --out-dir artifacts/bachgpt-combined-small-pilot \
+            --steps "$TRAIN_STEPS" \
+            --batch 8 \
+            --context 220 \
+            --vocab-size 2048 \
+            --width 24 \
+            --layers 2 \
+            --heads 3 \
+            --lr 0.0003 \
+            --seed 20261222 \
+            --eval-interval 100 \
+            --eval-batches 64 \
+            --min-train-tokens-per-parameter 20
+
+      - name: Conferir o manifesto do candidato e ausência de side effects
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          meta=json.loads(Path("artifacts/bachgpt-combined-small-pilot/manifest.json").read_text(encoding="utf-8"))
+          assert meta["architecture"]=="BACHGPT-byte-bpe-decoder-v2"
+          assert meta["tokenizer_type"]=="byte-bpe-v2"
+          assert meta["vocab_size"]==2048
+          assert meta["context"]==220
+          assert meta["width"]==24 and meta["layers"]==2 and meta["heads"]==3
+          assert meta["parameters"]==68928
+          assert meta["minimum_train_scale_gate_passed"] is True
+          assert meta["train_tokens_per_parameter"]>=20
+          assert meta["train_documents"]==19
+          assert meta["validation_documents"]==2
+          assert meta["test_documents"]==2
+          assert Path("artifacts/bachgpt-combined-small-pilot/bach_core.pt").is_file()
+          print(json.dumps({
+              "training_steps_completed":meta["training_steps_completed"],
+              "parameters":meta["parameters"],
+              "train_tokens":meta["train_tokens"],
+              "train_tokens_per_parameter":meta["train_tokens_per_parameter"],
+              "best_validation_loss":meta["best_validation_loss"],
+              "test_loss":meta["test_loss"],
+              "eos_window_fraction_requested":meta["eos_window_fraction_requested"],
+              "eos_reserved_window_draws_actual":meta["eos_reserved_window_draws_actual"],
+              "eos_reserved_unique_window_starts_sampled":meta["eos_reserved_unique_window_starts_sampled"],
+              "sampled_window_draws_actual":meta["sampled_window_draws_actual"],
+              "sampled_unique_window_starts_actual":meta["sampled_unique_window_starts_actual"],
+              "sampled_eos_window_draws_actual":meta["sampled_eos_window_draws_actual"],
+              "sampled_unique_eos_window_starts_actual":meta["sampled_unique_eos_window_starts_actual"],
+              "eos_unique_window_starts_available":meta["eos_unique_window_starts_available"],
+              "eos_unique_windows_actually_used_coverage":meta["eos_unique_windows_actually_used_coverage"]
+          },ensure_ascii=False,indent=2))
+          assert meta["sampled_window_draws_actual"]==meta["training_steps_completed"]*meta["training_batch_size"]
+          assert meta["sampled_unique_eos_window_starts_actual"]<=meta["eos_unique_window_starts_available"]
+          assert meta["eos_sampling_counts_draws_not_eligibility"] is True
+          if meta["eos_window_fraction_requested"]==0:
+              assert meta["eos_reserved_unique_window_starts_sampled"]==0
+          PY
+
+      - name: Exportar ONNX e verificar equivalência numérica
+        run: |
+          python exportar_motor_onnx.py \
+            --checkpoint artifacts/bachgpt-combined-small-pilot/bach_core.pt \
+            --tokenizer artifacts/bachgpt-combined-small-pilot/tokenizer.json \
+            --out artifacts/bachgpt-combined-small-pilot/bach_core.onnx
+
+      - name: Avaliar loss e continuações livres em português no holdout de teste
+        run: |
+          set -euo pipefail
+          python -m py_compile scripts/avaliar_continuacao_pretraining.py
+          python -m unittest scripts.testar_avaliar_continuacao_pretraining -v
+          mkdir -p /tmp/bach-base-continuation-candidates/bachgpt-combined-small-pilot-68928
+          cp artifacts/bachgpt-combined-small-pilot/bach_core.pt /tmp/bach-base-continuation-candidates/bachgpt-combined-small-pilot-68928/bach_core.pt
+          cp artifacts/bachgpt-combined-small-pilot/tokenizer.json /tmp/bach-base-continuation-candidates/bachgpt-combined-small-pilot-68928/tokenizer.json
+          python scripts/avaliar_continuacao_pretraining.py \
+            --data-dir data/approved-combined-pretraining \
+            --candidates-root /tmp/bach-base-continuation-candidates \
+            --output artifacts/bachgpt-combined-small-pilot/continuation-evaluation.json \
+            --seed 20261222 \
+            --max-new-tokens 128 \
+            --device cpu
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report=json.loads(Path("artifacts/bachgpt-combined-small-pilot/continuation-evaluation.json").read_text(encoding="utf-8"))
+          assert report["status"]=="read_only_base_continuation_evaluation"
+          assert report["split_document_counts"]=={"train":19,"validation":2,"test":2}
+          assert len(report["models"])==1
+          candidate=report["models"][0]
+          assert candidate["parameters"]==68928
+          assert candidate["train_loss"]>0
+          assert candidate["validation_loss"]>0
+          assert candidate["test_loss"]>0
+          assert len(candidate["continuation_samples"])==3
+          assert all(sample["prefix_text"] for sample in candidate["continuation_samples"])
+          assert all(sample["human_review_required"] is True for sample in candidate["continuation_samples"])
+          assert report["weights_modified"] is False
+          assert report["training_started"] is False
+          assert report["sft_started"] is False
+          print(json.dumps({
+              "candidate":candidate["candidate"],
+              "parameters":candidate["parameters"],
+              "train_loss":candidate["train_loss"],
+              "validation_loss":candidate["validation_loss"],
+              "test_loss":candidate["test_loss"],
+              "train_bits_per_byte":candidate["train_bits_per_byte"],
+              "validation_bits_per_byte":candidate["validation_bits_per_byte"],
+              "test_bits_per_byte":candidate["test_bits_per_byte"],
+              "continuation_samples":len(candidate["continuation_samples"]),
+              "repeated_3gram_ratios":[s["repeated_3gram_ratio"] for s in candidate["continuation_samples"]],
+              "repeated_4gram_ratios":[s["repeated_4gram_ratio"] for s in candidate["continuation_samples"]],
+              "human_review_required":True
+          },ensure_ascii=False,indent=2))
+          PY
+
+      - name: Marcar candidato como experimental e não publicável
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path("artifacts/bachgpt-combined-small-pilot/manifest.json")
+          meta=json.loads(p.read_text(encoding="utf-8"))
+          meta["candidate_status"]="experimental_only"
+          meta["production_approved"]=False
+          meta["publication_approved"]=False
+          meta["activation_approved"]=False
+          meta["main_branch_modified"]=False
+          meta["previous_checkpoints_modified"]=False
+          p.write_text(json.dumps(meta,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+          PY
+
+      - name: Preservar artefatos experimentais sem ativar ou publicar
+        uses: actions/upload-artifact@v4
+        with:
+          name: bachgpt-combined-small-pilot-experimental-only
+          path: artifacts/bachgpt-combined-small-pilot/
+          if-no-files-found: error
+          retention-days: 30

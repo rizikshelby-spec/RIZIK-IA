@@ -1,5 +1,7 @@
 import hashlib
 import json
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -58,6 +60,19 @@ def write_fixture(root: Path, corpus_id: str, prefix: str):
 
 
 class CombinePretrainingCorpusTests(unittest.TestCase):
+    def test_cli_resolves_repository_modules_from_external_working_directory(self):
+        script = Path(__file__).resolve().with_name("combinar_corpus_pretraining.py")
+        with tempfile.TemporaryDirectory() as cwd:
+            result = subprocess.run(
+                [sys.executable, str(script), "--help"],
+                cwd=cwd,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("--gutenberg-dir", result.stdout)
+
     def test_combines_independently_validated_sources_and_preserves_whole_work_splits(self):
         with tempfile.TemporaryDirectory() as td:
             base = Path(td)
@@ -113,7 +128,9 @@ class CombinePretrainingCorpusTests(unittest.TestCase):
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
             manifest["sources"][0]["training_permission"] = False
             manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
-            with self.assertRaisesRegex(PermissionError, "Fonte"):
+            # The strict corpus validator rejects the source manifest before
+            # combination; its public contract uses ValueError for invalid manifests.
+            with self.assertRaisesRegex(ValueError, "training_permission"):
                 combine_corpora(gutenberg, legislation, output)
 
 

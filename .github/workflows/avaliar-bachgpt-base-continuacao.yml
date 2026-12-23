@@ -1,0 +1,152 @@
+name: BACHGPT — avaliação de continuação da linguagem-base (somente leitura)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: bachgpt-base-continuation-evaluation
+  cancel-in-progress: false
+
+jobs:
+  evaluate-base-models:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+    steps:
+      - name: Baixar código BACH
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-motor.txt
+
+      - name: Instalar dependências do motor
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r requirements-motor.txt
+
+      - name: Validar a avaliação somente leitura
+        run: |
+          python -m py_compile motor_generativo.py tokenizador_bpe.py validar_corpus.py scripts/preparar_gutenberg_bach.py scripts/avaliar_continuacao_pretraining.py scripts/testar_avaliar_continuacao_pretraining.py
+          python -m unittest scripts.testar_motor_generativo scripts.testar_avaliar_continuacao_pretraining -v
+
+      - name: Preparar exatamente os 12 textos aprovados
+        run: |
+          python scripts/preparar_gutenberg_bach.py \
+            --manifest data/gutenberg_approved/manifest-2026-12-15.json \
+            --rights-registry data/gutenberg_approved/rights_registry.tsv \
+            --output-dir /tmp/bach-gutenberg-corpus
+          python validar_corpus.py \
+            --kind text \
+            --data /tmp/bach-gutenberg-corpus \
+            --manifest /tmp/bach-gutenberg-corpus/fontes.json
+
+      - name: Baixar checkpoint-base de 2,21 milhões de parâmetros
+        uses: actions/download-artifact@v4
+        with:
+          name: bachgpt-v2-gutenberg-base-candidate
+          repository: ${{ github.repository }}
+          run-id: 50875349309
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: /tmp/bach-large-artifact
+
+      - name: Baixar candidato compacto BPE 2048 de 68.928 parâmetros
+        uses: actions/download-artifact@v4
+        with:
+          name: bachgpt-small-scale-tokenizer-comparison
+          repository: ${{ github.repository }}
+          run-id: 50912548154
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: /tmp/bach-small-artifact
+
+      - name: Montar candidatos imutáveis e verificar tokenizer/dataset idênticos
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/bach-base-candidates/large-2215296 /tmp/bach-base-candidates/small-68928
+          cp /tmp/bach-large-artifact/bach-core/bach_core.pt /tmp/bach-base-candidates/large-2215296/bach_core.pt
+          cp /tmp/bach-large-artifact/bach-core/tokenizer.json /tmp/bach-base-candidates/large-2215296/tokenizer.json
+          cp /tmp/bach-small-artifact/vocab-2048/bach_core.pt /tmp/bach-base-candidates/small-68928/bach_core.pt
+          cp /tmp/bach-small-artifact/vocab-2048/tokenizer.json /tmp/bach-base-candidates/small-68928/tokenizer.json
+          python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          root=Path("/tmp/bach-base-candidates")
+          large=json.loads(Path("/tmp/bach-large-artifact/bach-core/manifest.json").read_text(encoding="utf-8"))
+          small=json.loads(Path("/tmp/bach-small-artifact/vocab-2048/manifest.json").read_text(encoding="utf-8"))
+          corpus=json.loads(Path("/tmp/bach-gutenberg-corpus/preparation-report.json").read_text(encoding="utf-8"))
+          assert large["parameters"]==2215296 and large["vocab_size"]==2048
+          assert small["parameters"]==68928 and small["vocab_size"]==2048
+          assert large["corpus_sha256"]==small["corpus_sha256"]=="086876b93b044ac8d331b408f6c1861fc27517adf92a90f7af57bdf9982c4b56"
+          sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          large_tok=sha(root/"large-2215296/tokenizer.json")
+          small_tok=sha(root/"small-68928/tokenizer.json")
+          assert large_tok==small_tok=="cc5e429974654155394e510108e40c7088b74796d0964fc961f28e7cb87dc163"
+          assert corpus["status"]=="AUTHORIZED_CORPUS_PREPARED"
+          assert corpus["work_count"]==12 and corpus["train_works"]==10
+          assert corpus["validation_works"]==1 and corpus["test_works"]==1
+          print(json.dumps({
+              "large_parameters":large["parameters"],
+              "small_parameters":small["parameters"],
+              "corpus_sha256":large["corpus_sha256"],
+              "tokenizer_sha256":large_tok,
+              "validation_works":1,
+              "test_works":1,
+              "same_corpus":True,
+              "same_tokenizer":True
+          },ensure_ascii=False,indent=2))
+          PY
+
+      - name: Avaliar perplexidade e continuações livres do texto de teste
+        run: |
+          mkdir -p artifacts/base-continuation
+          python scripts/avaliar_continuacao_pretraining.py \
+            --data-dir /tmp/bach-gutenberg-corpus \
+            --candidates-root /tmp/bach-base-candidates \
+            --output artifacts/base-continuation/report.json \
+            --seed 20261221 \
+            --max-new-tokens 128 \
+            --device cpu
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report=json.loads(Path("artifacts/base-continuation/report.json").read_text(encoding="utf-8"))
+          assert report["status"]=="read_only_base_continuation_evaluation"
+          assert report["corpus_sha256"]=="086876b93b044ac8d331b408f6c1861fc27517adf92a90f7af57bdf9982c4b56"
+          assert len(report["models"])==2
+          assert {item["parameters"] for item in report["models"]}=={68928,2215296}
+          assert all(len(item["continuation_samples"])==3 for item in report["models"])
+          assert all(item["test_bits_per_byte"]>0 for item in report["models"])
+          assert report["weights_modified"] is False
+          assert report["training_started"] is False
+          assert report["sft_started"] is False
+          print(json.dumps({
+              "corpus_sha256":report["corpus_sha256"],
+              "models":[{
+                  "candidate":item["candidate"],
+                  "parameters":item["parameters"],
+                  "validation_bits_per_byte":item["validation_bits_per_byte"],
+                  "test_bits_per_byte":item["test_bits_per_byte"],
+                  "eos_reached_samples":sum(sample["eos_reached"] for sample in item["continuation_samples"]),
+                  "samples":len(item["continuation_samples"])
+              } for item in report["models"]],
+              "training_started":False,
+              "sft_started":False
+          },ensure_ascii=False,indent=2))
+          PY
+
+      - name: Preservar relatório e continuações para inspeção humana
+        uses: actions/upload-artifact@v4
+        with:
+          name: bachgpt-base-continuation-evaluation
+          path: artifacts/base-continuation/report.json
+          if-no-files-found: error
+          retention-days: 30

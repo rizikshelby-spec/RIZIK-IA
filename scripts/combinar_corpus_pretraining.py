@@ -15,6 +15,13 @@ import tempfile
 from collections import Counter
 from pathlib import Path
 from typing import Any
+import sys
+
+# Make "python scripts/combinar_corpus_pretraining.py" work from the repo root
+# and from workflow runners where scripts/ is placed first on sys.path.
+REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+if str(REPOSITORY_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPOSITORY_ROOT))
 
 from validar_corpus import validate_text_corpus
 
