@@ -88,7 +88,8 @@ CATEGORY_RULES = (
     ("portugues_linguagem", re.compile(
         r"\b(concord[aâ]ncia|conjuga[cç][aã]o|acentua[cç][aã]o|pontua[cç][aã]o|"
         r"ortografia|gram[aá]tica|substantivo|adjetivo|verbo|plural|singular|"
-        r"por que|porque|mas e mais|revis[aã]o textual|corrija a frase)\b", re.I)),
+        r"diferen[cç]a entre por que|uso de por que|quando usar porque|mas e mais|"
+        r"revis[aã]o textual|corrija a frase)\b", re.I)),
     # "função" isolada não define programação: aparece frequentemente em matemática.
     ("programacao", re.compile(
         r"\b(python|javascript|typescript|programa[cç][aã]o|c[oó]digo|html|css|sql|api|algoritmo|debug|compilar|"
