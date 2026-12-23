@@ -7,7 +7,7 @@ const normalize = value => String(value || "").normalize("NFD")
   .replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 
 
-const ACTION_WORDS = "(?:corrija|corrige|corrigir|conserte|conserta|consertar|arrume|arruma|arrumar|melhore|melhora|melhorar|aperfeicoe|aperfeicoa|aperfeicoar|implemente|implementa|implementar|adicione|adiciona|adicionar|remova|remove|remover|crie|cria|criar|desenvolva|desenvolve|desenvolver|construa|construir|faca|faz|fazer|prepare|prepara|preparar|organize|organiza|organizar|revise|revisa|revisar|analise|analisa|analisar|compare|compara|comparar|pesquise|pesquisa|pesquisar|investigue|investiga|investigar|explique|explica|explicar|resuma|resume|resumir|traduza|traduz|traduzir|preserve|preservar|mantenha|manter|teste|testar|valide|validar|verifique|verificar|documente|documentar|separe|separar|amplie|ampliar|reduza|reduzir|reescreva|reescrever|configure|configurar|otimize|otimizar|ensine|ensinar|entenda|entender|compreenda|compreender|interprete|interpretar|aprenda|aprender|mostre|mostrar|gere|gerar|liste|listar|calcule|calcular|responda|responder|identifique|identificar|descreva|descrever|demonstre|demonstrar|justifique|justificar|diferencie|diferenciar|recomende|recomendar|priorize|priorizar|avalie|avaliar|selecione|selecionar|extraia|extrair|classifique|classificar|resolva|resolver|estime|estimar|determine|determinar|forneca|fornecer|ajuste|ajustar|mapeie|mapear|explore|explorar)";
+const ACTION_WORDS = "(?:corrija|corrige|conserte|conserta|arrume|arruma|melhore|melhora|aperfeicoe|aperfeicoa|implemente|implementa|adicione|adiciona|remova|remove|crie|cria|desenvolva|desenvolve|construa|faca|faz|prepare|prepara|organize|organiza|revise|revisa|analise|analisa|compare|compara|pesquise|pesquisa|investigue|investiga|explique|explica|resuma|resume|traduza|traduz|preserve|mantenha|teste|testa|valide|valida|verifique|verifica|documente|documenta|separe|separa|amplie|amplia|reduza|reduz|reescreva|reescreve|configure|configura|otimize|otimiza|ensine|ensina|entenda|entende|compreenda|compreende|interprete|interpreta|aprenda|aprende|mostre|mostra|gere|gera|liste|lista|calcule|calcula|responda|responde|identifique|identifica|descreva|descreve|demonstre|demonstra|justifique|justifica|diferencie|diferencia|recomende|recomenda|priorize|prioriza|avalie|avalia|selecione|seleciona|extraia|extrai|classifique|classifica|resolva|resolve|estime|estima|determine|determina|forneca|fornece|ajuste|ajusta|mapeie|mapeia|explore|explora|apresente|apresenta|entregue|entrega|retorne|retorna|use|utilize|inclua|inclui|exclua|exclui|evite|evita|proponha|propoe|escolha|escolhe)";
 const ACTION = new RegExp("\\b" + ACTION_WORDS + "\\b", "i");
 const ACTION_START = new RegExp("^(?:(?:por favor|primeiro|primeira etapa|depois|em seguida|na sequencia|por fim|finalmente)\\s*[,.:;-]?\\s*)?(?:(?:voce|vc)\\s+)?"+ACTION_WORDS+"\\b","i");
 const ACTION_CLAUSE = new RegExp("\\b"+ACTION_WORDS+"\\b","gi");
@@ -30,7 +30,14 @@ function cleanTask(value) {
 function splitActionClauses(body) {
   const compact = String(body || "").replace(/\s+/g, " ").trim();
   const normalized = normalize(compact);
-  const matches = [...normalized.matchAll(ACTION_CLAUSE)];
+  // Um verbo só inicia uma nova tarefa quando há uma fronteira explícita
+  // de coordenação/sequência. Assim, infinitivos ou verbos dentro do objeto
+  // ("analise a proposta para desenvolver...") não viram tarefas extras.
+  const matches = [...normalized.matchAll(ACTION_CLAUSE)].filter(match => {
+    const prefix = normalized.slice(0, match.index);
+    return match.index === 0 ||
+      /(?:[,;:]\s*|\b(?:e|tambem|alem disso|depois|em seguida|na sequencia|por fim|finalmente|voce|vc)\s*)$/i.test(prefix);
+  });
   if (matches.length < 2) return null;
   const clauses = [];
   for (let i = 0; i < matches.length && clauses.length < 12; i++) {
