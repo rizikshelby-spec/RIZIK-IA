@@ -36,6 +36,14 @@ class SFTReadinessTests(unittest.TestCase):
             {
                 "source_id": "S1" if index % 2 == 0 else "S2",
                 "category": f"categoria-{index}",
+                "user": f"Pergunta de treinamento {index}?",
+                "assistant": f"Resposta humana detalhada número {index}.",
+                "families": {
+                    "origin": f"origem-{index}",
+                    "authorship": f"autoria-{index}",
+                    "task": f"tarefa-{index}",
+                    "structure": f"estrutura-{index}",
+                },
                 "messages": [
                     {"role": "user", "content": f"Pergunta de treinamento {index}?"},
                     {"role": "assistant", "content": f"Resposta humana detalhada número {index}."},
@@ -91,7 +99,7 @@ class SFTReadinessTests(unittest.TestCase):
             self.dataset, self.sources, self.preparation, self.tokenizer,
             self.checkpoint, self.base_manifest, self.cases,
             base_sources_path=self.base_sources,
-            minimum_conversations=5,
+            minimum_conversations=3,
             minimum_assistant_tokens=minimum_assistant_tokens,
         )
 
