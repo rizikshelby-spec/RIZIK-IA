@@ -169,6 +169,43 @@ class OASSTImportTests(unittest.TestCase):
         )
         self.assertNotIn("same-person",json.dumps(list(clusters.values())))
 
+    def test_sft_authorship_ignores_rejected_alternative_authors_and_uses_root_tree_id(self):
+        rows = [
+            message("u1", None, "prompter", "Pergunta da árvore A.",
+                    message_tree_id="tree-a-root", user_id="prompt-a"),
+            message("a0", "u1", "assistant", "Resposta escolhida A.",
+                    message_tree_id="tree-a-answer", user_id="author-a", rank=0),
+            message("a1", "u1", "assistant", "Resposta rejeitada B.",
+                    message_tree_id="tree-a-answer", user_id="author-b", rank=1),
+            message("u2", None, "prompter", "Pergunta da árvore B.",
+                    message_tree_id="tree-b-root", user_id="prompt-b"),
+            message("a2", "u2", "assistant", "Resposta escolhida B.",
+                    message_tree_id="tree-b-answer", user_id="author-b", rank=0),
+            message("a3", "u2", "assistant", "Resposta rejeitada C.",
+                    message_tree_id="tree-b-answer", user_id="author-c", rank=1),
+        ]
+
+        conversations = build_conversations(rows)
+        self.assertEqual(len(conversations), 2)
+        by_origin = {
+            row["families"]["origin"].rsplit(":", 1)[-1]: row
+            for row in conversations
+        }
+        chosen_a = by_origin["tree-a-root"]
+        chosen_b = by_origin["tree-b-root"]
+        self.assertNotEqual(
+            chosen_a["families"]["authorship"],
+            chosen_b["families"]["authorship"],
+            "autor que só aparece na alternativa rejeitada da árvore A não deve unir o SFT de A ao SFT de B",
+        )
+
+        pairs = build_preference_pairs(rows)
+        self.assertEqual(len(pairs), 2)
+        pair_a = next(pair for pair in pairs if pair["prompt"] == "Pergunta da árvore A.")
+        self.assertEqual(pair_a["families"]["origin"], chosen_a["families"]["origin"])
+        self.assertEqual(pair_a["families"]["authorship"], chosen_a["families"]["authorship"])
+        self.assertEqual(pair_a["chosen"], "Resposta escolhida A.")
+
     def test_only_reviewed_non_synthetic_ptbr_messages_are_eligible(self):
         good = message("m1", None, "prompter", "Oi, preciso de ajuda.")
         self.assertIsNone(rejection_reason(good))
