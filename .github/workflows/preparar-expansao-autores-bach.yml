@@ -32,12 +32,10 @@ jobs:
           python -m py_compile scripts/preparar_expansao_autores_bach.py scripts/testar_preparar_expansao_autores_bach.py scripts/validar_consentimento_bach.py scripts/testar_validar_consentimento_bach.py
           python -m unittest scripts.testar_preparar_expansao_autores_bach scripts.testar_validar_consentimento_bach -v
 
-      - name: Baixar somente para quarentena
-        if: github.event_name == 'workflow_dispatch'
+      - name: Baixar somente para quarentena em PR/dispatch
         run: python scripts/preparar_expansao_autores_bach.py --output-dir /tmp/bach-expansao-autores
 
       - name: Verificar bloqueios de permissão
-        if: github.event_name == 'workflow_dispatch'
         run: |
           python - <<'PY'
           import json
@@ -60,8 +58,7 @@ jobs:
           print("Cinco obras preparadas em quarentena. Nenhuma permissão foi concedida.")
           PY
 
-      - name: Preservar candidatos para revisão humana
-        if: github.event_name == 'workflow_dispatch'
+      - name: Preservar candidatos em artefato de quarentena
         uses: actions/upload-artifact@v4
         with:
           name: bach-expansao-autores-candidatos
