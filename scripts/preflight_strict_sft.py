@@ -311,12 +311,35 @@ def validate_consent_records(
         if not cid or not isinstance(record, dict):
             blockers.append("Conversa humana sem registro individual de consentimento.")
             continue
-        try:
-            validate_record(record)
-        except ConsentValidationError as exc:
-            blockers.append(f"{cid}: registro de consentimento inválido: {exc}")
+        required_roles = {
+            "content_quality", "rights_and_license",
+            "commercial_and_checkpoint_scope", "privacy_and_pii",
+        }
+        participants = record.get("participants")
+        reviewers = record.get("reviewers")
         if record.get("status") != "approved" or record.get("training_permission") is not True:
             blockers.append(f"{cid}: consentimento/permissão de treinamento não está aprovado.")
+        if record.get("commercial_use_allowed") is not True or record.get("checkpoint_distribution_permission") is not True:
+            blockers.append(f"{cid}: uso comercial ou distribuição de checkpoint não está autorizado.")
+        if not isinstance(participants, list) or len(participants) < 2:
+            blockers.append(f"{cid}: faltam dois participantes no registro de consentimento.")
+        else:
+            for participant in participants:
+                if participant.get("adult_attested") is not True or participant.get("consent_granted") is not True:
+                    blockers.append(f"{cid}: participante sem declaração adulta/consentimento explícito.")
+                permissions = participant.get("permissions")
+                if not isinstance(permissions, dict) or not all(permissions.get(k) is True for k in PERMISSIONS):
+                    blockers.append(f"{cid}: escopos de consentimento do participante estão incompletos.")
+        if not isinstance(reviewers, list) or len(reviewers) < 4:
+            blockers.append(f"{cid}: faltam quatro revisões humanas independentes.")
+        else:
+            reviewer_ids = [str(x.get("reviewer_pseudonym", "")).casefold() for x in reviewers]
+            roles = {str(x.get("role", "")) for x in reviewers}
+            if len(set(reviewer_ids)) != len(reviewer_ids) or len(roles) != 4 or roles != required_roles:
+                blockers.append(f"{cid}: revisores duplicados ou papéis de revisão incompletos.")
+            for reviewer in reviewers:
+                if reviewer.get("decision") != "approved" or reviewer.get("independent_from_contributors") is not True:
+                    blockers.append(f"{cid}: revisão humana não aprovada ou não independente.")
         if record.get("content_sha256") != row["_raw_line_sha256"]:
             blockers.append(f"{cid}: hash do registro de consentimento diverge do texto efetivamente treinado.")
         if record.get("source_id") != row["source_id"]:
