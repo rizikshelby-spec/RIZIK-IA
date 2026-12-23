@@ -6,11 +6,15 @@
 ## Fonte já auditada
 
 ### OpenAssistant Conversations (OASST1/OASST2)
-O cartão do conjunto descreve conversas human-generated e human-annotated e declara Apache-2.0. A extração PT-BR fixada e auditada no repositório da BACH gerou 411 conversas: 329 para treino, 37 para validação externa e 45 para teste externo. A auditoria anterior registrou 415 respostas de assistente, sete categorias, duas revisões de origem e nenhum duplicado removido. Esses números representam o conjunto já preparado; **não são uma nova coleta** e não demonstram que a meta de 500 conversas/500.000 tokens de assistente foi atingida.
+Os cartões das revisões imutáveis OASST1/OASST2 declaram Apache-2.0; as revisões e a autorização interna do responsável estão registradas no manifesto da BACH. A importação mais recente (run `51280749502`) preservou 411 caminhos de conversa PT-BR e 724 pares de preferência humana com rank explícito. Após deduplicação contra as conversas existentes, 105 respostas `chosen` foram acrescentadas ao conjunto candidato; 609 pares foram deduplicados e 10 rejeitados. Total para a divisão: 516 registros (411 conversas + 105 respostas humanas escolhidas). Os textos `rejected` não entram no SFT.
+
+**O conjunto continua bloqueado para SFT.** O diagnóstico encontrou 408 árvores elegíveis, 10 componentes de autoria e 55 autores de respostas assistant. O maior componente concentra 386/408 árvores (94,61%) e 400/411 caminhos (97,32%); um autor de respostas aparece em 239 árvores. A divisão externa produziu 513 treino, 2 validação e 1 teste; o mínimo operacional atual é 26 em cada holdout. O preflight retornou `blocked_insufficient_author_holdouts`, `training_started=false`, `checkpoint_modified=false` e `no_sft_or_holdout_files_written=true`. Nenhum SFT novo foi iniciado.
 
 Fontes:
 - Cartão OASST1: https://huggingface.co/datasets/OpenAssistant/oasst1
-- Relatório de auditoria e splits: workflow BACH audit-only run `50906730541`, artefato `bach-sft-diversity-audit-only` ID `17484300991`.
+- Cartão OASST2: https://huggingface.co/datasets/OpenAssistant/oasst2
+- Execução real de importação/preflight: https://github.com/rizikshelby-spec/RIZIK-IA/actions/runs/51280749502
+- Relatório técnico atualizado: `docs/BACH_SFT_PREFLIGHT_REAL_BLOCKERS_2026-12-23.md`.
 
 ## Novas fontes examinadas
 
@@ -49,6 +53,27 @@ Não foram criadas conversas artificiais, não foram inventados consentimentos e
 
 **Estado:** fonte conversacional nova aprovada = 0; conversas humanas novas coletadas = 0; OASST já auditado = 411 conversas (329/37/45); SFT e alterações de checkpoint = não iniciados.
 
+
+## Novos candidatos conversacionais e limites de variedade
+
+### CORP-ORAL — diálogos espontâneos em português europeu
+A página CLARIN declara 60 horas, diálogos presenciais espontâneos, transcrição ortográfica/prosódica e licença CC BY. O artigo associado identifica explicitamente português europeu (EP).
+Decisão: não integrar ao SFT PT-BR nem misturar sem rótulo ao corpus brasileiro. Pode ser avaliado para uma trilha separada de português europeu/geral somente após conferir a versão exata e os metadados de cada gravação.
+
+### C-ORAL-ROM_EXM — fala formal e informal
+A página CLARIN declara cerca de 300.000 palavras, fala formal/informal, alinhamento ortográfico/fonêmico, POS e licença MIT, com acesso via PORTULAN. A página resumida não esclarece a variedade nem o detalhamento de diálogos por arquivo.
+Decisão: candidato em quarentena para confirmação de variedade, autoria, estrutura por falante e escopo da licença nos arquivos baixados. Não considerar PT-BR até prova específica.
+
+### C-ORAL-BRASIL I — TalkBank
+A página CABank descreve conversas brasileiras, incluindo diálogo familiar e público. As regras gerais do TalkBank aplicam CC BY-NC-SA 4.0 salvo indicação expressa e proíbem incorporar dados em produtos comerciais, incluindo LLMs.
+Decisão: excluir de treinamento comercial/LLM, salvo futura autorização individual e documentada que substitua expressamente a regra geral; a simples publicação de transcrições não autoriza treino nem checkpoint.
+
+### SpeechDataAI — corpus comercial PT-BR
+O cartão declara 2.000 horas de conversas espontâneas de duas pessoas, 200 falantes, transcrições verificadas por humanos, consentimento comercial assinado e preço publicado de US$ 65/hora. O material não está hospedado no Hugging Face; é necessário solicitar amostras e proposta.
+Decisão: opção paga, não adquirida. Não comprar ou importar sem aprovação orçamentária e contrato que cubra explicitamente transcrições textuais, SFT de LLM generativo, avaliação, uso comercial e distribuição dos pesos/checkpoints.
+
+Essas fontes não foram importadas, não têm permissão de treino no manifesto da BACH e não alteram o bloqueio do SFT nesta rodada.
+
 ## Fontes
 
 - OASST1: https://huggingface.co/datasets/OpenAssistant/oasst1
@@ -61,6 +86,12 @@ Não foram criadas conversas artificiais, não foram inventados consentimentos e
 - SpeechDataAI — cartão comercial do dataset: https://huggingface.co/datasets/SpeechDataAI/brazilian-portuguese-conversational-speech
 - Pirá: https://huggingface.co/datasets/paulopirozelli/pira
 - Common Voice: https://commonvoice.mozilla.org/
+- CORP-ORAL / CLARIN (CC BY, 60 horas): https://www.clarin.eu/resource-families/corp-oral
+- CORP-ORAL / artigo ACL que identifica português europeu: https://aclanthology.org/L08-1513/
+- C-ORAL-ROM_EXM / CLARIN (MIT, 300.000 palavras): https://www.clarin.eu/resource-families/c-oral-rom-exm
+- C-ORAL-BRASIL I / CABank: https://talkbank.org/ca/access/C-ORAL-BRASIL.html
+- TalkBank — regra CC BY-NC-SA 4.0 e proibição de incorporação em LLMs comerciais: https://talkbank.org/0share/rules.html
+- SpeechDataAI — dataset card, consentimento, volume e preço: https://huggingface.co/datasets/SpeechDataAI/brazilian-portuguese-conversational-speech
 
 ## Triagem adicional de fontes localizadas em 23/12/2026
 
@@ -77,7 +108,7 @@ A busca de fontes em português encontrou mais candidatos, mas nenhum deles subs
 
 ### Efeito no pipeline atual
 
-A última importação OASST identificou 92 autores de respostas assistant e 10 componentes conectados; um componente contém 386 das 408 árvores elegíveis. O split conservador produziu apenas 2 exemplos de validação e 1 de teste. O workflow passou a bloquear explicitamente essa divisão, exigindo no mínimo 26 exemplos em cada holdout. Não houve gravação de um pacote SFT pronto nessa execução.
+A última importação OASST (run `51280749502`) identificou 55 autores de respostas assistant e 10 componentes conectados; o maior contém 386 das 408 árvores elegíveis e 400 das 411 conversas. O split conservador produziu apenas 2 exemplos de validação e 1 de teste. O workflow bloqueia explicitamente essa divisão, exigindo no mínimo 26 exemplos em cada holdout. Nenhum arquivo SFT ou holdout foi escrito.
 
 Uma preparação anterior, ainda sem o novo bloqueio de tamanho de holdout, contabilizou 516 exemplos de entrada e 105 respostas chosen novas provenientes de preferência humana. Esse número não demonstra suficiência: as famílias independentes são muito desbalanceadas e os holdouts são pequenos. A meta do preflight permanece 500 conversas de treino, 500.000 tokens-alvo assistant, cinco categorias, duas fontes permitidas e holdouts independentes com volume mínimo.
 
