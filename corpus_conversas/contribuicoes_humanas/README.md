@@ -47,16 +47,22 @@ Uma linha por conversa. Este é apenas um esquema ilustrativo; não contém exem
   ],
   "source_id": "BACH-HUMAN-CONSENT-001",
   "category": "portugues",
+  "message_authorship": {
+    "user_prompt_author_pseudonym": "person-a",
+    "assistant_target_author_pseudonym": "person-b",
+    "assistant_target_human_authored": true,
+    "assistant_target_not_ai_generated": true
+  },
   "families": {
-    "origin": "conversation-batch-001",
-    "authorship": "contributors-pseudonymous-group-001",
-    "task": "explanation",
-    "structure": "two-turn"
+    "origin": "conversation-001",
+    "authorship": "person-b",
+    "task": "task-card-cohortA-EXPLAIN-001",
+    "structure": "structure-cohortA-2turn-001"
   }
 }
 ```
 
-IDs de participantes devem ser pseudônimos de projeto, não nomes, e os comprovantes privados não devem ser adicionados ao JSONL. Todos os registros de uma mesma conversa, árvore, lote de autoria ou família devem permanecer juntos na separação de treino/validação/teste.
+IDs de participantes devem ser pseudônimos de projeto, não nomes, e os comprovantes privados não devem ser adicionados ao JSONL. O `message_authorship.assistant_target_author_pseudonym` deve corresponder ao `families.authorship`; a mesma pessoa que escreveu as respostas assistant permanece em um único split. `origin` é único por conversa; `task` e `structure` identificam cartões/molde específicos, não categorias ou rótulos genéricos compartilhados.
 
 ## Registro de autorização
 
