@@ -194,11 +194,12 @@ function interpret(text, context = {}) {
   const normalized = normalize(parseable);
   const constraints = extractConstraints(parseable);
   const startsWithQuestion = /^(?:como|o que|qual|quais|quem|quando|onde|porque|por que|quanto|quantos|quantas)\b/i.test(parseable);
+  const politeQuestionFrame = /^(?:voce\s+|vc\s+)?(?:pode|poderia|consegue|conseguiria|tem como|seria possivel|gostaria de saber|queria saber)\b/i.test(normalized);
   const hasImperative = parseable.split(/\r?\n/).some(line => isActionLine(line)) ||
     sentences.some(sentence => isActionLine(sentence));
   const hasRequestFrame = REQUEST_FRAME.test(normalized);
   const hasDirectiveFrame = /\b(?:faca o seguinte|siga estas etapas|execute as etapas|preciso destas alteracoes|quero estas mudancas)\b/i.test(normalized);
-  const isQuestion = startsWithQuestion && /[?]\s*$/.test(parseable);
+  const isQuestion = (startsWithQuestion || politeQuestionFrame) && /[?]\s*$/.test(parseable);
   const isInstruction = hasImperative || hasRequestFrame || hasDirectiveFrame ||
     (!isQuestion && constraints.some(item => item.kind === "exclude" || item.kind === "preserve" || item.kind === "scope"));
   const tasks = isInstruction ? extractTasks(parseable) : [];
