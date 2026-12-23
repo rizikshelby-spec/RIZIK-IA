@@ -2,7 +2,7 @@
  * Apenas sinaliza padrões de alta confiança; não reescreve nem inventa correções.
  */
 const NON_PT = /^(?:en|en-us|english|ingles|es|es-es|espanol|fr|fr-fr|frances|de|de-de|alemao|it|it-it|italiano|ja|japanese|zh|chinese)$/i;
-const PT_STOPWORDS = new Set("a o as os um uma uns umas de do da dos das em no na nos nas por para com sem e ou que se ao aos à às como qual quais quem quando onde porque pois mas mais menos muito muita muitos muitas pouco pouca poucos poucas já ainda também então seu sua seus suas este esta esse essa isso aquilo ele ela eles elas nós vocês eu tu me te lhe é são ser foi foram tem têm tinha tinham há haver".split(" "));
+const PT_STOPWORDS = new Set("a o as os um uma uns umas de do da dos das em no na nos nas por para com sem e ou que se ao aos à às como qual quais quem quando onde porque pois mas mais menos muito muita muitos poucas pouco pouca poucos já ainda também então seu sua seus suas este esta esse essa isso aquilo ele ela eles elas nós vocês eu tu me te lhe é são ser foi foram tem têm tinha tinham há haver".split(" ").map(word => word.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")));
 
 function normalizeLanguage(value) {
   return String(value || "").trim().toLowerCase().replace(/_/g, "-");
