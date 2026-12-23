@@ -90,17 +90,40 @@ def continuation_samples(
         eos_reached = bool(new_ids and new_ids[-1] == tokenizer.eos_token_id)
         visible_ids = [token_id for token_id in new_ids if token_id != tokenizer.eos_token_id]
         text = tokenizer.decode(visible_ids)
+        prefix_text = tokenizer.decode(prefix[0].tolist())
         words = text.split()
+        def repeated_ngram_ratio(items, n):
+            grams = [tuple(item.casefold() for item in items[index:index+n])
+                     for index in range(max(0, len(items)-n+1))]
+            if not grams:
+                return 0.0
+            counts = {}
+            for gram in grams:
+                counts[gram] = counts.get(gram, 0) + 1
+            repeated_occurrences = sum(count for count in counts.values() if count > 1)
+            return round(repeated_occurrences / len(grams), 6)
         results.append({
             "test_token_position": position,
             "prefix_tokens": int(prefix.shape[1]),
+            "prefix_text": prefix_text,
             "generated_tokens": len(new_ids),
             "eos_reached": eos_reached,
             "unique_word_ratio": round(
                 len({word.casefold() for word in words}) / max(1, len(words)), 6
             ),
+            "repeated_3gram_ratio": repeated_ngram_ratio(words, 3),
+            "repeated_4gram_ratio": repeated_ngram_ratio(words, 4),
             "continuation": text,
             "human_review_required": True,
+            "human_review": {
+                "orthography": None,
+                "grammar": None,
+                "lexical_validity": None,
+                "repetition": None,
+                "coherence": None,
+                "continuity": None,
+                "notes": None,
+            },
         })
     return results
 
@@ -124,8 +147,8 @@ def evaluate_candidates(
         raise ValueError("Um dos splits do corpus está vazio.")
 
     folders = sorted(path for path in candidates.iterdir() if path.is_dir())
-    if len(folders) < 2:
-        raise ValueError("São necessários ao menos dois candidatos para comparação.")
+    if len(folders) < 1:
+        raise ValueError("É necessário ao menos um candidato para avaliação de continuação.")
     reports = []
     tokenizer_hashes = set()
 
