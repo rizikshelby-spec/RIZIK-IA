@@ -40,9 +40,9 @@ class OpenAssistantImportTests(unittest.TestCase):
         self.assertEqual(counters["cpf"], 1)
 
     def test_thematic_classifier_creates_multiple_categories(self):
-        programming = infer_category([{"content": "Explique uma função em Python e como depurar o código."}])
-        math = infer_category([{"content": "Resolva a equação e calcule a porcentagem."}])
-        general = infer_category([{"content": "Conte uma curiosidade sobre a natureza."}])
+        programming = infer_category([{"role": "user", "content": "Explique uma função em Python e como depurar o código."}])
+        math = infer_category([{"role": "user", "content": "Resolva a equação e calcule a porcentagem."}])
+        general = infer_category([{"role": "user", "content": "Conte uma curiosidade sobre a natureza."}])
         self.assertEqual(programming, "programacao")
         self.assertEqual(math, "matematica")
         self.assertEqual(general, "dialogo-geral-ptbr")

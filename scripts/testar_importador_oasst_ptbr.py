@@ -9,6 +9,7 @@ from scripts.importar_oasst_ptbr import (
     DATASETS,
     _label_values,
     build_preference_pairs,
+    infer_category,
 )
 
 
@@ -32,6 +33,84 @@ def message(message_id, parent_id, role, text, **changes):
 
 
 class OASSTImportTests(unittest.TestCase):
+
+    def test_infer_category_recognizes_specific_ptbr_technology_topics(self):
+        cases = (
+            "Como resolver o erro do Xorg no Linux depois de entrar no GRUB?",
+            "Por que é tão difícil conectar o cabo USB de primeira?",
+            "Quem criou o Git e qual era a motivação inicial?",
+            "Como configurar iptables no Ubuntu?",
+            "Quais são as vantagens e desvantagens de microserviços?",
+            "Como treinar um modelo de linguagem com um dataset de conversas?",
+            "Como escolher um bom fone de ouvido Bluetooth?",
+            "Como emitir um certificado digital?",
+        )
+        for prompt in cases:
+            with self.subTest(prompt=prompt):
+                self.assertEqual(
+                    infer_category([{"role": "user", "content": prompt}]),
+                    "tecnologia",
+                )
+
+    def test_infer_category_captures_science_and_math_variants(self):
+        science_prompts = (
+            "O que a ciência diz sobre astrobiologia e exoplanetas?",
+            "Explique a energia nuclear e as fontes renováveis.",
+            "Como funciona a fotossíntese e a expressão genética?",
+            "Qual é a relação entre aquecimento global e biodiversidade?",
+        )
+        math_prompts = (
+            "Dado um número primo, um fatorial e uma potência, encontre o menor inteiro.",
+            "Quantas horas tem quatro anos, considerando o ano bissexto?",
+            "Como calcular a derivada e a integral de uma função?",
+            "Explique a matemática discreta e o teorema de Pitágoras.",
+        )
+        for prompt in science_prompts:
+            with self.subTest(prompt=prompt):
+                self.assertEqual(infer_category([{"role": "user", "content": prompt}]), "ciencias")
+        for prompt in math_prompts:
+            with self.subTest(prompt=prompt):
+                self.assertEqual(infer_category([{"role": "user", "content": prompt}]), "matematica")
+
+    def test_math_function_is_not_automatically_classified_as_programming(self):
+        prompt = "Qual função f(x) descreve a área de um círculo?"
+        self.assertEqual(infer_category([{"role": "user", "content": prompt}]), "matematica")
+
+    def test_infer_category_recognizes_math_mean_random_number_and_factorials(self):
+        prompts = (
+            "Qual a média de 12, 23 e 42?",
+            "Me diz um numero aleatório entre 5 e 6",
+            "Represente o número 10 como uma soma de fatoriais.",
+        )
+        for prompt in prompts:
+            with self.subTest(prompt=prompt):
+                self.assertEqual(
+                    infer_category([{"role": "user", "content": prompt}]),
+                    "matematica",
+                )
+
+    def test_infer_category_recognizes_steam_as_a_game_platform(self):
+        self.assertEqual(
+            infer_category([{"role": "user", "content": "O que é Steam?"}]),
+            "jogos",
+        )
+
+    def test_infer_category_ignores_topics_only_mentioned_by_assistant(self):
+        messages = [
+            {"role": "user", "content": "Olá, tudo bem?"},
+            {"role": "assistant", "content": "Posso ajudar com Linux, Windows e hardware."},
+        ]
+        self.assertEqual(infer_category(messages), "dialogo-geral-ptbr")
+
+    def test_infer_category_does_not_mislabel_general_political_questions(self):
+        prompt = (
+            "Como pode existir democracia em um país em que a liberdade "
+            "de expressão é diminuída por órgãos do Estado?"
+        )
+        self.assertEqual(
+            infer_category([{"role": "user", "content": prompt}]),
+            "dialogo-geral-ptbr",
+        )
 
     def test_preference_pairs_use_only_human_ranked_sibling_answers(self):
         rows = [

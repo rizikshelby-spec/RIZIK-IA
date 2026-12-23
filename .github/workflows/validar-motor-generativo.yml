@@ -12,6 +12,8 @@ on:
       - "scripts/testar_treino_conversas.py"
       - "scripts/auditar_idiomas_oasst.py"
       - "scripts/testar_auditar_idiomas_oasst.py"
+      - "scripts/importar_common_voice_ptbr_texto.py"
+      - "scripts/testar_importar_common_voice_ptbr_texto.py"
       - "exportar_motor_onnx.py"
       - "bach_runtime.js"
       - "scripts/testar_runtime_bach.js"
@@ -116,6 +118,10 @@ jobs:
         run: |
           python -m py_compile scripts/auditar_idiomas_oasst.py scripts/testar_auditar_idiomas_oasst.py
           python -m unittest scripts.testar_auditar_idiomas_oasst -v
+      - name: Testar importador de texto Common Voice 26 pt-BR CC0
+        run: |
+          python -m py_compile scripts/importar_common_voice_ptbr_texto.py scripts/testar_importar_common_voice_ptbr_texto.py
+          python -m unittest scripts.testar_importar_common_voice_ptbr_texto -v
       - name: Testar preparação e proveniência do corpus público candidato
         run: |
           python -m py_compile preparar_corpus_publico.py scripts/testar_preparar_corpus_publico.py

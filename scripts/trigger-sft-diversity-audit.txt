@@ -1,0 +1,9 @@
+Audit the existing owner-authorized OASST PT-BR candidate only. Do not start SFT or modify checkpoints.
+Re-run audit after improved classification; same fixed source revisions, no training.
+Re-audit after prompt-only topic classifier and approved-source reimport.
+Re-run after aligning classifier fixtures to the actual OASST user-role schema.
+Re-run after expanded math/science taxonomy and add OASST generic-pt language census.
+Re-run full SFT audit after expanding pt-BR science, mathematics, games and technology category rules.
+Run audit after science and math coverage expansion; record precise blockers before sourcing new material.
+Run after adding regression coverage for geometric and function-based mathematics prompts.
+Re-audit after adding regression-backed math mean/random/factorial and Steam platform classification; preserve original samples and holdouts.

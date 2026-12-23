@@ -55,12 +55,46 @@ PHONE_RE = re.compile(
 )
 
 CATEGORY_RULES = (
-    ("programacao", re.compile(r"\b(python|javascript|typescript|programa[cç][aã]o|c[oó]digo|html|css|sql|api|algoritmo|fun[cç][aã]o|debug|compilar)\b", re.I)),
-    ("matematica", re.compile(r"\b(matem[aá]tica|c[aá]lculo|equac[aã]o|porcentagem|fra[cç][aã]o|divis[aã]o|multiplica[cç][aã]o|probabilidade|geometria|[0-9]+\s*[+*/=]\s*[0-9]+)\b", re.I)),
-    ("ciencias", re.compile(r"\b(f[ií]sica|qu[ií]mica|biologia|astronomia|gravidade|mol[eé]cula|[aá]tomo|c[eé]lula|energia|planeta|evolu[cç][aã]o)\b", re.I)),
-    ("tecnologia", re.compile(r"\b(computador|internet|software|hardware|processador|cpu|mem[oó]ria ram|ssd|sistema operacional|android|iphone|navegador|rede wi-?fi)\b", re.I)),
-    ("jogos", re.compile(r"\b(video game|videogame|jogo|jogos|roblox|minecraft|playstation|xbox|unity|unreal engine)\b", re.I)),
-    ("escrita", re.compile(r"\b(reda[cç][aã]o|resuma|resumo|escreva|reescreva|gram[aá]tica|ortografia|curr[ií]culo|carta de apresenta[cç][aã]o|poema|hist[oó]ria)\b", re.I)),
+    # "função" isolada não define programação: aparece frequentemente em matemática.
+    ("programacao", re.compile(
+        r"\b(python|javascript|typescript|programa[cç][aã]o|c[oó]digo|html|css|sql|api|algoritmo|debug|compilar|"
+        r"script|cubescript|__init__|\bclass\b|\bdef\b|m[eé]todo|fun[cç][aã]o\s+(?:em|na|no)\s+(?:python|javascript|typescript)|"
+        r"fun[cç][aã]o\s+que\s+(?:inicializa|retorna|recebe|calcula|cria|executa)|"
+        r"linguagem\s+de\s+programa[cç][aã]o)\b", re.I)),
+    ("matematica", re.compile(
+        r"\b(matem[aá]tica|c[aá]lculo|equac[aã]o|porcentagem|fra[cç][aã]o|divis[aã]o|multiplica[cç][aã]o|"
+        r"probabilidade|geometria|[0-9]+\s*[+*/=]\s*[0-9]+|n[uú]mero[s]?\s+primo[s]?|fatorial|"
+        r"divis[ií]vel|divisibilidade|pot[eê]ncia|inteiro[s]?\s+positivo[s]?|menor\s+valor\s+inteiro|"
+        r"raiz\s+quadrada|logaritm|teorema|juros|propor[cç][aã]o|inequa[cç][aã]o|pit[aá]goras|estat[ií]stica|"
+        r"matem[aá]tica\s+discreta|ano[s]?\s+bissexto[s]?|regra\s+de\s+tr[eê]s|per[ií]metro|"
+        r"derivada|integral|matriz|vetor|somar|subtra[cç][aã]o|multiplicar|calcule|quanto\s+[eé]|"
+        r"m[eé]dia\s+(?:de|dos|das|entre|aritm[eé]tica)|n[uú]mero[s]?\s+aleat[oó]rio[s]?|"
+        r"fatorial|fatoriais|soma\s+de\s+fatoriais|"
+        r"fun[cç][aã]o\s+f\s*\(\s*x\s*\)|[aá]rea|c[ií]rculo|circunfer[eê]ncia|raio|di[aâ]metro|volume|[aá]ngulo|"
+        r"racioc[ií]nio\s+matem[aá]tico|express[aã]o\s+num[eé]rica|"
+        r"quantos\s+(?:n[uú]meros|porcento|por\s+cento))\b", re.I)),
+    ("ciencias", re.compile(
+        r"\b(f[ií]sica|qu[ií]mica|biologia|astronomia|gravidade|mol[eé]cula|[aá]tomo|c[eé]lula|energia|"
+        r"planeta[s]?|evolu[cç][aã]o|ci[eê]ncia|cient[ií]fic[oa]s?|astrobiologia|exoplaneta[s]?|"
+        r"fotoss[ií]ntese|gene[s]?|gen[eé]tica|epigen[eé]tica|c[aâ]ncer|cancro|vida\s+alien[ií]gena|"
+        r"universo|onda[s]?\s+sonora[s]?|calor|teoria\s+da\s+evolu[cç][aã]o|energia\s+nuclear|"
+        r"energia[s]?\s+renov[aá]vel|planeta[s]?\s+an[oô]e[s]?|sistema\s+solar|m[aá]quina\s+do\s+tempo|"
+        r"astro[fí]sic[oa]|qu[aâ]ntic[oa]|[aá]cido[s]?\s+(?:e|ou)\s+base[s]?|ecossistema|biodiversidade|"
+        r"mudan[cç]as\s+clim[aá]ticas|aquecimento\s+global)\b", re.I)),
+    ("tecnologia", re.compile(
+        r"\b(computador|computadores|internet|software|hardware|processador|cpu|mem[oó]ria ram|ssd|"
+        r"sistema operacional|android|iphone|navegador|browser|rede wi-?fi|wi-?fi|linux|windows|macos|"
+        r"ubuntu|debian|fedora|xorg|grub|iptables|git|github|usb|certificado digital|fone[s]? de ouvido|"
+        r"headphones?|microservi[cç]os?|intelig[eê]ncia artificial|modelo[s]? de linguagem|llm|"
+        r"open[ -]?assistant|dataset|banco de dados|servidor|roteador|modem|bluetooth|celular|smartphone|"
+        r"tablet|notebook|laptop|dispositivo[s]?|aplicativo[s]?|rob[oó]tica|tecnologia)\b", re.I)),
+    ("jogos", re.compile(
+        r"\b(video game|videogame|jogo|jogos|jogar|jogabilidade|roblox|minecraft|playstation|xbox|"
+        r"unity|unreal engine|fortnite|league of legends|mmorpg|gameplay|console|personagem|mapa|fase|"
+        r"rpg|nintendo|steam|terraria|beatmania|cube engine|sauerbraten)\b", re.I)),
+    ("escrita", re.compile(
+        r"\b(reda[cç][aã]o|resuma|resumo|escreva|reescreva|gram[aá]tica|ortografia|curr[ií]culo|"
+        r"carta de apresenta[cç][aã]o|poema|hist[oó]ria)\b", re.I)),
 )
 
 
@@ -91,8 +125,13 @@ def sanitize_text(value: str, counters: Counter | None = None) -> str:
 
 
 def infer_category(messages: list[dict[str, str]]) -> str:
-    """Classificação temática determinística para não colapsar todas as famílias."""
-    text = " ".join(str(item.get("content", "")) for item in messages)
+    """Classifica pelo pedido do usuário, nunca por palavras introduzidas na resposta."""
+    prompts = [
+        str(item.get("content", ""))
+        for item in messages
+        if str(item.get("role", "")).casefold() in {"user", "prompter"}
+    ]
+    text = " ".join(prompts)
     for category, pattern in CATEGORY_RULES:
         if pattern.search(text):
             return category

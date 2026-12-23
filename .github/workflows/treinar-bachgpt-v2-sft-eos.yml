@@ -104,7 +104,7 @@ jobs:
           python -m py_compile scripts/preparar_oasst_v2.py treinar_conversas.py
           test -s corpus_conversas/candidatos/openassistant_ptbr/conversas.jsonl
           test -s corpus_conversas/candidatos/openassistant_ptbr/fontes.json
-          python scripts/preparar_oasst_v2.py --candidate-dir corpus_conversas/candidatos/openassistant_ptbr --output-dir artifacts/oasst-v2-training --seed 20261221 --chunk-conversations 30
+          python scripts/preparar_oasst_v2.py --candidate-dir corpus_conversas/candidatos/openassistant_ptbr --output-dir artifacts/oasst-v2-training --seed 20261221
           python - <<'PY'
           import json
           from pathlib import Path
@@ -113,7 +113,7 @@ jobs:
           assert report["status"]=="prepared_and_validated"
           assert report["no_external_holdout_in_training"] is True
           assert report["input_conversations"]>=300
-          assert report["pretrain_and_sft_train_partition"]>=200
+          assert report["sft_train_partition"]>=200
           assert report["external_validation_holdout"]>=25
           assert report["external_test_holdout"]>=25
           assert len(report["categories_train"])>=5
@@ -125,7 +125,7 @@ jobs:
           print("Fontes do pré-treino e do SFT são disjuntas:",sorted(base_sources),sorted(sft_sources))
           print(json.dumps({
               "input_conversations":report["input_conversations"],
-              "train":report["pretrain_and_sft_train_partition"],
+              "train":report["sft_train_partition"],
               "validation":report["external_validation_holdout"],
               "test":report["external_test_holdout"],
               "sft_dataset_sha256":report["sft_dataset_sha256"],
@@ -133,6 +133,29 @@ jobs:
               "categories_train":report["categories_train"]
           },ensure_ascii=False,indent=2))
           PY
+
+      - name: Gate de diversidade das respostas antes de qualquer SFT
+        run: |
+          python -m py_compile scripts/auditar_diversidade_sft.py scripts/preparar_oasst_v2.py
+          python -m unittest scripts.testar_auditar_diversidade_sft scripts.testar_preparar_oasst_v2 -v
+          python scripts/auditar_diversidade_sft.py \
+            --data artifacts/oasst-v2-training/sft/conversas.jsonl \
+            --output artifacts/oasst-v2-training/diversity-audit.json \
+            --min-categories 5 \
+            --min-category-responses 20 \
+            --min-unique-responses 20 \
+            --max-exact-concentration 0.25 \
+            --max-opening-concentration 0.25 \
+            --fail-on-blockers
+
+      - name: Preservar auditoria de diversidade mesmo quando o gate bloquear
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bachgpt-sft-diversity-gate
+          path: artifacts/oasst-v2-training/diversity-audit.json
+          if-no-files-found: warn
+          retention-days: 30
 
       - name: Treinar controle SFT sem peso extra de EOS no mesmo contexto da base
         run: |
@@ -227,7 +250,7 @@ jobs:
               "status":"paired_comparison_completed_not_published",
               "dataset":{
                   "input_conversations":prep["input_conversations"],
-                  "train_conversations":prep["pretrain_and_sft_train_partition"],
+                  "train_conversations":prep["sft_train_partition"],
                   "validation_conversations":prep["external_validation_holdout"],
                   "test_conversations":prep["external_test_holdout"],
                   "sha256":prep["sft_dataset_sha256"],
@@ -342,5 +365,7 @@ jobs:
             artifacts/bach-chat-eos-control/LICENSE-APACHE-2.0.txt
             artifacts/bach-chat-eos-weighted/NOTICE.txt
             artifacts/bach-chat-eos-weighted/LICENSE-APACHE-2.0.txt
+            artifacts/oasst-v2-training/preparacao.json
+            artifacts/oasst-v2-training/diversity-audit.json
           if-no-files-found: error
           retention-days: 30
