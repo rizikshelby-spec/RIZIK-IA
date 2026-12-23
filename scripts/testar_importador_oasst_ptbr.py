@@ -234,7 +234,7 @@ class OASSTImportTests(unittest.TestCase):
             completed[("oasst1", "tree-b")]
         )
         self.assertNotIn("tree-b", completed[("oasst1", "tree-b")])
-        self.assertNotIn("duplicate-author", json.dumps(completed))
+        self.assertTrue(all("duplicate-author" not in value for value in completed.values()))
 
     def test_only_reviewed_non_synthetic_ptbr_messages_are_eligible(self):
         good = message("m1", None, "prompter", "Oi, preciso de ajuda.")
