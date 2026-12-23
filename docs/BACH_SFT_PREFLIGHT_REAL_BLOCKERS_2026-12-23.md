@@ -74,4 +74,4 @@ Além disso, o manifesto não contém `train_tokens`, `train_tokens_per_paramete
 5. Somente então executar o preflight novamente; se todos os gates passarem, iniciar um SFT controlado.
 6. Manter os 31 casos congelados fora do treino. Avaliá-los apenas no candidato treinado e com os gabaritos preservados.
 
-**Integridade:** `training_started=false`; nenhum peso/checkpoint foi alterado; nenhuma aprovação de qualidade ou publicação foi concedida.
+**Integridade:** `training_started=false`; nenhum peso/checkpoint foi alterado; nenhuma aprovação de qualidade ou publicação foi concedida. O arquivo congelado `avaliacao/casos.jsonl` continua com 31 linhas e o mesmo blob SHA-1 `e74424f03eca511a10bb861268cf1e276631a006` em `main`, nesta branch e na branch de expansão de corpus. Nenhuma resposta específica foi adicionada ao treino.
