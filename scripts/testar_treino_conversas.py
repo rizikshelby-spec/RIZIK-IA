@@ -3,7 +3,7 @@ from pathlib import Path
 import torch
 from motor_generativo import CharTokenizer, BACHGPT
 from tokenizador_bpe import ByteBPETokenizer
-from treinar_conversas import split_conversations, encode_conversation, load_conversations, load_base_model, build_training_provenance, generate_validation_previews, masked_token_weights, effective_example_target_count, masked_loss_components
+from treinar_conversas import split_conversations, encode_conversation, load_conversations, load_base_model, build_training_provenance, generate_validation_previews, masked_token_weights, effective_example_target_count, masked_loss_components, category_sampling_order, sampling_category_counts
 
 def families(i):
     return {
@@ -20,6 +20,25 @@ class ConversationalTrainingTests(unittest.TestCase):
              "category":"conhecimento" if i%2==0 else "programacao","families":families(i)}
             for i in range(30)
         ]
+
+    def test_category_balanced_sampler_is_deterministic_and_reduces_majority_share(self):
+        categories = ["geral"] * 90 + ["matematica"] * 10
+        first = category_sampling_order(categories, strategy="sqrt", seed=1234)
+        second = category_sampling_order(categories, strategy="sqrt", seed=1234)
+        self.assertEqual(first, second)
+        self.assertEqual(len(first), len(categories))
+        self.assertTrue(all(0 <= index < len(categories) for index in first))
+        counts = sampling_category_counts(categories, first)
+        self.assertGreater(counts["matematica"], 10)
+        self.assertLess(counts["geral"], 90)
+        self.assertEqual(sum(counts.values()), len(categories))
+
+    def test_category_sampler_none_keeps_each_window_once(self):
+        categories = ["geral"] * 8 + ["codigo"] * 2
+        first = category_sampling_order(categories, strategy="none", seed=55)
+        second = category_sampling_order(categories, strategy="none", seed=55)
+        self.assertEqual(first, second)
+        self.assertEqual(sorted(first), list(range(len(categories))))
 
     def test_split_is_disjoint_and_complete(self):
         a=split_conversations(self.rows,123)
