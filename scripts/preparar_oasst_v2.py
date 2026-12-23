@@ -24,7 +24,7 @@ if str(REPOSITORY_ROOT) not in sys.path:
     sys.path.insert(0, str(REPOSITORY_ROOT))
 
 from treinar_conversas import load_conversations, split_conversations
-from validar_corpus import validate_conversation_corpus
+from validar_corpus import audit_conversation_corpus, validate_conversation_corpus
 from scripts.importar_oasst_ptbr import infer_category
 
 
@@ -296,19 +296,98 @@ def prepare(
     # Respostas rank-0 entram como exemplos SFT somente depois de dedupe e
     # validação de autoria/origem; nenhum texto rejeitado é copiado.
     base_rows = load_conversations(data_path)
-    validate_conversation_corpus(data_path, source_manifest_path)
     preference_rows, preference_stats = build_preference_sft_examples(
         candidate, sources, base_rows
     )
     merged_path = output / "_input" / "conversas-unificadas.jsonl"
     write_jsonl(merged_path, base_rows + preference_rows)
     rows = load_conversations(merged_path)
-    validate_conversation_corpus(merged_path, source_manifest_path)
-    merged_path.unlink()
-    merged_path.parent.rmdir()
+    merged_audit = audit_conversation_corpus(merged_path, source_manifest_path)
+    if merged_path.exists():
+        merged_path.unlink()
+        merged_path.parent.rmdir()
 
-    train_rows, validation_rows, test_rows = split_conversations(rows, seed)
+    family_counts = {
+        field: len({str(row["families"][field]).strip() for row in rows})
+        for field in ("origin", "authorship", "task", "structure")
+    }
+    blockers = list(merged_audit.get("training_blockers", []))
+    blockers.extend(
+        f"Famílias independentes insuficientes em {field}: {count}; mínimo operacional 3."
+        for field, count in family_counts.items()
+        if count < 3
+    )
+    if blockers:
+        output.mkdir(parents=True, exist_ok=True)
+        report = {
+            "schema_version": 1,
+            "status": "blocked_insufficient_author_clusters",
+            "seed": seed,
+            "base_conversations": len(base_rows),
+            "preference_examples_added_to_candidate": len(preference_rows),
+            "input_conversations": len(rows),
+            "preference_data": preference_stats,
+            "independent_family_counts": family_counts,
+            "training_blockers": list(dict.fromkeys(blockers)),
+            "source_manifest_sha256": hashlib.sha256(source_manifest_path.read_bytes()).hexdigest(),
+            "base_dataset_sha256": hashlib.sha256(data_path.read_bytes()).hexdigest(),
+            "no_external_holdout_in_training": True,
+            "preference_holdouts_split_with_conversations": False,
+            "pretraining_status": "blocked_same_oasst_source_reserved_for_sft_only",
+            "pretraining_documents": 0,
+            "sft_started": False,
+            "training_started": False,
+            "checkpoints_modified": False,
+            "next_required_action": (
+                "Revisar a distribuição agregada de autores assistentes e ampliar "
+                "a diversidade humana; não inventar splits, não descartar autores "
+                "automaticamente e não iniciar SFT enquanto houver menos de três "
+                "componentes independentes em cada dimensão exigida."
+            ),
+        }
+        (output / "preparacao.json").write_text(
+            json.dumps(report, ensure_ascii=False, indent=2) + "\\n",
+            encoding="utf-8",
+        )
+        return report
 
+    # O preflight estrutural só passa após a auditoria de direitos e de
+    # metadados; então o splitter comprova que os componentes não se cruzam.
+    merged_for_validation = output / "_input" / "conversas-unificadas.jsonl"
+    write_jsonl(merged_for_validation, rows)
+    validate_conversation_corpus(merged_for_validation, source_manifest_path)
+    merged_for_validation.unlink()
+    merged_for_validation.parent.rmdir()
+    try:
+        train_rows, validation_rows, test_rows = split_conversations(rows, seed)
+    except ValueError as exc:
+        output.mkdir(parents=True, exist_ok=True)
+        report = {
+            "schema_version": 1,
+            "status": "blocked_insufficient_author_clusters",
+            "seed": seed,
+            "base_conversations": len(base_rows),
+            "preference_examples_added_to_candidate": len(preference_rows),
+            "input_conversations": len(rows),
+            "preference_data": preference_stats,
+            "independent_family_counts": family_counts,
+            "training_blockers": [str(exc)],
+            "source_manifest_sha256": hashlib.sha256(source_manifest_path.read_bytes()).hexdigest(),
+            "base_dataset_sha256": hashlib.sha256(data_path.read_bytes()).hexdigest(),
+            "no_external_holdout_in_training": True,
+            "preference_holdouts_split_with_conversations": False,
+            "pretraining_status": "blocked_same_oasst_source_reserved_for_sft_only",
+            "pretraining_documents": 0,
+            "sft_started": False,
+            "training_started": False,
+            "checkpoints_modified": False,
+            "next_required_action": "Obter grupos de autoria/tarefa/estrutura independentes antes de qualquer split ou SFT.",
+        }
+        (output / "preparacao.json").write_text(
+            json.dumps(report, ensure_ascii=False, indent=2) + "\\n",
+            encoding="utf-8",
+        )
+        return report
     if not train_rows or not validation_rows or not test_rows:
         raise ValueError("A divisão independente deixou uma partição vazia.")
     if len(train_rows) + len(validation_rows) + len(test_rows) != len(rows):
@@ -340,7 +419,10 @@ def prepare(
         "schema_version": 1,
         "status": "prepared_and_validated",
         "seed": seed,
+        "base_conversations": len(base_rows),
         "input_conversations": len(rows),
+        "preference_examples_added_to_candidate": len(preference_rows),
+        "independent_family_counts": family_counts,
         "pretrain_and_sft_train_partition": len(train_rows),
         "external_validation_holdout": len(validation_rows),
         "external_test_holdout": len(test_rows),
