@@ -280,7 +280,7 @@ function plan(question,context={}){
  const immediateNeed=immediateCurrent||recentCurrent||volatileCurrent;
  const sensitiveAdvice=health||legal;
  const conversationalIntent=["social","feedback","implicit_help","explicit_action"].includes(intentInfo.intent)&&!(intentInfo.intent==="implicit_help"&&sensitiveAdvice);
- const shouldResearch=!researchStarter&&(explicit||mediaOpinion||(!conversationalIntent&&(current||primarySources||specificData||entityLookup||comparisonLookup||locationLookup||followupFact)));
+ const shouldResearch=!researchStarter&&!suppliedInterestInputs&&(explicit||mediaOpinion||(!conversationalIntent&&(current||primarySources||specificData||entityLookup||comparisonLookup||locationLookup||followupFact)));
  const researchReason=researchStarter?null:explicit?"pedido_explicito":mediaOpinion?"opiniao_midia":weatherLookup?"previsao_meteorologica":liveSportsLookup?"evento_esportivo_atual":current?"informacao_temporal":primarySources?"fonte_primaria":specificData?"dado_especifico":entityLookup?"consulta_entidade":comparisonLookup?"comparacao_especifica":locationLookup?"consulta_local":followupFact?"continuação_factual":null;
  const freshnessWindowDays=!current?0:(immediateCurrent?1:(recentCurrent?7:(volatileCurrent?30:((legal||technical)?180:365))));
  const complex=facets.length>1||parsed.fields.length>1||terms(query).length>=18||compare;
