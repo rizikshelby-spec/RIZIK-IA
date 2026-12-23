@@ -114,9 +114,11 @@ class OASSTImportTests(unittest.TestCase):
         self.assertEqual(build_preference_pairs(rows), [])
 
     def test_missing_author_identity_is_rejected_for_authorship_isolation(self):
-        row = message("m1", None, "prompter", "Oi")
-        row["user_id"] = ""
-        self.assertEqual(rejection_reason(row), "missing_user_id")
+        for missing in ("", None):
+            row = message("m1", None, "prompter", "Oi")
+            row["user_id"] = missing
+            with self.subTest(user_id=missing):
+                self.assertEqual(rejection_reason(row), "missing_user_id")
 
     def test_shared_authors_across_trees_receive_one_opaque_family(self):
         rows = [
