@@ -53,7 +53,7 @@ jobs:
           python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r requirements-motor.txt
           python -m pip install -r requirements-corpus.txt
 
-      - name: Baixar checkpoint-base Gutenberg preservado
+      - name: Baixar checkpoint-base BACH aprovado
         uses: actions/download-artifact@v4
         with:
           name: bachgpt-base-model
@@ -158,7 +158,7 @@ jobs:
         run: |
           python treinar_conversas.py \
             --data artifacts/oasst-v2-training/sft/conversas.jsonl \
-            --base-dir base-model/bach-core \
+            --base-dir base-model \
             --out-dir artifacts/bach-chat-eos-control \
             --epochs 5 --batch 16 --context 220 --vocab-size 2048 \
             --lr 0.00005 --seed 20261221 --preview-count 10 --preview-tokens 128 \
@@ -176,7 +176,7 @@ jobs:
           PY
           python treinar_conversas.py \
             --data artifacts/oasst-v2-training/sft/conversas.jsonl \
-            --base-dir base-model/bach-core \
+            --base-dir base-model \
             --out-dir artifacts/bach-chat-eos-weighted \
             --epochs 5 --batch 16 --context 220 --vocab-size 2048 \
             --lr 0.00005 --seed 20261221 --preview-count 10 --preview-tokens 128 \
