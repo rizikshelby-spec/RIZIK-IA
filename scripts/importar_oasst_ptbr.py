@@ -300,16 +300,103 @@ def _select_preferred_assistant_children(
 
 
 
+def _selected_assistant_authors_by_tree(
+    dataset: dict[str, Any],
+    rows: list[dict[str, Any]],
+) -> dict[tuple[str, str], set[str]]:
+    """Retorna somente autores de respostas que entram em caminhos SFT escolhidos.
+
+    Respostas alternativas rejeitadas por rank/quality não são alvos SFT e não
+    podem conectar artificialmente as famílias de autoria do SFT. Quando não
+    existe sinal explícito de preferência, todos os ramos elegíveis continuam
+    sendo considerados, tal como em build_conversations.
+    """
+    slug = str(dataset["slug"])
+    eligible_by_id: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        if not isinstance(row, dict) or rejection_reason(row):
+            continue
+        message_id = str(row["message_id"])
+        if message_id in eligible_by_id:
+            raise ValueError(f"message_id duplicado no OASST: {message_id}")
+        eligible_by_id[message_id] = row
+
+    children: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    roots: list[dict[str, Any]] = []
+    for row in eligible_by_id.values():
+        parent_id = row.get("parent_id")
+        parent_key = str(parent_id).strip() if parent_id is not None else ""
+        role = str(row.get("role", "")).casefold()
+        if parent_key and parent_key in eligible_by_id:
+            children[parent_key].append(row)
+        elif role == "prompter":
+            roots.append(row)
+
+    authors_by_tree: dict[tuple[str, str], set[str]] = defaultdict(set)
+    visited_nodes: set[str] = set()
+
+    def walk(node: dict[str, Any], path: list[dict[str, Any]], tree_id: str) -> None:
+        message_id = str(node["message_id"])
+        if message_id in visited_nodes or len(path) >= MAX_MESSAGES:
+            return
+        visited_nodes.add(message_id)
+        next_path = path + [node]
+        node_role = str(node.get("role", "")).casefold()
+        descendants = children.get(message_id, [])
+        valid_children = [
+            child for child in descendants
+            if str(child.get("role", "")).casefold() != node_role
+            and str(child["message_id"]) not in visited_nodes
+        ]
+        selected_children = _select_preferred_assistant_children(
+            node, valid_children, Counter()
+        )
+
+        if not selected_children:
+            if node_role != "assistant" or len(next_path) < 2:
+                return
+            roles = [str(item.get("role", "")).casefold() for item in next_path]
+            if roles[0] != "prompter" or roles[-1] != "assistant":
+                return
+            if any(roles[index] == roles[index - 1] for index in range(1, len(roles))):
+                return
+            for item in next_path:
+                if str(item.get("role", "")).casefold() != "assistant":
+                    continue
+                user_id = str(item.get("user_id", "")).strip()
+                if user_id:
+                    authors_by_tree[(slug, tree_id)].add(user_id)
+            return
+
+        for child in selected_children:
+            walk(child, next_path, tree_id)
+
+    for root in roots:
+        tree_id = str(root.get("message_tree_id", "")).strip()
+        if tree_id:
+            walk(root, [], tree_id)
+
+    # Recupera segmentos que ficaram inalcançáveis após ancestrais filtrados,
+    # usando a mesma regra de início adotada por build_conversations.
+    for row in eligible_by_id.values():
+        message_id = str(row["message_id"])
+        if str(row.get("role", "")).casefold() != "prompter" or message_id in visited_nodes:
+            continue
+        tree_id = str(row.get("message_tree_id", "")).strip()
+        if tree_id:
+            walk(row, [], tree_id)
+
+    return dict(authors_by_tree)
+
+
 def build_author_clusters_by_tree(
     datasets_with_rows: list[tuple[dict[str, Any], list[dict[str, Any]]]]
 ) -> dict[tuple[str, str], str]:
-    """Agrupa árvores pelo autor das respostas assistant usadas como alvo.
+    """Agrupa árvores pelos autores das respostas selecionadas para o SFT.
 
-    A identidade de autoria para o split é definida pelos colaboradores que
-    escreveram respostas assistant supervisionadas. Autores de mensagens
-    prompter não entram no cluster: as suas mensagens são apenas contexto de
-    entrada, não alvos de perda. IDs originais existem só em memória; o JSONL
-    recebe apenas um ID opaco por componente de autores de resposta.
+    IDs originais são usados somente em memória. Autores de prompt e autores
+    de respostas alternativas descartadas por rank/quality não conectam
+    árvores do SFT; os caminhos sem preferência explícita continuam juntos.
     """
     parent: dict[str, str] = {}
     rank: dict[str, int] = {}
@@ -335,20 +422,15 @@ def build_author_clusters_by_tree(
     tree_nodes: dict[tuple[str, str], str] = {}
     for dataset, rows in datasets_with_rows:
         slug = str(dataset["slug"])
-        for row in rows:
-            if not isinstance(row, dict) or rejection_reason(row):
+        selected_authors = _selected_assistant_authors_by_tree(dataset, rows)
+        for tree_key, author_ids in selected_authors.items():
+            if not author_ids:
                 continue
-            if str(row.get("role", "")).casefold() != "assistant":
-                continue
-            tree_id = str(row.get("message_tree_id", "")).strip()
-            user_id = str(row.get("user_id", "")).strip()
-            if not tree_id or not user_id:
-                continue
-            tree_key = (slug, tree_id)
+            _, tree_id = tree_key
             tree_node = "tree:" + slug + ":" + tree_id
-            author_node = "assistant-author:" + user_id
             tree_nodes[tree_key] = tree_node
-            union(tree_node, author_node)
+            for user_id in author_ids:
+                union(tree_node, "assistant-author:" + user_id)
 
     component_trees: dict[str, list[str]] = defaultdict(list)
     for tree_key, tree_node in tree_nodes.items():
