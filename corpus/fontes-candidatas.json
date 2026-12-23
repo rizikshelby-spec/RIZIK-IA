@@ -330,6 +330,66 @@
       "commercial_use_allowed": false,
       "legal_reviewed": false,
       "note": "O cartão reporta grande volume, mas a licença CC BY-SA exige análise própria de compatibilidade. Não tratar como dataset CC0 nem como aprovado para treinamento."
+    },
+    {
+      "id": "COERLL-CONVERSA-BRASILEIRA",
+      "name": "COERLL — Conversa Brasileira (transcrições de 35 diálogos humanos encenados)",
+      "url": "https://coerll.utexas.edu/coerll/oer/conversa-brasileira/",
+      "dataset_url": "https://cob.coerll.utexas.edu/brazilpod/cob/",
+      "license_claim": "CC-BY declarado na página de recursos COERLL",
+      "recommended_for": [
+        "pretraining_text_candidate",
+        "ptbr_dialogue_language",
+        "turn_taking_and_repair"
+      ],
+      "status": "candidate_requires_transcript_version_attribution_and_content_review",
+      "acceptance_rule": "Revisar cada uma das 35 transcrições e o PDF exato; usar apenas texto português realmente licenciado, manter autor/editor/publisher/URL/license and hash, remover traduções inglesas, notas/editorial e material de terceiros não coberto; verificar se transcrição está coberta pela declaração CC-BY. Manter como diálogo pessoa-pessoa em pretraining linguístico, sem converter speakers para user/assistant.",
+      "exclusions": [
+        "não usar como pares SFT user/assistant",
+        "traduções inglesas, comentários, notas ou materiais de terceiros sem licença compatível",
+        "arquivos sem licença/versão/hashes verificáveis"
+      ],
+      "note": "A página COERLL descreve 35 transcrições, conversas de duas pessoas em situações de role-play não roteirizadas, com turn-taking, reformulação e clarificação; licença CC-BY. É candidata valiosa para linguagem conversacional, mas não ensina resposta de assistente."
+    },
+    {
+      "id": "SPEECHDATAAI-PTBR-COMMERCIAL",
+      "name": "SpeechDataAI — Brazilian Portuguese Conversational Speech",
+      "url": "https://huggingface.co/datasets/SpeechDataAI/brazilian-portuguese-conversational-speech",
+      "recommended_for": [
+        "pretraining_text_candidate",
+        "spoken_ptbr",
+        "speech_turn_taking"
+      ],
+      "status": "candidate_requires_paid_quote_sample_and_contract_review",
+      "license_claim": "Cartão declara licença comercial para treino e avaliação; amostras grátis por solicitação e preço publicado de US$65 por hora",
+      "reported_size": "2,000 horas, 200 falantes, conversas espontâneas entre duas pessoas, transcrições alinhadas e verificadas por humanos",
+      "acceptance_rule": "Não baixar nem contratar sem autorização de orçamento do responsável e contrato escrito; solicitar amostra pequena, contrato, lista de direitos para transcrições e áudio, escopo de treinamento generativo comercial, retenção/eliminação, direitos dos falantes e distribuição de checkpoints; verificar a amostra e hash; manter falas pessoa-pessoa e não converter os turnos em assistant SFT automaticamente.",
+      "exclusions": [
+        "nenhum uso antes do aceite de orçamento/contrato e revisão de consentimentos",
+        "sem áudio/biometria se o escopo contratado não autorizar explicitamente",
+        "não transformar diálogo humano-humano em respostas de assistente sem autorização e autoria correspondente"
+      ],
+      "note": "O cartão do fornecedor afirma 200 falantes com consentimento comercial assinado e licença comercial para ASR/TTS/voice AI; o conteúdo não está hospedado, amostras são fornecidas por solicitação e o preço publicado é US$65/h. A descrição comercial não substitui o contrato e a inspeção."
+    },
+    {
+      "id": "PIRA-CCBY4-SOURCE-RIGHTS-HOLD",
+      "name": "Pirá 2.0 — perguntas/respostas humanas sobre oceano, costa brasileira e clima",
+      "url": "https://github.com/C4AI/Pira",
+      "dataset_url": "https://huggingface.co/datasets/paulopirozelli/pira",
+      "recommended_for": [
+        "human_qa_candidate",
+        "ptbr_scientific_qa"
+      ],
+      "license_claim": "Cartão declara CC BY 4.0; repositório contém divergência aparente no arquivo LICENSE e utiliza abstracts de Scopus e relatórios da ONU como supporting texts",
+      "status": "blocked_pending_written_source_rights_and_license_resolution",
+      "acceptance_rule": "Não importar nem treinar até confirmação escrita dos autores/titulares sobre qual licença rege os arquivos, direitos de uso comercial e treinamento generativo e reutilização de QA derivada de abstracts Scopus/relatórios ONU. Excluir automaticamente traduções e paráfrases automáticas; separar somente QA originalmente escrita por humanos após confirmação específica de direitos e proveniência.",
+      "exclusions": [
+        "abstracts de Scopus sem permissão comercial/TDM para uso pretendido",
+        "traduções automáticas e paráfrases automáticas",
+        "licença divergente entre README e arquivo LICENSE",
+        "qualquer registro sem proveniência e autorização por fonte"
+      ],
+      "note": "O card anuncia 2,258 QA sets e CC BY 4.0, mas descreve supporting texts de Scopus/ONU, traduções automáticas e paráfrases. A licença do pacote não prova automaticamente os direitos sobre os textos de apoio e respostas derivadas; manter bloqueado."
     }
   ],
   "training_gate": {
@@ -377,6 +437,28 @@
       "url": "https://huggingface.co/datasets/bastao/VeraCruz_PT-BR",
       "status": "blocked_pending_source_level_rights",
       "reason": "A ficha remete às licenças de mC4 e OSCAR e alerta para dados pessoais/sensíveis; sem prova por documento, não importar."
+    },
+    {
+      "id": "TALKEX-PTBR-UPSTREAM-SYNTHETIC",
+      "name": "TalkEx / Brazilian Customer Service Conversations (linhas rotuladas como originais)",
+      "url": "https://huggingface.co/datasets/paulohenriquevn/talkex-augmented-pt-br",
+      "upstream_url": "https://huggingface.co/datasets/RichardSakaguchiMS/brazilian-customer-service-conversations",
+      "status": "excluded_synthetic_not_human_dialogue",
+      "reason": "O cartão TalkEx conta 676 como originais e 1.444 como Claude-generated, mas o próprio autor do dataset upstream descreve as 944 conversas como sintéticas que simulam atendimento real. A etiqueta 'original' significa original no conjunto derivado, não autoria humana. Não usar como diálogo humano; o projeto também proíbe conteúdo gerado por outro modelo como resposta SFT."
+    },
+    {
+      "id": "PORTUGUESECHAT-CCBYNC-MACHINE-TRANSLATED",
+      "name": "PortugueseChat — tradução PT de no_robots",
+      "url": "https://huggingface.co/datasets/rishiraj/portuguesechat",
+      "status": "excluded_noncommercial_and_machine_translated",
+      "reason": "O dataset declara CC BY-NC 4.0 e informa que deriva de tradução de no_robots. Não atende à política de uso comercial nem é um conjunto de respostas originalmente escritas em PT-BR por humanos."
+    },
+    {
+      "id": "ASR-BPCSC-CCBYNCND",
+      "name": "ASR-BPCSC — Brazilian Portuguese Conversational Speech Corpus",
+      "url": "https://magichub.com/datasets/brazilian-portuguese-conversational-speech-corpus/",
+      "status": "excluded_noncommercial_noderivatives",
+      "reason": "A licença indicada é CC BY-NC-ND 4.0, incompatível com o uso comercial e adaptações para treinamento pretendidos."
     }
   ],
   "data_tracks": [
