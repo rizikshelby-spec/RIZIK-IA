@@ -284,7 +284,7 @@ class OASSTImportTests(unittest.TestCase):
             rows,
             dataset=DATASETS[0],
             diagnostics=diagnostics,
-            authorship_by_tree={},
+            authorship_by_tree={("oasst1", "other-tree"): "openassistant:assistant-author-cluster:other"},
         )
         self.assertEqual(len(conversations), 1)
         family = conversations[0]["families"]["authorship"]
