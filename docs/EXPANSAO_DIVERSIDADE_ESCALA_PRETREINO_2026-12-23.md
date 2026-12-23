@@ -6,6 +6,8 @@ O piloto reduziu a loss, mas as continuações livres do holdout não formaram p
 
 A prioridade é ampliar o corpus autorizado antes de retreinar. Não iniciar SFT nesta etapa.
 
+**Estado desta implementação:** o PR adiciona o auditor, os testes e um workflow CI apenas de validação. A chamada automática do auditor dentro do workflow de treino ainda precisa ser ligada antes da próxima execução de treinamento; até lá, nenhum novo piloto deve ser disparado. A suíte de teste do auditor não é uma aprovação do corpus real.
+
 ## Auditoria do corpus atual
 
 - São 12 obras Gutenberg e 11 atos oficiais.
