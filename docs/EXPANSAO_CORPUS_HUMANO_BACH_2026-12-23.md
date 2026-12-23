@@ -38,35 +38,20 @@ Os antigos números de split (329/37/45) foram produzidos antes do gate de autor
 
 A licença Apache-2.0 e a autorização interna do proprietário cobrem somente as duas revisões fixadas no manifesto OASST. Isso não se estende automaticamente a outros datasets nem substitui um parecer jurídico independente.
 
-## 1. Novas obras literárias em quarentena
+## 1. Reconciliação dos candidatos Gutenberg
 
-O importador `scripts/preparar_expansao_autores_bach.py` prepara cinco obras novas exclusivamente para revisão. A divisão abaixo é uma proposta de diversidade, não uma autorização nem uma divisão oficial de treinamento:
+A auditoria identificou dois pacotes de quarentena que **não podem ser somados**:
 
-| Obra | Autor | Publicação original | Falecimento | Início do domínio público pela regra geral | Gênero proposto | Divisão proposta |
-|---|---|---:|---:|---:|---|---|
-| Cantos: Collecção de poesias (#74854) | Gonçalves Dias | 1860, 3ª edição | 1864 | 1935 | Poesia | Treino candidato, ainda em quarentena |
-| Historias Brazileiras (#62525) | Visconde de Taunay | 1874 | 1899 | 1970 | Contos | Treino candidato, ainda em quarentena |
-| A Escrava Isaura (#74475) | Bernardo Guimarães | 1875 | 1884 | 1955 | Romance | HOLD — folha de rosto traz reserva de direitos |
-| O Atheneu (#68541) | Raul Pompéia | edição em conflito: 1888 vs. 2ª edição definitiva | 1895 | 1966 | Romance | HOLD — edição/direitos editoriais pendentes |
-| A Pata da Gazella (#67831) | José de Alencar | 1870 | 1877 | 1948 | Romance | Validação candidata, autor inédito no treino |
+- O pacote de 14 obras do workflow `bach-gutenberg-ptbr-review-candidates` (run `50898524396`) processou 14 arquivos e rejeitou cinco. Todos os textos continuam em quarentena e sem permissão de treino, uso comercial ou distribuição de checkpoint.
+- O pacote de cinco obras desta branch contém os eBooks `74854, 62525, 74475, 68541 e 67831`, que já estão dentro do pacote de 14. Portanto, não são cinco obras adicionais nem devem aumentar a contagem de documentos/autores.
 
-A regra geral do art. 41 da Lei 9.610/1998 conta 70 anos a partir de 1º de janeiro do ano seguinte ao falecimento. O art. 42 determina tratamento próprio para coautoria indivisível. Os anos da tabela são uma triagem da obra original; não são, sozinhos, prova de que toda a edição digital possa ser usada.
+A comparação dos artefatos mostrou que os cinco pares de arquivos têm hashes de origem diferentes. Após normalizar apenas whitespace e comparar tokens, os eBooks `67831, 74475 e 74854` ficaram textualmente equivalentes; `62525` e `68541` tinham marcadores de ilustração em um dos pacotes. Isso indica deriva de versão/limpeza, não cinco novas obras. Nenhum dos dois artefatos é considerado aprovado.
 
-### Evidência e ressalvas por obra
+Para reduzir a divergência, o importador desta branch foi atualizado para usar o mesmo `clean_payload` do importador Gutenberg principal, remover marcadores de figuras e recuperar do domínio oficial `www.gutenberg.org`. A CI precisa confirmar novamente os hashes do arquivo bruto e do texto limpo. Até essa reconciliação terminar, o pacote de 14 obras permanece a referência de revisão bibliográfica, e o de cinco funciona somente como verificação cruzada em quarentena.
 
-- **Cantos (#74854):** a folha de rosto e a bibliografia da ABL identificam a 3ª edição, Leipzig, F. A. Brockhaus, 1860. A questão bibliográfica foi conciliada na revisão consolidada; continua em quarentena para inspeção textual e de direitos de prefácios, imagens e terceiros.
-- **Historias Brazileiras (#62525):** a Brasiliana USP registra B. L. Garnier, Rio de Janeiro, 1874; a bibliografia da ABL também lista a obra em 1874. O arquivo digital deve ser examinado para remover anúncios editoriais e material de catálogo que apareçam no corpo do eBook.
-- **A Escrava Isaura (#74475):** apesar da edição de 1875, a folha de rosto contém reserva de direitos. Permanece em HOLD; não incluir em treino, validação, teste, RAG ou embeddings até resolver documentalmente o alcance dessa reserva.
-- **O Atheneu (#68541):** o metadado do PG indica publicação original em 1888, mas a folha de rosto da cópia diz “2ª Edição definitiva”; a ABL cataloga edição revista/ilustrada de 1905. Permanece em HOLD até resolver edição exata e direitos editoriais/ilustrações.
-- **A Pata da Gazella (#67831):** folha de rosto e bibliografia da ABL concordam com B. L. Garnier, 1870. Na proposta canônica #170, José de Alencar fica exclusivamente em validação candidata, preservando autoria ausente do treino.
+A revisão individual das 14 obras já registra ressalvas que impedem promoção automática: diferenças de edição, anúncios e paratextos editoriais, marcadores de ilustração, transcrição/OCR, citações e contribuições de terceiros; os cinco itens rejeitados continuam excluídos. A proposta de splits está no dossiê Gutenberg separado e só poderá ser aplicada depois de aprovação de cada obra/edição e atualização do rights registry.
 
-### Divisão por autoria pretendida
-
-A proposta canônica #170 acrescenta Júlia Lopes de Almeida, Gonçalves Dias e Visconde de Taunay ao treino junto das autorias-base Machado de Assis e Lima Barreto. José de Alencar fica exclusivamente em validação e Aluísio Azevedo em teste. Bernardo Guimarães e Raul Pompéia permanecem em HOLD. O resultado é uma proposta de avaliação por autorias inéditas, ainda não autorizada nem incorporada ao corpus.
-
-A divisão ainda precisa ser recomposta no manifesto final de obras inteiras. A aprovação depende de: hash do arquivo limpo; confirmação da edição; revisão de conteúdo e direitos de terceiros; gênero verificado; ausência de duplicação; source commit fixado; registro individual no rights registry; e reexecução do auditor de diversidade e escala.
-
-**Todas as permissões desses cinco candidatos permanecem false:** treinamento, uso comercial, distribuição de checkpoint e revisão jurídica. O importador só gera arquivos em `corpus_candidatos/expansao_autores_ptbr_20261223/`; não altera `corpus/`, não cria checkpoint e não treina.
+**Resultado desta etapa:** 14 obras processadas no pacote principal, cinco arquivos rejeitados e cinco IDs sobrepostos no pacote auxiliar. A quantidade incremental confirmada por esta sobreposição é **zero**. Nenhum texto foi copiado para o corpus ativo e nenhuma permissão foi concedida.
 
 ## 2. Fontes de conversação humana em avaliação
 
