@@ -47,7 +47,14 @@ class CommonVoiceTextPreparationTests(unittest.TestCase):
         shared = "A comunidade brasileira participa de iniciativas públicas de leitura e aprendizagem com diferentes grupos regionais. "
         with tarfile.open(path, "w:gz") as archive:
             train = [make_row(f"tr{i}", f"Treinamento {i}: {shared} Texto único para garantir uma amostra suficientemente longa.") for i in range(6)]
-            train += [make_row("shared-tr", shared), make_row("pii", "Contato pessoa@example.org para retorno imediato."), make_row("bad-vote", shared, up="0")]
+            train += [
+                make_row("shared-tr", shared),
+                make_row("accepted-2-1", "Esta frase foi validada com duas aprovações e uma rejeição, portanto permanece no conjunto."),
+                make_row("pii", "Contato pessoa@example.org para retorno imediato."),
+                make_row("bad-vote", shared, up="0"),
+            ]
+            train[-3]["up_votes"] = "2"
+            train[-3]["down_votes"] = "1"
             validation = [make_row("shared-dev", shared)]
             validation += [make_row(f"dv{i}", f"Validação {i}: {shared} Frase independente que permanece no conjunto de validação.") for i in range(6)]
             test = [make_row("shared-test", shared)]
@@ -75,11 +82,13 @@ class CommonVoiceTextPreparationTests(unittest.TestCase):
             output = Path(td) / "out"
             self.make_archive(archive)
             report = prepare_archive(archive, output)
-            self.assertEqual(report["accepted_sentences_by_split"]["train"], 6)
+            self.assertEqual(report["accepted_sentences_by_split"]["train"], 7)
             self.assertEqual(report["accepted_sentences_by_split"]["validation"], 6)
             self.assertEqual(report["accepted_sentences_by_split"]["test"], 7)
             manifest = json.loads((output / "fontes.json").read_text(encoding="utf-8"))
             self.assertFalse(manifest["sources"][0]["training_permission"])
+            self.assertEqual(manifest["documents"][0]["content_family"], "language-sentences")
+            self.assertEqual(manifest["documents"][0]["genre"], "validated-read-sentences")
             self.assertFalse(manifest["training_started"])
             saved = (output / "textos/common-voice-ptbr-26-test.txt").read_text(encoding="utf-8")
             self.assertIn("Sentença independente", saved)
