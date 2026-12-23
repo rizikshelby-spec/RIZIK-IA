@@ -4,6 +4,7 @@ from collections import Counter
 
 from scripts.importar_oasst_ptbr import (
     SOURCE_ID,
+    build_author_clusters_by_tree,
     build_conversations,
     make_source_manifest,
     rejection_reason,
@@ -131,6 +132,19 @@ class OASSTImportTests(unittest.TestCase):
         self.assertNotIn("shared-author", json.dumps(conversations))
         self.assertNotIn("user_id", json.dumps(conversations))
         self.assertIn("author-cluster:", left["families"]["authorship"])
+
+    def test_author_cluster_links_trees_across_both_oasst_revisions(self):
+        oasst1=[message("u1",None,"prompter","Pergunta de uma revisão.",message_tree_id="tree-one",user_id="same-person")]
+        oasst2=[message("u2",None,"prompter","Pergunta da outra revisão.",message_tree_id="tree-two",user_id="same-person")]
+        clusters=build_author_clusters_by_tree([
+            (DATASETS[0],oasst1),
+            (DATASETS[1],oasst2)
+        ])
+        self.assertEqual(
+            clusters[("oasst1","tree-one")],
+            clusters[("oasst2","tree-two")]
+        )
+        self.assertNotIn("same-person",json.dumps(clusters))
 
     def test_only_reviewed_non_synthetic_ptbr_messages_are_eligible(self):
         good = message("m1", None, "prompter", "Oi, preciso de ajuda.")
