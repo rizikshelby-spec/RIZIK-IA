@@ -10,7 +10,7 @@ Este registro acrescenta evidências bibliográficas e achados técnicos. Não �
 - Artefato de origem: `bach-gutenberg-ptbr-review-candidates`, ID `17480671278`, run `50898524396`.
 - SHA-256 de `fontes.json`: `7b4dc6a9cb078ac17d87eb3e82c262188508060245e4b227e7dc7aaff69f0f41`.
 - Os 14 textos processados tiveram seus SHA-256 conferidos contra o manifesto: 14/14 coincidiram.
-- O importador rejeitou 5 itens adicionais: eBook 69239? No — os 5 rejeitados foram eBook 69239? Conferir o relatório antes de reutilizar IDs: `Era uma vez...` (69239), `No Paiz dos Yankees` (24190), `Contos do Norte` (28691), `Entre as Nymphéas` (29161) e `Lupe` (63606). Permanecem excluídos.
+- O importador rejeitou 5 itens adicionais: `Era uma vez...` (69239), `No Paiz dos Yankees` (24190), `Contos do Norte` (28691), `Entre as Nymphéas` (29161) e `Lupe` (63606). Permanecem excluídos.
 - Na amostra dos 14 textos processados, a comparação encontrou zero arquivos integralmente idênticos após normalização e zero parágrafos normalizados repetidos acima de 180 caracteres. Isso não substitui detector semântico ou auditoria fuzzy completa.
 - `Ubirajara` (38496) tem corrupção de codificação severa no texto extraído (mais de 4 mil padrões de mojibake observados) e resíduo do wrapper PGDP. Uma conversão exploratória recuperou sinais de acentuação, mas **não foi aplicada ao arquivo original**. O item permanece bloqueado.
 - O registro de marcadores de figura indica conteúdo ilustrativo em alguns livros. O texto deve passar por inspeção de legendas, front matter e outros materiais de terceiros antes de qualquer extração definitiva.
