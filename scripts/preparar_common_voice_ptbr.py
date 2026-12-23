@@ -56,6 +56,7 @@ def read_archive(path: str | Path) -> tuple[list[dict[str, Any]], Counter[str]]:
     """Read TSV members in-place. No audio or other archive member is extracted."""
     rows: list[dict[str, Any]] = []
     rejected: Counter[str] = Counter()
+    speakers_by_split: dict[str, set[str]] = {split: set() for split in SPLIT_FILES.values()}
     with tarfile.open(path, "r:gz") as archive:
         members_by_split = {}
         for member in archive.getmembers():
@@ -76,7 +77,7 @@ def read_archive(path: str | Path) -> tuple[list[dict[str, Any]], Counter[str]]:
                 raise ValueError(f"Não foi possível ler {filename}.")
             text_handle = io.TextIOWrapper(handle, encoding="utf-8", newline="")
             reader = csv.DictReader(text_handle, delimiter="\t")
-            required = {"sentence_id", "sentence", "up_votes", "down_votes"}
+            required = {"client_id", "sentence_id", "sentence", "up_votes", "down_votes"}
             if not reader.fieldnames or not required.issubset(set(reader.fieldnames)):
                 raise ValueError(f"{filename}: colunas obrigatórias ausentes.")
             for line_number, raw in enumerate(reader, 2):
@@ -88,9 +89,9 @@ def read_archive(path: str | Path) -> tuple[list[dict[str, Any]], Counter[str]]:
                 except (TypeError, ValueError):
                     rejected["invalid_vote_count"] += 1
                     continue
-                # Common Voice define clips validados como >=2 votos e mais
-                # votos positivos do que negativos.
-                if up_votes + down_votes < 2 or up_votes <= down_votes:
+                # Este pacote MDC PT-BR foi criado com up_votes > 0 e down_votes == 0.
+                # Aplicar outro critério descartaria indevidamente clipes aceitos na origem.
+                if up_votes < 1 or down_votes != 0:
                     rejected["not_validated_by_source_votes"] += 1
                     continue
                 if not sentence_id or not sentence:
@@ -102,8 +103,15 @@ def read_archive(path: str | Path) -> tuple[list[dict[str, Any]], Counter[str]]:
                 if _contains_pii(sentence):
                     rejected["possible_pii"] += 1
                     continue
-                # Do not read or write client_id, path, age, gender, accents,
-                # variant, audio filenames, or any speaker metadata.
+                # client_id is used only in memory to verify the published split
+                # boundary. It is never exported, hashed, or stored in an artifact.
+                client_id = str(raw.get("client_id") or "").strip()
+                if not client_id:
+                    rejected["missing_client_id_for_split_audit"] += 1
+                    continue
+                speakers_by_split[split].add(client_id)
+                # Do not read or write path, age, gender, accents, variant,
+                # audio filenames, or any speaker metadata.
                 rows.append({
                     "sentence_id": sentence_id,
                     "sentence": sentence,
@@ -111,6 +119,18 @@ def read_archive(path: str | Path) -> tuple[list[dict[str, Any]], Counter[str]]:
                     "source_line": line_number,
                 })
             text_handle.close()
+
+    split_names = list(speakers_by_split)
+    overlaps = []
+    for index, left in enumerate(split_names):
+        for right in split_names[index + 1:]:
+            if speakers_by_split[left] & speakers_by_split[right]:
+                overlaps.append((left, right))
+    if overlaps:
+        # Fail closed: do not persist a corpus whose speaker families cross splits.
+        raise ValueError("IDs de locutor aparecem em mais de uma partição oficial.")
+
+    rejected["unique_speakers_audit_total"] = sum(len(values) for values in speakers_by_split.values())
     return rows, rejected
 
 
@@ -238,6 +258,8 @@ def prepare_archive(archive_path: str | Path, output_dir: str | Path, *, expecte
         "accepted_sentences_total": len(rows),
         "rejected_or_removed": dict(sorted(rejected.items())),
         "speaker_identifiers_exported": False,
+        "speaker_id_values_persisted": False,
+        "speaker_splits_verified_disjoint": True,
         "audio_extracted_or_exported": False,
         "training_permission": False,
         "training_started": False,
