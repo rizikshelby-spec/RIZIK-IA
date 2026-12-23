@@ -16,6 +16,21 @@ assert.equal(Intelligence.compareFractions(1, -2, -1, 2), 0,
 assert.throws(() => Intelligence.compareFractions(1, 0, 2, 3), /denominador.*zero/i,
   "denominador zero deve ser rejeitado");
 
+assert.match(Intelligence.handle("Calcule 1.234 + 0,5."), /1\.234 \+ 0,5\s*=\s*1\.234,5/);
+assert.match(Intelligence.handle("Calcule 18,5% de 200."), /18,5% de 200\s*=\s*37/);
+assert.match(Intelligence.handle("Calcule 2^3^2."), /2\^3\^2\s*=\s*512/);
+assert.match(Intelligence.handle("Calcule 2^-2."), /2\^-2\s*=\s*0,25/);
+assert.throws(() => Intelligence.calculate("10 / 0"), /dividir por zero/i);
+
+const constantLogic = Intelligence.handle("Avalie a expressão lógica: verdadeiro e não falso.");
+assert.match(constantLogic, /resultado lógico: verdadeiro/i);
+const truthTable = Intelligence.handle("Gere a tabela-verdade de A e B.");
+assert.match(truthTable, /A \| B \| Resultado/);
+assert.match(truthTable, /F \| F \| F/);
+assert.match(truthTable, /V \| V \| V/);
+assert.throws(() => Intelligence.evaluateLogic("A e B e C e D e E"), /no máximo quatro variáveis/i);
+assert.equal(AgenteCognitivo.plan("Gere a tabela-verdade de (A ou B) e não C.").execution.route, "deterministic");
+
 const independentProblems = [
   {
     category: "porcentagem",
