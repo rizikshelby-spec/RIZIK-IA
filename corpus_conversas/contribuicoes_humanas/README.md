@@ -4,6 +4,8 @@
 
 Este diretório recebe somente conversas originais escritas por pessoas e autorizadas para o escopo específico de treinamento da BACH. O material não pode ser criado por outro modelo de IA, traduzido automaticamente ou copiado de conversas privadas sem autorização de todos os participantes.
 
+O plano atual de coleta e isolamento está em `plano_coleta_v1.json`; o procedimento completo está em `PROTOCOLO_DE_COLETA.md`. Esses arquivos definem metas e controles, mas não representam conversas já coletadas nem autorizações concedidas.
+
 ## Antes de coletar
 
 Para cada conversa:
