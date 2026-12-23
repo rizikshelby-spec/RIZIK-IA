@@ -40,6 +40,22 @@ assert.ok(lexical.content_word_count >= 4);
 assert.equal(lexical.unique_content_word_count, lexical.content_word_count);
 assert.equal(lexical.content_lexical_diversity, 1);
 
+const generatedBad = BACHCognition.auditGeneratedAnswer(
+  "As crianças brinca no parque.",
+  { language: "pt-BR" }
+);
+assert.equal(generatedBad.passed, false,
+  "o verificador de geração da BACH deve rejeitar erro de concordância de alta confiança");
+assert.ok(generatedBad.issues.some(issue => /concordância/.test(issue)),
+  "o relatório de geração precisa registrar o motivo linguístico");
+
+const generatedGood = BACHCognition.auditGeneratedAnswer(
+  "As crianças brincam no parque.",
+  { language: "pt-BR" }
+);
+assert.equal(generatedGood.passed, true,
+  "o verificador não deve rejeitar português correto");
+
 const agreement = LinguagemPtBR.audit("As crianças brinca no parque.");
 assert.equal(agreement.passed, false);
 assert.ok(agreement.issues.some(item => item.code === "subject_verb_agreement"));
