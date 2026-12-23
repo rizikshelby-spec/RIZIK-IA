@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "status": "blocked_no_approved_pretraining_base",
+  "policy": {
+    "continuation_evaluation_required": true,
+    "independent_31_case_benchmark_required": true,
+    "human_review_required": true,
+    "base_checkpoint_sha256_must_match_exactly": true,
+    "no_sft_on_failed_or_unreviewed_base": true
+  },
+  "approved_bases": [],
+  "known_failed_bases": [
+    {
+      "pretraining_run_id": 50875349309,
+      "checkpoint_sha256": "49db9a7366b1d8824ffdb7d94a600c1dabeedf30d624a2279b02658518b14007",
+      "parameters": 2215296,
+      "context": 220,
+      "baseline_benchmark": {
+        "cases_total": 31,
+        "cases_passed": 0,
+        "checks_passed": 8,
+        "checks_total": 83,
+        "case_pass_rate": 0.0,
+        "check_rate": 0.0964
+      },
+      "reason": "Base linguística pré-SFT reprovada em todos os casos do benchmark independente; continuações PT-BR sem qualidade. Não elegível para outro SFT."
+    }
+  ],
+  "known_failed_sft_datasets": [
+    {
+      "training_messages_sha256": "b7a30f1cf4828dbd66d2c93a3c6383a53ef10ba2347a79deadd074dc4bd7dd07",
+      "dataset_sha256_before_prompt_only_reclassification": "27d04345ed4d2d1821f67374779d92db08ace9c6a3d8205f6bb0e79e547ce903",
+      "source_manifest_sha256": "ec9626fdafd579ce1464d583aeca10f2dfe19ad7d27f6444e6edd4184ee94fb3",
+      "previous_sft_run_id": 50885333622,
+      "previous_candidates": [
+        {
+          "eos_loss_weight": 1.0,
+          "cases_total": 31,
+          "cases_passed": 0,
+          "checks_passed": 7,
+          "checks_total": 83
+        },
+        {
+          "eos_loss_weight": 4.0,
+          "cases_total": 31,
+          "cases_passed": 0,
+          "checks_passed": 6,
+          "checks_total": 83
+        }
+      ],
+      "reason": "As mesmas mensagens humanas já foram usadas em dois SFTs que falharam. Alterar apenas rótulos de categoria não cria novos sinais de supervisão."
+    }
+  ],
+  "approval_rule": "A entrada só pode ser adicionada após uma candidata de pré-treino distinta passar avaliação independente de continuação PT-BR, benchmark-base de 31 casos e revisão humana; registrar hash exato do checkpoint, relatórios e aprovação do responsável."
+}
