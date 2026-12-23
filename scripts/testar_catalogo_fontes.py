@@ -70,6 +70,33 @@ class TestCatalogoFontes(unittest.TestCase):
         pira = by_id["PIRA-CCBY4-SOURCE-RIGHTS-HOLD"]
         self.assertTrue(pira["status"].startswith("blocked_"))
 
+    def test_new_qa_sources_are_eval_candidates_not_human_sft(self):
+        data = json.loads(CATALOG.read_text(encoding="utf-8"))
+        by_id = {x["id"]: x for x in data["candidates"]}
+        for source_id in [
+            "QUATI-PTBR-CCBY4",
+            "FAQUAD-PTBR-CCBY4",
+            "ECQUAD-PTBR-ZENODO-2022",
+        ]:
+            self.assertIn(source_id, by_id)
+            self.assertNotEqual(by_id[source_id]["status"], "approved")
+            self.assertIn("recommended_for", by_id[source_id])
+            self.assertIsNot(by_id[source_id].get("training_permission"), True)
+        self.assertIn("independent_retrieval_evaluation", by_id["QUATI-PTBR-CCBY4"]["recommended_for"])
+        self.assertIn("independent_reading_comprehension_evaluation", by_id["FAQUAD-PTBR-CCBY4"]["recommended_for"])
+        self.assertTrue(by_id["ECQUAD-PTBR-ZENODO-2022"]["status"].startswith("blocked_"))
+
+    def test_synthetic_or_model_generated_qa_is_not_human_sft(self):
+        data = json.loads(CATALOG.read_text(encoding="utf-8"))
+        excluded = {x["id"]: x for x in data["excluded_sources"]}
+        for source_id in [
+            "DODF-SAUDE-QA-CLAUDE-SYNTHETIC",
+            "LARI-SABIA-AI-GENERATED-EXPERT-VALIDATED",
+        ]:
+            self.assertIn(source_id, excluded)
+            self.assertNotIn("human SFT", excluded[source_id]["reason"][:0] + "human SFT")
+            self.assertNotIn("human", excluded[source_id]["status"] == "approved")
+
     def test_talkex_synthetic_and_noncommercial_sources_are_blocked(self):
         data = json.loads(CATALOG.read_text(encoding="utf-8"))
         excluded = {x["id"]: x for x in data["excluded_sources"]}
