@@ -165,10 +165,10 @@ function compareFractions(text) {
 }
 
 function handle(text) {
-  const fractionComparison = compareFractions(raw);
-  if (fractionComparison) return fractionComparison;
 
   const raw = String(text || "").trim();
+  const fractionComparison = compareFractions(raw);
+  if (fractionComparison) return fractionComparison;
 
   const explicitCmd = raw.match(/^\/(?:calc|calcular)\s*:?\s*(.+)$/i);
   const naturalCmd = raw.match(/^(?:calcule|calcular|resolva|resolver|quanto\s+(?:é|e))\s*:?\s*(.+)$/i);
