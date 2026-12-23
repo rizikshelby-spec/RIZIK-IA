@@ -88,7 +88,9 @@ def read_archive(path: str | Path) -> tuple[list[dict[str, Any]], Counter[str]]:
                 except (TypeError, ValueError):
                     rejected["invalid_vote_count"] += 1
                     continue
-                if up_votes < 1 or down_votes != 0:
+                # Common Voice define clips validados como >=2 votos e mais
+                # votos positivos do que negativos.
+                if up_votes + down_votes < 2 or up_votes <= down_votes:
                     rejected["not_validated_by_source_votes"] += 1
                     continue
                 if not sentence_id or not sentence:
@@ -172,6 +174,8 @@ def prepare_archive(archive_path: str | Path, output_dir: str | Path, *, expecte
             "split": split,
             "sentence_count": len(split_rows),
             "source_record_ids": [row["sentence_id"] for row in split_rows],
+            "content_family": "language-sentences",
+            "genre": "validated-read-sentences",
             "families": {
                 "origin": f"common-voice:pt-BR:v26:{split}",
                 # The official guide says train/dev/test are split so a speaker
@@ -189,6 +193,8 @@ def prepare_archive(archive_path: str | Path, output_dir: str | Path, *, expecte
         "url": DATASET_URL,
         "license": LICENSE,
         "license_url": LICENSE_URL,
+        "content_family": "language-sentences",
+        "genre": "validated-read-sentences",
         "dataset_id": DATASET_ID,
         "release": DATASET_RELEASE,
         "archive_filename": ARCHIVE_NAME,
