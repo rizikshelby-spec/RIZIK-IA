@@ -16,6 +16,12 @@ Para cada conversa:
 6. A revisão humana deve confirmar português, correção, coerência, cumprimento de instruções, privacidade e ausência de conteúdo copiado.
 7. O autor não pode ser o único revisor. Registre um segundo revisor humano independente.
 
+## Manifesto verificável de consentimento
+
+O contrato de metadados está em `consent-review.schema.json`. Cada conversa precisa de pelo menos dois participantes adultos e quatro revisões humanas separadas: qualidade de conteúdo, direitos/licença, escopo comercial/distribuição de checkpoint e privacidade/PII. Cada participante deve autorizar separadamente todos os usos necessários. Revisores devem ser distintos entre si e independentes dos participantes; o validador do projeto deve rejeitar pseudônimos repetidos. Qualquer campo pendente/rejeitado mantém todas as permissões false.
+
+O schema registra somente pseudônimos e referências opacas. Assinaturas, nomes, e-mails, documentos e comprovantes ficam em armazenamento privado. Não faça commit de consentimentos assinados no GitHub público. O schema é um contrato de dados, não prova que consentimentos ou revisões ocorreram.
+
 ## Papel das mensagens
 
 Para SFT, use somente mensagens efetivamente escritas por humanos no papel indicado:
