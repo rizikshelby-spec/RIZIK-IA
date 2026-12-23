@@ -110,7 +110,7 @@ def main():
       minimum_tokens_per_parameter=a.minimum_tokens_per_parameter,minimum_train_literary_authors=a.minimum_train_literary_authors,
       maximum_dominant_author_share=a.maximum_dominant_author_share,minimum_train_genres=a.minimum_train_genres)
     rendered=json.dumps(report,ensure_ascii=False,indent=2)
-    if a.output: a.output.parent.mkdir(parents=True,exist_ok=True); a.output.write_text(rendered+"\\n",encoding="utf-8")
+    if a.output: a.output.parent.mkdir(parents=True,exist_ok=True); a.output.write_text(rendered+"\n",encoding="utf-8")
     print(rendered)
     if report["status"]!="passed": raise SystemExit(1)
 
