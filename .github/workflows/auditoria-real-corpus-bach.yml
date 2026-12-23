@@ -1,0 +1,86 @@
+name: BACH — auditoria real de escala e diversidade do corpus
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/auditar_diversidade_pretraining.py"
+      - "scripts/auditar_corpus_combinado_pretraining.py"
+      - "scripts/medir_orcamento_pretraining_candidato.py"
+      - "scripts/testar_auditar_diversidade_pretraining.py"
+      - "scripts/testar_auditar_corpus_combinado_pretraining.py"
+      - "scripts/testar_medicao_orcamento_pretraining_candidato.py"
+      - ".github/workflows/auditoria-real-corpus-bach.yml"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  audit-real-pinned-artifact:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-motor.txt
+      - name: Instalar dependências da medição BPE
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r requirements-motor.txt
+      - name: Baixar o pacote real e imutável de corpus
+        uses: actions/download-artifact@v4
+        with:
+          name: bach-approved-pretraining-corpus-candidate
+          repository: rizikshelby-spec/RIZIK-IA
+          run-id: 50955381869
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: data/approved-combined-pretraining
+      - name: Confirmar integridade do pacote
+        run: |
+          python - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          root=Path("data/approved-combined-pretraining")
+          manifest=json.loads((root/"fontes.json").read_text(encoding="utf-8"))
+          prep=json.loads((root/"preparation-report.json").read_text(encoding="utf-8"))
+          budget=json.loads((root/"token-budget.json").read_text(encoding="utf-8"))
+          assert len(manifest["sources"])==23 and len(manifest["documents"])==23
+          assert prep["document_counts"]=={"test":2,"train":19,"validation":2}
+          assert prep["excluded_acts"]==["Lei 11.340/2006"]
+          assert prep["training_started"] is False
+          assert prep["active_corpus_modified"] is False
+          assert prep["checkpoint_modified"] is False
+          assert budget["source_manifest_sha256"]==hashlib.sha256((root/"fontes.json").read_bytes()).hexdigest()
+          print(json.dumps({"sources":len(manifest["sources"]),"documents":len(manifest["documents"]),"splits":prep["document_counts"],"train_tokens":budget["splits"]["train"]["tokens_including_eos"],"train_tokens_per_parameter":budget["train_tokens_per_parameter"],"training_started":False},ensure_ascii=False,indent=2))
+          PY
+      - name: Executar testes de auditoria e medição
+        run: |
+          python -m py_compile scripts/auditar_diversidade_pretraining.py scripts/auditar_corpus_combinado_pretraining.py scripts/medir_orcamento_pretraining_candidato.py
+          python -m unittest scripts.testar_auditar_diversidade_pretraining scripts.testar_auditar_corpus_combinado_pretraining scripts.testar_medicao_orcamento_pretraining_candidato -v
+      - name: Executar auditoria real do pacote combinado
+        run: |
+          python scripts/auditar_corpus_combinado_pretraining.py --data-dir data/approved-combined-pretraining --output artifacts/auditoria-corpus-combinado-real.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report=json.loads(Path("artifacts/auditoria-corpus-combinado-real.json").read_text(encoding="utf-8"))
+          assert report["status"]=="completed_with_blockers"
+          assert report["summary"]["large_model_passed"] is False
+          assert report["summary"]["compact_model_passed"] is False
+          assert report["summary"]["training_started"] is False
+          assert report["summary"]["sft_started"] is False
+          assert report["summary"]["publication_approved"] is False
+          print(json.dumps({"audit_status":report["status"],"large_model":report["large_model"]["status"],"large_model_tokens_per_parameter":report["large_model"]["train_tokens_per_parameter"],"dominant_author_share":report["large_model"]["dominant_literary_author_share"],"compact_model":report["compact_model"]["status"],"compact_model_tokens_per_parameter":report["compact_model"]["train_tokens_per_parameter"],"blockers":report["large_model"]["blockers"],"training_started":False,"sft_started":False},ensure_ascii=False,indent=2))
+          PY
+      - name: Preservar relatório de auditoria
+        uses: actions/upload-artifact@v4
+        with:
+          name: bach-real-corpus-scale-diversity-audit
+          path: artifacts/auditoria-corpus-combinado-real.json
+          if-no-files-found: error
+          retention-days: 90
