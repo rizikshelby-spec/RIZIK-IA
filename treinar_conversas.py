@@ -239,9 +239,11 @@ def split_conversations(rows,seed=20261213):
         or sum(len(group) for group in remaining) < minimum_train_examples
     ):
         raise ValueError(
-            "Holdouts independentes deixariam o treino pequeno demais: "
+            "Treino bloqueado: holdouts independentes deixariam apenas "
             f"{len(remaining)} componentes e "
-            f"{sum(len(group) for group in remaining)} exemplos."
+            f"{sum(len(group) for group in remaining)} exemplos; "
+            f"mínimo operacional {minimum_groups_per_split} componentes e "
+            f"{minimum_train_examples} exemplos."
         )
 
     train_groups = remaining
