@@ -155,6 +155,8 @@ function detectLengths(text) {
   const filtered = found.filter(item => {
     if (item.scope === "per_item") return true;
     const prefix = value.slice(Math.max(0, item._index - 24), item._index);
+    const remaining = value.slice(item._index, item._index + 100);
+    if (item.unit === "words" && /\bpalavras?\s+por\s+(?:item|topico|passo|ponto|exemplo)\b/.test(remaining)) return false;
     return !/\b(?:ate|no\s+maximo|limite\s+de|nao\s+mais\s+que|menos\s+de|pelo\s+menos|no\s+minimo|a\s+partir\s+de)\s*$/.test(prefix);
   });
   return filtered.sort((a, b) => a._index - b._index)
