@@ -26,7 +26,7 @@ def run_didactic_smoke() -> dict:
         {"role": "user", "content": question},
         {"role": "assistant", "content": answer},
     ]
-    full_text = f"Usuário:\\n{question}\\nBACH:\\n{answer}\\n"
+    full_text = f"Usuário:\n{question}\nBACH:\n{answer}\n"
 
     # O tokenizer é criado apenas com esta frase de diagnóstico; nada é persistido.
     tokenizer = ByteBPETokenizer.train([full_text], vocab_size=280)
@@ -35,9 +35,9 @@ def run_didactic_smoke() -> dict:
         raise AssertionError("Round-trip UTF-8 falhou no probe PT-BR.")
 
     context = 64
-    prompt = f"Usuário:\\n{question}\\nBACH:\\n"
+    prompt = f"Usuário:\n{question}\nBACH:\n"
     prompt_ids = tokenizer.encode(prompt)
-    answer_ids = tokenizer.encode(answer + "\\n")
+    answer_ids = tokenizer.encode(answer + "\n")
     if len(prompt_ids) + len(answer_ids) + 1 > context:
         raise AssertionError("O exemplo didático excedeu o contexto configurado.")
 
