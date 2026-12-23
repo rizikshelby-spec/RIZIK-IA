@@ -249,6 +249,10 @@ class OASSTImportTests(unittest.TestCase):
         self.assertEqual(sensitivity["authors_excluded"], 1)
         self.assertEqual(sensitivity["trees_with_remaining_assistant_targets"], 2)
         self.assertEqual(sensitivity["independent_author_components"], 2)
+        cap_one = report["per_author_tree_cap_sensitivity"]["1"]
+        self.assertEqual(cap_one["component_tree_count_distribution"], {"1": 2})
+        self.assertEqual(cap_one["largest_10_components_by_trees"], [1, 1])
+        self.assertEqual(cap_one["largest_10_components_by_assistant_targets"], [1, 1])
         rendered = json.dumps(report)
         for raw_id in ("author-alpha", "author-beta", "author-gamma", "prompt-only"):
             self.assertNotIn(raw_id, rendered)
