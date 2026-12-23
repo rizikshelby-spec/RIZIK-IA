@@ -18,7 +18,7 @@ from typing import Any
 
 TOP_LEVEL = {
     "schema_version", "conversation_id", "source_id", "content_sha256",
-    "language", "origin", "participants", "reviewers", "status",
+    "language", "origin", "participants", "message_authorship", "reviewers", "status",
     "training_permission", "commercial_use_allowed",
     "checkpoint_distribution_permission", "withdrawal_policy_ref",
     "attribution_policy_ref",
@@ -43,6 +43,12 @@ PARTICIPANT_FIELDS = {
 REVIEWER_FIELDS = {
     "reviewer_pseudonym", "role", "decision", "review_date",
     "rationale_ref", "independent_from_contributors",
+}
+MESSAGE_AUTHORSHIP_FIELDS = {
+    "user_prompt_author_pseudonym",
+    "assistant_target_author_pseudonym",
+    "assistant_target_human_authored",
+    "assistant_target_not_ai_generated",
 }
 PSEUDONYM_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{2,79}$")
 SHA256_RE = re.compile(r"^[a-fA-F0-9]{64}$")
@@ -135,6 +141,25 @@ def validate_record(record: dict[str, Any], content_file: str | Path | None = No
         _exact_keys(permissions, PERMISSION_FIELDS, f"{label}.permissions")
         if any(not isinstance(v, bool) for v in permissions.values()):
             _fail(f"{label}.permissions precisa conter somente booleanos.")
+
+    message_authorship = record["message_authorship"]
+    _exact_keys(message_authorship, MESSAGE_AUTHORSHIP_FIELDS, "message_authorship")
+    user_author = message_authorship["user_prompt_author_pseudonym"]
+    assistant_author = message_authorship["assistant_target_author_pseudonym"]
+    for field, pseudonym in (
+        ("user_prompt_author_pseudonym", user_author),
+        ("assistant_target_author_pseudonym", assistant_author),
+    ):
+        if not isinstance(pseudonym, str) or not PSEUDONYM_RE.fullmatch(pseudonym):
+            _fail(f"message_authorship.{field}: pseudônimo inválido.")
+        if pseudonym not in participant_ids:
+            _fail(f"message_authorship.{field}: o autor precisa ser um participante consentido.")
+    if user_author == assistant_author:
+        _fail("Os autores humanos de user e assistant precisam ser participantes distintos.")
+    if message_authorship["assistant_target_human_authored"] is not True:
+        _fail("O alvo assistant precisa ter sido escrito originalmente por uma pessoa.")
+    if message_authorship["assistant_target_not_ai_generated"] is not True:
+        _fail("Resposta assistant gerada por IA não pode entrar no SFT humano.")
 
     reviewers = record["reviewers"]
     if not isinstance(reviewers, list) or len(reviewers) < 4:
