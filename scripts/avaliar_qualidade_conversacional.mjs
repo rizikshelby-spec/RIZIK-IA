@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { LinguagemPtBR } from "../linguagem_ptbr.js";
 
 export function normalizeEval(value) {
   return String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g,"")
@@ -38,7 +39,16 @@ export function portugueseSignals(answer) {
   if(/[\uFFFD]|Ã[¡-¿]|Â[ªº]|â€[™œ“”]/.test(prose))warnings.push("possible_encoding_corruption");
   if(/\b(as an ai|i can help|here is|the answer is|to summarize)\b/i.test(prose))warnings.push("english_boilerplate_in_ptbr_response");
   if(!String(answer??"").trim())warnings.push("empty_answer");
-  return {warnings,clean:warnings.length===0};
+  const audit=LinguagemPtBR.audit(prose,{language:"pt-BR"});
+  for(const item of audit.issues||[]){
+    const code=typeof item==="string"?item:item.code;
+    if(code&&!warnings.includes(code))warnings.push(code);
+  }
+  return {
+    warnings,
+    clean:warnings.length===0,
+    vocabulary:audit.vocabulary||LinguagemPtBR.lexicalMetrics(prose)
+  };
 }
 function numbersIn(text) {
   return [...new Set(String(text??"").replace(/\[K\d+\]/g," ").match(/\b\d+(?:[.,]\d+)?\b/g)||[])];
@@ -75,6 +85,7 @@ export function evaluateCase(test,answer) {
     required_terms_missing:required.filter(x=>!x.found).map(x=>x.term),
     forbidden_terms_found:forbidden,
     language_warnings:language.warnings,
+    vocabulary:language.vocabulary,
     grounding,
     objective_pass:!!text.trim()&&required.every(x=>x.found)&&forbidden.length===0&&grounding.valid!==false
   };
@@ -116,6 +127,7 @@ export function evaluateRun(benchmark,responses) {
     required_term_coverage:requiredTotal?Number((requiredFound/requiredTotal).toFixed(4)):null,
     repetition:repetitions,
     language_warning_count:rows.reduce((sum,x)=>sum+x.language_warnings.length,0),
+    vocabulary_metrics:(()=>{const values=rows.filter(x=>x.answered&&x.vocabulary?.word_count>0).map(x=>x.vocabulary);const content=values.reduce((sum,x)=>sum+x.content_word_count,0);const unique=values.reduce((sum,x)=>sum+x.unique_content_word_count,0);return{answers:values.length,total_content_words:content,total_unique_content_words:unique,aggregate_content_lexical_diversity:content?Number((unique/content).toFixed(4)):null};})(),
     grounded_cases:groundingRows.length,
     grounded_cases_passed:groundingRows.filter(x=>x.grounding.valid).length,
     grounding_failures:groundingRows.filter(x=>!x.grounding.valid).map(x=>({id:x.id,...x.grounding})),
