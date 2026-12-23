@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import { CompreensaoInstrucoes } from "../compreensao_instrucoes.js";
 import { RaciocinioIA } from "../raciocinio_ia.js";
@@ -201,12 +202,14 @@ const outDir = "avaliacao/resultados";
 fs.mkdirSync(outDir, { recursive: true });
 const outPath = path.join(outDir, "generalizacao-independente.json");
 fs.writeFileSync(outPath, JSON.stringify(report, null, 2) + "\n", "utf8");
+const reportSha256 = createHash("sha256").update(fs.readFileSync(outPath)).digest("hex");
 console.log(JSON.stringify({
   status: report.status,
   tasks_total: report.tasks_total,
   tasks_passed: report.tasks_passed,
   categories: report.categories,
   report_path: outPath,
+  report_sha256: reportSha256,
   neural_generalization_passed: false,
   benchmark31_excluded: true,
   training_started: false
