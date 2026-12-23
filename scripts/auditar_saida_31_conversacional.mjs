@@ -73,7 +73,7 @@ export function auditBenchmark31(report) {
   };
 }
 
-if (process.argv[1]?.endsWith("auditar_saida_31_conversacional.mjs")) {
+if (process.argv[1] && process.argv[1].split(/[\\/]/).pop() === "auditar_saida_31_conversacional.mjs") {
   const [reportPath, outputPath] = process.argv.slice(2);
   if (!reportPath || !outputPath) {
     throw new Error("Uso: node scripts/auditar_saida_31_conversacional.mjs <benchmark.json> <auditoria.json>");
