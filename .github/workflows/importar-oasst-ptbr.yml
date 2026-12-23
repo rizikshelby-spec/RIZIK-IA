@@ -15,6 +15,10 @@ on:
     paths:
       - "scripts/importar_oasst_ptbr.py"
       - "scripts/testar_importador_oasst_ptbr.py"
+      - "scripts/preparar_oasst_v2.py"
+      - "scripts/testar_preparar_oasst_v2.py"
+      - "treinar_conversas.py"
+      - "validar_corpus.py"
       - ".github/workflows/importar-oasst-ptbr.yml"
   workflow_dispatch:
     inputs:
