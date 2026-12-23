@@ -347,6 +347,31 @@
       "commercial_use_allowed": false,
       "legal_reviewed": false,
       "note": "O cartão reporta grande volume, mas a licença CC BY-SA exige análise própria de compatibilidade. Não tratar como dataset CC0 nem como aprovado para treinamento."
+    },
+    {
+      "id": "SPEECHDATAAI-PTBR-CONVERSATIONAL-SPEECH",
+      "name": "SpeechDataAI — Brazilian Portuguese Conversational Speech (transcrições humanas verificadas)",
+      "url": "https://huggingface.co/datasets/SpeechDataAI/brazilian-portuguese-conversational-speech",
+      "recommended_for": [
+        "dialogue_continuity_candidate",
+        "human_transcript_candidate"
+      ],
+      "status": "candidate_requires_signed_contract_and_sft_scope_review",
+      "declared_license": "speechdata-commercial; cartão do fornecedor descreve licença comercial para ASR/TTS/voice AI",
+      "reported_size": "2.000 horas de conversas espontâneas, 200 falantes; dados não hospedados publicamente",
+      "source_revision": "não disponível publicamente; obter versão/arquivo/hash após contrato",
+      "acceptance_rule": "Antes de adquirir/importar, obter contrato assinado que autorize expressamente o uso de transcrições textuais em treinamento de LLM generativo/SFT, adaptação comercial e distribuição de checkpoints derivados. Confirmar escopo territorial, prazo, revogação, consentimento de todos os falantes, anonimização, exclusões, retenção e atribuição. Importar somente após revisão independente do contrato e das amostras.",
+      "exclusions": [
+        "não baixar nem armazenar amostras/transcrições antes de aprovação do contrato",
+        "não presumir que licença para ASR/TTS/voice AI inclui SFT de LLM textual",
+        "não distribuir áudio, identificadores de falantes, idade, gênero, região ou metadados demográficos",
+        "não incluir conversas sem consentimento individual verificável e direitos de checkpoint"
+      ],
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "checkpoint_distribution_permission": false,
+      "note": "Candidata com potencial de volume e continuidade conversacional, mas nenhuma compra, autorização para SFT generativo ou distribuição de checkpoint foi comprovada. Não é uma fonte aprovada nem um artefato importado."
     }
   ],
   "training_gate": {
@@ -394,6 +419,34 @@
       "url": "https://huggingface.co/datasets/bastao/VeraCruz_PT-BR",
       "status": "blocked_pending_source_level_rights",
       "reason": "A ficha remete às licenças de mC4 e OSCAR e alerta para dados pessoais/sensíveis; sem prova por documento, não importar."
+    },
+    {
+      "id": "PORTUGUESECHAT-NC-TRANSLATED",
+      "name": "rishiraj/portuguesechat",
+      "url": "https://huggingface.co/datasets/rishiraj/portuguesechat",
+      "status": "excluded_noncommercial_and_translated",
+      "reason": "O cartão declara CC BY-NC 4.0 e informa que o conjunto deriva de tradução de no_robots. Não atende ao uso comercial nem à exigência de diálogos originais em PT-BR."
+    },
+    {
+      "id": "SAUDADE-SFT-SYNTHETIC-PTPT",
+      "name": "amalia-llm/SAUDADE-SFT",
+      "url": "https://huggingface.co/datasets/amalia-llm/SAUDADE-SFT",
+      "status": "excluded_synthetic_and_ptpt",
+      "reason": "Embora o cartão declare Apache-2.0 e 292.338 diálogos multi-turn, declara que o corpus é sintético e em português europeu; não conta como diálogo humano PT-BR."
+    },
+    {
+      "id": "ATOS-FALA-PTBR-SYNTHETIC",
+      "name": "lucianfialho/atos-de-fala-ptbr-dataset",
+      "url": "https://huggingface.co/datasets/lucianfialho/atos-de-fala-ptbr-dataset",
+      "status": "excluded_synthetic_from_human_corpus",
+      "reason": "A licença declarada é CC BY 4.0, mas o próprio cartão informa que a v1 de 5.086 exemplos foi gerada e anotada por LLM com adjudicação automática. Não usar como dado humano revisado."
+    },
+    {
+      "id": "LARI-PTBR-MODEL-GENERATED-QA",
+      "name": "jjuliar/plndataset (LARI)",
+      "url": "https://huggingface.co/datasets/jjuliar/plndataset",
+      "status": "excluded_from_human_sft",
+      "reason": "O cartão descreve 464 trios QA em CC BY 4.0, mas perguntas/respostas foram geradas por Sabiá-7B e somente depois avaliadas por especialistas; além disso, o texto-base vem de um livro que requer revisão própria. Revisão humana não transforma autoria gerada em autoria humana."
     }
   ],
   "data_tracks": [
