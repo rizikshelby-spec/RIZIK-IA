@@ -1,0 +1,58 @@
+name: Preparar Pirá PT-BR — revisão de QA humano (sem treino)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prepare-review-candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-corpus.txt
+      - name: Instalar dependências de aquisição e Parquet
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-corpus.txt
+      - name: Validar sintaxe e filtros locais
+        run: |
+          python -m py_compile scripts/importar_pira_ptbr.py scripts/testar_importar_pira_ptbr.py
+          python -m unittest scripts.testar_importar_pira_ptbr -v
+      - name: Baixar revisão imutável e preparar somente campos humanos selecionados
+        run: |
+          python scripts/importar_pira_ptbr.py --output-dir corpus_conversas/candidatos/pira_ptbr
+      - name: Confirmar bloqueios de autorização e SFT
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root=Path("corpus_conversas/candidatos/pira_ptbr")
+          manifest=json.loads((root/"fontes.json").read_text(encoding="utf-8"))
+          report=json.loads((root/"relatorio_importacao.json").read_text(encoding="utf-8"))
+          assert manifest["sources"][0]["training_permission"] is False
+          assert manifest["sources"][0]["commercial_use_allowed"] is False
+          assert manifest["sources"][0]["legal_reviewed"] is False
+          assert manifest["training_started"] is False
+          assert report["sft_eligible"] is False
+          assert report["training_started"] is False
+          print(json.dumps({
+              "status": report["status"],
+              "accepted_candidates": report["accepted_candidates"],
+              "upstream_splits": report["accepted_by_upstream_split"],
+              "sft_eligible": report["sft_eligible"],
+              "training_started": report["training_started"]
+          },ensure_ascii=False,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bach-pira-ptbr-human-qa-quarantine
+          path: corpus_conversas/candidatos/pira_ptbr/
+          if-no-files-found: error
+          retention-days: 14
