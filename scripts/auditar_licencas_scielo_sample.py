@@ -403,8 +403,25 @@ def audit_sample(
                     for title in crossref["titles"]
                     for xml_title in fields["titles"]
                 )
+                # ArticleMeta is the primary per-article SciELO rights record.
+                # Crossref is a DOI/title cross-check; its license field may be
+                # absent or contain TDM permissions that are not the article's
+                # publication license. Compare only explicit Creative Commons
+                # license URLs when Crossref actually deposits one.
                 xml_license_result = classify_licenses(fields["license_urls"])
-                crossref_license_result = classify_licenses(crossref["license_urls"])
+                crossref_cc_license_urls = [
+                    url for url in crossref["license_urls"]
+                    if (
+                        "creativecommons.org/licenses/" in url.casefold()
+                        or "creativecommons.org/publicdomain/zero/" in url.casefold()
+                        or "spdx.org/licenses/cc0" in url.casefold()
+                    )
+                ]
+                crossref_license_result = (
+                    classify_licenses(crossref_cc_license_urls)
+                    if crossref_cc_license_urls
+                    else {"status": "not_deposited", "licenses": []}
+                )
 
                 xml_license_keys = sorted(
                     (item["family"], item["version"], item["compatible"])
@@ -414,7 +431,9 @@ def audit_sample(
                     (item["family"], item["version"], item["compatible"])
                     for item in crossref_license_result["licenses"]
                 )
-                license_agreement = bool(xml_license_keys) and xml_license_keys == crossref_license_keys
+                license_agreement = None
+                if crossref_cc_license_urls:
+                    license_agreement = bool(xml_license_keys) and xml_license_keys == crossref_license_keys
                 page_license_agreement = None
                 page_doi_agreement = None
                 if page_fields is not None:
@@ -423,13 +442,24 @@ def audit_sample(
                         (item["family"], item["version"], item["compatible"])
                         for item in page_license_result["licenses"]
                     )
-                    page_license_agreement = bool(page_license_keys) and page_license_keys == crossref_license_keys
+                    page_license_agreement = bool(xml_license_keys) and xml_license_keys == page_license_keys
                     page_doi_agreement = (
                         not page_fields["dois"]
                         or crossref["doi"].casefold() in {doi.casefold() for doi in page_fields["dois"]}
                     )
                 else:
                     page_license_result = None
+                license_conflict = (
+                    license_agreement is False or page_license_agreement is False
+                )
+                corroboration_values = [
+                    value for value in (license_agreement, page_license_agreement)
+                    if value is not None
+                ]
+                license_sources_agree = (
+                    False if license_conflict
+                    else (all(corroboration_values) if corroboration_values else None)
+                )
 
                 article_doi_agreement = (
                     not article_dois
@@ -453,7 +483,9 @@ def audit_sample(
                     "crossref_publisher": crossref["publisher"],
                     "crossref_work_type": crossref["type"],
                     "crossref_license_urls": crossref["license_urls"],
+                    "crossref_cc_license_urls": crossref_cc_license_urls,
                     "crossref_license_details": crossref["license_details"],
+                    "crossref_license_status": crossref_license_result["status"],
                     "crossref_title_matches_articlemeta": crossref_title_matches,
                     "article_page_url": article_page_url or None,
                     "article_page_doi": page_fields["dois"] if page_fields else [],
@@ -462,26 +494,24 @@ def audit_sample(
                     "articlemeta_license_urls": fields["license_urls"],
                     "doi": verified_dois,
                     "doi_source_agreement": doi_verified,
-                    "license_source_agreement": license_agreement and (
-                        page_license_agreement is not False
-                    ),
+                    "license_source_agreement": license_sources_agree,
                     "article_page_license_agreement": page_license_agreement,
                     "titles": fields["titles"],
                     "authors": fields["authors"],
                     "journals": fields["journals"],
                     "years": fields["years"],
-                    "license_urls": crossref["license_urls"],
-                    "license_status": crossref_license_result["status"],
-                    "parsed_licenses": crossref_license_result["licenses"],
+                    "license_urls": fields["license_urls"],
+                    "license_status": xml_license_result["status"],
+                    "parsed_licenses": xml_license_result["licenses"],
                 })
                 if not crossref_title_matches:
                     entry["record_status"] = "blocked_crossref_title_mismatch"
                 elif not article_doi_agreement or page_doi_agreement is False:
                     entry["record_status"] = "blocked_doi_source_disagreement"
-                elif not license_agreement or page_license_agreement is False:
+                elif license_conflict:
                     entry["record_status"] = "blocked_license_source_disagreement"
-                elif crossref_license_result["status"] != "candidate_license_compatible_pending_human_review":
-                    entry["record_status"] = crossref_license_result["status"]
+                elif xml_license_result["status"] != "candidate_license_compatible_pending_human_review":
+                    entry["record_status"] = xml_license_result["status"]
                 elif entry["possible_pii_flags"]:
                     entry["record_status"] = "blocked_possible_pii_review"
                 elif str(row.get("doctype", "")).casefold() in {"case-report", "clinical-trial", "clinical-case"}:
@@ -525,29 +555,66 @@ def audit_sample(
             "block": ["CC-BY-NC", "CC-BY-NC-ND", "CC-BY-NC-SA", "CC-BY-ND", "CC-BY-SA-unreviewed", "missing_or_unknown"],
             "pii_review": "Pattern scan only; a clean scan does not prove absence of personal/sensitive data.",
             "human_review_required": True,
-            "license_crosscheck": "ArticleMeta and Crossref license sets must agree; if official SciELO page is accessible its DOI and license must also agree.",
+            "license_crosscheck": "ArticleMeta is the primary per-article license source. Explicit CC license metadata in Crossref and the official SciELO page, when present, must agree with ArticleMeta. Missing Crossref license metadata is recorded as not_deposited, not as a conflict. Non-CC TDM terms are retained but are not classified as article CC licenses.",
             "crossref_doi": "The PID-derived 10.1590/{PID} DOI is accepted only when Crossref returns that exact DOI and an exact normalized title match.",
-            "fallback": "If SciELO landing page returns HTTP 403, Crossref is used as the second metadata source; this does not override missing or conflicting license metadata.",
+            "fallback": "If the official SciELO article page returns HTTP 403, ArticleMeta remains the primary per-article license source and Crossref is used for DOI/title corroboration; any explicit CC license conflict remains blocking."
         },
         "records": records,
     }
 
 
-def load_sample(sample_size: int, revision: str, start_offset: int = 100_000) -> list[dict[str, Any]]:
+EXPECTED_DATASET_ROWS = 154_218
+SAMPLE_WINDOW_BUFFER = 1_000
+
+
+def sample_window_plan(
+    sample_size: int,
+    expected_rows: int = EXPECTED_DATASET_ROWS,
+    window_count: int = 4,
+) -> list[dict[str, int]]:
+    """Distribui a amostra por janelas ao longo da coleção, sem fingir aleatoriedade global."""
+    if sample_size < 1 or sample_size > 100:
+        raise ValueError("sample_size deve estar entre 1 e 100.")
+    count = min(window_count, sample_size)
+    if expected_rows < count:
+        raise ValueError("expected_rows é menor que o número de janelas.")
+    base, remainder = divmod(sample_size, count)
+    max_offset = max(0, expected_rows - SAMPLE_WINDOW_BUFFER)
+    plan = []
+    for index in range(count):
+        offset = round(max_offset * index / max(1, count - 1))
+        plan.append({
+            "window": index,
+            "offset": offset,
+            "sample_count": base + (1 if index < remainder else 0),
+        })
+    return plan
+
+
+def load_sample(sample_size: int, revision: str) -> list[dict[str, Any]]:
     from datasets import load_dataset
 
-    stream = load_dataset(DATASET_ID, split="train", streaming=True, revision=revision)
-    # The previous deterministic buffer sample only covered the first 2,000
-    # ordered records (all 2010). Start later in the split to inspect another
-    # temporal slice without downloading/persisting the complete corpus.
-    if start_offset > 0:
-        stream = stream.skip(start_offset)
-    stream = stream.shuffle(seed=20261221, buffer_size=1000)
-    selected = []
-    for row in stream:
-        selected.append(dict(row))
-        if len(selected) >= sample_size:
-            break
+    selected: list[dict[str, Any]] = []
+    plan = sample_window_plan(sample_size)
+    for item in plan:
+        stream = load_dataset(
+            DATASET_ID, split="train", streaming=True, revision=revision
+        )
+        stream = stream.skip(item["offset"]).shuffle(
+            seed=20261221 + item["window"],
+            buffer_size=SAMPLE_WINDOW_BUFFER,
+        )
+        window_rows = []
+        for row in stream:
+            window_rows.append(dict(row))
+            if len(window_rows) >= item["sample_count"]:
+                break
+        if len(window_rows) != item["sample_count"]:
+            raise RuntimeError(
+                f"janela {item['window']} retornou {len(window_rows)} "
+                f"de {item['sample_count']} registros esperados"
+            )
+        selected.extend(window_rows)
     return selected
 
 
@@ -568,12 +635,12 @@ def main() -> None:
         raise SystemExit("--delay deve estar entre 0 e 10 segundos.")
     info = HfApi().dataset_info(DATASET_ID, revision="main", files_metadata=True)
     revision = str(info.sha)
-    sample_start_offset = 100_000
-    rows = load_sample(args.sample_size, revision, start_offset=sample_start_offset)
+    sample_plan = sample_window_plan(args.sample_size)
+    rows = load_sample(args.sample_size, revision)
     report = audit_sample(rows, revision=revision, api_delay_seconds=args.delay)
     report["dataset_revision_resolved"] = revision
-    report["sample_start_offset"] = sample_start_offset
-    report["sample_method"] = "skip_100000_then_deterministic_buffer_shuffle_seed_20261221_from_pinned_streaming_split"
+    report["sample_windows"] = sample_plan
+    report["sample_method"] = "four_distributed_offset_windows_with_deterministic_buffer_shuffle_per_window"
     report["artifact_contains_full_text"] = False
     target = Path(args.output)
     target.parent.mkdir(parents=True, exist_ok=True)
