@@ -141,6 +141,8 @@ function detectLengths(text) {
   };
   const max = "\\b(?:ate|no\\s+maximo|limite\\s+de|nao\\s+mais\\s+que|menos\\s+de)\\s+" + count + "\\s+";
   addMatches(new RegExp("\\b(?:cada\\s+(?:item|topico|ponto|exemplo)|por\\s+item|cada\\s+um)\\s+(?:com\\s+)?(?:no\\s+maximo|ate|limite\\s+de)\\s+" + count + "\\s+palavras?\\b", "g"), "words", "max", "per_item");
+  addMatches(new RegExp("\\b(?:cada\\s+(?:item|topico|passo|ponto|exemplo)|por\\s+(?:item|topico|passo|ponto|exemplo))\\s+(?:com\\s+)?(?:no\\s+maximo|ate|limite\\s+de)\\s+" + count + "\\s+palavras?\\b", "g"), "words", "max", "per_item");
+  addMatches(new RegExp(max + "palavras?\\s+por\\s+(?:item|topico|passo|ponto|exemplo)\\b", "g"), "words", "max", "per_item");
   addMatches(new RegExp(max + "palavras?\\b", "g"), "words", "max");
   addMatches(new RegExp(max + "caracteres?\\b", "g"), "characters", "max");
   addMatches(new RegExp(max + "paragrafos?\\b", "g"), "paragraphs", "max");
