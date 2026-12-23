@@ -311,8 +311,12 @@ def validate_consent_records(
         if not cid or not isinstance(record, dict):
             blockers.append("Conversa humana sem registro individual de consentimento.")
             continue
-        if record.get("status") != "approved":
-            blockers.append(f"{cid}: consentimento ainda não aprovado.")
+        try:
+            validate_record(record)
+        except ConsentValidationError as exc:
+            blockers.append(f"{cid}: registro de consentimento inválido: {exc}")
+        if record.get("status") != "approved" or record.get("training_permission") is not True:
+            blockers.append(f"{cid}: consentimento/permissão de treinamento não está aprovado.")
         if record.get("content_sha256") != row["_raw_line_sha256"]:
             blockers.append(f"{cid}: hash do registro de consentimento diverge do texto efetivamente treinado.")
         if record.get("source_id") != row["source_id"]:
