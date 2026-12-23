@@ -594,6 +594,135 @@ def build_conversations(
 
 
 
+
+def assistant_author_family(user_id: str) -> str:
+    """Gera família opaca para o autor da resposta assistant supervisionada."""
+    raw = str(user_id or "").strip()
+    if not raw:
+        raise ValueError("Resposta assistant sem identidade de autoria.")
+    digest = hashlib.sha256(
+        ("openassistant:assistant-target-author:" + raw).encode("utf-8")
+    ).hexdigest()[:24]
+    return "openassistant:assistant-author:" + digest
+
+
+def build_assistant_turn_examples(
+    conversations: list[dict[str, Any]],
+    source_rows: list[dict[str, Any]],
+    dataset: dict[str, Any],
+) -> list[dict[str, Any]]:
+    """Transforma diálogos humanos em alvos por turno sem misturar coautores.
+
+    Cada exemplo supervisiona uma única resposta assistant. O contexto inclui
+    todas as mensagens do usuário anteriores e apenas respostas assistant
+    escritas pelo mesmo autor da resposta-alvo. Respostas de outros autores
+    ficam fora do exemplo para evitar vazamento entre partições.
+    """
+    raw_by_id: dict[str, dict[str, Any]] = {}
+    for row in source_rows:
+        if isinstance(row, dict):
+            raw_by_id[str(row.get("message_id", "")).strip()] = row
+
+    slug = str(dataset["slug"])
+    results: list[dict[str, Any]] = []
+    seen_targets: set[str] = set()
+
+    for conversation in conversations:
+        messages = conversation.get("messages") or []
+        record_ids = conversation.get("source_record_ids") or []
+        if len(messages) != len(record_ids):
+            raise ValueError("Mensagens e source_record_ids perderam alinhamento.")
+
+        prior_user_turns: list[tuple[str, str]] = []
+        for index, message in enumerate(messages):
+            source_record = str(record_ids[index])
+            message_id = source_record.split(":", 1)[1] if ":" in source_record else source_record
+            role = str(message.get("role", "")).casefold()
+            content = str(message.get("content", "")).strip()
+            if role == "user":
+                prior_user_turns.append((message_id, content))
+                continue
+            if role != "assistant":
+                continue
+
+            raw_target = raw_by_id.get(message_id)
+            target_author = str((raw_target or {}).get("user_id", "")).strip()
+            if not target_author or not prior_user_turns or not content:
+                continue
+            if message_id in seen_targets:
+                continue
+
+            target_author_family = assistant_author_family(target_author)
+            retained: list[tuple[str, str, str]] = []
+            for previous_index in range(index):
+                previous = messages[previous_index]
+                previous_role = str(previous.get("role", "")).casefold()
+                previous_record = str(record_ids[previous_index])
+                previous_id = previous_record.split(":", 1)[1] if ":" in previous_record else previous_record
+                previous_text = str(previous.get("content", "")).strip()
+                if not previous_text:
+                    continue
+                if previous_role == "user":
+                    retained.append(("user", previous_text, previous_id))
+                elif previous_role == "assistant":
+                    previous_raw = raw_by_id.get(previous_id) or {}
+                    previous_author = str(previous_raw.get("user_id", "")).strip()
+                    if previous_author == target_author:
+                        retained.append(("assistant", previous_text, previous_id))
+
+            retained.append(("assistant", content, message_id))
+            merged: list[dict[str, Any]] = []
+            for retained_role, retained_text, retained_id in retained:
+                if merged and merged[-1]["role"] == retained_role:
+                    merged[-1]["content"] += "\n\n" + retained_text
+                    merged[-1]["source_record_ids"].append(f"{slug}:{retained_id}")
+                else:
+                    merged.append({
+                        "role": retained_role,
+                        "content": retained_text,
+                        "source_record_ids": [f"{slug}:{retained_id}"],
+                    })
+
+            if not merged or merged[0]["role"] != "user" or merged[-1]["role"] != "assistant":
+                continue
+            if any(
+                merged[position]["role"] == merged[position - 1]["role"]
+                for position in range(1, len(merged))
+            ):
+                continue
+
+            user_context = "\n\n".join(
+                item["content"] for item in merged if item["role"] == "user"
+            )
+            current_prompt_id = prior_user_turns[-1][0]
+            assistant_ids = [
+                record for item in merged for record in item["source_record_ids"]
+            ]
+            final_messages = [
+                {"role": item["role"], "content": item["content"]}
+                for item in merged
+            ]
+            result = {
+                "user": user_context,
+                "assistant": content,
+                "messages": final_messages,
+                "source_id": conversation["source_id"],
+                "source_record_ids": assistant_ids,
+                "category": infer_category(final_messages),
+                "families": {
+                    "origin": f"openassistant:{slug}:prompt:{current_prompt_id}",
+                    "authorship": target_author_family,
+                    "task": f"openassistant:{slug}:target:{message_id}",
+                    "structure": f"openassistant:{slug}:single-target:{message_id}",
+                },
+                "dialogue_context_turns": len(prior_user_turns),
+                "context_policy": "user_history_and_same_author_assistant_history_only",
+            }
+            results.append(result)
+            seen_targets.add(message_id)
+
+    return results
+
 def build_preference_pairs(
     rows: list[dict[str, Any]],
     dataset: dict[str, Any] = DATASETS[0],
