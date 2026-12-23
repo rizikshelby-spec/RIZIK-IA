@@ -11,6 +11,7 @@ import argparse
 import hashlib
 import json
 import sys
+import unicodedata
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -23,7 +24,8 @@ if str(REPOSITORY_ROOT) not in sys.path:
     sys.path.insert(0, str(REPOSITORY_ROOT))
 
 from treinar_conversas import load_conversations, split_conversations
-from validar_corpus import validate_conversation_corpus, validate_text_corpus
+from validar_corpus import validate_conversation_corpus
+from scripts.importar_oasst_ptbr import infer_category
 
 
 def write_jsonl(path: Path, rows: list[dict[str, Any]]) -> str:
@@ -137,6 +139,131 @@ def build_pretraining_documents(
     return docs
 
 
+
+def normalize_pair_text(value: str) -> str:
+    return " ".join(unicodedata.normalize("NFKC", str(value)).casefold().split())
+
+
+def build_preference_sft_examples(
+    candidate_dir: Path,
+    source_manifest: list[dict[str, Any]],
+    existing_rows: list[dict[str, Any]],
+) -> tuple[list[dict[str, Any]], dict[str, int]]:
+    """Converte somente respostas rank-0 humanas em exemplos SFT, nunca as rejeitadas."""
+    preference_path = candidate_dir / "preferencias.jsonl"
+    report_path = candidate_dir / "relatorio_importacao.json"
+    stats = {
+        "preference_pairs_seen": 0,
+        "preference_human_rank_pairs": 0,
+        "preference_examples_added": 0,
+        "preference_examples_deduplicated": 0,
+        "preference_examples_rejected": 0,
+    }
+    if not preference_path.is_file():
+        return [], stats
+    if not report_path.is_file():
+        raise ValueError("Preferências encontradas sem relatório de importação verificável.")
+
+    import_report = json.loads(report_path.read_text(encoding="utf-8"))
+    expected_hash = str(import_report.get("preferences_sha256", "")).strip()
+    actual_hash = hashlib.sha256(preference_path.read_bytes()).hexdigest()
+    if not expected_hash or expected_hash != actual_hash:
+        raise ValueError("SHA-256 de preferencias.jsonl não confere com o relatório de importação.")
+    expected_conversations = str(import_report.get("conversations_sha256", "")).strip()
+    actual_conversations = hashlib.sha256((candidate_dir / "conversas.jsonl").read_bytes()).hexdigest()
+    if not expected_conversations or expected_conversations != actual_conversations:
+        raise ValueError("SHA-256 de conversas.jsonl não confere com o relatório de importação.")
+    expected_manifest = str(import_report.get("source_manifest_sha256", "")).strip()
+    actual_manifest = hashlib.sha256((candidate_dir / "fontes.json").read_bytes()).hexdigest()
+    if not expected_manifest or expected_manifest != actual_manifest:
+        raise ValueError("SHA-256 de fontes.json não confere com o relatório de importação.")
+    if import_report.get("training_permission") is not True or import_report.get("commercial_use_allowed") is not True:
+        raise ValueError("O relatório OASST não autoriza treinamento/comercial para este candidato.")
+
+    allowed_sources = {
+        str(source.get("id", "")).strip()
+        for source in source_manifest
+        if source.get("license") == "Apache-2.0"
+        and source.get("training_permission") is True
+        and source.get("commercial_use_allowed") is True
+        and source.get("legal_reviewed") is True
+    }
+    existing_pairs = set()
+    for row in existing_rows:
+        messages = row.get("messages", [])
+        for left, right in zip(messages, messages[1:]):
+            if left.get("role") == "user" and right.get("role") == "assistant":
+                existing_pairs.add((
+                    normalize_pair_text(left.get("content", "")),
+                    normalize_pair_text(right.get("content", "")),
+                ))
+
+    rows = []
+    seen_pairs = set(existing_pairs)
+    with preference_path.open("r", encoding="utf-8") as handle:
+        for line_number, line in enumerate(handle, 1):
+            if not line.strip():
+                continue
+            stats["preference_pairs_seen"] += 1
+            try:
+                pair = json.loads(line)
+            except json.JSONDecodeError as exc:
+                raise ValueError(f"Preferências linha {line_number}: JSON inválido.") from exc
+            if not isinstance(pair, dict):
+                stats["preference_examples_rejected"] += 1
+                continue
+            if pair.get("preference_signal") != "human_rank":
+                stats["preference_examples_rejected"] += 1
+                continue
+            stats["preference_human_rank_pairs"] += 1
+            try:
+                chosen_rank = float(pair.get("chosen_value"))
+                rejected_rank = float(pair.get("rejected_value"))
+            except (TypeError, ValueError):
+                stats["preference_examples_rejected"] += 1
+                continue
+            if chosen_rank != 0.0 or rejected_rank <= chosen_rank:
+                stats["preference_examples_rejected"] += 1
+                continue
+            source_id = str(pair.get("source_id", "")).strip()
+            prompt = str(pair.get("prompt", "")).strip()
+            chosen = str(pair.get("chosen", "")).strip()
+            families = pair.get("families")
+            ids = pair.get("source_record_ids")
+            if (
+                source_id not in allowed_sources or not prompt or not chosen
+                or not isinstance(families, dict)
+                or any(not isinstance(families.get(key), str) or not families[key].strip()
+                       for key in ("origin", "authorship", "task", "structure"))
+                or not isinstance(ids, list) or len(ids) < 3
+                or any(not isinstance(value, str) or not value.strip() for value in ids)
+            ):
+                stats["preference_examples_rejected"] += 1
+                continue
+            key = (normalize_pair_text(prompt), normalize_pair_text(chosen))
+            if key in seen_pairs:
+                stats["preference_examples_deduplicated"] += 1
+                continue
+            seen_pairs.add(key)
+            messages = [
+                {"role": "user", "content": prompt},
+                {"role": "assistant", "content": chosen},
+            ]
+            rows.append({
+                "messages": messages,
+                "source_id": source_id,
+                "category": infer_category(messages),
+                "families": {
+                    key: str(families[key]).strip()
+                    for key in ("origin", "authorship", "task", "structure")
+                },
+                "source_record_ids": list(ids),
+                "training_signal": "human_rank_0",
+            })
+    stats["preference_examples_added"] = len(rows)
+    return rows, stats
+
+
 def prepare(
     candidate_dir: str | Path,
     output_dir: str | Path,
@@ -164,10 +291,21 @@ def prepare(
         if source.get("legal_reviewed") is not True:
             raise ValueError(f"Fonte sem revisão de licença: {source.get('id')}")
 
-    # load_conversations remove duplicatas exatas, valida famílias e normaliza
-    # todas as mensagens antes da separação determinística.
-    rows = load_conversations(data_path)
+    # A base humana e o arquivo de preferências possuem hashes imutáveis.
+    # Respostas rank-0 entram como exemplos SFT somente depois de dedupe e
+    # validação de autoria/origem; nenhum texto rejeitado é copiado.
+    base_rows = load_conversations(data_path)
     validate_conversation_corpus(data_path, source_manifest_path)
+    preference_rows, preference_stats = build_preference_sft_examples(
+        candidate, sources, base_rows
+    )
+    merged_path = output / "_input" / "conversas-unificadas.jsonl"
+    write_jsonl(merged_path, base_rows + preference_rows)
+    rows = load_conversations(merged_path)
+    validate_conversation_corpus(merged_path, source_manifest_path)
+    merged_path.unlink()
+    merged_path.parent.rmdir()
+
     train_rows, validation_rows, test_rows = split_conversations(rows, seed)
 
     if not train_rows or not validation_rows or not test_rows:
@@ -191,11 +329,11 @@ def prepare(
     validation_hash = write_jsonl(holdout_dir / "validation.jsonl", validation_rows)
     test_hash = write_jsonl(holdout_dir / "test.jsonl", test_rows)
 
-    corpus_dir = output / "corpus"
-    documents = build_pretraining_documents(
-        train_rows, corpus_dir, sources, chunk_conversations
-    )
-    text_validation = validate_text_corpus(corpus_dir, corpus_dir / "fontes.json")
+    # OASST é reservado ao SFT. Não reutilizar o mesmo lote conversacional
+    # como pré-treino e ajuste supervisionado; a expansão linguística fica
+    # em corpus separado com direitos e proveniência próprios.
+    documents = []
+    text_validation = {"status": "not_generated", "reason": "OASST reservado exclusivamente ao SFT."}
 
     report = {
         "schema_version": 1,
@@ -212,11 +350,14 @@ def prepare(
             source_manifest_path.read_bytes()
         ).hexdigest(),
         "categories_train": dict(sorted(Counter(row["category"] for row in train_rows).items())),
-        "pretraining_documents": len(documents),
-        "pretraining_characters": sum(item["characters"] for item in documents),
+        "preference_data": preference_stats,
+        "pretraining_documents": 0,
+        "pretraining_characters": 0,
         "pretraining_corpus_validation": text_validation,
+        "pretraining_status": "blocked_same_oasst_source_reserved_for_sft_only",
         "sft_corpus_validation": sft_validation,
         "no_external_holdout_in_training": True,
+        "preference_holdouts_split_with_conversations": True,
     }
     (output / "preparacao.json").write_text(
         json.dumps(report, ensure_ascii=False, indent=2) + "\n",
