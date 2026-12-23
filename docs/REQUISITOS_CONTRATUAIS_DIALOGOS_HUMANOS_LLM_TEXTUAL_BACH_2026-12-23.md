@@ -69,3 +69,27 @@ Até esses itens estarem concluídos, os dados continuam `permission=false`, for
 9. Quais são os critérios de qualidade, aceitação, substituição, segurança e exclusão?
 
 **Não considerar “commercial use”, “AI training” ou “speech LLM” como resposta suficiente sem a cláusula específica de modelo generativo textual e pesos.**
+
+
+## 6. Segundo prospecto: ProductLab para pares humanos de SFT
+
+A ProductLab divulga entregas de **demonstrações escritas por especialistas**, em pares prompt–resposta para SFT, e dados de preferência com comparações pareadas e justificativas de avaliadores. Isso é mais diretamente alinhado à necessidade de diálogos e exemplos de instrução textual da BACH do que transcrever somente áudio espontâneo.
+
+A página de qualidade informa que os direitos são definidos por projeto e escritos no contrato, apoiados por acordo assinado por colaborador; publica direitos perpétuos e mundiais de treinamento/avaliação e uso em modelos e produtos comerciais. Também informa que colaboradores podem retirar consentimento, bloqueando licenciamento futuro, e que datasets já licenciados não são afetados. A página **não deixa expresso** o direito de distribuir pesos/checkpoints derivados, inclusive ONNX/quantizados, nem comprova que os pares prompt–resposta serão inteiramente escritos por humanos sem uso de modelos generativos. Esses pontos precisam ser fechados por contrato e amostra.
+
+- SFT / preferência humana: https://productlab.tech/evaluation
+- Qualidade, direitos e compliance: https://productlab.tech/quality
+- Contato publicado: contact@productlab.tech
+
+### Pedido específico à ProductLab
+
+Solicitar um piloto de pares de conversa/instrução em PT-BR realmente escritos e revisados por humanos, com origem e autoria por item, sem geração por IA, sem tradução automática e sem reaproveitar os 31 casos congelados da avaliação independente. Exigir que o contrato cubra expressamente treinamento e avaliação de LLM textual e distribuição comercial dos pesos/checkpoints derivados. Solicitar amostra sob NDA, acordo do colaborador, DPA, schema real dos metadados, política de retirada, divisão por autor/sessão e preço por volume aprovado.
+
+### Comparação de encaixe
+
+| Provedor | O que pode acrescentar | Lacuna que bloqueia a BACH hoje |
+|---|---|---|
+| ProductLab | Pares prompt–resposta humanos para SFT e rankings de preferência com justificativas | Não confirmado que todo item é escrito por humano; contrato público não esclarece distribuição dos pesos; volume e preço precisam de proposta |
+| SpeechData.ai | Conversas espontâneas de duas pessoas e transcrições humanas para enriquecer linguagem natural falada | Licença pública cobre ASR/TTS/voice AI, não explicitamente LLM textual text-only e pesos; coleta pt-BR é sob encomenda |
+
+Nenhum fornecedor está aprovado ou contratado. O ProductLab parece mais adequado para novos exemplos SFT textuais; SpeechData.ai pode complementar fala espontânea após a licença de transcrições e pesos ser expressamente ajustada.
