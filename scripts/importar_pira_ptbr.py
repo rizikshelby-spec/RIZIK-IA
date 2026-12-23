@@ -14,6 +14,7 @@ import json
 import re
 import unicodedata
 from collections import Counter, defaultdict
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -214,7 +215,13 @@ def download_rows() -> tuple[dict[str, list[dict[str, Any]]], dict[str, str]]:
         )
         digest = hashlib.sha256(Path(path).read_bytes()).hexdigest()
         file_hashes[split] = digest
-        table = pq.read_table(path)
+        # Lê somente os campos permitidos. Colunas de paráfrase, texto traduzido,
+        # respostas inglesas e campos auxiliares de anotação não são carregados.
+        table = pq.read_table(path, columns=[
+            "id_qa", "corpus", "question_pt_origin", "answer_pt_validate",
+            "question_meaningful", "answer_equivalent", "question_generic",
+            "answer_in_text", "eid_article_scopus", "abstract",
+        ])
         rows_by_split[split] = table.to_pylist()
     return rows_by_split, file_hashes
 
@@ -236,7 +243,7 @@ def write_candidate(output_dir: str | Path, rows_by_split: dict[str, list[dict[s
             "license_url": LICENSE_URL,
             "dataset_revision": DATASET_REVISION,
             "file_sha256": file_hashes or {},
-            "access_date": "2026-12-23",
+            "access_date": date.today().isoformat(),
             "training_permission": False,
             "commercial_use_allowed": False,
             "legal_reviewed": False,
