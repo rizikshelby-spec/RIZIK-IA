@@ -209,6 +209,13 @@ def check_sft_readiness(
             f"Tokens supervisionados insuficientes: {assistant_tokens:,} < {int(minimum_assistant_tokens):,} tokens assistant."
         )
 
+    internal_categories = {str(row.get("category", "")).strip() for row in train_rows if str(row.get("category", "")).strip()}
+    if len(internal_categories) < MIN_CATEGORIES:
+        reasons.append(
+            f"Treino interno do SFT precisa abranger ao menos {MIN_CATEGORIES} categorias; "
+            f"foram encontradas {len(internal_categories)}."
+        )
+
     ratio = base_manifest.get("train_tokens_per_parameter")
     try:
         ratio_value = float(ratio)
