@@ -136,8 +136,36 @@ function formatNumber(value) {
   });
 }
 
+function compareFractions(raw) {
+  const source=String(raw||"").trim();
+  const fractionTokens=source.match(/-?\d+\s*\/\s*\d+/g)||[];
+  if(fractionTokens.length!==2)return null;
+  const folded=source.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  if(!/\b(compare|comparar|maior|menor|ordene|ordem|diferenca|fracao|fracoes)\b/.test(folded))return null;
+  const parse=value=>{
+    const parts=value.split("/").map(item=>Number(item.trim()));
+    if(parts.length!==2||!parts.every(Number.isSafeInteger)||parts[1]<=0)return null;
+    if(Math.abs(parts[0])>1000000000||parts[1]>1000000000)return null;
+    return {numerator:parts[0],denominator:parts[1],value:parts[0]/parts[1]};
+  };
+  const left=parse(fractionTokens[0]),right=parse(fractionTokens[1]);
+  if(!left||!right)return "Não consegui comparar as frações: use denominadores inteiros positivos.";
+  const crossLeft=BigInt(left.numerator)*BigInt(right.denominator);
+  const crossRight=BigInt(right.numerator)*BigInt(left.denominator);
+  const comparison=crossLeft===crossRight?"equivalente":crossLeft>crossRight?"maior":"menor";
+  const fmt=value=>Number(value.toPrecision(8)).toLocaleString("pt-BR",{maximumFractionDigits:8});
+  if(comparison==="equivalente") {
+    return "🔢 "+fractionTokens[0]+" e "+fractionTokens[1]+" são frações equivalentes (ambas valem "+fmt(left.value)+"). Produto cruzado: "+crossLeft+" = "+crossRight+".";
+  }
+  const larger=comparison==="maior"?fractionTokens[0]:fractionTokens[1];
+  const smaller=comparison==="maior"?fractionTokens[1]:fractionTokens[0];
+  return "🔢 "+larger+" é maior que "+smaller+". Valores: "+fractionTokens[0]+" = "+fmt(left.value)+"; "+fractionTokens[1]+" = "+fmt(right.value)+". Comparação por produto cruzado: "+crossLeft+" "+(comparison==="maior"?">":"<")+" "+crossRight+".";
+}
+
 function handle(text) {
   const raw = String(text || "").trim();
+  const fractionAnswer=compareFractions(raw);
+  if(fractionAnswer)return fractionAnswer;
 
   const explicitCmd = raw.match(/^\/(?:calc|calcular)\s*:?\s*(.+)$/i);
   const naturalCmd = raw.match(/^(?:calcule|calcular|resolva|resolver|quanto\s+(?:é|e))\s*:?\s*(.+)$/i);
@@ -174,5 +202,6 @@ function handle(text) {
 
 export const Intelligence = {
   handle,
-  calculate: parseExpression
+  calculate: parseExpression,
+  compareFractions
 };
