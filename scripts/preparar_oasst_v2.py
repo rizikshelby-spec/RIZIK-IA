@@ -257,7 +257,8 @@ def build_preference_sft_examples(
                     key: str(families[key]).strip()
                     for key in ("origin", "authorship", "task", "structure")
                 },
-                "source_record_ids": list(ids),
+                "source_record_ids": list(ids[:2]),  # somente prompt e resposta escolhida entram no SFT
+
                 "training_signal": "human_rank_0",
             })
     stats["preference_examples_added"] = len(rows)
