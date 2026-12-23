@@ -785,9 +785,9 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
         "pii_redactions": dict(sorted(redactions_total.items())),
         "individual_user_ids_retained": False,
         "next_required_action": (
-            "Executar a divisão independente por árvore, validar o manifesto e iniciar "
-            "o pré-treino v2/SFT no workflow específico; nenhum modelo será publicado "
-            "sem passar o gate conversacional e a aprovação condicional do proprietário."
+            "Obter três revisões humanas independentes por fonte, cada uma vinculada ao SHA-256 exato; "
+            "depois executar a divisão por árvore, confirmar os mínimos de escala e somente então considerar SFT. "
+            "A aprovação do proprietário não substitui essas revisões."
         ),
     }
     report_path.write_text(
