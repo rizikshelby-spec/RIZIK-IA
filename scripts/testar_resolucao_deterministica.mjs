@@ -25,6 +25,18 @@ const cases = [
     expected: /\(42 \+ 18\) \/ 3\s*=\s*20/
   },
   {
+    category: "comparacao_fracoes",
+    prompt: "Compare as frações 1/2 e 2/3.",
+    result: Intelligence.handle("Compare as frações 1/2 e 2/3."),
+    expected: /2\/3 é maior que 1\/2/
+  },
+  {
+    category: "expressao_aritmetica_isolada",
+    prompt: "125 * 8",
+    result: Intelligence.handle("125 * 8"),
+    expected: /125 \* 8\s*=\s*1\.000/
+  },
+  {
     category: "conversao_unidades",
     prompt: "Converta 2 quilômetros para metros.",
     result: Units.handle("Converta 2 quilômetros para metros."),
