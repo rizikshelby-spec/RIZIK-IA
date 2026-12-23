@@ -50,6 +50,24 @@ Os limites de autores/gêneros/concentração são gates internos do projeto, n�
 - Para cada nova obra: fonte canônica, arquivo exato, autoria/tradução/edição, licença/base legal, terceiros/privacidade, hash, permissão de treino/comercial/distribuição e decisão humana documentada.
 - Não repetir passos nem duplicar textos para inflar tokens. Aumentar conteúdo autorizado ou alterar explicitamente a arquitetura experimental.
 
+## Lista curta de obras para revisão, ainda sem liberação
+
+A página oficial atual do MEC Livros apresenta, entre outros, estes títulos de autores diferentes dos já usados: O Cortiço (Aluísio Azevedo), Os Sertões (Euclides da Cunha), A Falência (Júlia Lopes de Almeida), 14 de Julho na roça (Raul Pompeia), A Pata da Gazela (José de Alencar), Antonica da Silva (Joaquim Manuel de Macedo) e obras de Artur Azevedo. Essa lista é uma fila de inspeção, não um manifesto autorizado.
+
+| Obra candidata | Autor / diversidade que acrescenta | Próxima verificação |
+|---|---|---|
+| O Cortiço | Aluísio Azevedo — romance naturalista | Já consta em HOLD no dossiê Gutenberg; conferir edição/transcrição específica e retirar créditos/imagens de terceiros |
+| Os Sertões | Euclides da Cunha — ensaio/história e narrativa | Obter arquivo exato e revisar notas, mapas, prefácios, OCR e edição |
+| A Falência | Júlia Lopes de Almeida — romance de autoria feminina | Conferir o item digital exato, edição e integridade |
+| 14 de Julho na roça | Raul Pompeia — nova autoria; verificar classificação teatral/narrativa | Confirmar gênero, publicação original e texto íntegro |
+| A Pata da Gazela | José de Alencar — romance | Confirmar edição digital e ausência de material editorial de terceiros |
+| Antonica da Silva | Joaquim Manuel de Macedo — nova autoria | Confirmar ficha, gênero e edição |
+| Obras de Artur Azevedo | Nova autoria e potencial gênero teatral/dramático | Priorizar os arquivos individuais já triados em HARUNEXA; todos continuam HOLD |
+
+As biografias oficiais da ABL/BN confirmam que Aluísio Azevedo faleceu em 1913, Euclides da Cunha em 1909, Raul Pompeia em 1895, José de Alencar em 1877 e Joaquim Manuel de Macedo em 1882; a UFSC registra Júlia Lopes de Almeida (1862–1934). Isso serve para triagem inicial do prazo patrimonial da obra original, não para aprovar automaticamente a edição digital. A página do Gutenberg para O Cortiço declara publicação original em 1897 e domínio público nos EUA; essa declaração americana, sozinha, não substitui a revisão brasileira do arquivo e dos elementos creditados.
+
+A BNDigital informa que, mesmo quando os conteúdos são reproduções de obras em domínio público, a reutilização dos arquivos depende da autorização do titular dos direitos autorais. Portanto, arquivos obtidos em acervos institucionais também exigem análise da obra e da edição; download gratuito não equivale a autorização irrestrita para treino e distribuição de checkpoints.
+
 ## Sequência
 
 1. Auditar e preparar novas fontes aprovadas, sem treino.
