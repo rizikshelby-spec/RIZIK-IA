@@ -105,6 +105,20 @@ class PrepareOASSTV2Tests(unittest.TestCase):
             self.assertEqual(report["preference_data"]["preference_examples_added"], 0)
             self.assertEqual(report["status"], "prepared_and_validated")
             self.assertFalse((output / "corpus").exists())
+            holdout_manifest = output / "holdout" / "fontes.json"
+            self.assertTrue(holdout_manifest.is_file())
+            self.assertEqual(
+                hashlib.sha256(holdout_manifest.read_bytes()).hexdigest(),
+                report["holdout_source_manifest_sha256"],
+            )
+            self.assertEqual(
+                json.loads(holdout_manifest.read_text(encoding="utf-8"))["sources"],
+                candidate_manifest["sources"],
+            )
+            self.assertEqual(
+                report["distinct_authorship_clusters"],
+                len({row["families"]["authorship"] for row in fixture_rows()}),
+            )
 
     def test_human_rank_zero_preference_adds_only_chosen_answer_and_deduplicates(self):
         with tempfile.TemporaryDirectory() as td:
