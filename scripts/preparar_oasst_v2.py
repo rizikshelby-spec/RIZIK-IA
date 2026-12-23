@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import sys
 import unicodedata
 from collections import Counter
@@ -26,6 +27,10 @@ if str(REPOSITORY_ROOT) not in sys.path:
 from treinar_conversas import load_conversations, split_conversations
 from validar_corpus import validate_conversation_corpus
 from scripts.importar_oasst_ptbr import infer_category
+
+# Gate operacional para evitar holdouts simbólicos; não é garantia estatística universal.
+MIN_EXTERNAL_HOLDOUT_ROWS = 5
+MIN_EXTERNAL_HOLDOUT_FRACTION = 0.05
 
 
 def write_jsonl(path: Path, rows: list[dict[str, Any]]) -> str:
@@ -309,6 +314,30 @@ def prepare(
 
     train_rows, validation_rows, test_rows = split_conversations(rows, seed)
 
+    minimum_holdout_rows = max(
+        MIN_EXTERNAL_HOLDOUT_ROWS,
+        math.ceil(len(rows) * MIN_EXTERNAL_HOLDOUT_FRACTION),
+    )
+    holdout_sizes = {
+        "train": len(train_rows),
+        "validation": len(validation_rows),
+        "test": len(test_rows),
+    }
+    insufficient_holdouts = {
+        name: size for name, size in holdout_sizes.items()
+        if name in {"validation", "test"} and size < minimum_holdout_rows
+    }
+    if insufficient_holdouts:
+        details = ", ".join(
+            f"{name}={size}" for name, size in sorted(insufficient_holdouts.items())
+        )
+        raise ValueError(
+            "Preflight SFT bloqueado: holdout externo insuficiente "
+            f"({details}); mínimo operacional={minimum_holdout_rows} exemplos por partição "
+            f"(max({MIN_EXTERNAL_HOLDOUT_ROWS}, ceil({MIN_EXTERNAL_HOLDOUT_FRACTION:.0%} "
+            f"de {len(rows)} conversas)). Nenhum arquivo SFT foi escrito."
+        )
+
     if not train_rows or not validation_rows or not test_rows:
         raise ValueError("A divisão independente deixou uma partição vazia.")
     if len(train_rows) + len(validation_rows) + len(test_rows) != len(rows):
@@ -344,6 +373,14 @@ def prepare(
         "pretrain_and_sft_train_partition": len(train_rows),
         "external_validation_holdout": len(validation_rows),
         "external_test_holdout": len(test_rows),
+        "external_holdout_gate": {
+            "passed": True,
+            "minimum_rows_each": minimum_holdout_rows,
+            "minimum_fraction": MIN_EXTERNAL_HOLDOUT_FRACTION,
+            "validation_fraction": round(len(validation_rows) / len(rows), 6),
+            "test_fraction": round(len(test_rows) / len(rows), 6),
+            "note": "Limite operacional mínimo; não substitui avaliação estatística/humana."
+        },
         "sft_dataset_sha256": sft_hash,
         "validation_holdout_sha256": validation_hash,
         "test_holdout_sha256": test_hash,
