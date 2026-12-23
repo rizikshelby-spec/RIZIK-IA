@@ -5,6 +5,7 @@ import { BACHKnowledge } from "./rag.js?v=11";
 import { EvidenceSynthesis } from "./sintese_evidencias.js?v=1";
 import { BACHResponseComposer } from "./bach_autoria_respostas.js?v=7";
 import { BACHResponseVerifier } from "./bach_verificador_respostas.js?v=1";
+import { LinguagemPtBR } from "./linguagem_ptbr.js?v=1";
 
 function isMediaQuestion(question, mediaType="") {
  const raw=String(question||"").trim();
@@ -682,6 +683,19 @@ function auditInstructionOutput(value, instructionPlan={}) {
  }
  return {passed:issues.length===0,issues};
 }
+function auditGeneratedAnswer(value, instructionPlan={}) {
+ const formatAudit=auditInstructionOutput(value,instructionPlan);
+ const languageAudit=LinguagemPtBR.audit(value,{language:instructionPlan?.language});
+ const languageIssues=(languageAudit.issues||[]).map(item=>typeof item==="string"?item:String(item.message||item.code||"falha de português"));
+ const issues=[...(formatAudit.issues||[]),...languageIssues];
+ return {
+  passed:formatAudit.passed!==false&&languageAudit.passed!==false,
+  issues,
+  formatAudit,
+  languageAudit
+ };
+}
+
 function buildInstructionRepairPrompt(prompt, draft, issues) {
  const marker="\nBACH:\n";
  const index=String(prompt||"").lastIndexOf(marker);
@@ -751,7 +765,7 @@ async function respond(question, options={}) {
    };
   }
   let experimentalAnswer=String(generatedExperimental||"").trim();
-  let experimentalAudit=auditInstructionOutput(experimentalAnswer,options.cognitivePlan && options.cognitivePlan.instructionPlan);
+  let experimentalAudit=auditGeneratedAnswer(experimentalAnswer,options.cognitivePlan && options.cognitivePlan.instructionPlan);
   let experimentalRepaired=false;
   if(!isCoherentOutput(experimentalAnswer)||!experimentalAudit.passed){
    const retryIssues=[];
@@ -769,7 +783,7 @@ async function respond(question, options={}) {
     promptSegments:retrySegments
    });
    experimentalAnswer=String(retry||"").trim();
-   experimentalAudit=auditInstructionOutput(experimentalAnswer,options.cognitivePlan && options.cognitivePlan.instructionPlan);
+   experimentalAudit=auditGeneratedAnswer(experimentalAnswer,options.cognitivePlan && options.cognitivePlan.instructionPlan);
    if(!isCoherentOutput(experimentalAnswer)||!experimentalAudit.passed)return null;
    experimentalRepaired=true;
   }
@@ -815,7 +829,7 @@ async function respond(question, options={}) {
   };
  }
  let answer=String(generated||"").trim();
- let responseAudit=auditInstructionOutput(answer,options.cognitivePlan && options.cognitivePlan.instructionPlan);
+ let responseAudit=auditGeneratedAnswer(answer,options.cognitivePlan && options.cognitivePlan.instructionPlan);
  let responseRepaired=false;
  if(!isCoherentOutput(answer)||!responseAudit.passed){
   const repairIssues=[];
@@ -832,7 +846,7 @@ async function respond(question, options={}) {
   });
   if(repairMetrics?.promptTruncated===true)return null;
   const repairedAnswer=String(repaired||"").trim();
-  const repairedAudit=auditInstructionOutput(repairedAnswer,options.cognitivePlan && options.cognitivePlan.instructionPlan);
+  const repairedAudit=auditGeneratedAnswer(repairedAnswer,options.cognitivePlan && options.cognitivePlan.instructionPlan);
   if(!isCoherentOutput(repairedAnswer)||!repairedAudit.passed)return null;
   answer=repairedAnswer;
   responseAudit=repairedAudit;
@@ -852,4 +866,4 @@ async function respond(question, options={}) {
  }
  return {text:answer+(hits.length?sourceFooter(hits):""),origin:modelMode==="experimental-base"?"🧪 BACH • Transformer próprio experimental":(hits.length?"🧠 BACH • modelo próprio aprovado + fontes locais":"🧠 BACH • modelo próprio aprovado"),hits:hits.length,experimental:modelMode==="experimental-base",responseAudit:{...responseAudit,repaired:responseRepaired}};
 }
-export const BACHCognition={respond, prepare, clearPublishedStatusCache, loadExperimentalBaseModel, isExperimentalBaseManifest, isCoherentOutput, buildPrompt, buildPromptSegments, buildExperimentalPrompt, buildExperimentalPromptSegments, auditInstructionOutput, isInstructionTunedManifest, isMediaQuestion, validateEvidenceCitations, classifyLongInput, retrieve, composeEvidence, buildDecisionPolicyBlock, auditResponse:(answer,evidence)=>BACHResponseVerifier.audit(answer,{evidence})};
+export const BACHCognition={respond, prepare, clearPublishedStatusCache, loadExperimentalBaseModel, isExperimentalBaseManifest, isCoherentOutput, buildPrompt, buildPromptSegments, buildExperimentalPrompt, buildExperimentalPromptSegments, auditInstructionOutput, auditGeneratedAnswer, auditPortugueseOutput:LinguagemPtBR.audit, isInstructionTunedManifest, isMediaQuestion, validateEvidenceCitations, classifyLongInput, retrieve, composeEvidence, buildDecisionPolicyBlock, auditResponse:(answer,evidence)=>BACHResponseVerifier.audit(answer,{evidence})};
