@@ -2,7 +2,7 @@ name: Experimento SFT BACHGPT v2 — comparação pareada EOS
 
 on:
   workflow_run:
-    workflows: ["BACHGPT — pré-treino Gutenberg pt-BR (candidato isolado)"]
+    workflows: ["Treinar BACHGPT próprio do zero"]
     types: [completed]
   workflow_dispatch:
     inputs:
@@ -20,9 +20,6 @@ on:
         required: true
         default: "50837345500"
         type: string
-  push:
-    paths:
-      - "scripts/trigger-sft-eos-experiment.txt"
 
 permissions:
   actions: read
@@ -34,7 +31,7 @@ concurrency:
 
 jobs:
   sft-eos-experiment:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') || github.event_name == 'push'
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -56,38 +53,44 @@ jobs:
           python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r requirements-motor.txt
           python -m pip install -r requirements-corpus.txt
 
-      - name: Baixar checkpoint-base Gutenberg preservado
+      - name: Baixar checkpoint-base BACH aprovado
         uses: actions/download-artifact@v4
         with:
-          name: bachgpt-v2-gutenberg-base-candidate
+          name: bachgpt-base-model
           repository: ${{ github.repository }}
-          run-id: ${{ inputs.base_run_id || github.event.workflow_run.id || '50875349309' }}
+          run-id: ${{ inputs.base_run_id || github.event.workflow_run.id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          path: artifacts/v2-preserved
+          path: base-model
 
-      - name: Validar a base linguística isolada e sua proveniência
+      - name: Validar checkpoint-base e preflight independente
         run: |
-          test -s artifacts/v2-preserved/bach-core/bach_core.pt
-          test -s artifacts/v2-preserved/bach-core/tokenizer.json
-          test -s artifacts/v2-preserved/bach-chat/benchmark.json
-          test -s artifacts/v2-preserved/bach-core/fontes.json
-          test -s artifacts/v2-preserved/bach-core/preparation-report.json
-          test -s artifacts/v2-preserved/bach-core/NOTICE-GUTENBERG.txt
+          set -euo pipefail
+          test -s base-model/bach_core.pt
+          test -s base-model/bach_core.onnx
+          test -s base-model/tokenizer.json
+          test -s base-model/manifest.json
+          test -s base-model/fontes.json
+          test -s base-model/token-budget.json
+          test -s base-model/preflight.json
+          test -s base-model/NOTICE-CORPUS.txt
           python - <<'PY'
           import json
           from pathlib import Path
-          root=Path("artifacts/v2-preserved")
-          meta=json.loads((root/"bach-core/manifest.json").read_text(encoding="utf-8"))
+          root=Path("base-model")
+          meta=json.loads((root/"manifest.json").read_text(encoding="utf-8"))
+          preflight=json.loads((root/"preflight.json").read_text(encoding="utf-8"))
+          tokenizer=json.loads((root/"tokenizer.json").read_text(encoding="utf-8"))
+          assert preflight.get("status")=="passed" and preflight.get("blockers")==[]
           assert meta["trained_from_scratch"] is True
           assert meta["architecture"]=="BACHGPT-byte-bpe-decoder-v2"
           assert meta["tokenizer_type"]=="byte-bpe-v2"
-          assert meta["context"]==220
-          assert meta["split_assignment_method"]=="approved_source_manifest"
-          assert (meta["train_documents"],meta["validation_documents"],meta["test_documents"])==(10,1,1)
-          prep=json.loads((root/"bach-core/preparation-report.json").read_text(encoding="utf-8"))
-          assert prep["status"]=="AUTHORIZED_CORPUS_PREPARED"
-          assert prep["split_is_by_whole_work"] is True
-          print("Checkpoint-base Gutenberg isolado:",meta["architecture"],meta["parameters"],"parâmetros; contexto",meta["context"])
+          assert meta["context"]==220 and meta["vocab_size"]==2048
+          assert meta["eos_token_id"]==2047
+          assert meta["export_verified"] is True
+          assert meta["export_verification"]["status"]=="passed"
+          assert tokenizer["type"]=="byte-bpe-v2"
+          assert tokenizer["vocab_size"]==2048 and tokenizer["eos_token_id"]==2047
+          print("Checkpoint-base, tokenizer e strict preflight aprovados:",meta["parameters"],"parâmetros")
           PY
 
       - name: Baixar o candidato OASST PT-BR já importado e revisado
@@ -117,7 +120,7 @@ jobs:
           assert report["external_validation_holdout"]>=25
           assert report["external_test_holdout"]>=25
           assert len(report["categories_train"])>=5
-          base_manifest=json.loads(Path("artifacts/v2-preserved/bach-core/fontes.json").read_text(encoding="utf-8"))
+          base_manifest=json.loads(Path("base-model/fontes.json").read_text(encoding="utf-8"))
           oasst_manifest=json.loads(Path("corpus_conversas/candidatos/openassistant_ptbr/fontes.json").read_text(encoding="utf-8"))
           base_sources={item["id"] for item in base_manifest["sources"]}
           sft_sources={item["id"] for item in oasst_manifest["sources"]}
@@ -134,11 +137,29 @@ jobs:
           },ensure_ascii=False,indent=2))
           PY
 
+      - name: Preflight estrito de SFT — direitos, consentimento, volume e holdouts
+        run: |
+          set -euo pipefail
+          CONSENT_ARGS=()
+          if [ -s corpus_conversas/contribuicoes_humanas/consent-records.jsonl ]; then
+            CONSENT_ARGS+=(--consent-records corpus_conversas/contribuicoes_humanas/consent-records.jsonl)
+          fi
+          python -m py_compile scripts/preflight_strict_sft.py scripts/validar_consentimento_bach.py
+          python scripts/preflight_strict_sft.py \\
+            --data artifacts/oasst-v2-training/sft/conversas.jsonl \\
+            --manifest artifacts/oasst-v2-training/sft/fontes.json \\
+            --tokenizer base-model/tokenizer.json \\
+            --external-holdout-report artifacts/oasst-v2-training/preparacao.json \\
+            --external-holdout-dir artifacts/oasst-v2-training/holdout \\
+            --split-seed 20261221 \\
+            --report artifacts/oasst-v2-training/sft-preflight.json \\
+            "${CONSENT_ARGS[@]}"
+
       - name: Treinar controle SFT sem peso extra de EOS no mesmo contexto da base
         run: |
           python treinar_conversas.py \
             --data artifacts/oasst-v2-training/sft/conversas.jsonl \
-            --base-dir artifacts/v2-preserved/bach-core \
+            --base-dir base-model \
             --out-dir artifacts/bach-chat-eos-control \
             --epochs 5 --batch 16 --context 220 --vocab-size 2048 \
             --lr 0.00005 --seed 20261221 --preview-count 10 --preview-tokens 128 \
@@ -156,7 +177,7 @@ jobs:
           PY
           python treinar_conversas.py \
             --data artifacts/oasst-v2-training/sft/conversas.jsonl \
-            --base-dir artifacts/v2-preserved/bach-core \
+            --base-dir base-model \
             --out-dir artifacts/bach-chat-eos-weighted \
             --epochs 5 --batch 16 --context 220 --vocab-size 2048 \
             --lr 0.00005 --seed 20261221 --preview-count 10 --preview-tokens 128 \
@@ -167,15 +188,15 @@ jobs:
           python - <<'PY'
           import json
           from pathlib import Path
-          base=json.loads(Path("artifacts/v2-preserved/bach-core/manifest.json").read_text(encoding="utf-8"))
+          base=json.loads(Path("base-model/manifest.json").read_text(encoding="utf-8"))
           for name in ("bach-chat-eos-control","bach-chat-eos-weighted"):
               meta=json.loads(Path(f"artifacts/{name}/manifest.json").read_text(encoding="utf-8"))
               assert meta["context"]==base["context"]==220
               assert meta["base_context"]==base["context"]
               assert meta["context_extension_method"]=="none"
-              assert meta["base_checkpoint_sha256"]==__import__("hashlib").sha256(Path("artifacts/v2-preserved/bach-core/bach_core.pt").read_bytes()).hexdigest()
+              assert meta["base_checkpoint_sha256"]==__import__("hashlib").sha256(Path("base-model/bach_core.pt").read_bytes()).hexdigest()
               assert meta["tokenizer_type"]=="byte-bpe-v2"
-              assert meta["base_tokenizer_sha256"]==__import__("hashlib").sha256(Path("artifacts/v2-preserved/bach-core/tokenizer.json").read_bytes()).hexdigest()
+              assert meta["base_tokenizer_sha256"]==__import__("hashlib").sha256(Path("base-model/tokenizer.json").read_bytes()).hexdigest()
               print(name, "context=220, no interpolation, base/tokenizer hashes matched")
           PY
 
@@ -305,7 +326,7 @@ jobs:
       - name: Preservar os dois candidatos sem ativar nenhum
         run: |
           for dir in artifacts/bach-chat-eos-control artifacts/bach-chat-eos-weighted; do
-            cat artifacts/v2-preserved/bach-core/NOTICE-GUTENBERG.txt artifacts/oasst-v2-training/NOTICE.txt > "$dir/NOTICE.txt"
+            cat base-model/NOTICE-CORPUS.txt artifacts/oasst-v2-training/NOTICE.txt > "$dir/NOTICE.txt"
             cp artifacts/oasst-v2-training/LICENSE-APACHE-2.0.txt "$dir/LICENSE-APACHE-2.0.txt"
             cat > "$dir/status.json" <<'EOF'
           {
