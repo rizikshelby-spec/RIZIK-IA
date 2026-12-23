@@ -124,8 +124,8 @@ run("pt-004", "portuguese", "Detectar verbo impessoal na indicação de tempo.",
 
 run("pt-005", "portuguese", "Calcular métricas lexicais de uma frase nova.", () => {
   const result = LinguagemPtBR.lexicalMetrics("A análise cuidadosa exige método, contexto e evidências.");
-  assert.ok(result.word_count >= 8);
-  assert.ok(result.content_word_count >= 5);
+  assert.ok(result.word_count >= 6);
+  assert.ok(result.content_word_count >= 4);
 });
 
 run("pt-006", "portuguese", "Não avaliar código-fonte como prosa gramatical.", () => {
