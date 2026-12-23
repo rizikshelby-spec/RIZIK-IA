@@ -109,8 +109,8 @@ jobs:
               raise SystemExit("Os IDs/ordem dos casos congelados não coincidem.")
           old_quality=evaluate_report(before)
           new_quality=evaluate_report(after)
-          old_by_id={item["id"]:item for item in old_quality["cases"]}
-          new_by_id={item["id"]:item for item in new_quality["cases"]}
+          old_by_id={item["id"]:item for item in before["automatic_quality"]["cases"]}
+          new_by_id={item["id"]:item for item in after["automatic_quality"]["cases"]}
           regressions=[case_id for case_id in old_by_id if old_by_id[case_id]["passed"] and not new_by_id[case_id]["passed"]]
           improvements=[case_id for case_id in old_by_id if not old_by_id[case_id]["passed"] and new_by_id[case_id]["passed"]]
           comparison={
