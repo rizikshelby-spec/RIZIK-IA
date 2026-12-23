@@ -691,17 +691,6 @@ def build_conversations(
                 authorship = "openassistant:unselected-tree:" + fallback_digest
                 diagnostics["unselected_tree_authorship_fallback"] += 1
 
-            authorship_key = (dataset["slug"], tree_id)
-            authorship_family = authorship_by_tree.get(authorship_key)
-            if not authorship_family:
-                # Fallback isolado para caminhos que serão removidos por dedupe
-                # ou que não possuem um alvo supervisionado escolhido.
-                digest = hashlib.sha256(
-                    (str(dataset["slug"]) + ":" + tree_id).encode("utf-8")
-                ).hexdigest()[:24]
-                authorship_family = "openassistant:unselected-tree:" + digest
-                diagnostics["unselected_tree_authorship_fallback"] += 1
-
             conversations.append({
                 "messages": messages,
                 "source_id": dataset["source_id"],
@@ -765,7 +754,8 @@ def build_preference_pairs(
     """
     redactions = redactions if redactions is not None else Counter()
     eligible: dict[str, dict[str, Any]] = {}
-    authorship_by_tree = authorship_by_tree or build_author_clusters_by_tree([(dataset, rows)])
+    if authorship_by_tree is None:
+        authorship_by_tree = build_author_clusters_by_tree([(dataset, rows)])
     for row in rows:
         if not isinstance(row, dict) or rejection_reason(row):
             continue
@@ -843,6 +833,13 @@ def build_preference_pairs(
             seen.add(pair_key)
             chosen_id = str(chosen["message_id"])
             rejected_id = str(rejected["message_id"])
+            chosen_tree_id = str(chosen.get("message_tree_id", "")).strip() or tree_id
+            authorship_family = authorship_by_tree.get((dataset["slug"], chosen_tree_id))
+            if not authorship_family:
+                fallback_digest = hashlib.sha256(
+                    (str(dataset["slug"]) + ":" + chosen_tree_id).encode("utf-8")
+                ).hexdigest()[:24]
+                authorship_family = "openassistant:unselected-tree:" + fallback_digest
             pairs.append({
                 "prompt": prompt_text,
                 "chosen": chosen_text,
@@ -858,7 +855,7 @@ def build_preference_pairs(
                 "rejected_value": rejected_value,
                 "families": {
                     "origin": f"openassistant:{dataset['slug']}:tree:{tree_id}",
-                    "authorship": authorship_family,
+                    "authorship": authorship,
                     "task": f"openassistant:{dataset['slug']}:preference:{tree_id}",
                     "structure": f"openassistant:{dataset['slug']}:pair:{parent_id}:{chosen_id}:{rejected_id}",
                 },
