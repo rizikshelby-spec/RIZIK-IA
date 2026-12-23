@@ -7,6 +7,7 @@ from scripts.auditar_licencas_scielo_sample import (
     extract_xml_fields,
     pii_flags,
     extract_page_fields,
+    sample_window_plan,
 )
 
 
@@ -236,7 +237,7 @@ class ScieloLicenseAuditTests(unittest.TestCase):
         self.assertEqual(report["records"][0]["record_status"], "blocked_license_source_disagreement")
         self.assertFalse(report["records"][0]["license_source_agreement"])
 
-    def test_crossref_missing_license_blocks_record(self):
+    def test_crossref_missing_license_is_not_treated_as_a_conflict(self):
         rows = [{"doc_id":"S0102-86502026000100001","text":"Texto limpo sem identificadores."}]
         no_license = {**CROSSREF_BY, "license_urls": [], "license_details": []}
         with patch(
@@ -250,8 +251,50 @@ class ScieloLicenseAuditTests(unittest.TestCase):
             return_value=no_license,
         ):
             report = audit_sample(rows, revision="abc123", api_delay_seconds=0)
-        self.assertEqual(report["records"][0]["record_status"], "blocked_license_source_disagreement")
-        self.assertFalse(report["records"][0]["license_source_agreement"])
+        record = report["records"][0]
+        self.assertEqual(record["record_status"], "candidate_only_not_approved")
+        self.assertEqual(record["crossref_license_status"], "not_deposited")
+        self.assertIsNone(record["license_source_agreement"])
+        self.assertEqual(record["license_status"], "candidate_license_compatible_pending_human_review")
+        self.assertFalse(record["training_permission"])
+
+
+    def test_crossref_tdm_terms_do_not_override_matching_cc_by_publication_license(self):
+        rows = [{"doc_id":"S0102-86502026000100001","text":"Texto limpo sem identificadores."}]
+        tdm_and_cc_by = {
+            **CROSSREF_BY,
+            "license_urls": [
+                "https://www.elsevier.com/tdm/userlicense/1.0/",
+                "https://www.elsevier.com/legal/tdmrep-license",
+                "https://creativecommons.org/licenses/by/4.0/",
+            ],
+        }
+        with patch(
+            "scripts.auditar_licencas_scielo_sample.fetch_articlemeta",
+            return_value=(XML_BY, "https://articlemeta.scielo.org/api/v1/article"),
+        ), patch(
+            "scripts.auditar_licencas_scielo_sample.fetch_article_page_metadata",
+            side_effect=RuntimeError("scielo_article_page_http_403"),
+        ), patch(
+            "scripts.auditar_licencas_scielo_sample.fetch_crossref_metadata",
+            return_value=tdm_and_cc_by,
+        ):
+            report = audit_sample(rows, revision="abc123", api_delay_seconds=0)
+        record = report["records"][0]
+        self.assertEqual(record["record_status"], "candidate_only_not_approved")
+        self.assertEqual(record["crossref_license_status"], "candidate_license_compatible_pending_human_review")
+        self.assertTrue(record["license_source_agreement"])
+        self.assertTrue(record["training_permission"] is False)
+
+    def test_sample_window_plan_spreads_records_across_dataset(self):
+        plan = sample_window_plan(12)
+        self.assertEqual(len(plan), 4)
+        self.assertEqual([item["sample_count"] for item in plan], [3, 3, 3, 3])
+        offsets = [item["offset"] for item in plan]
+        self.assertEqual(offsets[0], 0)
+        self.assertEqual(offsets, sorted(offsets))
+        self.assertGreater(offsets[-1], 100_000)
+        self.assertEqual(sum(item["sample_count"] for item in plan), 12)
 
     def test_crossref_unresolved_is_blocked_when_sciELO_page_is_unavailable(self):
         rows = [{"doc_id":"S0102-86502026000100001","text":"Texto limpo sem identificadores."}]
