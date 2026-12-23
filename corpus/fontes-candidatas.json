@@ -168,20 +168,28 @@
     {
       "id": "COMMON-VOICE-PT-CC0",
       "name": "Mozilla Common Voice — texto PT-BR (somente sentenças CC0)",
-      "url": "https://common-voice.github.io/common-voice-docs/en/datasets/",
+      "url": "https://mozilladatacollective.com/datasets/cmruxo9ew00d3md07veethj6k",
       "recommended_for": [
         "pretraining_text",
         "language_coverage"
       ],
-      "status": "candidate_requires_release_and_privacy_review",
-      "license_claim": "CC0 para datasets de idioma; confirmar a licença da versão exata baixada.",
-      "acceptance_rule": "Baixar apenas o pacote PT-BR da versão registrada; usar somente o campo de sentença textual e os metadados mínimos necessários; excluir áudio, IDs de falantes e metadados demográficos; registrar release, hash e termos. Não inferir que qualquer dataset de domínio específico é CC0.",
+      "status": "quarantined_candidate_exact_release_verified",
+      "license_claim": "CC0-1.0 confirmada para o dataset MDC cmruxo9ew00d3md07veethj6k; release 26.0 de 2026-07-21.",
+      "acceptance_rule": "Executar scripts/preparar_common_voice_ptbr.py com o arquivo exato do MDC. Reter somente sentence_id e sentence; preservar train/dev/test; deduplicar texto entre splits com prioridade test>validation>train; calcular SHA-256; descartar client_id, path, áudio, idade, gênero, accents, variant e demais metadados. Revisar amostras e PII antes de liberar.",
       "exclusions": [
-        "áudio e biometria de voz (fora do escopo atual)",
-        "metadados demográficos ou identificadores de colaboradores",
-        "versões sem licença CC0 confirmada"
+        "qualquer áudio ou identificador de locutor",
+        "client_id, path, idade, gênero, accents, variant e demais dados demográficos",
+        "sentenças com padrões óbvios de PII",
+        "uso como diálogo SFT: trata-se de sentenças para leitura, não de conversas de assistente"
       ],
-      "note": "As frases são sentenças curtas e úteis para ortografia e variedade lexical, mas não substituem textos longos nem diálogos."
+      "note": "A licença CC0-1.0 é clara, mas o importador mantém a saída em quarentena até a revisão de privacidade e qualidade. O tamanho do lote é suplementar e não resolve o déficit de escala da BACH.",
+      "dataset_id": "cmruxo9ew00d3md07veethj6k",
+      "release": "Common Voice Scripted Speech 26.0 — Brazilian Portuguese",
+      "archive_filename": "common-voice-scripted-speech-26-0-brazil-2e99282f.tar.gz",
+      "reported_size": "122.18 MB; 5.051 clips validados, 3.762 train, 862 dev e 427 test; aproximadamente 5h57 de áudio (áudio não é exportado).",
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false
     },
     {
       "id": "BNDIGITAL-PUBLIC-DOMAIN-ITEM",
@@ -330,6 +338,31 @@
       "commercial_use_allowed": false,
       "legal_reviewed": false,
       "note": "O cartão reporta grande volume, mas a licença CC BY-SA exige análise própria de compatibilidade. Não tratar como dataset CC0 nem como aprovado para treinamento."
+    },
+    {
+      "id": "PIRA-PTBR-HUMAN-QA-CCBY4",
+      "name": "Pirá 2.0 — perguntas originais PT-BR e respostas humanas validadas",
+      "url": "https://huggingface.co/datasets/paulopirozelli/pira",
+      "recommended_for": [
+        "sft_dialogue_candidate",
+        "scientific_qa_candidate"
+      ],
+      "status": "quarantined_pending_source_rights_and_authorship_review",
+      "license_claim": "CC BY 4.0 declarado para o dataset; os textos-base incluem abstracts Scopus (mineração com acesso indicado para pesquisa não comercial) e excertos de relatórios da ONU.",
+      "source_revision": "756f73c8a52e2b0fbdc8f42569e1e8c6f3865a49",
+      "reported_size": "2.258 conjuntos de QA no cartão; a importação aplica filtros de qualidade humana e pode aceitar menos.",
+      "acceptance_rule": "Usar apenas question_pt_origin e answer_pt_validate, com question_meaningful >= 4, answer_equivalent >= 4, answer_in_text=true e question_generic=false. Manter split original e fonte de origem por Scopus EID ou hash do excerto ONU. Não exportar abstracts, abstract_translated_pt, paráfrases, textos de apoio ou campos em inglês. Não permitir SFT até revisão dos direitos dos campos de QA e solução documentada para autoria individual anonimizada.",
+      "exclusions": [
+        "abstract, abstract_translated_pt e text_excerpts_un_reports",
+        "todas as paráfrases automáticas e manuais",
+        "answers originais não validadas; respostas em inglês",
+        "qualquer linha sem nota humana de qualidade >= 4 ou sem answer_in_text=true",
+        "uso antes de revisão dos direitos dos textos-base e proveniência dos colaboradores"
+      ],
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "note": "O README descreve perguntas e respostas criadas/validadas por voluntários e licença CC BY 4.0, mas a metodologia usou 3.891 abstracts Scopus e 189 excertos de relatórios da ONU. O schema publicado não fornece IDs estáveis por colaborador; o importador mantém uma única família de autoria anônima para impedir um split falso. O candidato não é SFT elegível."
     }
   ],
   "training_gate": {
