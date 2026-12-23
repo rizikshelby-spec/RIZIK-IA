@@ -133,9 +133,9 @@ function detectLength(text) {
   if (match && !/\b(?:no maximo|ate|limite de)\s+\S+\s+(?:itens?|topicos?|exemplos?|passos?|perguntas?|opcoes?)\b/.test(value)) {
     return { unit: "items", exact: toNumber(match[1]) };
   }
-  match = value.match(/\bem exatamente\s+(\d{1,2}|[a-z]+)\s+paragrafos?\b/);
+  match = value.match(/\b(?:escreva\s+)?exatamente\s+(\d{1,2}|[a-z]+)\s+paragrafos?\b/);
   if (match) return { unit: "paragraphs", exact: toNumber(match[1]) };
-  match = value.match(/\bem exatamente\s+(\d{1,2}|[a-z]+)\s+(?:frases|sentencas)\b/);
+  match = value.match(/\b(?:escreva\s+)?exatamente\s+(\d{1,2}|[a-z]+)\s+(?:frases|sentencas)\b/);
   if (match) return { unit: "sentences", exact: toNumber(match[1]) };
   return null;
 }
