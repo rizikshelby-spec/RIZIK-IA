@@ -478,7 +478,7 @@ def execute_strict_pretraining_preflight(
             else Path(temporary) / "token-budget.json"
         )
         budget_path.write_text(
-            json.dumps(budget, ensure_ascii=False, indent=2) + "\\n",
+            json.dumps(budget, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
         )
         report = audit_preflight(
