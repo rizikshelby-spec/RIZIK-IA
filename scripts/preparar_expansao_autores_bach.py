@@ -14,7 +14,11 @@ import urllib.request
 from pathlib import Path
 from typing import Callable
 
-from scripts.importar_gutenberg_ptbr_review import clean_payload
+try:
+    from scripts.importar_gutenberg_ptbr_review import clean_payload
+except ModuleNotFoundError:
+    # Execução direta: scripts/ já é sys.path[0].
+    from importar_gutenberg_ptbr_review import clean_payload
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUTPUT = ROOT / "corpus_candidatos" / "expansao_autores_ptbr_20261223"
