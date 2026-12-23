@@ -84,14 +84,13 @@ class SFTReadinessTests(unittest.TestCase):
         )
         self.tokenizer = FakeTokenizer()
 
-    def evaluate(self, **kwargs):
+    def evaluate(self, minimum_assistant_tokens=1):
         return check_sft_readiness(
             self.dataset, self.sources, self.preparation, self.tokenizer,
             self.checkpoint, self.base_manifest, self.cases,
             base_sources_path=self.base_sources,
             minimum_conversations=5,
-            minimum_assistant_tokens=1,
-            **kwargs,
+            minimum_assistant_tokens=minimum_assistant_tokens,
         )
 
     def test_new_data_with_scale_permissions_and_isolated_holdout_passes_preflight(self):
