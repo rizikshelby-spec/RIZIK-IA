@@ -182,6 +182,6 @@ A classificação do relatório não pode ser confundida com aprovação neural:
 - o runner não carrega nem mede o Transformer, não treina e não altera pesos;
 - portanto, esse resultado isolado não satisfaz o gate dos 31 casos.
 
-O validador `scripts/validar_gate_generalizacao.py` agora exige, além do SHA-256 e das quatro categorias runtime, um bloco separado de evidência neural aprovado: checkpoint identificado por SHA-256, no mínimo 20 tarefas neurais inéditas aprovadas, sem uso/derivação dos 31 casos. O workflow manual dos 31 casos baixa o artefato de uma execução anterior, confere o hash e executa o gate antes de baixar o checkpoint ou iniciar a comparação.
+O validador `scripts/validar_gate_generalizacao.py` agora exige, além do SHA-256 e das quatro categorias runtime, um bloco separado de evidência neural aprovado: checkpoint identificado por SHA-256, no mínimo 20 tarefas neurais inéditas aprovadas, sem uso/derivação dos 31 casos. O workflow manual dos 31 casos baixa o artefato de uma execução anterior, confere o SHA-256, confirma que o JSON foi produzido pelo workflow oficial `Validar BACH AI` e que seu `run_id` corresponde ao informado no disparo manual; só então executa o gate antes de baixar o checkpoint ou iniciar a comparação.
 
 **Estado atual:** a suíte foi adicionada ao código e ao workflow; sua execução/artefato ainda precisa ser confirmada pela CI. Nenhuma generalização neural foi declarada. O baseline de 31 casos não deve ser repetido até passar a evidência neural independente.
