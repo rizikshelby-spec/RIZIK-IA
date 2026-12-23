@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       corpus_run_id:
-        description: "ID da execução que contém o artefato bach-corpus-base-aprovado, já revisado por direitos"
+        description: "Run ID do artefato bach-approved-pretraining-corpus-candidate com fontes.json, documentos e token-budget.json"
         required: true
         type: string
       approval_phrase:
@@ -55,22 +55,21 @@ jobs:
       - name: Baixar corpus aprovado
         uses: actions/download-artifact@v4
         with:
-          name: bach-corpus-base-aprovado
+          name: bach-approved-pretraining-corpus-candidate
           path: corpus-artifact
           run-id: ${{ inputs.corpus_run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Preparar arquivos do corpus
+      - name: Preservar a estrutura do corpus e localizar os manifestos
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p corpus
-          find corpus-artifact -type f -name '*.txt' -exec cp {} corpus/ \;
-          manifest="$(find corpus-artifact -type f -name fontes.json -print -quit)"
-          test -n "$manifest"
-          cp "$manifest" corpus/fontes.json
-          test "$(find corpus -maxdepth 1 -type f -name '*.txt' | wc -l)" -ge 3
-          echo "Documentos de texto: $(find corpus -maxdepth 1 -type f -name '*.txt' | wc -l)"
+          cp -a corpus-artifact/. corpus/
+          test -s corpus/fontes.json
+          test -s corpus/token-budget.json
+          test "$(find corpus -type f -name '*.txt' | wc -l)" -ge 3
+          echo "Documentos de texto: $(find corpus -type f -name '*.txt' | wc -l)"
 
       - name: Configurar Python
         uses: actions/setup-python@v5
@@ -83,6 +82,28 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r requirements-motor.txt
+
+      - name: Validar configuração fixada do experimento
+        env:
+          CONTEXT: ${{ inputs.context || '220' }}
+          VOCAB_SIZE: ${{ inputs.vocab_size || '2048' }}
+        run: |
+          test "$CONTEXT" = "220" || { echo "::error::Contexto precisa ser 220; altere a medição e o preflight antes de mudar."; exit 1; }
+          test "$VOCAB_SIZE" = "2048" || { echo "::error::Vocabulário precisa ser 2048; altere a medição e o preflight antes de mudar."; exit 1; }
+
+      - name: Preflight estrito — direitos independentes, escala e diversidade
+        run: |
+          python -m py_compile scripts/preflight_strict_pretraining.py
+          python scripts/preflight_strict_pretraining.py --data-dir corpus --manifest corpus/fontes.json --token-budget corpus/token-budget.json --report artifacts/preflight/preflight.json
+
+      - name: Preservar relatório do preflight
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bach-strict-preflight-report
+          path: artifacts/preflight/preflight.json
+          if-no-files-found: warn
+          retention-days: 30
 
       - name: Validar corpus e arquitetura
         run: |
