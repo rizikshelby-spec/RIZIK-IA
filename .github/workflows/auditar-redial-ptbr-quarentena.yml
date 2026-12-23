@@ -1,5 +1,18 @@
 name: Auditar candidato ReDial PT-BR (quarentena; sem treino)
 on:
+  push:
+    branches: ["**"]
+    paths:
+      - ".github/workflows/auditar-redial-ptbr-quarentena.yml"
+      - "scripts/importar_redial_ptbr_quarentena.py"
+      - "scripts/testar_importar_redial_ptbr_quarentena.py"
+      - "requirements-corpus.txt"
+  pull_request:
+    paths:
+      - ".github/workflows/auditar-redial-ptbr-quarentena.yml"
+      - "scripts/importar_redial_ptbr_quarentena.py"
+      - "scripts/testar_importar_redial_ptbr_quarentena.py"
+      - "requirements-corpus.txt"
   workflow_dispatch:
 
 permissions:
