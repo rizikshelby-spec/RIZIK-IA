@@ -46,8 +46,8 @@ jobs:
 
       - name: Validar código, direitos, splits e regressões antes de treinar
         run: |
-          python -m py_compile motor_generativo.py validar_corpus.py scripts/preparar_gutenberg_bach.py scripts/auditar_caminho_generativo.py
-          python -m unittest scripts.testar_motor_generativo scripts.testar_validar_corpus scripts.testar_preparar_gutenberg_bach -v
+          python -m py_compile motor_generativo.py validar_corpus.py scripts/preparar_gutenberg_bach.py scripts/auditar_caminho_generativo.py scripts/preflight_strict_pretraining.py
+          python -m unittest scripts.testar_motor_generativo scripts.testar_validar_corpus scripts.testar_preparar_gutenberg_bach scripts.testar_preflight_strict_pretraining scripts.testar_integracao_preflight_motor -v
 
       - name: Preparar todas as obras aprovadas com hashes e direitos conferidos
         run: |
