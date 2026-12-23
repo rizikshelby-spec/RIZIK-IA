@@ -1857,7 +1857,19 @@ function definirModoAdulto(ativo) {
 }
 
 async function pesquisaProfunda(q, fundo = true, salvarArquivo = false, optsExtra = {}) {
-  const planoCognitivo = optsExtra.researchPlan || AgenteCognitivo.plan(q, { history: history.slice(0, -1) });
+  const mensagemOriginal = history.length && history[history.length - 1]?.type === "user"
+    ? String(history[history.length - 1].text || q)
+    : String(q || "");
+  const instructionPlan = optsExtra.instructionPlan || CompreensaoInstrucoes.interpretar(mensagemOriginal, {
+    history: history.slice(0, -1),
+    dialogState: GerenciadorDialogo.getEstado?.()
+  });
+  if (instructionPlan.clarificationNeeded === true) {
+    falar("Consigo pesquisar, mas preciso identificar a que “isso” se refere. Qual é o assunto ou a etapa que você quer que eu investigue?", "bot", "🧭 esclarecimento de contexto");
+    return;
+  }
+  const cognitiveBase = optsExtra.researchPlan || AgenteCognitivo.plan(q, { history: history.slice(0, -1) });
+  const planoCognitivo = { ...cognitiveBase, instructionPlan };
   q = planoCognitivo.query || q;
   const profundidadeDivisao = Number.isInteger(optsExtra._themeSplitDepth) ? optsExtra._themeSplitDepth : 0;
   const consultasEstruturadas = Array.isArray(planoCognitivo.searchQueries) && planoCognitivo.searchQueries.length > 1;
@@ -2464,6 +2476,10 @@ async function rotear(texto, profundidadeRoteamento = 0) {
     dialogState: GerenciadorDialogo.getEstado?.()
   });
   planoCognitivoInicial.instructionPlan = planoInstrucao;
+  if (planoInstrucao.clarificationNeeded === true) {
+    falar("Consigo continuar, mas preciso identificar a que “isso” se refere. Qual é a tarefa ou etapa que você quer que eu execute?", "bot", "🧭 esclarecimento de contexto");
+    return;
+  }
   const planoEspecialista = Especialistas.plan(texto, { cognitivePlan: planoCognitivoInicial, instructionPlan: planoInstrucao });
   planoCognitivoInicial.specialist = planoEspecialista;
   if (planoCognitivoInicial.needsResearchTopic === true) {
