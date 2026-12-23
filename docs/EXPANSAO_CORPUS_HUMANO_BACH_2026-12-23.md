@@ -175,7 +175,7 @@ Esse orçamento é uma contagem do **candidato textual**, não uma prova de que 
 
 - Diálogos humanos disponíveis e com licença/consentimento registrados não são suficientes, ainda, para criar holdouts de autores independentes.
 - OASST fica bloqueado pelo split de autoria (5 famílias, sendo uma com 548 dos 552 exemplos).
-- Os cinco novos livros Gutenberg e os novos candidatos de diálogo permanecem em quarentena/revisão; nenhum texto foi promovido para treino.
+- Os cinco IDs Gutenberg rechecados são sobreposição do lote de 14 obras, não expansão incremental; permanecem em quarentena. Os diálogos próprios continuam apenas no plano de coleta, sem conversas coletadas.
 - O gate de escala do checkpoint não passou.
 - Não executar SFT até que o relatório real mostre holdouts externos suficientes, volume de respostas assistant, categorias, fontes e permissões aprovadas, e o checkpoint passe o gate de escala.
 - Os 31 casos congelados permanecem fora de treino, RAG, geração de exemplos e ajuste de prompt; a avaliação final ainda não foi executada.
