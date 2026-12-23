@@ -10,6 +10,9 @@ on:
       - "tokenizador_bpe.js"
       - "treinar_conversas.py"
       - "scripts/testar_treino_conversas.py"
+      - "scripts/validar_prontidao_sft.py"
+      - "scripts/testar_prontidao_sft.py"
+      - ".github/workflows/treinar-bachgpt-sft-validado.yml"
       - "scripts/auditar_idiomas_oasst.py"
       - "scripts/testar_auditar_idiomas_oasst.py"
       - "exportar_motor_onnx.py"
@@ -156,6 +159,10 @@ jobs:
           python -m unittest scripts.testar_benchmark_bach -v
       - name: Testar treinamento conversacional supervisionado
         run: python -m unittest scripts.testar_treino_conversas -v
+      - name: Testar preflight de dados, escala, permissões e holdout do SFT BACH
+        run: |
+          python -m py_compile scripts/validar_prontidao_sft.py scripts/testar_prontidao_sft.py
+          python -m unittest scripts.testar_prontidao_sft -v
       - name: Testar métricas independentes de áudio e visão
         run: |
           python -m py_compile avaliacao/audio/avaliar_asr.py avaliacao/visao/avaliar_visao.py scripts/testar_percepcao.py
