@@ -84,6 +84,8 @@ def main():
             "elapsed_ms":round(elapsed,2),"tokens_per_second":round(len(new_ids)/(elapsed/1000),2) if elapsed>0 else None,
             "human_score":None,"reviewer_notes":None,"rubric":case["rubric"]})
     quality=evaluate_report(report)
+    # Persistir o gate no mesmo JSON que será arquivado e consumido pelo gate de publicação.
+    report["quality_gate"]=quality
     target=outdir/f"benchmark-{stamp}.json"
     target.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps({"status":report["status"],"cases":len(report["results"]),
