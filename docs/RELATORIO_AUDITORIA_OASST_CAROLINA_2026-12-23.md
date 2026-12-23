@@ -1,0 +1,141 @@
+# Auditoria de diversidade OASST + Carolina — 23/12/2026
+
+## Decisão
+
+**O SFT continua bloqueado.** OASST1/OASST2 oferece conversas humanas autorizadas, mas a concentração de autoria deixa os holdouts externos muito pequenos. O Corpus Carolina acrescenta um candidato de volume relevante para pré-treinamento linguístico, mas seus 15 documentos continuam em quarentena: a taxonomia `public_domain_works` não é prova suficiente de direitos no Brasil nem de autorização de treinamento, uso comercial ou distribuição de checkpoints.
+
+Nenhum dos artefatos descritos abaixo foi promovido ao corpus ativo. Nenhum pré-treino, SFT ou alteração de pesos/checkpoints foi executado nesta auditoria.
+
+## 1. OASST1 + OASST2 — artefato real
+
+Artefato de importação:
+- Workflow run: `51279529298`
+- Artifact: `17639981391` (`bach-openassistant-ptbr-candidate`)
+- SHA-256 do ZIP recebido: `2a2d54e3a722a615437ec8fa0067e9630f518420dd23eaa6177f133ff75f1c3f`
+- SHA-256 do JSONL de conversas: `9ed8389fd6d0362228501d33c1ca12fad18ec46f93eb3d970ddf221c87a23865`
+- SHA-256 das preferências: `7775807146dc2bccaa5d6db8d82d85a8d48aa2a32fa30c78afebbb5391827f65`
+
+Contagens do artefato:
+- 411 caminhos de conversa elegíveis;
+- 1.038 mensagens elegíveis;
+- 724 pares de preferência humana, mantidos em arquivo separado do SFT;
+- 55 autores de respostas assistant;
+- 408 árvores com autores de resposta identificados;
+- 10 componentes conectados por autoria.
+
+Concentração, recalculada a partir do relatório e das famílias opacas exportadas:
+- maior componente: 386 de 408 árvores (94,6078%);
+- autor assistant mais recorrente: 239 de 408 árvores (58,5784%);
+- maior componente no JSONL exportado: 400 de 411 caminhos (97,3236%).
+
+A regra correta é manter juntas todas as árvores ligadas pelo mesmo autor de resposta. Não dividir esse componente, não trocar a seed para forçar holdouts e não usar autores de prompt como substitutos de autores assistant.
+
+### Preflight real de preparação
+
+Artefato do relatório:
+- Workflow run: `51279529298`
+- Artifact: `17639688622`
+- SHA-256 do ZIP recebido: `a5a7aa91b6497c8f1b4a1ab23cdafc9202767022dc96bb495a38b5c6b8140257`
+
+Resultado: `blocked_insufficient_author_holdouts`.
+
+| Medida | Resultado |
+|---|---:|
+| Conversas de entrada após composição | 516 |
+| Pares humanos vistos | 724 |
+| Exemplos de preferência adicionados após deduplicação | 105 |
+| Preferências duplicadas | 609 |
+| Preferências rejeitadas | 10 |
+| Treino externo | 513 |
+| Validação externa | 2 |
+| Teste externo | 1 |
+| Mínimo operacional por holdout | 26 |
+
+O preflight terminou antes de escrever `sft/conversas.jsonl` ou os holdouts. O relatório confirma `sft_started=false`, `training_started=false`, `checkpoint_modified=false`, `quality_approval=false` e `publication_approval=false`.
+
+**Interpretação:** a falha é de diversidade/concentração de autoria e volume supervisionado independente. Não é correto fragmentar o componente maior ou reduzir os mínimos para obter uma aprovação artificial. A próxima expansão de SFT precisa vir de mais diálogos originais com autores de respostas independentes, consentimento explícito e revisão humana.
+
+## 2. Carolina 2.0.1 — candidato de pré-treinamento, não SFT
+
+Artefato de quarentena:
+- Workflow run: `51280480247`
+- Artifact: `17640841281` (`bach-carolina-review-candidates`)
+- SHA-256 do ZIP recebido: `0b3522ebf977374fe5af6f4bdc2341fd2f42e266e9c49367ff21620b2c213c4d`
+- Dataset: `carolina-c4ai/corpus-carolina`
+- Versão: `2.0.1 (Bea)`
+- Commit imutável resolvido: `55e63a519393c70a48dcfa14a558499c6bb0583b`
+
+### Taxonomia public_domain_works
+
+- 26 registros lidos;
+- 15 documentos candidatos aceitos para quarentena;
+- 7 rejeitados por possível dado pessoal;
+- 4 rejeitados por excesso de tamanho;
+- 1.104.260 caracteres nos 15 arquivos de texto exportados;
+- 7 valores de autoria distintos nos metadados;
+- SHA-256 de todos os 15 arquivos de texto recalculado e correspondente ao manifesto.
+
+Distribuição de caracteres por autoria declarada:
+
+| Autoria do metadado | Documentos | Caracteres | Participação |
+|---|---:|---:|---:|
+| Salomão Rovedo | 9 | 746.872 | 67,64% |
+| Sylvia Senny | 1 | 136.245 | 12,34% |
+| Achilles Cleto Cabral da Luz | 1 | 133.998 | 12,13% |
+| Priscila Lima Rovedo | 1 | 46.566 | 4,22% |
+| Angela Maciel Nogueira | 1 | 29.773 | 2,70% |
+| Alberte Momán | 1 | 9.587 | 0,87% |
+| Isabel Lima | 1 | 1.219 | 0,11% |
+| **Total** | **15** | **1.104.260** | **100%** |
+
+A concentração de 67,64% em Salomão Rovedo deve permanecer visível na auditoria. Não se deve contar somente o número de autores ou títulos; a medição por caracteres e, depois, por tokens do tokenizer oficial é necessária.
+
+### Limite de licença e situação de uso
+
+O cabeçalho do Carolina declara CC BY 4.0, mas os textos originais têm licenças heterogêneas. Nesta exportação, a taxonomia `pub` não trouxe licença individual dentro de `biblFull`; os itens foram classificados apenas como `Public-Domain-Candidate`. O próprio importador mantém `training_permission=false`, `commercial_use_allowed=false` e `legal_reviewed=false` para cada documento.
+
+Portanto:
+- a licença geral CC BY do cabeçalho não é aplicada automaticamente ao texto original;
+- o rótulo `Public-Domain-Candidate` não equivale a domínio público confirmado no Brasil;
+- é necessária revisão por documento de autoria, data, coautoria, edição, tradução, notas, imagens, terceiros e referência original;
+- os sete registros rejeitados por possível dado pessoal permanecem excluídos;
+- a taxonomia `wik` foi corretamente rejeitada: 1.088 registros, todos sem licença de fonte em `biblFull`, zero documentos aceitos.
+
+Este pacote é uma fila de revisão, não um corpus autorizado.
+
+## 3. Projeção de diversidade — apenas diagnóstico aritmético
+
+A proposta literária atual registra:
+- caracteres de treino-base: 3.397.461;
+- caracteres atribuídos a Machado de Assis: 2.998.523;
+- novas obras propostas no split canônico: 1.552.077 caracteres;
+- total projetado antes de Carolina: 4.949.538 caracteres;
+- participação projetada de Machado: 60,5819%.
+
+O volume de Carolina recebido em quarentena (1.104.260 caracteres) é numericamente maior que os 1.047.508 caracteres adicionais necessários para reduzir essa participação para menos de 50%, caso todos os seus caracteres fossem válidos e pertencessem a autorias distintas de Machado. Nessa hipótese puramente aritmética, a participação de Machado seria 49,5313%.
+
+**Essa hipótese não é um resultado de diversidade aprovado.** Os direitos dos 15 documentos não foram confirmados, a autoria precisa de revisão, a concentração dentro do próprio Carolina é elevada e a contagem de caracteres não substitui tokens BPE, auditoria de duplicação, split por autor nem preflight real.
+
+A fila separada de cinco novas obras Gutenberg também continua pendente de revisão item a item; seus caracteres ainda não foram somados à projeção.
+
+## 4. Trabalho de implementação e controles
+
+A branch de preparação acrescenta ao relatório OASST métricas explícitas de:
+- participação do maior autor assistant nas árvores;
+- proporção de árvores no maior componente de autoria;
+- proporção dos caminhos efetivamente exportados no maior componente;
+- distribuição de tamanho dos componentes por árvore e por conversa exportada.
+
+O relatório continua sem exportar identificadores pessoais. A Carolina passa a registrar contagem de caracteres e hash do conteúdo em cada documento, além da distribuição por autoria. Essas métricas são diagnósticas; não promovem registros nem liberam treinamento.
+
+## 5. Próximas condições de saída
+
+1. Revisão humana e jurídica individual dos 15 documentos Carolina; excluir qualquer item sem prova suficiente de direitos no Brasil e do escopo de uso pretendido.
+2. Conferir o fac-símile ou fonte oficial e a integridade de cada edição; revisar PII, OCR, conteúdo de terceiros e qualidade do português.
+3. Medir novamente caracteres e tokens BPE somente dos itens que forem realmente aprovados.
+4. Recalcular diversidade de autoria e duplicação sobre o corpus combinado e reconstruir splits por obra/autoria.
+5. Coletar conversas humanas originais de novos autores assistant, com consentimento explícito e revisões independentes; manter OASST e novas fontes em quarentena até passar o preflight completo.
+6. Executar o preflight real somente com os arquivos, hashes e permissões finais. Se qualquer gate falhar, não executar SFT.
+7. Manter os 31 casos congelados fora de treino, RAG, geração de exemplos e ajustes específicos; retomar a avaliação reservada somente após a etapa independente de generalização.
+
+**Estado final desta auditoria:** nenhum documento Carolina aprovado para treino; nenhum SFT iniciado; nenhum peso/checkpoint alterado; nenhuma versão conversacional aprovada ou publicada.
