@@ -78,7 +78,7 @@ class PiraCandidateTests(unittest.TestCase):
             "test": [],
         })
         self.assertEqual(len(records), 1)
-        self.assertTrue(records[0]["families"]["origin"].startswith("pira:un-excerpt-sha256:"))
+        self.assertEqual(records[0]["families"]["origin"], "pira:un-reports:shared-unresolved-source")
         self.assertNotIn("Trecho de relatório", str(records[0]))
 
     def test_pii_is_rejected_and_conflicting_duplicate_question_is_quarantined(self):
@@ -91,6 +91,24 @@ class PiraCandidateTests(unittest.TestCase):
         self.assertEqual(records, [])
         self.assertEqual(report["rejected"]["possible_pii"], 1)
         self.assertEqual(report["rejected"]["same_question_conflicting_validated_answers"], 2)
+
+
+    def test_parquet_float_flags_reject_generic_and_unverified_answers(self):
+        rows = [
+            row(qa_id="G1", question_generic=1.0),
+            row(qa_id="A1", in_text=0.0),
+        ]
+        records, report = prepare_rows({"train": rows, "validation": [], "test": []})
+        self.assertEqual(records, [])
+        self.assertEqual(report["rejected"]["generic_question"], 1)
+        self.assertEqual(report["rejected"]["answer_not_verified_in_supporting_text"], 1)
+
+    def test_missing_binary_annotation_is_blocked(self):
+        candidate = row(qa_id="M1")
+        candidate["question_generic"] = None
+        records, report = prepare_rows({"train": [candidate], "validation": [], "test": []})
+        self.assertEqual(records, [])
+        self.assertEqual(report["rejected"]["missing_or_invalid_generic_question_flag"], 1)
 
     def test_manifest_never_authorizes_training_and_preserves_split(self):
         with __import__("tempfile").TemporaryDirectory() as td:
