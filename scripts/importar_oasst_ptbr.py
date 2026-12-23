@@ -530,6 +530,10 @@ def build_conversations(
     visited_nodes = set()
 
     def walk(node: dict[str, Any], path: list[dict[str, Any]], tree_id: str) -> None:
+        family_id = authorship_by_tree.get((dataset["slug"], tree_id))
+        if not family_id:
+            diagnostics["tree_without_supervised_author_family"] += 1
+            return
         message_id = str(node["message_id"])
         if message_id in visited_nodes:
             return
@@ -581,7 +585,7 @@ def build_conversations(
                 "category": infer_category(messages),
                 "families": {
                     "origin": f"openassistant:{dataset['slug']}:tree:{tree_id}",
-                    # Árvores que compartilham qualquer participante ficam no mesmo split.
+                    # Famílias agrupam apenas autores assistant de respostas exportadas.
                     "authorship": family_id,
                     "task": f"openassistant:{dataset['slug']}:dialogue-tree:{tree_id}",
                     "structure": f"openassistant:{dataset['slug']}:path:{leaf_id}",
