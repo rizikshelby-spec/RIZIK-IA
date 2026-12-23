@@ -142,6 +142,11 @@ class MotorStrictPreflightIntegrationTests(unittest.TestCase):
             self.assertEqual(report["summary"]["train_literary_author_count"], 4)
             self.assertEqual(report["summary"]["train_literary_genre_count"], 4)
             self.assertTrue(report_path.is_file())
+            budget_path = report_path.with_name("preflight-token-budget.json")
+            self.assertTrue(budget_path.is_file())
+            saved_budget = json.loads(budget_path.read_text(encoding="utf-8"))
+            self.assertEqual(saved_budget["splits"]["train"]["tokens_including_eos"], report["summary"]["train_tokens"])
+            self.assertEqual(report["token_budget_sha256"], hashlib.sha256(budget_path.read_bytes()).hexdigest())
             self.assertFalse(report["training_started"])
             self.assertFalse(report["checkpoint_modified"])
 
