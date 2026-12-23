@@ -23,6 +23,7 @@ concurrency:
 
 jobs:
   prepare-train-evaluate:
+    if: false # Pipeline legado com revisão do proprietário; aguardando preflight estrito independente.
     runs-on: ubuntu-latest
     timeout-minutes: 240
     env:
