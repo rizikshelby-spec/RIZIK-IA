@@ -6,7 +6,12 @@ import unittest
 from pathlib import Path
 
 from scripts.importar_oasst_ptbr import make_source_manifest
-from scripts.preparar_oasst_v2 import prepare
+from scripts.preparar_oasst_v2 import (
+    dialogue_turn_depth_counts,
+    messages_only_sha256,
+    prepare,
+    reclassify_categories_from_user_prompts,
+)
 
 
 def fixture_rows(count=60):
@@ -37,6 +42,52 @@ def fixture_rows(count=60):
 
 
 class PrepareOASSTV2Tests(unittest.TestCase):
+    def test_categories_use_user_prompts_not_assistant_topic_words(self):
+        rows = [
+            {
+                "messages": [
+                    {"role": "user", "content": "Oi, tudo bem?"},
+                    {"role": "assistant", "content": "Posso explicar Python, programação e código."},
+                ],
+                "category": "programacao",
+            },
+            {
+                "messages": [
+                    {"role": "user", "content": "Quanto é 15% de 80?"},
+                    {"role": "assistant", "content": "Vamos falar sobre Linux e software depois."},
+                ],
+                "category": "dialogo-geral-ptbr",
+            },
+        ]
+        original = reclassify_categories_from_user_prompts(rows)
+        self.assertEqual(original, {"dialogo-geral-ptbr": 1, "programacao": 1})
+        self.assertEqual(
+            [row["category"] for row in rows],
+            ["dialogo-geral-ptbr", "matematica"],
+        )
+
+    def test_messages_fingerprint_ignores_derived_category_labels(self):
+        rows = [
+            {"messages": [{"role": "user", "content": "Olá"}, {"role": "assistant", "content": "Oi!"}],
+             "category": "dialogo-geral-ptbr"},
+        ]
+        first = messages_only_sha256(rows)
+        rows[0]["category"] = "programacao"
+        self.assertEqual(first, messages_only_sha256(rows))
+        self.assertEqual(len(first), 64)
+
+    def test_turn_depth_counts_distinguish_single_and_multiturn_examples(self):
+        rows = [
+            {"messages": [{"role": "user", "content": "A"}, {"role": "assistant", "content": "B"}]},
+            {"messages": [
+                {"role": "user", "content": "A"},
+                {"role": "assistant", "content": "B"},
+                {"role": "user", "content": "C"},
+                {"role": "assistant", "content": "D"},
+            ]},
+        ]
+        self.assertEqual(dialogue_turn_depth_counts(rows), {"1": 1, "2": 1})
+
     def test_cli_resolves_project_modules_when_run_as_script(self):
         script = Path(__file__).resolve().with_name("preparar_oasst_v2.py")
         with tempfile.TemporaryDirectory() as cwd:
@@ -109,6 +160,12 @@ class PrepareOASSTV2Tests(unittest.TestCase):
             )
             self.assertEqual(report["status"], "prepared_and_validated")
             self.assertEqual(report["sft_diversity_status"], "blocked")
+            self.assertEqual(report["category_policy"], "question_only_expanded_rules_v2")
+            self.assertEqual(len(report["training_messages_sha256"]), 64)
+            self.assertEqual(len(report["validation_messages_sha256"]), 64)
+            self.assertEqual(len(report["test_messages_sha256"]), 64)
+            self.assertEqual(report["train_dialogue_turn_depth_counts"], {"1": 20})
+            self.assertEqual(report["train_multiturn_conversations"], 0)
             self.assertTrue((output / "diversity-audit.json").is_file())
             self.assertFalse((output / "corpus").exists())
 
