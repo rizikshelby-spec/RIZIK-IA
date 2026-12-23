@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Prepara cinco obras brasileiras de autores adicionais em quarentena BACH.
+"""Reconfere cinco obras já presentes no pacote Gutenberg de 14 itens.
 
-Este importador apenas baixa textos candidatos, calcula hashes e registra
-proveniência. Nunca concede permissão de treino, uso comercial ou checkpoint.
+Este fluxo é um cross-check de integridade/limpeza em quarentena, não uma
+expansão incremental. Não atribui novas divisões nem concede permissões.
 """
 from __future__ import annotations
 
@@ -44,7 +44,7 @@ WORKS = [
         ),
         "genre": "poetry",
         "subject": "poesia brasileira e romantismo",
-        "proposed_split": "train",
+        "proposed_split": "crosscheck_only",
         "source_urls": [
             "https://www.gutenberg.org/ebooks/74854",
             "https://www.academia.org.br/academicos/goncalves-dias/biografia",
@@ -129,7 +129,7 @@ WORKS = [
         ),
         "genre": "novel",
         "subject": "romance brasileiro, internato e formação",
-        "proposed_split": "validation",
+        "proposed_split": "crosscheck_only",
         "source_urls": [
             "https://www.gutenberg.org/ebooks/68541",
             "https://www.academia.org.br/academicos/raul-pompeia/biografia",
@@ -155,7 +155,7 @@ WORKS = [
         ),
         "genre": "novel",
         "subject": "romance brasileiro e sociedade urbana",
-        "proposed_split": "test",
+        "proposed_split": "crosscheck_only",
         "source_urls": [
             "https://www.gutenberg.org/ebooks/67831",
             "https://www.academia.org.br/academicos/jose-de-alencar/biografia",
@@ -270,40 +270,34 @@ def prepare(
             "sha256": digest,
         })
 
-    train_authors = BASELINE_TRAIN_AUTHORS | {
-        work["author"] for work in WORKS if work["proposed_split"] == "train"
-    }
-    validation_authors = {work["author"] for work in WORKS if work["proposed_split"] == "validation"}
-    test_authors = {work["author"] for work in WORKS if work["proposed_split"] == "test"}
+    overlap_ids = sorted(str(work["ebook_id"]) for work in WORKS)
     manifest = {
         "schema_version": 1,
-        "batch": "bach-author-diversity-candidates-2026-12-23",
+        "batch": "bach-gutenberg-five-item-crosscheck-2026-12-23",
         "created_at": ACCESS_DATE,
         "status": "quarantined_pending_human_review",
-        "corpus_type": "monolingual_pretraining_text",
-        "baseline_train_authors": sorted(BASELINE_TRAIN_AUTHORS),
-        "proposed_train_authors_after_merge": sorted(train_authors),
-        "proposed_validation_authors_unseen_in_train": sorted(validation_authors - train_authors),
-        "proposed_test_authors_unseen_in_train": sorted(test_authors - train_authors),
+        "purpose": "Cross-check only: all five eBook IDs already exist in the separate 14-work Gutenberg quarantine package.",
+        "corpus_type": "monolingual_pretraining_text_crosscheck_only",
+        "primary_quarantine_batch": "bach-gutenberg-ptbr-review-candidates",
+        "overlap_with_primary_14_work_batch": overlap_ids,
+        "incremental_corpus_documents": 0,
+        "split_assignment": "none_crosscheck_only",
         "proposed_split_is_approved": False,
         "sources": sources,
         "documents": documents,
         "training_permission": False,
+        "commercial_use_allowed": False,
+        "checkpoint_distribution_permission": False,
         "training_started": False,
         "active_corpus_modified": False,
         "checkpoint_modified": False,
         "note": (
-            "Quatro arquivos candidatos, não um manifesto aprovado para o treinador. "
-            "As divisões propostas precisam ser revisadas e refeitas no manifesto final "
-            "de obras inteiras; todos os direitos e permissões permanecem falsos."
+            "Os cinco eBooks são duplicatas de IDs do pacote principal de 14 obras. "
+            "Este pacote serve somente para comparar bytes de origem, limpeza, "
+            "marcadores de figuras e SHA-256; não acrescenta obras nem autorias e "
+            "não atribui partições. Todas as permissões permanecem false."
         ),
     }
-    if not (validation_authors - train_authors):
-        raise ValueError("A proposta não contém autoria inédita na validação.")
-    if not (test_authors - train_authors):
-        raise ValueError("A proposta não contém autoria inédita no teste.")
-    if len(train_authors) < 4:
-        raise ValueError("A proposta não alcança quatro autorias no treino após a combinação.")
     (output / "fontes.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
@@ -311,13 +305,16 @@ def prepare(
     report = {
         "schema_version": 1,
         "status": "quarantined_pending_human_review",
+        "purpose": "crosscheck_only_duplicate_ids_from_primary_14_work_quarantine_batch",
         "documents_total": len(report_rows),
+        "incremental_corpus_documents": 0,
+        "overlap_with_primary_14_work_batch": overlap_ids,
         "total_characters": sum(item["characters"] for item in report_rows),
-        "unique_sha256": len({item["sha256"] for item in report_rows}),
-        "proposed_train_authors": sorted(train_authors),
-        "proposed_validation_unseen_authors": sorted(validation_authors - train_authors),
-        "proposed_test_unseen_authors": sorted(test_authors - train_authors),
+        "unique_clean_sha256": len({item["sha256"] for item in report_rows}),
+        "figure_markers_removed_total": sum(item.get("figure_markers_removed", 0) for item in report_rows),
         "training_permission": False,
+        "commercial_use_allowed": False,
+        "checkpoint_distribution_permission": False,
         "training_started": False,
         "active_corpus_modified": False,
         "checkpoint_modified": False,
