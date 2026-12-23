@@ -56,7 +56,7 @@ function extractConstraints(text) {
   const result = [];
   const patterns = [
     { kind: "preserve", re: /\b(?:preserve|mantenha|nao altere|nao modifique|nao mexa|nao substitua|sem mudar|sem alterar|sem modificar|ordem original)\b/i },
-    { kind: "exclude", re: /\b(?:nao\s+(?:(?:use|utilize|inclua|adicione|treine|publique|pesquise|procure|busque|consulte|acesse|invente|apague|exclua|modifique|altere|substitua|execute|ative)\b|(?:e\s+)?(?:necessario|precisa)\s+(?:pesquisar|buscar|consultar))|sem\s+(?:usar|utilizar|incluir|pesquisar|consultar|acessar)\b|evite\s+(?:pesquisar|buscar|consultar|usar|utilizar)\b/i },
+    { kind: "exclude", re: /\b(?:nao\s+(?:(?:use|utilize|inclua|adicione|treine|publique|pesquise|procure|busque|consulte|acesse|invente|apague|exclua|modifique|altere|substitua|execute|ative)\b|(?:e\s+)?(?:necessario|precisa)\s+(?:pesquisar|buscar|consultar))|sem\s+(?:usar|utilizar|incluir|pesquisar|consultar|acessar)\b|evite\s+(?:pesquisar|buscar|consultar|usar|utilizar)\b)/i },
     { kind: "exclude", re: /\b(?:sem|nao)\s+(?:usar|utilizar)\s+(?:apis?|modelos?\s+externos?|servicos?\s+externos?|provedores?\s+externos?)\b/i },
     { kind: "scope", re: /\b(?:somente|apenas|exclusivamente|limite-se|restrinja|dentro do escopo|so com|unicamente)\b/i },
     { kind: "requirement", re: /\b(?:obrigatorio|deve|precisa|tem que|inclua|incluindo|comprove|confirme|garanta|exatamente)\b/i },
