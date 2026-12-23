@@ -470,7 +470,7 @@ def execute_strict_pretraining_preflight(
     with tempfile.TemporaryDirectory(prefix="bach-strict-preflight-") as temporary:
         budget_path = Path(temporary) / "token-budget.json"
         budget_path.write_text(
-            json.dumps(budget, ensure_ascii=False, indent=2) + "\\n",
+            json.dumps(budget, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
         )
         report = audit_preflight(
@@ -558,7 +558,7 @@ def main():
     except (OSError, ValueError, KeyError) as exc:
         raise SystemExit(f"PRÉ-TREINO BLOQUEADO: preflight estrito inválido: {exc}") from exc
     print(
-        "PRE-FLIGHT ESTRITO BACH:\\n"
+        "PRE-FLIGHT ESTRITO BACH:\n"
         + json.dumps(strict_preflight, ensure_ascii=False, indent=2),
         flush=True,
     )
