@@ -310,7 +310,6 @@ function plan(question,context={}){
   &&/\d/.test(raw)&&/[+*/^×÷%-]/.test(raw);
  const percentageQuestion=/\b\d+(?:[.,]\d+)?\s*%\s*(?:de|do|da)\s*\d+(?:[.,]\d+)?\b/.test(rawNorm);
  const asksDeterministic=/\b(calcul\w*|resolv\w*|simplifiqu\w*|porcentagem|juros compostos|raiz quadrada|equacao|dias uteis|convert\w*|convers(?:ao|oes)\s+de\s+unidades?)\b/.test(rawNorm)
-  &&(!/^\s*(?:resolv\w*|simplifiqu\w*|calcul\w*)\b/.test(rawNorm)||explicitArithmetic)
   ||fractionComparison||bareArithmetic||percentageQuestion||explicitArithmetic;
  const execution=buildExecutionPlan({intentInfo,shouldResearch,asksCode,asksFiles,asksMedia,asksDeterministic});
  if(current)requiredEvidence.push("publication_date_within_"+freshnessWindowDays+"_days");
