@@ -8,6 +8,11 @@ não grava checkpoint e não mede capacidade conversacional geral. Seu único ob
 from __future__ import annotations
 
 import json
+import sys
+from pathlib import Path
+
+# Executado como script dentro de scripts/: inclui a raiz do repositório.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import torch
 
