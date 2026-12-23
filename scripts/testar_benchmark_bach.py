@@ -3,6 +3,7 @@ from pathlib import Path
 from unittest.mock import patch
 import avaliar_bach
 from avaliacao.quality_gate import load_criteria, score_response, evaluate_report
+from tokenizador_bpe import ByteBPETokenizer
 
 ROOT = Path(__file__).resolve().parents[1]
 
