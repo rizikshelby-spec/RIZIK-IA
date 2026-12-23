@@ -110,6 +110,25 @@ class PiraCandidateTests(unittest.TestCase):
         self.assertEqual(records, [])
         self.assertEqual(report["rejected"]["missing_or_invalid_generic_question_flag"], 1)
 
+
+    def test_same_source_family_never_crosses_official_splits(self):
+        rows = [
+            row(qa_id="TRAIN1", question="Como se forma um estuário?", answer="Pelo encontro de águas.", scopus_id="2-s2.0-111"),
+            row(qa_id="TEST1", split="test", question="Qual é a biodiversidade costeira?", answer="É a variedade de espécies costeiras.", scopus_id="2-s2.0-111"),
+        ]
+        records, report = prepare_rows({"train": [rows[0]], "validation": [], "test": [rows[1]]})
+        self.assertEqual(len(records), 1)
+        self.assertEqual(records[0]["upstream_split"], "test")
+        self.assertEqual(report["rejected"]["source_family_split_overlap_dropped"], 1)
+
+    def test_same_normalized_question_never_crosses_official_splits(self):
+        train = row(qa_id="TRAIN1", question="Qual é a temperatura média?", answer="A média é 20 graus.", scopus_id="2-s2.0-111")
+        test = row(qa_id="TEST1", split="test", question="Qual é a temperatura média?", answer="A média é 20 graus.", scopus_id="2-s2.0-222")
+        records, report = prepare_rows({"train": [train], "validation": [], "test": [test]})
+        self.assertEqual(len(records), 1)
+        self.assertEqual(records[0]["upstream_split"], "test")
+        self.assertEqual(report["rejected"]["question_split_overlap_dropped"], 1)
+
     def test_manifest_never_authorizes_training_and_preserves_split(self):
         with __import__("tempfile").TemporaryDirectory() as td:
             report = write_candidate(td, {
