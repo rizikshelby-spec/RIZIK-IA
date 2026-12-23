@@ -217,6 +217,39 @@ def encode_conversation(row,tokenizer,context):
         raise ValueError("Nenhuma janela contém tokens assistant treináveis.")
     return windows
 
+def category_sampling_order(categories, strategy="none", seed=20261223):
+    """Índices de uma época com peso 1/sqrt(n) para categorias raras."""
+    labels = [str(value or "sem_categoria") for value in categories]
+    if not labels:
+        return []
+    if strategy not in {"none", "sqrt"}:
+        raise ValueError("category balance precisa ser 'none' ou 'sqrt'.")
+    if strategy == "none":
+        order = list(range(len(labels)))
+        random.Random(int(seed)).shuffle(order)
+        return order
+    counts = {}
+    for label in labels:
+        counts[label] = counts.get(label, 0) + 1
+    weights = torch.tensor(
+        [1.0 / math.sqrt(counts[label]) for label in labels],
+        dtype=torch.double,
+    )
+    generator = torch.Generator(device="cpu")
+    generator.manual_seed(int(seed))
+    return torch.multinomial(
+        weights, num_samples=len(labels), replacement=True, generator=generator
+    ).tolist()
+
+
+def sampling_category_counts(categories, indices):
+    counts = {}
+    for index in indices:
+        label = str(categories[index] or "sem_categoria")
+        counts[label] = counts.get(label, 0) + 1
+    return dict(sorted(counts.items()))
+
+
 def batch_examples(examples,indices,device):
     xs=torch.tensor([examples[i][0] for i in indices],dtype=torch.long,device=device)
     ys=torch.tensor([examples[i][1] for i in indices],dtype=torch.long,device=device)
@@ -355,6 +388,8 @@ def main():
     ap.add_argument("--min-lr-ratio",type=float,default=0.1)
     ap.add_argument("--patience",type=int,default=8)
     ap.add_argument("--eos-loss-weight",type=float,default=1.0)
+    ap.add_argument("--category-balance",choices=("none","sqrt"),default="none",
+                    help="Balanceia janelas por categoria com pesos 1/sqrt(n), sem alterar o corpus.")
     args=ap.parse_args()
     if args.epochs<1 or args.batch<1 or args.grad_accumulation<1 or args.patience<1:
         raise SystemExit("epochs, batch, grad-accumulation e patience devem ser positivos.")
@@ -371,9 +406,17 @@ def main():
     if args.vocab_size is not None and args.vocab_size!=cfg["vocab_size"]:
         raise SystemExit(f"vocab_size incompatível com o modelo base: {cfg['vocab_size']}.")
     context=cfg["context"]
-    train=[window for r in train_rows for window in encode_conversation(r,tokenizer,context)]
+    train=[]
+    train_categories=[]
+    for row in train_rows:
+        windows=encode_conversation(row,tokenizer,context)
+        train.extend(windows)
+        train_categories.extend([row.get("category","dialogo-geral-ptbr")]*len(windows))
     val=[window for r in val_rows for window in encode_conversation(r,tokenizer,context)]
     test=[window for r in test_rows for window in encode_conversation(r,tokenizer,context)]
+    original_category_window_counts=sampling_category_counts(
+        train_categories, range(len(train_categories))
+    )
     micro_batches=math.ceil(len(train)/args.batch)
     total_steps=max(1,math.ceil(micro_batches/args.grad_accumulation)*args.epochs)
     warmup_steps=int(total_steps*args.warmup_ratio)
@@ -402,8 +445,15 @@ def main():
     total_train_assistant_tokens=sum(sum(window[2]) for window in train)
     total_val_assistant_tokens=sum(sum(window[2]) for window in val)
     total_test_assistant_tokens=sum(sum(window[2]) for window in test)
+    sampled_category_counts_by_epoch=[]
     for epoch in range(1,args.epochs+1):
-        model.train(); order=list(range(len(train))); random.shuffle(order)
+        model.train()
+        order=category_sampling_order(
+            train_categories,
+            strategy=args.category_balance,
+            seed=args.seed+epoch,
+        )
+        sampled_category_counts_by_epoch.append(sampling_category_counts(train_categories,order))
         group_size=args.batch*args.grad_accumulation
         epoch_loss_sum=0.0; epoch_token_count=0.0
         for group_start in range(0,len(order),group_size):
@@ -456,6 +506,9 @@ def main():
       "device":device,"optimizer_steps":optimizer_steps,"gradient_accumulation":args.grad_accumulation,
       "learning_rate":args.lr,"epochs_requested":args.epochs,"epochs_completed":len(history),"early_stopping_patience":args.patience,
        "eos_loss_weight":args.eos_loss_weight,"eos_weighting_applied_to_training_only":args.eos_loss_weight>1.0,
+      "category_balance_strategy":args.category_balance,
+      "original_train_category_window_counts":original_category_window_counts,
+      "sampled_train_category_window_counts_by_epoch":sampled_category_counts_by_epoch,
       "scheduler":"linear-warmup-cosine","warmup_ratio":args.warmup_ratio,"min_lr_ratio":args.min_lr_ratio,
       "generation_preview_file":preview_path.name,"generation_preview_count":len(previews),"generation_preview_tokens":args.preview_tokens,
       **training_provenance,"history":history,
