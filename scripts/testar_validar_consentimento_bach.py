@@ -62,6 +62,12 @@ def make_record(status="pending", all_permissions=False):
             "collected_with_all_participants_permission": True,
         },
         "participants": participants,
+        "message_authorship": {
+            "user_prompt_author_pseudonym": "person-a",
+            "assistant_target_author_pseudonym": "person-b",
+            "assistant_target_human_authored": True,
+            "assistant_target_not_ai_generated": True,
+        },
         "reviewers": reviewers,
         "status": status,
         "training_permission": status == "approved",
@@ -85,6 +91,34 @@ class ConsentValidationTests(unittest.TestCase):
         self.assertTrue(result["valid"])
         self.assertEqual(result["reviewer_count"], 4)
         self.assertTrue(result["training_permission"])
+
+    def test_message_roles_must_map_to_two_consenting_human_participants(self):
+        record = make_record()
+        result = validate_record(record)
+        self.assertTrue(result["valid"])
+        self.assertEqual(record["message_authorship"]["assistant_target_author_pseudonym"], "person-b")
+
+    def test_assistant_target_author_must_be_a_participant(self):
+        record = make_record()
+        record["message_authorship"]["assistant_target_author_pseudonym"] = "unknown-person"
+        with self.assertRaisesRegex(ConsentValidationError, "autor precisa ser um participante"):
+            validate_record(record)
+
+    def test_user_and_assistant_authors_must_be_distinct(self):
+        record = make_record()
+        record["message_authorship"]["assistant_target_author_pseudonym"] = "person-a"
+        with self.assertRaisesRegex(ConsentValidationError, "participantes distintos"):
+            validate_record(record)
+
+    def test_ai_generated_assistant_targets_are_rejected(self):
+        record = make_record()
+        record["message_authorship"]["assistant_target_human_authored"] = False
+        with self.assertRaisesRegex(ConsentValidationError, "escrito originalmente por uma pessoa"):
+            validate_record(record)
+        record = make_record()
+        record["message_authorship"]["assistant_target_not_ai_generated"] = False
+        with self.assertRaisesRegex(ConsentValidationError, "gerada por IA"):
+            validate_record(record)
 
     def test_duplicate_reviewer_pseudonym_is_rejected(self):
         record = make_record()
