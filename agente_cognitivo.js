@@ -306,11 +306,9 @@ function plan(question,context={}){
  const fractionComparison=/\b(compare|comparar|maior|menor|ordene|ordem|diferenca|fracao|fracoes)\b/.test(rawNorm)
   &&(raw.match(/-?\d+\s*\/\s*-?\d+/g)||[]).length===2;
  const bareArithmetic=/^[\d\s()+*/^×÷x%,.?-]+$/.test(raw)&&/\d/.test(raw)&&/[+*/^×÷-]/.test(raw);
- const explicitArithmetic=/^\s*(?:resolv\w*|simplifiqu\w*|calcul\w*)\b/.test(rawNorm)
-  &&/\d/.test(raw)&&/[+*/^×÷%-]/.test(raw);
  const percentageQuestion=/\b\d+(?:[.,]\d+)?\s*%\s*(?:de|do|da)\s*\d+(?:[.,]\d+)?\b/.test(rawNorm);
- const asksDeterministic=/\b(calcul\w*|resolv\w*|simplifiqu\w*|porcentagem|juros compostos|raiz quadrada|equacao|dias uteis|convert\w*|convers(?:ao|oes)\s+de\s+unidades?)\b/.test(rawNorm)
-  ||fractionComparison||bareArithmetic||percentageQuestion||explicitArithmetic;
+ const asksDeterministic=/\b(calcul\w*|resolv\w*|simplific\w*|porcentagem|juros compostos|raiz quadrada|equacao|dias uteis|convert\w*|convers(?:ao|oes)\s+de\s+unidades?)\b/.test(rawNorm)
+  ||fractionComparison||bareArithmetic||percentageQuestion;
  const execution=buildExecutionPlan({intentInfo,shouldResearch,asksCode,asksFiles,asksMedia,asksDeterministic});
  if(current)requiredEvidence.push("publication_date_within_"+freshnessWindowDays+"_days");
  if(primarySources)requiredEvidence.push("primary_or_official_sources");
