@@ -15,6 +15,8 @@ import unicodedata
 from pathlib import Path
 from typing import Any
 
+from treinar_conversas import split_conversations
+
 OLD_FAILED_SFT_DATASET_SHA256 = "27d04345ed4d2d1821f67374779d92db08ace9c6a3d8205f6bb0e79e547ce903"
 OLD_FAILED_BASE_CHECKPOINT_SHA256 = "49db9a7366b1d8824ffdb7d94a600c1dabeedf30d624a2279b02658518b14007"
 OLD_FAILED_BASE_CORPUS_SHA256 = "086876b93b044ac8d331b408f6c1861fc27517adf92a90f7af57bdf9982c4b56"
@@ -140,6 +142,7 @@ def check_sft_readiness(
     minimum_conversations: int = MIN_TRAIN_CONVERSATIONS,
     minimum_assistant_tokens: int = MIN_ASSISTANT_TARGET_TOKENS,
     minimum_tokens_per_parameter: float = MIN_TOKENS_PER_PARAMETER,
+    seed: int = 20261223,
 ) -> dict[str, Any]:
     """Valida todos os pré-requisitos; thresholds menores só são usados em testes."""
     required_paths = [
@@ -162,8 +165,10 @@ def check_sft_readiness(
         rows = load_jsonl(dataset_path)
         source_by_id = _source_index(source_manifest)
         eval_rows = load_jsonl(evaluation_cases_path)
-        train_conversations = len(rows)
-        assistant_tokens = count_assistant_target_tokens(rows, tokenizer)
+        dataset_conversations = len(rows)
+        train_rows, validation_rows, test_rows = split_conversations(rows, seed)
+        train_conversations = len(train_rows)
+        assistant_tokens = count_assistant_target_tokens(train_rows, tokenizer)
     except (OSError, UnicodeDecodeError, ValueError, TypeError) as exc:
         return {"passed": False, "reasons": [str(exc)]}
 
@@ -278,8 +283,13 @@ def check_sft_readiness(
         "source_manifest_sha256": source_manifest_hash,
         "base_checkpoint_sha256": base_checkpoint_hash,
         "base_corpus_sha256": base_corpus_hash,
+        "dataset_conversations": dataset_conversations,
+        "sft_internal_train_conversations": len(train_rows),
+        "sft_internal_validation_conversations": len(validation_rows),
+        "sft_internal_test_conversations": len(test_rows),
         "train_conversations": train_conversations,
         "assistant_target_tokens": assistant_tokens,
+        "sft_split_seed": seed,
         "base_parameters": base_manifest.get("parameters"),
         "base_train_tokens": base_manifest.get("train_tokens"),
         "base_train_tokens_per_parameter": ratio_value if math.isfinite(ratio_value) else None,
@@ -305,6 +315,7 @@ def main() -> None:
     parser.add_argument("--base-manifest", required=True)
     parser.add_argument("--base-sources", required=True)
     parser.add_argument("--evaluation-cases", default="avaliacao/casos.jsonl")
+    parser.add_argument("--seed", type=int, default=20261223)
     parser.add_argument("--output", default="artifacts/sft-readiness.json")
     args = parser.parse_args()
 
@@ -314,6 +325,7 @@ def main() -> None:
         args.dataset, args.sources, args.preparation, tokenizer,
         args.base_checkpoint, args.base_manifest, args.evaluation_cases,
         base_sources_path=args.base_sources,
+        seed=args.seed,
     )
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
