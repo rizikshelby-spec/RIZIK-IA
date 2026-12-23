@@ -2,11 +2,92 @@ import tempfile, unittest, sys, json
 from pathlib import Path
 from unittest.mock import patch
 import torch
-from motor_generativo import CharTokenizer, BACHGPT, split_documents, summarize_training_data
+from motor_generativo import CharTokenizer, BACHGPT, split_documents, summarize_training_data, execute_strict_pretraining_preflight
 from tokenizador_bpe import ByteBPETokenizer
 import subprocess, shutil
 
 class MotorGenerativoTests(unittest.TestCase):
+    def test_strict_preflight_blocks_owner_only_sources_before_optimizer_setup(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            data = root / "corpus"
+            data.mkdir()
+            sources = []
+            documents = []
+            splits = {"train": [], "validation": [], "test": []}
+            author_splits = [
+                ("Autor A", "train", "romance"),
+                ("Autor B", "train", "poesia"),
+                ("Autor C", "train", "contos"),
+                ("Autor D", "train", "teatro"),
+                ("Autor Validação", "validation", "ensaio"),
+                ("Autor Teste", "test", "crônica"),
+            ]
+            for index, (author, split, genre) in enumerate(author_splits, 1):
+                source_id = f"gutenberg-{index}"
+                filename = f"obra-{index}.txt"
+                body = (f"Obra {index} de {author}. {genre}. " * 90).strip()
+                payload = (body + "\n").encode("utf-8")
+                (data / filename).write_bytes(payload)
+                digest = hashlib.sha256(payload).hexdigest()
+                sources.append({
+                    "id": source_id,
+                    "title": f"Obra {index}",
+                    "author": author,
+                    "training_permission": True,
+                    "commercial_use_allowed": True,
+                    "legal_reviewed": True,
+                    "reviewed_document_sha256": digest,
+                })
+                documents.append({
+                    "path": filename,
+                    "source_id": source_id,
+                    "sha256": digest,
+                    "split": split,
+                    "author": author,
+                    "content_family": "literature",
+                    "genre": genre,
+                    "characters": len(body),
+                    "families": {
+                        "origin": f"origin-{index}",
+                        "authorship": f"author-{index}",
+                        "task": "long-form-literature",
+                        "structure": f"whole-work-{index}",
+                    },
+                })
+                splits[split].append((str(data / filename), body))
+            manifest = {
+                "schema_version": 1,
+                "sources": sources,
+                "documents": documents,
+                "whole_document_splits_preserved": True,
+                "excluded_acts": ["Lei 11.340/2006"],
+                "training_started": False,
+                "checkpoint_modified": False,
+            }
+            (data / "fontes.json").write_text(
+                json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
+            train_text = "\\n\\n".join(text for _, text in splits["train"])
+            tokenizer = ByteBPETokenizer.train([train_text], vocab_size=2048)
+            report_path = root / "preflight.json"
+            report = execute_strict_pretraining_preflight(
+                data,
+                splits,
+                tokenizer,
+                parameter_count=1000,
+                min_tokens_per_parameter=0,
+                report_path=report_path,
+            )
+            self.assertEqual(report["status"], "blocked")
+            self.assertTrue(any("falta content_review independente" in item for item in report["blockers"]))
+            self.assertTrue(any("falta independent_rights_review independente" in item for item in report["blockers"]))
+            self.assertTrue(any("falta commercial_review independente" in item for item in report["blockers"]))
+            self.assertTrue(report_path.is_file())
+            self.assertFalse(report["training_started"])
+            self.assertFalse(report["sft_started"])
+            self.assertFalse(report["checkpoint_modified"])
+
     def test_tokenizer_roundtrip(self):
         text="BACH é uma IA própria.\n"
         tok=CharTokenizer(list(text))
