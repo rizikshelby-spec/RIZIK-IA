@@ -301,7 +301,8 @@ def _select_preferred_assistant_children(
 
 
 def build_author_clusters_by_tree(
-    datasets_with_rows: list[tuple[dict[str, Any], list[dict[str, Any]]]]
+    datasets_with_rows: list[tuple[dict[str, Any], list[dict[str, Any]]]],
+    selected_assistant_ids_by_dataset: dict[str, set[str]] | None = None,
 ) -> dict[tuple[str, str], str]:
     """Agrupa árvores pelo autor das respostas assistant usadas como alvo.
 
@@ -340,6 +341,10 @@ def build_author_clusters_by_tree(
                 continue
             if str(row.get("role", "")).casefold() != "assistant":
                 continue
+            message_id = str(row.get("message_id", "")).strip()
+            if selected_assistant_ids_by_dataset is not None:
+                if message_id not in selected_assistant_ids_by_dataset.get(slug, set()):
+                    continue
             tree_id = str(row.get("message_tree_id", "")).strip()
             user_id = str(row.get("user_id", "")).strip()
             if not tree_id or not user_id:
@@ -368,6 +373,7 @@ def build_author_clusters_by_tree(
 
 def summarize_assistant_authorship(
     datasets_with_rows: list[tuple[dict[str, Any], list[dict[str, Any]]]],
+    selected_assistant_ids_by_dataset: dict[str, set[str]] | None = None,
 ) -> dict[str, Any]:
     """Retorna contagens agregadas de autoria sem exportar IDs de colaboradores."""
     trees_by_author: dict[str, set[tuple[str, str]]] = defaultdict(set)
@@ -379,6 +385,10 @@ def summarize_assistant_authorship(
                 continue
             if str(row.get("role", "")).casefold() != "assistant":
                 continue
+            message_id = str(row.get("message_id", "")).strip()
+            if selected_assistant_ids_by_dataset is not None:
+                if message_id not in selected_assistant_ids_by_dataset.get(slug, set()):
+                    continue
             author_id = str(row.get("user_id", "")).strip()
             tree_id = str(row.get("message_tree_id", "")).strip()
             if not author_id or not tree_id:
@@ -828,16 +838,73 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
     total_rows = 0
 
     loaded_datasets = [(dataset, load_oasst_ready_messages(dataset)) for dataset in DATASETS]
-    authorship_by_tree = build_author_clusters_by_tree(loaded_datasets)
+
+    # Primeiro reconstrói exatamente os alvos supervisionados: respostas
+    # assistant presentes nos caminhos escolhidos e respostas chosen por rank
+    # humano. Alternativas rejeitadas não podem conectar famílias de autoria,
+    # pois nunca recebem loss no SFT.
+    selected_assistant_ids_by_dataset: dict[str, set[str]] = {}
+    for dataset, rows in loaded_datasets:
+        slug = str(dataset["slug"])
+        temporary_authorship = {
+            (slug, str(row.get("message_tree_id", "")).strip()):
+                "temporary:" + slug + ":" + str(row.get("message_tree_id", "")).strip()
+            for row in rows
+            if isinstance(row, dict)
+            and not rejection_reason(row)
+            and str(row.get("role", "")).casefold() == "assistant"
+            and str(row.get("message_tree_id", "")).strip()
+        }
+        preliminary_conversations = build_conversations(
+            rows, Counter(), dataset, Counter(), Counter(), temporary_authorship
+        )
+        preliminary_preferences = build_preference_pairs(
+            rows, dataset, Counter(), temporary_authorship
+        )
+        raw_by_id = {
+            str(row.get("message_id", "")): row
+            for row in rows if isinstance(row, dict)
+        }
+        selected_ids: set[str] = set()
+        for conversation in preliminary_conversations:
+            for source_record_id in conversation.get("source_record_ids", []):
+                prefix = slug + ":"
+                if not str(source_record_id).startswith(prefix):
+                    continue
+                message_id = str(source_record_id)[len(prefix):]
+                source_row = raw_by_id.get(message_id)
+                if source_row and str(source_row.get("role", "")).casefold() == "assistant":
+                    selected_ids.add(message_id)
+        for pair in preliminary_preferences:
+            source_ids = pair.get("source_record_ids") or []
+            if len(source_ids) >= 2:
+                prefix = slug + ":"
+                chosen_id = str(source_ids[1])
+                if chosen_id.startswith(prefix):
+                    chosen_id = chosen_id[len(prefix):]
+                    selected_ids.add(chosen_id)
+        selected_assistant_ids_by_dataset[slug] = selected_ids
+
+    authorship_by_tree = build_author_clusters_by_tree(
+        loaded_datasets, selected_assistant_ids_by_dataset
+    )
     cluster_sizes = Counter(authorship_by_tree.values())
     assistant_author_ids = {
+        str(row.get("user_id", "")).strip()
+        for dataset, rows in loaded_datasets
+        for row in rows
+        if isinstance(row, dict)
+        and str(row.get("role", "")).casefold() == "assistant"
+        and str(row.get("message_id", "")) in selected_assistant_ids_by_dataset.get(str(dataset["slug"]), set())
+        and str(row.get("user_id", "")).strip()
+    }
+    assistant_author_revision_pairs = {
         (str(dataset["slug"]), str(row.get("user_id", "")).strip())
         for dataset, rows in loaded_datasets
         for row in rows
         if isinstance(row, dict)
         and str(row.get("role", "")).casefold() == "assistant"
-        and not rejection_reason(row)
-        and str(row.get("message_tree_id", "")).strip()
+        and str(row.get("message_id", "")) in selected_assistant_ids_by_dataset.get(str(dataset["slug"]), set())
         and str(row.get("user_id", "")).strip()
     }
     prompt_author_ids = {
@@ -855,9 +922,13 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
         "largest_cluster_tree_count": max(cluster_sizes.values(), default=0),
         "cluster_tree_count_distribution": dict(sorted(Counter(cluster_sizes.values()).items())),
         "assistant_target_author_count": len(assistant_author_ids),
+        "assistant_target_author_revision_pairs": len(assistant_author_revision_pairs),
         "prompt_author_count_excluded_from_target_split": len(prompt_author_ids),
-        "authorship_scope": "assistant_target_authors_only",
-        "contributor_distribution": summarize_assistant_authorship(loaded_datasets),
+        "authorship_scope": "assistant_target_messages_used_as_sft_targets_only",
+        "selected_assistant_target_message_count": sum(map(len, selected_assistant_ids_by_dataset.values())),
+        "contributor_distribution": summarize_assistant_authorship(
+            loaded_datasets, selected_assistant_ids_by_dataset
+        ),
         "raw_user_ids_exported": False,
     }
 
