@@ -80,6 +80,25 @@ jobs:
           from pathlib import Path
           root=Path("artifacts/oasst-v2-training-candidate")
           report=json.loads((root/"preparacao.json").read_text(encoding="utf-8"))
+          if report.get("status","").startswith("blocked_"):
+              assert report["training_started"] is False
+              assert report["sft_started"] is False
+              assert report["checkpoint_modified"] is False
+              assert report["quality_approval"] is False
+              assert report["publication_approval"] is False
+              assert report["no_sft_or_holdout_files_written"] is True
+              assert report["blockers"]
+              print(json.dumps({
+                  "status":report["status"],
+                  "input_conversations":report["input_conversations"],
+                  "independent_family_counts":report.get("independent_family_counts"),
+                  "holdout_sizes":report.get("holdout_sizes"),
+                  "minimum_external_holdout_rows":report.get("minimum_external_holdout_rows"),
+                  "blockers":report["blockers"],
+                  "training_started":False,
+                  "decision":"preflight_blocked_no_sft_files_created"
+              },ensure_ascii=False,indent=2))
+              raise SystemExit(0)
           train=[json.loads(line) for line in (root/"sft/conversas.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
           val=[json.loads(line) for line in (root/"holdout/validation.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
           test=[json.loads(line) for line in (root/"holdout/test.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
