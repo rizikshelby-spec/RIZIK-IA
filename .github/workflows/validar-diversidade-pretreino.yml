@@ -26,3 +26,5 @@ jobs:
         run: |
           python -m py_compile scripts/auditar_diversidade_pretraining.py scripts/testar_auditar_diversidade_pretraining.py
           python -m unittest scripts.testar_preparar_gutenberg_bach scripts.testar_combinar_corpus_pretraining scripts.testar_auditar_diversidade_pretraining -v
+          python -m py_compile scripts/avaliar_continuacao_pretraining.py scripts/testar_avaliar_continuacao_pretraining.py
+          python -m unittest scripts.testar_avaliar_continuacao_pretraining -v
