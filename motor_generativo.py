@@ -467,10 +467,18 @@ def execute_strict_pretraining_preflight(
         "documents": token_documents,
     }
 
+    target = Path(report_path) if report_path is not None else None
+    if target is not None:
+        target.parent.mkdir(parents=True, exist_ok=True)
+
     with tempfile.TemporaryDirectory(prefix="bach-strict-preflight-") as temporary:
-        budget_path = Path(temporary) / "token-budget.json"
+        budget_path = (
+            target.with_name("preflight-token-budget.json")
+            if target is not None
+            else Path(temporary) / "token-budget.json"
+        )
         budget_path.write_text(
-            json.dumps(budget, ensure_ascii=False, indent=2) + "\n",
+            json.dumps(budget, ensure_ascii=False, indent=2) + "\\n",
             encoding="utf-8",
         )
         report = audit_preflight(
@@ -482,15 +490,11 @@ def execute_strict_pretraining_preflight(
             max_dominant_author_share=0.50,
             min_train_genres=3,
         )
+        report["source_manifest_sha256"] = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
+        report["train_tokens_actual"] = int(split_totals["train"])
+        report["token_budget_sha256"] = hashlib.sha256(budget_path.read_bytes()).hexdigest()
 
-    report["source_manifest_sha256"] = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
-    report["train_tokens_actual"] = int(split_totals["train"])
-    report["token_budget_sha256"] = hashlib.sha256(
-        json.dumps(budget, ensure_ascii=False, sort_keys=True).encode("utf-8")
-    ).hexdigest()
-    if report_path is not None:
-        target = Path(report_path)
-        target.parent.mkdir(parents=True, exist_ok=True)
+    if target is not None:
         target.write_text(
             json.dumps(report, ensure_ascii=False, indent=2) + "\\n",
             encoding="utf-8",
