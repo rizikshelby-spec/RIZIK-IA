@@ -533,6 +533,38 @@ def main():
     train_text="\n\n".join(t for _,t in train_docs)
     val_text="\n\n".join(t for _,t in val_docs)
     test_text="\n\n".join(t for _,t in test_docs)
+    from scripts.preflight_strict_pretraining import audit_source_readiness
+    try:
+        source_readiness = audit_source_readiness(
+            data_root,
+            {
+                "train": train_docs,
+                "validation": val_docs,
+                "test": test_docs,
+            },
+            min_train_authors=4,
+            max_dominant_author_share=0.50,
+            min_train_genres=3,
+        )
+    except (OSError, ValueError, KeyError) as exc:
+        raise SystemExit(f"PRÉ-TREINO BLOQUEADO ANTES DO TOKENIZER: revisão de fontes inválida: {exc}") from exc
+    source_report_path = Path(args.out_dir) / "preflight-source-readiness.json"
+    source_report_path.parent.mkdir(parents=True, exist_ok=True)
+    source_report_path.write_text(
+        json.dumps(source_readiness, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    print(
+        "PRE-FLIGHT DE FONTES BACH (antes do tokenizer):\n"
+        + json.dumps(source_readiness, ensure_ascii=False, indent=2),
+        flush=True,
+    )
+    if source_readiness["status"] != "passed":
+        raise SystemExit(
+            "PRÉ-TREINO BLOQUEADO ANTES DO TOKENIZER: "
+            + f"{len(source_readiness['blockers'])} gate(s) de direitos/integridade/diversidade falharam. "
+            "Consulte preflight-source-readiness.json."
+        )
     # O BPE aprende merges somente no conjunto de treino; validação/teste não vazam para o vocabulário.
     tok=ByteBPETokenizer.train([train_text],vocab_size=args.vocab_size)
     def encode_documents(selected):
