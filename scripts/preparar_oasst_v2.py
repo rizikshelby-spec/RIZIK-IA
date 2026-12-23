@@ -384,17 +384,24 @@ def prepare(
     try:
         train_rows, validation_rows, test_rows = split_conversations(rows, seed)
     except ValueError as exc:
+        message = str(exc)
+        if message.startswith("Holdouts externos bloqueados"):
+            blocked_status = "blocked_external_holdout_too_small"
+        elif message.startswith("Treino bloqueado"):
+            blocked_status = "blocked_train_partition_not_viable"
+        else:
+            blocked_status = "blocked_insufficient_author_clusters"
         output.mkdir(parents=True, exist_ok=True)
         report = {
             "schema_version": 1,
-            "status": "blocked_insufficient_author_clusters",
+            "status": blocked_status,
             "seed": seed,
             "base_conversations": len(base_rows),
             "preference_examples_added_to_candidate": len(preference_rows),
             "input_conversations": len(rows),
             "preference_data": preference_stats,
             "independent_family_counts": family_counts,
-            "training_blockers": [str(exc)],
+            "training_blockers": [message],
             "source_manifest_sha256": hashlib.sha256(source_manifest_path.read_bytes()).hexdigest(),
             "base_dataset_sha256": hashlib.sha256(data_path.read_bytes()).hexdigest(),
             "no_external_holdout_in_training": True,
