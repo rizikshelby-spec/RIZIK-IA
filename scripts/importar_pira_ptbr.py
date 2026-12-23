@@ -82,12 +82,13 @@ def _binary_flag(value: Any) -> float | None:
 def prepare_rows(rows_by_split: dict[str, list[dict[str, Any]]]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     accepted: list[dict[str, Any]] = []
     rejected: Counter[str] = Counter()
-    seen_pairs: set[tuple[str, str]] = set()
+    candidates: list[dict[str, Any]] = []
     by_question: dict[str, set[str]] = defaultdict(set)
-    candidates = []
+    split_priority = {"train": 0, "validation": 1, "test": 2}
 
+    # Validate every candidate without changing the official split.
     for split in ("train", "validation", "test"):
-        for number, row in enumerate(rows_by_split.get(split, []), 1):
+        for row in rows_by_split.get(split, []):
             if not isinstance(row, dict):
                 rejected["invalid_row"] += 1
                 continue
@@ -129,12 +130,10 @@ def prepare_rows(rows_by_split: dict[str, list[dict[str, Any]]]) -> tuple[list[d
 
             qkey = normalize(question)
             akey = normalize(answer)
-            by_question[qkey].add(akey)
-            key = (qkey, akey)
-            if key in seen_pairs:
-                rejected["duplicate_question_answer"] += 1
+            if not qkey or not akey:
+                rejected["empty_after_normalization"] += 1
                 continue
-            seen_pairs.add(key)
+            by_question[qkey].add(akey)
             candidates.append({
                 "id": qa_id,
                 "split": split,
@@ -146,13 +145,47 @@ def prepare_rows(rows_by_split: dict[str, list[dict[str, Any]]]) -> tuple[list[d
                 "scores": {"question_meaningful": meaningful, "answer_equivalent": equivalent},
             })
 
+    # Conflicting validated answers for the same question are not resolved by
+    # guessing. Every occurrence stays out until a human resolves the conflict.
     conflicting_questions = {
         question for question, answers in by_question.items() if len(answers) > 1
     }
+    conflict_free = []
     for item in candidates:
         if item["question_key"] in conflicting_questions:
             rejected["same_question_conflicting_validated_answers"] += 1
+        else:
+            conflict_free.append(item)
+
+    # One source family (e.g. one Scopus article) cannot cross partitions.
+    # If upstream splits overlap, keep the family only in test > validation > train.
+    family_priority: dict[str, int] = {}
+    for item in conflict_free:
+        family = item["source_family"]
+        family_priority[family] = max(family_priority.get(family, -1), split_priority[item["split"]])
+    family_clean = []
+    for item in conflict_free:
+        if split_priority[item["split"]] != family_priority[item["source_family"]]:
+            rejected["source_family_split_overlap_dropped"] += 1
+        else:
+            family_clean.append(item)
+
+    # Normalized questions likewise cannot leak between official splits.
+    question_priority: dict[str, int] = {}
+    for item in family_clean:
+        key = item["question_key"]
+        question_priority[key] = max(question_priority.get(key, -1), split_priority[item["split"]])
+
+    seen_pairs: set[tuple[str, str]] = set()
+    for item in family_clean:
+        if split_priority[item["split"]] != question_priority[item["question_key"]]:
+            rejected["question_split_overlap_dropped"] += 1
             continue
+        pair = (item["question_key"], item["answer_key"])
+        if pair in seen_pairs:
+            rejected["duplicate_question_answer"] += 1
+            continue
+        seen_pairs.add(pair)
         messages = [
             {"role": "user", "content": item["question"]},
             {"role": "assistant", "content": item["answer"]},
@@ -165,9 +198,8 @@ def prepare_rows(rows_by_split: dict[str, list[dict[str, Any]]]) -> tuple[list[d
             "upstream_split": item["split"],
             "families": {
                 "origin": item["source_family"],
-                # The published schema does not expose stable, per-contributor IDs.
-                # Keep one shared family so the current SFT splitter cannot pretend
-                # these records have independent authorship.
+                # No stable contributor IDs are exposed by the published schema.
+                # A shared family prevents claiming independent authorship for SFT.
                 "authorship": "pira:human-contributors-anonymized-no-per-author-id",
                 "task": "pira:human-authored-reading-comprehension-qa",
                 "structure": f"pira:qa:{item['id']}",
@@ -191,9 +223,9 @@ def prepare_rows(rows_by_split: dict[str, list[dict[str, Any]]]) -> tuple[list[d
             "answer_pt_origin", "answer_en_origin", "automatic_paraphrases",
             "all English and supporting-text fields",
         ],
-        "source_family_digest_only": False,
         "supporting_text_fields_read": False,
         "supporting_text_fields_exported": False,
+        "split_overlap_policy": "Source families and normalized questions cannot cross splits; collisions keep test over validation over train.",
         "un_report_family_policy": "All UN report-derived QA records share one family because the published schema does not provide a stable report identifier.",
         "individual_contributor_ids_available": False,
         "sft_eligible": False,
