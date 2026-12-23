@@ -153,3 +153,20 @@ A conferência foi repetida com os artefatos vinculados ao commit atual da PR:
 ### Estado de CI desta rodada
 
 No commit `4f2ba1d4bd5b4b37668b5d3946e0bc709c882de8`, terminaram com sucesso: validação BACH AI, validação do núcleo generativo, importação OASST, importação Carolina, testes do pipeline de fine-tuning, preparação de expansão Gutenberg e validação da proposta de revisão Gutenberg. A execução do baseline dos 31 casos ficou pendente/sem job e não foi usada como evidência de generalização nesta rodada.
+
+
+
+### Correção de histórico — baseline BPE dos 31 casos executado automaticamente antes do gate manual
+
+A execução `51282341304` (workflow `BACHGPT — baseline pós-correção BPE nos 31 casos`, artifact `17639424802`) terminou com sucesso técnico em 23/12/2026. Ela foi disparada automaticamente antes da alteração do workflow para execução manual. O artefato compara o mesmo checkpoint, ONNX, tokenizer e seed, sem treinamento:
+
+| Medida | Antes | Depois da correção BPE |
+|---|---:|---:|
+| Casos aprovados | 0/31 | 0/31 |
+| Checks automáticos | 8/83 | 6/83 |
+| Taxa de checks | 9,64% | 7,23% |
+| Geração EOS | — | 0/31 |
+
+Cada caso atingiu o limite de 96 tokens gerados; nenhum recebeu nota humana. Não houve melhoria de casos nem regressões por ID, porque ambos os lados ficaram em 0/31. A comparação é apenas diagnóstica da fronteira de tokenização, **não comprova aprendizagem, generalização ou aprovação conversacional**. O relatório do workflow registra `training_started=false`, `checkpoints_modified=false` e `published=false`.
+
+A execução mais recente do mesmo workflow, run `51282711322`, foi cancelada após a atualização do branch; o workflow foi então alterado para `workflow_dispatch` apenas. Agora exige caminho e SHA-256 de um relatório aprovado da suíte independente de generalização. O validador `scripts/validar_gate_generalizacao.py` rejeita relatório sem quatro áreas (compreensão, matemática/lógica, português e generalização), tarefas falhas, hash divergente, uso dos 31 casos, treino, alteração de pesos ou publicação. Testes do gate foram adicionados à validação BACH. Nenhuma nova execução dos 31 casos deve ocorrer até que exista esse relatório independente aprovado.
