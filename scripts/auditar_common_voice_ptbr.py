@@ -139,8 +139,8 @@ def prepare_candidate(
             previous_split = seen_clip_sentence_ids.get(sid)
             if previous_split is not None:
                 raise ValueError(
-                    f"sentence_id duplicado nos TSVs de clip: {sid!r} "
-                    f"({previous_split}, {split})."
+                    f"sentence_id duplicado em mais de um split nos TSVs de clip: "
+                    f"{sid!r} ({previous_split}, {split})."
                 )
             seen_clip_sentence_ids[sid] = split
             try:
