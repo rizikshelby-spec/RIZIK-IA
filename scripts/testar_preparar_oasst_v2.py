@@ -217,6 +217,40 @@ class PrepareOASSTV2Tests(unittest.TestCase):
             self.assertFalse((output / "sft").exists())
             self.assertFalse((output / "holdout").exists())
 
+    def test_tiny_train_partition_is_blocked_before_sft_or_holdout_creation(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            candidate = root / "candidate"
+            candidate.mkdir()
+            rows = fixture_rows(12)
+            for index, row in enumerate(rows):
+                family = f"independent-group-{index // 4}"
+                row["families"] = {
+                    "origin": f"origin-{family}",
+                    "authorship": f"author-{family}",
+                    "task": f"task-{family}",
+                    "structure": f"structure-{family}",
+                }
+            (candidate / "fontes.json").write_text(
+                json.dumps(make_source_manifest(), ensure_ascii=False),
+                encoding="utf-8"
+            )
+            (candidate / "conversas.jsonl").write_text(
+                "".join(json.dumps(row, ensure_ascii=False) + chr(10) for row in rows),
+                encoding="utf-8"
+            )
+            output = root / "prepared"
+            report = prepare(candidate, output, seed=20261223)
+            self.assertEqual(report["status"], "blocked_train_partition_not_viable")
+            self.assertEqual(report["partition_summary"]["train"]["conversations"], 4)
+            self.assertEqual(report["partition_summary"]["validation"]["conversations"], 4)
+            self.assertEqual(report["partition_summary"]["test"]["conversations"], 4)
+            self.assertFalse(report["training_started"])
+            self.assertFalse(report["sft_started"])
+            self.assertTrue((output / "preparacao.json").is_file())
+            self.assertFalse((output / "sft").exists())
+            self.assertFalse((output / "holdout").exists())
+
     def test_temporary_reconstruction_labels_never_count_as_authorship_families(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
