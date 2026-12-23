@@ -162,11 +162,31 @@ function planContextBudget(promptTokenCount,contextSize,requestedNewTokens,useKv
   omittedPromptTokens:Math.max(0,promptTokens-promptBudget)};
 }
 
+export function encodePromptSegments(prompt,segments,tokenizer){
+  const raw=String(prompt??"");
+  if(!tokenizer||typeof tokenizer.encode!=="function")throw new Error("Tokenizer inválido para codificar o prompt.");
+  if(segments===undefined||segments===null)return tokenizer.encode(raw);
+  if(!Array.isArray(segments)||segments.some(part=>
+    typeof part!=="string"&&(!part||typeof part!=="object"||typeof part.text!=="string"||Object.keys(part).some(key=>!["text","appendEos"].includes(key))||("appendEos" in part&&typeof part.appendEos!=="boolean"))
+  ))throw new Error("Segmentos do prompt precisam ser textos ou objetos {text, appendEos}.");
+  const joined=segments.map(part=>typeof part==="string"?part:part.text).join("");
+  if(joined!==raw)throw new Error("Segmentos do prompt não correspondem ao texto enviado.");
+  return segments.flatMap(part=>{
+    if(typeof part==="string")return tokenizer.encode(part);
+    const ids=tokenizer.encode(part.text);
+    if(part.appendEos===true){
+      if(!Number.isSafeInteger(tokenizer.eosTokenId))throw new Error("O segmento exige EOS, mas o tokenizer não possui token EOS.");
+      ids.push(tokenizer.eosTokenId);
+    }
+    return ids;
+  });
+}
+
 async function generate(prompt,options={}){
   const {session,tokenizer,manifest,ort}=await load(options);
   const context=Number(manifest.context)||256;
   const requested=Math.max(1,Math.min(512,Number(options.maxNewTokens)||160));
-  const promptIds=tokenizer.encode(prompt);
+  const promptIds=encodePromptSegments(prompt,options.promptSegments,tokenizer);
   const promptTokenCount=promptIds.length;
   const kv=manifest.runtime_format==="onnx-kv-cache-v1";
   // Reserva espaço para a resposta ANTES de cortar o prompt. Antes, um prompt
@@ -236,4 +256,4 @@ async function generate(prompt,options={}){
   return tokenizer.decode(generated);
 }
 function status(){return {engine:"BACHGPT/ONNX",runtime:"ONNX Runtime Web",backend:"WASM CPU",loaded:sessionPromises.size>0,...lastMetrics};}
-export const BACHRuntime={load,generate,status,validateManifest,planContextBudget};
+export const BACHRuntime={load,generate,status,validateManifest,planContextBudget,encodePromptSegments};

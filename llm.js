@@ -53,7 +53,8 @@ async function generate(prompt,options={}){
   maxNewTokens:options.maxNewTokens||options.max_tokens||96,
   temperature:options.temperature??(cfg.reasoningDepth==="rapido"?0.65:0.8),
   topK:options.topK||40,repetitionPenalty:options.repetitionPenalty??1.12,
-  repetitionWindow:options.repetitionWindow??64,baseUrl:options.baseUrl,experimental:options.experimental===true
+  repetitionWindow:options.repetitionWindow??64,baseUrl:options.baseUrl,experimental:options.experimental===true,
+  ...(Array.isArray(options.promptSegments)?{promptSegments:options.promptSegments.map(part=>typeof part==="string"?part:{...part})}: {})
  },onToken:options.onToken,onMetrics:options.onMetrics};
  const task=request("generate",payload);
  if(task)return task;

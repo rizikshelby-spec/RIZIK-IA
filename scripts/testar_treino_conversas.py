@@ -138,6 +138,26 @@ class ConversationalTrainingTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 load_conversations(p)
 
+    def test_validation_preview_uses_the_same_bpe_segment_boundaries_as_training(self):
+        tokens=[bytes([i]) for i in range(256)]+[b"\nO"]
+        tok=ByteBPETokenizer(tokens,[(10,79)],ByteBPETokenizer.TYPE)
+
+        class RecordingModel:
+            training=True
+            def eval(self): self.training=False
+            def train(self,mode=True): self.training=mode
+            def generate(self,input_ids,**kwargs):
+                self.prompt_ids=input_ids[0].tolist()
+                suffix=torch.tensor([[ord("X")]],dtype=torch.long,device=input_ids.device)
+                return torch.cat((input_ids,suffix),dim=1)
+
+        model=RecordingModel()
+        rows=[{"messages":[{"role":"user","content":"Oi"},{"role":"assistant","content":"Olá"}]}]
+        generate_validation_previews(model,rows,tok,128,"cpu",count=1)
+        expected=tok.encode("Usuário:\n")+tok.encode("Oi\n")+tok.encode("BACH:\n")
+        self.assertEqual(model.prompt_ids,expected)
+        self.assertTrue(model.training)
+
     def test_eos_is_supervised_at_the_end_of_each_assistant_turn(self):
         row={"user":"pergunta curta","assistant":"resposta final"}
         tok=ByteBPETokenizer.train(["pergunta curta resposta final"],vocab_size=300)

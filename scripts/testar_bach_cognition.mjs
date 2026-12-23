@@ -6,6 +6,10 @@ assert.equal(
  "Usuário:\nO que é cache?\nBACH:\n",
  "a inferência experimental precisa usar exatamente o formato visto no pré-treino, SFT e benchmark"
 );
+assert.deepEqual(
+ BACHCognition.buildExperimentalPromptSegments("  O que é cache?  "),
+ ["Usuário:\n","O que é cache?\n","BACH:\n"]
+);
 assert.equal(BACHCognition.buildExperimentalPrompt(""),null);
 assert.equal(BACHCognition.buildExperimentalPrompt("x".repeat(421)),null);
 
@@ -49,6 +53,18 @@ const auditedUncited=BACHCognition.auditResponse(
  "A bateria possui 5.000 mAh. [E1]\nA tela possui taxa de atualização de 144 Hz.",evidence
 );
 assert.equal(auditedUncited.uncitedSegments.length,1,"afirmações sem citação precisam ser sinalizadas");
+
+const historyPrompt=BACHCognition.buildPrompt("Pergunta atual?",[],[
+ {type:"user",text:"Oi"},
+ {type:"assistant",text:"Olá, em que posso ajudar?"}
+ ]);
+const historySegments=BACHCognition.buildPromptSegments(historyPrompt);
+assert.equal(historySegments.map(part=>typeof part==="string"?part:part.text).join(""),historyPrompt,
+ "segmentos de prompt devem reconstruir exatamente o texto original");
+assert.ok(historySegments.includes("Usuário:\n")&&historySegments.includes("BACH:\n"),
+ "marcadores de turno devem ser segmentos independentes");
+assert.ok(historySegments.some(part=>typeof part==="object"&&part.appendEos===true&&part.text==="Olá, em que posso ajudar?\n"),
+ "respostas anteriores da BACH devem receber EOS após o newline");
 
 const memory="Episódio: decidimos manter o motor próprio da BACH.";
 const prompt=BACHCognition.buildPrompt("O que é fotossíntese?",[

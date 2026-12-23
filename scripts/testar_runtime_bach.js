@@ -1,4 +1,4 @@
-import { BACHRuntime, applyRepetitionPenalty, resolveBaseUrl } from "../bach_runtime.js";
+import { BACHRuntime, applyRepetitionPenalty, resolveBaseUrl, encodePromptSegments } from "../bach_runtime.js";
 
 const results=[];
 async function check(name,fn){try{await fn();results.push({name,ok:true});}catch(e){results.push({name,ok:false,error:String(e)});}}
@@ -8,6 +8,27 @@ await check("resolve ONNX assets from the worker directory, not the worker file"
   const resolved=resolveBaseUrl("./artifacts/bach-core/",workerDirectory);
   if(resolved.href!=="https://example.github.io/RIZIK-IA/artifacts/bach-core/")
     throw new Error("URL resolvida incorretamente: "+resolved.href);
+});
+await check("mantém as fronteiras BPE definidas pelo SFT",async()=>{
+  const segments=["Usuário:\n","Oi\n","BACH:\n"];
+  const tokenizer={encode:value=>[value]};
+  const encoded=encodePromptSegments(segments.join(""),segments,tokenizer);
+  if(JSON.stringify(encoded)!==JSON.stringify(segments))throw new Error("o runtime uniu segmentos que o SFT tokeniza separadamente");
+  let rejected=false;
+  try{encodePromptSegments("texto diferente",segments,tokenizer);}catch{rejected=true;}
+  if(!rejected)throw new Error("o runtime aceitou segmentos divergentes do prompt");
+});
+await check("insere EOS somente após respostas anteriores da BACH",async()=>{
+  const segments=["Usuário:\n","Oi\n","BACH:\n",{text:"Olá\n",appendEos:true},"Usuário:\n","E agora?\n","BACH:\n"];
+  const tokenizer={encode:value=>[value],eosTokenId:999};
+  const raw=segments.map(part=>typeof part==="string"?part:part.text).join("");
+  const encoded=encodePromptSegments(raw,segments,tokenizer);
+  const expected=["Usuário:\n","Oi\n","BACH:\n","Olá\n",999,"Usuário:\n","E agora?\n","BACH:\n"];
+  if(JSON.stringify(encoded)!==JSON.stringify(expected))
+    throw new Error("EOS não foi inserido no limite do turno assistant");
+  let rejected=false;
+  try{encodePromptSegments("Olá\n",[{text:"Olá\n",appendEos:true,unexpected:true}],tokenizer);}catch{rejected=true;}
+  if(!rejected)throw new Error("objeto de segmento com campos desconhecidos foi aceito");
 });
 await check("API exposta",async()=>{
   if(typeof BACHRuntime.load!=="function"||typeof BACHRuntime.generate!=="function")throw new Error("API incompleta");

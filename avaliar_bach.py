@@ -29,6 +29,14 @@ def format_prompt(question: str) -> str:
     """Usa exatamente os marcadores de dialogo vistos no fine-tuning."""
     return "Usuário:\n" + str(question).strip() + "\nBACH:\n"
 
+def encode_prompt_ids(question: str, tokenizer):
+    """Codifica o prompt com as mesmas fronteiras de segmento usadas no SFT."""
+    return (
+        tokenizer.encode("Usuário:\n")
+        + tokenizer.encode(str(question).strip() + "\n")
+        + tokenizer.encode("BACH:\n")
+    )
+
 def main():
     ap=argparse.ArgumentParser(description="Benchmark reprodutivel do BACH")
     ap.add_argument("--checkpoint",default="artifacts/bach-core/bach_core.pt")
@@ -67,7 +75,7 @@ def main():
                    "model_checkpoint_sha256":file_sha256(checkpoint),
                    "model_onnx_sha256":file_sha256(checkpoint.with_name("bach_core.onnx"))})
     for case in cases:
-        prompt=case["prompt"]; formatted_prompt=format_prompt(prompt); ids=tok.encode(formatted_prompt)
+        prompt=case["prompt"]; formatted_prompt=format_prompt(prompt); ids=encode_prompt_ids(prompt,tok)
         ids=ids[-cfg["context"]:]
         if not ids:
             report["results"].append({"id":case["id"],"status":"skipped_empty_prompt"}); continue

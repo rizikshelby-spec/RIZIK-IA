@@ -3,6 +3,7 @@ from pathlib import Path
 from unittest.mock import patch
 import avaliar_bach
 from avaliacao.quality_gate import load_criteria, score_response, evaluate_report
+from tokenizador_bpe import ByteBPETokenizer
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -12,6 +13,16 @@ class BenchmarkBachTests(unittest.TestCase):
             avaliar_bach.format_prompt("  O que é cache?  "),
             "Usuário:\nO que é cache?\nBACH:\n"
         )
+
+    def test_bpe_benchmark_prompt_uses_the_same_segment_boundaries_as_sft(self):
+        # Merge deliberado entre o newline do marcador e a primeira letra do conteúdo.
+        tokens=[bytes([i]) for i in range(256)]+[b"\nO"]
+        tok=ByteBPETokenizer(tokens,[(10,79)],ByteBPETokenizer.TYPE)
+        question="Oi"
+        expected=(tok.encode("Usuário:\n")+tok.encode(question+"\n")+tok.encode("BACH:\n"))
+        self.assertEqual(avaliar_bach.encode_prompt_ids(question,tok),expected)
+        self.assertNotEqual(expected,tok.encode(avaliar_bach.format_prompt(question)),
+                            "o teste precisa detectar a diferença entre tokenização segmentada e tokenização integral")
 
     def test_cases_have_unique_ids_and_required_fields(self):
         rows=[json.loads(line) for line in avaliar_bach.CASES.read_text(encoding="utf-8").splitlines() if line.strip()]
