@@ -1031,6 +1031,8 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
 
     loaded_datasets = [(dataset, load_oasst_ready_messages(dataset)) for dataset in DATASETS]
     authorship_by_tree = build_author_clusters_by_tree(loaded_datasets)
+    cluster_sizes = Counter(authorship_by_tree.values())
+    assistant_author_tree_counts: Counter = Counter()
     for dataset, rows in loaded_datasets:
         selected_by_tree = _selected_assistant_authors_by_tree(dataset, rows)
         for selected_authors in selected_by_tree.values():
