@@ -311,11 +311,28 @@ def prepare(
         merged_path.unlink()
         merged_path.parent.rmdir()
 
+    unselected_reconstruction_rows = [
+        row for row in rows
+        if str(row.get("families", {}).get("authorship", "")).startswith(
+            "openassistant:unselected-tree:"
+        )
+    ]
     family_counts = {
-        field: len({str(row["families"][field]).strip() for row in rows})
+        field: len({
+            str(row["families"][field]).strip()
+            for row in rows
+            if field != "authorship"
+            or not str(row["families"][field]).startswith("openassistant:unselected-tree:")
+        })
         for field in ("origin", "authorship", "task", "structure")
     }
     blockers = list(merged_audit.get("training_blockers", []))
+    if unselected_reconstruction_rows:
+        blockers.append(
+            f"{len(unselected_reconstruction_rows)} conversas usam rótulos temporários "
+            "de reconstrução, sem autoria de resposta selecionada; não podem ser "
+            "contadas como grupos independentes nem usadas no SFT."
+        )
     blockers.extend(
         f"Famílias independentes insuficientes em {field}: {count}; mínimo operacional 3."
         for field, count in family_counts.items()
@@ -332,6 +349,7 @@ def prepare(
             "input_conversations": len(rows),
             "preference_data": preference_stats,
             "independent_family_counts": family_counts,
+            "unselected_reconstruction_rows": len(unselected_reconstruction_rows),
             "training_blockers": list(dict.fromkeys(blockers)),
             "source_manifest_sha256": hashlib.sha256(source_manifest_path.read_bytes()).hexdigest(),
             "base_dataset_sha256": hashlib.sha256(data_path.read_bytes()).hexdigest(),
@@ -343,10 +361,11 @@ def prepare(
             "training_started": False,
             "checkpoints_modified": False,
             "next_required_action": (
-                "Revisar a distribuição agregada de autores assistentes e ampliar "
-                "a diversidade humana; não inventar splits, não descartar autores "
-                "automaticamente e não iniciar SFT enquanto houver menos de três "
-                "componentes independentes em cada dimensão exigida."
+                "Resolver a proveniência dos alvos reconstruídos e revisar a "
+                "distribuição agregada de autores assistentes. Rótulos temporários "
+                "não são autoria independente; não inventar splits nem descartar "
+                "autores automaticamente. Só iniciar SFT após revisão humana e "
+                "três ou mais famílias independentes por dimensão."
             ),
         }
         (output / "preparacao.json").write_text(
