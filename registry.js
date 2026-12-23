@@ -1,7 +1,7 @@
 /* BACH AI — Ferramentas internas para o cérebro conversacional próprio; v=82. */
 
 import { AutoGuard } from "./autoguard.js?v=80";
-import { Intelligence } from "./intelligence.js?v=80";
+import { Intelligence } from "./intelligence.js?v=81";
 import { Personality } from "./personality.js?v=80";
 import { Creativity } from "./creativity.js?v=80";
 import { Planning } from "./planning.js?v=81";

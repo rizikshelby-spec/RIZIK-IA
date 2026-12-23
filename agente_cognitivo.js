@@ -309,8 +309,9 @@ function plan(question,context={}){
  const explicitArithmetic=/^\s*(?:resolv\w*|simplifiqu\w*|calcul\w*)\b/.test(rawNorm)
   &&/\d/.test(raw)&&/[+*/^×÷%-]/.test(raw);
  const percentageQuestion=/\b\d+(?:[.,]\d+)?\s*%\s*(?:de|do|da)\s*\d+(?:[.,]\d+)?\b/.test(rawNorm);
+ const asksLogic=/\b(?:tabela\s+verdade|expressao\s+logica|logica\s+proposicional)\b/.test(rawNorm)||/^\/(?:logica|verdade)\b/i.test(raw);
  const asksDeterministic=/\b(calcul\w*|resolv\w*|simplifiqu\w*|porcentagem|juros compostos|raiz quadrada|equacao|dias uteis|convert\w*|convers(?:ao|oes)\s+de\s+unidades?)\b/.test(rawNorm)
-  ||fractionComparison||bareArithmetic||percentageQuestion||explicitArithmetic;
+  ||asksLogic||fractionComparison||bareArithmetic||percentageQuestion||explicitArithmetic;
  const execution=buildExecutionPlan({intentInfo,shouldResearch,asksCode,asksFiles,asksMedia,asksDeterministic});
  if(current)requiredEvidence.push("publication_date_within_"+freshnessWindowDays+"_days");
  if(primarySources)requiredEvidence.push("primary_or_official_sources");

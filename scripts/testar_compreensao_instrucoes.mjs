@@ -20,6 +20,21 @@ assert.match(numbered.tasks[1].text, /Preserve o histórico/i);
 assert.match(numbered.tasks[2].text, /Teste a integração/i);
 assert.equal(numbered.needsCoverage, true);
 
+const labeledTasks = parse([
+  "Compreensão: interpretar perguntas, instruções, restrições e contexto.",
+  "Matemática e lógica: fortalecer solucionadores e testar problemas inéditos.",
+  "Português: melhorar gramática, vocabulário e coerência."
+].join("\n"));
+assert.equal(labeledTasks.isInstruction, true);
+assert.equal(labeledTasks.tasks.length, 3);
+assert.match(labeledTasks.tasks[0].text, /Compreensão: interpretar/i);
+assert.match(labeledTasks.tasks[1].text, /Matemática e lógica: fortalecer/i);
+
+const numberedSequence = parse("1. Auditar o módulo.\n2. Corrigir a implementação.\n3. Validar os resultados.");
+assert.equal(numberedSequence.isInstruction, true);
+assert.equal(numberedSequence.tasks.length, 3);
+assert.equal(numberedSequence.sequenceRequired, true);
+
 const sequence = parse("Primeiro, corrija o parser; depois, execute os testes; por fim, registre os resultados.");
 assert.equal(sequence.tasks.length, 3);
 assert.equal(sequence.sequenceRequired, true);
@@ -29,6 +44,8 @@ assert.equal(constraints.isInstruction, true);
 assert.ok(constraints.constraints.length >= 2);
 assert.ok(constraints.constraints.some(item => item.kind === "exclude"));
 assert.ok(constraints.constraints.some(item => item.kind === "preserve"));
+const externalConstraint = parse("Mantenha o modelo atual, sem Gemini e sem modelos externos.");
+assert.ok(externalConstraint.constraints.some(item => item.kind === "exclude"));
 
 const format = parse("Compare as duas versões em uma tabela, em inglês, com tom formal e até 120 palavras.");
 assert.equal(format.outputFormat, "table");
@@ -48,6 +65,8 @@ assert.ok(code.constraints.some(item => item.kind === "preserve"));
 
 const question = parse("Como funciona a fotossíntese?");
 assert.equal(question.isInstruction, false);
+assert.equal(question.messageType, "question");
+assert.equal(question.questionType, "como");
 assert.equal(question.tasks.length, 0);
 
 const framed = parse("Preciso que você organize este relatório e confira os dados.");
