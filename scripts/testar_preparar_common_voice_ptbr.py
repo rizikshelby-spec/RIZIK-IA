@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.preparar_common_voice_ptbr import prepare_archive, read_archive
+from scripts.preparar_common_voice_ptbr import prepare_archive, read_archive, sha256_file
 
 
 def make_tsv(rows):
@@ -80,12 +80,14 @@ class CommonVoiceTextPreparationTests(unittest.TestCase):
             archive = Path(td) / "common-voice.tar.gz"
             output = Path(td) / "out"
             self.make_archive(archive)
-            report = prepare_archive(archive, output)
+            report = prepare_archive(archive, output, expected_sha256=sha256_file(archive))
             self.assertEqual(report["accepted_sentences_by_split"]["train"], 7)
             self.assertEqual(report["accepted_sentences_by_split"]["validation"], 6)
             self.assertEqual(report["accepted_sentences_by_split"]["test"], 7)
             manifest = json.loads((output / "fontes.json").read_text(encoding="utf-8"))
             self.assertFalse(manifest["sources"][0]["training_permission"])
+            self.assertEqual(manifest["sources"][0]["publisher_sha256"], sha256_file(archive))
+            self.assertTrue(manifest["sources"][0]["checksum_match"])
             self.assertEqual(manifest["documents"][0]["content_family"], "language-sentences")
             self.assertEqual(manifest["documents"][0]["genre"], "validated-read-sentences")
             self.assertFalse(manifest["training_started"])
@@ -116,7 +118,7 @@ class CommonVoiceTextPreparationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             archive = Path(td) / "common-voice.tar.gz"
             self.make_archive(archive)
-            with self.assertRaisesRegex(ValueError, "SHA-256"):
+            with self.assertRaisesRegex(ValueError, "SHA-256 calculado.*checksum oficial"):
                 prepare_archive(archive, Path(td) / "out", expected_sha256="0" * 64)
 
     def test_missing_split_is_rejected(self):
