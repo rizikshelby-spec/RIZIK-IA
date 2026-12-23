@@ -17,7 +17,9 @@
     "status",
     "training_permission",
     "commercial_use_allowed",
-    "checkpoint_distribution_permission"
+    "checkpoint_distribution_permission",
+    "withdrawal_policy_ref",
+    "attribution_policy_ref"
   ],
   "properties": {
     "schema_version": {
