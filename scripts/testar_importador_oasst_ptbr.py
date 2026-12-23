@@ -150,6 +150,27 @@ class OASSTImportTests(unittest.TestCase):
         self.assertNotIn("user_id", json.dumps(conversations))
         self.assertIn("assistant-author-cluster:", left["families"]["authorship"])
 
+    def test_unselected_lower_ranked_assistant_does_not_join_author_clusters(self):
+        rows = [
+            message("u1", None, "prompter", "Pergunta A.", message_tree_id="tree-a", user_id="prompt-a"),
+            message("a1", "u1", "assistant", "Resposta escolhida A.", message_tree_id="tree-a", user_id="assistant-a", rank=0),
+            message("a2", "u1", "assistant", "Resposta rejeitada de rank inferior.", message_tree_id="tree-a", user_id="assistant-b", rank=1),
+            message("u2", None, "prompter", "Pergunta B.", message_tree_id="tree-b", user_id="prompt-b"),
+            message("b1", "u2", "assistant", "Resposta escolhida B.", message_tree_id="tree-b", user_id="assistant-b", rank=0),
+        ]
+        clusters = build_author_clusters_by_tree([(DATASETS[0], rows)])
+        self.assertIn(("oasst1", "tree-a"), clusters)
+        self.assertIn(("oasst1", "tree-b"), clusters)
+        self.assertNotEqual(
+            clusters[("oasst1", "tree-a")],
+            clusters[("oasst1", "tree-b")],
+            "um autor cuja resposta foi descartada por rank não pode conectar famílias de SFT",
+        )
+        conversations = build_conversations(rows)
+        self.assertEqual(len(conversations), 2)
+        all_exported = json.dumps(conversations, ensure_ascii=False)
+        self.assertNotIn("Resposta rejeitada de rank inferior.", all_exported)
+
     def test_author_cluster_links_assistant_target_author_across_both_oasst_revisions(self):
         oasst1=[
             message("u1",None,"prompter","Pergunta de uma revisão.",message_tree_id="tree-one",user_id="prompt-one"),
