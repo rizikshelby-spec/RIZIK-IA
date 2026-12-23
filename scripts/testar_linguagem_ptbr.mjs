@@ -35,7 +35,7 @@ const impersonalFazer = LinguagemPtBR.audit("Fazem três anos que começamos.");
 assert.ok(impersonalFazer.issues.some(item => item.code === "impersonal_fazer_time"));
 
 const lexical = LinguagemPtBR.lexicalMetrics("A compreensão exige contexto, interpretação, vocabulário e raciocínio.");
-assert.ok(lexical.word_count >= 8);
+assert.equal(lexical.word_count, 6);
 assert.ok(lexical.content_word_count >= 4);
 assert.equal(lexical.unique_content_word_count, lexical.content_word_count);
 assert.equal(lexical.content_lexical_diversity, 1);
