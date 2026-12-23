@@ -14,6 +14,7 @@ const NUMBER_WORDS = new Map([
 ]);
 const ACTION = /\b(?:corrija|corrige|conserte|conserta|arrume|arruma|melhore|melhora|aperfeicoe|aperfeicoa|implemente|implementa|adicione|adiciona|remova|remove|crie|cria|desenvolva|desenvolve|construa|faca|faz|prepare|prepara|organize|organiza|revise|revisa|analise|analisa|compare|compara|pesquise|pesquisa|investigue|investiga|explique|explica|resuma|resume|traduza|traduz|preserve|mantenha|teste|valide|verifique|documente|separe|amplie|reduza|reescreva|configure|otimize|ensine|mostre|gere|liste|calcule|responda|escreva|escreve|produza|retorne|forneca|fale|diga|altere|modifique|use|utilize|inclua|publique|execute|descreva)\b/i;
 const IMPERATIVE_START = /^(?:(?:por favor|bach|primeiro|primeira etapa|depois|em seguida|na sequencia|por fim|finalmente)\s*[,.:;-]?\s*)?(?:(?:voce|vc)\s+)?(?:nao\s+(?:use|utilize|inclua|adicione|altere|modifique|apague|exclua|publique|treine|invente)|(?:corrija|corrige|conserte|conserta|arrume|arruma|melhore|melhora|aperfeicoe|aperfeicoa|implemente|implementa|adicione|adiciona|remova|remove|crie|cria|desenvolva|desenvolve|construa|faca|faz|prepare|prepara|organize|organiza|revise|revisa|analise|analisa|compare|compara|pesquise|pesquisa|investigue|investiga|explique|explica|resuma|resume|traduza|traduz|preserve|mantenha|teste|valide|verifique|documente|separe|amplie|reduza|reescreva|configure|otimize|ensine|mostre|gere|liste|calcule|responda|escreva|escreve|produza|retorne|forneca|fale|diga|altere|modifique|use|utilize|inclua|publique|execute))\b/i;
+const TASK_LINE = /^(?:(?:[^:\n]{2,48}):\s*)?(?:interpretar|fortalecer|melhorar|aprimorar|ampliar|diversificar|provar|testar|auditar|avaliar|validar|medir|construir|expandir|corrigir|resolver|solucionar|separar|preservar|organizar|documentar|executar|revisar|conferir|manter|continuar|identificar|classificar|detectar|extrair|compreender|entender|desenvolver|criar|implementar|reforcar|planejar|comparar|calcular|verificar|comprovar|demonstrar|ensinar|treinar|analisar|garantir|reduzir|aumentar|acrescentar|adicionar|remover|retirar|listar|explicar|escrever|gerar|integrar|unificar|reconciliar|concluir|preparar|estudar|selecionar|estruturar|descrever|definir)\b/i;
 const REQUEST_FRAME = /\b(?:quero que (?:voce )?|preciso que (?:voce )?|gostaria que (?:voce )?|pode (?:por favor )?(?:me )?(?:ajudar|ajude|corrigir|arrumar|melhorar|criar|implementar|pesquisar|analisar|explicar|organizar|revisar|desenvolver|mostrar|listar|responder|fazer|faca|escrever|escreva|resumir|calcular|comparar)|poderia (?:me )?(?:ajudar|ajude|corrigir|arrumar|melhorar|criar|implementar|pesquisar|analisar|explicar|organizar|revisar|desenvolver|mostrar|listar|responder)|me ajude a |ajuda a |ajude-me a |preciso de ajuda para )\b/i;
 
 function stripCodeAndNoise(value) {
@@ -34,7 +35,8 @@ function extractSentences(text) {
   return String(text || "").split(/(?<=[.!?])\s+|\s*;\s*|\n+/).map(value => value.trim()).filter(Boolean);
 }
 function isActionLine(value) {
-  return IMPERATIVE_START.test(normalize(cleanTask(value)));
+  const cleaned = normalize(cleanTask(value));
+  return IMPERATIVE_START.test(cleaned) || TASK_LINE.test(cleaned);
 }
 function splitCoordinatedActions(value) {
   return String(value || "").split(/\s+(?:e(?: tamb[eé]m)?|al[eé]m disso|em seguida)\s+(?=(?:corrija|conserte|arrume|melhore|implemente|adicione|remova|crie|desenvolva|fa[cç]a|organize|revise|analise|compare|pesquise|investigue|explique|resuma|traduza|preserve|mantenha|teste|valide|verifique|documente|amplie|reduza|reescreva|configure|otimize|ensine|mostre|gere|liste|calcule|responda|altere|modifique|use|utilize|inclua|publique|execute|n[aã]o\s+(?:use|altere|modifique|publique|treine)))\b/i);
@@ -69,7 +71,7 @@ function extractConstraints(text) {
   const result = [];
   const patterns = [
     { kind: "preserve", re: /\b(?:preserve|mantenha|nao altere|nao modifique|sem alterar|sem modificar|sem mudar|sem substituir|mantenha intact[oa]s?|continue usando)\b/i },
-    { kind: "exclude", re: /\b(?:nao use|nao utilize|nao inclua|nao adicione|nao treine|nao publique|nao invente|nao apague|nao exclua|sem usar|sem utilizar|sem incluir|sem treinar|sem publicar|evite usar)\b/i },
+    { kind: "exclude", re: /\b(?:nao use|nao utilize|nao inclua|nao adicione|nao treine|nao publique|nao invente|nao apague|nao exclua|sem usar|sem utilizar|sem incluir|sem treinar|sem publicar|sem\s+(?:apis?(?:\s+externas?)?|gemini|modelos?\s+externos?|outros?\s+modelos?)|fora do treinamento|evite usar)\b/i },
     { kind: "scope", re: /\b(?:somente|apenas|exclusivamente|limite-se|restrinja|dentro do escopo|fontes autorizadas|dados autorizados)\b/i },
     { kind: "requirement", re: /\b(?:obrigatorio|deve|precisa|tem que|inclua|incluindo|comprove|confirme|garanta|exija)\b/i }
   ];
@@ -172,6 +174,7 @@ function interpret(text, context = {}) {
   const hasRequestFrame = REQUEST_FRAME.test(normalized);
   const hasDirectiveFrame = /\b(?:faca o seguinte|siga estas etapas|execute as etapas|preciso destas alteracoes|quero estas mudancas)\b/i.test(normalized);
   const isQuestion = startsWithQuestion && /[?]\s*$/.test(parseable);
+  const questionStart = parseable.match(/^(como|o que|qual|quais|quem|quando|onde|porque|por que|quanto|quantos|quantas)\b/i);
   const isInstruction = hasImperative || hasRequestFrame || hasDirectiveFrame ||
     (!isQuestion && constraints.some(item => item.kind === "exclude" || item.kind === "preserve" || item.kind === "scope"));
   const tasks = isInstruction ? extractTasks(parseable) : [];
@@ -185,11 +188,13 @@ function interpret(text, context = {}) {
   return {
     version: 2,
     isInstruction,
+    messageType: isInstruction ? "instruction" : isQuestion ? "question" : "statement",
+    questionType: isQuestion ? normalize(questionStart?.[1] || "") : "",
     confidence: isInstruction ? (unresolvedReference ? 0.55 : 0.9) : 0.25,
     objective: isInstruction ? String(taskList[0]?.text || parseable).slice(0, 240) : "",
     tasks: taskList,
     needsCoverage: taskList.length > 1 || constraints.length > 0 || Boolean(formats.length || tone || language || length),
-    sequenceRequired: taskList.length > 1 && /\b(?:primeiro|depois|em seguida|na sequencia|por fim|finalmente)\b/i.test(normalized),
+    sequenceRequired: taskList.length > 1 && (/\b(?:primeiro|depois|em seguida|na sequencia|por fim|finalmente)\b/i.test(normalized) || /^\s*\d{1,2}[.)]\s+/m.test(parseable)),
     constraints,
     exclusions: constraints.filter(item => item.kind === "exclude"),
     outputFormat: formats[0] || "",
