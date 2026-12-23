@@ -5,6 +5,7 @@ import { BACHKnowledge } from "./rag.js?v=11";
 import { EvidenceSynthesis } from "./sintese_evidencias.js?v=1";
 import { BACHResponseComposer } from "./bach_autoria_respostas.js?v=7";
 import { BACHResponseVerifier } from "./bach_verificador_respostas.js?v=1";
+import { CompreensaoInstrucoes } from "./compreensao_instrucoes.js?v=2";
 
 function isMediaQuestion(question, mediaType="") {
  const raw=String(question||"").trim();
@@ -147,6 +148,7 @@ function buildDecisionPolicyBlock(cognitivePlan, options={}) {
   if(instruction.length)lines.push("Limite de saída pedido: "+JSON.stringify(instruction.length)+".");
   if(instruction.clarificationNeeded===true)lines.push("A referência do usuário está sem alvo confirmado: faça uma única pergunta curta; não adivinhe nem execute uma alteração presumida.");
   lines.push("Antes de responder, valide cada item da lista contra a mensagem original; não omita restrições e não declare trabalho não executado.");
+  lines.push("Verificação formal final: confira limite de palavras/caracteres, quantidade de itens e formato pedido; se um requisito não puder ser cumprido, não finja que foi.");
  }
  if(cognitivePlan?.referenceResolved===true)lines.push("Continuidade: use contexto e memória somente para resolver a referência identificada; não invente detalhes ausentes.");
  if(complex)lines.push("Cobertura: responda a todas as tarefas identificadas no plano, na ordem, sem ignorar restrições.");
@@ -643,6 +645,13 @@ async function respond(question, options={}) {
  // O checkpoint-base ainda não é conversacional: usa prompt curto, sem RAG
  // derivado do corpus em quarentena, sem web, sem mídia e sem dados de ferramentas.
  if(modelMode==="experimental-base"){
+  const experimentalInstruction=options.cognitivePlan?.instructionPlan;
+  if(experimentalInstruction?.isInstruction===true&&(
+     experimentalInstruction.needsCoverage===true||
+     (Array.isArray(experimentalInstruction.tasks)&&experimentalInstruction.tasks.length>1)||
+     experimentalInstruction.outputFormat||experimentalInstruction.length||
+     (Array.isArray(experimentalInstruction.constraints)&&experimentalInstruction.constraints.length>0)
+  ))return null;
   if(options.researchMode===true||options.evidence?.passages?.length||
      String(options.mediaContext||"").trim()||options.toolContext)return null;
   const memory=shouldLoadMemory(question,1)
@@ -717,8 +726,36 @@ async function respond(question, options={}) {
    omittedPromptTokens:Number(generationMetrics.omittedPromptTokens)||0
   };
  }
- const answer=String(generated||"").trim();
+ let answer=String(generated||"").trim();
  if(!isCoherentOutput(answer))return null;
+ const instructionPlan=options.cognitivePlan?.instructionPlan;
+ let instructionAudit=CompreensaoInstrucoes.validateResponse(answer,instructionPlan);
+ if(instructionPlan?.isInstruction===true&&!instructionAudit.passed){
+  const failureList=instructionAudit.failures.join(", ");
+  const repairPrompt=[
+   prompt,
+   "A validação automática encontrou falhas formais na resposta anterior: "+failureList+".",
+   "Reescreva a resposta completa para obedecer ao formato, à quantidade de itens e aos limites expressos no pedido original.",
+   "Não acrescente fatos, ações ou resultados sem evidência. Preserve todas as restrições e responda somente com a versão corrigida.",
+   "BACH:\n"
+  ].join("\n\n");
+  let repairMetrics=null;
+  const configuredTemperature=Number(options.temperature??0.65);
+  const repairTemperature=Number.isFinite(configuredTemperature)?Math.min(configuredTemperature,0.25):0.25;
+  const repaired=await llm.generate(repairPrompt,{
+   maxNewTokens:options.maxNewTokens||128,
+   promptSegments:buildPromptSegments(repairPrompt),
+   temperature:repairTemperature,
+   baseUrl:options.modelBaseUrl||"./artifacts/bach-chat/",
+   experimental:false,
+   onMetrics:metrics=>{repairMetrics=metrics||null;options.onMetrics?.(metrics);}
+  });
+  if(repairMetrics?.promptTruncated===true)return null;
+  answer=String(repaired||"").trim();
+  if(!isCoherentOutput(answer))return null;
+  instructionAudit=CompreensaoInstrucoes.validateResponse(answer,instructionPlan);
+  if(!instructionAudit.passed)return null;
+ }
  if(options.researchMode===true){
   const audit=BACHResponseVerifier.audit(answer,{evidence:options.evidence});
   if(audit.abstain)return null;
@@ -727,9 +764,16 @@ async function respond(question, options={}) {
    text:answer+(hits.length?sourceFooter(hits):"")+(report?"\n\n"+report:""),
    origin:modelMode==="experimental-base"?"🧪 BACH • Transformer próprio experimental + verificador de evidências":"🧠 BACH • modelo próprio + verificador de evidências",
    hits:hits.length,
-   evidenceAudit:{...audit,valid:true,reason:audit.status}
+   evidenceAudit:{...audit,valid:true,reason:audit.status},
+   ...(instructionPlan?.isInstruction===true?{instructionAudit:{passed:true,checks:instructionAudit.checks}}:{})
   };
  }
- return {text:answer+(hits.length?sourceFooter(hits):""),origin:modelMode==="experimental-base"?"🧪 BACH • Transformer próprio experimental":(hits.length?"🧠 BACH • modelo próprio aprovado + fontes locais":"🧠 BACH • modelo próprio aprovado"),hits:hits.length,experimental:modelMode==="experimental-base"};
+ return {
+  text:answer+(hits.length?sourceFooter(hits):""),
+  origin:modelMode==="experimental-base"?"🧪 BACH • Transformer próprio experimental":(hits.length?"🧠 BACH • modelo próprio aprovado + fontes locais":"🧠 BACH • modelo próprio aprovado"),
+  hits:hits.length,
+  experimental:modelMode==="experimental-base",
+  ...(instructionPlan?.isInstruction===true?{instructionAudit:{passed:true,checks:instructionAudit.checks}}:{})
+ };
 }
 export const BACHCognition={respond, prepare, clearPublishedStatusCache, loadExperimentalBaseModel, isExperimentalBaseManifest, isCoherentOutput, buildPrompt, buildPromptSegments, buildExperimentalPrompt, buildExperimentalPromptSegments, isInstructionTunedManifest, isMediaQuestion, validateEvidenceCitations, classifyLongInput, retrieve, composeEvidence, buildDecisionPolicyBlock, auditResponse:(answer,evidence)=>BACHResponseVerifier.audit(answer,{evidence})};
