@@ -97,8 +97,8 @@ class BenchmarkBachTests(unittest.TestCase):
 
     def test_line_normalizer_preserves_letter_t_and_normalizes_line_endings(self):
         self.assertEqual(
-            normalize_lines("function return test\\tvalue\\r\\nnext"),
-            "function return test value\\nnext",
+            normalize_lines("function return test\tvalue\r\nnext"),
+            "function return test value\nnext",
         )
 
     def test_valid_javascript_console_log_passes_code_case(self):
