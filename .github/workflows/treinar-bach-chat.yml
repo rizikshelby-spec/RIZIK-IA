@@ -52,7 +52,7 @@ jobs:
       - name: Baixar checkpoint e tokenizador do pré-treino BACHGPT
         uses: actions/download-artifact@v4
         with:
-          name: bachgpt-base-model
+          name: bachgpt-v2-gutenberg-base-candidate
           path: base-model
           run-id: ${{ inputs.base_run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
@@ -72,11 +72,13 @@ jobs:
 
       - name: Avaliar checkpoint-base antes de qualquer SFT
         run: |
+          test -s base-model/bach-core/preflight-strict-pretraining.json
           python - <<'PY'
           import json
           from pathlib import Path
-          test -s base-model/preflight-strict-pretraining.json
-          manifest=json.loads(Path("base-model/manifest.json").read_text(encoding="utf-8"))
+          preflight=json.loads(Path("base-model/bach-core/preflight-strict-pretraining.json").read_text(encoding="utf-8"))
+          assert preflight.get("status") == "passed", "Preflight estrito não aprovado; SFT bloqueado."
+          manifest=json.loads(Path("base-model/bach-core/manifest.json").read_text(encoding="utf-8"))
           assert manifest.get("trained_from_scratch") is True, "O checkpoint selecionado não é o modelo-base próprio."
           assert manifest.get("architecture") == "BACHGPT-byte-bpe-decoder-v2", "O checkpoint-base precisa ser refeito com a arquitetura/tokenizer v2."
           assert manifest.get("tokenizer_type") == "byte-bpe-v2", "SFT bloqueado: tokenizer v2 com EOS obrigatório."
@@ -86,8 +88,8 @@ jobs:
           assert manifest.get("export_verification",{}).get("status") == "passed", "Equivalência ONNX/PyTorch não aprovada."
           PY
           python avaliar_bach.py \
-            --checkpoint base-model/bach_core.pt \
-            --tokenizer base-model/tokenizer.json \
+            --checkpoint base-model/bach-core/bach_core.pt \
+            --tokenizer base-model/bach-core/tokenizer.json \
             --max-new-tokens 96 \
             --temperature 0.7 \
             --top-k 40 \
@@ -113,7 +115,7 @@ jobs:
 
       - name: Treinar modelo conversacional próprio
         run: |
-          python treinar_conversas.py --data corpus_conversas/conversas.jsonl --base-dir base-model --out-dir artifacts/bach-chat --epochs "${{ inputs.epochs || '5' }}" --context "${{ inputs.context || '220' }}" --vocab-size "${{ inputs.vocab_size || '2048' }}" --lr "${{ inputs.lr || '0.00005' }}"
+          python treinar_conversas.py --data corpus_conversas/conversas.jsonl --base-dir base-model/bach-core --out-dir artifacts/bach-chat --epochs "${{ inputs.epochs || '5' }}" --context "${{ inputs.context || '220' }}" --vocab-size "${{ inputs.vocab_size || '2048' }}" --lr "${{ inputs.lr || '0.00005' }}"
       - name: Exportar para ONNX e verificar equivalência
         run: |
           python exportar_motor_onnx.py --checkpoint artifacts/bach-chat/bach_core.pt --tokenizer artifacts/bach-chat/tokenizer.json --out artifacts/bach-chat/bach_core.onnx
