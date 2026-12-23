@@ -106,6 +106,39 @@ class PrepareOASSTV2Tests(unittest.TestCase):
             self.assertEqual(report["status"], "prepared_and_validated")
             self.assertFalse((output / "corpus").exists())
 
+    def test_dominant_author_component_blocks_before_writing_sft(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            candidate = root / "candidate"
+            candidate.mkdir()
+            rows = fixture_rows(60)
+            for index, row in enumerate(rows):
+                row["families"]["authorship"] = (
+                    "dominant-author"
+                    if index < 57
+                    else f"independent-author-{index}"
+                )
+            (candidate / "fontes.json").write_text(
+                json.dumps(make_source_manifest(), ensure_ascii=False),
+                encoding="utf-8"
+            )
+            (candidate / "conversas.jsonl").write_text(
+                "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
+                encoding="utf-8"
+            )
+
+            output = root / "blocked"
+            report = prepare(candidate, output, seed=20261221)
+
+            self.assertEqual(report["status"], "blocked_insufficient_author_holdouts")
+            self.assertEqual(report["authorship_diagnostics"]["independent_author_families"], 4)
+            self.assertEqual(report["authorship_diagnostics"]["largest_author_family_rows"], 57)
+            self.assertEqual(report["authorship_diagnostics"]["maximum_rows_outside_largest_author_family"], 3)
+            self.assertFalse(report["sft_ready"])
+            self.assertFalse(report["training_started"])
+            self.assertFalse((output / "sft").exists())
+            self.assertTrue((output / "preparacao.json").is_file())
+
     def test_insufficient_realized_external_holdouts_block_without_creating_sft(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
