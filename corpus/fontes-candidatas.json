@@ -382,7 +382,7 @@
         "using the machine-translated text as evidence of natively authored PT-BR",
         "using the original test split for SFT, retrieval, prompting, or tuning"
       ],
-      "note": "The original ReDial project describes 11,348 human-human conversations collected via Amazon Mechanical Turk, with participant consent, ethics review, and worker-level disjointness between training and test. The PT-BR derivative card reports about 10,347 dialogues and says the translation was generated through the MariTalk API; its own card declares MIT, while the original source declares CC BY 4.0. These declarations are recorded separately and do not, by themselves, establish that the derivative translation and provider terms authorize commercial training. Keep the entire source quarantined until rights and human translation review are completed.",
+      "note": "The original ReDial project describes 11,348 human-human conversations collected via Amazon Mechanical Turk, with participant consent, ethics review, and worker-level disjointness between training and test. The PT-BR derivative card reports about 10,347 dialogues and says the translation was generated through the MariTalk API; its own card declares MIT, while the original source declares CC BY 4.0. These declarations are recorded separately and do not, by themselves, establish that the derivative translation and provider terms authorize commercial training. Keep the entire source quarantined until rights and human translation review are completed. Real quarantine audit run 51279153802 verified the pinned SHA-256s and zero train/test worker overlap. It exported 8,960 train and 1,340 test dialogues after excluding records with incomplete participant/turn metadata or possible phone PII. In-memory authorship graph analysis found 17 participant components in train, with 8,941/8,960 dialogues in the largest (99.788%), and 3 components in test, with 1,338/1,340 in the largest (99.851%). Thus this split cannot provide internal author-disjoint validation within either official partition; do not treat each conversation as an independent author sample.",
       "review_checklist": {
         "upstream_license_and_attribution_verified": false,
         "derivative_license_scope_verified": false,
@@ -398,6 +398,27 @@
         "upstream_project": "https://redialdata.github.io/website/",
         "upstream_datasheet": "https://redialdata.github.io/website/datasheet.html",
         "derivative_dataset_card": "https://huggingface.co/datasets/matheusrdgsf/re_dial_ptbr"
+      },
+      "observed_audit": {
+        "workflow_run_id": 51279153802,
+        "artifact_id": 17639568914,
+        "train_source_rows": 9005,
+        "test_source_rows": 1342,
+        "train_conversations_exported": 8960,
+        "test_conversations_exported": 1340,
+        "train_distinct_participants": 910,
+        "test_distinct_participants": 156,
+        "train_test_worker_overlap": 0,
+        "train_participant_components": 17,
+        "train_largest_component_conversations": 8941,
+        "train_largest_component_share": 0.997879,
+        "test_participant_components": 3,
+        "test_largest_component_conversations": 1338,
+        "test_largest_component_share": 0.998507,
+        "raw_worker_ids_exported": false,
+        "family_ids_are_ephemeral_hmacs": true,
+        "training_started": false,
+        "sft_ready": false
       }
     }
   ],
