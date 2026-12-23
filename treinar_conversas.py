@@ -599,10 +599,10 @@ def main():
     })
     sft_preflight_path=out/"preflight-sft.json"
     sft_preflight_path.write_text(
-        json.dumps(sft_preflight,ensure_ascii=False,indent=2)+"\\n",
+        json.dumps(sft_preflight,ensure_ascii=False,indent=2)+"\n",
         encoding="utf-8",
     )
-    print("PRE-FLIGHT SFT BACH:\\n"+json.dumps(sft_preflight,ensure_ascii=False,indent=2),flush=True)
+    print("PRE-FLIGHT SFT BACH:\n"+json.dumps(sft_preflight,ensure_ascii=False,indent=2),flush=True)
     if sft_preflight["status"]!="passed":
         raise SystemExit(
             "SFT BLOQUEADO ANTES DO OTIMIZADOR: "
@@ -689,6 +689,8 @@ def main():
        "eos_loss_weight":args.eos_loss_weight,"eos_weighting_applied_to_training_only":args.eos_loss_weight>1.0,
       "scheduler":"linear-warmup-cosine","warmup_ratio":args.warmup_ratio,"min_lr_ratio":args.min_lr_ratio,
       "generation_preview_file":preview_path.name,"generation_preview_count":len(previews),"generation_preview_tokens":args.preview_tokens,
+      "sft_preflight_status":sft_preflight["status"],"sft_preflight_sha256":hashlib.sha256(sft_preflight_path.read_bytes()).hexdigest(),
+      "base_strict_preflight_sha256":base_preflight["strict_preflight_sha256"],
       **training_provenance,"history":history,
       "warning":"SFT herda o conhecimento do pré-treino. Previews de validação, loss e benchmark precisam ser verificados antes de considerar o checkpoint para publicação."}
     (out/"manifest.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
