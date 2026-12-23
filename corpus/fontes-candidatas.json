@@ -330,6 +330,75 @@
       "commercial_use_allowed": false,
       "legal_reviewed": false,
       "note": "O cartão reporta grande volume, mas a licença CC BY-SA exige análise própria de compatibilidade. Não tratar como dataset CC0 nem como aprovado para treinamento."
+    },
+    {
+      "id": "REDIAL-PTBR-MARITALK-DERIVATIVE",
+      "name": "ReDial — diálogos humanos originais em inglês com tradução automática PT-BR (Maritalk)",
+      "url": "https://huggingface.co/datasets/matheusrdgsf/re_dial_ptbr",
+      "upstream_url": "https://redialdata.github.io/website/",
+      "datasheet_url": "https://redialdata.github.io/website/datasheet.html",
+      "subject_areas": [
+        "dialogo_humano",
+        "recomendacao_de_filmes",
+        "continuidade_multiturno",
+        "portugues_brasileiro_traduzido"
+      ],
+      "status": "quarantined_pending_derivative_rights_and_human_translation_review",
+      "origin_type": "human_human_dialogues_originally_collected_in_english",
+      "language_origin": "en",
+      "target_language": "pt-BR",
+      "translation_method": "machine_translation_reported_by_dataset_card_as_MariTalk_API",
+      "declared_licenses": {
+        "upstream_original_dataset": "CC-BY-4.0",
+        "ptbr_derivative_dataset_card": "MIT"
+      },
+      "pinned_revision": "861018ea23160fa6669070795c7bb822fd877a18",
+      "files": [
+        {
+          "split": "train",
+          "path": "data/train-00000-of-00001-da780ec4cfe90677.parquet",
+          "sha256": "f3c833394820cfeed034663cde47afcc4aae2cce1049ddb292ec5da571d5caa2"
+        },
+        {
+          "split": "test",
+          "path": "data/test-00000-of-00001-4ca72be3c192f8f3.parquet",
+          "sha256": "b9a63db7c8d339b07aaf0ee4c3b56cb165546bcfeab455768338b6ea1142f1e9"
+        }
+      ],
+      "expected_fields": [
+        "conversationId",
+        "initiatorWorkerId",
+        "respondentWorkerId",
+        "messages",
+        "messages_translated"
+      ],
+      "status_note": "Candidate metadata only. Do not include in any training, RAG index, embedding store, or evaluation dataset.",
+      "acceptance_rule": "Keep the upstream human-authored English dialogue and its PT-BR machine translation side by side. Before any use, verify the exact upstream CC BY 4.0 terms and attribution, the derivative repository's MIT grant and rights to translated text, and the translation provider's terms/authorization for commercial model training. Have independent human reviewers assess the PT-BR translation for semantic fidelity, natural Brazilian Portuguese, safety, contact/PII, sensitive content, and the movie-recommendation domain. Preserve the original train/test split and verify worker-disjointness using initiatorWorkerId, respondentWorkerId, and senderWorkerId in memory. Raw worker identifiers must never be written to exported files or logs.",
+      "exclusions": [
+        "PT-BR translation not reviewed by humans",
+        "ambiguous or incompatible translation-provider or derivative rights",
+        "worker IDs or personally identifying metadata in exported artifacts",
+        "records with contact details, PII, sensitive content, or incomplete translated turns",
+        "using the machine-translated text as evidence of natively authored PT-BR",
+        "using the original test split for SFT, retrieval, prompting, or tuning"
+      ],
+      "note": "The original ReDial project describes 11,348 human-human conversations collected via Amazon Mechanical Turk, with participant consent, ethics review, and worker-level disjointness between training and test. The PT-BR derivative card reports about 10,347 dialogues and says the translation was generated through the MariTalk API; its own card declares MIT, while the original source declares CC BY 4.0. These declarations are recorded separately and do not, by themselves, establish that the derivative translation and provider terms authorize commercial training. Keep the entire source quarantined until rights and human translation review are completed.",
+      "review_checklist": {
+        "upstream_license_and_attribution_verified": false,
+        "derivative_license_scope_verified": false,
+        "translation_provider_terms_verified": false,
+        "human_translation_review_completed": false,
+        "pii_and_sensitive_content_review_completed": false,
+        "train_test_worker_disjointness_verified_by_importer": false,
+        "training_permission": false,
+        "commercial_use_allowed": false,
+        "legal_reviewed": false
+      },
+      "source_references": {
+        "upstream_project": "https://redialdata.github.io/website/",
+        "upstream_datasheet": "https://redialdata.github.io/website/datasheet.html",
+        "derivative_dataset_card": "https://huggingface.co/datasets/matheusrdgsf/re_dial_ptbr"
+      }
     }
   ],
   "training_gate": {
