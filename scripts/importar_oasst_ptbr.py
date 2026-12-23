@@ -844,6 +844,8 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
     # humano. Alternativas rejeitadas não podem conectar famílias de autoria,
     # pois nunca recebem loss no SFT.
     selected_assistant_ids_by_dataset: dict[str, set[str]] = {}
+    seen_preliminary_transcripts = set()
+    seen_preliminary_preferences = set()
     for dataset, rows in loaded_datasets:
         slug = str(dataset["slug"])
         temporary_authorship = {
@@ -867,6 +869,13 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
         }
         selected_ids: set[str] = set()
         for conversation in preliminary_conversations:
+            transcript_key = tuple(
+                (item["role"], item["content"])
+                for item in conversation.get("messages", [])
+            )
+            if transcript_key in seen_preliminary_transcripts:
+                continue
+            seen_preliminary_transcripts.add(transcript_key)
             for source_record_id in conversation.get("source_record_ids", []):
                 prefix = slug + ":"
                 if not str(source_record_id).startswith(prefix):
@@ -876,6 +885,10 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
                 if source_row and str(source_row.get("role", "")).casefold() == "assistant":
                     selected_ids.add(message_id)
         for pair in preliminary_preferences:
+            pair_key = (pair["prompt"], pair["chosen"], pair["rejected"])
+            if pair_key in seen_preliminary_preferences:
+                continue
+            seen_preliminary_preferences.add(pair_key)
             source_ids = pair.get("source_record_ids") or []
             if len(source_ids) >= 2:
                 prefix = slug + ":"
