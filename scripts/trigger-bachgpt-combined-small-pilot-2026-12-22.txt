@@ -1,1 +1,2 @@
 AUTORIZAÇÃO REGISTRADA: o proprietário já autorizou experimentos de treinamento da BACH nesta conversa. Iniciar somente o piloto isolado no corpus combinado aprovado; máximo 15.000 passos, early stopping ativo, piso de 20 tokens BPE por parâmetro. Não publicar, ativar, mesclar em main nem substituir checkpoints anteriores.
+AVALIADOR DE CONTINUAÇÃO PT-BR: medir loss de treino/validação/teste e gerar três continuações do holdout, com contexto e métricas de repetição; manter revisão humana obrigatória; não executar SFT, não publicar e não ativar.
