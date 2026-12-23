@@ -177,7 +177,10 @@ function classifyIntent(question){
  if(/\b(nao consigo|nao esta funcionando|nao funciona|nao entende|nao esta entendendo|nao reconhece|travou|parou de funcionar|estou com dificuldade|to com dificuldade|tenho dificuldade|esta falhando|ta falhando|nao estou conseguindo)\b/.test(q))
   return{intent:"implicit_help",responseMode:"diagnose_and_help",implicit:true};
  if(/^(por favor\s+)?(corrige|corrija|arruma|arrume|conserta|conserte|remove|remova|tira|retira|adiciona|adicione|cria|crie|implementa|implemente|melhora|melhore|ajusta|ajuste|faz|faca)\b/.test(q)||
-  /\b(quero que (?:voce )?|preciso que (?:voce )?|pode (?:me )?(?:ajudar|corrigir|arrumar|remover|adicionar|criar|implementar|ajustar|organizar)|me ajude a |me ajuda a |ajude-me a |preciso de ajuda para )\b/.test(q))
+  /\b(quero que (?:voce )?|preciso que (?:voce )?|pode (?:me )?(?:ajudar|corrigir|arrumar|remover|adicionar|criar|implementar|ajustar|organizar)|me ajude a |me ajuda a |ajude-me a |preciso de ajuda para )\b/.test(q)||
+  /\b(?:pode|poderia|consegue|conseguiria)\s+(?:por favor\s+)?(?:me\s+)?(?:ajudar|corrigir|arrumar|consertar|melhorar|criar|implementar|ajustar|organizar|revisar|explicar|mostrar|dizer|listar|escrever|calcular|comparar|pesquisar|consultar|investigar)\b/.test(q)||
+  /\b(?:tem como|seria possivel)\s+(?:voce\s+)?(?:me\s+)?(?:ajudar|corrigir|arrumar|melhorar|criar|implementar|organizar|revisar)\b/.test(q)||
+  /\bme\s+(?:diga|mostre|explique|conte|liste|responda|ensine)\b/.test(q))
   return{intent:"explicit_action",responseMode:"execute",implicit:false};
  if(/[?]$/.test(String(question||"").trim())||/^(quem|qual|quais|quando|onde|como|porque|por que|quanto|quantos|quantas|o que|me explica|explique|pode me dizer)\b/.test(q))
   return{intent:"information_request",responseMode:"answer",implicit:false};
@@ -256,7 +259,7 @@ function plan(question,context={}){
  const qn=norm(contextualText);
  const weatherLookup=/\b(previsao do tempo|previsao meteorologica|clima|temperatura|temperaturas|chuva|chuvas|alerta meteorologico|alerta de chuva|umidade do ar|velocidade do vento)\b/.test(rawNorm);
   const liveSportsLookup=/\b(ao vivo|placar|jogo de hoje|partida de hoje|proximo jogo|proxima partida|rodada de hoje|resultado do jogo|classificacao atual)\b/.test(rawNorm);
-  const current=/\b(hoje|agora|atual|atuais|atualmente|ultima|ultimas|recente|recentes|20\\d{2}|preco|precos|cotacao|noticia|noticias|lancamento|versao atual|disponibilidade|estoque|aberto agora|horario atual)\b/.test(rawNorm)||weatherLookup||liveSportsLookup;
+  const current=/\b(hoje|agora|atual|atuais|atualmente|ultima|ultimas|recente|recentes|20\d{2}|preco|precos|cotacao|noticia|noticias|lancamento|versao atual|disponibilidade|estoque|aberto agora|horario atual)\b/.test(rawNorm)||weatherLookup||liveSportsLookup;
  const immediateCurrent=/\b(hoje|agora|aberto agora)\b/.test(rawNorm)||weatherLookup||liveSportsLookup;
  const recentCurrent=/\b(ultima|ultimas|recente|recentes|noticia|noticias|lancamento|lancamentos)\b/.test(rawNorm);
  const volatileCurrent=/\b(preco|precos|cotacao|taxa|juros|selic|estoque|disponibilidade|salario|beneficio)\b/.test(rawNorm);
@@ -264,12 +267,13 @@ function plan(question,context={}){
   && /\bcapital\b/.test(rawNorm)
   && /\d+(?:[.,]\d+)?\s*%/.test(raw)
   && /\b\d+(?:[.,]\d+)?\s*(?:meses?|anos?|per[ií]odos?)\b/i.test(raw);
- const researchForbidden=/\b(?:nao\s+(?:(?:e|eh)\s+)?(?:(?:precisa|necessario|necessaria|quero|va|faca|fazer|realizar|realize|use|usar)\s+){0,2}(?:pesquis\w*|procur\w*|busc\w*|consult\w*|investig\w*)|sem\s+(?:pesquisar|pesquisa|buscar|busca|consultar|consulta|investigar)|evite\s+(?:pesquisar|buscar|consultar))\b/.test(rawNorm);
+ const researchForbidden=/\b(?:nao\s+(?:(?:quero|preciso|gostaria|desejo)\s+que\s+(?:voce\s+)?(?:pesquis\w*|procur\w*|busc\w*|consult\w*|investig\w*)|(?:(?:e|eh)\s+)?(?:(?:precisa|necessario|necessaria|quero|queremos|va|vou|vamos|faca|fazer|use|usar|acesse|acessar|consulte|consultar)\s+){0,3}(?:pesquis\w*|procur\w*|busc\w*|consult\w*|investig\w*|a\s+internet|a\s+web))|sem\s+(?:pesquis\w*|procur\w*|busc\w*|consult\w*|investig\w*|internet|web)(?:\s+externa)?|evite\s+(?:pesquisar|buscar|consultar)|(?:so|somente|apenas)\s+com\s+conhecimento\s+geral)\b/.test(rawNorm);
  const explicit=!researchStarter&&!researchForbidden&&/\b(pesquis\w*|procur\w*|busc\w*|fontes|referencias|links|investig\w*|aprofund\w*|verific\w*|confirme|consulte|encontre)\b/.test(rawNorm);
- const researchRequested=/^(?:(?:por favor|bach)\s*[,.:;-]?\s*)?(?:pesquise|busque|procure|investigue)\b/i.test(rawNorm)||
-  /\b(?:quero|preciso|gostaria)\s+que\s+(?:voce\s+)?(?:pesquise|busque|procure|investigue)\b/.test(rawNorm)||
-  /\b(?:quero|preciso|gostaria)\s+(?:de\s+)?pesquisar\b/.test(rawNorm)||
-  /\b(?:traga|mostre|liste|encontre)\s+(?:fontes|referencias|links)\b/.test(rawNorm);
+ const researchRequested=/^(?:(?:por favor|bach)\s*[,.:;-]?\s*)?(?:pesquise|busque|procure|investigue|consulte)\b/i.test(rawNorm)||
+  /\b(?:quero|preciso|gostaria)\s+que\s+(?:voce\s+)?(?:pesquise|busque|procure|investigue|consulte)\b/.test(rawNorm)||
+  /\b(?:quero|preciso|gostaria)\s+(?:de\s+)?(?:pesquisar|investigar|consultar)\b/.test(rawNorm)||
+  /\b(?:traga|mostre|liste|encontre|forneca)\s+(?:fontes|referencias|links|documentacao oficial)\b/.test(rawNorm)||
+  /\b(?:consulte|verifique|confirme)\s+(?:as?\s+)?(?:fontes|documentos|dados atuais|site oficial)\b/.test(rawNorm);
  const compare=/\b(compar\w*|diferenca|versus|\bvs\b|melhor que)\b/.test(rawNorm);
  const health=/\b(saude|medicamento|remedio|sintoma|tratamento|diagnostico|efeito colateral|dose)\b/.test(qn);
  const legal=/\b(lei|decreto|portaria|regulamento|direito|juridic|processo|multa|imposto|tributo|contrato|licenciamento|ipva|detran|cnh|codigo de transito)\b/.test(qn);
@@ -286,12 +290,13 @@ function plan(question,context={}){
  const mediaOpinionQuery=mediaOpinionSubject?mediaOpinionSubject+" filme críticas avaliações":raw;
  const locationLookup=hasNamedEntity&&/\b(onde fica|localizacao|endereco|bairro|municipio|cidade|regiao|distancia)\b/.test(qn);
  const followupFact=reference.resolved&&/\b(normal|verdade|verdadeiro|seguro|perigoso|serve|funciona|pode|custa|preco|vale|quanto|qual|quais|onde|quando|porque|por que|resultado|causa|efeito)\b/.test(qn);
+ const namedEntityRequest=entityLookup&&["explicit_action","soft_request"].includes(intentInfo.intent);
  const facets=researchStarter?[]:splitQuestion(raw);
  const immediateNeed=immediateCurrent||recentCurrent||volatileCurrent;
  const sensitiveAdvice=health||legal;
  const conversationalIntent=["social","feedback","implicit_help","explicit_action"].includes(intentInfo.intent)&&!(intentInfo.intent==="implicit_help"&&sensitiveAdvice);
- const shouldResearch=!researchStarter&&!researchForbidden&&!suppliedInterestInputs&&(researchRequested||mediaOpinion||(!conversationalIntent&&(current||primarySources||specificData||entityLookup||comparisonLookup||locationLookup||followupFact)));
- const researchReason=researchStarter||researchForbidden||suppliedInterestInputs?null:researchRequested?"pedido_explicito":mediaOpinion?"opiniao_midia":weatherLookup?"previsao_meteorologica":liveSportsLookup?"evento_esportivo_atual":current?"informacao_temporal":primarySources?"fonte_primaria":specificData?"dado_especifico":entityLookup?"consulta_entidade":comparisonLookup?"comparacao_especifica":locationLookup?"consulta_local":followupFact?"continuação_factual":null;
+ const shouldResearch=!researchStarter&&!researchForbidden&&!suppliedInterestInputs&&(researchRequested||mediaOpinion||namedEntityRequest||(!conversationalIntent&&(current||primarySources||specificData||entityLookup||comparisonLookup||locationLookup||followupFact)));
+ const researchReason=researchStarter||researchForbidden||suppliedInterestInputs?null:researchRequested?"pedido_explicito":mediaOpinion?"opiniao_midia":weatherLookup?"previsao_meteorologica":liveSportsLookup?"evento_esportivo_atual":namedEntityRequest?"consulta_entidade":current?"informacao_temporal":primarySources?"fonte_primaria":specificData?"dado_especifico":entityLookup?"consulta_entidade":comparisonLookup?"comparacao_especifica":locationLookup?"consulta_local":followupFact?"continuação_factual":null;
  const freshnessWindowDays=!current?0:(immediateCurrent?1:(recentCurrent?7:(volatileCurrent?30:((legal||technical)?180:365))));
  const complex=facets.length>1||parsed.fields.length>1||terms(query).length>=18||compare;
  const factual=/\b(quem foi|quando|onde|qual|quais|quantos|quantas|quanto|como funciona|o que e|historia de|significa)\b/.test(qn);
