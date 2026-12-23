@@ -248,7 +248,20 @@ class ByteBPE:
         self.eos_id = obj.get("eos_token_id")
         if not isinstance(self.eos_id, int) or self.eos_id != expected_vocab_size - 1:
             raise SFTPreflightError("EOS inválido ou não reservado ao final do vocabulário.")
-        self.ranks = {(int(pair[0]), int(pair[1])): index for index, pair in enumerate(obj.get("merges", []))}
+        tokens = obj.get("tokens")
+        merges = obj.get("merges")
+        if not isinstance(tokens, list) or len(tokens) != expected_vocab_size - 1:
+            raise SFTPreflightError("Lista de tokens não corresponde ao vocabulário byte-BPE v2.")
+        if not isinstance(merges, list) or len(merges) != len(tokens) - 256:
+            raise SFTPreflightError("Lista de merges não corresponde ao vocabulário byte-BPE v2.")
+        self.ranks = {}
+        for index, pair in enumerate(merges):
+            if not isinstance(pair, list) or len(pair) != 2:
+                raise SFTPreflightError("Merge BPE malformado.")
+            left, right = int(pair[0]), int(pair[1])
+            if left < 0 or right < 0 or left >= 256 + index or right >= 256 + index:
+                raise SFTPreflightError("Merge BPE referencia token ainda não criado.")
+            self.ranks[(left, right)] = index
         self.vocab_size = expected_vocab_size
 
     def encode(self, value: str) -> list[int]:
