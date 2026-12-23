@@ -54,6 +54,18 @@ const auditedUncited=BACHCognition.auditResponse(
 );
 assert.equal(auditedUncited.uncitedSegments.length,1,"afirmações sem citação precisam ser sinalizadas");
 
+const historyPrompt=BACHCognition.buildPrompt("Pergunta atual?",[],[
+ {type:"user",text:"Oi"},
+ {type:"assistant",text:"Olá, em que posso ajudar?"}
+ ]);
+const historySegments=BACHCognition.buildPromptSegments(historyPrompt);
+assert.equal(historySegments.map(part=>typeof part==="string"?part:part.text).join(""),historyPrompt,
+ "segmentos de prompt devem reconstruir exatamente o texto original");
+assert.ok(historySegments.includes("Usuário:\n")&&historySegments.includes("BACH:\n"),
+ "marcadores de turno devem ser segmentos independentes");
+assert.ok(historySegments.some(part=>typeof part==="object"&&part.appendEos===true&&part.text==="Olá, em que posso ajudar?\n"),
+ "respostas anteriores da BACH devem receber EOS após o newline");
+
 const memory="Episódio: decidimos manter o motor próprio da BACH.";
 const prompt=BACHCognition.buildPrompt("O que é fotossíntese?",[
  {text:"Plantas usam luz para produzir energia química.",source:{title:"Biologia",author:"Autoria",license:"CC-BY-4.0",path:"bio.txt",id:"S1",chunk:0}}
