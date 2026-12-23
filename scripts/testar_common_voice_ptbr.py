@@ -54,7 +54,7 @@ class CommonVoicePTBRCandidateTests(unittest.TestCase):
         ])
         write_tsv(root / "dev.tsv", clip_fields, [
             clip("s6", "Outra frase brasileira para validação."),
-            clip("s7", "BOM DIA UMA FRASE NATURAL EM PORTUGUÊS BRASILEIRO."),
+            clip("s7", "UMA FRASE NATURAL EM PORTUGUÊS BRASILEIRO."),
         ])
         write_tsv(root / "test.tsv", clip_fields, [
             clip("s8", "Uma frase independente para teste."),
@@ -69,7 +69,7 @@ class CommonVoicePTBRCandidateTests(unittest.TestCase):
             validated("s4", "Sentença com votos insuficientes."),
             validated("s5", "Uma frase marcada pelos revisores."),
             validated("s6", "Outra frase brasileira para validação."),
-            validated("s7", "BOM DIA UMA FRASE NATURAL EM PORTUGUÊS BRASILEIRO."),
+            validated("s7", "UMA FRASE NATURAL EM PORTUGUÊS BRASILEIRO."),
             validated("s8", "Uma frase independente para teste."),
         ])
 
