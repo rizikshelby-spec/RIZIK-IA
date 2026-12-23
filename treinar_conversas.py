@@ -588,12 +588,14 @@ def main():
     validate_conversation_corpus(args.data,Path(args.data).parent/"fontes.json")
     training_provenance=build_training_provenance(args.data)
     rows=load_conversations(args.data); train_rows,val_rows,test_rows=split_conversations(rows,args.seed)
-    device="cuda" if torch.cuda.is_available() else "cpu"
-    model,tokenizer,cfg,base_hashes=load_base_model(args.base_dir,device,args.context)
     try:
+        # Verifica licença, escala, preflight e hashes antes de desserializar
+        # o checkpoint ou criar qualquer objeto do modelo para SFT.
         base_preflight=validate_base_pretraining_approval(args.base_dir)
     except (OSError,ValueError,KeyError) as exc:
         raise SystemExit(f"SFT BLOQUEADO: base sem preflight estrito aprovado: {exc}") from exc
+    device="cuda" if torch.cuda.is_available() else "cpu"
+    model,tokenizer,cfg,base_hashes=load_base_model(args.base_dir,device,args.context)
     if args.vocab_size is not None and args.vocab_size!=cfg["vocab_size"]:
         raise SystemExit(f"vocab_size incompatível com o modelo base: {cfg['vocab_size']}.")
     context=cfg["context"]
