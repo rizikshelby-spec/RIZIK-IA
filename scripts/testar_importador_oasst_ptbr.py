@@ -5,6 +5,7 @@ from collections import Counter
 from scripts.importar_oasst_ptbr import (
     SOURCE_ID,
     build_author_clusters_by_tree,
+    complete_authorship_map_for_reconstruction,
     build_conversations,
     make_source_manifest,
     summarize_assistant_authorship,
@@ -213,6 +214,27 @@ class OASSTImportTests(unittest.TestCase):
         self.assertEqual(summary["assistant_target_authorship_tree_count"], 2)
         self.assertNotIn("author-shared", json.dumps(summary))
         self.assertNotIn("author-noise", json.dumps(summary))
+
+    def test_unselected_duplicate_trees_get_only_isolated_reconstruction_labels(self):
+        rows = [
+            message("chosen-a", "u1", "assistant", "Resposta escolhida.", message_tree_id="tree-a", user_id="selected-author"),
+            message("duplicate-b", "u2", "assistant", "Resposta de caminho duplicado.", message_tree_id="tree-b", user_id="duplicate-author"),
+        ]
+        selected = {("oasst1", "tree-a"): "openassistant:assistant-author-cluster:approved"}
+        completed = complete_authorship_map_for_reconstruction(
+            [(DATASETS[0], rows)], selected
+        )
+        self.assertEqual(
+            completed[("oasst1", "tree-a")],
+            selected[("oasst1", "tree-a")]
+        )
+        self.assertIn(("oasst1", "tree-b"), completed)
+        self.assertNotEqual(
+            completed[("oasst1", "tree-a")],
+            completed[("oasst1", "tree-b")]
+        )
+        self.assertNotIn("tree-b", completed[("oasst1", "tree-b")])
+        self.assertNotIn("duplicate-author", json.dumps(completed))
 
     def test_only_reviewed_non_synthetic_ptbr_messages_are_eligible(self):
         good = message("m1", None, "prompter", "Oi, preciso de ajuda.")
