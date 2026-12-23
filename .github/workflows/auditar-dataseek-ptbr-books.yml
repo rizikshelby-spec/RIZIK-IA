@@ -1,0 +1,61 @@
+name: BACH — auditar livros públicos Dataseek em quarentena
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/auditar_dataseek_ptbr_books.py"
+      - "scripts/testar_auditoria_dataseek_ptbr_books.py"
+      - "docs/DATASEEK_PTBR_BOOKS_PROVENANCE_AUDIT_2026-12-23.md"
+      - ".github/workflows/auditar-dataseek-ptbr-books.yml"
+permissions:
+  contents: read
+jobs:
+  audit-metadata-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install streaming reader
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "datasets>=3.0,<5" "huggingface_hub>=0.25,<2"
+      - name: Test the metadata-only audit
+        run: |
+          python -m py_compile scripts/auditar_dataseek_ptbr_books.py
+          python -m unittest scripts.testar_auditoria_dataseek_ptbr_books -v
+      - name: Audit every row and group by original PDF filename
+        run: |
+          python scripts/auditar_dataseek_ptbr_books.py --output artifacts/dataseek-books-audit/report.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=json.loads(Path("artifacts/dataseek-books-audit/report.json").read_text(encoding="utf-8"))
+          assert p["full_dataset_audited"] is True
+          assert p["safety_state"]["training_started"] is False
+          assert p["safety_state"]["text_added_to_active_corpus"] is False
+          assert p["safety_state"]["full_text_persisted"] is False
+          assert p["safety_state"]["training_permission"] is False
+          assert p["rights_decision"]["per_item_public_domain_verified"] is False
+          assert "url" in p["schema"]["provenance_columns_missing"]
+          assert "author" in p["schema"]["item_rights_columns_missing"]
+          print(json.dumps({
+            "rows":p["observed_statistics"]["rows"],
+            "unique_filenames":p["observed_statistics"]["unique_filenames"],
+            "characters":p["observed_statistics"]["characters_observed"],
+            "pii_flagged_files":p["pii_pattern_scan"]["flagged_files"],
+            "exact_duplicate_chunk_hashes":p["duplicate_exact_chunk_hashes"]["distinct_hashes_with_repeats"],
+            "training_started":False,
+            "text_persisted":False,
+            "decision":"QUARANTINE"
+          },ensure_ascii=False,indent=2))
+          PY
+      - name: Preserve metadata and hashes only
+        uses: actions/upload-artifact@v4
+        with:
+          name: bach-dataseek-ptbr-books-metadata-audit
+          path: artifacts/dataseek-books-audit/report.json
+          if-no-files-found: error
+          retention-days: 30
