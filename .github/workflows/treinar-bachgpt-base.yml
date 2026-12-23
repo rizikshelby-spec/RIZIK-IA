@@ -96,6 +96,22 @@ jobs:
           python -m py_compile scripts/preflight_strict_pretraining.py
           python scripts/preflight_strict_pretraining.py --data-dir corpus --manifest corpus/fontes.json --token-budget corpus/token-budget.json --report artifacts/preflight/preflight.json
 
+      - name: Vincular preflight aprovado ao novo checkpoint-base
+        run: |
+          set -euo pipefail
+          test -s artifacts/preflight/preflight.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report=json.loads(Path("artifacts/preflight/preflight.json").read_text(encoding="utf-8"))
+          if report.get("status") != "passed" or report.get("blockers") != []:
+              raise SystemExit("Preflight estrito não foi aprovado; checkpoint-base não será treinado.")
+          Path("artifacts/bach-core").mkdir(parents=True,exist_ok=True)
+          Path("artifacts/bach-core/preflight.json").write_text(
+              json.dumps(report,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8"
+          )
+          PY
+
       - name: Preservar relatório do preflight
         if: always()
         uses: actions/upload-artifact@v4
