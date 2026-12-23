@@ -2,7 +2,7 @@ import json, tempfile, unittest, sys
 from pathlib import Path
 from unittest.mock import patch
 import avaliar_bach
-from avaliacao.quality_gate import load_criteria, score_response, evaluate_report
+from avaliacao.quality_gate import load_criteria, normalize_lines, score_response, evaluate_report
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -83,6 +83,12 @@ class BenchmarkBachTests(unittest.TestCase):
         criteria=load_criteria()["criteria"]["logic-002"]
         self.assertFalse(score_response("Sim, permite descobrir o dia da semana.", criteria)["passed"])
         self.assertTrue(score_response("Não é possível determinar o dia da semana só com a informação do feriado.", criteria)["passed"])
+
+    def test_line_normalizer_preserves_letter_t_and_normalizes_line_endings(self):
+        self.assertEqual(
+            normalize_lines("function return test\\tvalue\\r\\nnext"),
+            "function return test value\\nnext",
+        )
 
     def test_valid_javascript_console_log_passes_code_case(self):
         criteria=load_criteria()["criteria"]["code-001"]
