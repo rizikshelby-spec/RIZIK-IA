@@ -35,6 +35,17 @@ def valid_report():
         "training_started": False,
         "weights_modified": False,
         "publication_approved": False,
+        "neural_generalization": {
+            "passed": True,
+            "checkpoint_sha256": "a" * 64,
+            "tasks_total": 20,
+            "tasks_passed": 20,
+            "benchmark31_excluded": True,
+            "tasks": [
+                {"id": f"NEURAL-{index:02d}", "passed": True, "source": "independent", "derived_from_benchmark31": False}
+                for index in range(1, 21)
+            ],
+        },
     }
 
 
@@ -127,6 +138,36 @@ class IndependentGeneralizationGateTests(unittest.TestCase):
                         validate(path.name, digest)
                 finally:
                     os.chdir(old_cwd)
+
+    def test_rejects_runtime_only_report_without_neural_generalization(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            report = valid_report()
+            report.pop("neural_generalization")
+            path, digest = self._write(root, report)
+            old_cwd = Path.cwd()
+            try:
+                import os
+                os.chdir(root)
+                with self.assertRaisesRegex(ValueError, "Generalização neural real"):
+                    validate(path.name, digest)
+            finally:
+                os.chdir(old_cwd)
+
+    def test_rejects_neural_holdout_leakage(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            report = valid_report()
+            report["neural_generalization"]["tasks"][0]["derived_from_benchmark31"] = True
+            path, digest = self._write(root, report)
+            old_cwd = Path.cwd()
+            try:
+                import os
+                os.chdir(root)
+                with self.assertRaisesRegex(ValueError, "deriva dos 31"):
+                    validate(path.name, digest)
+            finally:
+                os.chdir(old_cwd)
 
     def test_rejects_paths_outside_repository_root(self):
         with self.assertRaisesRegex(ValueError, "não pode sair"):
