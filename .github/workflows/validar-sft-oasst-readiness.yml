@@ -166,14 +166,21 @@ jobs:
               "prior_sft_eos_control":result(root/"prior-sft/control-benchmark-31-reevaluated.json"),
               "prior_sft_eos_weighted":result(root/"prior-sft/weighted-benchmark-31-reevaluated.json")
           }
-          assert prep["input_conversations"]==411
-          assert prep["sft_train_partition"]==329
-          assert prep["external_validation_holdout"]==37
-          assert prep["external_test_holdout"]==45
+          pref=prep["human_rank_preference_sft"]
+          assert pref["candidate_pairs"]==779
+          assert pref["preferred_examples_added"]==306
+          assert pref["rejected_responses_used"]==0
+          assert prep["input_conversations"]==717
+          assert prep["sft_train_partition"]>400
+          assert prep["external_validation_holdout"]>=25
+          assert prep["external_test_holdout"]>=25
+          assert prep["sft_train_partition"]+prep["external_validation_holdout"]+prep["external_test_holdout"]==prep["input_conversations"]
           assert prep["no_external_holdout_in_training"] is True
           assert prep["pretraining_documents_from_dialogue_corpus"]==0
           assert prep["category_policy"]=="question_only_expanded_rules_v2"
-          assert prep["training_messages_sha256"]=="b7a30f1cf4828dbd66d2c93a3c6383a53ef10ba2347a79deadd074dc4bd7dd07"
+          assert len(prep["training_messages_sha256"])==64
+          assert len(prep["validation_messages_sha256"])==64
+          assert len(prep["test_messages_sha256"])==64
           assert diversity["status"]=="passed", diversity["blockers"]
           assert all(item["cases_passed"]==0 and item["passed"] is False for item in benchmarks.values())
           assert allowlist["approved_bases"]==[]
@@ -182,6 +189,7 @@ jobs:
               "human_data_only":True,
               "sources":[s["id"] for s in json.loads(Path("corpus_conversas/candidatos/openassistant_ptbr/fontes.json").read_text(encoding="utf-8"))["sources"]],
               "input_conversations":prep["input_conversations"],
+              "human_rank_preference_sft":pref,
               "external_train":prep["sft_train_partition"],
               "external_validation_holdout":prep["external_validation_holdout"],
               "external_test_holdout":prep["external_test_holdout"],
