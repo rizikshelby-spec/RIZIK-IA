@@ -32,7 +32,25 @@ O treinador faz ainda uma separação interna por pergunta e famílias de origem
 
 Esses dados não provam, isoladamente, um único bug de código. O próximo experimento deve separar falha de tokenizer, falha no caminho de treinamento e limite de dados/capacidade.
 
-## 4. Protocolo obrigatório antes do próximo SFT
+## 4. Três IAs revisoras: divisão de trabalho sem contaminar o teste
+
+As três IAs que já estão sendo usadas no projeto devem trabalhar como **auditoras de diagnóstico**, não como professoras que recebem os 31 gabaritos nem como juízas que aprovam o próprio candidato. Cada uma recebe somente as respostas geradas pelo checkpoint, o enunciado e a rubrica permitida para aquela rodada. Não recebe resposta de referência oculta antes de concluir seu parecer.
+
+1. **Revisora A — compreensão e seguimento:** identifica se a resposta entendeu a pergunta, respeitou todas as condições, respondeu ao que foi pedido e preservou o contexto entre turnos.
+2. **Revisora B — raciocínio e correção técnica:** refaz independentemente contas, lógica, unidades e análise de código; aponta o passo exato do erro e apresenta um teste mínimo reproduzível.
+3. **Revisora C — português, coerência e honestidade:** avalia naturalidade PT-BR, gramática, legibilidade, contradições, repetições, afirmações sem evidência e reconhecimento de incerteza.
+
+Cada parecer deve registrar: ID do caso, trecho exato da resposta, tipo de falha, gravidade, explicação verificável, correção proposta e um exemplo novo de treino que ensine a habilidade sem copiar o caso de avaliação. As três devem trabalhar de forma independente antes de comparar resultados. Divergências são preservadas; não se resolve divergência por votação simples.
+
+**Limite de segurança:** as IAs podem localizar defeitos, explicar causas prováveis e sugerir dados didáticos novos. Não podem escrever ou reescrever respostas dos 31 casos para o corpus, não podem transformar o benchmark em SFT/RAG e não podem aprovar o checkpoint. O gate determinístico e a revisão humana continuam obrigatórios. Essa regra mantém a avaliação independente e evita que o candidato seja treinado para decorar o teste.
+
+### Separar os dois benchmarks
+
+- `avaliacao/casos.jsonl` é a bateria geral de 31 casos usada pelo avaliador principal e pelo diagnóstico deste PR.
+- `avaliacao/conversas/benchmark-ptbr.json` é outra bateria, atualmente com 9 casos conversacionais. Ela não substitui os 31 casos e seus resultados devem ser reportados separadamente.
+- Não somar as duas baterias como se fossem 40 casos de um único benchmark, nem misturar os respectivos IDs/relatórios.
+
+## 5. Protocolo obrigatório antes do próximo SFT
 
 ### Etapa A — integridade do caminho de texto
 
@@ -64,12 +82,12 @@ Se o modelo não conseguir aprender esse conjunto pequeno, parar: corrigir token
 ### Etapa E — avaliação independente
 
 - Manter os 31 casos congelados e cegos para o treinamento.
-- As duas IAs revisoras podem produzir diagnósticos independentes e apontar contradições; suas notas são consultivas, não um gate automático nem aprovação final.
+- As três IAs revisoras descritas na seção 4 produzem diagnósticos independentes e apontam contradições; seus pareceres são consultivos, não um gate automático nem aprovação final.
 - Dois revisores humanos pontuam as respostas completas às cegas, usando rubrica por correção, instruções, clareza, honestidade e segurança. Divergências ficam registradas.
 - O benchmark independente ampliado de 150 casos permanece em rascunho até revisão humana dos enunciados, gabaritos e referências.
 - Só promover um candidato após gate automático, revisão humana e correspondência exata do hash do ONNX aprovado.
 
-## 5. Como usar o novo diagnóstico
+## 6. Como usar o novo diagnóstico
 
 O script \`scripts/diagnosticar_benchmark_31.py\` compara um ou mais relatórios, detecta casos ausentes/duplicados, respostas vazias, EOS, limite de geração, problemas de UTF-8 e resultados do gate por categoria. Ele é diagnóstico determinístico; não avalia o significado das respostas, não usa outra IA como juiz e não aprova modelos.
 
