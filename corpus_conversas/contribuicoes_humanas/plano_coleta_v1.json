@@ -78,7 +78,14 @@
       "privacy_and_pii"
     ],
     "all_reviews_must_be_approved": true,
-    "raw_identity_and_signed_consent_stored_outside_public_repository": true
+    "raw_identity_and_signed_consent_stored_outside_public_repository": true,
+    "message_authorship": {
+      "user_prompt_author_pseudonym": "must match a consenting participant",
+      "assistant_target_author_pseudonym": "must match a distinct consenting participant",
+      "assistant_target_family": "stable assistant_target_author_pseudonym across all conversations by that author",
+      "assistant_target_human_authored": true,
+      "assistant_target_not_ai_generated": true
+    }
   },
   "quality_rubric": {
     "score_scale": "1-5",
