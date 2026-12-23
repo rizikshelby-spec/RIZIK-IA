@@ -6,6 +6,8 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+import subprocess
+import sys
 import torch
 
 from scripts.avaliar_continuacao_pretraining import continuation_samples, prepare_splits
@@ -26,6 +28,19 @@ class FakeModel:
 
 
 class TestAvaliacaoContinuacaoPretraining(unittest.TestCase):
+    def test_cli_imports_repo_modules_when_called_outside_repository_root(self):
+        script = Path(__file__).resolve().with_name("avaliar_continuacao_pretraining.py")
+        with tempfile.TemporaryDirectory() as tmp:
+            result = subprocess.run(
+                [sys.executable, str(script), "--help"],
+                cwd=tmp,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("--data-dir", result.stdout)
+
     def test_prepare_splits_respects_approved_whole_work_manifest(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
