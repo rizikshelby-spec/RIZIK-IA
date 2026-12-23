@@ -363,6 +363,14 @@ def prepare(
         "source_manifest_sha256": hashlib.sha256(
             source_manifest_path.read_bytes()
         ).hexdigest(),
+        "holdout_source_manifest_sha256": holdout_manifest_sha256,
+        "training_partition_conversations": len(train_rows),
+        "validation_partition_conversations": len(validation_rows),
+        "test_partition_conversations": len(test_rows),
+        "distinct_authorship_clusters": len(authorship_sizes),
+        "authorship_clusters_train": len({row["families"]["authorship"] for row in train_rows}),
+        "authorship_clusters_validation": len({row["families"]["authorship"] for row in validation_rows}),
+        "authorship_clusters_test": len({row["families"]["authorship"] for row in test_rows}),
         "categories_train": dict(sorted(Counter(row["category"] for row in train_rows).items())),
         "preference_data": preference_stats,
         "pretraining_documents": 0,
