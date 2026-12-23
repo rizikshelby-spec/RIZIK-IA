@@ -273,6 +273,10 @@ def prepare(
 ) -> dict[str, Any]:
     candidate = Path(candidate_dir)
     output = Path(output_dir)
+    if (output / "sft").exists() or (output / "holdout").exists():
+        raise FileExistsError(
+            f"{output} já contém SFT/holdout; use um diretório novo para evitar reutilizar splits antigos."
+        )
     source_manifest_path = candidate / "fontes.json"
     data_path = candidate / "conversas.jsonl"
     if not source_manifest_path.is_file() or not data_path.is_file():
@@ -346,7 +350,7 @@ def prepare(
             ),
         }
         (output / "preparacao.json").write_text(
-            json.dumps(report, ensure_ascii=False, indent=2) + "\\n",
+            json.dumps(report, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
         )
         return report
@@ -384,7 +388,7 @@ def prepare(
             "next_required_action": "Obter grupos de autoria/tarefa/estrutura independentes antes de qualquer split ou SFT.",
         }
         (output / "preparacao.json").write_text(
-            json.dumps(report, ensure_ascii=False, indent=2) + "\\n",
+            json.dumps(report, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
         )
         return report
