@@ -386,7 +386,7 @@ class ConversationalTrainingTests(unittest.TestCase):
             root=Path(td)
             data=root/"conversas.jsonl"
             sources=root/"fontes.json"
-            data.write_text(json.dumps({"source_id":"S1","user":"Pergunta","assistant":"Resposta"})+"\\n",encoding="utf-8")
+            data.write_text(json.dumps({"source_id":"S1","user":"Pergunta","assistant":"Resposta"})+chr(10),encoding="utf-8")
             sources.write_text(json.dumps({
                 "sources":[{
                     "id":"S1","license":"Apache-2.0","training_permission":True,
@@ -403,7 +403,7 @@ class ConversationalTrainingTests(unittest.TestCase):
             root=Path(td)
             data=root/"conversas.jsonl"
             sources=root/"fontes.json"
-            data.write_text(json.dumps({"source_id":"S1","user":"Pergunta","assistant":"Resposta"})+"\\n",encoding="utf-8")
+            data.write_text(json.dumps({"source_id":"S1","user":"Pergunta","assistant":"Resposta"})+chr(10),encoding="utf-8")
             source={
                 "id":"S1","license":"Apache-2.0","training_permission":True,
                 "commercial_use_allowed":True,"legal_reviewed":True,
