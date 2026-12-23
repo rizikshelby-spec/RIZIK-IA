@@ -37,6 +37,7 @@ def build_fixture(root: Path):
                 "review_date": "2026-12-23",
                 "evidence_ref": f"evidence-content-{i}",
                 "independent_from_project_owner": True,
+                "document_sha256": digest,
                 "edition_integrity_verified": True,
                 "third_party_materials_reviewed": True,
                 "privacy_reviewed": True,
@@ -47,6 +48,7 @@ def build_fixture(root: Path):
                 "review_date": "2026-12-23",
                 "evidence_ref": f"evidence-rights-{i}",
                 "independent_from_project_owner": True,
+                "document_sha256": digest,
                 "jurisdiction_brazil": True,
                 "rights_verified": True,
                 "training_permitted": True,
@@ -58,6 +60,7 @@ def build_fixture(root: Path):
                 "review_date": "2026-12-23",
                 "evidence_ref": f"evidence-commercial-{i}",
                 "independent_from_project_owner": True,
+                "document_sha256": digest,
                 "model_training_permitted": True,
                 "commercial_use_permitted": True,
                 "checkpoint_distribution_permitted": True,
@@ -71,6 +74,7 @@ def build_fixture(root: Path):
             "training_permission": True,
             "commercial_use_allowed": True,
             "legal_reviewed": True,
+            "reviewed_document_sha256": digest,
             **reviewers,
         }
         sources.append(source)
@@ -81,6 +85,7 @@ def build_fixture(root: Path):
             "split": split,
             "author": author,
             "content_family": "literature",
+            "genre": ["romance", "poesia", "contos", "teatro", "crônica", "ensaio"][i - 1],
             "characters": 100,
             "families": {
                 "origin": f"origin-{i}",
@@ -237,6 +242,31 @@ class StrictPreflightTests(unittest.TestCase):
             budget.write_text(json.dumps(token_data), encoding="utf-8")
             report = audit_preflight(data, manifest_path, budget)
             self.assertTrue(any("Concentração do autor dominante" in item for item in report["blockers"]))
+
+    def test_review_records_must_bind_to_the_exact_source_document_hash(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data, manifest_path, budget = build_fixture(Path(tmp))
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            source = manifest["sources"][0]
+            source["independent_rights_review"]["document_sha256"] = "0" * 64
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            token_data = json.loads(budget.read_text(encoding="utf-8"))
+            token_data["source_manifest_sha256"] = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
+            budget.write_text(json.dumps(token_data), encoding="utf-8")
+            report = audit_preflight(data, manifest_path, budget)
+            self.assertTrue(any("document_sha256 não corresponde" in item for item in report["blockers"]))
+
+    def test_missing_genre_metadata_blocks_preflight(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data, manifest_path, budget = build_fixture(Path(tmp))
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest["documents"][0].pop("genre")
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            token_data = json.loads(budget.read_text(encoding="utf-8"))
+            token_data["source_manifest_sha256"] = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
+            budget.write_text(json.dumps(token_data), encoding="utf-8")
+            report = audit_preflight(data, manifest_path, budget)
+            self.assertTrue(any("gênero literário ausente" in item for item in report["blockers"]))
 
     def test_token_budget_must_be_bound_to_exact_manifest_hash(self):
         with tempfile.TemporaryDirectory() as tmp:
