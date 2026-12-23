@@ -67,6 +67,17 @@ const editNow = AgenteCognitivo.plan("Me ajude a corrigir o menu agora.");
 assert.equal(editNow.shouldResearch, false);
 const learnResearch = AgenteCognitivo.plan("Como posso pesquisar documentos científicos?");
 assert.equal(learnResearch.shouldResearch, false);
+const forbiddenResearch = AgenteCognitivo.plan("Não pesquise o preço atual; explique apenas o conceito.");
+assert.equal(forbiddenResearch.researchForbidden,true);
+assert.equal(forbiddenResearch.shouldResearch,false);
+
+const compoundInterest = AgenteCognitivo.plan("Calcule juros compostos: capital R$ 1.000, taxa 2% por 3 meses.");
+assert.equal(compoundInterest.execution.route,"deterministic");
+assert.equal(compoundInterest.shouldResearch,false);
+
+const fractionPlan = AgenteCognitivo.plan("Compare as frações 1/2 e 2/3.");
+assert.equal(fractionPlan.execution.route,"deterministic");
+
 const explicitResearch = AgenteCognitivo.plan("Pesquise fontes oficiais sobre o calendário escolar vigente.");
 assert.equal(explicitResearch.shouldResearch, true);
 const factualLookup = AgenteCognitivo.plan("Qual é a capital do Chile?");
