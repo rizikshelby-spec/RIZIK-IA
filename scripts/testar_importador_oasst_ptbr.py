@@ -195,7 +195,8 @@ class OASSTImportTests(unittest.TestCase):
         serialized = json.dumps(report)
         self.assertNotIn("assistant-author-a", serialized)
         self.assertNotIn("assistant-author-b", serialized)
-        self.assertNotIn("user_id", serialized)
+        for private_worker_id in ("prompt-tree-a", "prompt-tree-b", "prompt-tree-c", "assistant-author-a", "assistant-author-b"):
+            self.assertNotIn(private_worker_id, serialized)
 
     def test_author_cluster_links_assistant_target_author_across_both_oasst_revisions(self):
         oasst1=[
