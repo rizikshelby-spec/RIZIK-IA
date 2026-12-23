@@ -330,6 +330,181 @@
       "commercial_use_allowed": false,
       "legal_reviewed": false,
       "note": "O cartão reporta grande volume, mas a licença CC BY-SA exige análise própria de compatibilidade. Não tratar como dataset CC0 nem como aprovado para treinamento."
+    },
+    {
+      "id": "COERLL-CONVERSA-BRASILEIRA",
+      "name": "COERLL — Conversa Brasileira (transcrições de 35 diálogos humanos encenados)",
+      "url": "https://coerll.utexas.edu/coerll/oer/conversa-brasileira/",
+      "dataset_url": "https://cob.coerll.utexas.edu/brazilpod/cob/",
+      "license_claim": "A página institucional COERLL identifica o recurso como CC-BY; PDFs individuais examinados (#07 e #32) exibem o selo CC BY e crédito 2013 COERLL / The University of Texas at Austin. Um catálogo OER independente identifica a edição de 2013 como CC BY 3.0. A versão jurídica exata e o escopo de direitos sobre cada parte precisam ser confirmados pelo titular.",
+      "recommended_for": [
+        "pretraining_text_candidate",
+        "ptbr_dialogue_language",
+        "turn_taking_and_repair"
+      ],
+      "status": "candidate_requires_item_level_transcript_license_and_third_party_rights_review",
+      "acceptance_rule": "Candidata somente a pré-treinamento monolingue em português, após auditoria item a item dos 35 PDFs de aula, confirmação da versão exata da licença, atribuição e hashes. Extrair apenas falas em português atribuídas a cada participante dentro da seção de diálogo. Remover traduções inglesas, resumos de cena, notas, análises, comentários, descrições de imagens, letras de músicas e outros materiais de terceiros. Preservar source_id do PDF, URL, página, autor, publisher, licença e hash. não converter participantes de diálogos pessoa-pessoa para user/assistant e não usar em SFT. Excluir inicialmente cob_32 e cob_33 até revisão específica das letras de músicas.",
+      "exclusions": [
+        "não usar como pares SFT user/assistant",
+        "não converter participantes de diálogos pessoa-pessoa em papéis de assistente/usuário",
+        "traduções inglesas, comentários, notas ou material de terceiros sem liberação compatível",
+        "letras de músicas e citações de terceiros não liberadas",
+        "arquivos sem versão, licença, hashes e atribuição verificáveis",
+        "não tratar a licença CC-BY geral da coleção como aprovação automática de cada página/parte"
+      ],
+      "note": "A página oficial COERLL declara CC-BY para Conversa Brasileira e atribui o recurso a Orlando Kelm/COERLL. A página do projeto informa 35 transcrições, role-play não roteirizado e turn-taking/clarificações. PDFs individuais exibem CC BY, mas incluem traduções e notas; o PDF cob_32 inclui letras de músicas de terceiros. A versão exata e os direitos de cada componente ainda exigem confirmação e triagem item a item.",
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "checkpoint_distribution_permission": false,
+      "license_version": "CC-BY declarado; versão exata pendente de confirmação oficial",
+      "copyright_year": 2013,
+      "author": "Orlando Kelm",
+      "publisher": "COERLL, The University of Texas at Austin",
+      "transcript_count": 35,
+      "human_content_type": "diálogos pessoa-pessoa encenados por participantes humanos em situações de role-play; não são diálogos user/assistant",
+      "evidence_urls": [
+        "https://coerll.utexas.edu/coerll/oer/conversa-brasileira/",
+        "https://coerll.utexas.edu/coerll/materials/license/cc-by/",
+        "https://cob.coerll.utexas.edu/brazilpod/cob/",
+        "https://cob.coerll.utexas.edu/brazilpod/cob/instr/",
+        "https://cob.coerll.utexas.edu/brazilpod/cob/wp-content/uploads/cob_07.pdf",
+        "https://cob.coerll.utexas.edu/brazilpod/cob/wp-content/uploads/cob_32.pdf",
+        "https://openlibrary-repo.ecampusontario.ca/xmlui/bitstream/handle/123456789/1643/OER-by-Discipline-Guide-University-of-Ottawa-Version-2.0-June-2022-1659475307.pdf?isAllowed=y&sequence=2"
+      ],
+      "inspected_samples": [
+        {
+          "file": "cob_07.pdf",
+          "sample_pages": "printed pages 66–69",
+          "observation": "Portuguese dialogue is interleaved line by line with English translation; individual page footer shows 2013 COERLL / University of Texas at Austin and CC BY."
+        },
+        {
+          "file": "cob_32.pdf",
+          "sample_pages": "printed pages 304–312",
+          "observation": "Portuguese dialogue is interleaved with English translation and followed by explanatory notes; additional pages contain song lyrics by third-party composers, with CC BY footer on the collection page."
+        }
+      ],
+      "initial_exclusions": [
+        "Jam Session 1 (cob_32.pdf) — exclude entire item in first pass because its PDF contains long third-party song lyrics.",
+        "Jam Session 2 (cob_33.pdf) — exclude entire item in first pass because its PDF contains third-party song lyrics.",
+        "English translations, scene summaries, usage notes, analysis, commentary, images, and all other paratext.",
+        "Any quoted song lyrics, literary passages, or third-party content not separately cleared."
+      ]
+    },
+    {
+      "id": "SPEECHDATAAI-PTBR-COMMERCIAL",
+      "name": "SpeechDataAI — Brazilian Portuguese Conversational Speech",
+      "url": "https://huggingface.co/datasets/SpeechDataAI/brazilian-portuguese-conversational-speech",
+      "recommended_for": [
+        "pretraining_text_candidate",
+        "spoken_ptbr",
+        "speech_turn_taking"
+      ],
+      "status": "candidate_requires_paid_quote_sample_and_contract_review",
+      "license_claim": "Cartão declara licença comercial para treino e avaliação; amostras grátis por solicitação e preço publicado de US$65 por hora",
+      "reported_size": "2,000 horas, 200 falantes, conversas espontâneas entre duas pessoas, transcrições alinhadas e verificadas por humanos",
+      "acceptance_rule": "Não baixar nem contratar sem autorização de orçamento do responsável e contrato escrito; solicitar amostra pequena, contrato, lista de direitos para transcrições e áudio, escopo de treinamento generativo comercial, retenção/eliminação, direitos dos falantes e distribuição de checkpoints; verificar a amostra e hash; manter falas pessoa-pessoa e não converter os turnos em assistant SFT automaticamente.",
+      "exclusions": [
+        "nenhum uso antes do aceite de orçamento/contrato e revisão de consentimentos",
+        "sem áudio/biometria se o escopo contratado não autorizar explicitamente",
+        "não transformar diálogo humano-humano em respostas de assistente sem autorização e autoria correspondente"
+      ],
+      "note": "O cartão do fornecedor afirma 200 falantes com consentimento comercial assinado e licença comercial para ASR/TTS/voice AI; o conteúdo não está hospedado, amostras são fornecidas por solicitação e o preço publicado é US$65/h. A descrição comercial não substitui o contrato e a inspeção.",
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "checkpoint_distribution_permission": false
+    },
+    {
+      "id": "PIRA-CCBY4-SOURCE-RIGHTS-HOLD",
+      "name": "Pirá 2.0 — perguntas/respostas humanas sobre oceano, costa brasileira e clima",
+      "url": "https://github.com/C4AI/Pira",
+      "dataset_url": "https://huggingface.co/datasets/paulopirozelli/pira",
+      "recommended_for": [
+        "human_qa_candidate",
+        "ptbr_scientific_qa"
+      ],
+      "license_claim": "Cartão declara CC BY 4.0; repositório contém divergência aparente no arquivo LICENSE e utiliza abstracts de Scopus e relatórios da ONU como supporting texts",
+      "status": "blocked_pending_written_source_rights_and_license_resolution",
+      "acceptance_rule": "Não importar nem treinar até confirmação escrita dos autores/titulares sobre qual licença rege os arquivos, direitos de uso comercial e treinamento generativo e reutilização de QA derivada de abstracts Scopus/relatórios ONU. Excluir automaticamente traduções e paráfrases automáticas; separar somente QA originalmente escrita por humanos após confirmação específica de direitos e proveniência.",
+      "exclusions": [
+        "abstracts de Scopus sem permissão comercial/TDM para uso pretendido",
+        "traduções automáticas e paráfrases automáticas",
+        "licença divergente entre README e arquivo LICENSE",
+        "qualquer registro sem proveniência e autorização por fonte"
+      ],
+      "note": "O card anuncia 2,258 QA sets e CC BY 4.0, mas descreve supporting texts de Scopus/ONU, traduções automáticas e paráfrases. A licença do pacote não prova automaticamente os direitos sobre os textos de apoio e respostas derivadas; manter bloqueado.",
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "checkpoint_distribution_permission": false
+    },
+    {
+      "id": "QUATI-PTBR-CCBY4",
+      "name": "Quati — recuperação de informação em português brasileiro",
+      "url": "https://huggingface.co/datasets/unicamp-dl/quati",
+      "recommended_for": [
+        "independent_retrieval_evaluation",
+        "native_ptbr_query_understanding"
+      ],
+      "status": "candidate_requires_passage_rights_and_qrels_provenance_review",
+      "declared_license": "CC BY 4.0 no cartão do conjunto",
+      "reported_scope": "versões de 1M e 10M passagens; 199 tópicos publicados; qrels de validação anotados para 50 tópicos",
+      "source_revision": "fixar commit e versões de configuração antes de qualquer download",
+      "acceptance_rule": "Usar inicialmente somente tópicos e qrels em avaliação independente de recuperação, nunca como diálogo assistant/user de SFT. Identificar a origem e os direitos de cada passagem: o cartão descreve passagens originalmente em português e o exemplo contém material associado ao ClueWeb22; a licença CC BY do agregador não substitui a verificação dos direitos do texto subjacente. Registrar autores dos tópicos, política de anotação dos qrels, commit, hashes e atribuição.",
+      "exclusions": [
+        "não converter tópicos em exemplos SFT assistant",
+        "não treinar com passagens enquanto a licença de origem não estiver verificada",
+        "não misturar tópicos ou qrels aos 31 casos congelados",
+        "não tratar os 199 tópicos como 199 autores independentes"
+      ],
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "note": "A ficha afirma que os tópicos foram criados por falantes nativos para avaliação de IR; isso é útil para compreensão de consultas, mas não constitui diálogo user/assistant. O repositório informa CC BY 4.0 e 1M/10M passagens, porém os direitos das passagens de terceiros e a proveniência detalhada dos qrels ainda precisam ser auditados."
+    },
+    {
+      "id": "FAQUAD-PTBR-CCBY4",
+      "name": "FaQuAD — compreensão leitora extrativa em português",
+      "url": "https://huggingface.co/datasets/eraldoluis/faquad",
+      "recommended_for": [
+        "independent_reading_comprehension_evaluation"
+      ],
+      "status": "candidate_requires_annotator_and_source_rights_review",
+      "declared_license": "CC BY 4.0 no cartão do conjunto",
+      "reported_scope": "900 perguntas, 249 passagens, 18 documentos oficiais de uma faculdade de computação de universidade federal e 21 artigos Wikipedia; 837 train e 63 validation no cartão",
+      "acceptance_rule": "Avaliar somente como recurso separado de compreensão leitora extrativa depois de confirmar licença dos documentos universitários e das páginas Wikipedia, autoria das perguntas, método de anotação, identidade/tipo dos anotadores e privacidade. Não converter respostas extrativas em respostas de assistente nem integrar ao SFT humano.",
+      "exclusions": [
+        "não classificar como diálogo humano user/assistant",
+        "não usar em SFT até comprovar autoria e origem das perguntas/respostas",
+        "não reutilizar splits do dataset como holdouts da BACH sem auditoria de duplicação e independência",
+        "não misturar com os 31 casos congelados"
+      ],
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "note": "O cartão declara CC BY 4.0, mas os campos 'annotation process', 'who are the annotators', dados pessoais e limitações estão marcados como informação ausente. A licença declarada não resolve a autoria nem os direitos das fontes subjacentes."
+    },
+    {
+      "id": "ECQUAD-PTBR-ZENODO-2022",
+      "name": "ECQuAD — perguntas crowdworker sobre descrições de produtos",
+      "url": "https://zenodo.org/records/7314395",
+      "recommended_for": [
+        "candidate_independent_reading_comprehension_evaluation"
+      ],
+      "status": "blocked_pending_license_annotator_and_product_description_rights",
+      "reported_scope": "versão 2.0.0; arquivo ecquad_dev_v2.json; cerca de 900 kB",
+      "acceptance_rule": "Não baixar para treino. Antes de considerar avaliação, obter a licença explícita do registro/arquivo, confirmar direitos das descrições de produtos, verificar metodologia e perfil dos crowdworkers, retenção de dados pessoais e o tratamento de perguntas sem resposta. Preservar DOI, versão, hashes e atribuição.",
+      "exclusions": [
+        "licença do arquivo não confirmada na página acessível",
+        "descrições comerciais de terceiros sem licença compatível",
+        "não usar como diálogo assistant SFT: são perguntas e respostas de leitura/compreensão",
+        "não misturar com os 31 casos congelados"
+      ],
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "note": "A descrição do Zenodo informa perguntas anotadas por crowdworkers sobre descrições de produtos em formato SQuAD v2. A licença efetiva do arquivo e os direitos dos textos de produtos não ficaram comprovados na inspeção; acesso público não equivale a autorização comercial."
     }
   ],
   "training_gate": {
@@ -377,6 +552,42 @@
       "url": "https://huggingface.co/datasets/bastao/VeraCruz_PT-BR",
       "status": "blocked_pending_source_level_rights",
       "reason": "A ficha remete às licenças de mC4 e OSCAR e alerta para dados pessoais/sensíveis; sem prova por documento, não importar."
+    },
+    {
+      "id": "TALKEX-PTBR-UPSTREAM-SYNTHETIC",
+      "name": "TalkEx / Brazilian Customer Service Conversations (linhas rotuladas como originais)",
+      "url": "https://huggingface.co/datasets/paulohenriquevn/talkex-augmented-pt-br",
+      "upstream_url": "https://huggingface.co/datasets/RichardSakaguchiMS/brazilian-customer-service-conversations",
+      "status": "excluded_synthetic_not_human_dialogue",
+      "reason": "O cartão TalkEx conta 676 como originais e 1.444 como Claude-generated, mas o próprio autor do dataset upstream descreve as 944 conversas como sintéticas que simulam atendimento real. A etiqueta 'original' significa original no conjunto derivado, não autoria humana. Não usar como diálogo humano; o projeto também proíbe conteúdo gerado por outro modelo como resposta SFT."
+    },
+    {
+      "id": "PORTUGUESECHAT-CCBYNC-MACHINE-TRANSLATED",
+      "name": "PortugueseChat — tradução PT de no_robots",
+      "url": "https://huggingface.co/datasets/rishiraj/portuguesechat",
+      "status": "excluded_noncommercial_and_machine_translated",
+      "reason": "O dataset declara CC BY-NC 4.0 e informa que deriva de tradução de no_robots. Não atende à política de uso comercial nem é um conjunto de respostas originalmente escritas em PT-BR por humanos."
+    },
+    {
+      "id": "ASR-BPCSC-CCBYNCND",
+      "name": "ASR-BPCSC — Brazilian Portuguese Conversational Speech Corpus",
+      "url": "https://magichub.com/datasets/brazilian-portuguese-conversational-speech-corpus/",
+      "status": "excluded_noncommercial_noderivatives",
+      "reason": "A licença indicada é CC BY-NC-ND 4.0, incompatível com o uso comercial e adaptações para treinamento pretendidos."
+    },
+    {
+      "id": "DODF-SAUDE-QA-CLAUDE-SYNTHETIC",
+      "name": "DODF Public Health QA — conjunto de perguntas/respostas sintéticas",
+      "url": "https://huggingface.co/datasets/gvic-unb/dodf-saude-qa",
+      "status": "excluded_from_human_sft_synthetic_qa",
+      "reason": "O cartão declara CC BY 4.0, mas identifica explicitamente os pares QA como sintéticos, gerados por Claude Haiku 4.5 a partir de publicações do DODF. Não contar como diálogo escrito por humanos nem como resposta humana de SFT. Pode ser avaliado separadamente para RAG somente após revisão dos documentos oficiais, qualidade, atribuição e política de uso."
+    },
+    {
+      "id": "LARI-SABIA-AI-GENERATED-EXPERT-VALIDATED",
+      "name": "LARI — QA nativa de PT-BR validada por especialistas, com geração por modelo",
+      "url": "https://huggingface.co/datasets/jjuliar/plndataset",
+      "status": "excluded_from_human_sft_ai_generated_targets_and_source_rights",
+      "reason": "A descrição do dataset informa que os trios contexto-pergunta-resposta foram gerados pelo modelo Sabiá-7B a partir de um livro de PLN; 39 especialistas validaram os trios, mas não escreveram originalmente as respostas. A validação humana não transforma alvos gerados por IA em respostas humanas. A licença/direitos da edição do livro também exigem confirmação. Não usar como diálogo humano de SFT."
     }
   ],
   "data_tracks": [
