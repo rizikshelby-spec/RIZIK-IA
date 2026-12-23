@@ -109,7 +109,7 @@ function classifyLongInput(value, options={}) {
  const closing=normalized.slice(-420);
  const directRequest=new RegExp("^(?:por favor[,:! ]*)?(?:(?:agora|entao|vamos|bora)\\s+)?(?:(?:voce|vc)\\s+)?(?:(?:me)\\s+)?(?:"+actions+")\\b");
  const requestFrame=new RegExp("\\b(?:quero que|preciso que|gostaria que|poderia|pode|consegue|me ajude a|ajude-me a|quero saber|preciso saber)\\s+(?:(?:voce|vc)\\s+)?(?:(?:me)\\s+)?(?:"+actions+")\\b");
- const closingRequest=new RegExp("(?:^|[.!?\\n]\\s*)(?:(?:agora|entao)\\b[^.!?\\n]{0,100}?[,:]?\\s*)?(?:por favor\\s+)?(?:me\\s+)?(?:"+actions+")\\b[\\s\\S]{0,220}$");
+ const closingRequest=new RegExp("(?:^|[.!?\n]\\s*)(?:(?:agora|entao)\\b[^.!?\n]{0,100}?[,:]?\\s*)?(?:por favor\\s+)?(?:me\\s+)?(?:"+actions+")\\b[\\s\\S]{0,220}$");
  const questionAtEnd=/(?:^|[.!?\n]\s*)(?:o que|qual|quais|quem|quando|onde|como|por que|oq|qual sua opiniao|qual e sua opiniao|o que voce acha|o que acha)\b[^?]{0,420}\?\s*$/i;
  const beginsWithQuestion=/^(?:o que|qual|quais|quem|quando|onde|como|por que|oq|o que voce acha|o que acha)\b/i.test(opening)&&/\?/.test(raw);
  const hasExplicitRequest=directRequest.test(opening)||requestFrame.test(opening)||
@@ -136,10 +136,10 @@ function buildDecisionPolicyBlock(cognitivePlan, options={}) {
  if(instruction?.isInstruction===true){
   lines.push("IA 1 — compreensão e interpretação: objetivo="+String(instruction.objective||"seguir a instrução integral")+"; tarefas="+(Array.isArray(instruction.tasks)?instruction.tasks.length:0)+".");
   if(Array.isArray(instruction.tasks)&&instruction.tasks.length){
-   lines.push("Cobertura da instrução (ordem original obrigatória):\\n- "+instruction.tasks.map(item=>String(item.text||"").slice(0,220)).join("\\n- "));
+   lines.push("Cobertura da instrução (ordem original obrigatória):\n- "+instruction.tasks.map(item=>String(item.text||"").slice(0,220)).join("\n- "));
   }
   if(Array.isArray(instruction.constraints)&&instruction.constraints.length){
-   lines.push("Restrições/proibições expressas pelo usuário:\\n- "+instruction.constraints.map(item=>String(item.text||"").slice(0,220)).join("\\n- "));
+   lines.push("Restrições/proibições expressas pelo usuário:\n- "+instruction.constraints.map(item=>String(item.text||"").slice(0,220)).join("\n- "));
   }
   if(instruction.outputFormat)lines.push("Formato pedido: "+String(instruction.outputFormat)+".");
   if(instruction.tone)lines.push("Tom pedido: "+String(instruction.tone)+".");
