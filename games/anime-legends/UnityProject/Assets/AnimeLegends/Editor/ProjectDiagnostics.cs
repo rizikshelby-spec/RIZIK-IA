@@ -37,6 +37,7 @@ namespace AnimeLegends.Editor
                 string manifest = File.ReadAllText(ManifestPath);
                 CheckManifest(manifest, "com.unity.inputsystem", "1.20.2", "Input System", errors, passed);
                 CheckManifest(manifest, "com.unity.addressables", "2.10.3", "Addressables", errors, passed);
+                CheckManifest(manifest, "com.unity.animation.rigging", "1.3.0", "Animation Rigging", errors, passed);
                 CheckManifest(manifest, "com.unity.ugui", "2.0.0", "uGUI", errors, passed);
                 CheckManifest(manifest, "com.unity.modules.audio", "1.0.0", "Audio module", errors, passed);
                 CheckManifest(manifest, "com.unity.modules.jsonserialize", "1.0.0", "JSON serialization module", errors, passed);
@@ -84,6 +85,7 @@ namespace AnimeLegends.Editor
                 "Runtime/BossAgent.cs",
                 "Runtime/CharacterVisualAnimator.cs",
                 "Runtime/CharacterWardrobe.cs",
+                "Runtime/HumanoidAnimationDriver.cs",
                 "Runtime/TreasureChest.cs"
             };
 
