@@ -133,7 +133,7 @@ class PiraCandidateTests(unittest.TestCase):
         with __import__("tempfile").TemporaryDirectory() as td:
             report = write_candidate(td, {
                 "train": [row()],
-                "validation": [row(qa_id="B0002", split="validation", question="Como os organismos marinhos vivem?")],
+                "validation": [row(qa_id="B0002", split="validation", question="Como os organismos marinhos vivem?", scopus_id="2-s2.0-222")],
                 "test": [],
             }, {"train": "a" * 64, "validation": "b" * 64, "test": "c" * 64})
             import json
