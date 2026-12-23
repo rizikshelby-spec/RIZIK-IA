@@ -191,7 +191,11 @@ def rejection_reason(row: dict[str, Any], language: str = LANGUAGE) -> str | Non
         return "missing_message_id"
     if not str(row.get("message_tree_id", "")).strip():
         return "missing_tree_id"
-    if not str(row.get("user_id", "")).strip():
+    user_id = row.get("user_id")
+    # No schema do OASST, user_id é uma string UUID. Não converter None/NaN
+    # para "None"/"nan": isso criaria um autor fictício compartilhado por todas
+    # as árvores sem identidade e colapsaria o conjunto em um único cluster.
+    if not isinstance(user_id, str) or not user_id.strip():
         return "missing_user_id"
     return None
 
