@@ -143,6 +143,9 @@ function normalizeLogicSource(expression) {
   return String(expression || "")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
+    // Protege variáveis de uma letra em maiúscula (A, B, C, D, E)
+    // antes de normalizar o operador português "e" para AND.
+    .replace(/\b([A-Z])\b/g, (_, letter) => " bachvar_" + letter.toLowerCase() + " ")
     .toLowerCase()
     .replace(/\bou exclusivo\b/g, " xor ")
     .replace(/\bverdadeiro\b/g, " true ")
@@ -296,7 +299,7 @@ function handleLogic(text) {
     if (evaluated.result !== null) {
       return "🧠 Resultado lógico: " + (evaluated.result ? "verdadeiro" : "falso") + ".";
     }
-    const header = evaluated.variables.map(value => value.toUpperCase()).join(" | ") + " | Resultado";
+    const header = evaluated.variables.map(value => value.replace(/^bachvar_/, "").toUpperCase()).join(" | ") + " | Resultado";
     const rows = evaluated.rows.map(row =>
       evaluated.variables.map(variable => row.assignment[variable] ? "V" : "F").join(" | ") +
       " | " + (row.result ? "V" : "F")
