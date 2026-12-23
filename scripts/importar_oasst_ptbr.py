@@ -365,6 +365,106 @@ def build_author_clusters_by_tree(
     return result
 
 
+
+def summarize_assistant_authorship(
+    datasets_with_rows: list[tuple[dict[str, Any], list[dict[str, Any]]]],
+) -> dict[str, Any]:
+    """Retorna contagens agregadas de autoria sem exportar IDs de colaboradores."""
+    trees_by_author: dict[str, set[tuple[str, str]]] = defaultdict(set)
+    messages_by_author: Counter = Counter()
+    for dataset, rows in datasets_with_rows:
+        slug = str(dataset["slug"])
+        for row in rows:
+            if not isinstance(row, dict) or rejection_reason(row):
+                continue
+            if str(row.get("role", "")).casefold() != "assistant":
+                continue
+            author_id = str(row.get("user_id", "")).strip()
+            tree_id = str(row.get("message_tree_id", "")).strip()
+            if not author_id or not tree_id:
+                continue
+            trees_by_author[author_id].add((slug, tree_id))
+            messages_by_author[author_id] += 1
+
+    author_tree_counts = [len(value) for value in trees_by_author.values()]
+    distribution = Counter()
+    for count in author_tree_counts:
+        if count == 1:
+            bucket = "1"
+        elif count <= 5:
+            bucket = "2-5"
+        elif count <= 20:
+            bucket = "6-20"
+        elif count <= 100:
+            bucket = "21-100"
+        else:
+            bucket = "over_100"
+        distribution[bucket] += 1
+
+    def component_summary(excluded_authors: set[str]) -> dict[str, int | float]:
+        parent: dict[tuple[str, str], tuple[str, str]] = {}
+        rank: dict[tuple[str, str], int] = {}
+
+        def find(item: tuple[str, str]) -> tuple[str, str]:
+            parent.setdefault(item, item)
+            rank.setdefault(item, 0)
+            while parent[item] != item:
+                parent[item] = parent[parent[item]]
+                item = parent[item]
+            return item
+
+        def union(left: tuple[str, str], right: tuple[str, str]) -> None:
+            a, b = find(left), find(right)
+            if a == b:
+                return
+            if rank[a] < rank[b]:
+                a, b = b, a
+            parent[b] = a
+            if rank[a] == rank[b]:
+                rank[a] += 1
+
+        for author_id, trees in trees_by_author.items():
+            if author_id in excluded_authors:
+                continue
+            ordered = sorted(trees)
+            for tree in ordered:
+                find(tree)
+            for tree in ordered[1:]:
+                union(ordered[0], tree)
+
+        sizes = Counter(find(item) for item in parent)
+        tree_count = len(parent)
+        return {
+            "authors_excluded": len(excluded_authors),
+            "trees_with_remaining_assistant_targets": tree_count,
+            "independent_author_components": len(sizes),
+            "largest_component_trees": max(sizes.values(), default=0),
+            "largest_component_share": round(max(sizes.values(), default=0) / max(1, tree_count), 6),
+        }
+
+    sensitivity = {}
+    for maximum_trees in (1, 2, 5, 10, 20, 50):
+        excluded = {
+            author_id for author_id, trees in trees_by_author.items()
+            if len(trees) > maximum_trees
+        }
+        sensitivity[str(maximum_trees)] = component_summary(excluded)
+
+    top_counts = sorted(author_tree_counts, reverse=True)[:10]
+    total_trees = len({tree for trees in trees_by_author.values() for tree in trees})
+    return {
+        "assistant_target_author_count": len(trees_by_author),
+        "eligible_assistant_message_count": sum(messages_by_author.values()),
+        "assistant_target_authorship_tree_count": total_trees,
+        "author_tree_count_distribution": dict(sorted(distribution.items())),
+        "top_10_contributor_tree_counts_ranked": top_counts,
+        "authors_with_multiple_trees": sum(count > 1 for count in author_tree_counts),
+        "authors_with_over_20_trees": sum(count > 20 for count in author_tree_counts),
+        "high_frequency_author_exclusion_sensitivity": sensitivity,
+        "raw_user_ids_exported": False,
+    }
+
+
 def build_conversations(
     rows,
     rejected: Counter | None = None,
@@ -757,6 +857,7 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
         "assistant_target_author_count": len(assistant_author_ids),
         "prompt_author_count_excluded_from_target_split": len(prompt_author_ids),
         "authorship_scope": "assistant_target_authors_only",
+        "contributor_distribution": summarize_assistant_authorship(loaded_datasets),
         "raw_user_ids_exported": False,
     }
 
