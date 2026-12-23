@@ -1,0 +1,218 @@
+name: BACH SFT — preparar OASST e reavaliar bases preservadas (sem treino)
+
+on:
+  push:
+    branches:
+      - fix/sft-human-oasst-prep-and-duplicate-guard-20261223
+    paths:
+      - ".github/workflows/validar-sft-oasst-readiness.yml"
+      - "scripts/preparar_oasst_v2.py"
+      - "scripts/testar_preparar_oasst_v2.py"
+      - "scripts/auditar_diversidade_sft.py"
+      - "avaliacao/sft-bases-aprovadas.json"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  prepare-and-reevaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            requirements-motor.txt
+            requirements-corpus.txt
+
+      - name: Instalar dependências do preparador e avaliador BACH
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r requirements-motor.txt
+          python -m pip install -r requirements-corpus.txt
+
+      - name: Baixar somente o lote OASST humano revisado
+        uses: actions/download-artifact@v4
+        with:
+          name: bach-openassistant-ptbr-candidate
+          repository: \${{ github.repository }}
+          run-id: 50897812635
+          github-token: \${{ secrets.GITHUB_TOKEN }}
+          path: corpus_conversas/candidatos/openassistant_ptbr
+
+      - name: Baixar a base pré-treinada preservada e o SFT anterior para avaliação
+        uses: actions/download-artifact@v4
+        with:
+          name: bachgpt-v2-gutenberg-base-candidate
+          repository: \${{ github.repository }}
+          run-id: 50875349309
+          github-token: \${{ secrets.GITHUB_TOKEN }}
+          path: artifacts/v2-preserved
+
+      - name: Baixar checkpoints dos dois SFTs anteriores
+        uses: actions/download-artifact@v4
+        with:
+          name: bachgpt-v2-eos-matched-sft-experiment
+          repository: \${{ github.repository }}
+          run-id: 50885333622
+          github-token: \${{ secrets.GITHUB_TOKEN }}
+          path: artifacts/prior-sft
+
+      - name: Conferir origem Apache-2.0 e permissões itemizadas
+        run: |
+          python validar_corpus.py --kind conversation \
+            --data corpus_conversas/candidatos/openassistant_ptbr/conversas.jsonl \
+            --manifest corpus_conversas/candidatos/openassistant_ptbr/fontes.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          m=json.loads(Path("corpus_conversas/candidatos/openassistant_ptbr/fontes.json").read_text(encoding="utf-8"))
+          assert len(m["sources"]) == 2
+          assert {s["id"] for s in m["sources"]} == {"OPENASSISTANT-OASST1-PTBR","OPENASSISTANT-OASST2-PTBR"}
+          for s in m["sources"]:
+              assert s["license"] == "Apache-2.0"
+              assert s["training_permission"] is True
+              assert s["commercial_use_allowed"] is True
+              assert s["legal_reviewed"] is True
+          rows=[json.loads(line) for line in Path("corpus_conversas/candidatos/openassistant_ptbr/conversas.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
+          assert len(rows) == 411
+          assert all(row["source_id"] in {s["id"] for s in m["sources"]} for row in rows)
+          assert all(row.get("synthetic") is not True and row.get("ai_generated") is not True for row in rows)
+          print(json.dumps({"authorized_sources":[s["id"] for s in m["sources"]],"conversation_paths":len(rows)},ensure_ascii=False,indent=2))
+          PY
+
+      - name: Testar importação, separação, máscara assistant e EOS
+        run: |
+          python -m py_compile scripts/importar_oasst_ptbr.py scripts/preparar_oasst_v2.py scripts/auditar_diversidade_sft.py treinar_conversas.py
+          python -m unittest \
+            scripts.testar_importador_oasst_ptbr \
+            scripts.testar_importar_oasst_ptbr \
+            scripts.testar_preparar_oasst_v2 \
+            scripts.testar_treino_conversas -v
+
+      - name: Preparar split humano com reclassificação baseada só no prompt
+        run: |
+          python scripts/preparar_oasst_v2.py \
+            --candidate-dir corpus_conversas/candidatos/openassistant_ptbr \
+            --output-dir artifacts/oasst-v2-training \
+            --seed 20261221
+          python scripts/auditar_diversidade_sft.py \
+            --data artifacts/oasst-v2-training/sft/conversas.jsonl \
+            --output artifacts/oasst-v2-training/diversity-audit.json \
+            --min-categories 5 \
+            --min-category-responses 20 \
+            --min-unique-responses 20 \
+            --max-exact-concentration 0.25 \
+            --max-opening-concentration 0.25 \
+            --fail-on-blockers
+
+      - name: Reavaliar base e os dois SFTs preservados nos mesmos 31 casos
+        run: |
+          set -euo pipefail
+          python avaliar_bach.py \
+            --checkpoint artifacts/v2-preserved/bach-core/bach_core.pt \
+            --tokenizer artifacts/v2-preserved/bach-core/tokenizer.json \
+            --max-new-tokens 96 --temperature 0.7 --top-k 40 --seed 20261223
+          cp "$(ls -t avaliacao/resultados/benchmark-*.json | head -n 1)" artifacts/v2-preserved/base-benchmark-31-reevaluated.json
+
+          python avaliar_bach.py \
+            --checkpoint artifacts/prior-sft/bach-chat-eos-control/bach_core.pt \
+            --tokenizer artifacts/prior-sft/bach-chat-eos-control/tokenizer.json \
+            --max-new-tokens 96 --temperature 0.7 --top-k 40 --seed 20261223
+          cp "$(ls -t avaliacao/resultados/benchmark-*.json | head -n 1)" artifacts/prior-sft/control-benchmark-31-reevaluated.json
+
+          python avaliar_bach.py \
+            --checkpoint artifacts/prior-sft/bach-chat-eos-weighted/bach_core.pt \
+            --tokenizer artifacts/prior-sft/bach-chat-eos-weighted/tokenizer.json \
+            --max-new-tokens 96 --temperature 0.7 --top-k 40 --seed 20261223
+          cp "$(ls -t avaliacao/resultados/benchmark-*.json | head -n 1)" artifacts/prior-sft/weighted-benchmark-31-reevaluated.json
+
+      - name: Consolidar decisão de prontidão sem criar pesos
+        run: |
+          python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          root=Path("artifacts")
+          prep=json.loads((root/"oasst-v2-training/preparacao.json").read_text(encoding="utf-8"))
+          diversity=json.loads((root/"oasst-v2-training/diversity-audit.json").read_text(encoding="utf-8"))
+          allowlist=json.loads(Path("avaliacao/sft-bases-aprovadas.json").read_text(encoding="utf-8"))
+          base=json.loads((root/"v2-preserved/bach-core/manifest.json").read_text(encoding="utf-8"))
+          def result(path):
+              report=json.loads(Path(path).read_text(encoding="utf-8"))
+              gate=report.get("quality_gate") or {}
+              assert report.get("cases_total")==31, path
+              assert len(report.get("results",[]))==31, path
+              return {
+                  "cases_total":gate.get("cases_total"),
+                  "cases_passed":gate.get("cases_passed"),
+                  "checks_passed":gate.get("checks_passed"),
+                  "checks_total":gate.get("checks_total"),
+                  "case_pass_rate":gate.get("case_pass_rate"),
+                  "check_rate":gate.get("check_rate"),
+                  "passed":gate.get("passed")
+              }
+          benchmarks={
+              "pre_sft_base":result(root/"v2-preserved/base-benchmark-31-reevaluated.json"),
+              "prior_sft_eos_control":result(root/"prior-sft/control-benchmark-31-reevaluated.json"),
+              "prior_sft_eos_weighted":result(root/"prior-sft/weighted-benchmark-31-reevaluated.json")
+          }
+          assert prep["input_conversations"]==411
+          assert prep["sft_train_partition"]==329
+          assert prep["external_validation_holdout"]==37
+          assert prep["external_test_holdout"]==45
+          assert prep["no_external_holdout_in_training"] is True
+          assert prep["pretraining_documents_from_dialogue_corpus"]==0
+          assert prep["category_policy"]=="question_only_expanded_rules_v2"
+          assert prep["training_messages_sha256"]=="b7a30f1cf4828dbd66d2c93a3c6383a53ef10ba2347a79deadd074dc4bd7dd07"
+          assert diversity["status"]=="passed", diversity["blockers"]
+          assert all(item["cases_passed"]==0 and item["passed"] is False for item in benchmarks.values())
+          assert allowlist["approved_bases"]==[]
+          report={
+              "status":"prepared_and_evaluated_no_sft_started",
+              "human_data_only":True,
+              "sources":[s["id"] for s in json.loads(Path("corpus_conversas/candidatos/openassistant_ptbr/fontes.json").read_text(encoding="utf-8"))["sources"]],
+              "input_conversations":prep["input_conversations"],
+              "external_train":prep["sft_train_partition"],
+              "external_validation_holdout":prep["external_validation_holdout"],
+              "external_test_holdout":prep["external_test_holdout"],
+              "internal_train_validation_test_policy":"treinar_conversas.py repartitions the 329-conversation train partition by question and all four families before optimization",
+              "categories":prep["assistant_response_categories_train"],
+              "training_messages_sha256":prep["training_messages_sha256"],
+              "train_dialogue_turn_depth_counts":prep["train_dialogue_turn_depth_counts"],
+              "train_multiturn_conversations":prep["train_multiturn_conversations"],
+              "sft_diversity_status":diversity["status"],
+              "base_checkpoint_sha256":hashlib.sha256(Path("artifacts/v2-preserved/bach-core/bach_core.pt").read_bytes()).hexdigest(),
+              "base_parameters":base["parameters"],
+              "benchmarks_31_cases":benchmarks,
+              "approved_base_count":len(allowlist["approved_bases"]),
+              "training_started":False,
+              "sft_started":False,
+              "weights_modified":False,
+              "checkpoints_modified":False,
+              "publication_approved":False
+          }
+          Path("artifacts/sft-readiness-report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+          print(json.dumps(report,ensure_ascii=False,indent=2))
+          PY
+
+      - name: Preservar pacote de preparação e avaliação sem treinamento
+        uses: actions/upload-artifact@v4
+        with:
+          name: bach-sft-oasst-readiness-no-training
+          path: |
+            artifacts/sft-readiness-report.json
+            artifacts/oasst-v2-training/
+            artifacts/v2-preserved/base-benchmark-31-reevaluated.json
+            artifacts/prior-sft/*-benchmark-31-reevaluated.json
+          if-no-files-found: error
+          retention-days: 30
