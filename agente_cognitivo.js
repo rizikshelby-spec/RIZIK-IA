@@ -177,7 +177,10 @@ function classifyIntent(question){
  if(/\b(nao consigo|nao esta funcionando|nao funciona|nao entende|nao esta entendendo|nao reconhece|travou|parou de funcionar|estou com dificuldade|to com dificuldade|tenho dificuldade|esta falhando|ta falhando|nao estou conseguindo)\b/.test(q))
   return{intent:"implicit_help",responseMode:"diagnose_and_help",implicit:true};
  if(/^(por favor\s+)?(corrige|corrija|arruma|arrume|conserta|conserte|remove|remova|tira|retira|adiciona|adicione|cria|crie|implementa|implemente|melhora|melhore|ajusta|ajuste|faz|faca)\b/.test(q)||
-  /\b(quero que (?:voce )?|preciso que (?:voce )?|pode (?:me )?(?:ajudar|corrigir|arrumar|remover|adicionar|criar|implementar|ajustar|organizar)|me ajude a |me ajuda a |ajude-me a |preciso de ajuda para )\b/.test(q))
+  /\b(quero que (?:voce )?|preciso que (?:voce )?|pode (?:me )?(?:ajudar|corrigir|arrumar|remover|adicionar|criar|implementar|ajustar|organizar)|me ajude a |me ajuda a |ajude-me a |preciso de ajuda para )\b/.test(q)||
+  /\b(?:pode|poderia|consegue|conseguiria)\s+(?:por favor\s+)?(?:me\s+)?(?:ajudar|corrigir|arrumar|consertar|melhorar|criar|implementar|ajustar|organizar|revisar|explicar|mostrar|dizer|listar|escrever|calcular|comparar|pesquisar|consultar|investigar)\b/.test(q)||
+  /\b(?:tem como|seria possivel)\s+(?:voce\s+)?(?:me\s+)?(?:ajudar|corrigir|arrumar|melhorar|criar|implementar|organizar|revisar)\b/.test(q)||
+  /\bme\s+(?:diga|mostre|explique|conte|liste|responda|ensine)\b/.test(q))
   return{intent:"explicit_action",responseMode:"execute",implicit:false};
  if(/[?]$/.test(String(question||"").trim())||/^(quem|qual|quais|quando|onde|como|porque|por que|quanto|quantos|quantas|o que|me explica|explique|pode me dizer)\b/.test(q))
   return{intent:"information_request",responseMode:"answer",implicit:false};
