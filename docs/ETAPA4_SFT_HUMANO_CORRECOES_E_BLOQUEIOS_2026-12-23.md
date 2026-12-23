@@ -2,19 +2,19 @@
 
 ## Resultado executivo
 
-O pipeline de SFT foi corrigido e o corpus humano atual está validado para preparação; porém, não foi iniciado novo ajuste de pesos. A base BACH disponível foi reprovada antes do SFT e os dois SFTs anteriores, já preservados, falharam no benchmark independente de 31 casos. Repetir a mesma base e as mesmas mensagens seria repetir um experimento reprovado.
+O pipeline de SFT foi corrigido e a preparação humana ampliada foi executada com sucesso no GitHub Actions. Foram aproveitadas respostas preferidas por ranking humano, sem utilizar respostas rejeitadas. A base pré-treinada continua reprovada no benchmark de 31 casos; por isso, qualquer novo ajuste está explicitamente limitado a diagnóstico, sem publicação nem ativação.
 
 ## Dados humanos e autorização
 
 Fontes elegíveis: OpenAssistant OASST1 e OASST2, revisões fixadas e registradas como Apache-2.0. O importador só aceita mensagens pt-BR revisadas positivamente, não excluídas, não sintéticas, liberadas para exportação e filtradas por moderação/PII; identificadores individuais são descartados.
 
-O artefato OASST mais recente vem da execução 50897812635, artefato 17480800129. Contém 411 caminhos de conversa (1.038 mensagens elegíveis). Os 779 pares de preferência humana permanecem no arquivo preferencias.jsonl; não são convertidos em diálogo nem incorporados ao SFT. O lote legado BACH-ORIGINAL-001, produzido por IA, continua proibido.
+O artefato OASST mais recente vem da execução 50897812635, artefato 17480800129. Contém 411 caminhos de conversa (1.038 mensagens elegíveis) e 779 pares de preferência humana. O preparador passou a converter somente a resposta escolhida por ranking humano em exemplos de uma troca user/assistant. Dos 779 pares, 306 trocas preferidas foram adicionadas; 345 foram descartadas porque a troca já existia no corpus conversacional e 128 por duplicação entre pares. Nenhuma resposta rejeitada foi usada (rejected_responses_used=0). O lote legado BACH-ORIGINAL-001, produzido por IA, continua proibido.
 
 ## Divisão sem vazamento
 
-O preparador preserva os componentes inteiros por pergunta, origem, autoria, tarefa e estrutura. A divisão externa anteriormente verificada foi 329 conversas para a trilha SFT, 37 para validação externa e 45 para teste externo. O SFT faz depois divisão interna da parcela 329 em 263 treino, 31 validação e 35 teste.
+O preparador preserva os componentes inteiros por pergunta, origem, autoria, tarefa e estrutura. Após incluir as respostas preferidas e agrupar as famílias conectadas, a divisão externa foi de 572 conversas no conjunto de treino, 82 na validação externa e 63 no teste externo (717 no total). A divisão interna do treinador ainda reparte a parcela de treino por pergunta e pelas quatro famílias antes de otimizar pesos.
 
-O fingerprint somente das mensagens humanas na parcela externa de treino é b7a30f1cf4828dbd66d2c93a3c6383a53ef10ba2347a79deadd074dc4bd7dd07. Esse fingerprint foi usado para detectar repetição de sinais de supervisão independentemente dos metadados derivados.
+O fingerprint somente das mensagens humanas na parcela externa de treino é ac234e5c7c564720cd9dbb7204c1c0106479fa92008c33e55cdc2a0c25cadc83. O arquivo de preferências tem SHA-256 238f11e2f94ca5673cc50823e7d5f13fc3cc5d6a3059422395687c39a68906ca. Esses fingerprints identificam exatamente os sinais de treino usados e impedem que uma mudança de rótulo seja confundida com novos dados.
 
 ## Correções no preparo e na supervisão
 
@@ -26,7 +26,24 @@ O fingerprint somente das mensagens humanas na parcela externa de treino é b7a3
 - O corpus conversacional continua disjunto do corpus de pré-treino.
 - O gate de diversidade continua sem remover nem duplicar exemplos.
 
-O lote contém poucos diálogos multi-turno: na partição de 329 conversas, há 248 conversas com 1 turno de usuário, 76 com 2 e 5 com 3 (81 multi-turno). Isso limita o sinal para continuidade. O SFT supervisiona todos os turnos disponíveis, mas não inventa conversas longas nem duplica exemplos.
+O conjunto externo de treino agora contém 486 conversas com 1 turno de usuário, 80 com 2 e 6 com 3 (86 multi-turno). As respostas preferidas adicionadas são exemplos de um turno; portanto, aumentam o sinal de resposta/instrução, mas não resolvem por si só a escassez de diálogos longos para continuidade. O SFT supervisiona todos os turnos existentes, sem inventar diálogos nem duplicar trocas.
+
+## Ampliação de supervisão humana — execução 51264360885
+
+A preparação real foi executada com sucesso antes de qualquer ajuste de pesos. O relatório registrou:
+- 717 conversas/exemplos preparados;
+- 572 treino externo, 82 validação externa e 63 teste externo;
+- 306 respostas preferidas por ranking humano adicionadas;
+- 0 respostas rejeitadas usadas;
+- 86 conversas multi-turno no treino externo;
+- auditoria de diversidade aprovada;
+- pré-treino e SFT mantidos em trilhas distintas.
+
+Categorias das respostas no treino externo: diálogo geral 382, tecnologia 51, ciências 41, escrita 61, jogos 33, matemática 34 e programação 62. O fingerprint das mensagens de treino é ac234e5c7c564720cd9dbb7204c1c0106479fa92008c33e55cdc2a0c25cadc83.
+
+A mesma execução repetiu o benchmark dos três modelos preservados: base pré-SFT 0/31 (7/83 verificações), SFT EOS controle 0/31 (7/83) e SFT EOS ponderado 0/31 (8/83). Portanto, a base segue reprovada e qualquer novo SFT será apenas diagnóstico, não treinamento para produção.
+
+Foram acrescentados dois verificadores determinísticos independentes: (1) o quality gate Python, que verifica contratos objetivos dos 31 casos (termos, padrões, formatos e condições); (2) o auditor JS de texto, que procura resposta vazia, sinais de encoding/idioma, repetição e colapso de caracteres. Eles não são dois modelos de IA nem juízes semânticos; nenhum substitui revisão humana. Os relatórios da execução com o auditor secundário ainda precisam ser concluídos e conferidos.
 
 ## Resultado da base e dos SFTs anteriores
 
@@ -47,7 +64,7 @@ O dataset de treino anterior tem SHA-256 27d04345ed4d2d1821f67374779d92db08ace9c
 
 ## Decisão e condição para executar novo SFT
 
-A lista avaliacao/sft-bases-aprovadas.json está vazia. Nenhuma base atual cumpre os critérios: continuação livre PT-BR aprovada, benchmark-base independente, revisão humana e hash de checkpoint exato. O workflow de SFT ficará manual e fail-closed. O workflow desta etapa prepara o corpus, confere os splits e reexecuta o benchmark de 31 casos nos checkpoints preservados, sem criar ou modificar pesos.
+A lista avaliacao/sft-bases-aprovadas.json continua vazia. Nenhuma base atual cumpre os critérios: continuação livre PT-BR aprovada, benchmark-base independente, revisão humana e hash de checkpoint exato. Foi preparado um workflow separado de SFT diagnóstico com as respostas humanas preferidas. Ele só poderá executar depois de validar os dados e os dois verificadores; o checkpoint resultante permanecerá published=false, production_eligible=false e chat_activated=false, mesmo que conclua tecnicamente.
 
 Para liberar o próximo SFT será necessário:
 1. uma base de pré-treino nova, com continuação PT-BR legível e coerente;
