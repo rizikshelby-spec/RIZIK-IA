@@ -191,6 +191,8 @@ def rejection_reason(row: dict[str, Any], language: str = LANGUAGE) -> str | Non
         return "missing_message_id"
     if not str(row.get("message_tree_id", "")).strip():
         return "missing_tree_id"
+    if not str(row.get("user_id", "")).strip():
+        return "missing_user_id"
     return None
 
 
@@ -293,12 +295,75 @@ def _select_preferred_assistant_children(
     return selected
 
 
+
+def build_author_clusters_by_tree(
+    datasets_with_rows: list[tuple[dict[str, Any], list[dict[str, Any]]]]
+) -> dict[tuple[str, str], str]:
+    """Agrupa árvores que compartilham participantes sem exportar user_id.
+
+    Os IDs dos participantes só existem em memória durante o agrupamento. O
+    candidato exporta um identificador opaco por componente de coautoria,
+    derivado das árvores conectadas, não os IDs individuais dos usuários.
+    """
+    parent: dict[str, str] = {}
+    rank: dict[str, int] = {}
+
+    def find(value: str) -> str:
+        parent.setdefault(value, value)
+        rank.setdefault(value, 0)
+        while parent[value] != value:
+            parent[value] = parent[parent[value]]
+            value = parent[value]
+        return value
+
+    def union(left: str, right: str) -> None:
+        a, b = find(left), find(right)
+        if a == b:
+            return
+        if rank[a] < rank[b]:
+            a, b = b, a
+        parent[b] = a
+        if rank[a] == rank[b]:
+            rank[a] += 1
+
+    tree_nodes: dict[tuple[str, str], str] = {}
+    for dataset, rows in datasets_with_rows:
+        slug = str(dataset["slug"])
+        for row in rows:
+            if not isinstance(row, dict) or rejection_reason(row):
+                continue
+            tree_id = str(row.get("message_tree_id", "")).strip()
+            user_id = str(row.get("user_id", "")).strip()
+            if not tree_id or not user_id:
+                continue
+            tree_key = (slug, tree_id)
+            tree_node = "tree:" + slug + ":" + tree_id
+            author_node = "author:" + user_id
+            tree_nodes[tree_key] = tree_node
+            union(tree_node, author_node)
+
+    component_trees: dict[str, list[str]] = defaultdict(list)
+    for tree_key, tree_node in tree_nodes.items():
+        component_trees[find(tree_node)].append(tree_node)
+
+    result: dict[tuple[str, str], str] = {}
+    for nodes in component_trees.values():
+        ordered = sorted(set(nodes))
+        digest = hashlib.sha256("\\n".join(ordered).encode("utf-8")).hexdigest()[:24]
+        cluster_id = "openassistant:author-cluster:" + digest
+        for node in ordered:
+            _, slug, tree_id = node.split(":", 2)
+            result[(slug, tree_id)] = cluster_id
+    return result
+
+
 def build_conversations(
     rows,
     rejected: Counter | None = None,
     dataset: dict[str, Any] = DATASETS[0],
     redactions: Counter | None = None,
     diagnostics: Counter | None = None,
+    authorship_by_tree: dict[tuple[str, str], str] | None = None,
 ) -> list[dict[str, Any]]:
     """Reconstrói caminhos PT-BR sem importar ancestrais não elegíveis.
 
@@ -312,6 +377,7 @@ def build_conversations(
     diagnostics = diagnostics if diagnostics is not None else Counter()
     eligible_by_id: dict[str, dict[str, Any]] = {}
     all_rows = list(rows)
+    authorship_by_tree = authorship_by_tree or build_author_clusters_by_tree([(dataset, all_rows)])
 
     for row in all_rows:
         if not isinstance(row, dict):
@@ -398,8 +464,8 @@ def build_conversations(
                 "category": infer_category(messages),
                 "families": {
                     "origin": f"openassistant:{dataset['slug']}:tree:{tree_id}",
-                    # Todas as partes da mesma árvore ficam no mesmo split.
-                    "authorship": f"openassistant:{dataset['slug']}:tree:{tree_id}",
+                    # Árvores que compartilham qualquer participante ficam no mesmo split.
+                    "authorship": authorship_by_tree[(dataset["slug"], tree_id)],
                     "task": f"openassistant:{dataset['slug']}:dialogue-tree:{tree_id}",
                     "structure": f"openassistant:{dataset['slug']}:path:{leaf_id}",
                 },
@@ -442,6 +508,7 @@ def build_preference_pairs(
     rows: list[dict[str, Any]],
     dataset: dict[str, Any] = DATASETS[0],
     redactions: Counter | None = None,
+    authorship_by_tree: dict[tuple[str, str], str] | None = None,
 ) -> list[dict[str, Any]]:
     """Extrai pares humanos escolhidos/rejeitados para DPO, sem misturá-los ao SFT.
 
@@ -452,6 +519,7 @@ def build_preference_pairs(
     """
     redactions = redactions if redactions is not None else Counter()
     eligible: dict[str, dict[str, Any]] = {}
+    authorship_by_tree = authorship_by_tree or build_author_clusters_by_tree([(dataset, rows)])
     for row in rows:
         if not isinstance(row, dict) or rejection_reason(row):
             continue
@@ -544,6 +612,7 @@ def build_preference_pairs(
                 "rejected_value": rejected_value,
                 "families": {
                     "origin": f"openassistant:{dataset['slug']}:tree:{tree_id}",
+                    "authorship": authorship_by_tree[(dataset["slug"], tree_id)],
                     "task": f"openassistant:{dataset['slug']}:preference:{tree_id}",
                     "structure": f"openassistant:{dataset['slug']}:pair:{parent_id}:{chosen_id}:{rejected_id}",
                 },
@@ -650,14 +719,28 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
     seen_preference_pairs = set()
     total_rows = 0
 
-    for dataset in DATASETS:
-        rows = load_oasst_ready_messages(dataset)
+    loaded_datasets = [(dataset, load_oasst_ready_messages(dataset)) for dataset in DATASETS]
+    authorship_by_tree = build_author_clusters_by_tree(loaded_datasets)
+    cluster_sizes = Counter(authorship_by_tree.values())
+    authorship_diagnostics = {
+        "eligible_trees": len(authorship_by_tree),
+        "independent_author_clusters": len(cluster_sizes),
+        "largest_cluster_tree_count": max(cluster_sizes.values(), default=0),
+        "cluster_tree_count_distribution": dict(sorted(Counter(cluster_sizes.values()).items())),
+        "raw_user_ids_exported": False,
+    }
+
+    for dataset, rows in loaded_datasets:
         rejected: Counter = Counter()
         redactions: Counter = Counter()
         diagnostics: Counter = Counter()
-        conversations = build_conversations(rows, rejected, dataset, redactions, diagnostics)
+        conversations = build_conversations(
+            rows, rejected, dataset, redactions, diagnostics, authorship_by_tree
+        )
         preference_redactions: Counter = Counter()
-        preference_pairs = build_preference_pairs(rows, dataset, preference_redactions)
+        preference_pairs = build_preference_pairs(
+            rows, dataset, preference_redactions, authorship_by_tree
+        )
         total_rows += len(rows)
 
         unique_conversations = []
@@ -762,12 +845,18 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
         "training_started": False,
         "pii_redactions": dict(sorted(redactions_total.items())),
         "individual_user_ids_retained": False,
+        "authorship_clusters_retained": True,
+        "authorship_cluster_method": "connected_components_of_source_user_ids_then_opaque_tree_cluster_id",
+        "authorship_diagnostics": authorship_diagnostics,
         "next_required_action": (
-            "Executar a divisão independente por árvore, validar o manifesto e iniciar "
-            "o pré-treino v2/SFT no workflow específico; nenhum modelo será publicado "
-            "sem passar o gate conversacional e a aprovação condicional do proprietário."
+            "Preparar o SFT usando conversas e respostas escolhidas por rank humano, "
+            "deduplicar perguntas/respostas, separar componentes de autoria e todas as "
+            "famílias antes do treino; nenhum modelo será publicado sem passar o gate."
         ),
     }
+    report["conversations_sha256"] = hashlib.sha256(data_path.read_bytes()).hexdigest()
+    report["preferences_sha256"] = hashlib.sha256(preference_path.read_bytes()).hexdigest()
+    report["source_manifest_sha256"] = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
     report_path.write_text(
         json.dumps(report, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",

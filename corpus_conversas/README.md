@@ -18,6 +18,12 @@ O importador reúne duas exportações humanas do OpenAssistant, fixadas por rev
 
 O pacote candidato produzido em 21/12/2026 contém 411 caminhos de conversa e 1.038 mensagens elegíveis, após filtros de idioma pt-BR, revisão positiva, exclusão, conteúdo sintético, moderação, integridade e dados de contato. IDs individuais de usuários não são exportados. Três e-mails foram redigidos.
 
+O mesmo pacote contém 779 pares de preferência humana, derivados de respostas irmãs com rank explícito; os pares correspondem a 538 perguntas únicas. Na preparação do SFT, entram somente os textos `chosen` com rank 0, depois da deduplicação contra conversas existentes. A resposta `rejected` serve apenas para auditoria da preferência e nunca é copiada para o dataset de treino. Uma análise offline preliminar identificou 146 pares pergunta/resposta potencialmente novos depois da deduplicação; o total definitivo deve ser recalculado pelo preparador e registrado com SHA-256.
+
+A preparação atual cria clusters opacos de autoria ligando árvores que compartilham participante nos dados-fonte. Os IDs originais de usuário são usados apenas temporariamente em memória para separar as famílias e não aparecem no JSONL exportado. Conversas e preferências são reunidas antes da divisão treino/validação/teste, para que perguntas, origem, autoria, tarefa e estrutura não atravessem os conjuntos.
+
+O lote OASST fica reservado ao SFT. Não deve ser reutilizado como pré-treinamento, nem misturado a material sintético.
+
 O manifesto desse pacote registra `training_permission: true`, `commercial_use_allowed: true` e `legal_reviewed: true`, com autorização explícita do proprietário em 21/12/2026 para as duas revisões fixadas. A licença Apache-2.0 e as condições de atribuição/aviso foram verificadas para esse escopo. Esse registro é a revisão interna do projeto, não um parecer jurídico independente; não deve ser estendido a outras revisões ou fontes automaticamente.
 
 O artefato `bach-openassistant-ptbr-candidate` foi salvo na execução do GitHub Actions `50837345500`. O workflow de SFT deve consumir esse artefato existente, não rebaixar os datasets nem reexecutar a importação. O preparador gera divisões separadas por pergunta, árvore, autoria, tarefa e estrutura; só a partição de treino alimenta o SFT, com validação e teste externos preservados.

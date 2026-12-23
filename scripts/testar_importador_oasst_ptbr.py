@@ -1,8 +1,10 @@
+import json
 import unittest
 from collections import Counter
 
 from scripts.importar_oasst_ptbr import (
     SOURCE_ID,
+    build_author_clusters_by_tree,
     build_conversations,
     make_source_manifest,
     rejection_reason,
@@ -16,6 +18,7 @@ def message(message_id, parent_id, role, text, **changes):
     row = {
         "message_id": message_id,
         "parent_id": parent_id,
+        "user_id": changes.pop("user_id", f"author-{message_id}"),
         "message_tree_id": "tree-a",
         "role": role,
         "text": text,
@@ -55,6 +58,8 @@ class OASSTImportTests(unittest.TestCase):
         self.assertEqual(pair["preference_signal"], "human_rank")
         self.assertEqual(pair["source_record_ids"], ["oasst1:u1", "oasst1:a0", "oasst1:a1"])
         self.assertEqual(pair["families"]["origin"], "openassistant:oasst1:tree:tree-a")
+        self.assertIn("author-cluster:", pair["families"]["authorship"])
+        self.assertNotIn("user_id", json.dumps(pair))
 
     def test_preference_pairs_fallback_to_aggregated_human_quality(self):
         rows = [
@@ -107,6 +112,39 @@ class OASSTImportTests(unittest.TestCase):
             message("a1", "u1", "assistant", "Alternativa 2.", rank=0),
         ]
         self.assertEqual(build_preference_pairs(rows), [])
+
+    def test_missing_author_identity_is_rejected_for_authorship_isolation(self):
+        row = message("m1", None, "prompter", "Oi")
+        row["user_id"] = ""
+        self.assertEqual(rejection_reason(row), "missing_user_id")
+
+    def test_shared_authors_across_trees_receive_one_opaque_family(self):
+        rows = [
+            message("u1", None, "prompter", "Pergunta da árvore A.", message_tree_id="tree-a", user_id="shared-author"),
+            message("a1", "u1", "assistant", "Resposta da árvore A.", message_tree_id="tree-a", user_id="assistant-a"),
+            message("u2", None, "prompter", "Pergunta da árvore B.", message_tree_id="tree-b", user_id="shared-author"),
+            message("a2", "u2", "assistant", "Resposta da árvore B.", message_tree_id="tree-b", user_id="assistant-b"),
+        ]
+        conversations = build_conversations(rows)
+        self.assertEqual(len(conversations), 2)
+        left, right = conversations
+        self.assertEqual(left["families"]["authorship"], right["families"]["authorship"])
+        self.assertNotIn("shared-author", json.dumps(conversations))
+        self.assertNotIn("user_id", json.dumps(conversations))
+        self.assertIn("author-cluster:", left["families"]["authorship"])
+
+    def test_author_cluster_links_trees_across_both_oasst_revisions(self):
+        oasst1=[message("u1",None,"prompter","Pergunta de uma revisão.",message_tree_id="tree-one",user_id="same-person")]
+        oasst2=[message("u2",None,"prompter","Pergunta da outra revisão.",message_tree_id="tree-two",user_id="same-person")]
+        clusters=build_author_clusters_by_tree([
+            (DATASETS[0],oasst1),
+            (DATASETS[1],oasst2)
+        ])
+        self.assertEqual(
+            clusters[("oasst1","tree-one")],
+            clusters[("oasst2","tree-two")]
+        )
+        self.assertNotIn("same-person",json.dumps(list(clusters.values())))
 
     def test_only_reviewed_non_synthetic_ptbr_messages_are_eligible(self):
         good = message("m1", None, "prompter", "Oi, preciso de ajuda.")
