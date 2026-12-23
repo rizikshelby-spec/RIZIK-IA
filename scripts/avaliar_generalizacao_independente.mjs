@@ -129,7 +129,7 @@ run("pt-005", "portuguese", "Calcular métricas lexicais de uma frase nova.", ()
 });
 
 run("pt-006", "portuguese", "Não avaliar código-fonte como prosa gramatical.", () => {
-  const result = LinguagemPtBR.audit("const soma = (a, b) => a + b;");
+  const result = LinguagemPtBR.audit("```js\nconst soma = (a, b) => a + b;\n```");
   assert.equal(result.passed, true);
   assert.equal(result.skipped, true);
 });
