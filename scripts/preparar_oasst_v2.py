@@ -270,6 +270,7 @@ def prepare(
     output_dir: str | Path,
     seed: int = 20261221,
     chunk_conversations: int = 30,
+    minimum_external_holdout: int = 25,
 ) -> dict[str, Any]:
     candidate = Path(candidate_dir)
     output = Path(output_dir)
@@ -307,12 +308,87 @@ def prepare(
     merged_path.unlink()
     merged_path.parent.rmdir()
 
+    author_family_sizes = Counter(
+        str(row.get("families", {}).get("authorship", "")).strip()
+        for row in rows
+    )
+    largest_author_family = max(author_family_sizes.values(), default=0)
+    maximum_independent_holdout_rows = len(rows) - largest_author_family
+    authorship_diagnostics = {
+        "independent_author_families": len(author_family_sizes),
+        "largest_author_family_rows": largest_author_family,
+        "largest_author_family_share": (
+            round(largest_author_family / len(rows), 6) if rows else 0.0
+        ),
+        "maximum_rows_outside_largest_author_family": maximum_independent_holdout_rows,
+        "maximum_required_external_holdout_rows": 2 * int(minimum_external_holdout),
+        "author_family_size_distribution": dict(sorted(Counter(author_family_sizes.values()).items())),
+    }
+
+    # Não tenta montar um split impossível nem cria um SFT pequeno só para
+    # satisfazer a execução. O artefato de auditoria registra o bloqueio e
+    # preserva treinamento_started=false. A liberação exige volume real em
+    # famílias de autoria independentes nos dois holdouts.
+    if maximum_independent_holdout_rows < 2 * int(minimum_external_holdout):
+        report = {
+            "schema_version": 1,
+            "status": "blocked_insufficient_author_holdouts",
+            "seed": seed,
+            "input_conversations": len(rows),
+            "authorship_diagnostics": authorship_diagnostics,
+            "minimum_external_holdout_per_split": int(minimum_external_holdout),
+            "blockers": [
+                (
+                    "Famílias de autoria insuficientes: mesmo mantendo a maior "
+                    "família no treino, só existem "
+                    f"{maximum_independent_holdout_rows} exemplos fora dela; "
+                    f"são necessários pelo menos {2 * int(minimum_external_holdout)} "
+                    "para validação e teste externos independentes."
+                )
+            ],
+            "sft_ready": False,
+            "training_started": False,
+            "quality_approval": False,
+            "publication_approval": False,
+        }
+        output.mkdir(parents=True, exist_ok=True)
+        (output / "preparacao.json").write_text(
+            json.dumps(report, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        return report
+
     train_rows, validation_rows, test_rows = split_conversations(rows, seed)
 
     if not train_rows or not validation_rows or not test_rows:
         raise ValueError("A divisão independente deixou uma partição vazia.")
     if len(train_rows) + len(validation_rows) + len(test_rows) != len(rows):
         raise ValueError("A divisão independente perdeu ou duplicou conversas.")
+    if len(validation_rows) < minimum_external_holdout or len(test_rows) < minimum_external_holdout:
+        report = {
+            "schema_version": 1,
+            "status": "blocked_insufficient_realized_holdouts",
+            "seed": seed,
+            "input_conversations": len(rows),
+            "train_candidate_conversations": len(train_rows),
+            "external_validation_candidate": len(validation_rows),
+            "external_test_candidate": len(test_rows),
+            "authorship_diagnostics": authorship_diagnostics,
+            "minimum_external_holdout_per_split": int(minimum_external_holdout),
+            "blockers": [
+                "A divisão real por pergunta e famílias não alcançou o mínimo de holdout externo em validação/teste."
+            ],
+            "sft_ready": False,
+            "training_started": False,
+            "quality_approval": False,
+            "publication_approval": False,
+        }
+        output.mkdir(parents=True, exist_ok=True)
+        (output / "preparacao.json").write_text(
+            json.dumps(report, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        return report
 
     # A cópia SFT usa somente a partição train. O SFT ainda faz seu próprio
     # split interno por famílias, sem tocar nos holdouts externos.
@@ -374,9 +450,13 @@ def main() -> None:
     parser.add_argument("--output-dir", default="artifacts/oasst-v2-training")
     parser.add_argument("--seed", type=int, default=20261221)
     parser.add_argument("--chunk-conversations", type=int, default=30)
+    parser.add_argument("--minimum-external-holdout", type=int, default=25)
     args = parser.parse_args()
     print(json.dumps(
-        prepare(args.candidate_dir, args.output_dir, args.seed, args.chunk_conversations),
+        prepare(
+            args.candidate_dir, args.output_dir, args.seed,
+            args.chunk_conversations, args.minimum_external_holdout
+        ),
         ensure_ascii=False,
         indent=2,
     ))
