@@ -95,6 +95,24 @@ class CommonVoiceTextPreparationTests(unittest.TestCase):
             self.assertNotIn("DO_NOT_KEEP", saved)
             self.assertNotIn("audio-bytes", saved)
 
+
+    def test_same_speaker_in_two_official_splits_blocks_import(self):
+        with tempfile.TemporaryDirectory() as td:
+            archive = Path(td) / "common-voice-overlap.tar.gz"
+            long = "Uma comunidade brasileira contribui com frases para pesquisa linguística e diversidade regional. "
+            duplicate_speaker = make_row("train-1", long)
+            duplicate_speaker["client_id"] = "SPEAKER_SHARED"
+            dev_speaker = make_row("dev-1", long + " Outra frase de validação.", )
+            dev_speaker["client_id"] = "SPEAKER_SHARED"
+            test_speaker = make_row("test-1", long + " Uma sentença de teste independente.")
+            test_speaker["client_id"] = "SPEAKER_TEST"
+            with tarfile.open(archive, "w:gz") as target:
+                add_tar_file(target, "validated/train.tsv", make_tsv([duplicate_speaker]))
+                add_tar_file(target, "validated/dev.tsv", make_tsv([dev_speaker]))
+                add_tar_file(target, "validated/test.tsv", make_tsv([test_speaker]))
+            with self.assertRaisesRegex(ValueError, "mais de uma partição"):
+                read_archive(archive)
+
     def test_expected_archive_hash_is_checked(self):
         with tempfile.TemporaryDirectory() as td:
             archive = Path(td) / "common-voice.tar.gz"
