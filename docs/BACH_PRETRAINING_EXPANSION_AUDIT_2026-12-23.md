@@ -6,21 +6,22 @@ O corpus autorizado já medido contém 1.676.586 tokens BPE de treino para 2.215
 
 ## Novo candidato de volume: Dataseek PT-BR gov/legal
 
-Cartão do conjunto: https://huggingface.co/datasets/dataseek/ptbr-gov-legal
+Cartão e revisão auditada: <https://huggingface.co/datasets/dataseek/ptbr-gov-legal/commit/fff8be02adc3826fcd016f2140d184442146d2cd>.
 
-- Revisão imutável fixada para auditoria: fff8be02adc3826fcd016f2140d184442146d2cd.
-- O cartão declara 935.685 registros, 5.960.061.397 caracteres e cerca de 1,32 bilhão de tokens estimados.
-- A origem é mista: legalpt:<subdataset> e kaggle:legal-proceedings.
-- O próprio cartão declara que o subconjunto eduagarcia/LegalPT_dedup carrega CC BY-SA na agregação e que essa obrigação se aplica aos registros provenientes dele.
-- O cartão declara CC0 para obras federais oficiais, mas isso só pode ser aplicado a itens cuja natureza de ato oficial esteja comprovada na proveniência do próprio registro.
-- O cartão também informa que o texto não passou por remoção de PII e que nomes, e-mails, telefones e URLs podem permanecer; não houve filtragem de segurança além de idioma e razão alfabética.
+- Revisão imutável: `fff8be02adc3826fcd016f2140d184442146d2cd`.
+- Auditoria streaming completa: 935.685 linhas.
+- Tags observadas: `acordaos_tcu` 370.622; `datastf` 297.961; `iudicium_textum` 152.252; `mlp_pt_BRCAD-5` 114.850.
+- Não foi observada nenhuma linha com a tag Kaggle nesta revisão; todas as quatro tags observadas identificam subconjuntos do `eduagarcia/LegalPT_dedup`.
+- Contagem de caracteres `n_chars`: zero divergências; duplicações exatas de texto: zero no scanner aplicado.
+- Metadados exportados em `meta_json`: apenas campos de deduplicação; não há autoria, título, edição, URL ou identificador bibliográfico do item nesse campo.
+- Regex sinalizou 27.575 possíveis CNPJs, 6.258 possíveis CPFs e 744 possíveis telefones. São alertas automáticos, não confirmações; as categorias podem se sobrepor.
 
-**Decisão:** não importar texto para o corpus ativo. A trilha de auditoria em scripts/auditar_dataseek_gov_legal.py percorre o dataset em streaming, contabiliza fontes, campos de metadados, domínios, divergência de n_chars, duplicação exata e indicadores de PII. Só grava agregados, hashes e contagens; não persiste texto, valores individuais de metadados, URLs completas ou IDs. Todos os registros continuam bloqueados:
-- legalpt:*: quarentena por CC BY-SA herdada até revisão de compatibilidade/licença.
-- kaggle:legal-proceedings: quarentena até prova de licença e cadeia de direitos por documento/processo.
-- Fonte ausente/desconhecida: bloqueada.
+O cartão agregado declara CC0 para atos oficiais federais, mas também declara que o subconjunto LegalPT_dedup carrega CC BY-SA na agregação e que essa obrigação se aplica às linhas oriundas dele. Como as quatro tags observadas são subconjuntos LegalPT, todas permanecem bloqueadas por ora. A classificação anterior inicial como “origem desconhecida” foi corrigida para “LegalPT — CC BY-SA herdada no agregado”; o relatório de auditoria atualizado vai registrar esse mapeamento. Não apareceu evidência por linha suficiente para separar material efetivamente oficial do Estado de documentos de terceiros, nem metadados individuais que permitam revisar autoria/edição ou licença específica.
 
-Mesmo um registro com source conhecido não se torna automaticamente CC0. Precisamos provar que o documento é realmente ato oficial do Estado e excluir anexos, documentos de terceiros, dados pessoais, sigilo e material protegido incorporado.
+**Decisão:** não importar texto para o corpus ativo. O auditor percorre o conjunto em streaming, calcula hashes e flags em memória e grava apenas agregados, nomes de chaves, tags de origem, contagens e hosts (não valores de metadados, URLs completas, IDs ou trechos). As 935.685 linhas permanecem com `training_permission=false`, `commercial_use_allowed=false`, `legal_reviewed=false` e `approved_rows=0`.
+
+Mesmo um item originado de uma fonte pública não se torna automaticamente CC0: precisamos comprovar que é ato oficial protegido/não protegido no sentido correto, identificar origem e edição, excluir anexos/documentos de terceiros, dados pessoais, sigilo e material protegido incorporado, e revisar obrigações CC BY-SA antes de qualquer utilização.
+
 
 ## Outras trilhas licenciadas
 
@@ -44,9 +45,12 @@ SciELO adota CC BY como padrão desde 2015, mas periódicos indexados anteriorme
 
 ## SFT humano
 
-O lote OASST1/OASST2 importado tem 411 caminhos de conversas e 779 pares com preferência humana rank=0. Após deduplicação exata normalizada contra a base e entre pares, 141 exemplos pergunta/resposta são novos candidatos a SFT. Apenas chosen entra; rejected permanece fora.
+O importador mais recente, com revisões OASST1/OASST2 fixadas, preparou 411 caminhos de conversa e 779 pares com preferência humana `rank=0`. Após deduplicação exata normalizada contra a base e entre pares, 141 exemplos pergunta/resposta escolhidos são novos candidatos; apenas `chosen` é considerado e `rejected` não entra no SFT.
 
-O preflight encontrou 105 autores de respostas, mas um colaborador aparece em 391 de 450 árvores elegíveis. O relatório agregado encontrou 2 componentes no universo das árvores e apenas 1 família de autoria representada nos 552 exemplos preparados. Assim, ainda não há holdout independente seguro. Não remover autores automaticamente nem repartir árvores conectadas para forçar aprovação. O preparador retorna blocked_insufficient_author_clusters, sem criar sft/ ou holdout/.
+A seleção global encontrou 277 árvores com alvos assistant, 63 autores de respostas e 665 mensagens assistant supervisionáveis. As árvores estão conectadas em apenas cinco componentes de autoria (o maior contém 273 árvores; o principal colaborador aparece em 184). O splitter exige pelo menos nove componentes independentes, três por partição. Resultado do preflight: `blocked_insufficient_author_clusters`, sem criar `sft/` ou `holdout/` e sem treinar.
+
+A simulação diagnóstica de limite por autor não é aplicada à base. Teto 2 árvores/autor deixa 57 alvos; teto 3 deixa 75; teto 5 deixa 99; teto 10 deixa 148; teto 20 deixa 215, de 665 alvos. Isso demonstra a troca entre independência e escala; a alternativa correta é ampliar diálogos humanos autorizados de outros autores, não retirar pessoas silenciosamente ou quebrar árvores conectadas.
+
 
 ## Avaliação após correção BPE
 
