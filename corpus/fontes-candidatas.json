@@ -349,7 +349,11 @@
         "traduções inglesas, comentários, notas ou materiais de terceiros sem licença compatível",
         "arquivos sem licença/versão/hashes verificáveis"
       ],
-      "note": "A página COERLL descreve 35 transcrições, conversas de duas pessoas em situações de role-play não roteirizadas, com turn-taking, reformulação e clarificação; licença CC-BY. É candidata valiosa para linguagem conversacional, mas não ensina resposta de assistente."
+      "note": "A página COERLL descreve 35 transcrições, conversas de duas pessoas em situações de role-play não roteirizadas, com turn-taking, reformulação e clarificação; licença CC-BY. É candidata valiosa para linguagem conversacional, mas não ensina resposta de assistente.",
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "checkpoint_distribution_permission": false
     },
     {
       "id": "SPEECHDATAAI-PTBR-COMMERCIAL",
@@ -369,7 +373,11 @@
         "sem áudio/biometria se o escopo contratado não autorizar explicitamente",
         "não transformar diálogo humano-humano em respostas de assistente sem autorização e autoria correspondente"
       ],
-      "note": "O cartão do fornecedor afirma 200 falantes com consentimento comercial assinado e licença comercial para ASR/TTS/voice AI; o conteúdo não está hospedado, amostras são fornecidas por solicitação e o preço publicado é US$65/h. A descrição comercial não substitui o contrato e a inspeção."
+      "note": "O cartão do fornecedor afirma 200 falantes com consentimento comercial assinado e licença comercial para ASR/TTS/voice AI; o conteúdo não está hospedado, amostras são fornecidas por solicitação e o preço publicado é US$65/h. A descrição comercial não substitui o contrato e a inspeção.",
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "checkpoint_distribution_permission": false
     },
     {
       "id": "PIRA-CCBY4-SOURCE-RIGHTS-HOLD",
@@ -389,7 +397,11 @@
         "licença divergente entre README e arquivo LICENSE",
         "qualquer registro sem proveniência e autorização por fonte"
       ],
-      "note": "O card anuncia 2,258 QA sets e CC BY 4.0, mas descreve supporting texts de Scopus/ONU, traduções automáticas e paráfrases. A licença do pacote não prova automaticamente os direitos sobre os textos de apoio e respostas derivadas; manter bloqueado."
+      "note": "O card anuncia 2,258 QA sets e CC BY 4.0, mas descreve supporting texts de Scopus/ONU, traduções automáticas e paráfrases. A licença do pacote não prova automaticamente os direitos sobre os textos de apoio e respostas derivadas; manter bloqueado.",
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "checkpoint_distribution_permission": false
     }
   ],
   "training_gate": {
