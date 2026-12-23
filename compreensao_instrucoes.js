@@ -41,11 +41,12 @@ function splitCoordinatedActions(value) {
 }
 function extractTasks(text) {
   const lines = String(text || "").split(/\r?\n/).map(line => line.trim()).filter(Boolean);
-  const structured = lines.filter(line =>
-    /^(?:[-*•]|\d{1,2}[.)]|[a-z][.)])\s+/i.test(line) || isActionLine(line)
-  );
+  const numbered = lines.filter(line => /^(?:[-*•]|\d{1,2}[.)]|[a-z][.)])\s+/i.test(line));
+  const structured = lines.filter(line => isActionLine(line));
   let candidates = [];
-  if (structured.length >= 2) {
+  if (numbered.length) {
+    candidates = numbered;
+  } else if (structured.length >= 2) {
     candidates = structured;
   } else {
     const units = extractSentences(lines.join(" "));
