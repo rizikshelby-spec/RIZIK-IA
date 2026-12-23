@@ -167,6 +167,12 @@ function decidir(texto, ctx = {}) {
   const raw = String(texto || "").trim();
   if (!raw || raw.startsWith("/") || ehRuidoOuTeclaSolta(raw) || ctx.alvo) return null;
 
+  // Instruções compostas passam pelo orquestrador para não virarem respostas
+  // prontas de uma única classe de intenção (ex.: menu genérico de Termux).
+  const instruction = ctx.instructionPlan;
+  const instructionNeedsFullHandling = instruction?.isInstruction === true;
+  if (instructionNeedsFullHandling) return null;
+
   const tn = normBasico(raw);
   const palavras = tn.replace(/[^a-z0-9\s]/g, " ").trim().split(/\s+/).filter(Boolean);
   const pred = RedeNeural.predict(raw);
