@@ -14,11 +14,19 @@ const NUMBER_WORDS = new Map([
 ]);
 const ACTION = /\b(?:corrija|corrige|conserte|conserta|arrume|arruma|melhore|melhora|aperfeicoe|aperfeicoa|implemente|implementa|adicione|adiciona|remova|remove|crie|cria|desenvolva|desenvolve|construa|faca|faz|prepare|prepara|organize|organiza|revise|revisa|analise|analisa|compare|compara|pesquise|pesquisa|investigue|investiga|explique|explica|resuma|resume|traduza|traduz|preserve|mantenha|teste|valide|verifique|documente|separe|amplie|reduza|reescreva|configure|otimize|ensine|mostre|gere|liste|calcule|responda|escreva|escreve|produza|retorne|forneca|fale|diga|altere|modifique|use|utilize|inclua|publique|execute|descreva)\b/i;
 const IMPERATIVE_START = /^(?:(?:por favor|bach|primeiro|primeira etapa|depois|em seguida|na sequencia|por fim|finalmente)\s*[,.:;-]?\s*)?(?:(?:voce|vc)\s+)?(?:nao\s+(?:use|utilize|inclua|adicione|altere|modifique|apague|exclua|publique|treine|invente)|(?:corrija|corrige|conserte|conserta|arrume|arruma|melhore|melhora|aperfeicoe|aperfeicoa|implemente|implementa|adicione|adiciona|remova|remove|crie|cria|desenvolva|desenvolve|construa|faca|faz|prepare|prepara|organize|organiza|revise|revisa|analise|analisa|compare|compara|pesquise|pesquisa|investigue|investiga|explique|explica|resuma|resume|traduza|traduz|preserve|mantenha|teste|valide|verifique|documente|separe|amplie|reduza|reescreva|configure|otimize|ensine|mostre|gere|liste|calcule|responda|escreva|escreve|produza|retorne|forneca|fale|diga|altere|modifique|use|utilize|inclua|publique|execute))\b/i;
-const REQUEST_FRAME = /\b(?:quero que (?:voce )?|preciso que (?:voce )?|gostaria que (?:voce )?|pode (?:por favor )?(?:me )?(?:ajudar|ajude|corrigir|arrumar|melhorar|criar|implementar|pesquisar|analisar|explicar|organizar|revisar|desenvolver|mostrar|listar|responder|fazer|faca|escrever|escreva|resumir|calcular|comparar)|poderia (?:me )?(?:ajudar|ajude|corrigir|arrumar|melhorar|criar|implementar|pesquisar|analisar|explicar|organizar|revisar|desenvolver|mostrar|listar|responder)|me ajude a |ajuda a |ajude-me a |preciso de ajuda para )\b/i;
+const REQUEST_FRAME = /\b(?:
+  (?:quero|preciso|gostaria)\s+que\s+(?:voce\s+)?(?:me\s+)?(?:ajude|ajudar|corrija|corrigir|arrume|arrumar|melhore|melhorar|crie|criar|implemente|implementar|pesquise|pesquisar|analise|analisar|explique|explicar|organize|organizar|revise|revisar|desenvolva|desenvolver|mostre|mostrar|liste|listar|responda|responder|escreva|escrever|calcule|calcular|compare|comparar|gere|gerar|produza|produzir)
+  |(?:pode|poderia|consegue|conseguiria)\s+(?:por\s+favor\s+)?(?:me\s+)?(?:ajudar|ajude|corrigir|corrija|arrumar|arrume|melhorar|melhore|criar|crie|implementar|implemente|pesquisar|pesquise|analisar|analise|explicar|explique|organizar|organize|revisar|revise|desenvolver|desenvolva|mostrar|mostre|dizer|diga|listar|liste|responder|responda|escrever|escreva|calcular|calcule|comparar|compare|gerar|gere)
+  |(?:tem\s+como|seria\s+possivel)\s+(?:voce\s+)?(?:me\s+)?(?:ajudar|explicar|mostrar|dizer|listar|responder|escrever|corrigir|arrumar|criar|implementar)
+  |(?:me\s+ajude\s+a|me\s+ajuda\s+a|ajude-me\s+a|preciso\s+de\s+ajuda\s+para)
+  |(?:me\s+(?:diga|mostre|explique|conte|liste|responda|ensine)|explique-me|diga-me|mostre-me)
+  |(?:quero|preciso|gostaria)\s+(?:de\s+)?(?:uma?\s+)?(?:resposta|lista|tabela|explicacao|comparacao|resumo|relatorio|exemplos?)
+)\b/i;
 
 function stripCodeAndNoise(value) {
   return String(value || "")
     .replace(/\x60{3}[\s\S]*?\x60{3}/g, " ")
+    .replace(/\x60[^\x60\n]*\x60/g, " ")
     .replace(/^\s*>.*$/gm, " ")
     .replace(/[ \t]+/g, " ")
     .replace(/\n[ \t]*/g, "\n")
@@ -68,10 +76,10 @@ function extractTasks(text) {
 function extractConstraints(text) {
   const result = [];
   const patterns = [
-    { kind: "preserve", re: /\b(?:preserve|mantenha|nao altere|nao modifique|sem alterar|sem modificar|sem mudar|sem substituir|mantenha intact[oa]s?|continue usando)\b/i },
-    { kind: "exclude", re: /\b(?:nao use|nao utilize|nao inclua|nao adicione|nao treine|nao publique|nao invente|nao apague|nao exclua|sem usar|sem utilizar|sem incluir|sem treinar|sem publicar|evite usar)\b/i },
-    { kind: "scope", re: /\b(?:somente|apenas|exclusivamente|limite-se|restrinja|dentro do escopo|fontes autorizadas|dados autorizados)\b/i },
-    { kind: "requirement", re: /\b(?:obrigatorio|deve|precisa|tem que|inclua|incluindo|comprove|confirme|garanta|exija)\b/i }
+    { kind: "exclude", re: /\b(?:nao\s+(?:use|utilize|inclua|adicione|mencione|cite|treine|publique|invente|apague|exclua|altere|modifique|revele|repita)|sem\s+(?:usar|utilizar|incluir|mencionar|citar|treinar|publicar|inventar|alterar|modificar)|evite\s+(?:usar|pesquisar|buscar|consultar))\b/i },
+    { kind: "preserve", re: /\b(?:preserve|preservar|mantenha|manter|nao altere|nao modifique|sem alterar|sem modificar|sem mudar|sem substituir|mantenha intact[oa]s?|continue usando|nao remova)\b/i },
+    { kind: "scope", re: /\b(?:somente|apenas|exclusivamente|limite-se|restrinja|dentro do escopo|fontes autorizadas|dados autorizados|conhecimento geral|sem internet|sem web)\b/i },
+    { kind: "requirement", re: /\b(?:obrigatorio|deve|devem|precisa|precisam|tem que|inclua|incluindo|comprove|confirme|garanta|exija|cite|mencione|apresente|forneca|adicione)\b/i }
   ];
   for (const sentence of extractSentences(text)) {
     const normalized = normalize(sentence);
@@ -81,20 +89,22 @@ function extractConstraints(text) {
       if (!result.some(existing => existing.kind === item.kind && normalize(existing.text) === normalize(item.text))) result.push(item);
     }
   }
-  return result.slice(0, 12);
+  return result.slice(0, 16);
 }
 function detectFormats(text) {
   const value = normalize(text);
   const rules = [
-    ["table", /\b(?:em uma tabela|em tabela|formato de tabela|tabela comparativa|organize em colunas)\b/],
-    ["json", /\b(?:formato json|em json|objeto json|retorne json)\b/],
-    ["checklist", /\b(?:checklist|lista de verificacao|lista para marcar|caixas de selecao)\b/],
-    ["steps", /\b(?:passo a passo|etapa por etapa|em etapas|sequencia numerada)\b/],
-    ["numbered_list", /\b(?:lista numerada|itens numerados|topicos numerados|numerados)\b/],
-    ["bullets", /\b(?:em topicos|por topicos|lista de topicos|em marcadores|topicos|marcadores)\b/],
-    ["code", /\b(?:codigo completo|arquivo completo|codigo pronto|codigo para copiar|bloco de codigo)\b/],
-    ["summary", /\b(?:resumo|resumidamente|em poucas palavras|resposta curta)\b/],
-    ["report", /\b(?:relatorio|parecer tecnico|documentacao tecnica)\b/]
+    ["table", /\b(?:em uma tabela|em tabela|formato de tabela|tabela comparativa|organize em colunas|em formato tabular)\b/],
+    ["json", /\b(?:formato json|em json|objeto json|retorne json|somente json|apenas json|json puro|json valido)\b/],
+    ["checklist", /\b(?:checklist|lista de verificacao|lista para marcar|caixas de selecao|caixas para marcar)\b/],
+    ["steps", /\b(?:passo a passo|etapa por etapa|em etapas|sequencia numerada|etapas numeradas)\b/],
+    ["numbered_list", /\b(?:lista numerada|itens numerados|topicos numerados|numerados|numeracao obrigatoria)\b/],
+    ["bullets", /\b(?:em topicos|por topicos|lista de topicos|em marcadores|topicos|marcadores|bullet points)\b/],
+    ["code", /\b(?:codigo completo|arquivo completo|codigo pronto|codigo para copiar|bloco de codigo|somente o codigo|apenas o codigo)\b/],
+    ["summary", /\b(?:resumo|resumidamente|em poucas palavras|resposta curta|sintese breve)\b/],
+    ["report", /\b(?:relatorio|parecer tecnico|documentacao tecnica)\b/],
+    ["markdown", /\b(?:em markdown|formato markdown|use markdown)\b/],
+    ["plain_text", /\b(?:texto corrido|em texto simples|sem formatacao|sem markdown)\b/]
   ];
   return rules.filter(([, regex]) => regex.test(value)).map(([format]) => format);
 }
