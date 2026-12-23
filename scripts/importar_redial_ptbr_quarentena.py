@@ -121,8 +121,14 @@ def _pii_categories(messages: list[dict[str, str]]) -> list[str]:
     return sorted(found)
 
 
-def _validate_alternation(messages: list[dict[str, str]]) -> bool:
-    if len(messages) < 2 or messages[0]["role"] != "user" or messages[-1]["role"] != "assistant":
+def _validate_dialogue_participants(messages: list[dict[str, str]]) -> bool:
+    # A quarantine import must preserve transcript order. Do not require the
+    # seeker to speak first or the recommender to speak last; both patterns
+    # occur in valid human-human sessions. Both participants must be present,
+    # and adjacent messages must already be grouped into a single turn.
+    if len(messages) < 2:
+        return False
+    if {item["role"] for item in messages} != {"user", "assistant"}:
         return False
     return all(
         messages[index]["role"] != messages[index - 1]["role"]
@@ -153,8 +159,8 @@ def build_record(row: dict[str, Any], split: str) -> tuple[dict[str, Any] | None
         return None, "translation_turn_count_mismatch"
     if [item["role"] for item in original] != [item["role"] for item in translated]:
         return None, "translation_speaker_alignment_mismatch"
-    if not _validate_alternation(original) or not _validate_alternation(translated):
-        return None, "non_alternating_or_incomplete_dialogue"
+    if not _validate_dialogue_participants(original) or not _validate_dialogue_participants(translated):
+        return None, "missing_one_participant_or_unmerged_turns"
 
     pii = sorted(set(_pii_categories(original)) | set(_pii_categories(translated)))
     if pii:
