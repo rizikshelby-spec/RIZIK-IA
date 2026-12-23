@@ -600,6 +600,20 @@ def build_conversations(
                 return
             seen_transcripts.add(transcript_key)
             leaf_id = message_id
+            # O identificador da árvore no nó assistant pode divergir do
+            # identificador do prompt-raiz em caminhos reconstruídos após filtros.
+            # Preferimos a autoria ligada ao alvo real; se não houver cluster
+            # (ex.: ramo duplicado/sem alvo selecionado), criamos um rótulo
+            # opaco isolado para reconstrução, nunca um agrupamento fictício.
+            assistant_tree_id = str(node.get("message_tree_id", "")).strip() or tree_id
+            authorship = authorship_by_tree.get((dataset["slug"], assistant_tree_id))
+            if not authorship:
+                fallback_digest = hashlib.sha256(
+                    (dataset["slug"] + ":" + assistant_tree_id).encode("utf-8")
+                ).hexdigest()[:24]
+                authorship = "openassistant:unselected-tree:" + fallback_digest
+                diagnostics["unselected_tree_authorship_fallback"] += 1
+
             conversations.append({
                 "messages": messages,
                 "source_id": dataset["source_id"],
@@ -609,8 +623,7 @@ def build_conversations(
                 "category": infer_category(messages),
                 "families": {
                     "origin": f"openassistant:{dataset['slug']}:tree:{tree_id}",
-                    # Árvores que compartilham qualquer participante ficam no mesmo split.
-                    "authorship": authorship_by_tree[(dataset["slug"], tree_id)],
+                    "authorship": authorship,
                     "task": f"openassistant:{dataset['slug']}:dialogue-tree:{tree_id}",
                     "structure": f"openassistant:{dataset['slug']}:path:{leaf_id}",
                 },
