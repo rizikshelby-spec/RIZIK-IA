@@ -23,6 +23,7 @@ concurrency:
 
 jobs:
   compare-small-models:
+    if: false # Experimentos de pré-treino suspensos até passar gates estritos de direitos, escala e diversidade.
     runs-on: ubuntu-latest
     timeout-minutes: 240
     env:
