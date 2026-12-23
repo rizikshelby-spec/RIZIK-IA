@@ -39,6 +39,24 @@ O pt-BR estreou no Spontaneous Speech neste lançamento. O manifesto `sps-corpus
 
 Sete transcrições, sem partições definidas, não formam uma expansão conversacional significativa. Não importar para SFT nem tratar como diálogo multi-turn.
 
+
+## Common Voice Scripted Speech 26.0 — Brazilian Portuguese (subconjunto curado MDC)
+
+Além do corpus v28 completo em português, foi localizado um cartão exato no Mozilla Data Collective para um subconjunto brasileiro já separado por sotaque autodeclarado:
+
+- Cartão: https://mozilladatacollective.com/datasets/cmruxo9ew00d3md07veethj6k
+- Dataset ID: `cmruxo9ew00d3md07veethj6k`
+- Release: 21/07/2026
+- Licença declarada no cartão: CC0-1.0
+- Pacote anunciado: `common-voice-scripted-speech-26-0-brazil-2e99282f.tar.gz`, 122,18 MB
+- Divisão anunciada: 3.762 train, 862 dev e 427 test (5.051 clips).
+
+O cartão descreve apenas áudio validado com pelo menos um voto positivo e nenhum voto negativo, filtrado por valores autodeclarados de sotaque brasileiro. O esquema inclui `client_id`, `path`, `sentence_id`, `sentence`, `sentence_domain`, votos e dados demográficos `age`, `gender`, `accents`; o processamento da BACH deve ignorar e descartar os campos de áudio, identificação e demografia.
+
+**Bloqueio de proveniência:** o trecho de esquema apresentado no cartão não inclui uma referência bibliográfica por sentença. A orientação do Common Voice exige que os textos tenham origem em fontes de domínio público e sejam citados. O pacote curado não será promovido sem cruzar cada `sentence_id` com a tabela original de frases validadas e recuperar a fonte/citação da sentença. O cartão permite concluir que o subconjunto é CC0 e contém textos PT-BR, mas não resolve sozinho a proveniência individual necessária para a política do projeto.
+
+O candidato foi adicionado ao catálogo com `training_permission=false`, `commercial_use_allowed=false` e `legal_reviewed=false`. Nenhum pacote foi baixado nem transcrição foi incorporada.
+
 ## Política para o Scripted Speech
 
 A documentação Mozilla informa que os datasets de idioma Common Voice são CC0-1.0 e que os arquivos são obtidos exclusivamente pelo Mozilla Data Collective. Ainda assim, o cartão exato da versão/locale precisa ser verificado antes de liberar o uso. A comunidade também exige que as sentenças sejam de domínio público e citadas.
