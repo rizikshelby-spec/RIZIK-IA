@@ -146,7 +146,7 @@
     },
     "reviewers": {
       "type": "array",
-      "minItems": 3,
+      "minItems": 4,
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -224,6 +224,74 @@
     }
   },
   "allOf": [
+    {
+      "properties": {
+        "reviewers": {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "role": {
+                "const": "content_quality"
+              }
+            },
+            "required": [
+              "role"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "reviewers": {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "role": {
+                "const": "rights_and_license"
+              }
+            },
+            "required": [
+              "role"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "reviewers": {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "role": {
+                "const": "commercial_and_checkpoint_scope"
+              }
+            },
+            "required": [
+              "role"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "reviewers": {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "role": {
+                "const": "privacy_and_pii"
+              }
+            },
+            "required": [
+              "role"
+            ]
+          }
+        }
+      }
+    },
     {
       "if": {
         "properties": {
