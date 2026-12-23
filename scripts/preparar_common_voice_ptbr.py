@@ -173,8 +173,8 @@ def prepare_archive(archive_path: str | Path, output_dir: str | Path, *, expecte
             "source_record_ids": [row["sentence_id"] for row in split_rows],
             "families": {
                 "origin": f"common-voice:pt-BR:v26:{split}",
-                # The official release supplies disjoint train/dev/test speaker
-                # partitions. No speaker identifier is retained.
+                # The official guide says train/dev/test are split so a speaker
+                # never appears in more than one partition. No speaker ID is retained.
                 "authorship": f"common-voice:pt-BR:v26:speaker-disjoint-{split}",
                 "task": "common-voice:validated-read-sentences",
                 "structure": f"common-voice:pt-BR:v26:{split}:sentence-collection",
@@ -192,7 +192,7 @@ def prepare_archive(archive_path: str | Path, output_dir: str | Path, *, expecte
         "release": DATASET_RELEASE,
         "archive_filename": ARCHIVE_NAME,
         "archive_sha256": archive_sha,
-        "access_date": "2026-12-23",
+        "access_date": __import__("datetime").date.today().isoformat(),
         "training_permission": False,
         "commercial_use_allowed": False,
         "legal_reviewed": False,
