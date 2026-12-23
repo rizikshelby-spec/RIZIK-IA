@@ -6,6 +6,8 @@ from pathlib import Path
 
 from scripts.preparar_gutenberg_bach import (
     EXPECTED_HELDOUT,
+    GUTENBERG_GENRES,
+    build_source_record,
     read_registry,
     validate_approved_batch,
     resolve_source_revision,
@@ -77,6 +79,14 @@ class PrepareBachGutenbergTests(unittest.TestCase):
         manifest["works"].append(work)
         with self.assertRaisesRegex(PermissionError, "reviewed rights registry"):
             validate_approved_batch(manifest, self.registry)
+
+    def test_every_approved_work_has_explicit_content_family_and_curated_genre(self):
+        for work in self.manifest["works"]:
+            source_id = f"gutenberg-{work['ebook_id']}"
+            source = build_source_record(work, self.registry[source_id], self.manifest["evidence"])
+            self.assertEqual(source["content_family"], "literature")
+            self.assertIn(source["genre"], {"novel", "short_story_collection", "poetry"})
+            self.assertEqual(source["genre"], GUTENBERG_GENRES[str(work["ebook_id"])])
 
     def test_source_revision_uses_full_pinned_commit_from_manifest(self):
         repository, commit = resolve_source_revision({
