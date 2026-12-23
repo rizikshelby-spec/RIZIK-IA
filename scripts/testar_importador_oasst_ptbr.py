@@ -1,10 +1,13 @@
+import json
 import unittest
 from collections import Counter
 
 from scripts.importar_oasst_ptbr import (
     SOURCE_ID,
+    build_author_clusters_by_tree,
     build_conversations,
     make_source_manifest,
+    summarize_assistant_authorship,
     rejection_reason,
     DATASETS,
     _label_values,
@@ -16,6 +19,7 @@ def message(message_id, parent_id, role, text, **changes):
     row = {
         "message_id": message_id,
         "parent_id": parent_id,
+        "user_id": changes.pop("user_id", f"author-{message_id}"),
         "message_tree_id": "tree-a",
         "role": role,
         "text": text,
@@ -55,6 +59,8 @@ class OASSTImportTests(unittest.TestCase):
         self.assertEqual(pair["preference_signal"], "human_rank")
         self.assertEqual(pair["source_record_ids"], ["oasst1:u1", "oasst1:a0", "oasst1:a1"])
         self.assertEqual(pair["families"]["origin"], "openassistant:oasst1:tree:tree-a")
+        self.assertIn("author-cluster:", pair["families"]["authorship"])
+        self.assertNotIn("user_id", json.dumps(pair))
 
     def test_preference_pairs_fallback_to_aggregated_human_quality(self):
         rows = [
@@ -107,6 +113,87 @@ class OASSTImportTests(unittest.TestCase):
             message("a1", "u1", "assistant", "Alternativa 2.", rank=0),
         ]
         self.assertEqual(build_preference_pairs(rows), [])
+
+    def test_missing_author_identity_is_rejected_for_authorship_isolation(self):
+        for missing in ("", None):
+            row = message("m1", None, "prompter", "Oi")
+            row["user_id"] = missing
+            with self.subTest(user_id=missing):
+                self.assertEqual(rejection_reason(row), "missing_user_id")
+
+    def test_authorship_split_tracks_assistant_targets_not_shared_prompt_authors(self):
+        rows = [
+            message("u1", None, "prompter", "Pergunta da árvore A.", message_tree_id="tree-a", user_id="shared-prompt-author"),
+            message("a1", "u1", "assistant", "Resposta da árvore A.", message_tree_id="tree-a", user_id="assistant-author-a"),
+            message("u2", None, "prompter", "Pergunta da árvore B.", message_tree_id="tree-b", user_id="shared-prompt-author"),
+            message("a2", "u2", "assistant", "Resposta da árvore B.", message_tree_id="tree-b", user_id="assistant-author-b"),
+            message("u3", None, "prompter", "Outra pergunta da árvore C.", message_tree_id="tree-c", user_id="another-prompt-author"),
+            message("a3", "u3", "assistant", "Outra resposta da árvore C.", message_tree_id="tree-c", user_id="assistant-author-a"),
+        ]
+        conversations = build_conversations(rows)
+        self.assertEqual(len(conversations), 3)
+        by_origin = {row["families"]["origin"].rsplit(":", 1)[-1]: row for row in conversations}
+        left = by_origin["tree-a"]
+        right = by_origin["tree-b"]
+        third = by_origin["tree-c"]
+        self.assertNotEqual(
+            left["families"]["authorship"],
+            right["families"]["authorship"],
+            "o mesmo autor de prompt em árvores diferentes não deve unir respostas de autores diferentes",
+        )
+        self.assertEqual(
+            left["families"]["authorship"],
+            third["families"]["authorship"],
+            "o mesmo autor de respostas assistant deve ficar no mesmo split",
+        )
+        self.assertNotIn("shared-prompt-author", json.dumps(conversations))
+        self.assertNotIn("assistant-author-a", json.dumps(conversations))
+        self.assertNotIn("user_id", json.dumps(conversations))
+        self.assertIn("assistant-author-cluster:", left["families"]["authorship"])
+
+    def test_author_cluster_links_assistant_target_author_across_both_oasst_revisions(self):
+        oasst1=[
+            message("u1",None,"prompter","Pergunta de uma revisão.",message_tree_id="tree-one",user_id="prompt-one"),
+            message("a1", "u1", "assistant", "Resposta da primeira revisão.", message_tree_id="tree-one", user_id="same-assistant"),
+        ]
+        oasst2=[
+            message("u2",None,"prompter","Pergunta da outra revisão.",message_tree_id="tree-two",user_id="prompt-two"),
+            message("a2", "u2", "assistant", "Resposta da outra revisão.", message_tree_id="tree-two", user_id="same-assistant"),
+        ]
+        clusters=build_author_clusters_by_tree([
+            (DATASETS[0],oasst1),
+            (DATASETS[1],oasst2)
+        ])
+        self.assertEqual(
+            clusters[("oasst1","tree-one")],
+            clusters[("oasst2","tree-two")]
+        )
+        self.assertNotIn("same-person",json.dumps(list(clusters.values())))
+
+
+    def test_author_contribution_diagnostics_are_aggregated_and_do_not_export_ids(self):
+        dataset = DATASETS[0]
+        rows = [
+            message("a1", "u1", "assistant", "Resposta um.", message_tree_id="tree-a", user_id="author-alpha"),
+            message("a2", "u2", "assistant", "Resposta dois.", message_tree_id="tree-a", user_id="author-beta"),
+            message("a3", "u3", "assistant", "Resposta três.", message_tree_id="tree-b", user_id="author-alpha"),
+            message("a4", "u4", "assistant", "Resposta quatro.", message_tree_id="tree-c", user_id="author-gamma"),
+            message("p1", None, "prompter", "Pergunta de contexto.", message_tree_id="tree-d", user_id="prompt-only"),
+        ]
+        report = summarize_assistant_authorship([(dataset, rows)])
+        self.assertEqual(report["assistant_target_author_count"], 3)
+        self.assertEqual(report["eligible_assistant_message_count"], 4)
+        self.assertEqual(report["assistant_target_authorship_tree_count"], 3)
+        self.assertEqual(report["author_tree_count_distribution"], {"1": 2, "2-5": 1})
+        self.assertEqual(report["top_10_contributor_tree_counts_ranked"], [2, 1, 1])
+        sensitivity = report["high_frequency_author_exclusion_sensitivity"]["1"]
+        self.assertEqual(sensitivity["authors_excluded"], 1)
+        self.assertEqual(sensitivity["trees_with_remaining_assistant_targets"], 2)
+        self.assertEqual(sensitivity["independent_author_components"], 2)
+        rendered = json.dumps(report)
+        for raw_id in ("author-alpha", "author-beta", "author-gamma", "prompt-only"):
+            self.assertNotIn(raw_id, rendered)
+        self.assertFalse(report["raw_user_ids_exported"])
 
     def test_only_reviewed_non_synthetic_ptbr_messages_are_eligible(self):
         good = message("m1", None, "prompter", "Oi, preciso de ajuda.")
