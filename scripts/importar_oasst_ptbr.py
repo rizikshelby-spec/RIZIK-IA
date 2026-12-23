@@ -447,6 +447,88 @@ def build_author_clusters_by_tree(
     return result
 
 
+def summarize_authorship_diagnostics(
+    datasets_with_rows: list[tuple[dict[str, Any], list[dict[str, Any]]]],
+    authorship_by_tree: dict[tuple[str, str], str],
+    conversations: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Mede concentração por autor, componente e caminho exportado sem expor IDs."""
+    assistant_author_tree_counts: Counter = Counter()
+    prompt_author_ids: set[str] = set()
+
+    for dataset, rows in datasets_with_rows:
+        selected_by_tree = _selected_assistant_authors_by_tree(dataset, rows)
+        for selected_authors in selected_by_tree.values():
+            # Cada autor conta no máximo uma vez por árvore, não por mensagem.
+            assistant_author_tree_counts.update(selected_authors)
+
+        prompt_author_ids.update(
+            str(row.get("user_id", "")).strip()
+            for row in rows
+            if isinstance(row, dict)
+            and str(row.get("role", "")).casefold() == "prompter"
+            and not rejection_reason(row)
+            and str(row.get("user_id", "")).strip()
+        )
+
+    author_tree_degrees = sorted(assistant_author_tree_counts.values(), reverse=True)
+    author_degree_histogram = {
+        "1": sum(degree == 1 for degree in author_tree_degrees),
+        "2-5": sum(2 <= degree <= 5 for degree in author_tree_degrees),
+        "6-10": sum(6 <= degree <= 10 for degree in author_tree_degrees),
+        "11-25": sum(11 <= degree <= 25 for degree in author_tree_degrees),
+        "26-50": sum(26 <= degree <= 50 for degree in author_tree_degrees),
+        "51+": sum(degree >= 51 for degree in author_tree_degrees),
+    }
+
+    tree_cluster_sizes = Counter(authorship_by_tree.values())
+    conversation_cluster_sizes: Counter = Counter()
+    for index, row in enumerate(conversations):
+        families = row.get("families") if isinstance(row, dict) else None
+        cluster_id = families.get("authorship") if isinstance(families, dict) else None
+        if not isinstance(cluster_id, str) or not cluster_id.strip():
+            raise ValueError(
+                f"Conversa exportada {index} não possui família de autoria opaca."
+            )
+        conversation_cluster_sizes[cluster_id] += 1
+
+    eligible_trees = len(authorship_by_tree)
+    total_conversations = len(conversations)
+    max_author_trees = max(author_tree_degrees, default=0)
+    largest_tree_cluster = max(tree_cluster_sizes.values(), default=0)
+    largest_conversation_cluster = max(conversation_cluster_sizes.values(), default=0)
+
+    share = lambda numerator, denominator: round(numerator / denominator, 6) if denominator else 0.0
+    return {
+        "eligible_trees": eligible_trees,
+        "independent_author_clusters": len(tree_cluster_sizes),
+        "largest_cluster_tree_count": largest_tree_cluster,
+        "largest_cluster_tree_share": share(largest_tree_cluster, eligible_trees),
+        "cluster_tree_count_distribution": dict(sorted(tree_cluster_sizes.values().__class__(
+            Counter(tree_cluster_sizes.values())
+        ).items())),
+        "exported_conversation_paths": total_conversations,
+        "largest_cluster_conversation_count": largest_conversation_cluster,
+        "largest_cluster_conversation_share": share(largest_conversation_cluster, total_conversations),
+        "cluster_conversation_count_distribution": dict(sorted(Counter(
+            conversation_cluster_sizes.values()
+        ).items())),
+        "assistant_target_author_count": len(assistant_author_tree_counts),
+        "max_trees_per_assistant_author": max_author_trees,
+        "max_assistant_author_tree_share": share(max_author_trees, eligible_trees),
+        "assistant_author_concentration": (
+            "one_author_accounts_for_at_least_half_of_eligible_trees"
+            if eligible_trees and max_author_trees / eligible_trees >= 0.5
+            else "no_single_author_accounts_for_half_of_eligible_trees"
+        ),
+        "top_10_assistant_author_tree_counts": author_tree_degrees[:10],
+        "assistant_author_tree_degree_histogram": author_degree_histogram,
+        "prompt_author_count_excluded_from_target_split": len(prompt_author_ids),
+        "authorship_scope": "assistant_target_authors_only",
+        "raw_user_ids_exported": False,
+    }
+
+
 def build_conversations(
     rows,
     rejected: Counter | None = None,
@@ -951,8 +1033,6 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
 
     loaded_datasets = [(dataset, load_oasst_ready_messages(dataset)) for dataset in DATASETS]
     authorship_by_tree = build_author_clusters_by_tree(loaded_datasets)
-    cluster_sizes = Counter(authorship_by_tree.values())
-    assistant_author_tree_counts: Counter = Counter()
     for dataset, rows in loaded_datasets:
         selected_by_tree = _selected_assistant_authors_by_tree(dataset, rows)
         for selected_authors in selected_by_tree.values():
@@ -1055,6 +1135,10 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
             "Menos de 10 caminhos humanos pt-BR elegíveis após os filtros. "
             "Nenhum candidato foi gravado."
         )
+
+    authorship_diagnostics = summarize_authorship_diagnostics(
+        loaded_datasets, authorship_by_tree, all_conversations
+    )
 
     target.mkdir(parents=True, exist_ok=True)
     data_path = target / "conversas.jsonl"
