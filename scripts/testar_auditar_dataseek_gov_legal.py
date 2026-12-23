@@ -54,7 +54,7 @@ class DataSeekGovLegalAuditTests(unittest.TestCase):
         report = audit_rows(rows, revision=PINNED_REVISION)
         rendered = json.dumps(report, ensure_ascii=False)
         self.assertEqual(report["rows_read"], 3)
-        self.assertEqual(report["duplicate_exact_text_rows_after_full_scan"], 1)
+        self.assertEqual(report["duplicate_exact_text_rows"], 1)
         self.assertEqual(report["rights_status_counts"]["blocked_legalpt_cc_by_sa_inherited"], 1)
         self.assertEqual(
             report["rights_status_counts"]["blocked_kaggle_upstream_rights_and_privacy_unverified"],
