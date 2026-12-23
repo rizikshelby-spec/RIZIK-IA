@@ -132,17 +132,32 @@ class PrepareOASSTV2Tests(unittest.TestCase):
             )
             output = root / "prepared"
 
-            with self.assertRaisesRegex(ValueError, "holdout externo insuficiente"):
-                prepare(candidate, output, seed=20261221, chunk_conversations=4)
+            report = prepare(candidate, output, seed=20261221, chunk_conversations=4)
+
+            self.assertEqual(report["status"], "blocked_insufficient_author_holdouts")
+            self.assertEqual(report["input_conversations"], 30)
+            self.assertGreaterEqual(report["minimum_external_holdout_rows"], 5)
+            self.assertIn("validation", report["holdout_sizes"])
+            self.assertIn("test", report["holdout_sizes"])
+            self.assertTrue(report["no_external_holdout_in_training"])
+            self.assertFalse(report["sft_started"])
+            self.assertFalse(report["training_started"])
+            self.assertFalse(report["checkpoint_modified"])
+            self.assertFalse(report["quality_approval"])
+            self.assertFalse(report["publication_approval"])
+            self.assertTrue(report["no_sft_or_holdout_files_written"])
+            self.assertTrue(report["blockers"])
 
             self.assertFalse(
                 (output / "sft" / "conversas.jsonl").exists(),
                 "holdout insuficiente não pode deixar um SFT aparentemente pronto"
             )
             self.assertFalse(
-                (output / "preparacao.json").exists(),
-                "não deve ser emitido relatório de candidato aprovado após falha do gate"
+                (output / "holdout").exists(),
+                "holdout insuficiente não pode criar uma partição parcial"
             )
+            saved = json.loads((output / "preparacao.json").read_text(encoding="utf-8"))
+            self.assertEqual(saved["status"], "blocked_insufficient_author_holdouts")
 
     def test_human_rank_zero_preference_adds_only_chosen_answer_and_deduplicates(self):
         with tempfile.TemporaryDirectory() as td:
