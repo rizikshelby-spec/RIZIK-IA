@@ -117,9 +117,18 @@ def audit_preflight(
     max_dominant_author_share: float = 0.50,
 ) -> dict[str, Any]:
     data_root = Path(data_dir)
-    manifest = _load_json(Path(manifest_path), "Manifesto")
+    manifest_file = Path(manifest_path)
+    manifest = _load_json(manifest_file, "Manifesto")
     token_budget = _load_json(Path(token_budget_path), "Orçamento BPE")
     blockers: list[str] = []
+    manifest_sha256 = hashlib.sha256(manifest_file.read_bytes()).hexdigest()
+    if token_budget.get("source_manifest_sha256") != manifest_sha256:
+        blockers.append("token-budget não está vinculado ao SHA-256 exato do manifesto.")
+    source_validation = token_budget.get("source_validation", {})
+    if source_validation.get("documents") != len(manifest.get("documents", [])):
+        blockers.append("Contagem de documentos no token-budget diverge do manifesto.")
+    if source_validation.get("sources") != len(manifest.get("sources", [])):
+        blockers.append("Contagem de fontes no token-budget diverge do manifesto.")
 
     sources = manifest.get("sources")
     documents = manifest.get("documents")
@@ -149,6 +158,7 @@ def audit_preflight(
     by_split: dict[str, list[dict[str, Any]]] = {name: [] for name in split_names}
     seen_paths: set[str] = set()
     seen_hashes: dict[str, str] = {}
+    referenced_sources: set[str] = set()
     family_splits: dict[str, set[str]] = defaultdict(set)
     for index, document in enumerate(documents, 1):
         if not isinstance(document, dict):
@@ -167,6 +177,7 @@ def audit_preflight(
         if source_id not in source_by_id:
             blockers.append(f"{path_value}: source_id ausente do manifesto ({source_id}).")
             continue
+        referenced_sources.add(source_id)
         if source_id.startswith("gutenberg-"):
             expected_author = str(source_by_id[source_id].get("author", "")).strip()
             if not document.get("author") or str(document["author"]).strip() != expected_author:
@@ -202,6 +213,9 @@ def audit_preflight(
                 else:
                     family_splits[f"{family_key}:{family_value}"].add(split)
 
+    unused_sources = set(source_by_id) - referenced_sources
+    if unused_sources:
+        blockers.append("Fontes sem documento associado: " + ", ".join(sorted(unused_sources)) + ".")
     for family, splits in family_splits.items():
         if len(splits) > 1:
             blockers.append(f"Família atravessa partições: {family} -> {sorted(splits)}.")
@@ -236,7 +250,7 @@ def audit_preflight(
     if len(token_by_path) != len(token_documents) or set(token_by_path) != seen_paths:
         blockers.append("Lista de documentos do orçamento BPE não corresponde ao manifesto.")
     else:
-        token_sum = 0
+        token_sum_by_split = {name: 0 for name in split_names}
         for document in documents:
             path_value = str(document.get("path", ""))
             budget_doc = token_by_path[path_value]
@@ -245,12 +259,19 @@ def audit_preflight(
             if budget_doc.get("act_split") != document.get("split"):
                 blockers.append(f"{path_value}: split do orçamento BPE diverge do manifesto.")
             count = budget_doc.get("tokens_including_eos")
-            if not isinstance(count, int) or count < 1:
+            if not isinstance(count, int) or isinstance(count, bool) or count < 1:
                 blockers.append(f"{path_value}: contagem BPE por documento inválida.")
-            elif document.get("split") == "train":
-                token_sum += count
-        if token_sum != train_tokens:
-            blockers.append(f"Soma BPE dos documentos de treino ({token_sum}) não confere com token-budget ({train_tokens}).")
+            else:
+                token_sum_by_split[document.get("split", "")] += count
+        for split_name in split_names:
+            expected = splits_budget.get(split_name, {}).get("tokens_including_eos")
+            if not isinstance(expected, int) or isinstance(expected, bool):
+                blockers.append(f"token-budget sem tokens_including_eos inteiro para {split_name}.")
+            elif token_sum_by_split[split_name] != expected:
+                blockers.append(
+                    f"Soma BPE de {split_name} ({token_sum_by_split[split_name]}) "
+                    f"não confere com token-budget ({expected})."
+                )
 
     literary_train: Counter[str] = Counter()
     validation_authors: set[str] = set()
