@@ -259,7 +259,10 @@ function plan(question,context={}){
  const immediateCurrent=/\b(hoje|agora|aberto agora)\b/.test(rawNorm)||weatherLookup||liveSportsLookup;
  const recentCurrent=/\b(ultima|ultimas|recente|recentes|noticia|noticias|lancamento|lancamentos)\b/.test(rawNorm);
  const volatileCurrent=/\b(preco|precos|cotacao|taxa|juros|selic|estoque|disponibilidade|salario|beneficio)\b/.test(rawNorm);
- const suppliedInterestInputs=/\\bjuros (?:simples|compostos)\\b/.test(rawNorm)
+ const suppliedInterestInputs=/\bjuros (?:simples|compostos)\b/.test(rawNorm)
+  && /\bcapital\b/.test(rawNorm)
+  && /\d+(?:[.,]\d+)?\s*%/.test(raw)
+  && /\b\d+(?:[.,]\d+)?\s*(?:meses?|anos?|per[ií]odos?)\b/i.test(raw);
   && /\\bcapital\\b/.test(rawNorm)
   && /\\d+(?:[.,]\\d+)?\\s*%/.test(raw)
   && /\\b\\d+(?:[.,]\\d+)?\\s*(?:meses?|anos?|per[ií]odos?)\\b/i.test(raw);
@@ -297,7 +300,11 @@ function plan(question,context={}){
  const asksCode=/\b(codigo|programacao|programar|script|depurar|debug|compilar|javascript|typescript|python|html|css|sql|terminal|node\.js)\b/.test(rawNorm);
  const asksFiles=/\b(arquivo|arquivos|documento|documentos|pdf|planilha|anexo|pasta|salvar|abrir arquivo|ler arquivo)\b/.test(rawNorm);
  const asksMedia=/\b(audio|video|imagem|foto|midia|transcrever|transcricao|gravacao)\b/.test(rawNorm);
- const asksDeterministic=/\b(calcul\w*|porcentagem|juros compostos|raiz quadrada|equacao|dias uteis|convert\w*|convers(?:ao|oes)\s+de\s+unidades?)\b/.test(rawNorm)||/\bconverter\s+unidades?\b/.test(rawNorm);
+ const fractionComparison=/\b(compare|comparar|maior|menor|ordene|ordem|diferenca|fracao|fracoes)\b/.test(rawNorm)
+  &&(raw.match(/-?\d+\s*\/\s*\d+/g)||[]).length===2;
+ const bareArithmetic=/^[\d\s()+\-*/^×÷x%,.?]+$/.test(raw)&&/\d/.test(raw)&&/[+\-*/^×÷%]/.test(raw);
+ const asksDeterministic=/\b(calcul\w*|porcentagem|juros compostos|raiz quadrada|equacao|dias uteis|convert\w*|convers(?:ao|oes)\s+de\s+unidades?)\b/.test(rawNorm)
+  ||/\bconverter\s+unidades?\b/.test(rawNorm)||fractionComparison||bareArithmetic||/%/.test(raw);
  const execution=buildExecutionPlan({intentInfo,shouldResearch,asksCode,asksFiles,asksMedia,asksDeterministic});
  if(current)requiredEvidence.push("publication_date_within_"+freshnessWindowDays+"_days");
  if(primarySources)requiredEvidence.push("primary_or_official_sources");
