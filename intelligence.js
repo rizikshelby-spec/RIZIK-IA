@@ -174,5 +174,6 @@ function handle(text) {
 
 export const Intelligence = {
   handle,
-  calculate: parseExpression
+  calculate: parseExpression,
+  compareFractions
 };
