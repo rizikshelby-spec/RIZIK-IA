@@ -100,6 +100,17 @@ def _map_roles(
     return result
 
 
+def _group_consecutive_speakers(messages: list[dict[str, str]]) -> list[dict[str, str]]:
+    """Junta mensagens adjacentes do mesmo participante em um único turno."""
+    grouped: list[dict[str, str]] = []
+    for item in messages:
+        if grouped and grouped[-1]["role"] == item["role"]:
+            grouped[-1]["content"] += "\n" + item["content"]
+        else:
+            grouped.append({"role": item["role"], "content": item["content"]})
+    return grouped
+
+
 def _pii_categories(messages: list[dict[str, str]]) -> list[str]:
     found = set()
     for message in messages:
@@ -129,8 +140,12 @@ def build_record(row: dict[str, Any], split: str) -> tuple[dict[str, Any] | None
     try:
         original_turns = _parse_turns(row.get("messages"), "messages")
         translated_turns = _parse_turns(row.get("messages_translated"), "messages_translated")
-        original = _map_roles(original_turns, initiator, respondent)
-        translated = _map_roles(translated_turns, initiator, respondent)
+        original = _group_consecutive_speakers(
+            _map_roles(original_turns, initiator, respondent)
+        )
+        translated = _group_consecutive_speakers(
+            _map_roles(translated_turns, initiator, respondent)
+        )
     except ValueError:
         return None, "invalid_or_incomplete_turns"
 
