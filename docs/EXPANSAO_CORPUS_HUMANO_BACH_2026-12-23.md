@@ -23,13 +23,18 @@ A expansão foi separada em três trilhas: (1) textos longos para pré-treinamen
 
 ### SFT conversacional
 
-O pacote OASST1 + OASST2, nas revisões imutáveis autorizadas em 21/12/2026, contém:
+O pacote OASST1 + OASST2 usa as revisões imutáveis autorizadas em 21/12/2026. A importação de origem registrou 411 caminhos de conversa e 1.038 mensagens elegíveis, além de 779 comparações de preferência; o processo acrescentou exemplos humanos rank-0 após deduplicação e chegou a 552 exemplos candidatos para preparação SFT.
 
-- 411 caminhos de conversa elegíveis;
-- 1.038 mensagens elegíveis;
-- 779 pares de preferência humana, mantidos separados do SFT;
-- 329 conversas na partição externa de treino, 37 na validação e 45 no teste;
-- no SFT interno anterior, 263 conversas de treino e 141.237 tokens supervisionados de respostas do assistant.
+**Preflight real mais recente (run 51277501419, artefato bach-oasst-v2-prepared-sft-candidate):**
+- 552 exemplos de entrada;
+- apenas 5 famílias independentes de autoria;
+- maior família: 548 exemplos (99,2754%);
+- fora da maior família: no máximo 4 exemplos;
+- validação/teste externos exigidos: pelo menos 25 exemplos cada (50 no total);
+- resultado: blocked_insufficient_author_holdouts;
+- nenhum arquivo sft/conversas.jsonl foi criado, sft_ready=false, training_started=false e quality_approval=false.
+
+Os antigos números de split (329/37/45) foram produzidos antes do gate de autoria independente e não são holdouts válidos para aprovação. A política atual mantém cada autor de resposta assistant em um único conjunto; não se deve trocar a semente nem dividir a família grande para forçar um resultado.
 
 A licença Apache-2.0 e a autorização interna do proprietário cobrem somente as duas revisões fixadas no manifesto OASST. Isso não se estende automaticamente a outros datasets nem substitui um parecer jurídico independente.
 
@@ -124,5 +129,42 @@ O caminho preferido é coletar conversas originais criadas por participantes que
 - Importador isolado criado para cinco novas obras, com hash, família, gênero, autor e divisão proposta.
 - Testes adicionados para diversidade de autoria, gêneros, autoria inédita nos holdouts, duplicações e bloqueio de todas as permissões.
 - Workflow manual criado; no modo `pull_request` ele apenas valida o código. No modo manual ele baixa para quarentena e publica um artefato de revisão, sem escrever no corpus ativo.
-- Nenhum texto novo foi ainda baixado por este PR.
+- O workflow de PR baixou cinco obras novas para quarentena e verificou hashes únicos: 1.707.415 caracteres em cinco arquivos; todas as permissões de treino, uso comercial e distribuição de checkpoint permanecem false.
+- Nenhum texto foi promovido para o corpus ativo; nenhuma permissão foi marcada true.
 - Nenhum SFT, benchmark de 31 casos, promoção ou publicação foi iniciado.
+
+## 6. Atualização de fontes humanas e auditoria cruzada (23/12/2026)
+
+### Candidato COERLL — Conversa Brasileira
+
+A página oficial da COERLL identifica uma coleção de 35 transcrições de diálogos entre brasileiros, com turn-taking, reformulações e pedidos de esclarecimento, e declara CC-BY. As conversas são encenações/role-play entre duas pessoas, descritas como não roteirizadas. O candidato foi registrado para possível uso de texto PT-BR em uma trilha de pré-treinamento linguístico, condicionado à inspeção da versão exata do PDF/transcrições, hash, atribuição e remoção de traduções/notas ou conteúdo de terceiros que não esteja coberto. **Não é SFT user/assistant**: não reclassificar falas pessoa-pessoa como respostas de assistente. Nenhuma permissão foi promovida.
+
+### Candidato comercial de fala espontânea — SpeechDataAI
+
+O cartão público de SpeechDataAI descreve 2.000 horas, 200 falantes, conversas espontâneas entre duas pessoas, transcrições alinhadas e verificadas por humanos, com consentimento comercial dos falantes e licença comercial para treinamento de ASR/TTS/voice AI. O conteúdo não está hospedado; amostras são fornecidas por solicitação, e o preço publicado é US$65 por hora. Registrado como **candidato sujeito a orçamento e contrato escrito**; não houve compra, pedido de amostra ou autorização financeira. Mesmo com licença comercial, as conversas são pessoa-pessoa e não podem ser convertidas automaticamente em alvos assistant SFT.
+
+### Pirá — bloqueado por direitos de textos de apoio
+
+Pirá 2.0 apresenta QA em português e inglês, com avaliações e paráfrases humanas; o cartão declara CC BY 4.0. A documentação também informa dependência de resumos Scopus e relatórios ONU e inclui traduções/paráfrases automáticas. A licença do pacote não prova, por si só, direitos comerciais sobre os materiais de apoio ou sobre as respostas derivadas. Há ainda divergência entre a licença indicada no README e o arquivo LICENSE observado na revisão. Permanece bloqueado até clarificação escrita dos autores/titulares, exclusão das partes automáticas e documentação de permissões por fonte.
+
+### Fontes excluídas da trilha humana
+
+- **TalkEx / Brazilian Customer Service Conversations:** o dataset derivado rotula 676 exemplos como “originais” e 1.444 como gerados por Claude. Porém, o próprio autor do dataset upstream descreve o conjunto brasileiro de atendimento como conversas sintéticas que simulam interações reais. “Original” no dataset derivado não significa autoria humana. Não classificar esse material como diálogo humano nem usá-lo como respostas humanas de SFT, mesmo que o cartão declare Apache-2.0.
+- **PortugueseChat:** licença CC BY-NC 4.0 e descrição de tradução de no_robots; incompatível com o requisito comercial e não é originalmente escrito em PT-BR.
+- **ASR-BPCSC:** licença CC BY-NC-ND 4.0; incompatível com uso comercial e adaptação para treinamento.
+- **C-ORAL-BRASIL/TalkBank:** mantém-se bloqueado segundo o catálogo de fontes pela ausência de permissão comercial abrangente e pelos limites de autorização de gravações.
+
+### Pré-treinamento: escala medida, não escala treinada
+
+O orçamento BPE v2 do corpus longo candidato registra 23 documentos/23 fontes e 1.676.586 tokens BPE exatos no split de treino, com tokenizer byte-BPE v2, vocabulário 2.048, contexto 220 e 2.215.296 parâmetros de referência. O gate interno do projeto exige 20 tokens por parâmetro: 44.305.920 tokens. O conjunto medido cobre 3,784% dessa referência e fica 42.629.334 tokens abaixo (aproximadamente 26,4 vezes o volume atual).
+
+Esse orçamento é uma contagem do **candidato textual**, não uma prova de que o checkpoint ativo foi treinado com esses tokens. O manifesto do checkpoint atual registra apenas 920.103 bytes de treino em 17 documentos e não registra train_tokens_per_parameter nem minimum_train_scale_gate_passed=true. Portanto, o gate de escala do checkpoint falha; nenhum pré-treino ou SFT foi iniciado nesta etapa.
+
+### Conclusão operacional
+
+- Diálogos humanos disponíveis e com licença/consentimento registrados não são suficientes, ainda, para criar holdouts de autores independentes.
+- OASST fica bloqueado pelo split de autoria (5 famílias, sendo uma com 548 dos 552 exemplos).
+- Os cinco novos livros Gutenberg e os novos candidatos de diálogo permanecem em quarentena/revisão; nenhum texto foi promovido para treino.
+- O gate de escala do checkpoint não passou.
+- Não executar SFT até que o relatório real mostre holdouts externos suficientes, volume de respostas assistant, categorias, fontes e permissões aprovadas, e o checkpoint passe o gate de escala.
+- Os 31 casos congelados permanecem fora de treino, RAG, geração de exemplos e ajuste de prompt; a avaliação final ainda não foi executada.
