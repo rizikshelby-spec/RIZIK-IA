@@ -312,7 +312,39 @@ def prepare(
     merged_path.unlink()
     merged_path.parent.rmdir()
 
-    train_rows, validation_rows, test_rows = split_conversations(rows, seed)
+    family_counts = {
+        field: len({str(row["families"][field]).strip() for row in rows})
+        for field in ("origin", "authorship", "task", "structure")
+    }
+    try:
+        train_rows, validation_rows, test_rows = split_conversations(rows, seed)
+    except ValueError as exc:
+        output.mkdir(parents=True, exist_ok=True)
+        report = {
+            "schema_version": 1,
+            "status": "blocked_insufficient_author_families",
+            "seed": seed,
+            "base_conversations": len(base_rows),
+            "preference_data": preference_stats,
+            "input_conversations": len(rows),
+            "independent_family_counts": family_counts,
+            "blockers": [str(exc)],
+            "no_external_holdout_in_training": True,
+            "preference_holdouts_split_with_conversations": False,
+            "sft_started": False,
+            "training_started": False,
+            "checkpoint_modified": False,
+            "no_sft_or_holdout_files_written": True,
+            "quality_approval": False,
+            "publication_approval": False,
+            "source_manifest_sha256": hashlib.sha256(source_manifest_path.read_bytes()).hexdigest(),
+            "base_dataset_sha256": hashlib.sha256(data_path.read_bytes()).hexdigest(),
+        }
+        (output / "preparacao.json").write_text(
+            json.dumps(report, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        return report
 
     minimum_holdout_rows = max(
         MIN_EXTERNAL_HOLDOUT_ROWS,
@@ -331,12 +363,39 @@ def prepare(
         details = ", ".join(
             f"{name}={size}" for name, size in sorted(insufficient_holdouts.items())
         )
-        raise ValueError(
-            "Preflight SFT bloqueado: holdout externo insuficiente "
-            f"({details}); mínimo operacional={minimum_holdout_rows} exemplos por partição "
-            f"(max({MIN_EXTERNAL_HOLDOUT_ROWS}, ceil({MIN_EXTERNAL_HOLDOUT_FRACTION:.0%} "
-            f"de {len(rows)} conversas)). Nenhum arquivo SFT foi escrito."
+        output.mkdir(parents=True, exist_ok=True)
+        report = {
+            "schema_version": 1,
+            "status": "blocked_insufficient_author_holdouts",
+            "seed": seed,
+            "base_conversations": len(base_rows),
+            "preference_data": preference_stats,
+            "input_conversations": len(rows),
+            "independent_family_counts": family_counts,
+            "holdout_sizes": holdout_sizes,
+            "minimum_external_holdout_rows": minimum_holdout_rows,
+            "blockers": [
+                "Preflight SFT bloqueado: holdout externo insuficiente "
+                f"({details}); mínimo operacional={minimum_holdout_rows} exemplos por partição "
+                f"(max({MIN_EXTERNAL_HOLDOUT_ROWS}, ceil({MIN_EXTERNAL_HOLDOUT_FRACTION:.0%} "
+                f"de {len(rows)} conversas))."
+            ],
+            "no_external_holdout_in_training": True,
+            "preference_holdouts_split_with_conversations": True,
+            "sft_started": False,
+            "training_started": False,
+            "checkpoint_modified": False,
+            "no_sft_or_holdout_files_written": True,
+            "quality_approval": False,
+            "publication_approval": False,
+            "source_manifest_sha256": hashlib.sha256(source_manifest_path.read_bytes()).hexdigest(),
+            "base_dataset_sha256": hashlib.sha256(data_path.read_bytes()).hexdigest(),
+        }
+        (output / "preparacao.json").write_text(
+            json.dumps(report, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
         )
+        return report
 
     if not train_rows or not validation_rows or not test_rows:
         raise ValueError("A divisão independente deixou uma partição vazia.")
