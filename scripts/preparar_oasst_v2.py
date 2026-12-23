@@ -294,7 +294,7 @@ def prepare(
             if message["role"] == "assistant"
         ).items())),
         "original_categories_before_reclassification": original_categories,
-        "category_policy": "question_only_expanded_rules_v2",
+        "category_policy": "question_only_capability_taxonomy_v3",
         "human_rank_preference_sft": preference_stats,
         "training_messages_sha256": messages_only_sha256(train_rows),
         "validation_messages_sha256": messages_only_sha256(validation_rows),
