@@ -732,8 +732,9 @@ async function respond(question, options={}) {
  let instructionAudit=CompreensaoInstrucoes.validateResponse(answer,instructionPlan);
  if(instructionPlan?.isInstruction===true&&!instructionAudit.passed){
   const failureList=instructionAudit.failures.join(", ");
+  const promptBase=prompt.replace(/\nBACH:\n$/,"");
   const repairPrompt=[
-   prompt,
+   promptBase,
    "A validação automática encontrou falhas formais na resposta anterior: "+failureList+".",
    "Reescreva a resposta completa para obedecer ao formato, à quantidade de itens e aos limites expressos no pedido original.",
    "Não acrescente fatos, ações ou resultados sem evidência. Preserve todas as restrições e responda somente com a versão corrigida.",
@@ -776,4 +777,4 @@ async function respond(question, options={}) {
   ...(instructionPlan?.isInstruction===true?{instructionAudit:{passed:true,checks:instructionAudit.checks}}:{})
  };
 }
-export const BACHCognition={respond, prepare, clearPublishedStatusCache, loadExperimentalBaseModel, isExperimentalBaseManifest, isCoherentOutput, buildPrompt, buildPromptSegments, buildExperimentalPrompt, buildExperimentalPromptSegments, isInstructionTunedManifest, isMediaQuestion, validateEvidenceCitations, classifyLongInput, retrieve, composeEvidence, buildDecisionPolicyBlock, auditResponse:(answer,evidence)=>BACHResponseVerifier.audit(answer,{evidence})};
+export const BACHCognition={respond, prepare, clearPublishedStatusCache, loadExperimentalBaseModel, isExperimentalBaseManifest, isCoherentOutput, buildPrompt, buildPromptSegments, buildExperimentalPrompt, buildExperimentalPromptSegments, isInstructionTunedManifest, isMediaQuestion, validateEvidenceCitations, classifyLongInput, retrieve, composeEvidence, buildDecisionPolicyBlock, auditResponse:(answer,evidence)=>BACHResponseVerifier.audit(answer,{evidence}), validateInstructionResponse:(answer,plan)=>CompreensaoInstrucoes.validateResponse(answer,plan)};
