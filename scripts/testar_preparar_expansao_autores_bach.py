@@ -10,7 +10,7 @@ from scripts.preparar_expansao_autores_bach import (
 )
 
 class AuthorExpansionTests(unittest.TestCase):
-    def test_four_works_add_four_authors_with_whole_work_proposals(self):
+    def test_five_works_add_new_authors_with_whole_work_proposals(self):
         self.assertEqual(len(WORKS), 5)
         self.assertEqual(len({item["source_id"] for item in WORKS}), 5)
         self.assertEqual(len({item["author"] for item in WORKS}), 5)
@@ -66,6 +66,7 @@ class AuthorExpansionTests(unittest.TestCase):
         expected = {
             "Gonçalves Dias": 1935,
             "Visconde de Taunay": 1970,
+            "Bernardo Guimarães": 1955,
             "Raul Pompéia": 1966,
             "José de Alencar": 1948,
         }
