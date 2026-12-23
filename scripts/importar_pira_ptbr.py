@@ -48,18 +48,16 @@ def _has_pii(text: str) -> bool:
 
 
 def _source_family(row: dict[str, Any]) -> str | None:
-    """Hash/ID of the supporting source used for leakage grouping; never export its text."""
+    """Use source identifiers only; never load or copy supporting-text fields."""
     corpus = str(row.get("corpus", "")).strip()
-    if corpus == "1" or corpus == "1.0":
+    if corpus in {"1", "1.0"}:
         eid = str(row.get("eid_article_scopus") or "").strip()
         if eid:
             return "pira:scopus-article:" + eid
-    if corpus == "2" or corpus == "2.0":
-        # Parquet conversion names the UN excerpt column 'abstract'; original README
-        # names it 'text_excerpts_un_reports'. Only a digest is retained.
-        excerpt = str(row.get("abstract") or row.get("text_excerpts_un_reports") or "").strip()
-        if excerpt:
-            return "pira:un-excerpt-sha256:" + sha256_text(normalize(excerpt))
+    if corpus in {"2", "2.0"}:
+        # The published schema does not expose a stable UN report ID for every row.
+        # Put all such records in one shared family instead of claiming false independence.
+        return "pira:un-reports:shared-unresolved-source"
     return None
 
 
@@ -67,9 +65,18 @@ def _numeric_score(value: Any) -> float | None:
     try:
         if value is None or isinstance(value, bool):
             return None
-        return float(value)
+        score = float(value)
+        return score if score == score else None
     except (TypeError, ValueError):
         return None
+
+
+def _binary_flag(value: Any) -> float | None:
+    """Read Parquet's float 0/1 booleans without accepting missing or ambiguous flags."""
+    if isinstance(value, bool):
+        return 1.0 if value else 0.0
+    score = _numeric_score(value)
+    return score if score in (0.0, 1.0) else None
 
 
 def prepare_rows(rows_by_split: dict[str, list[dict[str, Any]]]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
@@ -104,11 +111,15 @@ def prepare_rows(rows_by_split: dict[str, list[dict[str, Any]]]) -> tuple[list[d
             if equivalent is None or equivalent < 4:
                 rejected["human_answer_equivalence_below_4"] += 1
                 continue
-            if row.get("question_generic") is True:
+            generic_flag = _binary_flag(row.get("question_generic"))
+            if generic_flag is None:
+                rejected["missing_or_invalid_generic_question_flag"] += 1
+                continue
+            if generic_flag == 1.0:
                 rejected["generic_question"] += 1
                 continue
-            answer_in_text = row.get("answer_in_text")
-            if answer_in_text not in (True, 1, 1.0):
+            answer_in_text = _binary_flag(row.get("answer_in_text"))
+            if answer_in_text != 1.0:
                 rejected["answer_not_verified_in_supporting_text"] += 1
                 continue
             family = _source_family(row)
@@ -180,7 +191,10 @@ def prepare_rows(rows_by_split: dict[str, list[dict[str, Any]]]) -> tuple[list[d
             "answer_pt_origin", "answer_en_origin", "automatic_paraphrases",
             "all English and supporting-text fields",
         ],
-        "source_family_digest_only": True,
+        "source_family_digest_only": False,
+        "supporting_text_fields_read": False,
+        "supporting_text_fields_exported": False,
+        "un_report_family_policy": "All UN report-derived QA records share one family because the published schema does not provide a stable report identifier.",
         "individual_contributor_ids_available": False,
         "sft_eligible": False,
         "training_permission": False,
@@ -215,12 +229,12 @@ def download_rows() -> tuple[dict[str, list[dict[str, Any]]], dict[str, str]]:
         )
         digest = hashlib.sha256(Path(path).read_bytes()).hexdigest()
         file_hashes[split] = digest
-        # Lê somente os campos permitidos. Colunas de paráfrase, texto traduzido,
-        # respostas inglesas e campos auxiliares de anotação não são carregados.
+        # Lê somente QA original, avaliação humana e identificador de origem.
+        # Abstracts, excertos, paráfrases, traduções e áudio/texto de apoio não são carregados.
         table = pq.read_table(path, columns=[
             "id_qa", "corpus", "question_pt_origin", "answer_pt_validate",
             "question_meaningful", "answer_equivalent", "question_generic",
-            "answer_in_text", "eid_article_scopus", "abstract",
+            "answer_in_text", "eid_article_scopus",
         ])
         rows_by_split[split] = table.to_pylist()
     return rows_by_split, file_hashes
