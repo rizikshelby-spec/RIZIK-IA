@@ -1,0 +1,33 @@
+name: Validar opt-in do modelo experimental BACH
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "bach_cognition.js"
+      - "artifacts/bach-core/experimental-status.json"
+      - "scripts/testar_optin_modelo_experimental.mjs"
+      - ".github/workflows/validar-optin-experimental.yml"
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "bach_cognition.js"
+      - "artifacts/bach-core/experimental-status.json"
+      - "scripts/testar_optin_modelo_experimental.mjs"
+      - ".github/workflows/validar-optin-experimental.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  optin_experimental:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Verificar bloqueio da base experimental no chat normal
+        run: node scripts/testar_optin_modelo_experimental.mjs
