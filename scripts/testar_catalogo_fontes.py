@@ -94,8 +94,10 @@ class TestCatalogoFontes(unittest.TestCase):
             "LARI-SABIA-AI-GENERATED-EXPERT-VALIDATED",
         ]:
             self.assertIn(source_id, excluded)
-            self.assertNotIn("human SFT", excluded[source_id]["reason"][:0] + "human SFT")
-            self.assertNotIn("human", excluded[source_id]["status"] == "approved")
+            self.assertNotEqual(excluded[source_id]["status"], "approved")
+        self.assertIn("sintéticos", excluded["DODF-SAUDE-QA-CLAUDE-SYNTHETIC"]["reason"])
+        self.assertIn("Claude Haiku 4.5", excluded["DODF-SAUDE-QA-CLAUDE-SYNTHETIC"]["reason"])
+        self.assertIn("Sabiá-7B", excluded["LARI-SABIA-AI-GENERATED-EXPERT-VALIDATED"]["reason"])
 
     def test_talkex_synthetic_and_noncommercial_sources_are_blocked(self):
         data = json.loads(CATALOG.read_text(encoding="utf-8"))
