@@ -564,12 +564,51 @@ def main():
     rows=load_conversations(args.data); train_rows,val_rows,test_rows=split_conversations(rows,args.seed)
     device="cuda" if torch.cuda.is_available() else "cpu"
     model,tokenizer,cfg,base_hashes=load_base_model(args.base_dir,device,args.context)
+    try:
+        base_preflight=validate_base_pretraining_approval(args.base_dir)
+    except (OSError,ValueError,KeyError) as exc:
+        raise SystemExit(f"SFT BLOQUEADO: base sem preflight estrito aprovado: {exc}") from exc
     if args.vocab_size is not None and args.vocab_size!=cfg["vocab_size"]:
         raise SystemExit(f"vocab_size incompatível com o modelo base: {cfg['vocab_size']}.")
     context=cfg["context"]
     train=[window for r in train_rows for window in encode_conversation(r,tokenizer,context)]
     val=[window for r in val_rows for window in encode_conversation(r,tokenizer,context)]
     test=[window for r in test_rows for window in encode_conversation(r,tokenizer,context)]
+    total_train_assistant_tokens=sum(sum(window[2]) for window in train)
+    total_val_assistant_tokens=sum(sum(window[2]) for window in val)
+    total_test_assistant_tokens=sum(sum(window[2]) for window in test)
+    out=Path(args.out_dir)
+    out.mkdir(parents=True,exist_ok=True)
+    try:
+        sft_preflight=audit_sft_readiness(
+            train_rows,
+            val_rows,
+            test_rows,
+            train,
+            Path(__file__).resolve().parent/"avaliacao"/"casos.jsonl",
+        )
+    except (OSError,ValueError,KeyError) as exc:
+        raise SystemExit(f"SFT BLOQUEADO: preflight conversacional inválido: {exc}") from exc
+    sft_preflight.update({
+        "dataset_sha256":training_provenance["dataset_sha256"],
+        "source_manifest_sha256":training_provenance["source_manifest_sha256"],
+        "base_checkpoint_sha256":base_hashes["base_checkpoint_sha256"],
+        "base_preflight_sha256":base_preflight["strict_preflight_sha256"],
+        "minimum_train_conversations":SFT_MIN_TRAIN_CONVERSATIONS,
+        "minimum_train_assistant_tokens":SFT_MIN_TRAIN_ASSISTANT_TOKENS,
+    })
+    sft_preflight_path=out/"preflight-sft.json"
+    sft_preflight_path.write_text(
+        json.dumps(sft_preflight,ensure_ascii=False,indent=2)+"\\n",
+        encoding="utf-8",
+    )
+    print("PRE-FLIGHT SFT BACH:\\n"+json.dumps(sft_preflight,ensure_ascii=False,indent=2),flush=True)
+    if sft_preflight["status"]!="passed":
+        raise SystemExit(
+            "SFT BLOQUEADO ANTES DO OTIMIZADOR: "
+            + f"{len(sft_preflight['blockers'])} gate(s) não passaram. "
+            "Consulte preflight-sft.json."
+        )
     micro_batches=math.ceil(len(train)/args.batch)
     total_steps=max(1,math.ceil(micro_batches/args.grad_accumulation)*args.epochs)
     warmup_steps=int(total_steps*args.warmup_ratio)
@@ -581,7 +620,6 @@ def main():
         return args.min_lr_ratio+(1-args.min_lr_ratio)*0.5*(1+math.cos(math.pi*progress))
     scheduler=torch.optim.lr_scheduler.LambdaLR(opt,lr_scale)
     best=float("inf"); best_state=None; best_epoch=0; patience=0; history=[]
-    out=Path(args.out_dir); out.mkdir(parents=True,exist_ok=True)
     def evaluate(data):
         was_training=model.training
         model.eval(); loss_total=0.0; token_total=0
@@ -595,9 +633,6 @@ def main():
         return loss_total/max(1,token_total)
     baseline_validation_loss=evaluate(val)
     optimizer_steps=0
-    total_train_assistant_tokens=sum(sum(window[2]) for window in train)
-    total_val_assistant_tokens=sum(sum(window[2]) for window in val)
-    total_test_assistant_tokens=sum(sum(window[2]) for window in test)
     for epoch in range(1,args.epochs+1):
         model.train(); order=list(range(len(train))); random.shuffle(order)
         group_size=args.batch*args.grad_accumulation
