@@ -96,6 +96,44 @@ jobs:
           python -m py_compile scripts/preflight_strict_pretraining.py
           python scripts/preflight_strict_pretraining.py --data-dir corpus --manifest corpus/fontes.json --token-budget corpus/token-budget.json --report artifacts/preflight/preflight.json
 
+      - name: Vincular preflight aprovado ao novo checkpoint-base
+        run: |
+          set -euo pipefail
+          test -s artifacts/preflight/preflight.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report=json.loads(Path("artifacts/preflight/preflight.json").read_text(encoding="utf-8"))
+          if report.get("status") != "passed" or report.get("blockers") != []:
+              raise SystemExit("Preflight estrito não foi aprovado; checkpoint-base não será treinado.")
+          Path("artifacts/bach-core").mkdir(parents=True,exist_ok=True)
+          Path("artifacts/bach-core/preflight.json").write_text(
+              json.dumps(report,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8"
+          )
+          PY
+
+      - name: Preservar manifesto, token-budget e avisos de proveniência no checkpoint-base
+        run: |
+          set -euo pipefail
+          test -s corpus/fontes.json
+          test -s corpus/token-budget.json
+          mkdir -p artifacts/bach-core
+          cp corpus/fontes.json artifacts/bach-core/fontes.json
+          cp corpus/token-budget.json artifacts/bach-core/token-budget.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          manifest=json.loads(Path("corpus/fontes.json").read_text(encoding="utf-8"))
+          lines=["BACHGPT — avisos de atribuição e proveniência do corpus",""]
+          for source in manifest["sources"]:
+              lines.append(f"- {source.get('title','')}")
+              lines.append(f"  Autor/titular: {source.get('author','')}")
+              lines.append(f"  Origem: {source.get('url','')}")
+              lines.append(f"  Licença: {source.get('license','')}")
+              lines.append("")
+          Path("artifacts/bach-core/NOTICE-CORPUS.txt").write_text("\\n".join(lines)+"\\n",encoding="utf-8")
+          PY
+
       - name: Preservar relatório do preflight
         if: always()
         uses: actions/upload-artifact@v4
