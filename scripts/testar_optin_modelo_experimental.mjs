@@ -10,11 +10,11 @@ const flagDeclaration =
   'const BACH_EXPERIMENTAL_INFERENCE = new URLSearchParams(window.location.search).get("bachExperimental") === "1";';
 assert.ok(indexHtml.includes(flagDeclaration), "o modo experimental deve exigir o parâmetro explícito bachExperimental=1");
 
-const callSites = [...indexHtml.matchAll(/allowExperimentalGeneration:\\s*([A-Za-z_$][\\w$]*)/g)];
+const callSites = [...indexHtml.matchAll(/allowExperimentalGeneration:\s*([A-Za-z_$][\w$]*)/g)];
 assert.equal(callSites.length, 2, "os dois caminhos de geração da interface precisam usar a mesma política");
 assert.ok(callSites.every(match => match[1] === "BACH_EXPERIMENTAL_INFERENCE"),
   "nenhum caminho normal pode ativar diretamente o checkpoint experimental");
-assert.doesNotMatch(indexHtml, /allowExperimentalGeneration:\\s*true/,
+assert.doesNotMatch(indexHtml, /allowExperimentalGeneration:\s*true/,
   "a interface não pode habilitar a base experimental por padrão");
 
 const enabled = search => new URLSearchParams(search).get("bachExperimental") === "1";
