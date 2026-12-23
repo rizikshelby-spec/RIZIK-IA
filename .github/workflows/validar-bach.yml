@@ -107,3 +107,5 @@ jobs:
           python -m unittest scripts.testar_gate_treinamento_neural -v
           python -m py_compile avaliacao/publication_gate.py scripts/testar_gate_publicacao_bachgpt.py
           python -m unittest scripts.testar_gate_publicacao_bachgpt -v
+          python -m py_compile scripts/validar_gate_generalizacao.py scripts/testar_gate_generalizacao.py
+          python -m unittest scripts.testar_gate_generalizacao -v
