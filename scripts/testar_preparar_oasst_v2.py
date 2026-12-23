@@ -4,6 +4,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from scripts.importar_oasst_ptbr import make_source_manifest
@@ -104,6 +105,10 @@ class PrepareOASSTV2Tests(unittest.TestCase):
             self.assertEqual(report["pretraining_status"], "blocked_same_oasst_source_reserved_for_sft_only")
             self.assertEqual(report["preference_data"]["preference_examples_added"], 0)
             self.assertEqual(report["status"], "prepared_and_validated")
+            self.assertGreaterEqual(report["partition_summary"]["validation"]["conversations"], 10)
+            self.assertGreaterEqual(report["partition_summary"]["test"]["conversations"], 10)
+            self.assertGreaterEqual(report["partition_summary"]["validation"]["families"]["authorship"], 3)
+            self.assertGreaterEqual(report["partition_summary"]["test"]["families"]["authorship"], 3)
             self.assertFalse((output / "corpus").exists())
 
     def test_human_rank_zero_preference_adds_only_chosen_answer_and_deduplicates(self):
@@ -222,14 +227,13 @@ class PrepareOASSTV2Tests(unittest.TestCase):
             root = Path(td)
             candidate = root / "candidate"
             candidate.mkdir()
-            rows = fixture_rows(12)
+            rows = fixture_rows(24)
             for index, row in enumerate(rows):
-                family = f"independent-group-{index // 4}"
                 row["families"] = {
-                    "origin": f"origin-{family}",
-                    "authorship": f"author-{family}",
-                    "task": f"task-{family}",
-                    "structure": f"structure-{family}",
+                    "origin": f"origin-{index}",
+                    "authorship": f"author-{index}",
+                    "task": f"task-{index}",
+                    "structure": f"structure-{index}",
                 }
             (candidate / "fontes.json").write_text(
                 json.dumps(make_source_manifest(), ensure_ascii=False),
@@ -240,9 +244,15 @@ class PrepareOASSTV2Tests(unittest.TestCase):
                 encoding="utf-8"
             )
             output = root / "prepared"
-            report = prepare(candidate, output, seed=20261223)
-            self.assertEqual(report["status"], "blocked_insufficient_author_clusters")
-            self.assertTrue(report["training_blockers"])
+            with patch(
+                "scripts.preparar_oasst_v2.split_conversations",
+                return_value=(rows[:4], rows[4:14], rows[14:24]),
+            ):
+                report = prepare(candidate, output, seed=20261223)
+            self.assertEqual(report["status"], "blocked_train_partition_not_viable")
+            self.assertEqual(report["partition_summary"]["train"]["conversations"], 4)
+            self.assertEqual(report["partition_summary"]["validation"]["conversations"], 10)
+            self.assertEqual(report["partition_summary"]["test"]["conversations"], 10)
             self.assertFalse(report["training_started"])
             self.assertFalse(report["sft_started"])
             self.assertTrue((output / "preparacao.json").is_file())
@@ -279,6 +289,50 @@ class PrepareOASSTV2Tests(unittest.TestCase):
             self.assertFalse(report["training_started"])
             self.assertFalse(report["sft_started"])
             self.assertTrue((output / "preparacao.json").is_file())
+            self.assertFalse((output / "sft").exists())
+            self.assertFalse((output / "holdout").exists())
+
+    def test_external_holdouts_need_three_independent_authorship_families(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            candidate = root / "candidate"
+            candidate.mkdir()
+            rows = fixture_rows(30)
+            for index, row in enumerate(rows):
+                if index < 10:
+                    author = f"train-author-{index}"
+                elif index < 20:
+                    author = f"validation-author-{index % 2}"
+                else:
+                    author = f"test-author-{index % 2}"
+                row["families"] = {
+                    "origin": f"origin-{index}",
+                    "authorship": author,
+                    "task": f"task-{index}",
+                    "structure": f"structure-{index}",
+                }
+            (candidate / "fontes.json").write_text(
+                json.dumps(make_source_manifest(), ensure_ascii=False),
+                encoding="utf-8"
+            )
+            (candidate / "conversas.jsonl").write_text(
+                "".join(json.dumps(row, ensure_ascii=False) + chr(10) for row in rows),
+                encoding="utf-8"
+            )
+            output = root / "prepared"
+            with patch(
+                "scripts.preparar_oasst_v2.split_conversations",
+                return_value=(rows[:10], rows[10:20], rows[20:30]),
+            ):
+                report = prepare(candidate, output, seed=20261223)
+            self.assertEqual(report["status"], "blocked_external_holdout_too_small")
+            self.assertEqual(report["partition_summary"]["validation"]["conversations"], 10)
+            self.assertEqual(report["partition_summary"]["test"]["conversations"], 10)
+            self.assertEqual(report["partition_summary"]["validation"]["families"]["authorship"], 2)
+            self.assertEqual(report["partition_summary"]["test"]["families"]["authorship"], 2)
+            self.assertTrue(any("famílias de autoria" in blocker for blocker in report["training_blockers"]))
+            self.assertFalse(report["training_started"])
+            self.assertFalse(report["sft_started"])
             self.assertFalse((output / "sft").exists())
             self.assertFalse((output / "holdout").exists())
 
