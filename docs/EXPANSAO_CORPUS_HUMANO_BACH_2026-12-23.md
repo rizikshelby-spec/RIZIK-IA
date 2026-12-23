@@ -109,14 +109,40 @@ O caminho preferido é coletar conversas originais criadas por participantes que
 10. Rodar os 31 casos congelados somente como teste, nunca como treino, RAG ou geração de exemplos.
 11. Revisão humana independente e aprovação do hash ONNX exato antes de qualquer publicação.
 
-## 5. Estado desta implementação
+## 5. Estado técnico e bloqueios reais
 
-- Importador isolado criado para cinco novas obras, com hash, família, gênero, autor e divisão proposta.
-- Testes adicionados para diversidade de autoria, gêneros, autoria inédita nos holdouts, duplicações e bloqueio de todas as permissões.
-- Workflow manual criado; no modo `pull_request` ele apenas valida o código. No modo manual ele baixa para quarentena e publica um artefato de revisão, sem escrever no corpus ativo.
-- O workflow de PR baixou cinco obras novas para quarentena e verificou hashes únicos: 1.707.415 caracteres em cinco arquivos; todas as permissões de treino, uso comercial e distribuição de checkpoint permanecem false.
-- Nenhum texto foi promovido para o corpus ativo; nenhuma permissão foi marcada true.
-- Nenhum SFT, benchmark de 31 casos, promoção ou publicação foi iniciado.
+### Compreensão e continuidade
+- A PR #175 integrou parser geral de instruções, extração de restrições/formatos, continuidade por contexto, auditoria de coerência e auditoria conservadora de português brasileiro.
+- CI da aplicação, núcleo generativo e teste real do site passaram no SHA `738770720e773ca63d65c2b3f001c0d72d1213fe`.
+- Essas mudanças são da camada de aplicação e dos testes; não alteram pesos do Transformer nem constituem aprendizagem por SFT.
+
+### Diálogos humanos OASST
+- A importação e os testes do pipeline OASST1/OASST2 passaram, mas o preflight de preparação real retornou `blocked_insufficient_author_holdouts`.
+- Foram considerados 552 exemplos após deduplicação/seleção; há cinco componentes de autoria, dos quais um contém 548 exemplos. Só quatro exemplos ficam fora da maior família.
+- O preflight exige pelo menos 25 exemplos em cada holdout externo (50 no total). A base não tem famílias suficientes; não é correto quebrar o componente principal para forçar o split.
+- O candidato permanece em quarentena, sem `sft/conversas.jsonl`, sem treino e com `training_started=false`. A CI verde confirma que o bloqueio foi detectado e preservado; não significa que os dados foram aprovados.
+
+### Coleta humana própria
+- Foi criado um plano operacional para 1.200 diálogos originais PT-BR, organizados em 20 grupos de autoria de resposta assistant com 60 diálogos por grupo: 16 grupos para treino, dois para validação e dois para teste.
+- A projeção do particionador em dois estágios é de 720 candidatos para treino interno, 120 para validação externa e 120 para teste externo, antes dos gates de qualidade e contagem real de tokens.
+- O plano cobre dez categorias, consentimento de todos os participantes, revisão independente de qualidade/direitos/escopo comercial/privacidade e exclusão de material gerado ou traduzido por IA.
+- **Nenhuma conversa própria foi coletada ou aprovada ainda.** O protocolo não cria exemplos sintéticos nem altera permissões.
+
+### Gutenberg
+- O pacote bibliográfico principal tem 14 obras processadas e cinco itens rejeitados; todas as obras processadas permanecem em quarentena e sem permissão para treinamento.
+- Os cinco IDs usados pelo script auxiliar desta PR (`74854`, `62525`, `74475`, `68541`, `67831`) já constam nesse lote principal. Portanto, o pacote auxiliar é exclusivamente um cross-check de bytes/limpeza/hashes; sua contribuição incremental é **zero obra e zero autoria**.
+- O importador auxiliar foi ajustado para usar o mesmo `clean_payload` do importador Gutenberg principal, removendo wrappers e marcadores de figuras antes de calcular o hash. A CI deve confirmar essa reconciliação.
+- Nenhuma obra dos dois pacotes foi copiada para o corpus ativo e nenhuma permissão foi promovida.
+
+### Escala de pré-treinamento
+- O checkpoint-base tem 2.215.296 parâmetros. O requisito operacional de 20 tokens BPE por parâmetro equivale a 44.305.920 tokens de treino.
+- A auditoria do corpus candidato anterior contou 1.676.586 tokens BPE de treino (3,784% do requisito; déficit de 42.629.334). Essa contagem é do corpus candidato, não prova de que o checkpoint atual foi treinado com esse volume.
+- O manifesto do checkpoint atual não registra `train_tokens`, `train_tokens_per_parameter` nem `minimum_train_scale_gate_passed=true`; portanto, o gate de escala do checkpoint não passou.
+
+### Decisão
+- Nenhum SFT novo foi iniciado e nenhum checkpoint/peso foi alterado.
+- Os 31 casos congelados não foram usados para desenvolvimento, treino, RAG, ajuste de prompt ou criação de exemplos; a avaliação final ainda não foi executada.
+- A aprovação do SFT continua bloqueada até existirem dados humanos suficientes com autoria independente, holdouts válidos, permissões comprovadas, contagem BPE real e preflight integral aprovado.
 
 ## 6. Atualização de fontes humanas e auditoria cruzada (23/12/2026)
 
