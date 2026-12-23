@@ -90,6 +90,7 @@ jobs:
           node --input-type=module --check < units.js
           node --input-type=module --check < science.js
           node --input-type=module --check < finance.js
+          node --input-type=module --check < intelligence.js
           node --experimental-default-type=module scripts/testar_agente_cognitivo.mjs
           node --experimental-default-type=module scripts/testar_resolucao_deterministica.mjs
           node --experimental-default-type=module scripts/testar_protecao_roteamento.mjs
