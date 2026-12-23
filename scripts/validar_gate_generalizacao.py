@@ -85,6 +85,32 @@ def validate(report_path: str | Path, expected_sha256: str) -> dict[str, Any]:
     if report.get("tasks_passed") != len(tasks):
         raise ValueError("tasks_passed precisa corresponder a todas as tarefas aprovadas.")
 
+    neural = report.get("neural_generalization")
+    if not isinstance(neural, dict) or neural.get("passed") is not True:
+        raise ValueError("Generalização neural real ainda não foi aprovada.")
+    checkpoint_sha = str(neural.get("checkpoint_sha256", "")).strip().lower()
+    if not re.fullmatch(r"[0-9a-f]{64}", checkpoint_sha):
+        raise ValueError("A evidência neural precisa identificar o SHA-256 exato do checkpoint.")
+    neural_tasks = neural.get("tasks")
+    if not isinstance(neural_tasks, list) or len(neural_tasks) < 20:
+        raise ValueError("A avaliação neural independente precisa conter ao menos 20 tarefas novas.")
+    neural_ids = []
+    for index, task in enumerate(neural_tasks):
+        if not isinstance(task, dict):
+            raise ValueError(f"Tarefa neural {index} precisa ser um objeto.")
+        task_id = str(task.get("id", "")).strip()
+        if not task_id or task.get("passed") is not True:
+            raise ValueError(f"Tarefa neural reprovada ou sem ID: {task_id or index}.")
+        if task.get("derived_from_benchmark31") is True or task.get("source") == "benchmark31":
+            raise ValueError(f"Tarefa neural {task_id} deriva dos 31 casos congelados.")
+        neural_ids.append(task_id)
+    if len(neural_ids) != len(set(neural_ids)):
+        raise ValueError("IDs das tarefas neurais precisam ser únicos.")
+    if neural.get("tasks_total") != len(neural_tasks) or neural.get("tasks_passed") != len(neural_tasks):
+        raise ValueError("Contagens da avaliação neural não correspondem às tarefas aprovadas.")
+    if neural.get("benchmark31_excluded") is not True:
+        raise ValueError("A avaliação neural precisa comprovar a exclusão dos 31 casos.")
+
     return {
         "status": "passed",
         "suite": report["suite"],
@@ -92,6 +118,9 @@ def validate(report_path: str | Path, expected_sha256: str) -> dict[str, Any]:
         "report_sha256": actual,
         "tasks_total": len(tasks),
         "categories": sorted(categories),
+        "neural_generalization_passed": True,
+        "neural_checkpoint_sha256": checkpoint_sha,
+        "neural_tasks_total": len(neural_tasks),
         "benchmark31_excluded": True,
         "training_started": False,
         "weights_modified": False,
