@@ -136,8 +136,20 @@ function detectLength(text) {
   if (words) constraints.push({ unit: "words", max: Number(words[1]) });
   const chars = value.match(/\b(?:ate|no maximo|limite de|com ate|e ate|com no maximo)\s+(\d{1,5})\s+caracteres?\b/);
   if (chars) constraints.push({ unit: "characters", max: Number(chars[1]) });
-  const count = value.match(/\b(?:liste|gere|apresente|mostre|crie)\s+(?:exatamente\s+)?(\d{1,2})\s+(?:itens?|opcoes?|exemplos?|passos?|perguntas?)\b/);
-  if (count) constraints.push({ unit: "items", exact: Number(count[1]) });
+  const count = value.match(/\b(?:(?:liste|gere|apresente|mostre|crie|responda|entregue|retorne|escreva|forneca)\s+)?(?:com\s+)?(?:exatamente|apenas|somente)?\s*(\d{1,2})\s+(itens?|opcoes?|exemplos?|passos?|perguntas?)\b/);
+  if (count) {
+    constraints.push({
+      unit: "items",
+      exact: Number(count[1]),
+      numbered: /\b(?:itens?|opcoes?|exemplos?|passos?|perguntas?)\s+numerad[oa]s?\b/.test(value)
+    });
+  }
+  const numberWords = { um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10 };
+  const perItem = value.match(/\bcada(?:\s+(?:item|um))?\s+(?:com\s+)?(?:no maximo|ate|limite de)\s+(\d{1,3}|um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez)\s+palavras?\b/);
+  if (perItem) {
+    const raw = perItem[1];
+    constraints.push({ unit: "words_per_item", max: Number(numberWords[raw] || raw) });
+  }
   if (constraints.length === 1) return constraints[0];
   if (constraints.length > 1) return { unit: "multiple", limits: constraints };
   return null;
@@ -246,8 +258,20 @@ function validateResponse(answer, plan) {
     } else if (limit.unit === "characters" && Number.isFinite(Number(limit.max))) {
       add("max_characters", text.length <= Number(limit.max), text.length + "/" + limit.max);
     } else if (limit.unit === "items" && Number.isFinite(Number(limit.exact))) {
-      const items = countListItems(text);
-      add("exact_item_count", items === Number(limit.exact), items + "/" + limit.exact);
+      const numbered = text.split(/\r?\n/).filter(line => /^\s*\d{1,2}[.)]\s+\S/.test(line)).length;
+      const items = limit.numbered ? numbered : countListItems(text);
+      add(limit.numbered ? "exact_numbered_items" : "exact_item_count", items === Number(limit.exact), items + "/" + limit.exact);
+    } else if (limit.unit === "words_per_item" && Number.isFinite(Number(limit.max))) {
+      const numberedOnly = limits.some(item => item.unit === "items" && item.numbered === true);
+      const itemLines = text.split(/\r?\n/).filter(line =>
+        numberedOnly ? /^\s*\d{1,2}[.)]\s+\S/.test(line) : /^\s*(?:\d{1,2}[.)]|[-*•])\s+\S/.test(line)
+      );
+      const counts = itemLines.map(line => {
+        const body = line.replace(/^\s*(?:\d{1,2}[.)]|[-*•])\s+/, "");
+        return (body.match(/\S+/g) || []).length;
+      });
+      const passed = counts.length > 0 && counts.every(count => count <= Number(limit.max));
+      add("max_words_per_item", passed, counts.join(",") + "/" + limit.max);
     }
   }
   if (plan.outputFormat === "table") {
