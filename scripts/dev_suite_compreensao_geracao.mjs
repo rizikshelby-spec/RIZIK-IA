@@ -1,3 +1,4 @@
+// Suíte independente: não importar casos congelados, critérios ou artefatos de avaliação.
 import assert from "node:assert/strict";
 import { CompreensaoInstrucoes } from "../compreensao_instrucoes.js";
 import { AgenteCognitivo } from "../agente_cognitivo.js";
