@@ -5,6 +5,10 @@ on:
     paths:
       - "scripts/importar_oasst_ptbr.py"
       - "scripts/testar_importador_oasst_ptbr.py"
+      - "scripts/preparar_oasst_v2.py"
+      - "scripts/testar_preparar_oasst_v2.py"
+      - "treinar_conversas.py"
+      - "validar_corpus.py"
       - ".github/workflows/importar-oasst-ptbr.yml"
   pull_request:
     branches: [main]
@@ -51,6 +55,60 @@ jobs:
             python scripts/importar_oasst_ptbr.py
           fi
 
+      - name: Preservar candidato OASST em quarentena antes do preflight SFT
+        uses: actions/upload-artifact@v4
+        with:
+          name: bach-openassistant-ptbr-candidate
+          path: corpus_conversas/candidatos/openassistant_ptbr/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Instalar dependências do preparador de SFT
+        run: |
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r requirements-motor.txt
+
+      - name: Preparar SFT humano, famílias independentes e holdouts
+        run: |
+          set -euo pipefail
+          python -m py_compile scripts/preparar_oasst_v2.py treinar_conversas.py validar_corpus.py
+          python scripts/preparar_oasst_v2.py \
+            --candidate-dir corpus_conversas/candidatos/openassistant_ptbr \
+            --output-dir artifacts/oasst-v2-training-candidate \
+            --seed 20261223
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root=Path("artifacts/oasst-v2-training-candidate")
+          report=json.loads((root/"preparacao.json").read_text(encoding="utf-8"))
+          train=[json.loads(line) for line in (root/"sft/conversas.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
+          val=[json.loads(line) for line in (root/"holdout/validation.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
+          test=[json.loads(line) for line in (root/"holdout/test.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
+          assert report["status"]=="prepared_and_validated"
+          assert report["preference_data"]["preference_examples_added"]>=100
+          assert report["input_conversations"]==len(train)+len(val)+len(test)
+          assert report["no_external_holdout_in_training"] is True
+          assert report["training_started"] is False
+          for field in ("origin","authorship","task","structure"):
+              groups=[{row["families"][field] for row in part} for part in (train,val,test)]
+              assert groups[0].isdisjoint(groups[1]),field
+              assert groups[0].isdisjoint(groups[2]),field
+              assert groups[1].isdisjoint(groups[2]),field
+          preference_rows=[row for row in train if row.get("training_signal")=="human_rank_0"]
+          assert len(preference_rows)>=100
+          assert all(len(row.get("source_record_ids",[]))==2 for row in preference_rows)
+          assert all(row["source_record_ids"][0] and row["source_record_ids"][1] for row in preference_rows)
+          assert all(row.get("families",{}).get("authorship") for row in train)
+          print(json.dumps({
+              "status":report["status"],
+              "input_conversations":report["input_conversations"],
+              "preference_data":report["preference_data"],
+              "train":len(train),"validation":len(val),"test":len(test),
+              "categories_train":report["categories_train"],
+              "split_families_disjoint":True,
+              "training_started":False
+          },ensure_ascii=False,indent=2))
+          PY
+
       - name: Mostrar resumo agregado sem expor dados de usuários
         run: |
           python - <<'PY'
@@ -63,6 +121,8 @@ jobs:
               "rows_read_total": report["rows_read_total"],
               "eligible_conversation_paths": report["eligible_conversation_paths"],
               "eligible_messages": report["eligible_messages"],
+              "authorship_diagnostics": report["authorship_diagnostics"],
+              "rejected_messages_by_reason": report["rejected_messages_by_reason"],
               "human_preference_pairs": report["human_preference_pairs"],
               "preference_signal_counts": report["preference_signal_counts"],
               "preference_training_started": report["preference_training_started"],
@@ -74,10 +134,10 @@ jobs:
           }, ensure_ascii=False, indent=2))
           PY
 
-      - name: Guardar candidato para revisão humana
+      - name: Guardar preparação SFT e holdouts segregados (sem treinar)
         uses: actions/upload-artifact@v4
         with:
-          name: bach-openassistant-ptbr-candidate
-          path: corpus_conversas/candidatos/openassistant_ptbr/
+          name: bach-oasst-v2-prepared-sft-candidate
+          path: artifacts/oasst-v2-training-candidate/
           if-no-files-found: error
           retention-days: 14
