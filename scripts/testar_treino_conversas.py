@@ -376,6 +376,7 @@ class ConversationalTrainingTests(unittest.TestCase):
             tokenizer_hash=__import__("hashlib").sha256(tokenizer.read_bytes()).hexdigest()
             report={
                 "status":"passed",
+                "source_manifest_sha256":sources_hash,
                 "training_started":False,
                 "sft_started":False,
                 "checkpoint_modified":False,
