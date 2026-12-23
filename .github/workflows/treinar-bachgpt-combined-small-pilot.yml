@@ -185,27 +185,52 @@ jobs:
             --tokenizer artifacts/bachgpt-combined-small-pilot/tokenizer.json \
             --out artifacts/bachgpt-combined-small-pilot/bach_core.onnx
 
-      - name: Avaliar benchmark conversacional independente sem promover o candidato
+      - name: Avaliar loss e continuações livres em português no holdout de teste
         run: |
-          python avaliar_bach.py \
-            --checkpoint artifacts/bachgpt-combined-small-pilot/bach_core.pt \
-            --tokenizer artifacts/bachgpt-combined-small-pilot/tokenizer.json \
-            --max-new-tokens 96 \
-            --temperature 0.7 \
-            --top-k 40 \
-            --seed 20261222
-          cp "$(ls -t avaliacao/resultados/benchmark-*.json | head -n 1)" artifacts/bachgpt-combined-small-pilot/benchmark.json
+          set -euo pipefail
+          python -m py_compile scripts/avaliar_continuacao_pretraining.py
+          python -m unittest scripts.testar_avaliar_continuacao_pretraining -v
+          mkdir -p /tmp/bach-base-continuation-candidates/bachgpt-combined-small-pilot-68928
+          cp artifacts/bachgpt-combined-small-pilot/bach_core.pt /tmp/bach-base-continuation-candidates/bachgpt-combined-small-pilot-68928/bach_core.pt
+          cp artifacts/bachgpt-combined-small-pilot/tokenizer.json /tmp/bach-base-continuation-candidates/bachgpt-combined-small-pilot-68928/tokenizer.json
+          python scripts/avaliar_continuacao_pretraining.py \
+            --data-dir data/approved-combined-pretraining \
+            --candidates-root /tmp/bach-base-continuation-candidates \
+            --output artifacts/bachgpt-combined-small-pilot/continuation-evaluation.json \
+            --seed 20261222 \
+            --max-new-tokens 128 \
+            --device cpu
           python - <<'PY'
           import json
           from pathlib import Path
-          report=json.loads(Path("artifacts/bachgpt-combined-small-pilot/benchmark.json").read_text(encoding="utf-8"))
-          quality=report.get("quality_gate") or {}
+          report=json.loads(Path("artifacts/bachgpt-combined-small-pilot/continuation-evaluation.json").read_text(encoding="utf-8"))
+          assert report["status"]=="read_only_base_continuation_evaluation"
+          assert report["split_document_counts"]=={"train":19,"validation":2,"test":2}
+          assert len(report["models"])==1
+          candidate=report["models"][0]
+          assert candidate["parameters"]==68928
+          assert candidate["train_loss"]>0
+          assert candidate["validation_loss"]>0
+          assert candidate["test_loss"]>0
+          assert len(candidate["continuation_samples"])==3
+          assert all(sample["prefix_text"] for sample in candidate["continuation_samples"])
+          assert all(sample["human_review_required"] is True for sample in candidate["continuation_samples"])
+          assert report["weights_modified"] is False
+          assert report["training_started"] is False
+          assert report["sft_started"] is False
           print(json.dumps({
-              "cases_passed":quality.get("cases_passed"),
-              "cases_total":quality.get("cases_total"),
-              "check_rate":quality.get("check_rate"),
-              "production_approved":False,
-              "publication_approved":False
+              "candidate":candidate["candidate"],
+              "parameters":candidate["parameters"],
+              "train_loss":candidate["train_loss"],
+              "validation_loss":candidate["validation_loss"],
+              "test_loss":candidate["test_loss"],
+              "train_bits_per_byte":candidate["train_bits_per_byte"],
+              "validation_bits_per_byte":candidate["validation_bits_per_byte"],
+              "test_bits_per_byte":candidate["test_bits_per_byte"],
+              "continuation_samples":len(candidate["continuation_samples"]),
+              "repeated_3gram_ratios":[s["repeated_3gram_ratio"] for s in candidate["continuation_samples"]],
+              "repeated_4gram_ratios":[s["repeated_4gram_ratio"] for s in candidate["continuation_samples"]],
+              "human_review_required":True
           },ensure_ascii=False,indent=2))
           PY
 
