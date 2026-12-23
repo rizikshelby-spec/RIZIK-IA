@@ -103,6 +103,14 @@ class PrepareOASSTV2Tests(unittest.TestCase):
             self.assertEqual(report["pretraining_documents"], 0)
             self.assertEqual(report["pretraining_status"], "blocked_same_oasst_source_reserved_for_sft_only")
             self.assertEqual(report["preference_data"]["preference_examples_added"], 0)
+            sft_manifest_hash = hashlib.sha256(
+                (output / "sft" / "fontes.json").read_bytes()
+            ).hexdigest()
+            self.assertEqual(report["sft_source_manifest_sha256"], sft_manifest_hash)
+            original_manifest_hash = hashlib.sha256(
+                (candidate / "fontes.json").read_bytes()
+            ).hexdigest()
+            self.assertEqual(report["source_manifest_sha256"], original_manifest_hash)
             self.assertEqual(report["status"], "prepared_and_validated")
             self.assertFalse((output / "corpus").exists())
 
