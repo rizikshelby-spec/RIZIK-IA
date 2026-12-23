@@ -1,0 +1,70 @@
+name: Preparar expansão de autores da BACH (quarentena)
+
+on:
+  pull_request:
+    paths:
+      - "scripts/preparar_expansao_autores_bach.py"
+      - "scripts/testar_preparar_expansao_autores_bach.py"
+      - "scripts/validar_consentimento_bach.py"
+      - "scripts/testar_validar_consentimento_bach.py"
+      - "corpus_conversas/contribuicoes_humanas/**"
+      - ".github/workflows/preparar-expansao-autores-bach.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Verificar sintaxe e testes
+        run: |
+          python -m py_compile scripts/preparar_expansao_autores_bach.py scripts/testar_preparar_expansao_autores_bach.py scripts/validar_consentimento_bach.py scripts/testar_validar_consentimento_bach.py
+          python -m unittest scripts.testar_preparar_expansao_autores_bach scripts.testar_validar_consentimento_bach -v
+
+      - name: Baixar somente para quarentena
+        if: github.event_name == 'workflow_dispatch'
+        run: python scripts/preparar_expansao_autores_bach.py --output-dir /tmp/bach-expansao-autores
+
+      - name: Verificar bloqueios de permissão
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root=Path("/tmp/bach-expansao-autores")
+          manifest=json.loads((root/"fontes.json").read_text(encoding="utf-8"))
+          report=json.loads((root/"relatorio.json").read_text(encoding="utf-8"))
+          assert manifest["status"]=="quarantined_pending_human_review"
+          assert manifest["training_permission"] is False
+          assert manifest["training_started"] is False
+          assert manifest["active_corpus_modified"] is False
+          assert manifest["checkpoint_modified"] is False
+          assert manifest["proposed_split_is_approved"] is False
+          assert len(manifest["sources"])==5
+          assert all(s["training_permission"] is False for s in manifest["sources"])
+          assert all(s["commercial_use_allowed"] is False for s in manifest["sources"])
+          assert all(s["checkpoint_distribution_permission"] is False for s in manifest["sources"])
+          assert all(s["legal_reviewed"] is False for s in manifest["sources"])
+          assert report["unique_sha256"]==5
+          print("Cinco obras preparadas em quarentena. Nenhuma permissão foi concedida.")
+          PY
+
+      - name: Preservar candidatos para revisão humana
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: bach-expansao-autores-candidatos
+          path: /tmp/bach-expansao-autores/
+          if-no-files-found: error
+          retention-days: 30
