@@ -35,7 +35,7 @@ permissions:
   contents: read
 jobs:
   treinar:
-    if: github.event_name == 'workflow_dispatch'
+    if: false # Bloqueado até o corpus humano cumprir preflight estrito de direitos, consentimento e 500/500k.
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
