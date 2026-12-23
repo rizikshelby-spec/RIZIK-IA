@@ -18,6 +18,18 @@ await check("mantém as fronteiras BPE definidas pelo SFT",async()=>{
   try{encodePromptSegments("texto diferente",segments,tokenizer);}catch{rejected=true;}
   if(!rejected)throw new Error("o runtime aceitou segmentos divergentes do prompt");
 });
+await check("insere EOS somente após respostas anteriores da BACH",async()=>{
+  const segments=["Usuário:\n","Oi\n","BACH:\n",{text:"Olá\n",appendEos:true},"Usuário:\n","E agora?\n","BACH:\n"];
+  const tokenizer={encode:value=>[value],eosTokenId:999};
+  const raw=segments.map(part=>typeof part==="string"?part:part.text).join("");
+  const encoded=encodePromptSegments(raw,segments,tokenizer);
+  const expected=["Usuário:\n","Oi\n","BACH:\n","Olá\n",999,"Usuário:\n","E agora?\n","BACH:\n"];
+  if(JSON.stringify(encoded)!==JSON.stringify(expected))
+    throw new Error("EOS não foi inserido no limite do turno assistant");
+  let rejected=false;
+  try{encodePromptSegments("Olá\n",[{text:"Olá\n",appendEos:true,unexpected:true}],tokenizer);}catch{rejected=true;}
+  if(!rejected)throw new Error("objeto de segmento com campos desconhecidos foi aceito");
+});
 await check("API exposta",async()=>{
   if(typeof BACHRuntime.load!=="function"||typeof BACHRuntime.generate!=="function")throw new Error("API incompleta");
 });
