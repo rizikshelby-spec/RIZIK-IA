@@ -15,6 +15,9 @@ on:
       - "exportar_motor_onnx.py"
       - "bach_runtime.js"
       - "scripts/testar_runtime_bach.js"
+      - "scripts/testar_resolucao_deterministica.mjs"
+      - "scripts/testar_agente_cognitivo.mjs"
+      - "scripts/testar_protecao_roteamento.mjs"
       - "requirements-motor.txt"
       - "validar_corpus.py"
       - "organizar_corpus.py"
@@ -80,6 +83,16 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r requirements-motor.txt
+      - name: Testar raciocínio determinístico e prioridade das ferramentas locais
+        run: |
+          node --input-type=module --check < agente_cognitivo.js
+          node --input-type=module --check < intelligence.js
+          node --input-type=module --check < units.js
+          node --input-type=module --check < science.js
+          node --input-type=module --check < finance.js
+          node --experimental-default-type=module scripts/testar_agente_cognitivo.mjs
+          node --experimental-default-type=module scripts/testar_resolucao_deterministica.mjs
+          node --experimental-default-type=module scripts/testar_protecao_roteamento.mjs
       - name: Testar treinamento neural próprio de embeddings
         run: |
           python -m py_compile treinar_embeddings.py scripts/testar_embeddings.py
