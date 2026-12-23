@@ -194,3 +194,19 @@ A revisão encontrou alguns conjuntos de perguntas e respostas em português com
 
 A licença CC BY de um pacote não prova automaticamente a licença dos textos de origem, e a revisão humana de uma resposta gerada por IA não a transforma em resposta humana. Quati e FaQuAD ficam limitados a avaliação/recuperação em potencial; ECQuAD permanece bloqueado por licença e direitos de origem não confirmados; DODF QA e LARI são excluídos da trilha de SFT humano por geração de respostas por modelo. Nenhum conteúdo desses conjuntos foi baixado, incorporado ao corpus, usado em treino ou utilizado para ajustar os 31 casos congelados.
 
+## 8. Reavaliação da COERLL — candidata só para pré-treinamento linguístico
+
+A página institucional COERLL registra Conversa Brasileira, de Orlando Kelm, como material CC-BY e descreve a coleção como 35 vídeos/transcrições de duas pessoas em cenários de role-play não roteirizados, com turnos, reformulações e clarificações. A página de ajuda confirma que os PDFs de cada aula incluem transcrição, tradução e comentários/notas. Os PDFs de amostra `cob_07.pdf` e `cob_32.pdf` exibem o crédito de 2013 e o selo CC BY nas páginas examinadas. Um catálogo externo de recursos educacionais identifica a edição de 2013 como CC BY 3.0; a página institucional do titular, porém, apresenta apenas o rótulo genérico CC-BY, então a versão exata ainda precisa de confirmação documental.
+
+A auditoria visual também encontrou material de terceiros dentro de `cob_32.pdf`: letras extensas de músicas de Luiz Gonzaga, Tom Jobim e outros compositores, junto de notas que citam letras e obras musicais. Por isso, a coleção inteira não pode ser importada sem triagem. A primeira proposta exclui integralmente `Jam Session 1 (cob_32.pdf)` e `Jam Session 2 (cob_33.pdf)`; qualquer outro PDF com letra, citação ou terceiro não liberado também deverá ficar fora.
+
+**Uso possível, ainda não aprovado:** texto monolingue de pré-treinamento, após auditar individualmente os 35 itens. O extrator deverá selecionar somente falas em português dentro das seções de diálogo; remover traduções inglesas, resumos, conteúdo didático, notas, comentários, imagens e conteúdo de terceiros; guardar attribution, source ID, versão, URL, páginas e SHA-256. As falas continuam sendo diálogos pessoa-pessoa de role-play: não podem ser convertidas em exemplos SFT `user`/`assistant`. Todas as permissões continuam false até confirmar licença/versão, revisar cada PDF e obter aprovação humana de direitos e conteúdo.
+
+Fontes oficiais consultadas:
+- COERLL, ficha do recurso e licença: https://coerll.utexas.edu/coerll/oer/conversa-brasileira/
+- COERLL, página de licença CC-BY: https://coerll.utexas.edu/coerll/materials/license/cc-by/
+- Site da coleção, descrição das 35 transcrições: https://cob.coerll.utexas.edu/brazilpod/cob/
+- Ajuda, formato de PDFs e conteúdo bilingue: https://cob.coerll.utexas.edu/brazilpod/cob/instr/
+- Amostras examinadas: `cob_07.pdf` e `cob_32.pdf` (os endereços estão registrados no catálogo de fontes).
+- Guia OER da University of Ottawa, que identifica a edição de 2013 como CC BY 3.0: https://openlibrary-repo.ecampusontario.ca/xmlui/bitstream/handle/123456789/1643/OER-by-Discipline-Guide-University-of-Ottawa-Version-2.0-June-2022-1659475307.pdf?isAllowed=y&sequence=2
+
