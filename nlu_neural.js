@@ -170,12 +170,7 @@ function decidir(texto, ctx = {}) {
   // Instruções compostas passam pelo orquestrador para não virarem respostas
   // prontas de uma única classe de intenção (ex.: menu genérico de Termux).
   const instruction = ctx.instructionPlan;
-  const instructionNeedsFullHandling = instruction?.isInstruction === true && (
-    instruction.needsCoverage === true ||
-    (Array.isArray(instruction.tasks) && instruction.tasks.length > 1) ||
-    (Array.isArray(instruction.constraints) && instruction.constraints.length > 0) ||
-    Boolean(instruction.outputFormat || instruction.language || instruction.tone || instruction.length)
-  );
+  const instructionNeedsFullHandling = instruction?.isInstruction === true;
   if (instructionNeedsFullHandling) return null;
 
   const tn = normBasico(raw);
