@@ -116,10 +116,10 @@ class PrepareOASSTV2Tests(unittest.TestCase):
             manifest_path=candidate/"fontes.json"
             preferences_path=candidate/"preferencias.jsonl"
             data_path.write_text(
-                "".join(json.dumps(row,ensure_ascii=False)+"\\n" for row in conversations),
+                "".join(json.dumps(row,ensure_ascii=False)+"\n" for row in conversations),
                 encoding="utf-8"
             )
-            manifest_path.write_text(json.dumps(candidate_manifest,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
+            manifest_path.write_text(json.dumps(candidate_manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
             existing=conversations[0]["messages"]
             source_id="OPENASSISTANT-OASST1-PTBR"
             family={
@@ -164,7 +164,7 @@ class PrepareOASSTV2Tests(unittest.TestCase):
                 }
             ]
             preferences_path.write_text(
-                "".join(json.dumps(pair,ensure_ascii=False)+"\\n" for pair in pairs),
+                "".join(json.dumps(pair,ensure_ascii=False)+"\n" for pair in pairs),
                 encoding="utf-8"
             )
             report={
