@@ -598,7 +598,8 @@ def build_conversations(
     diagnostics = diagnostics if diagnostics is not None else Counter()
     eligible_by_id: dict[str, dict[str, Any]] = {}
     all_rows = list(rows)
-    authorship_by_tree = authorship_by_tree or build_author_clusters_by_tree([(dataset, all_rows)])
+    if authorship_by_tree is None:
+        authorship_by_tree = build_author_clusters_by_tree([(dataset, all_rows)])
 
     for row in all_rows:
         if not isinstance(row, dict):
@@ -688,6 +689,17 @@ def build_conversations(
                     (dataset["slug"] + ":" + assistant_tree_id).encode("utf-8")
                 ).hexdigest()[:24]
                 authorship = "openassistant:unselected-tree:" + fallback_digest
+                diagnostics["unselected_tree_authorship_fallback"] += 1
+
+            authorship_key = (dataset["slug"], tree_id)
+            authorship_family = authorship_by_tree.get(authorship_key)
+            if not authorship_family:
+                # Fallback isolado para caminhos que serão removidos por dedupe
+                # ou que não possuem um alvo supervisionado escolhido.
+                digest = hashlib.sha256(
+                    (str(dataset["slug"]) + ":" + tree_id).encode("utf-8")
+                ).hexdigest()[:24]
+                authorship_family = "openassistant:unselected-tree:" + digest
                 diagnostics["unselected_tree_authorship_fallback"] += 1
 
             conversations.append({
@@ -846,7 +858,7 @@ def build_preference_pairs(
                 "rejected_value": rejected_value,
                 "families": {
                     "origin": f"openassistant:{dataset['slug']}:tree:{tree_id}",
-                    "authorship": authorship_by_tree[(dataset["slug"], tree_id)],
+                    "authorship": authorship_family,
                     "task": f"openassistant:{dataset['slug']}:preference:{tree_id}",
                     "structure": f"openassistant:{dataset['slug']}:pair:{parent_id}:{chosen_id}:{rejected_id}",
                 },
