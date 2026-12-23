@@ -14,7 +14,8 @@ class DataSeekBooksAuditTests(unittest.TestCase):
         self.assertEqual(r["observed_statistics"]["rows"],3)
         self.assertEqual(r["observed_statistics"]["unique_filenames"],2)
         self.assertEqual(r["file_inventory"][0]["rows"],2)
-        self.assertNotIn("text",str(r["file_inventory"]))
+        self.assertTrue(all("text" not in item for item in r["file_inventory"]))
+        self.assertTrue(all("text_sha256_ordered_chunks" in item for item in r["file_inventory"]))
         self.assertFalse(r["safety_state"]["training_started"])
 
     def test_absent_provenance_and_rights_fields_are_explicit_blockers(self):
