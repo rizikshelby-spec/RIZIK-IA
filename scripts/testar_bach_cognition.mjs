@@ -523,7 +523,8 @@ const incoherentReply=await BACHCognition.respond("Explique o que é um computad
  allowExperimentalGeneration:true,
  requireKnowledgeIndex:false
 });
-assert.equal(rejectedExperimentalGeneration,1);
+assert.equal(rejectedExperimentalGeneration,2,
+ "a resposta experimental incoerente recebe no máximo uma tentativa adicional e continua sendo descartada");
 assert.equal(incoherentReply,null,
  "geração experimental repetitiva deve ser descartada, nunca apresentada como resposta");
 
