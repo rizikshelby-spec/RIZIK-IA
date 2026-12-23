@@ -586,7 +586,7 @@ def build_conversations(
                 "families": {
                     "origin": f"openassistant:{dataset['slug']}:tree:{tree_id}",
                     # Famílias agrupam apenas autores assistant de respostas exportadas.
-                    "authorship": family_id,
+                    "authorship": authorship_by_tree[(dataset["slug"], tree_id)],
                     "task": f"openassistant:{dataset['slug']}:dialogue-tree:{tree_id}",
                     "structure": f"openassistant:{dataset['slug']}:path:{leaf_id}",
                 },
@@ -739,7 +739,7 @@ def build_preference_pairs(
                 "rejected_value": rejected_value,
                 "families": {
                     "origin": f"openassistant:{dataset['slug']}:tree:{tree_id}",
-                    "authorship": authorship_by_tree[(dataset["slug"], tree_id)],
+                    "authorship": family_id,
                     "task": f"openassistant:{dataset['slug']}:preference:{tree_id}",
                     "structure": f"openassistant:{dataset['slug']}:pair:{parent_id}:{chosen_id}:{rejected_id}",
                 },
