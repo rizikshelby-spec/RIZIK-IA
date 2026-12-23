@@ -22,6 +22,17 @@ assert.ok(source.indexOf("const planoEspecialista = Especialistas.plan(texto")<
   "o planejamento deve acontecer antes da primeira geração");
 assert.match(source,/!planoCognitivoInicial\.shouldResearch/,
   "a geração livre não deve responder antes da rota de pesquisa");
+assert.doesNotMatch(source,/allowExperimentalGeneration\s*:\s*true/,
+  "a interface pública não pode habilitar o checkpoint-base experimental não aprovado");
+assert.match(source,/compreensao_instrucoes\.js\?v=2/,
+  "o parser atualizado precisa de uma nova chave de cache");
+assert.match(source,/agente_cognitivo\.js\?v=9/,
+  "o roteador atualizado precisa de uma nova chave de cache");
+assert.match(source,/bach_cognition\.js\?v=36/,
+  "o cérebro cognitivo atualizado precisa de uma nova chave de cache");
+assert.match(source,/bach-audit-build.*2026-12-23-bach-ia1-coherence-routing-cache-01/,
+  "o build publicado precisa carregar um marcador novo");
+
 assert.match(source,/const planoAutoPesquisa = planoCognitivoInicial/,
   "o restante do roteador deve reutilizar o mesmo plano em vez de planejar novamente");
 assert.match(source,/cognitivePlan: planoCognitivoInicial/,
