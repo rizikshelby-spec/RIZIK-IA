@@ -43,6 +43,29 @@ def build_training_provenance(data_path):
         used.add(source_id)
     if not used:
         raise ValueError("Corpus não contém source_id para vincular à proveniência.")
+    # A licença/permissão do proprietário não substitui a revisão humana independente.
+    # Cada função precisa de pessoa distinta e prova vinculada ao arquivo-fonte exato.
+    from scripts.preflight_strict_pretraining import _source_review_blockers
+    independent_review_blockers = []
+    for source_id in sorted(used):
+        source = by_id[source_id]
+        archive_hash = str(source.get("dataset_file_sha256", "")).lower()
+        reviewed_hash = str(source.get("reviewed_document_sha256", "")).lower()
+        if len(archive_hash) != 64 or any(ch not in "0123456789abcdef" for ch in archive_hash):
+            independent_review_blockers.append(
+                f"{source_id}: SHA-256 do arquivo-fonte ausente/inválido."
+            )
+        if reviewed_hash != archive_hash:
+            independent_review_blockers.append(
+                f"{source_id}: revisão não está vinculada ao SHA-256 do arquivo-fonte exato."
+            )
+        independent_review_blockers.extend(_source_review_blockers(source, source_id))
+    if independent_review_blockers:
+        raise ValueError(
+            "Treinamento conversacional bloqueado: faltam aprovações humanas independentes "
+            "ou há revisão/hash inválido: " + " | ".join(independent_review_blockers)
+        )
+
     revoked = [
         source_id
         for source_id in sorted(used)
