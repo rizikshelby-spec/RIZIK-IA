@@ -195,6 +195,18 @@ class OASSTImportTests(unittest.TestCase):
         for raw_id in ("author-alpha", "author-beta", "author-gamma", "prompt-only"):
             self.assertNotIn(raw_id, rendered)
         self.assertFalse(report["raw_user_ids_exported"])
+        cap_sensitivity = report["per_author_tree_cap_sensitivity"]
+        self.assertEqual(set(cap_sensitivity), {"2", "3", "5", "10", "20"})
+        for cap_text, summary in cap_sensitivity.items():
+            self.assertEqual(summary["status"], "diagnostic_only_requires_human_review")
+            self.assertLessEqual(
+                summary["maximum_observed_trees_per_author"],
+                int(cap_text),
+            )
+        self.assertEqual(
+            report["per_author_tree_cap_selection_policy"],
+            "deterministic_hash_ordered_whole_tree_greedy_cap_diagnostic_only_not_applied",
+        )
 
 
     def test_authorship_clusters_include_only_selected_assistant_targets(self):
