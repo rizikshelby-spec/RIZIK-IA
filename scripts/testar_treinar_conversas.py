@@ -7,6 +7,7 @@ from treinar_conversas import (
     SFT_MIN_TRAIN_ASSISTANT_TOKENS,
     audit_sft_readiness,
     encode_conversation,
+    split_conversations,
 )
 
 
@@ -101,6 +102,39 @@ class SFTReadinessRegressionTests(unittest.TestCase):
         self.assertEqual(report["status"], "blocked")
         self.assertTrue(any("Famílias de proveniência atravessam" in x for x in report["blockers"]))
         self.assertTrue(any("Colisões exatas com prompts" in x for x in report["blockers"]))
+
+    def test_repeated_user_turns_with_different_histories_stay_in_one_split(self):
+        rows = [make_row(i, "all") for i in range(80)]
+        rows[0]["messages"] = [
+            {"role": "user", "content": "Contexto anterior A"},
+            {"role": "assistant", "content": "Resposta A"},
+            {"role": "user", "content": "Pergunta repetida entre conversas"},
+            {"role": "assistant", "content": "Resposta final A"},
+        ]
+        rows[0]["user"] = "Contexto anterior A\\nPergunta repetida entre conversas"
+        rows[1]["messages"] = [
+            {"role": "user", "content": "Contexto anterior B"},
+            {"role": "assistant", "content": "Resposta B"},
+            {"role": "user", "content": "Pergunta repetida entre conversas"},
+            {"role": "assistant", "content": "Resposta final B"},
+        ]
+        rows[1]["user"] = "Contexto anterior B\\nPergunta repetida entre conversas"
+
+        train, validation, test = split_conversations(rows, seed=20261224)
+        split_by_origin = {}
+        for split_name, partition in (
+            ("train", train),
+            ("validation", validation),
+            ("test", test),
+        ):
+            for row in partition:
+                split_by_origin[row["families"]["origin"]] = split_name
+
+        self.assertEqual(
+            split_by_origin[rows[0]["families"]["origin"]],
+            split_by_origin[rows[1]["families"]["origin"]],
+        )
+        self.assertEqual(len(train) + len(validation) + len(test), len(rows))
 
     def test_assistant_eos_is_trainable_but_user_eos_is_not(self):
         row = {
