@@ -678,6 +678,51 @@ def masked_loss(model,x,y,mask,eos_token_id=None,eos_loss_weight=1.0):
     return loss_sum/token_count.clamp_min(1)
 
 
+def plan_context_budget(prompt_token_count, context_size, requested_new_tokens, use_kv_cache=True):
+    """Replica as coerções numéricas e o orçamento de bach_runtime.js."""
+    def js_number(value, fallback):
+        try:
+            number = float(value)
+        except (TypeError, ValueError):
+            return fallback
+        return fallback if math.isnan(number) or number == 0 else number
+
+    def js_floor(value):
+        return math.floor(value) if math.isfinite(value) else value
+
+    context_value = js_number(context_size, 256.0)
+    context = max(1, js_floor(context_value))
+    requested_value = js_number(requested_new_tokens, 160.0)
+    requested = max(1, min(512, js_floor(requested_value)))
+    prompt_value = js_number(prompt_token_count, 0.0)
+    prompt_tokens = max(0, js_floor(prompt_value))
+    if not use_kv_cache:
+        prompt_budget = context
+        max_new_tokens = requested
+    else:
+        minimum_reply = min(requested, max(1, min(32, js_floor(context / 8))))
+        available_reply = context - min(prompt_tokens, context - minimum_reply)
+        max_new_tokens = min(requested, max(minimum_reply, available_reply))
+        prompt_budget = max(1, context - max_new_tokens)
+    return {
+        "max_new_tokens": max_new_tokens,
+        "prompt_budget": prompt_budget,
+        "prompt_truncated": prompt_tokens > prompt_budget,
+        "omitted_prompt_tokens": max(0, prompt_tokens - prompt_budget),
+    }
+
+
+def truncate_prompt_ids(prompt_ids, prompt_budget):
+    """Aplica o mesmo corte head/tail do runtime JS, preservando a ordem."""
+    ids = list(prompt_ids)
+    budget = max(1, int(prompt_budget))
+    if len(ids) <= budget:
+        return ids
+    head_count = max(1, math.floor(budget * 0.35))
+    tail_count = max(1, budget - head_count)
+    return ids[:head_count] + ids[-tail_count:]
+
+
 def fingerprint_state_dict(state_dict):
     """Hash determinístico dos nomes, formas, tipos e bytes dos tensores."""
     digest = hashlib.sha256()
@@ -767,11 +812,12 @@ def generate_validation_previews(model,rows,tokenizer,context,device,count=5,max
             if role=="assistant" and eos_id is not None:
                 prompt_ids.append(int(eos_id))
         prompt_ids.extend(tokenizer.encode("BACH:\n"))
-        prompt_ids=prompt_ids[-int(context):]
+        context_plan = plan_context_budget(len(prompt_ids), context, max_new_tokens, use_kv_cache=True)
+        prompt_ids = truncate_prompt_ids(prompt_ids, context_plan["prompt_budget"])
         if not prompt_ids:
             continue
         x=torch.tensor([prompt_ids],dtype=torch.long,device=device)
-        generated=model.generate(x,max_new_tokens=max_new_tokens,temperature=0.7,top_k=1,eos_token_id=eos_id)
+        generated=model.generate(x,max_new_tokens=context_plan["max_new_tokens"],temperature=0.7,top_k=1,eos_token_id=eos_id)
         new_ids=generated[0,len(prompt_ids):].tolist()
         previews.append({
             "validation_index":index,
