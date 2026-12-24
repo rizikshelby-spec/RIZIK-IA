@@ -13,7 +13,9 @@
     "validation_split": null,
     "test_split": null,
     "checkpoint_modified": false,
-    "training_started": false
+    "training_started": false,
+    "checkpoint_distribution_permission": false,
+    "sft_started": false
   },
   "candidates": [
     {
