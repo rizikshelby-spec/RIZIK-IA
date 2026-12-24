@@ -70,7 +70,7 @@ class HumanCollectionPlanTests(unittest.TestCase):
         self.assertIn("Checkpoint derivado", text)
         self.assertIn("Direitos morais", text)
         self.assertIn("revisão jurídica", text)
-        self.assertIn("[REMUNERAÇÃO/CONTRAPRESTAÇÃO]", text)
+        self.assertIn("[VALOR / GRATUITA / OUTRA CONDIÇÃO", text)
 
     def test_registry_reserves_all_outer_cohorts_before_collection(self):
         registry_path = ROOT / "corpus_conversas" / "contribuicoes_humanas" / "registro_coortes_v2.json"
