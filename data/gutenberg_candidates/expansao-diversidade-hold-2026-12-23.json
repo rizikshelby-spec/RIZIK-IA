@@ -8,6 +8,8 @@
     "commercial_use_allowed": false,
     "legal_reviewed": false,
     "independent_reviews_complete": false,
+    "checkpoint_distribution_permission": false,
+    "sft_started": false,
     "document_sha256": null,
     "train_split": null,
     "validation_split": null,
