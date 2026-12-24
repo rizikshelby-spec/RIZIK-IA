@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#18181b">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; child-src 'self' blob: data: https:; frame-src 'self' blob: data: https:; connect-src 'self' https: data: blob:; object-src 'none'; base-uri 'self';">
 <title>BACH AI</title>
-<meta name="bach-audit-build" content="2026-12-24-bach-cloud-failure-opt-in-01">
+<meta name="bach-audit-build" content="2026-12-24-bach-solver-quality-repair-01">
 <style>
 :root{
   --bg:#18181b;--panel:rgba(24,24,28,.90);--panel2:rgba(20,20,24,.98);
@@ -2548,6 +2548,17 @@ async function rotear(texto, profundidadeRoteamento = 0) {
   if (tarefaDeterministica?.texto) {
     falar(tarefaDeterministica.texto, "bot", tarefaDeterministica.origem || "🧩 solucionador determinístico");
     return;
+  }
+
+  // Fatos estáticos locais têm prioridade sobre trechos genéricos do RAG.
+  // Pedidos explícitos de pesquisa, links ou fontes continuam seguindo a rota de pesquisa.
+  const pediuPesquisaExplicita = /\b(?:pesquise|pesquisar|procure|buscar|busque|fontes?|refer[eê]ncias?|links?|na internet|na web)\b/i.test(texto);
+  if (!pediuPesquisaExplicita) {
+    const fatoLocalDireto = Fatos.responder(texto);
+    if (fatoLocalDireto) {
+      falar(fatoLocalDireto, "bot", "📘 fato local verificado");
+      return;
+    }
   }
 
   if (ehComandoCurto && /^\/adulto(?:\s+|$)/i.test(texto.trim())) {
