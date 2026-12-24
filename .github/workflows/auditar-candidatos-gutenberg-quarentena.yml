@@ -7,6 +7,10 @@ on:
       - "data/gutenberg_candidates/expansao-diversidade-hold-2026-12-23.json"
       - "scripts/auditar_candidatos_gutenberg_hashes.py"
       - "scripts/testar_auditar_candidatos_gutenberg_hashes.py"
+      - "scripts/importar_gutenberg_ptbr_review.py"
+      - "scripts/testar_importar_gutenberg_ptbr_review.py"
+      - "scripts/auditar_hashes_limpos_gutenberg.py"
+      - "scripts/testar_auditar_hashes_limpos_gutenberg.py"
       - ".github/workflows/auditar-candidatos-gutenberg-quarentena.yml"
   pull_request:
     branches: [main]
@@ -36,10 +40,12 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Test parser and duplicate-signal logic
+      - name: Test raw-hash, production cleaner and review-queue gates
         run: |
-          python -m py_compile scripts/auditar_candidatos_gutenberg_hashes.py scripts/testar_auditar_candidatos_gutenberg_hashes.py
+          python -m py_compile scripts/auditar_candidatos_gutenberg_hashes.py scripts/testar_auditar_candidatos_gutenberg_hashes.py scripts/importar_gutenberg_ptbr_review.py scripts/testar_importar_gutenberg_ptbr_review.py scripts/auditar_hashes_limpos_gutenberg.py scripts/testar_auditar_hashes_limpos_gutenberg.py
           python -m unittest scripts.testar_auditar_candidatos_gutenberg_hashes -v
+          python -m unittest scripts.testar_importar_gutenberg_ptbr_review -v
+          python -m unittest scripts.testar_auditar_hashes_limpos_gutenberg -v
 
       - name: Download exact Gutenberg files and calculate hashes in quarantine
         run: |
@@ -47,11 +53,19 @@ jobs:
             --manifest data/gutenberg_candidates/expansao-diversidade-hold-2026-12-23.json \
             --output /tmp/bach-gutenberg-quarantine-audit/report.json
 
-      - name: Preserve hash and overlap report only
+      - name: Calculate official clean-text hashes for the five review candidates
+        run: |
+          python scripts/auditar_hashes_limpos_gutenberg.py \
+            --candidate-manifest data/gutenberg_candidates/expansao-diversidade-hold-2026-12-23.json \
+            --output /tmp/bach-gutenberg-clean-hashes/clean_hash_report.json
+
+      - name: Preserve hash-only audit reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: bach-gutenberg-quarantine-hash-audit
-          path: /tmp/bach-gutenberg-quarantine-audit/report.json
+          path: |
+            /tmp/bach-gutenberg-quarantine-audit/report.json
+            /tmp/bach-gutenberg-clean-hashes/clean_hash_report.json
           if-no-files-found: warn
           retention-days: 30
