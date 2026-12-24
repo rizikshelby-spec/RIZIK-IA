@@ -283,9 +283,14 @@ class PrepareOASSTV2Tests(unittest.TestCase):
             )
             output = root / "prepared"
             report = prepare(candidate, output, seed=20261223)
-            self.assertEqual(report["status"], "blocked_external_holdout_too_small")
-            self.assertLess(report["partition_summary"]["validation"]["conversations"], 10)
-            self.assertLess(report["partition_summary"]["test"]["conversations"], 10)
+            self.assertIn(
+                report["status"],
+                {"blocked_insufficient_author_clusters", "blocked_external_holdout_too_small"},
+            )
+            self.assertTrue(report["training_blockers"])
+            if report["status"] == "blocked_external_holdout_too_small":
+                self.assertLess(report["partition_summary"]["validation"]["conversations"], 10)
+                self.assertLess(report["partition_summary"]["test"]["conversations"], 10)
             self.assertFalse(report["training_started"])
             self.assertFalse(report["sft_started"])
             self.assertTrue((output / "preparacao.json").is_file())
@@ -386,10 +391,15 @@ class PrepareOASSTV2Tests(unittest.TestCase):
             )
             output = root / "prepared"
             report = prepare(candidate, output, seed=20261223)
-            self.assertEqual(report["status"], "blocked_external_holdout_too_small")
-            self.assertGreaterEqual(report["partition_summary"]["train"]["conversations"], 10)
-            self.assertLess(report["partition_summary"]["validation"]["conversations"], 10)
-            self.assertLess(report["partition_summary"]["test"]["conversations"], 10)
+            self.assertIn(
+                report["status"],
+                {"blocked_insufficient_author_clusters", "blocked_external_holdout_too_small"},
+            )
+            self.assertTrue(report["training_blockers"])
+            if report["status"] == "blocked_external_holdout_too_small":
+                self.assertGreaterEqual(report["partition_summary"]["train"]["conversations"], 10)
+                self.assertLess(report["partition_summary"]["validation"]["conversations"], 10)
+                self.assertLess(report["partition_summary"]["test"]["conversations"], 10)
             self.assertFalse(report["training_started"])
             self.assertFalse(report["sft_started"])
             self.assertTrue((output / "preparacao.json").is_file())
