@@ -140,6 +140,34 @@ class IndependentGeneralizationGateTests(unittest.TestCase):
                 finally:
                     os.chdir(old_cwd)
 
+    def test_rejects_pull_request_report_even_if_other_fields_look_valid(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            report = valid_report()
+            report["ci"]["ref"] = "refs/pull/12/merge"
+            path, digest = self._write(root, report)
+            old_cwd = Path.cwd()
+            try:
+                import os
+                os.chdir(root)
+                with self.assertRaisesRegex(ValueError, "precisa vir da main"):
+                    validate(path.name, digest, "12345")
+            finally:
+                os.chdir(old_cwd)
+
+    def test_rejects_commit_sha_not_matching_official_run(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            path, digest = self._write(root, valid_report())
+            old_cwd = Path.cwd()
+            try:
+                import os
+                os.chdir(root)
+                with self.assertRaisesRegex(ValueError, "não corresponde ao commit"):
+                    validate(path.name, digest, "12345", "b" * 40)
+            finally:
+                os.chdir(old_cwd)
+
     def test_rejects_report_from_a_different_workflow_run(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
