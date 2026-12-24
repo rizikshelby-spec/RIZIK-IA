@@ -62,6 +62,47 @@ def _normalize_message_for_duplicate_check(value: str) -> str:
     return " ".join(normalized.split())
 
 
+def _message_token_shingles(messages: list[dict[str, Any]], width: int = 3) -> set[tuple[str, ...]]:
+    """Return role-aware token trigrams for lexical review, not semantic matching."""
+    shingles: set[tuple[str, ...]] = set()
+    for message in messages:
+        role = message["role"]
+        tokens = _normalize_message_for_duplicate_check(message["content"]).split()
+        for index in range(max(0, len(tokens) - width + 1)):
+            shingles.add((role, *tokens[index:index + width]))
+    return shingles
+
+
+def _lexical_similarity_candidates(
+    conversations_by_id: dict[str, dict[str, Any]], threshold: float = 0.80
+) -> list[dict[str, Any]]:
+    """Find high-overlap conversation pairs for human review; never auto-block."""
+    indexed = []
+    for conversation_id, row in conversations_by_id.items():
+        messages = row.get("messages")
+        if not isinstance(messages, list) or _validate_messages(messages):
+            continue
+        shingles = _message_token_shingles(messages)
+        if shingles:
+            indexed.append((conversation_id, shingles))
+    candidates = []
+    for left_index, (left_id, left_set) in enumerate(indexed):
+        for right_id, right_set in indexed[left_index + 1:]:
+            union = left_set | right_set
+            if not union:
+                continue
+            similarity = len(left_set & right_set) / len(union)
+            if similarity >= threshold:
+                candidates.append({
+                    "conversation_id_a": left_id,
+                    "conversation_id_b": right_id,
+                    "trigram_jaccard": round(similarity, 4),
+                    "review_required": True,
+                    "interpretation": "lexical_overlap_candidate_not_semantic_duplicate",
+                })
+    return sorted(candidates, key=lambda item: (-item["trigram_jaccard"], item["conversation_id_a"], item["conversation_id_b"]))
+
+
 def _validate_messages(messages: Any) -> str | None:
     if not isinstance(messages, list) or len(messages) < 2 or len(messages) % 2:
         return "messages precisa conter pelo menos dois turnos completos e alternados."
@@ -400,6 +441,7 @@ def audit_collection(
             if cohort.get("status") != "complete":
                 blockers.append(f"{cohort_id}: status precisa ser complete após revisão integral.")
 
+    lexical_review_candidates = _lexical_similarity_candidates(conversation_by_id)
     summary = {
         "reserved_cohorts": len(cohort_by_id),
         "reserved_train_cohorts": split_counts["train"],
@@ -429,6 +471,7 @@ def audit_collection(
         "schema_version": 1,
         "status": "blocked" if blockers else ("collection_complete_audit_passed" if strict_complete else "collection_partial_audit_passed"),
         "blockers": blockers,
+        "lexical_similarity_review_queue": lexical_review_candidates,
         "summary": summary,
         "training_eligible": False,
         "sft_started": False,
