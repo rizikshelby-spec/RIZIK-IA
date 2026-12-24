@@ -553,6 +553,22 @@
       "status": "excluded_noncommercial",
       "license": "CC BY-NC 4.0",
       "reason": "A ficha do projeto declara CC BY-NC 4.0. Apesar de ser um corpus de diálogos espontâneos multi-speaker em PT-BR com valor de pesquisa, a restrição NãoComercial não atende ao uso comercial da BACH."
+    },
+    {
+      "id": "TALKBANK-CORAL-BRASIL-COMMERCIAL-LLM-BLOCK",
+      "name": "TalkBank / C-ORAL-BRASIL I e II",
+      "url": "https://talkbank.org/0share/rules.html",
+      "status": "excluded_commercial_llm_prohibited",
+      "license": "CC BY-NC-SA 4.0, salvo indicação específica do corpus",
+      "reason": "As regras gerais do TalkBank dizem expressamente que os dados não podem ser incorporados a produtos comerciais nem a LLMs. O C-ORAL-BRASIL II está hospedado no TalkBank e inclui subcorpora com permissões de publicação heterogêneas; a autorização de publicação de parte das gravações não substitui a proibição de uso em LLM nem concede direitos comerciais. Não importar para pré-treinamento ou SFT comercial. Reconsiderar somente com autorização escrita específica do titular e alteração/dispensa válida dos termos do TalkBank."
+    },
+    {
+      "id": "ATOS-DE-FALA-PTBR-SYNTHETIC",
+      "name": "Atos de Fala PT-BR — dataset de spans",
+      "url": "https://huggingface.co/datasets/lucianfialho/atos-de-fala-ptbr-dataset",
+      "status": "excluded_synthetic_not_human_dialogue",
+      "license": "CC BY 4.0",
+      "reason": "O próprio cartão declara que a v1 é sintética, gerada e anotada por pipeline com modelo professor; não é gold humano nem corpus de diálogos humanos. Não usar para satisfazer a exigência de diálogos humanos PT-BR ou como SFT conversacional humano. Pode ser reconsiderado separadamente apenas para experimento de classificação de atos de fala, após revisão de proveniência e sem confundir com dados humanos."
     }
   ],
   "data_tracks": [
