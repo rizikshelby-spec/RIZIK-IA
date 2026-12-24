@@ -33,7 +33,7 @@ A mudança não reescreve o histórico do checkpoint, não modifica pesos, token
 
 ## CI
 
-A execução inicial após a alteração do preparador encontrou falha na suíte Gutenberg porque os testes ainda refletiam o comportamento antigo. Uma segunda execução foi iniciada após a atualização dos testes; seu resultado precisa ser confirmado antes de declarar a correção validada. O workflow de preparação do corpus também foi acionado sobre o registro legado, que deve ser bloqueado até receber revisões válidas.
+A primeira execução após a alteração do preparador falhou porque a suíte ainda esperava o comportamento antigo. Após atualizar os testes para exigir três revisões independentes, a execução `51643726347` de `Validar BACH Generative Core` terminou com sucesso. O workflow de preparação `51643907476` também terminou com sucesso operacional: o preflight identificou a ausência de revisão independente no registro legado e pulou download, preparação, combinação, medição e publicação de artefato. Isso é confirmação do bloqueio esperado, não aprovação do corpus. O workflow foi então ajustado para registrar qualquer `PermissionError` de autorização/revisão como estado bloqueado, em vez de tentar seguir com a preparação.
 
 ## Próximas condições
 
