@@ -13,6 +13,7 @@
     "language",
     "origin",
     "participants",
+    "message_authorship",
     "reviewers",
     "status",
     "training_permission",
@@ -93,7 +94,7 @@
             "const": true
           },
           "consent_granted": {
-            "type": "boolean"
+            "const": true
           },
           "consent_date": {
             "type": "string",
@@ -223,6 +224,34 @@
     "attribution_policy_ref": {
       "type": "string",
       "minLength": 3
+    },
+    "message_authorship": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "user_prompt_author_pseudonym",
+        "assistant_target_author_pseudonym",
+        "assistant_target_human_authored",
+        "assistant_target_not_ai_generated"
+      ],
+      "properties": {
+        "user_prompt_author_pseudonym": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{2,79}$",
+          "description": "Pseudônimo do participante humano que escreveu as mensagens user."
+        },
+        "assistant_target_author_pseudonym": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{2,79}$",
+          "description": "Pseudônimo do participante humano que escreveu as respostas assistant que serão supervisionadas no SFT e usadas para a família de autoria do split."
+        },
+        "assistant_target_human_authored": {
+          "const": true
+        },
+        "assistant_target_not_ai_generated": {
+          "const": true
+        }
+      }
     }
   },
   "allOf": [
