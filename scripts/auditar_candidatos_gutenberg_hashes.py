@@ -100,7 +100,11 @@ def compare_records(left: dict[str, Any], right: dict[str, Any]) -> dict[str, An
     return {
         "left": left["source_id"],
         "right": right["source_id"],
-        "same_author_family": normalize(left["author"]) == normalize(right["author"]),
+        "same_author_family": (
+            left.get("author_family_key") or normalize(str(left["author"]))
+        ) == (
+            right.get("author_family_key") or normalize(str(right["author"]))
+        ),
         "shared_7gram_shingles": intersection,
         "jaccard_7gram": round(jaccard, 8),
         "containment_of_smaller_7gram_set": round(containment, 8),
@@ -110,20 +114,67 @@ def compare_records(left: dict[str, Any], right: dict[str, Any]) -> dict[str, An
 
 
 def load_discoveries(manifest: dict[str, Any]) -> list[dict[str, Any]]:
+    if manifest.get("status") != "quarantine_only_all_permissions_false":
+        raise ValueError("Manifesto não está no estado quarantine_only_all_permissions_false")
+    policy = manifest.get("policy")
+    if not isinstance(policy, dict):
+        raise ValueError("Manifesto sem bloco policy válido")
+
+    required_false_flags = (
+        "import_started",
+        "training_permission",
+        "commercial_use_allowed",
+        "checkpoint_distribution_permission",
+        "legal_reviewed",
+        "independent_reviews_complete",
+        "training_started",
+        "sft_started",
+        "checkpoint_modified",
+    )
+    for flag in required_false_flags:
+        if policy.get(flag) is not False:
+            raise ValueError(f"Manifesto não está em quarentena: policy.{flag} deve ser false")
+    for field in ("train_split", "validation_split", "test_split", "document_sha256"):
+        if policy.get(field) is not None:
+            raise ValueError(f"Manifesto não está em quarentena: policy.{field} deve ser null")
+
     discoveries = manifest.get("additional_discoveries_quarantined")
     if not isinstance(discoveries, list) or len(discoveries) != 5:
         raise ValueError("Esperados exatamente cinco registros adicionais em quarentena")
     for record in discoveries:
+        if not isinstance(record, dict):
+            raise ValueError("Registro de candidato inválido")
+        source_id = str(record.get("source_id", ""))
+        match = re.fullmatch(r"PG-(\\d+)", source_id)
+        if not match:
+            raise ValueError(f"ID Gutenberg inválido: {source_id}")
+        ebook_id = match.group(1)
+        if record.get("ebook_url") != f"https://www.gutenberg.org/ebooks/{ebook_id}":
+            raise ValueError(f"{source_id}: URL de catálogo não corresponde ao ID")
+        for field in ("title", "author"):
+            if not isinstance(record.get(field), str) or not record[field].strip():
+                raise ValueError(f"{source_id}: campo {field} ausente")
         if record.get("status") != "triage_only_hash_pinned_diagnostic_only":
-            raise ValueError(f"{record.get('source_id')}: status de hash-pinning inesperado")
+            raise ValueError(f"{source_id}: status de hash-pinning inesperado")
         if not re.fullmatch(r"[0-9a-f]{64}", str(record.get("source_sha256", "")).lower()):
             raise ValueError(f"{record.get('source_id')}: source_sha256 ausente/inválido")
         if not re.fullmatch(r"[0-9a-f]{64}", str(record.get("body_sha256", "")).lower()):
             raise ValueError(f"{record.get('source_id')}: body_sha256 ausente/inválido")
-        if record.get("training_permission") is not False or record.get("commercial_use_allowed") is not False:
-            raise ValueError(f"{record.get('source_id')}: permissão deve permanecer false")
-        if record.get("imported") is not False or record.get("split") is not None:
-            raise ValueError(f"{record.get('source_id')}: import/split inesperado")
+        required_record_flags = (
+            "training_permission",
+            "commercial_use_allowed",
+            "checkpoint_distribution_permission",
+            "independent_reviews_complete",
+            "imported",
+        )
+        for field in required_record_flags:
+            if record.get(field) is not False:
+                raise ValueError(f"{source_id}: {field} deve permanecer false")
+        if record.get("split") is not None:
+            raise ValueError(f"{source_id}: split inesperado em quarentena")
+        for field in ("legal_reviewed", "training_started", "sft_started", "checkpoint_modified"):
+            if field in record and record[field] is not False:
+                raise ValueError(f"{source_id}: {field} deve permanecer false")
     return discoveries
 
 
@@ -154,10 +205,13 @@ def audit(manifest_path: Path) -> dict[str, Any]:
             if body_sha256 != str(record["body_sha256"]).lower():
                 raise ValueError(f"{record['source_id']}: hash do corpo mudou desde o pin")
             tokens = body_tokens(body)
+            canonical_author = str(record["author"]).strip()
             row = {
                 "source_id": record["source_id"],
                 "title": title,
-                "author": author,
+                "author": canonical_author,
+                "source_author_metadata": author,
+                "author_family_key": normalize(canonical_author),
                 "ebook_url": record["ebook_url"],
                 "download_url": f"https://www.gutenberg.org/cache/epub/{ebook_id}/pg{ebook_id}.txt",
                 "raw_sha256": raw_sha256,
@@ -198,9 +252,17 @@ def audit(manifest_path: Path) -> dict[str, Any]:
         "limits": [
             "SHA-256 pins the downloaded Project Gutenberg raw file and extracted body bytes; it is not a legal-rights opinion.",
             "Seven-token shingle overlap is a heuristic, not semantic or textual-identity proof.",
-            "Only the three João Marques de Carvalho works share an author; other pairs are cross-author controls.",
+            "Comparisons cover only the five additional discoveries in this manifest, not the 14-item review queue or the 23-source base corpus.",
+            "Author-family matching uses the canonical author in the candidate catalog; the raw Project Gutenberg header is preserved separately.",
             "The files were held only in an ephemeral runner directory and were not committed or uploaded.",
         ],
+        "comparison_scope": {
+            "source_ids": [row["source_id"] for row in checked],
+            "within_additional_discoveries_only": True,
+            "existing_14_candidate_queue_compared": False,
+            "approved_23_source_corpus_compared": False,
+            "duplicate_screening_complete": False,
+        },
         "permissions": {
             "training_permission": False,
             "commercial_use_allowed": False,
