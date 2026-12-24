@@ -67,3 +67,39 @@ A base Gutenberg v2 foi exportada e passou pela comparação numérica PyTorch/O
 - ONNX: hashes conferidos nos artefatos inspecionados e equivalência numérica reportada como aprovada; isso não aprova a qualidade das respostas.
 - Próximo bloqueio real: ampliar dados humanos PT-BR com autorização comercial explícita, diversidade real de autores/famílias e revisão de privacidade/direitos; atingir os mínimos do preflight; só então considerar novo SFT.
 - Não mover holdouts para treino, não usar o benchmark congelado no treino, não importar candidatos com direitos pendentes e não promover checkpoint sem avaliação independente e revisão humana do hash exato.
+
+## Atualização — orçamento e diversidade do candidato combinado (24/12/2026)
+
+Workflow de preparação sem treinamento: run `51625341732`, artefato `17783889555` (`bach-approved-pretraining-corpus-candidate`). O job preparou e validou os arquivos, calculou o orçamento real BPE v2 e preservou o resultado. O próprio relatório registra `training_started=false`, `active_corpus_modified=false` e `checkpoint_modified=false`.
+
+| Medida | Resultado |
+|---|---:|
+| Documentos / fontes | 23 / 23 |
+| Obras Gutenberg / atos oficiais | 12 / 11 |
+| Documentos train / validation / test | 19 / 2 / 2 |
+| Caracteres de treino | 5.220.591 |
+| Tokens BPE v2 de treino (com EOS por documento) | 1.676.586 |
+| Tokens BPE v2 por parâmetro | 0,756823 |
+| Referência operacional configurada | 44.305.920 tokens |
+| Fração dessa referência | 3,7841% |
+| Déficit para essa referência | 42.629.334 tokens |
+
+A referência de 20 tokens por parâmetro é o piso operacional escolhido para este projeto, não uma lei universal de treinamento. O resultado medido fica muito abaixo dela e o relatório `meets_reference=false`. A preparação terminou verde porque mediu, validou integridade e preservou o candidato; não porque liberou o pré-treino.
+
+### Bloqueios de revisão e autoria encontrados no manifesto exato
+
+A leitura do artefato `fontes.json` encontrou 23 fontes com status de revisão de nível de proprietário ou verificação de texto normativo oficial, mas os blocos `content_review`, `independent_rights_review` e `commercial_review` estão sem pseudônimo, decisão, data, evidência e hash revisado. Isso representa 69 decisões independentes ausentes. O preflight estrito atual exige três revisores distintos por fonte, independentes do proprietário, vinculados ao SHA-256 exato; ele também exige escopo de privacidade/terceiros, jurisdição brasileira, adaptação e distribuição comercial de checkpoints. Portanto, `training_permission=true` no registro de preparação não substitui esses gates adicionais.
+
+A distribuição literária também continua inadequada:
+- Treino: nove obras de Machado de Assis, uma de Lima Barreto e nove atos normativos.
+- Validation: uma obra de Machado de Assis e um ato normativo.
+- Teste: uma obra de Machado de Assis e um ato normativo.
+- A família autoral Machado de Assis atravessa os três splits. Não há autores literários inéditos em validation nem em test.
+
+A separação por documento inteiro foi preservada, mas isso não resolve vazamento por autoria. Não é seguro iniciar pré-treino com este candidato até que o conteúdo passe pelas três revisões independentes e os splits sejam reconstruídos por autor/obra sem cruzamentos, além de atingir a diversidade e escala exigidas.
+
+### OASST permanece bloqueado
+
+O pacote de revisão independente `docs/REVISAO_INDEPENDENTE_OASST_2026-12-24.md` permanece documental. Os 411 caminhos elegíveis e 779 pares de preferência não são 411 conversas aprovadas para SFT. As seis revisões por fonte (conteúdo, direitos e escopo comercial/checkpoint para OASST1 e OASST2) ainda estão pendentes. Mesmo após aprovação jurídica, a autoria agregada precisa ser repartida por componentes indivisíveis e ampliada; o lote atual não alcança sozinho o mínimo de 500 conversas internas de treino.
+
+**Decisão desta atualização:** manter pré-treino, SFT e DPO bloqueados; não modificar nem promover checkpoints; não mover holdouts; manter os 31 casos congelados fora de qualquer treino.
