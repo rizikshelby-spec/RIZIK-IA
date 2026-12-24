@@ -28,7 +28,40 @@ const vectors = payload.texts.map((text) => {
 const segmentIds = payload.segments.map((segment) => tokenizer.encode(segment));
 const segmentedIds = segmentIds.flat();
 const joinedIds = tokenizer.encode(payload.segments.join(""));
-process.stdout.write(JSON.stringify({ vectors, segmentIds, segmentedIds, joinedIds }));
+const invalidChecks = {};
+for (const [name, ids] of [
+  ["negative", [-1]],
+  ["outOfRange", [tokenizer.vocabSize]],
+  ["fractional", [1.5]],
+  ["invalidUtf8", [255]]
+]) {
+  try { tokenizer.decode(ids); invalidChecks[name] = "accepted"; }
+  catch (error) { invalidChecks[name] = error.name; }
+}
+const afterEos = tokenizer.decode([tokenizer.eosTokenId, tokenizer.vocabSize + 10]);
+const incompleteDecoder = new TextDecoder("utf-8", { fatal: true });
+tokenizer.decodeToken(194, incompleteDecoder);
+let incompleteFlush;
+try { tokenizer.flush(incompleteDecoder); incompleteFlush = "accepted"; }
+catch (error) { incompleteFlush = error.name; }
+const invalidStreamDecoder = new TextDecoder("utf-8", { fatal: true });
+let invalidStream;
+try { tokenizer.decodeToken(255, invalidStreamDecoder); invalidStream = "accepted"; }
+catch (error) { invalidStream = error.name; }
+const legacyPayload = {
+  ...payload.tokenizer,
+  type: "byte-bpe-v1",
+  vocab_size: payload.tokenizer.tokens.length
+};
+delete legacyPayload.eos_token_id;
+const legacyTokenizer = createByteBPETokenizer(legacyPayload);
+let legacyNullId;
+try { legacyTokenizer.decodeToken(null, new TextDecoder("utf-8", { fatal: true })); legacyNullId = "accepted"; }
+catch (error) { legacyNullId = error.name; }
+process.stdout.write(JSON.stringify({
+  vectors, segmentIds, segmentedIds, joinedIds, invalidChecks, afterEos,
+  incompleteFlush, invalidStream, legacyNullId
+}));
 """
 
 
@@ -127,6 +160,19 @@ class PythonJavaScriptBPEParityTests(unittest.TestCase):
         self.assertEqual(actual["segmentIds"], expected_segment_ids)
         self.assertEqual(actual["segmentedIds"], expected_segmented_ids)
         self.assertEqual(actual["joinedIds"], tokenizer.encode("".join(segments)))
+        self.assertEqual(actual["afterEos"], "")
+        self.assertEqual(
+            actual["invalidChecks"],
+            {
+                "negative": "RangeError",
+                "outOfRange": "RangeError",
+                "fractional": "TypeError",
+                "invalidUtf8": "TypeError",
+            },
+        )
+        self.assertEqual(actual["incompleteFlush"], "TypeError")
+        self.assertEqual(actual["invalidStream"], "TypeError")
+        self.assertEqual(actual["legacyNullId"], "RangeError")
         self.assertNotEqual(
             actual["segmentedIds"],
             actual["joinedIds"],
