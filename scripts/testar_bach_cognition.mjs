@@ -569,6 +569,31 @@ assert.match(imperfectReply?.text||"",/ainda não validado/i);
 assert.equal(imperfectReply?.responseAudit?.passed,false,
  "uma resposta experimental imperfeita precisa permanecer explicitamente reprovada");
 
+let experimentalMemoryReads=0;
+let isolatedExperimentalPrompt="";
+const isolatedExperimentalLLM={
+ hasModel:()=>true,
+ loadModel:async()=>experimentalManifest,
+ generate:async(prompt)=>{isolatedExperimentalPrompt=prompt;return "Resposta local sem memória externa.";}
+};
+const isolatedExperimentalReply=await BACHCognition.respond("Retome o assunto anterior.",{
+ llm:isolatedExperimentalLLM,
+ allowExperimentalGeneration:true,
+ requireKnowledgeIndex:false,
+ history:[
+  {type:"user",text:"Estamos falando do meu projeto."},
+  {type:"bot",text:"Sim, do seu projeto."}
+ ],
+ getMemoryContext:()=>{experimentalMemoryReads++;return "SEGREDO_RAG_CONTEUDO_EXTERNO";}
+});
+assert.ok(isolatedExperimentalReply?.text,"o modo experimental deve gerar usando apenas o histórico fornecido");
+assert.equal(experimentalMemoryReads,0,
+ "o checkpoint-base experimental não pode consultar memória/RAG");
+assert.doesNotMatch(isolatedExperimentalPrompt,/SEGREDO_RAG_CONTEUDO_EXTERNO/,
+ "conteúdo de memória/RAG não pode entrar no prompt experimental");
+assert.match(isolatedExperimentalPrompt,/Estamos falando do meu projeto/,
+ "o histórico da própria conversa precisa continuar disponível");
+
 activeExperimentalStatus=experimentalStatusV2;
 let v2LoadOptions=null;
 const experimentalLLMV2={
