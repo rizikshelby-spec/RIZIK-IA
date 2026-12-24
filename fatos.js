@@ -384,7 +384,10 @@ function consertar(lista) {
 function capital(t) {
   const m = t.match(/^(?:(?:qual|me diga|diga) (?:e )?)?(?:a )?capital (?:d[aeo]s? )?(.+)$/);
   if (!m) return null;
-  const nome = m[1].replace(/\b(mesmo|mesma|hoje|atual)\b/g, "").trim();
+  const nome = m[1]
+    .replace(/[?!.].*$/, "")
+    .replace(/\b(mesmo|mesma|hoje|atual)\b/g, "")
+    .trim();
   const c = Object.hasOwn(CAPITAIS, nome) ? CAPITAIS[nome] : null;
   return c ? "🏙️ Capital — " + c[0] + ": " + c[1].replace(/\.$/, "") + "." : null;
 }
