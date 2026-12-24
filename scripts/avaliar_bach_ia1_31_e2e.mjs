@@ -8,11 +8,17 @@ const SITE = process.env.BACH_TEST_URL || "https://rizikshelby-spec.github.io/RI
 const CASES_FILE = resolve(ROOT, "avaliacao/casos.jsonl");
 const CRITERIA_FILE = resolve(ROOT, "avaliacao/criterios.json");
 const INDEX_HTML = readFileSync(resolve(ROOT, "index.html"), "utf8");
-const parserModuleMatch = INDEX_HTML.match(/loadMod\("compreensao_instrucoes\\.js",\\s*"([^"]+)"\\)/);
-if (!parserModuleMatch) {
+const parserModuleMarker = 'loadMod("compreensao_instrucoes.js", "';
+const parserModuleMarkerIndex = INDEX_HTML.indexOf(parserModuleMarker);
+if (parserModuleMarkerIndex < 0) {
   throw new Error("Não foi possível identificar no index.html a versão de produção do parser IA 1.");
 }
-const PRODUCTION_PARSER_MODULE = parserModuleMatch[1];
+const parserModuleStart = parserModuleMarkerIndex + parserModuleMarker.length;
+const parserModuleEnd = INDEX_HTML.indexOf('"', parserModuleStart);
+if (parserModuleEnd < 0) {
+  throw new Error("A URL do parser IA 1 no index.html está incompleta.");
+}
+const PRODUCTION_PARSER_MODULE = INDEX_HTML.slice(parserModuleStart, parserModuleEnd);
 const EXPECTED_CASES = 31;
 const BLOCKED_AI_HOSTS = [
   "openai.com", "anthropic.com", "generativelanguage.googleapis.com",
