@@ -2,7 +2,7 @@
  * Alinhado com rede_neural.js?v=78, brain.js?v=79, fatos.js?v=78 e saberes_pro.js?v=78.
  */
 
-import { RedeNeural, INTENCOES } from "./rede_neural.js?v=85";
+import { RedeNeural, INTENCOES } from "./rede_neural.js?v=86";
 import { RizikBrain } from "./brain.js?v=79";
 import { Fatos } from "./fatos.js?v=78";
 import { SaberesPro } from "./saberes_pro.js?v=78";
