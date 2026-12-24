@@ -240,7 +240,7 @@ def build_source_record(work: dict, registry_record: dict[str, str], approval_ev
         "authorization_evidence": approval_evidence,
         "license_evidence_url": registry_record["license_evidence_url"],
         "attribution_obligations": registry_record["attribution_obligations"],
-        "review_status": "independent_review_pending_until_all_three_roles_approved",
+        "review_status": "owner_confirmed_item_level_rights_review",
         "content_review": _review_record(
             registry_record,
             "content",
