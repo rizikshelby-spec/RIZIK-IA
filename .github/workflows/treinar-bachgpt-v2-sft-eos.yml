@@ -144,11 +144,14 @@ jobs:
           report=json.loads(p.read_text(encoding="utf-8"))
           assert report["status"]=="prepared_and_validated"
           assert report["no_external_holdout_in_training"] is True
-          assert report["input_conversations"]>=300
-          assert report["pretrain_and_sft_train_partition"]>=200
-          assert report["external_validation_holdout"]>=25
-          assert report["external_test_holdout"]>=25
-          assert len(report["categories_train"])>=5
+          assert report["input_conversations"]>=1800
+          assert report["pretrain_and_sft_train_partition"]>=1440
+          assert report["external_validation_holdout"]>=180
+          assert report["external_test_holdout"]>=180
+          assert len(report["categories_train"])>=7
+          assert report["independent_family_counts"]["authorship"]>=9
+          for split in ("train","validation","test"):
+              assert report["partition_summary"][split]["families"]["authorship"]>=3
           base_manifest=json.loads(Path("artifacts/v2-preserved/bach-core/fontes.json").read_text(encoding="utf-8"))
           oasst_manifest=json.loads(Path("corpus_conversas/candidatos/openassistant_ptbr/fontes.json").read_text(encoding="utf-8"))
           base_sources={item["id"] for item in base_manifest["sources"]}
