@@ -21,19 +21,45 @@ O relatório inclui análise de sensibilidade, sem aplicar filtros. Excluir auto
 
 ### C-ORAL-BRASIL II / TalkBank
 
-A página TalkBank descreve interações espontâneas naturais, gravações de mídia e conversas telefônicas. Dentro do subcorpus de mídia, há 101 gravações: 51 da Rede Globo com autorização de publicação e 50 sem autorização informada. Isso não estabelece uma licença de treinamento generativo. Exigir os termos TalkBank vigentes e evidência por gravação/subcorpus; as 50 gravações sem autorização ficam excluídas. Mesmo as 51 autorizadas para publicação precisam de confirmação escrita para treinamento de LLM, uso comercial e checkpoint derivado.
+A página específica do C-ORAL-BRASIL II descreve interações espontâneas naturais, gravações de mídia e conversas telefônicas. No subcorpus de mídia, há 101 gravações: 51 da Rede Globo com autorização de publicação e 50 sem autorização. **Isso não supera a regra geral do TalkBank:** salvo indicação expressa em contrário, os dados são CC BY-NC-SA 4.0; as regras vedam sua incorporação em produtos comerciais, inclusive LLMs. A própria política diz que empresas registradas podem receber acesso para desenvolver algoritmos, mas os dados não podem ser incluídos nos modelos. Além disso, a mídia não pode ser redistribuída na web sem permissão caso a caso.
 
-Fonte: https://talkbank.org/ca/access/C-ORAL-BRASIL-II.html
+Portanto, as 51 autorizações de publicação não equivalem a exceção para treinamento comercial, e as outras 50 gravações permanecem excluídas. O C-ORAL-BRASIL II fica **bloqueado para a BACH comercial** até existir exceção escrita do responsável e dos titulares competentes, aplicável a cada gravação/subcorpus, cobrindo expressamente treinamento de LLM, uso comercial, transcrições e checkpoint derivado. Sem essa exceção, não baixar nem importar qualquer item para treino.
+
+Fontes:
+- https://talkbank.org/ca/access/C-ORAL-BRASIL-II.html
+- https://talkbank.org/0share/rules.html
 
 ### SpeechData.ai — aquisição sob encomenda
 
-A ficha do Hugging Face descreve 2.000 horas de conversas espontâneas de duas pessoas, 200 falantes, transcrições verificadas por humanos e consentimento comercial assinado, com o rótulo `speechdata-commercial`. A página comercial atual de português brasileiro, porém, informa que o material é gravado sob encomenda e começa por um piloto; o cartão é apenas uma ficha e não hospeda os áudios. Disponibilidade, volume, preço e escopo dependem de cotação e contrato.
+A página comercial oficial informa explicitamente que não mantém um dataset PT-BR em estoque: conversas espontâneas entre duas pessoas são gravadas sob encomenda, a partir de **US$ 65 por hora de áudio**, com piloto inicial. A ficha do Hugging Face confirma que é somente um cartão e declara que não há dataset brasileiro disponível para baixar hoje. A página comercial descreve canais separados, transcrição humana quando contratada e consentimento comercial assinado pelos participantes; os usos publicados incluem ASR, TTS, voice AI e speech-LLM/audio-understanding. Isso não equivale automaticamente a licença para usar somente as transcrições em SFT de um LLM textual geral ou distribuir seus checkpoints. A oferta/volume efetivo e as condições precisam constar em cotação e contrato assinados.
 
-Nenhuma amostra foi solicitada e nada foi comprado. Antes de qualquer aquisição, o proprietário deve autorizar expressamente o custo. O contrato precisa mencionar transcrições para pré-treinamento/SFT de LLM, uso comercial do modelo, adaptação, retenção, privacidade/LGPD e distribuição de checkpoints, além de consentimento individual dos participantes e hashes do lote final.
+**Correção de proveniência:** não considerar alegações antigas de volume, como 2.000 horas/200 falantes, como estoque comprovado: as páginas oficiais atualmente consultadas dizem que o material PT-BR é gravado sob encomenda e que a ficha não hospeda dados.
+
+Nenhuma amostra foi solicitada e nada foi comprado. Não solicitar, reservar ou adquirir sem autorização expressa do proprietário. Antes de qualquer contratação, exigir cotação, piloto e contrato que cubram transcrições para pré-treinamento/SFT de LLM textual conversacional, uso comercial, adaptação, retenção, privacidade/LGPD, distribuição de checkpoints, consentimento individual, direitos do fornecedor, revisão independente e hashes do lote final.
 
 Fontes:
 - https://huggingface.co/datasets/SpeechDataAI/brazilian-portuguese-conversational-speech
 - https://www.speechdata.ai/datasets/portuguese-brazil
+
+### NCSpeech — Portuguese (pt-BR) Everyday Dialogues (em coleta)
+
+A página oficial descreve conversas espontâneas entre duas pessoas brasileiras sobre temas cotidianos, com cada participante gravado em canal separado e turnos/transcrições marcados no tempo. Na consulta de 24/12/2026, o painel informa **0,8 hora gravada**, **8 falantes**, **14 enunciados**, meta de 50 horas e **0 datasets disponíveis agora**. A coleta ainda está no início. O fornecedor declara que as gravações são consentidas e que os dados são licenciados sob modalidade comercial ou de pesquisa, mas informa que escopo, prazo e preço dependem do uso e do formato contratado.
+
+**Decisão:** candidato futuro de aquisição, não corpus disponível. Não baixar, requisitar amostra, reservar ou comprar sem autorização expressa do proprietário. Para qualquer uso textual da BACH, exigir transcrições humanas entregues e contrato assinado que cubra expressamente pré-treinamento/SFT de LLM textual, uso comercial do modelo, adaptação, retenção e distribuição de checkpoints; também verificar consentimento individual, direitos dos participantes, privacidade/LGPD, remoção de PII, autoria por turno, qualidade e hashes exatos. A licença comercial genérica de fala não substitui a permissão textual/LLM/checkpoint. Não converter automaticamente conversa pessoa-pessoa nos papéis user/assistant.
+
+Fontes:
+- https://ncspeech.org/pt/speech-data/portuguese
+- https://ncspeech.org/datasets/pt-dialogues
+
+### Brazilian Portuguese Movie Dialog Corpus — origem Cornell
+
+O repositório `lucsantana/movieDlgPT-BR` declara CC BY 4.0 para os arquivos processados, mas informa que a origem é o Cornell Movie-Dialogs Corpus. A documentação oficial de Cornell descreve esse corpus como diálogos ficcionais extraídos de roteiros de filmes. O repositório derivado também contém um arquivo `LICENSE` com texto GNU GPL-3.0, que não esclarece, por si só, os direitos do conteúdo textual.
+
+A licença CC BY 4.0 declarada pelo processador não prova que ele tinha autorização dos titulares dos roteiros originais para traduzir, redistribuir ou relicenciar esses diálogos. O candidato fica em **quarentena**, sem download/importação e sem pré-treinamento/SFT, até que haja cadeia de direitos verificável para os textos originais, tradução, uso comercial em LLM e distribuição de checkpoints.
+
+Fontes:
+- https://github.com/lucsantana/movieDlgPT-BR
+- https://www.cs.cornell.edu/~cristian/Cornell_Movie-Dialogs_Corpus.html
 
 ### COERLL — Conversa Brasileira
 
@@ -69,7 +95,7 @@ Fontes oficiais:
 ## 4. Próximas condições de dados
 
 1. Obter novos grupos humanos de autoria das respostas assistant, com consentimento e revisão independentes; não aproveitar o diagnóstico de cap como split aprovado.
-2. Para C-ORAL-BRASIL II, solicitar matriz de direitos por gravação e confirmar permissão comercial de treino/checkpoint antes de qualquer download.
+2. Para C-ORAL-BRASIL II, manter bloqueio pela licença padrão TalkBank CC BY-NC-SA 4.0, salvo exceção escrita específica e itemizada para LLM comercial/checkpoint; para NCSpeech, aguardar disponibilidade real, autorização de aquisição e contrato textual/LLM/checkpoint antes de qualquer pedido ou importação.
 3. Para SpeechData.ai, só avançar após autorização de aquisição, piloto e contrato que cubra explicitamente SFT textual de LLM e distribuição de checkpoints.
 4. Para COERLL, completar a auditoria dos 35 PDFs e remover traduções, notas e conteúdo de terceiros; usar somente texto português de diálogo no pré-treinamento, nunca SFT.
 5. Para Carolina, revisar cada um dos 15 candidatos de domínio público, resolver os sete possíveis e-mails/PII e provar status de direitos brasileiro da edição antes de promover qualquer item.
