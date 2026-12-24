@@ -349,7 +349,9 @@ function pluralizePortugueseNoun(noun) {
   // Exceções lexicais conhecidas às terminações produtivas em -l.
   const exceptions = new Map([
     ["mal", "males"],
-    ["cônsul", "cônsules"]
+    ["cônsul", "cônsules"],
+    ["álcool", "álcoois"],
+    ["gol", "gols"]
   ]);
   if (exceptions.has(base)) return exceptions.get(base);
 

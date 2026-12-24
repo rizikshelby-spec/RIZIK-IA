@@ -95,6 +95,9 @@ assert.match(lighthousePlural.texto, /Os faróis estão aqui/);
 const alcoholPlural = run("Corrija a concordância: 'Os álcool está aqui'.");
 assert.match(alcoholPlural.texto, /Os álcoois estão aqui/);
 
+const goalPlural = run("Corrija a concordância: 'Os gol está aqui'.");
+assert.match(goalPlural.texto, /Os gols estão aqui/);
+
 const photosynthesis = run("Explique resumidamente como ocorre a fotossíntese.");
 assert.match(photosynthesis.texto, /luz/i);
 assert.match(photosynthesis.texto, /glicose/i);
@@ -225,7 +228,7 @@ assert.equal(SolucionadorTarefas.responder("Preciso de uma análise complexa sem
 console.log(JSON.stringify({
   status: "passed",
   suite: "solucionadores determinísticos independentes",
-  cases: 46,
+  cases: 47,
   benchmark31: "não importado, não lido e não modificado",
   training: false,
   weights: "inalterados"
