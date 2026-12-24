@@ -1,0 +1,67 @@
+name: BACH — diagnóstico independente de checkpoints (20 tarefas)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/diagnosticar_transformer_independente.py"
+      - ".github/workflows/diagnosticar-transformer-independente.yml"
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Baixar artefato imutável dos checkpoints preservados
+        uses: actions/download-artifact@v4
+        with:
+          name: bachgpt-v2-oasst-candidate
+          repository: rizikshelby-spec/RIZIK-IA
+          run-id: "50815117936"
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: artifacts/checkpoint-archive
+      - name: Copiar somente pesos, tokenizer e manifestos permitidos
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          source = Path("artifacts/checkpoint-archive")
+          destination = Path("artifacts/diagnostic-input")
+          allowed = {
+              "bach-core/bach_core.pt", "bach-core/tokenizer.json", "bach-core/manifest.json",
+              "bach-chat/bach_core.pt", "bach-chat/tokenizer.json", "bach-chat/manifest.json",
+              "bach-chat/status.json",
+          }
+          for name in sorted(allowed):
+              src = source / name
+              if not src.is_file():
+                  raise SystemExit(f"Artefato sem arquivo obrigatório: {name}")
+              target = destination / name
+              target.parent.mkdir(parents=True, exist_ok=True)
+              target.write_bytes(src.read_bytes())
+          print("Copiados apenas os sete arquivos permitidos; benchmarks e previews não foram abertos.")
+          PY
+
+      - name: Instalar dependências CPU
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r requirements-motor.txt
+      - name: Validar sintaxe e executar comparação diagnóstica
+        run: |
+          python -m py_compile scripts/diagnosticar_transformer_independente.py motor_generativo.py tokenizador_bpe.py
+          python scripts/diagnosticar_transformer_independente.py --candidate-dir artifacts/diagnostic-input --output artifacts/transformer-diagnostic/report.json
+      - name: Preservar o relatório diagnóstico fora do corpus
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bach-transformer-independent-diagnostic-${{ github.sha }}
+          path: artifacts/transformer-diagnostic/report.json
+          if-no-files-found: warn
+          retention-days: 30
