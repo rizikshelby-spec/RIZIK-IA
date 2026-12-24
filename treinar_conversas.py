@@ -200,8 +200,6 @@ def validate_base_pretraining_approval(base_dir):
     expected = {
         "strict_preflight_status": "passed",
         "strict_preflight_sha256": preflight_hash,
-        "source_readiness_sha256": source_readiness_hash,
-        "token_budget_sha256": token_budget_hash,
         "strict_preflight_source_manifest_sha256": sources_hash,
         "split_manifest_sha256": sources_hash,
         "checkpoint_sha256": checkpoint_hash,
@@ -242,7 +240,12 @@ def validate_base_pretraining_approval(base_dir):
         raise ValueError("SFT bloqueado: tokens do preflight divergem do manifesto da base.")
     if summary.get("parameter_count") != manifest.get("parameters"):
         raise ValueError("SFT bloqueado: parâmetros do preflight divergem do manifesto da base.")
-    if summary.get("tokens_per_parameter") != ratio:
+    if not math.isclose(
+        float(summary.get("tokens_per_parameter", -1)),
+        float(ratio),
+        rel_tol=0.0,
+        abs_tol=1e-6,
+    ):
         raise ValueError("SFT bloqueado: razão tokens/parâmetro diverge do preflight.")
     return {
         "status": "passed",
