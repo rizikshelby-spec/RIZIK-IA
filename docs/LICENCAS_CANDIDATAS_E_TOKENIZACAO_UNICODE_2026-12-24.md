@@ -15,17 +15,19 @@ Esta alteração amplia a validação em três pontos:
 
 Os resultados não autorizam a troca do vocabulário do checkpoint atual. O baseline preservado continua separado do experimento BPE-2048/contexto 220. Um novo checkpoint exige corpus legalmente aprovado, treino separado e comparação independente; aumentar o número de tokens, por si só, não aumenta inteligência.
 
-## 2. Novo candidato: Tatoeba (texto, por sentença)
+## 2. Novo candidato: Tatoeba (prioridade ao subconjunto CC0)
 
-Fonte oficial: https://tatoeba.org/en/terms_of_use
-Exportações: https://downloads.tatoeba.org/exports/
+Downloads oficiais: https://tatoeba.org/en/downloads
+Termos: https://tatoeba.org/en/terms_of_use
+Índice dos exports: https://downloads.tatoeba.org/exports/
 
-Os termos do Tatoeba indicam CC BY 2.0 France como licença padrão das frases textuais, com atribuição obrigatória. A licença é tratada por sentença e a própria plataforma alerta que nem todo conteúdo tem direitos verificados. As licenças de áudio são diferentes.
+A exportação geral de frases textuais usa CC BY 2.0 France, mas a plataforma disponibiliza separadamente uma coleção de frases sob CC0 1.0 no arquivo sentences_CC0. A página oficial informa os campos ID, idioma, texto e data de modificação dessa coleção; o arquivo detalhado fornece autor/usuário e datas, enquanto sentences_base permite distinguir frases originais de traduções. A licença de áudio é separada e fica fora desta proposta.
 
-Uso proposto: candidato para cobertura lexical e texto linguístico, nunca como diálogo user/assistant. O código de idioma português (por) não separa português brasileiro de português europeu; não se deve inferir PT-BR só pelo idioma. A quantidade de frases efetivamente brasileiras, sua autoria original e as licenças individuais ainda não foram auditadas. Nenhum pacote foi baixado.
+A página de downloads inclui Portuguese entre os idiomas da coleção CC0, mas o código por não diferencia PT-BR de PT-PT ou outras variantes. A quantidade de frases originais de falantes brasileiros e a distribuição de autores não foram medidas; nenhum arquivo foi baixado.
 
-Gate: fixar exportação e SHA-256; conferir, registro a registro, ID, autor, idioma, texto e licença; manter atribuição; excluir áudio, itens sem autoria/licença, PII, conteúdo de terceiros sem origem comprovada e licenças NC/ND/SA sem análise específica; comprovar variante brasileira; revisar diversidade por autor. A entrada no catálogo está marcada como candidata, com todas as permissões em false.
+Uso proposto: somente a coleção sentences_CC0, inicialmente filtrada para frases originais (base=0), idioma por, autor identificado e revisão humana de variante PT-BR. Juntar pelo sentence_id aos exports detalhados e de original/tradução; fixar snapshot/data/SHA-256 e preservar autor, ID, proveniência e licença. Excluir traduções, itens sem autor, PII, conteúdo de terceiros sem origem, frases de qualidade inadequada e qualquer áudio. Não usar como diálogo SFT user/assistant.
 
+O export geral CC BY 2.0 France permanece fora desta primeira entrada: ele exigiria trilha separada de atribuição e revisão de cada registro. O candidato CC0 também permanece em quarentena; CC0 não elimina controles de privacidade, qualidade, proveniência, diversidade de autoria e variante linguística.
 ## 3. SciELO: CC BY 4.0 por artigo, não por portal
 
 Declaração oficial: https://www.scielo.org/pt-br/sobre-o-scielo/declaracao-de-acesso-aberto/
