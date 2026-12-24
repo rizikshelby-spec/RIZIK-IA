@@ -21,15 +21,19 @@ O relatório inclui análise de sensibilidade, sem aplicar filtros. Excluir auto
 
 ### C-ORAL-BRASIL II / TalkBank
 
-A página TalkBank descreve interações espontâneas naturais, gravações de mídia e conversas telefônicas. Dentro do subcorpus de mídia, há 101 gravações: 51 da Rede Globo com autorização de publicação e 50 sem autorização informada. Isso não estabelece uma licença de treinamento generativo. Exigir os termos TalkBank vigentes e evidência por gravação/subcorpus; as 50 gravações sem autorização ficam excluídas. Mesmo as 51 autorizadas para publicação precisam de confirmação escrita para treinamento de LLM, uso comercial e checkpoint derivado.
+A página específica do C-ORAL-BRASIL II descreve interações espontâneas naturais, gravações de mídia e conversas telefônicas. No subcorpus de mídia, há 101 gravações: 51 da Rede Globo com autorização de publicação e 50 sem autorização. **Isso não supera a regra geral do TalkBank:** salvo indicação expressa em contrário, os dados são CC BY-NC-SA 4.0; as regras vedam sua incorporação em produtos comerciais, inclusive LLMs. A própria política diz que empresas registradas podem receber acesso para desenvolver algoritmos, mas os dados não podem ser incluídos nos modelos. Além disso, a mídia não pode ser redistribuída na web sem permissão caso a caso.
 
-Fonte: https://talkbank.org/ca/access/C-ORAL-BRASIL-II.html
+Portanto, as 51 autorizações de publicação não equivalem a exceção para treinamento comercial, e as outras 50 gravações permanecem excluídas. O C-ORAL-BRASIL II fica **bloqueado para a BACH comercial** até existir exceção escrita do responsável e dos titulares competentes, aplicável a cada gravação/subcorpus, cobrindo expressamente treinamento de LLM, uso comercial, transcrições e checkpoint derivado. Sem essa exceção, não baixar nem importar qualquer item para treino.
+
+Fontes:
+- https://talkbank.org/ca/access/C-ORAL-BRASIL-II.html
+- https://talkbank.org/0share/rules.html
 
 ### SpeechData.ai — aquisição sob encomenda
 
-A ficha do Hugging Face descreve 2.000 horas de conversas espontâneas de duas pessoas, 200 falantes, transcrições verificadas por humanos e consentimento comercial assinado, com o rótulo `speechdata-commercial`. A página comercial atual de português brasileiro, porém, informa que o material é gravado sob encomenda e começa por um piloto; o cartão é apenas uma ficha e não hospeda os áudios. Disponibilidade, volume, preço e escopo dependem de cotação e contrato.
+A ficha do Hugging Face descreve 2.000 horas de conversas espontâneas de duas pessoas, 200 falantes, transcrições verificadas por humanos e consentimento comercial assinado, sob o rótulo `speechdata-commercial`; ela própria é apenas uma ficha e não hospeda os áudios. A página comercial atual informa que PT-BR é gravado sob encomenda, sem estoque pronto, com piloto inicial e preço publicado a partir de **US$ 65 por hora de áudio**. O fornecedor anuncia licença comercial para treinamento/avaliação de ASR, TTS e voice AI, e inclui speech-LLM/audio-understanding fine-tuning entre os usos. Isso ainda não prova, por si só, autorização para usar texto transcrito em SFT de um LLM conversacional somente textual nem para distribuir seus checkpoints; esses usos precisam constar expressamente no contrato.
 
-Nenhuma amostra foi solicitada e nada foi comprado. Antes de qualquer aquisição, o proprietário deve autorizar expressamente o custo. O contrato precisa mencionar transcrições para pré-treinamento/SFT de LLM, uso comercial do modelo, adaptação, retenção, privacidade/LGPD e distribuição de checkpoints, além de consentimento individual dos participantes e hashes do lote final.
+Nenhuma amostra foi solicitada e nada foi comprado. Não solicitar, reservar ou adquirir sem autorização expressa do proprietário. Antes de qualquer contratação, exigir piloto, cotação e contrato que cubram transcrições para pré-treinamento/SFT de LLM textual, uso comercial, adaptação, retenção, privacidade/LGPD e distribuição de checkpoints, além de consentimento individual dos participantes, direitos do fornecedor, revisão independente e hashes do lote final.
 
 Fontes:
 - https://huggingface.co/datasets/SpeechDataAI/brazilian-portuguese-conversational-speech
@@ -69,7 +73,7 @@ Fontes oficiais:
 ## 4. Próximas condições de dados
 
 1. Obter novos grupos humanos de autoria das respostas assistant, com consentimento e revisão independentes; não aproveitar o diagnóstico de cap como split aprovado.
-2. Para C-ORAL-BRASIL II, solicitar matriz de direitos por gravação e confirmar permissão comercial de treino/checkpoint antes de qualquer download.
+2. Para C-ORAL-BRASIL II, manter exclusão do treino comercial sob a regra padrão CC BY-NC-SA 4.0 do TalkBank; só reavaliar após exceção escrita específica para LLM comercial/checkpoint e matriz de direitos por gravação.
 3. Para SpeechData.ai, só avançar após autorização de aquisição, piloto e contrato que cubra explicitamente SFT textual de LLM e distribuição de checkpoints.
 4. Para COERLL, completar a auditoria dos 35 PDFs e remover traduções, notas e conteúdo de terceiros; usar somente texto português de diálogo no pré-treinamento, nunca SFT.
 5. Para Carolina, revisar cada um dos 15 candidatos de domínio público, resolver os sete possíveis e-mails/PII e provar status de direitos brasileiro da edição antes de promover qualquer item.
