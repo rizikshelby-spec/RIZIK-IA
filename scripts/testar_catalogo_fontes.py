@@ -197,7 +197,7 @@ class TestCatalogoFontes(unittest.TestCase):
         self.assertIn("Scopus", source["reported_scope"])
         self.assertIn("ONU", source["reported_scope"])
         self.assertIn("não fornece IDs estáveis", source["authorship"])
-        self.assertIn("sem IDs de colaborador", source["acceptance_rule"])
+        self.assertIn("não fingir split independente por colaborador", source["acceptance_rule"])
         self.assertNotEqual(source["status"], "approved")
         self.assertFalse(source["training_permission"])
         self.assertFalse(source["commercial_use_allowed"])
