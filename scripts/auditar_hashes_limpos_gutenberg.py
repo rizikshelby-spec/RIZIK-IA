@@ -123,6 +123,7 @@ def build_clean_hash_report(
             "clean_characters": clean_source["clean_characters"],
             "letter_characters": clean_source["letter_characters"],
             "figure_markers_removed": clean_source["figure_markers_removed"],
+            "gutenberg_end_credit_lines_removed": clean_source["gutenberg_end_credit_lines_removed"],
             "family": document.get("family"),
             "review_hash_binding": "clean_text_sha256",
             "review_ready": True,
