@@ -45,6 +45,33 @@ Cada conversa precisa de pelo menos dois participantes adultos e quatro revisore
 
 O registro contém apenas pseudônimos e referências opacas. Assinaturas, documentos, nomes e comprovantes ficam em sistema privado. Não faça commit de consentimentos assinados no GitHub público. O validador confere estrutura, escopos, referências e hashes, mas não autentica assinaturas nem substitui revisão jurídica.
 
+## Registro e auditoria global das coortes
+
+O arquivo `registro_coortes_v2.json` reserva 30 coortes e os splits externos antes de qualquer coleta. Uma coorte só pode receber autores após atualizar os pseudônimos no registro privado/publicável permitido; o registro público contém pseudônimos, nunca identidade real.
+
+Cada consentimento v2 inclui `cohort_id`; cada conversa JSONL inclui `conversation_id`, `cohort_id`, categoria, autoria e famílias. O campo `content_sha256` é o hash do array `messages` serializado em JSON UTF-8 canônico com `ensure_ascii=False` e separadores compactos (sem espaços). O auditor recalcula esse hash e verifica o pareamento conversa/consentimento.
+
+Auditoria parcial (não libera treino):
+
+```bash
+python scripts/auditar_coortes_coleta_humana.py \
+  --conversations caminho/para/conversas.jsonl \
+  --consents caminho/para/consentimentos.jsonl \
+  --cohorts corpus_conversas/contribuicoes_humanas/registro_coortes_v2.json
+```
+
+Gate de conjunto completo, somente depois de coletar 60 conversas por coorte, três autores prompt com 20 conversas cada, seis por categoria, consentimentos e revisões aprovados:
+
+```bash
+python scripts/auditar_coortes_coleta_humana.py \
+  --conversations caminho/para/conversas.jsonl \
+  --consents caminho/para/consentimentos.jsonl \
+  --cohorts corpus_conversas/contribuicoes_humanas/registro_coortes_v2.json \
+  --strict-complete --require-approved
+```
+
+Mesmo quando esse auditor retorna sucesso, ele **não** libera SFT: o resultado sempre declara `training_eligible=false`. O preflight real de escala, direitos, integridade e splits continua obrigatório.
+
 ## Escala e qualidade
 
 O preflight real exige no mínimo 500 conversas no treino interno e 500.000 tokens de respostas assistant, além de autorização, proveniência, hashes, divisão por famílias e holdouts. A meta v2 é 900.000 tokens aprovados, mas nenhum token estimado substitui a contagem real BPE v2.
