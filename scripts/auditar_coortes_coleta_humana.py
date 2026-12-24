@@ -115,7 +115,7 @@ def _structural_signature(row: dict[str, Any]) -> tuple[Any, ...] | None:
         tokens = normalized.split()
         shape.append((
             message["role"],
-            min(len(tokens) // 10, 20),
+            min(len(tokens) // 20, 20),
             min(raw_content.count("\\n") + 1, 10),
             "?" in normalized,
             any(mark in normalized for mark in ("def ", "function ", "const ", "SELECT ")),
