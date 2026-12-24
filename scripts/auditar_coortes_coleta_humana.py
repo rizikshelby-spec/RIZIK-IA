@@ -363,10 +363,14 @@ def audit_collection(
         "unique_prompt_authors_observed": len({author for authors in prompt_authors_by_cohort.values() for author in authors}),
         "unique_contributors_observed": len(contributor_cohort),
         "categories_expected_per_cohort": len(category_set),
-        "unique_task_families_observed": sum(len(values) for values in task_families_by_cohort.values()),
-        "unique_structure_families_observed": sum(len(values) for values in structure_families_by_cohort.values()),
-        "cohorts_with_task_family_diversity": sum(bool(values) for values in task_families_by_cohort.values()),
-        "cohorts_with_structure_family_diversity": sum(bool(values) for values in structure_families_by_cohort.values()),
+        # These are identifier counts, not proof of semantic diversity. Task-card
+        # and dialogue-template content still requires independent human review.
+        "unique_task_family_ids_observed": sum(len(values) for values in task_families_by_cohort.values()),
+        "unique_structure_family_ids_observed": sum(len(values) for values in structure_families_by_cohort.values()),
+        "cohorts_with_task_family_ids": sum(bool(values) for values in task_families_by_cohort.values()),
+        "cohorts_with_structure_family_ids": sum(bool(values) for values in structure_families_by_cohort.values()),
+        "task_family_id_counts_by_cohort": {key: len(value) for key, value in sorted(task_families_by_cohort.items())},
+        "structure_family_id_counts_by_cohort": {key: len(value) for key, value in sorted(structure_families_by_cohort.items())},
         "strict_complete_requested": strict_complete,
         "all_consents_approved_required": require_approved,
     }
