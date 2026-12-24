@@ -9,6 +9,7 @@ import { SaberesPro } from "./saberes_pro.js?v=78";
 import { AgenteCognitivo } from "./agente_cognitivo.js?v=5";
 
 const K_CLOUD = "bach_cloud_url_v1";
+const K_CLOUD_UPLOAD = "bach_cloud_failure_upload_opt_in_v1";
 const DEFAULT_CLOUD_URL = "";
 
 let ultimaFalha = null;
@@ -67,9 +68,22 @@ function setCloudUrl(url) {
   } catch {}
 }
 
+function cloudUploadEnabled() {
+  try { return localStorage.getItem(K_CLOUD_UPLOAD) === "true"; }
+  catch { return false; }
+}
+
+function setCloudUploadEnabled(enabled) {
+  try {
+    if (enabled) localStorage.setItem(K_CLOUD_UPLOAD, "true");
+    else localStorage.removeItem(K_CLOUD_UPLOAD);
+    return true;
+  } catch { return false; }
+}
+
 function enviarParaNuvem({ tipo = "evento", entrada = "", intencao = "", motivo = "" }) {
   const base = getCloudUrl();
-  if (!base || ehEntradaSensivel(entrada)) return;
+  if (!base || !cloudUploadEnabled() || ehEntradaSensivel(entrada)) return;
   const agora = Date.now();
   if (agora - ultimoEnvioNuvem < 2000) return;
   ultimoEnvioNuvem = agora;
@@ -281,19 +295,32 @@ function comando(raw, isAdm) {
       "). Intenções válidas: " + INTENCOES.join(", ") + ".";
   }
 
+  const cloudUpload = s.match(/^\\/nuvem\\s+upload\\s+(on|off|ativar|desativar)$/i);
+  if (cloudUpload) {
+    if (!isAdm) return "🔒 Apenas o administrador pode alterar o envio de registros.";
+    const enabled = /^(on|ativar)$/i.test(cloudUpload[1]);
+    if (!setCloudUploadEnabled(enabled)) return "Não foi possível salvar a preferência local neste aparelho.";
+    return enabled
+      ? "⚠️ Envio automático de trechos de mensagens que falharam **ATIVADO**. Esses trechos serão enviados ao servidor configurado; dados pessoais e termos sensíveis continuam bloqueados."
+      : "🔒 Envio automático de falhas **DESATIVADO**. As mensagens permanecem no aparelho.";
+  }
+
   const m = s.match(/^\/nuvem(?:\s+([\s\S]+))?$/i);
   if (!m) return null;
 
   const arg = (m[1] || "").trim();
   if (!arg || /^status$/i.test(arg)) {
     const u = getCloudUrl();
-    return "☁️ **NUVEM DE APRENDIZADO BACH AI (Cloudflare D1):**\n" +
-      (u ? "• Status: 🟢 Conectada (`" + u + "`)\n" : "• Status: ⚪ Ainda não configurada neste aparelho.\n") +
-      "\nPara ativar (no modo ADM): `/nuvem https://bach-nuvem.seunome.workers.dev`";
+    return "☁️ **REGISTRO OPCIONAL DE FALHAS (Cloudflare D1):**\\n" +
+      (u ? "• URL: 🟢 Configurada (`" + u + "`)\\n" : "• URL: ⚪ Não configurada neste aparelho.\\n") +
+      "• Envio automático de trechos de falhas: " + (cloudUploadEnabled() ? "**ATIVADO**" : "**DESATIVADO (padrão)**") + "\\n" +
+      "\\nConfigurar URL (ADM): `/nuvem https://bach-nuvem.seunome.workers.dev`" +
+      "\\nAtivar envio (ADM): `/nuvem upload on` • Desativar: `/nuvem upload off`" +
+      "\\nEsses registros não treinam o Transformer.";
   }
 
   if (!isAdm) return "🔒 Apenas o administrador pode configurar a URL da nuvem.";
-  if (/^(off|desligar)$/i.test(arg)) { setCloudUrl(""); return "🔌 Conexão com a nuvem desligada neste aparelho."; }
+  if (/^(off|desligar)$/i.test(arg)) { setCloudUrl(""); setCloudUploadEnabled(false); return "🔌 Conexão com a nuvem desligada e envio de falhas desativado neste aparelho."; }
   if (/seu-worker\.workers\.dev/i.test(arg)) {
     return "⚠️ `https://seu-worker.workers.dev` é apenas a URL de exemplo! Crie seu Worker gratuito no Cloudflare Workers e envie a sua URL real (ex.: `/nuvem https://bach-nuvem.seunome.workers.dev`).";
   }
