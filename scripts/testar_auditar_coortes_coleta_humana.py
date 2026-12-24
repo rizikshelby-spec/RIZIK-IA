@@ -198,13 +198,15 @@ class HumanCohortAuditTests(unittest.TestCase):
 
     def test_lexical_overlap_queue_does_not_block_audit(self):
         first = make_conversation("conversation-001", "cohort-train-001", "prompt-author-001", "assistant-author-001")
-        second = make_conversation("conversation-002", "cohort-train-002", "prompt-author-002", "assistant-author-002")
+        second = make_conversation("conversation-002", "cohort-validation-001", "prompt-author-002", "assistant-author-002")
+        second["families"]["task"] = "cohort-validation-001:task:card-001"
+        second["families"]["structure"] = "cohort-validation-001:structure:turns-001"
         first["messages"][0]["content"] = "Explique como funciona a fotossintese nas plantas usando exemplos claros e etapas simples."
         second["messages"][0]["content"] = "Descreva os fundamentos da programacao funcional com exemplos completamente distintos."
         records = [make_consent(first), make_consent(second)]
         registry = make_registry({
             "cohort-train-001": {"assistant": "assistant-author-001", "prompts": ["prompt-author-001", "prompt-author-003", "prompt-author-005"]},
-            "cohort-train-002": {"assistant": "assistant-author-002", "prompts": ["prompt-author-002", "prompt-author-004", "prompt-author-006"]},
+            "cohort-validation-001": {"assistant": "assistant-author-002", "prompts": ["prompt-author-002", "prompt-author-004", "prompt-author-006"]},
         })
         with tempfile.TemporaryDirectory() as tmp:
             report = run_audit(Path(tmp), [first, second], records, registry)
