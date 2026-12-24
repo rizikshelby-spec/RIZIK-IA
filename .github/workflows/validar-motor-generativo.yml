@@ -160,6 +160,10 @@ jobs:
           python -m unittest scripts.testar_benchmark_bach -v
       - name: Testar treinamento conversacional supervisionado
         run: python -m unittest scripts.testar_treino_conversas -v
+      - name: Testar gate fail-closed da prova de atualização neural
+        run: |
+          python -m py_compile scripts/validar_evidencia_neural_sft.py scripts/testar_evidencia_neural_sft.py
+          python -m unittest scripts.testar_evidencia_neural_sft -v
       - name: Testar métricas independentes de áudio e visão
         run: |
           python -m py_compile avaliacao/audio/avaliar_asr.py avaliacao/visao/avaliar_visao.py scripts/testar_percepcao.py
