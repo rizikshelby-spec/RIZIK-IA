@@ -178,8 +178,30 @@ def download_clean_text(
     return payload, url
 
 
+def _registry_true(value: str) -> bool:
+    return str(value or "").strip().casefold() in {"true", "yes", "1"}
+
+
+def _review_record(record: dict[str, str], prefix: str, document_hash: str, scope_fields: dict[str, str]) -> dict:
+    """Read human attestations exactly as supplied; never infer approval from old owner flags."""
+    result = {
+        "reviewer_pseudonym": str(record.get(f"{prefix}_reviewer_pseudonym", "")).strip(),
+        "decision": str(record.get(f"{prefix}_decision", "")).strip(),
+        "review_date": str(record.get(f"{prefix}_review_date", "")).strip(),
+        "evidence_ref": str(record.get(f"{prefix}_evidence_ref", "")).strip(),
+        "independent_from_project_owner": _registry_true(
+            record.get(f"{prefix}_independent_from_project_owner", "")
+        ),
+        "document_sha256": str(record.get(f"{prefix}_document_sha256", "")).strip().lower(),
+    }
+    for output_field, registry_field in scope_fields.items():
+        result[output_field] = _registry_true(record.get(f"{prefix}_{registry_field}", ""))
+    return result
+
+
 def build_source_record(work: dict, registry_record: dict[str, str], approval_evidence: str) -> dict:
     source_id = f"gutenberg-{work['ebook_id']}"
+    document_hash = str(work["clean_sha256"]).lower()
     return {
         "id": source_id,
         "title": work["title"],
@@ -196,13 +218,45 @@ def build_source_record(work: dict, registry_record: dict[str, str], approval_ev
         "license_evidence_url": registry_record["license_evidence_url"],
         "attribution_obligations": registry_record["attribution_obligations"],
         "review_status": "owner_confirmed_item_level_rights_review",
+        "reviewed_document_sha256": document_hash,
+        "content_review": _review_record(
+            registry_record,
+            "content",
+            document_hash,
+            {
+                "edition_integrity_verified": "edition_integrity_verified",
+                "third_party_materials_reviewed": "third_party_materials_reviewed",
+                "privacy_reviewed": "privacy_reviewed",
+            },
+        ),
+        "independent_rights_review": _review_record(
+            registry_record,
+            "rights",
+            document_hash,
+            {
+                "jurisdiction_brazil": "jurisdiction_brazil",
+                "rights_verified": "rights_verified",
+                "training_permitted": "training_permitted",
+                "adaptation_permitted": "adaptation_permitted",
+            },
+        ),
+        "commercial_review": _review_record(
+            registry_record,
+            "commercial",
+            document_hash,
+            {
+                "model_training_permitted": "model_training_permitted",
+                "commercial_use_permitted": "commercial_use_permitted",
+                "checkpoint_distribution_permitted": "checkpoint_distribution_permitted",
+            },
+        ),
         "rights_registry_record": dict(registry_record),
         "review_scope_note": (
-            "Revisão humana item a item registrada no rights_registry.tsv do lote aprovado. "
-            "Não é apresentada como parecer jurídico externo nem como revisão independente por três revisores."
+            "O registro histórico confirma apenas a revisão do proprietário. "
+            "As três revisões independentes permanecem pendentes até preenchimento "
+            "humano por pessoas distintas, com evidência e hash exato do documento."
         ),
     }
-
 
 def prepare_corpus(
     manifest_path: Path,
@@ -259,6 +313,14 @@ def prepare_corpus(
                 "author": work["author"],
                 "publication_year": str(work["publication_year"]),
                 "characters": len(payload.decode("utf-8")),
+                "content_family": "literature",
+                "genre": str(registry_record.get("genre", "")).strip(),
+                "families": {
+                    "origin": f"project-gutenberg:{ebook_id}",
+                    "authorship": f"author:{str(work['author']).strip().casefold()}",
+                    "task": "long-form-literature",
+                    "structure": f"whole-work:{ebook_id}",
+                },
                 "retrieval_url": retrieval_url,
                 "source_url": work["source_url"],
                 "rights_registry_filename": registry_record["filename"],
@@ -274,8 +336,10 @@ def prepare_corpus(
             "source_manifest_sha256": sha256_bytes(manifest_path.read_bytes()),
             "rights_registry_sha256": sha256_bytes(registry_path.read_bytes()),
             "authorization_evidence": approval_evidence,
-            "rights_scope": "Brazilian public-domain source texts; training, commercial use and checkpoint distribution are approved in the item-level registry.",
-            "review_limitation": "Owner-confirmed item-level registry review; no external legal opinion or independent multi-reviewer process is claimed.",
+            "whole_document_splits_preserved": True,
+            "excluded_acts": ["Lei 11.340/2006"],
+            "rights_scope": "Historical owner-reviewed Brazilian public-domain candidates; new training requires independent content, rights and commercial approvals per exact document hash.",
+            "review_limitation": "The legacy registry is owner-confirmed only. No independent reviewer approvals are inferred or claimed.",
             "sources": sources,
             "documents": documents,
         }
