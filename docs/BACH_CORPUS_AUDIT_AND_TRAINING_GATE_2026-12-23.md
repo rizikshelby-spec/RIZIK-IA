@@ -46,27 +46,45 @@ A próxima expansão deve priorizar documentos com CC0-1.0 e CC BY 4.0 explicita
 
 O workflow existente `Importar Corpus Carolina PT-BR por licença de documento` consegue processar taxonomias separadamente, preservando cada resultado para revisão humana. Primeiro precisamos medir quantos documentos e tokens BPE aprováveis existem em cada taxonomia, quanto disso é português brasileiro e quais autores/origens se repetem. Só depois da revisão humana/legal e da aprovação item a item os arquivos podem sair da quarentena. Essa é a via provável para multiplicar o volume de pré-treino sem afrouxar o gate.
 
-## Expansão conversacional humana
+## Expansão conversacional humana — OASST1/OASST2
 
-O candidato OASST1/OASST2 PT-BR já preparado contém 411 caminhos de conversa e 1.038 mensagens elegíveis. O artefato também contém 779 pares de preferência humana; os pares representam 538 perguntas únicas. Após normalização e deduplicação contra os diálogos existentes, a auditoria offline encontrou **141 pares pergunta/resposta potencialmente novos**.
+A importação real mais recente preservou, em quarentena, **411 caminhos de conversa e 1.038 mensagens elegíveis**, além de **779 pares de preferência humana brutos**. Esses pares não são automaticamente exemplos SFT prontos. A auditoria offline identificou 538 perguntas únicas e 141 pares pergunta/resposta potencialmente novos após deduplicação exata contra a base; esses 141 continuam candidatos, não foram promovidos nem escritos em um arquivo SFT.
 
-A preparação nova:
-- exige a presença de `user_id` no processamento em memória para construir componentes de autoria entre árvores e entre OASST1/OASST2;
-- exporta somente um identificador opaco de cluster de autoria, nunca o `user_id`;
-- inclui em SFT somente a resposta `chosen` com `preference_signal=human_rank`, `chosen_value=0` e rank rejeitado maior;
-- nunca copia a resposta `rejected` para o SFT;
-- deduplica pergunta+resposta contra a base e contra outros pares;
-- verifica SHA-256 de conversas, preferências e manifesto;
-- realiza a separação de origem, autoria, tarefa e estrutura depois de unir os exemplos elegíveis, para que os holdouts continuem independentes;
-- reserva OASST exclusivamente ao SFT, não ao pré-treinamento.
+O importador mantém a proveniência das escolhas humanas:
+- respostas escolhidas (chosen) são candidatas somente quando têm preference_signal=human_rank e rank 0;
+- respostas rejeitadas (rejected) nunca entram como alvos SFT;
+- perguntas e respostas são deduplicadas contra a base e contra outros pares;
+- IDs de participantes são usados apenas em memória para construir famílias de autoria e não são exportados;
+- hashes de conversas, preferências e manifesto são registrados;
+- OASST permanece reservado à trilha conversacional/SFT, não ao pré-treinamento.
 
-### Bloqueio encontrado no preflight de autoria
+### Novo bloqueio de direitos e conteúdo
 
-A importação mais recente exige identificador de participante válido apenas em memória, não exporta esses IDs e calcula clusters usando somente autores de respostas assistant que serão alvos de loss. A medição corrigida considera somente alvos assistant que foram selecionados globalmente para supervisão. Ela encontrou 277 árvores com alvos selecionados, 63 autores de respostas e cinco componentes independentes de autoria; o maior componente reúne 273 árvores (um único colaborador aparece em 184 das 277). Os 552 exemplos candidatos são compostos por 411 caminhos de diálogo e 141 pares pergunta/resposta novos escolhidos por rank humano. Ainda assim, os cinco componentes não permitem a separação exigida: o splitter requer pelo menos nove componentes (três em cada partição). O workflow termina com `blocked_insufficient_author_clusters`, sem criar `sft/` ou `holdout/`. No artefato real, base_conversations=411, preference_examples_added_to_candidate=141, input_conversations=552 e independent_family_counts.authorship=5; o gate exige ao menos nove componentes (três por partição). O preflight também exige pelo menos dez conversas e três famílias de autoria distintas em cada holdout externo, e valida o mínimo de dez conversas no treino antes de criar artefatos. O preparador rejeita rótulos temporários `openassistant:unselected-tree:*`: eles servem apenas para reconstrução, não comprovam autoria independente nem podem ser contados como família de treino. A simulação agregada de teto por colaborador apresenta estes resultados diagnósticos: teto 2 = 37 árvores, 20 componentes e 57 alvos assistant; teto 3 = 48 árvores, 17 componentes e 75 alvos; teto 5 = 66 árvores, 16 componentes e 99 alvos; teto 10 = 88 árvores, 15 componentes e 148 alvos; teto 20 = 113 árvores, 13 componentes e 215 alvos. O conjunto integral tem 665 alvos assistant selecionados. Assim, os limites menores recuperam diversidade, mas retêm apenas 8,6% a 14,9% dos alvos; o teto 20 retém 32,3% e ainda deixa um componente com 79 árvores. Os números exatos do artefato mais recente relatorio_importacao.json devem prevalecer sobre simulações anteriores: sem excluir autores, há 277 árvores elegíveis, 63 autores de respostas, 665 alvos assistant selecionados e cinco componentes conectados; o maior componente contém 273 árvores. A sensibilidade agregada por teto de árvores por autor registrou: teto 2 = 34 árvores, 42 alvos assistant e 20 componentes; teto 3 = 43 árvores, 53 alvos e 19 componentes; teto 5 = 58 árvores, 72 alvos e 18 componentes; teto 10 = 72 árvores, 100 alvos e 13 componentes; teto 20 = 84 árvores, 122 alvos e 12 componentes. Esses limites retêm somente 6,3% a 18,3% dos 665 alvos. Não são aplicados automaticamente, não exportam IDs pessoais e não aprovam SFT; demonstram que limitar autores sem coletar mais respostas humanas reduz a escala drasticamente.
+A licença Apache-2.0 e a autorização registrada do proprietário foram preservadas como evidência, mas não são tratadas como substitutas de revisão humana independente. A importação gera um candidato com permissões efetivas training_permission=false, commercial_use_allowed=false e legal_reviewed=false.
 
-A contagem de 141 pares é a deduplicação exata de pergunta + resposta escolhida contra a base de 411 diálogos e entre os próprios pares, usando normalização Unicode NFKC, casefold e espaços. Somente respostas humanas com rank 0 são candidatas; respostas rejeitadas continuam fora do SFT.
+Para cada pacote upstream fixado (OASST1 e OASST2) são necessárias três revisões humanas distintas, independentes do proprietário e ligadas ao SHA-256 do arquivo compactado exato:
+1. conteúdo, integridade da edição/transcrição, moderação, PII e material de terceiros;
+2. direitos e escopo de uso no Brasil, inclusive treinamento e adaptação;
+3. uso comercial do modelo e distribuição de checkpoint.
 
-A nova preparação precisa passar CI e ser executada sobre um novo artefato de importação produzido pelo código atualizado. O artefato antigo sem os novos hashes/famílias não é compatível e não será reutilizado.
+No manifesto atual, as seis revisões estão vazias/pendentes. O workflow mais recente termina em blocked_pending_independent_reviews, guarda somente o relatório de bloqueio e confirma training_started=false, sft_started=false, sft_artifacts_created=false, holdout_artifacts_created=false e checkpoints_modified=false. Não cria diretórios sft/ ou holdout/. O artefato de preparação não contém exemplos de treinamento.
+
+### Bloqueio independente de autoria
+
+A análise de autoria sobre os alvos assistant selecionados encontrou 277 árvores elegíveis, 63 autores de respostas e 665 alvos assistant selecionados em toda a base de análise. Esses registros formam apenas cinco componentes conectados por autoria; o maior contém 273 árvores e um colaborador aparece em 184 das 277. O splitter exige nove componentes independentes (três por partição). Portanto, mesmo após as revisões de direitos, a divisão de treino/validação/teste continuará bloqueada até que existam mais autores independentes reais. Não dividir árvores de um mesmo autor nem aplicar teto de contribuição automaticamente para fabricar holdouts.
+
+Os diagnósticos anteriores de sensibilidade por teto de árvores são apenas estudos de impacto. Eles reduzem a quantidade de respostas elegíveis e não constituem uma política de exclusão aprovada. A solução de escala é coletar novos diálogos originais com autores distintos, proveniência verificável, consentimento e revisão independente.
+
+### Estado operacional da trilha OASST
+
+- Dados brutos elegíveis importados: 411 caminhos e 1.038 mensagens.
+- Preferências humanas brutas: 779 pares; perguntas únicas: 538.
+- Pares potencialmente novos após deduplicação: 141, ainda em quarentena.
+- Revisões independentes de direitos/conteúdo/comercial: 0 de 6 concluídas.
+- Componentes de autoria no diagnóstico: 5; mínimo exigido pelo splitter: 9.
+- SFT, holdouts e mudança de checkpoint: não executados.
+
+**Conclusão:** OASST é uma fonte candidata, não uma fonte liberada. O novo bloqueio de direitos precisa ser removido por revisões humanas reais, e o bloqueio de autoria precisa ser resolvido por coleta adicional de respostas humanas independentes. Nenhum SFT deve ser iniciado antes dos dois gates passarem.
 
 ## Ordem de liberação
 
