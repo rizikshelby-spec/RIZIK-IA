@@ -26,6 +26,33 @@ class PrepareBachGutenbergTests(unittest.TestCase):
         )
         self.registry = read_registry(ROOT / "data/gutenberg_approved/rights_registry.tsv")
 
+    def make_independently_reviewed_registry(self, manifest=None, registry=None):
+        manifest = manifest or self.manifest
+        result = copy.deepcopy(registry if registry is not None else self.registry)
+        work_by_id = {str(work["ebook_id"]): work for work in manifest["works"]}
+        specs = {
+            "content": ("reviewer-content", ("edition_integrity_verified", "third_party_materials_reviewed", "privacy_reviewed")),
+            "rights": ("reviewer-rights", ("jurisdiction_brazil", "rights_verified", "training_permitted", "adaptation_permitted")),
+            "commercial": ("reviewer-commercial", ("model_training_permitted", "commercial_use_permitted", "checkpoint_distribution_permitted")),
+        }
+        for ebook_id, work in work_by_id.items():
+            record = result[f"gutenberg-{ebook_id}"]
+            digest = work["clean_sha256"]
+            for prefix, (reviewer, scope_fields) in specs.items():
+                record[f"{prefix}_reviewer_pseudonym"] = reviewer
+                record[f"{prefix}_decision"] = "approve"
+                record[f"{prefix}_review_date"] = "2026-12-24"
+                record[f"{prefix}_evidence_ref"] = f"test-evidence-{prefix}"
+                record[f"{prefix}_independent_from_project_owner"] = "yes"
+                record[f"{prefix}_document_sha256"] = digest
+                for field in scope_fields:
+                    record[f"{prefix}_{field}"] = "yes"
+        return result
+
+    def test_legacy_owner_only_registry_is_blocked(self):
+        with self.assertRaisesRegex(PermissionError, "independent content reviewer is missing"):
+            validate_approved_batch(self.manifest, self.registry)
+
     def test_download_retries_transient_503_with_backoff(self):
         class Response:
             status = 200
@@ -67,40 +94,40 @@ class PrepareBachGutenbergTests(unittest.TestCase):
         sleep.assert_not_called()
 
     def test_exact_owner_approved_batch_has_ten_train_and_two_whole_work_holdouts(self):
-        works = validate_approved_batch(self.manifest, self.registry)
+        reviewed = self.make_independently_reviewed_registry()
+        works = validate_approved_batch(self.manifest, reviewed)
         self.assertEqual(len(works), 12)
         self.assertEqual(sum(row["split"] == "train" for row in works), 10)
         work = works[0]
         source = build_source_record(
             work,
-            self.registry[f"gutenberg-{work['ebook_id']}"],
+            reviewed[f"gutenberg-{work['ebook_id']}"],
             self.manifest["evidence"],
         )
-        self.assertEqual(source["review_status"], "owner_confirmed_item_level_rights_review")
-        self.assertEqual(source["content_review"]["document_sha256"], "")
-        self.assertEqual(source["independent_rights_review"]["document_sha256"], "")
-        self.assertEqual(source["commercial_review"]["document_sha256"], "")
-        self.assertFalse(source["content_review"]["independent_from_project_owner"])
+        self.assertEqual(source["review_status"], "three_independent_item_level_reviews_approved")
+        self.assertEqual(source["content_review"]["document_sha256"], work["clean_sha256"])
+        self.assertEqual(source["independent_rights_review"]["document_sha256"], work["clean_sha256"])
+        self.assertEqual(source["commercial_review"]["document_sha256"], work["clean_sha256"])
+        self.assertTrue(source["content_review"]["independent_from_project_owner"])
         self.assertEqual(
             {str(row["ebook_id"]) for row in works if row["split"] in {"validation", "test"}},
             EXPECTED_HELDOUT,
         )
 
     def test_source_record_keeps_independent_reviews_pending_without_fabricating_hashes(self):
-        work = validate_approved_batch(self.manifest, self.registry)[0]
-        record = self.registry[f"gutenberg-{work['ebook_id']}"]
+        reviewed = self.make_independently_reviewed_registry()
+        work = validate_approved_batch(self.manifest, reviewed)[0]
+        record = reviewed[f"gutenberg-{work['ebook_id']}"]
         source = build_source_record(work, record, self.manifest["evidence"])
-        self.assertEqual(source["review_status"], "owner_confirmed_item_level_rights_review")
-        self.assertEqual(source["content_review"]["document_sha256"], "")
-        self.assertEqual(source["independent_rights_review"]["document_sha256"], "")
-        self.assertEqual(source["commercial_review"]["document_sha256"], "")
-        self.assertFalse(source["content_review"]["independent_from_project_owner"])
-        self.assertFalse(source["independent_rights_review"]["rights_verified"])
-        self.assertFalse(source["commercial_review"]["checkpoint_distribution_permitted"])
+        self.assertEqual(source["review_status"], "three_independent_item_level_reviews_approved")
+        self.assertEqual(source["content_review"]["document_sha256"], work["clean_sha256"])
+        self.assertTrue(source["content_review"]["independent_from_project_owner"])
+        self.assertTrue(source["independent_rights_review"]["rights_verified"])
+        self.assertTrue(source["commercial_review"]["checkpoint_distribution_permitted"])
 
     def test_expanded_batch_accepts_new_work_only_with_matching_review_record(self):
         manifest = copy.deepcopy(self.manifest)
-        registry = copy.deepcopy(self.registry)
+        registry = self.make_independently_reviewed_registry(manifest, self.registry)
         work = copy.deepcopy(manifest["works"][0])
         work.update({
             "ebook_id": "77777",
@@ -122,6 +149,8 @@ class PrepareBachGutenbergTests(unittest.TestCase):
             "source_url": work["source_url"],
             "rights_note": "Fixture de teste: registro de direitos completo usado apenas para comprovar a validação de novos itens aprovados.",
         })
+        for prefix in ("content", "rights", "commercial"):
+            record[f"{prefix}_document_sha256"] = work["clean_sha256"]
         registry["gutenberg-77777"] = record
 
         approved = validate_approved_batch(manifest, registry)
@@ -143,7 +172,7 @@ class PrepareBachGutenbergTests(unittest.TestCase):
         })
         manifest["works"].append(work)
         with self.assertRaisesRegex(PermissionError, "reviewed rights registry"):
-            validate_approved_batch(manifest, self.registry)
+            validate_approved_batch(manifest, self.make_independently_reviewed_registry())
 
     def test_source_revision_uses_full_pinned_commit_from_manifest(self):
         repository, commit = resolve_source_revision({
@@ -166,7 +195,7 @@ class PrepareBachGutenbergTests(unittest.TestCase):
             })
 
     def test_registry_with_revoked_checkpoint_permission_is_blocked(self):
-        registry = copy.deepcopy(self.registry)
+        registry = self.make_independently_reviewed_registry()
         registry["gutenberg-55752"]["checkpoint_distribution_permission"] = "no"
         with self.assertRaisesRegex(PermissionError, "checkpoint_distribution_permission"):
             validate_approved_batch(self.manifest, registry)
@@ -175,10 +204,10 @@ class PrepareBachGutenbergTests(unittest.TestCase):
         manifest = copy.deepcopy(self.manifest)
         manifest["held_out_whole_works"] = ["55752", "67935"]
         with self.assertRaisesRegex(PermissionError, "holdouts"):
-            validate_approved_batch(manifest, self.registry)
+            validate_approved_batch(manifest, self.make_independently_reviewed_registry())
 
     def test_duplicate_or_missing_registry_record_is_blocked(self):
-        registry = dict(self.registry)
+        registry = self.make_independently_reviewed_registry()
         registry.pop("gutenberg-55752")
         with self.assertRaisesRegex(PermissionError, "reviewed rights registry"):
             validate_approved_batch(self.manifest, registry)
