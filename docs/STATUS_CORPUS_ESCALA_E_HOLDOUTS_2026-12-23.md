@@ -22,19 +22,21 @@ O valor de 20 tokens/parâmetro é a trava experimental definida para este proje
 
 ### Problemas de diversidade que bloqueiam
 
-- Entre os 12 documentos literários, 11 são de Machado de Assis e apenas um de Lima Barreto.
+- Entre os 12 documentos literários, 11 são de Machado de Assis e apenas um de Lima Barreto; a auditoria oficial mediu 88,2578% dos caracteres literários de treino em Machado.
 - A concentração de Machado medida em caracteres literários no preflight é 88,2578%, acima do máximo de 50%.
 - A família de autoria de Machado aparece em train, validation e test; isso viola o isolamento por autor.
 - Há 23 fontes sem as três revisões humanas independentes obrigatórias: conteúdo/privacidade, direitos no Brasil e comercial/checkpoint.
 - A Lei 11.340/2006 continua explicitamente excluída.
 
-### Próximos candidatos literários
+### Fila de expansão literária
 
-- PG #67535, *Triste Fim de Policarpo Quaresma*, de Lima Barreto, já está no artefato candidato atual e não deve ser contado novamente como nova obra.
-- PG #30341, *Contos Paraenses*, de João Marques de Carvalho, é um novo candidato de contos regionais do Pará.
-- PG #63606, *Lupe*, de Affonso Celso, é um candidato adicional classificado pelo Project Gutenberg como ficção brasileira; a edição e a biografia jurídica precisam de confirmação.
+Já existe um lote de **14 obras adicionais em quarentena**, com hashes distintos do texto original e do texto limpo, de oito grupos autorais além dos atuais: Aluísio Azevedo, Raul Pompéia, Júlia Lopes de Almeida, Visconde de Taunay, Bernardo Guimarães, José de Alencar, Gonçalves Dias e Gregório de Matos. Entre os títulos estão *O Cortiço*, *O Atheneu*, *A Fallencia*, *Innocencia*, *A Escrava Isaura*, *A Pata da Gazella*, *Cantos*, *A Intrusa*, *Ubirajara* e os dois volumes de *O Guarany*. O pacote de revisão contém os hashes e os arquivos exatos.
 
-Os dois novos itens permanecem em quarentena. Não foram baixados nem adicionados ao corpus; não têm SHA-256 aprovado; todas as permissões e revisões independentes permanecem pendentes. A indicação de domínio público precisa ser conferida para a jurisdição brasileira e para a edição exata, incluindo elementos de terceiros.
+A fila foi ampliada com achados do catálogo Project Gutenberg: *Contos Paraenses* (#30341) e *Contos do Norte* (#28691), de João Marques de Carvalho; *Entre as Nymphéas* (#29161), também do mesmo autor; *Lupe* (#63606), de Affonso Celso; e *Mysterio do Natal* (#34750), de Henrique Coelho Netto. Esses cinco itens ainda não foram baixados nem tiveram hash calculado; são triagem, não fontes aprovadas.
+
+*Triste Fim de Policarpo Quaresma* (#67535), de Lima Barreto, já está no corpus candidato atual e não deve ser contado como obra nova. O projeto de split por autor é apenas uma proposta: Machado/Lima e os autores novos precisam ficar em grupos inteiros; José de Alencar e Taunay são candidatos de holdout por autoria, desde que direitos e metadados sejam aprovados. *O Guarany* volumes 1 e 2 permanecem em HOLD por reserva explícita de direitos da edição; Gregório de Matos permanece em HOLD até revisão de atribuição e biografia editorial.
+
+Todas as permissões para os 14 textos adicionais e para os cinco achados novos permanecem false/pendentes. A indicação do Gutenberg de domínio público nos EUA não prova a situação jurídica no Brasil; revisar edição, prefácios, notas, imagens, citações e materiais de terceiros.
 
 ## Diálogos humanos PT-BR — candidato OASST
 
@@ -51,9 +53,13 @@ A ampliação de corpus não pode remover filtros de idioma, mensagens sintétic
 
 ## Aquisição de diálogos adicionais
 
-SpeechData.ai informa um conjunto comercial de 2.000 horas de conversas espontâneas PT-BR, 200 falantes e transcrições verificadas por humanos, com consentimento comercial declarado pelo fornecedor. O preço listado é US$ 65/h e o material não está publicamente hospedado. Isso é apenas um candidato de aquisição: amostra/cotação e contrato escrito precisam confirmar uso em SFT textual, uso comercial do modelo, direitos sobre metadados e distribuição de checkpoints. Nada foi comprado, baixado ou incorporado.
+SpeechData.ai tem uma ficha no Hugging Face que descreve 2.000 horas e 200 falantes, com transcrições humanas e consentimento comercial declarado, mas o arquivo de áudio não está hospedado ali. A página comercial atual de português brasileiro, por outro lado, diz que a gravação é feita sob encomenda, que ainda não há amostra PT-BR em estoque e que o piloto seria a amostra; o preço de referência começa em US$ 65 por hora. Há, portanto, uma diferença entre a ficha do catálogo e a página comercial atual. Isso é somente um caminho de aquisição a investigar, não um corpus disponível já verificado: solicitar amostra/piloto e cotação escrita; confirmar em contrato o uso em SFT textual, operação comercial do modelo e distribuição de pesos; revisar consentimento individual, LGPD e metadados antes de importar. Nada foi comprado, baixado ou incorporado.
 
 DEBISS (não comercial), ASR-BPCSC (CC BY-NC-ND), ReDial PT-BR (texto traduzido, com direitos upstream a confirmar) e TalkEx-augmented (mistura substancialmente sintética) não são elegíveis para o SFT humano/comercial sob a política atual.
+
+## Pacote de revisão independente (24/12/2026)
+
+Foi montado o pacote de revisão `bach-review-pack-independente-2026-12-24.zip`, com 39 registros: 23 fontes do corpus combinado atual, 2 fontes OASST e 14 obras Gutenberg adicionais em quarentena. Ele inclui os 23 textos atuais, a amostra processada OASST, os 14 textos candidatos e um manifesto CSV/JSON com hashes exatos e campos vazios para os revisores. SHA-256 do ZIP: `a4914829cefee5e630db9dbe20085d1fc39ed5f9d85c0b50519e3ae35df8a46b`. Nenhuma revisão foi preenchida ou aprovada pelo projeto.
 
 ## Revisões humanas e hashes
 
