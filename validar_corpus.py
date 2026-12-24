@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Valida procedência, direitos e isolamento dos dados antes do treinamento BACH."""
 from __future__ import annotations
-import argparse, hashlib, json, re
+import argparse, hashlib, json, re, unicodedata
 from datetime import date
 from pathlib import Path
 from urllib.parse import urlparse
@@ -429,6 +429,20 @@ def validate_text_corpus(data_dir,manifest_path):
     return {"documents":len(actual),"sources":len(sources)}
 
 
+def _conversation_fingerprint(messages):
+    """Hash estável do diálogo completo, ignorando caixa e diferenças de espaços."""
+    canonical = tuple(
+        (
+            item["role"],
+            re.sub(r"\s+", " ", unicodedata.normalize("NFKC", item["content"]).casefold()).strip(),
+        )
+        for item in messages
+    )
+    return hashlib.sha256(
+        json.dumps(canonical, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+
+
 def audit_conversation_corpus(data_path,manifest_path):
     """Auditoria estrutural sem conceder permissão ou preparar dados para treino."""
     manifest_path=Path(manifest_path)
@@ -463,7 +477,15 @@ def audit_conversation_corpus(data_path,manifest_path):
             blockers.append(f"Fonte {sid}: licença não está aprovada para treinamento.")
     rows=_load_conversation_rows(data_path)
     metadata_missing=0
+    seen_transcripts={}
+    duplicate_conversations=[]
     for number,row in rows:
+        fingerprint=_conversation_fingerprint(conversation_messages(row,number))
+        previous=seen_transcripts.get(fingerprint)
+        if previous is not None:
+            duplicate_conversations.append({"first_line":previous,"duplicate_line":number})
+        else:
+            seen_transcripts[fingerprint]=number
         sid=str(row.get("source_id","")).strip()
         if sid not in sources:
             raise ValueError(f"Linha {number}: source_id ausente ou não cadastrado.")
@@ -483,12 +505,18 @@ def audit_conversation_corpus(data_path,manifest_path):
         blockers.append(
             f"{metadata_missing} conversas sem category/families completos; não há isolamento independente demonstrado."
         )
+    if duplicate_conversations:
+        blockers.append(
+            f"{len(duplicate_conversations)} conversas completas duplicadas após normalização; peso de amostras repetidas bloqueado."
+        )
     # Deduplica mensagens de bloqueio para relatório compacto.
     blockers=list(dict.fromkeys(blockers))
     return {
         "conversations":len(rows),
         "sources":len(sources),
         "family_metadata_missing":metadata_missing,
+        "duplicate_conversations":len(duplicate_conversations),
+        "duplicate_conversation_lines":duplicate_conversations,
         "training_authorized":not blockers,
         "training_blockers":blockers,
         "status":"approved_for_training" if not blockers else "blocked_for_training",
@@ -500,6 +528,20 @@ def validate_conversation_corpus(data_path,manifest_path):
     if not sources:
         raise ValueError("Nenhuma fonte/autoria autorizada cadastrada.")
     rows=_load_conversation_rows(data_path)
+    # Não permita que a mesma conversa completa seja contada mais de uma vez
+    # só porque recebeu source_id, categoria ou famílias diferentes.
+    seen_transcripts = {}
+    for number, row in rows:
+        messages = conversation_messages(row, number)
+        fingerprint = _conversation_fingerprint(messages)
+        previous = seen_transcripts.get(fingerprint)
+        if previous is not None:
+            raise ValueError(
+                f"Linha {number}: conversa duplicada após normalização; "
+                f"também aparece na linha {previous} (independente de source_id/famílias)."
+            )
+        seen_transcripts[fingerprint] = number
+
     for number,row in rows:
         generated=_ai_generated_flags(row)
         if generated:
