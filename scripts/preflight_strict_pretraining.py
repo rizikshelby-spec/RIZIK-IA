@@ -276,6 +276,34 @@ def audit_preflight(
     min_train_authors: int = 4,
     max_dominant_author_share: float = 0.50,
 ) -> dict[str, Any]:
+    # Project-wide hard floors: workflow callers cannot weaken these gates.
+    if (
+        isinstance(min_tokens_per_parameter, bool)
+        or not isinstance(min_tokens_per_parameter, (int, float))
+        or not math.isfinite(float(min_tokens_per_parameter))
+        or float(min_tokens_per_parameter) < 20.0
+    ):
+        raise ValueError(
+            "Preflight estrito não permite reduzir o piso de escala abaixo de 20 tokens por parâmetro."
+        )
+    if (
+        isinstance(min_train_authors, bool)
+        or not isinstance(min_train_authors, int)
+        or min_train_authors < 4
+    ):
+        raise ValueError(
+            "Preflight estrito exige pelo menos 4 autores literários no treino; o limite não pode ser reduzido."
+        )
+    if (
+        isinstance(max_dominant_author_share, bool)
+        or not isinstance(max_dominant_author_share, (int, float))
+        or not math.isfinite(float(max_dominant_author_share))
+        or not 0.0 < float(max_dominant_author_share) <= 0.50
+    ):
+        raise ValueError(
+            "Preflight estrito não permite concentração do autor dominante acima de 50%."
+        )
+
     data_root = Path(data_dir)
     manifest_file = Path(manifest_path)
     manifest = _load_json(manifest_file, "Manifesto")
@@ -508,7 +536,10 @@ def main() -> None:
     parser.add_argument("--manifest", required=True)
     parser.add_argument("--token-budget", required=True)
     parser.add_argument("--report", default=None)
-    parser.add_argument("--min-tokens-per-parameter", type=float, default=20.0)
+    parser.add_argument(
+        "--min-tokens-per-parameter", type=float, default=20.0,
+        help="Piso do projeto: nunca pode ser inferior a 20 tokens por parâmetro."
+    )
     parser.add_argument("--min-train-authors", type=int, default=4)
     parser.add_argument("--max-dominant-author-share", type=float, default=0.50)
     args = parser.parse_args()
