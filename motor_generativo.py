@@ -429,7 +429,8 @@ def execute_strict_pretraining_preflight(
         split_name = split_by_absolute_path.get(str(file_path.resolve()))
         if split_name != document.get("split"):
             raise ValueError(f"Split carregado diverge do manifesto: {relative_path}")
-        text = file_path.read_text(encoding="utf-8")
+        # Match load_docs() exactly: the model receives stripped document text.
+        text = file_path.read_text(encoding="utf-8", errors="replace").strip()
         token_count = len(tokenizer.encode(text, add_eos=True))
         totals[split_name] += token_count
         token_documents.append({
