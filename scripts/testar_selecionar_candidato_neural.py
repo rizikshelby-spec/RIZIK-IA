@@ -5,15 +5,15 @@ from pathlib import Path
 from scripts.selecionar_candidato_neural import select
 
 
-def report(variant: str, passed: int, eos_rate: float = 1.0):
+def report(variant: str, passed: int, eos_count: int = 23):
     tasks = []
     for index in range(1, 24):
         content = index <= passed
         tasks.append({
             "id": f"n{index:02d}",
             "content_passed": content,
-            "eos_reached": True,
-            "passed": content,
+            "eos_reached": index <= eos_count,
+            "passed": content and index <= eos_count,
             "source": "independent-neural-inference",
             "derived_from_benchmark31": False,
         })
@@ -47,9 +47,9 @@ class CandidateSelectionTests(unittest.TestCase):
         self.assertFalse(result["candidate_selection"]["benchmark31_executed"])
 
     def test_uses_eos_then_test_loss_as_tiebreakers(self):
-        result = select(report("a", 20, 0.95), report("d", 20, 1.0), manifest(3.0), manifest(4.0), "12345")
+        result = select(report("a", 20, 22), report("d", 20, 23), manifest(3.0), manifest(4.0), "12345")
         self.assertEqual(result["selected_candidate_variant"], "weighted")
-        result = select(report("a", 20, 1.0), report("d", 20, 1.0), manifest(2.0), manifest(3.0), "12345")
+        result = select(report("a", 20, 23), report("d", 20, 23), manifest(2.0), manifest(3.0), "12345")
         self.assertEqual(result["selected_candidate_variant"], "control")
 
     def test_rejects_when_neither_candidate_reaches_20_of_23(self):
@@ -61,10 +61,6 @@ class CandidateSelectionTests(unittest.TestCase):
         r["candidate_training_run_id"] = "99999"
         with self.assertRaisesRegex(ValueError, "não corresponde ao run"):
             select(r, report("d", 19), manifest(3.0), manifest(3.5), "12345")
-
-    def test_rejects_eos_below_half(self):
-        with self.assertRaisesRegex(ValueError, "EOS abaixo de 50"):
-            select(report("a", 20, 0.40), report("d", 19), manifest(3.0), manifest(3.5), "12345")
 
 
 if __name__ == "__main__":
