@@ -101,6 +101,11 @@ jobs:
           python -m unittest scripts.testar_aprovacao_indice_rag -v
           python -m unittest scripts.testar_percepcao -v
 
+      - name: Validar consentimento humano e independência dos quatro revisores
+        run: |
+          python -m py_compile scripts/validar_consentimento_bach.py scripts/testar_validar_consentimento_bach.py
+          python -m unittest scripts.testar_validar_consentimento_bach -v
+
       - name: Testar preflight estrito de direitos, escala e diversidade
         run: |
           python -m py_compile scripts/preflight_strict_pretraining.py scripts/testar_preflight_strict_pretraining.py
