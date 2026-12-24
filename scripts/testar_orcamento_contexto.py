@@ -33,6 +33,14 @@ class ContextBudgetParityTests(unittest.TestCase):
         self.assertEqual(result["prompt_budget"], 64)
         self.assertEqual(result["omitted_prompt_tokens"], 26)
 
+    def test_numeric_edge_cases_match_javascript_coercion(self):
+        self.assertEqual(plan_context_budget(20, float("inf"), 96)["max_new_tokens"], 96)
+        self.assertEqual(plan_context_budget(20, float("-inf"), 96)["prompt_budget"], 0 if False else 1)
+        self.assertEqual(plan_context_budget(20, 256, float("inf"))["max_new_tokens"], 512)
+        self.assertEqual(plan_context_budget(20, 256, float("-inf"))["max_new_tokens"], 1)
+        self.assertEqual(plan_context_budget(20, float("nan"), 96)["prompt_budget"], 160)
+        self.assertEqual(plan_context_budget(float("nan"), 256, 96)["prompt_truncated"], False)
+
     def test_prompt_truncation_preserves_head_and_tail(self):
         ids = list(range(20))
         self.assertEqual(
