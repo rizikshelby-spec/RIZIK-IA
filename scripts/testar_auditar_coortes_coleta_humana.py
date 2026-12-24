@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.auditar_coortes_coleta_humana import audit_collection
+from scripts.auditar_coortes_coleta_humana import audit_collection, _lexical_similarity_candidates
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -159,6 +159,29 @@ def run_audit(root, rows, records, registry=None, **kwargs):
 
 
 class HumanCohortAuditTests(unittest.TestCase):
+    def test_lexical_overlap_queue_flags_near_copy_for_human_review_only(self):
+        base = make_conversation("conversation-a", "cohort-train-001", "prompt-author-a", "assistant-author-a")
+        near_copy = make_conversation("conversation-b", "cohort-train-002", "prompt-author-b", "assistant-author-b")
+        base["messages"][0]["content"] = "Explique como funciona a fotossintese nas plantas usando exemplos claros e etapas simples."
+        near_copy["messages"][0]["content"] = "Explique como funciona a fotossintese nas plantas usando exemplos claros e etapas diferentes."
+        candidates = _lexical_similarity_candidates({"conversation-a": base, "conversation-b": near_copy})
+        self.assertEqual(len(candidates), 1)
+        self.assertEqual(candidates[0]["conversation_id_a"], "conversation-a")
+        self.assertTrue(candidates[0]["review_required"])
+        self.assertEqual(candidates[0]["interpretation"], "lexical_overlap_candidate_not_semantic_duplicate")
+
+    def test_lexical_overlap_queue_does_not_block_audit(self):
+        first = make_conversation("conversation-001", "cohort-train-001", "prompt-author-001", "assistant-author-001")
+        second = make_conversation("conversation-002", "cohort-train-002", "prompt-author-002", "assistant-author-002")
+        first["messages"][0]["content"] = "Explique como funciona a fotossintese nas plantas usando exemplos claros e etapas simples."
+        second["messages"][0]["content"] = "Descreva os fundamentos da programacao funcional com exemplos completamente distintos."
+        records = [make_consent(first), make_consent(second)]
+        with tempfile.TemporaryDirectory() as tmp:
+            report = run_audit(Path(tmp), [first, second], records)
+        self.assertEqual(report["lexical_similarity_review_queue"], [])
+        self.assertFalse(report["training_eligible"])
+        self.assertEqual(report["status"], "collection_partial_audit_passed")
+
     def test_partial_collection_passes_audit_but_never_becomes_training_eligible(self):
         row = make_conversation("conversation-001", "cohort-train-001", "prompt-author-001", "assistant-author-001")
         consent = make_consent(row)
