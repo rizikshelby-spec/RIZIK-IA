@@ -342,6 +342,35 @@ function solveHardwareConcept(text) {
   );
 }
 
+function pluralizePortugueseNoun(noun) {
+  const base = String(noun ?? "").trim().toLocaleLowerCase("pt-BR");
+  if (!base) return "";
+
+  // Exceções lexicais conhecidas às terminações produtivas em -l.
+  const exceptions = new Map([
+    ["mal", "males"],
+    ["cônsul", "cônsules"]
+  ]);
+  if (exceptions.has(base)) return exceptions.get(base);
+
+  const stem = base.slice(0, -2);
+  // Em -el e -il, o acento escrito no radical sinaliza a forma paroxítona.
+  // Sem acento no radical, preserva-se a forma oxítona.
+  const accentedStem = /[áéíóúâêôãõ]/u.test(stem);
+
+  if (base.endsWith("al")) return stem + "ais";
+  if (base.endsWith("el")) return stem + (accentedStem ? "eis" : "éis");
+  if (base.endsWith("ol")) {
+    return accentedStem ? base.slice(0, -1) + "is" : stem + "óis";
+  }
+  if (base.endsWith("ul")) return stem + "uis";
+  if (base.endsWith("il")) return stem + (accentedStem ? "eis" : "is");
+
+  if (/(?:s|es|is)$/.test(base)) return base;
+  if (/[rz]$/.test(base)) return base + "es";
+  return base + "s";
+}
+
 function solvePortugueseSemantics(text) {
   const n = normalize(text);
   if (/\bmas\b/.test(n) && /\bmais\b/.test(n) &&
@@ -375,12 +404,12 @@ function solvePortugueseSemantics(text) {
     const irregular = new Map([
       ["brinca","brincam"],["vai","vão"],["tem","têm"],["vem","vêm"],
       ["é","são"],["faz","fazem"],["diz","dizem"],["está","estão"],
-      ["pode","podem"],["quer","querem"],["fica","ficam"]
+      ["pode","podem"],["quer","querem"],["fica","ficam"],["corre","correm"]
     ]);
-    const pluralVerb = irregular.get(match[2].toLowerCase());
+    const pluralVerb = irregular.get(match[2].toLocaleLowerCase("pt-BR"));
     if (!pluralVerb) return null;
-    let noun = match[1].replace(/^(\s*(?:as|os)\s+)/i, "");
-    if (!/s$|es$|is$/.test(noun)) noun += /r$|z$/.test(noun) ? "es" : "s";
+    const rawNoun = match[1].replace(/^\s*(?:as|os)\s+/i, "");
+    const noun = pluralizePortugueseNoun(rawNoun);
     const article = /^\s*as\b/i.test(match[1]) ? "As " : "Os ";
     const corrected = article + noun + " " + pluralVerb + match[3];
     return answer(
@@ -588,8 +617,8 @@ function solveGrammar(text) {
   const match = quoted[1].match(/^\s*(as|os)\s+([\p{L}-]+)\s+([\p{L}]+)([\s\S]*)$/iu);
   if (!match) return null;
   const article = match[1].toLowerCase();
-  let noun = match[2];
-  const verb = match[3].toLowerCase();
+  const noun = pluralizePortugueseNoun(match[2]);
+  const verb = match[3].toLocaleLowerCase("pt-BR");
   const pluralVerbs = new Map([
     ["brinca","brincam"],["vai","vão"],["tem","têm"],["vem","vêm"],
     ["é","são"],["faz","fazem"],["diz","dizem"],["está","estão"],
@@ -597,7 +626,6 @@ function solveGrammar(text) {
   ]);
   const pluralVerb = pluralVerbs.get(verb);
   if (!pluralVerb) return null;
-  if (!/(s|es|is)$/.test(noun)) noun += /[r-z]$/i.test(noun) ? "es" : "s";
   const corrected = article.charAt(0).toUpperCase() + article.slice(1) + " " + noun + " " + pluralVerb + match[4];
   return answer(
     "Correção: **" + corrected.trim() + "**. O sujeito está no plural, por isso o verbo também deve concordar no plural.",
