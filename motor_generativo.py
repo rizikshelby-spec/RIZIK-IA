@@ -444,8 +444,10 @@ def main():
     except ValueError as exc:
         raise SystemExit(str(exc)) from exc
     minimum_ratio=scale_gate["minimum_train_tokens_per_parameter"]
-    opt=torch.optim.AdamW(model.parameters(),lr=args.lr,weight_decay=0.1)
     out=Path(args.out_dir);out.mkdir(parents=True,exist_ok=True)
+    if (out/"bach_core.pt").exists():
+        raise SystemExit("Saída já contém bach_core.pt; use um diretório novo para não confundir checkpoint antigo com candidato desta execução.")
+    opt=torch.optim.AdamW(model.parameters(),lr=args.lr,weight_decay=0.1)
     patience=0;max_patience=8;min_delta=1e-4
     loss_curve=[]
     train_bytes=max(1,sum(len(document.encode("utf-8")) for _,document in train_docs))
