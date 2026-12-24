@@ -830,14 +830,10 @@ async function respond(question, options={}) {
  if(modelMode==="experimental-base"){
   if(options.researchMode===true||options.evidence?.passages?.length||
      String(options.mediaContext||"").trim()||options.toolContext)return null;
-  const memory=shouldLoadMemory(question,1)
-   ?String(typeof options.getMemoryContext==="function"?options.getMemoryContext()||"":options.memory||"").slice(0,140)
-   :"";
-  const memoryHint=memory?"Memória pertinente: "+memory.slice(0,100):"";
-  const instructionHint=[
-   buildExperimentalInstructionHint(options.cognitivePlan),
-   memoryHint
-  ].filter(Boolean).join(". ").slice(0,180);
+  // O modelo-base experimental recebe somente a mensagem atual, as mensagens
+  // user/assistant do próprio histórico e o plano de instruções local.
+  // Memória RAG, ferramentas, mídia e pesquisa ficam fora deste caminho.
+  const instructionHint=buildExperimentalInstructionHint(options.cognitivePlan).slice(0,180);
   const experimentalPromptSegments=buildExperimentalPromptSegments(
    question,instructionHint,options.history||[]
   );
