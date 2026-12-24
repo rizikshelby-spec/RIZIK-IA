@@ -67,6 +67,19 @@ class SFTReadinessRegressionTests(unittest.TestCase):
         objective.assert_called_once_with(model, "x", "y", "mask", 2047, 4.5)
         model.train.assert_called_once_with(True)
 
+    def test_validation_restores_training_mode_when_evaluation_raises(self):
+        model = Mock()
+        model.training = True
+        with patch("treinar_conversas.batch_examples", return_value=("x", "y", "mask")), \\
+             patch("treinar_conversas.masked_loss_components", side_effect=RuntimeError("falha simulada")):
+            with self.assertRaisesRegex(RuntimeError, "falha simulada"):
+                evaluate_masked_loss(
+                    model, [object()], 1, "cpu", eos_token_id=2047, eos_loss_weight=4.5
+                )
+
+        model.eval.assert_called_once_with()
+        model.train.assert_called_once_with(True)
+
     def test_historical_scale_is_blocked_before_optimizer(self):
         train = [make_row(i, "train") for i in range(263)]
         validation = [make_row(i, "validation") for i in range(26)]
