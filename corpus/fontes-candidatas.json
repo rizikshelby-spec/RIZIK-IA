@@ -540,6 +540,35 @@
       "checkpoint_distribution_permission": false,
       "purchase_requires_owner_approval": true,
       "note": "Lead para coleta futura, não é dataset pronto. Nenhum pedido, compra, download ou importação foi feito; permissões permanecem false."
+    },
+    {
+      "id": "TATOEBA-PT-LEXICAL-SENTENCES",
+      "name": "Tatoeba — frases em português, somente texto e licença verificada por sentença",
+      "url": "https://tatoeba.org/en/terms_of_use",
+      "dataset_url": "https://downloads.tatoeba.org/exports/",
+      "recommended_for": [
+        "pretraining_text_candidate",
+        "lexical_coverage_candidate",
+        "tokenizer_diagnostic_candidate"
+      ],
+      "status": "candidate_requires_sentence_level_license_author_and_variant_review",
+      "license_default": "CC-BY-2.0-France for text; verify individual sentence license",
+      "license_claim": "Os termos do Tatoeba indicam CC-BY 2.0 France como licença padrão para frases textuais, com atribuição obrigatória. A licença é atribuída por sentença e pode variar; a infraestrutura não garante que todos os registros estejam livres de direitos de terceiros. As licenças dos arquivos de áudio são distintas e não estão incluídas nesta candidatura.",
+      "reported_scope": "Corpus multilíngue de frases. O código de idioma português (por) não distingue, por si só, português brasileiro de português europeu ou outras variantes. A quantidade atual de frases pt-BR e a proporção de frases originalmente escritas por falantes brasileiros não foram verificadas. Nenhum pacote foi baixado.",
+      "authors": "Contribuidores identificados por sentença; preservar autor, ID da frase, licença e proveniência no manifesto de cada registro.",
+      "acceptance_rule": "Antes de qualquer uso, fixar a revisão/exportação e seu SHA-256; confirmar o esquema real e a licença de cada sentença. Aceitar somente registros textuais com autoria/proveniência identificável e licença individual comercialmente compatível (por exemplo, CC-BY 2.0 France, CC0 ou domínio público confirmado), preservando atribuição por frase. Excluir áudio, registros sem licença/autor verificável, conteúdo de terceiros sem cadeia de direitos e frases com PII. Separar português brasileiro de outras variantes por evidência linguística/proveniência; não inferir pt-BR pelo código de idioma por. Usar apenas como candidato de texto linguístico/lexical; não é diálogo humano assistant e não pode ser convertido em SFT user/assistant. Manter em quarentena até revisão humana, validação de privacidade, diversidade por autor e inclusão formal no manifesto autorizado.",
+      "exclusions": [
+        "áudio e metadados de voz",
+        "frases sem licença individual ou autoria/proveniência verificável",
+        "licenças não comerciais, sem derivações ou compartilhamento pela mesma licença sem revisão compatível",
+        "frases sem evidência de variante brasileira quando usadas para a trilha pt-BR",
+        "qualquer uso como SFT conversacional user/assistant"
+      ],
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "checkpoint_distribution_permission": false,
+      "note": "Candidato complementar de vocabulário/frases. CC-BY 2.0 France exige atribuição e a revisão do projeto ainda não decidiu como cumprir essa obrigação em modelos/checkpoints. Não baixar, importar ou treinar até revisão por frase e decisão humana."
     }
   ],
   "training_gate": {
