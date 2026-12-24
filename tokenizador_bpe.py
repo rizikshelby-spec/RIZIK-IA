@@ -19,10 +19,21 @@ class ByteBPETokenizer:
             raise ValueError("Formato de tokenizer desconhecido.")
         if len(self.tokens) < 256 or any(len(self.tokens[i]) != 1 or self.tokens[i][0] != i for i in range(256)):
             raise ValueError("Vocabulário BPE precisa começar com os 256 bytes na ordem correta.")
-        self.ranks = {(a,b): rank for rank,(a,b) in enumerate(self.merges)}
-        self.merge_ids = {(a,b): 256+rank for rank,(a,b) in enumerate(self.merges)}
         if len(self.tokens) != 256 + len(self.merges):
             raise ValueError("Vocabulário e lista de merges não combinam.")
+        # Cada merge só pode combinar tokens já existentes e precisa reproduzir
+        # exatamente os bytes armazenados no novo ID. Hashes externos não
+        # substituem a validação estrutural do tokenizer carregado.
+        for rank, (a, b) in enumerate(self.merges):
+            new_id = self.BASE_SIZE + rank
+            if not (0 <= a < new_id and 0 <= b < new_id):
+                raise ValueError(f"Merge BPE {rank} referencia token futuro ou inválido.")
+            if self.tokens[new_id] != self.tokens[a] + self.tokens[b]:
+                raise ValueError(f"Bytes do token BPE {new_id} não correspondem ao merge declarado.")
+        if len(set(self.merges)) != len(self.merges):
+            raise ValueError("Tokenizer BPE contém merges duplicados.")
+        self.ranks = {(a,b): rank for rank,(a,b) in enumerate(self.merges)}
+        self.merge_ids = {(a,b): 256+rank for rank,(a,b) in enumerate(self.merges)}
         self.eos_token_id = len(self.tokens) if self.format_type == self.TYPE else None
 
     @property
