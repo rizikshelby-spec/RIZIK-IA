@@ -134,7 +134,7 @@ def main() -> int:
         clean_manifest = json.loads((output_dir / "fontes.json").read_text(encoding="utf-8"))
         report = build_clean_hash_report(candidate_manifest, clean_manifest, import_report)
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({
         "status": report["status"],
         "records_count": report["records_count"],
