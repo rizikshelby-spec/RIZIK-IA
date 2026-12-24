@@ -40,4 +40,23 @@ A leitura dos front matters nos textos exatos confirmou dados de edição que es
 - Nenhum treinamento/SFT foi iniciado e nenhum checkpoint foi modificado.
 - Os três revisores humanos independentes, vinculados aos hashes exatos, continuam pendentes por obra.
 
-**Conclusão:** os cinco candidatos agora têm arquivos exatos hash-pinned para revisão humana. Isso remove a lacuna de identidade do arquivo, não a lacuna de autorização.
+**Conclusão:** os cinco candidatos agora têm hashes do texto bruto, corpo extraído e texto limpo oficial. Isso remove a lacuna de identidade/limpeza do arquivo, não a lacuna de autorização. Todos continuam em quarentena até as três revisões independentes por hash limpo e a revisão de direitos no Brasil.
+
+
+## Hashes do texto limpo pelo preparador oficial
+
+A execução [51682750393](https://github.com/rizikshelby-spec/RIZIK-IA/actions/runs/51682750393) concluiu com sucesso a limpeza oficial de quarentena e a auditoria de hashes. Resultado: **5 fontes prontas para revisão por hash, 0 bloqueadas pelo cleaner**. O artefato [17807840828](https://github.com/rizikshelby-spec/RIZIK-IA/actions/runs/51682750393/artifacts/17807840828) conserva somente JSON com hashes e métricas; os textos ficaram em diretório temporário do runner.
+
+| ID | SHA-256 do texto limpo | Caracteres limpos | Marcadores de figura removidos | Créditos finais removidos |
+|---|---|---:|---:|---:|
+| PG-30341 | `5d4b803dd9572225cc39d762d47023c47bc19e900acd6d6307ff054b011bfdfc` | 131.590 | 0 | 1 |
+| PG-28691 | `b920a7fb4881e60b0c084b3f6add53f73961a164926a37618d94ed35f626877e` | 107.608 | 0 | 1 |
+| PG-29161 | `51d6f8fea06fa38b52ab3ada842447a37827ec730da340c2adfbebe27839a9f9` | 88.632 | 0 | 1 |
+| PG-63606 | `b2691713a4ac5534b02a6326c80cc63e05844c1957022725c7dddf0879dc2d26` | 123.389 | 19 | 1 |
+| PG-34750 | `e7738cf9db5fc058d93bf93ad43d8a284948b50359890aaf0d32be8dcd0f734d` | 93.197 | 0 | 1 |
+
+Em todos os cinco arquivos foi removida apenas uma linha final de crédito padronizada do Project Gutenberg. Em *Lupe*, o cleaner também removeu 19 marcadores de figuras. Qualquer outra ocorrência do wrapper dentro do corpo segue bloqueada pelo filtro. Os hashes limpos foram calculados pela função `clean_payload` do importador oficial, não por uma limpeza ad hoc.
+
+**Hash exigido para revisão:** `clean_text_sha256`. Os hashes do arquivo bruto e do corpo extraído permanecem somente como proveniência. O revisor deve examinar os bytes limpos e preencher `reviewed_document_sha256` com exatamente o mesmo `clean_text_sha256`.
+
+O relatório, a fila CSV e o manifesto foram atualizados com os cinco hashes limpos. Os 15 slots de revisão (cinco fontes × três funções) continuam vazios. Todas as permissões continuam `false`; nenhuma fonte foi incluída no corpus ativo, atribuída a split, usada em RAG/embeddings ou treinamento.
