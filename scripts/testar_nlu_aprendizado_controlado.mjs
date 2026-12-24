@@ -10,6 +10,11 @@ const [{NLUNeural},{RedeNeural}]=await Promise.all([
  import("../rede_neural.js?v=85")
 ]);
 const before=RedeNeural.getStats().learnedCount;
+assert.match(RedeNeural.comando("/neural revisar",false),/modo ADM/i);
+assert.match(RedeNeural.comando("/neural treinar",false),/modo ADM/i);
+assert.match(RedeNeural.comando("/neural status",false),/REDE NEURAL PRÓPRIA/i);
+assert.match(RedeNeural.comando("/neural testar uma pergunta comum",false),/Previsão Neural/i);
+
 
 NLUNeural.marcarFalha("Conserte o roteamento cognitivo desta pergunta importante.");
 assert.equal(
@@ -32,14 +37,21 @@ assert.equal(pendingCorrection[0].intent,"conversa_geral");
 assert.match(correction,new RegExp(pendingCorrection[0].id));
 assert.equal(RedeNeural.getStats().learnedCount,before,
  "registrar uma correção só adiciona proposta; não altera pesos");
-assert.equal(RedeNeural.comando("/neural aprovar "+pendingCorrection[0].id).startsWith("✅"),true);
+assert.match(RedeNeural.comando("/neural aprovar "+pendingCorrection[0].id,false),/modo ADM/i);
+assert.equal(RedeNeural.comando("/neural aprovar "+pendingCorrection[0].id,true).startsWith("✅"),true);
 assert.equal(RedeNeural.getStats().learnedCount,before+1,
  "pesos só mudam depois da aprovação explícita");
 assert.equal(RedeNeural.revisarAprendizado().length,0);
 
 const beforeTeaching=RedeNeural.getStats().learnedCount;
+const deniedTeaching=RedeNeural.comando(
+ "/neural ensinar A conversa continua depois de uma pergunta curta. => conversa_geral",false
+);
+assert.match(deniedTeaching,/modo ADM/i);
+assert.equal(RedeNeural.revisarAprendizado().length,0,
+ "usuários comuns não podem inserir rótulos diretamente na fila supervisionada");
 const teaching=RedeNeural.comando(
- "/neural ensinar A conversa continua depois de uma pergunta curta. => conversa_geral"
+ "/neural ensinar A conversa continua depois de uma pergunta curta. => conversa_geral",true
 );
 assert.match(teaching,/fila local para revisão/i);
 assert.equal(RedeNeural.getStats().learnedCount,beforeTeaching,
@@ -48,7 +60,8 @@ const pendingTeaching=RedeNeural.revisarAprendizado();
 assert.equal(pendingTeaching.length,1);
 assert.equal(pendingTeaching[0].intent,"conversa_geral");
 assert.match(teaching,new RegExp(pendingTeaching[0].id));
-assert.equal(RedeNeural.comando("/neural rejeitar "+pendingTeaching[0].id).startsWith("Sugestão rejeitada"),true);
+assert.match(RedeNeural.comando("/neural rejeitar "+pendingTeaching[0].id,false),/modo ADM/i);
+assert.equal(RedeNeural.comando("/neural rejeitar "+pendingTeaching[0].id,true).startsWith("Sugestão rejeitada"),true);
 assert.equal(RedeNeural.getStats().learnedCount,beforeTeaching,
  "rejeitar uma proposta deve preservar os pesos");
 
