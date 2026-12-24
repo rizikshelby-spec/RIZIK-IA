@@ -23,10 +23,11 @@ const assertManualOnly = (name, source, requireCheckpointBinding = true) => {
   assert.ok(source.includes('[[ "$current_commit" == "$expected_commit_sha" ]]'),
     name + " precisa exigir o mesmo commit da main que produziu a prova neural");
   if (requireCheckpointBinding) {
-    assert.match(source, /neural_generalization[\s\S]{0,500}checkpoint_sha256/,
-      name + " precisa vincular a execução ao checkpoint aprovado");
-  }
-};
+    assert.match(source, /neural=report\["neural_generalization"\]/,
+      name + " precisa ler o bloco de evidência neural do relatório");
+    assert.match(source, /checkpoint":neural\["checkpoint_sha256"\]/,
+      name + " precisa vincular a execução ao hash exato do checkpoint");
+  }};
 
 const bpe = read("avaliar-bachgpt-bpe-fixed-baseline.yml");
 assertManualOnly("baseline BPE", bpe);
@@ -48,6 +49,8 @@ assert.ok(sft.includes('[[ "$training_commit_sha" == "$current_commit" ]]'),
   "benchmark pós-SFT só aceita SFT produzido pelo mesmo commit da prova neural");
 assert.match(sft, /bach-chat-sft-candidate/,
   "benchmark pós-SFT deve baixar o artefato real do SFT informado");
+assert.match(sft, /candidate_training_run_id.*TRAINING_RUN_ID|candidate_training_run_id.*training_run_id/,
+  "benchmark pós-SFT precisa exigir que a prova neural e o SFT usem o mesmo run");
 assert.ok(sft.indexOf("Vincular prova neural ao checkpoint, tokenizer e manifesto exatos") <
   sft.indexOf("Executar benchmark e gate determinístico"),
   "o SFT precisa provar identidade do checkpoint antes do benchmark");
