@@ -805,16 +805,23 @@ def measure_neural_update(base_state, candidate_state):
 
 
 def select_validation_preview_rows(rows, count):
-    """Seleciona prompts distintos, preservando a ordem do split de validação."""
+    """Seleciona prompts distintos e bem formados, preservando a ordem."""
+    limit = max(0, int(count))
+    if limit == 0:
+        return []
     selected = []
     seen_prompts = set()
     for index, row in enumerate(rows):
+        if not isinstance(row, dict):
+            continue
         messages = row.get("messages") or [
             {"role": "user", "content": row.get("user", "")}
         ]
+        if not isinstance(messages, list):
+            continue
         prompt = next(
             (str(item.get("content", "")) for item in reversed(messages)
-             if item.get("role") == "user"),
+             if isinstance(item, dict) and item.get("role") == "user"),
             "",
         )
         key = _normalize_key(prompt)
@@ -822,7 +829,7 @@ def select_validation_preview_rows(rows, count):
             continue
         seen_prompts.add(key)
         selected.append((index, row))
-        if len(selected) >= max(0, int(count)):
+        if len(selected) >= limit:
             break
     return selected
 
