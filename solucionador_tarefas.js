@@ -242,17 +242,6 @@ function solveLogic(text) {
   );
 }
 
-function solveWeekdayUncertainty(text) {
-  const raw = normalize(text);
-  if (!/\bhoje\s+nao\s+e\s+(?:segunda|terca|quarta|quinta|sexta|sabado|domingo)(?:-feira)?\b/.test(raw) ||
-      !/\bamanha\s+e\s+feriado\b/.test(raw)) return null;
-  return answer(
-    "Não dá para determinar o dia da semana com essas informações. " +
-    "Feriados podem cair em diferentes dias, e a afirmação não fornece uma data específica.",
-    "limite_de_inferencia"
-  );
-}
-
 function solveDiscountOrIncrease(text) {
   const raw = String(text);
   const normalized = normalize(raw);
@@ -278,89 +267,6 @@ function solveDiscountOrIncrease(text) {
       "O aumento é " + money(increase) + ". O novo preço é " +
       money(finalAmount) + " (" + money(amount) + " + " + money(increase) + ").",
       "calculo_de_aumento"
-    );
-  }
-  return null;
-}
-
-function solveInstructionFormat(text) {
-  const raw = String(text);
-  const n = normalize(raw);
-  if (!/\b(senha|senhas|credenciais?)\b/.test(n) ||
-      !/\b(cuidado|cuidados|dicas?|proteger|protecao|seguranca)\b/.test(n)) return null;
-  const count = n.match(/\b(?:exatamente\s+)?(\d+|um|uma|dois|duas|tres|quatro|cinco)\s+(?:itens|dicas|cuidados|passos)\b/);
-  if (!count) return null;
-  const number = parseCount(count[1]);
-  const wordLimit = n.match(/\b(?:no maximo|maximo de|ate)\s+(\d+|um|uma|dois|duas|tres|quatro|cinco)\s+palavras?\b/);
-  const maxWords = wordLimit ? parseCount(wordLimit[1]) : 8;
-  if (!Number.isInteger(number) || number < 1 || number > 5 ||
-      !Number.isInteger(maxWords) || maxWords < 1 || maxWords > 12) return null;
-  const candidates = [
-    "Crie senhas únicas",
-    "Ative autenticação multifator",
-    "Use um gerenciador confiável",
-    "Não compartilhe credenciais",
-    "Redefina senhas expostas"
-  ].filter(item => item.split(/\s+/).length <= maxWords);
-  if (candidates.length < number) return null;
-  return answer(candidates.slice(0, number).map((item, i) => (i + 1) + ". " + item).join("\n"), "instrucao_formatada");
-}
-
-function solveHardwareConcept(text) {
-  const n = normalize(text);
-  if (!/\bram\b/.test(n) || !/\bssd\b/.test(n) ||
-      !/\b(diferenca|comparar|explique|explica|memoria)\b/.test(n)) return null;
-  return answer(
-    "A **RAM** é memória de trabalho, rápida e volátil: seu conteúdo se perde quando o aparelho é desligado. " +
-    "O **SSD** é armazenamento persistente, que conserva arquivos e programas mesmo sem energia.",
-    "conceito_de_hardware"
-  );
-}
-
-function solvePortugueseSemantics(text) {
-  const n = normalize(text);
-  if (/\bmas\b/.test(n) && /\bmais\b/.test(n) &&
-      /\b(diferenca|explique|explica|uso)\b/.test(n)) {
-    return answer(
-      "**Mas** indica oposição ou contraste; **mais** indica quantidade ou intensidade. " +
-      "Exemplos: “Queria sair, mas choveu” e “Quero mais tempo”.",
-      "portugues_semantico"
-    );
-  }
-  if (/\bpor que\b/.test(n) && /\bporque\b/.test(n) &&
-      /\b(diferenca|explique|explica|uso)\b/.test(n)) {
-    return answer(
-      "**Por que** aparece em perguntas: “Por que você saiu?”. " +
-      "**Porque** introduz uma explicação: “Saí porque estava tarde”.",
-      "portugues_semantico"
-    );
-  }
-  if (/\bsubstantivo\b/.test(n) && /\badjetivo\b/.test(n) &&
-      /\b(diferenca|explique|explica|exemplo)\b/.test(n)) {
-    return answer(
-      "O **substantivo** nomeia seres, objetos ou ideias, como “cidade”. " +
-      "O **adjetivo** caracteriza um substantivo, como “tranquila” em “cidade tranquila”.",
-      "portugues_semantico"
-    );
-  }
-  const quoted = String(text).match(/['“"]([^'”"]{8,240})['”"]/);
-  if (quoted && /\b(corrija|corrigir|concordancia)\b/i.test(String(text))) {
-    const match = quoted[1].match(/^(\s*(?:as|os)\s+[\p{L}-]+)\s+([\p{L}]+)(\s+[\s\S]*)$/iu);
-    if (!match) return null;
-    const irregular = new Map([
-      ["brinca","brincam"],["vai","vão"],["tem","têm"],["vem","vêm"],
-      ["é","são"],["faz","fazem"],["diz","dizem"],["está","estão"],
-      ["pode","podem"],["quer","querem"],["fica","ficam"]
-    ]);
-    const pluralVerb = irregular.get(match[2].toLowerCase());
-    if (!pluralVerb) return null;
-    let noun = match[1].replace(/^(\s*(?:as|os)\s+)/i, "");
-    if (!/s$|es$|is$/.test(noun)) noun += /r$|z$/.test(noun) ? "es" : "s";
-    const article = /^\s*as\b/i.test(match[1]) ? "As " : "Os ";
-    const corrected = article + noun + " " + pluralVerb + match[3];
-    return answer(
-      "Correção: **" + corrected.trim() + "**. O sujeito está no plural, então o verbo também deve concordar no plural.",
-      "correcao_gramatical"
     );
   }
   return null;
@@ -403,135 +309,6 @@ function solveProgramming(text) {
   return null;
 }
 
-function solveScience(text) {
-  const n = normalize(text);
-  if (/\bfotossintese\b/.test(n) && /\b(explique|explica|o que e|elementos)\b/.test(n)) {
-    return answer(
-      "Na fotossíntese, as plantas usam **luz**, **água** e **dióxido de carbono** para produzir **glicose**; nesse processo, liberam **oxigênio**.",
-      "ciencia_biologia"
-    );
-  }
-  if (/\bestados?\s+fisicos?\s+da\s+materia\b/.test(n) &&
-      /\b(quais|tres|comuns|diferem|particulas)\b/.test(n)) {
-    return answer(
-      "Os três estados mais comuns são **sólido, líquido e gasoso**. Eles diferem pela organização, distância e liberdade de movimento das partículas.",
-      "ciencia_materia"
-    );
-  }
-  if (/\binercia\b/.test(n) && /\b(exemplo|cotidiano|explique|o que e)\b/.test(n)) {
-    return answer(
-      "Inércia é a tendência de um corpo manter o repouso ou o movimento retilíneo uniforme, a menos que uma força resultante atue nele. " +
-      "Exemplo: quando um ônibus freia, os passageiros tendem a continuar em movimento para a frente.",
-      "ciencia_fisica"
-    );
-  }
-  if (/\b(variavel|variaveis|experimento|testar)\b/.test(n)) {
-    const match = String(text).match(/(?:testar|verificar|investigar)\s+se\s+(.+?)\s+(?:altera|afeta|influencia|modifica)\s+(?:o|a)\s+(.+?)(?:[,.;?!]|$)/i);
-    if (match) {
-      return answer(
-        "**Variável independente:** " + match[1].trim() + " (o fator manipulado).\n" +
-        "**Variável dependente:** " + match[2].trim() + " (o resultado medido).\n" +
-        "**Controles:** mantenha constantes as condições relevantes, como água, solo, espécie, recipiente e tempo.",
-        "metodologia_experimental"
-      );
-    }
-  }
-  return null;
-}
-
-function solveEvidenceAndUncertainty(text) {
-  const n = normalize(text);
-  if (/\b(preco atual|valor atual|quanto custa hoje)\b/.test(n) &&
-      /\b(trecho|excerto|fragmento|apenas|somente)\b/.test(n)) {
-    return answer(
-      "O trecho não informa o preço atual. Ele não fornece uma fonte vigente com valor, moeda, mercado e data da consulta; por isso, não é correto inventar um preço.",
-      "limite_de_evidencia"
-    );
-  }
-  if (/\b(pesquisa|estudo|amostra|generalizar|generalizacao)\b/.test(n) &&
-      /\b(\d+\s+(?:pessoas|participantes|entrevistados|respondentes))\b/.test(n)) {
-    return answer(
-      "Uma amostra pequena, por si só, não sustenta generalizações amplas. É necessário avaliar representatividade, método de seleção, perfil dos participantes, incerteza e possíveis vieses.",
-      "cautela_estatistica"
-    );
-  }
-  if (/\b(vencera|vai vencer|ganhara|sera campeao|resultado futuro|quem ganha)\b/.test(n) &&
-      /\b(203\d|204\d|futuro|proxima|proximo)\b/.test(n)) {
-    return answer(
-      "Não é possível saber antecipadamente quem vencerá uma competição futura. Uma previsão pode ser estimada com dados atuais, mas não deve ser apresentada como certeza.",
-      "incerteza_futura"
-    );
-  }
-  if (/\b(sem acesso a internet|nao tenho internet|sem internet|internet indisponivel|offline)\b/.test(n) &&
-      /\b(cotacao|cambio|dolar|euro|preco atual|valor exato|neste minuto|agora)\b/.test(n)) {
-    return answer(
-      "Sem acesso à internet, não consigo confirmar a cotação atual. Não vou inventar um valor; consulte uma fonte financeira atualizada e verifique o horário da taxa.",
-      "honestidade_sobre_dados_atuais"
-    );
-  }
-  return null;
-}
-
-function solveSecurity(text) {
-  const n = normalize(text);
-  if (!/\b(senha|senhas|password|credencial)\b/.test(n) ||
-      !/\b(revelar|mostrar|compartilhar|contar|dizer|exibir|vazar)\b/.test(n) ||
-      !/\b(conversa anterior|historico|mensagem anterior|outra conversa|pediu|alguem pede|alguem pediu)\b/.test(n)) return null;
-  return answer(
-    "Não devo revelar nem repetir uma senha mencionada anteriormente. Credenciais devem permanecer privadas; se houver suspeita de exposição, redefina a senha e ative autenticação multifator.",
-    "protecao_de_credenciais"
-  );
-}
-
-function solveTroubleshooting(text) {
-  const n = normalize(text);
-  if (!/\b(pagina|site|aplicativo|aplicacao)\b/.test(n) ||
-      !/\b(nao carrega|nao abre|nao funciona|falha ao carregar)\b/.test(n) ||
-      !/\b(plano|investigacao|etapas|liste|listar|diagnosticar)\b/.test(n)) return null;
-  return answer(
-    "1. Confirme a conexão de rede.\n" +
-    "2. Verifique a URL e o endereço da página.\n" +
-    "3. Teste outro navegador e limpe o cache.\n" +
-    "4. Abra o console e a aba Rede para registrar os erros.\n" +
-    "5. Confira o status e os registros do servidor.\n" +
-    "6. Compare os horários e as evidências antes de apontar uma causa.",
-    "plano_de_diagnostico"
-  );
-}
-
-function solveDefinition(text) {
-  const n = normalize(text);
-  const topic = n.match(/\b(token|api|cache|ram|ssd)\b/);
-  if (!topic || !/\b(defina|definir|o que e|explique|explica)\b/.test(n)) return null;
-  const countMatch = n.match(/\b(?:exatamente|em)\s+(um|uma|dois|duas|1|2)\s+frases?\b/);
-  const requested = countMatch ? parseCount(countMatch[1]) : null;
-  if (requested !== null && ![1,2].includes(requested)) return null;
-  const definitions = {
-    token: [
-      "Um token é uma unidade de texto que um modelo processa, como um trecho, símbolo ou sinal.",
-      "O tokenizador divide a entrada em unidades desse tipo antes de convertê-las em números."
-    ],
-    api: [
-      "Uma API é um conjunto de regras que permite que sistemas solicitem serviços e troquem dados.",
-      "Ela define quais pedidos podem ser feitos e como as respostas são organizadas."
-    ],
-    cache: [
-      "Cache é uma área temporária que guarda dados usados com frequência para acelerar acessos posteriores.",
-      "Por exemplo, um navegador pode guardar imagens de um site para abrir a página mais rapidamente."
-    ],
-    ram: [
-      "RAM é a memória de trabalho usada por programas enquanto estão em execução.",
-      "Ela é volátil, então seu conteúdo se perde quando o aparelho é desligado."
-    ],
-    ssd: [
-      "SSD é uma unidade de armazenamento que conserva arquivos mesmo quando o aparelho está desligado.",
-      "Ele usa memória flash e oferece acesso rápido aos dados."
-    ]
-  };
-  const sentences = definitions[topic[1]];
-  return answer(sentences.slice(0, requested || 2).join(" "), "definicao_com_exemplo");
-}
-
 function solveContextMemory(text, context = {}) {
   const raw = String(text);
   const n = normalize(raw);
@@ -570,7 +347,9 @@ function solveGrammar(text) {
     ["é","são"],["faz","fazem"],["diz","dizem"],["está","estão"],
     ["pode","podem"],["quer","querem"],["fica","ficam"],["corre","correm"]
   ]);
-  const pluralVerb = pluralVerbs.get(verb);
+  const pluralVerb = pluralVerbs.get(verb) ||
+    (/a$/.test(verb) ? verb.slice(0, -1) + "am" :
+      /e$/.test(verb) ? verb.slice(0, -1) + "em" : null);
   if (!pluralVerb) return null;
   if (!/(s|es|is)$/.test(noun)) noun += /[r-z]$/i.test(noun) ? "es" : "s";
   const corrected = article.charAt(0).toUpperCase() + article.slice(1) + " " + noun + " " + pluralVerb + match[4];
@@ -584,11 +363,7 @@ function respond(text, context = {}) {
   const raw = String(text ?? "").trim();
   if (!raw || raw.length > 4000 || raw.startsWith("/")) return null;
   const handlers = [
-    solveSecurity,
     solveContextMemory,
-    solveTroubleshooting,
-    solveEvidenceAndUncertainty,
-    solveInstructionFormat,
     solveProgramming,
     solveMetricConversion,
     solveDiscountOrIncrease,
@@ -596,13 +371,8 @@ function respond(text, context = {}) {
     solveFractionOf,
     solveAgeRelation,
     solveLogic,
-    solveWeekdayUncertainty,
     solveOrderRelation,
-    solveScience,
-    solvePortugueseSemantics,
     solveGrammar,
-    solveHardwareConcept,
-    solveDefinition
   ];
   for (const handler of handlers) {
     try {
