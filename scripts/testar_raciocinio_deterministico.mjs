@@ -41,6 +41,18 @@ assert.equal(decimal?.value,3.75);
 const power=RaciocinioIA.resolverCalculoDireto("2 ^ 5");
 assert.equal(power?.value,32);
 
+// Regressões de precedência, associatividade e sinal do expoente.
+assert.equal(RaciocinioIA.resolverCalculoDireto("Calcule -2 ^ 2")?.value,-4,
+ "potência deve preceder o sinal unário: -2^2 = -4");
+assert.equal(RaciocinioIA.resolverCalculoDireto("Calcule (-2) ^ 2")?.value,4,
+ "parênteses devem agrupar a base negativa: (-2)^2 = 4");
+assert.equal(RaciocinioIA.resolverCalculoDireto("Calcule 2 ^ 3 ^ 2")?.value,512,
+ "potências sucessivas devem associar à direita: 2^(3^2) = 512");
+assert.equal(RaciocinioIA.resolverCalculoDireto("Calcule 2 ^ -3")?.value,0.125,
+ "expoentes negativos devem ser aceitos");
+assert.equal(RaciocinioIA.resolverCalculoDireto("Calcule (-2) ^ 3")?.value,-8,
+ "base negativa elevada a expoente ímpar deve preservar o sinal");
+
 const multiplyAdd=RaciocinioIA.resolverCalculoDireto("Calcule 17 × 24 + 18");
 assert.equal(multiplyAdd?.value,426,
  "o resolvedor deve normalizar multiplicação Unicode e precedência");
