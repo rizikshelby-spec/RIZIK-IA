@@ -2,7 +2,7 @@
 
 ## Objetivo e estado real
 
-Este diretório recebe somente conversas originais escritas por pessoas e autorizadas para o escopo específico de treinamento comercial da BACH. O plano vigente está em plano_coleta_v2.json; o procedimento completo está em PROTOCOLO_DE_COLETA.md. O brief de recrutamento está em BRIEF_RECRUTAMENTO_E_AQUISICAO.md e o texto informativo/consentimento em INFORMACAO_E_CONSENTIMENTO_RASCUNHO.md.
+Este diretório recebe somente conversas originais escritas por pessoas e autorizadas para o escopo específico de treinamento comercial da BACH. O plano vigente está em plano_coleta_v2.json; o procedimento completo está em PROTOCOLO_DE_COLETA.md. O brief de recrutamento está em BRIEF_RECRUTAMENTO_E_AQUISICAO.md. O texto informativo/consentimento de dados está em INFORMACAO_E_CONSENTIMENTO_RASCUNHO.md; a licença/concessão autoral separada está em CONCESSAO_DIREITOS_AUTORAIS_RASCUNHO.md. Ambos são rascunhos não aprovados, exigem instrumentos finais separados e revisão jurídica.
 
 **Estado em 24/12/2026:** planejamento apenas. Nenhum diálogo desta coleta foi recebido ou aprovado; nenhum contato com fornecedor, pedido de amostra, contrato, recrutamento ou gasto foi realizado. Os arquivos descrevem requisitos, não prova de consentimento nem dados de treino.
 
