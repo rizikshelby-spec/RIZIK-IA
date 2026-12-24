@@ -426,7 +426,7 @@ function solveScience(text) {
     );
   }
   if (/\b(variavel|variaveis|experimento|testar)\b/.test(n)) {
-    const match = String(text).match(/(?:testar|verificar|investigar)\s+se\s+(.+?)\s+(?:altera|afeta|influencia|modifica)\s+(?:o|a)\s+(.+?)(?:[,.;?!]|$)/i);
+    const match = String(text).match(/(?:test\w*|verific\w*|investig\w*)\s+se\s+(.+?)\s+(?:altera|afeta|influencia|modifica)\s+(?:o|a)\s+(.+?)(?:[,.;?!]|$)/i);
     if (match) {
       return answer(
         "**Variável independente:** " + match[1].trim() + " (o fator manipulado).\n" +
