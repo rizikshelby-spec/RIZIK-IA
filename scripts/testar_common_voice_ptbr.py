@@ -108,6 +108,57 @@ class CommonVoicePTBRCandidateTests(unittest.TestCase):
             self.assertFalse(manifest["privacy_controls"]["speaker_identifiers_exported"])
             self.assertFalse(manifest["privacy_controls"]["demographic_fields_exported"])
 
+    def test_source_family_reused_across_splits_is_reported_as_leakage(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td) / "input"
+            self.build_input(root)
+            output = Path(td) / "candidate"
+            report = prepare_candidate(
+                root,
+                output,
+                dataset_card_url="https://mozilladatacollective.com/datasets/example-card-id",
+            )
+            stats = report["statistics"]
+            self.assertEqual(stats["accepted_unique_sentences"], {"train": 1, "validation": 1, "test": 1})
+            self.assertEqual(stats["cross_split_source_family_count"], 1)
+            self.assertFalse(stats["source_split_independence_passed"])
+            self.assertEqual(
+                stats["cross_split_source_family_hashes"],
+                {
+                    next(iter(stats["cross_split_source_family_hashes"])): ["test", "train", "validation"]
+                },
+            )
+            manifest = json.loads((output / "manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["cross_split_source_family_count"], 1)
+            self.assertFalse(manifest["source_split_independence_passed"])
+            self.assertFalse(manifest["training_permission"])
+
+    def test_distinct_source_families_across_splits_have_no_source_overlap(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td) / "input"
+            self.build_input(root)
+            source_by_id = {
+                "s1": "https://example.org/train-work",
+                "s6": "https://example.org/validation-work",
+                "s8": "https://example.org/test-work",
+            }
+            path = root / "validated_sentences.tsv"
+            fields = ["sentence_id", "sentence", "variant", "source", "sentence_domain"]
+            rows = [
+                validated("s1", "Uma frase natural em português brasileiro.", source=source_by_id["s1"]),
+                validated("s6", "Outra frase brasileira para validação.", source=source_by_id["s6"]),
+                validated("s8", "Uma frase independente para teste.", source=source_by_id["s8"]),
+            ]
+            write_tsv(path, fields, rows)
+            output = Path(td) / "candidate"
+            report = prepare_candidate(
+                root,
+                output,
+                dataset_card_url="https://mozilladatacollective.com/datasets/example-card-id",
+            )
+            self.assertTrue(report["statistics"]["source_split_independence_passed"])
+            self.assertEqual(report["statistics"]["cross_split_source_family_count"], 0)
+
     def test_duplicate_text_is_not_repeated_across_train_validation_test(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td) / "input"
