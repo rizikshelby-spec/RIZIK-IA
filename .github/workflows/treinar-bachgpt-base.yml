@@ -8,7 +8,7 @@ on:
         required: true
         type: string
       approval_phrase:
-        description: "Digite exatamente AUTORIZO PRE-TREINO COM CORPUS APROVADO"
+        description: "Digite exatamente AUTORIZO PRÉ-TREINO APÓS PASSAR PELO PREFLIGHT E REVISÕES"
         required: true
         type: string
       context:
@@ -52,7 +52,7 @@ jobs:
       - name: Baixar código
         uses: actions/checkout@v4
 
-      - name: Baixar corpus aprovado
+      - name: Baixar artefato candidato pendente do preflight estrito
         uses: actions/download-artifact@v4
         with:
           name: bach-approved-pretraining-corpus-candidate
