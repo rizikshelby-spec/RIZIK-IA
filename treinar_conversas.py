@@ -162,6 +162,193 @@ def build_training_provenance(data_path):
 def _normalize_key(value):
     return " ".join(unicodedata.normalize("NFKC",str(value)).casefold().split())
 
+SFT_MIN_TRAIN_CONVERSATIONS = 500
+SFT_MIN_TRAIN_ASSISTANT_TOKENS = 500_000
+SFT_MIN_VALIDATION_CONVERSATIONS = MIN_EXTERNAL_HOLDOUT_EXAMPLES
+SFT_MIN_TEST_CONVERSATIONS = MIN_EXTERNAL_HOLDOUT_EXAMPLES
+SFT_MIN_CATEGORIES = 5
+SFT_MIN_SOURCES = 2
+SFT_EXPECTED_FROZEN_PROMPTS = 31
+
+
+def validate_base_pretraining_approval(base_dir):
+    """Aceita SFT somente sobre uma base cujo preflight estrito e hashes foram preservados."""
+    root = Path(base_dir)
+    manifest_path = root / "manifest.json"
+    checkpoint_path = root / "bach_core.pt"
+    tokenizer_path = root / "tokenizer.json"
+    sources_path = root / "fontes.json"
+    preflight_path = root / "preflight-strict-pretraining.json"
+    required_paths = (manifest_path, checkpoint_path, tokenizer_path, sources_path, preflight_path)
+    missing = [str(path) for path in required_paths if not path.is_file()]
+    if missing:
+        raise ValueError("SFT bloqueado: faltam artefatos da base aprovada: " + ", ".join(missing))
+
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    preflight = json.loads(preflight_path.read_text(encoding="utf-8"))
+    sources_hash = hashlib.sha256(sources_path.read_bytes()).hexdigest()
+    checkpoint_hash = hashlib.sha256(checkpoint_path.read_bytes()).hexdigest()
+    tokenizer_hash = hashlib.sha256(tokenizer_path.read_bytes()).hexdigest()
+    preflight_hash = hashlib.sha256(preflight_path.read_bytes()).hexdigest()
+
+    expected = {
+        "strict_preflight_status": "passed",
+        "strict_preflight_sha256": preflight_hash,
+        "strict_preflight_source_manifest_sha256": sources_hash,
+        "split_manifest_sha256": sources_hash,
+        "checkpoint_sha256": checkpoint_hash,
+        "tokenizer_sha256": tokenizer_hash,
+    }
+    mismatches = [key for key, value in expected.items() if manifest.get(key) != value]
+    if mismatches:
+        raise ValueError(
+            "SFT bloqueado: manifesto da base não corresponde ao preflight/arquivos reais: "
+            + ", ".join(mismatches)
+        )
+    if preflight.get("source_manifest_sha256") != sources_hash:
+        raise ValueError("SFT bloqueado: preflight não corresponde ao manifesto de fontes real.")
+    if preflight.get("status") != "passed":
+        raise ValueError("SFT bloqueado: preflight estrito da base não está aprovado.")
+    if any(preflight.get(flag) is not False for flag in ("training_started", "sft_started", "checkpoint_modified")):
+        raise ValueError("SFT bloqueado: relatório estrito da base contém estado de treino/checkpoint inesperado.")
+    if manifest.get("minimum_train_scale_gate_passed") is not True:
+        raise ValueError("SFT bloqueado: manifesto da base não registra o gate mínimo de escala aprovado.")
+    ratio = manifest.get("train_tokens_per_parameter")
+    if not isinstance(ratio, (int, float)) or isinstance(ratio, bool) or ratio < 20.0:
+        raise ValueError("SFT bloqueado: base não atingiu 20 tokens BPE por parâmetro.")
+    summary = preflight.get("summary") or {}
+    if summary.get("train_tokens") != manifest.get("train_tokens"):
+        raise ValueError("SFT bloqueado: tokens do preflight divergem do manifesto da base.")
+    if summary.get("parameter_count") != manifest.get("parameters"):
+        raise ValueError("SFT bloqueado: parâmetros do preflight divergem do manifesto da base.")
+    if summary.get("tokens_per_parameter") != ratio:
+        raise ValueError("SFT bloqueado: razão tokens/parâmetro diverge do preflight.")
+    return {
+        "status": "passed",
+        "checkpoint_sha256": checkpoint_hash,
+        "tokenizer_sha256": tokenizer_hash,
+        "source_manifest_sha256": sources_hash,
+        "strict_preflight_sha256": preflight_hash,
+        "train_tokens": manifest["train_tokens"],
+        "parameters": manifest["parameters"],
+        "train_tokens_per_parameter": ratio,
+    }
+
+
+def audit_sft_readiness(train_rows, validation_rows, test_rows, train_windows, frozen_cases_path):
+    """Verifica os gates operacionais sem usar o benchmark congelado como material de treino."""
+    blockers = []
+    train_tokens = sum(int(sum(window[2])) for window in train_windows)
+    train_sources = {str(row.get("source_id", "")).strip() for row in train_rows}
+    train_categories = {str(row.get("category", "")).strip() for row in train_rows}
+    train_sources.discard("")
+    train_categories.discard("")
+
+    if len(train_rows) < SFT_MIN_TRAIN_CONVERSATIONS:
+        blockers.append(
+            f"Conversas internas de treino: {len(train_rows)}; mínimo {SFT_MIN_TRAIN_CONVERSATIONS}."
+        )
+    if train_tokens < SFT_MIN_TRAIN_ASSISTANT_TOKENS:
+        blockers.append(
+            f"Tokens-alvo assistant: {train_tokens}; mínimo {SFT_MIN_TRAIN_ASSISTANT_TOKENS}."
+        )
+    if len(validation_rows) < SFT_MIN_VALIDATION_CONVERSATIONS:
+        blockers.append(
+            f"Holdout interno de validação: {len(validation_rows)}; mínimo {SFT_MIN_VALIDATION_CONVERSATIONS}."
+        )
+    if len(test_rows) < SFT_MIN_TEST_CONVERSATIONS:
+        blockers.append(
+            f"Holdout interno de teste: {len(test_rows)}; mínimo {SFT_MIN_TEST_CONVERSATIONS}."
+        )
+    if len(train_categories) < SFT_MIN_CATEGORIES:
+        blockers.append(
+            f"Categorias no treino: {len(train_categories)}; mínimo {SFT_MIN_CATEGORIES}."
+        )
+    if len(train_sources) < SFT_MIN_SOURCES:
+        blockers.append(
+            f"Fontes distintas no treino: {len(train_sources)}; mínimo {SFT_MIN_SOURCES}."
+        )
+
+    family_overlaps = []
+    for field in ("origin", "authorship", "task", "structure"):
+        partitions = []
+        for rows in (train_rows, validation_rows, test_rows):
+            values = {
+                _normalize_key(row.get("families", {}).get(field, ""))
+                for row in rows
+                if isinstance(row.get("families"), dict)
+            }
+            values.discard("")
+            partitions.append(values)
+        for left, right, left_name, right_name in (
+            (partitions[0], partitions[1], "train", "validation"),
+            (partitions[0], partitions[2], "train", "test"),
+            (partitions[1], partitions[2], "validation", "test"),
+        ):
+            overlap = left.intersection(right)
+            if overlap:
+                family_overlaps.append({"field": field, "left": left_name, "right": right_name, "count": len(overlap)})
+    if family_overlaps:
+        blockers.append("Famílias de proveniência atravessam splits internos.")
+
+    frozen_path = Path(frozen_cases_path)
+    if not frozen_path.is_file():
+        blockers.append("Arquivo dos 31 casos congelados ausente; não foi possível executar a checagem de integridade.")
+        frozen_case_count = 0
+        collision_count = 0
+    else:
+        frozen_prompts = set()
+        for number, line in enumerate(frozen_path.read_text(encoding="utf-8").splitlines(), 1):
+            if not line.strip():
+                continue
+            try:
+                item = json.loads(line)
+            except json.JSONDecodeError as exc:
+                raise ValueError(f"Benchmark congelado inválido na linha {number}: {exc}") from exc
+            prompt = _normalize_key(item.get("prompt", ""))
+            if not prompt:
+                raise ValueError(f"Benchmark congelado sem prompt na linha {number}.")
+            frozen_prompts.add(prompt)
+        frozen_case_count = len(frozen_prompts)
+        if frozen_case_count != SFT_EXPECTED_FROZEN_PROMPTS:
+            blockers.append(
+                f"Casos congelados encontrados: {frozen_case_count}; esperado {SFT_EXPECTED_FROZEN_PROMPTS}."
+            )
+        training_prompts = set()
+        all_rows = list(train_rows) + list(validation_rows) + list(test_rows)
+        for row in all_rows:
+            messages = row.get("messages") or [{"role": "user", "content": row.get("user", "")}]
+            training_prompts.update(
+                _normalize_key(item.get("content", ""))
+                for item in messages
+                if item.get("role") == "user" and _normalize_key(item.get("content", ""))
+            )
+        collision_count = len(frozen_prompts.intersection(training_prompts))
+        if collision_count:
+            blockers.append(
+                f"Colisões exatas com prompts dos casos congelados: {collision_count}."
+            )
+
+    return {
+        "schema_version": 1,
+        "status": "passed" if not blockers else "blocked",
+        "blockers": blockers,
+        "train_conversations": len(train_rows),
+        "validation_conversations": len(validation_rows),
+        "test_conversations": len(test_rows),
+        "train_assistant_tokens": train_tokens,
+        "train_sources": sorted(train_sources),
+        "train_categories": sorted(train_categories),
+        "family_overlaps": family_overlaps,
+        "frozen_case_count": frozen_case_count,
+        "frozen_prompt_collisions": collision_count,
+        "training_started": False,
+        "optimizer_created": False,
+        "checkpoint_modified": False,
+    }
+
+
+
 def load_conversations(path):
     rows=[]
     seen=set()
@@ -554,6 +741,11 @@ def main():
     validate_conversation_corpus(args.data,Path(args.data).parent/"fontes.json")
     training_provenance=build_training_provenance(args.data)
     rows=load_conversations(args.data); train_rows,val_rows,test_rows=split_conversations(rows,args.seed)
+    try:
+        # Confirma o preflight estrito e os hashes antes de desserializar o checkpoint.
+        base_preflight=validate_base_pretraining_approval(args.base_dir)
+    except (OSError,ValueError,KeyError) as exc:
+        raise SystemExit(f"SFT BLOQUEADO: base sem preflight estrito aprovado: {exc}") from exc
     device="cuda" if torch.cuda.is_available() else "cpu"
     model,tokenizer,cfg,base_hashes=load_base_model(args.base_dir,device,args.context)
     if args.vocab_size is not None and args.vocab_size!=cfg["vocab_size"]:
@@ -562,6 +754,40 @@ def main():
     train=[window for r in train_rows for window in encode_conversation(r,tokenizer,context)]
     val=[window for r in val_rows for window in encode_conversation(r,tokenizer,context)]
     test=[window for r in test_rows for window in encode_conversation(r,tokenizer,context)]
+    total_train_assistant_tokens=sum(sum(window[2]) for window in train)
+    total_val_assistant_tokens=sum(sum(window[2]) for window in val)
+    total_test_assistant_tokens=sum(sum(window[2]) for window in test)
+    out=Path(args.out_dir)
+    out.mkdir(parents=True,exist_ok=True)
+    try:
+        sft_preflight=audit_sft_readiness(
+            train_rows, val_rows, test_rows, train,
+            Path(__file__).resolve().parent/"avaliacao"/"casos.jsonl",
+        )
+    except (OSError,ValueError,KeyError) as exc:
+        raise SystemExit(f"SFT BLOQUEADO: preflight conversacional inválido: {exc}") from exc
+    sft_preflight.update({
+        "dataset_sha256":training_provenance["dataset_sha256"],
+        "source_manifest_sha256":training_provenance["source_manifest_sha256"],
+        "base_checkpoint_sha256":base_hashes["base_checkpoint_sha256"],
+        "base_preflight_sha256":base_preflight["strict_preflight_sha256"],
+        "minimum_train_conversations":SFT_MIN_TRAIN_CONVERSATIONS,
+        "minimum_train_assistant_tokens":SFT_MIN_TRAIN_ASSISTANT_TOKENS,
+        "minimum_validation_conversations":SFT_MIN_VALIDATION_CONVERSATIONS,
+        "minimum_test_conversations":SFT_MIN_TEST_CONVERSATIONS,
+    })
+    sft_preflight_path=out/"preflight-sft.json"
+    sft_preflight_path.write_text(
+        json.dumps(sft_preflight,ensure_ascii=False,indent=2)+"\\n",
+        encoding="utf-8",
+    )
+    print("PRE-FLIGHT SFT BACH:\\n"+json.dumps(sft_preflight,ensure_ascii=False,indent=2),flush=True)
+    if sft_preflight["status"]!="passed":
+        raise SystemExit(
+            "SFT BLOQUEADO ANTES DO OTIMIZADOR: "
+            + f"{len(sft_preflight['blockers'])} gate(s) não passaram. "
+            "Consulte preflight-sft.json."
+        )
     micro_batches=math.ceil(len(train)/args.batch)
     total_steps=max(1,math.ceil(micro_batches/args.grad_accumulation)*args.epochs)
     warmup_steps=int(total_steps*args.warmup_ratio)
@@ -646,6 +872,9 @@ def main():
        "eos_loss_weight":args.eos_loss_weight,"eos_weighting_applied_to_training_only":args.eos_loss_weight>1.0,
       "scheduler":"linear-warmup-cosine","warmup_ratio":args.warmup_ratio,"min_lr_ratio":args.min_lr_ratio,
       "generation_preview_file":preview_path.name,"generation_preview_count":len(previews),"generation_preview_tokens":args.preview_tokens,
+      "sft_preflight_status":sft_preflight["status"],
+      "sft_preflight_sha256":hashlib.sha256(sft_preflight_path.read_bytes()).hexdigest(),
+      "base_strict_preflight_sha256":base_preflight["strict_preflight_sha256"],
       **training_provenance,"history":history,
       "warning":"SFT herda o conhecimento do pré-treino. Previews de validação, loss e benchmark precisam ser verificados antes de considerar o checkpoint para publicação."}
     (out/"manifest.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
