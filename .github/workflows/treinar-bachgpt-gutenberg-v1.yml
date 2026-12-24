@@ -69,7 +69,7 @@ jobs:
             --data /tmp/bach-gutenberg-corpus \
             --manifest /tmp/bach-gutenberg-corpus/fontes.json
           python - <<'PY'
-          import json
+          import hashlib, json
           from pathlib import Path
           report=json.loads(Path("/tmp/bach-gutenberg-corpus/preparation-report.json").read_text(encoding="utf-8"))
           assert report["status"]=="AUTHORIZED_CORPUS_PREPARED"
@@ -116,6 +116,12 @@ jobs:
           import json
           from pathlib import Path
           meta=json.loads(Path("artifacts/bach-core/manifest.json").read_text(encoding="utf-8"))
+          source=json.loads(Path("artifacts/bach-core/preflight-source-readiness.json").read_text(encoding="utf-8"))
+          strict=json.loads(Path("artifacts/bach-core/preflight-strict-pretraining.json").read_text(encoding="utf-8"))
+          budget=json.loads(Path("artifacts/bach-core/preflight-token-budget.json").read_text(encoding="utf-8"))
+          source_sha=hashlib.sha256(Path("artifacts/bach-core/fontes.json").read_bytes()).hexdigest()
+          strict_sha=hashlib.sha256(Path("artifacts/bach-core/preflight-strict-pretraining.json").read_bytes()).hexdigest()
+          budget_sha=hashlib.sha256(Path("artifacts/bach-core/preflight-token-budget.json").read_bytes()).hexdigest()
           assert meta["architecture"]=="BACHGPT-byte-bpe-decoder-v2"
           assert meta["tokenizer_type"]=="byte-bpe-v2"
           assert meta["trained_from_scratch"] is True
@@ -138,6 +144,11 @@ jobs:
           assert meta["source_readiness_status"] == "passed"
           assert meta["strict_preflight_status"] == "passed"
           assert meta["strict_preflight_source_manifest_sha256"] == meta["split_manifest_sha256"]
+          assert source["status"]=="passed" and source["source_manifest_sha256"]==source_sha
+          assert strict["status"]=="passed" and strict["token_budget_sha256"]==budget_sha
+          assert budget["source_manifest_sha256"]==source_sha
+          assert meta["source_readiness_sha256"]==hashlib.sha256(Path("artifacts/bach-core/preflight-source-readiness.json").read_bytes()).hexdigest()
+          assert meta["strict_preflight_token_budget_sha256"]==budget_sha
           assert Path("artifacts/bach-core/preflight-source-readiness.json").is_file()
           assert Path("artifacts/bach-core/preflight-strict-pretraining.json").is_file()
           assert Path("artifacts/bach-core/preflight-token-budget.json").is_file()
