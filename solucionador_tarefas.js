@@ -90,19 +90,42 @@ function solvePriceChange(text) {
 function solveGroupedQuantity(text) {
   const raw = String(text);
   const group = raw.match(
-    /\b(?:tenho|h[aá]|existem|comprei|recebi)\s+(\d+)\s+(caixas?|pacotes?|cestos?|sacos?|cartelas?|garrafas?)\s+(?:com|de)\s+(\d+)\s+([\p{L}]+)\s+cada\b/iu
+    /\b(?:tenho|h[aá]|existem|comprei|recebi|s[aã]o)\s+(\d+)\s+(caixas?|pacotes?|cestos?|sacos?|cartelas?|grupos?)\b/iu
   );
   if (!group) return null;
-  const remove = raw.match(
-    /\b(?:bebi|usei|retirei|consumi|gastei|vendi|perdi|doei|foram\s+usadas?)\s+(\d+)\b/iu
+
+  const singular = group[2].toLowerCase().replace(/s$/, "");
+  const eachPattern = new RegExp(
+    "\\bcada\\s+(?:" + singular + ")\\s+(?:tem|cont[eé]m|possui)\\s+(\\d+)\\s+([\\p{L}]+)",
+    "iu"
   );
-  if (!remove || !/\b(restam|restar|sobram|sobrar|quant[oa]s?)\b/i.test(raw)) return null;
-  const total = Number(group[1]) * Number(group[3]);
-  const used = Number(remove[1]);
+  const each = raw.match(eachPattern) || raw.match(
+    /\b(\d+)\s+([\p{L}]+)\s+(?:em\s+)?cada\s+(?:caixa|pacote|cesto|saco|cartela|grupo)s?\b/iu
+  );
+  if (!each) return null;
+
+  const perGroup = Number(each[1]);
+  const total = Number(group[1]) * perGroup;
+  const removal = raw.match(
+    /\b(?:bebo|bebi|usei|retirei|consumi|gastei|vendi|perdi|doei|foram\s+usadas?)\s+(\d+)\b/iu
+  );
+  if (!Number.isSafeInteger(total) || total < 0) return null;
+
+  if (!removal) {
+    if (!/\b(?:quant[oa]s?|total|ao\s+todo)\b/iu.test(raw)) return null;
+    return answer(
+      "Há " + group[1] + " " + group[2] + " com " + perGroup +
+      " unidades cada: " + group[1] + " × " + perGroup + " = **" + total + "** unidades.",
+      "contagem_de_quantidades"
+    );
+  }
+
+  const used = Number(removal[1]);
   const remaining = total - used;
-  if (!Number.isSafeInteger(total) || !Number.isSafeInteger(remaining) || remaining < 0) return null;
+  if (!Number.isSafeInteger(remaining) || remaining < 0) return null;
+  if (!/\b(restam|restar|sobram|sobrar|quant[oa]s?)\b/iu.test(raw)) return null;
   return answer(
-    "Total inicial: " + group[1] + " × " + group[3] + " = " + total + ". " +
+    "Total inicial: " + group[1] + " × " + perGroup + " = " + total + ". " +
     "Depois de retirar " + used + ": " + total + " − " + used +
     " = **" + remaining + "** unidades restantes.",
     "contagem_de_quantidades"
@@ -111,15 +134,37 @@ function solveGroupedQuantity(text) {
 
 function solveFractionOf(text) {
   const raw = normalize(text);
-  const match = raw.match(/\b(\d+)\s*\/\s*(\d+)\s+de\s+(\d+(?:[.,]\d+)?)\b/);
-  if (!match) return null;
-  const numerator = Number(match[1]);
-  const denominator = Number(match[2]);
-  const base = parseNumber(match[3]);
+  const numeric = raw.match(/\b(\d+)\s*\/\s*(\d+)\s+de\s+(\d+(?:[.,]\d+)?)\b/);
+  const words = new Map([
+    ["metade", [1,2]], ["um quarto", [1,4]], ["uma quarta parte", [1,4]],
+    ["dois quartos", [2,4]], ["tres quartos", [3,4]],
+    ["um terco", [1,3]], ["dois tercos", [2,3]],
+    ["um quinto", [1,5]], ["dois quintos", [2,5]], ["tres quintos", [3,5]],
+    ["um sexto", [1,6]], ["cinco sextos", [5,6]],
+    ["um decimo", [1,10]], ["tres decimos", [3,10]]
+  ]);
+  let numerator, denominator, baseRaw;
+  if (numeric) {
+    numerator = Number(numeric[1]);
+    denominator = Number(numeric[2]);
+    baseRaw = numeric[3];
+  } else {
+    const phrase = [...words.keys()].sort((a,b)=>b.length-a.length)
+      .find(item => raw.includes(item + " de "));
+    if (!phrase) return null;
+    const escapedPhrase = phrase.split(" ").join("\\s+");
+    const match = raw.match(new RegExp(escapedPhrase + "\\s+de\\s+(\\d+(?:[.,]\\d+)?)", "i"));
+    if (!match) return null;
+    [numerator, denominator] = words.get(phrase);
+    baseRaw = match[1];
+  }
+
+  const base = parseNumber(baseRaw);
   if (!Number.isInteger(numerator) || !Number.isInteger(denominator) ||
       numerator < 0 || denominator <= 0 || numerator > denominator || base === null) return null;
   const unit = base / denominator;
   const value = unit * numerator;
+  if (!Number.isFinite(value)) return null;
   return answer(
     "Divida " + fmt(base) + " por " + denominator + ": " + fmt(unit) +
     ". Depois multiplique por " + numerator + ": " + fmt(unit) +
@@ -188,17 +233,39 @@ function solveAgeRelation(text) {
 
 function solveLogic(text) {
   const raw = String(text);
-  const all = raw.match(/\bTodos?\s+(?:os|as)\s+([\p{L}\s-]+?)\s+s[aã]o\s+([\p{L}\s-]+?)[.!?]/iu);
+  const all = [...raw.matchAll(/\bTodos?\s+(?:os|as)\s+([\p{L}\s-]+?)\s+s[aã]o\s+([\p{L}\s-]+?)[.!?]/giu)];
   const some = raw.match(/\bAlgum(?:a|as|s)?\s+(?:os|as)?\s*([\p{L}\s-]+?)\s+s[aã]o\s+([\p{L}\s-]+?)[.!?]/iu);
-  if (!all || !some || !/\b(concluir|conclus[aã]o|podemos|inferir|resulta)\b/i.test(raw)) return null;
-  const subset = normalize(all[1]).trim();
-  const superset = normalize(all[2]).trim();
+  if (!/\b(concluir|conclus[aã]o|podemos|inferir|resulta|implica)\b/i.test(raw)) return null;
+
+  if (all.length >= 2) {
+    const first = all[0].slice(1).map(normalize);
+    const second = all[1].slice(1).map(normalize);
+    const subset = first[0].trim();
+    const middle = first[1].trim();
+    const secondSubject = second[0].trim();
+    const conclusion = second[1].trim();
+    if (subset && middle && secondSubject && conclusion &&
+        (middle === secondSubject || middle.includes(secondSubject) || secondSubject.includes(middle))) {
+      return answer(
+        "Pelas duas premissas universais, todos os " + subset + " pertencem ao grupo " +
+        middle + ", e todos os " + middle + " pertencem ao grupo " + conclusion +
+        ". Portanto, podemos concluir que todos os " + subset + " são " + conclusion +
+        ". Isso não afirma, por si só, que esse grupo exista.",
+        "silogismo_universal"
+      );
+    }
+  }
+
+  const first = raw.match(/\bTodos?\s+(?:os|as)\s+([\p{L}\s-]+?)\s+s[aã]o\s+([\p{L}\s-]+?)[.!?]/iu);
+  if (!first || !some) return null;
+  const subset = normalize(first[1]).trim();
+  const superset = normalize(first[2]).trim();
   const someGroup = normalize(some[1]).trim();
   const property = normalize(some[2]).trim();
   if (!subset || !superset || !someGroup || !property) return null;
   if (!superset.includes(someGroup) && !someGroup.includes(superset)) return null;
   return answer(
-    "Não é possível concluir que algumas " + subset + " tenham a propriedade " +
+    "Não é possível concluir que alguns " + subset + " tenham a propriedade " +
     property + ". A segunda premissa fala de parte do grupo " + superset +
     ", mas não afirma que esses elementos pertencem ao subgrupo " + subset + ".",
     "inferencia_logica"
@@ -223,8 +290,9 @@ function solveDiscountOrIncrease(text) {
   const percentage = raw.match(/(\d+(?:[.,]\d+)?)\s*%/);
   if (amount === null || !percentage) return null;
   const rate = parseNumber(percentage[1]);
-  if (rate === null || rate < 0 || rate > 100) return null;
+  if (rate === null || rate < 0 || rate > 10000) return null;
   if (/\b(desconto|descontar|reducao|reduzir)\b/.test(normalized)) {
+    if (rate > 100) return null;
     const discount = amount * rate / 100;
     const finalAmount = amount - discount;
     return answer(
@@ -465,8 +533,9 @@ function solveDefinition(text) {
   const n = normalize(text);
   const topic = n.match(/\b(token|api|cache|ram|ssd)\b/);
   if (!topic || !/\b(defina|definir|o que e|explique|explica)\b/.test(n)) return null;
-  const count = n.match(/\b(?:exatamente|em)\s+(\d+)\s+frases?\b/);
-  if (count && Number(count[1]) !== 2) return null;
+  const countMatch = n.match(/\b(?:exatamente|em)\s+(um|uma|dois|duas|1|2)\s+frases?\b/);
+  const requested = countMatch ? parseCount(countMatch[1]) : null;
+  if (requested !== null && ![1,2].includes(requested)) return null;
   const definitions = {
     token: [
       "Um token é uma unidade de texto que um modelo processa, como um trecho, símbolo ou sinal.",
@@ -489,7 +558,8 @@ function solveDefinition(text) {
       "Ele usa memória flash e oferece acesso rápido aos dados."
     ]
   };
-  return answer(definitions[topic[1]].join(" "), "definicao_com_exemplo");
+  const sentences = definitions[topic[1]];
+  return answer(sentences.slice(0, requested || 2).join(" "), "definicao_com_exemplo");
 }
 
 function solveContextMemory(text, context = {}) {
