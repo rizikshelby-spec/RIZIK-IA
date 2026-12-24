@@ -125,11 +125,26 @@ def validate(candidate_dir: str | Path) -> dict[str, Any]:
     if update.get("learning_signal_verified") is not True:
         raise ValueError("O treinador não marcou o sinal de aprendizagem como verificado.")
 
+    onnx_path = root / "bach_core.onnx"
+    benchmark_path = root / "post-sft-benchmark.json"
+    onnx_sha = None
+    benchmark_sha = None
+    if onnx_path.exists():
+        onnx_sha = _sha256(onnx_path)
+        if integrity.get("onnx_sha256") != onnx_sha:
+            raise ValueError("SHA-256 do ONNX diverge do integrity.json.")
+    if benchmark_path.exists():
+        benchmark_sha = _sha256(benchmark_path)
+        if integrity.get("post_sft_benchmark_sha256") != benchmark_sha:
+            raise ValueError("SHA-256 do benchmark pós-SFT diverge do integrity.json.")
+
     return {
         "status": "neural_update_verified_pending_independent_generalization",
         "checkpoint_sha256": checkpoint_sha,
         "tokenizer_sha256": tokenizer_sha,
         "manifest_sha256": manifest_sha,
+        "onnx_sha256": onnx_sha,
+        "post_sft_benchmark_sha256": benchmark_sha,
         "base_checkpoint_sha256": base_checkpoint_sha,
         "base_tokenizer_sha256": base_tokenizer_sha,
         "dataset_sha256": dataset_sha,
