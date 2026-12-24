@@ -45,9 +45,17 @@ Cada opção precisa ser apresentada separadamente. Um não em qualquer escopo o
 
 ### A. Consentimento para tratamento de dados pessoais
 
-- [ ] Autorizo o armazenamento e a revisão das minhas contribuições textuais para as finalidades específicas descritas neste documento.
+As opções abaixo são separadas e não podem vir pré-marcadas:
+
+- [ ] Autorizo a coleta, o armazenamento protegido, a revisão, a pseudonimização e a verificação de integridade das minhas contribuições textuais.
+- [ ] Autorizo o tratamento dos dados e do conteúdo que escrevi para treinamento generativo e SFT de modelo de linguagem, nos limites descritos neste documento.
+- [ ] Autorizo o tratamento necessário para a operação comercial do modelo BACH resultante.
+- [ ] Autorizo o tratamento necessário para adaptações técnicas/formatação do material, sem alterar a autoria humana.
+- [ ] Autorizo o tratamento relacionado à possível distribuição de checkpoints derivados, dentro dos limites explicados e do instrumento de direitos separado.
 - [ ] Confirmo que sou maior de 18 anos.
 - [ ] Confirmo que não estou enviando mensagens privadas ou textos de terceiros sem autorização.
+
+A recusa de qualquer escopo necessário significa que a contribuição não será usada para treinar ou distribuir o modelo comercial. A participação e a remuneração eventualmente aprovada não podem depender de aceitar um escopo opcional.
 
 ### B. Concessão/licença de direitos sobre o texto que escrevi
 
