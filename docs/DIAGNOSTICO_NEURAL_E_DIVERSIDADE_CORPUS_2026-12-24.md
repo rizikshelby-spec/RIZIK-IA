@@ -6,7 +6,7 @@
 
 ## Evidência neural atual
 
-A avaliação oficial da `main` (commit `b5aa47bec848d5cdd286fa710ceb52f51afb31fa`) confirmou:
+A avaliação da `main` (execução CI 51623962046, commit `7dc760442eae0ca3f5f0e018dd8e396e5749a8dc`, 24/12/2026) confirmou:
 
 - Runtime determinístico: 23/23; isso não mede o Transformer.
 - Inferência direta do checkpoint-base: 0/23.
@@ -19,20 +19,26 @@ O candidato SFT histórico tinha 497 conversas de treino, 66 de validação, 61 
 
 ## Bloqueio quantitativo do pré-treino
 
-O relatório real de preflight do corpus-base registrou:
+O relatório anterior de preflight registrou um snapshot histórico de 1.676.586 tokens de treino (0,756823 tokens/parâmetro), déficit de 42.629.334 para a referência configurada e concentração de autoria de 88,2578%. Esses números pertencem àquele snapshot e não devem ser apresentados como contagem exata do candidato Gutenberg medido posteriormente.
 
-| Métrica | Resultado |
+A medição BPE exata, somente leitura, do **candidato Gutenberg v2** foi concluída na execução 50889912567 (artefato 17475713541), reconstruindo as 12 obras da execução-base 50875349309 e conferindo o manifesto e o tokenizer:
+
+| Métrica do candidato Gutenberg | Resultado |
 |---|---:|
 | Parâmetros | 2.215.296 |
-| Tokens de treino | 1.676.586 |
-| Tokens por parâmetro | 0,756823 |
-| Mínimo configurado | 20 |
-| Tokens necessários | 44.305.920 |
-| Déficit | 42.629.334 |
-| Autores literários no treino | 2 |
-| Participação do autor dominante | 88,2578% |
+| Documentos | 10 treino, 1 validação, 1 teste |
+| Tokens BPE de treino (incluindo EOS) | 1.080.113 |
+| Tokens BPE de validação | 92.814 |
+| Tokens BPE de teste | 95.323 |
+| Tokens de treino por parâmetro | 0,48757051 |
+| Referência diagnóstica de 20 tokens/parâmetro | 44.305.920 |
+| Déficit em relação à referência | 43.225.807 |
+| Fração da referência coberta | 2,437853% |
+| Exposições nominais (3.000 passos × batch 8 × contexto 220) | 5.280.000 posições, ou 4,88837742 exposições do corpus único |
 
-Também faltam três revisões independentes por obra. O holdout de validação e o de teste não possuem autores literários inéditos em relação ao treino. O gate está corretamente bloqueando o otimizador.
+**Limite de proveniência:** essa contagem exata pertence ao artefato Gutenberg separado da execução 50875349309. O diretório `artifacts/bach-core/` presente no repositório e carregado pelo runtime tem outra origem: execução OASST 50815117936, artefato 17445900135. Não transferir os números de token do candidato Gutenberg para o checkpoint experimental atualmente carregado.
+
+A falta de revisões independentes por obra e a concentração de autoria continuam bloqueando o pré-treino. O gate está corretamente bloqueando o otimizador; repetir passos não substitui direitos, escala e diversidade comprovados.
 
 ## Fila de diversificação
 
