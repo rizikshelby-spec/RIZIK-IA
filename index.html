@@ -381,6 +381,7 @@ const [
   loadMod("fontes_ui.js", "./fontes_ui.js?v=4", false),
   loadMod("pesquisador_catalogos.js", "./pesquisador_catalogos.js?v=3", true),
   loadMod("especialistas.js", "./especialistas.js?v=1", false),
+  loadMod("solucionador_tarefas.js", "./solucionador_tarefas.js?v=1", false),
 ]);
 
 const RizikBrain = mBrain.RizikBrain || { think: () => ({ handled: false }), learn: () => {}, remember: () => {}, recall: () => null, logTopic: () => {}, getRecentTopics: () => [], getProfile: () => ({}), getStats: () => ({ examples: 0, synonyms: 0, facts: 0, notes: 0 }), searchMemory: () => [], updateTone: () => ({ mood: "neutro", score: 0 }), getMood: () => ({ mood: "neutro", score: 0, humorAllowed: false }), getSessionState: () => ({}), updateSessionState: () => ({}), resetSessionState: () => {} };
@@ -397,6 +398,7 @@ const Base = mBase.Base || { montar: async () => { throw new Error("base.js indi
 const SkillRouter = mReg.SkillRouter || { handle: () => null, instructions: () => "", modePrompt: () => "" };
 const LLM = mLLM.LLM || { hasModel: () => false, command: () => null, label: () => "BACH AI 7.10 (Motor Próprio)", getConfig: () => ({ model: "BACH-AI-7.10", reasoningDepth: "normal" }) };
 const BACHCognition = mCogn.BACHCognition || { respond: async () => null, prepare: async () => false, isMediaQuestion: () => false };
+const SolucionadorTarefas = mTasks.SolucionadorTarefas || { responder: () => null };
 const BACH_EXPERIMENTAL_CHAT_KEY = "bach_experimental_chat_v1";
 function experimentalChatEnabled() {
   try { return localStorage.getItem(BACH_EXPERIMENTAL_CHAT_KEY) === "enabled"; }
@@ -2529,6 +2531,16 @@ async function rotear(texto, profundidadeRoteamento = 0) {
     falar("Consigo continuar, mas preciso identificar a que “isso” se refere. Qual é a tarefa ou etapa que você quer que eu execute?", "bot", "🧭 esclarecimento de contexto");
     return;
   }
+  // Resolve tarefas verificáveis antes da pesquisa e dos fallbacks conversacionais.
+  const tarefaDeterministica = SolucionadorTarefas.responder(texto, {
+    history: historicoParaInterpretacao,
+    dialogState: GerenciadorDialogo.getEstado?.()
+  });
+  if (tarefaDeterministica?.texto) {
+    falar(tarefaDeterministica.texto, "bot", tarefaDeterministica.origem || "🧩 solucionador determinístico");
+    return;
+  }
+
   const planoEspecialista = Especialistas.plan(texto, { cognitivePlan: planoCognitivoInicial, instructionPlan: planoInstrucao });
   planoCognitivoInicial.specialist = planoEspecialista;
   if (planoCognitivoInicial.needsResearchTopic === true) {
