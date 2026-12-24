@@ -74,6 +74,7 @@ function solveGroupedQuantity(text) {
   if (!each) return null;
 
   const perGroup = Number(each[1]);
+  const unit = String(each[2] || "unidades").trim();
   const total = Number(group[1]) * perGroup;
   const removal = raw.match(
     /\b(?:bebo|bebi|usei|retirei|consumi|gastei|vendi|perdi|doei|foram\s+usadas?)\s+(\d+)\b/iu
@@ -84,7 +85,7 @@ function solveGroupedQuantity(text) {
     if (!/\b(?:quant[oa]s?|total|ao\s+todo)\b/iu.test(raw)) return null;
     return answer(
       "Há " + group[1] + " " + group[2] + " com " + perGroup +
-      " unidades cada: " + group[1] + " × " + perGroup + " = **" + total + "** unidades.",
+      " " + unit + " cada: " + group[1] + " × " + perGroup + " = **" + total + "** " + unit + ".",
       "contagem_de_quantidades"
     );
   }
@@ -163,8 +164,12 @@ function solveMetricConversion(text) {
   const to = UNIT_FACTORS.get(match[3]);
   if (value === null || !from || !to) return null;
   const converted = value * from[1] / to[1];
+  const rawConverted = Number.isInteger(converted)
+    ? String(converted)
+    : String(Number(converted.toPrecision(12)));
   return answer(
     fmt(value) + " " + from[0] + " = **" + fmt(converted) + " " + to[0] + "**. " +
+    "Valor numérico sem formatação: " + rawConverted + ". " +
     "Fator de conversão aplicado: " + fmt(from[1] / to[1]) + ".",
     "conversao_de_unidades"
   );
@@ -172,13 +177,86 @@ function solveMetricConversion(text) {
 
 function solveOrderRelation(text) {
   const raw = String(text);
-  const match = raw.match(
-    /([\p{L}][\p{L}'-]*)\s+(?:chegou|entrou|apareceu|terminou|foi\s+atendid[oa])\s+depois\s+de\s+([\p{L}][\p{L}'-]*)[,]?\s+mas\s+antes\s+de\s+([\p{L}][\p{L}'-]*)/iu
+  if (!/\b(primeiro|primeira|ultimo|ultima|ordem|sequencia|chegou|entrou|antes|depois)\b/i.test(raw)) return null;
+
+  const edges = [];
+  const participants = new Set();
+  const addEdge = (before, after) => {
+    const a = String(before || "").trim();
+    const b = String(after || "").trim();
+    if (!a || !b || a.toLocaleLowerCase("pt-BR") === b.toLocaleLowerCase("pt-BR")) return;
+    participants.add(a);
+    participants.add(b);
+    edges.push([a, b]);
+  };
+
+  // Relações explícitas: "A chegou antes de B" ou "A chegou depois de B".
+  const relationPattern = /\b([\p{Lu}][\p{L}'-]+)\s+(?:(?:chegou|entrou|saiu|apareceu|terminou|ficou|veio)\s+)?(antes|depois)\s+de\s+([\p{Lu}][\p{L}'-]+)\b/giu;
+  for (const match of raw.matchAll(relationPattern)) {
+    if (normalize(match[2]) === "antes") addEdge(match[1], match[3]);
+    else addEdge(match[3], match[1]);
+  }
+
+  // Relação composta: "X veio depois de Y, mas antes de Z".
+  const compound = raw.match(
+    /\b([\p{Lu}][\p{L}'-]+)\s+(?:chegou|entrou|saiu|apareceu|terminou|ficou|veio)\s+depois\s+de\s+([\p{Lu}][\p{L}'-]+)[,;]?\s+mas\s+antes\s+de\s+([\p{Lu}][\p{L}'-]+)/iu
   );
-  if (!match || !/\b(primeiro|primeira|ultimo|ultima|ordem|sequencia)\b/i.test(raw)) return null;
-  const [, middle, first, last] = match;
+  if (compound) {
+    addEdge(compound[2], compound[1]);
+    addEdge(compound[1], compound[3]);
+  }
+
+  // Ordem explícita por posição, com pessoas identificadas no mesmo enunciado.
+  const positionPattern = /\b([\p{Lu}][\p{L}'-]+)\s+(?:chegou|ficou|terminou)\s+(primeir[oa]|por\s+últim[oa]|por\s+ultimo)\b/giu;
+  let firstPosition = null, lastPosition = null;
+  for (const match of raw.matchAll(positionPattern)) {
+    const position = normalize(match[2]);
+    participants.add(match[1]);
+    if (position.startsWith("primeir")) firstPosition = match[1];
+    else lastPosition = match[1];
+  }
+  if (firstPosition) {
+    for (const name of participants) if (name !== firstPosition) addEdge(firstPosition, name);
+  }
+  if (lastPosition) {
+    for (const name of participants) if (name !== lastPosition) addEdge(name, lastPosition);
+  }
+
+  if (participants.size < 2 || edges.length < participants.size - 1) return null;
+
+  const names = [...participants];
+  const outgoing = new Map(names.map(name => [name, new Set()]));
+  const indegree = new Map(names.map(name => [name, 0]));
+  for (const [before, after] of edges) {
+    if (!outgoing.has(before) || !outgoing.has(after) || outgoing.get(before).has(after)) continue;
+    outgoing.get(before).add(after);
+    indegree.set(after, indegree.get(after) + 1);
+  }
+
+  // Só responde quando existe uma única ordenação topológica; ciclos ou empates
+  // significam que as relações ainda não determinam uma sequência completa.
+  const orders = [];
+  function enumerate(prefix, degree, remaining) {
+    if (orders.length > 1) return;
+    if (prefix.length === names.length) {
+      orders.push(prefix.slice());
+      return;
+    }
+    const available = remaining.filter(name => degree.get(name) === 0 && !prefix.includes(name));
+    for (const name of available) {
+      const nextDegree = new Map(degree);
+      for (const target of outgoing.get(name)) nextDegree.set(target, nextDegree.get(target) - 1);
+      enumerate([...prefix, name], nextDegree, remaining);
+      if (orders.length > 1) return;
+    }
+  }
+  enumerate([], indegree, names);
+  if (orders.length !== 1) return null;
+
+  const order = orders[0];
   return answer(
-    first + " ficou primeiro; " + middle + " veio depois; " + last + " ficou por último.",
+    "A ordem determinada pelas relações é: " +
+    order.map((name, index) => (index + 1) + "º " + name).join("; ") + ".",
     "relacao_de_ordem"
   );
 }
@@ -279,9 +357,9 @@ function solveDiscountOrIncrease(text) {
 
 function solveProgramming(text) {
   const raw = String(text);
-  const fn = raw.match(/\bfun[cç][aã]o\s+(?:javascript\s+)?(?:chamada\s+)?([A-Za-z_$][\w$]*)\b/i);
-  if (fn && /\b(dois\s+n[uú]meros|dois\s+valores)\b/i.test(raw) &&
-      /\b(?:som\w*|multiplic\w*|produto|subtra\w*|diferen[cç]a)\b/i.test(raw)) {
+  const fn = raw.match(/\b(?:fun[cç][aã]o|function)\s+(?:(?:javascript|chamada|chamado|called|named)\s+)*([A-Za-z_$][\w$]*)\b/i);
+  if (fn && /\b(dois\s+n[uú]meros|dois\s+valores|two\s+numbers|two\s+values)\b/i.test(raw) &&
+      /\b(?:som\w*|add\w*|sum|multiplic\w*|multiply|produto|product|subtra\w*|subtract|diferen[cç]a|difference)\b/i.test(raw)) {
     const n = normalize(raw);
     const operator = /\b(?:multiplic\w*|produto)\b/.test(n) ? "*" :
       /\b(?:subtra\w*|diferenca)\b/.test(n) ? "-" : "+";
@@ -306,7 +384,7 @@ function solveProgramming(text) {
       "$1$2 === $3"
     );
     return answer(
-      "O operador = atribui um valor. Para comparar sem alterar a variável, use ===:\n\n" +
+      "O operador = realiza atribuição: grava um valor em uma variável. Para fazer uma comparação de igualdade sem alterar a variável, use === (igualdade estrita).\n\n" +
       "if (" + corrected + ") {\n  // bloco executado quando a condição for verdadeira\n}",
       "revisao_de_codigo"
     );
@@ -323,17 +401,29 @@ function solveContextMemory(text, context = {}) {
   const messages = history.filter(item => item && item.type === "user")
     .map(item => String(item.text || item.content || ""));
   const source = messages.join("\n");
-  const project = source.match(/\bprojeto\s+(?:se chama|chamado|nome e)\s+([A-Z0-9][\w-]{1,40})/i);
-  const languagePattern = /\b(?:(?:responder|respostas?)\s+em|respostas?\s+devem\s+ser\s+em|deve\s+responder\s+em)\s+(portugues(?: brasileiro)?|ingles|espanhol)\b/i;
-  const language = source.match(languagePattern);
-  const currentProject = raw.match(/\bprojeto\s+(?:se chama|chamado|nome e)\s+([A-Z0-9][\w-]{1,40})/i);
-  const currentLanguage = raw.match(languagePattern);
+  const projectPattern = /\bprojeto\s+(?:se chama|chamado|nome e)\s+([A-ZÁÉÍÓÚÂÊÔÃÕÇ][\p{L}\d_-]{1,40})/iu;
+  const languagePattern = /\b(?:(?:responder|respostas?)\s+em|respostas?\s+devem\s+ser\s+em|deve\s+responder\s+em)\s+(portugues(?: brasileiro| do brasil)?|pt[- ]?br|ingles|espanhol|frances|italiano)\b/i;
+  const project = source.match(projectPattern);
+  const language = normalize(source).match(languagePattern);
+  const currentProject = raw.match(projectPattern);
+  const currentLanguage = normalize(raw).match(languagePattern);
   const projectName = currentProject?.[1] || project?.[1];
-  const responseLanguage = currentLanguage?.[1] || language?.[1];
-  if (!projectName && !responseLanguage) return null;
+  const languageCode = currentLanguage?.[1] || language?.[1];
+  const languageLabels = {
+    "portugues brasileiro": "português brasileiro (pt-BR)",
+    "portugues do brasil": "português brasileiro (pt-BR)",
+    "portugues": "português",
+    "pt-br": "português brasileiro (pt-BR)",
+    "pt br": "português brasileiro (pt-BR)",
+    "ingles": "inglês",
+    "espanhol": "espanhol",
+    "frances": "francês",
+    "italiano": "italiano"
+  };
+  if (!projectName && !languageCode) return null;
   const details = [];
   if (projectName) details.push("Projeto: **" + projectName + "**");
-  if (responseLanguage) details.push("Idioma de resposta: **" + responseLanguage + "**");
+  if (languageCode) details.push("Idioma de resposta: **" + (languageLabels[languageCode] || languageCode) + "**");
   return answer(details.join(". ") + ".", "recuperacao_de_contexto");
 }
 
