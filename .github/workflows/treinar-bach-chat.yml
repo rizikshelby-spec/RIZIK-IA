@@ -111,10 +111,10 @@ jobs:
                                "notes":"A prova neural direta e a revisão humana deste checkpoint são etapas separadas."}
           meta["candidate_status"]="neural_generalization_pending_do_not_publish"
           meta["not_published"]=True
-          manifest_path.write_text(json.dumps(meta,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
+          manifest_path.write_text(json.dumps(meta,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
           status={"published":False,"quality_gate_passed":False,"human_review_approved":False,
                   "candidate_status":meta["candidate_status"],"neural_generalization":"pending"}
-          (root/"status.json").write_text(json.dumps(status,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
+          (root/"status.json").write_text(json.dumps(status,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
           PY
 
       - name: Vincular integridade final ao candidato SFT
@@ -132,7 +132,7 @@ jobs:
           integrity["onnx_sha256"]=sha(root/"bach_core.onnx")
           integrity["neural_update"]=manifest["neural_update"]
           integrity.pop("post_sft_benchmark_sha256",None)
-          integrity_path.write_text(json.dumps(integrity,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
+          integrity_path.write_text(json.dumps(integrity,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
           PY
           python scripts/validar_evidencia_neural_sft.py --candidate-dir artifacts/bach-chat
 
