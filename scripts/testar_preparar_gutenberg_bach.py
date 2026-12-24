@@ -12,6 +12,7 @@ from scripts.preparar_gutenberg_bach import (
     validate_approved_batch,
     resolve_source_revision,
     download_clean_text,
+    build_source_record,
 )
 
 
@@ -84,6 +85,18 @@ class PrepareBachGutenbergTests(unittest.TestCase):
             {str(row["ebook_id"]) for row in works if row["split"] in {"validation", "test"}},
             EXPECTED_HELDOUT,
         )
+
+    def test_source_record_keeps_independent_reviews_pending_without_fabricating_hashes(self):
+        work = validate_approved_batch(self.manifest, self.registry)[0]
+        record = self.registry[f"gutenberg-{work['ebook_id']}"]
+        source = build_source_record(work, record, self.manifest["evidence"])
+        self.assertEqual(source["review_status"], "independent_review_pending_until_all_three_roles_approved")
+        self.assertEqual(source["content_review"]["document_sha256"], "")
+        self.assertEqual(source["independent_rights_review"]["document_sha256"], "")
+        self.assertEqual(source["commercial_review"]["document_sha256"], "")
+        self.assertFalse(source["content_review"]["independent_from_project_owner"])
+        self.assertFalse(source["independent_rights_review"]["rights_verified"])
+        self.assertFalse(source["commercial_review"]["checkpoint_distribution_permitted"])
 
     def test_expanded_batch_accepts_new_work_only_with_matching_review_record(self):
         manifest = copy.deepcopy(self.manifest)
