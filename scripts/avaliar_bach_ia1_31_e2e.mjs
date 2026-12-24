@@ -150,22 +150,22 @@ try {
       if (!instructionMatch || !solverMatch) {
         return { ready: false, reason: "URLs dos módulos de compreensão ou solucionador não encontradas no index.html." };
       }
-      const instructionPath = instructionMatch[1];
+      const modulePath = instructionMatch[1];
       const solverPath = solverMatch[1];
-      const instructionUrl = new URL(instructionPath, location.href).href;
+      const instructionUrl = new URL(modulePath, location.href).href;
       const solverUrl = new URL(solverPath, location.href).href;
       const instructionModule = await import(instructionUrl);
-      const instructionEngine = instructionModule.CompreensaoInstrucoes;
+      const engine = instructionModule.CompreensaoInstrucoes;
       const solverModule = await import(solverUrl);
       const solverEngine = solverModule.SolucionadorTarefas;
-      if (!instructionEngine || typeof instructionEngine.interpretar !== "function" ||
+      if (!engine || typeof engine.interpretar !== "function" ||
           !solverEngine || typeof solverEngine.responder !== "function") {
         return { ready: false, reason: "Módulos carregados sem as interfaces esperadas." };
       }
 
       const capturedPlans = [];
-      const originalInterpret = instructionEngine.interpretar;
-      instructionEngine.interpretar = function (...args) {
+      const originalInterpret = engine.interpretar;
+      engine.interpretar = function (...args) {
         const plan = originalInterpret.apply(this, args);
         capturedPlans.push(plan);
         return plan;
@@ -191,14 +191,14 @@ try {
       return {
         ready: true,
         build: document.querySelector('meta[name="bach-audit-build"]')?.content || "",
-        instructionModule: instructionUrl,
+        modulePath: instructionUrl,
         solverModule: solverUrl,
         solverModulePath: solverPath
       };
     });
     if (!loaded.ready) throw new Error(loaded.reason || "A instrumentação do chat falhou.");
     report.site_build = loaded.build;
-    report.parser_module = loaded.instructionModule;
+    report.parser_module = loaded.modulePath;
     report.task_solver_module = loaded.solverModulePath;
     return loaded;
   }
