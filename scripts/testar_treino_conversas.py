@@ -772,15 +772,14 @@ class ConversationalTrainingTests(unittest.TestCase):
         # A loss cair não basta: o mesmo modelo precisa gerar a resposta
         # que acabou de aprender, usando o prefixo de inferência real.
         prompt_ids = (
-            tokenizer.encode("Usuário:\\n")
-            + tokenizer.encode(row["user"] + "\\n")
-            + tokenizer.encode("BACH:\\n")
+            tokenizer.encode("Usuário:\n")
+            + tokenizer.encode(row["user"] + "\n")
+            + tokenizer.encode("BACH:\n")
         )
-        expected_prefix = tokenizer.encode("A resposta é azul")
         with torch.inference_mode():
             generated = model.generate(
                 torch.tensor([prompt_ids], dtype=torch.long),
-                max_new_tokens=len(tokenizer.encode(row["assistant"] + "\\n")) + 1,
+                max_new_tokens=len(tokenizer.encode(row["assistant"] + "\n")) + 1,
                 temperature=0.7,
                 top_k=1,
                 eos_token_id=tokenizer.eos_token_id,
