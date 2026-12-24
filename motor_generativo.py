@@ -381,6 +381,97 @@ def enforce_minimum_training_scale(train_tokens, parameters, minimum_ratio):
     }
 
 
+
+def execute_strict_pretraining_preflight(
+    data_dir,
+    splits,
+    tokenizer,
+    *,
+    parameter_count,
+    min_tokens_per_parameter=20.0,
+    report_path=None,
+):
+    """Build the exact per-document BPE budget and audit it before optimizer creation."""
+    import hashlib
+    import json
+    from pathlib import Path
+    from scripts.preflight_strict_pretraining import audit_preflight
+
+    data_root = Path(data_dir)
+    manifest_path = data_root / "fontes.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    split_by_absolute_path = {}
+    for split_name, items in splits.items():
+        for path, _text in items:
+            split_by_absolute_path[str(Path(path).resolve())] = split_name
+
+    token_documents = []
+    totals = {"train": 0, "validation": 0, "test": 0}
+    for document in manifest.get("documents", []):
+        relative_path = str(document.get("path", ""))
+        file_path = data_root / relative_path
+        if not file_path.is_file():
+            raise ValueError(f"Documento do manifesto ausente: {relative_path}")
+        split_name = split_by_absolute_path.get(str(file_path.resolve()))
+        if split_name != document.get("split"):
+            raise ValueError(f"Split carregado diverge do manifesto: {relative_path}")
+        text = file_path.read_text(encoding="utf-8")
+        token_count = len(tokenizer.encode(text, add_eos=True))
+        totals[split_name] += token_count
+        token_documents.append({
+            "path": relative_path,
+            "sha256": str(document.get("sha256", "")),
+            "act_split": split_name,
+            "tokens_including_eos": token_count,
+        })
+
+    token_budget = {
+        "schema_version": 1,
+        "source_manifest_sha256": hashlib.sha256(manifest_path.read_bytes()).hexdigest(),
+        "source_validation": {
+            "documents": len(manifest.get("documents", [])),
+            "sources": len(manifest.get("sources", [])),
+        },
+        "tokenizer": {
+            "type": "byte-bpe-v2",
+            "vocab_size": int(tokenizer.vocab_size),
+            "eos_token_id": int(tokenizer.eos_token_id),
+        },
+        "parameter_count_reference": int(parameter_count),
+        "splits": {
+            name: {"tokens_including_eos": int(count)}
+            for name, count in totals.items()
+        },
+        "documents": token_documents,
+    }
+    if report_path is None:
+        token_budget_path = data_root / "preflight-token-budget.json"
+    else:
+        report_path = Path(report_path)
+        report_path.parent.mkdir(parents=True, exist_ok=True)
+        token_budget_path = report_path.with_name("preflight-token-budget.json")
+    token_budget_path.write_text(
+        json.dumps(token_budget, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    report = audit_preflight(
+        data_root,
+        manifest_path,
+        token_budget_path,
+        min_tokens_per_parameter=min_tokens_per_parameter,
+    )
+    report["manifest_sha256"] = token_budget["source_manifest_sha256"]
+    report["token_budget_sha256"] = hashlib.sha256(
+        token_budget_path.read_bytes()
+    ).hexdigest()
+    if report_path is not None:
+        report_path.write_text(
+            json.dumps(report, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+    return report
+
+
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--data-dir",default="corpus");ap.add_argument("--out-dir",default="artifacts/bach-core")
@@ -396,9 +487,33 @@ def main():
     if args.eval_interval < 1 or args.eval_batches < 1:
         raise SystemExit("eval-interval e eval-batches precisam ser positivos.")
     random.seed(args.seed);torch.manual_seed(args.seed)
-    validate_text_corpus(args.data_dir,Path(args.data_dir)/"fontes.json")
-    docs=load_docs(args.data_dir);random.shuffle(docs)
     data_root=Path(args.data_dir)
+    out=Path(args.out_dir)
+    out.mkdir(parents=True,exist_ok=True)
+    from scripts.preflight_strict_pretraining import audit_source_rights_before_tokenizer
+    source_manifest_path=data_root/"fontes.json"
+    source_rights_report=audit_source_rights_before_tokenizer(data_root,source_manifest_path)
+    source_rights_report_path=out/"preflight-source-rights.json"
+    if source_rights_report_path.exists():
+        raise SystemExit(
+            "Saída já contém preflight-source-rights.json; escolha um diretório novo para preservar artefatos."
+        )
+    source_rights_report_path.write_text(
+        json.dumps(source_rights_report,ensure_ascii=False,indent=2)+"\n",
+        encoding="utf-8"
+    )
+    print(
+        "PRE-FLIGHT DE DIREITOS ANTES DO TOKENIZER:\n"
+        + json.dumps(source_rights_report,ensure_ascii=False,indent=2),
+        flush=True,
+    )
+    if source_rights_report["status"]!="passed":
+        raise SystemExit(
+            "PRÉ-TREINO BLOQUEADO ANTES DO TOKENIZER: "
+            + f"{len(source_rights_report['blockers'])} pendência(s) de direitos, autoria, diversidade ou hash."
+        )
+    validate_text_corpus(args.data_dir,source_manifest_path)
+    docs=load_docs(args.data_dir);random.shuffle(docs)
     source_manifest=json.loads((data_root/"fontes.json").read_text(encoding="utf-8"))
     manifest_docs=source_manifest.get("documents",[])
     has_explicit_splits=[isinstance(row,dict) and "split" in row for row in manifest_docs]
@@ -427,6 +542,25 @@ def main():
     device="cuda" if torch.cuda.is_available() else "cpu"
     model=BACHGPT(tok.vocab_size,args.context,args.width,args.layers,args.heads).to(device)
     parameter_count=sum(p.numel() for p in model.parameters())
+    strict_preflight_path=out/"preflight-strict-pretraining.json"
+    strict_preflight=execute_strict_pretraining_preflight(
+        data_root,
+        {"train":train_docs,"validation":val_docs,"test":test_docs},
+        tok,
+        parameter_count=parameter_count,
+        min_tokens_per_parameter=args.min_train_tokens_per_parameter,
+        report_path=strict_preflight_path,
+    )
+    print(
+        "PRE-FLIGHT ESTRITO ANTES DO OTIMIZADOR:\n"
+        + json.dumps(strict_preflight,ensure_ascii=False,indent=2),
+        flush=True,
+    )
+    if strict_preflight["status"]!="passed":
+        raise SystemExit(
+            "PRÉ-TREINO BLOQUEADO ANTES DO OTIMIZADOR: "
+            + f"{len(strict_preflight['blockers'])} pendência(s) no corpus, direitos, autoria, diversidade ou escala BPE."
+        )
     try:
         scale_gate=enforce_minimum_training_scale(
             len(train),parameter_count,args.min_train_tokens_per_parameter
@@ -435,7 +569,7 @@ def main():
         raise SystemExit(str(exc)) from exc
     minimum_ratio=scale_gate["minimum_train_tokens_per_parameter"]
     opt=torch.optim.AdamW(model.parameters(),lr=args.lr,weight_decay=0.1)
-    best=float("inf");out=Path(args.out_dir);out.mkdir(parents=True,exist_ok=True)
+    best=float("inf")
     patience=0;max_patience=8;min_delta=1e-4
     loss_curve=[]
     train_bytes=max(1,sum(len(document.encode("utf-8")) for _,document in train_docs))
@@ -525,7 +659,7 @@ def main():
         }
         for term in tokenizer_probe_terms
     ]
-    meta={"architecture":"BACHGPT-byte-bpe-decoder-v2","tokenizer_type":"byte-bpe-v2","eos_token_id":tok.eos_token_id,"trained_from_scratch":True,"parameters":parameter_count,"documents":len(docs),"train_documents":len(train_docs),"validation_documents":len(val_docs),"test_documents":len(test_docs),"train_bytes":len(train_text.encode("utf-8")),"validation_bytes":len(val_text.encode("utf-8")),"test_bytes":len(test_text.encode("utf-8")),"vocab_size":tok.vocab_size,"context":args.context,"width":args.width,"layers":args.layers,"heads":args.heads,"best_validation_loss":best,"test_loss":test_loss,"device":device,"training_steps_requested":args.steps,"training_steps_completed":optimizer_steps,"best_train_loss":best_train_loss,"best_validation_loss_same_window_eval":best_validation_loss,"train_bits_per_byte":best_train_loss*len(train)/train_bytes/math.log(2),"validation_bits_per_byte":best_validation_loss*len(val)/validation_bytes/math.log(2),"test_bits_per_byte":test_loss*len(test)/test_bytes/math.log(2),"encoded_train_bytes":train_bytes,"encoded_validation_bytes":validation_bytes,"encoded_test_bytes":test_bytes,"train_tokens_per_byte":len(train)/train_bytes,"validation_tokens_per_byte":len(val)/validation_bytes,"train_bytes_per_token":train_bytes/len(train),"validation_bytes_per_token":validation_bytes/len(val),"tokenizer_probe_ptbr":tokenizer_probe,"evaluation_interval":args.eval_interval,"evaluation_batches_per_split":args.eval_batches,"loss_curve_file":"loss_curve.json","loss_curve_points":loss_curve,"train_loss_metric":"deterministic_fixed_window_mean_cross_entropy","validation_loss_metric":"deterministic_fixed_window_mean_cross_entropy",**data_metrics,"corpus_sha256":hashlib.sha256((train_text+"\n"+val_text+"\n"+test_text).encode()).hexdigest(),"split_assignment_method":"approved_source_manifest" if split_assignments is not None else "document_order_85_15_15","split_manifest_sha256":hashlib.sha256((data_root/"fontes.json").read_bytes()).hexdigest(),"train_document_paths":[path for path,_ in train_docs],"validation_document_paths":[path for path,_ in val_docs],"test_document_paths":[path for path,_ in test_docs]}
+    meta={"architecture":"BACHGPT-byte-bpe-decoder-v2","tokenizer_type":"byte-bpe-v2","eos_token_id":tok.eos_token_id,"trained_from_scratch":True,"parameters":parameter_count,"documents":len(docs),"train_documents":len(train_docs),"validation_documents":len(val_docs),"test_documents":len(test_docs),"train_bytes":len(train_text.encode("utf-8")),"validation_bytes":len(val_text.encode("utf-8")),"test_bytes":len(test_text.encode("utf-8")),"vocab_size":tok.vocab_size,"context":args.context,"width":args.width,"layers":args.layers,"heads":args.heads,"best_validation_loss":best,"test_loss":test_loss,"device":device,"training_steps_requested":args.steps,"training_steps_completed":optimizer_steps,"best_train_loss":best_train_loss,"best_validation_loss_same_window_eval":best_validation_loss,"train_bits_per_byte":best_train_loss*len(train)/train_bytes/math.log(2),"validation_bits_per_byte":best_validation_loss*len(val)/validation_bytes/math.log(2),"test_bits_per_byte":test_loss*len(test)/test_bytes/math.log(2),"encoded_train_bytes":train_bytes,"encoded_validation_bytes":validation_bytes,"encoded_test_bytes":test_bytes,"train_tokens_per_byte":len(train)/train_bytes,"validation_tokens_per_byte":len(val)/validation_bytes,"train_bytes_per_token":train_bytes/len(train),"validation_bytes_per_token":validation_bytes/len(val),"tokenizer_probe_ptbr":tokenizer_probe,"evaluation_interval":args.eval_interval,"evaluation_batches_per_split":args.eval_batches,"loss_curve_file":"loss_curve.json","loss_curve_points":loss_curve,"train_loss_metric":"deterministic_fixed_window_mean_cross_entropy","validation_loss_metric":"deterministic_fixed_window_mean_cross_entropy",**data_metrics,"corpus_sha256":hashlib.sha256((train_text+"\n"+val_text+"\n"+test_text).encode()).hexdigest(),"split_assignment_method":"approved_source_manifest" if split_assignments is not None else "document_order_85_15_15","split_manifest_sha256":hashlib.sha256((data_root/"fontes.json").read_bytes()).hexdigest(),"source_rights_preflight_sha256":hashlib.sha256(source_rights_report_path.read_bytes()).hexdigest(),"strict_preflight_sha256":hashlib.sha256(strict_preflight_path.read_bytes()).hexdigest(),"token_budget_sha256":hashlib.sha256(strict_preflight_path.with_name("preflight-token-budget.json").read_bytes()).hexdigest(),"train_document_paths":[path for path,_ in train_docs],"validation_document_paths":[path for path,_ in val_docs],"test_document_paths":[path for path,_ in test_docs]}
     (out/"manifest.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps(meta,ensure_ascii=False,indent=2))
 if __name__=="__main__": main()
