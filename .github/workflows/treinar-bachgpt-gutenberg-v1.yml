@@ -1,12 +1,12 @@
 name: BACHGPT — pré-treino Gutenberg pt-BR (candidato isolado)
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "scripts/trigger-bachgpt-gutenberg-pretrain-20261221.txt"
   workflow_dispatch:
     inputs:
+      approval_phrase:
+        description: "Digite exatamente AUTORIZO PRÉ-TREINO BACH COM FONTES APROVADAS"
+        required: true
+        type: string
       steps:
         description: "Passos de pré-treino (100 a 3000); o checkpoint não será publicado automaticamente"
         required: true
@@ -31,6 +31,15 @@ jobs:
     steps:
       - name: Checkout do código BACH
         uses: actions/checkout@v4
+
+      - name: Exigir autorização explícita para iniciar o workflow de pré-treino
+        env:
+          APPROVAL_PHRASE: ${{ inputs.approval_phrase }}
+        run: |
+          test "$APPROVAL_PHRASE" = "AUTORIZO PRÉ-TREINO BACH COM FONTES APROVADAS" || {
+            echo "::error::Autorização explícita ausente; nenhum pré-treino será iniciado."
+            exit 1
+          }
 
       - name: Configurar Python
         uses: actions/setup-python@v5
@@ -126,6 +135,12 @@ jobs:
           assert meta["reference_is_diagnostic_only"] is True
           assert meta["minimum_train_scale_gate_passed"] is True
           assert meta["train_tokens_per_parameter"] >= 20.0
+          assert meta["source_readiness_status"] == "passed"
+          assert meta["strict_preflight_status"] == "passed"
+          assert meta["strict_preflight_source_manifest_sha256"] == meta["split_manifest_sha256"]
+          assert Path("artifacts/bach-core/preflight-source-readiness.json").is_file()
+          assert Path("artifacts/bach-core/preflight-strict-pretraining.json").is_file()
+          assert Path("artifacts/bach-core/preflight-token-budget.json").is_file()
           print(json.dumps({k:meta[k] for k in (
             "architecture","tokenizer_type","parameters","documents","train_documents",
             "validation_documents","test_documents","train_bytes","validation_bytes",
@@ -138,6 +153,18 @@ jobs:
             "split_assignment_method","split_manifest_sha256"
           )},ensure_ascii=False,indent=2))
           PY
+
+      - name: Preservar relatórios estritos mesmo quando o preflight bloquear
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bachgpt-strict-preflight-reports
+          path: |
+            artifacts/bach-core/preflight-source-readiness.json
+            artifacts/bach-core/preflight-strict-pretraining.json
+            artifacts/bach-core/preflight-token-budget.json
+          if-no-files-found: ignore
+          retention-days: 30
 
       - name: Exportar ONNX e verificar equivalência numérica
         run: |
@@ -206,6 +233,9 @@ jobs:
             artifacts/bach-core/manifest.json
             artifacts/bach-core/fontes.json
             artifacts/bach-core/preparation-report.json
+            artifacts/bach-core/preflight-source-readiness.json
+            artifacts/bach-core/preflight-strict-pretraining.json
+            artifacts/bach-core/preflight-token-budget.json
             artifacts/bach-core/NOTICE-GUTENBERG.txt
             artifacts/bach-chat/baseline-benchmark.json
             artifacts/bach-chat/benchmark.json
