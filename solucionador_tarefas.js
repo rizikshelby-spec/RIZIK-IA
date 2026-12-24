@@ -353,12 +353,18 @@ function pluralizePortugueseNoun(noun) {
   ]);
   if (exceptions.has(base)) return exceptions.get(base);
 
-  // Plurais regulares: animal → animais, papel → papéis,
-  // farol → faróis e azul → azuis.
-  if (base.endsWith("al")) return base.slice(0, -2) + "ais";
-  if (base.endsWith("el")) return base.slice(0, -2) + "éis";
-  if (base.endsWith("ol")) return base.slice(0, -2) + "óis";
-  if (base.endsWith("ul")) return base.slice(0, -2) + "uis";
+  const stem = base.slice(0, -2);
+  // Em -el e -il, o acento escrito no radical sinaliza a forma paroxítona.
+  // Sem acento no radical, preserva-se a forma oxítona.
+  const accentedStem = /[áéíóúâêôãõ]/u.test(stem);
+
+  if (base.endsWith("al")) return stem + "ais";
+  if (base.endsWith("el")) return stem + (accentedStem ? "eis" : "éis");
+  if (base.endsWith("ol")) {
+    return accentedStem ? base.slice(0, -1) + "is" : stem + "óis";
+  }
+  if (base.endsWith("ul")) return stem + "uis";
+  if (base.endsWith("il")) return stem + (accentedStem ? "eis" : "is");
 
   if (/(?:s|es|is)$/.test(base)) return base;
   if (/[rz]$/.test(base)) return base + "es";
