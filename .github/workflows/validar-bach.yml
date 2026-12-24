@@ -98,6 +98,11 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: artifacts/preserved-neural-candidate
 
+      - name: Testar critérios das 23 tarefas neurais independentes
+        run: |
+          python -m py_compile scripts/avaliar_generalizacao_neural.py scripts/testar_generalizacao_neural.py
+          python -m unittest scripts.testar_generalizacao_neural -v
+
       - name: Executar 23 tarefas inéditas diretamente no Transformer
         run: |
           python -m py_compile scripts/avaliar_generalizacao_neural.py
