@@ -42,8 +42,8 @@ PARTICIPANT_FIELDS = {
 }
 REVIEWER_FIELDS = {
     "reviewer_pseudonym", "role", "decision", "review_date",
-    "rationale_ref", "independent_from_contributors",
-}
+    "rationale_ref", "independent_from_contributors", "independent_from_project_owner",
+ }
 MESSAGE_AUTHORSHIP_FIELDS = {
     "user_prompt_author_pseudonym",
     "assistant_target_author_pseudonym",
@@ -189,6 +189,8 @@ def validate_record(record: dict[str, Any], content_file: str | Path | None = No
         _opaque_ref(reviewer["rationale_ref"], f"{label}.rationale_ref")
         if reviewer["independent_from_contributors"] is not True:
             _fail(f"{label}: revisão deve ser independente dos participantes.")
+        if reviewer["independent_from_project_owner"] is not True:
+            _fail(f"{label}: revisão deve ser independente do proprietário do projeto.")
 
     if roles != REVIEW_ROLES:
         _fail(f"Papéis obrigatórios de revisão ausentes: {sorted(REVIEW_ROLES - roles)}.")
