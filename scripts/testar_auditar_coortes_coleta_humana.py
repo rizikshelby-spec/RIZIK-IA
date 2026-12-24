@@ -170,6 +170,9 @@ class HumanCohortAuditTests(unittest.TestCase):
         self.assertEqual(report["summary"]["pending_consent_records"], 1)
         self.assertEqual(report["summary"]["unique_task_families_observed"], 1)
         self.assertEqual(report["summary"]["unique_structure_families_observed"], 1)
+        self.assertEqual(report["summary"]["unique_prompt_authors_observed"], 1)
+        self.assertEqual(report["summary"]["unique_assistant_authors_observed"], 1)
+        self.assertEqual(report["summary"]["unique_contributors_observed"], 2)
 
     def test_pending_records_are_blocked_when_approval_is_required(self):
         row = make_conversation("conversation-001", "cohort-train-001", "prompt-author-001", "assistant-author-001")
