@@ -190,6 +190,8 @@ def main():
             raise ValueError("Checkpoint carregado diverge do checkpoint validado.")
         if integrity_evidence["tokenizer_sha256"] != sft_hash["tokenizer_sha256"]:
             raise ValueError("Tokenizer carregado diverge do tokenizer validado.")
+        if integrity_evidence["onnx_sha256"] != sft_hash["onnx_sha256"]:
+            raise ValueError("ONNX carregado diverge do ONNX validado.")
         if not weight_comparison["weights_changed"] or integrity_evidence["weights_changed"] is not True:
             raise ValueError("Pesos carregados não confirmam a atualização neural registrada.")
     except (OSError, ValueError, KeyError, TypeError) as exc:
