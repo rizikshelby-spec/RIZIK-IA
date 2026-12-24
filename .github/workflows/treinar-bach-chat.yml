@@ -70,7 +70,7 @@ jobs:
           python -m unittest scripts.testar_validar_corpus scripts.testar_treino_conversas scripts.testar_motor_generativo -v
           python validar_corpus.py --kind conversation --data corpus_conversas/conversas.jsonl --manifest corpus_conversas/fontes.json
 
-      - name: Avaliar checkpoint-base antes de qualquer SFT
+      - name: Validar checkpoint-base sem executar benchmark congelado
         run: |
           test -s base-model/bach-core/preflight-strict-pretraining.json
           python - <<'PY'
@@ -87,32 +87,6 @@ jobs:
           assert manifest.get("export_verified") is True, "Exportação ONNX ainda não foi verificada."
           assert manifest.get("export_verification",{}).get("status") == "passed", "Equivalência ONNX/PyTorch não aprovada."
           PY
-          python avaliar_bach.py \
-            --checkpoint base-model/bach-core/bach_core.pt \
-            --tokenizer base-model/bach-core/tokenizer.json \
-            --max-new-tokens 96 \
-            --temperature 0.7 \
-            --top-k 40 \
-            --seed 20261219
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          reports=sorted(Path("avaliacao/resultados").glob("benchmark-*.json"),key=lambda p:p.stat().st_mtime)
-          if not reports:
-              raise SystemExit("Benchmark-base não gerou relatório; SFT bloqueado.")
-          report=json.loads(reports[-1].read_text(encoding="utf-8"))
-          gate=report.get("quality_gate") or {}
-          print(json.dumps({"status":report.get("status"),"quality_gate":gate},ensure_ascii=False,indent=2))
-          if report.get("status") != "completed":
-              raise SystemExit("Benchmark-base não foi executado corretamente. SFT bloqueado.")
-          print("Benchmark-base preservado como referência; o gate conversacional será aplicado após o SFT.")
-          PY
-
-      - name: Preservar benchmark-base como referência
-        run: |
-          mkdir -p artifacts/bach-chat
-          cp "$(ls -t avaliacao/resultados/benchmark-*.json | head -n 1)" artifacts/bach-chat/baseline-benchmark.json
-
       - name: Treinar modelo conversacional próprio
         run: |
           python treinar_conversas.py --data corpus_conversas/conversas.jsonl --base-dir base-model/bach-core --out-dir artifacts/bach-chat --epochs "${{ inputs.epochs || '5' }}" --context "${{ inputs.context || '220' }}" --vocab-size "${{ inputs.vocab_size || '2048' }}" --lr "${{ inputs.lr || '0.00005' }}"
@@ -120,45 +94,66 @@ jobs:
         run: |
           python exportar_motor_onnx.py --checkpoint artifacts/bach-chat/bach_core.pt --tokenizer artifacts/bach-chat/tokenizer.json --out artifacts/bach-chat/bach_core.onnx
 
-      - name: Executar benchmark independente pós-SFT
-        run: |
-          python avaliar_bach.py --checkpoint artifacts/bach-chat/bach_core.pt --tokenizer artifacts/bach-chat/tokenizer.json --max-new-tokens 96 --temperature 0.7 --top-k 40 --seed 20261221
-          cp "$(ls -t avaliacao/resultados/benchmark-*.json | head -n 1)" artifacts/bach-chat/post-sft-benchmark.json
-
-      - name: Registrar gate e manter candidato fora da publicação
+      - name: Manter candidato fora da publicação
         run: |
           python - <<'PY'
           import json
           from pathlib import Path
           root = Path("artifacts/bach-chat")
-          meta_path = root / "manifest.json"
-          meta = json.loads(meta_path.read_text(encoding="utf-8"))
-          report = json.loads((root / "post-sft-benchmark.json").read_text(encoding="utf-8"))
-          gate = report.get("quality_gate") or {}
-          meta["quality_gate"] = gate
+          manifest_path = root / "manifest.json"
+          meta = json.loads(manifest_path.read_text(encoding="utf-8"))
+          meta["quality_gate"] = {
+              "passed": False,
+              "status": "pending_independent_neural_generalization"
+          }
           meta["human_review"] = {
               "approved": False,
               "status": "pending_checkpoint_specific_review",
-              "notes": "O SFT e a exportação foram executados; benchmark automático não substitui revisão humana deste checkpoint."
+              "notes": "A prova neural direta e a revisão humana deste checkpoint ainda são etapas separadas."
           }
-          meta["candidate_status"] = (
-              "automatic_gate_passed_pending_human_review"
-              if gate.get("passed") is True
-              else "automatic_gate_not_passed_do_not_publish"
-          )
+          meta["candidate_status"] = "neural_generalization_pending_do_not_publish"
           meta["not_published"] = True
-          meta["baseline_benchmark"] = "baseline-benchmark.json"
-          meta["post_sft_benchmark"] = "post-sft-benchmark.json"
-          meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-          print(json.dumps({
-              "candidate_status": meta["candidate_status"],
+          manifest_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+          status = {
               "published": False,
-              "quality_gate": gate,
-              "base_validation_loss": meta.get("base_validation_loss"),
-              "best_validation_loss": meta.get("best_validation_loss"),
-              "test_loss": meta.get("test_loss")
-          }, ensure_ascii=False, indent=2))
+              "quality_gate_passed": False,
+              "human_review_approved": False,
+              "candidate_status": meta["candidate_status"],
+              "neural_generalization": "pending"
+          }
+          (root / "status.json").write_text(json.dumps(status, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
           PY
+
+      - name: Vincular integridade final ao candidato SFT
+        run: |
+          python - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          root = Path("artifacts/bach-chat")
+          sha = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
+          manifest_path = root / "manifest.json"
+          integrity_path = root / "integrity.json"
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          integrity = json.loads(integrity_path.read_text(encoding="utf-8"))
+          integrity["manifest_sha256"] = sha(manifest_path)
+          integrity["onnx_sha256"] = sha(root / "bach_core.onnx")
+          integrity["neural_update"] = manifest["neural_update"]
+          integrity.pop("post_sft_benchmark_sha256", None)
+          integrity_path.write_text(json.dumps(integrity, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+          PY
+          python scripts/validar_evidencia_neural_sft.py --candidate-dir artifacts/bach-chat
+
+      - name: Montar pacote autocontido para avaliação neural direta
+        run: |
+          set -euo pipefail
+          rm -rf artifacts/neural-evaluation-package
+          mkdir -p artifacts/neural-evaluation-package/bach-chat artifacts/neural-evaluation-package/bach-core
+          cp -a artifacts/bach-chat/. artifacts/neural-evaluation-package/bach-chat/
+          cp -a base-model/bach-core/. artifacts/neural-evaluation-package/bach-core/
+          test -s artifacts/neural-evaluation-package/bach-chat/integrity.json
+          test -s artifacts/neural-evaluation-package/bach-chat/bach_core.onnx
+          test -s artifacts/neural-evaluation-package/bach-core/bach_core.pt
+          test -s artifacts/neural-evaluation-package/bach-core/tokenizer.json
 
       - name: Preservar relatório do preflight SFT mesmo se o treinamento for bloqueado
         if: always()
@@ -173,6 +168,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: bach-chat-sft-candidate
-          path: artifacts/bach-chat/
+          path: artifacts/neural-evaluation-package/
           if-no-files-found: error
           retention-days: 30
