@@ -168,6 +168,8 @@ class HumanCohortAuditTests(unittest.TestCase):
         self.assertFalse(report["training_eligible"])
         self.assertEqual(report["summary"]["conversations"], 1)
         self.assertEqual(report["summary"]["pending_consent_records"], 1)
+        self.assertEqual(report["summary"]["unique_task_families_observed"], 1)
+        self.assertEqual(report["summary"]["unique_structure_families_observed"], 1)
 
     def test_pending_records_are_blocked_when_approval_is_required(self):
         row = make_conversation("conversation-001", "cohort-train-001", "prompt-author-001", "assistant-author-001")
