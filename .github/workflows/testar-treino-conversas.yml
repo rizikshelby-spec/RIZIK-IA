@@ -25,6 +25,7 @@ on:
       - "motor_generativo.py"
       - "validar_corpus.py"
       - "scripts/testar_treino_conversas.py"
+      - "scripts/testar_orcamento_contexto.py"
       - "scripts/importar_oasst_ptbr.py"
       - "scripts/testar_importador_oasst_ptbr.py"
       - "scripts/importar_carolina_ptbr.py"
