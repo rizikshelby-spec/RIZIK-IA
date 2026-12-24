@@ -44,7 +44,7 @@ const report = {
   cases_total: cases.length,
   cases_sha256: sha256(casesRaw),
   criteria_sha256: sha256(criteriaRaw),
-  parser_module: "compreensao_instrucoes.js?v=1",
+  parser_module: null,
   model_training_executed: false,
   benchmark_data_modified: false,
   external_ai_hosts_blocked: BLOCKED_AI_HOSTS,
@@ -126,10 +126,25 @@ try {
     await page.locator("#enviar").waitFor({ state: "visible", timeout: 15000 });
     await page.waitForFunction(() => typeof document.querySelector("#enviar")?.onclick === "function", { timeout: 45000 });
     const loaded = await page.evaluate(async () => {
-      const moduleUrl = new URL("./compreensao_instrucoes.js?v=1", location.href).href;
+      // Instrumenta a MESMA URL de módulo carregada pelo index.html.
+      // Importar uma versão com query string diferente cria outra instância ESM
+      // e deixaria a auditoria vazia mesmo quando o parser fosse usado no chat.
+      const moduleScripts = Array.from(document.querySelectorAll('script[type="module"]'))
+        .map(script => script.textContent || "")
+        .join("\n");
+      const moduleMatch = moduleScripts.match(
+        /loadMod\(\s*["']compreensao_instrucoes\.js["']\s*,\s*["']([^"']+)["']/
+      );
+      if (!moduleMatch) {
+        return { ready: false, reason: "Não foi possível identificar a URL do parser carregado pelo index.html." };
+      }
+      const modulePath = moduleMatch[1];
+      const moduleUrl = new URL(modulePath, location.href).href;
       const module = await import(moduleUrl);
       const engine = module.CompreensaoInstrucoes;
-      if (!engine || typeof engine.interpretar !== "function") return { ready: false };
+      if (!engine || typeof engine.interpretar !== "function") {
+        return { ready: false, reason: "A instância carregada não exporta CompreensaoInstrucoes.interpretar." };
+      }
       const original = engine.interpretar;
       const captured = [];
       engine.interpretar = function (...args) {
@@ -141,11 +156,15 @@ try {
       return {
         ready: true,
         build: document.querySelector('meta[name="bach-audit-build"]')?.content || "",
-        module: moduleUrl
+        module: moduleUrl,
+        modulePath
       };
     });
-    if (!loaded.ready) throw new Error("O módulo IA 1 não foi carregado na versão publicada.");
+    if (!loaded.ready) {
+      throw new Error(loaded.reason || "O módulo IA 1 não foi carregado na versão publicada.");
+    }
     report.site_build = loaded.build;
+    report.parser_module = loaded.modulePath;
     return loaded;
   }
 

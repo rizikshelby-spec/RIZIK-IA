@@ -73,6 +73,7 @@ jobs:
           node scripts/testar_avaliacao_conversacional.mjs
           node --input-type=module --check < aprendizado_controlado.js
           node --input-type=module --check < bach_percepcao.js
+          node --check scripts/avaliar_bach_ia1_31_e2e.mjs
 
       - name: Configurar Python
         uses: actions/setup-python@v5
