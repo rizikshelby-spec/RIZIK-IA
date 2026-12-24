@@ -2,7 +2,7 @@
 
 **Data:** 24/12/2026  
 **ZIP original:** `bach-review-pack-independente-2026-12-24.zip` permanece inalterado, com 39 registros e SHA-256 `a4914829cefee5e630db9dbe20085d1fc39ed5f9d85c0b50519e3ae35df8a46b`.  
-**Complemento:** cinco novas fontes foram baixadas somente em runner temporário, tiveram os hashes fixados e receberam campos vazios para três revisões independentes. Elas **não** estão dentro do ZIP original.
+**Complemento:** cinco novas fontes foram baixadas somente em runner temporário, tiveram os hashes fixados e receberam campos vazios para três revisões independentes. A revalidação posterior (workflow [51681287088](https://github.com/rizikshelby-spec/RIZIK-IA/actions/runs/51681287088)) baixou novamente os cinco arquivos e confirmou que os SHA-256 bruto e do corpo continuam idênticos aos pins. Elas **não** estão dentro do ZIP original.
 
 ## Inventário
 
