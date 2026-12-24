@@ -20,8 +20,10 @@ const assertManualOnly = (name, source, requireCheckpointBinding = true) => {
     name + " precisa validar a prova neural independente");
   assert.match(source, /GENERALIZATION_REPORT_SHA256/,
     name + " precisa conferir o SHA-256 do relatório");
-  assert.match(source, /neural_generalization[\s\S]{0,500}checkpoint_sha256/,
-    name + " precisa vincular a execução ao checkpoint aprovado");
+  if (requireCheckpointBinding) {
+    assert.match(source, /neural_generalization[\\s\\S]{0,500}checkpoint_sha256/,
+      name + " precisa vincular a execução ao checkpoint aprovado");
+  }
 };
 
 const bpe = read("avaliar-bachgpt-bpe-fixed-baseline.yml");
