@@ -749,7 +749,7 @@ def main():
             "checkpoint_modified":False,
         }
         (out/"preflight-sft.json").write_text(
-            json.dumps(blocked,ensure_ascii=False,indent=2)+"\\n",
+            json.dumps(blocked,ensure_ascii=False,indent=2)+"\n",
             encoding="utf-8",
         )
         raise SystemExit(f"SFT BLOQUEADO: base sem preflight estrito aprovado: {exc}") from exc
@@ -781,10 +781,10 @@ def main():
         "minimum_train_assistant_tokens":SFT_MIN_TRAIN_ASSISTANT_TOKENS,
     })
     (out/"preflight-sft.json").write_text(
-        json.dumps(sft_preflight,ensure_ascii=False,indent=2)+"\\n",
+        json.dumps(sft_preflight,ensure_ascii=False,indent=2)+"\n",
         encoding="utf-8",
     )
-    print("PRE-FLIGHT SFT BACH:\\n"+json.dumps(sft_preflight,ensure_ascii=False,indent=2),flush=True)
+    print("PRE-FLIGHT SFT BACH:\n"+json.dumps(sft_preflight,ensure_ascii=False,indent=2),flush=True)
     if sft_preflight["status"]!="passed":
         raise SystemExit(
             "SFT BLOQUEADO ANTES DO OTIMIZADOR: "
