@@ -31,14 +31,14 @@ assert.ok(source.includes("experimentalCommand"),
 assert.doesNotMatch(source,/NLUNeural\.registrarSucessoAposFalha/,
   "uma nova mensagem não pode rotular automaticamente a falha anterior");
 assert.match(source,/rede_neural\.js\?v=85/);
-assert.match(source,/nlu_neural\.js\?v=83/);
+assert.match(source,/nlu_neural\.js\?v=84/);
 assert.match(source,/compreensao_instrucoes\.js\?v=2/,
   "o parser atualizado precisa de uma nova chave de cache");
 assert.match(source,/agente_cognitivo\.js\?v=9/,
   "o roteador atualizado precisa de uma nova chave de cache");
 assert.match(source,/bach_cognition\.js\?v=36/,
   "o cérebro cognitivo atualizado precisa de uma nova chave de cache");
-assert.match(source,/bach-audit-build.*2026-12-24-bach-controlled-intent-review-01/,
+assert.match(source,/bach-audit-build.*2026-12-24-bach-cloud-failure-opt-in-01/,
   "o build publicado precisa carregar um marcador novo");
 
 assert.match(source,/const planoAutoPesquisa = planoCognitivoInicial/,

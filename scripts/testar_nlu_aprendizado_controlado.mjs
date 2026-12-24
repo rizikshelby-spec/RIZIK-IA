@@ -58,4 +58,33 @@ assert.match(correction2,/foi adicionada à fila local/i);
 assert.equal(RedeNeural.getStats().learnedCount,beforeTeaching,
  "a correção supervisionada não deve alterar pesos antes da aprovação");
 
+const originalFetch=globalThis.fetch;
+const cloudEvents=[];
+globalThis.fetch=async (url,options={})=>{
+ if(String(url).endsWith("/evento"))cloudEvents.push({url:String(url),options});
+ return {ok:true,json:async()=>({ok:true})};
+};
+assert.match(NLUNeural.comando("/nuvem https://bach.test",true),/URL de registro configurada/i);
+NLUNeural.marcarFalha("Uma pergunta local que não foi compreendida pela BACH.");
+assert.equal(cloudEvents.length,0,
+ "configurar a URL não autoriza enviar mensagens; o padrão precisa ser local");
+assert.match(NLUNeural.comando("/nuvem upload on",false),/administrador/i);
+NLUNeural.marcarFalha("Outra pergunta que também não foi compreendida pela BACH.");
+assert.equal(cloudEvents.length,0,"apenas o administrador pode habilitar o envio");
+assert.match(NLUNeural.comando("/nuvem upload on",true),/ATIVADO/);
+NLUNeural.marcarFalha("Terceira pergunta de teste que falhou no roteamento da BACH.");
+assert.equal(cloudEvents.length,1,"o envio só ocorre após opt-in explícito");
+const uploaded=JSON.parse(cloudEvents[0].options.body);
+assert.match(uploaded.entrada,/Terceira pergunta/);
+NLUNeural.marcarFalha("Tenho um diagnóstico médico que preciso discutir em privado.");
+NLUNeural.marcarFalha("Meu email pessoal teste@example.com apareceu na mensagem.");
+NLUNeural.marcarFalha("CNPJ 12.345.678/0001-90 apareceu na mensagem.");
+assert.equal(cloudEvents.length,1,"termos sensíveis e dados de contato nunca podem sair do aparelho");
+assert.match(NLUNeural.comando("/nuvem upload off",true),/DESATIVADO/);
+NLUNeural.marcarFalha("Quarta pergunta que falhou e deve permanecer no aparelho.");
+assert.equal(cloudEvents.length,1,"desativar o opt-in interrompe imediatamente novos envios");
+NLUNeural.comando("/nuvem off",true);
+assert.match(NLUNeural.comando("/nuvem status",true),/DESATIVADO/);
+globalThis.fetch=originalFetch;
+
 console.log("Aprendizado NLU: nenhum rótulo por turno posterior; propostas explícitas e aprovação antes de alterar pesos.");
