@@ -148,6 +148,8 @@ jobs:
         run: |
           python -m py_compile scripts/validar_gate_generalizacao.py scripts/testar_gate_generalizacao.py
           python -m unittest scripts.testar_gate_generalizacao -v
+          python -m py_compile scripts/avaliar_generalizacao_neural.py scripts/testar_generalizacao_neural.py
+          python -m unittest scripts.testar_generalizacao_neural -v
 
       - name: Testar gate de qualidade da MLP de intenções
         run: |

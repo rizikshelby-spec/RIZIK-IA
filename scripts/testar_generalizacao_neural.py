@@ -1,9 +1,38 @@
+import copy
 import unittest
 
-from scripts.avaliar_generalizacao_neural import score
+import torch
+
+from scripts.avaliar_generalizacao_neural import compare_model_weights, score
 
 
 class NeuralGeneralizationScoringTests(unittest.TestCase):
+    def test_tensor_comparison_rejects_identical_weights(self):
+        base = torch.nn.Linear(3, 2)
+        candidate = copy.deepcopy(base)
+        comparison = compare_model_weights(base, candidate)
+        self.assertFalse(comparison["weights_changed"])
+        self.assertEqual(comparison["changed_tensors"], 0)
+        self.assertEqual(comparison["changed_values"], 0)
+
+    def test_tensor_comparison_detects_real_parameter_changes(self):
+        base = torch.nn.Linear(3, 2)
+        candidate = copy.deepcopy(base)
+        with torch.no_grad():
+            candidate.weight[0, 0] += 0.125
+            candidate.bias[1] -= 0.25
+        comparison = compare_model_weights(base, candidate)
+        self.assertTrue(comparison["weights_changed"])
+        self.assertEqual(comparison["changed_tensors"], 2)
+        self.assertEqual(comparison["changed_values"], 2)
+        self.assertGreaterEqual(comparison["max_abs_delta"], 0.25)
+
+    def test_tensor_comparison_rejects_incompatible_architecture(self):
+        base = torch.nn.Linear(3, 2)
+        candidate = torch.nn.Linear(4, 2)
+        with self.assertRaisesRegex(ValueError, "chaves|Shape"):
+            compare_model_weights(base, candidate)
+
     def test_simple_facts_and_math(self):
         cases = [
             ("NEURAL-001", "Há 5 cadernos na caixa azul."),
