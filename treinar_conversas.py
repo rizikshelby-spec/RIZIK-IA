@@ -404,7 +404,12 @@ def load_conversations(path):
     return rows
 
 def split_conversations(rows,seed=20261213):
-    """Separa componentes inteiros por pergunta e por todas as famílias de proveniência."""
+    """Separa componentes por cada turno user e por todas as famílias de proveniência.
+
+    Comparar apenas row["user"] (a concatenação dos turnos) deixa escapar
+    perguntas repetidas quando duas conversas têm históricos diferentes.
+    Cada turno user precisa pertencer a um único split.
+    """
     if not isinstance(rows,list) or len(rows)<3:
         raise ValueError("São necessárias pelo menos três conversas independentes.")
     parent=list(range(len(rows)))
@@ -428,10 +433,19 @@ def split_conversations(rows,seed=20261213):
 
     owners={}
     for index,row in enumerate(rows):
-        question=_normalize_key(row.get("user",""))
-        if not question:
+        messages=row.get("messages")
+        if isinstance(messages,list) and messages:
+            questions=[
+                _normalize_key(item.get("content",""))
+                for item in messages
+                if isinstance(item,dict) and item.get("role")=="user"
+            ]
+        else:
+            questions=[_normalize_key(row.get("user",""))]
+        questions=[question for question in questions if question]
+        if not questions:
             raise ValueError(f"Registro {index}: pergunta vazia não pode ser separada.")
-        keys=[("question",question)]
+        keys=[("question",question) for question in set(questions)]
         families=row.get("families")
         if not isinstance(families,dict):
             raise ValueError(f"Registro {index}: metadados families ausentes.")
