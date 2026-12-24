@@ -9,8 +9,7 @@ on:
     inputs:
       training_run_id:
         description: "Run ID do workflow manual de SFT bem-sucedido na main"
-        required: false
-        default: ""
+        required: true
         type: string
 
 concurrency:
@@ -98,28 +97,29 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r requirements-motor.txt
 
-      - name: Baixar candidato SFT selecionado ou candidato histórico bloqueado
+      - name: Baixar candidatos pareados de um SFT autorizado
+        if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TRAINING_RUN_ID: ${{ inputs.training_run_id || '' }}
+          TRAINING_RUN_ID: ${{ inputs.training_run_id }}
         shell: bash
         run: |
           set -euo pipefail
-          rm -rf artifacts/preserved-neural-candidate
-          mkdir -p artifacts/preserved-neural-candidate
-          if [[ -n "$TRAINING_RUN_ID" ]]; then
-            run_json="$(gh run view "$TRAINING_RUN_ID" --repo "$GITHUB_REPOSITORY" --json workflowName,status,conclusion,event,headBranch)"
-            echo "$run_json" | jq -e '.workflowName == "Treinar conversação própria da BACH" and .status == "completed" and .conclusion == "success" and .event == "workflow_dispatch" and .headBranch == "main"' >/dev/null
-            gh run download "$TRAINING_RUN_ID" --repo "$GITHUB_REPOSITORY" --name bach-chat-sft-candidate --dir artifacts/preserved-neural-candidate
-            test -s artifacts/preserved-neural-candidate/bach-chat/integrity.json
-            test -s artifacts/preserved-neural-candidate/bach-core/bach_core.pt
-            python scripts/validar_evidencia_neural_sft.py --candidate-dir artifacts/preserved-neural-candidate/bach-chat
-          else
-            gh run download 50815117936 --repo "$GITHUB_REPOSITORY" --name bachgpt-v2-oasst-candidate --dir artifacts/preserved-neural-candidate
-          fi
-          test -s artifacts/preserved-neural-candidate/bach-core/bach_core.pt
-          test -s artifacts/preserved-neural-candidate/bach-chat/bach_core.pt
-
+          test "$GITHUB_REF" = "refs/heads/main"
+          test -n "$TRAINING_RUN_ID"
+          run_json="$(gh run view "$TRAINING_RUN_ID" --repo "$GITHUB_REPOSITORY" --json workflowName,status,conclusion,event,headBranch)"
+          echo "$run_json" | jq -e '.workflowName == "Experimento SFT BACHGPT v2 — comparação pareada EOS" and .status == "completed" and .conclusion == "success" and .event == "workflow_dispatch" and .headBranch == "main"' >/dev/null
+          rm -rf artifacts/preserved-neural-candidates
+          mkdir -p artifacts/preserved-neural-candidates
+          gh run download "$TRAINING_RUN_ID" --repo "$GITHUB_REPOSITORY" --name bach-chat-sft-candidates --dir artifacts/preserved-neural-candidates
+          for variant in control weighted; do
+            root="artifacts/preserved-neural-candidates/$variant"
+            test -s "$root/training_run_id.txt"
+            test "$(cat "$root/training_run_id.txt")" = "$TRAINING_RUN_ID"
+            test -s "$root/bach-chat/integrity.json"
+            test -s "$root/bach-core/bach_core.pt"
+            python scripts/validar_evidencia_neural_sft.py --candidate-dir "$root/bach-chat"
+          done
 
       - name: Testar critérios das 23 tarefas neurais independentes
         run: |
@@ -131,11 +131,37 @@ jobs:
           python -m py_compile scripts/validar_evidencia_neural_sft.py scripts/testar_evidencia_neural_sft.py
           python -m unittest scripts.testar_evidencia_neural_sft -v
 
-      - name: Executar 23 tarefas inéditas diretamente no Transformer
+      - name: Executar 23 tarefas neurais nos dois candidatos, sem usar os 31 casos
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          TRAINING_RUN_ID: ${{ inputs.training_run_id }}
         run: |
+          set -euo pipefail
+          mkdir -p artifacts/neural-reports
+          cp avaliacao/resultados/generalizacao-independente.json artifacts/neural-reports/control.json
+          cp avaliacao/resultados/generalizacao-independente.json artifacts/neural-reports/weighted.json
           python scripts/avaliar_generalizacao_neural.py \
-            --artifact-dir artifacts/preserved-neural-candidate \
-            --report avaliacao/resultados/generalizacao-independente.json
+            --artifact-dir artifacts/preserved-neural-candidates/control \
+            --report artifacts/neural-reports/control.json
+          python scripts/avaliar_generalizacao_neural.py \
+            --artifact-dir artifacts/preserved-neural-candidates/weighted \
+            --report artifacts/neural-reports/weighted.json
+          python scripts/selecionar_candidato_neural.py \
+            --control-report artifacts/neural-reports/control.json \
+            --weighted-report artifacts/neural-reports/weighted.json \
+            --control-manifest artifacts/preserved-neural-candidates/control/bach-chat/manifest.json \
+            --weighted-manifest artifacts/preserved-neural-candidates/weighted/bach-chat/manifest.json \
+            --training-run-id "$TRAINING_RUN_ID" \
+            --output avaliacao/resultados/generalizacao-independente.json
+
+      - name: Validar gate 20/23, hashes, EOS e exclusão dos 31 casos
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          set -euo pipefail
+          report="avaliacao/resultados/generalizacao-independente.json"
+          digest="$(sha256sum "$report" | awk '{print $1}')"
+          python scripts/validar_gate_generalizacao.py "$report" "$digest" "$GITHUB_RUN_ID" "$GITHUB_SHA"
+
 
       - name: Testar preparação e proveniência do corpus público candidato
         run: |
@@ -176,6 +202,11 @@ jobs:
           python -m py_compile scripts/avaliar_generalizacao_neural.py scripts/testar_generalizacao_neural.py
           python -m unittest scripts.testar_generalizacao_neural -v
 
+      - name: Testar seletor seguro de candidato neural
+        run: |
+          python -m py_compile scripts/selecionar_candidato_neural.py scripts/testar_selecionar_candidato_neural.py
+          python -m unittest scripts.testar_selecionar_candidato_neural -v
+
       - name: Testar gate de qualidade da MLP de intenções
         run: |
           python -m py_compile avaliar_treinamento_neural.py scripts/testar_gate_treinamento_neural.py
@@ -184,7 +215,7 @@ jobs:
           python -m unittest scripts.testar_gate_publicacao_bachgpt -v
 
       - name: Preservar relatório de generalização independente
-        if: always()
+        if: always() && github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
           name: bach-independent-generalization-report
