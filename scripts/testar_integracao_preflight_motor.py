@@ -170,6 +170,20 @@ class MotorStrictPreflightIntegrationTests(unittest.TestCase):
             self.assertFalse(report["training_started"])
             self.assertFalse(report["checkpoint_modified"])
 
+    def test_production_motor_runs_rights_and_strict_gates_before_tokenizer_and_optimizer(self):
+        source = (Path(__file__).resolve().parents[1] / "motor_generativo.py").read_text(encoding="utf-8")
+        rights_call = source.index("audit_source_rights_before_tokenizer(data_root,source_manifest_path)")
+        rights_block = source.index('if source_rights_report["status"]!="passed":')
+        tokenizer_train = source.index("ByteBPETokenizer.train(")
+        strict_call = source.index("strict_preflight=execute_strict_pretraining_preflight(")
+        strict_block = source.index('if strict_preflight["status"]!="passed":')
+        optimizer_create = source.index("torch.optim.AdamW(")
+        self.assertLess(rights_call, rights_block)
+        self.assertLess(rights_block, tokenizer_train)
+        self.assertLess(tokenizer_train, strict_call)
+        self.assertLess(strict_call, strict_block)
+        self.assertLess(strict_block, optimizer_create)
+
     def test_manifest_document_hash_must_match_the_file_and_review_hash(self):
         with tempfile.TemporaryDirectory() as temporary:
             data, splits, sources = build_approved_fixture(Path(temporary))
