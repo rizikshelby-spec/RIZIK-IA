@@ -37,7 +37,8 @@
     },
     "content_sha256": {
       "type": "string",
-      "pattern": "^[a-fA-F0-9]{64}$"
+      "pattern": "^[a-fA-F0-9]{64}$",
+      "description": "SHA-256 do JSON canônico UTF-8 do array messages da conversa, serializado com ensure_ascii=False e separadores compactos (vírgula e dois-pontos sem espaços). O auditor global recalcula e confere esse valor."
     },
     "language": {
       "const": "pt-BR"
