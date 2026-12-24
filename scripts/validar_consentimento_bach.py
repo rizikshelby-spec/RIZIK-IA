@@ -38,8 +38,20 @@ REVIEW_ROLES = {
 PARTICIPANT_FIELDS = {
     "pseudonymous_id", "adult_attested", "consent_granted", "consent_date",
     "consent_version", "private_evidence_ref", "permissions",
-    "withdrawal_limit_acknowledged",
+    "contribution_rights", "withdrawal_limit_acknowledged",
 }
+CONTRIBUTION_RIGHTS_FIELDS = {
+    "grant_version", "private_grant_ref", "grant_signed",
+    "text_reproduction_and_storage", "text_adaptation_and_formatting",
+    "generative_model_training", "sft_finetuning",
+    "commercial_model_operation", "derived_checkpoint_distribution",
+}
+REQUIRED_CONTRIBUTION_RIGHTS = (
+    "grant_signed", "text_reproduction_and_storage",
+    "text_adaptation_and_formatting", "generative_model_training",
+    "sft_finetuning", "commercial_model_operation",
+    "derived_checkpoint_distribution",
+)
 REVIEWER_FIELDS = {
     "reviewer_pseudonym", "role", "decision", "review_date",
     "rationale_ref", "independent_from_contributors", "independent_from_project_owner",
@@ -93,8 +105,8 @@ def _opaque_ref(value: Any, label: str) -> None:
 def validate_record(record: dict[str, Any], content_file: str | Path | None = None) -> dict[str, Any]:
     """Validate one record. Returns a compact, non-sensitive validation summary."""
     _exact_keys(record, TOP_LEVEL, "registro")
-    if record["schema_version"] != 1:
-        _fail("schema_version não suportada.")
+    if record["schema_version"] != 2:
+        _fail("schema_version não suportada; use consent-review.schema.json v2.")
     if not isinstance(record["conversation_id"], str) or not PSEUDONYM_RE.fullmatch(record["conversation_id"]):
         _fail("conversation_id inválido.")
     if not isinstance(record["source_id"], str) or len(record["source_id"].strip()) < 3:
@@ -141,6 +153,14 @@ def validate_record(record: dict[str, Any], content_file: str | Path | None = No
         _exact_keys(permissions, PERMISSION_FIELDS, f"{label}.permissions")
         if any(not isinstance(v, bool) for v in permissions.values()):
             _fail(f"{label}.permissions precisa conter somente booleanos.")
+        contribution_rights = participant["contribution_rights"]
+        _exact_keys(contribution_rights, CONTRIBUTION_RIGHTS_FIELDS, f"{label}.contribution_rights")
+        if not isinstance(contribution_rights["grant_version"], str) or not contribution_rights["grant_version"].strip():
+            _fail(f"{label}.contribution_rights.grant_version ausente.")
+        _opaque_ref(contribution_rights["private_grant_ref"], f"{label}.contribution_rights.private_grant_ref")
+        for field in REQUIRED_CONTRIBUTION_RIGHTS:
+            if not isinstance(contribution_rights[field], bool):
+                _fail(f"{label}.contribution_rights.{field} precisa ser booleano.")
 
     message_authorship = record["message_authorship"]
     _exact_keys(message_authorship, MESSAGE_AUTHORSHIP_FIELDS, "message_authorship")
@@ -219,6 +239,8 @@ def validate_record(record: dict[str, Any], content_file: str | Path | None = No
             _fail("Aprovação exige consentimento explícito de todos os participantes.")
         if not all(all(p["permissions"].values()) for p in participants):
             _fail("Aprovação exige todos os escopos autorizados por cada participante.")
+        if not all(all(p["contribution_rights"][field] is True for field in REQUIRED_CONTRIBUTION_RIGHTS) for p in participants):
+            _fail("Aprovação exige concessão autoral assinada com todos os escopos de reprodução, adaptação, treino, uso comercial e checkpoint por participante.")
         if not all(r["decision"] == "approved" and r["review_date"] for r in reviewers):
             _fail("Aprovação exige decisão e data aprovadas para todas as revisões independentes.")
 
@@ -237,6 +259,10 @@ def validate_record(record: dict[str, Any], content_file: str | Path | None = No
         "participant_count": len(participants),
         "reviewer_count": len(reviewers),
         "all_required_review_roles_present": True,
+        "all_authors_have_signed_rights_grants": all(
+            all(p["contribution_rights"][field] is True for field in REQUIRED_CONTRIBUTION_RIGHTS)
+            for p in participants
+        ),
         "training_permission": record["training_permission"],
     }
 
