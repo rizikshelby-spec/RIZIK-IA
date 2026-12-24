@@ -55,6 +55,14 @@ Não marque permissões como aprovadas apenas porque alguém aceitou participar,
 - Não coletar menores de 18 anos neste fluxo.
 - Informar que retirar uma contribuição do corpus futuro não desfaz automaticamente a influência que ela possa ter tido em um checkpoint já treinado; não prometer desaprendizado automático.
 
+## Registro de coortes e hash verificável
+
+Antes de receber qualquer contribuição, usar `registro_coortes_v2.json` para reservar 24 coortes externas de treino, três de validação e três de teste. Os autores assistant e prompt devem ser atribuídos a uma coorte específica e não podem aparecer em outra. Ao iniciar uma coorte, registrar os pseudônimos autorizados e mudar seu estado de `reserved_unassigned` para `collecting`. Só marcar `complete` depois de 60 conversas, três autores prompt com 20 cada, seis por categoria e quatro revisões aprovadas por item.
+
+Cada registro de consentimento v2 contém `cohort_id`. Cada conversa JSONL também deve conter `conversation_id`, `cohort_id`, `source_id`, categoria, autoria e famílias. `families.origin` deve ser igual ao `conversation_id`; `families.authorship` deve ser o pseudônimo do autor assistant; `task` e `structure` devem usar o namespace exclusivo da coorte. O campo `content_sha256` é calculado sobre o array `messages` serializado como JSON UTF-8 canônico com `ensure_ascii=False` e separadores compactos. Não é o hash do ficheiro JSONL inteiro.
+
+O auditor global `scripts/auditar_coortes_coleta_humana.py` precisa ser executado durante a coleta em modo parcial e no final com `--strict-complete --require-approved`. Ele verifica o uso único de autores, separação dos papéis, vínculo de consentimento, hash, categorias e famílias. A aprovação desse auditor não substitui o preflight real nem libera treinamento.
+
 ## Revisão obrigatória de cada conversa
 
 Cada item precisa de:
