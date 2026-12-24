@@ -139,6 +139,18 @@ def build_fixture(root: Path):
 
 
 class StrictPreflightTests(unittest.TestCase):
+    def test_cannot_lower_minimum_tokens_per_parameter_below_twenty(self):
+        with self.assertRaisesRegex(ValueError, "não permite reduzir o piso de escala abaixo de 20"):
+            audit_preflight("unused", "unused", "unused", min_tokens_per_parameter=15.0)
+
+    def test_cannot_lower_minimum_train_authors_below_four(self):
+        with self.assertRaisesRegex(ValueError, "exige pelo menos 4 autores literários"):
+            audit_preflight("unused", "unused", "unused", min_train_authors=3)
+
+    def test_cannot_raise_dominant_author_share_above_fifty_percent(self):
+        with self.assertRaisesRegex(ValueError, "concentração do autor dominante acima de 50%"):
+            audit_preflight("unused", "unused", "unused", max_dominant_author_share=0.60)
+
     def test_complete_independent_rights_scale_and_diversity_pass(self):
         with tempfile.TemporaryDirectory() as tmp:
             data, manifest, budget = build_fixture(Path(tmp))
