@@ -334,7 +334,7 @@
     "Ampliar diálogos humanos via coleta original com consentimento de todos, quatro funções de revisão e separação por autor humano; não aceitar conversas sintéticas/AI traduzidas.",
     "SFT permanece bloqueado até 500 conversas internas, 500.000 tokens-alvo assistant, 25/25 holdouts, 5 categorias, 2 fontes, zero colisões com os 31 casos e preflight aprovado."
   ],
-  "note": "O Project Gutenberg informa domínio público nos EUA, o que não substitui análise jurídica no Brasil. Todas as permissões continuam false até revisão humana e aprovação vinculada ao SHA exato. O artefato com os 14 textos já preparados está no pacote de revisão; os cinco achados adicionais ainda não foram baixados nem tiveram SHA calculado.",
+  "note": "O Project Gutenberg informa domínio público nos EUA, o que não substitui análise jurídica no Brasil. Todas as permissões continuam false até revisão humana e aprovação vinculada ao SHA exato. O artefato com os 14 textos já preparados está no pacote de revisão; os cinco achados adicionais ainda não foram baixados nem tiveram SHA calculado. Bibliographic triage was refined on 2026-12-24 from the exact Gutenberg pages/text front matter. PG #30341 identifies the Pará 1889 printing; PG #29161 has a 1896 Buenos Aires title page and 1895 preface; PG #63606 is a corrected second edition with a new preface. These details increase review scope, not authorization. All five remain un-downloaded or otherwise not yet hash-pinned for this queue.",
   "existing_candidate_batch": {
     "artifact": "bach-gutenberg-ptbr-review-candidates.zip",
     "verified_records": 14,
@@ -346,11 +346,17 @@
       "title": "Contos Paraenses",
       "author": "João Marques de Carvalho",
       "author_lifetime": "1866-1910",
-      "original_publication": "1889 (confirmar exemplar)",
+      "original_publication": "Pará: Pinto Barbosa & C., 1889",
       "ebook_url": "https://www.gutenberg.org/ebooks/30341",
       "evidence": "A ficha do Gutenberg identifica autor, idioma português e coleção de contos; cita crédito de digitalização de scans do Google Books.",
       "contribution": "Contos e poemetos em prosa ligados à região do Pará.",
-      "status": "triage_only_no_sha_no_import"
+      "status": "triage_only_no_sha_no_import",
+      "contents": "16 short stories plus 5 poemetos in prose, according to the Gutenberg text front matter.",
+      "credits": "Pedro Saborano; transcribed from Google Book Search scans.",
+      "review_flags": [
+        "Check original 1889 printing, dedication and any editorial additions.",
+        "Check the status and provenance of the Google Books scan separately from the underlying text."
+      ]
     },
     {
       "source_id": "PG-28691",
@@ -360,7 +366,14 @@
       "ebook_url": "https://www.gutenberg.org/ebooks/28691",
       "evidence": "A ficha do Gutenberg identifica oito contos, idioma português e ficção regional.",
       "contribution": "Diversifica narrativas curtas e temas amazônicos, mas não acrescenta novo autor em relação a PG-30341.",
-      "status": "triage_only_no_sha_no_import"
+      "status": "triage_only_no_sha_no_import",
+      "contents": "Eight short stories; the Gutenberg catalogue identifies Portuguese as the language.",
+      "original_publication": "Not stated in the catalogue metadata reviewed.",
+      "credits": "Produced from Google Book Search scans.",
+      "review_flags": [
+        "Confirm the exact edition/publication details from the full text before assigning a split.",
+        "Keep in the same author family as PG-30341 and PG-29161."
+      ]
     },
     {
       "source_id": "PG-29161",
@@ -370,18 +383,30 @@
       "ebook_url": "https://www.gutenberg.org/ebooks/29161",
       "evidence": "O arquivo Gutenberg apresenta o título e autor; conferir página e exemplar completos.",
       "contribution": "Outra obra do mesmo autor; somente considerar após revisar duplicidade, edição e materiais de terceiros.",
-      "status": "triage_only_no_sha_no_import"
+      "status": "triage_only_no_sha_no_import",
+      "original_publication": "Buenos Aires: Arnoldo Moen, editor, 1896 (title page); the preface is dated Buenos Aires, 1895.",
+      "contents": "Twelve pieces divided into subjectivism and objectivism, with writing about the Amazon, Rio Negro and Madeira.",
+      "credits": "Pedro Saborano; transcribed from Google Book Search scans.",
+      "review_flags": [
+        "Confirm edition provenance and the status of the title-page cover image.",
+        "Contains quoted references to other authors; assess those excerpts before training."
+      ]
     },
     {
       "source_id": "PG-63606",
       "title": "Lupe",
       "author": "Affonso Celso de Assis Figueiredo",
       "author_lifetime": "1860-1938",
-      "original_publication": "2ª edição corrigida e com novo prefácio, Pernambuco, 1895 (conferir o exemplar)",
+      "original_publication": "Pernambuco: Hugo & C., 1895; second edition corrected with a new preface.",
       "ebook_url": "https://www.gutenberg.org/ebooks/63606",
       "evidence": "A página Gutenberg classifica como Brazilian fiction; o texto declara uma segunda edição com novo prefácio.",
       "contribution": "Novo autor e romance; revisão especial do prefácio/edição.",
-      "status": "triage_only_no_sha_no_import"
+      "status": "triage_only_no_sha_no_import",
+      "credits": "Gutenberg HTML transcription includes two image references; text is Portuguese.",
+      "review_flags": [
+        "The new preface quotes Victor Hugo and Racine; verify the source passages and the legal status of those translations/quotations.",
+        "Confirm the author's full identity, birth/death record, edition and any other third-party material."
+      ]
     },
     {
       "source_id": "PG-34750",
@@ -391,7 +416,14 @@
       "ebook_url": "https://www.gutenberg.org/ebooks/34750",
       "evidence": "A ficha Gutenberg identifica idioma português, autor 1864–1934 e tema do nascimento de Jesus.",
       "contribution": "Novo autor e narrativa de temática religiosa; amplia domínio temático, não usar como fonte factual científica.",
-      "status": "triage_only_no_sha_no_import"
+      "status": "triage_only_no_sha_no_import",
+      "contents": "A narrative about the Nativity; the Gutenberg catalogue classifies the subject as Jesus Christ -- Nativity.",
+      "original_publication": "Not stated in the catalogue metadata reviewed.",
+      "credits": "Gutenberg transcription credits Pedro Saborano.",
+      "review_flags": [
+        "Confirm first publication and exact edition from the full text.",
+        "Religious theme is a literature/narrative category, not authority for factual or scientific content."
+      ]
     }
   ],
   "author_diversity_split_proposal": {
