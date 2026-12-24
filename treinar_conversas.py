@@ -490,6 +490,73 @@ def masked_loss(model,x,y,mask,eos_token_id=None,eos_loss_weight=1.0):
     loss_sum,token_count=masked_loss_components(model,x,y,mask,eos_token_id,eos_loss_weight)
     return loss_sum/token_count.clamp_min(1)
 
+def fingerprint_state_dict(state_dict):
+    """Hash determinístico dos nomes, formas, tipos e bytes dos tensores."""
+    digest = hashlib.sha256()
+    for name in sorted(state_dict):
+        value = state_dict[name]
+        if not torch.is_tensor(value):
+            raise TypeError(f"Estado neural contém valor não tensor: {name}.")
+        tensor = value.detach().cpu().contiguous()
+        digest.update(name.encode("utf-8"))
+        digest.update(b"\\0")
+        digest.update(str(tensor.dtype).encode("ascii"))
+        digest.update(b"\\0")
+        digest.update(json.dumps(list(tensor.shape), separators=(",", ":")).encode("ascii"))
+        digest.update(b"\\0")
+        digest.update(tensor.numpy().tobytes(order="C"))
+    return digest.hexdigest()
+
+
+def measure_neural_update(base_state, candidate_state):
+    """Prova mudança efetiva dos pesos sem confundir exportação com aprendizagem."""
+    base_keys = set(base_state)
+    candidate_keys = set(candidate_state)
+    if base_keys != candidate_keys:
+        missing = sorted(base_keys - candidate_keys)
+        extra = sorted(candidate_keys - base_keys)
+        raise ValueError(
+            "Estado neural mudou de estrutura; "
+            f"ausentes={missing[:5]}, adicionais={extra[:5]}."
+        )
+
+    total_parameters = 0
+    changed_parameters = 0
+    changed_tensors = 0
+    squared_delta = 0.0
+    for name in sorted(base_keys):
+        before = base_state[name]
+        after = candidate_state[name]
+        if not torch.is_tensor(before) or not torch.is_tensor(after):
+            raise TypeError(f"Estado neural contém valor não tensor: {name}.")
+        if tuple(before.shape) != tuple(after.shape):
+            raise ValueError(f"Forma do tensor mudou durante o SFT: {name}.")
+        left = before.detach().cpu().to(dtype=torch.float64)
+        right = after.detach().cpu().to(dtype=torch.float64)
+        delta = right - left
+        changed = int(torch.count_nonzero(delta).item())
+        total_parameters += delta.numel()
+        changed_parameters += changed
+        if changed:
+            changed_tensors += 1
+        squared_delta += float(torch.sum(delta * delta).item())
+
+    delta_l2 = math.sqrt(squared_delta)
+    initial_hash = fingerprint_state_dict(base_state)
+    candidate_hash = fingerprint_state_dict(candidate_state)
+    weights_changed = changed_parameters > 0 and delta_l2 > 0.0 and initial_hash != candidate_hash
+    return {
+        "initial_state_dict_sha256": initial_hash,
+        "candidate_state_dict_sha256": candidate_hash,
+        "parameters_total": total_parameters,
+        "parameters_changed": changed_parameters,
+        "parameters_changed_fraction": changed_parameters / max(1, total_parameters),
+        "tensors_changed": changed_tensors,
+        "parameter_delta_l2": delta_l2,
+        "weights_changed": weights_changed,
+    }
+
+
 def generate_validation_previews(model,rows,tokenizer,context,device,count=5,max_new_tokens=96):
     """Gera amostras de prompts do split de validação para inspeção humana."""
     previews=[]
@@ -556,6 +623,8 @@ def main():
     rows=load_conversations(args.data); train_rows,val_rows,test_rows=split_conversations(rows,args.seed)
     device="cuda" if torch.cuda.is_available() else "cpu"
     model,tokenizer,cfg,base_hashes=load_base_model(args.base_dir,device,args.context)
+    initial_state={name:value.detach().cpu().clone() for name,value in model.state_dict().items()}
+    base_state_dict_sha256=fingerprint_state_dict(initial_state)
     if args.vocab_size is not None and args.vocab_size!=cfg["vocab_size"]:
         raise SystemExit(f"vocab_size incompatível com o modelo base: {cfg['vocab_size']}.")
     context=cfg["context"]
@@ -631,6 +700,27 @@ def main():
       "initialized_from_pretrained":True,"tokenizer_type":tokenizer.format_type,
       "eos_token_id":tokenizer.eos_token_id,**base_hashes},out/"bach_core.pt")
     tokenizer.save(out/"tokenizer.json")
+    checkpoint_sha256=hashlib.sha256((out/"bach_core.pt").read_bytes()).hexdigest()
+    tokenizer_sha256=hashlib.sha256((out/"tokenizer.json").read_bytes()).hexdigest()
+    update_metrics=measure_neural_update(initial_state,model.state_dict())
+    validation_improved=bool(math.isfinite(baseline_validation_loss) and best < baseline_validation_loss - 1e-8)
+    weights_updated=bool(optimizer_steps > 0 and update_metrics["weights_changed"])
+    neural_update={
+      "schema_version":1,
+      "status":"weights_updated_validation_improved" if weights_updated and validation_improved else "neural_update_not_proven",
+      "weights_updated":weights_updated,
+      "learning_signal_verified":bool(weights_updated and validation_improved),
+      "optimizer_steps":optimizer_steps,
+      "base_checkpoint_sha256":base_hashes["base_checkpoint_sha256"],
+      "base_tokenizer_sha256":base_hashes["base_tokenizer_sha256"],
+      "checkpoint_sha256":checkpoint_sha256,
+      "tokenizer_sha256":tokenizer_sha256,
+      "base_state_dict_sha256":base_state_dict_sha256,
+      "validation_improved":validation_improved,
+      "base_validation_loss":baseline_validation_loss,
+      "candidate_validation_loss":best,
+      **update_metrics
+    }
     meta={"architecture":"BACHGPT-byte-bpe-chat-v2","base_architecture":"BACHGPT-byte-bpe-decoder-v2",
       "tokenizer_type":"byte-bpe-v2","eos_token_id":tokenizer.eos_token_id,
       "trained_from_scratch":False,"initialized_from_pretrained":True,
@@ -638,6 +728,7 @@ def main():
       "train_conversations":len(train_rows),"validation_conversations":len(val_rows),
       "test_conversations":len(test_rows),"parameters":sum(p.numel() for p in model.parameters()),
       **cfg,"base_validation_loss":baseline_validation_loss,"best_validation_loss":best,"best_epoch":best_epoch,"test_loss":test_loss,
+      "neural_update":neural_update,
       "validation_improvement":(baseline_validation_loss-best)/max(abs(baseline_validation_loss),1e-12),
       "train_assistant_tokens":total_train_assistant_tokens,"validation_assistant_tokens":total_val_assistant_tokens,
       "test_assistant_tokens":total_test_assistant_tokens,
@@ -648,7 +739,31 @@ def main():
       "generation_preview_file":preview_path.name,"generation_preview_count":len(previews),"generation_preview_tokens":args.preview_tokens,
       **training_provenance,"history":history,
       "warning":"SFT herda o conhecimento do pré-treino. Previews de validação, loss e benchmark precisam ser verificados antes de considerar o checkpoint para publicação."}
-    (out/"manifest.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
-    print(json.dumps({k:meta[k] for k in ("train_conversations","validation_conversations","test_conversations","train_assistant_tokens","validation_assistant_tokens","best_validation_loss","test_loss","best_epoch","parameters","initialized_from_pretrained","generation_preview_count")},ensure_ascii=False,indent=2))
+    manifest_path=out/"manifest.json"
+    manifest_path.write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
+    integrity={
+      "schema_version":1,
+      "checkpoint_sha256":checkpoint_sha256,
+      "tokenizer_sha256":tokenizer_sha256,
+      "manifest_sha256":hashlib.sha256(manifest_path.read_bytes()).hexdigest(),
+      "base_checkpoint_sha256":base_hashes["base_checkpoint_sha256"],
+      "base_tokenizer_sha256":base_hashes["base_tokenizer_sha256"],
+      "training_dataset_sha256":training_provenance.get("dataset_sha256"),
+      "source_manifest_sha256":training_provenance.get("source_manifest_sha256"),
+      "neural_update":neural_update
+    }
+    (out/"integrity.json").write_text(json.dumps(integrity,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
+    print(json.dumps({
+      "train_conversations":meta["train_conversations"],
+      "validation_conversations":meta["validation_conversations"],
+      "test_conversations":meta["test_conversations"],
+      "train_assistant_tokens":meta["train_assistant_tokens"],
+      "validation_assistant_tokens":meta["validation_assistant_tokens"],
+      "best_validation_loss":meta["best_validation_loss"],
+      "test_loss":meta["test_loss"],
+      "optimizer_steps":optimizer_steps,
+      "neural_update":neural_update,
+      "integrity":integrity
+    },ensure_ascii=False,indent=2))
 
 if __name__=="__main__": main()
