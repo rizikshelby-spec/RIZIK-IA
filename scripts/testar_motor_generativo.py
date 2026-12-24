@@ -30,6 +30,44 @@ class MotorGenerativoTests(unittest.TestCase):
         self.assertTrue(all(0 <= token < tok.vocab_size for token in ids))
         self.assertLess(len(ids),len(sample.encode("utf-8")))
 
+    def test_byte_bpe_roundtrip_unicode_symbols_and_code(self):
+        samples = [
+            "ação, coração, informação, extraordinário, linguística",
+            "cafe\u0301; ac\u0327a\u0303o; Unicode combinado não deve ser normalizado.",
+            "R$ 1.234,56; € 12,50; £ 7; ¥ 100; ₿ 0,0001",
+            "−5 ≤ x ≥ 2; √16 = 4; ∑ αᵢ × βᵢ; ∫₀¹ x² dx; π ≈ 3,14159; ≠ ±",
+            "→ ⇄ ⇌ ⇒ ⇧ ↗ ↔ ⟶ ⊂ ∈ ∩ ∪ ⊕",
+            "“aspas”; ‘aspas’; «guillemets»; — travessão; … reticências; § 5º, ¶",
+            "👩🏽‍💻 🧑‍🚀 🏳️‍🌈 ❤️‍🩹 🇧🇷 🧠 ⚙️ ✅ ⚠️",
+            "مرحبا; Ελληνικά; Кириллица; 中文",
+            'const café = { preço: "R$ 10,00", ok: true }; // ação',
+            '<html lang="pt-BR"><p>ação &amp; coração</p></html>',
+            "linha 1\r\nlinha 2\tcoluna\u00a0sem quebra\u200bzero-width",
+            "\x00byte nulo\x7f",
+        ]
+        tokenizer = ByteBPETokenizer.train(samples * 2, vocab_size=520, min_frequency=2)
+        for sample in samples:
+            with self.subTest(sample=sample[:32]):
+                self.assertEqual(tokenizer.decode(tokenizer.encode(sample)), sample)
+                self.assertEqual(
+                    tokenizer.decode(tokenizer.encode(sample, add_eos=True)),
+                    sample,
+                )
+
+    def test_byte_bpe_decode_rejects_invalid_utf8_and_token_ids(self):
+        tokenizer = ByteBPETokenizer()
+        with self.assertRaises(UnicodeDecodeError):
+            tokenizer.decode([255])
+        with self.assertRaisesRegex(ValueError, "fora do vocabulário"):
+            tokenizer.decode([-1])
+        with self.assertRaisesRegex(ValueError, "fora do vocabulário"):
+            tokenizer.decode([tokenizer.vocab_size])
+        with self.assertRaisesRegex(ValueError, "inteiro"):
+            tokenizer.decode([1.5])
+        with self.assertRaisesRegex(ValueError, "inteiro"):
+            tokenizer.decode([True])
+        self.assertEqual(tokenizer.decode([tokenizer.eos_token_id, 999999]), "")
+
     def test_byte_bpe_reserves_eos_and_reads_legacy_v1(self):
         sample="BACH é uma IA própria. 😎"
         tok=ByteBPETokenizer.train([sample*10],vocab_size=300)
