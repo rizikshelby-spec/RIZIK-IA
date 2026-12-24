@@ -44,6 +44,11 @@ jobs:
           echo "$run_json" | jq -e '.workflowName == "Validar BACH AI" and .status == "completed" and .conclusion == "success" and .headBranch == "main" and (.event == "push" or .event == "workflow_dispatch")' >/dev/null
           expected_commit_sha="$(echo "$run_json" | jq -r '.headSha')"
           [[ "$expected_commit_sha" =~ ^[0-9a-f]{40}$ ]]
+          current_commit="$(git rev-parse HEAD)"
+          [[ "$current_commit" == "$expected_commit_sha" ]] || {
+            echo "::error::A main mudou desde a prova neural; gere um novo relatório na main atual."
+            exit 1
+          }
           mkdir -p /tmp/bach-generalization avaliacao/resultados
           gh run download "$GENERALIZATION_RUN_ID" --repo "$GITHUB_REPOSITORY" --name bach-independent-generalization-report --dir /tmp/bach-generalization
           test -s /tmp/bach-generalization/generalizacao-independente.json
