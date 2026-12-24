@@ -152,6 +152,9 @@ assert.match(animalGrammar.texto, /Os animais correm no campo/);
 const papelGrammar = run("Corrija a concordância: 'Os papel está na mesa'.");
 assert.match(papelGrammar.texto, /Os papéis estão na mesa/);
 
+const azulGrammar = run("Corrija a concordância: 'Os azul está no céu'.");
+assert.match(azulGrammar.texto, /Os azuis estão no céu/);
+
 const metricKm = run("Converta 2 km para m.");
 assert.match(metricKm.texto, /2\.000 metros/);
 
