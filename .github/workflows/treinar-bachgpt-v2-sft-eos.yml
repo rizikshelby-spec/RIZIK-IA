@@ -112,7 +112,10 @@ jobs:
           assert meta["tokenizer_type"]=="byte-bpe-v2"
           assert meta["context"]==220
           assert meta["split_assignment_method"]=="approved_source_manifest"
-          assert (meta["train_documents"],meta["validation_documents"],meta["test_documents"])==(10,1,1)
+          counts=(meta["train_documents"],meta["validation_documents"],meta["test_documents"])
+          assert counts==(prep["train_works"],prep["validation_works"],prep["test_works"])
+          assert sum(counts)==prep["work_count"]
+          assert counts[0]>=18 and counts[1]>=2 and counts[2]>=2
           prep=json.loads((root/"bach-core/preparation-report.json").read_text(encoding="utf-8"))
           assert prep["status"]=="AUTHORIZED_CORPUS_PREPARED"
           assert prep["split_is_by_whole_work"] is True
