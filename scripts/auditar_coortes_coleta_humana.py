@@ -62,6 +62,96 @@ def _normalize_message_for_duplicate_check(value: str) -> str:
     return " ".join(normalized.split())
 
 
+def _message_token_shingles(messages: list[dict[str, Any]], width: int = 3) -> set[tuple[str, ...]]:
+    """Return role-aware token trigrams for lexical review, not semantic matching."""
+    shingles: set[tuple[str, ...]] = set()
+    for message in messages:
+        role = message["role"]
+        tokens = _normalize_message_for_duplicate_check(message["content"]).split()
+        for index in range(max(0, len(tokens) - width + 1)):
+            shingles.add((role, *tokens[index:index + width]))
+    return shingles
+
+
+def _lexical_similarity_candidates(
+    conversations_by_id: dict[str, dict[str, Any]], threshold: float = 0.80
+) -> list[dict[str, Any]]:
+    """Find high-overlap conversation pairs for human review; never auto-block."""
+    indexed = []
+    for conversation_id, row in conversations_by_id.items():
+        messages = row.get("messages")
+        if not isinstance(messages, list) or _validate_messages(messages):
+            continue
+        shingles = _message_token_shingles(messages)
+        if shingles:
+            indexed.append((conversation_id, shingles))
+    candidates = []
+    for left_index, (left_id, left_set) in enumerate(indexed):
+        for right_id, right_set in indexed[left_index + 1:]:
+            union = left_set | right_set
+            if not union:
+                continue
+            similarity = len(left_set & right_set) / len(union)
+            if similarity >= threshold:
+                candidates.append({
+                    "conversation_id_a": left_id,
+                    "conversation_id_b": right_id,
+                    "trigram_jaccard": round(similarity, 4),
+                    "review_required": True,
+                    "interpretation": "lexical_overlap_candidate_not_semantic_duplicate",
+                })
+    return sorted(candidates, key=lambda item: (-item["trigram_jaccard"], item["conversation_id_a"], item["conversation_id_b"]))
+
+
+def _structural_signature(row: dict[str, Any]) -> tuple[Any, ...] | None:
+    """Coarse, content-light dialogue shape for human review; not a semantic label."""
+    messages = row.get("messages")
+    if not isinstance(messages, list) or _validate_messages(messages):
+        return None
+    shape = []
+    for message in messages:
+        raw_content = message["content"]
+        normalized = _normalize_message_for_duplicate_check(raw_content)
+        tokens = normalized.split()
+        shape.append((
+            message["role"],
+            min(len(tokens) // 10, 20),
+            min(raw_content.count("\\n") + 1, 10),
+            "?" in normalized,
+            any(mark in normalized for mark in ("def ", "function ", "const ", "SELECT ")),
+            any(mark in normalized for mark in ("- ", "* ", "1. ", "• ")),
+            any(character.isdigit() for character in normalized),
+        ))
+    return (str(row.get("category", "")), tuple(shape))
+
+
+def _structural_similarity_candidates(
+    conversations_by_id: dict[str, dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Group exact coarse dialogue-shape matches for human review; never auto-block."""
+    grouped: dict[tuple[Any, ...], list[str]] = defaultdict(list)
+    for conversation_id, row in conversations_by_id.items():
+        signature = _structural_signature(row)
+        if signature is not None:
+            grouped[signature].append(conversation_id)
+    candidates = []
+    for signature, conversation_ids in grouped.items():
+        if len(conversation_ids) < 2:
+            continue
+        ordered_ids = sorted(conversation_ids)
+        for left_index, left_id in enumerate(ordered_ids):
+            for right_id in ordered_ids[left_index + 1:]:
+                candidates.append({
+                    "conversation_id_a": left_id,
+                    "conversation_id_b": right_id,
+                    "category": signature[0],
+                    "message_count": len(signature[1]),
+                    "review_required": True,
+                    "interpretation": "coarse_structure_match_not_semantic_duplicate",
+                })
+    return candidates
+
+
 def _validate_messages(messages: Any) -> str | None:
     if not isinstance(messages, list) or len(messages) < 2 or len(messages) % 2:
         return "messages precisa conter pelo menos dois turnos completos e alternados."
@@ -187,12 +277,17 @@ def audit_collection(
     category_counts_by_cohort: dict[str, Counter[str]] = defaultdict(Counter)
     task_families_by_cohort: dict[str, set[str]] = defaultdict(set)
     structure_families_by_cohort: dict[str, set[str]] = defaultdict(set)
+    task_family_category_counts: dict[tuple[str, str], Counter[str]] = defaultdict(Counter)
+    structure_family_category_counts: dict[tuple[str, str], Counter[str]] = defaultdict(Counter)
+    task_family_conversation_counts: Counter[tuple[str, str]] = Counter()
+    structure_family_conversation_counts: Counter[tuple[str, str]] = Counter()
     conversation_counts_by_cohort: Counter[str] = Counter()
     pending_consents = 0
     approved_consents = 0
 
     category_set = set(plan.get("categories", []))
     seen_message_text: dict[tuple[str, str], tuple[str, str]] = {}
+    seen_conversation_hashes: dict[str, tuple[str, str]] = {}
     for row in conversations:
         conversation_id = str(row.get("conversation_id", "")).strip()
         cohort_id = str(row.get("cohort_id", "")).strip()
@@ -211,6 +306,22 @@ def audit_collection(
         if message_error:
             blockers.append(f"{conversation_id}: {message_error}")
             continue
+
+        normalized_sequence = [
+            {"role": message["role"], "content": _normalize_message_for_duplicate_check(message["content"])}
+            for message in row["messages"]
+        ]
+        normalized_payload = json.dumps(normalized_sequence, ensure_ascii=False, separators=(",", ":"))
+        normalized_hash = hashlib.sha256(normalized_payload.encode("utf-8")).hexdigest()
+        previous_conversation = seen_conversation_hashes.setdefault(
+            normalized_hash, (conversation_id, outer_split)
+        )
+        if previous_conversation[0] != conversation_id:
+            blockers.append(
+                f"{conversation_id}: conversa completa normalizada duplicada "
+                f"({previous_conversation[0]} em {previous_conversation[1]} e "
+                f"{conversation_id} em {outer_split}); quarentena e revisão humana obrigatórias."
+            )
 
         for message in row["messages"]:
             role = message["role"]
@@ -292,17 +403,55 @@ def audit_collection(
                 blockers.append(f"{conversation_id}: families.origin precisa ser único e igual a conversation_id.")
             if families.get("authorship") != assistant_author:
                 blockers.append(f"{conversation_id}: families.authorship não corresponde ao autor assistant.")
-            namespace = cohort.get("families_namespace", {})
-            task_prefix = str(namespace.get("task", ""))
-            structure_prefix = str(namespace.get("structure", ""))
-            if not isinstance(families.get("task"), str) or not families["task"].startswith(task_prefix) or not task_prefix:
-                blockers.append(f"{conversation_id}: task family precisa estar no namespace exclusivo da coorte.")
-            if not isinstance(families.get("structure"), str) or not families["structure"].startswith(structure_prefix) or not structure_prefix:
-                blockers.append(f"{conversation_id}: structure family precisa estar no namespace exclusivo da coorte.")
+            namespace = cohort.get("families_namespace")
+            if not isinstance(namespace, dict):
+                namespace = {}
+                blockers.append(f"{conversation_id}: families_namespace ausente ou inválido no registro da coorte.")
+            expected_namespace_suffixes = {
+                "origin": ":conversation:",
+                "authorship": ":assistant:",
+                "task": ":task:",
+                "structure": ":structure:",
+            }
+            for namespace_key, suffix in expected_namespace_suffixes.items():
+                expected_prefix = f"{cohort_id}{suffix}"
+                declared_prefix = namespace.get(namespace_key)
+                if not isinstance(declared_prefix, str) or declared_prefix != expected_prefix:
+                    blockers.append(
+                        f"{conversation_id}: namespace {namespace_key} ausente, inválido "
+                        f"ou não exclusivo da coorte {cohort_id}."
+                    )
+            task_prefix = namespace.get("task")
+            structure_prefix = namespace.get("structure")
+            task_prefix = task_prefix if isinstance(task_prefix, str) else ""
+            structure_prefix = structure_prefix if isinstance(structure_prefix, str) else ""
+            if (
+                not isinstance(families.get("task"), str)
+                or not task_prefix
+                or not families["task"].startswith(task_prefix)
+                or not families["task"][len(task_prefix):].strip()
+            ):
+                blockers.append(f"{conversation_id}: task family precisa ter ID não vazio no namespace exclusivo da coorte.")
+            if (
+                not isinstance(families.get("structure"), str)
+                or not structure_prefix
+                or not families["structure"].startswith(structure_prefix)
+                or not families["structure"][len(structure_prefix):].strip()
+            ):
+                blockers.append(f"{conversation_id}: structure family precisa ter ID não vazio no namespace exclusivo da coorte.")
             else:
                 structure_families_by_cohort[cohort_id].add(families["structure"])
-            if isinstance(families.get("task"), str) and families["task"].startswith(task_prefix) and task_prefix:
+                structure_family_category_counts[(cohort_id, families["structure"])][category] += 1
+                structure_family_conversation_counts[(cohort_id, families["structure"])] += 1
+            if (
+                isinstance(families.get("task"), str)
+                and task_prefix
+                and families["task"].startswith(task_prefix)
+                and families["task"][len(task_prefix):].strip()
+            ):
                 task_families_by_cohort[cohort_id].add(families["task"])
+                task_family_category_counts[(cohort_id, families["task"])][category] += 1
+                task_family_conversation_counts[(cohort_id, families["task"])] += 1
 
         expected_hash = str(record.get("content_sha256", "")).casefold()
         actual_hash = _canonical_messages_hash(row["messages"])
@@ -349,6 +498,8 @@ def audit_collection(
             if cohort.get("status") != "complete":
                 blockers.append(f"{cohort_id}: status precisa ser complete após revisão integral.")
 
+    lexical_review_candidates = _lexical_similarity_candidates(conversation_by_id)
+    structural_review_candidates = _structural_similarity_candidates(conversation_by_id)
     summary = {
         "reserved_cohorts": len(cohort_by_id),
         "reserved_train_cohorts": split_counts["train"],
@@ -371,6 +522,16 @@ def audit_collection(
         "cohorts_with_structure_family_ids": sum(bool(values) for values in structure_families_by_cohort.values()),
         "task_family_id_counts_by_cohort": {key: len(value) for key, value in sorted(task_families_by_cohort.items())},
         "structure_family_id_counts_by_cohort": {key: len(value) for key, value in sorted(structure_families_by_cohort.items())},
+        "task_family_max_conversations": max(task_family_conversation_counts.values(), default=0),
+        "structure_family_max_conversations": max(structure_family_conversation_counts.values(), default=0),
+        "task_family_category_spread": {
+            f"{cohort_id}|{family_id}": len(category_counts)
+            for (cohort_id, family_id), category_counts in sorted(task_family_category_counts.items())
+        },
+        "structure_family_category_spread": {
+            f"{cohort_id}|{family_id}": len(category_counts)
+            for (cohort_id, family_id), category_counts in sorted(structure_family_category_counts.items())
+        },
         "strict_complete_requested": strict_complete,
         "all_consents_approved_required": require_approved,
     }
@@ -378,6 +539,8 @@ def audit_collection(
         "schema_version": 1,
         "status": "blocked" if blockers else ("collection_complete_audit_passed" if strict_complete else "collection_partial_audit_passed"),
         "blockers": blockers,
+        "lexical_similarity_review_queue": lexical_review_candidates,
+        "structural_similarity_review_queue": structural_review_candidates,
         "summary": summary,
         "training_eligible": False,
         "sft_started": False,

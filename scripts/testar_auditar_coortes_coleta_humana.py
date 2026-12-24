@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.auditar_coortes_coleta_humana import audit_collection
+from scripts.auditar_coortes_coleta_humana import audit_collection, _lexical_similarity_candidates, _structural_similarity_candidates
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -159,6 +159,74 @@ def run_audit(root, rows, records, registry=None, **kwargs):
 
 
 class HumanCohortAuditTests(unittest.TestCase):
+    def test_structural_queue_flags_same_shape_with_different_text_for_review(self):
+        first = make_conversation("conversation-shape-a", "cohort-train-001", "prompt-a", "assistant-a")
+        second = make_conversation("conversation-shape-b", "cohort-train-002", "prompt-b", "assistant-b")
+        first["messages"][0]["content"] = "Explique a fotossintese com exemplos práticos e linguagem acessível."
+        first["messages"][1]["content"] = "A fotossintese transforma luz em energia química nas plantas."
+        second["messages"][0]["content"] = "Descreva a gravidade com exemplos cotidianos e linguagem acessível."
+        second["messages"][1]["content"] = "A gravidade atrai corpos com massa e influencia seus movimentos."
+        candidates = _structural_similarity_candidates({
+            "conversation-shape-a": first,
+            "conversation-shape-b": second,
+        })
+        self.assertEqual(len(candidates), 1)
+        self.assertEqual(candidates[0]["conversation_id_a"], "conversation-shape-a")
+        self.assertEqual(candidates[0]["interpretation"], "coarse_structure_match_not_semantic_duplicate")
+        self.assertTrue(candidates[0]["review_required"])
+
+    def test_structural_queue_does_not_claim_semantic_duplication(self):
+        first = make_conversation("conversation-struct-a", "cohort-train-001", "prompt-a", "assistant-a")
+        second = make_conversation("conversation-struct-b", "cohort-train-002", "prompt-b", "assistant-b")
+        candidates = _structural_similarity_candidates({
+            "conversation-struct-a": first,
+            "conversation-struct-b": second,
+        })
+        self.assertEqual(len(candidates), 1)
+        self.assertNotIn("semantic_duplicate", candidates[0]["interpretation"])
+        self.assertEqual(candidates[0]["interpretation"], "coarse_structure_match_not_semantic_duplicate")
+
+    def test_lexical_overlap_queue_flags_near_copy_for_human_review_only(self):
+        base = make_conversation("conversation-a", "cohort-train-001", "prompt-author-a", "assistant-author-a")
+        near_copy = make_conversation("conversation-b", "cohort-train-002", "prompt-author-b", "assistant-author-b")
+        base["messages"][0]["content"] = "Explique como funciona a fotossintese nas plantas usando exemplos claros e etapas simples."
+        near_copy["messages"][0]["content"] = "Explique como funciona a fotossintese nas plantas usando exemplos claros e etapas diferentes."
+        candidates = _lexical_similarity_candidates({"conversation-a": base, "conversation-b": near_copy})
+        self.assertEqual(len(candidates), 1)
+        self.assertEqual(candidates[0]["conversation_id_a"], "conversation-a")
+        self.assertTrue(candidates[0]["review_required"])
+        self.assertEqual(candidates[0]["interpretation"], "lexical_overlap_candidate_not_semantic_duplicate")
+
+    def test_lexical_overlap_queue_does_not_block_audit(self):
+        first = make_conversation("conversation-001", "cohort-train-001", "prompt-author-001", "assistant-author-001")
+        second = make_conversation("conversation-002", "cohort-train-002", "prompt-author-002", "assistant-author-002")
+        first["messages"][0]["content"] = "Explique como funciona a fotossintese nas plantas usando exemplos claros e etapas simples."
+        second["messages"][0]["content"] = "Descreva os fundamentos da programacao funcional com exemplos completamente distintos."
+        records = [make_consent(first), make_consent(second)]
+        with tempfile.TemporaryDirectory() as tmp:
+            report = run_audit(Path(tmp), [first, second], records)
+        self.assertEqual(report["lexical_similarity_review_queue"], [])
+        self.assertFalse(report["training_eligible"])
+        self.assertEqual(report["status"], "collection_partial_audit_passed")
+
+    def test_family_concentration_metrics_count_reused_ids_within_cohort(self):
+        first = make_conversation("conversation-family-a", "cohort-train-001", "prompt-a", "assistant-a")
+        second = make_conversation("conversation-family-b", "cohort-train-001", "prompt-b", "assistant-a")
+        second["families"]["task"] = first["families"]["task"]
+        second["families"]["structure"] = first["families"]["structure"]
+        second["messages"][0]["content"] = "Explique um conceito original de forma clara, usando outro exemplo."
+        second["messages"][1]["content"] = "A explicação apresenta uma ideia diferente com etapas e exemplo."
+        records = [make_consent(first), make_consent(second)]
+        registry = make_registry({
+            "cohort-train-001": {"assistant": "assistant-a", "prompts": ["prompt-a", "prompt-b", "prompt-c"]}
+        })
+        with tempfile.TemporaryDirectory() as tmp:
+            report = run_audit(Path(tmp), [first, second], records, registry)
+        self.assertEqual(report["summary"]["task_family_max_conversations"], 2)
+        self.assertEqual(report["summary"]["structure_family_max_conversations"], 2)
+        self.assertEqual(report["summary"]["task_family_category_spread"]["cohort-train-001|cohort-train-001:task:card-001"], 1)
+        self.assertEqual(report["summary"]["structure_family_category_spread"]["cohort-train-001|cohort-train-001:structure:turns-001"], 1)
+
     def test_partial_collection_passes_audit_but_never_becomes_training_eligible(self):
         row = make_conversation("conversation-001", "cohort-train-001", "prompt-author-001", "assistant-author-001")
         consent = make_consent(row)
@@ -227,6 +295,53 @@ class HumanCohortAuditTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             report = run_audit(Path(tmp), [first, second], records, registry)
         self.assertTrue(any("mensagem user normalizada duplicada entre splits" in x for x in report["blockers"]))
+
+    def test_complete_normalized_conversation_duplicate_is_blocked_within_same_split(self):
+        first = make_conversation("conversation-001", "cohort-train-001", "prompt-author-a1", "assistant-author-a1")
+        second = make_conversation("conversation-002", "cohort-train-002", "prompt-author-b1", "assistant-author-b1")
+        records = [make_consent(first), make_consent(second)]
+        registry = make_registry({
+            "cohort-train-001": {"assistant": "assistant-author-a1", "prompts": ["prompt-author-a1", "prompt-author-a2", "prompt-author-a3"]},
+            "cohort-train-002": {"assistant": "assistant-author-b1", "prompts": ["prompt-author-b1", "prompt-author-b2", "prompt-author-b3"]}
+        })
+        with tempfile.TemporaryDirectory() as tmp:
+            report = run_audit(Path(tmp), [first, second], records, registry)
+        self.assertTrue(any("conversa completa normalizada duplicada" in x for x in report["blockers"]))
+
+    def test_empty_task_or_structure_family_suffix_is_blocked(self):
+        row = make_conversation("conversation-001", "cohort-train-001", "prompt-author-001", "assistant-author-001")
+        row["families"]["task"] = "cohort-train-001:task:"
+        row["families"]["structure"] = "cohort-train-001:structure:   "
+        consent = make_consent(row)
+        with tempfile.TemporaryDirectory() as tmp:
+            report = run_audit(Path(tmp), [row], [consent])
+        self.assertTrue(any("task family precisa ter ID não vazio" in x for x in report["blockers"]))
+        self.assertTrue(any("structure family precisa ter ID não vazio" in x for x in report["blockers"]))
+
+    def test_malformed_family_namespace_is_blocked_without_crashing(self):
+        row = make_conversation("conversation-001", "cohort-train-001", "prompt-author-001", "assistant-author-001")
+        consent = make_consent(row)
+        registry = make_registry({
+            "cohort-train-001": {"assistant": "assistant-author-001", "prompts": ["prompt-author-001", "prompt-author-002", "prompt-author-003"]}
+        })
+        registry["cohorts"][0]["families_namespace"] = []
+        with tempfile.TemporaryDirectory() as tmp:
+            report = run_audit(Path(tmp), [row], [consent], registry)
+        self.assertTrue(any("families_namespace ausente ou inválido" in x for x in report["blockers"]))
+        self.assertEqual(report["status"], "blocked")
+
+    def test_all_declared_family_namespaces_must_match_the_cohort(self):
+        row = make_conversation("conversation-001", "cohort-train-001", "prompt-author-001", "assistant-author-001")
+        consent = make_consent(row)
+        registry = make_registry({
+            "cohort-train-001": {"assistant": "assistant-author-001", "prompts": ["prompt-author-001", "prompt-author-002", "prompt-author-003"]}
+        })
+        registry["cohorts"][0]["families_namespace"]["origin"] = "cohort-validation-001:conversation:"
+        registry["cohorts"][0]["families_namespace"]["authorship"] = ""
+        with tempfile.TemporaryDirectory() as tmp:
+            report = run_audit(Path(tmp), [row], [consent], registry)
+        self.assertTrue(any("namespace origin ausente, inválido" in x for x in report["blockers"]))
+        self.assertTrue(any("namespace authorship ausente, inválido" in x for x in report["blockers"]))
 
     def test_task_and_structure_families_must_be_namespaced_to_cohort(self):
         row = make_conversation("conversation-001", "cohort-train-001", "prompt-author-001", "assistant-author-001")
