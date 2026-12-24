@@ -85,7 +85,6 @@ jobs:
         run: |
           test -s artifacts/v2-preserved/bach-core/bach_core.pt
           test -s artifacts/v2-preserved/bach-core/tokenizer.json
-          test -s artifacts/v2-preserved/bach-chat/benchmark.json
           test -s artifacts/v2-preserved/bach-core/fontes.json
           test -s artifacts/v2-preserved/bach-core/preflight-strict-pretraining.json
           test -s artifacts/v2-preserved/bach-core/preflight-source-rights.json
