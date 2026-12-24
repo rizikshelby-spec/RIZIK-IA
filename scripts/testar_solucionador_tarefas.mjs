@@ -39,6 +39,8 @@ assert.match(order.texto, /Camila.*último/i);
 const logic = run("Todos os felinos são mamíferos. Alguns mamíferos são aquáticos. O que podemos concluir?");
 assert.match(logic.texto, /Não é possível concluir/i);
 assert.match(logic.texto, /subgrupo/i);
+assert.match(logic.texto, /aquáticos/,
+  "a resposta lógica deve preservar a acentuação original dos termos");
 
 const uncertainty = run("Hoje não é terça-feira e amanhã é feriado. Dá para descobrir o dia?");
 assert.match(uncertainty.texto, /Não dá para determinar/i);
