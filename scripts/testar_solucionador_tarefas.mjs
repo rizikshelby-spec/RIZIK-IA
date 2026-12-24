@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { SolucionadorTarefas } from "../solucionador_tarefas.js";
 import { CompreensaoInstrucoes } from "../compreensao_instrucoes.js";
+import { Intelligence } from "../intelligence.js";
 
 function run(prompt, context = {}) {
   const result = SolucionadorTarefas.responder(prompt, context);
@@ -226,9 +227,18 @@ assert.equal(SolucionadorTarefas.responder("Explique um algoritmo.", {
   instructionPlan: languagePlan
 }), null, "o solucionador não deve ignorar proibições linguísticas");
 
-const simpleMathPlan = parsePlan("Quanto é 18% de 250?");
-assert.notEqual(simpleMathPlan.needsCoverage, true);
-assert.ok(SolucionadorTarefas.responder("Calcule 18% de 250.", {
-  instructionPlan: simpleMathPlan
-})?.texto, "tarefas simples e autocontidas ainda podem ser resolvidas");
+const simpleFractionPlan = parsePlan("Quanto é cinco sextos de 42?");
+assert.notEqual(simpleFractionPlan.needsCoverage, true);
+assert.match(SolucionadorTarefas.responder("Quanto é cinco sextos de 42?", {
+  instructionPlan: simpleFractionPlan
+})?.texto || "", /35/);
+
+const originalCalculate = Intelligence.calculate;
+try {
+  Intelligence.calculate = () => 999;
+  assert.equal(SolucionadorTarefas.responder("Quanto é cinco sextos de 42?"), null,
+    "divergência do motor independente deve bloquear a resposta matemática");
+} finally {
+  Intelligence.calculate = originalCalculate;
+}
 
