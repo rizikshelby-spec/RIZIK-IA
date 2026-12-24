@@ -291,7 +291,7 @@ class ConversationalTrainingTests(unittest.TestCase):
     def test_sft_serializer_preserves_bpe_boundaries_between_marker_and_user_text(self):
         # Merge proposital: newline + "p". Ele só pode ocorrer quando o
         # marcador e o texto forem indevidamente codificados como uma string.
-        tokens = [bytes([i]) for i in range(256)] + [b"\\np"]
+        tokens = [bytes([i]) for i in range(256)] + [b"\np"]
         tok = ByteBPETokenizer(tokens, [(10, 112)], ByteBPETokenizer.TYPE)
         row = {
             "messages": [
@@ -304,17 +304,17 @@ class ConversationalTrainingTests(unittest.TestCase):
         self.assertEqual(len(windows), 1)
         x, targets, _ = windows[0]
         expected = (
-            tok.encode("Usuário:\\n")
-            + tok.encode("pergunta\\n")
-            + tok.encode("BACH:\\n")
-            + tok.encode("resposta\\n")
+            tok.encode("Usuário:\n")
+            + tok.encode("pergunta\n")
+            + tok.encode("BACH:\n")
+            + tok.encode("resposta\n")
             + [tok.eos_token_id]
         )
         actual = x[: len(expected) - 1] + [targets[len(expected) - 2]]
         self.assertEqual(actual, expected)
 
         combined = (
-            tok.encode("Usuário:\\npergunta\\nBACH:\\nresposta\\n")
+            tok.encode("Usuário:\npergunta\nBACH:\nresposta\n")
             + [tok.eos_token_id]
         )
         self.assertNotEqual(
