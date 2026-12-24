@@ -66,6 +66,21 @@ assert.ok(historySegments.includes("Usuário:\n")&&historySegments.includes("BAC
 assert.ok(historySegments.some(part=>typeof part==="object"&&part.appendEos===true&&part.text==="Olá, em que posso ajudar?\n"),
  "respostas anteriores da BACH devem receber EOS após o newline");
 
+const experimentalHistorySegments=BACHCognition.buildExperimentalPromptSegments(
+ "Qual era o nome dele?","",[
+  {type:"user",text:"Meu projeto se chama BACH AI."},
+  {type:"bot",text:"Entendi, vamos falar da BACH AI."},
+  {type:"user",text:"Qual era o nome dele?"}
+ ]
+);
+const experimentalHistoryText=experimentalHistorySegments
+ .map(part=>typeof part==="string"?part:part.text).join("");
+assert.match(experimentalHistoryText,/Meu projeto se chama BACH AI/);
+assert.match(experimentalHistoryText,/Entendi, vamos falar da BACH AI/);
+assert.equal(experimentalHistoryText.endsWith("Usuário:\nQual era o nome dele?\nBACH:\n"),true);
+assert.ok(experimentalHistorySegments.some(part=>typeof part==="object"&&part.appendEos===true),
+ "respostas anteriores da BACH precisam preservar o EOS do formato de treino");
+
 const memory="Episódio: decidimos manter o motor próprio da BACH.";
 const prompt=BACHCognition.buildPrompt("O que é fotossíntese?",[
  {text:"Plantas usam luz para produzir energia química.",source:{title:"Biologia",author:"Autoria",license:"CC-BY-4.0",path:"bio.txt",id:"S1",chunk:0}}
@@ -528,9 +543,31 @@ const incoherentReply=await BACHCognition.respond("Explique o que é um computad
  requireKnowledgeIndex:false
 });
 assert.equal(rejectedExperimentalGeneration,2,
- "a resposta experimental incoerente recebe no máximo uma tentativa adicional e continua sendo descartada");
+ "saída neural repetitiva recebe somente uma tentativa adicional");
 assert.equal(incoherentReply,null,
- "geração experimental repetitiva deve ser descartada, nunca apresentada como resposta");
+ "geração experimental com repetição extrema deve continuar bloqueada");
+
+let imperfectGenerations=0;
+const imperfectExperimentalLLM={
+ hasModel:()=>true,
+ loadModel:async()=>experimentalManifest,
+ generate:async()=>{imperfectGenerations++;return "Os sistemas funciona durante a madrugada.";}
+};
+const imperfectReply=await BACHCognition.respond("Como os sistemas funcionam?",{
+ llm:imperfectExperimentalLLM,
+ allowExperimentalGeneration:true,
+ requireKnowledgeIndex:false,
+ history:[
+  {type:"user",text:"Estamos falando de sistemas."},
+  {type:"bot",text:"Certo."}
+ ]
+});
+assert.equal(imperfectGenerations,1,
+ "falha linguística comum deve ser registrada, não escondida por uma segunda resposta");
+assert.match(imperfectReply?.text||"",/Os sistemas funciona durante a madrugada/);
+assert.match(imperfectReply?.text||"",/ainda não validado/i);
+assert.equal(imperfectReply?.responseAudit?.passed,false,
+ "uma resposta experimental imperfeita precisa permanecer explicitamente reprovada");
 
 activeExperimentalStatus=experimentalStatusV2;
 let v2LoadOptions=null;
