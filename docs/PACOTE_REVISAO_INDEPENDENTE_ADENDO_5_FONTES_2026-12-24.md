@@ -33,3 +33,16 @@ Nenhum dos cinco textos foi commitado ou anexado ao pacote de revisão. O relat�
 O teste de sobreposição de sequências de sete palavras encontrou zero sinal de duplicação pelos limiares heurísticos configurados. Isso não substitui comparação editorial/manual. *Contos Paraenses*, *Contos do Norte* e *Entre as Nymphéas* permanecem uma só família de autoria para qualquer cálculo de diversidade ou split.
 
 **Próximo gate:** receber e validar três revisões humanas distintas por fonte, vinculadas ao SHA-256 exato, antes de considerar qualquer preparação de corpus.
+
+
+## ZIP suplementar para as cinco fontes (separado do pacote original)
+
+Foi gerado um arquivo suplementar independente para facilitar o trabalho dos revisores:
+
+- Nome local: `bach-review-supplement-5-gutenberg-2026-12-24.zip`
+- SHA-256: `b9cb675abbff9bc9befe45a2237b65e5301f1e7573b306d07c9df03539292e6a`
+- Tamanho: 5.025 bytes
+- Conteúdo: README de instruções, CSV com 15 slots de revisão vazios e JSON com os hashes/métricas da auditoria.
+- Não contém o ZIP histórico de 39 registros nem os textos integrais das cinco obras.
+
+Este arquivo é apenas um suplemento prático de revisão. O ZIP original de 39 registros mantém seu hash original e não foi reconstruído/substituído. O suplemento não constitui revisão humana nem aprovação de uso.
