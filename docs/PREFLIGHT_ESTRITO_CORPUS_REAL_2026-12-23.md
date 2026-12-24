@@ -75,3 +75,5 @@ A trava bloqueia antes de treinar tokenizer BPE e antes de criar o otimizador. O
 A atualização de 24/12 também corrigiu quatro fixtures/asserções da auditoria de coortes: o teste lexical agora registra as duas coortes usadas; a comparação estrutural usa textos com o mesmo bucket de comprimento; a expectativa de classificação estrutural verifica o rótulo completo; e a mensagem de namespace esperada corresponde ao validador atual. Isso preserva a regra de que similaridade lexical/estrutural gera revisão humana, não reprovação semântica automática.
 
 A branch do gate foi atualizada sobre a `main` de 24/12 que contém as correções das fixtures de autoria e similaridade da coleta humana. Os testes agora registram explicitamente as coortes usadas e distinguem igualdade estrutural aproximada de duplicação semântica; nenhuma dessas filas de revisão reprova conteúdo automaticamente.
+
+Rebase final da PR #251 sobre a `main` de 24/12: os testes de auditoria lexical agora usam duas coortes do mesmo split de treino, mantendo o foco em similaridade sem introduzir um cruzamento train/validation na fixture. O relatório de preflight e a decisão de bloqueio não foram alterados.
