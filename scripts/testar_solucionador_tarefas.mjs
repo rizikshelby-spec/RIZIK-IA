@@ -165,6 +165,15 @@ assert.equal(excessiveDiscount, null,
 const pluralAgreement = run("Corrija a concordância: 'Os menino vai ao parque'.");
 assert.match(pluralAgreement.texto, /Os meninos vão ao parque/);
 
+const animalPlural = run("Corrija a concordância: 'Os animal corre no campo'.");
+assert.match(animalPlural.texto, /Os animais correm no campo/);
+
+const paperPlural = run("Corrija a concordância: 'Os papel está na mesa'.");
+assert.match(paperPlural.texto, /Os papéis estão na mesa/);
+
+const bluePlural = run("Corrija a concordância: 'Os azul corre no campo'.");
+assert.match(bluePlural.texto, /Os azuis correm no campo/);
+
 const subtractionCode = run(
   "Crie uma função chamada subtrair para subtrair dois números e inclua um teste."
 );
@@ -195,7 +204,7 @@ assert.equal(SolucionadorTarefas.responder("Preciso de uma análise complexa sem
 console.log(JSON.stringify({
   status: "passed",
   suite: "solucionadores determinísticos independentes",
-  cases: 36,
+  cases: 39,
   benchmark31: "não importado, não lido e não modificado",
   training: false,
   weights: "inalterados"
