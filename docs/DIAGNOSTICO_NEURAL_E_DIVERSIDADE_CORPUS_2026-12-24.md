@@ -34,13 +34,15 @@ O relatório real de preflight do corpus-base registrou:
 
 Também faltam três revisões independentes por obra. O holdout de validação e o de teste não possuem autores literários inéditos em relação ao treino. O gate está corretamente bloqueando o otimizador.
 
-## Fila de diversificação
+## Fila de diversificação — fonte única de verdade
 
-Foi criada `data/gutenberg_candidates/ptbr-diversidade-2026-12-24.json` com oito registros candidatos de cinco autores adicionais. A proposta inicial distribui obras de Aluísio Azevedo, José de Alencar e Visconde de Taunay para treino, Raul Pompéia para validação e Bernardo Guimarães para teste.
+A auditoria do repositório encontrou uma fila mais completa já existente: `data/gutenberg_candidates/expansao-diversidade-hold-2026-12-23.json`, com 14 obras em quarentena e oito grupos autorais adicionais. O pacote associado contém hashes do texto de origem e do texto limpo. Os itens incluem *O Cortiço*, *O Atheneu*, *A Fallencia*, *Innocencia*, *A Escrava Isaura*, *A Pata da Gazella*, *Cantos*, *A Intrusa*, *Ubirajara*, os dois volumes de *O Guarany*, *Ao Entardecer*, *Historias Brazileiras* e *Obras poeticas de Gregorio de Mattos Guerra*.
 
-Essa divisão é somente uma hipótese para revisão. O preflight final deverá confirmar autoria disjunta, hashes, diversidade, concentração máxima e escala em tokens BPE reais. Volumes de `O Guarany` são mantidos na mesma família de obra.
+Todas as permissões continuam false; nenhum item foi importado para o corpus ativo. A proposta de split por autor está documentada em `docs/STATUS_CORPUS_ESCALA_E_HOLDOUTS_2026-12-23.md`: autores inteiros no mesmo split, José de Alencar como candidato de validation e Visconde de Taunay como candidato de test. Essa proposta ainda depende de direitos, hashes exatos e recontagem BPE.
 
-As páginas do Project Gutenberg declaram domínio público nos EUA. Isso não substitui a revisão brasileira nem a verificação da edição específica. Itens com imagens, ilustradores, notas ou notícia biográfica têm essas partes marcadas para exclusão ou revisão separada.
+Uma lista temporária de oito candidatos criada durante esta auditoria repetia sete obras desse lote. Ela foi removida para manter uma única fonte de verdade e evitar revisões duplicadas. Não foi adicionada nenhuma autorização nem obra ao corpus ativo.
+
+As cinco descobertas bibliográficas adicionais (#30341, #28691, #29161, #63606 e #34750) permanecem apenas em triagem: ainda sem download, hash fixado ou revisão item a item. Os detalhes e alertas editoriais estão no documento de status de corpus citado acima.
 
 ## SFT humano
 
@@ -72,7 +74,8 @@ O relatório de importação mais recente, preservado no artefato `bach-openassi
 - Categorias: 170 diálogo geral, 72 programação, 60 escrita, 41 ciências, 32 matemática, 20 jogos e 16 tecnologia.
 - OASST1: 38 autores-alvo assistant, 297 mensagens-alvo e 156 árvores de autoria; um autor aparece em 92 árvores.
 - OASST2: 34 autores-alvo assistant, 368 mensagens-alvo e 121 árvores; quatro autores aparecem em mais de 20 árvores, com contagens máximas de 92, 45, 37 e 33 árvores.
+- Na auditoria combinada de autoria para SFT: 665 mensagens-alvo assistant, 63 autores, 277 árvores e somente 5 componentes independentes; o maior componente conecta 273 árvores. O gate exige 9 componentes independentes (3 por partição).
 
 A análise de sensibilidade do próprio importador mostra que um limite de duas árvores por autor deixaria somente 34 árvores/42 mensagens assistant-alvo no OASST1 e 9 árvores/24 mensagens no OASST2. Esse filtro não foi aplicado porque destruiria quase toda a escala e ainda deixaria poucos componentes independentes no OASST2. A conclusão correta não é relaxar o isolamento: é tratar o OASST como candidato suplementar, revisar sua estrutura de autoria e ampliar coleta consentida com muitos autores independentes.
 
-As categorias têm presença em sete áreas, mas variedade temática não corrige concentração de autoria. Para a próxima coleta humana, medir separadamente autores únicos, distribuição de mensagens por autor, componentes independentes, duplicatas e equilíbrio por categoria antes de qualquer SFT.
+As categorias têm presença em sete áreas, mas variedade temática não corrige concentração de autoria. O plano vigente de coleta humana reserva 30 coortes, 1.800 conversas, 30 autores assistant e 90 autores user (120 participantes únicos), com 10 categorias e quatro revisões distintas por conversa. O registro ainda está `reserved_unassigned`: não há participantes atribuídos nem conversas coletadas. Para a próxima coleta, medir separadamente autores únicos, distribuição de mensagens por autor, componentes independentes, duplicatas e equilíbrio por categoria antes de qualquer SFT.
