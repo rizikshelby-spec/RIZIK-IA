@@ -570,6 +570,37 @@
       "checkpoint_distribution_permission": false,
       "sft_eligible": false,
       "note": "Candidato apenas para auditoria documental/QA. Nenhum arquivo foi baixado pelo pipeline da BACH, importado ou usado em treino. O importador experimental da PR #157 mantém a saída em quarentena e usa somente pergunta original em português e resposta validada; esse filtro técnico não resolve direitos nem autoria."
+    },
+    {
+      "id": "TATOEBA-PT-LEXICAL-SENTENCES",
+      "name": "Tatoeba — frases em português, somente texto e licença verificada por sentença",
+      "url": "https://tatoeba.org/en/terms_of_use",
+      "dataset_url": "https://downloads.tatoeba.org/exports/",
+      "recommended_for": [
+        "pretraining_text_candidate",
+        "lexical_coverage_candidate",
+        "tokenizer_diagnostic_candidate"
+      ],
+      "status": "candidate_requires_cc0_snapshot_author_and_brazilian_variant_review",
+      "license_default": "CC0-1.0 (dedicated sentences_CC0 export only); general sentences export is CC-BY-2.0-France",
+      "license_claim": "A página oficial de downloads informa que os exports textuais gerais são CC-BY 2.0 France e que uma parte das frases está disponível separadamente sob CC0 1.0 no arquivo sentences_CC0. O arquivo CC0 contém ID, idioma, texto e data de modificação; para autoria e originalidade é necessário cruzar o ID com sentences_detailed (usuário/datas) e sentences_base (original ou tradução). As licenças de áudio são diferentes e não fazem parte desta candidatura.",
+      "reported_scope": "A lista oficial de idiomas do export sentences_CC0 inclui Portuguese, mas o código por não distingue português brasileiro de português europeu ou outras variantes. A quantidade de frases originais realmente brasileiras e a distribuição de autores ainda não foram medidas. O índice público lista os exports semanais de 19/12/2026. Nenhum arquivo foi baixado.",
+      "authors": "Contribuidores identificados por sentença; preservar autor, ID da frase, licença e proveniência no manifesto de cada registro.",
+      "acceptance_rule": "Usar inicialmente somente o arquivo dedicado sentences_CC0, não o export textual geral CC-BY. Fixar snapshot, data e SHA-256. Cruzar sentence_id com sentences_detailed para obter usuário/autor e datas, e com sentences_base para reter somente frases originais (base=0), excluindo traduções e base desconhecida. Filtrar language=por, mas confirmar variante pt-BR por revisão linguística/proveniência humana; não inferir Brasil apenas pelo código por. Preservar sentence_id, autor, datas, licença CC0 e hash no manifesto; revisar PII, conteúdo de terceiros e qualidade. Não usar áudio nem converter frases em diálogo user/assistant. Manter em quarentena até revisão humana, diversidade por autor e inclusão formal no manifesto autorizado.",
+      "exclusions": [
+        "export geral CC-BY 2.0 France sem processo separado de atribuição",
+        "traduções e frases com base desconhecida",
+        "frases sem correspondência de autor em sentences_detailed",
+        "frases não identificadas como português brasileiro por revisão",
+        "áudio e metadados de voz",
+        "frases com PII, qualidade inadequada ou proveniência de terceiros não resolvida",
+        "qualquer uso como SFT conversacional user/assistant"
+      ],
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "checkpoint_distribution_permission": false,
+      "note": "Candidato lexical preferencial pela subcoleção CC0 1.0. O CC0 reduz a restrição autoral, mas não elimina revisão de privacidade, proveniência, qualidade, variantes, concentração de autores e integridade. Não baixar, importar ou treinar até revisão humana."
     }
   ],
   "training_gate": {
