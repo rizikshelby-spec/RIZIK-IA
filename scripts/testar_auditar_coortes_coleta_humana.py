@@ -201,6 +201,8 @@ class HumanCohortAuditTests(unittest.TestCase):
         second = make_conversation("conversation-002", "cohort-train-002", "prompt-author-002", "assistant-author-002")
         first["messages"][0]["content"] = "Explique como funciona a fotossintese nas plantas usando exemplos claros e etapas simples."
         second["messages"][0]["content"] = "Descreva os fundamentos da programacao funcional com exemplos completamente distintos."
+        first["messages"][1]["content"] = "A clorofila captura radiacao solar para a fotossintese."
+        second["messages"][1]["content"] = "Funcoes puras evitam estado compartilhado em programas."
         records = [make_consent(first), make_consent(second)]
         registry = make_registry({
             "cohort-train-001": {"assistant": "assistant-author-001", "prompts": ["prompt-author-001", "prompt-author-003", "prompt-author-005"]},
@@ -349,10 +351,19 @@ class HumanCohortAuditTests(unittest.TestCase):
     def test_task_and_structure_families_must_be_namespaced_to_cohort(self):
         row = make_conversation("conversation-001", "cohort-train-001", "prompt-author-001", "assistant-author-001")
         row["families"]["task"] = "cohort-validation-001:task:shared"
+        row["families"]["structure"] = "cohort-validation-001:structure:shared"
         consent = make_consent(row)
         with tempfile.TemporaryDirectory() as tmp:
             report = run_audit(Path(tmp), [row], [consent])
-        self.assertTrue(any("task family precisa ter ID não vazio no namespace exclusivo da coorte" in x for x in report["blockers"]))
+        self.assertEqual(report["status"], "blocked")
+        self.assertTrue(any(
+            "task family" in item.lower() and "namespace exclusivo da coorte" in item.lower()
+            for item in report["blockers"]
+        ))
+        self.assertTrue(any(
+            "structure family" in item.lower() and "namespace exclusivo da coorte" in item.lower()
+            for item in report["blockers"]
+        ))
 
     def test_partial_data_cannot_pass_strict_complete_gate(self):
         row = make_conversation("conversation-001", "cohort-train-001", "prompt-author-001", "assistant-author-001")
