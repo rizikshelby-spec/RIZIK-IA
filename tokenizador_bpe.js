@@ -69,7 +69,7 @@ export function createByteBPETokenizer(obj){
     return bytes;
   };
   const decodeToken=(id,decoder)=>{
-    if(id===eosTokenId)return "";
+    if(eosTokenId!==null&&id===eosTokenId)return "";
     if(!Number.isSafeInteger(id)||id<0||id>=obj.tokens.length)
       throw new RangeError("ID de token fora do vocabulário: "+id+".");
     return decoder.decode(new Uint8Array(obj.tokens[id]),{stream:true});
