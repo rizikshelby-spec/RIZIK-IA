@@ -196,6 +196,15 @@ class HumanCohortAuditTests(unittest.TestCase):
             report = run_audit(Path(tmp), [first, second], records, registry)
         self.assertTrue(any("Participante reutilizado entre coortes" in x for x in report["blockers"]))
 
+    def test_registry_rejects_author_reuse_before_any_conversation_is_received(self):
+        registry = make_registry({
+            "cohort-train-001": {"assistant": "assistant-shared", "prompts": ["prompt-a1", "prompt-a2", "prompt-a3"]},
+            "cohort-validation-001": {"assistant": "assistant-shared", "prompts": ["prompt-b1", "prompt-b2", "prompt-b3"]}
+        })
+        with tempfile.TemporaryDirectory() as tmp:
+            report = run_audit(Path(tmp), [], [], registry)
+        self.assertTrue(any("Registro reserva participante em mais de uma coorte" in x for x in report["blockers"]))
+
     def test_task_and_structure_families_must_be_namespaced_to_cohort(self):
         row = make_conversation("conversation-001", "cohort-train-001", "prompt-author-001", "assistant-author-001")
         row["families"]["task"] = "cohort-validation-001:task:shared"
