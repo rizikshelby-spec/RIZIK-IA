@@ -228,6 +228,28 @@ class HumanCohortAuditTests(unittest.TestCase):
             report = run_audit(Path(tmp), [first, second], records, registry)
         self.assertTrue(any("mensagem user normalizada duplicada entre splits" in x for x in report["blockers"]))
 
+    def test_complete_normalized_conversation_duplicate_is_blocked_within_same_split(self):
+        first = make_conversation("conversation-001", "cohort-train-001", "prompt-author-a1", "assistant-author-a1")
+        second = make_conversation("conversation-002", "cohort-train-002", "prompt-author-b1", "assistant-author-b1")
+        records = [make_consent(first), make_consent(second)]
+        registry = make_registry({
+            "cohort-train-001": {"assistant": "assistant-author-a1", "prompts": ["prompt-author-a1", "prompt-author-a2", "prompt-author-a3"]},
+            "cohort-train-002": {"assistant": "assistant-author-b1", "prompts": ["prompt-author-b1", "prompt-author-b2", "prompt-author-b3"]}
+        })
+        with tempfile.TemporaryDirectory() as tmp:
+            report = run_audit(Path(tmp), [first, second], records, registry)
+        self.assertTrue(any("conversa completa normalizada duplicada" in x for x in report["blockers"]))
+
+    def test_empty_task_or_structure_family_suffix_is_blocked(self):
+        row = make_conversation("conversation-001", "cohort-train-001", "prompt-author-001", "assistant-author-001")
+        row["families"]["task"] = "cohort-train-001:task:"
+        row["families"]["structure"] = "cohort-train-001:structure:   "
+        consent = make_consent(row)
+        with tempfile.TemporaryDirectory() as tmp:
+            report = run_audit(Path(tmp), [row], [consent])
+        self.assertTrue(any("task family precisa ter ID não vazio" in x for x in report["blockers"]))
+        self.assertTrue(any("structure family precisa ter ID não vazio" in x for x in report["blockers"]))
+
     def test_task_and_structure_families_must_be_namespaced_to_cohort(self):
         row = make_conversation("conversation-001", "cohort-train-001", "prompt-author-001", "assistant-author-001")
         row["families"]["task"] = "cohort-validation-001:task:shared"
