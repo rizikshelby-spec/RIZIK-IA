@@ -638,7 +638,7 @@ class ConversationalTrainingTests(unittest.TestCase):
     def test_sft_readiness_blocks_below_500_conversations_and_500k_tokens(self):
         with tempfile.TemporaryDirectory() as td:
             frozen=Path(td)/"casos.jsonl"
-            frozen.write_text("".join(json.dumps({"id":f"C{i:02d}","prompt":f"Prompt congelado {i}"})+"\\n" for i in range(31)),encoding="utf-8")
+            frozen.write_text("".join(json.dumps({"id":f"C{i:02d}","prompt":f"Prompt congelado {i}"})+"\n" for i in range(31)),encoding="utf-8")
             def row(index,source,category):
                 return {"user":f"Pergunta humana {index}","messages":[{"role":"user","content":f"Pergunta humana {index}"}],
                   "source_id":source,"category":category,
@@ -661,7 +661,7 @@ class ConversationalTrainingTests(unittest.TestCase):
     def test_sft_readiness_requires_26_examples_per_holdout(self):
         with tempfile.TemporaryDirectory() as td:
             frozen=Path(td)/"casos.jsonl"
-            frozen.write_text("".join(json.dumps({"id":f"C{i:02d}","prompt":f"Prompt selado {i}"})+"\\n" for i in range(31)),encoding="utf-8")
+            frozen.write_text("".join(json.dumps({"id":f"C{i:02d}","prompt":f"Prompt selado {i}"})+"\n" for i in range(31)),encoding="utf-8")
             categories=["ciencias","matematica","programacao","escrita","geral"]
             def row(index,source):
                 return {"id":f"R{index}","user":f"Pergunta inédita {index}",
@@ -683,7 +683,7 @@ class ConversationalTrainingTests(unittest.TestCase):
     def test_sft_readiness_blocks_exact_collision_with_frozen_prompt(self):
         with tempfile.TemporaryDirectory() as td:
             frozen=Path(td)/"casos.jsonl"
-            frozen.write_text("".join(json.dumps({"id":f"C{i:02d}","prompt":"Pergunta congelada" if i==0 else f"Prompt congelado {i}"})+"\\n" for i in range(31)),encoding="utf-8")
+            frozen.write_text("".join(json.dumps({"id":f"C{i:02d}","prompt":"Pergunta congelada" if i==0 else f"Prompt congelado {i}"})+"\n" for i in range(31)),encoding="utf-8")
             row={"user":"Pergunta congelada","messages":[{"role":"user","content":"Pergunta congelada"}],
               "source_id":"OASST1","category":"geral",
               "families":{"origin":"o","authorship":"a","task":"t","structure":"s"}}
