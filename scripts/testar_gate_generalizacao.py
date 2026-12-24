@@ -44,9 +44,9 @@ def valid_report():
             "onnx_sha256": "c" * 64,
             "manifest_sha256": "d" * 64,
             "model_architecture": "BACHGPT-test-v2",
-            "tasks_total": 20,
+            "tasks_total": 23,
             "tasks_passed": 20,
-            "eos_rate": 0.75,
+            "eos_rate": 1.0,
             "published": False,
             "quality_gate_passed": False,
             "human_review_approved": False,
@@ -57,8 +57,8 @@ def valid_report():
             "optimizer_steps": 735,
             "benchmark31_excluded": True,
             "tasks": [
-                {"id": f"NEURAL-{index:02d}", "passed": True, "source": "independent", "derived_from_benchmark31": False}
-                for index in range(1, 21)
+                {"id": f"NEURAL-{index:02d}", "content_passed": index <= 20, "eos_reached": True, "passed": index <= 20, "source": "independent", "derived_from_benchmark31": False}
+                for index in range(1, 24)
             ],
         },
     }
@@ -251,6 +251,84 @@ class IndependentGeneralizationGateTests(unittest.TestCase):
                         validate(path.name, digest, "12345")
                 finally:
                     os.chdir(old_cwd)
+
+    def test_accepts_exactly_20_of_23_neural_tasks(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            report = valid_report()
+            path, digest = self._write(root, report)
+            old_cwd = Path.cwd()
+            try:
+                import os
+                os.chdir(root)
+                result = validate(path.name, digest, "12345")
+            finally:
+                os.chdir(old_cwd)
+            self.assertEqual(result["status"], "passed")
+            self.assertEqual(result["neural_tasks_total"], 23)
+
+    def test_rejects_19_of_23_neural_tasks(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            report = valid_report()
+            report["neural_generalization"]["tasks"][19]["content_passed"] = False
+            report["neural_generalization"]["tasks"][19]["passed"] = False
+            report["neural_generalization"]["tasks_passed"] = 19
+            path, digest = self._write(root, report)
+            old_cwd = Path.cwd()
+            try:
+                import os
+                os.chdir(root)
+                with self.assertRaisesRegex(ValueError, "pelo menos 20/23"):
+                    validate(path.name, digest, "12345")
+            finally:
+                os.chdir(old_cwd)
+
+    def test_rejects_incomplete_neural_suite(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            report = valid_report()
+            report["neural_generalization"]["tasks"] = report["neural_generalization"]["tasks"][:-1]
+            report["neural_generalization"]["tasks_total"] = 22
+            path, digest = self._write(root, report)
+            old_cwd = Path.cwd()
+            try:
+                import os
+                os.chdir(root)
+                with self.assertRaisesRegex(ValueError, "exatamente 23"):
+                    validate(path.name, digest, "12345")
+            finally:
+                os.chdir(old_cwd)
+
+    def test_rejects_eos_rate_that_disagrees_with_task_results(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            report = valid_report()
+            report["neural_generalization"]["eos_rate"] = 0.50
+            path, digest = self._write(root, report)
+            old_cwd = Path.cwd()
+            try:
+                import os
+                os.chdir(root)
+                with self.assertRaisesRegex(ValueError, "Taxa EOS declarada"):
+                    validate(path.name, digest, "12345")
+            finally:
+                os.chdir(old_cwd)
+
+    def test_rejects_inconsistent_task_pass_flag(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            report = valid_report()
+            report["neural_generalization"]["tasks"][0]["content_passed"] = False
+            path, digest = self._write(root, report)
+            old_cwd = Path.cwd()
+            try:
+                import os
+                os.chdir(root)
+                with self.assertRaisesRegex(ValueError, "diverge de conteúdo/EOS"):
+                    validate(path.name, digest, "12345")
+            finally:
+                os.chdir(old_cwd)
 
     def test_rejects_neural_holdout_leakage(self):
         with tempfile.TemporaryDirectory() as temp:
