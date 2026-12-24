@@ -277,6 +277,10 @@ def audit_collection(
     category_counts_by_cohort: dict[str, Counter[str]] = defaultdict(Counter)
     task_families_by_cohort: dict[str, set[str]] = defaultdict(set)
     structure_families_by_cohort: dict[str, set[str]] = defaultdict(set)
+    task_family_category_counts: dict[tuple[str, str], Counter[str]] = defaultdict(Counter)
+    structure_family_category_counts: dict[tuple[str, str], Counter[str]] = defaultdict(Counter)
+    task_family_conversation_counts: Counter[tuple[str, str]] = Counter()
+    structure_family_conversation_counts: Counter[tuple[str, str]] = Counter()
     conversation_counts_by_cohort: Counter[str] = Counter()
     pending_consents = 0
     approved_consents = 0
@@ -437,6 +441,8 @@ def audit_collection(
                 blockers.append(f"{conversation_id}: structure family precisa ter ID não vazio no namespace exclusivo da coorte.")
             else:
                 structure_families_by_cohort[cohort_id].add(families["structure"])
+                structure_family_category_counts[(cohort_id, families["structure"])][category] += 1
+                structure_family_conversation_counts[(cohort_id, families["structure"])] += 1
             if (
                 isinstance(families.get("task"), str)
                 and task_prefix
@@ -444,6 +450,8 @@ def audit_collection(
                 and families["task"][len(task_prefix):].strip()
             ):
                 task_families_by_cohort[cohort_id].add(families["task"])
+                task_family_category_counts[(cohort_id, families["task"])][category] += 1
+                task_family_conversation_counts[(cohort_id, families["task"])] += 1
 
         expected_hash = str(record.get("content_sha256", "")).casefold()
         actual_hash = _canonical_messages_hash(row["messages"])
@@ -514,6 +522,16 @@ def audit_collection(
         "cohorts_with_structure_family_ids": sum(bool(values) for values in structure_families_by_cohort.values()),
         "task_family_id_counts_by_cohort": {key: len(value) for key, value in sorted(task_families_by_cohort.items())},
         "structure_family_id_counts_by_cohort": {key: len(value) for key, value in sorted(structure_families_by_cohort.items())},
+        "task_family_max_conversations": max(task_family_conversation_counts.values(), default=0),
+        "structure_family_max_conversations": max(structure_family_conversation_counts.values(), default=0),
+        "task_family_category_spread": {
+            f"{cohort_id}|{family_id}": len(category_counts)
+            for (cohort_id, family_id), category_counts in sorted(task_family_category_counts.items())
+        },
+        "structure_family_category_spread": {
+            f"{cohort_id}|{family_id}": len(category_counts)
+            for (cohort_id, family_id), category_counts in sorted(structure_family_category_counts.items())
+        },
         "strict_complete_requested": strict_complete,
         "all_consents_approved_required": require_approved,
     }
