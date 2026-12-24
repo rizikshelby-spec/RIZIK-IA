@@ -13,6 +13,7 @@ import hashlib
 import json
 import re
 import unicodedata
+from datetime import datetime, timezone
 import xml.etree.ElementTree as ET
 from collections import Counter
 from pathlib import Path, PurePosixPath
@@ -33,7 +34,19 @@ TAXONOMY_FOLDERS = {
 # Caminho padrão mantido para compatibilidade da importação histórica de dat.
 DATASET_PATH = "corpus/datasets_and_other_corpora/"
 CHECKSUM_FILE = DATASET_PATH + "checksum.sha256"
-ACCESS_DATE = "2026-12-20"
+def utc_access_date() -> str:
+    """Data de acesso registrada em UTC no momento da importação."""
+    return datetime.now(timezone.utc).date().isoformat()
+
+def validate_resolved_commit_sha(value: str) -> str:
+    """Só aceita revisão Git imutável de 40 caracteres hexadecimais."""
+    normalized = str(value or "").strip().lower()
+    if not re.fullmatch(r"[0-9a-f]{40}", normalized):
+        raise ValueError(
+            "O Hugging Face não retornou um commit SHA imutável de 40 caracteres; "
+            "nenhum dado será baixado."
+        )
+    return normalized
 MIN_TEXT_CHARS = 500
 MAX_TEXT_CHARS = 250_000
 
@@ -333,6 +346,50 @@ def parse_taxonomy_checksum(path: str | Path) -> list[tuple[str, str]]:
     return entries
 
 
+def summarize_candidate_author_distribution(
+    sources: dict[str, dict[str, Any]],
+    documents: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Resume o volume por autoria dos documentos em quarentena, sem aprovar direitos."""
+    characters_by_author: Counter = Counter()
+    documents_by_author: Counter = Counter()
+    for index, document in enumerate(documents):
+        source_id = str(document.get("source_id", "")).strip()
+        source = sources.get(source_id)
+        if not isinstance(source, dict):
+            raise ValueError(f"Documento candidato {index} não possui fonte correspondente.")
+        author = " ".join(str(source.get("author", "")).split()).strip()
+        if not author:
+            author = "Autor não identificado"
+        try:
+            characters = int(document.get("characters"))
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"Documento candidato {index} não possui contagem de caracteres.") from exc
+        if characters < 0:
+            raise ValueError(f"Documento candidato {index} possui contagem negativa.")
+        characters_by_author[author] += characters
+        documents_by_author[author] += 1
+
+    total_characters = sum(characters_by_author.values())
+    distribution = [
+        {
+            "author": author,
+            "documents": documents_by_author[author],
+            "characters": characters,
+            "share": round(characters / total_characters, 6) if total_characters else 0.0,
+        }
+        for author, characters in sorted(
+            characters_by_author.items(), key=lambda item: (-item[1], item[0].casefold())
+        )
+    ]
+    return {
+        "accepted_documents": len(documents),
+        "accepted_characters": total_characters,
+        "unique_authors": len(characters_by_author),
+        "author_character_distribution": distribution,
+    }
+
+
 def import_carolina(
     output_dir: str | Path,
     max_documents: int = 50_000,
@@ -365,7 +422,8 @@ def import_carolina(
         revision=DATASET_REVISION,
         files_metadata=True,
     )
-    resolved_commit = str(info.sha)
+    resolved_commit = validate_resolved_commit_sha(str(info.sha))
+    access_date = utc_access_date()
     siblings = {
         item.rfilename: item
         for item in (info.siblings or [])
@@ -500,7 +558,7 @@ def import_carolina(
                 "url": item["source_url"] or f"https://huggingface.co/datasets/{REPO_ID}",
                 "license": license_code,
                 "license_url": license_url,
-                "access_date": ACCESS_DATE,
+                "access_date": access_date,
                 "source_dataset": REPO_ID,
                 "source_dataset_url": f"https://huggingface.co/datasets/{REPO_ID}",
                 "source_dataset_version": DATASET_VERSION,
@@ -561,6 +619,8 @@ def import_carolina(
                 "path": str(text_path).replace("\\", "/"),
                 "source_id": source_id,
                 "sha256": file_doc_sha,
+                "content_sha256": content_sha,
+                "characters": len(text),
                 "document_id": document_id,
                 "source_url": item["source_url"],
                 "content_license": license_code,
@@ -617,9 +677,13 @@ def import_carolina(
         json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
+    author_distribution = summarize_candidate_author_distribution(sources, documents)
     report = {
         "schema_version": 1,
         "status": "quarantined_pending_human_review",
+        "accepted_character_count": author_distribution["accepted_characters"],
+        "accepted_author_count": author_distribution["unique_authors"],
+        "author_character_distribution": author_distribution["author_character_distribution"],
         "dataset": REPO_ID,
         "dataset_version": DATASET_VERSION,
         "dataset_revision_ref": DATASET_REVISION,

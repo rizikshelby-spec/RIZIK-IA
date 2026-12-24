@@ -419,5 +419,22 @@ class ConversationalTrainingTests(unittest.TestCase):
         self.assertEqual(tokenizer.format_type, "byte-bpe-v2")
         self.assertIsNotNone(tokenizer.eos_token_id)
 
+
+    def test_load_conversations_preserves_auditable_human_preference_provenance(self):
+        with tempfile.TemporaryDirectory() as td:
+            path=Path(td)/"preference.jsonl"
+            rows=[dict(row) for row in self.rows]
+            rows[0]["source_record_ids"]=["oasst1:tree-prompt","oasst1:chosen-rank0","oasst1:rejected-rank1"]
+            rows[0]["training_signal"]="human_rank_0"
+            path.write_text("\n".join(json.dumps(row,ensure_ascii=False) for row in rows),encoding="utf-8")
+            loaded=load_conversations(path)
+            self.assertEqual(loaded[0]["source_record_ids"],rows[0]["source_record_ids"])
+            self.assertEqual(loaded[0]["training_signal"],"human_rank_0")
+
+            rows[0]["training_signal"]="synthetic_generated"
+            path.write_text("\n".join(json.dumps(row,ensure_ascii=False) for row in rows),encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"training_signal não permitido"):
+                load_conversations(path)
+
 if __name__=="__main__":
     unittest.main()

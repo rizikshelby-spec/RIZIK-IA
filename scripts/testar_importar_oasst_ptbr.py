@@ -59,6 +59,7 @@ class OpenAssistantImportTests(unittest.TestCase):
             "text": "Resposta humana revisada.",
             "message_id": "message-1",
             "message_tree_id": "tree-1",
+            "user_id": "author-1",
         }
         self.assertIsNone(rejection_reason(base))
         self.assertEqual(rejection_reason({**base, "synthetic": True}), "synthetic_or_unknown")

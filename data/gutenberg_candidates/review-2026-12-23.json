@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "audit_id": "BACH-GUTENBERG-DIVERSITY-REVIEW-2026-12-23",
+  "status": "quarantined_pending_human_review",
+  "purpose": "Revisão bibliográfica e proposta de splits para candidatos Gutenberg; não é um corpus aprovado para treino.",
+  "source_artifact": {
+    "name": "bach-gutenberg-ptbr-review-candidates",
+    "artifact_id": 17480671278,
+    "workflow_run_id": 50898524396,
+    "fontes_json_sha256": "7b4dc6a9cb078ac17d87eb3e82c262188508060245e4b227e7dc7aaff69f0f41",
+    "works_processed": 14,
+    "works_rejected": 5
+  },
+  "legal_screening": {
+    "jurisdiction": "Brazil",
+    "statute": "Lei 9.610/1998",
+    "article_41": "70 anos contados de 1º de janeiro do ano subsequente ao falecimento.",
+    "official_url": "https://www.planalto.gov.br/ccivil_03/leis/l9610.htm",
+    "important_limit": "A data de domínio público é apenas triagem da obra original do autor. Não aprova automaticamente edição, prefácio, notas, adaptação, tradução, ilustração, fotografia, legenda, compilação ou contribuição de terceiros.",
+    "project_gutenberg_notice": "https://www.gutenberg.org/policy/permission.html",
+    "training_permission": false,
+    "commercial_use_allowed": false,
+    "legal_reviewed": false,
+    "checkpoint_distribution_permission": false
+  },
+  "author_evidence": [
+    {"author":"Aluísio Azevedo","death_date":"1913-01-21","public_domain_screening_from":"1984-01-01","source":"https://www.academia.org.br/academicos/aluisio-azevedo/biografia"},
+    {"author":"Raul Pompéia","death_date":"1895-12-25","public_domain_screening_from":"1966-01-01","source":"https://www.academia.org.br/academicos/raul-pompeia/biografia"},
+    {"author":"Júlia Lopes de Almeida","death_date":"1934-05-30","public_domain_screening_from":"2005-01-01","source":"https://bndigital.bn.gov.br/dossies/periodicos-literatura/personagens-periodicos-literatura/julia-lopes-de-almeida/"},
+    {"author":"Visconde de Taunay","death_date":"1899-01-25","public_domain_screening_from":"1970-01-01","source":"https://www.academia.org.br/academicos/visconde-de-taunay/biografia"},
+    {"author":"Bernardo Guimarães","death_date":"1884-03-10","public_domain_screening_from":"1955-01-01","source":"https://www.academia.org.br/academicos/bernardo-guimaraes/biografia"},
+    {"author":"José de Alencar","death_date":"1877-12-12","public_domain_screening_from":"1948-01-01","source":"https://www2.academia.org.br/academicos/jose-de-alencar/biografia"},
+    {"author":"Gonçalves Dias","death_date":"1864-11-03","public_domain_screening_from":"1935-01-01","source":"https://www.academia.org.br/academicos/goncalves-dias/biografia"},
+    {"author":"Gregório de Matos","death_year_sources":["1695","1696"],"status":"discrepant_hold","sources":["https://www.academia.org.br/academicos/gregorio-de-matos/biografia","https://bndigital.bn.gov.br/gregorio-de-matos/"]}
+  ],
+  "proposed_splits": {
+    "status": "proposal_only_after_item_level_human_approval",
+    "train": [
+      {"ebook_id":"68541","title":"O Atheneu","author":"Raul Pompéia","clean_characters":390693},
+      {"ebook_id":"69229","title":"A Falência","author":"Júlia Lopes de Almeida","clean_characters":433111},
+      {"ebook_id":"68635","title":"Innocencia","author":"Visconde de Taunay","clean_characters":319515},
+      {"ebook_id":"74475","title":"A Escrava Isaura","author":"Bernardo Guimarães","clean_characters":315497},
+      {"ebook_id":"74854","title":"Cantos","author":"Gonçalves Dias","clean_characters":525383},
+      {"ebook_id":"67594","title":"A Intrusa","author":"Júlia Lopes de Almeida","clean_characters":324836},
+      {"ebook_id":"62896","title":"Ao Entardecer","author":"Visconde de Taunay","clean_characters":199683,"conditional":"confirmar edição original no exemplar-fonte"},
+      {"ebook_id":"62525","title":"Historias Brazileiras","author":"Visconde de Taunay","clean_characters":268747,"conditional":"confirmar edição original no exemplar-fonte"}
+    ],
+    "validation": [
+      {"ebook_id":"67831","title":"A Pata da Gazella","author":"José de Alencar","clean_characters":206732,"holdout_reason":"autor não aparece no treino proposto"}
+    ],
+    "test": [
+      {"ebook_id":"69187","title":"O Cortiço","author":"Aluísio Azevedo","clean_characters":473360,"holdout_reason":"autor não aparece no treino proposto"}
+    ],
+    "hold": [
+      {"ebook_id":"71724","title":"Obras poeticas de Gregorio de Mattos Guerra - Tomo I","reason":"divergência de data de morte e biografia de Manuel Pereira Rebello com autoria/direitos separados"},
+      {"ebook_id":"38496","title":"Ubirajara","reason":"história editorial e edição textual de 1911 ainda não confirmadas"},
+      {"ebook_id":"67724","title":"O Guarany, volume 1","reason":"edição declara reserva expressa de direitos; HOLD"},
+      {"ebook_id":"67725","title":"O Guarany, volume 2","reason":"edição declara reserva expressa de direitos; manter junto ao volume 1"}
+    ]
+  },
+  "projections": {
+    "candidate_train_clean_characters": 2777465,
+    "baseline_train_literary_characters": 3397461,
+    "baseline_machado_train_characters": 2998523,
+    "baseline_lima_train_characters": 398938,
+    "projected_train_author_count": 7,
+    "projected_dominant_author_share": 0.4856,
+    "note": "Projeção por caracteres, não tokens BPE. Pressupõe aprovação dos oito títulos de treino. O tokenizer deverá ser reaprendido/medido apenas após a revisão, e o gate real deve ser reexecutado."
+  },
+  "required_review": [
+    "Conferir item por item a edição original e a folha de rosto.",
+    "Separar obra original de prefácios, biografias, notas, comentários, citações extensas, ilustrações, fotografias, legendas e material de terceiros.",
+    "Inspecionar OCR, ortografia, acentuação, integridade e resíduos do wrapper Gutenberg.",
+    "Deduplicar por obra, volume, parágrafo e trechos sobrepostos.",
+    "Registrar decisão humana independente, revisor, data e justificativa por título.",
+    "Só após aprovação criar manifesto novo, montar splits por obra/autoria, calcular BPE e repetir os gates."
+  ],
+  "safety_state": {
+    "candidate_texts_added_to_active_corpus": false,
+    "training_started": false,
+    "sft_started": false,
+    "weights_modified": false,
+    "checkpoints_modified": false,
+    "publication_approved": false
+  }
+}

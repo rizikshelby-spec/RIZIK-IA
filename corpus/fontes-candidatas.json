@@ -31,7 +31,11 @@
         "conteúdo de terceiros incorporado sem licença compatível",
         "dados pessoais ou sensíveis"
       ],
-      "note": "A política SciELO informa CC BY como padrão para periódicos indexados após 2015; isso não substitui a verificação do artigo."
+      "note": "A política SciELO informa CC BY como padrão para periódicos indexados após 2015; isso não substitui a verificação do artigo.",
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "checkpoint_distribution_permission": false
     },
     {
       "id": "EDUCAPES-OER",
@@ -56,7 +60,11 @@
         "autor/titular não identificável",
         "material com direitos de terceiros não liberados"
       ],
-      "note": "O portal admite materiais CC BY-NC-SA ou menos restritivos e domínio público; materiais NC não atendem à política de uso comercial deste projeto."
+      "note": "O portal admite materiais CC BY-NC-SA ou menos restritivos e domínio público; materiais NC não atendem à política de uso comercial deste projeto.",
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "checkpoint_distribution_permission": false
     },
     {
       "id": "DADOS-GOV-BR",
@@ -78,7 +86,11 @@
         "conjuntos sem licença clara",
         "restrições específicas do órgão produtor"
       ],
-      "note": "A condição de dado público ou acesso gratuito, isoladamente, não é prova suficiente de licença para reutilização irrestrita."
+      "note": "A condição de dado público ou acesso gratuito, isoladamente, não é prova suficiente de licença para reutilização irrestrita.",
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "checkpoint_distribution_permission": false
     },
     {
       "id": "CAPES-OPUS-CCBY4",
@@ -99,7 +111,11 @@
         "material de terceiros cuja licença não esteja coberta pela autorização do registro",
         "resumos cuja única evidência seja o livre acesso ou a licença declarada pelo pacote agregador"
       ],
-      "note": "A página OPUS declara CC-BY 4.0, 1.157.610 fragmentos de sentença e 39.147.747 tokens em português, mas também informa que não é titular dos textos. A página oficial da CAPES declara que o uso das informações e registros está sujeito à legislação autoral e que o conteúdo das obras é disponibilizado no Domínio Público conforme autorização dos autores. Portanto, a licença do pacote OPUS não foi interpretada como prova automática da autorização de cada resumo-fonte. Manter bloqueado até revisão de direitos fonte-a-fonte; não treinar nem publicar com este corpus por enquanto."
+      "note": "A página OPUS declara CC-BY 4.0, 1.157.610 fragmentos de sentença e 39.147.747 tokens em português, mas também informa que não é titular dos textos. A página oficial da CAPES declara que o uso das informações e registros está sujeito à legislação autoral e que o conteúdo das obras é disponibilizado no Domínio Público conforme autorização dos autores. Portanto, a licença do pacote OPUS não foi interpretada como prova automática da autorização de cada resumo-fonte. Manter bloqueado até revisão de direitos fonte-a-fonte; não treinar nem publicar com este corpus por enquanto.",
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "checkpoint_distribution_permission": false
     },
     {
       "id": "CAROLINA-COMMERCIAL-LICENSE-ITEM",
@@ -121,7 +137,11 @@
         "documentos com direitos de terceiros não liberados",
         "dados pessoais/sensíveis"
       ],
-      "note": "O projeto informa que as licenças são múltiplas e constam nos metadados de cada documento; na versão 2.0.1, a licença do cabeçalho do corpus é CC BY 4.0, mas não deve ser tratada como autorização geral para treinamento dos textos originais, que têm licenças individuais variadas. O importador preserva a licença individual de biblFull e deixa todas as permissões bloqueadas para revisão humana."
+      "note": "O projeto informa que as licenças são múltiplas e constam nos metadados de cada documento; na versão 2.0.1, a licença do cabeçalho do corpus é CC BY 4.0, mas não deve ser tratada como autorização geral para treinamento dos textos originais, que têm licenças individuais variadas. O importador preserva a licença individual de biblFull e deixa todas as permissões bloqueadas para revisão humana.",
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "checkpoint_distribution_permission": false
     },
     {
       "id": "DATASEEK-PTBR-BOOKS-PUBLICOS",
@@ -142,7 +162,11 @@
         "conteúdo com e-mail, CPF, CNPJ ou telefone identificável",
         "material de terceiros cuja licença não esteja coberta pela declaração do conjunto"
       ],
-      "note": "O cartão informa 28.245 livros e 355,9 milhões de caracteres, CC0 1.0, origem no acervo Domínio Público/MEC e filtro prévio de tipos protegidos. Também informa que o texto não passou por NER/remoção completa de dados pessoais; revisão humana continua obrigatória."
+      "note": "O cartão informa 28.245 livros e 355,9 milhões de caracteres, CC0 1.0, origem no acervo Domínio Público/MEC e filtro prévio de tipos protegidos. Também informa que o texto não passou por NER/remoção completa de dados pessoais; revisão humana continua obrigatória.",
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "checkpoint_distribution_permission": false
     },
     {
       "id": "DATASEEK-PTBR-DOU",
@@ -163,7 +187,11 @@
         "documentos com e-mail, CPF, CNPJ ou telefone identificável",
         "conteúdo administrativo que exponha dados pessoais sem necessidade"
       ],
-      "note": "O cartão informa 20.124 artigos, 75,6 milhões de caracteres, origem no portal INLABS/Imprensa Nacional e CC0 1.0 para atos oficiais federais. Também informa que o texto não passou por NER/remoção completa de PII."
+      "note": "O cartão informa 20.124 artigos, 75,6 milhões de caracteres, origem no portal INLABS/Imprensa Nacional e CC0 1.0 para atos oficiais federais. Também informa que o texto não passou por NER/remoção completa de PII.",
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "checkpoint_distribution_permission": false
     },
     {
       "id": "COMMON-VOICE-PT-CC0",
@@ -181,7 +209,11 @@
         "metadados demográficos ou identificadores de colaboradores",
         "versões sem licença CC0 confirmada"
       ],
-      "note": "As frases são sentenças curtas e úteis para ortografia e variedade lexical, mas não substituem textos longos nem diálogos."
+      "note": "As frases são sentenças curtas e úteis para ortografia e variedade lexical, mas não substituem textos longos nem diálogos.",
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "checkpoint_distribution_permission": false
     },
     {
       "id": "BNDIGITAL-PUBLIC-DOMAIN-ITEM",
@@ -199,7 +231,11 @@
         "edições/traduções modernas com direitos próprios",
         "imagens, notas ou materiais de terceiros sem liberação"
       ],
-      "note": "A própria BNDigital esclarece que parte dos materiais é protegida e que a Biblioteca não é titular dos direitos autorais."
+      "note": "A própria BNDigital esclarece que parte dos materiais é protegida e que a Biblioteca não é titular dos direitos autorais.",
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "checkpoint_distribution_permission": false
     },
     {
       "id": "LEXML-OPEN-DATA",
@@ -219,7 +255,11 @@
         "normas revogadas apresentadas como vigentes",
         "endpoints sem licença identificável"
       ],
-      "note": "Priorizar recuperação com fonte e data, não treinar a memória factual do modelo com legislação que muda."
+      "note": "Priorizar recuperação com fonte e data, não treinar a memória factual do modelo com legislação que muda.",
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "checkpoint_distribution_permission": false
     },
     {
       "id": "JABUTICABA-CCBYSA",
@@ -237,7 +277,11 @@
         "conteúdo com restrições incompatíveis",
         "pacote inacessível ou versão não auditável"
       ],
-      "note": "A licença CC BY-SA permite uso comercial com obrigações de atribuição e compartilhamento pela mesma licença; a aplicação dessas obrigações a modelos e derivados exige revisão antes de uso."
+      "note": "A licença CC BY-SA permite uso comercial com obrigações de atribuição e compartilhamento pela mesma licença; a aplicação dessas obrigações a modelos e derivados exige revisão antes de uso.",
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "checkpoint_distribution_permission": false
     },
     {
       "id": "GITHUB-CODE-SPDX",
@@ -256,7 +300,11 @@
         "arquivos com cabeçalhos de copyright/licença conflitantes",
         "segredos, credenciais ou dados pessoais"
       ],
-      "note": "A licença do repositório não substitui a inspeção de arquivos com licenças próprias."
+      "note": "A licença do repositório não substitui a inspeção de arquivos com licenças próprias.",
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "checkpoint_distribution_permission": false
     },
     {
       "id": "GAIA-EDU-CCBY4",
@@ -274,7 +322,11 @@
         "fontes de terceiros não cobertas pela licença",
         "conteúdo curricular desatualizado ou sem versão"
       ],
-      "note": "Pequeno corpus educacional pode ajudar a validar a organização de RAG, mas não deve ser tratado como corpus amplo de pré-treinamento."
+      "note": "Pequeno corpus educacional pode ajudar a validar a organização de RAG, mas não deve ser tratado como corpus amplo de pré-treinamento.",
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "checkpoint_distribution_permission": false
     },
     {
       "id": "DATASEEK-PTBR-SCIELO-ARTIGOS",
@@ -304,7 +356,8 @@
       "training_permission": false,
       "commercial_use_allowed": false,
       "legal_reviewed": false,
-      "note": "É a candidata de maior volume identificada para português acadêmico, mas 1.18B é uma estimativa do cartão, não uma contagem BPE da BACH. Nenhuma linha está aprovada para treino; o dataset de 154k artigos deve ser particionado/revisado por artigo e licença antes de qualquer uso."
+      "note": "É a candidata de maior volume identificada para português acadêmico, mas 1.18B é uma estimativa do cartão, não uma contagem BPE da BACH. Nenhuma linha está aprovada para treino; o dataset de 154k artigos deve ser particionado/revisado por artigo e licença antes de qualquer uso.",
+      "checkpoint_distribution_permission": false
     },
     {
       "id": "DATASEEK-PTBR-WIKI-CCBYSA",
@@ -329,7 +382,8 @@
       "training_permission": false,
       "commercial_use_allowed": false,
       "legal_reviewed": false,
-      "note": "O cartão reporta grande volume, mas a licença CC BY-SA exige análise própria de compatibilidade. Não tratar como dataset CC0 nem como aprovado para treinamento."
+      "note": "O cartão reporta grande volume, mas a licença CC BY-SA exige análise própria de compatibilidade. Não tratar como dataset CC0 nem como aprovado para treinamento.",
+      "checkpoint_distribution_permission": false
     },
     {
       "id": "CORAL-BRASIL-II-TALKBANK",
@@ -407,6 +461,31 @@
       "legal_reviewed": false,
       "checkpoint_distribution_permission": false,
       "note": "A licença aberta da coleção não substitui revisão da composição de cada PDF."
+    },
+    {
+      "id": "SPEECHDATAAI-PTBR-CONVERSATIONAL-SPEECH",
+      "name": "SpeechDataAI — Brazilian Portuguese Conversational Speech (transcrições humanas verificadas)",
+      "url": "https://huggingface.co/datasets/SpeechDataAI/brazilian-portuguese-conversational-speech",
+      "recommended_for": [
+        "dialogue_continuity_candidate",
+        "human_transcript_candidate"
+      ],
+      "status": "candidate_requires_signed_contract_and_sft_scope_review",
+      "declared_license": "speechdata-commercial; cartão do fornecedor descreve licença comercial para ASR/TTS/voice AI",
+      "reported_size": "2.000 horas de conversas espontâneas, 200 falantes; dados não hospedados publicamente",
+      "source_revision": "não disponível publicamente; obter versão/arquivo/hash após contrato",
+      "acceptance_rule": "Antes de adquirir/importar, obter contrato assinado que autorize expressamente o uso de transcrições textuais em treinamento de LLM generativo/SFT, adaptação comercial e distribuição de checkpoints derivados. Confirmar escopo territorial, prazo, revogação, consentimento de todos os falantes, anonimização, exclusões, retenção e atribuição. Importar somente após revisão independente do contrato e das amostras.",
+      "exclusions": [
+        "não baixar nem armazenar amostras/transcrições antes de aprovação do contrato",
+        "não presumir que licença para ASR/TTS/voice AI inclui SFT de LLM textual",
+        "não distribuir áudio, identificadores de falantes, idade, gênero, região ou metadados demográficos",
+        "não incluir conversas sem consentimento individual verificável e direitos de checkpoint"
+      ],
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "checkpoint_distribution_permission": false,
+      "note": "Candidata com potencial de volume e continuidade conversacional, mas nenhuma compra, autorização para SFT generativo ou distribuição de checkpoint foi comprovada. Não é uma fonte aprovada nem um artefato importado."
     }
   ],
   "training_gate": {
@@ -478,6 +557,34 @@
       "status": "excluded_noncommercial",
       "license": "CC BY-NC 4.0",
       "reason": "A ficha do projeto declara CC BY-NC 4.0. Apesar de ser um corpus de diálogos espontâneos multi-speaker em PT-BR com valor de pesquisa, a restrição NãoComercial não atende ao uso comercial da BACH."
+    },
+    {
+      "id": "PORTUGUESECHAT-NC-TRANSLATED",
+      "name": "rishiraj/portuguesechat",
+      "url": "https://huggingface.co/datasets/rishiraj/portuguesechat",
+      "status": "excluded_noncommercial_and_translated",
+      "reason": "O cartão declara CC BY-NC 4.0 e informa que o conjunto deriva de tradução de no_robots. Não atende ao uso comercial nem à exigência de diálogos originais em PT-BR."
+    },
+    {
+      "id": "SAUDADE-SFT-SYNTHETIC-PTPT",
+      "name": "amalia-llm/SAUDADE-SFT",
+      "url": "https://huggingface.co/datasets/amalia-llm/SAUDADE-SFT",
+      "status": "excluded_synthetic_and_ptpt",
+      "reason": "Embora o cartão declare Apache-2.0 e 292.338 diálogos multi-turn, declara que o corpus é sintético e em português europeu; não conta como diálogo humano PT-BR."
+    },
+    {
+      "id": "ATOS-FALA-PTBR-SYNTHETIC",
+      "name": "lucianfialho/atos-de-fala-ptbr-dataset",
+      "url": "https://huggingface.co/datasets/lucianfialho/atos-de-fala-ptbr-dataset",
+      "status": "excluded_synthetic_from_human_corpus",
+      "reason": "A licença declarada é CC BY 4.0, mas o próprio cartão informa que a v1 de 5.086 exemplos foi gerada e anotada por LLM com adjudicação automática. Não usar como dado humano revisado."
+    },
+    {
+      "id": "LARI-PTBR-MODEL-GENERATED-QA",
+      "name": "jjuliar/plndataset (LARI)",
+      "url": "https://huggingface.co/datasets/jjuliar/plndataset",
+      "status": "excluded_from_human_sft",
+      "reason": "O cartão descreve 464 trios QA em CC BY 4.0, mas perguntas/respostas foram geradas por Sabiá-7B e somente depois avaliadas por especialistas; além disso, o texto-base vem de um livro que requer revisão própria. Revisão humana não transforma autoria gerada em autoria humana."
     }
   ],
   "data_tracks": [

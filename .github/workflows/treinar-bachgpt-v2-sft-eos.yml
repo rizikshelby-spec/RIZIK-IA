@@ -1,4 +1,4 @@
-name: Experimento SFT BACHGPT v2 — comparação pareada EOS
+name: LEGADO BLOQUEADO — comparação pareada EOS (SFT novo usa preflight)
 
 on:
   workflow_run:
@@ -34,7 +34,7 @@ concurrency:
 
 jobs:
   sft-eos-experiment:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') || github.event_name == 'push'
+    if: false # BLOQUEADO: o experimento EOS pareado terminou em 0/31; use treinar-bachgpt-sft-validado.yml.
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:

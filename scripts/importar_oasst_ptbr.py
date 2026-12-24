@@ -191,6 +191,12 @@ def rejection_reason(row: dict[str, Any], language: str = LANGUAGE) -> str | Non
         return "missing_message_id"
     if not str(row.get("message_tree_id", "")).strip():
         return "missing_tree_id"
+    user_id = row.get("user_id")
+    # No schema do OASST, user_id é uma string UUID. Não converter None/NaN
+    # para "None"/"nan": isso criaria um autor fictício compartilhado por todas
+    # as árvores sem identidade e colapsaria o conjunto em um único cluster.
+    if not isinstance(user_id, str) or not user_id.strip():
+        return "missing_user_id"
     return None
 
 
@@ -293,12 +299,241 @@ def _select_preferred_assistant_children(
     return selected
 
 
+
+def _selected_assistant_authors_by_tree(
+    dataset: dict[str, Any],
+    rows: list[dict[str, Any]],
+) -> dict[tuple[str, str], set[str]]:
+    """Retorna somente autores de respostas que entram em caminhos SFT escolhidos.
+
+    Respostas alternativas rejeitadas por rank/quality não são alvos SFT e não
+    podem conectar artificialmente as famílias de autoria do SFT. Quando não
+    existe sinal explícito de preferência, todos os ramos elegíveis continuam
+    sendo considerados, tal como em build_conversations.
+    """
+    slug = str(dataset["slug"])
+    eligible_by_id: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        if not isinstance(row, dict) or rejection_reason(row):
+            continue
+        message_id = str(row["message_id"])
+        if message_id in eligible_by_id:
+            raise ValueError(f"message_id duplicado no OASST: {message_id}")
+        eligible_by_id[message_id] = row
+
+    children: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    roots: list[dict[str, Any]] = []
+    for row in eligible_by_id.values():
+        parent_id = row.get("parent_id")
+        parent_key = str(parent_id).strip() if parent_id is not None else ""
+        role = str(row.get("role", "")).casefold()
+        if parent_key and parent_key in eligible_by_id:
+            children[parent_key].append(row)
+        elif role == "prompter":
+            roots.append(row)
+
+    authors_by_tree: dict[tuple[str, str], set[str]] = defaultdict(set)
+    visited_nodes: set[str] = set()
+
+    def walk(node: dict[str, Any], path: list[dict[str, Any]], tree_id: str) -> None:
+        message_id = str(node["message_id"])
+        if message_id in visited_nodes or len(path) >= MAX_MESSAGES:
+            return
+        visited_nodes.add(message_id)
+        next_path = path + [node]
+        node_role = str(node.get("role", "")).casefold()
+        descendants = children.get(message_id, [])
+        valid_children = [
+            child for child in descendants
+            if str(child.get("role", "")).casefold() != node_role
+            and str(child["message_id"]) not in visited_nodes
+        ]
+        selected_children = _select_preferred_assistant_children(
+            node, valid_children, Counter()
+        )
+
+        if not selected_children:
+            if node_role != "assistant" or len(next_path) < 2:
+                return
+            roles = [str(item.get("role", "")).casefold() for item in next_path]
+            if roles[0] != "prompter" or roles[-1] != "assistant":
+                return
+            if any(roles[index] == roles[index - 1] for index in range(1, len(roles))):
+                return
+            for item in next_path:
+                if str(item.get("role", "")).casefold() != "assistant":
+                    continue
+                user_id = str(item.get("user_id", "")).strip()
+                if user_id:
+                    authors_by_tree[(slug, tree_id)].add(user_id)
+            return
+
+        for child in selected_children:
+            walk(child, next_path, tree_id)
+
+    for root in roots:
+        tree_id = str(root.get("message_tree_id", "")).strip()
+        if tree_id:
+            walk(root, [], tree_id)
+
+    # Recupera segmentos que ficaram inalcançáveis após ancestrais filtrados,
+    # usando a mesma regra de início adotada por build_conversations.
+    for row in eligible_by_id.values():
+        message_id = str(row["message_id"])
+        if str(row.get("role", "")).casefold() != "prompter" or message_id in visited_nodes:
+            continue
+        tree_id = str(row.get("message_tree_id", "")).strip()
+        if tree_id:
+            walk(row, [], tree_id)
+
+    return dict(authors_by_tree)
+
+
+def build_author_clusters_by_tree(
+    datasets_with_rows: list[tuple[dict[str, Any], list[dict[str, Any]]]]
+) -> dict[tuple[str, str], str]:
+    """Agrupa árvores pelos autores das respostas selecionadas para o SFT.
+
+    IDs originais são usados somente em memória. Autores de prompt e autores
+    de respostas alternativas descartadas por rank/quality não conectam
+    árvores do SFT; os caminhos sem preferência explícita continuam juntos.
+    """
+    parent: dict[str, str] = {}
+    rank: dict[str, int] = {}
+
+    def find(value: str) -> str:
+        parent.setdefault(value, value)
+        rank.setdefault(value, 0)
+        while parent[value] != value:
+            parent[value] = parent[parent[value]]
+            value = parent[value]
+        return value
+
+    def union(left: str, right: str) -> None:
+        a, b = find(left), find(right)
+        if a == b:
+            return
+        if rank[a] < rank[b]:
+            a, b = b, a
+        parent[b] = a
+        if rank[a] == rank[b]:
+            rank[a] += 1
+
+    tree_nodes: dict[tuple[str, str], str] = {}
+    for dataset, rows in datasets_with_rows:
+        slug = str(dataset["slug"])
+        selected_authors = _selected_assistant_authors_by_tree(dataset, rows)
+        for tree_key, author_ids in selected_authors.items():
+            if not author_ids:
+                continue
+            _, tree_id = tree_key
+            tree_node = "tree:" + slug + ":" + tree_id
+            tree_nodes[tree_key] = tree_node
+            for user_id in author_ids:
+                union(tree_node, "assistant-author:" + user_id)
+
+    component_trees: dict[str, list[str]] = defaultdict(list)
+    for tree_key, tree_node in tree_nodes.items():
+        component_trees[find(tree_node)].append(tree_node)
+
+    result: dict[tuple[str, str], str] = {}
+    for nodes in component_trees.values():
+        ordered = sorted(set(nodes))
+        digest = hashlib.sha256("\\n".join(ordered).encode("utf-8")).hexdigest()[:24]
+        cluster_id = "openassistant:assistant-author-cluster:" + digest
+        for node in ordered:
+            _, slug, tree_id = node.split(":", 2)
+            result[(slug, tree_id)] = cluster_id
+    return result
+
+
+def summarize_authorship_diagnostics(
+    datasets_with_rows: list[tuple[dict[str, Any], list[dict[str, Any]]]],
+    authorship_by_tree: dict[tuple[str, str], str],
+    conversations: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Mede concentração por autor, componente e caminho exportado sem expor IDs."""
+    assistant_author_tree_counts: Counter = Counter()
+    prompt_author_ids: set[str] = set()
+
+    for dataset, rows in datasets_with_rows:
+        selected_by_tree = _selected_assistant_authors_by_tree(dataset, rows)
+        for selected_authors in selected_by_tree.values():
+            # Cada autor conta no máximo uma vez por árvore, não por mensagem.
+            assistant_author_tree_counts.update(selected_authors)
+
+        prompt_author_ids.update(
+            str(row.get("user_id", "")).strip()
+            for row in rows
+            if isinstance(row, dict)
+            and str(row.get("role", "")).casefold() == "prompter"
+            and not rejection_reason(row)
+            and str(row.get("user_id", "")).strip()
+        )
+
+    author_tree_degrees = sorted(assistant_author_tree_counts.values(), reverse=True)
+    author_degree_histogram = {
+        "1": sum(degree == 1 for degree in author_tree_degrees),
+        "2-5": sum(2 <= degree <= 5 for degree in author_tree_degrees),
+        "6-10": sum(6 <= degree <= 10 for degree in author_tree_degrees),
+        "11-25": sum(11 <= degree <= 25 for degree in author_tree_degrees),
+        "26-50": sum(26 <= degree <= 50 for degree in author_tree_degrees),
+        "51+": sum(degree >= 51 for degree in author_tree_degrees),
+    }
+
+    tree_cluster_sizes = Counter(authorship_by_tree.values())
+    conversation_cluster_sizes: Counter = Counter()
+    for index, row in enumerate(conversations):
+        families = row.get("families") if isinstance(row, dict) else None
+        cluster_id = families.get("authorship") if isinstance(families, dict) else None
+        if not isinstance(cluster_id, str) or not cluster_id.strip():
+            raise ValueError(
+                f"Conversa exportada {index} não possui família de autoria opaca."
+            )
+        conversation_cluster_sizes[cluster_id] += 1
+
+    eligible_trees = len(authorship_by_tree)
+    total_conversations = len(conversations)
+    max_author_trees = max(author_tree_degrees, default=0)
+    largest_tree_cluster = max(tree_cluster_sizes.values(), default=0)
+    largest_conversation_cluster = max(conversation_cluster_sizes.values(), default=0)
+
+    share = lambda numerator, denominator: round(numerator / denominator, 6) if denominator else 0.0
+    return {
+        "eligible_trees": eligible_trees,
+        "independent_author_clusters": len(tree_cluster_sizes),
+        "largest_cluster_tree_count": largest_tree_cluster,
+        "largest_cluster_tree_share": share(largest_tree_cluster, eligible_trees),
+        "cluster_tree_count_distribution": dict(sorted(Counter(tree_cluster_sizes.values()).items())),
+        "exported_conversation_paths": total_conversations,
+        "largest_cluster_conversation_count": largest_conversation_cluster,
+        "largest_cluster_conversation_share": share(largest_conversation_cluster, total_conversations),
+        "cluster_conversation_count_distribution": dict(sorted(Counter(
+            conversation_cluster_sizes.values()
+        ).items())),
+        "assistant_target_author_count": len(assistant_author_tree_counts),
+        "max_trees_per_assistant_author": max_author_trees,
+        "max_assistant_author_tree_share": share(max_author_trees, eligible_trees),
+        "assistant_author_concentration": (
+            "one_author_accounts_for_at_least_half_of_eligible_trees"
+            if eligible_trees and max_author_trees / eligible_trees >= 0.5
+            else "no_single_author_accounts_for_half_of_eligible_trees"
+        ),
+        "top_10_assistant_author_tree_counts": author_tree_degrees[:10],
+        "assistant_author_tree_degree_histogram": author_degree_histogram,
+        "prompt_author_count_excluded_from_target_split": len(prompt_author_ids),
+        "authorship_scope": "assistant_target_authors_only",
+        "raw_user_ids_exported": False,
+    }
+
+
 def build_conversations(
     rows,
     rejected: Counter | None = None,
     dataset: dict[str, Any] = DATASETS[0],
     redactions: Counter | None = None,
     diagnostics: Counter | None = None,
+    authorship_by_tree: dict[tuple[str, str], str] | None = None,
 ) -> list[dict[str, Any]]:
     """Reconstrói caminhos PT-BR sem importar ancestrais não elegíveis.
 
@@ -312,6 +547,7 @@ def build_conversations(
     diagnostics = diagnostics if diagnostics is not None else Counter()
     eligible_by_id: dict[str, dict[str, Any]] = {}
     all_rows = list(rows)
+    authorship_by_tree = authorship_by_tree or build_author_clusters_by_tree([(dataset, all_rows)])
 
     for row in all_rows:
         if not isinstance(row, dict):
@@ -398,8 +634,8 @@ def build_conversations(
                 "category": infer_category(messages),
                 "families": {
                     "origin": f"openassistant:{dataset['slug']}:tree:{tree_id}",
-                    # Todas as partes da mesma árvore ficam no mesmo split.
-                    "authorship": f"openassistant:{dataset['slug']}:tree:{tree_id}",
+                    # Árvores que compartilham qualquer participante ficam no mesmo split.
+                    "authorship": authorship_by_tree[(dataset["slug"], tree_id)],
                     "task": f"openassistant:{dataset['slug']}:dialogue-tree:{tree_id}",
                     "structure": f"openassistant:{dataset['slug']}:path:{leaf_id}",
                 },
@@ -438,10 +674,140 @@ def build_conversations(
 
 
 
+
+def assistant_author_family(user_id: str) -> str:
+    """Gera família opaca para o autor da resposta assistant supervisionada."""
+    raw = str(user_id or "").strip()
+    if not raw:
+        raise ValueError("Resposta assistant sem identidade de autoria.")
+    digest = hashlib.sha256(
+        ("openassistant:assistant-target-author:" + raw).encode("utf-8")
+    ).hexdigest()[:24]
+    return "openassistant:assistant-author:" + digest
+
+
+def build_assistant_turn_examples(
+    conversations: list[dict[str, Any]],
+    source_rows: list[dict[str, Any]],
+    dataset: dict[str, Any],
+) -> list[dict[str, Any]]:
+    """Transforma diálogos humanos em alvos por turno sem misturar coautores.
+
+    Cada exemplo supervisiona uma única resposta assistant. O contexto inclui
+    todas as mensagens do usuário anteriores e apenas respostas assistant
+    escritas pelo mesmo autor da resposta-alvo. Respostas de outros autores
+    ficam fora do exemplo para evitar vazamento entre partições.
+    """
+    raw_by_id: dict[str, dict[str, Any]] = {}
+    for row in source_rows:
+        if isinstance(row, dict):
+            raw_by_id[str(row.get("message_id", "")).strip()] = row
+
+    slug = str(dataset["slug"])
+    results: list[dict[str, Any]] = []
+    seen_targets: set[str] = set()
+
+    for conversation in conversations:
+        messages = conversation.get("messages") or []
+        record_ids = conversation.get("source_record_ids") or []
+        if len(messages) != len(record_ids):
+            raise ValueError("Mensagens e source_record_ids perderam alinhamento.")
+
+        prior_user_turns: list[tuple[str, str]] = []
+        for index, message in enumerate(messages):
+            source_record = str(record_ids[index])
+            message_id = source_record.split(":", 1)[1] if ":" in source_record else source_record
+            role = str(message.get("role", "")).casefold()
+            content = str(message.get("content", "")).strip()
+            if role == "user":
+                prior_user_turns.append((message_id, content))
+                continue
+            if role != "assistant":
+                continue
+
+            raw_target = raw_by_id.get(message_id)
+            target_author = str((raw_target or {}).get("user_id", "")).strip()
+            if not target_author or not prior_user_turns or not content:
+                continue
+            if message_id in seen_targets:
+                continue
+
+            target_author_family = assistant_author_family(target_author)
+            retained: list[tuple[str, str, str]] = []
+            for previous_index in range(index):
+                previous = messages[previous_index]
+                previous_role = str(previous.get("role", "")).casefold()
+                previous_record = str(record_ids[previous_index])
+                previous_id = previous_record.split(":", 1)[1] if ":" in previous_record else previous_record
+                previous_text = str(previous.get("content", "")).strip()
+                if not previous_text:
+                    continue
+                if previous_role == "user":
+                    retained.append(("user", previous_text, previous_id))
+                elif previous_role == "assistant":
+                    previous_raw = raw_by_id.get(previous_id) or {}
+                    previous_author = str(previous_raw.get("user_id", "")).strip()
+                    if previous_author == target_author:
+                        retained.append(("assistant", previous_text, previous_id))
+
+            retained.append(("assistant", content, message_id))
+            merged: list[dict[str, Any]] = []
+            for retained_role, retained_text, retained_id in retained:
+                if merged and merged[-1]["role"] == retained_role:
+                    merged[-1]["content"] += "\n\n" + retained_text
+                    merged[-1]["source_record_ids"].append(f"{slug}:{retained_id}")
+                else:
+                    merged.append({
+                        "role": retained_role,
+                        "content": retained_text,
+                        "source_record_ids": [f"{slug}:{retained_id}"],
+                    })
+
+            if not merged or merged[0]["role"] != "user" or merged[-1]["role"] != "assistant":
+                continue
+            if any(
+                merged[position]["role"] == merged[position - 1]["role"]
+                for position in range(1, len(merged))
+            ):
+                continue
+
+            user_context = "\n\n".join(
+                item["content"] for item in merged if item["role"] == "user"
+            )
+            current_prompt_id = prior_user_turns[-1][0]
+            assistant_ids = [
+                record for item in merged for record in item["source_record_ids"]
+            ]
+            final_messages = [
+                {"role": item["role"], "content": item["content"]}
+                for item in merged
+            ]
+            result = {
+                "user": user_context,
+                "assistant": content,
+                "messages": final_messages,
+                "source_id": conversation["source_id"],
+                "source_record_ids": assistant_ids,
+                "category": infer_category(final_messages),
+                "families": {
+                    "origin": f"openassistant:{slug}:prompt:{current_prompt_id}",
+                    "authorship": target_author_family,
+                    "task": f"openassistant:{slug}:target:{message_id}",
+                    "structure": f"openassistant:{slug}:single-target:{message_id}",
+                },
+                "dialogue_context_turns": len(prior_user_turns),
+                "context_policy": "user_history_and_same_author_assistant_history_only",
+            }
+            results.append(result)
+            seen_targets.add(message_id)
+
+    return results
+
 def build_preference_pairs(
     rows: list[dict[str, Any]],
     dataset: dict[str, Any] = DATASETS[0],
     redactions: Counter | None = None,
+    authorship_by_tree: dict[tuple[str, str], str] | None = None,
 ) -> list[dict[str, Any]]:
     """Extrai pares humanos escolhidos/rejeitados para DPO, sem misturá-los ao SFT.
 
@@ -452,6 +818,7 @@ def build_preference_pairs(
     """
     redactions = redactions if redactions is not None else Counter()
     eligible: dict[str, dict[str, Any]] = {}
+    authorship_by_tree = authorship_by_tree or build_author_clusters_by_tree([(dataset, rows)])
     for row in rows:
         if not isinstance(row, dict) or rejection_reason(row):
             continue
@@ -495,6 +862,15 @@ def build_preference_pairs(
             best_rank = min(rank for rank, _ in ranked)
             chosen_rows = [row for rank, row in ranked if rank == best_rank]
             rejected_rows = [(rank, row) for rank, row in ranked if rank > best_rank]
+            if len(chosen_rows) > 1:
+                quality = [
+                    (_label_values(row.get("labels")).get("quality"), row)
+                    for row in chosen_rows
+                ]
+                scored = [(score, row) for score, row in quality if score is not None]
+                if scored:
+                    best_quality = max(score for score, _ in scored)
+                    chosen_rows = [row for score, row in scored if score == best_quality]
             for chosen in chosen_rows:
                 for rejected_rank, rejected in rejected_rows:
                     comparisons.append((chosen, rejected, "human_rank", best_rank, rejected_rank))
@@ -513,7 +889,9 @@ def build_preference_pairs(
                         comparisons.append((chosen, rejected, "human_quality", best_quality, rejected_quality))
 
         tree_id = str(parent.get("message_tree_id", "")).strip()
-        if not tree_id:
+        if not tree_id or (dataset["slug"], tree_id) not in authorship_by_tree:
+            # A preferência só pode ser exportada quando o prompt pertence a
+            # uma árvore com pelo menos uma resposta SFT selecionada e autora identificada.
             continue
         prompt_text = sanitize_text(str(parent["text"]).strip(), redactions)
         if not prompt_text:
@@ -544,8 +922,9 @@ def build_preference_pairs(
                 "rejected_value": rejected_value,
                 "families": {
                     "origin": f"openassistant:{dataset['slug']}:tree:{tree_id}",
-                    "task": f"openassistant:{dataset['slug']}:preference:{tree_id}",
-                    "structure": f"openassistant:{dataset['slug']}:pair:{parent_id}:{chosen_id}:{rejected_id}",
+                    "authorship": authorship_by_tree[(dataset["slug"], tree_id)],
+                    "task": f"openassistant:{dataset['slug']}:preference-target:{chosen_id}",
+                    "structure": f"openassistant:{dataset['slug']}:chosen-response:{chosen_id}",
                 },
             })
     return pairs
@@ -650,14 +1029,58 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
     seen_preference_pairs = set()
     total_rows = 0
 
-    for dataset in DATASETS:
-        rows = load_oasst_ready_messages(dataset)
+    loaded_datasets = [(dataset, load_oasst_ready_messages(dataset)) for dataset in DATASETS]
+    authorship_by_tree = build_author_clusters_by_tree(loaded_datasets)
+    cluster_sizes = Counter(authorship_by_tree.values())
+    assistant_author_tree_counts: Counter = Counter()
+    for dataset, rows in loaded_datasets:
+        selected_by_tree = _selected_assistant_authors_by_tree(dataset, rows)
+        for selected_authors in selected_by_tree.values():
+            assistant_author_tree_counts.update(selected_authors)
+    assistant_author_ids = set(assistant_author_tree_counts)
+    prompt_author_ids = {
+        str(row.get("user_id", "")).strip()
+        for dataset, rows in loaded_datasets
+        for row in rows
+        if isinstance(row, dict)
+        and str(row.get("role", "")).casefold() == "prompter"
+        and not rejection_reason(row)
+        and str(row.get("user_id", "")).strip()
+    }
+    author_tree_degrees = sorted(assistant_author_tree_counts.values(), reverse=True)
+    author_degree_histogram = {
+        "1": sum(degree == 1 for degree in author_tree_degrees),
+        "2-5": sum(2 <= degree <= 5 for degree in author_tree_degrees),
+        "6-10": sum(6 <= degree <= 10 for degree in author_tree_degrees),
+        "11-25": sum(11 <= degree <= 25 for degree in author_tree_degrees),
+        "26-50": sum(26 <= degree <= 50 for degree in author_tree_degrees),
+        "51+": sum(degree >= 51 for degree in author_tree_degrees),
+    }
+    authorship_diagnostics = {
+        "eligible_trees": len(authorship_by_tree),
+        "independent_author_clusters": len(cluster_sizes),
+        "largest_cluster_tree_count": max(cluster_sizes.values(), default=0),
+        "cluster_tree_count_distribution": dict(sorted(Counter(cluster_sizes.values()).items())),
+        "assistant_target_author_count": len(assistant_author_ids),
+        "max_trees_per_assistant_author": max(author_tree_degrees, default=0),
+        "top_10_assistant_author_tree_counts": author_tree_degrees[:10],
+        "assistant_author_tree_degree_histogram": author_degree_histogram,
+        "prompt_author_count_excluded_from_target_split": len(prompt_author_ids),
+        "authorship_scope": "assistant_target_authors_only",
+        "raw_user_ids_exported": False,
+    }
+
+    for dataset, rows in loaded_datasets:
         rejected: Counter = Counter()
         redactions: Counter = Counter()
         diagnostics: Counter = Counter()
-        conversations = build_conversations(rows, rejected, dataset, redactions, diagnostics)
+        conversations = build_conversations(
+            rows, rejected, dataset, redactions, diagnostics, authorship_by_tree
+        )
         preference_redactions: Counter = Counter()
-        preference_pairs = build_preference_pairs(rows, dataset, preference_redactions)
+        preference_pairs = build_preference_pairs(
+            rows, dataset, preference_redactions, authorship_by_tree
+        )
         total_rows += len(rows)
 
         unique_conversations = []
@@ -713,6 +1136,10 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
             "Nenhum candidato foi gravado."
         )
 
+    authorship_diagnostics = summarize_authorship_diagnostics(
+        loaded_datasets, authorship_by_tree, all_conversations
+    )
+
     target.mkdir(parents=True, exist_ok=True)
     data_path = target / "conversas.jsonl"
     manifest_path = target / "fontes.json"
@@ -762,12 +1189,18 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
         "training_started": False,
         "pii_redactions": dict(sorted(redactions_total.items())),
         "individual_user_ids_retained": False,
+        "authorship_clusters_retained": True,
+        "authorship_cluster_method": "connected_components_of_source_user_ids_then_opaque_tree_cluster_id",
+        "authorship_diagnostics": authorship_diagnostics,
         "next_required_action": (
-            "Executar a divisão independente por árvore, validar o manifesto e iniciar "
-            "o pré-treino v2/SFT no workflow específico; nenhum modelo será publicado "
-            "sem passar o gate conversacional e a aprovação condicional do proprietário."
+            "Preparar o SFT usando conversas e respostas escolhidas por rank humano, "
+            "deduplicar perguntas/respostas, separar componentes de autoria e todas as "
+            "famílias antes do treino; nenhum modelo será publicado sem passar o gate."
         ),
     }
+    report["conversations_sha256"] = hashlib.sha256(data_path.read_bytes()).hexdigest()
+    report["preferences_sha256"] = hashlib.sha256(preference_path.read_bytes()).hexdigest()
+    report["source_manifest_sha256"] = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
     report_path.write_text(
         json.dumps(report, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",

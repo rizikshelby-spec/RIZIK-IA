@@ -10,6 +10,9 @@ from scripts.importar_carolina_ptbr import (
     parse_taxonomy_checksum,
     inspect_license_metadata,
     TAXONOMY_FOLDERS,
+    utc_access_date,
+    validate_resolved_commit_sha,
+    summarize_candidate_author_distribution,
 )
 
 NS = "http://www.tei-c.org/ns/1.0"
@@ -56,6 +59,34 @@ def tei_document(source_license_url="https://creativecommons.org/licenses/by-sa/
 
 
 class CarolinaLicenseTests(unittest.TestCase):
+    def test_candidate_report_measures_author_concentration_without_approving_sources(self):
+        sources = {
+            "S1": {"author": "Autora A"},
+            "S2": {"author": "Autora A"},
+            "S3": {"author": "Autor B"},
+        }
+        documents = [
+            {"source_id": "S1", "characters": 600},
+            {"source_id": "S2", "characters": 400},
+            {"source_id": "S3", "characters": 1000},
+        ]
+        report = summarize_candidate_author_distribution(sources, documents)
+        self.assertEqual(report["accepted_documents"], 3)
+        self.assertEqual(report["accepted_characters"], 2000)
+        self.assertEqual(report["unique_authors"], 2)
+        self.assertEqual(report["author_character_distribution"][0], {
+            "author": "Autor B", "documents": 1, "characters": 1000, "share": 0.5
+        })
+        self.assertEqual(report["author_character_distribution"][1]["share"], 0.5)
+
+    def test_candidate_author_report_rejects_missing_source_or_character_count(self):
+        with self.assertRaisesRegex(ValueError, "fonte correspondente"):
+            summarize_candidate_author_distribution({}, [{"source_id": "MISSING", "characters": 1}])
+        with self.assertRaisesRegex(ValueError, "contagem de caracteres"):
+            summarize_candidate_author_distribution(
+                {"S": {"author": "Autora"}}, [{"source_id": "S"}]
+            )
+
     def test_accepts_cc_by_sa_3_from_source_metadata(self):
         result = normalize_license(
             "https://creativecommons.org/licenses/by-sa/3.0/",
@@ -289,6 +320,18 @@ class CarolinaLicenseTests(unittest.TestCase):
                 "wik": "wikis",
             },
         )
+
+    def test_resolved_dataset_revision_must_be_immutable_git_sha(self):
+        expected = "a" * 40
+        self.assertEqual(validate_resolved_commit_sha(expected.upper()), expected)
+        for invalid in ("main", "latest", "a" * 39, "g" * 40, ""):
+            with self.subTest(value=invalid):
+                with self.assertRaisesRegex(ValueError, "commit SHA imutável"):
+                    validate_resolved_commit_sha(invalid)
+
+    def test_access_date_is_a_valid_utc_calendar_date(self):
+        from datetime import date
+        self.assertEqual(date.fromisoformat(utc_access_date()).isoformat(), utc_access_date())
 
     def test_current_carolina_release_and_taxonomy_path_are_selected(self):
         from scripts.importar_carolina_ptbr import (
