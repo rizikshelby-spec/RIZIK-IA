@@ -8,6 +8,7 @@
   "required": [
     "schema_version",
     "conversation_id",
+    "cohort_id",
     "source_id",
     "content_sha256",
     "language",
@@ -305,6 +306,11 @@
           "const": true
         }
       }
+    },
+    "cohort_id": {
+      "type": "string",
+      "pattern": "^cohort-(train|validation|test)-[0-9]{3}$",
+      "description": "ID reservado previamente no registro de coortes v2; não reutilizar entre splits."
     }
   },
   "allOf": [
