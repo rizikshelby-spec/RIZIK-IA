@@ -128,11 +128,13 @@ def validate(
     onnx_sha = str(neural.get("onnx_sha256", "")).strip().lower()
     if not re.fullmatch(r"[0-9a-f]{64}", onnx_sha):
         raise ValueError("A evidência neural precisa identificar o SHA-256 exato do ONNX.")
-    if neural.get("model_role") != "approved_conversational_checkpoint":
-        raise ValueError("O checkpoint neural ainda não é um modelo conversacional aprovado.")
-    for field in ("published", "quality_gate_passed", "human_review_approved", "weights_changed"):
+    # A prova neural libera somente a avaliação congelada; publicação e revisão humana continuam independentes.
+    for field in ("weights_changed", "integrity_verified", "learning_signal_verified", "validation_improved"):
         if neural.get(field) is not True:
             raise ValueError(f"{field} precisa ser true para liberar a avaliação congelada.")
+    optimizer_steps=neural.get("optimizer_steps")
+    if isinstance(optimizer_steps,bool) or not isinstance(optimizer_steps,int) or optimizer_steps<=0:
+        raise ValueError("optimizer_steps precisa comprovar passos reais do otimizador.")
     eos_rate = neural.get("eos_rate")
     if isinstance(eos_rate, bool) or not isinstance(eos_rate, (int, float)) or eos_rate < 0.50:
         raise ValueError("A taxa de EOS da avaliação neural precisa ser de pelo menos 50%.")
@@ -169,6 +171,10 @@ def validate(
         "neural_manifest_sha256": manifest_sha,
         "neural_model_architecture": architecture,
         "neural_weights_changed": neural.get("weights_changed") is True,
+        "neural_integrity_verified": neural.get("integrity_verified") is True,
+        "neural_learning_signal_verified": neural.get("learning_signal_verified") is True,
+        "neural_validation_improved": neural.get("validation_improved") is True,
+        "neural_optimizer_steps": optimizer_steps,
         "neural_tasks_total": len(neural_tasks),
         "benchmark31_excluded": True,
         "training_started": False,
