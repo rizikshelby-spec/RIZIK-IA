@@ -115,7 +115,12 @@ jobs:
           assert meta["split_assignment_method"]=="approved_source_manifest"
           assert (meta["train_documents"],meta["validation_documents"],meta["test_documents"])==(10,1,1)
           prep=json.loads((root/"bach-core/preparation-report.json").read_text(encoding="utf-8"))
-          assert prep["status"]=="AUTHORIZED_CORPUS_PREPARED"
+          # Preparation metadata is never an authorization signal. The exact
+          # manifest-bound source-rights and strict preflight reports above are
+          # the only gates that can authorize a training workflow.
+          assert prep["strict_preflight_required"] is True
+          assert prep["training_started"] is False
+          assert prep["checkpoint_modified"] is False
           assert prep["split_is_by_whole_work"] is True
           print("Checkpoint-base Gutenberg isolado:",meta["architecture"],meta["parameters"],"parâmetros; contexto",meta["context"])
           PY
