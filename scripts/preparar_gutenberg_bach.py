@@ -277,6 +277,13 @@ def prepare_corpus(
                 "author": work["author"],
                 "publication_year": str(work["publication_year"]),
                 "characters": len(payload.decode("utf-8")),
+                "content_family": "literature",
+                "families": {
+                    "origin": f"project-gutenberg-work-{ebook_id}",
+                    "authorship": f"literary-author:{work['author']}",
+                    "task": "literature",
+                    "structure": f"whole-work-{ebook_id}",
+                },
                 "retrieval_url": retrieval_url,
                 "source_url": work["source_url"],
                 "rights_registry_filename": registry_record["filename"],
