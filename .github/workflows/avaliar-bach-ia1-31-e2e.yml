@@ -1,19 +1,20 @@
 name: Avaliar BACH IA 1 nos 31 casos congelados
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "scripts/avaliar_bach_ia1_31_e2e.mjs"
-      - ".github/workflows/avaliar-bach-ia1-31-e2e.yml"
-      - "avaliacao/casos.jsonl"
-      - "avaliacao/criterios.json"
-      - "index.html"
-      - "compreensao_instrucoes.js"
   workflow_dispatch:
+    inputs:
+      generalization_run_id:
+        description: "Run ID bem-sucedido de Validar BACH AI com relatório independente"
+        required: true
+        type: string
+      generalization_report_sha256:
+        description: "SHA-256 exato do relatório independente aprovado"
+        required: true
+        type: string
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: bach-ia1-e2e-31
@@ -26,6 +27,29 @@ jobs:
     steps:
       - name: Baixar repositório
         uses: actions/checkout@v4
+
+      - name: Validar evidência neural independente antes dos 31 casos
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GENERALIZATION_RUN_ID: ${{ inputs.generalization_run_id }}
+          GENERALIZATION_REPORT_SHA256: ${{ inputs.generalization_report_sha256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          run_json="$(gh run view "$GENERALIZATION_RUN_ID" --repo "$GITHUB_REPOSITORY" --json workflowName,status,conclusion,event,headSha,headBranch)"
+          echo "$run_json"
+          echo "$run_json" | jq -e '.workflowName == "Validar BACH AI" and .status == "completed" and .conclusion == "success" and .headBranch == "main" and (.event == "push" or .event == "workflow_dispatch")' >/dev/null
+          expected_commit_sha="$(echo "$run_json" | jq -r '.headSha')"
+          [[ "$expected_commit_sha" =~ ^[0-9a-f]{40}$ ]]
+          mkdir -p /tmp/bach-generalization avaliacao/resultados
+          gh run download "$GENERALIZATION_RUN_ID" --repo "$GITHUB_REPOSITORY" --name bach-independent-generalization-report --dir /tmp/bach-generalization
+          test -s /tmp/bach-generalization/generalizacao-independente.json
+          cp /tmp/bach-generalization/generalizacao-independente.json avaliacao/resultados/generalizacao-independente.json
+          python3 scripts/validar_gate_generalizacao.py \
+            avaliacao/resultados/generalizacao-independente.json \
+            "$GENERALIZATION_REPORT_SHA256" \
+            "$GENERALIZATION_RUN_ID" \
+            "$expected_commit_sha"
 
       - name: Aguardar a versão IA 1 no GitHub Pages
         shell: bash
