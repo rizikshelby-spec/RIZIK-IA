@@ -195,7 +195,8 @@
             }
           }
         }
-      }
+      },
+      "maxItems": 2
     },
     "reviewers": {
       "type": "array",
