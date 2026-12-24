@@ -47,12 +47,23 @@ def norm(s):
  value=unicodedata.normalize("NFKD",str(s or "").lower())
  return "".join(c for c in value if not unicodedata.combining(c))
 def prompt_ids(task,tok,context):
+ # Reproduz exatamente as fronteiras de tokenização de encode_conversation():
+ # marcador e corpo são codificados separadamente; respostas anteriores da
+ # BACH recebem EOS depois do newline.
  _,_,prompt,_,history=task
  ids=[]
  for role,content in history:
-  if role=="user": ids.extend(tok.encode("Usuário:\n"+content+"\n"))
-  else: ids.extend(tok.encode("BACH:\n"+content+"\n",add_eos=True))
- ids.extend(tok.encode("Usuário:\n"+prompt+"\nBACH:\n"))
+  if role=="user":
+   ids.extend(tok.encode("Usuário:\n"))
+   ids.extend(tok.encode(content+"\n"))
+  else:
+   ids.extend(tok.encode("BACH:\n"))
+   ids.extend(tok.encode(content+"\n"))
+   if tok.eos_token_id is not None:
+    ids.append(int(tok.eos_token_id))
+ ids.extend(tok.encode("Usuário:\n"))
+ ids.extend(tok.encode(prompt.strip()+"\n"))
+ ids.extend(tok.encode("BACH:\n"))
  return ids[-context:]
 def infer(name,path,expected,tok,seed):
  actual=digest(path)

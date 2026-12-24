@@ -51,3 +51,12 @@ A evidência atual aponta subtreinamento e falta de escala/diversidade, não uma
 - `publication_approved=false`
 
 Este documento registra diagnóstico e controles. Não declara a BACH conversacionalmente aprovada.
+
+
+## Adendo — alinhamento do diagnóstico de 20 tarefas (24/12/2026)
+
+Uma inspeção posterior encontrou que `scripts/diagnosticar_transformer_independente.py` ainda codificava cada mensagem como uma string integral (`Usuário:\\n + conteúdo` ou `BACH:\\n + conteúdo`). Isso divergia das fronteiras de `encode_conversation()`: marcador e corpo são tokenizados em chamadas separadas, e respostas anteriores da BACH recebem EOS depois do newline.
+
+Como Byte-BPE pode mesclar bytes através dessas fronteiras, o relatório anterior de 20 tarefas não deve ser tratado como uma comparação plenamente alinhada ao SFT. A função `prompt_ids()` foi corrigida para reproduzir a serialização do treino; um teste com merge BPE que atravessa a fronteira foi adicionado e incluído na CI. O workflow de diagnóstico foi habilitado também para push em `main`, usando o artefato imutável já preservado.
+
+**Aguardando nova execução:** os resultados corrigidos das 20 tarefas ainda não foram medidos. Os resultados independentes de 23 tarefas de turno único usam codificação segmentada e não são invalidados por este achado. Nenhum checkpoint foi alterado e nenhum treinamento foi iniciado.

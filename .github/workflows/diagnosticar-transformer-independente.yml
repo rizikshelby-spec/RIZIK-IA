@@ -1,5 +1,10 @@
 name: BACH — diagnóstico independente de checkpoints (20 tarefas)
 on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/diagnosticar_transformer_independente.py"
+      - ".github/workflows/diagnosticar-transformer-independente.yml"
   pull_request:
     branches: [main]
     paths:

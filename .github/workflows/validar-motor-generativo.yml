@@ -48,6 +48,7 @@ on:
       - "scripts/testar_preflight_strict_pretraining.py"
       - "scripts/testar_integracao_preflight_motor.py"
       - "scripts/auditar_caminho_generativo.py"
+      - "scripts/diagnosticar_transformer_independente.py"
       - "scripts/importar_legislacao_oficial_ptbr.py"
       - "scripts/medir_legislacao_oficial_ptbr.py"
       - "scripts/testar_importar_legislacao_oficial_ptbr.py"
