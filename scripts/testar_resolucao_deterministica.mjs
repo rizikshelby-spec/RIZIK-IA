@@ -4,6 +4,7 @@ import { Intelligence } from "../intelligence.js";
 import { Units } from "../units.js";
 import { Science } from "../science.js";
 import { Finance } from "../finance.js";
+import { RaciocinioIA } from "../raciocinio_ia.js";
 
 assert.equal(Intelligence.compareFractions(1, 2, 2, 3), -1,
   "2/3 deve ser maior que 1/2 por multiplicação cruzada exata");
@@ -11,6 +12,23 @@ assert.equal(Intelligence.compareFractions(3, 4, 6, 8), 0,
   "frações equivalentes devem comparar como iguais");
 assert.equal(Intelligence.compareFractions(-1, 2, 1, 3), -1,
   "comparação deve respeitar numeradores negativos");
+
+const powerConventionCases = [
+  { expression: "-2 ^ 2", expected: -4 },
+  { expression: "(-2) ^ 2", expected: 4 },
+  { expression: "2 ^ 3 ^ 2", expected: 512 },
+  { expression: "2 ^ -3", expected: 0.125 },
+  { expression: "(-2) ^ 3", expected: -8 }
+];
+for (const item of powerConventionCases) {
+  assert.equal(Intelligence.calculate(item.expression), item.expected,
+    "o parser da Intelligence precisa respeitar convenções matemáticas em " + item.expression);
+  assert.equal(
+    RaciocinioIA.resolverCalculoDireto("Calcule " + item.expression)?.value,
+    item.expected,
+    "os dois motores determinísticos precisam concordar em " + item.expression
+  );
+}
 assert.equal(Intelligence.compareFractions(1, -2, -1, 2), 0,
   "denominadores negativos devem ser normalizados");
 assert.throws(() => Intelligence.compareFractions(1, 0, 2, 3), /denominador.*zero/i,
