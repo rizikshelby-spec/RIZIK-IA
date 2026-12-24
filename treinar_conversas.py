@@ -10,6 +10,10 @@ from motor_generativo import BACHGPT
 from tokenizador_bpe import ByteBPETokenizer
 from validar_corpus import validate_conversation_corpus, conversation_messages
 
+# Piso compartilhado entre o splitter e o preflight: cada holdout externo
+# precisa conter ao menos 26 conversas, além de três famílias de autoria.
+MIN_EXTERNAL_HOLDOUT_EXAMPLES = 26
+
 SOURCE_REVIEW_ROLES = (
     ("content_review", "content_quality"),
     ("independent_rights_review", "rights_and_license"),
@@ -269,7 +273,7 @@ def split_conversations(rows,seed=20261213):
 
     minimum_groups_per_split = 3
     minimum_train_examples = 10
-    minimum_holdout_examples = 10
+    minimum_holdout_examples = MIN_EXTERNAL_HOLDOUT_EXAMPLES
 
     if len(groups) < minimum_groups_per_split * 3:
         raise ValueError(
@@ -279,7 +283,7 @@ def split_conversations(rows,seed=20261213):
         )
 
     # Aloca componentes inteiros aos dois holdouts até que cada um tenha
-    # pelo menos três componentes e dez exemplos. A seleção best-fit evita
+    # pelo menos três componentes e 26 exemplos. A seleção best-fit evita
     # reservar apenas grupos unitários quando existem componentes médios.
     # Empates dependem da semente; nenhum grupo é dividido ou compartilhado.
     remaining = list(groups)
@@ -303,7 +307,10 @@ def split_conversations(rows,seed=20261213):
         if current_size < minimum_holdout_examples:
             fitting = [group for group in remaining if len(group) <= deficit]
             if fitting:
-                return max(fitting, key=len)
+                # Prefere o menor componente que cabe no déficit. Assim,
+                # famílias grandes permanecem no treino quando os grupos
+                # pequenos independentes já bastam para os holdouts.
+                return min(fitting, key=len)
             # Nenhum grupo cabe no déficit: escolhe o menor excesso possível.
             return min(remaining, key=len)
         # Já atingiu o tamanho; só faltam componentes independentes.

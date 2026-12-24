@@ -3,7 +3,7 @@ from pathlib import Path
 import torch
 from motor_generativo import CharTokenizer, BACHGPT
 from tokenizador_bpe import ByteBPETokenizer
-from treinar_conversas import split_conversations, encode_conversation, load_conversations, load_base_model, build_training_provenance, generate_validation_previews, masked_token_weights, effective_example_target_count, masked_loss_components
+from treinar_conversas import MIN_EXTERNAL_HOLDOUT_EXAMPLES, split_conversations, encode_conversation, load_conversations, load_base_model, build_training_provenance, generate_validation_previews, masked_token_weights, effective_example_target_count, masked_loss_components
 
 def families(i):
     return {
@@ -13,6 +13,19 @@ def families(i):
         "structure":f"structure-{i}",
     }
 
+def independent_rows(count):
+    return [
+        {
+            "user": f"pergunta independente {index}",
+            "assistant": f"resposta independente {index}",
+            "source_id": "S1",
+            "category": "conhecimento" if index % 2 == 0 else "programacao",
+            "families": families(index),
+        }
+        for index in range(count)
+    ]
+
+
 class ConversationalTrainingTests(unittest.TestCase):
     def setUp(self):
         self.rows=[
@@ -21,19 +34,22 @@ class ConversationalTrainingTests(unittest.TestCase):
             for i in range(30)
         ]
 
-    def test_split_is_disjoint_and_complete(self):
-        a=split_conversations(self.rows,123)
-        b=split_conversations(self.rows,123)
+    def test_split_is_disjoint_complete_and_has_26_examples_per_holdout(self):
+        rows=independent_rows(90)
+        a=split_conversations(rows,123)
+        b=split_conversations(rows,123)
         self.assertEqual(a,b)
         sets=[{x["user"] for x in part} for part in a]
-        self.assertEqual(sum(map(len,sets)),30)
+        self.assertEqual(sum(map(len,sets)),90)
+        self.assertGreaterEqual(len(a[1]),MIN_EXTERNAL_HOLDOUT_EXAMPLES)
+        self.assertGreaterEqual(len(a[2]),MIN_EXTERNAL_HOLDOUT_EXAMPLES)
         self.assertTrue(sets[0].isdisjoint(sets[1]))
         self.assertTrue(sets[0].isdisjoint(sets[2]))
         self.assertTrue(sets[1].isdisjoint(sets[2]))
 
     def test_largest_author_component_is_kept_in_train_and_holdouts_are_sized(self):
         rows = []
-        for index in range(50):
+        for index in range(100):
             rows.append({
                 "user": f"Pergunta humana de teste {index}.",
                 "assistant": f"Resposta humana de teste {index}.",
@@ -51,8 +67,8 @@ class ConversationalTrainingTests(unittest.TestCase):
 
         train, validation, test = split_conversations(rows, seed=123)
         self.assertGreaterEqual(len(train), 20)
-        self.assertGreaterEqual(len(validation), 10)
-        self.assertGreaterEqual(len(test), 10)
+        self.assertGreaterEqual(len(validation), MIN_EXTERNAL_HOLDOUT_EXAMPLES)
+        self.assertGreaterEqual(len(test), MIN_EXTERNAL_HOLDOUT_EXAMPLES)
         self.assertEqual(len(train) + len(validation) + len(test), len(rows))
         self.assertIn("one-large-author", {row["families"]["authorship"] for row in train})
 
@@ -79,9 +95,10 @@ class ConversationalTrainingTests(unittest.TestCase):
             split_conversations(rows, seed=123)
 
     def test_same_question_never_leaks_between_splits(self):
-        duplicate=dict(self.rows[0])
+        rows=independent_rows(90)
+        duplicate=dict(rows[0])
         duplicate["assistant"]="segunda resposta"
-        rows=self.rows+[duplicate]
+        rows=rows+[duplicate]
         parts=split_conversations(rows,42)
         owners={}
         for label,part in enumerate(parts):
@@ -91,10 +108,10 @@ class ConversationalTrainingTests(unittest.TestCase):
                     self.assertEqual(owners[key],label,"a mesma pergunta apareceu em mais de um conjunto")
                 else:
                     owners[key]=label
-        self.assertEqual(sum(len(part) for part in parts),31)
+        self.assertEqual(sum(len(part) for part in parts),91)
 
     def test_shared_family_never_leaks_between_splits(self):
-        rows=[dict(row,families=dict(row["families"])) for row in self.rows]
+        rows=[dict(row,families=dict(row["families"])) for row in independent_rows(90)]
         extra=dict(self.rows[0])
         extra["user"]="Pergunta independente extra para completar o treino."
         extra["assistant"]="Resposta independente extra."
