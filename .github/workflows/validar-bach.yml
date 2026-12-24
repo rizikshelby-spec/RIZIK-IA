@@ -55,6 +55,8 @@ jobs:
           node scripts/testar_bach_cognition.mjs
           node scripts/testar_politica_decisao.mjs
           node scripts/testar_compreensao_instrucoes.mjs
+          node --input-type=module --check < solucionador_tarefas.js
+          node scripts/testar_solucionador_tarefas.mjs
           node scripts/dev_suite_compreensao_geracao.mjs
           node scripts/testar_instrumentacao_ia1.mjs
           node scripts/testar_gates_benchmark_31.mjs
