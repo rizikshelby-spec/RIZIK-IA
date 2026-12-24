@@ -100,6 +100,8 @@ class GutenbergReviewImporterTests(unittest.TestCase):
         self.assertIsNotNone(importer.FIGURE_RE.match("Image"))
         self.assertIsNotNone(importer.FIGURE_RE.match("[Image: portrait]"))
         self.assertIsNotNone(importer.FIGURE_RE.match("Image: Livro de estreia em poesia"))
+        self.assertIsNotNone(importer.GUTENBERG_END_CREDIT_RE.fullmatch("End of Project Gutenberg's Obra, by Autor"))
+        self.assertIsNone(importer.GUTENBERG_END_CREDIT_RE.fullmatch("Uma frase da narrativa menciona Project Gutenberg"))
 
     def test_clean_payload_normalizes_newlines_and_removes_figure_markers(self):
         text, stats = importer.clean_payload(sample_payload(), "99999")
@@ -108,8 +110,45 @@ class GutenbergReviewImporterTests(unittest.TestCase):
         self.assertNotIn("[Ilustração removida]", text)
         self.assertNotIn("\\nImage\\n", text)
         self.assertEqual(stats["figure_markers_removed"], 3)
+        self.assertEqual(stats["gutenberg_end_credit_lines_removed"], 0)
         self.assertNotIn("\r", text)
         self.assertTrue(text.endswith("\n"))
+
+
+    def test_clean_payload_removes_only_verified_trailing_gutenberg_credit_when_enabled(self):
+        body=("Texto narrativo em português, sem referência ao serviço editorial. " * 1200)
+        raw=(
+            "*** START OF THE PROJECT GUTENBERG EBOOK TESTE ***\n"
+            + body
+            + "\nEnd of Project Gutenberg's Obra de Teste, by Autor Exemplo\n"
+            + "*** END OF THE PROJECT GUTENBERG EBOOK TESTE ***\n"
+        ).encode("utf-8")
+        cleaned,stats=importer.clean_payload(raw,"12345",remove_gutenberg_end_credit=True)
+        self.assertNotIn("End of Project Gutenberg",cleaned)
+        self.assertEqual(stats["gutenberg_end_credit_lines_removed"],1)
+
+    def test_clean_payload_does_not_strip_nontrailing_gutenberg_mentions(self):
+        body=("Trecho narrativo em português brasileiro. " * 1200)
+        raw=(
+            "*** START OF THE PROJECT GUTENBERG EBOOK TESTE ***\n"
+            + "A narrativa cita Project Gutenberg em uma fala.\n"
+            + body
+            + "\nEnd of Project Gutenberg's Obra de Teste, by Autor Exemplo\n"
+            + "*** END OF THE PROJECT GUTENBERG EBOOK TESTE ***\n"
+        ).encode("utf-8")
+        with self.assertRaisesRegex(ValueError,"wrapper do Project Gutenberg permaneceu"):
+            importer.clean_payload(raw,"12345",remove_gutenberg_end_credit=True)
+
+    def test_clean_payload_keeps_gutenberg_end_credit_blocked_without_opt_in(self):
+        body=("Texto narrativo em português brasileiro. " * 1200)
+        raw=(
+            "*** START OF THE PROJECT GUTENBERG EBOOK TESTE ***\n"
+            + body
+            + "\nEnd of Project Gutenberg's Obra de Teste, by Autor Exemplo\n"
+            + "*** END OF THE PROJECT GUTENBERG EBOOK TESTE ***\n"
+        ).encode("utf-8")
+        with self.assertRaisesRegex(ValueError,"wrapper do Project Gutenberg permaneceu"):
+            importer.clean_payload(raw,"12345")
 
     def test_clean_payload_accepts_declared_legacy_encoding(self):
         body=("Ação, coração e português brasileiro preservados. " * 1400)
