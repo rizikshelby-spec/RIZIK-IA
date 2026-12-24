@@ -165,7 +165,7 @@ class HumanCohortAuditTests(unittest.TestCase):
         first["messages"][0]["content"] = "Explique a fotossintese com exemplos práticos e linguagem acessível."
         first["messages"][1]["content"] = "A fotossintese transforma luz em energia química nas plantas."
         second["messages"][0]["content"] = "Descreva a gravidade com exemplos cotidianos e linguagem acessível."
-        second["messages"][1]["content"] = "A gravidade atrai corpos com massa e influencia seus movimentos."
+        second["messages"][1]["content"] = "A gravidade atrai corpos com massa e afeta movimentos."
         candidates = _structural_similarity_candidates({
             "conversation-shape-a": first,
             "conversation-shape-b": second,
