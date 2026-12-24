@@ -992,7 +992,7 @@ def make_source_manifest() -> dict[str, Any]:
                 "checkpoint_distribution_permitted": False
             },
             "review_note": (
-                "LICENÇA VERIFICADA PARA TREINAMENTO. O cartão oficial do dataset, "
+                "LICENÇA IDENTIFICADA; AUTORIZAÇÃO DE TREINO AINDA BLOQUEADA. O cartão oficial do dataset, "
                 "na revisão imutável indicada, declara Apache-2.0. A licença concede "
                 "permissão mundial, perpétua, sem royalties para reprodução e obras "
                 "derivadas; não contém restrição não comercial. O projeto preserva "
@@ -1000,7 +1000,7 @@ def make_source_manifest() -> dict[str, Any]:
                 "Privacidade: user_id não é exportado, mensagens removidas/sintéticas "
                 "e rótulos de PII/risco são filtrados, e contatos/IDs fiscais óbvios "
                 "são redigidos. Isto documenta a licença e os controles técnicos; "
-                "não é parecer jurídico formal."
+                "não é parecer jurídico formal. A aprovação do proprietário e a licença Apache-2.0 não substituem três revisões independentes do arquivo exato; a permissão efetiva continua false até essas revisões."
             ),
             "permission_reference": (
                 f"https://huggingface.co/datasets/{dataset['dataset_id']}/resolve/"
@@ -1051,7 +1051,15 @@ def make_source_manifest() -> dict[str, Any]:
                 "contact_details_redacted": True
             },
         })
-    return {"schema_version": 1, "sources": sources}
+    return {
+        "schema_version": 1,
+        "status": "pending_three_independent_reviews",
+        "training_permission": False,
+        "commercial_use_allowed": False,
+        "legal_reviewed": False,
+        "independent_reviews_complete": False,
+        "sources": sources,
+    }
 
 def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str, Any]:
     target = Path(output_dir)
@@ -1293,7 +1301,7 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
     )
     report = {
         "schema_version": 1,
-        "status": "license_verified_candidate_ready_for_training",
+        "status": "candidate_pending_three_independent_reviews",
         "datasets": per_dataset,
         "language": LANGUAGE,
         "license_reported_by_datasets": LICENSE,
@@ -1326,7 +1334,8 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
         "authorship_cluster_method": "connected_components_of_source_user_ids_then_opaque_tree_cluster_id",
         "authorship_diagnostics": authorship_diagnostics,
         "next_required_action": (
-            "Preparar o SFT usando conversas e respostas escolhidas por rank humano, "
+            "Obter três revisões humanas independentes, com SHA-256 do arquivo exato, " 
+            "antes de habilitar qualquer autorização efetiva; depois preparar o SFT "
             "deduplicar perguntas/respostas, separar componentes de autoria e todas as "
             "famílias antes do treino; nenhum modelo será publicado sem passar o gate."
         ),

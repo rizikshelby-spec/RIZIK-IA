@@ -620,8 +620,11 @@ class OASSTImportTests(unittest.TestCase):
             self.assertEqual(source["license_review"]["review_date"], "2026-12-21")
             self.assertIn(source["dataset_revision"], authorization["source_revisions"])
             self.assertEqual(source["license_review"]["spdx"], "Apache-2.0")
-        self.assertFalse(manifest.get("independent_reviews_complete", True))
-        self.assertFalse(manifest.get("training_permission", True))
+        self.assertEqual(manifest["status"], "pending_three_independent_reviews")
+        self.assertFalse(manifest["independent_reviews_complete"])
+        self.assertFalse(manifest["training_permission"])
+        self.assertFalse(manifest["commercial_use_allowed"])
+        self.assertFalse(manifest["legal_reviewed"])
         self.assertIn(
             "fdf72ae0827c1cda404aff25b6603abec9e3399b",
             next(source for source in sources if source["id"].endswith("OASST1-PTBR"))["permission_reference"],

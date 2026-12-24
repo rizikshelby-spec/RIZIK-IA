@@ -70,7 +70,7 @@ def _independent_source_review_blockers(source, source_id):
             blockers.append(f"{source_id}: {field} não está aprovado.")
         try:
             date.fromisoformat(str(review.get("review_date", "")))
-        except ValueError:
+        except (TypeError, ValueError):
             blockers.append(f"{source_id}: {field}.review_date inválida.")
         evidence = str(review.get("evidence_ref", "")).strip()
         if not SOURCE_EVIDENCE_RE.fullmatch(evidence):

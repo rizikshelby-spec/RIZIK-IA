@@ -1,4 +1,4 @@
-import tempfile, unittest, json
+import tempfile, unittest, json, hashlib
 from pathlib import Path
 import torch
 from motor_generativo import CharTokenizer, BACHGPT
