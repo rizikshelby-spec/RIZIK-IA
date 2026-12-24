@@ -6,7 +6,7 @@ const runner = readFileSync(new URL("./avaliar_bach_ia1_31_e2e.mjs", import.meta
 
 const production = index.match(/loadMod\("compreensao_instrucoes\.js",\s*"([^"]+)"\)/);
 assert.ok(production, "index.html precisa declarar o caminho de produção do parser IA 1.");
-assert.match(runner, /const parserModuleMatch = INDEX_HTML\.match\(/,
+assert.match(runner, /const parserModuleMarker =/,
   "O avaliador precisa descobrir a versão diretamente do index.html.");
 assert.match(runner, /parser_module: PRODUCTION_PARSER_MODULE\.replace/,
   "O relatório precisa registrar a versão real de produção.");
