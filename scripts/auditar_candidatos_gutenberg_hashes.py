@@ -30,6 +30,73 @@ def normalize(value: str) -> str:
     return " ".join(value.split())
 
 
+def validate_quarantine_manifest(manifest: dict[str, Any]) -> list[dict[str, Any]]:
+    if manifest.get("status") != "quarantine_only_all_permissions_false":
+        raise ValueError("Manifesto não está no estado quarantine_only_all_permissions_false")
+    policy = manifest.get("policy")
+    if not isinstance(policy, dict):
+        raise ValueError("Manifesto sem bloco policy válido")
+
+    required_false_flags = (
+        "import_started",
+        "training_permission",
+        "commercial_use_allowed",
+        "checkpoint_distribution_permission",
+        "legal_reviewed",
+        "independent_reviews_complete",
+        "training_started",
+        "sft_started",
+        "checkpoint_modified",
+    )
+    for flag in required_false_flags:
+        if flag not in policy or policy[flag] is not False:
+            raise ValueError(f"Manifesto não está em quarentena: policy.{flag} deve ser false")
+
+    for split_field in ("train_split", "validation_split", "test_split"):
+        if policy.get(split_field) is not None:
+            raise ValueError(f"Manifesto não está em quarentena: policy.{split_field} deve ser null")
+    if policy.get("document_sha256") is not None:
+        raise ValueError("Manifesto em triagem não pode declarar hash de documento aprovado")
+
+    discoveries = manifest.get("additional_discoveries_not_downloaded")
+    if not isinstance(discoveries, list) or len(discoveries) != 5:
+        raise ValueError("Esperados exatamente cinco registros adicionais em quarentena")
+
+    for record in discoveries:
+        if not isinstance(record, dict):
+            raise ValueError("Registro de candidato inválido")
+        source_id = record.get("source_id")
+        match = re.fullmatch(r"PG-(\\d+)", str(source_id))
+        if not match:
+            raise ValueError(f"ID Gutenberg inválido: {source_id}")
+        ebook_id = match.group(1)
+        if record.get("status") != "triage_only_no_sha_no_import":
+            raise ValueError(f"{source_id}: status inesperado")
+        expected_url = f"https://www.gutenberg.org/ebooks/{ebook_id}"
+        if record.get("ebook_url") != expected_url:
+            raise ValueError(f"{source_id}: URL catalográfica não corresponde ao ID")
+        for field in (
+            "training_permission",
+            "commercial_use_allowed",
+            "checkpoint_distribution_permission",
+            "independent_reviews_complete",
+            "imported",
+            "legal_reviewed",
+            "training_started",
+            "sft_started",
+            "checkpoint_modified",
+        ):
+            if field in record and record[field] is not False:
+                raise ValueError(f"{source_id}: {field} deve permanecer false")
+        if record.get("split") is not None:
+            raise ValueError(f"{source_id}: candidato em quarentena não pode ter split")
+        for field in ("title", "author"):
+            if not isinstance(record.get(field), str) or not record[field].strip():
+                raise ValueError(f"{source_id}: campo {field} ausente")
+
+    return discoveries
+
+
 def extract_metadata_and_body(data: bytes, ebook_id: str) -> tuple[str, str, str]:
     text = data.decode("utf-8-sig", errors="strict")
     title_match = re.search(r"(?m)^Title:\s*(.*?)\s*$", text)
@@ -100,7 +167,11 @@ def compare_records(left: dict[str, Any], right: dict[str, Any]) -> dict[str, An
     return {
         "left": left["source_id"],
         "right": right["source_id"],
-        "same_author_family": normalize(left["author"]) == normalize(right["author"]),
+        "same_author_family": (
+            left.get("author_family_key") or normalize(str(left["author"]))
+        ) == (
+            right.get("author_family_key") or normalize(str(right["author"]))
+        ),
         "shared_7gram_shingles": intersection,
         "jaccard_7gram": round(jaccard, 8),
         "containment_of_smaller_7gram_set": round(containment, 8),
@@ -111,17 +182,11 @@ def compare_records(left: dict[str, Any], right: dict[str, Any]) -> dict[str, An
 
 def audit(manifest_path: Path) -> dict[str, Any]:
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    discoveries = manifest.get("additional_discoveries_not_downloaded")
-    if not isinstance(discoveries, list) or len(discoveries) != 5:
-        raise ValueError("Esperados exatamente cinco registros adicionais em quarentena")
+    discoveries = validate_quarantine_manifest(manifest)
     checked: list[dict[str, Any]] = []
     with tempfile.TemporaryDirectory(prefix="bach-gutenberg-quarantine-") as temp:
         temp_dir = Path(temp)
         for record in discoveries:
-            if record.get("status") != "triage_only_no_sha_no_import":
-                raise ValueError(f"{record.get('source_id')}: status inesperado")
-            if record.get("training_permission") is True or record.get("commercial_use_allowed") is True:
-                raise ValueError(f"{record.get('source_id')}: permissão inesperadamente positiva")
             data = download_record(record)
             raw_path = temp_dir / f"{record['source_id']}.txt"
             raw_path.write_bytes(data)
@@ -129,14 +194,17 @@ def audit(manifest_path: Path) -> dict[str, Any]:
             title, author, body = extract_metadata_and_body(data, ebook_id)
             if normalize(title) != normalize(str(record["title"])):
                 raise ValueError(f"{record['source_id']}: título divergente: {title!r}")
-            if normalize(str(record["author"])) not in normalize(author):
+            canonical_author = str(record["author"]).strip()
+            if normalize(canonical_author) not in normalize(author):
                 raise ValueError(f"{record['source_id']}: autoria divergente: {author!r}")
             body_bytes = body.encode("utf-8")
             tokens = body_tokens(body)
             row = {
                 "source_id": record["source_id"],
                 "title": title,
-                "author": author,
+                "author": canonical_author,
+                "source_author_metadata": author,
+                "author_family_key": normalize(canonical_author),
                 "ebook_url": record["ebook_url"],
                 "download_url": f"https://www.gutenberg.org/cache/epub/{ebook_id}/pg{ebook_id}.txt",
                 "raw_sha256": hashlib.sha256(data).hexdigest(),
@@ -177,9 +245,17 @@ def audit(manifest_path: Path) -> dict[str, Any]:
         "limits": [
             "SHA-256 pins the downloaded Project Gutenberg raw file and extracted body bytes; it is not a legal-rights opinion.",
             "Seven-token shingle overlap is a heuristic, not semantic or textual-identity proof.",
-            "Only the three João Marques de Carvalho works share an author; other pairs are cross-author controls.",
+            "The comparisons cover only the five additional discoveries in this manifest, not the 14-item review queue or the 23-source base corpus.",
+            "Only the three João Marques de Carvalho works share an author within this five-item scope; canonical author keys come from the reviewed candidate catalog, while source metadata is preserved separately.",
             "The files were held only in an ephemeral runner directory and were not committed or uploaded.",
         ],
+        "comparison_scope": {
+            "source_ids": [row["source_id"] for row in checked],
+            "within_additional_discoveries_only": True,
+            "existing_14_candidate_queue_compared": False,
+            "approved_23_source_corpus_compared": False,
+            "duplicate_screening_complete": False,
+        },
         "permissions": {
             "training_permission": False,
             "commercial_use_allowed": False,
