@@ -560,8 +560,8 @@ function respond(text, context = {}) {
     solveScience,
     solvePortugueseSemantics,
     solveGrammar,
-    solveDefinition,
-    solveHardwareConcept
+    solveHardwareConcept,
+    solveDefinition
   ];
   for (const handler of handlers) {
     try {
