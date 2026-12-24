@@ -7,6 +7,17 @@ from tokenizador_bpe import ByteBPETokenizer
 import subprocess, shutil
 
 class MotorGenerativoTests(unittest.TestCase):
+    def test_checkpoint_selection_requires_improvement_over_initial_baseline(self):
+        from motor_generativo import validation_improved
+        baseline=2.0
+        self.assertTrue(validation_improved(1.8,baseline,1e-4))
+        self.assertFalse(validation_improved(2.1,baseline,1e-4))
+        self.assertFalse(validation_improved(2.0,baseline,1e-4))
+        self.assertFalse(validation_improved(float("nan"),baseline,1e-4))
+        self.assertFalse(validation_improved(1.0,float("inf"),1e-4))
+        self.assertFalse(validation_improved(True,baseline,1e-4))
+        self.assertFalse(validation_improved(1.0,baseline,-1e-4))
+
     def test_tokenizer_roundtrip(self):
         text="BACH é uma IA própria.\n"
         tok=CharTokenizer(list(text))
