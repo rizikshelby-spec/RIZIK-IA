@@ -281,6 +281,29 @@ class Tests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"source_id"):
                 validate_conversation_corpus(d,m)
 
+    def test_rejects_duplicate_transcript_even_when_source_and_families_differ(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);data=root/"conversas.jsonl";manifest=root/"fontes.json"
+            rows=[
+                {"user":f"Pergunta {i}","assistant":f"Resposta {i}","source_id":"S1",
+                 "category":"geral" if i%2==0 else "programacao","families":family(i)}
+                for i in range(10)
+            ]
+            rows[1]["user"]=rows[0]["user"].upper()
+            rows[1]["assistant"]=rows[0]["assistant"]
+            rows[1]["source_id"]="S2"
+            rows[1]["families"]=family(999)
+            manifest_sources=[src(),{**src(),"id":"S2","title":"Outra origem"}]
+            data.write_text("\n".join(json.dumps(x,ensure_ascii=False) for x in rows),encoding="utf-8")
+            manifest.write_text(json.dumps({"schema_version":1,"sources":manifest_sources}),encoding="utf-8")
+            audit=audit_conversation_corpus(data,manifest)
+            self.assertFalse(audit["training_authorized"])
+            self.assertEqual(audit["duplicate_conversations"],1)
+            self.assertEqual(audit["duplicate_conversation_lines"],[{"first_line":1,"duplicate_line":2}])
+            self.assertTrue(any("conversas completas duplicadas" in item for item in audit["training_blockers"]))
+            with self.assertRaisesRegex(ValueError,"conversa duplicada após normalização"):
+                validate_conversation_corpus(data,manifest)
+
     def test_missing_family_metadata_blocks_strict_training(self):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td);d=root/"conversas.jsonl";m=root/"fontes.json"
