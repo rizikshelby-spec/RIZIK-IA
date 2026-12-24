@@ -95,3 +95,16 @@ A política padrão de licenciamento do fornecedor (atualizada em fevereiro de 2
 Fontes consultadas:
 - https://www.futurebeeai.com/dataset/text-dataset/portuguese-general-domain-conversation-text-dataset
 - https://www.futurebeeai.com/policies/ai-data-license-agreement
+
+
+## Nova candidata de transcrições espontâneas pt-BR — FutureBeeAI (24/12/2026)
+
+Foi encontrada uma oferta distinta do dataset geral em português: [Portuguese (Brazil) General Conversation Speech Dataset](https://www.futurebeeai.com/dataset/speech-dataset/general-conversation-portuguese-brazil). A página específica (atualizada em junho de 2025) declara 50 horas, 70 falantes nativos brasileiros, conversas espontâneas em pares, canais de áudio separados e transcrições JSON literais segmentadas por falante e timestamps, com revisão humana em duas etapas e WER médio abaixo de 5%. A página anuncia licença comercial e declara consentimento e ausência de PII, mas a amostra não está publicamente disponível e precisa ser solicitada ao fornecedor.
+
+O fato de a oferta ser explicitamente pt-BR a torna um candidato mais aderente à cobertura regional do que o dataset de texto geral em português, que não publica a quantidade exclusiva do Brasil. Ainda assim, a fonte contém áudio; esta triagem considera apenas as transcrições textuais como possível entrada para o Transformer textual da BACH. Não usar áudio sem autorização/modalidade específica. A licença padrão FutureBeeAI continua não exclusiva, intransferível e não sublicenciável; permite treinamento/teste de modelos e desenvolvimento de produtos, mas proíbe compartilhar ou redistribuir o dataset. A autorização para pré-treinamento/SFT de LLM textual e distribuição de pesos/checkpoints BACH deve constar de contrato assinado específico. A página também não autoriza converter automaticamente os falantes de conversa espontânea nos papéis user/assistant.
+
+**Decisão:** adicionar como candidata separada em quarentena. Não foi pedido sample, cotação ou compra; o proprietário precisa autorizar expressamente orçamento e contato. Todas as permissões permanecem `false`. Nenhum áudio ou transcrição foi baixado, importado ou usado em treinamento. Antes de qualquer uso, revisar consentimentos, escopo dos direitos das transcrições, privacidade, conteúdo sensível, autoria por segmento, release exato, hashes e quatro revisões independentes.
+
+Fontes consultadas:
+- https://www.futurebeeai.com/dataset/speech-dataset/general-conversation-portuguese-brazil
+- https://www.futurebeeai.com/policies/ai-data-license-agreement
