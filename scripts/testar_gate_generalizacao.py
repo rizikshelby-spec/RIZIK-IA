@@ -39,6 +39,9 @@ def valid_report():
         "neural_generalization": {
             "passed": True,
             "checkpoint_sha256": "a" * 64,
+            "tokenizer_sha256": "b" * 64,
+            "manifest_sha256": "c" * 64,
+            "model_architecture": "BACHGPT-test-v2",
             "tasks_total": 20,
             "tasks_passed": 20,
             "benchmark31_excluded": True,
@@ -197,6 +200,22 @@ class IndependentGeneralizationGateTests(unittest.TestCase):
                     validate(path.name, digest, "12345")
             finally:
                 os.chdir(old_cwd)
+
+    def test_rejects_neural_evidence_without_exact_tokenizer_manifest_and_architecture(self):
+        for field in ("tokenizer_sha256", "manifest_sha256", "model_architecture"):
+            with self.subTest(field=field), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                report = valid_report()
+                report["neural_generalization"].pop(field)
+                path, digest = self._write(root, report)
+                old_cwd = Path.cwd()
+                try:
+                    import os
+                    os.chdir(root)
+                    with self.assertRaisesRegex(ValueError, field.split("_")[0] if field != "model_architecture" else "arquitetura"):
+                        validate(path.name, digest, "12345")
+                finally:
+                    os.chdir(old_cwd)
 
     def test_rejects_neural_holdout_leakage(self):
         with tempfile.TemporaryDirectory() as temp:
