@@ -1,85 +1,52 @@
 # Contribuições humanas originais para o SFT da BACH
 
-## Objetivo
+## Objetivo e estado real
 
-Este diretório recebe somente conversas originais escritas por pessoas e autorizadas para o escopo específico de treinamento da BACH. O material não pode ser criado por outro modelo de IA, traduzido automaticamente ou copiado de conversas privadas sem autorização de todos os participantes.
+Este diretório recebe somente conversas originais escritas por pessoas e autorizadas para o escopo específico de treinamento comercial da BACH. O plano vigente está em plano_coleta_v2.json; o procedimento completo está em PROTOCOLO_DE_COLETA.md. O brief de recrutamento está em BRIEF_RECRUTAMENTO_E_AQUISICAO.md. O texto informativo/consentimento de dados está em INFORMACAO_E_CONSENTIMENTO_RASCUNHO.md; a licença/concessão autoral separada está em CONCESSAO_DIREITOS_AUTORAIS_RASCUNHO.md. Ambos são rascunhos não aprovados, exigem instrumentos finais separados e revisão jurídica.
 
-O plano atual de coleta e isolamento está em `plano_coleta_v1.json`; o procedimento completo está em `PROTOCOLO_DE_COLETA.md`. Esses arquivos definem metas e controles, mas não representam conversas já coletadas nem autorizações concedidas.
+**Estado em 24/12/2026:** planejamento apenas. Nenhum diálogo desta coleta foi recebido ou aprovado; nenhum contato com fornecedor, pedido de amostra, contrato, recrutamento ou gasto foi realizado. Os arquivos descrevem requisitos, não prova de consentimento nem dados de treino.
+
+## Alvo de coleta v2
+
+- 1.800 diálogos originais em PT-BR;
+- 30 coortes independentes de autoria assistant, 60 diálogos por coorte;
+- por coorte: um autor assistant e três autores user (20 diálogos por autor user), sem reutilização entre coortes;
+- 24 coortes externas de treino, três de validação e três de teste;
+- meta de 900.000 tokens assistant aprovados no treino interno, mínimo rígido de 500.000 depois de revisão, deduplicação, split e tokenização BPE v2.
+
+A meta v2 substitui a meta de 1.200 diálogos do plano v1, que permanece como histórico.
 
 ## Antes de coletar
 
-Para cada conversa:
+1. Preencher controlador, canal de privacidade, retenção e retirada; obter revisão jurídica dos instrumentos.
+2. Aprovar orçamento e recrutamento. Nenhum pedido de amostra ou compra pode ocorrer sem autorização expressa.
+3. Obter consentimento separado de todos os participantes para tratamento de dados pessoais.
+4. Obter uma concessão/licença de direitos autorais separada de cada autor de texto, com escopos explícitos para reprodução, adaptação, treinamento/SFT, uso comercial e distribuição de checkpoints.
+5. Não aceitar exportações de WhatsApp, Discord, e-mail, fóruns privados ou mensagens de terceiros.
+6. Não coletar nomes, contatos, endereço, credenciais, documentos, dados sensíveis ou PII. Não aceitar participantes menores de 18 anos neste fluxo.
+7. Garantir revisão independente e manter assinaturas/documentos em armazenamento privado, nunca no GitHub público.
 
-1. Todas as pessoas que escreveram mensagens precisam concordar com o uso do conteúdo. Se uma pessoa não consentir, a conversa inteira fica fora.
-2. A autorização deve indicar claramente treinamento/fine-tuning, operação comercial da BACH e distribuição de checkpoints derivados. Uma autorização genérica para "pesquisa" ou "publicação" não basta.
-3. O responsável deve verificar autoria, origem, licença/termo, data e escopo; guardar os comprovantes de consentimento em local privado, nunca no repositório público.
-4. O conteúdo deve ser original. Não enviar exports de WhatsApp, Discord, e-mail, fóruns privados ou mensagens de terceiros.
-5. Não coletar nomes completos, endereços, telefones, e-mails, documentos, credenciais, dados médicos, dados financeiros, informações íntimas ou outros dados sensíveis. Não aceitar participantes menores de 18 anos neste fluxo.
-6. A revisão humana deve confirmar português, correção, coerência, cumprimento de instruções, privacidade e ausência de conteúdo copiado.
-7. O autor não pode ser o único revisor. Registre um segundo revisor humano independente.
-
-## Manifesto verificável de consentimento
-
-O contrato de metadados está em `consent-review.schema.json`. Cada conversa precisa de pelo menos dois participantes adultos e quatro revisões humanas separadas: qualidade de conteúdo, direitos/licença, escopo comercial/distribuição de checkpoint e privacidade/PII. Cada participante deve autorizar separadamente todos os usos necessários. Revisores devem ser distintos entre si e independentes dos participantes; o validador do projeto deve rejeitar pseudônimos repetidos. Qualquer campo pendente/rejeitado mantém todas as permissões false.
-
-O schema registra somente pseudônimos e referências opacas. Assinaturas, nomes, e-mails, documentos e comprovantes ficam em armazenamento privado. Não faça commit de consentimentos assinados no GitHub público. O schema é um contrato de dados, não prova que consentimentos ou revisões ocorreram.
+O consentimento LGPD e a concessão de direitos autorais são instrumentos diferentes. O primeiro não substitui o segundo. O schema consent-review.schema.json é um registro pseudonimizado, não um contrato; exige referência separada ao instrumento de direitos de cada participante.
 
 ## Papel das mensagens
 
 Para SFT, use somente mensagens efetivamente escritas por humanos no papel indicado:
 
-- `user`: a solicitação escrita pelo participante que representa o usuário.
-- `assistant`: a resposta escrita por um participante humano que assumiu explicitamente esse papel.
+- user: solicitação escrita pelo participante prompt author;
+- assistant: resposta escrita pelo participante assistant author.
 
-Não transformar diálogos comuns entre duas pessoas em `user` e `assistant` por conveniência. Conversas pessoa-pessoa como Conversa Brasileira podem ser avaliadas como texto conversacional de pré-treino, mas não viram exemplos SFT de assistente sem autoria e autorização apropriadas.
+Não transformar diálogos comuns entre duas pessoas em papéis user/assistant por conveniência. Não usar conteúdo gerado, completado, traduzido, reescrito ou polido por IA como exemplo humano.
 
-As mensagens devem alternar, começar com `user` e terminar com `assistant`. Respostas assistant devem ser originais, úteis e revisadas; não use conteúdo gerado por IA como substituto do trabalho humano.
+O registro de autoria do assistente precisa corresponder a families.authorship. origin é único por diálogo; task e structure identificam famílias específicas por coorte/split, nunca categoria ampla ou rótulo genérico.
 
-## Modelo JSONL
+## Manifesto de consentimento e direitos
 
-Uma linha por conversa. Este é apenas um esquema ilustrativo; não contém exemplo de treinamento real:
+Cada conversa precisa de pelo menos dois participantes adultos e quatro revisores independentes para qualidade, direitos/licença, escopo comercial/checkpoint e privacidade/PII. Os revisores devem ser pessoas distintas, diferentes dos autores e independentes do proprietário do projeto.
 
-```json
-{
-  "messages": [
-    {"role": "user", "content": "[pergunta humana original]"},
-    {"role": "assistant", "content": "[resposta humana original e revisada]"}
-  ],
-  "source_id": "BACH-HUMAN-CONSENT-001",
-  "category": "portugues",
-  "message_authorship": {
-    "user_prompt_author_pseudonym": "person-a",
-    "assistant_target_author_pseudonym": "person-b",
-    "assistant_target_human_authored": true,
-    "assistant_target_not_ai_generated": true
-  },
-  "families": {
-    "origin": "conversation-001",
-    "authorship": "person-b",
-    "task": "task-card-cohortA-EXPLAIN-001",
-    "structure": "structure-cohortA-2turn-001"
-  }
-}
-```
+O registro contém apenas pseudônimos e referências opacas. Assinaturas, documentos, nomes e comprovantes ficam em sistema privado. Não faça commit de consentimentos assinados no GitHub público. O validador confere estrutura, escopos, referências e hashes, mas não autentica assinaturas nem substitui revisão jurídica.
 
-IDs de participantes devem ser pseudônimos de projeto, não nomes, e os comprovantes privados não devem ser adicionados ao JSONL. O `message_authorship.assistant_target_author_pseudonym` deve corresponder ao `families.authorship`; a mesma pessoa que escreveu as respostas assistant permanece em um único split. `origin` é único por conversa; `task` e `structure` identificam cartões/molde específicos, não categorias ou rótulos genéricos compartilhados.
+## Escala e qualidade
 
-## Registro de autorização
+O preflight real exige no mínimo 500 conversas no treino interno e 500.000 tokens de respostas assistant, além de autorização, proveniência, hashes, divisão por famílias e holdouts. A meta v2 é 900.000 tokens aprovados, mas nenhum token estimado substitui a contagem real BPE v2.
 
-O manifesto de fontes precisa identificar, no mínimo:
-
-- source_id, título da contribuição, autor(es) sob pseudônimo, data de recebimento e URL/localização privada do comprovante;
-- base de autorização/termo, licença ou concessão de direitos, escopo de treinamento, uso comercial, operação da BACH e distribuição de checkpoints;
-- permissão explícita e revisão humana;
-- SHA-256 do arquivo exato e data da revisão;
-- política de atribuição acordada e procedimento para pedidos de retirada antes de novo treinamento.
-
-Não marcar `training_permission=true` ou `commercial_use_allowed=true` antes da confirmação documental. A distribuição de pesos derivados precisa estar coberta separadamente. O consentimento não elimina direitos morais nem dispensa revisão jurídica do termo. Esta página é uma política operacional preliminar, não um contrato ou parecer jurídico.
-
-## Limite sobre retirada e modelos já treinados
-
-O participante precisa ser informado de que remover uma conversa do corpus futuro não desfaz automaticamente a influência que ela possa ter tido em um modelo já treinado. Por isso, não recolha material sem consentimento informado e sem uma política de tratamento documentada.
-
-## Quantidade e qualidade
-
-O objetivo atual do preflight é pelo menos 500 conversas no treino interno e 500.000 tokens de respostas assistant, além dos gates de categorias, fontes, separação, autorização e holdouts externos. O número de registros nunca substitui o contador de tokens BPE nem a revisão humana. Priorize diálogos variados e completos de português brasileiro, compreensão, instruções, continuidade, matemática, programação, conhecimento e honestidade.
+Os 31 casos congelados permanecem fora de recrutamento, cartões, treinamento, RAG, embeddings e ajuste. Eles só poderão ser executados como teste independente depois do treinamento aprovado.
