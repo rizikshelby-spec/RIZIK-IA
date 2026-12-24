@@ -365,7 +365,7 @@ function solveGrammar(text) {
   if (/l$/i.test(noun)) {
     const ending = noun.slice(-2).toLowerCase();
     const replacement = ending === "el" ? "éis" : ending === "ol" ? "óis" :
-      ending === "ul" ? "úis" : "ais";
+      ending === "ul" ? "uis" : "ais";
     noun = noun.slice(0, -2) + replacement;
   } else if (!/(s|es|is)$/i.test(noun)) {
     noun += /r$|z$/i.test(noun) ? "es" : "s";
