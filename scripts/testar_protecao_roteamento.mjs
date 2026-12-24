@@ -38,7 +38,7 @@ assert.match(source,/agente_cognitivo\.js\?v=9/,
   "o roteador atualizado precisa de uma nova chave de cache");
 assert.match(source,/bach_cognition\.js\?v=36/,
   "o cérebro cognitivo atualizado precisa de uma nova chave de cache");
-assert.match(source,/bach-audit-build.*2026-12-24-bach-controlled-intent-review-01/,
+assert.match(source,/bach-audit-build.*2026-12-24-bach-cloud-failure-opt-in-01/,
   "o build publicado precisa carregar um marcador novo");
 
 assert.match(source,/const planoAutoPesquisa = planoCognitivoInicial/,
@@ -100,6 +100,6 @@ assert.ok(experimentalFailureGuardIndex > linkHandlingIndex &&
   "a falha experimental deve ficar visível antes dos fallbacks heurísticos, sem bloquear análise de links");
 assert.match(source,/if \(experimentalConversationTurn && proprioTentado\)/,
   "a proteção só pode atuar quando o turno é conversacional e o Transformer foi realmente tentado");
-assert.match(source,/geração experimental não validada/);
+assert.match(source,/geração experimental não validada/);\nassert.match(source,/nlu_neural\\.js\\?v=84/,"o NLU deve invalidar o cache após a alteração do opt-in");
 
 console.log("Proteção de roteamento: limite recursivo e incremento validados.");
