@@ -342,7 +342,7 @@ const [
   mBrain, mSaber, mProg, mArq, mMente, mFatos,
   mConv, mDic, mHist, mBase, mReg, mLLM,
   mAuto, mRev, mEd, mErros, mVoz, mExec, mNeural, mNLU, mFusao, mUniv,
-  mDST, mRes, mInstr, mReparo, mRac, mEvol, mMidia, mAgente, mCogn, mMem, mPerc, mSources, mCatalogos, mEspecialistas
+  mDST, mRes, mInstr, mReparo, mRac, mEvol, mMidia, mAgente, mCogn, mMem, mPerc, mSources, mCatalogos, mEspecialistas, mTasks
 ] = await Promise.all([
   loadMod("brain.js", "./brain.js?v=79"),
   loadMod("saber.js", "./saber.js?v=90"),
@@ -381,6 +381,7 @@ const [
   loadMod("fontes_ui.js", "./fontes_ui.js?v=4", false),
   loadMod("pesquisador_catalogos.js", "./pesquisador_catalogos.js?v=3", true),
   loadMod("especialistas.js", "./especialistas.js?v=1", false),
+  loadMod("solucionador_tarefas.js", "./solucionador_tarefas.js?v=1", false),
 ]);
 
 const RizikBrain = mBrain.RizikBrain || { think: () => ({ handled: false }), learn: () => {}, remember: () => {}, recall: () => null, logTopic: () => {}, getRecentTopics: () => [], getProfile: () => ({}), getStats: () => ({ examples: 0, synonyms: 0, facts: 0, notes: 0 }), searchMemory: () => [], updateTone: () => ({ mood: "neutro", score: 0 }), getMood: () => ({ mood: "neutro", score: 0, humorAllowed: false }), getSessionState: () => ({}), updateSessionState: () => ({}), resetSessionState: () => {} };
@@ -407,6 +408,7 @@ const BACHCatalogos = mCatalogos.BACHCatalogos || {
 try { Promise.resolve(BACHCognition.prepare?.({ llm: LLM })).catch(() => {}); } catch {}
 const BACHMemory = mMem.BACHMemory || { buildContext: () => "" };
 const Especialistas = mEspecialistas.Especialistas || { plan: () => ({ version: 1, primary: "geral", primaryName: "Conhecimento geral", areas: [], matches: [], trainingAllowed: false, candidateStatus: "not_created" }) };
+const SolucionadorTarefas = mTasks.SolucionadorTarefas || { responder: () => null };
 const AgenteCognitivo = mAgente.AgenteCognitivo || { plan: q => ({ query: q }), assess: r => ({ confidence: r?.conf || "baixa", needsCaution: true }), trace: () => {}, stats: () => ({ runs: 0 }) };
 const AutoCorretor = mAuto.AutoCorretor || { ehReclamacao: () => false, tratarExclamacao: () => null, processarSeguimentoDeCorrecao: () => null, registrarFalhaPublica: () => {}, analisarEPreparar: () => null, formatarChat: h => JSON.stringify(h), auditarChat: () => "Módulo autocorretor.js não carregado." };
 const Revisor = mRev.Revisor || { detectarPedidoDireto: () => null, avaliarSite: async () => "revisor.js não carregado.", revisarCodigoFiel: () => null, revisarPortugues: () => null };
@@ -3027,6 +3029,18 @@ async function rotear(texto, profundidadeRoteamento = 0) {
     NLUNeural.registrarSucessoAposFalha(texto, "conversa_geral");
     if(calculoDireto.ultimoTema)RizikBrain.logTopic(calculoDireto.ultimoTema);
     falar(calculoDireto.texto, "bot", calculoDireto.origem || "🧮 cálculo determinístico");
+    return;
+  }
+
+  // Tarefas estruturadas com resposta verificável vêm antes de RAG e geração neural.
+  // O solucionador não tem acesso aos casos congelados nem aos seus gabaritos.
+  const tarefaDeterministica = SolucionadorTarefas.responder(texto, {
+    history: history.slice(0, -1),
+    dialogState: GerenciadorDialogo.getEstado?.()
+  });
+  if (tarefaDeterministica?.texto) {
+    NLUNeural.registrarSucessoAposFalha(texto, "conversa_geral");
+    falar(tarefaDeterministica.texto, "bot", tarefaDeterministica.origem || "🧩 solucionador determinístico");
     return;
   }
 
