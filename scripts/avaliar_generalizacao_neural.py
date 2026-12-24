@@ -13,6 +13,7 @@ if str(REPOSITORY_ROOT) not in sys.path:
 
 from motor_generativo import BACHGPT
 from tokenizador_bpe import ByteBPETokenizer
+from scripts.validar_evidencia_neural_sft import validate as validate_sft_candidate
 
 SEED=20261224
 MAX_NEW=96
@@ -154,18 +155,42 @@ def main():
     if base_hash["tokenizer_sha256"]!=sft_hash["tokenizer_sha256"]: raise ValueError("Tokenizer do SFT não é idêntico ao da base.")
     if sft_meta.get("base_checkpoint_sha256")!=base_hash["checkpoint_sha256"]: raise ValueError("Checkpoint-base do SFT não corresponde ao preservado.")
     weight_comparison=compare_model_weights(base,sft)
+    integrity_evidence=validate_sft_candidate(root/"bach-chat")
+    if integrity_evidence["base_checkpoint_sha256"] != base_hash["checkpoint_sha256"]:
+        raise ValueError("A integridade do candidato aponta para outro checkpoint-base.")
+    if integrity_evidence["base_tokenizer_sha256"] != base_hash["tokenizer_sha256"]:
+        raise ValueError("A integridade do candidato aponta para outro tokenizer-base.")
+    if integrity_evidence["checkpoint_sha256"] != sft_hash["checkpoint_sha256"]:
+        raise ValueError("Checkpoint carregado diverge do checkpoint validado.")
+    if integrity_evidence["tokenizer_sha256"] != sft_hash["tokenizer_sha256"]:
+        raise ValueError("Tokenizer carregado diverge do tokenizer validado.")
+    if not weight_comparison["weights_changed"] or integrity_evidence["weights_changed"] is not True:
+        raise ValueError("Pesos carregados não confirmam a atualização neural registrada.")
     base_result=evaluate(base,base_tok); sft_result=evaluate(sft,sft_tok)
     status=json.loads((root/"bach-chat"/"status.json").read_text(encoding="utf-8"))
     quality=sft_meta.get("quality_gate") or {}; review=sft_meta.get("human_review") or {}
-    published=status.get("published") is True; quality_ok=quality.get("passed") is True; human_ok=review.get("approved") is True
-    approved=published and quality_ok and human_ok and sft_meta.get("architecture")=="BACHGPT-byte-bpe-chat-v2"
-    neural_pass=approved and weight_comparison["weights_changed"] and sft_result["tasks_passed"]==sft_result["tasks_total"] and sft_result["eos_rate"]>=.50
+    published=status.get("published") is True
+    quality_ok=quality.get("passed") is True
+    human_ok=review.get("approved") is True
+    architecture_ok=sft_meta.get("architecture")=="BACHGPT-byte-bpe-chat-v2"
+    learning_signal_verified=integrity_evidence["learning_signal_verified"] is True
+    validation_improved=integrity_evidence["validation_improved"] is True
+    integrity_verified=integrity_evidence["integrity_verified"] is True
+    neural_pass=(integrity_verified and learning_signal_verified and validation_improved and architecture_ok
+        and weight_comparison["weights_changed"] and sft_result["tasks_passed"]==sft_result["tasks_total"]
+        and sft_result["eos_rate"]>=.50)
+    publication_approved=published and quality_ok and human_ok and neural_pass
     report_path=Path(a.report); report=json.loads(report_path.read_text(encoding="utf-8"))
     runtime_ok=report.get("tasks_total")==23 and report.get("tasks_passed")==23 and report.get("benchmark31_excluded") is True and report.get("holdout31_used") is False
-    report["neural_generalization"]={"passed":neural_pass,"status":"passed" if neural_pass else "blocked_neural_or_approval",
-        "model_role":"approved_conversational_checkpoint" if approved else "unapproved_sft_candidate",**sft_hash,
+    training_run_file=root/"training_run_id.txt"
+    candidate_training_run_id=training_run_file.read_text(encoding="utf-8").strip() if training_run_file.exists() else ""
+    report["candidate_training_run_id"]=candidate_training_run_id
+    report["neural_generalization"]={"passed":neural_pass,"status":"passed_neural_evidence_only" if neural_pass else "blocked_neural_evidence",
+        "model_role":"approved_conversational_checkpoint" if publication_approved else "candidate_neural_evidence_only",**sft_hash,
         "model_architecture":sft_meta.get("architecture",""),"published":published,"quality_gate_passed":quality_ok,
-        "human_review_approved":human_ok,**weight_comparison,
+        "human_review_approved":human_ok,"integrity_verified":integrity_verified,
+        "learning_signal_verified":learning_signal_verified,"validation_improved":validation_improved,
+        "optimizer_steps":integrity_evidence["optimizer_steps"],**weight_comparison,
         "tasks_total":sft_result["tasks_total"],"tasks_passed":sft_result["tasks_passed"],
         "content_tasks_passed":sft_result["content_tasks_passed"],"eos_rate":sft_result["eos_rate"],"tasks":sft_result["tasks"],
         "benchmark31_excluded":True,"training_started":False,"weights_modified":False}
@@ -175,9 +200,14 @@ def main():
         "base_tasks_passed":base_result["tasks_passed"],"candidate_tasks_passed":sft_result["tasks_passed"],
         "delta_tasks_passed":sft_result["tasks_passed"]-base_result["tasks_passed"],
         "base_eos_rate":base_result["eos_rate"],"candidate_eos_rate":sft_result["eos_rate"]}
+    report["publication_approved"]=False
     report["status"]="passed" if runtime_ok and neural_pass else "blocked_neural_generalization"
-    report.setdefault("limitations",[]).extend(["A suíte neural usa somente inferência direta do Transformer; sem solvers, RAG, web ou IA externa.",
-        "A liberação exige checkpoint publicado, quality gate e revisão humana aprovados, 23/23 tarefas e EOS >= 50%."])
+    report.setdefault("limitations",[]).extend([
+        "A suíte neural usa somente inferência direta do Transformer; sem solvers, RAG, web ou IA externa.",
+        "Esta etapa prova apenas atualização neural e generalização do candidato; não aprova publicação.",
+        "Publicação continua dependendo de revisão humana específica, direitos dos dados e quality gate separado.",
+        "Os 31 casos congelados permanecem fora desta execução."
+    ])
     report_path.parent.mkdir(parents=True,exist_ok=True); report_path.write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print(json.dumps({"status":report["status"],"runtime_tasks":f'{report.get("tasks_passed")}/{report.get("tasks_total")}',
         "candidate_tasks":f'{sft_result["tasks_passed"]}/{sft_result["tasks_total"]}',
