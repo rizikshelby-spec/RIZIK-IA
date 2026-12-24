@@ -62,3 +62,17 @@ O arquivo legado `corpus_conversas/conversas.jsonl` permanece explicitamente pro
 ## Integridade
 
 Este commit não baixa obras, não altera corpus aprovado, não altera checkpoints, não inicia treino e não executa os 31 casos.
+
+## Diagnóstico de autoria do OASST PT-BR
+
+O relatório de importação mais recente, preservado no artefato `bach-openassistant-ptbr-candidate`, confirma:
+
+- 224.012 mensagens de origem lidas; 411 caminhos PT-BR elegíveis e 1.038 mensagens elegíveis.
+- 779 pares de preferência humana, mantidos separados do SFT.
+- Categorias: 170 diálogo geral, 72 programação, 60 escrita, 41 ciências, 32 matemática, 20 jogos e 16 tecnologia.
+- OASST1: 38 autores-alvo assistant, 297 mensagens-alvo e 156 árvores de autoria; um autor aparece em 92 árvores.
+- OASST2: 34 autores-alvo assistant, 368 mensagens-alvo e 121 árvores; quatro autores aparecem em mais de 20 árvores, com contagens máximas de 92, 45, 37 e 33 árvores.
+
+A análise de sensibilidade do próprio importador mostra que um limite de duas árvores por autor deixaria somente 34 árvores/42 mensagens assistant-alvo no OASST1 e 9 árvores/24 mensagens no OASST2. Esse filtro não foi aplicado porque destruiria quase toda a escala e ainda deixaria poucos componentes independentes no OASST2. A conclusão correta não é relaxar o isolamento: é tratar o OASST como candidato suplementar, revisar sua estrutura de autoria e ampliar coleta consentida com muitos autores independentes.
+
+As categorias têm presença em sete áreas, mas variedade temática não corrige concentração de autoria. Para a próxima coleta humana, medir separadamente autores únicos, distribuição de mensagens por autor, componentes independentes, duplicatas e equilíbrio por categoria antes de qualquer SFT.
