@@ -107,6 +107,55 @@ class TestCatalogoFontes(unittest.TestCase):
         self.assertIn("pré-treinamento textual de LLM", source["acceptance_rule"])
         self.assertIn("SHA-256", source["acceptance_rule"])
 
+    def test_moviedlgptbr_requires_upstream_script_rights(self):
+        data = json.loads(CATALOG.read_text(encoding="utf-8"))
+        source = next(x for x in data["candidates"] if x["id"] == "MOVIEDLGPTBR-CORNELL-UPSTREAM-RIGHTS-UNVERIFIED")
+        self.assertIn("CC BY 4.0", source["license_claim"])
+        self.assertIn("Cornell", source["license_claim"])
+        self.assertIn("roteiros", source["license_claim"])
+        self.assertIn("GPL-3.0", source["license_claim"])
+        self.assertIn("cadeia de direitos", source["acceptance_rule"])
+        self.assertFalse(source["training_permission"])
+        self.assertFalse(source["commercial_use_allowed"])
+        self.assertFalse(source["legal_reviewed"])
+        self.assertFalse(source["checkpoint_distribution_permission"])
+
+    def test_talkbank_default_license_blocks_commercial_llm_training(self):
+        data = json.loads(CATALOG.read_text(encoding="utf-8"))
+        source = next(x for x in data["candidates"] if x["id"] == "CORAL-BRASIL-II-TALKBANK")
+        self.assertEqual(source["license_default"], "CC BY-NC-SA 4.0")
+        self.assertEqual(source["license_terms_url"], "https://talkbank.org/0share/rules.html")
+        self.assertIn("LLM", source["license_claim"])
+        self.assertIn("não podem ser incluídos nos modelos", source["license_claim"])
+        self.assertFalse(source["training_permission"])
+        self.assertFalse(source["commercial_use_allowed"])
+        self.assertFalse(source["legal_reviewed"])
+        self.assertFalse(source["checkpoint_distribution_permission"])
+
+    def test_ncspeech_is_only_a_future_lead_and_not_available_training_data(self):
+        data = json.loads(CATALOG.read_text(encoding="utf-8"))
+        source = next(x for x in data["candidates"] if x["id"] == "NCSPEECH-BR-PT-DIALOG-IN-COLLECTION")
+        self.assertEqual(source["status"], "in_collection_no_dataset_available_pending_contract_and_owner_approval")
+        self.assertIn("0 datasets", source["reported_scope"])
+        self.assertIn("0,8 hora", source["reported_scope"])
+        self.assertIn("50 horas", source["reported_scope"])
+        self.assertFalse(source["training_permission"])
+        self.assertFalse(source["commercial_use_allowed"])
+        self.assertFalse(source["legal_reviewed"])
+        self.assertFalse(source["checkpoint_distribution_permission"])
+        self.assertTrue(source["purchase_requires_owner_approval"])
+        self.assertIn("LLM textual", source["acceptance_rule"])
+
+    def test_speechdataai_card_is_not_an_available_2000_hour_corpus(self):
+        data = json.loads(CATALOG.read_text(encoding="utf-8"))
+        source = next(x for x in data["candidates"] if x["id"] == "SPEECHDATAAI-PTBR-CUSTOM-COMMERCIAL")
+        self.assertIn("não há dataset brasileiro disponível hoje", source["license_claim"])
+        self.assertIn("US$ 65/hora", source["license_claim"])
+        self.assertNotIn("2.000 horas", source["reported_scope"])
+        self.assertFalse(source["training_permission"])
+        self.assertFalse(source["commercial_use_allowed"])
+        self.assertFalse(source["checkpoint_distribution_permission"])
+
     def test_noncommercial_dialog_corpora_are_excluded_from_commercial_sft(self):
         data = json.loads(CATALOG.read_text(encoding="utf-8"))
         excluded = {x["id"]: x for x in data["excluded_sources"]}

@@ -356,22 +356,26 @@
         "human_dialogue_candidate_review",
         "ptbr_dialogue_research"
       ],
-      "status": "candidate_requires_recording_level_permission_and_talkbank_terms_review",
-      "license_claim": "A página TalkBank descreve o acesso e exige citação, mas não declara uma licença geral de reutilização comercial para treinamento de modelos. No subcorpus de mídia há 101 gravações; 51 da Rede Globo têm autorização de publicação e 50 não têm autorização dos titulares.",
+      "status": "blocked_by_talkbank_noncommercial_default_pending_explicit_written_exception_and_item_level_rights_review",
+      "license_claim": "As regras gerais atuais do TalkBank estabelecem CC BY-NC-SA 4.0 por padrão, salvo indicação expressa em contrário, e vedam incorporar os dados em produtos comerciais, inclusive LLMs. O guia também diz que empresas registradas podem receber acesso para desenvolver algoritmos, mas os dados não podem ser incluídos nos modelos. A página específica do C-ORAL-BRASIL II informa que 51/101 gravações de mídia da Rede Globo têm autorização de publicação e que as outras 50 não têm permissão; a autorização de publicação das 51 não documenta exceção à restrição de treinamento comercial.",
       "reported_scope": "Três subconjuntos: interações naturais em contexto formal, mídia e conversas telefônicas. No subconjunto de mídia, 51/101 gravações foram autorizadas pela Rede Globo; as outras 50 não têm permissão informada.",
       "authors": "Participantes humanos em conversas espontâneas; metadados por gravação devem ser inspecionados localmente.",
-      "acceptance_rule": "Não baixar nem importar em lote. Primeiro obter os termos TalkBank vigentes e uma matriz de direitos por gravação/subcorpus. A autorização de publicação de 51 gravações não prova, sozinha, permissão para mineração, treinamento generativo/SFT, uso comercial do modelo ou distribuição de checkpoints. Usar somente gravações e transcrições com licença/consentimento escrito compatível, atribuição, proveniência e SHA-256 exatos; excluir integralmente qualquer item sem autorização individual comprovada.",
+      "acceptance_rule": "Manter bloqueado para qualquer treino comercial/LLM enquanto não houver exceção escrita, específica e verificável ao padrão CC BY-NC-SA 4.0 do TalkBank. Uma eventual exceção deve vir dos titulares competentes e do responsável pelo corpus, cobrir expressamente treinamento de LLM em produto comercial, inclusão em modelos de linguagem, transcrições, retenção e distribuição de checkpoints, e identificar cada gravação/subcorpus, participantes, consentimentos, proveniência e SHA-256. A autorização de publicação das 51 gravações não basta. As 50 sem autorização permanecem excluídas. Não baixar nem importar em lote; não converter diálogo pessoa-pessoa em pares user/assistant.",
       "exclusions": [
         "todas as 50 gravações de mídia sem autorização expressa",
-        "qualquer gravação sem licença/consentimento escrito para treinamento generativo e uso comercial",
-        "não presumir que citação acadêmica autoriza reutilização comercial",
+        "padrão TalkBank CC BY-NC-SA 4.0: não incorporar dados em produtos comerciais ou LLMs sem exceção escrita aplicável",
+        "autorização de publicação das 51 gravações não equivale a autorização de treinamento comercial nem de distribuição de checkpoints",
+        "qualquer gravação sem autorização individual e direitos compatíveis para treinamento generativo, uso comercial e checkpoint derivado",
+        "não presumir que acesso de empresa registrada para desenvolvimento de algoritmos permita incluir dados nos modelos",
         "não converter falas pessoa-pessoa em SFT assistant sem auditoria de autoria, privacidade e consentimento"
       ],
       "training_permission": false,
       "commercial_use_allowed": false,
       "legal_reviewed": false,
       "checkpoint_distribution_permission": false,
-      "note": "Candidato relevante por conter diálogos espontâneos brasileiros; permanece bloqueado até confirmação de termos e direitos item a item."
+      "note": "Candidato para pesquisa documental; não é elegível para o corpus comercial da BACH sob a licença padrão do TalkBank. Só reavaliar mediante exceção escrita e itemizada que cubra explicitamente uso em LLM comercial e checkpoints.",
+      "license_default": "CC BY-NC-SA 4.0",
+      "license_terms_url": "https://talkbank.org/0share/rules.html"
     },
     {
       "id": "SPEECHDATAAI-PTBR-CUSTOM-COMMERCIAL",
@@ -383,8 +387,8 @@
         "ptbr_spontaneous_dialogue"
       ],
       "status": "paid_custom_recording_requires_owner_approval_pilot_and_written_contract",
-      "license_claim": "A ficha de dataset usa o rótulo speechdata-commercial e declara consentimento comercial assinado e transcrições humanas verificadas. A página comercial atual informa que PT-BR é gravado sob encomenda, que não há estoque de amostra pronta e que a contratação começa com piloto. O cartão do Hugging Face é apenas uma ficha; não hospeda os áudios.",
-      "reported_scope": "O cartão descreve 2.000 horas/200 falantes; a página comercial atual informa gravação customizada em conversas espontâneas de duas pessoas. A disponibilidade efetiva, volume, preço e escopo do produto dependem de cotação/piloto.",
+      "license_claim": "A página oficial informa que PT-BR é gravado sob encomenda, não mantido em estoque; a ficha do Hugging Face é somente um cartão e afirma que não há dataset brasileiro disponível hoje. O fornecedor descreve conversas espontâneas de duas pessoas, canais separados, transcrição humana quando contratada, consentimento comercial assinado e preço inicial publicado de US$ 65/hora, com piloto. Os usos publicados incluem ASR/TTS/voice AI e speech-LLM/audio-understanding; o uso das transcrições em LLM textual geral e a distribuição de checkpoints precisam constar de contrato escrito específico.",
+      "reported_scope": "Nenhum volume PT-BR pronto ou estoque foi confirmado nas páginas oficiais consultadas. O material é gravado sob encomenda em conversas espontâneas de duas pessoas; preço inicial publicado de US$ 65/hora, sujeito a cotação, composição de falantes, transcrição e piloto. Alegações antigas de 2.000 horas/200 falantes não são evidência de disponibilidade atual.",
       "acceptance_rule": "Não comprar, reservar, baixar nem assumir disponibilidade sem autorização expressa do proprietário do projeto. Antes de qualquer contratação, exigir amostra, cotação e contrato que autorizem explicitamente transcrições para pré-treinamento/SFT de LLM, uso comercial do modelo, adaptação, retenção, privacidade/LGPD e distribuição de checkpoints derivados. Confirmar consentimento individual de cada participante, direitos do fornecedor, metodologia de transcrição humana, exclusões de PII, revisão independente, atribuição e hashes do lote exato.",
       "exclusions": [
         "não presumir que licença comercial para ASR/TTS cobre automaticamente SFT textual de LLM",
@@ -482,6 +486,60 @@
       "checkpoint_distribution_permission": false,
       "purchase_requires_owner_approval": true,
       "note": "Candidato de alta relevância por ser explicitamente pt-BR e incluir transcrições humanas segmentadas por falante; ainda sem amostra inspecionada, contrato de LLM textual/checkpoint ou autorização de orçamento. Nenhum contato, pedido, compra, download ou importação foi feito."
+    },
+    {
+      "id": "MOVIEDLGPTBR-CORNELL-UPSTREAM-RIGHTS-UNVERIFIED",
+      "name": "Brazilian Portuguese Movie Dialog Corpus (movieDlgPT-BR)",
+      "url": "https://github.com/lucsantana/movieDlgPT-BR",
+      "recommended_for": [
+        "human_dialogue_candidate_review",
+        "ptbr_movie_dialogue_research"
+      ],
+      "status": "blocked_pending_upstream_script_rights_and_derivative_license_verification",
+      "license_claim": "O README do repositório declara CC BY 4.0 para os arquivos processados, mas informa que o corpus original é o Cornell Movie-Dialogs Corpus, composto por diálogos extraídos de roteiros de filmes. O arquivo LICENSE do repositório contém GNU GPL-3.0, sem esclarecer a licença do conteúdo textual. A página oficial de Cornell documenta a extração de roteiros, mas a evidência consultada não estabelece cadeia de direitos ou autorização de relicenciamento comercial do conteúdo subjacente.",
+      "reported_scope": "Corpus em português brasileiro processado a partir do Cornell Movie-Dialogs Corpus. A fonte original descreve diálogos ficcionais extraídos de roteiros de 617 filmes; o escopo exato das traduções/processamento e a cadeia de direitos de cada roteiro não foram comprovados.",
+      "authors": "Autor do repositório/processamento: lucsantana; autores dos diálogos e titulares dos roteiros cinematográficos originais não verificados item a item.",
+      "acceptance_rule": "Manter em quarentena. Antes de qualquer download ou uso, exigir documentação verificável que identifique a origem de cada diálogo/roteiro, autorizações dos titulares competentes, direito do processador de criar e relicenciar a versão em português sob CC BY 4.0, e permissão expressa para treinamento comercial de LLM e distribuição dos checkpoints derivados. A licença declarada para os arquivos processados não prova, sozinha, que o processador tinha direitos sobre os roteiros originais. O GPL-3.0 do arquivo LICENSE não deve ser interpretado como licença do conteúdo textual. Não importar, usar para SFT nem incorporar ao pré-treinamento até a cadeia de direitos ser aprovada.",
+      "exclusions": [
+        "não inferir direitos dos roteiros originais a partir da licença declarada pelo reprocessador",
+        "não tratar o arquivo LICENSE GPL-3.0 como licença dos diálogos",
+        "não usar diálogos de roteiros protegidos sem autorização verificável dos titulares",
+        "não importar ou treinar enquanto cadeia de direitos e checkpoint comercial estiverem pendentes"
+      ],
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "checkpoint_distribution_permission": false,
+      "note": "Candidato de pesquisa de diálogo PT-BR, mas bloqueado por direitos upstream não comprovados; não foi baixado nem importado."
+    },
+    {
+      "id": "NCSPEECH-BR-PT-DIALOG-IN-COLLECTION",
+      "name": "NCSpeech — Brazilian Portuguese Everyday Dialogues (em coleta)",
+      "url": "https://ncspeech.org/pt/speech-data/portuguese",
+      "dataset_url": "https://ncspeech.org/datasets/pt-dialogues",
+      "recommended_for": [
+        "future_human_dialogue_acquisition_candidate",
+        "ptbr_spontaneous_dialogue",
+        "commercial_or_research_license_review"
+      ],
+      "status": "in_collection_no_dataset_available_pending_contract_and_owner_approval",
+      "license_claim": "A página oficial declara coleta de conversas espontâneas PT-BR consentidas e direitos liberados sob licença comercial ou de pesquisa; escopo, prazo e preço dependem do uso e da entrega. Isso ainda não especifica a autorização de transcrições para pré-treinamento/SFT de LLM textual geral nem a distribuição de checkpoints derivados.",
+      "reported_scope": "Na consulta de 24/12/2026: 0,8 hora gravada de uma meta de 50 horas; 8 falantes; 14 enunciados; 0 datasets disponíveis agora. Conversas espontâneas em pares, com canais separados e turnos/transcrições marcados no tempo. Coleta ainda no início.",
+      "authors": "Participantes humanos brasileiros em conversas espontâneas; exigir manifesto e proveniência por falante/turno na entrega futura.",
+      "acceptance_rule": "Não baixar, requisitar amostras, reservar ou comprar sem autorização expressa do proprietário do projeto. Antes de qualquer uso, exigir disponibilidade real e pacote final, transcrições humanas entregues, contrato assinado que cubra explicitamente pré-treinamento/SFT de LLM textual, uso comercial do modelo, adaptação, retenção e distribuição de checkpoints, consentimento individual, direitos dos participantes, privacidade/LGPD, remoção de PII, autoria por turno, revisão independente e SHA-256 exatos. A licença comercial genérica de fala não substitui autorização para texto/LLM/checkpoint. Não mapear automaticamente falas pessoa-pessoa para user/assistant.",
+      "exclusions": [
+        "0 datasets estavam disponíveis na página no momento da consulta",
+        "não assumir que a meta de 50 horas é volume já entregue",
+        "não usar áudio nem transcrições sem escopo específico de direitos e modalidade",
+        "não comprar ou pedir amostra sem autorização expressa do proprietário",
+        "não converter turnos de diálogo em user/assistant sem revisão de autoria e finalidade"
+      ],
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "checkpoint_distribution_permission": false,
+      "purchase_requires_owner_approval": true,
+      "note": "Lead para coleta futura, não é dataset pronto. Nenhum pedido, compra, download ou importação foi feito; permissões permanecem false."
     }
   ],
   "training_gate": {
