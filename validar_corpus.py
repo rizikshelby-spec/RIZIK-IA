@@ -506,7 +506,7 @@ def validate_conversation_corpus(data_path,manifest_path):
     for number, row in rows:
         messages = conversation_messages(row, number)
         canonical = tuple(
-            (item["role"], re.sub(r"\\s+", " ", unicodedata.normalize("NFKC", item["content"]).casefold()).strip())
+            (item["role"], re.sub(r"\s+", " ", unicodedata.normalize("NFKC", item["content"]).casefold()).strip())
             for item in messages
         )
         fingerprint = hashlib.sha256(
