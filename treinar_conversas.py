@@ -757,7 +757,7 @@ def main():
             "checkpoint_modified":False,
         }
         (out/"preflight-sft.json").write_text(
-            json.dumps(blocked,ensure_ascii=False,indent=2)+"\\n",
+            json.dumps(blocked,ensure_ascii=False,indent=2)+"\n",
             encoding="utf-8",
         )
         raise SystemExit(f"SFT BLOQUEADO ANTES DO CHECKPOINT: proveniência/direitos incompletos: {exc}") from exc
@@ -778,7 +778,7 @@ def main():
             "checkpoint_modified":False,
         }
         (out/"preflight-sft.json").write_text(
-            json.dumps(blocked,ensure_ascii=False,indent=2)+"\\n",
+            json.dumps(blocked,ensure_ascii=False,indent=2)+"\n",
             encoding="utf-8",
         )
         raise SystemExit(f"SFT BLOQUEADO: base sem preflight estrito aprovado: {exc}") from exc
