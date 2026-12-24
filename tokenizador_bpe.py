@@ -2,6 +2,7 @@
 """Tokenizador BPE próprio em nível de bytes, compatível com JavaScript."""
 from __future__ import annotations
 import json
+import operator
 import numpy as np
 from pathlib import Path
 
@@ -127,10 +128,30 @@ class ByteBPETokenizer:
         return ids
 
     def decode_bytes(self, ids):
-        return b"".join(self.tokens[int(i)] for i in ids if 0 <= int(i) < len(self.tokens))
+        """Decode token IDs to bytes, stopping at EOS and rejecting invalid IDs.
+
+        Silent ID filtering can hide corrupted checkpoints or generation bugs.
+        The byte fallback remains lossless; UTF-8 validity is checked by decode().
+        """
+        output = bytearray()
+        for raw_id in ids:
+            if isinstance(raw_id, (bool, np.bool_)):
+                raise ValueError("ID de token precisa ser um inteiro do vocabulário.")
+            try:
+                token_id = operator.index(raw_id)
+            except TypeError as exc:
+                raise ValueError("ID de token precisa ser um inteiro do vocabulário.") from exc
+
+            if self.eos_token_id is not None and token_id == self.eos_token_id:
+                break
+            if token_id < 0 or token_id >= len(self.tokens):
+                raise ValueError(f"ID de token fora do vocabulário: {token_id}.")
+            output.extend(self.tokens[token_id])
+        return bytes(output)
 
     def decode(self, ids):
-        return self.decode_bytes(ids).decode("utf-8", errors="replace")
+        """Decode a complete UTF-8 sequence without silently replacing bytes."""
+        return self.decode_bytes(ids).decode("utf-8", errors="strict")
 
     def save(self, path):
         payload={"type":self.format_type,"vocab_size":self.vocab_size,

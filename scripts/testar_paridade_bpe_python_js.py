@@ -28,11 +28,66 @@ const vectors = payload.texts.map((text) => {
 const segmentIds = payload.segments.map((segment) => tokenizer.encode(segment));
 const segmentedIds = segmentIds.flat();
 const joinedIds = tokenizer.encode(payload.segments.join(""));
-process.stdout.write(JSON.stringify({ vectors, segmentIds, segmentedIds, joinedIds }));
+const invalidChecks = {};
+for (const [name, ids] of [
+  ["negative", [-1]],
+  ["outOfRange", [tokenizer.vocabSize]],
+  ["fractional", [1.5]],
+  ["invalidUtf8", [255]]
+]) {
+  try { tokenizer.decode(ids); invalidChecks[name] = "accepted"; }
+  catch (error) { invalidChecks[name] = error.name; }
+}
+const afterEos = tokenizer.decode([tokenizer.eosTokenId, tokenizer.vocabSize + 10]);
+const incompleteDecoder = new TextDecoder("utf-8", { fatal: true });
+tokenizer.decodeToken(194, incompleteDecoder);
+let incompleteFlush;
+try { tokenizer.flush(incompleteDecoder); incompleteFlush = "accepted"; }
+catch (error) { incompleteFlush = error.name; }
+const invalidStreamDecoder = new TextDecoder("utf-8", { fatal: true });
+let invalidStream;
+try { tokenizer.decodeToken(255, invalidStreamDecoder); invalidStream = "accepted"; }
+catch (error) { invalidStream = error.name; }
+const legacyPayload = {
+  ...payload.tokenizer,
+  type: "byte-bpe-v1",
+  vocab_size: payload.tokenizer.tokens.length
+};
+delete legacyPayload.eos_token_id;
+const legacyTokenizer = createByteBPETokenizer(legacyPayload);
+let legacyNullId;
+try { legacyTokenizer.decodeToken(null, new TextDecoder("utf-8", { fatal: true })); legacyNullId = "accepted"; }
+catch (error) { legacyNullId = error.name; }
+process.stdout.write(JSON.stringify({
+  vectors, segmentIds, segmentedIds, joinedIds, invalidChecks, afterEos,
+  incompleteFlush, invalidStream, legacyNullId
+}));
 """
 
 
 class PythonJavaScriptBPEParityTests(unittest.TestCase):
+    def test_bpe_learns_repeated_portuguese_words_and_symbols_without_losing_them(self):
+        training_text = (
+            "BACH aprende inteligência, programação e português brasileiro. "
+            "Moeda R$ 1.234,56; matemática π ∑ √ → ∞; emoji 🧠🚀🇧🇷. "
+        ) * 40
+        tokenizer = ByteBPETokenizer.train([training_text], vocab_size=512, min_frequency=2)
+        examples = [
+            "inteligência e programação",
+            "R$ 1.234,56; π ∑ √ → ∞",
+            "🧠🚀🇧🇷",
+            "é, café, ação e português",
+        ]
+        for sample in examples:
+            with self.subTest(sample=sample):
+                self.assertEqual(tokenizer.decode(tokenizer.encode(sample)), sample)
+        self.assertLess(
+            len(tokenizer.encode(training_text)),
+            len(training_text.encode("utf-8")),
+            "merges frequentes devem reduzir a fragmentação em relação ao fallback de bytes",
+        )
+        self.assertTrue(any(len(token) > 4 for token in tokenizer.tokens[256:]))
+
     def test_utf8_encoding_decoding_eos_and_segment_boundaries_match(self):
         if shutil.which("node") is None:
             self.skipTest("Node.js não está disponível neste ambiente.")
@@ -48,6 +103,15 @@ class PythonJavaScriptBPEParityTests(unittest.TestCase):
             "🙂 emoji, acentos e caracteres UTF-8.",
             "linha\tcom espaços  repetidos\ne tabulação.",
             "\x00byte nulo\x7f",
+            "NFC: ação, café. NFD: ação, café.",
+            "Emoji: 🧠🚀😎👩🏽‍💻👨‍👩‍👧‍👦🇧🇷1️⃣🏳️‍🌈",
+            "Matemática: ∑ ∫ √ π ≈ 3,14159; ≤ ≥ ≠ ± × ÷ → ↔ ∞.",
+            "Moedas: R$ 1.234,56; US$ 12.00; € £ ¥ ₹ ₿.",
+            "Tipografia: “aspas”; ‘apóstrofo’; — – … • § ¶ №.",
+            "Código: const x = { value: 'ação' }; return x?.value ?? null; a !== b && a >= 2;",
+            "JSON: {\"cidade\":\"Nova Esperança\",\"emoji\":\"🧠\"}; HTML: <p title=\"R$ 2\">Olá &amp; bem-vinda!</p>",
+            "Idiomas: Ελληνικά, Кириллица, العربية, हिन्दी, 日本語, 中文.",
+            "Controles: tabulação\t, quebra\n, espaço  duplo e byte \u001f.",
         ]
         segments = ["Usuário:\n", "pergunta sobre programação\n", "BACH:\n"]
 
@@ -96,6 +160,19 @@ class PythonJavaScriptBPEParityTests(unittest.TestCase):
         self.assertEqual(actual["segmentIds"], expected_segment_ids)
         self.assertEqual(actual["segmentedIds"], expected_segmented_ids)
         self.assertEqual(actual["joinedIds"], tokenizer.encode("".join(segments)))
+        self.assertEqual(actual["afterEos"], "")
+        self.assertEqual(
+            actual["invalidChecks"],
+            {
+                "negative": "RangeError",
+                "outOfRange": "RangeError",
+                "fractional": "TypeError",
+                "invalidUtf8": "TypeError",
+            },
+        )
+        self.assertEqual(actual["incompleteFlush"], "TypeError")
+        self.assertEqual(actual["invalidStream"], "TypeError")
+        self.assertEqual(actual["legacyNullId"], "RangeError")
         self.assertNotEqual(
             actual["segmentedIds"],
             actual["joinedIds"],
