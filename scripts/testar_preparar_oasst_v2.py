@@ -40,7 +40,7 @@ def fixture_rows(count=60):
 
 def approved_source_manifest_for_test():
     """Fixture sintético de teste; nunca usado pela importação real."""
-    manifest = approved_source_manifest_for_test()
+    manifest = make_source_manifest()
     for index, source in enumerate(manifest["sources"], 1):
         digest = source["dataset_file_sha256"]
         source["training_permission"] = True
@@ -465,15 +465,20 @@ class PrepareOASSTV2Tests(unittest.TestCase):
             root = Path(td)
             candidate = root / "candidate"
             candidate.mkdir()
-            manifest = approved_source_manifest_for_test()
-            manifest["sources"][0]["training_permission"] = False
+            manifest = make_source_manifest()
             (candidate / "fontes.json").write_text(json.dumps(manifest), encoding="utf-8")
             (candidate / "conversas.jsonl").write_text(
                 "".join(json.dumps(row) + "\n" for row in fixture_rows()),
                 encoding="utf-8"
             )
-            with self.assertRaisesRegex(ValueError, "sem permissão de treino"):
-                prepare(candidate, root / "prepared")
+            report = prepare(candidate, root / "prepared")
+            self.assertEqual(report["status"], "blocked_source_rights_review_pending")
+            self.assertFalse(report["training_started"])
+            self.assertFalse(report["sft_started"])
+            self.assertTrue(report["training_blockers"])
+            self.assertTrue((root / "prepared" / "preparacao.json").is_file())
+            self.assertFalse((root / "prepared" / "sft").exists())
+            self.assertFalse((root / "prepared" / "holdout").exists())
 
 
 if __name__ == "__main__":
