@@ -1,11 +1,12 @@
 name: Experimento SFT BACHGPT v2 — comparação pareada EOS
 
 on:
-  workflow_run:
-    workflows: ["BACHGPT — pré-treino Gutenberg pt-BR (candidato isolado)"]
-    types: [completed]
   workflow_dispatch:
     inputs:
+      approval_phrase:
+        description: "Digite exatamente AUTORIZO SFT COM DADOS HUMANOS E DIREITOS APROVADOS"
+        required: true
+        type: string
       eos_loss_weight:
         description: "Peso do token EOS (1.0 a 10.0)"
         required: true
@@ -18,11 +19,8 @@ on:
       oasst_run_id:
         description: "Execução que contém o pacote OASST PT-BR já revisado"
         required: true
-        default: "50837345500"
+        default: ""
         type: string
-  push:
-    paths:
-      - "scripts/trigger-sft-eos-experiment.txt"
 
 permissions:
   actions: read
@@ -34,7 +32,7 @@ concurrency:
 
 jobs:
   sft-eos-experiment:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') || github.event_name == 'push'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -55,6 +53,26 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r requirements-motor.txt
           python -m pip install -r requirements-corpus.txt
+
+      - name: Exigir aprovação manual e validar a execução-base exata
+        env:
+          APPROVAL_PHRASE: ${{ inputs.approval_phrase }}
+          BASE_RUN_ID: ${{ inputs.base_run_id }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$APPROVAL_PHRASE" = "AUTORIZO SFT COM DADOS HUMANOS E DIREITOS APROVADOS" || {
+            echo "::error::Autorização humana explícita ausente; SFT bloqueado."
+            exit 1
+          }
+          [[ "$BASE_RUN_ID" =~ ^[0-9]+$ ]] || {
+            echo "::error::base_run_id inválido."
+            exit 1
+          }
+          base_json="$(gh run view "$BASE_RUN_ID" --repo "$GITHUB_REPOSITORY" --json workflowName,status,conclusion,event,headBranch)"
+          echo "$base_json"
+          echo "$base_json" | jq -e '.workflowName == "BACHGPT — pré-treino Gutenberg pt-BR (candidato isolado)" and .status == "completed" and .conclusion == "success" and .event == "workflow_dispatch" and .headBranch == "main"' >/dev/null
 
       - name: Baixar checkpoint-base Gutenberg preservado
         uses: actions/download-artifact@v4
@@ -90,6 +108,34 @@ jobs:
           print("Checkpoint-base Gutenberg isolado:",meta["architecture"],meta["parameters"],"parâmetros; contexto",meta["context"])
           PY
 
+      - name: Validar hashes e aprovação estrita da base antes de preparar o SFT
+        run: |
+          test -s artifacts/v2-preserved/bach-core/bach_core.pt
+          test -s artifacts/v2-preserved/bach-core/tokenizer.json
+          test -s artifacts/v2-preserved/bach-core/fontes.json
+          test -s artifacts/v2-preserved/bach-core/preflight-source-readiness.json
+          test -s artifacts/v2-preserved/bach-core/preflight-strict-pretraining.json
+          test -s artifacts/v2-preserved/bach-core/preflight-token-budget.json
+          python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          root=Path("artifacts/v2-preserved/bach-core")
+          manifest=json.loads((root/"manifest.json").read_text(encoding="utf-8"))
+          preflight=json.loads((root/"preflight-strict-pretraining.json").read_text(encoding="utf-8"))
+          source=json.loads((root/"preflight-source-readiness.json").read_text(encoding="utf-8"))
+          source_sha=hashlib.sha256((root/"fontes.json").read_bytes()).hexdigest()
+          preflight_sha=hashlib.sha256((root/"preflight-strict-pretraining.json").read_bytes()).hexdigest()
+          assert manifest["source_readiness_status"]=="passed"
+          assert manifest["strict_preflight_status"]=="passed"
+          assert source["status"]=="passed"
+          assert preflight["status"]=="passed"
+          assert manifest["split_manifest_sha256"]==source_sha
+          assert manifest["strict_preflight_source_manifest_sha256"]==source_sha
+          assert manifest["strict_preflight_sha256"]==preflight_sha
+          assert preflight["summary"]["train_tokens_per_parameter"]>=20.0
+          print("Base Gutenberg validada por hash e preflight estrito.")
+          PY
+
       - name: Baixar o candidato OASST PT-BR já importado e revisado
         uses: actions/download-artifact@v4
         with:
@@ -113,9 +159,9 @@ jobs:
           assert report["status"]=="prepared_and_validated"
           assert report["no_external_holdout_in_training"] is True
           assert report["input_conversations"]>=300
-          assert report["pretrain_and_sft_train_partition"]>=200
-          assert report["external_validation_holdout"]>=25
-          assert report["external_test_holdout"]>=25
+          assert report["pretrain_and_sft_train_partition"]>=552
+          assert report["external_validation_holdout"]>=26
+          assert report["external_test_holdout"]>=26
           assert len(report["categories_train"])>=5
           base_manifest=json.loads(Path("artifacts/v2-preserved/bach-core/fontes.json").read_text(encoding="utf-8"))
           oasst_manifest=json.loads(Path("corpus_conversas/candidatos/openassistant_ptbr/fontes.json").read_text(encoding="utf-8"))
@@ -161,6 +207,17 @@ jobs:
             --epochs 5 --batch 16 --context 220 --vocab-size 2048 \
             --lr 0.00005 --seed 20261221 --preview-count 10 --preview-tokens 128 \
             --eos-loss-weight "$EOS_LOSS_WEIGHT"
+
+      - name: Preservar relatórios de preflight SFT mesmo quando bloqueados
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bachgpt-v2-sft-preflight-reports
+          path: |
+            artifacts/bach-chat-eos-control/preflight-sft.json
+            artifacts/bach-chat-eos-weighted/preflight-sft.json
+          if-no-files-found: ignore
+          retention-days: 30
 
       - name: Confirmar que o SFT preservou contexto, base e tokenizer
         run: |
