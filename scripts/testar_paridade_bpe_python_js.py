@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+"""Verify exact Byte-BPE v2 parity between the Python trainer and browser runtime."""
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+import unittest
+from pathlib import Path
+
+from tokenizador_bpe import ByteBPETokenizer
+
+ROOT = Path(__file__).resolve().parents[1]
+NODE_SCRIPT_TEMPLATE = r"""
+import fs from "node:fs";
+const { createByteBPETokenizer } = await import(__MODULE_URI__);
+const payload = JSON.parse(fs.readFileSync(0, "utf8"));
+const tokenizer = createByteBPETokenizer(payload.tokenizer);
+const vectors = payload.texts.map((text) => {
+  const ids = tokenizer.encode(text);
+  return {
+    ids,
+    decoded: tokenizer.decode(ids),
+    decodedWithEos: tokenizer.decode([...ids, tokenizer.eosTokenId]),
+    eosTokenId: tokenizer.eosTokenId
+  };
+});
+const segmentIds = payload.segments.map((segment) => tokenizer.encode(segment));
+const segmentedIds = segmentIds.flat();
+const joinedIds = tokenizer.encode(payload.segments.join(""));
+process.stdout.write(JSON.stringify({ vectors, segmentIds, segmentedIds, joinedIds }));
+"""
+
+
+class PythonJavaScriptBPEParityTests(unittest.TestCase):
+    def test_utf8_encoding_decoding_eos_and_segment_boundaries_match(self):
+        if shutil.which("node") is None:
+            self.skipTest("Node.js não está disponível neste ambiente.")
+
+        # The first merge is deliberately newline + 'p'. It makes a joined
+        # marker/body string tokenize differently from the SFT's separate segments.
+        tokenizer = ByteBPETokenizer.train(["\\np" * 40], vocab_size=300)
+        self.assertIn((10, 112), tokenizer.merges)
+
+        texts = [
+            "ação, coração, inteligência e português brasileiro.",
+            "não está; crianças; programação; informação.",
+            "🙂 emoji, acentos e caracteres UTF-8.",
+            "linha\\tcom espaços  repetidos\\ne tabulação.",
+            "\\x00byte nulo\\x7f",
+        ]
+        segments = ["Usuário:\\n", "pergunta sobre programação\\n", "BACH:\\n"]
+
+        tokenizer_payload = {
+            "type": tokenizer.format_type,
+            "vocab_size": tokenizer.vocab_size,
+            "tokens": [list(token) for token in tokenizer.tokens],
+            "merges": [list(pair) for pair in tokenizer.merges],
+            "eos_token_id": tokenizer.eos_token_id,
+        }
+        payload = json.dumps(
+            {"tokenizer": tokenizer_payload, "texts": texts, "segments": segments},
+            ensure_ascii=False,
+        )
+        module_uri = json.dumps((ROOT / "tokenizador_bpe.js").as_uri())
+        script = NODE_SCRIPT_TEMPLATE.replace("__MODULE_URI__", module_uri)
+
+        completed = subprocess.run(
+            [
+                "node",
+                "--experimental-default-type=module",
+                "--input-type=module",
+                "-e",
+                script,
+            ],
+            cwd=ROOT,
+            input=payload,
+            text=True,
+            capture_output=True,
+            check=True,
+            timeout=30,
+        )
+        actual = json.loads(completed.stdout)
+
+        self.assertEqual(len(actual["vectors"]), len(texts))
+        for text, result in zip(texts, actual["vectors"]):
+            python_ids = tokenizer.encode(text)
+            self.assertEqual(result["ids"], python_ids, f"IDs BPE divergiram para {text!r}")
+            self.assertEqual(result["decoded"], text)
+            self.assertEqual(result["decodedWithEos"], text)
+            self.assertEqual(result["decoded"], tokenizer.decode(python_ids))
+            self.assertEqual(result["eosTokenId"], tokenizer.eos_token_id)
+
+        expected_segment_ids = [tokenizer.encode(segment) for segment in segments]
+        expected_segmented_ids = [token for part in expected_segment_ids for token in part]
+        self.assertEqual(actual["segmentIds"], expected_segment_ids)
+        self.assertEqual(actual["segmentedIds"], expected_segmented_ids)
+        self.assertEqual(actual["joinedIds"], tokenizer.encode("".join(segments)))
+        self.assertNotEqual(
+            actual["segmentedIds"],
+            actual["joinedIds"],
+            "o vetor precisa demonstrar o merge que atravessa a fronteira antiga",
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

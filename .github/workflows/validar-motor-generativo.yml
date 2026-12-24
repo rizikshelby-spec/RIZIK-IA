@@ -15,6 +15,7 @@ on:
       - "exportar_motor_onnx.py"
       - "bach_runtime.js"
       - "scripts/testar_runtime_bach.js"
+      - "scripts/testar_paridade_bpe_python_js.py"
       - "requirements-motor.txt"
       - "validar_corpus.py"
       - "organizar_corpus.py"
@@ -100,6 +101,8 @@ jobs:
           node --input-type=module --check < bach_percepcao.js
           node --input-type=module --check < tokenizador_bpe.js
           node --experimental-default-type=module scripts/testar_runtime_bach.js
+          python -m py_compile scripts/testar_paridade_bpe_python_js.py
+          python -m unittest scripts.testar_paridade_bpe_python_js -v
       - name: Validar sintaxe dos validadores de corpus
         run: python -m py_compile validar_corpus.py motor_generativo.py treinar_conversas.py scripts/auditar_caminho_generativo.py
       - name: Testar procedência e permissões dos corpora
