@@ -330,6 +330,83 @@
       "commercial_use_allowed": false,
       "legal_reviewed": false,
       "note": "O cartão reporta grande volume, mas a licença CC BY-SA exige análise própria de compatibilidade. Não tratar como dataset CC0 nem como aprovado para treinamento."
+    },
+    {
+      "id": "CORAL-BRASIL-II-TALKBANK",
+      "name": "C-ORAL-BRASIL II — interações espontâneas, mídia e telefone",
+      "url": "https://talkbank.org/ca/access/C-ORAL-BRASIL-II.html",
+      "recommended_for": [
+        "human_dialogue_candidate_review",
+        "ptbr_dialogue_research"
+      ],
+      "status": "candidate_requires_recording_level_permission_and_talkbank_terms_review",
+      "license_claim": "A página TalkBank descreve o acesso e exige citação, mas não declara uma licença geral de reutilização comercial para treinamento de modelos. No subcorpus de mídia há 101 gravações; 51 da Rede Globo têm autorização de publicação e 50 não têm autorização dos titulares.",
+      "reported_scope": "Três subconjuntos: interações naturais em contexto formal, mídia e conversas telefônicas. No subconjunto de mídia, 51/101 gravações foram autorizadas pela Rede Globo; as outras 50 não têm permissão informada.",
+      "authors": "Participantes humanos em conversas espontâneas; metadados por gravação devem ser inspecionados localmente.",
+      "acceptance_rule": "Não baixar nem importar em lote. Primeiro obter os termos TalkBank vigentes e uma matriz de direitos por gravação/subcorpus. A autorização de publicação de 51 gravações não prova, sozinha, permissão para mineração, treinamento generativo/SFT, uso comercial do modelo ou distribuição de checkpoints. Usar somente gravações e transcrições com licença/consentimento escrito compatível, atribuição, proveniência e SHA-256 exatos; excluir integralmente qualquer item sem autorização individual comprovada.",
+      "exclusions": [
+        "todas as 50 gravações de mídia sem autorização expressa",
+        "qualquer gravação sem licença/consentimento escrito para treinamento generativo e uso comercial",
+        "não presumir que citação acadêmica autoriza reutilização comercial",
+        "não converter falas pessoa-pessoa em SFT assistant sem auditoria de autoria, privacidade e consentimento"
+      ],
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "checkpoint_distribution_permission": false,
+      "note": "Candidato relevante por conter diálogos espontâneos brasileiros; permanece bloqueado até confirmação de termos e direitos item a item."
+    },
+    {
+      "id": "SPEECHDATAAI-PTBR-CUSTOM-COMMERCIAL",
+      "name": "SpeechData.ai — gravação sob encomenda de diálogos espontâneos PT-BR",
+      "url": "https://www.speechdata.ai/datasets/portuguese-brazil",
+      "companion_dataset_card": "https://huggingface.co/datasets/SpeechDataAI/brazilian-portuguese-conversational-speech",
+      "recommended_for": [
+        "paid_human_dialogue_acquisition_candidate",
+        "ptbr_spontaneous_dialogue"
+      ],
+      "status": "paid_custom_recording_requires_owner_approval_pilot_and_written_contract",
+      "license_claim": "A ficha de dataset usa o rótulo speechdata-commercial e declara consentimento comercial assinado e transcrições humanas verificadas. A página comercial atual informa que PT-BR é gravado sob encomenda, que não há estoque de amostra pronta e que a contratação começa com piloto. O cartão do Hugging Face é apenas uma ficha; não hospeda os áudios.",
+      "reported_scope": "O cartão descreve 2.000 horas/200 falantes; a página comercial atual informa gravação customizada em conversas espontâneas de duas pessoas. A disponibilidade efetiva, volume, preço e escopo do produto dependem de cotação/piloto.",
+      "acceptance_rule": "Não comprar, reservar, baixar nem assumir disponibilidade sem autorização expressa do proprietário do projeto. Antes de qualquer contratação, exigir amostra, cotação e contrato que autorizem explicitamente transcrições para pré-treinamento/SFT de LLM, uso comercial do modelo, adaptação, retenção, privacidade/LGPD e distribuição de checkpoints derivados. Confirmar consentimento individual de cada participante, direitos do fornecedor, metodologia de transcrição humana, exclusões de PII, revisão independente, atribuição e hashes do lote exato.",
+      "exclusions": [
+        "não presumir que licença comercial para ASR/TTS cobre automaticamente SFT textual de LLM",
+        "não considerar o cartão sem arquivos como dados disponíveis",
+        "não adquirir sem autorização expressa e cotação aprovada",
+        "não importar amostra ou lote para treino antes de revisão independente"
+      ],
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "checkpoint_distribution_permission": false,
+      "purchase_requires_owner_approval": true,
+      "note": "Possível via de coleta com consentimento, mas é aquisição paga e sob encomenda; nenhuma compra ou solicitação de amostra foi feita."
+    },
+    {
+      "id": "COERLL-CONVERSA-BRASILEIRA",
+      "name": "Conversa Brasileira — transcrições de role-play COERLL",
+      "url": "https://coerll.utexas.edu/coerll/oer/conversa-brasileira/",
+      "recommended_for": [
+        "pretraining_text_candidate",
+        "ptbr_spoken_dialogue_lexical_coverage"
+      ],
+      "status": "candidate_requires_item_level_transcript_license_and_third_party_rights_review",
+      "license_claim": "A página COERLL identifica a coleção como CC-BY; amostras individuais exibem selo CC BY e crédito de 2013. A versão jurídica exata e o escopo de cada componente ainda precisam de confirmação.",
+      "reported_scope": "35 transcrições/vídeos de role-play entre participantes; os PDFs podem intercalar fala portuguesa com tradução inglesa, notas e conteúdo de terceiros.",
+      "author": "Orlando Kelm",
+      "publisher": "COERLL, The University of Texas at Austin",
+      "acceptance_rule": "Candidata somente a texto monolingue de pré-treinamento após auditoria individual dos 35 PDFs, confirmação da versão exata da licença, atribuição e hashes. Extrair apenas falas em português atribuídas aos participantes dentro da seção de diálogo. Remover traduções inglesas, resumos, notas, comentários, imagens, letras de músicas e outros materiais de terceiros. Não converter diálogos pessoa-pessoa em user/assistant e não usar como SFT. Excluir inicialmente cob_32 e cob_33 até revisão específica de letras de terceiros.",
+      "exclusions": [
+        "não usar como pares SFT user/assistant",
+        "não converter participantes de diálogo pessoa-pessoa em papéis user/assistant",
+        "traduções, notas, comentários, imagens e letras de terceiros sem liberação compatível",
+        "nenhum item sem versão, licença, hash e atribuição verificados"
+      ],
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "checkpoint_distribution_permission": false,
+      "note": "A licença aberta da coleção não substitui revisão da composição de cada PDF."
     }
   ],
   "training_gate": {
@@ -377,6 +454,30 @@
       "url": "https://huggingface.co/datasets/bastao/VeraCruz_PT-BR",
       "status": "blocked_pending_source_level_rights",
       "reason": "A ficha remete às licenças de mC4 e OSCAR e alerta para dados pessoais/sensíveis; sem prova por documento, não importar."
+    },
+    {
+      "id": "C-ORAL-BRASIL-MINICORPUS-2012-NC-SA",
+      "name": "Minicorpus de português brasileiro falado informal (C-ORAL-BRASIL, 2012)",
+      "url": "https://c-oral-brasil.org/english-site/brazilian_portuguese_minicorpus_2012.php",
+      "status": "excluded_noncommercial_sharealike",
+      "license": "CC BY-NC-SA 4.0",
+      "reason": "A página oficial declara CC BY-NC-SA 4.0. A condição NãoComercial não atende ao requisito de treinamento e operação comercial da BACH. Não importar para o corpus de treino; pode ser citado em pesquisa acadêmica não comercial somente conforme a licença."
+    },
+    {
+      "id": "ASR-BPCSC-PTBR-NC-ND",
+      "name": "ASR-BPCSC — Brazilian Portuguese Conversational Speech Corpus",
+      "url": "https://magichub.com/datasets/brazilian-portuguese-conversational-speech-corpus/",
+      "status": "excluded_noncommercial_no_derivatives",
+      "license": "CC BY-NC-ND 4.0",
+      "reason": "A ficha descreve 10 horas de conversas espontâneas transcritas, mas a licença publicada é CC BY-NC-ND 4.0. As cláusulas NãoComercial e SemDerivações impedem seu uso no pipeline de treinamento comercial da BACH sob a política atual."
+    },
+    {
+      "id": "CERTAS-PALAVRAS-PTBR-NC",
+      "name": "Certas Palavras — rádio brasileiro, diálogos multi-speaker",
+      "url": "https://huggingface.co/datasets/nilc-nlp/certas_palavras/",
+      "status": "excluded_noncommercial",
+      "license": "CC BY-NC 4.0",
+      "reason": "A ficha do projeto declara CC BY-NC 4.0. Apesar de ser um corpus de diálogos espontâneos multi-speaker em PT-BR com valor de pesquisa, a restrição NãoComercial não atende ao uso comercial da BACH."
     }
   ],
   "data_tracks": [
