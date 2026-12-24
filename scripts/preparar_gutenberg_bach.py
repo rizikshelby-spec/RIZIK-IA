@@ -196,6 +196,33 @@ def download_clean_text(
     return payload, url
 
 
+def _registry_bool(value: object) -> bool:
+    return str(value or "").strip().casefold() in {"yes", "true", "1"}
+
+
+def _review_record(
+    registry_record: dict[str, str],
+    prefix: str,
+    scope_fields: tuple[str, ...],
+) -> dict:
+    return {
+        "reviewer_pseudonym": str(registry_record.get(f"{prefix}_reviewer_pseudonym", "")).strip(),
+        "decision": str(registry_record.get(f"{prefix}_decision", "")).strip(),
+        "review_date": str(registry_record.get(f"{prefix}_review_date", "")).strip(),
+        "evidence_ref": str(registry_record.get(f"{prefix}_evidence_ref", "")).strip(),
+        "independent_from_project_owner": _registry_bool(
+            registry_record.get(f"{prefix}_independent_from_project_owner", "")
+        ),
+        "document_sha256": str(
+            registry_record.get(f"{prefix}_document_sha256", "")
+        ).strip().lower(),
+        **{
+            field: _registry_bool(registry_record.get(f"{prefix}_{field}", ""))
+            for field in scope_fields
+        },
+    }
+
+
 def build_source_record(work: dict, registry_record: dict[str, str], approval_evidence: str) -> dict:
     source_id = f"gutenberg-{work['ebook_id']}"
     return {
@@ -213,11 +240,27 @@ def build_source_record(work: dict, registry_record: dict[str, str], approval_ev
         "authorization_evidence": approval_evidence,
         "license_evidence_url": registry_record["license_evidence_url"],
         "attribution_obligations": registry_record["attribution_obligations"],
-        "review_status": "owner_confirmed_item_level_rights_review",
+        "review_status": "independent_review_pending_until_all_three_roles_approved",
+        "content_review": _review_record(
+            registry_record,
+            "content",
+            ("edition_integrity_verified", "third_party_materials_reviewed", "privacy_reviewed"),
+        ),
+        "independent_rights_review": _review_record(
+            registry_record,
+            "rights",
+            ("jurisdiction_brazil", "rights_verified", "training_permitted", "adaptation_permitted"),
+        ),
+        "commercial_review": _review_record(
+            registry_record,
+            "commercial",
+            ("model_training_permitted", "commercial_use_permitted", "checkpoint_distribution_permitted"),
+        ),
         "rights_registry_record": dict(registry_record),
         "review_scope_note": (
-            "Revisão humana item a item registrada no rights_registry.tsv do lote aprovado. "
-            "Não é apresentada como parecer jurídico externo nem como revisão independente por três revisores."
+            "Os pareceres independentes permanecem pendentes enquanto os campos do registro estiverem vazios. "
+            "Cada revisor deve informar o SHA-256 do texto que efetivamente analisou; o preparador nunca "
+            "preenche esse hash em nome do revisor."
         ),
     }
 
