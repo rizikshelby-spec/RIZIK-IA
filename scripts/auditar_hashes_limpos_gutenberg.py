@@ -31,8 +31,8 @@ def build_clean_hash_report(
         raise ValueError("IDs do manifesto candidato não correspondem aos cinco itens suplementares.")
     if import_report.get("works_requested") != len(EXPECTED_IDS):
         raise ValueError("O importador não recebeu exatamente cinco obras.")
-    if import_report.get("works_processed") != len(EXPECTED_IDS) or import_report.get("works_rejected") != 0:
-        raise ValueError("Uma ou mais obras falharam na limpeza oficial.")
+    if import_report.get("works_processed", 0) + import_report.get("works_rejected", 0) != len(EXPECTED_IDS):
+        raise ValueError("Contagem processada/rejeitada não reconcilia com os cinco IDs.")
     if import_report.get("training_started") is not False:
         raise ValueError("Sinalização inesperada de treinamento.")
     if import_report.get("active_corpus_modified") is not False or import_report.get("checkpoint_modified") is not False:
@@ -44,12 +44,47 @@ def build_clean_hash_report(
         raise ValueError("Manifesto de limpeza sem fontes/documentos.")
     source_by_id = {str(x["source_ebook_id"]): x for x in sources}
     document_by_source = {str(x["source_id"]).split("-")[-1]: x for x in documents}
-    if set(source_by_id) != set(EXPECTED_IDS) or set(document_by_source) != set(EXPECTED_IDS):
-        raise ValueError("Saída limpa não contém exatamente os cinco IDs esperados.")
+    rejected_by_id = {str(x["ebook_id"]): x for x in import_report.get("rejected_books", [])}
+    processed_ids = set(source_by_id)
+    if processed_ids != set(document_by_source):
+        raise ValueError("Fontes e documentos limpos não correspondem.")
+    if processed_ids & set(rejected_by_id):
+        raise ValueError("Um mesmo ID está marcado como processado e rejeitado.")
+    if processed_ids | set(rejected_by_id) != set(EXPECTED_IDS):
+        raise ValueError("IDs processados/rejeitados não cobrem exatamente as cinco obras.")
+    if len(processed_ids) != import_report.get("works_processed"):
+        raise ValueError("Contagem de manifest sources não corresponde ao import report.")
 
     result_rows = []
     for ebook_id in EXPECTED_IDS:
         candidate = by_id[ebook_id]
+        if ebook_id in rejected_by_id:
+            reject = rejected_by_id[ebook_id]
+            reason = str(reject.get("reason", "")).strip()
+            if not reason:
+                raise ValueError(f"PG-{ebook_id}: rejeição sem motivo explícito.")
+            result_rows.append({
+                "source_id": candidate["source_id"],
+                "ebook_id": ebook_id,
+                "title": candidate["title"],
+                "author": candidate["author"],
+                "source_url": candidate["ebook_url"],
+                "source_raw_sha256": candidate["source_sha256"],
+                "source_body_sha256": candidate["body_sha256"],
+                "clean_text_sha256": None,
+                "review_hash_binding": "not_ready_clean_text_hash_missing",
+                "review_ready": False,
+                "cleaning_status": "blocked_by_official_cleaner",
+                "cleaning_block_reason": reason,
+                "training_permission": False,
+                "commercial_use_allowed": False,
+                "checkpoint_distribution_permission": False,
+                "independent_reviews_complete": False,
+                "imported_to_active_corpus": False,
+                "split": None,
+            })
+            continue
+
         clean_source = source_by_id[ebook_id]
         document = document_by_source[ebook_id]
         raw_hash = str(clean_source.get("source_sha256", "")).lower()
@@ -87,6 +122,8 @@ def build_clean_hash_report(
             "figure_markers_removed": clean_source["figure_markers_removed"],
             "family": document.get("family"),
             "review_hash_binding": "clean_text_sha256",
+            "review_ready": True,
+            "cleaning_status": "passed_official_cleaner",
             "training_permission": False,
             "commercial_use_allowed": False,
             "checkpoint_distribution_permission": False,
@@ -95,18 +132,24 @@ def build_clean_hash_report(
             "split": None,
         })
 
+    rejected_ids = sorted(set(rejected_by_id))
     return {
         "schema_version": 1,
-        "status": "clean_hashes_pinned_pending_human_review",
+        "status": "blocked_cleaning_rejections" if rejected_ids else "clean_hashes_pinned_pending_human_review",
         "records_count": len(result_rows),
+        "review_ready_count": len(processed_ids),
+        "blocked_count": len(rejected_ids),
+        "review_ready_ids": [x["ebook_id"] for x in result_rows if x["review_ready"]],
+        "blocked_ids": rejected_ids,
         "records": result_rows,
         "cleaner": "scripts/importar_gutenberg_ptbr_review.py::clean_payload",
-        "review_hash_binding": "Reviewers must examine the exact NFC-normalized cleaned text identified by clean_text_sha256. The raw/body hashes are provenance links only.",
+        "review_hash_binding": "Only review_ready records can be reviewed for approval, and reviewers must examine the exact NFC-normalized cleaned text identified by clean_text_sha256. Raw/body hashes are provenance links only.",
         "limitations": [
             "Clean hashes identify exact bytes emitted by the current production quarantine cleaner, not legal permissions.",
-            "The clean text files are held only in temporary runner storage and are not uploaded or committed.",
+            "Clean text files are held only in temporary runner storage and are not uploaded or committed.",
+            "Items rejected by the official cleaner remain blocked; no filter was relaxed to force hashes.",
             "A code or cleaner change that alters output bytes requires new hashes and fresh reviews.",
-            "The three João Marques works remain one author family.",
+            "The three João Marques works remain one author family even if some are blocked from clean-text review.",
         ],
         "side_effects": {
             "source_text_committed": False,
@@ -118,7 +161,7 @@ def build_clean_hash_report(
             "sft_started": False,
             "checkpoint_modified": False,
         },
-        "next_gate": "Three distinct human reviews per source bound to clean_text_sha256, followed by Brazil rights, diversity and strict corpus preflight.",
+        "next_gate": "Obtain three distinct human reviews bound to clean_text_sha256 for review-ready sources; resolve wrapper rejection for blocked sources without weakening the cleaner; then run Brazil rights, diversity and strict corpus preflight.",
     }
 
 
