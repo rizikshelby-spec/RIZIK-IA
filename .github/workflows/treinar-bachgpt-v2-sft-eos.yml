@@ -214,47 +214,43 @@ jobs:
           python exportar_motor_onnx.py --checkpoint artifacts/bach-chat-eos-control/bach_core.pt --tokenizer artifacts/bach-chat-eos-control/tokenizer.json --out artifacts/bach-chat-eos-control/bach_core.onnx
           python exportar_motor_onnx.py --checkpoint artifacts/bach-chat-eos-weighted/bach_core.pt --tokenizer artifacts/bach-chat-eos-weighted/tokenizer.json --out artifacts/bach-chat-eos-weighted/bach_core.onnx
 
-      - name: Executar exatamente o mesmo benchmark para os dois candidatos
-        run: |
-          python avaliar_bach.py --checkpoint artifacts/bach-chat-eos-control/bach_core.pt --tokenizer artifacts/bach-chat-eos-control/tokenizer.json --max-new-tokens 96 --temperature 0.7 --top-k 40 --seed 20261221
-          cp "$(ls -t avaliacao/resultados/benchmark-*.json | head -n 1)" artifacts/bach-chat-eos-control/benchmark.json
-          python avaliar_bach.py --checkpoint artifacts/bach-chat-eos-weighted/bach_core.pt --tokenizer artifacts/bach-chat-eos-weighted/tokenizer.json --max-new-tokens 96 --temperature 0.7 --top-k 40 --seed 20261221
-          cp "$(ls -t avaliacao/resultados/benchmark-*.json | head -n 1)" artifacts/bach-chat-eos-weighted/benchmark.json
-
-      - name: Comparar controle e EOS ponderado na mesma base de dados
+      - name: Comparar controle e EOS ponderado em holdout e previews (sem usar os 31 casos)
+        env:
+          GITHUB_RUN_ID: ${{ github.run_id }}
         run: |
           python - <<'PY'
-          import json
+          import json, os
           from pathlib import Path
           root=Path("artifacts")
-          control=root/"bach-chat-eos-control"
-          weighted=root/"bach-chat-eos-weighted"
           prep=json.loads((root/"oasst-v2-training/preparacao.json").read_text(encoding="utf-8"))
-          control_manifest=json.loads((control/"manifest.json").read_text(encoding="utf-8"))
-          weighted_manifest=json.loads((weighted/"manifest.json").read_text(encoding="utf-8"))
-          control_report=json.loads((control/"benchmark.json").read_text(encoding="utf-8"))
-          weighted_report=json.loads((weighted/"benchmark.json").read_text(encoding="utf-8"))
-          assert control_manifest["dataset_sha256"]==weighted_manifest["dataset_sha256"]
-          assert control_manifest["dataset_sha256"]==prep["sft_dataset_sha256"]
-          assert control_manifest["base_checkpoint_sha256"]==weighted_manifest["base_checkpoint_sha256"]
-          def metrics(report):
-              results=[x for x in report.get("results",[]) if isinstance(x,dict)]
-              gate=report.get("quality_gate") or {}
-              eos=sum(x.get("eos_reached") is True for x in results)
+          def metrics(name):
+              folder=root/name
+              manifest=json.loads((folder/"manifest.json").read_text(encoding="utf-8"))
+              previews=[json.loads(line) for line in (folder/"generation_previews.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
+              eos=sum(item.get("eos_reached") is True for item in previews)
+              update=manifest.get("neural_update") or {}
               return {
-                  "cases_passed":gate.get("cases_passed",0),
-                  "cases_total":gate.get("cases_total",len(results)),
-                  "checks_passed":gate.get("checks_passed",0),
-                  "checks_total":gate.get("checks_total",0),
-                  "eos_reached":eos,
-                  "eos_total":len(results),
-                  "eos_rate":round(eos/max(1,len(results)),4)
+                  "eos_loss_weight":manifest.get("eos_loss_weight"),
+                  "validation_loss":manifest.get("best_validation_loss"),
+                  "test_loss":manifest.get("test_loss"),
+                  "best_epoch":manifest.get("best_epoch"),
+                  "optimizer_steps":update.get("optimizer_steps"),
+                  "weights_changed":update.get("weights_changed"),
+                  "validation_improved":update.get("validation_improved"),
+                  "preview_eos_reached":eos,
+                  "preview_total":len(previews),
+                  "preview_eos_rate":round(eos/max(1,len(previews)),6)
               }
-          control_metrics=metrics(control_report)
-          weighted_metrics=metrics(weighted_report)
+          control=metrics("bach-chat-eos-control")
+          weighted=metrics("bach-chat-eos-weighted")
+          cm=json.loads((root/"bach-chat-eos-control/manifest.json").read_text(encoding="utf-8"))
+          wm=json.loads((root/"bach-chat-eos-weighted/manifest.json").read_text(encoding="utf-8"))
+          assert cm["dataset_sha256"]==wm["dataset_sha256"]==prep["sft_dataset_sha256"]
+          assert cm["base_checkpoint_sha256"]==wm["base_checkpoint_sha256"]
           comparison={
-              "schema_version":1,
-              "status":"paired_comparison_completed_not_published",
+              "schema_version":2,
+              "status":"paired_comparison_completed_neural_eval_pending",
+              "training_run_id":int(os.environ["GITHUB_RUN_ID"]),
               "dataset":{
                   "input_conversations":prep["input_conversations"],
                   "train_conversations":prep["pretrain_and_sft_train_partition"],
@@ -263,33 +259,23 @@ jobs:
                   "sha256":prep["sft_dataset_sha256"],
                   "same_dataset_for_both":True
               },
-              "matched_control":{
-                  "eos_loss_weight":control_manifest.get("eos_loss_weight"),
-                  "validation_loss":control_manifest.get("best_validation_loss"),
-                  "test_loss":control_manifest.get("test_loss"),
-                  "best_epoch":control_manifest.get("best_epoch"),
-                  **control_metrics
-              },
-              "matched_weighted":{
-                  "eos_loss_weight":weighted_manifest.get("eos_loss_weight"),
-                  "validation_loss":weighted_manifest.get("best_validation_loss"),
-                  "test_loss":weighted_manifest.get("test_loss"),
-                  "best_epoch":weighted_manifest.get("best_epoch"),
-                  **weighted_metrics
-              },
+              "matched_control":control,
+              "matched_weighted":weighted,
               "delta_weighted_minus_control":{
-                  "validation_loss":round(weighted_manifest.get("best_validation_loss",0)-control_manifest.get("best_validation_loss",0),6),
-                  "test_loss":round(weighted_manifest.get("test_loss",0)-control_manifest.get("test_loss",0),6),
-                  "eos_count":weighted_metrics["eos_reached"]-control_metrics["eos_reached"],
-                  "case_passed":weighted_metrics["cases_passed"]-control_metrics["cases_passed"],
-                  "checks_passed":weighted_metrics["checks_passed"]-control_metrics["checks_passed"]
+                  "validation_loss":round(weighted["validation_loss"]-control["validation_loss"],6),
+                  "test_loss":round(weighted["test_loss"]-control["test_loss"],6),
+                  "preview_eos_rate":round(weighted["preview_eos_rate"]-control["preview_eos_rate"],6)
               },
-              "quality_gate_passed":(weighted_report.get("quality_gate") or {}).get("passed") is True,
+              "benchmark31_executed":False,
+              "benchmark31_cases_used":False,
+              "neural_generalization_required_before_benchmark31":True,
+              "quality_gate_passed":False,
+              "publication_approved":False,
               "publication":"blocked_by_design_this_workflow_never_publishes"
           }
-          payload=json.dumps(comparison,ensure_ascii=False,indent=2)+"\n"
-          (control/"comparison.json").write_text(payload,encoding="utf-8")
-          (weighted/"comparison.json").write_text(payload,encoding="utf-8")
+          payload=json.dumps(comparison,ensure_ascii=False,indent=2)+"\\n"
+          for name in ("bach-chat-eos-control","bach-chat-eos-weighted"):
+              (root/name/"comparison.json").write_text(payload,encoding="utf-8")
           (root/"bachgpt-v2-eos-matched-comparison.json").write_text(payload,encoding="utf-8")
           print(payload)
           PY
