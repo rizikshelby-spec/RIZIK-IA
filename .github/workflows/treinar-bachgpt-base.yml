@@ -90,7 +90,8 @@ jobs:
           assert report["training_started"] is False
           assert report["checkpoint_modified"] is False
           print("Artefato é candidato; somente o preflight estrito pode liberar treinamento.")
-          PYң
+          PY
+
       - name: Configurar Python
         uses: actions/setup-python@v5
         with:
