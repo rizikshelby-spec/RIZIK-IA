@@ -3,7 +3,7 @@ from pathlib import Path
 import torch
 from motor_generativo import CharTokenizer, BACHGPT
 from tokenizador_bpe import ByteBPETokenizer
-from treinar_conversas import MIN_EXTERNAL_HOLDOUT_EXAMPLES, split_conversations, encode_conversation, load_conversations, load_base_model, build_training_provenance, generate_validation_previews, masked_token_weights, effective_example_target_count, masked_loss_components, validate_base_pretraining_approval, audit_sft_readiness
+from treinar_conversas import MIN_EXTERNAL_HOLDOUT_EXAMPLES, fingerprint_state_dict, measure_neural_update, split_conversations, encode_conversation, load_conversations, load_base_model, build_training_provenance, generate_validation_previews, masked_token_weights, effective_example_target_count, masked_loss_components, validate_base_pretraining_approval, audit_sft_readiness
 
 def families(i):
     return {
@@ -27,6 +27,37 @@ def independent_rows(count):
 
 
 class ConversationalTrainingTests(unittest.TestCase):
+    def test_neural_update_evidence_detects_real_parameter_changes_and_hashes(self):
+        initial = {
+            "embedding.weight": torch.zeros((3, 2), dtype=torch.float32),
+            "layer.bias": torch.zeros((2,), dtype=torch.float32),
+        }
+        updated = {
+            "embedding.weight": torch.tensor([[0.0, 0.0], [0.125, 0.0], [0.0, 0.0]]),
+            "layer.bias": torch.tensor([0.0, -0.25]),
+        }
+        evidence = measure_neural_update(initial, updated)
+        self.assertTrue(evidence["weights_changed"])
+        self.assertEqual(evidence["parameters_total"], 8)
+        self.assertEqual(evidence["parameters_changed"], 2)
+        self.assertEqual(evidence["tensors_changed"], 2)
+        self.assertGreater(evidence["parameter_delta_l2"], 0)
+        self.assertNotEqual(evidence["initial_state_dict_sha256"], evidence["candidate_state_dict_sha256"])
+
+    def test_neural_update_evidence_rejects_unchanged_weights(self):
+        state = {"layer.weight": torch.ones((2, 2), dtype=torch.float32)}
+        evidence = measure_neural_update(state, state)
+        self.assertFalse(evidence["weights_changed"])
+        self.assertEqual(evidence["parameters_changed"], 0)
+        self.assertEqual(evidence["parameter_delta_l2"], 0.0)
+        self.assertEqual(evidence["initial_state_dict_sha256"], evidence["candidate_state_dict_sha256"])
+
+    def test_neural_update_evidence_rejects_checkpoint_structure_mismatch(self):
+        initial = {"layer.weight": torch.zeros((2, 2))}
+        candidate = {"layer.weight": torch.zeros((2, 3))}
+        with self.assertRaisesRegex(ValueError, "Forma do tensor mudou"):
+            measure_neural_update(initial, candidate)
+
     def setUp(self):
         self.rows=[
             {"user":f"pergunta {i}","assistant":f"resposta BACH {i}","source_id":"S1",
