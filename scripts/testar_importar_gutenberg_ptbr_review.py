@@ -140,7 +140,7 @@ class GutenbergReviewImporterTests(unittest.TestCase):
             importer.clean_payload(raw,"12345",remove_gutenberg_end_credit=True)
 
     def test_clean_payload_keeps_gutenberg_end_credit_blocked_without_opt_in(self):
-        body=("Texto narrativo em português brasileiro. " * 1200)
+        body=("Texto narrativo em português brasileiro. " * 3000)
         raw=(
             "*** START OF THE PROJECT GUTENBERG EBOOK TESTE ***\n"
             + body
