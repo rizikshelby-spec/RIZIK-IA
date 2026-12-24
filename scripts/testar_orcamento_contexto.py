@@ -35,7 +35,7 @@ class ContextBudgetParityTests(unittest.TestCase):
 
     def test_numeric_edge_cases_match_javascript_coercion(self):
         self.assertEqual(plan_context_budget(20, float("inf"), 96)["max_new_tokens"], 96)
-        self.assertEqual(plan_context_budget(20, float("-inf"), 96)["prompt_budget"], 0 if False else 1)
+        self.assertEqual(plan_context_budget(20, float("-inf"), 96)["prompt_budget"], 1)
         self.assertEqual(plan_context_budget(20, 256, float("inf"))["max_new_tokens"], 512)
         self.assertEqual(plan_context_budget(20, 256, float("-inf"))["max_new_tokens"], 1)
         self.assertEqual(plan_context_budget(20, float("nan"), 96)["prompt_budget"], 160)
