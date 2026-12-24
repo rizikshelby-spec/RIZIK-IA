@@ -778,10 +778,10 @@ def main():
     })
     sft_preflight_path=out/"preflight-sft.json"
     sft_preflight_path.write_text(
-        json.dumps(sft_preflight,ensure_ascii=False,indent=2)+"\\n",
+        json.dumps(sft_preflight,ensure_ascii=False,indent=2)+"\n",
         encoding="utf-8",
     )
-    print("PRE-FLIGHT SFT BACH:\\n"+json.dumps(sft_preflight,ensure_ascii=False,indent=2),flush=True)
+    print("PRE-FLIGHT SFT BACH:\n"+json.dumps(sft_preflight,ensure_ascii=False,indent=2),flush=True)
     if sft_preflight["status"]!="passed":
         raise SystemExit(
             "SFT BLOQUEADO ANTES DO OTIMIZADOR: "
