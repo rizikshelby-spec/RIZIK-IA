@@ -149,3 +149,19 @@ Fontes consultadas:
 - https://talkbank.org/ca/access/C-ORAL-BRASIL-II.html
 - https://huggingface.co/datasets/lucianfialho/atos-de-fala-ptbr-dataset
 - https://huggingface.co/datasets/semfence/ptbr-sentences
+
+
+## Pirá 2.0 — divergência de licença e autoria não identificada (24/12/2026)
+
+O candidato Pirá foi revisado sem baixar ou importar arquivos para a BACH. O cartão do Hugging Face e o README do projeto declaram **CC BY 4.0** para o dataset; entretanto, o arquivo `LICENSE` na raiz do repositório upstream contém o texto **CC0 1.0**. Essas declarações podem ter escopos diferentes, mas a documentação consultada não reconcilia quais arquivos/campos cada uma cobre. A BACH não escolhe uma delas por inferência.
+
+A metodologia publicada informa 3.891 abstracts científicos da Scopus e 189 excertos de relatórios da ONU como textos-base; voluntários criaram perguntas em português e inglês e avaliaram conjuntos de QA. A política de text-mining da Scopus mencionada pelo projeto limita o uso indicado a pesquisa não comercial. Acesso gratuito aos relatórios da ONU tampouco comprova, isoladamente, permissão para copiar seus excertos para treino comercial. O pacote contém ainda traduções e paráfrases automáticas.
+
+O schema público não oferece IDs estáveis de cada colaborador. Portanto, não é possível demonstrar diversidade independente de autoria nem fazer um split SFT confiável por autor com os campos publicados. A natureza de pergunta/resposta científica também não transforma o conteúdo em diálogo espontâneo pessoa-pessoa.
+
+**Decisão:** manter Pirá em quarentena, fora do pré-treino/SFT comercial e fora dos 31 casos. Qualquer reavaliação depende de esclarecimento escrito do titular sobre CC BY 4.0 versus CC0 1.0, escopo por arquivo/campo, direitos das contribuições humanas, relação com os textos Scopus/ONU e permissão explícita para treinamento comercial e distribuição de checkpoints. Não exportar abstracts, excertos, traduções ou paráfrases. Não declarar IDs/autores inexistentes.
+
+Fontes:
+- https://huggingface.co/datasets/paulopirozelli/pira (cartão CC BY 4.0; revisão imutável `756f73c8a52e2b0fbdc8f42569e1e8c6f3865a49`)
+- https://github.com/C4AI/Pira (README declara CC BY 4.0; metodologia e proveniência dos textos-base)
+- https://github.com/C4AI/Pira/blob/main/LICENSE (arquivo LICENSE contém CC0 1.0)

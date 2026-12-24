@@ -188,5 +188,23 @@ class TestCatalogoFontes(unittest.TestCase):
         self.assertIn("CC BY-NC", source["exclusions"])
         self.assertIn("CC BY-NC-SA", source["exclusions"])
 
+
+    def test_pira_license_scope_conflict_and_missing_contributor_ids_keep_qa_quarantined(self):
+        data = json.loads(CATALOG.read_text(encoding="utf-8"))
+        source = next(x for x in data["candidates"] if x["id"] == "PIRA-PTBR-QA-LICENSE-SCOPE-CONFLICT")
+        self.assertIn("CC BY 4.0", source["license_claim"])
+        self.assertIn("CC0 1.0", source["license_claim"])
+        self.assertIn("Scopus", source["reported_scope"])
+        self.assertIn("ONU", source["reported_scope"])
+        self.assertIn("não fornece IDs estáveis", source["authorship"])
+        self.assertIn("nem fingir split independente por colaborador", source["acceptance_rule"])
+        self.assertNotEqual(source["status"], "approved")
+        self.assertFalse(source["training_permission"])
+        self.assertFalse(source["commercial_use_allowed"])
+        self.assertFalse(source["legal_reviewed"])
+        self.assertFalse(source["checkpoint_distribution_permission"])
+        self.assertFalse(source["sft_eligible"])
+        self.assertIn("abstracts Scopus", source["exclusions"][0])
+
 if __name__ == "__main__":
     unittest.main()
