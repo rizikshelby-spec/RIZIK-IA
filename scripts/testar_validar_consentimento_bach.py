@@ -63,6 +63,7 @@ def make_record(status="pending", all_permissions=False):
     return {
         "schema_version": 2,
         "conversation_id": "conversation-001",
+        "cohort_id": "cohort-train-001",
         "source_id": "BACH-HUMAN-CONSENT-001",
         "content_sha256": hashlib.sha256(b"redacted-test-content").hexdigest(),
         "language": "pt-BR",
@@ -190,6 +191,12 @@ class ConsentValidationTests(unittest.TestCase):
         record = make_record("pending", all_permissions=False)
         self.assertFalse(record["participants"][0]["contribution_rights"]["grant_signed"])
         self.assertTrue(validate_record(record)["valid"])
+
+    def test_consent_record_must_use_a_reserved_v2_cohort_id(self):
+        record = make_record()
+        record["cohort_id"] = "cohort-train-9999"
+        with self.assertRaisesRegex(ConsentValidationError, "cohort_id inválido"):
+            validate_record(record)
 
     def test_old_consent_schema_version_is_rejected(self):
         record = make_record()
