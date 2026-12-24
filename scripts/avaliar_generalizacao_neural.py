@@ -184,6 +184,9 @@ def main():
     publication_approved=published and quality_ok and human_ok and neural_pass
     report_path=Path(a.report); report=json.loads(report_path.read_text(encoding="utf-8"))
     runtime_ok=report.get("tasks_total")==23 and report.get("tasks_passed")==23 and report.get("benchmark31_excluded") is True and report.get("holdout31_used") is False
+    training_run_file=root/"training_run_id.txt"
+    candidate_training_run_id=training_run_file.read_text(encoding="utf-8").strip() if training_run_file.exists() else ""
+    report["candidate_training_run_id"]=candidate_training_run_id
     report["neural_generalization"]={"passed":neural_pass,
         "status":"passed_neural_evidence_only" if neural_pass else "blocked_neural_evidence",
         "model_role":"approved_conversational_checkpoint" if publication_approved else "candidate_neural_evidence_only",
