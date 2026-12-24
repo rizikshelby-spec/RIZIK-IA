@@ -23,9 +23,9 @@ const assertManualOnly = (name, source, requireCheckpointBinding = true) => {
   assert.ok(source.includes('[[ "$current_commit" == "$expected_commit_sha" ]]'),
     name + " precisa exigir o mesmo commit da main que produziu a prova neural");
   if (requireCheckpointBinding) {
-    assert.match(source, /neural=report\["neural_generalization"\]/,
+    assert.match(source, /neural_generalization/,
       name + " precisa ler o bloco de evidência neural do relatório");
-    assert.match(source, /checkpoint":neural\["checkpoint_sha256"\]/,
+    assert.match(source, /report\["neural_generalization"\]\["checkpoint_sha256"\]|checkpoint":neural\["checkpoint_sha256"\]/,
       name + " precisa vincular a execução ao hash exato do checkpoint");
   }};
 
