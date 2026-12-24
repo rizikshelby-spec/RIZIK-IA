@@ -738,13 +738,49 @@ def main():
     if not math.isfinite(args.lr) or args.lr<=0 or not 0<=args.warmup_ratio<1 or not 0<=args.min_lr_ratio<=1:
         raise SystemExit("lr deve ser positiva; warmup-ratio deve ficar em [0,1) e min-lr-ratio em [0,1].")
     random.seed(args.seed); torch.manual_seed(args.seed)
-    validate_conversation_corpus(args.data,Path(args.data).parent/"fontes.json")
-    training_provenance=build_training_provenance(args.data)
+    out=Path(args.out_dir)
+    try:
+        validate_conversation_corpus(args.data,Path(args.data).parent/"fontes.json")
+        training_provenance=build_training_provenance(args.data)
+    except (OSError,ValueError,KeyError) as exc:
+        out.mkdir(parents=True,exist_ok=True)
+        data_path=Path(args.data)
+        source_path=data_path.parent/"fontes.json"
+        blocked={
+            "schema_version":1,
+            "status":"blocked_source_rights_review_pending",
+            "blockers":[str(exc)],
+            "dataset_sha256":hashlib.sha256(data_path.read_bytes()).hexdigest() if data_path.is_file() else None,
+            "source_manifest_sha256":hashlib.sha256(source_path.read_bytes()).hexdigest() if source_path.is_file() else None,
+            "training_started":False,
+            "optimizer_created":False,
+            "checkpoint_modified":False,
+        }
+        (out/"preflight-sft.json").write_text(
+            json.dumps(blocked,ensure_ascii=False,indent=2)+"\\n",
+            encoding="utf-8",
+        )
+        raise SystemExit(f"SFT BLOQUEADO ANTES DO CHECKPOINT: proveniência/direitos incompletos: {exc}") from exc
     rows=load_conversations(args.data); train_rows,val_rows,test_rows=split_conversations(rows,args.seed)
     try:
         # Confirma o preflight estrito e os hashes antes de desserializar o checkpoint.
         base_preflight=validate_base_pretraining_approval(args.base_dir)
     except (OSError,ValueError,KeyError) as exc:
+        out.mkdir(parents=True,exist_ok=True)
+        blocked={
+            "schema_version":1,
+            "status":"blocked_base_pretraining_not_approved",
+            "blockers":[str(exc)],
+            "dataset_sha256":training_provenance["dataset_sha256"],
+            "source_manifest_sha256":training_provenance["source_manifest_sha256"],
+            "training_started":False,
+            "optimizer_created":False,
+            "checkpoint_modified":False,
+        }
+        (out/"preflight-sft.json").write_text(
+            json.dumps(blocked,ensure_ascii=False,indent=2)+"\\n",
+            encoding="utf-8",
+        )
         raise SystemExit(f"SFT BLOQUEADO: base sem preflight estrito aprovado: {exc}") from exc
     device="cuda" if torch.cuda.is_available() else "cpu"
     model,tokenizer,cfg,base_hashes=load_base_model(args.base_dir,device,args.context)
@@ -757,7 +793,6 @@ def main():
     total_train_assistant_tokens=sum(sum(window[2]) for window in train)
     total_val_assistant_tokens=sum(sum(window[2]) for window in val)
     total_test_assistant_tokens=sum(sum(window[2]) for window in test)
-    out=Path(args.out_dir)
     out.mkdir(parents=True,exist_ok=True)
     try:
         sft_preflight=audit_sft_readiness(
