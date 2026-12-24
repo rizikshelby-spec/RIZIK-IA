@@ -34,6 +34,7 @@ assert.equal(Intelligence.compareFractions(1, -2, -1, 2), 0,
 assert.throws(() => Intelligence.compareFractions(1, 0, 2, 3), /denominador.*zero/i,
   "denominador zero deve ser rejeitado");
 
+
 const independentProblems = [
   {
     category: "porcentagem",
