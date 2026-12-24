@@ -77,13 +77,13 @@ jobs:
               if "independent content reviewer is missing" not in message:
                   raise
               with open(__import__("os").environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as out:
-                  out.write("approved=false\\n")
-                  out.write("status=blocked_pending_independent_reviews\\n")
+                  out.write("approved=false\n")
+                  out.write("status=blocked_pending_independent_reviews\n")
               print(json.dumps({"status":"blocked_pending_independent_reviews","reason":message,"download_started":False,"training_started":False}))
           else:
               with open(__import__("os").environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as out:
-                  out.write("approved=true\\n")
-                  out.write("status=approved\\n")
+                  out.write("approved=true\n")
+                  out.write("status=approved\n")
               print("Gutenberg independent review gate passed.")
           PY
 
