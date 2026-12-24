@@ -91,13 +91,28 @@ jobs:
           test -s artifacts/v2-preserved/bach-chat/benchmark.json
           test -s artifacts/v2-preserved/bach-core/fontes.json
           test -s artifacts/v2-preserved/bach-core/preflight-strict-pretraining.json
+          test -s artifacts/v2-preserved/bach-core/preflight-source-rights.json
+          test -s artifacts/v2-preserved/bach-core/preflight-token-budget.json
           test -s artifacts/v2-preserved/bach-core/preparation-report.json
           test -s artifacts/v2-preserved/bach-core/NOTICE-GUTENBERG.txt
           python - <<'PY'
-          import json
+          import hashlib,json
           from pathlib import Path
           root=Path("artifacts/v2-preserved")
           meta=json.loads((root/"bach-core/manifest.json").read_text(encoding="utf-8"))
+          source_rights=json.loads((root/"bach-core/preflight-source-rights.json").read_text(encoding="utf-8"))
+          strict=json.loads((root/"bach-core/preflight-strict-pretraining.json").read_text(encoding="utf-8"))
+          budget_path=root/"bach-core/preflight-token-budget.json"
+          budget_sha=hashlib.sha256(budget_path.read_bytes()).hexdigest()
+          source_manifest_sha=hashlib.sha256((root/"bach-core/fontes.json").read_bytes()).hexdigest()
+          assert source_rights["status"]=="passed"
+          assert source_rights["manifest_sha256"]==source_manifest_sha
+          assert strict["status"]=="passed"
+          assert strict["manifest_sha256"]==source_manifest_sha
+          assert strict["token_budget_sha256"]==budget_sha
+          assert meta["source_rights_preflight_sha256"]==hashlib.sha256((root/"bach-core/preflight-source-rights.json").read_bytes()).hexdigest()
+          assert meta["strict_preflight_sha256"]==hashlib.sha256((root/"bach-core/preflight-strict-pretraining.json").read_bytes()).hexdigest()
+          assert meta["token_budget_sha256"]==budget_sha
           assert meta["trained_from_scratch"] is True
           assert meta["architecture"]=="BACHGPT-byte-bpe-decoder-v2"
           assert meta["tokenizer_type"]=="byte-bpe-v2"
