@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 TOP_LEVEL = {
-    "schema_version", "conversation_id", "source_id", "content_sha256",
+    "schema_version", "conversation_id", "cohort_id", "source_id", "content_sha256",
     "language", "origin", "participants", "message_authorship", "reviewers", "status",
     "training_permission", "commercial_use_allowed",
     "checkpoint_distribution_permission", "withdrawal_policy_ref",
@@ -63,6 +63,7 @@ MESSAGE_AUTHORSHIP_FIELDS = {
     "assistant_target_not_ai_generated",
 }
 PSEUDONYM_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{2,79}$")
+COHORT_ID_RE = re.compile(r"^cohort-(train|validation|test)-[0-9]{3}$")
 SHA256_RE = re.compile(r"^[a-fA-F0-9]{64}$")
 OPAQUE_REF_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{2,127}$")
 
@@ -109,6 +110,8 @@ def validate_record(record: dict[str, Any], content_file: str | Path | None = No
         _fail("schema_version não suportada; use consent-review.schema.json v2.")
     if not isinstance(record["conversation_id"], str) or not PSEUDONYM_RE.fullmatch(record["conversation_id"]):
         _fail("conversation_id inválido.")
+    if not isinstance(record["cohort_id"], str) or not COHORT_ID_RE.fullmatch(record["cohort_id"]):
+        _fail("cohort_id inválido ou não reservado no plano v2.")
     if not isinstance(record["source_id"], str) or len(record["source_id"].strip()) < 3:
         _fail("source_id ausente ou inválido.")
     if not isinstance(record["content_sha256"], str) or not SHA256_RE.fullmatch(record["content_sha256"]):
