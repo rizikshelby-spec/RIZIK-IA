@@ -189,6 +189,16 @@ class StrictPreflightTests(unittest.TestCase):
             report = audit_preflight(data, manifest_path, budget)
             self.assertTrue(any("content_review não corresponde ao SHA-256" in item for item in report["blockers"]))
 
+    def test_early_rights_gate_passes_only_for_exact_reviewed_documents(self):
+        from scripts.preflight_strict_pretraining import audit_source_rights_before_tokenizer
+        with tempfile.TemporaryDirectory() as tmp:
+            data, manifest_path, _budget = build_fixture(Path(tmp))
+            report = audit_source_rights_before_tokenizer(data, manifest_path)
+            self.assertEqual(report["status"], "passed", report["blockers"])
+            self.assertEqual(report["documents_checked"], 6)
+            self.assertFalse(report["tokenizer_training_started"])
+            self.assertFalse(report["optimizer_started"])
+
     def test_early_rights_gate_blocks_before_tokenizer_when_review_is_pending(self):
         from scripts.preflight_strict_pretraining import audit_source_rights_before_tokenizer
         with tempfile.TemporaryDirectory() as tmp:
