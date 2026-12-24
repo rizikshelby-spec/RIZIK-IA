@@ -80,6 +80,19 @@ class TestCatalogoFontes(unittest.TestCase):
         self.assertIn("cob_32", coerll["acceptance_rule"])
         self.assertIn("user/assistant", coerll["acceptance_rule"])
 
+    def test_futurebeeai_human_chat_remains_quarantined_until_ptbr_and_checkpoint_terms_are_proven(self):
+        data = json.loads(CATALOG.read_text(encoding="utf-8"))
+        source = next(x for x in data["candidates"] if x["id"] == "FUTUREBEEAI-PORTUGUESE-HUMAN-CHAT")
+        self.assertNotEqual(source["status"], "approved")
+        self.assertFalse(source["training_permission"])
+        self.assertFalse(source["commercial_use_allowed"])
+        self.assertFalse(source["legal_reviewed"])
+        self.assertFalse(source["checkpoint_distribution_permission"])
+        self.assertTrue(source["purchase_requires_owner_approval"])
+        self.assertIn("português", source["reported_scope"].casefold())
+        self.assertIn("pt-BR", source["acceptance_rule"])
+        self.assertIn("SHA-256", source["acceptance_rule"])
+
     def test_noncommercial_dialog_corpora_are_excluded_from_commercial_sft(self):
         data = json.loads(CATALOG.read_text(encoding="utf-8"))
         excluded = {x["id"]: x for x in data["excluded_sources"]}

@@ -114,6 +114,39 @@
         "license": "Apache-2.0"
       },
       "reason": "Contains a large synthetic portion and its upstream human provenance is not established here. Do not use the full dataset. Any future investigation must locate and independently verify only the original 676 records and the upstream rights before reconsideration."
+    },
+    {
+      "id": "FUTUREBEEAI-PT-GENERAL-CONVERSATIONAL-TEXT",
+      "provider": "FutureBeeAI",
+      "url": "https://www.futurebeeai.com/dataset/text-dataset/portuguese-general-domain-conversation-text-dataset",
+      "license_url": "https://www.futurebeeai.com/policies/ai-data-license-agreement",
+      "status": "hold_ptbr_subset_and_written_checkpoint_scope_review_required",
+      "reported": {
+        "language": "Portuguese; the public page does not quantify a Brazilian Portuguese-only subset",
+        "chats": "15K+",
+        "participants": 200,
+        "modality": "text-only",
+        "structure": "full free-flowing chats between two native Portuguese speakers; up to 50 turns; 300-700 words per chat",
+        "participant_scope": "contributors from multiple Portuguese-speaking countries; country/region and dialect metadata are claimed",
+        "consent": "provider states all contributors gave informed written consent",
+        "privacy": "provider states PII is anonymized or simulated; page also says realistic personal-like details may appear",
+        "license": "commercial standard license; non-exclusive, non-transferable and non-sublicensable",
+        "permitted_scope": "policy lists AI/ML training/testing and product development; derived models/products belong to buyer if original dataset is not exposed",
+        "restrictions": "dataset cannot be resold, shared, sublicensed or publicly redistributed; a signed specific agreement supersedes standard policy",
+        "last_dataset_page_update": "2025-07",
+        "license_policy_update": "2025-02"
+      },
+      "required_before_any_import": [
+        "Request a redacted sample, current data dictionary, collection methodology, source revision and written quote only after owner budget approval; no request has been made.",
+        "Obtain exact counts by Brazil, state/region and dialect; accept only an auditable pt-BR subset and do not infer nationality from language or names.",
+        "Obtain per-message speaker IDs/role attribution and verify the two-speaker structure, conversation integrity, and whether turns are original human text rather than transformed or generated content.",
+        "Obtain written confirmation that contributor consent covers text-only generative language-model pretraining and SFT, commercial model operation, model adaptation, retention and the intended checkpoint distribution.",
+        "Clarify in a signed agreement whether distributing BACH checkpoints/weights is allowed under the non-transferable, non-sublicensable standard license and how derived-model ownership interacts with that restriction.",
+        "Review actual sample data for PII, health/financial/intimate content, third-party references and synthetic/anonymized identifiers; the public page's general privacy claim is not a substitute for item-level inspection.",
+        "Verify lawful processing in Brazil, participant notices/withdrawal terms, retention/deletion obligations, vendor subprocessors, provenance, exact archive revision and SHA-256.",
+        "Complete distinct independent reviews for content/privacy, rights and Brazilian law, commercial/checkpoint scope, and source/provenance; bind all decisions to exact file hashes."
+      ],
+      "note": "Promising text-only human-human dialogue candidate, but not explicitly pt-BR-only. Page states 15K+ chats and 200 contributors across Portuguese-speaking countries, written consent and commercial licensing; no sample is publicly available yet. No sample was requested, no purchase/contact was made, and no data was imported or approved."
     }
   ],
   "next_actions": [
@@ -121,7 +154,8 @@
     "Consider SpeechData.ai only after written quote and explicit text-only LLM/SFT/commercial checkpoint terms are secured.",
     "Do not relax OASST moderation, language, deleted-message, synthetic-data or branch-integrity filters merely to increase row count.",
     "Do not import ReDial, DEBISS, ASR-BPCSC or TalkEx into SFT under their currently documented status.",
-    "Keep the 31 frozen benchmark prompts completely outside training, retrieval and tuning."
+    "Keep the 31 frozen benchmark prompts completely outside training, retrieval and tuning.",
+    "Keep FutureBeeAI as a quarantined candidate until a Brazil-only subset, per-message authorship, sample inspection and signed text-LLM/SFT/checkpoint terms are verified; obtain owner budget approval before any sample request or quote."
   ],
   "training_started": false,
   "sft_started": false,
