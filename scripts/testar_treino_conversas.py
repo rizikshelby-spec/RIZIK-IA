@@ -1,4 +1,5 @@
 import tempfile, unittest, json, hashlib
+from unittest.mock import patch
 from pathlib import Path
 import torch
 from motor_generativo import CharTokenizer, BACHGPT
@@ -688,5 +689,64 @@ class ConversationalTrainingTests(unittest.TestCase):
             report=audit_sft_readiness([row],[dict(row,source_id="OASST2",families={"origin":"v","authorship":"v","task":"v","structure":"v"})],[dict(row,source_id="OASST2",families={"origin":"x","authorship":"x","task":"x","structure":"x"})],[],frozen)
             self.assertEqual(report["frozen_prompt_collisions"],1)
             self.assertTrue(any("Colisões exatas" in item for item in report["blockers"]))
+
+    def test_sft_main_records_rights_block_before_loading_checkpoint_or_optimizer(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            data_dir = root / "corpus"
+            data_dir.mkdir()
+            source = {
+                "id": "OPENASSISTANT-OASST1-PTBR",
+                "license": "Apache-2.0",
+                "training_permission": True,
+                "commercial_use_allowed": True,
+                "legal_reviewed": True,
+                "reviewed_document_sha256": "a" * 64,
+            }
+            (data_dir / "fontes.json").write_text(
+                json.dumps({"schema_version": 1, "sources": [source]}),
+                encoding="utf-8",
+            )
+            row = {
+                "source_id": source["id"],
+                "messages": [
+                    {"role": "user", "content": "Pergunta humana de teste"},
+                    {"role": "assistant", "content": "Resposta humana de teste"},
+                ],
+                "families": {
+                    "origin": "origin-test",
+                    "authorship": "author-test",
+                    "task": "task-test",
+                    "structure": "structure-test",
+                },
+            }
+            data_path = data_dir / "conversas.jsonl"
+            data_path.write_text(json.dumps(row, ensure_ascii=False) + "\n", encoding="utf-8")
+            output = root / "sft-output"
+            argv = [
+                "treinar_conversas.py",
+                "--data", str(data_path),
+                "--out-dir", str(output),
+                "--base-dir", str(root / "base-missing"),
+            ]
+            with (
+                patch("sys.argv", argv),
+                patch("treinar_conversas.validate_conversation_corpus", return_value={}),
+                patch("treinar_conversas.load_base_model", side_effect=AssertionError("checkpoint não pode ser carregado")),
+                patch("torch.optim.AdamW", side_effect=AssertionError("otimizador não pode ser criado")) as optimizer,
+            ):
+                with self.assertRaisesRegex(SystemExit, "SFT BLOQUEADO ANTES DO CHECKPOINT"):
+                    from treinar_conversas import main as train_sft_main
+                    train_sft_main()
+            self.assertFalse(optimizer.called)
+            report_path = output / "preflight-sft.json"
+            self.assertTrue(report_path.is_file())
+            report = json.loads(report_path.read_text(encoding="utf-8"))
+            self.assertEqual(report["status"], "blocked_source_rights_review_pending")
+            self.assertFalse(report["training_started"])
+            self.assertFalse(report["optimizer_created"])
+            self.assertFalse(report["checkpoint_modified"])
+            self.assertTrue(any("falta content_review independente" in item for item in report["blockers"]))
+
 if __name__=="__main__":
     unittest.main()
