@@ -176,7 +176,7 @@ jobs:
           integrity["onnx_sha256"]=sha(root/"bach_core.onnx")
           integrity["post_sft_benchmark_sha256"]=sha(root/"post-sft-benchmark.json")
           integrity["candidate_status"]=json.loads((root/"manifest.json").read_text(encoding="utf-8")).get("candidate_status")
-          integrity_path.write_text(json.dumps(integrity,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
+          integrity_path.write_text(json.dumps(integrity,ensure_ascii=False,indent=2)+chr(10),encoding="utf-8")
           PY
           python scripts/validar_evidencia_neural_sft.py --candidate-dir artifacts/bach-chat
 
